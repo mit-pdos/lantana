@@ -314,6 +314,46 @@ theorem witLayer_bound [OWitGS GF] (k : Oid) (ℓ : Layer) :
 
 /-! ### Witness induction -/
 
+/-- Collect the fuel of an obligation whose `▽` is above the scale; an earlier entry for `g` is
+dropped. -/
+theorem collectFuels_insert {α : Fuel} (F : OidMap (Layer × Measure)) (g : Oid) {ℓ : Layer}
+    (μ : Measure) (h : α ≤ Measure.rep ℓ ▽) :
+    collectFuels (GF := GF) α F ⊢ oblFuel g ℓ (μ * ▽) ==∗ collectFuels α (insert F g (ℓ, μ)) := by
+  unfold collectFuels oblFuel oblFuelVal
+  iintro HF ⟨#He, Hf⟩
+  have hle : modelFuel ℓ μ ×ⱼ α ≤ modelFuel ℓ (μ * ▽) := by
+    rw [modelFuel_mul_extend]
+    exact jmul_le_jmul Ordinal.le_rfl h
+  imod OSat.fuel_mono hle $$ Hf with Hf
+  imodintro
+  iapply BigSepM.bigSepM_insert_delete.2
+  isplitl [Hf]
+  · iframe Hf
+    iexact He
+  · iapply BigSepM.bigSepM_subseteq delete_subset_self $$ HF
+
+/-- Lowering the scale releases one copy of every collected fuel. -/
+theorem collectFuels_decr {α₀ α : Fuel} (F : OidMap (Layer × Measure)) (h : α₀ < α) :
+    collectFuels (GF := GF) α F ⊢
+      |==> (collectFuels α₀ F ∗ [∗map] g ↦ lm ∈ F, oblFuel g lm.1 lm.2) := by
+  unfold collectFuels oblFuel
+  have hpt : ∀ (s : Oid) (lm lm' : Layer × Measure), lm = lm' →
+      oblFuelVal (GF := GF) s (modelFuel lm.1 lm.2 ×ⱼ α) ⊢
+        |==> (oblFuelVal s (modelFuel lm'.1 lm'.2 ×ⱼ α₀) ∗
+          oblFuelVal s (modelFuel lm.1 lm.2)) := by
+    intro s lm lm' hlm
+    subst hlm
+    unfold oblFuelVal
+    iintro ⟨#He', Hf⟩
+    imod OSat.fuel_mono_split (jmul_succ_le h) $$ Hf with ⟨Hf₀, Hf⟩
+    imodintro
+    isplitl [Hf]
+    · iframe Hf
+      iexact He'
+    · iframe Hf₀
+      iexact He'
+  exact bigSepM_mapForall2_bupd (mapForall2_refl (fun _ _ => rfl) F) hpt
+
 @[lantana_alias omodel.wit_fuels_init]
 theorem witFuels_init [OWitGS GF] (k : Oid) (ℓ : Layer) :
     witLayer (GF := GF) k ℓ ⊢ ∃ α : Fuel, witFuels k ℓ α ∅ := by
@@ -354,23 +394,16 @@ theorem witFuels_add [OWitGS GF] (k : Oid) {ℓ₁ ℓ₂ : Layer} (α : Fuel)
     (f : Oid) (μ : Measure) (h : ℓ₁ < ℓ₂) :
     witFuels (GF := GF) k ℓ₁ α F ⊢
       oblFuel f ℓ₂ (μ * ▽) ==∗ witFuels k ℓ₁ α (insert F f (ℓ₂, μ)) := by
-  unfold witFuels collectFuels oblFuel oblFuelVal
-  iintro ⟨%μ', %hα, Hb, HF, Hβ⟩ ⟨#He, Hf⟩
-  have hle : modelFuel ℓ₂ μ ×ⱼ α ≤ modelFuel ℓ₂ (μ * ▽) := by
-    rw [modelFuel_mul_extend]
-    refine jmul_le_jmul Ordinal.le_rfl (Ordinal.le_trans hα (Measure.rep_extend h _))
-  imod OSat.fuel_mono hle $$ Hf with Hf
+  unfold witFuels
+  iintro ⟨%μ', %hα, Hb, HF, Hβ⟩ Hf
+  imod collectFuels_insert F f μ (Ordinal.le_trans hα (Measure.rep_extend h _)) $$ HF Hf
+    with HF
   imodintro
   iexists μ'
   isplitr
   · ipureintro
     exact hα
-  iframe Hb Hβ
-  iapply BigSepM.bigSepM_insert_delete.2
-  isplitl [Hf]
-  · iframe Hf
-    iexact He
-  · iapply BigSepM.bigSepM_subseteq delete_subset_self $$ HF
+  iframe Hb Hβ HF
 
 /-- Spending one credit strictly lowers the bound and releases one copy of every collected
 fuel (Rocq `wit_fuels_decr`). -/
@@ -380,25 +413,10 @@ theorem witFuels_decr [OWitGS GF] (k : Oid) (ℓ : Layer) (α : Fuel)
     witFuels (GF := GF) k ℓ α F ⊢ witCred k 1 ==∗
       ∃ α₀ : Fuel, ⌜α₀ < α⌝ ∗ witFuels k ℓ α₀ F ∗
         [∗map] f ↦ lm ∈ F, oblFuel f lm.1 lm.2 := by
-  unfold witFuels collectFuels witBoundVal witCred oblFuel
+  unfold witFuels witBoundVal witCred
   iintro ⟨%μ, %hα, ⟨#He, #Hb⟩, HF, ⟨%μ', #Hβ⟩⟩ ⟨-, Hc⟩
   imod OWit.cred_spend zero_lt_one $$ [$Hb $Hc] with ⟨%α₀, %hα₀, #Hb₀⟩
-  have hpt : ∀ (s : Oid) (lm lm' : Layer × Measure), lm = lm' →
-      oblFuelVal (GF := GF) s (modelFuel lm.1 lm.2 ×ⱼ α) ⊢
-        |==> (oblFuelVal s (modelFuel lm'.1 lm'.2 ×ⱼ α₀) ∗
-          oblFuelVal s (modelFuel lm.1 lm.2)) := by
-    intro s lm lm' hlm
-    subst hlm
-    unfold oblFuelVal
-    iintro ⟨#He', Hf⟩
-    imod OSat.fuel_mono_split (jmul_succ_le hα₀) $$ Hf with ⟨Hf₀, Hf⟩
-    imodintro
-    isplitl [Hf]
-    · iframe Hf
-      iexact He'
-    · iframe Hf₀
-      iexact He'
-  imod bigSepM_mapForall2_bupd (mapForall2_refl (fun _ _ => rfl) F) hpt $$ HF with ⟨HF, HC⟩
+  imod collectFuels_decr F hα₀ $$ HF with ⟨HF, HC⟩
   imodintro
   iexists α₀
   isplitr
