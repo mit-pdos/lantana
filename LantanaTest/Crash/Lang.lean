@@ -128,8 +128,8 @@ def CrashGF : BundledGFunctors.{0} := fun n =>
   | 16 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO Oids)) ThreadMap))⟩
   | 17 => { F := ULiftOF (GhostVarF (Bool × Bool))
             contractive := @ULiftOF.instRFunctorContractive _ ghostVarFContractive }
-  | 18 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO Empty)) OidMap))⟩
-  | 19 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO Unit)) OidMap))⟩
+  | 18 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO (Empty × Nat))) OidMap))⟩
+  | 19 => ⟨ULiftOF (constOF (Empty → MonoNat))⟩
   | _ => ⟨constOFU Unit⟩
 
 instance : WsatGpreS CrashGF where
@@ -168,8 +168,8 @@ instance : MHistGpreS CrashGF where
 
 instance : OFairGpreS Empty CrashGF where
   witG := inferInstance
-  idxG := ⟨ElemG.ofEqLift 18 (by unfold CrashGF; rfl)⟩
-  grantedG := ⟨ElemG.ofEqLift 19 (by unfold CrashGF; rfl)⟩
+  recordG := ⟨ElemG.ofEqLift 18 (by unfold CrashGF; rfl)⟩
+  countsG := ElemG.ofEqLift 19 (by unfold CrashGF; rfl)
 
 instance : ModelGpreS Empty CrashGF where
 

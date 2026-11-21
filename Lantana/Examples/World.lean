@@ -17,10 +17,10 @@ The world `ExGF` in which the adequacy corollaries of the examples are stated (R
 the temporal layer before allocation (slots 0–15, as in the test world of
 `LantanaTest.TrSpecModel`: world satisfaction and credits, obligations, witnesses, the forest,
 the model history, the registry and the history; the bill map of the forest is in slot 23, the
-maps of the fairness witnesses, with assumptions indexed by `Empty`, in slots 24–25),
-the heap with its meta data (16–18) and the thread-expression map (19) of HeapLang, a ghost
-variable of obligation ids for the handoff (20), and the counters (mono-nat, 21) and the ghost
-map from indices to obligations (22) of the paradox, the lock level (40) and the ghost maps
+records of the fairness witnesses and the counts of their assumptions, indexed by `Empty`, in
+slots 24–25), the heap with its meta data (16–18) and the thread-expression map (19) of HeapLang,
+a ghost variable of obligation ids for the handoff (20), and the counters (mono-nat, 21) and the
+ghost map from indices to obligations (22) of the paradox, the lock level (40) and the ghost maps
 from tickets to obligations (41) and to acknowledgements (42) of the starvation-free ticket lock.
 Slots 50–55 hold the cameras of the queue of `Lantana.Examples.Queue` (its list of elements,
 50; its inbox is the ghost variable of slot 20) and of the ticket lock of
@@ -82,8 +82,8 @@ def ExGF : BundledGFunctors.{0} := fun n =>
   | 21 => ⟨ULiftOF MonoNatRF⟩
   | 22 => ⟨ULiftOF (constOF (HeapView Nat (Agree (DiscreteO Oid)) OidMap))⟩
   | 23 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO Oids)) ThreadMap))⟩
-  | 24 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO Empty)) OidMap))⟩
-  | 25 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO Unit)) OidMap))⟩
+  | 24 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO (Empty × Nat))) OidMap))⟩
+  | 25 => ⟨ULiftOF (constOF (Empty → MonoNat))⟩
   | 40 => ⟨ULiftOF.{4} LockLevelF⟩
   | 41 => ⟨ULiftOF (constOF (HeapView Int (Agree (DiscreteO Oid)) IntMap))⟩
   | 42 => ⟨ULiftOF (constOF (HeapView Int (Agree (DiscreteO Bool)) IntMap))⟩
@@ -137,8 +137,8 @@ instance : MHistGpreS ExGF where
 
 instance : OFairGpreS Empty ExGF where
   witG := inferInstance
-  idxG := ⟨ElemG.ofEqLift 24 (by unfold ExGF; rfl)⟩
-  grantedG := ⟨ElemG.ofEqLift 25 (by unfold ExGF; rfl)⟩
+  recordG := ⟨ElemG.ofEqLift 24 (by unfold ExGF; rfl)⟩
+  countsG := ElemG.ofEqLift 25 (by unfold ExGF; rfl)
 
 instance : ModelGpreS Empty ExGF where
 

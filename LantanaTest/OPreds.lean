@@ -10,12 +10,13 @@ public import Lantana
 with all the ghost state of the model — world satisfaction and transfinite later credits (slots
 0 to 3, as in `LantanaTest.FUpd`), obligations (slots 4 to 7, as in `LantanaTest.OSat`), the
 forest (slots 8, 9 and 13, as in `LantanaTest.OForest`), witnesses (slots 10 and 11, as in
-`LantanaTest.OWit`), the model history (slot 12, a `MonoList` of events in `Type 2`) and the
-fairness witnesses, with assumptions indexed by `Empty` (slots 14 and 15) — with
-its `ModelGpreS` instance (the universe check); the allocation of the model; a fork of thread `0`
-through the interface (`step_fork`, run against the model with `mphys_modelInterp_run`); and
-`Obl.new` through the interface, alone, followed by `Obl.discharge_leaf` and
-`Th.carriers_erase_discharged`, and run against the model (`mupd_modelInterp_steps`). -/
+`LantanaTest.OWit`), the model history (slot 12, a `MonoList` of events in `Type 2`), the records
+of the fairness witnesses (slot 14) and the counts of their assumptions (slot 15), indexed by
+`Empty` — with its `ModelGpreS` instance (the universe check); the allocation of the model; a
+fork of thread `0` through the interface (`step_fork`, run against the model with
+`mphys_modelInterp_run`); and `Obl.new` through the interface, alone, followed by
+`Obl.discharge_leaf` and `Th.carriers_erase_discharged`, and run against the model
+(`mupd_modelInterp_steps`). -/
 
 namespace LantanaTest.OPreds
 
@@ -38,8 +39,8 @@ noncomputable def TestGF : BundledGFunctors.{0} := fun n =>
   | 11 => ⟨ULiftOF.{4} (constOFP (BCred Fuel))⟩
   | 12 => ⟨ULiftOF.{4} (constOFP (MonoList (DiscreteO MEvent)))⟩
   | 13 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO Oids)) ThreadMap))⟩
-  | 14 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO Empty)) OidMap))⟩
-  | 15 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO Unit)) OidMap))⟩
+  | 14 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO (Empty × Nat))) OidMap))⟩
+  | 15 => ⟨ULiftOF (constOF (Empty → MonoNat))⟩
   | _ => ⟨constOFU Unit⟩
 
 noncomputable instance : WsatGpreS TestGF where
@@ -78,15 +79,16 @@ noncomputable instance : MHistGpreS TestGF where
 
 noncomputable instance : OFairGpreS Empty TestGF where
   witG := inferInstance
-  idxG := ⟨ElemG.ofEqLift 14 (by unfold TestGF; rfl)⟩
-  grantedG := ⟨ElemG.ofEqLift 15 (by unfold TestGF; rfl)⟩
+  recordG := ⟨ElemG.ofEqLift 14 (by unfold TestGF; rfl)⟩
+  countsG := ElemG.ofEqLift 15 (by unfold TestGF; rfl)
 
 noncomputable instance : ModelGpreS Empty TestGF := {}
 
 /-! Allocation of the model. -/
 
 example (crashed : ThreadId → Prop) : ⊢@{IProp TestGF} |==> ∃ _ : ModelGS Empty TestGF,
-    (∃ x : Ordinal.{1}, ●£ₒ x) ∗ wsat ∗ ownE ⊤ ∗ modelInterp [(0, ∅)] 0 ∅ ∅ ∅ 0 0 crashed :=
+    (∃ x : Ordinal.{1}, ●£ₒ x) ∗ wsat ∗ ownE ⊤ ∗ modelInterp [(0, ∅)] 0 ∅ ∅ ∅ 0 0 crashed ∗
+      OFair.counts fun _ => some 0 :=
   modelInterp_alloc 0 crashed
 
 /-- Allocate the model with no crashed thread and fork thread `0` (a physical round of the
@@ -101,7 +103,7 @@ example (crashed : ThreadId → Prop) (hcr : ∀ j, ¬crashed j) :
   have hγ : OWitInvLbMonoFair (fun _ a => a) :=
     ⟨fun _ _ _ _ h => h, fun _ a => le_fairMeasureUb a⟩
   have hLb : OWitInvLb (fun _ a => a) (∅ : Obligations) (∅ : Witnesses) := mapForall2_empty
-  imod modelInterp_alloc (GF := TestGF) 0 crashed with ⟨%G, -, -, -, HM⟩
+  imod modelInterp_alloc (GF := TestGF) 0 crashed with ⟨%G, -, -, -, HM, -⟩
   imodintro
   iexists G
   have hfork : ⊢@{IProp TestGF}
