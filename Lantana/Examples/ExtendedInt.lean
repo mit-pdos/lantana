@@ -111,8 +111,7 @@ def lt : Val :=
     else #false)
 
 section Proof
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
-  [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ChoiceAssumptions Idx]
 
 #lantana_ignore Int.post_wp "A tactic; `lwp_step` closes each pure step."
 #lantana_ignore Int.lwp_pures "A tactic; `HeapLang.lwp_pures`."

@@ -146,7 +146,7 @@ attribute [lantana_alias ticket_lock_mono.lock_token_unseal] TicketLock.lockToke
 
 section MonoCell
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockMonoG GF]
-  [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
+  [ChoiceAssumptions Idx]
 
 /-- The mono cell: the authority over the lower bounds of `next`, with half of `next`'s
 points-to (`delete` leaves half of its freed points-to) (Rocq `mono_inv`). -/
@@ -169,7 +169,6 @@ instance nextGe_persistent (γm : GName) (next : Loc) (v : Int) :
     Persistent (nextGe (GF := GF) γm next v) := by
   unfold nextGe; infer_instance
 
-omit [GrantsAtChooseNat Idx] in
 /-- The cell guarantees `next ≥ v` (or `next` freed) once `v` is a lower bound (Rocq
 `guar_mono_inv`). -/
 @[lantana_alias ticket_lock_mono.guar_mono_inv]
@@ -200,7 +199,6 @@ theorem guar_monoInv (γm : GName) (next : Loc) (v : Int) :
     · iapply guar_stateFact (next ↦{.own (1 : Qp).half} some (vz w))
   · iapply guar_stateFact (next ↦{.own (1 : Qp).half} (none : Option Val))
 
-omit [GrantsAtChooseNat Idx] in
 /-- The allocation of the cell, with its first registration (Rocq `next_ge_alloc`). -/
 @[lantana_alias ticket_lock_mono.next_ge_alloc]
 theorem nextGe_alloc (E : CoPset) (γm : GName) (next : Loc) (v : Int) :
@@ -211,7 +209,6 @@ theorem nextGe_alloc (E : CoPset) (γm : GName) (next : Loc) (v : Int) :
   inext
   iapply guar_monoInv $$ Lb
 
-omit [GrantsAtChooseNat Idx] in
 /-- A new registration, with a new lower bound (the invariant is that of an earlier one) (Rocq
 `next_ge_register`). -/
 @[lantana_alias ticket_lock_mono.next_ge_register]
@@ -231,7 +228,7 @@ end MonoCell
 
 section Invariant
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockMonoG GF]
-  [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
+  [ChoiceAssumptions Idx]
 
 /-- The alive branch of the lock invariant (Rocq `lock_inv_alive`): `TicketLock.lockInvAlive`
 with half of `next ↦ n` and the registration of the mono cell for `n`. -/
@@ -274,7 +271,6 @@ instance isFairLockAlive_persistent (tl : Val) (γ : TicketLockName) (R : IProp 
     Persistent (isFairLockAlive (GF := GF) tl γ R) := by
   unfold isFairLockAlive; infer_instance
 
-omit [GrantsAtChooseNat Idx] in
 /-- Use this rather than framing (Rocq: unifying the two definitions' bodies takes too long). -/
 @[lantana_alias ticket_lock_mono.is_fair_lock_alive_is_fair_lock]
 theorem isFairLockAlive_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) :
@@ -291,9 +287,8 @@ The specifications of `TicketLock`, for this lock. -/
 
 section Specs
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockMonoG GF]
-  [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
+  [ChoiceAssumptions Idx]
 
-omit [GrantsAtChooseNat Idx] in
 /-- Opening the mono cell. -/
 theorem nextGe_acc {E : CoPset} (γm : GName) (next : Loc) (v : Int) (hN : ↑monoN ⊆ E) :
     nextGe γm next v ⊢@{IProp GF}
@@ -791,7 +786,7 @@ opens the invariant, and `acquire_spec` are those of `TicketLock` with the mono 
 
 section Acquire
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockMonoG GF]
-  [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
+  [ChoiceAssumptions Idx]
 open Lantana.Examples.TicketLock (loopV acqPost lockTokenInv layerLb embedMap witMap
   bigSepM_embedMap bigSepM_witMap holderSt holderSt_mono_n nextOwner ticketSt ticketSt_obl
   ticketSt_waiting ownAlive_full_false tickets_update tickets_insert dom_insert_same
@@ -1417,17 +1412,14 @@ def aliveFairLockTrSpec (tl : Val) : TrSpec Exp State GF :=
   fairLockTrSpec tl ∧ₛ
     ∃ₛ (next : Loc) (curr : Loc), ⌜tl = vLock next curr⌝ₛ ∧ₛ □ₛ lockInvAliveTrSpec next curr
 
-variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockMonoG GF]
-  [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
+variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockMonoG GF] [ChoiceAssumptions Idx]
 
-omit [GrantsAtChooseNat Idx] in
 /-- A registration of the mono cell guarantees its reading from then on. -/
 theorem guar_nextGe (γm : GName) (next : Loc) (v : Int) :
     ⊢@{IProp GF} nextGe γm next v ⊨ₜ □ₛ nextGeTrSpec next v := by
   unfold nextGe
   exact guar_alwaysIGuar
 
-omit [GrantsAtChooseNat Idx] in
 theorem guar_lockInvAlive (γt γo γc γm : GName) (next curr : Loc) (R : IProp GF) :
     ⊢@{IProp GF} lockInvAlive γt γo γc γm next curr R ⊨ₜ lockInvAliveTrSpec next curr := by
   unfold lockInvAlive lockInvAliveTrSpec
@@ -1452,7 +1444,6 @@ theorem guar_lockInvAlive (γt γo γc γm : GName) (next curr : Loc) (R : IProp
   iapply TicketLock.guar_sep_drop
   iapply TicketLock.guar_holderSt
 
-omit [GrantsAtChooseNat Idx] in
 theorem guar_lockInv (γt γo γc γa γm : GName) (next curr : Loc) (R : IProp GF) :
     ⊢@{IProp GF} lockInv γt γo γc γa γm next curr R ⊨ₜ lockInvTrSpec next curr := by
   unfold lockInv lockInvTrSpec
@@ -1460,7 +1451,6 @@ theorem guar_lockInv (γt γo γc γa γm : GName) (next curr : Loc) (R : IProp 
   · iapply guar_true
   · iapply guar_lockInvAlive
 
-omit [GrantsAtChooseNat Idx] in
 @[lantana_alias ticket_lock_mono.guar_is_fair_lock]
 theorem guar_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) :
     ⊢@{IProp GF} isFairLock tl γ R ⊨ₜ fairLockTrSpec tl := by
@@ -1481,7 +1471,6 @@ instance intoGuar_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) :
     IntoGuar (Expr := Exp) (State := State) (isFairLock tl γ R) (fairLockTrSpec tl) :=
   ⟨guar_isFairLock tl γ R⟩
 
-omit [GrantsAtChooseNat Idx] in
 @[lantana_alias ticket_lock_mono.guar_is_fair_lock_alive]
 theorem guar_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF) :
     ⊢@{IProp GF} isFairLockAlive tl γ R ⊨ₜ aliveFairLockTrSpec tl := by
@@ -1501,7 +1490,6 @@ instance intoGuar_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF
     IntoGuar (Expr := Exp) (State := State) (isFairLockAlive tl γ R) (aliveFairLockTrSpec tl) :=
   ⟨guar_isFairLockAlive tl γ R⟩
 
-omit [GrantsAtChooseNat Idx] in
 /-- A persistent alive token (as the queue keeps) rules out deletion, hence the left disjunct
 of `lockInv`: the lock invariant is registered under its alive branch (Rocq
 `is_fair_lock_register_alive`). -/

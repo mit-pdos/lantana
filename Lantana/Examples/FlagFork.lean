@@ -64,8 +64,7 @@ def flagN : Namespace := nroot.@"flag_fork_flag"
 /-! ## The specification -/
 
 section Spec
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
-  [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ChoiceAssumptions Idx]
 
 /-- The main proof. Besides returning, the main thread commits to creating a flag. -/
 @[lantana_alias FlagFork_main_spec]
@@ -299,8 +298,7 @@ theorem gMain_external_subset (i : ThreadId) : (gMain (GF := GF) i).external ⊆
   intro τ ⟨hr, ⟨m, hm, ⟨x, hx⟩, hb⟩, _⟩
   exact ⟨hr, m, hm, ⟨x, Flag.flagTrSpec_external_subset x _ hx⟩, hb⟩
 
-variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
-  [Fairness.Assumptions Idx Exp State]
+variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ChoiceAssumptions Idx]
 
 @[lantana_alias flag_fork.guar_Φ_P]
 theorem guar_mainRes (i : ThreadId) (μ : Measure) :

@@ -284,11 +284,12 @@ credits `£ₒ o`, the bill, the witnesses' credits): the paper's STEP rules.  `
 
 `lwp_heap_step_of_ungranted` is the common part of the laws of a step that forks no thread,
 ends in a value and grants nothing, which supply only the effect on the heap.  The laws are
-stated under a declaration whose grants are `chooseNat` steps (`GrantsAtChooseNat`), where the
-base step of another redex grants nothing: `lwp_heap_step`, for a redex other than `chooseNat`,
-gives `lwp_alloc`, `lwp_free`, `lwp_load`, `lwp_store`, `lwp_xchg`, `lwp_cmpXchg_fail`,
-`lwp_cmpXchg_suc` and `lwp_faa`, and `lwp_chooseNat` takes the hypothesis
-`NeverGranted i .chooseNat`.
+stated under the fairness assumptions that a program of HeapLang declares, `ChoiceAssumptions`,
+whose grants are `chooseNat` steps (an instance is built from the assumptions and this law by
+`ChoiceAssumptions.ofGrantedChooseNat`).  There the base step of another redex grants nothing:
+`lwp_heap_step`, for a redex other than `chooseNat`, gives `lwp_alloc`, `lwp_free`, `lwp_load`,
+`lwp_store`, `lwp_xchg`, `lwp_cmpXchg_fail`, `lwp_cmpXchg_suc` and `lwp_faa`, and
+`lwp_chooseNat` takes the hypothesis `NeverGranted i .chooseNat`.
 `HeapLang.lwp_pure_step` is `lwp_pure_step_simple` for the token, with the credits of one
 step whatever the number `n` of steps: one credit to each witness (`Wit.creds_of_nat`) and
 `£ₒ o`, the shape that the step tactics hand to their continuation.  A caller that wants the

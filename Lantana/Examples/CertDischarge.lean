@@ -57,8 +57,7 @@ def alwaysN : Namespace := nroot.@"cert_discharge_always"
 /-! ## The specification -/
 
 section Spec
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
-  [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ChoiceAssumptions Idx]
 
 /-- The right formula of the first commitment: the state at the discharge, a trace-visible
 invariant allocated in the same pre-step modality, and the second commitment. -/
@@ -73,7 +72,6 @@ def cdQSpec (x y : Loc) : TrSpec Exp State GF :=
 instance guarOf_cdQ (x y : Loc) (kf : Oid) : GuarOf (cdQ (GF := GF) x y kf) (cdQSpec x y) := by
   unfold cdQ cdQSpec finallyI; exact ⟨GuarOf.guar_of⟩
 
-omit [GrantsAtChooseNat Idx] in
 @[lantana_alias guar_cd_Q]
 theorem guar_cdQ (x y : Loc) (kf : Oid) : ⊢@{IProp GF} cdQ x y kf ⊨ₜ cdQSpec x y :=
   GuarOf.guar_of
@@ -257,8 +255,7 @@ def gMain (x y : Loc) : TrSpec Exp State GF :=
 theorem gMain_external_subset (x y : Loc) : (gMain (GF := GF) x y).external ⊆ rMain x y :=
   fun _ ⟨h₁, h₂, _⟩ => ⟨h₁, h₂⟩
 
-variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
-  [Fairness.Assumptions Idx Exp State]
+variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ChoiceAssumptions Idx]
 
 @[lantana_alias cert_discharge.guar_Φ_P]
 theorem guar_mainRes (x y : Loc) (i : ThreadId) (μ : Measure) :

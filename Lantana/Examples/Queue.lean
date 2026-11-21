@@ -149,7 +149,7 @@ attribute [lantana_alias queue.queue_γd] QueueName.γd
 
 section Defs
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
-  [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
+  [ChoiceAssumptions Idx]
   [QueueG GF]
 
 /-- A share of the list of queued elements (Rocq `qG_queue`). -/
@@ -236,7 +236,7 @@ def dequeueRes (m : Measure) (b : Bool) (wg : Oid) (i : ThreadId) (G : Oids)
       else iprop(thKids i (G.insert g) ∗ thCarriers i (G.insert g)))
   | _ => iprop(False)
 
-omit [HeapGS GF] [TicketLockG GF] [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx] in
+omit [HeapGS GF] [TicketLockG GF] [ChoiceAssumptions Idx] in
 /-- The result of `dequeue` is `none` or `some v`. -/
 theorem dequeueRes_cases (m : Measure) (b : Bool) (wg : Oid) (i : ThreadId) (G : Oids)
     (φ : Val → Oids → IProp GF) (γ : QueueName) (ℓ : Layer) (x : Val) :
@@ -265,8 +265,7 @@ theorem bigSepL_bigSepS_unionList (L : List Oids) (P : Oid → IProp GF) :
     ihave HL := ih $$ HL
     iapply BigSepS.bigSepS_union_elim $$ HB HL
 
-omit [HeapGS GF] [TicketLockG GF] [QueueG GF] [Fairness.Assumptions Idx Exp State]
-  [GrantsAtChooseNat Idx] in
+omit [HeapGS GF] [TicketLockG GF] [QueueG GF] [ChoiceAssumptions Idx] in
 /-- The fuel of the elements behind the head, which move up one position: one unit each pays
 for their move to a new inbox. -/
 theorem queueFuels_shift (L : List Oids) (ℓ : Layer) :
@@ -283,7 +282,6 @@ instance isQueue_persistent (ql : Val) (γ : QueueName) (ℓ : Layer)
     (φ : Val → Oids → IProp GF) : Persistent (isQueue ql γ ℓ φ) := by
   unfold isQueue; infer_instance
 
-omit [GrantsAtChooseNat Idx] in
 /-- Installing the invariant once the worker's inbox `g` (at layer `ℓ`, without children)
 exists (Rocq `is_queue_initialize`). -/
 @[lantana_alias queue.is_queue_initialize]
@@ -320,7 +318,7 @@ end Defs
 
 section Specs
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
-  [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
+  [ChoiceAssumptions Idx]
   [QueueG GF]
 
 @[lantana_alias queue.Queue_init_spec]
@@ -1113,9 +1111,8 @@ def queueTrSpec (ql : Val) : TrSpec Exp State GF :=
     aliveFairLockTrSpec tl
 
 variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF] [QueueG GF]
-  [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
+  [ChoiceAssumptions Idx]
 
-omit [GrantsAtChooseNat Idx] in
 @[lantana_alias queue.guar_is_queue]
 theorem guar_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → Oids → IProp GF) :
     ⊢@{IProp GF} isQueue ql γ ℓ φ ⊨ₜ queueTrSpec ql := by
@@ -1139,7 +1136,6 @@ instance intoGuar_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val �
     IntoGuar (Expr := Exp) (State := State) (isQueue ql γ ℓ φ) (queueTrSpec ql) :=
   ⟨guar_isQueue ql γ ℓ φ⟩
 
-omit [GrantsAtChooseNat Idx] in
 @[lantana_alias queue.guar_is_queue_init]
 theorem guar_isQueueInit (ql : Val) (γ : QueueName) (φ : Val → Oids → IProp GF) :
     ⊢@{IProp GF} isQueueInit ql γ φ ⊨ₜ queueTrSpec ql := by

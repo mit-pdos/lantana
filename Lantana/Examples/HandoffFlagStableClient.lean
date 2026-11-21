@@ -53,7 +53,7 @@ open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 section Spec
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [HandoffG GF]
-  [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
+  [ChoiceAssumptions Idx]
 
 /-- The main proof. Besides returning, the main thread commits to creating a flag and a
 handoff cell. The layers: `set` at `0`, the task below `1`, the flag's obligation at `1` (in a
@@ -385,8 +385,7 @@ theorem gMain_external_subset (i : ThreadId) :
   exact ⟨⟨hr, m, hm, ⟨x, FlagStable.flagTrSpec_external_subset x _ hx⟩, hbef⟩,
     m, hm, ⟨b, Handoff.handoffInvTrSpec_ext b _ hb⟩, hbef⟩
 
-variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [HandoffG GF]
-  [Fairness.Assumptions Idx Exp State]
+variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [HandoffG GF] [ChoiceAssumptions Idx]
 
 /-- Inferred, with the guarantees of the flag and of the handoff as instances: the flag's
 location and the handoff's cell are trace-visible, the names and layers ghost. -/

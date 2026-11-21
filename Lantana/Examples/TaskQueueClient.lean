@@ -108,7 +108,7 @@ theorem one_le_ℓf_succ : (1 : Layer) ≤ ℓf.succ :=
 
 section Spec
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
-  [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
+  [ChoiceAssumptions Idx]
   [QueueG GF]
 
 /-- The persistent part of the task's argument: the flag and the task queue (Rocq
@@ -535,7 +535,7 @@ theorem gMain_external_subset (i : ThreadId) :
     ⟨next, curr, hrp⟩, hbef⟩
 
 variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF] [QueueG GF]
-  [Fairness.Assumptions Idx Exp State]
+  [ChoiceAssumptions Idx]
 
 /-- A task queue exists: its value is trace-visible, its ghost names and layer are not
 (inferred). -/
@@ -567,7 +567,7 @@ abbrev σ0 : State := ⟨∅⟩
 /-- The initial resources and the `lWP` of the main thread, in the closed world (the common
 part of the adequacy proofs). -/
 theorem init {Idx : Type} [ModelGS Idx ExGF] [TemporalGS Exp State ExGF]
-    [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx] (hs : HeapStateGS ExGF)
+    [ChoiceAssumptions Idx] (hs : HeapStateGS ExGF)
     (hng : NeverGranted (Idx := Idx) 0 (.chooseNat : Exp)) :
     letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
     ([∗list] j ↦ e ∈ tp0, threadExpr j [] e) ⊢

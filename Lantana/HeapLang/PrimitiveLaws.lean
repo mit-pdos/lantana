@@ -14,8 +14,8 @@ public import Lantana.ProgramLogic.EctxLifting
 The ghost state `HeapGS` (the temporal layer, the heap and the thread-expression map), the token
 `threadExpr i C e` of a thread's expression, the state interpretation `stateInterp`, and the
 primitive laws `lwp_pure_step`, `lwp_fork`, `lwp_alloc`, `lwp_load`, `lwp_store`, …, which take
-and give back the resources of a step (`stepPre`, `stepPost`), under a declaration whose grants
-are `chooseNat` steps.
+and give back the resources of a step (`stepPre`, `stepPost`), under the fairness assumptions
+that the program declares (`ChoiceAssumptions`).
 See `docs/program-logic.md`, §4.  Rocq: `lantana_heap_lang/primitive_laws.v`.
 -/
 
@@ -260,7 +260,7 @@ section Laws
 open Ordinals Ordinal
 
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
-  [TemporalInterp Exp State GF] [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
+  [TemporalInterp Exp State GF] [ChoiceAssumptions Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : Oids} {o : Fuel}
 
 /-- What a step takes: the bill of the thread with one unit of fuel for each of its obligations,
@@ -272,7 +272,6 @@ abbrev stepPre (i : ThreadId) (G R : Oids) : IProp GF :=
 abbrev stepPost (i : ThreadId) (G R : Oids) (o : Fuel) : IProp GF :=
   iprop(£ₒ o ∗ thCarriers i G ∗ Wit.creds R)
 
-omit [GrantsAtChooseNat Idx] in
 /-- A step of the redex `e₁` that forks no thread, ends in a value and, by thread `i`, grants
 nothing, given its effect `hstep` on the heap and the resources `H`. -/
 theorem lwp_heap_step_of_ungranted {e₁ : Exp} (he : toVal e₁ = none)
@@ -450,7 +449,6 @@ theorem lwp_fork (K : Oids) (P : IProp GF) (e : Exp) (hK : K ⊆ G) :
   · iintro %v Hv
     iexact Hv
 
-omit [GrantsAtChooseNat Idx] in
 /-- `chooseNat`, by a thread none of whose steps from `chooseNat` is a granted attempt. -/
 @[lantana_alias heap_lang.lwp_choosenat]
 theorem lwp_chooseNat (hng : NeverGranted (Idx := Idx) i (.chooseNat : Exp)) :

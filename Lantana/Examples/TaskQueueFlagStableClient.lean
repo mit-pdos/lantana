@@ -50,7 +50,7 @@ open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 section Spec
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
-  [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
+  [ChoiceAssumptions Idx]
   [QueueG GF]
 
 /-- The persistent part of the task's argument: the flag and the task queue (Rocq
@@ -468,7 +468,7 @@ theorem gMain_external_subset (i : ThreadId) :
     ⟨next, curr, hrp⟩, hbef⟩
 
 variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF] [QueueG GF]
-  [Fairness.Assumptions Idx Exp State]
+  [ChoiceAssumptions Idx]
 
 omit [TicketLockG GF] [QueueG GF] in
 /-- A stable flag exists: its location is trace-visible, its obligation and layer are not
@@ -495,7 +495,7 @@ section Adequacy
 /-- The initial resources and the `lWP` of the main thread, in the closed world (the common
 part of the adequacy proofs). -/
 theorem taskQueueClient_init {Idx : Type} [ModelGS Idx ExGF] [TemporalGS Exp State ExGF]
-    [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx] (hs : HeapStateGS ExGF)
+    [ChoiceAssumptions Idx] (hs : HeapStateGS ExGF)
     (hng : NeverGranted (Idx := Idx) 0 (.chooseNat : Exp)) :
     letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
     ([∗list] j ↦ e ∈ tp0, threadExpr j [] e) ⊢

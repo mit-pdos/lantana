@@ -25,14 +25,9 @@ def zeroGranted : Fairness.FairnessAssumption (Cfg Exp State) where
     c'.1[0]? = some (fill K (.ofVal (.lit (.int n))))
   grant _ c' := ∃ K : List ECtxItem, c'.1[0]? = some (fill K (.ofVal (.lit (.int 0))))
 
-/-- The declaration of the one assumption `zeroGranted`. -/
-local instance zeroGrantedAssumptions : Fairness.Assumptions Unit Exp State where
-  get _ := zeroGranted
-  stutter_ungranted _ _ := fun ⟨⟨_, _, h₁, h₂⟩, _⟩ => by
-    cases Iris.ProgramLogic.EvContext.fill_inj (Option.some.inj (h₁.symm.trans h₂))
-
-local instance zeroGrantedAssumptions_grantsAtChooseNat : GrantsAtChooseNat Unit where
-  granted_chooseNat _ _ _ := fun ⟨K, n, h₁, h₂⟩ _ => ⟨0, K, n, h₁, h₂⟩
+/-- The declaration of the one assumption `zeroGranted`, whose grants are thread `0`'s choices. -/
+local instance zeroGrantedAssumptions : ChoiceAssumptions Unit :=
+  .ofGrantedChooseNat (fun _ => zeroGranted) fun _ _ _ ⟨K, n, h₁, h₂⟩ _ => ⟨0, K, n, h₁, h₂⟩
 
 /-! A load is never granted. -/
 
@@ -61,7 +56,7 @@ example (i : ThreadId) (e : Exp) : NeverGranted (Ectx := List ECtxItem) (Idx := 
 example (τ : Trace (Cfg Exp State)) : Fairness.Assumptions.hold (Idx := Empty) τ :=
   Fairness.Assumptions.hold_empty τ
 
-example : GrantsAtChooseNat Empty := inferInstance
+example : ChoiceAssumptions Empty := inferInstance
 
 /-! A run: thread `0` chooses `0`, then stays a value.  The first step resets the counter, the
 others leave it; the zero function is a counter, and the moves relate it. -/

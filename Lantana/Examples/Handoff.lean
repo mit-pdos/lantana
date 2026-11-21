@@ -128,7 +128,7 @@ end GhostVar
 
 section Invariant
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [HandoffG GF]
-  [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
+  [ChoiceAssumptions Idx]
 
 /-- A task `f a` that discharges the obligations `K`. It receives the node and the bill `G` of
 the running thread, with fuel at layer `ℓt` for each obligation of the bill, and gives both
@@ -193,7 +193,6 @@ def handoffInvTrSpec (b : Loc) : TrSpec Exp State GF :=
     (∃ₛ (f : Val) (a : Val), TrSpec.state (PointsToSat b (.own 1) (vSome f a)) ∧ₛ
       TrSpec.true)
 
-omit [GrantsAtChooseNat Idx] in
 theorem guar_handoffInv (b : Loc) (γd : GName) (ℓ : Layer) :
     ⊢@{IProp GF} handoffInv b γd ℓ ⊨ₜ handoffInvTrSpec b := by
   unfold handoffInv handoffInvTrSpec
@@ -204,7 +203,6 @@ instance guarOf_handoffInv (b : Loc) (γd : GName) (ℓ : Layer) :
     GuarOf (handoffInv (GF := GF) b γd ℓ) (handoffInvTrSpec b) :=
   ⟨guar_handoffInv b γd ℓ⟩
 
-omit [GrantsAtChooseNat Idx] in
 @[lantana_alias guar_is_handoff]
 theorem guar_isHandoff (b : Loc) (γ : HandoffName) (ℓ : Layer) :
     ⊢@{IProp GF} isHandoff b γ ℓ ⊨ₜ □ₛ handoffInvTrSpec b := by
@@ -217,14 +215,12 @@ instance guarOf_isHandoff (b : Loc) (γ : HandoffName) (ℓ : Layer) :
     GuarOf (isHandoff (GF := GF) b γ ℓ) (□ₛ handoffInvTrSpec b) :=
   ⟨guar_isHandoff b γ ℓ⟩
 
-omit [GrantsAtChooseNat Idx] in
 /-- A handoff exists: its cell is trace-visible, its ghost name and layer are not. -/
 theorem guar_exists_handoff :
     ⊢@{IProp GF} iprop(∃ (b : Loc) (γ : HandoffName) (ℓ : Layer), isHandoff b γ ℓ) ⊨ₜ
       (∃ₛ b : Loc, □ₛ handoffInvTrSpec b) :=
   IntoGuar.into_guar
 
-omit [GrantsAtChooseNat Idx] in
 /-- The invariant is registered: a model update. The inbox `g` is an obligation at layer `0`
 without children. -/
 @[lantana_alias is_handoff_initialize]
@@ -254,7 +250,7 @@ end Invariant
 
 section Specs
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [HandoffG GF]
-  [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
+  [ChoiceAssumptions Idx]
 
 /-- Sending a task: its obligations `K` move from their parent `p` into a new container below
 the receiver's inbox, each paying one unit of fuel at the layer `ℓ` above the task's. -/
