@@ -81,11 +81,11 @@ def sysStepPre (tg : RecT Expr State GF) (Sys : SysT Expr State GF) : IProp GF :
       Sys n σ tp -∗
     |={⊤,∅}=> ∃ l, bundlePre tg l n ∗ ▷ |={∅,⊤}=> |={⊤,∅}=> alc iprop(|={∅,⊤}=>
       ∃ (σ' : State) (tp' : ThreadPool Expr) (g' : List MEvent) (v' : Nat) (Ω' : Obligations)
-        (W' : Witnesses),
+        (W' : Witnesses) (FW' : OidMap (Idx × FairWitness)),
         ⌜OWitInvLb (fairMeasure (γ (n + 1))) Ω' W' ∧ HistTrace (h ++ [(σ', tp')]) τf ∧
           ObligationsDrop (fairMeasure (γ n)) (fairMeasure (γ (n + 1))) Ω Ω'⌝ ∗
         £ₙ c ∗ historyInterp (h ++ [(σ', tp')]) (n + 1) σ' tp' ∗
-        modelInterp g' v' Ω' W' FW (n + 1) tp'.length (Cfg.Crashed (tp', σ')) ∗
+        modelInterp g' v' Ω' W' FW' (n + 1) tp'.length (Cfg.Crashed (tp', σ')) ∗
         Sys (n + 1) σ' tp'))
 
 /-- A record for `f` at `n`: for any system with the one-step property, given the bundle for

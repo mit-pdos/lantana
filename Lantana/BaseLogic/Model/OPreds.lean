@@ -12,8 +12,9 @@ public import Lantana.BaseLogic.Model.MUpd
 
 `parKids`, `thActive`, `thDone`, the facts about the bill, and the model updates behind the
 rules of `Lantana.ProgramLogic.OblForest`: creation, moves and discharge of obligations, checks
-of witnesses, the rank of a forest (`kids_rank_mupd`), and the two rounds of a step
-(`mprog_step_kids`, `mprog_step_crashed`, `mphys_step_kids`).
+of witnesses, the rank of a forest (`kids_rank_mupd`), the allocation of a fairness witness
+(`fair_alloc_mupd`), and the two rounds of a step (`mprog_step_kids`, `mprog_step_crashed`,
+`mphys_step_kids`).
 See `docs/model.md`, §2, §3, §5 and §6. Rocq: `lantana/base_logic/opreds.v`. -/
 
 @[expose] public noncomputable section
@@ -22,6 +23,7 @@ namespace Lantana.Model.OPreds
 
 open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap
 open Ordinals Ordinal
+open Fairness.FairnessAssumption (CounterMove)
 open scoped Lantana.Measure
 
 /-! ## Sets of obligations -/
@@ -810,11 +812,12 @@ theorem obl_discharge_mupd (n : Nat) (p : Parent) (K : Oids) (k : Oid) (hk : k �
   have hlef := Obligations.stayOrStep_insert_step (g₂ := .discharged) hk₁ (.inr trivial)
   imod modelHistoryInterp_step h i (Nat.le_refl n) hlef.le $$ HH with HH
   imodintro
-  iexists _
+  iexists _, ∅
   isplitr
   · ipureintro
-    exact hlef
-  iintro %W₂ %⟨hW, hI₂⟩
+    exact ⟨hlef, fun k hk => by simp [get?_empty] at hk⟩
+  iintro %W₂ %FW₂ %⟨hW, hI₂, hext⟩
+  obtain rfl := FairWitnesses.extends_empty_iff.mp hext
   imodintro
   iframe HH Hos Hf HFW
   isplitl [Hw]
@@ -892,6 +895,54 @@ theorem thKids_alloc_threads (Ω : Obligations) (tc m : Nat) (crashed : ThreadId
   intro _ j
   exact sep_mono_left (wand_mono_right (node_eq j).2)
 
+/-! ### Fairness witnesses -/
+
+/-- A new fairness witness of `f`, allocated after at least `e'` grants, with its induction
+package. -/
+theorem fair_alloc_mupd (n : Nat) (f : Idx) (e' : Nat) :
+    OFair.granted (GF := GF) f e' ⊢
+      mupd n iprop(∃ k e α, ⌜e' ≤ e⌝ ∗ OFair.wit k f e ∗ OFair.fuels k α ∅) := by
+  iintro #Hg
+  iapply (mupd_unfold n _).2
+  unfold mupdPre
+  iright
+  iintro %h %i %Ω₁ %W₁ %FW₁ %tc %crashed HM
+  unfold modelInterp
+  icases HM with ⟨HH, Hos, Hf, Hw, HFW, %hI₁⟩
+  imod modelHistoryInterp_step h i (Nat.le_refl n) (Obligations.le_refl Ω₁) $$ HH with HH
+  imodintro
+  iexists Ω₁, insert ∅ (FairWitnesses.fresh FW₁) f
+  isplitr
+  · ipureintro
+    refine ⟨Obligations.stayOrStep_refl Ω₁, fun k hk => ?_⟩
+    by_cases hkk : FairWitnesses.fresh FW₁ = k
+    · subst hkk
+      exact FairWitnesses.get?_fresh FW₁
+    · rw [get?_insert_ne hkk, get?_empty] at hk
+      cases hk
+  iintro %W₂ %FW₂ %⟨hW, hI₂, hext⟩
+  ihave HG : [∗map] k ↦ g ∈ (insert ∅ (FairWitnesses.fresh FW₁) f : OidMap Idx),
+      OFair.granted g e' $$ [Hg]
+  · iapply (BigSepM.bigSepM_insert (get?_empty _)).mpr
+    iframe Hg
+    iapply BigSepM.bigSepM_empty.mpr
+    iempintro
+  imod ofair_extends hext (fun _ => e') $$ HFW HG with ⟨HFW, HB⟩
+  icases (BigSepM.bigSepM_insert (get?_empty _)).1 $$ HB with ⟨⟨%e, %he, #Hk, Hb⟩, -⟩
+  icases OFair.fuels_init _ $$ Hb with ⟨%α, HF⟩
+  imodintro
+  iframe HH Hos Hf HFW
+  isplitl [Hw]
+  · isplitl [Hw]
+    · iapply owit_mono (Witnesses.stayOrStep_same_mono hI₁ hW hI₂) $$ Hw
+    · ipureintro
+      exact hI₂
+  iapply mupd_intro
+  iexists FairWitnesses.fresh FW₁, e, α
+  iframe Hk HF
+  ipureintro
+  exact he
+
 end Operations
 
 /-! ## Physical steps -/
@@ -900,20 +951,26 @@ section Physical
 
 variable {Idx : Type} [ModelGS Idx GF]
 
-/-- A step of thread `i`, paid by one unit of fuel of each obligation of its bill; each witness
-of `R` gets one credit or is discharged. -/
+/-- A step of thread `i` at the moves `mv`, paid by one unit of fuel of each obligation of its
+bill and by the counts `c` of the assumptions it grants: each witness of `R` gets one credit or is
+discharged, the granted counts go up by one, and each fairness witness of `Rf` gets its outcome. -/
 @[lantana_alias omodel.mprog_step_kids]
-theorem mprog_step_kids (n tc : Nat) (crashed : ThreadId → Prop) (i : ThreadId) (B R : Oids)
-    (P : IProp GF) :
+theorem mprog_step_kids (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
+    (i : ThreadId) (B R Rf : Oids) (c : Idx → Option Nat) (P : IProp GF)
+    (hc : ∀ f, mv f = .reset → (c f).isSome) :
     OForest.bill i B ⊢ ([∗set] k ∈ B, ∃ ℓ, oblFuel k ℓ 1) -∗
-      ([∗set] r ∈ R, ∃ ℓ, witLayer r ℓ) -∗
-      (OForest.bill i B -∗ ([∗set] r ∈ R, witCred r 1 ∨ oblDischarged r) ={∅}=∗ P) -∗
-      mprog n tc crashed i P := by
+      ([∗set] r ∈ R, ∃ ℓ, witLayer r ℓ) -∗ OFair.counts c -∗
+      ([∗set] k ∈ Rf, ∃ f e, OFair.wit k f e) -∗
+      (OForest.bill i B -∗ ([∗set] r ∈ R, witCred r 1 ∨ oblDischarged r) -∗
+        OFair.counts (fun f => (c f).map fun e => if mv f = .reset then e + 1 else e) -∗
+        ([∗set] k ∈ Rf, ∃ f e, OFair.wit k f e ∗ OFair.outcome k f e (mv f)) ={∅}=∗ P) -∗
+      mprog n tc crashed mv i P := by
   unfold mprog
-  iintro Hb HF #HR H %h %a %Ω₁ %W₁ %FW HM
+  iintro Hb HF #HR Hc #HRf H %h %a %Ω₁ %W₁ %FW₁ HM
   unfold modelInterp
   icases HM with ⟨HH, Hos, Hf, Hw, HFW, %hI₁⟩
   icases osat_elems Ω₁ R $$ [$Hos $HR] with %hR
+  icases ofair_lookup_witnesses FW₁ Rf $$ [$HFW $HRf] with %hRf
   ihave HF := BigSepS.bigSepS_mono_of_forall (fun k => oblFuel_pos (GF := GF) k) $$ HF
   imod oforest_osat_step Ω₁ tc i B $$ [$Hos $Hf $Hb $HF] with ⟨%Ω₂, %⟨hp, -⟩, Hos, Hf, Hb⟩
   imod modelHistoryInterp_step h a (Nat.le_refl n) (Obligations.condProgress_le hp) $$ HH with HH
@@ -922,8 +979,8 @@ theorem mprog_step_kids (n tc : Nat) (crashed : ThreadId → Prop) (i : ThreadId
   isplitr
   · ipureintro
     exact hp
-  iintro %W₂ %⟨hW, hI₂⟩
-  imod owit_progress hW $$ Hw with ⟨Hw, Hc⟩
+  iintro %W₂ %FW₂ %⟨hW, hI₂, hmv⟩
+  imod owit_progress hW $$ Hw with ⟨Hw, Hcr⟩
   have hpt : ∀ k w, get? W₁ k = some w → k ∈ R →
       OWit.witCredit k w ⊢@{IProp GF} |==> (OWit.cred k 1 ∨ OSat.discharged k) := by
     intro k w _ _
@@ -939,35 +996,48 @@ theorem mprog_step_kids (n tc : Nat) (crashed : ThreadId → Prop) (i : ThreadId
       imodintro
       iright
       iexact Hd
-  ihave Hc := bigSepM_restrict W₁ R (fun r hr => (hI₁.dom r).1 (hR r hr)) hpt $$ Hc
-  imod BigSepS.bigSepS_bupd _ R $$ Hc with Hc
-  imod H $$ Hb [Hc] with HP
+  ihave Hcr := bigSepM_restrict W₁ R (fun r hr => (hI₁.dom r).1 (hR r hr)) hpt $$ Hcr
+  imod BigSepS.bigSepS_bupd _ R $$ Hcr with Hcr
+  imod ofair_move hmv c hc $$ [$HFW $Hc] with ⟨HFW, Hc, HO⟩
+  have hpt' : ∀ k fw, get? FW₁ k = some fw → k ∈ Rf →
+      iprop(∃ e, OFair.wit k fw.1 e ∗ OFair.outcome k fw.1 e (mv fw.1)) ⊢@{IProp GF}
+        ∃ f e, OFair.wit k f e ∗ OFair.outcome k f e (mv f) := fun k fw _ _ => by
+    iintro ⟨%e, H⟩
+    iexists fw.1, e
+    iexact H
+  ihave HO := bigSepM_restrict FW₁ Rf hRf hpt' $$ HO
+  imod H $$ Hb [Hcr] Hc HO with HP
   · iapply bigSepS_witLayer_cred_or R 1
-    isplitr [Hc]
+    isplitr [Hcr]
     · iexact HR
-    · iexact Hc
+    · iexact Hcr
   imodintro
   iframe HH Hos Hf Hw HFW HP
   ipureintro
   exact hI₂
 
-/-- A step of a crashed thread `i` pays for nothing, whatever its bill. -/
-theorem mprog_step_crashed (n tc : Nat) (crashed : ThreadId → Prop) {i : ThreadId} (hcr : crashed i)
-    (B R : Oids) (P : IProp GF) :
-    OForest.bill i B ⊢ ([∗set] r ∈ R, ∃ ℓ, witLayer r ℓ) -∗
-      (OForest.bill i ∅ -∗ ([∗set] r ∈ R, witCred r 1 ∨ oblDischarged r) ={∅}=∗ P) -∗
-      mprog n tc crashed i P := by
-  iintro Hb HR H
+/-- A step of a crashed thread `i` pays for nothing but the counts of the assumptions it grants,
+whatever its bill. -/
+theorem mprog_step_crashed (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
+    {i : ThreadId} (hcr : crashed i) (B R Rf : Oids) (c : Idx → Option Nat) (P : IProp GF)
+    (hc : ∀ f, mv f = .reset → (c f).isSome) :
+    OForest.bill i B ⊢ ([∗set] r ∈ R, ∃ ℓ, witLayer r ℓ) -∗ OFair.counts c -∗
+      ([∗set] k ∈ Rf, ∃ f e, OFair.wit k f e) -∗
+      (OForest.bill i ∅ -∗ ([∗set] r ∈ R, witCred r 1 ∨ oblDischarged r) -∗
+        OFair.counts (fun f => (c f).map fun e => if mv f = .reset then e + 1 else e) -∗
+        ([∗set] k ∈ Rf, ∃ f e, OFair.wit k f e ∗ OFair.outcome k f e (mv f)) ={∅}=∗ P) -∗
+      mprog n tc crashed mv i P := by
+  iintro Hb HR Hc HRf H
   unfold mprog
-  iintro %h %a %Ω₁ %W₁ %FW HM
+  iintro %h %a %Ω₁ %W₁ %FW₁ HM
   unfold modelInterp
   icases HM with ⟨HH, Hos, Hf, Hw, HFW, %hI₁⟩
   imod oforest_bill_crashed Ω₁ tc hcr B $$ [$Hf $Hb] with ⟨Hf, Hb⟩
-  ihave Hstep := mprog_step_kids n tc crashed i ∅ R P $$ Hb [] HR H
+  ihave Hstep := mprog_step_kids n tc crashed mv i ∅ R Rf c P hc $$ Hb [] HR Hc HRf H
   · iapply BigSepS.bigSepS_empty.mpr
     iempintro
   unfold mprog modelInterp
-  iapply Hstep $$ %h %a %Ω₁ %W₁ %FW [HH Hos Hf Hw HFW]
+  iapply Hstep $$ %h %a %Ω₁ %W₁ %FW₁ [HH Hos Hf Hw HFW]
   iframe HH Hos Hf Hw HFW
   ipureintro
   exact hI₁

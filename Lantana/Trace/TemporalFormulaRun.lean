@@ -356,12 +356,12 @@ theorem sysStep_iter (Sys : SysT Expr State GF) (c : Nat) (h : List (HistEntry E
         Sys n σ tp -∗
       (∀ l, bundle (Expr := Expr) (State := State) l n -∗ ▷ C) -∗
       ▷ (∀ (l : List (Nat × RegEntry)) (σ' : State) (tp' : ThreadPool Expr) (g' : List MEvent)
-          (v' : Nat) (Ω' : Obligations) (W' : Witnesses),
+          (v' : Nat) (Ω' : Obligations) (W' : Witnesses) (FW' : OidMap (Idx × FairWitness)),
         ⌜OWitInvLb (fairMeasure (γ (n + 1))) Ω' W' ∧ HistTrace (h ++ [(σ', tp')]) τf ∧
           ObligationsDrop (fairMeasure (γ n)) (fairMeasure (γ (n + 1))) Ω Ω'⌝ -∗
         bundle (Expr := Expr) (State := State) l n -∗ C -∗ £ₙ c -∗
         historyInterp (h ++ [(σ', tp')]) (n + 1) σ' tp' ∗
-          modelInterp g' v' Ω' W' FW (n + 1) tp'.length (Cfg.Crashed (tp', σ')) ∗
+          modelInterp g' v' Ω' W' FW' (n + 1) tp'.length (Cfg.Crashed (tp', σ')) ∗
           Sys (n + 1) σ' tp' -∗
         |={⊤}=> Φ) -∗
       TrIProp.defer Φ := by
@@ -382,8 +382,8 @@ theorem sysStep_iter (Sys : SysT Expr State GF) (c : Nat) (h : List (HistEntry E
   imodintro
   iapply alc_wand $$ [K HC] Step
   iintro Hs
-  imod Hs with ⟨%σ', %tp', %g', %v', %Ω', %W', %hf', LC, HI, MI, Sy⟩
-  iapply K $$ %l %σ' %tp' %g' %v' %Ω' %W' %hf' B' HC LC
+  imod Hs with ⟨%σ', %tp', %g', %v', %Ω', %W', %FW', %hf', LC, HI, MI, Sy⟩
+  iapply K $$ %l %σ' %tp' %g' %v' %Ω' %W' %FW' %hf' B' HC LC
   iframe HI MI Sy
 
 /-! ### The always loop -/
@@ -418,11 +418,11 @@ theorem always_run (Sys : SysT Expr State GF) (N : Namespace) (γa : GName)
     exfalso
     omega
   · inext
-    iintro %l %σ' %tp' %g' %v' %Ω' %W' %⟨hlb', hht', -⟩ #B #C - HS'
+    iintro %l %σ' %tp' %g' %v' %Ω' %W' %FW' %⟨hlb', hht', -⟩ #B #C - HS'
     imodintro
     isplit
     · iapply record_elim G $$ C ST %⟨hsch, hfs, hlb', hht'⟩ B HS'
-    · iapply IH $$ %(h ++ [(σ', tp')]) %(n + 1) %σ' %tp' %g' %v' %Ω' %W' %FW %τf %sched %γ
+    · iapply IH $$ %(h ++ [(σ', tp')]) %(n + 1) %σ' %tp' %g' %v' %Ω' %W' %FW' %τf %sched %γ
         %⟨by omega, hsch, hfs, hlb', hht'⟩ HS'
 
 /-! ### The until loop -/
@@ -454,7 +454,7 @@ theorem until_run_discharged (Sys : SysT Expr State GF) (fP : TrIProp Expr State
     inext
     itrivial
   · inext
-    iintro %l %σ' %tp' %g' %v' %Ω' %W' %⟨hlb', hht', -⟩ #B - - HS'
+    iintro %l %σ' %tp' %g' %v' %Ω' %W' %FW' %⟨hlb', hht', -⟩ #B - - HS'
     imodintro
     ileft
     iapply record_elim G₂ $$ TQ ST %⟨hf.1, hf.2.1, hlb', hht'⟩ B HS'
@@ -512,14 +512,14 @@ theorem until_run (Sys : SysT Expr State GF) (N : Namespace) (k : Oid) (γP γQ 
       iright
       iexact C
   inext
-  iintro %l %σ' %tp' %g' %v' %Ω' %W' %⟨hlb', hht', hdrop⟩ #B #C LC
+  iintro %l %σ' %tp' %g' %v' %Ω' %W' %FW' %⟨hlb', hht', hdrop⟩ #B #C LC
     ⟨HI', MI', Sy'⟩
   icases C with ((#TrecP | #TrecQ) | ⟨%n', %i', %Ω'', %hn', #EF, #TQ'⟩)
   · -- `P` holds at `n`
     imod Obl.inv_acc ⊤ N k P _ CoPset.subseteq_top $$ OI with ⟨Var, Hclose⟩
     imod lc_fupd_elim_later $$ LC Var with Var
     icases (Obl.variant_unfold k P _).1 $$ Var with (⟨Oa', HP'⟩ | ⟨#Of, #R⟩)
-    · icases Obl.assigned_modelInterp_lookup k _ g' v' Ω' W' FW (n + 1) tp'.length
+    · icases Obl.assigned_modelInterp_lookup k _ g' v' Ω' W' FW' (n + 1) tp'.length
         (Cfg.Crashed (tp', σ')) $$ [Oa' MI'] with %hk'
       · iframe Oa' MI'
       obtain ⟨fu', o', hk'⟩ := hk'
@@ -537,13 +537,13 @@ theorem until_run (Sys : SysT Expr State GF) (N : Namespace) (k : Oid) (γP γQ 
         isplit
         · ipureintro
           exact Ordinals.Ordinal.succ_lt_succ_iff.mpr (hdrop k fu o fu' o' hk hk')
-        · iapply IH $$ %(h ++ [(σ', tp')]) %(n + 1) %σ' %tp' %g' %v' %Ω' %W' %FW %τf %sched %γ
+        · iapply IH $$ %(h ++ [(σ', tp')]) %(n + 1) %σ' %tp' %g' %v' %Ω' %W' %FW' %τf %sched %γ
             %fu' %o' %⟨by omega, hsch, hfs, hlb', hht', hk'⟩ [HI' MI' Sy']
           iframe HI' MI' Sy'
     · -- discharged during the step
       iunfold untilDischarged at R
       icases R with ⟨%n', %i', %Ω'', #EF, #TQ'⟩
-      icases modelInterp_eventObl_lookup g' v' Ω' W' FW (n + 1) tp'.length
+      icases modelInterp_eventObl_lookup g' v' Ω' W' FW' (n + 1) tp'.length
         (Cfg.Crashed (tp', σ')) i'
         (n', Ω'') k .discharged $$ [MI' EF] with %⟨-, -, -, hn₁, -⟩
       · iframe MI' EF
@@ -574,7 +574,7 @@ theorem until_run (Sys : SysT Expr State GF) (N : Namespace) (k : Oid) (γP γQ 
           · ipureintro
             exact Ordinals.Ordinal.zero_lt_succ _
           · iapply until_run_discharged Sys G₁.internal G₂ 0 (h ++ [(σ', tp')]) (n + 1) σ' tp' g' v'
-              Ω' W' FW τf sched γ ⟨hsch, hfs, hlb', hht'⟩ $$ ST TQ' [HI' MI' Sy']
+              Ω' W' FW' τf sched γ ⟨hsch, hfs, hlb', hht'⟩ $$ ST TQ' [HI' MI' Sy']
             iframe HI' MI' Sy'
   · -- `Q` holds at `n`
     imodintro

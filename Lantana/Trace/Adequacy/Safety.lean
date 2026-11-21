@@ -99,7 +99,7 @@ theorem threadsRun_safety (τf : Nat → Cfg Expr State) (sched : Nat → Thread
   iapply alc_wand $$ [] H
   iintro H
   unfold runStepPost
-  imod H with ⟨%σ', %tp', %Ψ', %g', %v', %Ω', %W',
+  imod H with ⟨%σ', %tp', %Ψ', %g', %v', %Ω', %W', %FW',
     %⟨hLb', hh', -, hns, hle, hΨ'⟩, -, HH, HM, HT⟩
   have hsafe : safeNow (Expr := Expr) (State := State) j Φ ⟨n, τf⟩ := by
     unfold safeNow TrProp.and TrProp.atomic
@@ -115,7 +115,7 @@ theorem threadsRun_safety (τf : Nat → Cfg Expr State) (sched : Nat → Thread
   · ipureintro
     exact hsafe
   · rw [show (⟨n, τf⟩ : Trace (Cfg Expr State)).next = ⟨n + 1, τf⟩ from rfl]
-    iapply IH $$ %(h ++ [(σ', tp')]) %(n + 1) %σ' %tp' %Ψ' %g' %v' %Ω' %W' %FW %hfacts
+    iapply IH $$ %(h ++ [(σ', tp')]) %(n + 1) %σ' %tp' %Ψ' %g' %v' %Ω' %W' %FW' %hfacts
     iframe HH HM HT
 
 end SafetyRun
@@ -189,9 +189,9 @@ theorem lwp_adequacy_safety [Crash Expr State Obs Val] {GF : BundledGFunctors}
   ihave HHT : historyTInterp [(σ, tp)] 0 σ tp $$ [HH HTI]
   · unfold historyTInterp
     iframe HH HTI
-  imod mupd_modelInterp_steps (fairMeasure (γc 0)) (owitInvLbMonoFair_fairMeasure _) ⊤ ⊤
-    [(σ, tp)] 0 σ tp [(0, ∅)] 0 ∅ ∅ ∅ tp.length _ _ hLb₀ $$ Hwp HHT HM
-    with ⟨HT, HHT, %g', %v', %Ω', %W', %⟨-, hLb'⟩, HM⟩
+  imod mupd_modelInterp_steps (fairMeasure (γc 0)) (owitInvLbMonoFair_fairMeasure _) (fun _ => 0)
+    ⊤ ⊤ [(σ, tp)] 0 σ tp [(0, ∅)] 0 ∅ ∅ ∅ tp.length _ _ hLb₀ (fairInvLb_zero _) $$ Hwp HHT HM
+    with ⟨HT, HHT, %g', %v', %Ω', %W', %FW', %⟨-, hLb', -⟩, HM⟩
   have hfacts : schedule sched ⟨0, τf⟩ ∧ schedCounters sched γc ⟨0, τf⟩ ∧
       OWitInvLb (fairMeasure (γc 0)) Ω' W' ∧ HistTrace [(σ, tp)] τf ∧ j < tp.length ∧
       ∀ v, Ψ j v ⊢ ⌜Φ j v⌝ :=

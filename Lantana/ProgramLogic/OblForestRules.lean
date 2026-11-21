@@ -19,6 +19,7 @@ See `docs/model.md`, §6 to §8. Rocq: `lantana/program_logic/obl_forest_rules.v
 namespace Lantana
 
 open Iris Iris.BI Iris.ProofMode Iris.Std
+open Fairness.FairnessAssumption (CounterMove)
 open scoped Lantana.Measure Ordinals.Ordinal
 
 /-! ## Sets of obligations -/
@@ -1524,16 +1525,17 @@ section Steps
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
 
 @[lantana_alias mprog_step]
-theorem mprog_step (n tc : Nat) (crashed : ThreadId → Prop) (i : ThreadId) (P : IProp GF) :
+theorem mprog_step (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
+    (i : ThreadId) (P : IProp GF) (hmv : ∀ f, mv f ≠ .reset) :
     (|={∅}=> ∃ B : Oids, thCarriers i B ∗ Obl.fuels B 1 ∗
         ∃ R : Oids, ([∗set] r ∈ R, ∃ ℓ : Layer, Wit.layer r ℓ) ∗
           (thCarriers i B ∗ ([∗set] r ∈ R, Wit.cred r 1 ∨ Obl.discharged r) ={∅}=∗ P)) ⊢
-      mprog n tc crashed i P := by
+      mprog n tc crashed mv i P := by
   iintro H
   iapply fupd_mprog
   imod H with ⟨%B, T, F, %R, W, H⟩
   imodintro
-  have hstep := step_progress (GF := GF) n tc crashed i B R P
+  have hstep := step_progress_ungranted (GF := GF) n tc crashed mv i B R P hmv
   simp only [Wit.layers, Wit.creds] at hstep
   iapply hstep $$ T F W
   iintro T C

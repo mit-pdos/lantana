@@ -84,11 +84,6 @@ section
 
 variable [OFairGS Nat TestGF]
 
-/-- `OFair.counts` of two families that agree everywhere. -/
-theorem counts_congr {c c' : Nat → Option Nat} (h : ∀ f, c f = c' f) :
-    OFair.counts c ⊢@{IProp TestGF} OFair.counts c' := by
-  rw [funext h]
-
 /-- A thread that holds the count `e` of the assumption `2` allocates a witness of `2` at id `0`:
 the witness is at exactly `e`. -/
 example {c : Nat → Option Nat} {e : Nat} (hc : c 2 = some e) :
@@ -135,7 +130,7 @@ example (e : Nat) :
   imod ofair_move (mv := fun _ => .drop)
     (move_single (w₁ := .waiting 3) (w₂ := .waiting 2) (show 2 < 3 by omega)) (fun _ => some e)
     (fun _ h => by cases h) $$ [$H $Hc] with ⟨H, Hc, HO⟩
-  icases counts_congr (c' := fun _ => some e) (fun _ => by simp) $$ Hc with Hc
+  icases OFair.counts_congr (c' := fun _ => some e) (fun _ => by simp) $$ Hc with Hc
   icases (BigSepM.bigSepM_insert (get?_empty 0)).1 $$ HO with ⟨⟨%e', #Hw', HO⟩, -⟩
   icases OFair.wit_agree 0 0 0 e e' $$ Hw Hw' with %⟨-, rfl⟩
   icases HO with (H1 | #Hg)
@@ -157,7 +152,7 @@ example (e : Nat) :
     (fun _ _ => rfl) $$ [$H $Hc] with ⟨H, Hc, HO⟩
   icases (BigSepM.bigSepM_insert (get?_empty 0)).1 $$ HO with ⟨⟨%e', #Hw', #Hg⟩, -⟩
   icases OFair.wit_agree 0 0 0 e e' $$ Hw Hw' with %⟨-, rfl⟩
-  icases counts_congr (c' := fun _ => some (e + 1)) (fun _ => by simp) $$ Hc with Hc
+  icases OFair.counts_congr (c' := fun _ => some (e + 1)) (fun _ => by simp) $$ Hc with Hc
   imodintro
   iframe H Hc Hg
 

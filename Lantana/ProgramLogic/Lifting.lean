@@ -173,9 +173,11 @@ theorem lwp_lift_step_gen (he : toVal e₁ = none) :
     iapply mupd_elim $$ H Hσ
   icases HF with (⟨HF, %hG⟩ | %⟨hc, hG⟩)
   · subst hG
-    iapply step_progress n tp.length _ i G' R $$ HG HF HR H
+    iapply step_progress_ungranted n tp.length _ (fun _ => .stay) i G' R _
+      (fun _ h => nomatch h) $$ HG HF HR H
   · subst hG
-    iapply step_progress_crashed n tp.length _ hc G R $$ HG HR H
+    iapply step_progress_crashed_ungranted n tp.length _ (fun _ => .stay) hc G R _
+      (fun _ h => nomatch h) $$ HG HR H
 
 /-- `lwp_lift_step_gen` for a step that keeps the statuses: having seen the configuration, the
 thread pays its bill or, crashed, nothing. -/
