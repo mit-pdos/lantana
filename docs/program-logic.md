@@ -191,7 +191,8 @@ A step also answers for the declared fairness assumptions.  `lwp_lift_step_gen` 
 witnesses `Rf`; for each step, after its update, the prover shows that every assumption the step
 grants has its count in `c`, and gets back the counts, the granted ones incremented, with the
 outcome of each witness.  The other lemmas with a premise per step ask there that the step grant
-nothing (`Fairness.Assumptions.Ungranted`), and the pure ones take `NeverGranted` up front.
+nothing (`Fairness.Assumptions.Ungranted`), and the pure ones take `NeverGranted` up front
+(`docs/fairness.md`, §4).
 
 The lemmas come at two levels.  `lwp_lift_step_gen`, `lwp_lift_step_or_crashed`,
 `lwp_lift_step` and `lwp_lift_step_crashed` see the history and the position,

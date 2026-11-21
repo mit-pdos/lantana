@@ -1,0 +1,208 @@
+# Fairness assumptions and fairness witnesses
+
+A thread sometimes waits for something that only its environment can grant: a coin that comes
+up heads, a retried operation that succeeds.  Without an assumption the environment may refuse
+for ever, and no proof of the thread can conclude.  A language instance therefore *declares*
+fairness assumptions; adequacy assumes them of the run; and a thread consumes an assumption
+through a *fairness witness*, as it consumes another thread's obligation through an obligation
+witness: a hidden bound, a credit at each refusal, and an induction on the bound that refills
+the fuel of the thread's own obligations.  This part of Lantana-Lean has no counterpart in the
+paper or in the Rocq development.
+
+| module | what it defines |
+|---|---|
+| `Temporal/Fairness/FairnessAssumption.lean` | `FairnessAssumption`, its counter and `CounterMove` (`docs/temporal.md`, §3.3) |
+| `ProgramLogic/Fairness.lean` | the declaration `Fairness.Assumptions`, `hold`, the move of a step, `Ungranted`, `NeverGranted` |
+| `HeapLang/Fairness.lean` | HeapLang's declarations, `ChoiceAssumptions`, and its steps that grant nothing |
+| `BaseLogic/FairWitness.lean` | the pure model: `FairWitness`, `FairWitnesses.Move`, `FairWitnesses.Extends`, `FairInvLb` |
+| `BaseLogic/Model/OFair.lean` | the ghost state: the counts, the witnesses, the invariant `ofair`, the induction package |
+| `BaseLogic/Model/MUpd.lean`, `Model/OPreds.lean` | the rounds that allocate and move fairness witnesses |
+| `ProgramLogic/OblForest.lean` | the sealed interface `Fair.*` and the step rule `step_progress` |
+
+## 1. Declared assumptions
+
+A fairness assumption is an attempt–grant pair on the steps of configurations
+(`FairnessAssumption`): it holds of a run when infinitely many attempts force infinitely many
+granted ones.  It holds exactly when it has a *counter*, a function of positions that is zero
+at a granted attempt, one more at a refused attempt than at the next position, and unchanged
+where there is no attempt; so at every step the counter makes a `CounterMove`: `reset`, `drop`
+or `stay`.
+
+A language instance declares a family of assumptions, indexed by a type `Idx`:
+
+```lean
+class Fairness.Assumptions (Idx : Type) (Expr State : Type) where
+  get : Idx → Fairness.FairnessAssumption (Cfg Expr State)
+  stutter_ungranted : ∀ f c, ¬ ((get f).attempt c c ∧ (get f).grant c c)
+```
+
+`Fairness.Assumptions.hold` says that every declared assumption holds, `exists_counters` gives
+their counters, and `move c c' : Idx → CounterMove` is the move of every assumption at the step
+from `c` to `c'`.  The declaration with no assumption is the instance at `Idx := Empty`, at
+which everything below is trivial: programs that wait for nothing are verified as before.
+
+The index type is a parameter of the model's ghost state, `ModelGS Idx GF` (an `outParam`, so
+statements do not mention it), since the model records which assumption a witness is for.
+
+The law `stutter_ungranted` and the side condition of §4 come from one requirement, the limit
+of this design (§7): **a granted attempt is a step that some thread's proof takes.**
+
+A HeapLang program declares its assumptions through `ChoiceAssumptions Idx`, which adds that a
+granted attempt turns some thread's `chooseNat` into a number
+(`ChoiceAssumptions.ofGrantedChooseNat` builds an instance from the assumptions and this law).
+
+## 2. Counting the grants
+
+An obligation is discharged once.  An assumption is granted again and again, so a fact about
+"the grant" must say which one.  The logic counts the grants of each assumption:
+
+```lean
+Fair.counts (c : Idx → Option Nat)   -- exclusive: f granted exactly e times, for c f = some e
+Fair.count f e                        -- the family with f alone
+Fair.granted f e                      -- persistent: f has been granted at least e times
+Fair.wit k f e                        -- persistent: k is a witness of f, allocated after e grants
+Fair.cred k a                         -- credits of the witness k
+Fair.fuels k α F                      -- the induction package of k
+```
+
+The time between two grants of `f` is a *round*.  In a round the counter of `f` only drops, so
+it bounds the refusals that remain; a witness allocated in the round has a hidden natural bound
+above the counter and credits above the bound.  A round plays the part of an obligation:
+
+| obligation | fairness |
+|---|---|
+| obligation `k` | round `e` of the assumption `f` |
+| `Obl.assigned k q`, the right to discharge | `Fair.count f e`, held by whoever takes the granting steps |
+| `Obl.discharged k` | `Fair.granted f (e + 1)` |
+| `Wit.cred k 1 ∨ Obl.discharged k` at a step | `Fair.cred k 1 ∨ Fair.granted f (e + 1)` at a refused attempt |
+| `untilI N k q P Q` | an invariant of the user around `Fair.count f e` |
+| the owner pays fuel | the fairness hypothesis pays, in adequacy |
+
+The laws: `Fair.counts` splits along families with disjoint domains (`counts_union`); for
+`c f = some e`, `Fair.counts c ⊢ Fair.granted f e` and
+`Fair.counts c ∗ Fair.granted f e' ⊢ ⌜e' ≤ e⌝`; `Fair.wit k f e ⊢ Fair.granted f e`; hence
+`Fair.count f e ∗ Fair.granted f (e + 1) ⊢ False` (`count_granted_succ_false`).
+
+Allocation is a model update, for everybody:
+
+```lean
+theorem Fair.alloc (E : CoPset) (f : Idx) (e' : Nat) :
+  Fair.granted f e' ⊢
+    |={E}=>m ∃ k e α, ⌜e' ≤ e⌝ ∗ Fair.wit k f e ∗ Fair.fuels k α ∅
+```
+
+A thread that holds `Fair.count f e'` gets a witness at exactly `e'` (`wit_counts_le`).  The
+package is the one of obligation witnesses (`docs/model.md`): `Fair.fuels_add` deposits the
+fuel of an obligation, at any layer since the bound is a natural number, and `Fair.fuels_decr`
+spends a credit for a strictly smaller `α` and one copy of every deposited fuel.
+
+## 3. The model
+
+A fairness witness (`FairWitness`) is `waiting b`, with a bound `b` above the counter of its
+assumption, or `granted`.  The model interpretation carries the map `FW` of the witnesses with
+their assumptions.  `FairWitnesses.Extends new FW₁ FW₂` adds waiting witnesses at fresh ids;
+`FairWitnesses.Move mv FW₁ FW₂` moves every witness by the move of its assumption: the bound
+drops at a `drop`, does not grow at a `stay`, and the witness becomes `granted` at a `reset`.
+`FairInvLb δ FW`, every waiting witness is above the counter, is what adequacy keeps
+(`FairInvLb.exists_extends`, `FairInvLb.exists_move`).
+
+The counts are ghost state only: a function from `Idx` to the monotone counter, half in the
+invariant `ofair FW` and half with the user as `Fair.counts`.  In the invariant a waiting
+witness is at the current count of its assumption and a granted one below it.  `ofair_extends`
+allocates, and `ofair_move` takes the user's half for every assumption the step grants,
+increments those counts, pays a credit to every waiting witness at a `drop`, and gives every
+witness that is or becomes granted the lower bound `Fair.granted f (e + 1)`.
+
+The rounds (`docs/model.md`, §5): in a round of the model update the prover may name fresh
+ids for new witnesses, and the environment chooses their bounds; the progress round
+`mprog n tc crashed mv i P` is told the moves `mv` of the step and the environment chooses the
+moved witnesses.
+
+## 4. Steps
+
+`lwp.step` passes the move of the actual step, `Fairness.Assumptions.move c c'`, to the
+progress round, so `lWP` depends on the declaration.  The step rule of the interface:
+
+```lean
+theorem step_progress … (hc : ∀ f, mv f = .reset → (c f).isSome) :
+  thCarriers i B ⊢ Obl.fuels B 1 -∗ Wit.layers R -∗ Fair.counts c -∗
+    ([∗set] k ∈ Rf, ∃ f e, Fair.wit k f e) -∗
+    (thCarriers i B -∗ Wit.creds R -∗
+      Fair.counts (fun f => (c f).map fun e => if mv f = .reset then e + 1 else e) -∗
+      ([∗set] k ∈ Rf, ∃ f e, Fair.wit k f e ∗ Fair.outcome k f e (mv f)) ={∅}=∗ P) -∗
+    mprog n tc crashed mv i P
+```
+
+The thread hands in the counts of the assumptions its step may grant (`hc`) and names
+witnesses; the counts come back, incremented where the step was a granted attempt, and each
+named witness gets its outcome: `Fair.cred k 1 ∨ Fair.granted f (e + 1)` at a `drop`,
+`Fair.granted f (e + 1)` at a `reset`, nothing at a `stay`.  A step that grants nothing hands
+in nothing (`step_progress_ungranted`).
+
+Hence the one new duty of every proof of a step: say that the step grants nothing, or hand in
+the counts.
+
+- The two general lifting lemmas, `lwp_lift_step_gen` and `lwp_lift_step_gen_si`, take the
+  counts and the witnesses, and for each step the fact that every granted assumption is among
+  the counts.
+- The other lifting lemmas with a premise per step ask, per step,
+  `Fairness.Assumptions.Ungranted c c'`: the step is a granted attempt of no assumption.  It is
+  asked inside, where the step is known, and not as a hypothesis on the redex: a base-step
+  lemma knows only there that its step is a base step.
+- The lemmas for pure steps take `NeverGranted i e₁` (no step of the redex is a granted
+  attempt), the twin of `KeepsCrashed`.
+
+In HeapLang a base step of a redex other than `chooseNat` grants nothing
+(`move_ne_reset_of_baseStep`), nor does a pure step (`neverGranted_of_purePrimStep`), so the
+primitive laws keep their statements; `lwp_chooseNat` takes the hypothesis
+`NeverGranted i .chooseNat`, for a thread whose choices no assumption is about.
+
+## 5. Adequacy
+
+`lwp_adequacy_temporal` and `lwp_adequacy_safety` assume, beside fair scheduling, that the
+declared assumptions hold (`hhold : Fairness.Assumptions.hold τ`).  The proof takes their
+counters `δ` and carries `FairInvLb (fun f => δ f n) FW` beside the lower bound of the
+obligation witnesses: a user round allocates at the current counters, a step moves the
+witnesses by the moves that relate the counters (`move_rel`), and at a stutter, where no step
+rule runs, the counters do not go up because a stutter grants nothing (`ungranted_stutter`).
+The counts of all assumptions start at `0` and are handed to the user with the pieces of the
+initial threads (`Fair.counts fun _ => some 0` in the premise `hwp`).  The trace theory is the
+one of `docs/temporal.md`; the counts do not appear in it.
+
+Guarantees and records run steps of the system in their definition, so they, the registry and
+the model update `|={E}=>m` depend on the declaration as `lWP` does.
+
+## 6. Using it
+
+**A grant that is the thread's own step.**  The thread holds the count.  It allocates a
+witness at the count, and at each attempt hands in the count and names the witness.  A granted
+attempt returns the count incremented; a refused one returns it unchanged with
+`Fair.cred k 1 ∨ Fair.granted f (e + 1)`, whose second branch contradicts the count.  The
+credit pays the next lap through `Fair.fuels_decr`.  After the grant the next wait starts with
+a new witness at the new count.
+
+**A grant that is another thread's step.**  The count sits in an ordinary invariant of the
+user, `inv N (∃ e, Fair.count f e ∗ R e)`, as the assignment of an obligation sits in an
+`untilI`.  A thread that takes a possibly granting step opens it, hands in the count, and
+restores `R` at the count that comes back; a waiter that learns `Fair.granted f (e + 1)` opens
+it and reads `R` at a count above `e`.  `R` is the user's: persistent knowledge
+(`R e := ⌜e = 0⌝ ∨ Q` for "once granted, `Q` for ever") or resources handed over at a grant.
+The library does not fix a form.
+
+## 7. Limits
+
+- **A granted attempt is a step that some thread's proof takes**, and that proof hands in the
+  count.  This suits assumptions whose grant is a recognisable step (a thread's own view of an
+  action, `Action.own`; `Action.strong` with such a grant).  It does not suit an assumption
+  whose granted attempts are a condition on the state: with the recipe `Action.weak` every step
+  from a configuration where the action is disabled is a granted attempt, so every step of
+  every thread would hand in the count.  The logic is sound for such a declaration and not
+  practical.  Weak fairness of an action that stays enabled until it is granted coincides with
+  its strong fairness (`strongFair_iff_weakFair_of_convex`); a wait that another thread can
+  take away is a wait on that thread's obligation.
+- **A thread gets a credit only at its own steps.**  At a refused attempt that is another
+  thread's step the bound of a witness drops and nobody gets the credit.
+- **Fair scheduling is not a declared assumption.**  It is built into the model: its grant is
+  the thread's own step, at which the thread pays fuel, so the reset of its counter is paid for
+  in the measure of the obligations (`docs/adequacy.md`, §5.4), and an inactive thread owns
+  nothing.  A declared assumption has neither property, which is why its rounds are counted.

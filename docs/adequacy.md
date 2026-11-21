@@ -97,7 +97,8 @@ about the run `τf : Nat → Cfg Expr State`, which the adequacy proof threads a
 - `OWitInvLb (fairMeasure (γ n)) Ω W`: the witnesses are bounded below by the fair-scheduler
   measures of the current counters.
 - `Fairness.Assumptions.counters δ ⟨0, τf⟩` and `FairInvLb (fun f => δ f n) FW`: counters of the
-  declared fairness assumptions along the run, and the fairness witnesses bounded below by them.
+  declared fairness assumptions along the run, and the fairness witnesses bounded below by them
+  (`docs/fairness.md`, §5).
 - `HistTrace h τf`: the ghost history is a prefix of the run.
 - Across a step, `ObligationsDrop`: the measure of every assigned obligation drops (§5.4).
 

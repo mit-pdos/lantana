@@ -135,7 +135,8 @@ configuration (`docs/activity.md`, §4).
 
 The model interpretation `modelInterp h i Ω W FW n tc crashed` is the history of the model
 (`i + 1` events ending at `(n, Ω)`), the obligations `Ω` (`osat`), the forest at the view `tc`,
-`crashed`, the witnesses `W` with their invariant, and the fairness witnesses `FW` (`ofair`).
+`crashed`, the witnesses `W` with their invariant, and the fairness witnesses `FW` (`ofair`;
+`docs/fairness.md`, §3).
 The position `n` is the step index of the run: the physical round moves it from `n₁` to `n₂`, and
 the model updates in between keep it.
 
