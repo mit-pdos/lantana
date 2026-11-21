@@ -25,6 +25,7 @@ public import LantanaTest.Measure
 public import LantanaTest.Model
 public import LantanaTest.Notation
 public import LantanaTest.OblForestRules
+public import LantanaTest.OFair
 public import LantanaTest.OForest
 public import LantanaTest.OPreds
 public import LantanaTest.OSat
