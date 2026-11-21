@@ -9,9 +9,10 @@ public import Lantana.ProgramLogic.OblForest
 /-! # Derived rules of the obligation-forest interface
 
 The rules of `|=[n]=>m P` and `|={E₁,E₂}=>m P` with their proof-mode instances; the rules of
-obligation invariants, witness induction, parents, fuel and credits; the model updates in their
-usual shapes, among them `Obl.discharge_forest`; the physical steps and the nodes `Th.nodes`
-they hand in and out. All are derived from the statements of `Lantana.ProgramLogic.OblForest`.
+obligation invariants, witness induction, fairness witnesses, parents, fuel and credits; the
+model updates in their usual shapes, among them `Obl.discharge_forest`; the physical steps and
+the nodes `Th.nodes` they hand in and out. All are derived from the statements of
+`Lantana.ProgramLogic.OblForest`.
 See `docs/model.md`, §6 to §8. Rocq: `lantana/program_logic/obl_forest_rules.v`. -/
 
 @[expose] public noncomputable section
@@ -993,6 +994,86 @@ theorem Wit.layer_ind (k : Oid) (ℓ : Layer) (G : Oids) (l : Layer) (m : Measur
     · iexact HP
   · iexact WF
 
+/-! ### Fairness witnesses -/
+
+/-- Collecting the fuels `G` in the package of the fairness witness `k`, each `(l, m)` given as
+fuel `m * ▽` at any layer `l`; the entries of `F` at an obligation of `G` are replaced, their
+fuel dropped. -/
+theorem Fair.fuels_add_map_gen (k : Oid) (α : Fuel) (F G : OidMap (Layer × Measure)) :
+    Fair.fuels (GF := GF) k α F ⊢
+      ([∗map] g ↦ lm ∈ G, Obl.fuel g lm.1 (lm.2 * ▽)) ==∗ Fair.fuels k α (F ∪ G) := by
+  induction G using LawfulFiniteMap.induction_on with
+  | hemp =>
+    rw [OidMap.union_empty]
+    iintro W -
+    imodintro
+    iexact W
+  | hins g x G hg ih =>
+    rw [show F ∪ PartialMap.insert G g x = (F ∪ G).insert g x by
+      rw [← OidMap.insert_eq, OidMap.union_insert]]
+    iintro W Fs
+    icases (bigSepM_insert hg).1 $$ Fs with ⟨Ff, Fs⟩
+    imod ih $$ W Fs with W
+    iapply Fair.fuels_add k α (F ∪ G) g x.1 x.2 $$ W Ff
+
+theorem Fair.fuels_add_map (k : Oid) (α : Fuel) (F : OidMap (Layer × Measure)) (G : Oids)
+    (l : Layer) (m : Measure) :
+    Fair.fuels (GF := GF) k α F ⊢ ([∗set] g ∈ G, Obl.fuel g l (m * ▽)) ==∗
+      Fair.fuels k α (F ∪ (FiniteMap.ofSet (l, m) G : OidMap (Layer × Measure))) := by
+  iintro W Fs
+  iapply Fair.fuels_add_map_gen k α F _ $$ W
+  iapply (bigSepM_ofSet (fun g lm => Obl.fuel g lm.1 (lm.2 * ▽)) G (l, m)).2 $$ Fs
+
+theorem Fair.fuels_ind (k : Oid) (α : Fuel) (F : OidMap (Layer × Measure)) (P : IProp GF) :
+    □ ((Fair.cred k 1 ==∗ ([∗map] g ↦ lm ∈ F, Obl.fuel g lm.1 lm.2) ∗ P) ==∗ P) ∗
+      Fair.fuels k α F ⊢ |==> P := by
+  induction α using WellFounded.induction Ordinals.Ordinal.lt_wf with
+  | h α IH =>
+    iintro ⟨#H, WF⟩
+    iapply H
+    iintro Wc
+    imod Fair.fuels_decr k α F $$ WF Wc with ⟨%α₀, %hlt, WF, Fs⟩
+    imod IH α₀ hlt $$ [WF] with HP
+    · isplitl []
+      · iexact H
+      · iexact WF
+    imodintro
+    isplitl [Fs]
+    · iexact Fs
+    · iexact HP
+
+/-- The outcome of the fairness witness `k ∈ Rf`, out of the outcomes that a step returns. -/
+theorem Fair.outcome_delete {Rf : Oids} {k : Oid} (hk : k ∈ Rf) (mv : Idx → CounterMove)
+    (f : Idx) (e : Nat) :
+    Fair.wit (GF := GF) k f e ⊢
+      ([∗set] k' ∈ Rf, ∃ f' e', Fair.wit k' f' e' ∗ Fair.outcome k' f' e' (mv f')) -∗
+        Fair.outcome k f e (mv f) ∗
+          [∗set] k' ∈ Rf \ {k}, ∃ f' e', Fair.wit k' f' e' ∗ Fair.outcome k' f' e' (mv f') := by
+  iintro #Hw HO
+  icases (bigSepS_delete hk).1 $$ HO with ⟨⟨%f', %e', #Hw', Hk⟩, HO⟩
+  icases Fair.wit_agree k f f' e e' $$ Hw Hw' with %⟨rfl, rfl⟩
+  iframe Hk HO
+
+/-- With the counts `c` held, a refused attempt gives the fairness witness of `f` allocated at
+the count of `f` a credit. -/
+theorem Fair.counts_outcome_drop {c : Idx → Option Nat} {f : Idx} {e : Nat} (h : c f = some e)
+    (k : Oid) :
+    Fair.counts (GF := GF) c ∗ Fair.outcome k f e .drop ⊢ Fair.counts c ∗ Fair.cred k 1 := by
+  iintro ⟨Hc, Hcr | #Hg⟩
+  · iframe Hc Hcr
+  · icases Fair.counts_granted_le h $$ [$Hc $Hg] with %hle
+    exact absurd hle (Nat.not_succ_le_self e)
+
+theorem Fair.count_outcome_drop (f : Idx) (e : Nat) (k : Oid) :
+    Fair.count (GF := GF) f e ∗ Fair.outcome k f e .drop ⊢ Fair.count f e ∗ Fair.cred k 1 :=
+  Fair.counts_outcome_drop (Fair.single_self f e) k
+
+/-- With at most one assumption, the constant family of counts is the count of any `f`. -/
+theorem Fair.counts_const [Subsingleton Idx] (f : Idx) (e : Nat) :
+    Fair.counts (GF := GF) (fun _ => some e) ⊣⊢ Fair.count f e :=
+  ⟨Fair.counts_congr fun g => by rw [Subsingleton.elim g f, Fair.single_self],
+    Fair.counts_congr fun g => by rw [Subsingleton.elim g f, Fair.single_self]⟩
+
 /-! ### Fuels for an induction on an embedded well-founded order -/
 
 /-- Each fuel `(l, m)` of `F`, times the rank of `a`. -/
@@ -1110,6 +1191,26 @@ theorem Par.bill_erase_discharged (E : CoPset) (p : Parent) (B : Oids) (k : Oid)
     iempintro
 
 /-! ### Allocation and moves -/
+
+/-- A fairness witness of `f`, allocated by the holder of the counts `c` at the count `e` of
+`f`, with its induction package. -/
+theorem Fair.alloc_counts (E : CoPset) {c : Idx → Option Nat} {f : Idx} {e : Nat}
+    (h : c f = some e) :
+    Fair.counts (GF := GF) c ⊢
+      |={E}=>m ∃ k α, Fair.counts c ∗ Fair.wit k f e ∗ Fair.fuels k α ∅ := by
+  iintro Hc
+  ihave #Hg := Fair.counts_granted h $$ Hc
+  imod Fair.alloc E f e $$ Hg with ⟨%k, %e', %α, %he, #Hw, HF⟩
+  icases Fair.wit_counts_le h $$ [$Hw $Hc] with %hle
+  obtain rfl : e = e' := Nat.le_antisymm he hle
+  imodintro
+  iexists k, α
+  iframe Hc Hw HF
+
+theorem Fair.alloc_count (E : CoPset) (f : Idx) (e : Nat) :
+    Fair.count (GF := GF) f e ⊢
+      |={E}=>m ∃ k α, Fair.count f e ∗ Fair.wit k f e ∗ Fair.fuels k α ∅ :=
+  Fair.alloc_counts E (Fair.single_self f e)
 
 @[lantana_alias obl_alloc_assigned]
 theorem Obl.alloc_assigned (E : CoPset) (p : Parent) (K B : Oids) (ℓ : Layer) (μ : Measure) :

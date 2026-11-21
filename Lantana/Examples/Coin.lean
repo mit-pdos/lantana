@@ -116,8 +116,7 @@ theorem lwp_flip {e : Nat} {k : Oid} :
   · iempintro
   iintro %v %mv %⟨n, rfl, hmv⟩ ⟨HT, Hpost, Hc, HO, -⟩
   icases (Fair.counts_map_single (GF := GF) mv () e).mp $$ Hc with Hc
-  icases BigSepS.bigSepS_singleton.1 $$ HO with ⟨%f, %e', #Hw', HO⟩
-  icases Fair.wit_agree k () f e e' $$ Hw Hw' with %⟨rfl, rfl⟩
+  icases Fair.outcome_delete (LawfulSet.mem_singleton.mpr rfl) mv () e $$ Hw HO with ⟨HO, -⟩
   rw [hmv]
   iapply HΦ $$ %n
   iframe HT Hpost
@@ -128,75 +127,10 @@ theorem lwp_flip {e : Nat} {k : Oid} :
     iframe Hc
   · simp only [hn, ↓reduceIte, reduceCtorEq]
     iright
-    icases HO with (Hcr | #Hg)
-    · iframe Hc Hcr
-      ipureintro
-      exact hn
-    · iexfalso
-      iapply Fair.count_granted_succ_false () e $$ [$Hc $Hg]
-
-omit [HeapGS GF] in
-/-- Collecting the fuels `F'` in the package of the fairness witness `k`, each `(ℓ, μ)` given as
-fuel `μ * ▽` at the layer `ℓ`. -/
-private theorem fuels_add_map (k : Oid) (α : Fuel) (F F' : OidMap (Layer × Measure)) :
-    Fair.fuels (GF := GF) k α F ⊢ ([∗map] g ↦ lm ∈ F', Obl.fuel g lm.1 (lm.2 * ▽)) ==∗
-      Fair.fuels k α (F ∪ F') := by
-  induction F' using LawfulFiniteMap.induction_on with
-  | hemp =>
-    rw [OidMap.union_empty]
-    iintro W -
-    imodintro
-    iexact W
-  | hins g x F' hg ih =>
-    rw [show F ∪ PartialMap.insert F' g x = (F ∪ F').insert g x by
-      rw [← OidMap.insert_eq, OidMap.union_insert]]
-    iintro W Fs
-    icases (BigSepM.bigSepM_insert hg).1 $$ Fs with ⟨Ff, Fs⟩
-    imod ih $$ W Fs with W
-    iapply Fair.fuels_add k α (F ∪ F') g x.1 x.2 $$ W Ff
-
-/-- The laps of `waitZero` by thread `0`, with the witness `k` of the coin and four units of fuel
-of each obligation of the bill `G` in its package. -/
-private theorem waitZero_laps (lc : Fuel) (G : Oids) (ℓ : Layer) (C : List ECtxItem) (e : Nat)
-    (k : Oid) (Φ : Val → IProp GF) (α : Fuel) :
-    Fair.wit k () e ∗ Fair.fuels k α (FiniteMap.ofSet (ℓ, (4 : Measure)) G) ∗ Fair.count () e ∗
-      threadExpr 0 C hl(v(&waitZero) #()) ∗ thCarriers 0 G ∗ ([∗set] g ∈ G, Obl.fuel g ℓ 4) ∗
-      (threadExpr 0 C hl(#()) ∗ £ₒ lc ∗ thCarriers 0 G ∗ Fair.count () (e + 1) -∗
-        Φ hl_val(#()))
-      ⊢ lWP hl(v(&waitZero) #()) @ 0 {{ Φ }} := by
-  induction α using WellFounded.induction Ordinals.Ordinal.lt_wf with
-  | h α IH =>
-  iintro ⟨#Hw, HP, Hc, HT, HG, HF, HΦ⟩
-  ihave HF := Obl.fuels_init G 4 ℓ $$ HF
-  unfold waitZero
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_bind hl(chooseNat()) HT
-  icases Obl.fuels_add 1 2 G $$ HF with ⟨HF1, HF⟩
-  iapply lwp_flip (o := 0) $$ [HT HG HF1 Hc]
-  · iframe HT Hc Hw
-    iapply stepPre_nil $$ HG HF1
-  iintro %n ⟨HT, ⟨-, HG, -⟩, Hn⟩
-  ihave HT := (threadExpr_fill 0 C _ _).mpr $$ HT
-  lwp_expr_simp
-  icases Hn with (⟨%hn, Hc⟩ | ⟨%hn, Hc, Hcr⟩)
-  · subst hn
-    lwp_step HT HG HF
-    rw [show (hl_val(#((0 : Nat) : Int)) == hl_val(#0)) = true from rfl]
-    lwp_step HT HG HF with Hlc : lc
-    iapply lwp_value'
-    iapply HΦ
-    iframe
-  · imod Fair.fuels_decr k α _ $$ HP Hcr with ⟨%α₀, %hα, HP, Fs⟩
-    ihave Fs := (BigSepM.bigSepM_ofSet (fun g lm => Obl.fuel g lm.1 lm.2) G
-      (ℓ, (4 : Measure))).1 $$ Fs
-    lwp_step HT HG HF
-    rw [show (hl_val(#(n : Int)) == hl_val(#0)) = false by simp [hn]]
-    lwp_step HT HG HF
-    rw [← waitZero.eq_1]
-    iapply IH α₀ hα
-    iframe
-    iexact Hw
+    icases Fair.count_outcome_drop () e k $$ [$Hc $HO] with ⟨Hc, Hcr⟩
+    iframe Hc Hcr
+    ipureintro
+    exact hn
 
 /-- `waitZero` by thread `0`, with the count `e` of the coin and fuel `μ` of each obligation of
 its bill: it returns with the count `e + 1`. -/
@@ -210,19 +144,49 @@ theorem waitZero_spec : ∃ μ : Measure, ∀ (lc : Fuel) (G : Oids) (ℓ : Laye
   refine ⟨4 * ▽ + 4, fun lc G ℓ C e => ?_⟩
   iintro %Φ !> ⟨HT, HG, HF, Hc⟩ HΦ
   icases (Obl.fuel_add_set G ℓ (4 * ▽) 4).mp $$ HF with ⟨HFw, HF⟩
-  ihave #Hg := Fair.counts_granted (Fair.single_self () e) $$ Hc
-  imod Fair.alloc (Expr := Exp) (State := State) ⊤ () e $$ Hg
-    with ⟨%k, %e', %α, %he, #Hw, HP⟩
-  icases Fair.wit_counts_le (Fair.single_self () e) $$ [$Hw $Hc] with %hle
-  obtain rfl : e = e' := Nat.le_antisymm he hle
-  imod fuels_add_map k α ∅ (FiniteMap.ofSet (ℓ, (4 : Measure)) G) $$ HP [HFw] with HP
-  · iapply (BigSepM.bigSepM_ofSet (fun g lm => Obl.fuel g lm.1 (lm.2 * ▽)) G
-      (ℓ, (4 : Measure))).2
-    iexact HFw
+  imod Fair.alloc_count ⊤ () e $$ Hc with ⟨%k, %α, Hc, #Hw, HP⟩
+  imod Fair.fuels_add_map k α ∅ G ℓ 4 $$ HP HFw with HP
   rw [OidMap.empty_union]
-  iapply waitZero_laps lc G ℓ C e k Φ α
-  iframe
-  iexact Hw
+  imod Fair.fuels_ind k α _
+    iprop(Fair.count () e -∗ threadExpr 0 C hl(v(&waitZero) #()) -∗ thCarriers 0 G -∗
+      ([∗set] g ∈ G, Obl.fuel g ℓ 4) -∗
+      (threadExpr 0 C hl(#()) ∗ £ₒ lc ∗ thCarriers 0 G ∗ Fair.count () (e + 1) -∗
+        Φ hl_val(#())) -∗
+      lWP hl(v(&waitZero) #()) @ 0 {{ Φ }}) $$ [HP] with HP
+  · isplitl []
+    · imodintro
+      iintro IH
+      imodintro
+      iintro Hc HT HG HF HΦ
+      ihave HF := Obl.fuels_init G 4 ℓ $$ HF
+      unfold waitZero
+      lwp_step HT HG HF
+      lwp_expr_simp
+      lwp_bind hl(chooseNat()) HT
+      icases Obl.fuels_add 1 2 G $$ HF with ⟨HF1, HF⟩
+      iapply lwp_flip (o := 0) $$ [HT HG HF1 Hc]
+      · iframe HT Hc Hw
+        iapply stepPre_nil $$ HG HF1
+      iintro %n ⟨HT, ⟨-, HG, -⟩, Hn⟩
+      ihave HT := (threadExpr_fill 0 C _ _).mpr $$ HT
+      lwp_expr_simp
+      icases Hn with (⟨%hn, Hc⟩ | ⟨%hn, Hc, Hcr⟩)
+      · subst hn
+        lwp_step HT HG HF
+        rw [show (hl_val(#((0 : Nat) : Int)) == hl_val(#0)) = true from rfl]
+        lwp_step HT HG HF with Hlc : lc
+        iapply lwp_value'
+        iapply HΦ
+        iframe
+      · imod IH $$ Hcr with ⟨Fs, HP⟩
+        ihave Fs := (BigSepM.bigSepM_ofSet (fun g lm => Obl.fuel g lm.1 lm.2) G
+          (ℓ, (4 : Measure))).1 $$ Fs
+        lwp_step HT HG HF
+        rw [show (hl_val(#(n : Int)) == hl_val(#0)) = false by simp [hn]]
+        lwp_step HT HG HF
+        iapply HP $$ Hc HT HG Fs HΦ
+    · iexact HP
+  iapply HP $$ Hc HT HG HF HΦ
 
 /-- The writer waits for `0` twice, then sets the flag, discharging its obligation `k`, and
 returns. -/
@@ -420,7 +384,7 @@ theorem adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ) (hfair : fa
   icases BigSepL.bigSepL_cons.mp $$ HT with ⟨HT0, HT⟩
   ihave HT1 := BigSepL.bigSepL_singleton.mp $$ HT
   icases (BigSepM.bigSepM_insert (LawfulPartialMap.get?_empty _)).mp $$ Hl with ⟨Hl, -⟩
-  ihave Hc := Fair.counts_congr (fun f => by cases f; exact (Fair.single_self () 0).symm) $$ Hc
+  ihave Hc := (Fair.counts_const () 0).1 $$ Hc
   imod pre $$ HT0 HT1 Hl HA0 HG0 HB0 HA1 HG1 HB1 Hc with ⟨%μ₁, %μ₂, HP, Hwp⟩
   imodintro
   iexists clientRes μ₁ μ₂

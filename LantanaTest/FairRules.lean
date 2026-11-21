@@ -26,23 +26,14 @@ variable [TemporalGS Expr State GF] [StateInterp Expr State GF] [TemporalInterp 
 /-- A thread that holds the count `e` of `f` allocates a witness of `f`: at exactly `e`. -/
 example (E : CoPset) (f : Idx) (e : Nat) :
     Fair.count (GF := GF) f e ⊢
-      |={E}=>m ∃ k α, Fair.count f e ∗ Fair.wit k f e ∗ Fair.fuels k α ∅ := by
-  iintro Hc
-  ihave #Hg := Fair.counts_granted (Fair.single_self f e) $$ Hc
-  imod Fair.alloc (Expr := Expr) (State := State) E f e $$ Hg
-    with ⟨%k, %e', %α, %he, #Hw, HF⟩
-  icases Fair.wit_counts_le (Fair.single_self f e) $$ [$Hw $Hc] with %hle
-  obtain rfl : e' = e := Nat.le_antisymm hle he
-  imodintro
-  iexists k, α
-  iframe Hc Hw HF
+      |={E}=>m ∃ k α, Fair.count f e ∗ Fair.wit k f e ∗ Fair.fuels k α ∅ :=
+  Fair.alloc_count E f e
 
 /-- Without the count, a witness of `f` at some count. -/
 example (E : CoPset) (f : Idx) :
     ⊢@{IProp GF} |={E}=>m ∃ k e α, Fair.wit k f e ∗ Fair.fuels k α ∅ := by
   imod Fair.granted_zero (GF := GF) f with #Hg
-  imod Fair.alloc (Expr := Expr) (State := State) E f 0 $$ Hg
-    with ⟨%k, %e, %α, -, #Hw, HF⟩
+  imod Fair.alloc E f 0 $$ Hg with ⟨%k, %e, %α, -, #Hw, HF⟩
   imodintro
   iexists k, e, α
   iframe Hw HF
@@ -98,18 +89,15 @@ example (f : Idx) (e : Nat) (k : Oid) (α : Fuel) (F : OidMap (Layer × Measure)
   iintro HB - Hc HO
   icases (Fair.counts_map_single (GF := GF) (fun _ => .drop) f e).mp $$ Hc with Hc
   rw [show (if CounterMove.drop = .reset then e + 1 else e) = e from rfl]
-  icases BigSepS.bigSepS_singleton.1 $$ HO with ⟨%f', %e', #Hw', HO⟩
-  icases Fair.wit_agree k f f' e e' $$ Hw Hw' with %⟨rfl, rfl⟩
-  icases HO with (H1 | #Hg)
-  · imod Fair.fuels_decr k α F $$ HF H1 with ⟨%α₀, %hα, HF, HC⟩
-    imodintro
-    iframe HB Hc
-    iexists α₀
-    iframe HF HC
-    ipureintro
-    exact hα
-  · iexfalso
-    iapply Fair.count_granted_succ_false f e $$ [$Hc $Hg]
+  icases Fair.outcome_delete (Std.LawfulSet.mem_singleton.mpr rfl) _ f e $$ Hw HO with ⟨HO, -⟩
+  icases Fair.count_outcome_drop f e k $$ [$Hc $HO] with ⟨Hc, H1⟩
+  imod Fair.fuels_decr k α F $$ HF H1 with ⟨%α₀, %hα, HF, HC⟩
+  imodintro
+  iframe HB Hc
+  iexists α₀
+  iframe HF HC
+  ipureintro
+  exact hα
 
 /-- A step that grants `f` alone, presenting the count `e` of `f` and the witness `k` of `f`
 allocated at `e`: the count comes back as `e + 1`, and the witness learns the grant. -/
@@ -132,8 +120,7 @@ example (mv : Idx → CounterMove) (f : Idx) (e : Nat) (k : Oid) (hf : mv f = .r
     iexact Hw
   iintro HB - Hc HO
   icases (Fair.counts_map_single (GF := GF) mv f e).mp $$ Hc with Hc
-  icases BigSepS.bigSepS_singleton.1 $$ HO with ⟨%f', %e', #Hw', HO⟩
-  icases Fair.wit_agree k f f' e e' $$ Hw Hw' with %⟨rfl, rfl⟩
+  icases Fair.outcome_delete (Std.LawfulSet.mem_singleton.mpr rfl) mv f e $$ Hw HO with ⟨HO, -⟩
   have he : (if mv f = .reset then e + 1 else e) = e + 1 := by simp [hf]
   rw [he, hf]
   imodintro
