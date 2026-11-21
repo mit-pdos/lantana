@@ -11,6 +11,7 @@ public import Lantana.Examples.FlagStable
 public import Lantana.Examples.Nondet
 public import Lantana.Examples.FlagFork
 public import Lantana.Examples.FlagClient
+public import Lantana.Examples.Coin
 public import Lantana.Examples.Handoff
 public import Lantana.Examples.HandoffClient
 public import Lantana.Examples.CertDischarge
