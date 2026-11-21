@@ -10,7 +10,8 @@ public import Lantana
 with all the ghost state of the model — world satisfaction and transfinite later credits (slots
 0 to 3, as in `LantanaTest.FUpd`), obligations (slots 4 to 7, as in `LantanaTest.OSat`), the
 forest (slots 8, 9 and 13, as in `LantanaTest.OForest`), witnesses (slots 10 and 11, as in
-`LantanaTest.OWit`) and the model history (slot 12, a `MonoList` of events in `Type 2`) — with
+`LantanaTest.OWit`), the model history (slot 12, a `MonoList` of events in `Type 2`) and the
+fairness witnesses, with assumptions indexed by `Empty` (slots 14 and 15) — with
 its `ModelGpreS` instance (the universe check); the allocation of the model; a fork of thread `0`
 through the interface (`step_fork`, run against the model with `mphys_modelInterp_run`); and
 `Obl.new` through the interface, alone, followed by `Obl.discharge_leaf` and
@@ -37,6 +38,8 @@ noncomputable def TestGF : BundledGFunctors.{0} := fun n =>
   | 11 => ⟨ULiftOF.{4} (constOFP (BCred Fuel))⟩
   | 12 => ⟨ULiftOF.{4} (constOFP (MonoList (DiscreteO MEvent)))⟩
   | 13 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO Oids)) ThreadMap))⟩
+  | 14 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO Empty)) OidMap))⟩
+  | 15 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO Unit)) OidMap))⟩
   | _ => ⟨constOFU Unit⟩
 
 noncomputable instance : WsatGpreS TestGF where
@@ -73,12 +76,17 @@ noncomputable instance : MHistGpreS TestGF where
   elem := (ElemG.ofEq 12 (by unfold TestGF; rfl) :
     ElemG TestGF (ULiftOF.{4} (constOFP (MonoList (DiscreteO MEvent))))).ofLift
 
-noncomputable instance : ModelGpreS TestGF := {}
+noncomputable instance : OFairGpreS Empty TestGF where
+  witG := inferInstance
+  idxG := ⟨ElemG.ofEqLift 14 (by unfold TestGF; rfl)⟩
+  grantedG := ⟨ElemG.ofEqLift 15 (by unfold TestGF; rfl)⟩
+
+noncomputable instance : ModelGpreS Empty TestGF := {}
 
 /-! Allocation of the model. -/
 
-example (crashed : ThreadId → Prop) : ⊢@{IProp TestGF} |==> ∃ _ : ModelGS TestGF,
-    (∃ x : Ordinal.{1}, ●£ₒ x) ∗ wsat ∗ ownE ⊤ ∗ modelInterp [(0, ∅)] 0 ∅ ∅ 0 0 crashed :=
+example (crashed : ThreadId → Prop) : ⊢@{IProp TestGF} |==> ∃ _ : ModelGS Empty TestGF,
+    (∃ x : Ordinal.{1}, ●£ₒ x) ∗ wsat ∗ ownE ⊤ ∗ modelInterp [(0, ∅)] 0 ∅ ∅ ∅ 0 0 crashed :=
   modelInterp_alloc 0 crashed
 
 /-- Allocate the model with no crashed thread and fork thread `0` (a physical round of the
@@ -86,10 +94,10 @@ interface, run against the model with the lower bound `γ i a := a` of the witne
 step's later credits, thread `0` runs, without children and with an empty bill, and the model is
 at one thread. -/
 example (crashed : ThreadId → Prop) (hcr : ∀ j, ¬crashed j) :
-    ⊢@{IProp TestGF} |==> ∃ _ : ModelGS TestGF,
+    ⊢@{IProp TestGF} |==> ∃ _ : ModelGS Empty TestGF,
     |={∅}=> alc iprop(|={∅}=> (thActive 0 ∗ thKids 0 ∅ ∗ thCarriers 0 ∅) ∗
       ∃ h' a' Ω' W', ⌜Obligations.le ∅ Ω' ∧ OWitInvLb (fun _ a => a) Ω' W'⌝ ∗
-        modelInterp ([(0, ∅)] ++ h') (0 + a') Ω' W' 0 1 crashed) := by
+        modelInterp ([(0, ∅)] ++ h') (0 + a') Ω' W' ∅ 0 1 crashed) := by
   have hγ : OWitInvLbMonoFair (fun _ a => a) :=
     ⟨fun _ _ _ _ h => h, fun _ a => le_fairMeasureUb a⟩
   have hLb : OWitInvLb (fun _ a => a) (∅ : Obligations) (∅ : Witnesses) := mapForall2_empty
@@ -109,14 +117,15 @@ example (crashed : ThreadId → Prop) (hcr : ∀ j, ¬crashed j) :
     iexact Hk
   ihave Hrun := hfork.trans (mphys_modelInterp_run 0 0 0 1 crashed crashed (fun _ a => a) hγ
     iprop(thActive 0 ∗ thKids 0 ∅ ∗ thCarriers 0 ∅))
-  imod Hrun $$ [] %([(0, ∅)] : List MEvent) %0 %(∅ : Obligations) %(∅ : Witnesses) %hLb HM with H
+  imod Hrun $$ [] %([(0, ∅)] : List MEvent) %0 %(∅ : Obligations) %(∅ : Witnesses)
+    %(∅ : OidMap (Empty × FairWitness)) %hLb HM with H
   · iempintro
   imodintro
   iexact H
 
 section Interface
 
-variable {Expr State : Type} [ModelGS TestGF] [TemporalGS Expr State TestGF]
+variable {Expr State : Type} {Idx : Type} [ModelGS Idx TestGF] [TemporalGS Expr State TestGF]
   [StateInterp Expr State TestGF] [TemporalInterp Expr State TestGF]
 
 /-- `Obl.new` through the interface: a new obligation below thread `0`, in its bill. -/
@@ -156,15 +165,16 @@ example (E : CoPset) (ℓ : Layer) :
 /-- Running `Obl.new` against the model at any view, with the lower bound
 `γ i a := a` of the witnesses. -/
 example (E : CoPset) (ℓ : Layer) (h : List (HistEntry Expr State)) (n : Nat) (σ : State)
-    (tp : ThreadPool Expr) (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses) (tc : Nat)
-    (crashed : ThreadId → Prop) (hLb : OWitInvLb (fun _ a => a) Ω W) :
-    thKids 0 ∅ ∗ thCarriers 0 ∅ ∗ historyTInterp h n σ tp ∗ modelInterp g v Ω W n tc crashed
+    (tp : ThreadPool Expr) (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
+    (FW : OidMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop)
+    (hLb : OWitInvLb (fun _ a => a) Ω W) :
+    thKids 0 ∅ ∗ thCarriers 0 ∅ ∗ historyTInterp h n σ tp ∗ modelInterp g v Ω W FW n tc crashed
       ⊢@{IProp TestGF} |={E}=> ∃ k : Oid, Obl.assigned k 1 ∗ historyTInterp h n σ tp := by
   iintro ⟨Hk, HB, HT, HM⟩
   ihave #Hb := Par.le_thread (GF := TestGF) 0 ℓ
   ihave H := Obl.new (Expr := Expr) (State := State) E (.thread 0) ∅ ∅ ℓ 1 $$ Hb Hk HB
   imod mupd_modelInterp_steps (fun _ a => a) ⟨fun _ _ _ _ h => h, fun _ a => le_fairMeasureUb a⟩
-    E E h n σ tp g v Ω W tc crashed _ hLb $$ H HT HM with ⟨⟨%k, -, -, -, -, Ha, -⟩, HT, -⟩
+    E E h n σ tp g v Ω W FW tc crashed _ hLb $$ H HT HM with ⟨⟨%k, -, -, -, -, Ha, -⟩, HT, -⟩
   imodintro
   iexists k
   iframe Ha HT

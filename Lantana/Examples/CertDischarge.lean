@@ -57,7 +57,7 @@ def alwaysN : Namespace := nroot.@"cert_discharge_always"
 /-! ## The specification -/
 
 section Spec
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
 
 /-- The right formula of the first commitment: the state at the discharge, a trace-visible
 invariant allocated in the same pre-step modality, and the second commitment. -/
@@ -255,7 +255,7 @@ def gMain (x y : Loc) : TrSpec Exp State GF :=
 theorem gMain_external_subset (x y : Loc) : (gMain (GF := GF) x y).external ⊆ rMain x y :=
   fun _ ⟨h₁, h₂, _⟩ => ⟨h₁, h₂⟩
 
-variable [ModelGS GF] [HeapGS GF]
+variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
 
 @[lantana_alias cert_discharge.guar_Φ_P]
 theorem guar_mainRes (x y : Loc) (i : ThreadId) (μ : Measure) :
@@ -298,7 +298,7 @@ theorem adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     rMain x0 y0 τ := by
   refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 (gMain x0 y0) (rMain x0 y0)
     (gMain_external_subset x0 y0) τ hbeh hfair hpos hinit ?_
-  intro _ _
+  intro _ _ _
   refine ⟨2, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hh, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
@@ -331,7 +331,7 @@ theorem safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     safetyIris 0 (fun _ v => v = hl_val(#())) τ := by
   refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 0 _ τ hbeh hfair hpos hinit (by decide) ?_
-  intro _ _
+  intro _ _ _
   refine ⟨2, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hh, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }

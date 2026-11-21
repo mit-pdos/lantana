@@ -236,7 +236,8 @@ end InCtx
 
 section Tactic
 
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF] [TemporalInterp Exp State GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
+  [TemporalInterp Exp State GF]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}
 
 /-- The `n` pure steps of the redex of `e`, paid with `n` of the `n + m` units of fuel of the
@@ -281,7 +282,7 @@ section Steps
 variable {GF : BundledGFunctors}
 
 /-- The precondition of a step without witnesses. -/
-theorem stepPre_nil [ModelGS GF] (i : ThreadId) (G : Oids) :
+theorem stepPre_nil {Idx : Type} [ModelGS Idx GF] (i : ThreadId) (G : Oids) :
     thCarriers i G ⊢ Obl.fuels G ((1 : Nat) : Measure) -∗ stepPre (GF := GF) i G ∅ := by
   iintro HG HF
   simp only [stepPre]
@@ -289,7 +290,7 @@ theorem stepPre_nil [ModelGS GF] (i : ThreadId) (G : Oids) :
   iapply Wit.layers_empty
 
 /-- The precondition of a step that observes the witness `k` (of layer `ℓ`). -/
-theorem stepPre_wit [ModelGS GF] (i : ThreadId) (G : Oids) (k : Oid) (ℓ : Layer) :
+theorem stepPre_wit {Idx : Type} [ModelGS Idx GF] (i : ThreadId) (G : Oids) (k : Oid) (ℓ : Layer) :
     thCarriers i G ⊢ Obl.fuels G ((1 : Nat) : Measure) -∗ Wit.layer k ℓ -∗
       stepPre (GF := GF) i G {k} := by
   iintro HG HF Hk
@@ -300,7 +301,7 @@ theorem stepPre_wit [ModelGS GF] (i : ThreadId) (G : Oids) (k : Oid) (ℓ : Laye
   iexists ℓ
   iexact Hk
 
-variable [ModelGS GF] [HeapGS GF] [TemporalInterp Exp State GF]
+variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TemporalInterp Exp State GF]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}
 
 /-- One pure step of the redex of `e` that observes no witness, paid with one of the `m + 1`

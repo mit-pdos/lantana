@@ -84,7 +84,7 @@ end GhostMap
 /-! ## Terminating on a `finallyI` -/
 
 section Terminate
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
 
 /-- Discharging a `finallyI` on the thread's final value, with a later credit from an earlier
 step: the thread then has no children and terminates with its running handle. -/
@@ -158,7 +158,8 @@ end Alloc
 /-- The pieces of the initial threads that the adequacy theorems hand, for HeapLang: no thread
 is crashed (`init_threads_of_not_crashed`), so every thread gets its running handle, its empty
 children and its empty bill. -/
-theorem init_threads {GF : BundledGFunctors} [ModelGS GF] (σ : State) (tp : ThreadPool Exp) :
+theorem init_threads {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] (σ : State)
+    (tp : ThreadPool Exp) :
     ([∗list] j ∈ List.range tp.length,
         (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) ⊢@{IProp GF}
       [∗list] j ∈ List.range tp.length, thActive j ∗ thKids j ∅ ∗ thCarriers j ∅ :=

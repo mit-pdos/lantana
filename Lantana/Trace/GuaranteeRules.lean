@@ -30,7 +30,7 @@ open Lantana.Model
 open scoped Lantana.TrSpec Lantana.TrProp
 
 variable {Expr State Obs Val : Type} {GF : BundledGFunctors}
-variable [Language Expr State Obs Val] [Crash Expr State Obs Val] [ModelGS GF]
+variable [Language Expr State Obs Val] [Crash Expr State Obs Val] {Idx : Type} [ModelGS Idx GF]
   [TemporalGS Expr State GF] [StateInterp Expr State GF]
 
 /-! ## Combining records -/
@@ -42,7 +42,7 @@ theorem recordTrI_forall {X : Sort _} (f : X → Trace (Cfg Expr State) → IPro
   iintro #H
   iapply recordTrI_intro
   imodintro
-  iintro %Sys %l %h %g %v %Ω %W %τf %sched %γ %σ %tp #ST %hf #B HW
+  iintro %Sys %l %h %g %v %Ω %W %FW %τf %sched %γ %σ %tp #ST %hf #B HW
   iintro %x
   iapply recordTrI_elim (f x) $$ [H] ST %hf B HW
   iapply H
@@ -52,7 +52,7 @@ theorem recordTrI_and (f₁ f₂ : Trace (Cfg Expr State) → IProp GF) (n : Nat
   iintro ⟨#H₁, #H₂⟩
   iapply recordTrI_intro
   imodintro
-  iintro %Sys %l %h %g %v %Ω %W %τf %sched %γ %σ %tp #ST %hf #B HW
+  iintro %Sys %l %h %g %v %Ω %W %FW %τf %sched %γ %σ %tp #ST %hf #B HW
   isplit
   · iapply recordTrI_elim f₁ $$ H₁ ST %hf B HW
   · iapply recordTrI_elim f₂ $$ H₂ ST %hf B HW
@@ -72,7 +72,7 @@ theorem record_until_now (G₁ G₂ : TrSpec Expr State GF) (n : Nat) :
   iintro #H
   iapply record_intro
   imodintro
-  iintro %Sys %l %h %g %v %Ω %W %τf %sched %γ %σ %tp #ST %hf #B HW
+  iintro %Sys %l %h %g %v %Ω %W %FW %τf %sched %γ %σ %tp #ST %hf #B HW
   have hU : ▷ G₂.internal ⟨n, τf⟩ ⊢ (G₁ Uₛ G₂).internal ⟨n, τf⟩ :=
     (later_mono or_intro_l).trans <| TrIProp.defer_intro_later.trans <|
       (TrIProp.until_unfold G₁.internal G₂.internal 0 _).mpr.trans <|
@@ -93,7 +93,7 @@ variable {P Q : IProp GF} {G G₁ G₂ H : TrSpec Expr State GF}
 theorem guar_weaken (h : G ⊑ₛ H) : (P ⊨ₜ G) ⊢ P ⊨ₜ H := by
   unfold guar
   refine intuitionistically_mono ?_
-  iterate 10 refine forall_mono fun _ => ?_
+  iterate 11 refine forall_mono fun _ => ?_
   exact wand_mono_right (record_mono h _)
 
 /-- Exporting trace-level consequences. -/
@@ -107,8 +107,8 @@ theorem guar_mono : □ (Q -∗ P) ⊢ (P ⊨ₜ G) -∗ Q ⊨ₜ G := by
   iintro #HQP #HG
   iapply guar_intro
   imodintro
-  iintro %h %n %σ %tp %m %i %Ω %W %tc %crashed ⟨HI, MI, HQ⟩
-  iapply guar_elim P G h n σ tp m i Ω W tc crashed $$ HG
+  iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, MI, HQ⟩
+  iapply guar_elim P G h n σ tp m i Ω W FW tc crashed $$ HG
   iframe HI MI
   iapply HQP $$ HQ
 
@@ -118,10 +118,10 @@ theorem guar_mono : □ (Q -∗ P) ⊢ (P ⊨ₜ G) -∗ Q ⊨ₜ G := by
 theorem guar_true : ⊢@{IProp GF} P ⊨ₜ TrSpec.true (Expr := Expr) (State := State) := by
   iapply guar_intro
   imodintro
-  iintro %h %n %σ %tp %m %i %Ω %W %tc %crashed -
+  iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed -
   iapply record_intro
   imodintro
-  iintro %Sys %l %h' %g %v %Ω' %W' %τf %sched %γ %σ' %tp' - - - -
+  iintro %Sys %l %h' %g %v %Ω' %W' %FW %τf %sched %γ %σ' %tp' - - - -
   have hτ : ⊢@{IProp GF} TrSpec.true.internal (⟨n, τf⟩ : Trace (Cfg Expr State)) :=
     pure_intro trivial
   iapply hτ
@@ -131,10 +131,10 @@ theorem guar_pure (φ : Prop) :
     ⊢@{IProp GF} iprop(⌜φ⌝) ⊨ₜ TrSpec.pure (Expr := Expr) (State := State) φ := by
   iapply guar_intro
   imodintro
-  iintro %h %n %σ %tp %m %i %Ω %W %tc %crashed ⟨-, -, %hφ⟩
+  iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨-, -, %hφ⟩
   iapply record_intro
   imodintro
-  iintro %Sys %l %h' %g %v %Ω' %W' %τf %sched %γ %σ' %tp' - - - -
+  iintro %Sys %l %h' %g %v %Ω' %W' %FW %τf %sched %γ %σ' %tp' - - - -
   have hτ : ⊢@{IProp GF} (TrSpec.pure φ).internal (⟨n, τf⟩ : Trace (Cfg Expr State)) :=
     pure_intro hφ
   iapply hτ
@@ -144,14 +144,14 @@ theorem guar_and : (P ⊨ₜ G₁) ⊢ (Q ⊨ₜ G₂) -∗ iprop(P ∧ Q) ⊨�
   iintro #HG₁ #HG₂
   iapply guar_intro
   imodintro
-  iintro %h %n %σ %tp %m %i %Ω %W %tc %crashed ⟨HI, MI, HPQ⟩
+  iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, MI, HPQ⟩
   iapply record_and
   isplit
-  · iapply guar_elim P G₁ h n σ tp m i Ω W tc crashed $$ HG₁
+  · iapply guar_elim P G₁ h n σ tp m i Ω W FW tc crashed $$ HG₁
     iframe HI MI
     icases HPQ with ⟨HP, -⟩
     iexact HP
-  · iapply guar_elim Q G₂ h n σ tp m i Ω W tc crashed $$ HG₂
+  · iapply guar_elim Q G₂ h n σ tp m i Ω W FW tc crashed $$ HG₂
     iframe HI MI
     icases HPQ with ⟨-, HQ⟩
     iexact HQ
@@ -161,12 +161,12 @@ theorem guar_sep : (P ⊨ₜ G₁) ⊢ (Q ⊨ₜ G₂) -∗ iprop(P ∗ Q) ⊨�
   iintro #HG₁ #HG₂
   iapply guar_intro
   imodintro
-  iintro %h %n %σ %tp %m %i %Ω %W %tc %crashed ⟨HI, MI, HP, HQ⟩
+  iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, MI, HP, HQ⟩
   iapply record_and
   isplit
-  · iapply guar_elim P G₁ h n σ tp m i Ω W tc crashed $$ HG₁
+  · iapply guar_elim P G₁ h n σ tp m i Ω W FW tc crashed $$ HG₁
     iframe
-  · iapply guar_elim Q G₂ h n σ tp m i Ω W tc crashed $$ HG₂
+  · iapply guar_elim Q G₂ h n σ tp m i Ω W FW tc crashed $$ HG₂
     iframe
 
 @[lantana_alias guar_or]
@@ -174,12 +174,12 @@ theorem guar_or : (P ⊨ₜ G₁) ⊢ (Q ⊨ₜ G₂) -∗ iprop(P ∨ Q) ⊨ₜ
   iintro #HG₁ #HG₂
   iapply guar_intro
   imodintro
-  iintro %h %n %σ %tp %m %i %Ω %W %tc %crashed ⟨HI, MI, HP | HQ⟩
+  iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, MI, HP | HQ⟩
   · iapply record_mono (G := G₁) (fun _ => or_intro_l)
-    iapply guar_elim P G₁ h n σ tp m i Ω W tc crashed $$ HG₁
+    iapply guar_elim P G₁ h n σ tp m i Ω W FW tc crashed $$ HG₁
     iframe
   · iapply record_mono (G := G₂) (fun _ => or_intro_r)
-    iapply guar_elim Q G₂ h n σ tp m i Ω W tc crashed $$ HG₂
+    iapply guar_elim Q G₂ h n σ tp m i Ω W FW tc crashed $$ HG₂
     iframe
 
 /-- An until fulfilled now (rank `0`; the until's step strips the later). -/
@@ -188,9 +188,9 @@ theorem guar_until_now : ▷ (P ⊨ₜ G₂) ⊢ P ⊨ₜ (G₁ Uₛ G₂) := by
   iintro #HG
   iapply guar_intro
   imodintro
-  iintro %h %n %σ %tp %m %i %Ω %W %tc %crashed ⟨HI, MI, HP⟩
+  iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, MI, HP⟩
   iapply record_until_now
-  iapply guar_elim_later_guar P G₂ h n σ tp m i Ω W tc crashed $$ HG
+  iapply guar_elim_later_guar P G₂ h n σ tp m i Ω W FW tc crashed $$ HG
   iframe
 
 /-- Universal quantification over any type. -/
@@ -200,10 +200,10 @@ theorem guar_forall {X : Type _} (P : X → IProp GF) (G : X → TrSpec Expr Sta
   iintro #HG
   iapply guar_intro
   imodintro
-  iintro %h %n %σ %tp %m %i %Ω %W %tc %crashed ⟨HI, MI, HP⟩
+  iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, MI, HP⟩
   iapply record_forall
   iintro %x
-  iapply guar_elim (P x) (G x) h n σ tp m i Ω W tc crashed $$ HG
+  iapply guar_elim (P x) (G x) h n σ tp m i Ω W FW tc crashed $$ HG
   iframe HI MI
   iapply HP
 
@@ -215,9 +215,9 @@ theorem guar_exists {X : Type _} [SIdxLarge SI X] (P : X → IProp GF)
   iintro #HG
   iapply guar_intro
   imodintro
-  iintro %h %n %σ %tp %m %i %Ω %W %tc %crashed ⟨HI, MI, %x, HP⟩
+  iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, MI, %x, HP⟩
   iapply record_mono (G := G x) (fun τ => exists_intro (Ψ := fun x => (G x).internal τ) x)
-  iapply guar_elim (P x) (G x) h n σ tp m i Ω W tc crashed $$ HG
+  iapply guar_elim (P x) (G x) h n σ tp m i Ω W FW tc crashed $$ HG
   iframe
 
 /-- A ghost existential: the witness is not trace-visible. -/
@@ -227,8 +227,8 @@ theorem guar_exists_ghost {X : Type _} (P : X → IProp GF) :
   iintro #HG
   iapply guar_intro
   imodintro
-  iintro %h %n %σ %tp %m %i %Ω %W %tc %crashed ⟨HI, MI, %x, HP⟩
-  iapply guar_elim (P x) G h n σ tp m i Ω W tc crashed $$ HG
+  iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, MI, %x, HP⟩
+  iapply guar_elim (P x) G h n σ tp m i Ω W FW tc crashed $$ HG
   iframe
 
 /-- An iProp carrying its own guarantee: such pairs can be stored in invariants and saved
@@ -238,8 +238,8 @@ theorem guar_packed (G : TrSpec Expr State GF) :
     ⊢@{IProp GF} iprop(∃ P : IProp GF, P ∗ (P ⊨ₜ G)) ⊨ₜ G := by
   iapply guar_intro
   imodintro
-  iintro %h %n %σ %tp %m %i %Ω %W %tc %crashed ⟨HI, MI, %P, HP, #HG⟩
-  iapply guar_elim P G h n σ tp m i Ω W tc crashed $$ HG
+  iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, MI, %P, HP, #HG⟩
+  iapply guar_elim P G h n σ tp m i Ω W FW tc crashed $$ HG
   iframe
 
 @[lantana_alias guar_persistently]
@@ -247,8 +247,8 @@ theorem guar_persistently : (P ⊨ₜ G) ⊢ iprop(□ P) ⊨ₜ G := by
   iintro #HG
   iapply guar_intro
   imodintro
-  iintro %h %n %σ %tp %m %i %Ω %W %tc %crashed ⟨HI, MI, #HP⟩
-  iapply guar_elim P G h n σ tp m i Ω W tc crashed $$ HG
+  iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, MI, #HP⟩
+  iapply guar_elim P G h n σ tp m i Ω W FW tc crashed $$ HG
   iframe HI MI
   iexact HP
 
@@ -259,13 +259,13 @@ theorem guar_or_excl (A B C : IProp GF) [Persistent C] (hexcl : C ∗ A ⊢ Fals
   iintro #HC #HB
   iapply guar_intro
   imodintro
-  iintro %h %n %σ %tp %m %i %Ω %W %tc %crashed ⟨HI, MI, HA | HB'⟩
+  iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, MI, HA | HB'⟩
   · iexfalso
     iapply hexcl
     isplitr [HA]
     · iexact HC
     · iexact HA
-  · iapply guar_elim B G h n σ tp m i Ω W tc crashed $$ HB
+  · iapply guar_elim B G h n σ tp m i Ω W FW tc crashed $$ HB
     iframe
 
 /-! ## Implications
@@ -327,7 +327,7 @@ theorem guar_canon (Q : IProp GF) :
 theorem TrSpec.canon_le {Q : IProp GF} {G : TrSpec Expr State GF} (h : ⊢ Q ⊨ₜ G) :
     TrSpec.canon Q ⊑ₛ G := by
   let Sub := {G : TrSpec Expr State GF // ⊢ Q ⊨ₜ G}
-  intro _ _ τ
+  intro _ _ _ τ
   exact forall_elim (Ψ := fun G' : Sub => G'.1.internal τ) ⟨G, h⟩
 
 @[lantana_alias trSpec_canon_ext]
@@ -383,13 +383,13 @@ theorem guar_state (φ : State → ThreadPool Expr → Prop) (P : IProp GF)
     iframe
   iapply guar_intro
   imodintro
-  iintro %h %n %σ %tp %m %i %Ω %W %tc %crashed ⟨HI, -, HP⟩
+  iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, -, HP⟩
   ihave #HE := historyInterp_histEvent_now h n σ tp $$ HI
   ihave %hσ := hs h n σ tp $$ [HI HP]
   · iframe
   iapply record_intro
   imodintro
-  iintro %Sys %l %h' %g %v %Ω' %W' %τf %sched %γ %σ' %tp' - %hf - ⟨HI', -, -⟩
+  iintro %Sys %l %h' %g %v %Ω' %W' %FW %τf %sched %γ %σ' %tp' - %hf - ⟨HI', -, -⟩
   ihave %hh := historyInterp_histEvent_lookup h' (n + 1) σ' tp' n (σ, tp) $$ [HI']
   · isplitl [HI']
     · iexact HI'

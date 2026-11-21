@@ -19,7 +19,8 @@ section
 
 variable {Expr State Obs Val Ectx : Type} {GF : BundledGFunctors}
 variable [Λ : Language Expr State Obs Val] [EvContext Expr Ectx] [Crash Expr State Obs Val]
-variable [ModelGS GF] [LantanaGS Expr State Obs Val GF] [TemporalInterp Expr State GF]
+variable {Idx : Type} [ModelGS Idx GF] [LantanaGS Expr State Obs Val GF]
+  [TemporalInterp Expr State GF]
 variable {s : Stuckness} {i : ThreadId} {E E₂ : CoPset} {e : Expr} {Φ : Val → IProp GF}
   {P Q : IProp GF}
 

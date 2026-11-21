@@ -34,7 +34,7 @@ open Iris.ProgramLogic.EvContext (fill)
 section Lifting
 
 variable {Expr State Obs Val Ectx : Type} {GF : BundledGFunctors}
-variable [Λ : Language Expr State Obs Val] [EvContext Expr Ectx] [ModelGS GF]
+variable [Λ : Language Expr State Obs Val] [EvContext Expr Ectx] {Idx : Type} [ModelGS Idx GF]
 variable [Crash Expr State Obs Val] [L : LantanaGS Expr State Obs Val GF]
   [TemporalInterp Expr State GF]
 
@@ -77,7 +77,7 @@ theorem _root_.Iris.Stuckness.pureSafe_of_pureStep [Inhabited State] {s : Stuckn
   · exact Language.reducible_of_reducibleNoObs (h.safe σ)
   · exact Language.toVal_none_of_reducible (Language.reducible_of_reducibleNoObs (h.safe default))
 
-omit [ModelGS GF] in
+omit [ModelGS Idx GF] in
 /-- The forked threads `tc, …, tc + n - 1`, indexed from `0`. -/
 theorem bigSepL_range'_sub {Ψ : Nat → IProp GF} (tc n : Nat) :
     ([∗list] j ∈ List.range' tc (tc + n - tc), Ψ j) ⊣⊢ [∗list] j ∈ List.range n, Ψ (tc + j) := by

@@ -133,9 +133,10 @@ configuration (`docs/activity.md`, §4).
 
 ## 5. The model update and the two rounds of a step
 
-The model interpretation `modelInterp h i Ω W n tc crashed` is the history of the model (`i + 1`
-events ending at `(n, Ω)`), the obligations `Ω` (`osat`), the forest at the view `tc`,
-`crashed`, and the witnesses `W` with their invariant.  The position `n` is the step index of
+The model interpretation `modelInterp h i Ω W FW n tc crashed` is the history of the model
+(`i + 1` events ending at `(n, Ω)`), the obligations `Ω` (`osat`), the forest at the view `tc`,
+`crashed`, the witnesses `W` with their invariant, and the fairness witnesses `FW` (`ofair`),
+which every round passes on unchanged.  The position `n` is the step index of
 the run: the physical round moves it from `n₁` to `n₂`, and the model updates in between keep
 it.
 

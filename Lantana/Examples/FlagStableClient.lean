@@ -48,7 +48,7 @@ open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 /-! ## The specifications -/
 
 section Specs
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
 
 /-- The writer sets the flag, discharging its obligation `k`, and returns. -/
 @[lantana_alias flag_stable_client.writer_spec]
@@ -279,7 +279,7 @@ theorem gClient_external_subset : (gClient (GF := GF)).external ⊆ rClient := b
   intro τ ⟨_, hflag, hu, hf₁, hf₂, _⟩
   exact ⟨FlagStable.flagTrSpec_external_subset xLoc τ hflag, hu, hf₁, hf₂⟩
 
-variable [ModelGS GF] [HeapGS GF]
+variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
 
 /-- Inferred: the names are ghost existentials, the flag's predicates are unfolded. -/
 @[lantana_alias flag_stable_client.guar_Φ_P]
@@ -295,7 +295,8 @@ section Adequacy
 
 /-- The initial resources of the threads, and their `lWP`s (the common part of the adequacy
 proofs). -/
-theorem flagClient_init [ModelGS ExGF] [TemporalGS Exp State ExGF] (hs : HeapStateGS ExGF) :
+theorem flagClient_init {Idx : Type} [ModelGS Idx ExGF] [TemporalGS Exp State ExGF]
+    (hs : HeapStateGS ExGF) :
     letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
     bigSepM (M := HeapF) (fun l v => l ↦ v) σ0.heap ∗
       ([∗list] j ↦ e ∈ tp0, threadExpr j [] e) ⊢
@@ -332,7 +333,7 @@ theorem flagClient_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
   refine lwp_adequacy_temporal
     (GF := ExGF) σ0 tp0 gClient rClient gClient_external_subset τ hbeh hfair
     hpos hinit ?_
-  intro _ _
+  intro _ _ _
   refine ⟨4, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hl, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
@@ -362,7 +363,7 @@ theorem flagClient_safety_of (j : ThreadId) (hj : j < tp0.length) (Φ : ThreadId
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     safetyIris j Φ τ := by
   refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 j Φ τ hbeh hfair hpos hinit hj ?_
-  intro _ _
+  intro _ _ _
   refine ⟨4, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hl, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }

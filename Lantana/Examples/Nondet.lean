@@ -58,7 +58,7 @@ def nondet : Val :=
 /-! ## Specifications -/
 
 section Specs
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
 
 /-- The layer grows with the nested `wait`s: `nest x n` needs fuel at layer `n`, the witness
 layer of its flag `x`, whose obligation `k` is a child of the running thread. -/

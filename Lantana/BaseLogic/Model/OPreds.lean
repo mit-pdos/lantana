@@ -265,7 +265,7 @@ end Helpers
 
 section Rounds
 
-variable [ModelGS GF]
+variable {Idx : Type} [ModelGS Idx GF]
 
 /-- A round that may change the obligations without discharge, keeping their domain, on the
 forest at any view. -/
@@ -277,9 +277,9 @@ theorem mupd_model_round (n : Nat) (P : IProp GF) :
         osat Ω' ∗ oforest Ω' tc crashed ∗ P) ⊢ mupd n P := by
   iintro H
   iapply mupd_noDischarge_step
-  iintro %h %i %Ω₁ %W₁ %tc %crashed HM
+  iintro %h %i %Ω₁ %W₁ %FW %tc %crashed HM
   unfold modelInterp
-  icases HM with ⟨HH, Hs, Hf, Hw, %hI₁⟩
+  icases HM with ⟨HH, Hs, Hf, Hw, HFW, %hI₁⟩
   imod H $$ %Ω₁ %tc %crashed [$Hs $Hf] with ⟨%Ω₂, %⟨hnd, hdom⟩, Hs, Hf, HP⟩
   imod modelHistoryInterp_step h i (Nat.le_refl n) hnd.stayOrStep.le $$ HH with HH
   imodintro
@@ -291,7 +291,7 @@ theorem mupd_model_round (n : Nat) (P : IProp GF) :
   have hmono : W₁.Mono W₂ := hW.mono fun k hk =>
     (hI₁.dom k).1 ((hdom k).1 ((hI₂.dom k).2 hk))
   imodintro
-  iframe HH Hs Hf
+  iframe HH Hs Hf HFW
   isplitl [Hw]
   · isplitl [Hw]
     · iapply owit_mono hmono $$ Hw
@@ -330,7 +330,7 @@ end Rounds
 
 section Operations
 
-variable [ModelGS GF]
+variable {Idx : Type} [ModelGS Idx GF]
 
 /-- A running thread without children terminates. -/
 @[lantana_alias omodel.thread_terminate_mupd]
@@ -414,9 +414,9 @@ theorem obl_new_mupd (n : Nat) (p : Parent) (K B : Oids) (ℓ : Layer) (μ : Mea
   unfold parKids
   iintro Hb ⟨Hx, Hk, Hs⟩ HB
   iapply mupd_noDischarge_step
-  iintro %h %i %Ω₁ %W₁ %tc %crashed HM
+  iintro %h %i %Ω₁ %W₁ %FW %tc %crashed HM
   unfold modelInterp
-  icases HM with ⟨HH, Hos, Hf, Hw, %hI₁⟩
+  icases HM with ⟨HH, Hos, Hf, Hw, HFW, %hI₁⟩
   icases parLe_owner Ω₁ tc crashed p K ℓ $$ [$Hf $Hk $Hb] with %⟨t, ν, hpt⟩
   have hk := Obligations.get?_fresh Ω₁
   have hkW := get?_none_witnesses hI₁ hk
@@ -454,7 +454,7 @@ theorem obl_new_mupd (n : Nat) (p : Parent) (K B : Oids) (ℓ : Layer) (μ : Mea
     exact hnd
   iintro %W₂ %⟨hW, hI₂⟩
   imodintro
-  iframe HH Hos Hf
+  iframe HH Hos Hf HFW
   isplitl [Hw]
   · isplitl [Hw]
     · iapply owit_mono (witnesses_mono_new hI₁ hW hI₂) $$ Hw
@@ -499,9 +499,9 @@ theorem obl_new_mupd (n : Nat) (p : Parent) (K B : Oids) (ℓ : Layer) (μ : Mea
 theorem obl_new_discharged_mupd (n : Nat) (ℓ : Layer) :
     ⊢@{IProp GF} mupd n iprop(∃ k : Oid, oblDischarged k ∗ witLayer k ℓ) := by
   iapply mupd_noDischarge_step
-  iintro %h %i %Ω₁ %W₁ %tc %crashed HM
+  iintro %h %i %Ω₁ %W₁ %FW %tc %crashed HM
   unfold modelInterp
-  icases HM with ⟨HH, Hos, Hf, Hw, %hI₁⟩
+  icases HM with ⟨HH, Hos, Hf, Hw, HFW, %hI₁⟩
   have hk := Obligations.get?_fresh Ω₁
   have hkW := get?_none_witnesses hI₁ hk
   imod osat_alloc_obl_discharged hk (Measure.rep ℓ 1) $$ Hos with ⟨Hos, #Hβ, #He, #Hd, -, -⟩
@@ -517,7 +517,7 @@ theorem obl_new_discharged_mupd (n : Nat) (ℓ : Layer) :
     exact hnd
   iintro %W₂ %⟨hW, hI₂⟩
   imodintro
-  iframe HH Hos Hf
+  iframe HH Hos Hf HFW
   isplitl [Hw]
   · isplitl [Hw]
     · iapply owit_mono (witnesses_mono_new hI₁ hW hI₂) $$ Hw
@@ -741,9 +741,9 @@ theorem obl_check_witnesses_mupd (n : Nat) (R : Oids) :
       mupd n iprop([∗set] r ∈ R, witCred r 0 ∨ oblDischarged r) := by
   iintro #HR
   iapply mupd_noDischarge_step
-  iintro %h %i %Ω₁ %W₁ %tc %crashed HM
+  iintro %h %i %Ω₁ %W₁ %FW %tc %crashed HM
   unfold modelInterp
-  icases HM with ⟨HH, Hos, Hf, Hw, %hI₁⟩
+  icases HM with ⟨HH, Hos, Hf, Hw, HFW, %hI₁⟩
   icases osat_elems Ω₁ R $$ [$Hos $HR] with %hR
   icases owit_get_credit_zero W₁ $$ Hw with ⟨Hw, Hc⟩
   have hpt : ∀ k w, get? W₁ k = some w → k ∈ R →
@@ -761,7 +761,7 @@ theorem obl_check_witnesses_mupd (n : Nat) (R : Oids) :
     exact Obligations.noDischarge_refl Ω₁
   iintro %W₂ %⟨hW, hI₂⟩
   imodintro
-  iframe HH Hos Hf
+  iframe HH Hos Hf HFW
   isplitl [Hw]
   · isplitl [Hw]
     · iapply owit_mono (Witnesses.stayOrStep_same_mono hI₁ hW.stayOrStep hI₂) $$ Hw
@@ -796,9 +796,9 @@ theorem obl_discharge_mupd (n : Nat) (p : Parent) (K : Oids) (k : Oid) (hk : k �
   iapply (mupd_unfold n _).2
   unfold mupdPre
   iright
-  iintro %h %i %Ω₁ %W₁ %tc %crashed HM
+  iintro %h %i %Ω₁ %W₁ %FW %tc %crashed HM
   unfold modelInterp
-  icases HM with ⟨HH, Hos, Hf, Hw, %hI₁⟩
+  icases HM with ⟨HH, Hos, Hf, Hw, HFW, %hI₁⟩
   imod osat_discharge Ω₁ k $$ [$Hos $Ha] with ⟨Hos, #Hd, %⟨a, t, hk₁⟩⟩
   imod oforest_discharge_obl hk $$ [$Hf $Hp $Hkk] with ⟨Hf, Hp⟩
   obtain ⟨w, hw, hr⟩ := MapForall2.lookup_left hI₁ hk₁
@@ -816,7 +816,7 @@ theorem obl_discharge_mupd (n : Nat) (p : Parent) (K : Oids) (k : Oid) (hk : k �
     exact hlef
   iintro %W₂ %⟨hW, hI₂⟩
   imodintro
-  iframe HH Hos Hf
+  iframe HH Hos Hf HFW
   isplitl [Hw]
   · isplitl [Hw]
     · iapply owit_mono (Witnesses.stayOrStep_discharge_mono hI₁ hW hI₂) $$ Hw
@@ -898,7 +898,7 @@ end Operations
 
 section Physical
 
-variable [ModelGS GF]
+variable {Idx : Type} [ModelGS Idx GF]
 
 /-- A step of thread `i`, paid by one unit of fuel of each obligation of its bill; each witness
 of `R` gets one credit or is discharged. -/
@@ -910,9 +910,9 @@ theorem mprog_step_kids (n tc : Nat) (crashed : ThreadId → Prop) (i : ThreadId
       (OForest.bill i B -∗ ([∗set] r ∈ R, witCred r 1 ∨ oblDischarged r) ={∅}=∗ P) -∗
       mprog n tc crashed i P := by
   unfold mprog
-  iintro Hb HF #HR H %h %a %Ω₁ %W₁ HM
+  iintro Hb HF #HR H %h %a %Ω₁ %W₁ %FW HM
   unfold modelInterp
-  icases HM with ⟨HH, Hos, Hf, Hw, %hI₁⟩
+  icases HM with ⟨HH, Hos, Hf, Hw, HFW, %hI₁⟩
   icases osat_elems Ω₁ R $$ [$Hos $HR] with %hR
   ihave HF := BigSepS.bigSepS_mono_of_forall (fun k => oblFuel_pos (GF := GF) k) $$ HF
   imod oforest_osat_step Ω₁ tc i B $$ [$Hos $Hf $Hb $HF] with ⟨%Ω₂, %⟨hp, -⟩, Hos, Hf, Hb⟩
@@ -947,7 +947,7 @@ theorem mprog_step_kids (n tc : Nat) (crashed : ThreadId → Prop) (i : ThreadId
     · iexact HR
     · iexact Hc
   imodintro
-  iframe HH Hos Hf Hw HP
+  iframe HH Hos Hf Hw HFW HP
   ipureintro
   exact hI₂
 
@@ -959,16 +959,16 @@ theorem mprog_step_crashed (n tc : Nat) (crashed : ThreadId → Prop) {i : Threa
       mprog n tc crashed i P := by
   iintro Hb HR H
   unfold mprog
-  iintro %h %a %Ω₁ %W₁ HM
+  iintro %h %a %Ω₁ %W₁ %FW HM
   unfold modelInterp
-  icases HM with ⟨HH, Hos, Hf, Hw, %hI₁⟩
+  icases HM with ⟨HH, Hos, Hf, Hw, HFW, %hI₁⟩
   imod oforest_bill_crashed Ω₁ tc hcr B $$ [$Hf $Hb] with ⟨Hf, Hb⟩
   ihave Hstep := mprog_step_kids n tc crashed i ∅ R P $$ Hb [] HR H
   · iapply BigSepS.bigSepS_empty.mpr
     iempintro
   unfold mprog modelInterp
-  iapply Hstep $$ %h %a %Ω₁ %W₁ [HH Hos Hf Hw]
-  iframe HH Hos Hf Hw
+  iapply Hstep $$ %h %a %Ω₁ %W₁ %FW [HH Hos Hf Hw HFW]
+  iframe HH Hos Hf Hw HFW
   ipureintro
   exact hI₁
 
@@ -993,16 +993,16 @@ theorem mphys_forks {n₁ n₂ tc₁ tc₂ : Nat} {crashed₁ crashed₂ : Threa
       alc (mupd n₂ (mcrash n₂ tc₂ crashed₁ crashed₂ P))) ⊢
       mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P := by
   unfold mphys
-  iintro H %h %a %Ω %W HM
+  iintro H %h %a %Ω %W %FW HM
   unfold modelInterp
-  icases HM with ⟨HH, Hos, Hf, Hw, %hI⟩
+  icases HM with ⟨HH, Hos, Hf, Hw, HFW, %hI⟩
   imod modelHistoryInterp_step h a hn (Obligations.le_refl Ω) $$ HH with HH
   imod thKids_alloc_threads Ω tc₁ (tc₂ - tc₁) crashed₁ $$ Hf with ⟨Hf, Hl⟩
   rw [show tc₁ + (tc₂ - tc₁) = tc₂ by omega]
   ihave Hl := forked_pieces hcr₁ $$ Hl
   imod H $$ Hl with HP
   imodintro
-  iframe HH Hos Hf Hw HP
+  iframe HH Hos Hf Hw HFW HP
   ipureintro
   exact hI
 
@@ -1015,16 +1015,16 @@ theorem mcrash_kids (n tc : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P 
         ⌜crashed₁ j ∧ ¬crashed₂ j⌝ -∗ thActive j ∗ parKids (.thread j) ∅) -∗ P)
       ⊢@{IProp GF} mcrash n tc crashed₁ crashed₂ P := by
   unfold mcrash
-  iintro ⟨Hin, HP⟩ %h %a %Ω %W HM
+  iintro ⟨Hin, HP⟩ %h %a %Ω %W %FW HM
   unfold modelInterp
-  icases HM with ⟨HH, Hos, Hf, Hw, %hI⟩
+  icases HM with ⟨HH, Hos, Hf, Hw, HFW, %hI⟩
   ihave Hin := BigSepL.bigSepL_mono_of_forall
     (fun {_ j} => wand_mono_right (node_eq (GF := GF) j).1) $$ Hin
   icases oforest_crashed_change Ω tc crashed₁ crashed₂ $$ [$Hf $Hin] with ⟨Hf, Hout⟩
   ihave Hout := BigSepL.bigSepL_mono_of_forall
     (fun {_ j} => wand_mono_right (node_eq (GF := GF) j).2) $$ Hout
   imodintro
-  iframe HH Hos Hf Hw
+  iframe HH Hos Hf Hw HFW
   isplitr [HP Hout]
   · ipureintro
     exact hI

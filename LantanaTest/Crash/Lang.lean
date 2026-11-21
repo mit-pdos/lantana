@@ -105,7 +105,8 @@ abbrev ghostVarFContractive : RFunctorContractive (GhostVarF (Bool × Bool)) :=
   @instRFunctorContractiveProdOF _ _ OFunctor.constOF_RFunctorContractive
     instRFunctorContractiveAgreeRFOfOFunctorContractive
 
-/-- The world: the temporal layer (slots 0–16) and the ghost variable of the state (17). -/
+/-- The world: the temporal layer (slots 0–16 and 18–19) and the ghost variable of the state
+(17). -/
 def CrashGF : BundledGFunctors.{0} := fun n =>
   match n with
   | 0 => ⟨InvMapF⟩
@@ -127,6 +128,8 @@ def CrashGF : BundledGFunctors.{0} := fun n =>
   | 16 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO Oids)) ThreadMap))⟩
   | 17 => { F := ULiftOF (GhostVarF (Bool × Bool))
             contractive := @ULiftOF.instRFunctorContractive _ ghostVarFContractive }
+  | 18 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO Empty)) OidMap))⟩
+  | 19 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO Unit)) OidMap))⟩
   | _ => ⟨constOFU Unit⟩
 
 instance : WsatGpreS CrashGF where
@@ -163,7 +166,12 @@ instance : MHistGpreS CrashGF where
   elem := (ElemG.ofEq 12 (by unfold CrashGF; rfl) :
     ElemG CrashGF (ULiftOF.{4} (constOFP (MonoList (DiscreteO MEvent))))).ofLift
 
-instance : ModelGpreS CrashGF where
+instance : OFairGpreS Empty CrashGF where
+  witG := inferInstance
+  idxG := ⟨ElemG.ofEqLift 18 (by unfold CrashGF; rfl)⟩
+  grantedG := ⟨ElemG.ofEqLift 19 (by unfold CrashGF; rfl)⟩
+
+instance : ModelGpreS Empty CrashGF where
 
 instance : RegGpreS Exp St CrashGF where
   listG := ⟨ElemG.ofEqLift 13 (by unfold CrashGF; rfl)⟩
@@ -172,7 +180,7 @@ instance : RegGpreS Exp St CrashGF where
 instance : MonoListG CrashGF (HistEntry Exp St) :=
   ⟨ElemG.ofEqLift 15 (by unfold CrashGF; rfl)⟩
 
-instance : TemporalGpreS Exp St CrashGF where
+instance : TemporalGpreS Empty Exp St CrashGF where
 
 instance : GhostVarG CrashGF (Bool × Bool) where
   elemG := @ElemG.ofEqLift _ (GhostVarF (Bool × Bool)) ghostVarFContractive _ 17
@@ -232,7 +240,7 @@ end
 
 /-! ## Checks -/
 
-example : TemporalGpreS Exp St CrashGF := inferInstance
+example : TemporalGpreS Empty Exp St CrashGF := inferInstance
 
 example (e : Exp) (σ : St) : Crash.crashed e σ → toVal e = none :=
   Crash.crashed_not_val

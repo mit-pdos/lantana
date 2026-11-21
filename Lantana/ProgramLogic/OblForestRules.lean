@@ -64,7 +64,7 @@ theorem Oids.exists_leaf {S : Oids} {kids : Oid → Oids} (r : Oid → Fuel)
 
 section Base
 
-variable {GF : BundledGFunctors} [ModelGS GF] {n : Nat} {P Q R : IProp GF}
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] {n : Nat} {P Q R : IProp GF}
 
 @[lantana_alias mupd_wand_l]
 theorem mupdBase_wand : (P -∗ Q) ⊢ (|=[n]=>m P) -∗ |=[n]=>m Q :=
@@ -111,7 +111,7 @@ end Base
 
 section Modality
 
-variable {Expr : Type} {State : Type} {GF : BundledGFunctors} [ModelGS GF]
+variable {Expr : Type} {State : Type} {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
   [TemporalGS Expr State GF] [StateInterp Expr State GF] [TemporalInterp Expr State GF]
 variable {E E₁ E₂ E₃ E₄ : CoPset} {P Q R : IProp GF}
 
@@ -382,7 +382,7 @@ end Modality
 
 section Preds
 
-variable {GF : BundledGFunctors} [ModelGS GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
 
 @[lantana_alias oblP_assigned_as_fractional]
 instance Obl.assigned_asFractional (k : Oid) (q : Qp) {ioΦ ioq} :
@@ -467,7 +467,7 @@ end Preds
 
 section Parents
 
-variable {GF : BundledGFunctors} [ModelGS GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
 
 @[lantana_alias parent_below_persistent]
 instance Par.below_persistent (p : Parent) (ℓ : Layer) : Persistent (Par.below (GF := GF) p ℓ) := by
@@ -578,7 +578,7 @@ private theorem bigSepS_union_2 {Φ : Oid → IProp GF} {X Y : Oids} :
 
 /-! ### Fuel -/
 
-variable [ModelGS GF]
+variable {Idx : Type} [ModelGS Idx GF]
 
 @[lantana_alias oblP_fuel_layer_eq]
 theorem Obl.fuel_layer_eq (k : Oid) {ℓ₁ ℓ₂ : Layer} (μ : Measure) (h : ℓ₁ = ℓ₂) :
@@ -887,22 +887,22 @@ end Fuel
 
 section Witness
 
-variable {GF : BundledGFunctors} [ModelGS GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
 
 open BigSepM BigSepS LawfulPartialMap LawfulFiniteMap
 
-omit [ModelGS GF] in
+omit [ModelGS Idx GF] in
 /-- The union of `Std.ExtTreeMap` is right-biased: `F ∪ G` takes the values of `G`. -/
 theorem OidMap.union_insert {V : Type _} (F G : OidMap V) (k : Oid) (v : V) :
     F ∪ G.insert k v = (F ∪ G).insert k v :=
   Std.ExtTreeMap.union_insert_right_eq_insert_union (p := ⟨k, v⟩)
 
-omit [ModelGS GF] in
+omit [ModelGS Idx GF] in
 theorem OidMap.union_empty {V : Type _} (F : OidMap V) : F ∪ ∅ = F :=
   Std.ExtTreeMap.ext_getElem? fun k => by
     rw [Std.ExtTreeMap.getElem?_union, Std.ExtTreeMap.getElem?_empty]; rfl
 
-omit [ModelGS GF] in
+omit [ModelGS Idx GF] in
 theorem OidMap.empty_union {V : Type _} (F : OidMap V) : ∅ ∪ F = F :=
   Std.ExtTreeMap.ext_getElem? fun k => by
     rw [Std.ExtTreeMap.getElem?_union, Std.ExtTreeMap.getElem?_empty, Option.or_none]
@@ -1077,7 +1077,7 @@ end Witness
 
 section ModelUpdates
 
-variable {Expr : Type} {State : Type} {GF : BundledGFunctors} [ModelGS GF]
+variable {Expr : Type} {State : Type} {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
   [TemporalGS Expr State GF] [StateInterp Expr State GF] [TemporalInterp Expr State GF]
 
 open BigSepS LawfulSet
@@ -1521,7 +1521,7 @@ end ModelUpdates
 
 section Steps
 
-variable {GF : BundledGFunctors} [ModelGS GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
 
 @[lantana_alias mprog_step]
 theorem mprog_step (n tc : Nat) (crashed : ThreadId → Prop) (i : ThreadId) (P : IProp GF) :
@@ -1554,7 +1554,7 @@ theorem mphys_step (n₁ n₂ tc₁ tc₂ : Nat) (crashed : ThreadId → Prop) (
 
 /-! ### The nodes handed in and out -/
 
-omit [ModelGS GF] in
+omit [ModelGS Idx GF] in
 private theorem mem_range_of_getElem? {tc k j : Nat} (h : (List.range tc)[k]? = some j) :
     k = j ∧ j < tc := by
   obtain ⟨hk, rfl⟩ := List.getElem?_eq_some_iff.mp h

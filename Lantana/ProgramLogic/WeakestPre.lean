@@ -47,7 +47,7 @@ class LantanaGS (Expr : Type) (State : Type) (Obs Val : outParam Type) (GF : Bun
 section Lwp
 
 variable {Expr State Obs Val Ectx : Type} {GF : BundledGFunctors}
-variable [Λ : Language Expr State Obs Val] [EvContext Expr Ectx] [ModelGS GF]
+variable [Λ : Language Expr State Obs Val] [EvContext Expr Ectx] {Idx : Type} [ModelGS Idx GF]
 variable [Crash Expr State Obs Val] [L : LantanaGS Expr State Obs Val GF]
   [TemporalInterp Expr State GF]
 
@@ -194,7 +194,7 @@ theorem lfp_unfold {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr}
     {Φ : Val → IProp GF} : lfp s i E e Φ ⊣⊢ lwp.pre s (lfp s) i E e Φ :=
   equiv_iff.mp (least_fixpoint_unfold (pre' s))
 
-omit [ModelGS GF] in
+omit [ModelGS Idx GF] in
 /-- Rewriting along an internal equality, with the equality in a separating conjunction. -/
 private theorem internalEq_rewrite_sep {A : Type _} [OFE A] {a b : A} (Ψ : A → IProp GF)
     [OFE.NonExpansive Ψ] : iprop(a ≡ b) ∗ Ψ a ⊢ Ψ b :=

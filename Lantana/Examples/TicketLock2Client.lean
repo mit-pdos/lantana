@@ -59,7 +59,7 @@ def lockN : Namespace := nroot.@"tl_client_lock"
 /-! ## The specification -/
 
 section Spec
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF] [TicketLock2G GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
 
 /-- What the main thread commits to: a fair lock exists. -/
 abbrev someFairLock : IProp GF :=
@@ -275,7 +275,7 @@ theorem gMain_external_subset (i : ThreadId) : (gMain (GF := GF) i).external ⊆
   obtain ⟨next, curr, -, hsf⟩ := fairLock_starvationFree (GF := GF) tl _ htl
   exact ⟨hr, m, hm, ⟨next, curr, hsf⟩, hbef⟩
 
-variable [ModelGS GF] [HeapGS GF] [TicketLock2G GF]
+variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
 
 @[lantana_alias ticket_lock2_client.guar_Φ_P]
 theorem guar_mainRes (i : ThreadId) (μ : Measure) :
@@ -315,7 +315,7 @@ theorem ticketLockClient_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavio
     clientSpec 0 τ := by
   refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 (gMain 0) (clientSpec 0)
     (gMain_external_subset 0) τ hbeh hfair hpos hinit ?_
-  intro _ _
+  intro _ _ _
   refine ⟨2, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
@@ -347,7 +347,7 @@ theorem ticketLockClient_safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : is
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     safetyIris 0 (fun _ w => w = v42) τ := by
   refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 0 _ τ hbeh hfair hpos hinit (by decide) ?_
-  intro _ _
+  intro _ _ _
   refine ⟨2, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
