@@ -16,7 +16,8 @@ The world `ExGF` in which the adequacy corollaries of the examples are stated (R
 `Σ := #[mupdΣ; histGS.histΣ …; tregGS.tregΣ heap_lang; heap_stateΣ; …]`): the ghost state of
 the temporal layer before allocation (slots 0–15, as in the test world of
 `LantanaTest.TrSpecModel`: world satisfaction and credits, obligations, witnesses, the forest,
-the model history, the registry and the history; the bill map of the forest is in slot 23),
+the model history, the registry and the history; the bill map of the forest is in slot 23, the
+maps of the fairness witnesses, with assumptions indexed by `Empty`, in slots 24–25),
 the heap with its meta data (16–18) and the thread-expression map (19) of HeapLang, a ghost
 variable of obligation ids for the handoff (20), and the counters (mono-nat, 21) and the ghost
 map from indices to obligations (22) of the paradox, the lock level (40) and the ghost maps
@@ -24,7 +25,7 @@ from tickets to obligations (41) and to acknowledgements (42) of the starvation-
 Slots 50–55 hold the cameras of the queue of `Lantana.Examples.Queue` (its list of elements,
 50; its inbox is the ghost variable of slot 20) and of the ticket lock of
 `Lantana.Examples.TicketLock` (51–55), for the task-queue clients. Its instances are
-`TemporalGpreS Exp State ExGF`, the premise of the adequacy theorems, `HeapStateGpreS ExGF`,
+`TemporalGpreS Empty Exp State ExGF`, the premise of the adequacy theorems, `HeapStateGpreS ExGF`,
 from which `heapState_init` allocates HeapLang's ghost state, and the cameras of the examples
 (`TicketLockG ExGF`, `QueueG ExGF`, …).
 
@@ -81,6 +82,8 @@ def ExGF : BundledGFunctors.{0} := fun n =>
   | 21 => ⟨ULiftOF MonoNatRF⟩
   | 22 => ⟨ULiftOF (constOF (HeapView Nat (Agree (DiscreteO Oid)) OidMap))⟩
   | 23 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO Oids)) ThreadMap))⟩
+  | 24 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO Empty)) OidMap))⟩
+  | 25 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO Unit)) OidMap))⟩
   | 40 => ⟨ULiftOF.{4} LockLevelF⟩
   | 41 => ⟨ULiftOF (constOF (HeapView Int (Agree (DiscreteO Oid)) IntMap))⟩
   | 42 => ⟨ULiftOF (constOF (HeapView Int (Agree (DiscreteO Bool)) IntMap))⟩
@@ -132,7 +135,12 @@ instance : MHistGpreS ExGF where
   elem := (ElemG.ofEq 12 (by unfold ExGF; rfl) :
     ElemG ExGF (ULiftOF.{4} (constOFP (MonoList (DiscreteO MEvent))))).ofLift
 
-instance : ModelGpreS ExGF where
+instance : OFairGpreS Empty ExGF where
+  witG := inferInstance
+  idxG := ⟨ElemG.ofEqLift 24 (by unfold ExGF; rfl)⟩
+  grantedG := ⟨ElemG.ofEqLift 25 (by unfold ExGF; rfl)⟩
+
+instance : ModelGpreS Empty ExGF where
 
 instance : RegGpreS Exp State ExGF where
   listG := ⟨ElemG.ofEqLift 13 (by unfold ExGF; rfl)⟩
@@ -141,7 +149,7 @@ instance : RegGpreS Exp State ExGF where
 instance : MonoListG ExGF (HistEntry Exp State) :=
   ⟨ElemG.ofEqLift 15 (by unfold ExGF; rfl)⟩
 
-instance : TemporalGpreS Exp State ExGF where
+instance : TemporalGpreS Empty Exp State ExGF where
 
 instance : HeapStateGpreS ExGF where
   genHeapPre :=

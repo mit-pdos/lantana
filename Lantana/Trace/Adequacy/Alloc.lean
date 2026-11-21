@@ -44,8 +44,8 @@ end Sat
 
 section Alloc
 
-variable {Expr State : Type} {GF : BundledGFunctors} [ModelGpreS GF] [RegGpreS Expr State GF]
-  [MonoListG GF (HistEntry Expr State)]
+variable {Expr State : Type} {GF : BundledGFunctors} {Idx : Type} [ModelGpreS Idx GF]
+  [RegGpreS Expr State GF] [MonoListG GF (HistEntry Expr State)]
 
 /-- The ghost state of adequacy for the initial configuration `(tp, σ)` whose crashed threads
 are `crashed`, at names `γ`: the credits, world satisfaction, the model at step `0`, the pieces
@@ -55,7 +55,7 @@ theorem adequacy_alloc_names (σ : State) (tp : ThreadPool Expr) (crashed : Thre
       letI := ModelGS.ofNames (GF := GF) γ.1
       letI := TemporalGS.ofNames (Expr := Expr) (State := State) (GF := GF) γ.2
       iprop((∃ x : Ordinal.{1}, ●£ₒ x) ∗ wsat ∗ ownE ⊤ ∗
-        Model.modelInterp [(0, ∅)] 0 ∅ ∅ 0 tp.length crashed ∗
+        Model.modelInterp [(0, ∅)] 0 ∅ ∅ ∅ 0 tp.length crashed ∗
         ([∗list] j ∈ List.range tp.length,
           (⌜¬crashed j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) ∗
         (∀ _ : StateInterp Expr State GF,
@@ -68,11 +68,11 @@ theorem adequacy_alloc_names (σ : State) (tp : ThreadPool Expr) (crashed : Thre
   have hk := Th.alloc_threads (GF := GF) ∅ 0 tp.length crashed
   rw [Nat.zero_add, ← List.range_eq_range'] at hk
   unfold Model.modelInterp
-  icases HM with ⟨HMH, Hs, Hf, Hwit, %hI⟩
+  icases HM with ⟨HMH, Hs, Hf, Hwit, HFW, %hI⟩
   imod hk $$ Hf with ⟨Hf, Hk⟩
   imodintro
   iexists (γm, ⟨γh, γr⟩)
-  iframe Hc Hw HE HMH Hs Hf Hwit Hk HH HR
+  iframe Hc Hw HE HMH Hs Hf Hwit HFW Hk HH HR
   ipureintro
   exact hI
 

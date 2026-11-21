@@ -311,7 +311,7 @@ end Ghost
 /-! ## The invariants -/
 
 section Invariant
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF] [TicketLockG GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
 
 /-- The fractions of `curr`: a quarter in the lock invariant, three quarters with the holder. -/
 abbrev q14 : Qp := Qp.quarter
@@ -397,7 +397,7 @@ def lockToken (γ : TicketLockName) (κu : Oid) : IProp GF :=
   iprop(∃ c : Int, (γ.γk ↪VAR{.own (1 : Qp).half} c) ∗
     (γ.γt ↪◯PMAP[c + 1]{.discard} (none : TicketInfo)) ∗ (γ.γo ↪◯MAP[c + 1]{.discard} some κu))
 
-omit [ModelGS GF] [HeapGS GF] in
+omit [ModelGS Idx GF] [HeapGS GF] in
 @[lantana_alias ticket_lock.lock_token_unseal]
 theorem lockToken_unfold (γ : TicketLockName) (κu : Oid) :
     lockToken (GF := GF) γ κu = iprop(∃ c : Int, (γ.γk ↪VAR{.own (1 : Qp).half} c) ∗
@@ -593,9 +593,9 @@ the fuel (Rocq): a function that terminates without witness induction has layer 
 `∃ μ` in front of its spec. -/
 
 section Specs
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF] [TicketLockG GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
 
-omit [ModelGS GF] [TicketLockG GF] in
+omit [ModelGS Idx GF] [TicketLockG GF] in
 /-- A points-to is a quarter and three quarters. -/
 theorem pointsTo_quarters (l : Loc) (v : Option Val) :
     l ↦ v ⊣⊢@{IProp GF} l ↦{.own q14} v ∗ l ↦{.own q34} v := by
@@ -1078,7 +1078,7 @@ end Specs
 /-! ## Acquire -/
 
 section Acquire
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF] [TicketLockG GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
 
 /-- The loop of `acquire`, waiting on `curr` for the ticket `my`. -/
 abbrev loopV (curr : Loc) (my : Int) : Val :=
@@ -1816,7 +1816,7 @@ def aliveFairLockTrSpec (tl : Val) : TrSpec Exp State GF :=
   fairLockTrSpec tl ∧ₛ
     ∃ₛ (next : Loc) (curr : Loc), ⌜tl = vLock next curr⌝ₛ ∧ₛ □ₛ lockInvAliveTrSpec next curr
 
-variable [ModelGS GF] [HeapGS GF] [TicketLockG GF]
+variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
 
 omit [TicketLockG GF] in
 /-- Dropping the left resource of a separating conjunction. -/

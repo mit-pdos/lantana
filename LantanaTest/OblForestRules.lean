@@ -16,7 +16,7 @@ open scoped Lantana.Measure
 
 section
 
-variable {Expr State : Type} {GF : BundledGFunctors} [ModelGS GF]
+variable {Expr State : Type} {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
 variable [TemporalGS Expr State GF] [StateInterp Expr State GF] [TemporalInterp Expr State GF]
 variable {E E₁ E₂ : CoPset} {P Q R : IProp GF}
 
@@ -111,7 +111,7 @@ end
 
 section
 
-variable {Expr State : Type} {GF : BundledGFunctors} [ModelGS GF]
+variable {Expr State : Type} {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
 variable [TemporalGS Expr State GF] [StateInterp Expr State GF] [TemporalInterp Expr State GF]
 
 /-- Allocating an obligation below a thread and into its bill, and checking its witness. -/

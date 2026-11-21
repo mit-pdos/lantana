@@ -69,7 +69,7 @@ theorem pointsToN_subset : (↑pointsToN : CoPset) ⊆ ⊤ \ ↑alwaysN :=
 /-! ## The invariant -/
 
 section Invariant
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
 
 /-- The flag is `0` until it is `1` (half of the until on `k`), after which it stays `1`. -/
 @[lantana_alias flag_inv]
@@ -142,7 +142,7 @@ def flagResponse (l : Loc) : TrProp (Cfg Exp State) :=
 theorem v0_ne_v1 : v0 ≠ v1 := by
   simp [v0, v1]
 
-omit [ModelGS GF] [HeapGS GF] in
+omit [ModelGS Idx GF] [HeapGS GF] in
 /-- The until gives the eventually; in the other branch the flag is `1`, not `0`. -/
 @[lantana_alias flag_response_ext]
 theorem flagResponse_ext (l : Loc) : (flagTrSpec (GF := GF) l).external ⊆ flagResponse l := by
@@ -198,7 +198,7 @@ end Invariant
 /-! ## Specifications -/
 
 section Specs
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
 
 @[lantana_alias Flag_init_spec]
 theorem init_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : Oids) (p : Parent)

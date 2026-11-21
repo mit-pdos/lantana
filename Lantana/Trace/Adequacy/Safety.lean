@@ -44,7 +44,7 @@ def safetyIris (j : ThreadId) (Φ : ThreadId → Val → Prop) : TrProp (Cfg Exp
 
 section SafetyTrI
 
-variable {GF : BundledGFunctors} [ModelGS GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
 
 /-- The step-indexed reading of safety. -/
 @[lantana_alias safety_iris_trI]
@@ -62,7 +62,7 @@ end SafetyTrI
 
 section SafetyRun
 
-variable [Crash Expr State Obs Val] {GF : BundledGFunctors} [ModelGS GF]
+variable [Crash Expr State Obs Val] {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
   [L : LantanaGS Expr State Obs Val GF] [TemporalInterp Expr State GF]
 
 /-- The running threads are safe from position `n` on. -/
@@ -70,15 +70,16 @@ variable [Crash Expr State Obs Val] {GF : BundledGFunctors} [ModelGS GF]
 theorem threadsRun_safety (τf : Nat → Cfg Expr State) (sched : Nat → ThreadId)
     (γ : Nat → ThreadId → Nat) (j : ThreadId) (Φ : ThreadId → Val → Prop) :
     ⊢ ∀ (h : List (HistEntry Expr State)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
-      (Ψ : ThreadId → Val → IProp GF) (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses),
+      (Ψ : ThreadId → Val → IProp GF) (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
+      (FW : OidMap (Idx × FairWitness)),
       ⌜schedule sched ⟨0, τf⟩ ∧ schedCounters sched γ ⟨0, τf⟩ ∧
         OWitInvLb (fairMeasure (γ n)) Ω W ∧ HistTrace h τf ∧ j < tp.length ∧
         ∀ v, Ψ j v ⊢ ⌜Φ j v⌝⌝ -∗
-      historyTInterp h n σ tp ∗ modelInterp g v Ω W n tp.length (Cfg.Crashed (tp, σ)) ∗
+      historyTInterp h n σ tp ∗ modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗
         threadsRun tp Ψ -∗
       safetyIrisTrI j Φ ⟨n, τf⟩ := by
   iloeb as IH
-  iintro %h %n %σ %tp %Ψ %g %v %Ω %W %⟨hsch, hcnt, hLb, hh, hj, hΨ⟩ ⟨HH, HM, HT⟩
+  iintro %h %n %σ %tp %Ψ %g %v %Ω %W %FW %⟨hsch, hcnt, hLb, hh, hj, hΨ⟩ ⟨HH, HM, HT⟩
   icases persistent_entails_left (threadsRun_ifTermVal hΨ) $$ HT with ⟨HT, %hval⟩
   icases persistent_entails_left (historyTInterp_wf h n σ tp) $$ HH with ⟨HH, %⟨-, hlast⟩⟩
   have hnow := hh n σ tp hlast
@@ -114,7 +115,7 @@ theorem threadsRun_safety (τf : Nat → Cfg Expr State) (sched : Nat → Thread
   · ipureintro
     exact hsafe
   · rw [show (⟨n, τf⟩ : Trace (Cfg Expr State)).next = ⟨n + 1, τf⟩ from rfl]
-    iapply IH $$ %(h ++ [(σ', tp')]) %(n + 1) %σ' %tp' %Ψ' %g' %v' %Ω' %W' %hfacts
+    iapply IH $$ %(h ++ [(σ', tp')]) %(n + 1) %σ' %tp' %Ψ' %g' %v' %Ω' %W' %FW %hfacts
     iframe HH HM HT
 
 end SafetyRun
@@ -124,11 +125,11 @@ initial thread `j` implies `Φ j`, as in `lwp_adequacy_temporal`, then on every 
 the initial configuration no thread is ever stuck, and `j`, once terminated, satisfies `Φ j`. -/
 @[lantana_alias lwp_adequacy_safety_iris]
 theorem lwp_adequacy_safety [Crash Expr State Obs Val] {GF : BundledGFunctors}
-    [TemporalGpreS Expr State GF]
+    {Idx : Type} [TemporalGpreS Idx Expr State GF]
     (σ : State) (tp : ThreadPool Expr) (j : ThreadId) (Φ : ThreadId → Val → Prop)
     (τ : Trace (Cfg Expr State)) (hbeh : isBehavior τ) (hfair : fairScheduling τ) (hpos : τ.pos = 0)
     (hinit : τ.seq 0 = (tp, σ)) (hj : j < tp.length)
-    (hwp : ∀ [ModelGS GF] [TemporalGS Expr State GF],
+    (hwp : ∀ {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF],
       ∃ c : Fuel, ⊢@{IProp GF} |={⊤}=>
         ∃ (SI : StateInterp Expr State GF) (forkPost : ThreadId → Val → IProp GF)
           (Ψ : ThreadId → Val → IProp GF),
@@ -145,7 +146,7 @@ theorem lwp_adequacy_safety [Crash Expr State Obs Val] {GF : BundledGFunctors}
   subst hpos
   obtain ⟨sched, γc, hsch, hγc⟩ := exists_fair_schedule_schedCounters hbeh hfair
   obtain ⟨γ, hγ⟩ := iPropSat.sat_alloc (adequacy_alloc_names (GF := GF) σ tp (Cfg.Crashed (tp, σ)))
-  letI : ModelGS GF := ModelGS.ofNames γ.1
+  letI : ModelGS Idx GF := ModelGS.ofNames γ.1
   letI : TemporalGS Expr State GF := TemporalGS.ofNames γ.2
   obtain ⟨c, hc⟩ := hwp
   have hh₀ : HistTrace [(σ, tp)] τf := by
@@ -189,14 +190,15 @@ theorem lwp_adequacy_safety [Crash Expr State Obs Val] {GF : BundledGFunctors}
   · unfold historyTInterp
     iframe HH HTI
   imod mupd_modelInterp_steps (fairMeasure (γc 0)) (owitInvLbMonoFair_fairMeasure _) ⊤ ⊤
-    [(σ, tp)] 0 σ tp [(0, ∅)] 0 ∅ ∅ tp.length _ _ hLb₀ $$ Hwp HHT HM
+    [(σ, tp)] 0 σ tp [(0, ∅)] 0 ∅ ∅ ∅ tp.length _ _ hLb₀ $$ Hwp HHT HM
     with ⟨HT, HHT, %g', %v', %Ω', %W', %⟨-, hLb'⟩, HM⟩
   have hfacts : schedule sched ⟨0, τf⟩ ∧ schedCounters sched γc ⟨0, τf⟩ ∧
       OWitInvLb (fairMeasure (γc 0)) Ω' W' ∧ HistTrace [(σ, tp)] τf ∧ j < tp.length ∧
       ∀ v, Ψ j v ⊢ ⌜Φ j v⌝ :=
     ⟨hsch, hγc, hLb', hh₀, hj, hΨ⟩
   imodintro
-  iapply threadsRun_safety τf sched γc j Φ $$ %([(σ, tp)]) %0 %σ %tp %Ψ %_ %_ %Ω' %W' %hfacts
+  iapply threadsRun_safety τf sched γc j Φ $$ %([(σ, tp)]) %0 %σ %tp %Ψ %_ %_ %Ω' %W' %_
+    %hfacts
   iframe HHT HM HT
 
 end Lantana

@@ -46,7 +46,7 @@ theorem gCrash_external_subset {GF : BundledGFunctors} :
         simpa using h) τ h
 
 section Init
-variable {GF : BundledGFunctors} [ModelGS GF] [CrashGS GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [CrashGS GF]
 
 theorem guar_finallyI (k : Oid) :
     ⊢@{IProp GF} finallyI (oblN.@k) k 1 doneOrCrashed ⊨ₜ gCrash := by
@@ -152,7 +152,7 @@ theorem worker_obligations_alloc (N m : Nat) :
   iapply BigSepS.bigSepS_singleton.mpr
   iexact Fk
 
-omit [ModelGS GF] in
+omit [ModelGS Idx GF] in
 /-- The ghost variable of the state splits in two halves. -/
 theorem stVar_halves (b f : Bool) :
     stVar (GF := GF) 1 b f ⊢ stVar (Qp.half 1) b f ∗ stVar (Qp.half 1) b f := by
@@ -171,7 +171,7 @@ theorem liftTerm_of_done (j : ThreadId) (v : Unit) :
 /-- The pool without the reviver: the worker and the killer. -/
 abbrev tpKill (N : Nat) : ThreadPool Exp := [.work N, .kill]
 
-omit [ModelGS GF] in
+omit [ModelGS Idx GF] in
 /-- The state interpretation of an initial configuration: the worker, then threads that are not
 workers. -/
 theorem crashInterp_init (N : Nat) (rest : List Exp)
@@ -297,7 +297,7 @@ theorem adequacy (N : Nat) (τ : Trace (Cfg Exp St)) (hbeh : isBehavior τ)
     finishedOrCrashed τ := by
   refine lwp_adequacy_temporal (GF := CrashGF) true (tpKill N) gCrash finishedOrCrashed
     gCrash_external_subset τ hbeh hfair hpos hinit ?_
-  intro _ _
+  intro _ _ _
   refine ⟨Ordinal.ofNat (1 + 1), ?_⟩
   imod ghost_var_alloc (GF := CrashGF) (true, false) with ⟨%γ, Hγ⟩
   letI : CrashGS CrashGF := { toTemporalGS := ‹_›, varName := γ }
@@ -319,7 +319,7 @@ theorem revive_adequacy (N : Nat) (τ : Trace (Cfg Exp St)) (hbeh : isBehavior �
     finishedOrCrashed τ := by
   refine lwp_adequacy_temporal (GF := CrashGF) true (tpRevive N) gCrash finishedOrCrashed
     gCrash_external_subset τ hbeh hfair hpos hinit ?_
-  intro _ _
+  intro _ _ _
   refine ⟨Ordinal.ofNat (1 + 1 + 1), ?_⟩
   imod ghost_var_alloc (GF := CrashGF) (true, false) with ⟨%γ, Hγ⟩
   letI : CrashGS CrashGF := { toTemporalGS := ‹_›, varName := γ }

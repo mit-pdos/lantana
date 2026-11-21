@@ -129,7 +129,7 @@ theorem not_crashed_fin {tp : ThreadPool Exp} (hS : Shape tp) (hf : fin tp = tru
 /-! ## The step rule -/
 
 section Lifting
-variable {GF : BundledGFunctors} [ModelGS GF] [CrashGS GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [CrashGS GF]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Exp} {Φ : Unit → IProp GF}
 
 /-- `lwp_lift_step_gen_si` for this language, which has no context, no fork and no witness. -/

@@ -49,7 +49,8 @@ open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 /-! ## The specifications -/
 
 section Spec
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF] [TicketLockG GF] [QueueG GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+  [QueueG GF]
 
 /-- The persistent part of the task's argument: the flag and the task queue (Rocq
 `is_decr_reentrant`). -/
@@ -462,7 +463,7 @@ theorem gMain_external_subset (i : ThreadId) :
   exact ⟨⟨hr, m, hm, ⟨x, FlagStable.flagTrSpec_external_subset x _ hx⟩, hbef⟩, m, hm,
     ⟨next, curr, hrp⟩, hbef⟩
 
-variable [ModelGS GF] [HeapGS GF] [TicketLockG GF] [QueueG GF]
+variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF] [QueueG GF]
 
 omit [TicketLockG GF] [QueueG GF] in
 /-- A stable flag exists: its location is trace-visible, its obligation and layer are not
@@ -488,7 +489,7 @@ section Adequacy
 
 /-- The initial resources and the `lWP` of the main thread, in the closed world (the common
 part of the adequacy proofs). -/
-theorem taskQueueClient_init [ModelGS ExGF] [TemporalGS Exp State ExGF]
+theorem taskQueueClient_init {Idx : Type} [ModelGS Idx ExGF] [TemporalGS Exp State ExGF]
     (hs : HeapStateGS ExGF) :
     letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
     ([∗list] j ↦ e ∈ tp0, threadExpr j [] e) ⊢
@@ -521,7 +522,7 @@ theorem taskQueueClient_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior
     rMain 0 τ ∧ rQueue τ := by
   refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 (gMain 0) (rMain 0 ∧ₜ rQueue)
     (gMain_external_subset 0) τ hbeh hfair hpos hinit ?_
-  intro _ _
+  intro _ _ _
   refine ⟨2, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
@@ -546,7 +547,7 @@ theorem taskQueueClient_safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isB
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     safetyIris 0 (fun _ v => v = v1) τ := by
   refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 0 _ τ hbeh hfair hpos hinit (by decide) ?_
-  intro _ _
+  intro _ _ _
   refine ⟨2, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }

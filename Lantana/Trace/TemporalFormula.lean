@@ -24,7 +24,7 @@ open Lantana.Model
 open scoped Lantana.TrSpec Lantana.TrProp
 
 variable {Expr State Obs Val : Type} {GF : BundledGFunctors} [Language Expr State Obs Val]
-variable [Crash Expr State Obs Val] [ModelGS GF] [TemporalGS Expr State GF]
+variable [Crash Expr State Obs Val] {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF]
   [StateInterp Expr State GF]
 
 /-! ## The registry and the registered structures -/
@@ -191,16 +191,17 @@ theorem mupd_read_fupd :
     (∀ (h : List (HistEntry Expr State)) (n : Nat) (σ : State) (tp : ThreadPool Expr),
       historyInterp h n σ tp -∗ regState -∗
         |={E,∅}=> ∀ (g : List MEvent) (i : Nat) (Ω : Obligations)
-        (W : Witnesses) (tc : Nat) (crashed : ThreadId → Prop), modelInterp g i Ω W n tc crashed -∗
-          modelInterp g i Ω W n tc crashed ∗ |={∅,E}=> historyInterp h n σ tp ∗ regState ∗ P) ⊢
+        (W : Witnesses) (FW : OidMap (Idx × FairWitness)) (tc : Nat)
+        (crashed : ThreadId → Prop), modelInterp g i Ω W FW n tc crashed -∗
+          modelInterp g i Ω W FW n tc crashed ∗ |={∅,E}=> historyInterp h n σ tp ∗ regState ∗ P) ⊢
       |={E}=>m P := by
   unfold mupd mupdFancy historyTInterp
   iintro H %h %n %σ %tp ⟨HI, TI⟩
   imod H $$ %h %n %σ %tp HI TI with H
   imodintro
   iapply mupdBase_read
-  iintro %g %i %Ω %W %tc %crashed MI
-  icases H $$ %g %i %Ω %W %tc %crashed MI with ⟨MI, H⟩
+  iintro %g %i %Ω %W %FW %tc %crashed MI
+  icases H $$ %g %i %Ω %W %FW %tc %crashed MI with ⟨MI, H⟩
   iframe MI
   imod H with ⟨HI, TI, HP⟩
   imodintro
@@ -213,17 +214,17 @@ registry. -/
 @[lantana_alias sfmupd_read]
 theorem mupd_read :
     (∀ (h : List (HistEntry Expr State)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
-      (g : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses) (tc : Nat)
-      (crashed : ThreadId → Prop),
-      historyInterp h n σ tp -∗ regState -∗ modelInterp g i Ω W n tc crashed -∗
-        modelInterp g i Ω W n tc crashed ∗ |={E}=> historyInterp h n σ tp ∗ regState ∗ P) ⊢
+      (g : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
+      (FW : OidMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
+      historyInterp h n σ tp -∗ regState -∗ modelInterp g i Ω W FW n tc crashed -∗
+        modelInterp g i Ω W FW n tc crashed ∗ |={E}=> historyInterp h n σ tp ∗ regState ∗ P) ⊢
       |={E}=>m P := by
   iintro H
   iapply mupd_read_fupd
   iintro %h %n %σ %tp HI TI
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose %g %i %Ω %W %tc %crashed MI
-  icases H $$ %h %n %σ %tp %g %i %Ω %W %tc %crashed HI TI MI with ⟨MI, H⟩
+  iintro Hclose %g %i %Ω %W %FW %tc %crashed MI
+  icases H $$ %h %n %σ %tp %g %i %Ω %W %FW %tc %crashed HI TI MI with ⟨MI, H⟩
   iframe MI
   imod Hclose with -
   iexact H

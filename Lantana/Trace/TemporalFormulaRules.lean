@@ -27,8 +27,8 @@ open scoped Lantana.TrSpec Lantana.TrProp
 
 variable {Expr State Obs Val : Type} {GF : BundledGFunctors} [Language Expr State Obs Val]
 -- Named, to be passed explicitly to `TrSpec.canon_le` (see `docs/adequacy.md`, §4.3).
-variable [Crash Expr State Obs Val] [instM : ModelGS GF] [instT : TemporalGS Expr State GF]
-  [StateInterp Expr State GF]
+variable [Crash Expr State Obs Val] {Idx : Type} [instM : ModelGS Idx GF]
+  [instT : TemporalGS Expr State GF] [StateInterp Expr State GF]
 
 section Rules
 variable {E : CoPset} {N : Namespace} {k : Oid} {q : Qp} {P Q : IProp GF}
@@ -114,9 +114,9 @@ theorem alwaysIGuar_register {G : TrSpec Expr State GF} (hN : ↑N ⊆ E) :
   iintro %h %n %σ %tp HI TI
   imod inv_acc hN $$ Hinv with ⟨HP, Hclose⟩
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hcl %g %i %Ω %W %tc %crashed MI
+  iintro Hcl %g %i %Ω %W %FW %tc %crashed MI
   ihave #C : ▷ record G n $$ [HP HI MI]
-  · iapply guar_elim_later_guar P G h n σ tp g i Ω W tc crashed $$ HG
+  · iapply guar_elim_later_guar P G h n σ tp g i Ω W FW tc crashed $$ HG
     iframe HP HI MI
   ihave #HE := historyInterp_histEvent_now h n σ tp $$ HI
   iframe MI
@@ -156,9 +156,9 @@ theorem alwaysIGuar_alloc {G : TrSpec Expr State GF} :
   rw [alwaysIGuar_unfold]
   iintro #HG HP
   iapply mupd_read
-  iintro %h %n %σ %tp %g %i %Ω %W %tc %crashed HI TI MI
+  iintro %h %n %σ %tp %g %i %Ω %W %FW %tc %crashed HI TI MI
   ihave #C : ▷ record G n $$ [HP HI MI]
-  · iapply guar_elim_later_guar P G h n σ tp g i Ω W tc crashed $$ HG
+  · iapply guar_elim_later_guar P G h n σ tp g i Ω W FW tc crashed $$ HG
     iframe HP HI MI
   ihave #HE := historyInterp_histEvent_now h n σ tp $$ HI
   iframe MI
@@ -196,7 +196,7 @@ theorem guar_alwaysIGuar {G : TrSpec Expr State GF} :
     ⊢@{IProp GF} alwaysIGuar N P G ⊨ₜ □ₛ G := by
   iapply guar_intro
   imodintro
-  iintro %h %n %σ %tp %m %i %Ω %W %tc %crashed ⟨HI, -, A⟩
+  iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, -, A⟩
   iunfold alwaysIGuar at A
   icases A with ⟨%j, %r, %γa, %st, #Hj, #HE, #Hγ, -, -, #AC⟩
   icases historyInterp_histEvent_lookup h n σ tp r st $$ [HI HE] with %hr
@@ -207,7 +207,7 @@ theorem guar_alwaysIGuar {G : TrSpec Expr State GF} :
     omega
   iapply record_intro
   imodintro
-  iintro %Sys %l %h' %g %v %Ω' %W' %τf %sched %γ %σ' %tp' #ST %⟨hsch, hfs, hlb, hht⟩ #B HS
+  iintro %Sys %l %h' %g %v %Ω' %W' %FW %τf %sched %γ %σ' %tp' #ST %⟨hsch, hfs, hlb, hht⟩ #B HS
   ihave #C := bundle_always_cert l n j r N γa G hrn $$ B Hj Hγ []
   · iintro %hr'
     subst hr'
@@ -219,7 +219,7 @@ theorem guar_alwaysIGuar {G : TrSpec Expr State GF} :
   inext
   isplit
   · iapply record_elim G $$ C ST %⟨hsch, hfs, hlb, hht⟩ B HS
-  · iapply always_run Sys N γa G j r $$ ST Hj Hγ %h' %(n + 1) %σ' %tp' %g %v %Ω' %W' %τf %sched
+  · iapply always_run Sys N γa G j r $$ ST Hj Hγ %h' %(n + 1) %σ' %tp' %g %v %Ω' %W' %FW %τf %sched
       %γ %⟨by omega, hsch, hfs, hlb, hht⟩ HS
 
 @[lantana_alias guar_alwaysI_as]
@@ -235,13 +235,13 @@ theorem guar_alwaysI : ⊢@{IProp GF} alwaysI N P ⊨ₜ □ₛ TrSpec.canon P :
 theorem guar_alwaysIAs_valid {V : IProp GF} {G : TrSpec Expr State GF} (hG : ⊢ V ⊨ₜ G) :
     ⊢@{IProp GF} alwaysIAs (Expr := Expr) (State := State) N P V ⊨ₜ □ₛ G :=
   guar_alwaysIAs.trans (guar_weaken (TrSpec.always_mono
-    (@TrSpec.canon_le _ _ _ _ _ _ _ instM instT _ _ _ hG)))
+    (@TrSpec.canon_le _ _ _ _ _ _ _ _ instM instT _ _ _ hG)))
 
 @[lantana_alias guar_alwaysI_valid]
 theorem guar_alwaysI_valid {G : TrSpec Expr State GF} (hG : ⊢ P ⊨ₜ G) :
     ⊢@{IProp GF} alwaysI N P ⊨ₜ □ₛ G :=
   guar_alwaysI.trans (guar_weaken (TrSpec.always_mono
-    (@TrSpec.canon_le _ _ _ _ _ _ _ instM instT _ _ _ hG)))
+    (@TrSpec.canon_le _ _ _ _ _ _ _ _ instM instT _ _ _ hG)))
 
 /-! ## Until -/
 
@@ -288,11 +288,11 @@ theorem untilIGuar_init {G₁ G₂ : TrSpec Expr State GF} :
   iintro Oa #HG₁ #HG₂ HP
   icases (Obl.assigned_halves k).mp $$ Oa with ⟨Oa, Oa'⟩
   iapply mupd_read
-  iintro %h %n %σ %tp %g %i %Ω %W %tc %crashed HI TI MI
+  iintro %h %n %σ %tp %g %i %Ω %W %FW %tc %crashed HI TI MI
   ihave #C : ▷ record G₁ n $$ [HP HI MI]
-  · iapply guar_elim_later_guar P G₁ h n σ tp g i Ω W tc crashed $$ HG₁
+  · iapply guar_elim_later_guar P G₁ h n σ tp g i Ω W FW tc crashed $$ HG₁
     iframe HP HI MI
-  icases Obl.assigned_modelInterp_lookup k _ g i Ω W n tc crashed $$ [Oa MI] with %hk
+  icases Obl.assigned_modelInterp_lookup k _ g i Ω W FW n tc crashed $$ [Oa MI] with %hk
   · iframe Oa MI
   obtain ⟨fu, o, hk⟩ := hk
   ihave #EA := modelInterp_eventObl hk $$ MI
@@ -416,10 +416,10 @@ theorem guar_untilIDoneGuar (G₁ G₂ : TrSpec Expr State GF) :
     ⊢@{IProp GF} untilIDoneGuar k Q G₂ ⊨ₜ (G₁ Uₛ G₂) := by
   iapply guar_intro
   imodintro
-  iintro %h %n %σ %tp %m %i %Ω %W %tc %crashed ⟨HI, MI, U⟩
+  iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, MI, U⟩
   iunfold untilIDoneGuar at U
   icases U with ⟨HQ, -, #HG₂⟩
-  iapply guar_elim Q (G₁ Uₛ G₂) h n σ tp m i Ω W tc crashed $$ [] [HI MI HQ]
+  iapply guar_elim Q (G₁ Uₛ G₂) h n σ tp m i Ω W FW tc crashed $$ [] [HI MI HQ]
   · iapply guar_until_now $$ HG₂
   · iframe HI MI HQ
 
@@ -438,7 +438,7 @@ theorem guar_untilIDone_valid (G₁ : TrSpec Expr State GF) {G₂ : TrSpec Expr 
     (hG₂ : ⊢ Q ⊨ₜ G₂) : ⊢@{IProp GF} untilIDone k Q ⊨ₜ (G₁ Uₛ G₂) :=
   (guar_untilIDone G₁).trans
     (guar_weaken (TrSpec.strongUntil_mono (TrSpec.le_refl G₁)
-      (@TrSpec.canon_le _ _ _ _ _ _ _ instM instT _ _ _ hG₂)))
+      (@TrSpec.canon_le _ _ _ _ _ _ _ _ instM instT _ _ _ hG₂)))
 
 /-! ### Discharge -/
 
@@ -474,11 +474,11 @@ theorem untilIGuar_record_discharged {G₂ : TrSpec Expr State GF} (E : CoPset) 
     (Q ⊨ₜ G₂) ⊢ Obl.discharged k -∗ Q -∗ |={E}=>m Q ∗ untilDischarged k G₂ := by
   iintro #HG₂ #D HQ
   iapply mupd_read
-  iintro %h %n %σ %tp %g %i %Ω %W %tc %crashed HI TI MI
+  iintro %h %n %σ %tp %g %i %Ω %W %FW %tc %crashed HI TI MI
   ihave #TQ : record G₂ n $$ [HI MI HQ]
-  · iapply guar_elim Q G₂ h n σ tp g i Ω W tc crashed $$ HG₂
+  · iapply guar_elim Q G₂ h n σ tp g i Ω W FW tc crashed $$ HG₂
     iframe HI MI HQ
-  icases Obl.discharged_modelInterp_lookup k g i Ω W n tc crashed $$ [D MI] with %hkd
+  icases Obl.discharged_modelInterp_lookup k g i Ω W FW n tc crashed $$ [D MI] with %hkd
   · iframe D MI
   ihave #EF := modelInterp_eventObl hkd $$ MI
   iframe MI
@@ -1021,13 +1021,13 @@ theorem guar_untilIGuar {G₁ G₂ : TrSpec Expr State GF} :
     ⊢@{IProp GF} untilIGuar N k q P Q G₁ G₂ ⊨ₜ (G₁ Uₛ G₂) := by
   iapply guar_intro
   imodintro
-  iintro %h %n %σ %tp %m %i %Ω %W %tc %crashed ⟨HI, MI, U⟩
+  iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, MI, U⟩
   iunfold untilIGuar at U
   icases U with ⟨Oa, U⟩
   iunfold untilIGuarPers at U
   icases U with ⟨%j, %r, %γP, %γQ, %st, %v, %Ω₁, %fu₁, %o₁, #Hj, #HE, #HγP, #HγQ, #OI, -, -, -,
     #AC⟩
-  icases Obl.assigned_modelInterp_lookup k _ m i Ω W n tc crashed $$ [Oa MI] with %hk
+  icases Obl.assigned_modelInterp_lookup k _ m i Ω W FW n tc crashed $$ [Oa MI] with %hk
   · iframe Oa MI
   obtain ⟨fu, o, hk⟩ := hk
   ihave #EA := modelInterp_eventObl hk $$ MI
@@ -1039,7 +1039,7 @@ theorem guar_untilIGuar {G₁ G₂ : TrSpec Expr State GF} :
     omega
   iapply record_intro
   imodintro
-  iintro %Sys %l %h' %g %v' %Ω' %W' %τf %sched %γ %σ' %tp' #ST %⟨hsch, hfs, hlb, hht⟩ #B
+  iintro %Sys %l %h' %g %v' %Ω' %W' %FW %τf %sched %γ %σ' %tp' #ST %⟨hsch, hfs, hlb, hht⟩ #B
     ⟨HI', MI', Sy'⟩
   icases bundle_until_cert l n j r N k γP γQ G₁ G₂ hrn $$ B Hj HγP HγQ [] with #C
   · iintro %hr'
@@ -1076,11 +1076,11 @@ theorem guar_untilIGuar {G₁ G₂ : TrSpec Expr State GF} :
     imod Obl.inv_acc ⊤ N k P _ CoPset.subseteq_top $$ OI with ⟨Var, Hclose⟩
     imod lc_fupd_elim_later $$ LC Var with Var
     icases (Obl.variant_unfold k P _).1 $$ Var with (⟨Oa', HP'⟩ | ⟨#Of, #R⟩)
-    · icases Obl.assigned_modelInterp_lookup k _ g v' Ω' W' (n + 1) tp'.length
+    · icases Obl.assigned_modelInterp_lookup k _ g v' Ω' W' FW (n + 1) tp'.length
         (Cfg.Crashed (tp', σ')) $$ [Oa' MI'] with %hk'
       · iframe Oa' MI'
       obtain ⟨fu', o', hk'⟩ := hk'
-      icases modelInterp_eventObl_lookup g v' Ω' W' (n + 1) tp'.length (Cfg.Crashed (tp', σ')) i
+      icases modelInterp_eventObl_lookup g v' Ω' W' FW (n + 1) tp'.length (Cfg.Crashed (tp', σ')) i
         (n, Ω) k (.assigned fu o) $$ [MI' EA] with %⟨-, -, -, -, hle⟩
       · iframe MI' EA
       have hfu : fu' ≤ fu := by
@@ -1103,13 +1103,13 @@ theorem guar_untilIGuar {G₁ G₂ : TrSpec Expr State GF} :
           refine Ordinals.Ordinal.succ_lt_succ_iff.mpr (Ordinals.Ordinal.lt_succ_iff.mpr ?_)
           exact Ordinals.Ordinal.le_trans (fairMeasure_le_ub _ o' fu') (fairMeasureUb_le_mono hfu)
         · iapply until_run Sys N k γP γQ j r P G₁ G₂ $$ ST Hj HγP HγQ OI %h' %(n + 1) %σ' %tp' %g
-            %v' %Ω' %W' %τf %sched %γ %fu' %o' %⟨by omega, hsch, hfs, hlb, hht, hk'⟩
+            %v' %Ω' %W' %FW %τf %sched %γ %fu' %o' %⟨by omega, hsch, hfs, hlb, hht, hk'⟩
             [HI' MI' Sy']
           iframe HI' MI' Sy'
     · -- discharged during the step
       iunfold untilDischarged at R
       icases R with ⟨%n', %i', %Ω'', #EF, #TQ'⟩
-      icases modelInterp_eventObl_lookup g v' Ω' W' (n + 1) tp'.length (Cfg.Crashed (tp', σ'))
+      icases modelInterp_eventObl_lookup g v' Ω' W' FW (n + 1) tp'.length (Cfg.Crashed (tp', σ'))
         i' (n', Ω'') k .discharged $$ [MI' EF] with %⟨-, -, -, hn₁, -⟩
       · iframe MI' EF
       icases eventObl_assigned_discharged_le $$ [EA EF] with %hn₂
@@ -1139,8 +1139,8 @@ theorem guar_untilIGuar {G₁ G₂ : TrSpec Expr State GF} :
           isplit
           · ipureintro
             exact Ordinals.Ordinal.zero_lt_succ _
-          · iapply until_run_discharged Sys G₁.internal G₂ 0 h' (n + 1) σ' tp' g v' Ω' W' τf sched γ
-              ⟨hsch, hfs, hlb, hht⟩ $$ ST TQ' [HI' MI' Sy']
+          · iapply until_run_discharged Sys G₁.internal G₂ 0 h' (n + 1) σ' tp' g v' Ω' W' FW τf
+              sched γ ⟨hsch, hfs, hlb, hht⟩ $$ ST TQ' [HI' MI' Sy']
             iframe HI' MI' Sy'
   · -- `Q` holds at `n`
     imodintro
@@ -1165,8 +1165,8 @@ theorem guar_untilI : ⊢@{IProp GF} untilI N k q P Q ⊨ₜ (TrSpec.canon P U�
 theorem guar_untilI_valid {G₁ G₂ : TrSpec Expr State GF} (hG₁ : ⊢ P ⊨ₜ G₁) (hG₂ : ⊢ Q ⊨ₜ G₂) :
     ⊢@{IProp GF} untilI N k q P Q ⊨ₜ (G₁ Uₛ G₂) :=
   guar_untilI.trans
-    (guar_weaken (TrSpec.strongUntil_mono (@TrSpec.canon_le _ _ _ _ _ _ _ instM instT _ _ _ hG₁)
-      (@TrSpec.canon_le _ _ _ _ _ _ _ instM instT _ _ _ hG₂)))
+    (guar_weaken (TrSpec.strongUntil_mono (@TrSpec.canon_le _ _ _ _ _ _ _ _ instM instT _ _ _ hG₁)
+      (@TrSpec.canon_le _ _ _ _ _ _ _ _ instM instT _ _ _ hG₂)))
 
 /-! ## Inference -/
 

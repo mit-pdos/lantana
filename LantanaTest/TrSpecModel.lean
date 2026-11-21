@@ -11,7 +11,8 @@ with all the ghost state the temporal layer of HeapLang needs before allocation,
 world satisfaction and credits (slots 0–3, as in `LantanaTest.FUpd`), obligations (4–7, as in
 `LantanaTest.OSat`), witnesses (8–9, as in `LantanaTest.OWit`), the forest (10–11 and 16, as
 in `LantanaTest.OForest`), the model history (12), the registry (13–14, as in
-`LantanaTest.Registry`) and the history (15); its `TemporalGpreS` instance (the universe check
+`LantanaTest.Registry`), the history (15) and the fairness witnesses, with assumptions indexed by
+`Empty` (17–18); its `TemporalGpreS` instance (the universe check
 of the adequacy theorem's assumptions), the allocations with the ghost names in the existential
 (up to the combined allocation of adequacy, `adequacy_alloc_names`, and the extraction of its
 names), and the lemmas of `Lantana.Trace.TrSpecModel` in it.
@@ -49,6 +50,8 @@ noncomputable def TestGF : BundledGFunctors.{0} := fun n =>
   | 14 => ⟨DFracAgree.DFracAgreeRF TrPredF⟩
   | 15 => ⟨ULiftOF (constOF (MonoList (DiscreteO (HistEntry Exp State))))⟩
   | 16 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO Oids)) ThreadMap))⟩
+  | 17 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO Empty)) OidMap))⟩
+  | 18 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO Unit)) OidMap))⟩
   | _ => ⟨constOFU Unit⟩
 
 noncomputable instance : WsatGpreS TestGF where
@@ -85,7 +88,12 @@ noncomputable instance : MHistGpreS TestGF where
   elem := (ElemG.ofEq 12 (by unfold TestGF; rfl) :
     ElemG TestGF (ULiftOF.{4} (constOFP (MonoList (DiscreteO MEvent))))).ofLift
 
-noncomputable instance : ModelGpreS TestGF where
+noncomputable instance : OFairGpreS Empty TestGF where
+  witG := inferInstance
+  idxG := ⟨ElemG.ofEqLift 17 (by unfold TestGF; rfl)⟩
+  grantedG := ⟨ElemG.ofEqLift 18 (by unfold TestGF; rfl)⟩
+
+noncomputable instance : ModelGpreS Empty TestGF where
 
 noncomputable instance : RegGpreS Exp State TestGF where
   listG := ⟨ElemG.ofEqLift 13 (by unfold TestGF; rfl)⟩
@@ -94,13 +102,13 @@ noncomputable instance : RegGpreS Exp State TestGF where
 noncomputable instance : MonoListG TestGF (HistEntry Exp State) :=
   ⟨ElemG.ofEqLift 15 (by unfold TestGF; rfl)⟩
 
-noncomputable instance : TemporalGpreS Exp State TestGF where
+noncomputable instance : TemporalGpreS Empty Exp State TestGF where
 
 /-! Allocation: the model (with its `ModelGS`), and with the ghost names in the existential:
 world satisfaction, the model, and everything adequacy allocates. -/
 
-example (crashed : ThreadId → Prop) : ⊢@{IProp TestGF} |==> ∃ _ : ModelGS TestGF,
-    (∃ x : Ordinal.{1}, ●£ₒ x) ∗ wsat ∗ ownE ⊤ ∗ modelInterp [(0, ∅)] 0 ∅ ∅ 0 0 crashed :=
+example (crashed : ThreadId → Prop) : ⊢@{IProp TestGF} |==> ∃ _ : ModelGS Empty TestGF,
+    (∃ x : Ordinal.{1}, ●£ₒ x) ∗ wsat ∗ ownE ⊤ ∗ modelInterp [(0, ∅)] 0 ∅ ∅ ∅ 0 0 crashed :=
   modelInterp_alloc 0 crashed
 
 example : ⊢@{IProp TestGF} |==> ∃ γ : InvNames, letI := InvGS.ofNames (GF := TestGF) γ
@@ -109,7 +117,8 @@ example : ⊢@{IProp TestGF} |==> ∃ γ : InvNames, letI := InvGS.ofNames (GF :
 
 example (crashed : ThreadId → Prop) :
     ⊢@{IProp TestGF} |==> ∃ γ : ModelNames, letI := ModelGS.ofNames (GF := TestGF) γ
-      iprop((∃ x : Ordinal.{1}, ●£ₒ x) ∗ wsat ∗ ownE ⊤ ∗ modelInterp [(0, ∅)] 0 ∅ ∅ 0 0 crashed) :=
+      iprop((∃ x : Ordinal.{1}, ●£ₒ x) ∗ wsat ∗ ownE ⊤ ∗
+        modelInterp [(0, ∅)] 0 ∅ ∅ ∅ 0 0 crashed) :=
   modelInterp_alloc_names 0 crashed
 
 example (σ : State) (tp : ThreadPool Exp) (crashed : ThreadId → Prop) :
@@ -117,7 +126,7 @@ example (σ : State) (tp : ThreadPool Exp) (crashed : ThreadId → Prop) :
       letI := ModelGS.ofNames (GF := TestGF) γ.1
       letI := TemporalGS.ofNames (Expr := Exp) (State := State) (GF := TestGF) γ.2
       iprop((∃ x : Ordinal.{1}, ●£ₒ x) ∗ wsat ∗ ownE ⊤ ∗
-        modelInterp [(0, ∅)] 0 ∅ ∅ 0 tp.length crashed ∗
+        modelInterp [(0, ∅)] 0 ∅ ∅ ∅ 0 tp.length crashed ∗
         ([∗list] j ∈ List.range tp.length,
           (⌜¬crashed j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) ∗
         (∀ _ : StateInterp Exp State TestGF,
@@ -158,7 +167,8 @@ section
 variable (τ : Trace (Cfg Exp State))
 
 example (G : TrSpec Exp State TestGF)
-    (h : ∀ [ModelGS TestGF] [TemporalGS Exp State TestGF], ⊢ G.internal τ) : G.external τ :=
+    (h : ∀ {Idx : Type} [ModelGS Idx TestGF] [TemporalGS Exp State TestGF], ⊢ G.internal τ) :
+    G.external τ :=
   TrSpec.valid_ext G τ h
 
 /-- A complete specification true on the trace is valid, so it holds there: `□ ⊤`. -/
@@ -188,7 +198,7 @@ end
 /-! The universe finding: the instance records are too large for the existential property. -/
 
 example : True := by
-  fail_if_success have : SIdxLarge SI (ModelGS TestGF) := inferInstance
+  fail_if_success have : SIdxLarge SI (ModelGS Empty TestGF) := inferInstance
   fail_if_success have : SIdxLarge SI (TemporalGS Exp State TestGF) := inferInstance
   trivial
 

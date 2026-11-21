@@ -27,8 +27,8 @@ open scoped Lantana.TrSpec Lantana.TrProp
 
 /-- The ghost state a world must provide before the temporal layer is allocated: the model's
 (Rocq `mupdGpreS`), the history's (`histGpreS`) and the registry's (`tregGpreS`). -/
-class TemporalGpreS (Expr State : Type) (GF : BundledGFunctors) where
-  [modelG : ModelGpreS GF]
+class TemporalGpreS (Idx : outParam Type) (Expr State : Type) (GF : BundledGFunctors) where
+  [modelG : ModelGpreS Idx GF]
   [histG : MonoListG GF (HistEntry Expr State)]
   [regG : RegGpreS Expr State GF]
 
@@ -37,7 +37,7 @@ attribute [reducible, instance] TemporalGpreS.modelG TemporalGpreS.histG Tempora
 section Lwp
 
 variable {Expr State Obs Val Ectx : Type} [Language Expr State Obs Val] [EvContext Expr Ectx]
-  [Crash Expr State Obs Val] {GF : BundledGFunctors} [ModelGS GF]
+  [Crash Expr State Obs Val] {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
   [L : LantanaGS Expr State Obs Val GF]
 
 /-- The running system of `lWP`: the registry state and the running threads of the pool, for
@@ -60,10 +60,10 @@ theorem sysStep_lwp :
     ⊢ sysStep (sysLwp (Expr := Expr) (State := State) (Obs := Obs) (Val := Val) (GF := GF)) := by
   rw [sysStep_eq]
   unfold sysStepPre
-  iintro !> %c %h %n %σ %tp %g %v %Ω %W %τf %sched %γ %⟨hsch, hcnt, hLb, hh⟩ ⟨HI, MI, HS⟩
+  iintro !> %c %h %n %σ %tp %g %v %Ω %W %FW %τf %sched %γ %⟨hsch, hcnt, hLb, hh⟩ ⟨HI, MI, HS⟩
   unfold sysLwp
   icases HS with ⟨HR, %Ψ, HT⟩
-  imod reg_check n h σ tp g v Ω W $$ HR HI MI with ⟨HR, HI, MI, %l, #B⟩
+  imod reg_check n h σ tp g v Ω W FW $$ HR HI MI with ⟨HR, HI, MI, %l, #B⟩
   have hb : bundle (Expr := Expr) (State := State) (GF := GF) l n ⊢ bundlePre recordTrI l n := by
     rw [bundle_eq]
   ihave #B' := hb $$ B
@@ -99,11 +99,11 @@ guarantees `G` and the `lWP`s of the threads. -/
 @[lantana_alias lwp_adequacy_internal]
 theorem lwp_adequacy_internal {h : List (HistEntry Expr State)} {n : Nat} {σ : State}
     {tp : ThreadPool Expr} (Ψ : ThreadId → Val → IProp GF) {g : List MEvent} {v : Nat}
-    {Ω : Obligations} {W : Witnesses} {τf : Nat → Cfg Expr State} {sched : Nat → ThreadId}
-    {γ : Nat → ThreadId → Nat} (G : TrSpec Expr State GF) (hsch : schedule sched ⟨0, τf⟩)
-    (hcnt : schedCounters sched γ ⟨0, τf⟩) (hLb : OWitInvLb (fairMeasure (γ n)) Ω W)
-    (hh : HistTrace h τf) :
-    historyTInterp h n σ tp ∗ modelInterp g v Ω W n tp.length (Cfg.Crashed (tp, σ)) ∗
+    {Ω : Obligations} {W : Witnesses} {FW : OidMap (Idx × FairWitness)} {τf : Nat → Cfg Expr State}
+    {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat} (G : TrSpec Expr State GF)
+    (hsch : schedule sched ⟨0, τf⟩) (hcnt : schedCounters sched γ ⟨0, τf⟩)
+    (hLb : OWitInvLb (fairMeasure (γ n)) Ω W) (hh : HistTrace h τf) :
+    historyTInterp h n σ tp ∗ modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗
       (|={⊤}=>m ∃ P : IProp GF, (P ⊨ₜ G) ∗ P ∗
         (P -∗ |={⊤}=>m [∗list] j ↦ e ∈ tp, lWP e @ j; ⊤ {{ lwp.liftTerm j Ψ }})) ⊢
       |={⊤,∅}=> alc iprop(|={∅,⊤}=> G.internal ⟨n, τf⟩) := by
@@ -113,12 +113,12 @@ theorem lwp_adequacy_internal {h : List (HistEntry Expr State)} {n : Nat} {σ : 
     (mupd_mono (lwps_threadsRun tp Ψ)).trans mupd_trans
   ihave #ST := sysStep_lwp (Expr := Expr) (State := State) (Obs := Obs) (Val := Val) (GF := GF)
   iintro ⟨HH, MI, HW⟩
-  imod mupd_modelInterp_steps (fairMeasure (γ n)) hγ ⊤ ⊤ h n σ tp g v Ω W tp.length _ _ hLb
+  imod mupd_modelInterp_steps (fairMeasure (γ n)) hγ ⊤ ⊤ h n σ tp g v Ω W FW tp.length _ _ hLb
     $$ HW HH MI
     with ⟨⟨%P, #HG, HP, HW⟩, HH, %g₁, %v₁, %Ω₁, %W₁, %⟨-, hLb₁⟩, MI⟩
   icases (historyTInterp_reg _ _ _ _).mp $$ HH with ⟨HI, HR⟩
   icases persistent_entails_left
-    (wand_elim (guar_elim P G h n σ tp _ _ Ω₁ W₁ tp.length (Cfg.Crashed (tp, σ)))) $$
+    (wand_elim (guar_elim P G h n σ tp _ _ Ω₁ W₁ FW tp.length (Cfg.Crashed (tp, σ)))) $$
     [HI MI HP] with ⟨⟨-, HI, MI, HP⟩, #TF⟩
   · isplitl []
     · iexact HG
@@ -127,12 +127,12 @@ theorem lwp_adequacy_internal {h : List (HistEntry Expr State)} {n : Nat} {σ : 
   ihave HW := hrun $$ HW
   ihave HH := (historyTInterp_reg h n σ tp).mpr $$ [HI HR]
   · iframe HI HR
-  imod mupd_modelInterp_steps (fairMeasure (γ n)) hγ ⊤ ⊤ h n σ tp _ _ Ω₁ W₁ tp.length _ _ hLb₁
+  imod mupd_modelInterp_steps (fairMeasure (γ n)) hγ ⊤ ⊤ h n σ tp _ _ Ω₁ W₁ FW tp.length _ _ hLb₁
     $$ HW HH MI
     with ⟨HT, HH, %g₂, %v₂, %Ω₂, %W₂, %⟨-, hLb₂⟩, MI⟩
   icases (historyTInterp_reg _ _ _ _).mp $$ HH with ⟨HI, HR⟩
   -- the check at `n`
-  imod reg_check n h σ tp _ _ Ω₂ W₂ $$ HR HI MI with ⟨HR, HI, MI, %l, #B⟩
+  imod reg_check n h σ tp _ _ Ω₂ W₂ FW $$ HR HI MI with ⟨HR, HI, MI, %l, #B⟩
   ihave HH := (historyTInterp_reg h n σ tp).mpr $$ [HI HR]
   · iframe HI HR
   imod run_step 0 hsch hcnt hLb₂ hh $$ [HH MI HT] with H
@@ -161,7 +161,7 @@ end Lwp
 /-- The pieces of the initial threads in the premise of the adequacy theorems, when no initial
 thread is crashed. -/
 theorem init_threads_of_not_crashed {Expr State Obs Val : Type} [Language Expr State Obs Val]
-    [Crash Expr State Obs Val] {GF : BundledGFunctors} [ModelGS GF] {σ : State}
+    [Crash Expr State Obs Val] {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] {σ : State}
     {tp : ThreadPool Expr} (h : ∀ j, ¬ Cfg.Crashed (tp, σ) j) :
     ([∗list] j ∈ List.range tp.length,
         (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) ⊢@{IProp GF}
@@ -179,12 +179,12 @@ empty children if it is not crashed. -/
 @[lantana_alias lwp_adequacy_temporal]
 theorem lwp_adequacy_temporal {Expr State Obs Val Ectx : Type} [Language Expr State Obs Val]
     [EvContext Expr Ectx] [Crash Expr State Obs Val] {GF : BundledGFunctors}
-    [TemporalGpreS Expr State GF]
+    {Idx : Type} [TemporalGpreS Idx Expr State GF]
     (σ : State) (tp : ThreadPool Expr) (G : TrSpec Expr State GF)
     (R : TrProp (Cfg Expr State)) (hGR : G.external ⊆ R) (τ : Trace (Cfg Expr State))
     (hbeh : isBehavior τ) (hfair : fairScheduling τ) (hpos : τ.pos = 0)
     (hinit : τ.seq 0 = (tp, σ))
-    (hwp : ∀ [ModelGS GF] [TemporalGS Expr State GF],
+    (hwp : ∀ {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF],
       ∃ c : Fuel, ⊢@{IProp GF} |={⊤}=>
         ∃ (SI : StateInterp Expr State GF) (forkPost : ThreadId → Val → IProp GF)
           (Ψ : ThreadId → Val → IProp GF),
@@ -203,7 +203,7 @@ theorem lwp_adequacy_temporal {Expr State Obs Val Ectx : Type} [Language Expr St
   subst hpos
   obtain ⟨sched, γc, hsch, hγc⟩ := exists_fair_schedule_schedCounters hbeh hfair
   obtain ⟨γ, hγ⟩ := iPropSat.sat_alloc (adequacy_alloc_names (GF := GF) σ tp (Cfg.Crashed (tp, σ)))
-  letI : ModelGS GF := ModelGS.ofNames γ.1
+  letI : ModelGS Idx GF := ModelGS.ofNames γ.1
   letI : TemporalGS Expr State GF := TemporalGS.ofNames γ.2
   obtain ⟨c, hc⟩ := hwp
   have hh₀ : HistTrace [(σ, tp)] τf := by

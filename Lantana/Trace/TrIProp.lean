@@ -60,7 +60,7 @@ def «exists» {A : Type _} (P : A → TrIProp Expr State GF) : TrIProp Expr Sta
   fun τ => iprop(∃ a, P a τ)
 
 section Fixpoints
-variable [ModelGS GF]
+variable {Idx : Type} [ModelGS Idx GF]
 
 /-- The deferred shape: the check at the current position (a later under a fancy update), then
 the step (a fancy update that allocates later credits). -/

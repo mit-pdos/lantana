@@ -302,15 +302,16 @@ section Nu
 variable (F : TrSpec Expr State GF → TrSpec Expr State GF)
 
 /-- The internal reading of `nu F`: some post-fixpoint of `F` holds. -/
-def nuInternal [ModelGS GF] [TemporalGS Expr State GF] : TrIProp Expr State GF :=
+def nuInternal {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF] : TrIProp Expr State GF :=
   fun τ => iprop(∃ X : TrSpec Expr State GF, ⌜X ⊑ₛ F X⌝ ∧ X.internal τ)
 
 /-- The core of the adequacy of `nu F`: a trace predicate `S` adequate for the internal reading
 of `nu F` is a post-fixpoint of the trace functor. -/
 theorem nu_post [Mono F] (S : TrProp (Cfg Expr State))
-    (hS : ∀ [ModelGS GF] [TemporalGS Expr State GF] (F' : IProp GF) (τ : Trace (Cfg Expr State)),
-      (iPropSatLcAtFrame F' ⊤).sat (nuInternal F τ) → S τ)
-    [ModelGS GF] [TemporalGS Expr State GF] (F' : IProp GF) (τ : Trace (Cfg Expr State))
+    (hS : ∀ {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF] (F' : IProp GF)
+      (τ : Trace (Cfg Expr State)), (iPropSatLcAtFrame F' ⊤).sat (nuInternal F τ) → S τ)
+    {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF] (F' : IProp GF)
+    (τ : Trace (Cfg Expr State))
     (hs : (iPropSatLcAtFrame F' ⊤).sat (nuInternal F τ)) : (F (trp S)).external τ := by
   let N : TrSpec Expr State GF := ⟨nuInternal F, S, hS⟩
   have hXN : ∀ X : TrSpec Expr State GF, X ⊑ₛ F X → X ⊑ₛ N := fun X hX => fun τ' =>
@@ -329,11 +330,11 @@ def nu [Mono F] : TrSpec Expr State GF where
   internal := nuInternal F
   external := TrProp.gfp fun R => (F (trp R)).external
   adeq F₀ _ h :=
-    ⟨fun τ' => ∃ (_ : ModelGS GF) (_ : TemporalGS Expr State GF) (F' : IProp GF),
+    ⟨fun τ' => ∃ (Idx : Type) (_ : ModelGS Idx GF) (_ : TemporalGS Expr State GF) (F' : IProp GF),
         (iPropSatLcAtFrame F' ⊤).sat (nuInternal F τ'),
-      fun τ' ⟨i₁, i₂, F', hs⟩ =>
-        @nu_post _ _ _ F _ _ (fun F' _ hs => ⟨_, _, F', hs⟩) i₁ i₂ F' τ' hs,
-      ⟨_, _, F₀, h⟩⟩
+      fun τ' ⟨Idx, i₁, i₂, F', hs⟩ =>
+        @nu_post _ _ _ F _ _ (fun F' _ hs => ⟨_, _, _, F', hs⟩) Idx i₁ i₂ F' τ' hs,
+      ⟨_, _, _, F₀, h⟩⟩
 
 variable [Mono F]
 
@@ -579,7 +580,7 @@ theorem until_le_mu : (G₁ Uₛ G₂) ⊑ₛ mu (untilBody G₁ G₂) := by
   refine le_trans (H := «exists» (X := Fuel) (untilAt G₁ G₂)) (fun _ => .rfl)
     (exists_lub (X := Fuel) fun a => ?_)
   refine mu_intro _ (untilAt G₁ G₂) (fun α => ?_) a
-  intro _ _ τ
+  intro _ _ _ τ
   refine (TrIProp.until_unfold G₁.internal G₂.internal α τ).mp.trans <|
     TrIProp.defer_mono <| BI.or_mono .rfl <| BI.and_mono .rfl <| exists_elim fun a' =>
       pure_elim_left fun hlt => ?_
@@ -598,7 +599,7 @@ theorem muApprox_le_until (α : Fuel) : muApprox (untilBody G₁ G₂) α ⊑ₛ
   induction α using Ordinals.Ordinal.lt_wf.induction with
   | _ α ih =>
   rw [muApprox_unfold]
-  intro _ _ τ
+  intro _ _ _ τ
   refine (TrIProp.defer_mono <| BI.or_mono .rfl <| BI.and_mono .rfl <|
     exists_elim fun b => ?_).trans
     (TrIProp.until_unfold G₁.internal G₂.internal α τ).mpr

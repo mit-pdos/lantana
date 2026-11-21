@@ -183,7 +183,7 @@ end Log
 
 section Chain
 variable {Expr State Obs Val : Type} {GF : BundledGFunctors} [Language Expr State Obs Val]
-variable [Crash Expr State Obs Val] [ModelGS GF] [TemporalGS Expr State GF]
+variable [Crash Expr State Obs Val] {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF]
   [StateInterp Expr State GF]
 
 /-- `untilIChain N k o P Q`: `P` until `Q` or until a next link `untilIChain N k' o' P Q` with

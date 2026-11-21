@@ -52,7 +52,7 @@ theorem set_self {tp : ThreadPool Exp} {i : ThreadId} {e : Exp} (hi : tp[i]? = s
 /-! ## The worker -/
 
 section Worker
-variable {GF : BundledGFunctors} [ModelGS GF] [CrashGS GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [CrashGS GF]
 
 omit [CrashGS GF] in
 /-- The worker pays its bill `B` (`∅` or `{k}`) out of the fuel of `k`. -/

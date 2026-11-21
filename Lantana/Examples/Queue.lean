@@ -148,7 +148,8 @@ attribute [lantana_alias queue.queue_γd] QueueName.γd
 /-! ## Definitions -/
 
 section Defs
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF] [TicketLockG GF] [QueueG GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+  [QueueG GF]
 
 /-- A share of the list of queued elements (Rocq `qG_queue`). -/
 @[lantana_alias queue.qG_queue]
@@ -168,13 +169,13 @@ def contents (φ : Val → Oids → IProp GF) : List (Val × Oids) → Loc → L
   | [], lh, lt => iprop(⌜lh = lt⌝ ∗ lh ↦ some vNone)
   | (v, B) :: vs, lh, lt => iprop(∃ l : Loc, lh ↦ some (vCell v l) ∗ φ v B ∗ contents φ vs l lt)
 
-omit [ModelGS GF] [TicketLockG GF] [QueueG GF] in
+omit [ModelGS Idx GF] [TicketLockG GF] [QueueG GF] in
 theorem contents_nil (φ : Val → Oids → IProp GF) (lh lt : Loc) :
     contents φ [] lh lt ⊣⊢ iprop(⌜lh = lt⌝ ∗ lh ↦ some vNone) := by
   rw [contents]
   exact .rfl
 
-omit [ModelGS GF] [TicketLockG GF] [QueueG GF] in
+omit [ModelGS Idx GF] [TicketLockG GF] [QueueG GF] in
 theorem contents_cons (φ : Val → Oids → IProp GF) (v : Val) (B : Oids)
     (vs : List (Val × Oids)) (lh lt : Loc) :
     contents φ ((v, B) :: vs) lh lt ⊣⊢
@@ -246,7 +247,7 @@ theorem dequeueRes_cases (m : Measure) (b : Bool) (wg : Oid) (i : ThreadId) (G :
   | .injL (.lit .poison) | .injL (.lit (.loc _)) | .injL (.rec_ _ _ _) | .injL (.pair _ _)
   | .injL (.injL _) | .injL (.injR _) => exact false_elim
 
-omit [ModelGS GF] [HeapGS GF] [TicketLockG GF] [QueueG GF] in
+omit [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF] [QueueG GF] in
 /-- A big separating conjunction over a list of sets gives one over their union. -/
 theorem bigSepL_bigSepS_unionList (L : List Oids) (P : Oid → IProp GF) :
     ([∗list] B ∈ L, [∗set] b ∈ B, P b) ⊢ [∗set] b ∈ unionList L, P b := by
@@ -315,7 +316,8 @@ end Defs
 /-! ## Specifications -/
 
 section Specs
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF] [TicketLockG GF] [QueueG GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+  [QueueG GF]
 
 @[lantana_alias queue.Queue_init_spec]
 theorem init_spec : ∃ μ : Measure, ∀ (lc : Fuel) (φ : Val → Oids → IProp GF) (i : ThreadId)
@@ -396,7 +398,7 @@ theorem init_spec : ∃ μ : Measure, ∀ (lc : Fuel) (φ : Val → Oids → IPr
     rfl
   iframe Q Gd AL CF IFLA
 
-omit [ModelGS GF] [TicketLockG GF] [QueueG GF] in
+omit [ModelGS Idx GF] [TicketLockG GF] [QueueG GF] in
 /-- The last cell of the queue, and the cells with one more element once it is filled (Rocq
 `queue_contents_enqueue`). -/
 @[lantana_alias queue.queue_contents_enqueue]
@@ -1106,7 +1108,7 @@ def queueTrSpec (ql : Val) : TrSpec Exp State GF :=
   ∃ₛ (lhptr : Loc) (ltptr : Loc) (tl : Val), ⌜ql = vQueue lhptr ltptr tl⌝ₛ ∧ₛ
     aliveFairLockTrSpec tl
 
-variable [ModelGS GF] [HeapGS GF] [TicketLockG GF] [QueueG GF]
+variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF] [QueueG GF]
 
 @[lantana_alias queue.guar_is_queue]
 theorem guar_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → Oids → IProp GF) :

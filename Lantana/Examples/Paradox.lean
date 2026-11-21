@@ -55,7 +55,7 @@ open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 /-- The no-credit rule (Rocq `lantanaGS_no_lc`): one pure step that pays no fuel and gives no
 later credits, yet yields a witness credit for each obligation of `R` that is not discharged. -/
 @[lantana_alias lantanaGS_no_lc]
-class LwpNoLc (GF : BundledGFunctors) [ModelGS GF] [HeapGS GF] : Prop where
+class LwpNoLc (GF : BundledGFunctors) {Idx : Type} [ModelGS Idx GF] [HeapGS GF] : Prop where
   lwp_pure_step_no_lc (s : Stuckness) (i : ThreadId) (E E' : CoPset) (e₁ e₂ : Exp) (φ : Prop)
     (Φ : Val → IProp GF) : PureExec φ 1 e₁ e₂ → φ →
     (|={E,E'}=> ∃ R : Oids, Wit.layers R ∗
@@ -174,7 +174,7 @@ theorem untilN_subset : (↑untilN : CoPset) ⊆ ⊤ \ ↑invN := by
   exact ndot_ne_disjoint nroot (by decide) p ⟨hp, h'⟩
 
 section Invariant
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF] [ParadoxG GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ParadoxG GF]
 
 /-- The index `a` is registered with the obligation `k` (Rocq `a ↪[rm]□ k`). -/
 abbrev mapElem (rm : GName) (a : Nat) (k : Oid) : IProp GF := rm ↪◯MAP[a]{.discard} k
@@ -194,7 +194,7 @@ def pxEntry (rm ci cj : GName) (a : Nat) (k : Oid) : IProp GF :=
   iprop(((£ₙ 10 ∨ cntLb ci a) ∗ mapElem rm a k ∗ cntLb cj a ∗ Wit.layer k 0) ∗
     (finallyI untilN k (1 : Qp).half (nextQ rm cj a) ∨ (Obl.discharged k ∗ nextQ rm cj a)))
 
-omit [ModelGS GF] [HeapGS GF] in
+omit [ModelGS Idx GF] [HeapGS GF] in
 /-- `nextQ` unfolded (for `icases`, which does not unfold definitions). -/
 theorem nextQ_iff (rm cj : GName) (a : Nat) :
     nextQ (GF := GF) rm cj a ⊣⊢ cntLb cj (a + 1) ∗ ∃ k' : Oid, mapElem rm (a + 1) k' := by
@@ -240,7 +240,7 @@ end Invariant
 /-! ## The two loops -/
 
 section Specs
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF] [ParadoxG GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ParadoxG GF]
 
 /-- Thread `1` pays its steps with the fuel of its obligation `ck` of index `n`; in each
 iteration it registers the next obligation, with ten later credits, and discharges `ck`. -/
@@ -566,7 +566,7 @@ def gMain : TrSpec Exp State GF :=
 theorem gMain_external_subset : (gMain (GF := GF)).external ⊆ rMain :=
   fun _ ⟨h₁, h₂, _⟩ => ⟨h₁, h₂⟩
 
-variable [ModelGS GF] [HeapGS GF] [ParadoxG GF]
+variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ParadoxG GF]
 
 @[lantana_alias paradox.guar_Φ_P]
 theorem guar_mainRes : ⊢@{IProp GF} mainRes ⊨ₜ gMain := by
@@ -586,13 +586,13 @@ abbrev σ0 : State := ⟨∅⟩
 /-- **The paradox**: with the no-credit rule, in every fair behavior from the initial
 configuration, eventually `False`. -/
 @[lantana_alias loop_paradox]
-theorem loop_paradox (hnolc : ∀ [ModelGS ExGF] [HeapGS ExGF], LwpNoLc ExGF)
+theorem loop_paradox (hnolc : ∀ {Idx : Type} [ModelGS Idx ExGF] [HeapGS ExGF], LwpNoLc ExGF)
     (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ) (hfair : fairScheduling τ) (hpos : τ.pos = 0)
     (hinit : τ.seq 0 = (tp0, σ0)) : rMain τ := by
   refine lwp_adequacy_temporal
     (GF := ExGF) σ0 tp0 gMain rMain gMain_external_subset τ hbeh hfair hpos
     hinit ?_
-  intro _ _
+  intro _ _ _
   refine ⟨Ordinals.Ordinal.ofNat 10, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
@@ -676,7 +676,8 @@ theorem loopRun_fair : fairScheduling loopRun := by
 /-- **The no-credit rule is unsound**: assuming it, `loop_paradox` gives "eventually `False`" on
 the fair run of the loops. -/
 @[lantana_alias no_lc_absurd]
-theorem no_lc_absurd (hnolc : ∀ [ModelGS ExGF] [HeapGS ExGF], LwpNoLc ExGF) : False := by
+theorem no_lc_absurd
+    (hnolc : ∀ {Idx : Type} [ModelGS Idx ExGF] [HeapGS ExGF], LwpNoLc ExGF) : False := by
   obtain ⟨⟨_, _, hF, _⟩, _⟩ := loop_paradox hnolc loopRun loopRun_behavior loopRun_fair rfl rfl
   exact hF
 

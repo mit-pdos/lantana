@@ -31,7 +31,7 @@ open Iris.ProgramLogic.EvContext (fill)
 section EctxLifting
 
 variable {Expr State Obs Val Ectx : Type} {GF : BundledGFunctors}
-variable [Λ : EctxLanguage Expr Ectx State Obs Val] [ModelGS GF]
+variable [Λ : EctxLanguage Expr Ectx State Obs Val] {Idx : Type} [ModelGS Idx GF]
 variable [Crash Expr State Obs Val] [L : LantanaGS Expr State Obs Val GF]
   [TemporalInterp Expr State GF]
 variable {s : Stuckness} {i : ThreadId} {E E₁ E₂ : CoPset} {e e₁ : Expr} {Φ : Val → IProp GF}

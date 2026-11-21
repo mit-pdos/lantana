@@ -33,13 +33,13 @@ reading. The internal reading is stated for every instance of the ghost state. -
 @[lantana_alias trSpec]
 structure TrSpec (Expr State : Type) (GF : BundledGFunctors) where
   /-- The step-indexed reading, which a run establishes. -/
-  internal : ∀ [ModelGS GF] [TemporalGS Expr State GF],
+  internal : ∀ {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF],
     TrIProp Expr State GF
   /-- The trace reading, which adequacy concludes. -/
   external : TrProp (Cfg Expr State)
   /-- Adequacy: satisfiability of the internal reading at `τ` (with any frame, under the
   credit supply and world satisfaction) gives the external reading at `τ`. -/
-  adeq : ∀ [ModelGS GF] [TemporalGS Expr State GF]
+  adeq : ∀ {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF]
     (F : IProp GF) (τ : Trace (Cfg Expr State)),
       (iPropSatLcAtFrame F ⊤).sat (internal τ) → external τ
 
@@ -50,7 +50,7 @@ variable {Expr State : Type} {GF : BundledGFunctors}
 /-- In-logic entailment of trace specifications. -/
 @[lantana_alias trSpec_le]
 def le (G H : TrSpec Expr State GF) : Prop :=
-  ∀ [ModelGS GF] [TemporalGS Expr State GF]
+  ∀ {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF]
     (τ : Trace (Cfg Expr State)), G.internal τ ⊢ H.internal τ
 
 instance : LE (TrSpec Expr State GF) := ⟨le⟩
@@ -144,13 +144,14 @@ def cast (G : TrSpec Expr State GF) (R : TrProp (Cfg Expr State)) (pf : G.extern
 /-! ## In-logic monotonicity (one step later) -/
 
 @[lantana_alias trSpec_always_mono_i]
-theorem always_mono_i [ModelGS GF] [TemporalGS Expr State GF] (G G' : TrSpec Expr State GF) :
+theorem always_mono_i {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF]
+    (G G' : TrSpec Expr State GF) :
     ▷ □ (∀ τ, G.internal τ -∗ G'.internal τ) ⊢
       ∀ τ, (always G).internal τ -∗ (always G').internal τ :=
   TrIProp.always_mono_i _ _
 
 @[lantana_alias trSpec_until_mono_i]
-theorem strongUntil_mono_i [ModelGS GF] [TemporalGS Expr State GF]
+theorem strongUntil_mono_i {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF]
     (G H G' H' : TrSpec Expr State GF) :
     ▷ □ (∀ τ, G.internal τ -∗ G'.internal τ) ⊢ ▷ □ (∀ τ, H.internal τ -∗ H'.internal τ) -∗
       ∀ τ, (strongUntil G H).internal τ -∗ (strongUntil G' H').internal τ := by
@@ -190,13 +191,13 @@ scoped macro_rules
 /-- The trace reading gives the in-logic reading. -/
 @[lantana_alias TrSpecComplete]
 class Complete (G : TrSpec Expr State GF) : Prop where
-  complete : ∀ [ModelGS GF] [TemporalGS Expr State GF]
+  complete : ∀ {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF]
     (τ : Trace (Cfg Expr State)), G.external τ → ⊢ G.internal τ
 
 /-- The in-logic reading gives the trace reading, internally. -/
 @[lantana_alias TrSpecInstant]
 class Instant (G : TrSpec Expr State GF) : Prop where
-  instant : ∀ [ModelGS GF] [TemporalGS Expr State GF]
+  instant : ∀ {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF]
     (τ : Trace (Cfg Expr State)), G.internal τ ⊢ ⌜G.external τ⌝
 
 @[lantana_alias trSpec_complete_pure]

@@ -75,7 +75,8 @@ def init : Val := hl_val(λ _, let q := v(&Queue.init) #(); fork(v(&worker) q); 
 /-! ## The task queue -/
 
 section Defs
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF] [TicketLockG GF] [QueueG GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+  [QueueG GF]
 
 /-- The elements of a task queue: tasks `(f, a)` below the layer `ℓ`. -/
 abbrev taskElem (ℓ : Layer) (v : Val) (B : Oids) : IProp GF :=
@@ -96,7 +97,8 @@ end Defs
 /-! ## Specifications -/
 
 section Specs
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF] [TicketLockG GF] [QueueG GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+  [QueueG GF]
 
 /-- Putting a task: its obligations `B` move into the queue (Rocq
 `TaskQueue_put_task_spec`). -/
@@ -502,7 +504,7 @@ variable {GF : BundledGFunctors}
 @[lantana_alias task_queue.task_queue_trSpec]
 def taskQueueTrSpec (ql : Val) : TrSpec Exp State GF := queueTrSpec ql
 
-variable [ModelGS GF] [HeapGS GF] [TicketLockG GF] [QueueG GF]
+variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF] [QueueG GF]
 
 @[lantana_alias task_queue.guar_is_task_queue]
 theorem guar_isTaskQueue (ql : Val) (γ : QueueName) (ℓ : Layer) :

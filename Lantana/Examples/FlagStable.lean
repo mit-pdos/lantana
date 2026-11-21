@@ -40,7 +40,7 @@ def valueN : Namespace := flagN.@"value"
 /-! ## The invariant -/
 
 section Invariant
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
 
 /-- The flag is `0` until it is `1` forever (half of the until on `k`), or `k` is discharged
 and the flag is `1` forever. -/
@@ -103,7 +103,7 @@ instance guarOf_flagTk (l : Loc) (k : Oid) :
 def flagResponse (l : Loc) : TrProp (Cfg Exp State) :=
   □ₜ (pointsToTr l v0 →ₜ ◇ₜ □ₜ pointsToTr l v1)
 
-omit [ModelGS GF] [HeapGS GF] in
+omit [ModelGS Idx GF] [HeapGS GF] in
 /-- The until gives the eventually, and an always holds now: unlike in `Flag`, the antecedent
 is not needed. -/
 @[lantana_alias flag_stable.flag_response_ext]
@@ -156,7 +156,7 @@ end Invariant
 The statements of `Flag`'s, for the stable flag. -/
 
 section Specs
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
 
 @[lantana_alias flag_stable.Flag_init_spec]
 theorem init_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : Oids) (p : Parent)

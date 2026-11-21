@@ -47,7 +47,7 @@ example : RocqLantana.Nondet.nest = Nondet.nest := rfl
 
 /-- The closed world of the examples has the ghost state of the temporal layer and of HeapLang
 before allocation, and the handoff's camera. -/
-noncomputable example : TemporalGpreS Exp State ExGF := inferInstance
+noncomputable example : TemporalGpreS Empty Exp State ExGF := inferInstance
 noncomputable example : HeapStateGpreS ExGF := inferInstance
 noncomputable example : Handoff.HandoffG ExGF := inferInstance
 
