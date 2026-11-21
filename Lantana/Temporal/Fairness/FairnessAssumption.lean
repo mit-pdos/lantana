@@ -13,7 +13,7 @@ transition at each position: the notion a language instance declares.  `a.holds`
 fairness of the pair, read through `attempted` and `granted`; because the pair is step-local, what
 a transition does to the counter is a function of the transition alone (`counterMove`), and the
 counter's rules read by the move (`counter_reset`, `counter_drop`, `counter_stay`,
-`isCounter_iff_counterMove`).
+`isCounter_iff_counterMove`, and `isCounter.counterMove_rel` with `CounterMove.Rel`).
 See `docs/temporal.md`.
 -/
 
@@ -70,6 +70,12 @@ inductive CounterMove
   /-- No attempt: the counter stays. -/
   | stay
   deriving DecidableEq
+
+/-- What a move says of the counter, before and after. -/
+def CounterMove.Rel : CounterMove → Nat → Nat → Prop
+  | .drop, a, b => b < a
+  | .stay, a, b => b ≤ a
+  | .reset, _, _ => True
 
 open Classical in
 /-- The move of the counter at the transition from `c` to `c'`. -/
@@ -152,6 +158,15 @@ theorem isCounter_iff_counterMove : a.isCounter δ τ ↔
       ⟨fun ha hg => (h m hm).1 (counterMove_eq_reset_iff.2 ⟨ha, hg⟩),
         fun ha hg => (h m hm).2.1 (counterMove_eq_drop_iff.2 ⟨ha, hg⟩),
         fun ha => (h m hm).2.2 (counterMove_eq_stay_iff.2 ha)⟩⟩
+
+/-- The counter's values across each transition of the run are related by its move. -/
+theorem isCounter.counterMove_rel (hδ : a.isCounter δ τ) {m : Nat} (hm : τ.pos ≤ m) :
+    (a.counterMove (τ.seq m) (τ.seq (m + 1))).Rel (δ m) (δ (m + 1)) := by
+  obtain ⟨hr, hd, hs⟩ := isCounter_iff_counterMove.1 hδ m hm
+  cases hmv : a.counterMove (τ.seq m) (τ.seq (m + 1)) with
+  | reset => trivial
+  | drop => simp only [CounterMove.Rel, hd hmv]; omega
+  | stay => simp only [CounterMove.Rel, hs hmv]; omega
 
 /-! ### A certain grant -/
 

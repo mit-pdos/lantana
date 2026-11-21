@@ -17,16 +17,6 @@ See `docs/fairness.md`. -/
 
 @[expose] public section
 
-namespace Lantana.Fairness.FairnessAssumption.CounterMove
-
-/-- What a move says of the counter, before and after. -/
-def Rel : CounterMove → Nat → Nat → Prop
-  | .drop, a, b => b < a
-  | .stay, a, b => b ≤ a
-  | .reset, _, _ => True
-
-end Lantana.Fairness.FairnessAssumption.CounterMove
-
 namespace Lantana.Model
 
 open Iris.Std LawfulPartialMap
