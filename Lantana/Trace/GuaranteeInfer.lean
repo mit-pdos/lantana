@@ -48,6 +48,7 @@ universe u
 variable {Expr State Obs Val : Type} {GF : BundledGFunctors} [Language Expr State Obs Val]
 variable [Crash Expr State Obs Val] {Idx : Type} [instM : ModelGS Idx GF]
   [instT : TemporalGS Expr State GF] [StateInterp Expr State GF]
+  [Fairness.Assumptions Idx Expr State]
 
 #lantana_ignore trSpec_inferred "`trSpecOf`."
 #lantana_ignore trSpec_of "A tactic; `trSpecOf P` reduces to the inferred specification."

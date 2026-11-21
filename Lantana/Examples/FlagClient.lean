@@ -64,6 +64,7 @@ def writerReturnN : Namespace := nroot.@"writer_return"
 
 section Specs
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
+  [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
 
 /-- The writer sets the flag, discharging its obligation `k`, and returns. -/
 @[lantana_alias writer_spec]
@@ -303,6 +304,7 @@ theorem gClient_external_subset : (gClient (GF := GF)).external ⊆ rClient := b
   exact ⟨Flag.flagTrSpec_external_subset xLoc τ hflag, hu, hf₁, hf₂⟩
 
 variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
+  [Fairness.Assumptions Idx Exp State]
 
 @[lantana_alias flag_client.guar_Φ_P]
 theorem guar_clientRes (μ₁ μ₂ : Measure) : ⊢@{IProp GF} clientRes μ₁ μ₂ ⊨ₜ gClient := by
@@ -323,7 +325,8 @@ abbrev σ0 : State := ⟨Iris.Std.insert (M := HeapF) ∅ xLoc (some v0)⟩
 
 /-- The initial resources of the threads, and their `lWP`s (the common part of the adequacy
 proofs). -/
-theorem init {Idx : Type} [ModelGS Idx ExGF] [TemporalGS Exp State ExGF] (hs : HeapStateGS ExGF) :
+theorem init {Idx : Type} [ModelGS Idx ExGF] [TemporalGS Exp State ExGF]
+    [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx] (hs : HeapStateGS ExGF) :
     letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
     bigSepM (M := HeapF) (fun l v => l ↦ v) σ0.heap ∗
       ([∗list] j ↦ e ∈ tp0, threadExpr j [] e) ⊢
@@ -359,7 +362,7 @@ theorem adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     rClient τ := by
   refine lwp_adequacy_temporal
     (GF := ExGF) σ0 tp0 gClient rClient gClient_external_subset τ hbeh hfair
-    hpos hinit ?_
+    (Fairness.Assumptions.hold_empty τ) hpos hinit ?_
   intro _ _
   refine ⟨4, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hl, -, HT⟩
@@ -368,7 +371,7 @@ theorem adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
   iexists instStateInterp, (fun _ _ => iprop(True)), clientPost
   isplitl [Hσ]
   · iexact Hσ
-  iintro - HG
+  iintro - HG -
   ihave HG := init_threads σ0 tp0 $$ HG
   imod init hs $$ [Hl HT] HG with ⟨%μ₁, %μ₂, HP, Hwp⟩
   · iframe
@@ -383,7 +386,8 @@ theorem safety_of (j : ThreadId) (hj : j < tp0.length) (Φ : ThreadId → Val �
     (hΦ : ∀ v, ClientVal j v → Φ j v) (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     safetyIris j Φ τ := by
-  refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 j Φ τ hbeh hfair hpos hinit hj ?_
+  refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 j Φ τ hbeh hfair
+    (Fairness.Assumptions.hold_empty τ) hpos hinit hj ?_
   intro _ _
   refine ⟨4, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hl, -, HT⟩
@@ -395,7 +399,7 @@ theorem safety_of (j : ThreadId) (hj : j < tp0.length) (Φ : ThreadId → Val �
     exact fun v => pure_mono (hΦ v)
   isplitl [Hσ]
   · iexact Hσ
-  iintro - HG
+  iintro - HG -
   ihave HG := init_threads σ0 tp0 $$ HG
   imod init hs $$ [Hl HT] HG with ⟨%μ₁, %μ₂, HP, Hwp⟩
   · iframe

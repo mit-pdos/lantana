@@ -96,6 +96,8 @@ about the run `τf : Nat → Cfg Expr State`, which the adequacy proof threads a
   run from position `0`, read at `n` through `schedule_iff` and `schedCounters_iff`.
 - `OWitInvLb (fairMeasure (γ n)) Ω W`: the witnesses are bounded below by the fair-scheduler
   measures of the current counters.
+- `Fairness.Assumptions.counters δ ⟨0, τf⟩` and `FairInvLb (fun f => δ f n) FW`: counters of the
+  declared fairness assumptions along the run, and the fairness witnesses bounded below by them.
 - `HistTrace h τf`: the ghost history is a prefix of the run.
 - Across a step, `ObligationsDrop`: the measure of every assigned obligation drops (§5.4).
 
@@ -218,7 +220,7 @@ does a left formula that is not timeless; one credit serves a whole set.  The co
 ### 4.3 A note on the proofs
 
 In `TemporalFormulaRules.lean`, a premise `⊑ₛ` built with `TrSpec.canon_le` is written
-`@TrSpec.canon_le _ _ _ _ _ _ _ instM instT _ _ _ hG`, with the ambient instances named
+`@TrSpec.canon_le _ _ _ _ _ _ _ _ instM instT _ _ _ _ hG`, with the ambient instances named
 (`instM`, `instT`) and explicit.  Elaborated against the expected `⊑ₛ`, the application would
 take the instances bound by `⊑ₛ` for its own instance arguments, and holes do not suffice under a
 `⊑ₛ` rule such as `TrSpec.always_mono` (`LantanaTest/Guarantee.lean` shows the issue).
@@ -229,10 +231,11 @@ take the instances bound by `⊑ₛ` for its own instance arguments, and holes d
 
 `lwp_adequacy_temporal`, Theorem 1: let `G` be a trace specification and `R` a trace property
 with `G.external ⊆ R`.  Suppose that, for every allocation of the temporal ghost state, the user
-can give, from later credits `£ₒ c` and the pieces of the initial threads, under a model update,
-a resource `P` with `P ⊨ₜ G` and the `lWP`s of the initial threads.  Then every behavior from
-the initial configuration on which the threads are fairly scheduled (`fairScheduling`) satisfies
-`R`.
+can give, from later credits `£ₒ c`, the pieces of the initial threads and the counts of all
+declared fairness assumptions at `0` (`Fair.counts fun _ => some 0`), under a model update, a
+resource `P` with `P ⊨ₜ G` and the `lWP`s of the initial threads.  Then every behavior from the
+initial configuration on which the threads are fairly scheduled (`fairScheduling`) and the
+declared assumptions hold (`Fairness.Assumptions.hold`) satisfies `R`.
 
 The ghost state is allocated inside the proof, so the premise quantifies over its instances; the
 user then chooses the state interpretation (after allocating the language's ghost state), the
@@ -249,7 +252,8 @@ ever stuck, and `j`, once a value `v`, satisfies `Φ j v`.
 The proof of Theorem 1:
 
 1. The behavior carries no thread label.  The proof chooses a schedule of it and fairness
-   counters under that schedule (`exists_fair_schedule_schedCounters`).
+   counters under that schedule (`exists_fair_schedule_schedCounters`), and counters of the
+   declared assumptions (`Fairness.Assumptions.exists_counters`).
 2. It allocates the ghost state (§5.2), with the model at the view of the initial configuration.
 3. `lWP` is a running system with the one-step property: `sysLwp` is the registry state and the
    running threads of the pool, and `sysStep_lwp` is the check of the registry (`reg_check`, §3)
@@ -264,12 +268,13 @@ The proof of Theorem 1:
 
 `adequacy_alloc_names` allocates, before the user's resources: the credit supply, world
 satisfaction and the full mask; the model at step `0`, with no obligation and no witness, at the
-view of the initial configuration; the pieces of the initial threads (§5.1); the history with
-its first entry, for any state interpretation, which is chosen after the allocation; and the
-empty registry.  The existential is over the ghost *names* (`ModelNames × TemporalNames`), and
-the instances are rebuilt from the names and the cameras of the world (`ModelGS.ofNames`,
-`TemporalGS.ofNames`): the instance records are in `Type 4`, too large for the existential
-property of satisfiability (`sat_exists`), while the names are small enough.
+view of the initial configuration; the pieces of the initial threads and the counts of all
+fairness assumptions at `0` (§5.1); the history with its first entry, for any state
+interpretation, which is chosen after the allocation; and the empty registry.  The existential
+is over the ghost *names* (`ModelNames × TemporalNames`), and the instances are rebuilt from the
+names and the cameras of the world (`ModelGS.ofNames`, `TemporalGS.ofNames`): the instance
+records are in `Type 4`, too large for the existential property of satisfiability
+(`sat_exists`), while the names are small enough.
 `iPropSat.sat_alloc` extracts the names from an allocation lemma.
 
 ### 5.3 One step of the run
@@ -289,11 +294,14 @@ the thread that the schedule names at `n`:
 
 - It steps, crashed or not (a crashed thread is not a value), and its `lWP` takes the step
   (`run_step_step`): the model update before the step, the progress round with the witnesses of
-  `mprog_exists_step` (§5.4), the physical round with its later credits, and the model update
-  after the step.  The forked threads start running, and the threads that became values run the
+  `mprog_exists_step` (§5.4) and the fairness witnesses moved by the counters of the assumptions
+  (`move_rel`), the physical round with its later credits, and the model update after the
+  step.  The forked threads start running, and the threads that became values run the
   model updates of their postconditions.
 - It is a value: the configuration stutters (`run_step_done`), the model moves to the next step
-  index (`modelInterp_step_idx`), and the measures drop through the counters (§5.4).
+  index (`modelInterp_step_idx`), and the measures drop through the counters (§5.4).  A stutter
+  grants nothing (`stutter_ungranted`, a law of the declaration), so the counters of the
+  assumptions do not go up and the fairness witnesses keep their bound (`FairInvLb.mono`).
 - It is stuck: impossible, as above.
 
 The physical round moves the model to the view of the new configuration, and a stutter keeps it.

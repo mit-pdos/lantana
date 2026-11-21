@@ -29,6 +29,7 @@ variable {Expr State Obs Val : Type} {GF : BundledGFunctors} [Language Expr Stat
 -- Named, to be passed explicitly to `TrSpec.canon_le` (see `docs/adequacy.md`, §4.3).
 variable [Crash Expr State Obs Val] {Idx : Type} [instM : ModelGS Idx GF]
   [instT : TemporalGS Expr State GF] [StateInterp Expr State GF]
+  [Fairness.Assumptions Idx Expr State]
 
 section Rules
 variable {E : CoPset} {N : Namespace} {k : Oid} {q : Qp} {P Q : IProp GF}
@@ -207,7 +208,8 @@ theorem guar_alwaysIGuar {G : TrSpec Expr State GF} :
     omega
   iapply record_intro
   imodintro
-  iintro %Sys %l %h' %g %v %Ω' %W' %FW %τf %sched %γ %σ' %tp' #ST %⟨hsch, hfs, hlb, hht⟩ #B HS
+  iintro %Sys %l %h' %g %v %Ω' %W' %FW %τf %sched %γ %δ %σ' %tp' #ST
+    %⟨hsch, hfs, hδ, hlb, hFlb, hht⟩ #B HS
   ihave #C := bundle_always_cert l n j r N γa G hrn $$ B Hj Hγ []
   · iintro %hr'
     subst hr'
@@ -218,9 +220,9 @@ theorem guar_alwaysIGuar {G : TrSpec Expr State GF} :
   iapply hU
   inext
   isplit
-  · iapply record_elim G $$ C ST %⟨hsch, hfs, hlb, hht⟩ B HS
+  · iapply record_elim G $$ C ST %⟨hsch, hfs, hδ, hlb, hFlb, hht⟩ B HS
   · iapply always_run Sys N γa G j r $$ ST Hj Hγ %h' %(n + 1) %σ' %tp' %g %v %Ω' %W' %FW %τf %sched
-      %γ %⟨by omega, hsch, hfs, hlb, hht⟩ HS
+      %γ %δ %⟨by omega, hsch, hfs, hδ, hlb, hFlb, hht⟩ HS
 
 @[lantana_alias guar_alwaysI_as]
 theorem guar_alwaysIAs {V : IProp GF} :
@@ -235,13 +237,13 @@ theorem guar_alwaysI : ⊢@{IProp GF} alwaysI N P ⊨ₜ □ₛ TrSpec.canon P :
 theorem guar_alwaysIAs_valid {V : IProp GF} {G : TrSpec Expr State GF} (hG : ⊢ V ⊨ₜ G) :
     ⊢@{IProp GF} alwaysIAs (Expr := Expr) (State := State) N P V ⊨ₜ □ₛ G :=
   guar_alwaysIAs.trans (guar_weaken (TrSpec.always_mono
-    (@TrSpec.canon_le _ _ _ _ _ _ _ _ instM instT _ _ _ hG)))
+    (@TrSpec.canon_le _ _ _ _ _ _ _ _ instM instT _ _ _ _ hG)))
 
 @[lantana_alias guar_alwaysI_valid]
 theorem guar_alwaysI_valid {G : TrSpec Expr State GF} (hG : ⊢ P ⊨ₜ G) :
     ⊢@{IProp GF} alwaysI N P ⊨ₜ □ₛ G :=
   guar_alwaysI.trans (guar_weaken (TrSpec.always_mono
-    (@TrSpec.canon_le _ _ _ _ _ _ _ _ instM instT _ _ _ hG)))
+    (@TrSpec.canon_le _ _ _ _ _ _ _ _ instM instT _ _ _ _ hG)))
 
 /-! ## Until -/
 
@@ -438,7 +440,7 @@ theorem guar_untilIDone_valid (G₁ : TrSpec Expr State GF) {G₂ : TrSpec Expr 
     (hG₂ : ⊢ Q ⊨ₜ G₂) : ⊢@{IProp GF} untilIDone k Q ⊨ₜ (G₁ Uₛ G₂) :=
   (guar_untilIDone G₁).trans
     (guar_weaken (TrSpec.strongUntil_mono (TrSpec.le_refl G₁)
-      (@TrSpec.canon_le _ _ _ _ _ _ _ _ instM instT _ _ _ hG₂)))
+      (@TrSpec.canon_le _ _ _ _ _ _ _ _ instM instT _ _ _ _ hG₂)))
 
 /-! ### Discharge -/
 
@@ -1039,8 +1041,8 @@ theorem guar_untilIGuar {G₁ G₂ : TrSpec Expr State GF} :
     omega
   iapply record_intro
   imodintro
-  iintro %Sys %l %h' %g %v' %Ω' %W' %FW %τf %sched %γ %σ' %tp' #ST %⟨hsch, hfs, hlb, hht⟩ #B
-    ⟨HI', MI', Sy'⟩
+  iintro %Sys %l %h' %g %v' %Ω' %W' %FW %τf %sched %γ %δ %σ' %tp' #ST
+    %⟨hsch, hfs, hδ, hlb, hFlb, hht⟩ #B ⟨HI', MI', Sy'⟩
   icases bundle_until_cert l n j r N k γP γQ G₁ G₂ hrn $$ B Hj HγP HγQ [] with #C
   · iintro %hr'
     subst hr'
@@ -1095,7 +1097,7 @@ theorem guar_untilIGuar {G₁ G₂ : TrSpec Expr State GF} :
       imodintro
       iright
       isplit
-      · iapply record_elim G₁ $$ TrecP ST %⟨hsch, hfs, hlb, hht⟩ B [HI' MI' Sy']
+      · iapply record_elim G₁ $$ TrecP ST %⟨hsch, hfs, hδ, hlb, hFlb, hht⟩ B [HI' MI' Sy']
         iframe HI' MI' Sy'
       · iexists Ordinals.Ordinal.succ (fairMeasure (γ (n + 1)) o' fu')
         isplit
@@ -1103,7 +1105,8 @@ theorem guar_untilIGuar {G₁ G₂ : TrSpec Expr State GF} :
           refine Ordinals.Ordinal.succ_lt_succ_iff.mpr (Ordinals.Ordinal.lt_succ_iff.mpr ?_)
           exact Ordinals.Ordinal.le_trans (fairMeasure_le_ub _ o' fu') (fairMeasureUb_le_mono hfu)
         · iapply until_run Sys N k γP γQ j r P G₁ G₂ $$ ST Hj HγP HγQ OI %h' %(n + 1) %σ' %tp' %g
-            %v' %Ω' %W' %FW %τf %sched %γ %fu' %o' %⟨by omega, hsch, hfs, hlb, hht, hk'⟩
+            %v' %Ω' %W' %FW %τf %sched %γ %δ %fu' %o'
+            %⟨by omega, hsch, hfs, hδ, hlb, hFlb, hht, hk'⟩
             [HI' MI' Sy']
           iframe HI' MI' Sy'
     · -- discharged during the step
@@ -1127,25 +1130,25 @@ theorem guar_untilIGuar {G₁ G₂ : TrSpec Expr State GF} :
       by_cases hnn : n' = n
       · subst hnn
         ileft
-        iapply record_elim G₂ $$ TQ' ST %⟨hsch, hfs, hlb, hht⟩ B [HI' MI' Sy']
+        iapply record_elim G₂ $$ TQ' ST %⟨hsch, hfs, hδ, hlb, hFlb, hht⟩ B [HI' MI' Sy']
         iframe HI' MI' Sy'
       · have hn' : n' = n + 1 := by simp only at hn₁; omega
         subst hn'
         iright
         isplit
-        · iapply record_elim G₁ $$ TrecP ST %⟨hsch, hfs, hlb, hht⟩ B [HI' MI' Sy']
+        · iapply record_elim G₁ $$ TrecP ST %⟨hsch, hfs, hδ, hlb, hFlb, hht⟩ B [HI' MI' Sy']
           iframe HI' MI' Sy'
         · iexists 0
           isplit
           · ipureintro
             exact Ordinals.Ordinal.zero_lt_succ _
           · iapply until_run_discharged Sys G₁.internal G₂ 0 h' (n + 1) σ' tp' g v' Ω' W' FW τf
-              sched γ ⟨hsch, hfs, hlb, hht⟩ $$ ST TQ' [HI' MI' Sy']
+              sched γ δ ⟨hsch, hfs, hδ, hlb, hFlb, hht⟩ $$ ST TQ' [HI' MI' Sy']
             iframe HI' MI' Sy'
   · -- `Q` holds at `n`
     imodintro
     ileft
-    iapply record_elim G₂ $$ TrecQ ST %⟨hsch, hfs, hlb, hht⟩ B [HI' MI' Sy']
+    iapply record_elim G₂ $$ TrecQ ST %⟨hsch, hfs, hδ, hlb, hFlb, hht⟩ B [HI' MI' Sy']
     iframe HI' MI' Sy'
   · -- discharged before the check
     icases eventObl_assigned_discharged_le $$ [EA EF] with %hn₂
@@ -1154,7 +1157,7 @@ theorem guar_untilIGuar {G₁ G₂ : TrSpec Expr State GF} :
     subst hnn
     imodintro
     ileft
-    iapply record_elim G₂ $$ TQ' ST %⟨hsch, hfs, hlb, hht⟩ B [HI' MI' Sy']
+    iapply record_elim G₂ $$ TQ' ST %⟨hsch, hfs, hδ, hlb, hFlb, hht⟩ B [HI' MI' Sy']
     iframe HI' MI' Sy'
 
 @[lantana_alias guar_untilI]
@@ -1165,8 +1168,8 @@ theorem guar_untilI : ⊢@{IProp GF} untilI N k q P Q ⊨ₜ (TrSpec.canon P U�
 theorem guar_untilI_valid {G₁ G₂ : TrSpec Expr State GF} (hG₁ : ⊢ P ⊨ₜ G₁) (hG₂ : ⊢ Q ⊨ₜ G₂) :
     ⊢@{IProp GF} untilI N k q P Q ⊨ₜ (G₁ Uₛ G₂) :=
   guar_untilI.trans
-    (guar_weaken (TrSpec.strongUntil_mono (@TrSpec.canon_le _ _ _ _ _ _ _ _ instM instT _ _ _ hG₁)
-      (@TrSpec.canon_le _ _ _ _ _ _ _ _ instM instT _ _ _ hG₂)))
+    (guar_weaken (TrSpec.strongUntil_mono (@TrSpec.canon_le _ _ _ _ _ _ _ _ instM instT _ _ _ _ hG₁)
+      (@TrSpec.canon_le _ _ _ _ _ _ _ _ instM instT _ _ _ _ hG₂)))
 
 /-! ## Inference -/
 

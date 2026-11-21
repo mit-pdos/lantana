@@ -237,7 +237,7 @@ end InCtx
 section Tactic
 
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
-  [TemporalInterp Exp State GF]
+  [TemporalInterp Exp State GF] [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}
 
 /-- The `n` pure steps of the redex of `e`, paid with `n` of the `n + m` units of fuel of the
@@ -259,6 +259,7 @@ theorem tac_lwp_pure {e e' : Exp} {φ : Prop} {n : Nat} [hpe : PureExecCtx φ n 
   iintro HT HG HW Ho
   iapply H $$ HG HFm HW Ho HT
 
+omit [GrantsAtChooseNat Idx] in
 /-- Binding the subexpression `e'` of `e = fill K e'`: the token moves `K` into its context. -/
 @[lantana_alias heap_lang.tac_lwp_bind_gen]
 theorem tac_lwp_bind (e' : Exp) {e : Exp} {K : List ECtxItem} [h : InCtx e' e K]
@@ -302,6 +303,7 @@ theorem stepPre_wit {Idx : Type} [ModelGS Idx GF] (i : ThreadId) (G : Oids) (k :
   iexact Hk
 
 variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TemporalInterp Exp State GF]
+  [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}
 
 /-- One pure step of the redex of `e` that observes no witness, paid with one of the `m + 1`

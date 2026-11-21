@@ -25,7 +25,7 @@ open scoped Lantana.TrSpec Lantana.TrProp
 
 variable {Expr State Obs Val : Type} {GF : BundledGFunctors} [Language Expr State Obs Val]
 variable [Crash Expr State Obs Val] {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF]
-  [StateInterp Expr State GF]
+  [StateInterp Expr State GF] [Fairness.Assumptions Idx Expr State]
 
 /-! ## The registry and the registered structures -/
 

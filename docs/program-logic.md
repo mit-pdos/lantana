@@ -87,7 +87,9 @@ position `n` and a state `σ₁`, the step runs in phases:
    `s.MaybeReducible (e₁, σ₁)`;
 3. for every step of `e₁` to `e₂` that forks the threads `efs`, with any observation, the
    progress round `mprog` at the view of the old configuration (its thread count and its crashed
-   threads `Cfg.Crashed (tp, σ₁)`), where the thread pays its bill, or nothing if it is crashed;
+   threads `Cfg.Crashed (tp, σ₁)`), where the thread pays its bill, or nothing if it is crashed,
+   and the fairness witnesses follow the move of the step under the declared fairness
+   assumptions (`Fairness.Assumptions.move`);
 4. the physical round `mphys` from that view to the view of the new configuration: the model
    moves to position `n + 1`, the forked threads' pieces come out and the later credits of the
    step are granted, a model update runs, and the crashed threads change;
@@ -184,6 +186,13 @@ takes its bill `thCarriers i G` with one unit of fuel of each obligation of the 
 credit to each witness (`Wit.creds R`), later credits (`alc`), and to each forked thread `j` its
 running handle `thActive j`, no children `thKids j ∅` and an empty bill `thCarriers j ∅`.
 
+A step also answers for the declared fairness assumptions.  `lwp_lift_step_gen` and
+`lwp_lift_step_gen_si` take the counts `Fair.counts c` of some assumptions and fairness
+witnesses `Rf`; for each step, after its update, the prover shows that every assumption the step
+grants has its count in `c`, and gets back the counts, the granted ones incremented, with the
+outcome of each witness.  The other lemmas with a premise per step ask there that the step grant
+nothing (`Fairness.Assumptions.Ungranted`), and the pure ones take `NeverGranted` up front.
+
 The lemmas come at two levels.  `lwp_lift_step_gen`, `lwp_lift_step_or_crashed`,
 `lwp_lift_step` and `lwp_lift_step_crashed` see the history and the position,
 `historyTInterp h n σ₁ tp`, and take a model update before and after the step.  The others see
@@ -273,9 +282,13 @@ credits `£ₒ o`, the bill, the witnesses' credits): the paper's STEP rules.  `
 `stepPre_wit` (in `ProofMode.lean`) build `stepPre` for no witness or one, and
 `Wit.creds_singleton` reads back the credit of one witness.
 
-`lwp_heap_step` is the common part of the laws of a step that forks no thread and ends in a
-value (`lwp_alloc`, `lwp_free`, `lwp_load`, `lwp_store`, `lwp_xchg`, `lwp_cmpXchg_fail`,
-`lwp_cmpXchg_suc`, `lwp_faa`, `lwp_chooseNat`), which supply only the effect on the heap.
+`lwp_heap_step_of_ungranted` is the common part of the laws of a step that forks no thread,
+ends in a value and grants nothing, which supply only the effect on the heap.  The laws are
+stated under a declaration whose grants are `chooseNat` steps (`GrantsAtChooseNat`), where the
+base step of another redex grants nothing: `lwp_heap_step`, for a redex other than `chooseNat`,
+gives `lwp_alloc`, `lwp_free`, `lwp_load`, `lwp_store`, `lwp_xchg`, `lwp_cmpXchg_fail`,
+`lwp_cmpXchg_suc` and `lwp_faa`, and `lwp_chooseNat` takes the hypothesis
+`NeverGranted i .chooseNat`.
 `HeapLang.lwp_pure_step` is `lwp_pure_step_simple` for the token, with the credits of one
 step whatever the number `n` of steps: one credit to each witness (`Wit.creds_of_nat`) and
 `£ₒ o`, the shape that the step tactics hand to their continuation.  A caller that wants the

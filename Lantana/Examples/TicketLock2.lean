@@ -164,6 +164,7 @@ abbrev half : DFrac := .own (1 : Qp).half
 
 section Invariant
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
+  [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
 
 /-- The ticket `t`, whose obligation is `κ`: its registration, the witness of `κ` at the layer
 `ℓ + t` for a level `ℓ` the lock has had; and `κ` is discharged if `t` has been served, or `t`
@@ -241,6 +242,7 @@ theorem lock_config_persist (γ : TicketLockName) (dq : DFrac) (ℓ : Layer) :
     ownFairLockLevel (GF := GF) γ ℓ dq ⊢ |==> ownFairLockLevel γ ℓ .discard :=
   lockLevel_persist γ.γc dq ℓ
 
+omit [GrantsAtChooseNat Idx] in
 /-- `ticketEntry` unfolded (for `icases`, which does not unfold definitions). -/
 theorem ticketEntry_iff (γt γc : GName) (curr : Loc) (R : IProp GF) (c n t : Int) (κ : Oid) :
     ticketEntry γt γc curr R c n t κ ⊣⊢
@@ -259,6 +261,7 @@ theorem ackEntry_iff (γa : GName) (c n t : Int) :
         (⌜c + 1 < t ∧ t ≤ n⌝ ∧ (γa ↪◯MAP[t]{half} false)) := by
   unfold ackEntry; exact .rfl
 
+omit [GrantsAtChooseNat Idx] in
 /-- A ticket stays registered when more tickets are taken. -/
 theorem ticketEntry_take (γt γc : GName) (curr : Loc) (R : IProp GF) {c n n' t : Int}
     (κ : Oid) (h : n ≤ n') :
@@ -300,6 +303,7 @@ theorem ackEntry_take (γa : GName) {c n n' t : Int} (h : n ≤ n') :
       omega
     · iexact H
 
+omit [GrantsAtChooseNat Idx] in
 /-- A ticket other than the next one stays registered when the next one is served. -/
 theorem ticketEntry_serve (γt γc : GName) (curr : Loc) (R : IProp GF) {c n t : Int}
     (κ : Oid) (ht : t ≠ c + 1) :
@@ -350,6 +354,7 @@ end Invariant
 
 section Specs
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
+  [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
 
 @[lantana_alias ticket_lock2.TicketLock_init_spec]
 theorem init_spec : ∃ m : Measure, ∀ (lc : Fuel) (ℓ : Layer) (i : ThreadId) (G : Oids)
@@ -1007,6 +1012,7 @@ def lockTokenTrSpec (tl : Val) : TrSpec Exp State GF :=
       ◇ₛ (TrSpec.state (PointsToSat curr half (vInt (u + 1))) ∧ₛ TrSpec.true))
 
 variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
+  [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
 
 instance guarOf_ticketEntry (γt γc : GName) (curr : Loc) (R : IProp GF) (c n t : Int)
     (κ : Oid) : GuarOf (ticketEntry γt γc curr R c n t κ) (ticketEntryTrSpec curr c n t) := by
@@ -1026,6 +1032,7 @@ instance guarOf_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) :
     GuarOf (isFairLock tl γ R) (fairLockTrSpec tl) := by
   unfold isFairLock fairLockTrSpec; exact ⟨GuarOf.guar_of⟩
 
+omit [GrantsAtChooseNat Idx] in
 @[lantana_alias ticket_lock2.guar_is_fair_lock]
 theorem guar_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) :
     ⊢@{IProp GF} isFairLock tl γ R ⊨ₜ fairLockTrSpec tl :=
@@ -1036,6 +1043,7 @@ instance guarOf_lockToken (tl : Val) (γ : TicketLockName) (κu : Oid) (R : IPro
     GuarOf (lockToken tl γ κu R) (lockTokenTrSpec tl) := by
   unfold lockToken lockTokenTrSpec; exact ⟨GuarOf.guar_of⟩
 
+omit [GrantsAtChooseNat Idx] in
 @[lantana_alias ticket_lock2.guar_lock_token]
 theorem guar_lockToken (tl : Val) (γ : TicketLockName) (κu : Oid) (R : IProp GF) :
     ⊢@{IProp GF} lockToken tl γ κu R ⊨ₜ lockTokenTrSpec tl :=
@@ -1120,6 +1128,7 @@ end Traces
 
 section CastGuarantee
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
+  [Fairness.Assumptions Idx Exp State]
 
 /-- The lock's guarantee, cast to its trace property (Rocq `is_fair_lock_starvation_free`). -/
 @[lantana_alias ticket_lock2.is_fair_lock_starvation_free]

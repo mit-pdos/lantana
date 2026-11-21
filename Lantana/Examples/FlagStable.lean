@@ -41,6 +41,7 @@ def valueN : Namespace := flagN.@"value"
 
 section Invariant
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
+  [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
 
 /-- The flag is `0` until it is `1` forever (half of the until on `k`), or `k` is discharged
 and the flag is `1` forever. -/
@@ -77,11 +78,13 @@ instance guarOf_flagInv (l : Loc) (k : Oid) :
         (TrSpec.true ∧ₛ □ₛ pointsToSpec l v1)) := by
   unfold flagInv; infer_instance
 
+omit [GrantsAtChooseNat Idx] in
 @[lantana_alias flag_stable.guar_is_flag]
 theorem guar_isFlag (l : Loc) (k : Oid) (ℓ : Layer) :
     ⊢@{IProp GF} isFlag l k ℓ ⊨ₜ flagTrSpec l := by
   unfold isFlag flagTrSpec; exact IntoGuar.into_guar
 
+omit [GrantsAtChooseNat Idx] in
 @[lantana_alias flag_stable.guar_flag_tk]
 theorem guar_flagTk (l : Loc) (k : Oid) :
     ⊢@{IProp GF} flagTk l k ⊨ₜ (pointsToSpec l v0 Uₛ □ₛ pointsToSpec l v1) := by
@@ -113,12 +116,14 @@ theorem flagResponse_ext (l : Loc) : (flagTrSpec (GF := GF) l).external ⊆ flag
   · exact TrProp.until_eventually _ hU
   · exact TrProp.eventually_intro _ h₁
 
+omit [GrantsAtChooseNat Idx] in
 @[lantana_alias flag_stable.is_flag_response]
 theorem isFlag_response (l : Loc) (k : Oid) (ℓ : Layer) :
     ⊢@{IProp GF} isFlag l k ℓ ⊨ₜ
       (flagTrSpec l).cast (flagResponse l) (flagResponse_ext l) :=
   (guar_isFlag l k ℓ).trans (guar_cast _ _)
 
+omit [GrantsAtChooseNat Idx] in
 /-- Initialization: a new obligation below `p` carrying the flag. -/
 @[lantana_alias flag_stable.is_flag_init]
 theorem isFlag_init (E : CoPset) (l : Loc) (p : Parent) (K B : Oids) (ℓ : Layer)
@@ -157,6 +162,7 @@ The statements of `Flag`'s, for the stable flag. -/
 
 section Specs
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
+  [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
 
 @[lantana_alias flag_stable.Flag_init_spec]
 theorem init_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : Oids) (p : Parent)

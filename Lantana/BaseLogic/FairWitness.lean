@@ -12,8 +12,8 @@ public import Lantana.Temporal.Fairness.FairnessAssumption
 A fairness witness waits with a natural bound above the counter of its assumption, or is
 granted.  `FairWitnesses.Move` is a step, where every witness follows the move of its
 assumption, `FairWitnesses.Extends` a user round that adds waiting witnesses, and `FairInvLb` the
-lower bound kept by adequacy (`FairInvLb.exists_move`, `FairInvLb.exists_extends`).
-See `docs/fairness.md`. -/
+lower bound kept by adequacy (`FairInvLb.exists_move`, `FairInvLb.exists_extends`,
+`FairInvLb.mono`).  See `docs/fairness.md`. -/
 
 @[expose] public section
 
@@ -95,6 +95,11 @@ theorem fairInvLb_empty (δ : Idx → Nat) : FairInvLb δ (∅ : OidMap (Idx × 
   intro k f b hk
   rw [get?_empty] at hk
   cases hk
+
+/-- The lower bound is antitone in the counters. -/
+theorem FairInvLb.mono {δ₁ δ₂ : Idx → Nat} {FW : OidMap (Idx × FairWitness)}
+    (hδ : ∀ f, δ₂ f ≤ δ₁ f) (h : FairInvLb δ₁ FW) : FairInvLb δ₂ FW :=
+  fun k f b hk => Nat.le_trans (hδ f) (h k f b hk)
 
 /-- A step of the counters lets every witness move: the new bound of a waiting witness is the
 new counter. -/

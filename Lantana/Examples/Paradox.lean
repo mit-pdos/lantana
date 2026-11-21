@@ -55,7 +55,8 @@ open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 /-- The no-credit rule (Rocq `lantanaGS_no_lc`): one pure step that pays no fuel and gives no
 later credits, yet yields a witness credit for each obligation of `R` that is not discharged. -/
 @[lantana_alias lantanaGS_no_lc]
-class LwpNoLc (GF : BundledGFunctors) {Idx : Type} [ModelGS Idx GF] [HeapGS GF] : Prop where
+class LwpNoLc (GF : BundledGFunctors) {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
+    [Fairness.Assumptions Idx Exp State] : Prop where
   lwp_pure_step_no_lc (s : Stuckness) (i : ThreadId) (E E' : CoPset) (e₁ e₂ : Exp) (φ : Prop)
     (Φ : Val → IProp GF) : PureExec φ 1 e₁ e₂ → φ →
     (|={E,E'}=> ∃ R : Oids, Wit.layers R ∗
@@ -175,6 +176,7 @@ theorem untilN_subset : (↑untilN : CoPset) ⊆ ⊤ \ ↑invN := by
 
 section Invariant
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ParadoxG GF]
+  [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
 
 /-- The index `a` is registered with the obligation `k` (Rocq `a ↪[rm]□ k`). -/
 abbrev mapElem (rm : GName) (a : Nat) (k : Oid) : IProp GF := rm ↪◯MAP[a]{.discard} k
@@ -200,6 +202,7 @@ theorem nextQ_iff (rm cj : GName) (a : Nat) :
     nextQ (GF := GF) rm cj a ⊣⊢ cntLb cj (a + 1) ∗ ∃ k' : Oid, mapElem rm (a + 1) k' := by
   unfold nextQ; exact .rfl
 
+omit [GrantsAtChooseNat Idx] in
 /-- `pxEntry` unfolded: a big separating conjunction over the entries keeps them folded, so that
 an entry taken out with `bigSepM_delete` can be put back. -/
 theorem pxEntry_iff (rm ci cj : GName) (a : Nat) (k : Oid) :
@@ -222,6 +225,7 @@ def px (rm ci cj : GName) : IProp GF := inv invN (pxInv rm ci cj)
 instance px_persistent (rm ci cj : GName) : Persistent (px (GF := GF) rm ci cj) := by
   unfold px; infer_instance
 
+omit [GrantsAtChooseNat Idx] in
 /-- An index past thread `1`'s counter is not registered. -/
 theorem pxInv_fresh (rm ci cj : GName) (n : Nat) (q : Qp) (os : IdxMap Oid) :
     bigSepM (M := IdxMap) (fun a k => pxEntry (GF := GF) rm ci cj a k) os ⊢
@@ -241,6 +245,7 @@ end Invariant
 
 section Specs
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ParadoxG GF]
+  [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
 
 /-- Thread `1` pays its steps with the fuel of its obligation `ck` of index `n`; in each
 iteration it registers the next obligation, with ten later credits, and discharges `ck`. -/
@@ -341,6 +346,7 @@ theorem px_loop2_spec : ∀ (j n : Nat) (rm ci cj : GName) (ck : Oid) (C : List 
   imod Hupd with ⟨HK, HG, Caj, #Mn1⟩
   iapply IH $$ %(n + 1) %ck1 HT HK HG Kck1 Unew Of1 Caj HΦ Mn1
 
+omit [GrantsAtChooseNat Idx] in
 /-- Thread `0` steps by the assumed rule, observing thread `1`'s obligation `ck` of index `n`;
 its later credits come from the invariant (`px`). -/
 @[lantana_alias px_loop1_spec]
@@ -430,6 +436,7 @@ theorem px_loop1_spec [LwpNoLc GF] : ∀ (i : ThreadId) (z : Oid) (rm ci cj : GN
     · iexact Wf
   iapply HP $$ HT HG HU Hlc Hca
 
+omit [GrantsAtChooseNat Idx] in
 /-- The ghost state and the invariant, and thread `1`'s first obligation `ck` at index `0`,
 registered with its witness and half of its until. -/
 @[lantana_alias px_init]
@@ -567,6 +574,7 @@ theorem gMain_external_subset : (gMain (GF := GF)).external ⊆ rMain :=
   fun _ ⟨h₁, h₂, _⟩ => ⟨h₁, h₂⟩
 
 variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ParadoxG GF]
+  [Fairness.Assumptions Idx Exp State]
 
 @[lantana_alias paradox.guar_Φ_P]
 theorem guar_mainRes : ⊢@{IProp GF} mainRes ⊨ₜ gMain := by
@@ -590,8 +598,8 @@ theorem loop_paradox (hnolc : ∀ [ModelGS Empty ExGF] [HeapGS ExGF], LwpNoLc Ex
     (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ) (hfair : fairScheduling τ) (hpos : τ.pos = 0)
     (hinit : τ.seq 0 = (tp0, σ0)) : rMain τ := by
   refine lwp_adequacy_temporal
-    (GF := ExGF) σ0 tp0 gMain rMain gMain_external_subset τ hbeh hfair hpos
-    hinit ?_
+    (GF := ExGF) σ0 tp0 gMain rMain gMain_external_subset τ hbeh hfair
+    (Fairness.Assumptions.hold_empty τ) hpos hinit ?_
   intro _ _
   refine ⟨Ordinals.Ordinal.ofNat 10, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
@@ -601,7 +609,7 @@ theorem loop_paradox (hnolc : ∀ [ModelGS Empty ExGF] [HeapGS ExGF], LwpNoLc Ex
   iexists instStateInterp, (fun _ _ => iprop(True)), post
   isplitl [Hσ]
   · iexact Hσ
-  iintro Hc HG
+  iintro Hc HG -
   ihave HG := init_threads σ0 tp0 $$ HG
   rw [show List.range (List.length tp0) = [0, 1] from rfl]
   icases BigSepL.bigSepL_cons.mp $$ HG with ⟨⟨-, HG0, HB0⟩, HG⟩

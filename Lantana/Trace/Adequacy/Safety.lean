@@ -9,9 +9,10 @@ public import Lantana.Trace.Adequacy.Temporal
 
 /-! # Adequacy: safety
 
-`lwp_adequacy_safety`: on every fair behavior, no thread of the pool is ever stuck, and a
-terminated initial thread `j` satisfies its postcondition. Its step-indexed reading
-`safetyIrisTrI` is a Löb induction over `run_step` (`threadsRun_safety`).
+`lwp_adequacy_safety`: on every fair behavior on which the declared fairness assumptions hold,
+no thread of the pool is ever stuck, and a terminated initial thread `j` satisfies its
+postcondition. Its step-indexed reading `safetyIrisTrI` is a Löb induction over `run_step`
+(`threadsRun_safety`).
 See `docs/adequacy.md`, §5.5. Rocq: `lantana/trace/adequacy_safety.v`.
 -/
 
@@ -64,22 +65,26 @@ section SafetyRun
 
 variable [Crash Expr State Obs Val] {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
   [L : LantanaGS Expr State Obs Val GF] [TemporalInterp Expr State GF]
+  [Fairness.Assumptions Idx Expr State]
 
 /-- The running threads are safe from position `n` on. -/
 @[lantana_alias lwp_fix_safety_iris_trI]
 theorem threadsRun_safety (τf : Nat → Cfg Expr State) (sched : Nat → ThreadId)
-    (γ : Nat → ThreadId → Nat) (j : ThreadId) (Φ : ThreadId → Val → Prop) :
+    (γ : Nat → ThreadId → Nat) (δ : Idx → Nat → Nat) (j : ThreadId)
+    (Φ : ThreadId → Val → Prop) :
     ⊢ ∀ (h : List (HistEntry Expr State)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
       (Ψ : ThreadId → Val → IProp GF) (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
       (FW : OidMap (Idx × FairWitness)),
       ⌜schedule sched ⟨0, τf⟩ ∧ schedCounters sched γ ⟨0, τf⟩ ∧
-        OWitInvLb (fairMeasure (γ n)) Ω W ∧ HistTrace h τf ∧ j < tp.length ∧
+        Fairness.Assumptions.counters δ ⟨0, τf⟩ ∧ OWitInvLb (fairMeasure (γ n)) Ω W ∧
+        FairInvLb (fun f => δ f n) FW ∧ HistTrace h τf ∧ j < tp.length ∧
         ∀ v, Ψ j v ⊢ ⌜Φ j v⌝⌝ -∗
       historyTInterp h n σ tp ∗ modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗
         threadsRun tp Ψ -∗
       safetyIrisTrI j Φ ⟨n, τf⟩ := by
   iloeb as IH
-  iintro %h %n %σ %tp %Ψ %g %v %Ω %W %FW %⟨hsch, hcnt, hLb, hh, hj, hΨ⟩ ⟨HH, HM, HT⟩
+  iintro %h %n %σ %tp %Ψ %g %v %Ω %W %FW %⟨hsch, hcnt, hδ, hLb, hFLb, hh, hj, hΨ⟩
+    ⟨HH, HM, HT⟩
   icases persistent_entails_left (threadsRun_ifTermVal hΨ) $$ HT with ⟨HT, %hval⟩
   icases persistent_entails_left (historyTInterp_wf h n σ tp) $$ HH with ⟨HH, %⟨-, hlast⟩⟩
   have hnow := hh n σ tp hlast
@@ -93,23 +98,24 @@ theorem threadsRun_safety (τf : Nat → Cfg Expr State) (sched : Nat → Thread
   inext
   imod Hclose with -
   imodintro
-  imod run_step 0 hsch hcnt hLb hh $$ [HH HM HT] with H
+  imod run_step 0 hsch hcnt hδ hLb hFLb hh $$ [HH HM HT] with H
   · iframe HH HM HT
   imodintro
   iapply alc_wand $$ [] H
   iintro H
   unfold runStepPost
   imod H with ⟨%σ', %tp', %Ψ', %g', %v', %Ω', %W', %FW',
-    %⟨hLb', hh', -, hns, hle, hΨ'⟩, -, HH, HM, HT⟩
+    %⟨hLb', hFLb', hh', -, hns, hle, hΨ'⟩, -, HH, HM, HT⟩
   have hsafe : safeNow (Expr := Expr) (State := State) j Φ ⟨n, τf⟩ := by
     unfold safeNow TrProp.and TrProp.atomic
     refine ⟨hns, ?_⟩
     simp only [Trace.now, hnow]
     exact hval
   have hfacts : schedule sched ⟨0, τf⟩ ∧ schedCounters sched γ ⟨0, τf⟩ ∧
-      OWitInvLb (fairMeasure (γ (n + 1))) Ω' W' ∧ HistTrace (h ++ [(σ', tp')]) τf ∧
+      Fairness.Assumptions.counters δ ⟨0, τf⟩ ∧ OWitInvLb (fairMeasure (γ (n + 1))) Ω' W' ∧
+      FairInvLb (fun f => δ f (n + 1)) FW' ∧ HistTrace (h ++ [(σ', tp')]) τf ∧
       j < tp'.length ∧ ∀ v, Ψ' j v ⊢ ⌜Φ j v⌝ :=
-    ⟨hsch, hcnt, hLb', hh', Nat.lt_of_lt_of_le hj hle, by rw [hΨ' j hj]; exact hΨ⟩
+    ⟨hsch, hcnt, hδ, hLb', hFLb', hh', Nat.lt_of_lt_of_le hj hle, by rw [hΨ' j hj]; exact hΨ⟩
   imodintro
   isplit
   · ipureintro
@@ -122,12 +128,14 @@ end SafetyRun
 
 /-- **Safety adequacy.** If the initial threads can be given `lWP`s whose postcondition for the
 initial thread `j` implies `Φ j`, as in `lwp_adequacy_temporal`, then on every fair behavior from
-the initial configuration no thread is ever stuck, and `j`, once terminated, satisfies `Φ j`. -/
+the initial configuration on which the declared fairness assumptions hold no thread is ever stuck,
+and `j`, once terminated, satisfies `Φ j`. -/
 @[lantana_alias lwp_adequacy_safety_iris]
 theorem lwp_adequacy_safety [Crash Expr State Obs Val] {GF : BundledGFunctors}
-    {Idx : Type} [TemporalGpreS Idx Expr State GF]
+    {Idx : Type} [TemporalGpreS Idx Expr State GF] [Fairness.Assumptions Idx Expr State]
     (σ : State) (tp : ThreadPool Expr) (j : ThreadId) (Φ : ThreadId → Val → Prop)
-    (τ : Trace (Cfg Expr State)) (hbeh : isBehavior τ) (hfair : fairScheduling τ) (hpos : τ.pos = 0)
+    (τ : Trace (Cfg Expr State)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
+    (hhold : Fairness.Assumptions.hold (Idx := Idx) τ) (hpos : τ.pos = 0)
     (hinit : τ.seq 0 = (tp, σ)) (hj : j < tp.length)
     (hwp : ∀ [ModelGS Idx GF] [TemporalGS Expr State GF],
       ∃ c : Fuel, ⊢@{IProp GF} |={⊤}=>
@@ -139,12 +147,14 @@ theorem lwp_adequacy_safety [Crash Expr State Obs Val] {GF : BundledGFunctors}
             (£ₒ c -∗
               ([∗list] j ∈ List.range tp.length,
                 (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) -∗
+              Fair.counts (fun (_ : Idx) => some 0) -∗
               |={⊤}=>m [∗list] j ↦ e ∈ tp, lWP e @ j; ⊤ {{ lwp.liftTerm j Ψ }}))) :
     safetyIris j Φ τ := by
   obtain ⟨n, τf⟩ := τ
   simp only at hpos hinit
   subst hpos
   obtain ⟨sched, γc, hsch, hγc⟩ := exists_fair_schedule_schedCounters hbeh hfair
+  obtain ⟨δ, hδ⟩ := Fairness.Assumptions.exists_counters hhold
   obtain ⟨γ, hγ⟩ := iPropSat.sat_alloc (adequacy_alloc_names (GF := GF) σ tp (Cfg.Crashed (tp, σ)))
   letI : ModelGS Idx GF := ModelGS.ofNames γ.1
   letI : TemporalGS Expr State GF := TemporalGS.ofNames γ.2
@@ -161,7 +171,7 @@ theorem lwp_adequacy_safety [Crash Expr State Obs Val] {GF : BundledGFunctors}
   refine safetyIrisTrI_trProp iprop(emp) j Φ ⟨0, τf⟩ (SatFUpd.fupd
     (S := iPropSatLcAtFrame (GF := GF) iprop(emp)) (E₁ := ⊤) (E₂ := ⊤) ?_)
   refine iPropSatLcAtFrame_sat.mpr (iPropSat.sat_bupd (iPropSat.mono ?_ hγ))
-  iintro ⟨⟨%x, Hsup⟩, Hw, HE, HM, Hk, Hhist, HR⟩
+  iintro ⟨⟨%x, Hsup⟩, Hw, HE, HM, Hk, Hcnt, Hhist, HR⟩
   imod supply_alloc c $$ Hsup with ⟨Hsup, Hc⟩
   imodintro
   isplitl [Hsup]
@@ -181,7 +191,7 @@ theorem lwp_adequacy_safety [Crash Expr State Obs Val] {GF : BundledGFunctors}
     rw [temporalInterp_reg]
     exact regStateWith_init _
   ihave HTI := hTI $$ HR
-  ispecialize Hwp $$ Hc Hk
+  ispecialize Hwp $$ Hc Hk Hcnt
   have hrun : (|={⊤}=>m [∗list] j ↦ e ∈ tp, lWP e @ j; ⊤ {{ lwp.liftTerm j Ψ }}) ⊢
       |={⊤}=>m threadsRun (GF := GF) tp Ψ :=
     (mupd_mono (lwps_threadsRun tp Ψ)).trans mupd_trans
@@ -189,15 +199,16 @@ theorem lwp_adequacy_safety [Crash Expr State Obs Val] {GF : BundledGFunctors}
   ihave HHT : historyTInterp [(σ, tp)] 0 σ tp $$ [HH HTI]
   · unfold historyTInterp
     iframe HH HTI
-  imod mupd_modelInterp_steps (fairMeasure (γc 0)) (owitInvLbMonoFair_fairMeasure _) (fun _ => 0)
-    ⊤ ⊤ [(σ, tp)] 0 σ tp [(0, ∅)] 0 ∅ ∅ ∅ tp.length _ _ hLb₀ (fairInvLb_zero _) $$ Hwp HHT HM
-    with ⟨HT, HHT, %g', %v', %Ω', %W', %FW', %⟨-, hLb', -⟩, HM⟩
+  imod mupd_modelInterp_steps (fairMeasure (γc 0)) (owitInvLbMonoFair_fairMeasure _)
+    (fun f => δ f 0) ⊤ ⊤ [(σ, tp)] 0 σ tp [(0, ∅)] 0 ∅ ∅ ∅ tp.length _ _ hLb₀ (fairInvLb_empty _)
+    $$ Hwp HHT HM with ⟨HT, HHT, %g', %v', %Ω', %W', %FW', %⟨-, hLb', hFLb'⟩, HM⟩
   have hfacts : schedule sched ⟨0, τf⟩ ∧ schedCounters sched γc ⟨0, τf⟩ ∧
-      OWitInvLb (fairMeasure (γc 0)) Ω' W' ∧ HistTrace [(σ, tp)] τf ∧ j < tp.length ∧
+      Fairness.Assumptions.counters δ ⟨0, τf⟩ ∧ OWitInvLb (fairMeasure (γc 0)) Ω' W' ∧
+      FairInvLb (fun f => δ f 0) FW' ∧ HistTrace [(σ, tp)] τf ∧ j < tp.length ∧
       ∀ v, Ψ j v ⊢ ⌜Φ j v⌝ :=
-    ⟨hsch, hγc, hLb', hh₀, hj, hΨ⟩
+    ⟨hsch, hγc, hδ, hLb', hFLb', hh₀, hj, hΨ⟩
   imodintro
-  iapply threadsRun_safety τf sched γc j Φ $$ %([(σ, tp)]) %0 %σ %tp %Ψ %_ %_ %Ω' %W' %_
+  iapply threadsRun_safety τf sched γc δ j Φ $$ %([(σ, tp)]) %0 %σ %tp %Ψ %_ %_ %Ω' %W' %_
     %hfacts
   iframe HHT HM HT
 

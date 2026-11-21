@@ -19,7 +19,7 @@ open Iris.ProgramLogic (EctxLanguage fill)
 section
 
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
-  [TemporalInterp Exp State GF]
+  [TemporalInterp Exp State GF] [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : Oids} {o : Fuel}
 
 /-! The token and the state interpretation. -/
@@ -204,7 +204,7 @@ example {GF : BundledGFunctors} [HeapStateGS GF] (tp : ThreadPool Exp) (i : Thre
 section AutoStep
 
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
-  [TemporalInterp Exp State GF]
+  [TemporalInterp Exp State GF] [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G : Oids}
 
 example (Φ : Val → IProp GF) :

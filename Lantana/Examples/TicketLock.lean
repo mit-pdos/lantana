@@ -312,6 +312,7 @@ end Ghost
 
 section Invariant
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+  [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
 
 /-- The fractions of `curr`: a quarter in the lock invariant, three quarters with the holder. -/
 abbrev q14 : Qp := Qp.quarter
@@ -414,6 +415,7 @@ instance isFairLockAlive_persistent (tl : Val) (γ : TicketLockName) (R : IProp 
     Persistent (isFairLockAlive (GF := GF) tl γ R) := by
   unfold isFairLockAlive; infer_instance
 
+omit [GrantsAtChooseNat Idx] in
 /-- Use this rather than framing (Rocq: unifying the two definitions' bodies takes too long). -/
 @[lantana_alias ticket_lock.is_fair_lock_alive_is_fair_lock]
 theorem isFairLockAlive_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) :
@@ -424,7 +426,7 @@ theorem isFairLockAlive_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp G
 
 /-! ### The tickets when the lock changes -/
 
-omit [HeapGS GF] in
+omit [HeapGS GF] [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx] in
 /-- A new ticket taken: the bound `n` grows. -/
 theorem ticketSt_mono_n (γt γo γc : GName) {c n n' : Int} (t : Int) (h : n ≤ n') :
     ticketSt (GF := GF) γt γo γc c n t ⊢ ticketSt γt γo γc c n' t := by
@@ -442,7 +444,7 @@ theorem ticketSt_mono_n (γt γo γc : GName) {c n n' : Int} (t : Int) (h : n �
     ipureintro
     omega
 
-omit [HeapGS GF] in
+omit [HeapGS GF] [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx] in
 /-- The ticket `c + 1` is served (its unlock obligation `κu` is discharged): every ticket but
 `c + 2` keeps its state for `c + 1`. -/
 theorem ticketSt_release (γt γo γc : GName) {c n : Int} (κu : Oid) (t : Int) (hc : 0 ≤ c)
@@ -470,7 +472,7 @@ theorem ticketSt_release (γt γo γc : GName) {c n : Int} (κu : Oid) (t : Int)
     ipureintro
     omega
 
-omit [HeapGS GF] in
+omit [HeapGS GF] [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx] in
 /-- A ticket waiting with its half of the ticket map is not served: `c + 1 ≤ t`. -/
 theorem ticketSt_waiting (γt γo γc : GName) (c n t : Int) (x : Oid × Layer × Measure) :
     ticketSt (GF := GF) γt γo γc c n t ⊢
@@ -502,7 +504,7 @@ theorem ticketSt_waiting (γt γo γc : GName) (c n t : Int) (x : Oid × Layer �
     ipureintro
     exact h
 
-omit [HeapGS GF] in
+omit [HeapGS GF] [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx] in
 /-- A ticket with a recorded unlock obligation is served, or the next one: `t ≤ c + 1`. -/
 theorem ticketSt_obl (γt γo γc : GName) (c n t : Int) (κ : Oid) :
     ticketSt (GF := GF) γt γo γc c n t ⊢ (γo ↪◯MAP[t]{.discard} some κ) -∗
@@ -529,6 +531,7 @@ theorem ticketSt_obl (γt γo γc : GName) (c n t : Int) (κ : Oid) :
     · iframe H2 H
     simp at h'
 
+omit [GrantsAtChooseNat Idx] in
 /-- A ticket is taken: the bound `n` grows. -/
 theorem holderSt_mono_n (γt γo γc : GName) (curr : Loc) (R : IProp GF) {c n : Int}
     (h : c < n) : holderSt (GF := GF) γt γo γc curr R c n ⊢ holderSt γt γo γc curr R c (n + 1) := by
@@ -542,7 +545,7 @@ theorem holderSt_mono_n (γt γo γc : GName) (curr : Loc) (R : IProp GF) {c n :
     ipureintro
     omega
 
-omit [HeapGS GF] in
+omit [HeapGS GF] [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx] in
 /-- A new ticket `n + 1` in the map. -/
 theorem tickets_insert (γt γo γc : GName) {c n : Int} (tickets : TMap TicketInfo)
     (v : TicketInfo) (h : get? tickets (n + 1) = none) :
@@ -574,7 +577,7 @@ theorem dom_insert_same {V : Type _} {m : TMap V} {n k : Int}
   rw [LawfulPartialMap.get?_insert_isSome, h t]
   omega
 
-omit [HeapGS GF] in
+omit [HeapGS GF] [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx] in
 /-- The states of the tickets do not depend on the values of the ticket map. -/
 theorem tickets_update (γt γo γc : GName) {c n : Int} {tickets : TMap TicketInfo} {k : Int}
     {x : TicketInfo} (hk : get? tickets k = some x) (v : TicketInfo) :
@@ -594,6 +597,7 @@ the fuel (Rocq): a function that terminates without witness induction has layer 
 
 section Specs
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+  [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
 
 omit [ModelGS Idx GF] [TicketLockG GF] in
 /-- A points-to is a quarter and three quarters. -/
@@ -698,6 +702,7 @@ theorem init_spec : ∃ μ : Measure, ∀ (lc : Fuel) (ℓ : Layer) (i : ThreadI
     rfl
   iframe HI HK
 
+omit [GrantsAtChooseNat Idx] in
 /-- The holder of ticket `c + 1` exchanges its half of the token's ghost variable for its part
 of `curr` and its half of the `finallyI` on its unlock obligation `κu`. -/
 theorem lockToken_exchange (E : CoPset) (hE : ↑ticketLockN ⊆ E) (γ : TicketLockName) (curr : Loc)
@@ -1079,6 +1084,7 @@ end Specs
 
 section Acquire
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+  [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
 
 /-- The loop of `acquire`, waiting on `curr` for the ticket `my`. -/
 abbrev loopV (curr : Loc) (my : Int) : Val :=
@@ -1204,14 +1210,14 @@ obligation): `50` per credit of the holder's unlock obligation. -/
 abbrev witMap (G : Oids) (ℓ : Layer) : OidMap (Layer × Measure) :=
   ∅ ∪ (FiniteMap.ofSet (ℓ.succ, (50 : Measure)) G : OidMap (Layer × Measure))
 
-omit [HeapGS GF] [TicketLockG GF] in
+omit [HeapGS GF] [TicketLockG GF] [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx] in
 theorem bigSepM_embedMap (G : Oids) (ℓ : Layer) :
     ([∗map] f ↦ lm ∈ embedMap G ℓ, Obl.fuel (GF := GF) f lm.1 lm.2) ⊣⊢
       [∗set] g ∈ G, Obl.fuel g ℓ.succ (50 + 50 * ▽) := by
   rw [embedMap, OidMap.empty_union]
   exact BigSepM.bigSepM_ofSet _ G _
 
-omit [HeapGS GF] [TicketLockG GF] in
+omit [HeapGS GF] [TicketLockG GF] [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx] in
 theorem bigSepM_witMap (G : Oids) (ℓ : Layer) :
     ([∗map] f ↦ lm ∈ witMap G ℓ, Obl.fuel (GF := GF) f lm.1 lm.2) ⊣⊢
       [∗set] g ∈ G, Obl.fuel g ℓ.succ 50 := by
@@ -1817,8 +1823,9 @@ def aliveFairLockTrSpec (tl : Val) : TrSpec Exp State GF :=
     ∃ₛ (next : Loc) (curr : Loc), ⌜tl = vLock next curr⌝ₛ ∧ₛ □ₛ lockInvAliveTrSpec next curr
 
 variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+  [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
 
-omit [TicketLockG GF] in
+omit [TicketLockG GF] [GrantsAtChooseNat Idx] in
 /-- Dropping the left resource of a separating conjunction. -/
 theorem guar_sep_drop {P Q : IProp GF} {G : TrSpec Exp State GF} (h : ⊢ Q ⊨ₜ G) :
     ⊢@{IProp GF} iprop(P ∗ Q) ⊨ₜ G := by
@@ -1829,7 +1836,7 @@ theorem guar_sep_drop {P Q : IProp GF} {G : TrSpec Exp State GF} (h : ⊢ Q ⊨�
   iintro ⟨-, HQ⟩
   iexact HQ
 
-omit [TicketLockG GF] in
+omit [TicketLockG GF] [GrantsAtChooseNat Idx] in
 /-- Dropping the right resource of a separating conjunction. -/
 theorem guar_sep_drop_right {P Q : IProp GF} {G : TrSpec Exp State GF} (h : ⊢ P ⊨ₜ G) :
     ⊢@{IProp GF} iprop(P ∗ Q) ⊨ₜ G := by
@@ -1840,13 +1847,13 @@ theorem guar_sep_drop_right {P Q : IProp GF} {G : TrSpec Exp State GF} (h : ⊢ 
   iintro ⟨HP, -⟩
   iexact HP
 
-omit [TicketLockG GF] in
+omit [TicketLockG GF] [GrantsAtChooseNat Idx] in
 /-- A pure fact, read as a weaker one. -/
 theorem guar_pure_weaken {φ ψ : Prop} (h : φ → ψ) :
     ⊢@{IProp GF} iprop(⌜φ⌝) ⊨ₜ (⌜ψ⌝ₛ : TrSpec Exp State GF) :=
   (guar_pure φ).trans (guar_weaken (fun _ => BI.pure_mono h))
 
-omit [TicketLockG GF] in
+omit [TicketLockG GF] [GrantsAtChooseNat Idx] in
 theorem guar_released (curr : Loc) (c : Int) (R : IProp GF) :
     ⊢@{IProp GF} released curr c R ⊨ₜ (ptsSpec curr q34 (vz (c + 1)) ∧ₛ TrSpec.true) := by
   unfold released
@@ -1854,12 +1861,13 @@ theorem guar_released (curr : Loc) (c : Int) (R : IProp GF) :
   · iapply (GuarOf.guar_of (P := curr ↦{.own q34} some (vz (c + 1))))
   · iapply guar_true
 
-omit [TicketLockG GF] in
+omit [TicketLockG GF] [GrantsAtChooseNat Idx] in
 theorem guar_finally_released (κ : Oid) (q : Qp) (curr : Loc) (c : Int) (R : IProp GF) :
     ⊢@{IProp GF} finallyI eventuallyN κ q (released curr c R) ⊨ₜ releasedTrSpec curr c := by
   unfold finallyI
   exact guar_untilI_valid (guar_true (P := iprop(True))) (guar_released curr c R)
 
+omit [GrantsAtChooseNat Idx] in
 theorem guar_holderSt (γt γo γc : GName) (curr : Loc) (R : IProp GF) (c n : Int) :
     ⊢@{IProp GF} holderSt γt γo γc curr R c n ⊨ₜ holderTrSpec curr c n := by
   unfold holderSt holderTrSpec
@@ -1881,6 +1889,7 @@ theorem guar_holderSt (γt γo γc : GName) (curr : Loc) (R : IProp GF) (c n : I
     iapply guar_sep_drop_right
     iapply guar_finally_released
 
+omit [GrantsAtChooseNat Idx] in
 theorem guar_lockInvAlive (γt γo γc : GName) (next curr : Loc) (R : IProp GF) :
     ⊢@{IProp GF} lockInvAlive γt γo γc next curr R ⊨ₜ lockInvAliveTrSpec next curr := by
   unfold lockInvAlive lockInvAliveTrSpec
@@ -1903,6 +1912,7 @@ theorem guar_lockInvAlive (γt γo γc : GName) (next curr : Loc) (R : IProp GF)
   iapply guar_sep_drop
   iapply guar_holderSt
 
+omit [GrantsAtChooseNat Idx] in
 theorem guar_lockInv (γt γo γc γa : GName) (next curr : Loc) (R : IProp GF) :
     ⊢@{IProp GF} lockInv γt γo γc γa next curr R ⊨ₜ lockInvTrSpec next curr := by
   unfold lockInv lockInvTrSpec
@@ -1910,6 +1920,7 @@ theorem guar_lockInv (γt γo γc γa : GName) (next curr : Loc) (R : IProp GF) 
   · iapply guar_true
   · iapply guar_lockInvAlive
 
+omit [GrantsAtChooseNat Idx] in
 theorem guar_lockTokenInv (γo γk : GName) (curr : Loc) (R : IProp GF) :
     ⊢@{IProp GF} lockTokenInv γo γk curr R ⊨ₜ lockTokenInvTrSpec curr := by
   unfold lockTokenInv lockTokenInvTrSpec
@@ -1925,6 +1936,7 @@ theorem guar_lockTokenInv (γo γk : GName) (curr : Loc) (R : IProp GF) :
   iapply guar_sep_drop
   iapply guar_finally_released
 
+omit [GrantsAtChooseNat Idx] in
 @[lantana_alias ticket_lock.guar_is_fair_lock]
 theorem guar_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) :
     ⊢@{IProp GF} isFairLock tl γ R ⊨ₜ fairLockTrSpec tl := by
@@ -1945,6 +1957,7 @@ instance intoGuar_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) :
     IntoGuar (Expr := Exp) (State := State) (isFairLock tl γ R) (fairLockTrSpec tl) :=
   ⟨guar_isFairLock tl γ R⟩
 
+omit [GrantsAtChooseNat Idx] in
 @[lantana_alias ticket_lock.guar_is_fair_lock_alive]
 theorem guar_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF) :
     ⊢@{IProp GF} isFairLockAlive tl γ R ⊨ₜ aliveFairLockTrSpec tl := by
@@ -1964,6 +1977,7 @@ instance intoGuar_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF
     IntoGuar (Expr := Exp) (State := State) (isFairLockAlive tl γ R) (aliveFairLockTrSpec tl) :=
   ⟨guar_isFairLockAlive tl γ R⟩
 
+omit [GrantsAtChooseNat Idx] in
 /-- A persistent alive token (as the queue keeps) rules out deletion, hence the left disjunct
 of `lockInv`: the lock invariant is registered under its alive branch (Rocq
 `is_fair_lock_register_alive`). -/
