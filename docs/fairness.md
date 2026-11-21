@@ -17,7 +17,8 @@ paper or in the Rocq development.
 | `BaseLogic/FairWitness.lean` | the pure model: `FairWitness`, `FairWitnesses.Move`, `FairWitnesses.Extends`, `FairInvLb` |
 | `BaseLogic/Model/OFair.lean` | the ghost state: the counts, the witnesses, the invariant `ofair`, the induction package |
 | `BaseLogic/Model/MUpd.lean`, `Model/OPreds.lean` | the rounds that allocate and move fairness witnesses |
-| `ProgramLogic/OblForest.lean` | the sealed interface `Fair.*` and the step rule `step_progress` |
+| `ProgramLogic/OblForest.lean`, `OblForestRules.lean` | the sealed interface `Fair.*`, the step rule `step_progress`, and the derived rules |
+| `Examples/Coin.lean` | a thread that waits for a fair coin, end to end |
 
 ## 1. Declared assumptions
 
@@ -91,10 +92,11 @@ theorem Fair.alloc (E : CoPset) (f : Idx) (e' : Nat) :
     |={E}=>m ∃ k e α, ⌜e' ≤ e⌝ ∗ Fair.wit k f e ∗ Fair.fuels k α ∅
 ```
 
-A thread that holds `Fair.count f e'` gets a witness at exactly `e'` (`wit_counts_le`).  The
-package is the one of obligation witnesses (`docs/model.md`): `Fair.fuels_add` deposits the
-fuel of an obligation, at any layer since the bound is a natural number, and `Fair.fuels_decr`
-spends a credit for a strictly smaller `α` and one copy of every deposited fuel.
+A thread that holds `Fair.count f e'` gets a witness at exactly `e'` (`Fair.alloc_count`, by
+`wit_counts_le`).  The package is the one of obligation witnesses (`docs/model.md`):
+`Fair.fuels_add` deposits the fuel of an obligation (`Fair.fuels_add_map` a set of them), at any
+layer since the bound is a natural number, and `Fair.fuels_decr` spends a credit for a strictly
+smaller `α` and one copy of every deposited fuel; `Fair.fuels_ind` is the induction on `α`.
 
 ## 3. The model
 
@@ -137,7 +139,9 @@ The thread hands in the counts of the assumptions its step may grant (`hc`) and 
 witnesses; the counts come back, incremented where the step was a granted attempt, and each
 named witness gets its outcome: `Fair.cred k 1 ∨ Fair.granted f (e + 1)` at a `drop`,
 `Fair.granted f (e + 1)` at a `reset`, nothing at a `stay`.  A step that grants nothing hands
-in nothing (`step_progress_ungranted`).
+in nothing (`step_progress_ungranted`).  `Fair.outcome_delete` takes the outcome of one named
+witness out of the set, and with the count held the outcome of a `drop` is a credit
+(`Fair.count_outcome_drop`).
 
 Hence the one new duty of every proof of a step: say that the step grants nothing, or hand in
 the counts.
@@ -155,7 +159,8 @@ the counts.
 In HeapLang a base step of a redex other than `chooseNat` grants nothing
 (`move_ne_reset_of_baseStep`), nor does a pure step (`neverGranted_of_purePrimStep`), so the
 primitive laws keep their statements; `lwp_chooseNat` takes the hypothesis
-`NeverGranted i .chooseNat`, for a thread whose choices no assumption is about.
+`NeverGranted i .chooseNat`, for a thread whose choices no assumption is about, and
+`lwp_heap_step_gen` is the general step that takes the counts and the witnesses.
 
 ## 5. Adequacy
 
@@ -180,6 +185,16 @@ attempt returns the count incremented; a refused one returns it unchanged with
 `Fair.cred k 1 ∨ Fair.granted f (e + 1)`, whose second branch contradicts the count.  The
 credit pays the next lap through `Fair.fuels_decr`.  After the grant the next wait starts with
 a new witness at the new count.
+
+`Lantana/Examples/Coin.lean` is this case.  The coin of thread `0` (`coin`) is enabled where
+the thread is at a `chooseNat` and granted when that step returns `0`; the program declares its
+strong fairness (`coinAssumptions`).  `lwp_flip` is the rule of a flip: with `Fair.count () e`
+and a witness at `e`, the result is `0` and the count is `e + 1`, or the count is `e` and the
+witness has a credit.  `waitZero` flips until `0`; `waitZero_spec` takes the count `e` and
+returns `e + 1`, by `Fair.fuels_ind` with four units of fuel per lap for each obligation of the
+thread's bill.  The writer of the flag's client (`Examples/FlagClient.lean`) waits twice before
+it sets the flag, and `Coin.adequacy` concludes the client's property on every behavior that is
+fairly scheduled and on which the coin is strongly fair (`coin.strongFair`).
 
 **A grant that is another thread's step.**  The count sits in an ordinary invariant of the
 user, `inv N (∃ e, Fair.count f e ∗ R e)`, as the assignment of an obligation sits in an

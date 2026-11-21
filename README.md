@@ -108,6 +108,8 @@ All are proved; the clients have end-to-end corollaries through the adequacy the
 - `Flag`, `FlagStable` (the flag stays set), `Nondet` (nested waits to a nondeterministic depth);
 - `FlagFork` (`main_liveness_safety`: `main` eventually exits with 42 and is safe), `FlagClient`,
   `FlagStableClient`, `Handoff`, `HandoffClient`, `HandoffFlagStableClient`;
+- `Coin` (a writer that waits twice for a fair coin before it sets the flag: `Coin.adequacy`,
+  under fair scheduling and the coin's strong fairness; see `docs/fairness.md`);
 - `CertDischarge` (a commitment discharged in a pre-step modality), `NonstrictMove` and
   `Paradox` (two rule variants shown unsound through adequacy, as class hypotheses);
 - `TicketLock` (deletable, §7.1; release progress at trace level), `TicketLockMono` (starvation
@@ -119,7 +121,8 @@ All are proved; the clients have end-to-end corollaries through the adequacy the
   `TaskQueueClient.liveness_safety`) and `TaskQueueFlagStableClient` (the same over the stable
   flag; `taskQueueClient_flag_stays`).
 
-`Lib`, `GhostMapP`, `LockLevel` and `World` (the closed world `ExGF`) are shared infrastructure.
+`Lib`, `GhostMapP`, `LockLevel` and `World` (the closed world `ExFairGF Idx`, with `ExGF` at
+no fairness assumption) are shared infrastructure.
 
 ## Correspondence with Rocq
 
