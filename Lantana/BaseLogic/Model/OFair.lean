@@ -211,6 +211,10 @@ theorem counts_none : ⊢@{IProp GF} |==> counts fun (_ : Idx) => none := by
   unfold counts
   exact iOwn_unit (F := constOF (Idx → MonoNat)) (ε := (UORA.unit : Idx → MonoNat))
 
+theorem counts_congr {c c' : Idx → Option Nat} (h : ∀ f, c f = c' f) :
+    counts c ⊢@{IProp GF} counts c' := by
+  rw [funext h]
+
 theorem cred_mono {k : Oid} {a₀ a₁ : Fuel} (h : a₀ ≤ a₁) :
     cred k a₁ ⊢@{IProp GF} |==> cred k a₀ :=
   OWit.cred_mono h
@@ -358,6 +362,20 @@ theorem ofair_lookup_wit (FW : OidMap (Idx × FairWitness)) (k : Oid) (f : Idx) 
     exact hwf
   · ipureintro
     exact hwf.2 k f e hk
+
+/-- The fairness witnesses of `R` are in `FW`. -/
+theorem ofair_lookup_witnesses (FW : OidMap (Idx × FairWitness)) (R : Oids) :
+    ofair FW ∗ ([∗set] k ∈ R, ∃ f e, OFair.wit k f e) ⊢@{IProp GF}
+      ⌜∀ k, k ∈ R → (get? FW k).isSome⌝ := by
+  refine (BI.forall_intro fun k => ?_).trans BI.pure_forall.2
+  by_cases hk : k ∈ R
+  · refine (?_ : _ ⊢ ⌜(get? FW k).isSome⌝).trans (BI.pure_mono fun h _ => h)
+    iintro ⟨H, HR⟩
+    icases BigSepS.bigSepS_elem_of_acc hk $$ HR with ⟨⟨%f, %e, Hw⟩, -⟩
+    icases ofair_lookup_wit FW k f e $$ [$H $Hw] with ⟨-, %⟨w, hw⟩⟩
+    ipureintro
+    simp [hw]
+  · exact BI.pure_intro fun h => (hk h).elim
 
 /-- One waiting witness at a fresh id, at a count above a lower bound. -/
 private theorem ofair_insert {FW : OidMap (Idx × FairWitness)} {k : Oid}

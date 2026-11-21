@@ -64,7 +64,7 @@ def lwp.step (s : Stuckness) (i : ThreadId) (E : CoPset) (e₁ : Expr)
     ⌜s.MaybeReducible (e₁, σ₁)⌝ ∗
     ∀ (obs : List Obs) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
       ⌜primStep (e₁, σ₁) obs (e₂, σ₂, efs)⌝ -∗
-      mprog n tp.length (Cfg.Crashed (tp, σ₁)) i
+      mprog n tp.length (Cfg.Crashed (tp, σ₁)) (fun _ => .stay) i
         (mphys n (n + 1) tp.length (tp.length + efs.length)
           (Cfg.Crashed (tp, σ₁)) (Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂))
           (|=[n + 1]=>m |={∅,E}=>
@@ -107,7 +107,7 @@ theorem lwp.step_ne {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Expr} {n
   refine forall_ne fun _ => forall_ne fun _ => forall_ne fun _ => forall_ne fun _ =>
     forall_ne fun tp => imp_ne.ne .rfl <| imp_ne.ne .rfl <| wand_ne.ne .rfl <| fupd_ne.ne <|
     (mupdBase_ne _).ne <| sep_ne.ne .rfl <| forall_ne fun _ => forall_ne fun e₂ =>
-    forall_ne fun _ => forall_ne fun efs => wand_ne.ne .rfl <| (mprog_ne _ _ _ _).ne <|
+    forall_ne fun _ => forall_ne fun efs => wand_ne.ne .rfl <| (mprog_ne _ _ _ _ _).ne <|
     (mphys_ne _ _ _ _ _ _).ne <| (mupdBase_ne _).ne <| fupd_ne.ne <|
     sep_ne.ne .rfl (h e₂ tp.length efs)
 

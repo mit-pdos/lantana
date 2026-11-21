@@ -98,8 +98,9 @@ at one thread. -/
 example (crashed : ThreadId → Prop) (hcr : ∀ j, ¬crashed j) :
     ⊢@{IProp TestGF} |==> ∃ _ : ModelGS Empty TestGF,
     |={∅}=> alc iprop(|={∅}=> (thActive 0 ∗ thKids 0 ∅ ∗ thCarriers 0 ∅) ∗
-      ∃ h' a' Ω' W', ⌜Obligations.le ∅ Ω' ∧ OWitInvLb (fun _ a => a) Ω' W'⌝ ∗
-        modelInterp ([(0, ∅)] ++ h') (0 + a') Ω' W' ∅ 0 1 crashed) := by
+      ∃ h' a' Ω' W' FW', ⌜Obligations.le ∅ Ω' ∧ OWitInvLb (fun _ a => a) Ω' W' ∧
+        FairInvLb (fun _ => 0) FW'⌝ ∗
+        modelInterp ([(0, ∅)] ++ h') (0 + a') Ω' W' FW' 0 1 crashed) := by
   have hγ : OWitInvLbMonoFair (fun _ a => a) :=
     ⟨fun _ _ _ _ h => h, fun _ a => le_fairMeasureUb a⟩
   have hLb : OWitInvLb (fun _ a => a) (∅ : Obligations) (∅ : Witnesses) := mapForall2_empty
@@ -118,9 +119,9 @@ example (crashed : ThreadId → Prop) (hcr : ∀ j, ¬crashed j) :
     icases BigSepL.bigSepL_cons.mp $$ Hl with ⟨Hk, -⟩
     iexact Hk
   ihave Hrun := hfork.trans (mphys_modelInterp_run 0 0 0 1 crashed crashed (fun _ a => a) hγ
-    iprop(thActive 0 ∗ thKids 0 ∅ ∗ thCarriers 0 ∅))
+    (fun _ => 0) iprop(thActive 0 ∗ thKids 0 ∅ ∗ thCarriers 0 ∅))
   imod Hrun $$ [] %([(0, ∅)] : List MEvent) %0 %(∅ : Obligations) %(∅ : Witnesses)
-    %(∅ : OidMap (Empty × FairWitness)) %hLb HM with H
+    %(∅ : OidMap (Empty × FairWitness)) %⟨hLb, fairInvLb_empty _⟩ HM with H
   · iempintro
   imodintro
   iexact H
@@ -176,7 +177,8 @@ example (E : CoPset) (ℓ : Layer) (h : List (HistEntry Expr State)) (n : Nat) (
   ihave #Hb := Par.le_thread (GF := TestGF) 0 ℓ
   ihave H := Obl.new (Expr := Expr) (State := State) E (.thread 0) ∅ ∅ ℓ 1 $$ Hb Hk HB
   imod mupd_modelInterp_steps (fun _ a => a) ⟨fun _ _ _ _ h => h, fun _ a => le_fairMeasureUb a⟩
-    E E h n σ tp g v Ω W FW tc crashed _ hLb $$ H HT HM with ⟨⟨%k, -, -, -, -, Ha, -⟩, HT, -⟩
+    (fun _ => 0) E E h n σ tp g v Ω W FW tc crashed _ hLb (fairInvLb_zero FW) $$ H HT HM
+    with ⟨⟨%k, -, -, -, -, Ha, -⟩, HT, -⟩
   imodintro
   iexists k
   iframe Ha HT

@@ -83,10 +83,10 @@ theorem sysStep_lwp :
   iapply alc_wand $$ [] H
   iintro H
   unfold runStepPost
-  imod H with ⟨%σ', %tp', %Ψ', %g', %v', %Ω', %W', %⟨h₃, h₄, h₅, -⟩, Hc, HH, MI, HT⟩
+  imod H with ⟨%σ', %tp', %Ψ', %g', %v', %Ω', %W', %FW', %⟨h₃, h₄, h₅, -⟩, Hc, HH, MI, HT⟩
   icases (historyTInterp_reg _ _ _ _).mp $$ HH with ⟨HI, HR⟩
   imodintro
-  iexists σ', tp', g', v', Ω', W'
+  iexists σ', tp', g', v', Ω', W', FW'
   isplitr
   · ipureintro
     exact ⟨h₃, h₄, h₅⟩
@@ -113,12 +113,12 @@ theorem lwp_adequacy_internal {h : List (HistEntry Expr State)} {n : Nat} {σ : 
     (mupd_mono (lwps_threadsRun tp Ψ)).trans mupd_trans
   ihave #ST := sysStep_lwp (Expr := Expr) (State := State) (Obs := Obs) (Val := Val) (GF := GF)
   iintro ⟨HH, MI, HW⟩
-  imod mupd_modelInterp_steps (fairMeasure (γ n)) hγ ⊤ ⊤ h n σ tp g v Ω W FW tp.length _ _ hLb
-    $$ HW HH MI
-    with ⟨⟨%P, #HG, HP, HW⟩, HH, %g₁, %v₁, %Ω₁, %W₁, %⟨-, hLb₁⟩, MI⟩
+  imod mupd_modelInterp_steps (fairMeasure (γ n)) hγ (fun _ => 0) ⊤ ⊤ h n σ tp g v Ω W FW
+    tp.length _ _ hLb (fairInvLb_zero FW) $$ HW HH MI
+    with ⟨⟨%P, #HG, HP, HW⟩, HH, %g₁, %v₁, %Ω₁, %W₁, %FW₁, %⟨-, hLb₁, -⟩, MI⟩
   icases (historyTInterp_reg _ _ _ _).mp $$ HH with ⟨HI, HR⟩
   icases persistent_entails_left
-    (wand_elim (guar_elim P G h n σ tp _ _ Ω₁ W₁ FW tp.length (Cfg.Crashed (tp, σ)))) $$
+    (wand_elim (guar_elim P G h n σ tp _ _ Ω₁ W₁ FW₁ tp.length (Cfg.Crashed (tp, σ)))) $$
     [HI MI HP] with ⟨⟨-, HI, MI, HP⟩, #TF⟩
   · isplitl []
     · iexact HG
@@ -127,12 +127,12 @@ theorem lwp_adequacy_internal {h : List (HistEntry Expr State)} {n : Nat} {σ : 
   ihave HW := hrun $$ HW
   ihave HH := (historyTInterp_reg h n σ tp).mpr $$ [HI HR]
   · iframe HI HR
-  imod mupd_modelInterp_steps (fairMeasure (γ n)) hγ ⊤ ⊤ h n σ tp _ _ Ω₁ W₁ FW tp.length _ _ hLb₁
-    $$ HW HH MI
-    with ⟨HT, HH, %g₂, %v₂, %Ω₂, %W₂, %⟨-, hLb₂⟩, MI⟩
+  imod mupd_modelInterp_steps (fairMeasure (γ n)) hγ (fun _ => 0) ⊤ ⊤ h n σ tp _ _ Ω₁ W₁ FW₁
+    tp.length _ _ hLb₁ (fairInvLb_zero FW₁) $$ HW HH MI
+    with ⟨HT, HH, %g₂, %v₂, %Ω₂, %W₂, %FW₂, %⟨-, hLb₂, -⟩, MI⟩
   icases (historyTInterp_reg _ _ _ _).mp $$ HH with ⟨HI, HR⟩
   -- the check at `n`
-  imod reg_check n h σ tp _ _ Ω₂ W₂ FW $$ HR HI MI with ⟨HR, HI, MI, %l, #B⟩
+  imod reg_check n h σ tp _ _ Ω₂ W₂ FW₂ $$ HR HI MI with ⟨HR, HI, MI, %l, #B⟩
   ihave HH := (historyTInterp_reg h n σ tp).mpr $$ [HI HR]
   · iframe HI HR
   imod run_step 0 hsch hcnt hLb₂ hh $$ [HH MI HT] with H
@@ -141,7 +141,7 @@ theorem lwp_adequacy_internal {h : List (HistEntry Expr State)} {n : Nat} {σ : 
   iapply alc_wand $$ [] H
   iintro H
   unfold runStepPost
-  imod H with ⟨%σ', %tp', %Ψ', %g', %v', %Ω', %W', %⟨h₃, h₄, -⟩, -, HH, MI, HT⟩
+  imod H with ⟨%σ', %tp', %Ψ', %g', %v', %Ω', %W', %FW', %⟨h₃, h₄, -⟩, -, HH, MI, HT⟩
   icases (historyTInterp_reg _ _ _ _).mp $$ HH with ⟨HI, HR⟩
   imodintro
   have hf : schedule sched ⟨0, τf⟩ ∧ schedCounters sched γ ⟨0, τf⟩ ∧
