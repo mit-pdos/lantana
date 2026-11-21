@@ -15,7 +15,7 @@ The ghost state `HeapGS` (the temporal layer, the heap and the thread-expression
 `threadExpr i C e` of a thread's expression, the state interpretation `stateInterp`, and the
 primitive laws `lwp_pure_step`, `lwp_fork`, `lwp_alloc`, `lwp_load`, `lwp_store`, …, which take
 and give back the resources of a step (`stepPre`, `stepPost`), under the fairness assumptions
-that the program declares (`ChoiceAssumptions`).
+that the program declares (`ChoiceAssumptions`); `lwp_heap_step_gen` takes their counts.
 See `docs/program-logic.md`, §4.  Rocq: `lantana_heap_lang/primitive_laws.v`.
 -/
 
@@ -258,6 +258,7 @@ theorem staysCrashed (i : ThreadId) (ρ₁ ρ₂ : Cfg Exp State) : Cfg.StaysCra
 section Laws
 
 open Ordinals Ordinal
+open Lantana.Fairness.FairnessAssumption (CounterMove)
 
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
   [TemporalInterp Exp State GF] [ChoiceAssumptions Idx]
@@ -351,6 +352,82 @@ theorem lwp_heap_step {e₁ : Exp} (he : toVal e₁ = none) (hne : e₁ ≠ .cho
       ⊢ lWP e₁ @ s; i; E {{ Φ }} :=
   lwp_heap_step_of_ungranted he (fun _ _ _ _ _ _ hi hb => move_ne_reset_of_baseStep hb hne hi)
     H Ψ Φ hstep
+
+/-- A step of the redex `e₁` that forks no thread and ends in a value, with the counts `c` and the
+fairness witnesses `Rf`, given its effect `hstep` on the heap and the resources `H`, and a
+property `M` of its value and its moves. -/
+theorem lwp_heap_step_gen {e₁ : Exp} (he : toVal e₁ = none) (c : Idx → Option Nat) (Rf : Oids)
+    (M : Val → (Idx → CounterMove) → Prop)
+    (hmv : ∀ (K : List ECtxItem) (tp : ThreadPool Exp) (σ₁ : State) (v : Val) (σ₂ : State),
+      tp[i]? = some (fill K e₁) → BaseStep e₁ σ₁ (.val v) σ₂ [] →
+      M v (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K (.val v)), σ₂)))
+    (hc : ∀ v mv, M v mv → ∀ f, mv f = .reset → (c f).isSome)
+    (H : IProp GF) (Ψ : Val → IProp GF) (Φ : Val → IProp GF)
+    (hstep : ∀ σ₁ : State, genHeapInterp σ₁.heap ∗ H ⊢ ⌜BaseStep.Reducible (e₁, σ₁)⌝ ∗
+      ∀ e₂ σ₂ efs, ⌜BaseStep e₁ σ₁ e₂ σ₂ efs⌝ ==∗
+        ⌜efs = []⌝ ∗ ∃ v : Val, ⌜e₂ = Exp.val v⌝ ∗ genHeapInterp σ₂.heap ∗ Ψ v) :
+    threadExpr i C e₁ ∗ stepPre i G R ∗ Fair.counts c ∗ ([∗set] k ∈ Rf, ∃ f e, Fair.wit k f e) ∗
+      H ∗
+      (∀ v mv, ⌜M v mv⌝ -∗ threadExpr i C (.val v) ∗ stepPost i G R o ∗
+        Fair.counts (fun f => (c f).map fun e => if mv f = .reset then e + 1 else e) ∗
+        ([∗set] k ∈ Rf, ∃ f e, Fair.wit k f e ∗ Fair.outcome k f e (mv f)) ∗ Ψ v -∗ Φ v)
+      ⊢ lWP e₁ @ s; i; E {{ Φ }} := by
+  iintro ⟨HT, ⟨HG, HF, HR⟩, Hc, HRf, HH, HΦ⟩
+  iapply lwp_lift_step_gen_si he
+  iintro %K %σ₁ %tp %_ %hi Hσ
+  icases (stateInterp_unfold σ₁ tp).mp $$ Hσ with ⟨Hh, Ha⟩
+  icases hstep σ₁ $$ [Hh HH] with ⟨%hred, Hstep⟩
+  · iframe
+  have ⟨_, _, _, _, hb⟩ := hred
+  ihave %hC := threadExpr_ctx tp i C K e₁ hi (EctxLanguage.primStep_of_baseStep hb) $$ [Ha HT]
+  · iframe
+  subst hC
+  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iintro Hclose
+  isplitr
+  · ipureintro
+    cases s
+    · exact EctxLanguage.primStep_reducible_of_baseStep_reducible hred
+    · trivial
+  iexists G, G
+  iframe HG
+  isplitl [HF]
+  · ileft
+    iframe HF
+    ipureintro
+    rfl
+  iexists R, Rf, c
+  iframe HR Hc HRf
+  iintro %obs %e₂ %σ₂ %efs %hs
+  have hs := EctxLanguage.baseStep_of_primStep_of_baseStep_reducible hred hs
+  imod Hstep $$ %e₂ %σ₂ %efs %hs with ⟨%hefs, %v, %hv, Hh, HΨ⟩
+  subst hefs hv
+  have hM := hmv C tp σ₁ v σ₂ hi hs
+  rw [List.append_nil]
+  imod threadMapAuth_update tp i C e₁ (.val v) $$ [Ha HT] with ⟨Ha, HT⟩
+  · iframe
+  imodintro
+  isplitr
+  · ipureintro
+    exact hc v _ hM
+  isplitl [Hh Ha]
+  · iapply (stateInterp_unfold σ₂ _).mpr
+    iframe
+  iintro HG HW Hc HRf -
+  iapply (alc_credits o).mpr
+  iapply alc_intro
+  iintro Ho
+  iapply mupd_intro
+  iapply Th.nodes_unchanged _ (Cfg.crashed_eq_of_never not_crashed _ _)
+  imod Hclose
+  imodintro
+  iapply mupd_intro
+  isplitl
+  · iapply lwp_value'
+    iapply HΦ $$ %v %_ %hM
+    simp only [stepPost]
+    iframe
+  · iempintro
 
 @[lantana_alias heap_lang.lwp_pure_step]
 theorem lwp_pure_step (n : Nat) (e₁ e₂ : Exp) (φ : Prop) (Φ : Val → IProp GF)
