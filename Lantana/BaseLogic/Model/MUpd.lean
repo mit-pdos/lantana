@@ -392,34 +392,33 @@ theorem modelInterp_alloc_names {GF : BundledGFunctors} {Idx : Type} [ModelGpreS
     (n : Nat) (crashed : ThreadId → Prop) :
     ⊢@{IProp GF} |==> ∃ γ : ModelNames, letI := ModelGS.ofNames (GF := GF) γ
       iprop((∃ x : Ordinals.Ordinal.{1}, ●£ₒ x) ∗ wsat ∗ ownE ⊤ ∗
-        modelInterp [(n, ∅)] 0 ∅ ∅ ∅ n 0 crashed) := by
+        modelInterp [(n, ∅)] 0 ∅ ∅ ∅ n 0 crashed ∗ OFair.counts fun _ => some 0) := by
   imod invGS_alloc_names (GF := GF) with ⟨%γi, ⟨%x, Hc⟩, Hw, HE⟩
   imod modelHistoryInterp_init_names (GF := GF) n ∅ with ⟨%γh, HH⟩
   imod osat_alloc_names (GF := GF) with ⟨%γs, Hs⟩
   imod @owit_alloc_names GF (OSatGS.ofNames γs) _ with ⟨%γw, Hwit⟩
   imod @oforest_alloc_names GF (OSatGS.ofNames γs) _ crashed with ⟨%γf, Hf⟩
-  imod ofair_alloc_names (Idx := Idx) (GF := GF) with ⟨%γa, Hfw⟩
+  imod ofair_alloc_names (Idx := Idx) (GF := GF) with ⟨%γa, Hfw, Hcounts⟩
   imodintro
   iexists ⟨γi, γs, γw, γf, γh, γa⟩
   isplitl [Hc]
   · iexists x
     iexact Hc
-  iframe Hw HE
+  iframe Hw HE Hcounts
   unfold modelInterp
   iframe HH Hs Hf Hwit Hfw
   ipureintro
   exact owitInv_empty
 
-/-- Allocation of the model, with the credit supply, world satisfaction and the full mask of the
-invariants, at any crash map. -/
+/-- Allocation of the model, with the credit supply, world satisfaction, the full mask of the
+invariants and the counts of all fairness assumptions at `0`, at any crash map. -/
 @[lantana_alias model_interp_alloc]
 theorem modelInterp_alloc {GF : BundledGFunctors} {Idx : Type} [ModelGpreS Idx GF] (n : Nat)
     (crashed : ThreadId → Prop) :
     ⊢@{IProp GF} |==> ∃ _ : ModelGS Idx GF,
       (∃ x : Ordinals.Ordinal.{1}, ●£ₒ x) ∗ wsat ∗ ownE ⊤ ∗
-      modelInterp [(n, ∅)] 0 ∅ ∅ ∅ n 0 crashed := by
+      modelInterp [(n, ∅)] 0 ∅ ∅ ∅ n 0 crashed ∗ OFair.counts fun _ => some 0 := by
   imod modelInterp_alloc_names (GF := GF) n crashed with ⟨%γ, H⟩
-
   imodintro
   iexists ModelGS.ofNames γ
   iexact H

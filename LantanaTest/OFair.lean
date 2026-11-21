@@ -7,10 +7,11 @@ module
 public import Lantana
 
 /-! Tests for the ghost state of fairness witnesses: a closed world with the ghost state of
-obligations (slots 0–3), of witnesses (slots 4–5, shared with fairness witnesses), the map of
-assumptions (slot 6, assumptions indexed by `Nat`) and the map of granted witnesses (slot 7); the
-allocation of `ofair`, a round that adds a witness, a move of each kind, and one round of the
-induction package. -/
+obligations (slots 0–3), of witnesses (slots 4–5, shared with fairness witnesses), the records of
+the fairness witnesses (slot 6, assumptions indexed by `Nat`) and the counts of the assumptions
+(slot 7); the allocation of `ofair` with the initial counts, a round that adds a witness at the
+count its allocator holds, a drop whose outcome is a credit for a thread that holds the count, a
+reset that increments the presented count, and one round of the induction package. -/
 
 namespace LantanaTest.OFair
 
@@ -27,8 +28,8 @@ noncomputable def TestGF : BundledGFunctors.{0} := fun n =>
   | 3 => ⟨ULiftOF.{4} (constOFP (Bank Fuel))⟩
   | 4 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO GName)) OidMap))⟩
   | 5 => ⟨ULiftOF.{4} (constOFP (BCred Fuel))⟩
-  | 6 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO Nat)) OidMap))⟩
-  | 7 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO Unit)) OidMap))⟩
+  | 6 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO (Nat × Nat))) OidMap))⟩
+  | 7 => ⟨ULiftOF (constOF (Nat → MonoNat))⟩
   | _ => ⟨constOFU Unit⟩
 
 noncomputable instance : OSatGpreS TestGF where
@@ -46,11 +47,12 @@ noncomputable instance : OWitGpreS TestGF where
 
 noncomputable instance : OFairGpreS Nat TestGF where
   witG := inferInstance
-  idxG := ⟨ElemG.ofEqLift 6 (by unfold TestGF; rfl)⟩
-  grantedG := ⟨ElemG.ofEqLift 7 (by unfold TestGF; rfl)⟩
+  recordG := ⟨ElemG.ofEqLift 6 (by unfold TestGF; rfl)⟩
+  countsG := ElemG.ofEqLift 7 (by unfold TestGF; rfl)
 
+/-- Allocation: no witness, and the counts of all assumptions at `0`. -/
 example : ⊢@{IProp TestGF} |==> ∃ _ : OFairGS Nat TestGF,
-    ofair (∅ : OidMap (Nat × FairWitness)) :=
+    ofair (∅ : OidMap (Nat × FairWitness)) ∗ OFair.counts fun _ => some 0 :=
   ofair_alloc
 
 /-- A step of a map with one witness at id `0`. -/
@@ -63,73 +65,112 @@ theorem move_single {mv : Nat → CounterMove} {f : Nat} {w₁ w₂ : FairWitnes
     exact .inr ⟨_, _, get?_insert_eq rfl, get?_insert_eq rfl, rfl, h⟩
   · exact .inl ⟨by rw [get?_insert_ne hk, get?_empty], by rw [get?_insert_ne hk, get?_empty]⟩
 
+/-- A user round that adds one witness of `f` at id `0`, with bound `b`. -/
+theorem extends_single (f b : Nat) :
+    FairWitnesses.Extends (insert ∅ 0 f) ∅
+      (insert ∅ 0 (f, .waiting b) : OidMap (Nat × FairWitness)) := by
+  refine ⟨fun k hk => ?_, fun k f' hk => ?_⟩
+  · have hk0 : 0 ≠ k := by rintro rfl; rw [get?_insert_eq rfl] at hk; cases hk
+    rw [get?_insert_ne hk0, get?_empty]
+  · by_cases hk0 : 0 = k
+    · subst hk0
+      rw [get?_insert_eq rfl] at hk
+      cases hk
+      exact ⟨get?_empty 0, b, get?_insert_eq rfl⟩
+    · rw [get?_insert_ne hk0, get?_empty] at hk
+      cases hk
+
 section
 
 variable [OFairGS Nat TestGF]
 
-/-- A user round adds a witness of the assumption `2` at id `0`, with bound `3`. -/
-example : ofair (∅ : OidMap (Nat × FairWitness)) ⊢@{IProp TestGF}
-    |==> (ofair (insert ∅ 0 (2, .waiting 3)) ∗ OFair.wit 0 2 ∗ ∃ b : Nat, OFair.bound 0 b) := by
-  have hext : FairWitnesses.Extends (insert ∅ 0 2) ∅
-      (insert ∅ 0 (2, .waiting 3) : OidMap (Nat × FairWitness)) := by
-    refine ⟨fun k hk => ?_, fun k f hk => ?_⟩
-    · have hk0 : 0 ≠ k := by rintro rfl; rw [get?_insert_eq rfl] at hk; cases hk
-      rw [get?_insert_ne hk0, get?_empty]
-    · by_cases hk0 : 0 = k
-      · subst hk0
-        rw [get?_insert_eq rfl] at hk
-        cases hk
-        exact ⟨get?_empty 0, 3, get?_insert_eq rfl⟩
-      · rw [get?_insert_ne hk0, get?_empty] at hk
-        cases hk
-  iintro H
-  imod ofair_extends hext $$ H with ⟨H, HB⟩
-  icases (BigSepM.bigSepM_insert (get?_empty 0)).1 $$ HB with ⟨⟨#Hw, #Hb⟩, -⟩
-  imodintro
-  iframe H Hw Hb
+/-- `OFair.counts` of two families that agree everywhere. -/
+theorem counts_congr {c c' : Nat → Option Nat} (h : ∀ f, c f = c' f) :
+    OFair.counts c ⊢@{IProp TestGF} OFair.counts c' := by
+  rw [funext h]
 
-/-- A drop gives a credit and lowers the bound. -/
+/-- A thread that holds the count `e` of the assumption `2` allocates a witness of `2` at id `0`:
+the witness is at exactly `e`. -/
+example {c : Nat → Option Nat} {e : Nat} (hc : c 2 = some e) :
+    ofair (∅ : OidMap (Nat × FairWitness)) ∗ OFair.counts c ⊢@{IProp TestGF}
+    |==> (ofair (insert ∅ 0 (2, .waiting 3)) ∗ OFair.counts c ∗ OFair.wit 0 2 e ∗
+      ∃ b : Nat, OFair.bound 0 b) := by
+  iintro ⟨H, Hc⟩
+  ihave #Hg := OFair.counts_granted hc $$ Hc
+  ihave HG : [∗map] k ↦ f ∈ (insert ∅ 0 2 : OidMap Nat), OFair.granted f e $$ [Hg]
+  · iapply (BigSepM.bigSepM_insert (get?_empty 0)).mpr
+    iframe Hg
+    iapply BigSepM.bigSepM_empty.mpr
+    iempintro
+  imod ofair_extends (extends_single 2 3) (fun _ => e) $$ H HG with ⟨H, HB⟩
+  icases (BigSepM.bigSepM_insert (get?_empty 0)).1 $$ HB with ⟨⟨%e', %he', #Hw, Hb⟩, -⟩
+  icases OFair.wit_counts_le hc $$ [$Hw $Hc] with %hle
+  obtain rfl : e' = e := Nat.le_antisymm hle he'
+  imodintro
+  iframe H Hc Hw Hb
+
+/-- A drop gives every waiting witness a credit or the next grant of its assumption. -/
 example : ofair (insert ∅ 0 (0, .waiting 3) : OidMap (Nat × FairWitness)) ⊢@{IProp TestGF}
-    |==> (ofair (insert ∅ 0 (0, .waiting 2)) ∗ OFair.cred 0 1) := by
+    |==> (ofair (insert ∅ 0 (0, .waiting 2)) ∗
+      ∃ e, OFair.wit 0 0 e ∗ (OFair.cred 0 1 ∨ OFair.granted 0 (e + 1))) := by
   iintro H
+  imod OFair.counts_none (Idx := Nat) with Hc
   imod ofair_move (mv := fun _ => .drop)
-    (move_single (w₁ := .waiting 3) (w₂ := .waiting 2) (show 2 < 3 by omega)) $$ H
-    with ⟨H, HO⟩
+    (move_single (w₁ := .waiting 3) (w₂ := .waiting 2) (show 2 < 3 by omega)) (fun _ => none)
+    (fun _ h => by cases h) $$ [$H $Hc] with ⟨H, -, HO⟩
   icases (BigSepM.bigSepM_insert (get?_empty 0)).1 $$ HO with ⟨HO, -⟩
   imodintro
   iframe H
   iexact HO
 
-/-- A reset grants the witness. -/
-example : ofair (insert ∅ 0 (0, .waiting 3) : OidMap (Nat × FairWitness)) ⊢@{IProp TestGF}
-    |==> (ofair (insert ∅ 0 (0, .granted)) ∗ OFair.granted 0) := by
-  iintro H
+/-- The key property: a thread that holds the count `e` of the assumption `0` and a witness of
+`0` at `e` presents the count at a drop; the outcome is a credit, the other branch contradicts
+the count. -/
+example (e : Nat) :
+    ofair (insert ∅ 0 (0, .waiting 3) : OidMap (Nat × FairWitness)) ∗
+      OFair.counts (fun _ => some e) ∗ OFair.wit 0 0 e ⊢@{IProp TestGF}
+    |==> (ofair (insert ∅ 0 (0, .waiting 2)) ∗ OFair.counts (fun _ => some e) ∗
+      OFair.cred 0 1) := by
+  iintro ⟨H, Hc, #Hw⟩
+  imod ofair_move (mv := fun _ => .drop)
+    (move_single (w₁ := .waiting 3) (w₂ := .waiting 2) (show 2 < 3 by omega)) (fun _ => some e)
+    (fun _ h => by cases h) $$ [$H $Hc] with ⟨H, Hc, HO⟩
+  icases counts_congr (c' := fun _ => some e) (fun _ => by simp) $$ Hc with Hc
+  icases (BigSepM.bigSepM_insert (get?_empty 0)).1 $$ HO with ⟨⟨%e', #Hw', HO⟩, -⟩
+  icases OFair.wit_agree 0 0 0 e e' $$ Hw Hw' with %⟨-, rfl⟩
+  icases HO with (H1 | #Hg)
+  · imodintro
+    iframe H Hc H1
+  · icases OFair.counts_granted_le (c := fun _ => some e) rfl $$ [$Hc $Hg] with %hle
+    exact absurd hle (Nat.not_succ_le_self e)
+
+/-- A reset with the count `e` presented returns the count `e + 1`, and the witness of the
+assumption at `e` learns `OFair.granted 0 (e + 1)`. -/
+example (e : Nat) :
+    ofair (insert ∅ 0 (0, .waiting 3) : OidMap (Nat × FairWitness)) ∗
+      OFair.counts (fun _ => some e) ∗ OFair.wit 0 0 e ⊢@{IProp TestGF}
+    |==> (ofair (insert ∅ 0 (0, .granted)) ∗ OFair.counts (fun _ => some (e + 1)) ∗
+      OFair.granted 0 (e + 1)) := by
+  iintro ⟨H, Hc, #Hw⟩
   imod ofair_move (mv := fun _ => .reset)
-    (move_single (w₁ := .waiting 3) (w₂ := .granted) trivial) $$ H with ⟨H, HO⟩
-  icases (BigSepM.bigSepM_insert (get?_empty 0)).1 $$ HO with ⟨#HO, -⟩
+    (move_single (w₁ := .waiting 3) (w₂ := .granted) trivial) (fun _ => some e)
+    (fun _ _ => rfl) $$ [$H $Hc] with ⟨H, Hc, HO⟩
+  icases (BigSepM.bigSepM_insert (get?_empty 0)).1 $$ HO with ⟨⟨%e', #Hw', #Hg⟩, -⟩
+  icases OFair.wit_agree 0 0 0 e e' $$ Hw Hw' with %⟨-, rfl⟩
+  icases counts_congr (c' := fun _ => some (e + 1)) (fun _ => by simp) $$ Hc with Hc
   imodintro
-  iframe H
-  iexact HO
+  iframe H Hc Hg
 
 /-- A stay keeps the witness. -/
 example : ofair (insert ∅ 0 (0, .waiting 3) : OidMap (Nat × FairWitness)) ⊢@{IProp TestGF}
     |==> ofair (insert ∅ 0 (0, .waiting 3)) := by
   iintro H
+  imod OFair.counts_none (Idx := Nat) with Hc
   imod ofair_move (mv := fun _ => .stay)
-    (move_single (w₁ := .waiting 3) (w₂ := .waiting 3) (Nat.le_refl 3)) $$ H with ⟨H, -⟩
+    (move_single (w₁ := .waiting 3) (w₂ := .waiting 3) (Nat.le_refl 3)) (fun _ => none)
+    (fun _ h => by cases h) $$ [$H $Hc] with ⟨H, -, -⟩
   imodintro
   iexact H
-
-/-- A granted witness stays granted, whatever the move. -/
-example : ofair (insert ∅ 0 (0, .granted) : OidMap (Nat × FairWitness)) ⊢@{IProp TestGF}
-    |==> (ofair (insert ∅ 0 (0, .granted)) ∗ OFair.granted 0) := by
-  iintro H
-  imod ofair_move (mv := fun _ => .drop)
-    (move_single (w₁ := .granted) (w₂ := .granted) trivial) $$ H with ⟨H, HO⟩
-  icases (BigSepM.bigSepM_insert (get?_empty 0)).1 $$ HO with ⟨#HO, -⟩
-  imodintro
-  iframe H
-  iexact HO
 
 /-- One round of the induction package: deposit a fuel at any layer, spend a credit, get the
 fuel back. -/

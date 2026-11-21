@@ -61,7 +61,7 @@ theorem adequacy_alloc_names (σ : State) (tp : ThreadPool Expr) (crashed : Thre
         (∀ _ : StateInterp Expr State GF,
           stateInterp σ tp ==∗ historyInterp [(σ, tp)] 0 σ tp) ∗
         regAuth []) := by
-  imod Model.modelInterp_alloc_names (GF := GF) 0 crashed with ⟨%γm, Hc, Hw, HE, HM⟩
+  imod Model.modelInterp_alloc_names (GF := GF) 0 crashed with ⟨%γm, Hc, Hw, HE, HM, -⟩
   imod historyInterp_init_names (GF := GF) σ tp with ⟨%γh, HH⟩
   imod regGS_alloc_names (Expr := Expr) (State := State) (GF := GF) with ⟨%γr, HR⟩
   letI := ModelGS.ofNames (GF := GF) γm
