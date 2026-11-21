@@ -66,23 +66,28 @@ def bundlePre (tg : RecT Expr State GF) (l : List (Nat × RegEntry)) (n : Nat) :
   iprop(regLb l ∗ ⌜l.getLast? = some (n, .mark)⌝ ∗ [∗list] pe ∈ l, certPre tg n pe.2)
 
 variable [Language Expr State Obs Val] [Crash Expr State Obs Val] [StateInterp Expr State GF]
+  [Fairness.Assumptions Idx Expr State]
 
 /-- The one-step property of `Sys`: from the system at `n`, the bundle for `n`, then after the
-step the system at `n + 1`, the facts about the step and `c` later credits. -/
+step the system at `n + 1`, the facts about the step and `c` later credits; the fairness witnesses
+stay above the counters `δ` of the declared assumptions. -/
 @[lantana_alias sys_step_pre]
 def sysStepPre (tg : RecT Expr State GF) (Sys : SysT Expr State GF) : IProp GF :=
   iprop(□ ∀ (c : Nat) (h : List (HistEntry Expr State)) (n : Nat) (σ : State)
       (tp : ThreadPool Expr) (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
       (FW : OidMap (Idx × FairWitness))
-      (τf : Nat → Cfg Expr State) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat),
+      (τf : Nat → Cfg Expr State) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
+      (δ : Idx → Nat → Nat),
     ⌜schedule sched ⟨0, τf⟩ ∧ schedCounters sched γ ⟨0, τf⟩ ∧
-      OWitInvLb (fairMeasure (γ n)) Ω W ∧ HistTrace h τf⌝ -∗
+      Fairness.Assumptions.counters δ ⟨0, τf⟩ ∧ OWitInvLb (fairMeasure (γ n)) Ω W ∧
+      FairInvLb (fun f => δ f n) FW ∧ HistTrace h τf⌝ -∗
     historyInterp h n σ tp ∗ modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗
       Sys n σ tp -∗
     |={⊤,∅}=> ∃ l, bundlePre tg l n ∗ ▷ |={∅,⊤}=> |={⊤,∅}=> alc iprop(|={∅,⊤}=>
       ∃ (σ' : State) (tp' : ThreadPool Expr) (g' : List MEvent) (v' : Nat) (Ω' : Obligations)
         (W' : Witnesses) (FW' : OidMap (Idx × FairWitness)),
-        ⌜OWitInvLb (fairMeasure (γ (n + 1))) Ω' W' ∧ HistTrace (h ++ [(σ', tp')]) τf ∧
+        ⌜OWitInvLb (fairMeasure (γ (n + 1))) Ω' W' ∧ FairInvLb (fun f => δ f (n + 1)) FW' ∧
+          HistTrace (h ++ [(σ', tp')]) τf ∧
           ObligationsDrop (fairMeasure (γ n)) (fairMeasure (γ (n + 1))) Ω Ω'⌝ ∗
         £ₙ c ∗ historyInterp (h ++ [(σ', tp')]) (n + 1) σ' tp' ∗
         modelInterp g' v' Ω' W' FW' (n + 1) tp'.length (Cfg.Crashed (tp', σ')) ∗
@@ -96,10 +101,11 @@ def recordPre (tg : RecT Expr State GF) : RecT Expr State GF := fun f n =>
       (h : List (HistEntry Expr State)) (g : List MEvent) (v : Nat) (Ω : Obligations)
       (W : Witnesses) (FW : OidMap (Idx × FairWitness))
       (τf : Nat → Cfg Expr State) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
-      (σ : State) (tp : ThreadPool Expr),
+      (δ : Idx → Nat → Nat) (σ : State) (tp : ThreadPool Expr),
     sysStepPre tg Sys -∗
     ⌜schedule sched ⟨0, τf⟩ ∧ schedCounters sched γ ⟨0, τf⟩ ∧
-      OWitInvLb (fairMeasure (γ (n + 1))) Ω W ∧ HistTrace h τf⌝ -∗
+      Fairness.Assumptions.counters δ ⟨0, τf⟩ ∧ OWitInvLb (fairMeasure (γ (n + 1))) Ω W ∧
+      FairInvLb (fun f => δ f (n + 1)) FW ∧ HistTrace h τf⌝ -∗
     bundlePre tg l n -∗
     historyInterp h (n + 1) σ tp ∗
       modelInterp g v Ω W FW (n + 1) tp.length (Cfg.Crashed (tp, σ)) ∗
@@ -136,6 +142,7 @@ theorem bundlePre_contractive {k : SI} {tg₁ tg₂ : RecT Expr State GF}
     BigSepL.bigSepL_dist fun _ => certPre_contractive h n _
 
 variable [Language Expr State Obs Val] [Crash Expr State Obs Val] [StateInterp Expr State GF]
+  [Fairness.Assumptions Idx Expr State]
 
 @[lantana_alias sys_step_pre_contractive]
 theorem sysStepPre_contractive {k : SI} {tg₁ tg₂ : RecT Expr State GF}
@@ -143,7 +150,7 @@ theorem sysStepPre_contractive {k : SI} {tg₁ tg₂ : RecT Expr State GF}
     sysStepPre tg₁ Sys ≡{k}≡ sysStepPre tg₂ Sys := by
   unfold sysStepPre
   refine intuitionistically_ne.ne ?_
-  iterate 13 refine forall_ne fun _ => ?_
+  iterate 14 refine forall_ne fun _ => ?_
   exact wand_ne.ne .rfl <| wand_ne.ne .rfl <| fupd_ne.ne <| exists_ne fun l =>
     sep_ne.ne (bundlePre_contractive h l _) .rfl
 
@@ -153,7 +160,7 @@ instance recordPre_contractive :
   distLater_dist h f n := by
     unfold recordPre
     refine intuitionistically_ne.ne ?_
-    iterate 13 refine forall_ne fun _ => ?_
+    iterate 14 refine forall_ne fun _ => ?_
     exact wand_ne.ne (sysStepPre_contractive h _) <| wand_ne.ne .rfl <|
       wand_ne.ne (bundlePre_contractive h _ _) .rfl
 
@@ -163,7 +170,7 @@ end Contractive
 
 section Records
 variable {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF] [Language Expr State Obs Val]
-  [Crash Expr State Obs Val] [StateInterp Expr State GF]
+  [Crash Expr State Obs Val] [StateInterp Expr State GF] [Fairness.Assumptions Idx Expr State]
 
 /-- Records of step-indexed readings: the guarded fixpoint of `recordPre`. -/
 @[lantana_alias record_trI]
@@ -193,7 +200,7 @@ instance recordTrI_ne (n : Nat) :
     simp only [recordTrI_eq]
     unfold recordPre
     refine intuitionistically_ne.ne ?_
-    iterate 13 refine forall_ne fun _ => ?_
+    iterate 14 refine forall_ne fun _ => ?_
     exact wand_ne.ne .rfl <| wand_ne.ne .rfl <| wand_ne.ne .rfl <| wand_ne.ne .rfl (hf _)
 
 /-- Records of internally equal readings. -/
@@ -263,10 +270,11 @@ theorem recordTrI_intro (f : Trace (Cfg Expr State) → IProp GF) (n : Nat) :
       (h : List (HistEntry Expr State)) (g : List MEvent) (v : Nat) (Ω : Obligations)
       (W : Witnesses) (FW : OidMap (Idx × FairWitness))
       (τf : Nat → Cfg Expr State) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
-      (σ : State) (tp : ThreadPool Expr),
+      (δ : Idx → Nat → Nat) (σ : State) (tp : ThreadPool Expr),
     sysStep Sys -∗
     ⌜schedule sched ⟨0, τf⟩ ∧ schedCounters sched γ ⟨0, τf⟩ ∧
-      OWitInvLb (fairMeasure (γ (n + 1))) Ω W ∧ HistTrace h τf⌝ -∗
+      Fairness.Assumptions.counters δ ⟨0, τf⟩ ∧ OWitInvLb (fairMeasure (γ (n + 1))) Ω W ∧
+      FairInvLb (fun f => δ f (n + 1)) FW ∧ HistTrace h τf⌝ -∗
     bundle l n -∗
     historyInterp h (n + 1) σ tp ∗
       modelInterp g v Ω W FW (n + 1) tp.length (Cfg.Crashed (tp, σ)) ∗
@@ -281,11 +289,12 @@ theorem recordTrI_intro (f : Trace (Cfg Expr State) → IProp GF) (n : Nat) :
 theorem recordTrI_elim (f : Trace (Cfg Expr State) → IProp GF) {Sys : SysT Expr State GF}
     {l : List (Nat × RegEntry)} {h : List (HistEntry Expr State)} {n : Nat} {g : List MEvent}
     {v : Nat} {Ω : Obligations} {W : Witnesses} {FW : OidMap (Idx × FairWitness)}
-    {τf : Nat → Cfg Expr State} {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat} {σ : State}
-    {tp : ThreadPool Expr} :
+    {τf : Nat → Cfg Expr State} {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat}
+    {δ : Idx → Nat → Nat} {σ : State} {tp : ThreadPool Expr} :
     recordTrI f n ⊢ sysStep Sys -∗
     ⌜schedule sched ⟨0, τf⟩ ∧ schedCounters sched γ ⟨0, τf⟩ ∧
-      OWitInvLb (fairMeasure (γ (n + 1))) Ω W ∧ HistTrace h τf⌝ -∗
+      Fairness.Assumptions.counters δ ⟨0, τf⟩ ∧ OWitInvLb (fairMeasure (γ (n + 1))) Ω W ∧
+      FairInvLb (fun f => δ f (n + 1)) FW ∧ HistTrace h τf⌝ -∗
     bundle l n -∗
     historyInterp h (n + 1) σ tp ∗
       modelInterp g v Ω W FW (n + 1) tp.length (Cfg.Crashed (tp, σ)) ∗
@@ -298,7 +307,7 @@ theorem recordTrI_elim (f : Trace (Cfg Expr State) → IProp GF) {Sys : SysT Exp
     (forall_elim h).trans <| (forall_elim g).trans <| (forall_elim v).trans <|
     (forall_elim Ω).trans <| (forall_elim W).trans <| (forall_elim FW).trans <|
     (forall_elim τf).trans <| (forall_elim sched).trans <| (forall_elim γ).trans <|
-    (forall_elim σ).trans <| forall_elim tp
+    (forall_elim δ).trans <| (forall_elim σ).trans <| forall_elim tp
 
 @[lantana_alias record_intro]
 theorem record_intro (G : TrSpec Expr State GF) (n : Nat) :
@@ -306,10 +315,11 @@ theorem record_intro (G : TrSpec Expr State GF) (n : Nat) :
       (h : List (HistEntry Expr State)) (g : List MEvent) (v : Nat) (Ω : Obligations)
       (W : Witnesses) (FW : OidMap (Idx × FairWitness))
       (τf : Nat → Cfg Expr State) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
-      (σ : State) (tp : ThreadPool Expr),
+      (δ : Idx → Nat → Nat) (σ : State) (tp : ThreadPool Expr),
     sysStep Sys -∗
     ⌜schedule sched ⟨0, τf⟩ ∧ schedCounters sched γ ⟨0, τf⟩ ∧
-      OWitInvLb (fairMeasure (γ (n + 1))) Ω W ∧ HistTrace h τf⌝ -∗
+      Fairness.Assumptions.counters δ ⟨0, τf⟩ ∧ OWitInvLb (fairMeasure (γ (n + 1))) Ω W ∧
+      FairInvLb (fun f => δ f (n + 1)) FW ∧ HistTrace h τf⌝ -∗
     bundle l n -∗
     historyInterp h (n + 1) σ tp ∗
       modelInterp g v Ω W FW (n + 1) tp.length (Cfg.Crashed (tp, σ)) ∗
@@ -321,11 +331,12 @@ theorem record_intro (G : TrSpec Expr State GF) (n : Nat) :
 theorem record_elim (G : TrSpec Expr State GF) {Sys : SysT Expr State GF}
     {l : List (Nat × RegEntry)} {h : List (HistEntry Expr State)} {n : Nat} {g : List MEvent}
     {v : Nat} {Ω : Obligations} {W : Witnesses} {FW : OidMap (Idx × FairWitness)}
-    {τf : Nat → Cfg Expr State} {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat} {σ : State}
-    {tp : ThreadPool Expr} :
+    {τf : Nat → Cfg Expr State} {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat}
+    {δ : Idx → Nat → Nat} {σ : State} {tp : ThreadPool Expr} :
     record G n ⊢ sysStep Sys -∗
     ⌜schedule sched ⟨0, τf⟩ ∧ schedCounters sched γ ⟨0, τf⟩ ∧
-      OWitInvLb (fairMeasure (γ (n + 1))) Ω W ∧ HistTrace h τf⌝ -∗
+      Fairness.Assumptions.counters δ ⟨0, τf⟩ ∧ OWitInvLb (fairMeasure (γ (n + 1))) Ω W ∧
+      FairInvLb (fun f => δ f (n + 1)) FW ∧ HistTrace h τf⌝ -∗
     bundle l n -∗
     historyInterp h (n + 1) σ tp ∗
       modelInterp g v Ω W FW (n + 1) tp.length (Cfg.Crashed (tp, σ)) ∗
@@ -339,7 +350,7 @@ theorem recordTrI_mono {f f' : Trace (Cfg Expr State) → IProp GF} (hf : ∀ τ
   rw [recordTrI_eq, recordTrI_eq]
   unfold recordPre
   refine intuitionistically_mono ?_
-  iterate 13 refine forall_mono fun _ => ?_
+  iterate 14 refine forall_mono fun _ => ?_
   exact wand_mono_right <| wand_mono_right <| wand_mono_right <| wand_mono_right (hf _)
 
 @[lantana_alias record_mono]
@@ -425,7 +436,7 @@ end Records
 
 section Canon
 variable {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF] [Language Expr State Obs Val]
-  [Crash Expr State Obs Val] [StateInterp Expr State GF]
+  [Crash Expr State Obs Val] [StateInterp Expr State GF] [Fairness.Assumptions Idx Expr State]
 
 /-- The canonical specification guaranteed by `Q`: the meet of all specifications validly
 guaranteed by `Q`. -/

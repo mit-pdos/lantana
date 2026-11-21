@@ -146,6 +146,7 @@ attribute [lantana_alias ticket_lock_mono.lock_token_unseal] TicketLock.lockToke
 
 section MonoCell
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockMonoG GF]
+  [ChoiceAssumptions Idx]
 
 /-- The mono cell: the authority over the lower bounds of `next`, with half of `next`'s
 points-to (`delete` leaves half of its freed points-to) (Rocq `mono_inv`). -/
@@ -227,6 +228,7 @@ end MonoCell
 
 section Invariant
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockMonoG GF]
+  [ChoiceAssumptions Idx]
 
 /-- The alive branch of the lock invariant (Rocq `lock_inv_alive`): `TicketLock.lockInvAlive`
 with half of `next ↦ n` and the registration of the mono cell for `n`. -/
@@ -285,6 +287,7 @@ The specifications of `TicketLock`, for this lock. -/
 
 section Specs
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockMonoG GF]
+  [ChoiceAssumptions Idx]
 
 /-- Opening the mono cell. -/
 theorem nextGe_acc {E : CoPset} (γm : GName) (next : Loc) (v : Int) (hN : ↑monoN ⊆ E) :
@@ -783,6 +786,7 @@ opens the invariant, and `acquire_spec` are those of `TicketLock` with the mono 
 
 section Acquire
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockMonoG GF]
+  [ChoiceAssumptions Idx]
 open Lantana.Examples.TicketLock (loopV acqPost lockTokenInv layerLb embedMap witMap
   bigSepM_embedMap bigSepM_witMap holderSt holderSt_mono_n nextOwner ticketSt ticketSt_obl
   ticketSt_waiting ownAlive_full_false tickets_update tickets_insert dom_insert_same
@@ -1408,7 +1412,7 @@ def aliveFairLockTrSpec (tl : Val) : TrSpec Exp State GF :=
   fairLockTrSpec tl ∧ₛ
     ∃ₛ (next : Loc) (curr : Loc), ⌜tl = vLock next curr⌝ₛ ∧ₛ □ₛ lockInvAliveTrSpec next curr
 
-variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockMonoG GF]
+variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockMonoG GF] [ChoiceAssumptions Idx]
 
 /-- A registration of the mono cell guarantees its reading from then on. -/
 theorem guar_nextGe (γm : GName) (next : Loc) (v : Int) :

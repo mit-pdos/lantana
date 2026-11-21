@@ -57,7 +57,7 @@ def alwaysN : Namespace := nroot.@"cert_discharge_always"
 /-! ## The specification -/
 
 section Spec
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ChoiceAssumptions Idx]
 
 /-- The right formula of the first commitment: the state at the discharge, a trace-visible
 invariant allocated in the same pre-step modality, and the second commitment. -/
@@ -255,7 +255,7 @@ def gMain (x y : Loc) : TrSpec Exp State GF :=
 theorem gMain_external_subset (x y : Loc) : (gMain (GF := GF) x y).external ⊆ rMain x y :=
   fun _ ⟨h₁, h₂, _⟩ => ⟨h₁, h₂⟩
 
-variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
+variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ChoiceAssumptions Idx]
 
 @[lantana_alias cert_discharge.guar_Φ_P]
 theorem guar_mainRes (x y : Loc) (i : ThreadId) (μ : Measure) :
@@ -297,7 +297,7 @@ theorem adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     rMain x0 y0 τ := by
   refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 (gMain x0 y0) (rMain x0 y0)
-    (gMain_external_subset x0 y0) τ hbeh hfair hpos hinit ?_
+    (gMain_external_subset x0 y0) τ hbeh hfair (Fairness.Assumptions.hold_empty τ) hpos hinit ?_
   intro _ _
   refine ⟨2, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hh, -, HT⟩
@@ -306,7 +306,7 @@ theorem adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
   iexists instStateInterp, (fun _ _ => iprop(True)), mainPost
   isplitl [Hσ]
   · iexact Hσ
-  iintro Hc HG
+  iintro Hc HG -
   ihave HG := init_threads σ0 tp0 $$ HG
   rw [show List.range (List.length tp0) = [0] from rfl]
   icases BigSepL.bigSepL_singleton.mp $$ HG with ⟨HA, HG, HB⟩
@@ -330,7 +330,8 @@ stuck, and once the main thread has returned, its value is `()`. -/
 theorem safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     safetyIris 0 (fun _ v => v = hl_val(#())) τ := by
-  refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 0 _ τ hbeh hfair hpos hinit (by decide) ?_
+  refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 0 _ τ hbeh hfair
+    (Fairness.Assumptions.hold_empty τ) hpos hinit (by decide) ?_
   intro _ _
   refine ⟨2, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hh, -, HT⟩
@@ -342,7 +343,7 @@ theorem safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     exact fun _ => .rfl
   isplitl [Hσ]
   · iexact Hσ
-  iintro Hc HG
+  iintro Hc HG -
   ihave HG := init_threads σ0 tp0 $$ HG
   rw [show List.range (List.length tp0) = [0] from rfl]
   icases BigSepL.bigSepL_singleton.mp $$ HG with ⟨HA, HG, HB⟩

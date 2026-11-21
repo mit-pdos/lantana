@@ -32,6 +32,7 @@ section EctxLifting
 
 variable {Expr State Obs Val Ectx : Type} {GF : BundledGFunctors}
 variable [Λ : EctxLanguage Expr Ectx State Obs Val] {Idx : Type} [ModelGS Idx GF]
+  [Fairness.Assumptions Idx Expr State]
 variable [Crash Expr State Obs Val] [L : LantanaGS Expr State Obs Val GF]
   [TemporalInterp Expr State GF]
 variable {s : Stuckness} {i : ThreadId} {E E₁ E₂ : CoPset} {e e₁ : Expr} {Φ : Val → IProp GF}
@@ -42,7 +43,7 @@ theorem lwp_bind_fill (K : Ectx) :
       lWP (fill K e) @ s; i; E {{ Φ }} :=
   lwp_bind (Expr := Expr) K
 
-/-- A step of a base redex, over the state interpretation. -/
+/-- A step of a base redex that grants nothing, over the state interpretation. -/
 @[lantana_alias lwp_lift_base_step]
 theorem lwp_lift_base_step (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) :
     (∀ (K : Ectx) (σ₁ : State) (tp : ThreadPool Expr), ⌜tp[i]? = some (fill K e₁)⌝ →
@@ -51,13 +52,15 @@ theorem lwp_lift_base_step (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁
         ∃ G, thCarriers i G ∗ Obl.fuels G 1 ∗ ∃ R, Wit.layers R ∗
           ∀ (obs : List Obs) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
             ⌜baseStep (e₁, σ₁) obs (e₂, σ₂, efs)⌝ ={∅}=∗
-            thCarriers i G -∗ Wit.creds R -∗
+            ⌜Fairness.Assumptions.Ungranted (Idx := Idx) (tp, σ₁)
+              (tp.set i (fill K e₂) ++ efs, σ₂)⌝ ∗
+            (thCarriers i G -∗ Wit.creds R -∗
             ([∗list] j ∈ List.range efs.length,
               thActive (tp.length + j) ∗ thKids (tp.length + j) ∅ ∗ thCarriers (tp.length + j) ∅) -∗
             alc iprop(|={∅,E}=> stateInterp σ₂ (tp.set i (fill K e₂) ++ efs) ∗
               |={E}=>m (lWP e₂ @ s; i; E {{ Φ }} ∗
                 [∗list] j ↦ ef ∈ efs,
-                  lWP ef @ s; (tp.length + j); ⊤ {{ lwp.liftTerm (tp.length + j) L.forkPost }})))
+                  lWP ef @ s; (tp.length + j); ⊤ {{ lwp.liftTerm (tp.length + j) L.forkPost }}))))
       ⊢ lWP e₁ @ s; i; E {{ Φ }} := by
   iintro H
   iapply lwp_lift_step_si he hkeep
@@ -102,7 +105,7 @@ theorem lwp_lift_pure_base_stuck (he : toVal e = none) (hsub : EctxLanguage.Subr
   ipureintro
   exact hstuck σ
 
-/-- An atomic step of a base redex: the thread reaches a value. -/
+/-- An atomic step of a base redex that grants nothing: the thread reaches a value. -/
 @[lantana_alias lwp_lift_atomic_base_step]
 theorem lwp_lift_atomic_base_step (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) :
     (∀ (K : Ectx) (σ₁ : State) (tp : ThreadPool Expr), ⌜tp[i]? = some (fill K e₁)⌝ →
@@ -111,13 +114,15 @@ theorem lwp_lift_atomic_base_step (he : toVal e₁ = none) (hkeep : KeepsCrashed
         ∃ G, thCarriers i G ∗ Obl.fuels G 1 ∗ ∃ R, Wit.layers R ∗
           ∀ (obs : List Obs) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
             ⌜baseStep (e₁, σ₁) obs (e₂, σ₂, efs)⌝ ={∅}=∗
-            thCarriers i G -∗ Wit.creds R -∗
+            ⌜Fairness.Assumptions.Ungranted (Idx := Idx) (tp, σ₁)
+              (tp.set i (fill K e₂) ++ efs, σ₂)⌝ ∗
+            (thCarriers i G -∗ Wit.creds R -∗
             ([∗list] j ∈ List.range efs.length,
               thActive (tp.length + j) ∗ thKids (tp.length + j) ∅ ∗ thCarriers (tp.length + j) ∅) -∗
             alc iprop(|={E₂,E₁}=> stateInterp σ₂ (tp.set i (fill K e₂) ++ efs) ∗
               |={E₁}=>m ((∃ v, ⌜toVal e₂ = some v⌝ ∗ Φ v) ∗
                 [∗list] j ↦ ef ∈ efs,
-                  lWP ef @ s; (tp.length + j); ⊤ {{ lwp.liftTerm (tp.length + j) L.forkPost }})))
+                  lWP ef @ s; (tp.length + j); ⊤ {{ lwp.liftTerm (tp.length + j) L.forkPost }}))))
       ⊢ lWP e₁ @ s; i; E₁ {{ Φ }} := by
   iintro H
   iapply lwp_lift_atomic_step he hkeep
@@ -138,7 +143,7 @@ theorem lwp_lift_atomic_base_step (he : toVal e₁ = none) (hkeep : KeepsCrashed
   iapply H $$ %obs %e₂ %σ₂ %efs
     %(EctxLanguage.baseStep_of_primStep_of_baseStep_reducible hred hstep)
 
-/-- An atomic step of a base redex that forks no thread. -/
+/-- An atomic step of a base redex that forks no thread and grants nothing. -/
 @[lantana_alias lwp_lift_atomic_base_step_no_fork]
 theorem lwp_lift_atomic_base_step_no_fork (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) :
     (∀ (K : Ectx) (σ₁ : State) (tp : ThreadPool Expr), ⌜tp[i]? = some (fill K e₁)⌝ →
@@ -147,9 +152,11 @@ theorem lwp_lift_atomic_base_step_no_fork (he : toVal e₁ = none) (hkeep : Keep
         ∃ G, thCarriers i G ∗ Obl.fuels G 1 ∗ ∃ R, Wit.layers R ∗
           ∀ (obs : List Obs) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
             ⌜baseStep (e₁, σ₁) obs (e₂, σ₂, efs)⌝ ={∅}=∗
-            thCarriers i G -∗ Wit.creds R -∗
+            ⌜Fairness.Assumptions.Ungranted (Idx := Idx) (tp, σ₁)
+              (tp.set i (fill K e₂) ++ efs, σ₂)⌝ ∗
+            (thCarriers i G -∗ Wit.creds R -∗
             alc iprop(|={E₂,E₁}=> ⌜efs = []⌝ ∗ stateInterp σ₂ (tp.set i (fill K e₂)) ∗
-              ∃ v, ⌜toVal e₂ = some v⌝ ∗ |={E₁}=>m Φ v))
+              ∃ v, ⌜toVal e₂ = some v⌝ ∗ |={E₁}=>m Φ v)))
       ⊢ lWP e₁ @ s; i; E₁ {{ Φ }} := by
   iintro H
   iapply lwp_lift_atomic_base_step he hkeep
@@ -164,8 +171,11 @@ theorem lwp_lift_atomic_base_step_no_fork (he : toVal e₁ = none) (hkeep : Keep
   iexists R
   iframe HR
   iintro %obs %e₂ %σ₂ %efs %hstep
-  imod H $$ %obs %e₂ %σ₂ %efs %hstep with H
+  imod H $$ %obs %e₂ %σ₂ %efs %hstep with ⟨%hu, H⟩
   imodintro
+  isplitr
+  · ipureintro
+    exact hu
   iintro HG HW -
   ispecialize H $$ HG HW
   iapply alc_wand $$ [] H
@@ -184,11 +194,11 @@ theorem lwp_lift_atomic_base_step_no_fork (he : toVal e₁ = none) (hkeep : Keep
     exact hv
   · iempintro
 
-/-- A pure deterministic base step that forks no thread. -/
+/-- A pure deterministic base step that forks no thread and grants nothing. -/
 @[lantana_alias lwp_lift_pure_det_base_step_no_fork]
 theorem lwp_lift_pure_det_base_step_no_fork [Inhabited State] {ς : ThreadId → Expr → IProp GF}
     [PureExecSI ς i] (E' : CoPset) {e₂ : Expr} (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁)
-    (hsafe : ∀ σ₁, BaseStep.Reducible (e₁, σ₁))
+    (hng : NeverGranted (Idx := Idx) i e₁) (hsafe : ∀ σ₁, BaseStep.Reducible (e₁, σ₁))
     (hdet : ∀ σ₁ obs e₂' σ₂ efs, baseStep (e₁, σ₁) obs (e₂', σ₂, efs) →
       σ₂ = σ₁ ∧ e₂' = e₂ ∧ efs = []) :
     (|={E,E'}=> ς i e₁ ∗ ∃ G, thCarriers i G ∗ Obl.fuels G 1 ∗ ∃ R, Wit.layers R ∗
@@ -201,7 +211,8 @@ theorem lwp_lift_pure_det_base_step_no_fork [Inhabited State] {ς : ThreadId →
       · exact EctxLanguage.primStep_reducible_of_baseStep_reducible (hsafe σ₁)
       · exact he)
     (fun σ₁ _ _ _ _ h =>
-      hdet _ _ _ _ _ (EctxLanguage.baseStep_of_primStep_of_baseStep_reducible (hsafe σ₁) h)) hkeep
+      hdet _ _ _ _ _ (EctxLanguage.baseStep_of_primStep_of_baseStep_reducible (hsafe σ₁) h))
+    hkeep hng
 
 end EctxLifting
 

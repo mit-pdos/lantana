@@ -177,7 +177,8 @@ example (E : CoPset) (ℓ : Layer) (h : List (HistEntry Expr State)) (n : Nat) (
   ihave #Hb := Par.le_thread (GF := TestGF) 0 ℓ
   ihave H := Obl.new (Expr := Expr) (State := State) E (.thread 0) ∅ ∅ ℓ 1 $$ Hb Hk HB
   imod mupd_modelInterp_steps (fun _ a => a) ⟨fun _ _ _ _ h => h, fun _ a => le_fairMeasureUb a⟩
-    (fun _ => 0) E E h n σ tp g v Ω W FW tc crashed _ hLb (fairInvLb_zero FW) $$ H HT HM
+    (fun _ => 0) E E h n σ tp g v Ω W FW tc crashed _ hLb (fun _ _ _ _ => Nat.zero_le _)
+    $$ H HT HM
     with ⟨⟨%k, -, -, -, -, Ha, -⟩, HT, -⟩
   imodintro
   iexists k

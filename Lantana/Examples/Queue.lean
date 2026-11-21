@@ -149,6 +149,7 @@ attribute [lantana_alias queue.queue_γd] QueueName.γd
 
 section Defs
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+  [ChoiceAssumptions Idx]
   [QueueG GF]
 
 /-- A share of the list of queued elements (Rocq `qG_queue`). -/
@@ -235,7 +236,7 @@ def dequeueRes (m : Measure) (b : Bool) (wg : Oid) (i : ThreadId) (G : Oids)
       else iprop(thKids i (G.insert g) ∗ thCarriers i (G.insert g)))
   | _ => iprop(False)
 
-omit [HeapGS GF] [TicketLockG GF] in
+omit [HeapGS GF] [TicketLockG GF] [ChoiceAssumptions Idx] in
 /-- The result of `dequeue` is `none` or `some v`. -/
 theorem dequeueRes_cases (m : Measure) (b : Bool) (wg : Oid) (i : ThreadId) (G : Oids)
     (φ : Val → Oids → IProp GF) (γ : QueueName) (ℓ : Layer) (x : Val) :
@@ -264,7 +265,7 @@ theorem bigSepL_bigSepS_unionList (L : List Oids) (P : Oid → IProp GF) :
     ihave HL := ih $$ HL
     iapply BigSepS.bigSepS_union_elim $$ HB HL
 
-omit [HeapGS GF] [TicketLockG GF] [QueueG GF] in
+omit [HeapGS GF] [TicketLockG GF] [QueueG GF] [ChoiceAssumptions Idx] in
 /-- The fuel of the elements behind the head, which move up one position: one unit each pays
 for their move to a new inbox. -/
 theorem queueFuels_shift (L : List Oids) (ℓ : Layer) :
@@ -317,6 +318,7 @@ end Defs
 
 section Specs
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+  [ChoiceAssumptions Idx]
   [QueueG GF]
 
 @[lantana_alias queue.Queue_init_spec]
@@ -1109,6 +1111,7 @@ def queueTrSpec (ql : Val) : TrSpec Exp State GF :=
     aliveFairLockTrSpec tl
 
 variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF] [QueueG GF]
+  [ChoiceAssumptions Idx]
 
 @[lantana_alias queue.guar_is_queue]
 theorem guar_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → Oids → IProp GF) :

@@ -31,7 +31,7 @@ open scoped Lantana.TrSpec Lantana.TrProp
 
 variable {Expr State Obs Val : Type} {GF : BundledGFunctors}
 variable [Language Expr State Obs Val] [Crash Expr State Obs Val] {Idx : Type} [ModelGS Idx GF]
-  [TemporalGS Expr State GF] [StateInterp Expr State GF]
+  [TemporalGS Expr State GF] [StateInterp Expr State GF] [Fairness.Assumptions Idx Expr State]
 
 /-! ## Combining records -/
 
@@ -42,7 +42,7 @@ theorem recordTrI_forall {X : Sort _} (f : X → Trace (Cfg Expr State) → IPro
   iintro #H
   iapply recordTrI_intro
   imodintro
-  iintro %Sys %l %h %g %v %Ω %W %FW %τf %sched %γ %σ %tp #ST %hf #B HW
+  iintro %Sys %l %h %g %v %Ω %W %FW %τf %sched %γ %δ %σ %tp #ST %hf #B HW
   iintro %x
   iapply recordTrI_elim (f x) $$ [H] ST %hf B HW
   iapply H
@@ -52,7 +52,7 @@ theorem recordTrI_and (f₁ f₂ : Trace (Cfg Expr State) → IProp GF) (n : Nat
   iintro ⟨#H₁, #H₂⟩
   iapply recordTrI_intro
   imodintro
-  iintro %Sys %l %h %g %v %Ω %W %FW %τf %sched %γ %σ %tp #ST %hf #B HW
+  iintro %Sys %l %h %g %v %Ω %W %FW %τf %sched %γ %δ %σ %tp #ST %hf #B HW
   isplit
   · iapply recordTrI_elim f₁ $$ H₁ ST %hf B HW
   · iapply recordTrI_elim f₂ $$ H₂ ST %hf B HW
@@ -72,7 +72,7 @@ theorem record_until_now (G₁ G₂ : TrSpec Expr State GF) (n : Nat) :
   iintro #H
   iapply record_intro
   imodintro
-  iintro %Sys %l %h %g %v %Ω %W %FW %τf %sched %γ %σ %tp #ST %hf #B HW
+  iintro %Sys %l %h %g %v %Ω %W %FW %τf %sched %γ %δ %σ %tp #ST %hf #B HW
   have hU : ▷ G₂.internal ⟨n, τf⟩ ⊢ (G₁ Uₛ G₂).internal ⟨n, τf⟩ :=
     (later_mono or_intro_l).trans <| TrIProp.defer_intro_later.trans <|
       (TrIProp.until_unfold G₁.internal G₂.internal 0 _).mpr.trans <|
@@ -121,7 +121,7 @@ theorem guar_true : ⊢@{IProp GF} P ⊨ₜ TrSpec.true (Expr := Expr) (State :=
   iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed -
   iapply record_intro
   imodintro
-  iintro %Sys %l %h' %g %v %Ω' %W' %FW %τf %sched %γ %σ' %tp' - - - -
+  iintro %Sys %l %h' %g %v %Ω' %W' %FW %τf %sched %γ %δ %σ' %tp' - - - -
   have hτ : ⊢@{IProp GF} TrSpec.true.internal (⟨n, τf⟩ : Trace (Cfg Expr State)) :=
     pure_intro trivial
   iapply hτ
@@ -134,7 +134,7 @@ theorem guar_pure (φ : Prop) :
   iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨-, -, %hφ⟩
   iapply record_intro
   imodintro
-  iintro %Sys %l %h' %g %v %Ω' %W' %FW %τf %sched %γ %σ' %tp' - - - -
+  iintro %Sys %l %h' %g %v %Ω' %W' %FW %τf %sched %γ %δ %σ' %tp' - - - -
   have hτ : ⊢@{IProp GF} (TrSpec.pure φ).internal (⟨n, τf⟩ : Trace (Cfg Expr State)) :=
     pure_intro hφ
   iapply hτ
@@ -389,12 +389,12 @@ theorem guar_state (φ : State → ThreadPool Expr → Prop) (P : IProp GF)
   · iframe
   iapply record_intro
   imodintro
-  iintro %Sys %l %h' %g %v %Ω' %W' %FW %τf %sched %γ %σ' %tp' - %hf - ⟨HI', -, -⟩
+  iintro %Sys %l %h' %g %v %Ω' %W' %FW %τf %sched %γ %δ %σ' %tp' - %hf - ⟨HI', -, -⟩
   ihave %hh := historyInterp_histEvent_lookup h' (n + 1) σ' tp' n (σ, tp) $$ [HI']
   · isplitl [HI']
     · iexact HI'
     · iexact HE
-  have hτ := hf.2.2.2 n σ tp hh
+  have hτ := hf.2.2.2.2.2 n σ tp hh
   have hst : ⊢@{IProp GF} (TrSpec.state φ).internal (⟨n, τf⟩ : Trace (Cfg Expr State)) := by
     change ⊢@{IProp GF} iprop(⌜φ (τf n).2 (τf n).1⌝)
     rw [hτ]

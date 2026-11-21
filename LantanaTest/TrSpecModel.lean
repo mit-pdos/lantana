@@ -130,6 +130,7 @@ example (σ : State) (tp : ThreadPool Exp) (crashed : ThreadId → Prop) :
         modelInterp [(0, ∅)] 0 ∅ ∅ ∅ 0 tp.length crashed ∗
         ([∗list] j ∈ List.range tp.length,
           (⌜¬crashed j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) ∗
+        Fair.counts (fun (_ : Empty) => some 0) ∗
         (∀ _ : StateInterp Exp State TestGF,
           stateInterp σ tp ==∗ historyInterp [(σ, tp)] 0 σ tp) ∗
         regAuth []) :=
@@ -152,7 +153,7 @@ example (σ : State) (tp : ThreadPool Exp) : ∃ γ : ModelNames × TemporalName
   letI := ModelGS.ofNames (GF := TestGF) γ.1
   letI := TemporalGS.ofNames (Expr := Exp) (State := State) (GF := TestGF) γ.2
   letI : StateInterp Exp State TestGF := ⟨fun _ _ => iprop(True)⟩
-  iintro ⟨-, Hw, HE, -, Hk, HH, HR⟩
+  iintro ⟨-, Hw, HE, -, Hk, -, HH, HR⟩
   ihave Hk := Lantana.Examples.init_threads σ tp $$ Hk
   iframe Hw HE
   have hs : ⊢@{IProp TestGF} stateInterp σ tp := true_intro

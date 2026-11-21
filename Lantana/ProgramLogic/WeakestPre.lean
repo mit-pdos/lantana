@@ -13,15 +13,17 @@ module
 
 public import Iris.BI.Lib.Fixpoint
 public import Lantana.BaseLogic.LaterCredits
+public import Lantana.ProgramLogic.Fairness
 public import Lantana.ProgramLogic.OblForestRules
 public import Lantana.ProgramLogic.Notation
 
 /-! # The liveness weakest precondition `lWP`
 
-`lWP e @ s; i; E {{ Φ }}`, the least fixpoint of `lwp.pre`, whose step is `lwp.step`: its unfolding
-`lwp_unfold`, induction `lwp_ind_strong`, the structural and derived rules, the later-credit rules
-and the proof-mode instances.  Structured as Iris-Lean's `TotalWeakestPre`, with a thread id and
-the rounds of the obligation model in each step; see `docs/program-logic.md`, §2.
+`lWP e @ s; i; E {{ Φ }}`, the least fixpoint of `lwp.pre`, whose step is `lwp.step`, under the
+declared fairness assumptions: its unfolding `lwp_unfold`, induction `lwp_ind_strong`, the
+structural and derived rules, the later-credit rules and the proof-mode instances.  Structured
+as Iris-Lean's `TotalWeakestPre`, with a thread id and the rounds of the obligation model in each
+step; see `docs/program-logic.md`, §2.
 Rocq: `lantana/program_logic/weakestpre.v`.
 -/
 
@@ -48,11 +50,13 @@ section Lwp
 
 variable {Expr State Obs Val Ectx : Type} {GF : BundledGFunctors}
 variable [Λ : Language Expr State Obs Val] [EvContext Expr Ectx] {Idx : Type} [ModelGS Idx GF]
+  [Fairness.Assumptions Idx Expr State]
 variable [Crash Expr State Obs Val] [L : LantanaGS Expr State Obs Val GF]
   [TemporalInterp Expr State GF]
 
-/-- One step of `lWP` for thread `i` running `fill K e₁`, in phases (`docs/program-logic.md`, §2);
-`ν e₂ len efs` holds after a step to `e₂` that forks the threads `efs` from the id `len`. -/
+/-- One step of `lWP` for thread `i` running `fill K e₁`, in phases (`docs/program-logic.md`, §2),
+the progress round at the move of the step under the declared assumptions; `ν e₂ len efs` holds
+after a step to `e₂` that forks the threads `efs` from the id `len`. -/
 @[lantana_alias lwp_step]
 def lwp.step (s : Stuckness) (i : ThreadId) (E : CoPset) (e₁ : Expr)
     (ν : Expr → Nat → List Expr → IProp GF) : IProp GF :=
@@ -64,7 +68,8 @@ def lwp.step (s : Stuckness) (i : ThreadId) (E : CoPset) (e₁ : Expr)
     ⌜s.MaybeReducible (e₁, σ₁)⌝ ∗
     ∀ (obs : List Obs) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
       ⌜primStep (e₁, σ₁) obs (e₂, σ₂, efs)⌝ -∗
-      mprog n tp.length (Cfg.Crashed (tp, σ₁)) (fun _ => .stay) i
+      mprog n tp.length (Cfg.Crashed (tp, σ₁))
+        (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂)) i
         (mphys n (n + 1) tp.length (tp.length + efs.length)
           (Cfg.Crashed (tp, σ₁)) (Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂))
           (|=[n + 1]=>m |={∅,E}=>

@@ -969,6 +969,11 @@ theorem Th.alloc_threads (Ω : Model.Obligations) (tc m : Nat) (crashed : Thread
   rw [Th.active_unfold, Par.kids_unfold, Th.carriers_unfold]
   exact Model.OPreds.thKids_alloc_threads Ω tc m crashed
 
+/-- The counts of the model are the counts of the interface. -/
+theorem Fair.counts_of_ofair (c : Idx → Option Nat) :
+    Model.OFair.counts c ⊢@{IProp GF} Fair.counts c := by
+  rw [Fair.counts_unfold]
+
 /-- `Model.modelInterp_mupd_steps` through the interface. -/
 theorem mupdBase_modelInterp_steps (n : Nat) (γ : ThreadId → Fuel → Fuel)
     (hγ : Model.OWitInvLbMonoFair γ) (δ : Idx → Nat) (P : IProp GF) :

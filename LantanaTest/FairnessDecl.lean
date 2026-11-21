@@ -8,11 +8,12 @@ public import Lantana
 
 /-! Tests for the declared fairness assumptions (`Lantana.ProgramLogic.Fairness`,
 `Lantana.HeapLang.Fairness`): a declaration of HeapLang with one assumption and its law, the
-steps that are never granted, the counters along a run, and the axioms of the main theorems. -/
+steps that are never granted, the counters along a run, HeapLang's rules under the declaration,
+and the axioms of the main theorems. -/
 
 namespace LantanaTest.FairnessDecl
 
-open Lantana Lantana.HeapLang
+open Iris Iris.BI Lantana Lantana.HeapLang
 open Iris.ProgramLogic (Language fill)
 
 /-! A declaration: thread `0`'s `chooseNat` steps are the attempts, granted when the result is
@@ -24,12 +25,9 @@ def zeroGranted : Fairness.FairnessAssumption (Cfg Exp State) where
     c'.1[0]? = some (fill K (.ofVal (.lit (.int n))))
   grant _ c' := ∃ K : List ECtxItem, c'.1[0]? = some (fill K (.ofVal (.lit (.int 0))))
 
-/-- The declaration of the one assumption `zeroGranted`. -/
-local instance zeroGrantedAssumptions : Fairness.Assumptions Unit Exp State :=
-  ⟨fun _ => zeroGranted⟩
-
-local instance zeroGrantedAssumptions_grantsAtChooseNat : GrantsAtChooseNat Unit where
-  granted_chooseNat _ _ _ := fun ⟨K, n, h₁, h₂⟩ _ => ⟨0, K, n, h₁, h₂⟩
+/-- The declaration of the one assumption `zeroGranted`, whose grants are thread `0`'s choices. -/
+local instance zeroGrantedAssumptions : ChoiceAssumptions Unit :=
+  .ofGrantedChooseNat (fun _ => zeroGranted) fun _ _ _ ⟨K, n, h₁, h₂⟩ _ => ⟨0, K, n, h₁, h₂⟩
 
 /-! A load is never granted. -/
 
@@ -58,7 +56,7 @@ example (i : ThreadId) (e : Exp) : NeverGranted (Ectx := List ECtxItem) (Idx := 
 example (τ : Trace (Cfg Exp State)) : Fairness.Assumptions.hold (Idx := Empty) τ :=
   Fairness.Assumptions.hold_empty τ
 
-example : GrantsAtChooseNat Empty := inferInstance
+example : ChoiceAssumptions Empty := inferInstance
 
 /-! A run: thread `0` chooses `0`, then stays a value.  The first step resets the counter, the
 others leave it; the zero function is a counter, and the moves relate it. -/
@@ -113,6 +111,46 @@ example (τ : Trace (Cfg Exp State)) (h : Fairness.Assumptions.hold (Idx := Unit
   have ⟨δ, hδ⟩ := Fairness.Assumptions.exists_counters h
   ⟨δ, fun _ hm _ hFW => Model.FairInvLb.exists_move (Fairness.Assumptions.move_rel hδ hm) hFW⟩
 
+/-! HeapLang's rules under the declaration: a load and a pure step as ever, and `chooseNat` by a
+thread other than `0`, none of whose steps is a granted attempt. -/
+
+theorem neverGranted_chooseNat {i : ThreadId} (hi : i ≠ 0) :
+    NeverGranted (Ectx := List ECtxItem) (Idx := Unit) i (.chooseNat : Exp) := by
+  intro K tp σ₁ _ e₂ σ₂ efs _ _ _ f hmv
+  obtain ⟨⟨K', n, h₁, h₂⟩, -⟩ := Fairness.FairnessAssumption.counterMove_eq_reset_iff.1 hmv
+  have hlt : 0 < tp.length := (List.getElem?_eq_some_iff.mp h₁).1
+  dsimp only at h₁ h₂
+  rw [List.getElem?_append_left (by simpa using hlt), List.getElem?_set_ne hi, h₁] at h₂
+  cases Iris.ProgramLogic.EvContext.fill_inj (Option.some.inj h₂)
+
+section Rules
+
+variable {GF : BundledGFunctors} [ModelGS Unit GF] [HeapGS GF] [TemporalInterp Exp State GF]
+variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : Oids} {o : Fuel}
+
+example (l : Loc) (dq : DFrac) (v : Val) :
+    ⊢@{IProp GF} l{{{ threadExpr i C (.load (.val (.lit (.loc l)))) ∗ stepPre i G R ∗
+          l ↦{dq} some v }}}
+        (Exp.load (.val (.lit (.loc l)))) @ s; i; E
+      l{{{ RET v; threadExpr i C (.val v) ∗ stepPost i G R o ∗ l ↦{dq} some v }}} :=
+  lwp_load l dq v
+
+example (Φ : Val → IProp GF) :
+    threadExpr i C hl(if #true then #1 else #2) ∗ thCarriers i G ∗
+      Obl.fuels G ((1 : Nat) : Measure) ∗ Wit.layers R ∗
+      (threadExpr i C hl(#1) -∗ thCarriers i G -∗ Wit.creds R -∗ £ₒ o -∗
+        |={E}=>m lWP hl(#1) @ s; i; E {{ Φ }})
+      ⊢ lWP hl(if #true then #1 else #2) @ s; i; E {{ Φ }} :=
+  lwp_pure_step 1 _ _ _ Φ trivial (by omega)
+
+example (hi : i ≠ 0) :
+    ⊢@{IProp GF} l{{{ threadExpr i C .chooseNat ∗ stepPre i G R }}} Exp.chooseNat @ s; i; E
+      l{{{ (n : Nat), RET Val.lit (.int n); threadExpr i C (.val (.lit (.int n))) ∗
+        stepPost i G R o }}} :=
+  lwp_chooseNat (neverGranted_chooseNat hi)
+
+end Rules
+
 /-! The axioms of the main theorems. -/
 
 /--
@@ -156,5 +194,23 @@ info: 'Lantana.HeapLang.neverGranted_of_purePrimStep' depends on axioms:
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms Lantana.HeapLang.neverGranted_of_purePrimStep
+
+/--
+info: 'Lantana.lwp_lift_step_gen' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Lantana.lwp_lift_step_gen
+
+/--
+info: 'Lantana.lwp_adequacy_temporal' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Lantana.lwp_adequacy_temporal
+
+/--
+info: 'Lantana.lwp_adequacy_safety' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Lantana.lwp_adequacy_safety
 
 end LantanaTest.FairnessDecl

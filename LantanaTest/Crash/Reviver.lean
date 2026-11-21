@@ -21,7 +21,7 @@ open Ordinals Ordinal Lantana
 open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
 
 section Reviver
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [CrashGS GF]
+variable {GF : BundledGFunctors} [ModelGS Empty GF] [CrashGS GF]
 
 /-- The reviver revives, from any state of the protocol. -/
 theorem reviver_spec (k : Oid) (S : Oids) (kids : Oid → Oids) :

@@ -312,6 +312,7 @@ end Ghost
 
 section Invariant
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+  [ChoiceAssumptions Idx]
 
 /-- The fractions of `curr`: a quarter in the lock invariant, three quarters with the holder. -/
 abbrev q14 : Qp := Qp.quarter
@@ -424,7 +425,7 @@ theorem isFairLockAlive_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp G
 
 /-! ### The tickets when the lock changes -/
 
-omit [HeapGS GF] in
+omit [HeapGS GF] [ChoiceAssumptions Idx] in
 /-- A new ticket taken: the bound `n` grows. -/
 theorem ticketSt_mono_n (γt γo γc : GName) {c n n' : Int} (t : Int) (h : n ≤ n') :
     ticketSt (GF := GF) γt γo γc c n t ⊢ ticketSt γt γo γc c n' t := by
@@ -442,7 +443,7 @@ theorem ticketSt_mono_n (γt γo γc : GName) {c n n' : Int} (t : Int) (h : n �
     ipureintro
     omega
 
-omit [HeapGS GF] in
+omit [HeapGS GF] [ChoiceAssumptions Idx] in
 /-- The ticket `c + 1` is served (its unlock obligation `κu` is discharged): every ticket but
 `c + 2` keeps its state for `c + 1`. -/
 theorem ticketSt_release (γt γo γc : GName) {c n : Int} (κu : Oid) (t : Int) (hc : 0 ≤ c)
@@ -470,7 +471,7 @@ theorem ticketSt_release (γt γo γc : GName) {c n : Int} (κu : Oid) (t : Int)
     ipureintro
     omega
 
-omit [HeapGS GF] in
+omit [HeapGS GF] [ChoiceAssumptions Idx] in
 /-- A ticket waiting with its half of the ticket map is not served: `c + 1 ≤ t`. -/
 theorem ticketSt_waiting (γt γo γc : GName) (c n t : Int) (x : Oid × Layer × Measure) :
     ticketSt (GF := GF) γt γo γc c n t ⊢
@@ -502,7 +503,7 @@ theorem ticketSt_waiting (γt γo γc : GName) (c n t : Int) (x : Oid × Layer �
     ipureintro
     exact h
 
-omit [HeapGS GF] in
+omit [HeapGS GF] [ChoiceAssumptions Idx] in
 /-- A ticket with a recorded unlock obligation is served, or the next one: `t ≤ c + 1`. -/
 theorem ticketSt_obl (γt γo γc : GName) (c n t : Int) (κ : Oid) :
     ticketSt (GF := GF) γt γo γc c n t ⊢ (γo ↪◯MAP[t]{.discard} some κ) -∗
@@ -542,7 +543,7 @@ theorem holderSt_mono_n (γt γo γc : GName) (curr : Loc) (R : IProp GF) {c n :
     ipureintro
     omega
 
-omit [HeapGS GF] in
+omit [HeapGS GF] [ChoiceAssumptions Idx] in
 /-- A new ticket `n + 1` in the map. -/
 theorem tickets_insert (γt γo γc : GName) {c n : Int} (tickets : TMap TicketInfo)
     (v : TicketInfo) (h : get? tickets (n + 1) = none) :
@@ -574,7 +575,7 @@ theorem dom_insert_same {V : Type _} {m : TMap V} {n k : Int}
   rw [LawfulPartialMap.get?_insert_isSome, h t]
   omega
 
-omit [HeapGS GF] in
+omit [HeapGS GF] [ChoiceAssumptions Idx] in
 /-- The states of the tickets do not depend on the values of the ticket map. -/
 theorem tickets_update (γt γo γc : GName) {c n : Int} {tickets : TMap TicketInfo} {k : Int}
     {x : TicketInfo} (hk : get? tickets k = some x) (v : TicketInfo) :
@@ -594,6 +595,7 @@ the fuel (Rocq): a function that terminates without witness induction has layer 
 
 section Specs
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+  [ChoiceAssumptions Idx]
 
 omit [ModelGS Idx GF] [TicketLockG GF] in
 /-- A points-to is a quarter and three quarters. -/
@@ -1079,6 +1081,7 @@ end Specs
 
 section Acquire
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+  [ChoiceAssumptions Idx]
 
 /-- The loop of `acquire`, waiting on `curr` for the ticket `my`. -/
 abbrev loopV (curr : Loc) (my : Int) : Val :=
@@ -1204,14 +1207,14 @@ obligation): `50` per credit of the holder's unlock obligation. -/
 abbrev witMap (G : Oids) (ℓ : Layer) : OidMap (Layer × Measure) :=
   ∅ ∪ (FiniteMap.ofSet (ℓ.succ, (50 : Measure)) G : OidMap (Layer × Measure))
 
-omit [HeapGS GF] [TicketLockG GF] in
+omit [HeapGS GF] [TicketLockG GF] [ChoiceAssumptions Idx] in
 theorem bigSepM_embedMap (G : Oids) (ℓ : Layer) :
     ([∗map] f ↦ lm ∈ embedMap G ℓ, Obl.fuel (GF := GF) f lm.1 lm.2) ⊣⊢
       [∗set] g ∈ G, Obl.fuel g ℓ.succ (50 + 50 * ▽) := by
   rw [embedMap, OidMap.empty_union]
   exact BigSepM.bigSepM_ofSet _ G _
 
-omit [HeapGS GF] [TicketLockG GF] in
+omit [HeapGS GF] [TicketLockG GF] [ChoiceAssumptions Idx] in
 theorem bigSepM_witMap (G : Oids) (ℓ : Layer) :
     ([∗map] f ↦ lm ∈ witMap G ℓ, Obl.fuel (GF := GF) f lm.1 lm.2) ⊣⊢
       [∗set] g ∈ G, Obl.fuel g ℓ.succ 50 := by
@@ -1816,7 +1819,7 @@ def aliveFairLockTrSpec (tl : Val) : TrSpec Exp State GF :=
   fairLockTrSpec tl ∧ₛ
     ∃ₛ (next : Loc) (curr : Loc), ⌜tl = vLock next curr⌝ₛ ∧ₛ □ₛ lockInvAliveTrSpec next curr
 
-variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF] [ChoiceAssumptions Idx]
 
 omit [TicketLockG GF] in
 /-- Dropping the left resource of a separating conjunction. -/

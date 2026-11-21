@@ -46,7 +46,7 @@ theorem gCrash_external_subset {GF : BundledGFunctors} :
         simpa using h) τ h
 
 section Init
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [CrashGS GF]
+variable {GF : BundledGFunctors} [ModelGS Empty GF] [CrashGS GF]
 
 theorem guar_finallyI (k : Oid) :
     ⊢@{IProp GF} finallyI (oblN.@k) k 1 doneOrCrashed ⊨ₜ gCrash := by
@@ -152,7 +152,7 @@ theorem worker_obligations_alloc (N m : Nat) :
   iapply BigSepS.bigSepS_singleton.mpr
   iexact Fk
 
-omit [ModelGS Idx GF] in
+omit [ModelGS Empty GF] in
 /-- The ghost variable of the state splits in two halves. -/
 theorem stVar_halves (b f : Bool) :
     stVar (GF := GF) 1 b f ⊢ stVar (Qp.half 1) b f ∗ stVar (Qp.half 1) b f := by
@@ -171,7 +171,7 @@ theorem liftTerm_of_done (j : ThreadId) (v : Unit) :
 /-- The pool without the reviver: the worker and the killer. -/
 abbrev tpKill (N : Nat) : ThreadPool Exp := [.work N, .kill]
 
-omit [ModelGS Idx GF] in
+omit [ModelGS Empty GF] in
 /-- The state interpretation of an initial configuration: the worker, then threads that are not
 workers. -/
 theorem crashInterp_init (N : Nat) (rest : List Exp)
@@ -296,7 +296,7 @@ theorem adequacy (N : Nat) (τ : Trace (Cfg Exp St)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tpKill N, true)) :
     finishedOrCrashed τ := by
   refine lwp_adequacy_temporal (GF := CrashGF) true (tpKill N) gCrash finishedOrCrashed
-    gCrash_external_subset τ hbeh hfair hpos hinit ?_
+    gCrash_external_subset τ hbeh hfair (Fairness.Assumptions.hold_empty τ) hpos hinit ?_
   intro _ _
   refine ⟨Ordinal.ofNat (1 + 1), ?_⟩
   imod ghost_var_alloc (GF := CrashGF) (true, false) with ⟨%γ, Hγ⟩
@@ -306,7 +306,7 @@ theorem adequacy (N : Nat) (τ : Trace (Cfg Exp St)) (hbeh : isBehavior τ)
   icases stVar_halves true false $$ Hγ with ⟨Hs, Hv⟩
   isplitl [Hs]
   · iapply crashInterp_init N [.kill] (fun j n h => by rcases j with _ | j <;> simp at h) $$ Hs
-  iintro Hc HT
+  iintro Hc HT -
   icases (tlc_split_nat 1 1).mp $$ Hc with ⟨Hc0, Hc1⟩
   ihave HT := init_threads_of_not_crashed (fun j => not_crashed_true _ j) $$ HT
   iapply init N N $$ Hv Hc0 Hc1 HT
@@ -318,7 +318,7 @@ theorem revive_adequacy (N : Nat) (τ : Trace (Cfg Exp St)) (hbeh : isBehavior �
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tpRevive N, true)) :
     finishedOrCrashed τ := by
   refine lwp_adequacy_temporal (GF := CrashGF) true (tpRevive N) gCrash finishedOrCrashed
-    gCrash_external_subset τ hbeh hfair hpos hinit ?_
+    gCrash_external_subset τ hbeh hfair (Fairness.Assumptions.hold_empty τ) hpos hinit ?_
   intro _ _
   refine ⟨Ordinal.ofNat (1 + 1 + 1), ?_⟩
   imod ghost_var_alloc (GF := CrashGF) (true, false) with ⟨%γ, Hγ⟩
@@ -329,7 +329,7 @@ theorem revive_adequacy (N : Nat) (τ : Trace (Cfg Exp St)) (hbeh : isBehavior �
   isplitl [Hs]
   · iapply crashInterp_init N [.kill, .revive]
       (fun j n h => by rcases j with _ | _ | j <;> simp at h) $$ Hs
-  iintro Hc HT
+  iintro Hc HT -
   icases (tlc_split_nat (1 + 1) 1).mp $$ Hc with ⟨Hc, Hc2⟩
   icases (tlc_split_nat 1 1).mp $$ Hc with ⟨Hc0, Hc1⟩
   ihave HT := init_threads_of_not_crashed (fun j => not_crashed_true _ j) $$ HT

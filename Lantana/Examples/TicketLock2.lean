@@ -164,6 +164,7 @@ abbrev half : DFrac := .own (1 : Qp).half
 
 section Invariant
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
+  [ChoiceAssumptions Idx]
 
 /-- The ticket `t`, whose obligation is `κ`: its registration, the witness of `κ` at the layer
 `ℓ + t` for a level `ℓ` the lock has had; and `κ` is discharged if `t` has been served, or `t`
@@ -350,6 +351,7 @@ end Invariant
 
 section Specs
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
+  [ChoiceAssumptions Idx]
 
 @[lantana_alias ticket_lock2.TicketLock_init_spec]
 theorem init_spec : ∃ m : Measure, ∀ (lc : Fuel) (ℓ : Layer) (i : ThreadId) (G : Oids)
@@ -1006,7 +1008,7 @@ def lockTokenTrSpec (tl : Val) : TrSpec Exp State GF :=
     (TrSpec.state (PointsToSat curr half (vInt u)) ∧ₛ TrSpec.true ∧ₛ
       ◇ₛ (TrSpec.state (PointsToSat curr half (vInt (u + 1))) ∧ₛ TrSpec.true))
 
-variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
+variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF] [ChoiceAssumptions Idx]
 
 instance guarOf_ticketEntry (γt γc : GName) (curr : Loc) (R : IProp GF) (c n t : Int)
     (κ : Oid) : GuarOf (ticketEntry γt γc curr R c n t κ) (ticketEntryTrSpec curr c n t) := by
@@ -1120,6 +1122,7 @@ end Traces
 
 section CastGuarantee
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
+  [ChoiceAssumptions Idx]
 
 /-- The lock's guarantee, cast to its trace property (Rocq `is_fair_lock_starvation_free`). -/
 @[lantana_alias ticket_lock2.is_fair_lock_starvation_free]

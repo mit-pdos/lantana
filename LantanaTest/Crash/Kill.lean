@@ -76,7 +76,7 @@ theorem HangsBelow.covered {k : Oid} {S : Oids} {kids : Oid → Oids} (h : Hangs
 /-! ## The shared invariant -/
 
 section Inv
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [CrashGS GF]
+variable {GF : BundledGFunctors} [ModelGS Empty GF] [CrashGS GF]
 
 /-- The worker's obligations while it runs: its node holding `k`, and for each obligation of `S`
 its finally and its children. -/
@@ -124,7 +124,7 @@ end
 /-! ## The killer -/
 
 section Killer
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [CrashGS GF]
+variable {GF : BundledGFunctors} [ModelGS Empty GF] [CrashGS GF]
 
 omit [CrashGS GF] in
 /-- Half of the assignment of `j` closes its invariant as it was. -/

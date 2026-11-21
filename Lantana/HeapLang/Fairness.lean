@@ -9,8 +9,9 @@ public import Lantana.HeapLang.Instances
 
 /-! # Declared fairness assumptions of HeapLang
 
-`GrantsAtChooseNat`, the law of a declaration of HeapLang: a granted attempt turns some thread's
-`chooseNat` into a number.  Under it, a base step of another redex is never granted
+`ChoiceAssumptions`, the fairness assumptions that a program of HeapLang declares: a granted
+attempt turns some thread's `chooseNat` into a number, which gives the stutter law
+(`ChoiceAssumptions.ofGrantedChooseNat`).  Under it, a base step of another redex is never granted
 (`move_ne_reset_of_baseStep`), nor is a pure step (`neverGranted_of_purePrimStep`).
 See `docs/fairness.md`.
 -/
@@ -22,16 +23,34 @@ namespace Lantana.HeapLang
 open Iris.ProgramLogic
 open Iris.ProgramLogic.PrimStep (primStep)
 
-/-- A granted attempt of a declared assumption turns some thread's `chooseNat` into a number. -/
-class GrantsAtChooseNat (Idx : Type) [Fairness.Assumptions Idx Exp State] : Prop where
-  granted_chooseNat : ∀ (f : Idx) (c c' : Cfg Exp State),
-    (Fairness.Assumptions.get f).attempt c c' → (Fairness.Assumptions.get f).grant c c' →
+/-- The fairness assumptions that a program of HeapLang declares: a granted attempt turns some
+thread's `chooseNat` into a number. -/
+class ChoiceAssumptions (Idx : Type) extends Fairness.Assumptions Idx Exp State where
+  granted_chooseNat : ∀ (f : Idx) (c c' : Cfg Exp State), (get f).attempt c c' →
+    (get f).grant c c' →
     ∃ (j : ThreadId) (K : List ECtxItem) (n : Nat), c.1[j]? = some (fill K .chooseNat) ∧
       c'.1[j]? = some (fill K (.ofVal (.lit (.int n))))
 
-instance : GrantsAtChooseNat Empty := ⟨nofun⟩
+/-- A declaration of HeapLang from its assumptions and their law alone: since `chooseNat` is not
+a number, a stutter is not a granted attempt. -/
+abbrev ChoiceAssumptions.ofGrantedChooseNat {Idx : Type}
+    (get : Idx → Fairness.FairnessAssumption (Cfg Exp State))
+    (granted_chooseNat : ∀ (f : Idx) (c c' : Cfg Exp State), (get f).attempt c c' →
+      (get f).grant c c' →
+      ∃ (j : ThreadId) (K : List ECtxItem) (n : Nat), c.1[j]? = some (fill K .chooseNat) ∧
+        c'.1[j]? = some (fill K (.ofVal (.lit (.int n))))) :
+    ChoiceAssumptions Idx where
+  get := get
+  stutter_ungranted f c := fun ⟨ha, hg⟩ =>
+    have ⟨_, _, _, h₁, h₂⟩ := granted_chooseNat f c c ha hg
+    nomatch EvContext.fill_inj (Option.some.inj (h₁.symm.trans h₂))
+  granted_chooseNat := granted_chooseNat
 
-variable {Idx : Type} [Fairness.Assumptions Idx Exp State] [GrantsAtChooseNat Idx]
+instance : ChoiceAssumptions Empty where
+  toAssumptions := inferInstance
+  granted_chooseNat := nofun
+
+variable {Idx : Type} [ChoiceAssumptions Idx]
 
 /-- A granted attempt at a step of thread `i` turns thread `i`'s `chooseNat` into a number. -/
 private theorem exists_chooseNat_of_move {tp : ThreadPool Exp} {i : ThreadId} {σ₁ σ₂ : State}
@@ -39,7 +58,7 @@ private theorem exists_chooseNat_of_move {tp : ThreadPool Exp} {i : ThreadId} {�
     (hmv : Fairness.Assumptions.move (tp, σ₁) (tp.set i e ++ efs, σ₂) f = .reset) :
     ∃ K : List ECtxItem, tp[i]? = some (fill K .chooseNat) := by
   obtain ⟨ha, hg⟩ := Fairness.FairnessAssumption.counterMove_eq_reset_iff.1 hmv
-  obtain ⟨j, K, n, h₁, h₂⟩ := GrantsAtChooseNat.granted_chooseNat f _ _ ha hg
+  obtain ⟨j, K, n, h₁, h₂⟩ := ChoiceAssumptions.granted_chooseNat f _ _ ha hg
   by_cases hji : j = i
   · exact ⟨K, hji ▸ h₁⟩
   · have hlt : j < tp.length := (List.getElem?_eq_some_iff.mp h₁).1
