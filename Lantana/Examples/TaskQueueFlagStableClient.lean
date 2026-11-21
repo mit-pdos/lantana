@@ -522,7 +522,7 @@ theorem taskQueueClient_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior
     rMain 0 τ ∧ rQueue τ := by
   refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 (gMain 0) (rMain 0 ∧ₜ rQueue)
     (gMain_external_subset 0) τ hbeh hfair hpos hinit ?_
-  intro _ _ _
+  intro _ _
   refine ⟨2, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
@@ -547,7 +547,7 @@ theorem taskQueueClient_safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isB
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     safetyIris 0 (fun _ v => v = v1) τ := by
   refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 0 _ τ hbeh hfair hpos hinit (by decide) ?_
-  intro _ _ _
+  intro _ _
   refine ⟨2, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }

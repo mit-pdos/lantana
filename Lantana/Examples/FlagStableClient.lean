@@ -333,7 +333,7 @@ theorem flagClient_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
   refine lwp_adequacy_temporal
     (GF := ExGF) σ0 tp0 gClient rClient gClient_external_subset τ hbeh hfair
     hpos hinit ?_
-  intro _ _ _
+  intro _ _
   refine ⟨4, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hl, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
@@ -363,7 +363,7 @@ theorem flagClient_safety_of (j : ThreadId) (hj : j < tp0.length) (Φ : ThreadId
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     safetyIris j Φ τ := by
   refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 j Φ τ hbeh hfair hpos hinit hj ?_
-  intro _ _ _
+  intro _ _
   refine ⟨4, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hl, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }

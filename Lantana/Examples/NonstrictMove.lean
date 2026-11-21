@@ -129,12 +129,12 @@ theorem guar_mainRes {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [Heap
 /-- With the non-strict move, the loop is verified with a commitment that is never kept: in
 every fair behavior from the initial configuration, eventually `False`. -/
 @[lantana_alias nonstrict_move_unsound]
-theorem unsound (hns : ∀ {Idx : Type} [ModelGS Idx ExGF] [HeapGS ExGF], OblMoveNonstrict ExGF)
+theorem unsound (hns : ∀ [ModelGS Empty ExGF] [HeapGS ExGF], OblMoveNonstrict ExGF)
     (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ) (hfair : fairScheduling τ) (hpos : τ.pos = 0)
     (hinit : τ.seq 0 = (tp0, σ0)) : False := by
   refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 gMain ⌜False⌝ₜ gMain_false τ hbeh hfair
     hpos hinit ?_
-  intro _ _ _
+  intro _ _
   refine ⟨2, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
@@ -216,7 +216,7 @@ theorem loopRun_fair : fairScheduling loopRun := by
 /-- **The non-strict move is unsound**: assuming it, the fair run of the loop satisfies
 "eventually `False`". -/
 @[lantana_alias nonstrict_move_absurd]
-theorem absurd (hns : ∀ {Idx : Type} [ModelGS Idx ExGF] [HeapGS ExGF], OblMoveNonstrict ExGF) :
+theorem absurd (hns : ∀ [ModelGS Empty ExGF] [HeapGS ExGF], OblMoveNonstrict ExGF) :
     False :=
   unsound hns loopRun loopRun_behavior loopRun_fair rfl rfl
 

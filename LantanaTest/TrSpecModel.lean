@@ -167,7 +167,7 @@ section
 variable (τ : Trace (Cfg Exp State))
 
 example (G : TrSpec Exp State TestGF)
-    (h : ∀ {Idx : Type} [ModelGS Idx TestGF] [TemporalGS Exp State TestGF], ⊢ G.internal τ) :
+    (h : ∀ [ModelGS Empty TestGF] [TemporalGS Exp State TestGF], ⊢ G.internal τ) :
     G.external τ :=
   TrSpec.valid_ext G τ h
 

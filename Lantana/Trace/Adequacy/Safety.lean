@@ -129,7 +129,7 @@ theorem lwp_adequacy_safety [Crash Expr State Obs Val] {GF : BundledGFunctors}
     (σ : State) (tp : ThreadPool Expr) (j : ThreadId) (Φ : ThreadId → Val → Prop)
     (τ : Trace (Cfg Expr State)) (hbeh : isBehavior τ) (hfair : fairScheduling τ) (hpos : τ.pos = 0)
     (hinit : τ.seq 0 = (tp, σ)) (hj : j < tp.length)
-    (hwp : ∀ {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF],
+    (hwp : ∀ [ModelGS Idx GF] [TemporalGS Expr State GF],
       ∃ c : Fuel, ⊢@{IProp GF} |={⊤}=>
         ∃ (SI : StateInterp Expr State GF) (forkPost : ThreadId → Val → IProp GF)
           (Ψ : ThreadId → Val → IProp GF),

@@ -586,13 +586,13 @@ abbrev σ0 : State := ⟨∅⟩
 /-- **The paradox**: with the no-credit rule, in every fair behavior from the initial
 configuration, eventually `False`. -/
 @[lantana_alias loop_paradox]
-theorem loop_paradox (hnolc : ∀ {Idx : Type} [ModelGS Idx ExGF] [HeapGS ExGF], LwpNoLc ExGF)
+theorem loop_paradox (hnolc : ∀ [ModelGS Empty ExGF] [HeapGS ExGF], LwpNoLc ExGF)
     (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ) (hfair : fairScheduling τ) (hpos : τ.pos = 0)
     (hinit : τ.seq 0 = (tp0, σ0)) : rMain τ := by
   refine lwp_adequacy_temporal
     (GF := ExGF) σ0 tp0 gMain rMain gMain_external_subset τ hbeh hfair hpos
     hinit ?_
-  intro _ _ _
+  intro _ _
   refine ⟨Ordinals.Ordinal.ofNat 10, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
@@ -676,8 +676,7 @@ theorem loopRun_fair : fairScheduling loopRun := by
 /-- **The no-credit rule is unsound**: assuming it, `loop_paradox` gives "eventually `False`" on
 the fair run of the loops. -/
 @[lantana_alias no_lc_absurd]
-theorem no_lc_absurd
-    (hnolc : ∀ {Idx : Type} [ModelGS Idx ExGF] [HeapGS ExGF], LwpNoLc ExGF) : False := by
+theorem no_lc_absurd (hnolc : ∀ [ModelGS Empty ExGF] [HeapGS ExGF], LwpNoLc ExGF) : False := by
   obtain ⟨⟨_, _, hF, _⟩, _⟩ := loop_paradox hnolc loopRun loopRun_behavior loopRun_fair rfl rfl
   exact hF
 

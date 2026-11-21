@@ -41,7 +41,7 @@ variable {Expr State : Type} {GF : BundledGFunctors}
 @[lantana_alias trSpec_valid_ext]
 theorem valid_ext {Idx : Type} [TemporalGpreS Idx Expr State GF] (G : TrSpec Expr State GF)
     (τ : Trace (Cfg Expr State))
-    (hG : ∀ {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF], ⊢ G.internal τ) :
+    (hG : ∀ [ModelGS Idx GF] [TemporalGS Expr State GF], ⊢ G.internal τ) :
     G.external τ := by
   obtain ⟨γ, hγ⟩ := iPropSat.sat_alloc
     (adequacy_alloc_names (GF := GF) (τ.seq τ.pos).2 (τ.seq τ.pos).1 fun _ => False)
@@ -68,7 +68,7 @@ theorem always_elim_not_le {Idx : Type} [TemporalGpreS Idx Expr State GF]
     ¬ ((□ₛ ⌜False⌝ₛ) ⊑ₛ (⌜False⌝ₛ : TrSpec Expr State GF)) := by
   intro hle
   refine valid_ext (⌜False⌝ₛ : TrSpec Expr State GF) τ ?_
-  intro _ _ _
+  intro _ _
   change ⊢ iprop(⌜False⌝)
   have hle' : (□ₛ (⌜False⌝ₛ : TrSpec Expr State GF)).internal τ ⊢ iprop(⌜False⌝) := hle τ
   iloeb as IH
