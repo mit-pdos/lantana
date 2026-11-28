@@ -82,7 +82,8 @@ theorem counter_le_of_ungranted {τ : Trace (Cfg Expr State)} {δ : Idx → Nat 
 /-- The declaration with no assumption. -/
 instance : Fairness.Assumptions Empty Expr State := ⟨nofun, nofun⟩
 
-theorem hold_empty (τ : Trace (Cfg Expr State)) : hold (Idx := Empty) τ := nofun
+theorem hold_empty [Fairness.Assumptions Empty Expr State] (τ : Trace (Cfg Expr State)) :
+    hold (Idx := Empty) τ := nofun
 
 end Fairness.Assumptions
 
@@ -100,7 +101,7 @@ def NeverGranted (i : ThreadId) (e₁ : Expr) : Prop :=
     Fairness.Assumptions.Ungranted (Idx := Idx) (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂)
 
 /-- With no declared assumption, no step is a granted attempt. -/
-theorem NeverGranted.of_empty (i : ThreadId) (e₁ : Expr) :
+theorem NeverGranted.of_empty [Fairness.Assumptions Empty Expr State] (i : ThreadId) (e₁ : Expr) :
     NeverGranted (Ectx := Ectx) (Idx := Empty) i e₁ :=
   fun _ _ _ _ _ _ _ _ _ _ f => f.elim
 

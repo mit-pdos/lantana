@@ -13,7 +13,7 @@ paper or in the Rocq development.
 |---|---|
 | `Temporal/Fairness/FairnessAssumption.lean` | `FairnessAssumption`, its counter, `CounterMove` and `GrantsOnly` (`docs/temporal.md`, §3.3) |
 | `ProgramLogic/Fairness.lean` | the declaration `Fairness.Assumptions`, `hold`, the move of a step, `Ungranted`, `NeverGranted` |
-| `HeapLang/Fairness.lean` | HeapLang's declarations, `ChoiceAssumptions`, and its steps that grant nothing |
+| `HeapLang/Fairness.lean` | HeapLang's declarations, `FairChoices`, the moves of a `chooseNat` step, and the steps that grant nothing |
 | `BaseLogic/FairWitness.lean` | the pure model: `FairWitness`, `FairWitnesses.Move`, `FairWitnesses.Extends`, `FairInvLb` |
 | `BaseLogic/Model/OFair.lean` | the ghost state: the counts, the witnesses, the invariant `ofair`, the induction package |
 | `BaseLogic/Model/MUpd.lean`, `Model/OPreds.lean` | the rounds that allocate and move fairness witnesses |
@@ -48,9 +48,30 @@ statements do not mention it), since the model records which assumption a witnes
 The law `stutter_ungranted` and the side condition of §4 come from one requirement, the limit
 of this design (§7): **a granted attempt is a step that some thread's proof takes.**
 
-A HeapLang program declares its assumptions through `ChoiceAssumptions Idx`, which adds that a
-granted attempt turns some thread's `chooseNat` into a number
-(`ChoiceAssumptions.ofGrantedChooseNat` builds an instance from the assumptions and this law).
+A HeapLang program declares its assumptions as data, its *fair choices*:
+
+```lean
+structure FairChoice where
+  thread : ThreadId
+  granted : Nat → Prop
+
+class FairChoices (Idx : Type) where
+  choice : Idx → FairChoice
+```
+
+The attempts of a fair choice are the `chooseNat` steps of `thread`, granted when the result
+satisfies `granted`.  Its action `FairChoice.action` is enabled where the thread is at a
+`chooseNat` and granted when that step returns a granted result, and the declared assumptions
+are derived by the strong recipe, `get f := (choice f).action.strong`
+(`FairChoices.toAssumptions`): they hold exactly when every choice is strongly fair
+(`FairChoices.hold_iff_strongFair`).  A stutter is not a granted attempt since `chooseNat` is
+not a number.  `FairChoices Empty` declares no choice.
+
+So HeapLang has two declarations at `Idx := Empty`, the generic one and the one derived from
+`FairChoices Empty`, which are different terms.  The lemmas at `Empty`
+(`Fairness.Assumptions.hold_empty`, `NeverGranted.of_empty`) take the declaration as an instance
+argument and serve both; at `Exp` and `State` resolution finds the derived one, every HeapLang
+rule being stated over it (`FairChoices.toAssumptions` has a high priority).
 
 ## 2. Counting the grants
 
@@ -175,9 +196,21 @@ the counts.
 
 In HeapLang a base step of a redex other than `chooseNat` grants nothing
 (`move_ne_reset_of_baseStep`), nor does a pure step (`neverGranted_of_purePrimStep`), so the
-primitive laws keep their statements; `lwp_chooseNat` takes the hypothesis
-`NeverGranted i .chooseNat`, for a thread whose choices no assumption is about, and
-`lwp_heap_step_gen` is the general step that takes the counts and the witnesses.
+primitive laws keep their statements.  The moves of a `chooseNat` step of thread `i` that returns
+`n` satisfy `FairChoices.MovesAt i n` (`FairChoices.movesAt_move`): a fair choice of `i` is
+reset if `n` grants it and drops otherwise, and no fair choice of another thread is granted
+(`MovesAt.grantsOnly`).  The rules of `chooseNat`:
+
+- `lwp_chooseNat`, by a thread with no fair choice (`∀ f, (choice f).thread ≠ i`);
+- `lwp_chooseNat_fair`, by the thread of the fair choice `f`, its only one, with `Fair.count f e`
+  and a witness `Fair.wit k f e`: the result grants `f` and the count becomes `e + 1`, or it does
+  not and the witness gets `Fair.cred k 1`;
+- `lwp_chooseNat_count`, the same with the count alone;
+- `lwp_chooseNat_gen`, by a thread with any number of fair choices, with their counts `c` and
+  witnesses `Rf`: it gives back `∃ mv, ⌜FairChoices.MovesAt i n mv⌝` with the counts and the
+  outcomes of the step rule.
+
+The first three are derived from the last.
 
 ## 5. Adequacy
 
@@ -203,15 +236,15 @@ attempt returns the count incremented; a refused one returns it unchanged with
 credit pays the next lap through `Fair.fuels_decr`.  After the grant the next wait starts with
 a new witness at the new count.
 
-`Lantana/Examples/Coin.lean` is this case.  The coin of thread `0` (`coin`) is enabled where
-the thread is at a `chooseNat` and granted when that step returns `0`; the program declares its
-strong fairness (`coinAssumptions`).  `lwp_flip` is the rule of a flip: with `Fair.count () e`
-and a witness at `e`, the result is `0` and the count is `e + 1`, or the count is `e` and the
-witness has a credit.  `waitZero` flips until `0`; `waitZero_spec` takes the count `e` and
-returns `e + 1`, by `Fair.fuels_ind` with four units of fuel per lap for each obligation of the
-thread's bill.  The writer of the flag's client (`Examples/FlagClient.lean`) waits twice before
-it sets the flag, and `Coin.adequacy` concludes the client's property on every behavior that is
-fairly scheduled and on which the coin is strongly fair (`coin.strongFair`).
+`Lantana/Examples/Coin.lean` is this case.  The program declares one fair choice
+(`coinChoices`), thread `0`'s `chooseNat`, granted when it returns `0`; `coin` is its action.
+A flip is `lwp_chooseNat_fair`: with `Fair.count () e` and a witness at `e`, the result is `0`
+and the count is `e + 1`, or the count is `e` and the witness has a credit.  `waitZero` flips
+until `0`; `waitZero_spec` takes the count `e` and returns `e + 1`, by `Fair.fuels_ind` with four
+units of fuel per lap for each obligation of the thread's bill.  The writer of the flag's client
+(`Examples/FlagClient.lean`) waits twice before it sets the flag, and `Coin.adequacy` concludes
+the client's property on every behavior that is fairly scheduled and on which the coin is
+strongly fair (`coin.strongFair`).
 
 **A grant that is another thread's step.**  The count sits in an ordinary invariant of the
 user, `inv N (∃ e, Fair.count f e ∗ R e)`, as the assignment of an obligation sits in an

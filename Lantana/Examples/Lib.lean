@@ -84,7 +84,7 @@ end GhostMap
 /-! ## Terminating on a `finallyI` -/
 
 section Terminate
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ChoiceAssumptions Idx]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 /-- Discharging a `finallyI` on the thread's final value, with a later credit from an earlier
 step: the thread then has no children and terminates with its running handle. -/

@@ -58,7 +58,7 @@ def nondet : Val :=
 /-! ## Specifications -/
 
 section Specs
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ChoiceAssumptions Idx]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 /-- The layer grows with the nested `wait`s: `nest x n` needs fuel at layer `n`, the witness
 layer of its flag `x`, whose obligation `k` is a child of the running thread. -/
@@ -215,11 +215,11 @@ theorem nest_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (x : Loc) (
       exact hk
     · iexact Hflag
 
-/-- `nondet` terminates with `1`, by a thread whose `chooseNat` grants nothing; the layer of
-`nest` depends on the chosen `n`, so the caller's fuel is at layer `ω`. -/
+/-- `nondet` terminates with `1`, by a thread with no fair choice; the layer of `nest` depends
+on the chosen `n`, so the caller's fuel is at layer `ω`. -/
 @[lantana_alias Nondet_nondet_spec]
 theorem nondet_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : Oids) (C : List ECtxItem),
-    NeverGranted (Idx := Idx) i (.chooseNat : Exp) →
+    (∀ f : Idx, (FairChoices.choice f).thread ≠ i) →
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&nondet) #()) ∗ thKids i G ∗ thCarriers i G ∗
           ([∗set] g ∈ G, Obl.fuel g ω μ) }}}
         hl(v(&nondet) #()) @ i
@@ -227,7 +227,7 @@ theorem nondet_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : Oids) (C : List 
   obtain ⟨μfi, hfi⟩ := Flag.init_thread_spec (GF := GF)
   obtain ⟨μfw, hfw⟩ := Flag.wait_spec (GF := GF)
   obtain ⟨μnn, hnn⟩ := nest_spec (GF := GF)
-  refine ⟨100 + μfi + μfw + μnn, fun i G C hng => ?_⟩
+  refine ⟨100 + μfi + μfw + μnn, fun i G C hi => ?_⟩
   iintro %Φ !> ⟨HT, HK, HG, HF⟩ HΦ
   icases (Obl.fuel_add_set G _ _ _).mp $$ HF with ⟨HF, Hnn⟩
   icases (Obl.fuel_add_set G _ _ _).mp $$ HF with ⟨HF, Hfw⟩
@@ -238,7 +238,7 @@ theorem nondet_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : Oids) (C : List 
   lwp_expr_simp
   lwp_bind Exp.chooseNat HT
   icases Obl.fuels_add 1 98 G $$ HF with ⟨HF1, HF⟩
-  iapply lwp_chooseNat (o := 0) (G := G) (R := ∅) hng $$ [HT HG HF1]
+  iapply lwp_chooseNat (o := 0) (G := G) (R := ∅) hi $$ [HT HG HF1]
   · iframe HT
     iapply stepPre_nil $$ HG HF1
   iintro %n ⟨HT, ⟨-, HG, -⟩⟩

@@ -56,7 +56,7 @@ open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 later credits, yet yields a witness credit for each obligation of `R` that is not discharged. -/
 @[lantana_alias lantanaGS_no_lc]
 class LwpNoLc (GF : BundledGFunctors) {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
-    [ChoiceAssumptions Idx] : Prop where
+    [FairChoices Idx] : Prop where
   lwp_pure_step_no_lc (s : Stuckness) (i : ThreadId) (E E' : CoPset) (e₁ e₂ : Exp) (φ : Prop)
     (Φ : Val → IProp GF) : PureExec φ 1 e₁ e₂ → φ →
     (|={E,E'}=> ∃ R : Oids, Wit.layers R ∗
@@ -176,7 +176,7 @@ theorem untilN_subset : (↑untilN : CoPset) ⊆ ⊤ \ ↑invN := by
 
 section Invariant
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ParadoxG GF]
-  [ChoiceAssumptions Idx]
+  [FairChoices Idx]
 
 /-- The index `a` is registered with the obligation `k` (Rocq `a ↪[rm]□ k`). -/
 abbrev mapElem (rm : GName) (a : Nat) (k : Oid) : IProp GF := rm ↪◯MAP[a]{.discard} k
@@ -243,7 +243,7 @@ end Invariant
 
 section Specs
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ParadoxG GF]
-  [ChoiceAssumptions Idx]
+  [FairChoices Idx]
 
 /-- Thread `1` pays its steps with the fuel of its obligation `ck` of index `n`; in each
 iteration it registers the next obligation, with ten later credits, and discharges `ck`. -/
@@ -569,7 +569,7 @@ def gMain : TrSpec Exp State GF :=
 theorem gMain_external_subset : (gMain (GF := GF)).external ⊆ rMain :=
   fun _ ⟨h₁, h₂, _⟩ => ⟨h₁, h₂⟩
 
-variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ParadoxG GF] [ChoiceAssumptions Idx]
+variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ParadoxG GF] [FairChoices Idx]
 
 @[lantana_alias paradox.guar_Φ_P]
 theorem guar_mainRes : ⊢@{IProp GF} mainRes ⊨ₜ gMain := by

@@ -128,7 +128,7 @@ end GhostVar
 
 section Invariant
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [HandoffG GF]
-  [ChoiceAssumptions Idx]
+  [FairChoices Idx]
 
 /-- A task `f a` that discharges the obligations `K`. It receives the node and the bill `G` of
 the running thread, with fuel at layer `ℓt` for each obligation of the bill, and gives both
@@ -250,7 +250,7 @@ end Invariant
 
 section Specs
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [HandoffG GF]
-  [ChoiceAssumptions Idx]
+  [FairChoices Idx]
 
 /-- Sending a task: its obligations `K` move from their parent `p` into a new container below
 the receiver's inbox, each paying one unit of fuel at the layer `ℓ` above the task's. -/

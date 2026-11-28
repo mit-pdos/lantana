@@ -8,18 +8,17 @@ public import Lantana.Examples.FlagClient
 
 /-! # A thread that waits for a fair coin
 
-The coin of thread `0` (`coin`: a `chooseNat`, granted when it returns `0`) is the program's one
-fairness assumption (`coinAssumptions`).  `lwp_flip` is the rule of a flip, `waitZero` flips until
-`0` (`waitZero_spec`), and the client of the flag whose writer waits for `0` twice before it sets
-the flag satisfies `FlagClient.rClient` under fair scheduling and the coin's strong fairness
-(`adequacy`).  See `docs/fairness.md`. -/
+The program's one fair choice (`coinChoices`) is thread `0`'s `chooseNat`, granted when it
+returns `0`; `coin` is its action.  `waitZero` flips until `0` (`waitZero_spec`), and the client
+of the flag whose writer waits for `0` twice before it sets the flag satisfies
+`FlagClient.rClient` under fair scheduling and the coin's strong fairness (`adequacy`).
+See `docs/fairness.md`. -/
 
 @[expose] public noncomputable section
 
 namespace Lantana.Examples.Coin
 
 open Iris Iris.BI Iris.Std Lantana Lantana.HeapLang Lantana.Language
-open Iris.ProgramLogic (fill EctxLanguage EvContext)
 open Lantana.Examples.Flag (flagTk isFlag v0 v1)
 open Lantana.Examples.FlagClient (xLoc xVal reader vUnit writerReturnN clientRes clientPost
   rClient gClient σ0)
@@ -27,38 +26,11 @@ open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## The coin -/
 
-/-- The coin of thread `0`: enabled where the thread is at a `chooseNat`, granted when that
-step returns `0`. -/
-def coin : Fairness.Action (Cfg Exp State) where
-  enabled c := ∃ K, c.1[0]? = some (fill K .chooseNat)
-  grant c c' := ∃ K, c.1[0]? = some (fill K .chooseNat) ∧
-    c'.1[0]? = some (fill K (.ofVal (.lit (.int 0))))
+/-- The program's fair choice: thread `0`'s `chooseNat`, granted when it returns `0`. -/
+local instance coinChoices : FairChoices Unit := ⟨fun _ => ⟨0, (· = 0)⟩⟩
 
-/-- The program's fairness assumptions: the strong fairness of the coin. -/
-local instance coinAssumptions : ChoiceAssumptions Unit :=
-  .ofGrantedChooseNat (fun _ => coin.strong) fun _ _ _ _ ⟨K, h₁, h₂⟩ => ⟨0, K, 0, h₁, h₂⟩
-
-/-- A flip of thread `0` is an attempt of the coin, granted when it returns `0`. -/
-theorem move_flip {tp : ThreadPool Exp} {K : List ECtxItem} {σ₁ σ₂ : State} (n : Nat)
-    (hi : tp[0]? = some (fill K .chooseNat)) :
-    Fairness.Assumptions.move (tp, σ₁) (tp.set 0 (fill K (.val (.lit (.int n)))), σ₂) () =
-      if n = 0 then .reset else .drop := by
-  have hlt : 0 < tp.length := (List.getElem?_eq_some_iff.mp hi).1
-  have hset : (tp.set 0 (fill K (.val (.lit (.int n)))))[0]? =
-      some (fill K (.val (.lit (.int n)))) := by
-    simp [hlt]
-  split
-  · subst n
-    exact Fairness.FairnessAssumption.counterMove_eq_reset_iff.2 ⟨⟨K, hi⟩, K, hi, hset⟩
-  · next hn =>
-    refine Fairness.FairnessAssumption.counterMove_eq_drop_iff.2 ⟨⟨K, hi⟩, ?_⟩
-    rintro ⟨K', hK', h₀⟩
-    obtain rfl : K' = K := ctx_eq_of_primStep
-      (EctxLanguage.primStep_of_baseStep (obs := []) (BaseStep.chooseNatS 0 σ₁)) hK' hi
-    have h := EvContext.fill_inj (Option.some.inj (hset.symm.trans h₀))
-    simp only [Exp.ofVal, Exp.val.injEq, Val.lit.injEq, BaseLit.int.injEq,
-      Int.natCast_eq_zero] at h
-    exact hn h
+/-- The coin: enabled where thread `0` is at a `chooseNat`, granted when that step returns `0`. -/
+def coin : Fairness.Action (Cfg Exp State) := (FairChoices.choice ()).action
 
 /-! ## The program -/
 
@@ -73,63 +45,6 @@ def writer : Val :=
 
 section Specs
 variable {GF : BundledGFunctors} [ModelGS Unit GF] [HeapGS GF]
-variable {s : Stuckness} {E : CoPset} {C : List ECtxItem} {G R : Oids} {o : Fuel}
-
-/-- A flip by thread `0` with the count `e` of the coin and a witness `k` of the coin allocated
-at `e`: at `0` the count goes up, otherwise the witness gets a credit. -/
-theorem lwp_flip {e : Nat} {k : FairWitnessId} :
-    ⊢@{IProp GF} l{{{ threadExpr 0 C .chooseNat ∗ stepPre 0 G R ∗ Fair.count () e ∗
-          Fair.wit k () e }}}
-        Exp.chooseNat @ s; 0; E
-      l{{{ (n : Nat), RET Val.lit (.int n); threadExpr 0 C (.val (.lit (.int n))) ∗
-        stepPost 0 G R o ∗
-        (⌜n = 0⌝ ∗ Fair.count () (e + 1) ∨ ⌜n ≠ 0⌝ ∗ Fair.count () e ∗ Fair.cred k 1) }}} := by
-  iintro %Φ !> ⟨HT, Hpre, Hc, #Hw⟩ HΦ
-  ihave Hc := (Fair.counts_singleton (GF := GF) () e).2 $$ Hc
-  iapply lwp_heap_step_gen (o := o) rfl (insert ∅ () e) {k}
-    (fun v mv => ∃ n : Nat, v = .lit (.int n) ∧ mv () = if n = 0 then .reset else .drop)
-    (fun K tp σ₁ v σ₂ hi hb => by
-      cases hb with
-      | chooseNatS n => exact ⟨n, rfl, move_flip n hi⟩)
-    (fun _ _ _ => Fair.grantsOnly_singleton_iff.2 fun _ _ => Subsingleton.elim _ _)
-    iprop(emp) (fun _ => iprop(emp))
-  · intro σ₁
-    iintro ⟨Hh, -⟩
-    isplitr
-    · ipureintro
-      exact ⟨[], _, _, _, .chooseNatS 0 σ₁⟩
-    iintro %e₂ %σ₂ %efs %hs
-    cases hs
-    next n =>
-    imodintro
-    isplitr
-    · ipureintro; trivial
-    iexists .lit (.int n)
-    isplitr
-    · ipureintro; trivial
-    iframe Hh
-  iframe HT Hpre Hc
-  isplitr
-  · iapply Fair.witnesses_singleton $$ Hw
-  isplitr
-  · iempintro
-  iintro %v %mv %⟨n, rfl, hmv⟩ ⟨HT, Hpost, Hc, HO, -⟩
-  icases (Fair.counts_singleton_grants (GF := GF) mv () e).1 $$ Hc with Hc
-  icases Fair.outcomes_singleton mv k () e $$ Hw HO with HO
-  rw [hmv]
-  iapply HΦ $$ %n
-  iframe HT Hpost
-  by_cases hn : n = 0
-  · subst hn
-    simp only [↓reduceIte, Fairness.FairnessAssumption.CounterMove.grants_reset]
-    ileft
-    iframe Hc
-  · simp only [hn, ↓reduceIte, Fairness.FairnessAssumption.CounterMove.grants_drop, Nat.add_zero]
-    iright
-    icases Fair.count_outcome_drop () e k $$ [$Hc $HO] with ⟨Hc, Hcr⟩
-    iframe Hc Hcr
-    ipureintro
-    exact hn
 
 /-- `waitZero` by thread `0`, with the count `e` of the coin and fuel `μ` of each obligation of
 its bill: it returns with the count `e + 1`. -/
@@ -164,14 +79,15 @@ theorem waitZero_spec : ∃ μ : Measure, ∀ (lc : Fuel) (G : Oids) (ℓ : Laye
       lwp_expr_simp
       lwp_bind hl(chooseNat()) HT
       icases Obl.fuels_add 1 2 G $$ HF with ⟨HF1, HF⟩
-      iapply lwp_flip (o := 0) $$ [HT HG HF1 Hc]
+      iapply lwp_chooseNat_fair (o := 0) (f := ()) (k := k) rfl (fun _ _ => rfl)
+        $$ [HT HG HF1 Hc]
       · iframe HT Hc Hw
         iapply stepPre_nil $$ HG HF1
       iintro %n ⟨HT, ⟨-, HG, -⟩, Hn⟩
       ihave HT := (threadExpr_fill 0 C _ _).mpr $$ HT
       lwp_expr_simp
       icases Hn with (⟨%hn, Hc⟩ | ⟨%hn, Hc, Hcr⟩)
-      · subst hn
+      · obtain rfl : n = 0 := hn
         lwp_step HT HG HF
         rw [show (hl_val(#((0 : Nat) : Int)) == hl_val(#0)) = true from rfl]
         lwp_step HT HG HF with Hlc : lc
@@ -182,7 +98,7 @@ theorem waitZero_spec : ∃ μ : Measure, ∀ (lc : Fuel) (G : Oids) (ℓ : Laye
         ihave Fs := (BigSepM.bigSepM_ofSet (fun g lm => Obl.fuel g lm.1 lm.2) G
           (ℓ, (4 : Measure))).1 $$ Fs
         lwp_step HT HG HF
-        rw [show (hl_val(#(n : Int)) == hl_val(#0)) = false by simp [hn]]
+        rw [show (hl_val(#(n : Int)) == hl_val(#0)) = false by simp [show n ≠ 0 from hn]]
         lwp_step HT HG HF
         iapply HP $$ Hc HT HG Fs HΦ
     · iexact HP
@@ -367,7 +283,7 @@ theorem adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ) (hfair : fa
     rClient τ := by
   refine lwp_adequacy_temporal (GF := ExFairGF Unit) σ0 tp0 gClient rClient
     FlagClient.gClient_external_subset τ hbeh hfair
-    (fun _ => Fairness.Action.holds_strong.2 hcoin) hpos hinit ?_
+    (FairChoices.hold_iff_strongFair.2 fun _ => hcoin) hpos hinit ?_
   intro _ _
   refine ⟨4, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hl, -, HT⟩

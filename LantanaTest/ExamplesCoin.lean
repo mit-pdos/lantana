@@ -7,8 +7,8 @@ module
 public import Lantana
 
 /-! Tests of the coin (`Lantana.Examples.Coin`): the end-to-end statement, the world at the
-index type `Unit`, and the axioms of the rule of the flip, of the specification of `waitZero`
-and of the end-to-end statement. -/
+index type `Unit`, and the axioms of the rule of a fair choice, of the specification of
+`waitZero` and of the end-to-end statement. -/
 
 namespace LantanaTest.ExamplesCoin
 
@@ -27,14 +27,15 @@ example (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ) (hfair : fairSchedul
 noncomputable example : TemporalGpreS Unit Exp State (ExFairGF Unit) := inferInstance
 noncomputable example : HeapStateGpreS (ExFairGF Unit) := inferInstance
 
-/-! The rule of the flip, the specification of `waitZero` and the end-to-end statement depend
-only on the standard axioms. -/
+/-! The rule of a fair choice, the specification of `waitZero` and the end-to-end statement
+depend only on the standard axioms. -/
 
 /--
-info: 'Lantana.Examples.Coin.lwp_flip' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.HeapLang.lwp_chooseNat_fair' depends on axioms:
+[propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms Coin.lwp_flip
+#print axioms lwp_chooseNat_fair
 
 /--
 info: 'Lantana.Examples.Coin.waitZero_spec' depends on axioms:
