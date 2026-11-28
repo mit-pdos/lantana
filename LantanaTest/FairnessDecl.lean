@@ -7,27 +7,20 @@ module
 public import Lantana
 
 /-! Tests for the declared fairness assumptions (`Lantana.ProgramLogic.Fairness`,
-`Lantana.HeapLang.Fairness`): a declaration of HeapLang with one assumption and its law, the
-steps that are never granted, the counters along a run, HeapLang's rules under the declaration,
-and the axioms of the main theorems. -/
+`Lantana.HeapLang.Fairness`): a declaration of HeapLang with one fair choice, the steps that are
+never granted, the moves of a `chooseNat` step, the counters along a run, HeapLang's rules for
+`chooseNat` under the declaration, and the axioms of the main theorems. -/
 
 namespace LantanaTest.FairnessDecl
 
 open Iris Iris.BI Lantana Lantana.HeapLang
 open Iris.ProgramLogic (Language fill)
 
-/-! A declaration: thread `0`'s `chooseNat` steps are the attempts, granted when the result is
-`0`.  It is a local instance. -/
+/-! A declaration: thread `0`'s `chooseNat` is a fair choice, granted when the result is `0`.  It
+is a local instance. -/
 
-/-- Thread `0`'s `chooseNat` steps, granted when the result is `0`. -/
-def zeroGranted : Fairness.FairnessAssumption (Cfg Exp State) where
-  attempt c c' := ∃ (K : List ECtxItem) (n : Nat), c.1[0]? = some (fill K .chooseNat) ∧
-    c'.1[0]? = some (fill K (.ofVal (.lit (.int n))))
-  grant _ c' := ∃ K : List ECtxItem, c'.1[0]? = some (fill K (.ofVal (.lit (.int 0))))
-
-/-- The declaration of the one assumption `zeroGranted`, whose grants are thread `0`'s choices. -/
-local instance zeroGrantedAssumptions : ChoiceAssumptions Unit :=
-  .ofGrantedChooseNat (fun _ => zeroGranted) fun _ _ _ ⟨K, n, h₁, h₂⟩ _ => ⟨0, K, n, h₁, h₂⟩
+/-- Thread `0`'s `chooseNat`, granted when the result is `0`. -/
+local instance zeroGranted : FairChoices Unit := ⟨fun _ => ⟨0, (· = 0)⟩⟩
 
 /-! A load is never granted. -/
 
@@ -48,7 +41,29 @@ example (e₁ e₂ : Exp) (i : ThreadId) :
       (Exp.if (.ofVal (.lit (.bool true))) e₁ e₂) :=
   neverGranted_of_purePrimStep (ifTrue_purePrimStep e₁ e₂)
 
-/-! With no assumption, every step qualifies and every run is fair. -/
+/-! The moves of a `chooseNat` step: thread `0`'s choice is granted by `0` and refused by `1`;
+a choice of another thread grants nothing. -/
+
+example (tp : ThreadPool Exp) (K : List ECtxItem) (σ : State)
+    (hi : tp[0]? = some (fill K .chooseNat)) :
+    Fairness.Assumptions.move (tp, σ) (tp.set 0 (fill K (.ofVal (.lit (.int 0)))), σ) () =
+      .reset :=
+  ((FairChoices.movesAt_move 0 hi ()).1 rfl).1 rfl
+
+example (tp : ThreadPool Exp) (K : List ECtxItem) (σ : State)
+    (hi : tp[0]? = some (fill K .chooseNat)) :
+    Fairness.Assumptions.move (tp, σ) (tp.set 0 (fill K (.ofVal (.lit (.int 1)))), σ) () =
+      .drop :=
+  ((FairChoices.movesAt_move 1 hi ()).1 rfl).2 Nat.one_ne_zero
+
+example (tp : ThreadPool Exp) (K : List ECtxItem) (σ : State) (n : Nat)
+    (hi : tp[1]? = some (fill K .chooseNat)) :
+    Fairness.Assumptions.Ungranted (Idx := Unit) (tp, σ)
+      (tp.set 1 (fill K (.ofVal (.lit (.int n)))), σ) :=
+  (FairChoices.movesAt_move n hi).grantsOnly.mono fun _ h => Nat.zero_ne_one h
+
+/-! With no fair choice, every step qualifies and every run is fair; at `Exp` and `State` the
+declaration at `Empty` is the one derived from the fair choices. -/
 
 example (i : ThreadId) (e : Exp) : NeverGranted (Ectx := List ECtxItem) (Idx := Empty) i e :=
   NeverGranted.of_empty i e
@@ -56,7 +71,10 @@ example (i : ThreadId) (e : Exp) : NeverGranted (Ectx := List ECtxItem) (Idx := 
 example (τ : Trace (Cfg Exp State)) : Fairness.Assumptions.hold (Idx := Empty) τ :=
   Fairness.Assumptions.hold_empty τ
 
-example : ChoiceAssumptions Empty := inferInstance
+example : FairChoices Empty := inferInstance
+
+example : (inferInstance : Fairness.Assumptions Empty Exp State) = FairChoices.toAssumptions :=
+  rfl
 
 /-! A run: thread `0` chooses `0`, then stays a value.  The first step resets the counter, the
 others leave it; the zero function is a counter, and the moves relate it. -/
@@ -68,12 +86,13 @@ def chooseRun (σ : State) : Trace (Cfg Exp State) where
 
 theorem chooseRun_move_zero (σ : State) :
     Fairness.Assumptions.move ((chooseRun σ).seq 0) ((chooseRun σ).seq 1) () = .reset :=
-  Fairness.FairnessAssumption.counterMove_eq_reset_iff.2 ⟨⟨[], 0, rfl, rfl⟩, ⟨[], rfl⟩⟩
+  Fairness.FairnessAssumption.counterMove_eq_reset_iff.2 ⟨⟨[], rfl⟩, [], 0, rfl, rfl, rfl⟩
 
 theorem chooseRun_move_succ (σ : State) (m : Nat) :
     Fairness.Assumptions.move ((chooseRun σ).seq (m + 1)) ((chooseRun σ).seq (m + 1 + 1)) () =
       .stay :=
-  Fairness.FairnessAssumption.counterMove_eq_stay_iff.2 fun ⟨K, _, h₁, _⟩ => by
+  Fairness.FairnessAssumption.counterMove_eq_stay_iff.2 fun ⟨K, h₁⟩ => by
+    change ((chooseRun σ).seq (m + 1)).1[0]? = some (fill K .chooseNat) at h₁
     simp only [chooseRun, Nat.add_one_ne_zero, ite_false, List.getElem?_cons_zero,
       Option.some.injEq] at h₁
     exact Iris.ProgramLogic.EctxItemLanguage.baseStep_fill_eq_val_absurd (obs := [])
@@ -111,17 +130,9 @@ example (τ : Trace (Cfg Exp State)) (h : Fairness.Assumptions.hold (Idx := Unit
   have ⟨δ, hδ⟩ := Fairness.Assumptions.exists_counters h
   ⟨δ, fun _ hm _ hFW => Model.FairInvLb.exists_move (Fairness.Assumptions.move_rel hδ hm) hFW⟩
 
-/-! HeapLang's rules under the declaration: a load and a pure step as ever, and `chooseNat` by a
-thread other than `0`, none of whose steps is a granted attempt. -/
-
-theorem neverGranted_chooseNat {i : ThreadId} (hi : i ≠ 0) :
-    NeverGranted (Ectx := List ECtxItem) (Idx := Unit) i (.chooseNat : Exp) := by
-  intro K tp σ₁ _ e₂ σ₂ efs _ _ _ f hmv
-  obtain ⟨⟨K', n, h₁, h₂⟩, -⟩ := Fairness.FairnessAssumption.counterMove_eq_reset_iff.1 hmv
-  have hlt : 0 < tp.length := (List.getElem?_eq_some_iff.mp h₁).1
-  dsimp only at h₁ h₂
-  rw [List.getElem?_append_left (by simpa using hlt), List.getElem?_set_ne hi, h₁] at h₂
-  cases Iris.ProgramLogic.EvContext.fill_inj (Option.some.inj h₂)
+/-! HeapLang's rules under the declaration: a load and a pure step as ever, `chooseNat` by a
+thread other than `0`, which has no fair choice, and by thread `0`, with the count of its choice
+and a witness, or with the count alone. -/
 
 section Rules
 
@@ -147,7 +158,23 @@ example (hi : i ≠ 0) :
     ⊢@{IProp GF} l{{{ threadExpr i C .chooseNat ∗ stepPre i G R }}} Exp.chooseNat @ s; i; E
       l{{{ (n : Nat), RET Val.lit (.int n); threadExpr i C (.val (.lit (.int n))) ∗
         stepPost i G R o }}} :=
-  lwp_chooseNat (neverGranted_chooseNat hi)
+  lwp_chooseNat fun _ h => hi h.symm
+
+example {e : Nat} {k : FairWitnessId} :
+    ⊢@{IProp GF} l{{{ threadExpr 0 C .chooseNat ∗ stepPre 0 G R ∗ Fair.count () e ∗
+          Fair.wit k () e }}}
+        Exp.chooseNat @ s; 0; E
+      l{{{ (n : Nat), RET Val.lit (.int n); threadExpr 0 C (.val (.lit (.int n))) ∗
+        stepPost 0 G R o ∗
+        (⌜n = 0⌝ ∗ Fair.count () (e + 1) ∨ ⌜n ≠ 0⌝ ∗ Fair.count () e ∗ Fair.cred k 1) }}} :=
+  lwp_chooseNat_fair rfl fun _ _ => rfl
+
+example {e : Nat} :
+    ⊢@{IProp GF} l{{{ threadExpr 0 C .chooseNat ∗ stepPre 0 G R ∗ Fair.count () e }}}
+        Exp.chooseNat @ s; 0; E
+      l{{{ (n : Nat), RET Val.lit (.int n); threadExpr 0 C (.val (.lit (.int n))) ∗
+        stepPost 0 G R o ∗ (⌜n = 0⌝ ∗ Fair.count () (e + 1) ∨ ⌜n ≠ 0⌝ ∗ Fair.count () e) }}} :=
+  lwp_chooseNat_count rfl fun _ _ => rfl
 
 end Rules
 

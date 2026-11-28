@@ -40,7 +40,7 @@ def valueN : Namespace := flagN.@"value"
 /-! ## The invariant -/
 
 section Invariant
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ChoiceAssumptions Idx]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 /-- The flag is `0` until it is `1` forever (half of the until on `k`), or `k` is discharged
 and the flag is `1` forever. -/
@@ -156,7 +156,7 @@ end Invariant
 The statements of `Flag`'s, for the stable flag. -/
 
 section Specs
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ChoiceAssumptions Idx]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 @[lantana_alias flag_stable.Flag_init_spec]
 theorem init_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : Oids) (p : Parent)

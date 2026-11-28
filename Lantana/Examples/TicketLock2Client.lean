@@ -60,7 +60,7 @@ def lockN : Namespace := nroot.@"tl_client_lock"
 
 section Spec
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
-  [ChoiceAssumptions Idx]
+  [FairChoices Idx]
 
 /-- What the main thread commits to: a fair lock exists. -/
 abbrev someFairLock : IProp GF :=
@@ -276,7 +276,7 @@ theorem gMain_external_subset (i : ThreadId) : (gMain (GF := GF) i).external ⊆
   obtain ⟨next, curr, -, hsf⟩ := fairLock_starvationFree (GF := GF) tl _ htl
   exact ⟨hr, m, hm, ⟨next, curr, hsf⟩, hbef⟩
 
-variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF] [ChoiceAssumptions Idx]
+variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF] [FairChoices Idx]
 
 @[lantana_alias ticket_lock2_client.guar_Φ_P]
 theorem guar_mainRes (i : ThreadId) (μ : Measure) :

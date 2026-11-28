@@ -63,7 +63,7 @@ def writerReturnN : Namespace := nroot.@"writer_return"
 /-! ## The specifications -/
 
 section Specs
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ChoiceAssumptions Idx]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 /-- The writer sets the flag, discharging its obligation `k`, and returns. -/
 @[lantana_alias writer_spec]
@@ -302,7 +302,7 @@ theorem gClient_external_subset : (gClient (GF := GF)).external ⊆ rClient := b
   intro τ ⟨_, hflag, hu, hf₁, hf₂, _⟩
   exact ⟨Flag.flagTrSpec_external_subset xLoc τ hflag, hu, hf₁, hf₂⟩
 
-variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ChoiceAssumptions Idx]
+variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 @[lantana_alias flag_client.guar_Φ_P]
 theorem guar_clientRes (μ₁ μ₂ : Measure) : ⊢@{IProp GF} clientRes μ₁ μ₂ ⊨ₜ gClient := by
@@ -324,7 +324,7 @@ abbrev σ0 : State := ⟨Iris.Std.insert (M := HeapF) ∅ xLoc (some v0)⟩
 /-- The initial resources of the threads, and their `lWP`s (the common part of the adequacy
 proofs). -/
 theorem init {Idx : Type} [ModelGS Idx ExGF] [TemporalGS Exp State ExGF]
-    [ChoiceAssumptions Idx] (hs : HeapStateGS ExGF) :
+    [FairChoices Idx] (hs : HeapStateGS ExGF) :
     letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
     bigSepM (M := HeapF) (fun l v => l ↦ v) σ0.heap ∗
       ([∗list] j ↦ e ∈ tp0, threadExpr j [] e) ⊢

@@ -66,7 +66,7 @@ def flagN : Namespace := nroot.@"handoff_client_flag"
 
 section Spec
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [HandoffG GF]
-  [ChoiceAssumptions Idx]
+  [FairChoices Idx]
 
 /-- The main proof. Besides returning, the main thread commits to creating a flag and a
 handoff cell. The layers: `set` at `0`, the task below `1`, the flag's obligation at `1` (in a
@@ -404,7 +404,7 @@ theorem gMain_external_subset (i : ThreadId) :
   exact ⟨⟨hr, m, hm, ⟨x, Flag.flagTrSpec_external_subset x _ hx⟩, hbef⟩,
     m, hm, ⟨b, Handoff.handoffInvTrSpec_ext b _ hb⟩, hbef⟩
 
-variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [HandoffG GF] [ChoiceAssumptions Idx]
+variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [HandoffG GF] [FairChoices Idx]
 
 @[lantana_alias handoff_client.guar_Φ_P]
 theorem guar_mainRes (i : ThreadId) (μ : Measure) :
