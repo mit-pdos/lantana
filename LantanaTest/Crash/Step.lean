@@ -166,8 +166,7 @@ theorem lwp_step (he : toVal e₁ = none) :
     iapply BigSepS.bigSepS_empty.mpr
     iempintro
   isplitr
-  · iapply BigSepS.bigSepS_empty.mpr
-    iempintro
+  · iapply Fair.witnesses_empty
   iintro %obs %e₂ %σ₂ %efs %hstep
   obtain ⟨hst, rfl⟩ := primStep_iff.mp hstep
   imod H $$ %e₂ %σ₂ %hst with ⟨Hs, H⟩

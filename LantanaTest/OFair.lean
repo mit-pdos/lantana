@@ -10,8 +10,9 @@ public import Lantana
 obligations (slots 0–3), of witnesses (slots 4–5, shared with fairness witnesses), the records of
 the fairness witnesses (slot 6, assumptions indexed by `Nat`) and the counts of the assumptions
 (slot 7); the allocation of `ofair` with the initial counts, a round that adds a witness at the
-count its allocator holds, a drop whose outcome is a credit for a thread that holds the count, a
-reset that increments the presented count, and one round of the induction package. -/
+count its allocator holds, one count out of the initial counts and back, a drop whose outcome is
+a credit for a thread that holds the count, a reset that increments the presented count, and one
+round of the induction package. -/
 
 namespace LantanaTest.OFair
 
@@ -86,10 +87,9 @@ variable [OFairGS Nat TestGF]
 
 /-- A thread that holds the count `e` of the assumption `2` allocates a witness of `2` at id `0`:
 the witness is at exactly `e`. -/
-example {c : Nat → Option Nat} {e : Nat} (hc : c 2 = some e) :
+example {c : FunMap Nat Nat} {e : Nat} (hc : c 2 = some e) :
     ofair (∅ : FairWitnessMap (Nat × FairWitness)) ∗ OFair.counts c ⊢@{IProp TestGF}
-    |==> (ofair (insert ∅ 0 (2, .waiting 3)) ∗ OFair.counts c ∗ OFair.wit 0 2 e ∗
-      ∃ b : Nat, OFair.bound 0 b) := by
+    |==> (ofair (insert ∅ 0 (2, .waiting 3)) ∗ OFair.counts c ∗ OFair.wit 0 2 e) := by
   iintro ⟨H, Hc⟩
   ihave #Hg := OFair.counts_granted hc $$ Hc
   ihave HG : [∗map] k ↦ f ∈ (insert ∅ 0 2 : FairWitnessMap Nat), OFair.granted f e $$ [Hg]
@@ -98,11 +98,22 @@ example {c : Nat → Option Nat} {e : Nat} (hc : c 2 = some e) :
     iapply BigSepM.bigSepM_empty.mpr
     iempintro
   imod ofair_extends (extends_single 2 3) (fun _ => e) $$ H HG with ⟨H, HB⟩
-  icases (BigSepM.bigSepM_insert (get?_empty 0)).1 $$ HB with ⟨⟨%e', %he', #Hw, Hb⟩, -⟩
+  icases (BigSepM.bigSepM_insert (get?_empty 0)).1 $$ HB with ⟨⟨%e', %he', #Hw⟩, -⟩
   icases OFair.wit_counts_le hc $$ [$Hw $Hc] with %hle
   obtain rfl : e' = e := Nat.le_antisymm hle he'
   imodintro
-  iframe H Hc Hw Hb
+  iframe H Hc Hw
+
+/-- The count of the assumption `3` out of the initial counts, and back. -/
+example : OFair.counts (fun (_ : Nat) => some 0) ⊣⊢@{IProp TestGF}
+    OFair.count 3 0 ∗ OFair.counts (delete (fun (_ : Nat) => some 0 : FunMap Nat Nat) 3) :=
+  OFair.counts_take rfl
+
+example : OFair.count 3 0 ∗ OFair.counts (delete (fun (_ : Nat) => some 0 : FunMap Nat Nat) 3)
+    ⊢@{IProp TestGF} OFair.counts (fun (_ : Nat) => some 0) := by
+  refine (OFair.counts_insert (by simp [FunMap.delete_apply])).2.trans (OFair.counts_congr ?_)
+  intro f
+  by_cases hf : 3 = f <;> simp [FunMap.insert_apply, FunMap.delete_apply, hf]
 
 /-- A drop gives every waiting witness a credit or the next grant of its assumption. -/
 example : ofair (insert ∅ 0 (0, .waiting 3) : FairWitnessMap (Nat × FairWitness)) ⊢@{IProp TestGF}
@@ -169,11 +180,12 @@ example : ofair (insert ∅ 0 (0, .waiting 3) : FairWitnessMap (Nat × FairWitne
 
 /-- One round of the induction package: deposit a fuel at any layer, spend a credit, get the
 fuel back. -/
-example [OSatGS TestGF] (k : FairWitnessId) (g : Oid) (ℓ : Layer) (μ : Measure) :
-    (∃ b : Nat, OFair.bound k b) ∗ OPreds.oblFuel g ℓ (μ * ▽) ∗ OFair.cred k 1 ⊢@{IProp TestGF}
+example [OSatGS TestGF] (k : FairWitnessId) (f : Nat) (e : Nat) (g : Oid) (ℓ : Layer)
+    (μ : Measure) :
+    OFair.wit k f e ∗ OPreds.oblFuel g ℓ (μ * ▽) ∗ OFair.cred k 1 ⊢@{IProp TestGF}
       |==> ∃ α, OFair.fuels k α (insert ∅ g (ℓ, μ)) ∗ OPreds.oblFuel g ℓ μ := by
-  iintro ⟨Hb, Hf, Hc⟩
-  icases OFair.fuels_init k $$ Hb with ⟨%α, HF⟩
+  iintro ⟨Hw, Hf, Hc⟩
+  icases OFair.fuels_init k f e $$ Hw with ⟨%α, HF⟩
   imod OFair.fuels_add k α ∅ g ℓ μ $$ HF Hf with HF
   imod OFair.fuels_decr k α _ $$ HF Hc with ⟨%α₀, -, HF, HC⟩
   icases (BigSepM.bigSepM_insert (get?_empty g)).1 $$ HC with ⟨HC, -⟩

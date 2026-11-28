@@ -85,12 +85,13 @@ theorem lwp_flip {e : Nat} {k : FairWitnessId} :
         stepPost 0 G R o ∗
         (⌜n = 0⌝ ∗ Fair.count () (e + 1) ∨ ⌜n ≠ 0⌝ ∗ Fair.count () e ∗ Fair.cred k 1) }}} := by
   iintro %Φ !> ⟨HT, Hpre, Hc, #Hw⟩ HΦ
-  iapply lwp_heap_step_gen (o := o) rfl (Fair.single () e) {k}
+  ihave Hc := (Fair.counts_singleton (GF := GF) () e).2 $$ Hc
+  iapply lwp_heap_step_gen (o := o) rfl (insert ∅ () e) {k}
     (fun v mv => ∃ n : Nat, v = .lit (.int n) ∧ mv () = if n = 0 then .reset else .drop)
     (fun K tp σ₁ v σ₂ hi hb => by
       cases hb with
       | chooseNatS n => exact ⟨n, rfl, move_flip n hi⟩)
-    (fun _ _ _ f _ => by cases f; simp [Fair.single_self])
+    (fun _ _ _ => Fair.grantsOnly_singleton_iff.2 fun _ _ => Subsingleton.elim _ _)
     iprop(emp) (fun _ => iprop(emp))
   · intro σ₁
     iintro ⟨Hh, -⟩
@@ -109,23 +110,21 @@ theorem lwp_flip {e : Nat} {k : FairWitnessId} :
     iframe Hh
   iframe HT Hpre Hc
   isplitr
-  · iapply BigSepS.bigSepS_singleton.2
-    iexists (), e
-    iexact Hw
+  · iapply Fair.witnesses_singleton $$ Hw
   isplitr
   · iempintro
   iintro %v %mv %⟨n, rfl, hmv⟩ ⟨HT, Hpost, Hc, HO, -⟩
-  icases (Fair.counts_map_single (GF := GF) mv () e).mp $$ Hc with Hc
-  icases Fair.outcome_delete (LawfulSet.mem_singleton.mpr rfl) mv () e $$ Hw HO with ⟨HO, -⟩
+  icases (Fair.counts_singleton_grants (GF := GF) mv () e).1 $$ Hc with Hc
+  icases Fair.outcomes_singleton mv k () e $$ Hw HO with HO
   rw [hmv]
   iapply HΦ $$ %n
   iframe HT Hpost
   by_cases hn : n = 0
   · subst hn
-    simp only [↓reduceIte]
+    simp only [↓reduceIte, Fairness.FairnessAssumption.CounterMove.grants_reset]
     ileft
     iframe Hc
-  · simp only [hn, ↓reduceIte, reduceCtorEq]
+  · simp only [hn, ↓reduceIte, Fairness.FairnessAssumption.CounterMove.grants_drop, Nat.add_zero]
     iright
     icases Fair.count_outcome_drop () e k $$ [$Hc $HO] with ⟨Hc, Hcr⟩
     iframe Hc Hcr
@@ -144,7 +143,8 @@ theorem waitZero_spec : ∃ μ : Measure, ∀ (lc : Fuel) (G : Oids) (ℓ : Laye
   refine ⟨4 * ▽ + 4, fun lc G ℓ C e => ?_⟩
   iintro %Φ !> ⟨HT, HG, HF, Hc⟩ HΦ
   icases (Obl.fuel_add_set G ℓ (4 * ▽) 4).mp $$ HF with ⟨HFw, HF⟩
-  imod Fair.alloc_count ⊤ () e $$ Hc with ⟨%k, %α, Hc, #Hw, HP⟩
+  imod Fair.alloc_count ⊤ () e $$ Hc with ⟨%k, Hc, #Hw⟩
+  icases Fair.fuels_init k () e $$ Hw with ⟨%α, HP⟩
   imod Fair.fuels_add_map k α ∅ G ℓ 4 $$ HP HFw with HP
   rw [OidMap.empty_union]
   imod Fair.fuels_ind k α _

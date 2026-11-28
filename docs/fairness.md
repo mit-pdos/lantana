@@ -11,7 +11,7 @@ paper or in the Rocq development.
 
 | module | what it defines |
 |---|---|
-| `Temporal/Fairness/FairnessAssumption.lean` | `FairnessAssumption`, its counter and `CounterMove` (`docs/temporal.md`, §3.3) |
+| `Temporal/Fairness/FairnessAssumption.lean` | `FairnessAssumption`, its counter, `CounterMove` and `GrantsOnly` (`docs/temporal.md`, §3.3) |
 | `ProgramLogic/Fairness.lean` | the declaration `Fairness.Assumptions`, `hold`, the move of a step, `Ungranted`, `NeverGranted` |
 | `HeapLang/Fairness.lean` | HeapLang's declarations, `ChoiceAssumptions`, and its steps that grant nothing |
 | `BaseLogic/FairWitness.lean` | the pure model: `FairWitness`, `FairWitnesses.Move`, `FairWitnesses.Extends`, `FairInvLb` |
@@ -58,13 +58,23 @@ An obligation is discharged once.  An assumption is granted again and again, so 
 "the grant" must say which one.  The logic counts the grants of each assumption:
 
 ```lean
-Fair.counts (c : Idx → Option Nat)   -- exclusive: f granted exactly e times, for c f = some e
-Fair.count f e                        -- the family with f alone
-Fair.granted f e                      -- persistent: f has been granted at least e times
-Fair.wit k f e                        -- persistent: k is a witness of f, allocated after e grants
-Fair.cred k a                         -- credits of the witness k
-Fair.fuels k α F                      -- the induction package of k
+Fair.count f e                    -- exclusive: f has been granted exactly e times
+Fair.counts (c : FunMap Idx Nat)  -- the counts of a family: Fair.count f e for each c f = some e
+Fair.granted f e                  -- persistent: f has been granted at least e times
+Fair.wit k f e                    -- persistent: k is a witness of f, allocated after e grants
+Fair.cred k a                     -- credits of the witness k
+Fair.fuels k α F                  -- the induction package of k
 ```
+
+A user holds single counts.  The bundle `Fair.counts c` is for the places that handle many
+counts at once: the initial counts (`Fair.counts fun _ => some 0`), a step that may grant several
+assumptions, and splitting.  It is a partial map in Iris-Lean's vocabulary: `FunMap Idx Nat` is
+`Idx → Option Nat` under a name whose last argument is the type of values, so that Iris-Lean's
+`insert` and `delete` elaborate on it (`Lantana/Prelude/NatMap.lean`).  For `c f = some e`,
+`Fair.counts_take` gives `Fair.counts c ⊣⊢ Fair.count f e ∗ Fair.counts (delete c f)`;
+`Fair.counts_insert` puts a count into a bundle that does not have it, and `Fair.counts_singleton`
+reads `Fair.count f e` as the bundle `insert ∅ f e`.  These three take `[DecidableEq Idx]`, the
+instance of the partial map.
 
 The time between two grants of `f` is a *round*.  In a round the counter of `f` only drops, so
 it bounds the refusals that remain; a witness allocated in the round has a hidden natural bound
@@ -79,21 +89,24 @@ above the counter and credits above the bound.  A round plays the part of an obl
 | `untilI N k q P Q` | an invariant of the user around `Fair.count f e` |
 | the owner pays fuel | the fairness hypothesis pays, in adequacy |
 
-The laws: `Fair.counts` splits along families with disjoint domains (`counts_union`); for
-`c f = some e`, `Fair.counts c ⊢ Fair.granted f e` and
-`Fair.counts c ∗ Fair.granted f e' ⊢ ⌜e' ≤ e⌝`; `Fair.wit k f e ⊢ Fair.granted f e`; hence
-`Fair.count f e ∗ Fair.granted f (e + 1) ⊢ False` (`count_granted_succ_false`).
+The laws: `Fair.count f e ⊢ Fair.granted f e` and
+`Fair.count f e ∗ Fair.granted f e' ⊢ ⌜e' ≤ e⌝`, hence `Fair.count f e ∗ Fair.granted f e' ⊢ False`
+for `e < e'` (`count_granted_false`); the same for a bundle at `c f = some e` (`counts_granted`,
+`counts_granted_le`, `counts_granted_false`); `Fair.counts` splits along families with disjoint
+domains (`counts_union`); `Fair.wit k f e ⊢ Fair.granted f e`.
 
 Allocation is a model update, for everybody:
 
 ```lean
 theorem Fair.alloc (E : CoPset) (f : Idx) (e' : Nat) :
-  Fair.granted f e' ⊢
-    |={E}=>m ∃ k e α, ⌜e' ≤ e⌝ ∗ Fair.wit k f e ∗ Fair.fuels k α ∅
+  Fair.granted f e' ⊢ |={E}=>m ∃ k e, ⌜e' ≤ e⌝ ∗ Fair.wit k f e
 ```
 
 A thread that holds `Fair.count f e'` gets a witness at exactly `e'` (`Fair.alloc_count`, by
-`wit_counts_le`).  The package is the one of obligation witnesses (`docs/model.md`):
+`wit_count_le`; `Fair.alloc_counts` for a bundle).  `Fair.wit k f e` is the persistent handle of
+the witness, as `Wit.layer` is of an obligation witness: it holds the hidden bound, and
+`Fair.fuels_init : Fair.wit k f e ⊢ ∃ α, Fair.fuels k α ∅` makes the empty package from it, as
+often as needed.  The package is the one of obligation witnesses (`docs/model.md`):
 `Fair.fuels_add` deposits the fuel of an obligation (`Fair.fuels_add_map` a set of them), at any
 layer since the bound is a natural number, and `Fair.fuels_decr` spends a credit for a strictly
 smaller `α` and one copy of every deposited fuel; `Fair.fuels_ind` is the induction on `α`.
@@ -111,8 +124,8 @@ drops at a `drop`, does not grow at a `stay`, and the witness becomes `granted` 
 The counts are ghost state only: a function from `Idx` to the monotone counter, half in the
 invariant `ofair FW` and half with the user as `Fair.counts`.  In the invariant a waiting
 witness is at the current count of its assumption and a granted one below it.  `ofair_extends`
-allocates, and `ofair_move` takes the user's half for every assumption the step grants,
-increments those counts, pays a credit to every waiting witness at a `drop`, and gives every
+allocates, and `ofair_move` takes the user's half for every assumption the step grants, adds
+the grants of the step to those counts, pays a credit to every waiting witness at a `drop`, and gives every
 witness that is or becomes granted the lower bound `Fair.granted f (e + 1)`.
 
 The rounds (`docs/model.md`, §5): in a round of the model update the prover may name fresh
@@ -126,31 +139,35 @@ moved witnesses.
 progress round, so `lWP` depends on the declaration.  The step rule of the interface:
 
 ```lean
-theorem step_progress … (hc : ∀ f, mv f = .reset → (c f).isSome) :
-  thCarriers i B ⊢ Obl.fuels B 1 -∗ Wit.layers R -∗ Fair.counts c -∗
-    ([∗set] k ∈ Rf, ∃ f e, Fair.wit k f e) -∗
+theorem step_progress … (hc : GrantsOnly (fun f => (c f).isSome) mv) :
+  thCarriers i B ⊢ Obl.fuels B 1 -∗ Wit.layers R -∗ Fair.counts c -∗ Fair.witnesses Rf -∗
     (thCarriers i B -∗ Wit.creds R -∗
-      Fair.counts (fun f => (c f).map fun e => if mv f = .reset then e + 1 else e) -∗
-      ([∗set] k ∈ Rf, ∃ f e, Fair.wit k f e ∗ Fair.outcome k f e (mv f)) ={∅}=∗ P) -∗
+      Fair.counts (fun f => (c f).map (· + (mv f).grants)) -∗ Fair.outcomes mv Rf ={∅}=∗ P) -∗
     mprog n tc crashed mv i P
 ```
 
-The thread hands in the counts of the assumptions its step may grant (`hc`) and names
-witnesses; the counts come back, incremented where the step was a granted attempt, and each
-named witness gets its outcome: `Fair.cred k 1 ∨ Fair.granted f (e + 1)` at a `drop`,
-`Fair.granted f (e + 1)` at a `reset`, nothing at a `stay`.  A step that grants nothing hands
-in nothing (`step_progress_ungranted`).  `Fair.outcome_delete` takes the outcome of one named
-witness out of the set, and with the count held the outcome of a `drop` is a credit
-(`Fair.count_outcome_drop`).
+The thread hands in the counts of the assumptions its step may grant: `GrantsOnly S mv` says
+that every assumption the moves `mv` grant is in `S`.  It names witnesses (`Fair.witnesses Rf`,
+`[∗set] k ∈ Rf, ∃ f e, Fair.wit k f e`).  The counts come back with the grants of the step
+added, `CounterMove.grants` being one at a `reset` and none otherwise, and each named witness
+gets its outcome (`Fair.outcomes mv Rf`): `Fair.cred k 1 ∨ Fair.granted f (e + 1)` at a `drop`,
+`Fair.granted f (e + 1)` at a `reset`, nothing at a `stay`.  A step that grants nothing,
+`GrantsOnly (fun _ => False) mv`, hands in nothing (`step_progress_ungranted`).
+`Fair.outcomes_delete` takes the outcome of one named witness out of the set
+(`Fair.outcomes_singleton` for a set of one), and with the count held the outcome of a `drop` is
+a credit (`Fair.count_outcome_drop`).  A single count handed in as the bundle `insert ∅ f e`
+asks `GrantsOnly (· = f) mv` (`Fair.grantsOnly_singleton_iff`) and comes back as
+`Fair.count f (e + (mv f).grants)` (`Fair.counts_singleton_grants`).
 
 Hence the one new duty of every proof of a step: say that the step grants nothing, or hand in
 the counts.
 
 - The two general lifting lemmas, `lwp_lift_step_gen` and `lwp_lift_step_gen_si`, take the
-  counts and the witnesses, and for each step the fact that every granted assumption is among
-  the counts.
+  counts and the witnesses, and for each step the fact `GrantsOnly (fun f => (c f).isSome)`
+  of its moves.
 - The other lifting lemmas with a premise per step ask, per step,
-  `Fairness.Assumptions.Ungranted c c'`: the step is a granted attempt of no assumption.  It is
+  `Fairness.Assumptions.Ungranted c c'`, which is `GrantsOnly (fun _ => False)` of the moves
+  of the step: the step is a granted attempt of no assumption.  It is
   asked inside, where the step is known, and not as a hypothesis on the redex: a base-step
   lemma knows only there that its step is a base step.
 - The lemmas for pure steps take `NeverGranted i e₁` (no step of the redex is a granted

@@ -23,7 +23,7 @@ namespace Lantana.Model.OPreds
 
 open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap
 open Ordinals Ordinal
-open Fairness.FairnessAssumption (CounterMove)
+open Fairness.FairnessAssumption (CounterMove GrantsOnly)
 open scoped Lantana.Measure
 
 /-! ## Sets of obligations -/
@@ -897,11 +897,9 @@ theorem thKids_alloc_threads (Ω : Obligations) (tc m : Nat) (crashed : ThreadId
 
 /-! ### Fairness witnesses -/
 
-/-- A new fairness witness of `f`, allocated after at least `e'` grants, with its induction
-package. -/
+/-- A new fairness witness of `f`, allocated after at least `e'` grants. -/
 theorem fair_alloc_mupd (n : Nat) (f : Idx) (e' : Nat) :
-    OFair.granted (GF := GF) f e' ⊢
-      mupd n iprop(∃ k e α, ⌜e' ≤ e⌝ ∗ OFair.wit k f e ∗ OFair.fuels k α ∅) := by
+    OFair.granted (GF := GF) f e' ⊢ mupd n iprop(∃ k e, ⌜e' ≤ e⌝ ∗ OFair.wit k f e) := by
   iintro #Hg
   iapply (mupd_unfold n _).2
   unfold mupdPre
@@ -928,8 +926,7 @@ theorem fair_alloc_mupd (n : Nat) (f : Idx) (e' : Nat) :
     iapply BigSepM.bigSepM_empty.mpr
     iempintro
   imod ofair_extends hext (fun _ => e') $$ HFW HG with ⟨HFW, HB⟩
-  icases (BigSepM.bigSepM_insert (get?_empty _)).1 $$ HB with ⟨⟨%e, %he, #Hk, Hb⟩, -⟩
-  icases OFair.fuels_init _ $$ Hb with ⟨%α, HF⟩
+  icases (BigSepM.bigSepM_insert (get?_empty _)).1 $$ HB with ⟨⟨%e, %he, #Hk⟩, -⟩
   imodintro
   iframe HH Hos Hf HFW
   isplitl [Hw]
@@ -938,8 +935,8 @@ theorem fair_alloc_mupd (n : Nat) (f : Idx) (e' : Nat) :
     · ipureintro
       exact hI₂
   iapply mupd_intro
-  iexists NatMap.fresh FW₁, e, α
-  iframe Hk HF
+  iexists NatMap.fresh FW₁, e
+  iframe Hk
   ipureintro
   exact he
 
@@ -956,13 +953,13 @@ bill and by the counts `c` of the assumptions it grants: each witness of `R` get
 discharged, the granted counts go up by one, and each fairness witness of `Rf` gets its outcome. -/
 @[lantana_alias omodel.mprog_step_kids]
 theorem mprog_step_kids (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
-    (i : ThreadId) (B R : Oids) (Rf : FairWitnessIds) (c : Idx → Option Nat) (P : IProp GF)
-    (hc : ∀ f, mv f = .reset → (c f).isSome) :
+    (i : ThreadId) (B R : Oids) (Rf : FairWitnessIds) (c : FunMap Idx Nat) (P : IProp GF)
+    (hc : GrantsOnly (fun f => (c f).isSome) mv) :
     OForest.bill i B ⊢ ([∗set] k ∈ B, ∃ ℓ, oblFuel k ℓ 1) -∗
       ([∗set] r ∈ R, ∃ ℓ, witLayer r ℓ) -∗ OFair.counts c -∗
       ([∗set] k ∈ Rf, ∃ f e, OFair.wit k f e) -∗
       (OForest.bill i B -∗ ([∗set] r ∈ R, witCred r 1 ∨ oblDischarged r) -∗
-        OFair.counts (fun f => (c f).map fun e => if mv f = .reset then e + 1 else e) -∗
+        OFair.counts (fun f => (c f).map (· + (mv f).grants)) -∗
         ([∗set] k ∈ Rf, ∃ f e, OFair.wit k f e ∗ OFair.outcome k f e (mv f)) ={∅}=∗ P) -∗
       mprog n tc crashed mv i P := by
   unfold mprog
@@ -1019,12 +1016,12 @@ theorem mprog_step_kids (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx →
 /-- A step of a crashed thread `i` pays for nothing but the counts of the assumptions it grants,
 whatever its bill. -/
 theorem mprog_step_crashed (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
-    {i : ThreadId} (hcr : crashed i) (B R : Oids) (Rf : FairWitnessIds) (c : Idx → Option Nat)
-    (P : IProp GF) (hc : ∀ f, mv f = .reset → (c f).isSome) :
+    {i : ThreadId} (hcr : crashed i) (B R : Oids) (Rf : FairWitnessIds) (c : FunMap Idx Nat)
+    (P : IProp GF) (hc : GrantsOnly (fun f => (c f).isSome) mv) :
     OForest.bill i B ⊢ ([∗set] r ∈ R, ∃ ℓ, witLayer r ℓ) -∗ OFair.counts c -∗
       ([∗set] k ∈ Rf, ∃ f e, OFair.wit k f e) -∗
       (OForest.bill i ∅ -∗ ([∗set] r ∈ R, witCred r 1 ∨ oblDischarged r) -∗
-        OFair.counts (fun f => (c f).map fun e => if mv f = .reset then e + 1 else e) -∗
+        OFair.counts (fun f => (c f).map (· + (mv f).grants)) -∗
         ([∗set] k ∈ Rf, ∃ f e, OFair.wit k f e ∗ OFair.outcome k f e (mv f)) ={∅}=∗ P) -∗
       mprog n tc crashed mv i P := by
   iintro Hb HR Hc HRf H

@@ -31,6 +31,7 @@ open Iris Iris.BI Iris.ProofMode Ordinals Ordinal
 open Iris.ProgramLogic (toVal Language PrimStep EvContext)
 open Iris.ProgramLogic.PrimStep (primStep)
 open Iris.ProgramLogic.EvContext (fill)
+open Fairness.FairnessAssumption (GrantsOnly)
 
 section Lifting
 
@@ -110,19 +111,17 @@ theorem lwp_lift_step_gen (he : toVal e₁ = none) :
         ⌜s.MaybeReducible (e₁, σ₁)⌝ ∗
         ∃ G G', thCarriers i G ∗
           (Obl.fuels G 1 ∗ ⌜G' = G⌝ ∨ ⌜Cfg.Crashed (tp, σ₁) i ∧ G' = ∅⌝) ∗
-          ∃ (R : Oids) (Rf : FairWitnessIds) (c : Idx → Option Nat), Wit.layers R ∗ Fair.counts c ∗
-            ([∗set] k ∈ Rf, ∃ f e, Fair.wit k f e) ∗
+          ∃ (R : Oids) (Rf : FairWitnessIds) (c : FunMap Idx Nat), Wit.layers R ∗ Fair.counts c ∗
+            Fair.witnesses Rf ∗
           ∀ (obs : List Obs) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
             ⌜primStep (e₁, σ₁) obs (e₂, σ₂, efs)⌝ ={∅}=∗
-            ⌜∀ f, Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂) f =
-              .reset → (c f).isSome⌝ ∗
+            ⌜GrantsOnly (fun f => (c f).isSome)
+              (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂))⌝ ∗
             (thCarriers i G' -∗ Wit.creds R -∗
-            Fair.counts (fun f => (c f).map fun e =>
-              if Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂) f = .reset
-              then e + 1 else e) -∗
-            ([∗set] k ∈ Rf, ∃ f e, Fair.wit k f e ∗
-              Fair.outcome k f e
-                (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂) f)) -∗
+            Fair.counts (fun f => (c f).map (· +
+              (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂) f).grants)) -∗
+            Fair.outcomes (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂))
+              Rf -∗
             ([∗list] j ∈ List.range efs.length,
               thActive (tp.length + j) ∗ thKids (tp.length + j) ∅ ∗ thCarriers (tp.length + j) ∅) -∗
             alc (|=[n + 1]=>m
@@ -155,12 +154,10 @@ theorem lwp_lift_step_gen (he : toVal e₁ = none) :
   imod H $$ %obs %e₂ %σ₂ %efs %hstep with ⟨%hc, H⟩
   imodintro
   ihave H : thCarriers i G' -∗ Wit.creds R -∗
-      Fair.counts (fun f => (c f).map fun e =>
-        if Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂) f = .reset
-        then e + 1 else e) -∗
-      ([∗set] k ∈ Rf, ∃ f e, Fair.wit k f e ∗
-        Fair.outcome k f e
-          (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂) f)) ={∅}=∗
+      Fair.counts (fun f => (c f).map (· +
+        (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂) f).grants)) -∗
+      Fair.outcomes (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂)) Rf
+        ={∅}=∗
       mphys n (n + 1) tp.length (tp.length + efs.length) (Cfg.Crashed (tp, σ₁))
         (Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂))
         (|=[n + 1]=>m |={∅,E}=>
@@ -239,14 +236,13 @@ theorem lwp_lift_step_or_crashed (he : toVal e₁ = none) (hkeep : KeepsCrashed 
   iexists R, ∅, fun _ => none
   iframe HR Hc
   isplitr
-  · iapply BigSepS.bigSepS_empty.mpr
-    iempintro
+  · iapply Fair.witnesses_empty
   iintro %obs %e₂ %σ₂ %efs %hstep
   imod H $$ %obs %e₂ %σ₂ %efs %hstep with ⟨%hu, H⟩
   imodintro
   isplitr
   · ipureintro
-    exact fun f hf => (hu f hf).elim
+    exact hu.mono fun _ => False.elim
   iintro HG HW - - Hforks
   ispecialize H $$ HG HW Hforks
   iapply alc_wand $$ [] H
@@ -408,20 +404,18 @@ theorem lwp_lift_step_gen_si (he : toVal e₁ = none) :
         ⌜s.MaybeReducible (e₁, σ₁)⌝ ∗
         ∃ G G', thCarriers i G ∗
           (Obl.fuels G 1 ∗ ⌜G' = G⌝ ∨ ⌜Cfg.Crashed (tp, σ₁) i ∧ G' = ∅⌝) ∗
-          ∃ (R : Oids) (Rf : FairWitnessIds) (c : Idx → Option Nat), Wit.layers R ∗ Fair.counts c ∗
-            ([∗set] k ∈ Rf, ∃ f e, Fair.wit k f e) ∗
+          ∃ (R : Oids) (Rf : FairWitnessIds) (c : FunMap Idx Nat), Wit.layers R ∗ Fair.counts c ∗
+            Fair.witnesses Rf ∗
           ∀ (obs : List Obs) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
             ⌜primStep (e₁, σ₁) obs (e₂, σ₂, efs)⌝ ={∅}=∗
-            ⌜∀ f, Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂) f =
-              .reset → (c f).isSome⌝ ∗
+            ⌜GrantsOnly (fun f => (c f).isSome)
+              (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂))⌝ ∗
             stateInterp σ₂ (tp.set i (fill K e₂) ++ efs) ∗
             (thCarriers i G' -∗ Wit.creds R -∗
-              Fair.counts (fun f => (c f).map fun e =>
-                if Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂) f = .reset
-                then e + 1 else e) -∗
-              ([∗set] k ∈ Rf, ∃ f e, Fair.wit k f e ∗
-                Fair.outcome k f e
-                  (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂) f)) -∗
+              Fair.counts (fun f => (c f).map (· +
+                (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂) f).grants)) -∗
+              Fair.outcomes (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂))
+                Rf -∗
               ([∗list] j ∈ List.range efs.length,
                 thActive (tp.length + j) ∗ thKids (tp.length + j) ∅ ∗
                   thCarriers (tp.length + j) ∅) -∗

@@ -255,7 +255,7 @@ theorem staysCrashed (i : ThreadId) (ρ₁ ρ₂ : Cfg Exp State) : Cfg.StaysCra
 section Laws
 
 open Ordinals Ordinal
-open Lantana.Fairness.FairnessAssumption (CounterMove)
+open Lantana.Fairness.FairnessAssumption (CounterMove GrantsOnly)
 
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
   [TemporalInterp Exp State GF] [ChoiceAssumptions Idx]
@@ -353,21 +353,19 @@ theorem lwp_heap_step {e₁ : Exp} (he : toVal e₁ = none) (hne : e₁ ≠ .cho
 /-- A step of the redex `e₁` that forks no thread and ends in a value, with the counts `c` and the
 fairness witnesses `Rf`, given its effect `hstep` on the heap and the resources `H`, and a
 property `M` of its value and its moves. -/
-theorem lwp_heap_step_gen {e₁ : Exp} (he : toVal e₁ = none) (c : Idx → Option Nat)
+theorem lwp_heap_step_gen {e₁ : Exp} (he : toVal e₁ = none) (c : FunMap Idx Nat)
     (Rf : FairWitnessIds) (M : Val → (Idx → CounterMove) → Prop)
     (hmv : ∀ (K : List ECtxItem) (tp : ThreadPool Exp) (σ₁ : State) (v : Val) (σ₂ : State),
       tp[i]? = some (fill K e₁) → BaseStep e₁ σ₁ (.val v) σ₂ [] →
       M v (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K (.val v)), σ₂)))
-    (hc : ∀ v mv, M v mv → ∀ f, mv f = .reset → (c f).isSome)
+    (hc : ∀ v mv, M v mv → GrantsOnly (fun f => (c f).isSome) mv)
     (H : IProp GF) (Ψ : Val → IProp GF) (Φ : Val → IProp GF)
     (hstep : ∀ σ₁ : State, genHeapInterp σ₁.heap ∗ H ⊢ ⌜BaseStep.Reducible (e₁, σ₁)⌝ ∗
       ∀ e₂ σ₂ efs, ⌜BaseStep e₁ σ₁ e₂ σ₂ efs⌝ ==∗
         ⌜efs = []⌝ ∗ ∃ v : Val, ⌜e₂ = Exp.val v⌝ ∗ genHeapInterp σ₂.heap ∗ Ψ v) :
-    threadExpr i C e₁ ∗ stepPre i G R ∗ Fair.counts c ∗ ([∗set] k ∈ Rf, ∃ f e, Fair.wit k f e) ∗
-      H ∗
+    threadExpr i C e₁ ∗ stepPre i G R ∗ Fair.counts c ∗ Fair.witnesses Rf ∗ H ∗
       (∀ v mv, ⌜M v mv⌝ -∗ threadExpr i C (.val v) ∗ stepPost i G R o ∗
-        Fair.counts (fun f => (c f).map fun e => if mv f = .reset then e + 1 else e) ∗
-        ([∗set] k ∈ Rf, ∃ f e, Fair.wit k f e ∗ Fair.outcome k f e (mv f)) ∗ Ψ v -∗ Φ v)
+        Fair.counts (fun f => (c f).map (· + (mv f).grants)) ∗ Fair.outcomes mv Rf ∗ Ψ v -∗ Φ v)
       ⊢ lWP e₁ @ s; i; E {{ Φ }} := by
   iintro ⟨HT, ⟨HG, HF, HR⟩, Hc, HRf, HH, HΦ⟩
   iapply lwp_lift_step_gen_si he

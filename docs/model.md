@@ -200,8 +200,8 @@ root, for every obligation below the roots, and for thread roots are `Obl.discha
 
 `ProgramLogic/OblForest.lean` defines each predicate of the logic (`Par.kids`, `Th.active`,
 `Th.carriers`, `Th.done`, `Obl.assigned`, `Obl.discharged`, `Obl.fuel`, `Obl.inv`, `Wit.layer`,
-`Wit.cred`, `Wit.fuels`, `Fair.counts`, `Fair.granted`, `Fair.wit`, `Fair.cred`, `Fair.fuels`)
-and each modality (`mupdBase`, written `|=[n]=>m`; `mprog`; `mphys`) as
+`Wit.cred`, `Wit.fuels`, `Fair.counts`, `Fair.count`, `Fair.granted`, `Fair.wit`, `Fair.cred`,
+`Fair.fuels`) and each modality (`mupdBase`, written `|=[n]=>m`; `mprog`; `mphys`) as
 an `@[irreducible]` definition over the model, with a private unfolding lemma used only in that
 file.  Its rules are proved from the model's lemmas through the unfoldings.  Nothing else unfolds
 the predicates: the program logic, the temporal formulas and the examples use only the rules, so

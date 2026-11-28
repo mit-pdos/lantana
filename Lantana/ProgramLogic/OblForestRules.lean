@@ -20,7 +20,7 @@ See `docs/model.md`, §6 to §8. Rocq: `lantana/program_logic/obl_forest_rules.v
 namespace Lantana
 
 open Iris Iris.BI Iris.ProofMode Iris.Std
-open Fairness.FairnessAssumption (CounterMove)
+open Fairness.FairnessAssumption (CounterMove GrantsOnly)
 open scoped Lantana.Measure Ordinals.Ordinal
 
 /-! ## Sets of obligations -/
@@ -1043,37 +1043,84 @@ theorem Fair.fuels_ind (k : FairWitnessId) (α : Fuel) (F : OidMap (Layer × Mea
     · iexact Fs
     · iexact HP
 
+theorem Fair.witnesses_empty : ⊢ Fair.witnesses (GF := GF) ∅ := by
+  unfold Fair.witnesses
+  iapply bigSepS_empty.mpr
+  iempintro
+
+theorem Fair.witnesses_singleton (k : FairWitnessId) (f : Idx) (e : Nat) :
+    Fair.wit (GF := GF) k f e ⊢ Fair.witnesses {k} := by
+  unfold Fair.witnesses
+  iintro #Hw
+  iapply bigSepS_singleton.mpr
+  iexists f, e
+  iexact Hw
+
 /-- The outcome of the fairness witness `k ∈ Rf`, out of the outcomes that a step returns. -/
-theorem Fair.outcome_delete {Rf : FairWitnessIds} {k : FairWitnessId} (hk : k ∈ Rf)
+theorem Fair.outcomes_delete {Rf : FairWitnessIds} {k : FairWitnessId} (hk : k ∈ Rf)
     (mv : Idx → CounterMove) (f : Idx) (e : Nat) :
-    Fair.wit (GF := GF) k f e ⊢
-      ([∗set] k' ∈ Rf, ∃ f' e', Fair.wit k' f' e' ∗ Fair.outcome k' f' e' (mv f')) -∗
-        Fair.outcome k f e (mv f) ∗
-          [∗set] k' ∈ Rf \ {k}, ∃ f' e', Fair.wit k' f' e' ∗ Fair.outcome k' f' e' (mv f') := by
+    Fair.wit (GF := GF) k f e ⊢ Fair.outcomes mv Rf -∗
+      Fair.outcome k f e (mv f) ∗ Fair.outcomes mv (Rf \ {k}) := by
+  unfold Fair.outcomes
   iintro #Hw HO
   icases (bigSepS_delete hk).1 $$ HO with ⟨⟨%f', %e', #Hw', Hk⟩, HO⟩
   icases Fair.wit_agree k f f' e e' $$ Hw Hw' with %⟨rfl, rfl⟩
   iframe Hk HO
 
+theorem Fair.outcomes_singleton (mv : Idx → CounterMove) (k : FairWitnessId) (f : Idx) (e : Nat) :
+    Fair.wit (GF := GF) k f e ⊢ Fair.outcomes mv {k} -∗ Fair.outcome k f e (mv f) := by
+  iintro #Hw HO
+  icases Fair.outcomes_delete (LawfulSet.mem_singleton.mpr rfl) mv f e $$ Hw HO with ⟨HO, -⟩
+  iexact HO
+
 /-- With the counts `c` held, a refused attempt gives the fairness witness of `f` allocated at
 the count of `f` a credit. -/
-theorem Fair.counts_outcome_drop {c : Idx → Option Nat} {f : Idx} {e : Nat} (h : c f = some e)
+theorem Fair.counts_outcome_drop {c : FunMap Idx Nat} {f : Idx} {e : Nat} (h : c f = some e)
     (k : FairWitnessId) :
     Fair.counts (GF := GF) c ∗ Fair.outcome k f e .drop ⊢ Fair.counts c ∗ Fair.cred k 1 := by
   iintro ⟨Hc, Hcr | #Hg⟩
   · iframe Hc Hcr
-  · icases Fair.counts_granted_le h $$ [$Hc $Hg] with %hle
-    exact absurd hle (Nat.not_succ_le_self e)
+  · iexfalso
+    iapply Fair.counts_granted_false h (Nat.lt_succ_self e)
+    iframe Hc Hg
 
 theorem Fair.count_outcome_drop (f : Idx) (e : Nat) (k : FairWitnessId) :
-    Fair.count (GF := GF) f e ∗ Fair.outcome k f e .drop ⊢ Fair.count f e ∗ Fair.cred k 1 :=
-  Fair.counts_outcome_drop (Fair.single_self f e) k
+    Fair.count (GF := GF) f e ∗ Fair.outcome k f e .drop ⊢ Fair.count f e ∗ Fair.cred k 1 := by
+  iintro ⟨Hc, Hcr | #Hg⟩
+  · iframe Hc Hcr
+  · iexfalso
+    iapply Fair.count_granted_false (Nat.lt_succ_self e)
+    iframe Hc Hg
 
 /-- With at most one assumption, the constant family of counts is the count of any `f`. -/
 theorem Fair.counts_const [Subsingleton Idx] (f : Idx) (e : Nat) :
-    Fair.counts (GF := GF) (fun _ => some e) ⊣⊢ Fair.count f e :=
-  ⟨Fair.counts_congr fun g => by rw [Subsingleton.elim g f, Fair.single_self],
-    Fair.counts_congr fun g => by rw [Subsingleton.elim g f, Fair.single_self]⟩
+    Fair.counts (GF := GF) (fun _ => some e) ⊣⊢ Fair.count f e := by
+  classical
+  refine (BiEntails.of_eq (congrArg Fair.counts (funext fun g => ?_))).trans
+    (Fair.counts_singleton f e)
+  simp [Subsingleton.elim g f, FunMap.insert_apply]
+
+/-- The counts that a step returns for the count of `f` alone, handed in as a bundle. -/
+theorem Fair.counts_singleton_grants [DecidableEq Idx] (mv : Idx → CounterMove) (f : Idx)
+    (e : Nat) :
+    Fair.counts (fun g => ((insert ∅ f e : FunMap Idx Nat) g).map (· + (mv g).grants))
+      ⊣⊢@{IProp GF} Fair.count f (e + (mv f).grants) := by
+  refine (BiEntails.of_eq (congrArg Fair.counts (funext fun g => ?_))).trans
+    (Fair.counts_singleton f _)
+  by_cases hg : f = g
+  · subst hg
+    simp [FunMap.insert_apply]
+  · simp [FunMap.insert_apply, hg, FunMap.empty_apply]
+
+/-- The premise of the step rules for the count of `f` alone: the step grants only `f`. -/
+theorem Fair.grantsOnly_singleton_iff [DecidableEq Idx] {mv : Idx → CounterMove} {f : Idx}
+    {e : Nat} :
+    GrantsOnly (fun g => ((insert ∅ f e : FunMap Idx Nat) g).isSome) mv ↔ GrantsOnly (· = f) mv :=
+  forall_congr' fun g => imp_congr_right fun _ => by
+    by_cases hg : f = g
+    · subst hg
+      simp [FunMap.insert_apply]
+    · simp [FunMap.insert_apply, hg, FunMap.empty_apply, Ne.symm hg]
 
 /-! ### Fuels for an induction on an embedded well-founded order -/
 
@@ -1193,25 +1240,31 @@ theorem Par.bill_erase_discharged (E : CoPset) (p : Parent) (B : Oids) (k : Oid)
 
 /-! ### Allocation and moves -/
 
+/-- A fairness witness of `f`, allocated by the holder of the count `e` of `f`: at `e`. -/
+theorem Fair.alloc_count (E : CoPset) (f : Idx) (e : Nat) :
+    Fair.count (GF := GF) f e ⊢ |={E}=>m ∃ k, Fair.count f e ∗ Fair.wit k f e := by
+  iintro Hc
+  ihave #Hg := Fair.count_granted f e $$ Hc
+  imod Fair.alloc E f e $$ Hg with ⟨%k, %e', %he, #Hw⟩
+  icases Fair.wit_count_le k f e' e $$ [$Hw $Hc] with %hle
+  obtain rfl : e = e' := Nat.le_antisymm he hle
+  imodintro
+  iexists k
+  iframe Hc Hw
+
 /-- A fairness witness of `f`, allocated by the holder of the counts `c` at the count `e` of
-`f`, with its induction package. -/
-theorem Fair.alloc_counts (E : CoPset) {c : Idx → Option Nat} {f : Idx} {e : Nat}
+`f`. -/
+theorem Fair.alloc_counts (E : CoPset) {c : FunMap Idx Nat} {f : Idx} {e : Nat}
     (h : c f = some e) :
-    Fair.counts (GF := GF) c ⊢
-      |={E}=>m ∃ k α, Fair.counts c ∗ Fair.wit k f e ∗ Fair.fuels k α ∅ := by
+    Fair.counts (GF := GF) c ⊢ |={E}=>m ∃ k, Fair.counts c ∗ Fair.wit k f e := by
   iintro Hc
   ihave #Hg := Fair.counts_granted h $$ Hc
-  imod Fair.alloc E f e $$ Hg with ⟨%k, %e', %α, %he, #Hw, HF⟩
+  imod Fair.alloc E f e $$ Hg with ⟨%k, %e', %he, #Hw⟩
   icases Fair.wit_counts_le h $$ [$Hw $Hc] with %hle
   obtain rfl : e = e' := Nat.le_antisymm he hle
   imodintro
-  iexists k, α
-  iframe Hc Hw HF
-
-theorem Fair.alloc_count (E : CoPset) (f : Idx) (e : Nat) :
-    Fair.count (GF := GF) f e ⊢
-      |={E}=>m ∃ k α, Fair.count f e ∗ Fair.wit k f e ∗ Fair.fuels k α ∅ :=
-  Fair.alloc_counts E (Fair.single_self f e)
+  iexists k
+  iframe Hc Hw
 
 @[lantana_alias obl_alloc_assigned]
 theorem Obl.alloc_assigned (E : CoPset) (p : Parent) (K B : Oids) (ℓ : Layer) (μ : Measure) :
@@ -1628,7 +1681,7 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
 
 @[lantana_alias mprog_step]
 theorem mprog_step (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
-    (i : ThreadId) (P : IProp GF) (hmv : ∀ f, mv f ≠ .reset) :
+    (i : ThreadId) (P : IProp GF) (hmv : GrantsOnly (fun _ => False) mv) :
     (|={∅}=> ∃ B : Oids, thCarriers i B ∗ Obl.fuels B 1 ∗
         ∃ R : Oids, ([∗set] r ∈ R, ∃ ℓ : Layer, Wit.layer r ℓ) ∗
           (thCarriers i B ∗ ([∗set] r ∈ R, Wit.cred r 1 ∨ Obl.discharged r) ={∅}=∗ P)) ⊢

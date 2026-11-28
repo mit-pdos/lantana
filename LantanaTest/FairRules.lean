@@ -6,17 +6,44 @@ module
 
 public import Lantana
 
-/-! Tests for the interface of fairness witnesses (`Fair.*`): the allocation of a witness, with
-and without the count of its assumption, and one step under each move, run against the model
-with `mprog_modelInterp_run`: at a drop the witness allocated at the count the thread holds gets
-a credit, which `Fair.fuels_decr` spends; at a reset the count comes back incremented and the
-witness learns the grant; at a stay nothing changes. -/
+/-! Tests for the interface of fairness witnesses (`Fair.*`): a count out of the initial counts
+and back, the allocation of a witness, with and without the count of its assumption, the
+package of a witness made twice from its handle, and steps run against the model with
+`mprog_modelInterp_run`: at a drop the witness allocated at the count the thread holds gets a
+credit, which `Fair.fuels_decr` spends; at a reset the count comes back incremented and the
+witness learns the grant; at a stay nothing changes; a step that names two witnesses gives each
+its outcome. -/
 
 namespace LantanaTest.FairRules
 
-open Iris Iris.BI Iris.ProofMode Lantana Lantana.Model
-open Fairness.FairnessAssumption (CounterMove)
+open Iris Iris.BI Iris.ProofMode Iris.Std Lantana Lantana.Model
+open Fairness.FairnessAssumption (CounterMove GrantsOnly)
 open scoped Lantana.Measure
+
+section Counts
+
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [DecidableEq Idx]
+
+/-- The count of `f` out of the initial counts, and back. -/
+example (f : Idx) :
+    Fair.counts (fun (_ : Idx) => some 0) ⊢@{IProp GF}
+      Fair.count f 0 ∗ (Fair.count f 0 -∗ Fair.counts fun (_ : Idx) => some 0) := by
+  iintro Hc
+  icases (Fair.counts_take (c := fun _ => some 0) (f := f) rfl).1 $$ Hc with ⟨Hf, Hc⟩
+  iframe Hf
+  iintro Hf
+  have hback : ∀ g, (insert (delete (fun _ => some 0 : FunMap Idx Nat) f) f 0 : FunMap Idx Nat) g =
+      some 0 := fun g => by
+    by_cases hg : f = g <;> simp [FunMap.insert_apply, FunMap.delete_apply, hg]
+  iapply Fair.counts_congr hback
+  iapply (Fair.counts_insert (by simp [FunMap.delete_apply])).2
+  iframe Hf Hc
+
+/-- The count of `f` contradicts more grants of `f`. -/
+example (f : Idx) (e : Nat) : Fair.count f e ∗ Fair.granted f (e + 2) ⊢@{IProp GF} False :=
+  Fair.count_granted_false (by omega)
+
+end Counts
 
 section Alloc
 
@@ -25,20 +52,34 @@ variable [TemporalGS Expr State GF] [StateInterp Expr State GF] [TemporalInterp 
 
 /-- A thread that holds the count `e` of `f` allocates a witness of `f`: at exactly `e`. -/
 example (E : CoPset) (f : Idx) (e : Nat) :
-    Fair.count (GF := GF) f e ⊢
-      |={E}=>m ∃ k α, Fair.count f e ∗ Fair.wit k f e ∗ Fair.fuels k α ∅ :=
+    Fair.count (GF := GF) f e ⊢ |={E}=>m ∃ k, Fair.count f e ∗ Fair.wit k f e :=
   Fair.alloc_count E f e
 
-/-- Without the count, a witness of `f` at some count. -/
+/-- Without the count, a witness of `f` at some count, and its package. -/
 example (E : CoPset) (f : Idx) :
     ⊢@{IProp GF} |={E}=>m ∃ k e α, Fair.wit k f e ∗ Fair.fuels k α ∅ := by
   imod Fair.granted_zero (GF := GF) f with #Hg
-  imod Fair.alloc E f 0 $$ Hg with ⟨%k, %e, %α, -, #Hw, HF⟩
+  imod Fair.alloc E f 0 $$ Hg with ⟨%k, %e, -, #Hw⟩
+  icases Fair.fuels_init k f e $$ Hw with ⟨%α, HF⟩
   imodintro
   iexists k, e, α
   iframe Hw HF
 
 end Alloc
+
+section Package
+
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
+
+/-- The handle of a witness gives its package as often as needed. -/
+example (k : FairWitnessId) (f : Idx) (e : Nat) :
+    Fair.wit (GF := GF) k f e ⊢ (∃ α, Fair.fuels k α ∅) ∗ ∃ α, Fair.fuels k α ∅ := by
+  iintro #Hw
+  isplitl
+  · iapply Fair.fuels_init k f e $$ Hw
+  · iapply Fair.fuels_init k f e $$ Hw
+
+end Package
 
 section Steps
 
@@ -65,6 +106,7 @@ theorem runProgress_of_mprog {n tc : Nat} {crashed : ThreadId → Prop} {mv : Id
   unfold runProgress
   iapply mprog_modelInterp_run n tc crashed mv i δ₁ δ₂ hδ Q $$ H %h %a %Ω₁ %W₁ %FW₁ %hFW HM
 
+variable [DecidableEq Idx]
 variable (n tc : Nat) (crashed : ThreadId → Prop) (i : ThreadId) (h : List MEvent) (a : Nat)
   (Ω₁ : Obligations) (W₁ : Witnesses) (FW₁ : FairWitnessMap (Idx × FairWitness))
 
@@ -79,17 +121,16 @@ example (f : Idx) (e : Nat) (k : FairWitnessId) (α : Fuel) (F : OidMap (Layer �
   iintro ⟨HB, Hc, #Hw, HF, HM⟩
   iapply runProgress_of_mprog (mv := fun _ => .drop) hδ hFW
   iframe HM
-  iapply step_progress n tc crashed (fun _ => .drop) i ∅ ∅ {k} (Fair.single f e) _
+  ihave Hc := (Fair.counts_singleton f e).2 $$ Hc
+  iapply step_progress n tc crashed (fun _ => .drop) i ∅ ∅ {k} (insert ∅ f e) _
     (fun _ h => nomatch h) $$ HB [] [] Hc []
   · iapply Obl.fuels_empty
   · iapply Wit.layers_empty
-  · iapply BigSepS.bigSepS_singleton.2
-    iexists f, e
-    iexact Hw
+  · iapply Fair.witnesses_singleton $$ Hw
   iintro HB - Hc HO
-  icases (Fair.counts_map_single (GF := GF) (fun _ => .drop) f e).mp $$ Hc with Hc
-  rw [show (if CounterMove.drop = .reset then e + 1 else e) = e from rfl]
-  icases Fair.outcome_delete (Std.LawfulSet.mem_singleton.mpr rfl) _ f e $$ Hw HO with ⟨HO, -⟩
+  icases (Fair.counts_singleton_grants (GF := GF) (fun _ => .drop) f e).1 $$ Hc with Hc
+  simp only [CounterMove.grants_drop, Nat.add_zero]
+  icases Fair.outcomes_singleton _ k f e $$ Hw HO with HO
   icases Fair.count_outcome_drop f e k $$ [$Hc $HO] with ⟨Hc, H1⟩
   imod Fair.fuels_decr k α F $$ HF H1 with ⟨%α₀, %hα, HF, HC⟩
   imodintro
@@ -102,8 +143,7 @@ example (f : Idx) (e : Nat) (k : FairWitnessId) (α : Fuel) (F : OidMap (Layer �
 /-- A step that grants `f` alone, presenting the count `e` of `f` and the witness `k` of `f`
 allocated at `e`: the count comes back as `e + 1`, and the witness learns the grant. -/
 example (mv : Idx → CounterMove) (f : Idx) (e : Nat) (k : FairWitnessId)
-    (hf : mv f = .reset)
-    (honly : ∀ g, mv g = .reset → g = f) (δ₁ δ₂ : Idx → Nat)
+    (hf : mv f = .reset) (honly : GrantsOnly (· = f) mv) (δ₁ δ₂ : Idx → Nat)
     (hδ : ∀ g, (mv g).Rel (δ₁ g) (δ₂ g)) (hFW : FairInvLb δ₁ FW₁) :
     thCarriers i ∅ ∗ Fair.count f e ∗ Fair.wit k f e ∗
       modelInterp h a Ω₁ W₁ FW₁ n tc crashed ⊢@{IProp GF}
@@ -112,18 +152,16 @@ example (mv : Idx → CounterMove) (f : Idx) (e : Nat) (k : FairWitnessId)
   iintro ⟨HB, Hc, #Hw, HM⟩
   iapply runProgress_of_mprog hδ hFW
   iframe HM
-  iapply step_progress n tc crashed mv i ∅ ∅ {k} (Fair.single f e) _
-    (Fair.single_isSome_iff.mpr honly) $$ HB [] [] Hc []
+  ihave Hc := (Fair.counts_singleton f e).2 $$ Hc
+  iapply step_progress n tc crashed mv i ∅ ∅ {k} (insert ∅ f e) _
+    (Fair.grantsOnly_singleton_iff.2 honly) $$ HB [] [] Hc []
   · iapply Obl.fuels_empty
   · iapply Wit.layers_empty
-  · iapply BigSepS.bigSepS_singleton.2
-    iexists f, e
-    iexact Hw
+  · iapply Fair.witnesses_singleton $$ Hw
   iintro HB - Hc HO
-  icases (Fair.counts_map_single (GF := GF) mv f e).mp $$ Hc with Hc
-  icases Fair.outcome_delete (Std.LawfulSet.mem_singleton.mpr rfl) mv f e $$ Hw HO with ⟨HO, -⟩
-  have he : (if mv f = .reset then e + 1 else e) = e + 1 := by simp [hf]
-  rw [he, hf]
+  icases (Fair.counts_singleton_grants (GF := GF) mv f e).1 $$ Hc with Hc
+  icases Fair.outcomes_singleton mv k f e $$ Hw HO with HO
+  rw [hf, CounterMove.grants_reset]
   imodintro
   iframe HB Hc HO
 
@@ -138,18 +176,48 @@ example (f : Idx) (e : Nat) (k : FairWitnessId) (δ₁ δ₂ : Idx → Nat)
   iintro ⟨HB, Hc, #Hw, HM⟩
   iapply runProgress_of_mprog (mv := fun _ => .stay) hδ hFW
   iframe HM
-  iapply step_progress n tc crashed (fun _ => .stay) i ∅ ∅ {k} (Fair.single f e) _
+  ihave Hc := (Fair.counts_singleton f e).2 $$ Hc
+  iapply step_progress n tc crashed (fun _ => .stay) i ∅ ∅ {k} (insert ∅ f e) _
     (fun _ h => nomatch h) $$ HB [] [] Hc []
   · iapply Obl.fuels_empty
   · iapply Wit.layers_empty
-  · iapply BigSepS.bigSepS_singleton.2
-    iexists f, e
-    iexact Hw
+  · iapply Fair.witnesses_singleton $$ Hw
   iintro HB - Hc -
-  icases (Fair.counts_map_single (GF := GF) (fun _ => .stay) f e).mp $$ Hc with Hc
-  rw [show (if CounterMove.stay = .reset then e + 1 else e) = e from rfl]
+  icases (Fair.counts_singleton_grants (GF := GF) (fun _ => .stay) f e).1 $$ Hc with Hc
+  simp only [CounterMove.grants_stay, Nat.add_zero]
   imodintro
   iframe HB Hc
+
+/-- A step that drops every assumption, naming two witnesses `k₁` of `f₁` and `k₂` of `f₂`
+without their counts: each gets a credit or the next grant of its assumption. -/
+example (f₁ f₂ : Idx) (e₁ e₂ : Nat) (k₁ k₂ : FairWitnessId) (hk : k₁ ≠ k₂) (δ₁ δ₂ : Idx → Nat)
+    (hδ : ∀ g, δ₂ g < δ₁ g) (hFW : FairInvLb δ₁ FW₁) :
+    thCarriers i ∅ ∗ Fair.wit k₁ f₁ e₁ ∗ Fair.wit k₂ f₂ e₂ ∗
+      modelInterp h a Ω₁ W₁ FW₁ n tc crashed ⊢@{IProp GF}
+      |={∅}=> runProgress n tc crashed i δ₂ h a Ω₁ W₁ iprop(thCarriers i ∅ ∗
+        Fair.outcome k₁ f₁ e₁ .drop ∗ Fair.outcome k₂ f₂ e₂ .drop) := by
+  iintro ⟨HB, #Hw₁, #Hw₂, HM⟩
+  iapply runProgress_of_mprog (mv := fun _ => .drop) hδ hFW
+  iframe HM
+  iapply Lantana.fupd_mprog
+  imod Fair.counts_none (GF := GF) (Idx := Idx) with Hc
+  imodintro
+  iapply step_progress n tc crashed (fun _ => .drop) i ∅ ∅ {k₁, k₂} (fun _ => none) _
+    (fun _ h => nomatch h) $$ HB [] [] Hc []
+  · iapply Obl.fuels_empty
+  · iapply Wit.layers_empty
+  · iunfold Fair.witnesses
+    iapply (Lantana.Examples.bigSepS_pair hk).mpr
+    isplitl
+    · iexists f₁, e₁
+      iexact Hw₁
+    · iexists f₂, e₂
+      iexact Hw₂
+  iintro HB - - HO
+  icases Fair.outcomes_delete (by simp) _ f₁ e₁ $$ Hw₁ HO with ⟨HO₁, HO⟩
+  icases Fair.outcomes_delete (by simp [hk]) _ f₂ e₂ $$ Hw₂ HO with ⟨HO₂, -⟩
+  imodintro
+  iframe HB HO₁ HO₂
 
 end Steps
 
@@ -160,6 +228,12 @@ info: 'Lantana.Fair.alloc' depends on axioms: [propext, Classical.choice, Quot.s
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms Fair.alloc
+
+/--
+info: 'Lantana.Fair.counts_take' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Fair.counts_take
 
 /--
 info: 'Lantana.step_progress' depends on axioms: [propext, Classical.choice, Quot.sound]
