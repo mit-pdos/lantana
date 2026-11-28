@@ -9,6 +9,7 @@ public import Iris.Algebra.Lib.MonoNat
 public import Lantana.BaseLogic.FairWitness
 public import Lantana.BaseLogic.Model.OWit
 public import Lantana.BaseLogic.Model.OPredsBase
+public import Lantana.Prelude.FunMap
 
 /-! # The ghost state of fairness witnesses
 

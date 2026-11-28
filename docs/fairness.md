@@ -70,7 +70,7 @@ A user holds single counts.  The bundle `Fair.counts c` is for the places that h
 counts at once: the initial counts (`Fair.counts fun _ => some 0`), a step that may grant several
 assumptions, and splitting.  It is a partial map in Iris-Lean's vocabulary: `FunMap Idx Nat` is
 `Idx → Option Nat` under a name whose last argument is the type of values, so that Iris-Lean's
-`insert` and `delete` elaborate on it (`Lantana/Prelude/NatMap.lean`).  For `c f = some e`,
+`insert` and `delete` elaborate on it (`Lantana/Prelude/FunMap.lean`).  For `c f = some e`,
 `Fair.counts_take` gives `Fair.counts c ⊣⊢ Fair.count f e ∗ Fair.counts (delete c f)`;
 `Fair.counts_insert` puts a count into a bundle that does not have it, and `Fair.counts_singleton`
 reads `Fair.count f e` as the bundle `insert ∅ f e`.  These three take `[DecidableEq Idx]`, the

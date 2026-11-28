@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Lantana.Prelude.FunMap
 public import Lantana.Prelude.Ids
 public import Lantana.Prelude.List
 public import Lantana.Prelude.NatMap

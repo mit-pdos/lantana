@@ -8,11 +8,11 @@ public import Iris.Std.GenSetsInstances
 public import Iris.Std.HeapInstances
 public import Lantana.Prelude.List
 
-/-! # Finite maps and sets keyed by naturals; functions as partial maps
+/-! # Finite maps and sets keyed by naturals
 
 `NatMap` and `NatSet`, the carriers of the maps and sets of ids (`Lantana.Prelude.Ids`); the
 pointwise relations on maps, `MapForall2`, `CondRel` and `RelPreservesCond`, with their lemmas;
-a key not in a map, `NatMap.fresh`; and `FunMap`, functions into `Option` as partial maps. -/
+and a key not in a map, `NatMap.fresh`. -/
 
 @[expose] public section
 
@@ -228,25 +228,5 @@ theorem NatMap.get?_fresh {V : Type _} (m : NatMap V) : get? m (NatMap.fresh m) 
     have := le_foldr_max hmem
     simp only [NatMap.fresh] at this
     omega
-
-/-! ## Partial maps as functions -/
-
-/-- Functions `K → Option V` as partial maps (Iris-Lean's `PartialMap` instance), under a name
-on which `insert` and `delete` elaborate. -/
-abbrev FunMap (K V : Type _) := K → Option V
-
-namespace FunMap
-
-variable {K V : Type _}
-
-theorem empty_apply (k : K) : (∅ : FunMap K V) k = none := rfl
-
-theorem insert_apply [DecidableEq K] (m : FunMap K V) (k : K) (v : V) (k' : K) :
-    (insert m k v : FunMap K V) k' = if k = k' then some v else m k' := rfl
-
-theorem delete_apply [DecidableEq K] (m : FunMap K V) (k k' : K) :
-    (delete m k : FunMap K V) k' = if k = k' then none else m k' := rfl
-
-end FunMap
 
 end Lantana
