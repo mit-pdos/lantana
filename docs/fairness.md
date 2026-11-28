@@ -68,10 +68,10 @@ are derived by the strong recipe, `get f := (choice f).action.strong`
 not a number.  `FairChoices Empty` declares no choice.
 
 So HeapLang has two declarations at `Idx := Empty`, the generic one and the one derived from
-`FairChoices Empty`, which are different terms.  The lemmas at `Empty`
-(`Fairness.Assumptions.hold_empty`, `NeverGranted.of_empty`) take the declaration as an instance
-argument and serve both; at `Exp` and `State` resolution finds the derived one, every HeapLang
-rule being stated over it (`FairChoices.toAssumptions` has a high priority).
+`FairChoices Empty`, which are different terms.  The generic one is a fallback, an instance of
+low priority, so at `Exp` and `State` resolution finds the derived one, over which every rule
+of HeapLang is stated.  The lemmas at `Empty` (`Fairness.Assumptions.hold_empty`,
+`NeverGranted.of_empty`) take the declaration as an instance argument and serve both.
 
 ## 2. Counting the grants
 
@@ -111,10 +111,11 @@ above the counter and credits above the bound.  A round plays the part of an obl
 | the owner pays fuel | the fairness hypothesis pays, in adequacy |
 
 The laws: `Fair.count f e ⊢ Fair.granted f e` and
-`Fair.count f e ∗ Fair.granted f e' ⊢ ⌜e' ≤ e⌝`, hence `Fair.count f e ∗ Fair.granted f e' ⊢ False`
-for `e < e'` (`count_granted_false`); the same for a bundle at `c f = some e` (`counts_granted`,
-`counts_granted_le`, `counts_granted_false`); `Fair.counts` splits along families with disjoint
-domains (`counts_union`); `Fair.wit k f e ⊢ Fair.granted f e`.
+`Fair.count f e ∗ Fair.granted f e' ⊢ ⌜e' ≤ e⌝`, hence
+`Fair.count f e ∗ Fair.granted f e' ⊢ False` for `e < e'` (`count_granted_false`); the same for
+a bundle at `c f = some e` (`counts_granted`, `counts_granted_le`, `counts_granted_false`);
+`Fair.counts` splits along families with disjoint domains (`counts_union`);
+`Fair.wit k f e ⊢ Fair.granted f e`.
 
 Allocation is a model update, for everybody:
 
@@ -146,8 +147,8 @@ The counts are ghost state only: a function from `Idx` to the monotone counter, 
 invariant `ofair FW` and half with the user as `Fair.counts`.  In the invariant a waiting
 witness is at the current count of its assumption and a granted one below it.  `ofair_extends`
 allocates, and `ofair_move` takes the user's half for every assumption the step grants, adds
-the grants of the step to those counts, pays a credit to every waiting witness at a `drop`, and gives every
-witness that is or becomes granted the lower bound `Fair.granted f (e + 1)`.
+the grants of the step to those counts, pays a credit to every waiting witness at a `drop`, and
+gives every witness that is or becomes granted the lower bound `Fair.granted f (e + 1)`.
 
 The rounds (`docs/model.md`, §5): in a round of the model update the prover may name fresh
 ids for new witnesses, and the environment chooses their bounds; the progress round
@@ -188,9 +189,9 @@ the counts.
   of its moves.
 - The other lifting lemmas with a premise per step ask, per step,
   `Fairness.Assumptions.Ungranted c c'`, which is `GrantsOnly (fun _ => False)` of the moves
-  of the step: the step is a granted attempt of no assumption.  It is
-  asked inside, where the step is known, and not as a hypothesis on the redex: a base-step
-  lemma knows only there that its step is a base step.
+  of the step: the step is a granted attempt of no assumption.  It is asked inside, where the
+  step is known, and not as a hypothesis on the redex: a base-step lemma knows only there that
+  its step is a base step.
 - The lemmas for pure steps take `NeverGranted i e₁` (no step of the redex is a granted
   attempt), the twin of `KeepsCrashed`.
 

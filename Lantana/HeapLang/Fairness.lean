@@ -48,7 +48,7 @@ namespace FairChoices
 variable {Idx : Type} [FairChoices Idx]
 
 /-- The declared assumptions of a program of HeapLang: the strong fairness of its fair choices. -/
-instance (priority := high) toAssumptions : Fairness.Assumptions Idx Exp State where
+instance toAssumptions : Fairness.Assumptions Idx Exp State where
   get f := (choice f).action.strong
   stutter_ungranted _ _ := fun ⟨_, _, _, h₁, h₂, _⟩ =>
     nomatch EvContext.fill_inj (Option.some.inj (h₁.symm.trans h₂))

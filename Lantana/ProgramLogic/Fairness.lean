@@ -79,8 +79,8 @@ theorem counter_le_of_ungranted {τ : Trace (Cfg Expr State)} {δ : Idx → Nat 
   | drop => rw [hmv] at h; exact Nat.le_of_lt h
   | stay => rw [hmv] at h; exact h
 
-/-- The declaration with no assumption. -/
-instance : Fairness.Assumptions Empty Expr State := ⟨nofun, nofun⟩
+/-- The declaration with no assumption; a language's own declaration at `Empty` comes first. -/
+instance (priority := low) : Fairness.Assumptions Empty Expr State := ⟨nofun, nofun⟩
 
 theorem hold_empty [Fairness.Assumptions Empty Expr State] (τ : Trace (Cfg Expr State)) :
     hold (Idx := Empty) τ := nofun
