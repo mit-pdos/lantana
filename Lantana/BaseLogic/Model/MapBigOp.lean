@@ -19,19 +19,19 @@ transfer the big conjunction from `m₁` to `m₂` (Rocq does this with `big_sep
 
 @[expose] public noncomputable section
 
-namespace Lantana.Model
+namespace Lantana
 
 open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap
 
 variable {GF : BundledGFunctors} {A B : Type _}
 
-theorem MapForall2.insert_some {R : Oid → A → B → Prop} {m₁ : OidMap A} {m₂ : OidMap B}
-    {k : Oid} {a : A} (h : MapForall2 R (insert m₁ k a) m₂) :
+theorem MapForall2.insert_some {R : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
+    {k : Nat} {a : A} (h : MapForall2 R (insert m₁ k a) m₂) :
     ∃ b, get? m₂ k = some b ∧ R k a b :=
   MapForall2.lookup_left h (get?_insert_eq rfl)
 
-theorem MapForall2.delete_of_insert {R : Oid → A → B → Prop} {m₁ : OidMap A} {m₂ : OidMap B}
-    {k : Oid} {a : A} (hk : get? m₁ k = none) (h : MapForall2 R (insert m₁ k a) m₂) :
+theorem MapForall2.delete_of_insert {R : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
+    {k : Nat} {a : A} (hk : get? m₁ k = none) (h : MapForall2 R (insert m₁ k a) m₂) :
     MapForall2 R m₁ (delete m₂ k) := by
   refine mapForall2_intro fun k' => ?_
   by_cases hkk : k = k'
@@ -41,7 +41,7 @@ theorem MapForall2.delete_of_insert {R : Oid → A → B → Prop} {m₁ : OidMa
     have := h.inv k'
     rwa [get?_insert_ne hkk] at this
 
-theorem MapForall2.and {P Q : Oid → A → B → Prop} {m₁ : OidMap A} {m₂ : OidMap B}
+theorem MapForall2.and {P Q : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
     (hP : MapForall2 P m₁ m₂) (hQ : MapForall2 Q m₁ m₂) :
     MapForall2 (fun k a b => P k a b ∧ Q k a b) m₁ m₂ := by
   refine mapForall2_intro fun k => ?_
@@ -49,8 +49,8 @@ theorem MapForall2.and {P Q : Oid → A → B → Prop} {m₁ : OidMap A} {m₂ 
   · exact .inl ⟨e₁, e₂⟩
   · exact .inr ⟨a, b, e₁, e₂, hp, hQ.lookup e₁ e₂⟩
 
-theorem MapForall2.eq_empty {R : Oid → A → B → Prop} {m₂ : OidMap B}
-    (h : MapForall2 R (∅ : OidMap A) m₂) : m₂ = ∅ := by
+theorem MapForall2.eq_empty {R : Nat → A → B → Prop} {m₂ : NatMap B}
+    (h : MapForall2 R (∅ : NatMap A) m₂) : m₂ = ∅ := by
   rw [eq_empty_iff]
   intro k
   rcases h.inv k with ⟨-, e₂⟩ | ⟨a, -, e₁, -, -⟩
@@ -58,9 +58,11 @@ theorem MapForall2.eq_empty {R : Oid → A → B → Prop} {m₂ : OidMap B}
   · rw [get?_empty] at e₁
     cases e₁
 
+namespace Model
+
 /-- Transfer a big separating conjunction along `MapForall2 R m₁ m₂`. -/
-theorem bigSepM_mapForall2 {R : Oid → A → B → Prop} {m₁ : OidMap A} {m₂ : OidMap B}
-    (h : MapForall2 R m₁ m₂) {Φ : Oid → A → IProp GF} {Ψ : Oid → B → IProp GF}
+theorem bigSepM_mapForall2 {R : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
+    (h : MapForall2 R m₁ m₂) {Φ : Nat → A → IProp GF} {Ψ : Nat → B → IProp GF}
     (hΦΨ : ∀ k a b, R k a b → Φ k a ⊢ Ψ k b) :
     ([∗map] k ↦ a ∈ m₁, Φ k a) ⊢ [∗map] k ↦ b ∈ m₂, Ψ k b := by
   induction m₁ using LawfulFiniteMap.induction_on generalizing m₂ with
@@ -75,8 +77,8 @@ theorem bigSepM_mapForall2 {R : Oid → A → B → Prop} {m₁ : OidMap A} {m�
 
 /-- Transfer a big separating conjunction along `MapForall2 R m₁ m₂` under a basic update,
 keeping a by-product for every entry of `m₁`. -/
-theorem bigSepM_mapForall2_bupd {R : Oid → A → B → Prop} {m₁ : OidMap A} {m₂ : OidMap B}
-    (h : MapForall2 R m₁ m₂) {Φ Θ : Oid → A → IProp GF} {Ψ : Oid → B → IProp GF}
+theorem bigSepM_mapForall2_bupd {R : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
+    (h : MapForall2 R m₁ m₂) {Φ Θ : Nat → A → IProp GF} {Ψ : Nat → B → IProp GF}
     (hΦΨ : ∀ k a b, R k a b → Φ k a ⊢ |==> (Ψ k b ∗ Θ k a)) :
     ([∗map] k ↦ a ∈ m₁, Φ k a) ⊢
       |==> (([∗map] k ↦ b ∈ m₂, Ψ k b) ∗ [∗map] k ↦ a ∈ m₁, Θ k a) := by
@@ -103,4 +105,6 @@ theorem bigSepM_mapForall2_bupd {R : Oid → A → B → Prop} {m₁ : OidMap A}
     · iapply (BigSepM.bigSepM_insert hk).2
       iframe
 
-end Lantana.Model
+end Model
+
+end Lantana

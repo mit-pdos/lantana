@@ -63,7 +63,7 @@ with the unit of fuel, and discharge. -/
 example (Ω : Obligations) :
     osat Ω ⊢@{IProp TestGF} |==> ∃ Ω', osat Ω' ∗ OSat.discharged Ω.fresh := by
   iintro Hs
-  imod osat_alloc_obl_assigned (Obligations.get?_fresh Ω) (1 : Ordinal.{1}) 0 $$ Hs
+  imod osat_alloc_obl_assigned (NatMap.get?_fresh Ω) (1 : Ordinal.{1}) 0 $$ Hs
     with ⟨Hs, -, -, Ha, Hf, -⟩
   imod osat_progress_one (get?_insert_eq rfl) Ordinal.zero_lt_one $$ [$Hs $Hf]
     with ⟨%a', Hs, -⟩

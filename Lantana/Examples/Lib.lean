@@ -115,7 +115,7 @@ end Terminate
 and the thread-expression map. -/
 class HeapStateGpreS (GF : BundledGFunctors) where
   [genHeapPre : genHeapPreS Loc (Option Val) GF HeapF]
-  [threadMapPre : GhostMapG GF ThreadId Exp ThreadMapF]
+  [threadMapPre : GhostMapG GF ThreadId Exp ThreadMap]
 
 attribute [reducible, instance] HeapStateGpreS.genHeapPre HeapStateGpreS.threadMapPre
 
@@ -138,7 +138,7 @@ theorem heapState_init (σ : State) (tp : ThreadPool Exp) :
       ([∗list] j ↦ e ∈ tp, threadExpr j [] e) := by
   imod genHeap_init_names (L := Loc) (V := Option Val) (GF := GF) (H := HeapF) σ.heap with
     ⟨%γh, %γm, Hh, Hpts, Hmeta⟩
-  imod ghost_map_alloc (GF := GF) (K := ThreadId) (V := Exp) (H := ThreadMapF)
+  imod ghost_map_alloc (GF := GF) (K := ThreadId) (V := Exp) (H := ThreadMap)
     (ThreadPool.toMap tp) with ⟨%γt, Ha, Hfr⟩
   imodintro
   iexists Lantana.HeapLang.HeapStateGS.ofNames γh γm γt
@@ -147,7 +147,7 @@ theorem heapState_init (σ : State) (tp : ThreadPool Exp) :
     iframe
   iframe Hpts Hmeta
   unfold ThreadPool.toMap
-  ihave Hfr := (BigSepM.bigSepM_map_seq (PROP := IProp GF) (M' := ThreadMapF) (start := 0)
+  ihave Hfr := (BigSepM.bigSepM_map_seq (PROP := IProp GF) (M' := ThreadMap) (start := 0)
     (l := tp)).mp $$ Hfr
   unfold threadExpr
   simp only [Nat.zero_add, ProgramLogic.EctxItemLanguage.fill_nil]

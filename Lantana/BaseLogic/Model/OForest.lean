@@ -35,9 +35,6 @@ inductive ThreadStatus where
 /-- Finite maps from parents (the children ghost map). -/
 abbrev ParentMap (V : Type _) := Std.ExtTreeMap Parent V compare
 
-/-- Finite maps from thread ids (the status ghost map). -/
-abbrev ThreadMap (V : Type _) := Std.ExtTreeMap ThreadId V compare
-
 /-- The ghost state of the forest that a world provides: the children, status and bill maps. -/
 @[lantana_alias oforestGpreS]
 class OForestGpreS (GF : BundledGFunctors) where

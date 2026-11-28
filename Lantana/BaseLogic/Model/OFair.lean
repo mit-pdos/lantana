@@ -32,7 +32,7 @@ open scoped Lantana.Measure
 credits, a map of records and the counts of the assumptions. -/
 class OFairGpreS (Idx : outParam Type) (GF : BundledGFunctors) where
   witG : OWitGpreS GF
-  recordG : GhostMapG GF Oid (Idx × Nat) OidMap
+  recordG : GhostMapG GF FairWitnessId (Idx × Nat) FairWitnessMap
   countsG : ElemG GF (constOF (Idx → MonoNat))
 
 /-- The ghost state of fairness witnesses: the names of its two maps and of the counts. -/
@@ -70,16 +70,16 @@ def counts (c : Idx → Option Nat) : IProp GF :=
     fun f => (c f).elim UORA.unit fun e => ●MN{DFrac.own (Qp.half 1)} ⟨e⟩
 
 /-- `k` is a fairness witness of the assumption `f`, allocated after `e` grants (persistent). -/
-def wit (k : Oid) (f : Idx) (e : Nat) : IProp GF :=
+def wit (k : FairWitnessId) (f : Idx) (e : Nat) : IProp GF :=
   iprop((OFairGS.recordName (Idx := Idx) (GF := GF) ↪◯MAP[k]{DFrac.discard} (f, e)) ∗
     granted f e)
 
 /-- The credits of the fairness witness `k` are below `a` (persistent). -/
-def bound (k : Oid) (a : Fuel) : IProp GF :=
+def bound (k : FairWitnessId) (a : Fuel) : IProp GF :=
   OWit.bound k a
 
 /-- `a` credits of the fairness witness `k`. -/
-def cred (k : Oid) (a : Fuel) : IProp GF :=
+def cred (k : FairWitnessId) (a : Fuel) : IProp GF :=
   OWit.cred k a
 
 /-- The model's half of the counts: every `f` has been granted exactly `E f` times. -/
@@ -88,16 +88,16 @@ def countsAuth (E : Idx → Nat) : IProp GF :=
     fun f => ●MN{DFrac.own (Qp.half 1)} ⟨E f⟩
 
 /-- The authoritative map of records. -/
-def recordAuth (Rs : OidMap (Idx × Nat)) : IProp GF :=
+def recordAuth (Rs : FairWitnessMap (Idx × Nat)) : IProp GF :=
   OFairGS.recordName (Idx := Idx) (GF := GF) ↪●MAP Rs
 
 /-- The content of the invariant for one witness of `f`, at the counts `E`. -/
-@[reducible] def witInv (E : Idx → Nat) (k : Oid) (f : Idx) : FairWitness → IProp GF
+@[reducible] def witInv (E : Idx → Nat) (k : FairWitnessId) (f : Idx) : FairWitness → IProp GF
   | .waiting b => iprop(wit k f (E f) ∗ ∃ α, ⌜(b : Fuel) ≤ α⌝ ∗ cred k α)
   | .granted => iprop(∃ e, ⌜e < E f⌝ ∗ wit k f e)
 
 /-- What a move gives to the witness `k` of `f`, allocated after `e` grants. -/
-@[reducible] def outcome (k : Oid) (f : Idx) (e : Nat) : CounterMove → IProp GF
+@[reducible] def outcome (k : FairWitnessId) (f : Idx) (e : Nat) : CounterMove → IProp GF
   | .drop => iprop(cred k 1 ∨ granted f (e + 1))
   | .reset => granted f (e + 1)
   | .stay => iprop(emp)
@@ -111,32 +111,35 @@ instance granted_timeless (f : Idx) (e : Nat) : Timeless (granted (GF := GF) f e
 instance counts_timeless (c : Idx → Option Nat) : Timeless (counts (GF := GF) c) := by
   unfold counts; infer_instance
 
-instance wit_persistent (k : Oid) (f : Idx) (e : Nat) : Persistent (wit (GF := GF) k f e) := by
+instance wit_persistent (k : FairWitnessId) (f : Idx) (e : Nat) :
+    Persistent (wit (GF := GF) k f e) := by
   unfold wit; infer_instance
 
-instance wit_timeless (k : Oid) (f : Idx) (e : Nat) : Timeless (wit (GF := GF) k f e) := by
+instance wit_timeless (k : FairWitnessId) (f : Idx) (e : Nat) :
+    Timeless (wit (GF := GF) k f e) := by
   unfold wit; infer_instance
 
-instance bound_persistent (k : Oid) (a : Fuel) : Persistent (bound (GF := GF) k a) := by
+instance bound_persistent (k : FairWitnessId) (a : Fuel) : Persistent (bound (GF := GF) k a) := by
   unfold bound; infer_instance
 
-instance bound_timeless (k : Oid) (a : Fuel) : Timeless (bound (GF := GF) k a) := by
+instance bound_timeless (k : FairWitnessId) (a : Fuel) : Timeless (bound (GF := GF) k a) := by
   unfold bound; infer_instance
 
-instance cred_timeless (k : Oid) (a : Fuel) : Timeless (cred (GF := GF) k a) := by
+instance cred_timeless (k : FairWitnessId) (a : Fuel) : Timeless (cred (GF := GF) k a) := by
   unfold cred; infer_instance
 
 instance countsAuth_timeless (E : Idx → Nat) : Timeless (countsAuth (GF := GF) E) := by
   unfold countsAuth; infer_instance
 
-instance recordAuth_timeless (Rs : OidMap (Idx × Nat)) : Timeless (recordAuth (GF := GF) Rs) := by
+instance recordAuth_timeless (Rs : FairWitnessMap (Idx × Nat)) :
+    Timeless (recordAuth (GF := GF) Rs) := by
   unfold recordAuth; infer_instance
 
-instance witInv_timeless (E : Idx → Nat) (k : Oid) (f : Idx) (w : FairWitness) :
+instance witInv_timeless (E : Idx → Nat) (k : FairWitnessId) (f : Idx) (w : FairWitness) :
     Timeless (witInv (GF := GF) E k f w) := by
   cases w <;> infer_instance
 
-instance outcome_timeless (k : Oid) (f : Idx) (e : Nat) (m : CounterMove) :
+instance outcome_timeless (k : FairWitnessId) (f : Idx) (e : Nat) (m : CounterMove) :
     Timeless (outcome (GF := GF) k f e m) := by
   cases m <;> infer_instance
 
@@ -215,25 +218,26 @@ theorem counts_congr {c c' : Idx → Option Nat} (h : ∀ f, c f = c' f) :
     counts c ⊢@{IProp GF} counts c' := by
   rw [funext h]
 
-theorem cred_mono {k : Oid} {a₀ a₁ : Fuel} (h : a₀ ≤ a₁) :
+theorem cred_mono {k : FairWitnessId} {a₀ a₁ : Fuel} (h : a₀ ≤ a₁) :
     cred k a₁ ⊢@{IProp GF} |==> cred k a₀ :=
   OWit.cred_mono h
 
-theorem cred_split (k : Oid) (a₀ a₁ : Fuel) :
+theorem cred_split (k : FairWitnessId) (a₀ a₁ : Fuel) :
     cred k (a₀ +ₕ a₁) ⊣⊢@{IProp GF} cred k a₀ ∗ cred k a₁ :=
   OWit.cred_split k a₀ a₁
 
 /-- Spending a positive credit strictly lowers the bound. -/
-theorem cred_spend {k : Oid} {a₀ a₁ : Fuel} (h : 0 < a₁) :
+theorem cred_spend {k : FairWitnessId} {a₀ a₁ : Fuel} (h : 0 < a₁) :
     bound k a₀ ∗ cred k a₁ ⊢@{IProp GF} |==> ∃ a₂, ⌜a₂ < a₀⌝ ∗ bound k a₂ :=
   OWit.cred_spend h
 
-theorem wit_granted (k : Oid) (f : Idx) (e : Nat) : wit k f e ⊢@{IProp GF} granted f e := by
+theorem wit_granted (k : FairWitnessId) (f : Idx) (e : Nat) :
+    wit k f e ⊢@{IProp GF} granted f e := by
   unfold wit
   iintro ⟨-, #Hg⟩
   iexact Hg
 
-theorem wit_agree (k : Oid) (f f' : Idx) (e e' : Nat) :
+theorem wit_agree (k : FairWitnessId) (f f' : Idx) (e e' : Nat) :
     wit k f e ⊢@{IProp GF} wit k f' e' -∗ ⌜f = f' ∧ e = e'⌝ := by
   unfold wit
   iintro ⟨H, -⟩ ⟨H', -⟩
@@ -241,14 +245,14 @@ theorem wit_agree (k : Oid) (f f' : Idx) (e e' : Nat) :
   ipureintro
   exact Prod.mk.inj h
 
-theorem wit_counts_le {c : Idx → Option Nat} {k : Oid} {f : Idx} {e e' : Nat}
+theorem wit_counts_le {c : Idx → Option Nat} {k : FairWitnessId} {f : Idx} {e e' : Nat}
     (h : c f = some e') : wit k f e ∗ counts c ⊢@{IProp GF} ⌜e ≤ e'⌝ := by
   iintro ⟨Hw, Hc⟩
   icases wit_granted k f e $$ Hw with Hg
   iapply counts_granted_le h
   iframe
 
-private theorem granted_outcome (k : Oid) (f : Idx) (e : Nat) (m : CounterMove) :
+private theorem granted_outcome (k : FairWitnessId) (f : Idx) (e : Nat) (m : CounterMove) :
     granted f (e + 1) ⊢@{IProp GF} outcome k f e m := by
   cases m
   · exact .rfl
@@ -340,17 +344,19 @@ variable {Idx : Type} {GF : BundledGFunctors} [OFairGS Idx GF]
 /-- The invariant of the ghost state of fairness witnesses: the credit names and the records are
 those of witnesses of `FW`, and the model's half of the counts `E` is related to every witness
 of `FW` by `OFair.witInv`. -/
-def ofair (FW : OidMap (Idx × FairWitness)) : IProp GF :=
-  iprop(∃ (Ns : OidMap GName) (Rs : OidMap (Idx × Nat)) (E : Idx → Nat),
+def ofair (FW : FairWitnessMap (Idx × FairWitness)) : IProp GF :=
+  iprop(∃ (Ns : FairWitnessMap GName) (Rs : FairWitnessMap (Idx × Nat)) (E : Idx → Nat),
     ⌜(∀ k, (get? Ns k).isSome → (get? FW k).isSome) ∧
       ∀ k f e, get? Rs k = some (f, e) → ∃ w, get? FW k = some (f, w)⌝ ∗
     OWit.namesAuth Ns ∗ OFair.recordAuth Rs ∗ OFair.countsAuth E ∗
     [∗map] k ↦ fw ∈ FW, OFair.witInv E k fw.1 fw.2)
 
-instance ofair_timeless (FW : OidMap (Idx × FairWitness)) : Timeless (ofair (GF := GF) FW) := by
+instance ofair_timeless (FW : FairWitnessMap (Idx × FairWitness)) :
+    Timeless (ofair (GF := GF) FW) := by
   unfold ofair; infer_instance
 
-theorem ofair_lookup_wit (FW : OidMap (Idx × FairWitness)) (k : Oid) (f : Idx) (e : Nat) :
+theorem ofair_lookup_wit (FW : FairWitnessMap (Idx × FairWitness)) (k : FairWitnessId) (f : Idx)
+    (e : Nat) :
     ofair FW ∗ OFair.wit k f e ⊢@{IProp GF} ofair FW ∗ ⌜∃ w, get? FW k = some (f, w)⌝ := by
   unfold ofair OFair.recordAuth OFair.wit
   iintro ⟨⟨%Ns, %Rs, %E, %hwf, HN, HR, HE, HM⟩, #Hw, -⟩
@@ -364,7 +370,7 @@ theorem ofair_lookup_wit (FW : OidMap (Idx × FairWitness)) (k : Oid) (f : Idx) 
     exact hwf.2 k f e hk
 
 /-- The fairness witnesses of `R` are in `FW`. -/
-theorem ofair_lookup_witnesses (FW : OidMap (Idx × FairWitness)) (R : Oids) :
+theorem ofair_lookup_witnesses (FW : FairWitnessMap (Idx × FairWitness)) (R : FairWitnessIds) :
     ofair FW ∗ ([∗set] k ∈ R, ∃ f e, OFair.wit k f e) ⊢@{IProp GF}
       ⌜∀ k, k ∈ R → (get? FW k).isSome⌝ := by
   refine (BI.forall_intro fun k => ?_).trans BI.pure_forall.2
@@ -378,7 +384,7 @@ theorem ofair_lookup_witnesses (FW : OidMap (Idx × FairWitness)) (R : Oids) :
   · exact BI.pure_intro fun h => (hk h).elim
 
 /-- One waiting witness at a fresh id, at a count above a lower bound. -/
-private theorem ofair_insert {FW : OidMap (Idx × FairWitness)} {k : Oid}
+private theorem ofair_insert {FW : FairWitnessMap (Idx × FairWitness)} {k : FairWitnessId}
     (hk : get? FW k = none) (f : Idx) (e₀ b : Nat) :
     ofair FW ∗ OFair.granted f e₀ ⊢@{IProp GF}
       |==> (ofair (insert FW k (f, .waiting b)) ∗
@@ -434,8 +440,9 @@ private theorem ofair_insert {FW : OidMap (Idx × FairWitness)} {k : Oid}
       iexact Hb
 
 /-- `Extends` without the first id of `new`. -/
-private theorem extends_delete {new : OidMap Idx} {FW₁ FW₂ : OidMap (Idx × FairWitness)}
-    {k : Oid} {f : Idx} (hk : get? new k = none)
+private theorem extends_delete {new : FairWitnessMap Idx}
+    {FW₁ FW₂ : FairWitnessMap (Idx × FairWitness)} {k : FairWitnessId} {f : Idx}
+    (hk : get? new k = none)
     (h : FairWitnesses.Extends (insert new k f) FW₁ FW₂) :
     FairWitnesses.Extends new FW₁ (delete FW₂ k) := by
   refine ⟨fun k' hk' => ?_, fun k' f' hk' => ?_⟩
@@ -450,8 +457,8 @@ private theorem extends_delete {new : OidMap Idx} {FW₁ FW₂ : OidMap (Idx × 
 
 /-- A user round adds the witnesses of `new`, with their assumptions, natural bounds and counts
 above the lower bounds `lb`. -/
-theorem ofair_extends {new : OidMap Idx} {FW₁ FW₂ : OidMap (Idx × FairWitness)}
-    (h : FairWitnesses.Extends new FW₁ FW₂) (lb : Oid → Nat) :
+theorem ofair_extends {new : FairWitnessMap Idx} {FW₁ FW₂ : FairWitnessMap (Idx × FairWitness)}
+    (h : FairWitnesses.Extends new FW₁ FW₂) (lb : FairWitnessId → Nat) :
     ofair FW₁ ⊢@{IProp GF} ([∗map] k ↦ f ∈ new, OFair.granted f (lb k)) ==∗ ofair FW₂ ∗
       [∗map] k ↦ f ∈ new, ∃ e, ⌜lb k ≤ e⌝ ∗ OFair.wit k f e ∗ ∃ b : Nat, OFair.bound k b := by
   induction new using LawfulFiniteMap.induction_on generalizing FW₂ with
@@ -483,7 +490,7 @@ theorem ofair_extends {new : OidMap Idx} {FW₁ FW₂ : OidMap (Idx × FairWitne
 
 /-- A step moves every witness by the move of its assumption, counts the grants, and gives
 every witness its outcome. -/
-theorem ofair_move {mv : Idx → CounterMove} {FW₁ FW₂ : OidMap (Idx × FairWitness)}
+theorem ofair_move {mv : Idx → CounterMove} {FW₁ FW₂ : FairWitnessMap (Idx × FairWitness)}
     (h : FairWitnesses.Move mv FW₁ FW₂) (c : Idx → Option Nat)
     (hc : ∀ f, mv f = .reset → (c f).isSome) :
     ofair FW₁ ∗ OFair.counts c ⊢@{IProp GF} |==> (ofair FW₂ ∗
@@ -630,14 +637,14 @@ structure OFairNames where
 /-- `ofair_alloc` at ghost names `γ`. -/
 theorem ofair_alloc_names {Idx : Type} {GF : BundledGFunctors} [OFairGpreS Idx GF] :
     ⊢@{IProp GF} |==> ∃ γ : OFairNames, letI := OFairGS.ofNames (Idx := Idx) (GF := GF) γ;
-      iprop(ofair (∅ : OidMap (Idx × FairWitness)) ∗ OFair.counts fun _ => some 0) := by
+      iprop(ofair (∅ : FairWitnessMap (Idx × FairWitness)) ∗ OFair.counts fun _ => some 0) := by
   have hsplit : (fun _ => ●MN ⟨0⟩ : Idx → MonoNat) =
       (fun _ => ●MN{DFrac.own (Qp.half 1)} ⟨0⟩) •
         fun _ => (some 0 : Option Nat).elim UORA.unit fun e => ●MN{DFrac.own (Qp.half 1)} ⟨e⟩ :=
     funext fun _ => (OFair.half_op 0).symm
   imod ghost_map_alloc_empty (GF := GF) (K := Oid) (V := GName) (H := OidMap) with ⟨%γc, HN⟩
-  imod ghost_map_alloc_empty (GF := GF) (K := Oid) (V := Idx × Nat) (H := OidMap) with
-    ⟨%γr, HR⟩
+  imod ghost_map_alloc_empty (GF := GF) (K := FairWitnessId) (V := Idx × Nat)
+    (H := FairWitnessMap) with ⟨%γr, HR⟩
   imod iOwn_alloc (F := constOF (Idx → MonoNat)) (GF := GF)
     ((fun _ => ●MN{DFrac.own (Qp.half 1)} ⟨0⟩) •
       fun _ => (some 0 : Option Nat).elim UORA.unit fun e => ●MN{DFrac.own (Qp.half 1)} ⟨e⟩)
@@ -665,7 +672,7 @@ theorem ofair_alloc_names {Idx : Type} {GF : BundledGFunctors} [OFairGpreS Idx G
 assumptions at `0`. -/
 theorem ofair_alloc {Idx : Type} {GF : BundledGFunctors} [OFairGpreS Idx GF] :
     ⊢@{IProp GF} |==> ∃ _ : OFairGS Idx GF,
-      ofair (∅ : OidMap (Idx × FairWitness)) ∗ OFair.counts fun _ => some 0 := by
+      ofair (∅ : FairWitnessMap (Idx × FairWitness)) ∗ OFair.counts fun _ => some 0 := by
   imod ofair_alloc_names (Idx := Idx) (GF := GF) with ⟨%γ, H⟩
   imodintro
   iexists OFairGS.ofNames γ
@@ -679,14 +686,14 @@ variable {Idx : Type} {GF : BundledGFunctors} [OSatGS GF] [OFairGS Idx GF]
 
 /-- The induction package of a fairness witness: its bound `α`, below `ω`, and the fuels of `F`
 scaled by `α`. -/
-def fuels (k : Oid) (α : Fuel) (F : OidMap (Layer × Measure)) : IProp GF :=
+def fuels (k : FairWitnessId) (α : Fuel) (F : OidMap (Layer × Measure)) : IProp GF :=
   iprop(⌜α < ω⌝ ∗ bound k α ∗ OPreds.collectFuels α F)
 
-instance fuels_timeless (k : Oid) (α : Fuel) (F : OidMap (Layer × Measure)) :
+instance fuels_timeless (k : FairWitnessId) (α : Fuel) (F : OidMap (Layer × Measure)) :
     Timeless (fuels (GF := GF) k α F) := by
   unfold fuels; infer_instance
 
-theorem fuels_init (k : Oid) : (∃ b : Nat, bound k b) ⊢@{IProp GF} ∃ α, fuels k α ∅ := by
+theorem fuels_init (k : FairWitnessId) : (∃ b : Nat, bound k b) ⊢@{IProp GF} ∃ α, fuels k α ∅ := by
   unfold fuels OPreds.collectFuels
   iintro ⟨%b, #Hb⟩
   iexists (b : Fuel)
@@ -701,8 +708,8 @@ theorem fuels_init (k : Oid) : (∃ b : Nat, bound k b) ⊢@{IProp GF} ∃ α, f
 
 /-- Add the fuel of an obligation at any layer to the package; an earlier entry for `g` is
 dropped. -/
-theorem fuels_add (k : Oid) (α : Fuel) (F : OidMap (Layer × Measure)) (g : Oid) (ℓ : Layer)
-    (μ : Measure) :
+theorem fuels_add (k : FairWitnessId) (α : Fuel) (F : OidMap (Layer × Measure)) (g : Oid)
+    (ℓ : Layer) (μ : Measure) :
     fuels k α F ⊢@{IProp GF} OPreds.oblFuel g ℓ (μ * ▽) ==∗ fuels k α (insert F g (ℓ, μ)) := by
   unfold fuels
   iintro ⟨%hα, #Hb, HF⟩ Hf
@@ -717,7 +724,7 @@ theorem fuels_add (k : Oid) (α : Fuel) (F : OidMap (Layer × Measure)) (g : Oid
 
 /-- Spending one credit strictly lowers the bound and releases one copy of every collected
 fuel. -/
-theorem fuels_decr (k : Oid) (α : Fuel) (F : OidMap (Layer × Measure)) :
+theorem fuels_decr (k : FairWitnessId) (α : Fuel) (F : OidMap (Layer × Measure)) :
     fuels k α F ⊢@{IProp GF} cred k 1 ==∗
       ∃ α₀, ⌜α₀ < α⌝ ∗ fuels k α₀ F ∗ [∗map] g ↦ lm ∈ F, OPreds.oblFuel g lm.1 lm.2 := by
   unfold fuels

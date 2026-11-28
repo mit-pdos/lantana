@@ -128,7 +128,8 @@ def CrashGF : BundledGFunctors.{0} := fun n =>
   | 16 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO Oids)) ThreadMap))⟩
   | 17 => { F := ULiftOF (GhostVarF (Bool × Bool))
             contractive := @ULiftOF.instRFunctorContractive _ ghostVarFContractive }
-  | 18 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO (Empty × Nat))) OidMap))⟩
+  | 18 => ⟨ULiftOF (constOF (HeapView FairWitnessId (Agree (DiscreteO (Empty × Nat)))
+      FairWitnessMap))⟩
   | 19 => ⟨ULiftOF (constOF (Empty → MonoNat))⟩
   | _ => ⟨constOFU Unit⟩
 

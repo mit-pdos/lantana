@@ -55,7 +55,8 @@ section Certification
 @[lantana_alias until_cert_assigned]
 theorem untilCert_assigned (k : Oid) (P R : IProp GF) (G₁ G₂ : TrSpec Expr State GF)
     (h : List (HistEntry Expr State)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
-    (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses) (FW : OidMap (Idx × FairWitness))
+    (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
+    (FW : FairWitnessMap (Idx × FairWitness))
     (fu : Fuel) (o : ThreadId) (hk : get? Ω k = some (.assigned fu o)) :
     ▷ (P ⊨ₜ G₁) ⊢ ▷ Obl.variant k P R ∗ historyInterp h n σ tp ∗
       modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) -∗
@@ -75,7 +76,8 @@ theorem untilCert_assigned (k : Oid) (P R : IProp GF) (G₁ G₂ : TrSpec Expr S
 @[lantana_alias until_cert_discharged]
 theorem untilCert_discharged (k : Oid) (P : IProp GF) (G₂ : TrSpec Expr State GF)
     (h : List (HistEntry Expr State)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
-    (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses) (FW : OidMap (Idx × FairWitness))
+    (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
+    (FW : FairWitnessMap (Idx × FairWitness))
     (hk : get? Ω k = some .discharged) :
     ▷ Obl.variant k P (untilDischarged k G₂) ∗ historyInterp h n σ tp ∗
       modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ⊢
@@ -104,7 +106,7 @@ theorem untilCert_discharged (k : Oid) (P : IProp GF) (G₂ : TrSpec Expr State 
 @[lantana_alias cert_of_entry]
 theorem cert_of_entry (n : Nat) (e : RegEntry) (h : List (HistEntry Expr State)) (σ : State)
     (tp : ThreadPool Expr) (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
-    (FW : OidMap (Idx × FairWitness)) :
+    (FW : FairWitnessMap (Idx × FairWitness)) :
     regEntryInterp (Expr := Expr) (State := State) e ⊢ historyInterp h n σ tp -∗
       modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ={⊤}=∗
       historyInterp h n σ tp ∗ modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗
@@ -167,7 +169,7 @@ theorem cert_of_entry (n : Nat) (e : RegEntry) (h : List (HistEntry Expr State))
 @[lantana_alias certify_entries]
 theorem certify_entries (n : Nat) (l : List (Nat × RegEntry)) (h : List (HistEntry Expr State))
     (σ : State) (tp : ThreadPool Expr) (g : List MEvent) (v : Nat) (Ω : Obligations)
-    (W : Witnesses) (FW : OidMap (Idx × FairWitness)) :
+    (W : Witnesses) (FW : FairWitnessMap (Idx × FairWitness)) :
     regEntries (regEntryInterp (Expr := Expr) (State := State)) l ⊢ historyInterp h n σ tp -∗
       modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ={⊤}=∗
       historyInterp h n σ tp ∗ modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗
@@ -242,7 +244,7 @@ theorem bundle_intro (n : Nat) (l : List (Nat × RegEntry)) (hlast : l.getLast? 
 @[lantana_alias reg_check]
 theorem reg_check (n : Nat) (h : List (HistEntry Expr State)) (σ : State) (tp : ThreadPool Expr)
     (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
-    (FW : OidMap (Idx × FairWitness)) :
+    (FW : FairWitnessMap (Idx × FairWitness)) :
     regState (Expr := Expr) (State := State) (GF := GF) ⊢ historyInterp h n σ tp -∗
       modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ={⊤}=∗
       regState (Expr := Expr) (State := State) ∗ historyInterp h n σ tp ∗
@@ -347,7 +349,7 @@ its later, and the step gives the system at `n + 1` and `c` later credits. -/
 @[lantana_alias sys_step_iter]
 theorem sysStep_iter (Sys : SysT Expr State GF) (c : Nat) (h : List (HistEntry Expr State))
     (n : Nat) (σ : State) (tp : ThreadPool Expr) (g : List MEvent) (v : Nat) (Ω : Obligations)
-    (W : Witnesses) (FW : OidMap (Idx × FairWitness)) (τf : Nat → Cfg Expr State)
+    (W : Witnesses) (FW : FairWitnessMap (Idx × FairWitness)) (τf : Nat → Cfg Expr State)
     (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat) (δ : Idx → Nat → Nat) (C Φ : IProp GF)
     (hf : schedule sched ⟨0, τf⟩ ∧ schedCounters sched γ ⟨0, τf⟩ ∧
       Fairness.Assumptions.counters δ ⟨0, τf⟩ ∧ OWitInvLb (fairMeasure (γ n)) Ω W ∧
@@ -357,7 +359,7 @@ theorem sysStep_iter (Sys : SysT Expr State GF) (c : Nat) (h : List (HistEntry E
         Sys n σ tp -∗
       (∀ l, bundle (Expr := Expr) (State := State) l n -∗ ▷ C) -∗
       ▷ (∀ (l : List (Nat × RegEntry)) (σ' : State) (tp' : ThreadPool Expr) (g' : List MEvent)
-          (v' : Nat) (Ω' : Obligations) (W' : Witnesses) (FW' : OidMap (Idx × FairWitness)),
+          (v' : Nat) (Ω' : Obligations) (W' : Witnesses) (FW' : FairWitnessMap (Idx × FairWitness)),
         ⌜OWitInvLb (fairMeasure (γ (n + 1))) Ω' W' ∧ FairInvLb (fun f => δ f (n + 1)) FW' ∧
           HistTrace (h ++ [(σ', tp')]) τf ∧
           ObligationsDrop (fairMeasure (γ n)) (fairMeasure (γ (n + 1))) Ω Ω'⌝ -∗
@@ -397,7 +399,7 @@ theorem always_run (Sys : SysT Expr State GF) (N : Namespace) (γa : GName)
     sysStep Sys ⊢ regIdx j r (.always N γa) -∗ savedTrI γa G.internal -∗
       ∀ (h : List (HistEntry Expr State)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
         (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
-        (FW : OidMap (Idx × FairWitness))
+        (FW : FairWitnessMap (Idx × FairWitness))
         (τf : Nat → Cfg Expr State) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
         (δ : Idx → Nat → Nat),
         ⌜r < n ∧ schedule sched ⟨0, τf⟩ ∧ schedCounters sched γ ⟨0, τf⟩ ∧
@@ -436,7 +438,7 @@ theorem always_run (Sys : SysT Expr State GF) (N : Namespace) (γa : GName)
 theorem until_run_discharged (Sys : SysT Expr State GF) (fP : TrIProp Expr State GF)
     (G₂ : TrSpec Expr State GF) (a : Fuel) (h : List (HistEntry Expr State)) (n : Nat)
     (σ : State) (tp : ThreadPool Expr) (g : List MEvent) (v : Nat) (Ω : Obligations)
-    (W : Witnesses) (FW : OidMap (Idx × FairWitness))
+    (W : Witnesses) (FW : FairWitnessMap (Idx × FairWitness))
     (τf : Nat → Cfg Expr State) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
     (δ : Idx → Nat → Nat)
     (hf : schedule sched ⟨0, τf⟩ ∧ schedCounters sched γ ⟨0, τf⟩ ∧
@@ -474,7 +476,7 @@ theorem until_run (Sys : SysT Expr State GF) (N : Namespace) (k : Oid) (γP γQ 
       savedTrI γQ G₂.internal -∗ Obl.inv N k P (untilDischarged k G₂) -∗
       ∀ (h : List (HistEntry Expr State)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
         (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
-        (FW : OidMap (Idx × FairWitness))
+        (FW : FairWitnessMap (Idx × FairWitness))
         (τf : Nat → Cfg Expr State) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
         (δ : Idx → Nat → Nat) (fu : Fuel) (o : ThreadId),
         ⌜r < n ∧ schedule sched ⟨0, τf⟩ ∧ schedCounters sched γ ⟨0, τf⟩ ∧

@@ -191,12 +191,12 @@ end Facts
 /-! ## Helpers for the rounds -/
 
 /-- The part of a big separating conjunction over a map at the keys of `R`. -/
-theorem bigSepM_restrict {V : Type _} (m : OidMap V) (R : Oids)
-    (hR : ∀ r, r ∈ R → (get? m r).isSome) {Φ : Oid → V → IProp GF} {Ψ : Oid → IProp GF}
+theorem bigSepM_restrict {V : Type _} (m : NatMap V) (R : NatSet)
+    (hR : ∀ r, r ∈ R → (get? m r).isSome) {Φ : Nat → V → IProp GF} {Ψ : Nat → IProp GF}
     (h : ∀ k v, get? m k = some v → k ∈ R → Φ k v ⊢ Ψ k) :
     ([∗map] k ↦ v ∈ m, Φ k v) ⊢ [∗set] r ∈ R, Ψ r := by
   have heq : (FiniteMap.dom_set (PartialMap.filter (fun x (_ : V) => decide (x ∈ R)) m) :
-      Oids) = R := LawfulSet.ext fun x => by
+      NatSet) = R := LawfulSet.ext fun x => by
     rw [LawfulFiniteMap.mem_dom_set, get?_filter]
     by_cases hx : x ∈ R
     · obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp (hR x hx)
@@ -420,7 +420,7 @@ theorem obl_new_mupd (n : Nat) (p : Parent) (K B : Oids) (ℓ : Layer) (μ : Mea
   unfold modelInterp
   icases HM with ⟨HH, Hos, Hf, Hw, HFW, %hI₁⟩
   icases parLe_owner Ω₁ tc crashed p K ℓ $$ [$Hf $Hk $Hb] with %⟨t, ν, hpt⟩
-  have hk := Obligations.get?_fresh Ω₁
+  have hk := NatMap.get?_fresh Ω₁
   have hkW := get?_none_witnesses hI₁ hk
   have hpiece : ∀ q, p = .obl q → Ω₁.fuelOf q < Measure.rep ℓ ν := by
     rintro q rfl
@@ -504,7 +504,7 @@ theorem obl_new_discharged_mupd (n : Nat) (ℓ : Layer) :
   iintro %h %i %Ω₁ %W₁ %FW %tc %crashed HM
   unfold modelInterp
   icases HM with ⟨HH, Hos, Hf, Hw, HFW, %hI₁⟩
-  have hk := Obligations.get?_fresh Ω₁
+  have hk := NatMap.get?_fresh Ω₁
   have hkW := get?_none_witnesses hI₁ hk
   imod osat_alloc_obl_discharged hk (Measure.rep ℓ 1) $$ Hos with ⟨Hos, #Hβ, #He, #Hd, -, -⟩
   imod owit_alloc_witness_discharged hkW (fairMeasureUb (Measure.rep ℓ 1)) $$ [$Hw $Hd]
@@ -911,17 +911,17 @@ theorem fair_alloc_mupd (n : Nat) (f : Idx) (e' : Nat) :
   icases HM with ⟨HH, Hos, Hf, Hw, HFW, %hI₁⟩
   imod modelHistoryInterp_step h i (Nat.le_refl n) (Obligations.le_refl Ω₁) $$ HH with HH
   imodintro
-  iexists Ω₁, insert ∅ (FairWitnesses.fresh FW₁) f
+  iexists Ω₁, insert ∅ (NatMap.fresh FW₁) f
   isplitr
   · ipureintro
     refine ⟨Obligations.stayOrStep_refl Ω₁, fun k hk => ?_⟩
-    by_cases hkk : FairWitnesses.fresh FW₁ = k
+    by_cases hkk : NatMap.fresh FW₁ = k
     · subst hkk
-      exact FairWitnesses.get?_fresh FW₁
+      exact NatMap.get?_fresh FW₁
     · rw [get?_insert_ne hkk, get?_empty] at hk
       cases hk
   iintro %W₂ %FW₂ %⟨hW, hI₂, hext⟩
-  ihave HG : [∗map] k ↦ g ∈ (insert ∅ (FairWitnesses.fresh FW₁) f : OidMap Idx),
+  ihave HG : [∗map] k ↦ g ∈ (insert ∅ (NatMap.fresh FW₁) f : FairWitnessMap Idx),
       OFair.granted g e' $$ [Hg]
   · iapply (BigSepM.bigSepM_insert (get?_empty _)).mpr
     iframe Hg
@@ -938,7 +938,7 @@ theorem fair_alloc_mupd (n : Nat) (f : Idx) (e' : Nat) :
     · ipureintro
       exact hI₂
   iapply mupd_intro
-  iexists FairWitnesses.fresh FW₁, e, α
+  iexists NatMap.fresh FW₁, e, α
   iframe Hk HF
   ipureintro
   exact he
@@ -956,7 +956,7 @@ bill and by the counts `c` of the assumptions it grants: each witness of `R` get
 discharged, the granted counts go up by one, and each fairness witness of `Rf` gets its outcome. -/
 @[lantana_alias omodel.mprog_step_kids]
 theorem mprog_step_kids (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
-    (i : ThreadId) (B R Rf : Oids) (c : Idx → Option Nat) (P : IProp GF)
+    (i : ThreadId) (B R : Oids) (Rf : FairWitnessIds) (c : Idx → Option Nat) (P : IProp GF)
     (hc : ∀ f, mv f = .reset → (c f).isSome) :
     OForest.bill i B ⊢ ([∗set] k ∈ B, ∃ ℓ, oblFuel k ℓ 1) -∗
       ([∗set] r ∈ R, ∃ ℓ, witLayer r ℓ) -∗ OFair.counts c -∗
@@ -1019,8 +1019,8 @@ theorem mprog_step_kids (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx →
 /-- A step of a crashed thread `i` pays for nothing but the counts of the assumptions it grants,
 whatever its bill. -/
 theorem mprog_step_crashed (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
-    {i : ThreadId} (hcr : crashed i) (B R Rf : Oids) (c : Idx → Option Nat) (P : IProp GF)
-    (hc : ∀ f, mv f = .reset → (c f).isSome) :
+    {i : ThreadId} (hcr : crashed i) (B R : Oids) (Rf : FairWitnessIds) (c : Idx → Option Nat)
+    (P : IProp GF) (hc : ∀ f, mv f = .reset → (c f).isSome) :
     OForest.bill i B ⊢ ([∗set] r ∈ R, ∃ ℓ, witLayer r ℓ) -∗ OFair.counts c -∗
       ([∗set] k ∈ Rf, ∃ f e, OFair.wit k f e) -∗
       (OForest.bill i ∅ -∗ ([∗set] r ∈ R, witCred r 1 ∨ oblDischarged r) -∗

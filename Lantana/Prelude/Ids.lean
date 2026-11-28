@@ -7,11 +7,13 @@ module
 public import Iris.Std.GenSetsInstances
 public import Iris.Std.HeapInstances
 public import Lantana.Init
+public import Lantana.Prelude.NatMap
 
-/-! # Identifiers: threads, obligations, parents
+/-! # Identifiers: threads, obligations, fairness witnesses, parents
 
 Shared by the language layer (thread ids are positions in the pool), the obligation
-model and the obligation-forest interface (Rocq `obligation.v`'s `oid`, `parent.v`).
+model and the obligation-forest interface (Rocq `obligation.v`'s `oid`, `parent.v`); their sets
+and maps are the `NatSet` and `NatMap` of `Lantana.Prelude.NatMap`.
 -/
 
 @[expose] public section
@@ -28,10 +30,22 @@ abbrev Oid := Nat
 
 /-- Finite sets of obligation ids. -/
 @[lantana_alias oids]
-abbrev Oids := Std.ExtTreeSet Oid compare
+abbrev Oids := NatSet
 
 /-- Finite maps from obligation ids. -/
-abbrev OidMap (V : Type _) := Std.ExtTreeMap Oid V compare
+abbrev OidMap (V : Type _) := NatMap V
+
+/-- Finite maps from thread ids. -/
+abbrev ThreadMap (V : Type _) := NatMap V
+
+/-- Ids of fairness witnesses. -/
+abbrev FairWitnessId := Nat
+
+/-- Finite sets of ids of fairness witnesses. -/
+abbrev FairWitnessIds := NatSet
+
+/-- Finite maps from ids of fairness witnesses. -/
+abbrev FairWitnessMap (V : Type _) := NatMap V
 
 /-! ## Sets and maps of obligations -/
 

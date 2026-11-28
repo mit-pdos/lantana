@@ -999,7 +999,7 @@ theorem Wit.layer_ind (k : Oid) (ℓ : Layer) (G : Oids) (l : Layer) (m : Measur
 /-- Collecting the fuels `G` in the package of the fairness witness `k`, each `(l, m)` given as
 fuel `m * ▽` at any layer `l`; the entries of `F` at an obligation of `G` are replaced, their
 fuel dropped. -/
-theorem Fair.fuels_add_map_gen (k : Oid) (α : Fuel) (F G : OidMap (Layer × Measure)) :
+theorem Fair.fuels_add_map_gen (k : FairWitnessId) (α : Fuel) (F G : OidMap (Layer × Measure)) :
     Fair.fuels (GF := GF) k α F ⊢
       ([∗map] g ↦ lm ∈ G, Obl.fuel g lm.1 (lm.2 * ▽)) ==∗ Fair.fuels k α (F ∪ G) := by
   induction G using LawfulFiniteMap.induction_on with
@@ -1016,7 +1016,7 @@ theorem Fair.fuels_add_map_gen (k : Oid) (α : Fuel) (F G : OidMap (Layer × Mea
     imod ih $$ W Fs with W
     iapply Fair.fuels_add k α (F ∪ G) g x.1 x.2 $$ W Ff
 
-theorem Fair.fuels_add_map (k : Oid) (α : Fuel) (F : OidMap (Layer × Measure)) (G : Oids)
+theorem Fair.fuels_add_map (k : FairWitnessId) (α : Fuel) (F : OidMap (Layer × Measure)) (G : Oids)
     (l : Layer) (m : Measure) :
     Fair.fuels (GF := GF) k α F ⊢ ([∗set] g ∈ G, Obl.fuel g l (m * ▽)) ==∗
       Fair.fuels k α (F ∪ (FiniteMap.ofSet (l, m) G : OidMap (Layer × Measure))) := by
@@ -1024,7 +1024,8 @@ theorem Fair.fuels_add_map (k : Oid) (α : Fuel) (F : OidMap (Layer × Measure))
   iapply Fair.fuels_add_map_gen k α F _ $$ W
   iapply (bigSepM_ofSet (fun g lm => Obl.fuel g lm.1 (lm.2 * ▽)) G (l, m)).2 $$ Fs
 
-theorem Fair.fuels_ind (k : Oid) (α : Fuel) (F : OidMap (Layer × Measure)) (P : IProp GF) :
+theorem Fair.fuels_ind (k : FairWitnessId) (α : Fuel) (F : OidMap (Layer × Measure))
+    (P : IProp GF) :
     □ ((Fair.cred k 1 ==∗ ([∗map] g ↦ lm ∈ F, Obl.fuel g lm.1 lm.2) ∗ P) ==∗ P) ∗
       Fair.fuels k α F ⊢ |==> P := by
   induction α using WellFounded.induction Ordinals.Ordinal.lt_wf with
@@ -1043,8 +1044,8 @@ theorem Fair.fuels_ind (k : Oid) (α : Fuel) (F : OidMap (Layer × Measure)) (P 
     · iexact HP
 
 /-- The outcome of the fairness witness `k ∈ Rf`, out of the outcomes that a step returns. -/
-theorem Fair.outcome_delete {Rf : Oids} {k : Oid} (hk : k ∈ Rf) (mv : Idx → CounterMove)
-    (f : Idx) (e : Nat) :
+theorem Fair.outcome_delete {Rf : FairWitnessIds} {k : FairWitnessId} (hk : k ∈ Rf)
+    (mv : Idx → CounterMove) (f : Idx) (e : Nat) :
     Fair.wit (GF := GF) k f e ⊢
       ([∗set] k' ∈ Rf, ∃ f' e', Fair.wit k' f' e' ∗ Fair.outcome k' f' e' (mv f')) -∗
         Fair.outcome k f e (mv f) ∗
@@ -1057,14 +1058,14 @@ theorem Fair.outcome_delete {Rf : Oids} {k : Oid} (hk : k ∈ Rf) (mv : Idx → 
 /-- With the counts `c` held, a refused attempt gives the fairness witness of `f` allocated at
 the count of `f` a credit. -/
 theorem Fair.counts_outcome_drop {c : Idx → Option Nat} {f : Idx} {e : Nat} (h : c f = some e)
-    (k : Oid) :
+    (k : FairWitnessId) :
     Fair.counts (GF := GF) c ∗ Fair.outcome k f e .drop ⊢ Fair.counts c ∗ Fair.cred k 1 := by
   iintro ⟨Hc, Hcr | #Hg⟩
   · iframe Hc Hcr
   · icases Fair.counts_granted_le h $$ [$Hc $Hg] with %hle
     exact absurd hle (Nat.not_succ_le_self e)
 
-theorem Fair.count_outcome_drop (f : Idx) (e : Nat) (k : Oid) :
+theorem Fair.count_outcome_drop (f : Idx) (e : Nat) (k : FairWitnessId) :
     Fair.count (GF := GF) f e ∗ Fair.outcome k f e .drop ⊢ Fair.count f e ∗ Fair.cred k 1 :=
   Fair.counts_outcome_drop (Fair.single_self f e) k
 

@@ -28,14 +28,11 @@ open Iris.ProgramLogic.PrimStep (primStep)
 
 /-! ## Ghost state -/
 
-/-- Finite maps from thread ids. -/
-abbrev ThreadMapF := fun V => Std.ExtTreeMap ThreadId V compare
-
 /-- The heap-specific ghost state: the heap and the thread-expression map. -/
 @[lantana_alias heap_stateGS]
 class HeapStateGS (GF : BundledGFunctors) where
   [genHeap : genHeapGS Loc (Option Val) GF HeapF]
-  [threadMap : GhostMapG GF ThreadId Exp ThreadMapF]
+  [threadMap : GhostMapG GF ThreadId Exp ThreadMap]
   /-- The ghost name of the thread-expression map. -/
   threadMapName : GName
 
@@ -46,7 +43,7 @@ attribute [reducible, instance] HeapStateGS.genHeap HeapStateGS.threadMap
 class HeapGS (GF : BundledGFunctors) extends TemporalGS Exp State GF, HeapStateGS GF
 
 /-- The thread pool as a finite map from thread ids: thread `j` is the `j`-th expression. -/
-def ThreadPool.toMap (tp : ThreadPool Exp) : ThreadMapF Exp :=
+def ThreadPool.toMap (tp : ThreadPool Exp) : ThreadMap Exp :=
   Iris.Std.FiniteMap.map_seq 0 tp
 
 namespace ThreadPool
@@ -56,7 +53,7 @@ theorem get?_toMap (tp : ThreadPool Exp) (j : ThreadId) :
   rw [toMap, Iris.Std.LawfulFiniteMap.get?_map_seq]
   simp
 
-theorem toMap_ext {m : ThreadMapF Exp} {tp : ThreadPool Exp}
+theorem toMap_ext {m : ThreadMap Exp} {tp : ThreadPool Exp}
     (h : ∀ j, Iris.Std.get? m j = tp[j]?) : m = toMap tp :=
   Iris.Std.LawfulPartialMap.equiv_iff_eq.mp fun j => by rw [h, get?_toMap]
 
@@ -356,8 +353,8 @@ theorem lwp_heap_step {e₁ : Exp} (he : toVal e₁ = none) (hne : e₁ ≠ .cho
 /-- A step of the redex `e₁` that forks no thread and ends in a value, with the counts `c` and the
 fairness witnesses `Rf`, given its effect `hstep` on the heap and the resources `H`, and a
 property `M` of its value and its moves. -/
-theorem lwp_heap_step_gen {e₁ : Exp} (he : toVal e₁ = none) (c : Idx → Option Nat) (Rf : Oids)
-    (M : Val → (Idx → CounterMove) → Prop)
+theorem lwp_heap_step_gen {e₁ : Exp} (he : toVal e₁ = none) (c : Idx → Option Nat)
+    (Rf : FairWitnessIds) (M : Val → (Idx → CounterMove) → Prop)
     (hmv : ∀ (K : List ECtxItem) (tp : ThreadPool Exp) (σ₁ : State) (v : Val) (σ₂ : State),
       tp[i]? = some (fill K e₁) → BaseStep e₁ σ₁ (.val v) σ₂ [] →
       M v (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K (.val v)), σ₂)))

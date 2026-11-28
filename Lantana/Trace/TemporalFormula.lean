@@ -191,7 +191,7 @@ theorem mupd_read_fupd :
     (∀ (h : List (HistEntry Expr State)) (n : Nat) (σ : State) (tp : ThreadPool Expr),
       historyInterp h n σ tp -∗ regState -∗
         |={E,∅}=> ∀ (g : List MEvent) (i : Nat) (Ω : Obligations)
-        (W : Witnesses) (FW : OidMap (Idx × FairWitness)) (tc : Nat)
+        (W : Witnesses) (FW : FairWitnessMap (Idx × FairWitness)) (tc : Nat)
         (crashed : ThreadId → Prop), modelInterp g i Ω W FW n tc crashed -∗
           modelInterp g i Ω W FW n tc crashed ∗ |={∅,E}=> historyInterp h n σ tp ∗ regState ∗ P) ⊢
       |={E}=>m P := by
@@ -215,7 +215,7 @@ registry. -/
 theorem mupd_read :
     (∀ (h : List (HistEntry Expr State)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
       (g : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
-      (FW : OidMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
+      (FW : FairWitnessMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
       historyInterp h n σ tp -∗ regState -∗ modelInterp g i Ω W FW n tc crashed -∗
         modelInterp g i Ω W FW n tc crashed ∗ |={E}=> historyInterp h n σ tp ∗ regState ∗ P) ⊢
       |={E}=>m P := by

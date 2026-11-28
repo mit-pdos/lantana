@@ -28,7 +28,7 @@ noncomputable def TestGF : BundledGFunctors.{0} := fun n =>
   | 3 => ⟨ULiftOF.{4} (constOFP (Bank Fuel))⟩
   | 4 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO GName)) OidMap))⟩
   | 5 => ⟨ULiftOF.{4} (constOFP (BCred Fuel))⟩
-  | 6 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO (Nat × Nat))) OidMap))⟩
+  | 6 => ⟨ULiftOF (constOF (HeapView FairWitnessId (Agree (DiscreteO (Nat × Nat))) FairWitnessMap))⟩
   | 7 => ⟨ULiftOF (constOF (Nat → MonoNat))⟩
   | _ => ⟨constOFU Unit⟩
 
@@ -52,7 +52,7 @@ noncomputable instance : OFairGpreS Nat TestGF where
 
 /-- Allocation: no witness, and the counts of all assumptions at `0`. -/
 example : ⊢@{IProp TestGF} |==> ∃ _ : OFairGS Nat TestGF,
-    ofair (∅ : OidMap (Nat × FairWitness)) ∗ OFair.counts fun _ => some 0 :=
+    ofair (∅ : FairWitnessMap (Nat × FairWitness)) ∗ OFair.counts fun _ => some 0 :=
   ofair_alloc
 
 /-- A step of a map with one witness at id `0`. -/
@@ -68,7 +68,7 @@ theorem move_single {mv : Nat → CounterMove} {f : Nat} {w₁ w₂ : FairWitnes
 /-- A user round that adds one witness of `f` at id `0`, with bound `b`. -/
 theorem extends_single (f b : Nat) :
     FairWitnesses.Extends (insert ∅ 0 f) ∅
-      (insert ∅ 0 (f, .waiting b) : OidMap (Nat × FairWitness)) := by
+      (insert ∅ 0 (f, .waiting b) : FairWitnessMap (Nat × FairWitness)) := by
   refine ⟨fun k hk => ?_, fun k f' hk => ?_⟩
   · have hk0 : 0 ≠ k := by rintro rfl; rw [get?_insert_eq rfl] at hk; cases hk
     rw [get?_insert_ne hk0, get?_empty]
@@ -87,12 +87,12 @@ variable [OFairGS Nat TestGF]
 /-- A thread that holds the count `e` of the assumption `2` allocates a witness of `2` at id `0`:
 the witness is at exactly `e`. -/
 example {c : Nat → Option Nat} {e : Nat} (hc : c 2 = some e) :
-    ofair (∅ : OidMap (Nat × FairWitness)) ∗ OFair.counts c ⊢@{IProp TestGF}
+    ofair (∅ : FairWitnessMap (Nat × FairWitness)) ∗ OFair.counts c ⊢@{IProp TestGF}
     |==> (ofair (insert ∅ 0 (2, .waiting 3)) ∗ OFair.counts c ∗ OFair.wit 0 2 e ∗
       ∃ b : Nat, OFair.bound 0 b) := by
   iintro ⟨H, Hc⟩
   ihave #Hg := OFair.counts_granted hc $$ Hc
-  ihave HG : [∗map] k ↦ f ∈ (insert ∅ 0 2 : OidMap Nat), OFair.granted f e $$ [Hg]
+  ihave HG : [∗map] k ↦ f ∈ (insert ∅ 0 2 : FairWitnessMap Nat), OFair.granted f e $$ [Hg]
   · iapply (BigSepM.bigSepM_insert (get?_empty 0)).mpr
     iframe Hg
     iapply BigSepM.bigSepM_empty.mpr
@@ -105,7 +105,7 @@ example {c : Nat → Option Nat} {e : Nat} (hc : c 2 = some e) :
   iframe H Hc Hw Hb
 
 /-- A drop gives every waiting witness a credit or the next grant of its assumption. -/
-example : ofair (insert ∅ 0 (0, .waiting 3) : OidMap (Nat × FairWitness)) ⊢@{IProp TestGF}
+example : ofair (insert ∅ 0 (0, .waiting 3) : FairWitnessMap (Nat × FairWitness)) ⊢@{IProp TestGF}
     |==> (ofair (insert ∅ 0 (0, .waiting 2)) ∗
       ∃ e, OFair.wit 0 0 e ∗ (OFair.cred 0 1 ∨ OFair.granted 0 (e + 1))) := by
   iintro H
@@ -122,7 +122,7 @@ example : ofair (insert ∅ 0 (0, .waiting 3) : OidMap (Nat × FairWitness)) ⊢
 `0` at `e` presents the count at a drop; the outcome is a credit, the other branch contradicts
 the count. -/
 example (e : Nat) :
-    ofair (insert ∅ 0 (0, .waiting 3) : OidMap (Nat × FairWitness)) ∗
+    ofair (insert ∅ 0 (0, .waiting 3) : FairWitnessMap (Nat × FairWitness)) ∗
       OFair.counts (fun _ => some e) ∗ OFair.wit 0 0 e ⊢@{IProp TestGF}
     |==> (ofair (insert ∅ 0 (0, .waiting 2)) ∗ OFair.counts (fun _ => some e) ∗
       OFair.cred 0 1) := by
@@ -142,7 +142,7 @@ example (e : Nat) :
 /-- A reset with the count `e` presented returns the count `e + 1`, and the witness of the
 assumption at `e` learns `OFair.granted 0 (e + 1)`. -/
 example (e : Nat) :
-    ofair (insert ∅ 0 (0, .waiting 3) : OidMap (Nat × FairWitness)) ∗
+    ofair (insert ∅ 0 (0, .waiting 3) : FairWitnessMap (Nat × FairWitness)) ∗
       OFair.counts (fun _ => some e) ∗ OFair.wit 0 0 e ⊢@{IProp TestGF}
     |==> (ofair (insert ∅ 0 (0, .granted)) ∗ OFair.counts (fun _ => some (e + 1)) ∗
       OFair.granted 0 (e + 1)) := by
@@ -157,7 +157,7 @@ example (e : Nat) :
   iframe H Hc Hg
 
 /-- A stay keeps the witness. -/
-example : ofair (insert ∅ 0 (0, .waiting 3) : OidMap (Nat × FairWitness)) ⊢@{IProp TestGF}
+example : ofair (insert ∅ 0 (0, .waiting 3) : FairWitnessMap (Nat × FairWitness)) ⊢@{IProp TestGF}
     |==> ofair (insert ∅ 0 (0, .waiting 3)) := by
   iintro H
   imod OFair.counts_none (Idx := Nat) with Hc
@@ -169,7 +169,7 @@ example : ofair (insert ∅ 0 (0, .waiting 3) : OidMap (Nat × FairWitness)) ⊢
 
 /-- One round of the induction package: deposit a fuel at any layer, spend a credit, get the
 fuel back. -/
-example [OSatGS TestGF] (k g : Oid) (ℓ : Layer) (μ : Measure) :
+example [OSatGS TestGF] (k : FairWitnessId) (g : Oid) (ℓ : Layer) (μ : Measure) :
     (∃ b : Nat, OFair.bound k b) ∗ OPreds.oblFuel g ℓ (μ * ▽) ∗ OFair.cred k 1 ⊢@{IProp TestGF}
       |==> ∃ α, OFair.fuels k α (insert ∅ g (ℓ, μ)) ∗ OPreds.oblFuel g ℓ μ := by
   iintro ⟨Hb, Hf, Hc⟩
