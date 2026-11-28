@@ -62,7 +62,8 @@ theorem move_rel {τ : Trace (Cfg Expr State)} {δ : Idx → Nat → Nat}
   fun f => (hδ f).counterMove_rel hm
 
 /-- The step from `c` to `c'` is a granted attempt of no declared assumption. -/
-def Ungranted (c c' : Cfg Expr State) : Prop := ∀ f : Idx, move c c' f ≠ .reset
+def Ungranted (c c' : Cfg Expr State) : Prop :=
+  FairnessAssumption.GrantsOnly (fun (_ : Idx) => False) (move c c')
 
 theorem ungranted_stutter (c : Cfg Expr State) : Ungranted (Idx := Idx) c c :=
   fun f h => stutter_ungranted f c (FairnessAssumption.counterMove_eq_reset_iff.1 h)

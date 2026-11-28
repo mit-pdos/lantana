@@ -31,7 +31,7 @@ namespace Lantana
 
 open Iris Iris.BI
 open Iris.ProgramLogic (toVal)
-open Fairness.FairnessAssumption (CounterMove)
+open Fairness.FairnessAssumption (CounterMove GrantsOnly)
 open scoped Lantana.Measure Ordinals.Ordinal
 
 
@@ -92,7 +92,11 @@ def Wit.fuels (k : Oid) (ℓ : Layer) (α : Fuel) (F : OidMap (Layer × Measure)
 /-- The counts of the family `c`: every `f` with `c f = some e` has been granted exactly `e`
 times. -/
 @[irreducible]
-def Fair.counts (c : Idx → Option Nat) : IProp GF := Model.OFair.counts c
+def Fair.counts (c : FunMap Idx Nat) : IProp GF := Model.OFair.counts c
+
+/-- The count of `f` alone: `f` has been granted exactly `e` times. -/
+@[irreducible]
+def Fair.count (f : Idx) (e : Nat) : IProp GF := Model.OFair.count f e
 
 /-- The assumption `f` has been granted at least `e` times. -/
 @[irreducible]
@@ -157,6 +161,8 @@ private theorem Wit.fuels_unfold : Wit.fuels (GF := GF) = Model.OPreds.witFuels 
   funext k ℓ α F; exact Wit.fuels.eq_1 k ℓ α F
 private theorem Fair.counts_unfold : Fair.counts (GF := GF) = Model.OFair.counts := by
   funext c; exact Fair.counts.eq_1 c
+private theorem Fair.count_unfold : Fair.count (GF := GF) = Model.OFair.count := by
+  funext f e; exact Fair.count.eq_1 f e
 private theorem Fair.granted_unfold : Fair.granted (GF := GF) = Model.OFair.granted := by
   funext f e; exact Fair.granted.eq_1 f e
 private theorem Fair.wit_unfold : Fair.wit (GF := GF) = Model.OFair.wit := by
@@ -265,24 +271,24 @@ def Wit.layers (R : Oids) : IProp GF := iprop([∗set] r ∈ R, ∃ ℓ : Layer,
 /-- One credit for each witness of `R`, or its discharge (what a step gives back). -/
 def Wit.creds (R : Oids) : IProp GF := iprop([∗set] r ∈ R, Wit.cred r 1 ∨ Obl.discharged r)
 
-/-- The nodes, open and empty, of the threads `< tc` that satisfy `φ`: what the physical round
-hands in and out when the crash map changes. -/
-abbrev Th.nodes (tc : Nat) (φ : ThreadId → Prop) : IProp GF :=
-  iprop([∗list] j ∈ List.range tc, ⌜φ j⌝ -∗ thActive j ∗ thKids j ∅)
-
-open Classical in
-/-- The family with the count `e` of `f` alone. -/
-def Fair.single (f : Idx) (e : Nat) : Idx → Option Nat :=
-  fun g => if g = f then some e else none
-
-/-- The count of `f` alone: `f` has been granted exactly `e` times. -/
-abbrev Fair.count (f : Idx) (e : Nat) : IProp GF := Fair.counts (Fair.single f e)
-
 /-- What a move gives to the fairness witness `k` of `f`, allocated after `e` grants. -/
 @[reducible] def Fair.outcome (k : FairWitnessId) (f : Idx) (e : Nat) : CounterMove → IProp GF
   | .drop => iprop(Fair.cred k 1 ∨ Fair.granted f (e + 1))
   | .reset => Fair.granted f (e + 1)
   | .stay => iprop(emp)
+
+/-- The fairness witnesses `Rf`. -/
+def Fair.witnesses (Rf : FairWitnessIds) : IProp GF :=
+  iprop([∗set] k ∈ Rf, ∃ f e, Fair.wit k f e)
+
+/-- The outcome of the moves `mv` for each fairness witness of `Rf` (what a step gives back). -/
+def Fair.outcomes (mv : Idx → CounterMove) (Rf : FairWitnessIds) : IProp GF :=
+  iprop([∗set] k ∈ Rf, ∃ f e, Fair.wit k f e ∗ Fair.outcome k f e (mv f))
+
+/-- The nodes, open and empty, of the threads `< tc` that satisfy `φ`: what the physical round
+hands in and out when the crash map changes. -/
+abbrev Th.nodes (tc : Nat) (φ : ThreadId → Prop) : IProp GF :=
+  iprop([∗list] j ∈ List.range tc, ⌜φ j⌝ -∗ thActive j ∗ thKids j ∅)
 
 private theorem Par.le_unfold (p : Parent) (ℓ : Layer) :
     Par.le (GF := GF) p ℓ = Model.OPreds.parLe p ℓ := by
@@ -347,8 +353,10 @@ instance Wit.fuels_timeless (k : Oid) (ℓ : Layer) (α : Fuel) (F : OidMap (Lay
 instance Wit.fuels_empty_persistent (k : Oid) (ℓ : Layer) (α : Fuel) :
     Persistent (Wit.fuels (GF := GF) k ℓ α ∅) := by
   rw [Wit.fuels_unfold]; infer_instance
-instance Fair.counts_timeless (c : Idx → Option Nat) : Timeless (Fair.counts (GF := GF) c) := by
+instance Fair.counts_timeless (c : FunMap Idx Nat) : Timeless (Fair.counts (GF := GF) c) := by
   rw [Fair.counts_unfold]; infer_instance
+instance Fair.count_timeless (f : Idx) (e : Nat) : Timeless (Fair.count (GF := GF) f e) := by
+  rw [Fair.count_unfold]; infer_instance
 instance Fair.granted_timeless (f : Idx) (e : Nat) : Timeless (Fair.granted (GF := GF) f e) := by
   rw [Fair.granted_unfold]; infer_instance
 instance Fair.granted_persistent (f : Idx) (e : Nat) :
@@ -366,12 +374,12 @@ instance Fair.cred_timeless (k : FairWitnessId) (a : Fuel) :
 instance Fair.fuels_timeless (k : FairWitnessId) (α : Fuel) (F : OidMap (Layer × Measure)) :
     Timeless (Fair.fuels (GF := GF) k α F) := by
   rw [Fair.fuels_unfold]; infer_instance
-instance Fair.fuels_empty_persistent (k : FairWitnessId) (α : Fuel) :
-    Persistent (Fair.fuels (GF := GF) k α ∅) := by
-  rw [Fair.fuels_unfold]; unfold Model.OFair.fuels; infer_instance
 instance Fair.outcome_timeless (k : FairWitnessId) (f : Idx) (e : Nat) (m : CounterMove) :
     Timeless (Fair.outcome (GF := GF) k f e m) := by
   cases m <;> infer_instance
+instance Fair.witnesses_persistent (Rf : FairWitnessIds) :
+    Persistent (Fair.witnesses (GF := GF) Rf) := by
+  unfold Fair.witnesses; infer_instance
 
 /-! ## The base model update and the rounds of a step
 
@@ -645,25 +653,59 @@ theorem Fair.granted_mono {f : Idx} {e e' : Nat} (h : e' ≤ e) :
 theorem Fair.granted_zero (f : Idx) : ⊢@{IProp GF} |==> Fair.granted f 0 := by
   rw [Fair.granted_unfold]; exact Model.OFair.granted_zero f
 
-theorem Fair.counts_granted {c : Idx → Option Nat} {f : Idx} {e : Nat} (h : c f = some e) :
+theorem Fair.count_granted (f : Idx) (e : Nat) : Fair.count f e ⊢@{IProp GF} Fair.granted f e := by
+  rw [Fair.count_unfold, Fair.granted_unfold]; exact Model.OFair.count_granted f e
+
+theorem Fair.count_granted_le (f : Idx) (e e' : Nat) :
+    Fair.count f e ∗ Fair.granted f e' ⊢@{IProp GF} ⌜e' ≤ e⌝ := by
+  rw [Fair.count_unfold, Fair.granted_unfold]; exact Model.OFair.count_granted_le f e e'
+
+/-- The count of `f` contradicts more grants of `f`. -/
+theorem Fair.count_granted_false {f : Idx} {e e' : Nat} (h : e < e') :
+    Fair.count f e ∗ Fair.granted f e' ⊢@{IProp GF} False :=
+  (Fair.count_granted_le f e e').trans (BI.pure_elim' fun hle => absurd h (Nat.not_lt.mpr hle))
+
+theorem Fair.counts_granted {c : FunMap Idx Nat} {f : Idx} {e : Nat} (h : c f = some e) :
     Fair.counts c ⊢@{IProp GF} Fair.granted f e := by
   rw [Fair.counts_unfold, Fair.granted_unfold]; exact Model.OFair.counts_granted h
 
-theorem Fair.counts_granted_le {c : Idx → Option Nat} {f : Idx} {e e' : Nat}
+theorem Fair.counts_granted_le {c : FunMap Idx Nat} {f : Idx} {e e' : Nat}
     (h : c f = some e) : Fair.counts c ∗ Fair.granted f e' ⊢@{IProp GF} ⌜e' ≤ e⌝ := by
   rw [Fair.counts_unfold, Fair.granted_unfold]; exact Model.OFair.counts_granted_le h
 
+theorem Fair.counts_granted_false {c : FunMap Idx Nat} {f : Idx} {e e' : Nat}
+    (h : c f = some e) (he : e < e') : Fair.counts c ∗ Fair.granted f e' ⊢@{IProp GF} False :=
+  (Fair.counts_granted_le h).trans (BI.pure_elim' fun hle => absurd he (Nat.not_lt.mpr hle))
+
 /-- `Fair.counts` splits along families with disjoint domains. -/
-theorem Fair.counts_union {c₁ c₂ : Idx → Option Nat} (h : ∀ f, c₁ f = none ∨ c₂ f = none) :
+theorem Fair.counts_union {c₁ c₂ : FunMap Idx Nat} (h : ∀ f, c₁ f = none ∨ c₂ f = none) :
     Fair.counts (fun f => (c₁ f).or (c₂ f)) ⊣⊢@{IProp GF} Fair.counts c₁ ∗ Fair.counts c₂ := by
   rw [Fair.counts_unfold]; exact Model.OFair.counts_union h
 
 theorem Fair.counts_none : ⊢@{IProp GF} |==> Fair.counts fun (_ : Idx) => none := by
   rw [Fair.counts_unfold]; exact Model.OFair.counts_none
 
-theorem Fair.counts_congr {c c' : Idx → Option Nat} (h : ∀ f, c f = c' f) :
+theorem Fair.counts_congr {c c' : FunMap Idx Nat} (h : ∀ f, c f = c' f) :
     Fair.counts c ⊢@{IProp GF} Fair.counts c' := by
   rw [funext h]
+
+open Iris.Std in
+/-- The count of `f` out of a bundle that has it. -/
+theorem Fair.counts_take [DecidableEq Idx] {c : FunMap Idx Nat} {f : Idx} {e : Nat}
+    (h : c f = some e) : Fair.counts c ⊣⊢@{IProp GF} Fair.count f e ∗ Fair.counts (delete c f) := by
+  rw [Fair.counts_unfold, Fair.count_unfold]; exact Model.OFair.counts_take h
+
+open Iris.Std in
+/-- The count of `f` into a bundle that does not have it. -/
+theorem Fair.counts_insert [DecidableEq Idx] {c : FunMap Idx Nat} {f : Idx} {e : Nat}
+    (h : c f = none) : Fair.counts (insert c f e) ⊣⊢@{IProp GF} Fair.count f e ∗ Fair.counts c := by
+  rw [Fair.counts_unfold, Fair.count_unfold]; exact Model.OFair.counts_insert h
+
+open Iris.Std in
+/-- The count of `f` alone is the bundle with `f` alone. -/
+theorem Fair.counts_singleton [DecidableEq Idx] (f : Idx) (e : Nat) :
+    Fair.counts (insert ∅ f e) ⊣⊢@{IProp GF} Fair.count f e := by
+  rw [Fair.counts_unfold, Fair.count_unfold]; exact Model.OFair.counts_singleton f e
 
 theorem Fair.wit_granted (k : FairWitnessId) (f : Idx) (e : Nat) :
     Fair.wit k f e ⊢@{IProp GF} Fair.granted f e := by
@@ -673,44 +715,18 @@ theorem Fair.wit_agree (k : FairWitnessId) (f f' : Idx) (e e' : Nat) :
     Fair.wit k f e ⊢@{IProp GF} Fair.wit k f' e' -∗ ⌜f = f' ∧ e = e'⌝ := by
   rw [Fair.wit_unfold]; exact Model.OFair.wit_agree k f f' e e'
 
-theorem Fair.wit_counts_le {c : Idx → Option Nat} {k : FairWitnessId} {f : Idx} {e e' : Nat}
+theorem Fair.wit_count_le (k : FairWitnessId) (f : Idx) (e e' : Nat) :
+    Fair.wit k f e ∗ Fair.count f e' ⊢@{IProp GF} ⌜e ≤ e'⌝ := by
+  rw [Fair.wit_unfold, Fair.count_unfold]; exact Model.OFair.wit_count_le k f e e'
+
+theorem Fair.wit_counts_le {c : FunMap Idx Nat} {k : FairWitnessId} {f : Idx} {e e' : Nat}
     (h : c f = some e') : Fair.wit k f e ∗ Fair.counts c ⊢@{IProp GF} ⌜e ≤ e'⌝ := by
   rw [Fair.wit_unfold, Fair.counts_unfold]; exact Model.OFair.wit_counts_le h
 
-theorem Fair.single_self (f : Idx) (e : Nat) : Fair.single f e f = some e := by
-  simp [Fair.single]
-
-theorem Fair.single_of_ne {f g : Idx} (e : Nat) (h : g ≠ f) : Fair.single f e g = none := by
-  simp [Fair.single, h]
-
-theorem Fair.count_granted_le (f : Idx) (e e' : Nat) :
-    Fair.count f e ∗ Fair.granted f e' ⊢@{IProp GF} ⌜e' ≤ e⌝ :=
-  Fair.counts_granted_le (Fair.single_self f e)
-
-/-- The count of `f` contradicts one more grant of `f`. -/
-theorem Fair.count_granted_succ_false (f : Idx) (e : Nat) :
-    Fair.count f e ∗ Fair.granted f (e + 1) ⊢@{IProp GF} False := by
-  iintro H
-  icases Fair.count_granted_le f e (e + 1) $$ H with %h
-  exact absurd h (Nat.not_succ_le_self e)
-
-/-- The counts that a step returns for the count of `f` alone. -/
-theorem Fair.counts_map_single (mv : Idx → CounterMove) (f : Idx) (e : Nat) :
-    Fair.counts (fun g => (Fair.single f e g).map fun e => if mv g = .reset then e + 1 else e)
-      ⊣⊢@{IProp GF} Fair.count f (if mv f = .reset then e + 1 else e) := by
-  refine BiEntails.of_eq (congrArg Fair.counts (funext fun g => ?_))
-  by_cases hg : g = f
-  · subst hg
-    simp only [Fair.single_self, Option.map]
-  · simp only [Fair.single_of_ne _ hg, Option.map]
-
-/-- The premise of the step rules for the count of `f` alone: the step grants only `f`. -/
-theorem Fair.single_isSome_iff {mv : Idx → CounterMove} {f : Idx} {e : Nat} :
-    (∀ g, mv g = .reset → (Fair.single f e g).isSome) ↔ ∀ g, mv g = .reset → g = f := by
-  refine forall_congr' fun g => imp_congr_right fun _ => ?_
-  by_cases hg : g = f
-  · simp [hg, Fair.single_self]
-  · simp [hg, Fair.single_of_ne _ hg]
+/-- The empty induction package of a fairness witness. -/
+theorem Fair.fuels_init (k : FairWitnessId) (f : Idx) (e : Nat) :
+    Fair.wit (GF := GF) k f e ⊢ ∃ α : Fuel, Fair.fuels k α ∅ := by
+  rw [Fair.wit_unfold, Fair.fuels_unfold]; exact Model.OFair.fuels_init k f e
 
 /-- Collecting the fuel of `g` at any layer; an entry that `F` already has for `g` is replaced,
 and the fuel collected for it is dropped. -/
@@ -786,12 +802,10 @@ theorem Obl.move_up (E : CoPset) (p : Parent) (K B : Oids) (k : Oid) (Kk : Oids)
   iintro %n
   iapply Model.OPreds.obl_move_up_mupd n p K B k Kk x hk hx $$ Hp HB Hk
 
-/-- A new fairness witness of `f`, allocated after at least `e'` grants, with its induction
-package. -/
+/-- A new fairness witness of `f`, allocated after at least `e'` grants. -/
 theorem Fair.alloc (E : CoPset) (f : Idx) (e' : Nat) :
-    Fair.granted (GF := GF) f e' ⊢
-      |={E}=>m ∃ k e α, ⌜e' ≤ e⌝ ∗ Fair.wit k f e ∗ Fair.fuels k α ∅ := by
-  rw [Fair.granted_unfold, Fair.wit_unfold, Fair.fuels_unfold]
+    Fair.granted (GF := GF) f e' ⊢ |={E}=>m ∃ k e, ⌜e' ≤ e⌝ ∗ Fair.wit k f e := by
+  rw [Fair.granted_unfold, Fair.wit_unfold]
   iintro H
   iapply mupd_of_base
   iintro %n
@@ -865,33 +879,30 @@ end ModelUpdate
 section Physical
 
 /-- A step of thread `i` at the moves `mv` burns one unit of fuel of each obligation of the bill
-of `i`, gives one credit for each live witness in `R`, increments the presented counts `c` of the
-assumptions it grants, and gives each fairness witness of `Rf` its outcome. -/
+of `i`, gives one credit for each live witness in `R`, counts the grants among the counts `c`
+handed in, and gives each fairness witness of `Rf` its outcome. -/
 @[lantana_alias oblf.step_progress]
 theorem step_progress (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
-    (i : ThreadId) (B R : Oids) (Rf : FairWitnessIds) (c : Idx → Option Nat) (P : IProp GF)
-    (hc : ∀ f, mv f = .reset → (c f).isSome) :
-    thCarriers i B ⊢ Obl.fuels B 1 -∗ Wit.layers R -∗ Fair.counts c -∗
-      ([∗set] k ∈ Rf, ∃ f e, Fair.wit k f e) -∗
+    (i : ThreadId) (B R : Oids) (Rf : FairWitnessIds) (c : FunMap Idx Nat) (P : IProp GF)
+    (hc : GrantsOnly (fun f => (c f).isSome) mv) :
+    thCarriers i B ⊢ Obl.fuels B 1 -∗ Wit.layers R -∗ Fair.counts c -∗ Fair.witnesses Rf -∗
       (thCarriers i B -∗ Wit.creds R -∗
-        Fair.counts (fun f => (c f).map fun e => if mv f = .reset then e + 1 else e) -∗
-        ([∗set] k ∈ Rf, ∃ f e, Fair.wit k f e ∗ Fair.outcome k f e (mv f)) ={∅}=∗ P) -∗
+        Fair.counts (fun f => (c f).map (· + (mv f).grants)) -∗ Fair.outcomes mv Rf ={∅}=∗ P) -∗
       mprog n tc crashed mv i P := by
-  unfold Obl.fuels Wit.layers Wit.creds
+  unfold Obl.fuels Wit.layers Wit.creds Fair.witnesses Fair.outcomes
   rw [Th.carriers_unfold, Obl.fuel_unfold, Wit.layer_unfold, Wit.cred_unfold,
     Obl.discharged_unfold, Fair.counts_unfold, Fair.wit_unfold, Fair.outcome_unfold, mprog_unfold]
   exact Model.OPreds.mprog_step_kids n tc crashed mv i B R Rf c P hc
 
 /-- A crashed thread steps for free, but for the counts of the assumptions it grants. -/
 theorem step_progress_crashed (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
-    {i : ThreadId} (hcr : crashed i) (B R : Oids) (Rf : FairWitnessIds) (c : Idx → Option Nat)
-    (P : IProp GF) (hc : ∀ f, mv f = .reset → (c f).isSome) :
-    thCarriers i B ⊢ Wit.layers R -∗ Fair.counts c -∗ ([∗set] k ∈ Rf, ∃ f e, Fair.wit k f e) -∗
+    {i : ThreadId} (hcr : crashed i) (B R : Oids) (Rf : FairWitnessIds) (c : FunMap Idx Nat)
+    (P : IProp GF) (hc : GrantsOnly (fun f => (c f).isSome) mv) :
+    thCarriers i B ⊢ Wit.layers R -∗ Fair.counts c -∗ Fair.witnesses Rf -∗
       (thCarriers i ∅ -∗ Wit.creds R -∗
-        Fair.counts (fun f => (c f).map fun e => if mv f = .reset then e + 1 else e) -∗
-        ([∗set] k ∈ Rf, ∃ f e, Fair.wit k f e ∗ Fair.outcome k f e (mv f)) ={∅}=∗ P) -∗
+        Fair.counts (fun f => (c f).map (· + (mv f).grants)) -∗ Fair.outcomes mv Rf ={∅}=∗ P) -∗
       mprog n tc crashed mv i P := by
-  unfold Wit.layers Wit.creds
+  unfold Wit.layers Wit.creds Fair.witnesses Fair.outcomes
   rw [Th.carriers_unfold, Wit.layer_unfold, Wit.cred_unfold, Obl.discharged_unfold,
     Fair.counts_unfold, Fair.wit_unfold, Fair.outcome_unfold, mprog_unfold]
   exact Model.OPreds.mprog_step_crashed n tc crashed mv hcr B R Rf c P hc
@@ -900,16 +911,17 @@ theorem step_progress_crashed (n tc : Nat) (crashed : ThreadId → Prop) (mv : I
 witnesses. -/
 theorem step_progress_ungranted (n tc : Nat) (crashed : ThreadId → Prop)
     (mv : Idx → CounterMove) (i : ThreadId) (B R : Oids) (P : IProp GF)
-    (hmv : ∀ f, mv f ≠ .reset) :
+    (hmv : GrantsOnly (fun _ => False) mv) :
     thCarriers i B ⊢ Obl.fuels B 1 -∗ Wit.layers R -∗
       (thCarriers i B -∗ Wit.creds R ={∅}=∗ P) -∗ mprog n tc crashed mv i P := by
   iintro HB HF HR H
   iapply fupd_mprog
   imod Fair.counts_none (GF := GF) (Idx := Idx) with Hc
   imodintro
-  iapply step_progress n tc crashed mv i B R ∅ (fun _ => none) P (fun f h => (hmv f h).elim)
+  iapply step_progress n tc crashed mv i B R ∅ (fun _ => none) P (hmv.mono fun _ => False.elim)
     $$ HB HF HR Hc [] [H]
-  · iapply BigSepS.bigSepS_empty.mpr
+  · iunfold Fair.witnesses
+    iapply BigSepS.bigSepS_empty.mpr
     iempintro
   · iintro HB HC - -
     iapply H $$ HB HC
@@ -917,7 +929,7 @@ theorem step_progress_ungranted (n tc : Nat) (crashed : ThreadId → Prop)
 /-- A crashed thread steps for free. -/
 theorem step_progress_crashed_ungranted (n tc : Nat) (crashed : ThreadId → Prop)
     (mv : Idx → CounterMove) {i : ThreadId} (hcr : crashed i) (B R : Oids) (P : IProp GF)
-    (hmv : ∀ f, mv f ≠ .reset) :
+    (hmv : GrantsOnly (fun _ => False) mv) :
     thCarriers i B ⊢ Wit.layers R -∗ (thCarriers i ∅ -∗ Wit.creds R ={∅}=∗ P) -∗
       mprog n tc crashed mv i P := by
   iintro HB HR H
@@ -925,8 +937,9 @@ theorem step_progress_crashed_ungranted (n tc : Nat) (crashed : ThreadId → Pro
   imod Fair.counts_none (GF := GF) (Idx := Idx) with Hc
   imodintro
   iapply step_progress_crashed n tc crashed mv hcr B R ∅ (fun _ => none) P
-    (fun f h => (hmv f h).elim) $$ HB HR Hc [] [H]
-  · iapply BigSepS.bigSepS_empty.mpr
+    (hmv.mono fun _ => False.elim) $$ HB HR Hc [] [H]
+  · iunfold Fair.witnesses
+    iapply BigSepS.bigSepS_empty.mpr
     iempintro
   · iintro HB HC - -
     iapply H $$ HB HC
@@ -971,7 +984,7 @@ theorem Th.alloc_threads (Ω : Model.Obligations) (tc m : Nat) (crashed : Thread
   exact Model.OPreds.thKids_alloc_threads Ω tc m crashed
 
 /-- The counts of the model are the counts of the interface. -/
-theorem Fair.counts_of_ofair (c : Idx → Option Nat) :
+theorem Fair.counts_of_ofair (c : FunMap Idx Nat) :
     Model.OFair.counts c ⊢@{IProp GF} Fair.counts c := by
   rw [Fair.counts_unfold]
 
