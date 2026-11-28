@@ -39,7 +39,8 @@ noncomputable def TestGF : BundledGFunctors.{0} := fun n =>
   | 11 => ⟨ULiftOF.{4} (constOFP (BCred Fuel))⟩
   | 12 => ⟨ULiftOF.{4} (constOFP (MonoList (DiscreteO MEvent)))⟩
   | 13 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO Oids)) ThreadMap))⟩
-  | 14 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO (Empty × Nat))) OidMap))⟩
+  | 14 => ⟨ULiftOF (constOF (HeapView FairWitnessId (Agree (DiscreteO (Empty × Nat)))
+      FairWitnessMap))⟩
   | 15 => ⟨ULiftOF (constOF (Empty → MonoNat))⟩
   | _ => ⟨constOFU Unit⟩
 
@@ -121,7 +122,7 @@ example (crashed : ThreadId → Prop) (hcr : ∀ j, ¬crashed j) :
   ihave Hrun := hfork.trans (mphys_modelInterp_run 0 0 0 1 crashed crashed (fun _ a => a) hγ
     (fun _ => 0) iprop(thActive 0 ∗ thKids 0 ∅ ∗ thCarriers 0 ∅))
   imod Hrun $$ [] %([(0, ∅)] : List MEvent) %0 %(∅ : Obligations) %(∅ : Witnesses)
-    %(∅ : OidMap (Empty × FairWitness)) %⟨hLb, fairInvLb_empty _⟩ HM with H
+    %(∅ : FairWitnessMap (Empty × FairWitness)) %⟨hLb, fairInvLb_empty _⟩ HM with H
   · iempintro
   imodintro
   iexact H
@@ -169,7 +170,7 @@ example (E : CoPset) (ℓ : Layer) :
 `γ i a := a` of the witnesses. -/
 example (E : CoPset) (ℓ : Layer) (h : List (HistEntry Expr State)) (n : Nat) (σ : State)
     (tp : ThreadPool Expr) (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
-    (FW : OidMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop)
+    (FW : FairWitnessMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop)
     (hLb : OWitInvLb (fun _ a => a) Ω W) :
     thKids 0 ∅ ∗ thCarriers 0 ∅ ∗ historyTInterp h n σ tp ∗ modelInterp g v Ω W FW n tc crashed
       ⊢@{IProp TestGF} |={E}=> ∃ k : Oid, Obl.assigned k 1 ∗ historyTInterp h n σ tp := by

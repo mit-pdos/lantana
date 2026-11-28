@@ -41,39 +41,32 @@ variable {Idx : Type}
 
 /-- A step: the ids and the indices stay, and every witness moves by the move of its
 assumption. -/
-def Move (mv : Idx → CounterMove) (FW₁ FW₂ : OidMap (Idx × FairWitness)) : Prop :=
+def Move (mv : Idx → CounterMove) (FW₁ FW₂ : FairWitnessMap (Idx × FairWitness)) : Prop :=
   MapForall2 (fun _ fw₁ fw₂ => fw₂.1 = fw₁.1 ∧ fw₁.2.Move (mv fw₁.1) fw₂.2) FW₁ FW₂
 
 /-- A user round: the witnesses of `FW₁` stay, and the ids of `new`, fresh for `FW₁`, are added,
 waiting, at their index, with any bound. -/
-def Extends (new : OidMap Idx) (FW₁ FW₂ : OidMap (Idx × FairWitness)) : Prop :=
+def Extends (new : FairWitnessMap Idx) (FW₁ FW₂ : FairWitnessMap (Idx × FairWitness)) : Prop :=
   (∀ k, get? new k = none → get? FW₂ k = get? FW₁ k) ∧
   ∀ k f, get? new k = some f → get? FW₁ k = none ∧ ∃ b, get? FW₂ k = some (f, .waiting b)
 
-/-- A fresh id: not in `FW`. -/
-def fresh (FW : OidMap (Idx × FairWitness)) : Oid :=
-  freshOid FW
-
-theorem get?_fresh (FW : OidMap (Idx × FairWitness)) : get? FW (fresh FW) = none :=
-  get?_freshOid FW
-
-theorem Move.lookup_left {mv : Idx → CounterMove} {FW₁ FW₂ : OidMap (Idx × FairWitness)}
-    (h : Move mv FW₁ FW₂) {k : Oid} {f : Idx} {w₁ : FairWitness}
+theorem Move.lookup_left {mv : Idx → CounterMove} {FW₁ FW₂ : FairWitnessMap (Idx × FairWitness)}
+    (h : Move mv FW₁ FW₂) {k : FairWitnessId} {f : Idx} {w₁ : FairWitness}
     (hk : get? FW₁ k = some (f, w₁)) :
     ∃ w₂, get? FW₂ k = some (f, w₂) ∧ w₁.Move (mv f) w₂ := by
   obtain ⟨⟨f₂, w₂⟩, e₂, hf, hw⟩ := MapForall2.lookup_left h hk
   cases hf
   exact ⟨w₂, e₂, hw⟩
 
-theorem Move.lookup_right {mv : Idx → CounterMove} {FW₁ FW₂ : OidMap (Idx × FairWitness)}
-    (h : Move mv FW₁ FW₂) {k : Oid} {f : Idx} {w₂ : FairWitness}
+theorem Move.lookup_right {mv : Idx → CounterMove} {FW₁ FW₂ : FairWitnessMap (Idx × FairWitness)}
+    (h : Move mv FW₁ FW₂) {k : FairWitnessId} {f : Idx} {w₂ : FairWitness}
     (hk : get? FW₂ k = some (f, w₂)) :
     ∃ w₁, get? FW₁ k = some (f, w₁) ∧ w₁.Move (mv f) w₂ := by
   obtain ⟨⟨f₁, w₁⟩, e₁, hf, hw⟩ := MapForall2.lookup_right h hk
   cases hf
   exact ⟨w₁, e₁, hw⟩
 
-theorem extends_empty_iff {FW₁ FW₂ : OidMap (Idx × FairWitness)} :
+theorem extends_empty_iff {FW₁ FW₂ : FairWitnessMap (Idx × FairWitness)} :
     Extends ∅ FW₁ FW₂ ↔ FW₂ = FW₁ := by
   constructor
   · intro h
@@ -88,23 +81,23 @@ end FairWitnesses
 variable {Idx : Type}
 
 /-- Every waiting witness is above the counter of its assumption. -/
-def FairInvLb (δ : Idx → Nat) (FW : OidMap (Idx × FairWitness)) : Prop :=
+def FairInvLb (δ : Idx → Nat) (FW : FairWitnessMap (Idx × FairWitness)) : Prop :=
   ∀ k f b, get? FW k = some (f, .waiting b) → δ f ≤ b
 
-theorem fairInvLb_empty (δ : Idx → Nat) : FairInvLb δ (∅ : OidMap (Idx × FairWitness)) := by
+theorem fairInvLb_empty (δ : Idx → Nat) : FairInvLb δ (∅ : FairWitnessMap (Idx × FairWitness)) := by
   intro k f b hk
   rw [get?_empty] at hk
   cases hk
 
 /-- The lower bound is antitone in the counters. -/
-theorem FairInvLb.mono {δ₁ δ₂ : Idx → Nat} {FW : OidMap (Idx × FairWitness)}
+theorem FairInvLb.mono {δ₁ δ₂ : Idx → Nat} {FW : FairWitnessMap (Idx × FairWitness)}
     (hδ : ∀ f, δ₂ f ≤ δ₁ f) (h : FairInvLb δ₁ FW) : FairInvLb δ₂ FW :=
   fun k f b hk => Nat.le_trans (hδ f) (h k f b hk)
 
 /-- A step of the counters lets every witness move: the new bound of a waiting witness is the
 new counter. -/
 theorem FairInvLb.exists_move {δ₁ δ₂ : Idx → Nat} {mv : Idx → CounterMove}
-    {FW₁ : OidMap (Idx × FairWitness)} (hδ : ∀ f, (mv f).Rel (δ₁ f) (δ₂ f))
+    {FW₁ : FairWitnessMap (Idx × FairWitness)} (hδ : ∀ f, (mv f).Rel (δ₁ f) (δ₂ f))
     (h : FairInvLb δ₁ FW₁) :
     ∃ FW₂, FairWitnesses.Move mv FW₁ FW₂ ∧ FairInvLb δ₂ FW₂ := by
   let next : Idx × FairWitness → Idx × FairWitness := fun fw =>
@@ -143,8 +136,8 @@ theorem FairInvLb.exists_move {δ₁ δ₂ : Idx → Nat} {mv : Idx → CounterM
           exact Nat.le_refl _
 
 /-- A user round adds fresh waiting witnesses at the counters of their assumptions. -/
-theorem FairInvLb.exists_extends {δ : Idx → Nat} {new : OidMap Idx}
-    {FW₁ : OidMap (Idx × FairWitness)} (h : FairInvLb δ FW₁)
+theorem FairInvLb.exists_extends {δ : Idx → Nat} {new : FairWitnessMap Idx}
+    {FW₁ : FairWitnessMap (Idx × FairWitness)} (h : FairInvLb δ FW₁)
     (hnew : ∀ k, (get? new k).isSome → get? FW₁ k = none) :
     ∃ FW₂, FairWitnesses.Extends new FW₁ FW₂ ∧ FairInvLb δ FW₂ := by
   refine ⟨PartialMap.union (PartialMap.map (fun f => (f, .waiting (δ f))) new) FW₁,

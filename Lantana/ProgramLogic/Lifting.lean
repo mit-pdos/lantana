@@ -110,7 +110,7 @@ theorem lwp_lift_step_gen (he : toVal e₁ = none) :
         ⌜s.MaybeReducible (e₁, σ₁)⌝ ∗
         ∃ G G', thCarriers i G ∗
           (Obl.fuels G 1 ∗ ⌜G' = G⌝ ∨ ⌜Cfg.Crashed (tp, σ₁) i ∧ G' = ∅⌝) ∗
-          ∃ (R Rf : Oids) (c : Idx → Option Nat), Wit.layers R ∗ Fair.counts c ∗
+          ∃ (R : Oids) (Rf : FairWitnessIds) (c : Idx → Option Nat), Wit.layers R ∗ Fair.counts c ∗
             ([∗set] k ∈ Rf, ∃ f e, Fair.wit k f e) ∗
           ∀ (obs : List Obs) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
             ⌜primStep (e₁, σ₁) obs (e₂, σ₂, efs)⌝ ={∅}=∗
@@ -408,7 +408,7 @@ theorem lwp_lift_step_gen_si (he : toVal e₁ = none) :
         ⌜s.MaybeReducible (e₁, σ₁)⌝ ∗
         ∃ G G', thCarriers i G ∗
           (Obl.fuels G 1 ∗ ⌜G' = G⌝ ∨ ⌜Cfg.Crashed (tp, σ₁) i ∧ G' = ∅⌝) ∗
-          ∃ (R Rf : Oids) (c : Idx → Option Nat), Wit.layers R ∗ Fair.counts c ∗
+          ∃ (R : Oids) (Rf : FairWitnessIds) (c : Idx → Option Nat), Wit.layers R ∗ Fair.counts c ∗
             ([∗set] k ∈ Rf, ∃ f e, Fair.wit k f e) ∗
           ∀ (obs : List Obs) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
             ⌜primStep (e₁, σ₁) obs (e₂, σ₂, efs)⌝ ={∅}=∗

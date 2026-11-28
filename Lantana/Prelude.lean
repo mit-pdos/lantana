@@ -6,5 +6,6 @@ module
 
 public import Lantana.Prelude.Ids
 public import Lantana.Prelude.List
+public import Lantana.Prelude.NatMap
 public import Lantana.Prelude.Nat
 public import Lantana.Prelude.Ordinal

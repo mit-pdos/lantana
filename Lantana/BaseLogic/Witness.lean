@@ -125,7 +125,7 @@ namespace Witnesses
 @[lantana_alias wits_cond_rel]
 abbrev CondRel (C : Oid → Witness → Prop) (R : Witness → Witness → Prop) :
     Witnesses → Witnesses → Prop :=
-  Model.CondRel C R
+  Lantana.CondRel C R
 
 /-- The witnesses satisfying `C` take a step, the others stay. -/
 @[lantana_alias wits_cond_step]

@@ -77,13 +77,14 @@ def ExFairGF (Idx : Type) : BundledGFunctors.{0} := fun n =>
   | 16 => ⟨ULiftOF (constOF (HeapView Loc (Agree (DiscreteO (Option Val))) HeapF))⟩
   | 17 => ⟨ULiftOF (constOF (HeapView Loc (Agree (DiscreteO GName)) HeapF))⟩
   | 18 => ⟨ULiftOF (constOF MetaUR)⟩
-  | 19 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO Exp)) ThreadMapF))⟩
+  | 19 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO Exp)) ThreadMap))⟩
   | 20 => { F := ULiftOF (GhostVarF Oid)
             contractive := @ULiftOF.instRFunctorContractive _ ghostVarFContractive }
   | 21 => ⟨ULiftOF MonoNatRF⟩
   | 22 => ⟨ULiftOF (constOF (HeapView Nat (Agree (DiscreteO Oid)) OidMap))⟩
   | 23 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO Oids)) ThreadMap))⟩
-  | 24 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO (Idx × Nat))) OidMap))⟩
+  | 24 => ⟨ULiftOF (constOF (HeapView FairWitnessId (Agree (DiscreteO (Idx × Nat)))
+      FairWitnessMap))⟩
   | 25 => ⟨ULiftOF (constOF (Idx → MonoNat))⟩
   | 40 => ⟨ULiftOF.{4} LockLevelF⟩
   | 41 => ⟨ULiftOF (constOF (HeapView Int (Agree (DiscreteO Oid)) IntMap))⟩

@@ -100,15 +100,15 @@ def Fair.granted (f : Idx) (e : Nat) : IProp GF := Model.OFair.granted f e
 
 /-- `k` is a fairness witness of the assumption `f`, allocated after `e` grants. -/
 @[irreducible]
-def Fair.wit (k : Oid) (f : Idx) (e : Nat) : IProp GF := Model.OFair.wit k f e
+def Fair.wit (k : FairWitnessId) (f : Idx) (e : Nat) : IProp GF := Model.OFair.wit k f e
 
 /-- Credits `a` of the fairness witness `k`. -/
 @[irreducible]
-def Fair.cred (k : Oid) (a : Fuel) : IProp GF := Model.OFair.cred k a
+def Fair.cred (k : FairWitnessId) (a : Fuel) : IProp GF := Model.OFair.cred k a
 
 /-- The induction of the fairness witness `k` with budget `α`, carrying the fuels `F`. -/
 @[irreducible]
-def Fair.fuels (k : Oid) (α : Fuel) (F : OidMap (Layer × Measure)) : IProp GF :=
+def Fair.fuels (k : FairWitnessId) (α : Fuel) (F : OidMap (Layer × Measure)) : IProp GF :=
   Model.OFair.fuels k α F
 
 /-- The base model update `|=[n]=>m P` at position `n`: rounds that may change the obligations
@@ -279,7 +279,7 @@ def Fair.single (f : Idx) (e : Nat) : Idx → Option Nat :=
 abbrev Fair.count (f : Idx) (e : Nat) : IProp GF := Fair.counts (Fair.single f e)
 
 /-- What a move gives to the fairness witness `k` of `f`, allocated after `e` grants. -/
-@[reducible] def Fair.outcome (k : Oid) (f : Idx) (e : Nat) : CounterMove → IProp GF
+@[reducible] def Fair.outcome (k : FairWitnessId) (f : Idx) (e : Nat) : CounterMove → IProp GF
   | .drop => iprop(Fair.cred k 1 ∨ Fair.granted f (e + 1))
   | .reset => Fair.granted f (e + 1)
   | .stay => iprop(emp)
@@ -354,21 +354,22 @@ instance Fair.granted_timeless (f : Idx) (e : Nat) : Timeless (Fair.granted (GF 
 instance Fair.granted_persistent (f : Idx) (e : Nat) :
     Persistent (Fair.granted (GF := GF) f e) := by
   rw [Fair.granted_unfold]; infer_instance
-instance Fair.wit_timeless (k : Oid) (f : Idx) (e : Nat) :
+instance Fair.wit_timeless (k : FairWitnessId) (f : Idx) (e : Nat) :
     Timeless (Fair.wit (GF := GF) k f e) := by
   rw [Fair.wit_unfold]; infer_instance
-instance Fair.wit_persistent (k : Oid) (f : Idx) (e : Nat) :
+instance Fair.wit_persistent (k : FairWitnessId) (f : Idx) (e : Nat) :
     Persistent (Fair.wit (GF := GF) k f e) := by
   rw [Fair.wit_unfold]; infer_instance
-instance Fair.cred_timeless (k : Oid) (a : Fuel) : Timeless (Fair.cred (GF := GF) k a) := by
+instance Fair.cred_timeless (k : FairWitnessId) (a : Fuel) :
+    Timeless (Fair.cred (GF := GF) k a) := by
   rw [Fair.cred_unfold]; infer_instance
-instance Fair.fuels_timeless (k : Oid) (α : Fuel) (F : OidMap (Layer × Measure)) :
+instance Fair.fuels_timeless (k : FairWitnessId) (α : Fuel) (F : OidMap (Layer × Measure)) :
     Timeless (Fair.fuels (GF := GF) k α F) := by
   rw [Fair.fuels_unfold]; infer_instance
-instance Fair.fuels_empty_persistent (k : Oid) (α : Fuel) :
+instance Fair.fuels_empty_persistent (k : FairWitnessId) (α : Fuel) :
     Persistent (Fair.fuels (GF := GF) k α ∅) := by
   rw [Fair.fuels_unfold]; unfold Model.OFair.fuels; infer_instance
-instance Fair.outcome_timeless (k : Oid) (f : Idx) (e : Nat) (m : CounterMove) :
+instance Fair.outcome_timeless (k : FairWitnessId) (f : Idx) (e : Nat) (m : CounterMove) :
     Timeless (Fair.outcome (GF := GF) k f e m) := by
   cases m <;> infer_instance
 
@@ -664,15 +665,15 @@ theorem Fair.counts_congr {c c' : Idx → Option Nat} (h : ∀ f, c f = c' f) :
     Fair.counts c ⊢@{IProp GF} Fair.counts c' := by
   rw [funext h]
 
-theorem Fair.wit_granted (k : Oid) (f : Idx) (e : Nat) :
+theorem Fair.wit_granted (k : FairWitnessId) (f : Idx) (e : Nat) :
     Fair.wit k f e ⊢@{IProp GF} Fair.granted f e := by
   rw [Fair.wit_unfold, Fair.granted_unfold]; exact Model.OFair.wit_granted k f e
 
-theorem Fair.wit_agree (k : Oid) (f f' : Idx) (e e' : Nat) :
+theorem Fair.wit_agree (k : FairWitnessId) (f f' : Idx) (e e' : Nat) :
     Fair.wit k f e ⊢@{IProp GF} Fair.wit k f' e' -∗ ⌜f = f' ∧ e = e'⌝ := by
   rw [Fair.wit_unfold]; exact Model.OFair.wit_agree k f f' e e'
 
-theorem Fair.wit_counts_le {c : Idx → Option Nat} {k : Oid} {f : Idx} {e e' : Nat}
+theorem Fair.wit_counts_le {c : Idx → Option Nat} {k : FairWitnessId} {f : Idx} {e e' : Nat}
     (h : c f = some e') : Fair.wit k f e ∗ Fair.counts c ⊢@{IProp GF} ⌜e ≤ e'⌝ := by
   rw [Fair.wit_unfold, Fair.counts_unfold]; exact Model.OFair.wit_counts_le h
 
@@ -713,13 +714,13 @@ theorem Fair.single_isSome_iff {mv : Idx → CounterMove} {f : Idx} {e : Nat} :
 
 /-- Collecting the fuel of `g` at any layer; an entry that `F` already has for `g` is replaced,
 and the fuel collected for it is dropped. -/
-theorem Fair.fuels_add (k : Oid) (α : Fuel) (F : OidMap (Layer × Measure)) (g : Oid) (ℓ : Layer)
-    (μ : Measure) :
+theorem Fair.fuels_add (k : FairWitnessId) (α : Fuel) (F : OidMap (Layer × Measure)) (g : Oid)
+    (ℓ : Layer) (μ : Measure) :
     Fair.fuels (GF := GF) k α F ⊢ Obl.fuel g ℓ (μ * ▽) ==∗ Fair.fuels k α (F.insert g (ℓ, μ)) := by
   rw [Fair.fuels_unfold, Obl.fuel_unfold, OidMap.insert_eq]
   exact Model.OFair.fuels_add k α F g ℓ μ
 
-theorem Fair.fuels_decr (k : Oid) (α : Fuel) (F : OidMap (Layer × Measure)) :
+theorem Fair.fuels_decr (k : FairWitnessId) (α : Fuel) (F : OidMap (Layer × Measure)) :
     Fair.fuels (GF := GF) k α F ⊢ Fair.cred k 1 ==∗
       ∃ α₀ : Fuel, ⌜α₀ < α⌝ ∗ Fair.fuels k α₀ F ∗
         [∗map] g ↦ lm ∈ F, Obl.fuel g lm.1 lm.2 := by
@@ -868,7 +869,7 @@ of `i`, gives one credit for each live witness in `R`, increments the presented 
 assumptions it grants, and gives each fairness witness of `Rf` its outcome. -/
 @[lantana_alias oblf.step_progress]
 theorem step_progress (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
-    (i : ThreadId) (B R Rf : Oids) (c : Idx → Option Nat) (P : IProp GF)
+    (i : ThreadId) (B R : Oids) (Rf : FairWitnessIds) (c : Idx → Option Nat) (P : IProp GF)
     (hc : ∀ f, mv f = .reset → (c f).isSome) :
     thCarriers i B ⊢ Obl.fuels B 1 -∗ Wit.layers R -∗ Fair.counts c -∗
       ([∗set] k ∈ Rf, ∃ f e, Fair.wit k f e) -∗
@@ -883,8 +884,8 @@ theorem step_progress (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → C
 
 /-- A crashed thread steps for free, but for the counts of the assumptions it grants. -/
 theorem step_progress_crashed (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
-    {i : ThreadId} (hcr : crashed i) (B R Rf : Oids) (c : Idx → Option Nat) (P : IProp GF)
-    (hc : ∀ f, mv f = .reset → (c f).isSome) :
+    {i : ThreadId} (hcr : crashed i) (B R : Oids) (Rf : FairWitnessIds) (c : Idx → Option Nat)
+    (P : IProp GF) (hc : ∀ f, mv f = .reset → (c f).isSome) :
     thCarriers i B ⊢ Wit.layers R -∗ Fair.counts c -∗ ([∗set] k ∈ Rf, ∃ f e, Fair.wit k f e) -∗
       (thCarriers i ∅ -∗ Wit.creds R -∗
         Fair.counts (fun f => (c f).map fun e => if mv f = .reset then e + 1 else e) -∗
@@ -978,7 +979,7 @@ theorem Fair.counts_of_ofair (c : Idx → Option Nat) :
 theorem mupdBase_modelInterp_steps (n : Nat) (γ : ThreadId → Fuel → Fuel)
     (hγ : Model.OWitInvLbMonoFair γ) (δ : Idx → Nat) (P : IProp GF) :
     (|=[n]=>m P) ⊢ ∀ (h : List Model.MEvent) (i : Nat) (Ω : Model.Obligations)
-      (W : Model.Witnesses) (FW : OidMap (Idx × Model.FairWitness)) (tc : Nat)
+      (W : Model.Witnesses) (FW : FairWitnessMap (Idx × Model.FairWitness)) (tc : Nat)
       (crashed : ThreadId → Prop), ⌜Model.OWitInvLb γ Ω W ∧ Model.FairInvLb δ FW⌝ →
         Model.modelInterp h i Ω W FW n tc crashed ={∅}=∗
         P ∗ ∃ h' i' Ω' W' FW',
@@ -991,7 +992,7 @@ theorem mupdBase_modelInterp_steps (n : Nat) (γ : ThreadId → Fuel → Fuel)
 @[lantana_alias mupd_read]
 theorem mupdBase_read (n : Nat) (P : IProp GF) :
     (∀ (h : List Model.MEvent) (i : Nat) (Ω : Model.Obligations) (W : Model.Witnesses)
-      (FW : OidMap (Idx × Model.FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
+      (FW : FairWitnessMap (Idx × Model.FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
       Model.modelInterp h i Ω W FW n tc crashed -∗ Model.modelInterp h i Ω W FW n tc crashed ∗ P) ⊢
       |=[n]=>m P := by
   rw [mupdBase_unfold]
@@ -1000,7 +1001,7 @@ theorem mupdBase_read (n : Nat) (P : IProp GF) :
 open Iris.Std LawfulPartialMap in
 /-- A live obligation is assigned in the model. -/
 theorem Obl.assigned_modelInterp_lookup (k : Oid) (q : Qp) (h : List Model.MEvent) (i : Nat)
-    (Ω : Model.Obligations) (W : Model.Witnesses) (FW : OidMap (Idx × Model.FairWitness))
+    (Ω : Model.Obligations) (W : Model.Witnesses) (FW : FairWitnessMap (Idx × Model.FairWitness))
     (n tc : Nat) (crashed : ThreadId → Prop) :
     Obl.assigned (GF := GF) k q ∗ Model.modelInterp h i Ω W FW n tc crashed ⊢
       ⌜∃ a t, get? Ω k = some (Model.Obligation.assigned a t)⌝ := by
@@ -1013,7 +1014,7 @@ theorem Obl.assigned_modelInterp_lookup (k : Oid) (q : Qp) (h : List Model.MEven
 open Iris.Std LawfulPartialMap in
 /-- A discharged obligation is discharged in the model. -/
 theorem Obl.discharged_modelInterp_lookup (k : Oid) (h : List Model.MEvent) (i : Nat)
-    (Ω : Model.Obligations) (W : Model.Witnesses) (FW : OidMap (Idx × Model.FairWitness))
+    (Ω : Model.Obligations) (W : Model.Witnesses) (FW : FairWitnessMap (Idx × Model.FairWitness))
     (n tc : Nat) (crashed : ThreadId → Prop) :
     Obl.discharged (GF := GF) k ∗ Model.modelInterp h i Ω W FW n tc crashed ⊢
       ⌜get? Ω k = some Model.Obligation.discharged⌝ := by
@@ -1027,7 +1028,7 @@ theorem Obl.discharged_modelInterp_lookup (k : Oid) (h : List Model.MEvent) (i :
 theorem mprog_modelInterp_run (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
     (i : ThreadId) (δ₁ δ₂ : Idx → Nat) (hδ : ∀ f, (mv f).Rel (δ₁ f) (δ₂ f)) (P : IProp GF) :
     mprog n tc crashed mv i P ⊢ ∀ (h : List Model.MEvent) (a : Nat) (Ω₁ : Model.Obligations)
-      (W₁ : Model.Witnesses) (FW₁ : OidMap (Idx × Model.FairWitness)),
+      (W₁ : Model.Witnesses) (FW₁ : FairWitnessMap (Idx × Model.FairWitness)),
       ⌜Model.FairInvLb δ₁ FW₁⌝ → Model.modelInterp h a Ω₁ W₁ FW₁ n tc crashed ={∅}=∗
         ∃ Ω₂, ⌜Model.Obligations.CondProgress (Model.Obligation.CondOwner i) Ω₁ Ω₂⌝ ∗
         ∀ W₂, ⌜Model.Witnesses.CondProgress Model.Witness.CondAssigned W₁ W₂ ∧
@@ -1041,7 +1042,7 @@ theorem mphys_modelInterp (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ :
     (P : IProp GF) :
     mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P ⊢
       ∀ (h : List Model.MEvent) (a : Nat) (Ω : Model.Obligations)
-      (W : Model.Witnesses) (FW : OidMap (Idx × Model.FairWitness)),
+      (W : Model.Witnesses) (FW : FairWitnessMap (Idx × Model.FairWitness)),
       Model.modelInterp h a Ω W FW n₁ tc₁ crashed₁ ={∅}=∗
         Model.modelInterp (h ++ [(n₂, Ω)]) (a + 1) Ω W FW n₂ tc₂ crashed₁ ∗
         alc (|=[n₂]=>m Model.mcrash n₂ tc₂ crashed₁ crashed₂ P) := by
@@ -1054,7 +1055,7 @@ theorem mphys_modelInterp_run (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed�
     (P : IProp GF) :
     mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P ⊢
       ∀ (h : List Model.MEvent) (a : Nat) (Ω : Model.Obligations)
-      (W : Model.Witnesses) (FW : OidMap (Idx × Model.FairWitness)),
+      (W : Model.Witnesses) (FW : FairWitnessMap (Idx × Model.FairWitness)),
       ⌜Model.OWitInvLb γ Ω W ∧ Model.FairInvLb δ FW⌝ →
         Model.modelInterp h a Ω W FW n₁ tc₁ crashed₁ ={∅}=∗
         alc iprop(|={∅}=> P ∗ ∃ h' a' Ω' W' FW',
@@ -1071,7 +1072,7 @@ variable [TemporalGS Expr State GF] [StateInterp Expr State GF]
 theorem mupd_modelInterp_steps (γ : ThreadId → Fuel → Fuel) (hγ : Model.OWitInvLbMonoFair γ)
     (δ : Idx → Nat) (E₁ E₂ : CoPset) (h : List (HistEntry Expr State)) (n : Nat) (σ : State)
     (tp : ThreadPool Expr) (g : List Model.MEvent) (v : Nat) (Ω : Model.Obligations)
-    (W : Model.Witnesses) (FW : OidMap (Idx × Model.FairWitness)) (tc : Nat)
+    (W : Model.Witnesses) (FW : FairWitnessMap (Idx × Model.FairWitness)) (tc : Nat)
     (crashed : ThreadId → Prop) (P : IProp GF) (hLb : Model.OWitInvLb γ Ω W)
     (hFLb : Model.FairInvLb δ FW) :
     (|={E₁,E₂}=>m P) ⊢
@@ -1110,7 +1111,7 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
 
 /-- A terminated thread owns no obligation of the model. -/
 theorem Th.done_modelInterp_not_owner (i : ThreadId) (h : List Model.MEvent) (a : Nat)
-    (Ω : Model.Obligations) (W : Model.Witnesses) (FW : OidMap (Idx × Model.FairWitness))
+    (Ω : Model.Obligations) (W : Model.Witnesses) (FW : FairWitnessMap (Idx × Model.FairWitness))
     (n tc : Nat) (crashed : ThreadId → Prop) :
     Th.done i ∗ Model.modelInterp h a Ω W FW n tc crashed ⊢@{IProp GF}
       ⌜∀ k fu, get? Ω k ≠ some (.assigned fu i)⌝ := by
@@ -1126,7 +1127,7 @@ theorem Th.done_modelInterp_not_owner (i : ThreadId) (h : List Model.MEvent) (a 
 theorem Th.crashed_modelInterp_not_owner {crashed : ThreadId → Prop} {i : ThreadId}
     (hcr : crashed i)
     {tc : Nat} (hi : i < tc) (h : List Model.MEvent) (a : Nat) (Ω : Model.Obligations)
-    (W : Model.Witnesses) (FW : OidMap (Idx × Model.FairWitness)) (n : Nat) :
+    (W : Model.Witnesses) (FW : FairWitnessMap (Idx × Model.FairWitness)) (n : Nat) :
     Model.modelInterp h a Ω W FW n tc crashed ⊢@{IProp GF}
       ⌜∀ k fu, get? Ω k ≠ some (.assigned fu i)⌝ := by
   unfold Model.modelInterp

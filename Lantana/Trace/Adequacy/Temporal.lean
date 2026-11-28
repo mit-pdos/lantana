@@ -102,7 +102,8 @@ declared assumptions: the user's model update gives a resource `P` that guarante
 @[lantana_alias lwp_adequacy_internal]
 theorem lwp_adequacy_internal {h : List (HistEntry Expr State)} {n : Nat} {σ : State}
     {tp : ThreadPool Expr} (Ψ : ThreadId → Val → IProp GF) {g : List MEvent} {v : Nat}
-    {Ω : Obligations} {W : Witnesses} {FW : OidMap (Idx × FairWitness)} {τf : Nat → Cfg Expr State}
+    {Ω : Obligations} {W : Witnesses} {FW : FairWitnessMap (Idx × FairWitness)}
+    {τf : Nat → Cfg Expr State}
     {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat} {δ : Idx → Nat → Nat}
     (G : TrSpec Expr State GF) (hsch : schedule sched ⟨0, τf⟩)
     (hcnt : schedCounters sched γ ⟨0, τf⟩) (hδ : Fairness.Assumptions.counters δ ⟨0, τf⟩)

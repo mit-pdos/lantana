@@ -81,9 +81,9 @@ example (Ω : Obligations) (tc : Nat) (hcr : ¬crashed tc) :
   iintro ⟨Hs, Hf⟩
   imod oforest_alloc_thread Ω tc $$ Hf with ⟨Hf, Hn, HB⟩
   icases Hn $$ %hcr with ⟨-, Hk⟩
-  imod osat_alloc_obl_assigned (Obligations.get?_fresh Ω) (1 : Ordinal.{1}) tc $$ Hs
+  imod osat_alloc_obl_assigned (NatMap.get?_fresh Ω) (1 : Ordinal.{1}) tc $$ Hs
     with ⟨Hs, #Hb, -, -, -, -⟩
-  imod oforest_alloc_obl (p := .thread tc) (Obligations.get?_fresh Ω) rfl Ordinal.le_rfl ∅
+  imod oforest_alloc_obl (p := .thread tc) (NatMap.get?_fresh Ω) rfl Ordinal.le_rfl ∅
     $$ [$Hf $Hk $HB $Hb //] with ⟨Hf, -, Hk, HB, Hkk⟩
   imodintro
   iframe
@@ -107,9 +107,9 @@ example (Ω : Obligations) (tc : Nat) (hcr : ¬crashed tc) :
   iintro ⟨Hs, Hf⟩
   imod oforest_alloc_thread Ω tc $$ Hf with ⟨Hf, Hn, HB⟩
   icases Hn $$ %hcr with ⟨He, Hk⟩
-  imod osat_alloc_obl_assigned (Obligations.get?_fresh Ω) (1 : Ordinal.{1}) tc $$ Hs
+  imod osat_alloc_obl_assigned (NatMap.get?_fresh Ω) (1 : Ordinal.{1}) tc $$ Hs
     with ⟨Hs, #Hb, -, Ha, Hu, -⟩
-  imod oforest_alloc_obl (p := .thread tc) (Obligations.get?_fresh Ω) rfl Ordinal.le_rfl ∅
+  imod oforest_alloc_obl (p := .thread tc) (NatMap.get?_fresh Ω) rfl Ordinal.le_rfl ∅
     $$ [$Hf $Hk $HB $Hb //] with ⟨Hf, -, Hk, HB, Hkk⟩
   rw [hsing]
   ihave Hus : [∗set] x ∈ ({Ω.fresh} : Oids), ∃ c, ⌜0 < c⌝ ∗ OSat.fuel x c $$ [Hu]

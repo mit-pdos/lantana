@@ -57,7 +57,7 @@ noncomputable def runProgress (n tc : Nat) (crashed : ThreadId → Prop) (i : Th
 /-- A progress round at the moves `mv`, run against the model. -/
 theorem runProgress_of_mprog {n tc : Nat} {crashed : ThreadId → Prop} {mv : Idx → CounterMove}
     {i : ThreadId} {δ₁ δ₂ : Idx → Nat} (hδ : ∀ f, (mv f).Rel (δ₁ f) (δ₂ f)) {h : List MEvent}
-    {a : Nat} {Ω₁ : Obligations} {W₁ : Witnesses} {FW₁ : OidMap (Idx × FairWitness)}
+    {a : Nat} {Ω₁ : Obligations} {W₁ : Witnesses} {FW₁ : FairWitnessMap (Idx × FairWitness)}
     (hFW : FairInvLb δ₁ FW₁) (Q : IProp GF) :
     Lantana.mprog n tc crashed mv i Q ∗ modelInterp h a Ω₁ W₁ FW₁ n tc crashed ⊢
       |={∅}=> runProgress n tc crashed i δ₂ h a Ω₁ W₁ Q := by
@@ -66,11 +66,11 @@ theorem runProgress_of_mprog {n tc : Nat} {crashed : ThreadId → Prop} {mv : Id
   iapply mprog_modelInterp_run n tc crashed mv i δ₁ δ₂ hδ Q $$ H %h %a %Ω₁ %W₁ %FW₁ %hFW HM
 
 variable (n tc : Nat) (crashed : ThreadId → Prop) (i : ThreadId) (h : List MEvent) (a : Nat)
-  (Ω₁ : Obligations) (W₁ : Witnesses) (FW₁ : OidMap (Idx × FairWitness))
+  (Ω₁ : Obligations) (W₁ : Witnesses) (FW₁ : FairWitnessMap (Idx × FairWitness))
 
 /-- A step that drops every assumption, presenting the count `e` of `f` and the witness `k` of
 `f` allocated at `e`: the witness gets a credit, which `Fair.fuels_decr` spends. -/
-example (f : Idx) (e : Nat) (k : Oid) (α : Fuel) (F : OidMap (Layer × Measure))
+example (f : Idx) (e : Nat) (k : FairWitnessId) (α : Fuel) (F : OidMap (Layer × Measure))
     (δ₁ δ₂ : Idx → Nat) (hδ : ∀ g, δ₂ g < δ₁ g) (hFW : FairInvLb δ₁ FW₁) :
     thCarriers i ∅ ∗ Fair.count f e ∗ Fair.wit k f e ∗ Fair.fuels k α F ∗
       modelInterp h a Ω₁ W₁ FW₁ n tc crashed ⊢@{IProp GF}
@@ -101,7 +101,8 @@ example (f : Idx) (e : Nat) (k : Oid) (α : Fuel) (F : OidMap (Layer × Measure)
 
 /-- A step that grants `f` alone, presenting the count `e` of `f` and the witness `k` of `f`
 allocated at `e`: the count comes back as `e + 1`, and the witness learns the grant. -/
-example (mv : Idx → CounterMove) (f : Idx) (e : Nat) (k : Oid) (hf : mv f = .reset)
+example (mv : Idx → CounterMove) (f : Idx) (e : Nat) (k : FairWitnessId)
+    (hf : mv f = .reset)
     (honly : ∀ g, mv g = .reset → g = f) (δ₁ δ₂ : Idx → Nat)
     (hδ : ∀ g, (mv g).Rel (δ₁ g) (δ₂ g)) (hFW : FairInvLb δ₁ FW₁) :
     thCarriers i ∅ ∗ Fair.count f e ∗ Fair.wit k f e ∗
@@ -128,7 +129,8 @@ example (mv : Idx → CounterMove) (f : Idx) (e : Nat) (k : Oid) (hf : mv f = .r
 
 /-- A step that moves no assumption, presenting the count `e` of `f` and the witness `k` of `f`:
 the count comes back unchanged, and the witness gets nothing. -/
-example (f : Idx) (e : Nat) (k : Oid) (δ₁ δ₂ : Idx → Nat) (hδ : ∀ g, δ₂ g ≤ δ₁ g)
+example (f : Idx) (e : Nat) (k : FairWitnessId) (δ₁ δ₂ : Idx → Nat)
+    (hδ : ∀ g, δ₂ g ≤ δ₁ g)
     (hFW : FairInvLb δ₁ FW₁) :
     thCarriers i ∅ ∗ Fair.count f e ∗ Fair.wit k f e ∗
       modelInterp h a Ω₁ W₁ FW₁ n tc crashed ⊢@{IProp GF}

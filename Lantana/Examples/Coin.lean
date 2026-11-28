@@ -77,7 +77,7 @@ variable {s : Stuckness} {E : CoPset} {C : List ECtxItem} {G R : Oids} {o : Fuel
 
 /-- A flip by thread `0` with the count `e` of the coin and a witness `k` of the coin allocated
 at `e`: at `0` the count goes up, otherwise the witness gets a credit. -/
-theorem lwp_flip {e : Nat} {k : Oid} :
+theorem lwp_flip {e : Nat} {k : FairWitnessId} :
     ⊢@{IProp GF} l{{{ threadExpr 0 C .chooseNat ∗ stepPre 0 G R ∗ Fair.count () e ∗
           Fair.wit k () e }}}
         Exp.chooseNat @ s; 0; E
