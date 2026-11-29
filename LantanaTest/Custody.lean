@@ -1,0 +1,341 @@
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import Lantana.ProgramLogic.Lifting
+
+/-! Tests for the custody of the state interpretation, `lwp_stateInterp_mupd` and
+`mupd_of_stateInterp`, with the base forms of the forest operations (`Obl.new_mupdBase`).
+
+The language has workers that count down their work and finish. The state interpretation is a
+ledger that holds, for every thread of the pool, its bill and the fuel of the bill that its
+program needs, one unit for each step left. A thread creates an obligation below itself between
+two steps: the custody rule hands it the ledger, the thread takes its bill out, creates the
+obligation with the base form of `Obl.new` and puts the bill back, larger. Its next step, by
+`lwp_lift_step_gen_si_late`, takes the bill and the fuel of one step out of the ledger, pays one
+unit of fuel of each obligation of the bill, the new one among them, and puts the bill back with
+the fuel of the steps left. -/
+
+@[expose] public noncomputable section
+
+namespace LantanaTest.Custody
+
+open Iris Iris.BI Iris.ProofMode Iris.Std
+open Lantana hiding lc_fupd_elim_later lc_fupd_add_later lc_fupd_add_laterN
+open Iris.ProgramLogic (toVal Language PrimStep EvContext)
+
+/-! ## The language -/
+
+/-- The expressions: a worker with `n` steps of work left before it finishes, the value. -/
+inductive Exp where
+  | work (n : Nat)
+  | ret
+  deriving DecidableEq
+
+/-- The state: nothing. -/
+abbrev St := Unit
+
+/-- The steps of a thread, with their events and forked threads. -/
+inductive Step : Exp → St → List Unit → Exp → St → List Exp → Prop where
+  /-- The worker works. -/
+  | work (n : Nat) : Step (.work (n + 1)) () [] (.work n) () []
+  /-- The worker finishes. -/
+  | finish : Step (.work 0) () [] .ret () []
+
+/-- The value of an expression: `ret` is the only one. -/
+def Exp.toVal : Exp → Option Unit
+  | .ret => some ()
+  | _ => none
+
+instance instLanguage : Language Exp St Unit Unit where
+  primStep | (e, σ), es, (e', σ', efs) => Step e σ es e' σ' efs
+  toVal := Exp.toVal
+  ofVal _ := .ret
+  coe_of_toVal_eq_some {e _} h := by cases e <;> first | rfl | cases h
+  toVal_coe _ := rfl
+  val_stuck h := by cases h <;> rfl
+
+/-- The trivial evaluation contexts. -/
+instance instEvContext : EvContext Exp Unit where
+  empty := ()
+  comp _ _ := ()
+  fill _ e := e
+  fill_empty _ := rfl
+  fill_comp _ _ _ := rfl
+  fill_inj h := h
+
+/-- No thread is ever crashed. -/
+instance instCrash : Crash Exp St Unit Unit where
+  crashed _ _ := False
+  crashed_not_val h := h.elim
+
+/-- The language declares no fairness assumption. -/
+instance : Fairness.Assumptions Empty Exp St := ⟨nofun, nofun⟩
+
+theorem fill_eq (K : Unit) (e : Exp) : EvContext.fill K e = e := rfl
+
+theorem primStep_iff {e e' : Exp} {σ σ' : St} {es : List Unit} {efs : List Exp} :
+    PrimStep.primStep (e, σ) es (e', σ', efs) ↔ Step e σ es e' σ' efs :=
+  .rfl
+
+theorem not_crashed (tp : ThreadPool Exp) (σ : St) (j : ThreadId) : ¬ Cfg.Crashed (tp, σ) j :=
+  fun ⟨_, _, h⟩ => h
+
+/-- The steps that a program has left: the fuel it needs. -/
+def cost : Exp → Nat
+  | .work n => n + 1
+  | .ret => 0
+
+/-! ## The ledger -/
+
+section Ledger
+variable {GF : BundledGFunctors} [ModelGS Empty GF]
+
+/-- The entry of thread `j` running `e`: its bill `B`, with the fuel of `B` that `e` needs. -/
+abbrev entry (j : ThreadId) (e : Exp) : IProp GF :=
+  iprop(∃ B, thCarriers j B ∗ Obl.fuels B (cost e : Measure))
+
+/-- The ledger of a pool: the entry of every thread. -/
+def ledger (tp : ThreadPool Exp) : IProp GF := iprop([∗list] j ↦ e ∈ tp, entry j e)
+
+/-- The state interpretation: the ledger. -/
+instance instStateInterp : StateInterp Exp St Unit GF := ⟨fun _ _ tp => ledger tp⟩
+
+/-- The program logic of the language: forked threads have the postcondition `True`. -/
+instance instLantanaGS [TemporalGS Exp St Unit GF] : LantanaGS Exp St Unit Unit GF where
+  toTemporalGS := inferInstance
+  toStateInterp := instStateInterp
+  forkPost _ _ := iprop(True)
+
+theorem stateInterp_eq (σ : St) (es : List Unit) (tp : ThreadPool Exp) :
+    stateInterp (GF := GF) σ es tp = ledger tp :=
+  rfl
+
+/-- The entry of a thread of the pool comes out of the ledger, and goes back for any program. -/
+theorem ledger_acc {tp : ThreadPool Exp} {i : ThreadId} {e : Exp} (hi : tp[i]? = some e) :
+    ledger (GF := GF) tp ⊢ entry i e ∗ ∀ e', entry i e' -∗ ledger (tp.set i e') := by
+  unfold ledger
+  exact BigSepL.bigSepL_insert_acc hi
+
+/-- The entry of a thread of the pool comes out of the ledger, and goes back for the same
+program. -/
+theorem ledger_acc_self {tp : ThreadPool Exp} {i : ThreadId} {e : Exp} (hi : tp[i]? = some e) :
+    ledger (GF := GF) tp ⊢ entry i e ∗ (entry i e -∗ ledger tp) := by
+  obtain ⟨hlt, heq⟩ := List.getElem?_eq_some_iff.mp hi
+  have h := (ledger_acc (GF := GF) hi).trans (sep_mono_right (forall_elim e))
+  have hset : tp.set i e = tp := by rw [← heq]; exact List.set_getElem_self hlt
+  rwa [hset] at h
+
+end Ledger
+
+/-! ## Custody and the step -/
+
+section Steps
+variable {GF : BundledGFunctors} [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
+  [TemporalInterp Exp St Unit GF] {i : ThreadId} {E : CoPset} {Φ : Unit → IProp GF}
+
+/-- A thread running `work m` creates an obligation below itself by `lwp_stateInterp_mupd`: its
+bill comes out of the ledger, `Obl.new_mupdBase` adds the new obligation with the fuel that the
+program needs, and the bill goes back. -/
+theorem create (m : Nat) (K : OblIds) (ℓ : Layer) :
+    thKids i K ⊢ (∀ k, ⌜k ∉ K⌝ -∗ thKids i (K.insert k) -∗ oblKids k ∅ -∗ Obl.assigned k 1 -∗
+        Wit.layer k ℓ -∗ lWP (Exp.work m) @ i; E {{ Φ }}) -∗
+      lWP (Exp.work m) @ i; E {{ Φ }} := by
+  iintro Hk Hcont
+  iapply lwp_stateInterp_mupd rfl
+  iintro %K' %n %σ %es %tp %_ %hi Hs
+  rw [stateInterp_eq, fill_eq] at *
+  icases ledger_acc_self hi $$ Hs with ⟨⟨%B, HB, HF⟩, Hs⟩
+  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iintro Hclose
+  imod Obl.new_mupdBase n (.thread i) K B ℓ (cost (Exp.work m) : Measure) $$ [] Hk HB
+    with ⟨%k, %hk, Hk, HB, Hkk, Ha, Hf, Hw⟩
+  · iapply Par.le_thread
+  imodintro
+  imod Hclose
+  imodintro
+  isplitl [Hs HB HF Hf]
+  · iapply Hs
+    iexists B.insert k
+    iframe HB
+    iapply Obl.fuels_insert B k ℓ $$ Hf HF
+  · iapply Hcont $$ %k %hk Hk Hkk Ha Hw
+
+/-- A step of `work (m + 1)` by `lwp_lift_step_gen_si_late`: the bill and the fuel of one step of
+each of its obligations come out of the ledger, the fuel pays the step, and the bill goes back
+with the fuel that `work m` needs. -/
+theorem step (m : Nat) :
+    lWP (Exp.work m) @ i; E {{ Φ }} ⊢ lWP (Exp.work (m + 1)) @ i; E {{ Φ }} := by
+  iintro Hwp
+  iapply lwp_lift_step_gen_si_late rfl
+  iintro %K %σ₁ %es %tp %_ %hi Hs
+  rw [stateInterp_eq, fill_eq] at *
+  icases ledger_acc hi $$ Hs with ⟨⟨%G, HG, HF⟩, Hs⟩
+  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iintro Hclose
+  isplitr
+  · ipureintro
+    exact ⟨[], .work m, (), [], .work m⟩
+  iintro %es' %e₂ %σ₂ %efs %hstep
+  rcases primStep_iff.mp hstep with _ | _
+  simp only [cost]
+  icases Obl.fuels_succ G (m + 1) $$ HF with ⟨HF, HF1⟩
+  imod Fair.counts_none (GF := GF) (Idx := Empty) with Hc
+  imodintro
+  iexists G, G
+  iframe HG
+  isplitl [HF1]
+  · ileft
+    iframe HF1
+    ipureintro
+    rfl
+  iexists ∅, ∅, fun _ => none
+  iframe Hc
+  isplitr
+  · ipureintro
+    exact nofun
+  isplitr
+  · iapply Wit.layers_empty
+  isplitr
+  · iapply Fair.witnesses_empty
+  iintro HG - - - -
+  iapply alc_intro
+  imodintro
+  rw [stateInterp_eq]
+  simp only [fill_eq, List.append_nil, List.length_nil, Nat.add_zero]
+  isplitl [Hs HG HF]
+  · iapply Hs
+    iexists G
+    simp only [cost]
+    iframe HG HF
+  iapply mupd_intro
+  isplitr
+  · iapply Th.nodes_none
+    exact fun j _ h => not_crashed _ _ j h.2
+  iintro -
+  imod Hclose
+  imodintro
+  iapply mupd_intro
+  isplitl
+  · iexact Hwp
+  · iapply BigSepL.bigSepL_nil.mpr
+    iempintro
+
+/-- A thread creates an obligation below itself, then steps, paying one unit of fuel of each
+obligation of its bill, the new one among them. -/
+example (m : Nat) (K : OblIds) (ℓ : Layer) :
+    thKids i K ⊢ (∀ k, ⌜k ∉ K⌝ -∗ thKids i (K.insert k) -∗ oblKids k ∅ -∗ Obl.assigned k 1 -∗
+        Wit.layer k ℓ -∗ lWP (Exp.work m) @ i; E {{ Φ }}) -∗
+      lWP (Exp.work (m + 1)) @ i; E {{ Φ }} := by
+  iintro Hk Hcont
+  iapply create (m + 1) K ℓ $$ Hk
+  iintro %k %hk Hk Hkk Ha Hw
+  iapply step m
+  iapply Hcont $$ %k %hk Hk Hkk Ha Hw
+
+/-- Custody without the thread's fact, for any expression, from `mupd_of_stateInterp` and
+`mupd_lwp`. -/
+example (e : Exp) :
+    (∀ (n : Nat) (σ : St) (es : List Unit) (tp : ThreadPool Exp),
+      stateInterp σ es tp ={E,∅}=∗ |=[n]=>m |={∅,E}=>
+        stateInterp σ es tp ∗ lWP e @ i; E {{ Φ }}) ⊢@{IProp GF}
+      lWP e @ i; E {{ Φ }} :=
+  mupd_of_stateInterp.trans mupd_lwp
+
+end Steps
+
+/-! The new lemmas use the standard axioms only. -/
+
+/--
+info: 'Lantana.lwp_stateInterp_mupd' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms lwp_stateInterp_mupd
+
+/--
+info: 'Lantana.mupd_of_stateInterp' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms mupd_of_stateInterp
+
+/--
+info: 'Lantana.Th.terminate_mupdBase' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Th.terminate_mupdBase
+
+/--
+info: 'Lantana.Obl.new_mupdBase' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Obl.new_mupdBase
+
+/--
+info: 'Lantana.Obl.new_discharged_mupdBase' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Obl.new_discharged_mupdBase
+
+/--
+info: 'Lantana.Obl.move_mupdBase' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Obl.move_mupdBase
+
+/--
+info: 'Lantana.Obl.move_up_mupdBase' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Obl.move_up_mupdBase
+
+/--
+info: 'Lantana.Fair.wit_alloc_mupdBase' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Fair.wit_alloc_mupdBase
+
+/--
+info: 'Lantana.Th.carriers_kids_subset_mupdBase' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Th.carriers_kids_subset_mupdBase
+
+/--
+info: 'Lantana.Th.carriers_resync_mupdBase' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Th.carriers_resync_mupdBase
+
+/--
+info: 'Lantana.Th.carriers_erase_discharged_mupdBase' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Th.carriers_erase_discharged_mupdBase
+
+/--
+info: 'Lantana.Obl.check_witness_mupdBase' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Obl.check_witness_mupdBase
+
+/--
+info: 'Lantana.Obl.discharge_leaf_mupdBase' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Obl.discharge_leaf_mupdBase
+
+/--
+info: 'Lantana.Obl.kids_rank_mupdBase' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Obl.kids_rank_mupdBase
+
+end LantanaTest.Custody

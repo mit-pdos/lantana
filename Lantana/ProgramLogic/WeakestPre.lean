@@ -21,7 +21,8 @@ public import Lantana.ProgramLogic.Notation
 
 `lWP e @ s; i; E {{ Φ }}`, the least fixpoint of `lwp.pre`, whose step is `lwp.step`, under the
 declared fairness assumptions: its unfolding `lwp_unfold`, induction `lwp_ind_strong`, the
-structural and derived rules, the later-credit rules and the proof-mode instances.  Structured
+structural and derived rules, among them the custody of the state interpretation
+`lwp_stateInterp_mupd`, the later-credit rules and the proof-mode instances.  Structured
 as Iris-Lean's `TotalWeakestPre`, with a thread id and the rounds of the obligation model in each
 step; see `docs/program-logic.md`, §2.
 -/
@@ -309,6 +310,36 @@ theorem mupd_lwp : (|={E}=>m lWP e @ s; i; E {{ Φ }}) ⊢ lWP e @ s; i; E {{ Φ
     iapply fupd_mupdBase_elim
     imod H with ⟨Hσ, H⟩
     iapply H $$ %K %h %n %σ₁ %tp %hK %hi Hσ
+
+/-- Custody of the state interpretation: before a step of thread `i`, a base model update at the
+current position is handed the state interpretation, at the current state, events so far and
+pool, in which `i` runs `e`, and returns it with the weakest precondition. -/
+theorem lwp_stateInterp_mupd (he : toVal e = none) :
+    (∀ (K : Ectx) (n : Nat) (σ : State) (es : List Event) (tp : ThreadPool Expr),
+      ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e)⌝ →
+      stateInterp σ es tp ={E,∅}=∗ |=[n]=>m |={∅,E}=>
+        stateInterp σ es tp ∗ lWP e @ s; i; E {{ Φ }}) ⊢
+      lWP e @ s; i; E {{ Φ }} := by
+  iintro H
+  iapply lwp_unfold.2
+  simp only [lwp.pre, he]
+  unfold lwp.step
+  iintro %K %h %n %σ₁ %tp %hK %hi Hσ
+  iunfold historyTInterp, historyInterp at Hσ
+  icases Hσ with ⟨⟨%hh, Ha, Hs⟩, HT⟩
+  imod H $$ %K %n %σ₁ %(histEvents h) %tp %hK %hi Hs with H
+  imodintro
+  imod H with H
+  iapply fupd_mupdBase_elim
+  imod H with ⟨Hs, Hwp⟩
+  ihave Hwp := lwp_unfold.1 $$ Hwp
+  simp only [lwp.pre, he]
+  unfold lwp.step
+  iapply Hwp $$ %K %h %n %σ₁ %tp %hK %hi [Ha Hs HT]
+  iunfold historyTInterp, historyInterp
+  iframe Ha Hs HT
+  ipureintro
+  exact hh
 
 theorem lwp_value_mupd' {v : Val} : lWP (v : Expr) @ s; i; E {{ Φ }} ⊣⊢ |={E}=>m Φ v := by
   simp [(lwp_unfold (e := (v : Expr))).to_eq, lwp.pre]

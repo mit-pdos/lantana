@@ -176,6 +176,24 @@ theorem mupd_elim {h : List (HistEntry Expr State Event)} {n : Nat} {σ : State}
   iintro H Hσ
   iapply H $$ %h %n %σ %tp Hσ
 
+/-- A model update from a base update at the current position that is handed the state
+interpretation and returns it at the same state, events and pool. -/
+theorem mupd_of_stateInterp :
+    (∀ (n : Nat) (σ : State) (es : List Event) (tp : ThreadPool Expr),
+      stateInterp σ es tp ={E₁,∅}=∗ |=[n]=>m |={∅,E₂}=> stateInterp σ es tp ∗ P) ⊢
+      |={E₁,E₂}=>m P := by
+  unfold mupd mupdFancy historyTInterp historyInterp
+  iintro H %h %n %σ %tp ⟨⟨%hh, Ha, Hs⟩, HT⟩
+  imod H $$ %n %σ %(histEvents h) %tp Hs with H
+  imodintro
+  iapply mupdBase_wand $$ [Ha HT] H
+  iintro H
+  imod H with ⟨Hs, HP⟩
+  imodintro
+  iframe HP Ha Hs HT
+  ipureintro
+  exact hh
+
 instance mupd_sep_homomorphism (E : CoPset) :
     Algebra.MonoidHomomorphism (M₁ := IProp GF) BIBase.sep BIBase.sep BIBase.emp BIBase.emp
       (flip Entails) (mupd (Expr := Expr) (State := State) E E) where
