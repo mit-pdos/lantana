@@ -225,12 +225,6 @@ theorem eventually_or : (◇ₜ (R ∨ₜ S)) ⊆ ((◇ₜ R) ∨ₜ (◇ₜ S))
   intro τ ⟨m, hm, h, _⟩
   exact h.imp (⟨m, hm, ·, fun _ _ _ => trivial⟩) (⟨m, hm, ·, fun _ _ _ => trivial⟩)
 
-/-- `□ₜ (R →ₜ ◇ₜ S)` and `◇ₜ R` give `◇ₜ S`. -/
-theorem always_eventually_resp : ((□ₜ (R →ₜ ◇ₜ S)) ∧ₜ (◇ₜ R)) ⊆ (◇ₜ S) := by
-  intro τ ⟨hA, m, hm, hR, _⟩
-  obtain ⟨m', hm', hS, _⟩ := hA m hm hR
-  exact ⟨m', Nat.le_trans hm (by simpa using hm'), by simpa using hS, fun _ _ _ => trivial⟩
-
 theorem always_eventually_mono (h : R ⊆ S) : (□ₜ ◇ₜ R) ⊆ (□ₜ ◇ₜ S) :=
   always_mono (eventually_mono h)
 
