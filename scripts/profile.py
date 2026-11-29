@@ -20,8 +20,7 @@ import argparse, collections, json, os, re, subprocess, sys, time
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 # The layers of scripts/check-imports.sh; Lantana.L and Lantana.L.… belong to layer L.
-LAYERS = ['Std', 'Init', 'Prelude', 'Algebra', 'BaseLogic', 'ProgramLogic', 'Trace', 'HeapLang',
-          'Examples']
+LAYERS = ['Init', 'Prelude', 'Algebra', 'BaseLogic', 'ProgramLogic', 'Trace', 'HeapLang', 'Examples']
 ENTRY = re.compile(r'^\[([A-Za-z.]+)\] \[([0-9.]+)\] \S+ ?(.*)$')
 DECL = re.compile(r'^\s*(?:(?:private|protected|noncomputable|partial|unsafe|public|meta)\s+)*'
                   r'(theorem|lemma|def|abbrev|instance|structure|class|inductive|opaque|axiom|'
@@ -110,7 +109,7 @@ def layer(mod):
     parts = mod.split('.')
     if len(parts) == 1:
         return 'root'
-    return 'Std, Init' if parts[1] in ('Std', 'Init') else parts[1]
+    return parts[1]
 
 
 def report(res, top):
@@ -137,7 +136,7 @@ def report(res, top):
     by = collections.defaultdict(list)
     for m, t in w.items():
         by[layer(m)].append(t)
-    for lay in ['Std, Init'] + LAYERS[2:] + ['root']:
+    for lay in LAYERS + ['root']:
         if lay in by:
             ts = by[lay]
             out.append(f'| {lay} | {len(ts)} | {sum(ts):.1f} | {max(ts):.2f} |')

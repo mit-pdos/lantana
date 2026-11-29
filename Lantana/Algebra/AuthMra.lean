@@ -18,16 +18,15 @@ public import Iris.Algebra.IsOp
 
 /-! # Authoritative monotone knowledge
 
-The camera `AuthMra R` of authoritative monotone knowledge (Rocq `auth_mra.v`): `●AM[R] a` owns
-the current value `a`, and `◯AM[R] b` knows that `R b a`. The value can only grow along `R`
-(`AuthMra.update`). It is the authoritative camera over Iris-Lean's monotone camera `Mra R`, and
-the lemmas follow Iris-Lean's `MonoNat` (`Iris.Algebra.Lib.MonoNat`).
+The camera `AuthMra R` of authoritative monotone knowledge: `●AM[R] a` owns the current value
+`a`, and `◯AM[R] b` knows that `R b a`. The value can only grow along `R` (`AuthMra.update`). It
+is the authoritative camera over Iris-Lean's monotone camera `Mra R`, and the lemmas follow
+Iris-Lean's `MonoNat` (`Iris.Algebra.Lib.MonoNat`).
 
-Rocq's class `auth_mra_class` of the properties of `R` (a preorder, antisymmetric for an
-equivalence, proper) becomes the side conditions `[Std.Refl R]`, `[Trans R R R]` and
-`[Antisymmetric (· = ·) R]` of each lemma, with Leibniz equality. Rocq's lexicographic order
-`lex_R EA RA RB` is `AuthMra.Lex RA RB` with `EA := Eq` (a `Prod.Lex` of the strict part of `RA`
-and `RB`), and the instance for ordinals is `≤` on `Ordinal` (used with `Layer`).
+The properties of `R` are the side conditions `[Std.Refl R]`, `[Trans R R R]` and
+`[Antisymmetric (· = ·) R]` of each lemma, with Leibniz equality. The lexicographic order
+`AuthMra.Lex RA RB` is a `Prod.Lex` of the strict part of `RA` and `RB`, and the instance for
+ordinals is `≤` on `Ordinal` (used with `Layer`).
 -/
 
 @[expose] public noncomputable section
@@ -40,30 +39,22 @@ open Iris.Std (Antisymmetric)
 universe u v
 
 /-- `toMra a • toMra b ≼ toMra a` gives `R b a` for a preorder `R`. -/
-@[lantana_alias to_mra_op_included_R]
 theorem toMra_op_inc {α : Type u} {R : α → α → Prop} [Std.Refl R] [Trans R R R] {a b : α}
     (h : toMra (R := R) a • toMra b ≼ toMra a) : R b a :=
   (toMra_inc_iff b a).mp (inc_trans (inc_op_right _ _) h)
 
-/-- The camera of authoritative monotone knowledge over `R` (Rocq `auth_mra`). -/
-@[lantana_alias auth_mra]
+/-- The camera of authoritative monotone knowledge over `R`. -/
 abbrev AuthMra {α : Type u} (R : α → α → Prop) := Auth (Mra R)
-
-#lantana_ignore auth_mraR "Use the `AuthMra` type and its `CMRA` instance"
-#lantana_ignore auth_mraUR "Use the `AuthMra` type and its `UCMRA` instance"
 
 namespace AuthMra
 
 variable {α : Type u}
 
-/-- The authoritative value `a`, with fraction `dq` (Rocq `auth_mra_auth`). It includes the
-knowledge of `a`. -/
-@[lantana_alias auth_mra_auth]
+/-- The authoritative value `a`, with fraction `dq`. It includes the knowledge of `a`. -/
 def auth (R : α → α → Prop) (dq : DFrac) (a : α) : AuthMra R :=
   (●{dq} toMra a) • ◯ toMra a
 
-/-- The knowledge that the authoritative value is above `a` (Rocq `auth_mra_know`). -/
-@[lantana_alias auth_mra_know]
+/-- The knowledge that the authoritative value is above `a`. -/
 def know (R : α → α → Prop) (a : α) : AuthMra R :=
   ◯ toMra a
 
@@ -72,34 +63,18 @@ def know (R : α → α → Prop) (a : α) : AuthMra R :=
 @[inherit_doc auth] scoped notation "●AM□[" R "] " a => auth R DFrac.discard a
 @[inherit_doc know] scoped notation "◯AM[" R "] " a => know R a
 
-#lantana_ignore auth_mra_class "the side conditions `[Std.Refl R] [Trans R R R]` and \
-  `[Antisymmetric (· = ·) R]` of each lemma (Leibniz equality)"
-#lantana_ignore auth_mra_R_PreOrder "`[Std.Refl R] [Trans R R R]`"
-#lantana_ignore auth_mra_equiv_Reflexive "Leibniz equality"
-#lantana_ignore auth_mra_AntiSymm "`[Antisymmetric (· = ·) R]`"
-#lantana_ignore auth_mra_Proper "Leibniz equality"
-#lantana_ignore auth_mra_eq_class "the side conditions `[Std.Refl R] [Trans R R R]` and \
-  `[Antisymmetric (· = ·) R]` of each lemma (Leibniz equality)"
-#lantana_ignore auth_mra_eq_R_PreOrder "`[Std.Refl R] [Trans R R R]`"
-#lantana_ignore auth_mra_eq_AntiSymm "`[Antisymmetric (· = ·) R]`"
-#lantana_ignore auth_mra_eq_Proper "Leibniz equality"
-#lantana_ignore auth_mra_eq_instance "Leibniz equality"
-
 variable {R : α → α → Prop} {a a' a₁ a₂ b : α} {dq dq₁ dq₂ : DFrac}
 
 /-! ## Core and composition -/
 
-@[lantana_alias auth_mra_know_core_id]
 instance know_coreId : CoreId (◯AM[R] a) := by
   unfold know
   infer_instance
 
-@[lantana_alias auth_mra_auth_core_id]
 instance auth_coreId : CoreId (●AM□[R] a) := by
   unfold auth
   infer_instance
 
-@[lantana_alias auth_mra_auth_dfrac_op]
 theorem auth_dfrac_op (dq₁ dq₂ : DFrac) (a : α) :
     (●AM{dq₁ • dq₂}[R] a) = (●AM{dq₁}[R] a) • (●AM{dq₂}[R] a) := by
   unfold auth
@@ -107,38 +82,31 @@ theorem auth_dfrac_op (dq₁ dq₂ : DFrac) (a : α) :
     ← Auth.auth_dfrac_op]
 
 /-- Knowledge of a value includes the knowledge of the values below it. -/
-@[lantana_alias auth_mra_know_op, lantana_alias auth_mra_know_op_R_l]
 theorem know_op [Trans R R R] (h : R a₁ a₂) : (◯AM[R] a₂) = (◯AM[R] a₁) • (◯AM[R] a₂) := by
   unfold know
   rw [← Auth.frag_op, toMra_op_of_rel a₁ a₂ h]
 
-@[lantana_alias auth_mra_auth_know_op]
 theorem auth_know_op (dq : DFrac) (a : α) : (●AM{dq}[R] a) = (●AM{dq}[R] a) • (◯AM[R] a) :=
   (ORA.op_core_left_of_inc (ORA.inc_op_right ..)).symm
 
 set_option synthInstance.checkSynthOrder false in
-@[lantana_alias auth_mra_auth_dfrac_is_op]
 instance auth_isOp {d} [h : IsOp d dq dq₁ dq₂] :
     IsOp d (●AM{dq}[R] a) (●AM{dq₁}[R] a) (●AM{dq₂}[R] a) where
   is_op := by rw [h.is_op]; exact auth_dfrac_op ..
 
 set_option synthInstance.checkSynthOrder false in
-@[lantana_alias auth_mra_know_R_is_op]
 instance know_isOp {d} [h : IsOp d (toMra (R := R) a) (toMra a₁) (toMra a₂)] :
     IsOp d (◯AM[R] a) (◯AM[R] a₁) (◯AM[R] a₂) where
   is_op := by unfold know; rw [h.is_op]; exact Auth.frag_op
 
 /-! ## Validity -/
 
-@[lantana_alias auth_mra_auth_dfrac_valid]
 theorem auth_dfrac_valid : ✓ (●AM{dq}[R] a) ↔ ✓ dq :=
   Auth.both_dfrac_valid_discrete.trans ⟨And.left, fun h => ⟨h, ORA.inc_refl _, trivial⟩⟩
 
-@[lantana_alias auth_mra_auth_valid]
 theorem auth_valid : ✓ (●AM[R] a) :=
   auth_dfrac_valid.mpr DFrac.valid_own_one
 
-@[lantana_alias auth_mra_auth_dfrac_op_valid]
 theorem auth_dfrac_op_valid [Std.Refl R] [Antisymmetric (· = ·) R] :
     ✓ ((●AM{dq₁}[R] a₁) • (●AM{dq₂}[R] a₂)) ↔ ✓ (dq₁ • dq₂) ∧ a₁ = a₂ := by
   constructor
@@ -150,13 +118,11 @@ theorem auth_dfrac_op_valid [Std.Refl R] [Antisymmetric (· = ·) R] :
   · rintro ⟨hdq, rfl⟩
     exact auth_dfrac_op dq₁ dq₂ a₁ ▸ auth_dfrac_valid.mpr hdq
 
-@[lantana_alias auth_mra_auth_op_valid]
 theorem auth_op_valid [Std.Refl R] [Antisymmetric (· = ·) R] :
     ✓ ((●AM[R] a₁) • (●AM[R] a₂)) ↔ False :=
   auth_dfrac_op_valid.trans
     ⟨fun ⟨h, _⟩ => DFrac.own_whole_exclusive.exclusive0_l _ h.validN, False.elim⟩
 
-@[lantana_alias auth_mra_both_dfrac_valid]
 theorem both_dfrac_valid [Std.Refl R] [Trans R R R] :
     ✓ ((●AM{dq}[R] a) • (◯AM[R] b)) ↔ ✓ dq ∧ R b a := by
   unfold auth know
@@ -164,30 +130,24 @@ theorem both_dfrac_valid [Std.Refl R] [Trans R R R] :
   refine ⟨fun ⟨hdq, hinc, _⟩ => ⟨hdq, toMra_op_inc hinc⟩, fun ⟨hdq, h⟩ => ⟨hdq, ?_, trivial⟩⟩
   rw [ORA.comm', toMra_op_of_rel b a h]
 
-@[lantana_alias auth_mra_both_valid]
 theorem both_valid [Std.Refl R] [Trans R R R] : ✓ ((●AM[R] a) • (◯AM[R] b)) ↔ R b a :=
   both_dfrac_valid.trans ⟨And.right, fun h => ⟨DFrac.valid_own_one, h⟩⟩
 
 /-! ## Inclusion and updates -/
 
-@[lantana_alias auth_mra_know_mono]
 theorem know_mono [Trans R R R] (h : R a₁ a₂) : (◯AM[R] a₁) ≼ (◯AM[R] a₂) :=
   ⟨◯AM[R] a₂, know_op h⟩
 
-@[lantana_alias auth_mra_included]
 theorem inc (dq : DFrac) (a : α) : (◯AM[R] a) ≼ (●AM{dq}[R] a) :=
   ORA.inc_op_right ..
 
 /-- The authoritative value grows along `R`. -/
-@[lantana_alias auth_mra_update]
 theorem update [Trans R R R] (h : R a a') : (●AM[R] a) ~~> (●AM[R] a') :=
   Auth.auth_update (local_update_grow a _ a' h)
 
-@[lantana_alias auth_mra_auth_persist]
 theorem auth_persist (a : α) (dq : DFrac) : (●AM{dq}[R] a) ~~> (●AM□[R] a) :=
   Update.op Auth.auth_update_auth_persist (fun _ _ h => h)
 
-@[lantana_alias auth_mra_auth_unpersist]
 theorem auth_unpersist (a : α) :
     (●AM□[R] a) ~~>: fun k => ∃ q, k = (●AM{DFrac.own q}[R] a) :=
   Auth.auth_updateP_both_unpersist
@@ -199,9 +159,8 @@ section Lex
 
 variable {β : Type v}
 
-/-- The lexicographic order on pairs (Rocq `lex_R` with `EA := Eq`): the first components are
-strictly ordered by `RA`, or equal with the second ones ordered by `RB`. -/
-@[lantana_alias lex_R]
+/-- The lexicographic order on pairs: the first components are strictly ordered by `RA`, or
+equal with the second ones ordered by `RB`. -/
 def Lex (RA : α → α → Prop) (RB : β → β → Prop) : α × β → α × β → Prop :=
   Prod.Lex (fun a₀ a₁ => RA a₀ a₁ ∧ a₀ ≠ a₁) RB
 
@@ -211,20 +170,16 @@ theorem lex_iff {x y : α × β} :
     Lex RA RB x y ↔ (RA x.1 y.1 ∧ x.1 ≠ y.1) ∨ (x.1 = y.1 ∧ RB x.2 y.2) :=
   Prod.lex_def
 
-@[lantana_alias lex_R_left]
 theorem Lex.left {a₀ a₁ : α} (b₀ b₁ : β) (h : RA a₀ a₁) (hne : a₀ ≠ a₁) :
     Lex RA RB (a₀, b₀) (a₁, b₁) :=
   Prod.Lex.left b₀ b₁ ⟨h, hne⟩
 
-@[lantana_alias lex_R_right]
 theorem Lex.right (a : α) {b₀ b₁ : β} (h : RB b₀ b₁) : Lex RA RB (a, b₀) (a, b₁) :=
   Prod.Lex.right a h
 
-@[lantana_alias lex_R_Reflexive]
 instance lex_refl [Std.Refl RB] : Std.Refl (Lex RA RB) where
   refl x := Prod.Lex.right x.1 (Std.Refl.refl x.2)
 
-@[lantana_alias lex_R_Transitive]
 instance lex_trans [Trans RA RA RA] [Antisymmetric (· = ·) RA] [Trans RB RB RB] :
     Trans (Lex RA RB) (Lex RA RB) (Lex RA RB) where
   trans {x y z} hxy hyz := by
@@ -236,7 +191,6 @@ instance lex_trans [Trans RA RA RA] [Antisymmetric (· = ·) RA] [Trans RB RB RB
     · exact .inl ⟨exy ▸ hyz, exy ▸ nyz⟩
     · exact .inr ⟨exy.trans eyz, Trans.trans hxy hyz⟩
 
-@[lantana_alias lex_R_AntiSymm]
 instance lex_antisymm [Antisymmetric (· = ·) RA] [Antisymmetric (· = ·) RB] :
     Antisymmetric (· = ·) (Lex RA RB) where
   antisymm {x y} hxy hyx := by
@@ -249,17 +203,13 @@ instance lex_antisymm [Antisymmetric (· = ·) RA] [Antisymmetric (· = ·) RB] 
       · exact (nyx exy.symm).elim
       · exact Prod.ext exy (Antisymmetric.antisymm hxy hyx)
 
-#lantana_ignore lex_R_auth_mra_instance
-  "the instances `lex_refl`, `lex_trans` and `lex_antisymm` (with `EA := Eq`)"
-
 end Lex
 
-/-! ## Ordinals (Rocq `ordinal_auth_mra_class`) -/
+/-! ## Ordinals -/
 
 open Ordinals in
 /-- `≤` on ordinals is antisymmetric for `=` (with `Std.Refl` and `Trans` from the linear
 order, the conditions for the rules of `AuthMra (· ≤ ·)`). -/
-@[lantana_alias ordinal_auth_mra_class]
 instance ordinal_le_antisymm : Antisymmetric (α := Ordinal.{u}) (· = ·) (· ≤ ·) where
   antisymm := Ordinal.le_antisymm
 

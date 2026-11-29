@@ -6,9 +6,8 @@ module
 
 public import Lantana
 
-/-! HeapLang smoke tests: programs written with the notation elaborate (the flag module of Rocq
-`examples/flag.v`; the program of `examples/nondet.v` is in `Lantana.Examples.Nondet`), the
-language instance is found, redexes are atomic and pure steps are found by instance search. -/
+/-! HeapLang smoke tests: programs written with the notation elaborate (the programs of the flag),
+the language instance is found, redexes are atomic and pure steps are found by instance search. -/
 
 namespace LantanaTest.HeapLang
 
@@ -17,13 +16,10 @@ open Iris.ProgramLogic (Language EctxLanguage EctxItemLanguage EvContext EvConte
 open Iris.ProgramLogic.Language (Context Atomic PureExec PurePrimStep)
 open Iris.ProgramLogic.PrimStep (primStep)
 
-/-- Rocq `Flag.init`. -/
 def flagInit : Val := hl_val(λ _, ref(#0))
 
-/-- Rocq `Flag.set`. -/
 def flagSet : Val := hl_val(λ x, x ← #1)
 
-/-- Rocq `Flag.wait`. -/
 def flagWait : Val := hl_val(rec wait x := if ~(!x = #1) then wait x else #1)
 
 /-- A labelled program. -/
@@ -77,8 +73,5 @@ example (σ : State) (e : Exp) :
 example (σ : State) (e : Exp) :
     ThreadExprSat 1 [ECtxItem.label "t"] e σ [hl(#()), hl(label("t", &e))] :=
   threadExprSat_iff.mpr rfl
-
-set_option linter.deprecated false in
-example : RocqLantana.heap_lang.ChooseNat = Exp.chooseNat := rfl
 
 end LantanaTest.HeapLang

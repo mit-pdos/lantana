@@ -65,13 +65,6 @@ example (tl : Val) (τ : Trace (Cfg Exp State))
     ∃ next curr : Loc, tl = vLock next curr ∧ TicketLock.starvationFree next curr τ :=
   aliveFairLock_starvationFree tl τ h
 
-set_option linter.deprecated false in
-example : @RocqLantana.ticket_lock_mono.TicketLock_acquire_spec = @acquire_spec := rfl
-
-set_option linter.deprecated false in
-example : @RocqLantana.ticket_lock_mono.lock_alive_persist = @TicketLock.lock_alive_persist :=
-  rfl
-
 /-! The specifications depend only on the standard axioms. -/
 
 /--

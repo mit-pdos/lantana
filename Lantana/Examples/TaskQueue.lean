@@ -9,7 +9,7 @@ public import Lantana.Examples.Queue
 
 /-! # A task queue, run by a forked worker thread
 
-Rocq `examples/task_queue.v` (§7.3 of the paper): a queue (`Lantana.Examples.Queue`) of tasks
+The task queue of §7.3 of the paper: a queue (`Lantana.Examples.Queue`) of tasks
 `f a` as in the handoff (`Handoff.isTask`), with `putTask q f a` (enqueue the pair `(f, a)`),
 `runTask q` (dequeue and run a task, if any) and a worker thread running `runTask` forever,
 forked by `init`.
@@ -21,18 +21,16 @@ fresh container they move into (`Queue.dequeue_spec`), lifted to the task's laye
 
 ## Specifications
 
-All proved, with Rocq's statements (thread `i`, mask `⊤`, `∃ μ` in front): `putTask_spec`
-(measure `100 + μ_enqueue`), `runTask_spec` (`100 + μ_dequeue`; the dequeued container and
-the new inbox get `m + 99 + 1`), `worker_spec` (`10 + (μ_runTask + 1)`; the worker never
-returns: `RET #(); False`, by Löb induction; with its inbox it renews it at every iteration,
-without it it pays nothing) and `init_spec` (`100 + μ_init`). The step counts differ from
-Rocq's, as the Lean programs' do.
+All proved (thread `i`, mask `⊤`, `∃ μ` in front): `putTask_spec` (measure `100 + μ_enqueue`),
+`runTask_spec` (`100 + μ_dequeue`; the dequeued container and the new inbox get `m + 99 + 1`),
+`worker_spec` (`10 + (μ_runTask + 1)`; the worker never returns: `RET #(); False`, by Löb induction;
+with its inbox it renews it at every iteration, without it it pays nothing) and `init_spec`
+(`100 + μ_init`).
 
-Unlike Rocq, which forks with `lwp_fork_step` and creates the worker's inbox in the child,
-`init` creates the inbox below the main thread just before the fork (with the fuel of the fork
-step, of its move and of the worker, `1 + (1 + μ_worker)`; a new obligation's fuel is free),
-installs the queue's invariant with it, and `lwp_fork` moves it to the worker (as
-`HandoffClient` does).
+`init` creates the worker's inbox below the main thread just before the fork (with the fuel of the
+fork step, of its move and of the worker, `1 + (1 + μ_worker)`; a new obligation's fuel is free),
+installs the queue's invariant with it, and `lwp_fork` moves it to the worker (as `HandoffClient`
+does).
 
 ## Guarantees and traces
 
@@ -56,20 +54,16 @@ open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 /-! ## The program -/
 
 /-- `λ q f a, enqueue q (f, a)`. -/
-@[lantana_alias task_queue.TaskQueue.put_task]
 def putTask : Val := hl_val(λ q f a, v(&Queue.enqueue) q (f, a))
 
 /-- `λ q, match dequeue q with none => () | some fa => (fst fa) (snd fa)`. -/
-@[lantana_alias task_queue.TaskQueue.run_task]
 def runTask : Val :=
   hl_val(λ q, match v(&Queue.dequeue) q with | none() => #() | some(fa) => (fst(fa)) (snd(fa)))
 
 /-- `rec loop q := runTask q; loop q`. -/
-@[lantana_alias task_queue.TaskQueue.worker]
 def worker : Val := hl_val(rec loop q := v(&runTask) q; loop q)
 
 /-- `λ _, let q := Queue.init (); fork (worker q); q`. -/
-@[lantana_alias task_queue.TaskQueue.init]
 def init : Val := hl_val(λ _, let q := v(&Queue.init) #(); fork(v(&worker) q); q)
 
 /-! ## The task queue -/
@@ -83,12 +77,10 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Tick
 abbrev taskElem (ℓ : Layer) (v : Val) (B : OblIds) : IProp GF :=
   iprop(∃ f a : Val, ⌜v = hl_val((&f, &a))⌝ ∗ isTask ℓ f a B)
 
-/-- A task queue: a queue of tasks below its layer `ℓ` (Rocq `is_task_queue`). -/
-@[lantana_alias task_queue.is_task_queue]
+/-- A task queue: a queue of tasks below its layer `ℓ`. -/
 def isTaskQueue (ql : Val) (γ : QueueName) (ℓ : Layer) : IProp GF :=
   isQueue ql γ ℓ (taskElem ℓ)
 
-@[lantana_alias task_queue.is_task_queue_persistent]
 instance isTaskQueue_persistent (ql : Val) (γ : QueueName) (ℓ : Layer) :
     Persistent (isTaskQueue (GF := GF) ql γ ℓ) := by
   unfold isTaskQueue; infer_instance
@@ -102,9 +94,7 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Tick
   [FairChoices Idx]
   [QueueG GF]
 
-/-- Putting a task: its obligations `B` move into the queue (Rocq
-`TaskQueue_put_task_spec`). -/
-@[lantana_alias task_queue.TaskQueue_put_task_spec]
+/-- Putting a task: its obligations `B` move into the queue. -/
 theorem putTask_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : OblIds) (p : Parent)
     (K B : OblIds) (γ : QueueName) (ℓ : Layer) (ql f a : Val) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&putTask) v(&ql) v(&f) v(&a)) ∗ thKids i G ∗
@@ -147,8 +137,7 @@ theorem putTask_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : Obl
 
 /-- Running a task, if any: the dequeued task runs with one unit of fuel at layer `ℓ` of each
 child of the thread (lifted to the task's layer), then its container is discharged. The worker
-(`b = true`) renews its inbox (Rocq `TaskQueue_run_task_spec`). -/
-@[lantana_alias task_queue.TaskQueue_run_task_spec]
+(`b = true`) renews its inbox. -/
 theorem runTask_spec : ∃ μ : Measure, ∀ (lc : Fuel) (m : Measure) (b : Bool) (wg : OblId)
     (i : ThreadId) (G : OblIds) (γ : QueueName) (ℓ : Layer) (ql : Val) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&runTask) v(&ql)) ∗ thKids i G ∗ thCarriers i G ∗
@@ -308,8 +297,7 @@ theorem runTask_spec : ∃ μ : Measure, ∀ (lc : Fuel) (m : Measure) (b : Bool
 
 /-- The worker runs tasks forever (it never returns: the postcondition is `False`). With its
 inbox `g` (`b = true`), each iteration renews the inbox, whose fuel pays for the iteration;
-without (`G = ∅`), it pays nothing. By Löb induction (Rocq `TaskQueue_worker_spec`). -/
-@[lantana_alias task_queue.TaskQueue_worker_spec]
+without (`G = ∅`), it pays nothing. By Löb induction. -/
 theorem worker_spec : ∃ μ : Measure, ∀ (b : Bool) (i : ThreadId) (G : OblIds) (γ : QueueName)
     (ℓ : Layer) (ql : Val) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&worker) v(&ql)) ∗ thKids i G ∗ thCarriers i G ∗
@@ -404,10 +392,8 @@ theorem worker_spec : ∃ μ : Measure, ∀ (b : Bool) (i : ThreadId) (G : OblId
     inext
     iapply IH $$ HT HK HG
 
-/-- Creating a task queue at layer `ℓ ≥ 1`, with its worker thread (Rocq
-`TaskQueue_init_spec`). The worker's inbox is created below this thread before the fork, and
-the fork moves it to the worker. -/
-@[lantana_alias task_queue.TaskQueue_init_spec]
+/-- Creating a task queue at layer `ℓ ≥ 1`, with its worker thread. The worker's inbox is created
+below this thread before the fork, and the fork moves it to the worker. -/
 theorem init_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : OblIds) (ℓ : Layer)
     (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&init) #()) ∗ thKids i G ∗ thCarriers i G ∗
@@ -502,19 +488,15 @@ ghost resources. That every task runs is expressed by obligations. -/
 section Guarantee
 variable {GF : BundledGFunctors}
 
-/-- The guarantee of a task queue (Rocq `task_queue_trSpec`). -/
-@[lantana_alias task_queue.task_queue_trSpec]
 def taskQueueTrSpec (ql : Val) : TrSpec Exp State GF := queueTrSpec ql
 
 variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF] [QueueG GF]
   [FairChoices Idx]
 
-@[lantana_alias task_queue.guar_is_task_queue]
 theorem guar_isTaskQueue (ql : Val) (γ : QueueName) (ℓ : Layer) :
     ⊢@{IProp GF} isTaskQueue ql γ ℓ ⊨ₜ taskQueueTrSpec ql :=
   Queue.guar_isQueue ql γ ℓ _
 
-@[lantana_alias task_queue.into_guar_is_task_queue]
 instance intoGuar_isTaskQueue (ql : Val) (γ : QueueName) (ℓ : Layer) :
     IntoGuar (Expr := Exp) (State := State) (isTaskQueue (GF := GF) ql γ ℓ)
       (taskQueueTrSpec ql) :=
@@ -524,9 +506,7 @@ end Guarantee
 
 /-! ## Progress of the task queue's lock, at the level of traces -/
 
-/-- Every `putTask` or `runTask` that takes the queue's lock eventually releases it (Rocq
-`task_queue_release_progress`). -/
-@[lantana_alias task_queue.task_queue_release_progress]
+/-- Every `putTask` or `runTask` that takes the queue's lock eventually releases it. -/
 theorem release_progress {GF : BundledGFunctors} (ql : Val) (τ : Trace (Cfg Exp State))
     (h : (taskQueueTrSpec (GF := GF) ql).external τ) :
     ∃ lhptr ltptr next curr : Loc,

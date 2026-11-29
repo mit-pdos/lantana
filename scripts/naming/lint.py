@@ -18,8 +18,6 @@ ALLOW = {
     # An order relation implementing `LE` is `le`, as the class's field
     # (`TrSpec.le`, `Model.Obligations.le`; docs/naming.md, §2).
     'order': {'le', 'lt'},
-    # Attribute names follow Lean's attributes (`simp`, Iris-Lean's `rocq_alias`).
-    'attribute': {'lantana_alias'},
 }
 # Words that the convention replaces in the names of theorems and instances, and as the name
 # of a definition (docs/naming.md, §1): word -> replacement.
@@ -185,7 +183,7 @@ for n, d in sorted(decls.items()):
         if re.fullmatch(r'N[a-z0-9]*_.*', last):
             flag(n, d, 'namespace constant `N…` (write `fooN`)')
     elif k in DEFS:
-        if last.startswith('inst') or last in ALLOW['attribute']:
+        if last.startswith('inst'):
             continue
         if '_' in last.strip('_'):
             flag(n, d, 'definition with an underscore (definitions are lowerCamelCase)')

@@ -9,13 +9,12 @@ public import Lantana.ProgramLogic.HistoryInterp
 
 /-! # The temporal registry
 
-Rocq `lantana/program_logic/temporal_registry.v`: an append-only list of the trace-visible
-structures (`alwaysI`, `untilI`), each tagged with its registration position (a history
-index), and of a marker per check of the adequacy. Positions are non-decreasing, so a record
-about position `n` can tell whether an item was registered before the check at `n` (then the
-check certified it) or during step `n`. The list is Iris-Lean's `MonoList` ghost state. The
-registry also saves trace predicates (`savedTrI`), which identify the step-indexed reading of
-a content's canonical trace property across the registry.
+An append-only list of the trace-visible structures (`alwaysI`, `untilI`), each tagged with its
+registration position (a history index), and of a marker per check of the adequacy. Positions
+are non-decreasing, so a record about position `n` can tell whether an item was registered
+before the check at `n` (then the check certified it) or during step `n`. The list is
+Iris-Lean's `MonoList` ghost state. The registry also saves trace predicates (`savedTrI`), which
+identify the step-indexed reading of a content's canonical trace property across the registry.
 
 The registry state `regStateWith Hd` holds the list and, for each entry, a history event at
 its position and its interpretation `Hd` (given by the temporal layer). The program logic
@@ -33,34 +32,26 @@ open Iris Iris.BI Iris.ProofMode
 /-- An entry of the registry: a marker (one per check of the adequacy), a registered
 `alwaysI` (its namespace and saved trace predicate) or a registered `untilI` (its namespace,
 its obligation and the saved trace predicates of its two sides). -/
-@[lantana_alias reg_entry]
 inductive RegEntry where
   | mark
   | always (N : Namespace) (γ : GName)
   | until (N : Namespace) (k : OblId) (γP γQ : GName)
   deriving DecidableEq, Inhabited
 
-attribute [lantana_alias RMark] RegEntry.mark
-attribute [lantana_alias RAlways] RegEntry.always
-attribute [lantana_alias RUntil] RegEntry.until
-
-/-- Entries form a discrete OFE with Leibniz equality (Rocq `leibnizO reg_entry`). -/
+/-- Entries form a discrete OFE with Leibniz equality. -/
 instance : COFE RegEntry := COFE.ofDiscrete _
 
 instance : OFE.Discrete RegEntry := ⟨id⟩
 
 /-- The registry is well formed: positions are non-decreasing along the list. -/
-@[lantana_alias reg_wf]
 def RegWf (l : List (Nat × RegEntry)) : Prop :=
   ∀ (i j : Nat) (pi pj : Nat × RegEntry), i ≤ j → l[i]? = some pi → l[j]? = some pj →
     pi.1 ≤ pj.1
 
-@[lantana_alias reg_wf_nil]
 theorem regWf_nil : RegWf [] := by
   intro _ _ _ _ _ hi
   simp at hi
 
-@[lantana_alias reg_wf_app]
 theorem regWf_append {l : List (Nat × RegEntry)} {p : Nat} {e : RegEntry} (hwf : RegWf l)
     (hle : ∀ pe ∈ l, pe.1 ≤ p) : RegWf (l ++ [(p, e)]) := by
   intro i j pi pj hij hi hj
@@ -81,7 +72,6 @@ theorem regWf_append {l : List (Nat × RegEntry)} {p : Nat} {e : RegEntry} (hwf 
         · cases hi
     · cases hj
 
-@[lantana_alias reg_wf_lookup_pos]
 theorem regWf_lookup_pos {l : List (Nat × RegEntry)} {i j : Nat} {pi pj : Nat × RegEntry}
     (hwf : RegWf l) (hij : i ≤ j) (hi : l[i]? = some pi) (hj : l[j]? = some pj) :
     pi.1 ≤ pj.1 :=
@@ -91,7 +81,6 @@ theorem regWf_lookup_pos {l : List (Nat × RegEntry)} {i j : Nat} {pi pj : Nat �
 
 /-- The ghost state of the registry that a world provides: a monotone list of entries and
 saved trace predicates. The language is an output parameter: a world carries one language. -/
-@[lantana_alias tregGpreS] -- Rocq `tregGS.tregGpreS`
 class RegGpreS (Expr : outParam Type) (State : outParam Type) (GF : BundledGFunctors) where
   [listG : MonoListG GF (Nat × RegEntry)]
   [predG : SavedPredG GF (Trace (Cfg Expr State))]
@@ -99,17 +88,10 @@ class RegGpreS (Expr : outParam Type) (State : outParam Type) (GF : BundledGFunc
 attribute [reducible, instance] RegGpreS.listG RegGpreS.predG
 
 /-- The ghost state of the registry: the world's ghost state and the ghost name of the list. -/
-@[lantana_alias tregGS] -- Rocq `tregGS.tregGS`
 class RegGS (Expr : outParam Type) (State : outParam Type) (GF : BundledGFunctors)
     extends RegGpreS Expr State GF where
   /-- The ghost name of the registry list. -/
   regName : GName
-
-attribute [lantana_alias treg_inG] RegGS.toRegGpreS
-attribute [lantana_alias treg_name] RegGS.regName
-
-#lantana_ignore «tregΣ» "Subsumed by BundledGFunctors typeclass synthesis"
-#lantana_ignore «subG_tregΣ» "Subsumed by BundledGFunctors typeclass synthesis"
 
 section
 variable {Expr : Type} {State : Type} {GF : BundledGFunctors} [RegGS Expr State GF]
@@ -117,57 +99,46 @@ variable {Expr : Type} {State : Type} {GF : BundledGFunctors} [RegGS Expr State 
 open MonoList
 
 /-- The authoritative registry list. -/
-@[lantana_alias reg_auth]
 def regAuth (l : List (Nat × RegEntry)) : IProp GF :=
   iprop(⌜RegWf l⌝ ∗ (RegGS.regName (GF := GF) ↪●ML l))
 
 /-- A persistent snapshot: the registry list has the prefix `l`. -/
-@[lantana_alias reg_lb]
 def regLb (l : List (Nat × RegEntry)) : IProp GF :=
   iprop(⌜RegWf l⌝ ∗ (RegGS.regName (GF := GF) ↪◯ML l))
 
 /-- A persistent snapshot: the `j`-th entry of the registry is `e`, registered at
 position `p`. -/
-@[lantana_alias reg_idx]
 def regIdx (j p : Nat) (e : RegEntry) : IProp GF :=
   iprop(∃ l : List (Nat × RegEntry),
     ⌜l[j]? = some (p, e) ∧ RegWf l⌝ ∗ (RegGS.regName (GF := GF) ↪◯ML l))
 
-@[lantana_alias reg_lb_persistent]
 instance regLb_persistent (l : List (Nat × RegEntry)) : Persistent (regLb (GF := GF) l) := by
   unfold regLb; infer_instance
 
-@[lantana_alias reg_idx_persistent]
 instance regIdx_persistent (j p : Nat) (e : RegEntry) : Persistent (regIdx (GF := GF) j p e) := by
   unfold regIdx; infer_instance
 
-@[lantana_alias reg_auth_timeless]
 instance regAuth_timeless (l : List (Nat × RegEntry)) : Timeless (regAuth (GF := GF) l) := by
   unfold regAuth; infer_instance
 
-@[lantana_alias reg_lb_timeless]
 instance regLb_timeless (l : List (Nat × RegEntry)) : Timeless (regLb (GF := GF) l) := by
   unfold regLb; infer_instance
 
-@[lantana_alias reg_idx_timeless]
 instance regIdx_timeless (j p : Nat) (e : RegEntry) : Timeless (regIdx (GF := GF) j p e) := by
   unfold regIdx; infer_instance
 
-@[lantana_alias reg_auth_wf]
 theorem regAuth_wf (l : List (Nat × RegEntry)) : regAuth (GF := GF) l ⊢ ⌜RegWf l⌝ := by
   unfold regAuth
   iintro ⟨%hwf, -⟩
   ipureintro
   exact hwf
 
-@[lantana_alias reg_lb_wf]
 theorem regLb_wf (l : List (Nat × RegEntry)) : regLb (GF := GF) l ⊢ ⌜RegWf l⌝ := by
   unfold regLb
   iintro ⟨%hwf, -⟩
   ipureintro
   exact hwf
 
-@[lantana_alias reg_auth_lb]
 theorem regAuth_lb (l : List (Nat × RegEntry)) : regAuth (GF := GF) l ⊢ regLb l := by
   unfold regAuth regLb
   iintro ⟨%hwf, H⟩
@@ -176,7 +147,6 @@ theorem regAuth_lb (l : List (Nat × RegEntry)) : regAuth (GF := GF) l ⊢ regLb
     exact hwf
   · iapply lb_own_get $$ H
 
-@[lantana_alias reg_lb_idx]
 theorem regLb_idx {l : List (Nat × RegEntry)} {j p : Nat} {e : RegEntry}
     (h : l[j]? = some (p, e)) : regLb (GF := GF) l ⊢ regIdx j p e := by
   unfold regLb regIdx
@@ -186,10 +156,6 @@ theorem regLb_idx {l : List (Nat × RegEntry)} {j p : Nat} {e : RegEntry}
   ipureintro
   exact ⟨h, hwf⟩
 
-#lantana_ignore reg_lb_lb_valid "Local; Iris-Lean's `MonoList.lb_own_valid`"
-#lantana_ignore reg_auth_lb_valid "Local; Iris-Lean's `MonoList.auth_lb_own_valid`"
-
-@[lantana_alias reg_auth_idx_lookup]
 theorem regAuth_idx_lookup (l : List (Nat × RegEntry)) (j p : Nat) (e : RegEntry) :
     regAuth (GF := GF) l ⊢ regIdx j p e -∗ ⌜l[j]? = some (p, e)⌝ := by
   unfold regAuth regIdx
@@ -198,7 +164,6 @@ theorem regAuth_idx_lookup (l : List (Nat × RegEntry)) (j p : Nat) (e : RegEntr
   ipureintro
   exact prefix_getElem? hpre hl'
 
-@[lantana_alias reg_auth_lb_prefix]
 theorem regAuth_lb_prefix (l l' : List (Nat × RegEntry)) :
     regAuth (GF := GF) l ⊢ regLb l' -∗ ⌜l' <+: l⌝ := by
   unfold regAuth regLb
@@ -207,7 +172,6 @@ theorem regAuth_lb_prefix (l l' : List (Nat × RegEntry)) :
   ipureintro
   exact hpre
 
-@[lantana_alias reg_idx_agree]
 theorem regIdx_agree (j p p' : Nat) (e e' : RegEntry) :
     regIdx (GF := GF) j p e ⊢ regIdx j p' e' -∗ ⌜p = p' ∧ e = e'⌝ := by
   unfold regIdx
@@ -239,7 +203,6 @@ theorem regWf_prefix_mark {l l' : List (Nat × RegEntry)} {j p m : Nat} {e : Reg
 
 /-- The marker argument: an entry is either in the prefix that ends with the marker of
 position `m`, or it was registered at a position at least `m`. -/
-@[lantana_alias reg_idx_lb_pos]
 theorem regIdx_lb_pos {l : List (Nat × RegEntry)} {m : Nat} (j p : Nat) (e : RegEntry)
     (hlast : l.getLast? = some (m, .mark)) :
     regLb (GF := GF) l ⊢ regIdx j p e -∗ ⌜l[j]? = some (p, e) ∨ m ≤ p⌝ := by
@@ -251,7 +214,6 @@ theorem regIdx_lb_pos {l : List (Nat × RegEntry)} {m : Nat} (j p : Nat) (e : Re
   · exact regWf_prefix_mark hlast hpre hwf' hl'
   · exact .inl (prefix_getElem? hpre hl')
 
-@[lantana_alias reg_auth_append]
 theorem regAuth_append (l : List (Nat × RegEntry)) (p : Nat) (e : RegEntry)
     (hle : ∀ pe ∈ l, pe.1 ≤ p) :
     regAuth (GF := GF) l ⊢ |==> (regAuth (l ++ [(p, e)]) ∗ regIdx l.length p e) := by
@@ -292,7 +254,6 @@ theorem regGS_alloc_names {Expr State : Type} {GF : BundledGFunctors} [RegGpreS 
   exact regWf_nil
 
 /-- Allocating the registry with an empty list. -/
-@[lantana_alias reg_alloc]
 theorem regGS_alloc {Expr State : Type} {GF : BundledGFunctors} [RegGpreS Expr State GF] :
     ⊢@{IProp GF} |==> ∃ _ : RegGS Expr State GF, regAuth [] := by
   imod regGS_alloc_names (Expr := Expr) (State := State) (GF := GF) with ⟨%γ, H⟩
@@ -309,22 +270,18 @@ section
 variable {Expr : Type} {State : Type} {GF : BundledGFunctors} [RegGpreS Expr State GF]
 
 /-- The ghost name `γ` saves the trace predicate `f` (persistently). -/
-@[lantana_alias saved_trI]
 def savedTrI (γ : GName) (f : Trace (Cfg Expr State) → IProp GF) : IProp GF :=
   saved_pred_own γ .discard f
 
-@[lantana_alias saved_trI_persistent]
 instance savedTrI_persistent (γ : GName) (f : Trace (Cfg Expr State) → IProp GF) :
     Persistent (savedTrI γ f) := by
   unfold savedTrI; infer_instance
 
-@[lantana_alias saved_trI_alloc]
 theorem savedTrI_alloc (f : Trace (Cfg Expr State) → IProp GF) :
     ⊢@{IProp GF} |==> ∃ γ, savedTrI γ f :=
   saved_pred_alloc f .discard DFrac.valid_discard
 
 /-- Agreement up to a later, which the step-indexed readings absorb. -/
-@[lantana_alias saved_trI_agree_fun]
 theorem savedTrI_agree_fun (γ : GName) (f g : Trace (Cfg Expr State) → IProp GF) :
     savedTrI γ f ⊢ savedTrI γ g -∗ ▷ (f ≡ g) := by
   refine wand_intro ?_
@@ -343,7 +300,6 @@ plain ghost update. -/
 /-- Each entry of `l` has a history event at its position and its interpretation `Hd`. The
 registry's ghost state (unused here) determines the language, an output parameter, so that
 `regEntries Hd l` needs no language annotations. -/
-@[lantana_alias reg_entries]
 def regEntries {Expr State : Type} {GF : BundledGFunctors} [RegGS Expr State GF]
     [HistGS Expr State GF] (Hd : RegEntry → IProp GF) (l : List (Nat × RegEntry)) : IProp GF :=
   iprop([∗list] pe ∈ l, (∃ st : HistEntry Expr State, histEvent pe.1 st) ∗ Hd pe.2)
@@ -353,11 +309,9 @@ variable {Expr : Type} {State : Type} {GF : BundledGFunctors} [RegGS Expr State 
   [HistGS Expr State GF]
 
 /-- The registry state: the authoritative list and its entries. -/
-@[lantana_alias reg_state_with]
 def regStateWith (Hd : RegEntry → IProp GF) : IProp GF :=
   iprop(∃ l, regAuth l ∗ regEntries Hd l)
 
-@[lantana_alias reg_state_with_init]
 theorem regStateWith_init (Hd : RegEntry → IProp GF) :
     regAuth (GF := GF) [] ⊢ regStateWith Hd := by
   unfold regStateWith regEntries
@@ -370,7 +324,6 @@ theorem regStateWith_init (Hd : RegEntry → IProp GF) :
 variable [StateInterp Expr State GF]
 
 /-- The entries of the registry were registered at positions up to the current one. -/
-@[lantana_alias reg_entries_bound]
 theorem regEntries_bound (Hd : RegEntry → IProp GF) (l : List (Nat × RegEntry))
     (h : List (HistEntry Expr State)) (n : Nat) (σ : State) (tp : ThreadPool Expr) :
     regEntries Hd l ⊢ historyInterp (GF := GF) h n σ tp -∗ ⌜∀ pe ∈ l, pe.1 ≤ n⌝ := by
@@ -394,7 +347,6 @@ theorem regEntries_bound (Hd : RegEntry → IProp GF) (l : List (Nat × RegEntry
   · exact pure_intro fun h => absurd h hpe
 
 /-- Registering the entry `e` at the current position `n`, given its interpretation. -/
-@[lantana_alias reg_register]
 theorem reg_register (Hd : RegEntry → IProp GF) (e : RegEntry) (h : List (HistEntry Expr State))
     (n : Nat) (σ : State) (tp : ThreadPool Expr) :
     regStateWith Hd ⊢ (∀ st : HistEntry Expr State, histEvent n st -∗ Hd e) -∗

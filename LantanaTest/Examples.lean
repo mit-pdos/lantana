@@ -38,13 +38,6 @@ example : Nondet.nondet = hl_val(λ _,
     fork(v(&Nondet.nest) x n);
     v(&Flag.wait) x) := rfl
 
-set_option linter.deprecated false in
-example : @RocqLantana.flag_stable.flag_run_violates_guarantee =
-    @FlagStable.flagRun_violates_guarantee := rfl
-
-set_option linter.deprecated false in
-example : RocqLantana.Nondet.nest = Nondet.nest := rfl
-
 /-- The closed world of the examples has the ghost state of the temporal layer and of HeapLang
 before allocation, and the handoff's camera. -/
 noncomputable example : TemporalGpreS Empty Exp State ExGF := inferInstance
@@ -67,7 +60,7 @@ example : Handoff.receive =
     hl_val(rec loop b := match !b with | none() => loop b | some(x) => (fst(x)) (snd(x))) :=
   rfl
 
-/-- The end-to-end statement of `flag_fork.v`, liveness and safety. -/
+/-- The end-to-end statement of `FlagFork`, liveness and safety. -/
 example (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hpos : τ.pos = 0) (hinit : τ.seq 0 = (FlagFork.tp0, FlagFork.σ0)) :
     FlagFork.rMain 0 τ ∧ safetyIris 0 (fun _ v => v = FlagFork.v42) τ :=
@@ -76,12 +69,6 @@ example (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ) (hfair : fairSchedul
 /-- The handoff's guarantee: the cell always holds `NONE` or a task. -/
 example (b : Loc) : (□ₛ Handoff.handoffInvTrSpec (GF := GF) b).external ⊆ Handoff.handoffTr b :=
   Handoff.handoffInvTrSpec_ext b
-
-set_option linter.deprecated false in
-example : @RocqLantana.flag_fork.main_adequacy = @FlagFork.main_adequacy := rfl
-
-set_option linter.deprecated false in
-example : @RocqLantana.handoff_client_adequacy = @HandoffClient.adequacy := rfl
 
 /-- The clients of the stable flag export its stronger property: once the flag is `1`, it stays
 `1`. -/
@@ -94,14 +81,6 @@ example (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ) (hfair : fairSchedul
     (hpos : τ.pos = 0) (hinit : τ.seq 0 = (HandoffClient.tp0, HandoffClient.σ0)) :
     (◇ₜ (∃ₜ x : Loc, FlagStable.flagStaysTr x)) τ :=
   HandoffFlagStableClient.handoffClient_flag_stays τ hbeh hfair hpos hinit
-
-set_option linter.deprecated false in
-example : @RocqLantana.flag_stable_client.flag_client_adequacy =
-    @FlagStableClient.flagClient_adequacy := rfl
-
-set_option linter.deprecated false in
-example : @RocqLantana.handoff_flag_stable_client.handoff_client_adequacy =
-    @HandoffFlagStableClient.handoffClient_adequacy := rfl
 
 section ExtendedInt
 open ExtendedInt ExtendedInt.ExtInt
@@ -122,9 +101,6 @@ example : ExtendedInt.lt = hl_val(λ a b,
     else if tb < ta then #false
     else if ta = #1 then snd(a) < snd(b)
     else #false) := rfl
-
-set_option linter.deprecated false in
-example : @RocqLantana.Int.lwp_lt = @ExtendedInt.lwp_lt := rfl
 
 end ExtendedInt
 

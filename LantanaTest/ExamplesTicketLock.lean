@@ -65,9 +65,6 @@ example (tl : Val) (τ : Trace (Cfg Exp State)) (h : (aliveFairLockTrSpec (GF :=
   obtain ⟨next, curr, htl, hrp⟩ := aliveFairLock_releaseProgress tl τ h
   exact ⟨next, curr, htl, releaseProgress_starvationFree next curr τ hrp (hmon next curr htl)⟩
 
-set_option linter.deprecated false in
-example : @RocqLantana.ticket_lock.TicketLock_acquire_spec = @acquire_spec := rfl
-
 /-! The specifications depend only on the standard axioms. -/
 
 /--

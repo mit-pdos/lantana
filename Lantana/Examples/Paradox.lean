@@ -8,10 +8,10 @@ public import Lantana.Examples.World
 
 /-! # The no-credit rule is unsound
 
-Rocq `examples/paradox.v`. The class `LwpNoLc` assumes, for HeapLang, a rule for one pure step
-that pays no fuel and gives no later credits, yet yields a witness credit for each observed
-obligation that is not discharged (`lwp_pure_step_no_lc`; compare `lwp_pure_step`: no thread
-token, no bill with its fuel, no `alc`/`£`). With it, two threads running
+The class `LwpNoLc` assumes, for HeapLang, a rule for one pure step that pays no fuel and gives no
+later credits, yet yields a witness credit for each observed obligation that is not discharged
+(`lwp_pure_step_no_lc`; compare `lwp_pure_step`: no thread token, no bill with its fuel, no
+`alc`/`£`). With it, two threads running
 `rec loop _ := loop ()` prove "eventually `False`" (`loop_paradox`), and a fair run of the loops
 refutes the rule (`no_lc_absurd`).
 
@@ -28,15 +28,12 @@ been taken), and either half of the until on `k` or its discharge with the next 
 
 The assumed rule is a hypothesis of the theorems (the class, assumed for every instance of the
 ghost state of the closed world `ExGF`, whose slots 21–22 hold the counters and the ghost map),
-never an axiom. Statement adaptations: thread ids are list positions (Rocq `i`, `j` are `0`, `1`);
-the counters are two mono-nat ghost names (Rocq: one `gmap positive mono_nat` camera with fresh
-keys); the hypothesis is over `ExGF` only (Rocq: over every `Σ` with `heapGS Σ`), which makes the
-theorems stronger. Proof adaptations: the witness induction of thread `0` is `Wit.fuels_ind` with
-no fuels (Rocq: `iInduction` on the ordinal of `wit_fuels_init`); the later credits strip the
-later of the invariant (and of the Löb hypothesis) with `lc_fupd_add_later`/`lc_mupd_add_later`;
-the specs are stated with an arbitrary caller context `C`, as in Rocq. Rocq's derived forms of the
-rule and their tactics (`lwp_pure_step_no_lc_alt`, `tac_lwp_pure_no_lc`, `lwp_pure_no_lc`) are not
-needed: the rule is applied once, directly.
+never an axiom. In the statements, thread ids are list positions, so the threads are `0` and
+`1`; the counters are two mono-nat ghost names; the hypothesis is over `ExGF` only, not over every
+world, which makes the theorems stronger. In the proofs, the witness induction of thread `0` is
+`Wit.fuels_ind` with no fuels; the later credits strip the later of the invariant (and of the Löb
+hypothesis) with `lc_fupd_add_later`/`lc_mupd_add_later`; the specs are stated with an arbitrary
+caller context `C`. The rule has no derived forms or tactics: it is applied once, directly.
 -/
 
 @[expose] public noncomputable section
@@ -52,9 +49,8 @@ open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## The assumed rule -/
 
-/-- The no-credit rule (Rocq `lantanaGS_no_lc`): one pure step that pays no fuel and gives no
-later credits, yet yields a witness credit for each obligation of `R` that is not discharged. -/
-@[lantana_alias lantanaGS_no_lc]
+/-- The no-credit rule: one pure step that pays no fuel and gives no later credits, yet yields a
+witness credit for each obligation of `R` that is not discharged. -/
 class LwpNoLc (GF : BundledGFunctors) {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
     [FairChoices Idx] : Prop where
   lwp_pure_step_no_lc (s : Stuckness) (i : ThreadId) (E E' : CoPset) (e₁ e₂ : Exp) (φ : Prop)
@@ -63,12 +59,9 @@ class LwpNoLc (GF : BundledGFunctors) {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
       (Wit.creds R -∗ |={E',E}=> |={E}=>m lWP e₂ @ s; i; E {{ Φ }})) ⊢
       lWP e₁ @ s; i; E {{ Φ }}
 
-attribute [lantana_alias lwp_pure_step_no_lc] LwpNoLc.lwp_pure_step_no_lc
-
 /-! ## The program -/
 
 /-- `rec loop _ := loop ()`. -/
-@[lantana_alias paradox.loop]
 def loop : Val := hl_val(rec loop _ := loop #())
 
 /-! ## The ghost state: counters and a ghost map of obligations -/
@@ -76,9 +69,7 @@ def loop : Val := hl_val(rec loop _ := loop #())
 /-- Finite maps from indices. -/
 abbrev IdxMap : Type → Type := OblMap
 
-/-- The cameras of the paradox (Rocq `mcntsG`): mono-nat counters and a ghost map from indices
-to obligations. -/
-@[lantana_alias mcntsG]
+/-- The cameras of the paradox: mono-nat counters and a ghost map from indices to obligations. -/
 class ParadoxG (GF : BundledGFunctors) where
   [cntG : MonoNatG GF]
   [mapG : GhostMapG GF Nat OblId IdxMap]
@@ -91,22 +82,17 @@ section Counters
 variable {GF : BundledGFunctors} [ParadoxG GF]
 
 /-- The fraction `q` of the authority of the counter `γ`, at `n`. -/
-@[lantana_alias cnt_auth]
 def cntAuth (γ : GName) (n : Nat) (q : Qp) : IProp GF := MonoNat.auth_own γ (.own q) ⟨n⟩
 
 /-- The counter `γ` is at least `n`. -/
-@[lantana_alias cnt_lb]
 def cntLb (γ : GName) (n : Nat) : IProp GF := MonoNat.lb_own γ ⟨n⟩
 
-@[lantana_alias cnt_lb_persistent]
 instance cntLb_persistent (γ : GName) (n : Nat) : Persistent (cntLb (GF := GF) γ n) := by
   unfold cntLb; infer_instance
 
-@[lantana_alias cnt_auth_timeless]
 instance cntAuth_timeless (γ : GName) (n : Nat) (q : Qp) : Timeless (cntAuth (GF := GF) γ n q) := by
   unfold cntAuth; infer_instance
 
-@[lantana_alias cnt_lb_timeless]
 instance cntLb_timeless (γ : GName) (n : Nat) : Timeless (cntLb (GF := GF) γ n) := by
   unfold cntLb; infer_instance
 
@@ -119,7 +105,6 @@ theorem cntAuth_halves (γ : GName) (n : Nat) :
   rw [Qp.half_add_half] at h
   exact h
 
-@[lantana_alias get_cnt_lb]
 theorem cntAuth_lb (γ : GName) {m n : Nat} (q : Qp) (h : m ≤ n) :
     cntAuth (GF := GF) γ n q ⊢ cntLb γ m := by
   unfold cntAuth cntLb
@@ -127,7 +112,6 @@ theorem cntAuth_lb (γ : GName) {m n : Nat} (q : Qp) (h : m ≤ n) :
   ihave H := MonoNat.lb_own_get γ _ _ $$ H
   iapply MonoNat.lb_own_le γ ⟨n⟩ ⟨m⟩ h $$ H
 
-@[lantana_alias cnt_auth_op_valid]
 theorem cntAuth_agree (γ : GName) (n₁ n₂ : Nat) (q₁ q₂ : Qp) :
     cntAuth (GF := GF) γ n₁ q₁ ⊢ cntAuth γ n₂ q₂ -∗ ⌜n₁ = n₂⌝ := by
   unfold cntAuth
@@ -136,7 +120,6 @@ theorem cntAuth_agree (γ : GName) (n₁ n₂ : Nat) (q₁ q₂ : Qp) :
   ipureintro
   exact congrArg MaxNat.toNat h.2
 
-@[lantana_alias cnt_auth_lb_valid]
 theorem cntAuth_lb_valid (γ : GName) (n m : Nat) (q : Qp) :
     cntAuth (GF := GF) γ n q ⊢ cntLb γ m -∗ ⌜m ≤ n⌝ := by
   unfold cntAuth cntLb
@@ -145,14 +128,12 @@ theorem cntAuth_lb_valid (γ : GName) (n m : Nat) (q : Qp) :
   ipureintro
   exact h.2
 
-@[lantana_alias cnt_auth_update]
 theorem cntAuth_update (γ : GName) {n m : Nat} (h : n ≤ m) :
     cntAuth (GF := GF) γ n 1 ⊢ |==> (cntAuth γ m 1 ∗ cntLb γ m) := by
   unfold cntAuth cntLb
   iintro H
   iapply MonoNat.own_update γ ⟨n⟩ ⟨m⟩ h $$ H
 
-@[lantana_alias alloc_cnt_auth]
 theorem cntAuth_alloc (n : Nat) :
     ⊢@{IProp GF} |==> ∃ γ : GName, cntAuth γ n 1 ∗ cntLb γ n := by
   unfold cntAuth cntLb
@@ -178,7 +159,7 @@ section Invariant
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ParadoxG GF]
   [FairChoices Idx]
 
-/-- The index `a` is registered with the obligation `k` (Rocq `a ↪[rm]□ k`). -/
+/-- The index `a` is registered with the obligation `k`. -/
 abbrev mapElem (rm : GName) (a : Nat) (k : OblId) : IProp GF := rm ↪◯MAP[a]{.discard} k
 
 /-- What the discharge of the obligation of index `a` gives: thread `1`'s counter is past `a`,
@@ -210,17 +191,13 @@ theorem pxEntry_iff (rm ci cj : GName) (a : Nat) (k : OblId) :
         (finallyI untilN k (1 : Qp).half (nextQ rm cj a) ∨ (Obl.discharged k ∗ nextQ rm cj a)) := by
   unfold pxEntry; exact .rfl
 
-/-- The invariant of the paradox (Rocq `px_inv`). -/
-@[lantana_alias px_inv]
+/-- The invariant of the paradox. -/
 def pxInv (rm ci cj : GName) : IProp GF :=
   iprop(∃ (n : Nat) (os : IdxMap OblId), (cntAuth cj n (1 : Qp).half ∗ rm ↪●MAP os) ∗
     bigSepM (M := IdxMap) (fun a k => pxEntry rm ci cj a k) os)
 
-/-- Rocq `px`. -/
-@[lantana_alias px]
 def px (rm ci cj : GName) : IProp GF := inv invN (pxInv rm ci cj)
 
-@[lantana_alias px_persistent]
 instance px_persistent (rm ci cj : GName) : Persistent (px (GF := GF) rm ci cj) := by
   unfold px; infer_instance
 
@@ -247,7 +224,6 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Para
 
 /-- Thread `1` pays its steps with the fuel of its obligation `ck` of index `n`; in each
 iteration it registers the next obligation, with ten later credits, and discharges `ck`. -/
-@[lantana_alias px_loop2_spec]
 theorem px_loop2_spec : ∀ (j n : Nat) (rm ci cj : GName) (ck : OblId) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr j C hl(v(&loop) #()) ∗ thKids j {ck} ∗ thCarriers j {ck} ∗
           oblKids ck ∅ ∗ finallyI untilN ck (1 : Qp).half (nextQ rm cj n) ∗ Obl.fuel ck 0 10 ∗
@@ -346,7 +322,6 @@ theorem px_loop2_spec : ∀ (j n : Nat) (rm ci cj : GName) (ck : OblId) (C : Lis
 
 /-- Thread `0` steps by the assumed rule, observing thread `1`'s obligation `ck` of index `n`;
 its later credits come from the invariant (`px`). -/
-@[lantana_alias px_loop1_spec]
 theorem px_loop1_spec [LwpNoLc GF] : ∀ (i : ThreadId) (z : OblId) (rm ci cj : GName)
     (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&loop) #()) ∗ thCarriers i {z} ∗
@@ -436,7 +411,6 @@ theorem px_loop1_spec [LwpNoLc GF] : ∀ (i : ThreadId) (z : OblId) (rm ci cj : 
 
 /-- The ghost state and the invariant, and thread `1`'s first obligation `ck` at index `0`,
 registered with its witness and half of its until. -/
-@[lantana_alias px_init]
 theorem px_init (E : CoPset) (j : ThreadId) :
     (thKids j ∅ : IProp GF) ⊢ thCarriers j ∅ -∗
       |={E}=>m ∃ (ck : OblId) (rm ci cj : GName) (n : Nat),
@@ -490,8 +464,8 @@ theorem px_init (E : CoPset) (j : ThreadId) :
   · unfold px
     iexact Hpx
 
-/-- The resources after the allocations (Rocq `Φ_P`): thread `0`'s commitment to `False`,
-half of the until on thread `1`'s first obligation, and the rest. -/
+/-- The resources after the allocations: thread `0`'s commitment to `False`, half of the until on
+thread `1`'s first obligation, and the rest. -/
 def mainRes : IProp GF :=
   iprop(∃ (z ck : OblId) (rm ci cj : GName) (n : Nat),
     untilI falseN z 1 iprop(True) iprop(False) ∗
@@ -503,10 +477,9 @@ def mainRes : IProp GF :=
 /-- The postcondition of both threads. -/
 abbrev post : ThreadId → Val → IProp GF := fun _ _ => iprop(True)
 
-/-- From the tokens of the two threads, ten later credits and their empty sets of children and
-empty bills: the resources, and the `lWP`s of the threads from them (Rocq `px_loop_pre`). Thread
-`0` only steps, by the assumed rule: it keeps the bill of its commitment, not its node. -/
-@[lantana_alias px_loop_pre]
+/-- From the tokens of the two threads, ten later credits and their empty sets of children and empty
+bills: the resources, and the `lWP`s of the threads from them. Thread `0` only steps, by the assumed
+rule: it keeps the bill of its commitment, not its node. -/
 theorem px_loop_pre [LwpNoLc GF] :
     threadExpr (GF := GF) 0 [] hl(v(&loop) #()) ⊢ threadExpr 1 [] hl(v(&loop) #()) -∗ £ₙ 10 -∗
       thKids 0 ∅ -∗ thCarriers 0 ∅ -∗ thKids 1 ∅ -∗ thCarriers 1 ∅ -∗
@@ -559,21 +532,18 @@ end Specs
 section Guarantee
 variable {GF : BundledGFunctors}
 
-/-- Eventually `False` (and eventually `True`) (Rocq `R_main`). -/
 def rMain : TrProp (Cfg Exp State) := ◇ₜ ⌜False⌝ₜ ∧ₜ ◇ₜ ⌜True⌝ₜ
 
-/-- What the resources guarantee (Rocq `G_main`, inferred): thread `0`'s `True U False`, and
-thread `1`'s first until, read with `True` on the right. -/
+/-- What the resources guarantee (inferred): thread `0`'s `True U False`, and thread `1`'s first
+until, read with `True` on the right. -/
 def gMain : TrSpec Exp State GF :=
   (⌜True⌝ₛ Uₛ ⌜False⌝ₛ) ∧ₛ (⌜True⌝ₛ Uₛ TrSpec.true) ∧ₛ TrSpec.true
 
-@[lantana_alias paradox.G_main_impl]
 theorem gMain_external_subset : (gMain (GF := GF)).external ⊆ rMain :=
   fun _ ⟨h₁, h₂, _⟩ => ⟨h₁, h₂⟩
 
 variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ParadoxG GF] [FairChoices Idx]
 
-@[lantana_alias paradox.guar_Φ_P]
 theorem guar_mainRes : ⊢@{IProp GF} mainRes ⊨ₜ gMain := by
   unfold mainRes gMain
   exact IntoGuar.into_guar
@@ -590,7 +560,6 @@ abbrev σ0 : State := ⟨∅⟩
 
 /-- **The paradox**: with the no-credit rule, in every fair behavior from the initial
 configuration, eventually `False`. -/
-@[lantana_alias loop_paradox]
 theorem loop_paradox (hnolc : ∀ [ModelGS Empty ExGF] [HeapGS ExGF], LwpNoLc ExGF)
     (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ) (hfair : fairScheduling τ) (hpos : τ.pos = 0)
     (hinit : τ.seq 0 = (tp0, σ0)) : rMain τ := by
@@ -630,13 +599,11 @@ theorem loop_paradox (hnolc : ∀ [ModelGS Empty ExGF] [HeapGS ExGF], LwpNoLc Ex
 /-! ## The fair run of the two loops -/
 
 /-- `loop ()` steps to itself. -/
-@[lantana_alias paradox.loop_prim_step]
 theorem loop_primStep (σ : State) :
     primStep ((hl(v(&loop) #()) : Exp), σ) [] (hl(v(&loop) #()), σ, []) :=
   EctxLanguage.primStep_of_baseStep (.betaS _ _ _ _ _ σ rfl)
 
 /-- The run of the two loops: every step takes `loop ()` to `loop ()`. -/
-@[lantana_alias paradox.loop_run]
 def loopRun : Trace (Cfg Exp State) := ⟨0, fun _ => (tp0, σ0)⟩
 
 /-- Both threads run the loop. -/
@@ -659,12 +626,10 @@ theorem loopRun_traceStep (m : Nat) {j : Nat} (hj : j < 2) :
   rw [List.append_nil, hset] at h
   exact h
 
-@[lantana_alias paradox.loop_run_behavior]
 theorem loopRun_behavior : isBehavior loopRun :=
   isBehavior_iff.mpr fun m _ => ⟨0, loopRun_traceStep m (by decide)⟩
 
 /-- Both threads are active and step at every position; no other thread is ever active. -/
-@[lantana_alias paradox.loop_run_fair]
 theorem loopRun_fair : fairScheduling loopRun := by
   intro j hinf
   by_cases hj : j < 2
@@ -680,7 +645,6 @@ theorem loopRun_fair : fairScheduling loopRun := by
 
 /-- **The no-credit rule is unsound**: assuming it, `loop_paradox` gives "eventually `False`" on
 the fair run of the loops. -/
-@[lantana_alias no_lc_absurd]
 theorem no_lc_absurd (hnolc : ∀ [ModelGS Empty ExGF] [HeapGS ExGF], LwpNoLc ExGF) : False := by
   obtain ⟨⟨_, _, hF, _⟩, _⟩ := loop_paradox hnolc loopRun loopRun_behavior loopRun_fair rfl rfl
   exact hF

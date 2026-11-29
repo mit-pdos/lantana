@@ -219,39 +219,3 @@ The last sections of the interface state what adequacy reads of the model, in te
 modalities (`mupdBase_modelInterp_steps`, `mprog_modelInterp_run`, `mphys_modelInterp_run`,
 `mupd_modelInterp_steps`), and the facts that the obligations of the predicates are in the model
 and that terminated and crashed threads own none.
-
-## 8. Differences with the Rocq development
-
-- **Ghost layout.**  Rocq keeps owner ghost state and, per thread, maps of owned obligations,
-  sets of obligations and pool membership tokens (`othread`).  Here the owner is read from `Ω`,
-  the owned obligations are the pure `Forest.owned`, the thread statuses are a ghost map inside
-  `oforest`, and the threads of the pool are `i < tc`.  The forest nodes carry no owner and no
-  per-thread token, and `oforest_step` does not hand out and take back the running status and the
-  obligations of the thread.  Rocq's owner tokens forced a progress round to keep the owners;
-  here nothing does, so the round says so (`osat_progress_owner`) and `oforest_step` closes only
-  after such a round.
-- **Children.**  Rocq's children map `Kids` is defined from `Par` here (`Forest.kids`), so its
-  conditions `fwf_kids_dom` and `fwf_par_kids` hold by definition.
-- **The thread's predicates.**  In Rocq the children predicate of a thread also holds half of its
-  running status and is what a step pays for.  Here these are the children, the running handle
-  and the bill (§2).
-- **The view.**  Rocq's rounds take the pool `Θ`; here they take the view, a thread count and
-  the crash map, which Rocq does not have (§4).
-- **Moves.**  In Rocq `oforest_move_same` takes a piece `π` with
-  `obl_fuel_of Ω q < π ≤ obl_fuel_of Ω k`; here it takes the forest's condition
-  `Ω.fuelOf q < Ω.fuelOf k` and a `OForest.oblPiece`.
-- **One layer in `Obl.fuel_eq_of_rep`.**  Rocq's `oblP_fuel_proper` takes two layers and
-  `ℓ1 == ℓ2`; `Obl.fuel_eq_of_rep` takes one layer.  Without the equality it would be unsound:
-  `rep ℓ 1 = rep ℓ' 1`, while the model fuels differ by the `▽` of the encoding, and
-  `Obl.fuel_extend` with `Obl.fuel_add` would duplicate fuel.
-- **Finite maps and sets.**  The union of `OblMap = Std.ExtTreeMap` takes the values of its right
-  argument, so Rocq's `G ∪ F` is `F ∪ G` here (`Wit.fuels_add_map_gen`, `embedFuels_add_map`).
-  Rocq's `{[k]} ∪ K` and `K ∖ {[k]}` are `K.insert k` and `K.erase k`; sets moved at once use
-  `∪` and `\`.
-- **Except-0.**  The model update absorbs `◇` unconditionally (`isExcept0_mupd`), as the fancy
-  update does; Rocq requires `IsExcept0 P`.
-- **The layer of collected fuels.**  Rocq's `wit_fuels_witP_layer` gives the layer under an
-  update, `wit_fuels k ℓ α F ==∗ witP_layer k ℓ`, which consumes the package.  `Wit.fuels_layer`
-  has no update: the layer is persistent, so the package of collected fuels is kept.
-- **The interface.**  Rocq states it as a class with an instance by the model; with a single
-  model, it is here a module of irreducible definitions, which gives the same abstraction (§7).

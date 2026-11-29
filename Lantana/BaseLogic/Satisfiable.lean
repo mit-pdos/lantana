@@ -11,16 +11,14 @@ public import Iris.Std.FromMathlib
 
 /-! # Satisfiability
 
-Satisfiability predicates on `IProp GF`, used to eliminate updates in the adequacy proofs
-(Rocq: `lantana/base_logic/satisfiable.v`, `relational_updates.v:306-384`, and `sat_alc` of
-`later_credits.v:275-289`; on top of Transfinite Iris's `bi/satisfiable.v` and
-`base_logic/lib/satisfiable.v`).
+Satisfiability predicates on `IProp GF`, used to eliminate updates in the adequacy proofs, after
+Transfinite Iris's `bi/satisfiable.v` and `base_logic/lib/satisfiable.v`.
 
 Iris-Lean's `Satisfiable PROP` (`Iris.BI.Transfinite`) is one canonical predicate per `PROP`,
 whereas adequacy needs a family of predicates with the same laws: the model's satisfiability
 framed with a credit supply, with world satisfaction and an enabled mask, and with a user frame.
-Following Rocq, a satisfiability predicate is a structure `SatPred GF` (monotone, and sound for
-pure propositions), with one mixin class per law (`SatLater`, `SatBUpd`, `SatExists`, `SatRUpd`,
+A satisfiability predicate is a structure `SatPred GF` (monotone, and sound for pure
+propositions), with one mixin class per law (`SatLater`, `SatBUpd`, `SatExists`, `SatRUpd`,
 `SatRUpdUpdate`, and `SatFUpd` for mask-indexed families `SatAt GF`). The base predicate
 `iPropSat` is Iris-Lean's `UPred.satisfiable`.
 
@@ -64,43 +62,28 @@ class SatExists (S : SatPred GF) (X : Type v) : Prop where
   «exists» {Φ : X → IProp GF} : S.sat iprop(∃ x, Φ x) → ∃ x, S.sat (Φ x)
 
 /-- Satisfiability eliminates relational updates. -/
-@[lantana_alias SatisfiableRUpd]
 class SatRUpd {X : Type v} [RUpdG GF X] (S : SatPred GF) : Prop where
   rupd {P : IProp GF} : S.sat iprop(|==>r P) → S.sat P
 
-attribute [lantana_alias sat_rupd] SatRUpd.rupd
-
 /-- Satisfiability allows updating the (framed) relational-update supply. -/
-@[lantana_alias SatisfiableRUpdUpdate]
 class SatRUpdUpdate {X : Type v} [RUpdG GF X] (S : SatPred GF) : Prop where
   pred_update {P Q : IProp GF} : (∀ x : X, RUpdG.pred x ⊢ |==> ∃ y : X, RUpdG.pred y ∗ Q) →
     S.sat P → S.sat iprop(P ∗ Q)
 
-attribute [lantana_alias sat_pred_upd] SatRUpdUpdate.pred_update
-
-/-- A mask-indexed family of satisfiability predicates (Rocq:
-`sat_at : coPset → iProp Σ → Prop`). -/
+/-- A mask-indexed family of satisfiability predicates. -/
 abbrev SatAt (GF : BundledGFunctors.{u}) := CoPset → SatPred GF
 
 /-- Satisfiability eliminates fancy updates, changing the mask. -/
-@[lantana_alias SatisfiableAtFupd]
 class SatFUpd [InvGS GF] (S : SatAt GF) : Prop where
   fupd {E₁ E₂ : CoPset} {P : IProp GF} : (S E₁).sat iprop(|={E₁,E₂}=> P) → (S E₂).sat P
 
-attribute [lantana_alias sat_fupd] SatFUpd.fupd
-
 /-- The laws of a mask-indexed satisfiability predicate. -/
-@[lantana_alias SatisfiableAt]
 class SatAtLaws [InvGS GF] (S : SatAt GF) : Prop where
   bupd (E : CoPset) : SatBUpd (S E)
   later (E : CoPset) : SatLater (S E)
   fupd : SatFUpd S
 
 attribute [instance] SatAtLaws.bupd SatAtLaws.later SatAtLaws.fupd
-
-attribute [lantana_alias sat_at_bupd] SatAtLaws.bupd
-attribute [lantana_alias sat_at_later] SatAtLaws.later
-#lantana_ignore sat_at_satisfiable "Every `SatPred` is satisfiable: the laws are its fields."
 
 end Classes
 
@@ -218,11 +201,9 @@ instance satFrame_bupd [SatBUpd S] : SatBUpd (satFrame S F) where
 instance satFrame_exists {X : Type v} [SatExists S X] : SatExists (satFrame S F) X where
   «exists» h := S.sat_exists (S.mono sep_exists_left.mp h)
 
-@[lantana_alias sat_frame_rupd]
 instance satFrame_rupd {X : Type v} [RUpdG GF X] [SatRUpd S] : SatRUpd (satFrame S F) where
   rupd h := SatRUpd.rupd (S := S) (S.mono rupd_frame_left h)
 
-@[lantana_alias sat_frame_rupd_update]
 instance satFrame_rupdUpdate {X : Type v} [RUpdG GF X] [SatRUpdUpdate S] :
     SatRUpdUpdate (satFrame S F) where
   pred_update hup h := S.mono sep_assoc.mp (SatRUpdUpdate.pred_update hup h)
@@ -245,7 +226,6 @@ variable {GF : BundledGFunctors.{u}} {X : Type v} [RUpdG GF X]
 /-- If `|==>r P` is satisfiable with the supply `x`, then `P` is satisfiable with a smaller
 supply. This lifts the existential quantifier over the supply out of the logic, by the
 existential property of the model. -/
-@[lantana_alias rupd_satisfiable]
 theorem rupd_satisfiable (S : SatPred GF) [SatLater S] [SatBUpd S] [SatExists S X]
     [SatExists S Bool] {P : IProp GF} (x : X) :
     S.sat iprop(RUpdG.pred x ∗ |==>r P) →
@@ -279,13 +259,11 @@ theorem rupd_satisfiable (S : SatPred GF) [SatLater S] [SatBUpd S] [SatExists S 
       · ipureintro; exact hx'
       iframe
 
-/-- Satisfiability framed with some supply (Rocq: `sat_lc`). -/
-@[lantana_alias sat_lc]
+/-- Satisfiability framed with some supply. -/
 abbrev satLc (S : SatPred GF) : SatPred GF := satFrame S iprop(∃ x : X, RUpdG.pred x)
 
 variable {S : SatPred GF}
 
-@[lantana_alias sat_lc_satisfiable_rupd]
 instance satLc_rupd [SatLater S] [SatBUpd S] [SatExists S X] [SatExists S Bool] :
     SatRUpd (satLc (X := X) S) where
   rupd {P} h := by
@@ -294,7 +272,6 @@ instance satLc_rupd [SatLater S] [SatBUpd S] [SatExists S X] [SatExists S Bool] 
     obtain ⟨x', _, h⟩ := rupd_satisfiable S x h
     exact S.mono (sep_mono_left (exists_intro x')) h
 
-@[lantana_alias sat_lc_satisfiable_rupd_update]
 instance satLc_rupdUpdate [SatBUpd S] : SatRUpdUpdate (satLc (X := X) S) where
   pred_update {P Q} hup h := by
     refine S.sat_bupd (S.mono ?_ h)
@@ -346,7 +323,6 @@ theorem supply_alloc (x : A) {z : A} : ●£ₒ z ⊢@{IProp GF} |==> (●£ₒ 
   iframe
 
 /-- Satisfiability eliminates `alc`: the credits it asks for are added to the supply. -/
-@[lantana_alias sat_ALC]
 theorem sat_alc {S : SatPred GF} [SatRUpd S] [SatRUpdUpdate S] [SatExists S A] {P : IProp GF} :
     S.sat (alc P) → S.sat P := by
   intro h
@@ -373,13 +349,11 @@ section SatAt
 
 variable {GF : BundledGFunctors.{u}} [InvGS GF]
 
-/-- Satisfiability framed with world satisfaction and the mask `E` (Rocq: `sat_at`). -/
-@[lantana_alias sat_at]
+/-- Satisfiability framed with world satisfaction and the mask `E`. -/
 abbrev satAt (S : SatPred GF) : SatAt GF := fun E => satFrame S iprop(wsat ∗ ownE E)
 
 variable {S : SatPred GF}
 
-@[lantana_alias sat_at_satisfiable_at_fupd]
 instance satAt_fupd [SatRUpd S] [SatLater S] : SatFUpd (satAt S) where
   fupd {E₁ E₂ P} h := by
     refine S.sat_later (SatRUpd.rupd (X := Ordinal.{1}) (S := S) (S.mono ?_ h))
@@ -393,25 +367,20 @@ instance satAt_fupd [SatRUpd S] [SatLater S] : SatFUpd (satAt S) where
     imodintro
     iframe
 
-@[lantana_alias sat_at_satisfiable_at_bupd]
 instance satAt_bupd [SatRUpd S] (E : CoPset) : SatBUpd (satAt S E) where
   bupd h := SatRUpd.rupd (X := Ordinal.{1}) (S := S) (S.mono (bupd_frame_left.trans bupd_rupd) h)
 
-@[lantana_alias sat_at_satisfiable_at]
 instance satAt_laws [SatRUpd S] [SatLater S] : SatAtLaws (satAt S) where
   bupd _ := inferInstance
   later _ := inferInstance
   fupd := inferInstance
 
-/-- A mask-indexed satisfiability predicate framed with `F` (Rocq: `sat_at_frame`). -/
-@[lantana_alias sat_at_frame]
+/-- A mask-indexed satisfiability predicate framed with `F`. -/
 abbrev satAtFrame (S : SatAt GF) (F : IProp GF) : SatAt GF := fun E => satFrame (S E) F
 
-@[lantana_alias sat_at_frame_satisfiable_at_fupd]
 instance satAtFrame_fupd {S : SatAt GF} [SatFUpd S] {F : IProp GF} : SatFUpd (satAtFrame S F) where
   fupd h := SatFUpd.fupd (S := S) ((S _).mono fupd_frame_left h)
 
-@[lantana_alias sat_at_frame_satisfiable_at]
 instance satAtFrame_laws {S : SatAt GF} [SatAtLaws S] {F : IProp GF} :
     SatAtLaws (satAtFrame S F) where
   bupd _ := inferInstance
@@ -426,33 +395,30 @@ section IPropSatLc
 
 variable {GF : BundledGFunctors.{u}}
 
-/-- The model's satisfiability framed with some credit supply (Rocq: `iProp_sat_lc`). -/
+/-- The model's satisfiability framed with some credit supply. -/
 abbrev iPropSatLc {X : Type v} [RUpdG GF X] : SatPred GF := satLc (X := X) iPropSat
 
 variable [InvGS GF]
 
-/-- ... and with world satisfaction and an enabled mask (Rocq: `iProp_sat_lc_at`). -/
+/-- ... and with world satisfaction and an enabled mask. -/
 abbrev iPropSatLcAt : SatAt GF := satAt iPropSatLc
 
-/-- ... and with a frame `F` (Rocq: `iProp_sat_lc_at_frame`). -/
+/-- ... and with a frame `F`. -/
 abbrev iPropSatLcAtFrame (F : IProp GF) : SatAt GF := satAtFrame iPropSatLcAt F
 
 theorem iPropSatLcAtFrame_sat {F : IProp GF} {E : CoPset} {P : IProp GF} :
     (iPropSatLcAtFrame F E).sat P ↔
       iPropSat.sat iprop((∃ x : Ordinal.{1}, ●£ₒ x) ∗ ((wsat ∗ ownE E) ∗ (F ∗ P))) := .rfl
 
-@[lantana_alias iProp_sat_lc_and]
 theorem iPropSatLc_and {P Q : IProp GF} :
     (iPropSatLc (X := Ordinal.{1})).sat iprop(P ∧ Q) →
       (iPropSatLc (X := Ordinal.{1})).sat P ∧ (iPropSatLc (X := Ordinal.{1})).sat Q :=
   SatPred.sat_and _
 
-@[lantana_alias iProp_sat_lc_at_and]
 theorem iPropSatLcAt_and {E : CoPset} {P Q : IProp GF} :
     (iPropSatLcAt E).sat iprop(P ∧ Q) → (iPropSatLcAt E).sat P ∧ (iPropSatLcAt E).sat Q :=
   SatPred.sat_and _
 
-@[lantana_alias iProp_sat_lc_at_frame_and]
 theorem iPropSatLcAtFrame_and {E : CoPset} {F P Q : IProp GF} :
     (iPropSatLcAtFrame F E).sat iprop(P ∧ Q) →
       (iPropSatLcAtFrame F E).sat P ∧ (iPropSatLcAtFrame F E).sat Q :=

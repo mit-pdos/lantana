@@ -21,7 +21,6 @@ HeapLang as an Iris-Lean `EctxItemLanguage` (`instEctxItemLanguageExp`), with no
 no crashed threads (`instCrash`), and its `IntoVal`, `AsVal`, `Atomic` and `PureExec` instances.
 Adapted from Iris-Lean's `Iris.HeapLang.Instances`, for labels and `chooseNat` and without
 prophecies; see `docs/program-logic.md`, §4.
-Rocq: `lantana_heap_lang/lang.v` and `class_instances.v`.
 -/
 
 @[expose] public section
@@ -37,7 +36,6 @@ theorem obs_eq_nil : ∀ obs : List Empty, obs = []
 
 /-- HeapLang as a language with evaluation context items: the base step is `BaseStep`, with no
 observation. -/
-@[lantana_alias heap_lang.heap_lang_mixin]
 instance instEctxItemLanguageExp : EctxItemLanguage Exp ECtxItem State Empty Val where
   baseStep | (e, σ), _, (e', σ', efs) => BaseStep e σ e' σ' efs
   fillItem := ECtxItem.fill
@@ -53,28 +51,6 @@ instance instEctxItemLanguageExp : EctxItemLanguage Exp ECtxItem State Empty Val
     cases h <;> rfl
   base_ctx_step_val {Ki} _ _ _ _ _ _ h := by
     cases Ki <;> cases h <;> rfl
-
-#lantana_ignore heap_lang.fill_item_inj "The `fillItem_inj` field of `instEctxItemLanguageExp`."
-#lantana_ignore heap_lang.fill_item_val "The `fillItem_val` field of `instEctxItemLanguageExp`."
-#lantana_ignore heap_lang.fill_item_no_val_inj
-  "The `fillItem_no_val_inj` field of `instEctxItemLanguageExp`."
-#lantana_ignore heap_lang.val_base_stuck
-  "The `val_stuck` field of `instEctxItemLanguageExp`."
-#lantana_ignore heap_lang.base_ctx_step_val
-  "The `base_ctx_step_val` field of `instEctxItemLanguageExp`."
-#lantana_ignore heap_ectxi_lang
-  "`instEctxItemLanguageExp` is at once the mixin and the canonical structure it builds."
-#lantana_ignore heap_ectx_lang
-  "Iris-Lean's generic `EctxItemLanguage.instEctxLanguage` (`EctxLanguageOfEctxi`) at `Exp`."
-#lantana_ignore heap_lang.heap_lang
-  "Iris-Lean's generic `EctxLanguage.instLanguage` (`LanguageOfEctx`) at `Exp`."
-#lantana_ignore heap_lang.irreducible_resolve "Lantana's HeapLang has no prophecies."
-#lantana_ignore heap_lang.new_proph_atomic "Lantana's HeapLang has no prophecies."
-#lantana_ignore heap_lang.resolve_atomic "Lantana's HeapLang has no prophecies."
-#lantana_ignore heap_lang.AsRecV
-  "As in Iris-Lean, `instPureExecBeta` matches a `rec` value syntactically."
-#lantana_ignore heap_lang.AsRecV_recv
-  "As in Iris-Lean, `instPureExecBeta` matches a `rec` value syntactically."
 
 /-- No thread of HeapLang is ever crashed. -/
 instance instCrash : Crash Exp State Empty Val where
@@ -97,7 +73,6 @@ theorem fill_isSome_empty {K : List ECtxItem} {e : Exp}
     simpa using EctxItemLanguage.fill_val h
 
 /-- A filled context is a value only when the context is empty. -/
-@[lantana_alias heap_lang.to_val_fill_some]
 theorem toVal_fill_some {K : List ECtxItem} {e : Exp} {v : Val}
     (h : toVal (fill K e) = some v) : K = [] ∧ e = Exp.ofVal v := by
   obtain rfl := fill_isSome_empty (K := K) (e := e) (by simp [h])
@@ -109,10 +84,8 @@ theorem threadExprSat_iff {i : Nat} {C : List ECtxItem} {e : Exp} {σ : State} {
 
 /-! ## Values -/
 
-@[lantana_alias heap_lang.into_val_val]
 instance instIntoValVal (v : Val) : IntoVal (Exp.ofVal v : Exp) v := ⟨rfl⟩
 
-@[lantana_alias heap_lang.as_val_val]
 instance instAsValVal (v : Val) : AsVal (Exp.ofVal v : Exp) := ⟨⟨v, rfl⟩⟩
 
 /-! ## Steps to values -/
@@ -126,7 +99,6 @@ theorem subredexesAreValues_of_baseStep {e : Exp} {σ : State} {e' : Exp} {σ' :
   · simp [hv] at h
   · exact h
 
-@[lantana_alias heap_lang.prim_step_to_val_is_base_step]
 theorem primStep_val_baseStep {e : Exp} {σ : State} {obs : List Empty} {v : Val} {σ' : State}
     {efs : List Exp} (h : primStep (e, σ) obs (Exp.ofVal v, σ', efs)) :
     BaseStep e σ (Exp.ofVal v) σ' efs := by
@@ -137,7 +109,6 @@ theorem primStep_val_baseStep {e : Exp} {σ : State} {obs : List Empty} {v : Val
   exact hs
 
 /-- If one base step of `e₁` returns a value, every base step of `e₁` does. -/
-@[lantana_alias heap_lang.base_step_to_val]
 theorem isSome_toVal_of_baseStep {e₁ : Exp} {σ₁ : State} {e₂ : Exp} {σ₂ : State} {efs : List Exp}
     {σ₁' : State} {e₂' : Exp} {σ₂' : State} {efs' : List Exp}
     (h : BaseStep e₁ σ₁ e₂ σ₂ efs) (h' : BaseStep e₁ σ₁' e₂' σ₂' efs')
@@ -177,21 +148,16 @@ local macro "solve_atomic" : tactic =>
     · cases Ki <;> cases heq <;> rfl
     · cases h <;> rfl))
 
-@[lantana_alias heap_lang.rec_atomic]
 instance instAtomicRec {a : Atomicity} {f x : Binder} {e : Exp} :
     Atomic a hl(rec &f &x := &e) := by solve_atomic
 
-@[lantana_alias heap_lang.pair_atomic]
 instance instAtomicPair {a : Atomicity} {v1 v2 : Val} : Atomic a hl((&v1, &v2)) := by
   solve_atomic
 
-@[lantana_alias heap_lang.injl_atomic]
 instance instAtomicInjl {a : Atomicity} {v : Val} : Atomic a hl(injl(&v)) := by solve_atomic
 
-@[lantana_alias heap_lang.injr_atomic]
 instance instAtomicInjr {a : Atomicity} {v : Val} : Atomic a hl(injr(&v)) := by solve_atomic
 
-@[lantana_alias heap_lang.beta_atomic]
 instance instAtomicBeta {a : Atomicity} {f x : Binder} {v1 v2 : Val} :
     Atomic a hl(v(rec &f &x := v(&v1)) &v2) := by
   refine atomic_of_subredexes _ (fun Ki e' heq => ?_) (fun σ e' σ' efs h => ?_)
@@ -199,62 +165,46 @@ instance instAtomicBeta {a : Atomicity} {f x : Binder} {v1 v2 : Val} :
   · cases h with
     | betaS _ _ _ _ _ _ h => subst h; cases f <;> cases x <;> rfl
 
-@[lantana_alias heap_lang.unop_atomic]
 instance instAtomicUnOp {a : Atomicity} {op : UnOp} {v : Val} :
     Atomic a (Exp.unOp op (.ofVal v)) := by solve_atomic
 
-@[lantana_alias heap_lang.binop_atomic]
 instance instAtomicBinOp {a : Atomicity} {op : BinOp} {v1 v2 : Val} :
     Atomic a (Exp.binOp op (.ofVal v1) (.ofVal v2)) := by solve_atomic
 
-@[lantana_alias heap_lang.if_true_atomic]
 instance instAtomicIfTrue {a : Atomicity} {v1 : Val} {e2 : Exp} :
     Atomic a hl(if #true then &v1 else &e2) := by solve_atomic
 
-@[lantana_alias heap_lang.if_false_atomic]
 instance instAtomicIfFalse {a : Atomicity} {e1 : Exp} {v2 : Val} :
     Atomic a hl(if #false then &e1 else &v2) := by solve_atomic
 
-@[lantana_alias heap_lang.fst_atomic]
 instance instAtomicFst {a : Atomicity} {v : Val} : Atomic a hl(fst(&v)) := by solve_atomic
 
-@[lantana_alias heap_lang.snd_atomic]
 instance instAtomicSnd {a : Atomicity} {v : Val} : Atomic a hl(snd(&v)) := by solve_atomic
 
-@[lantana_alias heap_lang.fork_atomic]
 instance instAtomicFork {a : Atomicity} {e : Exp} : Atomic a hl(fork(&e)) := by solve_atomic
 
-@[lantana_alias heap_lang.alloc_atomic]
 instance instAtomicAllocN {a : Atomicity} {v1 v2 : Val} : Atomic a hl(allocn(&v1, &v2)) := by
   solve_atomic
 
-@[lantana_alias heap_lang.free_atomic]
 instance instAtomicFree {a : Atomicity} {v : Val} : Atomic a hl(free(&v)) := by solve_atomic
 
-@[lantana_alias heap_lang.load_atomic]
 instance instAtomicLoad {a : Atomicity} {v : Val} : Atomic a hl(!&v) := by solve_atomic
 
-@[lantana_alias heap_lang.xchg_atomic]
 instance instAtomicXchg {a : Atomicity} {v1 v2 : Val} : Atomic a hl(xchg(&v1, &v2)) := by
   solve_atomic
 
-@[lantana_alias heap_lang.store_atomic]
 instance instAtomicStore {a : Atomicity} {v1 v2 : Val} : Atomic a hl(&v1 ← &v2) := by
   solve_atomic
 
-@[lantana_alias heap_lang.cmpxchg_atomic]
 instance instAtomicCmpXchg {a : Atomicity} {v1 v2 v3 : Val} :
     Atomic a hl(cmpXchg(&v1, &v2, &v3)) := by solve_atomic
 
-@[lantana_alias heap_lang.faa_atomic]
 instance instAtomicFaa {a : Atomicity} {v1 v2 : Val} : Atomic a hl(faa(&v1, &v2)) := by
   solve_atomic
 
-@[lantana_alias heap_lang.label_atomic]
 instance instAtomicLabel {a : Atomicity} {t : String} {v : Val} :
     Atomic a hl(label(&t, &v)) := by solve_atomic
 
-@[lantana_alias heap_lang.choosenat_atomic]
 instance instAtomicChooseNat {a : Atomicity} : Atomic a hl(chooseNat()) := by
   solve_atomic
 
@@ -273,44 +223,36 @@ local macro "solve_pure_exec" step:term : tactic =>
     intro _
     exact .once <| pureStep_of_baseStep (fun _ => $step) (fun h => by cases h <;> simp_all)))
 
-@[lantana_alias heap_lang.pure_recc]
 instance instPureExecRec {f x : Binder} {e : Exp} :
     PureExec True 1 hl(rec &f &x := &e) hl(v(rec &f &x := &e)) where
   pureExec := by solve_pure_exec .recS ..
 
-@[lantana_alias heap_lang.pure_pairc]
 instance instPureExecPair {v1 v2 : Val} : PureExec True 1 hl((&v1, &v2)) hl(v((&v1, &v2))) where
   pureExec := by solve_pure_exec .pairS ..
 
-@[lantana_alias heap_lang.pure_injlc]
 instance instPureExecInjl {v : Val} : PureExec True 1 hl(injl(&v)) hl(v(injl(&v))) where
   pureExec := by solve_pure_exec .injLS ..
 
-@[lantana_alias heap_lang.pure_injrc]
 instance instPureExecInjr {v : Val} : PureExec True 1 hl(injr(&v)) hl(v(injr(&v))) where
   pureExec := by solve_pure_exec .injRS ..
 
-@[lantana_alias heap_lang.pure_beta]
 instance instPureExecBeta {f x : Binder} {e : Exp} {v : Val} :
     PureExec True 1 hl(v(rec &f &x := &e) &v) ((e.subst f (.rec_ f x e)).subst x v) where
   pureExec := by solve_pure_exec .betaS _ _ _ _ _ _ rfl
 
 set_option synthInstance.checkSynthOrder false in
-@[lantana_alias heap_lang.pure_unop]
 instance instPureExecUnOp {op : UnOp} {v v' : Val} :
     PureExec (op.eval v = some v') 1 (Exp.unOp op (.ofVal v)) (.ofVal v') where
   pureExec h :=
     .once <| pureStep_of_baseStep (fun _ => .unOpS _ _ _ _ h) (fun hs => by cases hs; simp_all)
 
 set_option synthInstance.checkSynthOrder false in
-@[lantana_alias heap_lang.pure_binop]
 instance instPureExecBinOp {op : BinOp} {v1 v2 v' : Val} :
     PureExec (op.eval v1 v2 = some v') 1 (Exp.binOp op (.ofVal v1) (.ofVal v2)) (.ofVal v') where
   pureExec h :=
     .once <| pureStep_of_baseStep (fun _ => .binOpS _ _ _ _ _ h) (fun hs => by cases hs; simp_all)
 
 /-- The equality test of two values, tried before the generic `instPureExecBinOp`. -/
-@[lantana_alias heap_lang.pure_eqop]
 instance (priority := default + 10) instPureExecEqOp {v1 v2 : Val} :
     PureExec (v1.compareSafe v2) 1
       (Exp.binOp .eq (.ofVal v1) (.ofVal v2)) (.ofVal (.lit (.bool (v1 == v2)))) where
@@ -320,34 +262,27 @@ instance (priority := default + 10) instPureExecEqOp {v1 v2 : Val} :
     · simp [BinOp.eval, hφ]
     · cases h; simp_all [BinOp.eval]
 
-@[lantana_alias heap_lang.pure_if_true]
 instance instPureExecIfTrue {e1 e2 : Exp} : PureExec True 1 hl(if #true then &e1 else &e2) e1 where
   pureExec := by solve_pure_exec .ifTrueS ..
 
-@[lantana_alias heap_lang.pure_if_false]
 instance instPureExecIfFalse {e1 e2 : Exp} :
     PureExec True 1 hl(if #false then &e1 else &e2) e2 where
   pureExec := by solve_pure_exec .ifFalseS ..
 
-@[lantana_alias heap_lang.pure_fst]
 instance instPureExecFst {v1 v2 : Val} : PureExec True 1 hl(fst(v((&v1, &v2)))) v1 where
   pureExec := by solve_pure_exec .fstS ..
 
-@[lantana_alias heap_lang.pure_snd]
 instance instPureExecSnd {v1 v2 : Val} : PureExec True 1 hl(snd(v((&v1, &v2)))) v2 where
   pureExec := by solve_pure_exec .sndS ..
 
-@[lantana_alias heap_lang.pure_case_inl]
 instance instPureExecCaseInjl {v : Val} {e1 e2 : Exp} :
     PureExec True 1 (Exp.case hl(v(injl(&v))) e1 e2) (.app e1 (.ofVal v)) where
   pureExec := by solve_pure_exec .caseLS ..
 
-@[lantana_alias heap_lang.pure_case_inr]
 instance instPureExecCaseInjr {v : Val} {e1 e2 : Exp} :
     PureExec True 1 (Exp.case hl(v(injr(&v))) e1 e2) (.app e2 (.ofVal v)) where
   pureExec := by solve_pure_exec .caseRS ..
 
-@[lantana_alias heap_lang.pure_label]
 instance instPureExecLabel {t : String} {v : Val} : PureExec True 1 hl(label(&t, &v)) v where
   pureExec := by solve_pure_exec .labelS ..
 

@@ -9,24 +9,22 @@ public import Lantana.Examples.World
 
 /-! # A discharge in the pre-step modality, with nested structures
 
-Rocq `examples/cert_discharge.v`, a test of the adequacy proof: the commitment
-`◇ (x ↦ 1 ∗ alwaysI Na (y ↦ 7) ∗ ◇ (x ↦ 2))` (the `finallyI` on `kq` with the right formula
-`cdQ x y kf`) is discharged in the pre-step modality of `x ← #2`, which destroys `x ↦ 1`; the
-always on `y ↦ 7` is allocated in the same modality, and the nested commitment `◇ (x ↦ 2)` (on
-`kf`) is discharged after the store, before the thread terminates. Adequacy records the nested
-always and until at the discharge position.
+A test of the adequacy proof: the commitment `◇ (x ↦ 1 ∗ alwaysI Na (y ↦ 7) ∗ ◇ (x ↦ 2))` (the
+`finallyI` on `kq` with the right formula `cdQ x y kf`) is discharged in the pre-step modality of
+`x ← #2`, which destroys `x ↦ 1`; the always on `y ↦ 7` is allocated in the same modality, and the
+nested commitment `◇ (x ↦ 2)` (on `kf`) is discharged after the store, before the thread terminates.
+Adequacy records the nested always and until at the discharge position.
 
-`adequacy` (Rocq `cert_discharge_adequacy`) is the end-to-end statement, from
-`lwp_adequacy_temporal` in the closed world `ExGF` (as `FlagFork.main_adequacy`): the initial heap
-holds `x ↦ 0` and `y ↦ 7`, whose points-tos come from `heapState_init` (`heap0_pointsTo`); the
-main thread allocates both obligations in `main_pre`. At the level of traces (`rMain`):
-eventually `x` holds `1` while `y` holds `7` from then on and `x` later holds `2`, and eventually
-`x` holds `2`. `safety_adequacy` is the safety statement.
+`adequacy` is the end-to-end statement, from `lwp_adequacy_temporal` in the closed world `ExGF` (as
+`FlagFork.main_adequacy`): the initial heap holds `x ↦ 0` and `y ↦ 7`, whose points-tos come from
+`heapState_init` (`heap0_pointsTo`); the main thread allocates both obligations in `main_pre`. At
+the level of traces (`rMain`): eventually `x` holds `1` while `y` holds `7` from then on and `x`
+later holds `2`, and eventually `x` holds `2`. `safety_adequacy` is the safety statement.
 
-Statement adaptations: thread ids are list positions, so the main thread is `0`; locations
-`x = ⟨0⟩`, `y = ⟨1⟩`. The guarantee of a `finallyI` is inferred as `⌜True⌝ₛ Uₛ G`, which is
-`◇ₛ G` by definition. The measure is `10` per obligation, as in Rocq; the two later credits of
-the discharges come from the first step.
+In the statement, thread ids are list positions, so the main thread is `0`, and the locations
+are `x = ⟨0⟩`, `y = ⟨1⟩`. The guarantee of a `finallyI` is inferred as `⌜True⌝ₛ Uₛ G`, which is
+`◇ₛ G` by definition. The measure is `10` per obligation; the two later credits of the
+discharges come from the first step.
 -/
 
 @[expose] public noncomputable section
@@ -40,7 +38,6 @@ open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 /-! ## The program -/
 
 /-- `λ x y, x ← 1; x ← 2; ()`. -/
-@[lantana_alias CertDischarge.main]
 def main : Val := hl_val(λ x y, x ← #1; x ← #2; #())
 
 /-- The values stored. -/
@@ -61,7 +58,6 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Fair
 
 /-- The right formula of the first commitment: the state at the discharge, a trace-visible
 invariant allocated in the same pre-step modality, and the second commitment. -/
-@[lantana_alias cd_Q]
 def cdQ (x y : Loc) (kf : OblId) : IProp GF :=
   iprop(x ↦ some v1 ∗ alwaysI alwaysN iprop(y ↦ some v7) ∗ finallyI fN kf 1 iprop(x ↦ some v2))
 
@@ -72,13 +68,11 @@ def cdQSpec (x y : Loc) : TrSpec Exp State GF :=
 instance guarOf_cdQ (x y : Loc) (kf : OblId) : GuarOf (cdQ (GF := GF) x y kf) (cdQSpec x y) := by
   unfold cdQ cdQSpec finallyI; exact ⟨GuarOf.guar_of⟩
 
-@[lantana_alias guar_cd_Q]
 theorem guar_cdQ (x y : Loc) (kf : OblId) : ⊢@{IProp GF} cdQ x y kf ⊨ₜ cdQSpec x y :=
   GuarOf.guar_of
 
 /-- The main proof: `kq` is discharged in the pre-step modality of the second store, `kf` after
 it. -/
-@[lantana_alias cert_discharge.main_spec]
 theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kq kf : OblId) (x y : Loc),
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #x #y) ∗ thActive i ∗ thKids i {kq, kf} ∗
           thCarriers i {kq, kf} ∗ ([∗set] g ∈ ({kq, kf} : OblIds), Obl.fuel g 0 μ) ∗ ⌜kq ≠ kf⌝ ∗
@@ -161,7 +155,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kq kf : OblId) (x y : 
   · ipureintro
     trivial
 
-/-- The commitments of the main thread `i`, the initial heap and the resources (Rocq `Φ_P`). -/
+/-- The commitments of the main thread `i`, the initial heap and the resources. -/
 def mainRes (x y : Loc) (i : ThreadId) (μ : Measure) : IProp GF :=
   iprop(∃ kq kf : OblId, finallyI qN kq 1 (cdQ x y kf) ∗ finallyI fN kf 1 iprop(x ↦ some v2) ∗
     x ↦ some v0 ∗ y ↦ some v7 ∗
@@ -174,7 +168,6 @@ abbrev mainPost : ThreadId → Val → IProp GF := fun _ v => iprop(⌜v = hl_va
 /-- From the main thread's token, the initial heap and the thread's running handle, empty set of
 children and empty bill: the commitments, and the `lWP` of the thread from them. The obligation
 `kf` is allocated first, as the right formula of `kq` mentions it. -/
-@[lantana_alias cert_discharge.main_pre]
 theorem main_pre (i : ThreadId) (x y : Loc) :
     threadExpr (GF := GF) i [] hl(v(&main) #x #y) ⊢ x ↦ some v0 -∗ y ↦ some v7 -∗
       thActive i -∗ thKids i ∅ -∗ thCarriers i ∅ -∗
@@ -240,24 +233,22 @@ end Spec
 section Guarantee
 variable {GF : BundledGFunctors}
 
-/-- At the level of traces (Rocq `R_main`): eventually `x` holds `1` while `y` holds `7` from
-then on and `x` later holds `2`; and eventually `x` holds `2`. -/
+/-- At the level of traces: eventually `x` holds `1` while `y` holds `7` from then on and `x`
+later holds `2`; and eventually `x` holds `2`. -/
 def rMain (x y : Loc) : TrProp (Cfg Exp State) :=
   ◇ₜ (pointsToTr x v1 ∧ₜ □ₜ pointsToTr y v7 ∧ₜ ◇ₜ pointsToTr x v2) ∧ₜ ◇ₜ pointsToTr x v2
 
 /-- What the resources guarantee; the first commitment's right formula keeps its nested
-structures (Rocq `G_main`). -/
+structures. -/
 def gMain (x y : Loc) : TrSpec Exp State GF :=
   ◇ₛ cdQSpec x y ∧ₛ ◇ₛ pointsToSpec x v2 ∧ₛ pointsToSpec x v0 ∧ₛ pointsToSpec y v7 ∧ₛ
     TrSpec.true
 
-@[lantana_alias cert_discharge.G_main_impl]
 theorem gMain_external_subset (x y : Loc) : (gMain (GF := GF) x y).external ⊆ rMain x y :=
   fun _ ⟨h₁, h₂, _⟩ => ⟨h₁, h₂⟩
 
 variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
-@[lantana_alias cert_discharge.guar_Φ_P]
 theorem guar_mainRes (x y : Loc) (i : ThreadId) (μ : Measure) :
     ⊢@{IProp GF} mainRes x y i μ ⊨ₜ gMain x y := by
   unfold mainRes gMain
@@ -292,7 +283,6 @@ theorem heap0_pointsTo {GF : BundledGFunctors} [HeapStateGS GF] :
 
 /-- In every fair behavior from the initial configuration, eventually `x` holds `1` while `y`
 holds `7` from then on and `x` later holds `2`, and eventually `x` holds `2`. -/
-@[lantana_alias cert_discharge_adequacy]
 theorem adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     rMain x0 y0 τ := by
@@ -326,7 +316,6 @@ theorem adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
 
 /-- Safety: in every fair behavior from the initial configuration, no thread is ever
 stuck, and once the main thread has returned, its value is `()`. -/
-@[lantana_alias cert_discharge_safety_adequacy]
 theorem safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     safetyIris 0 (fun _ v => v = hl_val(#())) τ := by
@@ -356,7 +345,6 @@ theorem safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
   iexact Hwp
 
 /-- Liveness and safety together, over the same fair behaviors. -/
-@[lantana_alias cert_discharge_liveness_safety]
 theorem liveness_safety (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     rMain x0 y0 τ ∧ safetyIris 0 (fun _ v => v = hl_val(#())) τ :=

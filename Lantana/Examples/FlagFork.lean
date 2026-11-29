@@ -9,8 +9,8 @@ public import Lantana.Examples.World
 
 /-! # A flag set by a forked thread
 
-Rocq `examples/flag_fork.v`, the program `main` of the paper (§2): the main thread creates a
-flag, forks a thread that sets it, waits for it and returns `42`.
+The program `main` of the paper (§2): the main thread creates a flag, forks a thread that sets it,
+waits for it and returns `42`.
 
 The main thread holds two obligations at layer `1`: `kr`, with the commitment
 `finallyI Nr kr 1 (exits 42 @ i)` to return `42`, and `kc`, with the commitment to create a flag.
@@ -22,7 +22,7 @@ its final value (`threadExpr_terminate_finally`). The measure is `10 + μ_init +
 and `kc`, and the flag's obligation gets `3 + (1 + μ_set)`: three steps of the main thread until
 the fork, one unit for its move, and the forked thread.
 
-`main_adequacy` is the end-to-end statement (Rocq `main_adequacy`), from the adequacy theorem
+`main_adequacy` is the end-to-end statement, from the adequacy theorem
 `lwp_adequacy_temporal` in the closed world `ExGF`: HeapLang's ghost state is allocated with
 `heapState_init`, the state interpretation is HeapLang's and forked threads have the
 postcondition `True`. The guarantee `gMain` of the commitments `mainRes` is inferred
@@ -46,7 +46,6 @@ open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 /-! ## The program -/
 
 /-- `λ _, let x := init (); fork (set x); wait x; 42`. -/
-@[lantana_alias FlagFork.main]
 def main : Val :=
   hl_val(λ _,
     let x := v(&Flag.init) #();
@@ -67,7 +66,6 @@ section Spec
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 /-- The main proof. Besides returning, the main thread commits to creating a flag. -/
-@[lantana_alias FlagFork_main_spec]
 theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #()) ∗ thActive i ∗ thKids i {kr, kc} ∗
           thCarriers i {kr, kc} ∗ ([∗set] g ∈ ({kr, kc} : OblIds), Obl.fuel g 1 μ) ∗ ⌜kr ≠ kc⌝ ∗
@@ -204,7 +202,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   · ipureintro
     trivial
 
-/-- The commitments of the main thread `i` and its resources (Rocq `Φ_P`). -/
+/-- The commitments of the main thread `i` and its resources. -/
 def mainRes (i : ThreadId) (μ : Measure) : IProp GF :=
   iprop(∃ kr kc : OblId, finallyI returnN kr 1 (exits v42 @ i) ∗
     finallyI flagN kc 1 iprop(∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) ∗
@@ -216,7 +214,6 @@ abbrev mainPost : ThreadId → Val → IProp GF := fun _ v => iprop(⌜v = v42�
 
 /-- From the main thread's token, its running handle, its empty set of children and its empty
 bill: its commitments, and its `lWP` from them. -/
-@[lantana_alias flag_fork.main_pre]
 theorem main_pre (i : ThreadId) :
     threadExpr (GF := GF) i [] hl(v(&main) #()) ⊢ thActive i -∗ thKids i ∅ -∗ thCarriers i ∅ -∗
       |={⊤}=>m ∃ μ : Measure, mainRes i μ ∗
@@ -283,24 +280,22 @@ section Guarantee
 variable {GF : BundledGFunctors}
 
 /-- The main thread `i` returns `42`, and a flag gets created that is `0` until it is `1`, and
-then `1` (Rocq `R_main`). -/
+then `1`. -/
 def rMain (i : ThreadId) : TrProp (Cfg Exp State) :=
   ◇ₜ TrProp.state (ThreadExprSat i [] (.val v42)) ∧ₜ ◇ₜ (∃ₜ x : Loc, isFlagTr x)
 
 /-- What the commitments guarantee: eventually the main thread has exited with `42`, and
-eventually a flag exists; the ghost names and the resources do not show (Rocq `G_main`). -/
+eventually a flag exists; the ghost names and the resources do not show. -/
 def gMain (i : ThreadId) : TrSpec Exp State GF :=
   ◇ₛ TrSpec.state (ThreadExprSat i [] (.val v42)) ∧ₛ ◇ₛ (∃ₛ x : Loc, flagTrSpec x) ∧ₛ
     TrSpec.true
 
-@[lantana_alias flag_fork.G_main_impl]
 theorem gMain_external_subset (i : ThreadId) : (gMain (GF := GF) i).external ⊆ rMain i := by
   intro τ ⟨hr, ⟨m, hm, ⟨x, hx⟩, hb⟩, _⟩
   exact ⟨hr, m, hm, ⟨x, Flag.flagTrSpec_external_subset x _ hx⟩, hb⟩
 
 variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
-@[lantana_alias flag_fork.guar_Φ_P]
 theorem guar_mainRes (i : ThreadId) (μ : Measure) :
     ⊢@{IProp GF} mainRes i μ ⊨ₜ gMain i := by
   unfold mainRes gMain
@@ -320,7 +315,6 @@ abbrev σ0 : State := ⟨∅⟩
 
 /-- In every fair behavior from the initial configuration, the main thread returns `42`, and a
 flag gets created that is `0` until it is `1`, and then `1`. -/
-@[lantana_alias flag_fork.main_adequacy]
 theorem main_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) : rMain 0 τ := by
   refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 (gMain 0) (rMain 0)
@@ -353,7 +347,6 @@ theorem main_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ) (hfair
 
 /-- Safety: in every fair behavior from the initial configuration, no thread is ever
 stuck, and once the main thread has returned, its value is `42`. -/
-@[lantana_alias flag_fork.main_safety_adequacy]
 theorem main_safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     safetyIris 0 (fun _ v => v = v42) τ := by
@@ -382,7 +375,6 @@ theorem main_safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
   iexact Hwp
 
 /-- Liveness and safety together, over the same fair behaviors. -/
-@[lantana_alias flag_fork.main_liveness_safety]
 theorem main_liveness_safety (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     rMain 0 τ ∧ safetyIris 0 (fun _ v => v = v42) τ :=

@@ -11,7 +11,7 @@ public import Lantana
 A worker `work n` with `n` steps of work left, a killer and a reviver, over a boolean state "the
 worker is alive"; the worker is crashed while the state is `false` (`instCrash`). The closed
 world `CrashGF`, the state interpretation `crashInterp` and the state fact `doneOrCrashed`.
-See `docs/adequacy.md`, §7.
+See `docs/adequacy.md`, §6.
 -/
 
 @[expose] public noncomputable section

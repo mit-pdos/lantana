@@ -11,7 +11,6 @@ public import Lantana.Trace.TemporalFormula
 The check `reg_check`, which marks the registry and certifies every registered formula, and the
 loops `always_run` and `until_run`, which read a registered `alwaysI` or `untilI` off a run for
 any system with the one-step property. See `docs/adequacy.md`, §3.
-Rocq: `lantana/trace/temporal_formula_run.v`.
 -/
 
 @[expose] public noncomputable section
@@ -52,7 +51,6 @@ theorem eventObl_assigned_discharged_le {v i' n n' : Nat} {Ω Ω' : Obligations}
 
 section Certification
 
-@[lantana_alias until_cert_assigned]
 theorem untilCert_assigned (k : OblId) (P R : IProp GF) (G₁ G₂ : TrSpec Expr State GF)
     (h : List (HistEntry Expr State)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
     (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
@@ -73,7 +71,6 @@ theorem untilCert_assigned (k : OblId) (P R : IProp GF) (G₁ G₂ : TrSpec Expr
     rw [hk] at hd
     cases hd
 
-@[lantana_alias until_cert_discharged]
 theorem untilCert_discharged (k : OblId) (P : IProp GF) (G₂ : TrSpec Expr State GF)
     (h : List (HistEntry Expr State)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
     (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
@@ -103,7 +100,6 @@ theorem untilCert_discharged (k : OblId) (P : IProp GF) (G₂ : TrSpec Expr Stat
     exact hn
 
 /-- The certificate of one registered entry, from its interpretation. -/
-@[lantana_alias cert_of_entry]
 theorem cert_of_entry (n : Nat) (e : RegEntry) (h : List (HistEntry Expr State)) (σ : State)
     (tp : ThreadPool Expr) (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) :
@@ -166,7 +162,6 @@ theorem cert_of_entry (n : Nat) (e : RegEntry) (h : List (HistEntry Expr State))
     iexact C
 
 /-- The certificates of all the registered entries. -/
-@[lantana_alias certify_entries]
 theorem certify_entries (n : Nat) (l : List (Nat × RegEntry)) (h : List (HistEntry Expr State))
     (σ : State) (tp : ThreadPool Expr) (g : List MEvent) (v : Nat) (Ω : Obligations)
     (W : Witnesses) (FW : FairWitMap (Idx × FairWitness)) :
@@ -200,7 +195,6 @@ theorem certify_entries (n : Nat) (l : List (Nat × RegEntry)) (h : List (HistEn
     · iexact Cs
 
 /-- The check at `n` appends the marker. -/
-@[lantana_alias reg_mark]
 theorem reg_mark (n : Nat) (l : List (Nat × RegEntry)) (h : List (HistEntry Expr State))
     (σ : State) (tp : ThreadPool Expr) :
     regAuth (GF := GF) l ⊢ regEntries (regEntryInterp (Expr := Expr) (State := State)) l -∗
@@ -226,7 +220,6 @@ theorem reg_mark (n : Nat) (l : List (Nat × RegEntry)) (h : List (HistEntry Exp
         itrivial
   · iexact Hlb
 
-@[lantana_alias bundle_intro]
 theorem bundle_intro (n : Nat) (l : List (Nat × RegEntry)) (hlast : l.getLast? = some (n, .mark)) :
     regLb (GF := GF) l ⊢ ([∗list] pe ∈ l, cert (Expr := Expr) (State := State) (GF := GF) n pe.2)
       -∗ bundle (Expr := Expr) (State := State) l n := by
@@ -241,7 +234,6 @@ theorem bundle_intro (n : Nat) (l : List (Nat × RegEntry)) (hlast : l.getLast? 
   · iexact Cs
 
 /-- The check at `n`: the bundle for `n`, and the registry state back. -/
-@[lantana_alias reg_check]
 theorem reg_check (n : Nat) (h : List (HistEntry Expr State)) (σ : State) (tp : ThreadPool Expr)
     (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) :
@@ -272,7 +264,6 @@ section Loops
 
 /-- The certificate of a registered always at a position `n` after its registration
 position `r`: from the bundle, or, at `r` itself, the allocation record. -/
-@[lantana_alias bundle_always_cert]
 theorem bundle_always_cert (l : List (Nat × RegEntry)) (n j r : Nat) (N : Namespace) (γ : GName)
     (G : TrSpec Expr State GF) (hrn : r ≤ n) :
     bundle (Expr := Expr) (State := State) l n ⊢ regIdx j r (.always N γ) -∗
@@ -296,7 +287,6 @@ theorem bundle_always_cert (l : List (Nat × RegEntry)) (n j r : Nat) (N : Names
     omega
 
 /-- The same for an until. -/
-@[lantana_alias bundle_until_cert]
 theorem bundle_until_cert (l : List (Nat × RegEntry)) (n j r : Nat) (N : Namespace) (k : OblId)
     (γP γQ : GName) (G₁ G₂ : TrSpec Expr State GF) (hrn : r ≤ n) :
     bundle (Expr := Expr) (State := State) l n ⊢ regIdx j r (.until N k γP γQ) -∗
@@ -346,7 +336,6 @@ theorem bundle_until_cert (l : List (Nat × RegEntry)) (n j r : Nat) (N : Namesp
 
 /-- One iteration of a loop, in the deferred shape: the certificate `C` from the bundle loses
 its later, and the step gives the system at `n + 1` and `c` later credits. -/
-@[lantana_alias sys_step_iter]
 theorem sysStep_iter (Sys : SysT Expr State GF) (c : Nat) (h : List (HistEntry Expr State))
     (n : Nat) (σ : State) (tp : ThreadPool Expr) (g : List MEvent) (v : Nat) (Ω : Obligations)
     (W : Witnesses) (FW : FairWitMap (Idx × FairWitness)) (τf : Nat → Cfg Expr State)
@@ -393,7 +382,6 @@ theorem sysStep_iter (Sys : SysT Expr State GF) (c : Nat) (h : List (HistEntry E
 /-! ### The always loop -/
 
 /-- A registered always, read off a run after its registration. -/
-@[lantana_alias always_run]
 theorem always_run (Sys : SysT Expr State GF) (N : Namespace) (γa : GName)
     (G : TrSpec Expr State GF) (j r : Nat) :
     sysStep Sys ⊢ regIdx j r (.always N γa) -∗ savedTrI γa G.internal -∗
@@ -434,7 +422,6 @@ theorem always_run (Sys : SysT Expr State GF) (N : Namespace) (γa : GName)
 /-! ### The until loop -/
 
 /-- With the record of the right reading at hand, one iteration proves the until at once. -/
-@[lantana_alias until_run_discharged]
 theorem until_run_discharged (Sys : SysT Expr State GF) (fP : TrIProp Expr State GF)
     (G₂ : TrSpec Expr State GF) (a : Fuel) (h : List (HistEntry Expr State)) (n : Nat)
     (σ : State) (tp : ThreadPool Expr) (g : List MEvent) (v : Nat) (Ω : Obligations)
@@ -469,7 +456,6 @@ theorem until_run_discharged (Sys : SysT Expr State GF) (fP : TrIProp Expr State
 
 /-- A registered until whose obligation is assigned at `n`, read off a run after its
 registration, with the rank of the obligation's measure at `n`. -/
-@[lantana_alias until_run]
 theorem until_run (Sys : SysT Expr State GF) (N : Namespace) (k : OblId) (γP γQ : GName)
     (j r : Nat) (P : IProp GF) (G₁ G₂ : TrSpec Expr State GF) :
     sysStep Sys ⊢ regIdx j r (.until N k γP γQ) -∗ savedTrI γP G₁.internal -∗

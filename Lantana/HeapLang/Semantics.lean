@@ -20,17 +20,17 @@ import Iris.Std.List
 
 /-! # HeapLang: semantics
 
-Evaluation contexts, the state, and the base step of Lantana's HeapLang (Rocq
-`lantana_heap_lang/lang.v`), a fork of Iris-Lean's `Iris.HeapLang.Semantics` for the syntax of
-`Lantana.HeapLang.Syntax`. Compared with Iris-Lean's: the context item `label t` and the base
+Evaluation contexts, the state, and the base step of Lantana's HeapLang, a fork of Iris-Lean's
+`Iris.HeapLang.Semantics` for the syntax of `Lantana.HeapLang.Syntax`. Compared with
+Iris-Lean's: the context item `label t` and the base
 steps `labelS`/`chooseNatS` are new, there are no prophecies (no `resolve` items, no
 `usedProphId` in the state), and the base step has no observations (the language instance of
 `Lantana.HeapLang.Instances` has `Obs := Empty`). As in Iris-Lean, the base step knows nothing
 about thread ids: `fork e` returns `e` as the one forked thread, which the pool appends (a
 thread id is a position in the pool).
 
-It also defines the state predicates that the atoms of temporal properties observe
-(Rocq `lang.v:411-418` and `temporal_laws.v:16`), over a state and the thread pool.
+It also defines the state predicates that the atoms of temporal properties observe, over a
+state and the thread pool.
 -/
 
 @[expose] public section
@@ -39,7 +39,6 @@ namespace Lantana.HeapLang
 open Iris.Std
 
 /-- Evaluation context items. Evaluation is right to left. -/
-@[lantana_alias heap_lang.ectx_item]
 inductive ECtxItem where
   | appL (v2 : Val)
   | appR (e1 : Exp)
@@ -70,13 +69,6 @@ inductive ECtxItem where
   | label (t : String)
   deriving Inhabited, Repr, DecidableEq
 
-attribute [lantana_alias heap_lang.LabelCtx] ECtxItem.label
-
-#lantana_ignore heap_lang.ResolveLCtx "Lantana's HeapLang has no prophecies."
-#lantana_ignore heap_lang.ResolveMCtx "Lantana's HeapLang has no prophecies."
-#lantana_ignore heap_lang.ResolveRCtx "Lantana's HeapLang has no prophecies."
-
-@[lantana_alias heap_lang.fill_item]
 def ECtxItem.fill (Ki : ECtxItem) (e : Exp) : Exp :=
   match Ki with
   | .appL v2        => .app e (.ofVal v2)
@@ -108,21 +100,10 @@ def ECtxItem.fill (Ki : ECtxItem) (e : Exp) : Exp :=
   | .label t        => .label t e
 
 /-- The state: a heap of `Option Val`s, where `none` marks a freed location. -/
-@[lantana_alias heap_lang.state]
 structure State where
   heap : Std.ExtTreeMap Loc (Option Val) compare
 
 instance : Inhabited State := ⟨⟨.empty⟩⟩
-
-attribute [lantana_alias heap_lang.state_inhabited] instInhabitedState
-
--- Rocq threads state updates through `state_upd_heap`; in Lean that role is played by
--- record-update syntax, as in `State.initHeap` below.
-#lantana_ignore heap_lang.state_upd_heap
-  "Lean updates the `State` record directly: `{ σ with heap := f σ.heap }`."
-#lantana_ignore heap_lang.state_upd_used_proph_id "Lantana's HeapLang has no prophecies."
-#lantana_ignore heap_lang.stateO
-  "Canonical Leibniz OFE on `state`; Lean uses `DiscreteO State`."
 
 /-! ### State predicates
 
@@ -130,33 +111,27 @@ The atoms of temporal properties: predicates on the state and the thread pool. -
 
 /-- The location `l` holds `v`. The fraction `dq` of the points-to plays no role; it is an
 argument so that the `StateFact` instance for `l ↦{dq} v` can be stated uniformly. -/
-@[lantana_alias heap_lang.pointsto_sat]
 def PointsToSat (l : Loc) (_dq : Iris.DFrac) (v : Val) (σ : State) (_tp : List Exp) : Prop :=
   σ.heap[l]? = some (some v)
 
 /-- Thread `i` runs `e` in the context `C` (innermost item first). The fold is `fill C e`
 (`threadExprSat_iff`). -/
-@[lantana_alias heap_lang.thread_expr_sat]
 def ThreadExprSat (i : Nat) (C : List ECtxItem) (e : Exp) (_σ : State) (tp : List Exp) :
     Prop :=
   tp[i]? = some (C.foldl (fun e Ki => Ki.fill e) e)
 
 /-- The location `l` has been freed. -/
-@[lantana_alias heap_lang.freed_sat]
 def FreedSat (l : Loc) (σ : State) (_tp : List Exp) : Prop :=
   σ.heap[l]? = some none
 
-@[lantana_alias heap_lang.un_op_eval]
 def UnOp.eval : UnOp → Val → Option Val
   | .neg,   .lit (.bool b) => some (.lit (.bool (!b)))
   | .neg,   .lit (.int n)  => some (.lit (.int (~~~n)))
   | .minus, .lit (.int n)  => some (.lit (.int (-n)))
   | _,      _              => none
 
-/-- Binary operations on two integer literals. `BinOp.eval` agrees with this on integers
-(`BinOp.eval_lit_int`); `.eq` is listed here because Rocq's `bin_op_eval_int` does, even though
-`BinOp.eval` routes equality through `Val.compareSafe`. -/
-@[lantana_alias heap_lang.bin_op_eval_int]
+/-- Binary operations on two integer literals, `.eq` included. `BinOp.eval` agrees with this on
+integers (`BinOp.eval_lit_int`), although it routes equality through `Val.compareSafe`. -/
 def BinOp.evalInt : BinOp → Int → Int → Option BaseLit
   | .plus,   n1, n2 => some (.int (n1 + n2))
   | .minus,  n1, n2 => some (.int (n1 - n2))
@@ -174,7 +149,6 @@ def BinOp.evalInt : BinOp → Int → Int → Option BaseLit
   | .offset, _,  _  => none -- Pointer arithmetic
 
 /-- Binary operations on two boolean literals; see `BinOp.eval_lit_bool`. -/
-@[lantana_alias heap_lang.bin_op_eval_bool]
 def BinOp.evalBool : BinOp → Bool → Bool → Option BaseLit
   | .and, b1, b2 => some (.bool (b1 && b2))
   | .or,  b1, b2 => some (.bool (b1 || b2))
@@ -184,14 +158,12 @@ def BinOp.evalBool : BinOp → Bool → Bool → Option BaseLit
 
 /-- Binary operations whose left argument is a location: pointer arithmetic and the comparison
 of two locations. See `BinOp.eval_lit_loc`. -/
-@[lantana_alias heap_lang.bin_op_eval_loc]
 def BinOp.evalLoc : BinOp → Loc → BaseLit → Option BaseLit
   | .offset, l1, .int off => some (.loc (l1 + off))
   | .le,     l1, .loc l2  => some (.bool (l1 ≤ l2))
   | .lt,     l1, .loc l2  => some (.bool (l1 < l2))
   | _,       _,  _        => none
 
-@[lantana_alias heap_lang.bin_op_eval]
 def BinOp.eval (op : BinOp) (v1 v2 : Val) : Option Val :=
   if op = .eq then
     if v1.compareSafe v2 then some (.lit (.bool (v1 == v2))) else none
@@ -211,8 +183,7 @@ theorem BinOp.eval_lit_bool (op : BinOp) (b1 b2 : Bool) :
     BinOp.eval op (.lit (.bool b1)) (.lit (.bool b2)) = (Val.lit <$> op.evalBool b1 b2) := by
   cases b1 <;> cases b2 <;> cases op <;> rfl
 
-/-- Unlike the integer and boolean cases, this one needs `op ≠ .eq`: Rocq's `bin_op_eval`
-dispatches `EqOp` before it ever reaches `bin_op_eval_loc`, and `BinOp.eval` likewise routes
+/-- Unlike the integer and boolean cases, this one needs `op ≠ .eq`: `BinOp.eval` routes
 equality of two locations through `Val.compareSafe`. -/
 theorem BinOp.eval_lit_loc (op : BinOp) (l : Loc) (lit : BaseLit) (hop : op ≠ .eq) :
     BinOp.eval op (.lit (.loc l)) (.lit lit) = (Val.lit <$> op.evalLoc l lit) := by
@@ -220,7 +191,6 @@ theorem BinOp.eval_lit_loc (op : BinOp) (l : Loc) (lit : BaseLit) (hop : op ≠ 
 
 abbrev HeapF := fun V => Std.ExtTreeMap Loc V compare
 
-@[lantana_alias heap_lang.state_init_heap]
 abbrev State.initHeap (σ : State) (l : Loc) (n : Int) (v : Option Val) : State :=
   { σ with heap := (List.range n.toNat).foldl
             (fun h (i : Nat) => Iris.Std.insert (M := HeapF) h (l + (i : Int)) v) σ.heap }
@@ -230,7 +200,6 @@ abbrev State.get? (σ : State) (l : Loc) : Option (Option Val) :=
 
 /-! ### Multi-cell allocation -/
 
-@[lantana_alias heap_lang.heap_array]
 def heapArray (l : Loc) (vs : List (Option Val)) : HeapF (Option Val) :=
   match vs with
   | .nil => ∅
@@ -242,7 +211,6 @@ abbrev allocCells (l : Loc) (n : Nat) (v : Option Val) : HeapF (Option Val) :=
 @[simp]
 theorem heapArray_nil {l : Loc} : heapArray l [] = (∅ : HeapF (Option Val)) := rfl
 
-@[lantana_alias heap_lang.heap_array_singleton]
 theorem heapArray_singleton {l : Loc} {v : Option Val} :
     heapArray l [v] = PartialMap.singleton l v := rfl
 
@@ -263,7 +231,6 @@ theorem heapArray_snoc {l : Loc} {vs : List (Option Val)} {v : Option Val} :
       simp only [Loc.add_n] at this
       omega
 
-@[lantana_alias heap_lang.heap_array_lookup]
 theorem get?_heapArray {l : Loc} {vs : List (Option Val)} {ow : Option Val} {k : Loc} :
     PartialMap.get? (M := HeapF) (heapArray l vs) k = some ow ↔
       ∃ j : Nat, k = l + (j : Int) ∧ vs[j]? = some ow := by
@@ -293,7 +260,6 @@ theorem get?_heapArray {l : Loc} {vs : List (Option Val)} {ow : Option Val} {k :
           simp only [Loc.add_n] at this
           omega
 
-@[lantana_alias heap_lang.heap_array_map_disjoint]
 theorem heapArray_disjoint {l : Loc} {vs : List (Option Val)} {m : HeapF (Option Val)}
     (hf : ∀ i : Int, 0 ≤ i → i < (vs.length : Int) →
       PartialMap.get? (M := HeapF) m (l + i) = none) :
@@ -392,9 +358,7 @@ theorem exists_fresh_block (m : HeapF (Option Val)) (n : Int) :
   simp only [Loc.add_n] at hle
   grind
 
-/-- Initializing a single cell is a plain insert. Rocq adds `h` on the right in
-`state_init_heap` to make this hold; here it falls out of the `foldl`. -/
-@[lantana_alias heap_lang.state_init_heap_singleton]
+/-- Initializing a single cell is a plain insert. -/
 theorem State.initHeap_singleton {σ : State} {l : Loc} {v : Option Val} :
     σ.initHeap l 1 v = { σ with heap := Iris.Std.insert (M := HeapF) σ.heap l v } := by
   simp [State.initHeap]
@@ -413,7 +377,6 @@ theorem State.initHeap_self {σ : State} {l : Loc} {v : Option Val}
 
 /-- The base step `BaseStep e σ e' σ' efs`: the redex `e` steps to `e'`, the state `σ` to `σ'`,
 forking the threads `efs`. -/
-@[lantana_alias heap_lang.base_step]
 inductive BaseStep : Exp → State → Exp → State → List Exp → Prop where
   | recS (f x : Binder) (e : Exp) (σ : State) :
       BaseStep (.rec_ f x e) σ (.ofVal (.rec_ f x e)) σ []
@@ -483,20 +446,8 @@ inductive BaseStep : Exp → State → Exp → State → List Exp → Prop where
   | chooseNatS (n : Nat) (σ : State) :
       BaseStep .chooseNat σ (.ofVal (.lit (.int n))) σ []
 
-attribute [lantana_alias heap_lang.LabelS] BaseStep.labelS
-attribute [lantana_alias heap_lang.ChooseNatS] BaseStep.chooseNatS
-
-#lantana_ignore heap_lang.NewProphS "Lantana's HeapLang has no prophecies."
-#lantana_ignore heap_lang.ResolveS "Lantana's HeapLang has no prophecies."
-#lantana_ignore heap_lang.new_proph_id_fresh "Lantana's HeapLang has no prophecies."
-#lantana_ignore heap_lang.new_thread_id_fresh
-  "thread ids are positions in the pool: `forkS` needs no fresh id, the pool appends the thread"
-#lantana_ignore heap_lang.fork_thread_ids_disjoint
-  "thread ids are positions in the pool: forked threads are appended, so there are no fresh ids"
-
 /-- Allocation always has a step available: `Loc.fresh` picks a block that the heap does not
 use. -/
-@[lantana_alias heap_lang.alloc_fresh]
 theorem alloc_fresh (v : Val) (n : Int) (σ : State) (hn : 0 < n) :
     BaseStep (.allocN (.ofVal (.lit (.int n))) (.ofVal v)) σ
       (.ofVal (.lit (.loc (Loc.fresh σ.heap.keys))))

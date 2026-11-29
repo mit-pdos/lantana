@@ -6,10 +6,10 @@ module
 
 public import Lantana
 
-/-! Tests of the case studies that test the adequacy theorem: `cert_discharge.v` (the program,
-the end-to-end corollaries and their axioms), `nonstrict_move.v` (the loop and its run, the
-refutation of the non-strict move and its axioms) and `paradox.v` (the world, the run of the two
-loops, the refutation of the no-credit rule and its axioms). -/
+/-! Tests of the case studies that test the adequacy theorem: `CertDischarge` (the program, the
+end-to-end corollaries and their axioms), `NonstrictMove` (the loop and its run, the refutation
+of the non-strict move and its axioms) and `Paradox` (the world, the run of the two loops, the
+refutation of the no-credit rule and its axioms). -/
 
 namespace LantanaTest.ExamplesAdequacy
 
@@ -25,15 +25,12 @@ example : CertDischarge.σ0.get? CertDischarge.x0 = some (some CertDischarge.v0)
   simp only [State.get?, Iris.Std.LawfulPartialMap.get?_insert]
   decide
 
-/-- The end-to-end statement of `cert_discharge.v`, liveness and safety. -/
+/-- The end-to-end statement of `CertDischarge`, liveness and safety. -/
 example (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hpos : τ.pos = 0) (hinit : τ.seq 0 = (CertDischarge.tp0, CertDischarge.σ0)) :
     CertDischarge.rMain CertDischarge.x0 CertDischarge.y0 τ ∧
       safetyIris 0 (fun _ v => v = hl_val(#())) τ :=
   CertDischarge.liveness_safety τ hbeh hfair hpos hinit
-
-set_option linter.deprecated false in
-example : @RocqLantana.cert_discharge_adequacy = @CertDischarge.adequacy := rfl
 
 /-! The end-to-end corollaries depend only on the standard axioms. -/
 
@@ -73,9 +70,6 @@ example (m : Nat) : TraceStep 0 (Paradox.loopRun.seq m) (Paradox.loopRun.seq (m 
 /-- The no-credit rule is refuted (a hypothesis of the theorem, not an axiom). -/
 example : ¬ ∀ [ModelGS Empty ExGF] [HeapGS ExGF], Paradox.LwpNoLc ExGF :=
   Paradox.no_lc_absurd
-
-set_option linter.deprecated false in
-example : @RocqLantana.loop_paradox = @Paradox.loop_paradox := rfl
 
 /--
 info: 'Lantana.Examples.Paradox.no_lc_absurd' depends on axioms:

@@ -9,15 +9,15 @@ public import Lantana.Trace.TemporalFormula
 
 /-! # Integers extended with `±∞`
 
-Rocq `examples/extended_int.v` (module `Int`): the integers extended with `-∞` and `+∞`, their
-representation as HeapLang values (a tag `0`, `1`, `2` paired with `()` or the integer), the
-strict order `LtRel`, and the program `lt` that compares two representations, with its
-specification `lwp_lt`: from `100` units of fuel of the bill of the calling thread (as in
-Rocq; the comparison takes at most `18` pure steps), `lt` returns whether `LtRel` holds.
+The integers extended with `-∞` and `+∞`, their representation as HeapLang values (a tag `0`,
+`1`, `2` paired with `()` or the integer), the strict order `LtRel`, and the program `lt` that
+compares two representations, with its specification `lwp_lt`: from `100` units of fuel of the
+bill of the calling thread (the comparison takes at most `18` pure steps), `lt` returns whether
+`LtRel` holds.
 
-The type is `ExtInt` (Rocq `Int.t`; `Int` is Lean's), with the coercion from `Int` and the
-scoped notations `-∞`, `+∞`. The proof goes by cases on the two arguments, with the result
-computed by `ltb`, the order as a Boolean by cases (`decide_ltRel`).
+The type is `ExtInt`, with the coercion from `Int` and the scoped notations `-∞`, `+∞`. The proof
+goes by cases on the two arguments, with the result computed by `ltb`, the order as a Boolean by
+cases (`decide_ltRel`).
 
 Everything here is proved.
 -/
@@ -31,16 +31,11 @@ open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language
 /-! ## The extended integers -/
 
 /-- Integers extended with `±∞`. -/
-@[lantana_alias Int.t]
 inductive ExtInt where
   | negInf
   | fin (z : Int)
   | posInf
 deriving DecidableEq, Inhabited, Repr
-
-#lantana_ignore Int.NegInf "`ExtInt.negInf`."
-#lantana_ignore Int.Fin "`ExtInt.fin`."
-#lantana_ignore Int.PosInf "`ExtInt.posInf`."
 
 instance : Coe Int ExtInt := ⟨ExtInt.fin⟩
 
@@ -52,14 +47,12 @@ scoped notation "+∞" => ExtInt.posInf
 namespace ExtInt
 
 /-- The representation as a value: a tag, and the integer for a finite one. -/
-@[lantana_alias Int.into_val]
 def intoVal : ExtInt → Val
   | negInf => hl_val((#0, #()))
   | fin z => hl_val((#1, #z))
   | posInf => hl_val((#2, #()))
 
 /-- The strict order. -/
-@[lantana_alias Int.lt_rel]
 def LtRel : ExtInt → ExtInt → Prop
   | negInf, negInf => False
   | negInf, _ => True
@@ -68,7 +61,6 @@ def LtRel : ExtInt → ExtInt → Prop
   | fin _, posInf => True
   | posInf, _ => False
 
-@[lantana_alias Int.lt_rel_dec]
 instance ltRel_dec : (x y : ExtInt) → Decidable (LtRel x y)
   | negInf, negInf => inferInstanceAs (Decidable False)
   | negInf, fin _ => inferInstanceAs (Decidable True)
@@ -100,7 +92,6 @@ open ExtInt
 /-! ## The comparison -/
 
 /-- Compare the tags, then the integers of two finite ones. -/
-@[lantana_alias Int.lt]
 def lt : Val :=
   hl_val(λ a b,
     let ta := fst(a);
@@ -113,11 +104,7 @@ def lt : Val :=
 section Proof
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
-#lantana_ignore Int.post_wp "A tactic; `lwp_step` closes each pure step."
-#lantana_ignore Int.lwp_pures "A tactic; `HeapLang.lwp_pures`."
-
 /-- `lt` returns whether `LtRel` holds. -/
-@[lantana_alias Int.lwp_lt]
 theorem lwp_lt : ∃ μ : Measure, ∀ (x y : ExtInt) (i : ThreadId) (G : OblIds) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&lt) v(&(intoVal x)) v(&(intoVal y))) ∗ thCarriers i G ∗
           Obl.fuels G μ }}}

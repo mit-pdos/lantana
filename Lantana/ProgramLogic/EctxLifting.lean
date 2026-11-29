@@ -16,7 +16,7 @@ public import Lantana.ProgramLogic.Lifting
 
 The lifting lemmas of `Lantana.ProgramLogic.Lifting` with base steps and base reducibility, for
 an Iris-Lean `EctxLanguage`.  After Iris-Lean's `Iris.ProgramLogic.EctxLifting`; see
-`docs/program-logic.md`, §3.  Rocq: `lantana/program_logic/ectx_lifting.v`.
+`docs/program-logic.md`, §3.
 -/
 
 @[expose] public noncomputable section
@@ -44,7 +44,6 @@ theorem lwp_bind_fill (K : Ectx) :
   lwp_bind (Expr := Expr) K
 
 /-- A step of a base redex that grants nothing, over the state interpretation. -/
-@[lantana_alias lwp_lift_base_step]
 theorem lwp_lift_base_step (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) :
     (∀ (K : Ectx) (σ₁ : State) (tp : ThreadPool Expr), ⌜tp[i]? = some (fill K e₁)⌝ →
       stateInterp σ₁ tp ={E,∅}=∗
@@ -81,7 +80,6 @@ theorem lwp_lift_base_step (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁
   iapply H $$ %obs %e₂ %σ₂ %efs
     %(EctxLanguage.baseStep_of_primStep_of_baseStep_reducible hred hstep)
 
-@[lantana_alias lwp_lift_base_stuck]
 theorem lwp_lift_base_stuck (he : toVal e = none) (hsub : EctxLanguage.SubredexesAreValues e) :
     (∀ (K : Ectx) (σ : State) (tp : ThreadPool Expr), ⌜tp[i]? = some (fill K e)⌝ →
       stateInterp σ tp ={E,∅}=∗ ⌜BaseStep.Stuck (e, σ)⌝)
@@ -94,7 +92,6 @@ theorem lwp_lift_base_stuck (he : toVal e = none) (hsub : EctxLanguage.Subredexe
   ipureintro
   exact EctxLanguage.primStep_stuck_of_baseStep_stuck hstuck hsub
 
-@[lantana_alias lwp_lift_pure_base_stuck]
 theorem lwp_lift_pure_base_stuck (he : toVal e = none) (hsub : EctxLanguage.SubredexesAreValues e)
     (hstuck : ∀ σ, BaseStep.Stuck (e, σ)) : iprop(True) ⊢ lWP e @ i; E ?{{ Φ }} := by
   iintro -
@@ -106,7 +103,6 @@ theorem lwp_lift_pure_base_stuck (he : toVal e = none) (hsub : EctxLanguage.Subr
   exact hstuck σ
 
 /-- An atomic step of a base redex that grants nothing: the thread reaches a value. -/
-@[lantana_alias lwp_lift_atomic_base_step]
 theorem lwp_lift_atomic_base_step (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) :
     (∀ (K : Ectx) (σ₁ : State) (tp : ThreadPool Expr), ⌜tp[i]? = some (fill K e₁)⌝ →
       stateInterp σ₁ tp ={E₁,E₂}=∗
@@ -144,7 +140,6 @@ theorem lwp_lift_atomic_base_step (he : toVal e₁ = none) (hkeep : KeepsCrashed
     %(EctxLanguage.baseStep_of_primStep_of_baseStep_reducible hred hstep)
 
 /-- An atomic step of a base redex that forks no thread and grants nothing. -/
-@[lantana_alias lwp_lift_atomic_base_step_no_fork]
 theorem lwp_lift_atomic_base_step_no_fork (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) :
     (∀ (K : Ectx) (σ₁ : State) (tp : ThreadPool Expr), ⌜tp[i]? = some (fill K e₁)⌝ →
       stateInterp σ₁ tp ={E₁,E₂}=∗
@@ -195,7 +190,6 @@ theorem lwp_lift_atomic_base_step_no_fork (he : toVal e₁ = none) (hkeep : Keep
   · iempintro
 
 /-- A pure deterministic base step that forks no thread and grants nothing. -/
-@[lantana_alias lwp_lift_pure_det_base_step_no_fork]
 theorem lwp_lift_pure_det_base_step_no_fork [Inhabited State] {ς : ThreadId → Expr → IProp GF}
     [PureExecSI ς i] (E' : CoPset) {e₂ : Expr} (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁)
     (hng : NeverGranted (Idx := Idx) i e₁) (hsafe : ∀ σ₁, BaseStep.Reducible (e₁, σ₁))

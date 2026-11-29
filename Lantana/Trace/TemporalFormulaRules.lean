@@ -12,7 +12,6 @@ Access (with the instances for `iinv`), allocation, discharge and fractions, for
 canonical readings; the discharge of untils with their invariants open, one or a forest
 (`untilIGuar_discharge_opened_forest`); the guarantees `guar_alwaysI`, `guar_untilI`,
 `guar_untilIDone`; the instances of `GuarOf`. See `docs/adequacy.md`, §3 and §4.
-Rocq: `lantana/trace/temporal_formula_rules.v`.
 -/
 
 @[expose] public noncomputable section
@@ -36,30 +35,25 @@ variable {E : CoPset} {N : Namespace} {k : OblId} {q : Qp} {P Q : IProp GF}
 
 /-! ## Always -/
 
-@[lantana_alias alwaysI_guar_acc]
 theorem alwaysIGuar_acc {G : TrSpec Expr State GF} (hN : ↑N ⊆ E) :
     alwaysIGuar N P G ⊢ |={E, E \ ↑N}=> ▷ P ∗ (▷ P ={E \ ↑N, E}=∗ True) :=
   (alwaysIGuar_inv N P G).trans (wand_entails (inv_acc hN))
 
-@[lantana_alias alwaysI_as_acc]
 theorem alwaysIAs_acc {V : IProp GF} (hN : ↑N ⊆ E) :
     alwaysIAs (Expr := Expr) (State := State) N P V ⊢
       |={E, E \ ↑N}=> ▷ P ∗ (▷ P ={E \ ↑N, E}=∗ True) := by
   rw [alwaysIAs_eq]; exact alwaysIGuar_acc hN
 
-@[lantana_alias alwaysI_acc]
 theorem alwaysI_acc (hN : ↑N ⊆ E) :
     alwaysI N P ⊢ |={E, E \ ↑N}=> ▷ P ∗ (▷ P ={E \ ↑N, E}=∗ True) := by
   rw [alwaysI_eq]; exact alwaysIGuar_acc hN
 
 /-! ### Proof-mode integration: `iinv` opens the always formulas like invariants -/
 
-@[lantana_alias into_inv_alwaysI_guar]
 instance intoInv_alwaysIGuar (N : Namespace) (P : IProp GF) (G : TrSpec Expr State GF) :
     IntoInv (alwaysIGuar N P G) N := {}
 
 set_option synthInstance.checkSynthOrder false in
-@[lantana_alias into_acc_alwaysI_guar]
 instance intoAcc_alwaysIGuar (N : Namespace) (P : IProp GF) (G : TrSpec Expr State GF) E :
     IntoAcc (X := Unit) (alwaysIGuar N P G) (↑N ⊆ E) iprop(True) (fupd E (E \ ↑N))
       (fupd (E \ ↑N) E) (fun _ => iprop(▷ P)) (fun _ => iprop(▷ P)) (fun _ => none) where
@@ -75,12 +69,10 @@ instance intoAcc_alwaysIGuar (N : Namespace) (P : IProp GF) (G : TrSpec Expr Sta
       iapply (BIFUpdate.mono true_emp.mp)
       iapply Hclose $$ HP
 
-@[lantana_alias into_inv_alwaysI_as]
 instance intoInv_alwaysIAs (N : Namespace) (P V : IProp GF) :
     IntoInv (alwaysIAs (Expr := Expr) (State := State) N P V) N := {}
 
 set_option synthInstance.checkSynthOrder false in
-@[lantana_alias into_acc_alwaysI_as]
 instance intoAcc_alwaysIAs (N : Namespace) (P V : IProp GF) E :
     IntoAcc (X := Unit) (alwaysIAs (Expr := Expr) (State := State) N P V) (↑N ⊆ E) iprop(True)
       (fupd E (E \ ↑N)) (fupd (E \ ↑N) E) (fun _ => iprop(▷ P)) (fun _ => iprop(▷ P))
@@ -89,12 +81,10 @@ instance intoAcc_alwaysIAs (N : Namespace) (P V : IProp GF) E :
     rw [alwaysIAs_eq]
     exact (intoAcc_alwaysIGuar N P _ E).into_acc
 
-@[lantana_alias into_inv_alwaysI]
 instance intoInv_alwaysI (N : Namespace) (P : IProp GF) :
     IntoInv (alwaysI (Expr := Expr) (State := State) N P) N := {}
 
 set_option synthInstance.checkSynthOrder false in
-@[lantana_alias into_acc_alwaysI]
 instance intoAcc_alwaysI (N : Namespace) (P : IProp GF) E :
     IntoAcc (X := Unit) (alwaysI (Expr := Expr) (State := State) N P) (↑N ⊆ E) iprop(True)
       (fupd E (E \ ↑N)) (fupd (E \ ↑N) E) (fun _ => iprop(▷ P)) (fun _ => iprop(▷ P))
@@ -106,7 +96,6 @@ instance intoAcc_alwaysI (N : Namespace) (P : IProp GF) E :
 /-! ### Registration and allocation -/
 
 /-- Registering an existing invariant, with a later-guarded guarantee of its content. -/
-@[lantana_alias alwaysI_register_guar]
 theorem alwaysIGuar_register {G : TrSpec Expr State GF} (hN : ↑N ⊆ E) :
     inv N P ⊢ ▷ (P ⊨ₜ G) -∗ |={E}=>m alwaysIGuar N P G := by
   rw [alwaysIGuar_unfold]
@@ -141,7 +130,6 @@ theorem alwaysIGuar_register {G : TrSpec Expr State GF} (hN : ↑N ⊆ E) :
   iexact C
 
 /-- Registering an existing invariant, read as a consequence `V` of its content. -/
-@[lantana_alias alwaysI_register]
 theorem alwaysI_register {V : IProp GF} (hN : ↑N ⊆ E) :
     inv N P ⊢ □ (P -∗ V) -∗ |={E}=>m alwaysIAs (Expr := Expr) (State := State) N P V := by
   rw [alwaysIAs_eq]
@@ -151,7 +139,6 @@ theorem alwaysI_register {V : IProp GF} (hN : ↑N ⊆ E) :
   iapply guar_mono $$ HPV
   iapply guar_canon
 
-@[lantana_alias alwaysI_alloc_guar]
 theorem alwaysIGuar_alloc {G : TrSpec Expr State GF} :
     ▷ (P ⊨ₜ G) ⊢ ▷ P -∗ |={E}=>m alwaysIGuar N P G := by
   rw [alwaysIGuar_unfold]
@@ -181,7 +168,6 @@ theorem alwaysIGuar_alloc {G : TrSpec Expr State GF} :
   iframe Hj HE Hγ Hinv HG
   iexact C
 
-@[lantana_alias alwaysI_alloc]
 theorem alwaysI_alloc : ▷ P ⊢ |={E}=>m alwaysI N P := by
   rw [alwaysI_eq]
   iintro HP
@@ -192,7 +178,6 @@ theorem alwaysI_alloc : ▷ P ⊢ |={E}=>m alwaysI N P := by
 /-! ### Guarantees -/
 
 /-- A registered always guarantees the always of its reading. -/
-@[lantana_alias guar_alwaysI_guar]
 theorem guar_alwaysIGuar {G : TrSpec Expr State GF} :
     ⊢@{IProp GF} alwaysIGuar N P G ⊨ₜ □ₛ G := by
   iapply guar_intro
@@ -224,22 +209,18 @@ theorem guar_alwaysIGuar {G : TrSpec Expr State GF} :
   · iapply always_run Sys N γa G j r $$ ST Hj Hγ %h' %(n + 1) %σ' %tp' %g %v %Ω' %W' %FW %τf %sched
       %γ %δ %⟨by omega, hsch, hfs, hδ, hlb, hFlb, hht⟩ HS
 
-@[lantana_alias guar_alwaysI_as]
 theorem guar_alwaysIAs {V : IProp GF} :
     ⊢@{IProp GF} alwaysIAs (Expr := Expr) (State := State) N P V ⊨ₜ □ₛ TrSpec.canon V := by
   rw [alwaysIAs_eq]; exact guar_alwaysIGuar
 
-@[lantana_alias guar_alwaysI]
 theorem guar_alwaysI : ⊢@{IProp GF} alwaysI N P ⊨ₜ □ₛ TrSpec.canon P := by
   rw [alwaysI_eq]; exact guar_alwaysIGuar
 
-@[lantana_alias guar_alwaysI_as_valid]
 theorem guar_alwaysIAs_valid {V : IProp GF} {G : TrSpec Expr State GF} (hG : ⊢ V ⊨ₜ G) :
     ⊢@{IProp GF} alwaysIAs (Expr := Expr) (State := State) N P V ⊨ₜ □ₛ G :=
   guar_alwaysIAs.trans (guar_weaken (TrSpec.always_mono
     (@TrSpec.canon_le _ _ _ _ _ _ _ _ instM instT _ _ _ _ hG)))
 
-@[lantana_alias guar_alwaysI_valid]
 theorem guar_alwaysI_valid {G : TrSpec Expr State GF} (hG : ⊢ P ⊨ₜ G) :
     ⊢@{IProp GF} alwaysI N P ⊨ₜ □ₛ G :=
   guar_alwaysI.trans (guar_weaken (TrSpec.always_mono
@@ -249,13 +230,11 @@ theorem guar_alwaysI_valid {G : TrSpec Expr State GF} (hG : ⊢ P ⊨ₜ G) :
 
 /-! ### Fractions -/
 
-@[lantana_alias untilI_guar_frac_split]
 theorem untilIGuar_frac_split {G₁ G₂ : TrSpec Expr State GF} {q₁ q₂ : Qp} (h : q = q₁ + q₂) :
     untilIGuar N k q P Q G₁ G₂ ⊢ untilIGuar N k q₁ P Q G₁ G₂ ∗ untilIGuar N k q₂ P Q G₁ G₂ := by
   subst h
   exact ((untilIGuar_fractional N k P Q G₁ G₂).fractional q₁ q₂).mp
 
-@[lantana_alias untilI_guar_frac_add]
 theorem untilIGuar_frac_add {G₁ G₂ G₁' G₂' : TrSpec Expr State GF} {q₁ q₂ : Qp}
     {P' Q' : IProp GF} (h : q = q₁ + q₂) :
     untilIGuar N k q₁ P Q G₁ G₂ ⊢ untilIGuar N k q₂ P' Q' G₁' G₂' -∗
@@ -267,12 +246,10 @@ theorem untilIGuar_frac_add {G₁ G₂ G₁' G₂' : TrSpec Expr State GF} {q₁
   iframe A₁ A₂
   iexact U
 
-@[lantana_alias untilI_frac_split]
 theorem untilI_frac_split {q₁ q₂ : Qp} (h : q = q₁ + q₂) :
     untilI N k q P Q ⊢ untilI N k q₁ P Q ∗ untilI N k q₂ P Q := by
   simp only [untilI_eq]; exact untilIGuar_frac_split h
 
-@[lantana_alias untilI_frac_add]
 theorem untilI_frac_add {q₁ q₂ : Qp} {P' Q' : IProp GF} (h : q = q₁ + q₂) :
     untilI N k q₁ P Q ⊢ untilI N k q₂ P' Q' -∗ untilI N k q P Q := by
   simp only [untilI_eq]; exact untilIGuar_frac_add h
@@ -281,7 +258,6 @@ theorem untilI_frac_add {q₁ q₂ : Qp} {P' Q' : IProp GF} (h : q = q₁ + q₂
 
 /-- An until on the obligation `k`, held in full, registered with later-guarded guarantees of
 its formulas. -/
-@[lantana_alias untilI_guar_init]
 theorem untilIGuar_init {G₁ G₂ : TrSpec Expr State GF} :
     Obl.assigned k 1 ⊢ ▷ (P ⊨ₜ G₁) -∗ ▷ (Q ⊨ₜ G₂) -∗ ▷ P -∗
       |={E}=>m untilIGuar N k 1 P Q G₁ G₂ := by
@@ -321,7 +297,6 @@ theorem untilIGuar_init {G₁ G₂ : TrSpec Expr State GF} :
   iframe Hj HE HγP HγQ OI HG₁ HG₂ EA
   iexact C
 
-@[lantana_alias untilI_init]
 theorem untilI_init : Obl.assigned k 1 ⊢ ▷ P -∗ |={E}=>m untilI N k 1 P Q := by
   rw [untilI_eq]
   iintro Oa HP
@@ -333,7 +308,6 @@ theorem untilI_init : Obl.assigned k 1 ⊢ ▷ P -∗ |={E}=>m untilI N k 1 P Q 
 
 /-- The obligation and the until at once: `k` is a new child of `p`, added to the bill of `p`,
 and the formulas are chosen once `k` is known. -/
-@[lantana_alias untilI_guar_alloc]
 theorem untilIGuar_alloc (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
     Par.le (GF := GF) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗
       |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
@@ -355,7 +329,6 @@ theorem untilIGuar_alloc (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure
 
 /-- Allocation: a new obligation below `p`, added to the bill of `p`, with its fuel and
 witness, and the right to turn it into an until with any formulas. -/
-@[lantana_alias untilI_alloc]
 theorem untilI_alloc (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
     Par.le (GF := GF) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗
       |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
@@ -378,7 +351,6 @@ theorem untilI_alloc (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
 
 /-- A done until from a fresh obligation: `k`, a childless child of `p`, is discharged at once
 with `Q` at hand. -/
-@[lantana_alias untilI_done_guar_init]
 theorem untilIDoneGuar_init {G₂ : TrSpec Expr State GF} (p : Parent) (K : OblIds) (hk : k ∈ K) :
     Obl.assigned k 1 ⊢ Par.kids p K -∗ oblKids k ∅ -∗ ▷ (Q ⊨ₜ G₂) -∗ Q -∗
       |={E}=>m untilIDoneGuar k Q G₂ ∗ Par.kids p (K.erase k) := by
@@ -391,7 +363,6 @@ theorem untilIDoneGuar_init {G₂ : TrSpec Expr State GF} (p : Parent) (K : OblI
   · iexact D
   · iexact HG₂
 
-@[lantana_alias untilI_done_init]
 theorem untilIDone_init (p : Parent) (K : OblIds) (hk : k ∈ K) :
     Obl.assigned k 1 ⊢ Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
       |={E}=>m untilIDone k Q ∗ Par.kids p (K.erase k) := by
@@ -401,19 +372,16 @@ theorem untilIDone_init (p : Parent) (K : OblIds) (hk : k ∈ K) :
   inext
   iapply guar_canon
 
-@[lantana_alias untilI_done_guar_elim]
 theorem untilIDoneGuar_elim {G₂ : TrSpec Expr State GF} :
     untilIDoneGuar k Q G₂ ⊢ Q ∗ Obl.discharged k := by
   rw [untilIDoneGuar_unfold]
   iintro ⟨HQ, D, -⟩
   iframe HQ D
 
-@[lantana_alias untilI_done_elim]
 theorem untilIDone_elim : untilIDone k Q ⊢ Q ∗ Obl.discharged k := by
   rw [untilIDone_eq]; exact untilIDoneGuar_elim
 
 /-- A done until guarantees the until of any left reading. -/
-@[lantana_alias guar_untilI_done_guar]
 theorem guar_untilIDoneGuar (G₁ G₂ : TrSpec Expr State GF) :
     ⊢@{IProp GF} untilIDoneGuar k Q G₂ ⊨ₜ (G₁ Uₛ G₂) := by
   iapply guar_intro
@@ -425,17 +393,14 @@ theorem guar_untilIDoneGuar (G₁ G₂ : TrSpec Expr State GF) :
   · iapply guar_until_now $$ HG₂
   · iframe HI MI HQ
 
-@[lantana_alias guar_untilI_done]
 theorem guar_untilIDone (G₁ : TrSpec Expr State GF) :
     ⊢@{IProp GF} untilIDone k Q ⊨ₜ (G₁ Uₛ TrSpec.canon Q) := by
   rw [untilIDone_eq]; exact guar_untilIDoneGuar G₁ _
 
-@[lantana_alias guar_untilI_done_finally]
 theorem guar_untilIDone_finally :
     ⊢@{IProp GF} untilIDone k Q ⊨ₜ ◇ₛ (TrSpec.canon (Expr := Expr) (State := State) Q) :=
   guar_untilIDone TrSpec.true
 
-@[lantana_alias guar_untilI_done_valid]
 theorem guar_untilIDone_valid (G₁ : TrSpec Expr State GF) {G₂ : TrSpec Expr State GF}
     (hG₂ : ⊢ Q ⊨ₜ G₂) : ⊢@{IProp GF} untilIDone k Q ⊨ₜ (G₁ Uₛ G₂) :=
   (guar_untilIDone G₁).trans
@@ -552,7 +517,6 @@ theorem finallyI_discharge_opened (E : CoPset) (p : Parent) (K : OblIds) (hk : k
   untilI_discharge_opened E p K hk
 
 /-- Discharge: `P` is taken out, and once `Q` holds the until becomes a done until. -/
-@[lantana_alias untilI_guar_discharge_done]
 theorem untilIGuar_discharge_done {G₁ G₂ : TrSpec Expr State GF} (hN : ↑N ⊆ E) :
     untilIGuar N k 1 P Q G₁ G₂ ⊢ |={E, E \ ↑N}=> ▷ (P ∗
       ∀ (p : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
@@ -580,7 +544,6 @@ theorem untilIGuar_discharge_done {G₁ G₂ : TrSpec Expr State GF} (hN : ↑N 
   · inext
     iexact HG₂
 
-@[lantana_alias untilI_discharge_done]
 theorem untilI_discharge_done (hN : ↑N ⊆ E) :
     untilI N k 1 P Q ⊢ |={E, E \ ↑N}=> ▷ (P ∗
       ∀ (p : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
@@ -588,7 +551,6 @@ theorem untilI_discharge_done (hN : ↑N ⊆ E) :
   rw [untilI_eq, untilIDone_eq]; exact untilIGuar_discharge_done hN
 
 /-- The same, with the done until taken apart. -/
-@[lantana_alias untilI_guar_discharge]
 theorem untilIGuar_discharge {G₁ G₂ : TrSpec Expr State GF} (hN : ↑N ⊆ E) :
     untilIGuar N k 1 P Q G₁ G₂ ⊢ |={E, E \ ↑N}=> ▷ (P ∗
       ∀ (p : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
@@ -609,7 +571,6 @@ theorem untilIGuar_discharge {G₁ G₂ : TrSpec Expr State GF} (hN : ↑N ⊆ E
   iframe HQ Kp Dk
 
 /-- Discharge: open the until, then discharge the leaf obligation `k` with `Q`. -/
-@[lantana_alias untilI_discharge]
 theorem untilI_discharge (hN : ↑N ⊆ E) :
     untilI N k 1 P Q ⊢ |={E, E \ ↑N}=> ▷ (P ∗
       ∀ (p : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
@@ -948,18 +909,15 @@ end Sets
 
 /-! ### Access -/
 
-@[lantana_alias untilI_guar_discharged_false]
 theorem untilIGuar_discharged_false {G₁ G₂ : TrSpec Expr State GF} :
     untilIGuar N k q P Q G₁ G₂ ⊢ Obl.discharged k -∗ False := by
   rw [untilIGuar_unfold]
   iintro ⟨Oa, -⟩ D
   iapply Obl.assigned_discharged_false k _ $$ Oa D
 
-@[lantana_alias untilI_discharged_false]
 theorem untilI_discharged_false : untilI N k q P Q ⊢ Obl.discharged k -∗ False := by
   rw [untilI_eq]; exact untilIGuar_discharged_false
 
-@[lantana_alias untilI_guar_acc]
 theorem untilIGuar_acc {G₁ G₂ : TrSpec Expr State GF} (hN : ↑N ⊆ E) :
     untilIGuar N k q P Q G₁ G₂ ⊢
       |={E, E \ ↑N}=> ▷ (P ∗ (▷ P ={E \ ↑N, E}=∗ untilIGuar N k q P Q G₁ G₂)) := by
@@ -982,14 +940,12 @@ theorem untilIGuar_acc {G₁ G₂ : TrSpec Expr State GF} (hN : ↑N ⊆ E) :
   iframe Oa
   iexact U
 
-@[lantana_alias untilI_acc]
 theorem untilI_acc (hN : ↑N ⊆ E) :
     untilI N k q P Q ⊢ |={E, E \ ↑N}=> ▷ (P ∗ (▷ P ={E \ ↑N, E}=∗ untilI N k q P Q)) := by
   rw [untilI_eq]; exact untilIGuar_acc hN
 
 /-- Discharge with the right formula at hand, using a later credit; the left formula, which the
 until held, is given back with the right one. -/
-@[lantana_alias untilI_guar_discharge_lc]
 theorem untilIGuar_discharge_lc {G₁ G₂ : TrSpec Expr State GF} (p : Parent) (K : OblIds)
     (hN : ↑N ⊆ E) (hk : k ∈ K) :
     £ₙ 1 ⊢ Par.kids p K -∗ oblKids k ∅ -∗ untilIGuar N k 1 P Q G₁ G₂ -∗ Q -∗
@@ -1004,7 +960,6 @@ theorem untilIGuar_discharge_lc {G₁ G₂ : TrSpec Expr State GF} (p : Parent) 
   imodintro
   iframe HP HQ Kp D
 
-@[lantana_alias finallyI_discharge]
 theorem finallyI_discharge (p : Parent) (K : OblIds) (hN : ↑N ⊆ E) (hk : k ∈ K) :
     £ₙ 1 ⊢ Par.kids p K -∗ oblKids k ∅ -∗ finallyI N k 1 Q -∗ Q -∗
       |={E}=>m Q ∗ Par.kids p (K.erase k) ∗ Obl.discharged k := by
@@ -1018,7 +973,6 @@ theorem finallyI_discharge (p : Parent) (K : OblIds) (hN : ↑N ⊆ E) (hk : k �
 /-! ### Guarantees -/
 
 /-- A registered until guarantees the until of its readings. -/
-@[lantana_alias guar_untilI_guar]
 theorem guar_untilIGuar {G₁ G₂ : TrSpec Expr State GF} :
     ⊢@{IProp GF} untilIGuar N k q P Q G₁ G₂ ⊨ₜ (G₁ Uₛ G₂) := by
   iapply guar_intro
@@ -1160,11 +1114,9 @@ theorem guar_untilIGuar {G₁ G₂ : TrSpec Expr State GF} :
     iapply record_elim G₂ $$ TQ' ST %⟨hsch, hfs, hδ, hlb, hFlb, hht⟩ B [HI' MI' Sy']
     iframe HI' MI' Sy'
 
-@[lantana_alias guar_untilI]
 theorem guar_untilI : ⊢@{IProp GF} untilI N k q P Q ⊨ₜ (TrSpec.canon P Uₛ TrSpec.canon Q) := by
   rw [untilI_eq]; exact guar_untilIGuar
 
-@[lantana_alias guar_untilI_valid]
 theorem guar_untilI_valid {G₁ G₂ : TrSpec Expr State GF} (hG₁ : ⊢ P ⊨ₜ G₁) (hG₂ : ⊢ Q ⊨ₜ G₂) :
     ⊢@{IProp GF} untilI N k q P Q ⊨ₜ (G₁ Uₛ G₂) :=
   guar_untilI.trans

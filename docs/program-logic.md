@@ -22,7 +22,7 @@ obligation model (the rounds, the nodes of crashed threads) is described in `doc
 Languages are Iris-Lean's (`Language`, `EctxLanguage`, `EctxItemLanguage`), used as they are.
 The program logic needs a `Language` and the evaluation contexts that it declares, an Iris-Lean
 `EvContext` (§2.1); it does not need an `EctxLanguage`.
-`Language.lean` records the Rocq declarations that Iris-Lean provides and adds four things.  A
+`Language.lean` adds four things to Iris-Lean's classes.  A
 language declares its crashed threads by the class `Crash`: whether the thread running an
 expression is crashed in a state, which is never the case for a value.
 `Stuckness.MaybeReducible s (e, σ)` is the reducibility that the stuckness `s` requires: a step for
@@ -36,7 +36,7 @@ it, which HeapLang uses to recover the context of a thread (§4).
 A configuration `Cfg Expr State` is a thread pool, `List Expr`, and a state; a thread id is a
 position in the pool.  A step of thread `i` (`ThreadStep i`) is Iris-Lean's `primStep` of its
 expression, with any observation: it replaces the expression and appends the forked threads,
-which so get fresh ids (Rocq's `fork_thread_ids` is not needed).  Entries are never removed
+which so get fresh ids.  Entries are never removed
 (`Cfg.isSome_mono`) and a value is never rewritten (`TraceStep.get?_of_val`).  A trace step
 `TraceStep i` is a step, or a stutter when the thread is a value (`ThreadDone`) or stuck
 (`ThreadStuck`): stuck executions are behaviors too, and adequacy shows that a verified program
@@ -110,9 +110,9 @@ is non-expansive, and a rewriting along the internal equality brings each case b
 The rules are those of a weakest precondition: the updates around `lWP` (`fupd_lwp`, `mupd_lwp`,
 `lwp_fupd`, `lwp_mupd`), monotonicity (`lwp_strong_mono_mupd`, from which the other forms
 follow), `lwp_bind` (§2.1), the atomic rule `lwp_atomic_mupd`, framing and the wands, and the
-later credits (`lwp_credit_later` for a transfinite credit `£ₒ 1`, `lwp_credit_laterN`).  Rocq's
-`sfmupd` is `mupd` in the Lean names, and there are no `Proper` instances, only a `NonExpansive`
-instance and dist lemmas.  The proof-mode instances, after Iris-Lean's `WeakestPre`, frame into
+later credits (`lwp_credit_later` for a transfinite credit `£ₒ 1`, `lwp_credit_laterN`).  There
+are no `Proper` instances, only a `NonExpansive` instance and dist lemmas.  The proof-mode
+instances, after Iris-Lean's `WeakestPre`, frame into
 the postcondition, eliminate fancy, basic and model updates in front of `lWP` (mask-changing ones
 in front of an atomic expression, with error messages for a wrong mask), and open accessors
 (`ElimAcc`).
@@ -137,9 +137,8 @@ holds the pools, and a language may hold the pool in its state interpretation.  
 where the expression is in the pool: `lwp.step` takes a pool with
 `tp[i]? = some (fill K e₁)`, and the pool after the step holds `fill K e₂`.  `lwp_bind K`
 composes the context of the step with `K` (`Language.Context.fillComp`), and adequacy takes the
-step at the empty context (`threadRun_step`, `Language.Context.fillEmpty`).  A Rocq language
-carries its type of contexts (`ctx`, `LanguageCtxMixin`); here the type is declared beside the
-`Language`, with Iris-Lean's class.
+step at the empty context (`threadRun_step`, `Language.Context.fillEmpty`).  The type of
+contexts is declared beside the `Language`, with Iris-Lean's class.
 
 **Every language has contexts to declare.**  The program logic needs a `Language` and an
 `EvContext`, not an `EctxLanguage`.
@@ -233,8 +232,8 @@ hypothesis `Language.Context (fill K)`.
 A pure step changes the expression of the thread, which the state interpretation may know:
 HeapLang's holds the pool, and the thread holds a token of its own expression.  The class
 `PureExecSI ς i` says that a pure step of thread `i` updates the token `ς i e` and the state
-interpretation together.  The pure lemmas take the safety condition `Stuckness.PureSafe`, Rocq's
-inline condition: reducible for `NotStuck`, not a value for `MaybeStuck`.
+interpretation together.  The pure lemmas take the safety condition `Stuckness.PureSafe`:
+reducible for `NotStuck`, not a value for `MaybeStuck`.
 `lwp_lift_pure_step_no_fork` and `lwp_lift_pure_det_step_no_fork` take one step, `lwp_pure_step`
 takes `n` steps paid one by one, and `lwp_pure_step_simple` pays for `n > 0` steps at once with
 `n` units of fuel of each obligation of the bill, and gives back `n` credits to each witness and
@@ -249,21 +248,19 @@ derives its evaluation contexts `EvContext Exp (List ECtxItem)` (lists of items,
 first), the `EctxLanguage` and the `Language`.  HeapLang has no observations (`Obs := Empty`):
 its base step ignores the observation argument, which can only be `[]` (`obs_eq_nil`).  No
 thread of HeapLang is ever crashed (`instCrash`, `HeapLang.not_crashed`), so its steps keep the
-statuses (`HeapLang.keepsCrashed`) and crashing is permanent (`HeapLang.staysCrashed`).  The
-fields of the instance are what Rocq states as separate lemmas and packages into
-`heap_lang_mixin`.
+statuses (`HeapLang.keepsCrashed`) and crashing is permanent (`HeapLang.staysCrashed`).
 
 The class instances are adapted from Iris-Lean's, for the labels and `chooseNat` of Lantana's
 HeapLang and without prophecies: `Atomic` for each operation on values (by
 `atomic_of_subredexes`), and `PureExec` for each pure base step (by `pureStep_of_baseStep`), with
 `instPureExecEqOp` tried before the generic `instPureExecBinOp`.  `atomic_of_baseStep_ofVal` is a
-theorem, not an instance, since `BaseStep` is not a class (Rocq has a `Hint Extern`).
+theorem, not an instance, since `BaseStep` is not a class.
 
 The ghost state `HeapGS` is the temporal layer and `HeapStateGS`: the heap, Iris-Lean's `genHeap`
 from locations to `Option Val`, and the thread-expression map, a ghost map from thread ids to
 expressions.  The state interpretation `stateInterp σ tp` holds the heap of `σ` and the map of
 the pool `tp`, so the map is the pool.  Points-to is `l ↦{dq} v` at `Option Val`: `l ↦ some v`
-holds a value, and a freed location is `l ↦{q} none` (Rocq's `freed l q`).  A new location comes
+holds a value, and a freed location is `l ↦{q} none`.  A new location comes
 with its meta token `metaToken l ⊤`, Iris-Lean's, from which ghost names can be attached to the
 location: `lwp_alloc` gives it with the points-to, and `Examples.heapState_init` gives those of
 the initial heap.
@@ -310,8 +307,8 @@ no witness; `tac_lwp_bind` focuses on a subexpression and moves its context into
 The redex is found by instance search.  `PureExecCtx φ n e e'` says that `e` reaches `e'` by `n`
 pure steps of its redex, under `φ`.  Its instances go down the context items of `e` in HeapLang's
 right-to-left evaluation order (into a left operand only once the right one is a value), and the
-redex itself comes from the `PureExec` instances of `Instances.lean` (`PureExecCtx.ofPureExec`);
-this replaces Rocq's `reshape_expr` and its search for `PureExec`.  `InCtx e' e K` finds the
+redex itself comes from the `PureExec` instances of `Instances.lean` (`PureExecCtx.ofPureExec`).
+`InCtx e' e K` finds the
 context `K` with `e = fill K e'` in the same way, for `tac_lwp_bind`.  The result of `PureExec`
 is an output of the search, so the generic `instPureExecUnOp` and `instPureExecBinOp`, which
 leave the result `v'` to their pure condition `op.eval v = some v'`, cannot serve; instances for
@@ -319,14 +316,14 @@ leave the result `v'` to their pure condition `op.eval v = some v'`, cannot serv
 
 The tactics that take the hypotheses by name:
 
-- `lwp_pure H` (Rocq's `lwp_pure`) applies `tac_lwp_pure` with the token `H`, proves `0 < n`,
+- `lwp_pure H` applies `tac_lwp_pure` with the token `H`, proves `0 < n`,
   tries the pure condition with `trivial` and `decide`, and leaves the premise of `tac_lwp_pure`,
   `∃ G m R o, (thCarriers i G ∗ Obl.fuels G (n + m) ∗ Wit.layers R) ∗ (thCarriers i G -∗
   Obl.fuels G m -∗ Wit.creds R -∗ £ₒ o -∗ threadExpr i C e' -∗ |={E}=>m lWP e' …)`.
 - `lwp_step H HG HF` applies `tac_lwp_step` with the token, the bill and its fuel, and
   introduces them again under their names; `with Hc : o` also introduces the later credits.
-- `lwp_bind e' H` (Rocq's `lwp_bind`) applies `tac_lwp_bind`.
-- `lwp_expr_simp` (Rocq's `lwp_expr_simpl`) computes the substitutions, the contexts and the
+- `lwp_bind e' H` applies `tac_lwp_bind`.
+- `lwp_expr_simp` computes the substitutions, the contexts and the
   negations of the goal, as needed after `lwp_pure` of a `rec` application or of `~#b`, or after
   `lwp_bind`.  It then writes the values back as `Exp.ofVal v` (`val_to_ofVal`), the form that
   the instances of `PureExecCtx`, `InCtx` and `Atomic` expect, so that the step tactics and the

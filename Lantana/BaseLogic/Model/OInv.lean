@@ -9,11 +9,10 @@ public import Lantana.BaseLogic.Model.OSat
 
 /-! # Invariants over the state of an obligation
 
-Rocq `lantana/base_logic/oinv.v`: an Iris invariant whose content depends on the state of an
-obligation `k`: `P` while `k` is assigned, `R` once it is discharged. The invariant holds a
-fraction `q` of the assignment, so that opening it with any other fraction pins the assigned
-state, and opening it with `OSat.discharged k` pins the discharged one. (Rocq's boolean flag
-and its third branch `Q` are dropped: `opreds.v` instantiates `Q := False`.)
+An Iris invariant whose content depends on the state of an obligation `k`: `P` while `k` is
+assigned, `R` once it is discharged. The invariant holds a fraction `q` of the assignment, so
+that opening it with any other fraction pins the assigned state, and opening it with
+`OSat.discharged k` pins the discharged one.
 -/
 
 @[expose] public noncomputable section
@@ -26,13 +25,11 @@ variable {GF : BundledGFunctors} [OSatGS GF] [InvGS GF]
 
 namespace OSat
 
-/-- The content of an obligation invariant (Rocq `oblG_variant`). -/
-@[lantana_alias oblG_variant]
+/-- The content of an obligation invariant. -/
 def variant (k : OblId) (q : Qp) (P R : IProp GF) : IProp GF :=
   iprop((assigned k q ∗ P) ∨ (discharged k ∗ R))
 
-/-- The invariant over the state of obligation `k` (Rocq `oblG_inv`). -/
-@[lantana_alias oblG_inv]
+/-- The invariant over the state of obligation `k`. -/
 def oinv (N : Namespace) (k : OblId) (q : Qp) (P R : IProp GF) : IProp GF :=
   Lantana.inv N (variant k q P R)
 
@@ -45,33 +42,26 @@ instance variant_timeless (k : OblId) (q : Qp) (P R : IProp GF) [Timeless P] [Ti
     Timeless (variant (GF := GF) k q P R) := by
   unfold variant; infer_instance
 
-@[lantana_alias oblG_inv_persistent]
 instance oinv_persistent (N : Namespace) (k : OblId) (q : Qp) (P R : IProp GF) :
     Persistent (oinv (GF := GF) N k q P R) := by
   unfold oinv; infer_instance
 
-@[lantana_alias oblG_inv_contractive_1]
 instance oinv_contractive_left (N : Namespace) (k : OblId) (q : Qp) (R : IProp GF) :
     OFE.Contractive (fun P => oinv (GF := GF) N k q P R) where
   distLater_dist h :=
     OFE.Contractive.distLater_dist (f := Lantana.inv N) fun m hm =>
       or_ne.ne (sep_ne.ne .rfl (h m hm)) .rfl
 
-@[lantana_alias oblG_inv_contractive_3]
 instance oinv_contractive_right (N : Namespace) (k : OblId) (q : Qp) (P : IProp GF) :
     OFE.Contractive (fun R => oinv (GF := GF) N k q P R) where
   distLater_dist h :=
     OFE.Contractive.distLater_dist (f := Lantana.inv N) fun m hm =>
       or_ne.ne .rfl (sep_ne.ne .rfl (h m hm))
 
-#lantana_ignore oblG_inv_contractive_2
-  "no boolean flag: the branch `Q` is dropped (`opreds.v` instantiates `Q := False`)"
-
 section Rules
 
 variable (E : CoPset) (N : Namespace) (k : OblId) (q : Qp) (P R : IProp GF)
 
-@[lantana_alias oblG_inv_acc]
 theorem oinv_acc (hN : ↑N ⊆ E) :
     oinv N k q P R ⊢@{IProp GF}
       |={E, E \ ↑N}=> ▷ variant k q P R ∗ (▷ variant k q P R ={E \ ↑N, E}=∗ True) := by
@@ -80,7 +70,6 @@ theorem oinv_acc (hN : ↑N ⊆ E) :
   iapply inv_acc hN $$ I
 
 /-- Opening with any fraction of the assignment pins the assigned branch. -/
-@[lantana_alias oblG_inv_acc_assigned]
 theorem oinv_acc_assigned (hN : ↑N ⊆ E) :
     oinv N k q P R ⊢@{IProp GF} |={E, E \ ↑N}=> ∀ q', assigned k q' -∗
       ▷ (assigned k q' ∗ assigned k q ∗ P) ∗ (▷ variant k q P R ={E \ ↑N, E}=∗ True) := by
@@ -96,7 +85,6 @@ theorem oinv_acc_assigned (hN : ↑N ⊆ E) :
     iapply assigned_discharged_false k q' $$ [$A $D]
 
 /-- Opening with the discharge pins the discharged branch. -/
-@[lantana_alias oblG_inv_acc_discharged]
 theorem oinv_acc_discharged (hN : ↑N ⊆ E) :
     oinv N k q P R ⊢@{IProp GF} |={E, E \ ↑N}=> discharged k -∗
       ▷ R ∗ (▷ variant k q P R ={E \ ↑N, E}=∗ True) := by
@@ -112,7 +100,6 @@ theorem oinv_acc_discharged (hN : ↑N ⊆ E) :
   · iexact HR
 
 /-- A persistent `R` can be read out of a discharged invariant across a step. -/
-@[lantana_alias oblG_inv_acc_discharged_persistent]
 theorem oinv_acc_discharged_persistent [Persistent R] (hN : ↑N ⊆ E) :
     oinv N k q P R ⊢@{IProp GF} discharged k ={E}[E \ ↑N]▷=∗ R := by
   iintro #I #D
@@ -131,7 +118,6 @@ theorem oinv_acc_discharged_persistent [Persistent R] (hN : ↑N ⊆ E) :
   · imodintro
     iexact HR
 
-@[lantana_alias oblG_inv_alloc_assigned_false]
 theorem oinv_alloc_assigned :
     ▷ (assigned k q ∗ P) ⊢@{IProp GF} |={E}=> oinv N k q P R := by
   unfold oinv
@@ -142,7 +128,6 @@ theorem oinv_alloc_assigned :
   ileft
   iexact H
 
-@[lantana_alias oblG_inv_alloc_discharged]
 theorem oinv_alloc_discharged :
     ▷ (discharged k ∗ R) ⊢@{IProp GF} |={E}=> oinv N k q P R := by
   unfold oinv
@@ -152,9 +137,6 @@ theorem oinv_alloc_discharged :
   iapply (variant_unfold k q P R).2
   iright
   iexact H
-
-#lantana_ignore oblG_inv_alloc_assigned_true
-  "no boolean flag: the branch `Q` is dropped (`opreds.v` instantiates `Q := False`)"
 
 end Rules
 

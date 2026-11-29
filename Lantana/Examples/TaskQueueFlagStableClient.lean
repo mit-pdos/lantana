@@ -9,19 +9,16 @@ public import Lantana.Examples.TaskQueueClient
 
 /-! # A client of the task queue over the stable flag
 
-Rocq `examples/task_queue_flag_stable_client.v`: a copy of `task_queue_client.v`
-(`Lantana.Examples.TaskQueueClient`) with the flag that stays set
+The client `Lantana.Examples.TaskQueueClient` with the flag that stays set
 (`Lantana.Examples.FlagStable`), whose stronger property the adequacy theorem exports. The
-program (`decrReentrant`, `main`, the same code as Rocq redefines it), the layers, the
-namespaces of the commitments, the initial configuration, the postcondition of the main
-thread, the trace property of the queue `rQueue` and the guarantee of an existing task queue
-are those of `TaskQueueClient`; the Rocq names carry the prefix
-`task_queue_flag_stable_client.`.
+program (`decrReentrant`, `main`), the layers, the namespaces of the commitments, the initial
+configuration, the postcondition of the main thread, the trace property of the queue `rQueue`
+and the guarantee of an existing task queue are those of `TaskQueueClient`.
 
 The proofs are `TaskQueueClient`'s, with the specifications of `FlagStable` (same statements,
 same measures). What changes is the guarantee of the flag: `taskQueueClient_adequacy` exports
 `isFlagTr x` of the stable flag (`0` until always `1`, or always `1`); in particular, once the
-flag is `1`, it stays `1` (`taskQueueClient_flag_stays`, Lean only).
+flag is `1`, it stays `1` (`taskQueueClient_flag_stays`).
 
 Everything here is proved; the end-to-end corollaries depend only on the standard axioms
 (checked in `LantanaTest.ExamplesQueue`).
@@ -42,10 +39,6 @@ open Lantana.Examples.TaskQueueClient (decrReentrant main vArg returnN flagN ℓ
   one_le_ℓf_succ mainPost rQueue guar_exists_taskQueue tp0 σ0)
 open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
-#lantana_ignore task_queue_flag_stable_client.decr_reentrant "`TaskQueueClient.decrReentrant`."
-#lantana_ignore task_queue_flag_stable_client.main "`TaskQueueClient.main`."
-#lantana_ignore task_queue_flag_stable_client.ℓq_cond "`TaskQueueClient.ℓq_cond`."
-
 /-! ## The specifications -/
 
 section Spec
@@ -53,23 +46,18 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Tick
   [FairChoices Idx]
   [QueueG GF]
 
-/-- The persistent part of the task's argument: the flag and the task queue (Rocq
-`is_decr_reentrant`). -/
-@[lantana_alias task_queue_flag_stable_client.is_decr_reentrant]
+/-- The persistent part of the task's argument: the flag and the task queue. -/
 def isDecrReentrant (arg : Val) (γ : QueueName) (k : OblId) : IProp GF :=
   iprop(∃ (ql : Val) (x : Loc) (n : Int), ⌜arg = vArg ql x n⌝ ∧ isFlag x k ℓf ∗
     isTaskQueue ql γ ℓq)
 
-@[lantana_alias task_queue_flag_stable_client.is_decr_reentrant_persistent]
 instance isDecrReentrant_persistent (arg : Val) (γ : QueueName) (k : OblId) :
     Persistent (isDecrReentrant (GF := GF) arg γ k) := by
   unfold isDecrReentrant; infer_instance
 
 /-- The reentrant task: with `n ≤ 0` it sets the flag, discharging its obligation `k`; else it
 puts itself back into the queue with `n - 1`, moving `k` into the queue at the price of one
-of its `n` units of fuel. By Löb induction: the specification itself is the task's
-(Rocq `decr_reentrant_spec`). -/
-@[lantana_alias task_queue_flag_stable_client.decr_reentrant_spec]
+of its `n` units of fuel. By Löb induction: the specification itself is the task's. -/
 theorem decrReentrant_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : OblIds)
     (p : Parent) (k : OblId) (K : OblIds) (γ : QueueName) (arg : Val) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&decrReentrant) v(&arg)) ∗ thKids i G ∗
@@ -209,9 +197,7 @@ abbrev flagAndQueue : IProp GF :=
 
 /-- The main proof, for a thread with no fair choice. Besides returning `1`, the main thread
 commits to creating a flag and a task queue (`kc`). The flag's obligation `k` is allocated in a
-container `g0` at the flag's layer, with fuel `ℵ` lowered to `n` once `n` is chosen (Rocq
-`main_spec`). -/
-@[lantana_alias task_queue_flag_stable_client.main_spec]
+container `g0` at the flag's layer, with fuel `ℵ` lowered to `n` once `n` is chosen. -/
 theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
     (∀ f : Idx, (FairChoices.choice f).thread ≠ i) →
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #()) ∗ thActive i ∗ thKids i {kl, kc} ∗
@@ -380,15 +366,14 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
   · ipureintro
     rfl
 
-/-- The commitments of the main thread `i` and its resources (Rocq `Φ_P`). -/
+/-- The commitments of the main thread `i` and its resources. -/
 def mainRes (i : ThreadId) (μ : Measure) : IProp GF :=
   iprop(∃ kl kc : OblId, finallyI returnN kl 1 (exits v1 @ i) ∗ finallyI flagN kc 1 flagAndQueue ∗
     (thActive i ∗ thKids i {kl, kc} ∗ thCarriers i {kl, kc} ∗ oblKids kl ∅ ∗ oblKids kc ∅ ∗
       ⌜kl ≠ kc⌝ ∗ [∗set] g ∈ ({kl, kc} : OblIds), Obl.fuel g ℓf.succ μ))
 
 /-- From the main thread's token, its running handle, and its empty node and bill: its
-commitments, and its `lWP` from them (Rocq `main_pre`). -/
-@[lantana_alias task_queue_flag_stable_client.main_pre]
+commitments, and its `lWP` from them. -/
 theorem main_pre (i : ThreadId) (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ i) :
     threadExpr (GF := GF) i [] hl(v(&main) #()) ⊢ thActive i -∗ thKids i ∅ -∗ thCarriers i ∅ -∗
       |={⊤}=>m ∃ μ : Measure, mainRes i μ ∗
@@ -450,16 +435,15 @@ section Guarantee
 variable {GF : BundledGFunctors}
 
 /-- The main thread `i` returns `1`, and a flag gets created that is `0` until it is `1` and
-then stays `1`; in particular, the task chain run by the worker sets it (Rocq `R_main`). -/
+then stays `1`; in particular, the task chain run by the worker sets it. -/
 def rMain (i : ThreadId) : TrProp (Cfg Exp State) :=
   ◇ₜ TrProp.state (ThreadExprSat i [] (.val v1)) ∧ₜ ◇ₜ (∃ₜ x : Loc, isFlagTr x)
 
-/-- What the commitments guarantee (Rocq `G_main`). -/
+/-- What the commitments guarantee. -/
 def gMain (i : ThreadId) : TrSpec Exp State GF :=
   ◇ₛ TrSpec.state (ThreadExprSat i [] (.val v1)) ∧ₛ
     ◇ₛ ((∃ₛ x : Loc, flagTrSpec x) ∧ₛ (∃ₛ ql : Val, taskQueueTrSpec ql)) ∧ₛ TrSpec.true
 
-@[lantana_alias task_queue_flag_stable_client.G_main_impl]
 theorem gMain_external_subset (i : ThreadId) :
     (gMain (GF := GF) i).external ⊆ (rMain i ∧ₜ rQueue) := by
   intro τ ⟨hr, ⟨m, hm, ⟨⟨x, hx⟩, ⟨ql, hq⟩⟩, hbef⟩, _⟩
@@ -480,7 +464,6 @@ theorem guar_exists_flag :
 
 /-- Inferred (`IntoGuar`), with the guarantees of the flag and of the task queue as instances:
 the flag's location and the queue are trace-visible, the names and layers ghost. -/
-@[lantana_alias task_queue_flag_stable_client.guar_Φ_P]
 theorem guar_mainRes (i : ThreadId) (μ : Measure) :
     ⊢@{IProp GF} mainRes i μ ⊨ₜ gMain i := by
   unfold mainRes gMain
@@ -521,8 +504,7 @@ theorem taskQueueClient_init {Idx : Type} [ModelGS Idx ExGF] [TemporalGS Exp Sta
 
 /-- In every fair behavior from the initial configuration, the main thread returns `1`, a flag
 gets created that is `0` until it is `1` and then `1`, and a task queue gets created whose lock
-makes release progress (Rocq `task_queue_client_adequacy`). -/
-@[lantana_alias task_queue_flag_stable_client.task_queue_client_adequacy]
+makes release progress. -/
 theorem taskQueueClient_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     rMain 0 τ ∧ rQueue τ := by
@@ -546,9 +528,7 @@ theorem taskQueueClient_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior
   iframe
 
 /-- Safety: in every fair behavior from the initial configuration, no thread is ever
-stuck, and once the main thread has returned, its value is `1` (Rocq
-`task_queue_client_safety_adequacy`). -/
-@[lantana_alias task_queue_flag_stable_client.task_queue_client_safety_adequacy]
+stuck, and once the main thread has returned, its value is `1`. -/
 theorem taskQueueClient_safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     safetyIris 0 (fun _ v => v = v1) τ := by
@@ -570,9 +550,7 @@ theorem taskQueueClient_safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isB
   imod taskQueueClient_init hs nofun $$ HT HG with ⟨%μ, HP, Hwp⟩
   iapply Hwp $$ HP
 
-/-- Liveness and safety together, over the same fair behaviors (Rocq
-`task_queue_client_liveness_safety`). -/
-@[lantana_alias task_queue_flag_stable_client.task_queue_client_liveness_safety]
+/-- Liveness and safety together, over the same fair behaviors. -/
 theorem taskQueueClient_liveness_safety (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     (rMain 0 τ ∧ rQueue τ) ∧ safetyIris 0 (fun _ v => v = v1) τ :=

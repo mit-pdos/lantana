@@ -6,7 +6,7 @@ module
 
 public import Lantana
 
-/-! Tests for the program logic of HeapLang (M7): the thread-expression token, the step laws
+/-! Tests for the program logic of HeapLang: the thread-expression token, the step laws
 with the bookkeeping of the bill and witnesses, laws in an evaluation context, the tactics
 `lwp_pure`, `lwp_bind`, `lwp_expr_simp`, contexts determined by a step, and the step tactics
 that find their hypotheses (`lwp_step`, `lwp_pures`). -/

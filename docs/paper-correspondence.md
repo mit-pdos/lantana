@@ -3,10 +3,8 @@
 This document relates *Decoupling Liveness Obligations from Threads in the Lantana Concurrent
 Separation Logic* (POPL 2027) to Lantana-Lean. It follows
 [PAPER.md](https://github.com/dongjaelee1/liveness/blob/main/PAPER.md) of the Rocq development,
-section by section and row by row, and gives the Lean name of each item. PAPER.md gives the Rocq
-names; `#check RocqLantana.rocq_name` finds the Lean declaration of a Rocq name, and
-[`rocq-correspondence.md`](rocq-correspondence.md) lists all of them. Lean names are relative to
-the namespace `Lantana`, and files to `Lantana/`.
+section by section and row by row, and gives the Lean name of each item. Lean names are
+relative to the namespace `Lantana`, and files to `Lantana/`.
 
 1. [Results](#1-results)
 2. [Differences from the paper](#2-differences-from-the-paper)
@@ -61,10 +59,9 @@ Lean adds what neither the paper nor the Rocq development has: crashed threads
 (`docs/activity.md`), and fairness assumptions that a language declares, with fairness witnesses
 by which a thread waits for a grant of its environment (`docs/fairness.md`).
 
-Lean also departs from Rocq in its implementation (see *Design* in the
-[README](../README.md#design-the-main-departures-from-rocq)): one language per world with thread
-ids as positions in the pool, no observations or prophecies, a fixed fair-scheduler bound and
-fuel type, and ghost names exposed by allocation.
+Lean also departs from the Rocq development in its implementation ([`rocq.md`](rocq.md)): one
+language per world with thread ids as positions in the pool, no observations or prophecies, a
+fixed fair-scheduler bound and fuel type, and ghost names exposed by allocation.
 
 ## 3. Predicates (Fig. 1, §3–§5)
 
@@ -84,7 +81,7 @@ fuel type, and ghost names exposed by allocation.
 | `always I` | `alwaysI N I` (variants `alwaysIAs`, `alwaysIGuar`); guarantee `guar_alwaysI` | `Trace/TemporalFormula.lean`, `Trace/TemporalFormulaRules.lean` |
 | `£ α` (transfinite later credits) | `£ₒ α` (`credit`) and the `tlc_*` lemmas | `BaseLogic/LaterCredits.lean` |
 | `Measure` (with extension measure `∇`, §3.2) | inductive `Measure`; `∇` is `Measure.extend`; the interpretation into ordinals is `Measure.rep` | `Algebra/Measure.lean` |
-| layers `ℓ` (ordinals) | `Layer := Ordinal.{0}`, from the `Ordinals` package of Iris-Lean (one copy of the ordinals, where Rocq needs two) | `Prelude/Ordinal.lean` |
+| layers `ℓ` (ordinals) | `Layer := Ordinal.{0}`, from the `Ordinals` package of Iris-Lean (one copy of the ordinals) | `Prelude/Ordinal.lean` |
 
 ## 4. Rules (Figs. 3–6, §5)
 
@@ -131,7 +128,7 @@ fuel type, and ghost names exposed by allocation.
 | state interpretation `S` | `HeapLang.stateInterp` (HeapLang) and `historyInterp` (its wrapper for the adequacy proof) | `HeapLang/PrimitiveLaws.lean`, `ProgramLogic/HistoryInterp.lean` |
 | Theorem 1 (Adequacy) | `lwp_adequacy_temporal`: from a guarantee `P ⊨ₜ G` of the initial resources, every fair behavior satisfies `G.external`; the weakest preconditions are `NotStuck`, which refutes the stuck behaviors. Iris-style safety `lwp_adequacy_safety`: on the same fair behaviors no thread of the pool is ever stuck, and whenever the chosen initial thread is a value, its postcondition holds | `Trace/Adequacy/Temporal.lean`, `Trace/Adequacy/Safety.lean` |
 
-As in Rocq, a guarantee turns its formula into a *record* (`record`) of what the formula holds
+A guarantee turns its formula into a *record* (`record`) of what the formula holds
 at each position, and before every step the proof of Theorem 1 certifies every registered
 temporal formula (`reg_check`, `Trace/TemporalFormulaRun.lean`).
 
@@ -192,4 +189,4 @@ EOF2
 ```
 
 The results depend only on Lean's three standard axioms, `propext`, `Classical.choice` and
-`Quot.sound`. The Rocq development lists seven axioms of Rocq's standard library.
+`Quot.sound`.

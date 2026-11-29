@@ -8,9 +8,9 @@ public import Lantana.Examples.World
 
 /-! # A move below an obligation of the same layer is unsound
 
-Rocq `examples/nonstrict_move.v`. The interface's `Obl.move` needs the new parent's witness
-layer strictly below the layer of the moved obligation's fuel (`Par.below`). With a non-strict
-move (`OblMoveNonstrict`: the layers may be equal), each iteration of the loop
+The interface's `Obl.move` needs the new parent's witness layer strictly below the layer of the
+moved obligation's fuel (`Par.below`). With a non-strict move (`OblMoveNonstrict`: the layers may be
+equal), each iteration of the loop
 `rec loop _ := loop ()` creates a fresh obligation `r'` at layer `0` below the thread, moves the
 thread's old obligation `r` below `r'`, paying the last unit of `r`'s fuel at layer `0`, and pays
 the step with one of the two units of `r'`, keeping the other for the next iteration
@@ -20,9 +20,9 @@ obligation it never discharges, and adequacy gives "eventually `False`"
 `loop ()` forever, is a fair behavior, so the assumed rule is absurd (`absurd`).
 
 The assumed rule is a hypothesis of the theorems (the class `OblMoveNonstrict`, assumed for
-every instance of the ghost state of the closed world `ExGF`), never an axiom. Statement
-adaptations: thread ids are list positions, so the looping thread is `0`; the hypothesis is
-over `ExGF` only (Rocq: over every `Σ` with `heapGS Σ`), which makes the theorems stronger.
+every instance of the ghost state of the closed world `ExGF`), never an axiom. In the
+statements, thread ids are list positions, so the looping thread is `0`, and the hypothesis is
+over `ExGF` only, not over every world, which makes the theorems stronger.
 -/
 
 @[expose] public noncomputable section
@@ -36,9 +36,8 @@ open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## The assumed rule -/
 
-/-- The non-strict move (Rocq `obl_move_nonstrict`): `k` may move below `q` when a witness
-layer `ℓq` of `q` is at most (not strictly below) the layer `ℓ` of the unit of fuel paid. -/
-@[lantana_alias obl_move_nonstrict]
+/-- The non-strict move: `k` may move below `q` when a witness layer `ℓq` of `q` is at most (not
+strictly below) the layer `ℓ` of the unit of fuel paid. -/
 class OblMoveNonstrict (GF : BundledGFunctors) {Idx : Type} [ModelGS Idx GF]
     [HeapGS GF] [FairChoices Idx] : Prop where
   move_le (E : CoPset) (p₁ : Parent) (q : OblId) (K₁ K₂ : OblIds) (k : OblId) (ℓ ℓq : Layer) :
@@ -46,12 +45,9 @@ class OblMoveNonstrict (GF : BundledGFunctors) {Idx : Type} [ModelGS Idx GF]
     Wit.layer (GF := GF) q ℓq ⊢ Par.kids p₁ K₁ -∗ oblKids q K₂ -∗ Obl.fuel k ℓ 1 -∗
       |={E}=>m ⌜k ∉ K₂⌝ ∗ Par.kids p₁ (K₁.erase k) ∗ oblKids q (K₂.insert k)
 
-attribute [lantana_alias obl_move_le] OblMoveNonstrict.move_le
-
 /-! ## The program -/
 
 /-- `rec loop _ := loop ()`. -/
-@[lantana_alias nonstrict_move.loop]
 def loop : Val := hl_val(rec loop _ := loop #())
 
 /-! ## The loop runs forever on one unit of fuel -/
@@ -63,7 +59,6 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
 /-- Each iteration moves the thread's obligation below a fresh one of the same layer, paying
 its last unit of fuel, and pays the step with the fresh one (the bill of the thread follows its
 children). -/
-@[lantana_alias nonstrict_move.loop_spec]
 theorem loop_spec (i : ThreadId) (r : OblId) (C : List ECtxItem) (Φ : Val → IProp GF) :
     threadExpr i C hl(v(&loop) #()) ⊢ thKids i {r} -∗ thCarriers i {r} -∗ Obl.fuel r 0 1 -∗
       lWP hl(v(&loop) #()) @ i {{ Φ }} := by
@@ -107,22 +102,19 @@ abbrev σ0 : State := ⟨∅⟩
 /-- The namespace of the commitment. -/
 def nonstrictN : Namespace := nroot.@"nonstrict"
 
-/-- The commitment of thread `0` to `True U False`, and its obligation with one unit of fuel
-(Rocq `Φ_P`). -/
+/-- The commitment of thread `0` to `True U False`, and its obligation with one unit of fuel. -/
 def mainRes {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
     [FairChoices Idx] : IProp GF :=
   iprop(∃ x : OblId, untilI nonstrictN x 1 iprop(True) iprop(False) ∗
     (thKids 0 {x} ∗ thCarriers 0 {x} ∗ Obl.fuel x 0 1))
 
-/-- What it guarantees (Rocq `G_main`, inferred): `True U False`. -/
+/-- What it guarantees (inferred): `True U False`. -/
 def gMain {GF : BundledGFunctors} : TrSpec Exp State GF := (⌜True⌝ₛ Uₛ ⌜False⌝ₛ) ∧ₛ TrSpec.true
 
 /-- `True U False` is false on every trace. -/
-@[lantana_alias nonstrict_move.G_main_false]
 theorem gMain_false {GF : BundledGFunctors} : (gMain (GF := GF)).external ⊆ ⌜False⌝ₜ :=
   fun _ ⟨⟨_, _, h, _⟩, _⟩ => h
 
-@[lantana_alias nonstrict_move.guar_Φ_P]
 theorem guar_mainRes {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
     [FairChoices Idx] :
     ⊢@{IProp GF} mainRes ⊨ₜ gMain := by
@@ -131,7 +123,6 @@ theorem guar_mainRes {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [Heap
 
 /-- With the non-strict move, the loop is verified with a commitment that is never kept: in
 every fair behavior from the initial configuration, eventually `False`. -/
-@[lantana_alias nonstrict_move_unsound]
 theorem unsound (hns : ∀ [ModelGS Empty ExGF] [HeapGS ExGF], OblMoveNonstrict ExGF)
     (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ) (hfair : fairScheduling τ) (hpos : τ.pos = 0)
     (hinit : τ.seq 0 = (tp0, σ0)) : False := by
@@ -182,13 +173,11 @@ theorem unsound (hns : ∀ [ModelGS Empty ExGF] [HeapGS ExGF], OblMoveNonstrict 
 /-! ## The run of the loop -/
 
 /-- `loop ()` steps to itself. -/
-@[lantana_alias nonstrict_move.loop_prim_step]
 theorem loop_primStep (σ : State) :
     primStep ((hl(v(&loop) #()) : Exp), σ) [] (hl(v(&loop) #()), σ, []) :=
   EctxLanguage.primStep_of_baseStep (.betaS _ _ _ _ _ σ rfl)
 
 /-- The run of the loop: thread `0` steps from `loop ()` to `loop ()` forever. -/
-@[lantana_alias nonstrict_move.loop_run]
 def loopRun : Trace (Cfg Exp State) := ⟨0, fun _ => (tp0, σ0)⟩
 
 /-- Thread `0` takes a trace step at every position: `loop ()` steps to itself. -/
@@ -198,12 +187,10 @@ theorem loopRun_traceStep (m : Nat) : TraceStep 0 (loopRun.seq m) (loopRun.seq (
   simp only [List.set_cons_zero, List.append_nil] at h
   exact h
 
-@[lantana_alias nonstrict_move.loop_run_behavior]
 theorem loopRun_behavior : isBehavior loopRun :=
   isBehavior_iff.mpr fun m _ => ⟨0, loopRun_traceStep m⟩
 
 /-- Thread `0` is active and steps at every position; no other thread is ever active. -/
-@[lantana_alias nonstrict_move.loop_run_fair]
 theorem loopRun_fair : fairScheduling loopRun := by
   intro i hinf
   rcases Nat.eq_zero_or_pos i with rfl | hi
@@ -218,7 +205,6 @@ theorem loopRun_fair : fairScheduling loopRun := by
 
 /-- **The non-strict move is unsound**: assuming it, the fair run of the loop satisfies
 "eventually `False`". -/
-@[lantana_alias nonstrict_move_absurd]
 theorem absurd (hns : ∀ [ModelGS Empty ExGF] [HeapGS ExGF], OblMoveNonstrict ExGF) :
     False :=
   unsound hns loopRun loopRun_behavior loopRun_fair rfl rfl

@@ -202,7 +202,6 @@ theorem exists_schedCounters_of_fair_schedule {sched : Nat → ThreadId}
 
 /-- A behavior on which every thread is fairly scheduled admits a schedule and fairness counters
 under it. -/
-@[lantana_alias fair_scheduling_fscnt]
 theorem exists_fair_schedule_schedCounters (hrun : isBehavior τ) (hsf : fairScheduling τ) :
     ∃ (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat),
       schedule sched τ ∧ schedCounters sched γ τ := by

@@ -13,7 +13,7 @@ obligation invariants, witness induction, fairness witnesses, parents, fuel and 
 model updates in their usual shapes, among them `Obl.discharge_forest`; the physical steps and
 the nodes `Th.nodes` they hand in and out. All are derived from the statements of
 `Lantana.ProgramLogic.OblForest`.
-See `docs/model.md`, §6 to §8. Rocq: `lantana/program_logic/obl_forest_rules.v`. -/
+See `docs/model.md`, §6 and §7. -/
 
 @[expose] public noncomputable section
 
@@ -68,19 +68,15 @@ section Base
 
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] {n : Nat} {P Q R : IProp GF}
 
-@[lantana_alias mupd_wand_l]
 theorem mupdBase_wand : (P -∗ Q) ⊢ (|=[n]=>m P) -∗ |=[n]=>m Q :=
   (wand_mono_right (mupdBase_intro n Q)).trans (mupdBase_bind n P Q)
 
-@[lantana_alias mupd_mono]
 theorem mupdBase_mono (h : P ⊢ Q) : (|=[n]=>m P) ⊢ |=[n]=>m Q :=
   wand_entails ((entails_wand h).trans mupdBase_wand)
 
-@[lantana_alias mupd_trans]
 theorem mupdBase_trans : (|=[n]=>m |=[n]=>m P) ⊢ |=[n]=>m P :=
   wand_entails (wand_rfl.trans (mupdBase_bind n _ P))
 
-@[lantana_alias mupd_frame_r]
 theorem mupdBase_frame_right : (|=[n]=>m P) ∗ R ⊢ |=[n]=>m (P ∗ R) := by
   iintro ⟨HP, HR⟩
   iapply mupdBase_wand $$ [HR] HP
@@ -89,7 +85,6 @@ theorem mupdBase_frame_right : (|=[n]=>m P) ∗ R ⊢ |=[n]=>m (P ∗ R) := by
   · iexact HP
   · iexact HR
 
-@[lantana_alias fupd_mupd]
 theorem fupd_mupdBase : (|={∅}=> P) ⊢ |=[n]=>m P :=
   (fupd_mono (mupdBase_intro n P)).trans (fupd_mupdBase_elim n P)
 
@@ -121,47 +116,36 @@ variable {E E₁ E₂ E₃ E₄ : CoPset} {P Q R : IProp GF}
 theorem mupd_bind' : (P -∗ |={E₂,E₃}=>m Q) ∗ (|={E₁,E₂}=>m P) ⊢ |={E₁,E₃}=>m Q :=
   (sep_mono_left (mupd_bind E₁ E₂ E₃ P Q)).trans wand_elim_left
 
-@[lantana_alias sfmupd_wand_l]
 theorem mupd_wand : (P -∗ Q) ⊢ (|={E₁,E₂}=>m P) -∗ |={E₁,E₂}=>m Q :=
   (wand_mono_right (fupd_intro.trans (fupd_mupd E₂ E₂ Q))).trans (mupd_bind E₁ E₂ E₂ P Q)
 
-@[lantana_alias sfmupd_intro]
 theorem mupd_intro : P ⊢ |={E}=>m P :=
   fupd_intro.trans (fupd_mupd E E P)
 
-@[lantana_alias sfmupd_mono]
 theorem mupd_mono (h : P ⊢ Q) : (|={E₁,E₂}=>m P) ⊢ |={E₁,E₂}=>m Q :=
   wand_entails ((entails_wand h).trans mupd_wand)
 
-@[lantana_alias sfmupd_trans]
 theorem mupd_trans : (|={E₁,E₂}=>m |={E₂,E₃}=>m P) ⊢ |={E₁,E₃}=>m P :=
   wand_entails (wand_rfl.trans (mupd_bind E₁ E₂ E₃ _ P))
 
-@[lantana_alias sfmupd_frame_r]
 theorem mupd_frame_right : (|={E₁,E₂}=>m P) ∗ R ⊢ |={E₁,E₂}=>m (P ∗ R) :=
   sep_comm.1.trans <| (sep_mono_left (wand_intro (sep_comm.1.trans mupd_intro))).trans mupd_bind'
 
-@[lantana_alias sfmupd_frame_l]
 theorem mupd_frame_left : R ∗ (|={E₁,E₂}=>m Q) ⊢ |={E₁,E₂}=>m (R ∗ Q) :=
   sep_comm.1.trans <| mupd_frame_right.trans (mupd_mono sep_comm.1)
 
-@[lantana_alias fupd_sfmupd_elim]
 theorem fupd_mupd_elim : (|={E₁}=> |={E₁,E₂}=>m P) ⊢ |={E₁,E₂}=>m P :=
   (fupd_mupd E₁ E₁ _).trans mupd_trans
 
-@[lantana_alias fupd_sfmupd_elim_2]
 theorem fupd_mupd_elim_2 : (|={E₁,E₂}=>m |={E₂}=> P) ⊢ |={E₁,E₂}=>m P :=
   (mupd_mono (fupd_mupd E₂ E₂ P)).trans mupd_trans
 
-@[lantana_alias sfmupd_fupd_l]
 theorem mupd_fupd_left : (|={E₁,E₂}=> |={E₂}=>m P) ⊢ |={E₁,E₂}=>m P :=
   (fupd_mupd E₁ E₂ _).trans mupd_trans
 
-@[lantana_alias sfmupd_fupd_r]
 theorem mupd_fupd_right : (|={E₁}=>m |={E₁,E₂}=> P) ⊢ |={E₁,E₂}=>m P :=
   (mupd_mono (fupd_mupd E₁ E₂ P)).trans mupd_trans
 
-@[lantana_alias sfmupd_mask_mono]
 theorem mupd_mask_mono (h : E₁ ⊆ E₂) : (|={E₁}=>m P) ⊢ |={E₂}=>m P := by
   refine (sep_emp.2.trans (sep_mono_right ((fupd_mask_subseteq (PROP := IProp GF) h).trans
     (fupd_mupd E₂ E₁ _)))).trans ?_
@@ -173,15 +157,12 @@ theorem mupd_mask_mono (h : E₁ ⊆ E₂) : (|={E₁}=>m P) ⊢ |={E₂}=>m P :
 theorem mupd_wand_left : (P -∗ Q) ∗ (|={E₁,E₂}=>m P) ⊢ |={E₁,E₂}=>m Q :=
   mupd_frame_left.trans (mupd_mono wand_elim_left)
 
-@[lantana_alias sfmupd_wand_r]
 theorem mupd_wand_right : (|={E₁,E₂}=>m P) ∗ (P -∗ Q) ⊢ |={E₁,E₂}=>m Q :=
   mupd_frame_right.trans (mupd_mono wand_elim_right)
 
-@[lantana_alias sfmupd_sep]
 theorem mupd_sep : (|={E}=>m P) ∗ (|={E}=>m Q) ⊢ |={E}=>m (P ∗ Q) :=
   mupd_frame_right.trans <| (mupd_mono mupd_frame_left).trans mupd_trans
 
-@[lantana_alias sfmupd_idemp]
 theorem mupd_idem : (|={E}=>m |={E}=>m P) ⊣⊢ |={E}=>m P :=
   ⟨mupd_trans, mupd_intro⟩
 
@@ -193,11 +174,6 @@ theorem mupd_elim {h : List (HistEntry Expr State)} {n : Nat} {σ : State} {tp :
   iintro H Hσ
   iapply H $$ %h %n %σ %tp Hσ
 
-#lantana_ignore sfmupd_ent_proper "Use `mupd_mono`."
-#lantana_ignore sfmupd_flip_ent_proper "Use `mupd_mono`."
-#lantana_ignore sfmupd_proper "`⊣⊢` is equality: use `mupd_ne` or rewriting."
-
-@[lantana_alias sfmupd_homomorphism]
 instance mupd_sep_homomorphism (E : CoPset) :
     Algebra.MonoidHomomorphism (M₁ := IProp GF) BIBase.sep BIBase.sep BIBase.emp BIBase.emp
       (flip Entails) (mupd (Expr := Expr) (State := State) E E) where
@@ -210,27 +186,23 @@ instance mupd_sep_homomorphism (E : CoPset) :
 
 /-! ### Big separating conjunctions -/
 
-@[lantana_alias big_sepL_sfmupd]
 theorem bigSepL_mupd {A : Type _} (Φ : Nat → A → IProp GF) (E : CoPset) (l : List A) :
     ([∗list] k ↦ x ∈ l, |={E}=>m Φ k x) ⊢ |={E}=>m ([∗list] k ↦ x ∈ l, Φ k x) :=
   Algebra.BigOpL.bigOpL_hom (R := flip Entails)
     (H := mupd_sep_homomorphism (Expr := Expr) (State := State) E) Φ l
 
-@[lantana_alias big_sepM_sfmupd]
 theorem bigSepM_mupd {K V : Type _} {M : Type _ → Type _} [LawfulFiniteMap M K]
     (Φ : K → V → IProp GF) (E : CoPset) (m : M V) :
     ([∗map] k ↦ x ∈ m, |={E}=>m Φ k x) ⊢ |={E}=>m ([∗map] k ↦ x ∈ m, Φ k x) :=
   Algebra.BigOpM.bigOpM_hom (R := flip Entails)
     (ι := mupd_sep_homomorphism (Expr := Expr) (State := State) E) Φ m
 
-@[lantana_alias big_sepS_sfmupd]
 theorem bigSepS_mupd {A S : Type _} [LawfulFiniteSet S A] (Φ : A → IProp GF) (E : CoPset)
     (X : S) :
     ([∗set] x ∈ X, |={E}=>m Φ x) ⊢ |={E}=>m ([∗set] x ∈ X, Φ x) :=
   Algebra.BigOpS.hom (R := flip Entails)
     (mupd_sep_homomorphism (Expr := Expr) (State := State) E) Φ X
 
-@[lantana_alias big_sepMS_sfmupd]
 theorem bigSepMS_mupd {A MS : Type _} [LawfulFiniteMultiSet MS A] (Φ : A → IProp GF)
     (E : CoPset) (X : MS) :
     ([∗mset] x ∈ X, |={E}=>m Φ x) ⊢ |={E}=>m ([∗mset] x ∈ X, Φ x) :=
@@ -239,62 +211,51 @@ theorem bigSepMS_mupd {A MS : Type _} [LawfulFiniteMultiSet MS A] (Φ : A → IP
 
 /-! ### Except-0 and fancy updates around the model update -/
 
-@[lantana_alias except_0_sfmupd]
 theorem except0_mupd : ◇ (|={E₁,E₂}=>m P) ⊢ |={E₁,E₂}=>m ◇ P :=
   or_elim ((or_intro_l (Q := iprop(|={E₁,E₂}=> ◇ P))).trans
       (BIFUpdate.except0.trans (fupd_mupd E₁ E₂ _)))
     (mupd_mono except0_intro)
 
-@[lantana_alias sfmupd_fupd_acc_gen]
 theorem mupd_fupd_acc_gen : (|={E₁,E₂}=> |={E₂,E₃}=>m |={E₃,E₄}=> P) ⊢ |={E₁,E₄}=>m P :=
   (fupd_mono ((mupd_mono (fupd_mupd E₃ E₄ P)).trans mupd_trans)).trans <|
     (fupd_mupd E₁ E₂ _).trans mupd_trans
 
-@[lantana_alias sfmupd_fupd_acc]
 theorem mupd_fupd_acc : (|={E₁,E₂}=> |={E₂}=>m |={E₂,E₁}=> P) ⊢ |={E₁}=>m P :=
   mupd_fupd_acc_gen
 
 /-! ### Proof-mode instances -/
 
-@[lantana_alias elim_bupd_sfmupd]
 instance elimModal_bupd_mupd (p : Bool) {io} (E₁ E₂ : CoPset) (P Q : IProp GF) :
     ElimModal True p io false iprop(|==> P) P (|={E₁,E₂}=>m Q) (|={E₁,E₂}=>m Q) where
   elim_modal _ := (sep_mono_left (intuitionisticallyIf_elim.trans
     (BIUpdateFUpdate.fupd_of_bupd (E := E₁)))).trans <| fupd_wand_right.trans fupd_mupd_elim
 
-@[lantana_alias elim_fupd_sfmupd]
 instance elimModal_fupd_mupd (p : Bool) {io} (E₁ E₂ E₃ : CoPset) (P Q : IProp GF) :
     ElimModal True p io false iprop(|={E₁,E₂}=> P) P (|={E₁,E₃}=>m Q) (|={E₂,E₃}=>m Q) where
   elim_modal _ := (sep_mono_left intuitionisticallyIf_elim).trans <|
     fupd_wand_right.trans <| (fupd_mupd E₁ E₂ _).trans mupd_trans
 
-@[lantana_alias elim_modal_sfmupd]
 instance elimModal_mupd (p : Bool) {io} (E₁ E₂ E₃ : CoPset) (P Q : IProp GF) :
     ElimModal True p io false (|={E₁,E₂}=>m P) P (|={E₁,E₃}=>m Q) (|={E₂,E₃}=>m Q) where
   elim_modal _ := (sep_mono_left intuitionisticallyIf_elim).trans <|
     mupd_wand_right.trans mupd_trans
 
-@[lantana_alias add_modal_fupd_sfmupd]
 instance addModal_fupd_mupd (E₁ E₂ : CoPset) (P Q : IProp GF) :
     AddModal iprop(|={E₁}=> P) P (|={E₁,E₂}=>m Q) where
   add_modal := (sep_mono_left (fupd_mupd E₁ E₁ P)).trans (sep_comm.1.trans mupd_bind')
 
-@[lantana_alias add_modal_sfmupd]
 instance addModal_mupd (E₁ E₂ : CoPset) (P Q : IProp GF) :
     AddModal (|={E₁}=>m P) P (|={E₁,E₂}=>m Q) where
   add_modal := sep_comm.1.trans mupd_bind'
 
-@[lantana_alias from_assumption_sfmupd]
 instance fromAssumption_mupd (E : CoPset) (p : Bool) {ioP} (P Q : IProp GF)
     [h : FromAssumption p ioP P iprop(|={E}=> Q)] : FromAssumption p ioP P (|={E}=>m Q) where
   from_assumption := h.from_assumption.trans (fupd_mupd E E Q)
 
-@[lantana_alias from_pure_sfmupd]
 instance fromPure_mupd (E : CoPset) (a : Bool) {io} (P : IProp GF) (φ : Prop)
     [h : FromPure a P io φ] : FromPure a (|={E}=>m P) io φ where
   from_pure := h.from_pure.trans mupd_intro
 
-@[lantana_alias into_wand_sfmupd]
 instance intoWand_mupd (E : CoPset) (p q : Bool) {m} (R P Q : IProp GF)
     [h : IntoWand false false R m P Q] :
     IntoWand p q (|={E}=>m R) m (|={E}=>m P) (|={E}=>m Q) where
@@ -302,7 +263,6 @@ instance intoWand_mupd (E : CoPset) (p q : Bool) {m} (R P Q : IProp GF)
     (sep_mono (mupd_mono h.into_wand) intuitionisticallyIf_elim).trans <|
       mupd_sep.trans (mupd_mono wand_elim_left)
 
-@[lantana_alias into_wand_sfmupd_persistent]
 instance intoWand_mupd_persistent (E₁ E₂ : CoPset) (p q : Bool) {m} (R P Q : IProp GF)
     [h : IntoWand false q R m P Q] :
     IntoWand p q (|={E₁,E₂}=>m R) m P (|={E₁,E₂}=>m Q) where
@@ -312,36 +272,30 @@ instance intoWand_mupd_persistent (E₁ E₂ : CoPset) (p q : Bool) {m} (R P Q :
 
 -- The masks are not determined by the argument and result slots (as for `intoWand_fupd_args`).
 set_option synthInstance.checkSynthOrder false in
-@[lantana_alias into_wand_sfmupd_args]
 instance (priority := low) intoWand_mupd_args (E₁ E₂ : CoPset) (p q : Bool) (s : WandMode.Side)
     (R P Q : IProp GF) [h : IntoWand p false R (.matching s) P Q] :
     IntoWand p q R (.matching s) (|={E₁,E₂}=>m P) (|={E₁,E₂}=>m Q) where
   into_wand := wand_intro_left <|
     (sep_mono intuitionisticallyIf_elim h.into_wand).trans mupd_wand_right
 
-@[lantana_alias from_sep_sfmupd]
 instance fromSep_mupd (E : CoPset) (P Q₁ Q₂ : IProp GF) [h : FromSep P Q₁ Q₂] :
     FromSep (|={E}=>m P) (|={E}=>m Q₁) (|={E}=>m Q₂) where
   from_sep := mupd_sep.trans (mupd_mono h.from_sep)
 
-@[lantana_alias from_or_sfmupd]
 instance fromOr_mupd (E₁ E₂ : CoPset) (P Q₁ Q₂ : IProp GF) [h : FromOr P Q₁ Q₂] :
     FromOr (|={E₁,E₂}=>m P) (|={E₁,E₂}=>m Q₁) (|={E₁,E₂}=>m Q₂) where
   from_or := or_elim (mupd_mono (or_intro_l.trans h.from_or))
     (mupd_mono (or_intro_r.trans h.from_or))
 
-@[lantana_alias from_exist_sfmupd]
 instance fromExists_mupd (E₁ E₂ : CoPset) {α : Sort _} (P : IProp GF) (Φ : α → IProp GF)
     [h : FromExists P Φ] : FromExists (|={E₁,E₂}=>m P) (fun a => |={E₁,E₂}=>m Φ a) where
   from_exists := exists_elim fun a => mupd_mono ((exists_intro a).trans h.from_exists)
 
 /-- The model update absorbs `◇`, as the fancy update does. -/
-@[lantana_alias is_except_0_sfmupd]
 instance isExcept0_mupd (E₁ E₂ : CoPset) (P : IProp GF) : IsExcept0 (|={E₁,E₂}=>m P) where
   is_except0 := or_elim ((or_intro_l (Q := iprop(|={E₁,E₂}=> P))).trans
     (BIFUpdate.except0.trans (fupd_mupd E₁ E₂ P))) .rfl
 
-@[lantana_alias from_modal_sfmupd]
 instance fromModal_mupd (E : CoPset) {io} (P : IProp GF) :
     FromModal io modality_id True (|={E}=>m P) (|={E}=>m P) P where
   from_modal _ := mupd_intro
@@ -353,14 +307,13 @@ instance (priority := low) fromModal_mupd_wrongMask (E₁ E₂ : CoPset) {io} (P
       (|={E₁,E₂}=>m P) (|={E₁,E₂}=>m P) P where
   from_modal h := by cases h
 
-@[ipm_backtrack, lantana_alias frame_sfmupd]
+@[ipm_backtrack]
 instance frame_mupd (p : Bool) (E₁ E₂ : CoPset) (R P Q : IProp GF) [h : Frame p R P Q] :
     Frame p R (|={E₁,E₂}=>m P) (|={E₁,E₂}=>m Q) where
   frame := mupd_frame_left.trans (mupd_mono h.frame)
 
 /-! ### Later credits -/
 
-@[lantana_alias lc_sfmupd_add_later]
 theorem lc_mupd_add_later : ⊢ £ₙ 1 -∗ ▷ (|={E₁,E₂}=>m P) -∗ |={E₁,E₂}=>m P :=
   wand_intro <| wand_intro <|
     (sep_mono_left (emp_sep.1.trans (wand_entails lc_fupd_elim_later))).trans
@@ -371,7 +324,6 @@ theorem lc_mupd_add_later_ord :
     ⊢ £ₒ (1 : Ordinals.Ordinal.{1}) -∗ ▷ (|={E₁,E₂}=>m P) -∗ |={E₁,E₂}=>m P :=
   lc_mupd_add_later
 
-@[lantana_alias lc_sfmupd_add_laterN]
 theorem lc_mupd_add_laterN (n : Nat) : ⊢ £ₙ n -∗ ▷^[n] (|={E₁,E₂}=>m P) -∗ |={E₁,E₂}=>m P := by
   iintro Hc HP
   iapply fupd_mupd_elim
@@ -386,7 +338,6 @@ section Preds
 
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
 
-@[lantana_alias oblP_assigned_as_fractional]
 instance Obl.assigned_asFractional (k : OblId) (q : Qp) {ioΦ ioq} :
     AsFractional (Obl.assigned (GF := GF) k q) ioΦ (Obl.assigned k) ioq q where
   as_fractional := .rfl
@@ -398,24 +349,16 @@ theorem Obl.assigned_halves (k : OblId) :
   have h := (Obl.assigned_fractional (GF := GF) k).fractional (Qp.half 1) (Qp.half 1)
   rwa [Qp.half_add_half] at h
 
-#lantana_ignore oblP_inv_ne_1 "Derived from `Obl.inv_contractive_left` (`OFE.ne_of_contractive`)."
-#lantana_ignore oblP_inv_ne_2 "Derived from `Obl.inv_contractive_right` (`OFE.ne_of_contractive`)."
-#lantana_ignore oblP_inv_proper_1 "`⊣⊢` is equality: rewrite."
-#lantana_ignore oblP_inv_proper_2 "`⊣⊢` is equality: rewrite."
-
-@[lantana_alias oblP_variant_timeless]
 instance Obl.variant_timeless (k : OblId) (P R : IProp GF) [Timeless P] [Timeless R] :
     Timeless (Obl.variant k P R) := by
   unfold Obl.variant; infer_instance
 
-@[lantana_alias oblP_variant_unfold]
 theorem Obl.variant_unfold (k : OblId) (P R : IProp GF) :
     Obl.variant k P R ⊣⊢ (Obl.assigned k (Qp.half 1) ∗ P) ∨ (Obl.discharged k ∗ R) :=
   .rfl
 
 variable (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF)
 
-@[lantana_alias oblP_inv_acc_assigned]
 theorem Obl.inv_acc_assigned (hN : ↑N ⊆ E) :
     Obl.inv N k P R ⊢ |={E, E \ ↑N}=> ∀ q, Obl.assigned k q -∗
       ▷ (Obl.assigned k q ∗ Obl.assigned k (Qp.half 1) ∗ P) ∗
@@ -431,7 +374,6 @@ theorem Obl.inv_acc_assigned (hN : ↑N ⊆ E) :
   · iexfalso
     iapply Obl.assigned_discharged_false k q $$ A D
 
-@[lantana_alias oblP_inv_acc_discharged]
 theorem Obl.inv_acc_discharged (hN : ↑N ⊆ E) :
     Obl.inv N k P R ⊢ |={E, E \ ↑N}=> Obl.discharged k -∗
       ▷ R ∗ (▷ Obl.variant k P R ={E \ ↑N, E}=∗ True) := by
@@ -446,7 +388,6 @@ theorem Obl.inv_acc_discharged (hN : ↑N ⊆ E) :
     iapply Obl.assigned_discharged_false k _ $$ A D
   · iexact HR
 
-@[lantana_alias oblP_inv_acc_discharged_persistent]
 theorem Obl.inv_acc_discharged_persistent [Persistent R] (hN : ↑N ⊆ E) :
     Obl.inv N k P R ⊢ Obl.discharged k ={E}[E \ ↑N]▷=∗ R := by
   iintro #I #D
@@ -471,19 +412,15 @@ section Parents
 
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
 
-@[lantana_alias parent_below_persistent]
 instance Par.below_persistent (p : Parent) (ℓ : Layer) : Persistent (Par.below (GF := GF) p ℓ) := by
   cases p <;> unfold Par.below <;> infer_instance
 
-@[lantana_alias parent_le_persistent]
 instance Par.le_persistent (p : Parent) (ℓ : Layer) : Persistent (Par.le (GF := GF) p ℓ) := by
   cases p <;> unfold Par.le <;> infer_instance
 
-@[lantana_alias parP_below_thread]
 theorem Par.below_thread (i : ThreadId) (ℓ : Layer) : ⊢ Par.below (GF := GF) (.thread i) ℓ :=
   true_intro
 
-@[lantana_alias parP_below_obl]
 theorem Par.below_obl (q : OblId) {ℓq ℓ : Layer} (h : ℓq < ℓ) :
     Wit.layer (GF := GF) q ℓq ⊢ Par.below (.obl q) ℓ := by
   simp only [Par.below]
@@ -493,11 +430,9 @@ theorem Par.below_obl (q : OblId) {ℓq ℓ : Layer} (h : ℓq < ℓ) :
   ipureintro
   exact h
 
-@[lantana_alias parP_le_thread]
 theorem Par.le_thread (i : ThreadId) (ℓ : Layer) : ⊢ Par.le (GF := GF) (.thread i) ℓ :=
   true_intro
 
-@[lantana_alias parP_le_obl]
 theorem Par.le_obl (q : OblId) {ℓq ℓ : Layer} (h : ℓq ≤ ℓ) :
     Wit.layer (GF := GF) q ℓq ⊢ Par.le (.obl q) ℓ := by
   simp only [Par.le]
@@ -507,7 +442,6 @@ theorem Par.le_obl (q : OblId) {ℓq ℓ : Layer} (h : ℓq ≤ ℓ) :
   ipureintro
   exact h
 
-@[lantana_alias parP_below_le]
 theorem Par.below_le (p : Parent) (ℓ : Layer) : Par.below (GF := GF) p ℓ ⊢ Par.le p ℓ := by
   cases p with
   | thread i => exact .rfl
@@ -582,164 +516,135 @@ private theorem bigSepS_union_2 {Φ : OblId → IProp GF} {X Y : OblIds} :
 
 variable {Idx : Type} [ModelGS Idx GF]
 
-@[lantana_alias oblP_fuel_layer_eq]
 theorem Obl.fuel_layer_eq (k : OblId) {ℓ₁ ℓ₂ : Layer} (μ : Measure) (h : ℓ₁ = ℓ₂) :
     Obl.fuel (GF := GF) k ℓ₁ μ ⊣⊢ Obl.fuel k ℓ₂ μ :=
   h ▸ .rfl
 
-#lantana_ignore oblP_fuel_layer_eq_list "Layer equality is Leibniz: rewrite."
-#lantana_ignore oblP_fuel_layer_eq_set "Layer equality is Leibniz: rewrite."
-
-@[lantana_alias oblP_fuel_eq_list]
 theorem Obl.fuel_eq_of_rep_list (K : List OblId) (ℓ : Layer) {μ₁ μ₂ : Measure}
     (h : Measure.rep ℓ μ₁ = Measure.rep ℓ μ₂) :
     ([∗list] k ∈ K, Obl.fuel (GF := GF) k ℓ μ₁) ⊣⊢ [∗list] k ∈ K, Obl.fuel k ℓ μ₂ :=
   bigSepL_eqv_of fun k => Obl.fuel_eq_of_rep k ℓ h
 
-@[lantana_alias oblP_fuel_eq_set]
 theorem Obl.fuel_eq_of_rep_set (K : OblIds) (ℓ : Layer) {μ₁ μ₂ : Measure}
     (h : Measure.rep ℓ μ₁ = Measure.rep ℓ μ₂) :
     ([∗set] k ∈ K, Obl.fuel (GF := GF) k ℓ μ₁) ⊣⊢ [∗set] k ∈ K, Obl.fuel k ℓ μ₂ :=
   bigSepS_eqv fun _ => Obl.fuel_eq_of_rep _ ℓ h
 
-@[lantana_alias oblP_fuel_mon_gen_list]
 theorem Obl.fuel_mono_gen_list (K : List OblId) {ℓ₁ ℓ₂ : Layer} {μ₁ μ₂ : Measure} (hℓ : ℓ₁ ≤ ℓ₂)
     (h : Measure.rep ℓ₁ μ₁ ≤ Measure.rep ℓ₂ μ₂) :
     ([∗list] k ∈ K, Obl.fuel (GF := GF) k ℓ₂ μ₂) ⊢ |==> [∗list] k ∈ K, Obl.fuel k ℓ₁ μ₁ :=
   bigSepL_bupd_of fun k => Obl.fuel_mono_gen k hℓ h
 
-@[lantana_alias oblP_fuel_mon_gen_set]
 theorem Obl.fuel_mono_gen_set (K : OblIds) {ℓ₁ ℓ₂ : Layer} {μ₁ μ₂ : Measure} (hℓ : ℓ₁ ≤ ℓ₂)
     (h : Measure.rep ℓ₁ μ₁ ≤ Measure.rep ℓ₂ μ₂) :
     ([∗set] k ∈ K, Obl.fuel (GF := GF) k ℓ₂ μ₂) ⊢ |==> [∗set] k ∈ K, Obl.fuel k ℓ₁ μ₁ :=
   bigSepS_bupd_of fun k => Obl.fuel_mono_gen k hℓ h
 
-@[lantana_alias oblP_fuel_mon]
 theorem Obl.fuel_mono (k : OblId) (ℓ : Layer) {μ₁ μ₂ : Measure}
     (h : Measure.rep ℓ μ₁ ≤ Measure.rep ℓ μ₂) :
     Obl.fuel (GF := GF) k ℓ μ₂ ⊢ |==> Obl.fuel k ℓ μ₁ :=
   Obl.fuel_mono_gen k Ordinal.le_rfl h
 
-@[lantana_alias oblP_fuel_mon_list]
 theorem Obl.fuel_mono_list (K : List OblId) (ℓ : Layer) {μ₁ μ₂ : Measure}
     (h : Measure.rep ℓ μ₁ ≤ Measure.rep ℓ μ₂) :
     ([∗list] k ∈ K, Obl.fuel (GF := GF) k ℓ μ₂) ⊢ |==> [∗list] k ∈ K, Obl.fuel k ℓ μ₁ :=
   bigSepL_bupd_of fun k => Obl.fuel_mono k ℓ h
 
-@[lantana_alias oblP_fuel_mon_set]
 theorem Obl.fuel_mono_set (K : OblIds) (ℓ : Layer) {μ₁ μ₂ : Measure}
     (h : Measure.rep ℓ μ₁ ≤ Measure.rep ℓ μ₂) :
     ([∗set] k ∈ K, Obl.fuel (GF := GF) k ℓ μ₂) ⊢ |==> [∗set] k ∈ K, Obl.fuel k ℓ μ₁ :=
   bigSepS_bupd_of fun k => Obl.fuel_mono k ℓ h
 
-@[lantana_alias oblP_fuel_layer_mon]
 theorem Obl.fuel_layer_mono (k : OblId) {ℓ₁ ℓ₂ : Layer} (μ : Measure) (h : ℓ₁ ≤ ℓ₂) :
     Obl.fuel (GF := GF) k ℓ₂ μ ⊢ |==> Obl.fuel k ℓ₁ μ :=
   Obl.fuel_mono_gen k h (Measure.rep_layer_le h μ)
 
-@[lantana_alias oblP_fuel_layer_mon_list]
 theorem Obl.fuel_layer_mono_list (K : List OblId) {ℓ₁ ℓ₂ : Layer} (μ : Measure) (h : ℓ₁ ≤ ℓ₂) :
     ([∗list] k ∈ K, Obl.fuel (GF := GF) k ℓ₂ μ) ⊢ |==> [∗list] k ∈ K, Obl.fuel k ℓ₁ μ :=
   bigSepL_bupd_of fun k => Obl.fuel_layer_mono k μ h
 
-@[lantana_alias oblP_fuel_layer_mon_set]
 theorem Obl.fuel_layer_mono_set (K : OblIds) {ℓ₁ ℓ₂ : Layer} (μ : Measure) (h : ℓ₁ ≤ ℓ₂) :
     ([∗set] k ∈ K, Obl.fuel (GF := GF) k ℓ₂ μ) ⊢ |==> [∗set] k ∈ K, Obl.fuel k ℓ₁ μ :=
   bigSepS_bupd_of fun k => Obl.fuel_layer_mono k μ h
 
-@[lantana_alias oblP_fuel_mon_split]
 theorem Obl.fuel_mono_split (k : OblId) (ℓ : Layer) {μ₁ μ₂ μ₃ : Measure}
     (h : Measure.rep ℓ μ₁ +ₕ Measure.rep ℓ μ₂ ≤ Measure.rep ℓ μ₃) :
     Obl.fuel (GF := GF) k ℓ μ₃ ⊢ |==> (Obl.fuel k ℓ μ₁ ∗ Obl.fuel k ℓ μ₂) :=
   (Obl.fuel_mono k ℓ (μ₁ := μ₁ + μ₂) (by rw [Measure.rep_add]; exact h)).trans
     (BIUpdate.mono (Obl.fuel_add k ℓ μ₁ μ₂).1)
 
-@[lantana_alias oblP_fuel_mon_split_list]
 theorem Obl.fuel_mono_split_list (K : List OblId) (ℓ : Layer) {μ₁ μ₂ μ₃ : Measure}
     (h : Measure.rep ℓ μ₁ +ₕ Measure.rep ℓ μ₂ ≤ Measure.rep ℓ μ₃) :
     ([∗list] k ∈ K, Obl.fuel (GF := GF) k ℓ μ₃) ⊢
       |==> (([∗list] k ∈ K, Obl.fuel k ℓ μ₁) ∗ [∗list] k ∈ K, Obl.fuel k ℓ μ₂) :=
   bigSepL_bupd_sep_of fun k => Obl.fuel_mono_split k ℓ h
 
-@[lantana_alias oblP_fuel_mon_split_set]
 theorem Obl.fuel_mono_split_set (K : OblIds) (ℓ : Layer) {μ₁ μ₂ μ₃ : Measure}
     (h : Measure.rep ℓ μ₁ +ₕ Measure.rep ℓ μ₂ ≤ Measure.rep ℓ μ₃) :
     ([∗set] k ∈ K, Obl.fuel (GF := GF) k ℓ μ₃) ⊢
       |==> (([∗set] k ∈ K, Obl.fuel k ℓ μ₁) ∗ [∗set] k ∈ K, Obl.fuel k ℓ μ₂) :=
   bigSepS_bupd_sep_of fun k => Obl.fuel_mono_split k ℓ h
 
-@[lantana_alias oblP_fuel_lt]
 theorem Obl.fuel_lt (k : OblId) (ℓ : Layer) {μ₁ μ₂ : Measure}
     (h : Measure.rep ℓ μ₁ < Measure.rep ℓ μ₂) :
     Obl.fuel (GF := GF) k ℓ μ₂ ⊢ |==> (Obl.fuel k ℓ μ₁ ∗ Obl.fuel k ℓ 1) :=
   Obl.fuel_mono_split k ℓ (by rw [Measure.rep_ofNat]; exact nadd_one_le_of_lt h)
 
-@[lantana_alias oblP_fuel_lt_list]
 theorem Obl.fuel_lt_list (K : List OblId) (ℓ : Layer) {μ₁ μ₂ : Measure}
     (h : Measure.rep ℓ μ₁ < Measure.rep ℓ μ₂) :
     ([∗list] k ∈ K, Obl.fuel (GF := GF) k ℓ μ₂) ⊢
       |==> (([∗list] k ∈ K, Obl.fuel k ℓ μ₁) ∗ [∗list] k ∈ K, Obl.fuel k ℓ 1) :=
   bigSepL_bupd_sep_of fun k => Obl.fuel_lt k ℓ h
 
-@[lantana_alias oblP_fuel_lt_set]
 theorem Obl.fuel_lt_set (K : OblIds) (ℓ : Layer) {μ₁ μ₂ : Measure}
     (h : Measure.rep ℓ μ₁ < Measure.rep ℓ μ₂) :
     ([∗set] k ∈ K, Obl.fuel (GF := GF) k ℓ μ₂) ⊢
       |==> (([∗set] k ∈ K, Obl.fuel k ℓ μ₁) ∗ [∗set] k ∈ K, Obl.fuel k ℓ 1) :=
   bigSepS_bupd_sep_of fun k => Obl.fuel_lt k ℓ h
 
-@[lantana_alias oblP_fuel_embed]
 theorem Obl.fuel_embed (k : OblId) (ℓ : Layer) {A : Type} {r : A → A → Prop} (hwf : WellFounded r)
     {a₁ a₂ : A} (h : r a₁ a₂) :
     Obl.fuel (GF := GF) k ℓ ⟪hwf, a₂⟫ ⊢ |==> (Obl.fuel k ℓ ⟪hwf, a₁⟫ ∗ Obl.fuel k ℓ 1) :=
   Obl.fuel_lt k ℓ (Measure.rep_embed_lt ℓ hwf h)
 
-@[lantana_alias oblP_fuel_embed_list]
 theorem Obl.fuel_embed_list (K : List OblId) (ℓ : Layer) {A : Type} {r : A → A → Prop}
     (hwf : WellFounded r) {a₁ a₂ : A} (h : r a₁ a₂) :
     ([∗list] k ∈ K, Obl.fuel (GF := GF) k ℓ ⟪hwf, a₂⟫) ⊢
       |==> (([∗list] k ∈ K, Obl.fuel k ℓ ⟪hwf, a₁⟫) ∗ [∗list] k ∈ K, Obl.fuel k ℓ 1) :=
   bigSepL_bupd_sep_of fun k => Obl.fuel_embed k ℓ hwf h
 
-@[lantana_alias oblP_fuel_embed_set]
 theorem Obl.fuel_embed_set (K : OblIds) (ℓ : Layer) {A : Type} {r : A → A → Prop}
     (hwf : WellFounded r) {a₁ a₂ : A} (h : r a₁ a₂) :
     ([∗set] k ∈ K, Obl.fuel (GF := GF) k ℓ ⟪hwf, a₂⟫) ⊢
       |==> (([∗set] k ∈ K, Obl.fuel k ℓ ⟪hwf, a₁⟫) ∗ [∗set] k ∈ K, Obl.fuel k ℓ 1) :=
   bigSepS_bupd_sep_of fun k => Obl.fuel_embed k ℓ hwf h
 
-@[lantana_alias oblP_fuel_large]
 theorem Obl.fuel_large (k : OblId) (ℓ : Layer) {A : Type} {r : A → A → Prop} (hwf : WellFounded r)
     (a : A) : Obl.fuel (GF := GF) k ℓ ℵ ⊢ |==> (Obl.fuel k ℓ ⟪hwf, a⟫ ∗ Obl.fuel k ℓ 1) :=
   Obl.fuel_lt k ℓ (Measure.rep_large_lt ℓ hwf a)
 
-@[lantana_alias oblP_fuel_large_list]
 theorem Obl.fuel_large_list (K : List OblId) (ℓ : Layer) {A : Type} {r : A → A → Prop}
     (hwf : WellFounded r) (a : A) :
     ([∗list] k ∈ K, Obl.fuel (GF := GF) k ℓ ℵ) ⊢
       |==> (([∗list] k ∈ K, Obl.fuel k ℓ ⟪hwf, a⟫) ∗ [∗list] k ∈ K, Obl.fuel k ℓ 1) :=
   bigSepL_bupd_sep_of fun k => Obl.fuel_large k ℓ hwf a
 
-@[lantana_alias oblP_fuel_large_set]
 theorem Obl.fuel_large_set (K : OblIds) (ℓ : Layer) {A : Type} {r : A → A → Prop}
     (hwf : WellFounded r) (a : A) :
     ([∗set] k ∈ K, Obl.fuel (GF := GF) k ℓ ℵ) ⊢
       |==> (([∗set] k ∈ K, Obl.fuel k ℓ ⟪hwf, a⟫) ∗ [∗set] k ∈ K, Obl.fuel k ℓ 1) :=
   bigSepS_bupd_sep_of fun k => Obl.fuel_large k ℓ hwf a
 
-@[lantana_alias oblP_fuel_add_list]
 theorem Obl.fuel_add_list (K : List OblId) (ℓ : Layer) (μ₁ μ₂ : Measure) :
     ([∗list] k ∈ K, Obl.fuel (GF := GF) k ℓ (μ₁ + μ₂)) ⊣⊢
       ([∗list] k ∈ K, Obl.fuel k ℓ μ₁) ∗ [∗list] k ∈ K, Obl.fuel k ℓ μ₂ :=
   (bigSepL_eqv_of fun k => Obl.fuel_add k ℓ μ₁ μ₂).trans bigSepL_sep_eqv
 
-@[lantana_alias oblP_fuel_add_set]
 theorem Obl.fuel_add_set (K : OblIds) (ℓ : Layer) (μ₁ μ₂ : Measure) :
     ([∗set] k ∈ K, Obl.fuel (GF := GF) k ℓ (μ₁ + μ₂)) ⊣⊢
       ([∗set] k ∈ K, Obl.fuel k ℓ μ₁) ∗ [∗set] k ∈ K, Obl.fuel k ℓ μ₂ :=
   (bigSepS_eqv fun _ => Obl.fuel_add _ ℓ μ₁ μ₂).trans bigSepS_sep
 
-@[lantana_alias oblP_fuel_mult]
 theorem Obl.fuel_mul (k : OblId) (ℓ : Layer) {μ₁ μ₂ : Measure} (s : Measure)
     (h : Measure.rep ℓ μ₁ < Measure.rep ℓ μ₂) :
     Obl.fuel (GF := GF) k ℓ (s * μ₂) ⊢ |==> (Obl.fuel k ℓ (s * μ₁) ∗ Obl.fuel k ℓ s) :=
@@ -747,21 +652,18 @@ theorem Obl.fuel_mul (k : OblId) (ℓ : Layer) {μ₁ μ₂ : Measure} (s : Meas
     rw [Measure.rep_mul, Measure.rep_mul, nadd_comm, ← jmul_succ]
     exact jmul_le_jmul Ordinal.le_rfl (succ_le_of_lt h))
 
-@[lantana_alias oblP_fuel_mult_list]
 theorem Obl.fuel_mul_list (K : List OblId) (ℓ : Layer) {μ₁ μ₂ : Measure} (s : Measure)
     (h : Measure.rep ℓ μ₁ < Measure.rep ℓ μ₂) :
     ([∗list] k ∈ K, Obl.fuel (GF := GF) k ℓ (s * μ₂)) ⊢
       |==> (([∗list] k ∈ K, Obl.fuel k ℓ (s * μ₁)) ∗ [∗list] k ∈ K, Obl.fuel k ℓ s) :=
   bigSepL_bupd_sep_of fun k => Obl.fuel_mul k ℓ s h
 
-@[lantana_alias oblP_fuel_mult_set]
 theorem Obl.fuel_mul_set (K : OblIds) (ℓ : Layer) {μ₁ μ₂ : Measure} (s : Measure)
     (h : Measure.rep ℓ μ₁ < Measure.rep ℓ μ₂) :
     ([∗set] k ∈ K, Obl.fuel (GF := GF) k ℓ (s * μ₂)) ⊢
       |==> (([∗set] k ∈ K, Obl.fuel k ℓ (s * μ₁)) ∗ [∗set] k ∈ K, Obl.fuel k ℓ s) :=
   bigSepS_bupd_sep_of fun k => Obl.fuel_mul k ℓ s h
 
-@[lantana_alias oblP_fuel_expn]
 theorem Obl.fuel_pow (k : OblId) (ℓ : Layer) {μ₁ μ₂ : Measure} (s : Measure)
     (h : Measure.rep ℓ μ₁ < Measure.rep ℓ μ₂) (hs : 0 < Measure.rep ℓ s) :
     Obl.fuel (GF := GF) k ℓ (s ^ μ₂) ⊢ |==> Obl.fuel k ℓ (s ^ μ₁ * s) :=
@@ -769,31 +671,26 @@ theorem Obl.fuel_pow (k : OblId) (ℓ : Layer) {μ₁ μ₂ : Measure} (s : Meas
     rw [Measure.rep_mul, Measure.rep_pow, Measure.rep_pow, ← jpow_succ hs]
     exact jpow_le_jpow Ordinal.le_rfl (succ_le_of_lt h))
 
-@[lantana_alias oblP_fuel_expn_list]
 theorem Obl.fuel_pow_list (K : List OblId) (ℓ : Layer) {μ₁ μ₂ : Measure} (s : Measure)
     (h : Measure.rep ℓ μ₁ < Measure.rep ℓ μ₂) (hs : 0 < Measure.rep ℓ s) :
     ([∗list] k ∈ K, Obl.fuel (GF := GF) k ℓ (s ^ μ₂)) ⊢
       |==> [∗list] k ∈ K, Obl.fuel k ℓ (s ^ μ₁ * s) :=
   bigSepL_bupd_of fun k => Obl.fuel_pow k ℓ s h hs
 
-@[lantana_alias oblP_fuel_expn_set]
 theorem Obl.fuel_pow_set (K : OblIds) (ℓ : Layer) {μ₁ μ₂ : Measure} (s : Measure)
     (h : Measure.rep ℓ μ₁ < Measure.rep ℓ μ₂) (hs : 0 < Measure.rep ℓ s) :
     ([∗set] k ∈ K, Obl.fuel (GF := GF) k ℓ (s ^ μ₂)) ⊢
       |==> [∗set] k ∈ K, Obl.fuel k ℓ (s ^ μ₁ * s) :=
   bigSepS_bupd_of fun k => Obl.fuel_pow k ℓ s h hs
 
-@[lantana_alias oblP_fuel_extend_list]
 theorem Obl.fuel_extend_list (K : List OblId) {ℓ₁ ℓ₂ : Layer} (h : ℓ₁ < ℓ₂) (μ : Measure) :
     ([∗list] k ∈ K, Obl.fuel (GF := GF) k ℓ₂ 1) ⊢ |==> [∗list] k ∈ K, Obl.fuel k ℓ₁ μ :=
   bigSepL_bupd_of fun k => Obl.fuel_extend k h μ
 
-@[lantana_alias oblP_fuel_extend_set]
 theorem Obl.fuel_extend_set (K : OblIds) {ℓ₁ ℓ₂ : Layer} (h : ℓ₁ < ℓ₂) (μ : Measure) :
     ([∗set] k ∈ K, Obl.fuel (GF := GF) k ℓ₂ 1) ⊢ |==> [∗set] k ∈ K, Obl.fuel k ℓ₁ μ :=
   bigSepS_bupd_of fun k => Obl.fuel_extend k h μ
 
-@[lantana_alias oblP_fuel_add_nat]
 theorem Obl.fuel_add_nat (k : OblId) (ℓ : Layer) {m₁ m₂ n : Nat} (h : n = m₁ + m₂) :
     Obl.fuel (GF := GF) k ℓ (n : Measure) ⊣⊢
       Obl.fuel k ℓ (m₁ : Measure) ∗ Obl.fuel k ℓ (m₂ : Measure) := by
@@ -804,21 +701,16 @@ theorem Obl.fuel_add_nat (k : OblId) (ℓ : Layer) {m₁ m₂ n : Nat} (h : n = 
 
 /-! ### Witness credits -/
 
-#lantana_ignore witP_cred_eq "Ordinal equality is Leibniz: rewrite."
-
-@[lantana_alias witP_cred_mon_split]
 theorem Wit.cred_mono_split (k : OblId) {a₀ a₁ a₂ : Fuel} (h : a₀ +ₕ a₁ ≤ a₂) :
     Wit.cred (GF := GF) k a₂ ⊢ |==> (Wit.cred k a₀ ∗ Wit.cred k a₁) :=
   (Wit.cred_mono k h).trans (BIUpdate.mono (Wit.cred_split k a₀ a₁).1)
 
-@[lantana_alias witP_cred_lt]
 theorem Wit.cred_lt (k : OblId) {a₀ a₁ : Fuel} (h : a₀ < a₁) :
     Wit.cred (GF := GF) k a₁ ⊢ |==> (Wit.cred k a₀ ∗ Wit.cred k 1) :=
   Wit.cred_mono_split k (nadd_one_le_of_lt h)
 
 /-! ### Fuels of sets of obligations -/
 
-@[lantana_alias oblP_fuels_add_gen]
 theorem Obl.fuels_add_gen (K : OblIds) (m₁ m₂ : Measure) :
     Obl.fuels (GF := GF) K (m₁ + m₂) ⊢ Obl.fuels K m₁ ∗ Obl.fuels K m₂ :=
   (bigSepS_mono_of_forall fun k => exists_elim fun ℓ =>
@@ -826,7 +718,6 @@ theorem Obl.fuels_add_gen (K : OblIds) (m₁ m₂ : Measure) :
       (exists_intro (Ψ := fun ℓ => Obl.fuel k ℓ _) ℓ))).trans
     bigSepS_sep.1
 
-@[lantana_alias oblP_fuels_add]
 theorem Obl.fuels_add (n m : Nat) (K : OblIds) :
     Obl.fuels (GF := GF) K ((n + m : Nat) : Measure) ⊢
       Obl.fuels K (n : Measure) ∗ Obl.fuels K (m : Measure) :=
@@ -835,18 +726,15 @@ theorem Obl.fuels_add (n m : Nat) (K : OblIds) :
       (exists_intro (Ψ := fun ℓ => Obl.fuel k ℓ _) ℓ))).trans
     bigSepS_sep.1
 
-@[lantana_alias oblP_fuels_add_nat]
 theorem Obl.fuels_add_nat (m₁ m₂ n : Nat) (K : OblIds) (h : n = m₁ + m₂) :
     Obl.fuels (GF := GF) K (n : Measure) ⊢
       Obl.fuels K (m₁ : Measure) ∗ Obl.fuels K (m₂ : Measure) :=
   h ▸ Obl.fuels_add m₁ m₂ K
 
-@[lantana_alias oblP_fuels_init]
 theorem Obl.fuels_init (K : OblIds) (m : Measure) (ℓ : Layer) :
     ([∗set] k ∈ K, Obl.fuel (GF := GF) k ℓ m) ⊢ Obl.fuels K m :=
   bigSepS_mono_of_forall fun k => exists_intro (Ψ := fun ℓ => Obl.fuel k ℓ m) ℓ
 
-@[lantana_alias oblP_fuels_add_obl]
 theorem Obl.fuels_insert (K : OblIds) (k : OblId) (ℓ : Layer) (n : Measure) :
     Obl.fuel (GF := GF) k ℓ n ⊢ Obl.fuels K n -∗ Obl.fuels (K.insert k) n := by
   unfold Obl.fuels
@@ -856,17 +744,14 @@ theorem Obl.fuels_insert (K : OblIds) (k : OblId) (ℓ : Layer) (n : Measure) :
   exact (exists_intro (Ψ := fun ℓ => Obl.fuel k ℓ n) ℓ).trans
     (bigSepS_singleton (Φ := fun k => iprop(∃ ℓ, Obl.fuel k ℓ n))).2
 
-@[lantana_alias oblP_fuels_add_obls]
 theorem Obl.fuels_union (K₁ K₂ : OblIds) (n : Measure) :
     Obl.fuels (GF := GF) K₁ n ⊢ Obl.fuels K₂ n -∗ Obl.fuels (K₁ ∪ K₂) n :=
   wand_intro bigSepS_union_2
 
-@[lantana_alias oblP_fuels_remove_obl]
 theorem Obl.fuels_erase (k : OblId) (K : OblIds) (n : Measure) :
     Obl.fuels (GF := GF) K n ⊢ Obl.fuels (K.erase k) n :=
   bigSepS_subseteq fun _ hx => (Std.ExtTreeSet.mem_erase.mp hx).2
 
-@[lantana_alias oblP_fuels_remove_obls]
 theorem Obl.fuels_diff (K₂ K₁ : OblIds) (n : Measure) :
     Obl.fuels (GF := GF) K₁ n ⊢ Obl.fuels (K₁ \ K₂) n :=
   bigSepS_subseteq diff_subset_left
@@ -912,7 +797,6 @@ theorem OblMap.empty_union {V : Type _} (F : OblMap V) : ∅ ∪ F = F :=
 /-- Adding the fuels `G` to the witness induction, each `(l, m)` given as fuel `m * ▽` at a
 layer `l` above `ℓ`; the entries of `F` at an obligation of `G` are replaced, their fuel
 dropped. -/
-@[lantana_alias wit_fuels_add_map_gen]
 theorem Wit.fuels_add_map_gen (k : OblId) (ℓ : Layer) (α : Fuel) (F G : OblMap (Layer × Measure)) :
     Wit.fuels (GF := GF) k ℓ α F ⊢
       ([∗map] g ↦ lm ∈ G, ⌜ℓ < lm.1⌝ ∗ Obl.fuel g lm.1 (lm.2 * ▽)) ==∗
@@ -931,7 +815,6 @@ theorem Wit.fuels_add_map_gen (k : OblId) (ℓ : Layer) (α : Fuel) (F G : OblMa
     imod ih $$ W Fs with W
     iapply Wit.fuels_add k α (F ∪ G) f x.2 hl $$ W Ff
 
-@[lantana_alias wit_fuels_add_map]
 theorem Wit.fuels_add_map (k : OblId) (ℓ : Layer) (α : Fuel) (F : OblMap (Layer × Measure))
     (G : OblIds) (l : Layer) (m : Measure) (hl : ℓ < l) :
     Wit.fuels (GF := GF) k ℓ α F ⊢ ([∗set] g ∈ G, Obl.fuel g l (m * ▽)) ==∗
@@ -947,7 +830,6 @@ theorem Wit.fuels_add_map (k : OblId) (ℓ : Layer) (α : Fuel) (F : OblMap (Lay
     exact hl
   · iexact F
 
-@[lantana_alias wit_fuels_ind]
 theorem Wit.fuels_ind (k : OblId) (ℓ : Layer) (α : Fuel) (F : OblMap (Layer × Measure))
     (P : IProp GF) :
     □ ((Wit.cred k 1 ==∗ ([∗map] f ↦ lm ∈ F, Obl.fuel f lm.1 lm.2) ∗ P) ==∗ P) ∗
@@ -969,7 +851,6 @@ theorem Wit.fuels_ind (k : OblId) (ℓ : Layer) (α : Fuel) (F : OblMap (Layer �
 
 /-- Witness-layer induction (WIT-IND): every credit of `k` can be exchanged for fuel `m` of each
 `g ∈ G` until `P` holds. -/
-@[lantana_alias wit_layer_ind]
 theorem Wit.layer_ind (k : OblId) (ℓ : Layer) (G : OblIds) (l : Layer) (m : Measure) (P : IProp GF)
     (hl : ℓ < l) :
     □ ((Wit.cred k 1 ==∗ ([∗set] g ∈ G, Obl.fuel g l m) ∗ P) ==∗ P) ∗ Wit.layer k ℓ ∗
@@ -1125,12 +1006,10 @@ theorem Fair.grantsOnly_singleton_iff [DecidableEq Idx] {mv : Idx → CounterMov
 /-! ### Fuels for an induction on an embedded well-founded order -/
 
 /-- Each fuel `(l, m)` of `F`, times the rank of `a`. -/
-@[lantana_alias embed_fuels]
 def embedFuels {A : Type} {r : A → A → Prop} (hwf : WellFounded r) (a : A)
     (F : OblMap (Layer × Measure)) : IProp GF :=
   iprop([∗map] f ↦ lm ∈ F, Obl.fuel f lm.1 (lm.2 * ⟪hwf, a⟫))
 
-@[lantana_alias embed_fuels_init]
 theorem embedFuels_init {A : Type} {r : A → A → Prop} (hwf : WellFounded r) (a : A) :
     ⊢ embedFuels (GF := GF) hwf a ∅ := by
   unfold embedFuels
@@ -1138,7 +1017,6 @@ theorem embedFuels_init {A : Type} {r : A → A → Prop} (hwf : WellFounded r) 
 
 /-- Adding fuel `m * ℵ` at `l` for each `g ∈ G`; the entries of `F` at an obligation of `G` are
 replaced, their fuel dropped. -/
-@[lantana_alias embed_fuels_add_map]
 theorem embedFuels_add_map {A : Type} {r : A → A → Prop} (hwf : WellFounded r) (a : A)
     (F : OblMap (Layer × Measure)) (G : OblIds) (l : Layer) (m : Measure) :
     embedFuels (GF := GF) hwf a F ⊢ ([∗set] g ∈ G, Obl.fuel g l (m * ℵ)) ==∗
@@ -1165,7 +1043,6 @@ theorem embedFuels_add_map {A : Type} {r : A → A → Prop} (hwf : WellFounded 
     · iexact Fg
     · iapply bigSepM_subseteq delete_subset_self $$ E
 
-@[lantana_alias embed_fuels_decr]
 theorem embedFuels_decr {A : Type} {r : A → A → Prop} (hwf : WellFounded r) {a a' : A}
     (F : OblMap (Layer × Measure)) (h : r a' a) :
     embedFuels (GF := GF) hwf a F ⊢
@@ -1266,7 +1143,6 @@ theorem Fair.wit_alloc_of_counts (E : CoPset) {c : FunMap Idx Nat} {f : Idx} {e 
   iexists k
   iframe Hc Hw
 
-@[lantana_alias obl_alloc_assigned]
 theorem Obl.alloc_assigned (E : CoPset) (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
     Par.le (GF := GF) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗
       |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
@@ -1286,7 +1162,6 @@ theorem Obl.alloc_assigned (E : CoPset) (p : Parent) (K B : OblIds) (ℓ : Layer
 
 /-- Moving a set `X` of children of `p₁` below `p₂`, into the bill of `p₂`: one unit of fuel
 each, each at its own layer. -/
-@[lantana_alias obl_move_set_gen]
 theorem Obl.move_set_gen (E : CoPset) (p₁ p₂ : Parent) (K₁ K₂ B₂ X : OblIds) (hX : X ⊆ K₁) :
     Par.kids (GF := GF) p₁ K₁ ⊢ Par.kids p₂ K₂ -∗ Par.bill p₂ B₂ -∗
       ([∗set] k ∈ X, ∃ ℓ : Layer, Par.below p₂ ℓ ∗ Obl.fuel k ℓ 1) -∗
@@ -1329,7 +1204,6 @@ theorem Obl.move_set_gen (E : CoPset) (p₁ p₂ : Parent) (K₁ K₂ B₂ X : O
 
 /-- Moving a set `X` of children of `p₁` below the thread `j`, into its bill: one unit of fuel
 each, at any layer. -/
-@[lantana_alias obl_move_thread_set]
 theorem Obl.move_thread_set (E : CoPset) (p₁ : Parent) (j : ThreadId) (K₁ K₂ B₂ X : OblIds)
     (hX : X ⊆ K₁) :
     Par.kids (GF := GF) p₁ K₁ ⊢ thKids j K₂ -∗ thCarriers j B₂ -∗
@@ -1346,7 +1220,6 @@ theorem Obl.move_thread_set (E : CoPset) (p₁ : Parent) (j : ThreadId) (K₁ K�
 
 /-- Moving a set `X` of children of `p₁` below the obligation `q`: one unit of fuel each, each at
 a layer above the witness layer `ℓq` of `q`. -/
-@[lantana_alias obl_move_obl_set]
 theorem Obl.move_obl_set (E : CoPset) (p₁ : Parent) (q : OblId) (K₁ K₂ X : OblIds) (ℓq : Layer)
     (hX : X ⊆ K₁) :
     Wit.layer (GF := GF) q ℓq ⊢ Par.kids p₁ K₁ -∗ oblKids q K₂ -∗
@@ -1368,7 +1241,6 @@ theorem Obl.move_obl_set (E : CoPset) (p₁ : Parent) (q : OblId) (K₁ K₂ X :
 
 /-- Moving a set `X` of children of `k` up to the parent `p` of `k`, into the bill of `p`, for
 free. -/
-@[lantana_alias obl_move_up_set]
 theorem Obl.move_up_set (E : CoPset) (p : Parent) (K B : OblIds) (k : OblId) (Kk X : OblIds)
     (hk : k ∈ K) (hX : X ⊆ Kk) :
     Par.kids (GF := GF) p K ⊢ Par.bill p B -∗ oblKids k Kk -∗
@@ -1404,7 +1276,6 @@ theorem Obl.move_up_set (E : CoPset) (p : Parent) (K B : OblIds) (k : OblId) (Kk
     · exact hx₂ (mem_singleton.mp hy ▸ mem_union.mpr (.inr hy₂))
     · exact hdis y ⟨hy, hy₂⟩
 
-@[lantana_alias obl_alloc_discharged]
 theorem Obl.alloc_discharged (E : CoPset) (ℓ : Layer) :
     ⊢ |={E}=>m ∃ k : OblId, Obl.discharged (GF := GF) k ∗ Wit.layer k ℓ ∗
       (∀ (E : CoPset) (N : Namespace) (P R : IProp GF), ▷ R ={E}=∗ Obl.inv N k P R) := by
@@ -1415,7 +1286,6 @@ theorem Obl.alloc_discharged (E : CoPset) (ℓ : Layer) :
   iintro %E' %N %P %R HR
   iapply Obl.inv_alloc_discharged E' N k P R $$ D HR
 
-@[lantana_alias obl_check_witnesses]
 theorem Obl.check_witnesses (E : CoPset) (R : OblIds) :
     ([∗set] r ∈ R, ∃ ℓ : Layer, Wit.layer (GF := GF) r ℓ) ⊢
       |={E}=>m [∗set] r ∈ R, (Wit.cred r 0 ∨ Obl.discharged r) :=
@@ -1426,7 +1296,6 @@ theorem Obl.check_witnesses (E : CoPset) (R : OblIds) :
 
 /-- Discharging `k` after moving its children up to its parent `p` (for free), which leaves the
 bill of `p`. -/
-@[lantana_alias obl_discharge_lift_kids]
 theorem Obl.discharge_lift_kids (E : CoPset) (p : Parent) (K B : OblIds) (k : OblId) (Kk : OblIds)
     (hk : k ∈ K) :
     Par.kids (GF := GF) p K ⊢ Par.bill p B -∗ oblKids k Kk -∗ Obl.assigned k 1 -∗
@@ -1449,7 +1318,6 @@ theorem Obl.discharge_lift_kids (E : CoPset) (p : Parent) (K B : OblIds) (k : Ob
 
 /-- Discharging `k` with the invariant `Obl.inv N k P R`: `P` is taken out, and once `R` is
 established, `k` (a childless child of `p`) is discharged. -/
-@[lantana_alias obl_discharge_inv]
 theorem Obl.discharge_inv (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF)
     (hN : ↑N ⊆ E) :
     Obl.inv N k P R ⊢ |={E, E \ ↑N}=> ∀ q, Obl.assigned k q -∗
@@ -1680,7 +1548,6 @@ section Steps
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
 
 /-- A step of thread `i` that grants nothing. -/
-@[lantana_alias mprog_step]
 theorem mprog_step (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
     (i : ThreadId) (P : IProp GF) (hmv : GrantsOnly (fun _ => False) mv) :
     (|={∅}=> ∃ B : OblIds, thCarriers i B ∗ Obl.fuels B 1 ∗
@@ -1753,7 +1620,6 @@ theorem mprog_step_crashed_fair (n tc : Nat) (crashed : ThreadId → Prop)
   iframe T Cr C O
 
 /-- A step that keeps the crash map, under a fancy update (`step_fork`). -/
-@[lantana_alias mphys_step]
 theorem mphys_step (n₁ n₂ tc₁ tc₂ : Nat) (crashed : ThreadId → Prop) (P : IProp GF) (hn : n₁ ≤ n₂)
     (htc : tc₁ ≤ tc₂) (hcr : ∀ j, tc₁ ≤ j → ¬crashed j) :
     (|={∅}=> ([∗list] j ∈ List.range' tc₁ (tc₂ - tc₁), thActive j ∗ thKids j ∅ ∗ thCarriers j ∅)

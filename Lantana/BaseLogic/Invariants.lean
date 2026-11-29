@@ -16,11 +16,10 @@ public import Iris.Std.CoPset
 
 /-! # Invariants
 
-Invariants over Lantana's fancy update (Rocq: `lantana/base_logic/invariants.v`, itself Transfinite
-Iris's `base_logic/lib/invariants.v` over Lantana's `invGS`). This file is Iris-Lean's
-`Iris.Instances.Lib.Invariants` re-instantiated over `Lantana.InvGS` and `Lantana.uPredFUpd`:
-the same declarations, names and statements, in namespace `Lantana`. The proofs differ only by
-the explicit `◇` of Lantana's fancy update.
+Invariants over Lantana's fancy update, after Transfinite Iris's `base_logic/lib/invariants.v`.
+This file is Iris-Lean's `Iris.Instances.Lib.Invariants` re-instantiated over `Lantana.InvGS` and
+`Lantana.uPredFUpd`: the same declarations, names and statements, in namespace `Lantana`. The
+proofs differ only by the explicit `◇` of Lantana's fancy update.
 
 The rules that take `∗` apart under `▷` (`inv_alter`, `inv_combine`, `inv_combine_dup_left`,
 `inv_split_left/r`, `inv_split`) need finite step indices (`[SIdxFinite SI]`): they are kept with
@@ -40,16 +39,10 @@ section InvariantDefinition
 
 variable {GF : BundledGFunctors.{u}} [InvGS GF]
 
-#lantana_ignore inv_def "`inv` is defined directly without `seal`/`unseal`."
-#lantana_ignore inv_aux "`inv` is defined directly without `seal`/`unseal`."
-#lantana_ignore inv_unseal "`inv` is defined directly without `seal`/`unseal`."
-
 /-- The invariant `P` in the namespace `N`. -/
-@[lantana_alias inv]
 def inv (N : Namespace) (P : IProp GF) : IProp GF :=
   iprop(□ ∀ E, ⌜↑N ⊆ E⌝ → |={E, E \ ↑N}=> ▷ P ∗ (▷ P ={E \ ↑N, E}=∗ True))
 
-@[lantana_alias own_inv]
 def ownInv (N : Namespace) (P : IProp GF) : IProp GF :=
   iprop(∃ i, ⌜i ∈ (↑N : CoPset)⌝ ∧ ownI i P)
 
@@ -59,7 +52,6 @@ section Instances
 
 variable {GF : BundledGFunctors.{u}} [InvGS GF]
 
-@[lantana_alias inv_contractive]
 instance inv_contractive (N : Namespace) : Contractive (inv (GF := GF) N) where
   distLater_dist {n x y} H := by
     simp only [inv]
@@ -76,12 +68,8 @@ instance inv_contractive (N : Namespace) : Contractive (inv (GF := GF) N) where
     · refine wand_ne.ne ?_ .rfl
       exact Contractive.distLater_dist H
 
-@[lantana_alias inv_ne]
 instance inv_ne (N : Namespace) : NonExpansive (inv (GF := GF) N) := ne_of_contractive _
 
-#lantana_ignore inv_proper "Subsumed by the NonExpansive instance `inv_ne`."
-
-@[lantana_alias inv_persistent]
 instance inv_persistent (N : Namespace) (P : IProp GF) : Persistent (inv N P) := by
   simp only [inv]
   infer_instance
@@ -90,7 +78,6 @@ instance own_inv_persistent (N : Namespace) (P : IProp GF) : Persistent (ownInv 
   simp only [ownInv]
   infer_instance
 
-@[lantana_alias except_0_inv]
 theorem except0_inv (N : Namespace) (P : IProp GF) : ⊢ ◇ inv N P -∗ inv N P := by
   simp only [inv]
   iintro #H
@@ -100,15 +87,12 @@ theorem except0_inv (N : Namespace) (P : IProp GF) : ⊢ ◇ inv N P -∗ inv N 
   iapply H
   itrivial
 
-@[lantana_alias is_except_0_inv]
 instance isExcept0_inv (N : Namespace) (P : IProp GF) : IsExcept0 (inv N P) where
   is_except0 := by iintro H; iapply except0_inv $$ H
 
-@[lantana_alias into_inv_inv]
 instance intoInv_inv (N : Namespace) (P : IProp GF) : IntoInv (inv N P) N := {}
 
 set_option synthInstance.checkSynthOrder false in
-@[lantana_alias into_acc_inv]
 instance intoAcc_inv (N : Namespace) (P : IProp GF) E :
     IntoAcc (X := Unit) (inv N P) (↑N ⊆ E) iprop(True) (fupd E (E \ ↑N)) (fupd (E \ ↑N) E)
       (fun _ => iprop(▷ P)) (fun _ => iprop(▷ P)) (fun _ => none) where
@@ -133,7 +117,6 @@ open Iris.Std LawfulSet
 
 variable {GF : BundledGFunctors.{u}} [InvGS GF]
 
-@[lantana_alias own_inv_acc]
 theorem own_inv_acc (E : CoPset) (N : Namespace) (P : IProp GF) (hsub : ↑N ⊆ E) :
     ⊢ ownInv N P ={E, E \ ↑N}=∗ ▷ P ∗ (▷ P ={E \ ↑N, E}=∗ True) := by
   simp only [ownInv, fupd, uPredFUpd]
@@ -166,11 +149,9 @@ theorem own_inv_acc (E : CoPset) (N : Namespace) (P : IProp GF) (hsub : ↑N ⊆
   rw [hEeq]
   iframe
 
-@[lantana_alias fresh_inv_name]
 theorem fresh_inv_name (E : PosSet) (N : Namespace) : ∃ i, i ∉ E ∧ i ∈ (↑N : CoPset) :=
   fresh_name E N
 
-@[lantana_alias own_inv_alloc]
 theorem own_inv_alloc (N : Namespace) (E : CoPset) (P : IProp GF) :
   ⊢ ▷ P ={E}=∗ ownInv N P := by
   simp only [ownInv, fupd, uPredFUpd]
@@ -181,7 +162,6 @@ theorem own_inv_alloc (N : Namespace) (E : CoPset) (P : IProp GF) :
   · imodintro; imodintro; iframe
     itrivial
 
-@[lantana_alias own_inv_alloc_open]
 theorem own_inv_alloc_open (N : Namespace) (E : CoPset) (P : IProp GF) (hsub : ↑N ⊆ E) :
     ⊢ |={E, E \ ↑N}=> ownInv N P ∗ (▷P ={E \ ↑N, E}=∗ True) := by
   simp only [ownInv, fupd, uPredFUpd]
@@ -231,7 +211,6 @@ theorem own_inv_alloc_open (N : Namespace) (E : CoPset) (P : IProp GF) (hsub : �
   isplitl [HE]; iassumption
   apply true_intro
 
-@[lantana_alias own_inv_to_inv]
 theorem own_inv_to_inv (M : Namespace) (P : IProp GF) :
     ⊢ ownInv M P -∗ inv M P := by
   simp only [inv]
@@ -246,7 +225,6 @@ section Allocation
 
 variable {GF : BundledGFunctors.{u}} [InvGS GF]
 
-@[lantana_alias inv_alloc]
 theorem inv_alloc (N : Namespace) (E : CoPset) (P : IProp GF) :
     ⊢ ▷ P ={E}=∗ inv N P := by
   iintro HP
@@ -254,7 +232,6 @@ theorem inv_alloc (N : Namespace) (E : CoPset) (P : IProp GF) :
   imodintro
   iapply own_inv_to_inv $$ H
 
-@[lantana_alias inv_alloc_open]
 theorem inv_alloc_open (N : Namespace) (E : CoPset) (P : IProp GF) (hsub : ↑N ⊆ E) :
     ⊢ |={E, E \ ↑N}=> inv N P ∗ (▷ P ={E \ ↑N, E}=∗ True) := by
   imod own_inv_alloc_open _ _ P hsub with ⟨Hown, Hcl⟩
@@ -272,7 +249,6 @@ open Iris.Std LawfulSet
 variable {GF : BundledGFunctors.{u}} [InvGS GF]
 
 /-- Open an invariant: it gives `▷ P` and the means to close it. -/
-@[lantana_alias inv_acc]
 theorem inv_acc {E : CoPset} {N : Namespace} {P : IProp GF} (hsub : ↑N ⊆ E) :
     ⊢ inv N P ={E, E \ ↑N}=∗ ▷ P ∗ (▷ P ={E \ ↑N, E}=∗ True) := by
   simp only [inv]
@@ -280,7 +256,6 @@ theorem inv_acc {E : CoPset} {N : Namespace} {P : IProp GF} (hsub : ↑N ⊆ E) 
   iapply HI $$ %E []
   ipureintro; assumption
 
-@[lantana_alias inv_acc_strong]
 theorem inv_acc_strong {E : CoPset} {N : Namespace} {P : IProp GF} (hsub : ↑N ⊆ E) :
     ⊢ inv N P ={E, E \ ↑N}=∗ ▷ P ∗ ∀ E', ▷ P ={E', ↑N ∪ E'}=∗ True := by
   iintro Hinv
@@ -297,7 +272,6 @@ theorem inv_acc_strong {E : CoPset} {N : Namespace} {P : IProp GF} (hsub : ↑N 
   rw [union_empty_left]
   imod H; imodintro; itrivial
 
-@[lantana_alias inv_acc_timeless]
 theorem inv_acc_timeless {E : CoPset} {N : Namespace} {P : IProp GF} [Timeless P]
     (hsub : ↑N ⊆ E) : ⊢ inv N P ={E, E \ ↑N}=∗ P ∗ (P ={E \ ↑N, E}=∗ True) := by
   iintro HI
@@ -324,7 +298,6 @@ variable {GF : BundledGFunctors.{u}} [InvGS GF]
 
 /-- This rule takes `∗` apart under `▷`, so it needs finite step indices. For a timeless `P`,
 see `inv_alter_timeless`. -/
-@[lantana_alias inv_alter]
 theorem inv_alter [SIdxFinite SI] (N : Namespace) (P Q : IProp GF) :
     ⊢ inv N P -∗ ▷ □ (P -∗ Q ∗ (Q -∗ P)) -∗ inv N Q := by
   simp only [inv]
@@ -340,7 +313,6 @@ theorem inv_alter [SIdxFinite SI] (N : Namespace) (P Q : IProp GF) :
     iapply H
     iapply HQP $$ HQ
 
-@[lantana_alias inv_iff]
 theorem inv_iff (N : Namespace) (P Q : IProp GF) :
     ⊢ inv N P -∗ ▷ □ (P ↔ Q) -∗ inv N Q := by
   simp only [inv]
@@ -359,7 +331,6 @@ theorem inv_iff (N : Namespace) (P Q : IProp GF) :
     simp only [iff]
     iapply HPQ $$ HQ
 
-@[lantana_alias inv_alter_timeless]
 theorem inv_alter_timeless (N : Namespace) (P Q : IProp GF) [Timeless P] :
     ⊢ inv N P -∗ □ (P -∗ Q ∗ ▷ (Q -∗ P)) -∗ inv N Q := by
   simp only [inv]
@@ -384,7 +355,6 @@ open Iris.Std LawfulSet
 
 variable {GF : BundledGFunctors.{u}} [InvGS GF]
 
-@[lantana_alias inv_combine]
 theorem inv_combine [SIdxFinite SI] (N1 N2 N : Namespace) (P Q : IProp GF) (hdisj : N1 ## N2)
     (hsub : ↑N1 ∪ ↑N2 ⊆ (↑N : CoPset)) : ⊢ inv N1 P -∗ inv N2 Q -∗ inv N iprop(P ∗ Q) := by
   simp only [inv]
@@ -416,7 +386,6 @@ theorem inv_combine [SIdxFinite SI] (N1 N2 N : Namespace) (P Q : IProp GF) (hdis
   imodintro
   iassumption
 
-@[lantana_alias inv_combine_dup_l]
 theorem inv_combine_dup_left [SIdxFinite SI] (N : Namespace) (P Q : IProp GF) :
     ⊢ □ (P -∗ (P ∗ P)) -∗ inv N P -∗ inv N Q -∗ inv N iprop(P ∗ Q) := by
   simp only [inv]
@@ -440,7 +409,6 @@ section Splitting
 
 variable {GF : BundledGFunctors.{u}} [InvGS GF]
 
-@[lantana_alias inv_split_l]
 theorem inv_split_left [SIdxFinite SI] (N : Namespace) (P Q : IProp GF) :
     ⊢ inv N iprop(P ∗ Q) -∗ inv N P := by
   iintro H
@@ -451,7 +419,6 @@ theorem inv_split_left [SIdxFinite SI] (N : Namespace) (P Q : IProp GF) :
   iintro HP
   isplitl [HP] <;> iassumption
 
-@[lantana_alias inv_split_r]
 theorem inv_split_right [SIdxFinite SI] (N : Namespace) (P Q : IProp GF) :
     ⊢ inv N iprop(P ∗ Q) -∗ inv N Q := by
   iintro H
@@ -462,7 +429,6 @@ theorem inv_split_right [SIdxFinite SI] (N : Namespace) (P Q : IProp GF) :
   iintro HQ
   isplitl [HP] <;> iassumption
 
-@[lantana_alias inv_split]
 theorem inv_split [SIdxFinite SI] (N : Namespace) (P Q : IProp GF) :
     ⊢ inv N iprop(P ∗ Q) -∗ inv N P ∗ inv N Q := by
   iintro #H
@@ -470,7 +436,6 @@ theorem inv_split [SIdxFinite SI] (N : Namespace) (P Q : IProp GF) :
   ihave H2 := inv_split_right $$ H
   isplit <;> iassumption
 
-@[lantana_alias inv_split_l_timeless]
 theorem inv_split_left_timeless (N : Namespace) (P Q : IProp GF) [Timeless P] [Timeless Q] :
     ⊢ inv N iprop(P ∗ Q) -∗ inv N P := by
   iintro #H
@@ -482,7 +447,6 @@ theorem inv_split_left_timeless (N : Namespace) (P Q : IProp GF) [Timeless P] [T
   iintro HP
   isplitl [HP] <;> iassumption
 
-@[lantana_alias inv_split_r_timeless]
 theorem inv_split_right_timeless (N : Namespace) (P Q : IProp GF) [Timeless P] [Timeless Q] :
     ⊢ inv N iprop(P ∗ Q) -∗ inv N Q := by
   iintro #H
@@ -494,7 +458,6 @@ theorem inv_split_right_timeless (N : Namespace) (P Q : IProp GF) [Timeless P] [
   iintro HQ
   isplitl [HP] <;> iassumption
 
-@[lantana_alias inv_split_timeless]
 theorem inv_split_timeless (N : Namespace) (P Q : IProp GF) [Timeless P] [Timeless Q] :
     ⊢ inv N iprop(P ∗ Q) -∗ inv N P ∗ inv N Q := by
   iintro #H

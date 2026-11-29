@@ -10,7 +10,7 @@ public import Lantana.Trace
 
 /-! # The flag
 
-Rocq `examples/flag.v`: a flag is a location holding `0` until it is set to `1`. Its invariant
+A flag is a location holding `0` until it is set to `1`. Its invariant
 `isFlag l k ℓ` is an `alwaysI` holding half of an until on the obligation `k` (`0` until `1`),
 or its discharge; the setter holds the other half (`flagTk l k`) and discharges `k` when it
 sets the flag; `wait` spins until the flag is `1`, which is fair by witness-layer induction on
@@ -19,10 +19,10 @@ sets the flag; `wait` spins until the flag is `1`, which is fair by witness-laye
 At the level of traces (`isFlagTr`), the flag is `0` until `1` and `1` afterwards. The guarantee
 does not say that the flag stays `1`: `flagRun` (`0, 1, 0, 1, 1, …`) satisfies it.
 
-The specifications are proved as in Rocq, with the measures `10` (`init`, `set`) and
+The specifications are proved with the measures `10` (`init`, `set`) and
 `5 * ▽ + 5` (`wait`: five steps per iteration, by witness-layer induction `Wit.layer_ind`, and
 five for the last one). Everything here is proved, from the obligation-forest interface and
-the rules of temporal formulas (whose own proofs are M4–M6).
+the rules of temporal formulas.
 -/
 
 @[expose] public noncomputable section
@@ -35,15 +35,12 @@ open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 /-! ## The program -/
 
 /-- `λ _, ref 0`. -/
-@[lantana_alias Flag.init]
 def init : Val := hl_val(λ _, ref(#0))
 
 /-- `λ x, x ← 1`. -/
-@[lantana_alias Flag.set]
 def set : Val := hl_val(λ x, x ← #1)
 
 /-- `rec wait x := if !x ≠ 1 then wait x else 1`. -/
-@[lantana_alias Flag.wait]
 def wait : Val := hl_val(rec wait x := if ~(!x = #1) then wait x else #1)
 
 /-- The values `0` and `1`. -/
@@ -72,18 +69,15 @@ section Invariant
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 /-- The flag is `0` until it is `1` (half of the until on `k`), after which it stays `1`. -/
-@[lantana_alias flag_inv]
 def flagInv (l : Loc) (k : OblId) : IProp GF :=
   iprop(untilI pointsToN k (1 : Qp).half iprop(l ↦ some v0) iprop(l ↦ some v1) ∨
     (Obl.discharged k ∗ l ↦ some v1))
 
 /-- The flag `l` on the obligation `k` with witness layer `ℓ` (persistent). -/
-@[lantana_alias is_flag]
 def isFlag (l : Loc) (k : OblId) (ℓ : Layer) : IProp GF :=
   iprop(Wit.layer k ℓ ∗ alwaysI alwaysN (flagInv l k))
 
 /-- The setter's token: the other half of the until. -/
-@[lantana_alias flag_tk]
 def flagTk (l : Loc) (k : OblId) : IProp GF :=
   untilI pointsToN k (1 : Qp).half iprop(l ↦ some v0) iprop(l ↦ some v1)
 
@@ -96,7 +90,6 @@ abbrev pointsToSpec (l : Loc) (v : Val) : TrSpec Exp State GF :=
   TrSpec.state (PointsToSat l (DFrac.own 1) v)
 
 /-- The specification inferred from `isFlag`: always, `0` until `1` or `1`. -/
-@[lantana_alias flag_trSpec]
 def flagTrSpec (l : Loc) : TrSpec Exp State GF :=
   TrSpec.true ∧ₛ
     □ₛ ((pointsToSpec l v0 Uₛ pointsToSpec l v1) ∨ₛ
@@ -108,12 +101,10 @@ instance guarOf_flagInv (l : Loc) (k : OblId) :
         (TrSpec.true ∧ₛ pointsToSpec l v1)) := by
   unfold flagInv; infer_instance
 
-@[lantana_alias guar_is_flag]
 theorem guar_isFlag (l : Loc) (k : OblId) (ℓ : Layer) :
     ⊢@{IProp GF} isFlag l k ℓ ⊨ₜ flagTrSpec l := by
   unfold isFlag flagTrSpec; exact IntoGuar.into_guar
 
-@[lantana_alias guar_flag_tk]
 theorem guar_flagTk (l : Loc) (k : OblId) :
     ⊢@{IProp GF} flagTk l k ⊨ₜ (pointsToSpec l v0 Uₛ pointsToSpec l v1) := by
   unfold flagTk; exact IntoGuar.into_guar
@@ -134,7 +125,6 @@ abbrev pointsToTr (l : Loc) (v : Val) : TrProp (Cfg Exp State) :=
   TrProp.state (PointsToSat l (DFrac.own 1) v)
 
 /-- The response property: whenever the flag is `0`, it is eventually `1`. -/
-@[lantana_alias flag_response]
 def flagResponse (l : Loc) : TrProp (Cfg Exp State) :=
   □ₜ (pointsToTr l v0 →ₜ ◇ₜ pointsToTr l v1)
 
@@ -144,14 +134,12 @@ theorem v0_ne_v1 : v0 ≠ v1 := by
 
 omit [ModelGS Idx GF] [HeapGS GF] in
 /-- The until gives the eventually; in the other branch the flag is `1`, not `0`. -/
-@[lantana_alias flag_response_ext]
 theorem flagResponse_ext (l : Loc) : (flagTrSpec (GF := GF) l).external ⊆ flagResponse l := by
   intro τ ⟨_, h⟩ m hm h₀
   rcases h m hm with hU | ⟨_, h₁⟩
   · exact TrProp.until_eventually _ hU
   · exact absurd (HeapLang.pointsToTr_agree l (.own 1) (.own 1) v0 v1 _ ⟨h₀, h₁⟩) v0_ne_v1
 
-@[lantana_alias is_flag_response]
 theorem isFlag_response (l : Loc) (k : OblId) (ℓ : Layer) :
     ⊢@{IProp GF} isFlag l k ℓ ⊨ₜ
       (flagTrSpec l).cast (flagResponse l) (flagResponse_ext l) :=
@@ -164,7 +152,6 @@ theorem guar_exists_flag :
   IntoGuar.into_guar
 
 /-- Initialization: a new obligation below `p` carrying the flag. -/
-@[lantana_alias is_flag_init]
 theorem isFlag_init (E : CoPset) (l : Loc) (p : Parent) (K B : OblIds) (ℓ : Layer)
     (μ : Measure) :
     Par.le (GF := GF) p ℓ ⊢ l ↦ some v0 -∗ Par.kids p K -∗ Par.bill p B -∗
@@ -200,7 +187,6 @@ end Invariant
 section Specs
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
-@[lantana_alias Flag_init_spec]
 theorem init_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : OblIds) (p : Parent)
     (K B : OblIds) (ℓ : Layer) (m : Measure) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&init) #()) ∗ thCarriers i G ∗
@@ -232,7 +218,6 @@ theorem init_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : OblIds
     exact hk
   · iexact Hflag
 
-@[lantana_alias Flag_set_spec]
 theorem set_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblIds)
     (p : Parent) (K : OblIds) (k : OblId) (ℓ : Layer) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&set) #l) ∗ thCarriers i G ∗
@@ -288,7 +273,6 @@ theorem set_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (l : Loc) (G
   iexact Hd
 
 /-- The same operations when the flag's obligation is a child of the calling thread itself. -/
-@[lantana_alias Flag_init_thread_spec]
 theorem init_thread_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : OblIds) (ℓ : Layer)
     (m : Measure) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&init) #()) ∗ thKids i G ∗ thCarriers i G ∗
@@ -321,7 +305,6 @@ theorem init_thread_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G :
     exact hk
   · iexact Hflag
 
-@[lantana_alias Flag_set_thread_spec]
 theorem set_thread_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblIds)
     (k : OblId) (ℓ : Layer) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&set) #l) ∗ thKids i G ∗ thCarriers i G ∗
@@ -378,7 +361,6 @@ theorem set_thread_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (l : 
   iexact Hd
 
 /-- Waiting is fair: the caller's fuel is at the layer above the flag's witness layer. -/
-@[lantana_alias Flag_wait_spec]
 theorem wait_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblIds) (k : OblId)
     (ℓ : Layer) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&wait) #l) ∗ thCarriers i G ∗
@@ -483,21 +465,17 @@ section Traces
 variable {GF : BundledGFunctors}
 
 /-- The flag at the level of traces: `0` until `1`, and `1` from then on. -/
-@[lantana_alias is_flag_tr]
 def isFlagTr (l : Loc) : TrProp (Cfg Exp State) :=
   □ₜ ((pointsToTr l v0 Uₜ pointsToTr l v1) ∨ₜ pointsToTr l v1)
 
-@[lantana_alias flag_trSpec_impl]
 theorem flagTrSpec_external_subset (l : Loc) : (flagTrSpec (GF := GF) l).external ⊆ isFlagTr l :=
   fun _ ⟨_, h⟩ m hm => (h m hm).imp id And.right
 
 /-- The run `0, 1, 0, 1, 1, …` of the flag, with an empty pool. -/
-@[lantana_alias flag_run]
 def flagRun (l : Loc) (n : Nat) : Cfg Exp State :=
   ([], ⟨(∅ : Std.ExtTreeMap Loc (Option Val) compare).insert l
     (some (if n = 0 ∨ n = 2 then v0 else v1))⟩)
 
-@[lantana_alias flag_run_at]
 theorem flagRun_at (l : Loc) (m : Nat) (v : Val) :
     pointsToTr l v ⟨m, flagRun l⟩ ↔ v = if m = 0 ∨ m = 2 then v0 else v1 := by
   simp only [TrProp.state, Trace.now, flagRun, PointsToSat]
@@ -505,7 +483,6 @@ theorem flagRun_at (l : Loc) (m : Nat) (v : Val) :
   simp [eq_comm]
 
 /-- The run satisfies the flag's guarantee … -/
-@[lantana_alias flag_run_satisfies_guarantee]
 theorem flagRun_satisfies_guarantee (l : Loc) :
     (flagTrSpec (GF := GF) l).external ⟨0, flagRun l⟩ := by
   refine ⟨trivial, fun m _ => ?_⟩
@@ -516,8 +493,7 @@ theorem flagRun_satisfies_guarantee (l : Loc) :
   · exact .inr ⟨trivial, (flagRun_at l _ _).mpr (ite_eq_right hm).symm⟩
 
 /-- … although the flag goes back to `0`: the guarantee describes each state, not the history
-(see `flag_stable.v`). -/
-@[lantana_alias flag_run_goes_back]
+(see `Lantana.Examples.FlagStable`). -/
 theorem flagRun_goes_back (l : Loc) :
     ¬ (□ₜ (pointsToTr l v1 →ₜ □ₜ pointsToTr l v1)) ⟨0, flagRun l⟩ := fun h =>
   v0_ne_v1 <| ((flagRun_at l 2 v1).mp <|

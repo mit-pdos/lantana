@@ -45,10 +45,7 @@ def inactive (i : ThreadId) : TrProp C := ¬ₜ active i
 
 /-- A behavior of the thread system: some thread takes a trace step at every position from the
 current one on. -/
-@[lantana_alias behavior]
 def isBehavior : TrProp C := □ₜ ∃ₜ i, stepOf i
-
-#lantana_ignore behavior_cfg "adequacy fixes the initial configuration by `τ.seq 0 = ρ`"
 
 /-- The thread at `i` takes a trace step infinitely often. -/
 def stepOfInfOften (i : ThreadId) : TrProp C := □ₜ ◇ₜ stepOf i
@@ -85,7 +82,6 @@ theorem schedule_iff {sched : Nat → ThreadId} :
   forall_congr' fun _ => imp_congr_right fun _ =>
     ⟨fun ⟨_, (hi : sched _ = _), hs⟩ => hi ▸ hs, fun hs => ⟨_, rfl, hs⟩⟩
 
-@[lantana_alias behavior_S]
 theorem isBehavior.next (h : isBehavior τ) : isBehavior τ.next := TrProp.always_next τ h
 
 /-- A behavior is a behavior from every later position. -/

@@ -17,7 +17,7 @@ primitive laws `lwp_pure_step`, `lwp_fork`, `lwp_alloc`, `lwp_load`, `lwp_store`
 and give back the resources of a step (`stepPre`, `stepPost`), under the fair choices that the
 program declares (`FairChoices`); `lwp_chooseNat_fair`, `lwp_chooseNat_count` and
 `lwp_chooseNat_gen` take their counts.
-See `docs/program-logic.md`, §4.  Rocq: `lantana_heap_lang/primitive_laws.v`.
+See `docs/program-logic.md`, §4.
 -/
 
 @[expose] public noncomputable section
@@ -30,7 +30,6 @@ open Iris.ProgramLogic.PrimStep (primStep)
 /-! ## Ghost state -/
 
 /-- The heap-specific ghost state: the heap and the thread-expression map. -/
-@[lantana_alias heap_stateGS]
 class HeapStateGS (GF : BundledGFunctors) where
   [genHeap : genHeapGS Loc (Option Val) GF HeapF]
   [threadMap : GhostMapG GF ThreadId Exp ThreadMap]
@@ -40,7 +39,6 @@ class HeapStateGS (GF : BundledGFunctors) where
 attribute [reducible, instance] HeapStateGS.genHeap HeapStateGS.threadMap
 
 /-- The ghost state of HeapLang: the temporal layer and the heap state. -/
-@[lantana_alias heapGS]
 class HeapGS (GF : BundledGFunctors) extends TemporalGS Exp State GF, HeapStateGS GF
 
 /-- The thread pool as a finite map from thread ids: thread `j` is the `j`-th expression. -/
@@ -86,7 +84,6 @@ section
 variable {GF : BundledGFunctors} [HeapStateGS GF]
 
 /-- Exact ownership of thread `i`'s expression: `e` in the context `C`. -/
-@[lantana_alias thread_expr]
 def threadExpr (i : ThreadId) (C : List ECtxItem) (e : Exp) : IProp GF :=
   HeapStateGS.threadMapName (GF := GF) ↪◯MAP[i]{DFrac.own 1} fill C e
 
@@ -99,7 +96,6 @@ abbrev threadMapAuth (tp : ThreadPool Exp) : IProp GF :=
 
 /-- The state interpretation: the heap and the thread-expression map hold the state and the
 pool. -/
-@[lantana_alias state_interp]
 def stateInterp (σ : State) (tp : ThreadPool Exp) : IProp GF :=
   iprop(genHeapInterp σ.heap ∗ threadMapAuth tp)
 
@@ -107,7 +103,6 @@ instance threadExpr_timeless (i : ThreadId) (C : List ECtxItem) (e : Exp) :
     Timeless (threadExpr (GF := GF) i C e) := by
   unfold threadExpr; infer_instance
 
-@[lantana_alias thread_expr_fill]
 theorem threadExpr_fill (i : ThreadId) (C D : List ECtxItem) (e : Exp) :
     threadExpr (GF := GF) i C (fill D e) ⊣⊢ threadExpr i (D ++ C) e := by
   unfold threadExpr
@@ -132,7 +127,6 @@ theorem ctx_eq_of_primStep {tp : ThreadPool Exp} {i : ThreadId} {C K : List ECtx
   EctxItemLanguage.fill_ctx_step_inj hs (Option.some.inj (hC.symm.trans hK))
 
 /-- The token determines the context of a thread that can step. -/
-@[lantana_alias thread_expr_ctx]
 theorem threadExpr_ctx (tp : ThreadPool Exp) (i : ThreadId) (C K : List ECtxItem) (e : Exp)
     {σ : State} {obs : List Empty} {e' : Exp} {σ' : State} {efs : List Exp}
     (hK : tp[i]? = some (fill K e)) (hs : primStep (e, σ) obs (e', σ', efs)) :
@@ -168,7 +162,6 @@ theorem threadMapAuth_fork (tp : ThreadPool Exp) (e : Exp) :
   simp only [threadMapAuth, ThreadPool.toMap_append_singleton, EctxItemLanguage.fill_nil]
   iframe
 
-@[lantana_alias thread_expr_read]
 theorem threadExpr_read (σ : State) (tp : ThreadPool Exp) (i : ThreadId) (C : List ECtxItem)
     (e : Exp) :
     stateInterp (GF := GF) σ tp ⊢ threadExpr i C e -∗ ⌜tp[i]? = some (fill C e)⌝ := by
@@ -177,7 +170,6 @@ theorem threadExpr_read (σ : State) (tp : ThreadPool Exp) (i : ThreadId) (C : L
   iapply threadMapAuth_lookup
   iframe
 
-@[lantana_alias pointsto_state_interp]
 theorem pointsTo_stateInterp (σ : State) (tp : ThreadPool Exp) (l : Loc) (dq : DFrac) (v : Val) :
     stateInterp (GF := GF) σ tp ∗ l ↦{dq} some v ⊢ ⌜PointsToSat l dq v σ tp⌝ := by
   unfold stateInterp genHeapInterp pointsTo
@@ -186,7 +178,6 @@ theorem pointsTo_stateInterp (σ : State) (tp : ThreadPool Exp) (l : Loc) (dq : 
   ipureintro
   exact h
 
-@[lantana_alias thread_expr_state_interp]
 theorem threadExpr_stateInterp (σ : State) (tp : ThreadPool Exp) (i : ThreadId)
     (C : List ECtxItem) (e : Exp) :
     stateInterp (GF := GF) σ tp ∗ threadExpr i C e ⊢ ⌜ThreadExprSat i C e σ tp⌝ := by
@@ -209,7 +200,6 @@ instance instStateInterp {GF : BundledGFunctors} [HeapStateGS GF] : StateInterp 
   ⟨stateInterp⟩
 
 /-- HeapLang's instance of the program logic: forked threads have the postcondition `True`. -/
-@[lantana_alias heapGS_lantanaGS]
 instance instLantanaGS {GF : BundledGFunctors} [HeapGS GF] : LantanaGS Exp State Empty Val GF where
   toTemporalGS := inferInstance
   toStateInterp := instStateInterp
@@ -227,7 +217,6 @@ theorem stateInterp_unfold (σ : State) (tp : ThreadPool Exp) :
 end
 
 /-- A pure step of thread `i` updates its token and the pool together. -/
-@[lantana_alias thread_expr_pure_exec_si]
 instance threadExpr_pureExecSI {GF : BundledGFunctors} [HeapGS GF] (C : List ECtxItem)
     (i : ThreadId) : PureExecSI (GF := GF) (fun i e => threadExpr i C e) i where
   pureExecSI {K e₁ e₂ σ obs tp} _ hi hstep := by
@@ -351,7 +340,6 @@ theorem lwp_heap_step {e₁ : Exp} (he : toVal e₁ = none) (hne : e₁ ≠ .cho
   lwp_heap_step_of_ungranted he (fun _ _ _ _ _ _ hi hb => move_ne_reset_of_baseStep hb hne hi)
     H Ψ Φ hstep
 
-@[lantana_alias heap_lang.lwp_pure_step]
 theorem lwp_pure_step (n : Nat) (e₁ e₂ : Exp) (φ : Prop) (Φ : Val → IProp GF)
     [Language.PureExec φ n e₁ e₂] (hφ : φ) (hn : 0 < n) :
     threadExpr i C e₁ ∗ thCarriers i G ∗ Obl.fuels G n ∗ Wit.layers R ∗
@@ -372,12 +360,8 @@ theorem lwp_pure_step (n : Nat) (e₁ e₂ : Exp) (φ : Prop) (Φ : Val → IPro
     icases tlc_split.mp $$ Ho with ⟨Ho, -⟩
     iexact Ho
 
-#lantana_ignore heap_lang.lwp_fork_step
-  "`lwp_fork` is proved directly from `lwp_lift_atomic_base_step`, without a step lemma."
-
 /-- Fork: the children `K ⊆ G` move to the new thread with one unit of fuel each and become its
 children and its bill; the parent keeps `G \ K` as its children and its bill. -/
-@[lantana_alias heap_lang.lwp_fork]
 theorem lwp_fork (K : OblIds) (P : IProp GF) (e : Exp) (hK : K ⊆ G) :
     (∀ j : ThreadId, l{{{ threadExpr j [] e ∗ thActive j ∗ thKids j K ∗ thCarriers j K ∗ P }}}
         e @ s; j; ⊤
@@ -517,7 +501,6 @@ theorem lwp_chooseNat_gen (c : FunMap Idx Nat) (Rf : FairWitIds)
   · iempintro
 
 /-- `chooseNat` by a thread with no fair choice. -/
-@[lantana_alias heap_lang.lwp_choosenat]
 theorem lwp_chooseNat (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ i) :
     ⊢@{IProp GF} l{{{ threadExpr i C .chooseNat ∗ stepPre i G R }}} Exp.chooseNat @ s; i; E
       l{{{ (n : Nat), RET Val.lit (.int n); threadExpr i C (.val (.lit (.int n))) ∗
@@ -591,7 +574,6 @@ theorem lwp_chooseNat_count {f : Idx} {e : Nat} (hi : (FairChoices.choice f).thr
   · iright
     iframe Hg Hc
 
-@[lantana_alias heap_lang.lwp_alloc]
 theorem lwp_alloc (v : Val) :
     ⊢@{IProp GF} l{{{ threadExpr i C (.allocN (.val (.lit (.int 1))) (.val v)) ∗
           stepPre i G R }}}
@@ -633,7 +615,6 @@ theorem lwp_alloc (v : Val) :
   iapply HΦ $$ %l
   iframe
 
-@[lantana_alias heap_lang.lwp_free]
 theorem lwp_free (l : Loc) (v : Val) :
     ⊢@{IProp GF} l{{{ threadExpr i C (.free (.val (.lit (.loc l)))) ∗ stepPre i G R ∗
           l ↦ some v }}}
@@ -671,7 +652,6 @@ theorem lwp_free (l : Loc) (v : Val) :
   iapply HΦ
   iframe
 
-@[lantana_alias heap_lang.lwp_load]
 theorem lwp_load (l : Loc) (dq : DFrac) (v : Val) :
     ⊢@{IProp GF} l{{{ threadExpr i C (.load (.val (.lit (.loc l)))) ∗ stepPre i G R ∗
           l ↦{dq} some v }}}
@@ -708,7 +688,6 @@ theorem lwp_load (l : Loc) (dq : DFrac) (v : Val) :
   iapply HΦ
   iframe
 
-@[lantana_alias heap_lang.lwp_store]
 theorem lwp_store (l : Loc) (v' v : Val) :
     ⊢@{IProp GF} l{{{ threadExpr i C (.store (.val (.lit (.loc l))) (.val v)) ∗
           stepPre i G R ∗ l ↦ some v' }}}
@@ -746,7 +725,6 @@ theorem lwp_store (l : Loc) (v' v : Val) :
   iapply HΦ
   iframe
 
-@[lantana_alias heap_lang.lwp_xchg]
 theorem lwp_xchg (l : Loc) (v' v : Val) :
     ⊢@{IProp GF} l{{{ threadExpr i C (.xchg (.val (.lit (.loc l))) (.val v)) ∗ stepPre i G R ∗
           l ↦ some v' }}}
@@ -785,7 +763,6 @@ theorem lwp_xchg (l : Loc) (v' v : Val) :
   iapply HΦ
   iframe
 
-@[lantana_alias heap_lang.lwp_cmpxchg_fail]
 theorem lwp_cmpXchg_fail (l : Loc) (dq : DFrac) (v' v₁ v₂ : Val) (hne : v' ≠ v₁)
     (hsafe : Val.compareSafe v' v₁) :
     ⊢@{IProp GF} l{{{ threadExpr i C (.cmpXchg (.val (.lit (.loc l))) (.val v₁) (.val v₂)) ∗
@@ -827,7 +804,6 @@ theorem lwp_cmpXchg_fail (l : Loc) (dq : DFrac) (v' v₁ v₂ : Val) (hne : v' �
   iapply HΦ
   iframe
 
-@[lantana_alias heap_lang.lwp_cmpxchg_suc]
 theorem lwp_cmpXchg_suc (l : Loc) (v' v₁ v₂ : Val) (heq : v' = v₁)
     (hsafe : Val.compareSafe v' v₁) :
     ⊢@{IProp GF} l{{{ threadExpr i C (.cmpXchg (.val (.lit (.loc l))) (.val v₁) (.val v₂)) ∗
@@ -871,7 +847,6 @@ theorem lwp_cmpXchg_suc (l : Loc) (v' v₁ v₂ : Val) (heq : v' = v₁)
   iapply HΦ
   iframe
 
-@[lantana_alias heap_lang.lwp_faa]
 theorem lwp_faa (l : Loc) (n₁ n₂ : Int) :
     ⊢@{IProp GF} l{{{ threadExpr i C (.faa (.val (.lit (.loc l))) (.val (.lit (.int n₂)))) ∗
           stepPre i G R ∗ l ↦ some (Val.lit (.int n₁)) }}}
