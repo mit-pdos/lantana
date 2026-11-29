@@ -9,6 +9,7 @@ public import LantanaTest.Algebra
 public import LantanaTest.Basic
 public import LantanaTest.Crash
 public import LantanaTest.Credits
+public import LantanaTest.Custody
 public import LantanaTest.Events
 public import LantanaTest.Fairness
 public import LantanaTest.FairRules

@@ -468,18 +468,17 @@ theorem mupd_bind (E₁ E₂ E₃ : CoPset) (P Q : IProp GF) :
   iapply HPQ $$ HP %h %n %σ %tp HT
 
 /-- A base model update at every position is a model update at one mask: how the forest
-operations of the model are lifted. -/
+operations are lifted from their base forms. -/
 private theorem mupd_of_base (E : CoPset) (P : IProp GF) :
-    (∀ n, Model.mupd n P) ⊢ mupd (Expr := Expr) (State := State) E E P := by
+    (∀ n, |=[n]=>m P) ⊢ mupd (Expr := Expr) (State := State) E E P := by
   unfold mupd mupdFancy
-  rw [mupdBase_unfold]
   iintro H %h %n %σ %tp HT
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
   ihave H := H $$ %n
-  iapply Model.mupd_bind n P _ $$ [Hclose HT] H
+  iapply mupdBase_bind n P _ $$ [Hclose HT] H
   iintro HP
-  iapply Model.mupd_intro
+  iapply mupdBase_intro
   imod Hclose with -
   imodintro
   iframe HT HP
@@ -706,127 +705,202 @@ theorem Fair.fuels_decr (k : FairWitId) (α : Fuel) (F : OblMap (Layer × Measur
   rw [Fair.fuels_unfold, Fair.cred_unfold, Obl.fuel_unfold]
   exact Model.OFair.fuels_decr k α F
 
-/-! ## Model updates that keep every obligation live -/
+/-! ## Model updates that keep every obligation live
+
+Each operation of this section and the next two is stated as a base model update at every
+position `n` (`…_mupdBase`), which runs where only the state interpretation is at hand
+(`lwp_stateInterp_mupd`), and as a model update derived from it. -/
 
 section ModelUpdate
 variable [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [TemporalInterp Expr State Event GF]
 
+/-- `Th.terminate` as a base model update. -/
+theorem Th.terminate_mupdBase (n : Nat) (i : ThreadId) :
+    Th.active (GF := GF) i ⊢ thKids i ∅ -∗ |=[n]=>m Th.done i := by
+  rw [Th.active_unfold, Par.kids_unfold, Th.done_unfold, mupdBase_unfold]
+  exact Model.OPreds.thread_terminate_mupd n i
+
 theorem Th.terminate (E : CoPset) (i : ThreadId) :
     Th.active (GF := GF) i ⊢ thKids i ∅ -∗ |={E}=>m Th.done i := by
-  rw [Th.active_unfold, Par.kids_unfold, Th.done_unfold]
   iintro Ha H
   iapply mupd_of_base
   iintro %n
-  iapply Model.OPreds.thread_terminate_mupd n i $$ Ha H
+  iapply Th.terminate_mupdBase n i $$ Ha H
+
+/-- `Obl.new` as a base model update. -/
+theorem Obl.new_mupdBase (n : Nat) (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
+    Par.le (GF := GF) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗
+      |=[n]=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
+        oblKids k ∅ ∗ Obl.assigned k 1 ∗ Obl.fuel k ℓ μ ∗ Wit.layer k ℓ := by
+  rw [Par.kids_unfold, Par.bill_unfold, Obl.assigned_unfold, Obl.fuel_unfold, Wit.layer_unfold,
+    Par.le_unfold, mupdBase_unfold]
+  exact Model.OPreds.obl_new_mupd n p K B ℓ μ
 
 theorem Obl.new (E : CoPset) (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
     Par.le (GF := GF) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗
       |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
         oblKids k ∅ ∗ Obl.assigned k 1 ∗ Obl.fuel k ℓ μ ∗ Wit.layer k ℓ := by
-  rw [Par.kids_unfold, Par.bill_unfold, Obl.assigned_unfold, Obl.fuel_unfold, Wit.layer_unfold,
-    Par.le_unfold]
   iintro Hb Hp HB
   iapply mupd_of_base
   iintro %n
-  iapply Model.OPreds.obl_new_mupd n p K B ℓ μ $$ Hb Hp HB
+  iapply Obl.new_mupdBase n p K B ℓ μ $$ Hb Hp HB
+
+/-- `Obl.new_discharged` as a base model update. -/
+theorem Obl.new_discharged_mupdBase (n : Nat) (ℓ : Layer) :
+    ⊢ |=[n]=>m ∃ k : OblId, Obl.discharged (GF := GF) k ∗ Wit.layer k ℓ := by
+  rw [Obl.discharged_unfold, Wit.layer_unfold, mupdBase_unfold]
+  exact Model.OPreds.obl_new_discharged_mupd n ℓ
 
 theorem Obl.new_discharged (E : CoPset) (ℓ : Layer) :
     ⊢ |={E}=>m ∃ k : OblId, Obl.discharged (GF := GF) k ∗ Wit.layer k ℓ := by
-  rw [Obl.discharged_unfold, Wit.layer_unfold]
   iapply mupd_of_base
   iintro %n
-  iapply Model.OPreds.obl_new_discharged_mupd n ℓ
+  iapply Obl.new_discharged_mupdBase n ℓ
+
+/-- `Obl.move` as a base model update. -/
+theorem Obl.move_mupdBase (n : Nat) (p₁ p₂ : Parent) (K₁ K₂ B₂ : OblIds) (k : OblId) (ℓ : Layer)
+    (hk : k ∈ K₁) :
+    Par.below (GF := GF) p₂ ℓ ⊢ Par.kids p₁ K₁ -∗ Par.kids p₂ K₂ -∗ Par.bill p₂ B₂ -∗
+      Obl.fuel k ℓ 1 -∗ |=[n]=>m ⌜k ∉ K₂⌝ ∗ Par.kids p₁ (K₁.erase k) ∗
+        Par.kids p₂ (K₂.insert k) ∗ Par.bill p₂ (B₂.insert k) := by
+  rw [Par.kids_unfold, Par.bill_unfold, Obl.fuel_unfold, Par.below_unfold, mupdBase_unfold]
+  exact Model.OPreds.obl_move_mupd n p₁ p₂ K₁ K₂ B₂ k ℓ hk
 
 theorem Obl.move (E : CoPset) (p₁ p₂ : Parent) (K₁ K₂ B₂ : OblIds) (k : OblId) (ℓ : Layer)
     (hk : k ∈ K₁) :
     Par.below (GF := GF) p₂ ℓ ⊢ Par.kids p₁ K₁ -∗ Par.kids p₂ K₂ -∗ Par.bill p₂ B₂ -∗
       Obl.fuel k ℓ 1 -∗ |={E}=>m ⌜k ∉ K₂⌝ ∗ Par.kids p₁ (K₁.erase k) ∗
         Par.kids p₂ (K₂.insert k) ∗ Par.bill p₂ (B₂.insert k) := by
-  rw [Par.kids_unfold, Par.bill_unfold, Obl.fuel_unfold, Par.below_unfold]
   iintro Hb H₁ H₂ HB Hf
   iapply mupd_of_base
   iintro %n
-  iapply Model.OPreds.obl_move_mupd n p₁ p₂ K₁ K₂ B₂ k ℓ hk $$ Hb H₁ H₂ HB Hf
+  iapply Obl.move_mupdBase n p₁ p₂ K₁ K₂ B₂ k ℓ hk $$ Hb H₁ H₂ HB Hf
+
+/-- `Obl.move_up` as a base model update. -/
+theorem Obl.move_up_mupdBase (n : Nat) (p : Parent) (K B : OblIds) (k : OblId) (Kk : OblIds)
+    (x : OblId) (hk : k ∈ K) (hx : x ∈ Kk) :
+    Par.kids (GF := GF) p K ⊢ Par.bill p B -∗ oblKids k Kk -∗
+      |=[n]=>m ⌜x ∉ K⌝ ∗ Par.kids p (K.insert x) ∗ Par.bill p (B.insert x) ∗
+        oblKids k (Kk.erase x) := by
+  rw [Par.kids_unfold, Par.bill_unfold, mupdBase_unfold]
+  exact Model.OPreds.obl_move_up_mupd n p K B k Kk x hk hx
 
 theorem Obl.move_up (E : CoPset) (p : Parent) (K B : OblIds) (k : OblId) (Kk : OblIds) (x : OblId)
     (hk : k ∈ K) (hx : x ∈ Kk) :
     Par.kids (GF := GF) p K ⊢ Par.bill p B -∗ oblKids k Kk -∗
       |={E}=>m ⌜x ∉ K⌝ ∗ Par.kids p (K.insert x) ∗ Par.bill p (B.insert x) ∗
         oblKids k (Kk.erase x) := by
-  rw [Par.kids_unfold, Par.bill_unfold]
   iintro Hp HB Hk
   iapply mupd_of_base
   iintro %n
-  iapply Model.OPreds.obl_move_up_mupd n p K B k Kk x hk hx $$ Hp HB Hk
+  iapply Obl.move_up_mupdBase n p K B k Kk x hk hx $$ Hp HB Hk
+
+/-- `Fair.wit_alloc` as a base model update. -/
+theorem Fair.wit_alloc_mupdBase (n : Nat) (f : Idx) (e' : Nat) :
+    Fair.granted (GF := GF) f e' ⊢ |=[n]=>m ∃ k e, ⌜e' ≤ e⌝ ∗ Fair.wit k f e := by
+  rw [Fair.granted_unfold, Fair.wit_unfold, mupdBase_unfold]
+  exact Model.OPreds.fair_alloc_mupd n f e'
 
 /-- A new fairness witness of `f`, allocated after at least `e'` grants. -/
 theorem Fair.wit_alloc (E : CoPset) (f : Idx) (e' : Nat) :
     Fair.granted (GF := GF) f e' ⊢ |={E}=>m ∃ k e, ⌜e' ≤ e⌝ ∗ Fair.wit k f e := by
-  rw [Fair.granted_unfold, Fair.wit_unfold]
   iintro H
   iapply mupd_of_base
   iintro %n
-  iapply Model.OPreds.fair_alloc_mupd n f e' $$ H
+  iapply Fair.wit_alloc_mupdBase n f e' $$ H
 
 /-! ## The bill of a thread -/
+
+/-- `Th.carriers_kids_subset` as a base model update. -/
+theorem Th.carriers_kids_subset_mupdBase (n : Nat) (i : ThreadId) (B K : OblIds) :
+    Th.carriers (GF := GF) i B ⊢ thKids i K -∗ |=[n]=>m ⌜K ⊆ B⌝ ∗ thCarriers i B ∗ thKids i K := by
+  rw [Th.carriers_unfold, Par.kids_unfold, mupdBase_unfold]
+  exact Model.OPreds.bill_kids_subset_mupd n i B K
 
 /-- The bill of thread `i` contains its children. -/
 theorem Th.carriers_kids_subset (E : CoPset) (i : ThreadId) (B K : OblIds) :
     Th.carriers (GF := GF) i B ⊢ thKids i K -∗ |={E}=>m ⌜K ⊆ B⌝ ∗ thCarriers i B ∗ thKids i K := by
-  rw [Th.carriers_unfold, Par.kids_unfold]
   iintro Hb Hk
   iapply mupd_of_base
   iintro %n
-  iapply Model.OPreds.bill_kids_subset_mupd n i B K $$ Hb Hk
+  iapply Th.carriers_kids_subset_mupdBase n i B K $$ Hb Hk
+
+/-- `Th.carriers_resync` as a base model update. -/
+theorem Th.carriers_resync_mupdBase (n : Nat) (i : ThreadId) (B K : OblIds) :
+    Th.carriers (GF := GF) i B ⊢ thKids i K -∗ |=[n]=>m thCarriers i K ∗ thKids i K := by
+  rw [Th.carriers_unfold, Par.kids_unfold, mupdBase_unfold]
+  exact Model.OPreds.bill_resync_mupd n i B K
 
 /-- The bill of thread `i` becomes its children. -/
 theorem Th.carriers_resync (E : CoPset) (i : ThreadId) (B K : OblIds) :
     Th.carriers (GF := GF) i B ⊢ thKids i K -∗ |={E}=>m thCarriers i K ∗ thKids i K := by
-  rw [Th.carriers_unfold, Par.kids_unfold]
   iintro Hb Hk
   iapply mupd_of_base
   iintro %n
-  iapply Model.OPreds.bill_resync_mupd n i B K $$ Hb Hk
+  iapply Th.carriers_resync_mupdBase n i B K $$ Hb Hk
+
+/-- `Th.carriers_erase_discharged` as a base model update. -/
+theorem Th.carriers_erase_discharged_mupdBase (n : Nat) (i : ThreadId) (B : OblIds) (k : OblId) :
+    Th.carriers (GF := GF) i B ⊢ Obl.discharged k -∗ |=[n]=>m thCarriers i (B.erase k) := by
+  rw [Th.carriers_unfold, Obl.discharged_unfold, mupdBase_unfold]
+  exact Model.OPreds.bill_erase_discharged_mupd n i B k
 
 /-- A discharged obligation leaves the bill of thread `i`. -/
 theorem Th.carriers_erase_discharged (E : CoPset) (i : ThreadId) (B : OblIds) (k : OblId) :
     Th.carriers (GF := GF) i B ⊢ Obl.discharged k -∗ |={E}=>m thCarriers i (B.erase k) := by
-  rw [Th.carriers_unfold, Obl.discharged_unfold]
   iintro Hb Hd
   iapply mupd_of_base
   iintro %n
-  iapply Model.OPreds.bill_erase_discharged_mupd n i B k $$ Hb Hd
+  iapply Th.carriers_erase_discharged_mupdBase n i B k $$ Hb Hd
+
+/-- `Obl.check_witness` as a base model update. -/
+theorem Obl.check_witness_mupdBase (n : Nat) (r : OblId) (ℓ : Layer) :
+    Wit.layer (GF := GF) r ℓ ⊢ |=[n]=>m (Wit.cred r 0 ∨ Obl.discharged r) := by
+  rw [Wit.layer_unfold, Wit.cred_unfold, Obl.discharged_unfold, mupdBase_unfold]
+  exact Model.OPreds.obl_check_witness_mupd n r ℓ
 
 theorem Obl.check_witness (E : CoPset) (r : OblId) (ℓ : Layer) :
     Wit.layer (GF := GF) r ℓ ⊢ |={E}=>m (Wit.cred r 0 ∨ Obl.discharged r) := by
-  rw [Wit.layer_unfold, Wit.cred_unfold, Obl.discharged_unfold]
   iintro H
   iapply mupd_of_base
   iintro %n
-  iapply Model.OPreds.obl_check_witness_mupd n r ℓ $$ H
+  iapply Obl.check_witness_mupdBase n r ℓ $$ H
 
 /-! ## Discharge -/
+
+/-- `Obl.discharge_leaf` as a base model update. -/
+theorem Obl.discharge_leaf_mupdBase (n : Nat) (p : Parent) (K : OblIds) (k : OblId) (hk : k ∈ K) :
+    Par.kids (GF := GF) p K ⊢ oblKids k ∅ -∗ Obl.assigned k 1 -∗
+      |=[n]=>m Par.kids p (K.erase k) ∗ Obl.discharged k := by
+  rw [Par.kids_unfold, Obl.assigned_unfold, Obl.discharged_unfold, mupdBase_unfold]
+  exact Model.OPreds.obl_discharge_mupd n p K k hk
 
 theorem Obl.discharge_leaf (E : CoPset) (p : Parent) (K : OblIds) (k : OblId) (hk : k ∈ K) :
     Par.kids (GF := GF) p K ⊢ oblKids k ∅ -∗ Obl.assigned k 1 -∗
       |={E}=>m Par.kids p (K.erase k) ∗ Obl.discharged k := by
-  rw [Par.kids_unfold, Obl.assigned_unfold, Obl.discharged_unfold]
   iintro Hp Hk Ha
   iapply mupd_of_base
   iintro %n
-  iapply Model.OPreds.obl_discharge_mupd n p K k hk $$ Hp Hk Ha
+  iapply Obl.discharge_leaf_mupdBase n p K k hk $$ Hp Hk Ha
+
+/-- `Obl.kids_rank` as a base model update. -/
+theorem Obl.kids_rank_mupdBase (n : Nat) (S : OblIds) (kids : OblId → OblIds) :
+    ([∗set] k ∈ S, (oblKids k (kids k) : IProp GF)) ⊢ |=[n]=>m
+      ⌜∃ r : OblId → Fuel, ∀ k, k ∈ S → ∀ x, x ∈ kids k → r k < r x⌝ ∗
+      [∗set] k ∈ S, oblKids k (kids k) := by
+  rw [Par.kids_unfold, mupdBase_unfold]
+  exact Model.OPreds.kids_rank_mupd n S kids
 
 /-- A rank of the obligations of `S` that grows from parent to child. -/
 theorem Obl.kids_rank (E : CoPset) (S : OblIds) (kids : OblId → OblIds) :
     ([∗set] k ∈ S, (oblKids k (kids k) : IProp GF)) ⊢ |={E}=>m
       ⌜∃ r : OblId → Fuel, ∀ k, k ∈ S → ∀ x, x ∈ kids k → r k < r x⌝ ∗
       [∗set] k ∈ S, oblKids k (kids k) := by
-  rw [Par.kids_unfold]
   iintro H
   iapply mupd_of_base
   iintro %n
-  iapply Model.OPreds.kids_rank_mupd n S kids $$ H
+  iapply Obl.kids_rank_mupdBase n S kids $$ H
 
 end ModelUpdate
 
