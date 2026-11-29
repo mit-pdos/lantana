@@ -208,6 +208,117 @@ instance eraOver_timeless (g : Nat) : Timeless (eraOver (GF := GF) g) := by
   unfold eraOver
   infer_instance
 
+/-! ### Halves -/
+
+omit [ToyGS GF] in
+/-- Two halves of a ghost variable agree, and update together. -/
+private theorem ghostVar_halves_update {A : Type} [GhostVarG GF A] (γ : GName) (a₁ a₂ b : A) :
+    (γ ↪VAR{.own (1 : Qp).half} a₁) ⊢@{IProp GF} (γ ↪VAR{.own (1 : Qp).half} a₂) ==∗
+      ⌜a₁ = a₂⌝ ∗ (γ ↪VAR{.own (1 : Qp).half} b) ∗ (γ ↪VAR{.own (1 : Qp).half} b) := by
+  iintro H₁ H₂
+  ihave %h := ghost_var_agree _ _ _ _ _ $$ H₁ H₂
+  imod ghost_var_update_halves b _ _ _ $$ H₁ H₂ with ⟨H₁, H₂⟩
+  imodintro
+  iframe H₁ H₂
+  ipureintro
+  exact h
+
+omit [ToyGS GF] in
+/-- A new ghost variable, in halves. -/
+private theorem ghostVar_halves_alloc {A : Type} [GhostVarG GF A] (a : A) :
+    ⊢@{IProp GF} |==> ∃ γ, (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} a) := by
+  imod ghost_var_alloc a with ⟨%γ, H⟩
+  imodintro
+  iexists γ
+  have h := ghost_var_split (GF := GF) γ a (1 : Qp).half (1 : Qp).half
+  rw [Qp.half_add_half] at h
+  iapply h $$ H
+
+theorem powerVar_agree (g₁ g₂ : Nat) (p₁ p₂ : Bool) :
+    powerVar (GF := GF) g₁ p₁ ⊢ powerVar g₂ p₂ -∗ ⌜g₁ = g₂ ∧ p₁ = p₂⌝ := by
+  unfold powerVar
+  iintro H₁ H₂
+  ihave %h := ghost_var_agree _ _ _ _ _ $$ H₁ H₂
+  ipureintro
+  exact Prod.mk.inj h
+
+theorem powerVar_update (g₁ g₂ g : Nat) (p₁ p₂ p : Bool) :
+    powerVar (GF := GF) g₁ p₁ ⊢ powerVar g₂ p₂ ==∗ powerVar g p ∗ powerVar g p := by
+  unfold powerVar
+  iintro H₁ H₂
+  imod ghostVar_halves_update _ _ _ (g, p) $$ H₁ H₂ with ⟨-, H₁, H₂⟩
+  iframe H₁ H₂
+
+theorem eventsVar_update (es₁ es₂ es : List Event) :
+    eventsVar (GF := GF) es₁ ⊢ eventsVar es₂ ==∗ ⌜es₁ = es₂⌝ ∗ eventsVar es ∗ eventsVar es := by
+  unfold eventsVar
+  iintro H₁ H₂
+  iapply ghostVar_halves_update $$ H₁ H₂
+
+theorem resvVar_update (γs : EraNames) (r₁ r₂ r : Option HartId) :
+    resvVar (GF := GF) γs r₁ ⊢ resvVar γs r₂ ==∗ ⌜r₁ = r₂⌝ ∗ resvVar γs r ∗ resvVar γs r := by
+  unfold resvVar
+  iintro H₁ H₂
+  iapply ghostVar_halves_update $$ H₁ H₂
+
+theorem queueVar_update (γs : EraNames) (q₁ q₂ q : List Nat) :
+    queueVar (GF := GF) γs q₁ ⊢ queueVar γs q₂ ==∗ ⌜q₁ = q₂⌝ ∗ queueVar γs q ∗ queueVar γs q := by
+  unfold queueVar
+  iintro H₁ H₂
+  iapply ghostVar_halves_update $$ H₁ H₂
+
+/-- The whole authority over the stores of an era is two halves. -/
+private theorem storesHalf_halves (γs : EraNames) (l : List Nat) :
+    MonoList.auth_own γs.stores (.own 1) l ⊣⊢@{IProp GF} storesHalf γs l ∗ storesHalf γs l := by
+  unfold storesHalf
+  have h := Fractional.fractional (PROP := IProp GF)
+    (Φ := fun q : Qp => MonoList.auth_own γs.stores (.own q) l) (1 : Qp).half (1 : Qp).half
+  rw [Qp.half_add_half] at h
+  exact h
+
+theorem storesHalf_agree (γs : EraNames) (l₁ l₂ : List Nat) :
+    storesHalf (GF := GF) γs l₁ ⊢ storesHalf γs l₂ -∗ ⌜l₁ = l₂⌝ := by
+  unfold storesHalf
+  iintro H₁ H₂
+  ihave %h := MonoList.auth_own_agree _ _ _ _ _ $$ H₁ H₂
+  ipureintro
+  exact h.2
+
+/-- Two halves of the stores agree, and an append updates them together. -/
+theorem storesHalf_update (γs : EraNames) (l₁ l₂ l : List Nat) :
+    storesHalf (GF := GF) γs l₁ ⊢ storesHalf γs l₂ ==∗
+      ⌜l₁ = l₂⌝ ∗ storesHalf γs (l₁ ++ l) ∗ storesHalf γs (l₁ ++ l) := by
+  iintro H₁ H₂
+  ihave %h := storesHalf_agree _ _ _ $$ H₁ H₂
+  subst h
+  ihave H := (storesHalf_halves γs l₁).2 $$ [H₁ H₂]
+  · iframe H₁ H₂
+  imod MonoList.auth_own_update_app _ l $$ H with ⟨H, -⟩
+  imodintro
+  isplitr
+  · ipureintro
+    rfl
+  iapply (storesHalf_halves γs (l₁ ++ l)).1 $$ H
+
+/-- A snapshot of the stores, from half of their authority. -/
+theorem storesHalf_snap (γs : EraNames) (l : List Nat) :
+    storesHalf (GF := GF) γs l ⊢ storesSnap γs l := by
+  unfold storesHalf storesSnap
+  iintro H
+  iapply MonoList.lb_own_get $$ H
+
+/-- New names for an era, with its mirrors at a reset machine, in halves. -/
+theorem eraMirror_alloc :
+    ⊢@{IProp GF} |==> ∃ γs, eraMirror γs MState.reset ∗ eraMirror γs MState.reset := by
+  imod MonoList.own_alloc (GF := GF) [0] with ⟨%γ₁, H₁, -⟩
+  imod ghostVar_halves_alloc (GF := GF) (none : Option HartId) with ⟨%γ₂, Hr₁, Hr₂⟩
+  imod ghostVar_halves_alloc (GF := GF) ([] : List Nat) with ⟨%γ₃, Hq₁, Hq₂⟩
+  imodintro
+  iexists ⟨γ₁, γ₂, γ₃⟩
+  icases (storesHalf_halves ⟨γ₁, γ₂, γ₃⟩ [0]).1 $$ H₁ with ⟨Hs₁, Hs₂⟩
+  simp only [eraMirror, MState.reset, resvVar, queueVar]
+  iframe Hs₁ Hs₂ Hr₁ Hr₂ Hq₁ Hq₂
+
 theorem curMirror_of_live {l : List EraNames} {γs : EraNames} (hp : σ.pow = true)
     (hl : l[σ.gen]? = some γs) : curMirror (GF := GF) l σ = eraMirror γs σ.m := by
   simp only [curMirror, hp, hl]
@@ -260,6 +371,86 @@ theorem stateMirrors_eraOver {g : Nat} :
   iframe Hp Hg He Hl
   ipureintro
   exact h.2
+
+/-- The generation bounds the eras that are over. -/
+theorem genAuth_eraOver {n g : Nat} : genAuth (GF := GF) n ⊢ eraOver g -∗ ⌜g < n⌝ := by
+  unfold genAuth eraOver
+  iintro Hg #Ho
+  ihave %h := MonoNat.auth_lb_own_valid _ _ _ _ $$ Hg Ho
+  ipureintro
+  exact h.2
+
+/-- The generation advances, which ends the era. -/
+theorem genAuth_update (g : Nat) :
+    genAuth (GF := GF) g ⊢ |==> (genAuth (g + 1) ∗ eraOver g) := by
+  unfold genAuth eraOver
+  iintro Hg
+  iapply MonoNat.own_update _ _ ⟨g + 1⟩ (Nat.le_succ g) $$ Hg
+
+/-- At the cut, the power thread's half of the power mirror agrees with the state; with the events
+of the cut and the generation advanced, the power goes off and the mirrors of the era are
+dropped. -/
+theorem stateMirrors_cut {g : Nat} :
+    powerVar g true ⊢ stateMirrors (GF := GF) σ es -∗
+      ⌜σ.gen = g ∧ σ.pow = true⌝ ∗ eventsVar es ∗ genAuth g ∗
+        ∀ es', eventsVar es' -∗ genAuth (g + 1) ==∗ powerVar (g + 1) false ∗
+          stateMirrors { σ with gen := σ.gen + 1, pow := false } es' := by
+  unfold stateMirrors
+  iintro Hp ⟨Hp', Hg, He, %l, Hl, %hlen, -⟩
+  ihave %⟨hg, hp⟩ := powerVar_agree _ _ _ _ $$ Hp Hp'
+  subst hg
+  iframe He Hg
+  isplitr
+  · ipureintro
+    exact ⟨rfl, hp.symm⟩
+  iintro %es' He Hg
+  imod powerVar_update _ _ (σ.gen + 1) _ _ false $$ Hp Hp' with ⟨Hp, Hp'⟩
+  imodintro
+  iframe Hp Hp' Hg He
+  iexists l
+  iframe Hl
+  rw [curMirror_of_pow_eq_false (σ := { σ with gen := σ.gen + 1, pow := false }) rfl]
+  isplitr
+  · ipureintro
+    simpa [State.eras, ← hp] using hlen
+  · iempintro
+
+/-- At the power-on, the power thread's half of the power mirror agrees with the state; with the
+events of the power-on, the power comes on, and era `g` gets new names, with its mirrors at a
+reset machine, half of them for the caller. -/
+theorem stateMirrors_powerOn {g : Nat} :
+    powerVar g false ⊢ stateMirrors (GF := GF) σ es -∗
+      ⌜σ.gen = g ∧ σ.pow = false⌝ ∗ eventsVar es ∗
+        ∀ es', eventsVar es' ==∗ ∃ γs, eraName g γs ∗ eraMirror γs MState.reset ∗
+          powerVar g true ∗ stateMirrors { σ with m := MState.reset, pow := true } es' := by
+  unfold stateMirrors
+  iintro Hp ⟨Hp', Hg, He, %l, Hl, %hlen, -⟩
+  ihave %⟨hg, hp⟩ := powerVar_agree _ _ _ _ $$ Hp Hp'
+  subst hg
+  iframe He
+  isplitr
+  · ipureintro
+    exact ⟨rfl, hp.symm⟩
+  iintro %es' He
+  have hlen' : l.length = σ.gen := by simpa [State.eras, ← hp] using hlen
+  imod powerVar_update _ _ σ.gen _ _ true $$ Hp Hp' with ⟨Hp, Hp'⟩
+  imod eraMirror_alloc with ⟨%γs, Hμ, Hμ'⟩
+  unfold erasAuth
+  imod MonoList.auth_own_update_app _ [γs] $$ Hl with ⟨Hl, Hlb⟩
+  have hγ : (l ++ [γs])[σ.gen]? = some γs := by
+    rw [List.getElem?_append_right (by omega), hlen', Nat.sub_self]
+    rfl
+  ihave #Hn := MonoList.idx_own_get _ σ.gen γs hγ $$ Hlb
+  imodintro
+  iexists γs
+  unfold eraName
+  iframe Hn Hμ Hp Hp' Hg He
+  iexists l ++ [γs]
+  iframe Hl
+  rw [curMirror_of_live (σ := { σ with m := MState.reset, pow := true }) rfl hγ]
+  iframe Hμ'
+  ipureintro
+  simp [State.eras, hlen']
 
 /-- Every era before the generation is over. -/
 theorem stateMirrors_eraOver_of_lt {g : Nat} (hg : g < σ.gen) :
