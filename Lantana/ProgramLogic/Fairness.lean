@@ -10,9 +10,9 @@ public import Lantana.ProgramLogic.Configuration
 
 `Fairness.Assumptions Idx Expr State`, the fairness assumptions that a language instance
 declares, under which a stutter grants nothing; their conjunction `hold`, their counters
-(`counters`, `exists_counters`), the move of a step (`move`, `move_rel`), the steps that grant
-nothing (`Ungranted`), and the declaration with no assumption.  `NeverGranted i e₁`: no step of
-thread `i` from `e₁` is a granted attempt.  See `docs/fairness.md`.
+(`counters`, `exists_counters`), the move of a step (`move`, `move_rel`), and the steps that
+grant nothing (`Ungranted`).  `NeverGranted i e₁`: no step of thread `i` from `e₁` is a granted
+attempt.  See `docs/fairness.md`.
 -/
 
 @[expose] public section
@@ -78,9 +78,6 @@ theorem counter_le_of_ungranted {τ : Trace (Cfg Expr State)} {δ : Idx → Nat 
   | reset => exact absurd hmv (hu f)
   | drop => rw [hmv] at h; exact Nat.le_of_lt h
   | stay => rw [hmv] at h; exact h
-
-/-- The declaration with no assumption; a language's own declaration at `Empty` comes first. -/
-instance (priority := low) : Fairness.Assumptions Empty Expr State := ⟨nofun, nofun⟩
 
 theorem hold_empty [Fairness.Assumptions Empty Expr State] (τ : Trace (Cfg Expr State)) :
     hold (Idx := Empty) τ := nofun

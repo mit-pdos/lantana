@@ -803,7 +803,7 @@ theorem Obl.move_up (E : CoPset) (p : Parent) (K B : Oids) (k : Oid) (Kk : Oids)
   iapply Model.OPreds.obl_move_up_mupd n p K B k Kk x hk hx $$ Hp HB Hk
 
 /-- A new fairness witness of `f`, allocated after at least `e'` grants. -/
-theorem Fair.alloc (E : CoPset) (f : Idx) (e' : Nat) :
+theorem Fair.wit_alloc (E : CoPset) (f : Idx) (e' : Nat) :
     Fair.granted (GF := GF) f e' ⊢ |={E}=>m ∃ k e, ⌜e' ≤ e⌝ ∗ Fair.wit k f e := by
   rw [Fair.granted_unfold, Fair.wit_unfold]
   iintro H

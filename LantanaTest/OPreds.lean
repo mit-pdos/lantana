@@ -16,7 +16,7 @@ of the fairness witnesses (slot 14) and the counts of their assumptions (slot 15
 fork of thread `0` through the interface (`step_fork`, run against the model with
 `mphys_modelInterp_run`); and `Obl.new` through the interface, alone, followed by
 `Obl.discharge_leaf` and `Th.carriers_erase_discharged`, and run against the model
-(`mupd_modelInterp_steps`). -/
+(`mupd_modelInterp_steps`); a step of a crashed thread through `mprog_step_crashed`. -/
 
 namespace LantanaTest.OPreds
 
@@ -184,6 +184,23 @@ example (E : CoPset) (ℓ : Layer) (h : List (HistEntry Expr State)) (n : Nat) (
   imodintro
   iexists k
   iframe Ha HT
+
+/-- A step of a crashed thread `i` through the interface (`mprog_step_crashed`): it pays no fuel
+and its bill comes back empty. -/
+example (n tc : Nat) (crashed : ThreadId → Prop) {i : ThreadId} (hcr : crashed i) (B : Oids) :
+    thCarriers i B ⊢@{IProp TestGF}
+      Lantana.mprog n tc crashed (fun (_ : Idx) => .stay) i (thCarriers i ∅) := by
+  iintro HB
+  iapply mprog_step_crashed n tc crashed (fun _ => .stay) hcr _ fun _ h => nomatch h
+  imodintro
+  iexists B
+  iframe HB
+  iexists ∅
+  isplitr
+  · iapply Wit.layers_empty
+  iintro ⟨HB, -⟩
+  imodintro
+  iexact HB
 
 end Interface
 

@@ -53,13 +53,13 @@ variable [TemporalGS Expr State GF] [StateInterp Expr State GF] [TemporalInterp 
 /-- A thread that holds the count `e` of `f` allocates a witness of `f`: at exactly `e`. -/
 example (E : CoPset) (f : Idx) (e : Nat) :
     Fair.count (GF := GF) f e ⊢ |={E}=>m ∃ k, Fair.count f e ∗ Fair.wit k f e :=
-  Fair.alloc_count E f e
+  Fair.wit_alloc_of_count E f e
 
 /-- Without the count, a witness of `f` at some count, and its package. -/
 example (E : CoPset) (f : Idx) :
     ⊢@{IProp GF} |={E}=>m ∃ k e α, Fair.wit k f e ∗ Fair.fuels k α ∅ := by
   imod Fair.granted_zero (GF := GF) f with #Hg
-  imod Fair.alloc E f 0 $$ Hg with ⟨%k, %e, -, #Hw⟩
+  imod Fair.wit_alloc E f 0 $$ Hg with ⟨%k, %e, -, #Hw⟩
   icases Fair.fuels_init k f e $$ Hw with ⟨%α, HF⟩
   imodintro
   iexists k, e, α
@@ -153,12 +153,22 @@ example (mv : Idx → CounterMove) (f : Idx) (e : Nat) (k : FairWitnessId)
   iapply runProgress_of_mprog hδ hFW
   iframe HM
   ihave Hc := (Fair.counts_singleton f e).2 $$ Hc
-  iapply step_progress n tc crashed mv i ∅ ∅ {k} (insert ∅ f e) _
-    (Fair.grantsOnly_singleton_iff.2 honly) $$ HB [] [] Hc []
+  iapply mprog_step_fair
+  imodintro
+  iexists ∅
+  iframe HB
+  isplitr
   · iapply Obl.fuels_empty
+  iexists ∅, {k}, insert ∅ f e
+  iframe Hc
+  isplitr
+  · ipureintro
+    exact Fair.grantsOnly_singleton_iff.2 honly
+  isplitr
   · iapply Wit.layers_empty
+  isplitr
   · iapply Fair.witnesses_singleton $$ Hw
-  iintro HB - Hc HO
+  iintro ⟨HB, -, Hc, HO⟩
   icases (Fair.counts_singleton_grants (GF := GF) mv f e).1 $$ Hc with Hc
   icases Fair.outcomes_singleton mv k f e $$ Hw HO with HO
   rw [hf, CounterMove.grants_reset]
@@ -224,10 +234,10 @@ end Steps
 /-! The rules depend only on the standard axioms. -/
 
 /--
-info: 'Lantana.Fair.alloc' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.Fair.wit_alloc' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms Fair.alloc
+#print axioms Fair.wit_alloc
 
 /--
 info: 'Lantana.Fair.counts_take' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -246,5 +256,29 @@ info: 'Lantana.step_progress_crashed' depends on axioms: [propext, Classical.cho
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms step_progress_crashed
+
+/--
+info: 'Lantana.mprog_step_fair' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms mprog_step_fair
+
+/--
+info: 'Lantana.mprog_step_crashed' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms mprog_step_crashed
+
+/--
+info: 'Lantana.mprog_step_crashed_fair' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms mprog_step_crashed_fair
+
+/--
+info: 'Lantana.mphys_step_crash' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms mphys_step_crash
 
 end LantanaTest.FairRules
