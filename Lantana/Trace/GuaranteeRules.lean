@@ -11,7 +11,8 @@ public import Lantana.Trace.Guarantee
 The interface of `P ⊨ₜ G` (`Lantana.Trace.Guarantee`): monotonicity in `P` (`guar_mono`) and
 in `G` (`guar_weaken`, `guar_cast`), the rules for the connectives of `P`, the canonical
 specification `TrSpec.canon P` and its completeness, the atoms of the state and the events
-(`StateEventsFact`, `StateFact`), implications and big separating conjunctions. Guarantees are
+(`StateEventsFact`, `StateFact` and their forms under `◇`), implications (also with an atom as
+antecedent) and big separating conjunctions. Guarantees are
 inferred from the shape of `P` (`GuarOf`) and checked against a target (`IntoGuar`). The rules for
 the temporal formulas `alwaysI` and `untilI` are in `Lantana.Trace.TemporalFormulaRules`.
 
@@ -261,7 +262,8 @@ The antecedent of `A →ₛ G` is read on the trace (`TrSpec.imp`), so `A →ₛ
 (`TrSpec.imp_or_not`), a statement about traces: the general way to export one is the cast of
 a guarantee (`guar_cast`) after trace-level reasoning. The rules below stay in the logic and
 produce `TrSpec.imp` itself: from a complete antecedent (`guar_imp_intro`), by weakening
-(`guar_imp_weaken`), and for a pure antecedent of an iProp implication (`guar_imp`). -/
+(`guar_imp_weaken`), and for a pure antecedent of an iProp implication (`guar_imp`). An atom as
+antecedent is decided by the state (`guar_imp_stateEvents`, in the section on state atoms). -/
 
 theorem guar_imp_intro (A : TrSpec Expr State Event GF) [TrSpec.Complete A] (h : (A ∧ₛ H) ⊑ₛ G) :
     (P ⊨ₜ H) ⊢ P ⊨ₜ (A →ₛ G) :=
@@ -338,33 +340,26 @@ end Canon
 /-! ## State atoms
 
 The atoms of temporal properties are facts about the current state and the events so far: an
-iProp `P` determines `φ` when the state interpretation and `P` entail `φ` (`StateEventsFact`),
-and then `P` guarantees `TrSpec.stateEvents φ` (`guar_stateEventsFact`); `StateFact` and
-`guar_stateFact` are the case of a fact about the state alone. A language provides the facts of
-its assertions, e.g. `l ↦ v` for HeapLang (`Lantana.HeapLang.TemporalLaws`). -/
+iProp `P` determines `φ` when the state interpretation and `P` entail `φ` under `◇`
+(`StateEventsFactExcept0`), and then `P` guarantees `TrSpec.stateEvents φ`
+(`guar_stateEventsFactExcept0`); a fact entailed without `◇` (`StateEventsFact`) is a case of it.
+`StateFact`, `StateFactExcept0` and their rules are the case of a fact about the state alone. A
+language provides the facts of its assertions, e.g. `l ↦ v` for HeapLang
+(`Lantana.HeapLang.TemporalLaws`). An implication whose antecedent is an atom is decided by the
+state where the guarantee is used (`guar_imp_stateEvents`, `guar_imp_state`). -/
 
 section State
 
-/-- The predicate of the state, the events so far and the pool is read now from the history
-interpretation; the history is pinned by a snapshot, which after the step is a prefix of the new
-history and, through `HistTrace`, matches the trace up to the position. -/
-theorem guar_stateEvents (φ : State → List Event → ThreadPool Expr → Prop) (P : IProp GF)
-    (hφ : ∀ σ es tp, stateInterp σ es tp ∗ P ⊢ ⌜φ σ es tp⌝) :
-    ⊢@{IProp GF} P ⊨ₜ TrSpec.stateEvents φ := by
-  have hs : ∀ (h : List (HistEntry Expr State Event)) n σ tp,
-      historyInterp (GF := GF) h n σ tp ∗ P ⊢ ⌜φ σ (histEvents h) tp⌝ := by
-    intro h n σ tp
-    unfold historyInterp
-    iintro ⟨⟨-, -, HS⟩, HP⟩
-    iapply hφ σ (histEvents h) tp
-    iframe
-  iapply guar_intro
-  imodintro
-  iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, -, HP⟩
-  ihave #HL := historyInterp_histLb h n σ tp $$ HI
-  ihave %hwf := historyInterp_wf h n σ tp $$ HI
-  ihave %hσ := hs h n σ tp $$ [HI HP]
-  · iframe
+/-- A snapshot of the history pins the position `n`: a persistent `R` gives the record of `G` at
+`n` when it gives the reading of `G` on every run whose position `n` has the configuration and
+the events so far of the history. -/
+theorem histLb_record {h : List (HistEntry Expr State Event)} {n : Nat} {σ : State}
+    {tp : ThreadPool Expr} (R : IProp GF) [Persistent R] {G : TrSpec Expr State Event GF}
+    (hwf : h.length = n + 1 ∧ ∃ es, h.getLast? = some (σ, tp, es))
+    (hG : ∀ τf : Nat → EventCfg Expr State Event, (τf n).cfg = (tp, σ) →
+      Trace.events ⟨n, τf⟩ = histEvents h → R ⊢ G.internal ⟨n, τf⟩) :
+    histLb h ∗ R ⊢ record G n := by
+  iintro ⟨#HL, #HR⟩
   iapply record_intro
   imodintro
   iintro %Sys %l %h' %g %v %Ω' %W' %FW %τf %sched %γ %δ %σ' %tp' - %hf - ⟨HI', -, -⟩
@@ -375,16 +370,62 @@ theorem guar_stateEvents (φ : State → List Event → ThreadPool Expr → Prop
   have hh := hf.2.2.2.2.2.of_prefix hpre
   obtain ⟨hlen, es, hlast⟩ := hwf
   have hτ := hh n σ tp es (List.getLast?_eq_getElem?_of_length hlen hlast)
-  have hst : ⊢@{IProp GF}
-      (TrSpec.stateEvents φ).internal (⟨n, τf⟩ : Trace (EventCfg Expr State Event)) := by
-    change ⊢@{IProp GF} iprop(⌜φ (τf n).cfg.2 (Trace.events ⟨n, τf⟩) (τf n).cfg.1⌝)
-    rw [hτ, ← hh.histEvents_eq hlen]
-    exact pure_intro hσ
-  iapply hst
+  iapply hG τf (by rw [hτ]) (hh.histEvents_eq hlen).symm
+  iexact HR
+
+/-- A resource that, with the state interpretation, entails the predicate under `◇` guarantees
+its atom. -/
+theorem guar_stateEvents_except0 (φ : State → List Event → ThreadPool Expr → Prop) (P : IProp GF)
+    (hφ : ∀ σ es tp, stateInterp σ es tp ∗ P ⊢ ◇ ⌜φ σ es tp⌝) :
+    ⊢@{IProp GF} P ⊨ₜ TrSpec.stateEvents φ := by
+  have hs : ∀ (h : List (HistEntry Expr State Event)) n σ tp,
+      historyInterp (GF := GF) h n σ tp ∗ P ⊢ ◇ ⌜φ σ (histEvents h) tp⌝ := by
+    intro h n σ tp
+    unfold historyInterp
+    iintro ⟨⟨-, -, HS⟩, HP⟩
+    iapply hφ σ (histEvents h) tp
+    iframe
+  iapply guar_intro
+  imodintro
+  iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, -, HP⟩
+  ihave #HL := historyInterp_histLb h n σ tp $$ HI
+  ihave %hwf := historyInterp_wf h n σ tp $$ HI
+  ihave #Hσ := hs h n σ tp $$ [HI HP]
+  · iframe
+  have hG : ∀ τf : Nat → EventCfg Expr State Event, (τf n).cfg = (tp, σ) →
+      Trace.events ⟨n, τf⟩ = histEvents h →
+      iprop(◇ ⌜φ σ (histEvents h) tp⌝) ⊢ (TrSpec.stateEvents (GF := GF) φ).internal ⟨n, τf⟩ := by
+    intro τf hcfg hev
+    change iprop(◇ ⌜φ σ (histEvents h) tp⌝) ⊢
+      iprop(◇ ⌜φ (τf n).cfg.2 (Trace.events ⟨n, τf⟩) (τf n).cfg.1⌝)
+    rw [hcfg, hev]
+  iapply histLb_record iprop(◇ ⌜φ σ (histEvents h) tp⌝) hwf hG
+  iframe HL Hσ
+
+theorem guar_stateEventsFactExcept0 (P : IProp GF)
+    (φ : State → List Event → ThreadPool Expr → Prop) [StateEventsFactExcept0 P φ] :
+    ⊢@{IProp GF} P ⊨ₜ TrSpec.stateEvents φ :=
+  guar_stateEvents_except0 φ P StateEventsFactExcept0.stateEvents_fact_except0
+
+/-- A predicate entailed without `◇`. -/
+theorem guar_stateEvents (φ : State → List Event → ThreadPool Expr → Prop) (P : IProp GF)
+    (hφ : ∀ σ es tp, stateInterp σ es tp ∗ P ⊢ ⌜φ σ es tp⌝) :
+    ⊢@{IProp GF} P ⊨ₜ TrSpec.stateEvents φ :=
+  guar_stateEvents_except0 φ P fun σ es tp => (hφ σ es tp).trans except0_intro
 
 theorem guar_stateEventsFact (P : IProp GF) (φ : State → List Event → ThreadPool Expr → Prop)
     [StateEventsFact P φ] : ⊢@{IProp GF} P ⊨ₜ TrSpec.stateEvents φ :=
   guar_stateEvents φ P StateEventsFact.stateEvents_fact
+
+/-- The state atom is the case of `guar_stateEvents_except0` that ignores the events. -/
+theorem guar_state_except0 (φ : State → ThreadPool Expr → Prop) (P : IProp GF)
+    (hφ : ∀ σ es tp, stateInterp σ es tp ∗ P ⊢ ◇ ⌜φ σ tp⌝) :
+    ⊢@{IProp GF} P ⊨ₜ TrSpec.state φ :=
+  guar_stateEvents_except0 (fun σ _ tp => φ σ tp) P hφ
+
+theorem guar_stateFactExcept0 (P : IProp GF) (φ : State → ThreadPool Expr → Prop)
+    [StateFactExcept0 P φ] : ⊢@{IProp GF} P ⊨ₜ TrSpec.state φ :=
+  guar_state_except0 φ P StateFactExcept0.state_fact_except0
 
 /-- The state atom is the case of `guar_stateEvents` that ignores the events. -/
 theorem guar_state (φ : State → ThreadPool Expr → Prop) (P : IProp GF)
@@ -395,6 +436,46 @@ theorem guar_state (φ : State → ThreadPool Expr → Prop) (P : IProp GF)
 theorem guar_stateFact (P : IProp GF) (φ : State → ThreadPool Expr → Prop) [StateFact P φ] :
     ⊢@{IProp GF} P ⊨ₜ TrSpec.state φ :=
   guar_state φ P StateFact.state_fact
+
+/-- An implication whose antecedent is the atom of `φ`, decided by the state where the guarantee
+is used: where `φ` holds, `P` gives `Q` beside the state interpretation. -/
+theorem guar_imp_stateEvents (φ : State → List Event → ThreadPool Expr → Prop)
+    {G : TrSpec Expr State Event GF} (P Q : IProp GF)
+    (hφ : ∀ σ es tp, φ σ es tp → stateInterp σ es tp ∗ P ⊢ stateInterp σ es tp ∗ Q) :
+    (Q ⊨ₜ G) ⊢ P ⊨ₜ (TrSpec.stateEvents φ →ₛ G) := by
+  iintro #HG
+  iapply guar_intro
+  imodintro
+  iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, MI, HP⟩
+  by_cases hφn : φ σ (histEvents h) tp
+  · iapply record_mono TrSpec.imp_intro_le
+    iapply guar_elim Q G h n σ tp m i Ω W FW tc crashed $$ HG
+    iframe MI
+    unfold historyInterp
+    icases HI with ⟨%hwf, Ha, Hs⟩
+    ihave ⟨Hs, HQ⟩ := hφ σ (histEvents h) tp hφn $$ [Hs HP]
+    · iframe
+    iframe
+    ipureintro
+    exact hwf
+  · ihave #HL := historyInterp_histLb h n σ tp $$ HI
+    ihave %hwf := historyInterp_wf h n σ tp $$ HI
+    have hG : ∀ τf : Nat → EventCfg Expr State Event, (τf n).cfg = (tp, σ) →
+        Trace.events ⟨n, τf⟩ = histEvents h →
+        iprop(True) ⊢ (TrSpec.stateEvents (GF := GF) φ →ₛ G).internal ⟨n, τf⟩ := by
+      intro τf hcfg hev
+      refine BI.imp_intro (pure_elim _ and_elim_r fun hA => absurd ?_ hφn)
+      change φ (τf n).cfg.2 (Trace.events ⟨n, τf⟩) (τf n).cfg.1 at hA
+      rwa [hcfg, hev] at hA
+    iapply histLb_record iprop(True) hwf hG
+    iframe HL
+
+/-- The same for an antecedent that is a state atom. -/
+theorem guar_imp_state (φ : State → ThreadPool Expr → Prop) {G : TrSpec Expr State Event GF}
+    (P Q : IProp GF)
+    (hφ : ∀ σ es tp, φ σ tp → stateInterp σ es tp ∗ P ⊢ stateInterp σ es tp ∗ Q) :
+    (Q ⊨ₜ G) ⊢ P ⊨ₜ (TrSpec.state φ →ₛ G) :=
+  guar_imp_stateEvents (fun σ _ tp => φ σ tp) P Q hφ
 
 end State
 

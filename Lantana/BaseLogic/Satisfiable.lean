@@ -100,6 +100,9 @@ theorem sat_laterN [SatLater S] {P : IProp GF} (n : Nat) : S.sat iprop(▷^[n] P
   | zero => exact id
   | succ n ih => exact fun h => ih (S.sat_later h)
 
+theorem sat_except0 [SatLater S] {P : IProp GF} : S.sat iprop(◇ P) → S.sat P :=
+  fun h => S.sat_later (S.mono except0_into_later h)
+
 theorem sat_bupd [SatBUpd S] {P : IProp GF} : S.sat iprop(|==> P) → S.sat P := SatBUpd.bupd
 
 theorem sat_exists {X : Type v} [SatExists S X] {Φ : X → IProp GF} :

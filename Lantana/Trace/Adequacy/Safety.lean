@@ -12,7 +12,9 @@ public import Lantana.Trace.Adequacy.Temporal
 `lwp_adequacy_safety`: on every fair behavior on which the declared fairness assumptions hold,
 no thread of the pool is ever stuck, and a terminated initial thread `j` satisfies its
 postcondition. Its step-indexed reading `safetyIrisTrI` is a Löb induction over `run_step`
-(`threadsRun_safety`).
+(`threadsRun_safety`). `lwp_adequacy_temporal_safety` gives the temporal property of
+`lwp_adequacy_temporal` and safety from one premise, and `lwp_adequacy_temporal_notStuck` the
+temporal property and that no thread is ever stuck.
 See `docs/adequacy.md`, §5.5.
 -/
 
@@ -213,5 +215,98 @@ theorem lwp_adequacy_safety [Crash Expr State Event Val] {GF : BundledGFunctors}
   iapply threadsRun_safety τf sched γc δ j Φ $$ %([(σ, tp, (τf 0).events)]) %0 %σ %tp %Ψ %_ %_
     %Ω' %W' %_ %hfacts
   iframe HHT HM HT
+
+/-- **The temporal property and safety from one premise.** The premise of
+`lwp_adequacy_temporal`, with a postcondition of the initial thread `j` that implies `Φ j`, gives
+`R` and safety on the same behaviors. -/
+theorem lwp_adequacy_temporal_safety [Crash Expr State Event Val] {GF : BundledGFunctors}
+    {Idx : Type} [TemporalGpreS Idx Expr State Event GF] [Fairness.Assumptions Idx Expr State]
+    (σ : State) (tp : ThreadPool Expr) (G : TrSpec Expr State Event GF)
+    (R : TrProp (EventCfg Expr State Event)) (hGR : G.external ⊆ R) (j : ThreadId)
+    (Φ : ThreadId → Val → Prop)
+    (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
+    (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
+    (hinit : (τ.seq 0).cfg = (tp, σ)) (hj : j < tp.length)
+    (hwp : ∀ [ModelGS Idx GF] [TemporalGS Expr State Event GF],
+      ∃ c : Fuel, ⊢@{IProp GF} |={⊤}=>
+        ∃ (SI : StateInterp Expr State Event GF) (forkPost : ThreadId → Val → IProp GF)
+          (Ψ : ThreadId → Val → IProp GF),
+          let _ : LantanaGS Expr State Event Val GF :=
+            { toTemporalGS := inferInstance, toStateInterp := SI, forkPost := forkPost }
+          iprop(⌜∀ v, Ψ j v ⊢ ⌜Φ j v⌝⌝ ∧ stateInterp σ [] tp ∗
+            (£ₒ c -∗
+              ([∗list] j ∈ List.range tp.length,
+                (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) -∗
+              Fair.counts (fun (_ : Idx) => some 0) -∗
+              |={⊤}=>m ∃ P : IProp GF, (P ⊨ₜ G) ∗ P ∗
+                (P -∗ |={⊤}=>m [∗list] j ↦ e ∈ tp, lWP e @ j; ⊤ {{ lwp.liftTerm j Ψ }})))) :
+    R τ ∧ safetyIris j Φ τ := by
+  refine ⟨lwp_adequacy_temporal (GF := GF) σ tp G R hGR τ hbeh hfair hhold hpos hinit ?_,
+    lwp_adequacy_safety (GF := GF) σ tp j Φ τ hbeh hfair hhold hpos hinit hj ?_⟩
+  · intro _ _
+    obtain ⟨c, hc⟩ := hwp
+    refine ⟨c, hc.trans ?_⟩
+    iintro H
+    imod H with ⟨%SI, %fp, %Ψ, H⟩
+    imodintro
+    iexists SI, fp, Ψ
+    icases H with ⟨-, H⟩
+    iexact H
+  · intro _ _
+    obtain ⟨c, hc⟩ := hwp
+    refine ⟨c, hc.trans ?_⟩
+    iintro H
+    imod H with ⟨%SI, %fp, %Ψ, H⟩
+    letI : LantanaGS Expr State Event Val GF :=
+      { toTemporalGS := inferInstance, toStateInterp := SI, forkPost := fp }
+    imodintro
+    iexists SI, fp, Ψ
+    isplit
+    · icases H with ⟨%hΨ, -⟩
+      ipureintro
+      exact hΨ
+    · icases H with ⟨-, Hs, H⟩
+      iframe Hs
+      iintro Hc Hk Hcnt
+      imod H $$ Hc Hk Hcnt with ⟨%P, -, HP, Hwp⟩
+      iapply Hwp $$ HP
+
+/-- **The temporal property and progress from one premise.** The premise of
+`lwp_adequacy_temporal` gives `R` and, on the same behaviors, that no thread of the pool is ever
+stuck; for a language without values this is all of safety. -/
+theorem lwp_adequacy_temporal_notStuck [Crash Expr State Event Val] {GF : BundledGFunctors}
+    {Idx : Type} [TemporalGpreS Idx Expr State Event GF] [Fairness.Assumptions Idx Expr State]
+    (σ : State) (tp : ThreadPool Expr) (G : TrSpec Expr State Event GF)
+    (R : TrProp (EventCfg Expr State Event)) (hGR : G.external ⊆ R)
+    (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
+    (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
+    (hinit : (τ.seq 0).cfg = (tp, σ)) (htp : tp ≠ [])
+    (hwp : ∀ [ModelGS Idx GF] [TemporalGS Expr State Event GF],
+      ∃ c : Fuel, ⊢@{IProp GF} |={⊤}=>
+        ∃ (SI : StateInterp Expr State Event GF) (forkPost : ThreadId → Val → IProp GF)
+          (Ψ : ThreadId → Val → IProp GF),
+          let _ : LantanaGS Expr State Event Val GF :=
+            { toTemporalGS := inferInstance, toStateInterp := SI, forkPost := forkPost }
+          iprop(stateInterp σ [] tp ∗
+            (£ₒ c -∗
+              ([∗list] j ∈ List.range tp.length,
+                (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) -∗
+              Fair.counts (fun (_ : Idx) => some 0) -∗
+              |={⊤}=>m ∃ P : IProp GF, (P ⊨ₜ G) ∗ P ∗
+                (P -∗ |={⊤}=>m [∗list] j ↦ e ∈ tp, lWP e @ j; ⊤ {{ lwp.liftTerm j Ψ }})))) :
+    R τ ∧ (□ₜ TrProp.atomic fun c : EventCfg Expr State Event => c.cfg.NotStuck) τ := by
+  obtain ⟨hR, hs⟩ := lwp_adequacy_temporal_safety σ tp G R hGR 0 (fun _ _ => True) τ hbeh hfair
+    hhold hpos hinit (List.length_pos_iff.mpr htp) fun {_ _} => by
+      obtain ⟨c, hc⟩ := hwp
+      refine ⟨c, hc.trans ?_⟩
+      iintro H
+      imod H with ⟨%SI, %fp, %Ψ, H⟩
+      imodintro
+      iexists SI, fp, Ψ
+      isplit
+      · ipureintro
+        exact fun _ => pure_intro trivial
+      · iexact H
+  exact ⟨hR, TrProp.always_mono (fun _ h => h.1) τ hs⟩
 
 end Lantana

@@ -13,7 +13,8 @@ public import Lantana.ProgramLogic.WeakestPre
 The guarantee `P ⊨ₜ G` (`guar`): whenever `P` holds, the rest of the execution satisfies `G`.
 Its records (`record`, the guarded fixpoint `recordTrI`), the certificates and bundles of the
 checks (`cert`, `bundle`), the one-step property of a running system (`sysStep`), the canonical
-specification `TrSpec.canon` and the classes `StateFact` and `StateEventsFact`.
+specification `TrSpec.canon` and the classes of state facts (`StateFact`, `StateEventsFact`, and
+their forms under `◇`, `StateFactExcept0`, `StateEventsFactExcept0`).
 See `docs/adequacy.md`, §2.
 -/
 
@@ -469,5 +470,49 @@ class StateEventsFact [StateInterp Expr State Event GF] (P : IProp GF)
     (φ : outParam (State → List Event → ThreadPool Expr → Prop)) : Prop where
   stateEvents_fact : ∀ (σ : State) (es : List Event) (tp : ThreadPool Expr),
     stateInterp σ es tp ∗ P ⊢ ⌜φ σ es tp⌝
+
+/-- `StateFactExcept0 P φ`: the state interpretation, after any events, and `P` determine the
+state predicate `φ` under `◇` (the rule is `guar_stateFactExcept0`). -/
+class StateFactExcept0 [StateInterp Expr State Event GF] (P : IProp GF)
+    (φ : outParam (State → ThreadPool Expr → Prop)) : Prop where
+  state_fact_except0 : ∀ (σ : State) (es : List Event) (tp : ThreadPool Expr),
+    stateInterp σ es tp ∗ P ⊢ ◇ ⌜φ σ tp⌝
+
+/-- `StateEventsFactExcept0 P φ`: the state interpretation and `P` determine the predicate `φ`
+of the state, the events so far and the thread pool under `◇` (the rule is
+`guar_stateEventsFactExcept0`). -/
+class StateEventsFactExcept0 [StateInterp Expr State Event GF] (P : IProp GF)
+    (φ : outParam (State → List Event → ThreadPool Expr → Prop)) : Prop where
+  stateEvents_fact_except0 : ∀ (σ : State) (es : List Event) (tp : ThreadPool Expr),
+    stateInterp σ es tp ∗ P ⊢ ◇ ⌜φ σ es tp⌝
+
+section StateFactInstances
+variable [StateInterp Expr State Event GF]
+
+instance (priority := low) stateFactExcept0_of_stateFact (P : IProp GF)
+    (φ : State → ThreadPool Expr → Prop) [StateFact P φ] : StateFactExcept0 P φ :=
+  ⟨fun σ es tp => (StateFact.state_fact σ es tp).trans except0_intro⟩
+
+instance (priority := low) stateEventsFactExcept0_of_stateEventsFact (P : IProp GF)
+    (φ : State → List Event → ThreadPool Expr → Prop) [StateEventsFact P φ] :
+    StateEventsFactExcept0 P φ :=
+  ⟨fun σ es tp => (StateEventsFact.stateEvents_fact σ es tp).trans except0_intro⟩
+
+/-- A timeless resource under a later, as the content of an invariant comes out: its fact
+holds under `◇`. -/
+instance stateFactExcept0_later (P : IProp GF) (φ : State → ThreadPool Expr → Prop)
+    [Timeless P] [StateFactExcept0 P φ] : StateFactExcept0 iprop(▷ P) φ :=
+  ⟨fun σ es tp => (sep_mono except0_intro timeless_except0.mp).trans <| except0_sep.mpr.trans <|
+    (except0_mono (StateFactExcept0.state_fact_except0 σ es tp)).trans except0_idem.mp⟩
+
+/-- The same for a predicate of the events so far. -/
+instance stateEventsFactExcept0_later (P : IProp GF)
+    (φ : State → List Event → ThreadPool Expr → Prop) [Timeless P]
+    [StateEventsFactExcept0 P φ] : StateEventsFactExcept0 iprop(▷ P) φ :=
+  ⟨fun σ es tp => (sep_mono except0_intro timeless_except0.mp).trans <| except0_sep.mpr.trans <|
+    (except0_mono (StateEventsFactExcept0.stateEvents_fact_except0 σ es tp)).trans
+      except0_idem.mp⟩
+
+end StateFactInstances
 
 end Lantana
