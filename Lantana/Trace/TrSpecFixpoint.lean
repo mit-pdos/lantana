@@ -32,37 +32,37 @@ open scoped Lantana.TrProp
 
 namespace TrSpec
 
-variable {Expr State : Type} {GF : BundledGFunctors}
+variable {Expr State Event : Type} {GF : BundledGFunctors}
 
 /-! ## Trace predicates, the in-logic step, and the next position -/
 
 /-- Any trace predicate, read in the logic as a pure fact. -/
-def trp (R : TrProp (Cfg Expr State)) : TrSpec Expr State GF where
+def trp (R : TrProp (EventCfg Expr State Event)) : TrSpec Expr State Event GF where
   internal := fun τ => iprop(⌜R τ⌝)
   external := R
   adeq _ _ h := (iPropSatLcAtFrame _ ⊤).elim h
 
 /-- `G` after one step of the logic; at the level of traces, just `G`. -/
-def later (G : TrSpec Expr State GF) : TrSpec Expr State GF where
+def later (G : TrSpec Expr State Event GF) : TrSpec Expr State Event GF where
   internal := fun τ => iprop(|={⊤,∅}=> ▷ |={∅,⊤}=> G.internal τ)
   external := G.external
   adeq F τ h := G.adeq F τ (SatFUpd.fupd (SatPred.sat_later _ (SatFUpd.fupd h)))
 
 /-- `G` at the next position. -/
-def next (G : TrSpec Expr State GF) : TrSpec Expr State GF where
+def next (G : TrSpec Expr State Event GF) : TrSpec Expr State Event GF where
   internal := fun τ => iprop(|={⊤,∅}=> alc iprop(|={∅,⊤}=> G.internal τ.next))
   external := fun τ => G.external τ.next
   adeq F τ h := G.adeq F τ.next (SatFUpd.fupd (sat_alc (SatFUpd.fupd h)))
 
 /-- `G` after the step taken at the current position. In the logic this is the step's credits
 and mask change; at the level of traces it is just `G`. -/
-def step (G : TrSpec Expr State GF) : TrSpec Expr State GF where
+def step (G : TrSpec Expr State Event GF) : TrSpec Expr State Event GF where
   internal := fun τ => iprop(|={⊤,∅}=> alc iprop(|={∅,⊤}=> G.internal τ))
   external := G.external
   adeq F τ h := G.adeq F τ (SatFUpd.fupd (sat_alc (SatFUpd.fupd h)))
 
 /-- `G` read at the next position, with no modality; `next G` is `step (shift G)`. -/
-def shift (G : TrSpec Expr State GF) : TrSpec Expr State GF where
+def shift (G : TrSpec Expr State Event GF) : TrSpec Expr State Event GF where
   internal := fun τ => G.internal τ.next
   external := fun τ => G.external τ.next
   adeq F τ h := G.adeq F τ.next h
@@ -72,7 +72,7 @@ scoped notation:max "○ₛ " G:40 => TrSpec.next G
 scoped notation:max "⊚ₛ " G:40 => TrSpec.step G
 
 section Connectives
-variable {G G' : TrSpec Expr State GF}
+variable {G G' : TrSpec Expr State Event GF}
 
 theorem later_mono (h : G ⊑ₛ G') : later G ⊑ₛ later G' :=
   fun τ => fupd_mono <| BI.later_mono <| fupd_mono (h τ)
@@ -88,11 +88,11 @@ theorem shift_mono (h : G ⊑ₛ G') : shift G ⊑ₛ shift G' :=
 
 /-- The instance argument comes last: synthesized before the index type is known, it would fix
 the universe of the index type. -/
-theorem exists_lub {X : Type _} {G : X → TrSpec Expr State GF} [SIdxLarge SI X]
+theorem exists_lub {X : Type _} {G : X → TrSpec Expr State Event GF} [SIdxLarge SI X]
     (h : ∀ x, G x ⊑ₛ G') : «exists» G ⊑ₛ G' :=
   fun τ => exists_elim fun x => h x τ
 
-theorem exists_ub {X : Type _} (G : X → TrSpec Expr State GF) (x : X) [SIdxLarge SI X] :
+theorem exists_ub {X : Type _} (G : X → TrSpec Expr State Event GF) (x : X) [SIdxLarge SI X] :
     G x ⊑ₛ «exists» G :=
   fun τ => exists_intro (Ψ := fun x => (G x).internal τ) x
 
@@ -101,65 +101,70 @@ end Connectives
 /-! ## Monotone bodies -/
 
 /-- A body monotone in both readings. -/
-class Mono (F : TrSpec Expr State GF → TrSpec Expr State GF) : Prop where
-  mono_le {X Y : TrSpec Expr State GF} : X ⊑ₛ Y → F X ⊑ₛ F Y
-  mono_ext {X Y : TrSpec Expr State GF} : X.external ⊆ Y.external → (F X).external ⊆ (F Y).external
+class Mono (F : TrSpec Expr State Event GF → TrSpec Expr State Event GF) : Prop where
+  mono_le {X Y : TrSpec Expr State Event GF} : X ⊑ₛ Y → F X ⊑ₛ F Y
+  mono_ext {X Y : TrSpec Expr State Event GF} : X.external ⊆ Y.external → (F X).external ⊆
+    (F Y).external
 
 section MonoInstances
 
-instance mono_id : Mono (Expr := Expr) (State := State) (GF := GF) fun X => X :=
+instance mono_id : Mono (Expr := Expr) (State := State) (Event := Event) (GF := GF) fun X => X :=
   ⟨id, id⟩
 
-instance mono_const (G : TrSpec Expr State GF) : Mono fun _ => G :=
+instance mono_const (G : TrSpec Expr State Event GF) : Mono fun _ => G :=
   ⟨fun _ => le_refl G, fun _ => TrProp.subset_refl _⟩
 
-instance mono_and (F₁ F₂ : TrSpec Expr State GF → TrSpec Expr State GF) [Mono F₁] [Mono F₂] :
+instance mono_and (F₁ F₂ : TrSpec Expr State Event GF → TrSpec Expr State Event GF) [Mono F₁]
+    [Mono F₂] :
     Mono fun X => F₁ X ∧ₛ F₂ X :=
   ⟨fun h => and_mono (Mono.mono_le h) (Mono.mono_le h),
    fun h => TrProp.and_mono (Mono.mono_ext (F := F₁) h) (Mono.mono_ext (F := F₂) h)⟩
 
-instance mono_or (F₁ F₂ : TrSpec Expr State GF → TrSpec Expr State GF) [Mono F₁] [Mono F₂] :
+instance mono_or (F₁ F₂ : TrSpec Expr State Event GF → TrSpec Expr State Event GF) [Mono F₁]
+    [Mono F₂] :
     Mono fun X => F₁ X ∨ₛ F₂ X :=
   ⟨fun h => or_mono (Mono.mono_le h) (Mono.mono_le h),
    fun h => TrProp.or_mono (Mono.mono_ext (F := F₁) h) (Mono.mono_ext (F := F₂) h)⟩
 
-instance mono_imp (A : TrSpec Expr State GF) (F : TrSpec Expr State GF → TrSpec Expr State GF)
+instance mono_imp (A : TrSpec Expr State Event GF)
+    (F : TrSpec Expr State Event GF → TrSpec Expr State Event GF)
     [Mono F] : Mono fun X => A →ₛ F X :=
   ⟨fun h => imp_mono (TrProp.subset_refl _) (Mono.mono_le h),
    fun h => TrProp.imp_mono (TrProp.subset_refl _) (Mono.mono_ext (F := F) h)⟩
 
-instance mono_forall {Y : Type _} (F : Y → TrSpec Expr State GF → TrSpec Expr State GF)
+instance mono_forall {Y : Type _} (F : Y → TrSpec Expr State Event GF → TrSpec Expr State Event GF)
     [∀ y, Mono (F y)] : Mono fun X => «forall» fun y => F y X :=
   ⟨fun h => forall_mono fun _ => Mono.mono_le h,
    fun h => TrProp.forall_mono fun y => Mono.mono_ext (F := F y) h⟩
 
 instance mono_exists {Y : Type _} [SIdxLarge SI Y]
-    (F : Y → TrSpec Expr State GF → TrSpec Expr State GF)
+    (F : Y → TrSpec Expr State Event GF → TrSpec Expr State Event GF)
     [∀ y, Mono (F y)] : Mono fun X => «exists» fun y => F y X :=
   ⟨fun h => exists_mono fun _ => Mono.mono_le h,
    fun h => TrProp.exists_mono fun y => Mono.mono_ext (F := F y) h⟩
 
-instance mono_later (F : TrSpec Expr State GF → TrSpec Expr State GF) [Mono F] :
+instance mono_later (F : TrSpec Expr State Event GF → TrSpec Expr State Event GF) [Mono F] :
     Mono fun X => later (F X) :=
   ⟨fun h => later_mono (Mono.mono_le h), fun h => Mono.mono_ext (F := F) h⟩
 
-instance mono_next (F : TrSpec Expr State GF → TrSpec Expr State GF) [Mono F] :
+instance mono_next (F : TrSpec Expr State Event GF → TrSpec Expr State Event GF) [Mono F] :
     Mono fun X => next (F X) :=
   ⟨fun h => next_mono (Mono.mono_le h), fun h τ => Mono.mono_ext (F := F) h τ.next⟩
 
-instance mono_step (F : TrSpec Expr State GF → TrSpec Expr State GF) [Mono F] :
+instance mono_step (F : TrSpec Expr State Event GF → TrSpec Expr State Event GF) [Mono F] :
     Mono fun X => step (F X) :=
   ⟨fun h => step_mono (Mono.mono_le h), fun h => Mono.mono_ext (F := F) h⟩
 
-instance mono_shift (F : TrSpec Expr State GF → TrSpec Expr State GF) [Mono F] :
+instance mono_shift (F : TrSpec Expr State Event GF → TrSpec Expr State Event GF) [Mono F] :
     Mono fun X => shift (F X) :=
   ⟨fun h => shift_mono (Mono.mono_le h), fun h τ => Mono.mono_ext (F := F) h τ.next⟩
 
-instance mono_always (F : TrSpec Expr State GF → TrSpec Expr State GF) [Mono F] :
+instance mono_always (F : TrSpec Expr State Event GF → TrSpec Expr State Event GF) [Mono F] :
     Mono fun X => □ₛ F X :=
   ⟨fun h => always_mono (Mono.mono_le h), fun h => TrProp.always_mono (Mono.mono_ext (F := F) h)⟩
 
-instance mono_strongUntil (F₁ F₂ : TrSpec Expr State GF → TrSpec Expr State GF) [Mono F₁]
+instance mono_strongUntil (F₁ F₂ : TrSpec Expr State Event GF → TrSpec Expr State Event GF)
+    [Mono F₁]
     [Mono F₂] : Mono fun X => F₁ X Uₛ F₂ X :=
   ⟨fun h => strongUntil_mono (Mono.mono_le h) (Mono.mono_le h),
    fun h => TrProp.until_mono (Mono.mono_ext (F := F₁) h) (Mono.mono_ext (F := F₂) h)⟩
@@ -168,23 +173,26 @@ instance mono_strongUntil (F₁ F₂ : TrSpec Expr State GF → TrSpec Expr Stat
 `and G`, which the instances above (whose conclusions are `fun`s) do not match; hence the
 eta-reduced forms. -/
 
-instance mono_later_eta : Mono (later (Expr := Expr) (State := State) (GF := GF)) :=
+instance mono_later_eta :
+    Mono (later (Expr := Expr) (State := State) (Event := Event) (GF := GF)) :=
   mono_later fun X => X
-instance mono_next_eta : Mono (next (Expr := Expr) (State := State) (GF := GF)) :=
+instance mono_next_eta : Mono (next (Expr := Expr) (State := State) (Event := Event) (GF := GF)) :=
   mono_next fun X => X
-instance mono_step_eta : Mono (step (Expr := Expr) (State := State) (GF := GF)) :=
+instance mono_step_eta : Mono (step (Expr := Expr) (State := State) (Event := Event) (GF := GF)) :=
   mono_step fun X => X
-instance mono_shift_eta : Mono (shift (Expr := Expr) (State := State) (GF := GF)) :=
+instance mono_shift_eta :
+    Mono (shift (Expr := Expr) (State := State) (Event := Event) (GF := GF)) :=
   mono_shift fun X => X
-instance mono_always_eta : Mono (always (Expr := Expr) (State := State) (GF := GF)) :=
+instance mono_always_eta :
+    Mono (always (Expr := Expr) (State := State) (Event := Event) (GF := GF)) :=
   mono_always fun X => X
-instance mono_and_eta (G : TrSpec Expr State GF) : Mono (and G) :=
+instance mono_and_eta (G : TrSpec Expr State Event GF) : Mono (and G) :=
   mono_and (fun _ => G) fun X => X
-instance mono_or_eta (G : TrSpec Expr State GF) : Mono (or G) :=
+instance mono_or_eta (G : TrSpec Expr State Event GF) : Mono (or G) :=
   mono_or (fun _ => G) fun X => X
-instance mono_imp_eta (A : TrSpec Expr State GF) : Mono (imp A) :=
+instance mono_imp_eta (A : TrSpec Expr State Event GF) : Mono (imp A) :=
   mono_imp A fun X => X
-instance mono_strongUntil_eta (G : TrSpec Expr State GF) : Mono (strongUntil G) :=
+instance mono_strongUntil_eta (G : TrSpec Expr State Event GF) : Mono (strongUntil G) :=
   mono_strongUntil (fun _ => G) fun X => X
 
 end MonoInstances
@@ -196,20 +204,21 @@ bodies are not continuous: the step index ranges beyond `Fuel`, so `▷ ∃ α, 
 `∃ α, ▷ X α`. -/
 
 /-- A body that commutes with unions of increasing chains indexed by ordinals. -/
-class Cont (F : TrSpec Expr State GF → TrSpec Expr State GF) : Prop where
-  cont (X : Fuel → TrSpec Expr State GF) :
+class Cont (F : TrSpec Expr State Event GF → TrSpec Expr State Event GF) : Prop where
+  cont (X : Fuel → TrSpec Expr State Event GF) :
     (∀ α β : Fuel, α ≤ β → X α ⊑ₛ X β) →
       F («exists» (X := Fuel) X) ⊑ₛ «exists» (X := Fuel) fun α => F (X α)
 
 section ContInstances
 
-instance cont_id : Cont (Expr := Expr) (State := State) (GF := GF) fun X => X :=
+instance cont_id : Cont (Expr := Expr) (State := State) (Event := Event) (GF := GF) fun X => X :=
   ⟨fun _ _ => le_refl _⟩
 
-instance cont_const (G : TrSpec Expr State GF) : Cont fun _ => G :=
+instance cont_const (G : TrSpec Expr State Event GF) : Cont fun _ => G :=
   ⟨fun _ _ => exists_ub (X := Fuel) (fun _ => G) 0⟩
 
-instance cont_and (F₁ F₂ : TrSpec Expr State GF → TrSpec Expr State GF) [Mono F₁] [Mono F₂]
+instance cont_and (F₁ F₂ : TrSpec Expr State Event GF → TrSpec Expr State Event GF) [Mono F₁]
+    [Mono F₂]
     [Cont F₁] [Cont F₂] : Cont fun X => F₁ X ∧ₛ F₂ X where
   cont X hX := fun τ => by
     refine (BI.and_mono (Cont.cont X hX τ) (Cont.cont X hX τ)).trans ?_
@@ -220,13 +229,15 @@ instance cont_and (F₁ F₂ : TrSpec Expr State GF → TrSpec Expr State GF) [M
     · exact Mono.mono_le (hX _ _ (Ordinals.Ordinal.le_max_left α β)) τ
     · exact Mono.mono_le (hX _ _ (Ordinals.Ordinal.le_max_right α β)) τ
 
-instance cont_or (F₁ F₂ : TrSpec Expr State GF → TrSpec Expr State GF) [Cont F₁] [Cont F₂] :
+instance cont_or (F₁ F₂ : TrSpec Expr State Event GF → TrSpec Expr State Event GF) [Cont F₁]
+    [Cont F₂] :
     Cont fun X => F₁ X ∨ₛ F₂ X where
   cont X hX := fun τ => (BI.or_mono (Cont.cont X hX τ) (Cont.cont X hX τ)).trans <|
     or_elim (BI.exists_mono fun _ => or_intro_l) (BI.exists_mono fun _ => or_intro_r)
 
 /-- Classical: by cases on the antecedent. -/
-instance cont_imp (A : TrSpec Expr State GF) (F : TrSpec Expr State GF → TrSpec Expr State GF)
+instance cont_imp (A : TrSpec Expr State Event GF)
+    (F : TrSpec Expr State Event GF → TrSpec Expr State Event GF)
     [Cont F] : Cont fun X => A →ₛ F X where
   cont X hX := fun τ => by
     by_cases hA : A.external τ
@@ -236,24 +247,25 @@ instance cont_imp (A : TrSpec Expr State GF) (F : TrSpec Expr State GF → TrSpe
         (exists_intro (Ψ := fun α => (A →ₛ F (X α)).internal τ) 0)
 
 instance cont_exists {Y : Type _} [SIdxLarge SI Y]
-    (F : Y → TrSpec Expr State GF → TrSpec Expr State GF)
+    (F : Y → TrSpec Expr State Event GF → TrSpec Expr State Event GF)
     [∀ y, Cont (F y)] : Cont fun X => «exists» fun y => F y X where
   cont X hX := fun τ => exists_elim fun y => (Cont.cont X hX τ).trans <| BI.exists_mono fun α =>
     exists_intro (Ψ := fun y => (F y (X α)).internal τ) y
 
-instance cont_shift (F : TrSpec Expr State GF → TrSpec Expr State GF) [Cont F] :
+instance cont_shift (F : TrSpec Expr State Event GF → TrSpec Expr State Event GF) [Cont F] :
     Cont fun X => shift (F X) where
   cont X hX := fun τ => Cont.cont X hX τ.next
 
 /-! The eta-reduced forms (see `mono_later_eta`). -/
 
-instance cont_shift_eta : Cont (shift (Expr := Expr) (State := State) (GF := GF)) :=
+instance cont_shift_eta :
+    Cont (shift (Expr := Expr) (State := State) (Event := Event) (GF := GF)) :=
   cont_shift fun X => X
-instance cont_and_eta (G : TrSpec Expr State GF) : Cont (and G) :=
+instance cont_and_eta (G : TrSpec Expr State Event GF) : Cont (and G) :=
   cont_and (fun _ => G) fun X => X
-instance cont_or_eta (G : TrSpec Expr State GF) : Cont (or G) :=
+instance cont_or_eta (G : TrSpec Expr State Event GF) : Cont (or G) :=
   cont_or (fun _ => G) fun X => X
-instance cont_imp_eta (A : TrSpec Expr State GF) : Cont (imp A) :=
+instance cont_imp_eta (A : TrSpec Expr State Event GF) : Cont (imp A) :=
   cont_imp A fun X => X
 
 end ContInstances
@@ -261,22 +273,23 @@ end ContInstances
 /-! ## Greatest fixpoints -/
 
 section Nu
-variable (F : TrSpec Expr State GF → TrSpec Expr State GF)
+variable (F : TrSpec Expr State Event GF → TrSpec Expr State Event GF)
 
 /-- The internal reading of `nu F`: some post-fixpoint of `F` holds. -/
-def nuInternal {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF] : TrIProp Expr State GF :=
-  fun τ => iprop(∃ X : TrSpec Expr State GF, ⌜X ⊑ₛ F X⌝ ∧ X.internal τ)
+def nuInternal {Idx : Type} [ModelGS Idx GF]
+    [TemporalGS Expr State Event GF] : TrIProp Expr State Event GF :=
+  fun τ => iprop(∃ X : TrSpec Expr State Event GF, ⌜X ⊑ₛ F X⌝ ∧ X.internal τ)
 
 /-- The core of the adequacy of `nu F`: a trace predicate `S` adequate for the internal reading
 of `nu F` is a post-fixpoint of the trace functor. -/
-theorem nu_post [Mono F] (S : TrProp (Cfg Expr State))
-    (hS : ∀ {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF] (F' : IProp GF)
-      (τ : Trace (Cfg Expr State)), (iPropSatLcAtFrame F' ⊤).sat (nuInternal F τ) → S τ)
-    {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF] (F' : IProp GF)
-    (τ : Trace (Cfg Expr State))
+theorem nu_post [Mono F] (S : TrProp (EventCfg Expr State Event))
+    (hS : ∀ {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF] (F' : IProp GF)
+      (τ : Trace (EventCfg Expr State Event)), (iPropSatLcAtFrame F' ⊤).sat (nuInternal F τ) → S τ)
+    {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF] (F' : IProp GF)
+    (τ : Trace (EventCfg Expr State Event))
     (hs : (iPropSatLcAtFrame F' ⊤).sat (nuInternal F τ)) : (F (trp S)).external τ := by
-  let N : TrSpec Expr State GF := ⟨nuInternal F, S, hS⟩
-  have hXN : ∀ X : TrSpec Expr State GF, X ⊑ₛ F X → X ⊑ₛ N := fun X hX => fun τ' =>
+  let N : TrSpec Expr State Event GF := ⟨nuInternal F, S, hS⟩
+  have hXN : ∀ X : TrSpec Expr State Event GF, X ⊑ₛ F X → X ⊑ₛ N := fun X hX => fun τ' =>
     (BI.and_intro (pure_intro (φ := X ⊑ₛ F X) hX) .rfl).trans <|
       exists_intro (Ψ := fun X => iprop(⌜X ⊑ₛ F X⌝ ∧ X.internal τ')) X
   have hIN : nuInternal F τ ⊢ (F N).internal τ :=
@@ -287,19 +300,20 @@ theorem nu_post [Mono F] (S : TrProp (Cfg Expr State))
 /-- The greatest fixpoint: the union of the post-fixpoints. Its adequacy avoids the existential
 property over the large type `TrSpec`: the traces at which the internal reading is satisfiable
 (for some instance and frame) form a post-fixpoint of the trace functor. -/
-def nu [Mono F] : TrSpec Expr State GF where
+def nu [Mono F] : TrSpec Expr State Event GF where
   internal := nuInternal F
   external := TrProp.gfp fun R => (F (trp R)).external
   adeq F₀ _ h :=
-    ⟨fun τ' => ∃ (Idx : Type) (_ : ModelGS Idx GF) (_ : TemporalGS Expr State GF) (F' : IProp GF),
+    ⟨fun τ' => ∃ (Idx : Type) (_ : ModelGS Idx GF) (_ : TemporalGS Expr State Event GF)
+      (F' : IProp GF),
         (iPropSatLcAtFrame F' ⊤).sat (nuInternal F τ'),
       fun τ' ⟨Idx, i₁, i₂, F', hs⟩ =>
-        @nu_post _ _ _ F _ _ (fun F' _ hs => ⟨_, _, _, F', hs⟩) Idx i₁ i₂ F' τ' hs,
+        @nu_post _ _ _ _ F _ _ (fun F' _ hs => ⟨_, _, _, F', hs⟩) Idx i₁ i₂ F' τ' hs,
       ⟨_, _, _, F₀, h⟩⟩
 
 variable [Mono F]
 
-theorem nu_coind {X : TrSpec Expr State GF} (hX : X ⊑ₛ F X) : X ⊑ₛ nu F := fun τ =>
+theorem nu_coind {X : TrSpec Expr State Event GF} (hX : X ⊑ₛ F X) : X ⊑ₛ nu F := fun τ =>
   (BI.and_intro (pure_intro (φ := X ⊑ₛ F X) hX) .rfl).trans <|
     exists_intro (Ψ := fun X => iprop(⌜X ⊑ₛ F X⌝ ∧ X.internal τ)) X
 
@@ -309,7 +323,7 @@ theorem nu_unfold_left : nu F ⊑ₛ F (nu F) := fun τ =>
 theorem nu_unfold_right : F (nu F) ⊑ₛ nu F :=
   nu_coind F (Mono.mono_le (nu_unfold_left F))
 
-theorem nu_ext (τ : Trace (Cfg Expr State)) :
+theorem nu_ext (τ : Trace (EventCfg Expr State Event)) :
     (nu F).external τ ↔ TrProp.gfp (fun R => (F (trp R)).external) τ :=
   .rfl
 
@@ -318,15 +332,15 @@ end Nu
 /-! ## Least fixpoints, with ordinal approximants -/
 
 section Mu
-variable (F : TrSpec Expr State GF → TrSpec Expr State GF)
+variable (F : TrSpec Expr State Event GF → TrSpec Expr State Event GF)
 
 /-- The approximant `μ_α = F (∃ β < α, μ_β)`, by well-founded recursion on `α`. -/
-def muApprox (α : Fuel) : TrSpec Expr State GF :=
-  Ordinals.Ordinal.lt_wf.fix (C := fun _ => TrSpec Expr State GF)
+def muApprox (α : Fuel) : TrSpec Expr State Event GF :=
+  Ordinals.Ordinal.lt_wf.fix (C := fun _ => TrSpec Expr State Event GF)
     (fun α rec => F («exists» (X := { β : Fuel // β < α }) fun b => rec b.1 b.2)) α
 
 /-- The least fixpoint: the union of the approximants. -/
-def mu : TrSpec Expr State GF := «exists» (X := Fuel) (muApprox F)
+def mu : TrSpec Expr State Event GF := «exists» (X := Fuel) (muApprox F)
 
 theorem muApprox_unfold (α : Fuel) :
     muApprox F α = F («exists» (X := { β : Fuel // β < α }) fun b => muApprox F b.1) :=
@@ -335,7 +349,7 @@ theorem muApprox_unfold (α : Fuel) :
 variable [Mono F]
 
 /-- Introduction with a ranking: `H α` unfolds to `F` of smaller ranks. -/
-theorem mu_rank (H : Fuel → TrSpec Expr State GF)
+theorem mu_rank (H : Fuel → TrSpec Expr State Event GF)
     (hH : ∀ α, H α ⊑ₛ F («exists» (X := { β : Fuel // β < α }) fun b => H b.1)) (α : Fuel) :
     H α ⊑ₛ muApprox F α := by
   induction α using Ordinals.Ordinal.lt_wf.induction with
@@ -344,13 +358,13 @@ theorem mu_rank (H : Fuel → TrSpec Expr State GF)
   exact le_trans (hH α)
     (Mono.mono_le (exists_mono (Y := { β : Fuel // β < α }) fun b => ih b.1 b.2))
 
-theorem mu_intro (H : Fuel → TrSpec Expr State GF)
+theorem mu_intro (H : Fuel → TrSpec Expr State Event GF)
     (hH : ∀ α, H α ⊑ₛ F («exists» (X := { β : Fuel // β < α }) fun b => H b.1)) (α : Fuel) :
     H α ⊑ₛ mu F :=
   le_trans (mu_rank F H hH α) (exists_ub (X := Fuel) (muApprox F) α)
 
 /-- Induction: `mu F` is below every pre-fixpoint. -/
-theorem mu_ind {X : TrSpec Expr State GF} (hX : F X ⊑ₛ X) : mu F ⊑ₛ X := by
+theorem mu_ind {X : TrSpec Expr State Event GF} (hX : F X ⊑ₛ X) : mu F ⊑ₛ X := by
   refine exists_lub (X := Fuel) fun α => ?_
   induction α using Ordinals.Ordinal.lt_wf.induction with
   | _ α ih =>
@@ -378,10 +392,10 @@ theorem mu_unfold_right [Cont F] : F (mu F) ⊑ₛ mu F := by
   exact Mono.mono_le <| exists_ub (X := { β : Fuel // β < Ordinals.Ordinal.succ α })
     (fun b => muApprox F b.1) ⟨α, Ordinals.Ordinal.lt_succ α⟩
 
-theorem trp_mono : TrProp.Mono fun R : TrProp (Cfg Expr State) => (F (trp R)).external :=
+theorem trp_mono : TrProp.Mono fun R : TrProp (EventCfg Expr State Event) => (F (trp R)).external :=
   fun _ _ hR => Mono.mono_ext (X := trp _) (Y := trp _) hR
 
-theorem mu_ext (τ : Trace (Cfg Expr State)) :
+theorem mu_ext (τ : Trace (EventCfg Expr State Event)) :
     (mu F).external τ → TrProp.lfp (fun R => (F (trp R)).external) τ := by
   rintro ⟨α, hα⟩
   induction α using Ordinals.Ordinal.lt_wf.induction generalizing τ with
@@ -393,17 +407,18 @@ theorem mu_ext (τ : Trace (Cfg Expr State)) :
 
 /-- The trace reading is a pre-fixpoint of the trace functor: the supremum of the ranks of its
 traces bounds them all (classical choice of the ranks). -/
-theorem mu_ext_pre (τ : Trace (Cfg Expr State)) :
+theorem mu_ext_pre (τ : Trace (EventCfg Expr State Event)) :
     (F (trp (mu F).external)).external τ → (mu F).external τ := by
   intro hτ
-  have hf : ∀ τ' : Trace (Cfg Expr State), ∃ α : Fuel,
+  have hf : ∀ τ' : Trace (EventCfg Expr State Event), ∃ α : Fuel,
       (mu F).external τ' → (muApprox F α).external τ' :=
     fun τ' => (Classical.em ((mu F).external τ')).elim (fun ⟨α, h⟩ => ⟨α, fun _ => h⟩)
       (fun hn => ⟨0, fun h => absurd h hn⟩)
   let f := fun τ' => Classical.choose (hf τ')
   have hf : ∀ τ', (mu F).external τ' → (muApprox F (f τ')).external τ' :=
     fun τ' => Classical.choose_spec (hf τ')
-  let s : Fuel := Ordinals.Ordinal.sup fun t : ULift.{1} (Trace (Cfg Expr State)) => f t.down
+  let s : Fuel :=
+    Ordinals.Ordinal.sup fun t : ULift.{1} (Trace (EventCfg Expr State Event)) => f t.down
   refine ⟨Ordinals.Ordinal.succ s, ?_⟩
   change (muApprox F (Ordinals.Ordinal.succ s)).external τ
   rw [muApprox_unfold]
@@ -411,19 +426,20 @@ theorem mu_ext_pre (τ : Trace (Cfg Expr State)) :
     (Y := «exists» (X := { β : Fuel // β < Ordinals.Ordinal.succ s }) fun b => muApprox F b.1)
     (fun τ' h => ?_) τ hτ
   exact ⟨⟨f τ', Ordinals.Ordinal.lt_of_le_of_lt
-    (Ordinals.Ordinal.le_sup (fun t : ULift.{1} (Trace (Cfg Expr State)) => f t.down) ⟨τ'⟩)
+    (Ordinals.Ordinal.le_sup
+      (fun t : ULift.{1} (Trace (EventCfg Expr State Event)) => f t.down) ⟨τ'⟩)
     (Ordinals.Ordinal.lt_succ s)⟩, hf τ' h⟩
 
-theorem mu_ext_lfp (τ : Trace (Cfg Expr State)) :
+theorem mu_ext_lfp (τ : Trace (EventCfg Expr State Event)) :
     TrProp.lfp (fun R => (F (trp R)).external) τ → (mu F).external τ :=
   fun h => h _ (mu_ext_pre F)
 
-theorem mu_ext_iff (τ : Trace (Cfg Expr State)) :
+theorem mu_ext_iff (τ : Trace (EventCfg Expr State Event)) :
     (mu F).external τ ↔ TrProp.lfp (fun R => (F (trp R)).external) τ :=
   ⟨mu_ext F τ, mu_ext_lfp F τ⟩
 
 /-- On traces, `mu F` is a fixpoint of `F`, for any monotone body. -/
-theorem mu_ext_unfold_left (τ : Trace (Cfg Expr State)) :
+theorem mu_ext_unfold_left (τ : Trace (EventCfg Expr State Event)) :
     (mu F).external τ → (F (mu F)).external τ := by
   rintro ⟨α, hα⟩
   rw [muApprox_unfold] at hα
@@ -431,7 +447,7 @@ theorem mu_ext_unfold_left (τ : Trace (Cfg Expr State)) :
     (Y := mu F)
     (fun _ ⟨b, h⟩ => ⟨b.1, h⟩) τ hα
 
-theorem mu_ext_unfold_right (τ : Trace (Cfg Expr State)) :
+theorem mu_ext_unfold_right (τ : Trace (EventCfg Expr State Event)) :
     (F (mu F)).external τ → (mu F).external τ :=
   fun h => mu_ext_pre F τ (Mono.mono_ext (X := mu F) (Y := trp _) (TrProp.subset_refl _) τ h)
 
@@ -444,14 +460,14 @@ The step-indexed readings decide a position after the step taken there, so the b
 `G₂ ∨ (G₁ ∧ ○ X)`. -/
 
 section LTL
-variable (G G₁ G₂ : TrSpec Expr State GF)
+variable (G G₁ G₂ : TrSpec Expr State Event GF)
 
 /-- The body of `□ₛ G`. -/
-def alwaysBody (X : TrSpec Expr State GF) : TrSpec Expr State GF :=
+def alwaysBody (X : TrSpec Expr State Event GF) : TrSpec Expr State Event GF :=
   later (step (G ∧ₛ shift X))
 
 /-- The body of `G₁ Uₛ G₂`. -/
-def untilBody (X : TrSpec Expr State GF) : TrSpec Expr State GF :=
+def untilBody (X : TrSpec Expr State Event GF) : TrSpec Expr State Event GF :=
   later (step (G₂ ∨ₛ (G₁ ∧ₛ shift X)))
 
 instance alwaysBody_mono : Mono (alwaysBody G) :=
@@ -498,7 +514,7 @@ theorem nu_always_ext' : (□ₜ G.external) ⊆ (nu (alwaysBody G)).external :=
   fun _ h => ⟨□ₜ G.external, fun τ' h' => ⟨TrProp.always_elim τ' h', TrProp.always_next τ' h'⟩, h⟩
 
 /-- A ranked until. -/
-def untilAt (a : Fuel) : TrSpec Expr State GF where
+def untilAt (a : Fuel) : TrSpec Expr State Event GF where
   internal := TrIProp.strongUntil G₁.internal G₂.internal a
   external := (G₁ Uₛ G₂).external
   adeq F τ h := (G₁ Uₛ G₂).adeq F τ <| (iPropSatLcAtFrame F ⊤).mono
@@ -539,20 +555,20 @@ theorem mu_le_until : mu (untilBody G₁ G₂) ⊑ₛ (G₁ Uₛ G₂) :=
     (show untilAt G₁ G₂ α ⊑ₛ (G₁ Uₛ G₂) from fun τ =>
       exists_intro (Ψ := fun a => TrIProp.strongUntil G₁.internal G₂.internal a τ) α)
 
-theorem mu_until_ext_iff (τ : Trace (Cfg Expr State)) :
+theorem mu_until_ext_iff (τ : Trace (EventCfg Expr State Event)) :
     (mu (untilBody G₁ G₂)).external τ ↔ (G₁.external Uₜ G₂.external) τ :=
   ⟨mu_until_ext G₁ G₂ τ, fun h => mu_ext_lfp _ τ fun R hR =>
     TrProp.until_ind (X := R) (fun τ h => hR τ (.inl h)) (fun τ h => hR τ (.inr h)) τ h⟩
 
 /-- Beyond LTL: `G` at every even position, `ν X. ⊳ ⊚ (G ∧ shift (○ X))`. -/
-def evenBody (X : TrSpec Expr State GF) : TrSpec Expr State GF :=
+def evenBody (X : TrSpec Expr State Event GF) : TrSpec Expr State Event GF :=
   later (step (G ∧ₛ shift (next X)))
 
 instance evenBody_mono : Mono (evenBody G) :=
   ⟨fun h => later_mono (step_mono (and_mono (le_refl G) (shift_mono (next_mono h)))),
    fun h => TrProp.and_mono (TrProp.subset_refl _) fun τ => h τ.next.next⟩
 
-theorem nu_even_ext (τ : Trace (Cfg Expr State)) :
+theorem nu_even_ext (τ : Trace (EventCfg Expr State Event)) :
     (nu (evenBody G)).external τ ↔ ∀ k, G.external { τ with pos := τ.pos + 2 * k } := by
   constructor
   · rintro ⟨R, hR, hτ⟩

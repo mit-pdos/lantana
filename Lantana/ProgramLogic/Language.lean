@@ -21,12 +21,12 @@ namespace Lantana
 
 open Iris.ProgramLogic Iris.ProgramLogic.Language.Notation
 
-variable {Expr State Obs Val Ectx : Type}
+variable {Expr State Event Val Ectx : Type}
 
 /-! ## Crashed threads -/
 
 /-- The crashed threads of a language. -/
-class Crash (Expr State : Type) (Obs Val : outParam Type) [Language Expr State Obs Val] where
+class Crash (Expr State : Type) (Event Val : outParam Type) [Language Expr State Event Val] where
   /-- The thread running `e` is crashed in the state `σ`. -/
   crashed : Expr → State → Prop
   /-- A finished thread is not crashed. -/
@@ -35,7 +35,7 @@ class Crash (Expr State : Type) (Obs Val : outParam Type) [Language Expr State O
 /-! ## Reducibility required by a stuckness -/
 
 section Stuckness
-variable [Language Expr State Obs Val]
+variable [Language Expr State Event Val]
 
 /-- The reducibility that a stuckness requires: Iris-Lean's `Stuckness.MaybeReducible`
 (`Iris.ProgramLogic.WeakestPre`, which Lantana does not import), with the same signature. -/
@@ -53,7 +53,7 @@ end Stuckness
 
 namespace Language.Context
 
-variable [Language Expr State Obs Val]
+variable [Language Expr State Event Val]
 
 /-- Evaluation contexts compose. -/
 instance comp (K₁ K₂ : Expr → Expr) [Language.Context K₁] [Language.Context K₂] :
@@ -88,11 +88,11 @@ end Language.Context
 
 namespace EctxItemLanguage
 
-variable {EctxItem : Type} [Iris.ProgramLogic.EctxItemLanguage Expr EctxItem State Obs Val]
+variable {EctxItem : Type} [Iris.ProgramLogic.EctxItemLanguage Expr EctxItem State Event Val]
 
 /-- A reducible expression determines its context. -/
-theorem fill_ctx_step_inj {K₁ K₂ : List EctxItem} {e : Expr} {σ : State} {obs : List Obs}
-    {e' : Expr} {σ' : State} {efs : List Expr} (h : (e, σ) -<obs>-> (e', σ', efs))
+theorem fill_ctx_step_inj {K₁ K₂ : List EctxItem} {e : Expr} {σ : State} {es : List Event}
+    {e' : Expr} {σ' : State} {efs : List Expr} (h : (e, σ) -<es>-> (e', σ', efs))
     (heq : fill K₁ e = fill K₂ e) : K₁ = K₂ := by
   obtain ⟨hs⟩ := h
   rw [← Iris.ProgramLogic.EctxItemLanguage.fill_append,

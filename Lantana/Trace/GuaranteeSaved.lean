@@ -27,9 +27,9 @@ open Lantana.Model
 open Iris.Std LawfulPartialMap
 open scoped Lantana.TrSpec Lantana.TrProp
 
-variable {Expr State Obs Val : Type} {GF : BundledGFunctors} [Language Expr State Obs Val]
-variable [Crash Expr State Obs Val] {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF]
-  [StateInterp Expr State GF] [Fairness.Assumptions Idx Expr State]
+variable {Expr State Event Val : Type} {GF : BundledGFunctors} [Language Expr State Event Val]
+variable [Crash Expr State Event Val] {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+  [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 
 /-! ## Saved guarantees -/
 
@@ -37,14 +37,14 @@ section Saved
 variable [SavedPropG GF]
 
 /-- `γ` names the temporal formula `P`, which guarantees `G`. -/
-def savedGuar (γ : GName) (P : IProp GF) (G : TrSpec Expr State GF) : IProp GF :=
+def savedGuar (γ : GName) (P : IProp GF) (G : TrSpec Expr State Event GF) : IProp GF :=
   iprop(saved_prop_own γ .discard P ∗ (P ⊨ₜ G))
 
-instance savedGuar_persistent (γ : GName) (P : IProp GF) (G : TrSpec Expr State GF) :
+instance savedGuar_persistent (γ : GName) (P : IProp GF) (G : TrSpec Expr State Event GF) :
     Persistent (savedGuar γ P G) := by
   unfold savedGuar; infer_instance
 
-theorem savedGuar_alloc (P : IProp GF) (G : TrSpec Expr State GF) :
+theorem savedGuar_alloc (P : IProp GF) (G : TrSpec Expr State Event GF) :
     (P ⊨ₜ G) ⊢ |==> ∃ γ, savedGuar γ P G := by
   iintro #HG
   imod saved_prop_alloc P .discard DFrac.valid_discard with ⟨%γ, #Hγ⟩
@@ -53,7 +53,7 @@ theorem savedGuar_alloc (P : IProp GF) (G : TrSpec Expr State GF) :
   unfold savedGuar
   iframe Hγ HG
 
-theorem savedGuar_agree (γ : GName) (P Q : IProp GF) (G G' : TrSpec Expr State GF) :
+theorem savedGuar_agree (γ : GName) (P Q : IProp GF) (G G' : TrSpec Expr State Event GF) :
     savedGuar γ P G ⊢ savedGuar γ Q G' -∗ ▷ internalEq P Q := by
   unfold savedGuar
   iintro ⟨HP, -⟩ ⟨HQ, -⟩
@@ -62,7 +62,7 @@ theorem savedGuar_agree (γ : GName) (P Q : IProp GF) (G G' : TrSpec Expr State 
 
 omit [SavedPropG GF] in
 /-- A formula packed with its guarantee guarantees that property. -/
-theorem guar_packed_sep (P : IProp GF) (G : TrSpec Expr State GF) :
+theorem guar_packed_sep (P : IProp GF) (G : TrSpec Expr State Event GF) :
     ⊢ iprop((P ⊨ₜ G) ∗ P) ⊨ₜ G := by
   iapply guar_mono (P := iprop(∃ P' : IProp GF, P' ∗ (P' ⊨ₜ G))) $$ []
   · imodintro
@@ -71,7 +71,7 @@ theorem guar_packed_sep (P : IProp GF) (G : TrSpec Expr State GF) :
     iframe HP HG
   · iapply guar_packed
 
-theorem guar_savedGuar_sep (γ : GName) (P : IProp GF) (G : TrSpec Expr State GF) :
+theorem guar_savedGuar_sep (γ : GName) (P : IProp GF) (G : TrSpec Expr State Event GF) :
     ⊢ iprop(savedGuar γ P G ∗ P) ⊨ₜ G := by
   iapply guar_mono (P := iprop((P ⊨ₜ G) ∗ P)) $$ []
   · imodintro
@@ -82,21 +82,21 @@ theorem guar_savedGuar_sep (γ : GName) (P : IProp GF) (G : TrSpec Expr State GF
   · iapply guar_packed_sep
 
 /-- Inferred before the guarantee of a separating conjunction. -/
-instance (priority := high) guarOf_packed (P : IProp GF) (G : TrSpec Expr State GF) :
+instance (priority := high) guarOf_packed (P : IProp GF) (G : TrSpec Expr State Event GF) :
     GuarOf iprop((P ⊨ₜ G) ∗ P) G :=
   ⟨guar_packed_sep P G⟩
 
 instance (priority := high) guarOf_savedGuar (γ : GName) (P : IProp GF)
-    (G : TrSpec Expr State GF) : GuarOf iprop(savedGuar γ P G ∗ P) G :=
+    (G : TrSpec Expr State Event GF) : GuarOf iprop(savedGuar γ P G ∗ P) G :=
   ⟨guar_savedGuar_sep γ P G⟩
 
 /-- Checked before the guarantee of a separating conjunction. -/
-instance (priority := high) intoGuar_packed (P : IProp GF) (G : TrSpec Expr State GF) :
+instance (priority := high) intoGuar_packed (P : IProp GF) (G : TrSpec Expr State Event GF) :
     IntoGuar iprop((P ⊨ₜ G) ∗ P) G :=
   ⟨guar_packed_sep P G⟩
 
 instance (priority := high) intoGuar_savedGuar (γ : GName) (P : IProp GF)
-    (G : TrSpec Expr State GF) : IntoGuar iprop(savedGuar γ P G ∗ P) G :=
+    (G : TrSpec Expr State Event GF) : IntoGuar iprop(savedGuar γ P G ∗ P) G :=
   ⟨guar_savedGuar_sep γ P G⟩
 
 end Saved
@@ -111,12 +111,12 @@ variable [SavedPropG GF] [GhostMapG GF Nat GName RequestMap]
 
 /-- The invariant of a ghost map of requests: each registered request `r` has a formula,
 which holds and guarantees `G r`. -/
-def requestMapInv (γm : GName) (G : Nat → TrSpec Expr State GF) : IProp GF :=
+def requestMapInv (γm : GName) (G : Nat → TrSpec Expr State Event GF) : IProp GF :=
   iprop(∃ m : RequestMap GName, (γm ↪●MAP m) ∗
     [∗map] r ↦ γr ∈ m, ∃ P : IProp GF, savedGuar γr P (G r) ∗ P)
 
 /-- Inferred: the requests' names are ghost, the map is trace-visible. -/
-theorem guar_requestMap (N : Namespace) (γm : GName) (G : Nat → TrSpec Expr State GF) :
+theorem guar_requestMap (N : Namespace) (γm : GName) (G : Nat → TrSpec Expr State Event GF) :
     ⊢ alwaysI (Expr := Expr) (State := State) N (requestMapInv γm G) ⊨ₜ
       □ₛ (TrSpec.exists fun m : RequestMap GName =>
         TrSpec.true ∧ₛ ∀ₛ r, ∀ₛ γr, (⌜get? m r = some γr⌝ₛ →ₛ G r)) := by
@@ -124,7 +124,7 @@ theorem guar_requestMap (N : Namespace) (γm : GName) (G : Nat → TrSpec Expr S
   exact IntoGuar.into_guar
 
 /-- Allocation, with no request registered yet: a registered invariant. -/
-theorem requestMap_alloc (E : CoPset) (N : Namespace) (G : Nat → TrSpec Expr State GF) :
+theorem requestMap_alloc (E : CoPset) (N : Namespace) (G : Nat → TrSpec Expr State Event GF) :
     ⊢ |={E}=>m ∃ γm : GName, alwaysI (Expr := Expr) (State := State) N (requestMapInv γm G) := by
   imod ghost_map_alloc_empty (GF := GF) (K := Nat) (V := GName)
     (H := RequestMap) with ⟨%γm, Ha⟩

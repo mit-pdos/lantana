@@ -81,20 +81,20 @@ theorem regWf_lookup_pos {l : List (Nat × RegEntry)} {i j : Nat} {pi pj : Nat �
 
 /-- The ghost state of the registry that a world provides: a monotone list of entries and
 saved trace predicates. The language is an output parameter: a world carries one language. -/
-class RegGpreS (Expr : outParam Type) (State : outParam Type) (GF : BundledGFunctors) where
+class RegGpreS (Expr State Event : outParam Type) (GF : BundledGFunctors) where
   [listG : MonoListG GF (Nat × RegEntry)]
-  [predG : SavedPredG GF (Trace (Cfg Expr State))]
+  [predG : SavedPredG GF (Trace (EventCfg Expr State Event))]
 
 attribute [reducible, instance] RegGpreS.listG RegGpreS.predG
 
 /-- The ghost state of the registry: the world's ghost state and the ghost name of the list. -/
-class RegGS (Expr : outParam Type) (State : outParam Type) (GF : BundledGFunctors)
-    extends RegGpreS Expr State GF where
+class RegGS (Expr State Event : outParam Type) (GF : BundledGFunctors)
+    extends RegGpreS Expr State Event GF where
   /-- The ghost name of the registry list. -/
   regName : GName
 
 section
-variable {Expr : Type} {State : Type} {GF : BundledGFunctors} [RegGS Expr State GF]
+variable {Expr State Event : Type} {GF : BundledGFunctors} [RegGS Expr State Event GF]
 
 open MonoList
 
@@ -235,16 +235,18 @@ end
 
 /-- The ghost state of the registry at the name `γ` of the list, over the world's cameras
 (the name is small enough for the existential property of satisfiability, unlike
-`RegGS Expr State GF`). -/
-@[reducible] def RegGS.ofName {Expr State : Type} {GF : BundledGFunctors}
-    [RegGpreS Expr State GF] (γ : GName) : RegGS Expr State GF where
+`RegGS Expr State Event GF`). -/
+@[reducible] def RegGS.ofName {Expr State Event : Type} {GF : BundledGFunctors}
+    [RegGpreS Expr State Event GF] (γ : GName) : RegGS Expr State Event GF where
   regName := γ
 
 /-- Allocating the registry with an empty list, at the name `γ` (small enough for the existential
 property of satisfiability). -/
-theorem regGS_alloc_names {Expr State : Type} {GF : BundledGFunctors} [RegGpreS Expr State GF] :
+theorem regGS_alloc_names {Expr State Event : Type} {GF : BundledGFunctors}
+    [RegGpreS Expr State Event GF] :
     ⊢@{IProp GF} |==> ∃ γ : GName,
-      letI := RegGS.ofName (Expr := Expr) (State := State) (GF := GF) γ; regAuth [] := by
+      letI := RegGS.ofName (Expr := Expr) (State := State) (Event := Event) (GF := GF) γ;
+      regAuth [] := by
   imod MonoList.own_alloc ([] : List (Nat × RegEntry)) with ⟨%γ, Ha, -⟩
   imodintro
   iexists γ
@@ -254,9 +256,10 @@ theorem regGS_alloc_names {Expr State : Type} {GF : BundledGFunctors} [RegGpreS 
   exact regWf_nil
 
 /-- Allocating the registry with an empty list. -/
-theorem regGS_alloc {Expr State : Type} {GF : BundledGFunctors} [RegGpreS Expr State GF] :
-    ⊢@{IProp GF} |==> ∃ _ : RegGS Expr State GF, regAuth [] := by
-  imod regGS_alloc_names (Expr := Expr) (State := State) (GF := GF) with ⟨%γ, H⟩
+theorem regGS_alloc {Expr State Event : Type} {GF : BundledGFunctors}
+    [RegGpreS Expr State Event GF] :
+    ⊢@{IProp GF} |==> ∃ _ : RegGS Expr State Event GF, regAuth [] := by
+  imod regGS_alloc_names (Expr := Expr) (State := State) (Event := Event) (GF := GF) with ⟨%γ, H⟩
   imodintro
   iexists RegGS.ofName γ
   iexact H
@@ -267,22 +270,22 @@ Saved trace predicates identify the step-indexed reading of a content's canonica
 property across the registry. -/
 
 section
-variable {Expr : Type} {State : Type} {GF : BundledGFunctors} [RegGpreS Expr State GF]
+variable {Expr State Event : Type} {GF : BundledGFunctors} [RegGpreS Expr State Event GF]
 
 /-- The ghost name `γ` saves the trace predicate `f` (persistently). -/
-def savedTrI (γ : GName) (f : Trace (Cfg Expr State) → IProp GF) : IProp GF :=
+def savedTrI (γ : GName) (f : Trace (EventCfg Expr State Event) → IProp GF) : IProp GF :=
   saved_pred_own γ .discard f
 
-instance savedTrI_persistent (γ : GName) (f : Trace (Cfg Expr State) → IProp GF) :
+instance savedTrI_persistent (γ : GName) (f : Trace (EventCfg Expr State Event) → IProp GF) :
     Persistent (savedTrI γ f) := by
   unfold savedTrI; infer_instance
 
-theorem savedTrI_alloc (f : Trace (Cfg Expr State) → IProp GF) :
+theorem savedTrI_alloc (f : Trace (EventCfg Expr State Event) → IProp GF) :
     ⊢@{IProp GF} |==> ∃ γ, savedTrI γ f :=
   saved_pred_alloc f .discard DFrac.valid_discard
 
 /-- Agreement up to a later, which the step-indexed readings absorb. -/
-theorem savedTrI_agree_fun (γ : GName) (f g : Trace (Cfg Expr State) → IProp GF) :
+theorem savedTrI_agree_fun (γ : GName) (f g : Trace (EventCfg Expr State Event) → IProp GF) :
     savedTrI γ f ⊢ savedTrI γ g -∗ ▷ (f ≡ g) := by
   refine wand_intro ?_
   refine .trans ?_ (later_mono (discreteFun_equivI f g).mpr)
@@ -300,13 +303,14 @@ plain ghost update. -/
 /-- Each entry of `l` has a history event at its position and its interpretation `Hd`. The
 registry's ghost state (unused here) determines the language, an output parameter, so that
 `regEntries Hd l` needs no language annotations. -/
-def regEntries {Expr State : Type} {GF : BundledGFunctors} [RegGS Expr State GF]
-    [HistGS Expr State GF] (Hd : RegEntry → IProp GF) (l : List (Nat × RegEntry)) : IProp GF :=
-  iprop([∗list] pe ∈ l, (∃ st : HistEntry Expr State, histEvent pe.1 st) ∗ Hd pe.2)
+def regEntries {Expr State Event : Type} {GF : BundledGFunctors} [RegGS Expr State Event GF]
+    [HistGS Expr State Event GF] (Hd : RegEntry → IProp GF) (l : List (Nat × RegEntry)) :
+    IProp GF :=
+  iprop([∗list] pe ∈ l, (∃ st : HistEntry Expr State Event, histEvent pe.1 st) ∗ Hd pe.2)
 
 section
-variable {Expr : Type} {State : Type} {GF : BundledGFunctors} [RegGS Expr State GF]
-  [HistGS Expr State GF]
+variable {Expr State Event : Type} {GF : BundledGFunctors} [RegGS Expr State Event GF]
+  [HistGS Expr State Event GF]
 
 /-- The registry state: the authoritative list and its entries. -/
 def regStateWith (Hd : RegEntry → IProp GF) : IProp GF :=
@@ -321,11 +325,11 @@ theorem regStateWith_init (Hd : RegEntry → IProp GF) :
   iapply BigSepL.bigSepL_nil.mpr
   iempintro
 
-variable [StateInterp Expr State GF]
+variable [StateInterp Expr State Event GF]
 
 /-- The entries of the registry were registered at positions up to the current one. -/
 theorem regEntries_bound (Hd : RegEntry → IProp GF) (l : List (Nat × RegEntry))
-    (h : List (HistEntry Expr State)) (n : Nat) (σ : State) (tp : ThreadPool Expr) :
+    (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr) :
     regEntries Hd l ⊢ historyInterp (GF := GF) h n σ tp -∗ ⌜∀ pe ∈ l, pe.1 ≤ n⌝ := by
   have key : ∀ (i : Nat) (pe : Nat × RegEntry), l[i]? = some pe →
       regEntries Hd l ∗ historyInterp (GF := GF) h n σ tp ⊢ ⌜pe.1 ≤ n⌝ := by
@@ -347,15 +351,15 @@ theorem regEntries_bound (Hd : RegEntry → IProp GF) (l : List (Nat × RegEntry
   · exact pure_intro fun h => absurd h hpe
 
 /-- Registering the entry `e` at the current position `n`, given its interpretation. -/
-theorem reg_register (Hd : RegEntry → IProp GF) (e : RegEntry) (h : List (HistEntry Expr State))
-    (n : Nat) (σ : State) (tp : ThreadPool Expr) :
-    regStateWith Hd ⊢ (∀ st : HistEntry Expr State, histEvent n st -∗ Hd e) -∗
+theorem reg_register (Hd : RegEntry → IProp GF) (e : RegEntry)
+    (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr) :
+    regStateWith Hd ⊢ (∀ st : HistEntry Expr State Event, histEvent n st -∗ Hd e) -∗
       historyInterp h n σ tp ==∗
       historyInterp h n σ tp ∗ regStateWith Hd ∗ ∃ j, regIdx j n e := by
   unfold regStateWith
   iintro ⟨%l, Ha, Hl⟩ He HI
   ihave %hb := regEntries_bound Hd l h n σ tp $$ Hl HI
-  ihave #Hnow := historyInterp_histEvent_now h n σ tp $$ HI
+  ihave ⟨%es, #Hnow⟩ := historyInterp_histEvent_now h n σ tp $$ HI
   imod regAuth_append l n e hb $$ Ha with ⟨Ha, #Hj⟩
   imodintro
   iframe HI
@@ -366,7 +370,7 @@ theorem reg_register (Hd : RegEntry → IProp GF) (e : RegEntry) (h : List (Hist
     iapply BigSepL.bigSepL_snoc.mpr
     iframe Hl
     isplitr
-    · iexists (σ, tp)
+    · iexists (σ, tp, es)
       iexact Hnow
     · iapply He $$ Hnow
   · iexists l.length

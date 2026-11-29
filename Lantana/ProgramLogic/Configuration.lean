@@ -8,12 +8,14 @@ public import Lantana.Prelude.Ids
 public import Lantana.Temporal
 public import Lantana.ProgramLogic.Language
 
-/-! # Configurations, thread steps, and Lantana's language as a thread system
+/-! # Configurations, thread steps, runs, and Lantana's language as a thread system
 
-`Cfg`, the step of a thread `ThreadStep` and the trace step `TraceStep`; the crashed and active
-threads of a configuration (`Cfg.Crashed`, `Cfg.Active`); the thread-system instance, the
-convexity of activity (`Cfg.active_convex`) and fair scheduling as weak fairness
-(`Cfg.sched_strongFair_iff_weakFair`).  See `docs/program-logic.md`, §1.
+`Cfg`, the step of a thread `ThreadStep` and the trace step `TraceStep`, indexed by the events
+they emit; the positions of a run `EventCfg` and the events so far `Trace.events`; the crashed
+and active threads of a configuration (`Cfg.Crashed`, `Cfg.Active`); the thread-system instances
+of runs and of configurations, the convexity of activity (`Cfg.active_convex`) and fair
+scheduling as weak fairness (`Cfg.sched_strongFair_iff_weakFair`).
+See `docs/program-logic.md`, §1.
 -/
 
 @[expose] public section
@@ -31,14 +33,15 @@ abbrev ThreadPool (Expr : Type) := List Expr
 abbrev Cfg (Expr : Type) (State : Type) := ThreadPool Expr × State
 
 section
-variable {Expr State Obs Val : Type} [Λ : Language Expr State Obs Val]
+variable {Expr State Event Val : Type} [Λ : Language Expr State Event Val]
 
-/-- A step of thread `i`: its expression steps and the forked threads are appended to the pool. -/
-inductive ThreadStep (i : ThreadId) : Cfg Expr State → Cfg Expr State → Prop where
-  | step {tp : ThreadPool Expr} {σ : State} {e₁ : Expr} {obs : List Obs} {e₂ : Expr}
+/-- A step of thread `i` that emits the events `es`: its expression steps and the forked threads
+are appended to the pool. -/
+inductive ThreadStep (i : ThreadId) : Cfg Expr State → List Event → Cfg Expr State → Prop where
+  | step {tp : ThreadPool Expr} {σ : State} {e₁ : Expr} {es : List Event} {e₂ : Expr}
       {σ₂ : State} {efs : List Expr} :
-    tp[i]? = some e₁ → primStep (e₁, σ) obs (e₂, σ₂, efs) →
-    ThreadStep i (tp, σ) (tp.set i e₂ ++ efs, σ₂)
+    tp[i]? = some e₁ → primStep (e₁, σ) es (e₂, σ₂, efs) →
+    ThreadStep i (tp, σ) es (tp.set i e₂ ++ efs, σ₂)
 
 /-- Thread `i` is a value: the configuration stutters. -/
 def ThreadDone (i : ThreadId) (ρ₁ ρ₂ : Cfg Expr State) : Prop :=
@@ -48,30 +51,32 @@ def ThreadDone (i : ThreadId) (ρ₁ ρ₂ : Cfg Expr State) : Prop :=
 def ThreadStuck (i : ThreadId) (ρ₁ ρ₂ : Cfg Expr State) : Prop :=
   ∃ e, ρ₁.1[i]? = some e ∧ PrimStep.Stuck (e, ρ₁.2) ∧ ρ₂ = ρ₁
 
-/-- A trace step of thread `i`: its primitive step, or its stutter as a value or when stuck. -/
-def TraceStep (i : ThreadId) (ρ₁ ρ₂ : Cfg Expr State) : Prop :=
-  ThreadStep i ρ₁ ρ₂ ∨ ThreadDone i ρ₁ ρ₂ ∨ ThreadStuck i ρ₁ ρ₂
+/-- A trace step of thread `i` that emits the events `es`: its primitive step, or its stutter as
+a value or when stuck, which emits none. -/
+def TraceStep (i : ThreadId) (ρ₁ : Cfg Expr State) (es : List Event) (ρ₂ : Cfg Expr State) :
+    Prop :=
+  ThreadStep i ρ₁ es ρ₂ ∨ (es = [] ∧ (ThreadDone i ρ₁ ρ₂ ∨ ThreadStuck i ρ₁ ρ₂))
 
 /-! ## Facts about trace steps -/
 
 section Facts
-variable {i j : ThreadId} {ρ₁ ρ₂ : Cfg Expr State} {e : Expr}
+variable {i j : ThreadId} {ρ₁ ρ₂ : Cfg Expr State} {es : List Event} {e : Expr}
 
 /-- A step never shrinks the pool. -/
-theorem ThreadStep.length_le (hs : ThreadStep i ρ₁ ρ₂) : ρ₁.1.length ≤ ρ₂.1.length := by
+theorem ThreadStep.length_le (hs : ThreadStep i ρ₁ es ρ₂) : ρ₁.1.length ≤ ρ₂.1.length := by
   cases hs with
   | step _ _ => simp
 
 /-- A trace step never shrinks the pool. -/
-theorem TraceStep.length_le (hs : TraceStep j ρ₁ ρ₂) : ρ₁.1.length ≤ ρ₂.1.length := by
-  rcases hs with hs | ⟨_, _, _, rfl⟩ | ⟨_, _, _, rfl⟩
+theorem TraceStep.length_le (hs : TraceStep j ρ₁ es ρ₂) : ρ₁.1.length ≤ ρ₂.1.length := by
+  rcases hs with hs | ⟨-, ⟨_, _, _, rfl⟩ | ⟨_, _, _, rfl⟩⟩
   · exact hs.length_le
   · exact Nat.le_refl _
   · exact Nat.le_refl _
 
 /-- A step of thread `j` leaves the existing entry of another thread `i` in place. -/
-theorem ThreadStep.get?_ne (hs : ThreadStep j ρ₁ ρ₂) (hji : j ≠ i) (he : ρ₁.1[i]? = some e) :
-    ρ₂.1[i]? = some e := by
+theorem ThreadStep.get?_ne (hs : ThreadStep j ρ₁ es ρ₂) (hji : j ≠ i)
+    (he : ρ₁.1[i]? = some e) : ρ₂.1[i]? = some e := by
   cases hs with
   | step _ _ =>
     obtain ⟨hi, -⟩ := List.getElem?_eq_some_iff.mp he
@@ -79,19 +84,19 @@ theorem ThreadStep.get?_ne (hs : ThreadStep j ρ₁ ρ₂) (hji : j ≠ i) (he :
     rw [List.getElem?_append_left (by simpa using hi), List.getElem?_set_ne hji, he]
 
 /-- A trace step of thread `j` leaves the existing entry of another thread `i` in place. -/
-theorem TraceStep.get?_ne (hs : TraceStep j ρ₁ ρ₂) (hji : j ≠ i) (he : ρ₁.1[i]? = some e) :
+theorem TraceStep.get?_ne (hs : TraceStep j ρ₁ es ρ₂) (hji : j ≠ i) (he : ρ₁.1[i]? = some e) :
     ρ₂.1[i]? = some e := by
-  rcases hs with hs | ⟨_, _, _, rfl⟩ | ⟨_, _, _, rfl⟩
+  rcases hs with hs | ⟨-, ⟨_, _, _, rfl⟩ | ⟨_, _, _, rfl⟩⟩
   · exact hs.get?_ne hji he
   · exact he
   · exact he
 
 /-- No trace step rewrites a value entry. -/
-theorem TraceStep.get?_of_val (hs : TraceStep j ρ₁ ρ₂) (he : ρ₁.1[i]? = some e)
+theorem TraceStep.get?_of_val (hs : TraceStep j ρ₁ es ρ₂) (he : ρ₁.1[i]? = some e)
     (hv : (toVal e).isSome) : ρ₂.1[i]? = some e := by
   by_cases hji : j = i
   · subst hji
-    rcases hs with hs | ⟨_, _, _, rfl⟩ | ⟨_, _, _, rfl⟩
+    rcases hs with hs | ⟨-, ⟨_, _, _, rfl⟩ | ⟨_, _, _, rfl⟩⟩
     · cases hs with
       | step hj hprim =>
         dsimp only at he
@@ -103,7 +108,7 @@ theorem TraceStep.get?_of_val (hs : TraceStep j ρ₁ ρ₂) (he : ρ₁.1[i]? =
   · exact hs.get?_ne hji he
 
 /-- Entries are never removed by a trace step. -/
-theorem TraceStep.isSome_of_isSome (hs : TraceStep j ρ₁ ρ₂) (h : (ρ₁.1[i]?).isSome) :
+theorem TraceStep.isSome_of_isSome (hs : TraceStep j ρ₁ es ρ₂) (h : (ρ₁.1[i]?).isSome) :
     (ρ₂.1[i]?).isSome := by
   simp only [isSome_getElem?] at h ⊢
   exact Nat.lt_of_lt_of_le h hs.length_le
@@ -114,18 +119,43 @@ section Run
 variable {σ : Nat → Cfg Expr State} {i : ThreadId}
 
 /-- Along a run of trace steps, an entry, once in the pool, stays in it. -/
-theorem Cfg.isSome_mono (hrun : ∀ n, ∃ j, TraceStep j (σ n) (σ (n + 1))) {n k : Nat}
+theorem Cfg.isSome_mono (hrun : ∀ n, ∃ j es, TraceStep j (σ n) es (σ (n + 1))) {n k : Nat}
     (hnk : n ≤ k) : ((σ n).1[i]?).isSome → ((σ k).1[i]?).isSome := by
   intro h
   induction hnk with
   | refl => exact h
   | step _ ih =>
-    obtain ⟨_, hs⟩ := hrun _
+    obtain ⟨_, _, hs⟩ := hrun _
     exact hs.isSome_of_isSome ih
 
 end Run
 
-variable [Crash Expr State Obs Val]
+/-! ## Runs -/
+
+/-- A position of a run: a configuration, and the events of the step that led to it. -/
+abbrev EventCfg (Expr State Event : Type) := Cfg Expr State × List Event
+
+/-- The configuration of a position. -/
+abbrev EventCfg.cfg (c : EventCfg Expr State Event) : Cfg Expr State := c.1
+
+/-- The events of the step into a position. -/
+abbrev EventCfg.events (c : EventCfg Expr State Event) : List Event := c.2
+
+/-- The events so far: those of the steps into positions `1` to `τ.pos`, in order. -/
+def Trace.events (τ : Trace (EventCfg Expr State Event)) : List Event :=
+  (List.range τ.pos).flatMap fun k => (τ.seq (k + 1)).events
+
+/-- At position `0`, no event has been emitted. -/
+@[simp] theorem Trace.events_of_pos_eq_zero {τ : Trace (EventCfg Expr State Event)}
+    (h : τ.pos = 0) : τ.events = [] := by
+  simp [Trace.events, h]
+
+/-- The events so far at the next position: those so far and those of the step into it. -/
+@[simp] theorem Trace.events_next (τ : Trace (EventCfg Expr State Event)) :
+    τ.next.events = τ.events ++ (τ.seq (τ.pos + 1)).events := by
+  simp [Trace.events, Trace.next, List.range_succ, List.flatMap_append]
+
+variable [Crash Expr State Event Val]
 
 /-! ## Crashed threads -/
 
@@ -214,27 +244,57 @@ theorem Cfg.inactive_iff_not_active {i : ThreadId} {ρ : Cfg Expr State} :
   ⟨fun h ha => Cfg.not_active_and_inactive i ρ ⟨ha, h⟩,
     fun h => (Cfg.active_or_inactive i ρ).resolve_left h⟩
 
-/-! ## Lantana's thread system -/
+/-! ## Lantana's thread systems -/
 
-/-- Lantana's configurations as a thread system: the step of thread `i` is `TraceStep i`, its
-activity `Cfg.Active i`. -/
-instance : ThreadSystem (Cfg Expr State) := ⟨TraceStep, Cfg.Active⟩
+/-- Runs as a thread system: thread `i` steps from one position to the next when its trace step
+leads from the one configuration to the other and emits the events of the next position; its
+activity is `Cfg.Active i` of the configuration. -/
+instance : ThreadSystem (EventCfg Expr State Event) :=
+  ⟨fun i c c' => TraceStep i c.cfg c'.events c'.cfg, fun i c => c.cfg.Active i⟩
 
-/-- The thread system's step on Lantana's configurations is the trace step. -/
-@[simp] theorem ThreadSystem.step_def {i : ThreadId} {ρ₁ ρ₂ : Cfg Expr State} :
-    ThreadSystem.step i ρ₁ ρ₂ = TraceStep i ρ₁ ρ₂ := rfl
+/-- Configurations as a thread system: the step of thread `i` is `TraceStep i` with some events,
+its activity `Cfg.Active i`. -/
+instance : ThreadSystem (Cfg Expr State) := ⟨fun i ρ ρ' => ∃ es, TraceStep i ρ es ρ', Cfg.Active⟩
 
-/-- The thread system's activity on Lantana's configurations is `Cfg.Active`. -/
-@[simp] theorem ThreadSystem.active_def {i : ThreadId} {ρ : Cfg Expr State} :
+/-- The thread system's step on runs is the trace step that emits the events of the next
+position. -/
+@[simp] theorem EventCfg.step_def {i : ThreadId} {c c' : EventCfg Expr State Event} :
+    ThreadSystem.step i c c' = TraceStep i c.cfg c'.events c'.cfg := rfl
+
+/-- The thread system's activity on runs is `Cfg.Active` of the configuration. -/
+@[simp] theorem EventCfg.active_def {i : ThreadId} {c : EventCfg Expr State Event} :
+    ThreadSystem.active i c = c.cfg.Active i := rfl
+
+/-- The thread system's step on configurations is the trace step with some events. -/
+@[simp] theorem Cfg.step_def {i : ThreadId} {ρ₁ ρ₂ : Cfg Expr State} :
+    ThreadSystem.step i ρ₁ ρ₂ = ∃ es : List Event, TraceStep i ρ₁ es ρ₂ := rfl
+
+/-- The thread system's activity on configurations is `Cfg.Active`. -/
+@[simp] theorem Cfg.active_def {i : ThreadId} {ρ : Cfg Expr State} :
     ThreadSystem.active i ρ = ρ.Active i := rfl
+
+/-- A step of a run is a step of its configurations. -/
+theorem EventCfg.step_cfg {i : ThreadId} {c c' : EventCfg Expr State Event}
+    (h : ThreadSystem.step i c c') : ThreadSystem.step i c.cfg c'.cfg :=
+  ⟨_, h⟩
+
+/-- A position of a run and its configuration have the same active threads. -/
+theorem EventCfg.active_cfg {i : ThreadId} {c : EventCfg Expr State Event} :
+    ThreadSystem.active i c.cfg ↔ ThreadSystem.active i c :=
+  Iff.rfl
+
+/-- The configurations of a behavior form a behavior. -/
+theorem EventCfg.isBehavior_map {τ : Trace (EventCfg Expr State Event)} (h : isBehavior τ) :
+    isBehavior (τ.map EventCfg.cfg) :=
+  fun m hm => let ⟨i, hs⟩ := h m hm; ⟨i, EventCfg.step_cfg hs⟩
 
 /-! ## Activity across a trace step -/
 
 section Facts
-variable {i j : ThreadId} {ρ₁ ρ₂ : Cfg Expr State}
+variable {i j : ThreadId} {ρ₁ ρ₂ : Cfg Expr State} {es : List Event}
 
 /-- A trace step of another thread that keeps the statuses keeps thread `i` active. -/
-theorem Cfg.active_of_step_ne (hs : TraceStep j ρ₁ ρ₂) (hji : j ≠ i)
+theorem Cfg.active_of_step_ne (hs : TraceStep j ρ₁ es ρ₂) (hji : j ≠ i)
     (hkeep : Cfg.Crashed ρ₂ = Cfg.Crashed ρ₁) (h : ρ₁.Active i) : ρ₂.Active i := by
   obtain ⟨e, he, hv, hc⟩ := h
   have he₂ := hs.get?_ne hji he
@@ -246,7 +306,7 @@ theorem Cfg.active_of_step_ne (hs : TraceStep j ρ₁ ρ₂) (hji : j ≠ i)
 
 /-- An inactive thread of the pool stays inactive across a trace step that keeps it crashed if it
 is. -/
-theorem Cfg.inactive_of_step_of_isSome (hs : TraceStep j ρ₁ ρ₂)
+theorem Cfg.inactive_of_step_of_isSome (hs : TraceStep j ρ₁ es ρ₂)
     (hcr : Cfg.StaysCrashed i ρ₁ ρ₂) (hsome : (ρ₁.1[i]?).isSome) (h : ρ₁.Inactive i) :
     ρ₂.Inactive i := by
   rcases h with h | ⟨e, he, hv⟩ | hc
@@ -263,19 +323,19 @@ variable {σ : Nat → Cfg Expr State} {i : ThreadId}
 
 /-- Along a run where thread `i` stays crashed once crashed, the thread, in the pool and
 inactive, stays inactive. -/
-theorem Cfg.inactive_mono_of_isSome (hrun : ∀ n, ∃ j, TraceStep j (σ n) (σ (n + 1)))
+theorem Cfg.inactive_mono_of_isSome (hrun : ∀ n, ∃ j es, TraceStep j (σ n) es (σ (n + 1)))
     (hcr : ∀ n, Cfg.StaysCrashed i (σ n) (σ (n + 1))) {n k : Nat} (hnk : n ≤ k) :
     ((σ n).1[i]?).isSome → (σ n).Inactive i → (σ k).Inactive i := by
   intro hsome h
   induction hnk with
   | refl => exact h
   | step hle ih =>
-    obtain ⟨_, hs⟩ := hrun _
+    obtain ⟨_, _, hs⟩ := hrun _
     exact Cfg.inactive_of_step_of_isSome hs (hcr _) (Cfg.isSome_mono hrun hle hsome) ih
 
 /-- **Convexity of activity**: along a run where thread `i` stays crashed once crashed, the
 thread, active at two positions, is active at every position between them. -/
-theorem Cfg.active_convex (hrun : ∀ n, ∃ j, TraceStep j (σ n) (σ (n + 1)))
+theorem Cfg.active_convex (hrun : ∀ n, ∃ j es, TraceStep j (σ n) es (σ (n + 1)))
     (hcr : ∀ n, Cfg.StaysCrashed i (σ n) (σ (n + 1))) :
     ∀ n m k, n ≤ m → m ≤ k → (σ n).Active i → (σ k).Active i → (σ m).Active i := by
   intro n m k hnm hmk hn hk
@@ -300,16 +360,17 @@ open scoped TrProp
 
 /-- Activity is convex along a behavior where thread `i`, once crashed, stays crashed. -/
 theorem Cfg.convex_of_isBehavior {i : ThreadId} :
-    (isBehavior ∧ₜ □ₜ TrProp.step (Cfg.StaysCrashed i) : TrProp (Cfg Expr State)) ⊆
+    (isBehavior ∧ₜ □ₜ TrProp.step (fun c c' : EventCfg Expr State Event =>
+        Cfg.StaysCrashed i c.cfg c'.cfg)) ⊆
       Fairness.Action.convex (Fairness.Sched.action i) := by
   rintro τ ⟨hbeh, hcr⟩ m hm hA k hmk hev
   obtain ⟨k', hkk', hA'⟩ := TrProp.eventually_iff.mp hev
   have hle : ∀ n, τ.pos ≤ m + n := fun n => Nat.le_trans hm (Nat.le_add_right m n)
-  have hrun : ∀ n, ∃ j, TraceStep j (τ.seq (m + n)) (τ.seq (m + n + 1)) :=
-    fun n => isBehavior_iff.mp hbeh (m + n) (hle n)
-  have hcr' : ∀ n, Cfg.StaysCrashed i (τ.seq (m + n)) (τ.seq (m + n + 1)) :=
+  have hrun : ∀ n, ∃ j es, TraceStep j (τ.seq (m + n)).cfg es (τ.seq (m + n + 1)).cfg :=
+    fun n => let ⟨j, hs⟩ := isBehavior_iff.mp hbeh (m + n) (hle n); ⟨j, _, hs⟩
+  have hcr' : ∀ n, Cfg.StaysCrashed i (τ.seq (m + n)).cfg (τ.seq (m + n + 1)).cfg :=
     fun n => hcr (m + n) (hle n)
-  have h := Cfg.active_convex (σ := fun n => τ.seq (m + n)) (i := i) hrun hcr' 0 (k - m)
+  have h := Cfg.active_convex (σ := fun n => (τ.seq (m + n)).cfg) (i := i) hrun hcr' 0 (k - m)
     (k' - m) (Nat.zero_le _) (Nat.sub_le_sub_right hkk' m) (by simp only [Nat.add_zero]; exact hA)
     (by simp only [Nat.add_sub_cancel' (Nat.le_trans hmk hkk')]; exact hA')
   simp only [Nat.add_sub_cancel' hmk] at h
@@ -317,8 +378,10 @@ theorem Cfg.convex_of_isBehavior {i : ThreadId} :
 
 /-- Fair scheduling of a thread is weak fairness along a behavior where the thread, once
 crashed, stays crashed. -/
-theorem Cfg.sched_strongFair_iff_weakFair {τ : Trace (Cfg Expr State)} (hrun : isBehavior τ)
-    (i : ThreadId) (hcr : (□ₜ TrProp.step (Cfg.StaysCrashed i)) τ) :
+theorem Cfg.sched_strongFair_iff_weakFair {τ : Trace (EventCfg Expr State Event)}
+    (hrun : isBehavior τ) (i : ThreadId)
+    (hcr : (□ₜ TrProp.step fun c c' : EventCfg Expr State Event =>
+      Cfg.StaysCrashed i c.cfg c'.cfg) τ) :
     Fairness.Sched.strongFair i τ ↔ Fairness.Action.weakFair (Fairness.Sched.action i) τ :=
   Fairness.Action.strongFair_iff_weakFair_of_convex (Cfg.convex_of_isBehavior τ ⟨hrun, hcr⟩)
 

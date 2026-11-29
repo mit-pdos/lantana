@@ -43,28 +43,30 @@ end Sat
 
 section Alloc
 
-variable {Expr State : Type} {GF : BundledGFunctors} {Idx : Type} [ModelGpreS Idx GF]
-  [RegGpreS Expr State GF] [MonoListG GF (HistEntry Expr State)]
+variable {Expr State Event : Type} {GF : BundledGFunctors} {Idx : Type} [ModelGpreS Idx GF]
+  [RegGpreS Expr State Event GF] [MonoListG GF (HistEntry Expr State Event)]
 
 /-- The ghost state of adequacy for the initial configuration `(tp, σ)` whose crashed threads
 are `crashed`, at names `γ`: the credits, world satisfaction, the model at step `0`, the pieces
-of the initial threads, the counts of all fairness assumptions at `0`, the history for any state
-interpretation, and the empty registry. -/
-theorem adequacy_alloc_names (σ : State) (tp : ThreadPool Expr) (crashed : ThreadId → Prop) :
+of the initial threads, the counts of all fairness assumptions at `0`, the history with a first
+entry with the events `es`, for any state interpretation, and the empty registry. -/
+theorem adequacy_alloc_names (σ : State) (tp : ThreadPool Expr) (es : List Event)
+    (crashed : ThreadId → Prop) :
     ⊢@{IProp GF} |==> ∃ γ : ModelNames × TemporalNames,
       letI := ModelGS.ofNames (GF := GF) γ.1
-      letI := TemporalGS.ofNames (Expr := Expr) (State := State) (GF := GF) γ.2
+      letI := TemporalGS.ofNames (Expr := Expr) (State := State) (Event := Event) (GF := GF) γ.2
       iprop((∃ x : Ordinal.{1}, ●£ₒ x) ∗ wsat ∗ ownE ⊤ ∗
         Model.modelInterp [(0, ∅)] 0 ∅ ∅ ∅ 0 tp.length crashed ∗
         ([∗list] j ∈ List.range tp.length,
           (⌜¬crashed j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) ∗
         Fair.counts (fun (_ : Idx) => some 0) ∗
-        (∀ _ : StateInterp Expr State GF,
-          stateInterp σ tp ==∗ historyInterp [(σ, tp)] 0 σ tp) ∗
+        (∀ _ : StateInterp Expr State Event GF,
+          stateInterp σ [] tp ==∗ historyInterp [(σ, tp, es)] 0 σ tp) ∗
         regAuth []) := by
   imod Model.modelInterp_alloc_names (GF := GF) 0 crashed with ⟨%γm, Hc, Hw, HE, HM, Hcnt⟩
-  imod historyInterp_init_names (GF := GF) σ tp with ⟨%γh, HH⟩
-  imod regGS_alloc_names (Expr := Expr) (State := State) (GF := GF) with ⟨%γr, HR⟩
+  imod historyInterp_init_names (GF := GF) σ tp es with ⟨%γh, HH⟩
+  imod regGS_alloc_names (Expr := Expr) (State := State) (Event := Event) (GF := GF)
+    with ⟨%γr, HR⟩
   letI := ModelGS.ofNames (GF := GF) γm
   have hk := Th.alloc_threads (GF := GF) ∅ 0 tp.length crashed
   rw [Nat.zero_add, ← List.range_eq_range'] at hk

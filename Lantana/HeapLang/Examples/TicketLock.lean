@@ -1724,39 +1724,39 @@ section Guarantee
 variable {GF : BundledGFunctors}
 
 /-- `l ↦{q} v` as a trace specification. -/
-abbrev ptsSpec (l : Loc) (q : Qp) (v : Val) : TrSpec Exp State GF :=
+abbrev ptsSpec (l : Loc) (q : Qp) (v : Val) : TrSpec Exp State Empty GF :=
   TrSpec.state (PointsToSat l (.own q) v)
 
 /-- The holder will increment `curr`. -/
-abbrev releasedTrSpec (curr : Loc) (c : Int) : TrSpec Exp State GF :=
+abbrev releasedTrSpec (curr : Loc) (c : Int) : TrSpec Exp State Empty GF :=
   ◇ₛ (ptsSpec curr q34 (vz (c + 1)) ∧ₛ TrSpec.true)
 
 /-- The holder part of the alive lock invariant: free, or ticket `c + 1` will be released. -/
-def holderTrSpec (curr : Loc) (c n : Int) : TrSpec Exp State GF :=
+def holderTrSpec (curr : Loc) (c n : Int) : TrSpec Exp State Empty GF :=
   (⌜c = n⌝ₛ ∧ₛ ptsSpec curr q34 (vz c) ∧ₛ TrSpec.true) ∨ₛ (⌜c < n⌝ₛ ∧ₛ releasedTrSpec curr c)
 
 /-- The guarantee of the alive branch of the lock invariant. -/
-def lockInvAliveTrSpec (next curr : Loc) : TrSpec Exp State GF :=
+def lockInvAliveTrSpec (next curr : Loc) : TrSpec Exp State Empty GF :=
   ∃ₛ (n : Int) (c : Int), ptsSpec next 1 (vz n) ∧ₛ ptsSpec curr q14 (vz c) ∧ₛ
     ⌜0 ≤ c ∧ c ≤ n⌝ₛ ∧ₛ holderTrSpec curr c n
 
 /-- The guarantee of the lock invariant: its left disjunct (a deleted lock) is ghost state. -/
-def lockInvTrSpec (next curr : Loc) : TrSpec Exp State GF :=
+def lockInvTrSpec (next curr : Loc) : TrSpec Exp State Empty GF :=
   TrSpec.true ∨ₛ lockInvAliveTrSpec next curr
 
 /-- The guarantee of the token's invariant: nobody holds the lock (ghost state), or its holder
 will increment `curr`. -/
-def lockTokenInvTrSpec (curr : Loc) : TrSpec Exp State GF :=
+def lockTokenInvTrSpec (curr : Loc) : TrSpec Exp State Empty GF :=
   ∃ₛ c : Int, TrSpec.true ∨ₛ (ptsSpec curr q34 (vz c) ∧ₛ releasedTrSpec curr c)
 
 /-- The guarantee of `isFairLock`, vacuous on traces since the lock can be deleted; see
 `guar_isFairLockAlive`. -/
-def fairLockTrSpec (tl : Val) : TrSpec Exp State GF :=
+def fairLockTrSpec (tl : Val) : TrSpec Exp State Empty GF :=
   ∃ₛ (next : Loc) (curr : Loc), ⌜tl = vLock next curr⌝ₛ ∧ₛ □ₛ lockInvTrSpec next curr ∧ₛ
     □ₛ lockTokenInvTrSpec curr
 
 /-- The guarantee of a lock that cannot be deleted. -/
-def aliveFairLockTrSpec (tl : Val) : TrSpec Exp State GF :=
+def aliveFairLockTrSpec (tl : Val) : TrSpec Exp State Empty GF :=
   fairLockTrSpec tl ∧ₛ
     ∃ₛ (next : Loc) (curr : Loc), ⌜tl = vLock next curr⌝ₛ ∧ₛ □ₛ lockInvAliveTrSpec next curr
 
@@ -1764,7 +1764,7 @@ variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF] [FairChoices
 
 omit [TicketLockG GF] in
 /-- Dropping the left resource of a separating conjunction. -/
-theorem guar_sep_drop {P Q : IProp GF} {G : TrSpec Exp State GF} (h : ⊢ Q ⊨ₜ G) :
+theorem guar_sep_drop {P Q : IProp GF} {G : TrSpec Exp State Empty GF} (h : ⊢ Q ⊨ₜ G) :
     ⊢@{IProp GF} iprop(P ∗ Q) ⊨ₜ G := by
   refine h.trans ?_
   iintro #HG
@@ -1775,7 +1775,7 @@ theorem guar_sep_drop {P Q : IProp GF} {G : TrSpec Exp State GF} (h : ⊢ Q ⊨�
 
 omit [TicketLockG GF] in
 /-- Dropping the right resource of a separating conjunction. -/
-theorem guar_sep_drop_right {P Q : IProp GF} {G : TrSpec Exp State GF} (h : ⊢ P ⊨ₜ G) :
+theorem guar_sep_drop_right {P Q : IProp GF} {G : TrSpec Exp State Empty GF} (h : ⊢ P ⊨ₜ G) :
     ⊢@{IProp GF} iprop(P ∗ Q) ⊨ₜ G := by
   refine h.trans ?_
   iintro #HG
@@ -1787,7 +1787,7 @@ theorem guar_sep_drop_right {P Q : IProp GF} {G : TrSpec Exp State GF} (h : ⊢ 
 omit [TicketLockG GF] in
 /-- A pure fact, read as a weaker one. -/
 theorem guar_pure_weaken {φ ψ : Prop} (h : φ → ψ) :
-    ⊢@{IProp GF} iprop(⌜φ⌝) ⊨ₜ (⌜ψ⌝ₛ : TrSpec Exp State GF) :=
+    ⊢@{IProp GF} iprop(⌜φ⌝) ⊨ₜ (⌜ψ⌝ₛ : TrSpec Exp State Empty GF) :=
   (guar_pure φ).trans (guar_weaken (fun _ => BI.pure_mono h))
 
 omit [TicketLockG GF] in
@@ -1944,12 +1944,12 @@ end Guarantee
 section Trace
 
 /-- `l ↦ v` in the current state of the trace. -/
-def trPointsTo (l : Loc) (v : Val) : TrProp (Cfg Exp State) :=
+def trPointsTo (l : Loc) (v : Val) : TrProp (EventCfg Exp State Empty) :=
   TrProp.state (PointsToSat l (DFrac.own 1) v)
 
 /-- A location holds one value at a time (`HeapLang.pointsToTr_agree`, at a trace). -/
 theorem state_pointsToSat_agree {l : Loc} {dq₁ dq₂ : DFrac} {v₁ v₂ : Val}
-    {τ : Trace (Cfg Exp State)}
+    {τ : Trace (EventCfg Exp State Empty)}
     (h₁ : TrProp.state (PointsToSat l dq₁ v₁) τ) (h₂ : TrProp.state (PointsToSat l dq₂ v₂) τ) :
     v₁ = v₂ :=
   HeapLang.pointsToTr_agree l dq₁ dq₂ v₁ v₂ τ ⟨h₁, h₂⟩
@@ -1957,7 +1957,7 @@ theorem state_pointsToSat_agree {l : Loc} {dq₁ dq₂ : DFrac} {v₁ v₂ : Val
 /-- Release progress of the ticket lock `(next, curr)`: whenever a ticket is taken but not
 served out (`curr ↦ c`, `next ↦ n`, `c < n`), `curr` is eventually incremented. So every holder
 of the lock eventually releases it. -/
-def releaseProgress (next curr : Loc) : TrProp (Cfg Exp State) :=
+def releaseProgress (next curr : Loc) : TrProp (EventCfg Exp State Empty) :=
   □ₜ (∀ₜ (n : Int) (c : Int), trPointsTo next (vz n) →ₜ trPointsTo curr (vz c) →ₜ ⌜c < n⌝ₜ →ₜ
     ◇ₜ trPointsTo curr (vz (c + 1)))
 
@@ -1974,7 +1974,7 @@ theorem lockInvAliveTrSpec_releaseProgress {GF : BundledGFunctors} (next curr : 
   · exact ⟨m', hm', hpts, fun _ _ _ => trivial⟩
 
 theorem aliveFairLock_releaseProgress {GF : BundledGFunctors} (tl : Val)
-    (τ : Trace (Cfg Exp State)) (h : (aliveFairLockTrSpec (GF := GF) tl).external τ) :
+    (τ : Trace (EventCfg Exp State Empty)) (h : (aliveFairLockTrSpec (GF := GF) tl).external τ) :
     ∃ next curr : Loc, tl = vLock next curr ∧ releaseProgress next curr τ := by
   obtain ⟨-, next, curr, htl, hal⟩ := h
   exact ⟨next, curr, htl, lockInvAliveTrSpec_releaseProgress (GF := GF) next curr τ hal⟩
@@ -1982,17 +1982,17 @@ theorem aliveFairLock_releaseProgress {GF : BundledGFunctors} (tl : Val)
 /-- `next` never decreases. Only the next ticket carries a `finallyI` (the releasing thread
 allocates its obligation), so starvation freedom also needs this: the code ensures it, the
 guarantee does not record it (see `Lantana.HeapLang.Examples.TicketLockMono`). -/
-def nextMonotone (next : Loc) : TrProp (Cfg Exp State) :=
+def nextMonotone (next : Loc) : TrProp (EventCfg Exp State Empty) :=
   □ₜ (∀ₜ n : Int, trPointsTo next (vz n) →ₜ
     □ₜ (∃ₜ n' : Int, trPointsTo next (vz n') ∧ₜ ⌜n ≤ n'⌝ₜ))
 
 /-- Starvation freedom: every pending ticket `t` (`c < t ≤ n`) is eventually served. -/
-def starvationFree (next curr : Loc) : TrProp (Cfg Exp State) :=
+def starvationFree (next curr : Loc) : TrProp (EventCfg Exp State Empty) :=
   □ₜ (∀ₜ (n : Int) (c : Int) (t : Int), trPointsTo next (vz n) →ₜ trPointsTo curr (vz c) →ₜ
     ⌜c < t ∧ t ≤ n⌝ₜ →ₜ ◇ₜ trPointsTo curr (vz t))
 
 /-- By induction on `t - c₀`, from any time at which `curr ↦ c₀ < t ≤ next`. -/
-theorem releaseProgress_served (next curr : Loc) (k : Nat) (τf : Nat → Cfg Exp State)
+theorem releaseProgress_served (next curr : Loc) (k : Nat) (τf : Nat → EventCfg Exp State Empty)
     (t : Int) (hrp : releaseProgress next curr ⟨k, τf⟩) (hmon : nextMonotone next ⟨k, τf⟩) :
     ∀ (d m₀ : Nat) (c₀ : Int), (t - c₀).toNat = d → k ≤ m₀ →
       trPointsTo curr (vz c₀) ⟨m₀, τf⟩ → c₀ < t →
@@ -2013,7 +2013,7 @@ theorem releaseProgress_served (next curr : Loc) (k : Nat) (τf : Nat → Cfg Ex
       (by omega) ⟨n₁, hn₁, by omega⟩
     exact ⟨m', by omega, ht'⟩
 
-theorem releaseProgress_starvationFree (next curr : Loc) (τ : Trace (Cfg Exp State))
+theorem releaseProgress_starvationFree (next curr : Loc) (τ : Trace (EventCfg Exp State Empty))
     (hrp : releaseProgress next curr τ) (hmon : nextMonotone next τ) :
     starvationFree next curr τ := by
   obtain ⟨k, τf⟩ := τ

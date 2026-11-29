@@ -8,7 +8,8 @@ public import Lantana.Prelude
 
 /-! # Traces and trace properties
 
-Traces `Trace C` over an arbitrary type `C` of configurations, the atomic propositions `AProp C`
+Traces `Trace C` over an arbitrary type `C` of configurations and their images (`Trace.map`),
+the atomic propositions `AProp C`
 and the trace properties `TrProp C`, predicates on traces read at the current position: the
 atoms `TrProp.atomic`, `TrProp.step` and `TrProp.atPos`, the connectives of linear temporal
 logic with their notations, entailment `R ⊆ S`, and the fixpoints.
@@ -37,6 +38,21 @@ def now (τ : Trace C) : C := τ.seq τ.pos
 @[simp] theorem next_pos (τ : Trace C) : τ.next.pos = τ.pos + 1 := rfl
 @[simp] theorem next_seq (τ : Trace C) : τ.next.seq = τ.seq := rfl
 @[simp] theorem now_next (τ : Trace C) : τ.next.now = τ.seq (τ.pos + 1) := rfl
+
+/-! ## The image of a trace -/
+
+section Map
+variable {D : Type} (f : C → D) (τ : Trace C)
+
+/-- The trace of the images of `τ`'s configurations under `f`. -/
+def map : Trace D := ⟨τ.pos, fun n => f (τ.seq n)⟩
+
+@[simp] theorem map_pos : (τ.map f).pos = τ.pos := rfl
+@[simp] theorem map_seq (n : Nat) : (τ.map f).seq n = f (τ.seq n) := rfl
+@[simp] theorem map_now : (τ.map f).now = f τ.now := rfl
+@[simp] theorem map_next : (τ.map f).next = τ.next.map f := rfl
+
+end Map
 
 end Trace
 

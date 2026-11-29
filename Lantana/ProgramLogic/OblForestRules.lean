@@ -108,8 +108,9 @@ end Base
 
 section Modality
 
-variable {Expr : Type} {State : Type} {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
-  [TemporalGS Expr State GF] [StateInterp Expr State GF] [TemporalInterp Expr State GF]
+variable {Expr State Event : Type} {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
+  [TemporalInterp Expr State Event GF]
 variable {E E₁ E₂ E₃ E₄ : CoPset} {P Q R : IProp GF}
 
 /-- `mupd_bind` with the wand applied. -/
@@ -167,7 +168,8 @@ theorem mupd_idem : (|={E}=>m |={E}=>m P) ⊣⊢ |={E}=>m P :=
   ⟨mupd_trans, mupd_intro⟩
 
 /-- The model update `|={E₁,E₂}=>m P` applied to the history interpretation. -/
-theorem mupd_elim {h : List (HistEntry Expr State)} {n : Nat} {σ : State} {tp : ThreadPool Expr} :
+theorem mupd_elim {h : List (HistEntry Expr State Event)} {n : Nat} {σ : State}
+    {tp : ThreadPool Expr} :
     (|={E₁,E₂}=>m P) ⊢ historyTInterp h n σ tp -∗
       |={E₁,∅}=> |=[n]=>m |={∅,E₂}=> (historyTInterp h n σ tp ∗ P) := by
   unfold mupd mupdFancy
@@ -1084,8 +1086,9 @@ end Witness
 
 section ModelUpdates
 
-variable {Expr : Type} {State : Type} {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
-  [TemporalGS Expr State GF] [StateInterp Expr State GF] [TemporalInterp Expr State GF]
+variable {Expr State Event : Type} {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
+  [TemporalInterp Expr State Event GF]
 
 open BigSepS LawfulSet
 

@@ -17,8 +17,8 @@ public import Lantana.ProgramLogic.Language
 
 /-! # HeapLang: the language instance and its class instances
 
-HeapLang as an Iris-Lean `EctxItemLanguage` (`instEctxItemLanguageExp`), with no observations and
-no crashed threads (`instCrash`), and its `IntoVal`, `AsVal`, `Atomic` and `PureExec` instances.
+HeapLang as an Iris-Lean `EctxItemLanguage` (`instEctxItemLanguageExp`), with no events and no
+crashed threads (`instCrash`), and its `IntoVal`, `AsVal`, `Atomic` and `PureExec` instances.
 Adapted from Iris-Lean's `Iris.HeapLang.Instances`, for labels and `chooseNat` and without
 prophecies; see `docs/program-logic.md`, §4.
 -/
@@ -29,13 +29,13 @@ namespace Lantana.HeapLang
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.ProgramLogic.PrimStep (primStep)
 
-/-- A list of observations of HeapLang is empty. -/
-theorem obs_eq_nil : ∀ obs : List Empty, obs = []
+/-- A list of events of HeapLang is empty. -/
+theorem events_eq_nil : ∀ es : List Empty, es = []
   | [] => rfl
   | o :: _ => o.elim
 
 /-- HeapLang as a language with evaluation context items: the base step is `BaseStep`, with no
-observation. -/
+event. -/
 instance instEctxItemLanguageExp : EctxItemLanguage Exp ECtxItem State Empty Val where
   baseStep | (e, σ), _, (e', σ', efs) => BaseStep e σ e' σ' efs
   fillItem := ECtxItem.fill
@@ -99,8 +99,8 @@ theorem subredexesAreValues_of_baseStep {e : Exp} {σ : State} {e' : Exp} {σ' :
   · simp [hv] at h
   · exact h
 
-theorem primStep_val_baseStep {e : Exp} {σ : State} {obs : List Empty} {v : Val} {σ' : State}
-    {efs : List Exp} (h : primStep (e, σ) obs (Exp.ofVal v, σ', efs)) :
+theorem primStep_val_baseStep {e : Exp} {σ : State} {es : List Empty} {v : Val} {σ' : State}
+    {efs : List Exp} (h : primStep (e, σ) es (Exp.ofVal v, σ', efs)) :
     BaseStep e σ (Exp.ofVal v) σ' efs := by
   generalize hg : (Exp.ofVal v : Exp) = g at h
   obtain ⟨hs⟩ := h
@@ -115,10 +115,10 @@ theorem isSome_toVal_of_baseStep {e₁ : Exp} {σ₁ : State} {e₂ : Exp} {σ�
     (hv : (toVal e₂).isSome) : (toVal e₂').isSome := by
   cases h <;> cases h' <;> simp_all
 
-theorem isSome_toVal_of_primStep_ofVal {e₁ : Exp} {σ₁ : State} {obs : List Empty} {v₂ : Val}
-    {σ₂ : State} {efs : List Exp} {σ₁' : State} {obs' : List Empty} {e₂' : Exp} {σ₂' : State}
-    {efs' : List Exp} (h : primStep (e₁, σ₁) obs (Exp.ofVal v₂, σ₂, efs))
-    (h' : primStep (e₁, σ₁') obs' (e₂', σ₂', efs')) : (toVal e₂').isSome :=
+theorem isSome_toVal_of_primStep_ofVal {e₁ : Exp} {σ₁ : State} {es : List Empty} {v₂ : Val}
+    {σ₂ : State} {efs : List Exp} {σ₁' : State} {es' : List Empty} {e₂' : Exp} {σ₂' : State}
+    {efs' : List Exp} (h : primStep (e₁, σ₁) es (Exp.ofVal v₂, σ₂, efs))
+    (h' : primStep (e₁, σ₁') es' (e₂', σ₂', efs')) : (toVal e₂').isSome :=
   have hb := primStep_val_baseStep h
   isSome_toVal_of_baseStep hb
     (EctxLanguage.baseStep_of_primStep h' (subredexesAreValues_of_baseStep hb)) (by simp)
@@ -215,7 +215,7 @@ theorem pureStep_of_baseStep {e₁ e₂ : Exp} (hstep : ∀ σ, BaseStep e₁ σ
     (hdet : ∀ {σ e₂' σ' efs}, BaseStep e₁ σ e₂' σ' efs → σ' = σ ∧ e₂' = e₂ ∧ efs = []) :
     PurePrimStep e₁ e₂ :=
   EctxLanguage.purePrimStep_of_pureBaseStep ⟨fun σ => ⟨_, _, _, hstep σ⟩,
-    fun {_ _ obs _ _} h => let ⟨h₁, h₂, h₃⟩ := hdet h; ⟨obs_eq_nil obs, h₁.symm, h₂.symm, h₃⟩⟩
+    fun {_ _ es _ _} h => let ⟨h₁, h₂, h₃⟩ := hdet h; ⟨events_eq_nil es, h₁.symm, h₂.symm, h₃⟩⟩
 
 /-- Proves `PureExec φ 1 e₁ e₂` from the base step `step` of `e₁`, given `φ`. -/
 local macro "solve_pure_exec" step:term : tactic =>

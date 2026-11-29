@@ -37,18 +37,19 @@ open Iris.ProgramLogic (Language)
 open Lantana.Model
 open scoped Lantana.TrSpec Lantana.TrProp
 
-variable {Expr State Obs Val : Type} {GF : BundledGFunctors} [Language Expr State Obs Val]
+variable {Expr State Event Val : Type} {GF : BundledGFunctors} [Language Expr State Event Val]
 -- Named, to be passed explicitly to `TrSpec.canon_le`.
-variable [Crash Expr State Obs Val] {Idx : Type} [instM : ModelGS Idx GF]
-  [instT : TemporalGS Expr State GF] [StateInterp Expr State GF]
+variable [Crash Expr State Event Val] {Idx : Type} [instM : ModelGS Idx GF]
+  [instT : TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
 
 /-! ## Guarantees of fixpoints -/
 
 section Fixpoints
-variable (F : TrSpec Expr State GF → TrSpec Expr State GF) [TrSpec.Mono F] {P : IProp GF}
+variable (F : TrSpec Expr State Event GF → TrSpec Expr State Event GF) [TrSpec.Mono F]
+  {P : IProp GF}
 
-theorem guar_nu_coind {H : TrSpec Expr State GF} (hH : H ⊑ₛ F H) :
+theorem guar_nu_coind {H : TrSpec Expr State Event GF} (hH : H ⊑ₛ F H) :
     (P ⊨ₜ H) ⊢ P ⊨ₜ TrSpec.nu F :=
   guar_weaken (TrSpec.nu_coind F hH)
 
@@ -57,7 +58,7 @@ theorem guar_nu_canon (hP : ⊢ P ⊨ₜ F (TrSpec.canon P)) : ⊢ P ⊨ₜ TrSp
   (guar_canon P).trans
     (guar_weaken (TrSpec.nu_coind F (@TrSpec.canon_le _ _ _ _ _ _ _ _ instM instT _ _ _ _ hP)))
 
-theorem guar_mu_rank (H : Fuel → TrSpec Expr State GF)
+theorem guar_mu_rank (H : Fuel → TrSpec Expr State Event GF)
     (hH : ∀ α, H α ⊑ₛ F (TrSpec.exists (X := { β : Fuel // β < α }) fun b => H b.1)) (α : Fuel) :
     (P ⊨ₜ H α) ⊢ P ⊨ₜ TrSpec.mu F :=
   guar_weaken (TrSpec.mu_intro F H hH α)
@@ -71,39 +72,39 @@ end Fixpoints
 /-! ## Invariants nested forever -/
 
 section Nest
-variable {E : CoPset} {N : Namespace} {Q : IProp GF} {G : TrSpec Expr State GF}
+variable {E : CoPset} {N : Namespace} {Q : IProp GF} {G : TrSpec Expr State Event GF}
 
 /-- The body of the reading of a nested invariant. -/
-def nestBody (G X : TrSpec Expr State GF) : TrSpec Expr State GF := □ₛ (G ∧ₛ X)
+def nestBody (G X : TrSpec Expr State Event GF) : TrSpec Expr State Event GF := □ₛ (G ∧ₛ X)
 
-instance nestBody_mono (G : TrSpec Expr State GF) : TrSpec.Mono (nestBody G) := by
+instance nestBody_mono (G : TrSpec Expr State Event GF) : TrSpec.Mono (nestBody G) := by
   unfold nestBody; infer_instance
 
 /-- The reading of a nested invariant. -/
-def nestTrSpec (G : TrSpec Expr State GF) : TrSpec Expr State GF :=
+def nestTrSpec (G : TrSpec Expr State Event GF) : TrSpec Expr State Event GF :=
   G ∧ₛ TrSpec.nu (nestBody G)
 
-def nestPre (N : Namespace) (Q : IProp GF) (G : TrSpec Expr State GF) (X : IProp GF) :
+def nestPre (N : Namespace) (Q : IProp GF) (G : TrSpec Expr State Event GF) (X : IProp GF) :
     IProp GF :=
   alwaysIGuar N iprop(Q ∗ X) (nestTrSpec G)
 
-instance nestPre_contractive (N : Namespace) (Q : IProp GF) (G : TrSpec Expr State GF) :
+instance nestPre_contractive (N : Namespace) (Q : IProp GF) (G : TrSpec Expr State Event GF) :
     OFE.Contractive (nestPre N Q G) where
   distLater_dist h :=
     (alwaysIGuar_contractive N (nestTrSpec G)).distLater_dist fun m hm => sep_ne.ne .rfl (h m hm)
 
 /-- `nest N Q G`: an invariant holding `Q` and `nest N Q G` itself, read as `nestTrSpec G`. -/
-def nest (N : Namespace) (Q : IProp GF) (G : TrSpec Expr State GF) : IProp GF :=
+def nest (N : Namespace) (Q : IProp GF) (G : TrSpec Expr State Event GF) : IProp GF :=
   fixpoint (nestPre N Q G)
 
-theorem nest_unfold (N : Namespace) (Q : IProp GF) (G : TrSpec Expr State GF) :
+theorem nest_unfold (N : Namespace) (Q : IProp GF) (G : TrSpec Expr State Event GF) :
     nest N Q G = alwaysIGuar N iprop(Q ∗ nest N Q G) (nestTrSpec G) :=
   fixpoint_unfold (nestPre N Q G).toContractiveHom
 
 theorem nest_intro : alwaysIGuar N iprop(Q ∗ nest N Q G) (nestTrSpec G) ⊢ nest N Q G :=
   (nest_unfold N Q G).to_bi.mpr
 
-instance nest_persistent (N : Namespace) (Q : IProp GF) (G : TrSpec Expr State GF) :
+instance nest_persistent (N : Namespace) (Q : IProp GF) (G : TrSpec Expr State Event GF) :
     Persistent (nest N Q G) := by
   rw [nest_unfold]; infer_instance
 
@@ -125,7 +126,7 @@ theorem nest_alloc (hN : ↑N ⊆ E) (hQ : ⊢ Q ⊨ₜ G) : ▷ Q ⊢ |={E}=>m 
   iintro %h %n %σ %tp HI TI
   imod savedTrI_alloc (nestTrSpec G).internal with ⟨%γ, #Hγ⟩
   imod inv_alloc_open N E iprop(Q ∗ nest N Q G) hN with ⟨#Hinv, Hclose⟩
-  ihave #HE := historyInterp_histEvent_now h n σ tp $$ HI
+  ihave ⟨%es, #HE⟩ := historyInterp_histEvent_now h n σ tp $$ HI
   iunfold regState at TI
   imod reg_register regEntryInterp (.always N γ) h n σ tp $$ TI [] HI with ⟨HI, TI, %j, #Hj⟩
   · iintro %st -
@@ -143,7 +144,7 @@ theorem nest_alloc (hN : ↑N ⊆ E) (hQ : ⊢ Q ⊨ₜ G) : ▷ Q ⊢ |={E}=>m 
     · inext
       iapply nest_intro
       rw [alwaysIGuar_unfold]
-      iexists j, n, γ, (σ, tp)
+      iexists j, n, γ, (σ, tp, es)
       iframe Hj HE Hγ Hinv
       isplitr
       · inext
@@ -165,7 +166,7 @@ theorem nest_alloc (hN : ↑N ⊆ E) (hQ : ⊢ Q ⊨ₜ G) : ▷ Q ⊢ |={E}=>m 
     iframe HQ
     iapply nest_intro
     rw [alwaysIGuar_unfold]
-    iexists j, n, γ, (σ, tp)
+    iexists j, n, γ, (σ, tp, es)
     iframe Hj HE Hγ Hinv T
     inext
     iapply hC
@@ -176,7 +177,7 @@ theorem nest_alloc (hN : ↑N ⊆ E) (hQ : ⊢ Q ⊨ₜ G) : ▷ Q ⊢ |={E}=>m 
     iexact TI
   iapply nest_intro
   rw [alwaysIGuar_unfold]
-  iexists j, n, γ, (σ, tp)
+  iexists j, n, γ, (σ, tp, es)
   iframe Hj HE Hγ Hinv T
   inext
   iapply hC
@@ -186,23 +187,23 @@ end Nest
 /-! ## A commitment that renews itself -/
 
 section Renew
-variable {E : CoPset} {N : Namespace} {k : OblId} {Q : IProp GF} {G : TrSpec Expr State GF}
+variable {E : CoPset} {N : Namespace} {k : OblId} {Q : IProp GF} {G : TrSpec Expr State Event GF}
 
 /-- The body of the reading of a self-renewing commitment. -/
-def renewBody (G X : TrSpec Expr State GF) : TrSpec Expr State GF := ◇ₛ (G ∧ₛ X)
+def renewBody (G X : TrSpec Expr State Event GF) : TrSpec Expr State Event GF := ◇ₛ (G ∧ₛ X)
 
-instance renewBody_mono (G : TrSpec Expr State GF) : TrSpec.Mono (renewBody G) := by
+instance renewBody_mono (G : TrSpec Expr State Event GF) : TrSpec.Mono (renewBody G) := by
   unfold renewBody TrSpec.eventually; infer_instance
 
 /-- The reading of the right formula of a link. -/
-def renewTrSpec (G : TrSpec Expr State GF) : TrSpec Expr State GF :=
+def renewTrSpec (G : TrSpec Expr State Event GF) : TrSpec Expr State Event GF :=
   G ∧ₛ TrSpec.nu (renewBody G)
 
-def renewPre (N : Namespace) (Q : IProp GF) (G : TrSpec Expr State GF) (X : IProp GF) :
+def renewPre (N : Namespace) (Q : IProp GF) (G : TrSpec Expr State Event GF) (X : IProp GF) :
     IProp GF :=
   iprop(∃ k : OblId, untilIGuar N k 1 iprop(True) iprop(Q ∗ X) TrSpec.true (renewTrSpec G))
 
-instance renewPre_contractive (N : Namespace) (Q : IProp GF) (G : TrSpec Expr State GF) :
+instance renewPre_contractive (N : Namespace) (Q : IProp GF) (G : TrSpec Expr State Event GF) :
     OFE.Contractive (renewPre N Q G) where
   distLater_dist h := exists_ne fun k =>
     (untilIGuar_contractive_right N k 1 iprop(True) TrSpec.true (renewTrSpec G)).distLater_dist
@@ -210,10 +211,10 @@ instance renewPre_contractive (N : Namespace) (Q : IProp GF) (G : TrSpec Expr St
 
 /-- `renew N Q G`: an until of `True` on some obligation, whose right formula is `Q` and the
 next link, read as `renewTrSpec G`. -/
-def renew (N : Namespace) (Q : IProp GF) (G : TrSpec Expr State GF) : IProp GF :=
+def renew (N : Namespace) (Q : IProp GF) (G : TrSpec Expr State Event GF) : IProp GF :=
   fixpoint (renewPre N Q G)
 
-theorem renew_unfold (N : Namespace) (Q : IProp GF) (G : TrSpec Expr State GF) :
+theorem renew_unfold (N : Namespace) (Q : IProp GF) (G : TrSpec Expr State Event GF) :
     renew N Q G = iprop(∃ k : OblId,
       untilIGuar N k 1 iprop(True) iprop(Q ∗ renew N Q G) TrSpec.true (renewTrSpec G)) :=
   fixpoint_unfold (renewPre N Q G).toContractiveHom
@@ -279,25 +280,25 @@ theorem renew_discharge (p : Parent) (K : OblIds) (hN : ↑N ⊆ E) (hk : k ∈ 
 
 /-! ### The readings on traces -/
 
-omit instM instT [StateInterp Expr State GF] in
+omit instM instT [StateInterp Expr State Event GF] in
 /-- On traces, `ν X. ◇ (G ∧ X)` is `◇ G`: the eventuality is not strict. -/
-theorem TrSpec.nu_renew_ext (G : TrSpec Expr State GF) :
+theorem TrSpec.nu_renew_ext (G : TrSpec Expr State Event GF) :
     (TrSpec.nu (renewBody G)).external ⊆ ◇ₜ G.external := by
   rintro τ ⟨R, hR, hτ⟩
   obtain ⟨m, hm, ⟨hG, -⟩, -⟩ := hR τ hτ
   exact ⟨m, hm, hG, fun _ _ _ => trivial⟩
 
-omit instM instT [StateInterp Expr State GF] in
-theorem TrSpec.nu_renew_ext' (G : TrSpec Expr State GF) :
+omit instM instT [StateInterp Expr State Event GF] in
+theorem TrSpec.nu_renew_ext' (G : TrSpec Expr State Event GF) :
     (◇ₜ G.external) ⊆ (TrSpec.nu (renewBody G)).external := by
   rintro τ ⟨m, hm, hG, -⟩
   refine ⟨fun τ' => ∃ m', τ'.pos ≤ m' ∧ G.external { τ' with pos := m' }, ?_, m, hm, hG⟩
   rintro τ' ⟨m', hm', hG'⟩
   exact ⟨m', hm', ⟨hG', m', Nat.le_refl _, hG'⟩, fun _ _ _ => trivial⟩
 
-omit instM instT [StateInterp Expr State GF] in
+omit instM instT [StateInterp Expr State Event GF] in
 /-- `□ ◇ G` reads as `□ ◇` of the reading of `G`: `G` infinitely often. -/
-theorem TrSpec.always_eventually_ext (G : TrSpec Expr State GF) :
+theorem TrSpec.always_eventually_ext (G : TrSpec Expr State Event GF) :
     (□ₛ ◇ₛ G).external = □ₜ ◇ₜ G.external :=
   rfl
 

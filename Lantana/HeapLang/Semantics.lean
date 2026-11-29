@@ -24,9 +24,9 @@ Evaluation contexts, the state, and the base step of Lantana's HeapLang, a fork 
 `Iris.HeapLang.Semantics` for the syntax of `Lantana.HeapLang.Syntax`. Compared with
 Iris-Lean's: the context item `label t` and the base
 steps `labelS`/`chooseNatS` are new, there are no prophecies (no `resolve` items, no
-`usedProphId` in the state), and the base step has no observations (the language instance of
-`Lantana.HeapLang.Instances` has `Obs := Empty`). As in Iris-Lean, the base step knows nothing
-about thread ids: `fork e` returns `e` as the one forked thread, which the pool appends (a
+`usedProphId` in the state), and the base step emits no events (the language instance of
+`Lantana.HeapLang.Instances` has the event type `Empty`). As in Iris-Lean, the base step knows
+nothing about thread ids: `fork e` returns `e` as the one forked thread, which the pool appends (a
 thread id is a position in the pool).
 
 It also defines the state predicates that the atoms of temporal properties observe, over a
