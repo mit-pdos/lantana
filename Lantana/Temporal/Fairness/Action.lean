@@ -9,10 +9,11 @@ public import Lantana.Temporal.Fairness.FairnessAssumption
 /-! # Actions: strong and weak fairness, the recipes `strong` and `weak`
 
 An `Action` is an enabling condition on configurations and a grant relation on steps, the usual
-state form of a fairness assumption.  Its strong fairness `SF` is the textbook one and its weak
-fairness `weakFair` has `◇ₜ □ₜ a.enabledNow` as premise.  Both are assumptions by a recipe:
-`a.strong.holds ↔ a.SF` (`holds_strong`) and `a.weak.holds ↔ a.WF` (`holds_weak`).  For a convex
-enabling condition (`convex`) the two coincide (`strongFair_iff_weakFair_of_convex`).
+state form of a fairness assumption.  Its strong fairness `strongFair` is the textbook one and
+its weak fairness `weakFair` has `◇ₜ □ₜ a.enabledNow` as premise.  Both are assumptions by a
+recipe: `a.strong.holds ↔ a.strongFair` (`holds_strong`) and `a.weak.holds ↔ a.weakFair`
+(`holds_weak`).  For a convex enabling condition (`convex`) the two coincide
+(`strongFair_iff_weakFair_of_convex`).
 See `docs/temporal.md`.
 -/
 
