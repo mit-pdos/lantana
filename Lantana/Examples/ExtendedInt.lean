@@ -111,14 +111,14 @@ def lt : Val :=
     else #false)
 
 section Proof
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 #lantana_ignore Int.post_wp "A tactic; `lwp_step` closes each pure step."
 #lantana_ignore Int.lwp_pures "A tactic; `HeapLang.lwp_pures`."
 
 /-- `lt` returns whether `LtRel` holds. -/
 @[lantana_alias Int.lwp_lt]
-theorem lwp_lt : ∃ μ : Measure, ∀ (x y : ExtInt) (i : ThreadId) (G : Oids) (C : List ECtxItem),
+theorem lwp_lt : ∃ μ : Measure, ∀ (x y : ExtInt) (i : ThreadId) (G : OblIds) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&lt) v(&(intoVal x)) v(&(intoVal y))) ∗ thCarriers i G ∗
           Obl.fuels G μ }}}
         hl(v(&lt) v(&(intoVal x)) v(&(intoVal y))) @ i

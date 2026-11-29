@@ -81,6 +81,9 @@ instance instCrash : Crash Exp St Empty Unit where
     rintro _ _ ⟨⟨n, rfl⟩, -⟩
     rfl
 
+/-- The language declares no fairness assumption. -/
+instance : Fairness.Assumptions Empty Exp St := ⟨nofun, nofun⟩
+
 /-- A step of the language. -/
 theorem primStep_iff {e e' : Exp} {σ σ' : St} {obs : List Empty} {efs : List Exp} :
     PrimStep.primStep (e, σ) obs (e', σ', efs) ↔ Step e σ e' σ' ∧ efs = [] :=
@@ -105,28 +108,32 @@ abbrev ghostVarFContractive : RFunctorContractive (GhostVarF (Bool × Bool)) :=
   @instRFunctorContractiveProdOF _ _ OFunctor.constOF_RFunctorContractive
     instRFunctorContractiveAgreeRFOfOFunctorContractive
 
-/-- The world: the temporal layer (slots 0–16) and the ghost variable of the state (17). -/
+/-- The world: the temporal layer (slots 0–16 and 18–19) and the ghost variable of the state
+(17). -/
 def CrashGF : BundledGFunctors.{0} := fun n =>
   match n with
   | 0 => ⟨InvMapF⟩
   | 1 => ⟨ULiftOF (constOF CoPsetDisjL)⟩
   | 2 => ⟨ULiftOF (constOF (DisjointLeibnizSet PosSet))⟩
   | 3 => ⟨ULiftOF.{4} (CreditF Ordinal.{1})⟩
-  | 4 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO Bool)) OidMap))⟩
-  | 5 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO OblNames)) OidMap))⟩
+  | 4 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO Bool)) OblMap))⟩
+  | 5 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO OblNames)) OblMap))⟩
   | 6 => ⟨ULiftOF.{4} (constOFP (Agree (DiscreteO Fuel)))⟩
   | 7 => ⟨ULiftOF.{4} (constOFP (Bank Fuel))⟩
-  | 8 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO GName)) OidMap))⟩
+  | 8 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO GName)) OblMap))⟩
   | 9 => ⟨ULiftOF.{4} (constOFP (BCred Fuel))⟩
-  | 10 => ⟨ULiftOF (constOF (HeapView Parent (Agree (DiscreteO Oids)) ParentMap))⟩
+  | 10 => ⟨ULiftOF (constOF (HeapView Parent (Agree (DiscreteO OblIds)) ParentMap))⟩
   | 11 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO ThreadStatus)) ThreadMap))⟩
   | 12 => ⟨ULiftOF.{4} (constOFP (MonoList (DiscreteO MEvent)))⟩
   | 13 => ⟨ULiftOF (constOF (MonoList (DiscreteO (Nat × RegEntry))))⟩
   | 14 => ⟨DFracAgree.DFracAgreeRF TrPredF⟩
   | 15 => ⟨ULiftOF (constOF (MonoList (DiscreteO (HistEntry Exp St))))⟩
-  | 16 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO Oids)) ThreadMap))⟩
+  | 16 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO OblIds)) ThreadMap))⟩
   | 17 => { F := ULiftOF (GhostVarF (Bool × Bool))
             contractive := @ULiftOF.instRFunctorContractive _ ghostVarFContractive }
+  | 18 => ⟨ULiftOF (constOF (HeapView FairWitId (Agree (DiscreteO (Empty × Nat)))
+      FairWitMap))⟩
+  | 19 => ⟨ULiftOF (constOF (Empty → MonoNat))⟩
   | _ => ⟨constOFU Unit⟩
 
 instance : WsatGpreS CrashGF where
@@ -163,7 +170,12 @@ instance : MHistGpreS CrashGF where
   elem := (ElemG.ofEq 12 (by unfold CrashGF; rfl) :
     ElemG CrashGF (ULiftOF.{4} (constOFP (MonoList (DiscreteO MEvent))))).ofLift
 
-instance : ModelGpreS CrashGF where
+instance : OFairGpreS Empty CrashGF where
+  witG := inferInstance
+  recordG := ⟨ElemG.ofEqLift 18 (by unfold CrashGF; rfl)⟩
+  countsG := ElemG.ofEqLift 19 (by unfold CrashGF; rfl)
+
+instance : ModelGpreS Empty CrashGF where
 
 instance : RegGpreS Exp St CrashGF where
   listG := ⟨ElemG.ofEqLift 13 (by unfold CrashGF; rfl)⟩
@@ -172,7 +184,7 @@ instance : RegGpreS Exp St CrashGF where
 instance : MonoListG CrashGF (HistEntry Exp St) :=
   ⟨ElemG.ofEqLift 15 (by unfold CrashGF; rfl)⟩
 
-instance : TemporalGpreS Exp St CrashGF where
+instance : TemporalGpreS Empty Exp St CrashGF where
 
 instance : GhostVarG CrashGF (Bool × Bool) where
   elemG := @ElemG.ofEqLift _ (GhostVarF (Bool × Bool)) ghostVarFContractive _ 17
@@ -232,7 +244,7 @@ end
 
 /-! ## Checks -/
 
-example : TemporalGpreS Exp St CrashGF := inferInstance
+example : TemporalGpreS Empty Exp St CrashGF := inferInstance
 
 example (e : Exp) (σ : St) : Crash.crashed e σ → toVal e = none :=
   Crash.crashed_not_val

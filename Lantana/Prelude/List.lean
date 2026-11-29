@@ -10,7 +10,7 @@ public import Lantana.Init
 
 General lemmas used by the histories (`Lantana.BaseLogic.Model.ModelHistory`,
 `Lantana.ProgramLogic.HistoryInterp`), the thread pools (`Lantana.ProgramLogic.WeakestPre`) and
-the obligation maps (`Lantana.BaseLogic.Obligation`), in the namespaces of their types.
+the maps of `Lantana.Prelude.NatMap`, in the namespaces of their types.
 -/
 
 @[expose] public section

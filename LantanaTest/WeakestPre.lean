@@ -19,7 +19,8 @@ section
 
 variable {Expr State Obs Val Ectx : Type} {GF : BundledGFunctors}
 variable [Λ : Language Expr State Obs Val] [EvContext Expr Ectx] [Crash Expr State Obs Val]
-variable [ModelGS GF] [LantanaGS Expr State Obs Val GF] [TemporalInterp Expr State GF]
+variable {Idx : Type} [ModelGS Idx GF] [LantanaGS Expr State Obs Val GF]
+  [TemporalInterp Expr State GF] [Fairness.Assumptions Idx Expr State]
 variable {s : Stuckness} {i : ThreadId} {E E₂ : CoPset} {e : Expr} {Φ : Val → IProp GF}
   {P Q : IProp GF}
 
@@ -101,17 +102,19 @@ example (K₁ K₂ : Ectx) [Language.Context (fill (Expr := Expr) K₁)]
 example : lWP e @ s; i; E {{ Φ }} ⊢ lWP (fill (EvContextOps.empty : Ectx) e) @ s; i; E {{ Φ }} := by
   rw [EvContext.fill_empty]
 
-/-! Two pure steps paid at once, each keeping the crashed threads. -/
+/-! Two pure steps paid at once, each keeping the crashed threads and granting nothing. -/
 
 example [Inhabited State] (ς : ThreadId → Expr → IProp GF) [PureExecSI ς i] {e₁ e₂ : Expr}
-    [Language.PureExec True 2 e₁ e₂] (G R : Oids) (o : Fuel)
-    (hkeep : ∀ e e' : Expr, Language.PurePrimStep e e' → KeepsCrashed (Ectx := Ectx) i e) :
+    [Language.PureExec True 2 e₁ e₂] (G R : OblIds) (o : Fuel)
+    (hkeep : ∀ e e' : Expr, Language.PurePrimStep e e' → KeepsCrashed (Ectx := Ectx) i e)
+    (hng : ∀ e e' : Expr, Language.PurePrimStep e e' →
+      NeverGranted (Ectx := Ectx) (Idx := Idx) i e) :
     ς i e₁ ∗ thCarriers i G ∗ Obl.fuels G ((2 : Nat) : Measure) ∗ Wit.layers R ∗
       (ς i e₂ -∗ thCarriers i G -∗
         ([∗set] r ∈ R, Wit.cred r ((2 : Nat) : Fuel) ∨ Obl.discharged r) -∗
         £ₒ (o ×ⱼ ((2 : Nat) : Fuel)) -∗ |={E}=>m lWP e₂ @ s; i; E {{ Φ }})
       ⊢ lWP e₁ @ s; i; E {{ Φ }} :=
-  lwp_pure_step_simple 2 (by omega) G R o trivial hkeep
+  lwp_pure_step_simple 2 (by omega) G R o trivial hkeep hng
 
 end
 

@@ -52,17 +52,18 @@ open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 /-! ## The specification -/
 
 section Spec
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF] [HandoffG GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [HandoffG GF]
+  [FairChoices Idx]
 
 /-- The main proof. Besides returning, the main thread commits to creating a flag and a
 handoff cell. The layers: `set` at `0`, the task below `1`, the flag's obligation at `1` (in a
 container at `1`), the return obligation and the commitment at `2`. -/
 @[lantana_alias handoff_flag_stable_client.main_spec]
-theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : Oid),
+theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #()) ∗ thActive i ∗ thKids i {kl, kc} ∗
-          thCarriers i {kl, kc} ∗ ([∗set] g ∈ ({kl, kc} : Oids), Obl.fuel g 2 μ) ∗ ⌜kl ≠ kc⌝ ∗
+          thCarriers i {kl, kc} ∗ ([∗set] g ∈ ({kl, kc} : OblIds), Obl.fuel g 2 μ) ∗ ⌜kl ≠ kc⌝ ∗
           oblKids kl ∅ ∗ oblKids kc ∅ ∗ finallyI returnN kl 1 (exits v1 @ i) ∗
-          finallyI flagN kc 1 iprop((∃ (x : Loc) (k : Oid) (ℓ : Layer), isFlag x k ℓ) ∗
+          finallyI flagN kc 1 iprop((∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) ∗
             (∃ (b : Loc) (γ : HandoffName) (ℓ : Layer), isHandoff b γ ℓ)) }}}
         hl(v(&main) #()) @ i
       l{{{ (v : Val), RET v; threadExpr i [] hl(&v) ∗
@@ -107,11 +108,11 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : Oid),
   icases Obl.fuels_add 1 14 _ $$ HF with ⟨HF1, HF⟩
   ihave HF1 := Obl.fuels_insert _ gj 0 _ $$ F1 HF1
   lwp_bind hl(fork(v(&Handoff.receive) #b)) HT
-  have hsub : ({gj} : Oids) ⊆ ({kl, kc} : Oids).insert gj := fun z hz => by
+  have hsub : ({gj} : OblIds) ⊆ ({kl, kc} : OblIds).insert gj := fun z hz => by
     rw [Iris.Std.LawfulSet.mem_singleton] at hz
     subst hz
     exact Std.ExtTreeSet.mem_insert_self
-  iapply lwp_fork (o := 0) (G := ({kl, kc} : Oids).insert gj) (R := ∅) {gj}
+  iapply lwp_fork (o := 0) (G := ({kl, kc} : OblIds).insert gj) (R := ∅) {gj}
     iprop(Obl.assigned gj 1 ∗ Obl.fuel gj 0 μhr ∗ (γ.γd ↪VAR{.own (1 : Qp).half} gj))
     hl(v(&Handoff.receive) #b) hsub $$ [] [HT HK HG HF1 Fmv Agj Fhr Gv]
   · -- The forked thread receives, and terminates when it has run a task.
@@ -140,7 +141,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : Oid),
       iexists _
       iexact Fmv
   iintro ⟨HT, ⟨-, HG, -⟩, HK⟩
-  have hdiff : ∀ z, z ∈ ({kl, kc} : Oids).insert gj \ {gj} ↔ z ∈ ({kl, kc} : Oids) := by
+  have hdiff : ∀ z, z ∈ ({kl, kc} : OblIds).insert gj \ {gj} ↔ z ∈ ({kl, kc} : OblIds) := by
     intro z
     simp at hgj ⊢
     grind
@@ -161,10 +162,10 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : Oid),
   icases (Obl.fuel_add g0 _ _ _).mp $$ Fg0 with ⟨F0fi, F0hs⟩
   imod Obl.fuel_layer_mono_set _ (ℓ₁ := 0) μfi (Ordinals.Ordinal.zero_le _) $$ Hfi with Hfi
   imod Obl.fuel_layer_mono g0 (ℓ₁ := 0) μfi (Ordinals.Ordinal.zero_le _) $$ F0fi with F0fi
-  iapply hfi 0 i (({kl, kc} : Oids).insert g0) (.obl g0) ∅ ∅ 1 1 _ $$ [HT HG Hfi F0fi Kg0]
+  iapply hfi 0 i (({kl, kc} : OblIds).insert g0) (.obl g0) ∅ ∅ 1 1 _ $$ [HT HG Hfi F0fi Kg0]
   · iframe HT HG Kg0
     isplitl [Hfi F0fi]
-    · iapply (Oids.bigSepS_insert hg0).mpr
+    · iapply (OblIds.bigSepS_insert hg0).mpr
       iframe
     · iapply Par.le_obl (ℓq := 1) g0 (Ordinals.Ordinal.le_refl _) $$ Wg0
   iintro %x %k ⟨HT, -, HG, -, Kg0, -, Hkk, Fk, Htk, #Hflag⟩
@@ -172,7 +173,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : Oid),
   lwp_expr_simp
   -- Keep the commitment: the flag and the handoff exist.
   ihave Hc1 := tlc_one_nat.mpr $$ Hc1
-  imod finallyI_discharge (E := ⊤) (.thread i) (({kl, kc} : Oids).insert g0)
+  imod finallyI_discharge (E := ⊤) (.thread i) (({kl, kc} : OblIds).insert g0)
     (fun _ _ => CoPset.mem_full) (by simp) $$ Hc1 HK Hkc HFc [] with ⟨-, HK, #Dc⟩
   · isplitl
     · iexists x, k, 1
@@ -180,7 +181,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : Oid),
     · iexists b, γ, 1
       iexact Hh
   imod Th.carriers_erase_discharged ⊤ i _ kc $$ HG Dc with HG
-  have hkc : ∀ z, z ∈ (({kl, kc} : Oids).insert g0).erase kc ↔ z ∈ ({kl} : Oids).insert g0 := by
+  have hkc : ∀ z, z ∈ (({kl, kc} : OblIds).insert g0).erase kc ↔ z ∈ ({kl} : OblIds).insert g0 := by
     intro z
     simp at hg0 ⊢
     grind
@@ -194,16 +195,16 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : Oid),
   lwp_expr_simp
   -- Send the task `set x`, with the flag's obligation `k`, from the container `g0`.
   lwp_bind hl(v(&Handoff.send) #b v(&Flag.set) #x) HT
-  ihave Hhs := BigSepS.bigSepS_subseteq (Y := ({kl} : Oids))
+  ihave Hhs := BigSepS.bigSepS_subseteq (Y := ({kl} : OblIds))
     (fun z hz => by simp at hz ⊢; simp [hz]) $$ Hhs
   imod Obl.fuel_layer_mono_set {kl} (ℓ₁ := 0) μhs (Ordinals.Ordinal.zero_le _) $$ Hhs with Hhs
   imod Obl.fuel_layer_mono g0 (ℓ₁ := 0) μhs (Ordinals.Ordinal.zero_le _) $$ F0hs with F0hs
-  have hg0' : g0 ∉ ({kl} : Oids) := fun h => hg0 (by simp at h ⊢; simp [h])
-  iapply hhs 0 i b Flag.set hl_val(#x) (({kl} : Oids).insert g0) (.obl g0) {k} {k} γ 1 _
+  have hg0' : g0 ∉ ({kl} : OblIds) := fun h => hg0 (by simp at h ⊢; simp [h])
+  iapply hhs 0 i b Flag.set hl_val(#x) (({kl} : OblIds).insert g0) (.obl g0) {k} {k} γ 1 _
     $$ [HT HG Hhs F0hs Kg0 Fk Hb Htk Hkk]
   · iframe HT HG Hb
     isplitl [Hhs F0hs]
-    · iapply (Oids.bigSepS_insert hg0').mpr
+    · iapply (OblIds.bigSepS_insert hg0').mpr
       iframe
     isplitl [Kg0]
     · iapply Par.kids_congr _ $$ Kg0
@@ -250,7 +251,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : Oid),
     intro z
     simp
   imod Th.carriers_erase_discharged ⊤ i _ g0 $$ HG D0 with HG
-  have hg0e : ∀ z, z ∈ (({kl} : Oids).insert g0).erase g0 ↔ z ∈ ({kl} : Oids) := by
+  have hg0e : ∀ z, z ∈ (({kl} : OblIds).insert g0).erase g0 ↔ z ∈ ({kl} : OblIds) := by
     intro z
     simp at hg0' ⊢
     grind
@@ -264,7 +265,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : Oid),
   lwp_expr_simp
   -- Wait for the flag, at layer `2` above the flag's layer `1`.
   lwp_bind hl(v(&Flag.wait) #x) HT
-  ihave Hfw := BigSepS.bigSepS_subseteq (Y := ({kl} : Oids))
+  ihave Hfw := BigSepS.bigSepS_subseteq (Y := ({kl} : OblIds))
     (fun z hz => by simp at hz ⊢; simp [hz]) $$ Hfw
   imod Obl.fuel_layer_mono_set {kl} (ℓ₁ := Ordinals.Ordinal.succ 1) (ℓ₂ := 2) μfw
     (Ordinals.Ordinal.le_of_eq rfl) $$ Hfw with Hfw
@@ -294,14 +295,14 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : Oid),
 
 /-- What the main thread `i` commits to: a flag and a handoff exist. -/
 abbrev flagAndHandoff : IProp GF :=
-  iprop((∃ (x : Loc) (k : Oid) (ℓ : Layer), isFlag x k ℓ) ∗
+  iprop((∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) ∗
     (∃ (b : Loc) (γ : HandoffName) (ℓ : Layer), isHandoff b γ ℓ))
 
 /-- The commitments of the main thread `i` and its resources (Rocq `Φ_P`). -/
 def mainRes (i : ThreadId) (μ : Measure) : IProp GF :=
-  iprop(∃ kl kc : Oid, finallyI returnN kl 1 (exits v1 @ i) ∗ finallyI flagN kc 1 flagAndHandoff ∗
+  iprop(∃ kl kc : OblId, finallyI returnN kl 1 (exits v1 @ i) ∗ finallyI flagN kc 1 flagAndHandoff ∗
     (thActive i ∗ thKids i {kl, kc} ∗ thCarriers i {kl, kc} ∗ oblKids kl ∅ ∗ oblKids kc ∅ ∗
-      ⌜kl ≠ kc⌝ ∗ [∗set] g ∈ ({kl, kc} : Oids), Obl.fuel g 2 μ))
+      ⌜kl ≠ kc⌝ ∗ [∗set] g ∈ ({kl, kc} : OblIds), Obl.fuel g 2 μ))
 
 /-- From the main thread's token, its running handle, and its empty node and bill: its
 commitments, and its `lWP` from them. -/
@@ -331,7 +332,7 @@ theorem main_pre (i : ThreadId) :
     exact hkc Std.ExtTreeSet.mem_insert_self
   imodintro
   iexists μ
-  have hpair : ∀ z, z ∈ (((∅ : Oids).insert kl).insert kc) ↔ z ∈ ({kl, kc} : Oids) := by
+  have hpair : ∀ z, z ∈ (((∅ : OblIds).insert kl).insert kc) ↔ z ∈ ({kl, kc} : OblIds) := by
     intro z
     simp
     grind
@@ -384,7 +385,7 @@ theorem gMain_external_subset (i : ThreadId) :
   exact ⟨⟨hr, m, hm, ⟨x, FlagStable.flagTrSpec_external_subset x _ hx⟩, hbef⟩,
     m, hm, ⟨b, Handoff.handoffInvTrSpec_ext b _ hb⟩, hbef⟩
 
-variable [ModelGS GF] [HeapGS GF] [HandoffG GF]
+variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [HandoffG GF] [FairChoices Idx]
 
 /-- Inferred, with the guarantees of the flag and of the handoff as instances: the flag's
 location and the handoff's cell are trace-visible, the names and layers ghost. -/
@@ -408,7 +409,7 @@ theorem handoffClient_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior �
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     rMain 0 τ ∧ rHandoff τ := by
   refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 (gMain 0) (rMain 0 ∧ₜ rHandoff)
-    (gMain_external_subset 0) τ hbeh hfair hpos hinit ?_
+    (gMain_external_subset 0) τ hbeh hfair (Fairness.Assumptions.hold_empty τ) hpos hinit ?_
   intro _ _
   refine ⟨2, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
@@ -417,7 +418,7 @@ theorem handoffClient_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior �
   iexists instStateInterp, (fun _ _ => iprop(True)), mainPost
   isplitl [Hσ]
   · iexact Hσ
-  iintro Hc HG
+  iintro Hc HG -
   ihave HG := init_threads σ0 tp0 $$ HG
   rw [show List.range (List.length tp0) = [0] from rfl]
   icases BigSepL.bigSepL_singleton.mp $$ HG with ⟨HA, HK, HG⟩
@@ -447,7 +448,8 @@ stuck, and once the main thread has returned, its value is `1`. -/
 theorem handoffClient_safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     safetyIris 0 (fun _ v => v = v1) τ := by
-  refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 0 _ τ hbeh hfair hpos hinit (by decide) ?_
+  refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 0 _ τ hbeh hfair
+    (Fairness.Assumptions.hold_empty τ) hpos hinit (by decide) ?_
   intro _ _
   refine ⟨2, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
@@ -459,7 +461,7 @@ theorem handoffClient_safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBeh
     exact fun _ => .rfl
   isplitl [Hσ]
   · iexact Hσ
-  iintro Hc HG
+  iintro Hc HG -
   ihave HG := init_threads σ0 tp0 $$ HG
   rw [show List.range (List.length tp0) = [0] from rfl]
   icases BigSepL.bigSepL_singleton.mp $$ HG with ⟨HA, HK, HG⟩

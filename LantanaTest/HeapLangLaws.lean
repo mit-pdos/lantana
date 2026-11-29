@@ -18,8 +18,9 @@ open Iris.ProgramLogic (EctxLanguage fill)
 
 section
 
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF] [TemporalInterp Exp State GF]
-variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : Oids} {o : Fuel}
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
+  [TemporalInterp Exp State GF] [FairChoices Idx]
+variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : OblIds} {o : Fuel}
 
 /-! The token and the state interpretation. -/
 
@@ -138,7 +139,7 @@ example (l : Loc) (v : Val) (Φ : Val → IProp GF) :
 /-! The obligations of a fork: the children `X` of a thread move below the forked thread `j`
 and into its bill. -/
 
-example (K X : Oids) (j : ThreadId) (hX : X ⊆ K) :
+example (K X : OblIds) (j : ThreadId) (hX : X ⊆ K) :
     thKids i K ∗ thKids j ∅ ∗ thCarriers j ∅ ∗ Obl.fuels X 1 ⊢@{IProp GF}
       |={E}=>m (⌜X ## ∅⌝ ∗ thKids i (K \ X) ∗ thKids j (X ∪ ∅) ∗ thCarriers j (X ∪ ∅)) := by
   unfold Obl.fuels
@@ -202,8 +203,9 @@ example {GF : BundledGFunctors} [HeapStateGS GF] (tp : ThreadPool Exp) (i : Thre
 
 section AutoStep
 
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF] [TemporalInterp Exp State GF]
-variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G : Oids}
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
+  [TemporalInterp Exp State GF] [FairChoices Idx]
+variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G : OblIds}
 
 example (Φ : Val → IProp GF) :
     threadExpr i C hl(#1) ∗ thCarriers i G ∗ Obl.fuels G 2 ∗ (threadExpr i C hl(#1) -∗ Φ hl_val(#1))

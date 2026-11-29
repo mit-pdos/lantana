@@ -46,6 +46,7 @@ discharged. Lean names are in the namespace `Lantana`, and files in `Lantana/`.
 | The obligation predicates and their rules, as a sealed interface that the program logic uses | obligations `Obl.*`, witnesses `Wit.*`, threads `Th.*`, the children `Par.kids p K` of a parent `p` (`thKids i K`, `oblKids k K`), the bill `thCarriers i B` that a step of thread `i` pays for, its running handle `thActive i` | `ProgramLogic/OblForest.lean`, `ProgramLogic/OblForestRules.lean` |
 | The model update, which changes obligations and witnesses | `\|={E₁,E₂}=>m P` (`mupd`) | `ProgramLogic/OblForest.lean` |
 | The model of the interface | `Model.OPreds`, over the obligation model (`ModelGS`) | `BaseLogic/Model/OPreds.lean` |
+| Declared fairness assumptions, and fairness witnesses with which a thread waits for a grant of its environment | `Fairness.Assumptions`, `Fair.count f e`, `Fair.granted f e`, `Fair.wit k f e`, `Fair.wit_alloc`, `step_progress`; in HeapLang `FairChoices`, `lwp_chooseNat_fair` | `ProgramLogic/Fairness.lean`, `ProgramLogic/OblForest.lean`, `BaseLogic/Model/OFair.lean`, `HeapLang/Fairness.lean` |
 | Trace properties, with LTL on traces; the attempt–grant theory of fairness over them, and fair scheduling as the strong fairness of each thread's scheduling action | `TrProp`, `□ₜ` `◇ₜ` `○ₜ` `Uₜ`, entailment `R ⊆ S`; `Fairness.Action.strongFair`, `Fairness.Sched.strongFair`, `fairScheduling` | `Temporal/Trace.lean`, `Temporal/TracePropRules.lean`, `Temporal/Fairness/` (fair scheduling in `Fairness/Scheduling.lean`) |
 | Trace specifications: a trace property with an internal, step-indexed reading adequate for it | `TrSpec` (`TrSpec.external`, `TrSpec.internal`), entailment `G ⊑ₛ H` | `Trace/TrSpec.lean` |
 | Guarantees: whenever `P` holds, the rest of the execution satisfies `G` | `P ⊨ₜ G` (`guar P G`), inferred by `IntoGuar` | `Trace/Guarantee.lean`, `Trace/GuaranteeInfer.lean` |
@@ -59,9 +60,12 @@ The two adequacy theorems:
   trace specification `G` (`P ⊨ₜ G`), then every behavior with fair scheduling from the initial
   configuration (`fairScheduling`: the strong fairness of each thread's scheduling action,
   enabled where the thread is active and granted at its step; traces carry no scheduled-thread
-  label, the adequacy proof chooses the schedule) satisfies the trace reading of `G`.  A thread
-  is active when it is in the pool, not finished and not crashed; a language declares its
-  crashed threads (`Crash`, see `docs/activity.md`), and HeapLang has none.
+  label, the adequacy proof chooses the schedule) and on which the declared fairness assumptions
+  hold satisfies the trace reading of `G`.  A thread is active when it is in the pool, not
+  finished and not crashed; a language declares its crashed threads (`Crash`, see
+  `docs/activity.md`), and HeapLang has none.  A language instance declares its fairness
+  assumptions (`Fairness.Assumptions`, see `docs/fairness.md`); with none declared, the
+  hypothesis is trivial.
 - `lwp_adequacy_safety`: on such behaviors no thread is ever stuck and a terminated initial
   thread satisfies its postcondition.
 
@@ -104,6 +108,8 @@ All are proved; the clients have end-to-end corollaries through the adequacy the
 - `Flag`, `FlagStable` (the flag stays set), `Nondet` (nested waits to a nondeterministic depth);
 - `FlagFork` (`main_liveness_safety`: `main` eventually exits with 42 and is safe), `FlagClient`,
   `FlagStableClient`, `Handoff`, `HandoffClient`, `HandoffFlagStableClient`;
+- `Coin` (a writer that waits twice for a fair coin before it sets the flag: `Coin.adequacy`,
+  under fair scheduling and the coin's strong fairness; see `docs/fairness.md`);
 - `CertDischarge` (a commitment discharged in a pre-step modality), `NonstrictMove` and
   `Paradox` (two rule variants shown unsound through adequacy, as class hypotheses);
 - `TicketLock` (deletable, §7.1; release progress at trace level), `TicketLockMono` (starvation
@@ -115,7 +121,8 @@ All are proved; the clients have end-to-end corollaries through the adequacy the
   `TaskQueueClient.liveness_safety`) and `TaskQueueFlagStableClient` (the same over the stable
   flag; `taskQueueClient_flag_stays`).
 
-`Lib`, `GhostMapP`, `LockLevel` and `World` (the closed world `ExGF`) are shared infrastructure.
+`Lib`, `GhostMapP`, `LockLevel` and `World` (the closed world `ExFairGF Idx`, with `ExGF` at
+no fairness assumption) are shared infrastructure.
 
 ## Correspondence with Rocq
 
@@ -200,6 +207,9 @@ All documents live in `docs/`:
   adequacy proof, and the crash test.
 - [`docs/activity.md`](docs/activity.md): overview of crashed threads: how a language declares
   them, the node of a thread in three pieces, and what a step that crashes a thread must do.
+- [`docs/fairness.md`](docs/fairness.md): declared fairness assumptions and fairness witnesses:
+  the counts of the grants, the witnesses and their credits, what a step must say, adequacy
+  under the assumptions, and the limits.
 - [`docs/performance.md`](docs/performance.md): where the build time goes, by layer, module and
   declaration, and how to measure it (`scripts/profile.py`).
 - [`docs/iris-lean-proposal.md`](docs/iris-lean-proposal.md): changes to Iris-Lean that would

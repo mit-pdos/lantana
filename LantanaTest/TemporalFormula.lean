@@ -17,7 +17,8 @@ open Iris.ProgramLogic (Language)
 open scoped Lantana.TrProp Lantana.TrSpec
 
 variable {Expr State Obs Val : Type} {GF : BundledGFunctors} [Language Expr State Obs Val]
-  [Crash Expr State Obs Val] [ModelGS GF] [TemporalGS Expr State GF] [StateInterp Expr State GF]
+  [Crash Expr State Obs Val] {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF]
+  [StateInterp Expr State GF] [Fairness.Assumptions Idx Expr State]
 
 /-- `iinv` opens an `alwaysI` like an invariant. -/
 example (N : Namespace) (P : IProp GF) [Persistent P] : alwaysI N P ⊢ |={⊤}=> ▷ P := by
@@ -29,18 +30,18 @@ example (N : Namespace) (P : IProp GF) [Persistent P] : alwaysI N P ⊢ |={⊤}=
   iexact HP
 
 /-- An until splits into halves. -/
-example (N : Namespace) (k : Oid) (P Q : IProp GF) :
+example (N : Namespace) (k : OblId) (P Q : IProp GF) :
     untilI N k 1 P Q ⊢ untilI N k (Qp.half 1) P Q ∗ untilI N k (Qp.half 1) P Q :=
   untilI_frac_split (Qp.half_add_half 1).symm
 
 /-- The guarantee of a formula is inferred through `alwaysI` and `untilI`. -/
-example (N : Namespace) (k : Oid) (q : Qp) (φ ψ : Prop) :
+example (N : Namespace) (k : OblId) (q : Qp) (φ ψ : Prop) :
     ⊢@{IProp GF} iprop(alwaysI N iprop(⌜φ⌝) ∗ untilI N k q iprop(⌜φ⌝) iprop(⌜ψ⌝)) ⊨ₜ
       ((□ₛ ⌜φ⌝ₛ) ∧ₛ (⌜φ⌝ₛ Uₛ ⌜ψ⌝ₛ) : TrSpec Expr State GF) :=
   IntoGuar.into_guar
 
 /-- A done until guarantees a finally. -/
-example (k : Oid) (ψ : Prop) :
+example (k : OblId) (ψ : Prop) :
     ⊢@{IProp GF} untilIDone k iprop(⌜ψ⌝) ⊨ₜ (◇ₛ ⌜ψ⌝ₛ : TrSpec Expr State GF) :=
   IntoGuar.into_guar
 
@@ -49,11 +50,11 @@ open Iris.ProofMode BigSepS
 
 /-- Two untils with the namespaces `N₀.@k` open at once; after a later, the contents go back
 and the halves of the assignments kept rebuild the untils. -/
-example (N₀ : Namespace) (k₁ k₂ : Oid) (hk : k₁ ≠ k₂) (P Q : Oid → IProp GF) :
+example (N₀ : Namespace) (k₁ k₂ : OblId) (hk : k₁ ≠ k₂) (P Q : OblId → IProp GF) :
     untilI (N₀.@k₁) k₁ 1 (P k₁) (Q k₁) ∗ untilI (N₀.@k₂) k₂ 1 (P k₂) (Q k₂) ⊢
       |={⊤, ⊤ \ ↑N₀}=> ▷ |={⊤ \ ↑N₀, ⊤}=>
         untilI (N₀.@k₁) k₁ 1 (P k₁) (Q k₁) ∗ untilI (N₀.@k₂) k₂ 1 (P k₂) (Q k₂) := by
-  have h : k₁ ∉ ({k₂} : Oids) := by simpa using hk.symm
+  have h : k₁ ∉ ({k₂} : OblIds) := by simpa using hk.symm
   iintro ⟨U₁, U₂⟩
   imod untilI_acc_assigned_set_ndot (E := ⊤) CoPset.subseteq_top $$ [U₁ U₂] with ⟨H, Hclose⟩
   · iapply (bigSepS_insert h).2
@@ -77,7 +78,7 @@ example (N₀ : Namespace) (k₁ k₂ : Oid) (hk : k₁ ≠ k₂) (P Q : Oid →
 
 /-- A set of finallys with the namespaces `N₀.@k` opens with the whole assignments, and the
 closing rebuilds them at once. -/
-example (N₀ : Namespace) (S : Oids) (Q : Oid → IProp GF) :
+example (N₀ : Namespace) (S : OblIds) (Q : OblId → IProp GF) :
     ([∗set] k ∈ S, finallyI (N₀.@k) k 1 (Q k)) ⊢
       |={⊤}=> [∗set] k ∈ S, finallyI (N₀.@k) k 1 (Q k) := by
   iintro Us

@@ -13,7 +13,8 @@ transition at each position: the notion a language instance declares.  `a.holds`
 fairness of the pair, read through `attempted` and `granted`; because the pair is step-local, what
 a transition does to the counter is a function of the transition alone (`counterMove`), and the
 counter's rules read by the move (`counter_reset`, `counter_drop`, `counter_stay`,
-`isCounter_iff_counterMove`).
+`isCounter_iff_counterMove`, and `isCounter.counterMove_rel` with `CounterMove.Rel`);
+`CounterMove.grants` and `GrantsOnly` count and locate the grants of a step.
 See `docs/temporal.md`.
 -/
 
@@ -70,6 +71,37 @@ inductive CounterMove
   /-- No attempt: the counter stays. -/
   | stay
   deriving DecidableEq
+
+/-- What a move says of the counter, before and after. -/
+def CounterMove.Rel : CounterMove → Nat → Nat → Prop
+  | .drop, a, b => b < a
+  | .stay, a, b => b ≤ a
+  | .reset, _, _ => True
+
+/-- The number of grants of a move: one at a granted attempt, none otherwise. -/
+def CounterMove.grants : CounterMove → Nat
+  | .reset => 1
+  | _ => 0
+
+@[simp] theorem CounterMove.grants_reset : CounterMove.reset.grants = 1 := rfl
+
+@[simp] theorem CounterMove.grants_drop : CounterMove.drop.grants = 0 := rfl
+
+@[simp] theorem CounterMove.grants_stay : CounterMove.stay.grants = 0 := rfl
+
+theorem CounterMove.grants_of_ne_reset {m : CounterMove} (h : m ≠ .reset) : m.grants = 0 := by
+  cases m
+  · exact absurd rfl h
+  · rfl
+  · rfl
+
+/-- Every assumption that the moves `mv` grant is in `S`. -/
+def GrantsOnly {Idx : Type} (S : Idx → Prop) (mv : Idx → CounterMove) : Prop :=
+  ∀ f, mv f = .reset → S f
+
+theorem GrantsOnly.mono {Idx : Type} {S S' : Idx → Prop} {mv : Idx → CounterMove}
+    (hS : ∀ f, S f → S' f) (h : GrantsOnly S mv) : GrantsOnly S' mv :=
+  fun f hf => hS f (h f hf)
 
 open Classical in
 /-- The move of the counter at the transition from `c` to `c'`. -/
@@ -152,6 +184,15 @@ theorem isCounter_iff_counterMove : a.isCounter δ τ ↔
       ⟨fun ha hg => (h m hm).1 (counterMove_eq_reset_iff.2 ⟨ha, hg⟩),
         fun ha hg => (h m hm).2.1 (counterMove_eq_drop_iff.2 ⟨ha, hg⟩),
         fun ha => (h m hm).2.2 (counterMove_eq_stay_iff.2 ha)⟩⟩
+
+/-- The counter's values across each transition of the run are related by its move. -/
+theorem isCounter.counterMove_rel (hδ : a.isCounter δ τ) {m : Nat} (hm : τ.pos ≤ m) :
+    (a.counterMove (τ.seq m) (τ.seq (m + 1))).Rel (δ m) (δ (m + 1)) := by
+  obtain ⟨hr, hd, hs⟩ := isCounter_iff_counterMove.1 hδ m hm
+  cases hmv : a.counterMove (τ.seq m) (τ.seq (m + 1)) with
+  | reset => trivial
+  | drop => simp only [CounterMove.Rel, hd hmv]; omega
+  | stay => simp only [CounterMove.Rel, hs hmv]; omega
 
 /-! ### A certain grant -/
 

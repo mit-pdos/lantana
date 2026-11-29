@@ -258,7 +258,7 @@ section Ghost
 open Iris Iris.BI Iris.ProofMode
 open Iris.ProgramLogic (toVal)
 
-variable {GF : BundledGFunctors} [ModelGS GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
 
 /-- The `Th.done` token of a finished thread `j` running `e` (`True` for a running one). -/
 noncomputable def doneToken (j : ThreadId) (e : Expr) : IProp GF :=
@@ -283,8 +283,8 @@ instance doneTokens_persistent (tp : ThreadPool Expr) :
 /-- The owners of the obligations are below the thread count of the model (Rocq
 `othread_assigned_thread_elem`). -/
 theorem modelInterp_owner_lt (h : List MEvent) (a : Nat) (Ω : Obligations) (W : Witnesses)
-    (n tc : Nat) (crashed : ThreadId → Prop) :
-    modelInterp (GF := GF) h a Ω W n tc crashed ⊢
+    (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) :
+    modelInterp (GF := GF) h a Ω W FW n tc crashed ⊢
       ⌜∀ k fu o, get? Ω k = some (.assigned fu o) → o < tc⌝ := by
   unfold modelInterp
   iintro ⟨-, -, Hf, -, -⟩
@@ -298,8 +298,8 @@ threads and the model at the crashed threads of `ρ`. -/
 @[lantana_alias get_obls_thread_active_gen]
 theorem get_obligationsThreadActive [Crash Expr State Obs Val] {tp : ThreadPool Expr}
     {ρ : Cfg Expr State} (hτ : ρ.1 = tp) (h : List MEvent) (a : Nat) (Ω : Obligations)
-    (W : Witnesses) (n : Nat) :
-    doneTokens tp ∗ modelInterp (GF := GF) h a Ω W n tp.length (Cfg.Crashed ρ) ⊢
+    (W : Witnesses) (FW : FairWitMap (Idx × FairWitness)) (n : Nat) :
+    doneTokens tp ∗ modelInterp (GF := GF) h a Ω W FW n tp.length (Cfg.Crashed ρ) ⊢
       ⌜ObligationsThreadActive Ω ρ⌝ := by
   classical
   by_cases hact : ObligationsThreadActive Ω ρ
@@ -308,7 +308,7 @@ theorem get_obligationsThreadActive [Crash Expr State Obs Val] {tp : ThreadPool 
   obtain ⟨k, fu, o, hk, hna⟩ := hact
   unfold doneTokens
   iintro ⟨#HD, HM⟩
-  icases persistent_entails_left (modelInterp_owner_lt h a Ω W n tp.length _) $$ HM
+  icases persistent_entails_left (modelInterp_owner_lt h a Ω W FW n tp.length _) $$ HM
     with ⟨HM, %hlt⟩
   obtain ⟨e, he⟩ : ∃ e, tp[o]? = some e :=
     Option.isSome_iff_exists.mp (by simpa using hlt k fu o hk)
@@ -316,24 +316,24 @@ theorem get_obligationsThreadActive [Crash Expr State Obs Val] {tp : ThreadPool 
   rcases hv : toVal e with _ | v
   · -- a running owner is crashed, and the model holds its node
     have hc : ρ.Crashed o := ⟨e, heρ, Classical.byContradiction fun hc => hna ⟨e, heρ, hv, hc⟩⟩
-    icases Th.crashed_modelInterp_not_owner hc (hlt k fu o hk) h a Ω W n $$ HM with %hno
+    icases Th.crashed_modelInterp_not_owner hc (hlt k fu o hk) h a Ω W FW n $$ HM with %hno
     exact (hno k fu hk).elim
   ihave Hd := BigSepL.bigSepL_lookup he $$ HD
   have hd : doneToken (GF := GF) o e = Th.done o := by simp [doneToken, hv]
   rw [hd]
-  icases Th.done_modelInterp_not_owner o h a Ω W n tp.length _ $$ [$Hd $HM] with %hno
+  icases Th.done_modelInterp_not_owner o h a Ω W FW n tp.length _ $$ [$Hd $HM] with %hno
   exact (hno k fu hk).elim
 
 /-- A stutter moves the model to the next step index (Rocq `model_history_interp_step`). -/
 theorem modelInterp_step_idx (h : List MEvent) (a : Nat) (Ω : Obligations) (W : Witnesses)
-    (n tc : Nat) (crashed : ThreadId → Prop) :
-    modelInterp (GF := GF) h a Ω W n tc crashed ⊢
-      |==> modelInterp (h ++ [(n + 1, Ω)]) (a + 1) Ω W (n + 1) tc crashed := by
+    (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) :
+    modelInterp (GF := GF) h a Ω W FW n tc crashed ⊢
+      |==> modelInterp (h ++ [(n + 1, Ω)]) (a + 1) Ω W FW (n + 1) tc crashed := by
   unfold modelInterp
-  iintro ⟨HH, Hs, Hf, Hw, %hI⟩
+  iintro ⟨HH, Hs, Hf, Hw, HFW, %hI⟩
   imod modelHistoryInterp_step h a (Nat.le_succ n) (Obligations.le_refl Ω) $$ HH with HH
   imodintro
-  iframe HH Hs Hf Hw
+  iframe HH Hs Hf Hw HFW
   ipureintro
   exact hI
 

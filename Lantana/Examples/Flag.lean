@@ -69,25 +69,25 @@ theorem pointsToN_subset : (↑pointsToN : CoPset) ⊆ ⊤ \ ↑alwaysN :=
 /-! ## The invariant -/
 
 section Invariant
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 /-- The flag is `0` until it is `1` (half of the until on `k`), after which it stays `1`. -/
 @[lantana_alias flag_inv]
-def flagInv (l : Loc) (k : Oid) : IProp GF :=
+def flagInv (l : Loc) (k : OblId) : IProp GF :=
   iprop(untilI pointsToN k (1 : Qp).half iprop(l ↦ some v0) iprop(l ↦ some v1) ∨
     (Obl.discharged k ∗ l ↦ some v1))
 
 /-- The flag `l` on the obligation `k` with witness layer `ℓ` (persistent). -/
 @[lantana_alias is_flag]
-def isFlag (l : Loc) (k : Oid) (ℓ : Layer) : IProp GF :=
+def isFlag (l : Loc) (k : OblId) (ℓ : Layer) : IProp GF :=
   iprop(Wit.layer k ℓ ∗ alwaysI alwaysN (flagInv l k))
 
 /-- The setter's token: the other half of the until. -/
 @[lantana_alias flag_tk]
-def flagTk (l : Loc) (k : Oid) : IProp GF :=
+def flagTk (l : Loc) (k : OblId) : IProp GF :=
   untilI pointsToN k (1 : Qp).half iprop(l ↦ some v0) iprop(l ↦ some v1)
 
-instance isFlag_persistent (l : Loc) (k : Oid) (ℓ : Layer) :
+instance isFlag_persistent (l : Loc) (k : OblId) (ℓ : Layer) :
     Persistent (isFlag (GF := GF) l k ℓ) := by
   unfold isFlag; infer_instance
 
@@ -102,30 +102,30 @@ def flagTrSpec (l : Loc) : TrSpec Exp State GF :=
     □ₛ ((pointsToSpec l v0 Uₛ pointsToSpec l v1) ∨ₛ
       (TrSpec.true ∧ₛ pointsToSpec l v1))
 
-instance guarOf_flagInv (l : Loc) (k : Oid) :
+instance guarOf_flagInv (l : Loc) (k : OblId) :
     GuarOf (flagInv (GF := GF) l k)
       ((pointsToSpec l v0 Uₛ pointsToSpec l v1) ∨ₛ
         (TrSpec.true ∧ₛ pointsToSpec l v1)) := by
   unfold flagInv; infer_instance
 
 @[lantana_alias guar_is_flag]
-theorem guar_isFlag (l : Loc) (k : Oid) (ℓ : Layer) :
+theorem guar_isFlag (l : Loc) (k : OblId) (ℓ : Layer) :
     ⊢@{IProp GF} isFlag l k ℓ ⊨ₜ flagTrSpec l := by
   unfold isFlag flagTrSpec; exact IntoGuar.into_guar
 
 @[lantana_alias guar_flag_tk]
-theorem guar_flagTk (l : Loc) (k : Oid) :
+theorem guar_flagTk (l : Loc) (k : OblId) :
     ⊢@{IProp GF} flagTk l k ⊨ₜ (pointsToSpec l v0 Uₛ pointsToSpec l v1) := by
   unfold flagTk; exact IntoGuar.into_guar
 
 /-- The flag's guarantee as an instance, for the inference (and checking) of the guarantees of
 formulas containing `isFlag`. -/
-instance guarOf_isFlag (l : Loc) (k : Oid) (ℓ : Layer) :
+instance guarOf_isFlag (l : Loc) (k : OblId) (ℓ : Layer) :
     GuarOf (isFlag (GF := GF) l k ℓ) (flagTrSpec l) :=
   ⟨guar_isFlag l k ℓ⟩
 
 /-- The setter's token's guarantee as an instance. -/
-instance guarOf_flagTk (l : Loc) (k : Oid) :
+instance guarOf_flagTk (l : Loc) (k : OblId) :
     GuarOf (flagTk (GF := GF) l k) (pointsToSpec l v0 Uₛ pointsToSpec l v1) :=
   ⟨guar_flagTk l k⟩
 
@@ -142,7 +142,7 @@ def flagResponse (l : Loc) : TrProp (Cfg Exp State) :=
 theorem v0_ne_v1 : v0 ≠ v1 := by
   simp [v0, v1]
 
-omit [ModelGS GF] [HeapGS GF] in
+omit [ModelGS Idx GF] [HeapGS GF] in
 /-- The until gives the eventually; in the other branch the flag is `1`, not `0`. -/
 @[lantana_alias flag_response_ext]
 theorem flagResponse_ext (l : Loc) : (flagTrSpec (GF := GF) l).external ⊆ flagResponse l := by
@@ -152,23 +152,23 @@ theorem flagResponse_ext (l : Loc) : (flagTrSpec (GF := GF) l).external ⊆ flag
   · exact absurd (HeapLang.pointsToTr_agree l (.own 1) (.own 1) v0 v1 _ ⟨h₀, h₁⟩) v0_ne_v1
 
 @[lantana_alias is_flag_response]
-theorem isFlag_response (l : Loc) (k : Oid) (ℓ : Layer) :
+theorem isFlag_response (l : Loc) (k : OblId) (ℓ : Layer) :
     ⊢@{IProp GF} isFlag l k ℓ ⊨ₜ
       (flagTrSpec l).cast (flagResponse l) (flagResponse_ext l) :=
   (guar_isFlag l k ℓ).trans (guar_cast _ _)
 
 /-- A flag exists: its location is trace-visible, its obligation and layer are not. -/
 theorem guar_exists_flag :
-    ⊢@{IProp GF} iprop(∃ (x : Loc) (k : Oid) (ℓ : Layer), isFlag x k ℓ) ⊨ₜ
+    ⊢@{IProp GF} iprop(∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) ⊨ₜ
       (∃ₛ x : Loc, flagTrSpec x) :=
   IntoGuar.into_guar
 
 /-- Initialization: a new obligation below `p` carrying the flag. -/
 @[lantana_alias is_flag_init]
-theorem isFlag_init (E : CoPset) (l : Loc) (p : Parent) (K B : Oids) (ℓ : Layer)
+theorem isFlag_init (E : CoPset) (l : Loc) (p : Parent) (K B : OblIds) (ℓ : Layer)
     (μ : Measure) :
     Par.le (GF := GF) p ℓ ⊢ l ↦ some v0 -∗ Par.kids p K -∗ Par.bill p B -∗
-      |={E}=>m ∃ k : Oid, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
+      |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
         oblKids k ∅ ∗ Obl.fuel k ℓ μ ∗ flagTk l k ∗ isFlag l k ℓ := by
   iintro #Hle Ptr Kp HB
   imod untilI_alloc (E := E) p K B ℓ μ $$ Hle Kp HB with ⟨%k, %hk, Kp, HB, Kk, Fk, #Wk, H⟩
@@ -198,15 +198,15 @@ end Invariant
 /-! ## Specifications -/
 
 section Specs
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 @[lantana_alias Flag_init_spec]
-theorem init_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : Oids) (p : Parent)
-    (K B : Oids) (ℓ : Layer) (m : Measure) (C : List ECtxItem),
+theorem init_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : OblIds) (p : Parent)
+    (K B : OblIds) (ℓ : Layer) (m : Measure) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&init) #()) ∗ thCarriers i G ∗
           ([∗set] g ∈ G, Obl.fuel g 0 μ) ∗ Par.le p ℓ ∗ Par.kids p K ∗ Par.bill p B }}}
         hl(v(&init) #()) @ i
-      l{{{ (x : Loc) (k : Oid), RET hl_val(#x); threadExpr i C hl(#x) ∗ £ₒ lc ∗
+      l{{{ (x : Loc) (k : OblId), RET hl_val(#x); threadExpr i C hl(#x) ∗ £ₒ lc ∗
         thCarriers i G ∗ ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
         oblKids k ∅ ∗ Obl.fuel k ℓ m ∗
         flagTk x k ∗ isFlag x k ℓ }}} := by
@@ -233,8 +233,8 @@ theorem init_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : Oids) 
   · iexact Hflag
 
 @[lantana_alias Flag_set_spec]
-theorem set_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (l : Loc) (G : Oids)
-    (p : Parent) (K : Oids) (k : Oid) (ℓ : Layer) (C : List ECtxItem),
+theorem set_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblIds)
+    (p : Parent) (K : OblIds) (k : OblId) (ℓ : Layer) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&set) #l) ∗ thCarriers i G ∗
           ([∗set] g ∈ G, Obl.fuel g 0 μ) ∗ Par.kids p K ∗ ⌜k ∈ K⌝ ∗
           oblKids k ∅ ∗ flagTk l k ∗ isFlag l k ℓ }}}
@@ -289,12 +289,12 @@ theorem set_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (l : Loc) (G
 
 /-- The same operations when the flag's obligation is a child of the calling thread itself. -/
 @[lantana_alias Flag_init_thread_spec]
-theorem init_thread_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : Oids) (ℓ : Layer)
+theorem init_thread_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : OblIds) (ℓ : Layer)
     (m : Measure) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&init) #()) ∗ thKids i G ∗ thCarriers i G ∗
           ([∗set] g ∈ G, Obl.fuel g 0 μ) }}}
         hl(v(&init) #()) @ i
-      l{{{ (x : Loc) (k : Oid), RET hl_val(#x); threadExpr i C hl(#x) ∗ £ₒ lc ∗
+      l{{{ (x : Loc) (k : OblId), RET hl_val(#x); threadExpr i C hl(#x) ∗ £ₒ lc ∗
         ⌜k ∉ G⌝ ∗ thKids i (G.insert k) ∗ thCarriers i (G.insert k) ∗ oblKids k ∅ ∗
         Obl.fuel k ℓ m ∗ flagTk x k ∗ isFlag x k ℓ }}} := by
   refine ⟨10, fun lc i G ℓ m C => ?_⟩
@@ -322,8 +322,8 @@ theorem init_thread_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G :
   · iexact Hflag
 
 @[lantana_alias Flag_set_thread_spec]
-theorem set_thread_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (l : Loc) (G : Oids)
-    (k : Oid) (ℓ : Layer) (C : List ECtxItem),
+theorem set_thread_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblIds)
+    (k : OblId) (ℓ : Layer) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&set) #l) ∗ thKids i G ∗ thCarriers i G ∗
           ([∗set] g ∈ G, Obl.fuel g 0 μ) ∗ ⌜k ∈ G⌝ ∗ oblKids k ∅ ∗
           flagTk l k ∗ isFlag l k ℓ }}}
@@ -379,7 +379,7 @@ theorem set_thread_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (l : 
 
 /-- Waiting is fair: the caller's fuel is at the layer above the flag's witness layer. -/
 @[lantana_alias Flag_wait_spec]
-theorem wait_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (l : Loc) (G : Oids) (k : Oid)
+theorem wait_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblIds) (k : OblId)
     (ℓ : Layer) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&wait) #l) ∗ thCarriers i G ∗
           ([∗set] g ∈ G, Obl.fuel g ℓ.succ μ) ∗ isFlag l k ℓ }}}

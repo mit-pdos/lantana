@@ -52,11 +52,11 @@ theorem set_self {tp : ThreadPool Exp} {i : ThreadId} {e : Exp} (hi : tp[i]? = s
 /-! ## The worker -/
 
 section Worker
-variable {GF : BundledGFunctors} [ModelGS GF] [CrashGS GF]
+variable {GF : BundledGFunctors} [ModelGS Empty GF] [CrashGS GF]
 
 omit [CrashGS GF] in
 /-- The worker pays its bill `B` (`∅` or `{k}`) out of the fuel of `k`. -/
-theorem worker_pay (k : Oid) (B : Oids) (hB : B = ∅ ∨ B = {k}) (tp : ThreadPool Exp) (σ : St)
+theorem worker_pay (k : OblId) (B : OblIds) (hB : B = ∅ ∨ B = {k}) (tp : ThreadPool Exp) (σ : St)
     (m : Nat) :
     Obl.fuels {k} ((m + 1 : Nat) : Measure) ⊢@{IProp GF}
       Obl.fuels {k} (m : Measure) ∗
@@ -78,8 +78,8 @@ theorem worker_pay (k : Oid) (B : Oids) (hB : B = ∅ ∨ B = {k}) (tp : ThreadP
 
 /-- The worker: from `work m`, with its bill `B` and the fuel of `k` for `m + 1` steps, it works
 until it finishes, or loops for ever while crashed. -/
-theorem worker_spec (k : Oid) (S : Oids) (kids : Oid → Oids) (hF : HangsBelow {k} S kids) :
-    inv invN (crashInv (GF := GF) k S kids) ⊢ ∀ (m : Nat) (B : Oids), £ₙ 1 -∗ thCarriers 0 B -∗
+theorem worker_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : HangsBelow {k} S kids) :
+    inv invN (crashInv (GF := GF) k S kids) ⊢ ∀ (m : Nat) (B : OblIds), £ₙ 1 -∗ thCarriers 0 B -∗
       ⌜B = ∅ ∨ B = {k}⌝ -∗ Obl.fuels {k} ((m + 1 : Nat) : Measure) -∗
       lWP (Exp.work m) @ 0; ⊤ {{ fun _ => Th.done 0 }} := by
   iintro #HI
@@ -204,7 +204,7 @@ theorem worker_spec (k : Oid) (S : Oids) (kids : Oid → Oids) (hF : HangsBelow 
             iframe Oa
             iapply BigSepS.bigSepS_sep.2
             iframe Hkk
-            iapply Oids.bigSepS_wand_intro fun _ _ => stVar_doneOrCrashed_fin (Qp.half 1) true
+            iapply OblIds.bigSepS_wand_intro fun _ _ => stVar_doneOrCrashed_fin (Qp.half 1) true
           icases BigSepL.bigSepL_singleton.1 $$ Hk0 with Hk0
           icases BigSepS.bigSepS_sep.1 $$ HD with ⟨-, HV⟩
           imod Th.terminate ∅ 0 $$ Ha0 Hk0 with #Hd

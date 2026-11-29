@@ -57,6 +57,10 @@ are `iProp`s with guarantees `P ⊨ₜ G`, and trace specifications have two ent
   (`Temporal/TracePropRules.lean`), and `TrSpec.cast` transports it along a guarantee
   (`guar_cast`). `IntoTrace P R` infers the trace property that `P` guarantees.
 
+Lean adds what neither the paper nor the Rocq development has: crashed threads
+(`docs/activity.md`), and fairness assumptions that a language declares, with fairness witnesses
+by which a thread waits for a grant of its environment (`docs/fairness.md`).
+
 Lean also departs from Rocq in its implementation (see *Design* in the
 [README](../README.md#design-the-main-departures-from-rocq)): one language per world with thread
 ids as positions in the pool, no observations or prophecies, a fixed fair-scheduler bound and

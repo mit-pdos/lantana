@@ -13,15 +13,17 @@ module
 
 public import Iris.BI.Lib.Fixpoint
 public import Lantana.BaseLogic.LaterCredits
+public import Lantana.ProgramLogic.Fairness
 public import Lantana.ProgramLogic.OblForestRules
 public import Lantana.ProgramLogic.Notation
 
 /-! # The liveness weakest precondition `lWP`
 
-`lWP e @ s; i; E {{ Φ }}`, the least fixpoint of `lwp.pre`, whose step is `lwp.step`: its unfolding
-`lwp_unfold`, induction `lwp_ind_strong`, the structural and derived rules, the later-credit rules
-and the proof-mode instances.  Structured as Iris-Lean's `TotalWeakestPre`, with a thread id and
-the rounds of the obligation model in each step; see `docs/program-logic.md`, §2.
+`lWP e @ s; i; E {{ Φ }}`, the least fixpoint of `lwp.pre`, whose step is `lwp.step`, under the
+declared fairness assumptions: its unfolding `lwp_unfold`, induction `lwp_ind_strong`, the
+structural and derived rules, the later-credit rules and the proof-mode instances.  Structured
+as Iris-Lean's `TotalWeakestPre`, with a thread id and the rounds of the obligation model in each
+step; see `docs/program-logic.md`, §2.
 Rocq: `lantana/program_logic/weakestpre.v`.
 -/
 
@@ -47,12 +49,14 @@ class LantanaGS (Expr : Type) (State : Type) (Obs Val : outParam Type) (GF : Bun
 section Lwp
 
 variable {Expr State Obs Val Ectx : Type} {GF : BundledGFunctors}
-variable [Λ : Language Expr State Obs Val] [EvContext Expr Ectx] [ModelGS GF]
+variable [Λ : Language Expr State Obs Val] [EvContext Expr Ectx] {Idx : Type} [ModelGS Idx GF]
+  [Fairness.Assumptions Idx Expr State]
 variable [Crash Expr State Obs Val] [L : LantanaGS Expr State Obs Val GF]
   [TemporalInterp Expr State GF]
 
-/-- One step of `lWP` for thread `i` running `fill K e₁`, in phases (`docs/program-logic.md`, §2);
-`ν e₂ len efs` holds after a step to `e₂` that forks the threads `efs` from the id `len`. -/
+/-- One step of `lWP` for thread `i` running `fill K e₁`, in phases (`docs/program-logic.md`, §2),
+the progress round at the move of the step under the declared assumptions; `ν e₂ len efs` holds
+after a step to `e₂` that forks the threads `efs` from the id `len`. -/
 @[lantana_alias lwp_step]
 def lwp.step (s : Stuckness) (i : ThreadId) (E : CoPset) (e₁ : Expr)
     (ν : Expr → Nat → List Expr → IProp GF) : IProp GF :=
@@ -64,7 +68,8 @@ def lwp.step (s : Stuckness) (i : ThreadId) (E : CoPset) (e₁ : Expr)
     ⌜s.MaybeReducible (e₁, σ₁)⌝ ∗
     ∀ (obs : List Obs) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
       ⌜primStep (e₁, σ₁) obs (e₂, σ₂, efs)⌝ -∗
-      mprog n tp.length (Cfg.Crashed (tp, σ₁)) i
+      mprog n tp.length (Cfg.Crashed (tp, σ₁))
+        (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂)) i
         (mphys n (n + 1) tp.length (tp.length + efs.length)
           (Cfg.Crashed (tp, σ₁)) (Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂))
           (|=[n + 1]=>m |={∅,E}=>
@@ -107,7 +112,7 @@ theorem lwp.step_ne {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Expr} {n
   refine forall_ne fun _ => forall_ne fun _ => forall_ne fun _ => forall_ne fun _ =>
     forall_ne fun tp => imp_ne.ne .rfl <| imp_ne.ne .rfl <| wand_ne.ne .rfl <| fupd_ne.ne <|
     (mupdBase_ne _).ne <| sep_ne.ne .rfl <| forall_ne fun _ => forall_ne fun e₂ =>
-    forall_ne fun _ => forall_ne fun efs => wand_ne.ne .rfl <| (mprog_ne _ _ _ _).ne <|
+    forall_ne fun _ => forall_ne fun efs => wand_ne.ne .rfl <| (mprog_ne _ _ _ _ _).ne <|
     (mphys_ne _ _ _ _ _ _).ne <| (mupdBase_ne _).ne <| fupd_ne.ne <|
     sep_ne.ne .rfl (h e₂ tp.length efs)
 
@@ -194,7 +199,7 @@ theorem lfp_unfold {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr}
     {Φ : Val → IProp GF} : lfp s i E e Φ ⊣⊢ lwp.pre s (lfp s) i E e Φ :=
   equiv_iff.mp (least_fixpoint_unfold (pre' s))
 
-omit [ModelGS GF] in
+omit [ModelGS Idx GF] in
 /-- Rewriting along an internal equality, with the equality in a separating conjunction. -/
 private theorem internalEq_rewrite_sep {A : Type _} [OFE A] {a b : A} (Ψ : A → IProp GF)
     [OFE.NonExpansive Ψ] : iprop(a ≡ b) ∗ Ψ a ⊢ Ψ b :=

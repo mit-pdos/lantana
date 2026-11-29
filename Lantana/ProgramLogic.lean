@@ -6,6 +6,7 @@ module
 
 public import Lantana.ProgramLogic.Language
 public import Lantana.ProgramLogic.Configuration
+public import Lantana.ProgramLogic.Fairness
 public import Lantana.ProgramLogic.HistoryInterp
 public import Lantana.ProgramLogic.TemporalRegistry
 public import Lantana.ProgramLogic.TemporalClass

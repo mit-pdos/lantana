@@ -39,8 +39,9 @@ open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 /-- The non-strict move (Rocq `obl_move_nonstrict`): `k` may move below `q` when a witness
 layer `ℓq` of `q` is at most (not strictly below) the layer `ℓ` of the unit of fuel paid. -/
 @[lantana_alias obl_move_nonstrict]
-class OblMoveNonstrict (GF : BundledGFunctors) [ModelGS GF] [HeapGS GF] : Prop where
-  move_le (E : CoPset) (p₁ : Parent) (q : Oid) (K₁ K₂ : Oids) (k : Oid) (ℓ ℓq : Layer) :
+class OblMoveNonstrict (GF : BundledGFunctors) {Idx : Type} [ModelGS Idx GF]
+    [HeapGS GF] [FairChoices Idx] : Prop where
+  move_le (E : CoPset) (p₁ : Parent) (q : OblId) (K₁ K₂ : OblIds) (k : OblId) (ℓ ℓq : Layer) :
     k ∈ K₁ → ℓq ≤ ℓ →
     Wit.layer (GF := GF) q ℓq ⊢ Par.kids p₁ K₁ -∗ oblKids q K₂ -∗ Obl.fuel k ℓ 1 -∗
       |={E}=>m ⌜k ∉ K₂⌝ ∗ Par.kids p₁ (K₁.erase k) ∗ oblKids q (K₂.insert k)
@@ -56,13 +57,14 @@ def loop : Val := hl_val(rec loop _ := loop #())
 /-! ## The loop runs forever on one unit of fuel -/
 
 section Spec
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF] [OblMoveNonstrict GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
+  [FairChoices Idx] [OblMoveNonstrict GF]
 
 /-- Each iteration moves the thread's obligation below a fresh one of the same layer, paying
 its last unit of fuel, and pays the step with the fresh one (the bill of the thread follows its
 children). -/
 @[lantana_alias nonstrict_move.loop_spec]
-theorem loop_spec (i : ThreadId) (r : Oid) (C : List ECtxItem) (Φ : Val → IProp GF) :
+theorem loop_spec (i : ThreadId) (r : OblId) (C : List ECtxItem) (Φ : Val → IProp GF) :
     threadExpr i C hl(v(&loop) #()) ⊢ thKids i {r} -∗ thCarriers i {r} -∗ Obl.fuel r 0 1 -∗
       lWP hl(v(&loop) #()) @ i {{ Φ }} := by
   iintro HT HK HG Hr
@@ -70,10 +72,10 @@ theorem loop_spec (i : ThreadId) (r : Oid) (C : List ECtxItem) (Φ : Val → IPr
   imod Obl.new ⊤ (.thread i) {r} {r} 0 (1 + 1) $$ [] HK HG with
     ⟨%r', %hr', HK, HG, Kr', -, Fr', #Wr'⟩
   · iapply Par.le_thread
-  imod OblMoveNonstrict.move_le ⊤ (.thread i) r' (({r} : Oids).insert r') ∅ r 0 0
+  imod OblMoveNonstrict.move_le ⊤ (.thread i) r' (({r} : OblIds).insert r') ∅ r 0 0
     (by simp) (Ordinals.Ordinal.le_refl _) $$ Wr' HK Kr' Hr with ⟨-, HK, -⟩
   imod Th.carriers_resync ⊤ i _ _ $$ HG HK with ⟨HG, HK⟩
-  have hr : ∀ z, z ∈ (({r} : Oids).insert r').erase r ↔ z ∈ ({r'} : Oids) := by
+  have hr : ∀ z, z ∈ (({r} : OblIds).insert r').erase r ↔ z ∈ ({r'} : OblIds) := by
     intro z
     simp at hr' ⊢
     grind
@@ -107,8 +109,9 @@ def nonstrictN : Namespace := nroot.@"nonstrict"
 
 /-- The commitment of thread `0` to `True U False`, and its obligation with one unit of fuel
 (Rocq `Φ_P`). -/
-def mainRes {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF] : IProp GF :=
-  iprop(∃ x : Oid, untilI nonstrictN x 1 iprop(True) iprop(False) ∗
+def mainRes {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
+    [FairChoices Idx] : IProp GF :=
+  iprop(∃ x : OblId, untilI nonstrictN x 1 iprop(True) iprop(False) ∗
     (thKids 0 {x} ∗ thCarriers 0 {x} ∗ Obl.fuel x 0 1))
 
 /-- What it guarantees (Rocq `G_main`, inferred): `True U False`. -/
@@ -120,7 +123,8 @@ theorem gMain_false {GF : BundledGFunctors} : (gMain (GF := GF)).external ⊆ �
   fun _ ⟨⟨_, _, h, _⟩, _⟩ => h
 
 @[lantana_alias nonstrict_move.guar_Φ_P]
-theorem guar_mainRes {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF] :
+theorem guar_mainRes {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
+    [FairChoices Idx] :
     ⊢@{IProp GF} mainRes ⊨ₜ gMain := by
   unfold mainRes gMain
   exact IntoGuar.into_guar
@@ -128,11 +132,11 @@ theorem guar_mainRes {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF] :
 /-- With the non-strict move, the loop is verified with a commitment that is never kept: in
 every fair behavior from the initial configuration, eventually `False`. -/
 @[lantana_alias nonstrict_move_unsound]
-theorem unsound (hns : ∀ [ModelGS ExGF] [HeapGS ExGF], OblMoveNonstrict ExGF)
+theorem unsound (hns : ∀ [ModelGS Empty ExGF] [HeapGS ExGF], OblMoveNonstrict ExGF)
     (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ) (hfair : fairScheduling τ) (hpos : τ.pos = 0)
     (hinit : τ.seq 0 = (tp0, σ0)) : False := by
   refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 gMain ⌜False⌝ₜ gMain_false τ hbeh hfair
-    hpos hinit ?_
+    (Fairness.Assumptions.hold_empty τ) hpos hinit ?_
   intro _ _
   refine ⟨2, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
@@ -142,7 +146,7 @@ theorem unsound (hns : ∀ [ModelGS ExGF] [HeapGS ExGF], OblMoveNonstrict ExGF)
   iexists instStateInterp, (fun _ _ => iprop(True)), (fun _ _ => iprop(True))
   isplitl [Hσ]
   · iexact Hσ
-  iintro Hc HG
+  iintro Hc HG -
   ihave HG := init_threads σ0 tp0 $$ HG
   rw [show List.range (List.length tp0) = [0] from rfl]
   icases BigSepL.bigSepL_singleton.mp $$ HG with ⟨-, HG, HB⟩
@@ -158,7 +162,7 @@ theorem unsound (hns : ∀ [ModelGS ExGF] [HeapGS ExGF], OblMoveNonstrict ExGF)
   iexists mainRes
   isplitr
   · iapply guar_mainRes
-  have hx : ∀ z, z ∈ (∅ : Oids).insert x ↔ z ∈ ({x} : Oids) := by
+  have hx : ∀ z, z ∈ (∅ : OblIds).insert x ↔ z ∈ ({x} : OblIds) := by
     intro z
     simp
   isplitl [Ux HG HB Fx]
@@ -215,7 +219,7 @@ theorem loopRun_fair : fairScheduling loopRun := by
 /-- **The non-strict move is unsound**: assuming it, the fair run of the loop satisfies
 "eventually `False`". -/
 @[lantana_alias nonstrict_move_absurd]
-theorem absurd (hns : ∀ [ModelGS ExGF] [HeapGS ExGF], OblMoveNonstrict ExGF) :
+theorem absurd (hns : ∀ [ModelGS Empty ExGF] [HeapGS ExGF], OblMoveNonstrict ExGF) :
     False :=
   unsound hns loopRun loopRun_behavior loopRun_fair rfl rfl
 

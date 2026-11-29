@@ -52,7 +52,7 @@ example (m : Nat) : (NonstrictMove.loopRun.seq m) = (NonstrictMove.tp0, Nonstric
   rfl
 
 /-- The non-strict move is refuted (a hypothesis of the theorem, not an axiom). -/
-example : ¬ ∀ [ModelGS ExGF] [HeapGS ExGF], NonstrictMove.OblMoveNonstrict ExGF :=
+example : ¬ ∀ [ModelGS Empty ExGF] [HeapGS ExGF], NonstrictMove.OblMoveNonstrict ExGF :=
   NonstrictMove.absurd
 
 /--
@@ -71,7 +71,7 @@ example (m : Nat) : TraceStep 0 (Paradox.loopRun.seq m) (Paradox.loopRun.seq (m 
   ⟨Paradox.loopRun_traceStep m (by decide), Paradox.loopRun_traceStep m (by decide)⟩
 
 /-- The no-credit rule is refuted (a hypothesis of the theorem, not an axiom). -/
-example : ¬ ∀ [ModelGS ExGF] [HeapGS ExGF], Paradox.LwpNoLc ExGF :=
+example : ¬ ∀ [ModelGS Empty ExGF] [HeapGS ExGF], Paradox.LwpNoLc ExGF :=
   Paradox.no_lc_absurd
 
 set_option linter.deprecated false in

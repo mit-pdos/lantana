@@ -129,10 +129,11 @@ theorem not_crashed_fin {tp : ThreadPool Exp} (hS : Shape tp) (hf : fin tp = tru
 /-! ## The step rule -/
 
 section Lifting
-variable {GF : BundledGFunctors} [ModelGS GF] [CrashGS GF]
+variable {GF : BundledGFunctors} [ModelGS Empty GF] [CrashGS GF]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Exp} {Φ : Unit → IProp GF}
 
-/-- `lwp_lift_step_gen_si` for this language, which has no context, no fork and no witness. -/
+/-- `lwp_lift_step_gen_si` for this language, which has no context, no fork, no witness and no
+declared fairness assumption. -/
 theorem lwp_step (he : toVal e₁ = none) :
     (∀ (σ₁ : St) (tp : ThreadPool Exp), ⌜tp[i]? = some e₁⌝ →
       stateInterp σ₁ tp ={E,∅}=∗
@@ -151,24 +152,31 @@ theorem lwp_step (he : toVal e₁ = none) :
   iapply lwp_lift_step_gen_si he
   iintro %K %σ₁ %tp %_ %hi Hs
   imod H $$ %σ₁ %tp %hi Hs with ⟨%hred, %G, %G', HG, HF, H⟩
+  imod Fair.counts_none (GF := GF) (Idx := Empty) with Hc
   imodintro
   isplitr
   · ipureintro
     exact hred
   iexists G, G'
   iframe HG HF
-  iexists ∅
+  iexists ∅, ∅, fun _ => none
+  iframe Hc
   isplitr
   · iunfold Wit.layers
     iapply BigSepS.bigSepS_empty.mpr
     iempintro
+  isplitr
+  · iapply Fair.witnesses_empty
   iintro %obs %e₂ %σ₂ %efs %hstep
   obtain ⟨hst, rfl⟩ := primStep_iff.mp hstep
   imod H $$ %e₂ %σ₂ %hst with ⟨Hs, H⟩
   imodintro
   simp only [fill_eq, List.append_nil, List.length_nil, Nat.add_zero]
+  isplitr
+  · ipureintro
+    exact nofun
   iframe Hs
-  iintro HG - -
+  iintro HG - - - -
   ispecialize H $$ HG
   iapply alc_wand $$ [] H
   iintro H

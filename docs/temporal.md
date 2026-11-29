@@ -113,8 +113,9 @@ fairness of that pair.  Because the pair is step-local, what a transition does t
 a function of the transition alone, `a.counterMove c c' : CounterMove` (`reset` at a granted
 attempt, `drop` at a refused one, `stay` where there is no attempt), and the counter's rules
 read by the move (`counter_reset`, `counter_drop`, `counter_stay`,
-`isCounter_iff_counterMove`).  This is the interface the program logic will consume: one counter
-per declared assumption, updated at every step by the move of that step.
+`isCounter_iff_counterMove`, `isCounter.counterMove_rel`).  This is the interface the program
+logic consumes: one counter per declared assumption, followed at every step by the move of that
+step (`docs/fairness.md`).
 
 ### 3.4 Actions, and the recipes for assumptions
 

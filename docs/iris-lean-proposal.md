@@ -36,8 +36,8 @@ ten-line change that made Lantana's build a quarter faster.
   bodies) is missing; Lantana has a private copy in `ProgramLogic/OblForestRules.lean`.
 - For `Std.ExtTreeSet`/`Std.ExtTreeMap`, the generic `insert`/`∪` of `Iris.Std` and the containers'
   own `Insert`/`∪` are different terms; `bigSepS_insert`, `set_ind` and `LawfulSet.mem_insert` see
-  the generic one, user code the container's. Bridging simp lemmas (`Oids.erase_eq_diff`,
-  `OidMap.insert_eq`, `OidMap.union_*` in Lantana) belong upstream, or the instances should reuse
+  the generic one, user code the container's. Bridging simp lemmas (`OblIds.erase_eq_diff`,
+  `OblMap.insert_eq`, `OblMap.union_*` in Lantana) belong upstream, or the instances should reuse
   the containers' operations definitionally.
 - `GenHeap.genHeap_valid` is an update (`==∗`); a pure lookup lemma (`genHeapInterp_lookup`, as in
   Lantana's `HeapLang/PrimitiveLaws.lean`) is the usual need.

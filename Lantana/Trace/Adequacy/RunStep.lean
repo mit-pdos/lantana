@@ -9,8 +9,9 @@ public import Lantana.Trace.Guarantee
 /-! # Adequacy: one step of the run
 
 `run_step`: one step of a fair behavior, simulated by the `lWP`s of the threads of the pool
-(`threadsRun`), threading the history and temporal interpretation and the model, in the deferred
-shape `|={⊤,∅}=> alc (|={∅,⊤}=> …)`; it also gives the facts of the step that safety needs
+(`threadsRun`), threading the history and temporal interpretation and the model, with the
+fairness witnesses above the counters of the declared assumptions, in the deferred shape
+`|={⊤,∅}=> alc (|={∅,⊤}=> …)`; it also gives the facts of the step that safety needs
 (`runStepPost`). See `docs/adequacy.md`, §5.3. Rocq: `lantana/trace/adequacy_temporal.v`.
 -/
 
@@ -67,8 +68,9 @@ theorem owitInvLbMonoFair_fairMeasure (c : Nat → Nat) : OWitInvLbMonoFair (fai
 section Run
 
 variable {Ectx : Type} [EvContext Expr Ectx]
-variable [Crash Expr State Obs Val] {GF : BundledGFunctors} [ModelGS GF]
+variable [Crash Expr State Obs Val] {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
   [L : LantanaGS Expr State Obs Val GF] [TemporalInterp Expr State GF]
+  [Fairness.Assumptions Idx Expr State]
 
 /-! ## The running threads -/
 
@@ -89,12 +91,12 @@ the forked threads get `forkPost`. -/
 def postFork (Ψ fp : ThreadId → Val → IProp GF) (len : Nat) : ThreadId → Val → IProp GF :=
   fun j => if j < len then Ψ j else fp j
 
-omit [ModelGS GF] in
+omit [ModelGS Idx GF] in
 theorem postFork_lt {Ψ fp : ThreadId → Val → IProp GF} {len j : Nat} (h : j < len) :
     postFork Ψ fp len j = Ψ j := by
   simp [postFork, h]
 
-omit [ModelGS GF] in
+omit [ModelGS Idx GF] in
 theorem postFork_ge {Ψ fp : ThreadId → Val → IProp GF} {len j : Nat} (h : len ≤ j) :
     postFork Ψ fp len j = fp j := by
   simp [postFork, Nat.not_lt.mpr h]
@@ -191,6 +193,7 @@ theorem threadsRun_step (tp : ThreadPool Expr) (i : ThreadId) (e₂ : Expr) (efs
 
 /-! ## The history and temporal interpretation -/
 
+omit [Fairness.Assumptions Idx Expr State] in
 theorem historyTInterp_wf (h : List (HistEntry Expr State)) (n : Nat) (σ : State)
     (tp : ThreadPool Expr) :
     historyTInterp (GF := GF) h n σ tp ⊢ ⌜h.length = n + 1 ∧ h[n]? = some (σ, tp)⌝ := by
@@ -199,6 +202,7 @@ theorem historyTInterp_wf (h : List (HistEntry Expr State)) (n : Nat) (σ : Stat
   ipureintro
   exact ⟨hlen, List.getLast?_eq_getElem?_of_length hlen hlast⟩
 
+omit [Fairness.Assumptions Idx Expr State] in
 /-- A stutter appends the current configuration to the history. -/
 theorem historyTInterp_stutter (h : List (HistEntry Expr State)) (n : Nat) (σ : State)
     (tp : ThreadPool Expr) :
@@ -215,15 +219,17 @@ theorem historyTInterp_stutter (h : List (HistEntry Expr State)) (n : Nat) (σ :
 /-- What `run_step` gives after the step from `n`: the system at `n + 1`, `c` later credits, the
 facts of the one-step property, and those that safety needs. -/
 def runStepPost (c : Nat) (h : List (HistEntry Expr State)) (n : Nat)
-    (τf : Nat → Cfg Expr State) (γ : Nat → ThreadId → Nat) (tp : ThreadPool Expr)
-    (Ψ : ThreadId → Val → IProp GF) (Ω : Obligations) : IProp GF :=
+    (τf : Nat → Cfg Expr State) (γ : Nat → ThreadId → Nat) (δ : Idx → Nat → Nat)
+    (tp : ThreadPool Expr) (Ψ : ThreadId → Val → IProp GF) (Ω : Obligations) : IProp GF :=
   iprop(∃ (σ' : State) (tp' : ThreadPool Expr) (Ψ' : ThreadId → Val → IProp GF)
-      (g' : List MEvent) (v' : Nat) (Ω' : Obligations) (W' : Witnesses),
-    ⌜OWitInvLb (fairMeasure (γ (n + 1))) Ω' W' ∧ HistTrace (h ++ [(σ', tp')]) τf ∧
+      (g' : List MEvent) (v' : Nat) (Ω' : Obligations) (W' : Witnesses)
+      (FW' : FairWitMap (Idx × FairWitness)),
+    ⌜OWitInvLb (fairMeasure (γ (n + 1))) Ω' W' ∧ FairInvLb (fun f => δ f (n + 1)) FW' ∧
+      HistTrace (h ++ [(σ', tp')]) τf ∧
       ObligationsDrop (fairMeasure (γ n)) (fairMeasure (γ (n + 1))) Ω Ω' ∧
       (τf n).NotStuck ∧ tp.length ≤ tp'.length ∧ (∀ j, j < tp.length → Ψ' j = Ψ j)⌝ ∗
     £ₙ c ∗ historyTInterp (h ++ [(σ', tp')]) (n + 1) σ' tp' ∗
-    modelInterp g' v' Ω' W' (n + 1) tp'.length (Cfg.Crashed (tp', σ')) ∗ threadsRun tp' Ψ')
+    modelInterp g' v' Ω' W' FW' (n + 1) tp'.length (Cfg.Crashed (tp', σ')) ∗ threadsRun tp' Ψ')
 
 /-- One step of `lWP` for a running thread: `lwp.step` at the empty context, mask `⊤`. -/
 theorem threadRun_step {i : ThreadId} {e₁ : Expr} {Ψ : ThreadId → Val → IProp GF}
@@ -234,7 +240,8 @@ theorem threadRun_step {i : ThreadId} {e₁ : Expr} {Ψ : ThreadId → Val → I
         ⌜PrimStep.Reducible (e₁, σ)⌝ ∗
         ∀ (obs : List Obs) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
           ⌜primStep (e₁, σ) obs (e₂, σ₂, efs)⌝ -∗
-          mprog n tp.length (Cfg.Crashed (tp, σ)) i
+          mprog n tp.length (Cfg.Crashed (tp, σ))
+            (Fairness.Assumptions.move (tp, σ) (tp.set i e₂ ++ efs, σ₂)) i
             (mphys n (n + 1) tp.length (tp.length + efs.length) (Cfg.Crashed (tp, σ))
               (Cfg.Crashed (tp.set i e₂ ++ efs, σ₂))
               (|=[n + 1]=>m |={∅,⊤}=>
@@ -251,14 +258,16 @@ theorem threadRun_step {i : ThreadId} {e₁ : Expr} {Ψ : ThreadId → Val → I
   iintro H %h %n %σ %tp %hi
   iapply H $$ %h %n %σ %tp %(Language.Context.fillEmpty (Ectx := Ectx)) %hi
 
-omit L [TemporalInterp Expr State GF] in
+omit L [TemporalInterp Expr State GF] [Fairness.Assumptions Idx Expr State] in
 /-- `get_obligationsThreadActive`, keeping the model. -/
 theorem obligationsThreadActive_keep {tp : ThreadPool Expr} {σ : State} {ρ : Cfg Expr State}
-    (hρ : ρ = (tp, σ)) (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses) (n : Nat) :
-    doneTokens tp ∗ modelInterp (GF := GF) g v Ω W n tp.length (Cfg.Crashed (tp, σ)) ⊢
-      modelInterp g v Ω W n tp.length (Cfg.Crashed (tp, σ)) ∗ ⌜ObligationsThreadActive Ω ρ⌝ := by
+    (hρ : ρ = (tp, σ)) (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
+    (FW : FairWitMap (Idx × FairWitness)) (n : Nat) :
+    doneTokens tp ∗ modelInterp (GF := GF) g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ⊢
+      modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗ ⌜ObligationsThreadActive Ω ρ⌝ := by
   subst hρ
-  exact (persistent_entails_left (get_obligationsThreadActive (ρ := (tp, σ)) rfl g v Ω W n)).trans
+  exact (persistent_entails_left
+    (get_obligationsThreadActive (ρ := (tp, σ)) rfl g v Ω W FW n)).trans
     (sep_mono_left sep_elim_right)
 
 /-- The threads after a step of `i` to `e₂` forking `efs`, after the model updates of the
@@ -282,10 +291,11 @@ theorem threadsRun_after_step (tp : ThreadPool Expr) (i : ThreadId) (e₂ : Expr
 /-- A thread of the pool is stuck: impossible, its `lWP` proves reducibility. -/
 theorem run_step_stuck {h : List (HistEntry Expr State)} {n : Nat} {σ : State}
     {tp : ThreadPool Expr} {Ψ : ThreadId → Val → IProp GF} {g : List MEvent} {v : Nat}
-    {Ω : Obligations} {W : Witnesses} {i : ThreadId} {c' : Nat → Nat}
-    (hLb : OWitInvLb (fairMeasure c') Ω W) (hst : ∃ e, tp[i]? = some e ∧ PrimStep.Stuck (e, σ))
+    {Ω : Obligations} {W : Witnesses} {FW : FairWitMap (Idx × FairWitness)} {i : ThreadId}
+    {c' : Nat → Nat} {δ' : Idx → Nat} (hLb : OWitInvLb (fairMeasure c') Ω W)
+    (hFLb : FairInvLb δ' FW) (hst : ∃ e, tp[i]? = some e ∧ PrimStep.Stuck (e, σ))
     (P : IProp GF) :
-    historyTInterp h n σ tp ∗ modelInterp g v Ω W n tp.length (Cfg.Crashed (tp, σ)) ∗
+    historyTInterp h n σ tp ∗ modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗
       threadsRun tp Ψ ⊢ |={⊤,∅}=> P := by
   obtain ⟨e, he, hv, hirr⟩ := hst
   iintro ⟨HH, HM, HT⟩
@@ -294,32 +304,40 @@ theorem run_step_stuck {h : List (HistEntry Expr State)} {n : Nat} {σ : State}
   ihave Hi := threadRun_step hv $$ Hi
   imod Hi $$ %h %n %σ %tp %he HH with Hi
   imod mupdBase_modelInterp_steps n (fairMeasure c') (owitInvLbMonoFair_fairMeasure c')
-    _ $$ Hi %g %v %Ω %W %tp.length %(Cfg.Crashed (tp, σ)) %hLb HM with ⟨⟨%hred, -⟩, -⟩
+    δ' _ $$ Hi %g %v %Ω %W %FW %tp.length %(Cfg.Crashed (tp, σ))
+    %⟨hLb, hFLb⟩ HM with ⟨⟨%hred, -⟩, -⟩
   exact (Language.not_reducible_iff_irreducible.mpr hirr hred).elim
 
 /-- The thread the schedule names is a value: the configuration stutters. -/
 theorem run_step_done (c : Nat) {h : List (HistEntry Expr State)} {n : Nat} {σ : State}
     {tp : ThreadPool Expr} {Ψ : ThreadId → Val → IProp GF} {g : List MEvent} {v : Nat}
-    {Ω : Obligations} {W : Witnesses} {τf : Nat → Cfg Expr State} {sched : Nat → ThreadId}
-    {γ : Nat → ThreadId → Nat} {i : ThreadId} (hcnt : schedCounters sched γ ⟨0, τf⟩)
-    (hLb : OWitInvLb (fairMeasure (γ n)) Ω W) (hh : HistTrace h τf) (hlen : h.length = n + 1)
-    (hnow : τf n = (tp, σ)) (hi : sched n = i) (hns : (τf n).NotStuck)
-    (hd : ThreadDone i (tp, σ) (τf (n + 1))) :
-    historyTInterp h n σ tp ∗ modelInterp g v Ω W n tp.length (Cfg.Crashed (tp, σ)) ∗
+    {Ω : Obligations} {W : Witnesses} {FW : FairWitMap (Idx × FairWitness)}
+    {τf : Nat → Cfg Expr State}
+    {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat} {δ : Idx → Nat → Nat} {i : ThreadId}
+    (hcnt : schedCounters sched γ ⟨0, τf⟩) (hδ : Fairness.Assumptions.counters δ ⟨0, τf⟩)
+    (hLb : OWitInvLb (fairMeasure (γ n)) Ω W) (hFLb : FairInvLb (fun f => δ f n) FW)
+    (hh : HistTrace h τf) (hlen : h.length = n + 1) (hnow : τf n = (tp, σ)) (hi : sched n = i)
+    (hns : (τf n).NotStuck) (hd : ThreadDone i (tp, σ) (τf (n + 1))) :
+    historyTInterp h n σ tp ∗ modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗
       threadsRun tp Ψ ⊢
-      |={⊤,∅}=> alc iprop(|={∅,⊤}=> runStepPost c h n τf γ tp Ψ Ω) := by
+      |={⊤,∅}=> alc iprop(|={∅,⊤}=> runStepPost c h n τf γ δ tp Ψ Ω) := by
   obtain ⟨e, he, hv, hcfg⟩ := hd
   simp only at he hcfg
+  have hFLb' : FairInvLb (fun f => δ f (n + 1)) FW := by
+    have hu : Fairness.Assumptions.Ungranted (Idx := Idx) (τf n) (τf (n + 1)) := by
+      rw [hnow, hcfg]
+      exact Fairness.Assumptions.ungranted_stutter _
+    exact hFLb.mono (Fairness.Assumptions.counter_le_of_ungranted hδ (Nat.zero_le n) hu)
   have hna : (τf n).Inactive (sched n) := by
     rw [hnow, hi]
     exact .inr (.inl ⟨e, he, hv⟩)
   iintro ⟨HH, HM, HT⟩
   icases persistent_entails_left (threadsRun_doneTokens tp Ψ) $$ HT with ⟨HT, #HD⟩
-  icases obligationsThreadActive_keep hnow g v Ω W n $$ [$HD $HM] with ⟨HM, %hact⟩
+  icases obligationsThreadActive_keep hnow g v Ω W FW n $$ [$HD $HM] with ⟨HM, %hact⟩
   have hLb' := owitInvLb_step_inactive_turn hcnt hna hact hLb
   have hdrop := obligationsDrop_inactive hcnt hna hact
   imod historyTInterp_stutter h n σ tp $$ HH with HH
-  imod modelInterp_step_idx g v Ω W n tp.length _ $$ HM with HM
+  imod modelInterp_step_idx g v Ω W FW n tp.length _ $$ HM with HM
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
   iapply (alc_credits (Ordinals.Ordinal.ofNat c)).mpr
@@ -328,25 +346,32 @@ theorem run_step_done (c : Nat) {h : List (HistEntry Expr State)} {n : Nat} {σ 
   imod Hclose with -
   imodintro
   unfold runStepPost
-  iexists σ, tp, Ψ, g ++ [(n + 1, Ω)], v + 1, Ω, W
+  iexists σ, tp, Ψ, g ++ [(n + 1, Ω)], v + 1, Ω, W, FW
   iframe Hc HH HM HT
   ipureintro
-  exact ⟨hLb', histTrace_snoc hh hlen hcfg, hdrop, hns, Nat.le_refl _, fun _ _ => rfl⟩
+  exact ⟨hLb', hFLb', histTrace_snoc hh hlen hcfg, hdrop, hns, Nat.le_refl _, fun _ _ => rfl⟩
 
 /-- The thread the schedule names steps, crashed or not: its `lWP` takes the step. -/
 theorem run_step_step (c : Nat) {h : List (HistEntry Expr State)} {n : Nat} {σ : State}
     {tp : ThreadPool Expr} {Ψ : ThreadId → Val → IProp GF} {g : List MEvent} {v : Nat}
-    {Ω : Obligations} {W : Witnesses} {τf : Nat → Cfg Expr State} {sched : Nat → ThreadId}
-    {γ : Nat → ThreadId → Nat} {i : ThreadId} (hcnt : schedCounters sched γ ⟨0, τf⟩)
-    (hLb : OWitInvLb (fairMeasure (γ n)) Ω W) (hh : HistTrace h τf) (hlen : h.length = n + 1)
-    (hnow : τf n = (tp, σ)) (hi : sched n = i) (hns : (τf n).NotStuck)
-    (hstep : ThreadStep i (tp, σ) (τf (n + 1))) :
-    historyTInterp h n σ tp ∗ modelInterp g v Ω W n tp.length (Cfg.Crashed (tp, σ)) ∗
+    {Ω : Obligations} {W : Witnesses} {FW : FairWitMap (Idx × FairWitness)}
+    {τf : Nat → Cfg Expr State}
+    {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat} {δ : Idx → Nat → Nat} {i : ThreadId}
+    (hcnt : schedCounters sched γ ⟨0, τf⟩) (hδ : Fairness.Assumptions.counters δ ⟨0, τf⟩)
+    (hLb : OWitInvLb (fairMeasure (γ n)) Ω W) (hFLb : FairInvLb (fun f => δ f n) FW)
+    (hh : HistTrace h τf) (hlen : h.length = n + 1) (hnow : τf n = (tp, σ)) (hi : sched n = i)
+    (hns : (τf n).NotStuck) (hstep : ThreadStep i (tp, σ) (τf (n + 1))) :
+    historyTInterp h n σ tp ∗ modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗
       threadsRun tp Ψ ⊢
-      |={⊤,∅}=> alc iprop(|={∅,⊤}=> runStepPost c h n τf γ tp Ψ Ω) := by
+      |={⊤,∅}=> alc iprop(|={∅,⊤}=> runStepPost c h n τf γ δ tp Ψ Ω) := by
   obtain ⟨e₁, obs, e₂, σ₂, efs, he₁, hprim, hcfg⟩ := hstep.inv
   simp only at he₁ hprim
   have hv₁ : toVal e₁ = none := Language.val_stuck hprim
+  have hrel : ∀ f, (Fairness.Assumptions.move (tp, σ) (tp.set i e₂ ++ efs, σ₂) f).Rel (δ f n)
+      (δ f (n + 1)) := by
+    have h := Fairness.Assumptions.move_rel hδ (m := n) (Nat.zero_le n)
+    simp only at h
+    rwa [hnow, hcfg] at h
   have hγn := owitInvLbMonoFair_fairMeasure (γ n)
   have hγn1 := owitInvLbMonoFair_fairMeasure (γ (n + 1))
   iintro ⟨HH, HM, HT⟩
@@ -355,40 +380,41 @@ theorem run_step_step (c : Nat) {h : List (HistEntry Expr State)} {n : Nat} {σ 
   icases BigSepL.bigSepL_insert_acc he₁ $$ HT with ⟨Hi, HT⟩
   ihave Hi := threadRun_step hv₁ $$ Hi
   imod Hi $$ %h %n %σ %tp %he₁ HH with Hi
-  imod mupdBase_modelInterp_steps n (fairMeasure (γ n)) hγn _ $$
-    Hi %g %v %Ω %W %tp.length %(Cfg.Crashed (tp, σ)) %hLb HM
-    with ⟨⟨%_, Hi⟩, %g₀, %v₀, %Ω₀, %W₀, %⟨hle₀, hLb₀⟩, HM⟩
+  imod mupdBase_modelInterp_steps n (fairMeasure (γ n)) hγn (fun f => δ f n) _ $$
+    Hi %g %v %Ω %W %FW %tp.length %(Cfg.Crashed (tp, σ)) %⟨hLb, hFLb⟩ HM
+    with ⟨⟨%_, Hi⟩, %g₀, %v₀, %Ω₀, %W₀, %FW₀, %⟨hle₀, hLb₀, hFLb₀⟩, HM⟩
   icases Model.modelInterp_owitInv' _ _ _ _ _ _ _ $$ HM with ⟨HM, %hI₀⟩
-  icases obligationsThreadActive_keep hnow _ _ Ω₀ W₀ n $$ [$HD $HM] with ⟨HM, %hact₀⟩
+  icases obligationsThreadActive_keep hnow _ _ Ω₀ W₀ FW₀ n $$ [$HD $HM] with ⟨HM, %hact₀⟩
   ispecialize Hi $$ %obs %e₂ %σ₂ %efs %hprim
-  imod mprog_modelInterp n tp.length _ i _ $$ Hi %(g ++ g₀) %(v + v₀) %Ω₀ %W₀ HM
-    with ⟨%Ω₂, %hprog, Hk⟩
+  imod mprog_modelInterp_run n tp.length _ _ i (fun f => δ f n) (fun f => δ f (n + 1)) hrel _
+    $$ Hi %(g ++ g₀) %(v + v₀) %Ω₀ %W₀ %FW₀ %hFLb₀ HM with ⟨%Ω₂, %hprog, Hk⟩
   obtain ⟨W₂, hW₂, hI₂, hLb₂⟩ := mprog_exists_step hi hact₀ hI₀ hLb₀ hcnt hprog
-  imod Hk $$ %W₂ %(⟨hW₂, hI₂⟩) with ⟨HM, Hi⟩
-  icases obligationsThreadActive_keep hnow _ _ Ω₂ W₂ n $$ [$HD $HM] with ⟨HM, %hact₂⟩
+  imod Hk $$ %W₂ %(⟨hW₂, hI₂⟩) with ⟨%FW₂, %hFLb₂, HM, Hi⟩
+  icases obligationsThreadActive_keep hnow _ _ Ω₂ W₂ FW₂ n $$ [$HD $HM] with ⟨HM, %hact₂⟩
   imod mphys_modelInterp_run n (n + 1) tp.length (tp.length + efs.length) _ _
-    (fairMeasure (γ (n + 1))) hγn1 _ $$ Hi %_ %_ %Ω₂ %W₂ %hLb₂ HM with Hi
+    (fairMeasure (γ (n + 1))) hγn1 (fun f => δ f (n + 1)) _ $$ Hi %_ %_ %Ω₂ %W₂ %FW₂
+    %⟨hLb₂, hFLb₂⟩ HM with Hi
   imodintro
   iapply (alc_credits (Ordinals.Ordinal.ofNat c)).mpr
   iapply alc_wand $$ [HT] Hi
   iintro Hi Hc
-  imod Hi with ⟨Hi, %g₃, %v₃, %Ω₃, %W₃, %⟨hle₃, hLb₃⟩, HM⟩
-  imod mupdBase_modelInterp_steps (n + 1) (fairMeasure (γ (n + 1))) hγn1 _ $$
-    Hi %_ %_ %Ω₃ %W₃ %(tp.length + efs.length) %_ %hLb₃ HM
-    with ⟨Hi, %g₄, %v₄, %Ω₄, %W₄, %⟨hle₄, hLb₄⟩, HM⟩
+  imod Hi with ⟨Hi, %g₃, %v₃, %Ω₃, %W₃, %FW₃, %⟨hle₃, hLb₃, hFLb₃⟩, HM⟩
+  imod mupdBase_modelInterp_steps (n + 1) (fairMeasure (γ (n + 1))) hγn1 (fun f => δ f (n + 1))
+    _ $$ Hi %_ %_ %Ω₃ %W₃ %FW₃ %(tp.length + efs.length) %_ %⟨hLb₃, hFLb₃⟩ HM
+    with ⟨Hi, %g₄, %v₄, %Ω₄, %W₄, %FW₄, %⟨hle₄, hLb₄, hFLb₄⟩, HM⟩
   imod Hi with ⟨HH, Hi, Hefs⟩
   ihave Hth := threadsRun_after_step tp i e₂ efs Ψ $$ [HT Hi Hefs]
   · iframe HT Hi Hefs
-  imod mupd_modelInterp_steps (fairMeasure (γ (n + 1))) hγn1 ⊤ ⊤
-    (h ++ [(σ₂, tp.set i e₂ ++ efs)]) (n + 1) σ₂ (tp.set i e₂ ++ efs) _ _ Ω₄ W₄ _ _ _ hLb₄
-    $$ Hth HH HM with ⟨HT, HH, %g₅, %v₅, %Ω₅, %W₅, %⟨hle₅, hLb₅⟩, HM⟩
+  imod mupd_modelInterp_steps (fairMeasure (γ (n + 1))) hγn1 (fun f => δ f (n + 1)) ⊤ ⊤
+    (h ++ [(σ₂, tp.set i e₂ ++ efs)]) (n + 1) σ₂ (tp.set i e₂ ++ efs) _ _ Ω₄ W₄ FW₄ _ _ _ hLb₄
+    hFLb₄ $$ Hth HH HM with ⟨HT, HH, %g₅, %v₅, %Ω₅, %W₅, %FW₅, %⟨hle₅, hLb₅, hFLb₅⟩, HM⟩
   imodintro
   unfold runStepPost
-  iexists σ₂, tp.set i e₂ ++ efs, postFork Ψ L.forkPost tp.length, _, _, Ω₅, W₅
+  iexists σ₂, tp.set i e₂ ++ efs, postFork Ψ L.forkPost tp.length, _, _, Ω₅, W₅, FW₅
   rw [show (tp.set i e₂ ++ efs).length = tp.length + efs.length by simp]
   iframe Hc HH HM HT
   ipureintro
-  exact ⟨hLb₅, histTrace_snoc hh hlen hcfg,
+  exact ⟨hLb₅, hFLb₅, histTrace_snoc hh hlen hcfg,
     obligationsDrop_step hi hcnt hle₀ hprog
       (Obligations.le_trans hle₃ (Obligations.le_trans hle₄ hle₅)) hact₂, hns,
     by omega, fun _ hj => postFork_lt hj⟩
@@ -398,13 +424,15 @@ the step (`runStepPost`), in the deferred shape. -/
 @[lantana_alias run_step]
 theorem run_step (c : Nat) {h : List (HistEntry Expr State)} {n : Nat} {σ : State}
     {tp : ThreadPool Expr} {Ψ : ThreadId → Val → IProp GF} {g : List MEvent} {v : Nat}
-    {Ω : Obligations} {W : Witnesses} {τf : Nat → Cfg Expr State} {sched : Nat → ThreadId}
-    {γ : Nat → ThreadId → Nat} (hsch : schedule sched ⟨0, τf⟩)
-    (hcnt : schedCounters sched γ ⟨0, τf⟩)
-    (hLb : OWitInvLb (fairMeasure (γ n)) Ω W) (hh : HistTrace h τf) :
-    historyTInterp h n σ tp ∗ modelInterp g v Ω W n tp.length (Cfg.Crashed (tp, σ)) ∗
+    {Ω : Obligations} {W : Witnesses} {FW : FairWitMap (Idx × FairWitness)}
+    {τf : Nat → Cfg Expr State}
+    {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat} {δ : Idx → Nat → Nat}
+    (hsch : schedule sched ⟨0, τf⟩) (hcnt : schedCounters sched γ ⟨0, τf⟩)
+    (hδ : Fairness.Assumptions.counters δ ⟨0, τf⟩) (hLb : OWitInvLb (fairMeasure (γ n)) Ω W)
+    (hFLb : FairInvLb (fun f => δ f n) FW) (hh : HistTrace h τf) :
+    historyTInterp h n σ tp ∗ modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗
       threadsRun tp Ψ ⊢
-      |={⊤,∅}=> alc iprop(|={∅,⊤}=> runStepPost c h n τf γ tp Ψ Ω) := by
+      |={⊤,∅}=> alc iprop(|={∅,⊤}=> runStepPost c h n τf γ δ tp Ψ Ω) := by
   iintro ⟨HH, HM, HT⟩
   icases persistent_entails_left (historyTInterp_wf h n σ tp) $$ HH with ⟨HH, %⟨hlen, hlast⟩⟩
   have hnow := hh n σ tp hlast
@@ -414,17 +442,17 @@ theorem run_step (c : Nat) {h : List (HistEntry Expr State)} {n : Nat} {σ : Sta
     rw [hnow] at hns
     simp only [Cfg.NotStuck, Classical.not_forall] at hns
     obtain ⟨j, e, he, hst⟩ := hns
-    iapply run_step_stuck hLb ⟨e, he, Language.not_not_suck.mp hst⟩
+    iapply run_step_stuck hLb hFLb ⟨e, he, Language.not_not_suck.mp hst⟩
     iframe HH HM HT
   have hts := (schedule_iff.mp hsch) n (Nat.zero_le n)
   simp only [ThreadSystem.step_def, TraceStep, hnow] at hts
   rcases hts with hs | hd | hst
-  · iapply run_step_step c hcnt hLb hh hlen hnow rfl hns hs
+  · iapply run_step_step c hcnt hδ hLb hFLb hh hlen hnow rfl hns hs
     iframe HH HM HT
-  · iapply run_step_done c hcnt hLb hh hlen hnow rfl hns hd
+  · iapply run_step_done c hcnt hδ hLb hFLb hh hlen hnow rfl hns hd
     iframe HH HM HT
   · obtain ⟨e, he, hst, -⟩ := hst
-    iapply run_step_stuck hLb ⟨e, he, hst⟩
+    iapply run_step_stuck hLb hFLb ⟨e, he, hst⟩
     iframe HH HM HT
 
 end Run

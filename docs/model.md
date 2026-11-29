@@ -19,7 +19,7 @@ step, and the interface.  `docs/activity.md` describes crashed threads from the 
 
 The model `Ω : Obligations` maps each obligation to its state: assigned, with a fuel and an owner
 thread, or discharged.  Every live (assigned) obligation is a node of a forest, given by a parent
-map `Par : OidMap Parent`, where a parent is a thread or an obligation.  `ForestWf Ω tc Par`
+map `Par : OblMap Parent`, where a parent is a thread or an obligation.  `ForestWf Ω tc Par`
 says that the nodes are exactly the live obligations, that a node below a thread is owned by it,
 that a node below an obligation `c` has the owner of `c` and strictly more fuel, and that owners
 are threads of the pool `0, …, tc - 1`.  Fuel decreases strictly towards the roots, so the
@@ -118,7 +118,8 @@ takes to be crashed.  For a crashed thread `i < tc`, the invariant holds its nod
 `OForest.crashedInv crashed i`.  As the children fragment is exclusive,
 nobody can then add a child below `i`, and as its children are empty, `i` owns no obligation
 (`oforest_crashed_owned`, `Th.crashed_modelInterp_not_owner`).  Its bill can be emptied against
-those children (`oforest_bill_crashed`), so its step pays for nothing (`mprog_step_crashed`).
+those children (`oforest_bill_crashed`), so its step pays for nothing
+(`OPreds.mprog_step_crashed`; in the interface `step_progress_crashed`).
 
 A new thread comes with an empty bill, and its node goes to the user if it is not crashed and
 to the invariant otherwise (`oforest_alloc_thread`, `oforest_alloc_threads`).
@@ -133,35 +134,41 @@ configuration (`docs/activity.md`, §4).
 
 ## 5. The model update and the two rounds of a step
 
-The model interpretation `modelInterp h i Ω W n tc crashed` is the history of the model (`i + 1`
-events ending at `(n, Ω)`), the obligations `Ω` (`osat`), the forest at the view `tc`,
-`crashed`, and the witnesses `W` with their invariant.  The position `n` is the step index of
-the run: the physical round moves it from `n₁` to `n₂`, and the model updates in between keep
-it.
+The model interpretation `modelInterp h i Ω W FW n tc crashed` is the history of the model
+(`i + 1` events ending at `(n, Ω)`), the obligations `Ω` (`osat`), the forest at the view `tc`,
+`crashed`, the witnesses `W` with their invariant, and the fairness witnesses `FW` (`ofair`;
+`docs/fairness.md`, §3).
+The position `n` is the step index of the run: the physical round moves it from `n₁` to `n₂`, and
+the model updates in between keep it.
 
 The model update `mupd n P` (`|=[n]=>m P`) is the least fixpoint of `mupdPre n`: either `P` holds
 now, or the prover plays one round and the update continues.  In a round, given the model at any
-view, the prover changes the obligations by `Obligations.StayOrStep`; then, for every choice of
-witnesses that the environment may make, it returns the model at the same position and view, the
-history extended by `(n, Ω₂)`.  Being a least fixpoint, an update plays finitely many rounds
-(`mupd_ind`, `mupd_ind_strong`).  A round takes the model at any view and gives it back at the same
-one, so model updates neither read nor change the view and carry only the position.  The operations
-of the forest are rounds built from templates: `mupd_noDischarge_step` (a round without discharge,
-after which the environment's witnesses satisfy `Witnesses.NoDischarge`), `mupd_model_round`,
-`mupd_ghost_round` and `mupd_read`.
+view, the prover changes the obligations by `Obligations.StayOrStep` and names fresh ids `new`
+for new fairness witnesses; then, for every choice of witnesses, and of fairness witnesses that
+add `new` to the old ones (`FairWitnesses.Extends`), that the environment may make, it returns
+the model at the same position and view, the history extended by `(n, Ω₂)`.  Being a least
+fixpoint, an update plays finitely many rounds (`mupd_ind`, `mupd_ind_strong`).  A round takes the
+model at any view and gives it back at the same one, so model updates neither read nor change the
+view and carry only the position.  The operations of the forest are rounds built from templates:
+`mupd_noDischarge_step` (a round without discharge, after which the environment's witnesses
+satisfy `Witnesses.NoDischarge`), `mupd_model_round`, `mupd_ghost_round` and `mupd_read`.
 
 Adequacy runs an update against the model with `modelInterp_mupd_steps`: the rounds compose into
 `Obligations.le`, and the environment can always choose witnesses that keep a lower bound `γ`,
-strictly monotone and below `fairMeasureUb` (`owitInv_exists_witnesses`).
+strictly monotone and below `fairMeasureUb` (`owitInv_exists_witnesses`), and fairness witnesses
+that keep a lower bound `δ` (`FairInvLb.exists_extends`).
 
 The two rounds of a physical step alone read or change the view:
 
-- the progress round `mprog n tc crashed i P` of the scheduled thread `i`: every obligation of `i`
-  and every assigned witness progress strictly, the witnesses being the environment's choice.
-  `mprog_step_kids` plays it with one unit of fuel of each obligation of the bill:
-  `oforest_step` gives a unit to every obligation of `i` (§1), `osat_progress_owner` makes them
-  progress while keeping the owners (§8), and every assigned witness gets a positive credit
-  (`owit_progress`);
+- the progress round `mprog n tc crashed mv i P` of the scheduled thread `i`, at the moves `mv`
+  of the assumptions: every obligation of `i` and every assigned witness progress strictly, and
+  every fairness witness moves by `mv` (`FairWitnesses.Move`), the witnesses being the
+  environment's choice (`mprog_run` runs it against the model).  `mprog_step_kids` plays it with
+  one unit of fuel of each obligation of the bill and the counts of the assumptions that `mv`
+  grants: `oforest_step` gives a unit to every obligation of `i` (§1), `osat_progress_owner`
+  makes them progress while keeping the owners (§8), every assigned witness gets a positive
+  credit (`owit_progress`), and `ofair_move` counts the grants and gives every fairness witness
+  its outcome;
 - the physical round `mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P`, in three stages: the model moves
   to the position `n₂` and the thread count `tc₂` at the crash map `crashed₁`, the forked
   threads getting their pieces (`mphys_forks`); under the step's later credits, a model update
@@ -184,7 +191,7 @@ it in a ghost round, and the interface gives it as an existential rank (`Obl.kid
 
 Given a rank, `Obl.discharge_forest_of_rank` proceeds by well-founded induction on `S`.  A
 nonempty `S` closed under children has an obligation without children, one of largest rank
-(`Oids.exists_leaf`).  It is discharged below its parent, a root or an obligation of `S`
+(`OblIds.exists_leaf`).  It is discharged below its parent, a root or an obligation of `S`
 (`Obl.discharge_leaf_roots`, `Obl.discharge_leaf`), every other children set loses it
 (`Par.kids_diff_discharged`), and the induction goes on with the rest of `S`.  The forms for one
 root, for every obligation below the roots, and for thread roots are `Obl.discharge_forest_single`,
@@ -194,7 +201,8 @@ root, for every obligation below the roots, and for thread roots are `Obl.discha
 
 `ProgramLogic/OblForest.lean` defines each predicate of the logic (`Par.kids`, `Th.active`,
 `Th.carriers`, `Th.done`, `Obl.assigned`, `Obl.discharged`, `Obl.fuel`, `Obl.inv`, `Wit.layer`,
-`Wit.cred`, `Wit.fuels`) and each modality (`mupdBase`, written `|=[n]=>m`; `mprog`; `mphys`) as
+`Wit.cred`, `Wit.fuels`, `Fair.counts`, `Fair.count`, `Fair.granted`, `Fair.wit`, `Fair.cred`,
+`Fair.fuels`) and each modality (`mupdBase`, written `|=[n]=>m`; `mprog`; `mphys`) as
 an `@[irreducible]` definition over the model, with a private unfolding lemma used only in that
 file.  Its rules are proved from the model's lemmas through the unfoldings.  Nothing else unfolds
 the predicates: the program logic, the temporal formulas and the examples use only the rules, so
@@ -208,7 +216,7 @@ operations are proved as base model updates at every position and lifted by `mup
 
 The last sections of the interface state what adequacy reads of the model, in terms of
 `Model.modelInterp`: the predicates of new threads (`Th.alloc_threads`), the runs of the
-modalities (`mupdBase_modelInterp_steps`, `mprog_modelInterp`, `mphys_modelInterp_run`,
+modalities (`mupdBase_modelInterp_steps`, `mprog_modelInterp_run`, `mphys_modelInterp_run`,
 `mupd_modelInterp_steps`), and the facts that the obligations of the predicates are in the model
 and that terminated and crashed threads own none.
 
@@ -236,7 +244,7 @@ and that terminated and crashed threads own none.
   `ℓ1 == ℓ2`; `Obl.fuel_eq_of_rep` takes one layer.  Without the equality it would be unsound:
   `rep ℓ 1 = rep ℓ' 1`, while the model fuels differ by the `▽` of the encoding, and
   `Obl.fuel_extend` with `Obl.fuel_add` would duplicate fuel.
-- **Finite maps and sets.**  The union of `OidMap = Std.ExtTreeMap` takes the values of its right
+- **Finite maps and sets.**  The union of `OblMap = Std.ExtTreeMap` takes the values of its right
   argument, so Rocq's `G ∪ F` is `F ∪ G` here (`Wit.fuels_add_map_gen`, `embedFuels_add_map`).
   Rocq's `{[k]} ∪ K` and `K ∖ {[k]}` are `K.insert k` and `K.erase k`; sets moved at once use
   `∪` and `\`.

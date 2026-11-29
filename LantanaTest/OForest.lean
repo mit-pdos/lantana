@@ -12,7 +12,7 @@ state of obligations (slots 0 to 3, as in `LantanaTest.OSat`) and of the forest:
 instances (the universe check), the allocation of `osat` and `oforest`, and the life of a thread
 with one obligation below it: allocation, a step of the thread, discharge, termination.
 
-Universes: the children, status and bill maps hold `Type` values (`Oids`, `ThreadStatus`), so
+Universes: the children, status and bill maps hold `Type` values (`OblIds`, `ThreadStatus`), so
 their slots are `ULiftOF` of `constOF` of the camera (`ElemG.ofEqLift`), as for the state map. -/
 
 namespace LantanaTest.OForest
@@ -22,13 +22,13 @@ open Ordinals Ordinal Lantana Lantana.Model
 
 noncomputable def TestGF : BundledGFunctors.{0} := fun n =>
   match n with
-  | 0 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO Bool)) OidMap))⟩
-  | 1 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO OblNames)) OidMap))⟩
+  | 0 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO Bool)) OblMap))⟩
+  | 1 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO OblNames)) OblMap))⟩
   | 2 => ⟨ULiftOF.{4} (constOFP (Agree (DiscreteO Fuel)))⟩
   | 3 => ⟨ULiftOF.{4} (constOFP (Bank Fuel))⟩
-  | 4 => ⟨ULiftOF (constOF (HeapView Parent (Agree (DiscreteO Oids)) ParentMap))⟩
+  | 4 => ⟨ULiftOF (constOF (HeapView Parent (Agree (DiscreteO OblIds)) ParentMap))⟩
   | 5 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO ThreadStatus)) ThreadMap))⟩
-  | 6 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO Oids)) ThreadMap))⟩
+  | 6 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO OblIds)) ThreadMap))⟩
   | _ => ⟨constOFU Unit⟩
 
 noncomputable instance : OSatGpreS TestGF where
@@ -81,9 +81,9 @@ example (Ω : Obligations) (tc : Nat) (hcr : ¬crashed tc) :
   iintro ⟨Hs, Hf⟩
   imod oforest_alloc_thread Ω tc $$ Hf with ⟨Hf, Hn, HB⟩
   icases Hn $$ %hcr with ⟨-, Hk⟩
-  imod osat_alloc_obl_assigned (Obligations.get?_fresh Ω) (1 : Ordinal.{1}) tc $$ Hs
+  imod osat_alloc_obl_assigned (NatMap.get?_fresh Ω) (1 : Ordinal.{1}) tc $$ Hs
     with ⟨Hs, #Hb, -, -, -, -⟩
-  imod oforest_alloc_obl (p := .thread tc) (Obligations.get?_fresh Ω) rfl Ordinal.le_rfl ∅
+  imod oforest_alloc_obl (p := .thread tc) (NatMap.get?_fresh Ω) rfl Ordinal.le_rfl ∅
     $$ [$Hf $Hk $HB $Hb //] with ⟨Hf, -, Hk, HB, Hkk⟩
   imodintro
   iframe
@@ -95,24 +95,24 @@ example (Ω : Obligations) (tc : Nat) (hcr : ¬crashed tc) :
     osat Ω ∗ oforest Ω tc crashed ⊢@{IProp TestGF} |==> ∃ Ω', osat Ω' ∗
       oforest Ω' (tc + 1) crashed ∗
       OForest.done tc := by
-  have hsing : ({Ω.fresh} ∪ ∅ : Oids) = {Ω.fresh} :=
+  have hsing : ({Ω.fresh} ∪ ∅ : OblIds) = {Ω.fresh} :=
     LawfulSet.ext fun x => by
       rw [LawfulSet.mem_union]
       exact ⟨fun h => h.resolve_right LawfulSet.mem_empty, .inl⟩
-  have hset : (({Ω.fresh} : Oids) \ {Ω.fresh}) = ∅ :=
+  have hset : (({Ω.fresh} : OblIds) \ {Ω.fresh}) = ∅ :=
     LawfulSet.ext fun x => by
       rw [LawfulSet.mem_diff]
       exact ⟨fun h => (h.2 h.1).elim, fun h => (LawfulSet.mem_empty h).elim⟩
-  have hk : Ω.fresh ∈ ({Ω.fresh} : Oids) := LawfulSet.mem_singleton.2 rfl
+  have hk : Ω.fresh ∈ ({Ω.fresh} : OblIds) := LawfulSet.mem_singleton.2 rfl
   iintro ⟨Hs, Hf⟩
   imod oforest_alloc_thread Ω tc $$ Hf with ⟨Hf, Hn, HB⟩
   icases Hn $$ %hcr with ⟨He, Hk⟩
-  imod osat_alloc_obl_assigned (Obligations.get?_fresh Ω) (1 : Ordinal.{1}) tc $$ Hs
+  imod osat_alloc_obl_assigned (NatMap.get?_fresh Ω) (1 : Ordinal.{1}) tc $$ Hs
     with ⟨Hs, #Hb, -, Ha, Hu, -⟩
-  imod oforest_alloc_obl (p := .thread tc) (Obligations.get?_fresh Ω) rfl Ordinal.le_rfl ∅
+  imod oforest_alloc_obl (p := .thread tc) (NatMap.get?_fresh Ω) rfl Ordinal.le_rfl ∅
     $$ [$Hf $Hk $HB $Hb //] with ⟨Hf, -, Hk, HB, Hkk⟩
   rw [hsing]
-  ihave Hus : [∗set] x ∈ ({Ω.fresh} : Oids), ∃ c, ⌜0 < c⌝ ∗ OSat.fuel x c $$ [Hu]
+  ihave Hus : [∗set] x ∈ ({Ω.fresh} : OblIds), ∃ c, ⌜0 < c⌝ ∗ OSat.fuel x c $$ [Hu]
   · iapply BigSepS.bigSepS_singleton.mpr
     iexists 1
     iframe Hu
@@ -128,7 +128,7 @@ example (Ω : Obligations) (tc : Nat) (hcr : ¬crashed tc) :
   iframe
 
 /-- A terminated thread owns no obligation. -/
-example (Ω : Obligations) (tc : Nat) (k : Oid) (a : Fuel) (hk : get? Ω k = some (.assigned a 0)) :
+example (Ω : Obligations) (tc : Nat) (k : OblId) (a : Fuel) (hk : get? Ω k = some (.assigned a 0)) :
     oforest Ω tc crashed ∗ OForest.done 0 ⊢@{IProp TestGF} False :=
   oforest_assigned_done_false hk
 

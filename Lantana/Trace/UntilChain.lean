@@ -14,7 +14,7 @@ link of the chain, whose ordinal is smaller, so every chain is finite. It is def
 well-founded recursion on the ordinal (`WellFounded.fix` on `Fuel`), so a chain is a plain
 `IProp`, with no guarded fixpoint; its unfolding is `WellFounded.fix_eq`, so Rocq's proof
 irrelevance of the accessibility argument is not needed. `untilChainLog` keeps the discharged
-links of a chain in a monotone ghost log (`uchainAuth`, `uchainPin`) over `Oid × Fuel`, which
+links of a chain in a monotone ghost log (`uchainAuth`, `uchainPin`) over `OblId × Fuel`, which
 lives in `Type 2`: the log uses Lantana's universe-polymorphic `MonoListPG`. This is a
 definitions file; the rules live with the clients.
 -/
@@ -31,14 +31,14 @@ open Lantana.Model
 
 /-- The ordinals of a log increase along it. -/
 @[lantana_alias uchain_log_wf]
-def UchainLogWf (l : List (Oid × Fuel)) : Prop :=
-  ∀ (i : Nat) (e₁ e₂ : Oid × Fuel), l[i]? = some e₁ → l[i + 1]? = some e₂ → e₁.2 < e₂.2
+def UchainLogWf (l : List (OblId × Fuel)) : Prop :=
+  ∀ (i : Nat) (e₁ e₂ : OblId × Fuel), l[i]? = some e₁ → l[i + 1]? = some e₂ → e₁.2 < e₂.2
 
 section LogWf
-variable {l l₁ l₂ : List (Oid × Fuel)}
+variable {l l₁ l₂ : List (OblId × Fuel)}
 
 @[lantana_alias uchain_log_wf_lookup_1]
-theorem uchainLogWf_fuel_lt_of_lt (hl : UchainLogWf l) {i j : Nat} {e₁ e₂ : Oid × Fuel}
+theorem uchainLogWf_fuel_lt_of_lt (hl : UchainLogWf l) {i j : Nat} {e₁ e₂ : OblId × Fuel}
     (h₁ : l[i]? = some e₁) (h₂ : l[j]? = some e₂) (hij : i < j) : e₁.2 < e₂.2 := by
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_lt hij
   induction d generalizing e₂ with
@@ -54,9 +54,9 @@ theorem uchainLogWf_fuel_lt_of_lt (hl : UchainLogWf l) {i j : Nat} {e₁ e₂ : 
     exact Ordinals.Ordinal.lt_trans (ih he (by omega)) (hl _ e e₂ he h₂')
 
 @[lantana_alias uchain_log_wf_cons]
-theorem uchainLogWf_cons (e : Oid × Fuel) (l : List (Oid × Fuel)) :
+theorem uchainLogWf_cons (e : OblId × Fuel) (l : List (OblId × Fuel)) :
     UchainLogWf (e :: l) ↔
-      UchainLogWf l ∧ ∀ (i : Nat) (a : Oid × Fuel), l[i]? = some a → e.2 < a.2 := by
+      UchainLogWf l ∧ ∀ (i : Nat) (a : OblId × Fuel), l[i]? = some a → e.2 < a.2 := by
   constructor
   · intro h
     refine ⟨fun i e₁ e₂ h₁ h₂ => h (i + 1) e₁ e₂ (by simpa using h₁) (by simpa using h₂),
@@ -72,9 +72,9 @@ theorem uchainLogWf_cons (e : Oid × Fuel) (l : List (Oid × Fuel)) :
     | succ i => exact hl i e₁ e₂ (by simpa using h₁) (by simpa using h₂)
 
 @[lantana_alias uchain_log_wf_app]
-theorem uchainLogWf_app (l₁ l₂ : List (Oid × Fuel)) :
+theorem uchainLogWf_app (l₁ l₂ : List (OblId × Fuel)) :
     (UchainLogWf l₁ ∧ UchainLogWf l₂ ∧
-      ∀ (i : Nat) (e a : Oid × Fuel), l₁[i]? = some e → l₂.head? = some a → e.2 < a.2) ↔
+      ∀ (i : Nat) (e a : OblId × Fuel), l₁[i]? = some e → l₂.head? = some a → e.2 < a.2) ↔
       UchainLogWf (l₁ ++ l₂) := by
   constructor
   · rintro ⟨h₁, h₂, h₁₂⟩ i e₁ e₂ he₁ he₂
@@ -108,7 +108,7 @@ theorem uchainLogWf_app (l₁ l₂ : List (Oid × Fuel)) :
         exact ha
 
 @[lantana_alias uchain_log_wf_lookup_2]
-theorem uchainLogWf_lt_of_fuel_lt (hl : UchainLogWf l) {i j : Nat} {e₁ e₂ : Oid × Fuel}
+theorem uchainLogWf_lt_of_fuel_lt (hl : UchainLogWf l) {i j : Nat} {e₁ e₂ : OblId × Fuel}
     (h₁ : l[i]? = some e₁) (h₂ : l[j]? = some e₂) (hlt : e₁.2 < e₂.2) : i < j := by
   rcases Nat.lt_or_ge i j with hij | hji
   · exact hij
@@ -126,7 +126,7 @@ end LogWf
 /-- The world's ghost state for chain logs (Rocq `uchainGS.uchainGpreS`). -/
 @[lantana_alias uchainGS.uchainGpreS]
 class UchainGpreS (GF : BundledGFunctors) where
-  [logG : MonoListPG GF (Oid × Fuel)]
+  [logG : MonoListPG GF (OblId × Fuel)]
 
 attribute [reducible, instance] UchainGpreS.logG
 attribute [lantana_alias uchainGS.uchainGpreS_log] UchainGpreS.logG
@@ -150,11 +150,11 @@ variable {GF : BundledGFunctors} [UchainGS GF]
 
 /-- The authoritative log, with the fraction `q` (sealed). -/
 @[lantana_alias uchain_auth, irreducible]
-def uchainAuth (q : Qp) (l : List (Oid × Fuel)) : IProp GF :=
+def uchainAuth (q : Qp) (l : List (OblId × Fuel)) : IProp GF :=
   iprop(⌜UchainLogWf l⌝ ∗ MonoListP.authOwn (UchainGS.logName GF) (.own q) l)
 
 @[lantana_alias uchain_auth_unseal]
-theorem uchainAuth_unfold (q : Qp) (l : List (Oid × Fuel)) :
+theorem uchainAuth_unfold (q : Qp) (l : List (OblId × Fuel)) :
     uchainAuth (GF := GF) q l =
       iprop(⌜UchainLogWf l⌝ ∗ MonoListP.authOwn (UchainGS.logName GF) (.own q) l) := by
   unfold uchainAuth; rfl
@@ -164,14 +164,15 @@ theorem uchainAuth_unfold (q : Qp) (l : List (Oid × Fuel)) :
 
 /-- The log ends, at some point, with the entry `e` (sealed). -/
 @[lantana_alias uchain_pin, irreducible]
-def uchainPin (e : Oid × Fuel) : IProp GF :=
-  iprop(∃ l : List (Oid × Fuel), ⌜l.getLast? = some e ∧ UchainLogWf l⌝ ∧
+def uchainPin (e : OblId × Fuel) : IProp GF :=
+  iprop(∃ l : List (OblId × Fuel), ⌜l.getLast? = some e ∧ UchainLogWf l⌝ ∧
     MonoListP.lbOwn (UchainGS.logName GF) l)
 
 @[lantana_alias uchain_pin_unseal]
-theorem uchainPin_unfold (e : Oid × Fuel) :
-    uchainPin (GF := GF) e = iprop(∃ l : List (Oid × Fuel), ⌜l.getLast? = some e ∧ UchainLogWf l⌝ ∧
-      MonoListP.lbOwn (UchainGS.logName GF) l) := by
+theorem uchainPin_unfold (e : OblId × Fuel) :
+    uchainPin (GF := GF) e =
+      iprop(∃ l : List (OblId × Fuel), ⌜l.getLast? = some e ∧ UchainLogWf l⌝ ∧
+        MonoListP.lbOwn (UchainGS.logName GF) l) := by
   unfold uchainPin; rfl
 
 #lantana_ignore uchain_pin_def "`uchainPin`, irreducible."
@@ -183,25 +184,25 @@ end Log
 
 section Chain
 variable {Expr State Obs Val : Type} {GF : BundledGFunctors} [Language Expr State Obs Val]
-variable [Crash Expr State Obs Val] [ModelGS GF] [TemporalGS Expr State GF]
-  [StateInterp Expr State GF]
+variable [Crash Expr State Obs Val] {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF]
+  [StateInterp Expr State GF] [Fairness.Assumptions Idx Expr State]
 
 /-- `untilIChain N k o P Q`: `P` until `Q` or until a next link `untilIChain N k' o' P Q` with
 `o' < o`, on the obligation `k` (half of the until). By well-founded recursion on `o`. -/
 @[lantana_alias untilI_chain]
-def untilIChain (N : Namespace) (k : Oid) (o : Fuel) (P Q : IProp GF) : IProp GF :=
-  Ordinals.Ordinal.lt_wf.fix (C := fun _ => Oid → IProp GF)
+def untilIChain (N : Namespace) (k : OblId) (o : Fuel) (P Q : IProp GF) : IProp GF :=
+  Ordinals.Ordinal.lt_wf.fix (C := fun _ => OblId → IProp GF)
     (fun o rec k => untilI (Expr := Expr) (State := State) N k (1 : Qp).half P
-      iprop(Q ∨ ∃ (k' : Oid) (o' : Fuel) (h : o' < o), rec o' h k')) o k
+      iprop(Q ∨ ∃ (k' : OblId) (o' : Fuel) (h : o' < o), rec o' h k')) o k
 
 #lantana_ignore untilI_chain_rec "`untilIChain`, by `WellFounded.fix`."
 #lantana_ignore untilI_chain_rec_proof_irrelevance "`untilIChain` is defined by `WellFounded.fix`."
 
 @[lantana_alias untilI_chain_unfold]
-theorem untilIChain_unfold (N : Namespace) (k : Oid) (o : Fuel) (P Q : IProp GF) :
+theorem untilIChain_unfold (N : Namespace) (k : OblId) (o : Fuel) (P Q : IProp GF) :
     untilIChain (Expr := Expr) (State := State) N k o P Q =
       untilI (Expr := Expr) (State := State) N k (1 : Qp).half P
-        iprop(Q ∨ ∃ (k' : Oid) (o' : Fuel) (_ : o' < o),
+        iprop(Q ∨ ∃ (k' : OblId) (o' : Fuel) (_ : o' < o),
           untilIChain (Expr := Expr) (State := State) N k' o' P Q) := by
   unfold untilIChain
   rw [WellFounded.fix_eq]
@@ -211,7 +212,7 @@ layer `0`, the current link `(k, o)`, and either the chain from it or, once it i
 discharged, `R` (sealed, Rocq `locked`). -/
 @[lantana_alias until_chain_log, irreducible]
 def untilChainLog [UchainGS GF] (N : Namespace) (P Q R : IProp GF) : IProp GF :=
-  iprop(∃ (l : List (Oid × Fuel)) (k : Oid) (o : Fuel),
+  iprop(∃ (l : List (OblId × Fuel)) (k : OblId) (o : Fuel),
     ⌜∃ m : Measure, o ≤ Measure.rep 0 m⌝ ∗ uchainAuth (1 : Qp).half (l ++ [(k, o)]) ∗
     ([∗list] ko ∈ l, Obl.discharged ko.1 ∗ ⌜∃ m : Measure, ko.2 ≤ Measure.rep 0 m⌝) ∗
     (untilIChain (Expr := Expr) (State := State) N k o P Q ∨
@@ -219,7 +220,7 @@ def untilChainLog [UchainGS GF] (N : Namespace) (P Q R : IProp GF) : IProp GF :=
 
 theorem untilChainLog_unfold [UchainGS GF] (N : Namespace) (P Q R : IProp GF) :
     untilChainLog (Expr := Expr) (State := State) N P Q R =
-      iprop(∃ (l : List (Oid × Fuel)) (k : Oid) (o : Fuel),
+      iprop(∃ (l : List (OblId × Fuel)) (k : OblId) (o : Fuel),
         ⌜∃ m : Measure, o ≤ Measure.rep 0 m⌝ ∗ uchainAuth (1 : Qp).half (l ++ [(k, o)]) ∗
         ([∗list] ko ∈ l, Obl.discharged ko.1 ∗ ⌜∃ m : Measure, ko.2 ≤ Measure.rep 0 m⌝) ∗
         (untilIChain (Expr := Expr) (State := State) N k o P Q ∨

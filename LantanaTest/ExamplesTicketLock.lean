@@ -34,7 +34,7 @@ abbrev ghostVarFContractive (A : Type) : RFunctorContractive (GhostVarF A) :=
 noncomputable def TLGF : BundledGFunctors.{0} := fun n =>
   match n with
   | 0 => ⟨ULiftOF.{4} (constOFP (HeapView Int (Agree (DiscreteO TicketInfo)) TMap))⟩
-  | 1 => { F := ULiftOF (constOF (HeapView Int (Agree (DiscreteO (Option Oid))) TMap))
+  | 1 => { F := ULiftOF (constOF (HeapView Int (Agree (DiscreteO (Option OblId))) TMap))
            contractive := @ULiftOF.instRFunctorContractive _ OFunctor.constOF_RFunctorContractive }
   | 2 => { F := ULiftOF (GhostVarF Int)
            contractive := @ULiftOF.instRFunctorContractive _ (ghostVarFContractive Int) }
@@ -46,7 +46,7 @@ noncomputable def TLGF : BundledGFunctors.{0} := fun n =>
 noncomputable instance : TicketLockG TLGF where
   ticketG := ⟨(ElemG.ofEq 0 (by unfold TLGF; rfl) : ElemG TLGF (ULiftOF.{4}
     (constOFP (HeapView Int (Agree (DiscreteO TicketInfo)) TMap)))).ofLift⟩
-  oblG := ⟨@ElemG.ofEqLift TLGF (constOF (HeapView Int (Agree (DiscreteO (Option Oid))) TMap))
+  oblG := ⟨@ElemG.ofEqLift TLGF (constOF (HeapView Int (Agree (DiscreteO (Option OblId))) TMap))
     OFunctor.constOF_RFunctorContractive _ 1 (by unfold TLGF; rfl)⟩
   tokenG := { elemG :=
     @ElemG.ofEqLift _ (GhostVarF Int) (ghostVarFContractive Int) _ 2 (by unfold TLGF; rfl) }

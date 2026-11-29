@@ -46,8 +46,9 @@ open scoped Lantana.TrSpec Lantana.TrProp
 universe u
 
 variable {Expr State Obs Val : Type} {GF : BundledGFunctors} [Language Expr State Obs Val]
-variable [Crash Expr State Obs Val] [instM : ModelGS GF] [instT : TemporalGS Expr State GF]
-  [StateInterp Expr State GF]
+variable [Crash Expr State Obs Val] {Idx : Type} [instM : ModelGS Idx GF]
+  [instT : TemporalGS Expr State GF] [StateInterp Expr State GF]
+  [Fairness.Assumptions Idx Expr State]
 
 #lantana_ignore trSpec_inferred "`trSpecOf`."
 #lantana_ignore trSpec_of "A tactic; `trSpecOf P` reduces to the inferred specification."
@@ -75,8 +76,8 @@ theorem guar_exists_ghost_sort {X : Sort u} (P : X → IProp GF) (G : TrSpec Exp
   iintro #HG
   iapply guar_intro
   imodintro
-  iintro %h %n %σ %tp %m %i %Ω %W %tc %crashed ⟨HI, MI, %x, HP⟩
-  iapply guar_elim (P x) G h n σ tp m i Ω W tc crashed $$ HG
+  iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, MI, %x, HP⟩
+  iapply guar_elim (P x) G h n σ tp m i Ω W FW tc crashed $$ HG
   iframe
 
 /-- How an existential over a family of guarantees is guaranteed, when inferring. -/
@@ -129,7 +130,7 @@ end Exist
 /-! ## Inference: the remaining connectives and the temporal formulas -/
 
 section Infer
-variable {N : Namespace} {k : Oid} {q : Qp} {P Q : IProp GF}
+variable {N : Namespace} {k : OblId} {q : Qp} {P Q : IProp GF}
 
 instance guarOf_imp (φ : Prop) (G : TrSpec Expr State GF) [GuarOf P G] :
     GuarOf iprop(⌜φ⌝ → P) (⌜φ⌝ₛ →ₛ G) :=
@@ -189,7 +190,7 @@ The instances follow the shape of the target; the fallback is inference
 (`intoGuar_of_guarOf`). -/
 
 section Check
-variable {N : Namespace} {k : Oid} {q : Qp} {P Q : IProp GF}
+variable {N : Namespace} {k : OblId} {q : Qp} {P Q : IProp GF}
 
 /-- The canonical specification is always guaranteed. -/
 instance intoGuar_canon : IntoGuar P (TrSpec.canon (Expr := Expr) (State := State) P) :=
@@ -355,7 +356,7 @@ end Read
 namespace GuaranteeInfer
 
 section Examples
-variable {E : CoPset} {N N₁ N₂ : Namespace} {k : Oid}
+variable {E : CoPset} {N N₁ N₂ : Namespace} {k : OblId}
 
 /-- Ghost quantification over iProp, scoping over two temporal operators. -/
 @[lantana_alias ex_iprop]
@@ -391,7 +392,7 @@ theorem example_visible_inferred (f : Nat → Prop) :
 
 /-- The inferred trace specification as a closed term. -/
 @[lantana_alias ex_trSpec_of]
-def exampleTrSpecOf (N₁ N₂ : Namespace) (k : Oid) : TrSpec Expr State GF :=
+def exampleTrSpecOf (N₁ N₂ : Namespace) (k : OblId) : TrSpec Expr State GF :=
   trSpecOf iprop(∃ Ψ : IProp GF, alwaysI (Expr := Expr) (State := State) N₁ Ψ ∗
     finallyI (Expr := Expr) (State := State) N₂ k 1 Ψ)
 
@@ -405,8 +406,9 @@ theorem exampleTrSpecOf_eq :
 formula in the form the adequacy takes: a formula, its guarantee, and the formula back. The
 bill of `p` becomes its children. -/
 @[lantana_alias ex_until_done_export]
-theorem example_until_done_export (p : Parent) (K B : Oids) (ℓ : Layer) (μ : Measure) (Q : IProp GF)
-    (φ : State → ThreadPool Expr → Prop) [StateFact Q φ] (G₁ : TrSpec Expr State GF) :
+theorem example_until_done_export (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure)
+    (Q : IProp GF) (φ : State → ThreadPool Expr → Prop) [StateFact Q φ]
+    (G₁ : TrSpec Expr State GF) :
     Par.le (GF := GF) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗ Q -∗
       |={E}=>m Par.kids p K ∗ Par.bill p K ∗
         ∃ P : IProp GF, (P ⊨ₜ (G₁ Uₛ TrSpec.state φ)) ∗ P ∗ (P -∗ Q) := by
@@ -440,7 +442,7 @@ theorem example_until_done_export (p : Parent) (K B : Oids) (ℓ : Layer) (μ : 
 
 /-- A strong until, once discharged, is a done until with the same guarantee. -/
 @[lantana_alias ex_until_discharged]
-theorem example_until_discharged (p : Parent) (K : Oids) (Q : IProp GF)
+theorem example_until_discharged (p : Parent) (K : OblIds) (Q : IProp GF)
     (φ : State → ThreadPool Expr → Prop) [StateFact Q φ] (P : IProp GF) (hN : ↑N ⊆ E)
     (hk : k ∈ K) :
     £ₙ 1 ⊢ untilI (Expr := Expr) (State := State) N k 1 P Q -∗ Par.kids p K -∗ oblKids k ∅ -∗
@@ -462,7 +464,7 @@ theorem example_until_discharged (p : Parent) (K : Oids) (Q : IProp GF)
 
 /-- The inferred specification of a done until is the finally of its right formula. -/
 @[lantana_alias ex_trSpec_of_done]
-def exampleTrSpecOfDone (k : Oid) (Q : IProp GF) (φ : State → ThreadPool Expr → Prop)
+def exampleTrSpecOfDone (k : OblId) (Q : IProp GF) (φ : State → ThreadPool Expr → Prop)
     [StateFact Q φ] : TrSpec Expr State GF :=
   trSpecOf (untilIDone (Expr := Expr) (State := State) k Q)
 
@@ -529,7 +531,7 @@ theorem naive_imp_rule_unsound
   have hF : ∀ G : TrSpec Expr State GF, ⊢ iprop(False) ⊨ₜ G := fun G => by
     iapply guar_intro
     imodintro
-    iintro %h %n %σ %tp %m %i %Ω %W %tc %crashed ⟨-, -, %hf⟩
+    iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨-, -, %hf⟩
     exact hf.elim
   iapply guar_mono (P := iprop(False → False)) $$ []
   · imodintro

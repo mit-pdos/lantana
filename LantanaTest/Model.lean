@@ -32,7 +32,7 @@ example : decide (Witness.CondAssigned 0 .discharged) = false := rfl
 
 /-! Round relations. -/
 
-example (Ω : Obligations) (k : Oid) (hk : get? Ω k = none) :
+example (Ω : Obligations) (k : OblId) (hk : get? Ω k = none) :
     Ω.NoDischarge (insert Ω k (.assigned 1 0)) :=
   Obligations.noDischarge_insert_fresh _ hk
 
@@ -51,7 +51,7 @@ section Forest
 
 def Ω₀ : Obligations := insert (insert ∅ 0 (.assigned 5 0)) 1 (.assigned 7 0)
 
-def par₀ : OidMap Parent := insert (insert ∅ 0 (.thread 0)) 1 (.obl 0)
+def par₀ : OblMap Parent := insert (insert ∅ 0 (.thread 0)) 1 (.obl 0)
 
 example : ForestWf Ω₀ 1 par₀ := by
   have h₀ : ForestWf (insert ∅ 0 (.assigned 5 0)) 1 (insert ∅ 0 (.thread 0)) :=
@@ -61,14 +61,14 @@ example : ForestWf Ω₀ 1 par₀ := by
   · rw [Obligations.fuelOf_eq (get?_insert_eq rfl)]
     exact ofNat_lt_ofNat_iff.mpr (by decide)
 
-example : (1 : Oid) ∈ Forest.kids par₀ (.obl 0) := by
+example : (1 : OblId) ∈ Forest.kids par₀ (.obl 0) := by
   simp [par₀, get?_insert_eq]
 
-example : (1 : Oid) ∈ Forest.subtree par₀ 0 :=
+example : (1 : OblId) ∈ Forest.subtree par₀ 0 :=
   Forest.subtree_closed (get?_insert_eq rfl) (Forest.subtree_root _ _)
 
 /-- Thread `0` owns both nodes. -/
-example : (0 : Oid) ∈ Forest.owned Ω₀ par₀ 0 := by
+example : (0 : OblId) ∈ Forest.owned Ω₀ par₀ 0 := by
   rw [Forest.mem_owned]
   refine ⟨?_, ?_⟩
   · simp [par₀, get?_insert_ne, get?_insert_eq]

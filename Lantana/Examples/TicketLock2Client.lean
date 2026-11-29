@@ -59,7 +59,8 @@ def lockN : Namespace := nroot.@"tl_client_lock"
 /-! ## The specification -/
 
 section Spec
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF] [TicketLock2G GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
+  [FairChoices Idx]
 
 /-- What the main thread commits to: a fair lock exists. -/
 abbrev someFairLock : IProp GF :=
@@ -69,9 +70,9 @@ abbrev someFairLock : IProp GF :=
 obligations live at the layer `aleph`, above the lock's waiting (`acquire` at lock level
 `0`). -/
 @[lantana_alias ticket_lock2_client.TicketLockClient_main_spec]
-theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : Oid),
+theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #()) ∗ thActive i ∗ thKids i {kr, kc} ∗
-          thCarriers i {kr, kc} ∗ ([∗set] g ∈ ({kr, kc} : Oids), Obl.fuel g aleph μ) ∗
+          thCarriers i {kr, kc} ∗ ([∗set] g ∈ ({kr, kc} : OblIds), Obl.fuel g aleph μ) ∗
           ⌜kr ≠ kc⌝ ∗ oblKids kr ∅ ∗ oblKids kc ∅ ∗ finallyI returnN kr 1 (exits v42 @ i) ∗
           finallyI lockN kc 1 someFairLock }}}
         hl(v(&main) #()) @ i
@@ -108,16 +109,16 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : Oid),
   · iexists tl, γ
     iexact Hfl
   imod Th.carriers_erase_discharged ⊤ i _ kc $$ HG Dc with HG
-  have hkc : ∀ z, z ∈ ({kr, kc} : Oids).erase kc ↔ z ∈ ({kr} : Oids) := by
+  have hkc : ∀ z, z ∈ ({kr, kc} : OblIds).erase kc ↔ z ∈ ({kr} : OblIds) := by
     intro z
     simp
     grind
   ihave HG := Th.carriers_congr hkc $$ HG
   ihave HK := Par.kids_congr hkc $$ HK
   ihave HF := Obl.fuels_subset _ (B := {kr}) (fun z hz => by simp_all) $$ HF
-  ihave HFacq := BigSepS.bigSepS_subseteq (Y := ({kr} : Oids)) (fun z hz => by simp_all)
+  ihave HFacq := BigSepS.bigSepS_subseteq (Y := ({kr} : OblIds)) (fun z hz => by simp_all)
     $$ HFacq
-  ihave HFrel := BigSepS.bigSepS_subseteq (Y := ({kr} : Oids)) (fun z hz => by simp_all)
+  ihave HFrel := BigSepS.bigSepS_subseteq (Y := ({kr} : OblIds)) (fun z hz => by simp_all)
     $$ HFrel
   lwp_step HT HG HF
   lwp_step HT HG HF
@@ -142,7 +143,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : Oid),
   lwp_bind hl(v(&TicketLock2.release) v(&tl)) HT
   ihave HFrel := Obl.fuels_init _ _ _ $$ HFrel
   ihave HFrel := Obl.fuels_insert {kr} κu 0 _ $$ Fκur HFrel
-  iapply hrel 0 i (({kr} : Oids).insert κu) tl γ iprop(True) κu _ $$ [HT HK HG HFrel Kκu Htok]
+  iapply hrel 0 i (({kr} : OblIds).insert κu) tl γ iprop(True) κu _ $$ [HT HK HG HFrel Kκu Htok]
   · iframe HT HK HG HFrel Kκu Htok
     isplitr
     · ipureintro
@@ -152,7 +153,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : Oid),
       trivial
     · iexact Hfl
   iintro ⟨HT, -, HK, HG⟩
-  have hκ : ∀ z, z ∈ (({kr} : Oids).insert κu).erase κu ↔ z ∈ ({kr} : Oids) := by
+  have hκ : ∀ z, z ∈ (({kr} : OblIds).insert κu).erase κu ↔ z ∈ ({kr} : OblIds) := by
     intro z
     simp at hκu ⊢
     grind
@@ -183,9 +184,9 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : Oid),
 
 /-- The commitments of the main thread `i` and its resources (Rocq `Φ_P`). -/
 def mainRes (i : ThreadId) (μ : Measure) : IProp GF :=
-  iprop(∃ kr kc : Oid, finallyI returnN kr 1 (exits v42 @ i) ∗ finallyI lockN kc 1 someFairLock ∗
+  iprop(∃ kr kc : OblId, finallyI returnN kr 1 (exits v42 @ i) ∗ finallyI lockN kc 1 someFairLock ∗
     (thKids i {kr, kc} ∗ thCarriers i {kr, kc} ∗ oblKids kr ∅ ∗ oblKids kc ∅ ∗ ⌜kr ≠ kc⌝ ∗
-      [∗set] g ∈ ({kr, kc} : Oids), Obl.fuel g aleph μ))
+      [∗set] g ∈ ({kr, kc} : OblIds), Obl.fuel g aleph μ))
 
 /-- The postcondition of the main thread. -/
 abbrev mainPost : ThreadId → Val → IProp GF := fun _ w => iprop(⌜w = v42⌝)
@@ -216,7 +217,7 @@ theorem main_pre (i : ThreadId) :
   have hne : kr ≠ kc := by
     rintro rfl
     exact hkc Std.ExtTreeSet.mem_insert_self
-  have hG : ∀ z, z ∈ ((∅ : Oids).insert kr).insert kc ↔ z ∈ ({kr, kc} : Oids) := by
+  have hG : ∀ z, z ∈ ((∅ : OblIds).insert kr).insert kc ↔ z ∈ ({kr, kc} : OblIds) := by
     intro z
     simp
     grind
@@ -275,7 +276,7 @@ theorem gMain_external_subset (i : ThreadId) : (gMain (GF := GF) i).external ⊆
   obtain ⟨next, curr, -, hsf⟩ := fairLock_starvationFree (GF := GF) tl _ htl
   exact ⟨hr, m, hm, ⟨next, curr, hsf⟩, hbef⟩
 
-variable [ModelGS GF] [HeapGS GF] [TicketLock2G GF]
+variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF] [FairChoices Idx]
 
 @[lantana_alias ticket_lock2_client.guar_Φ_P]
 theorem guar_mainRes (i : ThreadId) (μ : Measure) :
@@ -314,7 +315,7 @@ theorem ticketLockClient_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavio
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     clientSpec 0 τ := by
   refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 (gMain 0) (clientSpec 0)
-    (gMain_external_subset 0) τ hbeh hfair hpos hinit ?_
+    (gMain_external_subset 0) τ hbeh hfair (Fairness.Assumptions.hold_empty τ) hpos hinit ?_
   intro _ _
   refine ⟨2, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
@@ -323,7 +324,7 @@ theorem ticketLockClient_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavio
   iexists instStateInterp, (fun _ _ => iprop(True)), mainPost
   isplitl [Hσ]
   · iexact Hσ
-  iintro Hc HG
+  iintro Hc HG -
   ihave HG := init_threads σ0 tp0 $$ HG
   rw [show List.range (List.length tp0) = [0] from rfl]
   icases BigSepL.bigSepL_singleton.mp $$ HG with ⟨HA, HG, HB⟩
@@ -346,7 +347,8 @@ stuck, and once the main thread has returned, its value is `42`. -/
 theorem ticketLockClient_safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     safetyIris 0 (fun _ w => w = v42) τ := by
-  refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 0 _ τ hbeh hfair hpos hinit (by decide) ?_
+  refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 0 _ τ hbeh hfair
+    (Fairness.Assumptions.hold_empty τ) hpos hinit (by decide) ?_
   intro _ _
   refine ⟨2, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
@@ -358,7 +360,7 @@ theorem ticketLockClient_safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : is
     exact fun _ => .rfl
   isplitl [Hσ]
   · iexact Hσ
-  iintro Hc HG
+  iintro Hc HG -
   ihave HG := init_threads σ0 tp0 $$ HG
   rw [show List.range (List.length tp0) = [0] from rfl]
   icases BigSepL.bigSepL_singleton.mp $$ HG with ⟨HA, HG, HB⟩

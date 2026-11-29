@@ -75,10 +75,12 @@ def init : Val := hl_val(λ _, let q := v(&Queue.init) #(); fork(v(&worker) q); 
 /-! ## The task queue -/
 
 section Defs
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF] [TicketLockG GF] [QueueG GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+  [FairChoices Idx]
+  [QueueG GF]
 
 /-- The elements of a task queue: tasks `(f, a)` below the layer `ℓ`. -/
-abbrev taskElem (ℓ : Layer) (v : Val) (B : Oids) : IProp GF :=
+abbrev taskElem (ℓ : Layer) (v : Val) (B : OblIds) : IProp GF :=
   iprop(∃ f a : Val, ⌜v = hl_val((&f, &a))⌝ ∗ isTask ℓ f a B)
 
 /-- A task queue: a queue of tasks below its layer `ℓ` (Rocq `is_task_queue`). -/
@@ -96,13 +98,15 @@ end Defs
 /-! ## Specifications -/
 
 section Specs
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF] [TicketLockG GF] [QueueG GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+  [FairChoices Idx]
+  [QueueG GF]
 
 /-- Putting a task: its obligations `B` move into the queue (Rocq
 `TaskQueue_put_task_spec`). -/
 @[lantana_alias task_queue.TaskQueue_put_task_spec]
-theorem putTask_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : Oids) (p : Parent)
-    (K B : Oids) (γ : QueueName) (ℓ : Layer) (ql f a : Val) (C : List ECtxItem),
+theorem putTask_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : OblIds) (p : Parent)
+    (K B : OblIds) (γ : QueueName) (ℓ : Layer) (ql f a : Val) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&putTask) v(&ql) v(&f) v(&a)) ∗ thKids i G ∗
           thCarriers i G ∗ ([∗set] g ∈ G, Obl.fuel g 1 μ) ∗ Par.kids p K ∗ ⌜B ⊆ K⌝ ∗
           ([∗set] b ∈ B, Obl.fuel b ℓ.succ.succ 1) ∗ isTask ℓ f a B ∗ isTaskQueue ql γ ℓ }}}
@@ -145,14 +149,14 @@ theorem putTask_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : Oid
 child of the thread (lifted to the task's layer), then its container is discharged. The worker
 (`b = true`) renews its inbox (Rocq `TaskQueue_run_task_spec`). -/
 @[lantana_alias task_queue.TaskQueue_run_task_spec]
-theorem runTask_spec : ∃ μ : Measure, ∀ (lc : Fuel) (m : Measure) (b : Bool) (wg : Oid)
-    (i : ThreadId) (G : Oids) (γ : QueueName) (ℓ : Layer) (ql : Val) (C : List ECtxItem),
+theorem runTask_spec : ∃ μ : Measure, ∀ (lc : Fuel) (m : Measure) (b : Bool) (wg : OblId)
+    (i : ThreadId) (G : OblIds) (γ : QueueName) (ℓ : Layer) (ql : Val) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&runTask) v(&ql)) ∗ thKids i G ∗ thCarriers i G ∗
           ([∗set] g ∈ G, Obl.fuel g 1 μ) ∗ ([∗set] g ∈ G, Obl.fuel g ℓ 1) ∗
           (if b then Queue.worker γ wg else iprop(True)) ∗ isTaskQueue ql γ ℓ }}}
         hl(v(&runTask) v(&ql)) @ i
       l{{{ (rv : Val), RET rv; threadExpr i C hl(&rv) ∗ £ₒ lc ∗
-        (if b then iprop(∃ ng : Oid, thKids i (G.insert ng) ∗ thCarriers i (G.insert ng) ∗
+        (if b then iprop(∃ ng : OblId, thKids i (G.insert ng) ∗ thCarriers i (G.insert ng) ∗
           ⌜ng ∉ G⌝ ∗ Queue.worker γ ng ∗ oblKids wg ∅ ∗ Obl.assigned wg 1 ∗ Obl.fuel ng ℓ m)
         else iprop(thKids i G ∗ thCarriers i G)) }}} := by
   obtain ⟨μd, hd⟩ := Queue.dequeue_spec (GF := GF)
@@ -215,7 +219,7 @@ theorem runTask_spec : ∃ μ : Measure, ∀ (lc : Fuel) (m : Measure) (b : Bool
     icases (Obl.fuel_add g ℓ _ 1).mp $$ Fg with ⟨Fg, Fg1⟩
     icases (Obl.fuel_add g ℓ m _).mp $$ Fg with ⟨-, Fg99⟩
     ihave HF := Obl.fuels_insert G g ℓ _ $$ Fg99 HF
-    ihave Ft := (Oids.bigSepS_insert (Φ := fun g => Obl.fuel g ℓ 1) hg).mpr $$ [Fg1 Ft]
+    ihave Ft := (OblIds.bigSepS_insert (Φ := fun g => Obl.fuel g ℓ 1) hg).mpr $$ [Fg1 Ft]
     · iframe Fg1 Ft
     have hgg : g ∈ G.insert g := Std.ExtTreeSet.mem_insert_self
     unfold taskAt
@@ -262,7 +266,7 @@ theorem runTask_spec : ∃ μ : Measure, ∀ (lc : Fuel) (m : Measure) (b : Bool
       icases (Obl.fuel_add ng ℓ _ 1).mp $$ Fng with ⟨Fng, Fng1⟩
       icases (Obl.fuel_add ng ℓ m _).mp $$ Fng with ⟨Fng, Fng99⟩
       ihave HF := Obl.fuels_insert (G.insert g) ng ℓ _ $$ Fng99 HF
-      ihave Ft := (Oids.bigSepS_insert (Φ := fun g => Obl.fuel g ℓ 1) hng').mpr $$ [Fng1 Ft]
+      ihave Ft := (OblIds.bigSepS_insert (Φ := fun g => Obl.fuel g ℓ 1) hng').mpr $$ [Fng1 Ft]
       · iframe Fng1 Ft
       lwp_step HT HG HF
       lwp_step HT HG HF
@@ -306,10 +310,10 @@ theorem runTask_spec : ∃ μ : Measure, ∀ (lc : Fuel) (m : Measure) (b : Bool
 inbox `g` (`b = true`), each iteration renews the inbox, whose fuel pays for the iteration;
 without (`G = ∅`), it pays nothing. By Löb induction (Rocq `TaskQueue_worker_spec`). -/
 @[lantana_alias task_queue.TaskQueue_worker_spec]
-theorem worker_spec : ∃ μ : Measure, ∀ (b : Bool) (i : ThreadId) (G : Oids) (γ : QueueName)
+theorem worker_spec : ∃ μ : Measure, ∀ (b : Bool) (i : ThreadId) (G : OblIds) (γ : QueueName)
     (ℓ : Layer) (ql : Val) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&worker) v(&ql)) ∗ thKids i G ∗ thCarriers i G ∗
-          (if b then iprop(∃ g : Oid, ⌜G = {g} ∧ 1 ≤ ℓ⌝ ∧ (Obl.fuel g ℓ μ ∗ Queue.worker γ g))
+          (if b then iprop(∃ g : OblId, ⌜G = {g} ∧ 1 ≤ ℓ⌝ ∧ (Obl.fuel g ℓ μ ∗ Queue.worker γ g))
            else iprop(⌜G = ∅⌝)) ∗ isTaskQueue ql γ ℓ }}}
         hl(v(&worker) v(&ql)) @ i
       l{{{ RET hl_val(#()); iprop(False) }}} := by
@@ -345,11 +349,11 @@ theorem worker_spec : ∃ μ : Measure, ∀ (b : Bool) (i : ThreadId) (G : Oids)
         iexact F1
     simp only [↓reduceIte]
     iintro %rv ⟨HT, Hc, %ng, HK, HG, %hng, Wk, Kg, Ag, Fng⟩
-    imod Obl.discharge_leaf ⊤ (.thread i) (({g} : Oids).insert ng) g
+    imod Obl.discharge_leaf ⊤ (.thread i) (({g} : OblIds).insert ng) g
       (Std.ExtTreeSet.mem_insert.mpr (.inr (LawfulSet.mem_singleton.mpr rfl))) $$ HK Kg Ag
       with ⟨HK, #Dg⟩
-    imod Th.carriers_erase_discharged ⊤ i (({g} : Oids).insert ng) g $$ HG Dg with HG
-    have hng' : ∀ z, z ∈ (({g} : Oids).insert ng).erase g ↔ z ∈ ({ng} : Oids) := by
+    imod Th.carriers_erase_discharged ⊤ i (({g} : OblIds).insert ng) g $$ HG Dg with HG
+    have hng' : ∀ z, z ∈ (({g} : OblIds).insert ng).erase g ↔ z ∈ ({ng} : OblIds) := by
       intro z
       simp only [Std.ExtTreeSet.mem_erase, Std.ExtTreeSet.mem_insert, LawfulSet.mem_singleton]
       simp only [LawfulSet.mem_singleton] at hng
@@ -404,7 +408,7 @@ theorem worker_spec : ∃ μ : Measure, ∀ (b : Bool) (i : ThreadId) (G : Oids)
 `TaskQueue_init_spec`). The worker's inbox is created below this thread before the fork, and
 the fork moves it to the worker. -/
 @[lantana_alias task_queue.TaskQueue_init_spec]
-theorem init_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : Oids) (ℓ : Layer)
+theorem init_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : OblIds) (ℓ : Layer)
     (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&init) #()) ∗ thKids i G ∗ thCarriers i G ∗
           ([∗set] g ∈ G, Obl.fuel g 0 μ) ∗ ⌜1 ≤ ℓ⌝ }}}
@@ -440,7 +444,7 @@ theorem init_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : Oids) 
   icases Obl.fuels_add 1 96 _ $$ HF with ⟨HF1, HF⟩
   ihave HF1 := Obl.fuels_insert _ gj ℓ _ $$ F1 HF1
   lwp_bind hl(fork(v(&worker) v(&ql))) HT
-  have hsub : ({gj} : Oids) ⊆ G.insert gj := fun z hz => by
+  have hsub : ({gj} : OblIds) ⊆ G.insert gj := fun z hz => by
     rw [LawfulSet.mem_singleton] at hz
     subst hz
     exact Std.ExtTreeSet.mem_insert_self
@@ -502,7 +506,8 @@ variable {GF : BundledGFunctors}
 @[lantana_alias task_queue.task_queue_trSpec]
 def taskQueueTrSpec (ql : Val) : TrSpec Exp State GF := queueTrSpec ql
 
-variable [ModelGS GF] [HeapGS GF] [TicketLockG GF] [QueueG GF]
+variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF] [QueueG GF]
+  [FairChoices Idx]
 
 @[lantana_alias task_queue.guar_is_task_queue]
 theorem guar_isTaskQueue (ql : Val) (γ : QueueName) (ℓ : Layer) :

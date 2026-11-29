@@ -58,13 +58,13 @@ def nondet : Val :=
 /-! ## Specifications -/
 
 section Specs
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 /-- The layer grows with the nested `wait`s: `nest x n` needs fuel at layer `n`, the witness
 layer of its flag `x`, whose obligation `k` is a child of the running thread. -/
 @[lantana_alias Nondet_nest_spec]
-theorem nest_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (x : Loc) (n : Int) (G : Oids)
-    (k : Oid) (C : List ECtxItem),
+theorem nest_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (x : Loc) (n : Int) (G : OblIds)
+    (k : OblId) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&nest) #x #n) ∗ thKids i G ∗ thCarriers i G ∗
           ([∗set] g ∈ G, Obl.fuel g (ofNat n.toNat) μ) ∗ ⌜k ∈ G⌝ ∗ oblKids k ∅ ∗
           flagTk x k ∗ isFlag x k (ofNat n.toNat) }}}
@@ -135,7 +135,7 @@ theorem nest_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (x : Loc) (
     lwp_step HT HG Hf₃
     lwp_expr_simp
     lwp_bind hl(fork(v(&nest) #y (#n - #1))) HT
-    have hsub : ({k₀} : Oids) ⊆ G.insert k₀ := fun z hz => by
+    have hsub : ({k₀} : OblIds) ⊆ G.insert k₀ := fun z hz => by
       rw [Iris.Std.LawfulSet.mem_singleton] at hz
       subst hz
       exact Std.ExtTreeSet.mem_insert_self
@@ -215,10 +215,11 @@ theorem nest_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (x : Loc) (
       exact hk
     · iexact Hflag
 
-/-- `nondet` terminates with `1`; the layer of `nest` depends on the chosen `n`, so the
-caller's fuel is at layer `ω`. -/
+/-- `nondet` terminates with `1`, by a thread with no fair choice; the layer of `nest` depends
+on the chosen `n`, so the caller's fuel is at layer `ω`. -/
 @[lantana_alias Nondet_nondet_spec]
-theorem nondet_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : Oids) (C : List ECtxItem),
+theorem nondet_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (C : List ECtxItem),
+    (∀ f : Idx, (FairChoices.choice f).thread ≠ i) →
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&nondet) #()) ∗ thKids i G ∗ thCarriers i G ∗
           ([∗set] g ∈ G, Obl.fuel g ω μ) }}}
         hl(v(&nondet) #()) @ i
@@ -226,7 +227,7 @@ theorem nondet_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : Oids) (C : List 
   obtain ⟨μfi, hfi⟩ := Flag.init_thread_spec (GF := GF)
   obtain ⟨μfw, hfw⟩ := Flag.wait_spec (GF := GF)
   obtain ⟨μnn, hnn⟩ := nest_spec (GF := GF)
-  refine ⟨100 + μfi + μfw + μnn, fun i G C => ?_⟩
+  refine ⟨100 + μfi + μfw + μnn, fun i G C hi => ?_⟩
   iintro %Φ !> ⟨HT, HK, HG, HF⟩ HΦ
   icases (Obl.fuel_add_set G _ _ _).mp $$ HF with ⟨HF, Hnn⟩
   icases (Obl.fuel_add_set G _ _ _).mp $$ HF with ⟨HF, Hfw⟩
@@ -237,7 +238,7 @@ theorem nondet_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : Oids) (C : List 
   lwp_expr_simp
   lwp_bind Exp.chooseNat HT
   icases Obl.fuels_add 1 98 G $$ HF with ⟨HF1, HF⟩
-  iapply lwp_chooseNat (o := 0) (G := G) (R := ∅) $$ [HT HG HF1]
+  iapply lwp_chooseNat (o := 0) (G := G) (R := ∅) hi $$ [HT HG HF1]
   · iframe HT
     iapply stepPre_nil $$ HG HF1
   iintro %n ⟨HT, ⟨-, HG, -⟩⟩
@@ -264,7 +265,7 @@ theorem nondet_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : Oids) (C : List 
   lwp_step HT HG Hf₃
   lwp_expr_simp
   lwp_bind hl(fork(v(&nest) #x #(n : Int))) HT
-  have hsub : ({k} : Oids) ⊆ G.insert k := fun z hz => by
+  have hsub : ({k} : OblIds) ⊆ G.insert k := fun z hz => by
     rw [Iris.Std.LawfulSet.mem_singleton] at hz
     subst hz
     exact Std.ExtTreeSet.mem_insert_self

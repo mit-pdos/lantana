@@ -25,8 +25,8 @@ open Ordinals Ordinal Lantana Lantana.Model
 
 noncomputable def TestGF : BundledGFunctors.{0} := fun n =>
   match n with
-  | 0 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO Bool)) OidMap))⟩
-  | 1 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO OblNames)) OidMap))⟩
+  | 0 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO Bool)) OblMap))⟩
+  | 1 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO OblNames)) OblMap))⟩
   | 2 => ⟨ULiftOF.{4} (constOFP (Agree (DiscreteO Fuel)))⟩
   | 3 => ⟨ULiftOF.{4} (constOFP (Bank Fuel))⟩
   | _ => ⟨constOFU Unit⟩
@@ -63,7 +63,7 @@ with the unit of fuel, and discharge. -/
 example (Ω : Obligations) :
     osat Ω ⊢@{IProp TestGF} |==> ∃ Ω', osat Ω' ∗ OSat.discharged Ω.fresh := by
   iintro Hs
-  imod osat_alloc_obl_assigned (Obligations.get?_fresh Ω) (1 : Ordinal.{1}) 0 $$ Hs
+  imod osat_alloc_obl_assigned (NatMap.get?_fresh Ω) (1 : Ordinal.{1}) 0 $$ Hs
     with ⟨Hs, -, -, Ha, Hf, -⟩
   imod osat_progress_one (get?_insert_eq rfl) Ordinal.zero_lt_one $$ [$Hs $Hf]
     with ⟨%a', Hs, -⟩
@@ -73,13 +73,13 @@ example (Ω : Obligations) :
   iframe
 
 /-- The proof mode splits fuel along `+ₕ`. -/
-example (k : Oid) (a b : Fuel) :
+example (k : OblId) (a b : Fuel) :
     OSat.fuel k (a +ₕ b) ⊢@{IProp TestGF} OSat.fuel k b ∗ OSat.fuel k a := by
   iintro ⟨Ha, Hb⟩
   iframe
 
 /-- The cash of an obligation is at most its model fuel. -/
-example (Ω : Obligations) (k : Oid) (a f : Fuel) (t : ThreadId)
+example (Ω : Obligations) (k : OblId) (a f : Fuel) (t : ThreadId)
     (hk : get? Ω k = some (.assigned f t)) :
     osat Ω ∗ OSat.fuel k a ⊢@{IProp TestGF} ⌜a ≤ f⌝ := by
   iintro H

@@ -7,11 +7,13 @@ module
 public import Iris.Std.GenSetsInstances
 public import Iris.Std.HeapInstances
 public import Lantana.Init
+public import Lantana.Prelude.NatMap
 
-/-! # Identifiers: threads, obligations, parents
+/-! # Identifiers: threads, obligations, fairness witnesses, parents
 
 Shared by the language layer (thread ids are positions in the pool), the obligation
-model and the obligation-forest interface (Rocq `obligation.v`'s `oid`, `parent.v`).
+model and the obligation-forest interface (Rocq `obligation.v`'s `oid`, `parent.v`); their sets
+and maps are the `NatSet` and `NatMap` of `Lantana.Prelude.NatMap`.
 -/
 
 @[expose] public section
@@ -24,25 +26,37 @@ abbrev ThreadId := Nat
 
 /-- Obligation ids. -/
 @[lantana_alias oid]
-abbrev Oid := Nat
+abbrev OblId := Nat
 
 /-- Finite sets of obligation ids. -/
 @[lantana_alias oids]
-abbrev Oids := Std.ExtTreeSet Oid compare
+abbrev OblIds := NatSet
 
 /-- Finite maps from obligation ids. -/
-abbrev OidMap (V : Type _) := Std.ExtTreeMap Oid V compare
+abbrev OblMap (V : Type _) := NatMap V
+
+/-- Finite maps from thread ids. -/
+abbrev ThreadMap (V : Type _) := NatMap V
+
+/-- Ids of fairness witnesses. -/
+abbrev FairWitId := Nat
+
+/-- Finite sets of ids of fairness witnesses. -/
+abbrev FairWitIds := NatSet
+
+/-- Finite maps from ids of fairness witnesses. -/
+abbrev FairWitMap (V : Type _) := NatMap V
 
 /-! ## Sets and maps of obligations -/
 
 open Iris.Std in
 /-- `Std.ExtTreeSet.insert` as the union with a singleton. -/
-theorem Oids.insert_eq_singleton_union (K : Oids) (k : Oid) : K.insert k = {k} ∪ K :=
+theorem OblIds.insert_eq_singleton_union (K : OblIds) (k : OblId) : K.insert k = {k} ∪ K :=
   insert_eq_singleton_union_extTreeSet
 
 open Iris.Std in
 /-- `Std.ExtTreeSet.erase` as a set difference. -/
-theorem Oids.erase_eq_diff (K : Oids) (k : Oid) : K.erase k = K \ {k} :=
+theorem OblIds.erase_eq_diff (K : OblIds) (k : OblId) : K.erase k = K \ {k} :=
   LawfulSet.ext fun x => by
     rw [Std.ExtTreeSet.mem_erase, LawfulSet.mem_diff, LawfulSet.mem_singleton, Ne,
       Std.LawfulEqCmp.compare_eq_iff_eq]
@@ -50,7 +64,7 @@ theorem Oids.erase_eq_diff (K : Oids) (k : Oid) : K.erase k = K \ {k} :=
 
 open Iris.Std in
 /-- `Std.ExtTreeMap.insert` is the partial-map insertion of Iris-Lean. -/
-theorem OidMap.insert_eq {V : Type _} (F : OidMap V) (k : Oid) (v : V) :
+theorem OblMap.insert_eq {V : Type _} (F : OblMap V) (k : OblId) (v : V) :
     F.insert k v = PartialMap.insert F k v := by
   refine Std.ExtTreeMap.ext_getElem? fun k' => ?_
   change (F.insert k v)[k']? = (F.alter k fun _ => some v)[k']?
@@ -60,7 +74,7 @@ theorem OidMap.insert_eq {V : Type _} (F : OidMap V) (k : Oid) (v : V) :
 @[lantana_alias parent]
 inductive Parent where
   | thread (i : ThreadId)
-  | obl (k : Oid)
+  | obl (k : OblId)
   deriving DecidableEq
 
 attribute [lantana_alias PThread] Parent.thread

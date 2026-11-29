@@ -6,7 +6,7 @@ module
 
 public import Iris.BI.Lib.GenHeap
 public import Iris.Instances.Lib.GhostMap
-public import Lantana.HeapLang.Instances
+public import Lantana.HeapLang.Fairness
 public import Lantana.ProgramLogic.EctxLifting
 
 /-! # The program logic of HeapLang: ghost state, assertions, primitive laws
@@ -14,7 +14,9 @@ public import Lantana.ProgramLogic.EctxLifting
 The ghost state `HeapGS` (the temporal layer, the heap and the thread-expression map), the token
 `threadExpr i C e` of a thread's expression, the state interpretation `stateInterp`, and the
 primitive laws `lwp_pure_step`, `lwp_fork`, `lwp_alloc`, `lwp_load`, `lwp_store`, …, which take
-and give back the resources of a step (`stepPre`, `stepPost`).
+and give back the resources of a step (`stepPre`, `stepPost`), under the fair choices that the
+program declares (`FairChoices`); `lwp_chooseNat_fair`, `lwp_chooseNat_count` and
+`lwp_chooseNat_gen` take their counts.
 See `docs/program-logic.md`, §4.  Rocq: `lantana_heap_lang/primitive_laws.v`.
 -/
 
@@ -27,14 +29,11 @@ open Iris.ProgramLogic.PrimStep (primStep)
 
 /-! ## Ghost state -/
 
-/-- Finite maps from thread ids. -/
-abbrev ThreadMapF := fun V => Std.ExtTreeMap ThreadId V compare
-
 /-- The heap-specific ghost state: the heap and the thread-expression map. -/
 @[lantana_alias heap_stateGS]
 class HeapStateGS (GF : BundledGFunctors) where
   [genHeap : genHeapGS Loc (Option Val) GF HeapF]
-  [threadMap : GhostMapG GF ThreadId Exp ThreadMapF]
+  [threadMap : GhostMapG GF ThreadId Exp ThreadMap]
   /-- The ghost name of the thread-expression map. -/
   threadMapName : GName
 
@@ -45,7 +44,7 @@ attribute [reducible, instance] HeapStateGS.genHeap HeapStateGS.threadMap
 class HeapGS (GF : BundledGFunctors) extends TemporalGS Exp State GF, HeapStateGS GF
 
 /-- The thread pool as a finite map from thread ids: thread `j` is the `j`-th expression. -/
-def ThreadPool.toMap (tp : ThreadPool Exp) : ThreadMapF Exp :=
+def ThreadPool.toMap (tp : ThreadPool Exp) : ThreadMap Exp :=
   Iris.Std.FiniteMap.map_seq 0 tp
 
 namespace ThreadPool
@@ -55,7 +54,7 @@ theorem get?_toMap (tp : ThreadPool Exp) (j : ThreadId) :
   rw [toMap, Iris.Std.LawfulFiniteMap.get?_map_seq]
   simp
 
-theorem toMap_ext {m : ThreadMapF Exp} {tp : ThreadPool Exp}
+theorem toMap_ext {m : ThreadMap Exp} {tp : ThreadPool Exp}
     (h : ∀ j, Iris.Std.get? m j = tp[j]?) : m = toMap tp :=
   Iris.Std.LawfulPartialMap.equiv_iff_eq.mp fun j => by rw [h, get?_toMap]
 
@@ -257,24 +256,28 @@ theorem staysCrashed (i : ThreadId) (ρ₁ ρ₂ : Cfg Exp State) : Cfg.StaysCra
 section Laws
 
 open Ordinals Ordinal
+open Lantana.Fairness.FairnessAssumption (CounterMove)
 
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF]
-  [TemporalInterp Exp State GF]
-variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : Oids} {o : Fuel}
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
+  [TemporalInterp Exp State GF] [FairChoices Idx]
+variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : OblIds} {o : Fuel}
 
 /-- What a step takes: the bill of the thread with one unit of fuel for each of its obligations,
 and witnesses. -/
-abbrev stepPre (i : ThreadId) (G R : Oids) : IProp GF :=
+abbrev stepPre (i : ThreadId) (G R : OblIds) : IProp GF :=
   iprop(thCarriers i G ∗ Obl.fuels G 1 ∗ Wit.layers R)
 
 /-- What a step gives back: later credits, the bill, the witnesses' credits. -/
-abbrev stepPost (i : ThreadId) (G R : Oids) (o : Fuel) : IProp GF :=
+abbrev stepPost (i : ThreadId) (G R : OblIds) (o : Fuel) : IProp GF :=
   iprop(£ₒ o ∗ thCarriers i G ∗ Wit.creds R)
 
-/-- A step of the redex `e₁` that forks no thread and ends in a value, given its effect `hstep` on
-the heap and the resources `H`. -/
-theorem lwp_heap_step {e₁ : Exp} (he : toVal e₁ = none) (H : IProp GF) (Ψ : Val → IProp GF)
-    (Φ : Val → IProp GF)
+/-- A step of the redex `e₁` that forks no thread, ends in a value and, by thread `i`, grants
+nothing, given its effect `hstep` on the heap and the resources `H`. -/
+theorem lwp_heap_step_of_ungranted {e₁ : Exp} (he : toVal e₁ = none)
+    (hng : ∀ (K : List ECtxItem) (tp : ThreadPool Exp) (σ₁ : State) (e₂ : Exp) (σ₂ : State)
+      (efs : List Exp), tp[i]? = some (fill K e₁) → BaseStep e₁ σ₁ e₂ σ₂ efs →
+      Fairness.Assumptions.Ungranted (Idx := Idx) (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂))
+    (H : IProp GF) (Ψ : Val → IProp GF) (Φ : Val → IProp GF)
     (hstep : ∀ σ₁ : State, genHeapInterp σ₁.heap ∗ H ⊢ ⌜BaseStep.Reducible (e₁, σ₁)⌝ ∗
       ∀ e₂ σ₂ efs, ⌜BaseStep e₁ σ₁ e₂ σ₂ efs⌝ ==∗
         ⌜efs = []⌝ ∗ ∃ v : Val, ⌜e₂ = Exp.val v⌝ ∗ genHeapInterp σ₂.heap ∗ Ψ v) :
@@ -304,6 +307,9 @@ theorem lwp_heap_step {e₁ : Exp} (he : toVal e₁ = none) (H : IProp GF) (Ψ :
   imod threadMapAuth_update tp i C e₁ e₂ $$ [Ha HT] with ⟨Ha, HT⟩
   · iframe
   imodintro
+  isplitr
+  · ipureintro
+    exact hng _ tp σ₁ e₂ σ₂ efs hi hs
   iintro HG HW
   iapply (alc_credits o).mpr
   iapply alc_intro
@@ -332,6 +338,19 @@ theorem lwp_heap_step {e₁ : Exp} (he : toVal e₁ = none) (H : IProp GF) (Ψ :
     · iexact HW
   · iexact HΨ
 
+/-- A step of the redex `e₁`, not `chooseNat`, that forks no thread and ends in a value, given its
+effect `hstep` on the heap and the resources `H`. -/
+theorem lwp_heap_step {e₁ : Exp} (he : toVal e₁ = none) (hne : e₁ ≠ .chooseNat) (H : IProp GF)
+    (Ψ : Val → IProp GF) (Φ : Val → IProp GF)
+    (hstep : ∀ σ₁ : State, genHeapInterp σ₁.heap ∗ H ⊢ ⌜BaseStep.Reducible (e₁, σ₁)⌝ ∗
+      ∀ e₂ σ₂ efs, ⌜BaseStep e₁ σ₁ e₂ σ₂ efs⌝ ==∗
+        ⌜efs = []⌝ ∗ ∃ v : Val, ⌜e₂ = Exp.val v⌝ ∗ genHeapInterp σ₂.heap ∗ Ψ v) :
+    threadExpr i C e₁ ∗ stepPre i G R ∗ H ∗
+      (∀ v, threadExpr i C (.val v) ∗ stepPost i G R o ∗ Ψ v -∗ Φ v)
+      ⊢ lWP e₁ @ s; i; E {{ Φ }} :=
+  lwp_heap_step_of_ungranted he (fun _ _ _ _ _ _ hi hb => move_ne_reset_of_baseStep hb hne hi)
+    H Ψ Φ hstep
+
 @[lantana_alias heap_lang.lwp_pure_step]
 theorem lwp_pure_step (n : Nat) (e₁ e₂ : Exp) (φ : Prop) (Φ : Val → IProp GF)
     [Language.PureExec φ n e₁ e₂] (hφ : φ) (hn : 0 < n) :
@@ -342,7 +361,7 @@ theorem lwp_pure_step (n : Nat) (e₁ e₂ : Exp) (φ : Prop) (Φ : Val → IPro
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   iintro ⟨HT, HG, HF, HR, H⟩
   iapply Lantana.lwp_pure_step_simple (ς := fun i e => threadExpr i C e) (m + 1) hn G R o hφ
-    (fun _ _ _ => keepsCrashed i _)
+    (fun _ _ _ => keepsCrashed i _) (fun _ _ h => neverGranted_of_purePrimStep h)
   iframe HT HG HF HR
   iintro HT HG HW Ho
   iapply H $$ HT HG [HW] [Ho]
@@ -359,7 +378,7 @@ theorem lwp_pure_step (n : Nat) (e₁ e₂ : Exp) (φ : Prop) (Φ : Val → IPro
 /-- Fork: the children `K ⊆ G` move to the new thread with one unit of fuel each and become its
 children and its bill; the parent keeps `G \ K` as its children and its bill. -/
 @[lantana_alias heap_lang.lwp_fork]
-theorem lwp_fork (K : Oids) (P : IProp GF) (e : Exp) (hK : K ⊆ G) :
+theorem lwp_fork (K : OblIds) (P : IProp GF) (e : Exp) (hK : K ⊆ G) :
     (∀ j : ThreadId, l{{{ threadExpr j [] e ∗ thActive j ∗ thKids j K ∗ thCarriers j K ∗ P }}}
         e @ s; j; ⊤
         l{{{ v, RET v; lwp.liftTerm j (fun _ _ => iprop(True)) v }}})
@@ -390,6 +409,9 @@ theorem lwp_fork (K : Oids) (P : IProp GF) (e : Exp) (hK : K ⊆ G) :
   · iframe
   imod threadMapAuth_fork _ e $$ Ha with ⟨Ha, Hj⟩
   imodintro
+  isplitr
+  · ipureintro
+    exact move_ne_reset_of_baseStep (.forkS e σ₁) nofun hi
   iintro HB HW Hforks
   iapply (alc_credits o).mpr
   iapply alc_intro
@@ -426,37 +448,148 @@ theorem lwp_fork (K : Oids) (P : IProp GF) (e : Exp) (hK : K ⊆ G) :
   · iintro %v Hv
     iexact Hv
 
+/-- `chooseNat` by a thread with any number of fair choices, with their counts `c` and the
+fairness witnesses `Rf`. -/
+theorem lwp_chooseNat_gen (c : FunMap Idx Nat) (Rf : FairWitIds)
+    (hc : ∀ f, (FairChoices.choice f).thread = i → (c f).isSome) :
+    ⊢@{IProp GF} l{{{ threadExpr i C .chooseNat ∗ stepPre i G R ∗ Fair.counts c ∗
+          Fair.witnesses Rf }}}
+        Exp.chooseNat @ s; i; E
+      l{{{ (n : Nat), RET Val.lit (.int n); threadExpr i C (.val (.lit (.int n))) ∗
+        stepPost i G R o ∗ ∃ mv : Idx → CounterMove, ⌜FairChoices.MovesAt i n mv⌝ ∗
+          Fair.counts (fun f => (c f).map (· + (mv f).grants)) ∗ Fair.outcomes mv Rf }}} := by
+  iintro %Φ !> ⟨HT, ⟨HG, HF, HR⟩, Hc, HRf⟩ HΦ
+  iapply lwp_lift_step_gen_si rfl
+  iintro %K %σ₁ %tp %_ %hi Hσ
+  icases (stateInterp_unfold σ₁ tp).mp $$ Hσ with ⟨Hh, Ha⟩
+  have hred : BaseStep.Reducible (Exp.chooseNat, σ₁) := ⟨[], _, _, _, .chooseNatS 0 σ₁⟩
+  ihave %hC := threadExpr_ctx tp i C K _ hi
+    (EctxLanguage.primStep_of_baseStep (obs := []) (.chooseNatS 0 σ₁)) $$ [Ha HT]
+  · iframe
+  subst hC
+  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iintro Hclose
+  isplitr
+  · ipureintro
+    cases s
+    · exact EctxLanguage.primStep_reducible_of_baseStep_reducible hred
+    · trivial
+  iexists G, G
+  iframe HG
+  isplitl [HF]
+  · ileft
+    iframe HF
+    ipureintro
+    rfl
+  iexists R, Rf, c
+  iframe HR Hc HRf
+  iintro %obs %e₂ %σ₂ %efs %hs
+  have hs := EctxLanguage.baseStep_of_primStep_of_baseStep_reducible hred hs
+  cases hs
+  next n =>
+  have hM := FairChoices.movesAt_move (Idx := Idx) (σ₁ := σ₁) (σ₂ := σ₁) n hi
+  rw [List.append_nil]
+  imod threadMapAuth_update tp i C .chooseNat (.val (.lit (.int n))) $$ [Ha HT] with ⟨Ha, HT⟩
+  · iframe
+  imodintro
+  isplitr
+  · ipureintro
+    exact hM.grantsOnly.mono hc
+  isplitl [Hh Ha]
+  · iapply (stateInterp_unfold σ₁ _).mpr
+    iframe
+  iintro HG HW Hc HRf -
+  iapply (alc_credits o).mpr
+  iapply alc_intro
+  iintro Ho
+  iapply mupd_intro
+  iapply Th.nodes_unchanged _ (Cfg.crashed_eq_of_never not_crashed _ _)
+  imod Hclose
+  imodintro
+  iapply mupd_intro
+  isplitl
+  · iapply lwp_value'
+    iapply HΦ $$ %n
+    simp only [stepPost]
+    iframe
+    ipureintro
+    exact hM
+  · iempintro
+
+/-- `chooseNat` by a thread with no fair choice. -/
 @[lantana_alias heap_lang.lwp_choosenat]
-theorem lwp_chooseNat :
+theorem lwp_chooseNat (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ i) :
     ⊢@{IProp GF} l{{{ threadExpr i C .chooseNat ∗ stepPre i G R }}} Exp.chooseNat @ s; i; E
       l{{{ (n : Nat), RET Val.lit (.int n); threadExpr i C (.val (.lit (.int n))) ∗
         stepPost i G R o }}} := by
   iintro %Φ !> ⟨HT, Hpre⟩ HΦ
-  iapply lwp_heap_step (o := o) rfl iprop(emp) (fun w => iprop(⌜∃ n : Nat, w = .lit (.int n)⌝))
-  · intro σ₁
-    iintro ⟨Hh, -⟩
-    isplitr
-    · ipureintro
-      exact ⟨[], _, _, _, .chooseNatS 0 σ₁⟩
-    iintro %e₂ %σ₂ %efs %hs
-    cases hs
-    next n =>
-    imodintro
-    isplitr
-    · ipureintro; trivial
-    iexists .lit (.int n)
-    isplitr
-    · ipureintro; trivial
-    iframe Hh
-    ipureintro
-    exact ⟨n, rfl⟩
-  iframe HT Hpre
-  isplitr
-  · iempintro
-  iintro %w ⟨HT, Hpost, %hw⟩
-  obtain ⟨n, rfl⟩ := hw
+  imod Fair.counts_none (GF := GF) (Idx := Idx) with Hc
+  iapply lwp_chooseNat_gen (o := o) (fun _ => none) ∅ (fun f h => absurd h (hi f))
+    $$ [HT Hpre Hc]
+  · iframe
+    iapply Fair.witnesses_empty
+  iintro %n ⟨HT, Hpost, -⟩
   iapply HΦ $$ %n
   iframe
+
+/-- `chooseNat` by the thread of the fair choice `f`, its only one, with the count of `f` and a
+witness of `f` allocated at that count. -/
+theorem lwp_chooseNat_fair {f : Idx} {e : Nat} {k : FairWitId}
+    (hi : (FairChoices.choice f).thread = i)
+    (hf : ∀ g, (FairChoices.choice g).thread = i → g = f) :
+    ⊢@{IProp GF} l{{{ threadExpr i C .chooseNat ∗ stepPre i G R ∗ Fair.count f e ∗
+          Fair.wit k f e }}}
+        Exp.chooseNat @ s; i; E
+      l{{{ (n : Nat), RET Val.lit (.int n); threadExpr i C (.val (.lit (.int n))) ∗
+        stepPost i G R o ∗
+        (⌜(FairChoices.choice f).granted n⌝ ∗ Fair.count f (e + 1) ∨
+         ⌜¬ (FairChoices.choice f).granted n⌝ ∗ Fair.count f e ∗ Fair.cred k 1) }}} := by
+  classical
+  iintro %Φ !> ⟨HT, Hpre, Hc, #Hw⟩ HΦ
+  ihave Hc := (Fair.counts_singleton (GF := GF) f e).2 $$ Hc
+  iapply lwp_chooseNat_gen (o := o) (Iris.Std.insert ∅ f e) {k}
+    (fun g hg => by simp [hf g hg, FunMap.insert_apply]) $$ [HT Hpre Hc]
+  · iframe
+    iapply Fair.witnesses_singleton $$ Hw
+  iintro %n ⟨HT, Hpost, %mv, %hmv, Hc, HO⟩
+  icases (Fair.counts_singleton_grants (GF := GF) mv f e).1 $$ Hc with Hc
+  icases Fair.outcomes_singleton mv k f e $$ Hw HO with HO
+  iapply HΦ $$ %n
+  iframe HT Hpost
+  by_cases hg : (FairChoices.choice f).granted n
+  · rw [((hmv f).1 hi).1 hg, CounterMove.grants_reset]
+    ileft
+    iframe Hc
+    ipureintro
+    exact hg
+  · rw [((hmv f).1 hi).2 hg, CounterMove.grants_drop, Nat.add_zero]
+    iright
+    icases Fair.count_outcome_drop f e k $$ [$Hc $HO] with ⟨Hc, Hcr⟩
+    iframe Hc Hcr
+    ipureintro
+    exact hg
+
+/-- `chooseNat` by the thread of the fair choice `f`, its only one, with the count of `f`. -/
+theorem lwp_chooseNat_count {f : Idx} {e : Nat} (hi : (FairChoices.choice f).thread = i)
+    (hf : ∀ g, (FairChoices.choice g).thread = i → g = f) :
+    ⊢@{IProp GF} l{{{ threadExpr i C .chooseNat ∗ stepPre i G R ∗ Fair.count f e }}}
+        Exp.chooseNat @ s; i; E
+      l{{{ (n : Nat), RET Val.lit (.int n); threadExpr i C (.val (.lit (.int n))) ∗
+        stepPost i G R o ∗
+        (⌜(FairChoices.choice f).granted n⌝ ∗ Fair.count f (e + 1) ∨
+         ⌜¬ (FairChoices.choice f).granted n⌝ ∗ Fair.count f e) }}} := by
+  iintro %Φ !> ⟨HT, Hpre, Hc⟩ HΦ
+  imod Fair.wit_alloc_of_count E f e $$ Hc with ⟨%k, Hc, #Hw⟩
+  iapply lwp_chooseNat_fair (o := o) (k := k) hi hf $$ [HT Hpre Hc]
+  · iframe HT Hpre Hc Hw
+  iintro %n ⟨HT, Hpost, Hn⟩
+  iapply HΦ $$ %n
+  iframe HT Hpost
+  icases Hn with (H | ⟨Hg, Hc, -⟩)
+  · ileft
+    iexact H
+  · iright
+    iframe Hg Hc
 
 @[lantana_alias heap_lang.lwp_alloc]
 theorem lwp_alloc (v : Val) :
@@ -466,7 +599,7 @@ theorem lwp_alloc (v : Val) :
       l{{{ (l : Loc), RET Val.lit (.loc l); threadExpr i C (.val (.lit (.loc l))) ∗
         stepPost i G R o ∗ l ↦ some v ∗ metaToken l ⊤ }}} := by
   iintro %Φ !> ⟨HT, Hpre⟩ HΦ
-  iapply lwp_heap_step (o := o) rfl iprop(emp)
+  iapply lwp_heap_step (o := o) rfl (by nofun) iprop(emp)
     (fun w => iprop(∃ l : Loc, ⌜w = .lit (.loc l)⌝ ∗ l ↦ some v ∗ metaToken l ⊤))
   · intro σ₁
     iintro ⟨Hh, -⟩
@@ -508,7 +641,7 @@ theorem lwp_free (l : Loc) (v : Val) :
       l{{{ RET Val.lit .unit; threadExpr i C (.val (.lit .unit)) ∗ stepPost i G R o ∗
         l ↦ (none : Option Val) }}} := by
   iintro %Φ !> ⟨HT, Hpre, Hl⟩ HΦ
-  iapply lwp_heap_step (o := o) rfl iprop(l ↦ some v)
+  iapply lwp_heap_step (o := o) rfl (by nofun) iprop(l ↦ some v)
     (fun w => iprop(⌜w = .lit .unit⌝ ∗ l ↦ (none : Option Val)))
   · intro σ₁
     iintro ⟨Hh, Hl⟩
@@ -545,7 +678,8 @@ theorem lwp_load (l : Loc) (dq : DFrac) (v : Val) :
         (Exp.load (.val (.lit (.loc l)))) @ s; i; E
       l{{{ RET v; threadExpr i C (.val v) ∗ stepPost i G R o ∗ l ↦{dq} some v }}} := by
   iintro %Φ !> ⟨HT, Hpre, Hl⟩ HΦ
-  iapply lwp_heap_step (o := o) rfl iprop(l ↦{dq} some v) (fun w => iprop(⌜w = v⌝ ∗ l ↦{dq} some v))
+  iapply lwp_heap_step (o := o) rfl (by nofun) iprop(l ↦{dq} some v)
+    (fun w => iprop(⌜w = v⌝ ∗ l ↦{dq} some v))
   · intro σ₁
     iintro ⟨Hh, Hl⟩
     ihave %hl : ⌜σ₁.get? l = some (some v)⌝ $$ [Hh Hl]
@@ -582,7 +716,7 @@ theorem lwp_store (l : Loc) (v' v : Val) :
       l{{{ RET Val.lit .unit; threadExpr i C (.val (.lit .unit)) ∗ stepPost i G R o ∗
         l ↦ some v }}} := by
   iintro %Φ !> ⟨HT, Hpre, Hl⟩ HΦ
-  iapply lwp_heap_step (o := o) rfl iprop(l ↦ some v')
+  iapply lwp_heap_step (o := o) rfl (by nofun) iprop(l ↦ some v')
     (fun w => iprop(⌜w = .lit .unit⌝ ∗ l ↦ some v))
   · intro σ₁
     iintro ⟨Hh, Hl⟩
@@ -619,7 +753,8 @@ theorem lwp_xchg (l : Loc) (v' v : Val) :
         (Exp.xchg (.val (.lit (.loc l))) (.val v)) @ s; i; E
       l{{{ RET v'; threadExpr i C (.val v') ∗ stepPost i G R o ∗ l ↦ some v }}} := by
   iintro %Φ !> ⟨HT, Hpre, Hl⟩ HΦ
-  iapply lwp_heap_step (o := o) rfl iprop(l ↦ some v') (fun w => iprop(⌜w = v'⌝ ∗ l ↦ some v))
+  iapply lwp_heap_step (o := o) rfl (by nofun) iprop(l ↦ some v')
+    (fun w => iprop(⌜w = v'⌝ ∗ l ↦ some v))
   · intro σ₁
     iintro ⟨Hh, Hl⟩
     ihave %hl : ⌜σ₁.get? l = some (some v')⌝ $$ [Hh Hl]
@@ -660,7 +795,7 @@ theorem lwp_cmpXchg_fail (l : Loc) (dq : DFrac) (v' v₁ v₂ : Val) (hne : v' �
         threadExpr i C (.val (.pair v' (.lit (.bool false)))) ∗ stepPost i G R o ∗
         l ↦{dq} some v' }}} := by
   iintro %Φ !> ⟨HT, Hpre, Hl⟩ HΦ
-  iapply lwp_heap_step (o := o) rfl iprop(l ↦{dq} some v')
+  iapply lwp_heap_step (o := o) rfl (by nofun) iprop(l ↦{dq} some v')
     (fun w => iprop(⌜w = Val.pair v' (.lit (.bool false))⌝ ∗ l ↦{dq} some v'))
   · intro σ₁
     iintro ⟨Hh, Hl⟩
@@ -702,7 +837,7 @@ theorem lwp_cmpXchg_suc (l : Loc) (v' v₁ v₂ : Val) (heq : v' = v₁)
         threadExpr i C (.val (.pair v' (.lit (.bool true)))) ∗ stepPost i G R o ∗
         l ↦ some v₂ }}} := by
   iintro %Φ !> ⟨HT, Hpre, Hl⟩ HΦ
-  iapply lwp_heap_step (o := o) rfl iprop(l ↦ some v')
+  iapply lwp_heap_step (o := o) rfl (by nofun) iprop(l ↦ some v')
     (fun w => iprop(⌜w = Val.pair v' (.lit (.bool true))⌝ ∗ l ↦ some v₂))
   · intro σ₁
     iintro ⟨Hh, Hl⟩
@@ -744,7 +879,7 @@ theorem lwp_faa (l : Loc) (n₁ n₂ : Int) :
       l{{{ RET Val.lit (.int n₁); threadExpr i C (.val (.lit (.int n₁))) ∗
         stepPost i G R o ∗ l ↦ some (Val.lit (.int (n₁ + n₂))) }}} := by
   iintro %Φ !> ⟨HT, Hpre, Hl⟩ HΦ
-  iapply lwp_heap_step (o := o) rfl iprop(l ↦ some (Val.lit (.int n₁)))
+  iapply lwp_heap_step (o := o) rfl (by nofun) iprop(l ↦ some (Val.lit (.int n₁)))
     (fun w => iprop(⌜w = .lit (.int n₁)⌝ ∗ l ↦ some (Val.lit (.int (n₁ + n₂)))))
   · intro σ₁
     iintro ⟨Hh, Hl⟩

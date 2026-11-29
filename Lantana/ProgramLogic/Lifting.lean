@@ -15,7 +15,8 @@ public import Lantana.ProgramLogic.WeakestPre
 /-! # Lifting lemmas
 
 The rules of the operational semantics as rules of `lWP`, with the obligation interface in each
-step: the general `lwp_lift_step_gen` and its forms `lwp_lift_step_or_crashed`, `lwp_lift_step`
+step: the general `lwp_lift_step_gen`, which takes the counts of the fairness assumptions a step
+grants, and its forms for steps that grant nothing, `lwp_lift_step_or_crashed`, `lwp_lift_step`
 and `lwp_lift_step_crashed`; over the state interpretation, `lwp_lift_step_si`,
 `lwp_lift_step_gen_si` and the stuck, atomic and pure steps; `lwp_pure_step_simple`.  After
 Iris-Lean's `Iris.ProgramLogic.Lifting`; see `docs/program-logic.md`, §3.
@@ -30,11 +31,13 @@ open Iris Iris.BI Iris.ProofMode Ordinals Ordinal
 open Iris.ProgramLogic (toVal Language PrimStep EvContext)
 open Iris.ProgramLogic.PrimStep (primStep)
 open Iris.ProgramLogic.EvContext (fill)
+open Fairness.FairnessAssumption (GrantsOnly)
 
 section Lifting
 
 variable {Expr State Obs Val Ectx : Type} {GF : BundledGFunctors}
-variable [Λ : Language Expr State Obs Val] [EvContext Expr Ectx] [ModelGS GF]
+variable [Λ : Language Expr State Obs Val] [EvContext Expr Ectx] {Idx : Type} [ModelGS Idx GF]
+  [Fairness.Assumptions Idx Expr State]
 variable [Crash Expr State Obs Val] [L : LantanaGS Expr State Obs Val GF]
   [TemporalInterp Expr State GF]
 
@@ -77,7 +80,7 @@ theorem _root_.Iris.Stuckness.pureSafe_of_pureStep [Inhabited State] {s : Stuckn
   · exact Language.reducible_of_reducibleNoObs (h.safe σ)
   · exact Language.toVal_none_of_reducible (Language.reducible_of_reducibleNoObs (h.safe default))
 
-omit [ModelGS GF] in
+omit [ModelGS Idx GF] in
 /-- The forked threads `tc, …, tc + n - 1`, indexed from `0`. -/
 theorem bigSepL_range'_sub {Ψ : Nat → IProp GF} (tc n : Nat) :
     ([∗list] j ∈ List.range' tc (tc + n - tc), Ψ j) ⊣⊢ [∗list] j ∈ List.range n, Ψ (tc + j) := by
@@ -97,8 +100,9 @@ theorem KeepsCrashed.of_never (hnc : ∀ (e : Expr) (σ : State), ¬ Crash.crash
     (i : ThreadId) (e₁ : Expr) : KeepsCrashed (Ectx := Ectx) i e₁ :=
   fun _ _ _ _ _ _ _ _ _ _ => Cfg.crashed_eq_of_never hnc _ _
 
-/-- The most general lifting lemma: the thread pays its bill or, crashed, steps for free; after
-the step, it hands in the nodes of the threads the step crashes and receives those it recovers. -/
+/-- The most general lifting lemma: the thread pays its bill or, crashed, steps for free, with
+the counts `c` of the assumptions its step may grant and fairness witnesses `Rf`; after the step,
+it hands in the nodes of the threads the step crashes and receives those it recovers. -/
 theorem lwp_lift_step_gen (he : toVal e₁ = none) :
     (∀ (K : Ectx) (h : List (HistEntry Expr State)) (n : Nat) (σ₁ : State)
         (tp : ThreadPool Expr),
@@ -107,10 +111,17 @@ theorem lwp_lift_step_gen (he : toVal e₁ = none) :
         ⌜s.MaybeReducible (e₁, σ₁)⌝ ∗
         ∃ G G', thCarriers i G ∗
           (Obl.fuels G 1 ∗ ⌜G' = G⌝ ∨ ⌜Cfg.Crashed (tp, σ₁) i ∧ G' = ∅⌝) ∗
-          ∃ R, Wit.layers R ∗
+          ∃ (R : OblIds) (Rf : FairWitIds) (c : FunMap Idx Nat), Wit.layers R ∗ Fair.counts c ∗
+            Fair.witnesses Rf ∗
           ∀ (obs : List Obs) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
             ⌜primStep (e₁, σ₁) obs (e₂, σ₂, efs)⌝ ={∅}=∗
-            thCarriers i G' -∗ Wit.creds R -∗
+            ⌜GrantsOnly (fun f => (c f).isSome)
+              (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂))⌝ ∗
+            (thCarriers i G' -∗ Wit.creds R -∗
+            Fair.counts (fun f => (c f).map (· +
+              (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂) f).grants)) -∗
+            Fair.outcomes (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂))
+              Rf -∗
             ([∗list] j ∈ List.range efs.length,
               thActive (tp.length + j) ∗ thKids (tp.length + j) ∅ ∗ thCarriers (tp.length + j) ∅) -∗
             alc (|=[n + 1]=>m
@@ -124,7 +135,7 @@ theorem lwp_lift_step_gen (he : toVal e₁ = none) :
                   |={E}=>m (lWP e₂ @ s; i; E {{ Φ }} ∗
                     [∗list] j ↦ ef ∈ efs,
                       lWP ef @ s; (tp.length + j); ⊤
-                        {{ lwp.liftTerm (tp.length + j) L.forkPost }})))))
+                        {{ lwp.liftTerm (tp.length + j) L.forkPost }}))))))
       ⊢ lWP e₁ @ s; i; E {{ Φ }} := by
   iintro H
   rw [lwp_unfold.to_eq]
@@ -133,13 +144,20 @@ theorem lwp_lift_step_gen (he : toVal e₁ = none) :
   iintro %K %h %n %σ₁ %tp %hK %hi Hσ
   imod H $$ %K %h %n %σ₁ %tp %hK %hi Hσ with H
   imodintro
-  imod H with ⟨%hred, %G, %G', HG, HF, %R, HR, H⟩
+  imod H with ⟨%hred, %G, %G', HG, HF, %R, %Rf, %c, HR, Hc, HRf, H⟩
   imodintro
   isplitr
   · ipureintro
     exact hred
   iintro %obs %e₂ %σ₂ %efs %hstep
-  ihave H : thCarriers i G' -∗ Wit.creds R ={∅}=∗
+  iapply fupd_mprog
+  imod H $$ %obs %e₂ %σ₂ %efs %hstep with ⟨%hc, H⟩
+  imodintro
+  ihave H : thCarriers i G' -∗ Wit.creds R -∗
+      Fair.counts (fun f => (c f).map (· +
+        (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂) f).grants)) -∗
+      Fair.outcomes (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂)) Rf
+        ={∅}=∗
       mphys n (n + 1) tp.length (tp.length + efs.length) (Cfg.Crashed (tp, σ₁))
         (Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂))
         (|=[n + 1]=>m |={∅,E}=>
@@ -148,15 +166,14 @@ theorem lwp_lift_step_gen (he : toVal e₁ = none) :
           lWP e₂ @ s; i; E {{ Φ }} ∗
           [∗list] j ↦ ef ∈ efs,
             lWP ef @ s; (tp.length + j); ⊤ {{ lwp.liftTerm (tp.length + j) L.forkPost }}) $$ [H]
-  · iintro HG HW
-    imod H $$ %obs %e₂ %σ₂ %efs %hstep with H
+  · iintro HG HW Hc HRf
     imodintro
     iapply step_physical n (n + 1) tp.length (tp.length + efs.length) _ _ _ (Nat.le_succ n)
       (Nat.le_add_right _ _) (fun _ hj => Cfg.not_crashed_of_le hj)
     iintro Hforks
     ihave Hforks := (bigSepL_range'_sub (Ψ := fun j => iprop(thActive j ∗ thKids j ∅ ∗
       thCarriers j ∅)) tp.length efs.length).mp $$ Hforks
-    ispecialize H $$ HG HW Hforks
+    ispecialize H $$ HG HW Hc HRf Hforks
     imodintro
     iapply alc_wand $$ [] H
     iintro H
@@ -171,14 +188,14 @@ theorem lwp_lift_step_gen (he : toVal e₁ = none) :
     iapply fupd_mupdBase_elim
     imod H with ⟨Hσ, H⟩
     iapply mupd_elim $$ H Hσ
-  icases HF with (⟨HF, %hG⟩ | %⟨hc, hG⟩)
+  icases HF with (⟨HF, %hG⟩ | %⟨hcr, hG⟩)
   · subst hG
-    iapply step_progress n tp.length _ i G' R $$ HG HF HR H
+    iapply step_progress n tp.length _ _ i G' R Rf c _ hc $$ HG HF HR Hc HRf H
   · subst hG
-    iapply step_progress_crashed n tp.length _ hc G R $$ HG HR H
+    iapply step_progress_crashed n tp.length _ _ hcr G R Rf c _ hc $$ HG HR Hc HRf H
 
-/-- `lwp_lift_step_gen` for a step that keeps the statuses: having seen the configuration, the
-thread pays its bill or, crashed, nothing. -/
+/-- `lwp_lift_step_gen` for a step that keeps the statuses and grants nothing: having seen the
+configuration, the thread pays its bill or, crashed, nothing. -/
 theorem lwp_lift_step_or_crashed (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) :
     (∀ (K : Ectx) (h : List (HistEntry Expr State)) (n : Nat) (σ₁ : State)
         (tp : ThreadPool Expr),
@@ -190,7 +207,9 @@ theorem lwp_lift_step_or_crashed (he : toVal e₁ = none) (hkeep : KeepsCrashed 
           ∃ R, Wit.layers R ∗
           ∀ (obs : List Obs) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
             ⌜primStep (e₁, σ₁) obs (e₂, σ₂, efs)⌝ ={∅}=∗
-            thCarriers i G' -∗ Wit.creds R -∗
+            ⌜Fairness.Assumptions.Ungranted (Idx := Idx) (tp, σ₁)
+              (tp.set i (fill K e₂) ++ efs, σ₂)⌝ ∗
+            (thCarriers i G' -∗ Wit.creds R -∗
             ([∗list] j ∈ List.range efs.length,
               thActive (tp.length + j) ∗ thKids (tp.length + j) ∅ ∗ thCarriers (tp.length + j) ∅) -∗
             alc (mupdFancy ∅ E (n + 1)
@@ -198,33 +217,40 @@ theorem lwp_lift_step_or_crashed (he : toVal e₁ = none) (hkeep : KeepsCrashed 
                   (tp.set i (fill K e₂) ++ efs) ∗
                 |={E}=>m (lWP e₂ @ s; i; E {{ Φ }} ∗
                   [∗list] j ↦ ef ∈ efs,
-                    lWP ef @ s; (tp.length + j); ⊤ {{ lwp.liftTerm (tp.length + j) L.forkPost }}))))
+                    lWP ef @ s; (tp.length + j); ⊤
+                      {{ lwp.liftTerm (tp.length + j) L.forkPost }})))))
       ⊢ lWP e₁ @ s; i; E {{ Φ }} := by
   iintro H
   iapply lwp_lift_step_gen he
   iintro %K %h %n %σ₁ %tp %hK %hi Hσ
   imod H $$ %K %h %n %σ₁ %tp %hK %hi Hσ with H
+  imod Fair.counts_none (GF := GF) (Idx := Idx) with Hc
   imodintro
-  iapply mupdBase_wand $$ [] H
+  iapply mupdBase_wand $$ [Hc] H
   iintro ⟨%hred, %G, %G', HG, HF, %R, HR, H⟩
   isplitr
   · ipureintro
     exact hred
   iexists G, G'
   iframe HG HF
-  iexists R
-  iframe HR
+  iexists R, ∅, fun _ => none
+  iframe HR Hc
+  isplitr
+  · iapply Fair.witnesses_empty
   iintro %obs %e₂ %σ₂ %efs %hstep
-  imod H $$ %obs %e₂ %σ₂ %efs %hstep with H
+  imod H $$ %obs %e₂ %σ₂ %efs %hstep with ⟨%hu, H⟩
   imodintro
-  iintro HG HW Hforks
+  isplitr
+  · ipureintro
+    exact hu.mono fun _ => False.elim
+  iintro HG HW - - Hforks
   ispecialize H $$ HG HW Hforks
   iapply alc_wand $$ [] H
   iintro H
   iapply mupdBase_intro
   iapply Th.nodes_unchanged _ (hkeep K tp σ₁ obs e₂ σ₂ efs hK hi hstep) $$ H
 
-/-- A step that keeps the statuses, for a thread that pays its bill. -/
+/-- A step that keeps the statuses and grants nothing, for a thread that pays its bill. -/
 @[lantana_alias lwp_lift_step, lantana_alias lwp_step_step]
 theorem lwp_lift_step (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) :
     (∀ (K : Ectx) (h : List (HistEntry Expr State)) (n : Nat) (σ₁ : State)
@@ -235,7 +261,9 @@ theorem lwp_lift_step (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) :
         ∃ G, thCarriers i G ∗ Obl.fuels G 1 ∗ ∃ R, Wit.layers R ∗
           ∀ (obs : List Obs) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
             ⌜primStep (e₁, σ₁) obs (e₂, σ₂, efs)⌝ ={∅}=∗
-            thCarriers i G -∗ Wit.creds R -∗
+            ⌜Fairness.Assumptions.Ungranted (Idx := Idx) (tp, σ₁)
+              (tp.set i (fill K e₂) ++ efs, σ₂)⌝ ∗
+            (thCarriers i G -∗ Wit.creds R -∗
             ([∗list] j ∈ List.range efs.length,
               thActive (tp.length + j) ∗ thKids (tp.length + j) ∅ ∗ thCarriers (tp.length + j) ∅) -∗
             alc (mupdFancy ∅ E (n + 1)
@@ -243,7 +271,8 @@ theorem lwp_lift_step (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) :
                   (tp.set i (fill K e₂) ++ efs) ∗
                 |={E}=>m (lWP e₂ @ s; i; E {{ Φ }} ∗
                   [∗list] j ↦ ef ∈ efs,
-                    lWP ef @ s; (tp.length + j); ⊤ {{ lwp.liftTerm (tp.length + j) L.forkPost }}))))
+                    lWP ef @ s; (tp.length + j); ⊤
+                      {{ lwp.liftTerm (tp.length + j) L.forkPost }})))))
       ⊢ lWP e₁ @ s; i; E {{ Φ }} := by
   iintro H
   iapply lwp_lift_step_or_crashed he hkeep
@@ -277,7 +306,9 @@ theorem lwp_lift_step_crashed (he : toVal e₁ = none) (hkeep : KeepsCrashed i e
         ∃ G, thCarriers i G ∗ ∃ R, Wit.layers R ∗
           ∀ (obs : List Obs) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
             ⌜primStep (e₁, σ₁) obs (e₂, σ₂, efs)⌝ ={∅}=∗
-            thCarriers i ∅ -∗ Wit.creds R -∗
+            ⌜Fairness.Assumptions.Ungranted (Idx := Idx) (tp, σ₁)
+              (tp.set i (fill K e₂) ++ efs, σ₂)⌝ ∗
+            (thCarriers i ∅ -∗ Wit.creds R -∗
             ([∗list] j ∈ List.range efs.length,
               thActive (tp.length + j) ∗ thKids (tp.length + j) ∅ ∗ thCarriers (tp.length + j) ∅) -∗
             alc (mupdFancy ∅ E (n + 1)
@@ -285,7 +316,8 @@ theorem lwp_lift_step_crashed (he : toVal e₁ = none) (hkeep : KeepsCrashed i e
                   (tp.set i (fill K e₂) ++ efs) ∗
                 |={E}=>m (lWP e₂ @ s; i; E {{ Φ }} ∗
                   [∗list] j ↦ ef ∈ efs,
-                    lWP ef @ s; (tp.length + j); ⊤ {{ lwp.liftTerm (tp.length + j) L.forkPost }}))))
+                    lWP ef @ s; (tp.length + j); ⊤
+                      {{ lwp.liftTerm (tp.length + j) L.forkPost }})))))
       ⊢ lWP e₁ @ s; i; E {{ Φ }} := by
   iintro H
   iapply lwp_lift_step_or_crashed he hkeep
@@ -317,13 +349,15 @@ theorem lwp_lift_step_si (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) 
         ∃ G, thCarriers i G ∗ Obl.fuels G 1 ∗ ∃ R, Wit.layers R ∗
           ∀ (obs : List Obs) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
             ⌜primStep (e₁, σ₁) obs (e₂, σ₂, efs)⌝ ={∅}=∗
-            thCarriers i G -∗ Wit.creds R -∗
+            ⌜Fairness.Assumptions.Ungranted (Idx := Idx) (tp, σ₁)
+              (tp.set i (fill K e₂) ++ efs, σ₂)⌝ ∗
+            (thCarriers i G -∗ Wit.creds R -∗
             ([∗list] j ∈ List.range efs.length,
               thActive (tp.length + j) ∗ thKids (tp.length + j) ∅ ∗ thCarriers (tp.length + j) ∅) -∗
             alc iprop(|={∅,E}=> stateInterp σ₂ (tp.set i (fill K e₂) ++ efs) ∗
               |={E}=>m (lWP e₂ @ s; i; E {{ Φ }} ∗
                 [∗list] j ↦ ef ∈ efs,
-                  lWP ef @ s; (tp.length + j); ⊤ {{ lwp.liftTerm (tp.length + j) L.forkPost }})))
+                  lWP ef @ s; (tp.length + j); ⊤ {{ lwp.liftTerm (tp.length + j) L.forkPost }}))))
       ⊢ lWP e₁ @ s; i; E {{ Φ }} := by
   iintro H
   iapply lwp_lift_step he hkeep
@@ -341,8 +375,11 @@ theorem lwp_lift_step_si (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) 
   iexists R
   iframe HR
   iintro %obs %e₂ %σ₂ %efs %hstep
-  imod H $$ %obs %e₂ %σ₂ %efs %hstep with H
+  imod H $$ %obs %e₂ %σ₂ %efs %hstep with ⟨%hu, H⟩
   imodintro
+  isplitr
+  · ipureintro
+    exact hu
   iintro HG HW Hforks
   ispecialize H $$ HG HW Hforks
   iapply alc_wand $$ [Ha HT] H
@@ -367,11 +404,18 @@ theorem lwp_lift_step_gen_si (he : toVal e₁ = none) :
         ⌜s.MaybeReducible (e₁, σ₁)⌝ ∗
         ∃ G G', thCarriers i G ∗
           (Obl.fuels G 1 ∗ ⌜G' = G⌝ ∨ ⌜Cfg.Crashed (tp, σ₁) i ∧ G' = ∅⌝) ∗
-          ∃ R, Wit.layers R ∗
+          ∃ (R : OblIds) (Rf : FairWitIds) (c : FunMap Idx Nat), Wit.layers R ∗ Fair.counts c ∗
+            Fair.witnesses Rf ∗
           ∀ (obs : List Obs) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
             ⌜primStep (e₁, σ₁) obs (e₂, σ₂, efs)⌝ ={∅}=∗
+            ⌜GrantsOnly (fun f => (c f).isSome)
+              (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂))⌝ ∗
             stateInterp σ₂ (tp.set i (fill K e₂) ++ efs) ∗
             (thCarriers i G' -∗ Wit.creds R -∗
+              Fair.counts (fun f => (c f).map (· +
+                (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂) f).grants)) -∗
+              Fair.outcomes (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂))
+                Rf -∗
               ([∗list] j ∈ List.range efs.length,
                 thActive (tp.length + j) ∗ thKids (tp.length + j) ∅ ∗
                   thCarriers (tp.length + j) ∅) -∗
@@ -390,7 +434,7 @@ theorem lwp_lift_step_gen_si (he : toVal e₁ = none) :
   iintro %K %h %n %σ₁ %tp %hK %hi Hσ
   iunfold historyTInterp, historyInterp at Hσ
   icases Hσ with ⟨⟨%hh, Ha, Hs⟩, HT⟩
-  imod H $$ %K %σ₁ %tp %hK %hi Hs with ⟨%hred, %G, %G', HG, HF, %R, HR, H⟩
+  imod H $$ %K %σ₁ %tp %hK %hi Hs with ⟨%hred, %G, %G', HG, HF, %R, %Rf, %c, HR, Hc, HRf, H⟩
   imodintro
   imodintro
   isplitr
@@ -398,14 +442,17 @@ theorem lwp_lift_step_gen_si (he : toVal e₁ = none) :
     exact hred
   iexists G, G'
   iframe HG HF
-  iexists R
-  iframe HR
+  iexists R, Rf, c
+  iframe HR Hc HRf
   iintro %obs %e₂ %σ₂ %efs %hstep
-  imod H $$ %obs %e₂ %σ₂ %efs %hstep with ⟨Hs, H⟩
+  imod H $$ %obs %e₂ %σ₂ %efs %hstep with ⟨%hc, Hs, H⟩
   imod histAuth_append h [(σ₂, tp.set i (fill K e₂) ++ efs)] $$ Ha with Ha
   imodintro
-  iintro HG HW Hforks
-  ispecialize H $$ HG HW Hforks
+  isplitr
+  · ipureintro
+    exact hc
+  iintro HG HW Hc HRf Hforks
+  ispecialize H $$ HG HW Hc HRf Hforks
   iapply alc_wand $$ [Ha HT Hs] H
   iintro H
   ihave HH : historyTInterp (h ++ [(σ₂, tp.set i (fill K e₂) ++ efs)]) (n + 1) σ₂
@@ -452,13 +499,13 @@ theorem lwp_lift_stuck (he : toVal e = none) :
 
 /-! ## Derived lifting lemmas -/
 
-/-- A pure step that forks no thread. -/
+/-- A pure step that forks no thread and grants nothing. -/
 @[lantana_alias lwp_lift_pure_step_no_fork]
 theorem lwp_lift_pure_step_no_fork [Inhabited State] {ς : ThreadId → Expr → IProp GF}
     [hς : PureExecSI ς i] (E' : CoPset)
     (hsafe : ∀ σ₁, s.PureSafe e₁ σ₁)
     (hstep : ∀ σ₁ obs e₂ σ₂ efs, primStep (e₁, σ₁) obs (e₂, σ₂, efs) → σ₂ = σ₁ ∧ efs = [])
-    (hkeep : KeepsCrashed i e₁) :
+    (hkeep : KeepsCrashed i e₁) (hng : NeverGranted (Idx := Idx) i e₁) :
     (|={E,E'}=> ς i e₁ ∗ ∃ G, thCarriers i G ∗ Obl.fuels G 1 ∗ ∃ R, Wit.layers R ∗
       ∀ (σ : State) (obs : List Obs) (e₂ : Expr), ⌜primStep (e₁, σ) obs (e₂, σ, [])⌝ -∗
         ς i e₂ -∗ thCarriers i G -∗ Wit.creds R -∗
@@ -483,6 +530,9 @@ theorem lwp_lift_pure_step_no_fork [Inhabited State] {ς : ThreadId → Expr →
   imod hς.pureExecSI hK hi hst $$ [Hc Hs] with ⟨Hc, Hs⟩
   · iframe
   imodintro
+  isplitr
+  · ipureintro
+    exact hng K tp _ obs e₂ _ [] hK hi hst
   iintro HG HW -
   ispecialize H $$ %_ %obs %e₂ %hst Hc HG HW
   iapply alc_wand $$ [Hclose Hs] H
@@ -508,7 +558,7 @@ theorem lwp_lift_pure_stuck [Inhabited State] (hstuck : ∀ σ, PrimStep.Stuck (
   ipureintro
   exact hstuck σ
 
-/-- An atomic step: the thread reaches a value. -/
+/-- An atomic step that grants nothing: the thread reaches a value. -/
 @[lantana_alias lwp_lift_atomic_step]
 theorem lwp_lift_atomic_step (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) :
     (∀ (K : Ectx) (σ₁ : State) (tp : ThreadPool Expr),
@@ -518,13 +568,15 @@ theorem lwp_lift_atomic_step (he : toVal e₁ = none) (hkeep : KeepsCrashed i e�
         ∃ G, thCarriers i G ∗ Obl.fuels G 1 ∗ ∃ R, Wit.layers R ∗
           ∀ (obs : List Obs) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
             ⌜primStep (e₁, σ₁) obs (e₂, σ₂, efs)⌝ ={∅}=∗
-            thCarriers i G -∗ Wit.creds R -∗
+            ⌜Fairness.Assumptions.Ungranted (Idx := Idx) (tp, σ₁)
+              (tp.set i (fill K e₂) ++ efs, σ₂)⌝ ∗
+            (thCarriers i G -∗ Wit.creds R -∗
             ([∗list] j ∈ List.range efs.length,
               thActive (tp.length + j) ∗ thKids (tp.length + j) ∅ ∗ thCarriers (tp.length + j) ∅) -∗
             alc iprop(|={E₂,E₁}=> stateInterp σ₂ (tp.set i (fill K e₂) ++ efs) ∗
               |={E₁}=>m ((∃ v, ⌜toVal e₂ = some v⌝ ∗ Φ v) ∗
                 [∗list] j ↦ ef ∈ efs,
-                  lWP ef @ s; (tp.length + j); ⊤ {{ lwp.liftTerm (tp.length + j) L.forkPost }})))
+                  lWP ef @ s; (tp.length + j); ⊤ {{ lwp.liftTerm (tp.length + j) L.forkPost }}))))
       ⊢ lWP e₁ @ s; i; E₁ {{ Φ }} := by
   iintro H
   iapply lwp_lift_step_si he hkeep
@@ -540,8 +592,11 @@ theorem lwp_lift_atomic_step (he : toVal e₁ = none) (hkeep : KeepsCrashed i e�
   iexists R
   iframe HR
   iintro %obs %e₂ %σ₂ %efs %hstep
-  imod H $$ %obs %e₂ %σ₂ %efs %hstep with H
+  imod H $$ %obs %e₂ %σ₂ %efs %hstep with ⟨%hu, H⟩
   imodintro
+  isplitr
+  · ipureintro
+    exact hu
   iintro HG HW Hforks
   ispecialize H $$ HG HW Hforks
   iapply alc_wand $$ [Hclose] H
@@ -556,20 +611,21 @@ theorem lwp_lift_atomic_step (he : toVal e₁ = none) (hkeep : KeepsCrashed i e�
   iapply (lwp_value_mupd_of_toVal hv).mpr
   iapply mupd_intro $$ HΦ
 
-/-- A pure deterministic step that forks no thread. -/
+/-- A pure deterministic step that forks no thread and grants nothing. -/
 @[lantana_alias lwp_lift_pure_det_step_no_fork]
 theorem lwp_lift_pure_det_step_no_fork [Inhabited State] {ς : ThreadId → Expr → IProp GF}
     [PureExecSI ς i] (E' : CoPset) {e₂ : Expr}
     (hsafe : ∀ σ₁, s.PureSafe e₁ σ₁)
     (hdet : ∀ σ₁ obs e₂' σ₂ efs, primStep (e₁, σ₁) obs (e₂', σ₂, efs) →
-      σ₂ = σ₁ ∧ e₂' = e₂ ∧ efs = []) (hkeep : KeepsCrashed i e₁) :
+      σ₂ = σ₁ ∧ e₂' = e₂ ∧ efs = []) (hkeep : KeepsCrashed i e₁)
+    (hng : NeverGranted (Idx := Idx) i e₁) :
     (|={E,E'}=> ς i e₁ ∗ ∃ G, thCarriers i G ∗ Obl.fuels G 1 ∗ ∃ R, Wit.layers R ∗
       (ς i e₂ -∗ thCarriers i G -∗ Wit.creds R -∗
         alc iprop(|={E',E}=> |={E}=>m lWP e₂ @ s; i; E {{ Φ }})))
       ⊢ lWP e₁ @ s; i; E {{ Φ }} := by
   iintro H
   iapply lwp_lift_pure_step_no_fork (ς := ς) E' hsafe
-    (fun _ _ _ _ _ h => ⟨(hdet _ _ _ _ _ h).1, (hdet _ _ _ _ _ h).2.2⟩) hkeep
+    (fun _ _ _ _ _ h => ⟨(hdet _ _ _ _ _ h).1, (hdet _ _ _ _ _ h).2.2⟩) hkeep hng
   imod H with ⟨Hc, %G, HG, HF, %R, HR, H⟩
   imodintro
   iframe Hc
@@ -587,7 +643,8 @@ each giving back the witnesses' credits and `£ₒ o`. -/
 theorem lwp_pure_step [Inhabited State] {ς : ThreadId → Expr → IProp GF} [PureExecSI ς i]
     (n : Nat) (o : Fuel) (E' : CoPset) {φ : Prop} {e₂ : Expr}
     [hex : Language.PureExec φ n e₁ e₂] (hφ : φ)
-    (hkeep : ∀ e e' : Expr, Language.PurePrimStep e e' → KeepsCrashed i e) :
+    (hkeep : ∀ e e' : Expr, Language.PurePrimStep e e' → KeepsCrashed i e)
+    (hng : ∀ e e' : Expr, Language.PurePrimStep e e' → NeverGranted (Idx := Idx) i e) :
     ς i e₁ ∗ Nat.repeat (fun P => iprop(|={E,E'}=>
         ∃ G, thCarriers i G ∗ Obl.fuels G 1 ∗ ∃ R, Wit.layers R ∗
           (thCarriers i G -∗ Wit.creds R -∗ alc iprop(£ₒ o ={E',E}=∗ |={E}=>m P)))) n
@@ -606,7 +663,7 @@ theorem lwp_pure_step [Inhabited State] {ς : ThreadId → Expr → IProp GF} [P
     iapply lwp_lift_pure_det_step_no_fork (ς := ς) E' (e₂ := c)
       (Stuckness.pureSafe_of_pureStep hpure)
       (fun _ _ _ _ _ h => let ⟨_, h₁, h₂, h₃⟩ := hpure.deterministic h; ⟨h₁.symm, h₂.symm, h₃⟩)
-      (hkeep _ _ hpure)
+      (hkeep _ _ hpure) (hng _ _ hpure)
     imod H with ⟨%G, HG, HF, %R, HR, H⟩
     imodintro
     iframe Hc
@@ -628,12 +685,12 @@ theorem lwp_pure_step [Inhabited State] {ς : ThreadId → Expr → IProp GF} [P
 
 /-! ## Several pure steps at once -/
 
-instance Wit.layers_persistent (R : Oids) : Persistent (Wit.layers (GF := GF) R) := by
+instance Wit.layers_persistent (R : OblIds) : Persistent (Wit.layers (GF := GF) R) := by
   unfold Wit.layers
   infer_instance
 
 /-- `m + 1` units of fuel are `m` units and one unit. -/
-theorem Obl.fuels_succ (G : Oids) (m : Nat) :
+theorem Obl.fuels_succ (G : OblIds) (m : Nat) :
     Obl.fuels (GF := GF) G ((m + 1 : Nat) : Measure) ⊢
       Obl.fuels G (m : Measure) ∗ Obl.fuels G 1 := by
   unfold Obl.fuels
@@ -649,7 +706,7 @@ theorem Obl.fuels_succ (G : Oids) (m : Nat) :
     iexact H2
 
 /-- The credits of `m` steps and of one more step are the credits of `m + 1` steps. -/
-theorem Wit.creds_succ (R : Oids) (m : Nat) :
+theorem Wit.creds_succ (R : OblIds) (m : Nat) :
     ([∗set] r ∈ R, Wit.cred (GF := GF) r (m : Fuel) ∨ Obl.discharged r) ∗ Wit.creds R ⊢
       [∗set] r ∈ R, Wit.cred r ((m + 1 : Nat) : Fuel) ∨ Obl.discharged r := by
   unfold Wit.creds
@@ -674,8 +731,9 @@ theorem credits_succ (o : Fuel) (m : Nat) :
   iapply tlc_split.mpr
   iframe
 
+omit [Fairness.Assumptions Idx Expr State] in
 /-- The iterated premise of `lwp_pure_step` from the fuel of `m + 1` steps. -/
-private theorem pure_step_simple_aux (o : Fuel) (G R : Oids) (X : IProp GF) (m : Nat) :
+private theorem pure_step_simple_aux (o : Fuel) (G R : OblIds) (X : IProp GF) (m : Nat) :
     thCarriers i G ∗ Obl.fuels G ((m + 1 : Nat) : Measure) ∗ Wit.layers R ∗
       (thCarriers i G -∗ ([∗set] r ∈ R, Wit.cred r ((m + 1 : Nat) : Fuel) ∨ Obl.discharged r) -∗
         £ₒ (o ×ⱼ ((m + 1 : Nat) : Fuel)) -∗ X)
@@ -727,16 +785,17 @@ private theorem pure_step_simple_aux (o : Fuel) (G R : Oids) (X : IProp GF) (m :
 STEP-PURE-LC and STEP-PURE-WIT in one. -/
 @[lantana_alias lwp_pure_step_simple]
 theorem lwp_pure_step_simple [Inhabited State] {ς : ThreadId → Expr → IProp GF} [PureExecSI ς i]
-    (n : Nat) (hn : 0 < n) (G R : Oids) (o : Fuel) {φ : Prop} {e₂ : Expr}
+    (n : Nat) (hn : 0 < n) (G R : OblIds) (o : Fuel) {φ : Prop} {e₂ : Expr}
     [Language.PureExec φ n e₁ e₂] (hφ : φ)
-    (hkeep : ∀ e e' : Expr, Language.PurePrimStep e e' → KeepsCrashed i e) :
+    (hkeep : ∀ e e' : Expr, Language.PurePrimStep e e' → KeepsCrashed i e)
+    (hng : ∀ e e' : Expr, Language.PurePrimStep e e' → NeverGranted (Idx := Idx) i e) :
     ς i e₁ ∗ thCarriers i G ∗ Obl.fuels G (n : Measure) ∗ Wit.layers R ∗
       (ς i e₂ -∗ thCarriers i G -∗ ([∗set] r ∈ R, Wit.cred r (n : Fuel) ∨ Obl.discharged r) -∗
         £ₒ (o ×ⱼ (n : Fuel)) -∗ |={E}=>m lWP e₂ @ s; i; E {{ Φ }})
       ⊢ lWP e₁ @ s; i; E {{ Φ }} := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   iintro ⟨Hc, HG, HF, HR, H⟩
-  iapply lwp_pure_step (ς := ς) (m + 1) o E hφ hkeep
+  iapply lwp_pure_step (ς := ς) (m + 1) o E hφ hkeep hng
   iframe Hc
   iapply pure_step_simple_aux o G R _ m
   iframe HG HF HR

@@ -63,13 +63,13 @@ def writerReturnN : Namespace := nroot.@"writer_return"
 /-! ## The specifications -/
 
 section Specs
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 /-- The writer sets the flag, discharging its obligation `k`, and returns. -/
 @[lantana_alias writer_spec]
-theorem writer_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : Oid),
+theorem writer_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : OblId),
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&writer) #()) ∗ thActive i ∗ thKids i {k, kl} ∗
-          thCarriers i {k, kl} ∗ ([∗set] g ∈ ({k, kl} : Oids), Obl.fuel g 0 μ) ∗ ⌜k ≠ kl⌝ ∗
+          thCarriers i {k, kl} ∗ ([∗set] g ∈ ({k, kl} : OblIds), Obl.fuel g 0 μ) ∗ ⌜k ≠ kl⌝ ∗
           oblKids k ∅ ∗ oblKids kl ∅ ∗ flagTk xLoc k ∗
             finallyI writerReturnN kl 1 (exits vUnit @ i) ∗
           isFlag xLoc k 0 }}}
@@ -94,7 +94,7 @@ theorem writer_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : Oid),
   iintro ⟨HT, Hc, HK, HG, -⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
-  have hdiff : ∀ z, z ∈ ({k, kl} : Oids).erase k ↔ z ∈ ({kl} : Oids) := by
+  have hdiff : ∀ z, z ∈ ({k, kl} : OblIds).erase k ↔ z ∈ ({kl} : OblIds) := by
     intro z
     simp
     grind
@@ -121,7 +121,7 @@ theorem writer_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : Oid),
 /-- The reader waits for the flag and returns `1`; its obligation is at layer `1`, above the
 flag's. -/
 @[lantana_alias reader_spec]
-theorem reader_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : Oid),
+theorem reader_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : OblId),
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&reader) #()) ∗ thActive i ∗ thKids i {kl} ∗
           thCarriers i {kl} ∗ Obl.fuel kl 1 μ ∗ oblKids kl ∅ ∗
             finallyI writerReturnN kl 1 (exits v1 @ i) ∗
@@ -172,11 +172,11 @@ theorem reader_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : Oid),
 /-- The commitments of the writer (thread `0`) and the reader (thread `1`), and their resources
 (Rocq `Φ_P`). -/
 def clientRes (μ₁ μ₂ : Measure) : IProp GF :=
-  iprop(∃ k kl₁ kl₂ : Oid, ⌜k ≠ kl₁⌝ ∗ isFlag xLoc k 0 ∗ flagTk xLoc k ∗
+  iprop(∃ k kl₁ kl₂ : OblId, ⌜k ≠ kl₁⌝ ∗ isFlag xLoc k 0 ∗ flagTk xLoc k ∗
     finallyI writerReturnN kl₁ 1 (exits vUnit @ 0) ∗ finallyI writerReturnN kl₂ 1 (exits v1 @ 1) ∗
     (thKids 0 {k, kl₁} ∗ thCarriers 0 {k, kl₁} ∗ oblKids k ∅ ∗ oblKids kl₁ ∅ ∗
       thKids 1 {kl₂} ∗ thCarriers 1 {kl₂} ∗ oblKids kl₂ ∅ ∗
-      ([∗set] g ∈ ({k, kl₁} : Oids), Obl.fuel g 0 μ₁) ∗ Obl.fuel kl₂ 1 μ₂))
+      ([∗set] g ∈ ({k, kl₁} : OblIds), Obl.fuel g 0 μ₁) ∗ Obl.fuel kl₂ 1 μ₂))
 
 /-- The return values: `()` for the writer (thread `0`), `1` for the reader. -/
 def ClientVal : ThreadId → Val → Prop
@@ -220,11 +220,11 @@ theorem pre :
   have hne : k ≠ kl₁ := by
     rintro rfl
     exact hkl₁ Std.ExtTreeSet.mem_insert_self
-  have h0 : ∀ z, z ∈ ((∅ : Oids).insert k).insert kl₁ ↔ z ∈ ({k, kl₁} : Oids) := by
+  have h0 : ∀ z, z ∈ ((∅ : OblIds).insert k).insert kl₁ ↔ z ∈ ({k, kl₁} : OblIds) := by
     intro z
     simp
     grind
-  have h1 : ∀ z, z ∈ (∅ : Oids).insert kl₂ ↔ z ∈ ({kl₂} : Oids) := by
+  have h1 : ∀ z, z ∈ (∅ : OblIds).insert kl₂ ↔ z ∈ ({kl₂} : OblIds) := by
     intro z
     simp
   imodintro
@@ -302,7 +302,7 @@ theorem gClient_external_subset : (gClient (GF := GF)).external ⊆ rClient := b
   intro τ ⟨_, hflag, hu, hf₁, hf₂, _⟩
   exact ⟨Flag.flagTrSpec_external_subset xLoc τ hflag, hu, hf₁, hf₂⟩
 
-variable [ModelGS GF] [HeapGS GF]
+variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 @[lantana_alias flag_client.guar_Φ_P]
 theorem guar_clientRes (μ₁ μ₂ : Measure) : ⊢@{IProp GF} clientRes μ₁ μ₂ ⊨ₜ gClient := by
@@ -323,7 +323,8 @@ abbrev σ0 : State := ⟨Iris.Std.insert (M := HeapF) ∅ xLoc (some v0)⟩
 
 /-- The initial resources of the threads, and their `lWP`s (the common part of the adequacy
 proofs). -/
-theorem init [ModelGS ExGF] [TemporalGS Exp State ExGF] (hs : HeapStateGS ExGF) :
+theorem init {Idx : Type} [ModelGS Idx ExGF] [TemporalGS Exp State ExGF]
+    [FairChoices Idx] (hs : HeapStateGS ExGF) :
     letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
     bigSepM (M := HeapF) (fun l v => l ↦ v) σ0.heap ∗
       ([∗list] j ↦ e ∈ tp0, threadExpr j [] e) ⊢
@@ -359,7 +360,7 @@ theorem adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     rClient τ := by
   refine lwp_adequacy_temporal
     (GF := ExGF) σ0 tp0 gClient rClient gClient_external_subset τ hbeh hfair
-    hpos hinit ?_
+    (Fairness.Assumptions.hold_empty τ) hpos hinit ?_
   intro _ _
   refine ⟨4, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hl, -, HT⟩
@@ -368,7 +369,7 @@ theorem adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
   iexists instStateInterp, (fun _ _ => iprop(True)), clientPost
   isplitl [Hσ]
   · iexact Hσ
-  iintro - HG
+  iintro - HG -
   ihave HG := init_threads σ0 tp0 $$ HG
   imod init hs $$ [Hl HT] HG with ⟨%μ₁, %μ₂, HP, Hwp⟩
   · iframe
@@ -383,7 +384,8 @@ theorem safety_of (j : ThreadId) (hj : j < tp0.length) (Φ : ThreadId → Val �
     (hΦ : ∀ v, ClientVal j v → Φ j v) (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     safetyIris j Φ τ := by
-  refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 j Φ τ hbeh hfair hpos hinit hj ?_
+  refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 j Φ τ hbeh hfair
+    (Fairness.Assumptions.hold_empty τ) hpos hinit hj ?_
   intro _ _
   refine ⟨4, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hl, -, HT⟩
@@ -395,7 +397,7 @@ theorem safety_of (j : ThreadId) (hj : j < tp0.length) (Φ : ThreadId → Val �
     exact fun v => pure_mono (hΦ v)
   isplitl [Hσ]
   · iexact Hσ
-  iintro - HG
+  iintro - HG -
   ihave HG := init_threads σ0 tp0 $$ HG
   imod init hs $$ [Hl HT] HG with ⟨%μ₁, %μ₂, HP, Hwp⟩
   · iframe

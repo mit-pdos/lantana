@@ -35,9 +35,9 @@ open Iris Iris.BI Iris.ProofMode Lantana Lantana.HeapLang Lantana.Language
 /-! ## Sets of two obligations, and the fuel of a subset -/
 
 /-- A big separating conjunction over a set of two obligations. -/
-theorem bigSepS_pair {PROP : Type _} [BI PROP] {Φ : Oid → PROP} {a b : Oid} (h : a ≠ b) :
-    ([∗set] y ∈ ({a, b} : Oids), Φ y) ⊣⊢ Φ a ∗ Φ b := by
-  rw [show ({a, b} : Oids) = ({b} : Oids).insert a from rfl,
+theorem bigSepS_pair {PROP : Type _} [BI PROP] {Φ : OblId → PROP} {a b : OblId} (h : a ≠ b) :
+    ([∗set] y ∈ ({a, b} : OblIds), Φ y) ⊣⊢ Φ a ∗ Φ b := by
+  rw [show ({a, b} : OblIds) = ({b} : OblIds).insert a from rfl,
     Iris.Std.insert_eq_singleton_union_extTreeSet]
   refine (BigSepS.bigSepS_union fun x ⟨ha, hb⟩ => h ?_).trans
     (sep_congr BigSepS.bigSepS_singleton BigSepS.bigSepS_singleton)
@@ -84,12 +84,12 @@ end GhostMap
 /-! ## Terminating on a `finallyI` -/
 
 section Terminate
-variable {GF : BundledGFunctors} [ModelGS GF] [HeapGS GF]
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 /-- Discharging a `finallyI` on the thread's final value, with a later credit from an earlier
 step: the thread then has no children and terminates with its running handle. -/
 @[lantana_alias thread_expr_terminate_finally]
-theorem threadExpr_terminate_finally (i : ThreadId) (E : CoPset) (v : Val) (k : Oid)
+theorem threadExpr_terminate_finally (i : ThreadId) (E : CoPset) (v : Val) (k : OblId)
     (N : Namespace) (hN : ↑N ⊆ E) :
     threadExpr (GF := GF) i [] (.val v) ⊢ £ₙ 1 -∗ thActive i -∗ thKids i {k} -∗ oblKids k ∅ -∗
       finallyI N k 1 (threadExpr i [] (.val v)) -∗
@@ -115,7 +115,7 @@ end Terminate
 and the thread-expression map. -/
 class HeapStateGpreS (GF : BundledGFunctors) where
   [genHeapPre : genHeapPreS Loc (Option Val) GF HeapF]
-  [threadMapPre : GhostMapG GF ThreadId Exp ThreadMapF]
+  [threadMapPre : GhostMapG GF ThreadId Exp ThreadMap]
 
 attribute [reducible, instance] HeapStateGpreS.genHeapPre HeapStateGpreS.threadMapPre
 
@@ -138,7 +138,7 @@ theorem heapState_init (σ : State) (tp : ThreadPool Exp) :
       ([∗list] j ↦ e ∈ tp, threadExpr j [] e) := by
   imod genHeap_init_names (L := Loc) (V := Option Val) (GF := GF) (H := HeapF) σ.heap with
     ⟨%γh, %γm, Hh, Hpts, Hmeta⟩
-  imod ghost_map_alloc (GF := GF) (K := ThreadId) (V := Exp) (H := ThreadMapF)
+  imod ghost_map_alloc (GF := GF) (K := ThreadId) (V := Exp) (H := ThreadMap)
     (ThreadPool.toMap tp) with ⟨%γt, Ha, Hfr⟩
   imodintro
   iexists Lantana.HeapLang.HeapStateGS.ofNames γh γm γt
@@ -147,7 +147,7 @@ theorem heapState_init (σ : State) (tp : ThreadPool Exp) :
     iframe
   iframe Hpts Hmeta
   unfold ThreadPool.toMap
-  ihave Hfr := (BigSepM.bigSepM_map_seq (PROP := IProp GF) (M' := ThreadMapF) (start := 0)
+  ihave Hfr := (BigSepM.bigSepM_map_seq (PROP := IProp GF) (M' := ThreadMap) (start := 0)
     (l := tp)).mp $$ Hfr
   unfold threadExpr
   simp only [Nat.zero_add, ProgramLogic.EctxItemLanguage.fill_nil]
@@ -158,7 +158,8 @@ end Alloc
 /-- The pieces of the initial threads that the adequacy theorems hand, for HeapLang: no thread
 is crashed (`init_threads_of_not_crashed`), so every thread gets its running handle, its empty
 children and its empty bill. -/
-theorem init_threads {GF : BundledGFunctors} [ModelGS GF] (σ : State) (tp : ThreadPool Exp) :
+theorem init_threads {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] (σ : State)
+    (tp : ThreadPool Exp) :
     ([∗list] j ∈ List.range tp.length,
         (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) ⊢@{IProp GF}
       [∗list] j ∈ List.range tp.length, thActive j ∗ thKids j ∅ ∗ thCarriers j ∅ :=
