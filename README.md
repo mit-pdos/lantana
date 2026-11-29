@@ -56,7 +56,8 @@ The two adequacy theorems:
 
 - `lwp_adequacy_temporal`: if the initial threads have `lWP`s and a resource `P` guarantees a
   trace specification `G` (`P ⊨ₜ G`), then every behavior with fair scheduling from the initial
-  configuration (`fairScheduling`: the strong fairness of each thread's scheduling action,
+  configuration (a run records, at each position, the configuration and the events of the step
+  into it; `fairScheduling`: the strong fairness of each thread's scheduling action,
   enabled where the thread is active and granted at its step; traces carry no scheduled-thread
   label, the adequacy proof chooses the schedule) and on which the declared fairness assumptions
   hold satisfies the trace reading of `G`.  A thread is active when it is in the pool, not
@@ -94,8 +95,8 @@ which forks a thread that sets a flag and waits for the flag.
 | `Lantana/Temporal` | traces of a configuration type, trace properties with LTL and their rules, thread systems (`ThreadSystem.lean`) and their behaviors, the attempt–grant theory of fairness (`Fairness/`; `Fairness.FairnessAssumption` is the notion a language instance declares), fair scheduling as the strong fairness of each thread's scheduling action with the fairness counters (`Fairness/Scheduling.lean`) and the fair-labelling theorem (`Fairness/FairLabel.lean`); see `docs/temporal.md`; language-independent, Iris-free |
 | `Lantana/Algebra` | measures `Measure.rep`, ordered commutative monoids, the bank and bounded-credit cameras, `AuthMra` |
 | `Lantana/BaseLogic` | relational update `|==>r`, ordinal later credits `£ₒ α`, which are also Iris-Lean's `£ n` (instances of its credit classes), the fancy update, satisfiability, invariants and cancelable invariants (`CInvariants.lean`), ghost maps in any universe (`GhostMapP.lean`), lock levels (`LockLevel.lean`); the obligation model (`Model/`: `osat`, `owit`, `oforest`, the model history, `modelInterp`, the model update `mupd` as a least fixpoint, `mprog`/`mphys`, the user predicates) |
-| `Lantana/ProgramLogic` | languages with thread pools, configurations and thread steps, the crashed threads a language declares (`Crash`), Lantana's language as a thread system (`ThreadSystem`) and fair scheduling of Lantana's threads (`Configuration.lean`), the history, the temporal registry, the sealed obligation-forest interface (`OblForest.lean`) and its derived rules, `lWP` (a least fixpoint) with its rules and lifting lemmas |
-| `Lantana/Trace` | the state atom of trace properties (`StateAtom.lean`), step-indexed trace predicates, trace specifications `TrSpec`, guarantees `⊨ₜ` and their inference, the temporal formulas `alwaysI`/`untilI`/`finallyI`, the adequacy theorems |
+| `Lantana/ProgramLogic` | languages with thread pools, configurations and thread steps with the events they emit, runs (`EventCfg`, `Trace.events`), the crashed threads a language declares (`Crash`), Lantana's language as a thread system (`ThreadSystem`) and fair scheduling of Lantana's threads (`Configuration.lean`), the history and the state interpretation, which receives the events so far, the temporal registry, the sealed obligation-forest interface (`OblForest.lean`) and its derived rules, `lWP` (a least fixpoint) with its rules and lifting lemmas |
+| `Lantana/Trace` | the atoms of trace properties, which read the state and the events so far (`StateAtom.lean`), step-indexed trace predicates, trace specifications `TrSpec`, guarantees `⊨ₜ` and their inference, the temporal formulas `alwaysI`/`untilI`/`finallyI`, the adequacy theorems |
 | `Lantana/HeapLang` | HeapLang with labels and `chooseNat` (forked from Iris-Lean's), its laws, temporal laws and tactics (`lwp_pure`, `lwp_step`, `lwp_pures`, `lwp_bind`) |
 | `Lantana/HeapLang/Examples` | HeapLang's case studies (below), a closed world `ExGF` for end-to-end theorems |
 

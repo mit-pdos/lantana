@@ -277,7 +277,10 @@ witness (`Fair.counts_singleton`, `Fair.grantsOnly_singleton_iff`,
 ## 5. Adequacy
 
 `lwp_adequacy_temporal` and `lwp_adequacy_safety` assume, beside fair scheduling, that the
-declared assumptions hold (`hhold : Fairness.Assumptions.hold τ`).  The proof takes their
+declared assumptions hold of the run's configurations
+(`hhold : Fairness.Assumptions.hold (τ.map EventCfg.cfg)`).  A run records the events of each
+step (`docs/program-logic.md`, §1); the assumptions are relations on configurations and do not
+read them.  The proof takes their
 counters `δ` and carries `FairInvLb (fun f => δ f n) FW` beside the lower bound of the
 obligation witnesses: a user round allocates at the current counters, a step moves the
 witnesses by the moves that relate the counters (`move_rel`), and at a stutter, where no step

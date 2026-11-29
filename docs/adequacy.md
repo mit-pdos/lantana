@@ -2,8 +2,9 @@
 
 Temporal formulas are `iProp`s whose truth shows on the trace: an invariant that always holds,
 an obligation that holds `P` until `Q`.  This note describes how they are registered, what a
-guarantee `P ⊨ₜ G` is, how the adequacy proof reads the formulas off a run, the rules that
-discharge untils, the structure of the adequacy proof, and the crash test.  Configurations, the
+guarantee `P ⊨ₜ G` is, the atoms that read the state and the events of a run, how the adequacy
+proof reads the formulas off a run, the rules that discharge untils, the structure of the
+adequacy proof, and the crash test.  Configurations, the
 step of `lWP` and the lifting lemmas are described in `docs/program-logic.md`; the obligation
 model, the nodes of crashed threads and the rounds of a step in `docs/model.md`; traces,
 schedules and fairness counters in `docs/temporal.md`.
@@ -89,17 +90,21 @@ The one-step property `sysStep Sys` (`sysStepPre`) says: from the system at `n`,
 and the model at the view of the configuration, the bundle for `n`, then, after the step, the
 system at `n + 1`, the facts about the step and `c` later credits, under the modalities of
 `TrIProp.defer`, `|={⊤,∅}=> ▷ |={∅,⊤}=> |={⊤,∅}=> alc (|={∅,⊤}=> …)`.  The facts are pure facts
-about the run `τf : Nat → Cfg Expr State`, which the adequacy proof threads along it:
+about the run `τf : Nat → EventCfg Expr State Event`, a sequence of positions, each a
+configuration with the events of the step into it (`docs/program-logic.md`, §1), which the
+adequacy proof threads along it:
 
 - `schedule sched ⟨0, τf⟩` and `schedCounters sched γ ⟨0, τf⟩`: the schedule and the fairness
   counters that the proof chooses (`docs/temporal.md`, §3.6).  They are trace properties of the
   run from position `0`, read at `n` through `schedule_iff` and `schedCounters_iff`.
 - `OWitInvLb (fairMeasure (γ n)) Ω W`: the witnesses are bounded below by the fair-scheduler
   measures of the current counters.
-- `Fairness.Assumptions.counters δ ⟨0, τf⟩` and `FairInvLb (fun f => δ f n) FW`: counters of the
-  declared fairness assumptions along the run, and the fairness witnesses bounded below by them
-  (`docs/fairness.md`, §5).
-- `HistTrace h τf`: the ghost history is a prefix of the run.
+- `Fairness.Assumptions.counters δ` of the run's configurations, `Trace.map EventCfg.cfg ⟨0, τf⟩`,
+  and `FairInvLb (fun f => δ f n) FW`: counters of the declared fairness assumptions along the
+  run, and the fairness witnesses bounded below by them (`docs/fairness.md`, §5).
+- `HistTrace h τf`: the ghost history is a prefix of the run, entry by entry: each entry has
+  the configuration and the events of the position with its index.  So a history that reaches
+  position `n` has the events so far of the run at `n` (`HistTrace.histEvents_eq`).
 - Across a step, `ObligationsDrop`: the measure of every assigned obligation drops (§5.4).
 
 Records are a guarded fixpoint, `recordTrI := fixpoint recordPre`: a record quantifies over
@@ -108,10 +113,36 @@ bundles, whose certificates hold records under a later, so `recordPre` is contra
 and `sysStep` are irreducible so that `inext` does not strip the laters of the certificates.
 
 `TrSpec.canon Q` is the canonical specification guaranteed by `Q`, the strongest: the meet of
-all the specifications that `Q` validly guarantees.  The class `StateFact P φ` says that the
-state interpretation and `P` determine the state predicate `φ`.  It gives the atoms of trace
-specifications, by the rule `guar_stateFact` of `Trace/GuaranteeRules.lean`, and it is defined
-with the guarantees so that a language can give its instances without the rules.
+all the specifications that `Q` validly guarantees.
+
+### 2.1 The atoms: the state and the events so far
+
+Two atoms read a run.  `TrSpec.stateEvents φ` holds at a position when `φ` holds of the state,
+the events so far (`Trace.events`) and the pool; its trace reading is `TrProp.stateEvents φ`
+(`Trace/StateAtom.lean`).  `TrSpec.state φ` is the case of a `φ` that ignores the events.  A
+property about what a run has emitted is so a property of a prefix of the run, and no cumulative
+list is kept in the state.
+
+A resource guarantees an atom when, with the state interpretation, it determines the predicate
+(`Trace/GuaranteeRules.lean`):
+
+```lean
+theorem guar_stateEvents (φ : State → List Event → ThreadPool Expr → Prop) (P : IProp GF)
+    (hφ : ∀ σ es tp, stateInterp σ es tp ∗ P ⊢ ⌜φ σ es tp⌝) :
+    ⊢ P ⊨ₜ TrSpec.stateEvents φ
+```
+
+`guar_state` is the same rule for a predicate without the events.  The classes
+`StateEventsFact P φ` and `StateFact P φ` state the hypothesis for instance search
+(`guar_stateEventsFact`, `guar_stateFact`), and they are defined with the guarantees so that a
+language can give its instances without the rules.  The state interpretation receives the
+events so far from the ghost history (`docs/program-logic.md`, §2), which is how `P` and it can
+say anything about them.
+
+The proof reads the predicate now, from the history interpretation, and pins the whole history
+by the snapshot of a prefix (`histLb`).  After the step the snapshot is a prefix of the new
+history, which matches the run (`HistTrace`), so the pinned history has the configuration of
+the position and the events so far of the run there.
 
 ## 3. Certification, and reading the formulas off a run
 
@@ -234,13 +265,18 @@ take the instances bound by `⊑ₛ` for its own instance arguments, and holes d
 with `G.external ⊆ R`.  Suppose that, for every allocation of the temporal ghost state, the user
 can give, from later credits `£ₒ c`, the pieces of the initial threads and the counts of all
 declared fairness assumptions at `0` (`Fair.counts fun _ => some 0`), under a model update, a
-resource `P` with `P ⊨ₜ G` and the `lWP`s of the initial threads.  Then every behavior from the
-initial configuration on which the threads are fairly scheduled (`fairScheduling`) and the
-declared assumptions hold (`Fairness.Assumptions.hold`) satisfies `R`.
+resource `P` with `P ⊨ₜ G` and the `lWP`s of the initial threads.  Then every run `τ` whose
+position `0` has the initial configuration (`(τ.seq 0).cfg = (tp, σ)`), which is a behavior on
+which the threads are fairly scheduled (`fairScheduling`) and whose configurations satisfy the
+declared assumptions (`Fairness.Assumptions.hold (τ.map EventCfg.cfg)`), satisfies `R`.  The
+run is a run with events: `isBehavior` and `fairScheduling` are those of the thread system of
+runs, in which a thread's step emits exactly the events recorded at the next position.  The
+events that the run records at position `0` are not constrained and are never read.
 
 The ghost state is allocated inside the proof, so the premise quantifies over its instances; the
-user then chooses the state interpretation (after allocating the language's ghost state), the
-postcondition of the forked threads and the postconditions of the initial threads.  The pieces
+user then chooses the state interpretation (after allocating the language's ghost state) and
+proves it at no events, `stateInterp σ [] tp`, the postcondition of the forked threads and the
+postconditions of the initial threads.  The pieces
 of an initial thread `j` are its empty bill `thCarriers j ∅` and, if it is not crashed, its
 running handle and empty children `thActive j ∗ thKids j ∅`; the model holds the node of a
 crashed one (`docs/model.md`, §4).  `init_threads_of_not_crashed` gives the plain list when no
@@ -270,8 +306,9 @@ The proof of Theorem 1:
 `adequacy_alloc_names` allocates, before the user's resources: the credit supply, world
 satisfaction and the full mask; the model at step `0`, with no obligation and no witness, at the
 view of the initial configuration; the pieces of the initial threads and the counts of all
-fairness assumptions at `0` (§5.1); the history with its first entry, for any state
-interpretation, which is chosen after the allocation; and the empty registry.  The existential
+fairness assumptions at `0` (§5.1); the history with its first entry, which has the events that
+the run records at position `0`, for any state interpretation, which is chosen after the
+allocation; and the empty registry.  The existential
 is over the ghost *names* (`ModelNames × TemporalNames`), and the instances are rebuilt from the
 names and the cameras of the world (`ModelGS.ofNames`, `TemporalGS.ofNames`): the instance
 records are in `Type 4`, too large for the existential property of satisfiability
@@ -293,14 +330,16 @@ thread of the pool is stuck at `n`: the `lWP` of a stuck thread, at `NotStuck`, 
 can step (`run_step_stuck`), whichever thread it is.  Then the proof inverts the trace step of
 the thread that the schedule names at `n`:
 
-- It steps, crashed or not (a crashed thread is not a value), and its `lWP` takes the step
-  (`run_step_step`): the model update before the step, the progress round with the witnesses of
-  `mprog_exists_step` (§5.4) and the fairness witnesses moved by the counters of the assumptions
-  (`move_rel`), the physical round with its later credits, and the model update after the
-  step.  The forked threads start running, and the threads that became values run the
-  model updates of their postconditions.
-- It is a value: the configuration stutters (`run_step_done`), the model moves to the next step
-  index (`modelInterp_step_idx`), and the measures drop through the counters (§5.4).  A stutter
+- It steps, crashed or not (a crashed thread is not a value), and its `lWP` takes the step at
+  the events that the run records at the next position (`run_step_step`), so that the new
+  entry of the history matches the run: the model update before the step, the progress round
+  with the witnesses of `mprog_exists_step` (§5.4) and the fairness witnesses moved by the
+  counters of the assumptions (`move_rel`), the physical round with its later credits, and the
+  model update after the step.  The forked threads start running, and the threads that became
+  values run the model updates of their postconditions.
+- It is a value: the configuration stutters and no event is emitted (`run_step_done`), the
+  history gains an entry with no events, the model moves to the next step index
+  (`modelInterp_step_idx`), and the measures drop through the counters (§5.4).  A stutter
   grants nothing (`stutter_ungranted`, a law of the declaration), so the counters of the
   assumptions do not go up and the fairness witnesses keep their bound (`FairInvLb.mono`).
 - It is stuck: impossible, as above.

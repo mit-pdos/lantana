@@ -2,22 +2,24 @@
 
 The program logic of Lantana is a weakest precondition `lWP` for one thread of a language with a
 thread pool, in which every step pays for the obligations of the thread.  This note describes
-the configurations and their steps, one step of `lWP` and its evaluation contexts, the lifting
-lemmas, HeapLang's laws, and the tactics that take HeapLang's steps.  What a step does to the
+the configurations, their steps and the runs with their events, one step of `lWP` and its
+evaluation contexts, the lifting lemmas, HeapLang's laws, and the tactics that take HeapLang's
+steps.  What a step does to the
 obligation model (the rounds, the nodes of crashed threads) is described in `docs/model.md`,
 §4–§5.
 
 | module | contents |
 |---|---|
 | `ProgramLogic/Language.lean` | `Crash`; additions to Iris-Lean's language interface (§1) |
-| `ProgramLogic/Configuration.lean` | configurations, thread steps, activity (§1) |
+| `ProgramLogic/Configuration.lean` | configurations, thread steps, runs and their events, activity (§1) |
+| `ProgramLogic/HistoryInterp.lean` | the ghost history, the state interpretation (§2) |
 | `ProgramLogic/WeakestPre.lean` | `lWP`, its step `lwp.step`, its rules (§2) |
 | `ProgramLogic/Lifting.lean`, `EctxLifting.lean` | the lifting lemmas (§3) |
 | `HeapLang/Instances.lean` | HeapLang as a language, its class instances (§4) |
 | `HeapLang/PrimitiveLaws.lean` | HeapLang's ghost state, the token, the primitive laws (§4) |
 | `HeapLang/ProofMode.lean` | the step tactics (§5) |
 
-## 1. Configurations, thread steps and activity
+## 1. Configurations, thread steps, runs and activity
 
 Languages are Iris-Lean's (`Language`, `EctxLanguage`, `EctxItemLanguage`), used as they are.
 The program logic needs a `Language` and the evaluation contexts that it declares, an Iris-Lean
@@ -34,13 +36,34 @@ proposed for Iris-Lean in `docs/iris-lean-proposal.md`, §7.  Last,
 it, which HeapLang uses to recover the context of a thread (§4).
 
 A configuration `Cfg Expr State` is a thread pool, `List Expr`, and a state; a thread id is a
-position in the pool.  A step of thread `i` (`ThreadStep i`) is Iris-Lean's `primStep` of its
-expression, with any observation: it replaces the expression and appends the forked threads,
-which so get fresh ids.  Entries are never removed
-(`Cfg.isSome_mono`) and a value is never rewritten (`TraceStep.get?_of_val`).  A trace step
-`TraceStep i` is a step, or a stutter when the thread is a value (`ThreadDone`) or stuck
-(`ThreadStuck`): stuck executions are behaviors too, and adequacy shows that a verified program
-never takes a stuck step.
+position in the pool.  A step emits a list of *events*, what is visible of it from outside: a
+byte on a wire, a power cut.  Most steps emit none.  Iris-Lean calls them observations, and
+they are the argument `obs` of its `primStep`; Lantana's names say event.
+
+A step of thread `i` that emits the events `es` (`ThreadStep i ρ₁ es ρ₂`) is Iris-Lean's
+`primStep` of its expression: it replaces the expression and appends the forked threads, which
+so get fresh ids.  Entries are never removed (`Cfg.isSome_mono`) and a value is never rewritten
+(`TraceStep.get?_of_val`).  A trace step `TraceStep i ρ₁ es ρ₂` is a step, or a stutter when
+the thread is a value (`ThreadDone`) or stuck (`ThreadStuck`); a stutter emits no event.  Stuck
+executions are behaviors too, and adequacy shows that a verified program never takes a stuck
+step.
+
+**Runs.**  A run is a trace of positions `EventCfg Expr State Event`, each a configuration
+(`c.cfg`) with the events of the step that led to it (`c.events`).  Position `0` holds the
+initial configuration, and what it records as events is never read.  The events so far,
+`Trace.events τ`, are those of the steps into positions `1` to `τ.pos`, in order
+(`Trace.events_next`); nothing cumulative is stored in a configuration or in a run.  Runs form
+a thread system (`ThreadSystem`, `docs/temporal.md`): thread `i` steps from one position to the
+next when its trace step leads from the one configuration to the other and emits exactly the
+events recorded at the next position, and its activity is that of the configuration
+(`Cfg.Active i`, below).  Traces carry no thread label, and the adequacy proof chooses the
+schedule.
+
+The crashed threads, activity and the declared fairness assumptions read configurations only.
+They read a run through its configurations, `τ.map EventCfg.cfg` (`Trace.map`).  The
+configurations form a thread system too, whose step is a trace step with some events
+(`Cfg.step_def`); a step of a run is a step of its configurations (`EventCfg.step_cfg`), and
+the configurations of a behavior form a behavior (`EventCfg.isBehavior_map`).
 
 Thread `i` is crashed at `ρ` (`Cfg.Crashed ρ i`) when it is in the pool and the language declares
 its expression crashed in the state of `ρ`.  The configuration comes first so that
@@ -50,9 +73,7 @@ as its view of the pool (`docs/model.md`, §4).  A step *keeps the statuses* whe
 that never crashes every step does (`Cfg.crashed_eq_of_never`).
 
 Thread `i` is active (`Cfg.Active i ρ`) when it is in the pool, not a value and not crashed, and
-inactive (`Cfg.Inactive`) otherwise.  The configurations form a thread system (`ThreadSystem`,
-`docs/temporal.md`) whose step of thread `i` is `TraceStep i` and whose activity is
-`Cfg.Active i`; traces carry no thread label, and the adequacy proof chooses the schedule.
+inactive (`Cfg.Inactive`) otherwise.
 
 A crashed thread may recover, so activity is not convex in general.  It is convex along a run on
 which thread `i`, once crashed, stays crashed (`Cfg.StaysCrashed`, which holds in a language that
@@ -67,7 +88,11 @@ missing entry.  On behaviors this is `Cfg.convex_of_isBehavior`, and there fair 
 ## 2. `lWP` and the phases of a step
 
 The ghost state of the program logic, `LantanaGS`, is the temporal layer, a state interpretation
-`stateInterp σ tp` and the postcondition `forkPost` of forked threads (`True` for HeapLang).
+`stateInterp σ es tp` of the state, the events so far and the pool, and the postcondition
+`forkPost` of forked threads (`True` for HeapLang).  The program logic keeps a ghost history
+with one entry per position, the state, the pool and the events of the step into it; the state
+interpretation receives the events of the history (`histEvents`), so a proof learns the events
+so far from it and never keeps a list of its own.
 `lWP e @ s; i; E {{ Φ }}` is the weakest precondition of the expression `e` run by thread `i`.
 It is the least fixpoint of `lwp.pre` (`lwp.Internal.lfp`, over the uncurried arguments of
 `lwp.Internal.pre'`), as in Iris-Lean's `TotalWeakestPre`, and it is not sealed: `lwp_unfold`
@@ -85,7 +110,7 @@ position `n` and a state `σ₁`, the step runs in phases:
 1. the invariants are opened, `historyTInterp h n σ₁ tp ={E,∅}=∗`;
 2. a model update at position `n`, `|=[n]=>m`, which may discharge an until and which proves
    `s.MaybeReducible (e₁, σ₁)`;
-3. for every step of `e₁` to `e₂` that forks the threads `efs`, with any observation, the
+3. for every step of `e₁` to `e₂` that forks the threads `efs` and emits the events `es`, the
    progress round `mprog` at the view of the old configuration (its thread count and its crashed
    threads `Cfg.Crashed (tp, σ₁)`), where the thread pays its bill, or nothing if it is crashed,
    and the fairness witnesses follow the move of the step under the declared fairness
@@ -94,13 +119,15 @@ position `n` and a state `σ₁`, the step runs in phases:
    moves to position `n + 1`, the forked threads' pieces come out and the later credits of the
    step are granted, a model update runs, and the crashed threads change;
 5. a model update at position `n + 1`;
-6. the invariants are closed with the history extended by the new configuration, and
-   `ν e₂ tp.length efs` holds: the forked threads have the ids `tp.length`, `tp.length + 1`, ….
+6. the invariants are closed with the history extended by the new configuration and the events
+   `es`, so that the state interpretation is given back at the events so far with `es`
+   appended, and `ν e₂ tp.length efs` holds: the forked threads have the ids `tp.length`,
+   `tp.length + 1`, ….
 
 What the rounds do to the model is in `docs/model.md`, §5.  Compared with Iris-Lean's
 weakest preconditions, `lWP` thus has a thread id, sees the history, quantifies over the context
-of the thread, runs the rounds of the obligation model between model updates, and ignores
-observations.
+of the thread, runs the rounds of the obligation model between model updates, and records the
+events of each step where Iris-Lean's weakest precondition is given the events to come.
 
 Induction on `lWP`, `lwp_ind_strong`, takes any predicate `Ψ`, non-expansive or not.  It applies
 the induction principle of the least fixpoint to the closure `fun x => ∀ y, x ≡ y → Ψ y`, which
@@ -170,7 +197,7 @@ It does not.  Iris-Lean uses that class only where a context is given, as a hypo
 quantifier that every law of a language discharges, where a larger class makes each law harder.
 A law would be proved for functions that no program binds at, and the laws of
 `Language.Context` relate two contexts that agree on an expression only up to the results of
-its step with the same observations, state and forked threads.  A law that follows the thread
+its step with the same events, state and forked threads.  A law that follows the thread
 across a step that these do not determine, such as HeapLang's `chooseNat` or the choices in the
 cycle of a machine, would then need an argument about the whole language (for `chooseNat`, that
 another expression reads the heap), and a language need not have one.  With declared contexts,
@@ -196,7 +223,9 @@ nothing (`Fairness.Assumptions.Ungranted`), and the pure ones take `NeverGranted
 The lemmas come at two levels.  `lwp_lift_step_gen`, `lwp_lift_step_or_crashed`,
 `lwp_lift_step` and `lwp_lift_step_crashed` see the history and the position,
 `historyTInterp h n σ₁ tp`, and take a model update before and after the step.  The others see
-only the state interpretation and take no model update around the step.  The lemmas of a step
+only the state interpretation and take no model update around the step: they give it at the
+state and any events so far, `stateInterp σ₁ es tp`, and ask it back with the events `es'` of
+the step appended, `stateInterp σ₂ (es ++ es') tp'`.  The lemmas of a step
 other than `lwp_lift_step_gen` and `lwp_lift_step_gen_si` take the hypothesis
 `KeepsCrashed i e₁`: every step of `i` from `e₁`, in any context and any pool, keeps the
 statuses.  It holds in a language that never crashes (`KeepsCrashed.of_never`;
@@ -245,8 +274,9 @@ splits the fuel one unit per step (`Obl.fuels_succ`) and adds up the credits (`W
 
 HeapLang is an Iris-Lean `EctxItemLanguage` (`instEctxItemLanguageExp`), from which Iris-Lean
 derives its evaluation contexts `EvContext Exp (List ECtxItem)` (lists of items, innermost
-first), the `EctxLanguage` and the `Language`.  HeapLang has no observations (`Obs := Empty`):
-its base step ignores the observation argument, which can only be `[]` (`obs_eq_nil`).  No
+first), the `EctxLanguage` and the `Language`.  HeapLang emits no events (`Event := Empty`):
+its base step ignores the argument, which can only be `[]` (`events_eq_nil`), and its state
+interpretation ignores the events so far.  No
 thread of HeapLang is ever crashed (`instCrash`, `HeapLang.not_crashed`), so its steps keep the
 statuses (`HeapLang.keepsCrashed`) and crashing is permanent (`HeapLang.staysCrashed`).
 
@@ -262,8 +292,8 @@ expressions.  The state interpretation `stateInterp σ tp` holds the heap of `σ
 the pool `tp`, so the map is the pool.  Points-to is `l ↦{dq} v` at `Option Val`: `l ↦ some v`
 holds a value, and a freed location is `l ↦{q} none`.  A new location comes
 with its meta token `metaToken l ⊤`, Iris-Lean's, from which ghost names can be attached to the
-location: `lwp_alloc` gives it with the points-to, and `HeapLang.Examples.heapState_init` gives those of
-the initial heap.
+location: `lwp_alloc` gives it with the points-to, and `HeapLang.Examples.heapState_init` gives
+those of the initial heap.
 
 The token `threadExpr i C e` is exact ownership of the expression `fill C e` of thread `i`, split
 into the caller's context `C` and the current subexpression `e`; `threadExpr_fill` moves a

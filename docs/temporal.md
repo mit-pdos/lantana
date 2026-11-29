@@ -3,8 +3,10 @@
 `Lantana/Temporal` is the part of Lantana that knows nothing about Lantana's language or about
 Iris: traces of an arbitrary configuration type, trace properties with the operators of linear
 temporal logic, thread systems, and the attempt–grant theory of fairness.  Lantana's language is
-an instance (`Lantana/ProgramLogic/Configuration.lean`), its traces are `Trace (Cfg Expr State)`,
-and its only language-specific atom is the state atom (`Lantana/Trace/StateAtom.lean`).  The
+an instance (`Lantana/ProgramLogic/Configuration.lean`): its runs are traces of positions,
+`Trace (EventCfg Expr State Event)`, each a configuration with the events of the step into it,
+and its language-specific atoms read the state and the events so far
+(`Lantana/Trace/StateAtom.lean`).  The
 layering is `Prelude < Temporal < Algebra < BaseLogic < ProgramLogic < Trace`.
 
 | module | what it defines |
@@ -25,6 +27,8 @@ layering is `Prelude < Temporal < Algebra < BaseLogic < ProgramLogic < Trace`.
 
 A trace `τ : Trace C` is a position `τ.pos` in an infinite sequence `τ.seq : Nat → C` of
 configurations; `τ.now` is the current configuration and `τ.next` the trace one position later.
+`τ.map f` is the trace of the images of the configurations under `f : C → D`, at the same
+position (`Trace.map`).
 There is no coinduction: a trace property `TrProp C := Trace C → Prop` is a predicate on traces
 read at the current position, so temporal reasoning is ordinary classical reasoning about
 positions.  `AProp C := C → Prop` are the atomic propositions, predicates on one configuration.
@@ -76,9 +80,13 @@ position; `scheduled sched i` says the schedule names `i` at the current positio
 every position.  Schedules are proof instruments: no behavior and no assumption mentions one,
 and the adequacy proof chooses one (section 3.6).
 
-Lantana's instance is `⟨TraceStep, Cfg.Active⟩`: the trace step of a thread is its primitive
-step or its stutter as a value or when stuck, and a thread is active when it is in the pool, not
-a value, and not crashed (`Cfg.Crashed`, the threads the language declares crashed).
+Lantana has two instances (`docs/program-logic.md`, §1).  On runs, whose positions are
+configurations with the events of the step into them, the step of a thread is its trace step,
+its primitive step or its stutter as a value or when stuck, that emits exactly the events of
+the next position.  On configurations it is the trace step with some events.  In both a thread
+is active when it is in the pool, not a value, and not crashed (`Cfg.Crashed`, the threads the
+language declares crashed).  Behaviors and fair scheduling are those of runs; the declared
+fairness assumptions are over configurations and read a run through `Trace.map`.
 
 ## 3. Fairness
 
