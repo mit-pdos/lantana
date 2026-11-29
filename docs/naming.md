@@ -26,8 +26,9 @@ Theorem names:
   theorem name, and an UpperCamelCase one is written in lowerCamelCase: `lwp.step_mono`,
   `satFrame_move`, `Obligations.stayOrStep_trans` (about `StayOrStep`),
   `isSome_toVal_of_baseStep`.  A name is not split into snake_case words: `sat_frame` would be
-  wrong for `satFrame`.  A name is not abbreviated either: `strongFair_iff_weakFair_of_convex`,
-  not `sf_iff_wf_of_convex`; `obligations` and `witnesses`, not `obls` and `wits`.
+  wrong for `satFrame`.  A definition's name is not abbreviated either:
+  `strongFair_iff_weakFair_of_convex`, not `sf_iff_wf_of_convex`; `obligations` and `witnesses`,
+  not `obls` and `wits`.
 - **Connecting words:** `_of_` for an implication, `_iff`, `_left`/`_right` (never `_l`/`_r`),
   and `_mp`/`_mpr` for the halves of an iff.  `_2` names a two-element variant
   (`supply_spend_2`, as Iris-Lean's `ghost_map_elem_valid_2`).
