@@ -26,6 +26,7 @@ public import LantanaTest.OForest
 public import LantanaTest.OPreds
 public import LantanaTest.OSat
 public import LantanaTest.OWit
+public import LantanaTest.OwnedActions
 public import LantanaTest.Registry
 public import LantanaTest.Temporal
 public import LantanaTest.TemporalFormula
