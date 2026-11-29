@@ -1141,6 +1141,11 @@ instance guarOf_stateFact (φ : State → ThreadPool Expr → Prop) [StateFact P
     GuarOf P (TrSpec.state φ) := ⟨guar_stateFact P φ⟩
 instance guarOf_stateEventsFact (φ : State → List Event → ThreadPool Expr → Prop)
     [StateEventsFact P φ] : GuarOf P (TrSpec.stateEvents φ) := ⟨guar_stateEventsFact P φ⟩
+instance (priority := low) guarOf_stateFactExcept0 (φ : State → ThreadPool Expr → Prop)
+    [StateFactExcept0 P φ] : GuarOf P (TrSpec.state φ) := ⟨guar_stateFactExcept0 P φ⟩
+instance (priority := low) guarOf_stateEventsFactExcept0
+    (φ : State → List Event → ThreadPool Expr → Prop) [StateEventsFactExcept0 P φ] :
+    GuarOf P (TrSpec.stateEvents φ) := ⟨guar_stateEventsFactExcept0 P φ⟩
 instance guarOf_sep (G₁ G₂ : TrSpec Expr State Event GF) [GuarOf P G₁] [GuarOf Q G₂] :
     GuarOf iprop(P ∗ Q) (G₁ ∧ₛ G₂) := by
   have h₁ : ⊢ P ⊨ₜ G₁ := GuarOf.guar_of

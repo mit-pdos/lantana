@@ -252,6 +252,17 @@ instance intoGuar_stateEventsFact (φ : State → List Event → ThreadPool Expr
     [StateEventsFact P φ] : IntoGuar P (TrSpec.stateEvents φ) :=
   ⟨guar_stateEventsFact P φ⟩
 
+/-- A state fact under `◇` guarantees its state atom. -/
+instance (priority := low) intoGuar_stateFactExcept0 (φ : State → ThreadPool Expr → Prop)
+    [StateFactExcept0 P φ] : IntoGuar P (TrSpec.state φ) :=
+  ⟨guar_stateFactExcept0 P φ⟩
+
+/-- A fact about the state and the events so far under `◇` guarantees its atom. -/
+instance (priority := low) intoGuar_stateEventsFactExcept0
+    (φ : State → List Event → ThreadPool Expr → Prop) [StateEventsFactExcept0 P φ] :
+    IntoGuar P (TrSpec.stateEvents φ) :=
+  ⟨guar_stateEventsFactExcept0 P φ⟩
+
 instance intoGuar_bigSepL {A : Type _} (l : List A) (Φ : Nat → A → IProp GF)
     (G : Nat → A → TrSpec Expr State Event GF) [h : ∀ k x, IntoGuar (Φ k x) (G k x)] :
     IntoGuar iprop([∗list] k ↦ x ∈ l, Φ k x) (∀ₛ k, ∀ₛ x, (⌜l[k]? = some x⌝ₛ →ₛ G k x)) :=

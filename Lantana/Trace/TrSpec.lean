@@ -18,7 +18,8 @@ guarantees but is too weak for temporal reasoning, which happens on the external
 
 The adequacy obligations are the satisfiability laws (`Lantana.SatPred`) and, for `always` and
 `strongUntil`, the reading lemmas of `Lantana.Trace.TrIProp`. `always` and `strongUntil` are
-complete (by Löb induction and by induction on the trace-level until) but not instant.
+complete (by Löb induction and by induction on the trace-level until) but not instant. The atoms
+`stateEvents` and `state` read their predicate under `◇`; they are complete but not instant.
 -/
 
 @[expose] public noncomputable section
@@ -108,11 +109,11 @@ def strongUntil (G H : TrSpec Expr State Event GF) : TrSpec Expr State Event GF 
 def eventually (G : TrSpec Expr State Event GF) : TrSpec Expr State Event GF := strongUntil true G
 
 /-- The atom of a predicate on the current state, the events so far and the current thread
-pool. -/
+pool; its internal reading is the predicate under `◇`. -/
 def stateEvents (φ : State → List Event → ThreadPool Expr → Prop) : TrSpec Expr State Event GF where
-  internal := fun τ => iprop(⌜φ τ.now.cfg.2 τ.events τ.now.cfg.1⌝)
+  internal := fun τ => iprop(◇ ⌜φ τ.now.cfg.2 τ.events τ.now.cfg.1⌝)
   external := TrProp.stateEvents φ
-  adeq _ _ h := (iPropSatLcAtFrame _ ⊤).elim h
+  adeq _ _ h := (iPropSatLcAtFrame _ ⊤).elim ((iPropSatLcAtFrame _ ⊤).sat_except0 h)
 
 /-- A state atom: a predicate on the current state and thread pool, the case of `stateEvents`
 that ignores the events. -/
@@ -238,10 +239,10 @@ instance eventually_complete (G : TrSpec Expr State Event GF) [Complete G] : Com
   @strongUntil_complete _ _ _ _ true G (pure_complete True) _
 instance stateEvents_complete (φ : State → List Event → ThreadPool Expr → Prop) :
     Complete (stateEvents (GF := GF) φ) :=
-  ⟨fun _ h => pure_intro h⟩
+  ⟨fun _ h => (pure_intro h).trans except0_intro⟩
 instance state_complete (φ : State → ThreadPool Expr → Prop) :
     Complete (state (Event := Event) (GF := GF) φ) :=
-  ⟨fun _ h => pure_intro h⟩
+  ⟨fun _ h => (pure_intro h).trans except0_intro⟩
 instance pure_instant (p : Prop) :
     Instant (pure (Expr := Expr) (State := State) (Event := Event) (GF := GF) p) :=
   ⟨fun _ => .rfl⟩
@@ -269,12 +270,6 @@ instance forall_instant {X : Type _} (G : X → TrSpec Expr State Event GF) [∀
 instance exists_instant {X : Type _} [SIdxLarge SI X] (G : X → TrSpec Expr State Event GF)
     [∀ x, Instant (G x)] : Instant («exists» G) :=
   ⟨fun τ => exists_elim fun x => (Instant.instant τ).trans (pure_mono fun h => ⟨x, h⟩)⟩
-instance stateEvents_instant (φ : State → List Event → ThreadPool Expr → Prop) :
-    Instant (stateEvents (GF := GF) φ) :=
-  ⟨fun _ => .rfl⟩
-instance state_instant (φ : State → ThreadPool Expr → Prop) :
-    Instant (state (Event := Event) (GF := GF) φ) :=
-  ⟨fun _ => .rfl⟩
 
 /-! ## Rules of `⊑ₛ` -/
 
