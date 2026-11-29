@@ -140,7 +140,7 @@ example (σ : State) (tp : ThreadPool Exp) (crashed : ThreadId → Prop) :
 /-- The extraction of the names, as in adequacy (the model at the crashed threads of the initial
 configuration): the instances are rebuilt from them, then the state interpretation is chosen
 (here a trivial one), the registry gets its interpretation, and, no thread of HeapLang being
-crashed, every initial thread gets its pieces (`Examples.init_threads`). -/
+crashed, every initial thread gets its pieces (`HeapLang.Examples.init_threads`). -/
 example (σ : State) (tp : ThreadPool Exp) : ∃ γ : ModelNames × TemporalNames,
     letI := ModelGS.ofNames (GF := TestGF) γ.1
     letI := TemporalGS.ofNames (Expr := Exp) (State := State) (GF := TestGF) γ.2
@@ -155,7 +155,7 @@ example (σ : State) (tp : ThreadPool Exp) : ∃ γ : ModelNames × TemporalName
   letI := TemporalGS.ofNames (Expr := Exp) (State := State) (GF := TestGF) γ.2
   letI : StateInterp Exp State TestGF := ⟨fun _ _ => iprop(True)⟩
   iintro ⟨-, Hw, HE, -, Hk, -, HH, HR⟩
-  ihave Hk := Lantana.Examples.init_threads σ tp $$ Hk
+  ihave Hk := Lantana.HeapLang.Examples.init_threads σ tp $$ Hk
   iframe Hw HE
   have hs : ⊢@{IProp TestGF} stateInterp σ tp := true_intro
   ihave Hs := hs

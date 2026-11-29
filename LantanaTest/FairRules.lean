@@ -217,7 +217,7 @@ example (f₁ f₂ : Idx) (e₁ e₂ : Nat) (k₁ k₂ : FairWitId) (hk : k₁ �
   · iapply Obl.fuels_empty
   · iapply Wit.layers_empty
   · iunfold Fair.witnesses
-    iapply (Lantana.Examples.bigSepS_pair hk).mpr
+    iapply (Lantana.HeapLang.Examples.bigSepS_pair hk).mpr
     isplitl
     · iexists f₁, e₁
       iexact Hw₁
