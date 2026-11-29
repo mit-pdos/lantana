@@ -67,13 +67,11 @@ open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-- `λ _, let node := ref none; ((ref node, ref node), TicketLock.init ())` (the triple
 `(hptr, tptr, lock)` of Rocq, nested to the left). -/
-@[lantana_alias queue.Queue.init]
 def init : Val :=
   hl_val(λ _, let node := ref(none()); ((ref(node), ref(node)), v(&TicketLock.init) #()))
 
 /-- `λ q x, acquire; let t := !tptr; let newt := ref none; t ← some (x, newt); tptr ← newt;
 release`. -/
-@[lantana_alias queue.Queue.enqueue]
 def enqueue : Val :=
   hl_val(λ q x,
     let lock := snd(q);
@@ -87,7 +85,6 @@ def enqueue : Val :=
 
 /-- `λ q, acquire; let h := !hptr; match !h with none => release; none
 | some node => hptr ← snd node; free h; release; some (fst node)`. -/
-@[lantana_alias queue.Queue.dequeue]
 def dequeue : Val :=
   hl_val(λ q,
     let lock := snd(q);
@@ -116,22 +113,13 @@ def invN : Namespace := queueN.@"invariant"
 /-- The cameras of the queue (Rocq `queueGpreS`/`queueG`): the list of the queued elements with
 their obligations, and the worker's inbox. Both are ghost variables (Rocq's
 `dfrac_agreeR (list (val * oids))` is Iris-Lean's `GhostVarG`). -/
-@[lantana_alias queue.queueG]
 class QueueG (GF : BundledGFunctors) where
   [queueG : GhostVarG GF (List (Val × OblIds))]
   [dataG : GhostVarG GF OblId]
 
 attribute [reducible, instance] QueueG.queueG QueueG.dataG
 
-#lantana_ignore queue.queueGpreS "`QueueG` serves before allocation (it has no ghost names)."
-#lantana_ignore queue.«queueΣ» "Subsumed by the `BundledGFunctors` worlds (`Examples.ExGF`)."
-#lantana_ignore queue.«subG_queueΣ» "Subsumed by the `BundledGFunctors` worlds (`Examples.ExGF`)."
-#lantana_ignore queue.queueGpreS_queue "The field `QueueG.queueG`."
-#lantana_ignore queue.queueGpreS_data_inG "The field `QueueG.dataG`."
-#lantana_ignore queue.queue_inG "`QueueG` itself."
-
 /-- The ghost names of a queue (Rocq `queue_γ`). -/
-@[lantana_alias queue.queue_γ]
 structure QueueName where
   /-- The ticket lock. -/
   tl : TicketLockName
@@ -139,11 +127,6 @@ structure QueueName where
   γq : GName
   /-- The worker's inbox. -/
   γd : GName
-
-attribute [lantana_alias queue.QueueName] QueueName.mk
-attribute [lantana_alias queue.queue_ticketlock_γ] QueueName.tl
-attribute [lantana_alias queue.queue_γq] QueueName.γq
-attribute [lantana_alias queue.queue_γd] QueueName.γd
 
 /-! ## Definitions -/
 
@@ -153,19 +136,16 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Tick
   [QueueG GF]
 
 /-- A share of the list of queued elements (Rocq `qG_queue`). -/
-@[lantana_alias queue.qG_queue]
 def qgQueue (γ : GName) (l : List (Val × OblIds)) (q : Qp) : IProp GF :=
   γ ↪VAR{.own q} l
 
 /-- The worker owns its inbox, the obligation whose children are the obligations of the queued
 elements: its name in the invariant and the right to discharge it (Rocq `queue_worker`). -/
-@[lantana_alias queue.queue_worker]
 def worker (γ : QueueName) (g : OblId) : IProp GF :=
   iprop((γ.γd ↪VAR{.own (1 : Qp).half} g) ∗ Obl.assigned g 1)
 
 /-- The cells of the queue, from `lh` to `lt`, holding the elements `vs` (Rocq
 `queue_contents`). -/
-@[lantana_alias queue.queue_contents]
 def contents (φ : Val → OblIds → IProp GF) : List (Val × OblIds) → Loc → Loc → IProp GF
   | [], lh, lt => iprop(⌜lh = lt⌝ ∗ lh ↦ some vNone)
   | (v, B) :: vs, lh, lt => iprop(∃ l : Loc, lh ↦ some (vCell v l) ∗ φ v B ∗ contents φ vs l lt)
@@ -187,7 +167,6 @@ theorem contents_cons (φ : Val → OblIds → IProp GF) (v : Val) (B : OblIds)
 /-- The invariant: the inbox `g` (at layer `ℓ`) has the obligations of the queued elements as
 children, and the obligations of the `n`-th element have `n + 1` units of fuel at layer
 `ℓ.succ` (Rocq `queue_inv`). -/
-@[lantana_alias queue.queue_inv]
 def queueInv (ℓ : Layer) (γq γd : GName) : IProp GF :=
   iprop(∃ (vs : List (Val × OblIds)) (g : OblId), qgQueue γq vs (1 : Qp).half ∗
     (γd ↪VAR{.own (1 : Qp).half} g) ∗ ⌜DisjointList (vs.map Prod.snd)⌝ ∗
@@ -196,14 +175,12 @@ def queueInv (ℓ : Layer) (γq γd : GName) : IProp GF :=
 
 /-- The resource of the lock: the pointers, the cells and the other half of the list (Rocq
 `queue_lock`). -/
-@[lantana_alias queue.queue_lock]
 def queueLock (φ : Val → OblIds → IProp GF) (γq : GName) (lhptr ltptr : Loc) : IProp GF :=
   iprop(∃ (lh lt : Loc) (vs : List (Val × OblIds)), lhptr ↦ some hl_val(#lh) ∗
     ltptr ↦ some hl_val(#lt) ∗ qgQueue γq vs (1 : Qp).half ∗ contents φ vs lh lt)
 
 /-- The queue `ql` (Rocq `is_queue`): its invariant, and its lock, which is alive and at
 layer `0`. -/
-@[lantana_alias queue.is_queue]
 def isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → IProp GF) : IProp GF :=
   iprop(∃ (lhptr ltptr : Loc) (tl : Val), ⌜ql = vQueue lhptr ltptr tl⌝ ∧
     inv invN (queueInv ℓ γ.γq γ.γd) ∗ (γ.tl ↪LOCK_AL{.discard}) ∗
@@ -211,7 +188,6 @@ def isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → I
 
 /-- A queue whose invariant is not installed yet: this enables delayed initialization after
 picking a worker thread (Rocq `is_queue_init`). -/
-@[lantana_alias queue.is_queue_init]
 def isQueueInit (ql : Val) (γ : QueueName) (φ : Val → OblIds → IProp GF) : IProp GF :=
   iprop(∃ (lhptr ltptr : Loc) (tl : Val), ⌜ql = vQueue lhptr ltptr tl⌝ ∧
     qgQueue γ.γq [] (1 : Qp).half ∗ (γ.γd ↪VAR (0 : OblId)) ∗ (γ.tl ↪LOCK_AL{.discard}) ∗
@@ -277,14 +253,12 @@ theorem queueFuels_shift (L : List OblIds) (ℓ : Layer) :
       (Obl.fuel_add_nat b ℓ (m₁ := n + 1) (m₂ := 1) rfl).mp).trans
       BigSepS.bigSepS_sep.mp).trans BigSepL.bigSepL_sep_eqv.mp
 
-@[lantana_alias queue.is_queue_persistent]
 instance isQueue_persistent (ql : Val) (γ : QueueName) (ℓ : Layer)
     (φ : Val → OblIds → IProp GF) : Persistent (isQueue ql γ ℓ φ) := by
   unfold isQueue; infer_instance
 
 /-- Installing the invariant once the worker's inbox `g` (at layer `ℓ`, without children)
 exists (Rocq `is_queue_initialize`). -/
-@[lantana_alias queue.is_queue_initialize]
 theorem isQueue_initialize (E : CoPset) (ql : Val) (γ : QueueName) (ℓ : Layer)
     (φ : Val → OblIds → IProp GF) (g : OblId) :
     isQueueInit ql γ φ ⊢ oblKids g ∅ -∗ Wit.layer g ℓ -∗ Obl.assigned g 1 -∗
@@ -321,7 +295,6 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Tick
   [FairChoices Idx]
   [QueueG GF]
 
-@[lantana_alias queue.Queue_init_spec]
 theorem init_spec : ∃ μ : Measure, ∀ (lc : Fuel) (φ : Val → OblIds → IProp GF) (i : ThreadId)
     (G : OblIds) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&init) #()) ∗ thCarriers i G ∗
@@ -403,7 +376,6 @@ theorem init_spec : ∃ μ : Measure, ∀ (lc : Fuel) (φ : Val → OblIds → I
 omit [ModelGS Idx GF] [TicketLockG GF] [QueueG GF] in
 /-- The last cell of the queue, and the cells with one more element once it is filled (Rocq
 `queue_contents_enqueue`). -/
-@[lantana_alias queue.queue_contents_enqueue]
 theorem contents_enqueue (φ : Val → OblIds → IProp GF) (vs : List (Val × OblIds)) (lh lt : Loc) :
     contents φ vs lh lt ⊢ lt ↦ some vNone ∗
       (∀ (v : Val) (B : OblIds) (l : Loc), lt ↦ some (vCell v l) -∗ φ v B -∗ l ↦ some vNone -∗
@@ -437,7 +409,6 @@ theorem contents_enqueue (φ : Val → OblIds → IProp GF) (vs : List (Val × O
 /-- Enqueuing `x` with its obligations `B`: they move from their parent `p` into the worker's
 inbox, each paying one unit of fuel at layer `ℓ.succ.succ`, which leaves room for one move per
 element ahead (Rocq `Queue_enqueue_spec`). -/
-@[lantana_alias queue.Queue_enqueue_spec]
 theorem enqueue_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : OblIds) (p : Parent)
     (K B : OblIds) (φ : Val → OblIds → IProp GF) (γ : QueueName) (ℓ : Layer) (ql x : Val)
     (C : List ECtxItem),
@@ -620,7 +591,6 @@ theorem enqueue_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : Obl
 `m`), into which the obligations of the remaining elements move, and gets back `wg` without
 children; a dequeued element's obligations move into a fresh container `g` (with fuel `m`)
 below the thread (Rocq `Queue_dequeue_spec`). -/
-@[lantana_alias queue.Queue_dequeue_spec]
 theorem dequeue_spec : ∃ μ : Measure, ∀ (lc : Fuel) (m : Measure) (b : Bool) (wg : OblId)
     (i : ThreadId) (G : OblIds) (φ : Val → OblIds → IProp GF) (γ : QueueName) (ℓ : Layer)
     (ql : Val) (C : List ECtxItem),
@@ -1105,7 +1075,6 @@ section Guarantee
 variable {GF : BundledGFunctors}
 
 /-- The guarantee of a queue: that of its alive lock (Rocq `queue_trSpec`). -/
-@[lantana_alias queue.queue_trSpec]
 def queueTrSpec (ql : Val) : TrSpec Exp State GF :=
   ∃ₛ (lhptr : Loc) (ltptr : Loc) (tl : Val), ⌜ql = vQueue lhptr ltptr tl⌝ₛ ∧ₛ
     aliveFairLockTrSpec tl
@@ -1113,7 +1082,6 @@ def queueTrSpec (ql : Val) : TrSpec Exp State GF :=
 variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF] [QueueG GF]
   [FairChoices Idx]
 
-@[lantana_alias queue.guar_is_queue]
 theorem guar_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → IProp GF) :
     ⊢@{IProp GF} isQueue ql γ ℓ φ ⊨ₜ queueTrSpec ql := by
   unfold isQueue queueTrSpec
@@ -1131,12 +1099,10 @@ theorem guar_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → Obl
   iapply TicketLock.guar_isFairLockAlive
 
 /-- Clients see the queue's guarantee, not its invariant. -/
-@[lantana_alias queue.into_guar_is_queue]
 instance intoGuar_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → IProp GF) :
     IntoGuar (Expr := Exp) (State := State) (isQueue ql γ ℓ φ) (queueTrSpec ql) :=
   ⟨guar_isQueue ql γ ℓ φ⟩
 
-@[lantana_alias queue.guar_is_queue_init]
 theorem guar_isQueueInit (ql : Val) (γ : QueueName) (φ : Val → OblIds → IProp GF) :
     ⊢@{IProp GF} isQueueInit ql γ φ ⊨ₜ queueTrSpec ql := by
   unfold isQueueInit queueTrSpec
@@ -1160,7 +1126,6 @@ end Guarantee
 
 /-- The queue's lock makes release progress (`releaseProgress`): every `enqueue` or `dequeue`
 that takes the lock eventually releases it (Rocq `release_progress`). -/
-@[lantana_alias queue.queue_release_progress]
 theorem release_progress {GF : BundledGFunctors} (ql : Val) (τ : Trace (Cfg Exp State))
     (h : (queueTrSpec (GF := GF) ql).external τ) :
     ∃ lhptr ltptr next curr : Loc,

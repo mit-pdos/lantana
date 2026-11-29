@@ -4,14 +4,13 @@
 #
 # Check the layering of the library: a module of Lantana/ imports only modules of its own layer
 # or of earlier ones, in the order
-#   Std, Init < Prelude < Temporal < Algebra < BaseLogic < ProgramLogic < Trace < HeapLang
-#   < Examples
+#   Init < Prelude < Temporal < Algebra < BaseLogic < ProgramLogic < Trace < HeapLang < Examples
 # (the layer of Lantana.L.… and of the aggregator Lantana.L is L; the root module Lantana
 # imports everything and is not checked).
 # Usage: scripts/check-imports.sh [dir]   (default: the package root)
 set -euo pipefail
 root=${1:-$(dirname "$0")/..}
-layers=(Std Init Prelude Temporal Algebra BaseLogic ProgramLogic Trace HeapLang Examples)
+layers=(Init Prelude Temporal Algebra BaseLogic ProgramLogic Trace HeapLang Examples)
 # Allowed exceptions, as "Importer Imported" pairs (module names); none at present.
 allowed=()
 
@@ -22,8 +21,7 @@ layer_of() {
   local i
   for i in "${!layers[@]}"; do
     if [ "${layers[$i]}" = "$comp" ]; then
-      # Std and Init form one layer
-      if [ "$i" -le 1 ]; then echo 0; else echo $((i - 1)); fi
+      echo "$i"
       return
     fi
   done

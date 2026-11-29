@@ -27,19 +27,15 @@ open scoped Lantana.MonoListP
 abbrev MEvent := Nat × Obligations
 
 /-- Events are ordered by index and by `Obligations.le` (Rocq `event_le`). -/
-@[lantana_alias event_le]
 def EventLe (e₁ e₂ : MEvent) : Prop := e₁.1 ≤ e₂.1 ∧ Obligations.le e₁.2 e₂.2
 
-@[lantana_alias event_le_reflexive]
 theorem eventLe_refl (e : MEvent) : EventLe e e := ⟨Nat.le_refl _, Obligations.le_refl _⟩
 
-@[lantana_alias event_le_transitive]
 theorem eventLe_trans {e₁ e₂ e₃ : MEvent} (h₁₂ : EventLe e₁ e₂) (h₂₃ : EventLe e₂ e₃) :
     EventLe e₁ e₃ :=
   ⟨Nat.le_trans h₁₂.1 h₂₃.1, Obligations.le_trans h₁₂.2 h₂₃.2⟩
 
 /-- A well-formed history: consecutive events are ordered (Rocq `model_history_wf`). -/
-@[lantana_alias model_history_wf]
 def ModelHistoryWf (h : List MEvent) : Prop :=
   ∀ i e₁ e₂, h[i]? = some e₁ → h[i + 1]? = some e₂ → EventLe e₁ e₂
 
@@ -57,7 +53,6 @@ theorem lookup_add {h : List MEvent} (wf : ModelHistoryWf h) {i : Nat} {e₁ : M
       (wf _ _ _ (List.getElem?_eq_getElem hlt) hj)
 
 /-- Any two events of a well-formed history are ordered (Rocq `model_history_wf_lookup_1`). -/
-@[lantana_alias model_history_wf_lookup_1]
 theorem lookup {h : List MEvent} (wf : ModelHistoryWf h) {i j : Nat} {e₁ e₂ : MEvent}
     (hi : h[i]? = some e₁) (hj : h[j]? = some e₂) (hij : i ≤ j) : EventLe e₁ e₂ := by
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hij
@@ -74,7 +69,6 @@ theorem isPrefix {h h' : List MEvent} (wf : ModelHistoryWf h) (hp : h' <+: h) :
 
 /-- Appending an event above the last one keeps a history well-formed
 (Rocq `model_history_wf_app`, the case of one event). -/
-@[lantana_alias model_history_wf_app]
 theorem append_one {h : List MEvent} (wf : ModelHistoryWf h) {e : MEvent}
     (hlast : ∀ e', h.getLast? = some e' → EventLe e' e) : ModelHistoryWf (h ++ [e]) := by
   intro i e₁ e₂ h₁ h₂
@@ -95,7 +89,6 @@ theorem append_one {h : List MEvent} (wf : ModelHistoryWf h) {e : MEvent}
 end ModelHistoryWf
 
 /-- The ghost state of the model history: a monotone list of events. -/
-@[lantana_alias mhistGS]
 class MHistGS (GF : BundledGFunctors) where
   [elemG : MonoListPG GF MEvent]
   /-- The ghost name of the model history. -/
@@ -104,7 +97,6 @@ class MHistGS (GF : BundledGFunctors) where
 attribute [reducible, instance] MHistGS.elemG
 
 /-- The pre-allocation class of the model history. -/
-@[lantana_alias mhistGpreS]
 abbrev MHistGpreS (GF : BundledGFunctors) := MonoListPG GF MEvent
 
 namespace MHist
@@ -117,28 +109,22 @@ variable {GF : BundledGFunctors} [MHistGS GF]
 open MonoListP
 
 /-- The authoritative, well-formed model history (Rocq `mhG_history_auth`). -/
-@[lantana_alias mhG_history_auth]
 def auth (h : List MEvent) : IProp GF := iprop(⌜ModelHistoryWf h⌝ ∗ (name GF ↪●MLP h))
 
 /-- A persistent snapshot: event `e` is the `i`-th of the history (Rocq `mhG_event`). -/
-@[lantana_alias mhG_event]
 def event (i : Nat) (e : MEvent) : IProp GF :=
   iprop(∃ h : List MEvent, ⌜h.length = i + 1 ∧ h.getLast? = some e ∧ ModelHistoryWf h⌝ ∧
     (name GF ↪◯MLP h))
 
-@[lantana_alias mhG_history_auth_timeless]
 instance auth_timeless (h : List MEvent) : Timeless (auth (GF := GF) h) := by
   unfold auth; infer_instance
 
-@[lantana_alias mhG_event_persistent]
 instance event_persistent (i : Nat) (e : MEvent) : Persistent (event (GF := GF) i e) := by
   unfold event; infer_instance
 
-@[lantana_alias mhG_event_timeless]
 instance event_timeless (i : Nat) (e : MEvent) : Timeless (event (GF := GF) i e) := by
   unfold event; infer_instance
 
-@[lantana_alias mhG_history_auth_wf]
 theorem auth_wf (h : List MEvent) : auth (GF := GF) h ⊢ ⌜ModelHistoryWf h⌝ := by
   unfold auth
   iintro ⟨%wf, -⟩
@@ -146,7 +132,6 @@ theorem auth_wf (h : List MEvent) : auth (GF := GF) h ⊢ ⌜ModelHistoryWf h⌝
   exact wf
 
 /-- Append one event above the last (Rocq `mhG_history_auth_app`). -/
-@[lantana_alias mhG_history_auth_app]
 theorem auth_append (h : List MEvent) (e : MEvent)
     (hlast : ∀ e', h.getLast? = some e' → EventLe e' e) :
     auth (GF := GF) h ⊢ |==> auth (h ++ [e]) := by
@@ -157,7 +142,6 @@ theorem auth_append (h : List MEvent) (e : MEvent)
   exact wf.append_one hlast
 
 /-- A snapshot of any event of the history (Rocq `mhG_history_event`). -/
-@[lantana_alias mhG_history_event]
 theorem auth_event {h : List MEvent} {i : Nat} {e : MEvent} (hi : h[i]? = some e) :
     auth (GF := GF) h ⊢ event i e := by
   unfold auth event
@@ -182,7 +166,6 @@ theorem event_lookup_raw (h : List MEvent) (i : Nat) (e : MEvent) :
   ipureintro
   exact prefix_getElem? hp (List.getLast?_eq_getElem?_of_length hlen hlast)
 
-@[lantana_alias mhG_event_history_lookup]
 theorem event_lookup (h : List MEvent) (i : Nat) (e : MEvent) :
     auth (GF := GF) h ⊢ event i e -∗ ⌜h[i]? = some e⌝ := by
   unfold auth
@@ -190,7 +173,6 @@ theorem event_lookup (h : List MEvent) (i : Nat) (e : MEvent) :
   iapply event_lookup_raw $$ H
 
 /-- Snapshots are ordered in time (Rocq `mhG_event_compare`). -/
-@[lantana_alias mhG_event_compare]
 theorem event_compare {i j : Nat} (e₁ e₂ : MEvent) (hij : i ≤ j) :
     event (GF := GF) i e₁ ⊢ event j e₂ -∗ ⌜EventLe e₁ e₂⌝ := by
   unfold event
@@ -214,31 +196,25 @@ variable {GF : BundledGFunctors} [MHistGS GF]
 
 /-- The model history interpretation: `h` has `i + 1` events ending with `(n, Ω)`
 (Rocq `model_history_interp`). -/
-@[lantana_alias model_history_interp]
 def modelHistoryInterp (h : List MEvent) (i n : Nat) (Ω : Obligations) : IProp GF :=
   iprop(⌜h.length = i + 1 ∧ h.getLast? = some (n, Ω)⌝ ∗ MHist.auth h)
 
 /-- At event `i` (which was `e`), obligation `k` was `o` (Rocq `event_obl`). -/
-@[lantana_alias event_obl]
 def eventObl (i : Nat) (e : MEvent) (k : OblId) (o : Obligation) : IProp GF :=
   iprop(MHist.event i e ∗ ⌜get? e.2 k = some o⌝)
 
-@[lantana_alias model_history_interp_timeless]
 instance modelHistoryInterp_timeless (h : List MEvent) (i n : Nat) (Ω : Obligations) :
     Timeless (modelHistoryInterp (GF := GF) h i n Ω) := by
   unfold modelHistoryInterp; infer_instance
 
-@[lantana_alias event_obl_persistent]
 instance eventObl_persistent (i : Nat) (e : MEvent) (k : OblId) (o : Obligation) :
     Persistent (eventObl (GF := GF) i e k o) := by
   unfold eventObl; infer_instance
 
-@[lantana_alias event_obl_timeless]
 instance eventObl_timeless (i : Nat) (e : MEvent) (k : OblId) (o : Obligation) :
     Timeless (eventObl (GF := GF) i e k o) := by
   unfold eventObl; infer_instance
 
-@[lantana_alias model_history_interp_wf]
 theorem modelHistoryInterp_wf (h : List MEvent) (i n : Nat) (Ω : Obligations) :
     modelHistoryInterp (GF := GF) h i n Ω ⊢
       ⌜h.length = i + 1 ∧ h.getLast? = some (n, Ω) ∧ ModelHistoryWf h⌝ := by
@@ -247,7 +223,6 @@ theorem modelHistoryInterp_wf (h : List MEvent) (i n : Nat) (Ω : Obligations) :
   ipureintro
   exact ⟨hlen, hlast, wf⟩
 
-@[lantana_alias model_history_interp_lookup]
 theorem modelHistoryInterp_lookup (h : List MEvent) (i n : Nat) (Ω : Obligations) :
     modelHistoryInterp (GF := GF) h i n Ω ⊢ ⌜h[i]? = some (n, Ω)⌝ := by
   unfold modelHistoryInterp
@@ -257,7 +232,6 @@ theorem modelHistoryInterp_lookup (h : List MEvent) (i n : Nat) (Ω : Obligation
 
 /-- A round appends an event: the index does not decrease and the obligations grow in
 `Obligations.le` (Rocq `model_history_interp_step`; called by every round). -/
-@[lantana_alias model_history_interp_step]
 theorem modelHistoryInterp_step (h : List MEvent) (i : Nat) {n₁ n₂ : Nat} {Ω₁ Ω₂ : Obligations}
     (hn : n₁ ≤ n₂) (hΩ : Obligations.le Ω₁ Ω₂) :
     modelHistoryInterp (GF := GF) h i n₁ Ω₁ ⊢
@@ -275,7 +249,6 @@ theorem modelHistoryInterp_step (h : List MEvent) (i : Nat) {n₁ n₂ : Nat} {�
   simp [hlen]
 
 /-- A snapshot of the current obligation `k` (Rocq `model_history_interp_event_obl_now`). -/
-@[lantana_alias model_history_interp_event_obl_now]
 theorem modelHistoryInterp_eventObl_now (h : List MEvent) (i n : Nat) (Ω : Obligations) {k : OblId}
     {o : Obligation} (hk : get? Ω k = some o) :
     modelHistoryInterp (GF := GF) h i n Ω ⊢ eventObl i (n, Ω) k o := by
@@ -287,7 +260,6 @@ theorem modelHistoryInterp_eventObl_now (h : List MEvent) (i n : Nat) (Ω : Obli
     exact hk
 
 /-- A snapshot of a past obligation (Rocq `model_history_interp_event_obl_any`). -/
-@[lantana_alias model_history_interp_event_obl_any]
 theorem modelHistoryInterp_eventObl_any (h : List MEvent) (i n : Nat) (Ω : Obligations) {j : Nat}
     {e : MEvent} {k : OblId} {o : Obligation} (hj : h[j]? = some e) (hk : get? e.2 k = some o) :
     modelHistoryInterp (GF := GF) h i n Ω ⊢ eventObl j e k o := by
@@ -300,7 +272,6 @@ theorem modelHistoryInterp_eventObl_any (h : List MEvent) (i n : Nat) (Ω : Obli
 
 /-- What a snapshot says about the current history
 (Rocq `event_obl_model_history_interp_lookup`). -/
-@[lantana_alias event_obl_model_history_interp_lookup]
 theorem eventObl_modelHistoryInterp_lookup (h : List MEvent) (i n : Nat) (Ω : Obligations) (j : Nat)
     (e : MEvent) (k : OblId) (o : Obligation) :
     modelHistoryInterp (GF := GF) h i n Ω ∗ eventObl j e k o ⊢
@@ -314,7 +285,6 @@ theorem eventObl_modelHistoryInterp_lookup (h : List MEvent) (i n : Nat) (Ω : O
   exact ⟨hj, hk, hji, hle.1, hle.2⟩
 
 /-- Snapshots of the same obligation are ordered in time (Rocq `event_obl_compare`). -/
-@[lantana_alias event_obl_compare]
 theorem eventObl_compare {i j : Nat} (e₁ e₂ : MEvent) (k : OblId) (o₁ o₂ : Obligation)
     (hij : i ≤ j) :
     eventObl (GF := GF) i e₁ k o₁ ∗ eventObl j e₂ k o₂ ⊢
@@ -350,7 +320,6 @@ theorem modelHistoryInterp_init_names {GF : BundledGFunctors} [MHistGpreS GF] (n
   exact ⟨⟨rfl, rfl⟩, ModelHistoryWf.singleton _⟩
 
 /-- Allocating the model history with its first event (Rocq `model_history_interp_init`). -/
-@[lantana_alias model_history_interp_init]
 theorem modelHistoryInterp_init {GF : BundledGFunctors} [MHistGpreS GF] (n : Nat)
     (Ω : Obligations) :
     ⊢@{IProp GF} |==> ∃ _ : MHistGS GF, modelHistoryInterp [(n, Ω)] 0 n Ω := by

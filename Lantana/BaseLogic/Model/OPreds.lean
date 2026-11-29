@@ -62,7 +62,6 @@ share of an obligation. -/
   | .obl k => oblShare k
 
 /-- The children of `p` are exactly `K`. -/
-@[lantana_alias omodel.parP_kids]
 def parKids (p : Parent) (K : OblIds) : IProp GF :=
   iprop(parSelf p ∗ OForest.kids p K ∗ [∗set] x ∈ K, oblShare x)
 
@@ -71,7 +70,6 @@ def thActive (i : ThreadId) : IProp GF :=
   OForest.exec i (Qp.half 1)
 
 /-- Thread `i` has terminated. -/
-@[lantana_alias omodel.thP_done]
 def thDone (i : ThreadId) : IProp GF :=
   OForest.done i
 
@@ -90,7 +88,6 @@ instance thDone_timeless (i : ThreadId) : Timeless (thDone (GF := GF) i) := by
 instance thDone_persistent (i : ThreadId) : Persistent (thDone (GF := GF) i) := by
   unfold thDone; infer_instance
 
-@[lantana_alias omodel.parP_kids_frag]
 theorem parKids_unfold (p : Parent) (K : OblIds) :
     parKids (GF := GF) p K ⊣⊢ parSelf p ∗ OForest.kids p K ∗ [∗set] x ∈ K, oblShare x :=
   .rfl
@@ -149,7 +146,6 @@ theorem oblShare_discharged_false (k : OblId) :
   iapply OSat.assigned_discharged_false k _ $$ [$Ha $Hd]
 
 /-- Fuels at one layer with equal interpretations are equal. -/
-@[lantana_alias omodel.oblP_fuel_proper]
 theorem oblFuel_eq_of_rep (k : OblId) (ℓ : Layer) {μ₁ μ₂ : Measure}
     (h : Measure.rep ℓ μ₁ = Measure.rep ℓ μ₂) :
     oblFuel (GF := GF) k ℓ μ₁ ⊣⊢ oblFuel k ℓ μ₂ := by
@@ -163,14 +159,12 @@ section Facts
 
 variable [OSatGS GF] [OForestGS GF]
 
-@[lantana_alias omodel.oblP_kids_discharged_false]
 theorem oblKids_discharged_false (k : OblId) (K : OblIds) :
     parKids (GF := GF) (.obl k) K ⊢ oblDischarged k -∗ False := by
   unfold parKids
   iintro ⟨Hk, -, -⟩ Hd
   iapply oblShare_discharged_false k $$ [$Hk $Hd]
 
-@[lantana_alias omodel.parP_kids_discharged]
 theorem parKids_discharged (k : OblId) (p : Parent) (K : OblIds) :
     parKids (GF := GF) p K ⊢ oblDischarged k -∗ ⌜k ∉ K⌝ := by
   unfold parKids
@@ -273,7 +267,6 @@ variable {Idx : Type} [ModelGS Idx GF]
 
 /-- A round that may change the obligations without discharge, keeping their domain, on the
 forest at any view. -/
-@[lantana_alias omodel.mupd_model_round]
 theorem mupd_model_round (n : Nat) (P : IProp GF) :
     (∀ (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop),
       osat Ω ∗ oforest Ω tc crashed ==∗ ∃ Ω' : Obligations,
@@ -305,7 +298,6 @@ theorem mupd_model_round (n : Nat) (P : IProp GF) :
     iexact HP
 
 /-- A round that changes only ghost state, on the forest at any view. -/
-@[lantana_alias omodel.mupd_ghost_round]
 theorem mupd_ghost_round (n : Nat) (P : IProp GF) :
     (∀ (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop),
         osat Ω ∗ oforest Ω tc crashed ==∗ osat Ω ∗ oforest Ω tc crashed ∗ P) ⊢
@@ -337,7 +329,6 @@ section Operations
 variable {Idx : Type} [ModelGS Idx GF]
 
 /-- A running thread without children terminates. -/
-@[lantana_alias omodel.thread_terminate_mupd]
 theorem thread_terminate_mupd (n : Nat) (i : ThreadId) :
     thActive (GF := GF) i ⊢ parKids (.thread i) ∅ -∗ mupd n (thDone i) := by
   unfold thActive parKids thDone
@@ -410,7 +401,6 @@ private theorem get?_none_witnesses {Ω : Obligations} {W : Witnesses} {k : OblI
   · simp [e] at h
 
 /-- A new live obligation below `p`, with the owner of `p`, added to the bill of `p`. -/
-@[lantana_alias omodel.obl_new_mupd]
 theorem obl_new_mupd (n : Nat) (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
     parLe (GF := GF) p ℓ ⊢ parKids p K -∗ OForest.parBill p B -∗
       mupd n iprop(∃ k : OblId, ⌜k ∉ K⌝ ∗ parKids p (K.insert k) ∗
@@ -500,7 +490,6 @@ theorem obl_new_mupd (n : Nat) (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : M
     iexact Hβ
 
 /-- A new discharged obligation, outside the forest. -/
-@[lantana_alias omodel.obl_new_discharged_mupd]
 theorem obl_new_discharged_mupd (n : Nat) (ℓ : Layer) :
     ⊢@{IProp GF} mupd n iprop(∃ k : OblId, oblDischarged k ∗ witLayer k ℓ) := by
   iapply mupd_noDischarge_step
@@ -599,7 +588,6 @@ theorem oforest_move {Ω : Obligations} {tc : Nat} {crashed : ThreadId → Prop}
 
 /-- The obligation `k` moves with its subtree from `p₁` to `p₂`, added to the bill of `p₂`, for
 one unit of fuel at a layer that dominates `p₂`. -/
-@[lantana_alias omodel.obl_move_mupd]
 theorem obl_move_mupd (n : Nat) (p₁ p₂ : Parent) (K₁ K₂ B₂ : OblIds) (k : OblId) (ℓ : Layer)
     (hk : k ∈ K₁) :
     parBelow (GF := GF) p₂ ℓ ⊢ parKids p₁ K₁ -∗ parKids p₂ K₂ -∗ OForest.parBill p₂ B₂ -∗
@@ -640,7 +628,6 @@ theorem obl_move_mupd (n : Nat) (p₁ p₂ : Parent) (K₁ K₂ B₂ : OblIds) (
     iexact HB
 
 /-- A grandchild `x`, child of `k`, moves up to the parent `p` of `k`, added to the bill of `p`. -/
-@[lantana_alias omodel.obl_move_up_mupd]
 theorem obl_move_up_mupd (n : Nat) (p : Parent) (K B : OblIds) (k : OblId) (Kk : OblIds) (x : OblId)
     (hk : k ∈ K) (hx : x ∈ Kk) :
     parKids (GF := GF) p K ⊢ OForest.parBill p B -∗ parKids (.obl k) Kk -∗
@@ -740,7 +727,6 @@ private theorem bigSepS_witLayer_cred_or (R : OblIds) (a : Fuel) :
   BigSepS.bigSepS_sep.mpr.trans (BigSepS.bigSepS_mono_of_forall fun r => witLayer_cred_or r a)
 
 /-- The witnesses of `R` get zero credits or are discharged. -/
-@[lantana_alias omodel.obl_check_witnesses_mupd]
 theorem obl_check_witnesses_mupd (n : Nat) (R : OblIds) :
     ([∗set] r ∈ R, ∃ ℓ, witLayer (GF := GF) r ℓ) ⊢
       mupd n iprop([∗set] r ∈ R, witCred r 0 ∨ oblDischarged r) := by
@@ -790,7 +776,6 @@ theorem obl_check_witness_mupd (n : Nat) (r : OblId) (ℓ : Layer) :
   exact h₂.trans ((obl_check_witnesses_mupd n {r}).trans (mupd_mono_of h₁))
 
 /-- Discharge of a leaf `k` below `p`: the only round that discharges (`Obligations.StayOrStep`). -/
-@[lantana_alias omodel.obl_discharge_mupd]
 theorem obl_discharge_mupd (n : Nat) (p : Parent) (K : OblIds) (k : OblId) (hk : k ∈ K) :
     parKids (GF := GF) p K ⊢ parKids (.obl k) ∅ -∗ oblAssigned k 1 -∗
       mupd n iprop(parKids p (K.erase k) ∗ oblDischarged k) := by
@@ -885,7 +870,6 @@ theorem node_eq (j : ThreadId) :
     iempintro
 
 /-- `oforest_alloc_threads` through the user's predicates. -/
-@[lantana_alias omodel.thP_kids_alloc_threads]
 theorem thKids_alloc_threads (Ω : Obligations) (tc m : Nat) (crashed : ThreadId → Prop) :
     oforest Ω tc crashed ⊢@{IProp GF} |==> (oforest Ω (tc + m) crashed ∗
       [∗list] j ∈ List.range' tc m,
@@ -954,7 +938,6 @@ variable {Idx : Type} [ModelGS Idx GF]
 /-- A step of thread `i` at the moves `mv`, paid by one unit of fuel of each obligation of its
 bill and by the counts `c` of the assumptions it grants: each witness of `R` gets one credit or is
 discharged, the granted counts go up by one, and each fairness witness of `Rf` gets its outcome. -/
-@[lantana_alias omodel.mprog_step_kids]
 theorem mprog_step_kids (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
     (i : ThreadId) (B R : OblIds) (Rf : FairWitIds) (c : FunMap Idx Nat) (P : IProp GF)
     (hc : GrantsOnly (fun f => (c f).isSome) mv) :
@@ -1102,7 +1085,6 @@ theorem mcrash_kids (n tc : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P 
 
 /-- A step that forks the threads `tc₁, …, tc₂ - 1` and changes the crash map from `crashed₁` to
 `crashed₂`. -/
-@[lantana_alias omodel.mphys_step_kids]
 theorem mphys_step_kids (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P : IProp GF)
     (hn : n₁ ≤ n₂) (htc : tc₁ ≤ tc₂) (hcr₁ : ∀ j, tc₁ ≤ j → ¬crashed₁ j) :
     (([∗list] j ∈ List.range' tc₁ (tc₂ - tc₁),

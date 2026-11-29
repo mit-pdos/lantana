@@ -28,7 +28,6 @@ open scoped Lantana.TrProp
 variable {Expr State Obs Val Ectx : Type} [Language Expr State Obs Val] [EvContext Expr Ectx]
 
 /-- If thread `j` has terminated with the value `v`, then `Φ j v`. -/
-@[lantana_alias if_term_val]
 def Cfg.IfTermVal (j : ThreadId) (Φ : ThreadId → Val → Prop) (ρ : Cfg Expr State) : Prop :=
   ∀ e v, ρ.1[j]? = some e → toVal e = some v → Φ j v
 
@@ -39,7 +38,6 @@ def safeNow (j : ThreadId) (Φ : ThreadId → Val → Prop) : TrProp (Cfg Expr S
 
 /-- Iris-style safety: always, no thread of the pool is stuck and a terminated thread `j`
 satisfies `Φ j`. -/
-@[lantana_alias safety_iris]
 def safetyIris (j : ThreadId) (Φ : ThreadId → Val → Prop) : TrProp (Cfg Expr State) :=
   □ₜ (TrProp.atomic Cfg.NotStuck ∧ₜ TrProp.atomic (Cfg.IfTermVal (Val := Val) j Φ))
 
@@ -48,12 +46,10 @@ section SafetyTrI
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
 
 /-- The step-indexed reading of safety. -/
-@[lantana_alias safety_iris_trI]
 def safetyIrisTrI (j : ThreadId) (Φ : ThreadId → Val → Prop) : TrIProp Expr State GF :=
   TrIProp.always fun τ => iprop(⌜safeNow (Expr := Expr) (State := State) j Φ τ⌝)
 
 /-- Satisfiability of the step-indexed reading gives safety. -/
-@[lantana_alias safety_iris_trI_trProp]
 theorem safetyIrisTrI_trProp (F : IProp GF) (j : ThreadId) (Φ : ThreadId → Val → Prop)
     (τ : Trace (Cfg Expr State)) (hs : (iPropSatLcAtFrame F ⊤).sat (safetyIrisTrI j Φ τ)) :
     safetyIris j Φ τ :=
@@ -68,7 +64,6 @@ variable [Crash Expr State Obs Val] {GF : BundledGFunctors} {Idx : Type} [ModelG
   [Fairness.Assumptions Idx Expr State]
 
 /-- The running threads are safe from position `n` on. -/
-@[lantana_alias lwp_fix_safety_iris_trI]
 theorem threadsRun_safety (τf : Nat → Cfg Expr State) (sched : Nat → ThreadId)
     (γ : Nat → ThreadId → Nat) (δ : Idx → Nat → Nat) (j : ThreadId)
     (Φ : ThreadId → Val → Prop) :
@@ -130,7 +125,6 @@ end SafetyRun
 initial thread `j` implies `Φ j`, as in `lwp_adequacy_temporal`, then on every fair behavior from
 the initial configuration on which the declared fairness assumptions hold no thread is ever stuck,
 and `j`, once terminated, satisfies `Φ j`. -/
-@[lantana_alias lwp_adequacy_safety_iris]
 theorem lwp_adequacy_safety [Crash Expr State Obs Val] {GF : BundledGFunctors}
     {Idx : Type} [TemporalGpreS Idx Expr State GF] [Fairness.Assumptions Idx Expr State]
     (σ : State) (tp : ThreadPool Expr) (j : ThreadId) (Φ : ThreadId → Val → Prop)

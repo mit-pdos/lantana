@@ -54,14 +54,12 @@ end Fairness.Sched
 
 /-- Fair scheduling: the strong fairness of the scheduling action of every thread.  A statement
 about the run that names no scheduled thread. -/
-@[lantana_alias fair_scheduling]
 def fairScheduling : TrProp C := ∀ₜ i : ThreadId, Fairness.Sched.strongFair i
 
 /-- Fair scheduling is the same at every position of the run. -/
 theorem fairScheduling_absolute : TrProp.Absolute (fairScheduling (C := C)) :=
   TrProp.absolute_forall fun _ => Fairness.Action.strongFair_absolute
 
-@[lantana_alias fair_scheduling_next]
 theorem fairScheduling_next {τ : Trace C} (h : fairScheduling τ) : fairScheduling τ.next :=
   fairScheduling_absolute.next.mp h
 
@@ -69,17 +67,9 @@ theorem fairScheduling_next {τ : Trace C} (h : fairScheduling τ) : fairSchedul
 
 /-- Fairness counters of a run under a schedule: from the current position on, every thread is
 inactive, or active and either named by the schedule or with a strictly decreasing counter. -/
-@[lantana_alias beh_fscnt]
 def schedCounters (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat) : TrProp C :=
   □ₜ ∀ₜ i : ThreadId, inactive i ∨ₜ
     (active i ∧ₜ (scheduled sched i ∨ₜ TrProp.atPos fun n => γ (n + 1) i < γ n i))
-
-#lantana_ignore fscnt_next_rel_th
-  "the counters are an explicit sequence along the run under the schedule"
-#lantana_ignore fscnt_next_rel
-  "the counters are an explicit sequence along the run under the schedule"
-#lantana_ignore exists_fscnt_next
-  "the counters are an explicit sequence along the run under the schedule"
 
 variable {τ : Trace C} {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat}
 

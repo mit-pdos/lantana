@@ -88,7 +88,6 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Fair
 
 /-- Discharging a `finallyI` on the thread's final value, with a later credit from an earlier
 step: the thread then has no children and terminates with its running handle. -/
-@[lantana_alias thread_expr_terminate_finally]
 theorem threadExpr_terminate_finally (i : ThreadId) (E : CoPset) (v : Val) (k : OblId)
     (N : Namespace) (hN : ↑N ⊆ E) :
     threadExpr (GF := GF) i [] (.val v) ⊢ £ₙ 1 -∗ thActive i -∗ thKids i {k} -∗ oblKids k ∅ -∗

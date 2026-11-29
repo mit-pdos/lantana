@@ -47,7 +47,7 @@ conjunctions are definitions (`ticketEntry`, `ackEntry`, with `_iff` lemmas and 
 instances), so that an entry taken out can be put back. The invariant's `κp` (the obligation the
 thread waits for) is read during `faa` (Rocq: in a second opening of the invariant); the spin loop
 is a separate lemma, by well-founded induction on the witness fuel (Rocq: `iInduction` inside
-`acquire`). `lockToken` is not sealed. Aliases are prefixed with `ticket_lock2.`.
+`acquire`). `lockToken` is not sealed.
 
 Everything here is proved.
 -/
@@ -63,11 +63,9 @@ open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 /-! ## The program -/
 
 /-- `λ _, (ref 0, ref 0)`: the next ticket and the ticket being served. -/
-@[lantana_alias ticket_lock2.TicketLock.init]
 def init : Val := hl_val(λ _, (ref(#0), ref(#0)))
 
 /-- Take a ticket, and spin until it is served. -/
-@[lantana_alias ticket_lock2.TicketLock.acquire]
 def acquire : Val :=
   hl_val(λ lnc,
     let next := fst(lnc);
@@ -76,7 +74,6 @@ def acquire : Val :=
     (rec loop _ := if !curr = myTicket then #() else loop #()) #())
 
 /-- Serve the next ticket. -/
-@[lantana_alias ticket_lock2.TicketLock.release]
 def release : Val := hl_val(λ lnc, let curr := snd(lnc); curr ← !curr + #1)
 
 /-- The spin loop of `acquire`, waiting for the ticket `my` to be served. -/
@@ -87,7 +84,6 @@ abbrev spin (curr : Loc) (my : Int) : Val :=
 
 /-- The cameras of the lock (Rocq `ticket_lockG`): the obligations and the acknowledgements of
 the tickets, and the level of the lock. -/
-@[lantana_alias ticket_lock2.ticket_lockG]
 class TicketLock2G (GF : BundledGFunctors) where
   [ticketG : GhostMapG GF Int OblId IntMap]
   [ackG : GhostMapG GF Int Bool IntMap]
@@ -95,13 +91,7 @@ class TicketLock2G (GF : BundledGFunctors) where
 
 attribute [reducible, instance] TicketLock2G.ticketG TicketLock2G.ackG TicketLock2G.levelG
 
-#lantana_ignore ticket_lock2.«ticket_lockΣ»
-  "Subsumed by the `BundledGFunctors` worlds (`Examples.ExGF`)."
-#lantana_ignore ticket_lock2.«subG_ticket_lockΣ»
-  "Subsumed by the `BundledGFunctors` worlds (`Examples.ExGF`)."
-
 /-- The ghost names of a lock. -/
-@[lantana_alias ticket_lock2.ticketlock_γ]
 structure TicketLockName where
   /-- The obligations of the tickets. -/
   γt : GName
@@ -110,23 +100,15 @@ structure TicketLockName where
   /-- The level of the lock. -/
   γc : GName
 
-attribute [lantana_alias ticket_lock2.TicketLockName] TicketLockName.mk
-attribute [lantana_alias ticket_lock2.ticketlock_γt] TicketLockName.γt
-attribute [lantana_alias ticket_lock2.ticketlock_γa] TicketLockName.γa
-attribute [lantana_alias ticket_lock2.ticketlock_γc] TicketLockName.γc
-
 /-- The namespaces of the lock, of its invariant and of the unlock obligations. -/
 def ticketLockN : Namespace := nroot.@"ticket_lock"
 def invN : Namespace := ticketLockN.@"inv"
 def eventuallyN : Namespace := ticketLockN.@"eventually"
 
-@[lantana_alias ticket_lock2.N_subseteq_1]
 theorem eventuallyN_subset : (↑eventuallyN : CoPset) ⊆ ⊤ \ ↑invN := by
   intro p hp
   refine Iris.Std.LawfulSet.mem_diff.mpr ⟨CoPset.mem_full, fun h' => ?_⟩
   exact ndot_ne_disjoint ticketLockN (by decide) p ⟨hp, h'⟩
-
-#lantana_ignore ticket_lock2.N_disj_1 "Used only for `N_subseteq_1` (`eventuallyN_subseteq`)."
 
 /-- The layer of the obligation of the ticket `t` of a lock at level `ℓ`. -/
 abbrev tkLayer (ℓ : Layer) (t : Int) : Layer := ℓ +ₕ Ordinals.Ordinal.ofNat t.toNat
@@ -187,7 +169,6 @@ def ackEntry (γa : GName) (c n t : Int) : IProp GF :=
 `0 … n` with their obligations and acknowledgements; and the lock is free with `R` and the other
 half of `curr`, or the next ticket `c + 1` is not acknowledged yet (and the lock is free), or it
 has been taken by its thread. -/
-@[lantana_alias ticket_lock2.lock_inv]
 def lockInv (γt γa γc : GName) (next curr : Loc) (R : IProp GF) : IProp GF :=
   iprop(∃ (n c : Int) (tickets : IntMap OblId) (acks : IntMap Bool),
     next ↦ some (vInt n) ∗ curr ↦{half} some (vInt c) ∗
@@ -203,41 +184,31 @@ def lockInv (γt γa γc : GName) (next curr : Loc) (R : IProp GF) : IProp GF :=
 
 /-- The holder of the lock serving `u` (Rocq `lock_token`): the other half of `curr`, the
 registration of its unlock obligation `κu` at `u + 1`, and half of its finally. -/
-@[lantana_alias ticket_lock2.lock_token]
 def lockToken (tl : Val) (γ : TicketLockName) (κu : OblId) (R : IProp GF) : IProp GF :=
   iprop(∃ (next curr : Loc) (u : Int), ⌜tl = hl_val((#next, #curr))⌝ ∧
     (curr ↦{half} some (vInt u) ∗ (γ.γt ↪◯MAP[u + 1]{.discard} κu) ∗
       finallyI eventuallyN κu (1 : Qp).half iprop(curr ↦{half} some (vInt (u + 1)) ∗ R)))
 
-#lantana_ignore ticket_lock2.lock_token_def "`lockToken` is not sealed."
-#lantana_ignore ticket_lock2.lock_token_aux "`lockToken` is not sealed."
-#lantana_ignore ticket_lock2.lock_token_unseal "`lockToken` is not sealed."
-
 /-- The lock `tl` protecting `R` (Rocq `is_fair_lock`). -/
-@[lantana_alias ticket_lock2.is_fair_lock]
 def isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) : IProp GF :=
   iprop(∃ next curr : Loc, ⌜tl = hl_val((#next, #curr))⌝ ∧
     alwaysI invN (lockInv γ.γt γ.γa γ.γc next curr R))
 
 /-- The fraction `dq` of the level `ℓ` of the lock (Rocq `own_fair_lock_level`, notation
 `γ ↪LOCK{dq} ℓ`). -/
-@[lantana_alias ticket_lock2.own_fair_lock_level]
 abbrev ownFairLockLevel (γ : TicketLockName) (ℓ : Layer) (dq : DFrac) : IProp GF :=
   lockLevel γ.γc dq ℓ
 
-@[lantana_alias ticket_lock2.is_fair_lock_persistent]
 instance isFairLock_persistent (tl : Val) (γ : TicketLockName) (R : IProp GF) :
     Persistent (isFairLock tl γ R) := by
   unfold isFairLock; infer_instance
 
 omit [ModelGS Idx GF] [HeapGS GF] in
-@[lantana_alias ticket_lock2.lock_reconfig]
 theorem lock_reconfig (γ : TicketLockName) {ℓ₁ ℓ₂ : Layer} (h : ℓ₁ ≤ ℓ₂) :
     ownFairLockLevel (GF := GF) γ ℓ₁ (.own 1) ⊢ |==> ownFairLockLevel γ ℓ₂ (.own 1) :=
   lockLevel_update γ.γc h
 
 omit [ModelGS Idx GF] [HeapGS GF] in
-@[lantana_alias ticket_lock2.lock_config_persist]
 theorem lock_config_persist (γ : TicketLockName) (dq : DFrac) (ℓ : Layer) :
     ownFairLockLevel (GF := GF) γ ℓ dq ⊢ |==> ownFairLockLevel γ ℓ .discard :=
   lockLevel_persist γ.γc dq ℓ
@@ -353,7 +324,6 @@ section Specs
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
   [FairChoices Idx]
 
-@[lantana_alias ticket_lock2.TicketLock_init_spec]
 theorem init_spec : ∃ m : Measure, ∀ (lc : Fuel) (ℓ : Layer) (i : ThreadId) (G : OblIds)
     (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&init) #()) ∗ thCarriers i G ∗ Obl.fuels G m }}}
@@ -595,7 +565,6 @@ theorem acquire_spin (i : ThreadId) (C : List ECtxItem) (G : OblIds) (next curr 
 obligation `κu`, a new child at the layer `ℓ + (my + 1)` registered at the ticket `my + 1`,
 pays for the spinning together with the fuel of the other children (lowered from `ℓ + ℵ` to
 `ℓ + ω`), and comes back with fuel `μ` at the level `ℓ` for the critical section. -/
-@[lantana_alias ticket_lock2.TicketLock_acquire_spec]
 theorem acquire_spec : ∃ m : Measure, ∀ (lc : Fuel) (μ : Measure) (i : ThreadId) (G : OblIds)
     (tl : Val) (γ : TicketLockName) (dq : DFrac) (ℓ : Layer) (R : IProp GF)
     (C : List ECtxItem),
@@ -806,7 +775,6 @@ theorem acquire_spec : ∃ m : Measure, ∀ (lc : Fuel) (μ : Measure) (i : Thre
 next ticket: its unlock obligation `κu` is discharged with `curr ↦ u + 1` and `R` (a later
 credit for the finally), and the next ticket's thread, if any, finds the lock free with its
 acknowledgement pending. -/
-@[lantana_alias ticket_lock2.TicketLock_release_spec]
 theorem release_spec : ∃ m : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : Val)
     (γ : TicketLockName) (R : IProp GF) (κu : OblId) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&release) v(&tl)) ∗ thKids i G ∗ thCarriers i G ∗
@@ -983,7 +951,6 @@ def ackEntryTrSpec (c n t : Int) : TrSpec Exp State GF :=
   (⌜0 ≤ t ∧ t ≤ c⌝ₛ ∧ₛ TrSpec.true) ∨ₛ ⌜t = c + 1⌝ₛ ∨ₛ (⌜c + 1 < t ∧ t ≤ n⌝ₛ ∧ₛ TrSpec.true)
 
 /-- The guarantee of the invariant, as inferred (Rocq `lock_inv_trSpec`). -/
-@[lantana_alias ticket_lock2.lock_inv_trSpec]
 def lockInvTrSpec (next curr : Loc) : TrSpec Exp State GF :=
   ∃ₛ (n : Int) (c : Int) (tickets : IntMap OblId) (acks : IntMap Bool),
     TrSpec.state (PointsToSat next (.own 1) (vInt n)) ∧ₛ
@@ -997,12 +964,10 @@ def lockInvTrSpec (next curr : Loc) : TrSpec Exp State GF :=
         TrSpec.true) ∨ₛ TrSpec.true)))
 
 /-- The guarantee of a lock (Rocq `fair_lock_trSpec`). -/
-@[lantana_alias ticket_lock2.fair_lock_trSpec]
 def fairLockTrSpec (tl : Val) : TrSpec Exp State GF :=
   ∃ₛ (next : Loc) (curr : Loc), ⌜tl = hl_val((#next, #curr))⌝ₛ ∧ₛ □ₛ lockInvTrSpec next curr
 
 /-- The guarantee of a lock token: the holder releases the lock (Rocq `lock_token_trSpec`). -/
-@[lantana_alias ticket_lock2.lock_token_trSpec]
 def lockTokenTrSpec (tl : Val) : TrSpec Exp State GF :=
   ∃ₛ (next : Loc) (curr : Loc) (u : Int), ⌜tl = hl_val((#next, #curr))⌝ₛ ∧ₛ
     (TrSpec.state (PointsToSat curr half (vInt u)) ∧ₛ TrSpec.true ∧ₛ
@@ -1023,22 +988,18 @@ instance guarOf_lockInv (γt γa γc : GName) (next curr : Loc) (R : IProp GF) :
   unfold lockInv lockInvTrSpec; exact ⟨GuarOf.guar_of⟩
 
 /-- Clients see the lock's guarantee, not its invariant. -/
-@[lantana_alias ticket_lock2.into_guar_is_fair_lock]
 instance guarOf_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) :
     GuarOf (isFairLock tl γ R) (fairLockTrSpec tl) := by
   unfold isFairLock fairLockTrSpec; exact ⟨GuarOf.guar_of⟩
 
-@[lantana_alias ticket_lock2.guar_is_fair_lock]
 theorem guar_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) :
     ⊢@{IProp GF} isFairLock tl γ R ⊨ₜ fairLockTrSpec tl :=
   GuarOf.guar_of
 
-@[lantana_alias ticket_lock2.into_guar_lock_token]
 instance guarOf_lockToken (tl : Val) (γ : TicketLockName) (κu : OblId) (R : IProp GF) :
     GuarOf (lockToken tl γ κu R) (lockTokenTrSpec tl) := by
   unfold lockToken lockTokenTrSpec; exact ⟨GuarOf.guar_of⟩
 
-@[lantana_alias ticket_lock2.guar_lock_token]
 theorem guar_lockToken (tl : Val) (γ : TicketLockName) (κu : OblId) (R : IProp GF) :
     ⊢@{IProp GF} lockToken tl γ κu R ⊨ₜ lockTokenTrSpec tl :=
   GuarOf.guar_of
@@ -1051,13 +1012,11 @@ section Traces
 variable {GF : BundledGFunctors}
 
 /-- `l ↦ v` in the current state of the trace (Rocq `tr_pointsto`). -/
-@[lantana_alias ticket_lock2.tr_pointsto]
 abbrev trPointsTo (l : Loc) (v : Val) : TrProp (Cfg Exp State) :=
   TrProp.state (PointsToSat l (.own 1) v)
 
 /-- Starvation freedom of the ticket lock `(next, curr)` (Rocq `starvation_free`): whenever
 `next ↦ n` and `curr ↦ c`, every ticket `t` with `c < t ≤ n` is eventually served. -/
-@[lantana_alias ticket_lock2.starvation_free]
 def starvationFree (next curr : Loc) : TrProp (Cfg Exp State) :=
   □ₜ (∀ₜ (n : Int) (c : Int) (t : Int), trPointsTo next (vInt n) →ₜ
     trPointsTo curr (vInt c) →ₜ ⌜c < t ∧ t ≤ n⌝ₜ →ₜ ◇ₜ trPointsTo curr (vInt t))
@@ -1073,7 +1032,6 @@ theorem pointsToSat_agree {l : Loc} {dq₁ dq₂ : DFrac} {v₁ v₂ : Val} {σ 
 /-- From the invariant's reading: the atoms fix `n` and `c`, the pure facts give the ticket `t`
 its obligation, whose branch for pending tickets is the finally (Rocq
 `lock_inv_trSpec_starvation_free`). -/
-@[lantana_alias ticket_lock2.lock_inv_trSpec_starvation_free]
 theorem lockInvTrSpec_starvationFree (next curr : Loc) :
     (□ₛ lockInvTrSpec (GF := GF) next curr).external ⊆ starvationFree next curr := by
   intro τ h m hm n c t hn hc ht
@@ -1093,11 +1051,9 @@ theorem lockInvTrSpec_starvationFree (next curr : Loc) :
 
 /-- The trace property of a fair lock: starvation freedom of its two cells (Rocq
 `fair_lock_sf`). -/
-@[lantana_alias ticket_lock2.fair_lock_sf]
 def fairLockStarvationFree (tl : Val) : TrProp (Cfg Exp State) :=
   ∃ₜ (next : Loc) (curr : Loc), ⌜tl = hl_val((#next, #curr))⌝ₜ ∧ₜ starvationFree next curr
 
-@[lantana_alias ticket_lock2.fair_lock_starvation_free]
 theorem fairLock_starvationFree (tl : Val) :
     (fairLockTrSpec (GF := GF) tl).external ⊆ fairLockStarvationFree tl := by
   rintro τ ⟨next, curr, htl, h⟩
@@ -1105,12 +1061,10 @@ theorem fairLock_starvationFree (tl : Val) :
 
 /-- The holder of a lock token (serving the ticket `u`) eventually releases the lock (Rocq
 `lock_token_tr`). -/
-@[lantana_alias ticket_lock2.lock_token_tr]
 def lockTokenTr (tl : Val) : TrProp (Cfg Exp State) :=
   ∃ₜ (next : Loc) (curr : Loc) (u : Int), ⌜tl = hl_val((#next, #curr))⌝ₜ ∧ₜ
     trPointsTo curr (vInt u) ∧ₜ ◇ₜ trPointsTo curr (vInt (u + 1))
 
-@[lantana_alias ticket_lock2.lock_token_releases]
 theorem lockToken_releases (tl : Val) :
     (lockTokenTrSpec (GF := GF) tl).external ⊆ lockTokenTr tl := by
   rintro τ ⟨next, curr, u, htl, hu, -, m, hm, ⟨hfin, -⟩, -⟩
@@ -1125,7 +1079,6 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Tick
   [FairChoices Idx]
 
 /-- The lock's guarantee, cast to its trace property (Rocq `is_fair_lock_starvation_free`). -/
-@[lantana_alias ticket_lock2.is_fair_lock_starvation_free]
 theorem isFairLock_starvationFree (tl : Val) (γ : TicketLockName) (R : IProp GF) :
     ⊢@{IProp GF} isFairLock tl γ R ⊨ₜ
       (fairLockTrSpec tl).cast (fairLockStarvationFree tl) (fairLock_starvationFree tl) :=

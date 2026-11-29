@@ -98,7 +98,6 @@ end ConstOF
 /-- A camera of credits: discrete, cancellative, all elements valid, with a well-founded
 relation `rel` (spending credits decreases the supply along it) that is compatible with framing,
 and a successor `next`. -/
-@[lantana_alias auth_rupd]
 class CreditCamera (A : Type v) [UCMRA A] extends toCMRADiscrete : ORA.Discrete A where
   rel : A → A → Prop
   next : A → A
@@ -108,32 +107,16 @@ class CreditCamera (A : Type v) [UCMRA A] extends toCMRADiscrete : ORA.Discrete 
   next_step (x : A) : rel x (next x)
   valid_trivial (x : A) : ✓ x
 
-attribute [lantana_alias auth_rupd_rel] CreditCamera.rel
-attribute [lantana_alias auth_rupd_next] CreditCamera.next
-attribute [lantana_alias auth_rupd_rel_wf] CreditCamera.rel_wf
-attribute [lantana_alias auth_rupd_rel_frame] CreditCamera.rel_frame
-attribute [lantana_alias auth_rupd_op_cancel] CreditCamera.op_cancel
-attribute [lantana_alias auth_rupd_next_step] CreditCamera.next_step
-attribute [lantana_alias auth_valid_trivial] CreditCamera.valid_trivial
-
-#lantana_ignore auth_rupd_discrete "The parent structure `ORA.Discrete` of `CreditCamera`."
-#lantana_ignore auth_rupd_rel_proper "The OFE of a discrete camera is Leibniz."
-
-@[lantana_alias auth_rupd_rel_irrefl]
 theorem CreditCamera.rel_irrefl {A : Type v} [UCMRA A] [CreditCamera A] (x : A) :
     ¬CreditCamera.rel x x := by
   induction (CreditCamera.rel_wf (A := A)).apply x with
   | intro x _ ih => exact fun h => ih x h h
-
-#lantana_ignore type_inj_existential "`SIdxLarge SI X` is an instance for every `X : Type ≤ 3`."
-#lantana_ignore rupd_type_exists_finite "Finite existentials are theorems of Iris-Lean (`SIdx`)."
 
 /-- The functor of the credit ghost state. -/
 abbrev CreditF (A : Type v) [UCMRA A] : OFunctorPre := AuthURF (constOFP A)
 
 /-- `GF` contains the credit ghost state over `A`. For `A` outside `Type`, the slot is
 `ULiftOF.{w} (CreditF A)` and the instance `(ElemG.ofEq τ h).ofLift` (see `LantanaTest.Credits`). -/
-@[lantana_alias auth_rupd_GpreS]
 class CreditGpreS (GF : BundledGFunctors.{u}) (A : Type v) [UCMRA A] where
   elem : ElemG GF (CreditF A)
 
@@ -141,26 +124,18 @@ attribute [reducible, instance] CreditGpreS.elem
 
 /-- The credit ghost state over `A` is allocated at the name `name`. The credit type is an
 `outParam`: a world has one credit type. -/
-@[lantana_alias auth_rupdGS]
 class CreditGS (GF : BundledGFunctors.{u}) (A : outParam (Type v)) [UCMRA A]
     extends CreditGpreS GF A where
   name : GName
 
-attribute [lantana_alias auth_rupd_name] CreditGS.name
-
-#lantana_ignore «auth_rupdΣ» "Superseded by `CreditGpreS` on a closed `BundledGFunctors`."
-#lantana_ignore «subG_auth_rupdΣ» "Superseded by `ElemG` synthesis."
-
 section Defs
 
 /-- The total supply of credits is `a` (Rocq: `rupdA`). -/
-@[lantana_alias rupdA]
 def supply {GF : BundledGFunctors.{u}} {A : Type v} {_ : UCMRA A} [G : CreditGS GF A] (a : A) :
     IProp GF :=
   iOwn (E := G.elem) G.name (● a)
 
 /-- The credits `a` (Rocq: `rupdF`). -/
-@[lantana_alias rupdF]
 def credit {GF : BundledGFunctors.{u}} {A : Type v} {_ : UCMRA A} [G : CreditGS GF A] (a : A) :
     IProp GF :=
   iOwn (E := G.elem) G.name (◯ a)
@@ -171,7 +146,6 @@ scoped notation:max "£ₒ " a:40 => credit a
 scoped notation:max "●£ₒ " a:40 => supply a
 
 /-- The relational update of the credits: the predicate is the supply. -/
-@[lantana_alias auth_rupdGS_instance]
 instance CreditGS.rupdG {GF : BundledGFunctors.{u}} {A : Type v} {_ : UCMRA A} [CreditGS GF A]
     [CreditCamera A] : RUpdG GF A where
   pred := supply
@@ -194,7 +168,6 @@ theorem rupdG_rel_eq : RUpdG.rel GF = CreditCamera.rel (A := A) := rfl
 
 omit [CreditGS GF A] in
 /-- Decreasing the credits `b` to `b'` also decreases the total supply `a`. -/
-@[lantana_alias auth_rupd_rel_update]
 theorem auth_rupd_rel_update {a b b' : A} (hb : b ≼ a) (h : CreditCamera.rel b' b) :
     ∃ a', (a, b) ~l~> (a', b') ∧ CreditCamera.rel a' a := by
   obtain ⟨f, rfl⟩ := hb
@@ -221,7 +194,6 @@ theorem supply_credit_step {x a a' : A} (h : CreditCamera.rel a' a) :
   · iexact Hc
 
 /-- Spending the credits `a` down to `a'` eliminates a later in front of the goal. -/
-@[lantana_alias auth_rupd_step]
 theorem auth_rupd_step {a a' : A} {P : IProp GF} (h : CreditCamera.rel a' a) :
     £ₒ a ∗ (£ₒ a' -∗ ▷ |==>r P) ⊢ |==>r P := by
   refine .trans ?_ rupd_step
@@ -238,7 +210,6 @@ theorem auth_rupd_step {a a' : A} {P : IProp GF} (h : CreditCamera.rel a' a) :
   · iexact Hx
   · iapply H $$ Hf
 
-@[lantana_alias auth_rupd_weaken]
 theorem auth_rupd_weaken {a a' : A} (h : a' = a ∨ CreditCamera.rel a' a) :
     £ₒ a ⊢ (|==>r £ₒ a' : IProp GF) := by
   rcases h with rfl | h
@@ -252,13 +223,10 @@ theorem auth_rupd_weaken {a a' : A} (h : a' = a ∨ CreditCamera.rel a' a) :
     iapply rupd_intro $$ Hf
 
 omit [CreditCamera A] in
-@[lantana_alias rupdF_split]
 theorem credit_split {x y : A} : £ₒ (x • y) ⊣⊢ (£ₒ x ∗ £ₒ y : IProp GF) := by
   unfold credit
   rw [frag_op]
   exact iOwn_op
-
-#lantana_ignore rupdF_equiv "The OFE of a discrete camera is Leibniz; use equality."
 
 omit [CreditCamera A] in
 theorem credit_unit : ⊢@{IProp GF} |==> £ₒ (UORA.unit : A) := by
@@ -273,14 +241,12 @@ section Allocation
 
 /-- `alc P` allocates any number of new credits for the proof of `P` (used in the weakest
 precondition). -/
-@[lantana_alias ALC]
 def alc {GF : BundledGFunctors.{u}} {A : Type v} {_ : UCMRA A} [CreditGS GF A] [CreditCamera A]
     (P : IProp GF) : IProp GF :=
   iprop(∃ x : A, £ₒ x -∗ |==>r P)
 
 variable {GF : BundledGFunctors.{u}} {A : Type v} [UCMRA A] [CreditGS GF A] [CreditCamera A]
 
-@[lantana_alias ALC_later]
 theorem alc_later {P : IProp GF} : alc P ⊣⊢ alc iprop(▷ P) := by
   unfold alc
   constructor
@@ -300,7 +266,6 @@ theorem alc_later {P : IProp GF} : alc P ⊣⊢ alc iprop(▷ P) := by
     inext
     iapply rupd_intro $$ HP
 
-@[lantana_alias ALC_rupd]
 theorem alc_rupd {P : IProp GF} : alc P ⊣⊢ alc iprop(|==>r P) := by
   unfold alc
   constructor
@@ -313,7 +278,6 @@ theorem alc_rupd {P : IProp GF} : alc P ⊣⊢ alc iprop(|==>r P) := by
     iintro Hx
     iapply rupd_trans $$ (H $$ Hx)
 
-@[lantana_alias ALC_bupd]
 theorem alc_bupd {P : IProp GF} : alc P ⊣⊢ alc iprop(|==> P) := by
   unfold alc
   constructor
@@ -329,7 +293,6 @@ theorem alc_bupd {P : IProp GF} : alc P ⊣⊢ alc iprop(|==> P) := by
     iintro Hx
     iapply rupd_bupd_right $$ (H $$ Hx)
 
-@[lantana_alias ALC_credits]
 theorem alc_credits (x : A) {P : IProp GF} : alc P ⊣⊢ alc iprop(£ₒ x -∗ P) := by
   unfold alc
   constructor
@@ -348,7 +311,6 @@ theorem alc_credits (x : A) {P : IProp GF} : alc P ⊣⊢ alc iprop(£ₒ x -∗
     imodintro
     iapply HP $$ Hx
 
-@[lantana_alias ALC_fmap]
 theorem alc_fmap {P Q : IProp GF} : alc iprop(P -∗ Q) ⊢ alc P -∗ alc Q := by
   unfold alc
   iintro ⟨%x1, HPQ⟩ ⟨%x2, HP⟩
@@ -360,7 +322,6 @@ theorem alc_fmap {P Q : IProp GF} : alc iprop(P -∗ Q) ⊢ alc P -∗ alc Q := 
   imodintro
   iapply HPQ $$ HP
 
-@[lantana_alias ALC_intro]
 theorem alc_intro {P : IProp GF} : P ⊢ alc P := by
   unfold alc
   iintro HP
@@ -369,52 +330,38 @@ theorem alc_intro {P : IProp GF} : P ⊢ alc P := by
   imodintro
   iexact HP
 
-@[lantana_alias ALC_alloc]
 theorem alc_alloc (x : A) {P : IProp GF} : (£ₒ x -∗ |==>r P) ⊢ alc P :=
   alc_intro.trans <| alc_credits x |>.mpr.trans alc_rupd.mpr
 
-@[lantana_alias ALC_wand]
 theorem alc_wand {P Q : IProp GF} : (P -∗ Q) ⊢ alc P -∗ alc Q :=
   alc_intro.trans alc_fmap
 
-@[lantana_alias ALC_mono]
 theorem alc_mono {P Q : IProp GF} (h : P ⊢ Q) : alc P ⊢ alc Q :=
   wand_entails <| (entails_wand h).trans alc_wand
 
-#lantana_ignore ALC_ent_proper "Subsumed by `alc_mono`."
-#lantana_ignore ALC_flip_ent_proper "Subsumed by `alc_mono`."
-#lantana_ignore ALC_equiv_proper "Subsumed by the `NonExpansive` instance `alc_ne`."
-
-@[lantana_alias ALC_ne]
 instance alc_ne : NonExpansive (alc (GF := GF) (A := A)) where
   ne {_ _ _} H := exists_ne fun _ => wand_ne.ne .rfl (rupd_ne.ne H)
 
-@[lantana_alias ALC_contractive]
 instance alc_contractive : Contractive (alc (GF := GF) (A := A)) where
   distLater_dist {_ _ _} H :=
     (equiv_iff.mpr alc_later).dist.trans <| .trans (alc_ne.ne (Contractive.distLater_dist H))
       (equiv_iff.mpr alc_later).dist.symm
 
-@[lantana_alias from_modal_ALC]
 instance fromModal_alc {io} {P : IProp GF} : FromModal io modality_id True (alc P) (alc P) P where
   from_modal _ := alc_intro
 
-@[lantana_alias from_pure_ALC]
 instance fromPure_alc {a io φ} {P : IProp GF} [h : FromPure a P io φ] :
     FromPure a (alc P) io φ where
   from_pure := h.1.trans alc_intro
 
-@[lantana_alias elim_rupd_ALC]
 instance elimModal_alc {p io} {P Q : IProp GF} :
     ElimModal True p io false (alc P) P (alc Q) Q where
   elim_modal _ := (sep_mono_left intuitionisticallyIf_elim).trans <|
     sep_comm.mp.trans <| (sep_mono_left alc_wand).trans wand_elim_left
 
-@[lantana_alias frame_ALC]
 instance frame_alc {p} {R P Q : IProp GF} [h : Frame p R P Q] : Frame p R (alc P) (alc Q) where
   frame := (sep_mono_left ((wand_intro h.frame).trans alc_wand)).trans wand_elim_left
 
-@[lantana_alias into_wand_ALC]
 instance intoWand_alc {m} {R P Q : IProp GF} [h : IntoWand false false R m P Q] :
     IntoWand false false (alc R) m (alc P) (alc Q) where
   into_wand := (alc_mono h.into_wand).trans alc_fmap
@@ -422,7 +369,6 @@ instance intoWand_alc {m} {R P Q : IProp GF} [h : IntoWand false false R m P Q] 
 end Allocation
 
 /-- Allocate the credit ghost state with `k` credits. -/
-@[lantana_alias auth_rupd_alloc]
 theorem credit_alloc {GF : BundledGFunctors.{u}} {A : Type v} [UCMRA A] [CreditCamera A]
     [G : CreditGpreS GF A] (k : A) :
     ⊢@{IProp GF} |==> ∃ _ : CreditGS GF A, ●£ₒ k ∗ £ₒ k := by
@@ -477,23 +423,17 @@ scoped notation:max "£ₙ " n:40 => £ₒ (Ordinals.Ordinal.ofNat n)
 
 variable {GF : BundledGFunctors.{u}} [TlcGS GF]
 
-#lantana_ignore tlc_equiv "The ordinals are a quotient with Leibniz equality; use equality."
-
-@[lantana_alias tlc_split]
 theorem tlc_split {α β : Ordinal.{1}} : £ₒ (α +ₕ β) ⊣⊢@{IProp GF} £ₒ α ∗ £ₒ β :=
   credit_split
 
-@[lantana_alias tlc_succ]
 theorem tlc_succ {α : Ordinal.{1}} : £ₒ (succ α) ⊣⊢@{IProp GF} £ₙ 1 ∗ £ₒ α := by
   rw [show succ α = ofNat 1 +ₕ α by rw [ofNat_succ, ofNat_zero, succ_nadd, zero_nadd]]
   exact tlc_split
 
-@[lantana_alias tlc_later_strong]
 theorem tlc_later_strong {α β : Ordinal.{1}} {P : IProp GF} (h : β < α) :
     £ₒ α ∗ (£ₒ β -∗ ▷ |==>r P) ⊢@{IProp GF} |==>r P :=
   auth_rupd_step h
 
-@[lantana_alias tlc_later]
 theorem tlc_later {P : IProp GF} : £ₙ 1 ∗ ▷ (|==>r P) ⊢@{IProp GF} |==>r P := by
   iintro ⟨H1, HP⟩
   iapply tlc_later_strong (α := ofNat 1) (lt_succ 0)
@@ -502,12 +442,10 @@ theorem tlc_later {P : IProp GF} : £ₙ 1 ∗ ▷ (|==>r P) ⊢@{IProp GF} |==>
   iintro _
   iexact HP
 
-@[lantana_alias tlc_succ_nat]
 theorem tlc_succ_nat (n : Nat) : £ₙ (n + 1) ⊣⊢@{IProp GF} £ₙ 1 ∗ £ₙ n := by
   rw [ofNat_succ]
   exact tlc_succ
 
-@[lantana_alias tlc_laterN]
 theorem tlc_laterN {P : IProp GF} (n : Nat) : £ₙ n ∗ ▷^[n] (|==>r P) ⊢@{IProp GF} |==>r P := by
   induction n with
   | zero => exact sep_elim_right
@@ -523,32 +461,24 @@ theorem tlc_laterN {P : IProp GF} (n : Nat) : £ₙ n ∗ ▷^[n] (|==>r P) ⊢@
     · iexact Hn
     iexact HP
 
-@[lantana_alias tlc_weaken]
 theorem tlc_weaken {α β : Ordinal.{1}} (h : β ≤ α) : £ₒ α ⊢@{IProp GF} |==>r £ₒ β :=
   auth_rupd_weaken (Ordinal.lt_or_eq_of_le h).symm
 
-@[lantana_alias tlc_zero]
 theorem tlc_zero : ⊢@{IProp GF} |==> £ₒ (0 : Ordinal.{1}) :=
   credit_unit
 
-#lantana_ignore tlc_loeb "`CreditExchange`/`credit_ind` are not ported yet."
-
-@[lantana_alias tlc_omega]
 theorem tlc_omega (n : Nat) : £ₒ ω ⊢@{IProp GF} |==>r £ₙ n :=
   tlc_weaken (Ordinal.le_of_lt (ofNat_lt_omega n))
 
-@[lantana_alias tlc_split_nat]
 theorem tlc_split_nat (n m : Nat) : £ₙ (n + m) ⊣⊢@{IProp GF} £ₙ n ∗ £ₙ m := by
   rw [← nadd_ofNat]
   exact tlc_split
 
-@[lantana_alias tlc_split_one]
 theorem tlc_split_one {n m : Nat} (h : n = 1 + m) : £ₙ n ⊢@{IProp GF} £ₙ m ∗ £ₙ 1 := by
   subst h
   rw [Nat.add_comm]
   exact (tlc_split_nat m 1).mp
 
-@[lantana_alias tlc_one_nat]
 theorem tlc_one_nat : £ₙ 1 ⊣⊢@{IProp GF} £ₒ (1 : Ordinal.{1}) :=
   .rfl
 

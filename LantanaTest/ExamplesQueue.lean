@@ -73,13 +73,6 @@ example (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ) (hfair : fairSchedul
     (◇ₜ (∃ₜ x : Loc, FlagStable.flagStaysTr x)) τ :=
   TaskQueueFlagStableClient.taskQueueClient_flag_stays τ hbeh hfair hpos hinit
 
-set_option linter.deprecated false in
-example : @RocqLantana.queue.Queue_dequeue_spec = @Queue.dequeue_spec := rfl
-
-set_option linter.deprecated false in
-example : @RocqLantana.task_queue_client_adequacy =
-    @TaskQueueClient.adequacy := rfl
-
 /-! The specifications and the end-to-end corollaries depend only on the standard axioms. -/
 
 /--

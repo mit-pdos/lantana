@@ -242,7 +242,6 @@ variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}
 
 /-- The `n` pure steps of the redex of `e`, paid with `n` of the `n + m` units of fuel of the
 bill `G`. -/
-@[lantana_alias heap_lang.tac_lwp_pure_simple]
 theorem tac_lwp_pure {e e' : Exp} {φ : Prop} {n : Nat} [hpe : PureExecCtx φ n e e'] (hφ : φ)
     (hn : 0 < n) (Φ : Val → IProp GF) :
     threadExpr i C e ⊢
@@ -260,7 +259,6 @@ theorem tac_lwp_pure {e e' : Exp} {φ : Prop} {n : Nat} [hpe : PureExecCtx φ n 
   iapply H $$ HG HFm HW Ho HT
 
 /-- Binding the subexpression `e'` of `e = fill K e'`: the token moves `K` into its context. -/
-@[lantana_alias heap_lang.tac_lwp_bind_gen]
 theorem tac_lwp_bind (e' : Exp) {e : Exp} {K : List ECtxItem} [h : InCtx e' e K]
     (Φ : Val → IProp GF) :
     threadExpr i C e ⊢

@@ -121,7 +121,6 @@ theorem mapForall2_empty {P : Nat → A → B → Prop} :
 
 /-- A relation that holds for every value of `m₁` can be realised by a map
 (Rocq `map_Forall2_choice`, classical). -/
-@[lantana_alias map_Forall2_choice]
 theorem mapForall2_choice {A B : Type u} {P : Nat → A → B → Prop} (m₁ : NatMap A)
     (hP : ∀ k a, get? m₁ k = some a → ∃ b, P k a b) : ∃ m₂ : NatMap B, MapForall2 P m₁ m₂ := by
   classical
@@ -144,16 +143,13 @@ def CondRel (C : Nat → V → Prop) (R : V → V → Prop) : NatMap V → NatMa
   MapForall2 fun k v₁ v₂ => (C k v₁ ∧ R v₁ v₂) ∨ (¬C k v₁ ∧ v₁ = v₂)
 
 /-- `R` preserves the condition `C` (Rocq `gl_rel_preserves_cond`, `wit_rel_preserves_cond`). -/
-@[lantana_alias gl_rel_preserves_cond, lantana_alias wit_rel_preserves_cond]
 def RelPreservesCond (C : Nat → V → Prop) (R : V → V → Prop) : Prop :=
   ∀ k v₁ v₂, C k v₁ → R v₁ v₂ → C k v₂
 
-@[lantana_alias obls_cond_rel_dom, lantana_alias wits_cond_rel_dom]
 theorem condRel_dom {C : Nat → V → Prop} {R : V → V → Prop} {m₁ m₂ : NatMap V}
     (h : CondRel C R m₁ m₂) (k : Nat) : (get? m₁ k).isSome ↔ (get? m₂ k).isSome :=
   MapForall2.isSome_iff h k
 
-@[lantana_alias obls_cond_rel_tc_dom, lantana_alias wits_cond_rel_tc_dom]
 theorem condRel_transGen_dom {C : Nat → V → Prop} {R : V → V → Prop} {m₁ m₂ : NatMap V}
     (h : Relation.TransGen (CondRel C R) m₁ m₂) (k : Nat) :
     (get? m₁ k).isSome ↔ (get? m₂ k).isSome := by
@@ -161,14 +157,8 @@ theorem condRel_transGen_dom {C : Nat → V → Prop} {R : V → V → Prop} {m�
   | single h => exact condRel_dom h k
   | tail _ h ih => exact ih.trans (condRel_dom h k)
 
-#lantana_ignore obls_cond_rel_rtc_dom
-  "the reflexive case is trivial; see `condRel_transGen_dom`"
-#lantana_ignore wits_cond_rel_rtc_dom
-  "the reflexive case is trivial; see `condRel_transGen_dom`"
-
 /-- If `C₁` and `C₂` are disjoint and `R` preserves `C₁`, the two steps compose to a step for
 `C = C₁ ∨ C₂`. -/
-@[lantana_alias obls_cond_rel_split_cond, lantana_alias wits_cond_rel_split_cond]
 theorem condRel_split_cond {C C₁ C₂ : Nat → V → Prop} {R : V → V → Prop}
     {m₁ m₂ m₃ : NatMap V} (hC : ∀ k v, C k v ↔ C₁ k v ∨ C₂ k v)
     (hdisj : ∀ k v, ¬C₁ k v ∨ ¬C₂ k v) (hpres : RelPreservesCond C₁ R)
@@ -184,7 +174,6 @@ theorem condRel_split_cond {C C₁ C₂ : Nat → V → Prop} {R : V → V → P
   · exact .inl ⟨(hC k a).2 (.inr hC₂), hR₂⟩
   · exact .inr ⟨fun h => ((hC k a).1 h).elim hC₁ hC₂, rfl⟩
 
-@[lantana_alias obls_cond_rel_iff_lookup, lantana_alias wits_cond_rel_iff_lookup]
 theorem condRel_iff_lookup {C₁ C₂ : Nat → V → Prop} {R : V → V → Prop} {m₁ m₂ : NatMap V}
     (h : CondRel C₁ R m₁ m₂) (hC : ∀ k v, get? m₁ k = some v → (C₁ k v ↔ C₂ k v)) :
     CondRel C₂ R m₁ m₂ := by
@@ -197,7 +186,6 @@ theorem condRel_iff_lookup {C₁ C₂ : Nat → V → Prop} {R : V → V → Pro
   · exact .inl ⟨hCk.1 h₁, h₂⟩
   · exact .inr ⟨fun h => h₁ (hCk.2 h), h₂⟩
 
-@[lantana_alias obls_cond_rel_iff, lantana_alias wits_cond_rel_iff]
 theorem condRel_iff {C₁ C₂ : Nat → V → Prop} {R : V → V → Prop} {m₁ m₂ : NatMap V}
     (h : CondRel C₁ R m₁ m₂) (hC : ∀ k v, C₁ k v ↔ C₂ k v) : CondRel C₂ R m₁ m₂ :=
   condRel_iff_lookup h fun k v _ => hC k v

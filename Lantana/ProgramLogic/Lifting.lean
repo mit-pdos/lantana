@@ -43,14 +43,11 @@ variable [Crash Expr State Obs Val] [L : LantanaGS Expr State Obs Val GF]
 
 /-- A pure step of thread `i` from `fill K e₁` to `fill K e₂` updates the token `ς i e₁` and the
 state interpretation together. -/
-@[lantana_alias PureExecSI]
 class PureExecSI (ς : ThreadId → Expr → IProp GF) (i : ThreadId) : Prop where
   pureExecSI {K : Ectx} {e₁ e₂ : Expr} {σ : State} {obs : List Obs} {tp : ThreadPool Expr} :
     Language.Context (fill (Expr := Expr) K) → tp[i]? = some (fill K e₁) →
       primStep (e₁, σ) obs (e₂, σ, []) →
       ς i e₁ ∗ stateInterp σ tp ⊢ |==> (ς i e₂ ∗ stateInterp σ (tp.set i (fill K e₂)))
-
-attribute [lantana_alias pure_exec_si] PureExecSI.pureExecSI
 
 variable {s : Stuckness} {i : ThreadId} {E E₁ E₂ : CoPset} {e e₁ : Expr} {Φ : Val → IProp GF}
 
@@ -251,7 +248,6 @@ theorem lwp_lift_step_or_crashed (he : toVal e₁ = none) (hkeep : KeepsCrashed 
   iapply Th.nodes_unchanged _ (hkeep K tp σ₁ obs e₂ σ₂ efs hK hi hstep) $$ H
 
 /-- A step that keeps the statuses and grants nothing, for a thread that pays its bill. -/
-@[lantana_alias lwp_lift_step, lantana_alias lwp_step_step]
 theorem lwp_lift_step (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) :
     (∀ (K : Ectx) (h : List (HistEntry Expr State)) (n : Nat) (σ₁ : State)
         (tp : ThreadPool Expr),
@@ -340,7 +336,6 @@ theorem lwp_lift_step_crashed (he : toVal e₁ = none) (hkeep : KeepsCrashed i e
   iexact H
 
 /-- `lwp_lift_step` over the state interpretation, with no model update around the step. -/
-@[lantana_alias lwp_lift_step_si]
 theorem lwp_lift_step_si (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) :
     (∀ (K : Ectx) (σ₁ : State) (tp : ThreadPool Expr),
       ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e₁)⌝ →
@@ -475,7 +470,6 @@ theorem lwp_lift_step_gen_si (he : toVal e₁ = none) :
   imodintro
   iframe HH H
 
-@[lantana_alias lwp_lift_stuck]
 theorem lwp_lift_stuck (he : toVal e = none) :
     (∀ (K : Ectx) (σ : State) (tp : ThreadPool Expr),
       ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e)⌝ →
@@ -500,7 +494,6 @@ theorem lwp_lift_stuck (he : toVal e = none) :
 /-! ## Derived lifting lemmas -/
 
 /-- A pure step that forks no thread and grants nothing. -/
-@[lantana_alias lwp_lift_pure_step_no_fork]
 theorem lwp_lift_pure_step_no_fork [Inhabited State] {ς : ThreadId → Expr → IProp GF}
     [hς : PureExecSI ς i] (E' : CoPset)
     (hsafe : ∀ σ₁, s.PureSafe e₁ σ₁)
@@ -547,7 +540,6 @@ theorem lwp_lift_pure_step_no_fork [Inhabited State] {ς : ThreadId → Expr →
   iframe H
   iempintro
 
-@[lantana_alias lwp_lift_pure_stuck]
 theorem lwp_lift_pure_stuck [Inhabited State] (hstuck : ∀ σ, PrimStep.Stuck (e, σ)) :
     iprop(True) ⊢ lWP e @ i; E ?{{ Φ }} := by
   iintro -
@@ -559,7 +551,6 @@ theorem lwp_lift_pure_stuck [Inhabited State] (hstuck : ∀ σ, PrimStep.Stuck (
   exact hstuck σ
 
 /-- An atomic step that grants nothing: the thread reaches a value. -/
-@[lantana_alias lwp_lift_atomic_step]
 theorem lwp_lift_atomic_step (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) :
     (∀ (K : Ectx) (σ₁ : State) (tp : ThreadPool Expr),
       ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e₁)⌝ →
@@ -612,7 +603,6 @@ theorem lwp_lift_atomic_step (he : toVal e₁ = none) (hkeep : KeepsCrashed i e�
   iapply mupd_intro $$ HΦ
 
 /-- A pure deterministic step that forks no thread and grants nothing. -/
-@[lantana_alias lwp_lift_pure_det_step_no_fork]
 theorem lwp_lift_pure_det_step_no_fork [Inhabited State] {ς : ThreadId → Expr → IProp GF}
     [PureExecSI ς i] (E' : CoPset) {e₂ : Expr}
     (hsafe : ∀ σ₁, s.PureSafe e₁ σ₁)
@@ -639,7 +629,6 @@ theorem lwp_lift_pure_det_step_no_fork [Inhabited State] {ς : ThreadId → Expr
 
 /-- `n` pure steps, each paid with one unit of fuel of the bill and with witness layers, and
 each giving back the witnesses' credits and `£ₒ o`. -/
-@[lantana_alias lwp_pure_step]
 theorem lwp_pure_step [Inhabited State] {ς : ThreadId → Expr → IProp GF} [PureExecSI ς i]
     (n : Nat) (o : Fuel) (E' : CoPset) {φ : Prop} {e₂ : Expr}
     [hex : Language.PureExec φ n e₁ e₂] (hφ : φ)
@@ -783,7 +772,6 @@ private theorem pure_step_simple_aux (o : Fuel) (G R : OblIds) (X : IProp GF) (m
 
 /-- `n > 0` pure steps paid at once with `n` units of fuel of the bill: the paper's STEP-PURE,
 STEP-PURE-LC and STEP-PURE-WIT in one. -/
-@[lantana_alias lwp_pure_step_simple]
 theorem lwp_pure_step_simple [Inhabited State] {ς : ThreadId → Expr → IProp GF} [PureExecSI ς i]
     (n : Nat) (hn : 0 < n) (G R : OblIds) (o : Fuel) {φ : Prop} {e₂ : Expr}
     [Language.PureExec φ n e₁ e₂] (hφ : φ)

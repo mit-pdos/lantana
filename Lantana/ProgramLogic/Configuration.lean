@@ -26,18 +26,15 @@ open Iris.ProgramLogic.PrimStep (primStep)
 
 
 /-- The thread pool: the expression of every thread, by id. -/
-@[lantana_alias thread_pool]
 abbrev ThreadPool (Expr : Type) := List Expr
 
 /-- A configuration: the thread pool and the state. -/
-@[lantana_alias cfg]
 abbrev Cfg (Expr : Type) (State : Type) := ThreadPool Expr × State
 
 section
 variable {Expr State Obs Val : Type} [Λ : Language Expr State Obs Val]
 
 /-- A step of thread `i`: its expression steps and the forked threads are appended to the pool. -/
-@[lantana_alias thread_step]
 inductive ThreadStep (i : ThreadId) : Cfg Expr State → Cfg Expr State → Prop where
   | step {tp : ThreadPool Expr} {σ : State} {e₁ : Expr} {obs : List Obs} {e₂ : Expr}
       {σ₂ : State} {efs : List Expr} :
@@ -45,12 +42,10 @@ inductive ThreadStep (i : ThreadId) : Cfg Expr State → Cfg Expr State → Prop
     ThreadStep i (tp, σ) (tp.set i e₂ ++ efs, σ₂)
 
 /-- Thread `i` is a value: the configuration stutters. -/
-@[lantana_alias thread_done]
 def ThreadDone (i : ThreadId) (ρ₁ ρ₂ : Cfg Expr State) : Prop :=
   ∃ e, ρ₁.1[i]? = some e ∧ (toVal e).isSome ∧ ρ₂ = ρ₁
 
 /-- Thread `i` is stuck: the configuration stutters. -/
-@[lantana_alias thread_stuck]
 def ThreadStuck (i : ThreadId) (ρ₁ ρ₂ : Cfg Expr State) : Prop :=
   ∃ e, ρ₁.1[i]? = some e ∧ PrimStep.Stuck (e, ρ₁.2) ∧ ρ₂ = ρ₁
 
@@ -186,19 +181,13 @@ theorem Cfg.staysCrashed_of_never (hnc : ∀ (e : Expr) (σ : State), ¬ Crash.c
 /-! ## Threads at a configuration -/
 
 /-- Thread `i` is active at `ρ`: in the pool, not a value, and not crashed. -/
-@[lantana_alias thread_active]
 def Cfg.Active (i : ThreadId) (ρ : Cfg Expr State) : Prop :=
   ∃ e, ρ.1[i]? = some e ∧ toVal e = none ∧ ¬ Crash.crashed e ρ.2
 
 /-- Thread `i` is not active at `ρ`: not in the pool, a value, or crashed. -/
-@[lantana_alias thread_na]
 def Cfg.Inactive (i : ThreadId) (ρ : Cfg Expr State) : Prop :=
   ρ.1[i]? = none ∨ (∃ e, ρ.1[i]? = some e ∧ (toVal e).isSome) ∨ ρ.Crashed i
 
-#lantana_ignore thread_turn
-  "traces carry no thread label; the schedule is a proof instrument"
-
-@[lantana_alias thread_active_or_not]
 theorem Cfg.active_or_inactive (i : ThreadId) (ρ : Cfg Expr State) :
     ρ.Active i ∨ ρ.Inactive i := by
   rcases h : ρ.1[i]? with _ | e
@@ -209,7 +198,6 @@ theorem Cfg.active_or_inactive (i : ThreadId) (ρ : Cfg Expr State) :
       · exact .inl ⟨e, h, hv, hc⟩
     · exact .inr (.inr (.inl ⟨e, h, by simp [hv]⟩))
 
-@[lantana_alias thread_active_and_not_false]
 theorem Cfg.not_active_and_inactive (i : ThreadId) (ρ : Cfg Expr State) :
     ¬ (ρ.Active i ∧ ρ.Inactive i) := by
   rintro ⟨⟨e, he, hv, hc⟩, h | ⟨e', he', hv'⟩ | ⟨e', he', hc'⟩⟩
@@ -240,8 +228,6 @@ instance : ThreadSystem (Cfg Expr State) := ⟨TraceStep, Cfg.Active⟩
 /-- The thread system's activity on Lantana's configurations is `Cfg.Active`. -/
 @[simp] theorem ThreadSystem.active_def {i : ThreadId} {ρ : Cfg Expr State} :
     ThreadSystem.active i ρ = ρ.Active i := rfl
-
-#lantana_ignore behavior_tp "adequacy fixes the initial configuration by `τ.seq 0 = ρ`"
 
 /-! ## Activity across a trace step -/
 

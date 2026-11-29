@@ -32,7 +32,6 @@ open Fairness.FairnessAssumption (CounterMove)
 
 /-- The ghost state of the model that a world provides, with fairness assumptions indexed by
 `Idx`. -/
-@[lantana_alias mupdGpreS]
 class ModelGpreS (Idx : outParam Type) (GF : BundledGFunctors) where
   [invG : InvGpreS GF]
   [osatG : OSatGpreS GF]
@@ -46,7 +45,6 @@ attribute [reducible, instance] ModelGpreS.invG ModelGpreS.osatG ModelGpreS.owit
 
 /-- The ghost state of the model: invariants and credits, obligations, witnesses, the forest,
 the model history and the fairness witnesses of assumptions indexed by `Idx`. -/
-@[lantana_alias mupdGS]
 class ModelGS (Idx : outParam Type) (GF : BundledGFunctors) where
   [toInvGS : InvGS GF]
   [toOSatGS : OSatGS GF]
@@ -69,7 +67,6 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
 /-- The model interpretation: the history of `i + 1` events ending at `(n, Ω)`, the obligations
 `Ω`, the forest at the view `tc`, `crashed`, the witnesses `W` with their invariant, and the
 fairness witnesses `FW`. -/
-@[lantana_alias model_interp]
 def modelInterp (h : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) : IProp GF :=
   iprop(modelHistoryInterp h i n Ω ∗ osat Ω ∗ oforest Ω tc crashed ∗ owit W ∗ ofair FW ∗
@@ -80,7 +77,6 @@ instance modelInterp_timeless (h : List MEvent) (i : Nat) (Ω : Obligations) (W 
     Timeless (modelInterp (GF := GF) h i Ω W FW n tc crashed) := by
   unfold modelInterp; infer_instance
 
-@[lantana_alias model_interp_owit_inv]
 theorem modelInterp_owitInv (h : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) :
     modelInterp (GF := GF) h i Ω W FW n tc crashed ⊢ ⌜OWitInvFair Ω W⌝ := by
@@ -119,7 +115,6 @@ theorem modelInterp_trivial_round (h : List MEvent) (i : Nat) (Ω : Obligations)
 
 /-- The body of the model update: `P` now, or one round and then the update again; a round may
 add the fairness witnesses `new`, at fresh ids. -/
-@[lantana_alias mupd_pre]
 def mupdPre (n : Nat) (mupd : IProp GF → IProp GF) (P : IProp GF) : IProp GF :=
   iprop((|={∅}=> P) ∨
     ∀ (h : List MEvent) (i : Nat) (Ω₁ : Obligations) (W₁ : Witnesses)
@@ -131,7 +126,6 @@ def mupdPre (n : Nat) (mupd : IProp GF → IProp GF) (P : IProp GF) : IProp GF :
           ⌜W₁.StayOrStep W₂ ∧ OWitInvFair Ω₂ W₂ ∧ FairWitnesses.Extends new FW₁ FW₂⌝ ={∅}=∗
           modelInterp (h ++ [(n, Ω₂)]) (i + 1) Ω₂ W₂ FW₂ n tc crashed ∗ mupd P)
 
-@[lantana_alias mupd_pre_mono]
 theorem mupdPre_mono (n : Nat) {Φ Ψ : IProp GF → IProp GF} :
     □ (∀ P, Φ P -∗ Ψ P) ⊢ ∀ P, mupdPre n Φ P -∗ mupdPre n Ψ P := by
   iintro #H %P Hpre
@@ -153,7 +147,6 @@ theorem mupdPre_mono (n : Nat) {Φ Ψ : IProp GF → IProp GF} :
     iframe HM
     iapply H $$ HΦ
 
-@[lantana_alias mupd_pre_mono']
 instance mupdPre_monoPred (n : Nat) : BIMonoPred (mupdPre (GF := GF) n) where
   mono_pred := by
     intro Φ Ψ _ _
@@ -174,7 +167,6 @@ instance mupdPre_monoPred (n : Nat) : BIMonoPred (mupdPre (GF := GF) n) where
 /-- The base model update `|=[n]=>m P` at position `n`. -/
 def mupd (n : Nat) (P : IProp GF) : IProp GF := bi_least_fixpoint (mupdPre n) P
 
-@[lantana_alias mupd_unfold]
 theorem mupd_unfold (n : Nat) (P : IProp GF) :
     mupd n P ⊣⊢ mupdPre n (mupd n) P :=
   (least_fixpoint_unfold ..).to_bi
@@ -182,13 +174,11 @@ theorem mupd_unfold (n : Nat) (P : IProp GF) :
 instance mupd_ne (n : Nat) : OFE.NonExpansive (mupd (GF := GF) n) :=
   inferInstanceAs (OFE.NonExpansive (bi_least_fixpoint (mupdPre n)))
 
-@[lantana_alias mupd_ind_strong]
 theorem mupd_ind_strong (n : Nat) (Ψ : IProp GF → IProp GF) [OFE.NonExpansive Ψ] :
     □ (∀ P, mupdPre n (fun P => iprop(Ψ P ∧ mupd n P)) P -∗ Ψ P) ⊢
       ∀ P, mupd n P -∗ Ψ P :=
   wand_entails (least_fixpoint_ind (mupdPre n) Ψ)
 
-@[lantana_alias mupd_ind]
 theorem mupd_ind (n : Nat) (Ψ : IProp GF → IProp GF) [OFE.NonExpansive Ψ] :
     □ (∀ P, mupdPre n Ψ P -∗ Ψ P) ⊢ ∀ P, mupd n P -∗ Ψ P :=
   wand_entails (least_fixpoint_iter (mupdPre n) (Φ := Ψ))
@@ -248,7 +238,6 @@ theorem mupd_read (n : Nat) (P : IProp GF) :
   iapply mupd_intro n P $$ HP
 
 /-- A snapshot of the current obligation `k`. -/
-@[lantana_alias model_interp_event_obl]
 theorem modelInterp_eventObl {h : List MEvent} {i : Nat} {Ω : Obligations} {W : Witnesses}
     {FW : FairWitMap (Idx × FairWitness)} {n tc : Nat} {crashed : ThreadId → Prop} {k : OblId}
     {o : Obligation} (hk : get? Ω k = some o) :
@@ -299,7 +288,6 @@ theorem mupd_bind (n : Nat) (P Q : IProp GF) :
 
 
 /-- A non-discharging round: the environment's witnesses then satisfy `Witnesses.NoDischarge`. -/
-@[lantana_alias mupd_nd_step]
 theorem mupd_noDischarge_step (n : Nat) (P : IProp GF) :
     (∀ (h : List MEvent) (i : Nat) (Ω₁ : Obligations) (W₁ : Witnesses)
       (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
@@ -326,7 +314,6 @@ theorem mupd_noDischarge_step (n : Nat) (P : IProp GF) :
 /-- Running a model update against the model: the rounds compose into `Obligations.le`, and
 witnesses keeping the lower bound `γ`, and fairness witnesses keeping the lower bound `δ`, can
 always be chosen. -/
-@[lantana_alias model_interp_mupd_steps]
 theorem modelInterp_mupd_steps (n : Nat) (γ : ThreadId → Fuel → Fuel)
     (hγ : OWitInvLbMonoFair γ) (δ : Idx → Nat) (P : IProp GF) :
     mupd n P ⊢@{IProp GF} ∀ (h : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
@@ -425,7 +412,6 @@ theorem modelInterp_alloc_names {GF : BundledGFunctors} {Idx : Type} [ModelGpreS
 
 /-- Allocation of the model, with the credit supply, world satisfaction, the full mask of the
 invariants and the counts of all fairness assumptions at `0`, at any crash map. -/
-@[lantana_alias model_interp_alloc]
 theorem modelInterp_alloc {GF : BundledGFunctors} {Idx : Type} [ModelGpreS Idx GF] (n : Nat)
     (crashed : ThreadId → Prop) :
     ⊢@{IProp GF} |==> ∃ _ : ModelGS Idx GF,
@@ -515,7 +501,6 @@ theorem mprog_wand (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → Coun
   iframe HM
   iapply HPQ $$ HP
 
-@[lantana_alias mprog_mono]
 theorem mprog_mono (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
     (i : ThreadId) {P Q : IProp GF} (h : P ⊢ Q) :
     mprog n tc crashed mv i P ⊢ mprog n tc crashed mv i Q := by
@@ -524,7 +509,6 @@ theorem mprog_mono (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → Coun
   iintro HP
   iapply h $$ HP
 
-@[lantana_alias fupd_mprog]
 theorem fupd_mprog (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
     (i : ThreadId) (P : IProp GF) :
     (|={∅}=> mprog n tc crashed mv i P) ⊢ mprog n tc crashed mv i P := by
@@ -594,7 +578,6 @@ theorem mphys_wand (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : Thread
   iapply mupd_intro
   iapply mcrash_wand $$ HPQ HP
 
-@[lantana_alias mphys_mono]
 theorem mphys_mono (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop) {P Q : IProp GF}
     (h : P ⊢ Q) :
     mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P ⊢ mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ Q := by
@@ -603,7 +586,6 @@ theorem mphys_mono (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : Thread
   iintro HP
   iapply h $$ HP
 
-@[lantana_alias fupd_mphys]
 theorem fupd_mphys (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P : IProp GF) :
     (|={∅}=> mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P) ⊢
       mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P := by

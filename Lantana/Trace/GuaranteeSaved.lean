@@ -38,16 +38,13 @@ section Saved
 variable [SavedPropG GF]
 
 /-- `γ` names the temporal formula `P`, which guarantees `G`. -/
-@[lantana_alias saved_guar]
 def savedGuar (γ : GName) (P : IProp GF) (G : TrSpec Expr State GF) : IProp GF :=
   iprop(saved_prop_own γ .discard P ∗ (P ⊨ₜ G))
 
-@[lantana_alias saved_guar_persistent]
 instance savedGuar_persistent (γ : GName) (P : IProp GF) (G : TrSpec Expr State GF) :
     Persistent (savedGuar γ P G) := by
   unfold savedGuar; infer_instance
 
-@[lantana_alias saved_guar_alloc]
 theorem savedGuar_alloc (P : IProp GF) (G : TrSpec Expr State GF) :
     (P ⊨ₜ G) ⊢ |==> ∃ γ, savedGuar γ P G := by
   iintro #HG
@@ -57,7 +54,6 @@ theorem savedGuar_alloc (P : IProp GF) (G : TrSpec Expr State GF) :
   unfold savedGuar
   iframe Hγ HG
 
-@[lantana_alias saved_guar_agree]
 theorem savedGuar_agree (γ : GName) (P Q : IProp GF) (G G' : TrSpec Expr State GF) :
     savedGuar γ P G ⊢ savedGuar γ Q G' -∗ ▷ internalEq P Q := by
   unfold savedGuar
@@ -96,12 +92,10 @@ instance (priority := high) guarOf_savedGuar (γ : GName) (P : IProp GF)
   ⟨guar_savedGuar_sep γ P G⟩
 
 /-- Checked before the guarantee of a separating conjunction (Rocq priority 5). -/
-@[lantana_alias into_guar_packed]
 instance (priority := high) intoGuar_packed (P : IProp GF) (G : TrSpec Expr State GF) :
     IntoGuar iprop((P ⊨ₜ G) ∗ P) G :=
   ⟨guar_packed_sep P G⟩
 
-@[lantana_alias into_guar_saved_guar]
 instance (priority := high) intoGuar_savedGuar (γ : GName) (P : IProp GF)
     (G : TrSpec Expr State GF) : IntoGuar iprop(savedGuar γ P G ∗ P) G :=
   ⟨guar_savedGuar_sep γ P G⟩
@@ -118,13 +112,11 @@ variable [SavedPropG GF] [GhostMapG GF Nat GName RequestMap]
 
 /-- The invariant of a ghost map of requests: each registered request `r` has a formula,
 which holds and guarantees `G r`. -/
-@[lantana_alias request_map_inv]
 def requestMapInv (γm : GName) (G : Nat → TrSpec Expr State GF) : IProp GF :=
   iprop(∃ m : RequestMap GName, (γm ↪●MAP m) ∗
     [∗map] r ↦ γr ∈ m, ∃ P : IProp GF, savedGuar γr P (G r) ∗ P)
 
 /-- Inferred: the requests' names are ghost, the map is trace-visible. -/
-@[lantana_alias guar_request_map]
 theorem guar_requestMap (N : Namespace) (γm : GName) (G : Nat → TrSpec Expr State GF) :
     ⊢ alwaysI (Expr := Expr) (State := State) N (requestMapInv γm G) ⊨ₜ
       □ₛ (TrSpec.exists fun m : RequestMap GName =>
@@ -133,7 +125,6 @@ theorem guar_requestMap (N : Namespace) (γm : GName) (G : Nat → TrSpec Expr S
   exact IntoGuar.into_guar
 
 /-- Allocation, with no request registered yet: a registered invariant. -/
-@[lantana_alias request_map_alloc]
 theorem requestMap_alloc (E : CoPset) (N : Namespace) (G : Nat → TrSpec Expr State GF) :
     ⊢ |={E}=>m ∃ γm : GName, alwaysI (Expr := Expr) (State := State) N (requestMapInv γm G) := by
   imod ghost_map_alloc_empty (GF := GF) (K := Nat) (V := GName)
