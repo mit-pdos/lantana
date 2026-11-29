@@ -15,6 +15,7 @@ module
 public import Lantana.BaseLogic.RUpd
 public import Iris.Algebra.Auth
 public import Iris.Algebra.OrdinalCamera
+public import Iris.BI.LaterCredits
 
 /-! # Transfinite later credits `£ₒ α`
 
@@ -27,10 +28,11 @@ in an authoritative camera `Auth A` in a ghost slot (`CreditGpreS`, `CreditGS`):
 total supply and `£ₒ a` are credits. Spending credits along `rel` eliminates a later in front of a
 relational update (`auth_rupd_step`).
 
-The notations are `£ₒ α` and `£ₙ n`: Iris-Lean's global `£ n` is reserved for its `Nat` credits.
-The credit type is an `outParam` of `CreditGS`, so that `alc P` finds it from the ghost state in
-scope; `credit`, `supply` and `alc` take their camera instance as an implicit argument
-(`{_ : UCMRA A}`), determined by the `CreditGS` instance.
+The notations are `£ₒ α` and `£ₙ n`. Iris-Lean's later credits `£ n` are `£ₙ n` (the instance
+`uPred_bi_lc` of Iris-Lean's `BILaterCredits`, with the equation `lc_eq`). The credit type is an
+`outParam` of `CreditGS`, so that `alc P` finds it from the ghost state in scope; `credit`,
+`supply` and `alc` take their camera instance as an implicit argument (`{_ : UCMRA A}`),
+determined by the `CreditGS` instance.
 
 Transfinite later credits (`TlcGS`) are over `Ordinal.{1}` itself, with the camera of
 `NatOrdinal` (operation `+ₕ`) as a scoped instance, as Iris-Lean's `Credit` camera on `Nat` is
@@ -510,6 +512,22 @@ instance (priority := high) fromSep_tlc_nat_add {n m : Nat} :
 instance (priority := high) combineSepAs_tlc_nat_add {n m : Nat} :
     CombineSepAs (£ₙ n : IProp GF) (£ₙ m) (£ₙ (n + m)) where
   combine_sep_as := (tlc_split_nat n m).mpr
+
+/-! ## Iris-Lean's later credits -/
+
+/-- Iris-Lean's later credits `£ n` are `£ₙ n`. -/
+instance uPred_bi_lc : BILaterCredits (IProp GF) where
+  lc n := £ₙ n
+  lc_split {n m} := tlc_split_nat n m
+  lc_timeless _ := credit_timeless
+  lc_0_persistent := by
+    change Persistent (£ₒ (ofNat 0 : Ordinal.{1}))
+    rw [ofNat_zero, ← ordinal_unit_eq]
+    unfold credit
+    infer_instance
+  lc_affine _ := inferInstance
+
+theorem lc_eq (n : Nat) : (£ n : IProp GF) = £ₙ n := rfl
 
 end Ordinal
 
