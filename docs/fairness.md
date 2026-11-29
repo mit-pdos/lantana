@@ -13,6 +13,7 @@ paper or in the Rocq development.
 |---|---|
 | `Temporal/Fairness/FairnessAssumption.lean` | `FairnessAssumption`, its counter, `CounterMove` and `GrantsOnly` (`docs/temporal.md`, §3.3) |
 | `ProgramLogic/Fairness.lean` | the declaration `Fairness.Assumptions`, `hold`, the move of a step, `Ungranted`, `NeverGranted` |
+| `ProgramLogic/OwnedActions.lean` | a declaration as data for actions owned by threads, `Fairness.OwnedActions`, and the lifting lemmas that take a thread's counts |
 | `HeapLang/Fairness.lean` | HeapLang's declarations, `FairChoices`, the moves of a `chooseNat` step, and the steps that grant nothing |
 | `BaseLogic/FairWitness.lean` | the pure model: `FairWitness`, `FairWitnesses.Move`, `FairWitnesses.Extends`, `FairInvLb` |
 | `BaseLogic/Model/OFair.lean` | the ghost state: the counts, the witnesses, the invariant `ofair`, the induction package |
@@ -77,6 +78,38 @@ A fair choice names the thread and the redex, so the library knows which steps c
 What is given up: a grant that depends on the state, and a grant that is a step of several
 threads.
 
+**Actions owned by threads.**  A machine's assumptions are of another kind: each is an action
+that one thread grants by its own step, such as a hart whose load reads a store or a device
+that takes an arm.  Such a language declares its actions as data, each with its owner
+(`ProgramLogic/OwnedActions.lean`):
+
+```lean
+class Fairness.OwnedActions (Idx : Type) (Expr State : outParam Type) … where
+  owner  : Idx → ThreadId
+  action : Idx → Fairness.Action (Cfg Expr State)
+  ownGrant : ∀ f, (action f).OwnGrant (owner f)
+  grant_changes : ∀ f c c', (action f).enabled c → (action f).grant c c' →
+    c.1[owner f]? ≠ c'.1[owner f]?
+```
+
+The declared assumptions are the owners' views, `get f := (action f).own (owner f)`
+(`docs/temporal.md`, §3.4).  The two laws are what a machine can prove of its actions: every
+grant is a step of the owner, and a grant from a configuration where the action is enabled
+changes the owner's entry of the pool.  They give the stutter law, and that the assumptions
+hold where every action is strongly fair (`hold_of_strongFair`; the converse,
+`hold_iff_strongFair`, needs the owners to step infinitely often and the enabling conditions to
+persist).  Another thread's step leaves the owner's entry in place, so:
+
+```lean
+theorem grantsOnly_move (tp : ThreadPool Expr) (σ₁ σ₂ : State) (j : ThreadId) (e₂ : Expr)
+    (efs : List Expr) :
+    GrantsOnly (fun f : Idx => owner f = j ∧ (action f).enabled (tp, σ₁))
+      (Fairness.Assumptions.move (tp, σ₁) (tp.set j e₂ ++ efs, σ₂))
+```
+
+A step of thread `j` grants only assumptions that `j` owns and that are enabled before the
+step.  This is the fact every step owes (§4), proved once for every step of every thread.
+
 ## 2. Counting the grants
 
 An obligation is discharged once.  An assumption is granted again and again, so a fact about
@@ -104,6 +137,14 @@ instance of the partial map.
 A lower bound needs no bundle: it is persistent, so `Fair.granted f e` is read off a count or
 a bundle that one keeps (`count_granted`, `counts_granted`).  A count is exclusive, so the
 three operations above take and return many counts in one update.
+
+`Fair.countsOn S c` is the bundle of the assumptions in a part `S`, at the counts `c`.  It
+splits along a partition (`Fair.countsOn_union`), which is how the initial bundle is divided
+among threads: `Fair.countsOn_le_owner` splits the counts of the threads from `n` on into those
+of thread `n` and those from `n + 1` on, so a thread that keeps the counts of threads not yet
+forked hands each new thread its share.  `Fair.countsOn_take` and `Fair.countsOn_insert` take
+one count out for a wait and put it back, and `Fair.countsOn_granted` reads a lower bound.  A
+part may be infinite: a thread may own an assumption for every natural number.
 
 Nobody maintains the bundle.  `Idx` is the set of declared assumptions, fixed by the language,
 and `Fair.counts fun _ => some 0` is their counts, received once at the start like the pieces
@@ -249,6 +290,13 @@ the counts.
   its step is a base step.
 - The lemmas for pure steps take `NeverGranted i e₁` (no step of the redex is a granted
   attempt), the twin of `KeepsCrashed`.
+
+Under a declaration of owned actions (§1) the fact is not owed at all.
+`lwp_lift_step_gen_si_owned` and `lwp_lift_step_or_crashed_si_owned` take the counts
+`Fair.countsOn S c` of a part `S` that contains every assumption the thread owns that is
+enabled at the configuration, prove `GrantsOnly` by `grantsOnly_move`, and return the counts
+with the grants of the step added.  A thread that keeps one count out of its bundle for a wait
+can still step through them wherever that action is not enabled.
 
 In HeapLang a base step of a redex other than `chooseNat` grants nothing
 (`move_ne_reset_of_baseStep`), nor does a pure step (`neverGranted_of_purePrimStep`), so the
