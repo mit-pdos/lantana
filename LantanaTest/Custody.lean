@@ -5,9 +5,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ProgramLogic.Lifting
+public import Lantana.Trace.TemporalFormulaRules
 
-/-! Tests for the custody of the state interpretation, `lwp_stateInterp_mupd` and
-`mupd_of_stateInterp`, with the base forms of the forest operations (`Obl.new_mupdBase`).
+/-! Tests for the custody of the state interpretation, `lwp_stateInterp_mupd`,
+`lwp_stateInterp_mupd_gen` and `mupd_of_stateInterp`, with the base forms of the forest
+operations (`Obl.new_mupdBase`).
 
 The language has workers that count down their work and finish. The state interpretation is a
 ledger that holds, for every thread of the pool, its bill and the fuel of the bill that its
@@ -16,7 +18,12 @@ two steps: the custody rule hands it the ledger, the thread takes its bill out, 
 obligation with the base form of `Obl.new` and puts the bill back, larger. Its next step, by
 `lwp_lift_step_gen_si_late`, takes the bill and the fuel of one step out of the ledger, pays one
 unit of fuel of each obligation of the bill, the new one among them, and puts the bill back with
-the fuel of the steps left. -/
+the fuel of the steps left.
+
+A thread whose children predicate sits in an invariant creates an obligation with a `finallyI` on
+it while the invariant is open: the custody rule with a second mask returns the ledger at the
+mask of the open invariant, and the model update back to the full mask allocates the `finallyI`,
+which reads the temporal registry, before the invariant closes. -/
 
 @[expose] public noncomputable section
 
@@ -246,7 +253,89 @@ example (e : Exp) :
 
 end Steps
 
+/-! ## Custody with an invariant open -/
+
+section Finally
+variable {GF : BundledGFunctors} [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
+  {i : ThreadId} {E : CoPset} {Φ : Unit → IProp GF}
+
+/-- The namespace of the invariant of a thread's children. -/
+def kidsN : Namespace := nroot.@"custody_kids"
+
+/-- The namespace of the obligation invariants of the children's `finallyI`. -/
+def finallyN : Namespace := nroot.@"custody_finally"
+
+/-- The invariant of the children of thread `i`: its children predicate, and a `finallyI` of `Q`
+on each child. -/
+def kidsInv (i : ThreadId) (Q : IProp GF) : IProp GF :=
+  iprop(∃ K, thKids i K ∗ [∗set] k ∈ K, finallyI finallyN k 1 Q)
+
+/-- A thread running `work m` creates a child with a `finallyI` of `Q` on it while the invariant
+of its children is open, by `lwp_stateInterp_mupd_gen` and one later credit, which strips the
+later of the invariant's content. -/
+theorem create_finallyI (m : Nat) (ℓ : Layer) (Q : IProp GF) (hN : ↑kidsN ⊆ E) :
+    inv kidsN (kidsInv i Q) ⊢ £ₙ 1 -∗
+      (∀ k, oblKids k ∅ -∗ Wit.layer k ℓ -∗ lWP (Exp.work m) @ i; E {{ Φ }}) -∗
+      lWP (Exp.work m) @ i; E {{ Φ }} := by
+  iintro #HI Hc Hcont
+  iapply lwp_stateInterp_mupd_gen (E' := E \ ↑kidsN) rfl
+  iintro %K' %n %σ %es %tp %_ %hi Hs
+  rw [stateInterp_eq, fill_eq] at *
+  icases ledger_acc_self hi $$ Hs with ⟨⟨%B, HB, HF⟩, Hs⟩
+  imod inv_acc hN $$ HI with ⟨HK, Hclose⟩
+  imod Lantana.lc_fupd_elim_later $$ Hc HK with HK
+  iunfold kidsInv at HK
+  icases HK with ⟨%K, Hk, Hfs⟩
+  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iintro Hback
+  imod Obl.new_mupdBase n (.thread i) K B ℓ (cost (Exp.work m) : Measure) $$ [] Hk HB
+    with ⟨%k, %hk, Hk, HB, Hkk, Ha, Hf, Hw⟩
+  · iapply Par.le_thread
+  imodintro
+  imod Hback
+  imodintro
+  isplitl [Hs HB HF Hf]
+  · iapply Hs
+    iexists B.insert k
+    iframe HB
+    iapply Obl.fuels_insert B k ℓ $$ Hf HF
+  imod untilI_init (N := finallyN) (P := iprop(True)) (Q := Q) $$ Ha [] with Hfin
+  · inext
+    itrivial
+  imod Hclose $$ [Hk Hfs Hfin] with -
+  · inext
+    iunfold kidsInv
+    iexists K.insert k
+    iframe Hk
+    rw [OblIds.insert_eq_singleton_union, ← LawfulSet.insert_union]
+    iapply (BigSepS.bigSepS_insert hk).2
+    iframe Hfs
+    unfold finallyI
+    iexact Hfin
+  imodintro
+  iapply Hcont $$ %k Hkk Hw
+
+/-- A thread creates a child with a `finallyI` while the invariant of its children is open, then
+steps, paying one unit of fuel of each obligation of its bill, the new one among them. -/
+example (m : Nat) (ℓ : Layer) (Q : IProp GF) (hN : ↑kidsN ⊆ E) :
+    inv kidsN (kidsInv i Q) ⊢ £ₙ 1 -∗
+      (∀ k, oblKids k ∅ -∗ Wit.layer k ℓ -∗ lWP (Exp.work m) @ i; E {{ Φ }}) -∗
+      lWP (Exp.work (m + 1)) @ i; E {{ Φ }} := by
+  iintro #HI Hc Hcont
+  iapply create_finallyI (m + 1) ℓ Q hN $$ HI Hc
+  iintro %k Hkk Hw
+  iapply step m
+  iapply Hcont $$ %k Hkk Hw
+
+end Finally
+
 /-! The new lemmas use the standard axioms only. -/
+
+/--
+info: 'Lantana.lwp_stateInterp_mupd_gen' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms lwp_stateInterp_mupd_gen
 
 /--
 info: 'Lantana.lwp_stateInterp_mupd' depends on axioms: [propext, Classical.choice, Quot.sound]
