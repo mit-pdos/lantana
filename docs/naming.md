@@ -5,7 +5,7 @@ Mathlib's.  This note records them as they apply here (§1), the choices specifi
 the accepted exceptions (§3), the lint that checks them (§4), and the tools for renaming
 declarations (§5).
 
-The names of the Rocq development do not constrain Lean names (`docs/rocq.md`, §3.5).
+The names of the Rocq development do not constrain Lean names (`docs/rocq.md`, §3.7).
 
 ## 1. The rules
 

@@ -19,7 +19,7 @@ for the forked thread), so `nest_spec` fixes it and is proved by induction on th
 `n.toNat` (which drops in the forked thread).
 
 Everything here is proved, from the obligation-forest interface and the rules of temporal
-formulas (whose own proofs are M4–M6).
+formulas.
 -/
 
 @[expose] public noncomputable section

@@ -6,7 +6,7 @@ module
 
 public import Lantana
 
-/-! Tests for the liveness weakest precondition `lWP` (M5): the proof-mode instances, the
+/-! Tests for the liveness weakest precondition `lWP`: the proof-mode instances, the
 structural rules and the pure-step lifting lemmas, over an arbitrary language. -/
 
 namespace LantanaTest.WeakestPre

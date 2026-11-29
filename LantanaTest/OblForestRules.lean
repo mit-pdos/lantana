@@ -6,7 +6,7 @@ module
 
 public import Lantana
 
-/-! Tests for the derived rules of the obligation-forest interface (M5): the proof-mode
+/-! Tests for the derived rules of the obligation-forest interface: the proof-mode
 instances of the model update `|={E₁,E₂}=>m P`, and a few derived rules in use. -/
 
 namespace LantanaTest.OblForestRules

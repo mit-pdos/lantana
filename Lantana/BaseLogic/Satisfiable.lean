@@ -11,7 +11,8 @@ public import Iris.Std.FromMathlib
 
 /-! # Satisfiability
 
-Satisfiability predicates on `IProp GF`, used to eliminate updates in the adequacy proofs.
+Satisfiability predicates on `IProp GF`, used to eliminate updates in the adequacy proofs, after
+Transfinite Iris's `bi/satisfiable.v` and `base_logic/lib/satisfiable.v`.
 
 Iris-Lean's `Satisfiable PROP` (`Iris.BI.Transfinite`) is one canonical predicate per `PROP`,
 whereas adequacy needs a family of predicates with the same laws: the model's satisfiability

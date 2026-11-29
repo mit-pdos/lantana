@@ -22,7 +22,7 @@ does not say that the flag stays `1`: `flagRun` (`0, 1, 0, 1, 1, …`) satisfies
 The specifications are proved with the measures `10` (`init`, `set`) and
 `5 * ▽ + 5` (`wait`: five steps per iteration, by witness-layer induction `Wit.layer_ind`, and
 five for the last one). Everything here is proved, from the obligation-forest interface and
-the rules of temporal formulas (whose own proofs are M4–M6).
+the rules of temporal formulas.
 -/
 
 @[expose] public noncomputable section

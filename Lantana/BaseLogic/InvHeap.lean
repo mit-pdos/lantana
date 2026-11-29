@@ -18,10 +18,11 @@ public import Iris.BI.Lib.GenHeap
 
 /-! # Invariant locations
 
-Heap locations whose values satisfy an invariant, over Lantana's invariants. This file is
-Iris-Lean's `Iris.BI.Lib.InvHeap` re-instantiated over `Lantana.InvGS` and `Lantana.inv`: the
-same declarations, names and statements, in namespace `Lantana`. All accessors use
-`inv_acc_timeless` (the invariant body is timeless), so none needs finite step indices.
+Heap locations whose values satisfy an invariant, over Lantana's invariants, after Transfinite
+Iris's `gen_inv_heap.v`. This file is Iris-Lean's `Iris.BI.Lib.InvHeap` re-instantiated over
+`Lantana.InvGS` and `Lantana.inv`: the same declarations, names and statements, in namespace
+`Lantana`. All accessors use `inv_acc_timeless` (the invariant body is timeless), so none needs
+finite step indices.
 -/
 
 @[expose] public noncomputable section
