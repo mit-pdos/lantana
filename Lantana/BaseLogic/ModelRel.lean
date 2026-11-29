@@ -37,12 +37,10 @@ open Ordinals
 namespace Obligations
 
 /-- No discharge: every obligation stays or makes progress; new ones may be added. -/
-@[lantana_alias obls_ndf]
 def NoDischarge (Ω₁ Ω₂ : Obligations) : Prop :=
   ∀ k g₁, get? Ω₁ k = some g₁ → ∃ g₂, get? Ω₂ k = some g₂ ∧ (g₂ = g₁ ∨ g₁.Progress g₂)
 
 /-- Every obligation stays or takes a step; new ones may be added. -/
-@[lantana_alias obls_lef]
 def StayOrStep (Ω₁ Ω₂ : Obligations) : Prop :=
   ∀ k g₁, get? Ω₁ k = some g₁ → ∃ g₂, get? Ω₂ k = some g₂ ∧ (g₂ = g₁ ∨ g₁.Step g₂)
 
@@ -51,7 +49,6 @@ end Obligations
 namespace Witness
 
 /-- The bound does not increase; discharge is allowed. -/
-@[lantana_alias wit_le]
 def le : Witness → Witness → Prop
   | assigned a₁, assigned a₂ => a₂ ≤ a₁
   | assigned _, discharged => True
@@ -73,12 +70,10 @@ end Witness
 namespace Witnesses
 
 /-- No discharge: every witness keeps its status and its bound does not increase. -/
-@[lantana_alias wits_ndf]
 def NoDischarge (W₁ W₂ : Witnesses) : Prop :=
   ∀ k w₁, get? W₁ k = some w₁ → ∃ w₂, get? W₂ k = some w₂ ∧ w₁.NoDischargeLe w₂
 
 /-- Every witness is discharged or its bound does not increase. -/
-@[lantana_alias wits_lef]
 def StayOrStep (W₁ W₂ : Witnesses) : Prop :=
   ∀ k w₁, get? W₁ k = some w₁ → ∃ w₂, get? W₂ k = some w₂ ∧ w₁.le w₂
 
@@ -86,15 +81,12 @@ end Witnesses
 
 namespace Obligations
 
-@[lantana_alias obls_ndf_refl]
 theorem noDischarge_refl (Ω : Obligations) : NoDischarge Ω Ω :=
   fun _ g h => ⟨g, h, .inl rfl⟩
 
-@[lantana_alias obls_lef_refl]
 theorem stayOrStep_refl (Ω : Obligations) : StayOrStep Ω Ω :=
   fun _ g h => ⟨g, h, .inl rfl⟩
 
-@[lantana_alias obls_ndf_obls_lef]
 theorem NoDischarge.stayOrStep {Ω₁ Ω₂ : Obligations} (h : NoDischarge Ω₁ Ω₂) :
     StayOrStep Ω₁ Ω₂ := fun k g₁ hk =>
   let ⟨g₂, hg₂, hr⟩ := h k g₁ hk
@@ -131,7 +123,6 @@ theorem stayOrStep_trans {Ω₁ Ω₂ Ω₃ : Obligations} (h₁₂ : StayOrStep
     exact Ordinal.lt_trans h₂ h₁
 
 /-- The bridge to the order seen by adequacy. -/
-@[lantana_alias obls_lef_obls_le]
 theorem StayOrStep.le {Ω₁ Ω₂ : Obligations} (h : StayOrStep Ω₁ Ω₂) : le Ω₁ Ω₂ := by
   refine ⟨fun k hk => ?_, fun k g₁ g₂ e₁ e₂ => ?_⟩
   · cases e₁ : get? Ω₁ k with
@@ -146,7 +137,6 @@ theorem StayOrStep.le {Ω₁ Ω₂ : Obligations} (h : StayOrStep Ω₁ Ω₂) :
     · exact Obligation.le_refl _
     · exact Obligation.step_le hs
 
-@[lantana_alias obls_ndf_insert_fresh]
 theorem noDischarge_insert_fresh {Ω : Obligations} {k : OblId} (g : Obligation)
     (hk : get? Ω k = none) :
     NoDischarge Ω (insert Ω k g) := by
@@ -155,7 +145,6 @@ theorem noDischarge_insert_fresh {Ω : Obligations} {k : OblId} (g : Obligation)
   rw [get?_insert_ne (fun h => by subst h; simp [hk] at hx)]
   exact hx
 
-@[lantana_alias obls_lef_insert_step]
 theorem stayOrStep_insert_step {Ω : Obligations} {k : OblId} {g₁ g₂ : Obligation}
     (hk : get? Ω k = some g₁) (hs : g₁.Step g₂) : StayOrStep Ω (insert Ω k g₂) := by
   intro x g hx
@@ -170,13 +159,11 @@ end Obligations
 
 namespace Witnesses
 
-@[lantana_alias wits_ndf_wits_lef]
 theorem NoDischarge.stayOrStep {W₁ W₂ : Witnesses} (h : NoDischarge W₁ W₂) :
     StayOrStep W₁ W₂ := fun k w₁ hk =>
   let ⟨w₂, hw₂, hle⟩ := h k w₁ hk
   ⟨w₂, hw₂, Witness.le_of_noDischargeLe hle⟩
 
-@[lantana_alias wits_ndf_wits_mon]
 theorem NoDischarge.mono {W₁ W₂ : Witnesses} (h : NoDischarge W₁ W₂)
     (hdom : ∀ k, (get? W₂ k).isSome → (get? W₁ k).isSome) : Mono W₁ W₂ := by
   refine mapForall2_intro fun k => ?_
@@ -207,17 +194,14 @@ def OWitRel : Obligation → Witness → Prop
 
 /-- The witness invariant: every obligation has a witness, related by `OWitRel η` (Rocq
 `owit_inv`). -/
-@[lantana_alias owit_inv]
 def OWitInv (Ω : Obligations) (W : Witnesses) : Prop :=
   MapForall2 (fun _ => OWitRel η) Ω W
 
 variable {η}
 
-@[lantana_alias owit_inv_empty]
 theorem owitInv_empty : OWitInv η ∅ ∅ :=
   mapForall2_empty
 
-@[lantana_alias owit_inv_dom]
 theorem OWitInv.dom {Ω : Obligations} {W : Witnesses} (h : OWitInv η Ω W) (k : OblId) :
     (get? Ω k).isSome ↔ (get? W k).isSome :=
   MapForall2.isSome_iff h k
@@ -231,7 +215,6 @@ theorem owitRel_discharged_iff {g : Obligation} {w : Witness} (h : OWitRel η g 
   cases g <;> cases w <;> simp_all [OWitRel]
 
 /-- If no obligation was discharged, no witness was either. -/
-@[lantana_alias wits_lef_wits_ndf]
 theorem Witnesses.noDischarge_of_stayOrStep {Ω₁ Ω₂ : Obligations} {W₁ W₂ : Witnesses}
     (hI₁ : OWitInv η Ω₁ W₁)
     (hΩ : Ω₁.NoDischarge Ω₂) (hW : W₁.StayOrStep W₂) (hI₂ : OWitInv η Ω₂ W₂) :
@@ -254,7 +237,6 @@ theorem Witnesses.noDischarge_of_stayOrStep {Ω₁ Ω₂ : Obligations} {W₁ W�
       · cases g₁ <;> cases g₂ <;> simp_all [OWitRel, Obligation.Progress]
 
 /-- The case "obligations unchanged". -/
-@[lantana_alias wits_lef_same_wits_mon]
 theorem Witnesses.stayOrStep_same_mono {Ω : Obligations} {W₁ W₂ : Witnesses} (hI₁ : OWitInv η Ω W₁)
     (hW : W₁.StayOrStep W₂) (hI₂ : OWitInv η Ω W₂) : W₁.Mono W₂ :=
   Witnesses.NoDischarge.mono
@@ -263,7 +245,6 @@ theorem Witnesses.stayOrStep_same_mono {Ω : Obligations} {W₁ W₂ : Witnesses
 
 /-- The witnesses after a round that added a fresh obligation `k` with witness `w` (Rocq's
 freshness hypothesis `Ω₁ !! k = None` is not needed). -/
-@[lantana_alias wits_ndf_insert_wits_mon]
 theorem Witnesses.noDischarge_insert_mono {Ω₁ : Obligations} {W₁ W₂ : Witnesses} {k : OblId}
     {g : Obligation} {w : Witness} (hI₁ : OWitInv η Ω₁ W₁) (hW : W₁.NoDischarge W₂)
     (hI₂ : OWitInv η (insert Ω₁ k g) W₂) (hw : ∀ w₂, get? W₂ k = some w₂ → w.NoDischargeLe w₂) :
@@ -289,7 +270,6 @@ theorem Witnesses.noDischarge_insert_mono {Ω₁ : Obligations} {W₁ W₂ : Wit
 
 /-- The witnesses after a round that discharged `k` (Rocq's hypothesis that `k` was assigned
 is not needed). -/
-@[lantana_alias wits_lef_discharge_wits_mon]
 theorem Witnesses.stayOrStep_discharge_mono {Ω₁ : Obligations} {W₁ W₂ : Witnesses} {k : OblId}
     (hI₁ : OWitInv η Ω₁ W₁) (hW : W₁.StayOrStep W₂) (hI₂ : OWitInv η (insert Ω₁ k .discharged) W₂) :
     Witnesses.Mono (insert W₁ k .discharged) W₂ := by
@@ -333,22 +313,18 @@ def OWitLbRel (γ : ThreadId → Fuel → Fuel) : Obligation → Witness → Pro
   | _, _ => False
 
 /-- The witness of every assigned obligation (fuel `a`, owner `i`) is at least `γ i a`. -/
-@[lantana_alias owit_inv_lb]
 def OWitInvLb (γ : ThreadId → Fuel → Fuel) (Ω : Obligations) (W : Witnesses) : Prop :=
   MapForall2 (fun _ => OWitLbRel γ) Ω W
 
 /-- `γ` is strictly monotone in the fuel (whatever the threads) and below `η`. -/
-@[lantana_alias owit_inv_lb_mon]
 def OWitInvLbMono (η : Fuel → Fuel) (γ : ThreadId → Fuel → Fuel) : Prop :=
   (∀ a b i j, a < b → γ i a < γ j b) ∧ ∀ i a, γ i a ≤ η a
 
 /-- The witness chosen for an obligation that changed. -/
-@[lantana_alias wit_of]
 def witOf (γ : ThreadId → Fuel → Fuel) : Obligation → Witness
   | .assigned a i => .assigned (γ i a)
   | .discharged => .discharged
 
-@[lantana_alias owit_inv_exists_witnesses]
 theorem owitInv_exists_witnesses {η : Fuel → Fuel} {γ : ThreadId → Fuel → Fuel}
     {Ω₁ Ω₂ : Obligations} {W₁ : Witnesses} (hγ : OWitInvLbMono η γ) (hΩ : Ω₁.StayOrStep Ω₂)
     (hI : OWitInv η Ω₁ W₁) (hLb : OWitInvLb γ Ω₁ W₁) :

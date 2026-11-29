@@ -44,7 +44,7 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
 Each predicate is an irreducible definition over the model, unfolded only in this file. -/
 
 /-- The children of `p` are exactly `K`. -/
-@[lantana_alias oblf.parP_kids, irreducible]
+@[irreducible]
 def Par.kids (p : Parent) (K : OblIds) : IProp GF := Model.OPreds.parKids p K
 
 /-- Thread `i` is running: the handle by which it terminates. -/
@@ -56,36 +56,36 @@ def Th.active (i : ThreadId) : IProp GF := Model.OPreds.thActive i
 def Th.carriers (i : ThreadId) (B : OblIds) : IProp GF := Model.OForest.bill i B
 
 /-- Thread `i` has terminated. -/
-@[lantana_alias oblf.thP_done, irreducible]
+@[irreducible]
 def Th.done (i : ThreadId) : IProp GF := Model.OPreds.thDone i
 
 /-- Obligation `k` is live (`q` a fraction). -/
-@[lantana_alias oblf.oblP_assigned, irreducible]
+@[irreducible]
 def Obl.assigned (k : OblId) (q : Qp) : IProp GF := Model.OPreds.oblAssigned k q
 
 /-- Obligation `k` is discharged. -/
-@[lantana_alias oblf.oblP_discharged, irreducible]
+@[irreducible]
 def Obl.discharged (k : OblId) : IProp GF := Model.OPreds.oblDischarged k
 
 /-- Fuel `μ` of obligation `k` at layer `ℓ`. -/
-@[lantana_alias oblf.oblP_fuel, irreducible]
+@[irreducible]
 def Obl.fuel (k : OblId) (ℓ : Layer) (μ : Measure) : IProp GF := Model.OPreds.oblFuel k ℓ μ
 
 /-- An invariant over the status of `k`: `P` while live, `R` once discharged. -/
-@[lantana_alias oblf.oblP_inv, irreducible]
+@[irreducible]
 def Obl.inv (N : Namespace) (k : OblId) (P R : IProp GF) : IProp GF :=
   Model.OPreds.oblInv N k P R
 
 /-- A witness of `k` at layer `ℓ`. -/
-@[lantana_alias oblf.witP_layer, irreducible]
+@[irreducible]
 def Wit.layer (k : OblId) (ℓ : Layer) : IProp GF := Model.OPreds.witLayer k ℓ
 
 /-- Witness credits `a` of `k`. -/
-@[lantana_alias oblf.witP_cred, irreducible]
+@[irreducible]
 def Wit.cred (k : OblId) (a : Fuel) : IProp GF := Model.OPreds.witCred k a
 
 /-- The witness induction of `k` at layer `ℓ` with budget `α`, carrying the fuels `F`. -/
-@[lantana_alias oblf.wit_fuels, irreducible]
+@[irreducible]
 def Wit.fuels (k : OblId) (ℓ : Layer) (α : Fuel) (F : OblMap (Layer × Measure)) : IProp GF :=
   Model.OPreds.witFuels k ℓ α F
 
@@ -117,20 +117,20 @@ def Fair.fuels (k : FairWitId) (α : Fuel) (F : OblMap (Layer × Measure)) : IPr
 
 /-- The base model update `|=[n]=>m P` at position `n`: rounds that may change the obligations
 and the witnesses and add fairness witnesses. -/
-@[lantana_alias mupd, irreducible]
+@[irreducible]
 def mupdBase (n : Nat) (P : IProp GF) : IProp GF := Model.mupd n P
 
 /-- The progress round of a step of thread `i` at the moves `mv`, at position `n` and view `tc`,
 `crashed`: the obligations of `i` progress, the witnesses get credits and the fairness witnesses
 move. -/
-@[lantana_alias mprog, irreducible]
+@[irreducible]
 def mprog (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove) (i : ThreadId)
     (P : IProp GF) : IProp GF :=
   Model.mprog n tc crashed mv i P
 
 /-- The physical round of a step, from position `n₁` and view `tc₁`, `crashed₁` to position `n₂` and
 view `tc₂`, `crashed₂`. -/
-@[lantana_alias mphys, irreducible]
+@[irreducible]
 def mphys (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P : IProp GF) : IProp GF :=
   Model.mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P
 
@@ -192,7 +192,6 @@ section
 variable {Expr : Type} {State : Type} {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
 
 /-- The fancy model update `|={E₁,∅}=> |=[n]=>m |={∅,E₂}=> P` at position `n`. -/
-@[lantana_alias fmupd]
 def mupdFancy (E₁ E₂ : CoPset) (n : Nat) (P : IProp GF) : IProp GF :=
   iprop(|={E₁,∅}=> |=[n]=>m |={∅,E₂}=> P)
 
@@ -200,7 +199,6 @@ variable [TemporalGS Expr State GF] [StateInterp Expr State GF] [TemporalInterp 
 
 /-- The model update `|={E₁,E₂}=>m P` of the interface: a fancy update that may also change
 the model, keeping the history and temporal interpretations. -/
-@[lantana_alias oblf.sfmupd]
 def mupd (E₁ E₂ : CoPset) (P : IProp GF) : IProp GF :=
   iprop(∀ (h : List (HistEntry Expr State)) (n : Nat) (σ : State) (tp : ThreadPool Expr),
     historyTInterp h n σ tp -∗ mupdFancy E₁ E₂ n iprop(historyTInterp h n σ tp ∗ P))
@@ -247,21 +245,18 @@ private theorem Par.bill_unfold : Par.bill (GF := GF) = Model.OForest.parBill :=
   | obl q => rfl
 
 /-- One unit of fuel at layer `ℓ` is enough to hang below `p`. -/
-@[lantana_alias parent_below]
 def Par.below (p : Parent) (ℓ : Layer) : IProp GF :=
   match p with
   | .thread _ => iprop(True)
   | .obl q => iprop(∃ ℓq : Layer, ⌜ℓq < ℓ⌝ ∗ Wit.layer q ℓq)
 
 /-- A new obligation at layer `ℓ` may be created below `p`. -/
-@[lantana_alias parent_le]
 def Par.le (p : Parent) (ℓ : Layer) : IProp GF :=
   match p with
   | .thread _ => iprop(True)
   | .obl q => iprop(∃ ℓq : Layer, ⌜ℓq ≤ ℓ⌝ ∗ Wit.layer q ℓq)
 
 /-- `n` units of fuel of each obligation of `K`, at any layers. -/
-@[lantana_alias oblf.oblP_fuels]
 def Obl.fuels (K : OblIds) (n : Measure) : IProp GF :=
   iprop([∗set] k ∈ K, ∃ ℓ : Layer, Obl.fuel k ℓ n)
 
@@ -385,42 +380,34 @@ instance Fair.witnesses_persistent (Rf : FairWitIds) :
 
 Their structural rules, used by the program logic to prove the rules of `lWP`. -/
 
-@[lantana_alias mupd_ne]
 instance mupdBase_ne (n : Nat) : OFE.NonExpansive (mupdBase (GF := GF) n) := by
   rw [mupdBase_unfold]; exact Model.mupd_ne n
 
-@[lantana_alias mupd_intro]
 theorem mupdBase_intro (n : Nat) (P : IProp GF) : P ⊢ |=[n]=>m P := by
   rw [mupdBase_unfold]; exact Model.mupd_intro n P
 
 /-- A fancy update at the empty mask can be absorbed by the base model update. -/
-@[lantana_alias fupd_mupd_elim]
 theorem fupd_mupdBase_elim (n : Nat) (P : IProp GF) :
     (|={∅}=> |=[n]=>m P) ⊢ |=[n]=>m P := by
   rw [mupdBase_unfold]; exact Model.fupd_mupd_elim n P
 
-@[lantana_alias mupd_bind]
 theorem mupdBase_bind (n : Nat) (P Q : IProp GF) :
     (P -∗ |=[n]=>m Q) ⊢ (|=[n]=>m P) -∗ |=[n]=>m Q := by
   rw [mupdBase_unfold]; exact Model.mupd_bind n P Q
 
-@[lantana_alias mprog_ne]
 instance mprog_ne (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
     (i : ThreadId) : OFE.NonExpansive (mprog (GF := GF) n tc crashed mv i) := by
   rw [mprog_unfold]; exact Model.mprog_ne n tc crashed mv i
 
-@[lantana_alias mprog_wand_l]
 theorem mprog_wand (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
     (i : ThreadId) (P Q : IProp GF) :
     (P -∗ Q) ⊢ mprog n tc crashed mv i P -∗ mprog n tc crashed mv i Q := by
   rw [mprog_unfold]; exact Model.mprog_wand n tc crashed mv i P Q
 
-@[lantana_alias mphys_ne]
 instance mphys_ne (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop) :
     OFE.NonExpansive (mphys (GF := GF) n₁ n₂ tc₁ tc₂ crashed₁ crashed₂) := by
   rw [mphys_unfold]; exact Model.mphys_ne n₁ n₂ tc₁ tc₂ crashed₁ crashed₂
 
-@[lantana_alias mphys_wand_l]
 theorem mphys_wand (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P Q : IProp GF) :
     (P -∗ Q) ⊢
       mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P -∗ mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ Q := by
@@ -453,7 +440,6 @@ instance mupd_ne (E₁ E₂ : CoPset) :
   refine OFE.NonExpansive.ne (f := mupdBase n) ?_
   exact OFE.NonExpansive.ne (sep_ne.ne .rfl hPQ)
 
-@[lantana_alias oblf.fupd_sfmupd]
 theorem fupd_mupd (E₁ E₂ : CoPset) (P : IProp GF) :
     (|={E₁,E₂}=> P) ⊢ mupd (Expr := Expr) (State := State) E₁ E₂ P := by
   unfold mupd mupdFancy
@@ -466,7 +452,6 @@ theorem fupd_mupd (E₁ E₂ : CoPset) (P : IProp GF) :
   imodintro
   iframe HT HP
 
-@[lantana_alias oblf.sfmupd_bind]
 theorem mupd_bind (E₁ E₂ E₃ : CoPset) (P Q : IProp GF) :
     (P -∗ mupd (Expr := Expr) (State := State) E₂ E₃ Q) ⊢
       mupd (Expr := Expr) (State := State) E₁ E₂ P -∗
@@ -502,19 +487,16 @@ end ModelUpdate
 
 /-! ## Logical rules -/
 
-@[lantana_alias oblf.oblP_assigned_discharged_false]
 theorem Obl.assigned_discharged_false (k : OblId) (q : Qp) :
     Obl.assigned (GF := GF) k q ⊢ Obl.discharged k -∗ False := by
   rw [Obl.assigned_unfold, Obl.discharged_unfold]
   exact Model.OPreds.oblAssigned_discharged_false k q
 
-@[lantana_alias oblf.oblP_kids_discharged_false]
 theorem Obl.kids_discharged_false (k : OblId) (K : OblIds) :
     oblKids k K ⊢ Obl.discharged (GF := GF) k -∗ False := by
   rw [Par.kids_unfold, Obl.discharged_unfold]
   exact Model.OPreds.oblKids_discharged_false k K
 
-@[lantana_alias oblf.parP_kids_discharged]
 theorem Par.kids_discharged (k : OblId) (p : Parent) (K : OblIds) :
     Par.kids (GF := GF) p K ⊢ Obl.discharged k -∗ ⌜k ∉ K⌝ := by
   rw [Par.kids_unfold, Obl.discharged_unfold]
@@ -534,7 +516,6 @@ theorem Th.active_done_false (i : ThreadId) : Th.active (GF := GF) i ⊢ Th.done
   exact Model.OPreds.thActive_done_false i
 
 /-- Fuels at one layer with equal interpretations are equal. -/
-@[lantana_alias oblf.oblP_fuel_proper, lantana_alias oblP_fuel_eq]
 theorem Obl.fuel_eq_of_rep (k : OblId) (ℓ : Layer) {μ₁ μ₂ : Measure}
     (h : Measure.rep ℓ μ₁ = Measure.rep ℓ μ₂) :
     Obl.fuel (GF := GF) k ℓ μ₁ ⊣⊢ Obl.fuel k ℓ μ₂ := by
@@ -542,51 +523,38 @@ theorem Obl.fuel_eq_of_rep (k : OblId) (ℓ : Layer) {μ₁ μ₂ : Measure}
 
 section BUpd
 
-@[lantana_alias oblf.oblP_fuel_mon_gen]
 theorem Obl.fuel_mono_gen (k : OblId) {ℓ₁ ℓ₂ : Layer} {μ₁ μ₂ : Measure} (hℓ : ℓ₁ ≤ ℓ₂)
     (h : Measure.rep ℓ₁ μ₁ ≤ Measure.rep ℓ₂ μ₂) :
     Obl.fuel (GF := GF) k ℓ₂ μ₂ ⊢ |==> Obl.fuel k ℓ₁ μ₁ := by
   rw [Obl.fuel_unfold]; exact Model.OPreds.oblFuel_mono_gen k hℓ h
 
-@[lantana_alias oblf.oblP_fuel_extend]
 theorem Obl.fuel_extend (k : OblId) {ℓ₁ ℓ₂ : Layer} (h : ℓ₁ < ℓ₂) (μ : Measure) :
     Obl.fuel (GF := GF) k ℓ₂ 1 ⊢ |==> Obl.fuel k ℓ₁ μ := by
   rw [Obl.fuel_unfold]; exact Model.OPreds.oblFuel_extend k h μ
 
-@[lantana_alias oblf.witP_cred_mon]
 theorem Wit.cred_mono (k : OblId) {a₀ a₁ : Fuel} (h : a₀ ≤ a₁) :
     Wit.cred (GF := GF) k a₁ ⊢ |==> Wit.cred k a₀ := by
   rw [Wit.cred_unfold]; exact Model.OPreds.witCred_mono k h
 
 end BUpd
 
-@[lantana_alias oblf.oblP_fuel_add]
 theorem Obl.fuel_add (k : OblId) (ℓ : Layer) (μ₁ μ₂ : Measure) :
     Obl.fuel (GF := GF) k ℓ (μ₁ + μ₂) ⊣⊢ Obl.fuel k ℓ μ₁ ∗ Obl.fuel k ℓ μ₂ := by
   rw [Obl.fuel_unfold]; exact Model.OPreds.oblFuel_add k ℓ μ₁ μ₂
 
-@[lantana_alias oblf.witP_cred_split]
 theorem Wit.cred_split (k : OblId) (a₀ a₁ : Fuel) :
     Wit.cred (GF := GF) k (a₀ +ₕ a₁) ⊣⊢ Wit.cred k a₀ ∗ Wit.cred k a₁ := by
   rw [Wit.cred_unfold]; exact Model.OPreds.witCred_split k a₀ a₁
-
-#lantana_ignore oblf.witP_cred_proper "ordinal equality is Leibniz: rewrite"
-#lantana_ignore oblf.obl_forest_interface
-  "No class: this file's irreducible definitions over the model, with unfolding lemmas."
-#lantana_ignore obl_forest_lantana
-  "No instance: this file defines the interface directly by the model (`Model.OPreds`)."
 
 /-! ## Invariants over obligations -/
 
 section FUpd
 
-@[lantana_alias oblf.oblP_inv_alloc_assigned]
 theorem Obl.inv_alloc_assigned (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF) :
     ⊢@{IProp GF} Obl.assigned k (Qp.half 1) -∗ ▷ P ={E}=∗ Obl.inv N k P R := by
   rw [Obl.assigned_unfold, Obl.inv_unfold]
   exact Model.OPreds.oblInv_alloc_assigned E N k P R
 
-@[lantana_alias oblf.oblP_inv_alloc_discharged]
 theorem Obl.inv_alloc_discharged (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF) :
     ⊢@{IProp GF} Obl.discharged k -∗ ▷ R ={E}=∗ Obl.inv N k P R := by
   rw [Obl.discharged_unfold, Obl.inv_unfold]
@@ -594,11 +562,9 @@ theorem Obl.inv_alloc_discharged (E : CoPset) (N : Namespace) (k : OblId) (P R :
 
 /-- The content of an obligation invariant: `P` with half of the assignment while live, `R`
 with the discharge once discharged. -/
-@[lantana_alias oblP_variant]
 def Obl.variant (k : OblId) (P R : IProp GF) : IProp GF :=
   iprop((Obl.assigned k (Qp.half 1) ∗ P) ∨ (Obl.discharged k ∗ R))
 
-@[lantana_alias oblf.oblP_inv_acc, lantana_alias oblP_inv_acc_cases]
 theorem Obl.inv_acc (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF) (hN : ↑N ⊆ E) :
     Obl.inv N k P R ⊢ |={E, E \ ↑N}=> ▷ Obl.variant k P R ∗
       (▷ Obl.variant k P R ={E \ ↑N, E}=∗ True) := by
@@ -612,13 +578,11 @@ end FUpd
 
 section BUpd
 
-@[lantana_alias oblf.wit_fuels_init]
 theorem Wit.fuels_init (k : OblId) (ℓ : Layer) :
     Wit.layer (GF := GF) k ℓ ⊢ ∃ α : Fuel, Wit.fuels k ℓ α ∅ := by
   rw [Wit.layer_unfold, Wit.fuels_unfold]; exact Model.OPreds.witFuels_init k ℓ
 
 /-- The layer of a package of collected fuels; it is persistent, so the package is kept. -/
-@[lantana_alias oblf.wit_fuels_witP_layer]
 theorem Wit.fuels_layer (k : OblId) (ℓ : Layer) (α : Fuel) (F : OblMap (Layer × Measure)) :
     Wit.fuels (GF := GF) k ℓ α F ⊢ Wit.layer k ℓ := by
   rw [Wit.fuels_unfold, Wit.layer_unfold]
@@ -626,7 +590,6 @@ theorem Wit.fuels_layer (k : OblId) (ℓ : Layer) (α : Fuel) (F : OblMap (Layer
 
 /-- Collecting the fuel of `f`; an entry that `F` already has for `f` is replaced, and the fuel
 collected for it is dropped. -/
-@[lantana_alias oblf.wit_fuels_add]
 theorem Wit.fuels_add (k : OblId) {ℓ₁ ℓ₂ : Layer} (α : Fuel) (F : OblMap (Layer × Measure))
     (f : OblId) (μ : Measure) (h : ℓ₁ < ℓ₂) :
     Wit.fuels (GF := GF) k ℓ₁ α F ⊢ Obl.fuel f ℓ₂ (μ * ▽) ==∗
@@ -634,7 +597,6 @@ theorem Wit.fuels_add (k : OblId) {ℓ₁ ℓ₂ : Layer} (α : Fuel) (F : OblMa
   rw [Wit.fuels_unfold, Obl.fuel_unfold, OblMap.insert_eq]
   exact Model.OPreds.witFuels_add k α F f μ h
 
-@[lantana_alias oblf.wit_fuels_decr]
 theorem Wit.fuels_decr (k : OblId) (ℓ : Layer) (α : Fuel) (F : OblMap (Layer × Measure)) :
     Wit.fuels (GF := GF) k ℓ α F ⊢ Wit.cred k 1 ==∗
       ∃ α₀ : Fuel, ⌜α₀ < α⌝ ∗ Wit.fuels k ℓ α₀ F ∗
@@ -749,7 +711,6 @@ section ModelUpdate
 variable [TemporalGS Expr State GF] [StateInterp Expr State GF]
   [TemporalInterp Expr State GF]
 
-@[lantana_alias oblf.thread_terminate]
 theorem Th.terminate (E : CoPset) (i : ThreadId) :
     Th.active (GF := GF) i ⊢ thKids i ∅ -∗ |={E}=>m Th.done i := by
   rw [Th.active_unfold, Par.kids_unfold, Th.done_unfold]
@@ -758,7 +719,6 @@ theorem Th.terminate (E : CoPset) (i : ThreadId) :
   iintro %n
   iapply Model.OPreds.thread_terminate_mupd n i $$ Ha H
 
-@[lantana_alias oblf.obl_new]
 theorem Obl.new (E : CoPset) (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
     Par.le (GF := GF) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗
       |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
@@ -770,7 +730,6 @@ theorem Obl.new (E : CoPset) (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Mea
   iintro %n
   iapply Model.OPreds.obl_new_mupd n p K B ℓ μ $$ Hb Hp HB
 
-@[lantana_alias oblf.obl_new_discharged]
 theorem Obl.new_discharged (E : CoPset) (ℓ : Layer) :
     ⊢ |={E}=>m ∃ k : OblId, Obl.discharged (GF := GF) k ∗ Wit.layer k ℓ := by
   rw [Obl.discharged_unfold, Wit.layer_unfold]
@@ -778,7 +737,6 @@ theorem Obl.new_discharged (E : CoPset) (ℓ : Layer) :
   iintro %n
   iapply Model.OPreds.obl_new_discharged_mupd n ℓ
 
-@[lantana_alias oblf.obl_move]
 theorem Obl.move (E : CoPset) (p₁ p₂ : Parent) (K₁ K₂ B₂ : OblIds) (k : OblId) (ℓ : Layer)
     (hk : k ∈ K₁) :
     Par.below (GF := GF) p₂ ℓ ⊢ Par.kids p₁ K₁ -∗ Par.kids p₂ K₂ -∗ Par.bill p₂ B₂ -∗
@@ -790,7 +748,6 @@ theorem Obl.move (E : CoPset) (p₁ p₂ : Parent) (K₁ K₂ B₂ : OblIds) (k 
   iintro %n
   iapply Model.OPreds.obl_move_mupd n p₁ p₂ K₁ K₂ B₂ k ℓ hk $$ Hb H₁ H₂ HB Hf
 
-@[lantana_alias oblf.obl_move_up]
 theorem Obl.move_up (E : CoPset) (p : Parent) (K B : OblIds) (k : OblId) (Kk : OblIds) (x : OblId)
     (hk : k ∈ K) (hx : x ∈ Kk) :
     Par.kids (GF := GF) p K ⊢ Par.bill p B -∗ oblKids k Kk -∗
@@ -840,7 +797,6 @@ theorem Th.carriers_erase_discharged (E : CoPset) (i : ThreadId) (B : OblIds) (k
   iintro %n
   iapply Model.OPreds.bill_erase_discharged_mupd n i B k $$ Hb Hd
 
-@[lantana_alias oblf.obl_check_witness]
 theorem Obl.check_witness (E : CoPset) (r : OblId) (ℓ : Layer) :
     Wit.layer (GF := GF) r ℓ ⊢ |={E}=>m (Wit.cred r 0 ∨ Obl.discharged r) := by
   rw [Wit.layer_unfold, Wit.cred_unfold, Obl.discharged_unfold]
@@ -851,7 +807,6 @@ theorem Obl.check_witness (E : CoPset) (r : OblId) (ℓ : Layer) :
 
 /-! ## Discharge -/
 
-@[lantana_alias oblf.obl_discharge_leaf]
 theorem Obl.discharge_leaf (E : CoPset) (p : Parent) (K : OblIds) (k : OblId) (hk : k ∈ K) :
     Par.kids (GF := GF) p K ⊢ oblKids k ∅ -∗ Obl.assigned k 1 -∗
       |={E}=>m Par.kids p (K.erase k) ∗ Obl.discharged k := by
@@ -881,7 +836,6 @@ section Physical
 /-- A step of thread `i` at the moves `mv` burns one unit of fuel of each obligation of the bill
 of `i`, gives one credit for each live witness in `R`, counts the grants among the counts `c`
 handed in, and gives each fairness witness of `Rf` its outcome. -/
-@[lantana_alias oblf.step_progress]
 theorem step_progress (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
     (i : ThreadId) (B R : OblIds) (Rf : FairWitIds) (c : FunMap Idx Nat) (P : IProp GF)
     (hc : GrantsOnly (fun f => (c f).isSome) mv) :
@@ -957,7 +911,6 @@ theorem step_physical (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : Thr
   exact Model.OPreds.mphys_step_kids n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P hn htc hcr₁
 
 /-- A step that forks the threads `tc₁, …, tc₂ - 1` and keeps the crash map. -/
-@[lantana_alias oblf.step_fork]
 theorem step_fork (n₁ n₂ tc₁ tc₂ : Nat) (crashed : ThreadId → Prop) (P : IProp GF) (hn : n₁ ≤ n₂)
     (htc : tc₁ ≤ tc₂) (hcr : ∀ j, tc₁ ≤ j → ¬crashed j) :
     (([∗list] j ∈ List.range' tc₁ (tc₂ - tc₁), thActive j ∗ thKids j ∅ ∗ thCarriers j ∅)
@@ -975,7 +928,6 @@ section Adequacy
 
 /-- New threads `tc, …, tc + m - 1`: each gets its bill, and its running handle and children
 predicate if it is not crashed. -/
-@[lantana_alias thP_kids_alloc_threads]
 theorem Th.alloc_threads (Ω : Model.Obligations) (tc m : Nat) (crashed : ThreadId → Prop) :
     Model.oforest Ω tc crashed ⊢@{IProp GF} |==> (Model.oforest Ω (tc + m) crashed ∗
       [∗list] j ∈ List.range' tc m,
@@ -1002,7 +954,6 @@ theorem mupdBase_modelInterp_steps (n : Nat) (γ : ThreadId → Fuel → Fuel)
   exact Model.modelInterp_mupd_steps n γ hγ δ P
 
 /-- A base model update that only reads the model, which it returns unchanged. -/
-@[lantana_alias mupd_read]
 theorem mupdBase_read (n : Nat) (P : IProp GF) :
     (∀ (h : List Model.MEvent) (i : Nat) (Ω : Model.Obligations) (W : Model.Witnesses)
       (FW : FairWitMap (Idx × Model.FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
@@ -1081,7 +1032,6 @@ variable [TemporalGS Expr State GF] [StateInterp Expr State GF]
   [TemporalInterp Expr State GF]
 
 /-- Running a model update against the model at any view, which it keeps. -/
-@[lantana_alias all_interp_sfmupd_steps]
 theorem mupd_modelInterp_steps (γ : ThreadId → Fuel → Fuel) (hγ : Model.OWitInvLbMonoFair γ)
     (δ : Idx → Nat) (E₁ E₂ : CoPset) (h : List (HistEntry Expr State)) (n : Nat) (σ : State)
     (tp : ThreadPool Expr) (g : List Model.MEvent) (v : Nat) (Ω : Model.Obligations)

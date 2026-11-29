@@ -43,7 +43,6 @@ variable {Expr State Obs Val Ectx : Type} [Language Expr State Obs Val] [EvConte
 
 /-- The running system of `lWP`: the registry state and the running threads of the pool, for
 some postconditions. -/
-@[lantana_alias sys_lwp]
 def sysLwp (_ : Nat) (_ : State) (tp : ThreadPool Expr) : IProp GF :=
   iprop(regState (Expr := Expr) (State := State) ∗
     ∃ Ψ : ThreadId → Val → IProp GF, threadsRun tp Ψ)
@@ -56,7 +55,6 @@ theorem historyTInterp_reg (h : List (HistEntry Expr State)) (n : Nat) (σ : Sta
   .rfl
 
 /-- **The one-step property of `lWP`**: the check of the registry, then one step of the run. -/
-@[lantana_alias sys_step_lwp]
 theorem sysStep_lwp :
     ⊢ sysStep (sysLwp (Expr := Expr) (State := State) (Obs := Obs) (Val := Val) (GF := GF)) := by
   rw [sysStep_eq]
@@ -99,7 +97,6 @@ theorem sysStep_lwp :
 /-- The program logic from position `n`, with fairness witnesses above the counters `δ` of the
 declared assumptions: the user's model update gives a resource `P` that guarantees `G` and the
 `lWP`s of the threads. -/
-@[lantana_alias lwp_adequacy_internal]
 theorem lwp_adequacy_internal {h : List (HistEntry Expr State)} {n : Nat} {σ : State}
     {tp : ThreadPool Expr} (Ψ : ThreadId → Val → IProp GF) {g : List MEvent} {v : Nat}
     {Ω : Obligations} {W : Witnesses} {FW : FairWitMap (Idx × FairWitness)}
@@ -184,7 +181,6 @@ behavior from the initial configuration on which the threads are fairly schedule
 fairness assumptions hold satisfies `G.external`, hence `R`. Each initial thread gets its empty
 bill, and its running handle and empty children if it is not crashed; the counts of all
 assumptions start at `0`. -/
-@[lantana_alias lwp_adequacy_temporal]
 theorem lwp_adequacy_temporal {Expr State Obs Val Ectx : Type} [Language Expr State Obs Val]
     [EvContext Expr Ectx] [Crash Expr State Obs Val] {GF : BundledGFunctors}
     {Idx : Type} [TemporalGpreS Idx Expr State GF] [Fairness.Assumptions Idx Expr State]

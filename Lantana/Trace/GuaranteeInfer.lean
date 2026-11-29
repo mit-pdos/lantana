@@ -50,22 +50,6 @@ variable [Crash Expr State Obs Val] {Idx : Type} [instM : ModelGS Idx GF]
   [instT : TemporalGS Expr State GF] [StateInterp Expr State GF]
   [Fairness.Assumptions Idx Expr State]
 
-#lantana_ignore trSpec_inferred "`trSpecOf`."
-#lantana_ignore trSpec_of "A tactic; `trSpecOf P` reduces to the inferred specification."
-#lantana_ignore tr_inferred "`trOf`."
-#lantana_ignore tr_of "A tactic; `trOf P` reduces to the inferred trace property."
-#lantana_ignore evar_headed "A tactic for Rocq's hints; `GuarOf` has an `outParam` instead."
-#lantana_ignore IntoGuarExist
-  "`guarOf_exists` (inference) and the checking instances `intoGuar_exists_*`."
-#lantana_ignore IntoGuarExistCheck "The checking instances `intoGuar_exists_visible/ghost`."
-#lantana_ignore into_guar_exist_body "The field of `IntoGuarExist`."
-#lantana_ignore into_guar_exist_check_body "The field of `IntoGuarExistCheck`."
-#lantana_ignore into_guar_exist_check "Checking is `IntoGuar` itself."
-#lantana_ignore into_guar_exist "`guarOf_exists` and `intoGuar_exists_visible/ghost`."
-
-attribute [lantana_alias into_guar_default] guarOf_default
-attribute [lantana_alias into_guar] IntoGuar.into_guar
-
 /-! ## Existentials -/
 
 section Exist
@@ -81,46 +65,37 @@ theorem guar_exists_ghost_sort {X : Sort u} (P : X → IProp GF) (G : TrSpec Exp
   iframe
 
 /-- How an existential over a family of guarantees is guaranteed, when inferring. -/
-@[lantana_alias SimplExist]
 class SimplExists {X : Sort u} (G : X → TrSpec Expr State GF)
     (G' : outParam (TrSpec Expr State GF)) : Prop where
   simpl_exists (P : X → IProp GF) : (∀ x, P x ⊨ₜ G x) ⊢ iprop(∃ x, P x) ⊨ₜ G'
 
-attribute [lantana_alias simpl_exist] SimplExists.simpl_exists
-
 /-- The guarantee of the body does not depend on the witness: a ghost existential. -/
-@[lantana_alias simpl_exist_ghost]
 instance (priority := high) simplEx_ghost {X : Sort u} (G : TrSpec Expr State GF) :
     SimplExists (fun _ : X => G) G :=
   ⟨fun P => guar_exists_ghost_sort P G⟩
 
 /-- It does, over a type with the existential property: a trace-visible existential. -/
-@[lantana_alias simpl_exist_visible]
 instance simplEx_visible {X : Type u} (G : X → TrSpec Expr State GF) [SIdxLarge SI X] :
     SimplExists G (TrSpec.exists G) :=
   ⟨fun P => guar_exists P G⟩
 
 /-- Total, so that inference never backtracks into the body. -/
-@[lantana_alias simpl_exist_true]
 instance (priority := low) simplEx_true {X : Sort u} (G : X → TrSpec Expr State GF) :
     SimplExists G TrSpec.true :=
   ⟨fun _ => affine.trans guar_true⟩
 
 /-- Inference: the body's guarantee for a generic witness, collapsed by `SimplExists`. -/
-@[lantana_alias into_guar_exist_infer]
 instance guarOf_exists {X : Sort u} (P : X → IProp GF) (Gx : X → TrSpec Expr State GF)
     (G : TrSpec Expr State GF) [h : ∀ x, GuarOf (P x) (Gx x)] [SimplExists Gx G] :
     GuarOf iprop(∃ x, P x) G :=
   ⟨(forall_intro fun x => (h x).guar_of).trans (SimplExists.simpl_exists P)⟩
 
 /-- Checking against an existential over the same type: trace-visible. -/
-@[lantana_alias into_guar_exist_visible_check]
 instance intoGuar_exists_visible {X : Type u} (P : X → IProp GF) (G : X → TrSpec Expr State GF)
     [h : ∀ x, IntoGuar (P x) (G x)] [SIdxLarge SI X] : IntoGuar iprop(∃ x, P x) (TrSpec.exists G) :=
   ⟨(forall_intro fun x => (h x).into_guar).trans (guar_exists P G)⟩
 
 /-- Checking against any other target: ghost. -/
-@[lantana_alias into_guar_exist_ghost_check]
 instance (priority := mid) intoGuar_exists_ghost {X : Sort u} (P : X → IProp GF)
     (G : TrSpec Expr State GF) [h : ∀ x, IntoGuar (P x) G] : IntoGuar iprop(∃ x, P x) G :=
   ⟨(forall_intro fun x => (h x).into_guar).trans (guar_exists_ghost_sort P G)⟩
@@ -196,40 +171,33 @@ variable {N : Namespace} {k : OblId} {q : Qp} {P Q : IProp GF}
 instance intoGuar_canon : IntoGuar P (TrSpec.canon (Expr := Expr) (State := State) P) :=
   ⟨guar_canon P⟩
 
-@[lantana_alias into_guar_pure]
 instance intoGuar_pure (φ : Prop) :
     IntoGuar (iprop(⌜φ⌝) : IProp GF) (TrSpec.pure (Expr := Expr) (State := State) φ) :=
   ⟨guar_pure φ⟩
 
-@[lantana_alias into_guar_sep]
 instance intoGuar_sep (G₁ G₂ : TrSpec Expr State GF) [IntoGuar P G₁] [IntoGuar Q G₂] :
     IntoGuar iprop(P ∗ Q) (G₁ ∧ₛ G₂) :=
   ⟨(IntoGuar.into_guar (P := Q)).trans
     (wand_entails ((IntoGuar.into_guar (P := P)).trans guar_sep))⟩
 
-@[lantana_alias into_guar_and]
 instance intoGuar_and (G₁ G₂ : TrSpec Expr State GF) [IntoGuar P G₁] [IntoGuar Q G₂] :
     IntoGuar iprop(P ∧ Q) (G₁ ∧ₛ G₂) :=
   ⟨(IntoGuar.into_guar (P := Q)).trans
     (wand_entails ((IntoGuar.into_guar (P := P)).trans guar_and))⟩
 
-@[lantana_alias into_guar_or]
 instance intoGuar_or (G₁ G₂ : TrSpec Expr State GF) [IntoGuar P G₁] [IntoGuar Q G₂] :
     IntoGuar iprop(P ∨ Q) (G₁ ∨ₛ G₂) :=
   ⟨(IntoGuar.into_guar (P := Q)).trans
     (wand_entails ((IntoGuar.into_guar (P := P)).trans guar_or))⟩
 
-@[lantana_alias into_guar_impl]
 instance intoGuar_imp (φ : Prop) (G : TrSpec Expr State GF) [IntoGuar P G] :
     IntoGuar iprop(⌜φ⌝ → P) (⌜φ⌝ₛ →ₛ G) :=
   ⟨IntoGuar.into_guar.trans (guar_imp φ)⟩
 
-@[lantana_alias into_guar_forall]
 instance intoGuar_forall {X : Type u} (P : X → IProp GF) (G : X → TrSpec Expr State GF)
     [h : ∀ x, IntoGuar (P x) (G x)] : IntoGuar iprop(∀ x, P x) (TrSpec.forall G) :=
   ⟨(forall_intro fun x => (h x).into_guar).trans (guar_forall P G)⟩
 
-@[lantana_alias into_guar_persistently]
 instance intoGuar_persistently (G : TrSpec Expr State GF) [IntoGuar P G] :
     IntoGuar iprop(□ P) G :=
   ⟨IntoGuar.into_guar.trans guar_persistently⟩
@@ -240,27 +208,22 @@ instance intoGuar_eventually (G : TrSpec Expr State GF) [IntoGuar P (TrSpec.true
     IntoGuar P (◇ₛ G) :=
   ⟨IntoGuar.into_guar (G := TrSpec.true Uₛ G)⟩
 
-@[lantana_alias into_guar_alwaysI_guar]
 instance intoGuar_alwaysIGuar (G : TrSpec Expr State GF) :
     IntoGuar (alwaysIGuar N P G) (□ₛ G) :=
   ⟨guar_alwaysIGuar⟩
 
-@[lantana_alias into_guar_alwaysI_as]
 instance intoGuar_alwaysIAs (V : IProp GF) (G : TrSpec Expr State GF) [IntoGuar V G] :
     IntoGuar (alwaysIAs (Expr := Expr) (State := State) N P V) (□ₛ G) :=
   ⟨guar_alwaysIAs_valid IntoGuar.into_guar⟩
 
-@[lantana_alias into_guar_alwaysI]
 instance intoGuar_alwaysI (G : TrSpec Expr State GF) [IntoGuar P G] :
     IntoGuar (alwaysI (Expr := Expr) (State := State) N P) (□ₛ G) :=
   ⟨guar_alwaysI_valid IntoGuar.into_guar⟩
 
-@[lantana_alias into_guar_untilI_guar]
 instance intoGuar_untilIGuar (G₁ G₂ : TrSpec Expr State GF) :
     IntoGuar (untilIGuar N k q P Q G₁ G₂) (G₁ Uₛ G₂) :=
   ⟨guar_untilIGuar⟩
 
-@[lantana_alias into_guar_untilI]
 instance intoGuar_untilI (G₁ G₂ : TrSpec Expr State GF) [IntoGuar P G₁] [IntoGuar Q G₂] :
     IntoGuar (untilI (Expr := Expr) (State := State) N k q P Q) (G₁ Uₛ G₂) :=
   ⟨guar_untilI_valid IntoGuar.into_guar IntoGuar.into_guar⟩
@@ -270,36 +233,30 @@ instance intoGuar_finallyI (G₁ G₂ : TrSpec Expr State GF) [IntoGuar iprop(Tr
   ⟨guar_untilI_valid IntoGuar.into_guar IntoGuar.into_guar⟩
 
 /-- A done until, against an until with any left formula. -/
-@[lantana_alias into_guar_untilI_done_guar]
 instance intoGuar_untilIDoneGuar (G₁ G₂ : TrSpec Expr State GF) :
     IntoGuar (untilIDoneGuar k Q G₂) (G₁ Uₛ G₂) :=
   ⟨guar_untilIDoneGuar G₁ G₂⟩
 
-@[lantana_alias into_guar_untilI_done]
 instance intoGuar_untilIDone (G₁ G₂ : TrSpec Expr State GF) [IntoGuar Q G₂] :
     IntoGuar (untilIDone (Expr := Expr) (State := State) k Q) (G₁ Uₛ G₂) :=
   ⟨guar_untilIDone_valid G₁ IntoGuar.into_guar⟩
 
 /-- A state fact guarantees its state atom. -/
-@[lantana_alias into_guar_state_fact]
 instance intoGuar_stateFact (φ : State → ThreadPool Expr → Prop) [StateFact P φ] :
     IntoGuar P (TrSpec.state φ) :=
   ⟨guar_stateFact P φ⟩
 
-@[lantana_alias into_guar_big_sepL]
 instance intoGuar_bigSepL {A : Type _} (l : List A) (Φ : Nat → A → IProp GF)
     (G : Nat → A → TrSpec Expr State GF) [h : ∀ k x, IntoGuar (Φ k x) (G k x)] :
     IntoGuar iprop([∗list] k ↦ x ∈ l, Φ k x) (∀ₛ k, ∀ₛ x, (⌜l[k]? = some x⌝ₛ →ₛ G k x)) :=
   ⟨(forall_intro fun k => forall_intro fun x => (h k x).into_guar).trans (guar_bigSepL l Φ G)⟩
 
-@[lantana_alias into_guar_big_sepM]
 instance intoGuar_bigSepM {K V : Type _} {M : Type _ → Type _} [LawfulFiniteMap M K] (m : M V)
     (Φ : K → V → IProp GF) (G : K → V → TrSpec Expr State GF)
     [h : ∀ k x, IntoGuar (Φ k x) (G k x)] :
     IntoGuar iprop([∗map] k ↦ x ∈ m, Φ k x) (∀ₛ k, ∀ₛ x, (⌜get? m k = some x⌝ₛ →ₛ G k x)) :=
   ⟨(forall_intro fun k => forall_intro fun x => (h k x).into_guar).trans (guar_bigSepM m Φ G)⟩
 
-@[lantana_alias into_guar_big_sepS]
 instance intoGuar_bigSepS {S A : Type _} [LawfulFiniteSet S A] (X : S) (Φ : A → IProp GF)
     (G : A → TrSpec Expr State GF) [h : ∀ x, IntoGuar (Φ x) (G x)] :
     IntoGuar iprop([∗set] x ∈ X, Φ x) (∀ₛ x, (⌜x ∈ X⌝ₛ →ₛ G x)) :=
@@ -316,7 +273,6 @@ reduces to a closed term, which no longer mentions the instance of `GuarOf`. -/
 abbrev trSpecOf (P : IProp GF) {G : TrSpec Expr State GF} [GuarOf P G] : TrSpec Expr State GF :=
   G
 
-@[lantana_alias guar_inferred]
 theorem guar_trSpecOf (P : IProp GF) {G : TrSpec Expr State GF} [GuarOf P G] :
     ⊢ P ⊨ₜ trSpecOf P (G := G) :=
   GuarOf.guar_of
@@ -328,19 +284,14 @@ instance TrSpec.ext_true :
 
 /-- The trace reading of the canonical specification of `P`, through its inferred
 specification. -/
-@[lantana_alias trSpec_ext_canon]
 instance TrSpec.ext_canon (P : IProp GF) (G : TrSpec Expr State GF) (R : TrProp (Cfg Expr State))
     [GuarOf P G] [TrSpec.Ext G R] : TrSpec.Ext (TrSpec.canon P) R :=
   ⟨fun _ hτ => TrSpec.Ext.ext_of (G := G) _ (TrSpec.canon_external GuarOf.guar_of hτ)⟩
 
 /-- `P` guarantees the trace property `R`: the form adequacy takes. -/
-@[lantana_alias IntoTrace]
 class IntoTrace (P : IProp GF) (R : outParam (TrProp (Cfg Expr State))) : Prop where
   into_trace : trCanon (Expr := Expr) (State := State) P ⊆ R
 
-attribute [lantana_alias into_trace] IntoTrace.into_trace
-
-@[lantana_alias into_trace_of]
 instance intoTrace_of (P : IProp GF) (G : TrSpec Expr State GF) (R : TrProp (Cfg Expr State))
     [GuarOf P G] [TrSpec.Ext G R] : IntoTrace P R :=
   ⟨(trCanon_subset_iff P R).mpr ⟨G, GuarOf.guar_of, TrSpec.Ext.ext_of⟩⟩
@@ -359,7 +310,6 @@ section Examples
 variable {E : CoPset} {N N₁ N₂ : Namespace} {k : OblId}
 
 /-- Ghost quantification over iProp, scoping over two temporal operators. -/
-@[lantana_alias ex_iprop]
 theorem example_iprop :
     ⊢@{IProp GF} iprop(∃ Ψ : IProp GF, alwaysI (Expr := Expr) (State := State) N₁ Ψ ∗
       finallyI (Expr := Expr) (State := State) N₂ k 1 Ψ) ⊨ₜ (□ₛ TrSpec.true ∧ₛ ◇ₛ TrSpec.true) :=
@@ -369,14 +319,12 @@ theorem example_iprop :
     (guar_exists_ghost _)
 
 /-- An invariant whose content changes over time, each content carrying its own guarantee. -/
-@[lantana_alias ex_dynamic_inv]
 theorem example_dynamic_inv (G : TrSpec Expr State GF) :
     ⊢@{IProp GF} alwaysI N iprop(∃ P : IProp GF, P ∗ (P ⊨ₜ G)) ⊨ₜ □ₛ G :=
   guar_alwaysI_valid (guar_packed G)
 
 /-- The same guarantee as `example_iprop`, inferred (Rocq writes the finally as the until of
 `trSpec_pure True`, which `◇ₛ` is by definition). -/
-@[lantana_alias ex_iprop_inferred]
 theorem example_iprop_inferred :
     ⊢@{IProp GF} iprop(∃ Ψ : IProp GF, alwaysI (Expr := Expr) (State := State) N₁ Ψ ∗
       finallyI (Expr := Expr) (State := State) N₂ k 1 Ψ) ⊨ₜ (□ₛ TrSpec.true ∧ₛ ◇ₛ TrSpec.true) :=
@@ -384,19 +332,16 @@ theorem example_iprop_inferred :
 
 /-- Trace-visible quantification over a small type is inferred when the guarantee of the body
 depends on the witness. -/
-@[lantana_alias ex_visible_inferred]
 theorem example_visible_inferred (f : Nat → Prop) :
     ⊢@{IProp GF} iprop(∃ n : Nat, alwaysI (Expr := Expr) (State := State) N iprop(⌜f n⌝)) ⊨ₜ
       TrSpec.exists fun n : Nat => □ₛ ⌜f n⌝ₛ :=
   GuarOf.guar_of
 
 /-- The inferred trace specification as a closed term. -/
-@[lantana_alias ex_trSpec_of]
 def exampleTrSpecOf (N₁ N₂ : Namespace) (k : OblId) : TrSpec Expr State GF :=
   trSpecOf iprop(∃ Ψ : IProp GF, alwaysI (Expr := Expr) (State := State) N₁ Ψ ∗
     finallyI (Expr := Expr) (State := State) N₂ k 1 Ψ)
 
-@[lantana_alias ex_trSpec_of_eq]
 theorem exampleTrSpecOf_eq :
     exampleTrSpecOf (Expr := Expr) (State := State) (GF := GF) N₁ N₂ k =
       (□ₛ TrSpec.true ∧ₛ ◇ₛ TrSpec.true) :=
@@ -405,7 +350,6 @@ theorem exampleTrSpecOf_eq :
 /-- A done until, allocated with its right formula at hand, exports the until of any left
 formula in the form the adequacy takes: a formula, its guarantee, and the formula back. The
 bill of `p` becomes its children. -/
-@[lantana_alias ex_until_done_export]
 theorem example_until_done_export (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure)
     (Q : IProp GF) (φ : State → ThreadPool Expr → Prop) [StateFact Q φ]
     (G₁ : TrSpec Expr State GF) :
@@ -441,7 +385,6 @@ theorem example_until_done_export (p : Parent) (K B : OblIds) (ℓ : Layer) (μ 
     iexact HQ
 
 /-- A strong until, once discharged, is a done until with the same guarantee. -/
-@[lantana_alias ex_until_discharged]
 theorem example_until_discharged (p : Parent) (K : OblIds) (Q : IProp GF)
     (φ : State → ThreadPool Expr → Prop) [StateFact Q φ] (P : IProp GF) (hN : ↑N ⊆ E)
     (hk : k ∈ K) :
@@ -463,25 +406,21 @@ theorem example_until_discharged (p : Parent) (K : OblIds) (Q : IProp GF)
     ⊢ untilIDone (Expr := Expr) (State := State) k Q ⊨ₜ (TrSpec.canon P Uₛ TrSpec.state φ))
 
 /-- The inferred specification of a done until is the finally of its right formula. -/
-@[lantana_alias ex_trSpec_of_done]
 def exampleTrSpecOfDone (k : OblId) (Q : IProp GF) (φ : State → ThreadPool Expr → Prop)
     [StateFact Q φ] : TrSpec Expr State GF :=
   trSpecOf (untilIDone (Expr := Expr) (State := State) k Q)
 
-@[lantana_alias ex_trSpec_of_done_eq]
 theorem exampleTrSpecOfDone_eq (Q : IProp GF) (φ : State → ThreadPool Expr → Prop)
     [StateFact Q φ] :
     exampleTrSpecOfDone (Expr := Expr) (State := State) k Q φ = ◇ₛ TrSpec.state φ :=
   rfl
 
-@[lantana_alias ex_finally_done]
 theorem example_finally_done (Q : IProp GF) (φ : State → ThreadPool Expr → Prop) [StateFact Q φ] :
     ⊢@{IProp GF} untilIDone (Expr := Expr) (State := State) k Q ⊨ₜ ◇ₛ TrSpec.state φ :=
   IntoGuar.into_guar
 
 /-- A higher-order specification quantifies over the content together with its guarantee (the
 guarantee of the content of an `alwaysI` must be valid, not a hypothesis). -/
-@[lantana_alias ex_higher_order]
 theorem example_higher_order (G : TrSpec Expr State GF) :
     ⊢@{IProp GF} iprop(∃ P : IProp GF, alwaysI (Expr := Expr) (State := State) N
       iprop(P ∗ (P ⊨ₜ G))) ⊨ₜ □ₛ G := by
@@ -496,14 +435,12 @@ theorem example_higher_order (G : TrSpec Expr State GF) :
 
 /-- A temporal antecedent used in the logic: by completeness, the in-logic reading of
 "eventually `φ`" strengthens a guarantee. -/
-@[lantana_alias ex_impl_guar]
 theorem example_imp_guar (P : IProp GF) (φ : State → ThreadPool Expr → Prop)
     (G : TrSpec Expr State GF) :
     (P ⊨ₜ G) ⊢ P ⊨ₜ (◇ₛ TrSpec.state φ →ₛ (◇ₛ TrSpec.state φ ∧ₛ G)) :=
   guar_imp_intro _ (TrSpec.le_refl _)
 
 /-- The inferred trace property of an iProp, as a trace predicate. -/
-@[lantana_alias ex_tr_of]
 theorem example_tr_of :
     trOf iprop(∃ Ψ : IProp GF, alwaysI (Expr := Expr) (State := State) N₁ Ψ ∗
       finallyI (Expr := Expr) (State := State) N₂ k 1 Ψ) = (□ₜ ⌜True⌝ₜ ∧ₜ ◇ₜ ⌜True⌝ₜ) :=
@@ -511,7 +448,6 @@ theorem example_tr_of :
 
 /-- An implication exported on traces: the inferred trace property of a case split implies it
 (compare `guar_imp`). -/
-@[lantana_alias ex_impl_cast]
 theorem example_imp_cast (φ : Prop) (P Q : IProp GF) (G H : TrSpec Expr State GF) [GuarOf P G]
     [GuarOf Q H] :
     trCanon (Expr := Expr) (State := State) iprop((⌜φ⌝ ∗ P) ∨ (⌜¬φ⌝ ∗ Q)) ⊆
@@ -523,7 +459,6 @@ theorem example_imp_cast (φ : Prop) (P Q : IProp GF) (G H : TrSpec Expr State G
 
 /-- Unsound: an iProp implication guaranteeing the implication of the guarantees (the
 antecedent's resources are not determined by the trace). -/
-@[lantana_alias naive_impl_rule_unsound]
 theorem naive_imp_rule_unsound
     (hrule : ∀ (P₁ P₂ : IProp GF) (G₁ G₂ : TrSpec Expr State GF), (⊢ P₁ ⊨ₜ G₁) →
       (⊢ P₂ ⊨ₜ G₂) → ⊢ iprop(P₁ → P₂) ⊨ₜ (G₁ →ₛ G₂)) :
@@ -541,7 +476,6 @@ theorem naive_imp_rule_unsound
 
 omit instM instT [StateInterp Expr State GF] in
 /-- The conclusion of the naive rule holds on no trace. -/
-@[lantana_alias trSpec_impl_true_false_empty]
 theorem trSpec_imp_true_false_empty (τ : Trace (Cfg Expr State)) :
     ¬ (TrSpec.true (Expr := Expr) (State := State) (GF := GF) →ₛ ⌜False⌝ₛ).external τ :=
   fun h => h trivial

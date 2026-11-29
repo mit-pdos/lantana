@@ -78,7 +78,4 @@ example (σ : State) (e : Exp) :
     ThreadExprSat 1 [ECtxItem.label "t"] e σ [hl(#()), hl(label("t", &e))] :=
   threadExprSat_iff.mpr rfl
 
-set_option linter.deprecated false in
-example : RocqLantana.heap_lang.ChooseNat = Exp.chooseNat := rfl
-
 end LantanaTest.HeapLang

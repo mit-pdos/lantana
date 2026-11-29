@@ -41,10 +41,6 @@ example (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ) (hfair : fairSchedul
       safetyIris 0 (fun _ v => v = TicketLock2Client.v42) τ :=
   TicketLock2Client.ticketLockClient_liveness_safety τ hbeh hfair hpos hinit
 
-set_option linter.deprecated false in
-example : @RocqLantana.ticket_lock2_client.ticket_lock_client_adequacy =
-    @TicketLock2Client.ticketLockClient_adequacy := rfl
-
 /-! The specifications and the end-to-end corollaries depend only on the standard axioms. -/
 
 /--

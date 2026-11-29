@@ -39,19 +39,15 @@ open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 /-! ## The program -/
 
 /-- The flag's location, fixed. -/
-@[lantana_alias X_loc]
 def xLoc : Loc := ⟨0⟩
 
 /-- The flag. -/
-@[lantana_alias X]
 def xVal : Val := hl_val(#xLoc)
 
 /-- `λ _, let v := set xVal; v`. -/
-@[lantana_alias writer]
 def writer : Val := hl_val(λ _, let v := v(&Flag.set) v(&xVal); v)
 
 /-- `λ _, let v := wait xVal; v`. -/
-@[lantana_alias reader]
 def reader : Val := hl_val(λ _, let v := v(&Flag.wait) v(&xVal); v)
 
 /-- The unit value. -/
@@ -66,7 +62,6 @@ section Specs
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 /-- The writer sets the flag, discharging its obligation `k`, and returns. -/
-@[lantana_alias writer_spec]
 theorem writer_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : OblId),
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&writer) #()) ∗ thActive i ∗ thKids i {k, kl} ∗
           thCarriers i {k, kl} ∗ ([∗set] g ∈ ({k, kl} : OblIds), Obl.fuel g 0 μ) ∗ ⌜k ≠ kl⌝ ∗
@@ -120,7 +115,6 @@ theorem writer_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : OblId),
 
 /-- The reader waits for the flag and returns `1`; its obligation is at layer `1`, above the
 flag's. -/
-@[lantana_alias reader_spec]
 theorem reader_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : OblId),
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&reader) #()) ∗ thActive i ∗ thKids i {kl} ∗
           thCarriers i {kl} ∗ Obl.fuel kl 1 μ ∗ oblKids kl ∅ ∗
@@ -188,7 +182,6 @@ abbrev clientPost : ThreadId → Val → IProp GF := fun j v => iprop(⌜ClientV
 
 /-- From the threads' tokens, the flag's location and the threads' running handles, empty sets
 of children and empty bills: the flag, the commitments, and the `lWP`s from them. -/
-@[lantana_alias flag_client_pre]
 theorem pre :
     threadExpr (GF := GF) 0 [] hl(v(&writer) #()) ⊢ threadExpr 1 [] hl(v(&reader) #()) -∗
       xLoc ↦ some v0 -∗ thActive 0 -∗ thKids 0 ∅ -∗ thCarriers 0 ∅ -∗ thActive 1 -∗
@@ -297,14 +290,12 @@ def gClient : TrSpec Exp State GF :=
     ◇ₛ TrSpec.state (ThreadExprSat 0 [] (.val vUnit)) ∧ₛ
     ◇ₛ TrSpec.state (ThreadExprSat 1 [] (.val v1)) ∧ₛ TrSpec.true
 
-@[lantana_alias G_client_impl]
 theorem gClient_external_subset : (gClient (GF := GF)).external ⊆ rClient := by
   intro τ ⟨_, hflag, hu, hf₁, hf₂, _⟩
   exact ⟨Flag.flagTrSpec_external_subset xLoc τ hflag, hu, hf₁, hf₂⟩
 
 variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
-@[lantana_alias flag_client.guar_Φ_P]
 theorem guar_clientRes (μ₁ μ₂ : Measure) : ⊢@{IProp GF} clientRes μ₁ μ₂ ⊨ₜ gClient := by
   unfold clientRes gClient
   exact IntoGuar.into_guar
@@ -354,7 +345,6 @@ theorem init {Idx : Type} [ModelGS Idx ExGF] [TemporalGS Exp State ExGF]
 
 /-- In every fair behavior from the initial configuration, the flag is `0` until it is `1`, and
 then `1`, the writer returns `()` and the reader returns `1`. -/
-@[lantana_alias flag_client_adequacy]
 theorem adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     rClient τ := by
@@ -405,7 +395,6 @@ theorem safety_of (j : ThreadId) (hj : j < tp0.length) (Φ : ThreadId → Val �
 
 /-- Safety: in every fair behavior from the initial configuration, no thread is ever
 stuck, and once the writer (resp. the reader) has returned, its value is `()` (resp. `1`). -/
-@[lantana_alias flag_client_safety_adequacy]
 theorem safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     safetyIris 0 (fun _ v => v = vUnit) τ ∧ safetyIris 1 (fun _ v => v = v1) τ :=
@@ -413,7 +402,6 @@ theorem safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     safety_of 1 (by decide) _ (fun _ h => h) τ hbeh hfair hpos hinit⟩
 
 /-- Liveness and safety together, over the same fair behaviors. -/
-@[lantana_alias flag_client_liveness_safety]
 theorem liveness_safety (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     rClient τ ∧ (safetyIris 0 (fun _ v => v = vUnit) τ ∧ safetyIris 1 (fun _ v => v = v1) τ) :=

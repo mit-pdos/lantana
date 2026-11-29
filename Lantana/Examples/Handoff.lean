@@ -46,11 +46,9 @@ open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 /-! ## The program -/
 
 /-- `λ b f a, b ← some (f, a)`. -/
-@[lantana_alias Handoff.send]
 def send : Val := hl_val(λ b f a, b ← some((f, a)))
 
 /-- `rec loop b := match !b with none => loop b | some x => (fst x) (snd x)`. -/
-@[lantana_alias Handoff.receive]
 def receive : Val :=
   hl_val(rec loop b := match !b with | none() => loop b | some(x) => (fst(x)) (snd(x)))
 
@@ -70,24 +68,15 @@ def alwaysN : Namespace := handoffN.@"always"
 /-! ## Ghost state -/
 
 /-- The camera of the handoff: a ghost variable holding the receiver's current inbox. -/
-@[lantana_alias handoffG]
 class HandoffG (GF : BundledGFunctors) where
   [ghostVar : GhostVarG GF OblId]
 
 attribute [reducible, instance] HandoffG.ghostVar
 
-#lantana_ignore handoffGpreS "The camera has no ghost names: `HandoffG` serves before allocation."
-#lantana_ignore «handoffΣ» "Subsumed by the `BundledGFunctors` worlds (`Examples.ExGF`)."
-#lantana_ignore «subG_handoffΣ» "Subsumed by the `BundledGFunctors` worlds (`Examples.ExGF`)."
-
 /-- The ghost name of a handoff. -/
-@[lantana_alias handoff_γ]
 structure HandoffName where
   /-- The ghost variable of the inbox. -/
   γd : GName
-
-attribute [lantana_alias HandoffName] HandoffName.mk
-attribute [lantana_alias handoff_γd] HandoffName.γd
 
 /-! ## Halves of the ghost variable -/
 
@@ -134,7 +123,6 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Hand
 the running thread, with fuel at layer `ℓt` for each obligation of the bill, and gives both
 back: a task may create and discharge children of the thread that runs it. The obligations `K`
 are children of some parent `p`. -/
-@[lantana_alias task_at]
 def taskAt (ℓt : Layer) (μ : Measure) (P : IProp GF) (f a : Val) (K : OblIds) : IProp GF :=
   iprop(∀ (lc : Fuel) (i : ThreadId) (G : OblIds) (p : Parent) (K' : OblIds) (C : List ECtxItem),
     l{{{ threadExpr i C hl(v(&f) v(&a)) ∗ thKids i G ∗ thCarriers i G ∗
@@ -149,14 +137,12 @@ instance taskAt_persistent (ℓt : Layer) (μ : Measure) (P : IProp GF) (f a : V
 
 /-- A task below the layer `ℓ`: its fuel is at a layer `ℓt < ℓ`, and it needs the resource
 `P`. -/
-@[lantana_alias is_task]
 def isTask (ℓ : Layer) (f a : Val) (K : OblIds) : IProp GF :=
   iprop(∃ (ℓt : Layer) (P : IProp GF), ⌜ℓt < ℓ⌝ ∧ (P ∗ ∃ μ : Measure, taskAt ℓt μ P f a K))
 
 /-- The receiver `g`'s inbox. A sent task waits in a container `c` below the inbox, at the
 layer `ℓt` of the task's fuel; `c` holds the task's obligations and the fuel of the receiver for
 running it. -/
-@[lantana_alias handoff_task]
 def handoffTask (g : OblId) (ℓ : Layer) (f a : Val) (K : OblIds) : IProp GF :=
   iprop(∃ (c : OblId) (ℓt : Layer) (μ : Measure) (P : IProp GF),
     oblKids g {c} ∗ oblKids c K ∗ Obl.assigned c 1 ∗ Obl.fuel c ℓt (μ + 10) ∗ ⌜ℓt < ℓ⌝ ∗ P ∗
@@ -164,7 +150,6 @@ def handoffTask (g : OblId) (ℓ : Layer) (f a : Val) (K : OblIds) : IProp GF :=
 
 /-- The cell is empty (and the receiver's inbox `g` has no children), or it holds a task sent
 to the inbox, or a task the receiver has taken. -/
-@[lantana_alias handoff_inv]
 def handoffInv (b : Loc) (γd : GName) (ℓ : Layer) : IProp GF :=
   iprop(∃ g : OblId,
     (b ↦{.own (1 : Qp).half} some vNone ∗ (γd ↪VAR{.own (1 : Qp).half} g) ∗ oblKids g ∅ ∗
@@ -174,18 +159,15 @@ def handoffInv (b : Loc) (γd : GName) (ℓ : Layer) : IProp GF :=
     (∃ f a : Val, b ↦ some (vSome f a) ∗ (γd ↪VAR g)))
 
 /-- The handoff `b` (persistent). -/
-@[lantana_alias is_handoff]
 def isHandoff (b : Loc) (γ : HandoffName) (ℓ : Layer) : IProp GF :=
   alwaysI alwaysN (handoffInv b γ.γd ℓ)
 
-@[lantana_alias handoff_inv_persistent]
 instance isHandoff_persistent (b : Loc) (γ : HandoffName) (ℓ : Layer) :
     Persistent (isHandoff (GF := GF) b γ ℓ) := by
   unfold isHandoff; infer_instance
 
 /-- What the handoff exports: the cell always holds `NONE` or a task `SOME (f, a)`; the task's
 resources and the obligations have no trace content. -/
-@[lantana_alias handoff_inv_trSpec]
 def handoffInvTrSpec (b : Loc) : TrSpec Exp State GF :=
   (TrSpec.state (PointsToSat b (.own (1 : Qp).half) vNone) ∧ₛ TrSpec.true) ∨ₛ
     (∃ₛ (f : Val) (a : Val), TrSpec.state (PointsToSat b (.own 1) (vSome f a)) ∧ₛ
@@ -203,7 +185,6 @@ instance guarOf_handoffInv (b : Loc) (γd : GName) (ℓ : Layer) :
     GuarOf (handoffInv (GF := GF) b γd ℓ) (handoffInvTrSpec b) :=
   ⟨guar_handoffInv b γd ℓ⟩
 
-@[lantana_alias guar_is_handoff]
 theorem guar_isHandoff (b : Loc) (γ : HandoffName) (ℓ : Layer) :
     ⊢@{IProp GF} isHandoff b γ ℓ ⊨ₜ □ₛ handoffInvTrSpec b := by
   unfold isHandoff
@@ -223,7 +204,6 @@ theorem guar_exists_handoff :
 
 /-- The invariant is registered: a model update. The inbox `g` is an obligation at layer `0`
 without children. -/
-@[lantana_alias is_handoff_initialize]
 theorem isHandoff_initialize (E : CoPset) (b : Loc) (ℓ : Layer) (g : OblId) :
     b ↦{.own (1 : Qp).half} some vNone ⊢ oblKids g ∅ -∗ Wit.layer g 0 -∗
       |={E}=>m ∃ γ : HandoffName, isHandoff (GF := GF) b γ ℓ ∗
@@ -254,7 +234,6 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Hand
 
 /-- Sending a task: its obligations `K` move from their parent `p` into a new container below
 the receiver's inbox, each paying one unit of fuel at the layer `ℓ` above the task's. -/
-@[lantana_alias Handoff_send_spec]
 theorem send_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (b : Loc) (f a : Val) (G : OblIds)
     (p : Parent) (K K' : OblIds) (γ : HandoffName) (ℓ : Layer) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&send) #b v(&f) v(&a)) ∗ thCarriers i G ∗
@@ -348,7 +327,6 @@ theorem send_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (b : Loc) (
 /-- Receiving: the receiver spins on the cell with the fuel of its inbox `g`, which it renews
 at every iteration; once a task has been sent, it runs it with the fuel of the task's
 container. The loop is not claimed to terminate (with nothing sent it spins forever). -/
-@[lantana_alias Handoff_receive_spec]
 theorem receive_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (b : Loc) (g : OblId)
     (γ : HandoffName) (ℓ : Layer) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&receive) #b) ∗ thKids i {g} ∗ thCarriers i {g} ∗
@@ -511,21 +489,17 @@ section Traces
 variable {GF : BundledGFunctors}
 
 /-- The cell `b` holds `v` in the current state of the trace (any fraction). -/
-@[lantana_alias tr_cell]
 def trCell (b : Loc) (v : Val) : TrProp (Cfg Exp State) :=
   ∃ₜ dq : DFrac, TrProp.state (PointsToSat b dq v)
 
-@[lantana_alias tr_cell_intro]
 theorem trCell_intro (b : Loc) (dq : DFrac) (v : Val) :
     TrProp.state (PointsToSat b dq v) ⊆ trCell b v :=
   fun _ h => ⟨dq, h⟩
 
 /-- At all times the cell is empty or holds a task. -/
-@[lantana_alias handoff_tr]
 def handoffTr (b : Loc) : TrProp (Cfg Exp State) :=
   □ₜ (trCell b vNone ∨ₜ ∃ₜ (f : Val) (a : Val), trCell b (vSome f a))
 
-@[lantana_alias handoff_inv_trSpec_ext]
 theorem handoffInvTrSpec_ext (b : Loc) :
     (□ₛ handoffInvTrSpec (GF := GF) b).external ⊆ handoffTr b := by
   intro τ h m hm

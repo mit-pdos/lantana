@@ -40,7 +40,6 @@ open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 /-! ## The program -/
 
 /-- `λ x y, x ← 1; x ← 2; ()`. -/
-@[lantana_alias CertDischarge.main]
 def main : Val := hl_val(λ x y, x ← #1; x ← #2; #())
 
 /-- The values stored. -/
@@ -61,7 +60,6 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Fair
 
 /-- The right formula of the first commitment: the state at the discharge, a trace-visible
 invariant allocated in the same pre-step modality, and the second commitment. -/
-@[lantana_alias cd_Q]
 def cdQ (x y : Loc) (kf : OblId) : IProp GF :=
   iprop(x ↦ some v1 ∗ alwaysI alwaysN iprop(y ↦ some v7) ∗ finallyI fN kf 1 iprop(x ↦ some v2))
 
@@ -72,13 +70,11 @@ def cdQSpec (x y : Loc) : TrSpec Exp State GF :=
 instance guarOf_cdQ (x y : Loc) (kf : OblId) : GuarOf (cdQ (GF := GF) x y kf) (cdQSpec x y) := by
   unfold cdQ cdQSpec finallyI; exact ⟨GuarOf.guar_of⟩
 
-@[lantana_alias guar_cd_Q]
 theorem guar_cdQ (x y : Loc) (kf : OblId) : ⊢@{IProp GF} cdQ x y kf ⊨ₜ cdQSpec x y :=
   GuarOf.guar_of
 
 /-- The main proof: `kq` is discharged in the pre-step modality of the second store, `kf` after
 it. -/
-@[lantana_alias cert_discharge.main_spec]
 theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kq kf : OblId) (x y : Loc),
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #x #y) ∗ thActive i ∗ thKids i {kq, kf} ∗
           thCarriers i {kq, kf} ∗ ([∗set] g ∈ ({kq, kf} : OblIds), Obl.fuel g 0 μ) ∗ ⌜kq ≠ kf⌝ ∗
@@ -174,7 +170,6 @@ abbrev mainPost : ThreadId → Val → IProp GF := fun _ v => iprop(⌜v = hl_va
 /-- From the main thread's token, the initial heap and the thread's running handle, empty set of
 children and empty bill: the commitments, and the `lWP` of the thread from them. The obligation
 `kf` is allocated first, as the right formula of `kq` mentions it. -/
-@[lantana_alias cert_discharge.main_pre]
 theorem main_pre (i : ThreadId) (x y : Loc) :
     threadExpr (GF := GF) i [] hl(v(&main) #x #y) ⊢ x ↦ some v0 -∗ y ↦ some v7 -∗
       thActive i -∗ thKids i ∅ -∗ thCarriers i ∅ -∗
@@ -251,13 +246,11 @@ def gMain (x y : Loc) : TrSpec Exp State GF :=
   ◇ₛ cdQSpec x y ∧ₛ ◇ₛ pointsToSpec x v2 ∧ₛ pointsToSpec x v0 ∧ₛ pointsToSpec y v7 ∧ₛ
     TrSpec.true
 
-@[lantana_alias cert_discharge.G_main_impl]
 theorem gMain_external_subset (x y : Loc) : (gMain (GF := GF) x y).external ⊆ rMain x y :=
   fun _ ⟨h₁, h₂, _⟩ => ⟨h₁, h₂⟩
 
 variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
-@[lantana_alias cert_discharge.guar_Φ_P]
 theorem guar_mainRes (x y : Loc) (i : ThreadId) (μ : Measure) :
     ⊢@{IProp GF} mainRes x y i μ ⊨ₜ gMain x y := by
   unfold mainRes gMain
@@ -292,7 +285,6 @@ theorem heap0_pointsTo {GF : BundledGFunctors} [HeapStateGS GF] :
 
 /-- In every fair behavior from the initial configuration, eventually `x` holds `1` while `y`
 holds `7` from then on and `x` later holds `2`, and eventually `x` holds `2`. -/
-@[lantana_alias cert_discharge_adequacy]
 theorem adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     rMain x0 y0 τ := by
@@ -326,7 +318,6 @@ theorem adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
 
 /-- Safety: in every fair behavior from the initial configuration, no thread is ever
 stuck, and once the main thread has returned, its value is `()`. -/
-@[lantana_alias cert_discharge_safety_adequacy]
 theorem safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     safetyIris 0 (fun _ v => v = hl_val(#())) τ := by
@@ -356,7 +347,6 @@ theorem safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
   iexact Hwp
 
 /-- Liveness and safety together, over the same fair behaviors. -/
-@[lantana_alias cert_discharge_liveness_safety]
 theorem liveness_safety (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     rMain x0 y0 τ ∧ safetyIris 0 (fun _ v => v = hl_val(#())) τ :=

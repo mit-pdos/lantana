@@ -39,7 +39,6 @@ open Iris.ProgramLogic.EvContext (fill)
 
 /-- The ghost state of the program logic: the temporal layer, the state interpretation, and the
 postcondition of forked threads. -/
-@[lantana_alias lantanaGS]
 class LantanaGS (Expr : Type) (State : Type) (Obs Val : outParam Type) (GF : BundledGFunctors)
     [Language Expr State Obs Val] [Crash Expr State Obs Val]
     extends TemporalGS Expr State GF, StateInterp Expr State GF where
@@ -57,7 +56,6 @@ variable [Crash Expr State Obs Val] [L : LantanaGS Expr State Obs Val GF]
 /-- One step of `lWP` for thread `i` running `fill K e₁`, in phases (`docs/program-logic.md`, §2),
 the progress round at the move of the step under the declared assumptions; `ν e₂ len efs` holds
 after a step to `e₂` that forks the threads `efs` from the id `len`. -/
-@[lantana_alias lwp_step]
 def lwp.step (s : Stuckness) (i : ThreadId) (E : CoPset) (e₁ : Expr)
     (ν : Expr → Nat → List Expr → IProp GF) : IProp GF :=
   iprop(∀ (K : Ectx) (h : List (HistEntry Expr State)) (n : Nat) (σ₁ : State)
@@ -77,7 +75,6 @@ def lwp.step (s : Stuckness) (i : ThreadId) (E : CoPset) (e₁ : Expr)
               (tp.set i (fill K e₂) ++ efs) ∗
             ν e₂ tp.length efs)))
 
-@[lantana_alias lwp_step_mono]
 theorem lwp.step_mono {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Expr}
     {ν₁ ν₂ : Expr → Nat → List Expr → IProp GF} :
     (∀ e₂ len efs, ν₁ e₂ len efs -∗ ν₂ e₂ len efs) ⊢
@@ -117,13 +114,11 @@ theorem lwp.step_ne {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Expr} {n
     sep_ne.ne .rfl (h e₂ tp.length efs)
 
 /-- The postcondition of a forked thread `j` with postcondition `Φ`: it has terminated. -/
-@[lantana_alias lift_term]
 def lwp.liftTerm (j : ThreadId) (Φ : ThreadId → Val → IProp GF) : Val → IProp GF :=
   fun v => iprop(Th.done j ∗ Φ j v)
 
 /-- One unfolding of `lWP`: the postcondition of a value, or one step after which the thread and
 the forked threads continue. -/
-@[lantana_alias lwp_pre]
 def lwp.pre (s : Stuckness)
     (wp : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF)
     (i : ThreadId) (E : CoPset) (e₁ : Expr) (Φ : Val → IProp GF) : IProp GF :=
@@ -134,7 +129,6 @@ def lwp.pre (s : Stuckness)
       iprop(wp i E e₂ Φ ∗
         [∗list] j ↦ ef ∈ efs, wp (len + j) ⊤ ef (lwp.liftTerm (len + j) L.forkPost))
 
-@[lantana_alias lwp_pre_mono]
 theorem lwp.pre_mono {s : Stuckness}
     {X Y : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF} :
     □ (∀ i E e Φ, X i E e Φ -∗ Y i E e Φ) ⊢
@@ -164,12 +158,10 @@ local instance (priority := low) : OFE ThreadId := OFE.ofDiscrete _
 abbrev Args := ThreadId × CoPset × Expr × (Val → IProp GF)
 
 /-- `lwp.pre` on the uncurried arguments. -/
-@[lantana_alias lwp_pre']
 abbrev pre' (s : Stuckness) (X : Args (Expr := Expr) (Val := Val) (GF := GF) → IProp GF) :
     Args (Expr := Expr) (Val := Val) (GF := GF) → IProp GF
   | (i, E, e, Φ) => lwp.pre s (fun i E e Φ => X (i, E, e, Φ)) i E e Φ
 
-@[lantana_alias lwp_pre_mono']
 instance pre'_mono (s : Stuckness) :
     BIMonoPred (pre' (Expr := Expr) (Val := Val) (GF := GF) s) where
   mono_pred := by
@@ -191,7 +183,6 @@ instance pre'_mono (s : Stuckness) :
         ⟨.rfl, .rfl, .rfl, hΦ⟩⟩
 
 /-- `lWP` as the least fixpoint. -/
-@[lantana_alias lwp_fix]
 def lfp (s : Stuckness) (i : ThreadId) (E : CoPset) (e : Expr) (Φ : Val → IProp GF) : IProp GF :=
   bi_least_fixpoint (pre' s) (i, E, e, Φ)
 
@@ -254,13 +245,11 @@ instance instLwp : Lwp (IProp GF) Expr Val Stuckness ThreadId where
 
 /-! ## The defining equations and induction -/
 
-@[lantana_alias lwp_unfold]
 theorem lwp_unfold {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr} {Φ : Val → IProp GF} :
     lWP e @ s; i; E {{ Φ }} ⊣⊢ lwp.pre s (Lwp.lwp (PROP := IProp GF) s) i E e Φ :=
   lwp.Internal.lfp_unfold
 
 /-- Induction on `lWP`, with the fixpoint available in the hypothesis. -/
-@[lantana_alias lwp_ind_strong]
 theorem lwp_ind_strong (s : Stuckness)
     (Ψ : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF) :
     □ (∀ i e E Φ,
@@ -269,7 +258,6 @@ theorem lwp_ind_strong (s : Stuckness)
   lwp.Internal.lfp_ind_strong s Ψ
 
 /-- Induction on `lWP`. -/
-@[lantana_alias lwp_ind]
 theorem lwp_ind (s : Stuckness) (Ψ : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF) :
     □ (∀ i e E Φ, lwp.pre s Ψ i E e Φ -∗ Ψ i E e Φ)
       ⊢ ∀ i e E Φ, lWP e @ s; i; E {{ Φ }} -∗ Ψ i E e Φ := by
@@ -282,20 +270,9 @@ theorem lwp_ind (s : Stuckness) (Ψ : ThreadId → CoPset → Expr → (Val → 
   icases H with ⟨H, -⟩
   iexact H
 
-@[lantana_alias lwp_ne]
 instance lwp_ne {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr} :
     OFE.NonExpansive (Lwp.lwp (PROP := IProp GF) (Val := Val) s i E e) :=
   lwp.Internal.lfp_ne
-
-#lantana_ignore lwp_proper "Subsumed by the `NonExpansive` instance `lwp_ne`."
-#lantana_ignore lwp_fix_ne "`lwp` is not sealed: `lwp_ne`."
-#lantana_ignore lwp_fix_proper "`lwp` is not sealed: `lwp_ne`."
-#lantana_ignore lwp_fix_unfold "`lwp` is not sealed: `lwp_unfold`."
-#lantana_ignore lwp_fix_unfold_fix "`lwp` is not sealed: `lwp_unfold`."
-#lantana_ignore lwp_unfold_fix "`lwp` is not sealed: `lwp_unfold`."
-#lantana_ignore lwp_pre_lwp_pre' "`lwp` is not sealed: `pre'` is an `abbrev`."
-#lantana_ignore lwp_step_ne "`lwp.step_ne`, a dist lemma (no `Proper`)."
-#lantana_ignore lwp_step_proper "`lwp.step_ne`, a dist lemma (no `Proper`)."
 
 /-! ## Structural rules -/
 
@@ -303,7 +280,6 @@ section Rules
 variable {s s₁ s₂ : Stuckness} {i : ThreadId} {E E₁ E₂ : CoPset} {e : Expr}
   {Φ Ψ : Val → IProp GF} {P : IProp GF}
 
-@[lantana_alias fupd_lwp]
 theorem fupd_lwp : (|={E}=> lWP e @ s; i; E {{ Φ }}) ⊢ lWP e @ s; i; E {{ Φ }} := by
   simp only [(lwp_unfold (e := e)).to_eq, lwp.pre]
   iintro H
@@ -317,7 +293,6 @@ theorem fupd_lwp : (|={E}=> lWP e @ s; i; E {{ Φ }}) ⊢ lWP e @ s; i; E {{ Φ 
     imod H
     iapply H $$ %K %h %n %σ₁ %tp %hK %hi Hσ
 
-@[lantana_alias sfmupd_lwp]
 theorem mupd_lwp : (|={E}=>m lWP e @ s; i; E {{ Φ }}) ⊢ lWP e @ s; i; E {{ Φ }} := by
   simp only [(lwp_unfold (e := e)).to_eq, lwp.pre]
   iintro H
@@ -335,11 +310,9 @@ theorem mupd_lwp : (|={E}=>m lWP e @ s; i; E {{ Φ }}) ⊢ lWP e @ s; i; E {{ Φ
     imod H with ⟨Hσ, H⟩
     iapply H $$ %K %h %n %σ₁ %tp %hK %hi Hσ
 
-@[lantana_alias lwp_value_sfmupd']
 theorem lwp_value_mupd' {v : Val} : lWP (v : Expr) @ s; i; E {{ Φ }} ⊣⊢ |={E}=>m Φ v := by
   simp [(lwp_unfold (e := (v : Expr))).to_eq, lwp.pre]
 
-@[lantana_alias lwp_strong_mono_sfmupd]
 theorem lwp_strong_mono_mupd (hs : s₁ ≤ s₂) (hE : E₁ ⊆ E₂) :
     lWP e @ s₁; i; E₁ {{ Φ }} ⊢ (∀ v, Φ v ={E₂}=∗m Ψ v) -∗ lWP e @ s₂; i; E₂ {{ Ψ }} := by
   iintro H HΦ
@@ -383,7 +356,6 @@ theorem lwp_strong_mono_mupd (hs : s₁ ≤ s₂) (hE : E₁ ⊆ E₂) :
       iintro %v Hv
       iapply mupd_intro $$ Hv
 
-@[lantana_alias lwp_strong_mono]
 theorem lwp_strong_mono (hs : s₁ ≤ s₂) (hE : E₁ ⊆ E₂) :
     lWP e @ s₁; i; E₁ {{ Φ }} ⊢ (∀ v, Φ v ={E₂}=∗ Ψ v) -∗ lWP e @ s₂; i; E₂ {{ Ψ }} := by
   iintro H HΦ
@@ -392,7 +364,6 @@ theorem lwp_strong_mono (hs : s₁ ≤ s₂) (hE : E₁ ⊆ E₂) :
   iapply fupd_mupd
   iapply HΦ $$ Hv
 
-@[lantana_alias lwp_sfmupd]
 theorem lwp_mupd : lWP e @ s; i; E {{ v, |={E}=>m Φ v }} ⊢ lWP e @ s; i; E {{ Φ }} := by
   iintro H
   iapply lwp_strong_mono_mupd (Std.IsPreorder.le_refl _) Std.LawfulSet.subset_refl $$ H
@@ -403,17 +374,14 @@ theorem lwp_value_mupd_of_toVal {v : Val} (he : toVal e = some v) :
     lWP e @ s; i; E {{ Φ }} ⊣⊢ |={E}=>m Φ v := by
   simp [(lwp_unfold (e := e)).to_eq, lwp.pre, he]
 
-@[lantana_alias lwp_value_sfmupd]
 theorem lwp_value_mupd {v : Val} [h : Language.IntoVal e v] :
     lWP e @ s; i; E {{ Φ }} ⊣⊢ |={E}=>m Φ v := by
   obtain ⟨rfl⟩ := h
   exact lwp_value_mupd'
 
-@[lantana_alias lwp_value']
 theorem lwp_value' {v : Val} : Φ v ⊢ lWP (v : Expr) @ s; i; E {{ Φ }} :=
   mupd_intro.trans lwp_value_mupd'.mpr
 
-@[lantana_alias lwp_value]
 theorem lwp_value {v : Val} [Language.IntoVal e v] : Φ v ⊢ lWP e @ s; i; E {{ Φ }} :=
   mupd_intro.trans lwp_value_mupd.mpr
 
@@ -437,7 +405,6 @@ private theorem lwp_atomic_value {e₂ : Expr} {v₂ : Val} (he₂ : toVal e₂ 
   iapply (lwp_value_mupd_of_toVal he₂).mpr
   iapply mupd_intro $$ HΦ
 
-@[lantana_alias lwp_atomic_sfmupd]
 theorem lwp_atomic_mupd [hatom : Language.Atomic ↑s e] :
     (|={E₁,E₂}=>m lWP e @ s; i; E₂ {{ v, |={E₂,E₁}=>m Φ v }}) ⊢ lWP e @ s; i; E₁ {{ Φ }} := by
   simp only [(lwp_unfold (e := e)).to_eq, lwp.pre]
@@ -486,7 +453,6 @@ theorem lwp_atomic_mupd [hatom : Language.Atomic ↑s e] :
       obtain ⟨v₂, he₂⟩ := Option.isSome_iff_exists.mp hat
       iapply lwp_atomic_value he₂ $$ H Hσ Hefs
 
-@[lantana_alias lwp_bind]
 theorem lwp_bind (K : Ectx) [hK : Language.Context (fill (Expr := Expr) K)] :
     lWP e @ s; i; E {{ v, lWP (fill K ((v : Val) : Expr)) @ s; i; E {{ Φ }} }} ⊢
       lWP (fill K e) @ s; i; E {{ Φ }} := by
@@ -539,7 +505,6 @@ theorem lwp_bind (K : Ectx) [hK : Language.Context (fill (Expr := Expr) K)] :
   · iintro %v Hv
     iexact Hv
 
-@[lantana_alias lwp_bind_step]
 theorem lwp_bind_step (K : Ectx) [Language.Context (fill (Expr := Expr) K)] :
     lWP e @ s; i; E {{ v, |={E}=>m lWP (fill K ((v : Val) : Expr)) @ s; i; E {{ Φ }} }} ⊢
       lWP (fill K e) @ s; i; E {{ Φ }} := by
@@ -550,7 +515,6 @@ theorem lwp_bind_step (K : Ectx) [Language.Context (fill (Expr := Expr) K)] :
   imodintro
   iapply mupd_lwp $$ Hv
 
-@[lantana_alias lwp_bind_sfmupd]
 theorem lwp_bind_mupd (K : Ectx) [Language.Context (fill (Expr := Expr) K)] :
     (|={E}=>m lWP e @ s; i; E {{ v, |={E}=>m lWP (fill K ((v : Val) : Expr)) @ s; i; E {{ Φ }} }}) ⊢
       |={E}=>m lWP (fill K e) @ s; i; E {{ Φ }} := by
@@ -559,7 +523,6 @@ theorem lwp_bind_mupd (K : Ectx) [Language.Context (fill (Expr := Expr) K)] :
   imodintro
   iapply lwp_bind_step K $$ H
 
-@[lantana_alias sfmupd_lwp_sfmupd]
 theorem mupd_lwp_mupd :
     (|={E}=>m lWP e @ s; i; E {{ v, |={E}=>m Φ v }}) ⊢ |={E}=>m lWP e @ s; i; E {{ Φ }} := by
   iintro H
@@ -569,14 +532,12 @@ theorem mupd_lwp_mupd :
 
 /-! ## Derived rules -/
 
-@[lantana_alias lwp_fupd]
 theorem lwp_fupd : lWP e @ s; i; E {{ v, |={E}=> Φ v }} ⊢ lWP e @ s; i; E {{ Φ }} := by
   iintro H
   iapply lwp_strong_mono (Std.IsPreorder.le_refl _) Std.LawfulSet.subset_refl $$ H
   iintro %v Hv
   iexact Hv
 
-@[lantana_alias lwp_atomic]
 theorem lwp_atomic [Language.Atomic ↑s e] :
     (|={E₁,E₂}=> lWP e @ s; i; E₂ {{ v, |={E₂,E₁}=> Φ v }}) ⊢ lWP e @ s; i; E₁ {{ Φ }} := by
   iintro H
@@ -589,7 +550,6 @@ theorem lwp_atomic [Language.Atomic ↑s e] :
   imodintro
   iapply fupd_mupd $$ Hv
 
-@[lantana_alias lwp_step_sfmupd]
 theorem lwp_step_mupd (_ : toVal e = none) (hE : E₂ ⊆ E₁) :
     (|={E₁,E₂}=>m |={E₂,E₁}=>m P) ∗ lWP e @ s; i; E₂ {{ v, P -∗ |={E₁}=>m Φ v }} ⊢
       lWP e @ s; i; E₁ {{ Φ }} := by
@@ -600,7 +560,6 @@ theorem lwp_step_mupd (_ : toVal e = none) (hE : E₂ ⊆ E₁) :
   imod HP
   iapply H $$ HP
 
-@[lantana_alias lwp_step_fupd]
 theorem lwp_step_fupd (_ : toVal e = none) (hE : E₂ ⊆ E₁) :
     (|={E₁,E₂}=> |={E₂,E₁}=> P) ∗ lWP e @ s; i; E₂ {{ v, P ={E₁}=∗ Φ v }} ⊢
       lWP e @ s; i; E₁ {{ Φ }} := by
@@ -611,7 +570,6 @@ theorem lwp_step_fupd (_ : toVal e = none) (hE : E₂ ⊆ E₁) :
   imod HP
   iapply H $$ HP
 
-@[lantana_alias lwp_mono]
 theorem lwp_mono (h : ∀ v, Φ v ⊢ Ψ v) : lWP e @ s; i; E {{ Φ }} ⊢ lWP e @ s; i; E {{ Ψ }} := by
   iintro H
   iapply lwp_strong_mono (Std.IsPreorder.le_refl _) Std.LawfulSet.subset_refl $$ H
@@ -619,28 +577,21 @@ theorem lwp_mono (h : ∀ v, Φ v ⊢ Ψ v) : lWP e @ s; i; E {{ Φ }} ⊢ lWP e
   imodintro
   iapply h $$ Hv
 
-#lantana_ignore lwp_mono' "No `Proper` typeclass in Lean: `lwp_mono`."
-#lantana_ignore lwp_flip_mono' "No `Proper` typeclass in Lean: `lwp_mono`."
-
-@[lantana_alias lwp_stuck_mono, lantana_alias lwp_stuckness_mono]
 theorem lwp_stuck_mono (hs : s₁ ≤ s₂) : lWP e @ s₁; i; E {{ Φ }} ⊢ lWP e @ s₂; i; E {{ Φ }} := by
   iintro H
   iapply lwp_strong_mono hs Std.LawfulSet.subset_refl $$ H
   iintro %v Hv
   iexact Hv
 
-@[lantana_alias lwp_stuck_weaken]
 theorem lwp_stuck_weaken : lWP e @ s; i; E {{ Φ }} ⊢ lWP e @ i; E ?{{ Φ }} :=
   lwp_stuck_mono (by cases s <;> simp [LE.le])
 
-@[lantana_alias lwp_mask_mono]
 theorem lwp_mask_mono (hE : E₁ ⊆ E₂) : lWP e @ s; i; E₁ {{ Φ }} ⊢ lWP e @ s; i; E₂ {{ Φ }} := by
   iintro H
   iapply lwp_strong_mono (Std.IsPreorder.le_refl _) hE $$ H
   iintro %v Hv
   iexact Hv
 
-@[lantana_alias lwp_frame_l]
 theorem lwp_frame_left {R : IProp GF} :
     R ∗ lWP e @ s; i; E {{ Φ }} ⊢ lWP e @ s; i; E {{ v, R ∗ Φ v }} := by
   iintro ⟨HR, H⟩
@@ -648,7 +599,6 @@ theorem lwp_frame_left {R : IProp GF} :
   iintro %v Hv
   iframe
 
-@[lantana_alias lwp_frame_r]
 theorem lwp_frame_right {R : IProp GF} :
     lWP e @ s; i; E {{ Φ }} ∗ R ⊢ lWP e @ s; i; E {{ v, Φ v ∗ R }} := by
   iintro ⟨H, HR⟩
@@ -656,7 +606,6 @@ theorem lwp_frame_right {R : IProp GF} :
   iintro %v Hv
   iframe
 
-@[lantana_alias lwp_frame_step_l]
 theorem lwp_frame_step_left {R : IProp GF} (he : toVal e = none) (hE : E₂ ⊆ E₁) :
     (|={E₁,E₂}=> |={E₂,E₁}=> R) ∗ lWP e @ s; i; E₂ {{ Φ }} ⊢
       lWP e @ s; i; E₁ {{ v, R ∗ Φ v }} := by
@@ -671,7 +620,6 @@ theorem lwp_frame_step_left {R : IProp GF} (he : toVal e = none) (hE : E₂ ⊆ 
   imodintro
   iframe
 
-@[lantana_alias lwp_frame_step_r]
 theorem lwp_frame_step_right {R : IProp GF} (he : toVal e = none) (hE : E₂ ⊆ E₁) :
     lWP e @ s; i; E₂ {{ Φ }} ∗ (|={E₁,E₂}=> |={E₂,E₁}=> R) ⊢
       lWP e @ s; i; E₁ {{ v, Φ v ∗ R }} := by
@@ -680,21 +628,18 @@ theorem lwp_frame_step_right {R : IProp GF} (he : toVal e = none) (hE : E₂ ⊆
   iapply lwp_frame_step_left he hE
   iframe
 
-@[lantana_alias lwp_frame_step_l']
 theorem lwp_frame_step_left' {R : IProp GF} (he : toVal e = none) :
     R ∗ lWP e @ s; i; E {{ Φ }} ⊢ lWP e @ s; i; E {{ v, R ∗ Φ v }} := by
   iintro ⟨HR, H⟩
   iapply lwp_frame_step_left he Std.LawfulSet.subset_refl
   iframe
 
-@[lantana_alias lwp_frame_step_r']
 theorem lwp_frame_step_right' {R : IProp GF} (he : toVal e = none) :
     lWP e @ s; i; E {{ Φ }} ∗ R ⊢ lWP e @ s; i; E {{ v, Φ v ∗ R }} := by
   iintro ⟨H, HR⟩
   iapply lwp_frame_step_right he Std.LawfulSet.subset_refl
   iframe
 
-@[lantana_alias lwp_wand]
 theorem lwp_wand : lWP e @ s; i; E {{ Φ }} ⊢ (∀ v, Φ v -∗ Ψ v) -∗ lWP e @ s; i; E {{ Ψ }} := by
   iintro H HΦ
   iapply lwp_strong_mono (Std.IsPreorder.le_refl _) Std.LawfulSet.subset_refl $$ H
@@ -702,17 +647,14 @@ theorem lwp_wand : lWP e @ s; i; E {{ Φ }} ⊢ (∀ v, Φ v -∗ Ψ v) -∗ lWP
   imodintro
   iapply HΦ $$ Hv
 
-@[lantana_alias lwp_wand_l]
 theorem lwp_wand_left : (∀ v, Φ v -∗ Ψ v) ∗ lWP e @ s; i; E {{ Φ }} ⊢ lWP e @ s; i; E {{ Ψ }} := by
   iintro ⟨HΦ, H⟩
   iapply lwp_wand $$ H HΦ
 
-@[lantana_alias lwp_wand_r]
 theorem lwp_wand_right : lWP e @ s; i; E {{ Φ }} ∗ (∀ v, Φ v -∗ Ψ v) ⊢ lWP e @ s; i; E {{ Ψ }} := by
   iintro ⟨H, HΦ⟩
   iapply lwp_wand $$ H HΦ
 
-@[lantana_alias lwp_frame_wand]
 theorem lwp_frame_wand {R : IProp GF} :
     R ⊢ lWP e @ s; i; E {{ v, R -∗ Φ v }} -∗ lWP e @ s; i; E {{ Φ }} := by
   iintro HR H
@@ -723,17 +665,14 @@ theorem lwp_frame_wand {R : IProp GF} :
 /-! ## Later credits -/
 
 /-- Spending one transfinite later credit strips a later in front of `lWP`. -/
-@[lantana_alias lwp_lc_later_ord]
 theorem lwp_credit_later : £ₒ 1 ⊢ ▷ lWP e @ s; i; E {{ Φ }} -∗ lWP e @ s; i; E {{ Φ }} := by
   iintro Hc H
   iapply fupd_lwp
   iapply lc_fupd_elim_later_ord $$ Hc H
 
-@[lantana_alias lwp_lc_later]
 theorem lwp_credit_later_nat : £ₙ 1 ⊢ ▷ lWP e @ s; i; E {{ Φ }} -∗ lWP e @ s; i; E {{ Φ }} :=
   lwp_credit_later
 
-@[lantana_alias lwp_lc_laterN]
 theorem lwp_credit_laterN (n : Nat) :
     £ₙ n ⊢ ▷^[n] lWP e @ s; i; E {{ Φ }} -∗ lWP e @ s; i; E {{ Φ }} := by
   iintro Hc H
@@ -750,22 +689,18 @@ section ProofMode
 variable {s : Stuckness} {i : ThreadId} {E E₁ E₂ : CoPset} {e : Expr}
   {Φ Ψ : Val → IProp GF} {P R : IProp GF}
 
-@[lantana_alias frame_lwp]
 instance frameLwp {p : Bool} [H : ∀ v, FrameInstantiateExistDisabled p R (Φ v) (Ψ v)] :
     Frame p R (lWP e @ s; i; E {{ Φ }}) (lWP e @ s; i; E {{ Ψ }}) where
   frame := lwp_frame_left.trans (lwp_mono fun v => (H v).frame_instantiatiate_exist_disabled.frame)
 
-@[lantana_alias is_except_0_lwp]
 instance isExcept0Lwp : IsExcept0 (lWP e @ s; i; E {{ Φ }}) where
   is_except0 := (except0_mono fupd_intro).trans (BIFUpdate.except0.trans fupd_lwp)
 
-@[lantana_alias elim_modal_fupd_lwp]
 instance (priority := default + 10) elimModalFupdLwp {p io} :
     ElimModal True p io false iprop(|={E}=> P) P (lWP e @ s; i; E {{ Φ }})
       (lWP e @ s; i; E {{ Φ }}) where
   elim_modal _ := (sep_mono_left intuitionisticallyIf_elim).trans (fupd_wand_right.trans fupd_lwp)
 
-@[lantana_alias elim_modal_bupd_lwp]
 instance elimModalBupdLwp {p io} :
     ElimModal True p io false iprop(|==> P) P (lWP e @ s; i; E {{ Φ }})
       (lWP e @ s; i; E {{ Φ }}) where
@@ -773,7 +708,6 @@ instance elimModalBupdLwp {p io} :
     (BIUpdateFUpdate.fupd_of_bupd (E := E)))).trans
       ((elimModalFupdLwp (p := p) (io := io)).elim_modal trivial)
 
-@[lantana_alias elim_modal_sfmupd_lwp]
 instance (priority := default + 10) elimModalMupdLwp {p io} :
     ElimModal True p io false (|={E}=>m P) P (lWP e @ s; i; E {{ Φ }})
       (lWP e @ s; i; E {{ Φ }}) where
@@ -781,21 +715,18 @@ instance (priority := default + 10) elimModalMupdLwp {p io} :
     mupd_frame_right.trans <| (mupd_mono wand_elim_right).trans mupd_lwp
 
 /-- The error message for a non-mask-changing update at a mask other than the goal's. -/
-@[lantana_alias elim_modal_fupd_lwp_wrong_mask]
 instance (priority := low) elimModalFupdLwp_wrongMask {p io} :
     ElimModal (PMError "Goal and eliminated modality must have the same mask.
 Use `iapply fupd_lwp; imod (fupd_mask_subseteq E₂)` to adjust the mask of your goal to `E₂`")
       p io false iprop(|={E₂}=> P) iprop(False) (lWP e @ s; i; E₁ {{ Φ }}) iprop(False) where
   elim_modal := nofun
 
-@[lantana_alias elim_modal_fupd_lwp_atomic]
 instance elimModalFupdLwpAtomic {p io} :
     ElimModal (Language.Atomic ↑s e) p io false iprop(|={E₁,E₂}=> P) P
       (lWP e @ s; i; E₁ {{ Φ }}) (lWP e @ s; i; E₂ {{ v, |={E₂,E₁}=> Φ v }}) where
   elim_modal _ := (sep_mono_left intuitionisticallyIf_elim).trans
     (fupd_wand_right.trans lwp_atomic)
 
-@[lantana_alias elim_modal_sfmupd_lwp_atomic]
 instance elimModalMupdLwpAtomic {p io} :
     ElimModal (Language.Atomic ↑s e) p io false (|={E₁,E₂}=>m P) P
       (lWP e @ s; i; E₁ {{ Φ }}) (lWP e @ s; i; E₂ {{ v, |={E₂,E₁}=>m Φ v }}) where
@@ -803,22 +734,18 @@ instance elimModalMupdLwpAtomic {p io} :
     mupd_frame_right.trans <| (mupd_mono wand_elim_right).trans lwp_atomic_mupd
 
 /-- Error message for a mask-changing update in front of a non-atomic expression. -/
-@[lantana_alias elim_modal_fupd_lwp_atomic_wrong_mask]
 instance (priority := low) elimModalFupdLwpAtomic_wrongMask {E₂' : CoPset} {p io} :
     ElimModal (PMError "Goal and eliminated modality must have the same mask.
 Use `imod (fupd_mask_subseteq E₂)` to adjust the mask of your goal to `E₂`")
       p io false iprop(|={E₂,E₂'}=> P) iprop(False) (lWP e @ s; i; E₁ {{ Φ }}) iprop(False) where
   elim_modal := nofun
 
-@[lantana_alias add_modal_fupd_lwp]
 instance addModalFupdLwp : AddModal iprop(|={E}=> P) P (lWP e @ s; i; E {{ Φ }}) where
   add_modal := fupd_wand_right.trans fupd_lwp
 
-@[lantana_alias add_modal_sfmupd_lwp]
 instance addModalMupdLwp : AddModal (|={E}=>m P) P (lWP e @ s; i; E {{ Φ }}) where
   add_modal := mupd_frame_right.trans <| (mupd_mono wand_elim_right).trans mupd_lwp
 
-@[lantana_alias elim_acc_lwp_atomic]
 instance (priority := low) elimAcc_lwp_atomic {X : Type} (α β : X → IProp GF)
     (γ : X → Option (IProp GF)) :
     ElimAcc (Language.Atomic ↑s e) (fupd E₁ E₂) (fupd E₂ E₁) α β γ
@@ -837,7 +764,6 @@ instance (priority := low) elimAcc_lwp_atomic {X : Type} (α β : X → IProp GF
       | none => iexact HΦ
       | some P => iapply HΦ $$ Hclose
 
-@[lantana_alias elim_acc_lwp_atomic_sfmupd]
 instance (priority := low) elimAcc_lwp_atomic_mupd {X : Type} (α β : X → IProp GF)
     (γ : X → Option (IProp GF)) :
     ElimAcc (Language.Atomic ↑s e) (mupd (Expr := Expr) (State := State) E₁ E₂)
@@ -857,7 +783,6 @@ instance (priority := low) elimAcc_lwp_atomic_mupd {X : Type} (α β : X → IPr
       | none => iexact HΦ
       | some P => iapply HΦ $$ Hclose
 
-@[lantana_alias elim_acc_lwp_nonatomic]
 instance elimAcc_lwp_nonatomic {X : Type} (α β : X → IProp GF) (γ : X → Option (IProp GF)) :
     ElimAcc True (fupd E E) (fupd E E) α β γ (lWP e @ s; i; E {{ Φ }})
       (fun x => lWP e @ s; i; E {{ v, |={E}=> β x ∗ (γ x -∗? Φ v) }}) where
@@ -875,7 +800,6 @@ instance elimAcc_lwp_nonatomic {X : Type} (α β : X → IProp GF) (γ : X → O
       | none => iexact HΦ
       | some P => iapply HΦ $$ Hclose
 
-@[lantana_alias elim_acc_lwp_nonatomic_sfmupd]
 instance elimAcc_lwp_nonatomic_mupd {X : Type} (α β : X → IProp GF)
     (γ : X → Option (IProp GF)) :
     ElimAcc True (mupd (Expr := Expr) (State := State) E E)

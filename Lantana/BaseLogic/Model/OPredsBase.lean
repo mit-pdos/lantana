@@ -81,53 +81,42 @@ variable {GF : BundledGFunctors} [OSatGS GF]
 
 /-- A fraction `q` of the assignment of `k`, as the user sees it: half of the ghost fraction
 (the two other quarters are the shares of the children predicates). -/
-@[lantana_alias omodel.oblP_assigned]
 def oblAssigned (k : OblId) (q : Qp) : IProp GF :=
   iprop(OSat.elem k ∗ OSat.assigned k q.half)
 
-@[lantana_alias omodel.oblP_discharged]
 def oblDischarged (k : OblId) : IProp GF :=
   iprop(OSat.elem k ∗ OSat.discharged k)
 
 /-- Fuel of `k` as a model fuel. -/
-@[lantana_alias omodel.oblP_fuel_val]
 def oblFuelVal (k : OblId) (α : Fuel) : IProp GF :=
   iprop(OSat.elem k ∗ OSat.fuel k α)
 
-@[lantana_alias omodel.oblP_fuel]
 def oblFuel (k : OblId) (ℓ : Layer) (μ : Measure) : IProp GF :=
   oblFuelVal k (modelFuel ℓ μ)
 
 /-- The children-share of the assignment of `k` (a quarter). -/
-@[lantana_alias omodel.oblP_share]
 def oblShare (k : OblId) : IProp GF :=
   iprop(OSat.elem k ∗ OSat.assigned k (Qp.half (Qp.half 1)))
 
-@[lantana_alias omodel.oblP_inv]
 def oblInv [InvGS GF] (N : Namespace) (k : OblId) (P R : IProp GF) : IProp GF :=
   iprop(OSat.elem k ∗ OSat.oinv N k (Qp.half (Qp.half 1)) P R)
 
-@[lantana_alias omodel.witP_bound_val]
 def witBoundVal [OWitGS GF] (k : OblId) (α : Fuel) : IProp GF :=
   iprop(OSat.elem k ∗ OWit.bound k α)
 
-@[lantana_alias omodel.witP_cred]
 def witCred [OWitGS GF] (k : OblId) (a : Fuel) : IProp GF :=
   iprop(OSat.elem k ∗ OWit.cred k a)
 
 /-- The witness of `k` is at layer `ℓ`: its bound and its fuel bound are measures at `ℓ`. -/
-@[lantana_alias omodel.witP_layer]
 def witLayer [OWitGS GF] (k : OblId) (ℓ : Layer) : IProp GF :=
   iprop((∃ μ : Measure, witBoundVal k (fairMeasureUb (Measure.rep ℓ μ))) ∗
     ∃ μ : Measure, OSat.bound k (Measure.rep ℓ μ))
 
 /-- Fuels of other obligations scaled by `α` (Rocq `collect_fuels`). -/
-@[lantana_alias omodel.collect_fuels]
 def collectFuels (α : Fuel) (F : OblMap (Layer × Measure)) : IProp GF :=
   iprop([∗map] s ↦ lm ∈ F, oblFuelVal s (modelFuel lm.1 lm.2 ×ⱼ α))
 
 /-- The witness-induction package (Rocq `wit_fuels`). -/
-@[lantana_alias omodel.wit_fuels]
 def witFuels [OWitGS GF] (k : OblId) (ℓ : Layer) (α : Fuel) (F : OblMap (Layer × Measure)) :
     IProp GF :=
   iprop(∃ μ : Measure, ⌜α ≤ fairMeasureUb (Measure.rep ℓ μ)⌝ ∗ witBoundVal k α ∗
@@ -234,14 +223,12 @@ instance oblAssigned_asFractional (k : OblId) (q : Qp) {ioΦ ioq : InOut} :
 
 /-! ## Pure and ghost rules (Rocq `opreds.v` §14.2) -/
 
-@[lantana_alias omodel.oblP_assigned_discharged_false]
 theorem oblAssigned_discharged_false (k : OblId) (q : Qp) :
     oblAssigned (GF := GF) k q ⊢ oblDischarged k -∗ False := by
   unfold oblAssigned oblDischarged
   iintro ⟨-, Ha⟩ ⟨-, Hd⟩
   iapply OSat.assigned_discharged_false k q.half $$ [$Ha $Hd]
 
-@[lantana_alias omodel.oblP_fuel_mon_gen]
 theorem oblFuel_mono_gen (k : OblId) {ℓ₁ ℓ₂ : Layer} {μ₁ μ₂ : Measure}
     (hℓ : ℓ₁ ≤ ℓ₂)
     (h : Measure.rep ℓ₁ μ₁ ≤ Measure.rep ℓ₂ μ₂) :
@@ -253,7 +240,6 @@ theorem oblFuel_mono_gen (k : OblId) {ℓ₁ ℓ₂ : Layer} {μ₁ μ₂ : Meas
   iframe Hf
   iexact He
 
-@[lantana_alias omodel.oblP_fuel_add]
 theorem oblFuel_add (k : OblId) (ℓ : Layer) (μ₁ μ₂ : Measure) :
     oblFuel (GF := GF) k ℓ (μ₁ + μ₂) ⊣⊢
       oblFuel k ℓ μ₁ ∗ oblFuel k ℓ μ₂ := by
@@ -270,7 +256,6 @@ theorem oblFuel_add (k : OblId) (ℓ : Layer) (μ₁ μ₂ : Measure) :
     iframe H₁ H₂
     iexact He
 
-@[lantana_alias omodel.oblP_fuel_extend]
 theorem oblFuel_extend (k : OblId) {ℓ₁ ℓ₂ : Layer} (h : ℓ₁ < ℓ₂) (μ : Measure) :
     oblFuel (GF := GF) k ℓ₂ 1 ⊢ |==> oblFuel k ℓ₁ μ := by
   unfold oblFuel oblFuelVal
@@ -280,7 +265,6 @@ theorem oblFuel_extend (k : OblId) {ℓ₁ ℓ₂ : Layer} (h : ℓ₁ < ℓ₂)
   iframe Hf
   iexact He
 
-@[lantana_alias omodel.witP_cred_mon]
 theorem witCred_mono [OWitGS GF] (k : OblId) {a₀ a₁ : Fuel} (h : a₀ ≤ a₁) :
     witCred (GF := GF) k a₁ ⊢ |==> witCred k a₀ := by
   unfold witCred
@@ -290,7 +274,6 @@ theorem witCred_mono [OWitGS GF] (k : OblId) {a₀ a₁ : Fuel} (h : a₀ ≤ a�
   iframe Hc
   iexact He
 
-@[lantana_alias omodel.witP_cred_split]
 theorem witCred_split [OWitGS GF] (k : OblId) (a₀ a₁ : Fuel) :
     witCred (GF := GF) k (a₀ +ₕ a₁) ⊣⊢ witCred k a₀ ∗ witCred k a₁ := by
   unfold witCred
@@ -306,7 +289,6 @@ theorem witCred_split [OWitGS GF] (k : OblId) (a₀ a₁ : Fuel) :
     iframe H₁ H₂
     iexact He
 
-@[lantana_alias omodel.witP_layer_oblG_bound]
 theorem witLayer_bound [OWitGS GF] (k : OblId) (ℓ : Layer) :
     witLayer (GF := GF) k ℓ ⊢ ∃ μ : Measure, OSat.bound k (Measure.rep ℓ μ) := by
   unfold witLayer
@@ -355,7 +337,6 @@ theorem collectFuels_decr {α₀ α : Fuel} (F : OblMap (Layer × Measure)) (h :
       iexact He'
   exact bigSepM_mapForall2_bupd (mapForall2_refl (fun _ _ => rfl) F) hpt
 
-@[lantana_alias omodel.wit_fuels_init]
 theorem witFuels_init [OWitGS GF] (k : OblId) (ℓ : Layer) :
     witLayer (GF := GF) k ℓ ⊢ ∃ α : Fuel, witFuels k ℓ α ∅ := by
   unfold witLayer witFuels collectFuels
@@ -373,7 +354,6 @@ theorem witFuels_init [OWitGS GF] (k : OblId) (ℓ : Layer) :
   · iexists μ'
     iexact Hβ
 
-@[lantana_alias omodel.wit_fuels_witP_layer]
 theorem witFuels_layer [OWitGS GF] (k : OblId) (ℓ : Layer) (α : Fuel)
     (F : OblMap (Layer × Measure)) :
     witFuels (GF := GF) k ℓ α F ⊢ witLayer k ℓ := by
@@ -389,7 +369,6 @@ theorem witFuels_layer [OWitGS GF] (k : OblId) (ℓ : Layer) (α : Fuel)
 
 /-- Add the fuel of an obligation at a higher layer to the package (Rocq `wit_fuels_add`); an
 earlier entry for `f` is dropped. -/
-@[lantana_alias omodel.wit_fuels_add]
 theorem witFuels_add [OWitGS GF] (k : OblId) {ℓ₁ ℓ₂ : Layer} (α : Fuel)
     (F : OblMap (Layer × Measure))
     (f : OblId) (μ : Measure) (h : ℓ₁ < ℓ₂) :
@@ -408,7 +387,6 @@ theorem witFuels_add [OWitGS GF] (k : OblId) {ℓ₁ ℓ₂ : Layer} (α : Fuel)
 
 /-- Spending one credit strictly lowers the bound and releases one copy of every collected
 fuel (Rocq `wit_fuels_decr`). -/
-@[lantana_alias omodel.wit_fuels_decr]
 theorem witFuels_decr [OWitGS GF] (k : OblId) (ℓ : Layer) (α : Fuel)
     (F : OblMap (Layer × Measure)) :
     witFuels (GF := GF) k ℓ α F ⊢ witCred k 1 ==∗
@@ -438,7 +416,6 @@ theorem witFuels_decr [OWitGS GF] (k : OblId) (ℓ : Layer) (α : Fuel)
 
 /-! ### Invariants over obligations -/
 
-@[lantana_alias omodel.oblP_inv_alloc_assigned]
 theorem oblInv_alloc_assigned [InvGS GF] (E : CoPset) (N : Namespace) (k : OblId)
     (P R : IProp GF) :
     ⊢@{IProp GF} oblAssigned k (Qp.half 1) -∗ ▷ P ={E}=∗ oblInv N k P R := by
@@ -449,7 +426,6 @@ theorem oblInv_alloc_assigned [InvGS GF] (E : CoPset) (N : Namespace) (k : OblId
   iframe H
   iexact He
 
-@[lantana_alias omodel.oblP_inv_alloc_discharged]
 theorem oblInv_alloc_discharged [InvGS GF] (E : CoPset) (N : Namespace) (k : OblId)
     (P R : IProp GF) :
     ⊢@{IProp GF} oblDischarged k -∗ ▷ R ={E}=∗ oblInv N k P R := by
@@ -484,7 +460,6 @@ theorem oblVariant_eq' (k : OblId) (P R : IProp GF) :
     iright
     iframe
 
-@[lantana_alias omodel.oblP_inv_acc]
 theorem oblInv_acc [InvGS GF] (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF)
     (hN : ↑N ⊆ E) :
     oblInv N k P R ⊢@{IProp GF} |={E, E \ ↑N}=> ▷ oblVariant k P R ∗

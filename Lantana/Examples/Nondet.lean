@@ -36,7 +36,6 @@ open scoped Ordinals.Ordinal
 
 /-- `rec fn x n := if n ≤ 0 then set x else let y := init (); fork (fn y (n - 1)); wait y;
 set x`. -/
-@[lantana_alias Nondet.nest]
 def nest : Val :=
   hl_val(rec fn x n :=
     if n ≤ #0 then v(&Flag.set) x
@@ -47,7 +46,6 @@ def nest : Val :=
       v(&Flag.set) x)
 
 /-- `λ _, let n := chooseNat; let x := init (); fork (nest x n); wait x`. -/
-@[lantana_alias Nondet.nondet]
 def nondet : Val :=
   hl_val(λ _,
     let n := chooseNat();
@@ -62,7 +60,6 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Fair
 
 /-- The layer grows with the nested `wait`s: `nest x n` needs fuel at layer `n`, the witness
 layer of its flag `x`, whose obligation `k` is a child of the running thread. -/
-@[lantana_alias Nondet_nest_spec]
 theorem nest_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (x : Loc) (n : Int) (G : OblIds)
     (k : OblId) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&nest) #x #n) ∗ thKids i G ∗ thCarriers i G ∗
@@ -217,7 +214,6 @@ theorem nest_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (x : Loc) (
 
 /-- `nondet` terminates with `1`, by a thread with no fair choice; the layer of `nest` depends
 on the chosen `n`, so the caller's fuel is at layer `ω`. -/
-@[lantana_alias Nondet_nondet_spec]
 theorem nondet_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (C : List ECtxItem),
     (∀ f : Idx, (FairChoices.choice f).thread ≠ i) →
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&nondet) #()) ∗ thKids i G ∗ thCarriers i G ∗

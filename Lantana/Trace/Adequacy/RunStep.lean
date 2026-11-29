@@ -29,7 +29,6 @@ variable {Expr State Obs Val : Type} [Λ : Language Expr State Obs Val]
 /-! ## Pure facts about the run -/
 
 /-- No thread of the pool of `ρ` is stuck: each is a value or can step. -/
-@[lantana_alias adequacy_safety.not_stuck]
 def Cfg.NotStuck (ρ : Cfg Expr State) : Prop :=
   ∀ (i : ThreadId) (e : Expr), ρ.1[i]? = some e → PrimStep.NotStuck (e, ρ.2)
 
@@ -82,7 +81,6 @@ def threadRun (j : ThreadId) (e : Expr) (Ψ : ThreadId → Val → IProp GF) : I
   | none => lWP e @ j; ⊤ {{ lwp.liftTerm j Ψ }}
 
 /-- The running threads of the pool `tp` with postconditions `Ψ`. -/
-@[lantana_alias threads_run]
 def threadsRun (tp : ThreadPool Expr) (Ψ : ThreadId → Val → IProp GF) : IProp GF :=
   iprop([∗list] j ↦ e ∈ tp, threadRun j e Ψ)
 
@@ -421,7 +419,6 @@ theorem run_step_step (c : Nat) {h : List (HistEntry Expr State)} {n : Nat} {σ 
 
 /-- **One step of the run**: from the system at `n`, the system at `n + 1` with the facts about
 the step (`runStepPost`), in the deferred shape. -/
-@[lantana_alias run_step]
 theorem run_step (c : Nat) {h : List (HistEntry Expr State)} {n : Nat} {σ : State}
     {tp : ThreadPool Expr} {Ψ : ThreadId → Val → IProp GF} {g : List MEvent} {v : Nat}
     {Ω : Obligations} {W : Witnesses} {FW : FairWitMap (Idx × FairWitness)}

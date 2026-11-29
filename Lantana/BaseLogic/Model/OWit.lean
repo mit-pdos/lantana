@@ -29,27 +29,16 @@ open Ordinals Ordinal
 
 /-- The ghost state of witnesses that a world provides: the name map and the per-obligation
 credit camera (in `Type 2`, through `constOFP`). -/
-@[lantana_alias owitGpreS] -- Rocq `owitGS.owitGpreS`
 class OWitGpreS (GF : BundledGFunctors) where
   [namesG : GhostMapG GF OblId GName OblMap]
   credG : ElemG GF (constOFP (BCred Fuel))
 
 attribute [reducible, instance] OWitGpreS.namesG OWitGpreS.credG
-attribute [lantana_alias owitGpreS_witness] OWitGpreS.credG
 
 /-- The ghost state of witnesses: the name of the name map. -/
-@[lantana_alias owitGS] -- Rocq `owitGS.owitGS`
 class OWitGS (GF : BundledGFunctors) extends OWitGpreS GF where
   /-- The ghost name of the map of per-obligation credit names. -/
   namesName : GName
-
-attribute [lantana_alias owit_inG] OWitGS.toOWitGpreS
-attribute [lantana_alias witness_name] OWitGS.namesName
-
-#lantana_ignore «owitΣ» "Subsumed by BundledGFunctors typeclass synthesis"
-#lantana_ignore «subG_owitΣ» "Subsumed by BundledGFunctors typeclass synthesis"
-#lantana_ignore witG_bound_token_id "no reservation maps: per-obligation ghost names"
-#lantana_ignore witG_bound_token_id_timeless "no reservation maps"
 
 namespace OWit
 
@@ -68,12 +57,10 @@ def credOwn (γ : GName) (x : BCred Fuel) : IProp GF :=
   iOwn (F := constOFP (BCred Fuel)) γ x
 
 /-- The witness bound of obligation `k` is `ℵ` (persistent; Rocq `witG_bound`). -/
-@[lantana_alias witG_bound]
 def bound (k : OblId) (ℵ : Fuel) : IProp GF :=
   iprop(∃ γ, names k γ ∗ credOwn γ (BCred.creditBound ℵ))
 
 /-- `a` credits of the witness of obligation `k` (Rocq `witG_witness`). -/
-@[lantana_alias witG_witness]
 def cred (k : OblId) (a : Fuel) : IProp GF :=
   iprop(∃ γ, names k γ ∗ credOwn γ (BCred.credit a))
 
@@ -93,15 +80,12 @@ instance credOwn_bound_persistent (γ : GName) (ℵ : Fuel) :
     Persistent (credOwn (GF := GF) γ (BCred.creditBound ℵ)) := by
   unfold credOwn; infer_instance
 
-@[lantana_alias witG_bound_persistent]
 instance bound_persistent (k : OblId) (ℵ : Fuel) : Persistent (bound (GF := GF) k ℵ) := by
   unfold bound; infer_instance
 
-@[lantana_alias witG_bound_timeless]
 instance bound_timeless (k : OblId) (ℵ : Fuel) : Timeless (bound (GF := GF) k ℵ) := by
   unfold bound; infer_instance
 
-@[lantana_alias witG_witness_timeless]
 instance cred_timeless (k : OblId) (a : Fuel) : Timeless (cred (GF := GF) k a) := by
   unfold cred; infer_instance
 
@@ -150,7 +134,6 @@ theorem names_insert {Ns : OblMap GName} {k : OblId} (hk : get? Ns k = none) (γ
 
 /-- Allocation of the credit camera of a new witness `k` with bound and credits `a`
 (Rocq `witG_bound_id_alloc`). -/
-@[lantana_alias witG_bound_id_alloc]
 theorem names_alloc {Ns : OblMap GName} {k : OblId} (hk : get? Ns k = none) (a : Fuel) :
     namesAuth Ns ⊢@{IProp GF} |==> ∃ γ, namesAuth (insert Ns k γ) ∗ bound k a ∗ cred k a := by
   iintro Ha
@@ -208,26 +191,20 @@ private theorem cred_update' {k : OblId} {x y : BCred Fuel} (h : x ~~> y) :
   iframe Hn
   iexact H
 
-#lantana_ignore witG_witness_eq "Leibniz equality"
-
-@[lantana_alias witG_witness_mon]
 theorem cred_mono {k : OblId} {a₀ a₁ : Fuel} (h : a₀ ≤ a₁) :
     cred k a₁ ⊢@{IProp GF} |==> cred k a₀ :=
   cred_update' (BCred.credit_update h)
 
-@[lantana_alias witG_witness_split]
 theorem cred_split (k : OblId) (a₀ a₁ : Fuel) :
     cred k (a₀ +ₕ a₁) ⊣⊢@{IProp GF} cred k a₀ ∗ cred k a₁ :=
   ⟨cred_split' k (BCred.credit a₀) (BCred.credit a₁),
     cred_combine k (BCred.credit a₀) (BCred.credit a₁)⟩
 
-@[lantana_alias witG_witness_mon_split]
 theorem cred_mono_split {k : OblId} {a₀ a₁ a₂ : Fuel} (h : a₀ +ₕ a₁ ≤ a₂) :
     cred k a₂ ⊢@{IProp GF} |==> (cred k a₀ ∗ cred k a₁) :=
   (cred_mono h).trans (BIUpdate.mono (cred_split k a₀ a₁).mp)
 
 /-- Split off a positive credit. -/
-@[lantana_alias witG_witness_lt]
 theorem cred_lt {k : OblId} {a₀ a₁ : Fuel} (h : a₀ < a₁) :
     cred k a₁ ⊢@{IProp GF} |==> (cred k a₀ ∗ ∃ c, ⌜0 < c⌝ ∗ cred k c) := by
   obtain ⟨c, hc, hle⟩ := Ordinal.lt_exists_left.mpr h
@@ -257,7 +234,6 @@ theorem cred_zero (k : OblId) (a : Fuel) : cred k a ⊢@{IProp GF} cred k a ∗ 
 
 /-- A bound may be raised (`creditBound a₁ ≼ creditBound a₀` for `a₀ ≤ a₁`; Rocq
 `witG_bound_mon`, there under an update). -/
-@[lantana_alias witG_bound_mon]
 theorem bound_mono {k : OblId} {a₀ a₁ : Fuel} (h : a₀ ≤ a₁) :
     bound k a₀ ⊢@{IProp GF} bound k a₁ := by
   unfold bound
@@ -267,7 +243,6 @@ theorem bound_mono {k : OblId} {a₀ a₁ : Fuel} (h : a₀ ≤ a₁) :
   iapply credOwn_mono (BCred.creditBound_inc h) $$ H
 
 /-- The credits are below the bound (Rocq `witG_compare`). -/
-@[lantana_alias witG_compare]
 theorem compare (k : OblId) (a₀ a₁ : Fuel) :
     bound k a₀ ∗ cred k a₁ ⊢@{IProp GF} ⌜a₁ ≤ a₀⌝ := by
   unfold bound cred
@@ -278,7 +253,6 @@ theorem compare (k : OblId) (a₀ a₁ : Fuel) :
   exact BCred.creditBound_credit_valid_compare.mp hv
 
 /-- Spending credits lowers the bound (Rocq `witG_witness_spend_gen`). -/
-@[lantana_alias witG_witness_spend_gen]
 theorem cred_spend_gen (k : OblId) (a₀ a₁ : Fuel) :
     bound k a₀ ∗ cred k a₁ ⊢@{IProp GF} |==> ∃ a₂, ⌜a₁ +ₕ a₂ ≤ a₀⌝ ∗ bound k a₂ := by
   unfold bound cred
@@ -295,7 +269,6 @@ theorem cred_spend_gen (k : OblId) (a₀ a₁ : Fuel) :
     iexact H
 
 /-- Spending positive credits strictly lowers the bound (Rocq `witG_witness_spend`). -/
-@[lantana_alias witG_witness_spend]
 theorem cred_spend {k : OblId} {a₀ a₁ : Fuel} (h : 0 < a₁) :
     bound k a₀ ∗ cred k a₁ ⊢@{IProp GF} |==> ∃ a₂, ⌜a₂ < a₀⌝ ∗ bound k a₂ := by
   iintro H
@@ -338,18 +311,15 @@ variable {GF : BundledGFunctors} [OSatGS GF] [OWitGS GF]
 /-- The invariant of the ghost state of witnesses (Rocq `owit`): the name map has the domain of
 `W`, every assigned witness has credits above its bound, and every discharged witness is a
 discharged obligation. -/
-@[lantana_alias owit]
 def owit (W : Witnesses) : IProp GF :=
   iprop(∃ Ns : OblMap GName, ⌜∀ k, (get? W k).isSome ↔ (get? Ns k).isSome⌝ ∗
     OWit.namesAuth Ns ∗ [∗map] k ↦ w ∈ W, OWit.witInv k w)
 
-@[lantana_alias owit_timeless]
 instance owit_timeless (W : Witnesses) : Timeless (owit (GF := GF) W) := by
   unfold owit; infer_instance
 
 /-! ### Allocation of witnesses -/
 
-@[lantana_alias owit_alloc_witness_assigned]
 theorem owit_alloc_witness_assigned {W : Witnesses} {k : OblId} (hk : get? W k = none)
     (a : Fuel) :
     owit W ⊢@{IProp GF} |==> (owit (insert W k (.assigned a)) ∗ OWit.bound k a) := by
@@ -379,7 +349,6 @@ theorem owit_alloc_witness_assigned {W : Witnesses} {k : OblId} (hk : get? W k =
     ipureintro
     exact Ordinal.le_rfl
 
-@[lantana_alias owit_alloc_witness_discharged]
 theorem owit_alloc_witness_discharged {W : Witnesses} {k : OblId} (hk : get? W k = none)
     (a : Fuel) :
     owit W ∗ OSat.discharged k ⊢@{IProp GF}
@@ -411,7 +380,6 @@ theorem owit_alloc_witness_discharged {W : Witnesses} {k : OblId} (hk : get? W k
 
 /-- Witnesses may decrease (Rocq `owit_mono`): the lemma every round uses to re-establish the
 invariant for the environment's choice of witnesses. -/
-@[lantana_alias owit_mon]
 theorem owit_mono {W₁ W₂ : Witnesses} (h : Witnesses.Mono W₁ W₂) :
     owit W₁ ⊢@{IProp GF} owit W₂ := by
   unfold owit
@@ -438,7 +406,6 @@ theorem owit_mono {W₁ W₂ : Witnesses} (h : Witnesses.Mono W₁ W₂) :
 
 /-- A progress round of the assigned witnesses yields a positive credit for each of them
 (Rocq `owit_progress`). -/
-@[lantana_alias owit_progress]
 theorem owit_progress {W₁ W₂ : Witnesses}
     (h : Witnesses.CondProgress Witness.CondAssigned W₁ W₂) :
     owit W₁ ⊢@{IProp GF} |==> (owit W₂ ∗ [∗map] k ↦ w ∈ W₁, OWit.witCredit k w) := by
@@ -494,13 +461,11 @@ theorem owit_progress {W₁ W₂ : Witnesses}
   exact hdom k
 
 /-- Any progress round keeps the invariant (Rocq `owit_progress_any`). -/
-@[lantana_alias owit_progress_any]
 theorem owit_progress_any {C : OblId → Witness → Prop} {W₁ W₂ : Witnesses}
     (h : Witnesses.CondProgress C W₁ W₂) : owit W₁ ⊢@{IProp GF} owit W₂ :=
   owit_mono (Witnesses.condProgress_mono h)
 
 /-- Discharging a witness needs no update: the credits are dropped (Rocq `owit_discharge`). -/
-@[lantana_alias owit_discharge]
 theorem owit_discharge {W : Witnesses} {k : OblId} {a : Fuel} (hk : get? W k = some (.assigned a)) :
     owit W ∗ OSat.discharged k ⊢@{IProp GF} owit (insert W k .discharged) := by
   unfold owit
@@ -524,7 +489,6 @@ theorem owit_discharge {W : Witnesses} {k : OblId} {a : Fuel} (hk : get? W k = s
     iexact Hd
 
 /-- Every witness yields zero credits (Rocq `owit_get_credit_zero`). -/
-@[lantana_alias owit_get_credit_zero]
 theorem owit_get_credit_zero (W : Witnesses) :
     owit W ⊢@{IProp GF} owit W ∗ [∗map] k ↦ w ∈ W, OWit.witCreditZero k w := by
   unfold owit
@@ -579,7 +543,6 @@ theorem owit_alloc_names {GF : BundledGFunctors} [OSatGS GF] [OWitGpreS GF] :
     iempintro
 
 /-- Allocation of the ghost state of witnesses, with no witness (Rocq `owit_alloc`). -/
-@[lantana_alias owit_alloc]
 theorem owit_alloc {GF : BundledGFunctors} [OSatGS GF] [OWitGpreS GF] :
     ⊢@{IProp GF} |==> ∃ _ : OWitGS GF, owit ∅ := by
   imod owit_alloc_names (GF := GF) with ⟨%γ, H⟩

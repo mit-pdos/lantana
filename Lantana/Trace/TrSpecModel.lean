@@ -38,7 +38,6 @@ variable {Expr State : Type} {GF : BundledGFunctors}
 /-! ## Validity, soundness and incompleteness of `⊑ₛ` -/
 
 /-- What is valid in the logic (for every instance of the ghost state) holds on the trace. -/
-@[lantana_alias trSpec_valid_ext]
 theorem valid_ext {Idx : Type} [TemporalGpreS Idx Expr State GF] (G : TrSpec Expr State GF)
     (τ : Trace (Cfg Expr State))
     (hG : ∀ [ModelGS Idx GF] [TemporalGS Expr State GF], ⊢ G.internal τ) :
@@ -55,14 +54,12 @@ theorem valid_ext {Idx : Type} [TemporalGpreS Idx Expr State GF] (G : TrSpec Exp
   · iapply hG
 
 /-- Soundness: for a complete `G`, in-logic entailment implies trace inclusion. -/
-@[lantana_alias trSpec_le_sound]
 theorem le_sound {Idx : Type} [TemporalGpreS Idx Expr State GF] (G G' : TrSpec Expr State GF)
     [Complete G] (hle : G ⊑ₛ G') : G.external ⊆ G'.external :=
   fun τ hτ => valid_ext G' τ ((Complete.complete τ hτ).trans (hle τ))
 
 /-- Incompleteness: `□ ⊥ ⊆ ⊥` holds on traces, but `□ ⊥ ⊑ₛ ⊥` does not hold in the logic
 (the reading of `□ ⊥` starts with a later, so it is proved by Löb induction). -/
-@[lantana_alias trSpec_always_elim_not_le]
 theorem always_elim_not_le {Idx : Type} [TemporalGpreS Idx Expr State GF]
     (τ : Trace (Cfg Expr State)) :
     ¬ ((□ₛ ⌜False⌝ₛ) ⊑ₛ (⌜False⌝ₛ : TrSpec Expr State GF)) := by
@@ -86,7 +83,6 @@ theorem always_elim_not_le {Idx : Type} [TemporalGpreS Idx Expr State GF]
 
 /-- A pre-fixpoint of the guarded body `X ↦ ⊳ ⊚ (⊥ ∨ (⊤ ∧ shift X))` is valid, by Löb
 induction. -/
-@[lantana_alias trSpec_guarded_prefix_valid]
 theorem guarded_prefix_valid (M : TrSpec Expr State GF)
     (hM : untilBody TrSpec.true ⌜False⌝ₛ M ⊑ₛ M) {Idx : Type} [ModelGS Idx GF]
     [TemporalGS Expr State GF] (τ : Trace (Cfg Expr State)) : ⊢ M.internal τ := by
@@ -106,14 +102,12 @@ theorem guarded_prefix_valid (M : TrSpec Expr State GF)
   · iapply IH
 
 /-- The pre-fixpoint is true on every trace. -/
-@[lantana_alias trSpec_guarded_prefix_ext]
 theorem guarded_prefix_ext {Idx : Type} [TemporalGpreS Idx Expr State GF] (M : TrSpec Expr State GF)
     (τ : Trace (Cfg Expr State)) (hM : untilBody TrSpec.true ⌜False⌝ₛ M ⊑ₛ M) : M.external τ :=
   valid_ext M τ (guarded_prefix_valid M hM τ)
 
 /-- The guarded body has no fold: on traces its least fixpoint is `⊤ U ⊥`, which is empty,
 whereas a fold would make it a pre-fixpoint, true on every trace. -/
-@[lantana_alias trSpec_mu_unfold_r_guarded]
 theorem mu_unfold_right_guarded {Idx : Type} [TemporalGpreS Idx Expr State GF]
     (τ : Trace (Cfg Expr State)) :
     ¬ (untilBody TrSpec.true ⌜False⌝ₛ (mu (untilBody TrSpec.true ⌜False⌝ₛ)) ⊑ₛ

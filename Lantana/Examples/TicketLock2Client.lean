@@ -41,7 +41,6 @@ open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 /-! ## The program -/
 
 /-- `λ _, let l := init (); acquire l; release l; 42`. -/
-@[lantana_alias ticket_lock2_client.TicketLockClient.main]
 def main : Val :=
   hl_val(λ _,
     let l := v(&TicketLock2.init) #();
@@ -69,7 +68,6 @@ abbrev someFairLock : IProp GF :=
 /-- The main proof. Besides returning, the main thread commits to creating a fair lock. Its
 obligations live at the layer `aleph`, above the lock's waiting (`acquire` at lock level
 `0`). -/
-@[lantana_alias ticket_lock2_client.TicketLockClient_main_spec]
 theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #()) ∗ thActive i ∗ thKids i {kr, kc} ∗
           thCarriers i {kr, kc} ∗ ([∗set] g ∈ ({kr, kc} : OblIds), Obl.fuel g aleph μ) ∗
@@ -193,7 +191,6 @@ abbrev mainPost : ThreadId → Val → IProp GF := fun _ w => iprop(⌜w = v42�
 
 /-- From the main thread's token, its running handle, its empty set of children and its empty
 bill: its commitments, and its `lWP` from them (Rocq `main_pre`). -/
-@[lantana_alias ticket_lock2_client.main_pre]
 theorem main_pre (i : ThreadId) :
     threadExpr (GF := GF) i [] hl(v(&main) #()) ⊢ thActive i -∗ thKids i ∅ -∗ thCarriers i ∅ -∗
       |={⊤}=>m ∃ μ : Measure, mainRes i μ ∗
@@ -260,7 +257,6 @@ variable {GF : BundledGFunctors}
 
 /-- The main thread `i` returns `42`, and a ticket lock gets created that is starvation free
 (Rocq `client_spec`). -/
-@[lantana_alias ticket_lock2_client.client_spec]
 def clientSpec (i : ThreadId) : TrProp (Cfg Exp State) :=
   ◇ₜ TrProp.state (ThreadExprSat i [] (.val v42)) ∧ₜ
     ◇ₜ (∃ₜ (next : Loc) (curr : Loc), starvationFree next curr)
@@ -270,7 +266,6 @@ def gMain (i : ThreadId) : TrSpec Exp State GF :=
   ◇ₛ TrSpec.state (ThreadExprSat i [] (.val v42)) ∧ₛ ◇ₛ (∃ₛ tl : Val, fairLockTrSpec tl) ∧ₛ
     TrSpec.true
 
-@[lantana_alias ticket_lock2_client.G_main_impl]
 theorem gMain_external_subset (i : ThreadId) : (gMain (GF := GF) i).external ⊆ clientSpec i := by
   rintro τ ⟨hr, ⟨m, hm, ⟨tl, htl⟩, hbef⟩, -⟩
   obtain ⟨next, curr, -, hsf⟩ := fairLock_starvationFree (GF := GF) tl _ htl
@@ -278,7 +273,6 @@ theorem gMain_external_subset (i : ThreadId) : (gMain (GF := GF) i).external ⊆
 
 variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF] [FairChoices Idx]
 
-@[lantana_alias ticket_lock2_client.guar_Φ_P]
 theorem guar_mainRes (i : ThreadId) (μ : Measure) :
     ⊢@{IProp GF} mainRes i μ ⊨ₜ gMain i := by
   unfold mainRes gMain finallyI
@@ -310,7 +304,6 @@ abbrev σ0 : State := ⟨∅⟩
 
 /-- In every fair behavior from the initial configuration, the main thread returns `42`, and a
 ticket lock gets created that is starvation free. -/
-@[lantana_alias ticket_lock2_client.ticket_lock_client_adequacy]
 theorem ticketLockClient_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     clientSpec 0 τ := by
@@ -343,7 +336,6 @@ theorem ticketLockClient_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavio
 
 /-- Safety: in every fair behavior from the initial configuration, no thread is ever
 stuck, and once the main thread has returned, its value is `42`. -/
-@[lantana_alias ticket_lock2_client.ticket_lock_client_safety_adequacy]
 theorem ticketLockClient_safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     safetyIris 0 (fun _ w => w = v42) τ := by
@@ -373,7 +365,6 @@ theorem ticketLockClient_safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : is
 
 /-- Liveness and safety together, over the same fair behaviors: the main thread returns `42`,
 a starvation-free lock gets created, and no thread is ever stuck. -/
-@[lantana_alias ticket_lock2_client.ticket_lock_client_liveness_safety]
 theorem ticketLockClient_liveness_safety (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     clientSpec 0 τ ∧ safetyIris 0 (fun _ w => w = v42) τ :=

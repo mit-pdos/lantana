@@ -36,7 +36,6 @@ inductive ThreadStatus where
 abbrev ParentMap (V : Type _) := Std.ExtTreeMap Parent V compare
 
 /-- The ghost state of the forest that a world provides: the children, status and bill maps. -/
-@[lantana_alias oforestGpreS]
 class OForestGpreS (GF : BundledGFunctors) where
   [kidsG : GhostMapG GF Parent OblIds ParentMap]
   [statusG : GhostMapG GF ThreadId ThreadStatus ThreadMap]
@@ -44,11 +43,7 @@ class OForestGpreS (GF : BundledGFunctors) where
 
 attribute [reducible, instance] OForestGpreS.kidsG OForestGpreS.statusG OForestGpreS.billG
 
-attribute [lantana_alias oforestGpreS_kids] OForestGpreS.kidsG
-attribute [lantana_alias othreadGpreS_exec] OForestGpreS.statusG
-
 /-- The ghost state of the forest: the names of its three ghost maps. -/
-@[lantana_alias oforestGS]
 class OForestGS (GF : BundledGFunctors) extends OForestGpreS GF where
   /-- The ghost name of the children map. -/
   kidsName : GName
@@ -57,24 +52,6 @@ class OForestGS (GF : BundledGFunctors) extends OForestGpreS GF where
   /-- The ghost name of the bill map. -/
   billName : GName
 
-attribute [lantana_alias oforest_inG] OForestGS.toOForestGpreS
-attribute [lantana_alias kids_name] OForestGS.kidsName
-attribute [lantana_alias exec_name] OForestGS.statusName
-
-#lantana_ignore «oforestΣ» "Subsumed by BundledGFunctors typeclass synthesis"
-#lantana_ignore «subG_oforestΣ» "Subsumed by BundledGFunctors typeclass synthesis"
-#lantana_ignore othreadGpreS "merged into `OForestGpreS` (plan M4 §1)"
-#lantana_ignore othreadGS "merged into `OForestGS` (plan M4 §1)"
-#lantana_ignore othreadGpreS_owns "no per-thread maps of owned obligations: `Forest.owned`"
-#lantana_ignore othreadGpreS_obls "no per-thread sets of obligations: `Forest.owned`"
-#lantana_ignore othreadGpreS_elem "the threads of the pool are `i < tc`"
-#lantana_ignore othread_inG "merged into `OForestGS`"
-#lantana_ignore owns_name "no per-thread maps of owned obligations"
-#lantana_ignore obls_name "no per-thread sets of obligations"
-#lantana_ignore elem_name "the threads of the pool are `i < tc`"
-#lantana_ignore «othreadΣ» "Subsumed by BundledGFunctors typeclass synthesis"
-#lantana_ignore «subG_othreadΣ» "Subsumed by BundledGFunctors typeclass synthesis"
-
 /-! ## Ghost predicates -/
 
 namespace OForest
@@ -82,22 +59,18 @@ namespace OForest
 variable {GF : BundledGFunctors} [OForestGS GF]
 
 /-- The children of `p` are `K` (exclusive). -/
-@[lantana_alias oforestG_kids]
 def kids (p : Parent) (K : OblIds) : IProp GF :=
   OForestGS.kidsName (GF := GF) ↪◯MAP[p] K
 
 /-- The authoritative children map. -/
-@[lantana_alias oforestG_kids_auth]
 def kidsAuth (M : ParentMap OblIds) : IProp GF :=
   OForestGS.kidsName (GF := GF) ↪●MAP M
 
 /-- A fraction `q` of the running status of thread `i`. -/
-@[lantana_alias othreadG_exec]
 def exec (i : ThreadId) (q : Qp) : IProp GF :=
   OForestGS.statusName (GF := GF) ↪◯MAP[i]{DFrac.own q} ThreadStatus.running
 
 /-- Thread `i` has terminated (persistent). -/
-@[lantana_alias othreadG_done]
 def done (i : ThreadId) : IProp GF :=
   OForestGS.statusName (GF := GF) ↪◯MAP[i]{DFrac.discard} ThreadStatus.done
 
@@ -118,63 +91,30 @@ def billAuth (C : ThreadMap OblIds) : IProp GF :=
   | .thread i, B => bill i B
   | .obl _, _ => iprop(emp)
 
-#lantana_ignore othreadG_owns "no per-thread maps of owned obligations: `Forest.owned`"
-#lantana_ignore othreadG_owns_token_id "no reservation maps"
-#lantana_ignore othreadG_owns_auth_obls "no per-thread maps of owned obligations"
-#lantana_ignore othreadG_obls "no per-thread sets of obligations: `Forest.owned`"
-#lantana_ignore othreadG_obls_auth_id "no per-thread sets of obligations"
-#lantana_ignore othreadG_done_auth "the status map: `OForest.statusAuth`"
-#lantana_ignore othreadG_exec_token_id "no reservation maps: `OForest.statusAuth`"
-#lantana_ignore othreadG_elem "the threads of the pool are `i < tc`"
-#lantana_ignore othreadG_elem_auth_id "the threads of the pool are `i < tc`"
-#lantana_ignore othreadG_done_auth_timeless "the status map: `OForest.statusAuth_timeless`"
-#lantana_ignore othreadG_elem_alloc "the threads of the pool are `i < tc`"
-#lantana_ignore othreadG_elem_elem "the threads of the pool are `i < tc` (`oforest_exec_lt`)"
-#lantana_ignore othreadG_elem_persistent "the threads of the pool are `i < tc`"
-#lantana_ignore othreadG_elem_timeless "the threads of the pool are `i < tc`"
-#lantana_ignore othreadG_obls_alloc "no per-thread sets of obligations: `Forest.owned`"
-#lantana_ignore othreadG_obls_lookup "no per-thread sets of obligations: `Forest.owned`"
-#lantana_ignore othreadG_obls_timeless "no per-thread sets of obligations"
-#lantana_ignore othreadG_obls_update "no per-thread sets of obligations"
-#lantana_ignore othreadG_owns_alloc "no per-thread maps of owned obligations"
-#lantana_ignore othreadG_owns_alloc_id "no per-thread maps of owned obligations"
-#lantana_ignore othreadG_owns_as_fractional "no per-thread maps of owned obligations"
-#lantana_ignore othreadG_owns_delete "no per-thread maps of owned obligations"
-#lantana_ignore othreadG_owns_fractional "no per-thread maps of owned obligations"
-#lantana_ignore othreadG_owns_lookup "no per-thread maps of owned obligations"
-#lantana_ignore othreadG_owns_timeless "no per-thread maps of owned obligations"
-#lantana_ignore othreadG_owns_valid "no per-thread maps of owned obligations"
-
 /-! ### Instances -/
 
-@[lantana_alias oforestG_kids_timeless]
 instance kids_timeless (p : Parent) (K : OblIds) : Timeless (kids (GF := GF) p K) := by
   unfold kids; infer_instance
 
 instance kidsAuth_timeless (M : ParentMap OblIds) : Timeless (kidsAuth (GF := GF) M) := by
   unfold kidsAuth; infer_instance
 
-@[lantana_alias othreadG_exec_timeless]
 instance exec_timeless (i : ThreadId) (q : Qp) : Timeless (exec (GF := GF) i q) := by
   unfold exec; infer_instance
 
-@[lantana_alias othreadG_exec_fractional]
 instance exec_fractional (i : ThreadId) : Fractional (exec (GF := GF) i) where
   fractional p q := by
     unfold exec
     exact (ghost_map_elem_fractional (GF := GF) _ i ThreadStatus.running).fractional p q
 
-@[lantana_alias othreadG_exec_as_fractional]
 instance exec_asFractional (i : ThreadId) (q : Qp) {ioΦ ioq : InOut} :
     AsFractional (exec (GF := GF) i q) ioΦ (exec i) ioq q where
   as_fractional := .rfl
   as_fractional_fractional := exec_fractional i
 
-@[lantana_alias othreadG_done_persistent]
 instance done_persistent (i : ThreadId) : Persistent (done (GF := GF) i) := by
   unfold done; infer_instance
 
-@[lantana_alias othreadG_done_timeless]
 instance done_timeless (i : ThreadId) : Timeless (done (GF := GF) i) := by
   unfold done; infer_instance
 
@@ -193,7 +133,6 @@ instance parBill_timeless (p : Parent) (B : OblIds) : Timeless (parBill (GF := G
 
 /-! ### Children -/
 
-@[lantana_alias oforestG_kids_excl]
 theorem kids_excl (p : Parent) (K₁ K₂ : OblIds) :
     kids p K₁ ∗ kids p K₂ ⊢@{IProp GF} False := by
   unfold kids
@@ -201,7 +140,6 @@ theorem kids_excl (p : Parent) (K₁ K₂ : OblIds) :
   icases ghost_map_elem_ne _ p p _ K₁ K₂ $$ H₁ H₂ with %h
   exact (h rfl).elim
 
-@[lantana_alias oforestG_kids_lookup]
 theorem kidsAuth_lookup (M : ParentMap OblIds) (p : Parent) (K : OblIds) :
     kidsAuth M ∗ kids p K ⊢@{IProp GF} ⌜get? M p = some K⌝ := by
   unfold kidsAuth kids
@@ -228,7 +166,6 @@ theorem kidsAuth_delete (M : ParentMap OblIds) (p : Parent) (K : OblIds) :
 
 /-! ### Thread statuses -/
 
-@[lantana_alias othreadG_exec_valid]
 theorem exec_frac_valid (i : ThreadId) (q : Qp) : exec i q ⊢@{IProp GF} ⌜q ≤ 1⌝ := by
   unfold exec
   iintro H
@@ -242,7 +179,6 @@ theorem exec_half (i : ThreadId) :
   rw [Qp.half_add_half] at h
   exact h
 
-@[lantana_alias othreadG_exec_done_false]
 theorem exec_done_false (i : ThreadId) (q : Qp) :
     exec i q ∗ done i ⊢@{IProp GF} False := by
   unfold exec done
@@ -262,7 +198,6 @@ theorem statusAuth_lookup_done (T : ThreadMap ThreadStatus) (i : ThreadId) :
   iintro ⟨Ha, H⟩
   iapply ghost_map_lookup $$ Ha H
 
-@[lantana_alias othreadG_exec_alloc]
 theorem statusAuth_insert {T : ThreadMap ThreadStatus} {i : ThreadId} (hi : get? T i = none) :
     statusAuth T ⊢@{IProp GF} |==> (statusAuth (insert T i .running) ∗ exec i 1) := by
   unfold statusAuth exec
@@ -270,7 +205,6 @@ theorem statusAuth_insert {T : ThreadMap ThreadStatus} {i : ThreadId} (hi : get?
   iapply ghost_map_insert i ThreadStatus.running hi $$ Ha
 
 /-- Termination: the whole running status becomes the terminated status. -/
-@[lantana_alias othreadG_exec_to_done]
 theorem exec_to_done (T : ThreadMap ThreadStatus) (i : ThreadId) :
     statusAuth T ∗ exec i 1 ⊢@{IProp GF} |==> (statusAuth (insert T i .done) ∗ done i) := by
   unfold statusAuth exec done
@@ -279,8 +213,6 @@ theorem exec_to_done (T : ThreadMap ThreadStatus) (i : ThreadId) :
   imod ghost_map_elem_persist $$ H with H
   imodintro
   iframe
-
-#lantana_ignore othreadG_done_auth_done "`OForest.exec_to_done` gives `OForest.done` directly"
 
 /-! ### Bills -/
 
@@ -627,7 +559,6 @@ section BigOp
 
 variable {PROP : Type _} [BI PROP]
 
-@[lantana_alias big_sepS_filter_dom]
 theorem bigSepS_dom_filter {V : Type _} (m : OblMap V) (φ : OblId → V → Bool)
     (Φ : OblId → PROP) :
     ([∗set] x ∈ (FiniteMap.dom_set (PartialMap.filter φ m) : OblIds), Φ x) ⊣⊢
@@ -833,7 +764,7 @@ variable {GF : BundledGFunctors} [OSatGS GF]
 
 /-- What the invariant holds for the node `x` below `p`: it exists, its fuel is below its bound,
 and its piece. -/
-@[lantana_alias forest_node, reducible]
+@[reducible]
 def OForest.oblNode (Ω : Obligations) (x : OblId) (p : Parent) : IProp GF :=
   iprop(OSat.elem x ∗ (∃ β, OSat.bound x β ∗ ⌜Ω.fuelOf x ≤ β⌝) ∗ OForest.oblPiece Ω x p)
 
@@ -846,7 +777,7 @@ node is owned by `i` (it split off a unit), unchanged otherwise. -/
   | .thread _ => iprop(True)
 
 /-- A node of the forest right after a step of thread `i`, before the model round. -/
-@[lantana_alias forest_node_stepped, reducible]
+@[reducible]
 def OForest.oblNodeStepped (Ω : Obligations) (i : ThreadId) (x : OblId) (p : Parent) : IProp GF :=
   iprop(OSat.elem x ∗ (∃ β, OSat.bound x β ∗ ⌜Ω.fuelOf x ≤ β⌝) ∗ OForest.oblPieceStepped Ω i x p)
 
@@ -1210,7 +1141,6 @@ variable {GF : BundledGFunctors} [OSatGS GF] [OForestGS GF] {crashed : ThreadId 
 
 /-- The forest invariant of the obligations `Ω` at the view `tc`, `crashed`: the thread count
 and the crash map, which says which threads the model takes to be crashed. -/
-@[lantana_alias oforest]
 def oforest (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop) : IProp GF :=
   iprop(∃ (Par : OblMap Parent) (M : ParentMap OblIds) (T : ThreadMap ThreadStatus)
       (C : ThreadMap OblIds),
@@ -1229,11 +1159,6 @@ instance oforest_timeless (Ω : Obligations) (tc : Nat) (crashed : ThreadId → 
   refine @exists_timeless _ _ _ _ fun C => ?_
   infer_instance
 
-#lantana_ignore othread "merged into `oforest` (plan M4 §1)"
-#lantana_ignore oassigned "no owner ghost state: the owner is read from `Ω`"
-#lantana_ignore othread_timeless "merged into `oforest_timeless`"
-#lantana_ignore oassigned_timeless "no owner ghost state"
-
 /-! ### Lookups -/
 
 /-- The forest invariant has a well-formed forest. -/
@@ -1245,7 +1170,6 @@ theorem oforest_wf (Ω : Obligations) (tc : Nat) :
   exact ⟨Par, wf⟩
 
 /-- The owners are threads of the pool. -/
-@[lantana_alias othread_assigned_thread_elem]
 theorem oforest_owner_lt (Ω : Obligations) (tc : Nat) :
     oforest Ω tc crashed ⊢@{IProp GF} ⌜∀ x i, Ω.ownerOf x = some i → i < tc⌝ := by
   iintro H
@@ -1263,7 +1187,6 @@ theorem oforest_kids_lookup (Ω : Obligations) (tc : Nat) (p : Parent) (K : OblI
   ipureintro
   exact ⟨Par, wf, hM.lookup h⟩
 
-@[lantana_alias oforest_kids_live]
 theorem oforest_kids_live (Ω : Obligations) (tc : Nat) (p : Parent) (K : OblIds) :
     oforest Ω tc crashed ∗ OForest.kids p K ⊢@{IProp GF}
       ⌜(∀ x, x ∈ K → Ω.Live x) ∧ (∀ q, p = .obl q → Ω.Live q)⌝ := by
@@ -1297,7 +1220,6 @@ theorem oforest_kids_obl (Ω : Obligations) (tc : Nat) (q : OblId) (K : OblIds) 
   exact ⟨(wf.obl x q hx).1.symm, (wf.obl x q hx).2⟩
 
 /-- The fuel of an obligation with a children fragment is below its bound. -/
-@[lantana_alias oforest_obl_fuel_bound]
 theorem oforest_obl_fuel_bound (Ω : Obligations) (tc : Nat) (q : OblId) (K : OblIds) (β : Fuel) :
     oforest Ω tc crashed ∗ OForest.kids (.obl q) K ∗ OSat.bound q β ⊢@{IProp GF}
       ⌜Ω.fuelOf q ≤ β ∧ Ω.Live q⌝ := by
@@ -1313,7 +1235,6 @@ theorem oforest_obl_fuel_bound (Ω : Obligations) (tc : Nat) (q : OblId) (K : Ob
   exact ⟨hβ', wf.live_of_isSome hq⟩
 
 /-- The running threads are threads of the pool. -/
-@[lantana_alias othread_elem]
 theorem oforest_exec_lt (Ω : Obligations) (tc : Nat) (i : ThreadId) (q : Qp) :
     oforest Ω tc crashed ∗ OForest.exec i q ⊢@{IProp GF} ⌜i < tc⌝ := by
   unfold oforest
@@ -1332,7 +1253,6 @@ theorem oforest_done_lt (Ω : Obligations) (tc : Nat) (i : ThreadId) :
   exact hT.lt h
 
 /-- A terminated thread owns no obligation. -/
-@[lantana_alias othread_done_open]
 theorem oforest_done_owned (Ω : Obligations) (tc : Nat) (i : ThreadId) :
     oforest Ω tc crashed ∗ OForest.done i ⊢@{IProp GF} ⌜∀ x, Ω.ownerOf x ≠ some i⌝ := by
   unfold oforest
@@ -1348,7 +1268,6 @@ theorem oforest_done_owned (Ω : Obligations) (tc : Nat) (i : ThreadId) :
     exact LawfulSet.mem_empty hmem
 
 /-- An obligation owned by a terminated thread is impossible. -/
-@[lantana_alias othread_assigned_done_false]
 theorem oforest_assigned_done_false {Ω : Obligations} {tc : Nat} {k : OblId} {a : Fuel}
     {i : ThreadId} (hk : get? Ω k = some (.assigned a i)) :
     oforest Ω tc crashed ∗ OForest.done i ⊢@{IProp GF} False := by
@@ -1370,7 +1289,6 @@ theorem oforest_done_kids_false (Ω : Obligations) (tc : Nat) (i : ThreadId) (K 
 
 /-- A new thread `tc`, running, without children and with an empty bill; its node is the user's
 if it is not crashed, and stays in the invariant otherwise. -/
-@[lantana_alias oforest_alloc_thread, lantana_alias othread_alloc_thread]
 theorem oforest_alloc_thread (Ω : Obligations) (tc : Nat) :
     oforest Ω tc crashed ⊢@{IProp GF} |==> (oforest Ω (tc + 1) crashed ∗
       (⌜¬crashed tc⌝ -∗ OForest.node tc) ∗ OForest.bill tc ∅) := by
@@ -1401,7 +1319,6 @@ theorem oforest_alloc_thread (Ω : Obligations) (tc : Nat) :
     iframe Hx Hc
 
 /-- New threads `tc, …, tc + n - 1`, with their nodes if they are not crashed. -/
-@[lantana_alias oforest_alloc_threads, lantana_alias othread_alloc_threads]
 theorem oforest_alloc_threads (Ω : Obligations) (tc n : Nat) :
     oforest Ω tc crashed ⊢@{IProp GF} |==> (oforest Ω (tc + n) crashed ∗
       [∗list] i ∈ List.range' tc n, (⌜¬crashed i⌝ -∗ OForest.node i) ∗ OForest.bill i ∅) := by
@@ -1424,7 +1341,6 @@ theorem oforest_alloc_threads (Ω : Obligations) (tc n : Nat) :
     iframe Hu Hb Hs
 
 /-- A running thread without children terminates. -/
-@[lantana_alias oforest_exec_to_done, lantana_alias othread_exec_to_done]
 theorem oforest_exec_to_done (Ω : Obligations) (tc : Nat) (i : ThreadId) :
     oforest Ω tc crashed ∗ OForest.exec i (Qp.half 1) ∗ OForest.kids (.thread i) ∅ ⊢@{IProp GF}
       |==> (oforest Ω tc crashed ∗ OForest.done i) := by
@@ -1569,14 +1485,6 @@ theorem oforest_bill_crashed (Ω : Obligations) (tc : Nat) {i : ThreadId} (hcr :
   · iexact He
   · iexact Hk
 
-#lantana_ignore othread_obls_owns_elem "no per-thread sets of obligations"
-#lantana_ignore othread_alloc_obl "no per-thread sets of obligations: `oforest_alloc_obl`"
-#lantana_ignore othread_delete_obl "no per-thread sets of obligations: `oforest_discharge_obl`"
-#lantana_ignore othread_owns_open "no per-thread maps of owned obligations"
-#lantana_ignore othread_obls_open "no per-thread sets of obligations"
-#lantana_ignore oassigned_add_obl "no owner ghost state"
-#lantana_ignore oassigned_delete_obl "no owner ghost state"
-
 /-! ### Bills -/
 
 omit [OSatGS GF] in
@@ -1657,7 +1565,6 @@ theorem oforest_bill_erase {Ω : Obligations} {tc : Nat} {k : OblId} (hk : ¬Ω.
 /-! ### Obligations: allocation and discharge -/
 
 /-- A discharged obligation is outside the forest. -/
-@[lantana_alias oforest_alloc_discharged]
 theorem oforest_alloc_discharged {Ω : Obligations} {tc : Nat} {k : OblId} (hk : get? Ω k = none) :
     oforest Ω tc crashed ⊢@{IProp GF} oforest (insert Ω k .discharged) tc crashed := by
   unfold oforest
@@ -1681,7 +1588,6 @@ theorem oforest_alloc_discharged {Ω : Obligations} {tc : Nat} {k : OblId} (hk :
 
 /-- A new obligation `k` of `i`, allocated in the model, becomes a leaf below `p` and enters its
 bill; below an obligation, it brings its piece. -/
-@[lantana_alias oforest_alloc_obl]
 theorem oforest_alloc_obl {Ω : Obligations} {tc : Nat} {p : Parent} {K : OblIds} {k : OblId}
     {a β : Fuel} {i : ThreadId} (hk : get? Ω k = none)
     (hp : match p with
@@ -1770,7 +1676,6 @@ theorem oforest_alloc_obl {Ω : Obligations} {tc : Nat} {p : Parent} {K : OblIds
       exact (LawfulSet.mem_empty hmem).elim
 
 /-- A childless obligation `k` leaves the forest, to be discharged. -/
-@[lantana_alias oforest_discharge_obl]
 theorem oforest_discharge_obl {Ω : Obligations} {tc : Nat} {p : Parent} {K : OblIds} {k : OblId}
     (hk : k ∈ K) :
     oforest Ω tc crashed ∗ OForest.kids p K ∗ OForest.kids (.obl k) ∅ ⊢@{IProp GF}
@@ -1819,7 +1724,6 @@ theorem oforest_discharge_obl {Ω : Obligations} {tc : Nat} {p : Parent} {K : Ob
 
 /-- The node `k` moves from `p₁` to a parent `p₂` of the same owner and less fuel, entering its
 bill, with a new piece below an obligation. -/
-@[lantana_alias oforest_move_same]
 theorem oforest_move_same {Ω : Obligations} {tc : Nat} {p₁ p₂ : Parent} {K₁ K₂ : OblIds} {k : OblId}
     (hk : k ∈ K₁)
     (hp₂ : match p₂ with
@@ -1874,7 +1778,6 @@ theorem oforest_move_same {Ω : Obligations} {tc : Nat} {p₁ p₂ : Parent} {K�
 
 /-- A grandchild `x`, child of `k`, moves up to the parent `p` of `k` and enters its bill, for
 free: its piece above the fuel of `k` is above the fuel of `p`. -/
-@[lantana_alias oforest_move_up]
 theorem oforest_move_up {Ω : Obligations} {tc : Nat} {p : Parent} {K : OblIds} {k : OblId}
     {Kk : OblIds} {x : OblId} (hk : k ∈ K) (hx : x ∈ Kk) (B : OblIds) :
     oforest Ω tc crashed ∗ OForest.kids p K ∗ OForest.parBill p B ∗ OForest.kids (.obl k) Kk
@@ -1932,7 +1835,6 @@ theorem oforest_move_up {Ω : Obligations} {tc : Nat} {p : Parent} {K : OblIds} 
 /-- A step of thread `i`: the obligations `G` of `i` get a unit each (the children of `i` from the
 bill, the others from their pieces), and the invariant comes back after a progress round of `i`
 that keeps the owners. -/
-@[lantana_alias oforest_step]
 theorem oforest_step (Ω : Obligations) (tc : Nat) (i : ThreadId) (B : OblIds) :
     oforest Ω tc crashed ∗ OForest.bill i B ∗ ([∗set] k ∈ B, ∃ c, ⌜0 < c⌝ ∗ OSat.fuel k c)
       ⊢@{IProp GF} |==> ∃ G : OblIds, ⌜∀ x, x ∈ G ↔ Ω.ownerOf x = some i⌝ ∗
@@ -1990,7 +1892,6 @@ theorem oforest_osat_step (Ω : Obligations) (tc : Nat) (i : ThreadId) (B : OblI
 /-- The node `k`, owned by `t`, moves from `p₁` to a parent `p₂` of another owner `j`, entering
 its bill: its whole subtree passes to `j`, `k` burning `u` and the other nodes a unit of their
 pieces; below an obligation, `k` brings its new piece. -/
-@[lantana_alias oforest_move_cross]
 theorem oforest_move_cross {Ω : Obligations} {tc : Nat} {p₁ p₂ : Parent} {K₁ K₂ : OblIds}
     {k : OblId} {t j : ThreadId} {u : Fuel} (hk : k ∈ K₁) (ht : Ω.ownerOf k = some t)
     (htj : t ≠ j) (hu : 0 < u)
@@ -2165,7 +2066,6 @@ theorem oforest_alloc_names {GF : BundledGFunctors} [OSatGS GF] [OForestGpreS GF
     iempintro
 
 /-- Allocation of the forest, with no thread and no obligation, at any crash map. -/
-@[lantana_alias oforest_alloc, lantana_alias othread_alloc]
 theorem oforest_alloc {GF : BundledGFunctors} [OSatGS GF] [OForestGpreS GF]
     (crashed : ThreadId → Prop) :
     ⊢@{IProp GF} |==> ∃ _ : OForestGS GF, oforest ∅ 0 crashed := by

@@ -14,8 +14,8 @@ module is in `Lantana`, `LantanaTest` or `Iris`:
   name, kind, module, private, aliases, result sort, line, statement hash
 
 - kind: theorem, def, abbrev, opaque, instance, class, structure, inductive, ctor, field, axiom;
-- aliases: the Rocq names, `lan:n` from `@[lantana_alias n]` and `iris:n` from Iris-Lean's
-  `@[rocq_alias n]` (both create a `@[deprecated]` alias `RocqLantana.n` / `Rocq.n`);
+- aliases: the Rocq names, `iris:n` from Iris-Lean's `@[rocq_alias n]` (which creates a
+  `@[deprecated]` alias `Rocq.n`);
 - result sort: `Prop`/`Type` when the type ends in a sort after its binders, otherwise `-`
   (syntactic: `IProp GF` and `TrProp C` count as `-`).
 
@@ -60,17 +60,16 @@ unsafe def main (args : List String) : IO Unit := do
   -- Rocq aliases: target → Rocq names.
   let mut aliasMap : Std.HashMap Name (Array String) := {}
   for (n, _) in env.constants.toList do
-    let r := n.getRoot
-    if r == `RocqLantana || r == `Rocq then
+    if n.getRoot == `Rocq then
       if let some e := Linter.deprecatedAttr.getParam? env n then
         if let some t := e.newName? then
-          let tag := (if r == `Rocq then "iris:" else "lan:") ++ (n.replacePrefix r .anonymous).toString
+          let tag := "iris:" ++ (n.replacePrefix `Rocq .anonymous).toString
           aliasMap := aliasMap.insert t ((aliasMap.getD t #[]).push tag)
   for (n, ci) in env.constants.toList do
     let some idx := env.getModuleIdxFor? n | continue
     let m := mods[idx.toNat]!
     unless m.getRoot == `Lantana || m.getRoot == `Iris || m.getRoot == `LantanaTest do continue
-    if n.getRoot == `RocqLantana || n.getRoot == `Rocq then continue
+    if n.getRoot == `Rocq then continue
     -- a private declaration is checked under its user-facing name
     let priv := if isPrivateName n then "private" else ""
     let n0 := n

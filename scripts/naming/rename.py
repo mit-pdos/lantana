@@ -487,19 +487,13 @@ for path in sorted(set(list(edits) + glob.glob('Lantana/**/*.lean', recursive=Tr
         for s, e in spans:
             parts.append(full[prev:s])
             seg = full[s:e]
-            if 'lantana_alias' not in seg:
-                seg2 = rewrite_backticks(seg)
-                if seg2 != seg:
-                    report['comment'] += 1
-                seg = seg2
-            parts.append(seg)
+            seg2 = rewrite_backticks(seg)
+            if seg2 != seg:
+                report['comment'] += 1
+            parts.append(seg2)
             prev = e
         parts.append(full[prev:])
         full = ''.join(parts)
-    # `#lantana_ignore name "reason"`: the reason strings
-    full2 = re.sub(r'(#lantana_ignore\s+\S+\s+)("(?:[^"\\]|\\.)*")',
-                   lambda m: m.group(1) + rewrite_backticks(m.group(2)), full)
-    full = full2
     orig = '\n'.join(src(path))
     if full != orig:
         changed_files += 1

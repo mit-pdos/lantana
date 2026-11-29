@@ -47,8 +47,6 @@ open Lantana.Examples.Handoff (HandoffG HandoffName isHandoff isTask taskAt hand
 open Lantana.Examples.HandoffClient (main returnN flagN mainPost rHandoff tp0 σ0)
 open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
-#lantana_ignore handoff_flag_stable_client.main "The program is `HandoffClient.main`."
-
 /-! ## The specification -/
 
 section Spec
@@ -58,7 +56,6 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Hand
 /-- The main proof. Besides returning, the main thread commits to creating a flag and a
 handoff cell. The layers: `set` at `0`, the task below `1`, the flag's obligation at `1` (in a
 container at `1`), the return obligation and the commitment at `2`. -/
-@[lantana_alias handoff_flag_stable_client.main_spec]
 theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #()) ∗ thActive i ∗ thKids i {kl, kc} ∗
           thCarriers i {kl, kc} ∗ ([∗set] g ∈ ({kl, kc} : OblIds), Obl.fuel g 2 μ) ∗ ⌜kl ≠ kc⌝ ∗
@@ -306,7 +303,6 @@ def mainRes (i : ThreadId) (μ : Measure) : IProp GF :=
 
 /-- From the main thread's token, its running handle, and its empty node and bill: its
 commitments, and its `lWP` from them. -/
-@[lantana_alias handoff_flag_stable_client.main_pre]
 theorem main_pre (i : ThreadId) :
     threadExpr (GF := GF) i [] hl(v(&main) #()) ⊢ thActive i -∗ thKids i ∅ -∗ thCarriers i ∅ -∗
       |={⊤}=>m ∃ μ : Measure, mainRes i μ ∗
@@ -378,7 +374,6 @@ def gMain (i : ThreadId) : TrSpec Exp State GF :=
   ◇ₛ TrSpec.state (ThreadExprSat i [] (.val v1)) ∧ₛ
     ◇ₛ ((∃ₛ x : Loc, flagTrSpec x) ∧ₛ (∃ₛ b : Loc, □ₛ handoffInvTrSpec b)) ∧ₛ TrSpec.true
 
-@[lantana_alias handoff_flag_stable_client.G_main_impl]
 theorem gMain_external_subset (i : ThreadId) :
     (gMain (GF := GF) i).external ⊆ (rMain i ∧ₜ rHandoff) := by
   intro τ ⟨hr, ⟨m, hm, ⟨⟨x, hx⟩, ⟨b, hb⟩⟩, hbef⟩, _⟩
@@ -389,7 +384,6 @@ variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [HandoffG GF] [FairChoices Id
 
 /-- Inferred, with the guarantees of the flag and of the handoff as instances: the flag's
 location and the handoff's cell are trace-visible, the names and layers ghost. -/
-@[lantana_alias handoff_flag_stable_client.guar_Φ_P]
 theorem guar_mainRes (i : ThreadId) (μ : Measure) :
     ⊢@{IProp GF} mainRes i μ ⊨ₜ gMain i := by
   unfold mainRes gMain
@@ -404,7 +398,6 @@ section Adequacy
 /-- In every fair behavior from the initial configuration, the main thread returns `1`, a flag
 gets created that is `0` until it is `1` forever (or `1` forever), and a handoff cell gets
 created that from then on always holds `NONE` or a task. -/
-@[lantana_alias handoff_flag_stable_client.handoff_client_adequacy]
 theorem handoffClient_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     rMain 0 τ ∧ rHandoff τ := by
@@ -444,7 +437,6 @@ theorem handoffClient_flag_stays (τ : Trace (Cfg Exp State)) (hbeh : isBehavior
 
 /-- Safety: in every fair behavior from the initial configuration, no thread is ever
 stuck, and once the main thread has returned, its value is `1`. -/
-@[lantana_alias handoff_flag_stable_client.handoff_client_safety_adequacy]
 theorem handoffClient_safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     safetyIris 0 (fun _ v => v = v1) τ := by
@@ -473,7 +465,6 @@ theorem handoffClient_safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBeh
   iexact Hwp
 
 /-- Liveness and safety together, over the same fair behaviors. -/
-@[lantana_alias handoff_flag_stable_client.handoff_client_liveness_safety]
 theorem handoffClient_liveness_safety (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     (rMain 0 τ ∧ rHandoff τ) ∧ safetyIris 0 (fun _ v => v = v1) τ :=

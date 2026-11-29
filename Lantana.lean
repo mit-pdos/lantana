@@ -12,5 +12,4 @@ public import Lantana.BaseLogic
 public import Lantana.HeapLang
 public import Lantana.Examples
 public import Lantana.ProgramLogic
-public import Lantana.Std
 public import Lantana.Trace

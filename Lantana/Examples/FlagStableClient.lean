@@ -40,18 +40,12 @@ open Lantana.Examples.FlagClient (xLoc xVal writer reader vUnit writerReturnN Cl
   clientPost tp0 σ0)
 open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
-#lantana_ignore flag_stable_client.X_loc "The flag's location is `FlagClient.xLoc`."
-#lantana_ignore flag_stable_client.X "`FlagClient.xVal`."
-#lantana_ignore flag_stable_client.writer "The writer is `FlagClient.writer`."
-#lantana_ignore flag_stable_client.reader "The reader is `FlagClient.reader`."
-
 /-! ## The specifications -/
 
 section Specs
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 /-- The writer sets the flag, discharging its obligation `k`, and returns. -/
-@[lantana_alias flag_stable_client.writer_spec]
 theorem writer_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : OblId),
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&writer) #()) ∗ thActive i ∗ thKids i {k, kl} ∗
           thCarriers i {k, kl} ∗ ([∗set] g ∈ ({k, kl} : OblIds), Obl.fuel g 0 μ) ∗ ⌜k ≠ kl⌝ ∗
@@ -105,7 +99,6 @@ theorem writer_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : OblId),
 
 /-- The reader waits for the flag and returns `1`; its obligation is at layer `1`, above the
 flag's. -/
-@[lantana_alias flag_stable_client.reader_spec]
 theorem reader_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : OblId),
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&reader) #()) ∗ thActive i ∗ thKids i {kl} ∗
           thCarriers i {kl} ∗ Obl.fuel kl 1 μ ∗ oblKids kl ∅ ∗
@@ -165,7 +158,6 @@ def clientRes (μ₁ μ₂ : Measure) : IProp GF :=
 
 /-- From the threads' tokens, the flag's location and the threads' running handles, empty sets
 of children and empty bills: the flag, the commitments, and the `lWP`s from them. -/
-@[lantana_alias flag_stable_client.flag_client_pre]
 theorem flagClient_pre :
     threadExpr (GF := GF) 0 [] hl(v(&writer) #()) ⊢ threadExpr 1 [] hl(v(&reader) #()) -∗
       xLoc ↦ some v0 -∗ thActive 0 -∗ thKids 0 ∅ -∗ thCarriers 0 ∅ -∗ thActive 1 -∗
@@ -274,7 +266,6 @@ def gClient : TrSpec Exp State GF :=
     ◇ₛ TrSpec.state (ThreadExprSat 0 [] (.val vUnit)) ∧ₛ
     ◇ₛ TrSpec.state (ThreadExprSat 1 [] (.val v1)) ∧ₛ TrSpec.true
 
-@[lantana_alias flag_stable_client.G_client_impl]
 theorem gClient_external_subset : (gClient (GF := GF)).external ⊆ rClient := by
   intro τ ⟨_, hflag, hu, hf₁, hf₂, _⟩
   exact ⟨FlagStable.flagTrSpec_external_subset xLoc τ hflag, hu, hf₁, hf₂⟩
@@ -282,7 +273,6 @@ theorem gClient_external_subset : (gClient (GF := GF)).external ⊆ rClient := b
 variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 /-- Inferred: the names are ghost existentials, the flag's predicates are unfolded. -/
-@[lantana_alias flag_stable_client.guar_Φ_P]
 theorem guar_clientRes (μ₁ μ₂ : Measure) : ⊢@{IProp GF} clientRes μ₁ μ₂ ⊨ₜ gClient := by
   unfold clientRes gClient
   exact IntoGuar.into_guar
@@ -327,7 +317,6 @@ theorem flagClient_init {Idx : Type} [ModelGS Idx ExGF] [TemporalGS Exp State Ex
 
 /-- In every fair behavior from the initial configuration, the flag is `0` until it is `1`
 forever (or `1` forever), the writer returns `()` and the reader returns `1`. -/
-@[lantana_alias flag_stable_client.flag_client_adequacy]
 theorem flagClient_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     rClient τ := by
@@ -384,7 +373,6 @@ theorem flagClient_safety_of (j : ThreadId) (hj : j < tp0.length) (Φ : ThreadId
 
 /-- Safety: in every fair behavior from the initial configuration, no thread is ever
 stuck, and once the writer (resp. the reader) has returned, its value is `()` (resp. `1`). -/
-@[lantana_alias flag_stable_client.flag_client_safety_adequacy]
 theorem flagClient_safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     safetyIris 0 (fun _ v => v = vUnit) τ ∧ safetyIris 1 (fun _ v => v = v1) τ :=
@@ -392,7 +380,6 @@ theorem flagClient_safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavi
     flagClient_safety_of 1 (by decide) _ (fun _ h => h) τ hbeh hfair hpos hinit⟩
 
 /-- Liveness and safety together, over the same fair behaviors. -/
-@[lantana_alias flag_stable_client.flag_client_liveness_safety]
 theorem flagClient_liveness_safety (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     rClient τ ∧ (safetyIris 0 (fun _ v => v = vUnit) τ ∧ safetyIris 1 (fun _ v => v = v1) τ) :=

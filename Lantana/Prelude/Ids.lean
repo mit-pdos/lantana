@@ -21,15 +21,12 @@ and maps are the `NatSet` and `NatMap` of `Lantana.Prelude.NatMap`.
 namespace Lantana
 
 /-- Thread ids are positions in the thread pool. -/
-@[lantana_alias thread_id]
 abbrev ThreadId := Nat
 
 /-- Obligation ids. -/
-@[lantana_alias oid]
 abbrev OblId := Nat
 
 /-- Finite sets of obligation ids. -/
-@[lantana_alias oids]
 abbrev OblIds := NatSet
 
 /-- Finite maps from obligation ids. -/
@@ -71,14 +68,10 @@ theorem OblMap.insert_eq {V : Type _} (F : OblMap V) (k : OblId) (v : V) :
   rw [Std.ExtTreeMap.getElem?_insert, Std.ExtTreeMap.getElem?_alter]
 
 /-- A parent in the obligation forest: a thread or an obligation. -/
-@[lantana_alias parent]
 inductive Parent where
   | thread (i : ThreadId)
   | obl (k : OblId)
   deriving DecidableEq
-
-attribute [lantana_alias PThread] Parent.thread
-attribute [lantana_alias PObl] Parent.obl
 
 namespace Parent
 

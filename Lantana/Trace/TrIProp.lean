@@ -30,32 +30,25 @@ open Iris Iris.BI
 open scoped Lantana.TrProp
 
 /-- A step-indexed trace predicate. -/
-@[lantana_alias trIProp]
 abbrev TrIProp (Expr State : Type) (GF : BundledGFunctors) := Trace (Cfg Expr State) → IProp GF
 
 namespace TrIProp
 
 variable {Expr State : Type} {GF : BundledGFunctors}
 
-@[lantana_alias trI_pure]
 def pure (p : Prop) : TrIProp Expr State GF := fun _ => iprop(⌜p⌝)
 
-@[lantana_alias trI_and]
 def and (P Q : TrIProp Expr State GF) : TrIProp Expr State GF := fun τ => iprop(P τ ∧ Q τ)
 
-@[lantana_alias trI_or]
 def or (P Q : TrIProp Expr State GF) : TrIProp Expr State GF := fun τ => iprop(P τ ∨ Q τ)
 
 /-- Implication with a *trace property* as antecedent: it is assumed at the level of traces. -/
-@[lantana_alias trI_impl]
 def imp (P : TrProp (Cfg Expr State)) (Q : TrIProp Expr State GF) : TrIProp Expr State GF :=
   fun τ => iprop(⌜P τ⌝ → Q τ)
 
-@[lantana_alias trI_forall]
 def «forall» {A : Type _} (P : A → TrIProp Expr State GF) : TrIProp Expr State GF :=
   fun τ => iprop(∀ a, P a τ)
 
-@[lantana_alias trI_exist]
 def «exists» {A : Type _} (P : A → TrIProp Expr State GF) : TrIProp Expr State GF :=
   fun τ => iprop(∃ a, P a τ)
 
@@ -120,32 +113,26 @@ theorem sat_defer {F P : IProp GF} (h : (iPropSatLcAtFrame F ⊤).sat (defer P))
 
 /-- One unfolding of `always`: `P` now, and `always P` at the next position, deferred. (Rocq's
 `trI_always_pre` carries two formulas; the second is only used with `True`, so it is dropped.) -/
-@[lantana_alias trI_always_pre]
 def alwaysPre (P : TrIProp Expr State GF) (R : TrIProp Expr State GF) : TrIProp Expr State GF :=
   fun τ => defer iprop(P τ ∧ R τ.next)
 
-@[lantana_alias trI_always_pre_contractive]
 instance alwaysPre_contractive (P : TrIProp Expr State GF) : OFE.Contractive (alwaysPre P) where
   distLater_dist h τ :=
     OFE.Contractive.distLater_dist (f := defer) fun m hm => and_ne.ne .rfl (h m hm τ.next)
 
 /-- `always P`: `P` holds at every position from the current one on (guarded fixpoint). -/
-@[lantana_alias trI_always]
 def always (P : TrIProp Expr State GF) : TrIProp Expr State GF := fixpoint (alwaysPre P)
 
-@[lantana_alias trI_always_unfold]
 theorem always_unfold (P : TrIProp Expr State GF) (τ : Trace (Cfg Expr State)) :
     always P τ ⊣⊢ alwaysPre P (always P) τ :=
   BiEntails.of_eq (congrFun (fixpoint_unfold (alwaysPre P).toContractiveHom) τ)
 
 /-- One unfolding of `strongUntil`: `Q` now, or `P` now and `until` at a smaller rank at the next
 position, deferred. -/
-@[lantana_alias trI_until_pre]
 def untilPre (P Q : TrIProp Expr State GF) (R : Fuel → TrIProp Expr State GF)
     (a : Fuel) : TrIProp Expr State GF :=
   fun τ => defer iprop(Q τ ∨ (P τ ∧ ∃ a' : Fuel, ⌜a' < a⌝ ∧ R a' τ.next))
 
-@[lantana_alias trI_until_pre_contractive]
 instance untilPre_contractive (P Q : TrIProp Expr State GF) : OFE.Contractive (untilPre P Q) where
   distLater_dist h _ τ :=
     OFE.Contractive.distLater_dist (f := defer) fun m hm => or_ne.ne .rfl <| and_ne.ne .rfl <|
@@ -153,20 +140,14 @@ instance untilPre_contractive (P Q : TrIProp Expr State GF) : OFE.Contractive (u
 
 /-- `strongUntil P Q a`: `Q` eventually holds and `P` holds before, with a fuel rank `a` that
 decreases at every step (guarded fixpoint). -/
-@[lantana_alias trI_until]
 def strongUntil (P Q : TrIProp Expr State GF) : Fuel → TrIProp Expr State GF :=
   fixpoint (untilPre P Q)
 
-@[lantana_alias trI_until_unfold]
 theorem until_unfold (P Q : TrIProp Expr State GF) (a : Fuel) (τ : Trace (Cfg Expr State)) :
     strongUntil P Q a τ ⊣⊢ untilPre P Q (strongUntil P Q) a τ :=
   BiEntails.of_eq (congrFun (congrFun (fixpoint_unfold (untilPre P Q).toContractiveHom) a) τ)
 
 /-! ## Reading the fixpoints off a trace, by satisfiability -/
-
-#lantana_ignore ordSI "The step index is Iris-Lean's `Iris.SI := Ordinal.{3}`."
-#lantana_ignore iProp_sat_lc_SatisfiableExists
-  "The instances `SatExists (iPropSatLcAtFrame F E) X` follow from `iPropSat_exists`."
 
 /-- Satisfiability of `always P` at `τ` gives `P` at `τ` and `always P` at the next position. -/
 theorem always_sat_unfold {F : IProp GF} {P : TrIProp Expr State GF} {τ : Trace (Cfg Expr State)}
@@ -174,13 +155,11 @@ theorem always_sat_unfold {F : IProp GF} {P : TrIProp Expr State GF} {τ : Trace
     (iPropSatLcAtFrame F ⊤).sat (P τ) ∧ (iPropSatLcAtFrame F ⊤).sat (always P τ.next) :=
   SatPred.sat_and _ (sat_defer ((iPropSatLcAtFrame F ⊤).mono (always_unfold P τ).mp hs))
 
-@[lantana_alias trI_always_trace_next]
 theorem always_trace_next {F : IProp GF} {P : TrIProp Expr State GF} {τ : Trace (Cfg Expr State)}
     (hs : (iPropSatLcAtFrame F ⊤).sat (always P τ)) :
     (iPropSatLcAtFrame F ⊤).sat (always P τ.next) :=
   (always_sat_unfold hs).2
 
-@[lantana_alias trI_always_trace_later]
 theorem always_trace_later {F : IProp GF} {P : TrIProp Expr State GF} {τ : Trace (Cfg Expr State)}
     (hs : (iPropSatLcAtFrame F ⊤).sat (always P τ)) (m : Nat) (hm : τ.pos ≤ m) :
     (iPropSatLcAtFrame F ⊤).sat (always P { τ with pos := m }) := by
@@ -189,7 +168,6 @@ theorem always_trace_later {F : IProp GF} {P : TrIProp Expr State GF} {τ : Trac
   | zero => exact hs
   | succ k ih => exact always_trace_next (ih (Nat.le_add_right _ _))
 
-@[lantana_alias trI_always_tr_always]
 theorem always_tr_always (F : IProp GF) (P : TrIProp Expr State GF) (R : TrProp (Cfg Expr State))
     (h : ∀ τ, (iPropSatLcAtFrame F ⊤).sat (P τ) → R τ) (τ : Trace (Cfg Expr State))
     (hs : (iPropSatLcAtFrame F ⊤).sat (always P τ)) : (□ₜ R) τ :=
@@ -209,7 +187,6 @@ theorem until_sat_unfold {F : IProp GF} {P Q : TrIProp Expr State GF} {a : Fuel}
   obtain ⟨hlt, h₂⟩ := SatPred.sat_and _ h₂
   exact ⟨h₁, a', (iPropSatLcAtFrame F ⊤).elim hlt, h₂⟩
 
-@[lantana_alias trI_until_tr_until_gen]
 theorem until_tr_until (F : IProp GF) (P Q : TrIProp Expr State GF) (R S : TrProp (Cfg Expr State))
     (hP : ∀ τ, (iPropSatLcAtFrame F ⊤).sat (P τ) → R τ)
     (hQ : ∀ τ, (iPropSatLcAtFrame F ⊤).sat (Q τ) → S τ)
@@ -226,7 +203,6 @@ theorem until_tr_until (F : IProp GF) (P Q : TrIProp Expr State GF) (R S : TrPro
 
 /-! ## In-logic monotonicity (one step later) -/
 
-@[lantana_alias trI_always_mono_i]
 theorem always_mono_i (P P' : TrIProp Expr State GF) :
     ▷ □ (∀ τ, P τ -∗ P' τ) ⊢ ∀ τ, always P τ -∗ always P' τ := by
   iintro #HW
@@ -247,7 +223,6 @@ theorem always_mono_i (P P' : TrIProp Expr State GF) :
     iapply IH
     iexact H
 
-@[lantana_alias trI_until_mono_i]
 theorem until_mono_i (P P' Q Q' : TrIProp Expr State GF) :
     ▷ □ (∀ τ, P τ -∗ P' τ) ⊢ ▷ □ (∀ τ, Q τ -∗ Q' τ) -∗
       ∀ a τ, strongUntil P Q a τ -∗ strongUntil P' Q' a τ := by

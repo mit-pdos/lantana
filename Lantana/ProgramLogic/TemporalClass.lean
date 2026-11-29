@@ -31,7 +31,6 @@ The language is an output parameter: a world `GF` carries one language, so that
 formulas such as `alwaysI N P : IProp GF` need no language annotations. The ghost state of the
 obligation model (`ModelGS Idx GF`) is independent of the language and stays a separate instance
 argument. -/
-@[lantana_alias temporalGS]
 class TemporalGS (Expr : outParam Type) (State : outParam Type) (GF : BundledGFunctors)
     extends HistGS Expr State GF, RegGS Expr State GF
 
@@ -53,7 +52,6 @@ structure TemporalNames where
 /-- The interpretation of the temporal layer; one interpretation per instance of the ghost
 state. The language is an output parameter: a world `GF` carries one language (so that the
 model update `|={E}=>m P`, whose `P` does not mention the language, elaborates). -/
-@[lantana_alias TemporalInterp]
 class TemporalInterp (Expr : outParam Type) (State : outParam Type) (GF : BundledGFunctors)
     {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF] [StateInterp Expr State GF] where
   /-- The interpretation. -/
@@ -67,7 +65,6 @@ abbrev temporalInterp (Expr : Type) (State : Type) {GF : BundledGFunctors}
 
 /-- What the program logic threads between steps and through model updates: the history
 interpretation and the interpretation of the temporal layer (Rocq `history_tinterp`). -/
-@[lantana_alias history_tinterp]
 def historyTInterp {Expr : Type} {State : Type} {GF : BundledGFunctors} {Idx : Type}
     [ModelGS Idx GF] [TemporalGS Expr State GF] [StateInterp Expr State GF]
     [TemporalInterp Expr State GF] (h : List (HistEntry Expr State)) (n : Nat) (σ : State)

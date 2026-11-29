@@ -48,7 +48,6 @@ universe u
 section InvG
 
 /-- `GF` contains the ghost state of world satisfaction and of transfinite later credits. -/
-@[lantana_alias invGpreS]
 class InvGpreS (GF : BundledGFunctors.{u}) where
   toWsatGpreS : WsatGpreS GF
   toTlcGpreS : TlcGpreS GF
@@ -56,19 +55,9 @@ class InvGpreS (GF : BundledGFunctors.{u}) where
 attribute [reducible, instance] InvGpreS.toWsatGpreS
 attribute [reducible, instance] InvGpreS.toTlcGpreS
 
-attribute [lantana_alias invGpreS_wsat] InvGpreS.toWsatGpreS
-attribute [lantana_alias invGpreS_lc] InvGpreS.toTlcGpreS
-
 /-- The ghost state of world satisfaction and of transfinite later credits is allocated
 (Rocq: `invGS`). -/
-@[lantana_alias invGS]
 class InvGS (GF : BundledGFunctors.{u}) extends WsatGS GF, TlcGS GF
-
-attribute [lantana_alias invGS_wsat] InvGS.toWsatGS
-attribute [lantana_alias invGS_lc] InvGS.toCreditGS
-
-#lantana_ignore «invΣ» "Superseded by the `InvGpreS` typeclass on `BundledGFunctors`."
-#lantana_ignore «subG_invΣ» "Superseded by Lean's direct `ElemG` typeclass synthesis."
 
 /-- The ghost names of world satisfaction and of the credits (small enough for the existential
 property of satisfiability, unlike `InvGS GF`). -/
@@ -127,7 +116,6 @@ theorem invGS_alloc_names {GF : BundledGFunctors.{u}} [InvGpreS GF] :
     iexact He
 
 /-- Allocate world satisfaction and an empty credit supply. -/
-@[lantana_alias invGS_alloc]
 theorem invGS_alloc {GF : BundledGFunctors.{u}} [InvGpreS GF] :
     ⊢@{IProp GF} |==> ∃ _ : InvGS GF, (∃ x : Ordinal.{1}, ●£ₒ x) ∗ wsat ∗ ownE ⊤ := by
   imod invGS_alloc_names (GF := GF) with ⟨%γ, H⟩
@@ -143,13 +131,8 @@ section FUpd
 
 variable {GF : BundledGFunctors.{u}} [InvGS GF]
 
-#lantana_ignore uPred_fupd_def "`uPredFUpd` is defined directly without `seal`/`unseal`."
-#lantana_ignore uPred_fupd_aux "`uPredFUpd` is defined directly without `seal`/`unseal`."
-#lantana_ignore uPred_fupd_unseal "`uPredFUpd` is defined directly without `seal`/`unseal`."
-
 /-- The fancy update: given world satisfaction and the mask `E₁`, update the ghost state with the
 relational update, and give back world satisfaction, the mask `E₂` and `P`, under `◇`. -/
-@[lantana_alias uPred_fupd]
 def uPredFUpd (E₁ E₂ : CoPset) (P : IProp GF) : IProp GF :=
   iprop(wsat ∗ ownE E₁ -∗ |==>r ◇ (wsat ∗ ownE E₂ ∗ P))
 
@@ -167,11 +150,8 @@ section Instances
 
 open Std.LawfulSet
 
-#lantana_ignore uPred_fupd_mixin "The `BiFUpdMixin` laws are supplied directly in `uPred_bi_fupd`."
-
 variable {GF : BundledGFunctors.{u}} [InvGS GF]
 
-@[lantana_alias uPred_bi_fupd]
 instance uPred_bi_fupd : BIFUpdate (IProp GF) where
   fupd := uPredFUpd
   ne := uPred_fupd_ne
@@ -229,7 +209,6 @@ instance uPred_bi_fupd : BIFUpdate (IProp GF) where
     imodintro
     iframe
 
-@[lantana_alias uPred_bi_bupd_fupd]
 instance uPred_bi_bupd_fupd : BIUpdateFUpdate (IProp GF) where
   fupd_of_bupd {_ _} := by
     iintro H
@@ -257,7 +236,6 @@ variable {GF : BundledGFunctors.{u}} [InvGS GF]
 
 open Ordinals Ordinal
 
-@[lantana_alias rupd_fupd]
 theorem rupd_fupd {E : CoPset} {P : IProp GF} : (|==>r P) ⊢ |={E}=> P := by
   iintro Hupd
   simp only [fupd, uPredFUpd]
@@ -268,7 +246,6 @@ theorem rupd_fupd {E : CoPset} {P : IProp GF} : (|==>r P) ⊢ |={E}=> P := by
   iframe
 
 /-- Typical use: `imod lc_fupd_elim_later_ord $$ Hcredit HP with HP`. -/
-@[lantana_alias lc_fupd_elim_later_ord]
 theorem lc_fupd_elim_later_ord {E : CoPset} {P : IProp GF} :
     ⊢ £ₒ (1 : Ordinal.{1}) -∗ ▷ P -∗ |={E}=> P := by
   iintro Hf HP
@@ -282,24 +259,20 @@ theorem lc_fupd_elim_later_ord {E : CoPset} {P : IProp GF} :
   imodintro
   iframe
 
-@[lantana_alias lc_fupd_elim_later]
 theorem lc_fupd_elim_later {E : CoPset} {P : IProp GF} : ⊢ £ₙ 1 -∗ ▷ P -∗ |={E}=> P :=
   lc_fupd_elim_later_ord
 
 /-- Typical use on a fancy-update goal: `iapply lc_fupd_add_later_ord $$ Hcredit`. -/
-@[lantana_alias lc_fupd_add_later_ord]
 theorem lc_fupd_add_later_ord {E₁ E₂ : CoPset} {P : IProp GF} :
     ⊢ £ₒ (1 : Ordinal.{1}) -∗ (▷ |={E₁,E₂}=> P) -∗ |={E₁,E₂}=> P := by
   iintro Hf HP
   iapply fupd_trans (E2 := E₁)
   iapply lc_fupd_elim_later_ord $$ Hf HP
 
-@[lantana_alias lc_fupd_add_later]
 theorem lc_fupd_add_later {E₁ E₂ : CoPset} {P : IProp GF} :
     ⊢ £ₙ 1 -∗ (▷ |={E₁,E₂}=> P) -∗ |={E₁,E₂}=> P :=
   lc_fupd_add_later_ord
 
-@[lantana_alias lc_fupd_add_laterN]
 theorem lc_fupd_add_laterN {E₁ E₂ : CoPset} {P : IProp GF} (n : Nat) :
     ⊢ £ₙ n -∗ ▷^[n] (|={E₁,E₂}=> P) -∗ |={E₁,E₂}=> P := by
   induction n with
@@ -338,17 +311,14 @@ macro_rules
 @[simp] theorem alcIf_true {P : IProp GF} : alcIf true P = alc P := rfl
 @[simp] theorem alcIf_false {P : IProp GF} : alcIf false P = P := rfl
 
-@[lantana_alias from_modal_ALCb]
 instance fromModal_alcIf {io} {b : Bool} {P : IProp GF} :
     FromModal io modality_id True (alcIf b P) (alcIf b P) P where
   from_modal _ := by cases b <;> simp only [alcIf] <;> first | exact alc_intro | exact .rfl
 
-@[lantana_alias from_pure_ALCb]
 instance fromPure_alcIf {a io φ} {b : Bool} {P : IProp GF} [h : FromPure a P io φ] :
     FromPure a (alcIf b P) io φ where
   from_pure := by cases b <;> simp only [alcIf] <;> first | exact h.1.trans alc_intro | exact h.1
 
-@[lantana_alias elim_rupd_ALCb]
 instance elimModal_alcIf {p io} {b : Bool} {P Q : IProp GF} :
     ElimModal True p io false (alcIf b P) P (alcIf b Q) Q where
   elim_modal h := by
