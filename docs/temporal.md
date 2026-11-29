@@ -11,6 +11,7 @@ layering is `Prelude < Temporal < Algebra < BaseLogic < ProgramLogic < Trace`.
 |---|---|
 | `Temporal/Trace.lean` | `Trace C`, `AProp C`, `TrProp C`, the atoms, the connectives and their notations, entailment `⊆`, the fixpoints |
 | `Temporal/TracePropRules.lean` | the rules of entailment, duality, infinitely often, `Absolute` |
+| `Temporal/LeadsTo.lean` | leads-to `⇝ₜ`, its rules, the form with an exception |
 | `Temporal/ThreadSystem.lean` | the class `ThreadSystem C`, behaviors, schedules |
 | `Temporal/Fairness/MissHit.lean` | the engine: counters on positions (not an interface) |
 | `Temporal/Fairness/AttemptGrant.lean` | the core: attempt–grant fairness over trace properties and its counter |
@@ -43,6 +44,15 @@ at every position of a run (`TrProp.Absolute`): every `□ₜ ◇ₜ`, `◇ₜ �
 such is absolute, and so is every fairness property below.  `TrProp.Along P τ` reads a trace
 property along the run of `τ` as a predicate on positions; it is how the fairness theory talks to
 its engine.
+
+`P ⇝ₜ Q` (leads to, `TrProp.leadsTo`) is `□ₜ (P →ₜ ◇ₜ Q)`: wherever the trigger `P` holds from
+the current position on, the goal `Q` holds then or later.  `Temporal/LeadsTo.lean` has its
+reading at positions (`leadsTo_iff`) and its rules: reflexivity, transitivity, weakening on both
+sides, a disjunction of triggers, and what it gives with `◇ₜ P` and with `□ₜ ◇ₜ P`.  It is
+absolute when its trigger is.  The form with an exception is leads-to at a disjunction,
+`P ⇝ₜ (Q ∨ₜ X)`: the goal or the exception `X`, a crash for example.  Its transitivity keeps the
+exception (`leadsTo_or_trans`), and on a run where the exception eventually stops the plain form
+holds from some position on (`eventually_leadsTo_of_leadsTo_or`).
 
 ## 2. Thread systems
 
