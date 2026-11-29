@@ -237,7 +237,7 @@ end InCtx
 section Tactic
 
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
-  [TemporalInterp Exp State GF] [FairChoices Idx]
+  [TemporalInterp Exp State Empty GF] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}
 
 /-- The `n` pure steps of the redex of `e`, paid with `n` of the `n + m` units of fuel of the
@@ -300,7 +300,7 @@ theorem stepPre_wit {Idx : Type} [ModelGS Idx GF] (i : ThreadId) (G : OblIds) (k
   iexists ℓ
   iexact Hk
 
-variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TemporalInterp Exp State GF]
+variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TemporalInterp Exp State Empty GF]
   [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}
 

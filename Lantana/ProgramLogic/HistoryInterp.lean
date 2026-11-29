@@ -14,8 +14,10 @@ public import Lantana.Prelude.List
 /-! # The history of configurations and the state interpretation
 
 The history of configurations as ghost state (an append-only list, Iris-Lean's `MonoList`, with
-persistent snapshots `histEvent n st`), the state interpretation of a language, and the history
-interpretation that the program logic threads between steps.
+persistent snapshots of an entry, `histEvent n st`, and of a prefix, `histLb h`), each entry with
+the events of the step into it (`histEvents`), the state interpretation of a language, which
+receives the events so far, and the history interpretation that the program logic threads
+between steps.
 -/
 
 @[expose] public noncomputable section
@@ -25,159 +27,232 @@ namespace Lantana
 open Iris Iris.BI Iris.ProofMode
 
 
-/-- A history entry: a state and a thread pool (observations are not recorded). -/
-abbrev HistEntry (Expr : Type) (State : Type) := State × ThreadPool Expr
+/-- A history entry: a state, a thread pool and the events of the step into it. -/
+abbrev HistEntry (Expr State Event : Type) := State × ThreadPool Expr × List Event
+
+/-- The events of a history: those of the steps into its entries, the first entry apart. -/
+def histEvents {Expr State Event : Type} (h : List (HistEntry Expr State Event)) : List Event :=
+  h.tail.flatMap (·.2.2)
+
+@[simp] theorem histEvents_singleton {Expr State Event : Type} (st : HistEntry Expr State Event) :
+    histEvents [st] = [] := rfl
+
+theorem histEvents_append_singleton {Expr State Event : Type}
+    {h : List (HistEntry Expr State Event)} (hne : h ≠ []) (st : HistEntry Expr State Event) :
+    histEvents (h ++ [st]) = histEvents h ++ st.2.2 := by
+  cases h with
+  | nil => exact absurd rfl hne
+  | cons _ t => simp [histEvents]
 
 /-- The ghost state of the history: a monotone list of history entries. -/
-class HistGS (Expr : Type) (State : Type) (GF : BundledGFunctors) where
-  [elemG : MonoListG GF (HistEntry Expr State)]
+class HistGS (Expr State Event : Type) (GF : BundledGFunctors) where
+  [elemG : MonoListG GF (HistEntry Expr State Event)]
   /-- The ghost name of the history. -/
   name : GName
 
 attribute [reducible, instance] HistGS.elemG
 
 /-- The ghost name of the history, with the language and the world explicit. -/
-abbrev histName (Expr : Type) (State : Type) (GF : BundledGFunctors)
-    [HistGS Expr State GF] : GName :=
-  HistGS.name (Expr := Expr) (State := State) (GF := GF)
+abbrev histName (Expr State Event : Type) (GF : BundledGFunctors)
+    [HistGS Expr State Event GF] : GName :=
+  HistGS.name (Expr := Expr) (State := State) (Event := Event) (GF := GF)
 
-/-- The state interpretation of a language: a predicate on the state and the thread pool
-held between steps. Facts about the state that assertions determine through it are the
-atoms of trace properties (`StateFact`). -/
-class StateInterp (Expr : Type) (State : Type) (GF : BundledGFunctors) where
-  /-- The interpretation of the state `σ` with thread pool `tp`. -/
-  stateInterp : State → ThreadPool Expr → IProp GF
+/-- The state interpretation of a language: a predicate on the state, the events so far and the
+thread pool, held between steps. Facts about the state that assertions determine through it are
+the atoms of trace properties (`StateFact`, `StateEventsFact`).  The event type is an output
+parameter, determined by the expressions and the world. -/
+class StateInterp (Expr State : Type) (Event : outParam Type) (GF : BundledGFunctors) where
+  /-- The interpretation of the state `σ` after the events `es`, with thread pool `tp`. -/
+  stateInterp : State → List Event → ThreadPool Expr → IProp GF
 
 export StateInterp (stateInterp)
 
 section
-variable {Expr : Type} {State : Type} {GF : BundledGFunctors} [HistGS Expr State GF]
+variable {Expr State Event : Type} {GF : BundledGFunctors} [HistGS Expr State Event GF]
 
 open MonoList
 
 /-- The authoritative history. -/
-def histAuth (h : List (HistEntry Expr State)) : IProp GF :=
-  histName Expr State GF ↪●ML h
+def histAuth (h : List (HistEntry Expr State Event)) : IProp GF :=
+  histName Expr State Event GF ↪●ML h
 
 /-- A persistent snapshot: the history has entry `st` at position `n`. -/
-def histEvent (n : Nat) (st : HistEntry Expr State) : IProp GF :=
-  histName Expr State GF ↪◯ML[n] st
+def histEvent (n : Nat) (st : HistEntry Expr State Event) : IProp GF :=
+  histName Expr State Event GF ↪◯ML[n] st
 
-instance histAuth_timeless (h : List (HistEntry Expr State)) :
+/-- A persistent snapshot: the history has the prefix `h`. -/
+def histLb (h : List (HistEntry Expr State Event)) : IProp GF :=
+  histName Expr State Event GF ↪◯ML h
+
+instance histAuth_timeless (h : List (HistEntry Expr State Event)) :
     Timeless (histAuth (GF := GF) h) := by
   unfold histAuth; infer_instance
 
-instance histEvent_persistent (n : Nat) (st : HistEntry Expr State) :
+instance histEvent_persistent (n : Nat) (st : HistEntry Expr State Event) :
     Persistent (histEvent (GF := GF) n st) := by
   unfold histEvent; infer_instance
 
-instance histEvent_timeless (n : Nat) (st : HistEntry Expr State) :
+instance histEvent_timeless (n : Nat) (st : HistEntry Expr State Event) :
     Timeless (histEvent (GF := GF) n st) := by
   unfold histEvent; infer_instance
 
-theorem histAuth_append (h₁ h₂ : List (HistEntry Expr State)) :
+instance histLb_persistent (h : List (HistEntry Expr State Event)) :
+    Persistent (histLb (GF := GF) h) := by
+  unfold histLb; infer_instance
+
+instance histLb_timeless (h : List (HistEntry Expr State Event)) :
+    Timeless (histLb (GF := GF) h) := by
+  unfold histLb; infer_instance
+
+theorem histAuth_append (h₁ h₂ : List (HistEntry Expr State Event)) :
     histAuth (GF := GF) h₁ ⊢ |==> histAuth (h₁ ++ h₂) := by
   unfold histAuth
   iintro H
   imod auth_own_update_app _ h₂ $$ H with ⟨$, -⟩
 
-theorem histAuth_event {h : List (HistEntry Expr State)} {n : Nat} {st : HistEntry Expr State}
-    (hn : h[n]? = some st) : histAuth (GF := GF) h ⊢ histEvent n st := by
+theorem histAuth_event {h : List (HistEntry Expr State Event)} {n : Nat}
+    {st : HistEntry Expr State Event} (hn : h[n]? = some st) :
+    histAuth (GF := GF) h ⊢ histEvent n st := by
   unfold histAuth histEvent
   iintro H
   iapply idx_own_get _ n st hn
   iapply lb_own_get $$ H
 
-theorem histEvent_lookup (h : List (HistEntry Expr State)) (n : Nat) (st : HistEntry Expr State) :
+theorem histEvent_lookup (h : List (HistEntry Expr State Event)) (n : Nat)
+    (st : HistEntry Expr State Event) :
     histAuth (GF := GF) h ∗ histEvent n st ⊢ ⌜h[n]? = some st⌝ := by
   unfold histAuth histEvent
   iintro ⟨H, E⟩
   iapply auth_idx_lookup $$ H E
 
-variable [StateInterp Expr State GF]
+/-- The authoritative history has a snapshot of itself. -/
+theorem histAuth_lb (h : List (HistEntry Expr State Event)) :
+    histAuth (GF := GF) h ⊢ histLb h := by
+  unfold histAuth histLb
+  iintro H
+  iapply lb_own_get $$ H
+
+/-- A snapshot of the history is a prefix of the authoritative history. -/
+theorem histAuth_lb_prefix (h h' : List (HistEntry Expr State Event)) :
+    histAuth (GF := GF) h ∗ histLb h' ⊢ ⌜h' <+: h⌝ := by
+  unfold histAuth histLb
+  iintro ⟨Ha, Hl⟩
+  icases auth_lb_own_valid _ _ _ _ $$ Ha Hl with %⟨-, hpre⟩
+  ipureintro
+  exact hpre
+
+variable [StateInterp Expr State Event GF]
 
 /-- The history interpretation: the history `h` has `n + 1` entries ending with the current
-configuration, with the authoritative history and the state interpretation. -/
-def historyInterp (h : List (HistEntry Expr State)) (n : Nat) (σ : State) (tp : ThreadPool Expr) :
-    IProp GF :=
-  iprop(⌜h.length = n + 1 ∧ h.getLast? = some (σ, tp)⌝ ∗ histAuth h ∗ stateInterp σ tp)
+configuration, with the authoritative history and the state interpretation after the events of
+the history. -/
+def historyInterp (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
+    (tp : ThreadPool Expr) : IProp GF :=
+  iprop(⌜h.length = n + 1 ∧ ∃ es, h.getLast? = some (σ, tp, es)⌝ ∗ histAuth h ∗
+    stateInterp σ (histEvents h) tp)
 
-theorem historyInterp_wf (h : List (HistEntry Expr State)) (n : Nat) (σ : State)
+theorem historyInterp_wf (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
     (tp : ThreadPool Expr) :
-    historyInterp (GF := GF) h n σ tp ⊢ ⌜h.length = n + 1 ∧ h.getLast? = some (σ, tp)⌝ := by
+    historyInterp (GF := GF) h n σ tp ⊢
+      ⌜h.length = n + 1 ∧ ∃ es, h.getLast? = some (σ, tp, es)⌝ := by
   unfold historyInterp
   iintro ⟨%h, -, -⟩
   ipureintro
   exact h
 
-theorem historyInterp_lookup (h : List (HistEntry Expr State)) (n : Nat) (σ : State)
-    (tp : ThreadPool Expr) : historyInterp (GF := GF) h n σ tp ⊢ ⌜h[n]? = some (σ, tp)⌝ := by
+theorem historyInterp_lookup (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
+    (tp : ThreadPool Expr) :
+    historyInterp (GF := GF) h n σ tp ⊢ ⌜∃ es, h[n]? = some (σ, tp, es)⌝ := by
   unfold historyInterp
-  iintro ⟨%⟨hlen, hlast⟩, -, -⟩
+  iintro ⟨%⟨hlen, es, hlast⟩, -, -⟩
   ipureintro
-  exact List.getLast?_eq_getElem?_of_length hlen hlast
+  exact ⟨es, List.getLast?_eq_getElem?_of_length hlen hlast⟩
 
-theorem historyInterp_step (h : List (HistEntry Expr State)) (n : Nat)
-    (σ₁ σ₂ : State) (tp₁ tp₂ : ThreadPool Expr) :
-    historyInterp (GF := GF) h n σ₁ tp₁ ⊢ stateInterp σ₁ tp₁ ∗
-      (stateInterp σ₂ tp₂ ==∗ historyInterp (h ++ [(σ₂, tp₂)]) (n + 1) σ₂ tp₂) := by
+/-- A step that emits the events `es` appends its entry to the history. -/
+theorem historyInterp_step (h : List (HistEntry Expr State Event)) (n : Nat)
+    (σ₁ σ₂ : State) (tp₁ tp₂ : ThreadPool Expr) (es : List Event) :
+    historyInterp (GF := GF) h n σ₁ tp₁ ⊢ stateInterp σ₁ (histEvents h) tp₁ ∗
+      (stateInterp σ₂ (histEvents h ++ es) tp₂ ==∗
+        historyInterp (h ++ [(σ₂, tp₂, es)]) (n + 1) σ₂ tp₂) := by
   unfold historyInterp
   iintro ⟨%⟨hlen, -⟩, Ha, $⟩ Hs
-  imod histAuth_append h [(σ₂, tp₂)] $$ Ha with Ha
+  have hne : h ≠ [] := fun he => by simp [he] at hlen
+  imod histAuth_append h [(σ₂, tp₂, es)] $$ Ha with Ha
+  rw [histEvents_append_singleton hne]
   iframe Ha Hs
   ipureintro
   simp [hlen]
 
-theorem historyInterp_histEvent_now (h : List (HistEntry Expr State)) (n : Nat) (σ : State)
-    (tp : ThreadPool Expr) : historyInterp (GF := GF) h n σ tp ⊢ histEvent n (σ, tp) := by
+theorem historyInterp_histEvent_now (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
+    (tp : ThreadPool Expr) :
+    historyInterp (GF := GF) h n σ tp ⊢ ∃ es : List Event, histEvent n (σ, tp, es) := by
   unfold historyInterp
-  iintro ⟨%⟨hlen, hlast⟩, Ha, -⟩
+  iintro ⟨%⟨hlen, es, hlast⟩, Ha, -⟩
+  iexists es
   iapply histAuth_event (List.getLast?_eq_getElem?_of_length hlen hlast) $$ Ha
 
-theorem historyInterp_histEvent_lookup (h : List (HistEntry Expr State)) (n : Nat) (σ : State)
-    (tp : ThreadPool Expr) (m : Nat) (st : HistEntry Expr State) :
+theorem historyInterp_histEvent_lookup (h : List (HistEntry Expr State Event)) (n : Nat)
+    (σ : State) (tp : ThreadPool Expr) (m : Nat) (st : HistEntry Expr State Event) :
     historyInterp (GF := GF) h n σ tp ∗ histEvent m st ⊢ ⌜h[m]? = some st⌝ := by
   unfold historyInterp
   iintro ⟨⟨-, Ha, -⟩, He⟩
   iapply histEvent_lookup
   iframe
 
+/-- The history interpretation has a snapshot of its history. -/
+theorem historyInterp_histLb (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
+    (tp : ThreadPool Expr) : historyInterp (GF := GF) h n σ tp ⊢ histLb h := by
+  unfold historyInterp
+  iintro ⟨-, Ha, -⟩
+  iapply histAuth_lb $$ Ha
+
+/-- A snapshot of the history is a prefix of the history of the history interpretation. -/
+theorem historyInterp_histLb_prefix (h h' : List (HistEntry Expr State Event)) (n : Nat)
+    (σ : State) (tp : ThreadPool Expr) :
+    historyInterp (GF := GF) h n σ tp ∗ histLb h' ⊢ ⌜h' <+: h⌝ := by
+  unfold historyInterp
+  iintro ⟨⟨-, Ha, -⟩, Hl⟩
+  iapply histAuth_lb_prefix
+  iframe
+
 end
 
 /-- The ghost state of the history at the name `γ`, over the world's camera (the name is small
-enough for the existential property of satisfiability, unlike `HistGS Expr State GF`). -/
-@[reducible] def HistGS.ofName {Expr State : Type} {GF : BundledGFunctors}
-    [MonoListG GF (HistEntry Expr State)] (γ : GName) : HistGS Expr State GF where
+enough for the existential property of satisfiability, unlike `HistGS Expr State Event GF`). -/
+@[reducible] def HistGS.ofName {Expr State Event : Type} {GF : BundledGFunctors}
+    [MonoListG GF (HistEntry Expr State Event)] (γ : GName) : HistGS Expr State Event GF where
   name := γ
 
-/-- Allocating the history with its first entry, at the name `γ` (small enough for the
-existential property of satisfiability), for every state interpretation (chosen after the
-allocation). -/
-theorem historyInterp_init_names {Expr State : Type} {GF : BundledGFunctors}
-    [MonoListG GF (HistEntry Expr State)] (σ : State) (tp : ThreadPool Expr) :
+/-- Allocating the history with its first entry, whose events `es` are given, at the name `γ`
+(small enough for the existential property of satisfiability), for every state interpretation
+(chosen after the allocation). -/
+theorem historyInterp_init_names {Expr State Event : Type} {GF : BundledGFunctors}
+    [MonoListG GF (HistEntry Expr State Event)] (σ : State) (tp : ThreadPool Expr)
+    (es : List Event) :
     ⊢@{IProp GF} |==> ∃ γ : GName,
-      letI := HistGS.ofName (Expr := Expr) (State := State) (GF := GF) γ
-      iprop(∀ _ : StateInterp Expr State GF,
-        stateInterp σ tp ==∗ historyInterp [(σ, tp)] 0 σ tp) := by
+      letI := HistGS.ofName (Expr := Expr) (State := State) (Event := Event) (GF := GF) γ
+      iprop(∀ _ : StateInterp Expr State Event GF,
+        stateInterp σ [] tp ==∗ historyInterp [(σ, tp, es)] 0 σ tp) := by
   iintro
-  imod MonoList.own_alloc [(σ, tp)] with ⟨%γ, Ha, -⟩
+  imod MonoList.own_alloc [(σ, tp, es)] with ⟨%γ, Ha, -⟩
   imodintro
   iexists γ
   iintro %_SI Hs
   imodintro
   unfold historyInterp histAuth
-  simp only [histName]
+  simp only [histName, histEvents_singleton]
   iframe Ha Hs
   ipureintro
   simp
 
-/-- Allocating the history with its first entry (the state interpretation is given). -/
-theorem historyInterp_init {Expr State : Type} {GF : BundledGFunctors}
-    [MonoListG GF (HistEntry Expr State)] [StateInterp Expr State GF] (σ : State)
-    (tp : ThreadPool Expr) :
-    ⊢@{IProp GF} |==> ∃ _ : HistGS Expr State GF,
-      stateInterp σ tp ==∗ historyInterp [(σ, tp)] 0 σ tp := by
-  imod historyInterp_init_names (GF := GF) σ tp with ⟨%γ, H⟩
+/-- Allocating the history with its first entry, whose events `es` are given (the state
+interpretation is given). -/
+theorem historyInterp_init {Expr State Event : Type} {GF : BundledGFunctors}
+    [MonoListG GF (HistEntry Expr State Event)] [StateInterp Expr State Event GF] (σ : State)
+    (tp : ThreadPool Expr) (es : List Event) :
+    ⊢@{IProp GF} |==> ∃ _ : HistGS Expr State Event GF,
+      stateInterp σ [] tp ==∗ historyInterp [(σ, tp, es)] 0 σ tp := by
+  imod historyInterp_init_names (GF := GF) σ tp es with ⟨%γ, H⟩
   imodintro
   iexists HistGS.ofName γ
   iapply H

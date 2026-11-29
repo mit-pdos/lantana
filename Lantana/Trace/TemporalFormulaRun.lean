@@ -23,9 +23,9 @@ open Lantana.Model
 open Iris.Std LawfulPartialMap
 open scoped Lantana.TrSpec Lantana.TrProp
 
-variable {Expr State Obs Val : Type} {GF : BundledGFunctors} [Language Expr State Obs Val]
-variable [Crash Expr State Obs Val] {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF]
-  [StateInterp Expr State GF] [Fairness.Assumptions Idx Expr State]
+variable {Expr State Event Val : Type} {GF : BundledGFunctors} [Language Expr State Event Val]
+variable [Crash Expr State Event Val] {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+  [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 
 /-- An obligation discharged at an event is discharged after any event at which it is
 assigned. -/
@@ -51,8 +51,8 @@ theorem eventObl_assigned_discharged_le {v i' n n' : Nat} {Ω Ω' : Obligations}
 
 section Certification
 
-theorem untilCert_assigned (k : OblId) (P R : IProp GF) (G₁ G₂ : TrSpec Expr State GF)
-    (h : List (HistEntry Expr State)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
+theorem untilCert_assigned (k : OblId) (P R : IProp GF) (G₁ G₂ : TrSpec Expr State Event GF)
+    (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
     (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness))
     (fu : Fuel) (o : ThreadId) (hk : get? Ω k = some (.assigned fu o)) :
@@ -71,8 +71,8 @@ theorem untilCert_assigned (k : OblId) (P R : IProp GF) (G₁ G₂ : TrSpec Expr
     rw [hk] at hd
     cases hd
 
-theorem untilCert_discharged (k : OblId) (P : IProp GF) (G₂ : TrSpec Expr State GF)
-    (h : List (HistEntry Expr State)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
+theorem untilCert_discharged (k : OblId) (P : IProp GF) (G₂ : TrSpec Expr State Event GF)
+    (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
     (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness))
     (hk : get? Ω k = some .discharged) :
@@ -100,13 +100,13 @@ theorem untilCert_discharged (k : OblId) (P : IProp GF) (G₂ : TrSpec Expr Stat
     exact hn
 
 /-- The certificate of one registered entry, from its interpretation. -/
-theorem cert_of_entry (n : Nat) (e : RegEntry) (h : List (HistEntry Expr State)) (σ : State)
+theorem cert_of_entry (n : Nat) (e : RegEntry) (h : List (HistEntry Expr State Event)) (σ : State)
     (tp : ThreadPool Expr) (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) :
     regEntryInterp (Expr := Expr) (State := State) e ⊢ historyInterp h n σ tp -∗
       modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ={⊤}=∗
       historyInterp h n σ tp ∗ modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗
-        cert (Expr := Expr) (State := State) (GF := GF) n e := by
+        cert (Expr := Expr) (State := State) (Event := Event) (GF := GF) n e := by
   rw [cert_eq]
   rcases e with _ | ⟨N, γ⟩ | ⟨N, k, γP, γQ⟩
   · simp only [regEntryInterp, certPre]
@@ -162,13 +162,15 @@ theorem cert_of_entry (n : Nat) (e : RegEntry) (h : List (HistEntry Expr State))
     iexact C
 
 /-- The certificates of all the registered entries. -/
-theorem certify_entries (n : Nat) (l : List (Nat × RegEntry)) (h : List (HistEntry Expr State))
+theorem certify_entries (n : Nat) (l : List (Nat × RegEntry))
+    (h : List (HistEntry Expr State Event))
     (σ : State) (tp : ThreadPool Expr) (g : List MEvent) (v : Nat) (Ω : Obligations)
     (W : Witnesses) (FW : FairWitMap (Idx × FairWitness)) :
     regEntries (regEntryInterp (Expr := Expr) (State := State)) l ⊢ historyInterp h n σ tp -∗
       modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ={⊤}=∗
       historyInterp h n σ tp ∗ modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗
-        [∗list] pe ∈ l, cert (Expr := Expr) (State := State) (GF := GF) n pe.2 := by
+        [∗list] pe ∈ l,
+          cert (Expr := Expr) (State := State) (Event := Event) (GF := GF) n pe.2 := by
   induction l with
   | nil =>
     iintro - HI MI
@@ -178,7 +180,7 @@ theorem certify_entries (n : Nat) (l : List (Nat × RegEntry)) (h : List (HistEn
     iempintro
   | cons pe l ih =>
     have hcons : regEntries (regEntryInterp (Expr := Expr) (State := State)) (pe :: l) ⊢
-        iprop(((∃ st : HistEntry Expr State, histEvent (GF := GF) pe.1 st) ∗
+        iprop(((∃ st : HistEntry Expr State Event, histEvent (GF := GF) pe.1 st) ∗
             regEntryInterp (Expr := Expr) (State := State) pe.2) ∗
           regEntries (regEntryInterp (Expr := Expr) (State := State)) l) := by
       unfold regEntries
@@ -195,7 +197,7 @@ theorem certify_entries (n : Nat) (l : List (Nat × RegEntry)) (h : List (HistEn
     · iexact Cs
 
 /-- The check at `n` appends the marker. -/
-theorem reg_mark (n : Nat) (l : List (Nat × RegEntry)) (h : List (HistEntry Expr State))
+theorem reg_mark (n : Nat) (l : List (Nat × RegEntry)) (h : List (HistEntry Expr State Event))
     (σ : State) (tp : ThreadPool Expr) :
     regAuth (GF := GF) l ⊢ regEntries (regEntryInterp (Expr := Expr) (State := State)) l -∗
       historyInterp h n σ tp ==∗
@@ -204,7 +206,7 @@ theorem reg_mark (n : Nat) (l : List (Nat × RegEntry)) (h : List (HistEntry Exp
   iintro Ha #Hl HI
   ihave %hb := regEntries_bound regEntryInterp l h n σ tp $$ Hl HI
   imod regAuth_append l n .mark hb $$ Ha with ⟨Ha, -⟩
-  ihave #Hnow := historyInterp_histEvent_now h n σ tp $$ HI
+  ihave ⟨%es, #Hnow⟩ := historyInterp_histEvent_now h n σ tp $$ HI
   ihave #Hlb := regAuth_lb _ $$ Ha
   imodintro
   iframe HI Ha
@@ -214,14 +216,15 @@ theorem reg_mark (n : Nat) (l : List (Nat × RegEntry)) (h : List (HistEntry Exp
     isplitl []
     · iexact Hl
     · isplitl []
-      · iexists (σ, tp)
+      · iexists (σ, tp, es)
         iexact Hnow
       · simp only [regEntryInterp]
         itrivial
   · iexact Hlb
 
 theorem bundle_intro (n : Nat) (l : List (Nat × RegEntry)) (hlast : l.getLast? = some (n, .mark)) :
-    regLb (GF := GF) l ⊢ ([∗list] pe ∈ l, cert (Expr := Expr) (State := State) (GF := GF) n pe.2)
+    regLb (GF := GF) l ⊢
+      ([∗list] pe ∈ l, cert (Expr := Expr) (State := State) (Event := Event) (GF := GF) n pe.2)
       -∗ bundle (Expr := Expr) (State := State) l n := by
   rw [bundle_eq]
   simp only [cert_eq]
@@ -234,10 +237,11 @@ theorem bundle_intro (n : Nat) (l : List (Nat × RegEntry)) (hlast : l.getLast? 
   · iexact Cs
 
 /-- The check at `n`: the bundle for `n`, and the registry state back. -/
-theorem reg_check (n : Nat) (h : List (HistEntry Expr State)) (σ : State) (tp : ThreadPool Expr)
+theorem reg_check (n : Nat) (h : List (HistEntry Expr State Event)) (σ : State)
+    (tp : ThreadPool Expr)
     (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) :
-    regState (Expr := Expr) (State := State) (GF := GF) ⊢ historyInterp h n σ tp -∗
+    regState (Expr := Expr) (State := State) (Event := Event) (GF := GF) ⊢ historyInterp h n σ tp -∗
       modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ={⊤}=∗
       regState (Expr := Expr) (State := State) ∗ historyInterp h n σ tp ∗
         modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗
@@ -265,7 +269,7 @@ section Loops
 /-- The certificate of a registered always at a position `n` after its registration
 position `r`: from the bundle, or, at `r` itself, the allocation record. -/
 theorem bundle_always_cert (l : List (Nat × RegEntry)) (n j r : Nat) (N : Namespace) (γ : GName)
-    (G : TrSpec Expr State GF) (hrn : r ≤ n) :
+    (G : TrSpec Expr State Event GF) (hrn : r ≤ n) :
     bundle (Expr := Expr) (State := State) l n ⊢ regIdx j r (.always N γ) -∗
       savedTrI γ G.internal -∗ (⌜r = n⌝ -∗ ▷ record G n) -∗ ▷ record G n := by
   rw [bundle_eq]
@@ -274,7 +278,7 @@ theorem bundle_always_cert (l : List (Nat × RegEntry)) (n j r : Nat) (N : Names
   icases regIdx_lb_pos j r _ hlast $$ Hlb Hj with %hpos
   rcases hpos with hin | hle
   · have hc : ([∗list] pe ∈ l, certPre (recordTrI (Expr := Expr) (State := State)) n pe.2) ⊢
-        iprop(∃ f : Trace (Cfg Expr State) → IProp GF, savedTrI γ f ∗ ▷ recordTrI f n) :=
+        iprop(∃ f : Trace (EventCfg Expr State Event) → IProp GF, savedTrI γ f ∗ ▷ recordTrI f n) :=
       BigSepL.bigSepL_lookup (Φ := fun _ pe =>
         certPre (recordTrI (Expr := Expr) (State := State)) n pe.2) hin
     icases hc $$ Cs with ⟨%f, #Hf, #Cj⟩
@@ -288,7 +292,7 @@ theorem bundle_always_cert (l : List (Nat × RegEntry)) (n j r : Nat) (N : Names
 
 /-- The same for an until. -/
 theorem bundle_until_cert (l : List (Nat × RegEntry)) (n j r : Nat) (N : Namespace) (k : OblId)
-    (γP γQ : GName) (G₁ G₂ : TrSpec Expr State GF) (hrn : r ≤ n) :
+    (γP γQ : GName) (G₁ G₂ : TrSpec Expr State Event GF) (hrn : r ≤ n) :
     bundle (Expr := Expr) (State := State) l n ⊢ regIdx j r (.until N k γP γQ) -∗
       savedTrI γP G₁.internal -∗ savedTrI γQ G₂.internal -∗
       (⌜r = n⌝ -∗ ▷ (record G₁ n ∨ record G₂ n)) -∗
@@ -301,7 +305,8 @@ theorem bundle_until_cert (l : List (Nat × RegEntry)) (n j r : Nat) (N : Namesp
   icases regIdx_lb_pos j r _ hlast $$ Hlb Hj with %hpos
   rcases hpos with hin | hle
   · have hc : ([∗list] pe ∈ l, certPre (recordTrI (Expr := Expr) (State := State)) n pe.2) ⊢
-        iprop(∃ fP fQ : Trace (Cfg Expr State) → IProp GF, savedTrI γP fP ∗ savedTrI γQ fQ ∗
+        iprop(∃ fP fQ : Trace (EventCfg Expr State Event) → IProp GF, savedTrI γP fP ∗
+          savedTrI γQ fQ ∗
           (▷ (recordTrI fP n ∨ recordTrI fQ n) ∨
             ▷ (∃ (n' i' : Nat) (Ω' : Obligations),
               ⌜n' ≤ n⌝ ∗ eventObl i' (n', Ω') k .discharged ∗ recordTrI fQ n'))) :=
@@ -336,24 +341,26 @@ theorem bundle_until_cert (l : List (Nat × RegEntry)) (n j r : Nat) (N : Namesp
 
 /-- One iteration of a loop, in the deferred shape: the certificate `C` from the bundle loses
 its later, and the step gives the system at `n + 1` and `c` later credits. -/
-theorem sysStep_iter (Sys : SysT Expr State GF) (c : Nat) (h : List (HistEntry Expr State))
+theorem sysStep_iter (Sys : SysT Expr State GF) (c : Nat) (h : List (HistEntry Expr State Event))
     (n : Nat) (σ : State) (tp : ThreadPool Expr) (g : List MEvent) (v : Nat) (Ω : Obligations)
-    (W : Witnesses) (FW : FairWitMap (Idx × FairWitness)) (τf : Nat → Cfg Expr State)
+    (W : Witnesses) (FW : FairWitMap (Idx × FairWitness)) (τf : Nat → EventCfg Expr State Event)
     (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat) (δ : Idx → Nat → Nat) (C Φ : IProp GF)
     (hf : schedule sched ⟨0, τf⟩ ∧ schedCounters sched γ ⟨0, τf⟩ ∧
-      Fairness.Assumptions.counters δ ⟨0, τf⟩ ∧ OWitInvLb (fairMeasure (γ n)) Ω W ∧
-      FairInvLb (fun f => δ f n) FW ∧ HistTrace h τf) :
+      Fairness.Assumptions.counters δ (Trace.map EventCfg.cfg ⟨0, τf⟩) ∧
+      OWitInvLb (fairMeasure (γ n)) Ω W ∧ FairInvLb (fun f => δ f n) FW ∧
+      HistTrace h τf) :
     sysStep Sys ⊢
       historyInterp h n σ tp ∗ modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗
         Sys n σ tp -∗
       (∀ l, bundle (Expr := Expr) (State := State) l n -∗ ▷ C) -∗
-      ▷ (∀ (l : List (Nat × RegEntry)) (σ' : State) (tp' : ThreadPool Expr) (g' : List MEvent)
-          (v' : Nat) (Ω' : Obligations) (W' : Witnesses) (FW' : FairWitMap (Idx × FairWitness)),
+      ▷ (∀ (l : List (Nat × RegEntry)) (σ' : State) (tp' : ThreadPool Expr) (es' : List Event)
+          (g' : List MEvent) (v' : Nat) (Ω' : Obligations) (W' : Witnesses)
+          (FW' : FairWitMap (Idx × FairWitness)),
         ⌜OWitInvLb (fairMeasure (γ (n + 1))) Ω' W' ∧ FairInvLb (fun f => δ f (n + 1)) FW' ∧
-          HistTrace (h ++ [(σ', tp')]) τf ∧
+          HistTrace (h ++ [(σ', tp', es')]) τf ∧
           ObligationsDrop (fairMeasure (γ n)) (fairMeasure (γ (n + 1))) Ω Ω'⌝ -∗
         bundle (Expr := Expr) (State := State) l n -∗ C -∗ £ₙ c -∗
-        historyInterp (h ++ [(σ', tp')]) (n + 1) σ' tp' ∗
+        historyInterp (h ++ [(σ', tp', es')]) (n + 1) σ' tp' ∗
           modelInterp g' v' Ω' W' FW' (n + 1) tp'.length (Cfg.Crashed (tp', σ')) ∗
           Sys (n + 1) σ' tp' -∗
         |={⊤}=> Φ) -∗
@@ -362,7 +369,7 @@ theorem sysStep_iter (Sys : SysT Expr State GF) (c : Nat) (h : List (HistEntry E
   unfold sysStepPre TrIProp.defer
   iintro #ST HS HC K
   imod ST $$ %c %h %n %σ %tp %g %v %Ω %W %FW %τf %sched %γ %δ %hf HS with ⟨%l, B, Step⟩
-  have hb : bundlePre (recordTrI (Expr := Expr) (State := State) (GF := GF)) l n ⊢
+  have hb : bundlePre (recordTrI (Expr := Expr) (State := State) (Event := Event) (GF := GF)) l n ⊢
       bundle (Expr := Expr) (State := State) l n := by
     rw [bundle_eq]
   ihave #B' := hb $$ B
@@ -375,24 +382,25 @@ theorem sysStep_iter (Sys : SysT Expr State GF) (c : Nat) (h : List (HistEntry E
   imodintro
   iapply alc_wand $$ [K HC] Step
   iintro Hs
-  imod Hs with ⟨%σ', %tp', %g', %v', %Ω', %W', %FW', %hf', LC, HI, MI, Sy⟩
-  iapply K $$ %l %σ' %tp' %g' %v' %Ω' %W' %FW' %hf' B' HC LC
+  imod Hs with ⟨%σ', %tp', %es', %g', %v', %Ω', %W', %FW', %hf', LC, HI, MI, Sy⟩
+  iapply K $$ %l %σ' %tp' %es' %g' %v' %Ω' %W' %FW' %hf' B' HC LC
   iframe HI MI Sy
 
 /-! ### The always loop -/
 
 /-- A registered always, read off a run after its registration. -/
 theorem always_run (Sys : SysT Expr State GF) (N : Namespace) (γa : GName)
-    (G : TrSpec Expr State GF) (j r : Nat) :
+    (G : TrSpec Expr State Event GF) (j r : Nat) :
     sysStep Sys ⊢ regIdx j r (.always N γa) -∗ savedTrI γa G.internal -∗
-      ∀ (h : List (HistEntry Expr State)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
+      ∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
         (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
         (FW : FairWitMap (Idx × FairWitness))
-        (τf : Nat → Cfg Expr State) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
+        (τf : Nat → EventCfg Expr State Event) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
         (δ : Idx → Nat → Nat),
         ⌜r < n ∧ schedule sched ⟨0, τf⟩ ∧ schedCounters sched γ ⟨0, τf⟩ ∧
-          Fairness.Assumptions.counters δ ⟨0, τf⟩ ∧ OWitInvLb (fairMeasure (γ n)) Ω W ∧
-          FairInvLb (fun f => δ f n) FW ∧ HistTrace h τf⌝ -∗
+          Fairness.Assumptions.counters δ (Trace.map EventCfg.cfg ⟨0, τf⟩) ∧
+          OWitInvLb (fairMeasure (γ n)) Ω W ∧ FairInvLb (fun f => δ f n) FW ∧
+          HistTrace h τf⌝ -∗
         historyInterp h n σ tp ∗ modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗
           Sys n σ tp -∗
         TrIProp.always G.internal ⟨n, τf⟩ := by
@@ -412,25 +420,26 @@ theorem always_run (Sys : SysT Expr State GF) (N : Namespace) (γa : GName)
     exfalso
     omega
   · inext
-    iintro %l %σ' %tp' %g' %v' %Ω' %W' %FW' %⟨hlb', hFlb', hht', -⟩ #B #C - HS'
+    iintro %l %σ' %tp' %es' %g' %v' %Ω' %W' %FW' %⟨hlb', hFlb', hht', -⟩ #B #C - HS'
     imodintro
     isplit
     · iapply record_elim G $$ C ST %⟨hsch, hfs, hδ, hlb', hFlb', hht'⟩ B HS'
-    · iapply IH $$ %(h ++ [(σ', tp')]) %(n + 1) %σ' %tp' %g' %v' %Ω' %W' %FW' %τf %sched %γ
+    · iapply IH $$ %(h ++ [(σ', tp', es')]) %(n + 1) %σ' %tp' %g' %v' %Ω' %W' %FW' %τf %sched %γ
         %δ %⟨by omega, hsch, hfs, hδ, hlb', hFlb', hht'⟩ HS'
 
 /-! ### The until loop -/
 
 /-- With the record of the right reading at hand, one iteration proves the until at once. -/
-theorem until_run_discharged (Sys : SysT Expr State GF) (fP : TrIProp Expr State GF)
-    (G₂ : TrSpec Expr State GF) (a : Fuel) (h : List (HistEntry Expr State)) (n : Nat)
+theorem until_run_discharged (Sys : SysT Expr State GF) (fP : TrIProp Expr State Event GF)
+    (G₂ : TrSpec Expr State Event GF) (a : Fuel) (h : List (HistEntry Expr State Event)) (n : Nat)
     (σ : State) (tp : ThreadPool Expr) (g : List MEvent) (v : Nat) (Ω : Obligations)
     (W : Witnesses) (FW : FairWitMap (Idx × FairWitness))
-    (τf : Nat → Cfg Expr State) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
+    (τf : Nat → EventCfg Expr State Event) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
     (δ : Idx → Nat → Nat)
     (hf : schedule sched ⟨0, τf⟩ ∧ schedCounters sched γ ⟨0, τf⟩ ∧
-      Fairness.Assumptions.counters δ ⟨0, τf⟩ ∧ OWitInvLb (fairMeasure (γ n)) Ω W ∧
-      FairInvLb (fun f => δ f n) FW ∧ HistTrace h τf) :
+      Fairness.Assumptions.counters δ (Trace.map EventCfg.cfg ⟨0, τf⟩) ∧
+      OWitInvLb (fairMeasure (γ n)) Ω W ∧ FairInvLb (fun f => δ f n) FW ∧
+      HistTrace h τf) :
     sysStep Sys ⊢ record G₂ n -∗
       historyInterp h n σ tp ∗ modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗
         Sys n σ tp -∗
@@ -449,7 +458,7 @@ theorem until_run_discharged (Sys : SysT Expr State GF) (fP : TrIProp Expr State
     inext
     itrivial
   · inext
-    iintro %l %σ' %tp' %g' %v' %Ω' %W' %FW' %⟨hlb', hFlb', hht', -⟩ #B - - HS'
+    iintro %l %σ' %tp' %es' %g' %v' %Ω' %W' %FW' %⟨hlb', hFlb', hht', -⟩ #B - - HS'
     imodintro
     ileft
     iapply record_elim G₂ $$ TQ ST %⟨hf.1, hf.2.1, hf.2.2.1, hlb', hFlb', hht'⟩ B HS'
@@ -457,17 +466,18 @@ theorem until_run_discharged (Sys : SysT Expr State GF) (fP : TrIProp Expr State
 /-- A registered until whose obligation is assigned at `n`, read off a run after its
 registration, with the rank of the obligation's measure at `n`. -/
 theorem until_run (Sys : SysT Expr State GF) (N : Namespace) (k : OblId) (γP γQ : GName)
-    (j r : Nat) (P : IProp GF) (G₁ G₂ : TrSpec Expr State GF) :
+    (j r : Nat) (P : IProp GF) (G₁ G₂ : TrSpec Expr State Event GF) :
     sysStep Sys ⊢ regIdx j r (.until N k γP γQ) -∗ savedTrI γP G₁.internal -∗
       savedTrI γQ G₂.internal -∗ Obl.inv N k P (untilDischarged k G₂) -∗
-      ∀ (h : List (HistEntry Expr State)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
+      ∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
         (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
         (FW : FairWitMap (Idx × FairWitness))
-        (τf : Nat → Cfg Expr State) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
+        (τf : Nat → EventCfg Expr State Event) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
         (δ : Idx → Nat → Nat) (fu : Fuel) (o : ThreadId),
         ⌜r < n ∧ schedule sched ⟨0, τf⟩ ∧ schedCounters sched γ ⟨0, τf⟩ ∧
-          Fairness.Assumptions.counters δ ⟨0, τf⟩ ∧ OWitInvLb (fairMeasure (γ n)) Ω W ∧
-          FairInvLb (fun f => δ f n) FW ∧ HistTrace h τf ∧
+          Fairness.Assumptions.counters δ (Trace.map EventCfg.cfg ⟨0, τf⟩) ∧
+          OWitInvLb (fairMeasure (γ n)) Ω W ∧ FairInvLb (fun f => δ f n) FW ∧
+          HistTrace h τf ∧
           get? Ω k = some (.assigned fu o)⌝ -∗
         historyInterp h n σ tp ∗ modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗
           Sys n σ tp -∗
@@ -508,7 +518,7 @@ theorem until_run (Sys : SysT Expr State GF) (N : Namespace) (k : OblId) (γP γ
       iright
       iexact C
   inext
-  iintro %l %σ' %tp' %g' %v' %Ω' %W' %FW' %⟨hlb', hFlb', hht', hdrop⟩ #B #C LC
+  iintro %l %σ' %tp' %es' %g' %v' %Ω' %W' %FW' %⟨hlb', hFlb', hht', hdrop⟩ #B #C LC
     ⟨HI', MI', Sy'⟩
   icases C with ((#TrecP | #TrecQ) | ⟨%n', %i', %Ω'', %hn', #EF, #TQ'⟩)
   · -- `P` holds at `n`
@@ -533,7 +543,7 @@ theorem until_run (Sys : SysT Expr State GF) (N : Namespace) (k : OblId) (γP γ
         isplit
         · ipureintro
           exact Ordinals.Ordinal.succ_lt_succ_iff.mpr (hdrop k fu o fu' o' hk hk')
-        · iapply IH $$ %(h ++ [(σ', tp')]) %(n + 1) %σ' %tp' %g' %v' %Ω' %W' %FW' %τf %sched %γ
+        · iapply IH $$ %(h ++ [(σ', tp', es')]) %(n + 1) %σ' %tp' %g' %v' %Ω' %W' %FW' %τf %sched %γ
             %δ %fu' %o' %⟨by omega, hsch, hfs, hδ, hlb', hFlb', hht', hk'⟩ [HI' MI' Sy']
           iframe HI' MI' Sy'
     · -- discharged during the step
@@ -569,8 +579,9 @@ theorem until_run (Sys : SysT Expr State GF) (N : Namespace) (k : OblId) (γP γ
           isplit
           · ipureintro
             exact Ordinals.Ordinal.zero_lt_succ _
-          · iapply until_run_discharged Sys G₁.internal G₂ 0 (h ++ [(σ', tp')]) (n + 1) σ' tp' g' v'
-              Ω' W' FW' τf sched γ δ ⟨hsch, hfs, hδ, hlb', hFlb', hht'⟩ $$ ST TQ' [HI' MI' Sy']
+          · iapply until_run_discharged Sys G₁.internal G₂ 0 (h ++ [(σ', tp', es')]) (n + 1)
+              σ' tp' g' v' Ω' W' FW' τf sched γ δ ⟨hsch, hfs, hδ, hlb', hFlb', hht'⟩ $$
+              ST TQ' [HI' MI' Sy']
             iframe HI' MI' Sy'
   · -- `Q` holds at `n`
     imodintro

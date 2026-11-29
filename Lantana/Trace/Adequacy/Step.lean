@@ -22,10 +22,10 @@ namespace Lantana
 open Lantana.Model Iris.Std LawfulPartialMap
 open Iris.ProgramLogic (Language)
 
-variable {Expr State Obs Val : Type} [Λ : Language Expr State Obs Val]
+variable {Expr State Event Val : Type} [Λ : Language Expr State Event Val]
 
 section Active
-variable [Crash Expr State Obs Val]
+variable [Crash Expr State Event Val]
 
 /-- Every assigned obligation is owned by a thread that is active at the configuration `ρ`. -/
 def ObligationsThreadActive (Ω : Obligations) (ρ : Cfg Expr State) : Prop :=
@@ -33,9 +33,9 @@ def ObligationsThreadActive (Ω : Obligations) (ρ : Cfg Expr State) : Prop :=
 
 /-- The fair-scheduler measure drops from `n` to `n + 1` for an obligation of the thread the
 schedule names whose fuel dropped, and for an obligation of another active owner. -/
-theorem fairMeasure_next_lt {τf : Nat → Cfg Expr State} {sched : Nat → ThreadId}
+theorem fairMeasure_next_lt {τf : Nat → EventCfg Expr State Event} {sched : Nat → ThreadId}
     {γ : Nat → ThreadId → Nat} (hcnt : schedCounters sched γ ⟨0, τf⟩) {n : Nat} {i o o' : ThreadId}
-    {a a' : Fuel} (hi : sched n = i) (hact : (τf n).Active o)
+    {a a' : Fuel} (hi : sched n = i) (hact : (τf n).cfg.Active o)
     (h : (o = i ∧ a' < a) ∨ (o ≠ i ∧ a' = a ∧ o' = o)) :
     fairMeasure (γ (n + 1)) o' a' < fairMeasure (γ n) o a := by
   rcases h with ⟨-, hlt⟩ | ⟨hne, ha, ho⟩
@@ -51,9 +51,9 @@ theorem fairMeasure_next_lt {τf : Nat → Cfg Expr State} {sched : Nat → Thre
 
 /-- After the progress round of the thread `i` the schedule names at `n`, the witnesses
 `fairMeasure (γ (n + 1))` decrease strictly and keep the witness invariant and its lower bound. -/
-theorem mprog_exists_step {τf : Nat → Cfg Expr State} {sched : Nat → ThreadId}
+theorem mprog_exists_step {τf : Nat → EventCfg Expr State Event} {sched : Nat → ThreadId}
     {γ : Nat → ThreadId → Nat} {n : Nat} {i : ThreadId} {Ω₁ Ω₂ : Obligations} {W₁ : Witnesses}
-    (hi : sched n = i) (hact : ObligationsThreadActive Ω₁ (τf n)) (hI : OWitInvFair Ω₁ W₁)
+    (hi : sched n = i) (hact : ObligationsThreadActive Ω₁ (τf n).cfg) (hI : OWitInvFair Ω₁ W₁)
     (hLb : OWitInvLb (fairMeasure (γ n)) Ω₁ W₁) (hcnt : schedCounters sched γ ⟨0, τf⟩)
     (hprog : Obligations.CondProgress (Obligation.CondOwner i) Ω₁ Ω₂) :
     ∃ W₂ : Witnesses, Witnesses.CondProgress Witness.CondAssigned W₁ W₂ ∧ OWitInvFair Ω₂ W₂ ∧
@@ -158,11 +158,11 @@ def ObligationsDrop (m m' : ThreadId → Fuel → Fuel) (Ω Ω' : Obligations) :
 
 /-- A step of the thread `i` the schedule names at `n`, through the model updates and its
 progress round, drops every measure. -/
-theorem obligationsDrop_step {τf : Nat → Cfg Expr State} {sched : Nat → ThreadId}
+theorem obligationsDrop_step {τf : Nat → EventCfg Expr State Event} {sched : Nat → ThreadId}
     {γ : Nat → ThreadId → Nat} {n : Nat} {i : ThreadId} (hi : sched n = i)
     (hcnt : schedCounters sched γ ⟨0, τf⟩) {Ω Ω₀ Ω₂ Ω' : Obligations} (h₀ : Obligations.le Ω Ω₀)
     (hprog : Obligations.CondProgress (Obligation.CondOwner i) Ω₀ Ω₂) (h₂ : Obligations.le Ω₂ Ω')
-    (hact : ObligationsThreadActive Ω₂ (τf n)) :
+    (hact : ObligationsThreadActive Ω₂ (τf n).cfg) :
     ObligationsDrop (fairMeasure (γ n)) (fairMeasure (γ (n + 1))) Ω Ω' := by
   intro k fu o fu' o' hk hk'
   obtain ⟨g₀, hk₀⟩ : ∃ g₀, get? Ω₀ k = some g₀ :=
@@ -210,9 +210,10 @@ theorem obligationsDrop_step {τf : Nat → Cfg Expr State} {sched : Nat → Thr
 
 /-- When the thread the schedule names is inactive, every measure drops through the fairness
 counters. -/
-theorem obligationsDrop_inactive {τf : Nat → Cfg Expr State} {sched : Nat → ThreadId}
+theorem obligationsDrop_inactive {τf : Nat → EventCfg Expr State Event} {sched : Nat → ThreadId}
     {γ : Nat → ThreadId → Nat} (hcnt : schedCounters sched γ ⟨0, τf⟩) {n : Nat}
-    (hna : (τf n).Inactive (sched n)) {Ω : Obligations} (hact : ObligationsThreadActive Ω (τf n)) :
+    (hna : (τf n).cfg.Inactive (sched n)) {Ω : Obligations}
+    (hact : ObligationsThreadActive Ω (τf n).cfg) :
     ObligationsDrop (fairMeasure (γ n)) (fairMeasure (γ (n + 1))) Ω Ω := by
   intro k fu o fu' o' hk hk'
   rw [hk] at hk'
@@ -225,10 +226,10 @@ theorem obligationsDrop_inactive {τf : Nat → Cfg Expr State} {sched : Nat →
 
 /-- When the thread the schedule names is inactive, the lower bound of the witnesses holds with
 the counters of the next position. -/
-theorem owitInvLb_step_inactive_turn {τf : Nat → Cfg Expr State} {sched : Nat → ThreadId}
+theorem owitInvLb_step_inactive_turn {τf : Nat → EventCfg Expr State Event} {sched : Nat → ThreadId}
     {γ : Nat → ThreadId → Nat} (hcnt : schedCounters sched γ ⟨0, τf⟩) {n : Nat}
-    (hna : (τf n).Inactive (sched n)) {Ω : Obligations} {W : Witnesses}
-    (hact : ObligationsThreadActive Ω (τf n)) (hLb : OWitInvLb (fairMeasure (γ n)) Ω W) :
+    (hna : (τf n).cfg.Inactive (sched n)) {Ω : Obligations} {W : Witnesses}
+    (hact : ObligationsThreadActive Ω (τf n).cfg) (hLb : OWitInvLb (fairMeasure (γ n)) Ω W) :
     OWitInvLb (fairMeasure (γ (n + 1))) Ω W := by
   refine mapForall2_intro fun k => (hLb.inv k).imp id fun ⟨g, w, eg, ew, hr⟩ => ⟨g, w, eg, ew, ?_⟩
   cases g with
@@ -287,7 +288,7 @@ theorem modelInterp_owner_lt (h : List MEvent) (a : Nat) (Ω : Obligations) (W :
 
 /-- Every owner of an obligation is active at `ρ`, given the `Th.done` tokens of the finished
 threads and the model at the crashed threads of `ρ`. -/
-theorem get_obligationsThreadActive [Crash Expr State Obs Val] {tp : ThreadPool Expr}
+theorem get_obligationsThreadActive [Crash Expr State Event Val] {tp : ThreadPool Expr}
     {ρ : Cfg Expr State} (hτ : ρ.1 = tp) (h : List MEvent) (a : Nat) (Ω : Obligations)
     (W : Witnesses) (FW : FairWitMap (Idx × FairWitness)) (n : Nat) :
     doneTokens tp ∗ modelInterp (GF := GF) h a Ω W FW n tp.length (Cfg.Crashed ρ) ⊢

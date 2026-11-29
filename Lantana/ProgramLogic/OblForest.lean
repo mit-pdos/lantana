@@ -189,18 +189,19 @@ scoped macro_rules
   | `(|=[$n]=>m $P) => `(mupdBase $n iprop($P))
 
 section
-variable {Expr : Type} {State : Type} {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
+variable {Expr State Event : Type} {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
 
 /-- The fancy model update `|={E₁,∅}=> |=[n]=>m |={∅,E₂}=> P` at position `n`. -/
 def mupdFancy (E₁ E₂ : CoPset) (n : Nat) (P : IProp GF) : IProp GF :=
   iprop(|={E₁,∅}=> |=[n]=>m |={∅,E₂}=> P)
 
-variable [TemporalGS Expr State GF] [StateInterp Expr State GF] [TemporalInterp Expr State GF]
+variable [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
+  [TemporalInterp Expr State Event GF]
 
 /-- The model update `|={E₁,E₂}=>m P` of the interface: a fancy update that may also change
 the model, keeping the history and temporal interpretations. -/
 def mupd (E₁ E₂ : CoPset) (P : IProp GF) : IProp GF :=
-  iprop(∀ (h : List (HistEntry Expr State)) (n : Nat) (σ : State) (tp : ThreadPool Expr),
+  iprop(∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr),
     historyTInterp h n σ tp -∗ mupdFancy E₁ E₂ n iprop(historyTInterp h n σ tp ∗ P))
 
 end
@@ -231,7 +232,7 @@ scoped notation:max "thCarriers " i:max B:max => Th.carriers i B
 
 section Rules
 
-variable {Expr : Type} {State : Type} {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
+variable {Expr State Event : Type} {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
 
 /-- The bill of a parent: the bill of a thread, nothing for an obligation. -/
 abbrev Par.bill : Parent → OblIds → IProp GF
@@ -428,8 +429,8 @@ theorem fupd_mphys (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : Thread
 /-! ## The model update: the three core rules (the rest is derived) -/
 
 section ModelUpdate
-variable [TemporalGS Expr State GF] [StateInterp Expr State GF]
-  [TemporalInterp Expr State GF]
+variable [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
+  [TemporalInterp Expr State Event GF]
 
 instance mupd_ne (E₁ E₂ : CoPset) :
     OFE.NonExpansive (mupd (Expr := Expr) (State := State) (GF := GF) E₁ E₂) := by
@@ -708,8 +709,8 @@ theorem Fair.fuels_decr (k : FairWitId) (α : Fuel) (F : OblMap (Layer × Measur
 /-! ## Model updates that keep every obligation live -/
 
 section ModelUpdate
-variable [TemporalGS Expr State GF] [StateInterp Expr State GF]
-  [TemporalInterp Expr State GF]
+variable [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
+  [TemporalInterp Expr State Event GF]
 
 theorem Th.terminate (E : CoPset) (i : ThreadId) :
     Th.active (GF := GF) i ⊢ thKids i ∅ -∗ |={E}=>m Th.done i := by
@@ -1028,12 +1029,12 @@ theorem mphys_modelInterp_run (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed�
   rw [mphys_unfold]
   exact Model.mphys_run n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ γ hγ δ P
 
-variable [TemporalGS Expr State GF] [StateInterp Expr State GF]
-  [TemporalInterp Expr State GF]
+variable [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
+  [TemporalInterp Expr State Event GF]
 
 /-- Running a model update against the model at any view, which it keeps. -/
 theorem mupd_modelInterp_steps (γ : ThreadId → Fuel → Fuel) (hγ : Model.OWitInvLbMonoFair γ)
-    (δ : Idx → Nat) (E₁ E₂ : CoPset) (h : List (HistEntry Expr State)) (n : Nat) (σ : State)
+    (δ : Idx → Nat) (E₁ E₂ : CoPset) (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
     (tp : ThreadPool Expr) (g : List Model.MEvent) (v : Nat) (Ω : Model.Obligations)
     (W : Model.Witnesses) (FW : FairWitMap (Idx × Model.FairWitness)) (tc : Nat)
     (crashed : ThreadId → Prop) (P : IProp GF) (hLb : Model.OWitInvLb γ Ω W)

@@ -24,10 +24,10 @@ open Lantana.Model
 open Iris.Std LawfulPartialMap
 open scoped Lantana.TrSpec Lantana.TrProp
 
-variable {Expr State Obs Val : Type} {GF : BundledGFunctors} [Language Expr State Obs Val]
+variable {Expr State Event Val : Type} {GF : BundledGFunctors} [Language Expr State Event Val]
 -- Named, to be passed explicitly to `TrSpec.canon_le` (see `docs/adequacy.md`, §4.3).
-variable [Crash Expr State Obs Val] {Idx : Type} [instM : ModelGS Idx GF]
-  [instT : TemporalGS Expr State GF] [StateInterp Expr State GF]
+variable [Crash Expr State Event Val] {Idx : Type} [instM : ModelGS Idx GF]
+  [instT : TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
 
 section Rules
@@ -35,7 +35,7 @@ variable {E : CoPset} {N : Namespace} {k : OblId} {q : Qp} {P Q : IProp GF}
 
 /-! ## Always -/
 
-theorem alwaysIGuar_acc {G : TrSpec Expr State GF} (hN : ↑N ⊆ E) :
+theorem alwaysIGuar_acc {G : TrSpec Expr State Event GF} (hN : ↑N ⊆ E) :
     alwaysIGuar N P G ⊢ |={E, E \ ↑N}=> ▷ P ∗ (▷ P ={E \ ↑N, E}=∗ True) :=
   (alwaysIGuar_inv N P G).trans (wand_entails (inv_acc hN))
 
@@ -50,11 +50,11 @@ theorem alwaysI_acc (hN : ↑N ⊆ E) :
 
 /-! ### Proof-mode integration: `iinv` opens the always formulas like invariants -/
 
-instance intoInv_alwaysIGuar (N : Namespace) (P : IProp GF) (G : TrSpec Expr State GF) :
+instance intoInv_alwaysIGuar (N : Namespace) (P : IProp GF) (G : TrSpec Expr State Event GF) :
     IntoInv (alwaysIGuar N P G) N := {}
 
 set_option synthInstance.checkSynthOrder false in
-instance intoAcc_alwaysIGuar (N : Namespace) (P : IProp GF) (G : TrSpec Expr State GF) E :
+instance intoAcc_alwaysIGuar (N : Namespace) (P : IProp GF) (G : TrSpec Expr State Event GF) E :
     IntoAcc (X := Unit) (alwaysIGuar N P G) (↑N ⊆ E) iprop(True) (fupd E (E \ ↑N))
       (fupd (E \ ↑N) E) (fun _ => iprop(▷ P)) (fun _ => iprop(▷ P)) (fun _ => none) where
   into_acc := by
@@ -96,7 +96,7 @@ instance intoAcc_alwaysI (N : Namespace) (P : IProp GF) E :
 /-! ### Registration and allocation -/
 
 /-- Registering an existing invariant, with a later-guarded guarantee of its content. -/
-theorem alwaysIGuar_register {G : TrSpec Expr State GF} (hN : ↑N ⊆ E) :
+theorem alwaysIGuar_register {G : TrSpec Expr State Event GF} (hN : ↑N ⊆ E) :
     inv N P ⊢ ▷ (P ⊨ₜ G) -∗ |={E}=>m alwaysIGuar N P G := by
   rw [alwaysIGuar_unfold]
   iintro #Hinv #HG
@@ -108,7 +108,7 @@ theorem alwaysIGuar_register {G : TrSpec Expr State GF} (hN : ↑N ⊆ E) :
   ihave #C : ▷ record G n $$ [HP HI MI]
   · iapply guar_elim_later_guar P G h n σ tp g i Ω W FW tc crashed $$ HG
     iframe HP HI MI
-  ihave #HE := historyInterp_histEvent_now h n σ tp $$ HI
+  ihave ⟨%es, #HE⟩ := historyInterp_histEvent_now h n σ tp $$ HI
   iframe MI
   imod Hcl with -
   imod Hclose $$ HP with -
@@ -125,7 +125,7 @@ theorem alwaysIGuar_register {G : TrSpec Expr State GF} (hN : ↑N ⊆ E) :
   isplitl [TI]
   · iunfold regState
     iexact TI
-  iexists j, n, γ, (σ, tp)
+  iexists j, n, γ, (σ, tp, es)
   iframe Hj HE Hγ Hinv HG
   iexact C
 
@@ -139,7 +139,7 @@ theorem alwaysI_register {V : IProp GF} (hN : ↑N ⊆ E) :
   iapply guar_mono $$ HPV
   iapply guar_canon
 
-theorem alwaysIGuar_alloc {G : TrSpec Expr State GF} :
+theorem alwaysIGuar_alloc {G : TrSpec Expr State Event GF} :
     ▷ (P ⊨ₜ G) ⊢ ▷ P -∗ |={E}=>m alwaysIGuar N P G := by
   rw [alwaysIGuar_unfold]
   iintro #HG HP
@@ -148,7 +148,7 @@ theorem alwaysIGuar_alloc {G : TrSpec Expr State GF} :
   ihave #C : ▷ record G n $$ [HP HI MI]
   · iapply guar_elim_later_guar P G h n σ tp g i Ω W FW tc crashed $$ HG
     iframe HP HI MI
-  ihave #HE := historyInterp_histEvent_now h n σ tp $$ HI
+  ihave ⟨%es, #HE⟩ := historyInterp_histEvent_now h n σ tp $$ HI
   iframe MI
   imod savedTrI_alloc G.internal with ⟨%γ, #Hγ⟩
   imod inv_alloc N E P $$ HP with #Hinv
@@ -164,7 +164,7 @@ theorem alwaysIGuar_alloc {G : TrSpec Expr State GF} :
   isplitl [TI]
   · iunfold regState
     iexact TI
-  iexists j, n, γ, (σ, tp)
+  iexists j, n, γ, (σ, tp, es)
   iframe Hj HE Hγ Hinv HG
   iexact C
 
@@ -178,7 +178,7 @@ theorem alwaysI_alloc : ▷ P ⊢ |={E}=>m alwaysI N P := by
 /-! ### Guarantees -/
 
 /-- A registered always guarantees the always of its reading. -/
-theorem guar_alwaysIGuar {G : TrSpec Expr State GF} :
+theorem guar_alwaysIGuar {G : TrSpec Expr State Event GF} :
     ⊢@{IProp GF} alwaysIGuar N P G ⊨ₜ □ₛ G := by
   iapply guar_intro
   imodintro
@@ -216,12 +216,12 @@ theorem guar_alwaysIAs {V : IProp GF} :
 theorem guar_alwaysI : ⊢@{IProp GF} alwaysI N P ⊨ₜ □ₛ TrSpec.canon P := by
   rw [alwaysI_eq]; exact guar_alwaysIGuar
 
-theorem guar_alwaysIAs_valid {V : IProp GF} {G : TrSpec Expr State GF} (hG : ⊢ V ⊨ₜ G) :
+theorem guar_alwaysIAs_valid {V : IProp GF} {G : TrSpec Expr State Event GF} (hG : ⊢ V ⊨ₜ G) :
     ⊢@{IProp GF} alwaysIAs (Expr := Expr) (State := State) N P V ⊨ₜ □ₛ G :=
   guar_alwaysIAs.trans (guar_weaken (TrSpec.always_mono
     (@TrSpec.canon_le _ _ _ _ _ _ _ _ instM instT _ _ _ _ hG)))
 
-theorem guar_alwaysI_valid {G : TrSpec Expr State GF} (hG : ⊢ P ⊨ₜ G) :
+theorem guar_alwaysI_valid {G : TrSpec Expr State Event GF} (hG : ⊢ P ⊨ₜ G) :
     ⊢@{IProp GF} alwaysI N P ⊨ₜ □ₛ G :=
   guar_alwaysI.trans (guar_weaken (TrSpec.always_mono
     (@TrSpec.canon_le _ _ _ _ _ _ _ _ instM instT _ _ _ _ hG)))
@@ -230,12 +230,12 @@ theorem guar_alwaysI_valid {G : TrSpec Expr State GF} (hG : ⊢ P ⊨ₜ G) :
 
 /-! ### Fractions -/
 
-theorem untilIGuar_frac_split {G₁ G₂ : TrSpec Expr State GF} {q₁ q₂ : Qp} (h : q = q₁ + q₂) :
+theorem untilIGuar_frac_split {G₁ G₂ : TrSpec Expr State Event GF} {q₁ q₂ : Qp} (h : q = q₁ + q₂) :
     untilIGuar N k q P Q G₁ G₂ ⊢ untilIGuar N k q₁ P Q G₁ G₂ ∗ untilIGuar N k q₂ P Q G₁ G₂ := by
   subst h
   exact ((untilIGuar_fractional N k P Q G₁ G₂).fractional q₁ q₂).mp
 
-theorem untilIGuar_frac_add {G₁ G₂ G₁' G₂' : TrSpec Expr State GF} {q₁ q₂ : Qp}
+theorem untilIGuar_frac_add {G₁ G₂ G₁' G₂' : TrSpec Expr State Event GF} {q₁ q₂ : Qp}
     {P' Q' : IProp GF} (h : q = q₁ + q₂) :
     untilIGuar N k q₁ P Q G₁ G₂ ⊢ untilIGuar N k q₂ P' Q' G₁' G₂' -∗
       untilIGuar N k q P Q G₁ G₂ := by
@@ -258,7 +258,7 @@ theorem untilI_frac_add {q₁ q₂ : Qp} {P' Q' : IProp GF} (h : q = q₁ + q₂
 
 /-- An until on the obligation `k`, held in full, registered with later-guarded guarantees of
 its formulas. -/
-theorem untilIGuar_init {G₁ G₂ : TrSpec Expr State GF} :
+theorem untilIGuar_init {G₁ G₂ : TrSpec Expr State Event GF} :
     Obl.assigned k 1 ⊢ ▷ (P ⊨ₜ G₁) -∗ ▷ (Q ⊨ₜ G₂) -∗ ▷ P -∗
       |={E}=>m untilIGuar N k 1 P Q G₁ G₂ := by
   rw [untilIGuar_unfold]
@@ -274,7 +274,7 @@ theorem untilIGuar_init {G₁ G₂ : TrSpec Expr State GF} :
   · iframe Oa MI
   obtain ⟨fu, o, hk⟩ := hk
   ihave #EA := modelInterp_eventObl hk $$ MI
-  ihave #HE := historyInterp_histEvent_now h n σ tp $$ HI
+  ihave ⟨%es, #HE⟩ := historyInterp_histEvent_now h n σ tp $$ HI
   iframe MI
   imod Obl.inv_alloc_assigned E N k P (untilDischarged k G₂) $$ Oa' HP with #OI
   imod savedTrI_alloc G₁.internal with ⟨%γP, #HγP⟩
@@ -293,7 +293,7 @@ theorem untilIGuar_init {G₁ G₂ : TrSpec Expr State GF} :
   · iunfold regState
     iexact TI
   iframe Oa
-  iexists j, n, γP, γQ, (σ, tp), i, Ω, fu, o
+  iexists j, n, γP, γQ, (σ, tp, es), i, Ω, fu, o
   iframe Hj HE HγP HγQ OI HG₁ HG₂ EA
   iexact C
 
@@ -312,7 +312,7 @@ theorem untilIGuar_alloc (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure
     Par.le (GF := GF) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗
       |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
         oblKids k ∅ ∗ Obl.fuel k ℓ μ ∗ Wit.layer k ℓ ∗
-        ∀ (E' : CoPset) (N : Namespace) (P Q : IProp GF) (G₁ G₂ : TrSpec Expr State GF),
+        ∀ (E' : CoPset) (N : Namespace) (P Q : IProp GF) (G₁ G₂ : TrSpec Expr State Event GF),
           ▷ (P ⊨ₜ G₁) -∗ ▷ (Q ⊨ₜ G₂) -∗ ▷ P -∗ |={E'}=>m untilIGuar N k 1 P Q G₁ G₂ := by
   iintro Hl Kp HB
   imod Obl.new E p K B ℓ μ $$ Hl Kp HB with ⟨%k, %hk, Kp, HB, Kk, Oa, F, #W⟩
@@ -351,7 +351,8 @@ theorem untilI_alloc (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
 
 /-- A done until from a fresh obligation: `k`, a childless child of `p`, is discharged at once
 with `Q` at hand. -/
-theorem untilIDoneGuar_init {G₂ : TrSpec Expr State GF} (p : Parent) (K : OblIds) (hk : k ∈ K) :
+theorem untilIDoneGuar_init {G₂ : TrSpec Expr State Event GF} (p : Parent) (K : OblIds)
+    (hk : k ∈ K) :
     Obl.assigned k 1 ⊢ Par.kids p K -∗ oblKids k ∅ -∗ ▷ (Q ⊨ₜ G₂) -∗ Q -∗
       |={E}=>m untilIDoneGuar k Q G₂ ∗ Par.kids p (K.erase k) := by
   rw [untilIDoneGuar_unfold]
@@ -372,7 +373,7 @@ theorem untilIDone_init (p : Parent) (K : OblIds) (hk : k ∈ K) :
   inext
   iapply guar_canon
 
-theorem untilIDoneGuar_elim {G₂ : TrSpec Expr State GF} :
+theorem untilIDoneGuar_elim {G₂ : TrSpec Expr State Event GF} :
     untilIDoneGuar k Q G₂ ⊢ Q ∗ Obl.discharged k := by
   rw [untilIDoneGuar_unfold]
   iintro ⟨HQ, D, -⟩
@@ -382,7 +383,7 @@ theorem untilIDone_elim : untilIDone k Q ⊢ Q ∗ Obl.discharged k := by
   rw [untilIDone_eq]; exact untilIDoneGuar_elim
 
 /-- A done until guarantees the until of any left reading. -/
-theorem guar_untilIDoneGuar (G₁ G₂ : TrSpec Expr State GF) :
+theorem guar_untilIDoneGuar (G₁ G₂ : TrSpec Expr State Event GF) :
     ⊢@{IProp GF} untilIDoneGuar k Q G₂ ⊨ₜ (G₁ Uₛ G₂) := by
   iapply guar_intro
   imodintro
@@ -393,7 +394,7 @@ theorem guar_untilIDoneGuar (G₁ G₂ : TrSpec Expr State GF) :
   · iapply guar_until_now $$ HG₂
   · iframe HI MI HQ
 
-theorem guar_untilIDone (G₁ : TrSpec Expr State GF) :
+theorem guar_untilIDone (G₁ : TrSpec Expr State Event GF) :
     ⊢@{IProp GF} untilIDone k Q ⊨ₜ (G₁ Uₛ TrSpec.canon Q) := by
   rw [untilIDone_eq]; exact guar_untilIDoneGuar G₁ _
 
@@ -401,7 +402,7 @@ theorem guar_untilIDone_finally :
     ⊢@{IProp GF} untilIDone k Q ⊨ₜ ◇ₛ (TrSpec.canon (Expr := Expr) (State := State) Q) :=
   guar_untilIDone TrSpec.true
 
-theorem guar_untilIDone_valid (G₁ : TrSpec Expr State GF) {G₂ : TrSpec Expr State GF}
+theorem guar_untilIDone_valid (G₁ : TrSpec Expr State Event GF) {G₂ : TrSpec Expr State Event GF}
     (hG₂ : ⊢ Q ⊨ₜ G₂) : ⊢@{IProp GF} untilIDone k Q ⊨ₜ (G₁ Uₛ G₂) :=
   (guar_untilIDone G₁).trans
     (guar_weaken (TrSpec.strongUntil_mono (TrSpec.le_refl G₁)
@@ -411,7 +412,7 @@ theorem guar_untilIDone_valid (G₁ : TrSpec Expr State GF) {G₂ : TrSpec Expr 
 
 /-- Opening the invariant of an until held in full: its content with the whole assignment of
 `k`; after the closing, the half of the assignment kept rebuilds the until. -/
-theorem untilIGuar_acc_assigned {G₁ G₂ : TrSpec Expr State GF} (hN : ↑N ⊆ E) :
+theorem untilIGuar_acc_assigned {G₁ G₂ : TrSpec Expr State Event GF} (hN : ↑N ⊆ E) :
     untilIGuar N k 1 P Q G₁ G₂ ⊢ |={E, E \ ↑N}=> ▷ (Obl.assigned k 1 ∗ P) ∗ ▷ (Q ⊨ₜ G₂) ∗
       (▷ Obl.variant k P (untilDischarged k G₂) ={E \ ↑N, E}=∗
         Obl.assigned k (Qp.half 1) -∗ untilIGuar N k 1 P Q G₁ G₂) := by
@@ -437,7 +438,7 @@ theorem untilIGuar_acc_assigned {G₁ G₂ : TrSpec Expr State GF} (hN : ↑N �
 
 /-- The record of the right formula of a discharged obligation at the current position, from
 `Q`, which is given back. -/
-theorem untilIGuar_record_discharged {G₂ : TrSpec Expr State GF} (E : CoPset) :
+theorem untilIGuar_record_discharged {G₂ : TrSpec Expr State Event GF} (E : CoPset) :
     (Q ⊨ₜ G₂) ⊢ Obl.discharged k -∗ Q -∗ |={E}=>m Q ∗ untilDischarged k G₂ := by
   iintro #HG₂ #D HQ
   iapply mupd_read
@@ -458,7 +459,7 @@ theorem untilIGuar_record_discharged {G₂ : TrSpec Expr State GF} (E : CoPset) 
 
 /-- The discharge of an until whose invariant is open, at any mask, with `Q`, which is given back
 with the content that closes the invariant. -/
-theorem untilIGuar_discharge_opened {G₂ : TrSpec Expr State GF} (E : CoPset) (p : Parent)
+theorem untilIGuar_discharge_opened {G₂ : TrSpec Expr State Event GF} (E : CoPset) (p : Parent)
     (K : OblIds) (hk : k ∈ K) :
     (Q ⊨ₜ G₂) ⊢ Obl.assigned k 1 -∗ Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
       |={E}=>m Q ∗ Par.kids p (K.erase k) ∗ Obl.discharged k ∗
@@ -517,7 +518,7 @@ theorem finallyI_discharge_opened (E : CoPset) (p : Parent) (K : OblIds) (hk : k
   untilI_discharge_opened E p K hk
 
 /-- Discharge: `P` is taken out, and once `Q` holds the until becomes a done until. -/
-theorem untilIGuar_discharge_done {G₁ G₂ : TrSpec Expr State GF} (hN : ↑N ⊆ E) :
+theorem untilIGuar_discharge_done {G₁ G₂ : TrSpec Expr State Event GF} (hN : ↑N ⊆ E) :
     untilIGuar N k 1 P Q G₁ G₂ ⊢ |={E, E \ ↑N}=> ▷ (P ∗
       ∀ (p : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
         ∀ E' : CoPset, |={E'}=>m |={E \ ↑N, E}=>
@@ -551,7 +552,7 @@ theorem untilI_discharge_done (hN : ↑N ⊆ E) :
   rw [untilI_eq, untilIDone_eq]; exact untilIGuar_discharge_done hN
 
 /-- The same, with the done until taken apart. -/
-theorem untilIGuar_discharge {G₁ G₂ : TrSpec Expr State GF} (hN : ↑N ⊆ E) :
+theorem untilIGuar_discharge {G₁ G₂ : TrSpec Expr State Event GF} (hN : ↑N ⊆ E) :
     untilIGuar N k 1 P Q G₁ G₂ ⊢ |={E, E \ ↑N}=> ▷ (P ∗
       ∀ (p : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
         ∀ E' : CoPset, |={E'}=>m |={E \ ↑N, E}=>
@@ -588,7 +589,7 @@ variable {S : OblIds} {E' : CoPset} {N : OblId → Namespace} {P Q : OblId → I
 
 /-- Opening the invariants of a finite set of untils held in full, whose namespaces are pairwise
 disjoint and outside `E'`, with one closing for all. -/
-theorem untilIGuar_acc_assigned_set {G₁ G₂ : OblId → TrSpec Expr State GF} (hE' : E' ⊆ E)
+theorem untilIGuar_acc_assigned_set {G₁ G₂ : OblId → TrSpec Expr State Event GF} (hE' : E' ⊆ E)
     (hN : ∀ k, k ∈ S → ↑(N k) ⊆ E \ E')
     (hdisj : ∀ k k', k ∈ S → k' ∈ S → k ≠ k' → (↑(N k) : CoPset) ## ↑(N k')) :
     ([∗set] k ∈ S, untilIGuar (N k) k 1 (P k) (Q k) (G₁ k) (G₂ k)) ⊢ |={E, E'}=>
@@ -647,7 +648,8 @@ private theorem ndot_masks {N₀ : Namespace} (hN : ↑N₀ ⊆ E) :
     fun _ _ hkk' => ndot_ne_disjoint N₀ hkk'⟩
 
 /-- The opening of a set of untils whose namespaces `N₀.@k` lie below `N₀`. -/
-theorem untilIGuar_acc_assigned_set_ndot {G₁ G₂ : OblId → TrSpec Expr State GF} {N₀ : Namespace}
+theorem untilIGuar_acc_assigned_set_ndot {G₁ G₂ : OblId → TrSpec Expr State Event GF}
+    {N₀ : Namespace}
     (hN : ↑N₀ ⊆ E) :
     ([∗set] k ∈ S, untilIGuar (N₀.@k) k 1 (P k) (Q k) (G₁ k) (G₂ k)) ⊢ |={E, E \ ↑N₀}=>
       ([∗set] k ∈ S, ▷ (Obl.assigned k 1 ∗ P k) ∗ ▷ (Q k ⊨ₜ G₂ k)) ∗
@@ -660,7 +662,7 @@ theorem untilIGuar_acc_assigned_set_ndot {G₁ G₂ : OblId → TrSpec Expr Stat
 /-- The records of the right formulas of a set of discharged obligations, from one resource `X`,
 given back, that implies each of them by its own wand (`OblIds.bigSepS_wand_intro` builds the
 wands from a lemma). -/
-theorem untilIGuar_record_discharged_set {G₂ : OblId → TrSpec Expr State GF} (E : CoPset)
+theorem untilIGuar_record_discharged_set {G₂ : OblId → TrSpec Expr State Event GF} (E : CoPset)
     {X : IProp GF} :
     ([∗set] k ∈ S, (Q k ⊨ₜ G₂ k) ∗ Obl.discharged k ∗ (X -∗ Q k)) ⊢ X -∗
       |={E}=>m X ∗ [∗set] k ∈ S, Obl.variant k (P k) (untilDischarged k (G₂ k)) := by
@@ -752,7 +754,7 @@ theorem finallyI_record_discharged_set (E : CoPset) {X : IProp GF} :
 
 /-- The discharge of a forest of untils whose invariants are open, in one model update at any
 mask, with one resource `X`, given back, that implies each right formula by its own wand. -/
-theorem untilIGuar_discharge_opened_forest {G₂ : OblId → TrSpec Expr State GF} (E : CoPset)
+theorem untilIGuar_discharge_opened_forest {G₂ : OblId → TrSpec Expr State Event GF} (E : CoPset)
     (ps : List Parent) (K : Parent → OblIds) (kids : OblId → OblIds)
     (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
     (hcovered : ∀ x, x ∈ S → (∃ p, p ∈ ps ∧ x ∈ K p) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
@@ -779,7 +781,8 @@ theorem untilIGuar_discharge_opened_forest {G₂ : OblId → TrSpec Expr State G
   iframe HD HV
 
 /-- The same, where the roots end without children. -/
-theorem untilIGuar_discharge_opened_forest_all {G₂ : OblId → TrSpec Expr State GF} (E : CoPset)
+theorem untilIGuar_discharge_opened_forest_all {G₂ : OblId → TrSpec Expr State Event GF}
+    (E : CoPset)
     (ps : List Parent) (K : Parent → OblIds) (kids : OblId → OblIds) (hK : ∀ p, p ∈ ps → K p ⊆ S)
     (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
     (hcovered : ∀ x, x ∈ S → (∃ p, p ∈ ps ∧ x ∈ K p) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
@@ -800,7 +803,7 @@ theorem untilIGuar_discharge_opened_forest_all {G₂ : OblId → TrSpec Expr Sta
   rw [eq_empty_iff.2 fun y hy => (mem_diff.1 hy).2 (hp' y (mem_diff.1 hy).1)]
 
 /-- The same below the threads `js`, which end without children. -/
-theorem untilIGuar_discharge_opened_forest_threads {G₂ : OblId → TrSpec Expr State GF}
+theorem untilIGuar_discharge_opened_forest_threads {G₂ : OblId → TrSpec Expr State Event GF}
     (E : CoPset) (js : List ThreadId) (K : ThreadId → OblIds) (kids : OblId → OblIds)
     (hK : ∀ j, j ∈ js → K j ⊆ S) (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
     (hcovered : ∀ x, x ∈ S → (∃ j, j ∈ js ∧ x ∈ K j) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
@@ -909,7 +912,7 @@ end Sets
 
 /-! ### Access -/
 
-theorem untilIGuar_discharged_false {G₁ G₂ : TrSpec Expr State GF} :
+theorem untilIGuar_discharged_false {G₁ G₂ : TrSpec Expr State Event GF} :
     untilIGuar N k q P Q G₁ G₂ ⊢ Obl.discharged k -∗ False := by
   rw [untilIGuar_unfold]
   iintro ⟨Oa, -⟩ D
@@ -918,7 +921,7 @@ theorem untilIGuar_discharged_false {G₁ G₂ : TrSpec Expr State GF} :
 theorem untilI_discharged_false : untilI N k q P Q ⊢ Obl.discharged k -∗ False := by
   rw [untilI_eq]; exact untilIGuar_discharged_false
 
-theorem untilIGuar_acc {G₁ G₂ : TrSpec Expr State GF} (hN : ↑N ⊆ E) :
+theorem untilIGuar_acc {G₁ G₂ : TrSpec Expr State Event GF} (hN : ↑N ⊆ E) :
     untilIGuar N k q P Q G₁ G₂ ⊢
       |={E, E \ ↑N}=> ▷ (P ∗ (▷ P ={E \ ↑N, E}=∗ untilIGuar N k q P Q G₁ G₂)) := by
   rw [untilIGuar_unfold]
@@ -946,7 +949,7 @@ theorem untilI_acc (hN : ↑N ⊆ E) :
 
 /-- Discharge with the right formula at hand, using a later credit; the left formula, which the
 until held, is given back with the right one. -/
-theorem untilIGuar_discharge_lc {G₁ G₂ : TrSpec Expr State GF} (p : Parent) (K : OblIds)
+theorem untilIGuar_discharge_lc {G₁ G₂ : TrSpec Expr State Event GF} (p : Parent) (K : OblIds)
     (hN : ↑N ⊆ E) (hk : k ∈ K) :
     £ₙ 1 ⊢ Par.kids p K -∗ oblKids k ∅ -∗ untilIGuar N k 1 P Q G₁ G₂ -∗ Q -∗
       |={E}=>m P ∗ Q ∗ Par.kids p (K.erase k) ∗ Obl.discharged k := by
@@ -973,7 +976,7 @@ theorem finallyI_discharge (p : Parent) (K : OblIds) (hN : ↑N ⊆ E) (hk : k �
 /-! ### Guarantees -/
 
 /-- A registered until guarantees the until of its readings. -/
-theorem guar_untilIGuar {G₁ G₂ : TrSpec Expr State GF} :
+theorem guar_untilIGuar {G₁ G₂ : TrSpec Expr State Event GF} :
     ⊢@{IProp GF} untilIGuar N k q P Q G₁ G₂ ⊨ₜ (G₁ Uₛ G₂) := by
   iapply guar_intro
   imodintro
@@ -1117,7 +1120,7 @@ theorem guar_untilIGuar {G₁ G₂ : TrSpec Expr State GF} :
 theorem guar_untilI : ⊢@{IProp GF} untilI N k q P Q ⊨ₜ (TrSpec.canon P Uₛ TrSpec.canon Q) := by
   rw [untilI_eq]; exact guar_untilIGuar
 
-theorem guar_untilI_valid {G₁ G₂ : TrSpec Expr State GF} (hG₁ : ⊢ P ⊨ₜ G₁) (hG₂ : ⊢ Q ⊨ₜ G₂) :
+theorem guar_untilI_valid {G₁ G₂ : TrSpec Expr State Event GF} (hG₁ : ⊢ P ⊨ₜ G₁) (hG₂ : ⊢ Q ⊨ₜ G₂) :
     ⊢@{IProp GF} untilI N k q P Q ⊨ₜ (G₁ Uₛ G₂) :=
   guar_untilI.trans
     (guar_weaken (TrSpec.strongUntil_mono (@TrSpec.canon_le _ _ _ _ _ _ _ _ instM instT _ _ _ _ hG₁)
@@ -1125,27 +1128,30 @@ theorem guar_untilI_valid {G₁ G₂ : TrSpec Expr State GF} (hG₁ : ⊢ P ⊨�
 
 /-! ## Inference -/
 
-instance guarOf_alwaysI (G : TrSpec Expr State GF) [GuarOf P G] : GuarOf (alwaysI N P) (□ₛ G) :=
+instance guarOf_alwaysI (G : TrSpec Expr State Event GF) [GuarOf P G] :
+    GuarOf (alwaysI N P) (□ₛ G) :=
   ⟨guar_alwaysI_valid GuarOf.guar_of⟩
-instance guarOf_untilI (G₁ G₂ : TrSpec Expr State GF) [GuarOf P G₁] [GuarOf Q G₂] :
+instance guarOf_untilI (G₁ G₂ : TrSpec Expr State Event GF) [GuarOf P G₁] [GuarOf Q G₂] :
     GuarOf (untilI N k q P Q) (G₁ Uₛ G₂) :=
   ⟨guar_untilI_valid GuarOf.guar_of GuarOf.guar_of⟩
-instance guarOf_untilIDone (G₂ : TrSpec Expr State GF) [GuarOf Q G₂] :
+instance guarOf_untilIDone (G₂ : TrSpec Expr State Event GF) [GuarOf Q G₂] :
     GuarOf (untilIDone k Q) (◇ₛ G₂) :=
   ⟨guar_untilIDone_valid TrSpec.true GuarOf.guar_of⟩
 instance guarOf_stateFact (φ : State → ThreadPool Expr → Prop) [StateFact P φ] :
     GuarOf P (TrSpec.state φ) := ⟨guar_stateFact P φ⟩
-instance guarOf_sep (G₁ G₂ : TrSpec Expr State GF) [GuarOf P G₁] [GuarOf Q G₂] :
+instance guarOf_stateEventsFact (φ : State → List Event → ThreadPool Expr → Prop)
+    [StateEventsFact P φ] : GuarOf P (TrSpec.stateEvents φ) := ⟨guar_stateEventsFact P φ⟩
+instance guarOf_sep (G₁ G₂ : TrSpec Expr State Event GF) [GuarOf P G₁] [GuarOf Q G₂] :
     GuarOf iprop(P ∗ Q) (G₁ ∧ₛ G₂) := by
   have h₁ : ⊢ P ⊨ₜ G₁ := GuarOf.guar_of
   have h₂ : ⊢ Q ⊨ₜ G₂ := GuarOf.guar_of
   exact ⟨h₂.trans (wand_entails (h₁.trans guar_sep))⟩
-instance guarOf_and (G₁ G₂ : TrSpec Expr State GF) [GuarOf P G₁] [GuarOf Q G₂] :
+instance guarOf_and (G₁ G₂ : TrSpec Expr State Event GF) [GuarOf P G₁] [GuarOf Q G₂] :
     GuarOf iprop(P ∧ Q) (G₁ ∧ₛ G₂) := by
   have h₁ : ⊢ P ⊨ₜ G₁ := GuarOf.guar_of
   have h₂ : ⊢ Q ⊨ₜ G₂ := GuarOf.guar_of
   exact ⟨h₂.trans (wand_entails (h₁.trans guar_and))⟩
-instance guarOf_or (G₁ G₂ : TrSpec Expr State GF) [GuarOf P G₁] [GuarOf Q G₂] :
+instance guarOf_or (G₁ G₂ : TrSpec Expr State Event GF) [GuarOf P G₁] [GuarOf Q G₂] :
     GuarOf iprop(P ∨ Q) (G₁ ∨ₛ G₂) := by
   have h₁ : ⊢ P ⊨ₜ G₁ := GuarOf.guar_of
   have h₂ : ⊢ Q ⊨ₜ G₂ := GuarOf.guar_of

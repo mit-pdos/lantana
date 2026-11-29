@@ -39,7 +39,7 @@ class HeapStateGS (GF : BundledGFunctors) where
 attribute [reducible, instance] HeapStateGS.genHeap HeapStateGS.threadMap
 
 /-- The ghost state of HeapLang: the temporal layer and the heap state. -/
-class HeapGS (GF : BundledGFunctors) extends TemporalGS Exp State GF, HeapStateGS GF
+class HeapGS (GF : BundledGFunctors) extends TemporalGS Exp State Empty GF, HeapStateGS GF
 
 /-- The thread pool as a finite map from thread ids: thread `j` is the `j`-th expression. -/
 def ThreadPool.toMap (tp : ThreadPool Exp) : ThreadMap Exp :=
@@ -121,15 +121,15 @@ theorem threadMapAuth_lookup (tp : ThreadPool Exp) (i : ThreadId) (C : List ECtx
 
 /-- Two contexts that put the same expression, which can step, at thread `i` are equal. -/
 theorem ctx_eq_of_primStep {tp : ThreadPool Exp} {i : ThreadId} {C K : List ECtxItem} {e : Exp}
-    {σ : State} {obs : List Empty} {e' : Exp} {σ' : State} {efs : List Exp}
-    (hs : primStep (e, σ) obs (e', σ', efs))
+    {σ : State} {es : List Empty} {e' : Exp} {σ' : State} {efs : List Exp}
+    (hs : primStep (e, σ) es (e', σ', efs))
     (hC : tp[i]? = some (fill C e)) (hK : tp[i]? = some (fill K e)) : C = K :=
   EctxItemLanguage.fill_ctx_step_inj hs (Option.some.inj (hC.symm.trans hK))
 
 /-- The token determines the context of a thread that can step. -/
 theorem threadExpr_ctx (tp : ThreadPool Exp) (i : ThreadId) (C K : List ECtxItem) (e : Exp)
-    {σ : State} {obs : List Empty} {e' : Exp} {σ' : State} {efs : List Exp}
-    (hK : tp[i]? = some (fill K e)) (hs : primStep (e, σ) obs (e', σ', efs)) :
+    {σ : State} {es : List Empty} {e' : Exp} {σ' : State} {efs : List Exp}
+    (hK : tp[i]? = some (fill K e)) (hs : primStep (e, σ) es (e', σ', efs)) :
     threadMapAuth (GF := GF) tp ∗ threadExpr i C e ⊢ ⌜C = K⌝ := by
   iintro H
   ihave %hC := threadMapAuth_lookup tp i C e $$ H
@@ -195,9 +195,11 @@ theorem genHeapInterp_lookup (σ : State) (l : Loc) (dq : DFrac) (v : Option Val
 
 end
 
-/-- The state interpretation class of HeapLang. -/
-instance instStateInterp {GF : BundledGFunctors} [HeapStateGS GF] : StateInterp Exp State GF :=
-  ⟨stateInterp⟩
+/-- The state interpretation class of HeapLang: it ignores the events, of which there are
+none. -/
+instance instStateInterp {GF : BundledGFunctors} [HeapStateGS GF] :
+    StateInterp Exp State Empty GF :=
+  ⟨fun σ _ tp => stateInterp σ tp⟩
 
 /-- HeapLang's instance of the program logic: forked threads have the postcondition `True`. -/
 instance instLantanaGS {GF : BundledGFunctors} [HeapGS GF] : LantanaGS Exp State Empty Val GF where
@@ -209,8 +211,8 @@ section
 variable {GF : BundledGFunctors} [HeapStateGS GF]
 
 /-- The state interpretation of the program logic is HeapLang's. -/
-theorem stateInterp_unfold (σ : State) (tp : ThreadPool Exp) :
-    StateInterp.stateInterp (Expr := Exp) (GF := GF) σ tp ⊣⊢
+theorem stateInterp_unfold (σ : State) (es : List Empty) (tp : ThreadPool Exp) :
+    StateInterp.stateInterp (Expr := Exp) (GF := GF) σ es tp ⊣⊢
       genHeapInterp σ.heap ∗ threadMapAuth tp :=
   .rfl
 
@@ -219,9 +221,9 @@ end
 /-- A pure step of thread `i` updates its token and the pool together. -/
 instance threadExpr_pureExecSI {GF : BundledGFunctors} [HeapGS GF] (C : List ECtxItem)
     (i : ThreadId) : PureExecSI (GF := GF) (fun i e => threadExpr i C e) i where
-  pureExecSI {K e₁ e₂ σ obs tp} _ hi hstep := by
+  pureExecSI {K e₁ e₂ σ es es' tp} _ hi hstep := by
     iintro ⟨Hf, Hσ⟩
-    icases (stateInterp_unfold σ tp).mp $$ Hσ with ⟨Hh, Ha⟩
+    icases (stateInterp_unfold σ es tp).mp $$ Hσ with ⟨Hh, Ha⟩
     ihave %hC := threadExpr_ctx tp i C K e₁ hi hstep $$ [Ha Hf]
     · iframe
     subst hC
@@ -229,7 +231,7 @@ instance threadExpr_pureExecSI {GF : BundledGFunctors} [HeapGS GF] (C : List ECt
     · iframe
     imodintro
     iframe Hf
-    iapply (stateInterp_unfold σ _).mpr
+    iapply (stateInterp_unfold σ _ _).mpr
     iframe
 
 /-- Every step of HeapLang keeps the statuses. -/
@@ -248,7 +250,7 @@ open Ordinals Ordinal
 open Lantana.Fairness.FairnessAssumption (CounterMove)
 
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
-  [TemporalInterp Exp State GF] [FairChoices Idx]
+  [TemporalInterp Exp State Empty GF] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : OblIds} {o : Fuel}
 
 /-- What a step takes: the bill of the thread with one unit of fuel for each of its obligations,
@@ -275,8 +277,8 @@ theorem lwp_heap_step_of_ungranted {e₁ : Exp} (he : toVal e₁ = none)
       ⊢ lWP e₁ @ s; i; E {{ Φ }} := by
   iintro ⟨HT, ⟨HG, HF, HR⟩, HH, HΦ⟩
   iapply lwp_lift_atomic_base_step_no_fork he (keepsCrashed i e₁)
-  iintro %K %σ₁ %tp %hi Hσ
-  icases (stateInterp_unfold σ₁ tp).mp $$ Hσ with ⟨Hh, Ha⟩
+  iintro %K %σ₁ %es %tp %hi Hσ
+  icases (stateInterp_unfold σ₁ es tp).mp $$ Hσ with ⟨Hh, Ha⟩
   icases hstep σ₁ $$ [Hh HH] with ⟨%hred, Hstep⟩
   · iframe
   have ⟨_, _, _, _, hb⟩ := hred
@@ -291,7 +293,7 @@ theorem lwp_heap_step_of_ungranted {e₁ : Exp} (he : toVal e₁ = none)
   iframe HG HF
   iexists R
   iframe HR
-  iintro %obs %e₂ %σ₂ %efs %hs
+  iintro %es' %e₂ %σ₂ %efs %hs
   imod Hstep $$ %e₂ %σ₂ %efs %hs with ⟨%hefs, %v, %hv, Hh, HΨ⟩
   imod threadMapAuth_update tp i C e₁ e₂ $$ [Ha HT] with ⟨Ha, HT⟩
   · iframe
@@ -308,7 +310,7 @@ theorem lwp_heap_step_of_ungranted {e₁ : Exp} (he : toVal e₁ = none)
   · ipureintro
     exact hefs
   isplitl [Hh Ha]
-  · iapply (stateInterp_unfold σ₂ _).mpr
+  · iapply (stateInterp_unfold σ₂ _ _).mpr
     iframe
   subst hv
   iexists v
@@ -373,8 +375,8 @@ theorem lwp_fork (K : OblIds) (P : IProp GF) (e : Exp) (hK : K ⊆ G) :
           thKids i (G \ K) }}} := by
   iintro #Hfork %Φ !> ⟨HT, ⟨HB, HF, HR⟩, HG, HK, HP⟩ HΦ
   iapply lwp_lift_atomic_base_step rfl (keepsCrashed i _)
-  iintro %K' %σ₁ %tp %hi Hσ
-  icases (stateInterp_unfold σ₁ tp).mp $$ Hσ with ⟨Hh, Ha⟩
+  iintro %K' %σ₁ %es %tp %hi Hσ
+  icases (stateInterp_unfold σ₁ es tp).mp $$ Hσ with ⟨Hh, Ha⟩
   ihave %hC := threadExpr_ctx tp i C K' (.fork e) hi
     (EctxLanguage.primStep_of_baseStep (obs := []) (.forkS e σ₁)) $$ [Ha HT]
   · iframe
@@ -387,7 +389,7 @@ theorem lwp_fork (K : OblIds) (P : IProp GF) (e : Exp) (hK : K ⊆ G) :
   iframe HB HF
   iexists R
   iframe HR
-  iintro %obs %e₂ %σ₂ %efs %hs
+  iintro %es' %e₂ %σ₂ %efs %hs
   cases hs
   imod threadMapAuth_update tp i C (.fork e) (.val (.lit .unit)) $$ [Ha HT] with ⟨Ha, HT⟩
   · iframe
@@ -402,7 +404,7 @@ theorem lwp_fork (K : OblIds) (P : IProp GF) (e : Exp) (hK : K ⊆ G) :
   iintro Ho
   imodintro
   isplitl [Hh Ha]
-  · iapply (stateInterp_unfold σ₁ _).mpr
+  · iapply (stateInterp_unfold σ₁ _ _).mpr
     iframe
   simp only [List.length_set, List.length_singleton, List.range_one]
   icases BigSepL.bigSepL_singleton.mp $$ Hforks with ⟨Haj, Hkj, Hbj⟩
@@ -444,8 +446,8 @@ theorem lwp_chooseNat_gen (c : FunMap Idx Nat) (Rf : FairWitIds)
           Fair.counts (fun f => (c f).map (· + (mv f).grants)) ∗ Fair.outcomes mv Rf }}} := by
   iintro %Φ !> ⟨HT, ⟨HG, HF, HR⟩, Hc, HRf⟩ HΦ
   iapply lwp_lift_step_gen_si rfl
-  iintro %K %σ₁ %tp %_ %hi Hσ
-  icases (stateInterp_unfold σ₁ tp).mp $$ Hσ with ⟨Hh, Ha⟩
+  iintro %K %σ₁ %es %tp %_ %hi Hσ
+  icases (stateInterp_unfold σ₁ es tp).mp $$ Hσ with ⟨Hh, Ha⟩
   have hred : BaseStep.Reducible (Exp.chooseNat, σ₁) := ⟨[], _, _, _, .chooseNatS 0 σ₁⟩
   ihave %hC := threadExpr_ctx tp i C K _ hi
     (EctxLanguage.primStep_of_baseStep (obs := []) (.chooseNatS 0 σ₁)) $$ [Ha HT]
@@ -467,7 +469,7 @@ theorem lwp_chooseNat_gen (c : FunMap Idx Nat) (Rf : FairWitIds)
     rfl
   iexists R, Rf, c
   iframe HR Hc HRf
-  iintro %obs %e₂ %σ₂ %efs %hs
+  iintro %es' %e₂ %σ₂ %efs %hs
   have hs := EctxLanguage.baseStep_of_primStep_of_baseStep_reducible hred hs
   cases hs
   next n =>
@@ -480,7 +482,7 @@ theorem lwp_chooseNat_gen (c : FunMap Idx Nat) (Rf : FairWitIds)
   · ipureintro
     exact hM.grantsOnly.mono hc
   isplitl [Hh Ha]
-  · iapply (stateInterp_unfold σ₁ _).mpr
+  · iapply (stateInterp_unfold σ₁ _ _).mpr
     iframe
   iintro HG HW Hc HRf -
   iapply (alc_credits o).mpr

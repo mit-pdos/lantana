@@ -30,26 +30,30 @@ open Iris Iris.BI
 open scoped Lantana.TrProp
 
 /-- A step-indexed trace predicate. -/
-abbrev TrIProp (Expr State : Type) (GF : BundledGFunctors) := Trace (Cfg Expr State) → IProp GF
+abbrev TrIProp (Expr State Event : Type) (GF : BundledGFunctors) :=
+  Trace (EventCfg Expr State Event) → IProp GF
 
 namespace TrIProp
 
-variable {Expr State : Type} {GF : BundledGFunctors}
+variable {Expr State Event : Type} {GF : BundledGFunctors}
 
-def pure (p : Prop) : TrIProp Expr State GF := fun _ => iprop(⌜p⌝)
+def pure (p : Prop) : TrIProp Expr State Event GF := fun _ => iprop(⌜p⌝)
 
-def and (P Q : TrIProp Expr State GF) : TrIProp Expr State GF := fun τ => iprop(P τ ∧ Q τ)
+def and (P Q : TrIProp Expr State Event GF) : TrIProp Expr State Event GF :=
+  fun τ => iprop(P τ ∧ Q τ)
 
-def or (P Q : TrIProp Expr State GF) : TrIProp Expr State GF := fun τ => iprop(P τ ∨ Q τ)
+def or (P Q : TrIProp Expr State Event GF) : TrIProp Expr State Event GF :=
+  fun τ => iprop(P τ ∨ Q τ)
 
 /-- Implication with a *trace property* as antecedent: it is assumed at the level of traces. -/
-def imp (P : TrProp (Cfg Expr State)) (Q : TrIProp Expr State GF) : TrIProp Expr State GF :=
+def imp (P : TrProp (EventCfg Expr State Event))
+    (Q : TrIProp Expr State Event GF) : TrIProp Expr State Event GF :=
   fun τ => iprop(⌜P τ⌝ → Q τ)
 
-def «forall» {A : Type _} (P : A → TrIProp Expr State GF) : TrIProp Expr State GF :=
+def «forall» {A : Type _} (P : A → TrIProp Expr State Event GF) : TrIProp Expr State Event GF :=
   fun τ => iprop(∀ a, P a τ)
 
-def «exists» {A : Type _} (P : A → TrIProp Expr State GF) : TrIProp Expr State GF :=
+def «exists» {A : Type _} (P : A → TrIProp Expr State Event GF) : TrIProp Expr State Event GF :=
   fun τ => iprop(∃ a, P a τ)
 
 section Fixpoints
@@ -112,54 +116,61 @@ theorem sat_defer {F P : IProp GF} (h : (iPropSatLcAtFrame F ⊤).sat (defer P))
   SatFUpd.fupd (sat_alc (SatFUpd.fupd (SatFUpd.fupd (SatPred.sat_later _ (SatFUpd.fupd h)))))
 
 /-- One unfolding of `always`: `P` now, and `always P` at the next position, deferred. -/
-def alwaysPre (P : TrIProp Expr State GF) (R : TrIProp Expr State GF) : TrIProp Expr State GF :=
+def alwaysPre (P : TrIProp Expr State Event GF)
+    (R : TrIProp Expr State Event GF) : TrIProp Expr State Event GF :=
   fun τ => defer iprop(P τ ∧ R τ.next)
 
-instance alwaysPre_contractive (P : TrIProp Expr State GF) : OFE.Contractive (alwaysPre P) where
+instance alwaysPre_contractive (P : TrIProp Expr State Event GF) :
+    OFE.Contractive (alwaysPre P) where
   distLater_dist h τ :=
     OFE.Contractive.distLater_dist (f := defer) fun m hm => and_ne.ne .rfl (h m hm τ.next)
 
 /-- `always P`: `P` holds at every position from the current one on (guarded fixpoint). -/
-def always (P : TrIProp Expr State GF) : TrIProp Expr State GF := fixpoint (alwaysPre P)
+def always (P : TrIProp Expr State Event GF) : TrIProp Expr State Event GF := fixpoint (alwaysPre P)
 
-theorem always_unfold (P : TrIProp Expr State GF) (τ : Trace (Cfg Expr State)) :
+theorem always_unfold (P : TrIProp Expr State Event GF) (τ : Trace (EventCfg Expr State Event)) :
     always P τ ⊣⊢ alwaysPre P (always P) τ :=
   BiEntails.of_eq (congrFun (fixpoint_unfold (alwaysPre P).toContractiveHom) τ)
 
 /-- One unfolding of `strongUntil`: `Q` now, or `P` now and `until` at a smaller rank at the next
 position, deferred. -/
-def untilPre (P Q : TrIProp Expr State GF) (R : Fuel → TrIProp Expr State GF)
-    (a : Fuel) : TrIProp Expr State GF :=
+def untilPre (P Q : TrIProp Expr State Event GF) (R : Fuel → TrIProp Expr State Event GF)
+    (a : Fuel) : TrIProp Expr State Event GF :=
   fun τ => defer iprop(Q τ ∨ (P τ ∧ ∃ a' : Fuel, ⌜a' < a⌝ ∧ R a' τ.next))
 
-instance untilPre_contractive (P Q : TrIProp Expr State GF) : OFE.Contractive (untilPre P Q) where
+instance untilPre_contractive (P Q : TrIProp Expr State Event GF) :
+    OFE.Contractive (untilPre P Q) where
   distLater_dist h _ τ :=
     OFE.Contractive.distLater_dist (f := defer) fun m hm => or_ne.ne .rfl <| and_ne.ne .rfl <|
       exists_ne fun a' => and_ne.ne .rfl (h m hm a' τ.next)
 
 /-- `strongUntil P Q a`: `Q` eventually holds and `P` holds before, with a fuel rank `a` that
 decreases at every step (guarded fixpoint). -/
-def strongUntil (P Q : TrIProp Expr State GF) : Fuel → TrIProp Expr State GF :=
+def strongUntil (P Q : TrIProp Expr State Event GF) : Fuel → TrIProp Expr State Event GF :=
   fixpoint (untilPre P Q)
 
-theorem until_unfold (P Q : TrIProp Expr State GF) (a : Fuel) (τ : Trace (Cfg Expr State)) :
+theorem until_unfold (P Q : TrIProp Expr State Event GF) (a : Fuel)
+    (τ : Trace (EventCfg Expr State Event)) :
     strongUntil P Q a τ ⊣⊢ untilPre P Q (strongUntil P Q) a τ :=
   BiEntails.of_eq (congrFun (congrFun (fixpoint_unfold (untilPre P Q).toContractiveHom) a) τ)
 
 /-! ## Reading the fixpoints off a trace, by satisfiability -/
 
 /-- Satisfiability of `always P` at `τ` gives `P` at `τ` and `always P` at the next position. -/
-theorem always_sat_unfold {F : IProp GF} {P : TrIProp Expr State GF} {τ : Trace (Cfg Expr State)}
+theorem always_sat_unfold {F : IProp GF} {P : TrIProp Expr State Event GF}
+    {τ : Trace (EventCfg Expr State Event)}
     (hs : (iPropSatLcAtFrame F ⊤).sat (always P τ)) :
     (iPropSatLcAtFrame F ⊤).sat (P τ) ∧ (iPropSatLcAtFrame F ⊤).sat (always P τ.next) :=
   SatPred.sat_and _ (sat_defer ((iPropSatLcAtFrame F ⊤).mono (always_unfold P τ).mp hs))
 
-theorem always_trace_next {F : IProp GF} {P : TrIProp Expr State GF} {τ : Trace (Cfg Expr State)}
+theorem always_trace_next {F : IProp GF} {P : TrIProp Expr State Event GF}
+    {τ : Trace (EventCfg Expr State Event)}
     (hs : (iPropSatLcAtFrame F ⊤).sat (always P τ)) :
     (iPropSatLcAtFrame F ⊤).sat (always P τ.next) :=
   (always_sat_unfold hs).2
 
-theorem always_trace_later {F : IProp GF} {P : TrIProp Expr State GF} {τ : Trace (Cfg Expr State)}
+theorem always_trace_later {F : IProp GF} {P : TrIProp Expr State Event GF}
+    {τ : Trace (EventCfg Expr State Event)}
     (hs : (iPropSatLcAtFrame F ⊤).sat (always P τ)) (m : Nat) (hm : τ.pos ≤ m) :
     (iPropSatLcAtFrame F ⊤).sat (always P { τ with pos := m }) := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hm
@@ -167,16 +178,18 @@ theorem always_trace_later {F : IProp GF} {P : TrIProp Expr State GF} {τ : Trac
   | zero => exact hs
   | succ k ih => exact always_trace_next (ih (Nat.le_add_right _ _))
 
-theorem always_tr_always (F : IProp GF) (P : TrIProp Expr State GF) (R : TrProp (Cfg Expr State))
-    (h : ∀ τ, (iPropSatLcAtFrame F ⊤).sat (P τ) → R τ) (τ : Trace (Cfg Expr State))
+theorem always_tr_always (F : IProp GF) (P : TrIProp Expr State Event GF)
+    (R : TrProp (EventCfg Expr State Event))
+    (h : ∀ τ, (iPropSatLcAtFrame F ⊤).sat (P τ) → R τ) (τ : Trace (EventCfg Expr State Event))
     (hs : (iPropSatLcAtFrame F ⊤).sat (always P τ)) : (□ₜ R) τ :=
   TrProp.always_coind (X := fun τ => (iPropSatLcAtFrame F ⊤).sat (always P τ))
     (fun τ hs => And.intro (h τ (always_sat_unfold hs).1) (always_sat_unfold hs).2) τ hs
 
 /-- Satisfiability of `strongUntil P Q a` at `τ` gives `Q` at `τ`, or `P` at `τ` and
 `strongUntil P Q a'` at the next position for a smaller rank `a'`. -/
-theorem until_sat_unfold {F : IProp GF} {P Q : TrIProp Expr State GF} {a : Fuel}
-    {τ : Trace (Cfg Expr State)} (hs : (iPropSatLcAtFrame F ⊤).sat (strongUntil P Q a τ)) :
+theorem until_sat_unfold {F : IProp GF} {P Q : TrIProp Expr State Event GF} {a : Fuel}
+    {τ : Trace (EventCfg Expr State Event)}
+    (hs : (iPropSatLcAtFrame F ⊤).sat (strongUntil P Q a τ)) :
     (iPropSatLcAtFrame F ⊤).sat (Q τ) ∨ ((iPropSatLcAtFrame F ⊤).sat (P τ) ∧
       ∃ a' < a, (iPropSatLcAtFrame F ⊤).sat (strongUntil P Q a' τ.next)) := by
   have h := sat_defer ((iPropSatLcAtFrame F ⊤).mono (until_unfold P Q a τ).mp hs)
@@ -186,10 +199,11 @@ theorem until_sat_unfold {F : IProp GF} {P Q : TrIProp Expr State GF} {a : Fuel}
   obtain ⟨hlt, h₂⟩ := SatPred.sat_and _ h₂
   exact ⟨h₁, a', (iPropSatLcAtFrame F ⊤).elim hlt, h₂⟩
 
-theorem until_tr_until (F : IProp GF) (P Q : TrIProp Expr State GF) (R S : TrProp (Cfg Expr State))
+theorem until_tr_until (F : IProp GF) (P Q : TrIProp Expr State Event GF)
+    (R S : TrProp (EventCfg Expr State Event))
     (hP : ∀ τ, (iPropSatLcAtFrame F ⊤).sat (P τ) → R τ)
     (hQ : ∀ τ, (iPropSatLcAtFrame F ⊤).sat (Q τ) → S τ)
-    (τ : Trace (Cfg Expr State))
+    (τ : Trace (EventCfg Expr State Event))
     (hs : (iPropSatLcAtFrame F ⊤).sat («exists» (fun a => strongUntil P Q a) τ)) :
     (R Uₜ S) τ := by
   obtain ⟨a, ha⟩ := SatPred.sat_exists _ hs
@@ -202,7 +216,7 @@ theorem until_tr_until (F : IProp GF) (P Q : TrIProp Expr State GF) (R S : TrPro
 
 /-! ## In-logic monotonicity (one step later) -/
 
-theorem always_mono_i (P P' : TrIProp Expr State GF) :
+theorem always_mono_i (P P' : TrIProp Expr State Event GF) :
     ▷ □ (∀ τ, P τ -∗ P' τ) ⊢ ∀ τ, always P τ -∗ always P' τ := by
   iintro #HW
   iloeb as IH
@@ -222,7 +236,7 @@ theorem always_mono_i (P P' : TrIProp Expr State GF) :
     iapply IH
     iexact H
 
-theorem until_mono_i (P P' Q Q' : TrIProp Expr State GF) :
+theorem until_mono_i (P P' Q Q' : TrIProp Expr State Event GF) :
     ▷ □ (∀ τ, P τ -∗ P' τ) ⊢ ▷ □ (∀ τ, Q τ -∗ Q' τ) -∗
       ∀ a τ, strongUntil P Q a τ -∗ strongUntil P' Q' a τ := by
   iintro #HP #HQ

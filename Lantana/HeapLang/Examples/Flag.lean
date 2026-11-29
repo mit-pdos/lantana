@@ -86,11 +86,11 @@ instance isFlag_persistent (l : Loc) (k : OblId) (ℓ : Layer) :
   unfold isFlag; infer_instance
 
 /-- `l ↦ v` as a trace specification. -/
-abbrev pointsToSpec (l : Loc) (v : Val) : TrSpec Exp State GF :=
+abbrev pointsToSpec (l : Loc) (v : Val) : TrSpec Exp State Empty GF :=
   TrSpec.state (PointsToSat l (DFrac.own 1) v)
 
 /-- The specification inferred from `isFlag`: always, `0` until `1` or `1`. -/
-def flagTrSpec (l : Loc) : TrSpec Exp State GF :=
+def flagTrSpec (l : Loc) : TrSpec Exp State Empty GF :=
   TrSpec.true ∧ₛ
     □ₛ ((pointsToSpec l v0 Uₛ pointsToSpec l v1) ∨ₛ
       (TrSpec.true ∧ₛ pointsToSpec l v1))
@@ -121,11 +121,11 @@ instance guarOf_flagTk (l : Loc) (k : OblId) :
   ⟨guar_flagTk l k⟩
 
 /-- `l ↦ v` as a trace property. -/
-abbrev pointsToTr (l : Loc) (v : Val) : TrProp (Cfg Exp State) :=
+abbrev pointsToTr (l : Loc) (v : Val) : TrProp (EventCfg Exp State Empty) :=
   TrProp.state (PointsToSat l (DFrac.own 1) v)
 
 /-- The response property: whenever the flag is `0`, it is eventually `1`. -/
-def flagResponse (l : Loc) : TrProp (Cfg Exp State) :=
+def flagResponse (l : Loc) : TrProp (EventCfg Exp State Empty) :=
   □ₜ (pointsToTr l v0 →ₜ ◇ₜ pointsToTr l v1)
 
 /-- The flag's two values differ. -/
@@ -465,20 +465,20 @@ section Traces
 variable {GF : BundledGFunctors}
 
 /-- The flag at the level of traces: `0` until `1`, and `1` from then on. -/
-def isFlagTr (l : Loc) : TrProp (Cfg Exp State) :=
+def isFlagTr (l : Loc) : TrProp (EventCfg Exp State Empty) :=
   □ₜ ((pointsToTr l v0 Uₜ pointsToTr l v1) ∨ₜ pointsToTr l v1)
 
 theorem flagTrSpec_external_subset (l : Loc) : (flagTrSpec (GF := GF) l).external ⊆ isFlagTr l :=
   fun _ ⟨_, h⟩ m hm => (h m hm).imp id And.right
 
-/-- The run `0, 1, 0, 1, 1, …` of the flag, with an empty pool. -/
-def flagRun (l : Loc) (n : Nat) : Cfg Exp State :=
-  ([], ⟨(∅ : Std.ExtTreeMap Loc (Option Val) compare).insert l
-    (some (if n = 0 ∨ n = 2 then v0 else v1))⟩)
+/-- The run `0, 1, 0, 1, 1, …` of the flag, with an empty pool and no events. -/
+def flagRun (l : Loc) (n : Nat) : EventCfg Exp State Empty :=
+  (([], ⟨(∅ : Std.ExtTreeMap Loc (Option Val) compare).insert l
+    (some (if n = 0 ∨ n = 2 then v0 else v1))⟩), [])
 
 theorem flagRun_at (l : Loc) (m : Nat) (v : Val) :
     pointsToTr l v ⟨m, flagRun l⟩ ↔ v = if m = 0 ∨ m = 2 then v0 else v1 := by
-  simp only [TrProp.state, Trace.now, flagRun, PointsToSat]
+  simp only [TrProp.state, TrProp.stateEvents, Trace.now, flagRun, PointsToSat]
   rw [Std.ExtTreeMap.getElem?_insert_self]
   simp [eq_comm]
 

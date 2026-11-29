@@ -30,11 +30,11 @@ The language is an output parameter: a world `GF` carries one language, so that
 formulas such as `alwaysI N P : IProp GF` need no language annotations. The ghost state of the
 obligation model (`ModelGS Idx GF`) is independent of the language and stays a separate instance
 argument. -/
-class TemporalGS (Expr : outParam Type) (State : outParam Type) (GF : BundledGFunctors)
-    extends HistGS Expr State GF, RegGS Expr State GF
+class TemporalGS (Expr State Event : outParam Type) (GF : BundledGFunctors)
+    extends HistGS Expr State Event GF, RegGS Expr State Event GF
 
 /-- The ghost names of the temporal layer: of the history and of the registry list (small enough
-for the existential property of satisfiability, unlike `TemporalGS Expr State GF`). -/
+for the existential property of satisfiability, unlike `TemporalGS Expr State Event GF`). -/
 structure TemporalNames where
   /-- The ghost name of the history. -/
   hist : GName
@@ -42,32 +42,33 @@ structure TemporalNames where
   reg : GName
 
 /-- The ghost state of the temporal layer at the names `γ`, over the world's cameras. -/
-@[reducible] def TemporalGS.ofNames {Expr State : Type} {GF : BundledGFunctors}
-    [RegGpreS Expr State GF] [MonoListG GF (HistEntry Expr State)] (γ : TemporalNames) :
-    TemporalGS Expr State GF where
+@[reducible] def TemporalGS.ofNames {Expr State Event : Type} {GF : BundledGFunctors}
+    [RegGpreS Expr State Event GF] [MonoListG GF (HistEntry Expr State Event)]
+    (γ : TemporalNames) : TemporalGS Expr State Event GF where
   toHistGS := HistGS.ofName γ.hist
   toRegGS := RegGS.ofName γ.reg
 
 /-- The interpretation of the temporal layer; one interpretation per instance of the ghost
 state. The language is an output parameter: a world `GF` carries one language (so that the
 model update `|={E}=>m P`, whose `P` does not mention the language, elaborates). -/
-class TemporalInterp (Expr : outParam Type) (State : outParam Type) (GF : BundledGFunctors)
-    {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF] [StateInterp Expr State GF] where
+class TemporalInterp (Expr State Event : outParam Type) (GF : BundledGFunctors)
+    {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+    [StateInterp Expr State Event GF] where
   /-- The interpretation. -/
   interp : IProp GF
 
 /-- The interpretation of the temporal layer, with the language explicit. -/
-abbrev temporalInterp (Expr : Type) (State : Type) {GF : BundledGFunctors}
-    {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF] [StateInterp Expr State GF]
-    [TemporalInterp Expr State GF] : IProp GF :=
-  TemporalInterp.interp (Expr := Expr) (State := State) (Idx := Idx)
+abbrev temporalInterp (Expr State Event : Type) {GF : BundledGFunctors}
+    {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+    [StateInterp Expr State Event GF] [TemporalInterp Expr State Event GF] : IProp GF :=
+  TemporalInterp.interp (Expr := Expr) (State := State) (Event := Event) (Idx := Idx)
 
 /-- What the program logic threads between steps and through model updates: the history
 interpretation and the interpretation of the temporal layer. -/
-def historyTInterp {Expr : Type} {State : Type} {GF : BundledGFunctors} {Idx : Type}
-    [ModelGS Idx GF] [TemporalGS Expr State GF] [StateInterp Expr State GF]
-    [TemporalInterp Expr State GF] (h : List (HistEntry Expr State)) (n : Nat) (σ : State)
-    (tp : ThreadPool Expr) : IProp GF :=
-  iprop(historyInterp h n σ tp ∗ temporalInterp Expr State)
+def historyTInterp {Expr State Event : Type} {GF : BundledGFunctors} {Idx : Type}
+    [ModelGS Idx GF] [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
+    [TemporalInterp Expr State Event GF] (h : List (HistEntry Expr State Event)) (n : Nat)
+    (σ : State) (tp : ThreadPool Expr) : IProp GF :=
+  iprop(historyInterp h n σ tp ∗ temporalInterp Expr State Event)
 
 end Lantana

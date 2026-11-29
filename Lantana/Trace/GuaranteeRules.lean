@@ -10,10 +10,10 @@ public import Lantana.Trace.Guarantee
 
 The interface of `P ⊨ₜ G` (`Lantana.Trace.Guarantee`): monotonicity in `P` (`guar_mono`) and
 in `G` (`guar_weaken`, `guar_cast`), the rules for the connectives of `P`, the canonical
-specification `TrSpec.canon P` and its completeness, state atoms (`StateFact`), implications
-and big separating conjunctions. Guarantees are inferred from
-the shape of `P` (`GuarOf`) and checked against a target (`IntoGuar`). The rules for the
-temporal formulas `alwaysI` and `untilI` are in `Lantana.Trace.TemporalFormulaRules`.
+specification `TrSpec.canon P` and its completeness, the atoms of the state and the events
+(`StateEventsFact`, `StateFact`), implications and big separating conjunctions. Guarantees are
+inferred from the shape of `P` (`GuarOf`) and checked against a target (`IntoGuar`). The rules for
+the temporal formulas `alwaysI` and `untilI` are in `Lantana.Trace.TemporalFormulaRules`.
 
 The rules for the connectives combine records (`record_and`, `record_forall`, `record_mono`): a
 record of a conjunction or a universal is assembled from the records of its parts, against
@@ -29,15 +29,17 @@ open Iris.ProgramLogic (Language)
 open Lantana.Model
 open scoped Lantana.TrSpec Lantana.TrProp
 
-variable {Expr State Obs Val : Type} {GF : BundledGFunctors}
-variable [Language Expr State Obs Val] [Crash Expr State Obs Val] {Idx : Type} [ModelGS Idx GF]
-  [TemporalGS Expr State GF] [StateInterp Expr State GF] [Fairness.Assumptions Idx Expr State]
+variable {Expr State Event Val : Type} {GF : BundledGFunctors}
+variable [Language Expr State Event Val] [Crash Expr State Event Val] {Idx : Type} [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
+  [Fairness.Assumptions Idx Expr State]
 
 /-! ## Combining records -/
 
 section Records
 
-theorem recordTrI_forall {X : Sort _} (f : X → Trace (Cfg Expr State) → IProp GF) (n : Nat) :
+theorem recordTrI_forall {X : Sort _} (f : X → Trace (EventCfg Expr State Event) → IProp GF)
+    (n : Nat) :
     iprop(∀ x, recordTrI (f x) n) ⊢ recordTrI (fun τ => iprop(∀ x, f x τ)) n := by
   iintro #H
   iapply recordTrI_intro
@@ -47,7 +49,7 @@ theorem recordTrI_forall {X : Sort _} (f : X → Trace (Cfg Expr State) → IPro
   iapply recordTrI_elim (f x) $$ [H] ST %hf B HW
   iapply H
 
-theorem recordTrI_and (f₁ f₂ : Trace (Cfg Expr State) → IProp GF) (n : Nat) :
+theorem recordTrI_and (f₁ f₂ : Trace (EventCfg Expr State Event) → IProp GF) (n : Nat) :
     iprop(recordTrI f₁ n ∧ recordTrI f₂ n) ⊢ recordTrI (fun τ => iprop(f₁ τ ∧ f₂ τ)) n := by
   iintro ⟨#H₁, #H₂⟩
   iapply recordTrI_intro
@@ -57,17 +59,17 @@ theorem recordTrI_and (f₁ f₂ : Trace (Cfg Expr State) → IProp GF) (n : Nat
   · iapply recordTrI_elim f₁ $$ H₁ ST %hf B HW
   · iapply recordTrI_elim f₂ $$ H₂ ST %hf B HW
 
-theorem record_forall {X : Type _} (G : X → TrSpec Expr State GF) (n : Nat) :
+theorem record_forall {X : Type _} (G : X → TrSpec Expr State Event GF) (n : Nat) :
     iprop(∀ x, record (G x) n) ⊢ record (TrSpec.forall G) n :=
   recordTrI_forall (fun x => (G x).internal) n
 
-theorem record_and (G₁ G₂ : TrSpec Expr State GF) (n : Nat) :
+theorem record_and (G₁ G₂ : TrSpec Expr State Event GF) (n : Nat) :
     iprop(record G₁ n ∧ record G₂ n) ⊢ record (G₁ ∧ₛ G₂) n :=
   recordTrI_and G₁.internal G₂.internal n
 
 /-- The right formula of an until fulfils it at once (rank `0`): a later-guarded record of the
 right formula suffices, the until's step strips the later. -/
-theorem record_until_now (G₁ G₂ : TrSpec Expr State GF) (n : Nat) :
+theorem record_until_now (G₁ G₂ : TrSpec Expr State Event GF) (n : Nat) :
     ▷ record G₂ n ⊢ record (G₁ Uₛ G₂) n := by
   iintro #H
   iapply record_intro
@@ -87,7 +89,7 @@ end Records
 /-! ## Monotonicity -/
 
 section Rules
-variable {P Q : IProp GF} {G G₁ G₂ H : TrSpec Expr State GF}
+variable {P Q : IProp GF} {G G₁ G₂ H : TrSpec Expr State Event GF}
 
 theorem guar_weaken (h : G ⊑ₛ H) : (P ⊨ₜ G) ⊢ P ⊨ₜ H := by
   unfold guar
@@ -96,7 +98,7 @@ theorem guar_weaken (h : G ⊑ₛ H) : (P ⊨ₜ G) ⊢ P ⊨ₜ H := by
   exact wand_mono_right (record_mono h _)
 
 /-- Exporting trace-level consequences. -/
-theorem guar_cast (R : TrProp (Cfg Expr State)) (pf : G.external ⊆ R) :
+theorem guar_cast (R : TrProp (EventCfg Expr State Event)) (pf : G.external ⊆ R) :
     (P ⊨ₜ G) ⊢ P ⊨ₜ G.cast R pf :=
   guar_weaken (TrSpec.cast_le R pf)
 
@@ -118,7 +120,7 @@ theorem guar_true : ⊢@{IProp GF} P ⊨ₜ TrSpec.true (Expr := Expr) (State :=
   iapply record_intro
   imodintro
   iintro %Sys %l %h' %g %v %Ω' %W' %FW %τf %sched %γ %δ %σ' %tp' - - - -
-  have hτ : ⊢@{IProp GF} TrSpec.true.internal (⟨n, τf⟩ : Trace (Cfg Expr State)) :=
+  have hτ : ⊢@{IProp GF} TrSpec.true.internal (⟨n, τf⟩ : Trace (EventCfg Expr State Event)) :=
     pure_intro trivial
   iapply hτ
 
@@ -130,7 +132,7 @@ theorem guar_pure (φ : Prop) :
   iapply record_intro
   imodintro
   iintro %Sys %l %h' %g %v %Ω' %W' %FW %τf %sched %γ %δ %σ' %tp' - - - -
-  have hτ : ⊢@{IProp GF} (TrSpec.pure φ).internal (⟨n, τf⟩ : Trace (Cfg Expr State)) :=
+  have hτ : ⊢@{IProp GF} (TrSpec.pure φ).internal (⟨n, τf⟩ : Trace (EventCfg Expr State Event)) :=
     pure_intro hφ
   iapply hτ
 
@@ -185,7 +187,7 @@ theorem guar_until_now : ▷ (P ⊨ₜ G₂) ⊢ P ⊨ₜ (G₁ Uₛ G₂) := by
   iframe
 
 /-- Universal quantification over any type. -/
-theorem guar_forall {X : Type _} (P : X → IProp GF) (G : X → TrSpec Expr State GF) :
+theorem guar_forall {X : Type _} (P : X → IProp GF) (G : X → TrSpec Expr State Event GF) :
     (∀ x, P x ⊨ₜ G x) ⊢ iprop(∀ x, P x) ⊨ₜ TrSpec.forall G := by
   iintro #HG
   iapply guar_intro
@@ -199,7 +201,7 @@ theorem guar_forall {X : Type _} (P : X → IProp GF) (G : X → TrSpec Expr Sta
 
 /-- Trace-visible existential quantification, over small types. -/
 theorem guar_exists {X : Type _} [SIdxLarge SI X] (P : X → IProp GF)
-    (G : X → TrSpec Expr State GF) :
+    (G : X → TrSpec Expr State Event GF) :
     (∀ x, P x ⊨ₜ G x) ⊢ iprop(∃ x, P x) ⊨ₜ TrSpec.exists G := by
   iintro #HG
   iapply guar_intro
@@ -221,7 +223,7 @@ theorem guar_exists_ghost {X : Type _} (P : X → IProp GF) :
 
 /-- An iProp carrying its own guarantee: such pairs can be stored in invariants and saved
 propositions, and quantified over. -/
-theorem guar_packed (G : TrSpec Expr State GF) :
+theorem guar_packed (G : TrSpec Expr State Event GF) :
     ⊢@{IProp GF} iprop(∃ P : IProp GF, P ∗ (P ⊨ₜ G)) ⊨ₜ G := by
   iapply guar_intro
   imodintro
@@ -261,11 +263,11 @@ a guarantee (`guar_cast`) after trace-level reasoning. The rules below stay in t
 produce `TrSpec.imp` itself: from a complete antecedent (`guar_imp_intro`), by weakening
 (`guar_imp_weaken`), and for a pure antecedent of an iProp implication (`guar_imp`). -/
 
-theorem guar_imp_intro (A : TrSpec Expr State GF) [TrSpec.Complete A] (h : (A ∧ₛ H) ⊑ₛ G) :
+theorem guar_imp_intro (A : TrSpec Expr State Event GF) [TrSpec.Complete A] (h : (A ∧ₛ H) ⊑ₛ G) :
     (P ⊨ₜ H) ⊢ P ⊨ₜ (A →ₛ G) :=
   guar_weaken (TrSpec.imp_intro h)
 
-theorem guar_imp_weaken (A : TrSpec Expr State GF) : (P ⊨ₜ G) ⊢ P ⊨ₜ (A →ₛ G) :=
+theorem guar_imp_weaken (A : TrSpec Expr State Event GF) : (P ⊨ₜ G) ⊢ P ⊨ₜ (A →ₛ G) :=
   guar_weaken TrSpec.imp_intro_le
 
 /-- A pure antecedent is decided outside the logic (classical). -/
@@ -291,40 +293,40 @@ section Canon
 
 theorem guar_canon (Q : IProp GF) :
     ⊢@{IProp GF} Q ⊨ₜ TrSpec.canon (Expr := Expr) (State := State) Q := by
-  iapply guar_mono (P := iprop(∀ _ : {G : TrSpec Expr State GF // ⊢ Q ⊨ₜ G}, Q)) $$ []
+  iapply guar_mono (P := iprop(∀ _ : {G : TrSpec Expr State Event GF // ⊢ Q ⊨ₜ G}, Q)) $$ []
   · imodintro
     iintro HQ %_
     iexact HQ
-  · have hall : (∀ G : {G : TrSpec Expr State GF // ⊢ Q ⊨ₜ G}, Q ⊨ₜ G.1) ⊢
-        iprop(∀ _ : {G : TrSpec Expr State GF // ⊢ Q ⊨ₜ G}, Q) ⊨ₜ TrSpec.canon Q :=
+  · have hall : (∀ G : {G : TrSpec Expr State Event GF // ⊢ Q ⊨ₜ G}, Q ⊨ₜ G.1) ⊢
+        iprop(∀ _ : {G : TrSpec Expr State Event GF // ⊢ Q ⊨ₜ G}, Q) ⊨ₜ TrSpec.canon Q :=
       guar_forall _ _
     iapply hall
     iintro %G
     have hG : ⊢ Q ⊨ₜ G.1 := G.2
     iapply hG
 
-theorem TrSpec.canon_le {Q : IProp GF} {G : TrSpec Expr State GF} (h : ⊢ Q ⊨ₜ G) :
+theorem TrSpec.canon_le {Q : IProp GF} {G : TrSpec Expr State Event GF} (h : ⊢ Q ⊨ₜ G) :
     TrSpec.canon Q ⊑ₛ G := by
-  let Sub := {G : TrSpec Expr State GF // ⊢ Q ⊨ₜ G}
+  let Sub := {G : TrSpec Expr State Event GF // ⊢ Q ⊨ₜ G}
   intro _ _ _ τ
   exact forall_elim (Ψ := fun G' : Sub => G'.1.internal τ) ⟨G, h⟩
 
-theorem TrSpec.canon_external {Q : IProp GF} {G : TrSpec Expr State GF} (h : ⊢ Q ⊨ₜ G)
-    {τ : Trace (Cfg Expr State)} (hτ : (TrSpec.canon Q).external τ) : G.external τ :=
+theorem TrSpec.canon_external {Q : IProp GF} {G : TrSpec Expr State Event GF} (h : ⊢ Q ⊨ₜ G)
+    {τ : Trace (EventCfg Expr State Event)} (hτ : (TrSpec.canon Q).external τ) : G.external τ :=
   hτ ⟨G, h⟩
 
 /-- `TrSpec.canon Q` is the greatest lower bound of what `Q` validly guarantees: through it,
 the rules are complete up to in-logic entailment. -/
-theorem guar_canon_complete (Q : IProp GF) (G : TrSpec Expr State GF) :
+theorem guar_canon_complete (Q : IProp GF) (G : TrSpec Expr State Event GF) :
     (⊢ Q ⊨ₜ G) ↔ TrSpec.canon Q ⊑ₛ G :=
   ⟨TrSpec.canon_le, fun h => (guar_canon Q).trans (guar_weaken h)⟩
 
 /-- The trace reading of the canonical specification: the strongest trace property that `Q`
 validly guarantees. -/
-def trCanon (Q : IProp GF) : TrProp (Cfg Expr State) := (TrSpec.canon Q).external
+def trCanon (Q : IProp GF) : TrProp (EventCfg Expr State Event) := (TrSpec.canon Q).external
 
-theorem trCanon_subset_iff (Q : IProp GF) (R : TrProp (Cfg Expr State)) :
-    trCanon Q ⊆ R ↔ ∃ G : TrSpec Expr State GF, (⊢ Q ⊨ₜ G) ∧ G.external ⊆ R := by
+theorem trCanon_subset_iff (Q : IProp GF) (R : TrProp (EventCfg Expr State Event)) :
+    trCanon Q ⊆ R ↔ ∃ G : TrSpec Expr State Event GF, (⊢ Q ⊨ₜ G) ∧ G.external ⊆ R := by
   constructor
   · intro hR
     exact ⟨TrSpec.canon Q, guar_canon Q, hR⟩
@@ -335,45 +337,60 @@ end Canon
 
 /-! ## State atoms
 
-The atoms of temporal properties are facts about the current state: an iProp `P` determines
-`φ` when the state interpretation and `P` entail `φ` (`StateFact`), and then `P` guarantees
-`TrSpec.state φ` (`guar_stateFact`). A language provides the facts of its assertions, e.g.
-`l ↦ v` for HeapLang (`Lantana.HeapLang.TemporalLaws`). -/
+The atoms of temporal properties are facts about the current state and the events so far: an
+iProp `P` determines `φ` when the state interpretation and `P` entail `φ` (`StateEventsFact`),
+and then `P` guarantees `TrSpec.stateEvents φ` (`guar_stateEventsFact`); `StateFact` and
+`guar_stateFact` are the case of a fact about the state alone. A language provides the facts of
+its assertions, e.g. `l ↦ v` for HeapLang (`Lantana.HeapLang.TemporalLaws`). -/
 
 section State
 
-/-- The state fact is read now from the history interpretation; the position is pinned by a
-history event, which after the step is looked up in the new history and, through
-`HistTrace`, on the trace. -/
-theorem guar_state (φ : State → ThreadPool Expr → Prop) (P : IProp GF)
-    (hφ : ∀ σ tp, stateInterp σ tp ∗ P ⊢ ⌜φ σ tp⌝) :
-    ⊢@{IProp GF} P ⊨ₜ TrSpec.state φ := by
-  have hs : ∀ (h : List (HistEntry Expr State)) n σ tp,
-      historyInterp (GF := GF) h n σ tp ∗ P ⊢ ⌜φ σ tp⌝ := by
+/-- The predicate of the state, the events so far and the pool is read now from the history
+interpretation; the history is pinned by a snapshot, which after the step is a prefix of the new
+history and, through `HistTrace`, matches the trace up to the position. -/
+theorem guar_stateEvents (φ : State → List Event → ThreadPool Expr → Prop) (P : IProp GF)
+    (hφ : ∀ σ es tp, stateInterp σ es tp ∗ P ⊢ ⌜φ σ es tp⌝) :
+    ⊢@{IProp GF} P ⊨ₜ TrSpec.stateEvents φ := by
+  have hs : ∀ (h : List (HistEntry Expr State Event)) n σ tp,
+      historyInterp (GF := GF) h n σ tp ∗ P ⊢ ⌜φ σ (histEvents h) tp⌝ := by
     intro h n σ tp
     unfold historyInterp
     iintro ⟨⟨-, -, HS⟩, HP⟩
-    iapply hφ σ tp
+    iapply hφ σ (histEvents h) tp
     iframe
   iapply guar_intro
   imodintro
   iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, -, HP⟩
-  ihave #HE := historyInterp_histEvent_now h n σ tp $$ HI
+  ihave #HL := historyInterp_histLb h n σ tp $$ HI
+  ihave %hwf := historyInterp_wf h n σ tp $$ HI
   ihave %hσ := hs h n σ tp $$ [HI HP]
   · iframe
   iapply record_intro
   imodintro
   iintro %Sys %l %h' %g %v %Ω' %W' %FW %τf %sched %γ %δ %σ' %tp' - %hf - ⟨HI', -, -⟩
-  ihave %hh := historyInterp_histEvent_lookup h' (n + 1) σ' tp' n (σ, tp) $$ [HI']
+  ihave %hpre := historyInterp_histLb_prefix h' h (n + 1) σ' tp' $$ [HI']
   · isplitl [HI']
     · iexact HI'
-    · iexact HE
-  have hτ := hf.2.2.2.2.2 n σ tp hh
-  have hst : ⊢@{IProp GF} (TrSpec.state φ).internal (⟨n, τf⟩ : Trace (Cfg Expr State)) := by
-    change ⊢@{IProp GF} iprop(⌜φ (τf n).2 (τf n).1⌝)
-    rw [hτ]
+    · iexact HL
+  have hh := hf.2.2.2.2.2.of_prefix hpre
+  obtain ⟨hlen, es, hlast⟩ := hwf
+  have hτ := hh n σ tp es (List.getLast?_eq_getElem?_of_length hlen hlast)
+  have hst : ⊢@{IProp GF}
+      (TrSpec.stateEvents φ).internal (⟨n, τf⟩ : Trace (EventCfg Expr State Event)) := by
+    change ⊢@{IProp GF} iprop(⌜φ (τf n).cfg.2 (Trace.events ⟨n, τf⟩) (τf n).cfg.1⌝)
+    rw [hτ, ← hh.histEvents_eq hlen]
     exact pure_intro hσ
   iapply hst
+
+theorem guar_stateEventsFact (P : IProp GF) (φ : State → List Event → ThreadPool Expr → Prop)
+    [StateEventsFact P φ] : ⊢@{IProp GF} P ⊨ₜ TrSpec.stateEvents φ :=
+  guar_stateEvents φ P StateEventsFact.stateEvents_fact
+
+/-- The state atom is the case of `guar_stateEvents` that ignores the events. -/
+theorem guar_state (φ : State → ThreadPool Expr → Prop) (P : IProp GF)
+    (hφ : ∀ σ es tp, stateInterp σ es tp ∗ P ⊢ ⌜φ σ tp⌝) :
+    ⊢@{IProp GF} P ⊨ₜ TrSpec.state φ :=
+  guar_stateEvents (fun σ _ tp => φ σ tp) P hφ
 
 theorem guar_stateFact (P : IProp GF) (φ : State → ThreadPool Expr → Prop) [StateFact P φ] :
     ⊢@{IProp GF} P ⊨ₜ TrSpec.state φ :=
@@ -390,7 +407,7 @@ section BigOps
 open Iris.Std LawfulPartialMap
 
 theorem guar_bigSepL {A : Type _} (l : List A) (Φ : Nat → A → IProp GF)
-    (G : Nat → A → TrSpec Expr State GF) :
+    (G : Nat → A → TrSpec Expr State Event GF) :
     (∀ k x, Φ k x ⊨ₜ G k x) ⊢
       iprop([∗list] k ↦ x ∈ l, Φ k x) ⊨ₜ ∀ₛ k, ∀ₛ x, (⌜l[k]? = some x⌝ₛ →ₛ G k x) := by
   iintro #HG
@@ -406,7 +423,7 @@ theorem guar_bigSepL {A : Type _} (l : List A) (Φ : Nat → A → IProp GF)
     iapply HG
 
 theorem guar_bigSepM {K V : Type _} {M : Type _ → Type _} [LawfulFiniteMap M K] (m : M V)
-    (Φ : K → V → IProp GF) (G : K → V → TrSpec Expr State GF) :
+    (Φ : K → V → IProp GF) (G : K → V → TrSpec Expr State Event GF) :
     (∀ k x, Φ k x ⊨ₜ G k x) ⊢
       iprop([∗map] k ↦ x ∈ m, Φ k x) ⊨ₜ ∀ₛ k, ∀ₛ x, (⌜get? m k = some x⌝ₛ →ₛ G k x) := by
   iintro #HG
@@ -422,7 +439,7 @@ theorem guar_bigSepM {K V : Type _} {M : Type _ → Type _} [LawfulFiniteMap M K
     iapply HG
 
 theorem guar_bigSepS {S A : Type _} [LawfulFiniteSet S A] (X : S) (Φ : A → IProp GF)
-    (G : A → TrSpec Expr State GF) :
+    (G : A → TrSpec Expr State Event GF) :
     (∀ x, Φ x ⊨ₜ G x) ⊢ iprop([∗set] x ∈ X, Φ x) ⊨ₜ ∀ₛ x, (⌜x ∈ X⌝ₛ →ₛ G x) := by
   iintro #HG
   iapply guar_mono (P := iprop(∀ x, ⌜x ∈ X⌝ → Φ x)) $$ []
@@ -439,14 +456,14 @@ end BigOps
 /-! ## Inference: `GuarOf` infers from the shape, `IntoGuar` checks against a target -/
 
 /-- The specification inferred from the shape of `P`. -/
-class GuarOf (P : IProp GF) (G : outParam (TrSpec Expr State GF)) : Prop where
+class GuarOf (P : IProp GF) (G : outParam (TrSpec Expr State Event GF)) : Prop where
   guar_of : ⊢ P ⊨ₜ G
 
 /-- `P` guarantees the given `G`. -/
-class IntoGuar (P : IProp GF) (G : TrSpec Expr State GF) : Prop where
+class IntoGuar (P : IProp GF) (G : TrSpec Expr State Event GF) : Prop where
   into_guar : ⊢ P ⊨ₜ G
 
-instance (priority := low) intoGuar_of_guarOf (P : IProp GF) (G : TrSpec Expr State GF)
+instance (priority := low) intoGuar_of_guarOf (P : IProp GF) (G : TrSpec Expr State Event GF)
     [GuarOf P G] : IntoGuar P G := ⟨GuarOf.guar_of⟩
 
 instance (priority := low) guarOf_default (P : IProp GF) :

@@ -36,41 +36,42 @@ open Iris.ProgramLogic.PrimStep (primStep)
 open Iris.ProgramLogic.EvContext (fill)
 
 
-/-- The ghost state of the program logic: the temporal layer, the state interpretation, and the
-postcondition of forked threads. -/
-class LantanaGS (Expr : Type) (State : Type) (Obs Val : outParam Type) (GF : BundledGFunctors)
-    [Language Expr State Obs Val] [Crash Expr State Obs Val]
-    extends TemporalGS Expr State GF, StateInterp Expr State GF where
+/-- The ghost state of the program logic: the temporal layer, the state interpretation (which
+receives the events so far), and the postcondition of forked threads. -/
+class LantanaGS (Expr : Type) (State : Type) (Event Val : outParam Type) (GF : BundledGFunctors)
+    [Language Expr State Event Val] [Crash Expr State Event Val]
+    extends TemporalGS Expr State Event GF, StateInterp Expr State Event GF where
   /-- The postcondition of a forked thread. -/
   forkPost : ThreadId → Val → IProp GF
 
 section Lwp
 
-variable {Expr State Obs Val Ectx : Type} {GF : BundledGFunctors}
-variable [Λ : Language Expr State Obs Val] [EvContext Expr Ectx] {Idx : Type} [ModelGS Idx GF]
+variable {Expr State Event Val Ectx : Type} {GF : BundledGFunctors}
+variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [ModelGS Idx GF]
   [Fairness.Assumptions Idx Expr State]
-variable [Crash Expr State Obs Val] [L : LantanaGS Expr State Obs Val GF]
-  [TemporalInterp Expr State GF]
+variable [Crash Expr State Event Val] [L : LantanaGS Expr State Event Val GF]
+  [TemporalInterp Expr State Event GF]
 
 /-- One step of `lWP` for thread `i` running `fill K e₁`, in phases (`docs/program-logic.md`, §2),
-the progress round at the move of the step under the declared assumptions; `ν e₂ len efs` holds
-after a step to `e₂` that forks the threads `efs` from the id `len`. -/
+the progress round at the move of the step under the declared assumptions, the history extended by
+the entry of the step with its events `es`; `ν e₂ len efs` holds after a step to `e₂` that forks
+the threads `efs` from the id `len`. -/
 def lwp.step (s : Stuckness) (i : ThreadId) (E : CoPset) (e₁ : Expr)
     (ν : Expr → Nat → List Expr → IProp GF) : IProp GF :=
-  iprop(∀ (K : Ectx) (h : List (HistEntry Expr State)) (n : Nat) (σ₁ : State)
+  iprop(∀ (K : Ectx) (h : List (HistEntry Expr State Event)) (n : Nat) (σ₁ : State)
     (tp : ThreadPool Expr),
     ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e₁)⌝ →
     historyTInterp h n σ₁ tp ={E,∅}=∗
     |=[n]=>m
     ⌜s.MaybeReducible (e₁, σ₁)⌝ ∗
-    ∀ (obs : List Obs) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
-      ⌜primStep (e₁, σ₁) obs (e₂, σ₂, efs)⌝ -∗
+    ∀ (es : List Event) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
+      ⌜primStep (e₁, σ₁) es (e₂, σ₂, efs)⌝ -∗
       mprog n tp.length (Cfg.Crashed (tp, σ₁))
         (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂)) i
         (mphys n (n + 1) tp.length (tp.length + efs.length)
           (Cfg.Crashed (tp, σ₁)) (Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂))
           (|=[n + 1]=>m |={∅,E}=>
-            historyTInterp (h ++ [(σ₂, tp.set i (fill K e₂) ++ efs)]) (n + 1) σ₂
+            historyTInterp (h ++ [(σ₂, tp.set i (fill K e₂) ++ efs, es)]) (n + 1) σ₂
               (tp.set i (fill K e₂) ++ efs) ∗
             ν e₂ tp.length efs)))
 
@@ -87,8 +88,8 @@ theorem lwp.step_mono {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Expr}
   isplitr
   · ipureintro
     exact hred
-  iintro %obs %e₂ %σ₂ %efs %hstep
-  ispecialize H $$ %obs %e₂ %σ₂ %efs %hstep
+  iintro %es %e₂ %σ₂ %efs %hstep
+  ispecialize H $$ %es %e₂ %σ₂ %efs %hstep
   iapply mprog_wand $$ [Hν] H
   iintro H
   iapply mphys_wand $$ [Hν] H
@@ -335,8 +336,8 @@ theorem lwp_strong_mono_mupd (hs : s₁ ≤ s₂) (hE : E₁ ⊆ E₂) :
     isplitr
     · ipureintro
       exact Stuckness.maybeReducible_mono hs hred
-    iintro %obs %e₂ %σ₂ %efs %hstep
-    ispecialize IH $$ %obs %e₂ %σ₂ %efs %hstep
+    iintro %es %e₂ %σ₂ %efs %hstep
+    ispecialize IH $$ %es %e₂ %σ₂ %efs %hstep
     iapply mprog_wand $$ [Hclose HΦ] IH
     iintro IH
     iapply mphys_wand $$ [Hclose HΦ] IH
@@ -386,7 +387,7 @@ theorem lwp_value {v : Val} [Language.IntoVal e v] : Φ v ⊢ lWP e @ s; i; E {{
 
 /-- The value case of `lwp_atomic_mupd`. -/
 private theorem lwp_atomic_value {e₂ : Expr} {v₂ : Val} (he₂ : toVal e₂ = some v₂)
-    {h : List (HistEntry Expr State)} {n : Nat} {σ : State} {tp : ThreadPool Expr}
+    {h : List (HistEntry Expr State Event)} {n : Nat} {σ : State} {tp : ThreadPool Expr}
     {X : IProp GF} :
     lWP e₂ @ s; i; E₂ {{ v, |={E₂,E₁}=>m Φ v }} ⊢ historyTInterp h n σ tp -∗ X -∗
       |={E₂,∅}=> |=[n]=>m |={∅,E₁}=>
@@ -428,8 +429,8 @@ theorem lwp_atomic_mupd [hatom : Language.Atomic ↑s e] :
     isplitr
     · ipureintro
       exact hred
-    iintro %obs %e₂ %σ₂ %efs %hstep
-    ispecialize H $$ %obs %e₂ %σ₂ %efs %hstep
+    iintro %es %e₂ %σ₂ %efs %hstep
+    ispecialize H $$ %es %e₂ %σ₂ %efs %hstep
     iapply mprog_wand $$ [] H
     iintro H
     iapply mphys_wand $$ [] H
@@ -486,9 +487,9 @@ theorem lwp_bind (K : Ectx) [hK : Language.Context (fill (Expr := Expr) K)] :
         cases s
         · exact Language.Context.reducible_fill (fill K) hred
         · trivial
-      iintro %obs %e₂ %σ₂ %efs %hstep
+      iintro %es %e₂ %σ₂ %efs %hstep
       obtain ⟨e₂', rfl, hstep'⟩ := hK.primStep_fill_inv he hstep
-      ispecialize IH $$ %obs %e₂' %σ₂ %efs %hstep'
+      ispecialize IH $$ %es %e₂' %σ₂ %efs %hstep'
       iapply mprog_wand $$ [HΦ] IH
       iintro IH
       iapply mphys_wand $$ [HΦ] IH

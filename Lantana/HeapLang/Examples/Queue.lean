@@ -1066,7 +1066,7 @@ section Guarantee
 variable {GF : BundledGFunctors}
 
 /-- The guarantee of a queue: that of its alive lock. -/
-def queueTrSpec (ql : Val) : TrSpec Exp State GF :=
+def queueTrSpec (ql : Val) : TrSpec Exp State Empty GF :=
   ∃ₛ (lhptr : Loc) (ltptr : Loc) (tl : Val), ⌜ql = vQueue lhptr ltptr tl⌝ₛ ∧ₛ
     aliveFairLockTrSpec tl
 
@@ -1117,7 +1117,7 @@ end Guarantee
 
 /-- The queue's lock makes release progress (`releaseProgress`): every `enqueue` or `dequeue`
 that takes the lock eventually releases it. -/
-theorem release_progress {GF : BundledGFunctors} (ql : Val) (τ : Trace (Cfg Exp State))
+theorem release_progress {GF : BundledGFunctors} (ql : Val) (τ : Trace (EventCfg Exp State Empty))
     (h : (queueTrSpec (GF := GF) ql).external τ) :
     ∃ lhptr ltptr next curr : Loc,
       ql = vQueue lhptr ltptr (vLock next curr) ∧ releaseProgress next curr τ := by

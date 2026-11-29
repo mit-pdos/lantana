@@ -35,36 +35,37 @@ theorem freed_stateInterp (σ : State) (tp : ThreadPool Exp) (l : Loc) (dq : DFr
 
 instance pointsTo_stateFact (l : Loc) (dq : DFrac) (v : Val) :
     StateFact (l ↦{dq} some v : IProp GF) (PointsToSat l dq v) where
-  state_fact σ tp := pointsTo_stateInterp σ tp l dq v
+  state_fact σ _ tp := pointsTo_stateInterp σ tp l dq v
 
 instance threadExpr_stateFact (i : ThreadId) (C : List ECtxItem) (e : Exp) :
     StateFact (threadExpr (GF := GF) i C e) (ThreadExprSat i C e) where
-  state_fact σ tp := threadExpr_stateInterp σ tp i C e
+  state_fact σ _ tp := threadExpr_stateInterp σ tp i C e
 
 instance freed_stateFact (l : Loc) (dq : DFrac) :
     StateFact (l ↦{dq} (none : Option Val) : IProp GF) (FreedSat l) where
-  state_fact σ tp := freed_stateInterp σ tp l dq
+  state_fact σ _ tp := freed_stateInterp σ tp l dq
 
 /-! ## Trace-level facts about the heap atoms -/
 
 open scoped Lantana.TrProp
 
 /-- A freed location as a trace specification. -/
-abbrev freedTrSpec {GF : BundledGFunctors} (l : Loc) : TrSpec Exp State GF :=
+abbrev freedTrSpec {GF : BundledGFunctors} (l : Loc) : TrSpec Exp State Empty GF :=
   TrSpec.state (FreedSat l)
 
 /-- A location holds one value at a time. -/
 theorem pointsToTr_agree (l : Loc) (dq₁ dq₂ : DFrac) (v₁ v₂ : Val) :
     (TrProp.state (PointsToSat l dq₁ v₁) ∧ₜ TrProp.state (PointsToSat l dq₂ v₂) :
-      TrProp (Cfg Exp State)) ⊆ ⌜v₁ = v₂⌝ₜ := by
+      TrProp (EventCfg Exp State Empty)) ⊆ ⌜v₁ = v₂⌝ₜ := by
   intro τ ⟨h₁, h₂⟩
-  simp only [TrProp.state, PointsToSat] at h₁ h₂
+  simp only [TrProp.state, TrProp.stateEvents, PointsToSat] at h₁ h₂
   exact (by simpa using h₁.symm.trans h₂ : v₁ = v₂)
 
 /-- A location is not both allocated and freed. -/
-theorem state_pointsToSat_freedSat {l : Loc} {dq : DFrac} {v : Val} {τ : Trace (Cfg Exp State)}
+theorem state_pointsToSat_freedSat {l : Loc} {dq : DFrac} {v : Val}
+    {τ : Trace (EventCfg Exp State Empty)}
     (h₁ : TrProp.state (PointsToSat l dq v) τ) (h₂ : TrProp.state (FreedSat l) τ) : False := by
-  simp only [TrProp.state, PointsToSat, FreedSat] at h₁ h₂
+  simp only [TrProp.state, TrProp.stateEvents, PointsToSat, FreedSat] at h₁ h₂
   exact absurd (h₁.symm.trans h₂) (by simp)
 
 end Lantana.HeapLang

@@ -25,7 +25,7 @@ open Iris.ProgramLogic (toVal Language EvContext)
 open Lantana.Model
 open scoped Lantana.TrProp
 
-variable {Expr State Obs Val Ectx : Type} [Language Expr State Obs Val] [EvContext Expr Ectx]
+variable {Expr State Event Val Ectx : Type} [Language Expr State Event Val] [EvContext Expr Ectx]
 
 /-- If thread `j` has terminated with the value `v`, then `Φ j v`. -/
 def Cfg.IfTermVal (j : ThreadId) (Φ : ThreadId → Val → Prop) (ρ : Cfg Expr State) : Prop :=
@@ -33,25 +33,28 @@ def Cfg.IfTermVal (j : ThreadId) (Φ : ThreadId → Val → Prop) (ρ : Cfg Expr
 
 /-- The safety facts at the current position: no thread of the pool is stuck and a terminated
 thread `j` satisfies `Φ j`. -/
-def safeNow (j : ThreadId) (Φ : ThreadId → Val → Prop) : TrProp (Cfg Expr State) :=
-  TrProp.atomic Cfg.NotStuck ∧ₜ TrProp.atomic (Cfg.IfTermVal (Val := Val) j Φ)
+def safeNow (j : ThreadId) (Φ : ThreadId → Val → Prop) : TrProp (EventCfg Expr State Event) :=
+  TrProp.atomic (fun c => c.cfg.NotStuck) ∧ₜ
+    TrProp.atomic (fun c => Cfg.IfTermVal (Val := Val) j Φ c.cfg)
 
 /-- Iris-style safety: always, no thread of the pool is stuck and a terminated thread `j`
 satisfies `Φ j`. -/
-def safetyIris (j : ThreadId) (Φ : ThreadId → Val → Prop) : TrProp (Cfg Expr State) :=
-  □ₜ (TrProp.atomic Cfg.NotStuck ∧ₜ TrProp.atomic (Cfg.IfTermVal (Val := Val) j Φ))
+def safetyIris (j : ThreadId) (Φ : ThreadId → Val → Prop) : TrProp (EventCfg Expr State Event) :=
+  □ₜ (TrProp.atomic (fun c => c.cfg.NotStuck) ∧ₜ
+    TrProp.atomic (fun c => Cfg.IfTermVal (Val := Val) j Φ c.cfg))
 
 section SafetyTrI
 
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
 
 /-- The step-indexed reading of safety. -/
-def safetyIrisTrI (j : ThreadId) (Φ : ThreadId → Val → Prop) : TrIProp Expr State GF :=
+def safetyIrisTrI (j : ThreadId) (Φ : ThreadId → Val → Prop) : TrIProp Expr State Event GF :=
   TrIProp.always fun τ => iprop(⌜safeNow (Expr := Expr) (State := State) j Φ τ⌝)
 
 /-- Satisfiability of the step-indexed reading gives safety. -/
 theorem safetyIrisTrI_trProp (F : IProp GF) (j : ThreadId) (Φ : ThreadId → Val → Prop)
-    (τ : Trace (Cfg Expr State)) (hs : (iPropSatLcAtFrame F ⊤).sat (safetyIrisTrI j Φ τ)) :
+    (τ : Trace (EventCfg Expr State Event))
+    (hs : (iPropSatLcAtFrame F ⊤).sat (safetyIrisTrI j Φ τ)) :
     safetyIris j Φ τ :=
   TrIProp.always_tr_always F _ (safeNow j Φ) (fun _ h => (iPropSatLcAtFrame F ⊤).elim h) τ hs
 
@@ -59,19 +62,20 @@ end SafetyTrI
 
 section SafetyRun
 
-variable [Crash Expr State Obs Val] {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
-  [L : LantanaGS Expr State Obs Val GF] [TemporalInterp Expr State GF]
+variable [Crash Expr State Event Val] {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
+  [L : LantanaGS Expr State Event Val GF] [TemporalInterp Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
 
 /-- The running threads are safe from position `n` on. -/
-theorem threadsRun_safety (τf : Nat → Cfg Expr State) (sched : Nat → ThreadId)
+theorem threadsRun_safety (τf : Nat → EventCfg Expr State Event) (sched : Nat → ThreadId)
     (γ : Nat → ThreadId → Nat) (δ : Idx → Nat → Nat) (j : ThreadId)
     (Φ : ThreadId → Val → Prop) :
-    ⊢ ∀ (h : List (HistEntry Expr State)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
+    ⊢ ∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
       (Ψ : ThreadId → Val → IProp GF) (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
       (FW : FairWitMap (Idx × FairWitness)),
       ⌜schedule sched ⟨0, τf⟩ ∧ schedCounters sched γ ⟨0, τf⟩ ∧
-        Fairness.Assumptions.counters δ ⟨0, τf⟩ ∧ OWitInvLb (fairMeasure (γ n)) Ω W ∧
+        Fairness.Assumptions.counters δ (Trace.map EventCfg.cfg ⟨0, τf⟩) ∧
+        OWitInvLb (fairMeasure (γ n)) Ω W ∧
         FairInvLb (fun f => δ f n) FW ∧ HistTrace h τf ∧ j < tp.length ∧
         ∀ v, Ψ j v ⊢ ⌜Φ j v⌝⌝ -∗
       historyTInterp h n σ tp ∗ modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗
@@ -81,8 +85,8 @@ theorem threadsRun_safety (τf : Nat → Cfg Expr State) (sched : Nat → Thread
   iintro %h %n %σ %tp %Ψ %g %v %Ω %W %FW %⟨hsch, hcnt, hδ, hLb, hFLb, hh, hj, hΨ⟩
     ⟨HH, HM, HT⟩
   icases persistent_entails_left (threadsRun_ifTermVal hΨ) $$ HT with ⟨HT, %hval⟩
-  icases persistent_entails_left (historyTInterp_wf h n σ tp) $$ HH with ⟨HH, %⟨-, hlast⟩⟩
-  have hnow := hh n σ tp hlast
+  icases persistent_entails_left (historyTInterp_wf h n σ tp) $$ HH with ⟨HH, %⟨-, es, hlast⟩⟩
+  have hnow := hh n σ tp es hlast
   have hunf : TrIProp.alwaysPre (fun τ => iprop(⌜safeNow (Expr := Expr) (State := State) j Φ τ⌝))
       (safetyIrisTrI (GF := GF) j Φ) ⟨n, τf⟩ ⊢ safetyIrisTrI j Φ ⟨n, τf⟩ :=
     (TrIProp.always_unfold _ _).mpr
@@ -99,7 +103,7 @@ theorem threadsRun_safety (τf : Nat → Cfg Expr State) (sched : Nat → Thread
   iapply alc_wand $$ [] H
   iintro H
   unfold runStepPost
-  imod H with ⟨%σ', %tp', %Ψ', %g', %v', %Ω', %W', %FW',
+  imod H with ⟨%σ', %tp', %es', %Ψ', %g', %v', %Ω', %W', %FW',
     %⟨hLb', hFLb', hh', -, hns, hle, hΨ'⟩, -, HH, HM, HT⟩
   have hsafe : safeNow (Expr := Expr) (State := State) j Φ ⟨n, τf⟩ := by
     unfold safeNow TrProp.and TrProp.atomic
@@ -107,16 +111,17 @@ theorem threadsRun_safety (τf : Nat → Cfg Expr State) (sched : Nat → Thread
     simp only [Trace.now, hnow]
     exact hval
   have hfacts : schedule sched ⟨0, τf⟩ ∧ schedCounters sched γ ⟨0, τf⟩ ∧
-      Fairness.Assumptions.counters δ ⟨0, τf⟩ ∧ OWitInvLb (fairMeasure (γ (n + 1))) Ω' W' ∧
-      FairInvLb (fun f => δ f (n + 1)) FW' ∧ HistTrace (h ++ [(σ', tp')]) τf ∧
+      Fairness.Assumptions.counters δ (Trace.map EventCfg.cfg ⟨0, τf⟩) ∧
+      OWitInvLb (fairMeasure (γ (n + 1))) Ω' W' ∧
+      FairInvLb (fun f => δ f (n + 1)) FW' ∧ HistTrace (h ++ [(σ', tp', es')]) τf ∧
       j < tp'.length ∧ ∀ v, Ψ' j v ⊢ ⌜Φ j v⌝ :=
     ⟨hsch, hcnt, hδ, hLb', hFLb', hh', Nat.lt_of_lt_of_le hj hle, by rw [hΨ' j hj]; exact hΨ⟩
   imodintro
   isplit
   · ipureintro
     exact hsafe
-  · rw [show (⟨n, τf⟩ : Trace (Cfg Expr State)).next = ⟨n + 1, τf⟩ from rfl]
-    iapply IH $$ %(h ++ [(σ', tp')]) %(n + 1) %σ' %tp' %Ψ' %g' %v' %Ω' %W' %FW' %hfacts
+  · rw [show (⟨n, τf⟩ : Trace (EventCfg Expr State Event)).next = ⟨n + 1, τf⟩ from rfl]
+    iapply IH $$ %(h ++ [(σ', tp', es')]) %(n + 1) %σ' %tp' %Ψ' %g' %v' %Ω' %W' %FW' %hfacts
     iframe HH HM HT
 
 end SafetyRun
@@ -125,19 +130,19 @@ end SafetyRun
 initial thread `j` implies `Φ j`, as in `lwp_adequacy_temporal`, then on every fair behavior from
 the initial configuration on which the declared fairness assumptions hold no thread is ever stuck,
 and `j`, once terminated, satisfies `Φ j`. -/
-theorem lwp_adequacy_safety [Crash Expr State Obs Val] {GF : BundledGFunctors}
-    {Idx : Type} [TemporalGpreS Idx Expr State GF] [Fairness.Assumptions Idx Expr State]
+theorem lwp_adequacy_safety [Crash Expr State Event Val] {GF : BundledGFunctors}
+    {Idx : Type} [TemporalGpreS Idx Expr State Event GF] [Fairness.Assumptions Idx Expr State]
     (σ : State) (tp : ThreadPool Expr) (j : ThreadId) (Φ : ThreadId → Val → Prop)
-    (τ : Trace (Cfg Expr State)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
-    (hhold : Fairness.Assumptions.hold (Idx := Idx) τ) (hpos : τ.pos = 0)
-    (hinit : τ.seq 0 = (tp, σ)) (hj : j < tp.length)
-    (hwp : ∀ [ModelGS Idx GF] [TemporalGS Expr State GF],
+    (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
+    (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
+    (hinit : (τ.seq 0).cfg = (tp, σ)) (hj : j < tp.length)
+    (hwp : ∀ [ModelGS Idx GF] [TemporalGS Expr State Event GF],
       ∃ c : Fuel, ⊢@{IProp GF} |={⊤}=>
-        ∃ (SI : StateInterp Expr State GF) (forkPost : ThreadId → Val → IProp GF)
+        ∃ (SI : StateInterp Expr State Event GF) (forkPost : ThreadId → Val → IProp GF)
           (Ψ : ThreadId → Val → IProp GF),
-          let _ : LantanaGS Expr State Obs Val GF :=
+          let _ : LantanaGS Expr State Event Val GF :=
             { toTemporalGS := inferInstance, toStateInterp := SI, forkPost := forkPost }
-          iprop(⌜∀ v, Ψ j v ⊢ ⌜Φ j v⌝⌝ ∧ stateInterp σ tp ∗
+          iprop(⌜∀ v, Ψ j v ⊢ ⌜Φ j v⌝⌝ ∧ stateInterp σ [] tp ∗
             (£ₒ c -∗
               ([∗list] j ∈ List.range tp.length,
                 (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) -∗
@@ -149,17 +154,18 @@ theorem lwp_adequacy_safety [Crash Expr State Obs Val] {GF : BundledGFunctors}
   subst hpos
   obtain ⟨sched, γc, hsch, hγc⟩ := exists_fair_schedule_schedCounters hbeh hfair
   obtain ⟨δ, hδ⟩ := Fairness.Assumptions.exists_counters hhold
-  obtain ⟨γ, hγ⟩ := iPropSat.sat_alloc (adequacy_alloc_names (GF := GF) σ tp (Cfg.Crashed (tp, σ)))
+  obtain ⟨γ, hγ⟩ := iPropSat.sat_alloc
+    (adequacy_alloc_names (GF := GF) σ tp (τf 0).events (Cfg.Crashed (tp, σ)))
   letI : ModelGS Idx GF := ModelGS.ofNames γ.1
-  letI : TemporalGS Expr State GF := TemporalGS.ofNames γ.2
+  letI : TemporalGS Expr State Event GF := TemporalGS.ofNames γ.2
   obtain ⟨c, hc⟩ := hwp
-  have hh₀ : HistTrace [(σ, tp)] τf := by
-    intro n' σ' tp' hn'
+  have hh₀ : HistTrace [(σ, tp, (τf 0).events)] τf := by
+    intro n' σ' tp' es' hn'
     cases n' with
     | zero =>
       simp only [List.getElem?_cons_zero, Option.some.injEq, Prod.mk.injEq] at hn'
-      obtain ⟨rfl, rfl⟩ := hn'
-      exact hinit
+      obtain ⟨rfl, rfl, rfl⟩ := hn'
+      exact Prod.ext hinit rfl
     | succ n' => simp at hn'
   have hLb₀ : OWitInvLb (fairMeasure (γc 0)) ∅ ∅ := mapForall2_empty
   refine safetyIrisTrI_trProp iprop(emp) j Φ ⟨0, τf⟩ (SatFUpd.fupd
@@ -176,12 +182,12 @@ theorem lwp_adequacy_safety [Crash Expr State Obs Val] {GF : BundledGFunctors}
   · itrivial
   ihave H := hc
   imod H with ⟨%SI, %fp, %Ψ, H⟩
-  letI : LantanaGS Expr State Obs Val GF :=
+  letI : LantanaGS Expr State Event Val GF :=
     { toTemporalGS := inferInstance, toStateInterp := SI, forkPost := fp }
   icases H with ⟨%hΨ, Hs, Hwp⟩
   imod Hhist $$ %SI Hs with HH
   have hTI : regAuth (Expr := Expr) (State := State) (GF := GF) [] ⊢
-      temporalInterp Expr State (GF := GF) := by
+      temporalInterp Expr State Event (GF := GF) := by
     rw [temporalInterp_reg]
     exact regStateWith_init _
   ihave HTI := hTI $$ HR
@@ -190,20 +196,22 @@ theorem lwp_adequacy_safety [Crash Expr State Obs Val] {GF : BundledGFunctors}
       |={⊤}=>m threadsRun (GF := GF) tp Ψ :=
     (mupd_mono (lwps_threadsRun tp Ψ)).trans mupd_trans
   ihave Hwp := hrun $$ Hwp
-  ihave HHT : historyTInterp [(σ, tp)] 0 σ tp $$ [HH HTI]
+  ihave HHT : historyTInterp [(σ, tp, (τf 0).events)] 0 σ tp $$ [HH HTI]
   · unfold historyTInterp
     iframe HH HTI
   imod mupd_modelInterp_steps (fairMeasure (γc 0)) (owitInvLbMonoFair_fairMeasure _)
-    (fun f => δ f 0) ⊤ ⊤ [(σ, tp)] 0 σ tp [(0, ∅)] 0 ∅ ∅ ∅ tp.length _ _ hLb₀ (fairInvLb_empty _)
+    (fun f => δ f 0) ⊤ ⊤ [(σ, tp, (τf 0).events)] 0 σ tp [(0, ∅)] 0 ∅ ∅ ∅ tp.length _ _ hLb₀
+    (fairInvLb_empty _)
     $$ Hwp HHT HM with ⟨HT, HHT, %g', %v', %Ω', %W', %FW', %⟨-, hLb', hFLb'⟩, HM⟩
   have hfacts : schedule sched ⟨0, τf⟩ ∧ schedCounters sched γc ⟨0, τf⟩ ∧
-      Fairness.Assumptions.counters δ ⟨0, τf⟩ ∧ OWitInvLb (fairMeasure (γc 0)) Ω' W' ∧
-      FairInvLb (fun f => δ f 0) FW' ∧ HistTrace [(σ, tp)] τf ∧ j < tp.length ∧
+      Fairness.Assumptions.counters δ (Trace.map EventCfg.cfg ⟨0, τf⟩) ∧
+      OWitInvLb (fairMeasure (γc 0)) Ω' W' ∧
+      FairInvLb (fun f => δ f 0) FW' ∧ HistTrace [(σ, tp, (τf 0).events)] τf ∧ j < tp.length ∧
       ∀ v, Ψ j v ⊢ ⌜Φ j v⌝ :=
     ⟨hsch, hγc, hδ, hLb', hFLb', hh₀, hj, hΨ⟩
   imodintro
-  iapply threadsRun_safety τf sched γc δ j Φ $$ %([(σ, tp)]) %0 %σ %tp %Ψ %_ %_ %Ω' %W' %_
-    %hfacts
+  iapply threadsRun_safety τf sched γc δ j Φ $$ %([(σ, tp, (τf 0).events)]) %0 %σ %tp %Ψ %_ %_
+    %Ω' %W' %_ %hfacts
   iframe HHT HM HT
 
 end Lantana

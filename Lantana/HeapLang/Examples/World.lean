@@ -41,7 +41,8 @@ open Iris Iris.BI Iris.Std
 open Ordinals Ordinal Lantana Lantana.Model Lantana.HeapLang
 
 /-- The functor of saved trace predicates of HeapLang. -/
-abbrev TrPredF : COFE.OFunctorPre := DiscreteFunOF fun _ : Trace (Cfg Exp State) => LaterOF IdOF
+abbrev TrPredF : COFE.OFunctorPre :=
+  DiscreteFunOF fun _ : Trace (EventCfg Exp State Empty) => LaterOF IdOF
 
 /-- The contractivity of the ghost variable's functor, as `GhostVarG` expects it (here, instance
 search would find Lantana's `constOFP_rFunctorContractive` instead). -/
@@ -72,7 +73,7 @@ def ExFairGF (Idx : Type) : BundledGFunctors.{0} := fun n =>
   | 12 => ⟨ULiftOF.{4} (constOFP (MonoList (DiscreteO MEvent)))⟩
   | 13 => ⟨ULiftOF (constOF (MonoList (DiscreteO (Nat × RegEntry))))⟩
   | 14 => ⟨DFracAgree.DFracAgreeRF TrPredF⟩
-  | 15 => ⟨ULiftOF (constOF (MonoList (DiscreteO (HistEntry Exp State))))⟩
+  | 15 => ⟨ULiftOF (constOF (MonoList (DiscreteO (HistEntry Exp State Empty))))⟩
   | 16 => ⟨ULiftOF (constOF (HeapView Loc (Agree (DiscreteO (Option Val))) HeapF))⟩
   | 17 => ⟨ULiftOF (constOF (HeapView Loc (Agree (DiscreteO GName)) HeapF))⟩
   | 18 => ⟨ULiftOF (constOF MetaUR)⟩
@@ -148,14 +149,14 @@ instance : OFairGpreS Idx (ExFairGF Idx) where
 
 instance : ModelGpreS Idx (ExFairGF Idx) where
 
-instance : RegGpreS Exp State (ExFairGF Idx) where
+instance : RegGpreS Exp State Empty (ExFairGF Idx) where
   listG := ⟨ElemG.ofEqLift 13 (by unfold ExFairGF; rfl)⟩
   predG := { elemG := ElemG.ofEq 14 (by unfold ExFairGF; rfl) }
 
-instance : MonoListG (ExFairGF Idx) (HistEntry Exp State) :=
+instance : MonoListG (ExFairGF Idx) (HistEntry Exp State Empty) :=
   ⟨ElemG.ofEqLift 15 (by unfold ExFairGF; rfl)⟩
 
-instance : TemporalGpreS Idx Exp State (ExFairGF Idx) where
+instance : TemporalGpreS Idx Exp State Empty (ExFairGF Idx) where
 
 instance : HeapStateGpreS (ExFairGF Idx) where
   genHeapPre :=

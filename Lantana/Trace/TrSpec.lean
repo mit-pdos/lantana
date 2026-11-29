@@ -30,106 +30,113 @@ open scoped Lantana.TrProp
 
 /-- A trace specification: an internal (step-indexed) reading adequate for an external (trace)
 reading. The internal reading is stated for every instance of the ghost state. -/
-structure TrSpec (Expr State : Type) (GF : BundledGFunctors) where
+structure TrSpec (Expr State Event : Type) (GF : BundledGFunctors) where
   /-- The step-indexed reading, which a run establishes. -/
-  internal : ∀ {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF],
-    TrIProp Expr State GF
+  internal : ∀ {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF],
+    TrIProp Expr State Event GF
   /-- The trace reading, which adequacy concludes. -/
-  external : TrProp (Cfg Expr State)
+  external : TrProp (EventCfg Expr State Event)
   /-- Adequacy: satisfiability of the internal reading at `τ` (with any frame, under the
   credit supply and world satisfaction) gives the external reading at `τ`. -/
-  adeq : ∀ {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF]
-    (F : IProp GF) (τ : Trace (Cfg Expr State)),
+  adeq : ∀ {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+    (F : IProp GF) (τ : Trace (EventCfg Expr State Event)),
       (iPropSatLcAtFrame F ⊤).sat (internal τ) → external τ
 
 namespace TrSpec
 
-variable {Expr State : Type} {GF : BundledGFunctors}
+variable {Expr State Event : Type} {GF : BundledGFunctors}
 
 /-- In-logic entailment of trace specifications. -/
-def le (G H : TrSpec Expr State GF) : Prop :=
-  ∀ {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF]
-    (τ : Trace (Cfg Expr State)), G.internal τ ⊢ H.internal τ
+def le (G H : TrSpec Expr State Event GF) : Prop :=
+  ∀ {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+    (τ : Trace (EventCfg Expr State Event)), G.internal τ ⊢ H.internal τ
 
-instance : LE (TrSpec Expr State GF) := ⟨le⟩
+instance : LE (TrSpec Expr State Event GF) := ⟨le⟩
 
 scoped infix:50 " ⊑ₛ " => TrSpec.le
 
 /-! ## Connectives -/
 
-def pure (p : Prop) : TrSpec Expr State GF where
+def pure (p : Prop) : TrSpec Expr State Event GF where
   internal := TrIProp.pure p
   external := TrProp.pure p
   adeq _ _ h := (iPropSatLcAtFrame _ ⊤).elim h
 
-def true : TrSpec Expr State GF := pure True
+def true : TrSpec Expr State Event GF := pure True
 
-def and (G H : TrSpec Expr State GF) : TrSpec Expr State GF where
+def and (G H : TrSpec Expr State Event GF) : TrSpec Expr State Event GF where
   internal := TrIProp.and G.internal H.internal
   external := G.external ∧ₜ H.external
   adeq F τ h :=
     And.intro (G.adeq F τ (SatPred.sat_and _ h).1) (H.adeq F τ (SatPred.sat_and _ h).2)
 
-def or (G H : TrSpec Expr State GF) : TrSpec Expr State GF where
+def or (G H : TrSpec Expr State Event GF) : TrSpec Expr State Event GF where
   internal := TrIProp.or G.internal H.internal
   external := G.external ∨ₜ H.external
   adeq F τ h := (SatPred.sat_or _ h).imp (G.adeq F τ) (H.adeq F τ)
 
 /-- Implication: both readings assume the antecedent at the level of traces. -/
-def imp (A G : TrSpec Expr State GF) : TrSpec Expr State GF where
+def imp (A G : TrSpec Expr State Event GF) : TrSpec Expr State Event GF where
   internal := TrIProp.imp A.external G.internal
   external := A.external →ₜ G.external
   adeq F τ h hA := G.adeq F τ (SatPred.sat_imp _ h (pure_intro hA))
 
-def «forall» {X : Type _} (G : X → TrSpec Expr State GF) : TrSpec Expr State GF where
+def «forall» {X : Type _} (G : X → TrSpec Expr State Event GF) : TrSpec Expr State Event GF where
   internal := TrIProp.forall fun x => (G x).internal
   external := ∀ₜ x, (G x).external
   adeq F τ h x := (G x).adeq F τ (SatPred.sat_forall _ x h)
 
 /-- Existential quantification needs the existential property of the step index, so only
 small types qualify (`Nat`, `Fuel`, ghost names, …). -/
-def «exists» {X : Type _} [SIdxLarge SI X] (G : X → TrSpec Expr State GF) :
-    TrSpec Expr State GF where
+def «exists» {X : Type _} [SIdxLarge SI X] (G : X → TrSpec Expr State Event GF) :
+    TrSpec Expr State Event GF where
   internal := TrIProp.exists fun x => (G x).internal
   external := ∃ₜ x, (G x).external
   adeq F τ h := (SatPred.sat_exists _ h).imp fun x => (G x).adeq F τ
 
-def always (G : TrSpec Expr State GF) : TrSpec Expr State GF where
+def always (G : TrSpec Expr State Event GF) : TrSpec Expr State Event GF where
   internal := TrIProp.always G.internal
   external := □ₜ G.external
   adeq F τ h := TrIProp.always_tr_always F G.internal G.external (G.adeq F) τ h
 
-def strongUntil (G H : TrSpec Expr State GF) : TrSpec Expr State GF where
+def strongUntil (G H : TrSpec Expr State Event GF) : TrSpec Expr State Event GF where
   internal := TrIProp.exists fun a : Fuel => TrIProp.strongUntil G.internal H.internal a
   external := G.external Uₜ H.external
   adeq F τ h :=
     TrIProp.until_tr_until F G.internal H.internal G.external H.external (G.adeq F) (H.adeq F) τ h
 
-def eventually (G : TrSpec Expr State GF) : TrSpec Expr State GF := strongUntil true G
+def eventually (G : TrSpec Expr State Event GF) : TrSpec Expr State Event GF := strongUntil true G
 
-/-- A state atom: a predicate on the current state and thread pool. -/
-def state (φ : State → ThreadPool Expr → Prop) : TrSpec Expr State GF where
-  internal := fun τ => iprop(⌜φ τ.now.2 τ.now.1⌝)
-  external := TrProp.state φ
+/-- The atom of a predicate on the current state, the events so far and the current thread
+pool. -/
+def stateEvents (φ : State → List Event → ThreadPool Expr → Prop) : TrSpec Expr State Event GF where
+  internal := fun τ => iprop(⌜φ τ.now.cfg.2 τ.events τ.now.cfg.1⌝)
+  external := TrProp.stateEvents φ
   adeq _ _ h := (iPropSatLcAtFrame _ ⊤).elim h
 
+/-- A state atom: a predicate on the current state and thread pool, the case of `stateEvents`
+that ignores the events. -/
+def state (φ : State → ThreadPool Expr → Prop) : TrSpec Expr State Event GF :=
+  stateEvents fun σ _ tp => φ σ tp
+
 /-- The same internal reading with a weaker external one: imports trace-level reasoning. -/
-def cast (G : TrSpec Expr State GF) (R : TrProp (Cfg Expr State)) (pf : G.external ⊆ R) :
-    TrSpec Expr State GF where
+def cast (G : TrSpec Expr State Event GF) (R : TrProp (EventCfg Expr State Event))
+    (pf : G.external ⊆ R) :
+    TrSpec Expr State Event GF where
   internal := G.internal
   external := R
   adeq _ τ h := pf τ (G.adeq _ τ h)
 
 /-! ## In-logic monotonicity (one step later) -/
 
-theorem always_mono_i {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF]
-    (G G' : TrSpec Expr State GF) :
+theorem always_mono_i {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+    (G G' : TrSpec Expr State Event GF) :
     ▷ □ (∀ τ, G.internal τ -∗ G'.internal τ) ⊢
       ∀ τ, (always G).internal τ -∗ (always G').internal τ :=
   TrIProp.always_mono_i _ _
 
-theorem strongUntil_mono_i {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF]
-    (G H G' H' : TrSpec Expr State GF) :
+theorem strongUntil_mono_i {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+    (G H G' H' : TrSpec Expr State Event GF) :
     ▷ □ (∀ τ, G.internal τ -∗ G'.internal τ) ⊢ ▷ □ (∀ τ, H.internal τ -∗ H'.internal τ) -∗
       ∀ τ, (strongUntil G H).internal τ -∗ (strongUntil G' H').internal τ := by
   iintro #HG #HH %τ HU
@@ -166,33 +173,36 @@ scoped macro_rules
 /-! ## Complete and instant specifications -/
 
 /-- The trace reading gives the in-logic reading. -/
-class Complete (G : TrSpec Expr State GF) : Prop where
-  complete : ∀ {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF]
-    (τ : Trace (Cfg Expr State)), G.external τ → ⊢ G.internal τ
+class Complete (G : TrSpec Expr State Event GF) : Prop where
+  complete : ∀ {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+    (τ : Trace (EventCfg Expr State Event)), G.external τ → ⊢ G.internal τ
 
 /-- The in-logic reading gives the trace reading, internally. -/
-class Instant (G : TrSpec Expr State GF) : Prop where
-  instant : ∀ {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF]
-    (τ : Trace (Cfg Expr State)), G.internal τ ⊢ ⌜G.external τ⌝
+class Instant (G : TrSpec Expr State Event GF) : Prop where
+  instant : ∀ {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+    (τ : Trace (EventCfg Expr State Event)), G.internal τ ⊢ ⌜G.external τ⌝
 
-instance pure_complete (p : Prop) : Complete (pure (Expr := Expr) (State := State) (GF := GF) p) :=
+instance pure_complete (p : Prop) :
+    Complete (pure (Expr := Expr) (State := State) (Event := Event) (GF := GF) p) :=
   ⟨fun _ h => pure_intro h⟩
-instance and_complete (G H : TrSpec Expr State GF) [Complete G] [Complete H] : Complete (G ∧ₛ H) :=
+instance and_complete (G H : TrSpec Expr State Event GF) [Complete G]
+    [Complete H] : Complete (G ∧ₛ H) :=
   ⟨fun τ h => and_intro (Complete.complete τ h.1) (Complete.complete τ h.2)⟩
-instance or_complete (G H : TrSpec Expr State GF) [Complete G] [Complete H] : Complete (G ∨ₛ H) :=
+instance or_complete (G H : TrSpec Expr State Event GF) [Complete G]
+    [Complete H] : Complete (G ∨ₛ H) :=
   ⟨fun τ h => h.elim (fun h => (Complete.complete τ h).trans or_intro_l)
     (fun h => (Complete.complete τ h).trans or_intro_r)⟩
-instance imp_complete (A G : TrSpec Expr State GF) [Complete G] : Complete (A →ₛ G) :=
+instance imp_complete (A G : TrSpec Expr State Event GF) [Complete G] : Complete (A →ₛ G) :=
   ⟨fun τ h => imp_intro <| pure_elim _ and_elim_r fun hA =>
     and_elim_l.trans (Complete.complete τ (h hA))⟩
-instance forall_complete {X : Type _} (G : X → TrSpec Expr State GF) [∀ x, Complete (G x)] :
+instance forall_complete {X : Type _} (G : X → TrSpec Expr State Event GF) [∀ x, Complete (G x)] :
     Complete («forall» G) :=
   ⟨fun τ h => forall_intro fun x => Complete.complete τ (h x)⟩
-instance exists_complete {X : Type _} [SIdxLarge SI X] (G : X → TrSpec Expr State GF)
+instance exists_complete {X : Type _} [SIdxLarge SI X] (G : X → TrSpec Expr State Event GF)
     [∀ x, Complete (G x)] : Complete («exists» G) :=
   ⟨fun τ ⟨x, h⟩ => (Complete.complete τ h).trans (exists_intro (Ψ := fun x => (G x).internal τ) x)⟩
 /-- By Löb induction: `always` is a guarded fixpoint. -/
-instance always_complete (G : TrSpec Expr State GF) [Complete G] : Complete (□ₛ G) where
+instance always_complete (G : TrSpec Expr State Event GF) [Complete G] : Complete (□ₛ G) where
   complete τ h := by
     have hl : ⊢ ∀ τ, ⌜(□ₜ G.external) τ⌝ → TrIProp.always G.internal τ := by
       iloeb as IH
@@ -210,7 +220,7 @@ instance always_complete (G : TrSpec Expr State GF) [Complete G] : Complete (□
         exact TrProp.always_next τ hτ
     exact hl.trans <| (forall_elim τ).trans <| (and_intro (pure_intro h) .rfl).trans imp_elim_right
 /-- By induction on the trace-level until, with ranks `0` at the end and `succ` at each step. -/
-instance strongUntil_complete (G H : TrSpec Expr State GF) [Complete G] [Complete H] :
+instance strongUntil_complete (G H : TrSpec Expr State Event GF) [Complete G] [Complete H] :
     Complete (G Uₛ H) where
   complete τ h := by
     obtain ⟨a, ha⟩ := TrProp.until_ind
@@ -224,45 +234,54 @@ instance strongUntil_complete (G H : TrSpec Expr State GF) [Complete G] [Complet
         or_intro_r.trans <| TrIProp.defer_intro.trans
           (TrIProp.until_unfold G.internal H.internal _ τ).mpr⟩) τ h
     exact ha.trans (exists_intro (Ψ := fun a => TrIProp.strongUntil G.internal H.internal a τ) a)
-instance eventually_complete (G : TrSpec Expr State GF) [Complete G] : Complete (◇ₛ G) :=
-  @strongUntil_complete _ _ _ true G (pure_complete True) _
-instance state_complete (φ : State → ThreadPool Expr → Prop) :
-    Complete (state (GF := GF) φ) :=
+instance eventually_complete (G : TrSpec Expr State Event GF) [Complete G] : Complete (◇ₛ G) :=
+  @strongUntil_complete _ _ _ _ true G (pure_complete True) _
+instance stateEvents_complete (φ : State → List Event → ThreadPool Expr → Prop) :
+    Complete (stateEvents (GF := GF) φ) :=
   ⟨fun _ h => pure_intro h⟩
-instance pure_instant (p : Prop) : Instant (pure (Expr := Expr) (State := State) (GF := GF) p) :=
+instance state_complete (φ : State → ThreadPool Expr → Prop) :
+    Complete (state (Event := Event) (GF := GF) φ) :=
+  ⟨fun _ h => pure_intro h⟩
+instance pure_instant (p : Prop) :
+    Instant (pure (Expr := Expr) (State := State) (Event := Event) (GF := GF) p) :=
   ⟨fun _ => .rfl⟩
-instance and_instant (G H : TrSpec Expr State GF) [Instant G] [Instant H] : Instant (G ∧ₛ H) :=
+instance and_instant (G H : TrSpec Expr State Event GF) [Instant G]
+    [Instant H] : Instant (G ∧ₛ H) :=
   ⟨fun τ => (and_mono (Instant.instant τ) (Instant.instant τ)).trans pure_and.mp⟩
-instance or_instant (G H : TrSpec Expr State GF) [Instant G] [Instant H] : Instant (G ∨ₛ H) :=
+instance or_instant (G H : TrSpec Expr State Event GF) [Instant G] [Instant H] : Instant (G ∨ₛ H) :=
   ⟨fun τ => or_elim ((Instant.instant τ).trans (pure_mono Or.inl))
     ((Instant.instant τ).trans (pure_mono Or.inr))⟩
 /-- Classical: by cases on the antecedent. -/
-instance imp_instant (A G : TrSpec Expr State GF) [Instant G] : Instant (A →ₛ G) where
+instance imp_instant (A G : TrSpec Expr State Event GF) [Instant G] : Instant (A →ₛ G) where
   instant τ := by
     by_cases hA : A.external τ
     · exact ((and_intro (pure_intro hA) .rfl).trans imp_elim_right).trans <|
         (Instant.instant τ).trans (pure_mono fun h _ => h)
     · exact pure_intro fun h => absurd h hA
 /-- Classical: some instance fails, or all hold. -/
-instance forall_instant {X : Type _} (G : X → TrSpec Expr State GF) [∀ x, Instant (G x)] :
+instance forall_instant {X : Type _} (G : X → TrSpec Expr State Event GF) [∀ x, Instant (G x)] :
     Instant («forall» G) where
   instant τ := by
     by_cases hall : ∀ x, (G x).external τ
     · exact pure_intro hall
     · obtain ⟨x, hx⟩ := Classical.not_forall.mp hall
       exact (forall_elim x).trans <| (Instant.instant τ).trans (pure_mono fun h => absurd h hx)
-instance exists_instant {X : Type _} [SIdxLarge SI X] (G : X → TrSpec Expr State GF)
+instance exists_instant {X : Type _} [SIdxLarge SI X] (G : X → TrSpec Expr State Event GF)
     [∀ x, Instant (G x)] : Instant («exists» G) :=
   ⟨fun τ => exists_elim fun x => (Instant.instant τ).trans (pure_mono fun h => ⟨x, h⟩)⟩
-instance state_instant (φ : State → ThreadPool Expr → Prop) : Instant (state (GF := GF) φ) :=
+instance stateEvents_instant (φ : State → List Event → ThreadPool Expr → Prop) :
+    Instant (stateEvents (GF := GF) φ) :=
+  ⟨fun _ => .rfl⟩
+instance state_instant (φ : State → ThreadPool Expr → Prop) :
+    Instant (state (Event := Event) (GF := GF) φ) :=
   ⟨fun _ => .rfl⟩
 
 /-! ## Rules of `⊑ₛ` -/
 
 section Rules
-variable {G G' H H' A A' X : TrSpec Expr State GF}
+variable {G G' H H' A A' X : TrSpec Expr State Event GF}
 
-theorem le_refl (G : TrSpec Expr State GF) : G ⊑ₛ G := fun _ => .rfl
+theorem le_refl (G : TrSpec Expr State Event GF) : G ⊑ₛ G := fun _ => .rfl
 
 theorem le_trans (h₁ : G ⊑ₛ H) (h₂ : H ⊑ₛ X) : G ⊑ₛ X := fun τ => (h₁ τ).trans (h₂ τ)
 
@@ -283,11 +302,11 @@ theorem imp_mono (hA : A'.external ⊆ A.external) (h : G ⊑ₛ G') : (A →ₛ
 
 theorem imp_intro_le : G ⊑ₛ (A →ₛ G) := fun _ => BI.imp_intro BI.and_elim_l
 
-theorem forall_mono {Y : Type _} {G G' : Y → TrSpec Expr State GF} (h : ∀ y, G y ⊑ₛ G' y) :
+theorem forall_mono {Y : Type _} {G G' : Y → TrSpec Expr State Event GF} (h : ∀ y, G y ⊑ₛ G' y) :
     «forall» G ⊑ₛ «forall» G' :=
   fun τ => BI.forall_mono fun y => h y τ
 
-theorem exists_mono {Y : Type _} [SIdxLarge SI Y] {G G' : Y → TrSpec Expr State GF}
+theorem exists_mono {Y : Type _} [SIdxLarge SI Y] {G G' : Y → TrSpec Expr State Event GF}
     (h : ∀ y, G y ⊑ₛ G' y) : «exists» G ⊑ₛ «exists» G' :=
   fun τ => BI.exists_mono fun y => h y τ
 
@@ -327,17 +346,17 @@ theorem imp_elim [Instant A] : (A ∧ₛ (A →ₛ G)) ⊑ₛ G := fun τ =>
   pure_elim _ (BI.and_elim_l.trans (Instant.instant τ)) fun hA =>
     BI.and_elim_r.trans <| (BI.and_intro (pure_intro hA) .rfl).trans imp_elim_right
 
-theorem cast_le (R : TrProp (Cfg Expr State)) (pf : G.external ⊆ R) : G ⊑ₛ G.cast R pf :=
+theorem cast_le (R : TrProp (EventCfg Expr State Event)) (pf : G.external ⊆ R) : G ⊑ₛ G.cast R pf :=
   fun _ => .rfl
 
-theorem le_cast (R : TrProp (Cfg Expr State)) (pf : G.external ⊆ R) : G.cast R pf ⊑ₛ G :=
+theorem le_cast (R : TrProp (EventCfg Expr State Event)) (pf : G.external ⊆ R) : G.cast R pf ⊑ₛ G :=
   fun _ => .rfl
 
-theorem cast_external (R : TrProp (Cfg Expr State)) (pf : G.external ⊆ R) :
+theorem cast_external (R : TrProp (EventCfg Expr State Event)) (pf : G.external ⊆ R) :
     (G.cast R pf).external = R :=
   rfl
 
-theorem cast_complete [Complete G] (R : TrProp (Cfg Expr State)) (pf : G.external ⊆ R)
+theorem cast_complete [Complete G] (R : TrProp (EventCfg Expr State Event)) (pf : G.external ⊆ R)
     (hR : R ⊆ G.external) : Complete (G.cast R pf) :=
   ⟨fun τ h => Complete.complete (G := G) τ (hR τ h)⟩
 
@@ -372,7 +391,7 @@ theorem imp_or_split : ((A →ₛ G) ∧ₛ (A' →ₛ G)) ⊑ₛ ((A ∨ₛ A')
 theorem imp_or_join : ((A ∨ₛ A') →ₛ G) ⊑ₛ ((A →ₛ G) ∧ₛ (A' →ₛ G)) := fun _ =>
   BI.and_intro (BI.imp_mono (pure_mono Or.inl) .rfl) (BI.imp_mono (pure_mono Or.inr) .rfl)
 
-theorem imp_exists {Y : Type _} [SIdxLarge SI Y] {A : Y → TrSpec Expr State GF} :
+theorem imp_exists {Y : Type _} [SIdxLarge SI Y] {A : Y → TrSpec Expr State Event GF} :
     (∀ₛ y, A y →ₛ G) ⊑ₛ («exists» A →ₛ G) := fun _ =>
   BI.imp_intro <| pure_elim _ BI.and_elim_r fun ⟨y, h⟩ => BI.and_elim_l.trans <|
     (forall_elim y).trans <| (BI.and_intro (pure_intro h) .rfl).trans imp_elim_right
@@ -383,34 +402,47 @@ end Rules
 
 /-- `Ext G R`: the external reading of `G` entails `R` (computed from the shape of `G`; the
 fallback is `G.external` itself). -/
-class Ext (G : TrSpec Expr State GF) (R : outParam (TrProp (Cfg Expr State))) : Prop where
+class Ext (G : TrSpec Expr State Event GF)
+    (R : outParam (TrProp (EventCfg Expr State Event))) : Prop where
   ext_of : G.external ⊆ R
 
-instance (priority := low) ext_default (G : TrSpec Expr State GF) : Ext G G.external :=
+instance (priority := low) ext_default (G : TrSpec Expr State Event GF) : Ext G G.external :=
   ⟨TrProp.subset_refl _⟩
-instance ext_pure (p : Prop) : Ext (pure (Expr := Expr) (State := State) (GF := GF) p) ⌜p⌝ₜ :=
+instance ext_pure (p : Prop) :
+    Ext (pure (Expr := Expr) (State := State) (Event := Event) (GF := GF) p) ⌜p⌝ₜ :=
   ⟨TrProp.subset_refl _⟩
+instance ext_stateEvents (φ : State → List Event → ThreadPool Expr → Prop) :
+    Ext (stateEvents (GF := GF) φ) (TrProp.stateEvents φ) := ⟨TrProp.subset_refl _⟩
 instance ext_state (φ : State → ThreadPool Expr → Prop) :
-    Ext (state (GF := GF) φ) (TrProp.state φ) := ⟨TrProp.subset_refl _⟩
-instance ext_and (G H : TrSpec Expr State GF) (R S : TrProp (Cfg Expr State)) [Ext G R] [Ext H S] :
+    Ext (state (Event := Event) (GF := GF) φ) (TrProp.state φ) := ⟨TrProp.subset_refl _⟩
+instance ext_and (G H : TrSpec Expr State Event GF) (R S : TrProp (EventCfg Expr State Event))
+    [Ext G R] [Ext H S] :
     Ext (G ∧ₛ H) (R ∧ₜ S) := ⟨TrProp.and_mono Ext.ext_of Ext.ext_of⟩
-instance ext_or (G H : TrSpec Expr State GF) (R S : TrProp (Cfg Expr State)) [Ext G R] [Ext H S] :
+instance ext_or (G H : TrSpec Expr State Event GF) (R S : TrProp (EventCfg Expr State Event))
+    [Ext G R] [Ext H S] :
     Ext (G ∨ₛ H) (R ∨ₜ S) := ⟨TrProp.or_mono Ext.ext_of Ext.ext_of⟩
-instance ext_imp (A G : TrSpec Expr State GF) (R : TrProp (Cfg Expr State)) [Ext G R] :
+instance ext_imp (A G : TrSpec Expr State Event GF) (R : TrProp (EventCfg Expr State Event))
+    [Ext G R] :
     Ext (A →ₛ G) (A.external →ₜ R) := ⟨TrProp.imp_mono (TrProp.subset_refl _) Ext.ext_of⟩
-instance ext_forall {Y : Type _} (G : Y → TrSpec Expr State GF) (R : Y → TrProp (Cfg Expr State))
+instance ext_forall {Y : Type _} (G : Y → TrSpec Expr State Event GF)
+    (R : Y → TrProp (EventCfg Expr State Event))
     [∀ y, Ext (G y) (R y)] :
     Ext («forall» G) (∀ₜ y, R y) := ⟨TrProp.forall_mono fun _ => Ext.ext_of⟩
-instance ext_exists {Y : Type _} [SIdxLarge SI Y] (G : Y → TrSpec Expr State GF)
-    (R : Y → TrProp (Cfg Expr State)) [∀ y, Ext (G y) (R y)] : Ext («exists» G) (∃ₜ y, R y) :=
+instance ext_exists {Y : Type _} [SIdxLarge SI Y] (G : Y → TrSpec Expr State Event GF)
+    (R : Y → TrProp (EventCfg Expr State Event)) [∀ y, Ext (G y) (R y)] :
+    Ext («exists» G) (∃ₜ y, R y) :=
   ⟨TrProp.exists_mono fun _ => Ext.ext_of⟩
-instance ext_always (G : TrSpec Expr State GF) (R : TrProp (Cfg Expr State)) [Ext G R] :
+instance ext_always (G : TrSpec Expr State Event GF) (R : TrProp (EventCfg Expr State Event))
+    [Ext G R] :
     Ext (□ₛ G) (□ₜ R) := ⟨TrProp.always_mono Ext.ext_of⟩
-instance (priority := high) ext_eventually (G : TrSpec Expr State GF) (R : TrProp (Cfg Expr State))
+instance (priority := high) ext_eventually (G : TrSpec Expr State Event GF)
+    (R : TrProp (EventCfg Expr State Event))
     [Ext G R] : Ext (◇ₛ G) (◇ₜ R) := ⟨TrProp.until_mono (TrProp.subset_refl _) Ext.ext_of⟩
-instance ext_strongUntil (G H : TrSpec Expr State GF) (R S : TrProp (Cfg Expr State)) [Ext G R]
+instance ext_strongUntil (G H : TrSpec Expr State Event GF)
+    (R S : TrProp (EventCfg Expr State Event)) [Ext G R]
     [Ext H S] : Ext (G Uₛ H) (R Uₜ S) := ⟨TrProp.until_mono Ext.ext_of Ext.ext_of⟩
-instance ext_cast (G : TrSpec Expr State GF) (R : TrProp (Cfg Expr State)) (pf : G.external ⊆ R) :
+instance ext_cast (G : TrSpec Expr State Event GF) (R : TrProp (EventCfg Expr State Event))
+    (pf : G.external ⊆ R) :
     Ext (G.cast R pf) R := ⟨TrProp.subset_refl _⟩
 
 end TrSpec
