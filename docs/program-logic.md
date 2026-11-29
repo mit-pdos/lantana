@@ -14,7 +14,7 @@ obligation model (the rounds, the nodes of crashed threads) is described in `doc
 | `ProgramLogic/Configuration.lean` | configurations, thread steps, runs and their events, activity (§1) |
 | `ProgramLogic/HistoryInterp.lean` | the ghost history, the state interpretation (§2) |
 | `ProgramLogic/WeakestPre.lean` | `lWP`, its step `lwp.step`, its rules (§2) |
-| `ProgramLogic/Lifting.lean`, `EctxLifting.lean` | the lifting lemmas (§3) |
+| `ProgramLogic/Lifting.lean`, `EctxLifting.lean`, `OwnedActions.lean` | the lifting lemmas (§3) |
 | `HeapLang/Instances.lean` | HeapLang as a language, its class instances (§4) |
 | `HeapLang/PrimitiveLaws.lean` | HeapLang's ghost state, the token, the primitive laws (§4) |
 | `HeapLang/ProofMode.lean` | the step tactics (§5) |
@@ -220,6 +220,9 @@ outcome of each witness.  The other lemmas with a premise per step ask there tha
 nothing (`Fairness.Assumptions.Ungranted`), and the pure ones take `NeverGranted` up front
 (`docs/fairness.md`, §4).
 
+Under a declaration of actions owned by threads, the lemmas of `OwnedActions.lean` take the
+thread's counts and ask no fact about the grants of a step (`docs/fairness.md`, §4).
+
 The lemmas come at two levels.  `lwp_lift_step_gen`, `lwp_lift_step_or_crashed`,
 `lwp_lift_step` and `lwp_lift_step_crashed` see the history and the position,
 `historyTInterp h n σ₁ tp`, and take a model update before and after the step.  The others see
@@ -247,6 +250,21 @@ Which lemma to use:
   update at the empty mask inside the physical round, run against the history of the new
   configuration, where a thread can discharge obligations whose formulas hold only after the
   step, with their invariants opened before it (`docs/activity.md`, §3).
+- A step whose bill depends on its result, or a state interpretation that holds the bill:
+  `lwp_lift_step_gen_si_late`.  The bill, its fuel, the witnesses and the counts are chosen per
+  step, after the step and its update, and the state interpretation is asked back once they
+  and the forked threads' pieces have come back, before the model update inside the physical
+  round.  So a state interpretation may hold a ledger with every thread's bill and counts: the
+  caller takes the stepping thread's entry out and puts it back, with the entries of the forked
+  threads.  `lwp_lift_step_gen_si` is its corollary.
+- A proof written for Iris-Lean's `wp_lift_step`: `lwp_lift_step_gen_later`, and
+  `lwp_lift_step_later` for a step that keeps the statuses and grants nothing.  After the bill
+  has come back, they ask, under a later and from one credit `£ 1` (Iris-Lean's notation;
+  `£ 1` is `£ₙ 1`), a fancy update from the empty mask that returns the state interpretation
+  and the weakest preconditions.  The bill is presented per step and not under the later: the
+  step's only later comes after the progress round has used the bill, and with transfinite
+  step indices a later does not distribute over `∃` or `∗`.  A premise in Iris-Lean's shape,
+  `▷ ∀ step, …`, still implies this one (`later_forall`).
 - A stuck thread, for `MaybeStuck`: `lwp_lift_stuck`, `lwp_lift_pure_stuck`.
 - Pure steps: `lwp_lift_pure_step_no_fork`, `lwp_lift_pure_det_step_no_fork`, `lwp_pure_step`,
   `lwp_pure_step_simple` (below).
