@@ -20,7 +20,7 @@ import argparse, collections, json, os, re, subprocess, sys, time
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 # The layers of scripts/check-imports.sh; Lantana.L and Lantana.L.… belong to layer L.
-LAYERS = ['Init', 'Prelude', 'Algebra', 'BaseLogic', 'ProgramLogic', 'Trace', 'HeapLang', 'Examples']
+LAYERS = ['Init', 'Prelude', 'Algebra', 'BaseLogic', 'ProgramLogic', 'Trace', 'HeapLang']
 ENTRY = re.compile(r'^\[([A-Za-z.]+)\] \[([0-9.]+)\] \S+ ?(.*)$')
 DECL = re.compile(r'^\s*(?:(?:private|protected|noncomputable|partial|unsafe|public|meta)\s+)*'
                   r'(theorem|lemma|def|abbrev|instance|structure|class|inductive|opaque|axiom|'
@@ -126,11 +126,11 @@ def report(res, top):
     cmds = [(e['time'], e['kind'], modname(k), e['decl'])
             for k, v in res.items() for e in v['entries']]
     cmds.sort(reverse=True)
-    ex = sum(t for t, _, m, _ in cmds if layer(m) == 'Examples')
+    ex = sum(t for t, _, m, _ in cmds if m.startswith('Lantana.HeapLang.Examples.'))
     n1, n05 = (sum(1 for c in cmds if c[0] >= lim) for lim in (1.0, 0.5))
     out.append(f'- {n1} commands or proofs take 1 s or more, {n05} take 0.5 s or more.')
     out.append(f'- Above the threshold: {len(cmds)} commands and proofs, {sum(c[0] for c in cmds):.1f} s'
-               f' in all, {ex:.1f} s of it in Examples.\n')
+               f' in all, {ex:.1f} s of it in the examples of HeapLang.\n')
     out.append('## Per layer\n')
     out.append('| Layer | Modules | Sum (s) | Slowest module (s) |\n|---|--:|--:|--:|')
     by = collections.defaultdict(list)

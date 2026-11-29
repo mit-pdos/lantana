@@ -227,12 +227,14 @@ SAME_OK = [
     # the same guarantee, proved by hand and inferred
     {'GuaranteeInfer.example_iprop', 'GuaranteeInfer.example_iprop_inferred'},
     # a client over the stable flag states the safety of the same program as its base client
-    {'Examples.FlagClient.safety_of', 'Examples.FlagStableClient.flagClient_safety_of'},
-    {'Examples.FlagClient.safety_adequacy', 'Examples.FlagStableClient.flagClient_safety_adequacy'},
-    {'Examples.HandoffClient.safety_adequacy',
-     'Examples.HandoffFlagStableClient.handoffClient_safety_adequacy'},
-    {'Examples.TaskQueueClient.safety_adequacy',
-     'Examples.TaskQueueFlagStableClient.taskQueueClient_safety_adequacy'},
+    {'HeapLang.Examples.FlagClient.safety_of',
+     'HeapLang.Examples.FlagStableClient.flagClient_safety_of'},
+    {'HeapLang.Examples.FlagClient.safety_adequacy',
+     'HeapLang.Examples.FlagStableClient.flagClient_safety_adequacy'},
+    {'HeapLang.Examples.HandoffClient.safety_adequacy',
+     'HeapLang.Examples.HandoffFlagStableClient.handoffClient_safety_adequacy'},
+    {'HeapLang.Examples.TaskQueueClient.safety_adequacy',
+     'HeapLang.Examples.TaskQueueFlagStableClient.taskQueueClient_safety_adequacy'},
 ]
 same = {}
 for n, d in decls.items():

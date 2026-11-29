@@ -2,26 +2,42 @@
 # Copyright (c) The Lantana-Lean Contributors
 # Released under Apache 2.0 license as described in the file LICENSE.
 #
-# Check the layering of the library: a module of Lantana/ imports only modules of its own layer
-# or of earlier ones, in the order
-#   Init < Prelude < Temporal < Algebra < BaseLogic < ProgramLogic < Trace < HeapLang < Examples
-# (the layer of Lantana.L.… and of the aggregator Lantana.L is L; the root module Lantana
-# imports everything and is not checked).
+# Check the layering of the library. The layers are, in order,
+#   Init < Prelude < Temporal < Algebra < BaseLogic < ProgramLogic < Trace
+# and above Trace the two languages, HeapLang and ToyMach. A module of a layer imports only
+# modules of its own layer or of earlier ones. A language imports every layer up to Trace and its
+# own modules, never the other language; a language may have no module yet. The layer of
+# Lantana.L.… and of the aggregator Lantana.L is L; the root module Lantana imports everything
+# and is not checked.
 # Usage: scripts/check-imports.sh [dir]   (default: the package root)
 set -euo pipefail
 root=${1:-$(dirname "$0")/..}
-layers=(Init Prelude Temporal Algebra BaseLogic ProgramLogic Trace HeapLang Examples)
+layers=(Init Prelude Temporal Algebra BaseLogic ProgramLogic Trace)
+languages=(HeapLang ToyMach)
 # Allowed exceptions, as "Importer Imported" pairs (module names); none at present.
 allowed=()
 
-# The layer index of a module name Lantana.L or Lantana.L.…; empty if it is not in a layer.
-layer_of() {
+# The layer L of a module name Lantana.L or Lantana.L.….
+comp_of() {
   local comp=${1#Lantana.}
-  comp=${comp%%.*}
+  echo "${comp%%.*}"
+}
+
+# The layer index of a module name Lantana.L or Lantana.L.…: the languages share the index after
+# Trace's. Empty if the module is in no layer.
+layer_of() {
+  local comp
+  comp=$(comp_of "$1")
   local i
   for i in "${!layers[@]}"; do
     if [ "${layers[$i]}" = "$comp" ]; then
       echo "$i"
+      return
+    fi
+  done
+  for i in "${languages[@]}"; do
+    if [ "$i" = "$comp" ]; then
+      echo "${#layers[@]}"
       return
     fi
   done
@@ -45,13 +61,19 @@ while IFS= read -r file; do
     if [ -z "$dep" ]; then
       echo "check-imports: $rel: imports $imp, which is in no layer"; status=1; continue
     fi
+    why=
     if [ "$dep" -gt "$own" ]; then
+      why="from a later layer"
+    elif [ "$dep" = "${#layers[@]}" ] && [ "$(comp_of "$imp")" != "$(comp_of "$mod")" ]; then
+      why="from another language"
+    fi
+    if [ -n "$why" ]; then
       ok=0
       for pair in ${allowed[@]+"${allowed[@]}"}; do
         [ "$pair" = "$mod $imp" ] && ok=1
       done
       if [ $ok = 0 ]; then
-        echo "check-imports: $rel: $mod imports $imp, from a later layer"; status=1
+        echo "check-imports: $rel: $mod imports $imp, $why"; status=1
       fi
     fi
   done < <(sed -nE 's/^[[:space:]]*((public|private)[[:space:]]+)?(meta[[:space:]]+)?import[[:space:]]+(all[[:space:]]+)?(Lantana(\.[A-Za-z0-9_]+)*)[[:space:]]*$/\5/p' "$file")

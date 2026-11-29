@@ -11,7 +11,7 @@ public import Lantana.Init
 
 The union `unionList L` of a list of sets and their pairwise disjointness `DisjointList L`,
 under list operations. The sets are those of Iris-Lean's `LawfulSet` interface (used with
-`OblIds` by the queue of `Lantana.Examples.Queue`).
+`OblIds` by the queue of `Lantana.HeapLang.Examples.Queue`).
 
 `DisjointList` is `List.Pairwise (· ## ·)`; `disjointList_iff_lookup` states it by lookups.
 There are no lemmas about `delete j L` and `<[j := s]> L` (lists updated at an index): the
