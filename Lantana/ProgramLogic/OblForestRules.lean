@@ -1005,6 +1005,88 @@ theorem Fair.grantsOnly_singleton_iff [DecidableEq Idx] {mv : Idx → CounterMov
       simp [FunMap.insert_apply]
     · simp [FunMap.insert_apply, hg, FunMap.empty_apply, Ne.symm hg]
 
+/-! ### The counts of a part of the family -/
+
+open Classical in
+/-- The counts `c` of the assumptions in `S`: every `f` in `S` has been granted exactly `c f`
+times. -/
+def Fair.countsOn (S : Idx → Prop) (c : Idx → Nat) : IProp GF :=
+  Fair.counts fun f => if S f then some (c f) else none
+
+theorem Fair.countsOn_congr {S S' : Idx → Prop} {c c' : Idx → Nat} (hS : ∀ f, S f ↔ S' f)
+    (hc : ∀ f, S f → c f = c' f) : Fair.countsOn (GF := GF) S c ⊣⊢ Fair.countsOn S' c' := by
+  unfold Fair.countsOn
+  refine BiEntails.of_eq (congrArg Fair.counts (funext fun f => ?_))
+  by_cases h : S f
+  · rw [ite_eq_left h, ite_eq_left ((hS f).1 h), hc f h]
+  · rw [ite_eq_right h, ite_eq_right (mt (hS f).2 h)]
+
+/-- The counts of the whole family. -/
+theorem Fair.countsOn_true (c : Idx → Nat) :
+    Fair.countsOn (GF := GF) (fun _ => True) c ⊣⊢ Fair.counts fun f => some (c f) := by
+  unfold Fair.countsOn
+  exact BiEntails.of_eq (congrArg Fair.counts (funext fun _ => ite_eq_left trivial))
+
+/-- `Fair.countsOn` splits along a partition of its part. -/
+theorem Fair.countsOn_union {S S₁ S₂ : Idx → Prop} (c : Idx → Nat)
+    (h : ∀ f, S f ↔ S₁ f ∨ S₂ f) (hd : ∀ f, S₁ f → ¬ S₂ f) :
+    Fair.countsOn (GF := GF) S c ⊣⊢ Fair.countsOn S₁ c ∗ Fair.countsOn S₂ c := by
+  unfold Fair.countsOn
+  refine (BiEntails.of_eq (congrArg Fair.counts (funext fun f => ?_))).trans
+    (Fair.counts_union fun f => ?_)
+  · by_cases h₁ : S₁ f
+    · rw [ite_eq_left ((h f).2 (.inl h₁)), ite_eq_left h₁]
+      rfl
+    · by_cases h₂ : S₂ f
+      · rw [ite_eq_left ((h f).2 (.inr h₂)), ite_eq_right h₁, ite_eq_left h₂]
+        rfl
+      · rw [ite_eq_right fun hS => ((h f).1 hS).elim h₁ h₂, ite_eq_right h₁, ite_eq_right h₂]
+        rfl
+  · by_cases h₁ : S₁ f
+    · exact .inr (ite_eq_right (hd f h₁))
+    · exact .inl (ite_eq_right h₁)
+
+/-- The counts of the assumptions whose owner is at least `n` split into the counts of owner `n`
+and those whose owner is at least `n + 1`: a thread that keeps the counts of the threads not yet
+forked hands the next one its share. -/
+theorem Fair.countsOn_le_owner (owner : Idx → ThreadId) (n : ThreadId) (c : Idx → Nat) :
+    Fair.countsOn (GF := GF) (fun f => n ≤ owner f) c ⊣⊢
+      Fair.countsOn (fun f => owner f = n) c ∗ Fair.countsOn (fun f => n + 1 ≤ owner f) c :=
+  Fair.countsOn_union c (fun f => (Nat.le_iff_lt_or_eq (m := owner f)).trans
+      (or_comm.trans (or_congr eq_comm .rfl)))
+    fun _ h₁ h₂ => Nat.not_succ_le_self n (h₁ ▸ h₂)
+
+/-- One count out of the counts of a part. -/
+theorem Fair.countsOn_take {S : Idx → Prop} {c : Idx → Nat} {f : Idx} (hf : S f) :
+    Fair.countsOn (GF := GF) S c ⊣⊢
+      Fair.count f (c f) ∗ Fair.countsOn (fun g => S g ∧ g ≠ f) c := by
+  classical
+  unfold Fair.countsOn
+  refine (Fair.counts_take (f := f) (e := c f) (ite_eq_left hf)).trans
+    (sep_congr_right (BiEntails.of_eq (congrArg Fair.counts (funext fun g => ?_))))
+  rw [FunMap.delete_apply]
+  by_cases hg : f = g
+  · subst hg
+    rw [ite_eq_left rfl, ite_eq_right fun h => h.2 rfl]
+  · rw [ite_eq_right hg]
+    by_cases hS : S g
+    · rw [ite_eq_left hS, ite_eq_left ⟨hS, Ne.symm hg⟩]
+    · rw [ite_eq_right hS, ite_eq_right fun h => hS h.1]
+
+/-- A count put back into the counts of a part, at a count `e` of its own. -/
+theorem Fair.countsOn_insert {S : Idx → Prop} {c c' : Idx → Nat} {f : Idx} {e : Nat} (hf : S f)
+    (he : c' f = e) (hc : ∀ g, g ≠ f → c' g = c g) :
+    Fair.count f e ∗ Fair.countsOn (fun g => S g ∧ g ≠ f) c ⊢ Fair.countsOn (GF := GF) S c' := by
+  subst he
+  exact (sep_mono_right (Fair.countsOn_congr (fun _ => .rfl) fun g hg => (hc g hg.2).symm).1).trans
+    (Fair.countsOn_take hf).2
+
+/-- The lower bound of an assumption, read off the counts of a part. -/
+theorem Fair.countsOn_granted {S : Idx → Prop} {c : Idx → Nat} {f : Idx} (hf : S f) :
+    Fair.countsOn (GF := GF) S c ⊢ Fair.granted f (c f) := by
+  unfold Fair.countsOn
+  exact Fair.counts_granted (ite_eq_left hf)
+
 /-! ### Fuels for an induction on an embedded well-founded order -/
 
 /-- Each fuel `(l, m)` of `F`, times the rank of `a`. -/
