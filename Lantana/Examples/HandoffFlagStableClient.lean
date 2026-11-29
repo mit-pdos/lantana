@@ -11,11 +11,10 @@ public import Lantana.Examples.World
 
 /-! # A client of the handoff over the stable flag
 
-Rocq `examples/handoff_flag_stable_client.v`: a copy of `handoff_client.v`
-(`Lantana.Examples.HandoffClient`) with the stable flag of `Lantana.Examples.FlagStable`. The
-program `HandoffClient.main` (Rocq redefines it identically), the namespaces of the commitments,
-the initial configuration and the property `rHandoff` of the handoff cell are those of
-`HandoffClient`; the Rocq names carry the prefix `handoff_flag_stable_client.`.
+The client `Lantana.Examples.HandoffClient` with the stable flag of
+`Lantana.Examples.FlagStable`. The program `HandoffClient.main`, the namespaces of the
+commitments, the initial configuration and the property `rHandoff` of the handoff cell are those
+of `HandoffClient`.
 
 The main thread allocates a cell `b`, forks a receiver on it, creates a flag `x`, sends the task
 `set x` to the receiver and waits on the flag. The proof of `main_spec` is `HandoffClient`'s with
@@ -295,7 +294,7 @@ abbrev flagAndHandoff : IProp GF :=
   iprop((∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) ∗
     (∃ (b : Loc) (γ : HandoffName) (ℓ : Layer), isHandoff b γ ℓ))
 
-/-- The commitments of the main thread `i` and its resources (Rocq `Φ_P`). -/
+/-- The commitments of the main thread `i` and its resources. -/
 def mainRes (i : ThreadId) (μ : Measure) : IProp GF :=
   iprop(∃ kl kc : OblId, finallyI returnN kl 1 (exits v1 @ i) ∗ finallyI flagN kc 1 flagAndHandoff ∗
     (thActive i ∗ thKids i {kl, kc} ∗ thCarriers i {kl, kc} ∗ oblKids kl ∅ ∗ oblKids kc ∅ ∗
@@ -364,12 +363,11 @@ section Guarantee
 variable {GF : BundledGFunctors}
 
 /-- The main thread `i` returns `1`, and a flag gets created that is `0` until it is `1`
-forever, or `1` forever; in particular, the receiver thread runs the task `set x` (Rocq
-`R_main`). -/
+forever, or `1` forever; in particular, the receiver thread runs the task `set x`. -/
 def rMain (i : ThreadId) : TrProp (Cfg Exp State) :=
   ◇ₜ TrProp.state (ThreadExprSat i [] (.val v1)) ∧ₜ ◇ₜ (∃ₜ x : Loc, isFlagTr x)
 
-/-- What the commitments guarantee (Rocq `G_main`). -/
+/-- What the commitments guarantee. -/
 def gMain (i : ThreadId) : TrSpec Exp State GF :=
   ◇ₛ TrSpec.state (ThreadExprSat i [] (.val v1)) ∧ₛ
     ◇ₛ ((∃ₛ x : Loc, flagTrSpec x) ∧ₛ (∃ₛ b : Loc, □ₛ handoffInvTrSpec b)) ∧ₛ TrSpec.true

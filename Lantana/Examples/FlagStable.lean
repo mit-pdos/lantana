@@ -8,16 +8,13 @@ public import Lantana.Examples.Flag
 
 /-! # The stable flag
 
-Rocq `examples/flag_stable.v`: the flag of `Lantana.Examples.Flag`, with the set flag an
-invariant of its own. The until of the invariant `flagInv l k` has the right formula
-`alwaysI valueN (l ↦ 1)`, which `set` allocates after its store, so the guarantee describes the
-history and not only each state: once the flag is `1`, it stays `1` (`flagTrSpec_stays`), and
-the run `Flag.flagRun` (`0, 1, 0, 1, 1, …`), which satisfies the guarantee of `Flag`, violates
-this one (`flagRun_violates_guarantee`).
+The flag of `Lantana.Examples.Flag`, with the set flag an invariant of its own. The until of the
+invariant `flagInv l k` has the right formula `alwaysI valueN (l ↦ 1)`, which `set` allocates after
+its store, so the guarantee describes the history and not only each state: once the flag is `1`, it
+stays `1` (`flagTrSpec_stays`), and the run `Flag.flagRun` (`0, 1, 0, 1, 1, …`), which satisfies the
+guarantee of `Flag`, violates this one (`flagRun_violates_guarantee`).
 
-The code is `Flag.init`, `Flag.set` and `Flag.wait` (Rocq redefines it identically), and the
-run is `Flag.flagRun`. The Rocq names carry the prefix `flag_stable.` (they are those of
-`flag.v`).
+The code is `Flag.init`, `Flag.set` and `Flag.wait`, and the run is `Flag.flagRun`.
 
 The specifications are proved as `Flag`'s, with the same measures; `set` allocates the
 invariant of the set flag after its store, and `wait` reads the set flag from it. Everything

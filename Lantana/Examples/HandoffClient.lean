@@ -10,19 +10,17 @@ public import Lantana.Examples.World
 
 /-! # A client of the handoff
 
-Rocq `examples/handoff_client.v`, the program `handoffMain` of the paper (§5.2): the main
-thread allocates a cell `b`, forks a receiver on it, creates a flag `x`, sends the task
-`set x` to the receiver and waits on the flag.
+The program `handoffMain` of the paper (§5.2): the main thread allocates a cell `b`, forks a
+receiver on it, creates a flag `x`, sends the task `set x` to the receiver and waits on the flag.
 
 The layers: `set` runs at `0`, the task is below the handoff's layer `1`, the flag's obligation
 `k` is at `1` (in a container `g0` at `1`, from which `send` moves it into the receiver's
 inbox), and the main thread's commitments `kl` (to return `1`) and `kc` (to create a flag and a
 handoff) are at `2`, above the flag's layer for the `wait`.
 
-Unlike Rocq, which forks with `lwp_fork_step` to create the receiver's inbox in the receiver,
-the inbox `gj` is created below the main thread just before the fork (with the fuel for the fork
-step, its move and the receiver), the handoff is initialized with it, and `lwp_fork` moves it to
-the receiver. The measure is `20 + μ_init + μ_send + μ_wait` for `kl` and `kc`; the container
+The receiver's inbox `gj` is created below the main thread just before the fork (with the fuel for
+the fork step, its move and the receiver), the handoff is initialized with it, and `lwp_fork` moves
+it to the receiver. The measure is `20 + μ_init + μ_send + μ_wait` for `kl` and `kc`; the container
 gets `2 + (μ_init + μ_send)` and the inbox `1 + (1 + μ_receive)`.
 
 `HandoffClient.adequacy` is the end-to-end statement, from `lwp_adequacy_temporal` in the
@@ -309,7 +307,7 @@ abbrev flagAndHandoff : IProp GF :=
   iprop((∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) ∗
     (∃ (b : Loc) (γ : HandoffName) (ℓ : Layer), isHandoff b γ ℓ))
 
-/-- The commitments of the main thread `i` and its resources (Rocq `Φ_P`). -/
+/-- The commitments of the main thread `i` and its resources. -/
 def mainRes (i : ThreadId) (μ : Measure) : IProp GF :=
   iprop(∃ kl kc : OblId, finallyI returnN kl 1 (exits v1 @ i) ∗ finallyI flagN kc 1 flagAndHandoff ∗
     (thActive i ∗ thKids i {kl, kc} ∗ thCarriers i {kl, kc} ∗ oblKids kl ∅ ∗ oblKids kc ∅ ∗
@@ -381,15 +379,14 @@ section Guarantee
 variable {GF : BundledGFunctors}
 
 /-- The main thread `i` returns `1`, and a flag gets created that is `0` until it is `1`, and
-then `1`; in particular, the receiver thread runs the task `set x` (Rocq `R_main`). -/
+then `1`; in particular, the receiver thread runs the task `set x`. -/
 def rMain (i : ThreadId) : TrProp (Cfg Exp State) :=
   ◇ₜ TrProp.state (ThreadExprSat i [] (.val v1)) ∧ₜ ◇ₜ (∃ₜ x : Loc, isFlagTr x)
 
-/-- Moreover, a handoff cell gets created that from then on always holds `NONE` or a task
-(Rocq `R_handoff`). -/
+/-- Moreover, a handoff cell gets created that from then on always holds `NONE` or a task. -/
 def rHandoff : TrProp (Cfg Exp State) := ◇ₜ (∃ₜ b : Loc, handoffTr b)
 
-/-- What the commitments guarantee (Rocq `G_main`). -/
+/-- What the commitments guarantee. -/
 def gMain (i : ThreadId) : TrSpec Exp State GF :=
   ◇ₛ TrSpec.state (ThreadExprSat i [] (.val v1)) ∧ₛ
     ◇ₛ ((∃ₛ x : Loc, flagTrSpec x) ∧ₛ (∃ₛ b : Loc, □ₛ handoffInvTrSpec b)) ∧ₛ TrSpec.true

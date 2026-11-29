@@ -9,15 +9,15 @@ public import Lantana.Trace.TemporalFormula
 
 /-! # Integers extended with `±∞`
 
-Rocq `examples/extended_int.v` (module `Int`): the integers extended with `-∞` and `+∞`, their
-representation as HeapLang values (a tag `0`, `1`, `2` paired with `()` or the integer), the
-strict order `LtRel`, and the program `lt` that compares two representations, with its
-specification `lwp_lt`: from `100` units of fuel of the bill of the calling thread (as in
-Rocq; the comparison takes at most `18` pure steps), `lt` returns whether `LtRel` holds.
+The integers extended with `-∞` and `+∞`, their representation as HeapLang values (a tag `0`,
+`1`, `2` paired with `()` or the integer), the strict order `LtRel`, and the program `lt` that
+compares two representations, with its specification `lwp_lt`: from `100` units of fuel of the
+bill of the calling thread (the comparison takes at most `18` pure steps), `lt` returns whether
+`LtRel` holds.
 
-The type is `ExtInt` (Rocq `Int.t`; `Int` is Lean's), with the coercion from `Int` and the
-scoped notations `-∞`, `+∞`. The proof goes by cases on the two arguments, with the result
-computed by `ltb`, the order as a Boolean by cases (`decide_ltRel`).
+The type is `ExtInt`, with the coercion from `Int` and the scoped notations `-∞`, `+∞`. The proof
+goes by cases on the two arguments, with the result computed by `ltb`, the order as a Boolean by
+cases (`decide_ltRel`).
 
 Everything here is proved.
 -/

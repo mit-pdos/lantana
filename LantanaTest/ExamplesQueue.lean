@@ -6,10 +6,9 @@ module
 
 public import Lantana
 
-/-! Tests of the queue (`queue.v`), the task queue (`task_queue.v`) and its clients
-(`task_queue_client.v`, `task_queue_flag_stable_client.v`): the lists of sets, the programs,
-the trace-level corollaries, the end-to-end statements and the axioms of the specifications
-and of the corollaries. -/
+/-! Tests of the queue, the task queue and its two clients: the lists of sets, the programs, the
+trace-level corollaries, the end-to-end statements and the axioms of the specifications and of
+the corollaries. -/
 
 namespace LantanaTest.ExamplesQueue
 
@@ -18,7 +17,7 @@ open scoped Lantana.TrProp Lantana.TrSpec
 
 /-! ## Lists of sets -/
 
-/-- Rocq's definition of `disjoint_list_of_sets` is the lemma `disjointList_iff_lookup`. -/
+/-- A list of sets is disjoint when its sets at distinct positions are disjoint. -/
 example (L : List OblIds) :
     DisjointList L ↔ ∀ (j₁ j₂ : Nat) (s₁ s₂ : OblIds), j₁ ≠ j₂ → L[j₁]? = some s₁ →
       L[j₂]? = some s₂ → s₁ ## s₂ :=
@@ -37,7 +36,7 @@ example : Queue.enqueue = hl_val(λ q x, let lock := snd(q); v(&TicketLock.acqui
     let tptr := snd(fst(q)); let t := !tptr; let newt := ref(none()); t ← some((x, newt));
     tptr ← newt; v(&TicketLock.release) lock) := rfl
 
-/-- The queue is the triple `((hptr, tptr), lock)`, nested to the left as in Rocq. -/
+/-- The queue is the triple `((hptr, tptr), lock)`, nested to the left. -/
 example (lhptr ltptr : Loc) (tl : Val) :
     Queue.vQueue lhptr ltptr tl = .pair (.pair (.lit (.loc lhptr)) (.lit (.loc ltptr))) tl :=
   rfl
@@ -60,7 +59,7 @@ example {GF : Iris.BundledGFunctors} (ql : Val) (τ : Trace (Cfg Exp State))
         TicketLock.releaseProgress next curr τ :=
   TaskQueue.release_progress ql τ h
 
-/-- The end-to-end statement of `task_queue_client.v`, liveness and safety. -/
+/-- The end-to-end statement of `TaskQueueClient`, liveness and safety. -/
 example (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hpos : τ.pos = 0) (hinit : τ.seq 0 = (TaskQueueClient.tp0, TaskQueueClient.σ0)) :
     (TaskQueueClient.rMain 0 τ ∧ TaskQueueClient.rQueue τ) ∧

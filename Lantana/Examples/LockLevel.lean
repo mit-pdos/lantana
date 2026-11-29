@@ -11,11 +11,9 @@ public import Lantana.BaseLogic.LaterCredits
 
 /-! # Lock levels
 
-The ghost state of the levels of the ticket locks (Rocq `inG Σ (auth_mraUR (ord.le))` of
-`ticket_lock.v` and `ticket_lock2.v`, with `own γc (●AM{dq}[ord.le] ℓ)` and
-`own γc (◯AM[ord.le] ℓ)`): authoritative monotone knowledge of a layer (`AuthMra (· ≤ ·)` on
-`Layer`). The authority `lockLevel γ dq ℓ` owns the current level `ℓ`, which can only grow
-(`lockLevel_update`); `lockLevelLb γ ℓ` knows that the level is at least `ℓ`.
+The ghost state of the levels of the ticket locks: authoritative monotone knowledge of a layer
+(`AuthMra (· ≤ ·)` on `Layer`). The authority `lockLevel γ dq ℓ` owns the current level `ℓ`, which
+can only grow (`lockLevel_update`); `lockLevelLb γ ℓ` knows that the level is at least `ℓ`.
 
 The camera is in `Type 1` (layers are `Ordinal.{0}`), so its functor is Lantana's universe-
 polymorphic constant functor `constOFP`; in a world it sits in a slot `ULiftOF.{4} …` with the

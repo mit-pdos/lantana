@@ -9,8 +9,8 @@ public import Lantana.Examples.World
 
 /-! # A flag set by a forked thread
 
-Rocq `examples/flag_fork.v`, the program `main` of the paper (§2): the main thread creates a
-flag, forks a thread that sets it, waits for it and returns `42`.
+The program `main` of the paper (§2): the main thread creates a flag, forks a thread that sets it,
+waits for it and returns `42`.
 
 The main thread holds two obligations at layer `1`: `kr`, with the commitment
 `finallyI Nr kr 1 (exits 42 @ i)` to return `42`, and `kc`, with the commitment to create a flag.
@@ -22,7 +22,7 @@ its final value (`threadExpr_terminate_finally`). The measure is `10 + μ_init +
 and `kc`, and the flag's obligation gets `3 + (1 + μ_set)`: three steps of the main thread until
 the fork, one unit for its move, and the forked thread.
 
-`main_adequacy` is the end-to-end statement (Rocq `main_adequacy`), from the adequacy theorem
+`main_adequacy` is the end-to-end statement, from the adequacy theorem
 `lwp_adequacy_temporal` in the closed world `ExGF`: HeapLang's ghost state is allocated with
 `heapState_init`, the state interpretation is HeapLang's and forked threads have the
 postcondition `True`. The guarantee `gMain` of the commitments `mainRes` is inferred
@@ -202,7 +202,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   · ipureintro
     trivial
 
-/-- The commitments of the main thread `i` and its resources (Rocq `Φ_P`). -/
+/-- The commitments of the main thread `i` and its resources. -/
 def mainRes (i : ThreadId) (μ : Measure) : IProp GF :=
   iprop(∃ kr kc : OblId, finallyI returnN kr 1 (exits v42 @ i) ∗
     finallyI flagN kc 1 iprop(∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) ∗
@@ -280,12 +280,12 @@ section Guarantee
 variable {GF : BundledGFunctors}
 
 /-- The main thread `i` returns `42`, and a flag gets created that is `0` until it is `1`, and
-then `1` (Rocq `R_main`). -/
+then `1`. -/
 def rMain (i : ThreadId) : TrProp (Cfg Exp State) :=
   ◇ₜ TrProp.state (ThreadExprSat i [] (.val v42)) ∧ₜ ◇ₜ (∃ₜ x : Loc, isFlagTr x)
 
 /-- What the commitments guarantee: eventually the main thread has exited with `42`, and
-eventually a flag exists; the ghost names and the resources do not show (Rocq `G_main`). -/
+eventually a flag exists; the ghost names and the resources do not show. -/
 def gMain (i : ThreadId) : TrSpec Exp State GF :=
   ◇ₛ TrSpec.state (ThreadExprSat i [] (.val v42)) ∧ₛ ◇ₛ (∃ₛ x : Loc, flagTrSpec x) ∧ₛ
     TrSpec.true

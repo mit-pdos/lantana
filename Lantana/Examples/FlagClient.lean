@@ -9,8 +9,8 @@ public import Lantana.Examples.World
 
 /-! # A client of the flag: one thread sets it, another waits for it
 
-Rocq `examples/flag_client.v`: the flag is at a fixed location `xLoc`, which holds `0` in the
-initial state; the writer (thread `0`) sets it and the reader (thread `1`) waits for it.
+The flag is at a fixed location `xLoc`, which holds `0` in the initial state; the writer
+(thread `0`) sets it and the reader (thread `1`) waits for it.
 
 `FlagClient.pre` creates the flag at thread `0` (`Flag.isFlag_init`, its obligation `k` at layer
 `0`) and the threads' commitments to return: `kl₁` at layer `0` for the writer, `kl₂` at layer
@@ -163,8 +163,7 @@ theorem reader_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : OblId),
   · ipureintro
     trivial
 
-/-- The commitments of the writer (thread `0`) and the reader (thread `1`), and their resources
-(Rocq `Φ_P`). -/
+/-- The commitments of the writer (thread `0`) and the reader (thread `1`), and their resources. -/
 def clientRes (μ₁ μ₂ : Measure) : IProp GF :=
   iprop(∃ k kl₁ kl₂ : OblId, ⌜k ≠ kl₁⌝ ∗ isFlag xLoc k 0 ∗ flagTk xLoc k ∗
     finallyI writerReturnN kl₁ 1 (exits vUnit @ 0) ∗ finallyI writerReturnN kl₂ 1 (exits v1 @ 1) ∗
@@ -277,14 +276,13 @@ section Guarantee
 variable {GF : BundledGFunctors}
 
 /-- The flag is `0` until it is `1`, and then `1`; it is `0` until it is `1`; the writer
-returns `()` and the reader returns `1` (Rocq `R_main`). -/
+returns `()` and the reader returns `1`. -/
 def rClient : TrProp (Cfg Exp State) :=
   isFlagTr xLoc ∧ₜ (pointsToTr xLoc v0 Uₜ pointsToTr xLoc v1) ∧ₜ
     ◇ₜ TrProp.state (ThreadExprSat 0 [] (.val vUnit)) ∧ₜ
     ◇ₜ TrProp.state (ThreadExprSat 1 [] (.val v1))
 
-/-- What the resources guarantee: nothing for the pure and ghost parts; the names do not show
-(Rocq `G_client`). -/
+/-- What the resources guarantee: nothing for the pure and ghost parts; the names do not show. -/
 def gClient : TrSpec Exp State GF :=
   TrSpec.true ∧ₛ flagTrSpec xLoc ∧ₛ (pointsToSpec xLoc v0 Uₛ pointsToSpec xLoc v1) ∧ₛ
     ◇ₛ TrSpec.state (ThreadExprSat 0 [] (.val vUnit)) ∧ₛ

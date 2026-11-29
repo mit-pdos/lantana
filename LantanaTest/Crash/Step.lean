@@ -9,7 +9,7 @@ public import LantanaTest.Crash.Lang
 /-! # A language whose threads crash: the step rule and the facts about the pool
 
 `lwp_step`, the library's `lwp_lift_step_gen_si` for this language, and which threads a step
-crashes or recovers. See `docs/adequacy.md`, §7.
+crashes or recovers. See `docs/adequacy.md`, §6.
 -/
 
 @[expose] public noncomputable section

@@ -9,7 +9,7 @@ public import LantanaTest.Crash.Kill
 /-! # A language whose threads crash: the worker
 
 `worker_spec`: the worker pays its bill while alive, discharges its obligations and ends its
-thread when it finishes, and steps for free while crashed. See `docs/adequacy.md`, §7.
+thread when it finishes, and steps for free while crashed. See `docs/adequacy.md`, §6.
 -/
 
 @[expose] public noncomputable section
