@@ -118,7 +118,8 @@ takes to be crashed.  For a crashed thread `i < tc`, the invariant holds its nod
 `OForest.crashedInv crashed i`.  As the children fragment is exclusive,
 nobody can then add a child below `i`, and as its children are empty, `i` owns no obligation
 (`oforest_crashed_owned`, `Th.crashed_modelInterp_not_owner`).  Its bill can be emptied against
-those children (`oforest_bill_crashed`), so its step pays for nothing (`mprog_step_crashed`).
+those children (`oforest_bill_crashed`), so its step pays for nothing
+(`OPreds.mprog_step_crashed`; in the interface `step_progress_crashed`).
 
 A new thread comes with an empty bill, and its node goes to the user if it is not crashed and
 to the invariant otherwise (`oforest_alloc_thread`, `oforest_alloc_threads`).
