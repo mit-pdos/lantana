@@ -10,23 +10,23 @@ public import Lantana.Examples.World
 
 /-! # A client of the task queue: a reentrant task
 
-Rocq `examples/task_queue_client.v` (§7.3 of the paper): the main thread creates a task queue
-(whose worker thread is forked) and a flag, picks a number `n`, and runs the task
-`decrReentrant ((q, x), n)`, which puts itself back into the queue `n` times (decrementing
-`n`) and then sets the flag; the main thread waits on the flag and returns its value `1`.
+The client of §7.3 of the paper: the main thread creates a task queue (whose worker thread is
+forked) and a flag, picks a number `n`, and runs the task `decrReentrant ((q, x), n)`, which puts
+itself back into the queue `n` times (decrementing `n`) and then sets the flag; the main thread
+waits on the flag and returns its value `1`.
 
 ## Layers and measures
 
-The task queue is at layer `ℓq = 2` (`isTask` in `putTask_spec` needs a task layer `1 < ℓq`),
-the flag's obligation `k` at `ℓf = ℓq.succ.succ` (Rocq `ℓq ⊕ 2`, the layer `putTask_spec`
-asks of the queued obligations) and the main thread's commitments at `ℓf.succ` (Rocq
-`ℓq ⊕ 3`), above the flag for the `wait`. The reentrancy is paid by the flag's obligation
-itself: it is allocated with fuel `ℵ` before `n` is chosen, lowered to `n` once it is known,
-and each re-enqueue pays one unit (the remaining fuel decreases with `n`).
+The task queue is at layer `ℓq = 2` (`isTask` in `putTask_spec` needs a task layer `1 < ℓq`), the
+flag's obligation `k` at `ℓf = ℓq.succ.succ` (the layer `putTask_spec` asks of the queued
+obligations) and the main thread's commitments at `ℓf.succ`, above the flag for the `wait`. The
+reentrancy is paid by the flag's obligation itself: it is allocated with fuel `ℵ` before `n` is
+chosen, lowered to `n` once it is known, and each re-enqueue pays one unit (the remaining fuel
+decreases with `n`).
 
 `decrReentrant_spec` is proved by Löb induction on the whole specification: the induction
-hypothesis is the task's own specification (`taskAt`), stored in the queue. Rocq strips its
-later where the task is run; here the task's resource `P` carries one later credit for it
+hypothesis is the task's own specification (`taskAt`), stored in the queue. Its later is
+stripped where the task is run, with one later credit that the task's resource `P` carries
 (`P` is the task's own resource, hidden in `isTask`). The measure is
 `100 + (μ_set + μ_putTask)`, and `main_spec`'s is `100 + μ_init + μ_flagInit + μ_decr +
 μ_wait`.
@@ -86,13 +86,13 @@ task queue. -/
 def returnN : Namespace := nroot.@"return"
 def flagN : Namespace := nroot.@"flag"
 
-/-- The layer of the task queue (Rocq `ℓq := 1 ⊕ 1`). -/
+/-- The layer of the task queue. -/
 abbrev ℓq : Layer := 2
 
-/-- The layer of the flag's obligation (Rocq `ℓq ⊕ 2`). -/
+/-- The layer of the flag's obligation. -/
 abbrev ℓf : Layer := ℓq.succ.succ
 
-/-- The tasks of the queue are at layer `1 < ℓq` (Rocq `ℓq_cond`). -/
+/-- The tasks of the queue are at layer `1 < ℓq`. -/
 theorem ℓq_cond : (1 : Layer) < ℓq := Ordinals.Ordinal.ofNat_lt_ofNat_iff.mpr (by decide)
 
 theorem one_le_ℓf : (1 : Layer) ≤ ℓf :=
@@ -108,8 +108,7 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Tick
   [FairChoices Idx]
   [QueueG GF]
 
-/-- The persistent part of the task's argument: the flag and the task queue (Rocq
-`is_decr_reentrant`). -/
+/-- The persistent part of the task's argument: the flag and the task queue. -/
 def isDecrReentrant (arg : Val) (γ : QueueName) (k : OblId) : IProp GF :=
   iprop(∃ (ql : Val) (x : Loc) (n : Int), ⌜arg = vArg ql x n⌝ ∧ isFlag x k ℓf ∗
     isTaskQueue ql γ ℓq)
@@ -120,8 +119,7 @@ instance isDecrReentrant_persistent (arg : Val) (γ : QueueName) (k : OblId) :
 
 /-- The reentrant task: with `n ≤ 0` it sets the flag, discharging its obligation `k`; else it
 puts itself back into the queue with `n - 1`, moving `k` into the queue at the price of one
-of its `n` units of fuel. By Löb induction: the specification itself is the task's
-(Rocq `decr_reentrant_spec`). -/
+of its `n` units of fuel. By Löb induction: the specification itself is the task's. -/
 theorem decrReentrant_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : OblIds)
     (p : Parent) (k : OblId) (K : OblIds) (γ : QueueName) (arg : Val) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&decrReentrant) v(&arg)) ∗ thKids i G ∗
@@ -261,8 +259,7 @@ abbrev flagAndQueue : IProp GF :=
 
 /-- The main proof, for a thread with no fair choice. Besides returning `1`, the main thread
 commits to creating a flag and a task queue (`kc`). The flag's obligation `k` is allocated in a
-container `g0` at the flag's layer, with fuel `ℵ` lowered to `n` once `n` is chosen (Rocq
-`main_spec`). -/
+container `g0` at the flag's layer, with fuel `ℵ` lowered to `n` once `n` is chosen. -/
 theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
     (∀ f : Idx, (FairChoices.choice f).thread ≠ i) →
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #()) ∗ thActive i ∗ thKids i {kl, kc} ∗
@@ -431,7 +428,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
   · ipureintro
     rfl
 
-/-- The commitments of the main thread `i` and its resources (Rocq `Φ_P`). -/
+/-- The commitments of the main thread `i` and its resources. -/
 def mainRes (i : ThreadId) (μ : Measure) : IProp GF :=
   iprop(∃ kl kc : OblId, finallyI returnN kl 1 (exits v1 @ i) ∗ finallyI flagN kc 1 flagAndQueue ∗
     (thActive i ∗ thKids i {kl, kc} ∗ thCarriers i {kl, kc} ∗ oblKids kl ∅ ∗ oblKids kc ∅ ∗
@@ -441,7 +438,7 @@ def mainRes (i : ThreadId) (μ : Measure) : IProp GF :=
 abbrev mainPost : ThreadId → Val → IProp GF := fun _ v => iprop(⌜v = v1⌝)
 
 /-- From the main thread's token, its running handle, and its empty node and bill: its
-commitments, and its `lWP` from them (Rocq `main_pre`). -/
+commitments, and its `lWP` from them. -/
 theorem main_pre (i : ThreadId) (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ i) :
     threadExpr (GF := GF) i [] hl(v(&main) #()) ⊢ thActive i -∗ thKids i ∅ -∗ thCarriers i ∅ -∗
       |={⊤}=>m ∃ μ : Measure, mainRes i μ ∗
@@ -503,17 +500,16 @@ section Guarantee
 variable {GF : BundledGFunctors}
 
 /-- The main thread `i` returns `1`, and a flag gets created that is `0` until it is `1` and
-then stays `1`; in particular, the task chain run by the worker sets it (Rocq `R_main`). -/
+then stays `1`; in particular, the task chain run by the worker sets it. -/
 def rMain (i : ThreadId) : TrProp (Cfg Exp State) :=
   ◇ₜ TrProp.state (ThreadExprSat i [] (.val v1)) ∧ₜ ◇ₜ (∃ₜ x : Loc, isFlagTr x)
 
 /-- Moreover, a task queue gets created whose lock makes release progress: whenever its lock
-is held, it is eventually released (Rocq `R_queue`, whose two existentials over the queue's
-pointers are unused and dropped). -/
+is held, it is eventually released. -/
 def rQueue : TrProp (Cfg Exp State) :=
   ◇ₜ (∃ₜ (next : Loc) (curr : Loc), releaseProgress next curr)
 
-/-- What the commitments guarantee (Rocq `G_main`). -/
+/-- What the commitments guarantee. -/
 def gMain (i : ThreadId) : TrSpec Exp State GF :=
   ◇ₛ TrSpec.state (ThreadExprSat i [] (.val v1)) ∧ₛ
     ◇ₛ ((∃ₛ x : Loc, flagTrSpec x) ∧ₛ (∃ₛ ql : Val, taskQueueTrSpec ql)) ∧ₛ TrSpec.true
@@ -583,7 +579,7 @@ theorem init {Idx : Type} [ModelGS Idx ExGF] [TemporalGS Exp State ExGF]
 
 /-- In every fair behavior from the initial configuration, the main thread returns `1`, a flag
 gets created that is `0` until it is `1` and then `1`, and a task queue gets created whose lock
-makes release progress (Rocq `task_queue_client_adequacy`). -/
+makes release progress. -/
 theorem adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     rMain 0 τ ∧ rQueue τ := by
@@ -607,8 +603,7 @@ theorem adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
   iframe
 
 /-- Safety: in every fair behavior from the initial configuration, no thread is ever
-stuck, and once the main thread has returned, its value is `1` (Rocq
-`task_queue_client_safety_adequacy`). -/
+stuck, and once the main thread has returned, its value is `1`. -/
 theorem safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     safetyIris 0 (fun _ v => v = v1) τ := by
@@ -630,8 +625,7 @@ theorem safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
   imod init hs nofun $$ HT HG with ⟨%μ, HP, Hwp⟩
   iapply Hwp $$ HP
 
-/-- Liveness and safety together, over the same fair behaviors (Rocq
-`task_queue_client_liveness_safety`). -/
+/-- Liveness and safety together, over the same fair behaviors. -/
 theorem liveness_safety (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
     (rMain 0 τ ∧ rQueue τ) ∧ safetyIris 0 (fun _ v => v = v1) τ :=

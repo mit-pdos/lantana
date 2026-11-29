@@ -12,9 +12,8 @@ public import Lantana.Examples.Queue
 
 /-! # A closed world for the examples
 
-The world `ExFairGF Idx` in which the adequacy corollaries of the examples are stated (Rocq's
-`Σ := #[mupdΣ; histGS.histΣ …; tregGS.tregΣ heap_lang; heap_stateΣ; …]`), at the index type
-`Idx` of the declared fairness assumptions (`ExGF` at `Empty`): the ghost state of the
+The world `ExFairGF Idx` in which the adequacy corollaries of the examples are stated, at the
+index type `Idx` of the declared fairness assumptions (`ExGF` at `Empty`): the ghost state of the
 temporal layer before allocation (slots 0–15, as in the test world of
 `LantanaTest.TrSpecModel`: world satisfaction and credits, obligations, witnesses, the forest,
 the model history, the registry and the history; the bill map of the forest is in slot 23, the

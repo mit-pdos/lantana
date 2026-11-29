@@ -12,7 +12,7 @@ public import LantanaTest.Crash.Reviver
 `adequacy` and `revive_adequacy`: on every fairly scheduled behavior of
 `[work N, kill]` and of `[work N, kill, revive]`, started alive, eventually the worker has
 finished or is crashed. The worker's obligations, `k` and a chain of any length below it, are
-allocated by `worker_obligations_alloc` and `chain_alloc`. See `docs/adequacy.md`, §7.
+allocated by `worker_obligations_alloc` and `chain_alloc`. See `docs/adequacy.md`, §6.
 -/
 
 @[expose] public noncomputable section

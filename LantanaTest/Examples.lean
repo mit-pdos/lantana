@@ -60,7 +60,7 @@ example : Handoff.receive =
     hl_val(rec loop b := match !b with | none() => loop b | some(x) => (fst(x)) (snd(x))) :=
   rfl
 
-/-- The end-to-end statement of `flag_fork.v`, liveness and safety. -/
+/-- The end-to-end statement of `FlagFork`, liveness and safety. -/
 example (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hpos : τ.pos = 0) (hinit : τ.seq 0 = (FlagFork.tp0, FlagFork.σ0)) :
     FlagFork.rMain 0 τ ∧ safetyIris 0 (fun _ v => v = FlagFork.v42) τ :=

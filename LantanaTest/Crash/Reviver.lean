@@ -9,7 +9,7 @@ public import LantanaTest.Crash.Kill
 /-! # A language whose threads crash: the reviver
 
 `reviver_spec`: reviving a crashed worker receives its node from the physical round and puts it
-back in the shared invariant. See `docs/adequacy.md`, §7.
+back in the shared invariant. See `docs/adequacy.md`, §6.
 -/
 
 @[expose] public noncomputable section

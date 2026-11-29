@@ -12,13 +12,13 @@ public import Lantana.Examples.Lib
 
 /-! # A ticket lock that can be deleted
 
-Rocq `examples/ticket_lock.v` (§7.1 of the paper). The lock is the pair `(next, curr)` of the
-next ticket and the ticket served; `acquire` takes a ticket with `faa` and spins until `curr`
-reaches it, `release` increments `curr`, and `delete` increments `curr` and frees both cells.
-The releasing thread allocates the unlock obligation of the next ticket. A lock that cannot be
-deleted (`isFairLockAlive`) makes release progress at the level of traces.
+The ticket lock of §7.1 of the paper. The lock is the pair `(next, curr)` of the next ticket and the
+ticket served; `acquire` takes a ticket with `faa` and spins until `curr` reaches it, `release`
+increments `curr`, and `delete` increments `curr` and frees both cells. The releasing thread
+allocates the unlock obligation of the next ticket. A lock that cannot be deleted
+(`isFairLockAlive`) makes release progress at the level of traces.
 
-## Ghost state (Rocq `ticket_lockG`)
+## Ghost state
 
 * `γt`: the ticket map `Int → Option (OblId × Layer × Measure)` (a waiting ticket's container,
   its layer and the measure of the unlock obligation it will get; `none` once served). It holds
@@ -29,39 +29,34 @@ deleted (`isFairLockAlive`) makes release progress at the level of traces.
 * `γk`: the lock token's ghost variable (`GhostVarG GF Int`).
 * `γc`: the layer of the lock, an `AuthMra` on layers (`γ ↪LOCK_CF{dq} ℓ`, lower bounds
   `layerLb`), which synchronizes the layers of the waiting containers.
-* `γa`: the alive token (`GhostVarG GF Unit`, Rocq's `dfrac_agreeR unit`): the full one deletes
-  the lock.
+* `γa`: the alive token (`GhostVarG GF Unit`): the full one deletes the lock.
 
 ## The invariants
 
-`lockInvAlive` keeps `next ↦ n`, a quarter of `curr ↦ c`, the authoritative maps with their
-domains `[0, n]` (two domain conditions instead of Rocq's `dom tickets = dom obls` and
-`t ∈ dom tickets ↔ 0 ≤ t ≤ n`), the state `ticketSt` of each ticket (a `[∗map]` over the ticket
-map, whose values it ignores, instead of Rocq's `[∗ set] t ∈ dom tickets`) and the holder's part
-`holderSt`: free (`c = n`, three quarters of `curr` and `R`), or ticket `c + 1` is the holder or
-about to be (`nextOwner`), with half of the `finallyI` of its unlock obligation. The lock token's
-invariant `lockTokenInv` holds the holder's part of `curr` and the other half of the `finallyI`.
+`lockInvAlive` keeps `next ↦ n`, a quarter of `curr ↦ c`, the authoritative maps with their domains
+`[0, n]` (two domain conditions), the state `ticketSt` of each ticket (a `[∗map]` over the ticket
+map, whose values it ignores) and the holder's part `holderSt`: free (`c = n`, three quarters of
+`curr` and `R`), or ticket `c + 1` is the holder or about to be (`nextOwner`), with half of the
+`finallyI` of its unlock obligation. The lock token's invariant `lockTokenInv` holds the holder's
+part of `curr` and the other half of the `finallyI`.
 
 ## Specifications
 
-All proved, with Rocq's statements (thread `i`, mask `E ⊇ ↑N`, `∃ μ` in front):
-`init_spec` (measure `10`), `acquire_spec` (`20 + ((50 + 50 * ▽) * ℵ + 50 * ▽)` at layer `ℓ.succ`;
-Rocq's `ℓ ⊕ 1`), `release_spec` (`10`), `delete_spec` (`20`); the constants differ from Rocq's
-(`10`, `100 ⊕ …`, `100`, `100`), as the step counts of the Lean programs do. `acquire` is split
-into `acquire_end` (the unlock obligation moves up from the container, which is discharged, and
-the lock token is taken), `acquire_mine` (the loop when the ticket is served), and the loop
-`acquire_loop` (outer induction on the number `ν` of tickets ahead, `embedFuels`, Rocq's
-`iInduction ν using lt_wf`) with `acquire_loop_inner` (witness induction on the holder's
-unlock obligation, `Wit.fuels`, Rocq's `iInduction α`); the induction hypotheses are Lean-level
-statements (`AcqLoopSpec`) applied with explicit arguments. The waiter renews its container at
-every iteration in which the holder has not acquired, as in Rocq.
+All proved (thread `i`, mask `E ⊇ ↑N`, `∃ μ` in front): `init_spec` (measure `10`), `acquire_spec`
+(`20 + ((50 + 50 * ▽) * ℵ + 50 * ▽)` at layer `ℓ.succ`), `release_spec` (`10`), `delete_spec`
+(`20`). `acquire` is split into `acquire_end` (the unlock obligation moves up from the container,
+which is discharged, and the lock token is taken), `acquire_mine` (the loop when the ticket is
+served), and the loop `acquire_loop` (outer induction on the number `ν` of tickets ahead,
+`embedFuels`) with `acquire_loop_inner` (witness induction on the holder's unlock obligation,
+`Wit.fuels`); the induction hypotheses are Lean-level statements (`AcqLoopSpec`) applied with
+explicit arguments. The waiter renews its container at every iteration in which the holder has not
+acquired.
 
 ## Guarantees and traces
 
 `guar_isFairLock`, `guar_isFairLockAlive` (with `IntoGuar` instances) and
 `isFairLock_register_alive`. The guarantees keep the trace content of the invariants (`next`,
-`curr` and the holder's `finallyI`) and drop the ghost conjuncts, which Rocq writes out as
-`trSpec_true`s to match `into_guar` syntactically. At the level of traces:
+`curr` and the holder's `finallyI`) and drop the ghost conjuncts. At the level of traces:
 `lockInvAliveTrSpec_releaseProgress`, `aliveFairLock_releaseProgress`, and
 `releaseProgress_starvationFree` (with `next` monotone, which the guarantee does not record).
 
@@ -127,10 +122,9 @@ abbrev TicketInfo := Option (OblId × Layer × Measure)
 /-- Finite maps from tickets. -/
 abbrev TMap (V : Type _) := Std.ExtTreeMap Int V compare
 
-/-- The cameras of the ticket lock (Rocq `ticket_lockG`): the ticket map (with layers and
-measures, hence `GhostMapPG`), the map of unlock obligations, the ghost variable of the lock
-token, the authoritative layer of the lock (`AuthMra` on layers) and the alive token (a ghost
-variable of `Unit`, Rocq's `dfrac_agreeR unit`). -/
+/-- The cameras of the ticket lock: the ticket map (with layers and measures, hence `GhostMapPG`),
+the map of unlock obligations, the ghost variable of the lock token, the authoritative layer of the
+lock (`AuthMra` on layers) and the alive token (a ghost variable of `Unit`). -/
 class TicketLockG (GF : BundledGFunctors) where
   [ticketG : GhostMapPG GF Int TicketInfo (Std.ExtTreeMap Int · compare)]
   [oblG : GhostMapG GF Int (Option OblId) (Std.ExtTreeMap Int · compare)]
@@ -141,7 +135,6 @@ class TicketLockG (GF : BundledGFunctors) where
 attribute [reducible, instance] TicketLockG.ticketG TicketLockG.oblG TicketLockG.tokenG
   TicketLockG.configG TicketLockG.aliveG
 
-/-- The ghost names of a ticket lock (Rocq `ticketlock_γ`). -/
 structure TicketLockName where
   /-- The ticket map. -/
   γt : GName
@@ -157,15 +150,15 @@ structure TicketLockName where
 section Ghost
 variable {GF : BundledGFunctors} [TicketLockG GF]
 
-/-- The alive token: the full one deletes the lock (Rocq `own_fair_lock_alive`). -/
+/-- The alive token: the full one deletes the lock. -/
 def ownAlive (γ : TicketLockName) (dq : DFrac) : IProp GF :=
   ghost_var γ.γa dq ()
 
-/-- The layer of the lock (Rocq `own_fair_lock_layer`). -/
+/-- The layer of the lock. -/
 def ownLayer (γ : TicketLockName) (ℓ : Layer) (dq : DFrac) : IProp GF :=
   iOwn (E := TicketLockG.configG) γ.γc (●AM{dq}[(· ≤ ·)] ℓ)
 
-/-- A lower bound of the layer of the lock (Rocq `own γc (◯AM[ord.le] ℓ)`). -/
+/-- A lower bound of the layer of the lock. -/
 def layerLb (γc : GName) (ℓ : Layer) : IProp GF :=
   iOwn (E := TicketLockG.configG) γc (◯AM[(· ≤ ·)] ℓ)
 
@@ -176,7 +169,7 @@ instance ownAlive_discard_persistent (γ : TicketLockName) :
 instance layerLb_persistent (γc : GName) (ℓ : Layer) : Persistent (layerLb (GF := GF) γc ℓ) := by
   unfold layerLb; infer_instance
 
-/-- The discarded layer of a lock is persistent (Rocq: `↪LOCK_CF□` is persistent). -/
+/-- The discarded layer of a lock is persistent. -/
 instance ownLayer_discard_persistent (γ : TicketLockName) (ℓ : Layer) :
     Persistent (ownLayer (GF := GF) γ ℓ .discard) := by
   unfold ownLayer; infer_instance
@@ -292,7 +285,7 @@ abbrev released (curr : Loc) (c : Int) (R : IProp GF) : IProp GF :=
 
 /-- The lock token's invariant: nobody holds the lock (the full ghost variable), or the holder of
 ticket `c + 1` (half of the variable) with its part of `curr` and its unlock obligation `κ`, to
-be incremented eventually (Rocq `lock_token_inv`). -/
+be incremented eventually. -/
 def lockTokenInv (γo γk : GName) (curr : Loc) (R : IProp GF) : IProp GF :=
   iprop(∃ c : Int, (γk ↪VAR c) ∨
     (∃ κ : OblId, (γk ↪VAR{.own (1 : Qp).half} c) ∗ curr ↦{.own q34} some (vz c) ∗
@@ -319,7 +312,7 @@ def nextOwner (γt : GName) (curr : Loc) (R : IProp GF) (c : Int) (ℓ : Layer) 
     Obl.fuel κ ℓ μ ∗ curr ↦{.own q34} some (vz c) ∗ R)
 
 /-- The lock is free (`c = n`), or ticket `c + 1` holds it or is about to, with its unlock
-obligation `κ` (Rocq: the last conjunct of `lock_inv_alive`). -/
+obligation `κ`. -/
 def holderSt (γt γo γc : GName) (curr : Loc) (R : IProp GF) (c n : Int) : IProp GF :=
   iprop((⌜c = n⌝ ∗ curr ↦{.own q34} some (vz c) ∗ R) ∨
     (⌜c < n⌝ ∗ ∃ (ℓ : Layer) (κ : OblId), layerLb γc ℓ ∗ Wit.layer κ ℓ ∗
@@ -327,8 +320,7 @@ def holderSt (γt γo γc : GName) (curr : Loc) (R : IProp GF) (c n : Int) : IPr
         finallyI eventuallyN κ (1 : Qp).half (released curr c R) ∗
       (nextOwner γt curr R c ℓ κ ∨ (γt ↪◯PMAP[c + 1]{.discard} (none : TicketInfo)))))
 
-/-- The alive branch of the lock invariant (Rocq `lock_inv_alive`). Rocq's `dom tickets = dom
-obls` and `t ∈ dom tickets ↔ 0 ≤ t ≤ n` are the two domain conditions here. -/
+/-- The alive branch of the lock invariant. -/
 def lockInvAlive (γt γo γc : GName) (next curr : Loc) (R : IProp GF) : IProp GF :=
   iprop(∃ (n c : Int) (tickets : TMap TicketInfo) (obls : TMap (Option OblId)),
     next ↦ some (vz n) ∗ curr ↦{.own q14} some (vz c) ∗ (γt ↪●PMAP tickets) ∗
@@ -337,24 +329,24 @@ def lockInvAlive (γt γo γc : GName) (next curr : Loc) (R : IProp GF) : IProp 
       (∀ t, (get? obls t).isSome ↔ 0 ≤ t ∧ t ≤ n) ∧ 0 ≤ c ∧ c ≤ n⌝ ∗
     ([∗map] t ↦ _x ∈ tickets, ticketSt γt γo γc c n t) ∗ holderSt γt γo γc curr R c n)
 
-/-- The lock invariant: deleted (the full alive token), or alive (Rocq `lock_inv`). -/
+/-- The lock invariant: deleted (the full alive token), or alive. -/
 def lockInv (γt γo γc γa : GName) (next curr : Loc) (R : IProp GF) : IProp GF :=
   iprop((γa ↪VAR ()) ∨ lockInvAlive γt γo γc next curr R)
 
-/-- The ticket lock `tl` with ghost names `γ`, protecting `R` (Rocq `is_fair_lock`). -/
+/-- The ticket lock `tl` with ghost names `γ`, protecting `R`. -/
 def isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) : IProp GF :=
   iprop(∃ next curr : Loc, ⌜tl = vLock next curr⌝ ∗
     alwaysI invN (lockInv γ.γt γ.γo γ.γc γ.γa next curr R) ∗
     alwaysI tokenN (lockTokenInv γ.γo γ.γk curr R))
 
 /-- A lock that cannot be deleted (its holder keeps `γ ↪LOCK_AL{.discard}`): the lock invariant
-is registered under its alive branch, so that the trace sees it (Rocq `is_fair_lock_alive`). -/
+is registered under its alive branch, so that the trace sees it. -/
 def isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF) : IProp GF :=
   iprop(isFairLock tl γ R ∗ ∃ next curr : Loc, ⌜tl = vLock next curr⌝ ∗
     alwaysIAs (Expr := Exp) (State := State) invN (lockInv γ.γt γ.γo γ.γc γ.γa next curr R)
       (lockInvAlive γ.γt γ.γo γ.γc next curr R))
 
-/-- The lock token of the holder of the unlock obligation `κu` (Rocq `lock_token`, sealed). -/
+/-- The lock token of the holder of the unlock obligation `κu` (sealed). -/
 @[irreducible]
 def lockToken (γ : TicketLockName) (κu : OblId) : IProp GF :=
   iprop(∃ c : Int, (γ.γk ↪VAR{.own (1 : Qp).half} c) ∗
@@ -375,7 +367,7 @@ instance isFairLockAlive_persistent (tl : Val) (γ : TicketLockName) (R : IProp 
     Persistent (isFairLockAlive (GF := GF) tl γ R) := by
   unfold isFairLockAlive; infer_instance
 
-/-- Use this rather than framing (Rocq: unifying the two definitions' bodies takes too long). -/
+/-- Use this rather than framing. -/
 theorem isFairLockAlive_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) :
     isFairLockAlive (GF := GF) tl γ R ⊢ isFairLock tl γ R := by
   unfold isFairLockAlive
@@ -549,7 +541,7 @@ end Invariant
 /-! ## Specifications
 
 Specs hide implementation details such as the number of steps, so that they survive changes of
-the fuel (Rocq): a function that terminates without witness induction has layer `0` and an
+the fuel: a function that terminates without witness induction has layer `0` and an
 `∃ μ` in front of its spec. -/
 
 section Specs
@@ -1201,7 +1193,7 @@ def AcqLoopSpec (lc : Fuel) (i : ThreadId) (G : OblIds) (γ : TicketLockName) (d
       lWP hl(v(&(loopV curr my)) #()) @ i; E {{ Φ }}
 
 /-- An iteration of the loop of `acquire`, by witness induction on the holder's unlock
-obligation `κ` (Rocq: the inner `iInduction α`). -/
+obligation `κ`. -/
 theorem acquire_loop_inner (lc : Fuel) (i : ThreadId) (G : OblIds) (γ : TicketLockName)
     (dq₁ dq₂ : DFrac) (ℓ : Layer) (m : Measure) (R : IProp GF) (E : CoPset) (hE : ↑ticketLockN ⊆ E)
     (C : List ECtxItem) (Φ : Val → IProp GF) (next curr : Loc) (my : Int) (ν : Nat)
@@ -1441,8 +1433,7 @@ theorem acquire_loop_inner (lc : Fuel) (i : ThreadId) (G : OblIds) (γ : TicketL
       iapply IH _ hν' c κ₁ ℓ₁ gu' rfl (by omega) hℓ₁ hgu' $$ INV ITK CFl CFl1 Wl1 GMEo1' Wgu'
         HΦ AL CF EFs Fsloop Agu' GMEt0 HK HG HF4 HT
 
-/-- The loop of `acquire`, by embedded well-founded induction on the number of tickets ahead
-(Rocq: the outer `iInduction ν`). -/
+/-- The loop of `acquire`, by embedded well-founded induction on the number of tickets ahead. -/
 theorem acquire_loop (lc : Fuel) (i : ThreadId) (G : OblIds) (γ : TicketLockName)
     (dq₁ dq₂ : DFrac) (ℓ : Layer) (m : Measure) (R : IProp GF) (E : CoPset) (hE : ↑ticketLockN ⊆ E)
     (C : List ECtxItem) (Φ : Val → IProp GF) (next curr : Loc) (my : Int) (ν : Nat) :
@@ -1725,9 +1716,8 @@ end Acquire
 /-! ## Temporal guarantees
 
 The guarantees keep the trace content of the invariants: the values of `next` and `curr`, and
-the `finallyI` of the unlock obligation of ticket `c + 1`. Rocq writes the inferred guarantee
-out with a `trSpec_true` for every ghost conjunct (to match `into_guar` syntactically); here the
-ghost conjuncts are dropped and the guarantees are proved with the rules of `GuaranteeRules`. -/
+the `finallyI` of the unlock obligation of ticket `c + 1`. The ghost conjuncts are dropped, and
+the guarantees are proved with the rules of `GuaranteeRules`. -/
 
 section Guarantee
 variable {GF : BundledGFunctors}
@@ -1744,28 +1734,27 @@ abbrev releasedTrSpec (curr : Loc) (c : Int) : TrSpec Exp State GF :=
 def holderTrSpec (curr : Loc) (c n : Int) : TrSpec Exp State GF :=
   (⌜c = n⌝ₛ ∧ₛ ptsSpec curr q34 (vz c) ∧ₛ TrSpec.true) ∨ₛ (⌜c < n⌝ₛ ∧ₛ releasedTrSpec curr c)
 
-/-- The guarantee of the alive branch of the lock invariant (Rocq `lock_inv_alive_trSpec`). -/
+/-- The guarantee of the alive branch of the lock invariant. -/
 def lockInvAliveTrSpec (next curr : Loc) : TrSpec Exp State GF :=
   ∃ₛ (n : Int) (c : Int), ptsSpec next 1 (vz n) ∧ₛ ptsSpec curr q14 (vz c) ∧ₛ
     ⌜0 ≤ c ∧ c ≤ n⌝ₛ ∧ₛ holderTrSpec curr c n
 
-/-- The guarantee of the lock invariant: its left disjunct (a deleted lock) is ghost state
-(Rocq `lock_inv_trSpec`). -/
+/-- The guarantee of the lock invariant: its left disjunct (a deleted lock) is ghost state. -/
 def lockInvTrSpec (next curr : Loc) : TrSpec Exp State GF :=
   TrSpec.true ∨ₛ lockInvAliveTrSpec next curr
 
 /-- The guarantee of the token's invariant: nobody holds the lock (ghost state), or its holder
-will increment `curr` (Rocq `lock_token_inv_trSpec`). -/
+will increment `curr`. -/
 def lockTokenInvTrSpec (curr : Loc) : TrSpec Exp State GF :=
   ∃ₛ c : Int, TrSpec.true ∨ₛ (ptsSpec curr q34 (vz c) ∧ₛ releasedTrSpec curr c)
 
-/-- The guarantee of `isFairLock`, vacuous on traces since the lock can be deleted (Rocq
-`fair_lock_trSpec`); see `guar_isFairLockAlive`. -/
+/-- The guarantee of `isFairLock`, vacuous on traces since the lock can be deleted; see
+`guar_isFairLockAlive`. -/
 def fairLockTrSpec (tl : Val) : TrSpec Exp State GF :=
   ∃ₛ (next : Loc) (curr : Loc), ⌜tl = vLock next curr⌝ₛ ∧ₛ □ₛ lockInvTrSpec next curr ∧ₛ
     □ₛ lockTokenInvTrSpec curr
 
-/-- The guarantee of a lock that cannot be deleted (Rocq `alive_fair_lock_trSpec`). -/
+/-- The guarantee of a lock that cannot be deleted. -/
 def aliveFairLockTrSpec (tl : Val) : TrSpec Exp State GF :=
   fairLockTrSpec tl ∧ₛ
     ∃ₛ (next : Loc) (curr : Loc), ⌜tl = vLock next curr⌝ₛ ∧ₛ □ₛ lockInvAliveTrSpec next curr
@@ -1915,8 +1904,7 @@ instance intoGuar_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF
   ⟨guar_isFairLockAlive tl γ R⟩
 
 /-- A persistent alive token (as the queue keeps) rules out deletion, hence the left disjunct
-of `lockInv`: the lock invariant is registered under its alive branch (Rocq
-`is_fair_lock_register_alive`). -/
+of `lockInv`: the lock invariant is registered under its alive branch. -/
 theorem isFairLock_register_alive (E : CoPset) (tl : Val) (γ : TicketLockName) (R : IProp GF)
     (hE : ↑invN ⊆ E) :
     isFairLock tl γ R ⊢ (γ ↪LOCK_AL{.discard}) -∗ |={E}=>m isFairLockAlive tl γ R := by
@@ -1954,7 +1942,7 @@ end Guarantee
 
 section Trace
 
-/-- `l ↦ v` in the current state of the trace (Rocq `tr_pointsto`). -/
+/-- `l ↦ v` in the current state of the trace. -/
 def trPointsTo (l : Loc) (v : Val) : TrProp (Cfg Exp State) :=
   TrProp.state (PointsToSat l (DFrac.own 1) v)
 
@@ -1967,7 +1955,7 @@ theorem state_pointsToSat_agree {l : Loc} {dq₁ dq₂ : DFrac} {v₁ v₂ : Val
 
 /-- Release progress of the ticket lock `(next, curr)`: whenever a ticket is taken but not
 served out (`curr ↦ c`, `next ↦ n`, `c < n`), `curr` is eventually incremented. So every holder
-of the lock eventually releases it (Rocq `release_progress`). -/
+of the lock eventually releases it. -/
 def releaseProgress (next curr : Loc) : TrProp (Cfg Exp State) :=
   □ₜ (∀ₜ (n : Int) (c : Int), trPointsTo next (vz n) →ₜ trPointsTo curr (vz c) →ₜ ⌜c < n⌝ₜ →ₜ
     ◇ₜ trPointsTo curr (vz (c + 1)))
@@ -1992,13 +1980,12 @@ theorem aliveFairLock_releaseProgress {GF : BundledGFunctors} (tl : Val)
 
 /-- `next` never decreases. Only the next ticket carries a `finallyI` (the releasing thread
 allocates its obligation), so starvation freedom also needs this: the code ensures it, the
-guarantee does not record it (see Rocq `ticket_lock_mono.v`) (Rocq `next_monotone`). -/
+guarantee does not record it (see `Lantana.Examples.TicketLockMono`). -/
 def nextMonotone (next : Loc) : TrProp (Cfg Exp State) :=
   □ₜ (∀ₜ n : Int, trPointsTo next (vz n) →ₜ
     □ₜ (∃ₜ n' : Int, trPointsTo next (vz n') ∧ₜ ⌜n ≤ n'⌝ₜ))
 
-/-- Starvation freedom: every pending ticket `t` (`c < t ≤ n`) is eventually served (Rocq
-`starvation_free`). -/
+/-- Starvation freedom: every pending ticket `t` (`c < t ≤ n`) is eventually served. -/
 def starvationFree (next curr : Loc) : TrProp (Cfg Exp State) :=
   □ₜ (∀ₜ (n : Int) (c : Int) (t : Int), trPointsTo next (vz n) →ₜ trPointsTo curr (vz c) →ₜ
     ⌜c < t ∧ t ≤ n⌝ₜ →ₜ ◇ₜ trPointsTo curr (vz t))

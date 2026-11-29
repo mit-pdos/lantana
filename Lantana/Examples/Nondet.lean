@@ -8,16 +8,15 @@ public import Lantana.Examples.Flag
 
 /-! # Nested waits to a nondeterministic depth
 
-Rocq `examples/nondet.v`: `nest x n` sets the flag `x` after waiting for a flag `y` that a
-forked `nest y (n - 1)` sets, so the waits are nested `n` deep; `nondet` chooses `n` with
+`nest x n` sets the flag `x` after waiting for a flag `y` that a forked `nest y (n - 1)` sets, so
+the waits are nested `n` deep; `nondet` chooses `n` with
 `chooseNat`. Since `wait` raises the layer by one, `nest x n` needs fuel at layer `n`, and
 `nondet` at layer `ω`: the only use of `chooseNat` and of an infinite layer in the examples.
 Both specifications put the flag's obligation under the running thread (`Flag.init_thread_spec`,
 `Flag.set_thread_spec`). The measure of `nest` does not depend on the induction hypothesis
 (the new flag's obligation, whose fuel `m` is chosen freely by `Flag.init_thread_spec`, pays
-for the forked thread), so `nest_spec` fixes it as in Rocq and is proved by induction on the
-layer `n.toNat` (which drops in the forked thread), where Rocq uses Löb induction on the whole
-`∃ μ, ∀ …` statement.
+for the forked thread), so `nest_spec` fixes it and is proved by induction on the layer
+`n.toNat` (which drops in the forked thread).
 
 Everything here is proved, from the obligation-forest interface and the rules of temporal
 formulas (whose own proofs are M4–M6).

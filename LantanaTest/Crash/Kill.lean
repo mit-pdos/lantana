@@ -10,7 +10,7 @@ public import LantanaTest.Crash.Step
 
 The worker's forest of obligations (`HangsBelow`), the shared invariant `crashInv`, and
 `killer_spec`: the killer's step that crashes the worker discharges the whole forest inside the
-physical round and hands the worker's node in. See `docs/adequacy.md`, §7.
+physical round and hands the worker's node in. See `docs/adequacy.md`, §6.
 -/
 
 @[expose] public noncomputable section

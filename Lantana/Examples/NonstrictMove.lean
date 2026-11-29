@@ -8,9 +8,9 @@ public import Lantana.Examples.World
 
 /-! # A move below an obligation of the same layer is unsound
 
-Rocq `examples/nonstrict_move.v`. The interface's `Obl.move` needs the new parent's witness
-layer strictly below the layer of the moved obligation's fuel (`Par.below`). With a non-strict
-move (`OblMoveNonstrict`: the layers may be equal), each iteration of the loop
+The interface's `Obl.move` needs the new parent's witness layer strictly below the layer of the
+moved obligation's fuel (`Par.below`). With a non-strict move (`OblMoveNonstrict`: the layers may be
+equal), each iteration of the loop
 `rec loop _ := loop ()` creates a fresh obligation `r'` at layer `0` below the thread, moves the
 thread's old obligation `r` below `r'`, paying the last unit of `r`'s fuel at layer `0`, and pays
 the step with one of the two units of `r'`, keeping the other for the next iteration
@@ -20,9 +20,9 @@ obligation it never discharges, and adequacy gives "eventually `False`"
 `loop ()` forever, is a fair behavior, so the assumed rule is absurd (`absurd`).
 
 The assumed rule is a hypothesis of the theorems (the class `OblMoveNonstrict`, assumed for
-every instance of the ghost state of the closed world `ExGF`), never an axiom. Statement
-adaptations: thread ids are list positions, so the looping thread is `0`; the hypothesis is
-over `ExGF` only (Rocq: over every `Σ` with `heapGS Σ`), which makes the theorems stronger.
+every instance of the ghost state of the closed world `ExGF`), never an axiom. In the
+statements, thread ids are list positions, so the looping thread is `0`, and the hypothesis is
+over `ExGF` only, not over every world, which makes the theorems stronger.
 -/
 
 @[expose] public noncomputable section
@@ -36,8 +36,8 @@ open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## The assumed rule -/
 
-/-- The non-strict move (Rocq `obl_move_nonstrict`): `k` may move below `q` when a witness
-layer `ℓq` of `q` is at most (not strictly below) the layer `ℓ` of the unit of fuel paid. -/
+/-- The non-strict move: `k` may move below `q` when a witness layer `ℓq` of `q` is at most (not
+strictly below) the layer `ℓ` of the unit of fuel paid. -/
 class OblMoveNonstrict (GF : BundledGFunctors) {Idx : Type} [ModelGS Idx GF]
     [HeapGS GF] [FairChoices Idx] : Prop where
   move_le (E : CoPset) (p₁ : Parent) (q : OblId) (K₁ K₂ : OblIds) (k : OblId) (ℓ ℓq : Layer) :
@@ -102,14 +102,13 @@ abbrev σ0 : State := ⟨∅⟩
 /-- The namespace of the commitment. -/
 def nonstrictN : Namespace := nroot.@"nonstrict"
 
-/-- The commitment of thread `0` to `True U False`, and its obligation with one unit of fuel
-(Rocq `Φ_P`). -/
+/-- The commitment of thread `0` to `True U False`, and its obligation with one unit of fuel. -/
 def mainRes {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
     [FairChoices Idx] : IProp GF :=
   iprop(∃ x : OblId, untilI nonstrictN x 1 iprop(True) iprop(False) ∗
     (thKids 0 {x} ∗ thCarriers 0 {x} ∗ Obl.fuel x 0 1))
 
-/-- What it guarantees (Rocq `G_main`, inferred): `True U False`. -/
+/-- What it guarantees (inferred): `True U False`. -/
 def gMain {GF : BundledGFunctors} : TrSpec Exp State GF := (⌜True⌝ₛ Uₛ ⌜False⌝ₛ) ∧ₛ TrSpec.true
 
 /-- `True U False` is false on every trace. -/

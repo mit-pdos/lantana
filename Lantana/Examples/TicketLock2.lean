@@ -10,22 +10,21 @@ public import Lantana.Examples.LockLevel
 
 /-! # A starvation-free ticket lock
 
-Rocq `examples/ticket_lock2.v`. Each ticket comes with an unlock obligation, allocated by its
-acquiring thread, so that every pending ticket is eventually served
-(`fairLock_starvationFree`). The lock is not deletable; it is independent of the deletable
-ticket lock of `Examples.TicketLock`.
+Each ticket comes with an unlock obligation, allocated by its acquiring thread, so that every
+pending ticket is eventually served (`fairLock_starvationFree`). The lock is not deletable; it is
+independent of the deletable ticket lock of `Examples.TicketLock`.
 
-Ghost state (`TicketLock2G`): a ghost map `γt` from tickets to their obligations, a ghost map
-`γa` from tickets to acknowledgements, and the level `γc` of the lock (`Examples.LockLevel`,
-Rocq `auth_mra (ord.le)`, notation `γ ↪LOCK{dq} ℓ`: `ownFairLockLevel γ ℓ dq`). The invariant
-`lockInv` holds `next ↦ n`, half of `curr ↦ c` and, for each ticket `t ≤ n`, its registered
-obligation `κ` with a witness at the layer `ℓ + t` (`tkLayer`) for a level `ℓ` the lock has had;
-`κ` is discharged if `t ≤ c`, else half of `finallyI eventuallyN κ (curr ↦ t ∗ R)` is there.
-The thread of ticket `t` (whose `faa` returned `t - 1`) owns the other half; the
-acknowledgements make sure that only it takes `R` when `curr` reaches `t - 1`.
+Ghost state (`TicketLock2G`): a ghost map `γt` from tickets to their obligations, a ghost map `γa`
+from tickets to acknowledgements, and the level `γc` of the lock (`Examples.LockLevel`, notation
+`γ ↪LOCK{dq} ℓ`: `ownFairLockLevel γ ℓ dq`). The invariant `lockInv` holds `next ↦ n`, half of
+`curr ↦ c` and, for each ticket `t ≤ n`, its registered obligation `κ` with a witness at the layer
+`ℓ + t` (`tkLayer`) for a level `ℓ` the lock has had; `κ` is discharged if `t ≤ c`, else half of
+`finallyI eventuallyN κ (curr ↦ t ∗ R)` is there. The thread of ticket `t` (whose `faa` returned
+`t - 1`) owns the other half; the acknowledgements make sure that only it takes `R` when `curr`
+reaches `t - 1`.
 
 * `init_spec` (measure `4`): the cells, ticket `0` with a discharged obligation, and the lock,
-  whose invariant is allocated later for any `R` (Rocq: same).
+  whose invariant is allocated later for any `R`.
 * `acquire_spec` (measure `1` at the layer `ℓ + aleph`, lowered to `ℓ + ω`): `faa` takes the
   ticket `my`, allocates the unlock obligation `κu` at `ℓ + (my + 1)` and registers it; the spin
   loop (`acquire_spin`) is a witness induction on the obligation `κp` of the ticket `my` (the
@@ -35,19 +34,16 @@ acknowledgements make sure that only it takes `R` when `curr` reaches `t - 1`.
 * `release_spec` (measure `100`): the store to `curr` discharges `κu` with `curr ↦ u + 1 ∗ R`
   (`finallyI_discharge`, one later credit); the next ticket, if any, finds the lock free.
 
-Guarantees (`GuarOf`, inferred): `lockInvTrSpec` (Rocq `lock_inv_trSpec`), `fairLockTrSpec`,
-`lockTokenTrSpec`; at the level of traces, `starvationFree` (whenever `next ↦ n` and `curr ↦ c`,
-each `t` with `c < t ≤ n` is eventually served) and `lockTokenTr`.
+Guarantees (`GuarOf`, inferred): `lockInvTrSpec`, `fairLockTrSpec`, `lockTokenTrSpec`; at the level
+of traces, `starvationFree` (whenever `next ↦ n` and `curr ↦ c`, each `t` with `c < t ≤ n` is
+eventually served) and `lockTokenTr`.
 
-Adaptations. Rocq's layer `ℵ` (`ord.large`) of the acquiring fuel has no counterpart among the
-layers `Ordinal.{0}`; `aleph := succ ω` is used, as the proof only needs a layer above `ω`.
-Tickets are `Int`s and the maps `IntMap`s; Rocq's `dom tickets = dom acks` and
-`t ∈ dom tickets ↔ 0 ≤ t ≤ n` are stated with `get?`. The entries of the big separating
-conjunctions are definitions (`ticketEntry`, `ackEntry`, with `_iff` lemmas and `GuarOf`
-instances), so that an entry taken out can be put back. The invariant's `κp` (the obligation the
-thread waits for) is read during `faa` (Rocq: in a second opening of the invariant); the spin loop
-is a separate lemma, by well-founded induction on the witness fuel (Rocq: `iInduction` inside
-`acquire`). `lockToken` is not sealed.
+The acquiring fuel is at the layer `aleph := succ ω`, as the proof only needs a layer above `ω`.
+Tickets are `Int`s and the maps `IntMap`s; the domain conditions of the maps are stated with `get?`.
+The entries of the big separating conjunctions are definitions (`ticketEntry`, `ackEntry`, with
+`_iff` lemmas and `GuarOf` instances), so that an entry taken out can be put back. The invariant's
+`κp` (the obligation the thread waits for) is read during `faa`; the spin loop is a separate lemma,
+by well-founded induction on the witness fuel. `lockToken` is not sealed.
 
 Everything here is proved.
 -/
@@ -82,7 +78,7 @@ abbrev spin (curr : Loc) (my : Int) : Val :=
 
 /-! ## Ghost state -/
 
-/-- The cameras of the lock (Rocq `ticket_lockG`): the obligations and the acknowledgements of
+/-- The cameras of the lock: the obligations and the acknowledgements of
 the tickets, and the level of the lock. -/
 class TicketLock2G (GF : BundledGFunctors) where
   [ticketG : GhostMapG GF Int OblId IntMap]
@@ -113,9 +109,7 @@ theorem eventuallyN_subset : (↑eventuallyN : CoPset) ⊆ ⊤ \ ↑invN := by
 /-- The layer of the obligation of the ticket `t` of a lock at level `ℓ`. -/
 abbrev tkLayer (ℓ : Layer) (t : Int) : Layer := ℓ +ₕ Ordinals.Ordinal.ofNat t.toNat
 
-/-- A layer above `ω`, for the waiting of `acquire`: Rocq's layer `ℵ` (`ord.large`, above the
-ranks of all small well-founded relations) has no counterpart among the layers `Ordinal.{0}`;
-the proof only needs a layer above `ω`. -/
+/-- A layer above `ω`, for the waiting of `acquire`. -/
 abbrev aleph : Layer := Ordinals.Ordinal.succ ω
 
 theorem omega_lt_aleph (ℓ : Layer) : ℓ +ₕ ω < ℓ +ₕ aleph :=
@@ -165,7 +159,7 @@ def ackEntry (γa : GName) (c n t : Int) : IProp GF :=
   iprop((⌜0 ≤ t ∧ t ≤ c⌝ ∧ (γa ↪◯MAP[t]{.discard} true)) ∨ ⌜t = c + 1⌝ ∨
     (⌜c + 1 < t ∧ t ≤ n⌝ ∧ (γa ↪◯MAP[t]{half} false)))
 
-/-- The invariant of the lock (Rocq `lock_inv`): `next ↦ n`, half of `curr ↦ c`; the tickets
+/-- The invariant of the lock: `next ↦ n`, half of `curr ↦ c`; the tickets
 `0 … n` with their obligations and acknowledgements; and the lock is free with `R` and the other
 half of `curr`, or the next ticket `c + 1` is not acknowledged yet (and the lock is free), or it
 has been taken by its thread. -/
@@ -182,20 +176,19 @@ def lockInv (γt γa γc : GName) (next curr : Loc) (R : IProp GF) : IProp GF :=
       (⌜c < n⌝ ∧ (((γa ↪◯MAP[c + 1]{half} false) ∗ curr ↦{half} some (vInt c) ∗ R) ∨
         (γa ↪◯MAP[c + 1]{.discard} true)))))
 
-/-- The holder of the lock serving `u` (Rocq `lock_token`): the other half of `curr`, the
+/-- The holder of the lock serving `u`: the other half of `curr`, the
 registration of its unlock obligation `κu` at `u + 1`, and half of its finally. -/
 def lockToken (tl : Val) (γ : TicketLockName) (κu : OblId) (R : IProp GF) : IProp GF :=
   iprop(∃ (next curr : Loc) (u : Int), ⌜tl = hl_val((#next, #curr))⌝ ∧
     (curr ↦{half} some (vInt u) ∗ (γ.γt ↪◯MAP[u + 1]{.discard} κu) ∗
       finallyI eventuallyN κu (1 : Qp).half iprop(curr ↦{half} some (vInt (u + 1)) ∗ R)))
 
-/-- The lock `tl` protecting `R` (Rocq `is_fair_lock`). -/
+/-- The lock `tl` protecting `R`. -/
 def isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) : IProp GF :=
   iprop(∃ next curr : Loc, ⌜tl = hl_val((#next, #curr))⌝ ∧
     alwaysI invN (lockInv γ.γt γ.γa γ.γc next curr R))
 
-/-- The fraction `dq` of the level `ℓ` of the lock (Rocq `own_fair_lock_level`, notation
-`γ ↪LOCK{dq} ℓ`). -/
+/-- The fraction `dq` of the level `ℓ` of the lock (notation `γ ↪LOCK{dq} ℓ`). -/
 abbrev ownFairLockLevel (γ : TicketLockName) (ℓ : Layer) (dq : DFrac) : IProp GF :=
   lockLevel γ.γc dq ℓ
 
@@ -950,7 +943,7 @@ def ticketEntryTrSpec (curr : Loc) (c n t : Int) : TrSpec Exp State GF :=
 def ackEntryTrSpec (c n t : Int) : TrSpec Exp State GF :=
   (⌜0 ≤ t ∧ t ≤ c⌝ₛ ∧ₛ TrSpec.true) ∨ₛ ⌜t = c + 1⌝ₛ ∨ₛ (⌜c + 1 < t ∧ t ≤ n⌝ₛ ∧ₛ TrSpec.true)
 
-/-- The guarantee of the invariant, as inferred (Rocq `lock_inv_trSpec`). -/
+/-- The guarantee of the invariant, as inferred. -/
 def lockInvTrSpec (next curr : Loc) : TrSpec Exp State GF :=
   ∃ₛ (n : Int) (c : Int) (tickets : IntMap OblId) (acks : IntMap Bool),
     TrSpec.state (PointsToSat next (.own 1) (vInt n)) ∧ₛ
@@ -963,11 +956,10 @@ def lockInvTrSpec (next curr : Loc) : TrSpec Exp State GF :=
       (⌜c < n⌝ₛ ∧ₛ ((TrSpec.true ∧ₛ TrSpec.state (PointsToSat curr half (vInt c)) ∧ₛ
         TrSpec.true) ∨ₛ TrSpec.true)))
 
-/-- The guarantee of a lock (Rocq `fair_lock_trSpec`). -/
 def fairLockTrSpec (tl : Val) : TrSpec Exp State GF :=
   ∃ₛ (next : Loc) (curr : Loc), ⌜tl = hl_val((#next, #curr))⌝ₛ ∧ₛ □ₛ lockInvTrSpec next curr
 
-/-- The guarantee of a lock token: the holder releases the lock (Rocq `lock_token_trSpec`). -/
+/-- The guarantee of a lock token: the holder releases the lock. -/
 def lockTokenTrSpec (tl : Val) : TrSpec Exp State GF :=
   ∃ₛ (next : Loc) (curr : Loc) (u : Int), ⌜tl = hl_val((#next, #curr))⌝ₛ ∧ₛ
     (TrSpec.state (PointsToSat curr half (vInt u)) ∧ₛ TrSpec.true ∧ₛ
@@ -1011,11 +1003,11 @@ end Guarantee
 section Traces
 variable {GF : BundledGFunctors}
 
-/-- `l ↦ v` in the current state of the trace (Rocq `tr_pointsto`). -/
+/-- `l ↦ v` in the current state of the trace. -/
 abbrev trPointsTo (l : Loc) (v : Val) : TrProp (Cfg Exp State) :=
   TrProp.state (PointsToSat l (.own 1) v)
 
-/-- Starvation freedom of the ticket lock `(next, curr)` (Rocq `starvation_free`): whenever
+/-- Starvation freedom of the ticket lock `(next, curr)`: whenever
 `next ↦ n` and `curr ↦ c`, every ticket `t` with `c < t ≤ n` is eventually served. -/
 def starvationFree (next curr : Loc) : TrProp (Cfg Exp State) :=
   □ₜ (∀ₜ (n : Int) (c : Int) (t : Int), trPointsTo next (vInt n) →ₜ
@@ -1030,8 +1022,7 @@ theorem pointsToSat_agree {l : Loc} {dq₁ dq₂ : DFrac} {v₁ v₂ : Val} {σ 
   simpa using h₂
 
 /-- From the invariant's reading: the atoms fix `n` and `c`, the pure facts give the ticket `t`
-its obligation, whose branch for pending tickets is the finally (Rocq
-`lock_inv_trSpec_starvation_free`). -/
+its obligation, whose branch for pending tickets is the finally. -/
 theorem lockInvTrSpec_starvationFree (next curr : Loc) :
     (□ₛ lockInvTrSpec (GF := GF) next curr).external ⊆ starvationFree next curr := by
   intro τ h m hm n c t hn hc ht
@@ -1049,8 +1040,7 @@ theorem lockInvTrSpec_starvationFree (next curr : Loc) :
     exact absurd ht'.2 (by omega)
   · exact ⟨m', hm', hfin, fun _ _ _ => trivial⟩
 
-/-- The trace property of a fair lock: starvation freedom of its two cells (Rocq
-`fair_lock_sf`). -/
+/-- The trace property of a fair lock: starvation freedom of its two cells. -/
 def fairLockStarvationFree (tl : Val) : TrProp (Cfg Exp State) :=
   ∃ₜ (next : Loc) (curr : Loc), ⌜tl = hl_val((#next, #curr))⌝ₜ ∧ₜ starvationFree next curr
 
@@ -1059,8 +1049,7 @@ theorem fairLock_starvationFree (tl : Val) :
   rintro τ ⟨next, curr, htl, h⟩
   exact ⟨next, curr, htl, lockInvTrSpec_starvationFree next curr τ h⟩
 
-/-- The holder of a lock token (serving the ticket `u`) eventually releases the lock (Rocq
-`lock_token_tr`). -/
+/-- The holder of a lock token (serving the ticket `u`) eventually releases the lock. -/
 def lockTokenTr (tl : Val) : TrProp (Cfg Exp State) :=
   ∃ₜ (next : Loc) (curr : Loc) (u : Int), ⌜tl = hl_val((#next, #curr))⌝ₜ ∧ₜ
     trPointsTo curr (vInt u) ∧ₜ ◇ₜ trPointsTo curr (vInt (u + 1))
@@ -1078,7 +1067,7 @@ section CastGuarantee
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
   [FairChoices Idx]
 
-/-- The lock's guarantee, cast to its trace property (Rocq `is_fair_lock_starvation_free`). -/
+/-- The lock's guarantee, cast to its trace property. -/
 theorem isFairLock_starvationFree (tl : Val) (γ : TicketLockName) (R : IProp GF) :
     ⊢@{IProp GF} isFairLock tl γ R ⊨ₜ
       (fairLockTrSpec tl).cast (fairLockStarvationFree tl) (fairLock_starvationFree tl) :=

@@ -10,22 +10,21 @@ public import Lantana.Examples.TicketLock
 
 /-! # A queue protected by a ticket lock, whose elements carry obligations
 
-Rocq `examples/queue.v` (§7.2 of the paper; after Iron's queue and Transfinite Iris's
-`eventloop.v`). The queue `((hptr, tptr), lock)` is a linked list of cells `some (x, next)`
-ending with `none`, from `!hptr` to `!tptr`, protected by the ticket lock of
-`Lantana.Examples.TicketLock` (which cannot be deleted: `isFairLockAlive`). `enqueue q x`
-appends `x`, `dequeue q` removes the head (`none` when empty).
+The queue of §7.2 of the paper, after Iron's queue and Transfinite Iris's `eventloop.v`. The queue
+`((hptr, tptr), lock)` is a linked list of cells `some (x, next)` ending with `none`, from `!hptr`
+to `!tptr`, protected by the ticket lock of `Lantana.Examples.TicketLock` (which cannot be deleted:
+`isFairLockAlive`). `enqueue q x` appends `x`, `dequeue q` removes the head (`none` when empty).
 
 Each element `x` comes with a set `B` of obligations (and the client's resource `φ x B`).
 While the element is in the queue, its obligations are children of the *inbox* `g` of the
 worker, an obligation owned by the worker (`worker γ g`): enqueuing moves `B` from its parent
 into the inbox, dequeuing moves it into a fresh container below the dequeuing thread.
 
-## Ghost state (Rocq `queueG`)
+## Ghost state
 
 * `γq`: the list of the elements and their obligations, a ghost variable of
-  `List (Val × OblIds)` (Iris-Lean's `GhostVarG`, which is Rocq's `dfrac_agreeR`), half in the
-  invariant `queueInv` and half in the lock's resource `queueLock`;
+  `List (Val × OblIds)` (Iris-Lean's `GhostVarG`), half in the invariant `queueInv` and half in
+  the lock's resource `queueLock`;
 * `γd`: the current inbox, a ghost variable of `OblId`, half in the invariant and half with the
   worker.
 
@@ -39,11 +38,10 @@ is the lock's resource: the two pointers, the cells (`contents`) and the other h
 
 ## Specifications
 
-All proved, with Rocq's statements (thread `i`, mask `⊤`, `∃ μ` in front): `init_spec`
-(measure `20 + μ_init`), `enqueue_spec` and `dequeue_spec` (`100 + μ_acquire + μ_release`;
-the callers' fuel is at layer `1` since the lock is at layer `0`); `isQueue_initialize`
-installs the invariant once the worker's inbox exists. Rocq's layers `ℓ ⊕ 1` and `ℓ ⊕ 2` are
-`ℓ.succ` and `ℓ.succ.succ`; Rocq's `inhabitant : oid` is `0`.
+All proved (thread `i`, mask `⊤`, `∃ μ` in front): `init_spec` (measure `20 + μ_init`),
+`enqueue_spec` and `dequeue_spec` (`100 + μ_acquire + μ_release`; the callers' fuel is at layer `1`
+since the lock is at layer `0`); `isQueue_initialize` installs the invariant once the worker's inbox
+exists.
 
 ## Guarantees and traces
 
@@ -66,7 +64,7 @@ open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 /-! ## The program -/
 
 /-- `λ _, let node := ref none; ((ref node, ref node), TicketLock.init ())` (the triple
-`(hptr, tptr, lock)` of Rocq, nested to the left). -/
+`(hptr, tptr, lock)`, nested to the left). -/
 def init : Val :=
   hl_val(λ _, let node := ref(none()); ((ref(node), ref(node)), v(&TicketLock.init) #()))
 
@@ -110,16 +108,14 @@ def invN : Namespace := queueN.@"invariant"
 
 /-! ## Ghost state -/
 
-/-- The cameras of the queue (Rocq `queueGpreS`/`queueG`): the list of the queued elements with
-their obligations, and the worker's inbox. Both are ghost variables (Rocq's
-`dfrac_agreeR (list (val * oids))` is Iris-Lean's `GhostVarG`). -/
+/-- The cameras of the queue: the list of the queued elements with their obligations, and the
+worker's inbox. -/
 class QueueG (GF : BundledGFunctors) where
   [queueG : GhostVarG GF (List (Val × OblIds))]
   [dataG : GhostVarG GF OblId]
 
 attribute [reducible, instance] QueueG.queueG QueueG.dataG
 
-/-- The ghost names of a queue (Rocq `queue_γ`). -/
 structure QueueName where
   /-- The ticket lock. -/
   tl : TicketLockName
@@ -135,17 +131,16 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Tick
   [FairChoices Idx]
   [QueueG GF]
 
-/-- A share of the list of queued elements (Rocq `qG_queue`). -/
+/-- A share of the list of queued elements. -/
 def qgQueue (γ : GName) (l : List (Val × OblIds)) (q : Qp) : IProp GF :=
   γ ↪VAR{.own q} l
 
 /-- The worker owns its inbox, the obligation whose children are the obligations of the queued
-elements: its name in the invariant and the right to discharge it (Rocq `queue_worker`). -/
+elements: its name in the invariant and the right to discharge it. -/
 def worker (γ : QueueName) (g : OblId) : IProp GF :=
   iprop((γ.γd ↪VAR{.own (1 : Qp).half} g) ∗ Obl.assigned g 1)
 
-/-- The cells of the queue, from `lh` to `lt`, holding the elements `vs` (Rocq
-`queue_contents`). -/
+/-- The cells of the queue, from `lh` to `lt`, holding the elements `vs`. -/
 def contents (φ : Val → OblIds → IProp GF) : List (Val × OblIds) → Loc → Loc → IProp GF
   | [], lh, lt => iprop(⌜lh = lt⌝ ∗ lh ↦ some vNone)
   | (v, B) :: vs, lh, lt => iprop(∃ l : Loc, lh ↦ some (vCell v l) ∗ φ v B ∗ contents φ vs l lt)
@@ -166,38 +161,34 @@ theorem contents_cons (φ : Val → OblIds → IProp GF) (v : Val) (B : OblIds)
 
 /-- The invariant: the inbox `g` (at layer `ℓ`) has the obligations of the queued elements as
 children, and the obligations of the `n`-th element have `n + 1` units of fuel at layer
-`ℓ.succ` (Rocq `queue_inv`). -/
+`ℓ.succ`. -/
 def queueInv (ℓ : Layer) (γq γd : GName) : IProp GF :=
   iprop(∃ (vs : List (Val × OblIds)) (g : OblId), qgQueue γq vs (1 : Qp).half ∗
     (γd ↪VAR{.own (1 : Qp).half} g) ∗ ⌜DisjointList (vs.map Prod.snd)⌝ ∗
     oblKids g (unionList (vs.map Prod.snd)) ∗ Wit.layer g ℓ ∗
     [∗list] n ↦ B ∈ vs.map Prod.snd, [∗set] b ∈ B, Obl.fuel b ℓ.succ ((n + 1 : Nat) : Measure))
 
-/-- The resource of the lock: the pointers, the cells and the other half of the list (Rocq
-`queue_lock`). -/
+/-- The resource of the lock: the pointers, the cells and the other half of the list. -/
 def queueLock (φ : Val → OblIds → IProp GF) (γq : GName) (lhptr ltptr : Loc) : IProp GF :=
   iprop(∃ (lh lt : Loc) (vs : List (Val × OblIds)), lhptr ↦ some hl_val(#lh) ∗
     ltptr ↦ some hl_val(#lt) ∗ qgQueue γq vs (1 : Qp).half ∗ contents φ vs lh lt)
 
-/-- The queue `ql` (Rocq `is_queue`): its invariant, and its lock, which is alive and at
-layer `0`. -/
+/-- The queue `ql`: its invariant, and its lock, which is alive and at layer `0`. -/
 def isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → IProp GF) : IProp GF :=
   iprop(∃ (lhptr ltptr : Loc) (tl : Val), ⌜ql = vQueue lhptr ltptr tl⌝ ∧
     inv invN (queueInv ℓ γ.γq γ.γd) ∗ (γ.tl ↪LOCK_AL{.discard}) ∗
     (γ.tl ↪LOCK_CF{.discard} 0) ∗ isFairLockAlive tl γ.tl (queueLock φ γ.γq lhptr ltptr))
 
 /-- A queue whose invariant is not installed yet: this enables delayed initialization after
-picking a worker thread (Rocq `is_queue_init`). -/
+picking a worker thread. -/
 def isQueueInit (ql : Val) (γ : QueueName) (φ : Val → OblIds → IProp GF) : IProp GF :=
   iprop(∃ (lhptr ltptr : Loc) (tl : Val), ⌜ql = vQueue lhptr ltptr tl⌝ ∧
     qgQueue γ.γq [] (1 : Qp).half ∗ (γ.γd ↪VAR (0 : OblId)) ∗ (γ.tl ↪LOCK_AL{.discard}) ∗
     (γ.tl ↪LOCK_CF{.discard} 0) ∗ isFairLockAlive tl γ.tl (queueLock φ γ.γq lhptr ltptr))
 
-/-- What `dequeue` gives back, by the shape of its result (Rocq: the `match` in the
-postcondition of `Queue_dequeue_spec`). The worker (`b = true`) gets a fresh inbox `ng` and
-gives back its old inbox `wg`, now without children; a dequeued element comes with a fresh
-container `g` of its obligations, a child of the thread. Rocq's `{[ng]} ∪ G` is
-`G.insert ng` and `{[g; ng]} ∪ G` is `(G.insert g).insert ng`. -/
+/-- What `dequeue` gives back, by the shape of its result. The worker (`b = true`) gets a fresh
+inbox `ng` and gives back its old inbox `wg`, now without children; a dequeued element comes with a
+fresh container `g` of its obligations, a child of the thread. -/
 def dequeueRes (m : Measure) (b : Bool) (wg : OblId) (i : ThreadId) (G : OblIds)
     (φ : Val → OblIds → IProp GF) (γ : QueueName) (ℓ : Layer) : Val → IProp GF
   | .injL (.lit .unit) =>
@@ -258,7 +249,7 @@ instance isQueue_persistent (ql : Val) (γ : QueueName) (ℓ : Layer)
   unfold isQueue; infer_instance
 
 /-- Installing the invariant once the worker's inbox `g` (at layer `ℓ`, without children)
-exists (Rocq `is_queue_initialize`). -/
+exists. -/
 theorem isQueue_initialize (E : CoPset) (ql : Val) (γ : QueueName) (ℓ : Layer)
     (φ : Val → OblIds → IProp GF) (g : OblId) :
     isQueueInit ql γ φ ⊢ oblKids g ∅ -∗ Wit.layer g ℓ -∗ Obl.assigned g 1 -∗
@@ -374,8 +365,7 @@ theorem init_spec : ∃ μ : Measure, ∀ (lc : Fuel) (φ : Val → OblIds → I
   iframe Q Gd AL CF IFLA
 
 omit [ModelGS Idx GF] [TicketLockG GF] [QueueG GF] in
-/-- The last cell of the queue, and the cells with one more element once it is filled (Rocq
-`queue_contents_enqueue`). -/
+/-- The last cell of the queue, and the cells with one more element once it is filled. -/
 theorem contents_enqueue (φ : Val → OblIds → IProp GF) (vs : List (Val × OblIds)) (lh lt : Loc) :
     contents φ vs lh lt ⊢ lt ↦ some vNone ∗
       (∀ (v : Val) (B : OblIds) (l : Loc), lt ↦ some (vCell v l) -∗ φ v B -∗ l ↦ some vNone -∗
@@ -408,7 +398,7 @@ theorem contents_enqueue (φ : Val → OblIds → IProp GF) (vs : List (Val × O
 
 /-- Enqueuing `x` with its obligations `B`: they move from their parent `p` into the worker's
 inbox, each paying one unit of fuel at layer `ℓ.succ.succ`, which leaves room for one move per
-element ahead (Rocq `Queue_enqueue_spec`). -/
+element ahead. -/
 theorem enqueue_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : OblIds) (p : Parent)
     (K B : OblIds) (φ : Val → OblIds → IProp GF) (γ : QueueName) (ℓ : Layer) (ql x : Val)
     (C : List ECtxItem),
@@ -590,7 +580,7 @@ theorem enqueue_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : Obl
 /-- Dequeuing. The worker (`b = true`, with its inbox `wg`) gets a fresh inbox `ng` (with fuel
 `m`), into which the obligations of the remaining elements move, and gets back `wg` without
 children; a dequeued element's obligations move into a fresh container `g` (with fuel `m`)
-below the thread (Rocq `Queue_dequeue_spec`). -/
+below the thread. -/
 theorem dequeue_spec : ∃ μ : Measure, ∀ (lc : Fuel) (m : Measure) (b : Bool) (wg : OblId)
     (i : ThreadId) (G : OblIds) (φ : Val → OblIds → IProp GF) (γ : QueueName) (ℓ : Layer)
     (ql : Val) (C : List ECtxItem),
@@ -1074,7 +1064,7 @@ from being deleted (`guar_isFairLockAlive`). -/
 section Guarantee
 variable {GF : BundledGFunctors}
 
-/-- The guarantee of a queue: that of its alive lock (Rocq `queue_trSpec`). -/
+/-- The guarantee of a queue: that of its alive lock. -/
 def queueTrSpec (ql : Val) : TrSpec Exp State GF :=
   ∃ₛ (lhptr : Loc) (ltptr : Loc) (tl : Val), ⌜ql = vQueue lhptr ltptr tl⌝ₛ ∧ₛ
     aliveFairLockTrSpec tl
@@ -1125,7 +1115,7 @@ end Guarantee
 /-! ## Progress of the queue's lock, at the level of traces -/
 
 /-- The queue's lock makes release progress (`releaseProgress`): every `enqueue` or `dequeue`
-that takes the lock eventually releases it (Rocq `release_progress`). -/
+that takes the lock eventually releases it. -/
 theorem release_progress {GF : BundledGFunctors} (ql : Val) (τ : Trace (Cfg Exp State))
     (h : (queueTrSpec (GF := GF) ql).external τ) :
     ∃ lhptr ltptr next curr : Loc,

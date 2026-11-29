@@ -9,7 +9,7 @@ public import Lantana.Examples.Lib
 
 /-! # A handoff cell
 
-Rocq `examples/handoff.v`: `send b f a` puts a task `f a` into the cell `b`, and `receive b`
+`send b f a` puts a task `f a` into the cell `b`, and `receive b`
 waits for a task and runs it. A task comes with the obligations `K` it discharges, and its
 specification `taskAt ℓt μ P f a K` is a higher-order one (an `lWP` triple, stored in the
 invariant); `isTask ℓ f a K` hides the layer `ℓt < ℓ` of its fuel and its resource `P`.

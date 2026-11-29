@@ -10,7 +10,7 @@ public import Lantana.Trace
 
 /-! # The flag
 
-Rocq `examples/flag.v`: a flag is a location holding `0` until it is set to `1`. Its invariant
+A flag is a location holding `0` until it is set to `1`. Its invariant
 `isFlag l k ℓ` is an `alwaysI` holding half of an until on the obligation `k` (`0` until `1`),
 or its discharge; the setter holds the other half (`flagTk l k`) and discharges `k` when it
 sets the flag; `wait` spins until the flag is `1`, which is fair by witness-layer induction on
@@ -19,7 +19,7 @@ sets the flag; `wait` spins until the flag is `1`, which is fair by witness-laye
 At the level of traces (`isFlagTr`), the flag is `0` until `1` and `1` afterwards. The guarantee
 does not say that the flag stays `1`: `flagRun` (`0, 1, 0, 1, 1, …`) satisfies it.
 
-The specifications are proved as in Rocq, with the measures `10` (`init`, `set`) and
+The specifications are proved with the measures `10` (`init`, `set`) and
 `5 * ▽ + 5` (`wait`: five steps per iteration, by witness-layer induction `Wit.layer_ind`, and
 five for the last one). Everything here is proved, from the obligation-forest interface and
 the rules of temporal formulas (whose own proofs are M4–M6).
@@ -493,7 +493,7 @@ theorem flagRun_satisfies_guarantee (l : Loc) :
   · exact .inr ⟨trivial, (flagRun_at l _ _).mpr (ite_eq_right hm).symm⟩
 
 /-- … although the flag goes back to `0`: the guarantee describes each state, not the history
-(see `flag_stable.v`). -/
+(see `Lantana.Examples.FlagStable`). -/
 theorem flagRun_goes_back (l : Loc) :
     ¬ (□ₜ (pointsToTr l v1 →ₜ □ₜ pointsToTr l v1)) ⟨0, flagRun l⟩ := fun h =>
   v0_ne_v1 <| ((flagRun_at l 2 v1).mp <|

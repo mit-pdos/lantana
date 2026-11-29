@@ -10,10 +10,9 @@ public import Lantana.Examples.World
 
 /-! # A client of the stable flag: one thread sets it, another waits for it
 
-Rocq `examples/flag_stable_client.v`: a copy of `flag_client.v` (`Lantana.Examples.FlagClient`)
-over the stable flag of `Lantana.Examples.FlagStable`. The program, the initial configuration,
-the namespace of the commitments and the return values are those of `FlagClient` (Rocq
-redefines them identically); the Rocq names carry the prefix `flag_stable_client.`.
+The client `Lantana.Examples.FlagClient` over the stable flag of `Lantana.Examples.FlagStable`.
+The program, the initial configuration, the namespace of the commitments and the return values
+are those of `FlagClient`.
 
 The proofs are `FlagClient`'s, with the specifications of `FlagStable` (same statements, same
 measures: `4 + μ_set` for the writer, `10 + μ_wait` for the reader). What changes is the
@@ -147,8 +146,7 @@ theorem reader_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : OblId),
   · ipureintro
     trivial
 
-/-- The commitments of the writer (thread `0`) and the reader (thread `1`), and their resources
-(Rocq `Φ_P`). -/
+/-- The commitments of the writer (thread `0`) and the reader (thread `1`), and their resources. -/
 def clientRes (μ₁ μ₂ : Measure) : IProp GF :=
   iprop(∃ k kl₁ kl₂ : OblId, ⌜k ≠ kl₁⌝ ∗ isFlag xLoc k 0 ∗ flagTk xLoc k ∗
     finallyI writerReturnN kl₁ 1 (exits vUnit @ 0) ∗ finallyI writerReturnN kl₂ 1 (exits v1 @ 1) ∗
@@ -253,14 +251,13 @@ section Guarantee
 variable {GF : BundledGFunctors}
 
 /-- The flag is `0` until it is `1` forever, or `1` forever; it is `0` until it is `1` forever;
-the writer returns `()` and the reader returns `1` (Rocq `R_main`). -/
+the writer returns `()` and the reader returns `1`. -/
 def rClient : TrProp (Cfg Exp State) :=
   isFlagTr xLoc ∧ₜ (pointsToTr xLoc v0 Uₜ □ₜ pointsToTr xLoc v1) ∧ₜ
     ◇ₜ TrProp.state (ThreadExprSat 0 [] (.val vUnit)) ∧ₜ
     ◇ₜ TrProp.state (ThreadExprSat 1 [] (.val v1))
 
-/-- What the resources guarantee: nothing for the pure and ghost parts; the names do not show
-(Rocq `G_client`). -/
+/-- What the resources guarantee: nothing for the pure and ghost parts; the names do not show. -/
 def gClient : TrSpec Exp State GF :=
   TrSpec.true ∧ₛ flagTrSpec xLoc ∧ₛ (pointsToSpec xLoc v0 Uₛ □ₛ pointsToSpec xLoc v1) ∧ₛ
     ◇ₛ TrSpec.state (ThreadExprSat 0 [] (.val vUnit)) ∧ₛ
