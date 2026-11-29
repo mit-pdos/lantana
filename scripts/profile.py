@@ -20,7 +20,8 @@ import argparse, collections, json, os, re, subprocess, sys, time
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 # The layers of scripts/check-imports.sh; Lantana.L and Lantana.L.… belong to layer L.
-LAYERS = ['Init', 'Prelude', 'Algebra', 'BaseLogic', 'ProgramLogic', 'Trace', 'HeapLang']
+LAYERS = ['Init', 'Prelude', 'Temporal', 'Algebra', 'BaseLogic', 'ProgramLogic', 'Trace', 'HeapLang',
+          'ToyMach']
 ENTRY = re.compile(r'^\[([A-Za-z.]+)\] \[([0-9.]+)\] \S+ ?(.*)$')
 DECL = re.compile(r'^\s*(?:(?:private|protected|noncomputable|partial|unsafe|public|meta)\s+)*'
                   r'(theorem|lemma|def|abbrev|instance|structure|class|inductive|opaque|axiom|'

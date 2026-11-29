@@ -6,7 +6,7 @@ note is the overview of how Lantana handles it; the details are in `docs/model.m
 obligation model), `docs/program-logic.md` (the step and the lifting lemmas) and
 `docs/adequacy.md` (the discharge rules and adequacy).  HeapLang never crashes: the notions
 below are constant for it (`HeapLang.keepsCrashed`, `HeapLang.not_crashed`,
-`Examples.init_threads`).
+`HeapLang.Examples.init_threads`).
 
 ## 1. Crashed, finished, active
 

@@ -25,10 +25,10 @@ of the paper.  By directory:
 | `Lantana/ProgramLogic` | languages, the obligation-forest interface, `lWP` and the lifting lemmas | `program_logic/` |
 | `Lantana/Trace` | trace specifications, guarantees, temporal formulas, adequacy | `trace/` |
 | `Lantana/HeapLang` | the language, its laws and tactics | `lantana_heap_lang/` |
-| `Lantana/Examples` | the case studies | `lantana_heap_lang/examples/` |
+| `Lantana/HeapLang/Examples` | the case studies | `lantana_heap_lang/examples/` |
 
 The case studies are the programs of the Rocq development, with end-to-end theorems of the
-same shape; `Examples/Coin.lean` exists only in Lean.
+same shape; `HeapLang/Examples/Coin.lean` exists only in Lean.
 
 ## 2. What only Lean has
 
@@ -211,7 +211,7 @@ same shape; `Examples/Coin.lean` exists only in Lean.
 - **Smaller points.**  `Queue.dequeueRes` names what Rocq writes as a `match` in a
   postcondition; Rocq's `R_queue` has two unused existentials; in `TaskQueueClient` the later of
   the induction hypothesis is stripped with a later credit carried by the task's resource.
-  `taskQueueClient_flag_stays` and `Examples/Coin.lean` exist only in Lean.
+  `taskQueueClient_flag_stays` and `HeapLang/Examples/Coin.lean` exist only in Lean.
 
 ### 3.7 Names
 
@@ -226,9 +226,9 @@ patterns:
   over the Lean names (`guar_untilI_done` is `guar_untilIDone`).
 - Rocq's `trSpec_*`, `trI_*` and `tr_*` are in the namespaces `TrSpec`, `TrIProp` and `TrProp`
   (`trSpec_always` is `TrSpec.always`, `tr_exist` is `TrProp.exists`).
-- A case study's names are in `Lantana.Examples.<File>`, without Rocq's module prefix
-  (`Flag_set_spec` is `Examples.Flag.set_spec`, `flag_client_adequacy` is
-  `Examples.FlagClient.adequacy`).
+- A case study's names are in `Lantana.HeapLang.Examples.<File>`, without Rocq's module prefix
+  (`Flag_set_spec` is `HeapLang.Examples.Flag.set_spec`, `flag_client_adequacy` is
+  `HeapLang.Examples.FlagClient.adequacy`).
 
 ## 4. A correspondence of names
 

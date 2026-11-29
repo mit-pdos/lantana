@@ -20,8 +20,8 @@ relative to the namespace `Lantana`, and files to `Lantana/`.
 |---|---|---|
 | The logic: the predicates and the rules the paper displays, as lemmas about `lWP` and the model update `\|={E}=>m`; the carrier rules become rules of the obligation forest | §1–§5, Figs. 1, 3–6 | `Lantana/` |
 | Adequacy: `lwp_adequacy_temporal` (Theorem 1), and Iris-style safety `lwp_adequacy_safety` | §6 | `Trace/Adequacy/Temporal.lean`, `Trace/Adequacy/Safety.lean` |
-| The case studies, with end-to-end liveness and safety theorems for the client programs | §2, §4.3, §5, §7 | `Examples/` |
-| A pure-step rule that burns no fuel is unsound: `Examples.Paradox.no_lc_absurd` | end of §6.2 | `Examples/Paradox.lean` |
+| The case studies, with end-to-end liveness and safety theorems for the client programs | §2, §4.3, §5, §7 | `HeapLang/Examples/` |
+| A pure-step rule that burns no fuel is unsound: `HeapLang.Examples.Paradox.no_lc_absurd` | end of §6.2 | `HeapLang/Examples/Paradox.lean` |
 | Nothing is admitted, and the results assume only Lean's standard axioms | — | [§7](#7-checking-the-results) |
 
 ## 2. Differences from the paper
@@ -91,7 +91,7 @@ fixed fair-scheduler bound and fuel type, and ghost names exposed by allocation.
 | STEP-REF / STEP-STORE / STEP-LOAD | `HeapLang.lwp_alloc` / `HeapLang.lwp_store` / `HeapLang.lwp_load` | `HeapLang/PrimitiveLaws.lean` |
 | FORK* | `HeapLang.lwp_fork` (the children `K ⊆ G` given to the new thread move with one unit of fuel each; the new thread starts with `thActive j ∗ thKids j K ∗ thCarriers j K`) | `HeapLang/PrimitiveLaws.lean` |
 | EXIT | `lwp_value`; `Th.terminate` turns `thActive i` and `thKids i ∅` into `Th.done i`, which forked threads owe in their postcondition (`lwp.liftTerm`) | `ProgramLogic/WeakestPre.lean`, `ProgramLogic/OblForest.lean` |
-| FINALLY-EXIT* | `Examples.threadExpr_terminate_finally` | `Examples/Lib.lean` |
+| FINALLY-EXIT* | `HeapLang.Examples.threadExpr_terminate_finally` | `HeapLang/Examples/Lib.lean` |
 | FINALLY-ALLOC* | `untilI_alloc` with left formula `True` (`finallyI`) | `Trace/TemporalFormulaRules.lean` |
 | BIND | `lwp_bind` | `ProgramLogic/WeakestPre.lean` |
 | FRAME, UPD-ELIM | `lwp_strong_mono`, `fupd_lwp` / `lwp_fupd` / `mupd_lwp` / `lwp_mupd` | `ProgramLogic/WeakestPre.lean` |
@@ -134,7 +134,7 @@ temporal formula (`reg_check`, `Trace/TemporalFormulaRun.lean`).
 
 ## 6. Case studies (§2–§7)
 
-All in `Examples/`; each file's names are in `Examples.<File>`.
+All in `HeapLang/Examples/`; each file's names are in `HeapLang.Examples.<File>`.
 
 | Paper | Lean | File |
 |---|---|---|

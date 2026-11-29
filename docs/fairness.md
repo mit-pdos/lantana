@@ -18,7 +18,7 @@ paper or in the Rocq development.
 | `BaseLogic/Model/OFair.lean` | the ghost state: the counts, the witnesses, the invariant `ofair`, the induction package |
 | `BaseLogic/Model/MUpd.lean`, `Model/OPreds.lean` | the rounds that allocate and move fairness witnesses |
 | `ProgramLogic/OblForest.lean`, `OblForestRules.lean` | the sealed interface `Fair.*`, the step rule `step_progress`, and the derived rules |
-| `Examples/Coin.lean` | a thread that waits for a fair coin, end to end |
+| `HeapLang/Examples/Coin.lean` | a thread that waits for a fair coin, end to end |
 
 ## 1. Declared assumptions
 
@@ -298,15 +298,15 @@ attempt returns the count incremented; a refused one returns it unchanged with
 credit pays the next lap through `Fair.fuels_decr`.  After the grant the next wait starts with
 a new witness at the new count.
 
-`Lantana/Examples/Coin.lean` is this case.  The program declares one fair choice
+`Lantana/HeapLang/Examples/Coin.lean` is this case.  The program declares one fair choice
 (`coinChoices`), thread `0`'s `chooseNat`, granted when it returns `0`; `coin` is its action.
 A flip is `lwp_chooseNat_fair`: with `Fair.count () e` and a witness at `e`, the result is `0`
 and the count is `e + 1`, or the count is `e` and the witness has a credit.  `waitZero` flips
 until `0`; `waitZero_spec` takes the count `e` and returns `e + 1`, by `Fair.fuels_ind` with four
 units of fuel per lap for each obligation of the thread's bill.  The writer of the flag's client
-(`Examples/FlagClient.lean`) waits twice before it sets the flag, and `Coin.adequacy` concludes
-the client's property on every behavior that is fairly scheduled and on which the coin is
-strongly fair (`coin.strongFair`).
+(`HeapLang/Examples/FlagClient.lean`) waits twice before it sets the flag, and `Coin.adequacy`
+concludes the client's property on every behavior that is fairly scheduled and on which the coin
+is strongly fair (`coin.strongFair`).
 
 **A grant that is another thread's step.**  The count sits in an ordinary invariant of the
 user, `inv N (∃ e, Fair.count f e ∗ R e)`, as the assignment of an obligation sits in an

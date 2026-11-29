@@ -23,8 +23,8 @@ lake build --wfail    # the library, warnings (incl. the Iris-Lean linters) as e
 lake test             # LantanaTest: unit tests, closed-world instances, axiom checks
 scripts/audit.sh      # no sorry / admit / axiom / native_decide in Lantana/ and LantanaTest/
 scripts/check-imports.sh  # layering: Init < Prelude < Temporal < Algebra < BaseLogic
-                          #   < ProgramLogic < Trace < HeapLang < Examples; no module imports
-                          #   a later layer
+                          #   < ProgramLogic < Trace, then the languages HeapLang and ToyMach;
+                          #   no module imports a later layer or the other language
 scripts/naming/lint.sh    # naming conventions (docs/naming.md), after lake build and lake test
 scripts/profile.py        # build-time profile per layer, module and declaration (docs/performance.md)
 ```
@@ -69,14 +69,14 @@ The two adequacy theorems:
 
 ## Proving a liveness property
 
-`Examples/FlagFork.lean` follows these steps for the program `main` of the paper's §2, which
-forks a thread that sets a flag and waits for the flag.
+`HeapLang/Examples/FlagFork.lean` follows these steps for the program `main` of the paper's §2,
+which forks a thread that sets a flag and waits for the flag.
 
 1. Specify each module with texan `lWP` triples. Their pre- and postconditions hold the
    thread-expression token `threadExpr i C e`, the bill `thCarriers i G` of the thread and fuel
    `Obl.fuel g ℓ μ` for each obligation `g` of the bill; a spec that creates or discharges a
    child of the thread also holds its children `thKids i G` (`init_spec`, `set_spec` and
-   `wait_spec` in `Examples/Flag.lean`).
+   `wait_spec` in `HeapLang/Examples/Flag.lean`).
 2. In the proofs, create obligations (`Obl.new`) and temporal formulas (`alwaysI_alloc`,
    `untilI_alloc`) inside model updates `|={E}=>m`, and discharge an until once its right
    formula holds (`untilI_discharge`, `finallyI_discharge`).
@@ -93,13 +93,13 @@ forks a thread that sets a flag and waits for the flag.
 | `Lantana/Prelude` | thread and obligation ids, `Parent`; layers and fuel (ordinals) |
 | `Lantana/Temporal` | traces of a configuration type, trace properties with LTL and their rules, thread systems (`ThreadSystem.lean`) and their behaviors, the attempt–grant theory of fairness (`Fairness/`; `Fairness.FairnessAssumption` is the notion a language instance declares), fair scheduling as the strong fairness of each thread's scheduling action with the fairness counters (`Fairness/Scheduling.lean`) and the fair-labelling theorem (`Fairness/FairLabel.lean`); see `docs/temporal.md`; language-independent, Iris-free |
 | `Lantana/Algebra` | measures `Measure.rep`, ordered commutative monoids, the bank and bounded-credit cameras, `AuthMra` |
-| `Lantana/BaseLogic` | relational update `|==>r`, ordinal later credits `£ₒ α`, the fancy update, satisfiability, invariants; the obligation model (`Model/`: `osat`, `owit`, `oforest`, the model history, `modelInterp`, the model update `mupd` as a least fixpoint, `mprog`/`mphys`, the user predicates) |
+| `Lantana/BaseLogic` | relational update `|==>r`, ordinal later credits `£ₒ α`, the fancy update, satisfiability, invariants, ghost maps in any universe (`GhostMapP.lean`), lock levels (`LockLevel.lean`); the obligation model (`Model/`: `osat`, `owit`, `oforest`, the model history, `modelInterp`, the model update `mupd` as a least fixpoint, `mprog`/`mphys`, the user predicates) |
 | `Lantana/ProgramLogic` | languages with thread pools, configurations and thread steps, the crashed threads a language declares (`Crash`), Lantana's language as a thread system (`ThreadSystem`) and fair scheduling of Lantana's threads (`Configuration.lean`), the history, the temporal registry, the sealed obligation-forest interface (`OblForest.lean`) and its derived rules, `lWP` (a least fixpoint) with its rules and lifting lemmas |
 | `Lantana/Trace` | the state atom of trace properties (`StateAtom.lean`), step-indexed trace predicates, trace specifications `TrSpec`, guarantees `⊨ₜ` and their inference, the temporal formulas `alwaysI`/`untilI`/`finallyI`, the adequacy theorems |
 | `Lantana/HeapLang` | HeapLang with labels and `chooseNat` (forked from Iris-Lean's), its laws, temporal laws and tactics (`lwp_pure`, `lwp_step`, `lwp_pures`, `lwp_bind`) |
-| `Lantana/Examples` | the case studies (below), a closed world `ExGF` for end-to-end theorems |
+| `Lantana/HeapLang/Examples` | HeapLang's case studies (below), a closed world `ExGF` for end-to-end theorems |
 
-## Case studies (`Lantana/Examples`)
+## Case studies (`Lantana/HeapLang/Examples`)
 
 All are proved; the clients have end-to-end corollaries through the adequacy theorems.
 
@@ -119,8 +119,8 @@ All are proved; the clients have end-to-end corollaries through the adequacy the
   `TaskQueueClient.liveness_safety`) and `TaskQueueFlagStableClient` (the same over the stable
   flag; `taskQueueClient_flag_stays`).
 
-`Lib`, `GhostMapP`, `LockLevel` and `World` (the closed world `ExFairGF Idx`, with `ExGF` at
-no fairness assumption) are shared infrastructure.
+`Lib` and `World` (the closed world `ExFairGF Idx`, with `ExGF` at no fairness assumption) are
+shared infrastructure.
 
 ## Naming
 
@@ -128,7 +128,8 @@ Names follow Iris-Lean's conventions (Mathlib's): `docs/naming.md` states them a
 `scripts/naming/lint.sh` checks them.  Definitions are lowerCamelCase, types and Prop-valued
 definitions UpperCamelCase, and lemmas snake_case over the names of the definitions.  The
 assertion families of the logic have short namespaces: `Obl.*`, `Wit.*`, `Th.*`, `Par.*` and
-`Fair.*`; a case study's names are in `Lantana.Examples.<File>`.
+`Fair.*`; a case study's names are in
+`Lantana.HeapLang.Examples.<File>`.
 
 ## Documents
 

@@ -23,7 +23,7 @@ ten-line change that made Lantana's build a quarter faster.
 
 - **Now:** `GhostMapG GF K V H` and `MonoListG GF α` use `constOF`, so they store `Type 0` data
   only. Lantana copies them: `Lantana/BaseLogic/MonoListP.lean` (253 lines, the model history of
-  `Nat × Obligations`) and `Lantana/Examples/GhostMapP.lean` (199 lines, maps to layers/measures in
+  `Nat × Obligations`) and `Lantana/BaseLogic/GhostMapP.lean` (199 lines, maps to layers/measures in
   the ticket lock). Lantana's obligation model also keeps its ordinal-valued cells under
   per-obligation ghost names, rather than in a single ghost map, for this reason.
 - **Proposal:** after (1), generalise the value type of `GhostMapG`/`MonoListG` (and `GhostVarG`,

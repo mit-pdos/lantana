@@ -262,7 +262,7 @@ expressions.  The state interpretation `stateInterp σ tp` holds the heap of `σ
 the pool `tp`, so the map is the pool.  Points-to is `l ↦{dq} v` at `Option Val`: `l ↦ some v`
 holds a value, and a freed location is `l ↦{q} none`.  A new location comes
 with its meta token `metaToken l ⊤`, Iris-Lean's, from which ghost names can be attached to the
-location: `lwp_alloc` gives it with the points-to, and `Examples.heapState_init` gives those of
+location: `lwp_alloc` gives it with the points-to, and `HeapLang.Examples.heapState_init` gives those of
 the initial heap.
 
 The token `threadExpr i C e` is exact ownership of the expression `fill C e` of thread `i`, split

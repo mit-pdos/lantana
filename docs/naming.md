@@ -65,10 +65,10 @@ Theorem names:
     lowest layer that has the type (`OblIds.erase_eq_diff` in `Lantana.Prelude`).
   - One fact has one name: a lemma is not restated under another name, in another layer or with
     other implicit arguments.
-  - A namespace is not repeated in its names: `Examples.FlagClient.adequacy`, not
-    `Examples.FlagClient.flagClient_adequacy`.  A definition of the namespace keeps its
-    spelling (`Examples.Nondet.nondet_spec` is about the program `nondet`), and a lemma beside
-    a family of the same namespace joins it (`Obl.discharge_leaf_roots`, not
+  - A namespace is not repeated in its names: `HeapLang.Examples.FlagClient.adequacy`, not
+    `HeapLang.Examples.FlagClient.flagClient_adequacy`.  A definition of the namespace keeps
+    its spelling (`HeapLang.Examples.Nondet.nondet_spec` is about the program `nondet`), and a
+    lemma beside a family of the same namespace joins it (`Obl.discharge_leaf_roots`, not
     `obl_discharge_leaf_roots`).
   - A word has one casing, and two words are written apart everywhere: `unexpBinOp`, as the
     type `BinOp`; `OWitRel` and `OWitInv`, as the namespace `OWit`.  A word made of
@@ -154,8 +154,8 @@ Instance names follow the instance of Iris-Lean they correspond to:
 - **`_all`.** In `Obl.discharge_forest_all` and `*_discharge_opened_forest_all`, `_all` is "all
   the roots", not ∀.
 - **Example programs.** In the clients of the examples, lemma names keep the name of the
-  program they are about (`Examples.FlagStableClient.flagClient_adequacy`, about the flag
-  client run over the stable flag).
+  program they are about (`HeapLang.Examples.FlagStableClient.flagClient_adequacy`, about the
+  flag client run over the stable flag).
 
 ## 4. The lint
 
