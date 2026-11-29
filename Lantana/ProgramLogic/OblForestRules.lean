@@ -1241,11 +1241,11 @@ theorem Par.bill_erase_discharged (E : CoPset) (p : Parent) (B : Oids) (k : Oid)
 /-! ### Allocation and moves -/
 
 /-- A fairness witness of `f`, allocated by the holder of the count `e` of `f`: at `e`. -/
-theorem Fair.alloc_count (E : CoPset) (f : Idx) (e : Nat) :
+theorem Fair.wit_alloc_of_count (E : CoPset) (f : Idx) (e : Nat) :
     Fair.count (GF := GF) f e ⊢ |={E}=>m ∃ k, Fair.count f e ∗ Fair.wit k f e := by
   iintro Hc
   ihave #Hg := Fair.count_granted f e $$ Hc
-  imod Fair.alloc E f e $$ Hg with ⟨%k, %e', %he, #Hw⟩
+  imod Fair.wit_alloc E f e $$ Hg with ⟨%k, %e', %he, #Hw⟩
   icases Fair.wit_count_le k f e' e $$ [$Hw $Hc] with %hle
   obtain rfl : e = e' := Nat.le_antisymm he hle
   imodintro
@@ -1254,12 +1254,12 @@ theorem Fair.alloc_count (E : CoPset) (f : Idx) (e : Nat) :
 
 /-- A fairness witness of `f`, allocated by the holder of the counts `c` at the count `e` of
 `f`. -/
-theorem Fair.alloc_counts (E : CoPset) {c : FunMap Idx Nat} {f : Idx} {e : Nat}
+theorem Fair.wit_alloc_of_counts (E : CoPset) {c : FunMap Idx Nat} {f : Idx} {e : Nat}
     (h : c f = some e) :
     Fair.counts (GF := GF) c ⊢ |={E}=>m ∃ k, Fair.counts c ∗ Fair.wit k f e := by
   iintro Hc
   ihave #Hg := Fair.counts_granted h $$ Hc
-  imod Fair.alloc E f e $$ Hg with ⟨%k, %e', %he, #Hw⟩
+  imod Fair.wit_alloc E f e $$ Hg with ⟨%k, %e', %he, #Hw⟩
   icases Fair.wit_counts_le h $$ [$Hw $Hc] with %hle
   obtain rfl : e = e' := Nat.le_antisymm he hle
   imodintro
@@ -1679,25 +1679,78 @@ section Steps
 
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
 
+/-- A step of thread `i` that grants nothing. -/
 @[lantana_alias mprog_step]
 theorem mprog_step (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
     (i : ThreadId) (P : IProp GF) (hmv : GrantsOnly (fun _ => False) mv) :
     (|={∅}=> ∃ B : Oids, thCarriers i B ∗ Obl.fuels B 1 ∗
-        ∃ R : Oids, ([∗set] r ∈ R, ∃ ℓ : Layer, Wit.layer r ℓ) ∗
-          (thCarriers i B ∗ ([∗set] r ∈ R, Wit.cred r 1 ∨ Obl.discharged r) ={∅}=∗ P)) ⊢
+        ∃ R : Oids, Wit.layers R ∗ (thCarriers i B ∗ Wit.creds R ={∅}=∗ P)) ⊢
       mprog n tc crashed mv i P := by
   iintro H
   iapply fupd_mprog
   imod H with ⟨%B, T, F, %R, W, H⟩
   imodintro
-  have hstep := step_progress_ungranted (GF := GF) n tc crashed mv i B R P hmv
-  simp only [Wit.layers, Wit.creds] at hstep
-  iapply hstep $$ T F W
+  iapply step_progress_ungranted n tc crashed mv i B R P hmv $$ T F W
   iintro T C
   iapply H
-  isplitl [T]
-  · iexact T
-  · iexact C
+  iframe T C
+
+/-- A step of thread `i` with the counts `c` of the assumptions it grants and the fairness
+witnesses `Rf`. -/
+theorem mprog_step_fair (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
+    (i : ThreadId) (P : IProp GF) :
+    (|={∅}=> ∃ B : Oids, thCarriers i B ∗ Obl.fuels B 1 ∗
+        ∃ (R : Oids) (Rf : FairWitnessIds) (c : FunMap Idx Nat),
+          ⌜GrantsOnly (fun f => (c f).isSome) mv⌝ ∗ Wit.layers R ∗ Fair.counts c ∗
+          Fair.witnesses Rf ∗
+          (thCarriers i B ∗ Wit.creds R ∗
+            Fair.counts (fun f => (c f).map (· + (mv f).grants)) ∗ Fair.outcomes mv Rf
+            ={∅}=∗ P)) ⊢
+      mprog n tc crashed mv i P := by
+  iintro H
+  iapply fupd_mprog
+  imod H with ⟨%B, T, F, %R, %Rf, %c, %hc, W, C, Ws, H⟩
+  imodintro
+  iapply step_progress n tc crashed mv i B R Rf c P hc $$ T F W C Ws
+  iintro T Cr C O
+  iapply H
+  iframe T Cr C O
+
+/-- A step of a crashed thread `i` that grants nothing: it pays no fuel and its bill is
+emptied. -/
+theorem mprog_step_crashed (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
+    {i : ThreadId} (hcr : crashed i) (P : IProp GF) (hmv : GrantsOnly (fun _ => False) mv) :
+    (|={∅}=> ∃ B : Oids, thCarriers i B ∗
+        ∃ R : Oids, Wit.layers R ∗ (thCarriers i ∅ ∗ Wit.creds R ={∅}=∗ P)) ⊢
+      mprog n tc crashed mv i P := by
+  iintro H
+  iapply fupd_mprog
+  imod H with ⟨%B, T, %R, W, H⟩
+  imodintro
+  iapply step_progress_crashed_ungranted n tc crashed mv hcr B R P hmv $$ T W
+  iintro T C
+  iapply H
+  iframe T C
+
+/-- A step of a crashed thread `i` with counts and fairness witnesses. -/
+theorem mprog_step_crashed_fair (n tc : Nat) (crashed : ThreadId → Prop)
+    (mv : Idx → CounterMove) {i : ThreadId} (hcr : crashed i) (P : IProp GF) :
+    (|={∅}=> ∃ B : Oids, thCarriers i B ∗
+        ∃ (R : Oids) (Rf : FairWitnessIds) (c : FunMap Idx Nat),
+          ⌜GrantsOnly (fun f => (c f).isSome) mv⌝ ∗ Wit.layers R ∗ Fair.counts c ∗
+          Fair.witnesses Rf ∗
+          (thCarriers i ∅ ∗ Wit.creds R ∗
+            Fair.counts (fun f => (c f).map (· + (mv f).grants)) ∗ Fair.outcomes mv Rf
+            ={∅}=∗ P)) ⊢
+      mprog n tc crashed mv i P := by
+  iintro H
+  iapply fupd_mprog
+  imod H with ⟨%B, T, %R, %Rf, %c, %hc, W, C, Ws, H⟩
+  imodintro
+  iapply step_progress_crashed n tc crashed mv hcr B R Rf c P hc $$ T W C Ws
+  iintro T Cr C O
+  iapply H
+  iframe T Cr C O
 
 /-- A step that keeps the crash map, under a fancy update (`step_fork`). -/
 @[lantana_alias mphys_step]
@@ -1708,6 +1761,16 @@ theorem mphys_step (n₁ n₂ tc₁ tc₂ : Nat) (crashed : ThreadId → Prop) (
       mphys n₁ n₂ tc₁ tc₂ crashed crashed P :=
   (fupd_mono (step_fork n₁ n₂ tc₁ tc₂ crashed P hn htc hcr)).trans
     (fupd_mphys n₁ n₂ tc₁ tc₂ crashed crashed P)
+
+/-- A step that changes the crash map, under a fancy update (`step_physical`). -/
+theorem mphys_step_crash (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop)
+    (P : IProp GF) (hn : n₁ ≤ n₂) (htc : tc₁ ≤ tc₂) (hcr₁ : ∀ j, tc₁ ≤ j → ¬crashed₁ j) :
+    (|={∅}=> ([∗list] j ∈ List.range' tc₁ (tc₂ - tc₁), thActive j ∗ thKids j ∅ ∗ thCarriers j ∅)
+      ={∅}=∗ alc (|=[n₂]=>m Th.nodes tc₂ (fun j => ¬crashed₁ j ∧ crashed₂ j) ∗
+        (Th.nodes tc₂ (fun j => crashed₁ j ∧ ¬crashed₂ j) -∗ P))) ⊢
+      mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P :=
+  (fupd_mono (step_physical n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P hn htc hcr₁)).trans
+    (fupd_mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P)
 
 /-! ### The nodes handed in and out -/
 

@@ -58,7 +58,7 @@ theorem waitZero_spec : ∃ μ : Measure, ∀ (lc : Fuel) (G : Oids) (ℓ : Laye
   refine ⟨4 * ▽ + 4, fun lc G ℓ C e => ?_⟩
   iintro %Φ !> ⟨HT, HG, HF, Hc⟩ HΦ
   icases (Obl.fuel_add_set G ℓ (4 * ▽) 4).mp $$ HF with ⟨HFw, HF⟩
-  imod Fair.alloc_count ⊤ () e $$ Hc with ⟨%k, Hc, #Hw⟩
+  imod Fair.wit_alloc_of_count ⊤ () e $$ Hc with ⟨%k, Hc, #Hw⟩
   icases Fair.fuels_init k () e $$ Hw with ⟨%α, HP⟩
   imod Fair.fuels_add_map k α ∅ G ℓ 4 $$ HP HFw with HP
   rw [OidMap.empty_union]

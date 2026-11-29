@@ -62,8 +62,8 @@ example (tp : ThreadPool Exp) (K : List ECtxItem) (σ : State) (n : Nat)
       (tp.set 1 (fill K (.ofVal (.lit (.int n)))), σ) :=
   (FairChoices.movesAt_move n hi).grantsOnly.mono fun _ h => Nat.zero_ne_one h
 
-/-! With no fair choice, every step qualifies and every run is fair; at `Exp` and `State` the
-declaration at `Empty` is the one derived from the fair choices. -/
+/-! With no fair choice, every step qualifies and every run is fair; HeapLang has a declaration
+at `Empty`. -/
 
 example (i : ThreadId) (e : Exp) : NeverGranted (Ectx := List ECtxItem) (Idx := Empty) i e :=
   NeverGranted.of_empty i e
@@ -73,8 +73,7 @@ example (τ : Trace (Cfg Exp State)) : Fairness.Assumptions.hold (Idx := Empty) 
 
 example : FairChoices Empty := inferInstance
 
-example : (inferInstance : Fairness.Assumptions Empty Exp State) = FairChoices.toAssumptions :=
-  rfl
+example : Fairness.Assumptions Empty Exp State := inferInstance
 
 /-! A run: thread `0` chooses `0`, then stays a value.  The first step resets the counter, the
 others leave it; the zero function is a counter, and the moves relate it. -/

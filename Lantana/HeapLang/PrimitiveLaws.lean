@@ -579,7 +579,7 @@ theorem lwp_chooseNat_count {f : Idx} {e : Nat} (hi : (FairChoices.choice f).thr
         (⌜(FairChoices.choice f).granted n⌝ ∗ Fair.count f (e + 1) ∨
          ⌜¬ (FairChoices.choice f).granted n⌝ ∗ Fair.count f e) }}} := by
   iintro %Φ !> ⟨HT, Hpre, Hc⟩ HΦ
-  imod Fair.alloc_count E f e $$ Hc with ⟨%k, Hc, #Hw⟩
+  imod Fair.wit_alloc_of_count E f e $$ Hc with ⟨%k, Hc, #Hw⟩
   iapply lwp_chooseNat_fair (o := o) (k := k) hi hf $$ [HT Hpre Hc]
   · iframe HT Hpre Hc Hw
   iintro %n ⟨HT, Hpost, Hn⟩
