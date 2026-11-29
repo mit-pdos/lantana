@@ -11,5 +11,6 @@ public import Lantana.Algebra
 public import Lantana.BaseLogic
 public import Lantana.HeapLang
 public import Lantana.HeapLang.Examples
+public import Lantana.ToyMach
 public import Lantana.ProgramLogic
 public import Lantana.Trace
