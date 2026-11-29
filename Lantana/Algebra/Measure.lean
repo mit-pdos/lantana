@@ -8,10 +8,10 @@ public import Lantana.Prelude.Ordinal
 
 /-! # Measures
 
-A `Measure` is a syntax for a subset of the ordinals, interpreted *at a layer* by `Measure.rep`
-(Rocq `measure.v` and `layer.v`). All constructors but `▽` are interpreted independently of the
-layer; `▽` at layer `ℓ` is `fairMeasureUb` of the supremum of all measures at all layers below
-`ℓ`, so that a measure at a higher layer dominates every measure at a lower layer.
+A `Measure` is a syntax for a subset of the ordinals, interpreted *at a layer* by `Measure.rep`.
+All constructors but `▽` are interpreted independently of the layer; `▽` at layer `ℓ` is
+`fairMeasureUb` of the supremum of all measures at all layers below `ℓ`, so that a measure at a
+higher layer dominates every measure at a lower layer.
 
 ## Universes
 
@@ -19,16 +19,15 @@ layer; `▽` at layer `ℓ` is `fairMeasureUb` of the supremum of all measures a
   rank `ofWf hwf a : Ordinal.{0}` is lifted to `Fuel = Ordinal.{1}` with `lift.{0, 1}`. This is
   the only `lift`.
 * `large` is `Ordinal.large.{0} : Ordinal.{1}`, above the lifted ranks of all well-founded
-  relations on types in `Type 0` (`lift_type_lt_large` replaces Rocq's `A : SmallT`).
+  relations on types in `Type 0` (`lift_type_lt_large`).
 * `Ordinal.sup` takes an index type in the universe of the ordinals, here `Type 1`. Both index
   types of `▽` are there without lifting: `Measure : Type 1` and
   `{ℓ' : Layer // ℓ' < ℓ} : Type 1` (because `Layer = Ordinal.{0} : Type 1`). This is why layers
   sit exactly one universe below fuel.
 
 `rep` is defined by well-founded recursion on the layer (`WellFounded.fix`) with an inner
-structural recursion on the measure (`repAt`); `rep_unfold` is `WellFounded.fix_eq`, so Rocq's
-`measure_rep_rec_proof_irrelevance` is not needed. `rep` is irreducible: use the reduction
-lemmas.
+structural recursion on the measure (`repAt`); `rep_unfold` is `WellFounded.fix_eq`. `rep` is
+irreducible: use the reduction lemmas.
 -/
 
 @[expose] public section
@@ -41,24 +40,24 @@ open Ordinals Ordinal
 
 universe u
 
-/-- A syntax for a subset of the ordinals (Rocq `measure`). -/
+/-- A syntax for a subset of the ordinals. -/
 inductive Measure : Type 1 where
-  /-- The rank of `a` for a well-founded relation `r` (Rocq `ms_embed`, notation `⟪hwf, a⟫`). -/
+  /-- The rank of `a` for a well-founded relation `r` (notation `⟪hwf, a⟫`). -/
   | embed {A : Type} {r : A → A → Prop} (hwf : WellFounded r) (a : A)
-  /-- An ordinal above all embedded ranks (Rocq `ms_large`, notation `ℵ`). -/
+  /-- An ordinal above all embedded ranks (notation `ℵ`). -/
   | large
-  /-- The natural sum (Rocq `ms_add`, notation `+`). -/
+  /-- The natural sum (notation `+`). -/
   | add (s1 s2 : Measure)
-  /-- The Jacobsthal product (Rocq `ms_mult`, notation `*`). -/
+  /-- The Jacobsthal product (notation `*`). -/
   | mul (s1 s2 : Measure)
-  /-- The Jacobsthal power (Rocq `ms_expn`, notation `^`). -/
+  /-- The Jacobsthal power (notation `^`). -/
   | pow (s1 s2 : Measure)
-  /-- Above all measures at lower layers (Rocq `ms_extend`, notation `▽`). -/
+  /-- Above all measures at lower layers (notation `▽`). -/
   | extend
 
 namespace Measure
 
-/-- The natural number `n`: its rank for `<` (Rocq `ms_nat`). -/
+/-- The natural number `n`: its rank for `<`. -/
 def ofNat (n : Nat) : Measure :=
   embed (r := (· < ·)) Nat.lt_wfRel.wf n
 
@@ -95,12 +94,12 @@ def repAt (ℓ : Layer) (rec : ∀ ℓ' : Layer, ℓ' < ℓ → Measure → Fuel
   | pow s1 s2 => repAt ℓ rec s1 ^ⱼ repAt ℓ rec s2
   | extend => fairMeasureUb (sup fun ℓ' : {ℓ' : Layer // ℓ' < ℓ} => sup (rec ℓ'.1 ℓ'.2))
 
-/-- The interpretation of a measure at a layer (Rocq `measure_rep`). -/
+/-- The interpretation of a measure at a layer. -/
 @[irreducible]
 def rep : Layer → Measure → Fuel :=
   Ordinal.lt_wf.fix repAt
 
-/-- The supremum of all measures at a layer (Rocq `measure_rep_top`). -/
+/-- The supremum of all measures at a layer. -/
 def repTop (ℓ : Layer) : Fuel :=
   sup (rep ℓ)
 
@@ -195,7 +194,7 @@ theorem rep_nat_succ (ℓ : Layer) (n : Nat) :
   rw [Nat.add_comm]
   exact rep_nat_add ℓ 1 n
 
-/-! ### Layers dominate (Rocq `opreds.v`) -/
+/-! ### Layers dominate -/
 
 /-- A `▽` at a higher layer dominates every measure at a lower layer. -/
 theorem layer_dominates {ℓq ℓ : Layer} (μq : Measure) (h : ℓq < ℓ) : rep ℓq μq < rep ℓ ▽ :=

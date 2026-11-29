@@ -11,9 +11,9 @@ public import Lantana.Prelude.NatMap
 
 /-! # Identifiers: threads, obligations, fairness witnesses, parents
 
-Shared by the language layer (thread ids are positions in the pool), the obligation
-model and the obligation-forest interface (Rocq `obligation.v`'s `oid`, `parent.v`); their sets
-and maps are the `NatSet` and `NatMap` of `Lantana.Prelude.NatMap`.
+Shared by the language layer (thread ids are positions in the pool), the obligation model and
+the obligation-forest interface; their sets and maps are the `NatSet` and `NatMap` of
+`Lantana.Prelude.NatMap`.
 -/
 
 @[expose] public section

@@ -14,25 +14,25 @@ public import Lantana.BaseLogic.Forest
 /-! # Ghost state of obligations
 
 The ghost state of the obligations of the model and the invariant `osat Ω` that ties the pure
-obligation map `Ω : Obligations` to it (Rocq `lantana/base_logic/osat.v`). Each obligation `k` has a
-persistent fuel bound `OSat.bound k β`, a state (assigned, fractional `OSat.assigned k q`, or
-discharged, persistent `OSat.discharged k`) and a bank of fuel: the invariant holds the debt
-`OSat.supply k α 1`, and the cash `OSat.fuel k a` in circulation is at most `α`, itself at most
-the bound and the model fuel of the obligation. Spending positive cash makes the obligation
-progress (`osat_progress_one`, `osat_progress`), possibly with a new owner (`osat_chown_set`,
-the owner changes of a subtree, `ChownRel` of `Lantana.BaseLogic.Forest`; `osat_progress_owner`,
-the owner-preserving progress round of a thread).
+obligation map `Ω : Obligations` to it. Each obligation `k` has a persistent fuel bound
+`OSat.bound k β`, a state (assigned, fractional `OSat.assigned k q`, or discharged, persistent
+`OSat.discharged k`) and a bank of fuel: the invariant holds the debt `OSat.supply k α 1`, and
+the cash `OSat.fuel k a` in circulation is at most `α`, itself at most the bound and the model
+fuel of the obligation. Spending positive cash makes the obligation progress
+(`osat_progress_one`, `osat_progress`), possibly with a new owner (`osat_chown_set`, the owner
+changes of a subtree, `ChownRel` of `Lantana.BaseLogic.Forest`; `osat_progress_owner`, the
+owner-preserving progress round of a thread).
 
-Design (plan M4 §1, differences with Rocq):
+Design:
 * No owner ghost state: the owner of an obligation is read from `Ω`, so an owner change is a
-  change of `Ω` (`osat_progress_one_owner`). No boolean flag on the state.
+  change of `Ω` (`osat_progress_one_owner`).
 * The state is one ghost map `OblId → Bool` (`false` = assigned, `true` = discharged), whose
   authoritative part is in `osat`; `osat` holds no fraction of the elements.
 * `Fuel`-valued cells (the bound, `Agree (DiscreteO Fuel)`, and the bank, `Bank Fuel`) are in
   `Type 2`, which Iris-Lean's ghost maps cannot store. Each obligation gets its own ghost names
   for them (`OblNames`, allocated with the obligation) and a persistent ghost map
   `OblId → OblNames` records them (`OSat.names`). The cameras are included through the
-  universe-polymorphic constant functor `constOFP`. This replaces Rocq's reservation maps.
+  universe-polymorphic constant functor `constOFP`.
 * Maps are `OblMap`; the authoritative maps of `osat` are existentially quantified and related
   to `Ω` pointwise (`OSatWf`).
 -/
@@ -96,7 +96,7 @@ variable {GF : BundledGFunctors} [OSatGS GF]
 def names (k : OblId) (ns : OblNames) : IProp GF :=
   OSatGS.namesName (GF := GF) ↪◯MAP[k]{DFrac.discard} ns
 
-/-- Obligation `k` exists (Rocq `oblG_elem`). -/
+/-- Obligation `k` exists. -/
 def elem (k : OblId) : IProp GF :=
   iprop(∃ ns, names k ns)
 
@@ -145,25 +145,24 @@ theorem boundOwn_agree (γ : GName) (β₁ β₂ : Fuel) :
   ipureintro
   exact DiscreteO.eqv_inj (toAgree_op_valid_iff_eq.mp hv)
 
-/-- The fuel bound of obligation `k` is `β` (persistent; Rocq `oblG_bound`). -/
+/-- The fuel bound of obligation `k` is `β` (persistent). -/
 def bound (k : OblId) (β : Fuel) : IProp GF :=
   iprop(∃ ns, names k ns ∗ boundOwn ns.bound β)
 
-/-- A fraction `q` of the assigned state of obligation `k` (Rocq `oblG_assigned`, without the
-flag). -/
+/-- A fraction `q` of the assigned state of obligation `k`. -/
 def assigned (k : OblId) (q : Qp) : IProp GF :=
   OSatGS.stateName (GF := GF) ↪◯MAP[k]{DFrac.own q} false
 
-/-- Obligation `k` is discharged (persistent; Rocq `oblG_discharged`). -/
+/-- Obligation `k` is discharged (persistent). -/
 def discharged (k : OblId) : IProp GF :=
   OSatGS.stateName (GF := GF) ↪◯MAP[k]{DFrac.discard} true
 
-/-- Fuel (cash) `a` of obligation `k` (Rocq `oblG_fuel`). -/
+/-- Fuel (cash) `a` of obligation `k`. -/
 def fuel (k : OblId) (a : Fuel) : IProp GF :=
   iprop(∃ ns, names k ns ∗ bankOwn ns.bank (Bank.cash a))
 
 /-- A fraction `q` of the fuel supply (debt) `a` of obligation `k`: the cash of `k` in
-circulation is at most `a` (Rocq `oblG_fuel_supply`). -/
+circulation is at most `a`. -/
 def supply (k : OblId) (a : Fuel) (q : Qp) : IProp GF :=
   iprop(∃ ns, names k ns ∗ bankOwn ns.bank (Bank.debtOf a q))
 
@@ -171,7 +170,7 @@ def supply (k : OblId) (a : Fuel) (q : Qp) : IProp GF :=
 def stateAuth (S : OblMap Bool) : IProp GF :=
   OSatGS.stateName (GF := GF) ↪●MAP S
 
-/-- The authoritative map of names (Rocq: the local `oblG_bound_auth_id`). -/
+/-- The authoritative map of names. -/
 def namesAuth (Ns : OblMap OblNames) : IProp GF :=
   OSatGS.namesName (GF := GF) ↪●MAP Ns
 
@@ -232,8 +231,7 @@ theorem names_agree (k : OblId) (ns₁ ns₂ : OblNames) :
     names k ns₁ ∗ names k ns₂ ⊢@{IProp GF} ⌜ns₁ = ns₂⌝ :=
   ghost_map_elem_agree _ _ _ _ _ _
 
-/-- The names of an obligation are in the authoritative map (Rocq `oblG_bound_lookup`, which
-looks up the bound in the authoritative map of bounds). -/
+/-- The names of an obligation are in the authoritative map. -/
 theorem names_lookup (Ns : OblMap OblNames) (k : OblId) (ns : OblNames) :
     namesAuth Ns ∗ names k ns ⊢@{IProp GF} ⌜get? Ns k = some ns⌝ := by
   unfold namesAuth names
@@ -255,8 +253,7 @@ theorem names_insert {Ns : OblMap OblNames} {k : OblId} (hk : get? Ns k = none) 
   iapply ghost_map_insert_persist k ns hk $$ Ha
 
 /-- Allocation of the ghost state of a new obligation `k`: fresh names for its bound `β` and its
-bank, with the whole supply `a` and the cash `a` (Rocq `oblG_bound_alloc` and
-`oblG_fuel_alloc`). -/
+bank, with the whole supply `a` and the cash `a`. -/
 theorem names_alloc {Ns : OblMap OblNames} {k : OblId} (hk : get? Ns k = none) (β a : Fuel) :
     namesAuth Ns ⊢@{IProp GF} |==> ∃ ns, namesAuth (insert Ns k ns) ∗ bound k β ∗
       supply k a 1 ∗ fuel k a := by
@@ -347,8 +344,8 @@ theorem state_insert_discharged {S : OblMap Bool} {k : OblId} (hk : get? S k = n
   iintro Ha
   iapply ghost_map_insert_persist k true hk $$ Ha
 
-/-- Discharge: the full assigned state becomes discharged (Rocq `oblG_assigned_to_discharged`,
-here against the authoritative state map). -/
+/-- Discharge: the full assigned state becomes discharged, against the authoritative state
+map. -/
 theorem assigned_to_discharged (S : OblMap Bool) (k : OblId) :
     stateAuth S ∗ assigned k 1 ⊢@{IProp GF}
       |==> (stateAuth (insert S k true) ∗ discharged k) := by
@@ -580,8 +577,7 @@ theorem supply_spend_2 (k : OblId) (a₀ a₁ c : Fuel) (q₀ q₁ : Qp) :
 /-! ### The invariant of one obligation -/
 
 /-- The invariant of obligation `k` in state `g`: a bound `β`, the whole supply `α ≤ β`, and `α`
-at most the model fuel (assigned) or the persistent discharged state (Rocq: the body of the
-big separating conjunction of `osat`, without the owner and the fractions of the state). -/
+at most the model fuel (assigned) or the persistent discharged state. -/
 @[reducible] def oblInv (k : OblId) : Obligation → IProp GF
   | .assigned a _ => iprop(∃ β, bound k β ∗ ∃ α, supply k α 1 ∗ ⌜α ≤ β ∧ α ≤ a⌝)
   | .discharged => iprop(∃ β, bound k β ∗ ∃ α, supply k α 1 ∗ ⌜α ≤ β⌝ ∗ discharged k)
@@ -739,9 +735,9 @@ section Osat
 
 variable {GF : BundledGFunctors} [OSatGS GF]
 
-/-- The invariant of the ghost state of obligations (Rocq `osat`): the authoritative state map
-records the statuses of `Ω`, the authoritative name map has the domain of `Ω`, and every
-obligation satisfies `OSat.oblInv`. -/
+/-- The invariant of the ghost state of obligations: the authoritative state map records the
+statuses of `Ω`, the authoritative name map has the domain of `Ω`, and every obligation
+satisfies `OSat.oblInv`. -/
 def osat (Ω : Obligations) : IProp GF :=
   iprop(∃ S Ns, ⌜OSatWf Ω S Ns⌝ ∗ OSat.stateAuth S ∗ OSat.namesAuth Ns ∗
     [∗map] k ↦ g ∈ Ω, OSat.oblInv k g)
@@ -780,7 +776,7 @@ theorem osat_elem_lookup (Ω : Obligations) (k : OblId) :
     ipureintro
     exact hg
 
-/-- An assigned state is in `Ω` (Rocq `osat_lookup_assigned`, which also takes `oblG_elem k`). -/
+/-- An assigned state is in `Ω`. -/
 theorem osat_lookup_assigned (Ω : Obligations) (k : OblId) (q : Qp) :
     osat Ω ∗ OSat.assigned k q ⊢@{IProp GF} ⌜∃ a t, get? Ω k = some (.assigned a t)⌝ := by
   unfold osat
@@ -789,8 +785,7 @@ theorem osat_lookup_assigned (Ω : Obligations) (k : OblId) (q : Qp) :
   ipureintro
   exact hwf.assigned_of_state h
 
-/-- A discharged state is in `Ω` (Rocq `osat_lookup_discharged`, which also takes
-`oblG_elem k`). -/
+/-- A discharged state is in `Ω`. -/
 theorem osat_lookup_discharged (Ω : Obligations) (k : OblId) :
     osat Ω ∗ OSat.discharged k ⊢@{IProp GF} ⌜get? Ω k = some .discharged⌝ := by
   unfold osat
@@ -799,7 +794,7 @@ theorem osat_lookup_discharged (Ω : Obligations) (k : OblId) :
   ipureintro
   exact hwf.discharged_of_state h
 
-/-- The cash of an obligation is at most its model fuel (Rocq `osat_fuel_le`, in `oforest.v`). -/
+/-- The cash of an obligation is at most its model fuel. -/
 theorem osat_fuel_le (Ω : Obligations) (x : OblId) (a : Fuel) :
     osat Ω ∗ OSat.fuel x a ⊢@{IProp GF}
       ⌜∀ f t, get? Ω x = some (.assigned f t) → a ≤ f⌝ := by
@@ -886,8 +881,7 @@ theorem osat_alloc_obl_discharged {Ω : Obligations} {k : OblId} (hk : get? Ω k
 /-! ### Progress, owner change and discharge -/
 
 /-- Spending positive cash makes an assigned obligation progress; its owner may change at the
-same time (Rocq `osat_progress_one_owner`: without owner ghost state, the owner is just part of
-the new `Ω`). -/
+same time, as the owner is part of the new `Ω`. -/
 theorem osat_progress_one_owner {Ω : Obligations} {k : OblId} {a : Fuel} {t₁ : ThreadId}
     (t₂ : ThreadId) {c : Fuel} (hk : get? Ω k = some (.assigned a t₁)) (hc : 0 < c) :
     osat Ω ∗ OSat.fuel k c ⊢@{IProp GF} |==> ∃ a', osat (insert Ω k (.assigned a' t₂)) ∗
@@ -926,8 +920,7 @@ theorem osat_progress_one {Ω : Obligations} {k : OblId} {a : Fuel} {t : ThreadI
       ⌜Obligation.Progress (.assigned a t) (.assigned a' t)⌝ :=
   osat_progress_one_owner t hk hc
 
-/-- Discharge an obligation with its full assigned state (Rocq `osat_discharge`, which also takes
-`oblG_elem k` and the owner). -/
+/-- Discharge an obligation with its full assigned state. -/
 theorem osat_discharge (Ω : Obligations) (k : OblId) :
     osat Ω ∗ OSat.assigned k 1 ⊢@{IProp GF} |==> (osat (insert Ω k .discharged) ∗
       OSat.discharged k ∗ ⌜∃ a t, get? Ω k = some (.assigned a t)⌝) := by
@@ -995,8 +988,7 @@ private theorem osat_progress_sub (C : OblId → Obligation → Prop)
       ipureintro
       exact Obligations.condProgress_insert_skip h₁ hi hΩi hnC
 
-/-- The obligations that satisfy `C`, each with positive cash, progress; the others stay
-(Rocq `osat_progress`). -/
+/-- The obligations that satisfy `C`, each with positive cash, progress; the others stay. -/
 theorem osat_progress (Ω : Obligations) (C : OblId → Obligation → Prop)
     (hC : ∀ k g, C k g → ∃ a o, g = .assigned a o) :
     osat Ω ∗ ([∗map] k ↦ g ∈ Ω, (⌜C k g⌝ ∗ ∃ c, ⌜0 < c⌝ ∗ OSat.fuel k c) ∨ ⌜¬C k g⌝)
@@ -1011,11 +1003,10 @@ theorem osat_progress (Ω : Obligations) (C : OblId → Obligation → Prop)
 /-! ### Owner changes
 
 Owner changes and owner-preserving progress rounds of a set of obligations, by iterating
-`osat_progress_one_owner` (Rocq `osat_chown`, `osat_chown_set` in `oforest.v`; there, the owner
-tokens forced every progress round to keep the owners, here the round must say it). -/
+`osat_progress_one_owner`; a round keeps the owners only when it says so. -/
 
 /-- The obligations of `S`, owned by `t`, each with positive cash, get the new owner `j` and less
-fuel (Rocq `osat_chown_set`, without the owner and per-thread tokens). -/
+fuel. -/
 theorem osat_chown_set {Ω : Obligations} (S : OblIds) {t : ThreadId} (j : ThreadId)
     (hS : ∀ x, x ∈ S → Ω.ownerOf x = some t) :
     osat Ω ∗ ([∗set] x ∈ S, ∃ c, ⌜0 < c⌝ ∗ OSat.fuel x c) ⊢@{IProp GF}
@@ -1044,8 +1035,7 @@ theorem osat_chown_set {Ω : Obligations} (S : OblIds) {t : ThreadId} (j : Threa
     exact ChownRel.insert hx h₁ hx₁ hpr
 
 /-- The obligations of thread `i`, each with positive cash, make progress and keep their owner:
-a progress round of `i` as `oforest_step` needs it (Rocq `osat_progress` with the owner tokens of
-`othread`). -/
+a progress round of `i` as `oforest_step` needs it. -/
 theorem osat_progress_owner {Ω : Obligations} (i : ThreadId) (G : OblIds)
     (hG : ∀ x, x ∈ G ↔ Ω.ownerOf x = some i) :
     osat Ω ∗ ([∗set] x ∈ G, ∃ c, ⌜0 < c⌝ ∗ OSat.fuel x c) ⊢@{IProp GF}
@@ -1093,7 +1083,7 @@ theorem osat_alloc_names {GF : BundledGFunctors} [OSatGpreS GF] :
   · iapply BigSepM.bigSepM_empty.mpr
     iempintro
 
-/-- Allocation of the ghost state of obligations, with no obligation (Rocq `osat_alloc`). -/
+/-- Allocation of the ghost state of obligations, with no obligation. -/
 theorem osat_alloc {GF : BundledGFunctors} [OSatGpreS GF] :
     ⊢@{IProp GF} |==> ∃ _ : OSatGS GF, osat ∅ := by
   imod osat_alloc_names (GF := GF) with ⟨%γ, H⟩

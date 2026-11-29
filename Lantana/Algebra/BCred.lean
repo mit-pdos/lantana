@@ -10,17 +10,14 @@ public import Iris.Algebra.IsOp
 
 /-! # Bounded credits
 
-The camera of bounded credits over an ordered commutative monoid (Rocq `bcred.v`, after
-"Module CounterRA" of Lilo and FOS), used for the credits of witnesses: the persistent
-`creditBound a` bounds by `a` the `credit`s in circulation, and spending credits lowers the bound
-(`credit_spend`).
+The camera of bounded credits over an ordered commutative monoid (after "Module CounterRA" of
+Lilo and FOS), used for the credits of witnesses: the persistent `creditBound a` bounds by `a`
+the `credit`s in circulation, and spending credits lowers the bound (`credit_spend`).
 
-An element is a pair of a bound and credits. The bound is `none` (no bound) or `some a`: Rocq's
-bound is a down-closed set (`partition.t`), of which only the principal ones `[!a]` and `top` are
-ever constructed, and `Option α` with `none` as the top is a faithful representation of them
-(the order is Leibniz, see `Lantana.Algebra.OCM`). Elements compose by taking the minimum of the
-bounds (`boundMin`) and adding the credits; an element is valid when its credits are below its
-bound. The core keeps the bound and drops the credits, so bounds are persistent.
+An element is a pair of a bound and credits. The bound is `none` (no bound, the top) or
+`some a`. Elements compose by taking the minimum of the bounds (`boundMin`) and adding the
+credits; an element is valid when its credits are below its bound. The core keeps the bound and
+drops the credits, so bounds are persistent.
 -/
 
 @[expose] public noncomputable section
@@ -31,20 +28,20 @@ open Iris ORA
 
 universe u
 
-/-- Bounded credits (Rocq `bcred`): a bound and credits. -/
+/-- Bounded credits: a bound and credits. -/
 structure BCred (α : Type u) where
-  /-- The bound on the credits, `none` if there is none (Rocq: a down-closed set). -/
+  /-- The bound on the credits, `none` if there is none. -/
   bound : Option α
-  /-- The credits (Rocq: an up-closed set). -/
+  /-- The credits. -/
   cred : α
 
 namespace BCred
 
-/-- The bound `a` on the credits in circulation (Rocq `credit_bound`). -/
+/-- The bound `a` on the credits in circulation. -/
 def creditBound {α : Type u} [Zero α] (a : α) : BCred α :=
   ⟨some a, 0⟩
 
-/-- The credits `a` (Rocq `credit`). -/
+/-- The credits `a`. -/
 def credit {α : Type u} (a : α) : BCred α :=
   ⟨none, a⟩
 
@@ -52,7 +49,7 @@ instance {α : Type u} [Zero α] : Inhabited (BCred α) := ⟨⟨none, 0⟩⟩
 
 /-! ## Bounds -/
 
-/-- The minimum of two bounds, `none` being the top (Rocq `partition.meet`). -/
+/-- The minimum of two bounds, `none` being the top. -/
 def boundMin {α : Type u} [Min α] : Option α → Option α → Option α
   | none, b => b
   | some a, none => some a
@@ -103,14 +100,13 @@ end Bounds
 
 /-! ## The camera -/
 
-/-- Validity (Rocq `bcred_valid_instance`): the credits are below the bound. -/
+/-- Validity: the credits are below the bound. -/
 protected def Valid {α : Type u} [LE α] (x : BCred α) : Prop :=
   ∀ b, x.bound = some b → x.cred ≤ b
 
 variable {α : Type u} [LE α] [LT α] [Min α] [Zero α] {add : α → α → α}
 
-/-- The operation (Rocq `bcred_op_instance`): the minimum of the bounds and the sum of the
-credits. -/
+/-- The operation: the minimum of the bounds and the sum of the credits. -/
 protected def op [OCM α add] (x y : BCred α) : BCred α :=
   ⟨boundMin x.bound y.bound, add x.cred y.cred⟩
 
@@ -141,7 +137,7 @@ instance : COFE (BCred α) := COFE.ofDiscrete _
 
 instance instOFEDiscrete : OFE.Discrete (BCred α) := ⟨fun h => h⟩
 
-/-- The camera of bounded credits (Rocq `bcredR`): discrete, total, with the core `⟨p, 0⟩`. -/
+/-- The camera of bounded credits: discrete, total, with the core `⟨p, 0⟩`. -/
 instance instCMRA : CMRA (BCred α) :=
   CMRA.ofDiscreteTotal (fun x => ⟨x.bound, 0⟩) BCred.op BCred.Valid raw_op_assoc raw_op_comm
     raw_core_op (fun _ => rfl) raw_valid_op_left
@@ -153,7 +149,7 @@ instance instCMRADiscrete : ORA.Discrete (BCred α) where
 instance instIsTotal : IsTotal (BCred α) where
   total x := ⟨⟨x.bound, 0⟩, rfl⟩
 
-/-- The unital camera of bounded credits (Rocq `bcredUR`). -/
+/-- The unital camera of bounded credits. -/
 instance instUCMRA : UCMRA (BCred α) := UORA.ofUCMRAData {
   unit := ⟨none, 0⟩
   unit_valid := fun _ h => nomatch h

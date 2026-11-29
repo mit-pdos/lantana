@@ -12,7 +12,7 @@ The instance searches `PureExecCtx` (the pure redex of an expression) and `InCtx
 subexpression in evaluation position), `PureExec` instances with computed results, the lemmas
 `tac_lwp_pure`, `tac_lwp_step` and `tac_lwp_bind`, and the tactics `lwp_pure`, `lwp_step`,
 `lwp_bind`, `lwp_expr_simp`, `lwp_expr_eval` and `lwp_pures`.
-See `docs/program-logic.md`, §5.  Rocq: `lantana_heap_lang/proofmode.v`.
+See `docs/program-logic.md`, §5.
 -/
 
 @[expose] public noncomputable section

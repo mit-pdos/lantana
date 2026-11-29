@@ -8,10 +8,9 @@ public import Lantana.BaseLogic.Obligation
 
 /-! # Witnesses
 
-A witness of an obligation is assigned (with a bound) or discharged (Rocq
-`lantana/base_logic/witness.v`). As for obligations: the steps of a witness and the
-conditional relations on witness maps, plus `Witnesses.Mono` (Rocq `wits_mon`), the relation
-"witnesses do not increase" in which the witness invariant is monotone.
+A witness of an obligation is assigned (with a bound) or discharged. As for obligations: the
+steps of a witness and the conditional relations on witness maps, plus `Witnesses.Mono`, the
+relation "witnesses do not increase" in which the witness invariant is monotone.
 
 The conditional relations are the generic `CondRel` of `Obligation.lean`; its lemmas
 (`condRel_dom`, `condRel_split_cond`, `condRel_iff_lookup`, `condRel_iff`) serve both

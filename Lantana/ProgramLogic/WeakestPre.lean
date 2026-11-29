@@ -24,7 +24,6 @@ declared fairness assumptions: its unfolding `lwp_unfold`, induction `lwp_ind_st
 structural and derived rules, the later-credit rules and the proof-mode instances.  Structured
 as Iris-Lean's `TotalWeakestPre`, with a thread id and the rounds of the obligation model in each
 step; see `docs/program-logic.md`, §2.
-Rocq: `lantana/program_logic/weakestpre.v`.
 -/
 
 @[expose] public noncomputable section

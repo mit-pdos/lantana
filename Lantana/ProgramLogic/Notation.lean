@@ -15,9 +15,9 @@ public import Lantana.Init
 
 /-! # Notations for the liveness weakest precondition
 
-Rocq `lantana/program_logic/lwp_notation.v`, after Iris-Lean's `WP` notations
-(`Iris.BI.WeakestPre`): `lWP e @ s; i; E {{ Φ }}` is `Lwp.lwp s i E e Φ` for thread `i`;
-without `s`, `NotStuck` (`?{{ Φ }}` for `MaybeStuck`); without `E`, `⊤`. Texan triples
+After Iris-Lean's `WP` notations (`Iris.BI.WeakestPre`): `lWP e @ s; i; E {{ Φ }}` is
+`Lwp.lwp s i E e Φ` for thread `i`; without `s`, `NotStuck` (`?{{ Φ }}` for `MaybeStuck`);
+without `E`, `⊤`. Texan triples
 `l{{{ P }}} e @ i; E l{{{ x y, RET v; Q }}}` are
 `∀ Φ, P -∗ (∀ x y, Q -∗ Φ v) -∗ lWP e @ i; E {{ Φ }}` (persistent, `□`, inside `iprop`; no `▷`,
 unlike Iris's).

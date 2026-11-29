@@ -13,7 +13,7 @@ obligation invariants, witness induction, fairness witnesses, parents, fuel and 
 model updates in their usual shapes, among them `Obl.discharge_forest`; the physical steps and
 the nodes `Th.nodes` they hand in and out. All are derived from the statements of
 `Lantana.ProgramLogic.OblForest`.
-See `docs/model.md`, §6 to §8. Rocq: `lantana/program_logic/obl_forest_rules.v`. -/
+See `docs/model.md`, §6 and §7. -/
 
 @[expose] public noncomputable section
 

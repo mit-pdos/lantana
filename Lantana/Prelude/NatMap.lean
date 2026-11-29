@@ -119,8 +119,7 @@ theorem mapForall2_empty {P : Nat → A → B → Prop} :
     MapForall2 P (∅ : NatMap A) (∅ : NatMap B) :=
   mapForall2_intro fun _ => .inl ⟨get?_empty _, get?_empty _⟩
 
-/-- A relation that holds for every value of `m₁` can be realised by a map
-(Rocq `map_Forall2_choice`, classical). -/
+/-- A relation that holds for every value of `m₁` can be realised by a map (classical). -/
 theorem mapForall2_choice {A B : Type u} {P : Nat → A → B → Prop} (m₁ : NatMap A)
     (hP : ∀ k a, get? m₁ k = some a → ∃ b, P k a b) : ∃ m₂ : NatMap B, MapForall2 P m₁ m₂ := by
   classical
@@ -137,12 +136,11 @@ theorem mapForall2_choice {A B : Type u} {P : Nat → A → B → Prop} (m₁ : 
 
 /-! ### Conditional relations -/
 
-/-- `CondRel C R m₁ m₂`: the values satisfying `C` take an `R` step, the others stay (Rocq
-`obls_cond_rel`, `wits_cond_rel`). -/
+/-- `CondRel C R m₁ m₂`: the values satisfying `C` take an `R` step, the others stay. -/
 def CondRel (C : Nat → V → Prop) (R : V → V → Prop) : NatMap V → NatMap V → Prop :=
   MapForall2 fun k v₁ v₂ => (C k v₁ ∧ R v₁ v₂) ∨ (¬C k v₁ ∧ v₁ = v₂)
 
-/-- `R` preserves the condition `C` (Rocq `gl_rel_preserves_cond`, `wit_rel_preserves_cond`). -/
+/-- `R` preserves the condition `C`. -/
 def RelPreservesCond (C : Nat → V → Prop) (R : V → V → Prop) : Prop :=
   ∀ k v₁ v₂, C k v₁ → R v₁ v₂ → C k v₂
 

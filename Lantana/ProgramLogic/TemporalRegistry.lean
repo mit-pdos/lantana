@@ -9,13 +9,12 @@ public import Lantana.ProgramLogic.HistoryInterp
 
 /-! # The temporal registry
 
-Rocq `lantana/program_logic/temporal_registry.v`: an append-only list of the trace-visible
-structures (`alwaysI`, `untilI`), each tagged with its registration position (a history
-index), and of a marker per check of the adequacy. Positions are non-decreasing, so a record
-about position `n` can tell whether an item was registered before the check at `n` (then the
-check certified it) or during step `n`. The list is Iris-Lean's `MonoList` ghost state. The
-registry also saves trace predicates (`savedTrI`), which identify the step-indexed reading of
-a content's canonical trace property across the registry.
+An append-only list of the trace-visible structures (`alwaysI`, `untilI`), each tagged with its
+registration position (a history index), and of a marker per check of the adequacy. Positions
+are non-decreasing, so a record about position `n` can tell whether an item was registered
+before the check at `n` (then the check certified it) or during step `n`. The list is
+Iris-Lean's `MonoList` ghost state. The registry also saves trace predicates (`savedTrI`), which
+identify the step-indexed reading of a content's canonical trace property across the registry.
 
 The registry state `regStateWith Hd` holds the list and, for each entry, a history event at
 its position and its interpretation `Hd` (given by the temporal layer). The program logic
@@ -39,7 +38,7 @@ inductive RegEntry where
   | until (N : Namespace) (k : OblId) (γP γQ : GName)
   deriving DecidableEq, Inhabited
 
-/-- Entries form a discrete OFE with Leibniz equality (Rocq `leibnizO reg_entry`). -/
+/-- Entries form a discrete OFE with Leibniz equality. -/
 instance : COFE RegEntry := COFE.ofDiscrete _
 
 instance : OFE.Discrete RegEntry := ⟨id⟩

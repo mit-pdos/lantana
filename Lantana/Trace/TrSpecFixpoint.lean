@@ -8,9 +8,9 @@ public import Lantana.Trace.TrSpec
 
 /-! # Least and greatest fixpoints of trace specifications
 
-Rocq `lantana/trace/trspec_fixpoint.v`. For a body `F` monotone in both readings (`Mono F`):
-`nu F`, the union of the post-fixpoints of `F`, and `mu F`, the union of the ordinal
-approximants `μ_α := F (∃ β < α, μ_β)`. Always and until are such fixpoints.
+For a body `F` monotone in both readings (`Mono F`): `nu F`, the union of the post-fixpoints of
+`F`, and `mu F`, the union of the ordinal approximants `μ_α := F (∃ β < α, μ_β)`. Always and
+until are such fixpoints.
 
 The extra connectives are `trp R` (a trace predicate read as a pure fact), `later G` (`G`
 after one step of the logic), `step G` (`G` after the step taken at the current position: the

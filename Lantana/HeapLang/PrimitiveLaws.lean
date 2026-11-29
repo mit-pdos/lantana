@@ -17,7 +17,7 @@ primitive laws `lwp_pure_step`, `lwp_fork`, `lwp_alloc`, `lwp_load`, `lwp_store`
 and give back the resources of a step (`stepPre`, `stepPost`), under the fair choices that the
 program declares (`FairChoices`); `lwp_chooseNat_fair`, `lwp_chooseNat_count` and
 `lwp_chooseNat_gen` take their counts.
-See `docs/program-logic.md`, §4.  Rocq: `lantana_heap_lang/primitive_laws.v`.
+See `docs/program-logic.md`, §4.
 -/
 
 @[expose] public noncomputable section

@@ -14,7 +14,7 @@ threads `< tc`, with the ghost maps of the children, the thread statuses and the
 (`OForest.kids`, `OForest.exec`, `OForest.done`, `OForest.bill`), the nodes of the crashed
 threads and the fuel pieces of the nodes; and its rules for threads (allocation, termination,
 `oforest_crashed_change`) and obligations (allocation, discharge, moves, `oforest_step`).
-See `docs/model.md`, §1, §2 and §4. Rocq: `oforest.v` and `othread.v` in `lantana/base_logic/`.
+See `docs/model.md`, §1, §2 and §4.
 -/
 
 @[expose] public noncomputable section

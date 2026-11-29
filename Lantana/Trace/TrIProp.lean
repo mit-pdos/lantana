@@ -11,9 +11,9 @@ public import Lantana.Trace.StateAtom
 
 /-! # Step-indexed trace predicates
 
-Rocq `lantana/trace/triprop.v`: predicates `Trace → IProp GF` (the internal reading, which a run
-establishes) and the two guarded fixpoints `TrIProp.always` and `TrIProp.until` (with a
-decreasing fuel rank). Their bodies carry the **deferred shape** `defer`: a check at the
+Predicates `Trace → IProp GF` (the internal reading, which a run establishes) and the two
+guarded fixpoints `TrIProp.always` and `TrIProp.until` (with a decreasing fuel rank). Their
+bodies carry the **deferred shape** `defer`: a check at the
 current position (a fancy update with a later, where adequacy certifies the registered
 invariants) followed by the step (a fancy update that allocates later credits); everything
 about a position is established after the step from it.
@@ -111,8 +111,7 @@ theorem sat_defer {F P : IProp GF} (h : (iPropSatLcAtFrame F ⊤).sat (defer P))
     (iPropSatLcAtFrame F ⊤).sat P :=
   SatFUpd.fupd (sat_alc (SatFUpd.fupd (SatFUpd.fupd (SatPred.sat_later _ (SatFUpd.fupd h)))))
 
-/-- One unfolding of `always`: `P` now, and `always P` at the next position, deferred. (Rocq's
-`trI_always_pre` carries two formulas; the second is only used with `True`, so it is dropped.) -/
+/-- One unfolding of `always`: `P` now, and `always P` at the next position, deferred. -/
 def alwaysPre (P : TrIProp Expr State GF) (R : TrIProp Expr State GF) : TrIProp Expr State GF :=
   fun τ => defer iprop(P τ ∧ R τ.next)
 

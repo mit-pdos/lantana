@@ -10,23 +10,21 @@ public import Lantana.Prelude.Ordinal
 
 /-! # Obligations
 
-An obligation is assigned (with fuel and an owner thread) or discharged (Rocq
-`lantana/base_logic/obligation.v`). This file defines the steps of one obligation and the
-relations on obligation maps `Obligations` used by the model: allocation, conditional steps and
-progress, and the order `Obligations.le` seen by adequacy.
+An obligation is assigned (with fuel and an owner thread) or discharged. This file defines the
+steps of one obligation and the relations on obligation maps `Obligations` used by the model:
+allocation, conditional steps and progress, and the order `Obligations.le` seen by adequacy.
 
-Design: ids are `Nat` (`OblId`), fuel is fixed to `Fuel` (no `obl_class`), owners are
-positional thread ids (`ThreadId`), and the unused boolean state flag of Rocq is dropped.
+Design: ids are `Nat` (`OblId`), fuel is fixed to `Fuel`, and owners are positional thread ids
+(`ThreadId`).
 
 Everything lives in the namespace `Lantana.Model`: the names `Lantana.Obl.assigned`,
 `Lantana.Obl.discharged`, … are taken by the predicates of the obligation-forest interface
 (`Lantana.Prelude.Ids`).
 
 Maps are `OblMap V = NatMap V`, with the pointwise relations of `Lantana.Prelude.NatMap`
-(`MapForall2`, `CondRel`, shared with witnesses where Rocq duplicates them), read through
-Iris-Lean's `PartialMap` interface (`get?`, `insert`, `delete`), whose lemmas
-(`get?_insert_eq/ne`, `get?_delete_eq/ne`, …) are used throughout. The domain of a map is
-described pointwise by `(get? m k).isSome`.
+(`MapForall2`, `CondRel`, shared with witnesses), read through Iris-Lean's `PartialMap`
+interface (`get?`, `insert`, `delete`), whose lemmas (`get?_insert_eq/ne`, `get?_delete_eq/ne`,
+…) are used throughout. The domain of a map is described pointwise by `(get? m k).isSome`.
 -/
 
 @[expose] public section
@@ -135,7 +133,7 @@ theorem le_trans {g₁ g₂ g₃ : Obligation} (h₁₂ : le g₁ g₂) (h₂₃
         · exact .inr (Ordinal.lt_of_le_of_lt h₂ h₁)
         · exact .inr (Ordinal.lt_trans h₂ h₁)
 
-/-- `le` is antisymmetric up to the status (Rocq `obl_le_antisymmetric`). -/
+/-- `le` is antisymmetric up to the status. -/
 theorem keep_of_le_of_le {g₁ g₂ : Obligation} (h₁₂ : le g₁ g₂) (h₂₁ : le g₂ g₁) : Keep g₁ g₂ := by
   cases g₁ <;> cases g₂ <;> simp_all [le, Keep]
 
@@ -203,7 +201,7 @@ theorem le_trans {Ω₁ Ω₂ Ω₃ : Obligations} (h₁₂ : le Ω₁ Ω₂) (h
   | none => simp [e₂] at h₂
   | some g₂ => exact Obligation.le_trans (h₁₂.2 k g₁ g₂ e₁ e₂) (h₂₃.2 k g₂ g₃ e₂ e₃)
 
-/-- `le` is antisymmetric up to the status (Rocq `obls_le_antisymmetric`). -/
+/-- `le` is antisymmetric up to the status. -/
 theorem keep_of_le_of_le {Ω₁ Ω₂ : Obligations} (h₁₂ : le Ω₁ Ω₂) (h₂₁ : le Ω₂ Ω₁) : Keep Ω₁ Ω₂ := by
   intro k
   cases e₁ : get? Ω₁ k with

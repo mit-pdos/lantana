@@ -20,7 +20,6 @@ grants, and its forms for steps that grant nothing, `lwp_lift_step_or_crashed`, 
 and `lwp_lift_step_crashed`; over the state interpretation, `lwp_lift_step_si`,
 `lwp_lift_step_gen_si` and the stuck, atomic and pure steps; `lwp_pure_step_simple`.  After
 Iris-Lean's `Iris.ProgramLogic.Lifting`; see `docs/program-logic.md`, §3.
-Rocq: `lantana/program_logic/lifting.v`.
 -/
 
 @[expose] public noncomputable section

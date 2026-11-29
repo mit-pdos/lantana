@@ -11,7 +11,6 @@ public import Lantana.Trace.TemporalFormula
 The check `reg_check`, which marks the registry and certifies every registered formula, and the
 loops `always_run` and `until_run`, which read a registered `alwaysI` or `untilI` off a run for
 any system with the one-step property. See `docs/adequacy.md`, §3.
-Rocq: `lantana/trace/temporal_formula_run.v`.
 -/
 
 @[expose] public noncomputable section

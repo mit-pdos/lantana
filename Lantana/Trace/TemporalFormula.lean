@@ -11,7 +11,7 @@ public import Lantana.Trace.GuaranteeRules
 The registry state as the interpretation of the temporal layer (`regTemporalInterp`); the
 temporal formulas as `IProp`s, with explicit readings (`alwaysIGuar`, `untilIGuar`,
 `untilIDoneGuar`) and with the canonical ones; `mupd_read`, a model update that reads the model.
-See `docs/adequacy.md`, §1. Rocq: `lantana/trace/temporal_formula.v`.
+See `docs/adequacy.md`, §1.
 -/
 
 @[expose] public noncomputable section

@@ -12,7 +12,6 @@ public import Lantana.ProgramLogic.OblForest
 `adequacy_alloc_names`: the ghost state that the adequacy theorems allocate before the user's
 resources, at ghost names from which the instances are rebuilt; `iPropSat.sat_alloc` extracts
 the names from an allocation lemma. See `docs/adequacy.md`, §5.2.
-Rocq: `lantana/trace/adequacy_temporal.v`.
 -/
 
 @[expose] public noncomputable section

@@ -16,7 +16,7 @@ public import Lantana.ProgramLogic.Lifting
 
 The lifting lemmas of `Lantana.ProgramLogic.Lifting` with base steps and base reducibility, for
 an Iris-Lean `EctxLanguage`.  After Iris-Lean's `Iris.ProgramLogic.EctxLifting`; see
-`docs/program-logic.md`, §3.  Rocq: `lantana/program_logic/ectx_lifting.v`.
+`docs/program-logic.md`, §3.
 -/
 
 @[expose] public noncomputable section

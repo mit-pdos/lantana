@@ -8,29 +8,29 @@ public import Lantana.Trace.TemporalFormulaRules
 
 /-! # Inferring guarantees
 
-Rocq `lantana/trace/guarantee_infer.v`. The guarantee of a formula is computed from its
-shape by instance resolution, with the two classes of `Lantana.Trace.GuaranteeRules`:
-`GuarOf P G` infers the specification `G` (an `outParam`) of `P`, and `IntoGuar P G` checks `P`
-against a given `G`; both fall back to `TrSpec.true`. This file completes the inference
-instances of `GuaranteeRules` and `TemporalFormulaRules` (existentials, implications, universals,
-`□`, the big separating conjunctions, the forms of the temporal formulas with explicit readings)
-and gives the checking instances, which follow the shape of the target.
+The guarantee of a formula is computed from its shape by instance resolution, with the two
+classes of `Lantana.Trace.GuaranteeRules`: `GuarOf P G` infers the specification `G` (an
+`outParam`) of `P`, and `IntoGuar P G` checks `P` against a given `G`; both fall back to
+`TrSpec.true`. This file completes the inference instances of `GuaranteeRules` and
+`TemporalFormulaRules` (existentials, implications, universals, `□`, the big separating
+conjunctions, the forms of the temporal formulas with explicit readings) and gives the checking
+instances, which follow the shape of the target.
 
-Existentials (Rocq `SimplExist`). When inferring, the guarantee `Gx x` of the body of `∃ x, P x`
-is inferred for a generic witness, then `SimplExists Gx G` collapses the family: to its value if
+Existentials. When inferring, the guarantee `Gx x` of the body of `∃ x, P x` is inferred for a
+generic witness, then `SimplExists Gx G` collapses the family: to its value if
 it does not depend on the witness (a ghost existential, over any type), else to `TrSpec.exists Gx`
 if the type has the existential property of the step index (`SIdxLarge SI X`, every type up to
 `Type 3`: `Nat`, `Fuel`, ghost names, finite maps, but not `IProp GF : Type 4`), else to
 `TrSpec.true`. When checking, an existential is trace-visible exactly when the target is a
 `TrSpec.exists` over the same type, and ghost otherwise.
 
-`trSpecOf P` and `trOf P` (Rocq's `trSpec_of`/`tr_of` tactics) read the inferred specification
-and trace property: they reduce to closed terms, which `rfl` checks (the unit checks below).
+`trSpecOf P` and `trOf P` read the inferred specification and trace property: they reduce to
+closed terms, which `rfl` checks (the unit checks below).
 `IntoTrace P R` (`trCanon P ⊆ R`) is the form adequacy takes; its trace property is computed
 through `TrSpec.Ext`, which reads `TrSpec.canon P` through `GuarOf` (`TrSpec.ext_canon`).
 
-The unit checks of the Rocq file close the file, with the unsoundness of a naive rule for
-iProp implications (`naive_imp_rule_unsound`).
+Unit checks close the file, with the unsoundness of a naive rule for iProp implications
+(`naive_imp_rule_unsound`).
 -/
 
 @[expose] public noncomputable section
@@ -268,8 +268,8 @@ end Check
 
 section Read
 
-/-- The specification inferred for `P` (Rocq `trSpec_inferred`, read with `trSpec_of`): it
-reduces to a closed term, which no longer mentions the instance of `GuarOf`. -/
+/-- The specification inferred for `P`: it reduces to a closed term, which no longer mentions
+the instance of `GuarOf`. -/
 abbrev trSpecOf (P : IProp GF) {G : TrSpec Expr State GF} [GuarOf P G] : TrSpec Expr State GF :=
   G
 
@@ -296,7 +296,7 @@ instance intoTrace_of (P : IProp GF) (G : TrSpec Expr State GF) (R : TrProp (Cfg
     [GuarOf P G] [TrSpec.Ext G R] : IntoTrace P R :=
   ⟨(trCanon_subset_iff P R).mpr ⟨G, GuarOf.guar_of, TrSpec.Ext.ext_of⟩⟩
 
-/-- The trace property inferred for `P` (Rocq `tr_inferred`, read with `tr_of`). -/
+/-- The trace property inferred for `P`. -/
 abbrev trOf (P : IProp GF) {R : TrProp (Cfg Expr State)} [IntoTrace P R] :
     TrProp (Cfg Expr State) := R
 
@@ -323,8 +323,7 @@ theorem example_dynamic_inv (G : TrSpec Expr State GF) :
     ⊢@{IProp GF} alwaysI N iprop(∃ P : IProp GF, P ∗ (P ⊨ₜ G)) ⊨ₜ □ₛ G :=
   guar_alwaysI_valid (guar_packed G)
 
-/-- The same guarantee as `example_iprop`, inferred (Rocq writes the finally as the until of
-`trSpec_pure True`, which `◇ₛ` is by definition). -/
+/-- The same guarantee as `example_iprop`, inferred. -/
 theorem example_iprop_inferred :
     ⊢@{IProp GF} iprop(∃ Ψ : IProp GF, alwaysI (Expr := Expr) (State := State) N₁ Ψ ∗
       finallyI (Expr := Expr) (State := State) N₂ k 1 Ψ) ⊨ₜ (□ₛ TrSpec.true ∧ₛ ◇ₛ TrSpec.true) :=

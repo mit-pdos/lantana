@@ -9,11 +9,10 @@ public import Lantana.BaseLogic.Model.OSat
 
 /-! # Invariants over the state of an obligation
 
-Rocq `lantana/base_logic/oinv.v`: an Iris invariant whose content depends on the state of an
-obligation `k`: `P` while `k` is assigned, `R` once it is discharged. The invariant holds a
-fraction `q` of the assignment, so that opening it with any other fraction pins the assigned
-state, and opening it with `OSat.discharged k` pins the discharged one. (Rocq's boolean flag
-and its third branch `Q` are dropped: `opreds.v` instantiates `Q := False`.)
+An Iris invariant whose content depends on the state of an obligation `k`: `P` while `k` is
+assigned, `R` once it is discharged. The invariant holds a fraction `q` of the assignment, so
+that opening it with any other fraction pins the assigned state, and opening it with
+`OSat.discharged k` pins the discharged one.
 -/
 
 @[expose] public noncomputable section
@@ -26,11 +25,11 @@ variable {GF : BundledGFunctors} [OSatGS GF] [InvGS GF]
 
 namespace OSat
 
-/-- The content of an obligation invariant (Rocq `oblG_variant`). -/
+/-- The content of an obligation invariant. -/
 def variant (k : OblId) (q : Qp) (P R : IProp GF) : IProp GF :=
   iprop((assigned k q ∗ P) ∨ (discharged k ∗ R))
 
-/-- The invariant over the state of obligation `k` (Rocq `oblG_inv`). -/
+/-- The invariant over the state of obligation `k`. -/
 def oinv (N : Namespace) (k : OblId) (q : Qp) (P R : IProp GF) : IProp GF :=
   Lantana.inv N (variant k q P R)
 

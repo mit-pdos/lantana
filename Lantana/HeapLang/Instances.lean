@@ -21,7 +21,6 @@ HeapLang as an Iris-Lean `EctxItemLanguage` (`instEctxItemLanguageExp`), with no
 no crashed threads (`instCrash`), and its `IntoVal`, `AsVal`, `Atomic` and `PureExec` instances.
 Adapted from Iris-Lean's `Iris.HeapLang.Instances`, for labels and `chooseNat` and without
 prophecies; see `docs/program-logic.md`, §4.
-Rocq: `lantana_heap_lang/lang.v` and `class_instances.v`.
 -/
 
 @[expose] public section

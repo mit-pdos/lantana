@@ -14,7 +14,7 @@ public import Lantana.Trace.Adequacy.RunStep
 initial configuration on which the declared fairness assumptions hold satisfies the trace reading
 of `G`. `lWP` is a running system with the one-step property (`sysStep_lwp`), run from a position
 by `lwp_adequacy_internal`.
-See `docs/adequacy.md`, §5.1. Rocq: `lantana/trace/adequacy_temporal.v`.
+See `docs/adequacy.md`, §5.1.
 -/
 
 @[expose] public noncomputable section
@@ -26,8 +26,8 @@ open Iris.ProgramLogic (Language EvContext)
 open Lantana.Model
 open scoped Lantana.TrSpec Lantana.TrProp
 
-/-- The ghost state a world must provide before the temporal layer is allocated: the model's
-(Rocq `mupdGpreS`), the history's (`histGpreS`) and the registry's (`tregGpreS`). -/
+/-- The ghost state a world must provide before the temporal layer is allocated: the model's,
+the history's and the registry's. -/
 class TemporalGpreS (Idx : outParam Type) (Expr State : Type) (GF : BundledGFunctors) where
   [modelG : ModelGpreS Idx GF]
   [histG : MonoListG GF (HistEntry Expr State)]

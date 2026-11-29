@@ -11,16 +11,13 @@ public import Iris.Std.FromMathlib
 
 /-! # Satisfiability
 
-Satisfiability predicates on `IProp GF`, used to eliminate updates in the adequacy proofs
-(Rocq: `lantana/base_logic/satisfiable.v`, `relational_updates.v:306-384`, and `sat_alc` of
-`later_credits.v:275-289`; on top of Transfinite Iris's `bi/satisfiable.v` and
-`base_logic/lib/satisfiable.v`).
+Satisfiability predicates on `IProp GF`, used to eliminate updates in the adequacy proofs.
 
 Iris-Lean's `Satisfiable PROP` (`Iris.BI.Transfinite`) is one canonical predicate per `PROP`,
 whereas adequacy needs a family of predicates with the same laws: the model's satisfiability
 framed with a credit supply, with world satisfaction and an enabled mask, and with a user frame.
-Following Rocq, a satisfiability predicate is a structure `SatPred GF` (monotone, and sound for
-pure propositions), with one mixin class per law (`SatLater`, `SatBUpd`, `SatExists`, `SatRUpd`,
+A satisfiability predicate is a structure `SatPred GF` (monotone, and sound for pure
+propositions), with one mixin class per law (`SatLater`, `SatBUpd`, `SatExists`, `SatRUpd`,
 `SatRUpdUpdate`, and `SatFUpd` for mask-indexed families `SatAt GF`). The base predicate
 `iPropSat` is Iris-Lean's `UPred.satisfiable`.
 
@@ -72,8 +69,7 @@ class SatRUpdUpdate {X : Type v} [RUpdG GF X] (S : SatPred GF) : Prop where
   pred_update {P Q : IProp GF} : (∀ x : X, RUpdG.pred x ⊢ |==> ∃ y : X, RUpdG.pred y ∗ Q) →
     S.sat P → S.sat iprop(P ∗ Q)
 
-/-- A mask-indexed family of satisfiability predicates (Rocq:
-`sat_at : coPset → iProp Σ → Prop`). -/
+/-- A mask-indexed family of satisfiability predicates. -/
 abbrev SatAt (GF : BundledGFunctors.{u}) := CoPset → SatPred GF
 
 /-- Satisfiability eliminates fancy updates, changing the mask. -/
@@ -262,7 +258,7 @@ theorem rupd_satisfiable (S : SatPred GF) [SatLater S] [SatBUpd S] [SatExists S 
       · ipureintro; exact hx'
       iframe
 
-/-- Satisfiability framed with some supply (Rocq: `sat_lc`). -/
+/-- Satisfiability framed with some supply. -/
 abbrev satLc (S : SatPred GF) : SatPred GF := satFrame S iprop(∃ x : X, RUpdG.pred x)
 
 variable {S : SatPred GF}
@@ -352,7 +348,7 @@ section SatAt
 
 variable {GF : BundledGFunctors.{u}} [InvGS GF]
 
-/-- Satisfiability framed with world satisfaction and the mask `E` (Rocq: `sat_at`). -/
+/-- Satisfiability framed with world satisfaction and the mask `E`. -/
 abbrev satAt (S : SatPred GF) : SatAt GF := fun E => satFrame S iprop(wsat ∗ ownE E)
 
 variable {S : SatPred GF}
@@ -378,7 +374,7 @@ instance satAt_laws [SatRUpd S] [SatLater S] : SatAtLaws (satAt S) where
   later _ := inferInstance
   fupd := inferInstance
 
-/-- A mask-indexed satisfiability predicate framed with `F` (Rocq: `sat_at_frame`). -/
+/-- A mask-indexed satisfiability predicate framed with `F`. -/
 abbrev satAtFrame (S : SatAt GF) (F : IProp GF) : SatAt GF := fun E => satFrame (S E) F
 
 instance satAtFrame_fupd {S : SatAt GF} [SatFUpd S] {F : IProp GF} : SatFUpd (satAtFrame S F) where
@@ -398,15 +394,15 @@ section IPropSatLc
 
 variable {GF : BundledGFunctors.{u}}
 
-/-- The model's satisfiability framed with some credit supply (Rocq: `iProp_sat_lc`). -/
+/-- The model's satisfiability framed with some credit supply. -/
 abbrev iPropSatLc {X : Type v} [RUpdG GF X] : SatPred GF := satLc (X := X) iPropSat
 
 variable [InvGS GF]
 
-/-- ... and with world satisfaction and an enabled mask (Rocq: `iProp_sat_lc_at`). -/
+/-- ... and with world satisfaction and an enabled mask. -/
 abbrev iPropSatLcAt : SatAt GF := satAt iPropSatLc
 
-/-- ... and with a frame `F` (Rocq: `iProp_sat_lc_at_frame`). -/
+/-- ... and with a frame `F`. -/
 abbrev iPropSatLcAtFrame (F : IProp GF) : SatAt GF := satAtFrame iPropSatLcAt F
 
 theorem iPropSatLcAtFrame_sat {F : IProp GF} {E : CoPset} {P : IProp GF} :

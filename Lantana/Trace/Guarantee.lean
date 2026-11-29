@@ -14,7 +14,6 @@ The guarantee `P ⊨ₜ G` (`guar`): whenever `P` holds, the rest of the executi
 Its records (`record`, the guarded fixpoint `recordTrI`), the certificates and bundles of the
 checks (`cert`, `bundle`), the one-step property of a running system (`sysStep`), the canonical
 specification `TrSpec.canon` and the class `StateFact`. See `docs/adequacy.md`, §2.
-Rocq: `lantana/trace/guarantee.v`.
 -/
 
 @[expose] public noncomputable section
@@ -34,12 +33,11 @@ variable {Expr State Obs Val : Type} {GF : BundledGFunctors}
 def HistTrace (h : List (HistEntry Expr State)) (τf : Nat → Cfg Expr State) : Prop :=
   ∀ n' σ' tp', h[n']? = some (σ', tp') → τf n' = (tp', σ')
 
-/-- Records: a reading `f` at a position (Rocq `recT`). -/
+/-- Records: a reading `f` at a position. -/
 abbrev RecT (Expr State : Type) (GF : BundledGFunctors) :=
   (Trace (Cfg Expr State) → IProp GF) → Nat → IProp GF
 
-/-- A running system: a resource indexed by the position and the configuration
-(Rocq `sysT`). -/
+/-- A running system: a resource indexed by the position and the configuration. -/
 abbrev SysT (Expr State : Type) (GF : BundledGFunctors) :=
   Nat → State → ThreadPool Expr → IProp GF
 

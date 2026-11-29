@@ -8,10 +8,10 @@ public import Lantana.Temporal.Trace
 
 /-! # Rules of trace entailment
 
-The rules of `R ⊆ S` (Rocq `trace/trace_prop_rules.v`): introduction, elimination and
-monotonicity for the connectives and the atoms, coinduction for `□ₜ` and induction for `Uₜ`, the
-classical dualities, infinitely often and eventually always read at positions, the absolute
-properties (`Absolute`, the same at every position of a run), and the fixpoint rules.
+The rules of `R ⊆ S`: introduction, elimination and monotonicity for the connectives and the
+atoms, coinduction for `□ₜ` and induction for `Uₜ`, the classical dualities, infinitely often
+and eventually always read at positions, the absolute properties (`Absolute`, the same at every
+position of a run), and the fixpoint rules.
 See `docs/temporal.md`.
 -/
 

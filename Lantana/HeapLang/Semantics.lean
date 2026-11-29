@@ -20,17 +20,17 @@ import Iris.Std.List
 
 /-! # HeapLang: semantics
 
-Evaluation contexts, the state, and the base step of Lantana's HeapLang (Rocq
-`lantana_heap_lang/lang.v`), a fork of Iris-Lean's `Iris.HeapLang.Semantics` for the syntax of
-`Lantana.HeapLang.Syntax`. Compared with Iris-Lean's: the context item `label t` and the base
+Evaluation contexts, the state, and the base step of Lantana's HeapLang, a fork of Iris-Lean's
+`Iris.HeapLang.Semantics` for the syntax of `Lantana.HeapLang.Syntax`. Compared with
+Iris-Lean's: the context item `label t` and the base
 steps `labelS`/`chooseNatS` are new, there are no prophecies (no `resolve` items, no
 `usedProphId` in the state), and the base step has no observations (the language instance of
 `Lantana.HeapLang.Instances` has `Obs := Empty`). As in Iris-Lean, the base step knows nothing
 about thread ids: `fork e` returns `e` as the one forked thread, which the pool appends (a
 thread id is a position in the pool).
 
-It also defines the state predicates that the atoms of temporal properties observe
-(Rocq `lang.v:411-418` and `temporal_laws.v:16`), over a state and the thread pool.
+It also defines the state predicates that the atoms of temporal properties observe, over a
+state and the thread pool.
 -/
 
 @[expose] public section
@@ -130,9 +130,8 @@ def UnOp.eval : UnOp → Val → Option Val
   | .minus, .lit (.int n)  => some (.lit (.int (-n)))
   | _,      _              => none
 
-/-- Binary operations on two integer literals. `BinOp.eval` agrees with this on integers
-(`BinOp.eval_lit_int`); `.eq` is listed here because Rocq's `bin_op_eval_int` does, even though
-`BinOp.eval` routes equality through `Val.compareSafe`. -/
+/-- Binary operations on two integer literals, `.eq` included. `BinOp.eval` agrees with this on
+integers (`BinOp.eval_lit_int`), although it routes equality through `Val.compareSafe`. -/
 def BinOp.evalInt : BinOp → Int → Int → Option BaseLit
   | .plus,   n1, n2 => some (.int (n1 + n2))
   | .minus,  n1, n2 => some (.int (n1 - n2))
@@ -184,8 +183,7 @@ theorem BinOp.eval_lit_bool (op : BinOp) (b1 b2 : Bool) :
     BinOp.eval op (.lit (.bool b1)) (.lit (.bool b2)) = (Val.lit <$> op.evalBool b1 b2) := by
   cases b1 <;> cases b2 <;> cases op <;> rfl
 
-/-- Unlike the integer and boolean cases, this one needs `op ≠ .eq`: Rocq's `bin_op_eval`
-dispatches `EqOp` before it ever reaches `bin_op_eval_loc`, and `BinOp.eval` likewise routes
+/-- Unlike the integer and boolean cases, this one needs `op ≠ .eq`: `BinOp.eval` routes
 equality of two locations through `Val.compareSafe`. -/
 theorem BinOp.eval_lit_loc (op : BinOp) (l : Loc) (lit : BaseLit) (hop : op ≠ .eq) :
     BinOp.eval op (.lit (.loc l)) (.lit lit) = (Val.lit <$> op.evalLoc l lit) := by
@@ -360,8 +358,7 @@ theorem exists_fresh_block (m : HeapF (Option Val)) (n : Int) :
   simp only [Loc.add_n] at hle
   grind
 
-/-- Initializing a single cell is a plain insert. Rocq adds `h` on the right in
-`state_init_heap` to make this hold; here it falls out of the `foldl`. -/
+/-- Initializing a single cell is a plain insert. -/
 theorem State.initHeap_singleton {σ : State} {l : Loc} {v : Option Val} :
     σ.initHeap l 1 v = { σ with heap := Iris.Std.insert (M := HeapF) σ.heap l v } := by
   simp [State.initHeap]

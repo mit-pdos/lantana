@@ -9,14 +9,13 @@ public import Lantana.BaseLogic.MonoListP
 
 /-! # Chains of untils
 
-Rocq `lantana/trace/until_chain.v`: `untilIChain N k o P Q` is `P` until `Q` or until the next
-link of the chain, whose ordinal is smaller, so every chain is finite. It is defined by
-well-founded recursion on the ordinal (`WellFounded.fix` on `Fuel`), so a chain is a plain
-`IProp`, with no guarded fixpoint; its unfolding is `WellFounded.fix_eq`, so Rocq's proof
-irrelevance of the accessibility argument is not needed. `untilChainLog` keeps the discharged
-links of a chain in a monotone ghost log (`uchainAuth`, `uchainPin`) over `OblId × Fuel`, which
-lives in `Type 2`: the log uses Lantana's universe-polymorphic `MonoListPG`. This is a
-definitions file; the rules live with the clients.
+`untilIChain N k o P Q` is `P` until `Q` or until the next link of the chain, whose ordinal is
+smaller, so every chain is finite. It is defined by well-founded recursion on the ordinal
+(`WellFounded.fix` on `Fuel`), so a chain is a plain `IProp`, with no guarded fixpoint; its
+unfolding is `WellFounded.fix_eq`. `untilChainLog` keeps the discharged links of a chain in a
+monotone ghost log (`uchainAuth`, `uchainPin`) over `OblId × Fuel`, which lives in `Type 2`: the
+log uses Lantana's universe-polymorphic `MonoListPG`. This is a definitions file; the rules live
+with the clients.
 -/
 
 @[expose] public noncomputable section
@@ -118,15 +117,14 @@ end LogWf
 
 /-! ## Ghost state: the log of a chain -/
 
-/-- The world's ghost state for chain logs (Rocq `uchainGS.uchainGpreS`). -/
+/-- The world's ghost state for chain logs. -/
 class UchainGpreS (GF : BundledGFunctors) where
   [logG : MonoListPG GF (OblId × Fuel)]
 
 attribute [reducible, instance] UchainGpreS.logG
 
 set_option linter.iris.dupNamespace false in
-/-- The ghost state of a chain log: the world's ghost state and the name of the log
-(Rocq `uchainGS.uchainGS`). -/
+/-- The ghost state of a chain log: the world's ghost state and the name of the log. -/
 class UchainGS (GF : BundledGFunctors) extends UchainGpreS GF where
   /-- The ghost name of the log. -/
   logName : GName
@@ -182,7 +180,7 @@ theorem untilIChain_unfold (N : Namespace) (k : OblId) (o : Fuel) (P Q : IProp G
 
 /-- The log of a chain: the discharged links `l`, each with an ordinal below some measure at
 layer `0`, the current link `(k, o)`, and either the chain from it or, once it is
-discharged, `R` (sealed, Rocq `locked`). -/
+discharged, `R` (sealed). -/
 @[irreducible]
 def untilChainLog [UchainGS GF] (N : Namespace) (P Q R : IProp GF) : IProp GF :=
   iprop(∃ (l : List (OblId × Fuel)) (k : OblId) (o : Fuel),

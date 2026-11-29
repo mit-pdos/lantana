@@ -8,18 +8,16 @@ public import Lantana.Prelude.Ordinal
 
 /-! # Ordered commutative monoids
 
-Ordered commutative monoids (`OCM`, Rocq `ocm.v`) and well-founded ones (`WFOCM`, Rocq
-`wfocm.v`), and the instance on the ordinals with the natural sum (Rocq `ordinal_wfocm.v`). They
-are the carriers of the bank (`Lantana.Bank`) and of the bounded credits (`Lantana.BCred`).
+Ordered commutative monoids (`OCM`) and well-founded ones (`WFOCM`), and the instance on the
+ordinals with the natural sum. They are the carriers of the bank (`Lantana.Bank`) and of the
+bounded credits (`Lantana.BCred`).
 
 ## Leibniz order
 
-Rocq's `OCM.t` is a total *pre*order whose monoid laws hold up to the preorder; its modules
-`quotient` and `partition` quotient it to obtain Leibniz equality for the cameras. Here the order
-is a linear order with Leibniz equality (`Std.IsLinearOrder`) and the monoid laws hold for `=`,
-so the cameras are defined directly on the carrier: Rocq's `quotient.join`/`quotient.meet` are
-`max`/`min`, and the only principal down-sets and `top` that `partition` is used for are
-`some a` and `none` in `Option`. The only instance, the ordinals, is antisymmetric.
+The order is a linear order with Leibniz equality (`Std.IsLinearOrder`) and the monoid laws
+hold for `=`, so the cameras are defined directly on the carrier, with `max` and `min` as join
+and meet, and a bound of `Lantana.BCred` is `some a` or `none` (the top) in `Option`. The only
+instance, the ordinals, is antisymmetric.
 
 ## The operation is a parameter (the `Add`/`+ₕ` question)
 
@@ -43,9 +41,8 @@ namespace Lantana
 
 universe u v
 
-/-- An ordered commutative monoid (Rocq `OCM.t`): a linear order with Leibniz equality, a
-commutative monoid operation `add` with unit `0`, such that `a ≤ add a b` and `add a` is
-monotone. -/
+/-- An ordered commutative monoid: a linear order with Leibniz equality, a commutative monoid
+operation `add` with unit `0`, such that `a ≤ add a b` and `add a` is monotone. -/
 class OCM (α : Type u) [LE α] [LT α] [Min α] [Zero α] (add : outParam (α → α → α)) : Prop
     extends Std.IsLinearOrder α, Std.LawfulOrderLT α, Std.LawfulOrderMin α where
   add_assoc (a b c : α) : add (add a b) c = add a (add b c)
@@ -107,7 +104,7 @@ protected theorem ne_of_lt {a b : α} (h : a < b) : a ≠ b :=
 protected theorem lt_of_le_of_ne {a b : α} (hab : a ≤ b) (hne : a ≠ b) : a < b :=
   OCM.not_le.mp fun hba => hne (Std.le_antisymm hab hba)
 
-/-! ## The minimum (Rocq `quotient.meet`) -/
+/-! ## The minimum -/
 
 protected theorem min_le_left (a b : α) : min a b ≤ a :=
   Std.min_le_left
@@ -183,8 +180,8 @@ end OCM
 
 /-! ## Well-founded ordered commutative monoids -/
 
-/-- A well-founded ordered commutative monoid (Rocq `WFOCM.t`): `<` is well-founded, and
-`a < c` iff `add a b ≤ c` for some positive `b`. -/
+/-- A well-founded ordered commutative monoid: `<` is well-founded, and `a < c` iff
+`add a b ≤ c` for some positive `b`. -/
 class WFOCM (α : Type u) [LE α] [LT α] [Min α] [Zero α] (add : outParam (α → α → α)) : Prop
     extends OCM α add where
   lt_wf : WellFounded (α := α) (· < ·)
@@ -234,7 +231,7 @@ theorem lt_add_of_pos_right (a : α) {b : α} (h : 0 < b) : a < a +ₒ b :=
 
 end WFOCM
 
-/-! ## The ordinals with the natural sum (Rocq `ordinal_wfocm.v`) -/
+/-! ## The ordinals with the natural sum -/
 
 section Ordinal
 

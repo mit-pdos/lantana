@@ -14,7 +14,6 @@ public import Lantana.ProgramLogic.Language
 threads of a configuration (`Cfg.Crashed`, `Cfg.Active`); the thread-system instance, the
 convexity of activity (`Cfg.active_convex`) and fair scheduling as weak fairness
 (`Cfg.sched_strongFair_iff_weakFair`).  See `docs/program-logic.md`, §1.
-Rocq: the trace part of `lantana/program_logic/language.v`.
 -/
 
 @[expose] public section

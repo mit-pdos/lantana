@@ -11,23 +11,18 @@ public import Iris.Algebra.IsOp
 
 /-! # The bank camera
 
-The camera of obligation fuel over an ordered commutative monoid (Rocq `bank.v`, after
-"Module Fuel" of Lilo and FOS): `debtOf a q` (a fraction `q` of the debt) bounds by `a` the
-`cash` in circulation. Cash can be borrowed with the full fraction of the debt, raising the debt
-(`debtOf_owe`), and paid back with any fraction, lowering it (`debtOf_pay`).
+The camera of obligation fuel over an ordered commutative monoid (after "Module Fuel" of Lilo
+and FOS): `debtOf a q` (a fraction `q` of the debt) bounds by `a` the `cash` in circulation.
+Cash can be borrowed with the full fraction of the debt, raising the debt (`debtOf_owe`), and
+paid back with any fraction, lowering it (`debtOf_pay`).
 
 An element is either cash `cash s` or a debt `debt e s q`: a fraction `q` of the debt with
 bound `e`, together with cash `s`. Debts compose by taking the minimum of the bounds and adding
 the cash and the fractions; a debt is valid when its cash is below its bound and its fraction is
 at most `1`. The core is constant (`cash 0`): nothing is persistent.
 
-As the order is Leibniz (`Lantana.Algebra.OCM`), the carrier is defined directly on the `OCM`
-(Rocq: on its quotient), and Rocq's `quotient.meet` is `min`. The camera is discrete and Leibniz.
-
-Naming: the constructors `cash` and `debt` are Rocq's `BankCash` and `BankDebt`, and `debtOf a q`
-is Rocq's `debt a q` (Rocq's `cash a` is the constructor `cash a`). Lemmas about the constructor
-`debt` (`debt_update`, `debt_owe`, `debt_pay`) are Rocq's `bank_debt_*`; those about `debtOf`
-(`debtOf_update`, `debtOf_owe`, `debtOf_pay`) are Rocq's `debt_*`.
+As the order is Leibniz (`Lantana.Algebra.OCM`), the carrier is defined directly on the `OCM`,
+and bounds meet by `min`. The camera is discrete and Leibniz.
 -/
 
 @[expose] public noncomputable section
@@ -38,17 +33,16 @@ open Iris ORA
 
 universe u
 
-/-- The bank (Rocq `bank`): cash `cash s`, or a debt `debt e s q` with bound `e`, cash `s` and
-fraction `q`. -/
+/-- The bank: cash `cash s`, or a debt `debt e s q` with bound `e`, cash `s` and fraction `q`. -/
 inductive Bank (α : Type u) where
-  /-- Cash `s` (Rocq `BankCash`; Rocq's `cash a` is the same). -/
+  /-- Cash `s`. -/
   | cash (s : α)
-  /-- A fraction `q` of a debt with bound `e`, with cash `s` (Rocq `BankDebt`). -/
+  /-- A fraction `q` of a debt with bound `e`, with cash `s`. -/
   | debt (e s : α) (q : Qp)
 
 namespace Bank
 
-/-- A fraction `q` of the debt `a` (Rocq `debt a q`). -/
+/-- A fraction `q` of the debt `a`. -/
 def debtOf {α : Type u} [Zero α] (a : α) (q : Qp) : Bank α :=
   debt a 0 q
 
@@ -56,15 +50,13 @@ instance {α : Type u} [Zero α] : Inhabited (Bank α) := ⟨cash 0⟩
 
 /-! ## The camera -/
 
-/-- Validity (Rocq `bank_valid_instance`): the cash of a debt is below its bound, and its
-fraction is at most `1`. -/
+/-- Validity: the cash of a debt is below its bound, and its fraction is at most `1`. -/
 protected def Valid {α : Type u} [LE α] : Bank α → Prop
   | cash _ => True
   | debt e s q => s ≤ e ∧ q ≤ 1
 
 variable {α : Type u} [LE α] [LT α] [Min α] [Zero α] {add : α → α → α}
 
-/-- The operation (Rocq `bank_op_instance`). -/
 protected def op [OCM α add] : Bank α → Bank α → Bank α
   | cash s₀, cash s₁ => cash (add s₀ s₁)
   | cash s₀, debt e₁ s₁ q₁ => debt e₁ (add s₀ s₁) q₁
@@ -118,7 +110,7 @@ instance : COFE (Bank α) := COFE.ofDiscrete _
 
 instance instOFEDiscrete : OFE.Discrete (Bank α) := ⟨fun h => h⟩
 
-/-- The bank camera (Rocq `bankR`): discrete, total, with the constant core `cash 0`. -/
+/-- The bank camera: discrete, total, with the constant core `cash 0`. -/
 instance instCMRA : CMRA (Bank α) :=
   CMRA.ofDiscreteTotal (fun _ => cash 0) Bank.op Bank.Valid raw_op_assoc raw_op_comm raw_zero_op
     (fun _ => rfl) raw_valid_op_left (fun _ _ => ⟨cash 0, (raw_zero_op _).symm⟩)
@@ -129,7 +121,7 @@ instance instCMRADiscrete : ORA.Discrete (Bank α) where
 instance instIsTotal : IsTotal (Bank α) where
   total _ := ⟨cash 0, rfl⟩
 
-/-- The unital bank camera (Rocq `bankUR`). -/
+/-- The unital bank camera. -/
 instance instUCMRA : UCMRA (Bank α) := UORA.ofUCMRAData {
   unit := cash 0
   unit_valid := trivial

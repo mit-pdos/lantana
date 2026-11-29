@@ -13,8 +13,7 @@ public import Lantana.BaseLogic.Obligation
 
 The invariants of the model are big separating conjunctions over the obligation and witness
 maps; a round replaces the map by a pointwise related one (`MapForall2 R m₁ m₂`). These lemmas
-transfer the big conjunction from `m₁` to `m₂` (Rocq does this with `big_sepM_impl` and
-`map_Forall2` inductions in each proof).
+transfer the big conjunction from `m₁` to `m₂`.
 -/
 
 @[expose] public noncomputable section
