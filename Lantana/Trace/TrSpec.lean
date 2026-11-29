@@ -9,9 +9,9 @@ public import Lantana.Trace.TrIProp
 
 /-! # Trace specifications
 
-Rocq `lantana/trace/trspec.v` and `trspec_rules.v`: a trace specification `TrSpec` pairs a
-step-indexed reading (`internal`, established by a run) with a trace reading (`external`,
-concluded by adequacy) and a proof that the former is adequate for the latter. The connectives
+A trace specification `TrSpec` pairs a step-indexed reading (`internal`, established by a run)
+with a trace reading (`external`, concluded by adequacy) and a proof that the former is
+adequate for the latter. The connectives
 carry a subscript `ₛ`. In-logic entailment `G ⊑ₛ H` compares internal readings; it transports
 guarantees but is too weak for temporal reasoning, which happens on the external readings
 (`TrProp`) and is imported with `TrSpec.cast`.

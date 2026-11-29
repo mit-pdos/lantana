@@ -13,7 +13,6 @@ The witnesses after the progress round of the thread the schedule names (`mprog_
 the drop of the fair-scheduler measures across a step (`obligationsDrop_step`,
 `obligationsDrop_inactive`), and the activity of the owners of obligations
 (`get_obligationsThreadActive`). See `docs/adequacy.md`, §5.4.
-Rocq: `lantana/trace/adequacy_step.v`.
 -/
 
 @[expose] public section
@@ -274,8 +273,7 @@ instance doneTokens_persistent (tp : ThreadPool Expr) :
   unfold doneTokens
   infer_instance
 
-/-- The owners of the obligations are below the thread count of the model (Rocq
-`othread_assigned_thread_elem`). -/
+/-- The owners of the obligations are below the thread count of the model. -/
 theorem modelInterp_owner_lt (h : List MEvent) (a : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) :
     modelInterp (GF := GF) h a Ω W FW n tc crashed ⊢
@@ -317,7 +315,7 @@ theorem get_obligationsThreadActive [Crash Expr State Obs Val] {tp : ThreadPool 
   icases Th.done_modelInterp_not_owner o h a Ω W FW n tp.length _ $$ [$Hd $HM] with %hno
   exact (hno k fu hk).elim
 
-/-- A stutter moves the model to the next step index (Rocq `model_history_interp_step`). -/
+/-- A stutter moves the model to the next step index. -/
 theorem modelInterp_step_idx (h : List MEvent) (a : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) :
     modelInterp (GF := GF) h a Ω W FW n tc crashed ⊢

@@ -15,9 +15,9 @@ public import Lantana.ProgramLogic.Language
 
 /-! # HeapLang: syntax
 
-The syntax of Lantana's HeapLang (Rocq `lantana_heap_lang/lang.v`, `locations.v`), a fork of
-Iris-Lean's `Iris.HeapLang.Syntax` with the same declaration names (a fork because the syntax
-differs). Compared with Iris-Lean's HeapLang, expressions gain `label t e` (a trace-visible
+The syntax of Lantana's HeapLang, a fork of Iris-Lean's `Iris.HeapLang.Syntax` with the same
+declaration names (a fork because the syntax differs). Compared with Iris-Lean's HeapLang,
+expressions gain `label t e` (a trace-visible
 label, which evaluates `e`) and `chooseNat` (unbounded nondeterminism in one step), and lose the
 prophecy constructs `newProph`/`resolve` and the `prophecy` literal (Lantana's program logic
 does not track observations, which prophecies need).
@@ -61,8 +61,8 @@ instance : HAdd Loc Nat Loc where
   hAdd l i := ⟨l.n + i⟩
 
 -- The order on locations is the `Int` order on the `Loc.n` field. It is a `Prop`-valued order,
--- as in Rocq, and is what `BinOp.eval` compares locations with; the `Ord Loc` instance above is
--- the separate, `Ordering`-valued comparison that the heap's `ExtTreeMap` is keyed by.
+-- and is what `BinOp.eval` compares locations with; the `Ord Loc` instance above is the
+-- separate, `Ordering`-valued comparison that the heap's `ExtTreeMap` is keyed by.
 
 instance : LE Loc where
   le l₁ l₂ := l₁.n ≤ l₂.n
@@ -113,8 +113,8 @@ theorem Loc.add_le_mono {l₁ l₂ : Loc} {i₁ i₂ : Int} (hl : l₁ ≤ l₂)
     l₁ + i₁ ≤ l₂ + i₂ := Int.add_le_add hl hi
 
 /-- A location that is fresh for `ls`, and stays fresh at every non-negative offset
-(`Loc.fresh_fresh`). Rocq folds over a `gset loc`; here the argument is the key list of
-a heap, as produced by `Std.ExtTreeMap.keys`. -/
+(`Loc.fresh_fresh`). The argument is the key list of a heap, as produced by
+`Std.ExtTreeMap.keys`. -/
 def Loc.fresh (ls : List Loc) : Loc := ⟨(ls.map Loc.n).foldr max 0 + 1⟩
 
 theorem Loc.fresh_fresh (ls : List Loc) {i : Int} (hi : 0 ≤ i) : Loc.fresh ls + i ∉ ls :=
@@ -143,7 +143,7 @@ instance : Pos.Countable Binder where
     | _ => none
   decode_encode b := by cases b <;> simp [Pos.Countable.decode_encode]
 
-/-- Literals. There is no prophecy literal (Rocq `LitrProphecy`): HeapLang has no prophecies.
+/-- Literals. There is no prophecy literal: HeapLang has no prophecies.
 `poison` is a unit that compares with nothing. -/
 inductive BaseLit where
   | int (n : Int)
@@ -183,7 +183,6 @@ inductive UnOp where
   | minus
 deriving Inhabited, Repr, DecidableEq
 
--- Rocq calls this instance `un_op_finite`, but states it as countability.
 instance : Pos.Countable UnOp where
   encode
     | .neg   => Pos.Countable.encode (0 : Nat)
@@ -288,9 +287,8 @@ end
 
 /-! ### Countability of expressions and values
 
-Rocq encodes expressions and values into `gen_tree` and inherits countability from there. The
-encoding below plays the same role: every node becomes the `Pos` code of the list holding its
-constructor tag and the codes of its arguments. -/
+Every node becomes the `Pos` code of the list holding its constructor tag and the codes of its
+arguments. -/
 
 /-- One node of the `Exp`/`Val` encoding: a constructor tag followed by the codes of that
 constructor's arguments. -/

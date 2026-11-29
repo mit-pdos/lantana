@@ -9,13 +9,13 @@ public import Lantana.Init
 
 /-! # Lists of finite sets
 
-Rocq `lantana/algebra/list_of_sets.v`: the union `unionList L` of a list of sets and their
-pairwise disjointness `DisjointList L`, under list operations. The sets are those of Iris-Lean's
-`LawfulSet` interface (used with `OblIds` by the queue of `Lantana.Examples.Queue`).
+The union `unionList L` of a list of sets and their pairwise disjointness `DisjointList L`,
+under list operations. The sets are those of Iris-Lean's `LawfulSet` interface (used with
+`OblIds` by the queue of `Lantana.Examples.Queue`).
 
-`DisjointList` is `List.Pairwise (· ## ·)`; Rocq's definition by lookups is the lemma
-`disjointList_iff_lookup`. The lemmas about `delete j L` and `<[j := s]> L` (lists updated at
-an index) are not ported: the examples only add at the end and remove at the front.
+`DisjointList` is `List.Pairwise (· ## ·)`; `disjointList_iff_lookup` states it by lookups.
+There are no lemmas about `delete j L` and `<[j := s]> L` (lists updated at an index): the
+examples only add at the end and remove at the front.
 -/
 
 @[expose] public section
@@ -26,11 +26,10 @@ open Iris.Std
 
 variable {S A : Type _} [LawfulSet S A]
 
-/-- The union of a list of sets (Rocq `union_list_of_sets`). -/
+/-- The union of a list of sets. -/
 def unionList (L : List S) : S := L.foldr (· ∪ ·) ∅
 
-/-- The sets of a list are pairwise disjoint (Rocq `disjoint_list_of_sets`, stated with
-lookups there: `disjointList_iff_lookup`). -/
+/-- The sets of a list are pairwise disjoint. -/
 def DisjointList (L : List S) : Prop := L.Pairwise (· ## ·)
 
 /-! ## The union -/
@@ -49,8 +48,7 @@ theorem unionList_append (L₁ L₂ : List S) :
   | cons s L₁ ih => rw [List.cons_append, unionList_cons, unionList_cons, ih,
       LawfulSet.union_assoc]
 
-/-- Membership in the union, through a set of the list (Rocq
-`elem_of_union_list_of_sets_elem_of`). -/
+/-- Membership in the union, through a set of the list. -/
 theorem mem_unionList {L : List S} {e : A} : e ∈ unionList L ↔ ∃ s ∈ L, e ∈ s := by
   induction L with
   | nil => simp [unionList_nil, LawfulSet.mem_empty]
@@ -65,7 +63,7 @@ theorem mem_unionList {L : List S} {e : A} : e ∈ unionList L ↔ ∃ s ∈ L, 
       · exact .inl he
       · exact .inr ⟨s, hs, he⟩
 
-/-- Membership in the union, through a lookup (Rocq `elem_of_union_list_of_sets`). -/
+/-- Membership in the union, through a lookup. -/
 theorem mem_unionList_lookup {L : List S} {e : A} :
     e ∈ unionList L ↔ ∃ (j : Nat) (s : S), L[j]? = some s ∧ e ∈ s := by
   rw [mem_unionList]
@@ -95,7 +93,7 @@ theorem unionList_sublist {L₁ L₂ : List S} (h : L₁.Sublist L₂) : unionLi
 
 /-! ## Disjointness -/
 
-/-- Rocq's definition of `disjoint_list_of_sets`, by lookups. -/
+/-- `DisjointList`, by lookups. -/
 theorem disjointList_iff_lookup {L : List S} :
     DisjointList L ↔ ∀ (j₁ j₂ : Nat) (s₁ s₂ : S), j₁ ≠ j₂ → L[j₁]? = some s₁ →
       L[j₂]? = some s₂ → s₁ ## s₂ := by
@@ -120,8 +118,7 @@ theorem disjointList_nil : DisjointList ([] : List S) := List.Pairwise.nil
 
 theorem disjointList_singleton (s : S) : DisjointList [s] := List.pairwise_singleton _ s
 
-/-- Disjoint from every set of a list is disjoint from the union (Rocq
-`Forall_disjoint_union_list_of_sets`). -/
+/-- Disjoint from every set of a list is disjoint from the union. -/
 theorem forall_disjoint_unionList {L : List S} {s : S} :
     (∀ s' ∈ L, s ## s') ↔ s ## unionList L := by
   constructor

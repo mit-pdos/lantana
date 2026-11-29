@@ -12,7 +12,7 @@ public import Lantana.Trace.Guarantee
 (`threadsRun`), threading the history and temporal interpretation and the model, with the
 fairness witnesses above the counters of the declared assumptions, in the deferred shape
 `|={⊤,∅}=> alc (|={∅,⊤}=> …)`; it also gives the facts of the step that safety needs
-(`runStepPost`). See `docs/adequacy.md`, §5.3. Rocq: `lantana/trace/adequacy_temporal.v`.
+(`runStepPost`). See `docs/adequacy.md`, §5.3.
 -/
 
 @[expose] public noncomputable section

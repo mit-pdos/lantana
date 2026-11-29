@@ -17,8 +17,8 @@ public import Iris.Std.CoPset
 
 /-! # Fancy updates on the relational update
 
-Lantana's fancy update `|={E₁,E₂}=> P` (Rocq: `lantana/base_logic/fancy_updates.v`), built on the
-relational update of transfinite later credits instead of the basic update:
+Lantana's fancy update `|={E₁,E₂}=> P`, built on the relational update of transfinite later
+credits instead of the basic update:
 `uPredFUpd E₁ E₂ P := wsat ∗ ownE E₁ -∗ |==>r ◇ (wsat ∗ ownE E₂ ∗ P)`.
 
 Iris-Lean's `Iris.Instances.Lib.FUpd` (template of this file) builds the fancy update on its `Nat`
@@ -55,8 +55,7 @@ class InvGpreS (GF : BundledGFunctors.{u}) where
 attribute [reducible, instance] InvGpreS.toWsatGpreS
 attribute [reducible, instance] InvGpreS.toTlcGpreS
 
-/-- The ghost state of world satisfaction and of transfinite later credits is allocated
-(Rocq: `invGS`). -/
+/-- The ghost state of world satisfaction and of transfinite later credits is allocated. -/
 class InvGS (GF : BundledGFunctors.{u}) extends WsatGS GF, TlcGS GF
 
 /-- The ghost names of world satisfaction and of the credits (small enough for the existential
@@ -295,7 +294,7 @@ section ALCb
 
 variable {GF : BundledGFunctors.{u}} {A : Type _} [UCMRA A] [CreditGS GF A] [CreditCamera A]
 
-/-- `ALC? p P` is `alc P` if `p`, and `P` otherwise (Rocq: `ALC? p P := Nat.iter (b2n p) alc P`). -/
+/-- `ALC? p P` is `alc P` if `p`, and `P` otherwise. -/
 def alcIf (p : Bool) (P : IProp GF) : IProp GF :=
   match p with
   | true => alc P

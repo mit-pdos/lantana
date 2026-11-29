@@ -13,7 +13,7 @@ public import Lantana.Trace.Adequacy.Temporal
 no thread of the pool is ever stuck, and a terminated initial thread `j` satisfies its
 postcondition. Its step-indexed reading `safetyIrisTrI` is a Löb induction over `run_step`
 (`threadsRun_safety`).
-See `docs/adequacy.md`, §5.5. Rocq: `lantana/trace/adequacy_safety.v`.
+See `docs/adequacy.md`, §5.5.
 -/
 
 @[expose] public noncomputable section

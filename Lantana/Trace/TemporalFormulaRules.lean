@@ -12,7 +12,6 @@ Access (with the instances for `iinv`), allocation, discharge and fractions, for
 canonical readings; the discharge of untils with their invariants open, one or a forest
 (`untilIGuar_discharge_opened_forest`); the guarantees `guar_alwaysI`, `guar_untilI`,
 `guar_untilIDone`; the instances of `GuarOf`. See `docs/adequacy.md`, §3 and §4.
-Rocq: `lantana/trace/temporal_formula_rules.v`.
 -/
 
 @[expose] public noncomputable section

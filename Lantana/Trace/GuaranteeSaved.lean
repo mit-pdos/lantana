@@ -10,12 +10,11 @@ public import Iris.Instances.Lib.GhostMap
 
 /-! # Temporal formulas in ghost state
 
-Rocq `lantana/trace/guarantee_saved.v`: a saved proposition names a temporal formula; stored
-with its guarantee, the pair guarantees that property by itself (`savedGuar`). The world
-requirement is Iris-Lean's `SavedPropG GF` (Rocq `savedPropG Σ`). Also a ghost map of formulas
-chosen at run time, one per request (`requestMapInv`), whose invariant guarantees at all
-times the trace property of every registered request: the requests' names are ghost (they do
-not show), the map is trace-visible (`RequestMap` is small).
+A saved proposition names a temporal formula; stored with its guarantee, the pair guarantees
+that property by itself (`savedGuar`). The world requirement is Iris-Lean's `SavedPropG GF`.
+Also a ghost map of formulas chosen at run time, one per request (`requestMapInv`), whose
+invariant guarantees at all times the trace property of every registered request: the
+requests' names are ghost (they do not show), the map is trace-visible (`RequestMap` is small).
 -/
 
 @[expose] public noncomputable section
@@ -82,7 +81,7 @@ theorem guar_savedGuar_sep (γ : GName) (P : IProp GF) (G : TrSpec Expr State GF
     iframe HP HG
   · iapply guar_packed_sep
 
-/-- Inferred before the guarantee of a separating conjunction (Rocq priority 5). -/
+/-- Inferred before the guarantee of a separating conjunction. -/
 instance (priority := high) guarOf_packed (P : IProp GF) (G : TrSpec Expr State GF) :
     GuarOf iprop((P ⊨ₜ G) ∗ P) G :=
   ⟨guar_packed_sep P G⟩
@@ -91,7 +90,7 @@ instance (priority := high) guarOf_savedGuar (γ : GName) (P : IProp GF)
     (G : TrSpec Expr State GF) : GuarOf iprop(savedGuar γ P G ∗ P) G :=
   ⟨guar_savedGuar_sep γ P G⟩
 
-/-- Checked before the guarantee of a separating conjunction (Rocq priority 5). -/
+/-- Checked before the guarantee of a separating conjunction. -/
 instance (priority := high) intoGuar_packed (P : IProp GF) (G : TrSpec Expr State GF) :
     IntoGuar iprop((P ⊨ₜ G) ∗ P) G :=
   ⟨guar_packed_sep P G⟩
@@ -104,7 +103,7 @@ end Saved
 
 /-! ## A ghost map of temporal formulas -/
 
-/-- Finite maps from requests (Rocq `gmap nat`). -/
+/-- Finite maps from requests. -/
 abbrev RequestMap (V : Type _) := Std.ExtTreeMap Nat V compare
 
 section RequestMap

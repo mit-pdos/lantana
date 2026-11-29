@@ -8,17 +8,13 @@ public import Lantana.BaseLogic.ModelRel
 
 /-! # The obligation forest: pure part
 
-The pure part of Rocq `lantana/base_logic/oforest.v` (`Section forest_pure` and the pure
-reasoning inside `oforest_step`). Every live obligation is a node of the forest, with a parent:
-a thread of the pool or another live obligation. A node below an obligation `c` has the owner of
-`c` and strictly more fuel, so fuel decreases strictly towards the roots and the forest is
-acyclic for free.
+Every live obligation is a node of the forest, with a parent: a thread of the pool or another
+live obligation. A node below an obligation `c` has the owner of `c` and strictly more fuel, so
+fuel decreases strictly towards the roots and the forest is acyclic for free.
 
-Redesign: the parent map `Par : OblMap Parent` is the only data; Rocq's children
-map `Kids` is *defined* from it as the finite set `Forest.kids Par p` of the nodes whose parent
-is `p` (`mem_kids : x ∈ kids Par p ↔ get? Par x = some p`), so Rocq's `fwf_kids_dom` and
-`fwf_par_kids` hold by definition and disappear from `ForestWf`, and the shape-change lemmas
-no longer carry `Kids` side conditions. Thread pools are a count `tc` of threads
+The parent map `Par : OblMap Parent` is the only data; the children of `p` are defined from it
+as the finite set `Forest.kids Par p` of the nodes whose parent is `p`
+(`mem_kids : x ∈ kids Par p ↔ get? Par x = some p`). Thread pools are a count `tc` of threads
 `0, …, tc - 1` (thread ids are positions in the pool).
 
 The subtree of a node `k` is `Forest.subtree Par k`, the finite set of `k` and of the nodes
@@ -202,11 +198,11 @@ end Prog
 
 namespace Forest
 
-/-- The children of `p`: the nodes whose parent is `p` (Rocq's `Kids !! p`, here defined). -/
+/-- The children of `p`: the nodes whose parent is `p`. -/
 def kids (Par : OblMap Parent) (p : Parent) : OblIds :=
   FiniteMap.dom_set (PartialMap.filter (fun _ q => decide (q = p)) Par)
 
-/-- The nodes owned by thread `i` (Rocq `forest_owned Ω (dom Par) i`). -/
+/-- The nodes owned by thread `i`. -/
 def owned (Ω : Obligations) (Par : OblMap Parent) (i : ThreadId) : OblIds :=
   FiniteMap.dom_set (PartialMap.filter (fun x _ => decide (Ω.ownerOf x = some i)) Par)
 
@@ -215,7 +211,7 @@ def ChildOf (Par : OblMap Parent) (x c : OblId) : Prop :=
   get? Par x = some (.obl c)
 
 open Classical in
-/-- `k` and all its descendants (Rocq `subtree`, defined by iteration there). -/
+/-- `k` and all its descendants. -/
 noncomputable def subtree (Par : OblMap Parent) (k : OblId) : OblIds :=
   {k} ∪ FiniteMap.dom_set
     (PartialMap.filter (fun x _ => decide (Relation.TransGen (ChildOf Par) x k)) Par)
@@ -376,9 +372,7 @@ end Forest
 
 /-! ## Well-formedness of the forest -/
 
-/-- Well-formedness of the forest `Par` over the obligations `Ω` with `tc` threads (Rocq
-`forest_wf`; the fields `fwf_kids_dom` and `fwf_par_kids` hold by definition of
-`Forest.kids`). -/
+/-- Well-formedness of the forest `Par` over the obligations `Ω` with `tc` threads. -/
 structure ForestWf (Ω : Obligations) (tc : Nat) (Par : OblMap Parent) : Prop where
   /-- The nodes are the live obligations. -/
   par_live : ∀ x, (get? Par x).isSome ↔ Ω.Live x
@@ -612,9 +606,9 @@ theorem subtree_owner (wf : ForestWf Ω tc Par) {k x : OblId} (hk : (get? Par k)
 
 /-! ### Physical steps -/
 
-/-- The forest after a progress round of thread `i` (Rocq: the pure part of `oforest_step`),
-provided the owners of the nodes do not change and every node `x` of `i` below an obligation
-`c` keeps more fuel than the new fuel of `c`. -/
+/-- The forest after a progress round of thread `i`, provided the owners of the nodes do not
+change and every node `x` of `i` below an obligation `c` keeps more fuel than the new fuel of
+`c`. -/
 theorem prog (wf : ForestWf Ω tc Par) {i : ThreadId}
     (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω')
     (hown : ∀ x, (get? Par x).isSome → Ω'.ownerOf x = Ω.ownerOf x)
@@ -681,8 +675,7 @@ theorem move_same (wf : ForestWf Ω tc Par) {k : OblId} {p₂ : Parent} (hk : (g
     · subst h; rw [get?_insert_eq rfl] at hx; cases hx; exact hp₂
     · rw [get?_insert_ne h] at hx; exact wf.obl x c hx
 
-/-- A child `x` of `k` moves up to the parent of `k` (the pure part of Rocq
-`oforest_move_up`). -/
+/-- A child `x` of `k` moves up to the parent of `k`. -/
 theorem move_up (wf : ForestWf Ω tc Par) {k x : OblId} {p : Parent}
     (hk : get? Par k = some p) (hx : get? Par x = some (.obl k)) :
     ForestWf Ω tc (insert Par x p) := by
@@ -881,8 +874,7 @@ variable {Ω : Obligations} {tc : Nat} {Par : OblMap Parent}
 
 open Forest
 
-/-- The nodes owned by `i` are the obligations with owner `i` (Rocq `othread_obls_lookup` and
-`othread_assigned_obls_lookup`, which relate the set of obligations of a thread to `Ω`). -/
+/-- The nodes owned by `i` are the obligations with owner `i`. -/
 theorem mem_owned_iff (wf : ForestWf Ω tc Par) {i : ThreadId} {x : OblId} :
     x ∈ owned Ω Par i ↔ Ω.ownerOf x = some i := by
   rw [mem_owned]

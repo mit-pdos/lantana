@@ -18,16 +18,15 @@ public import Iris.Algebra.IsOp
 
 /-! # Authoritative monotone knowledge
 
-The camera `AuthMra R` of authoritative monotone knowledge (Rocq `auth_mra.v`): `●AM[R] a` owns
-the current value `a`, and `◯AM[R] b` knows that `R b a`. The value can only grow along `R`
-(`AuthMra.update`). It is the authoritative camera over Iris-Lean's monotone camera `Mra R`, and
-the lemmas follow Iris-Lean's `MonoNat` (`Iris.Algebra.Lib.MonoNat`).
+The camera `AuthMra R` of authoritative monotone knowledge: `●AM[R] a` owns the current value
+`a`, and `◯AM[R] b` knows that `R b a`. The value can only grow along `R` (`AuthMra.update`). It
+is the authoritative camera over Iris-Lean's monotone camera `Mra R`, and the lemmas follow
+Iris-Lean's `MonoNat` (`Iris.Algebra.Lib.MonoNat`).
 
-Rocq's class `auth_mra_class` of the properties of `R` (a preorder, antisymmetric for an
-equivalence, proper) becomes the side conditions `[Std.Refl R]`, `[Trans R R R]` and
-`[Antisymmetric (· = ·) R]` of each lemma, with Leibniz equality. Rocq's lexicographic order
-`lex_R EA RA RB` is `AuthMra.Lex RA RB` with `EA := Eq` (a `Prod.Lex` of the strict part of `RA`
-and `RB`), and the instance for ordinals is `≤` on `Ordinal` (used with `Layer`).
+The properties of `R` are the side conditions `[Std.Refl R]`, `[Trans R R R]` and
+`[Antisymmetric (· = ·) R]` of each lemma, with Leibniz equality. The lexicographic order
+`AuthMra.Lex RA RB` is a `Prod.Lex` of the strict part of `RA` and `RB`, and the instance for
+ordinals is `≤` on `Ordinal` (used with `Layer`).
 -/
 
 @[expose] public noncomputable section
@@ -44,19 +43,18 @@ theorem toMra_op_inc {α : Type u} {R : α → α → Prop} [Std.Refl R] [Trans 
     (h : toMra (R := R) a • toMra b ≼ toMra a) : R b a :=
   (toMra_inc_iff b a).mp (inc_trans (inc_op_right _ _) h)
 
-/-- The camera of authoritative monotone knowledge over `R` (Rocq `auth_mra`). -/
+/-- The camera of authoritative monotone knowledge over `R`. -/
 abbrev AuthMra {α : Type u} (R : α → α → Prop) := Auth (Mra R)
 
 namespace AuthMra
 
 variable {α : Type u}
 
-/-- The authoritative value `a`, with fraction `dq` (Rocq `auth_mra_auth`). It includes the
-knowledge of `a`. -/
+/-- The authoritative value `a`, with fraction `dq`. It includes the knowledge of `a`. -/
 def auth (R : α → α → Prop) (dq : DFrac) (a : α) : AuthMra R :=
   (●{dq} toMra a) • ◯ toMra a
 
-/-- The knowledge that the authoritative value is above `a` (Rocq `auth_mra_know`). -/
+/-- The knowledge that the authoritative value is above `a`. -/
 def know (R : α → α → Prop) (a : α) : AuthMra R :=
   ◯ toMra a
 
@@ -161,8 +159,8 @@ section Lex
 
 variable {β : Type v}
 
-/-- The lexicographic order on pairs (Rocq `lex_R` with `EA := Eq`): the first components are
-strictly ordered by `RA`, or equal with the second ones ordered by `RB`. -/
+/-- The lexicographic order on pairs: the first components are strictly ordered by `RA`, or
+equal with the second ones ordered by `RB`. -/
 def Lex (RA : α → α → Prop) (RB : β → β → Prop) : α × β → α × β → Prop :=
   Prod.Lex (fun a₀ a₁ => RA a₀ a₁ ∧ a₀ ≠ a₁) RB
 
@@ -207,7 +205,7 @@ instance lex_antisymm [Antisymmetric (· = ·) RA] [Antisymmetric (· = ·) RB] 
 
 end Lex
 
-/-! ## Ordinals (Rocq `ordinal_auth_mra_class`) -/
+/-! ## Ordinals -/
 
 open Ordinals in
 /-- `≤` on ordinals is antisymmetric for `=` (with `Std.Refl` and `Trans` from the linear

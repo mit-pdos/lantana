@@ -8,10 +8,10 @@ public import Lantana.Trace.Guarantee
 
 /-! # Rules for temporal guarantees
 
-Rocq `lantana/trace/guarantee_rules.v`: the interface of `P ⊨ₜ G` (`Lantana.Trace.Guarantee`):
-monotonicity in `P` (`guar_mono`) and in `G` (`guar_weaken`, `guar_cast`), the rules for the
-connectives of `P`, the canonical specification `TrSpec.canon P` and its completeness, state
-atoms (`StateFact`), implications and big separating conjunctions. Guarantees are inferred from
+The interface of `P ⊨ₜ G` (`Lantana.Trace.Guarantee`): monotonicity in `P` (`guar_mono`) and
+in `G` (`guar_weaken`, `guar_cast`), the rules for the connectives of `P`, the canonical
+specification `TrSpec.canon P` and its completeness, state atoms (`StateFact`), implications
+and big separating conjunctions. Guarantees are inferred from
 the shape of `P` (`GuarOf`) and checked against a target (`IntoGuar`). The rules for the
 temporal formulas `alwaysI` and `untilI` are in `Lantana.Trace.TemporalFormulaRules`.
 

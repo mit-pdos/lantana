@@ -19,7 +19,7 @@ interpretation `modelInterp h i Ω W FW n tc crashed`, the model update `mupd n 
 of rounds that may add fairness witnesses, with its elimination `modelInterp_mupd_steps`, and the
 two rounds of a physical step: `mprog`, which moves the fairness witnesses, with its run
 `mprog_run`, and `mphys` with its last stage `mcrash` and its run `mphys_run`.
-See `docs/model.md`, §5. Rocq: `mupd.v` and `model_physical_updates.v` in `lantana/base_logic/`.
+See `docs/model.md`, §5.
 -/
 
 @[expose] public noncomputable section

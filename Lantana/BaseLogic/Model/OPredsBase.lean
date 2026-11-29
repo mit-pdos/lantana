@@ -12,13 +12,13 @@ public import Lantana.BaseLogic.Model.MapBigOp
 
 /-! # The user-facing predicates on obligations and witnesses
 
-Rocq `lantana/base_logic/opreds.v` §14.1–14.2, the part that does not involve the forest: the
-fuel encoding (`modelFuel ℓ μ := Measure.rep ℓ ((1 + ▽) * μ)`), the predicates
-`oblAssigned` (half of the ghost fraction; the other quarters are the children shares
-`oblShare`), `oblDischarged`, `oblFuel`, `oblInv` (an `OSat.oinv` at a quarter), `witCred`,
-`witLayer`, and the witness-induction package `witFuels` with `collectFuels`, with their pure
-and ghost rules (fuel arithmetic, invariant allocation and access, `witFuels_add/decr`). The
-forest-dependent predicates (`parKids`, `thDone`) and the model-update rules are in `OPreds`.
+The part that does not involve the forest: the fuel encoding
+(`modelFuel ℓ μ := Measure.rep ℓ ((1 + ▽) * μ)`), the predicates `oblAssigned` (half of the
+ghost fraction; the other quarters are the children shares `oblShare`), `oblDischarged`,
+`oblFuel`, `oblInv` (an `OSat.oinv` at a quarter), `witCred`, `witLayer`, and the
+witness-induction package `witFuels` with `collectFuels`, with their pure and ghost rules (fuel
+arithmetic, invariant allocation and access, `witFuels_add/decr`). The forest-dependent
+predicates (`parKids`, `thDone`) and the model-update rules are in `OPreds`.
 These are the implementations behind the sealed interface `Lantana.ProgramLogic.OblForest`.
 -/
 
@@ -32,8 +32,7 @@ open scoped Lantana.Measure
 
 /-! ## The fuel encoding -/
 
-/-- The model fuel of a user fuel `μ` at layer `ℓ`: each unit carries an extra `▽` (Rocq
-`measure_rep ℓ ((1 ⊕ ▽) × μ)`). -/
+/-- The model fuel of a user fuel `μ` at layer `ℓ`: each unit carries an extra `▽`. -/
 def modelFuel (ℓ : Layer) (μ : Measure) : Fuel := Measure.rep ℓ ((1 + ▽) * μ)
 
 theorem modelFuel_add (ℓ : Layer) (μ₁ μ₂ : Measure) :
@@ -77,7 +76,7 @@ namespace OPreds
 
 variable {GF : BundledGFunctors} [OSatGS GF]
 
-/-! ## Definitions (Rocq `opreds.v` §14.1) -/
+/-! ## Definitions -/
 
 /-- A fraction `q` of the assignment of `k`, as the user sees it: half of the ghost fraction
 (the two other quarters are the shares of the children predicates). -/
@@ -112,17 +111,17 @@ def witLayer [OWitGS GF] (k : OblId) (ℓ : Layer) : IProp GF :=
   iprop((∃ μ : Measure, witBoundVal k (fairMeasureUb (Measure.rep ℓ μ))) ∗
     ∃ μ : Measure, OSat.bound k (Measure.rep ℓ μ))
 
-/-- Fuels of other obligations scaled by `α` (Rocq `collect_fuels`). -/
+/-- Fuels of other obligations scaled by `α`. -/
 def collectFuels (α : Fuel) (F : OblMap (Layer × Measure)) : IProp GF :=
   iprop([∗map] s ↦ lm ∈ F, oblFuelVal s (modelFuel lm.1 lm.2 ×ⱼ α))
 
-/-- The witness-induction package (Rocq `wit_fuels`). -/
+/-- The witness-induction package. -/
 def witFuels [OWitGS GF] (k : OblId) (ℓ : Layer) (α : Fuel) (F : OblMap (Layer × Measure)) :
     IProp GF :=
   iprop(∃ μ : Measure, ⌜α ≤ fairMeasureUb (Measure.rep ℓ μ)⌝ ∗ witBoundVal k α ∗
     collectFuels α F ∗ ∃ μ : Measure, OSat.bound k (Measure.rep ℓ μ))
 
-/-- The content of a user obligation invariant (Rocq `oblP_variant`). -/
+/-- The content of a user obligation invariant. -/
 def oblVariant (k : OblId) (P R : IProp GF) : IProp GF :=
   iprop((oblAssigned k (Qp.half 1) ∗ P) ∨ (oblDischarged k ∗ R))
 
@@ -200,7 +199,7 @@ instance witFuels_empty_persistent [OWitGS GF] (k : OblId) (ℓ : Layer) (α : F
     Persistent (witFuels (GF := GF) k ℓ α ∅) := by
   unfold witFuels; infer_instance
 
-/-- `oblAssigned k` is fractional (Rocq `oblP_assigned_fractional`). -/
+/-- `oblAssigned k` is fractional. -/
 instance oblAssigned_fractional (k : OblId) : Fractional (oblAssigned (GF := GF) k) where
   fractional p q := by
     unfold oblAssigned
@@ -221,7 +220,7 @@ instance oblAssigned_asFractional (k : OblId) (q : Qp) {ioΦ ioq : InOut} :
   as_fractional := .rfl
   as_fractional_fractional := oblAssigned_fractional k
 
-/-! ## Pure and ghost rules (Rocq `opreds.v` §14.2) -/
+/-! ## Pure and ghost rules -/
 
 theorem oblAssigned_discharged_false (k : OblId) (q : Qp) :
     oblAssigned (GF := GF) k q ⊢ oblDischarged k -∗ False := by
@@ -367,8 +366,8 @@ theorem witFuels_layer [OWitGS GF] (k : OblId) (ℓ : Layer) (α : Fuel)
   · iexists μ'
     iexact Hβ
 
-/-- Add the fuel of an obligation at a higher layer to the package (Rocq `wit_fuels_add`); an
-earlier entry for `f` is dropped. -/
+/-- Add the fuel of an obligation at a higher layer to the package; an earlier entry for `f` is
+dropped. -/
 theorem witFuels_add [OWitGS GF] (k : OblId) {ℓ₁ ℓ₂ : Layer} (α : Fuel)
     (F : OblMap (Layer × Measure))
     (f : OblId) (μ : Measure) (h : ℓ₁ < ℓ₂) :
@@ -386,7 +385,7 @@ theorem witFuels_add [OWitGS GF] (k : OblId) {ℓ₁ ℓ₂ : Layer} (α : Fuel)
   iframe Hb Hβ HF
 
 /-- Spending one credit strictly lowers the bound and releases one copy of every collected
-fuel (Rocq `wit_fuels_decr`). -/
+fuel. -/
 theorem witFuels_decr [OWitGS GF] (k : OblId) (ℓ : Layer) (α : Fuel)
     (F : OblMap (Layer × Measure)) :
     witFuels (GF := GF) k ℓ α F ⊢ witCred k 1 ==∗

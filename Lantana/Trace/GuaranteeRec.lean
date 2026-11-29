@@ -9,10 +9,9 @@ public import Lantana.Trace.TrSpecFixpoint
 
 /-! # Guarantees of fixpoints and recursive structures
 
-Rocq `lantana/trace/guarantee_rec.v`: guarantees of the fixpoints of trace specifications
-(`guar_nu_coind`, `guar_nu_canon`, `guar_mu_rank`, `guar_mu_fold`), and two structures defined
-by guarded recursion (Iris-Lean's `fixpoint`) through the temporal formulas, whose readings
-are greatest fixpoints:
+Guarantees of the fixpoints of trace specifications (`guar_nu_coind`, `guar_nu_canon`,
+`guar_mu_rank`, `guar_mu_fold`), and two structures defined by guarded recursion (Iris-Lean's
+`fixpoint`) through the temporal formulas, whose readings are greatest fixpoints:
 
 * `nest N Q G`, invariants nested forever: an `alwaysIGuar` whose content is `Q` and the
   structure itself, read as `G ∧ ν X. □ (G ∧ X)`. The guarantee of its content is a closed
@@ -74,7 +73,7 @@ end Fixpoints
 section Nest
 variable {E : CoPset} {N : Namespace} {Q : IProp GF} {G : TrSpec Expr State GF}
 
-/-- The body of the reading of a nested invariant (Rocq `F_nest`). -/
+/-- The body of the reading of a nested invariant. -/
 def nestBody (G X : TrSpec Expr State GF) : TrSpec Expr State GF := □ₛ (G ∧ₛ X)
 
 instance nestBody_mono (G : TrSpec Expr State GF) : TrSpec.Mono (nestBody G) := by
@@ -189,7 +188,7 @@ end Nest
 section Renew
 variable {E : CoPset} {N : Namespace} {k : OblId} {Q : IProp GF} {G : TrSpec Expr State GF}
 
-/-- The body of the reading of a self-renewing commitment (Rocq `F_renew`). -/
+/-- The body of the reading of a self-renewing commitment. -/
 def renewBody (G X : TrSpec Expr State GF) : TrSpec Expr State GF := ◇ₛ (G ∧ₛ X)
 
 instance renewBody_mono (G : TrSpec Expr State GF) : TrSpec.Mono (renewBody G) := by

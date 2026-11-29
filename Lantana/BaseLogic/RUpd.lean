@@ -17,15 +17,13 @@ public import Iris.Instances.IProp
 /-! # Relational updates `|==>r P`
 
 The later-elimination update of "Later Credits" (Spies et al., ICFP 2022), generalised from
-natural numbers to any type `X` of credit supplies with a well-founded relation (Rocq:
-`lantana/base_logic/relational_updates.v`). Iris-Lean's `le_upd` (`|==£>`,
-`Iris.Instances.Lib.LaterCredits`) is the template; unlike it, `rupdPre` has no `▷^[n] False`
-escape disjunct: Lantana eliminates relational updates through satisfiability, and the fancy
-update makes `◇` explicit instead.
+natural numbers to any type `X` of credit supplies with a well-founded relation. Iris-Lean's
+`le_upd` (`|==£>`, `Iris.Instances.Lib.LaterCredits`) is the template; unlike it, `rupdPre` has
+no `▷^[n] False` escape disjunct: Lantana eliminates relational updates through satisfiability,
+and the fancy update makes `◇` explicit instead.
 
 `|==>r P` is a Banach fixpoint per `P`, as `le_upd` is. The credit type is an `outParam` of
-`RUpdG`, so that `|==>r P` finds it from the ghost state in scope, as Rocq's type class search
-does.
+`RUpdG`, so that `|==>r P` finds it from the ghost state in scope.
 -/
 
 @[expose] public noncomputable section
@@ -39,9 +37,9 @@ universe u v
 /-- A relational update structure on `IProp GF`: `pred x` says "the total credit supply is
 `x`", and the supply decreases along the well-founded relation `rel`. -/
 class RUpdG (GF : BundledGFunctors.{u}) (X : outParam (Type v)) where
-  /-- The total credit supply is `x` (Rocq: `rupd_pred`). -/
+  /-- The total credit supply is `x`. -/
   pred : X → IProp GF
-  /-- The supply decreases along `rel` (Rocq: `rupd_rel`). -/
+  /-- The supply decreases along `rel`. -/
   rel : X → X → Prop
   rel_wf : WellFounded rel
 

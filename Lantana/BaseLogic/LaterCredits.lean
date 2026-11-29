@@ -18,9 +18,9 @@ public import Iris.Algebra.OrdinalCamera
 
 /-! # Transfinite later credits `£ₒ α`
 
-A generic theory of credits for relational updates (Rocq: `lantana/base_logic/later_credits.v`,
-after the artifact of "Later Credits", Spies et al. 2022), the allocation modality `alc`, and the
-instance with ordinals (camera operation the natural sum `+ₕ`).
+A generic theory of credits for relational updates (after the artifact of "Later Credits", Spies
+et al. 2022), the allocation modality `alc`, and the instance with ordinals (camera operation
+the natural sum `+ₕ`).
 
 The credits of a discrete camera `A` with a well-founded relation `rel` (`CreditCamera A`) live
 in an authoritative camera `Auth A` in a ghost slot (`CreditGpreS`, `CreditGS`): `●£ₒ a` is the
@@ -130,19 +130,19 @@ class CreditGS (GF : BundledGFunctors.{u}) (A : outParam (Type v)) [UCMRA A]
 
 section Defs
 
-/-- The total supply of credits is `a` (Rocq: `rupdA`). -/
+/-- The total supply of credits is `a`. -/
 def supply {GF : BundledGFunctors.{u}} {A : Type v} {_ : UCMRA A} [G : CreditGS GF A] (a : A) :
     IProp GF :=
   iOwn (E := G.elem) G.name (● a)
 
-/-- The credits `a` (Rocq: `rupdF`). -/
+/-- The credits `a`. -/
 def credit {GF : BundledGFunctors.{u}} {A : Type v} {_ : UCMRA A} [G : CreditGS GF A] (a : A) :
     IProp GF :=
   iOwn (E := G.elem) G.name (◯ a)
 
-/-- Credits (Rocq: `£ a`). -/
+/-- Credits. -/
 scoped notation:max "£ₒ " a:40 => credit a
-/-- The total supply of credits (Rocq: `●£ a`). -/
+/-- The total supply of credits. -/
 scoped notation:max "●£ₒ " a:40 => supply a
 
 /-- The relational update of the credits: the predicate is the supply. -/
@@ -413,12 +413,11 @@ theorem ordinal_op_eq (a b : Ordinal.{u}) : Op.op a b = a +ₕ b := rfl
 
 theorem ordinal_unit_eq : (UORA.unit : Ordinal.{u}) = 0 := rfl
 
-/-- Transfinite later credits: the credit ghost state over `Ordinal.{1}` (Rocq: `tlcGS`). -/
+/-- Transfinite later credits: the credit ghost state over `Ordinal.{1}`. -/
 abbrev TlcGS (GF : BundledGFunctors.{u}) := CreditGS GF Ordinal.{1}
-/-- Rocq: `tlcGpreS`. -/
 abbrev TlcGpreS (GF : BundledGFunctors.{u}) := CreditGpreS GF Ordinal.{1}
 
-/-- `n` credits, for a natural number `n` (Rocq: `£n n`). -/
+/-- `n` credits, for a natural number `n`. -/
 scoped notation:max "£ₙ " n:40 => £ₒ (Ordinals.Ordinal.ofNat n)
 
 variable {GF : BundledGFunctors.{u}} [TlcGS GF]

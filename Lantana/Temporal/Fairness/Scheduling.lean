@@ -13,8 +13,7 @@ Fair scheduling is one more action, `Sched.action i`, enabled where the thread i
 granted at its trace step; `Sched.strongFair i` is its strong fairness and `Sched.assumption i`
 its strong recipe.  `fairScheduling := ∀ₜ i, Sched.strongFair i` is the hypothesis of the
 adequacy theorems and names no scheduled thread.  Under a schedule, the fairness counters of the
-run are `schedCounters`.  The Rocq counterpart is `fair_scheduling.v`.
-See `docs/temporal.md`.
+run are `schedCounters`.  See `docs/temporal.md`.
 -/
 
 @[expose] public section

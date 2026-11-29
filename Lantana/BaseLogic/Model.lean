@@ -21,8 +21,7 @@ public import Lantana.BaseLogic.Model.OFair
 
 /-! # The obligation model
 
-The model of obligations (Rocq `lantana/base_logic/`, files `obligation.v` to `opreds.v`). Its
-pure part: obligations and witnesses with their steps and relations
+The model of obligations. Its pure part: obligations and witnesses with their steps and relations
 (`Obligation`, `Witness`), the round relations and the choice of witnesses (`ModelRel`), the
 pure forest invariant `ForestWf` with its shape-change lemmas (`Forest`), and the fairness
 witnesses with their steps (`FairWitness`). Its ghost state: the

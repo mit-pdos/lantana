@@ -15,7 +15,7 @@ rules of `Lantana.ProgramLogic.OblForest`: creation, moves and discharge of obli
 of witnesses, the rank of a forest (`kids_rank_mupd`), the allocation of a fairness witness
 (`fair_alloc_mupd`), and the two rounds of a step (`mprog_step_kids`, `mprog_step_crashed`,
 `mphys_step_kids`).
-See `docs/model.md`, §2, §3, §5 and §6. Rocq: `lantana/base_logic/opreds.v`. -/
+See `docs/model.md`, §2, §3, §5 and §6. -/
 
 @[expose] public noncomputable section
 

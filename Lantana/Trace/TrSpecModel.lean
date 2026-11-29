@@ -9,17 +9,16 @@ public import Lantana.Trace.Adequacy.Temporal
 
 /-! # The model of trace specifications
 
-Rocq `lantana/trace/trspec_model.v`: under the ghost-state assumptions of the adequacy theorem
-(`TemporalGpreS`), what is valid in the logic holds on the trace (`TrSpec.valid_ext`). Hence
-in-logic entailment `⊑ₛ` is sound for the trace readings of complete specifications
-(`TrSpec.le_sound`) and not complete for them (`TrSpec.always_elim_not_le`), and a guarded
-fixpoint body has no fold (`TrSpec.mu_unfold_right_guarded`).
+Under the ghost-state assumptions of the adequacy theorem (`TemporalGpreS`), what is valid in
+the logic holds on the trace (`TrSpec.valid_ext`). Hence in-logic entailment `⊑ₛ` is sound for
+the trace readings of complete specifications (`TrSpec.le_sound`) and not complete for them
+(`TrSpec.always_elim_not_le`), and a guarded fixpoint body has no fold
+(`TrSpec.mu_unfold_right_guarded`).
 
-**The instances.** Rocq allocates the ghost state under the satisfiability of `|==>` and
-extracts the instances with the existential property. Here the instance records
-(`ModelGS Idx GF`, `TemporalGS Expr State GF`) live in `Type 4` (their `ElemG` fields hold maps
-on `IProp GF`), while the existential property `SIdxLarge SI X` holds for `X : Type ≤ 3` only
-(`SI = Ordinal.{3} : Type 4`). So, as in adequacy, the allocation exposes the ghost
+**The instances.** The instance records (`ModelGS Idx GF`, `TemporalGS Expr State GF`) live in
+`Type 4` (their `ElemG` fields hold maps on `IProp GF`), while the existential property
+`SIdxLarge SI X` holds for `X : Type ≤ 3` only (`SI = Ordinal.{3} : Type 4`). So, as in
+adequacy, the allocation exposes the ghost
 *names* (`adequacy_alloc_names`), the names are extracted (`iPropSat.sat_alloc`), and the
 instances are rebuilt from the world's cameras and the names (`ModelGS.ofNames`,
 `TemporalGS.ofNames`). Only world satisfaction and the credit supply are used.

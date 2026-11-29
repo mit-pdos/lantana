@@ -23,7 +23,7 @@ The sealed interface of the obligation model: the predicates (`Par.kids`, `Th.ac
 updates `|=[n]=>m P` and `|={E₁,E₂}=>m P`, the rounds of a step `mprog` and `mphys`, and their
 rules, proved from the model's lemmas through private unfoldings; the last sections give what
 adequacy reads of it.
-See `docs/model.md`, §7. Rocq: `lantana/program_logic/obl_forest.v`. -/
+See `docs/model.md`, §7. -/
 
 @[expose] public noncomputable section
 

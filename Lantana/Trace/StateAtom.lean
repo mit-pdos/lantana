@@ -11,11 +11,11 @@ public import Lantana.ProgramLogic.Configuration
 The state atom of Lantana's trace properties: a predicate on the current state and thread pool,
 and its rules; the connectives and the LTL rules are generic (`Lantana.Temporal`).
 
-Trace properties (`TrProp`, Rocq `trProp`), their connectives and notations are generic, over
-any configuration type (`Lantana.Temporal.Trace`), and so are the rules of `R ⊆ S` (Rocq
-`trace_prop_rules.v`) for the connectives, LTL and the fixpoints
-(`Lantana.Temporal.TracePropRules`). Lantana's traces are `Trace (Cfg Expr State)`, and this
-module adds the language's atom (`TrProp.state`) and its rules.
+Trace properties (`TrProp`), their connectives and notations are generic, over any
+configuration type (`Lantana.Temporal.Trace`), and so are the rules of `R ⊆ S` for the
+connectives, LTL and the fixpoints (`Lantana.Temporal.TracePropRules`). Lantana's traces are
+`Trace (Cfg Expr State)`, and this module adds the language's atom (`TrProp.state`) and its
+rules.
 -/
 
 @[expose] public section

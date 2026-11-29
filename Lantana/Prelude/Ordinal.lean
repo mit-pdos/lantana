@@ -10,18 +10,16 @@ public import Ordinals.Ordinal.WellFounded
 
 /-! # Ordinals: layers, fuel and the fair-scheduler bound
 
-Lantana-Rocq uses two copies of the snu-sf ordinal library to avoid a universe inconsistency
-(`lantana/algebra/layer.v`): the layers live one universe below the fuel ordinals. The ordinals
-of the `Ordinals` package are universe-polymorphic, so one library serves both:
+The layers live one universe below the fuel ordinals. The ordinals of the `Ordinals` package
+are universe-polymorphic, so one library serves both:
 
 * `Layer := Ordinal.{0}` (`: Type 1`), the layers of obligations;
 * `Fuel := Ordinal.{1}` (`: Type 2`), fuel, witness credits, later credits and ranks;
 * the well-founded relations embedded in measures are on types in `Type 0`.
 
-This file also proves the small ordinal facts of `ordinal_facts.v` and `ordinal_copy_facts.v`
-used by measures and the model (for every universe, so for both copies at once), and defines
-`fairMeasureUb` (Rocq `fair_measure_ub`), the inflationary function `η` used by `▽`
-(a concrete function, no class).
+This file also proves the small ordinal facts used by measures and the model (for every
+universe), and defines `fairMeasureUb`, the inflationary function `η` used by `▽` (a concrete
+function, no class).
 -/
 
 @[expose] public section
@@ -101,10 +99,10 @@ namespace Lantana
 
 open Ordinals Ordinal
 
-/-- The layers of obligations (Rocq `layer`, the copy `ord.t`). -/
+/-- The layers of obligations. -/
 abbrev Layer := Ordinal.{0}
 
-/-- Fuel, credits and ranks (Rocq `Ord.t`). -/
+/-- Fuel, credits and ranks. -/
 abbrev Fuel := Ordinal.{1}
 
 /-! ## The fair-scheduler bound -/
