@@ -32,6 +32,7 @@ public import LantanaTest.OwnedActions
 public import LantanaTest.Registry
 public import LantanaTest.Temporal
 public import LantanaTest.TemporalFormula
+public import LantanaTest.ToyMach
 public import LantanaTest.TrSpec
 public import LantanaTest.TrSpecModel
 public import LantanaTest.WeakestPre
