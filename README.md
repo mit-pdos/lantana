@@ -9,11 +9,10 @@ the paper.
 - Lean `v4.34.1`; depends on the `Iris/` package of
   [dongjaelee1/iris-lean](https://github.com/dongjaelee1/iris-lean), branch `transfinite`
   (step index `Iris.SI := Ordinal.{3}`), and through it on its `Ordinals` package.
-- Reference: the Rocq development of Lantana,
+- Lantana-Lean began as a reimplementation of the Rocq development of Lantana,
   [dongjaelee1/liveness](https://github.com/dongjaelee1/liveness) (branch `main`, commit
-  `08838e2`). This is a reimplementation, not a line-by-line port: definitions, rules and
-  theorem statements follow Rocq, the implementation is redesigned for Lean (see *Design*
-  below).
+  `08838e2`), and has diverged from it: the two share the logic of the paper, not their
+  statements. [`docs/rocq.md`](docs/rocq.md) says what is shared and what differs.
 - The development is free of `sorry`, `admit` and `axiom`; its theorems depend only on
   `propext`, `Classical.choice` and `Quot.sound`.
 
@@ -23,11 +22,10 @@ the paper.
 lake build --wfail    # the library, warnings (incl. the Iris-Lean linters) as errors
 lake test             # LantanaTest: unit tests, closed-world instances, axiom checks
 scripts/audit.sh      # no sorry / admit / axiom / native_decide in Lantana/ and LantanaTest/
-scripts/check-imports.sh  # layering: Std, Init < Prelude < Temporal < Algebra < BaseLogic
+scripts/check-imports.sh  # layering: Init < Prelude < Temporal < Algebra < BaseLogic
                           #   < ProgramLogic < Trace < HeapLang < Examples; no module imports
                           #   a later layer
 scripts/naming/lint.sh    # naming conventions (docs/naming.md), after lake build and lake test
-scripts/rocq-table.sh     # regenerate docs/rocq-correspondence.md (see below)
 scripts/profile.py        # build-time profile per layer, module and declaration (docs/performance.md)
 ```
 
@@ -90,16 +88,16 @@ forks a thread that sets a flag and waits for the flag.
 
 ## Layout
 
-| Directory | Contents | Rocq |
-|---|---|---|
-| `Lantana/Prelude` | thread and obligation ids, `Parent`; layers and fuel (ordinals) | `prelude/` |
-| `Lantana/Temporal` | traces of a configuration type, trace properties with LTL and their rules, thread systems (`ThreadSystem.lean`) and their behaviors, the attempt–grant theory of fairness (`Fairness/`; `Fairness.FairnessAssumption` is the notion a language instance declares), fair scheduling as the strong fairness of each thread's scheduling action with the fairness counters (`Fairness/Scheduling.lean`) and the fair-labelling theorem (`Fairness/FairLabel.lean`); see `docs/temporal.md`; language-independent, Iris-free | the trace part of `program_logic/language.v`, `trace/trace_prop*.v` and `trace/fair_scheduling.v` |
-| `Lantana/Algebra` | measures `Measure.rep`, ordered commutative monoids, the bank and bounded-credit cameras, `AuthMra` | `algebra/` |
-| `Lantana/BaseLogic` | relational update `|==>r`, ordinal later credits `£ₒ α`, the fancy update, satisfiability, invariants; the obligation model (`Model/`: `osat`, `owit`, `oforest`, the model history, `modelInterp`, the model update `mupd` as a least fixpoint, `mprog`/`mphys`, the user predicates) | `base_logic/` |
-| `Lantana/ProgramLogic` | languages with thread pools, configurations and thread steps, the crashed threads a language declares (`Crash`), Lantana's language as a thread system (`ThreadSystem`) and fair scheduling of Lantana's threads (`Configuration.lean`), the history, the temporal registry, the sealed obligation-forest interface (`OblForest.lean`) and its derived rules, `lWP` (a least fixpoint) with its rules and lifting lemmas | `program_logic/` |
-| `Lantana/Trace` | the state atom of trace properties (`StateAtom.lean`), step-indexed trace predicates, trace specifications `TrSpec`, guarantees `⊨ₜ` and their inference, the temporal formulas `alwaysI`/`untilI`/`finallyI`, the adequacy theorems | `trace/` |
-| `Lantana/HeapLang` | HeapLang with labels and `chooseNat` (forked from Iris-Lean's), its laws, temporal laws and tactics (`lwp_pure`, `lwp_step`, `lwp_pures`, `lwp_bind`) | `lantana_heap_lang/` |
-| `Lantana/Examples` | the case studies (below), a closed world `ExGF` for end-to-end theorems | `lantana_heap_lang/examples/` |
+| Directory | Contents |
+|---|---|
+| `Lantana/Prelude` | thread and obligation ids, `Parent`; layers and fuel (ordinals) |
+| `Lantana/Temporal` | traces of a configuration type, trace properties with LTL and their rules, thread systems (`ThreadSystem.lean`) and their behaviors, the attempt–grant theory of fairness (`Fairness/`; `Fairness.FairnessAssumption` is the notion a language instance declares), fair scheduling as the strong fairness of each thread's scheduling action with the fairness counters (`Fairness/Scheduling.lean`) and the fair-labelling theorem (`Fairness/FairLabel.lean`); see `docs/temporal.md`; language-independent, Iris-free |
+| `Lantana/Algebra` | measures `Measure.rep`, ordered commutative monoids, the bank and bounded-credit cameras, `AuthMra` |
+| `Lantana/BaseLogic` | relational update `|==>r`, ordinal later credits `£ₒ α`, the fancy update, satisfiability, invariants; the obligation model (`Model/`: `osat`, `owit`, `oforest`, the model history, `modelInterp`, the model update `mupd` as a least fixpoint, `mprog`/`mphys`, the user predicates) |
+| `Lantana/ProgramLogic` | languages with thread pools, configurations and thread steps, the crashed threads a language declares (`Crash`), Lantana's language as a thread system (`ThreadSystem`) and fair scheduling of Lantana's threads (`Configuration.lean`), the history, the temporal registry, the sealed obligation-forest interface (`OblForest.lean`) and its derived rules, `lWP` (a least fixpoint) with its rules and lifting lemmas |
+| `Lantana/Trace` | the state atom of trace properties (`StateAtom.lean`), step-indexed trace predicates, trace specifications `TrSpec`, guarantees `⊨ₜ` and their inference, the temporal formulas `alwaysI`/`untilI`/`finallyI`, the adequacy theorems |
+| `Lantana/HeapLang` | HeapLang with labels and `chooseNat` (forked from Iris-Lean's), its laws, temporal laws and tactics (`lwp_pure`, `lwp_step`, `lwp_pures`, `lwp_bind`) |
+| `Lantana/Examples` | the case studies (below), a closed world `ExGF` for end-to-end theorems |
 
 ## Case studies (`Lantana/Examples`)
 
@@ -124,82 +122,26 @@ All are proved; the clients have end-to-end corollaries through the adequacy the
 `Lib`, `GhostMapP`, `LockLevel` and `World` (the closed world `ExFairGF Idx`, with `ExGF` at
 no fairness assumption) are shared infrastructure.
 
-## Correspondence with Rocq
-
-Lean declarations carry `@[lantana_alias rocqName]`, which also creates a deprecated alias
-`RocqLantana.rocqName` (search for a Rocq name with `#check RocqLantana.rocqName`); Rocq
-declarations deliberately not ported are recorded with `#lantana_ignore rocqName "reason"`
-(`Lantana/Std/Porting.lean`). Example files prefix their aliases with the Rocq file name when
-Rocq reuses short names across files.
-
-The correspondence refers to the Rocq development at commit `08838e2`. Lantana-Lean diverges
-from it from the temporal layer (`Lantana/Temporal`) on: material with no Rocq counterpart
-carries no alias, and only ported declarations are annotated. The generated table
-[`docs/rocq-correspondence.md`](docs/rocq-correspondence.md) lists every alias (Rocq name, Lean
-declaration, Lean file) and every ignored Rocq name with its reason, grouped by Lean module, with
-summary counts. Regenerate it with `scripts/rocq-table.sh ""` (`scripts/RocqTable.lean` walks the
-environment of `import Lantana`); given a checkout of the Rocq development as its argument, the
-script instead groups the tables by Rocq file and adds a coverage report, the Rocq declarations
-that are neither aliased nor ignored, which is no longer maintained.
-
 ## Naming
 
-- Rocq's `oblP_*`, `witP_*`, `thP_*` and `parP_*` are `Obl.*`, `Wit.*`, `Th.*` and `Par.*`
-  (`oblP_fuel` is `Obl.fuel`); `thP_kids i K` and `oblP_kids k K` are the notations `thKids i K`
-  and `oblKids k K`.
-- Names follow Iris-Lean's conventions (Mathlib's), not Rocq's: `docs/naming.md` states them and
-  `scripts/naming/lint.sh` checks them.  Definitions are lowerCamelCase, and types and
-  Prop-valued definitions UpperCamelCase (`untilI_done` is `untilIDone`, `obl_step` is
-  `Model.Obligation.Step`); lemmas are snake_case over the Lean names (`guar_untilI_done` is
-  `guar_untilIDone`, `reg_check` stays `reg_check`).
-- Rocq's `trSpec_*`, `trI_*` and `tr_*` are in the namespaces `TrSpec`, `TrIProp` and `TrProp`
-  (`trSpec_always` is `TrSpec.always`, `tr_exist` is `TrProp.exists`).
-- A case study's names are in `Lantana.Examples.<File>`, without Rocq's module prefix
-  (`Flag_set_spec` is `Examples.Flag.set_spec`, `flag_client_adequacy` is
-  `Examples.FlagClient.adequacy`).
-- `docs/rocq-correspondence.md` maps every Rocq name to its Lean name.
-
-## Design (the main departures from Rocq)
-
-- **One language per world**: languages are Iris-Lean's (`Language Expr State Obs Val`, at
-  `Type`), with the evaluation contexts of `lWP` an Iris-Lean `EvContext Expr Ectx`, and the
-  temporal ghost state determines the language; thread ids are list positions and pools are
-  `List Expr`; `lWP` and traces ignore observations, and prophecies are dropped.
-- **Evaluation contexts are declared**: a step of `lWP` quantifies over the contexts `K : Ectx`
-  of the `EvContext` that the language declares, as a Rocq language carries its type of
-  contexts. Every language has one to declare (`Ectx := Unit` for a language without contexts),
-  so the logic does not need an `EctxLanguage`. It does not quantify over every function with
-  `Language.Context K`, the contexts of Iris-Lean's `wp_bind`: `docs/program-logic.md`, §2.1.
-- **The obligation model** keeps Rocq's rules but not its ghost layout: owners are read from the
-  obligation map (no owner ghost state), there is no boolean state flag, the per-thread maps are
-  folded into the forest invariant, and ordinal-valued cells live under per-obligation ghost
-  names (Iris-Lean's ghost maps store `Type`-valued data only). The interface
-  `ProgramLogic/OblForest.lean` seals the model: its predicates are irreducible definitions with
-  unfolding lemmas, and nothing outside the model unfolds them.
-- **Fixed concrete choices**: the fair-scheduler bound `η a := ω ×ⱼ a +ₕ ω` and fuel `Ordinal.{1}`
-  instead of classes; fairness counters are an explicit sequence instead of a coinductive
-  predicate, read under a schedule the adequacy proof chooses by the fair-labelling theorem of
-  `Lantana/Temporal/Fairness/FairLabel.lean`; `always` reads a single formula and safety is
-  derived from the generalised single step `run_step`.
-- **Allocation exposes ghost names**: the ghost-state classes are too large for the existential
-  property of the step index, so allocation lemmas return records of names from which the
-  instances are rebuilt (used by both adequacy theorems).
-- **Guarantee inference** is split into inference (`GuarOf`, an output parameter) and checking
-  (`IntoGuar`) by instance search; existentials are ghost or trace-visible by their type.
+Names follow Iris-Lean's conventions (Mathlib's): `docs/naming.md` states them and
+`scripts/naming/lint.sh` checks them.  Definitions are lowerCamelCase, types and Prop-valued
+definitions UpperCamelCase, and lemmas snake_case over the names of the definitions.  The
+assertion families of the logic have short namespaces: `Obl.*`, `Wit.*`, `Th.*`, `Par.*` and
+`Fair.*`; a case study's names are in `Lantana.Examples.<File>`.
 
 ## Documents
 
 All documents live in `docs/`:
 
 - [`docs/paper-correspondence.md`](docs/paper-correspondence.md): the Lean name of each item of
-  the paper, after the Rocq development's `PAPER.md`.
-- [`docs/rocq-correspondence.md`](docs/rocq-correspondence.md): the generated Rocq↔Lean table
-  (above).
+  the paper.
+- [`docs/rocq.md`](docs/rocq.md): the relation to the Rocq development: what is shared, what
+  only Lean has, and where the shared parts differ.
 - [`docs/temporal.md`](docs/temporal.md): the temporal layer, traces and trace properties,
   thread systems, and the structure of the attempt–grant theory of fairness.
 - [`docs/model.md`](docs/model.md): the obligation model behind the sealed interface: the
-  forest and its invariant, the node of a thread, the model update and the rounds of a step,
-  and the differences with the Rocq development.
+  forest and its invariant, the node of a thread, the model update and the rounds of a step.
 - [`docs/program-logic.md`](docs/program-logic.md): configurations, thread steps and activity,
   `lWP` and its step, the lifting lemmas, HeapLang's laws and the step tactics.
 - [`docs/adequacy.md`](docs/adequacy.md): the registry and the temporal formulas, guarantees
@@ -215,8 +157,7 @@ All documents live in `docs/`:
 - [`docs/iris-lean-proposal.md`](docs/iris-lean-proposal.md): changes to Iris-Lean that would
   remove code Lantana-Lean had to copy or work around.
 - [`docs/naming.md`](docs/naming.md): the naming conventions (Iris-Lean's, which are Mathlib's,
-  and the choices specific to Lantana), the lint that checks them, and the renaming that
-  aligned the library with them.
+  and the choices specific to Lantana), the lint that checks them, and the tools for renaming.
 
 ## Credits
 

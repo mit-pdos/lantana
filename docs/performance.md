@@ -1,8 +1,8 @@
 # Performance of the Lantana-Lean build
 
 Where the build time of Lantana-Lean goes, by layer, module and declaration; how it is measured;
-what has been done about it; and what is left. Measured on 2026-10-16 at commit `f281253` (later
-commits change only documentation, scripts and Rocq-name records).
+what has been done about it; and what is left. Measured on 2026-10-16 at commit `f281253`; the
+numbers are of that commit.
 
 | Measure | Value |
 |---|--:|
@@ -157,11 +157,13 @@ The module `HeapLang.Syntax` went from 15.6 s to 5.9 s. The fixes:
 - `cases` on equations instead of `simp_all` over 27 × 27 constructor pairs;
 - `simp at h ⊢` instead of `simp_all` when the context holds large specification hypotheses.
 
-**Asynchronous proofs (commit `f281253`).** The attribute `@[lantana_alias]` read the declaration
-with `Environment.find?`, which waits for the complete constant. So each aliased theorem's command
-waited for its own proof, and the proofs of a module were elaborated one after another. Since
-almost every theorem carries an alias, this serialised nearly all proofs. The attribute now uses
-`findAsync?`, which gives the kind and the signature without waiting. The aliases are unchanged.
+**Asynchronous proofs (commit `f281253`).** At that commit the library recorded the Rocq name of
+each declaration with an attribute `@[lantana_alias]`, a copy of Iris-Lean's `@[rocq_alias]`
+(`docs/rocq.md`, §4).  The attribute read the declaration with `Environment.find?`, which waits
+for the complete constant. So each aliased theorem's command waited for its own proof, and the
+proofs of a module were elaborated one after another. Since almost every theorem carried an
+alias, this serialised nearly all proofs. With `findAsync?`, which gives the kind and the
+signature without waiting, the proofs run in parallel.
 
 | Measure | Before (s) | After (s) |
 |---|--:|--:|

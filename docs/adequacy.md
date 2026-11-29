@@ -18,7 +18,7 @@ schedules and fairness counters in `docs/temporal.md`.
 | `Trace/Adequacy/Alloc.lean` | the ghost state that adequacy allocates (§5.2) |
 | `Trace/Adequacy/RunStep.lean` | one step of the run, `run_step` (§5.3) |
 | `Trace/Adequacy/Step.lean` | the witnesses of a step, the measures, active owners (§5.4) |
-| `LantanaTest/Crash/` | a language whose threads crash, verified end to end (§7) |
+| `LantanaTest/Crash/` | a language whose threads crash, verified end to end (§6) |
 
 ## 1. The registry and the temporal formulas
 
@@ -346,24 +346,7 @@ the reading into the trace property `safetyIris j Φ` (`safetyIrisTrI_trProp`).
 the interpretation of the temporal layer, initialized from the empty registry of the allocation
 (`regStateWith_init`).
 
-## 6. Differences with the Rocq development
-
-- Traces carry no thread label: the adequacy proof chooses the schedule, and the fairness
-  counters are an explicit sequence read under it.  So `Cfg.NotStuck` is about every thread of
-  the pool, where Rocq's `not_stuck` is about the scheduled thread, and safety holds for every
-  thread of the pool, which is stronger.
-- `run_step` also gives the pure facts of the step that safety needs, so safety is a Löb
-  induction over it, not a second copy of the simulation.
-- `safetyIrisTrI` uses the one-formula `TrIProp.always`: Rocq's second formula is only used with
-  `True`.
-- The postconditions are a function of the thread id.  Where Rocq requires the postcondition of
-  `j` to be given (`Ψs !! j = Some Q`), `lwp_adequacy_safety` takes `j < tp.length`; a thread
-  forked later gets `forkPost`, about which nothing is assumed.
-- Allocation returns ghost names, from which the instances are rebuilt (§5.2).
-- `untilIGuar_discharge_lc` gives the left formula `P` back with `Q`.  Rocq's
-  `untilI_guar_discharge_lc` gives only `Q`, and the `P` that the until held is lost.
-
-## 7. The crash test
+## 6. The crash test
 
 `LantanaTest/Crash/` verifies end to end a small language whose threads crash (the idea is in
 `docs/activity.md`, §3).

@@ -5,9 +5,7 @@ Mathlib's.  This note records them as they apply here (§1), the choices specifi
 the accepted exceptions (§3), the lint that checks them (§4), and the tools for renaming
 declarations (§5).
 
-Rocq names do not constrain Lean names.  The correspondence with the Rocq development is kept
-by `@[lantana_alias rocqName]` (`docs/rocq-correspondence.md`), which records the Rocq name
-whatever the Lean one is.
+The names of the Rocq development do not constrain Lean names (`docs/rocq.md`, §3.5).
 
 ## 1. The rules
 
@@ -163,8 +161,8 @@ Instance names follow the instance of Iris-Lean they correspond to:
 
 `scripts/naming/lint.sh` checks §1–§3 on the built library and test suite: run it after
 `lake build` and `lake test`; exit code 1 on a violation.
-- It dumps every declaration with `scripts/naming/Dump.lean`: its kind, its module, its Rocq
-  alias, whether its type ends in `Prop` or `Type`, and a hash of its statement.
+- It dumps every declaration with `scripts/naming/Dump.lean`: its kind, its module, whether
+  its type ends in `Prop` or `Type`, and a hash of its statement.
 - `scripts/naming/lint.py` then flags:
   - a Prop- or Type-valued definition in lowerCamelCase, or a term-valued one in
     UpperCamelCase;

@@ -68,4 +68,4 @@ roots (`docs/adequacy.md`, §4.1–§4.2).
   gives every initial thread its bill, and its node if it is not crashed (`docs/adequacy.md`,
   §5).
 - **Example.**  `LantanaTest/Crash/` verifies a worker with any number of obligations, a killer
-  that crashes it or gives up, and a reviver, end to end (`docs/adequacy.md`, §7).
+  that crashes it or gives up, and a reviver, end to end (`docs/adequacy.md`, §6).

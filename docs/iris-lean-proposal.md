@@ -85,9 +85,10 @@ ten-line change that made Lantana's build a quarter faster.
   (`Iris/Std/RocqPorting.lean`), which returns the complete `ConstantInfo` and so waits until the
   proof of a theorem has been elaborated. Every aliased theorem's command therefore waits for its
   proof, and the proofs of a module are elaborated one after another instead of in parallel
-  (`Elab.async`). Lantana's `@[lantana_alias]` was a copy of this code. Switching it to
-  `findAsync?` cut a full rebuild of Lantana from 66–67 s to about 49 s (`LEAN_NUM_THREADS=6`,
-  two alternating runs each; `docs/performance.md`), with the same aliases.
+  (`Elab.async`). Lantana had a copy of this attribute for its own Rocq names; switching the
+  copy to `findAsync?` cut a full rebuild of Lantana from 66–67 s to about 49 s
+  (`LEAN_NUM_THREADS=6`, two alternating runs each; `docs/performance.md`), with the same
+  aliases.
 - **Proposal:** read the kind and the signature without waiting for the value:
   ```lean
   if env.contains aliasName then throwError ...
