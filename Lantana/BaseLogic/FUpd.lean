@@ -30,9 +30,11 @@ Lantana never provides an instance of Iris-Lean's `InvGS_gen` (and this file doe
 `Iris.Instances.Lib.FUpd`): two `BIFUpdate (IProp GF)` instances would compete.
 
 The `BIFUpdate` instance brings Iris-Lean's derived fancy-update laws (`Iris.BI.Updates`) and its
-proof-mode instances (`Iris.ProofMode.InstancesUpdates`). The credits are Lantana's `£ₒ α`, not
-Iris-Lean's `£ n`, so there is no `BIFUpdLaterCredits` instance; `lc_fupd_elim_later` and its
-variants are lemmas here.
+proof-mode instances (`Iris.ProofMode.InstancesUpdates`). The `BIFUpdLaterCredits` instance, over
+Iris-Lean's `£ n = £ₙ n` (`Lantana.BaseLogic.LaterCredits`), brings Iris-Lean's
+`lc_fupd_elim_later` and the rules derived from it (`Iris.BI.LaterCredits`). The lemmas of the
+same names in namespace `Lantana` state these rules with `£ₙ n`, and the `_ord` variants with
+`£ₒ`.
 -/
 
 @[expose] public noncomputable section
@@ -285,6 +287,10 @@ theorem lc_fupd_add_laterN {E₁ E₂ : CoPset} {P : IProp GF} (n : Nat) :
     iapply lc_fupd_add_later $$ H1
     inext
     iapply ih $$ Hf HP
+
+/-- A credit `£ 1` eliminates a later at Lantana's fancy update. -/
+instance uPred_bi_fupd_lc : BIFUpdLaterCredits (IProp GF) where
+  lc_fupd_elim_later := Lantana.lc_fupd_elim_later
 
 end LaterCredits
 
