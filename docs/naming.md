@@ -63,7 +63,7 @@ Theorem names:
     `Obl.fuels_add` and `Obl.fuels_subset` are in `Lantana.Obl`, next to `Obl.fuels`.  The flat
     spelling `oblFuels_add` is not used, and a namespace is not mirrored inside another
     (`HeapLang.Obl` would shadow `Obl` in `HeapLang`).  A general fact about a type goes to the
-    lowest layer that has the type (`Oids.erase_eq_diff` in `Lantana.Prelude`).
+    lowest layer that has the type (`OblIds.erase_eq_diff` in `Lantana.Prelude`).
   - One fact has one name: a lemma is not restated under another name, in another layer or with
     other implicit arguments.
   - A namespace is not repeated in its names: `Examples.FlagClient.adequacy`, not
@@ -126,6 +126,10 @@ Instance names follow the instance of Iris-Lean they correspond to:
     `Obl.discharge_inv`, …), `Par.*` (`Par.below`, `Par.le`), `Wit.*` (`Wit.creds`) and `Th.*`
     (`Th.carriers`, `Th.alloc_threads`).  The model has its own flat definitions under
     `Model.OPreds` (`parBelow`, `witCred`), which the families wrap.
+  - Where a name is made of several words, an obligation is `Obl` and a witness is `Wit`: the
+    families above, `Fair.wit`, and the types of ids, `OblId`, `OblIds`, `OblMap` and
+    `FairWitId`, `FairWitIds`, `FairWitMap`, beside `ThreadId` and `ThreadMap`.  A plural is
+    not abbreviated (`Fair.witnesses`, `Wit.layers`).
 - **Ghost-state classes:** `…G` for a bundle of `inG`s (`MonoListPG`, `HandoffG`), `…GS` with
   its ghost names (`InvHeapGS`), and `…GpreS` before allocation (`InvHeapGpreS`).
 - **Namespace constants** are `fooN`, from their label (Iris-Lean's `ticketLockN`):

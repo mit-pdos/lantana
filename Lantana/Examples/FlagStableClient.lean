@@ -52,9 +52,9 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Fair
 
 /-- The writer sets the flag, discharging its obligation `k`, and returns. -/
 @[lantana_alias flag_stable_client.writer_spec]
-theorem writer_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : Oid),
+theorem writer_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : OblId),
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&writer) #()) ∗ thActive i ∗ thKids i {k, kl} ∗
-          thCarriers i {k, kl} ∗ ([∗set] g ∈ ({k, kl} : Oids), Obl.fuel g 0 μ) ∗ ⌜k ≠ kl⌝ ∗
+          thCarriers i {k, kl} ∗ ([∗set] g ∈ ({k, kl} : OblIds), Obl.fuel g 0 μ) ∗ ⌜k ≠ kl⌝ ∗
           oblKids k ∅ ∗ oblKids kl ∅ ∗ flagTk xLoc k ∗
             finallyI writerReturnN kl 1 (exits vUnit @ i) ∗
           isFlag xLoc k 0 }}}
@@ -79,7 +79,7 @@ theorem writer_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : Oid),
   iintro ⟨HT, Hc, HK, HG, -⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
-  have hdiff : ∀ z, z ∈ ({k, kl} : Oids).erase k ↔ z ∈ ({kl} : Oids) := by
+  have hdiff : ∀ z, z ∈ ({k, kl} : OblIds).erase k ↔ z ∈ ({kl} : OblIds) := by
     intro z
     simp
     grind
@@ -106,7 +106,7 @@ theorem writer_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : Oid),
 /-- The reader waits for the flag and returns `1`; its obligation is at layer `1`, above the
 flag's. -/
 @[lantana_alias flag_stable_client.reader_spec]
-theorem reader_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : Oid),
+theorem reader_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : OblId),
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&reader) #()) ∗ thActive i ∗ thKids i {kl} ∗
           thCarriers i {kl} ∗ Obl.fuel kl 1 μ ∗ oblKids kl ∅ ∗
             finallyI writerReturnN kl 1 (exits v1 @ i) ∗
@@ -157,11 +157,11 @@ theorem reader_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : Oid),
 /-- The commitments of the writer (thread `0`) and the reader (thread `1`), and their resources
 (Rocq `Φ_P`). -/
 def clientRes (μ₁ μ₂ : Measure) : IProp GF :=
-  iprop(∃ k kl₁ kl₂ : Oid, ⌜k ≠ kl₁⌝ ∗ isFlag xLoc k 0 ∗ flagTk xLoc k ∗
+  iprop(∃ k kl₁ kl₂ : OblId, ⌜k ≠ kl₁⌝ ∗ isFlag xLoc k 0 ∗ flagTk xLoc k ∗
     finallyI writerReturnN kl₁ 1 (exits vUnit @ 0) ∗ finallyI writerReturnN kl₂ 1 (exits v1 @ 1) ∗
     (thKids 0 {k, kl₁} ∗ thCarriers 0 {k, kl₁} ∗ oblKids k ∅ ∗ oblKids kl₁ ∅ ∗
       thKids 1 {kl₂} ∗ thCarriers 1 {kl₂} ∗ oblKids kl₂ ∅ ∗
-      ([∗set] g ∈ ({k, kl₁} : Oids), Obl.fuel g 0 μ₁) ∗ Obl.fuel kl₂ 1 μ₂))
+      ([∗set] g ∈ ({k, kl₁} : OblIds), Obl.fuel g 0 μ₁) ∗ Obl.fuel kl₂ 1 μ₂))
 
 /-- From the threads' tokens, the flag's location and the threads' running handles, empty sets
 of children and empty bills: the flag, the commitments, and the `lWP`s from them. -/
@@ -197,11 +197,11 @@ theorem flagClient_pre :
   have hne : k ≠ kl₁ := by
     rintro rfl
     exact hkl₁ Std.ExtTreeSet.mem_insert_self
-  have h0 : ∀ z, z ∈ ((∅ : Oids).insert k).insert kl₁ ↔ z ∈ ({k, kl₁} : Oids) := by
+  have h0 : ∀ z, z ∈ ((∅ : OblIds).insert k).insert kl₁ ↔ z ∈ ({k, kl₁} : OblIds) := by
     intro z
     simp
     grind
-  have h1 : ∀ z, z ∈ (∅ : Oids).insert kl₂ ↔ z ∈ ({kl₂} : Oids) := by
+  have h1 : ∀ z, z ∈ (∅ : OblIds).insert kl₂ ↔ z ∈ ({kl₂} : OblIds) := by
     intro z
     simp
   imodintro

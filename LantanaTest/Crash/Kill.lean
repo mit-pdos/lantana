@@ -39,14 +39,15 @@ theorem oblN_subset : (↑oblN : CoPset) ⊆ ⊤ \ ↑invN := by
 /-! ## The forest of the worker -/
 
 /-- The obligations `T`, with their children `kids`, hang below the children `c` of a parent. -/
-def HangsBelow (c T : Oids) (kids : Oid → Oids) : Prop :=
+def HangsBelow (c T : OblIds) (kids : OblId → OblIds) : Prop :=
   c ⊆ T ∧ (∀ j, j ∈ T → kids j ⊆ T) ∧ ∀ x, x ∈ T → x ∈ c ∨ ∃ j, j ∈ T ∧ x ∈ kids j
 
 /-- A new obligation `k` above the obligations `T` hanging below `c`, with the children `c`. -/
-theorem HangsBelow.insert {k : Oid} {c T : Oids} {kids : Oid → Oids} (h : HangsBelow c T kids)
-    (hk : k ∉ T) : HangsBelow {k} ({k} ∪ T) (fun j => if j = k then c else kids j) := by
+theorem HangsBelow.insert {k : OblId} {c T : OblIds} {kids : OblId → OblIds}
+    (h : HangsBelow c T kids) (hk : k ∉ T) :
+    HangsBelow {k} ({k} ∪ T) (fun j => if j = k then c else kids j) := by
   obtain ⟨hc, hcl, hcov⟩ := h
-  have hin : ∀ {x}, x ∈ T → x ∈ ({k} ∪ T : Oids) := fun hx => mem_union.2 (.inr hx)
+  have hin : ∀ {x}, x ∈ T → x ∈ ({k} ∪ T : OblIds) := fun hx => mem_union.2 (.inr hx)
   refine ⟨fun x hx => mem_union.2 (.inl hx), fun j hj x hx => ?_, fun x hx => ?_⟩
   · by_cases hjk : j = k
     · simp only [hjk, ↓reduceIte] at hx
@@ -64,12 +65,14 @@ theorem HangsBelow.insert {k : Oid} {c T : Oids} {kids : Oid → Oids} (h : Hang
         exact ⟨j, hin hj, by simpa [hjk] using hxj⟩
 
 /-- The worker's thread is the only root of a forest hanging below `{k}`. -/
-theorem HangsBelow.roots {k : Oid} {S : Oids} {kids : Oid → Oids} (h : HangsBelow {k} S kids) :
-    ∀ j, j ∈ ([0] : List ThreadId) → ({k} : Oids) ⊆ S :=
+theorem HangsBelow.roots {k : OblId} {S : OblIds} {kids : OblId → OblIds}
+    (h : HangsBelow {k} S kids) :
+    ∀ j, j ∈ ([0] : List ThreadId) → ({k} : OblIds) ⊆ S :=
   fun _ _ => h.1
 
-theorem HangsBelow.covered {k : Oid} {S : Oids} {kids : Oid → Oids} (h : HangsBelow {k} S kids) :
-    ∀ x, x ∈ S → (∃ j, j ∈ ([0] : List ThreadId) ∧ x ∈ ({k} : Oids)) ∨
+theorem HangsBelow.covered {k : OblId} {S : OblIds} {kids : OblId → OblIds}
+    (h : HangsBelow {k} S kids) :
+    ∀ x, x ∈ S → (∃ j, j ∈ ([0] : List ThreadId) ∧ x ∈ ({k} : OblIds)) ∨
       ∃ j, j ∈ S ∧ x ∈ kids j :=
   fun x hx => (h.2.2 x hx).imp_left fun hxk => ⟨_, List.mem_singleton_self _, hxk⟩
 
@@ -80,19 +83,19 @@ variable {GF : BundledGFunctors} [ModelGS Empty GF] [CrashGS GF]
 
 /-- The worker's obligations while it runs: its node holding `k`, and for each obligation of `S`
 its finally and its children. -/
-def workerObligations (k : Oid) (S : Oids) (kids : Oid → Oids) : IProp GF :=
+def workerObligations (k : OblId) (S : OblIds) (kids : OblId → OblIds) : IProp GF :=
   iprop(thActive 0 ∗ thKids 0 {k} ∗
     [∗set] j ∈ S, finallyI (oblN.@j) j 1 doneOrCrashed ∗ oblKids j (kids j))
 
 /-- The protocol, by the state `b` and "the worker has finished" `f`. -/
-def crashProto (k : Oid) (S : Oids) (kids : Oid → Oids) : Bool → Bool → IProp GF
+def crashProto (k : OblId) (S : OblIds) (kids : OblId → OblIds) : Bool → Bool → IProp GF
   | _, true => iprop(True)
   | false, false => iprop([∗set] j ∈ S, Obl.discharged j)
   | true, false => iprop(workerObligations k S kids ∨
       (thActive 0 ∗ thKids 0 ∅ ∗ [∗set] j ∈ S, Obl.discharged j))
 
 /-- The shared invariant: half of the ghost variable of the state, and the protocol. -/
-def crashInv (k : Oid) (S : Oids) (kids : Oid → Oids) : IProp GF :=
+def crashInv (k : OblId) (S : OblIds) (kids : OblId → OblIds) : IProp GF :=
   iprop(∃ b f : Bool, stVar (Qp.half 1) b f ∗ crashProto k S kids b f)
 
 end Inv
@@ -128,7 +131,7 @@ variable {GF : BundledGFunctors} [ModelGS Empty GF] [CrashGS GF]
 
 omit [CrashGS GF] in
 /-- Half of the assignment of `j` closes its invariant as it was. -/
-theorem variant_half (j : Oid) (R : IProp GF) :
+theorem variant_half (j : OblId) (R : IProp GF) :
     Obl.assigned j (Qp.half 1) ⊢ ▷ Obl.variant j iprop(True) R := by
   iintro Oa
   inext
@@ -139,7 +142,8 @@ theorem variant_half (j : Oid) (R : IProp GF) :
 omit [CrashGS GF] in
 /-- A thread that pays nothing: its bill is empty. -/
 theorem bill_empty (i : ThreadId) (tp : ThreadPool Exp) (σ : St) :
-    ⊢@{IProp GF} Obl.fuels ∅ 1 ∗ ⌜(∅ : Oids) = ∅⌝ ∨ ⌜Cfg.Crashed (tp, σ) i ∧ (∅ : Oids) = ∅⌝ := by
+    ⊢@{IProp GF} Obl.fuels ∅ 1 ∗ ⌜(∅ : OblIds) = ∅⌝ ∨
+      ⌜Cfg.Crashed (tp, σ) i ∧ (∅ : OblIds) = ∅⌝ := by
   ileft
   isplitl
   · iunfold Obl.fuels
@@ -157,7 +161,7 @@ theorem ret_done (E : CoPset) (i : ThreadId) :
   iapply Th.terminate E i $$ Ha Hk
 
 /-- The killer kills or gives up, from any state of the protocol. -/
-theorem killer_spec (k : Oid) (S : Oids) (kids : Oid → Oids) (hF : HangsBelow {k} S kids) :
+theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : HangsBelow {k} S kids) :
     inv invN (crashInv (GF := GF) k S kids) ⊢ £ₙ 1 -∗ thActive 1 -∗ thKids 1 ∅ -∗
       thCarriers 1 ∅ -∗ lWP Exp.kill @ 1; ⊤ {{ fun _ => Th.done 1 }} := by
   iintro #HI Hc Ha1 Hk1 HG
@@ -252,7 +256,7 @@ theorem killer_spec (k : Oid) (S : Oids) (kids : Oid → Oids) (hF : HangsBelow 
           iframe Oa
           iapply BigSepS.bigSepS_sep.2
           iframe Hkk
-          iapply Oids.bigSepS_wand_intro fun _ _ => stVar_doneOrCrashed (Qp.half 1) false
+          iapply OblIds.bigSepS_wand_intro fun _ _ => stVar_doneOrCrashed (Qp.half 1) false
         icases BigSepL.bigSepL_singleton.1 $$ Hk0 with Hk0
         icases BigSepS.bigSepS_sep.1 $$ HD with ⟨#HD, HV⟩
         imodintro

@@ -68,11 +68,11 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Fair
 
 /-- The main proof. Besides returning, the main thread commits to creating a flag. -/
 @[lantana_alias FlagFork_main_spec]
-theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : Oid),
+theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #()) ∗ thActive i ∗ thKids i {kr, kc} ∗
-          thCarriers i {kr, kc} ∗ ([∗set] g ∈ ({kr, kc} : Oids), Obl.fuel g 1 μ) ∗ ⌜kr ≠ kc⌝ ∗
+          thCarriers i {kr, kc} ∗ ([∗set] g ∈ ({kr, kc} : OblIds), Obl.fuel g 1 μ) ∗ ⌜kr ≠ kc⌝ ∗
           oblKids kr ∅ ∗ oblKids kc ∅ ∗ finallyI returnN kr 1 (exits v42 @ i) ∗
-          finallyI flagN kc 1 iprop(∃ (x : Loc) (k : Oid) (ℓ : Layer), isFlag x k ℓ) }}}
+          finallyI flagN kc 1 iprop(∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) }}}
         hl(v(&main) #()) @ i
       l{{{ (v : Val), RET v; threadExpr i [] hl(&v) ∗ ⌜v = v42⌝ ∗
         lwp.liftTerm i (fun _ _ => iprop(True)) v }}} := by
@@ -99,12 +99,12 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : Oid),
   lwp_expr_simp
   -- Keep the commitment: the flag exists.
   ihave Hc1 := tlc_one_nat.mpr $$ Hc1
-  imod finallyI_discharge (E := ⊤) (.thread i) (({kr, kc} : Oids).insert k)
+  imod finallyI_discharge (E := ⊤) (.thread i) (({kr, kc} : OblIds).insert k)
     (fun _ _ => CoPset.mem_full) (by simp) $$ Hc1 HK Hkc HFc [] with ⟨-, HK, #Dc⟩
   · iexists x, k, 0
     iexact Hflag
   imod Th.carriers_erase_discharged ⊤ i _ kc $$ HG Dc with HG
-  have hkc : ∀ z, z ∈ (({kr, kc} : Oids).insert k).erase kc ↔ z ∈ ({kr} : Oids).insert k := by
+  have hkc : ∀ z, z ∈ (({kr, kc} : OblIds).insert k).erase kc ↔ z ∈ ({kr} : OblIds).insert k := by
     intro z
     simp at hk ⊢
     grind
@@ -119,11 +119,11 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : Oid),
   lwp_step HT HG Hf₃
   lwp_expr_simp
   lwp_bind hl(fork(v(&Flag.set) #x)) HT
-  have hsub : ({k} : Oids) ⊆ ({kr} : Oids).insert k := fun z hz => by
+  have hsub : ({k} : OblIds) ⊆ ({kr} : OblIds).insert k := fun z hz => by
     rw [Iris.Std.LawfulSet.mem_singleton] at hz
     subst hz
     exact Std.ExtTreeSet.mem_insert_self
-  iapply lwp_fork (o := 0) (G := ({kr} : Oids).insert k) (R := ∅) {k}
+  iapply lwp_fork (o := 0) (G := ({kr} : OblIds).insert k) (R := ∅) {k}
     iprop(oblKids k ∅ ∗ Obl.fuel k 0 μfs ∗ flagTk x k)
     hl(v(&Flag.set) #x) hsub $$ [] [HT HK HG Hf₃ Hmv Hkk Hfj Htk]
   · -- The forked thread sets the flag and terminates.
@@ -160,7 +160,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : Oid),
       iexists _
       iexact Hmv
   iintro ⟨HT, ⟨-, HG, -⟩, HK⟩
-  have hdiff : ∀ z, z ∈ ({kr} : Oids).insert k \ {k} ↔ z ∈ ({kr} : Oids) := by
+  have hdiff : ∀ z, z ∈ ({kr} : OblIds).insert k \ {k} ↔ z ∈ ({kr} : OblIds) := by
     intro z
     simp at hk ⊢
     grind
@@ -172,7 +172,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : Oid),
   lwp_step HT HG HF
   lwp_expr_simp
   lwp_bind hl(v(&Flag.wait) #x) HT
-  ihave Hfw := BigSepS.bigSepS_subseteq (Y := ({kr} : Oids))
+  ihave Hfw := BigSepS.bigSepS_subseteq (Y := ({kr} : OblIds))
     (fun z hz => by simp at hz ⊢; simp [hz]) $$ Hfw
   imod Obl.fuel_layer_mono_set {kr} (ℓ₁ := Ordinals.Ordinal.succ 0) μfw
     (Ordinals.Ordinal.le_of_eq Ordinals.Ordinal.one_eq_succ_zero.symm) $$ Hfw with Hfw
@@ -206,10 +206,10 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : Oid),
 
 /-- The commitments of the main thread `i` and its resources (Rocq `Φ_P`). -/
 def mainRes (i : ThreadId) (μ : Measure) : IProp GF :=
-  iprop(∃ kr kc : Oid, finallyI returnN kr 1 (exits v42 @ i) ∗
-    finallyI flagN kc 1 iprop(∃ (x : Loc) (k : Oid) (ℓ : Layer), isFlag x k ℓ) ∗
+  iprop(∃ kr kc : OblId, finallyI returnN kr 1 (exits v42 @ i) ∗
+    finallyI flagN kc 1 iprop(∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) ∗
     (thKids i {kr, kc} ∗ thCarriers i {kr, kc} ∗ oblKids kr ∅ ∗ oblKids kc ∅ ∗ ⌜kr ≠ kc⌝ ∗
-      [∗set] g ∈ ({kr, kc} : Oids), Obl.fuel g 1 μ))
+      [∗set] g ∈ ({kr, kc} : OblIds), Obl.fuel g 1 μ))
 
 /-- The postcondition of the main thread. -/
 abbrev mainPost : ThreadId → Val → IProp GF := fun _ v => iprop(⌜v = v42⌝)
@@ -233,7 +233,7 @@ theorem main_pre (i : ThreadId) :
   imod untilI_alloc (E := ⊤) (.thread i) _ _ 1 μ $$ [] HG HB with
     ⟨%kc, %hkc, HG, HB, Hkc, Fkc, -, Akc⟩
   · iapply Par.le_thread
-  imod Akc $$ %⊤ %flagN %iprop(True) %iprop(∃ (x : Loc) (k : Oid) (ℓ : Layer), isFlag x k ℓ) []
+  imod Akc $$ %⊤ %flagN %iprop(True) %iprop(∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) []
     with Uc
   · inext
     ipureintro
@@ -241,7 +241,7 @@ theorem main_pre (i : ThreadId) :
   have hne : kr ≠ kc := by
     rintro rfl
     exact hkc Std.ExtTreeSet.mem_insert_self
-  have hG : ∀ z, z ∈ ((∅ : Oids).insert kr).insert kc ↔ z ∈ ({kr, kc} : Oids) := by
+  have hG : ∀ z, z ∈ ((∅ : OblIds).insert kr).insert kc ↔ z ∈ ({kr, kc} : OblIds) := by
     intro z
     simp
     grind

@@ -41,7 +41,7 @@ layer `ℓq` of `q` is at most (not strictly below) the layer `ℓ` of the unit 
 @[lantana_alias obl_move_nonstrict]
 class OblMoveNonstrict (GF : BundledGFunctors) {Idx : Type} [ModelGS Idx GF]
     [HeapGS GF] [FairChoices Idx] : Prop where
-  move_le (E : CoPset) (p₁ : Parent) (q : Oid) (K₁ K₂ : Oids) (k : Oid) (ℓ ℓq : Layer) :
+  move_le (E : CoPset) (p₁ : Parent) (q : OblId) (K₁ K₂ : OblIds) (k : OblId) (ℓ ℓq : Layer) :
     k ∈ K₁ → ℓq ≤ ℓ →
     Wit.layer (GF := GF) q ℓq ⊢ Par.kids p₁ K₁ -∗ oblKids q K₂ -∗ Obl.fuel k ℓ 1 -∗
       |={E}=>m ⌜k ∉ K₂⌝ ∗ Par.kids p₁ (K₁.erase k) ∗ oblKids q (K₂.insert k)
@@ -64,7 +64,7 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
 its last unit of fuel, and pays the step with the fresh one (the bill of the thread follows its
 children). -/
 @[lantana_alias nonstrict_move.loop_spec]
-theorem loop_spec (i : ThreadId) (r : Oid) (C : List ECtxItem) (Φ : Val → IProp GF) :
+theorem loop_spec (i : ThreadId) (r : OblId) (C : List ECtxItem) (Φ : Val → IProp GF) :
     threadExpr i C hl(v(&loop) #()) ⊢ thKids i {r} -∗ thCarriers i {r} -∗ Obl.fuel r 0 1 -∗
       lWP hl(v(&loop) #()) @ i {{ Φ }} := by
   iintro HT HK HG Hr
@@ -72,10 +72,10 @@ theorem loop_spec (i : ThreadId) (r : Oid) (C : List ECtxItem) (Φ : Val → IPr
   imod Obl.new ⊤ (.thread i) {r} {r} 0 (1 + 1) $$ [] HK HG with
     ⟨%r', %hr', HK, HG, Kr', -, Fr', #Wr'⟩
   · iapply Par.le_thread
-  imod OblMoveNonstrict.move_le ⊤ (.thread i) r' (({r} : Oids).insert r') ∅ r 0 0
+  imod OblMoveNonstrict.move_le ⊤ (.thread i) r' (({r} : OblIds).insert r') ∅ r 0 0
     (by simp) (Ordinals.Ordinal.le_refl _) $$ Wr' HK Kr' Hr with ⟨-, HK, -⟩
   imod Th.carriers_resync ⊤ i _ _ $$ HG HK with ⟨HG, HK⟩
-  have hr : ∀ z, z ∈ (({r} : Oids).insert r').erase r ↔ z ∈ ({r'} : Oids) := by
+  have hr : ∀ z, z ∈ (({r} : OblIds).insert r').erase r ↔ z ∈ ({r'} : OblIds) := by
     intro z
     simp at hr' ⊢
     grind
@@ -111,7 +111,7 @@ def nonstrictN : Namespace := nroot.@"nonstrict"
 (Rocq `Φ_P`). -/
 def mainRes {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
     [FairChoices Idx] : IProp GF :=
-  iprop(∃ x : Oid, untilI nonstrictN x 1 iprop(True) iprop(False) ∗
+  iprop(∃ x : OblId, untilI nonstrictN x 1 iprop(True) iprop(False) ∗
     (thKids 0 {x} ∗ thCarriers 0 {x} ∗ Obl.fuel x 0 1))
 
 /-- What it guarantees (Rocq `G_main`, inferred): `True U False`. -/
@@ -162,7 +162,7 @@ theorem unsound (hns : ∀ [ModelGS Empty ExGF] [HeapGS ExGF], OblMoveNonstrict 
   iexists mainRes
   isplitr
   · iapply guar_mainRes
-  have hx : ∀ z, z ∈ (∅ : Oids).insert x ↔ z ∈ ({x} : Oids) := by
+  have hx : ∀ z, z ∈ (∅ : OblIds).insert x ↔ z ∈ ({x} : OblIds) := by
     intro z
     simp
   isplitl [Ux HG HB Fx]

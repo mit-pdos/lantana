@@ -246,7 +246,7 @@ bill `G`. -/
 theorem tac_lwp_pure {e e' : Exp} {φ : Prop} {n : Nat} [hpe : PureExecCtx φ n e e'] (hφ : φ)
     (hn : 0 < n) (Φ : Val → IProp GF) :
     threadExpr i C e ⊢
-      (∃ (G : Oids) (m : Nat) (R : Oids) (o : Fuel),
+      (∃ (G : OblIds) (m : Nat) (R : OblIds) (o : Fuel),
         (thCarriers i G ∗ Obl.fuels G ((n + m : Nat) : Measure) ∗ Wit.layers R) ∗
         (thCarriers i G -∗ Obl.fuels G (m : Measure) -∗ Wit.creds R -∗ £ₒ o -∗
           threadExpr i C e' -∗ |={E}=>m lWP e' @ s; i; E {{ Φ }})) -∗
@@ -282,7 +282,7 @@ section Steps
 variable {GF : BundledGFunctors}
 
 /-- The precondition of a step without witnesses. -/
-theorem stepPre_nil {Idx : Type} [ModelGS Idx GF] (i : ThreadId) (G : Oids) :
+theorem stepPre_nil {Idx : Type} [ModelGS Idx GF] (i : ThreadId) (G : OblIds) :
     thCarriers i G ⊢ Obl.fuels G ((1 : Nat) : Measure) -∗ stepPre (GF := GF) i G ∅ := by
   iintro HG HF
   simp only [stepPre]
@@ -290,7 +290,8 @@ theorem stepPre_nil {Idx : Type} [ModelGS Idx GF] (i : ThreadId) (G : Oids) :
   iapply Wit.layers_empty
 
 /-- The precondition of a step that observes the witness `k` (of layer `ℓ`). -/
-theorem stepPre_wit {Idx : Type} [ModelGS Idx GF] (i : ThreadId) (G : Oids) (k : Oid) (ℓ : Layer) :
+theorem stepPre_wit {Idx : Type} [ModelGS Idx GF] (i : ThreadId) (G : OblIds) (k : OblId)
+    (ℓ : Layer) :
     thCarriers i G ⊢ Obl.fuels G ((1 : Nat) : Measure) -∗ Wit.layer k ℓ -∗
       stepPre (GF := GF) i G {k} := by
   iintro HG HF Hk
@@ -308,7 +309,7 @@ variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}
 /-- One pure step of the redex of `e` that observes no witness, paid with one of the `m + 1`
 units of fuel of the bill `G`. -/
 theorem tac_lwp_step {e e' : Exp} {φ : Prop} [PureExecCtx φ 1 e e'] (hφ : φ) (o : Fuel)
-    (Φ : Val → IProp GF) {G : Oids} {m : Nat} :
+    (Φ : Val → IProp GF) {G : OblIds} {m : Nat} :
     threadExpr i C e ⊢ thCarriers i G -∗ Obl.fuels G ((m + 1 : Nat) : Measure) -∗
       (thCarriers i G -∗ Obl.fuels G (m : Measure) -∗ £ₒ o -∗ threadExpr i C e' -∗
         |={E}=>m lWP e' @ s; i; E {{ Φ }}) -∗

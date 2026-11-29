@@ -202,7 +202,7 @@ end Nest
 /-! ## A commitment that renews itself -/
 
 section Renew
-variable {E : CoPset} {N : Namespace} {k : Oid} {Q : IProp GF} {G : TrSpec Expr State GF}
+variable {E : CoPset} {N : Namespace} {k : OblId} {Q : IProp GF} {G : TrSpec Expr State GF}
 
 /-- The body of the reading of a self-renewing commitment (Rocq `F_renew`). -/
 @[lantana_alias F_renew]
@@ -220,7 +220,7 @@ def renewTrSpec (G : TrSpec Expr State GF) : TrSpec Expr State GF :=
 @[lantana_alias renew_pre]
 def renewPre (N : Namespace) (Q : IProp GF) (G : TrSpec Expr State GF) (X : IProp GF) :
     IProp GF :=
-  iprop(∃ k : Oid, untilIGuar N k 1 iprop(True) iprop(Q ∗ X) TrSpec.true (renewTrSpec G))
+  iprop(∃ k : OblId, untilIGuar N k 1 iprop(True) iprop(Q ∗ X) TrSpec.true (renewTrSpec G))
 
 @[lantana_alias renew_pre_contractive]
 instance renewPre_contractive (N : Namespace) (Q : IProp GF) (G : TrSpec Expr State GF) :
@@ -237,21 +237,21 @@ def renew (N : Namespace) (Q : IProp GF) (G : TrSpec Expr State GF) : IProp GF :
 
 @[lantana_alias renew_unfold]
 theorem renew_unfold (N : Namespace) (Q : IProp GF) (G : TrSpec Expr State GF) :
-    renew N Q G = iprop(∃ k : Oid,
+    renew N Q G = iprop(∃ k : OblId,
       untilIGuar N k 1 iprop(True) iprop(Q ∗ renew N Q G) TrSpec.true (renewTrSpec G)) :=
   fixpoint_unfold (renewPre N Q G).toContractiveHom
 
 @[lantana_alias renew_intro]
-theorem renew_intro (k : Oid) :
+theorem renew_intro (k : OblId) :
     untilIGuar N k 1 iprop(True) iprop(Q ∗ renew N Q G) TrSpec.true (renewTrSpec G) ⊢
       renew N Q G := by
   refine .trans ?_ (renew_unfold N Q G).to_bi.mpr
-  exact exists_intro (Ψ := fun k : Oid =>
+  exact exists_intro (Ψ := fun k : OblId =>
     untilIGuar N k 1 iprop(True) iprop(Q ∗ renew N Q G) TrSpec.true (renewTrSpec G)) k
 
 @[lantana_alias guar_renew]
 theorem guar_renew : ⊢@{IProp GF} renew N Q G ⊨ₜ TrSpec.nu (renewBody G) := by
-  have h₁ : ⊢ iprop(∃ k : Oid, untilIGuar N k 1 iprop(True) iprop(Q ∗ renew N Q G) TrSpec.true
+  have h₁ : ⊢ iprop(∃ k : OblId, untilIGuar N k 1 iprop(True) iprop(Q ∗ renew N Q G) TrSpec.true
       (renewTrSpec G)) ⊨ₜ (TrSpec.true Uₛ renewTrSpec G) :=
     (forall_intro fun k => guar_untilIGuar (N := N) (k := k) (q := 1) (P := iprop(True))
       (Q := iprop(Q ∗ renew N Q G))).trans (guar_exists_ghost _)
@@ -267,9 +267,9 @@ theorem guar_renew_content (hQ : ⊢ Q ⊨ₜ G) :
 
 /-- Allocation of a link, with a fresh obligation `k` below `p`, added to the bill of `p`. -/
 @[lantana_alias renew_alloc]
-theorem renew_alloc (p : Parent) (K B : Oids) (ℓ : Layer) (μ : Measure) (hQ : ⊢ Q ⊨ₜ G) :
+theorem renew_alloc (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) (hQ : ⊢ Q ⊨ₜ G) :
     Par.le (GF := GF) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗
-      |={E}=>m ∃ k : Oid, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
+      |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
         oblKids k ∅ ∗ Obl.fuel k ℓ μ ∗ Wit.layer k ℓ ∗
         untilIGuar N k 1 iprop(True) iprop(Q ∗ renew N Q G) TrSpec.true (renewTrSpec G) := by
   have hC := guar_renew_content (N := N) hQ
@@ -294,7 +294,7 @@ theorem renew_alloc (p : Parent) (K B : Oids) (ℓ : Layer) (μ : Measure) (hQ :
 
 /-- Renewal: the link `k` is discharged with `Q` and the next link at hand. -/
 @[lantana_alias renew_discharge]
-theorem renew_discharge (p : Parent) (K : Oids) (hN : ↑N ⊆ E) (hk : k ∈ K) :
+theorem renew_discharge (p : Parent) (K : OblIds) (hN : ↑N ⊆ E) (hk : k ∈ K) :
     £ₙ 1 ⊢ Par.kids p K -∗ oblKids k ∅ -∗
       untilIGuar N k 1 iprop(True) iprop(Q ∗ renew N Q G) TrSpec.true (renewTrSpec G) -∗ Q -∗
       renew N Q G -∗
@@ -336,7 +336,7 @@ theorem TrSpec.always_eventually_ext (G : TrSpec Expr State GF) :
 @[lantana_alias guar_always_finally]
 theorem guar_always_finally (N' : Namespace) (q : Qp) :
     ⊢@{IProp GF} alwaysI (Expr := Expr) (State := State) N
-      iprop(∃ k : Oid, finallyI (Expr := Expr) (State := State) N' k q Q) ⊨ₜ
+      iprop(∃ k : OblId, finallyI (Expr := Expr) (State := State) N' k q Q) ⊨ₜ
       □ₛ ◇ₛ TrSpec.canon Q :=
   guar_alwaysI_valid ((forall_intro fun _ => guar_untilI_valid guar_true (guar_canon Q)).trans
     (guar_exists_ghost _))

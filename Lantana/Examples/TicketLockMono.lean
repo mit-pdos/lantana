@@ -234,7 +234,7 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Tick
 with half of `next ↦ n` and the registration of the mono cell for `n`. -/
 @[lantana_alias ticket_lock_mono.lock_inv_alive]
 def lockInvAlive (γt γo γc γm : GName) (next curr : Loc) (R : IProp GF) : IProp GF :=
-  iprop(∃ (n c : Int) (tickets : TMap TicketInfo) (obls : TMap (Option Oid)),
+  iprop(∃ (n c : Int) (tickets : TMap TicketInfo) (obls : TMap (Option OblId)),
     next ↦{.own (1 : Qp).half} some (vz n) ∗ nextGe γm next n ∗
     curr ↦{.own q14} some (vz c) ∗ (γt ↪●PMAP tickets) ∗ (γo ↪●MAP obls) ∗
     ⌜(∀ t, (get? tickets t).isSome ↔ 0 ≤ t ∧ t ≤ n) ∧
@@ -297,7 +297,7 @@ theorem nextGe_acc {E : CoPset} (γm : GName) (next : Loc) (v : Int) (hN : ↑mo
   exact alwaysIGuar_acc hN
 
 @[lantana_alias ticket_lock_mono.TicketLock_init_spec]
-theorem init_spec : ∃ μ : Measure, ∀ (lc : Fuel) (ℓ : Layer) (i : ThreadId) (G : Oids)
+theorem init_spec : ∃ μ : Measure, ∀ (lc : Fuel) (ℓ : Layer) (i : ThreadId) (G : OblIds)
     (E : CoPset) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&TicketLock.init) #()) ∗ thCarriers i G ∗
           ([∗set] g ∈ G, Obl.fuel g 0 μ) }}}
@@ -333,8 +333,8 @@ theorem init_spec : ∃ μ : Measure, ∀ (lc : Fuel) (ℓ : Layer) (i : ThreadI
     ({[0 := none]} : TMap TicketInfo) with ⟨%γt, Ht, Hte⟩
   ihave Hte := BigSepM.bigSepM_singleton.mp $$ Hte
   imod ghostMapPElem_persist $$ Hte with #Hte
-  imod ghost_map_alloc (GF := GF) (K := Int) (V := Option Oid) (H := TMap)
-    ({[0 := some κu]} : TMap (Option Oid)) with ⟨%γo, Ho, Hoe⟩
+  imod ghost_map_alloc (GF := GF) (K := Int) (V := Option OblId) (H := TMap)
+    ({[0 := some κu]} : TMap (Option OblId)) with ⟨%γo, Ho, Hoe⟩
   ihave Hoe := BigSepM.bigSepM_singleton.mp $$ Hoe
   imod ghost_map_elem_persist $$ Hoe with #Hoe
   imod ghost_var_alloc (GF := GF) () with ⟨%γa, Ha⟩
@@ -367,7 +367,7 @@ theorem init_spec : ∃ μ : Measure, ∀ (lc : Fuel) (ℓ : Layer) (i : ThreadI
   · inext
     unfold lockInv lockInvAlive
     iright
-    iexists 0, 0, ({[0 := none]} : TMap TicketInfo), ({[0 := some κu]} : TMap (Option Oid))
+    iexists 0, 0, ({[0 := none]} : TMap TicketInfo), ({[0 := some κu]} : TMap (Option OblId))
     iframe Hnext NG Hcurr Ht Ho
     isplitr
     · ipureintro
@@ -403,9 +403,9 @@ theorem init_spec : ∃ μ : Measure, ∀ (lc : Fuel) (ℓ : Layer) (i : ThreadI
   iframe HI HK
 
 @[lantana_alias ticket_lock_mono.TicketLock_release_spec]
-theorem release_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : Oids) (tl : Val)
-    (γ : TicketLockName) (dq : DFrac) (R : IProp GF) (κu : Oid) (E : CoPset) (_ : ↑ticketLockN ⊆ E)
-    (C : List ECtxItem),
+theorem release_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : Val)
+    (γ : TicketLockName) (dq : DFrac) (R : IProp GF) (κu : OblId) (E : CoPset)
+    (_ : ↑ticketLockN ⊆ E) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&TicketLock.release) v(&tl)) ∗ thKids i G ∗
           thCarriers i G ∗ ([∗set] g ∈ G, Obl.fuel g 0 μ) ∗ ⌜κu ∈ G⌝ ∗ oblKids κu ∅ ∗
           TicketLock.lockToken γ κu ∗ R ∗ (γ ↪LOCK_AL{dq}) ∗ isFairLock tl γ R }}}
@@ -608,8 +608,8 @@ theorem release_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : Oid
     iframe
 
 @[lantana_alias ticket_lock_mono.TicketLock_delete_spec]
-theorem delete_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : Oids) (tl : Val)
-    (γ : TicketLockName) (R : IProp GF) (κu : Oid) (E : CoPset) (_ : ↑ticketLockN ⊆ E)
+theorem delete_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : Val)
+    (γ : TicketLockName) (R : IProp GF) (κu : OblId) (E : CoPset) (_ : ↑ticketLockN ⊆ E)
     (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&TicketLock.delete) v(&tl)) ∗ thKids i G ∗
           thCarriers i G ∗ ([∗set] g ∈ G, Obl.fuel g 0 μ) ∗ ⌜κu ∈ G⌝ ∗ oblKids κu ∅ ∗
@@ -797,10 +797,10 @@ open Lantana.Examples.TicketLock (loopV acqPost lockTokenInv layerLb embedMap wi
 `prev + 1`, whose unlock obligation is `κ` at layer `ℓ₀`. The thread waits in the container
 `gu` (at the lock's layer `ℓ`); the outer induction is on `ν` (`embedFuels`), the inner one on
 `κ`'s witness (`Wit.fuels`), started with the fuel `50 * ▽` of the bill `G`. -/
-def AcqLoopSpec (lc : Fuel) (i : ThreadId) (G : Oids) (γ : TicketLockName) (dq₁ dq₂ : DFrac)
+def AcqLoopSpec (lc : Fuel) (i : ThreadId) (G : OblIds) (γ : TicketLockName) (dq₁ dq₂ : DFrac)
     (ℓ : Layer) (m : Measure) (R : IProp GF) (E : CoPset) (C : List ECtxItem)
     (Φ : Val → IProp GF) (next curr : Loc) (my : Int) (ν : Nat) : Prop :=
-  ∀ (prev : Int) (κ : Oid) (ℓ₀ : Layer) (gu : Oid), ν = (my - prev).toNat → prev < my →
+  ∀ (prev : Int) (κ : OblId) (ℓ₀ : Layer) (gu : OblId), ν = (my - prev).toNat → prev < my →
     ℓ₀ ≤ ℓ → gu ∉ G →
     ⊢@{IProp GF} alwaysI (Expr := Exp) (State := State) invN
         (lockInv γ.γt γ.γo γ.γc γ.γa γ.γm next curr R) -∗
@@ -817,12 +817,12 @@ def AcqLoopSpec (lc : Fuel) (i : ThreadId) (G : Oids) (γ : TicketLockName) (dq�
 
 /-- An iteration of the loop of `acquire`, by witness induction on the holder's unlock
 obligation `κ` (Rocq: the inner `iInduction α`). -/
-theorem acquire_loop_inner (lc : Fuel) (i : ThreadId) (G : Oids) (γ : TicketLockName)
+theorem acquire_loop_inner (lc : Fuel) (i : ThreadId) (G : OblIds) (γ : TicketLockName)
     (dq₁ dq₂ : DFrac) (ℓ : Layer) (m : Measure) (R : IProp GF) (E : CoPset) (hE : ↑ticketLockN ⊆ E)
     (C : List ECtxItem) (Φ : Val → IProp GF) (next curr : Loc) (my : Int) (ν : Nat)
-    (prev : Int) (κ : Oid) (ℓ₀ : Layer) (hν : ν = (my - prev).toNat) (hprev : prev < my)
+    (prev : Int) (κ : OblId) (ℓ₀ : Layer) (hν : ν = (my - prev).toNat) (hprev : prev < my)
     (IH : ∀ ν' < ν, AcqLoopSpec lc i G γ dq₁ dq₂ ℓ m R E C Φ next curr my ν') :
-    ∀ (α : Fuel) (gu : Oid), gu ∉ G →
+    ∀ (α : Fuel) (gu : OblId), gu ∉ G →
     ⊢@{IProp GF} alwaysI (Expr := Exp) (State := State) invN
         (lockInv γ.γt γ.γo γ.γc γ.γa γ.γm next curr R) -∗
       alwaysI (Expr := Exp) (State := State) tokenN (lockTokenInv γ.γo γ.γk curr R) -∗
@@ -1059,7 +1059,7 @@ theorem acquire_loop_inner (lc : Fuel) (i : ThreadId) (G : Oids) (γ : TicketLoc
 
 /-- The loop of `acquire`, by embedded well-founded induction on the number of tickets ahead
 (Rocq: the outer `iInduction ν`). -/
-theorem acquire_loop (lc : Fuel) (i : ThreadId) (G : Oids) (γ : TicketLockName)
+theorem acquire_loop (lc : Fuel) (i : ThreadId) (G : OblIds) (γ : TicketLockName)
     (dq₁ dq₂ : DFrac) (ℓ : Layer) (m : Measure) (R : IProp GF) (E : CoPset) (hE : ↑ticketLockN ⊆ E)
     (C : List ECtxItem) (Φ : Val → IProp GF) (next curr : Loc) (my : Int) (ν : Nat) :
     AcqLoopSpec lc i G γ dq₁ dq₂ ℓ m R E C Φ next curr my ν := by
@@ -1074,14 +1074,14 @@ theorem acquire_loop (lc : Fuel) (i : ThreadId) (G : Oids) (γ : TicketLockName)
       IH α gu hgu $$ INV ITK CFl CFl0 Wl0 GMEo0 Wgu HΦ AL CF EFs WFs Agu GMEt0 HK HG HF HT
 
 @[lantana_alias ticket_lock_mono.TicketLock_acquire_spec]
-theorem acquire_spec : ∃ μ : Measure, ∀ (lc : Fuel) (m : Measure) (i : ThreadId) (G : Oids)
+theorem acquire_spec : ∃ μ : Measure, ∀ (lc : Fuel) (m : Measure) (i : ThreadId) (G : OblIds)
     (tl : Val) (γ : TicketLockName) (dq₁ dq₂ : DFrac) (ℓ : Layer) (R : IProp GF) (E : CoPset)
     (_ : ↑ticketLockN ⊆ E) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&TicketLock.acquire) v(&tl)) ∗ thKids i G ∗
           thCarriers i G ∗ ([∗set] g ∈ G, Obl.fuel g ℓ.succ μ) ∗ (γ ↪LOCK_AL{dq₁}) ∗
           (γ ↪LOCK_CF{dq₂} ℓ) ∗ isFairLock tl γ R }}}
         hl(v(&TicketLock.acquire) v(&tl)) @ i; E
-      l{{{ (κu : Oid), RET hl_val(#()); threadExpr i C hl(#()) ∗ £ₒ lc ∗ ⌜κu ∉ G⌝ ∗
+      l{{{ (κu : OblId), RET hl_val(#()); threadExpr i C hl(#()) ∗ £ₒ lc ∗ ⌜κu ∉ G⌝ ∗
         thKids i (G.insert κu) ∗ thCarriers i (G.insert κu) ∗ oblKids κu ∅ ∗ Obl.fuel κu ℓ m ∗
         (γ ↪LOCK_AL{dq₁}) ∗ (γ ↪LOCK_CF{dq₂} ℓ) ∗ lockToken γ κu ∗ R }}} := by
   refine ⟨20 + ((50 + 50 * ▽) * ℵ + 50 * ▽), fun lc m i G tl γ dq₁ dq₂ ℓ R E hE C => ?_⟩
@@ -1182,7 +1182,7 @@ theorem acquire_spec : ∃ μ : Measure, ∀ (lc : Fuel) (m : Measure) (i : Thre
     icases untilI_frac_split (q₁ := (1 : Qp).half) (q₂ := (1 : Qp).half)
       (Qp.half_add_half 1).symm $$ HU with ⟨HU1, HU2⟩
     obtain ⟨hft, Domt'⟩ := dom_insert_succ Domt hc0 (none : TicketInfo)
-    obtain ⟨hfo, Domo'⟩ := dom_insert_succ Domo hc0 (some κu : Option Oid)
+    obtain ⟨hfo, Domo'⟩ := dom_insert_succ Domo hc0 (some κu : Option OblId)
     imod ghostMapP_insert (c + 1) (none : TicketInfo) hft $$ GMAt with ⟨GMAt, GMEt⟩
     imod ghostMapPElem_persist $$ GMEt with #GMEt
     imod ghost_map_insert (c + 1) (some κu) hfo $$ GMAo with ⟨GMAo, GMEo⟩
@@ -1193,7 +1193,7 @@ theorem acquire_spec : ∃ μ : Measure, ∀ (lc : Fuel) (m : Measure) (i : Thre
       iright
       iunfold lockInvAlive
       iexists c + 1, c, insert tickets (c + 1) (none : TicketInfo),
-        insert obls (c + 1) (some κu : Option Oid)
+        insert obls (c + 1) (some κu : Option OblId)
       iframe PtrNext NG1 PtrCurr GMAt GMAo
       isplitr
       · ipureintro
@@ -1234,17 +1234,17 @@ theorem acquire_spec : ∃ μ : Measure, ∀ (lc : Fuel) (m : Measure) (i : Thre
       iexact HU2
   · -- The lock is taken: wait in the container.
     obtain ⟨hft, Domt'⟩ := dom_insert_succ Domt (by omega) (some (gu, ℓ, m) : TicketInfo)
-    obtain ⟨hfo, Domo'⟩ := dom_insert_succ Domo (by omega) (none : Option Oid)
+    obtain ⟨hfo, Domo'⟩ := dom_insert_succ Domo (by omega) (none : Option OblId)
     imod ghostMapP_insert (n + 1) (some (gu, ℓ, m) : TicketInfo) hft $$ GMAt with ⟨GMAt, GMEt⟩
     icases ghostMapPElem_halves $$ GMEt with ⟨GMEt, GMEt0⟩
-    imod ghost_map_insert (n + 1) (none : Option Oid) hfo $$ GMAo with ⟨GMAo, GMEo⟩
+    imod ghost_map_insert (n + 1) (none : Option OblId) hfo $$ GMAo with ⟨GMAo, GMEo⟩
     imod Hclose $$ [PtrNext PtrCurr GMAt GMAo HMt Hc GMEt GMEo Kgu] with -
     · inext
       iunfold lockInv
       iright
       iunfold lockInvAlive
       iexists n + 1, c, insert tickets (n + 1) (some (gu, ℓ, m) : TicketInfo),
-        insert obls (n + 1) (none : Option Oid)
+        insert obls (n + 1) (none : Option OblId)
       iframe PtrNext NG1 PtrCurr GMAt GMAo
       isplitr
       · ipureintro

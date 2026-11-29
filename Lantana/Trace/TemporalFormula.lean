@@ -32,10 +32,10 @@ variable [Crash Expr State Obs Val] {Idx : Type} [ModelGS Idx GF] [TemporalGS Ex
 /-- What the obligation invariant of an until holds once discharged: the record of its right
 reading at the discharge. -/
 @[lantana_alias until_discharged]
-def untilDischarged (k : Oid) (G₂ : TrSpec Expr State GF) : IProp GF :=
+def untilDischarged (k : OblId) (G₂ : TrSpec Expr State GF) : IProp GF :=
   iprop(∃ (n' i' : Nat) (Ω' : Obligations), eventObl i' (n', Ω') k .discharged ∗ record G₂ n')
 
-instance untilDischarged_persistent (k : Oid) (G₂ : TrSpec Expr State GF) :
+instance untilDischarged_persistent (k : OblId) (G₂ : TrSpec Expr State GF) :
     Persistent (untilDischarged k G₂) := by
   unfold untilDischarged; infer_instance
 
@@ -110,7 +110,7 @@ theorem alwaysI_eq (N : Namespace) (P : IProp GF) :
 invariant, the guarantees of the formulas, and the state of `k` and the record of `G₁` at the
 registration. -/
 @[lantana_alias untilI_guar_pers]
-def untilIGuarPers (N : Namespace) (k : Oid) (P Q : IProp GF)
+def untilIGuarPers (N : Namespace) (k : OblId) (P Q : IProp GF)
     (G₁ G₂ : TrSpec Expr State GF) : IProp GF :=
   iprop(∃ (j r : Nat) (γP γQ : GName) (st : HistEntry Expr State) (v : Nat) (Ω : Obligations)
       (fu : Fuel) (o : ThreadId),
@@ -121,17 +121,17 @@ def untilIGuarPers (N : Namespace) (k : Oid) (P Q : IProp GF)
 
 /-- `untilIGuarPers` with the canonical readings. -/
 @[lantana_alias untilI_pers]
-def untilIPers (N : Namespace) (k : Oid) (P Q : IProp GF) : IProp GF :=
+def untilIPers (N : Namespace) (k : OblId) (P Q : IProp GF) : IProp GF :=
   untilIGuarPers (Expr := Expr) (State := State) N k P Q (TrSpec.canon P) (TrSpec.canon Q)
 
 /-- `P` until `Q` on `k`, read as `G₁` until `G₂`: the fraction `q` of the user's half of `k`
 and the persistent part. -/
 @[lantana_alias untilI_guar, irreducible]
-def untilIGuar (N : Namespace) (k : Oid) (q : Qp) (P Q : IProp GF)
+def untilIGuar (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF)
     (G₁ G₂ : TrSpec Expr State GF) : IProp GF :=
   iprop(Obl.assigned k q.half ∗ untilIGuarPers N k P Q G₁ G₂)
 
-theorem untilIGuar_unfold (N : Namespace) (k : Oid) (q : Qp) (P Q : IProp GF)
+theorem untilIGuar_unfold (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF)
     (G₁ G₂ : TrSpec Expr State GF) :
     untilIGuar N k q P Q G₁ G₂ = iprop(Obl.assigned k q.half ∗ untilIGuarPers N k P Q G₁ G₂) := by
   unfold untilIGuar; rfl
@@ -139,43 +139,43 @@ theorem untilIGuar_unfold (N : Namespace) (k : Oid) (q : Qp) (P Q : IProp GF)
 /-- `untilI N k q P Q`: `P` until `Q` on the obligation `k` (fraction `q`), read with the
 canonical specifications of its formulas. -/
 @[lantana_alias untilI, irreducible]
-def untilI (N : Namespace) (k : Oid) (q : Qp) (P Q : IProp GF) : IProp GF :=
+def untilI (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF) : IProp GF :=
   untilIGuar (Expr := Expr) (State := State) N k q P Q (TrSpec.canon P) (TrSpec.canon Q)
 
 @[lantana_alias untilI_guar_canonical]
-theorem untilI_eq (N : Namespace) (k : Oid) (q : Qp) (P Q : IProp GF) :
+theorem untilI_eq (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF) :
     untilI N k q P Q =
       untilIGuar (Expr := Expr) (State := State) N k q P Q (TrSpec.canon P) (TrSpec.canon Q) := by
   unfold untilI; rfl
 
 @[lantana_alias untilI_unfold]
-theorem untilI_unfold (N : Namespace) (k : Oid) (q : Qp) (P Q : IProp GF) :
+theorem untilI_unfold (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF) :
     untilI N k q P Q =
       iprop(Obl.assigned k q.half ∗ untilIPers (Expr := Expr) (State := State) N k P Q) := by
   rw [untilI_eq, untilIGuar_unfold]; rfl
 
 /-- `finallyI N k q Q`: eventually `Q`, on the obligation `k`. -/
 @[lantana_alias finallyI]
-def finallyI (N : Namespace) (k : Oid) (q : Qp) (Q : IProp GF) : IProp GF :=
+def finallyI (N : Namespace) (k : OblId) (q : Qp) (Q : IProp GF) : IProp GF :=
   untilI N k q iprop(True) Q
 
 /-! ### `untilIDone` -/
 
 /-- A fulfilled until, read with `G₂` on the right; nothing is registered. -/
 @[lantana_alias untilI_done_guar, irreducible]
-def untilIDoneGuar (k : Oid) (Q : IProp GF) (G₂ : TrSpec Expr State GF) : IProp GF :=
+def untilIDoneGuar (k : OblId) (Q : IProp GF) (G₂ : TrSpec Expr State GF) : IProp GF :=
   iprop(Q ∗ Obl.discharged k ∗ ▷ (Q ⊨ₜ G₂))
 
-theorem untilIDoneGuar_unfold (k : Oid) (Q : IProp GF) (G₂ : TrSpec Expr State GF) :
+theorem untilIDoneGuar_unfold (k : OblId) (Q : IProp GF) (G₂ : TrSpec Expr State GF) :
     untilIDoneGuar k Q G₂ = iprop(Q ∗ Obl.discharged k ∗ ▷ (Q ⊨ₜ G₂)) := by
   unfold untilIDoneGuar; rfl
 
 /-- A fulfilled until: `Q` holds and `k` is discharged. -/
 @[lantana_alias untilI_done, irreducible]
-def untilIDone (k : Oid) (Q : IProp GF) : IProp GF :=
+def untilIDone (k : OblId) (Q : IProp GF) : IProp GF :=
   untilIDoneGuar (Expr := Expr) (State := State) k Q (TrSpec.canon Q)
 
-theorem untilIDone_eq (k : Oid) (Q : IProp GF) :
+theorem untilIDone_eq (k : OblId) (Q : IProp GF) :
     untilIDone k Q = untilIDoneGuar (Expr := Expr) (State := State) k Q (TrSpec.canon Q) := by
   unfold untilIDone; rfl
 
@@ -191,7 +191,7 @@ theorem mupd_read_fupd :
     (∀ (h : List (HistEntry Expr State)) (n : Nat) (σ : State) (tp : ThreadPool Expr),
       historyInterp h n σ tp -∗ regState -∗
         |={E,∅}=> ∀ (g : List MEvent) (i : Nat) (Ω : Obligations)
-        (W : Witnesses) (FW : FairWitnessMap (Idx × FairWitness)) (tc : Nat)
+        (W : Witnesses) (FW : FairWitMap (Idx × FairWitness)) (tc : Nat)
         (crashed : ThreadId → Prop), modelInterp g i Ω W FW n tc crashed -∗
           modelInterp g i Ω W FW n tc crashed ∗ |={∅,E}=> historyInterp h n σ tp ∗ regState ∗ P) ⊢
       |={E}=>m P := by
@@ -215,7 +215,7 @@ registry. -/
 theorem mupd_read :
     (∀ (h : List (HistEntry Expr State)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
       (g : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
-      (FW : FairWitnessMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
+      (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
       historyInterp h n σ tp -∗ regState -∗ modelInterp g i Ω W FW n tc crashed -∗
         modelInterp g i Ω W FW n tc crashed ∗ |={E}=> historyInterp h n σ tp ∗ regState ∗ P) ⊢
       |={E}=>m P := by
@@ -293,29 +293,29 @@ end AlwaysStruct
 section UntilStruct
 
 @[lantana_alias untilI_guar_pers_persistent]
-instance untilIGuarPers_persistent (N : Namespace) (k : Oid) (P Q : IProp GF)
+instance untilIGuarPers_persistent (N : Namespace) (k : OblId) (P Q : IProp GF)
     (G₁ G₂ : TrSpec Expr State GF) : Persistent (untilIGuarPers N k P Q G₁ G₂) := by
   unfold untilIGuarPers
   set_option synthInstance.maxSize 1024 in infer_instance
 
 @[lantana_alias untilI_pers_persistent]
-instance untilIPers_persistent (N : Namespace) (k : Oid) (P Q : IProp GF) :
+instance untilIPers_persistent (N : Namespace) (k : OblId) (P Q : IProp GF) :
     Persistent (untilIPers (Expr := Expr) (State := State) N k P Q) := by
   unfold untilIPers; infer_instance
 
 @[lantana_alias untilI_done_guar_persistent]
-instance untilIDoneGuar_persistent (k : Oid) (Q : IProp GF) (G₂ : TrSpec Expr State GF)
+instance untilIDoneGuar_persistent (k : OblId) (Q : IProp GF) (G₂ : TrSpec Expr State GF)
     [Persistent Q] : Persistent (untilIDoneGuar k Q G₂) := by
   rw [untilIDoneGuar_unfold]; infer_instance
 
 @[lantana_alias untilI_done_persistent]
-instance untilIDone_persistent (k : Oid) (Q : IProp GF) [Persistent Q] :
+instance untilIDone_persistent (k : OblId) (Q : IProp GF) [Persistent Q] :
     Persistent (untilIDone (Expr := Expr) (State := State) k Q) := by
   rw [untilIDone_eq]; infer_instance
 
 /-- Contractive in the left formula, for fixed readings. -/
 @[lantana_alias untilI_guar_contractive_l]
-instance untilIGuar_contractive_left (N : Namespace) (k : Oid) (q : Qp) (Q : IProp GF)
+instance untilIGuar_contractive_left (N : Namespace) (k : OblId) (q : Qp) (Q : IProp GF)
     (G₁ G₂ : TrSpec Expr State GF) :
     OFE.Contractive (fun P : IProp GF => untilIGuar N k q P Q G₁ G₂) where
   distLater_dist {_ P₁ P₂} h := by
@@ -331,7 +331,7 @@ instance untilIGuar_contractive_left (N : Namespace) (k : Oid) (q : Qp) (Q : IPr
 
 /-- Contractive in the right formula, for fixed readings. -/
 @[lantana_alias untilI_guar_contractive_r]
-instance untilIGuar_contractive_right (N : Namespace) (k : Oid) (q : Qp) (P : IProp GF)
+instance untilIGuar_contractive_right (N : Namespace) (k : OblId) (q : Qp) (P : IProp GF)
     (G₁ G₂ : TrSpec Expr State GF) :
     OFE.Contractive (fun Q : IProp GF => untilIGuar N k q P Q G₁ G₂) where
   distLater_dist {_ Q₁ Q₂} h := by
@@ -345,7 +345,7 @@ instance untilIGuar_contractive_right (N : Namespace) (k : Oid) (q : Qp) (P : IP
       OFE.NonExpansive.ne (f := fun Q : IProp GF => Q ⊨ₜ G₂) (h m hm)
 
 @[lantana_alias untilI_guar_pers_inv]
-theorem untilIGuarPers_inv (N : Namespace) (k : Oid) (P Q : IProp GF)
+theorem untilIGuarPers_inv (N : Namespace) (k : OblId) (P Q : IProp GF)
     (G₁ G₂ : TrSpec Expr State GF) :
     untilIGuarPers N k P Q G₁ G₂ ⊢ Obl.inv N k P (untilDischarged k G₂) := by
   unfold untilIGuarPers
@@ -353,13 +353,13 @@ theorem untilIGuarPers_inv (N : Namespace) (k : Oid) (P Q : IProp GF)
   iexact HI
 
 @[lantana_alias untilI_pers_inv]
-theorem untilIPers_inv (N : Namespace) (k : Oid) (P Q : IProp GF) :
+theorem untilIPers_inv (N : Namespace) (k : OblId) (P Q : IProp GF) :
     untilIPers (Expr := Expr) (State := State) N k P Q ⊢
       Obl.inv N k P (untilDischarged k (TrSpec.canon Q)) :=
   untilIGuarPers_inv N k P Q _ _
 
 @[lantana_alias untilI_guar_pers_guar]
-theorem untilIGuarPers_guar (N : Namespace) (k : Oid) (P Q : IProp GF)
+theorem untilIGuarPers_guar (N : Namespace) (k : OblId) (P Q : IProp GF)
     (G₁ G₂ : TrSpec Expr State GF) :
     untilIGuarPers N k P Q G₁ G₂ ⊢ ▷ (P ⊨ₜ G₁) ∗ ▷ (Q ⊨ₜ G₂) := by
   unfold untilIGuarPers
@@ -367,7 +367,7 @@ theorem untilIGuarPers_guar (N : Namespace) (k : Oid) (P Q : IProp GF)
   iframe HG₁ HG₂
 
 @[lantana_alias untilI_guar_guar]
-theorem untilIGuar_guar (N : Namespace) (k : Oid) (q : Qp) (P Q : IProp GF)
+theorem untilIGuar_guar (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF)
     (G₁ G₂ : TrSpec Expr State GF) :
     untilIGuar N k q P Q G₁ G₂ ⊢ ▷ (P ⊨ₜ G₁) ∗ ▷ (Q ⊨ₜ G₂) := by
   rw [untilIGuar_unfold]
@@ -377,7 +377,7 @@ theorem untilIGuar_guar (N : Namespace) (k : Oid) (q : Qp) (P Q : IProp GF)
 /-! ### Fractions -/
 
 @[lantana_alias untilI_guar_fractional]
-instance untilIGuar_fractional (N : Namespace) (k : Oid) (P Q : IProp GF)
+instance untilIGuar_fractional (N : Namespace) (k : OblId) (P Q : IProp GF)
     (G₁ G₂ : TrSpec Expr State GF) : Fractional (fun q => untilIGuar N k q P Q G₁ G₂) where
   fractional p q := by
     simp only [untilIGuar_unfold]
@@ -394,7 +394,7 @@ instance untilIGuar_fractional (N : Namespace) (k : Oid) (P Q : IProp GF)
       iexact U
 
 @[lantana_alias untilI_guar_as_fractional]
-instance untilIGuar_asFractional (N : Namespace) (k : Oid) (q : Qp) (P Q : IProp GF)
+instance untilIGuar_asFractional (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF)
     (G₁ G₂ : TrSpec Expr State GF) {ioΦ ioq} :
     AsFractional (untilIGuar N k q P Q G₁ G₂) ioΦ (fun q => untilIGuar N k q P Q G₁ G₂) ioq q
     where
@@ -402,14 +402,14 @@ instance untilIGuar_asFractional (N : Namespace) (k : Oid) (q : Qp) (P Q : IProp
   as_fractional_fractional := untilIGuar_fractional N k P Q G₁ G₂
 
 @[lantana_alias untilI_fractional]
-instance untilI_fractional (N : Namespace) (k : Oid) (P Q : IProp GF) :
+instance untilI_fractional (N : Namespace) (k : OblId) (P Q : IProp GF) :
     Fractional (fun q => untilI (Expr := Expr) (State := State) N k q P Q) where
   fractional p q := by
     simp only [untilI_eq]
     exact (untilIGuar_fractional N k P Q _ _).fractional p q
 
 @[lantana_alias untilI_as_fractional]
-instance untilI_asFractional (N : Namespace) (k : Oid) (q : Qp) (P Q : IProp GF) {ioΦ ioq} :
+instance untilI_asFractional (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF) {ioΦ ioq} :
     AsFractional (untilI (Expr := Expr) (State := State) N k q P Q) ioΦ
       (fun q => untilI (Expr := Expr) (State := State) N k q P Q) ioq q where
   as_fractional := .rfl

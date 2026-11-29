@@ -14,7 +14,7 @@ a thread of the pool or another live obligation. A node below an obligation `c` 
 `c` and strictly more fuel, so fuel decreases strictly towards the roots and the forest is
 acyclic for free.
 
-Redesign: the parent map `Par : OidMap Parent` is the only data; Rocq's children
+Redesign: the parent map `Par : OblMap Parent` is the only data; Rocq's children
 map `Kids` is *defined* from it as the finite set `Forest.kids Par p` of the nodes whose parent
 is `p` (`mem_kids : x ∈ kids Par p ↔ get? Par x = some p`), so Rocq's `fwf_kids_dom` and
 `fwf_par_kids` hold by definition and disappear from `ForestWf`, and the shape-change lemmas
@@ -37,95 +37,96 @@ open Ordinals
 namespace Obligations
 
 /-- `x` is a live (assigned) obligation. -/
-def Live (Ω : Obligations) (x : Oid) : Prop :=
+def Live (Ω : Obligations) (x : OblId) : Prop :=
   ∃ a t, get? Ω x = some (.assigned a t)
 
 /-- The fuel of `x` (`0` if `x` is not assigned). -/
 @[lantana_alias obl_fuel_of]
-def fuelOf (Ω : Obligations) (x : Oid) : Fuel :=
+def fuelOf (Ω : Obligations) (x : OblId) : Fuel :=
   match get? Ω x with
   | some (.assigned a _) => a
   | _ => 0
 
 /-- The owner of `x`, if it is assigned. -/
 @[lantana_alias obl_owner_of]
-def ownerOf (Ω : Obligations) (x : Oid) : Option ThreadId :=
+def ownerOf (Ω : Obligations) (x : OblId) : Option ThreadId :=
   match get? Ω x with
   | some (.assigned _ t) => some t
   | _ => none
 
-theorem fuelOf_eq {Ω : Obligations} {x : Oid} {a : Fuel} {t : ThreadId}
+theorem fuelOf_eq {Ω : Obligations} {x : OblId} {a : Fuel} {t : ThreadId}
     (h : get? Ω x = some (.assigned a t)) : Ω.fuelOf x = a := by
   simp [fuelOf, h]
 
-theorem ownerOf_eq {Ω : Obligations} {x : Oid} {a : Fuel} {t : ThreadId}
+theorem ownerOf_eq {Ω : Obligations} {x : OblId} {a : Fuel} {t : ThreadId}
     (h : get? Ω x = some (.assigned a t)) : Ω.ownerOf x = some t := by
   simp [ownerOf, h]
 
-theorem ownerOf_eq_some {Ω : Obligations} {x : Oid} {t : ThreadId} :
+theorem ownerOf_eq_some {Ω : Obligations} {x : OblId} {t : ThreadId} :
     Ω.ownerOf x = some t ↔ ∃ a, get? Ω x = some (.assigned a t) := by
   unfold ownerOf
   cases get? Ω x with
   | none => simp
   | some g => cases g <;> simp
 
-theorem live_iff_ownerOf {Ω : Obligations} {x : Oid} : Ω.Live x ↔ (Ω.ownerOf x).isSome := by
+theorem live_iff_ownerOf {Ω : Obligations} {x : OblId} : Ω.Live x ↔ (Ω.ownerOf x).isSome := by
   unfold Live ownerOf
   cases get? Ω x with
   | none => simp
   | some g => cases g <;> simp
 
-theorem live_of_ownerOf {Ω : Obligations} {x : Oid} {t : ThreadId} (h : Ω.ownerOf x = some t) :
+theorem live_of_ownerOf {Ω : Obligations} {x : OblId} {t : ThreadId} (h : Ω.ownerOf x = some t) :
     Ω.Live x :=
   live_iff_ownerOf.2 (by simp [h])
 
-theorem ownerOf_of_live {Ω : Obligations} {x : Oid} (h : Ω.Live x) : ∃ t, Ω.ownerOf x = some t := by
+theorem ownerOf_of_live {Ω : Obligations} {x : OblId} (h : Ω.Live x) :
+    ∃ t, Ω.ownerOf x = some t := by
   have h' := live_iff_ownerOf.1 h
   cases e : Ω.ownerOf x with
   | none => simp [e] at h'
   | some t => exact ⟨t, rfl⟩
 
-theorem not_live_of_none {Ω : Obligations} {x : Oid} (h : get? Ω x = none) : ¬Ω.Live x := by
+theorem not_live_of_none {Ω : Obligations} {x : OblId} (h : get? Ω x = none) : ¬Ω.Live x := by
   rintro ⟨a, t, h'⟩
   simp [h] at h'
 
 @[lantana_alias obl_fuel_of_insert_ne]
-theorem fuelOf_insert_ne {Ω : Obligations} {k x : Oid} {g : Obligation} (h : k ≠ x) :
+theorem fuelOf_insert_ne {Ω : Obligations} {k x : OblId} {g : Obligation} (h : k ≠ x) :
     fuelOf (insert Ω k g) x = Ω.fuelOf x := by
   simp only [fuelOf, get?_insert_ne h]
 
 @[lantana_alias obl_owner_of_insert_ne]
-theorem ownerOf_insert_ne {Ω : Obligations} {k x : Oid} {g : Obligation} (h : k ≠ x) :
+theorem ownerOf_insert_ne {Ω : Obligations} {k x : OblId} {g : Obligation} (h : k ≠ x) :
     ownerOf (insert Ω k g) x = Ω.ownerOf x := by
   simp only [ownerOf, get?_insert_ne h]
 
-theorem live_insert_ne {Ω : Obligations} {k x : Oid} {g : Obligation} (h : k ≠ x) :
+theorem live_insert_ne {Ω : Obligations} {k x : OblId} {g : Obligation} (h : k ≠ x) :
     Live (insert Ω k g) x ↔ Ω.Live x := by
   simp only [Live, get?_insert_ne h]
 
 @[lantana_alias obl_fuel_of_insert_eq]
-theorem fuelOf_insert_assigned {Ω : Obligations} {k : Oid} {a : Fuel} {i : ThreadId} :
+theorem fuelOf_insert_assigned {Ω : Obligations} {k : OblId} {a : Fuel} {i : ThreadId} :
     fuelOf (insert Ω k (.assigned a i)) k = a :=
   fuelOf_eq (get?_insert_eq rfl)
 
 @[lantana_alias obl_owner_of_insert_eq]
-theorem ownerOf_insert_assigned {Ω : Obligations} {k : Oid} {a : Fuel} {i : ThreadId} :
+theorem ownerOf_insert_assigned {Ω : Obligations} {k : OblId} {a : Fuel} {i : ThreadId} :
     ownerOf (insert Ω k (.assigned a i)) k = some i :=
   ownerOf_eq (get?_insert_eq rfl)
 
-theorem live_insert_assigned {Ω : Obligations} {k : Oid} {a : Fuel} {i : ThreadId} :
+theorem live_insert_assigned {Ω : Obligations} {k : OblId} {a : Fuel} {i : ThreadId} :
     Live (insert Ω k (.assigned a i)) k :=
   ⟨a, i, get?_insert_eq rfl⟩
 
-theorem fuelOf_insert_discharged {Ω : Obligations} {k : Oid} :
+theorem fuelOf_insert_discharged {Ω : Obligations} {k : OblId} :
     fuelOf (insert Ω k .discharged) k = 0 := by
   simp only [fuelOf, get?_insert_eq]
 
-theorem ownerOf_insert_discharged {Ω : Obligations} {k : Oid} :
+theorem ownerOf_insert_discharged {Ω : Obligations} {k : OblId} :
     ownerOf (insert Ω k .discharged) k = none := by
   simp only [ownerOf, get?_insert_eq]
 
-theorem not_live_insert_discharged {Ω : Obligations} {k : Oid} :
+theorem not_live_insert_discharged {Ω : Obligations} {k : OblId} :
     ¬Live (insert Ω k .discharged) k := by
   rintro ⟨a, t, h⟩
   simp [get?_insert_eq] at h
@@ -140,7 +141,7 @@ variable {Ω Ω' : Obligations} {i : ThreadId}
 
 /-- After a progress round of thread `i`, the obligations of `i` have less fuel. -/
 @[lantana_alias prog_owned]
-theorem prog_owned (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') {x : Oid}
+theorem prog_owned (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') {x : OblId}
     {a : Fuel} (hx : get? Ω x = some (.assigned a i)) :
     ∃ a' t', get? Ω' x = some (.assigned a' t') ∧ a' < a := by
   obtain ⟨g', e', hr⟩ := MapForall2.lookup_left hp.1 hx
@@ -154,7 +155,7 @@ theorem prog_owned (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω
 
 /-- After a progress round of thread `i`, the other obligations are unchanged. -/
 @[lantana_alias prog_other]
-theorem prog_other (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') {x : Oid}
+theorem prog_other (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') {x : OblId}
     {g : Obligation}
     (hx : get? Ω x = some g) (hn : ¬Obligation.CondOwner i x g) : get? Ω' x = some g := by
   obtain ⟨g', e', hr⟩ := MapForall2.lookup_left hp.1 hx
@@ -164,7 +165,7 @@ theorem prog_other (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω
 
 /-- A progress round keeps the live obligations. -/
 @[lantana_alias prog_live]
-theorem prog_live (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') (x : Oid) :
+theorem prog_live (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') (x : OblId) :
     Ω.Live x ↔ Ω'.Live x := by
   constructor
   · rintro ⟨a, t, hx⟩
@@ -179,14 +180,14 @@ theorem prog_live (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω'
     | assigned a t => exact ⟨a, t, e⟩
     | discharged => simp [Obligation.Keep] at hkeep
 
-theorem prog_fuelOf_lt (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') {x : Oid}
+theorem prog_fuelOf_lt (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') {x : OblId}
     (hx : Ω.ownerOf x = some i) : Ω'.fuelOf x < Ω.fuelOf x := by
   obtain ⟨a, ha⟩ := Obligations.ownerOf_eq_some.1 hx
   obtain ⟨a', t', ha', hlt⟩ := prog_owned hp ha
   rw [Obligations.fuelOf_eq ha, Obligations.fuelOf_eq ha']
   exact hlt
 
-theorem prog_get?_of_ne (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') {x : Oid}
+theorem prog_get?_of_ne (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') {x : OblId}
     (hx : Ω.ownerOf x ≠ some i) : get? Ω' x = get? Ω x := by
   cases e : get? Ω x with
   | none => exact MapForall2.none_left hp.1 e
@@ -196,11 +197,11 @@ theorem prog_get?_of_ne (hp : Obligations.CondProgress (Obligation.CondOwner i) 
     | assigned a t => exact fun h => hx (Obligations.ownerOf_eq (h ▸ e))
     | discharged => exact id
 
-theorem prog_fuelOf_of_ne (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') {x : Oid}
+theorem prog_fuelOf_of_ne (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') {x : OblId}
     (hx : Ω.ownerOf x ≠ some i) : Ω'.fuelOf x = Ω.fuelOf x := by
   simp only [Obligations.fuelOf, prog_get?_of_ne hp hx]
 
-theorem prog_ownerOf_of_ne (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') {x : Oid}
+theorem prog_ownerOf_of_ne (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') {x : OblId}
     (hx : Ω.ownerOf x ≠ some i) : Ω'.ownerOf x = Ω.ownerOf x := by
   simp only [Obligations.ownerOf, prog_get?_of_ne hp hx]
 
@@ -211,22 +212,22 @@ end Prog
 namespace Forest
 
 /-- The children of `p`: the nodes whose parent is `p` (Rocq's `Kids !! p`, here defined). -/
-def kids (Par : OidMap Parent) (p : Parent) : Oids :=
+def kids (Par : OblMap Parent) (p : Parent) : OblIds :=
   FiniteMap.dom_set (PartialMap.filter (fun _ q => decide (q = p)) Par)
 
 /-- The nodes owned by thread `i` (Rocq `forest_owned Ω (dom Par) i`). -/
 @[lantana_alias forest_owned]
-def owned (Ω : Obligations) (Par : OidMap Parent) (i : ThreadId) : Oids :=
+def owned (Ω : Obligations) (Par : OblMap Parent) (i : ThreadId) : OblIds :=
   FiniteMap.dom_set (PartialMap.filter (fun x _ => decide (Ω.ownerOf x = some i)) Par)
 
 /-- `x` is a child of the obligation `c`. -/
-def ChildOf (Par : OidMap Parent) (x c : Oid) : Prop :=
+def ChildOf (Par : OblMap Parent) (x c : OblId) : Prop :=
   get? Par x = some (.obl c)
 
 open Classical in
 /-- `k` and all its descendants (Rocq `subtree`, defined by iteration there). -/
 @[lantana_alias subtree]
-noncomputable def subtree (Par : OidMap Parent) (k : Oid) : Oids :=
+noncomputable def subtree (Par : OblMap Parent) (k : OblId) : OblIds :=
   {k} ∪ FiniteMap.dom_set
     (PartialMap.filter (fun x _ => decide (Relation.TransGen (ChildOf Par) x k)) Par)
 
@@ -245,23 +246,23 @@ noncomputable def subtree (Par : OidMap Parent) (k : Oid) : Oids :=
 #lantana_ignore parent_countable
   "unused: no map is keyed by `Parent` (the parent map `Par` is primary)"
 
-@[simp] theorem mem_kids {Par : OidMap Parent} {p : Parent} {x : Oid} :
+@[simp] theorem mem_kids {Par : OblMap Parent} {p : Parent} {x : OblId} :
     x ∈ kids Par p ↔ get? Par x = some p := by
   rw [kids, LawfulFiniteMap.mem_dom_set, get?_filter]
   cases get? Par x <;> simp
 
-@[simp] theorem mem_owned {Ω : Obligations} {Par : OidMap Parent} {i : ThreadId} {x : Oid} :
+@[simp] theorem mem_owned {Ω : Obligations} {Par : OblMap Parent} {i : ThreadId} {x : OblId} :
     x ∈ owned Ω Par i ↔ (get? Par x).isSome ∧ Ω.ownerOf x = some i := by
   rw [owned, LawfulFiniteMap.mem_dom_set, get?_filter]
   cases get? Par x <;> simp
 
-theorem transGen_childOf_isSome {Par : OidMap Parent} {x k : Oid}
+theorem transGen_childOf_isSome {Par : OblMap Parent} {x k : OblId}
     (h : Relation.TransGen (ChildOf Par) x k) : (get? Par x).isSome := by
   induction h with
   | single h => simp [ChildOf] at h; simp [h]
   | tail _ _ ih => exact ih
 
-theorem mem_subtree {Par : OidMap Parent} {k x : Oid} :
+theorem mem_subtree {Par : OblMap Parent} {k x : OblId} :
     x ∈ subtree Par k ↔ x = k ∨ Relation.TransGen (ChildOf Par) x k := by
   classical
   rw [subtree, LawfulSet.mem_union, LawfulSet.mem_singleton, LawfulFiniteMap.mem_dom_set,
@@ -277,21 +278,21 @@ theorem mem_subtree {Par : OidMap Parent} {k x : Oid} :
 
 /-! ### Children -/
 
-theorem kids_empty (p : Parent) : kids (∅ : OidMap Parent) p = ∅ :=
+theorem kids_empty (p : Parent) : kids (∅ : OblMap Parent) p = ∅ :=
   LawfulSet.ext fun x => by simp [get?_empty, LawfulSet.mem_empty]
 
-theorem eq_empty_iff_forall_not_mem {s : Oids} : s = ∅ ↔ ∀ x, x ∉ s :=
+theorem eq_empty_iff_forall_not_mem {s : OblIds} : s = ∅ ↔ ∀ x, x ∉ s :=
   ⟨fun h x hx => by rw [h] at hx; exact LawfulSet.mem_empty hx,
    fun h => LawfulSet.ext fun x => ⟨fun hx => (h x hx).elim,
      fun hx => (LawfulSet.mem_empty hx).elim⟩⟩
 
-theorem kids_eq_empty {Par : OidMap Parent} {p : Parent} :
+theorem kids_eq_empty {Par : OblMap Parent} {p : Parent} :
     kids Par p = ∅ ↔ ∀ x, get? Par x ≠ some p := by
   rw [eq_empty_iff_forall_not_mem]
   simp
 
 /-- The children of the new parent `p` of `k`. -/
-theorem kids_insert_self {Par : OidMap Parent} {k : Oid} {p : Parent} :
+theorem kids_insert_self {Par : OblMap Parent} {k : OblId} {p : Parent} :
     kids (insert Par k p) p = {k} ∪ kids Par p :=
   LawfulSet.ext fun x => by
     rw [LawfulSet.mem_union, LawfulSet.mem_singleton, mem_kids, mem_kids]
@@ -300,7 +301,7 @@ theorem kids_insert_self {Par : OidMap Parent} {k : Oid} {p : Parent} :
     · rw [get?_insert_ne h]; exact ⟨.inr, fun h' => h'.elim (fun e => (h e.symm).elim) id⟩
 
 /-- The children of a parent `q` other than the new parent of `k`. -/
-theorem kids_insert_ne {Par : OidMap Parent} {k : Oid} {p q : Parent} (hpq : p ≠ q) :
+theorem kids_insert_ne {Par : OblMap Parent} {k : OblId} {p q : Parent} (hpq : p ≠ q) :
     kids (insert Par k p) q = kids Par q \ {k} :=
   LawfulSet.ext fun x => by
     rw [LawfulSet.mem_diff, LawfulSet.mem_singleton, mem_kids, mem_kids]
@@ -308,7 +309,7 @@ theorem kids_insert_ne {Par : OidMap Parent} {k : Oid} {p q : Parent} (hpq : p �
     · subst h; simp [get?_insert_eq, hpq]
     · rw [get?_insert_ne h]; exact ⟨fun h' => ⟨h', fun e => h e.symm⟩, And.left⟩
 
-theorem kids_delete {Par : OidMap Parent} {k : Oid} {q : Parent} :
+theorem kids_delete {Par : OblMap Parent} {k : OblId} {q : Parent} :
     kids (delete Par k) q = kids Par q \ {k} :=
   LawfulSet.ext fun x => by
     rw [LawfulSet.mem_diff, LawfulSet.mem_singleton, mem_kids, mem_kids]
@@ -320,7 +321,7 @@ theorem kids_delete {Par : OidMap Parent} {k : Oid} {q : Parent} :
 
 /-- The owned nodes depend only on the owners of the nodes. -/
 @[lantana_alias forest_owned_ext]
-theorem owned_ext {Ω Ω' : Obligations} {Par : OidMap Parent} {i : ThreadId}
+theorem owned_ext {Ω Ω' : Obligations} {Par : OblMap Parent} {i : ThreadId}
     (h : ∀ x, (get? Par x).isSome → Ω'.ownerOf x = Ω.ownerOf x) :
     owned Ω' Par i = owned Ω Par i :=
   LawfulSet.ext fun x => by
@@ -328,7 +329,7 @@ theorem owned_ext {Ω Ω' : Obligations} {Par : OidMap Parent} {i : ThreadId}
     exact ⟨fun ⟨h₁, h₂⟩ => ⟨h₁, h x h₁ ▸ h₂⟩, fun ⟨h₁, h₂⟩ => ⟨h₁, (h x h₁).symm ▸ h₂⟩⟩
 
 /-- The owned nodes depend only on the domain of `Par`. -/
-theorem owned_insert_of_isSome {Ω : Obligations} {Par : OidMap Parent} {k : Oid} {p : Parent}
+theorem owned_insert_of_isSome {Ω : Obligations} {Par : OblMap Parent} {k : OblId} {p : Parent}
     {i : ThreadId} (hk : (get? Par k).isSome) : owned Ω (insert Par k p) i = owned Ω Par i :=
   LawfulSet.ext fun x => by
     rw [mem_owned, mem_owned]
@@ -337,8 +338,8 @@ theorem owned_insert_of_isSome {Ω : Obligations} {Par : OidMap Parent} {k : Oid
     · rw [get?_insert_ne h]
 
 @[lantana_alias forest_owned_insert_same]
-theorem owned_insert_same {Ω : Obligations} {Par : OidMap Parent} {k : Oid} {p : Parent} {a : Fuel}
-    {i : ThreadId} :
+theorem owned_insert_same {Ω : Obligations} {Par : OblMap Parent} {k : OblId} {p : Parent}
+    {a : Fuel} {i : ThreadId} :
     owned (insert Ω k (.assigned a i)) (insert Par k p) i = {k} ∪ owned Ω Par i :=
   LawfulSet.ext fun x => by
     rw [mem_owned, LawfulSet.mem_union, LawfulSet.mem_singleton, mem_owned]
@@ -348,8 +349,8 @@ theorem owned_insert_same {Ω : Obligations} {Par : OidMap Parent} {k : Oid} {p 
       exact ⟨.inr, fun h' => h'.elim (fun e => (h e.symm).elim) id⟩
 
 @[lantana_alias forest_owned_insert_other]
-theorem owned_insert_other {Ω : Obligations} {Par : OidMap Parent} {k : Oid} {p : Parent} {a : Fuel}
-    {i j : ThreadId} (hk : get? Par k = none) (hj : j ≠ i) :
+theorem owned_insert_other {Ω : Obligations} {Par : OblMap Parent} {k : OblId} {p : Parent}
+    {a : Fuel} {i j : ThreadId} (hk : get? Par k = none) (hj : j ≠ i) :
     owned (insert Ω k (.assigned a i)) (insert Par k p) j = owned Ω Par j :=
   LawfulSet.ext fun x => by
     rw [mem_owned, mem_owned]
@@ -359,7 +360,7 @@ theorem owned_insert_other {Ω : Obligations} {Par : OidMap Parent} {k : Oid} {p
 
 /-- Removing a node (discharge). -/
 @[lantana_alias forest_owned_remove]
-theorem owned_insert_delete {Ω : Obligations} {Par : OidMap Parent} {k : Oid} {g : Obligation}
+theorem owned_insert_delete {Ω : Obligations} {Par : OblMap Parent} {k : OblId} {g : Obligation}
     {j : ThreadId} :
     owned (insert Ω k g) (delete Par k) j = owned Ω Par j \ {k} :=
   LawfulSet.ext fun x => by
@@ -372,12 +373,12 @@ theorem owned_insert_delete {Ω : Obligations} {Par : OidMap Parent} {k : Oid} {
 /-! ### Subtrees -/
 
 @[lantana_alias subtree_root]
-theorem subtree_root (Par : OidMap Parent) (k : Oid) : k ∈ subtree Par k :=
+theorem subtree_root (Par : OblMap Parent) (k : OblId) : k ∈ subtree Par k :=
   mem_subtree.2 (.inl rfl)
 
 /-- The subtree is closed under children. -/
 @[lantana_alias subtree_closed]
-theorem subtree_closed {Par : OidMap Parent} {k x c : Oid} (hx : get? Par x = some (.obl c))
+theorem subtree_closed {Par : OblMap Parent} {k x c : OblId} (hx : get? Par x = some (.obl c))
     (hc : c ∈ subtree Par k) : x ∈ subtree Par k := by
   rw [mem_subtree] at hc ⊢
   rcases hc with rfl | hc
@@ -395,7 +396,7 @@ theorem transGen_inv_head {α : Sort _} {r : α → α → Prop} {x k : α}
 
 /-- A node of the subtree is its root or a child of a node of the subtree. -/
 @[lantana_alias subtree_inv]
-theorem subtree_inv {Par : OidMap Parent} {k x : Oid} (hx : x ∈ subtree Par k) :
+theorem subtree_inv {Par : OblMap Parent} {k x : OblId} (hx : x ∈ subtree Par k) :
     x = k ∨ ∃ c, get? Par x = some (.obl c) ∧ c ∈ subtree Par k := by
   rw [mem_subtree] at hx
   rcases hx with rfl | hx
@@ -412,7 +413,7 @@ end Forest
 `forest_wf`; the fields `fwf_kids_dom` and `fwf_par_kids` hold by definition of
 `Forest.kids`). -/
 @[lantana_alias forest_wf]
-structure ForestWf (Ω : Obligations) (tc : Nat) (Par : OidMap Parent) : Prop where
+structure ForestWf (Ω : Obligations) (tc : Nat) (Par : OblMap Parent) : Prop where
   /-- The nodes are the live obligations. -/
   par_live : ∀ x, (get? Par x).isSome ↔ Ω.Live x
   /-- A node below a thread is owned by it. -/
@@ -433,45 +434,45 @@ attribute [lantana_alias fwf_owner] ForestWf.owner
 
 namespace ForestWf
 
-variable {Ω Ω' : Obligations} {tc : Nat} {Par : OidMap Parent}
+variable {Ω Ω' : Obligations} {tc : Nat} {Par : OblMap Parent}
 
 open Forest
 
-theorem live_of_isSome (wf : ForestWf Ω tc Par) {x : Oid} (hx : (get? Par x).isSome) :
+theorem live_of_isSome (wf : ForestWf Ω tc Par) {x : OblId} (hx : (get? Par x).isSome) :
     Ω.Live x :=
   (wf.par_live x).1 hx
 
-theorem isSome_of_live (wf : ForestWf Ω tc Par) {x : Oid} (hx : Ω.Live x) :
+theorem isSome_of_live (wf : ForestWf Ω tc Par) {x : OblId} (hx : Ω.Live x) :
     (get? Par x).isSome :=
   (wf.par_live x).2 hx
 
-theorem isSome_of_ownerOf (wf : ForestWf Ω tc Par) {x : Oid} {t : ThreadId}
+theorem isSome_of_ownerOf (wf : ForestWf Ω tc Par) {x : OblId} {t : ThreadId}
     (hx : Ω.ownerOf x = some t) : (get? Par x).isSome :=
   wf.isSome_of_live (Obligations.live_of_ownerOf hx)
 
-theorem none_of_none (wf : ForestWf Ω tc Par) {x : Oid} (hx : get? Ω x = none) :
+theorem none_of_none (wf : ForestWf Ω tc Par) {x : OblId} (hx : get? Ω x = none) :
     get? Par x = none := by
   cases e : get? Par x with
   | none => rfl
   | some p => exact absurd (wf.live_of_isSome (by simp [e])) (Obligations.not_live_of_none hx)
 
 /-- A parent that is a thread is a thread of the pool. -/
-theorem thread_lt (wf : ForestWf Ω tc Par) {x : Oid} {i : ThreadId}
+theorem thread_lt (wf : ForestWf Ω tc Par) {x : OblId} {i : ThreadId}
     (hx : get? Par x = some (.thread i)) : i < tc :=
   wf.owner x i (wf.thread x i hx)
 
 /-- A parent that is an obligation is itself a node. -/
-theorem par_obl (wf : ForestWf Ω tc Par) {x c : Oid} (hx : get? Par x = some (.obl c)) :
+theorem par_obl (wf : ForestWf Ω tc Par) {x c : OblId} (hx : get? Par x = some (.obl c)) :
     (get? Par c).isSome := by
   obtain ⟨t, ht⟩ := Obligations.ownerOf_of_live (wf.live_of_isSome (x := x) (by simp [hx]))
   exact wf.isSome_of_ownerOf ((wf.obl x c hx).1.trans ht)
 
-theorem kids_live (wf : ForestWf Ω tc Par) {p : Parent} {x : Oid} (hx : x ∈ kids Par p) :
+theorem kids_live (wf : ForestWf Ω tc Par) {p : Parent} {x : OblId} (hx : x ∈ kids Par p) :
     Ω.Live x :=
   wf.live_of_isSome (by rw [mem_kids] at hx; simp [hx])
 
 /-- An obligation that is not a node has no children. -/
-theorem kids_obl_of_none (wf : ForestWf Ω tc Par) {k : Oid} (hk : get? Par k = none) :
+theorem kids_obl_of_none (wf : ForestWf Ω tc Par) {k : OblId} (hk : get? Par k = none) :
     kids Par (.obl k) = ∅ :=
   kids_eq_empty.2 fun x hx => by simpa [hk] using wf.par_obl hx
 
@@ -545,7 +546,7 @@ theorem congr (wf : ForestWf Ω tc Par) (hown : ∀ x, Ω'.ownerOf x = Ω.ownerO
   owner x i hx := wf.owner x i ((hown x).symm.trans hx)
 
 /-- A discharged obligation outside the forest. -/
-theorem alloc_discharged (wf : ForestWf Ω tc Par) {k : Oid} (hk : get? Ω k = none) :
+theorem alloc_discharged (wf : ForestWf Ω tc Par) {k : OblId} (hk : get? Ω k = none) :
     ForestWf (insert Ω k .discharged) tc Par := by
   have hown : ∀ x, Obligations.ownerOf (insert Ω k .discharged) x = Ω.ownerOf x := fun x => by
     by_cases h : k = x
@@ -559,7 +560,7 @@ theorem alloc_discharged (wf : ForestWf Ω tc Par) {k : Oid} (hk : get? Ω k = n
 
 /-- A new leaf `k` below `p`, owned by `i`. -/
 @[lantana_alias forest_wf_alloc_obl]
-theorem alloc_obl (wf : ForestWf Ω tc Par) {k : Oid} {p : Parent} {a : Fuel} {i : ThreadId}
+theorem alloc_obl (wf : ForestWf Ω tc Par) {k : OblId} {p : Parent} {a : Fuel} {i : ThreadId}
     (hk : get? Ω k = none)
     (hp : match p with
       | .thread j => j = i ∧ i < tc
@@ -614,7 +615,7 @@ theorem alloc_obl (wf : ForestWf Ω tc Par) {k : Oid} {p : Parent} {a : Fuel} {i
 
 /-- Removing a childless node `k` (it is about to be discharged). -/
 @[lantana_alias forest_wf_discharge]
-theorem discharge (wf : ForestWf Ω tc Par) {k : Oid} (hk : kids Par (.obl k) = ∅) :
+theorem discharge (wf : ForestWf Ω tc Par) {k : OblId} (hk : kids Par (.obl k) = ∅) :
     ForestWf (insert Ω k .discharged) tc (delete Par k) := by
   rw [kids_eq_empty] at hk
   constructor
@@ -643,7 +644,7 @@ theorem discharge (wf : ForestWf Ω tc Par) {k : Oid} (hk : kids Par (.obl k) = 
     · rw [Obligations.ownerOf_insert_ne h] at hx
       exact wf.owner x j hx
 
-theorem ownerOf_of_transGen (wf : ForestWf Ω tc Par) {k x : Oid}
+theorem ownerOf_of_transGen (wf : ForestWf Ω tc Par) {k x : OblId}
     (hx : Relation.TransGen (ChildOf Par) x k) : Ω.ownerOf x = Ω.ownerOf k := by
   induction hx with
   | single h => exact (wf.obl _ _ h).1.symm
@@ -651,7 +652,7 @@ theorem ownerOf_of_transGen (wf : ForestWf Ω tc Par) {k x : Oid}
 
 /-- The nodes of the subtree of a node `k` are nodes with the owner of `k`. -/
 @[lantana_alias subtree_owner]
-theorem subtree_owner (wf : ForestWf Ω tc Par) {k x : Oid} (hk : (get? Par k).isSome)
+theorem subtree_owner (wf : ForestWf Ω tc Par) {k x : OblId} (hk : (get? Par k).isSome)
     (hx : x ∈ subtree Par k) : (get? Par x).isSome ∧ Ω.ownerOf x = Ω.ownerOf k := by
   rw [mem_subtree] at hx
   rcases hx with rfl | hx
@@ -701,7 +702,7 @@ theorem prog_piece (wf : ForestWf Ω tc Par) {i : ThreadId}
 /-- Moving the node `k` below `p₂`, possibly changing the obligations to `Ω'` with the same live
 set, provided the new parent relation satisfies the conditions of `ForestWf`. -/
 @[lantana_alias forest_wf_reparent]
-theorem reparent (wf : ForestWf Ω tc Par) {k : Oid} {p₂ : Parent} (hk : (get? Par k).isSome)
+theorem reparent (wf : ForestWf Ω tc Par) {k : OblId} {p₂ : Parent} (hk : (get? Par k).isSome)
     (hlive : ∀ x, Ω.Live x ↔ Ω'.Live x)
     (hthread : ∀ x i, get? (insert Par k p₂) x = some (.thread i) → Ω'.ownerOf x = some i)
     (hobl : ∀ x c, get? (insert Par k p₂) x = some (.obl c) →
@@ -718,7 +719,7 @@ theorem reparent (wf : ForestWf Ω tc Par) {k : Oid} {p₂ : Parent} (hk : (get?
 
 /-- Without owner change, `k` can move below any parent with its owner and less fuel. -/
 @[lantana_alias forest_wf_move_same]
-theorem move_same (wf : ForestWf Ω tc Par) {k : Oid} {p₂ : Parent} (hk : (get? Par k).isSome)
+theorem move_same (wf : ForestWf Ω tc Par) {k : OblId} {p₂ : Parent} (hk : (get? Par k).isSome)
     (hp₂ : match p₂ with
       | .thread j => Ω.ownerOf k = some j
       | .obl q => Ω.ownerOf q = Ω.ownerOf k ∧ Ω.fuelOf q < Ω.fuelOf k) :
@@ -733,7 +734,7 @@ theorem move_same (wf : ForestWf Ω tc Par) {k : Oid} {p₂ : Parent} (hk : (get
 
 /-- A child `x` of `k` moves up to the parent of `k` (the pure part of Rocq
 `oforest_move_up`). -/
-theorem move_up (wf : ForestWf Ω tc Par) {k x : Oid} {p : Parent}
+theorem move_up (wf : ForestWf Ω tc Par) {k x : OblId} {p : Parent}
     (hk : get? Par k = some p) (hx : get? Par x = some (.obl k)) :
     ForestWf Ω tc (insert Par x p) := by
   obtain ⟨hokx, hlt⟩ := wf.obl x k hx
@@ -751,21 +752,21 @@ end ForestWf
 /-- `Ω'` is `Ω` where all obligations of `S`, owned by `t`, have the new owner `j` and less
 fuel. -/
 @[lantana_alias chown_rel]
-def ChownRel (S : Oids) (t j : ThreadId) (Ω Ω' : Obligations) : Prop :=
+def ChownRel (S : OblIds) (t j : ThreadId) (Ω Ω' : Obligations) : Prop :=
   (∀ x, x ∉ S → get? Ω' x = get? Ω x) ∧
   ∀ x, x ∈ S → ∃ a a', get? Ω x = some (.assigned a t) ∧ get? Ω' x = some (.assigned a' j) ∧
     a' < a
 
 namespace ChownRel
 
-variable {S : Oids} {t j : ThreadId} {Ω Ω' : Obligations}
+variable {S : OblIds} {t j : ThreadId} {Ω Ω' : Obligations}
 
 @[lantana_alias chown_rel_empty]
 theorem empty (t j : ThreadId) (Ω : Obligations) : ChownRel ∅ t j Ω Ω :=
   ⟨fun _ _ => rfl, fun _ hx => (LawfulSet.mem_empty hx).elim⟩
 
 @[lantana_alias chown_rel_insert]
-theorem insert {x : Oid} {a a' : Fuel} (hx : x ∉ S) (h : ChownRel S t j Ω Ω')
+theorem insert {x : OblId} {a a' : Fuel} (hx : x ∉ S) (h : ChownRel S t j Ω Ω')
     (hxa : get? Ω' x = some (.assigned a t)) (hlt : a' < a) :
     ChownRel ({x} ∪ S) t j Ω (Iris.Std.insert Ω' x (.assigned a' j)) := by
   refine ⟨fun y hy => ?_, fun y hy => ?_⟩
@@ -790,35 +791,35 @@ theorem noDischarge (h : ChownRel S t j Ω Ω') : Ω.NoDischarge Ω' := by
   · exact ⟨g, (h.1 x hS).trans hx, .inl rfl⟩
 
 @[lantana_alias chown_rel_live]
-theorem live (h : ChownRel S t j Ω Ω') (x : Oid) : Ω.Live x ↔ Ω'.Live x := by
+theorem live (h : ChownRel S t j Ω Ω') (x : OblId) : Ω.Live x ↔ Ω'.Live x := by
   by_cases hS : x ∈ S
   · obtain ⟨a, a', ha, ha', _⟩ := h.2 x hS
     exact ⟨fun _ => ⟨a', j, ha'⟩, fun _ => ⟨a, t, ha⟩⟩
   · simp only [Obligations.Live, h.1 x hS]
 
-theorem owner_of_mem (h : ChownRel S t j Ω Ω') {x : Oid} (hx : x ∈ S) :
+theorem owner_of_mem (h : ChownRel S t j Ω Ω') {x : OblId} (hx : x ∈ S) :
     Ω'.ownerOf x = some j := by
   obtain ⟨a, a', _, ha', _⟩ := h.2 x hx
   exact Obligations.ownerOf_eq ha'
 
-theorem owner_of_not_mem (h : ChownRel S t j Ω Ω') {x : Oid} (hx : x ∉ S) :
+theorem owner_of_not_mem (h : ChownRel S t j Ω Ω') {x : OblId} (hx : x ∉ S) :
     Ω'.ownerOf x = Ω.ownerOf x := by
   simp only [Obligations.ownerOf, h.1 x hx]
 
 @[lantana_alias chown_rel_owner]
-theorem owner (h : ChownRel S t j Ω Ω') (x : Oid) :
+theorem owner (h : ChownRel S t j Ω Ω') (x : OblId) :
     Ω'.ownerOf x = if x ∈ S then some j else Ω.ownerOf x := by
   split
   · exact h.owner_of_mem ‹_›
   · exact h.owner_of_not_mem ‹_›
 
 @[lantana_alias chown_rel_fuel_out]
-theorem fuel_out (h : ChownRel S t j Ω Ω') {x : Oid} (hx : x ∉ S) :
+theorem fuel_out (h : ChownRel S t j Ω Ω') {x : OblId} (hx : x ∉ S) :
     Ω'.fuelOf x = Ω.fuelOf x := by
   simp only [Obligations.fuelOf, h.1 x hx]
 
 @[lantana_alias chown_rel_fuel_in]
-theorem fuel_in (h : ChownRel S t j Ω Ω') {x : Oid} (hx : x ∈ S) :
+theorem fuel_in (h : ChownRel S t j Ω Ω') {x : OblId} (hx : x ∈ S) :
     Ω.ownerOf x = some t ∧ Ω'.fuelOf x < Ω.fuelOf x := by
   obtain ⟨a, a', ha, ha', hlt⟩ := h.2 x hx
   rw [Obligations.ownerOf_eq ha, Obligations.fuelOf_eq ha, Obligations.fuelOf_eq ha']
@@ -830,7 +831,7 @@ namespace Forest
 
 /-- The owned nodes after a change of owner of the nodes `S` from `t` to `j`. -/
 @[lantana_alias forest_owned_chown]
-theorem owned_chown {S : Oids} {t j : ThreadId} {Ω Ω' : Obligations} {Par : OidMap Parent}
+theorem owned_chown {S : OblIds} {t j : ThreadId} {Ω Ω' : Obligations} {Par : OblMap Parent}
     (h : ChownRel S t j Ω Ω') (hS : ∀ x, x ∈ S → (get? Par x).isSome) (i : ThreadId) :
     owned Ω' Par i =
       if i = j then S ∪ owned Ω Par i
@@ -862,14 +863,14 @@ end Forest
 
 namespace ForestWf
 
-variable {Ω Ω' : Obligations} {tc : Nat} {Par : OidMap Parent}
+variable {Ω Ω' : Obligations} {tc : Nat} {Par : OblMap Parent}
 
 open Forest
 
 /-- With an owner change from `t` to `j`, the whole subtree of `k` moves to `j`; the subtree
 nodes other than `k` keep more fuel than the old fuel of their parents. -/
 @[lantana_alias forest_wf_move_cross]
-theorem move_cross (wf : ForestWf Ω tc Par) {k : Oid} {p₂ : Parent} {t j : ThreadId}
+theorem move_cross (wf : ForestWf Ω tc Par) {k : OblId} {p₂ : Parent} {t j : ThreadId}
     (hk : (get? Par k).isSome) (ht : Ω.ownerOf k = some t) (htj : t ≠ j)
     (hp₂ : match p₂ with
       | .thread j' => j' = j ∧ j < tc
@@ -937,14 +938,14 @@ end ForestWf
 
 namespace ForestWf
 
-variable {Ω : Obligations} {tc : Nat} {Par : OidMap Parent}
+variable {Ω : Obligations} {tc : Nat} {Par : OblMap Parent}
 
 open Forest
 
 /-- The nodes owned by `i` are the obligations with owner `i` (Rocq `othread_obls_lookup` and
 `othread_assigned_obls_lookup`, which relate the set of obligations of a thread to `Ω`). -/
 @[lantana_alias othread_obls_lookup]
-theorem mem_owned_iff (wf : ForestWf Ω tc Par) {i : ThreadId} {x : Oid} :
+theorem mem_owned_iff (wf : ForestWf Ω tc Par) {i : ThreadId} {x : OblId} :
     x ∈ owned Ω Par i ↔ Ω.ownerOf x = some i := by
   rw [mem_owned]
   exact ⟨And.right, fun h => ⟨wf.isSome_of_ownerOf h, h⟩⟩
@@ -952,7 +953,7 @@ theorem mem_owned_iff (wf : ForestWf Ω tc Par) {i : ThreadId} {x : Oid} :
 #lantana_ignore othread_assigned_obls_lookup "`ForestWf.mem_owned_iff`"
 
 /-- An obligation that is a parent of a node is a node. -/
-theorem kids_obl_isSome (wf : ForestWf Ω tc Par) {q : Oid} {x : Oid}
+theorem kids_obl_isSome (wf : ForestWf Ω tc Par) {q : OblId} {x : OblId}
     (hx : x ∈ kids Par (.obl q)) : (get? Par q).isSome :=
   wf.par_obl (mem_kids.1 hx)
 
@@ -960,10 +961,10 @@ end ForestWf
 
 namespace ChownRel
 
-variable {S : Oids} {t j : ThreadId} {Ω Ω' : Obligations}
+variable {S : OblIds} {t j : ThreadId} {Ω Ω' : Obligations}
 
 /-- An owner change keeps the domain. -/
-theorem isSome_iff (h : ChownRel S t j Ω Ω') (x : Oid) :
+theorem isSome_iff (h : ChownRel S t j Ω Ω') (x : OblId) :
     (get? Ω' x).isSome ↔ (get? Ω x).isSome := by
   by_cases hS : x ∈ S
   · obtain ⟨a, a', ha, ha', _⟩ := h.2 x hS
@@ -971,7 +972,7 @@ theorem isSome_iff (h : ChownRel S t j Ω Ω') (x : Oid) :
   · rw [h.1 x hS]
 
 /-- An owner change to the same owner keeps the owners. -/
-theorem ownerOf_self {i : ThreadId} (h : ChownRel S i i Ω Ω') (x : Oid) :
+theorem ownerOf_self {i : ThreadId} (h : ChownRel S i i Ω Ω') (x : OblId) :
     Ω'.ownerOf x = Ω.ownerOf x := by
   by_cases hS : x ∈ S
   · rw [h.owner_of_mem hS, (h.fuel_in hS).1]
@@ -1011,7 +1012,7 @@ end ChownRel
 
 /-- A progress round of `i` does not increase any fuel. -/
 theorem prog_fuelOf_le {Ω Ω' : Obligations} {i : ThreadId}
-    (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') (x : Oid) :
+    (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') (x : OblId) :
     Ω'.fuelOf x ≤ Ω.fuelOf x := by
   by_cases ho : Ω.ownerOf x = some i
   · exact Ordinal.le_of_lt (prog_fuelOf_lt hp ho)

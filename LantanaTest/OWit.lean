@@ -18,11 +18,11 @@ open Ordinals Ordinal Lantana Lantana.Model
 
 noncomputable def TestGF : BundledGFunctors.{0} := fun n =>
   match n with
-  | 0 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO Bool)) OidMap))⟩
-  | 1 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO OblNames)) OidMap))⟩
+  | 0 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO Bool)) OblMap))⟩
+  | 1 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO OblNames)) OblMap))⟩
   | 2 => ⟨ULiftOF.{4} (constOFP (Agree (DiscreteO Fuel)))⟩
   | 3 => ⟨ULiftOF.{4} (constOFP (Bank Fuel))⟩
-  | 4 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO GName)) OidMap))⟩
+  | 4 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO GName)) OblMap))⟩
   | 5 => ⟨ULiftOF.{4} (constOFP (BCred Fuel))⟩
   | _ => ⟨constOFU Unit⟩
 
@@ -57,7 +57,7 @@ example : ⊢@{IProp TestGF} |==> ∃ _ : OWitGS TestGF,
   iframe Hw
   iexact Hb
 
-example [OWitGS TestGF] (k : Oid) (a b : Ordinal.{1}) :
+example [OWitGS TestGF] (k : OblId) (a b : Ordinal.{1}) :
     OWit.bound k a ∗ OWit.cred k b ⊢@{IProp TestGF} ⌜b ≤ a⌝ :=
   OWit.compare k a b
 

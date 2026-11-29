@@ -48,7 +48,7 @@ variable {GF : BundledGFunctors} [ModelGS Unit GF] [HeapGS GF]
 
 /-- `waitZero` by thread `0`, with the count `e` of the coin and fuel `μ` of each obligation of
 its bill: it returns with the count `e + 1`. -/
-theorem waitZero_spec : ∃ μ : Measure, ∀ (lc : Fuel) (G : Oids) (ℓ : Layer) (C : List ECtxItem)
+theorem waitZero_spec : ∃ μ : Measure, ∀ (lc : Fuel) (G : OblIds) (ℓ : Layer) (C : List ECtxItem)
     (e : Nat),
     ⊢@{IProp GF} l{{{ threadExpr 0 C hl(v(&waitZero) #()) ∗ thCarriers 0 G ∗
           ([∗set] g ∈ G, Obl.fuel g ℓ μ) ∗ Fair.count () e }}}
@@ -61,7 +61,7 @@ theorem waitZero_spec : ∃ μ : Measure, ∀ (lc : Fuel) (G : Oids) (ℓ : Laye
   imod Fair.wit_alloc_of_count ⊤ () e $$ Hc with ⟨%k, Hc, #Hw⟩
   icases Fair.fuels_init k () e $$ Hw with ⟨%α, HP⟩
   imod Fair.fuels_add_map k α ∅ G ℓ 4 $$ HP HFw with HP
-  rw [OidMap.empty_union]
+  rw [OblMap.empty_union]
   imod Fair.fuels_ind k α _
     iprop(Fair.count () e -∗ threadExpr 0 C hl(v(&waitZero) #()) -∗ thCarriers 0 G -∗
       ([∗set] g ∈ G, Obl.fuel g ℓ 4) -∗
@@ -106,9 +106,9 @@ theorem waitZero_spec : ∃ μ : Measure, ∀ (lc : Fuel) (G : Oids) (ℓ : Laye
 
 /-- The writer waits for `0` twice, then sets the flag, discharging its obligation `k`, and
 returns. -/
-theorem writer_spec : ∃ μ : Measure, ∀ (k kl : Oid) (e : Nat),
+theorem writer_spec : ∃ μ : Measure, ∀ (k kl : OblId) (e : Nat),
     ⊢@{IProp GF} l{{{ threadExpr 0 [] hl(v(&writer) #()) ∗ thActive 0 ∗ thKids 0 {k, kl} ∗
-          thCarriers 0 {k, kl} ∗ ([∗set] g ∈ ({k, kl} : Oids), Obl.fuel g 0 μ) ∗ ⌜k ≠ kl⌝ ∗
+          thCarriers 0 {k, kl} ∗ ([∗set] g ∈ ({k, kl} : OblIds), Obl.fuel g 0 μ) ∗ ⌜k ≠ kl⌝ ∗
           oblKids k ∅ ∗ oblKids kl ∅ ∗ flagTk xLoc k ∗
             finallyI writerReturnN kl 1 (exits vUnit @ 0) ∗
           isFlag xLoc k 0 ∗ Fair.count () e }}}
@@ -154,7 +154,7 @@ theorem writer_spec : ∃ μ : Measure, ∀ (k kl : Oid) (e : Nat),
   iintro ⟨HT, Hlc, HK, HG, -⟩
   ihave HT := (threadExpr_fill 0 [] _ _).mpr $$ HT
   lwp_expr_simp
-  have hdiff : ∀ z, z ∈ ({k, kl} : Oids).erase k ↔ z ∈ ({kl} : Oids) := by
+  have hdiff : ∀ z, z ∈ ({k, kl} : OblIds).erase k ↔ z ∈ ({kl} : OblIds) := by
     intro z
     simp
     grind
@@ -212,11 +212,11 @@ theorem pre :
   have hne : k ≠ kl₁ := by
     rintro rfl
     exact hkl₁ Std.ExtTreeSet.mem_insert_self
-  have h0 : ∀ z, z ∈ ((∅ : Oids).insert k).insert kl₁ ↔ z ∈ ({k, kl₁} : Oids) := by
+  have h0 : ∀ z, z ∈ ((∅ : OblIds).insert k).insert kl₁ ↔ z ∈ ({k, kl₁} : OblIds) := by
     intro z
     simp
     grind
-  have h1 : ∀ z, z ∈ (∅ : Oids).insert kl₂ ↔ z ∈ ({kl₂} : Oids) := by
+  have h1 : ∀ z, z ∈ (∅ : OblIds).insert kl₂ ↔ z ∈ ({kl₂} : OblIds) := by
     intro z
     simp
   imodintro

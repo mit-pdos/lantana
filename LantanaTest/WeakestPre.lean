@@ -105,7 +105,7 @@ example : lWP e @ s; i; E {{ Φ }} ⊢ lWP (fill (EvContextOps.empty : Ectx) e) 
 /-! Two pure steps paid at once, each keeping the crashed threads and granting nothing. -/
 
 example [Inhabited State] (ς : ThreadId → Expr → IProp GF) [PureExecSI ς i] {e₁ e₂ : Expr}
-    [Language.PureExec True 2 e₁ e₂] (G R : Oids) (o : Fuel)
+    [Language.PureExec True 2 e₁ e₂] (G R : OblIds) (o : Fuel)
     (hkeep : ∀ e e' : Expr, Language.PurePrimStep e e' → KeepsCrashed (Ectx := Ectx) i e)
     (hng : ∀ e e' : Expr, Language.PurePrimStep e e' →
       NeverGranted (Ectx := Ectx) (Idx := Idx) i e) :

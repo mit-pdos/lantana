@@ -15,14 +15,14 @@ An obligation is assigned (with fuel and an owner thread) or discharged (Rocq
 relations on obligation maps `Obligations` used by the model: allocation, conditional steps and
 progress, and the order `Obligations.le` seen by adequacy.
 
-Design: ids are `Nat` (`Oid`), fuel is fixed to `Fuel` (no `obl_class`), owners are
+Design: ids are `Nat` (`OblId`), fuel is fixed to `Fuel` (no `obl_class`), owners are
 positional thread ids (`ThreadId`), and the unused boolean state flag of Rocq is dropped.
 
 Everything lives in the namespace `Lantana.Model`: the names `Lantana.Obl.assigned`,
 `Lantana.Obl.discharged`, … are taken by the predicates of the obligation-forest interface
 (`Lantana.Prelude.Ids`).
 
-Maps are `OidMap V = NatMap V`, with the pointwise relations of `Lantana.Prelude.NatMap`
+Maps are `OblMap V = NatMap V`, with the pointwise relations of `Lantana.Prelude.NatMap`
 (`MapForall2`, `CondRel`, shared with witnesses where Rocq duplicates them), read through
 Iris-Lean's `PartialMap` interface (`get?`, `insert`, `delete`), whose lemmas
 (`get?_insert_eq/ne`, `get?_delete_eq/ne`, …) are used throughout. The domain of a map is
@@ -49,7 +49,7 @@ attribute [lantana_alias obl_discharged] Obligation.discharged
 
 #lantana_ignore obl_class "fuel is fixed to `Fuel`"
 #lantana_ignore obl_owner "owners are thread ids, `ThreadId` (positions in the pool)"
-#lantana_ignore obl_cond "the type `Oid → Obligation → Prop` is written out"
+#lantana_ignore obl_cond "the type `OblId → Obligation → Prop` is written out"
 
 namespace Obligation
 
@@ -90,12 +90,12 @@ instance : LE Obligation := ⟨le⟩
 
 /-- The obligations owned by thread `i`. -/
 @[lantana_alias obl_cond_owner]
-def CondOwner (i : ThreadId) : Oid → Obligation → Prop
+def CondOwner (i : ThreadId) : OblId → Obligation → Prop
   | _, assigned _ j => j = i
   | _, discharged => False
 
 @[lantana_alias obl_cond_owner_dec]
-instance condOwner_decidable (i : ThreadId) (k : Oid) :
+instance condOwner_decidable (i : ThreadId) (k : OblId) :
     (g : Obligation) → Decidable (CondOwner i k g)
   | assigned _ j => inferInstanceAs (Decidable (j = i))
   | discharged => inferInstanceAs (Decidable False)
@@ -113,10 +113,10 @@ instance condOwner_decidable (i : ThreadId) (k : Oid) :
     Discharge g₁ g₂ ↔ (∃ f o, g₁ = assigned f o) ∧ g₂ = discharged := by
   cases g₁ <;> cases g₂ <;> simp [Discharge]
 
-@[simp] theorem condOwner_assigned {i : ThreadId} {k : Oid} {f : Fuel} {j : ThreadId} :
+@[simp] theorem condOwner_assigned {i : ThreadId} {k : OblId} {f : Fuel} {j : ThreadId} :
     CondOwner i k (assigned f j) ↔ j = i := Iff.rfl
 
-@[simp] theorem not_condOwner_discharged {i : ThreadId} {k : Oid} :
+@[simp] theorem not_condOwner_discharged {i : ThreadId} {k : OblId} :
     ¬CondOwner i k discharged := id
 
 @[lantana_alias obl_keep_reflexive]
@@ -177,7 +177,7 @@ end Obligation
 
 /-- Obligation maps. -/
 @[lantana_alias obls]
-abbrev Obligations := OidMap Obligation
+abbrev Obligations := OblMap Obligation
 
 namespace Obligations
 
@@ -188,13 +188,13 @@ def Alloc (Ω₁ Ω₂ : Obligations) : Prop :=
 
 /-- The obligations satisfying `C` take an `R` step, the others stay. -/
 @[lantana_alias obls_cond_rel]
-abbrev CondRel (C : Oid → Obligation → Prop) (R : Obligation → Obligation → Prop) :
+abbrev CondRel (C : OblId → Obligation → Prop) (R : Obligation → Obligation → Prop) :
     Obligations → Obligations → Prop :=
   Lantana.CondRel C R
 
 /-- The obligations satisfying `C` take a step, the others stay. -/
 @[lantana_alias obls_cond_step]
-def CondStep (C : Oid → Obligation → Prop) (Ω₁ Ω₂ : Obligations) : Prop :=
+def CondStep (C : OblId → Obligation → Prop) (Ω₁ Ω₂ : Obligations) : Prop :=
   CondRel C Obligation.Step Ω₁ Ω₂
 
 /-- Same domain and same status everywhere. -/
@@ -204,7 +204,7 @@ def Keep (Ω₁ Ω₂ : Obligations) : Prop :=
 
 /-- Progress: a conditional step that keeps the status of every obligation. -/
 @[lantana_alias obls_cond_progress]
-def CondProgress (C : Oid → Obligation → Prop) (Ω₁ Ω₂ : Obligations) : Prop :=
+def CondProgress (C : OblId → Obligation → Prop) (Ω₁ Ω₂ : Obligations) : Prop :=
   CondStep C Ω₁ Ω₂ ∧ Keep Ω₁ Ω₂
 
 /-- The order on obligation maps seen by adequacy. -/
@@ -256,7 +256,7 @@ theorem keep_of_le_of_le {Ω₁ Ω₂ : Obligations} (h₁₂ : le Ω₁ Ω₂) 
     | some g₂ =>
       exact .some (Obligation.keep_of_le_of_le (h₁₂.2 k g₁ g₂ e₁ e₂) (h₂₁.2 k g₂ g₁ e₂ e₁))
 
-theorem condRel_le {C : Oid → Obligation → Prop} {R : Obligation → Obligation → Prop}
+theorem condRel_le {C : OblId → Obligation → Prop} {R : Obligation → Obligation → Prop}
     {Ω₁ Ω₂ : Obligations}
     (hR : ∀ g₁ g₂, R g₁ g₂ → g₁.le g₂) (h : CondRel C R Ω₁ Ω₂) : le Ω₁ Ω₂ := by
   refine ⟨fun k => (condRel_dom h k).1, fun k g₁ g₂ e₁ e₂ => ?_⟩
@@ -264,23 +264,23 @@ theorem condRel_le {C : Oid → Obligation → Prop} {R : Obligation → Obligat
   · exact hR _ _ hr
   · exact Obligation.le_refl g₁
 
-theorem condStep_le {C : Oid → Obligation → Prop} {Ω₁ Ω₂ : Obligations} (h : CondStep C Ω₁ Ω₂) :
+theorem condStep_le {C : OblId → Obligation → Prop} {Ω₁ Ω₂ : Obligations} (h : CondStep C Ω₁ Ω₂) :
     le Ω₁ Ω₂ :=
   condRel_le (fun _ _ => Obligation.step_le) h
 
 @[lantana_alias obls_cond_progress_obls_le]
-theorem condProgress_le {C : Oid → Obligation → Prop} {Ω₁ Ω₂ : Obligations}
+theorem condProgress_le {C : OblId → Obligation → Prop} {Ω₁ Ω₂ : Obligations}
     (h : CondProgress C Ω₁ Ω₂) :
     le Ω₁ Ω₂ :=
   condStep_le h.1
 
-theorem condStep_dom {C : Oid → Obligation → Prop} {Ω₁ Ω₂ : Obligations} (h : CondStep C Ω₁ Ω₂)
-    (k : Oid) :
+theorem condStep_dom {C : OblId → Obligation → Prop} {Ω₁ Ω₂ : Obligations} (h : CondStep C Ω₁ Ω₂)
+    (k : OblId) :
     (get? Ω₁ k).isSome ↔ (get? Ω₂ k).isSome :=
   condRel_dom h k
 
-theorem condProgress_dom {C : Oid → Obligation → Prop} {Ω₁ Ω₂ : Obligations}
-    (h : CondProgress C Ω₁ Ω₂) (k : Oid) : (get? Ω₁ k).isSome ↔ (get? Ω₂ k).isSome :=
+theorem condProgress_dom {C : OblId → Obligation → Prop} {Ω₁ Ω₂ : Obligations}
+    (h : CondProgress C Ω₁ Ω₂) (k : OblId) : (get? Ω₁ k).isSome ↔ (get? Ω₂ k).isSome :=
   condRel_dom h.1 k
 
 end Obligations

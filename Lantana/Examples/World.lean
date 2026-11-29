@@ -46,7 +46,7 @@ abbrev TrPredF : COFE.OFunctorPre := DiscreteFunOF fun _ : Trace (Cfg Exp State)
 
 /-- The contractivity of the ghost variable's functor, as `GhostVarG` expects it (here, instance
 search would find Lantana's `constOFP_rFunctorContractive` instead). -/
-abbrev ghostVarFContractive : RFunctorContractive (GhostVarF Oid) :=
+abbrev ghostVarFContractive : RFunctorContractive (GhostVarF OblId) :=
   @instRFunctorContractiveProdOF _ _ OFunctor.constOF_RFunctorContractive
     instRFunctorContractiveAgreeRFOfOFunctorContractive
 
@@ -62,13 +62,13 @@ def ExFairGF (Idx : Type) : BundledGFunctors.{0} := fun n =>
   | 1 => ⟨ULiftOF (constOF CoPsetDisjL)⟩
   | 2 => ⟨ULiftOF (constOF (DisjointLeibnizSet PosSet))⟩
   | 3 => ⟨ULiftOF.{4} (CreditF Ordinal.{1})⟩
-  | 4 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO Bool)) OidMap))⟩
-  | 5 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO OblNames)) OidMap))⟩
+  | 4 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO Bool)) OblMap))⟩
+  | 5 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO OblNames)) OblMap))⟩
   | 6 => ⟨ULiftOF.{4} (constOFP (Agree (DiscreteO Fuel)))⟩
   | 7 => ⟨ULiftOF.{4} (constOFP (Bank Fuel))⟩
-  | 8 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO GName)) OidMap))⟩
+  | 8 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO GName)) OblMap))⟩
   | 9 => ⟨ULiftOF.{4} (constOFP (BCred Fuel))⟩
-  | 10 => ⟨ULiftOF (constOF (HeapView Parent (Agree (DiscreteO Oids)) ParentMap))⟩
+  | 10 => ⟨ULiftOF (constOF (HeapView Parent (Agree (DiscreteO OblIds)) ParentMap))⟩
   | 11 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO ThreadStatus)) ThreadMap))⟩
   | 12 => ⟨ULiftOF.{4} (constOFP (MonoList (DiscreteO MEvent)))⟩
   | 13 => ⟨ULiftOF (constOF (MonoList (DiscreteO (Nat × RegEntry))))⟩
@@ -78,23 +78,23 @@ def ExFairGF (Idx : Type) : BundledGFunctors.{0} := fun n =>
   | 17 => ⟨ULiftOF (constOF (HeapView Loc (Agree (DiscreteO GName)) HeapF))⟩
   | 18 => ⟨ULiftOF (constOF MetaUR)⟩
   | 19 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO Exp)) ThreadMap))⟩
-  | 20 => { F := ULiftOF (GhostVarF Oid)
+  | 20 => { F := ULiftOF (GhostVarF OblId)
             contractive := @ULiftOF.instRFunctorContractive _ ghostVarFContractive }
   | 21 => ⟨ULiftOF MonoNatRF⟩
-  | 22 => ⟨ULiftOF (constOF (HeapView Nat (Agree (DiscreteO Oid)) OidMap))⟩
-  | 23 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO Oids)) ThreadMap))⟩
-  | 24 => ⟨ULiftOF (constOF (HeapView FairWitnessId (Agree (DiscreteO (Idx × Nat)))
-      FairWitnessMap))⟩
+  | 22 => ⟨ULiftOF (constOF (HeapView Nat (Agree (DiscreteO OblId)) OblMap))⟩
+  | 23 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO OblIds)) ThreadMap))⟩
+  | 24 => ⟨ULiftOF (constOF (HeapView FairWitId (Agree (DiscreteO (Idx × Nat)))
+      FairWitMap))⟩
   | 25 => ⟨ULiftOF (constOF (Idx → MonoNat))⟩
   | 40 => ⟨ULiftOF.{4} LockLevelF⟩
-  | 41 => ⟨ULiftOF (constOF (HeapView Int (Agree (DiscreteO Oid)) IntMap))⟩
+  | 41 => ⟨ULiftOF (constOF (HeapView Int (Agree (DiscreteO OblId)) IntMap))⟩
   | 42 => ⟨ULiftOF (constOF (HeapView Int (Agree (DiscreteO Bool)) IntMap))⟩
-  | 50 => { F := ULiftOF (GhostVarF (List (Val × Oids)))
+  | 50 => { F := ULiftOF (GhostVarF (List (Val × OblIds)))
             contractive :=
-              @ULiftOF.instRFunctorContractive _ (ghostVarOfFContractive (List (Val × Oids))) }
+              @ULiftOF.instRFunctorContractive _ (ghostVarOfFContractive (List (Val × OblIds))) }
   | 51 => ⟨ULiftOF.{4} (constOFP (HeapView Int (Agree (DiscreteO TicketLock.TicketInfo))
       TicketLock.TMap))⟩
-  | 52 => { F := ULiftOF (constOF (HeapView Int (Agree (DiscreteO (Option Oid))) TicketLock.TMap))
+  | 52 => { F := ULiftOF (constOF (HeapView Int (Agree (DiscreteO (Option OblId))) TicketLock.TMap))
             contractive := @ULiftOF.instRFunctorContractive _ OFunctor.constOF_RFunctorContractive }
   | 53 => { F := ULiftOF (GhostVarF Int)
             contractive := @ULiftOF.instRFunctorContractive _ (ghostVarOfFContractive Int) }
@@ -165,21 +165,23 @@ instance : HeapStateGpreS (ExFairGF Idx) where
       metaData := ElemG.ofEqLift 18 (by unfold ExFairGF; rfl) }
   threadMapPre := ⟨ElemG.ofEqLift 19 (by unfold ExFairGF; rfl)⟩
 
-instance : GhostVarG (ExFairGF Idx) Oid where
-  elemG := @ElemG.ofEqLift _ (GhostVarF Oid) ghostVarFContractive _ 20
+instance : GhostVarG (ExFairGF Idx) OblId where
+  elemG := @ElemG.ofEqLift _ (GhostVarF OblId) ghostVarFContractive _ 20
     (by unfold ExFairGF; rfl)
 
 instance : MonoNatG (ExFairGF Idx) where
   elem := ElemG.ofEqLift 21 (by unfold ExFairGF; rfl)
   name := 0
 
-instance : GhostMapG (ExFairGF Idx) Nat Oid OidMap := ⟨ElemG.ofEqLift 22 (by unfold ExFairGF; rfl)⟩
+instance : GhostMapG (ExFairGF Idx) Nat OblId OblMap :=
+  ⟨ElemG.ofEqLift 22 (by unfold ExFairGF; rfl)⟩
 
 instance : LockLevelG (ExFairGF Idx) where
   elem := (ElemG.ofEq 40 (by unfold ExFairGF; rfl) :
     ElemG (ExFairGF Idx) (ULiftOF.{4} LockLevelF)).ofLift
 
-instance : GhostMapG (ExFairGF Idx) Int Oid IntMap := ⟨ElemG.ofEqLift 41 (by unfold ExFairGF; rfl)⟩
+instance : GhostMapG (ExFairGF Idx) Int OblId IntMap :=
+  ⟨ElemG.ofEqLift 41 (by unfold ExFairGF; rfl)⟩
 
 instance : GhostMapG (ExFairGF Idx) Int Bool IntMap := ⟨ElemG.ofEqLift 42 (by unfold ExFairGF; rfl)⟩
 
@@ -187,7 +189,7 @@ instance : GhostMapG (ExFairGF Idx) Int Bool IntMap := ⟨ElemG.ofEqLift 42 (by 
 instance : TicketLock.TicketLockG (ExFairGF Idx) where
   ticketG := ⟨(ElemG.ofEq 51 (by unfold ExFairGF; rfl) : ElemG (ExFairGF Idx) (ULiftOF.{4}
     (constOFP (HeapView Int (Agree (DiscreteO TicketLock.TicketInfo)) TicketLock.TMap)))).ofLift⟩
-  oblG := ⟨@ElemG.ofEqLift (ExFairGF Idx) (constOF (HeapView Int (Agree (DiscreteO (Option Oid)))
+  oblG := ⟨@ElemG.ofEqLift (ExFairGF Idx) (constOF (HeapView Int (Agree (DiscreteO (Option OblId)))
     TicketLock.TMap)) OFunctor.constOF_RFunctorContractive _ 52 (by unfold ExFairGF; rfl)⟩
   tokenG := { elemG :=
     @ElemG.ofEqLift _ (GhostVarF Int) (ghostVarOfFContractive Int) _ 53 (by unfold ExFairGF; rfl) }
@@ -201,7 +203,7 @@ instance : TicketLock.TicketLockG (ExFairGF Idx) where
 of obligation ids of slot 20). -/
 instance : Queue.QueueG (ExFairGF Idx) where
   queueG := { elemG :=
-    (@ElemG.ofEqLift _ (GhostVarF (List (Val × Oids))) (ghostVarOfFContractive _) _ 50
+    (@ElemG.ofEqLift _ (GhostVarF (List (Val × OblIds))) (ghostVarOfFContractive _) _ 50
       (by unfold ExFairGF; rfl)) }
   dataG := inferInstance
 

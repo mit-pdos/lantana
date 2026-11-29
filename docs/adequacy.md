@@ -200,7 +200,7 @@ The number of obligations to discharge need not be known.
   the big separating conjunction with the rest of the data of each obligation, so every
   obligation may have its own reason why `X` gives its right formula.  At a crash, `X` is the
   fact that the thread is crashed.  When a lemma gives every right formula from `X`,
-  `Oids.bigSepS_wand_intro` builds the wands.  The rules of one obligation take `Q` itself;
+  `OblIds.bigSepS_wand_intro` builds the wands.  The rules of one obligation take `Q` itself;
   these take `X` and the wands, because one resource serves every obligation and a reason may
   own a resource, which a weakening of the guarantees would not allow (`guar_mono` asks for a
   persistent implication).

@@ -167,8 +167,8 @@ drops at a `drop`, does not grow at a `stay`, and the witness becomes `granted` 
 `FairInvLb δ FW`, every waiting witness is above the counter, is what adequacy keeps
 (`FairInvLb.exists_extends`, `FairInvLb.exists_move`).
 
-The ids of fairness witnesses are `FairWitnessId`s, with sets `FairWitnessIds` and maps
-`FairWitnessMap` (`Prelude/Ids.lean`).  They are not obligation ids, though both are natural
+The ids of fairness witnesses are `FairWitId`s, with sets `FairWitIds` and maps
+`FairWitMap` (`Prelude/Ids.lean`).  They are not obligation ids, though both are natural
 numbers: the sets and maps of ids of every kind are the generic `NatSet` and `NatMap`
 (`Prelude/NatMap.lean`), which carry the pointwise relations and the fresh key that the model
 of obligations and the model of fairness witnesses share.  One map of the interface is keyed

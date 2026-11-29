@@ -89,7 +89,7 @@ abbrev spin (curr : Loc) (my : Int) : Val :=
 the tickets, and the level of the lock. -/
 @[lantana_alias ticket_lock2.ticket_lockG]
 class TicketLock2G (GF : BundledGFunctors) where
-  [ticketG : GhostMapG GF Int Oid IntMap]
+  [ticketG : GhostMapG GF Int OblId IntMap]
   [ackG : GhostMapG GF Int Bool IntMap]
   [levelG : LockLevelG GF]
 
@@ -169,7 +169,7 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Tick
 /-- The ticket `t`, whose obligation is `κ`: its registration, the witness of `κ` at the layer
 `ℓ + t` for a level `ℓ` the lock has had; and `κ` is discharged if `t` has been served, or `t`
 is pending and half of the finally of `κ` says that it will be served. -/
-def ticketEntry (γt γc : GName) (curr : Loc) (R : IProp GF) (c n t : Int) (κ : Oid) :
+def ticketEntry (γt γc : GName) (curr : Loc) (R : IProp GF) (c n t : Int) (κ : OblId) :
     IProp GF :=
   iprop((∃ ℓ : Layer, (γt ↪◯MAP[t]{.discard} κ) ∗ Wit.layer κ (tkLayer ℓ t) ∗
       lockLevelLb γc ℓ) ∗
@@ -189,7 +189,7 @@ half of `curr`, or the next ticket `c + 1` is not acknowledged yet (and the lock
 has been taken by its thread. -/
 @[lantana_alias ticket_lock2.lock_inv]
 def lockInv (γt γa γc : GName) (next curr : Loc) (R : IProp GF) : IProp GF :=
-  iprop(∃ (n c : Int) (tickets : IntMap Oid) (acks : IntMap Bool),
+  iprop(∃ (n c : Int) (tickets : IntMap OblId) (acks : IntMap Bool),
     next ↦ some (vInt n) ∗ curr ↦{half} some (vInt c) ∗
     ((γt ↪●MAP tickets) ∗ (γa ↪●MAP acks)) ∗
     ⌜∀ t, (get? tickets t).isSome ↔ (get? acks t).isSome⌝ ∗
@@ -204,7 +204,7 @@ def lockInv (γt γa γc : GName) (next curr : Loc) (R : IProp GF) : IProp GF :=
 /-- The holder of the lock serving `u` (Rocq `lock_token`): the other half of `curr`, the
 registration of its unlock obligation `κu` at `u + 1`, and half of its finally. -/
 @[lantana_alias ticket_lock2.lock_token]
-def lockToken (tl : Val) (γ : TicketLockName) (κu : Oid) (R : IProp GF) : IProp GF :=
+def lockToken (tl : Val) (γ : TicketLockName) (κu : OblId) (R : IProp GF) : IProp GF :=
   iprop(∃ (next curr : Loc) (u : Int), ⌜tl = hl_val((#next, #curr))⌝ ∧
     (curr ↦{half} some (vInt u) ∗ (γ.γt ↪◯MAP[u + 1]{.discard} κu) ∗
       finallyI eventuallyN κu (1 : Qp).half iprop(curr ↦{half} some (vInt (u + 1)) ∗ R)))
@@ -243,7 +243,7 @@ theorem lock_config_persist (γ : TicketLockName) (dq : DFrac) (ℓ : Layer) :
   lockLevel_persist γ.γc dq ℓ
 
 /-- `ticketEntry` unfolded (for `icases`, which does not unfold definitions). -/
-theorem ticketEntry_iff (γt γc : GName) (curr : Loc) (R : IProp GF) (c n t : Int) (κ : Oid) :
+theorem ticketEntry_iff (γt γc : GName) (curr : Loc) (R : IProp GF) (c n t : Int) (κ : OblId) :
     ticketEntry γt γc curr R c n t κ ⊣⊢
       (∃ ℓ : Layer, (γt ↪◯MAP[t]{.discard} κ) ∗ Wit.layer κ (tkLayer ℓ t) ∗
         lockLevelLb γc ℓ) ∗
@@ -262,7 +262,7 @@ theorem ackEntry_iff (γa : GName) (c n t : Int) :
 
 /-- A ticket stays registered when more tickets are taken. -/
 theorem ticketEntry_take (γt γc : GName) (curr : Loc) (R : IProp GF) {c n n' t : Int}
-    (κ : Oid) (h : n ≤ n') :
+    (κ : OblId) (h : n ≤ n') :
     ticketEntry γt γc curr R c n t κ ⊢ ticketEntry γt γc curr R c n' t κ := by
   unfold ticketEntry
   iintro ⟨H1, (⟨%ht, H2⟩ | ⟨%ht, H2⟩)⟩
@@ -303,7 +303,7 @@ theorem ackEntry_take (γa : GName) {c n n' t : Int} (h : n ≤ n') :
 
 /-- A ticket other than the next one stays registered when the next one is served. -/
 theorem ticketEntry_serve (γt γc : GName) (curr : Loc) (R : IProp GF) {c n t : Int}
-    (κ : Oid) (ht : t ≠ c + 1) :
+    (κ : OblId) (ht : t ≠ c + 1) :
     ticketEntry γt γc curr R c n t κ ⊢ ticketEntry γt γc curr R (c + 1) n t κ := by
   unfold ticketEntry
   iintro ⟨H1, (⟨%ht', H2⟩ | ⟨%ht', H2⟩)⟩
@@ -354,7 +354,7 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Tick
   [FairChoices Idx]
 
 @[lantana_alias ticket_lock2.TicketLock_init_spec]
-theorem init_spec : ∃ m : Measure, ∀ (lc : Fuel) (ℓ : Layer) (i : ThreadId) (G : Oids)
+theorem init_spec : ∃ m : Measure, ∀ (lc : Fuel) (ℓ : Layer) (i : ThreadId) (G : OblIds)
     (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&init) #()) ∗ thCarriers i G ∗ Obl.fuels G m }}}
         hl(v(&init) #()) @ i
@@ -386,7 +386,7 @@ theorem init_spec : ∃ m : Measure, ∀ (lc : Fuel) (ℓ : Layer) (i : ThreadId
   lwp_step HT HG HF with Hlc : lc
   -- The ghost state: ticket `0`, served, with a discharged obligation.
   imod Obl.new_discharged ⊤ (tkLayer ℓ 0) with ⟨%κ, #Dκ, #Wκ⟩
-  imod ghost_map_alloc_empty (GF := GF) (K := Int) (V := Oid) (H := IntMap) with ⟨%γt, GMt⟩
+  imod ghost_map_alloc_empty (GF := GF) (K := Int) (V := OblId) (H := IntMap) with ⟨%γt, GMt⟩
   imod ghost_map_insert_persist 0 κ (Iris.Std.LawfulPartialMap.get?_empty _) $$ GMt
     with ⟨GMt, #Mt⟩
   imod ghost_map_alloc_empty (GF := GF) (K := Int) (V := Bool) (H := IntMap) with ⟨%γa, GMa⟩
@@ -467,9 +467,9 @@ theorem init_spec : ∃ m : Measure, ∀ (lc : Fuel) (ℓ : Layer) (i : ThreadId
 obligation `κp` of the ticket `my` (the unlock obligation of the previous holder): each
 iteration in which `my` is not served observes `κp`, whose credit buys the fuel of the next
 iteration. When `my` is served, the thread acknowledges its ticket `my + 1` and takes `R`. -/
-theorem acquire_spin (i : ThreadId) (C : List ECtxItem) (G : Oids) (next curr : Loc)
-    (γ : TicketLockName) (R : IProp GF) (my : Int) (κp κu : Oid) (ℓw : Layer)
-    (F : OidMap (Layer × Measure))
+theorem acquire_spin (i : ThreadId) (C : List ECtxItem) (G : OblIds) (next curr : Loc)
+    (γ : TicketLockName) (R : IProp GF) (my : Int) (κp κu : OblId) (ℓw : Layer)
+    (F : OblMap (Layer × Measure))
     (hF : ([∗map] f ↦ lm ∈ F, Obl.fuel (GF := GF) f lm.1 lm.2) ⊢ Obl.fuels G 4)
     (lc : Fuel) (Φ : Val → IProp GF) (α : Fuel) :
     alwaysI invN (lockInv γ.γt γ.γa γ.γc next curr R) ⊢
@@ -596,14 +596,14 @@ obligation `κu`, a new child at the layer `ℓ + (my + 1)` registered at the ti
 pays for the spinning together with the fuel of the other children (lowered from `ℓ + ℵ` to
 `ℓ + ω`), and comes back with fuel `μ` at the level `ℓ` for the critical section. -/
 @[lantana_alias ticket_lock2.TicketLock_acquire_spec]
-theorem acquire_spec : ∃ m : Measure, ∀ (lc : Fuel) (μ : Measure) (i : ThreadId) (G : Oids)
+theorem acquire_spec : ∃ m : Measure, ∀ (lc : Fuel) (μ : Measure) (i : ThreadId) (G : OblIds)
     (tl : Val) (γ : TicketLockName) (dq : DFrac) (ℓ : Layer) (R : IProp GF)
     (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&acquire) v(&tl)) ∗ thKids i G ∗ thCarriers i G ∗
           ([∗set] g ∈ G, Obl.fuel g (ℓ +ₕ aleph) m) ∗ ownFairLockLevel γ ℓ dq ∗
           isFairLock tl γ R }}}
         hl(v(&acquire) v(&tl)) @ i
-      l{{{ (κu : Oid), RET hl_val(#()); threadExpr i C hl(#()) ∗ £ₒ lc ∗ ⌜κu ∉ G⌝ ∗
+      l{{{ (κu : OblId), RET hl_val(#()); threadExpr i C hl(#()) ∗ £ₒ lc ∗ ⌜κu ∉ G⌝ ∗
         thKids i (G.insert κu) ∗ thCarriers i (G.insert κu) ∗ oblKids κu ∅ ∗
         Obl.fuel κu ℓ μ ∗ ownFairLockLevel γ ℓ dq ∗ lockToken tl γ κu R ∗ R }}} := by
   refine ⟨1, fun lc μ i G tl γ dq ℓ R C => ?_⟩
@@ -770,16 +770,16 @@ theorem acquire_spec : ∃ m : Measure, ∀ (lc : Fuel) (μ : Measure) (i : Thre
   lwp_step HT HG HF
   -- The witness induction on `κp` (at `ℓ0 + n < ℓ + (n + 1)`): `50` per credit for the children.
   imod Obl.fuel_extend_set G (tkLayer_lt_omega ℓ (n + 1)) (50 * ▽) $$ HFw with HFw
-  ihave HFw := (Oids.bigSepS_insert hκu).mpr $$ [HFw Fκw]
+  ihave HFw := (OblIds.bigSepS_insert hκu).mpr $$ [HFw Fκw]
   · iframe
   icases Wit.fuels_init κp (tkLayer ℓ0 n) $$ Wp with ⟨%α, WF⟩
   imod Wit.fuels_add_map κp (tkLayer ℓ0 n) α ∅ (G.insert κu) (tkLayer ℓ (n + 1)) 50
     (tkLayer_lt_tkLayer hℓ0 (by omega) (by omega)) $$ WF HFw with WF
-  have hF : ([∗map] f ↦ lm ∈ ((∅ : OidMap (Layer × Measure)) ∪
+  have hF : ([∗map] f ↦ lm ∈ ((∅ : OblMap (Layer × Measure)) ∪
       (Iris.Std.FiniteMap.ofSet (tkLayer ℓ (n + 1), (50 : Measure)) (G.insert κu) :
-        OidMap (Layer × Measure))), Obl.fuel (GF := GF) f lm.1 lm.2) ⊢
+        OblMap (Layer × Measure))), Obl.fuel (GF := GF) f lm.1 lm.2) ⊢
       Obl.fuels (G.insert κu) 4 := by
-    rw [OidMap.empty_union]
+    rw [OblMap.empty_union]
     refine (BigSepM.bigSepM_ofSet
       (fun f (lm : Layer × Measure) => Obl.fuel (GF := GF) f lm.1 lm.2) (G.insert κu)
       _).1.trans ?_
@@ -807,8 +807,8 @@ next ticket: its unlock obligation `κu` is discharged with `curr ↦ u + 1` and
 credit for the finally), and the next ticket's thread, if any, finds the lock free with its
 acknowledgement pending. -/
 @[lantana_alias ticket_lock2.TicketLock_release_spec]
-theorem release_spec : ∃ m : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : Oids) (tl : Val)
-    (γ : TicketLockName) (R : IProp GF) (κu : Oid) (C : List ECtxItem),
+theorem release_spec : ∃ m : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : Val)
+    (γ : TicketLockName) (R : IProp GF) (κu : OblId) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&release) v(&tl)) ∗ thKids i G ∗ thCarriers i G ∗
           Obl.fuels G m ∗ ⌜κu ∈ G⌝ ∗ oblKids κu ∅ ∗ lockToken tl γ κu R ∗ R ∗
           isFairLock tl γ R }}}
@@ -883,7 +883,7 @@ theorem release_spec : ∃ m : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : Oids
     [Hcu HR] with ⟨⟨Hcu, HR⟩, HK, #Dκu⟩
   · iframe
   imod Th.carriers_erase_discharged (⊤ \ ↑invN) i G κu $$ HG Dκu with HG
-  have hdel : ∀ {t : Int} {κ : Oid}, get? (delete tickets (c + 1)) t = some κ → t ≠ c + 1 := by
+  have hdel : ∀ {t : Int} {κ : OblId}, get? (delete tickets (c + 1)) t = some κ → t ≠ c + 1 := by
     intro t κ h ht
     subst ht
     simp [Iris.Std.LawfulPartialMap.get?_delete_eq] at h
@@ -985,12 +985,12 @@ def ackEntryTrSpec (c n t : Int) : TrSpec Exp State GF :=
 /-- The guarantee of the invariant, as inferred (Rocq `lock_inv_trSpec`). -/
 @[lantana_alias ticket_lock2.lock_inv_trSpec]
 def lockInvTrSpec (next curr : Loc) : TrSpec Exp State GF :=
-  ∃ₛ (n : Int) (c : Int) (tickets : IntMap Oid) (acks : IntMap Bool),
+  ∃ₛ (n : Int) (c : Int) (tickets : IntMap OblId) (acks : IntMap Bool),
     TrSpec.state (PointsToSat next (.own 1) (vInt n)) ∧ₛ
     TrSpec.state (PointsToSat curr half (vInt c)) ∧ₛ (TrSpec.true ∧ₛ TrSpec.true) ∧ₛ
     ⌜∀ t, (get? tickets t).isSome ↔ (get? acks t).isSome⌝ₛ ∧ₛ ⌜0 ≤ c ∧ c ≤ n⌝ₛ ∧ₛ
     ⌜∀ t, (get? tickets t).isSome ↔ (0 ≤ t ∧ t ≤ n)⌝ₛ ∧ₛ
-    (∀ₛ (t : Int) (κ : Oid), ⌜get? tickets t = some κ⌝ₛ →ₛ ticketEntryTrSpec curr c n t) ∧ₛ
+    (∀ₛ (t : Int) (κ : OblId), ⌜get? tickets t = some κ⌝ₛ →ₛ ticketEntryTrSpec curr c n t) ∧ₛ
     (∀ₛ (t : Int) (a : Bool), ⌜get? acks t = some a⌝ₛ →ₛ ackEntryTrSpec c n t) ∧ₛ
     ((⌜c = n⌝ₛ ∧ₛ (TrSpec.state (PointsToSat curr half (vInt c)) ∧ₛ TrSpec.true)) ∨ₛ
       (⌜c < n⌝ₛ ∧ₛ ((TrSpec.true ∧ₛ TrSpec.state (PointsToSat curr half (vInt c)) ∧ₛ
@@ -1011,7 +1011,7 @@ def lockTokenTrSpec (tl : Val) : TrSpec Exp State GF :=
 variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF] [FairChoices Idx]
 
 instance guarOf_ticketEntry (γt γc : GName) (curr : Loc) (R : IProp GF) (c n t : Int)
-    (κ : Oid) : GuarOf (ticketEntry γt γc curr R c n t κ) (ticketEntryTrSpec curr c n t) := by
+    (κ : OblId) : GuarOf (ticketEntry γt γc curr R c n t κ) (ticketEntryTrSpec curr c n t) := by
   unfold ticketEntry ticketEntryTrSpec; exact ⟨GuarOf.guar_of⟩
 
 instance guarOf_ackEntry (γa : GName) (c n t : Int) :
@@ -1034,12 +1034,12 @@ theorem guar_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) :
   GuarOf.guar_of
 
 @[lantana_alias ticket_lock2.into_guar_lock_token]
-instance guarOf_lockToken (tl : Val) (γ : TicketLockName) (κu : Oid) (R : IProp GF) :
+instance guarOf_lockToken (tl : Val) (γ : TicketLockName) (κu : OblId) (R : IProp GF) :
     GuarOf (lockToken tl γ κu R) (lockTokenTrSpec tl) := by
   unfold lockToken lockTokenTrSpec; exact ⟨GuarOf.guar_of⟩
 
 @[lantana_alias ticket_lock2.guar_lock_token]
-theorem guar_lockToken (tl : Val) (γ : TicketLockName) (κu : Oid) (R : IProp GF) :
+theorem guar_lockToken (tl : Val) (γ : TicketLockName) (κu : OblId) (R : IProp GF) :
     ⊢@{IProp GF} lockToken tl γ κu R ⊨ₜ lockTokenTrSpec tl :=
   GuarOf.guar_of
 

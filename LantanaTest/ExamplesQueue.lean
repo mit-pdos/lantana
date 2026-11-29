@@ -19,13 +19,13 @@ open scoped Lantana.TrProp Lantana.TrSpec
 /-! ## Lists of sets -/
 
 /-- Rocq's definition of `disjoint_list_of_sets` is the lemma `disjointList_iff_lookup`. -/
-example (L : List Oids) :
-    DisjointList L ↔ ∀ (j₁ j₂ : Nat) (s₁ s₂ : Oids), j₁ ≠ j₂ → L[j₁]? = some s₁ →
+example (L : List OblIds) :
+    DisjointList L ↔ ∀ (j₁ j₂ : Nat) (s₁ s₂ : OblIds), j₁ ≠ j₂ → L[j₁]? = some s₁ →
       L[j₂]? = some s₂ → s₁ ## s₂ :=
   disjointList_iff_lookup
 
 /-- Appending a set disjoint from the union keeps the list disjoint. -/
-example (L : List Oids) (B : Oids) (h : DisjointList L) (hB : unionList L ## B) :
+example (L : List OblIds) (B : OblIds) (h : DisjointList L) (hB : unionList L ## B) :
     DisjointList (L ++ [B]) := by
   refine disjointList_append_disjoint_iff.mpr ⟨h, disjointList_singleton B, ?_⟩
   rwa [unionList_singleton]

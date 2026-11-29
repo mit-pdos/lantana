@@ -72,7 +72,7 @@ section Package
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
 
 /-- The handle of a witness gives its package as often as needed. -/
-example (k : FairWitnessId) (f : Idx) (e : Nat) :
+example (k : FairWitId) (f : Idx) (e : Nat) :
     Fair.wit (GF := GF) k f e ⊢ (∃ α, Fair.fuels k α ∅) ∗ ∃ α, Fair.fuels k α ∅ := by
   iintro #Hw
   isplitl
@@ -98,7 +98,7 @@ noncomputable def runProgress (n tc : Nat) (crashed : ThreadId → Prop) (i : Th
 /-- A progress round at the moves `mv`, run against the model. -/
 theorem runProgress_of_mprog {n tc : Nat} {crashed : ThreadId → Prop} {mv : Idx → CounterMove}
     {i : ThreadId} {δ₁ δ₂ : Idx → Nat} (hδ : ∀ f, (mv f).Rel (δ₁ f) (δ₂ f)) {h : List MEvent}
-    {a : Nat} {Ω₁ : Obligations} {W₁ : Witnesses} {FW₁ : FairWitnessMap (Idx × FairWitness)}
+    {a : Nat} {Ω₁ : Obligations} {W₁ : Witnesses} {FW₁ : FairWitMap (Idx × FairWitness)}
     (hFW : FairInvLb δ₁ FW₁) (Q : IProp GF) :
     Lantana.mprog n tc crashed mv i Q ∗ modelInterp h a Ω₁ W₁ FW₁ n tc crashed ⊢
       |={∅}=> runProgress n tc crashed i δ₂ h a Ω₁ W₁ Q := by
@@ -108,11 +108,11 @@ theorem runProgress_of_mprog {n tc : Nat} {crashed : ThreadId → Prop} {mv : Id
 
 variable [DecidableEq Idx]
 variable (n tc : Nat) (crashed : ThreadId → Prop) (i : ThreadId) (h : List MEvent) (a : Nat)
-  (Ω₁ : Obligations) (W₁ : Witnesses) (FW₁ : FairWitnessMap (Idx × FairWitness))
+  (Ω₁ : Obligations) (W₁ : Witnesses) (FW₁ : FairWitMap (Idx × FairWitness))
 
 /-- A step that drops every assumption, presenting the count `e` of `f` and the witness `k` of
 `f` allocated at `e`: the witness gets a credit, which `Fair.fuels_decr` spends. -/
-example (f : Idx) (e : Nat) (k : FairWitnessId) (α : Fuel) (F : OidMap (Layer × Measure))
+example (f : Idx) (e : Nat) (k : FairWitId) (α : Fuel) (F : OblMap (Layer × Measure))
     (δ₁ δ₂ : Idx → Nat) (hδ : ∀ g, δ₂ g < δ₁ g) (hFW : FairInvLb δ₁ FW₁) :
     thCarriers i ∅ ∗ Fair.count f e ∗ Fair.wit k f e ∗ Fair.fuels k α F ∗
       modelInterp h a Ω₁ W₁ FW₁ n tc crashed ⊢@{IProp GF}
@@ -142,7 +142,7 @@ example (f : Idx) (e : Nat) (k : FairWitnessId) (α : Fuel) (F : OidMap (Layer �
 
 /-- A step that grants `f` alone, presenting the count `e` of `f` and the witness `k` of `f`
 allocated at `e`: the count comes back as `e + 1`, and the witness learns the grant. -/
-example (mv : Idx → CounterMove) (f : Idx) (e : Nat) (k : FairWitnessId)
+example (mv : Idx → CounterMove) (f : Idx) (e : Nat) (k : FairWitId)
     (hf : mv f = .reset) (honly : GrantsOnly (· = f) mv) (δ₁ δ₂ : Idx → Nat)
     (hδ : ∀ g, (mv g).Rel (δ₁ g) (δ₂ g)) (hFW : FairInvLb δ₁ FW₁) :
     thCarriers i ∅ ∗ Fair.count f e ∗ Fair.wit k f e ∗
@@ -177,7 +177,7 @@ example (mv : Idx → CounterMove) (f : Idx) (e : Nat) (k : FairWitnessId)
 
 /-- A step that moves no assumption, presenting the count `e` of `f` and the witness `k` of `f`:
 the count comes back unchanged, and the witness gets nothing. -/
-example (f : Idx) (e : Nat) (k : FairWitnessId) (δ₁ δ₂ : Idx → Nat)
+example (f : Idx) (e : Nat) (k : FairWitId) (δ₁ δ₂ : Idx → Nat)
     (hδ : ∀ g, δ₂ g ≤ δ₁ g)
     (hFW : FairInvLb δ₁ FW₁) :
     thCarriers i ∅ ∗ Fair.count f e ∗ Fair.wit k f e ∗
@@ -200,7 +200,7 @@ example (f : Idx) (e : Nat) (k : FairWitnessId) (δ₁ δ₂ : Idx → Nat)
 
 /-- A step that drops every assumption, naming two witnesses `k₁` of `f₁` and `k₂` of `f₂`
 without their counts: each gets a credit or the next grant of its assumption. -/
-example (f₁ f₂ : Idx) (e₁ e₂ : Nat) (k₁ k₂ : FairWitnessId) (hk : k₁ ≠ k₂) (δ₁ δ₂ : Idx → Nat)
+example (f₁ f₂ : Idx) (e₁ e₂ : Nat) (k₁ k₂ : FairWitId) (hk : k₁ ≠ k₂) (δ₁ δ₂ : Idx → Nat)
     (hδ : ∀ g, δ₂ g < δ₁ g) (hFW : FairInvLb δ₁ FW₁) :
     thCarriers i ∅ ∗ Fair.wit k₁ f₁ e₁ ∗ Fair.wit k₂ f₂ e₂ ∗
       modelInterp h a Ω₁ W₁ FW₁ n tc crashed ⊢@{IProp GF}

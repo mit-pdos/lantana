@@ -24,7 +24,7 @@ section Reviver
 variable {GF : BundledGFunctors} [ModelGS Empty GF] [CrashGS GF]
 
 /-- The reviver revives, from any state of the protocol. -/
-theorem reviver_spec (k : Oid) (S : Oids) (kids : Oid → Oids) :
+theorem reviver_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) :
     inv invN (crashInv (GF := GF) k S kids) ⊢ £ₙ 1 -∗ thActive 2 -∗ thKids 2 ∅ -∗ thCarriers 2 ∅ -∗
       lWP Exp.revive @ 2; ⊤ {{ fun _ => Th.done 2 }} := by
   iintro #HI Hc Ha2 Hk2 HG

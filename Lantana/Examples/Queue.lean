@@ -24,9 +24,9 @@ into the inbox, dequeuing moves it into a fresh container below the dequeuing th
 ## Ghost state (Rocq `queueG`)
 
 * `γq`: the list of the elements and their obligations, a ghost variable of
-  `List (Val × Oids)` (Iris-Lean's `GhostVarG`, which is Rocq's `dfrac_agreeR`), half in the
+  `List (Val × OblIds)` (Iris-Lean's `GhostVarG`, which is Rocq's `dfrac_agreeR`), half in the
   invariant `queueInv` and half in the lock's resource `queueLock`;
-* `γd`: the current inbox, a ghost variable of `Oid`, half in the invariant and half with the
+* `γd`: the current inbox, a ghost variable of `OblId`, half in the invariant and half with the
   worker.
 
 ## The invariants
@@ -118,8 +118,8 @@ their obligations, and the worker's inbox. Both are ghost variables (Rocq's
 `dfrac_agreeR (list (val * oids))` is Iris-Lean's `GhostVarG`). -/
 @[lantana_alias queue.queueG]
 class QueueG (GF : BundledGFunctors) where
-  [queueG : GhostVarG GF (List (Val × Oids))]
-  [dataG : GhostVarG GF Oid]
+  [queueG : GhostVarG GF (List (Val × OblIds))]
+  [dataG : GhostVarG GF OblId]
 
 attribute [reducible, instance] QueueG.queueG QueueG.dataG
 
@@ -154,31 +154,31 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Tick
 
 /-- A share of the list of queued elements (Rocq `qG_queue`). -/
 @[lantana_alias queue.qG_queue]
-def qgQueue (γ : GName) (l : List (Val × Oids)) (q : Qp) : IProp GF :=
+def qgQueue (γ : GName) (l : List (Val × OblIds)) (q : Qp) : IProp GF :=
   γ ↪VAR{.own q} l
 
 /-- The worker owns its inbox, the obligation whose children are the obligations of the queued
 elements: its name in the invariant and the right to discharge it (Rocq `queue_worker`). -/
 @[lantana_alias queue.queue_worker]
-def worker (γ : QueueName) (g : Oid) : IProp GF :=
+def worker (γ : QueueName) (g : OblId) : IProp GF :=
   iprop((γ.γd ↪VAR{.own (1 : Qp).half} g) ∗ Obl.assigned g 1)
 
 /-- The cells of the queue, from `lh` to `lt`, holding the elements `vs` (Rocq
 `queue_contents`). -/
 @[lantana_alias queue.queue_contents]
-def contents (φ : Val → Oids → IProp GF) : List (Val × Oids) → Loc → Loc → IProp GF
+def contents (φ : Val → OblIds → IProp GF) : List (Val × OblIds) → Loc → Loc → IProp GF
   | [], lh, lt => iprop(⌜lh = lt⌝ ∗ lh ↦ some vNone)
   | (v, B) :: vs, lh, lt => iprop(∃ l : Loc, lh ↦ some (vCell v l) ∗ φ v B ∗ contents φ vs l lt)
 
 omit [ModelGS Idx GF] [TicketLockG GF] [QueueG GF] in
-theorem contents_nil (φ : Val → Oids → IProp GF) (lh lt : Loc) :
+theorem contents_nil (φ : Val → OblIds → IProp GF) (lh lt : Loc) :
     contents φ [] lh lt ⊣⊢ iprop(⌜lh = lt⌝ ∗ lh ↦ some vNone) := by
   rw [contents]
   exact .rfl
 
 omit [ModelGS Idx GF] [TicketLockG GF] [QueueG GF] in
-theorem contents_cons (φ : Val → Oids → IProp GF) (v : Val) (B : Oids)
-    (vs : List (Val × Oids)) (lh lt : Loc) :
+theorem contents_cons (φ : Val → OblIds → IProp GF) (v : Val) (B : OblIds)
+    (vs : List (Val × OblIds)) (lh lt : Loc) :
     contents φ ((v, B) :: vs) lh lt ⊣⊢
       iprop(∃ l : Loc, lh ↦ some (vCell v l) ∗ φ v B ∗ contents φ vs l lt) := by
   rw [contents]
@@ -189,7 +189,7 @@ children, and the obligations of the `n`-th element have `n + 1` units of fuel a
 `ℓ.succ` (Rocq `queue_inv`). -/
 @[lantana_alias queue.queue_inv]
 def queueInv (ℓ : Layer) (γq γd : GName) : IProp GF :=
-  iprop(∃ (vs : List (Val × Oids)) (g : Oid), qgQueue γq vs (1 : Qp).half ∗
+  iprop(∃ (vs : List (Val × OblIds)) (g : OblId), qgQueue γq vs (1 : Qp).half ∗
     (γd ↪VAR{.own (1 : Qp).half} g) ∗ ⌜DisjointList (vs.map Prod.snd)⌝ ∗
     oblKids g (unionList (vs.map Prod.snd)) ∗ Wit.layer g ℓ ∗
     [∗list] n ↦ B ∈ vs.map Prod.snd, [∗set] b ∈ B, Obl.fuel b ℓ.succ ((n + 1 : Nat) : Measure))
@@ -197,14 +197,14 @@ def queueInv (ℓ : Layer) (γq γd : GName) : IProp GF :=
 /-- The resource of the lock: the pointers, the cells and the other half of the list (Rocq
 `queue_lock`). -/
 @[lantana_alias queue.queue_lock]
-def queueLock (φ : Val → Oids → IProp GF) (γq : GName) (lhptr ltptr : Loc) : IProp GF :=
-  iprop(∃ (lh lt : Loc) (vs : List (Val × Oids)), lhptr ↦ some hl_val(#lh) ∗
+def queueLock (φ : Val → OblIds → IProp GF) (γq : GName) (lhptr ltptr : Loc) : IProp GF :=
+  iprop(∃ (lh lt : Loc) (vs : List (Val × OblIds)), lhptr ↦ some hl_val(#lh) ∗
     ltptr ↦ some hl_val(#lt) ∗ qgQueue γq vs (1 : Qp).half ∗ contents φ vs lh lt)
 
 /-- The queue `ql` (Rocq `is_queue`): its invariant, and its lock, which is alive and at
 layer `0`. -/
 @[lantana_alias queue.is_queue]
-def isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → Oids → IProp GF) : IProp GF :=
+def isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → IProp GF) : IProp GF :=
   iprop(∃ (lhptr ltptr : Loc) (tl : Val), ⌜ql = vQueue lhptr ltptr tl⌝ ∧
     inv invN (queueInv ℓ γ.γq γ.γd) ∗ (γ.tl ↪LOCK_AL{.discard}) ∗
     (γ.tl ↪LOCK_CF{.discard} 0) ∗ isFairLockAlive tl γ.tl (queueLock φ γ.γq lhptr ltptr))
@@ -212,9 +212,9 @@ def isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → Oids → IPr
 /-- A queue whose invariant is not installed yet: this enables delayed initialization after
 picking a worker thread (Rocq `is_queue_init`). -/
 @[lantana_alias queue.is_queue_init]
-def isQueueInit (ql : Val) (γ : QueueName) (φ : Val → Oids → IProp GF) : IProp GF :=
+def isQueueInit (ql : Val) (γ : QueueName) (φ : Val → OblIds → IProp GF) : IProp GF :=
   iprop(∃ (lhptr ltptr : Loc) (tl : Val), ⌜ql = vQueue lhptr ltptr tl⌝ ∧
-    qgQueue γ.γq [] (1 : Qp).half ∗ (γ.γd ↪VAR (0 : Oid)) ∗ (γ.tl ↪LOCK_AL{.discard}) ∗
+    qgQueue γ.γq [] (1 : Qp).half ∗ (γ.γd ↪VAR (0 : OblId)) ∗ (γ.tl ↪LOCK_AL{.discard}) ∗
     (γ.tl ↪LOCK_CF{.discard} 0) ∗ isFairLockAlive tl γ.tl (queueLock φ γ.γq lhptr ltptr))
 
 /-- What `dequeue` gives back, by the shape of its result (Rocq: the `match` in the
@@ -222,15 +222,15 @@ postcondition of `Queue_dequeue_spec`). The worker (`b = true`) gets a fresh inb
 gives back its old inbox `wg`, now without children; a dequeued element comes with a fresh
 container `g` of its obligations, a child of the thread. Rocq's `{[ng]} ∪ G` is
 `G.insert ng` and `{[g; ng]} ∪ G` is `(G.insert g).insert ng`. -/
-def dequeueRes (m : Measure) (b : Bool) (wg : Oid) (i : ThreadId) (G : Oids)
-    (φ : Val → Oids → IProp GF) (γ : QueueName) (ℓ : Layer) : Val → IProp GF
+def dequeueRes (m : Measure) (b : Bool) (wg : OblId) (i : ThreadId) (G : OblIds)
+    (φ : Val → OblIds → IProp GF) (γ : QueueName) (ℓ : Layer) : Val → IProp GF
   | .injL (.lit .unit) =>
-    if b then iprop(∃ ng : Oid, thKids i (G.insert ng) ∗ thCarriers i (G.insert ng) ∗
+    if b then iprop(∃ ng : OblId, thKids i (G.insert ng) ∗ thCarriers i (G.insert ng) ∗
       ⌜ng ∉ G⌝ ∗ worker γ ng ∗ oblKids wg ∅ ∗ Obl.assigned wg 1 ∗ Obl.fuel ng ℓ m)
     else iprop(thKids i G ∗ thCarriers i G)
-  | .injR v => iprop(∃ (g : Oid) (B : Oids), φ v B ∗ oblKids g B ∗ Obl.assigned g 1 ∗
+  | .injR v => iprop(∃ (g : OblId) (B : OblIds), φ v B ∗ oblKids g B ∗ Obl.assigned g 1 ∗
       Obl.fuel g ℓ m ∗ ⌜g ∉ G⌝ ∗
-      if b then iprop(∃ ng : Oid, thKids i ((G.insert g).insert ng) ∗
+      if b then iprop(∃ ng : OblId, thKids i ((G.insert g).insert ng) ∗
         thCarriers i ((G.insert g).insert ng) ∗ ⌜ng ∉ G ∧ g ≠ ng⌝ ∗
         worker γ ng ∗ oblKids wg ∅ ∗ Obl.assigned wg 1 ∗ Obl.fuel ng ℓ m)
       else iprop(thKids i (G.insert g) ∗ thCarriers i (G.insert g)))
@@ -238,8 +238,8 @@ def dequeueRes (m : Measure) (b : Bool) (wg : Oid) (i : ThreadId) (G : Oids)
 
 omit [HeapGS GF] [TicketLockG GF] [FairChoices Idx] in
 /-- The result of `dequeue` is `none` or `some v`. -/
-theorem dequeueRes_cases (m : Measure) (b : Bool) (wg : Oid) (i : ThreadId) (G : Oids)
-    (φ : Val → Oids → IProp GF) (γ : QueueName) (ℓ : Layer) (x : Val) :
+theorem dequeueRes_cases (m : Measure) (b : Bool) (wg : OblId) (i : ThreadId) (G : OblIds)
+    (φ : Val → OblIds → IProp GF) (γ : QueueName) (ℓ : Layer) (x : Val) :
     dequeueRes m b wg i G φ γ ℓ x ⊢ ⌜x = vNone ∨ ∃ v, x = .injR v⌝ := by
   match x with
   | .injL (.lit .unit) => exact pure_intro (.inl rfl)
@@ -250,7 +250,7 @@ theorem dequeueRes_cases (m : Measure) (b : Bool) (wg : Oid) (i : ThreadId) (G :
 
 omit [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF] [QueueG GF] in
 /-- A big separating conjunction over a list of sets gives one over their union. -/
-theorem bigSepL_bigSepS_unionList (L : List Oids) (P : Oid → IProp GF) :
+theorem bigSepL_bigSepS_unionList (L : List OblIds) (P : OblId → IProp GF) :
     ([∗list] B ∈ L, [∗set] b ∈ B, P b) ⊢ [∗set] b ∈ unionList L, P b := by
   induction L with
   | nil =>
@@ -268,7 +268,7 @@ theorem bigSepL_bigSepS_unionList (L : List Oids) (P : Oid → IProp GF) :
 omit [HeapGS GF] [TicketLockG GF] [QueueG GF] [FairChoices Idx] in
 /-- The fuel of the elements behind the head, which move up one position: one unit each pays
 for their move to a new inbox. -/
-theorem queueFuels_shift (L : List Oids) (ℓ : Layer) :
+theorem queueFuels_shift (L : List OblIds) (ℓ : Layer) :
     ([∗list] n ↦ B ∈ L, [∗set] b ∈ B, Obl.fuel (GF := GF) b ℓ ((n + 1 + 1 : Nat) : Measure)) ⊢
       ([∗list] n ↦ B ∈ L, [∗set] b ∈ B, Obl.fuel b ℓ ((n + 1 : Nat) : Measure)) ∗
       ([∗list] B ∈ L, [∗set] b ∈ B, Obl.fuel b ℓ 1) :=
@@ -279,14 +279,14 @@ theorem queueFuels_shift (L : List Oids) (ℓ : Layer) :
 
 @[lantana_alias queue.is_queue_persistent]
 instance isQueue_persistent (ql : Val) (γ : QueueName) (ℓ : Layer)
-    (φ : Val → Oids → IProp GF) : Persistent (isQueue ql γ ℓ φ) := by
+    (φ : Val → OblIds → IProp GF) : Persistent (isQueue ql γ ℓ φ) := by
   unfold isQueue; infer_instance
 
 /-- Installing the invariant once the worker's inbox `g` (at layer `ℓ`, without children)
 exists (Rocq `is_queue_initialize`). -/
 @[lantana_alias queue.is_queue_initialize]
 theorem isQueue_initialize (E : CoPset) (ql : Val) (γ : QueueName) (ℓ : Layer)
-    (φ : Val → Oids → IProp GF) (g : Oid) :
+    (φ : Val → OblIds → IProp GF) (g : OblId) :
     isQueueInit ql γ φ ⊢ oblKids g ∅ -∗ Wit.layer g ℓ -∗ Obl.assigned g 1 -∗
       |={E}=> isQueue ql γ ℓ φ ∗ worker γ g := by
   unfold isQueueInit
@@ -322,8 +322,8 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Tick
   [QueueG GF]
 
 @[lantana_alias queue.Queue_init_spec]
-theorem init_spec : ∃ μ : Measure, ∀ (lc : Fuel) (φ : Val → Oids → IProp GF) (i : ThreadId)
-    (G : Oids) (C : List ECtxItem),
+theorem init_spec : ∃ μ : Measure, ∀ (lc : Fuel) (φ : Val → OblIds → IProp GF) (i : ThreadId)
+    (G : OblIds) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&init) #()) ∗ thCarriers i G ∗
           ([∗set] g ∈ G, Obl.fuel g 0 μ) }}}
         hl(v(&init) #()) @ i
@@ -377,9 +377,9 @@ theorem init_spec : ∃ μ : Measure, ∀ (lc : Fuel) (φ : Val → Oids → IPr
   lwp_step HT HG HF
   lwp_step HT HG HF
   lwp_expr_simp
-  imod ghost_var_alloc (GF := GF) ([] : List (Val × Oids)) with ⟨%γq, Q⟩
+  imod ghost_var_alloc (GF := GF) ([] : List (Val × OblIds)) with ⟨%γq, Q⟩
   icases TicketLock.ghostVar_halves γq _ $$ Q with ⟨Q, Q0⟩
-  imod ghost_var_alloc (GF := GF) (0 : Oid) with ⟨%γd, Gd⟩
+  imod ghost_var_alloc (GF := GF) (0 : OblId) with ⟨%γd, Gd⟩
   imod Hmk $$ %⊤ %(queueLock φ γq lhptr ltptr) [Hlh Hlt Hnode Q0] with #IFL
   · unfold queueLock qgQueue
     iexists node, node, []
@@ -404,9 +404,9 @@ omit [ModelGS Idx GF] [TicketLockG GF] [QueueG GF] in
 /-- The last cell of the queue, and the cells with one more element once it is filled (Rocq
 `queue_contents_enqueue`). -/
 @[lantana_alias queue.queue_contents_enqueue]
-theorem contents_enqueue (φ : Val → Oids → IProp GF) (vs : List (Val × Oids)) (lh lt : Loc) :
+theorem contents_enqueue (φ : Val → OblIds → IProp GF) (vs : List (Val × OblIds)) (lh lt : Loc) :
     contents φ vs lh lt ⊢ lt ↦ some vNone ∗
-      (∀ (v : Val) (B : Oids) (l : Loc), lt ↦ some (vCell v l) -∗ φ v B -∗ l ↦ some vNone -∗
+      (∀ (v : Val) (B : OblIds) (l : Loc), lt ↦ some (vCell v l) -∗ φ v B -∗ l ↦ some vNone -∗
         contents φ (vs ++ [(v, B)]) lh l) := by
   induction vs generalizing lh with
   | nil =>
@@ -438,8 +438,8 @@ theorem contents_enqueue (φ : Val → Oids → IProp GF) (vs : List (Val × Oid
 inbox, each paying one unit of fuel at layer `ℓ.succ.succ`, which leaves room for one move per
 element ahead (Rocq `Queue_enqueue_spec`). -/
 @[lantana_alias queue.Queue_enqueue_spec]
-theorem enqueue_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : Oids) (p : Parent)
-    (K B : Oids) (φ : Val → Oids → IProp GF) (γ : QueueName) (ℓ : Layer) (ql x : Val)
+theorem enqueue_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : OblIds) (p : Parent)
+    (K B : OblIds) (φ : Val → OblIds → IProp GF) (γ : QueueName) (ℓ : Layer) (ql x : Val)
     (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&enqueue) v(&ql) v(&x)) ∗ thKids i G ∗
           thCarriers i G ∗ ([∗set] g ∈ G, Obl.fuel g 1 μ) ∗ Par.kids p K ∗ ⌜B ⊆ K⌝ ∗
@@ -594,7 +594,7 @@ theorem enqueue_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : Oid
   -- Release, with the fuel of `G` (lowered to the lock's layer `0`) and of `κu`.
   imod Obl.fuel_layer_mono_set (ℓ₁ := 0) (ℓ₂ := Ordinals.Ordinal.succ 0) G μr
     (Ordinals.Ordinal.zero_le _) $$ Fr with Fr
-  ihave Fr := (Oids.bigSepS_insert (Φ := fun g => Obl.fuel g 0 μr) hκu).mpr $$ [Fκr Fr]
+  ihave Fr := (OblIds.bigSepS_insert (Φ := fun g => Obl.fuel g 0 μr) hκu).mpr $$ [Fκr Fr]
   · iframe Fκr Fr
   iapply hr 0 i (G.insert κu) tl γ.tl .discard (queueLock φ γ.γq lhptr ltptr) κu ⊤
     (fun _ _ => CoPset.mem_full) C $$ [HT HKi HG Fr Kκ LT Plh Plt Q QC]
@@ -621,8 +621,8 @@ theorem enqueue_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : Oid
 children; a dequeued element's obligations move into a fresh container `g` (with fuel `m`)
 below the thread (Rocq `Queue_dequeue_spec`). -/
 @[lantana_alias queue.Queue_dequeue_spec]
-theorem dequeue_spec : ∃ μ : Measure, ∀ (lc : Fuel) (m : Measure) (b : Bool) (wg : Oid)
-    (i : ThreadId) (G : Oids) (φ : Val → Oids → IProp GF) (γ : QueueName) (ℓ : Layer)
+theorem dequeue_spec : ∃ μ : Measure, ∀ (lc : Fuel) (m : Measure) (b : Bool) (wg : OblId)
+    (i : ThreadId) (G : OblIds) (φ : Val → OblIds → IProp GF) (γ : QueueName) (ℓ : Layer)
     (ql : Val) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&dequeue) v(&ql)) ∗ thKids i G ∗ thCarriers i G ∗
           ([∗set] g ∈ G, Obl.fuel g 1 μ) ∗ (if b then worker γ wg else iprop(True)) ∗
@@ -663,7 +663,7 @@ theorem dequeue_spec : ∃ μ : Measure, ∀ (lc : Fuel) (m : Measure) (b : Bool
   lwp_expr_simp
   icases (Obl.fuel_add κu 0 _ _).mp $$ Fκ with ⟨Fκ, Fκr⟩
   ihave HF := Obl.fuels_insert G κu 0 _ $$ Fκ HF
-  ihave Fr := (Oids.bigSepS_insert (Φ := fun g => Obl.fuel g 0 μr) hκu).mpr $$ [Fκr Fr]
+  ihave Fr := (OblIds.bigSepS_insert (Φ := fun g => Obl.fuel g 0 μr) hκu).mpr $$ [Fκr Fr]
   · iframe Fκr Fr
   unfold queueLock
   icases HR with ⟨%lh, %lt, %vs, Plh, Plt, Q, QC⟩
@@ -743,7 +743,7 @@ theorem dequeue_spec : ∃ μ : Measure, ∀ (lc : Fuel) (m : Measure) (b : Bool
       simp only [↓reduceIte]
       unfold worker
       icases HW with ⟨Gw, Aw⟩
-      ihave Hup : |={⊤}=>m (∃ ng : Oid, ⌜ng ∉ G.insert κu⌝ ∗
+      ihave Hup : |={⊤}=>m (∃ ng : OblId, ⌜ng ∉ G.insert κu⌝ ∗
           thKids i ((G.insert κu).insert ng) ∗ thCarriers i ((G.insert κu).insert ng) ∗
           oblKids wg ∅ ∗ (γ.γd ↪VAR{.own (1 : Qp).half} ng) ∗ Obl.assigned ng 1 ∗
           Obl.fuel ng ℓ (m + ((83 : Nat) : Measure) + μr) ∗ qgQueue γ.γq [] (1 : Qp).half) $$
@@ -791,7 +791,7 @@ theorem dequeue_spec : ∃ μ : Measure, ∀ (lc : Fuel) (m : Measure) (b : Bool
       icases (Obl.fuel_add ng ℓ m _).mp $$ Fng with ⟨Fng, Fng83⟩
       ihave HF := Obl.fuels_insert (G.insert κu) ng ℓ _ $$ Fng83 HF
       imod Obl.fuel_layer_mono (ℓ₁ := 0) ng μr (Ordinals.Ordinal.zero_le ℓ) $$ Fngr with Fngr
-      ihave Fr := (Oids.bigSepS_insert (Φ := fun g => Obl.fuel g 0 μr) hng).mpr $$ [Fngr Fr]
+      ihave Fr := (OblIds.bigSepS_insert (Φ := fun g => Obl.fuel g 0 μr) hng).mpr $$ [Fngr Fr]
       · iframe Fngr Fr
       iapply hr 0 i ((G.insert κu).insert ng) tl γ.tl .discard (queueLock φ γ.γq lhptr ltptr)
         κu ⊤ (fun _ _ => CoPset.mem_full) _ $$ [HT HK HG Fr Kκ LT Plh Plt Q Pl]
@@ -873,7 +873,7 @@ theorem dequeue_spec : ∃ μ : Measure, ∀ (lc : Fuel) (m : Measure) (b : Bool
     -- The ghost dequeue, in the invariant: the obligations `B` of the head move from the inbox
     -- into a fresh container `g` below the thread, and the other elements move up one position
     -- (one unit of fuel each is left for a move to a new inbox).
-    ihave Hup : |={⊤}=>m (∃ g : Oid, ⌜g ∉ G.insert κu⌝ ∗ thKids i ((G.insert κu).insert g) ∗
+    ihave Hup : |={⊤}=>m (∃ g : OblId, ⌜g ∉ G.insert κu⌝ ∗ thKids i ((G.insert κu).insert g) ∗
         thCarriers i ((G.insert κu).insert g) ∗
         oblKids g B ∗ Obl.assigned g 1 ∗ Obl.fuel g ℓ (m + ((76 : Nat) : Measure) + μr) ∗
         qgQueue γ.γq vs (1 : Qp).half ∗
@@ -938,7 +938,7 @@ theorem dequeue_spec : ∃ μ : Measure, ∀ (lc : Fuel) (m : Measure) (b : Bool
     icases (Obl.fuel_add g ℓ m _).mp $$ Fg with ⟨Fg, Fg76⟩
     ihave HF := Obl.fuels_insert (G.insert κu) g ℓ _ $$ Fg76 HF
     imod Obl.fuel_layer_mono (ℓ₁ := 0) g μr (Ordinals.Ordinal.zero_le ℓ) $$ Fgr with Fgr
-    ihave Fr := (Oids.bigSepS_insert (Φ := fun g => Obl.fuel g 0 μr) hg).mpr $$ [Fgr Fr]
+    ihave Fr := (OblIds.bigSepS_insert (Φ := fun g => Obl.fuel g 0 μr) hg).mpr $$ [Fgr Fr]
     · iframe Fgr Fr
     lwp_bind hl(v(&TicketLock.release) v(&tl)) HT
     cases b with
@@ -984,7 +984,7 @@ theorem dequeue_spec : ∃ μ : Measure, ∀ (lc : Fuel) (m : Measure) (b : Bool
       simp only [↓reduceIte]
       unfold worker
       icases HW with ⟨Gw, Aw⟩
-      ihave Hup : |={⊤}=>m (∃ ng : Oid, ⌜ng ∉ (G.insert κu).insert g⌝ ∗
+      ihave Hup : |={⊤}=>m (∃ ng : OblId, ⌜ng ∉ (G.insert κu).insert g⌝ ∗
           thKids i (((G.insert κu).insert g).insert ng) ∗
           thCarriers i (((G.insert κu).insert g).insert ng) ∗ oblKids wg ∅ ∗
           (γ.γd ↪VAR{.own (1 : Qp).half} ng) ∗ Obl.assigned ng 1 ∗
@@ -1046,7 +1046,7 @@ theorem dequeue_spec : ∃ μ : Measure, ∀ (lc : Fuel) (m : Measure) (b : Bool
       icases (Obl.fuel_add ng ℓ m _).mp $$ Fng with ⟨Fng, Fng76⟩
       ihave HF := Obl.fuels_insert ((G.insert κu).insert g) ng ℓ _ $$ Fng76 HF
       imod Obl.fuel_layer_mono (ℓ₁ := 0) ng μr (Ordinals.Ordinal.zero_le ℓ) $$ Fngr with Fngr
-      ihave Fr := (Oids.bigSepS_insert (Φ := fun g => Obl.fuel g 0 μr) hng).mpr $$ [Fngr Fr]
+      ihave Fr := (OblIds.bigSepS_insert (Φ := fun g => Obl.fuel g 0 μr) hng).mpr $$ [Fngr Fr]
       · iframe Fngr Fr
       iapply hr 0 i (((G.insert κu).insert g).insert ng) tl γ.tl .discard
         (queueLock φ γ.γq lhptr ltptr) κu ⊤ (fun _ _ => CoPset.mem_full) _ $$
@@ -1114,7 +1114,7 @@ variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF] [QueueG GF]
   [FairChoices Idx]
 
 @[lantana_alias queue.guar_is_queue]
-theorem guar_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → Oids → IProp GF) :
+theorem guar_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → IProp GF) :
     ⊢@{IProp GF} isQueue ql γ ℓ φ ⊨ₜ queueTrSpec ql := by
   unfold isQueue queueTrSpec
   iapply guar_exists
@@ -1132,12 +1132,12 @@ theorem guar_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → Oid
 
 /-- Clients see the queue's guarantee, not its invariant. -/
 @[lantana_alias queue.into_guar_is_queue]
-instance intoGuar_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → Oids → IProp GF) :
+instance intoGuar_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → IProp GF) :
     IntoGuar (Expr := Exp) (State := State) (isQueue ql γ ℓ φ) (queueTrSpec ql) :=
   ⟨guar_isQueue ql γ ℓ φ⟩
 
 @[lantana_alias queue.guar_is_queue_init]
-theorem guar_isQueueInit (ql : Val) (γ : QueueName) (φ : Val → Oids → IProp GF) :
+theorem guar_isQueueInit (ql : Val) (γ : QueueName) (φ : Val → OblIds → IProp GF) :
     ⊢@{IProp GF} isQueueInit ql γ φ ⊨ₜ queueTrSpec ql := by
   unfold isQueueInit queueTrSpec
   iapply guar_exists
