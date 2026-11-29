@@ -221,7 +221,12 @@ nothing (`Fairness.Assumptions.Ungranted`), and the pure ones take `NeverGranted
 (`docs/fairness.md`, §4).
 
 Under a declaration of actions owned by threads, the lemmas of `OwnedActions.lean` take the
-thread's counts and ask no fact about the grants of a step (`docs/fairness.md`, §4).
+thread's counts and ask no fact about the grants of a step (`docs/fairness.md`, §4); each has
+the name of its general form with the suffix `_owned`.  The one a thread of a machine applies
+at every step is `lwp_lift_step_or_crashed_later_owned`: the step keeps the crash statuses, the
+thread learns at the step whether it is crashed, pays its bill or steps for free, and the
+update after the step has the shape of Iris-Lean's (`lwp_lift_step_or_crashed_later` with
+general counts).
 
 The lemmas come at two levels.  `lwp_lift_step_gen`, `lwp_lift_step_or_crashed`,
 `lwp_lift_step` and `lwp_lift_step_crashed` see the history and the position,
