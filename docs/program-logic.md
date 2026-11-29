@@ -270,6 +270,16 @@ Which lemma to use:
   step's only later comes after the progress round has used the bill, and with transfinite
   step indices a later does not distribute over `∃` or `∗`.  A premise in Iris-Lean's shape,
   `▷ ∀ step, …`, still implies this one (`later_forall`).
+- Between steps, a proof that needs what the state interpretation holds, such as its bill in
+  a ledger: `lwp_stateInterp_mupd`.  In front of the `lWP` of an expression that is not a
+  value, it hands the state interpretation at the current state, events and pool, with the fact
+  that the thread runs the expression in that pool, to a base model update `|=[n]=>m` between
+  two fancy updates, and takes it back at the same state, events and pool.  The forest
+  operations have base forms to run there, named `…_mupdBase` (`Obl.new_mupdBase`,
+  `Th.carriers_resync_mupdBase`, …; `ProgramLogic/OblForest.lean`).  `mupd_of_stateInterp` is
+  the same for a model update alone, without the thread's fact.  An operation that reads the
+  history or the temporal registry, such as the discharge of an until, does not run there: it
+  runs in a model update in front of the `lWP`.
 - A stuck thread, for `MaybeStuck`: `lwp_lift_stuck`, `lwp_lift_pure_stuck`.
 - Pure steps: `lwp_lift_pure_step_no_fork`, `lwp_lift_pure_det_step_no_fork`, `lwp_pure_step`,
   `lwp_pure_step_simple` (below).
