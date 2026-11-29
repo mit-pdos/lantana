@@ -20,9 +20,9 @@ grants, and its forms for steps that grant nothing, `lwp_lift_step_or_crashed`, 
 and `lwp_lift_step_crashed`; over the state interpretation, at the events so far,
 `lwp_lift_step_si`, `lwp_lift_step_gen_si`, its form `lwp_lift_step_gen_si_late` with the bill
 presented after the step and the state interpretation asked back late, the shape of Iris-Lean's
-`wp_lift_step` (`lwp_lift_step_gen_later`, `lwp_lift_step_later`), and the stuck, atomic and pure
-steps; `lwp_pure_step_simple`.  After Iris-Lean's `Iris.ProgramLogic.Lifting`; see
-`docs/program-logic.md`, §3.
+`wp_lift_step` (`lwp_lift_step_gen_later`, `lwp_lift_step_or_crashed_later`,
+`lwp_lift_step_later`), and the stuck, atomic and pure steps; `lwp_pure_step_simple`.  After
+Iris-Lean's `Iris.ProgramLogic.Lifting`; see `docs/program-logic.md`, §3.
 -/
 
 @[expose] public noncomputable section
@@ -629,6 +629,63 @@ theorem lwp_lift_step_gen_later (he : toVal e₁ = none) :
   imod Hin $$ Hin' with H
   imodintro
   iapply mupd_intro $$ H
+
+/-- `lwp_lift_step_gen_later` for a step that keeps the statuses: no node goes in or comes out,
+and the thread pays its bill or, crashed, steps for free and gets its bill back empty. -/
+theorem lwp_lift_step_or_crashed_later (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) :
+    (∀ (K : Ectx) (σ₁ : State) (es : List Event) (tp : ThreadPool Expr),
+      ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e₁)⌝ →
+      stateInterp σ₁ es tp ={E,∅}=∗
+        ⌜s.MaybeReducible (e₁, σ₁)⌝ ∗
+        ∀ (es' : List Event) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
+          ⌜primStep (e₁, σ₁) es' (e₂, σ₂, efs)⌝ ={∅}=∗
+          ∃ G G', thCarriers i G ∗
+            (Obl.fuels G 1 ∗ ⌜G' = G⌝ ∨ ⌜Cfg.Crashed (tp, σ₁) i ∧ G' = ∅⌝) ∗
+            ∃ (R : OblIds) (Rf : FairWitIds) (c : FunMap Idx Nat),
+              ⌜GrantsOnly (fun f => (c f).isSome)
+                (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂))⌝ ∗
+              Wit.layers R ∗ Fair.counts c ∗ Fair.witnesses Rf ∗
+            (thCarriers i G' -∗ Wit.creds R -∗
+              Fair.counts (fun f => (c f).map (· +
+                (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂) f).grants)) -∗
+              Fair.outcomes (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂))
+                Rf -∗
+              ([∗list] j ∈ List.range efs.length,
+                thActive (tp.length + j) ∗ thKids (tp.length + j) ∅ ∗
+                  thCarriers (tp.length + j) ∅) -∗
+              ▷ (£ 1 ={∅,E}=∗ stateInterp σ₂ (es ++ es') (tp.set i (fill K e₂) ++ efs) ∗
+                lWP e₂ @ s; i; E {{ Φ }} ∗
+                [∗list] j ↦ ef ∈ efs,
+                  lWP ef @ s; (tp.length + j); ⊤ {{ lwp.liftTerm (tp.length + j) L.forkPost }})))
+      ⊢ lWP e₁ @ s; i; E {{ Φ }} := by
+  iintro H
+  iapply lwp_lift_step_gen_later he
+  iintro %K %σ₁ %es %tp %hK %hi Hs
+  imod H $$ %K %σ₁ %es %tp %hK %hi Hs with ⟨%hred, H⟩
+  imodintro
+  isplitr
+  · ipureintro
+    exact hred
+  iintro %es' %e₂ %σ₂ %efs %hstep
+  imod H $$ %es' %e₂ %σ₂ %efs %hstep with ⟨%G, %G', HG, HF, %R, %Rf, %c, %hc, HR, Hc, HRf, H⟩
+  imodintro
+  iexists G, G'
+  iframe HG HF
+  iexists R, Rf, c
+  iframe HR Hc HRf
+  isplitr
+  · ipureintro
+    exact hc
+  iintro HG HW Hc HRf Hforks
+  ispecialize H $$ HG HW Hc HRf Hforks
+  inext
+  iintro Hcred
+  imod H $$ Hcred with ⟨Hs, H⟩
+  imodintro
+  iframe Hs
+  iapply Th.nodes_unchanged _ (hkeep K tp σ₁ es' e₂ σ₂ efs hK hi hstep)
+  imodintro
+  iexact H
 
 /-- `lwp_lift_step_gen_later` for a step that keeps the statuses and grants nothing, by a thread
 that pays its bill. -/
