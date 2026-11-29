@@ -28,37 +28,37 @@ namespace OSat
 
 /-- The content of an obligation invariant (Rocq `oblG_variant`). -/
 @[lantana_alias oblG_variant]
-def variant (k : Oid) (q : Qp) (P R : IProp GF) : IProp GF :=
+def variant (k : OblId) (q : Qp) (P R : IProp GF) : IProp GF :=
   iprop((assigned k q ∗ P) ∨ (discharged k ∗ R))
 
 /-- The invariant over the state of obligation `k` (Rocq `oblG_inv`). -/
 @[lantana_alias oblG_inv]
-def oinv (N : Namespace) (k : Oid) (q : Qp) (P R : IProp GF) : IProp GF :=
+def oinv (N : Namespace) (k : OblId) (q : Qp) (P R : IProp GF) : IProp GF :=
   Lantana.inv N (variant k q P R)
 
 omit [InvGS GF] in
-theorem variant_unfold (k : Oid) (q : Qp) (P R : IProp GF) :
+theorem variant_unfold (k : OblId) (q : Qp) (P R : IProp GF) :
     variant k q P R ⊣⊢ (assigned k q ∗ P) ∨ (discharged k ∗ R) := .rfl
 
 omit [InvGS GF] in
-instance variant_timeless (k : Oid) (q : Qp) (P R : IProp GF) [Timeless P] [Timeless R] :
+instance variant_timeless (k : OblId) (q : Qp) (P R : IProp GF) [Timeless P] [Timeless R] :
     Timeless (variant (GF := GF) k q P R) := by
   unfold variant; infer_instance
 
 @[lantana_alias oblG_inv_persistent]
-instance oinv_persistent (N : Namespace) (k : Oid) (q : Qp) (P R : IProp GF) :
+instance oinv_persistent (N : Namespace) (k : OblId) (q : Qp) (P R : IProp GF) :
     Persistent (oinv (GF := GF) N k q P R) := by
   unfold oinv; infer_instance
 
 @[lantana_alias oblG_inv_contractive_1]
-instance oinv_contractive_left (N : Namespace) (k : Oid) (q : Qp) (R : IProp GF) :
+instance oinv_contractive_left (N : Namespace) (k : OblId) (q : Qp) (R : IProp GF) :
     OFE.Contractive (fun P => oinv (GF := GF) N k q P R) where
   distLater_dist h :=
     OFE.Contractive.distLater_dist (f := Lantana.inv N) fun m hm =>
       or_ne.ne (sep_ne.ne .rfl (h m hm)) .rfl
 
 @[lantana_alias oblG_inv_contractive_3]
-instance oinv_contractive_right (N : Namespace) (k : Oid) (q : Qp) (P : IProp GF) :
+instance oinv_contractive_right (N : Namespace) (k : OblId) (q : Qp) (P : IProp GF) :
     OFE.Contractive (fun R => oinv (GF := GF) N k q P R) where
   distLater_dist h :=
     OFE.Contractive.distLater_dist (f := Lantana.inv N) fun m hm =>
@@ -69,7 +69,7 @@ instance oinv_contractive_right (N : Namespace) (k : Oid) (q : Qp) (P : IProp GF
 
 section Rules
 
-variable (E : CoPset) (N : Namespace) (k : Oid) (q : Qp) (P R : IProp GF)
+variable (E : CoPset) (N : Namespace) (k : OblId) (q : Qp) (P R : IProp GF)
 
 @[lantana_alias oblG_inv_acc]
 theorem oinv_acc (hN : ↑N ⊆ E) :

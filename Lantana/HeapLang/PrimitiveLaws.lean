@@ -260,15 +260,15 @@ open Lantana.Fairness.FairnessAssumption (CounterMove)
 
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
   [TemporalInterp Exp State GF] [FairChoices Idx]
-variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : Oids} {o : Fuel}
+variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : OblIds} {o : Fuel}
 
 /-- What a step takes: the bill of the thread with one unit of fuel for each of its obligations,
 and witnesses. -/
-abbrev stepPre (i : ThreadId) (G R : Oids) : IProp GF :=
+abbrev stepPre (i : ThreadId) (G R : OblIds) : IProp GF :=
   iprop(thCarriers i G ∗ Obl.fuels G 1 ∗ Wit.layers R)
 
 /-- What a step gives back: later credits, the bill, the witnesses' credits. -/
-abbrev stepPost (i : ThreadId) (G R : Oids) (o : Fuel) : IProp GF :=
+abbrev stepPost (i : ThreadId) (G R : OblIds) (o : Fuel) : IProp GF :=
   iprop(£ₒ o ∗ thCarriers i G ∗ Wit.creds R)
 
 /-- A step of the redex `e₁` that forks no thread, ends in a value and, by thread `i`, grants
@@ -378,7 +378,7 @@ theorem lwp_pure_step (n : Nat) (e₁ e₂ : Exp) (φ : Prop) (Φ : Val → IPro
 /-- Fork: the children `K ⊆ G` move to the new thread with one unit of fuel each and become its
 children and its bill; the parent keeps `G \ K` as its children and its bill. -/
 @[lantana_alias heap_lang.lwp_fork]
-theorem lwp_fork (K : Oids) (P : IProp GF) (e : Exp) (hK : K ⊆ G) :
+theorem lwp_fork (K : OblIds) (P : IProp GF) (e : Exp) (hK : K ⊆ G) :
     (∀ j : ThreadId, l{{{ threadExpr j [] e ∗ thActive j ∗ thKids j K ∗ thCarriers j K ∗ P }}}
         e @ s; j; ⊤
         l{{{ v, RET v; lwp.liftTerm j (fun _ _ => iprop(True)) v }}})
@@ -450,7 +450,7 @@ theorem lwp_fork (K : Oids) (P : IProp GF) (e : Exp) (hK : K ⊆ G) :
 
 /-- `chooseNat` by a thread with any number of fair choices, with their counts `c` and the
 fairness witnesses `Rf`. -/
-theorem lwp_chooseNat_gen (c : FunMap Idx Nat) (Rf : FairWitnessIds)
+theorem lwp_chooseNat_gen (c : FunMap Idx Nat) (Rf : FairWitIds)
     (hc : ∀ f, (FairChoices.choice f).thread = i → (c f).isSome) :
     ⊢@{IProp GF} l{{{ threadExpr i C .chooseNat ∗ stepPre i G R ∗ Fair.counts c ∗
           Fair.witnesses Rf }}}
@@ -534,7 +534,7 @@ theorem lwp_chooseNat (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ i) :
 
 /-- `chooseNat` by the thread of the fair choice `f`, its only one, with the count of `f` and a
 witness of `f` allocated at that count. -/
-theorem lwp_chooseNat_fair {f : Idx} {e : Nat} {k : FairWitnessId}
+theorem lwp_chooseNat_fair {f : Idx} {e : Nat} {k : FairWitId}
     (hi : (FairChoices.choice f).thread = i)
     (hf : ∀ g, (FairChoices.choice g).thread = i → g = f) :
     ⊢@{IProp GF} l{{{ threadExpr i C .chooseNat ∗ stepPre i G R ∗ Fair.count f e ∗

@@ -75,7 +75,7 @@ stay above the counters `δ` of the declared assumptions. -/
 def sysStepPre (tg : RecT Expr State GF) (Sys : SysT Expr State GF) : IProp GF :=
   iprop(□ ∀ (c : Nat) (h : List (HistEntry Expr State)) (n : Nat) (σ : State)
       (tp : ThreadPool Expr) (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
-      (FW : FairWitnessMap (Idx × FairWitness))
+      (FW : FairWitMap (Idx × FairWitness))
       (τf : Nat → Cfg Expr State) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
       (δ : Idx → Nat → Nat),
     ⌜schedule sched ⟨0, τf⟩ ∧ schedCounters sched γ ⟨0, τf⟩ ∧
@@ -85,7 +85,7 @@ def sysStepPre (tg : RecT Expr State GF) (Sys : SysT Expr State GF) : IProp GF :
       Sys n σ tp -∗
     |={⊤,∅}=> ∃ l, bundlePre tg l n ∗ ▷ |={∅,⊤}=> |={⊤,∅}=> alc iprop(|={∅,⊤}=>
       ∃ (σ' : State) (tp' : ThreadPool Expr) (g' : List MEvent) (v' : Nat) (Ω' : Obligations)
-        (W' : Witnesses) (FW' : FairWitnessMap (Idx × FairWitness)),
+        (W' : Witnesses) (FW' : FairWitMap (Idx × FairWitness)),
         ⌜OWitInvLb (fairMeasure (γ (n + 1))) Ω' W' ∧ FairInvLb (fun f => δ f (n + 1)) FW' ∧
           HistTrace (h ++ [(σ', tp')]) τf ∧
           ObligationsDrop (fairMeasure (γ n)) (fairMeasure (γ (n + 1))) Ω Ω'⌝ ∗
@@ -99,7 +99,7 @@ def sysStepPre (tg : RecT Expr State GF) (Sys : SysT Expr State GF) : IProp GF :
 def recordPre (tg : RecT Expr State GF) : RecT Expr State GF := fun f n =>
   iprop(□ ∀ (Sys : SysT Expr State GF) (l : List (Nat × RegEntry))
       (h : List (HistEntry Expr State)) (g : List MEvent) (v : Nat) (Ω : Obligations)
-      (W : Witnesses) (FW : FairWitnessMap (Idx × FairWitness))
+      (W : Witnesses) (FW : FairWitMap (Idx × FairWitness))
       (τf : Nat → Cfg Expr State) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
       (δ : Idx → Nat → Nat) (σ : State) (tp : ThreadPool Expr),
     sysStepPre tg Sys -∗
@@ -268,7 +268,7 @@ instance sysStep_persistent (Sys : SysT Expr State GF) : Persistent (sysStep Sys
 theorem recordTrI_intro (f : Trace (Cfg Expr State) → IProp GF) (n : Nat) :
     iprop(□ ∀ (Sys : SysT Expr State GF) (l : List (Nat × RegEntry))
       (h : List (HistEntry Expr State)) (g : List MEvent) (v : Nat) (Ω : Obligations)
-      (W : Witnesses) (FW : FairWitnessMap (Idx × FairWitness))
+      (W : Witnesses) (FW : FairWitMap (Idx × FairWitness))
       (τf : Nat → Cfg Expr State) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
       (δ : Idx → Nat → Nat) (σ : State) (tp : ThreadPool Expr),
     sysStep Sys -∗
@@ -288,7 +288,7 @@ theorem recordTrI_intro (f : Trace (Cfg Expr State) → IProp GF) (n : Nat) :
 @[lantana_alias record_trI_elim]
 theorem recordTrI_elim (f : Trace (Cfg Expr State) → IProp GF) {Sys : SysT Expr State GF}
     {l : List (Nat × RegEntry)} {h : List (HistEntry Expr State)} {n : Nat} {g : List MEvent}
-    {v : Nat} {Ω : Obligations} {W : Witnesses} {FW : FairWitnessMap (Idx × FairWitness)}
+    {v : Nat} {Ω : Obligations} {W : Witnesses} {FW : FairWitMap (Idx × FairWitness)}
     {τf : Nat → Cfg Expr State} {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat}
     {δ : Idx → Nat → Nat} {σ : State} {tp : ThreadPool Expr} :
     recordTrI f n ⊢ sysStep Sys -∗
@@ -313,7 +313,7 @@ theorem recordTrI_elim (f : Trace (Cfg Expr State) → IProp GF) {Sys : SysT Exp
 theorem record_intro (G : TrSpec Expr State GF) (n : Nat) :
     iprop(□ ∀ (Sys : SysT Expr State GF) (l : List (Nat × RegEntry))
       (h : List (HistEntry Expr State)) (g : List MEvent) (v : Nat) (Ω : Obligations)
-      (W : Witnesses) (FW : FairWitnessMap (Idx × FairWitness))
+      (W : Witnesses) (FW : FairWitMap (Idx × FairWitness))
       (τf : Nat → Cfg Expr State) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
       (δ : Idx → Nat → Nat) (σ : State) (tp : ThreadPool Expr),
     sysStep Sys -∗
@@ -330,7 +330,7 @@ theorem record_intro (G : TrSpec Expr State GF) (n : Nat) :
 @[lantana_alias record_elim]
 theorem record_elim (G : TrSpec Expr State GF) {Sys : SysT Expr State GF}
     {l : List (Nat × RegEntry)} {h : List (HistEntry Expr State)} {n : Nat} {g : List MEvent}
-    {v : Nat} {Ω : Obligations} {W : Witnesses} {FW : FairWitnessMap (Idx × FairWitness)}
+    {v : Nat} {Ω : Obligations} {W : Witnesses} {FW : FairWitMap (Idx × FairWitness)}
     {τf : Nat → Cfg Expr State} {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat}
     {δ : Idx → Nat → Nat} {σ : State} {tp : ThreadPool Expr} :
     record G n ⊢ sysStep Sys -∗
@@ -366,7 +366,7 @@ history and the model at any view. -/
 def guar (P : IProp GF) (G : TrSpec Expr State GF) : IProp GF :=
   iprop(□ ∀ (h : List (HistEntry Expr State)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
       (m : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
-      (FW : FairWitnessMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
+      (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
     historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗ record G n)
 
 @[inherit_doc] scoped infix:25 " ⊨ₜ " => guar
@@ -390,14 +390,14 @@ instance guar.ne (G : TrSpec Expr State GF) : OFE.NonExpansive (fun P : IProp GF
 theorem guar_intro (P : IProp GF) (G : TrSpec Expr State GF) :
     iprop(□ ∀ (h : List (HistEntry Expr State)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
       (m : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
-      (FW : FairWitnessMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
+      (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
     historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗ record G n) ⊢ P ⊨ₜ G :=
   .rfl
 
 @[lantana_alias guar_elim]
 theorem guar_elim (P : IProp GF) (G : TrSpec Expr State GF) (h : List (HistEntry Expr State))
     (n : Nat) (σ : State) (tp : ThreadPool Expr) (m : List MEvent) (i : Nat) (Ω : Obligations)
-    (W : Witnesses) (FW : FairWitnessMap (Idx × FairWitness)) (tc : Nat)
+    (W : Witnesses) (FW : FairWitMap (Idx × FairWitness)) (tc : Nat)
     (crashed : ThreadId → Prop) :
     (P ⊨ₜ G) ⊢ historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗ record G n :=
   intuitionistically_elim.trans <| (forall_elim h).trans <| (forall_elim n).trans <|
@@ -410,7 +410,7 @@ theorem guar_elim (P : IProp GF) (G : TrSpec Expr State GF) (h : List (HistEntry
 theorem guar_elim_later (P : IProp GF) (G : TrSpec Expr State GF)
     (h : List (HistEntry Expr State)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
     (m : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
-    (FW : FairWitnessMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop) :
+    (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop) :
     (P ⊨ₜ G) ⊢ ▷ P ∗ historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed -∗
       ▷ record G n := by
   iintro #HG ⟨HP, HI, MI⟩
@@ -423,7 +423,7 @@ theorem guar_elim_later (P : IProp GF) (G : TrSpec Expr State GF)
 theorem guar_elim_later_guar (P : IProp GF) (G : TrSpec Expr State GF)
     (h : List (HistEntry Expr State)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
     (m : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
-    (FW : FairWitnessMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop) :
+    (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop) :
     ▷ (P ⊨ₜ G) ⊢ ▷ P ∗ historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed -∗
       ▷ record G n := by
   iintro HG ⟨HP, HI, MI⟩

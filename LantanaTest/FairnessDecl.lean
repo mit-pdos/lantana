@@ -136,7 +136,7 @@ and a witness, or with the count alone. -/
 section Rules
 
 variable {GF : BundledGFunctors} [ModelGS Unit GF] [HeapGS GF] [TemporalInterp Exp State GF]
-variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : Oids} {o : Fuel}
+variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : OblIds} {o : Fuel}
 
 example (l : Loc) (dq : DFrac) (v : Val) :
     ⊢@{IProp GF} l{{{ threadExpr i C (.load (.val (.lit (.loc l)))) ∗ stepPre i G R ∗
@@ -159,7 +159,7 @@ example (hi : i ≠ 0) :
         stepPost i G R o }}} :=
   lwp_chooseNat fun _ h => hi h.symm
 
-example {e : Nat} {k : FairWitnessId} :
+example {e : Nat} {k : FairWitId} :
     ⊢@{IProp GF} l{{{ threadExpr 0 C .chooseNat ∗ stepPre 0 G R ∗ Fair.count () e ∗
           Fair.wit k () e }}}
         Exp.chooseNat @ s; 0; E

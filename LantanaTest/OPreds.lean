@@ -29,18 +29,18 @@ noncomputable def TestGF : BundledGFunctors.{0} := fun n =>
   | 1 => ⟨ULiftOF (constOF CoPsetDisjL)⟩
   | 2 => ⟨ULiftOF (constOF (DisjointLeibnizSet PosSet))⟩
   | 3 => ⟨ULiftOF.{4} (CreditF Ordinal.{1})⟩
-  | 4 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO Bool)) OidMap))⟩
-  | 5 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO OblNames)) OidMap))⟩
+  | 4 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO Bool)) OblMap))⟩
+  | 5 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO OblNames)) OblMap))⟩
   | 6 => ⟨ULiftOF.{4} (constOFP (Agree (DiscreteO Fuel)))⟩
   | 7 => ⟨ULiftOF.{4} (constOFP (Bank Fuel))⟩
-  | 8 => ⟨ULiftOF (constOF (HeapView Parent (Agree (DiscreteO Oids)) ParentMap))⟩
+  | 8 => ⟨ULiftOF (constOF (HeapView Parent (Agree (DiscreteO OblIds)) ParentMap))⟩
   | 9 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO ThreadStatus)) ThreadMap))⟩
-  | 10 => ⟨ULiftOF (constOF (HeapView Oid (Agree (DiscreteO GName)) OidMap))⟩
+  | 10 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO GName)) OblMap))⟩
   | 11 => ⟨ULiftOF.{4} (constOFP (BCred Fuel))⟩
   | 12 => ⟨ULiftOF.{4} (constOFP (MonoList (DiscreteO MEvent)))⟩
-  | 13 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO Oids)) ThreadMap))⟩
-  | 14 => ⟨ULiftOF (constOF (HeapView FairWitnessId (Agree (DiscreteO (Empty × Nat)))
-      FairWitnessMap))⟩
+  | 13 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO OblIds)) ThreadMap))⟩
+  | 14 => ⟨ULiftOF (constOF (HeapView FairWitId (Agree (DiscreteO (Empty × Nat)))
+      FairWitMap))⟩
   | 15 => ⟨ULiftOF (constOF (Empty → MonoNat))⟩
   | _ => ⟨constOFU Unit⟩
 
@@ -122,7 +122,7 @@ example (crashed : ThreadId → Prop) (hcr : ∀ j, ¬crashed j) :
   ihave Hrun := hfork.trans (mphys_modelInterp_run 0 0 0 1 crashed crashed (fun _ a => a) hγ
     (fun _ => 0) iprop(thActive 0 ∗ thKids 0 ∅ ∗ thCarriers 0 ∅))
   imod Hrun $$ [] %([(0, ∅)] : List MEvent) %0 %(∅ : Obligations) %(∅ : Witnesses)
-    %(∅ : FairWitnessMap (Empty × FairWitness)) %⟨hLb, fairInvLb_empty _⟩ HM with H
+    %(∅ : FairWitMap (Empty × FairWitness)) %⟨hLb, fairInvLb_empty _⟩ HM with H
   · iempintro
   imodintro
   iexact H
@@ -134,8 +134,8 @@ variable {Expr State : Type} {Idx : Type} [ModelGS Idx TestGF] [TemporalGS Expr 
 
 /-- `Obl.new` through the interface: a new obligation below thread `0`, in its bill. -/
 example (E : CoPset) (ℓ : Layer) :
-    thKids 0 ∅ ∗ thCarriers 0 ∅ ⊢@{IProp TestGF} |={E}=>m ∃ k : Oid,
-      thKids 0 ((∅ : Oids).insert k) ∗ thCarriers 0 ((∅ : Oids).insert k) ∗
+    thKids 0 ∅ ∗ thCarriers 0 ∅ ⊢@{IProp TestGF} |={E}=>m ∃ k : OblId,
+      thKids 0 ((∅ : OblIds).insert k) ∗ thCarriers 0 ((∅ : OblIds).insert k) ∗
       oblKids k ∅ ∗ Obl.assigned k 1 ∗ Obl.fuel k ℓ 1 ∗ Wit.layer k ℓ := by
   iintro ⟨Hk, HB⟩
   ihave #Hb := Par.le_thread (GF := TestGF) 0 ℓ
@@ -149,8 +149,8 @@ example (E : CoPset) (ℓ : Layer) :
 /-- A new obligation below thread `0`, discharged at once and erased from its bill (`Obl.new`,
 `Obl.discharge_leaf`, `Th.carriers_erase_discharged`). -/
 example (E : CoPset) (ℓ : Layer) :
-    thKids 0 ∅ ∗ thCarriers 0 ∅ ⊢@{IProp TestGF} |={E}=>m ∃ k : Oid,
-      thKids 0 (((∅ : Oids).insert k).erase k) ∗ thCarriers 0 (((∅ : Oids).insert k).erase k) ∗
+    thKids 0 ∅ ∗ thCarriers 0 ∅ ⊢@{IProp TestGF} |={E}=>m ∃ k : OblId,
+      thKids 0 (((∅ : OblIds).insert k).erase k) ∗ thCarriers 0 (((∅ : OblIds).insert k).erase k) ∗
       Obl.discharged k ∗ Wit.layer k ℓ := by
   iintro ⟨Hk, HB⟩
   ihave #Hb := Par.le_thread (GF := TestGF) 0 ℓ
@@ -170,10 +170,10 @@ example (E : CoPset) (ℓ : Layer) :
 `γ i a := a` of the witnesses. -/
 example (E : CoPset) (ℓ : Layer) (h : List (HistEntry Expr State)) (n : Nat) (σ : State)
     (tp : ThreadPool Expr) (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
-    (FW : FairWitnessMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop)
+    (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop)
     (hLb : OWitInvLb (fun _ a => a) Ω W) :
     thKids 0 ∅ ∗ thCarriers 0 ∅ ∗ historyTInterp h n σ tp ∗ modelInterp g v Ω W FW n tc crashed
-      ⊢@{IProp TestGF} |={E}=> ∃ k : Oid, Obl.assigned k 1 ∗ historyTInterp h n σ tp := by
+      ⊢@{IProp TestGF} |={E}=> ∃ k : OblId, Obl.assigned k 1 ∗ historyTInterp h n σ tp := by
   iintro ⟨Hk, HB, HT, HM⟩
   ihave #Hb := Par.le_thread (GF := TestGF) 0 ℓ
   ihave H := Obl.new (Expr := Expr) (State := State) E (.thread 0) ∅ ∅ ℓ 1 $$ Hb Hk HB
@@ -187,7 +187,7 @@ example (E : CoPset) (ℓ : Layer) (h : List (HistEntry Expr State)) (n : Nat) (
 
 /-- A step of a crashed thread `i` through the interface (`mprog_step_crashed`): it pays no fuel
 and its bill comes back empty. -/
-example (n tc : Nat) (crashed : ThreadId → Prop) {i : ThreadId} (hcr : crashed i) (B : Oids) :
+example (n tc : Nat) (crashed : ThreadId → Prop) {i : ThreadId} (hcr : crashed i) (B : OblIds) :
     thCarriers i B ⊢@{IProp TestGF}
       Lantana.mprog n tc crashed (fun (_ : Idx) => .stay) i (thCarriers i ∅) := by
   iintro HB

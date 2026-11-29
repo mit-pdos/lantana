@@ -147,7 +147,7 @@ theorem StayOrStep.le {Ω₁ Ω₂ : Obligations} (h : StayOrStep Ω₁ Ω₂) :
     · exact Obligation.step_le hs
 
 @[lantana_alias obls_ndf_insert_fresh]
-theorem noDischarge_insert_fresh {Ω : Obligations} {k : Oid} (g : Obligation)
+theorem noDischarge_insert_fresh {Ω : Obligations} {k : OblId} (g : Obligation)
     (hk : get? Ω k = none) :
     NoDischarge Ω (insert Ω k g) := by
   intro x g₁ hx
@@ -156,7 +156,7 @@ theorem noDischarge_insert_fresh {Ω : Obligations} {k : Oid} (g : Obligation)
   exact hx
 
 @[lantana_alias obls_lef_insert_step]
-theorem stayOrStep_insert_step {Ω : Obligations} {k : Oid} {g₁ g₂ : Obligation}
+theorem stayOrStep_insert_step {Ω : Obligations} {k : OblId} {g₁ g₂ : Obligation}
     (hk : get? Ω k = some g₁) (hs : g₁.Step g₂) : StayOrStep Ω (insert Ω k g₂) := by
   intro x g hx
   by_cases hxk : k = x
@@ -218,7 +218,7 @@ theorem owitInv_empty : OWitInv η ∅ ∅ :=
   mapForall2_empty
 
 @[lantana_alias owit_inv_dom]
-theorem OWitInv.dom {Ω : Obligations} {W : Witnesses} (h : OWitInv η Ω W) (k : Oid) :
+theorem OWitInv.dom {Ω : Obligations} {W : Witnesses} (h : OWitInv η Ω W) (k : OblId) :
     (get? Ω k).isSome ↔ (get? W k).isSome :=
   MapForall2.isSome_iff h k
 
@@ -264,7 +264,7 @@ theorem Witnesses.stayOrStep_same_mono {Ω : Obligations} {W₁ W₂ : Witnesses
 /-- The witnesses after a round that added a fresh obligation `k` with witness `w` (Rocq's
 freshness hypothesis `Ω₁ !! k = None` is not needed). -/
 @[lantana_alias wits_ndf_insert_wits_mon]
-theorem Witnesses.noDischarge_insert_mono {Ω₁ : Obligations} {W₁ W₂ : Witnesses} {k : Oid}
+theorem Witnesses.noDischarge_insert_mono {Ω₁ : Obligations} {W₁ W₂ : Witnesses} {k : OblId}
     {g : Obligation} {w : Witness} (hI₁ : OWitInv η Ω₁ W₁) (hW : W₁.NoDischarge W₂)
     (hI₂ : OWitInv η (insert Ω₁ k g) W₂) (hw : ∀ w₂, get? W₂ k = some w₂ → w.NoDischargeLe w₂) :
     Witnesses.Mono (insert W₁ k w) W₂ := by
@@ -290,7 +290,7 @@ theorem Witnesses.noDischarge_insert_mono {Ω₁ : Obligations} {W₁ W₂ : Wit
 /-- The witnesses after a round that discharged `k` (Rocq's hypothesis that `k` was assigned
 is not needed). -/
 @[lantana_alias wits_lef_discharge_wits_mon]
-theorem Witnesses.stayOrStep_discharge_mono {Ω₁ : Obligations} {W₁ W₂ : Witnesses} {k : Oid}
+theorem Witnesses.stayOrStep_discharge_mono {Ω₁ : Obligations} {W₁ W₂ : Witnesses} {k : OblId}
     (hI₁ : OWitInv η Ω₁ W₁) (hW : W₁.StayOrStep W₂) (hI₂ : OWitInv η (insert Ω₁ k .discharged) W₂) :
     Witnesses.Mono (insert W₁ k .discharged) W₂ := by
   refine mapForall2_intro fun x => ?_

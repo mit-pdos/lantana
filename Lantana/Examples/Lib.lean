@@ -35,9 +35,9 @@ open Iris Iris.BI Iris.ProofMode Lantana Lantana.HeapLang Lantana.Language
 /-! ## Sets of two obligations, and the fuel of a subset -/
 
 /-- A big separating conjunction over a set of two obligations. -/
-theorem bigSepS_pair {PROP : Type _} [BI PROP] {Φ : Oid → PROP} {a b : Oid} (h : a ≠ b) :
-    ([∗set] y ∈ ({a, b} : Oids), Φ y) ⊣⊢ Φ a ∗ Φ b := by
-  rw [show ({a, b} : Oids) = ({b} : Oids).insert a from rfl,
+theorem bigSepS_pair {PROP : Type _} [BI PROP] {Φ : OblId → PROP} {a b : OblId} (h : a ≠ b) :
+    ([∗set] y ∈ ({a, b} : OblIds), Φ y) ⊣⊢ Φ a ∗ Φ b := by
+  rw [show ({a, b} : OblIds) = ({b} : OblIds).insert a from rfl,
     Iris.Std.insert_eq_singleton_union_extTreeSet]
   refine (BigSepS.bigSepS_union fun x ⟨ha, hb⟩ => h ?_).trans
     (sep_congr BigSepS.bigSepS_singleton BigSepS.bigSepS_singleton)
@@ -89,7 +89,7 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Fair
 /-- Discharging a `finallyI` on the thread's final value, with a later credit from an earlier
 step: the thread then has no children and terminates with its running handle. -/
 @[lantana_alias thread_expr_terminate_finally]
-theorem threadExpr_terminate_finally (i : ThreadId) (E : CoPset) (v : Val) (k : Oid)
+theorem threadExpr_terminate_finally (i : ThreadId) (E : CoPset) (v : Val) (k : OblId)
     (N : Namespace) (hN : ↑N ⊆ E) :
     threadExpr (GF := GF) i [] (.val v) ⊢ £ₙ 1 -∗ thActive i -∗ thKids i {k} -∗ oblKids k ∅ -∗
       finallyI N k 1 (threadExpr i [] (.val v)) -∗

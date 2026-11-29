@@ -37,7 +37,7 @@ its obligation and the saved trace predicates of its two sides). -/
 inductive RegEntry where
   | mark
   | always (N : Namespace) (γ : GName)
-  | until (N : Namespace) (k : Oid) (γP γQ : GName)
+  | until (N : Namespace) (k : OblId) (γP γQ : GName)
   deriving DecidableEq, Inhabited
 
 attribute [lantana_alias RMark] RegEntry.mark

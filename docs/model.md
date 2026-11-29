@@ -19,7 +19,7 @@ step, and the interface.  `docs/activity.md` describes crashed threads from the 
 
 The model `Ω : Obligations` maps each obligation to its state: assigned, with a fuel and an owner
 thread, or discharged.  Every live (assigned) obligation is a node of a forest, given by a parent
-map `Par : OidMap Parent`, where a parent is a thread or an obligation.  `ForestWf Ω tc Par`
+map `Par : OblMap Parent`, where a parent is a thread or an obligation.  `ForestWf Ω tc Par`
 says that the nodes are exactly the live obligations, that a node below a thread is owned by it,
 that a node below an obligation `c` has the owner of `c` and strictly more fuel, and that owners
 are threads of the pool `0, …, tc - 1`.  Fuel decreases strictly towards the roots, so the
@@ -191,7 +191,7 @@ it in a ghost round, and the interface gives it as an existential rank (`Obl.kid
 
 Given a rank, `Obl.discharge_forest_of_rank` proceeds by well-founded induction on `S`.  A
 nonempty `S` closed under children has an obligation without children, one of largest rank
-(`Oids.exists_leaf`).  It is discharged below its parent, a root or an obligation of `S`
+(`OblIds.exists_leaf`).  It is discharged below its parent, a root or an obligation of `S`
 (`Obl.discharge_leaf_roots`, `Obl.discharge_leaf`), every other children set loses it
 (`Par.kids_diff_discharged`), and the induction goes on with the rest of `S`.  The forms for one
 root, for every obligation below the roots, and for thread roots are `Obl.discharge_forest_single`,
@@ -244,7 +244,7 @@ and that terminated and crashed threads own none.
   `ℓ1 == ℓ2`; `Obl.fuel_eq_of_rep` takes one layer.  Without the equality it would be unsound:
   `rep ℓ 1 = rep ℓ' 1`, while the model fuels differ by the `▽` of the encoding, and
   `Obl.fuel_extend` with `Obl.fuel_add` would duplicate fuel.
-- **Finite maps and sets.**  The union of `OidMap = Std.ExtTreeMap` takes the values of its right
+- **Finite maps and sets.**  The union of `OblMap = Std.ExtTreeMap` takes the values of its right
   argument, so Rocq's `G ∪ F` is `F ∪ G` here (`Wit.fuels_add_map_gen`, `embedFuels_add_map`).
   Rocq's `{[k]} ∪ K` and `K ∖ {[k]}` are `K.insert k` and `K.erase k`; sets moved at once use
   `∪` and `\`.

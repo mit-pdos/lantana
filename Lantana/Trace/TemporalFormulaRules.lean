@@ -32,7 +32,7 @@ variable [Crash Expr State Obs Val] {Idx : Type} [instM : ModelGS Idx GF]
   [Fairness.Assumptions Idx Expr State]
 
 section Rules
-variable {E : CoPset} {N : Namespace} {k : Oid} {q : Qp} {P Q : IProp GF}
+variable {E : CoPset} {N : Namespace} {k : OblId} {q : Qp} {P Q : IProp GF}
 
 /-! ## Always -/
 
@@ -334,9 +334,9 @@ theorem untilI_init : Obl.assigned k 1 ⊢ ▷ P -∗ |={E}=>m untilI N k 1 P Q 
 /-- The obligation and the until at once: `k` is a new child of `p`, added to the bill of `p`,
 and the formulas are chosen once `k` is known. -/
 @[lantana_alias untilI_guar_alloc]
-theorem untilIGuar_alloc (p : Parent) (K B : Oids) (ℓ : Layer) (μ : Measure) :
+theorem untilIGuar_alloc (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
     Par.le (GF := GF) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗
-      |={E}=>m ∃ k : Oid, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
+      |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
         oblKids k ∅ ∗ Obl.fuel k ℓ μ ∗ Wit.layer k ℓ ∗
         ∀ (E' : CoPset) (N : Namespace) (P Q : IProp GF) (G₁ G₂ : TrSpec Expr State GF),
           ▷ (P ⊨ₜ G₁) -∗ ▷ (Q ⊨ₜ G₂) -∗ ▷ P -∗ |={E'}=>m untilIGuar N k 1 P Q G₁ G₂ := by
@@ -356,9 +356,9 @@ theorem untilIGuar_alloc (p : Parent) (K B : Oids) (ℓ : Layer) (μ : Measure) 
 /-- Allocation: a new obligation below `p`, added to the bill of `p`, with its fuel and
 witness, and the right to turn it into an until with any formulas. -/
 @[lantana_alias untilI_alloc]
-theorem untilI_alloc (p : Parent) (K B : Oids) (ℓ : Layer) (μ : Measure) :
+theorem untilI_alloc (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
     Par.le (GF := GF) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗
-      |={E}=>m ∃ k : Oid, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
+      |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
         oblKids k ∅ ∗ Obl.fuel k ℓ μ ∗ Wit.layer k ℓ ∗
         ∀ (E' : CoPset) (N : Namespace) (P Q : IProp GF), ▷ P -∗ |={E'}=>m untilI N k 1 P Q := by
   iintro Hl Kp HB
@@ -379,7 +379,7 @@ theorem untilI_alloc (p : Parent) (K B : Oids) (ℓ : Layer) (μ : Measure) :
 /-- A done until from a fresh obligation: `k`, a childless child of `p`, is discharged at once
 with `Q` at hand. -/
 @[lantana_alias untilI_done_guar_init]
-theorem untilIDoneGuar_init {G₂ : TrSpec Expr State GF} (p : Parent) (K : Oids) (hk : k ∈ K) :
+theorem untilIDoneGuar_init {G₂ : TrSpec Expr State GF} (p : Parent) (K : OblIds) (hk : k ∈ K) :
     Obl.assigned k 1 ⊢ Par.kids p K -∗ oblKids k ∅ -∗ ▷ (Q ⊨ₜ G₂) -∗ Q -∗
       |={E}=>m untilIDoneGuar k Q G₂ ∗ Par.kids p (K.erase k) := by
   rw [untilIDoneGuar_unfold]
@@ -392,7 +392,7 @@ theorem untilIDoneGuar_init {G₂ : TrSpec Expr State GF} (p : Parent) (K : Oids
   · iexact HG₂
 
 @[lantana_alias untilI_done_init]
-theorem untilIDone_init (p : Parent) (K : Oids) (hk : k ∈ K) :
+theorem untilIDone_init (p : Parent) (K : OblIds) (hk : k ∈ K) :
     Obl.assigned k 1 ⊢ Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
       |={E}=>m untilIDone k Q ∗ Par.kids p (K.erase k) := by
   rw [untilIDone_eq]
@@ -494,7 +494,7 @@ theorem untilIGuar_record_discharged {G₂ : TrSpec Expr State GF} (E : CoPset) 
 /-- The discharge of an until whose invariant is open, at any mask, with `Q`, which is given back
 with the content that closes the invariant. -/
 theorem untilIGuar_discharge_opened {G₂ : TrSpec Expr State GF} (E : CoPset) (p : Parent)
-    (K : Oids) (hk : k ∈ K) :
+    (K : OblIds) (hk : k ∈ K) :
     (Q ⊨ₜ G₂) ⊢ Obl.assigned k 1 -∗ Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
       |={E}=>m Q ∗ Par.kids p (K.erase k) ∗ Obl.discharged k ∗
         Obl.variant k P (untilDischarged k G₂) := by
@@ -523,7 +523,7 @@ theorem untilI_record_discharged (E : CoPset) :
   (emp_sep.2.trans (sep_mono_left (guar_canon Q))).trans
     (wand_elim (untilIGuar_record_discharged E))
 
-theorem untilI_discharge_opened (E : CoPset) (p : Parent) (K : Oids) (hk : k ∈ K) :
+theorem untilI_discharge_opened (E : CoPset) (p : Parent) (K : OblIds) (hk : k ∈ K) :
     Obl.assigned k 1 ⊢ Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
       |={E}=>m Q ∗ Par.kids p (K.erase k) ∗ Obl.discharged k ∗
         Obl.variant k P (untilDischarged k (TrSpec.canon (Expr := Expr) (State := State) Q)) :=
@@ -544,7 +544,7 @@ theorem finallyI_acc_assigned (hN : ↑N ⊆ E) :
   icases H with ⟨H, -⟩
   iexact H
 
-theorem finallyI_discharge_opened (E : CoPset) (p : Parent) (K : Oids) (hk : k ∈ K) :
+theorem finallyI_discharge_opened (E : CoPset) (p : Parent) (K : OblIds) (hk : k ∈ K) :
     Obl.assigned k 1 ⊢ Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
       |={E}=>m Q ∗ Par.kids p (K.erase k) ∗ Obl.discharged k ∗
         Obl.variant k iprop(True)
@@ -555,7 +555,7 @@ theorem finallyI_discharge_opened (E : CoPset) (p : Parent) (K : Oids) (hk : k �
 @[lantana_alias untilI_guar_discharge_done]
 theorem untilIGuar_discharge_done {G₁ G₂ : TrSpec Expr State GF} (hN : ↑N ⊆ E) :
     untilIGuar N k 1 P Q G₁ G₂ ⊢ |={E, E \ ↑N}=> ▷ (P ∗
-      ∀ (p : Parent) (K : Oids), ⌜k ∈ K⌝ → Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
+      ∀ (p : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
         ∀ E' : CoPset, |={E'}=>m |={E \ ↑N, E}=>
           (untilIDoneGuar k Q G₂ ∗ Par.kids p (K.erase k))) := by
   iintro U
@@ -583,7 +583,7 @@ theorem untilIGuar_discharge_done {G₁ G₂ : TrSpec Expr State GF} (hN : ↑N 
 @[lantana_alias untilI_discharge_done]
 theorem untilI_discharge_done (hN : ↑N ⊆ E) :
     untilI N k 1 P Q ⊢ |={E, E \ ↑N}=> ▷ (P ∗
-      ∀ (p : Parent) (K : Oids), ⌜k ∈ K⌝ → Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
+      ∀ (p : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
         ∀ E' : CoPset, |={E'}=>m |={E \ ↑N, E}=> (untilIDone k Q ∗ Par.kids p (K.erase k))) := by
   rw [untilI_eq, untilIDone_eq]; exact untilIGuar_discharge_done hN
 
@@ -591,7 +591,7 @@ theorem untilI_discharge_done (hN : ↑N ⊆ E) :
 @[lantana_alias untilI_guar_discharge]
 theorem untilIGuar_discharge {G₁ G₂ : TrSpec Expr State GF} (hN : ↑N ⊆ E) :
     untilIGuar N k 1 P Q G₁ G₂ ⊢ |={E, E \ ↑N}=> ▷ (P ∗
-      ∀ (p : Parent) (K : Oids), ⌜k ∈ K⌝ → Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
+      ∀ (p : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
         ∀ E' : CoPset, |={E'}=>m |={E \ ↑N, E}=>
           (Q ∗ Par.kids p (K.erase k) ∗ Obl.discharged k)) := by
   iintro U
@@ -612,7 +612,7 @@ theorem untilIGuar_discharge {G₁ G₂ : TrSpec Expr State GF} (hN : ↑N ⊆ E
 @[lantana_alias untilI_discharge]
 theorem untilI_discharge (hN : ↑N ⊆ E) :
     untilI N k 1 P Q ⊢ |={E, E \ ↑N}=> ▷ (P ∗
-      ∀ (p : Parent) (K : Oids), ⌜k ∈ K⌝ → Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
+      ∀ (p : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
         ∀ E' : CoPset, |={E'}=>m |={E \ ↑N, E}=>
           (Q ∗ Par.kids p (K.erase k) ∗ Obl.discharged k)) := by
   rw [untilI_eq]; exact untilIGuar_discharge hN
@@ -623,11 +623,11 @@ A set of untils opened at once, and a forest of them discharged in one model upd
 
 section Sets
 open BigSepS LawfulSet
-variable {S : Oids} {E' : CoPset} {N : Oid → Namespace} {P Q : Oid → IProp GF}
+variable {S : OblIds} {E' : CoPset} {N : OblId → Namespace} {P Q : OblId → IProp GF}
 
 /-- Opening the invariants of a finite set of untils held in full, whose namespaces are pairwise
 disjoint and outside `E'`, with one closing for all. -/
-theorem untilIGuar_acc_assigned_set {G₁ G₂ : Oid → TrSpec Expr State GF} (hE' : E' ⊆ E)
+theorem untilIGuar_acc_assigned_set {G₁ G₂ : OblId → TrSpec Expr State GF} (hE' : E' ⊆ E)
     (hN : ∀ k, k ∈ S → ↑(N k) ⊆ E \ E')
     (hdisj : ∀ k k', k ∈ S → k' ∈ S → k ≠ k' → (↑(N k) : CoPset) ## ↑(N k')) :
     ([∗set] k ∈ S, untilIGuar (N k) k 1 (P k) (Q k) (G₁ k) (G₂ k)) ⊢ |={E, E'}=>
@@ -679,14 +679,14 @@ theorem untilIGuar_acc_assigned_set {G₁ G₂ : Oid → TrSpec Expr State GF} (
 
 /-- The masks of the namespaces `N₀.@k` below `N₀`, opened from `E` to `E \ ↑N₀`. -/
 private theorem ndot_masks {N₀ : Namespace} (hN : ↑N₀ ⊆ E) :
-    E \ ↑N₀ ⊆ E ∧ (∀ k : Oid, ↑(N₀.@k) ⊆ E \ (E \ ↑N₀)) ∧
-      ∀ k k' : Oid, k ≠ k' → (↑(N₀.@k) : CoPset) ## ↑(N₀.@k') :=
+    E \ ↑N₀ ⊆ E ∧ (∀ k : OblId, ↑(N₀.@k) ⊆ E \ (E \ ↑N₀)) ∧
+      ∀ k k' : OblId, k ≠ k' → (↑(N₀.@k) : CoPset) ## ↑(N₀.@k') :=
   ⟨diff_subset_left, fun k p hp => mem_diff.2 ⟨hN p (nclose_subseteq N₀ k p hp),
     fun h => (mem_diff.1 h).2 (nclose_subseteq N₀ k p hp)⟩,
     fun _ _ hkk' => ndot_ne_disjoint N₀ hkk'⟩
 
 /-- The opening of a set of untils whose namespaces `N₀.@k` lie below `N₀`. -/
-theorem untilIGuar_acc_assigned_set_ndot {G₁ G₂ : Oid → TrSpec Expr State GF} {N₀ : Namespace}
+theorem untilIGuar_acc_assigned_set_ndot {G₁ G₂ : OblId → TrSpec Expr State GF} {N₀ : Namespace}
     (hN : ↑N₀ ⊆ E) :
     ([∗set] k ∈ S, untilIGuar (N₀.@k) k 1 (P k) (Q k) (G₁ k) (G₂ k)) ⊢ |={E, E \ ↑N₀}=>
       ([∗set] k ∈ S, ▷ (Obl.assigned k 1 ∗ P k) ∗ ▷ (Q k ⊨ₜ G₂ k)) ∗
@@ -697,9 +697,9 @@ theorem untilIGuar_acc_assigned_set_ndot {G₁ G₂ : Oid → TrSpec Expr State 
   untilIGuar_acc_assigned_set hE' (fun k _ => hNk k) fun k k' _ _ => hdisj k k'
 
 /-- The records of the right formulas of a set of discharged obligations, from one resource `X`,
-given back, that implies each of them by its own wand (`Oids.bigSepS_wand_intro` builds the
+given back, that implies each of them by its own wand (`OblIds.bigSepS_wand_intro` builds the
 wands from a lemma). -/
-theorem untilIGuar_record_discharged_set {G₂ : Oid → TrSpec Expr State GF} (E : CoPset)
+theorem untilIGuar_record_discharged_set {G₂ : OblId → TrSpec Expr State GF} (E : CoPset)
     {X : IProp GF} :
     ([∗set] k ∈ S, (Q k ⊨ₜ G₂ k) ∗ Obl.discharged k ∗ (X -∗ Q k)) ⊢ X -∗
       |={E}=>m X ∗ [∗set] k ∈ S, Obl.variant k (P k) (untilDischarged k (G₂ k)) := by
@@ -791,8 +791,8 @@ theorem finallyI_record_discharged_set (E : CoPset) {X : IProp GF} :
 
 /-- The discharge of a forest of untils whose invariants are open, in one model update at any
 mask, with one resource `X`, given back, that implies each right formula by its own wand. -/
-theorem untilIGuar_discharge_opened_forest {G₂ : Oid → TrSpec Expr State GF} (E : CoPset)
-    (ps : List Parent) (K : Parent → Oids) (kids : Oid → Oids)
+theorem untilIGuar_discharge_opened_forest {G₂ : OblId → TrSpec Expr State GF} (E : CoPset)
+    (ps : List Parent) (K : Parent → OblIds) (kids : OblId → OblIds)
     (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
     (hcovered : ∀ x, x ∈ S → (∃ p, p ∈ ps ∧ x ∈ K p) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
     {X : IProp GF} :
@@ -818,8 +818,8 @@ theorem untilIGuar_discharge_opened_forest {G₂ : Oid → TrSpec Expr State GF}
   iframe HD HV
 
 /-- The same, where the roots end without children. -/
-theorem untilIGuar_discharge_opened_forest_all {G₂ : Oid → TrSpec Expr State GF} (E : CoPset)
-    (ps : List Parent) (K : Parent → Oids) (kids : Oid → Oids) (hK : ∀ p, p ∈ ps → K p ⊆ S)
+theorem untilIGuar_discharge_opened_forest_all {G₂ : OblId → TrSpec Expr State GF} (E : CoPset)
+    (ps : List Parent) (K : Parent → OblIds) (kids : OblId → OblIds) (hK : ∀ p, p ∈ ps → K p ⊆ S)
     (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
     (hcovered : ∀ x, x ∈ S → (∃ p, p ∈ ps ∧ x ∈ K p) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
     {X : IProp GF} :
@@ -839,8 +839,8 @@ theorem untilIGuar_discharge_opened_forest_all {G₂ : Oid → TrSpec Expr State
   rw [eq_empty_iff.2 fun y hy => (mem_diff.1 hy).2 (hp' y (mem_diff.1 hy).1)]
 
 /-- The same below the threads `js`, which end without children. -/
-theorem untilIGuar_discharge_opened_forest_threads {G₂ : Oid → TrSpec Expr State GF}
-    (E : CoPset) (js : List ThreadId) (K : ThreadId → Oids) (kids : Oid → Oids)
+theorem untilIGuar_discharge_opened_forest_threads {G₂ : OblId → TrSpec Expr State GF}
+    (E : CoPset) (js : List ThreadId) (K : ThreadId → OblIds) (kids : OblId → OblIds)
     (hK : ∀ j, j ∈ js → K j ⊆ S) (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
     (hcovered : ∀ x, x ∈ S → (∃ j, j ∈ js ∧ x ∈ K j) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
     {X : IProp GF} :
@@ -849,7 +849,7 @@ theorem untilIGuar_discharge_opened_forest_threads {G₂ : Oid → TrSpec Expr S
         X -∗
         |={E}=>m X ∗ ([∗list] j ∈ js, thKids j ∅) ∗
           [∗set] k ∈ S, Obl.discharged k ∗ Obl.variant k (P k) (untilDischarged k (G₂ k)) := by
-  let K' : Parent → Oids := fun p => match p with
+  let K' : Parent → OblIds := fun p => match p with
     | .thread j => K j
     | .obl _ => ∅
   have h := untilIGuar_discharge_opened_forest_all (P := P) (Q := Q) (G₂ := G₂) (X := X) E
@@ -864,13 +864,13 @@ theorem untilIGuar_discharge_opened_forest_threads {G₂ : Oid → TrSpec Expr S
   exact h
 
 /-- The guarantees of the canonical readings, for the set `S`. -/
-private theorem bigSepS_guar_canon (Φ : Oid → IProp GF) :
+private theorem bigSepS_guar_canon (Φ : OblId → IProp GF) :
     ([∗set] k ∈ S, Φ k) ⊢
       [∗set] k ∈ S, (Q k ⊨ₜ TrSpec.canon (Expr := Expr) (State := State) (Q k)) ∗ Φ k :=
   bigSepS_mono_of_forall fun k => emp_sep.2.trans (sep_mono_left (guar_canon (Q k)))
 
-theorem untilI_discharge_opened_forest (E : CoPset) (ps : List Parent) (K : Parent → Oids)
-    (kids : Oid → Oids) (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
+theorem untilI_discharge_opened_forest (E : CoPset) (ps : List Parent) (K : Parent → OblIds)
+    (kids : OblId → OblIds) (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
     (hcovered : ∀ x, x ∈ S → (∃ p, p ∈ ps ∧ x ∈ K p) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
     {X : IProp GF} :
     ([∗list] p ∈ ps, Par.kids p (K p)) ⊢
@@ -882,8 +882,8 @@ theorem untilI_discharge_opened_forest (E : CoPset) (ps : List Parent) (K : Pare
   iapply untilIGuar_discharge_opened_forest (P := P) E ps K kids hclosed hcovered $$ Hps
   iapply bigSepS_guar_canon $$ HS
 
-theorem untilI_discharge_opened_forest_all (E : CoPset) (ps : List Parent) (K : Parent → Oids)
-    (kids : Oid → Oids) (hK : ∀ p, p ∈ ps → K p ⊆ S) (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
+theorem untilI_discharge_opened_forest_all (E : CoPset) (ps : List Parent) (K : Parent → OblIds)
+    (kids : OblId → OblIds) (hK : ∀ p, p ∈ ps → K p ⊆ S) (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
     (hcovered : ∀ x, x ∈ S → (∃ p, p ∈ ps ∧ x ∈ K p) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
     {X : IProp GF} :
     ([∗list] p ∈ ps, Par.kids p (K p)) ⊢
@@ -896,7 +896,7 @@ theorem untilI_discharge_opened_forest_all (E : CoPset) (ps : List Parent) (K : 
   iapply bigSepS_guar_canon $$ HS
 
 theorem untilI_discharge_opened_forest_threads (E : CoPset) (js : List ThreadId)
-    (K : ThreadId → Oids) (kids : Oid → Oids) (hK : ∀ j, j ∈ js → K j ⊆ S)
+    (K : ThreadId → OblIds) (kids : OblId → OblIds) (hK : ∀ j, j ∈ js → K j ⊆ S)
     (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
     (hcovered : ∀ x, x ∈ S → (∃ j, j ∈ js ∧ x ∈ K j) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
     {X : IProp GF} :
@@ -910,8 +910,8 @@ theorem untilI_discharge_opened_forest_threads (E : CoPset) (js : List ThreadId)
     $$ Hjs
   iapply bigSepS_guar_canon $$ HS
 
-theorem finallyI_discharge_opened_forest (E : CoPset) (ps : List Parent) (K : Parent → Oids)
-    (kids : Oid → Oids) (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
+theorem finallyI_discharge_opened_forest (E : CoPset) (ps : List Parent) (K : Parent → OblIds)
+    (kids : OblId → OblIds) (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
     (hcovered : ∀ x, x ∈ S → (∃ p, p ∈ ps ∧ x ∈ K p) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
     {X : IProp GF} :
     ([∗list] p ∈ ps, Par.kids p (K p)) ⊢
@@ -921,8 +921,8 @@ theorem finallyI_discharge_opened_forest (E : CoPset) (ps : List Parent) (K : Pa
             (untilDischarged k (TrSpec.canon (Expr := Expr) (State := State) (Q k))) :=
   untilI_discharge_opened_forest E ps K kids hclosed hcovered
 
-theorem finallyI_discharge_opened_forest_all (E : CoPset) (ps : List Parent) (K : Parent → Oids)
-    (kids : Oid → Oids) (hK : ∀ p, p ∈ ps → K p ⊆ S) (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
+theorem finallyI_discharge_opened_forest_all (E : CoPset) (ps : List Parent) (K : Parent → OblIds)
+    (kids : OblId → OblIds) (hK : ∀ p, p ∈ ps → K p ⊆ S) (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
     (hcovered : ∀ x, x ∈ S → (∃ p, p ∈ ps ∧ x ∈ K p) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
     {X : IProp GF} :
     ([∗list] p ∈ ps, Par.kids p (K p)) ⊢
@@ -933,7 +933,7 @@ theorem finallyI_discharge_opened_forest_all (E : CoPset) (ps : List Parent) (K 
   untilI_discharge_opened_forest_all E ps K kids hK hclosed hcovered
 
 theorem finallyI_discharge_opened_forest_threads (E : CoPset) (js : List ThreadId)
-    (K : ThreadId → Oids) (kids : Oid → Oids) (hK : ∀ j, j ∈ js → K j ⊆ S)
+    (K : ThreadId → OblIds) (kids : OblId → OblIds) (hK : ∀ j, j ∈ js → K j ⊆ S)
     (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
     (hcovered : ∀ x, x ∈ S → (∃ j, j ∈ js ∧ x ∈ K j) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
     {X : IProp GF} :
@@ -990,7 +990,7 @@ theorem untilI_acc (hN : ↑N ⊆ E) :
 /-- Discharge with the right formula at hand, using a later credit; the left formula, which the
 until held, is given back with the right one. -/
 @[lantana_alias untilI_guar_discharge_lc]
-theorem untilIGuar_discharge_lc {G₁ G₂ : TrSpec Expr State GF} (p : Parent) (K : Oids)
+theorem untilIGuar_discharge_lc {G₁ G₂ : TrSpec Expr State GF} (p : Parent) (K : OblIds)
     (hN : ↑N ⊆ E) (hk : k ∈ K) :
     £ₙ 1 ⊢ Par.kids p K -∗ oblKids k ∅ -∗ untilIGuar N k 1 P Q G₁ G₂ -∗ Q -∗
       |={E}=>m P ∗ Q ∗ Par.kids p (K.erase k) ∗ Obl.discharged k := by
@@ -1005,7 +1005,7 @@ theorem untilIGuar_discharge_lc {G₁ G₂ : TrSpec Expr State GF} (p : Parent) 
   iframe HP HQ Kp D
 
 @[lantana_alias finallyI_discharge]
-theorem finallyI_discharge (p : Parent) (K : Oids) (hN : ↑N ⊆ E) (hk : k ∈ K) :
+theorem finallyI_discharge (p : Parent) (K : OblIds) (hN : ↑N ⊆ E) (hk : k ∈ K) :
     £ₙ 1 ⊢ Par.kids p K -∗ oblKids k ∅ -∗ finallyI N k 1 Q -∗ Q -∗
       |={E}=>m Q ∗ Par.kids p (K.erase k) ∗ Obl.discharged k := by
   unfold finallyI

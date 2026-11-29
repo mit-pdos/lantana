@@ -223,7 +223,7 @@ def runStepPost (c : Nat) (h : List (HistEntry Expr State)) (n : Nat)
     (tp : ThreadPool Expr) (Ψ : ThreadId → Val → IProp GF) (Ω : Obligations) : IProp GF :=
   iprop(∃ (σ' : State) (tp' : ThreadPool Expr) (Ψ' : ThreadId → Val → IProp GF)
       (g' : List MEvent) (v' : Nat) (Ω' : Obligations) (W' : Witnesses)
-      (FW' : FairWitnessMap (Idx × FairWitness)),
+      (FW' : FairWitMap (Idx × FairWitness)),
     ⌜OWitInvLb (fairMeasure (γ (n + 1))) Ω' W' ∧ FairInvLb (fun f => δ f (n + 1)) FW' ∧
       HistTrace (h ++ [(σ', tp')]) τf ∧
       ObligationsDrop (fairMeasure (γ n)) (fairMeasure (γ (n + 1))) Ω Ω' ∧
@@ -262,7 +262,7 @@ omit L [TemporalInterp Expr State GF] [Fairness.Assumptions Idx Expr State] in
 /-- `get_obligationsThreadActive`, keeping the model. -/
 theorem obligationsThreadActive_keep {tp : ThreadPool Expr} {σ : State} {ρ : Cfg Expr State}
     (hρ : ρ = (tp, σ)) (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
-    (FW : FairWitnessMap (Idx × FairWitness)) (n : Nat) :
+    (FW : FairWitMap (Idx × FairWitness)) (n : Nat) :
     doneTokens tp ∗ modelInterp (GF := GF) g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ⊢
       modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗ ⌜ObligationsThreadActive Ω ρ⌝ := by
   subst hρ
@@ -291,7 +291,7 @@ theorem threadsRun_after_step (tp : ThreadPool Expr) (i : ThreadId) (e₂ : Expr
 /-- A thread of the pool is stuck: impossible, its `lWP` proves reducibility. -/
 theorem run_step_stuck {h : List (HistEntry Expr State)} {n : Nat} {σ : State}
     {tp : ThreadPool Expr} {Ψ : ThreadId → Val → IProp GF} {g : List MEvent} {v : Nat}
-    {Ω : Obligations} {W : Witnesses} {FW : FairWitnessMap (Idx × FairWitness)} {i : ThreadId}
+    {Ω : Obligations} {W : Witnesses} {FW : FairWitMap (Idx × FairWitness)} {i : ThreadId}
     {c' : Nat → Nat} {δ' : Idx → Nat} (hLb : OWitInvLb (fairMeasure c') Ω W)
     (hFLb : FairInvLb δ' FW) (hst : ∃ e, tp[i]? = some e ∧ PrimStep.Stuck (e, σ))
     (P : IProp GF) :
@@ -311,7 +311,7 @@ theorem run_step_stuck {h : List (HistEntry Expr State)} {n : Nat} {σ : State}
 /-- The thread the schedule names is a value: the configuration stutters. -/
 theorem run_step_done (c : Nat) {h : List (HistEntry Expr State)} {n : Nat} {σ : State}
     {tp : ThreadPool Expr} {Ψ : ThreadId → Val → IProp GF} {g : List MEvent} {v : Nat}
-    {Ω : Obligations} {W : Witnesses} {FW : FairWitnessMap (Idx × FairWitness)}
+    {Ω : Obligations} {W : Witnesses} {FW : FairWitMap (Idx × FairWitness)}
     {τf : Nat → Cfg Expr State}
     {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat} {δ : Idx → Nat → Nat} {i : ThreadId}
     (hcnt : schedCounters sched γ ⟨0, τf⟩) (hδ : Fairness.Assumptions.counters δ ⟨0, τf⟩)
@@ -354,7 +354,7 @@ theorem run_step_done (c : Nat) {h : List (HistEntry Expr State)} {n : Nat} {σ 
 /-- The thread the schedule names steps, crashed or not: its `lWP` takes the step. -/
 theorem run_step_step (c : Nat) {h : List (HistEntry Expr State)} {n : Nat} {σ : State}
     {tp : ThreadPool Expr} {Ψ : ThreadId → Val → IProp GF} {g : List MEvent} {v : Nat}
-    {Ω : Obligations} {W : Witnesses} {FW : FairWitnessMap (Idx × FairWitness)}
+    {Ω : Obligations} {W : Witnesses} {FW : FairWitMap (Idx × FairWitness)}
     {τf : Nat → Cfg Expr State}
     {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat} {δ : Idx → Nat → Nat} {i : ThreadId}
     (hcnt : schedCounters sched γ ⟨0, τf⟩) (hδ : Fairness.Assumptions.counters δ ⟨0, τf⟩)
@@ -424,7 +424,7 @@ the step (`runStepPost`), in the deferred shape. -/
 @[lantana_alias run_step]
 theorem run_step (c : Nat) {h : List (HistEntry Expr State)} {n : Nat} {σ : State}
     {tp : ThreadPool Expr} {Ψ : ThreadId → Val → IProp GF} {g : List MEvent} {v : Nat}
-    {Ω : Obligations} {W : Witnesses} {FW : FairWitnessMap (Idx × FairWitness)}
+    {Ω : Obligations} {W : Witnesses} {FW : FairWitMap (Idx × FairWitness)}
     {τf : Nat → Cfg Expr State}
     {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat} {δ : Idx → Nat → Nat}
     (hsch : schedule sched ⟨0, τf⟩) (hcnt : schedCounters sched γ ⟨0, τf⟩)

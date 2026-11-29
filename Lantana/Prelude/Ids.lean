@@ -26,37 +26,37 @@ abbrev ThreadId := Nat
 
 /-- Obligation ids. -/
 @[lantana_alias oid]
-abbrev Oid := Nat
+abbrev OblId := Nat
 
 /-- Finite sets of obligation ids. -/
 @[lantana_alias oids]
-abbrev Oids := NatSet
+abbrev OblIds := NatSet
 
 /-- Finite maps from obligation ids. -/
-abbrev OidMap (V : Type _) := NatMap V
+abbrev OblMap (V : Type _) := NatMap V
 
 /-- Finite maps from thread ids. -/
 abbrev ThreadMap (V : Type _) := NatMap V
 
 /-- Ids of fairness witnesses. -/
-abbrev FairWitnessId := Nat
+abbrev FairWitId := Nat
 
 /-- Finite sets of ids of fairness witnesses. -/
-abbrev FairWitnessIds := NatSet
+abbrev FairWitIds := NatSet
 
 /-- Finite maps from ids of fairness witnesses. -/
-abbrev FairWitnessMap (V : Type _) := NatMap V
+abbrev FairWitMap (V : Type _) := NatMap V
 
 /-! ## Sets and maps of obligations -/
 
 open Iris.Std in
 /-- `Std.ExtTreeSet.insert` as the union with a singleton. -/
-theorem Oids.insert_eq_singleton_union (K : Oids) (k : Oid) : K.insert k = {k} ∪ K :=
+theorem OblIds.insert_eq_singleton_union (K : OblIds) (k : OblId) : K.insert k = {k} ∪ K :=
   insert_eq_singleton_union_extTreeSet
 
 open Iris.Std in
 /-- `Std.ExtTreeSet.erase` as a set difference. -/
-theorem Oids.erase_eq_diff (K : Oids) (k : Oid) : K.erase k = K \ {k} :=
+theorem OblIds.erase_eq_diff (K : OblIds) (k : OblId) : K.erase k = K \ {k} :=
   LawfulSet.ext fun x => by
     rw [Std.ExtTreeSet.mem_erase, LawfulSet.mem_diff, LawfulSet.mem_singleton, Ne,
       Std.LawfulEqCmp.compare_eq_iff_eq]
@@ -64,7 +64,7 @@ theorem Oids.erase_eq_diff (K : Oids) (k : Oid) : K.erase k = K \ {k} :=
 
 open Iris.Std in
 /-- `Std.ExtTreeMap.insert` is the partial-map insertion of Iris-Lean. -/
-theorem OidMap.insert_eq {V : Type _} (F : OidMap V) (k : Oid) (v : V) :
+theorem OblMap.insert_eq {V : Type _} (F : OblMap V) (k : OblId) (v : V) :
     F.insert k v = PartialMap.insert F k v := by
   refine Std.ExtTreeMap.ext_getElem? fun k' => ?_
   change (F.insert k v)[k']? = (F.alter k fun _ => some v)[k']?
@@ -74,7 +74,7 @@ theorem OidMap.insert_eq {V : Type _} (F : OidMap V) (k : Oid) (v : V) :
 @[lantana_alias parent]
 inductive Parent where
   | thread (i : ThreadId)
-  | obl (k : Oid)
+  | obl (k : OblId)
   deriving DecidableEq
 
 attribute [lantana_alias PThread] Parent.thread

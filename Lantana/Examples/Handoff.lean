@@ -72,7 +72,7 @@ def alwaysN : Namespace := handoffN.@"always"
 /-- The camera of the handoff: a ghost variable holding the receiver's current inbox. -/
 @[lantana_alias handoffG]
 class HandoffG (GF : BundledGFunctors) where
-  [ghostVar : GhostVarG GF Oid]
+  [ghostVar : GhostVarG GF OblId]
 
 attribute [reducible, instance] HandoffG.ghostVar
 
@@ -95,7 +95,7 @@ section GhostVar
 variable {GF : BundledGFunctors} [HandoffG GF]
 
 /-- A ghost variable is two halves. -/
-theorem ghostVar_halves (γ : GName) (a : Oid) :
+theorem ghostVar_halves (γ : GName) (a : OblId) :
     (γ ↪VAR a) ⊢@{IProp GF} (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} a) := by
   have h := ghost_var_split (GF := GF) γ a (1 : Qp).half (1 : Qp).half
   rw [Qp.half_add_half] at h
@@ -103,7 +103,7 @@ theorem ghostVar_halves (γ : GName) (a : Oid) :
   iapply h $$ H
 
 /-- Two halves of a ghost variable agree, and make the whole. -/
-theorem ghostVar_combine_halves (γ : GName) (a b : Oid) :
+theorem ghostVar_combine_halves (γ : GName) (a b : OblId) :
     (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} b) ⊢@{IProp GF}
       (γ ↪VAR a) ∗ ⌜a = b⌝ := by
   iintro ⟨H1, H2⟩
@@ -115,7 +115,7 @@ theorem ghostVar_combine_halves (γ : GName) (a b : Oid) :
   rfl
 
 /-- A half and a whole of a ghost variable are incompatible. -/
-theorem ghostVar_half_whole_false (γ : GName) (a b : Oid) :
+theorem ghostVar_half_whole_false (γ : GName) (a b : OblId) :
     (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR b) ⊢@{IProp GF} False := by
   iintro ⟨H1, H2⟩
   ihave %⟨h, -⟩ := ghost_var_valid_2 γ a _ b _ $$ H1 H2
@@ -135,30 +135,30 @@ the running thread, with fuel at layer `ℓt` for each obligation of the bill, a
 back: a task may create and discharge children of the thread that runs it. The obligations `K`
 are children of some parent `p`. -/
 @[lantana_alias task_at]
-def taskAt (ℓt : Layer) (μ : Measure) (P : IProp GF) (f a : Val) (K : Oids) : IProp GF :=
-  iprop(∀ (lc : Fuel) (i : ThreadId) (G : Oids) (p : Parent) (K' : Oids) (C : List ECtxItem),
+def taskAt (ℓt : Layer) (μ : Measure) (P : IProp GF) (f a : Val) (K : OblIds) : IProp GF :=
+  iprop(∀ (lc : Fuel) (i : ThreadId) (G : OblIds) (p : Parent) (K' : OblIds) (C : List ECtxItem),
     l{{{ threadExpr i C hl(v(&f) v(&a)) ∗ thKids i G ∗ thCarriers i G ∗
           ([∗set] g ∈ G, Obl.fuel g ℓt μ) ∗ Par.kids p K' ∗ ⌜K ⊆ K'⌝ ∗ P }}}
         hl(v(&f) v(&a)) @ i
       l{{{ (rv : Val), RET rv; threadExpr i C hl(&rv) ∗ £ₒ lc ∗ thKids i G ∗ thCarriers i G ∗
         Par.kids p (K' \ K) }}})
 
-instance taskAt_persistent (ℓt : Layer) (μ : Measure) (P : IProp GF) (f a : Val) (K : Oids) :
+instance taskAt_persistent (ℓt : Layer) (μ : Measure) (P : IProp GF) (f a : Val) (K : OblIds) :
     Persistent (taskAt ℓt μ P f a K) := by
   unfold taskAt; infer_instance
 
 /-- A task below the layer `ℓ`: its fuel is at a layer `ℓt < ℓ`, and it needs the resource
 `P`. -/
 @[lantana_alias is_task]
-def isTask (ℓ : Layer) (f a : Val) (K : Oids) : IProp GF :=
+def isTask (ℓ : Layer) (f a : Val) (K : OblIds) : IProp GF :=
   iprop(∃ (ℓt : Layer) (P : IProp GF), ⌜ℓt < ℓ⌝ ∧ (P ∗ ∃ μ : Measure, taskAt ℓt μ P f a K))
 
 /-- The receiver `g`'s inbox. A sent task waits in a container `c` below the inbox, at the
 layer `ℓt` of the task's fuel; `c` holds the task's obligations and the fuel of the receiver for
 running it. -/
 @[lantana_alias handoff_task]
-def handoffTask (g : Oid) (ℓ : Layer) (f a : Val) (K : Oids) : IProp GF :=
-  iprop(∃ (c : Oid) (ℓt : Layer) (μ : Measure) (P : IProp GF),
+def handoffTask (g : OblId) (ℓ : Layer) (f a : Val) (K : OblIds) : IProp GF :=
+  iprop(∃ (c : OblId) (ℓt : Layer) (μ : Measure) (P : IProp GF),
     oblKids g {c} ∗ oblKids c K ∗ Obl.assigned c 1 ∗ Obl.fuel c ℓt (μ + 10) ∗ ⌜ℓt < ℓ⌝ ∗ P ∗
       taskAt ℓt μ P f a K)
 
@@ -166,10 +166,10 @@ def handoffTask (g : Oid) (ℓ : Layer) (f a : Val) (K : Oids) : IProp GF :=
 to the inbox, or a task the receiver has taken. -/
 @[lantana_alias handoff_inv]
 def handoffInv (b : Loc) (γd : GName) (ℓ : Layer) : IProp GF :=
-  iprop(∃ g : Oid,
+  iprop(∃ g : OblId,
     (b ↦{.own (1 : Qp).half} some vNone ∗ (γd ↪VAR{.own (1 : Qp).half} g) ∗ oblKids g ∅ ∗
       Wit.layer g 0) ∨
-    (∃ (f a : Val) (K : Oids), b ↦ some (vSome f a) ∗ (γd ↪VAR{.own (1 : Qp).half} g) ∗
+    (∃ (f a : Val) (K : OblIds), b ↦ some (vSome f a) ∗ (γd ↪VAR{.own (1 : Qp).half} g) ∗
       handoffTask g ℓ f a K) ∨
     (∃ f a : Val, b ↦ some (vSome f a) ∗ (γd ↪VAR g)))
 
@@ -224,7 +224,7 @@ theorem guar_exists_handoff :
 /-- The invariant is registered: a model update. The inbox `g` is an obligation at layer `0`
 without children. -/
 @[lantana_alias is_handoff_initialize]
-theorem isHandoff_initialize (E : CoPset) (b : Loc) (ℓ : Layer) (g : Oid) :
+theorem isHandoff_initialize (E : CoPset) (b : Loc) (ℓ : Layer) (g : OblId) :
     b ↦{.own (1 : Qp).half} some vNone ⊢ oblKids g ∅ -∗ Wit.layer g 0 -∗
       |={E}=>m ∃ γ : HandoffName, isHandoff (GF := GF) b γ ℓ ∗
         (γ.γd ↪VAR{.own (1 : Qp).half} g) := by
@@ -255,8 +255,8 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Hand
 /-- Sending a task: its obligations `K` move from their parent `p` into a new container below
 the receiver's inbox, each paying one unit of fuel at the layer `ℓ` above the task's. -/
 @[lantana_alias Handoff_send_spec]
-theorem send_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (b : Loc) (f a : Val) (G : Oids)
-    (p : Parent) (K K' : Oids) (γ : HandoffName) (ℓ : Layer) (C : List ECtxItem),
+theorem send_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (b : Loc) (f a : Val) (G : OblIds)
+    (p : Parent) (K K' : OblIds) (γ : HandoffName) (ℓ : Layer) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&send) #b v(&f) v(&a)) ∗ thCarriers i G ∗
           ([∗set] g ∈ G, Obl.fuel g 0 μ) ∗ Par.kids p K' ∗ ⌜K ⊆ K'⌝ ∗
           ([∗set] k ∈ K, Obl.fuel k ℓ 1) ∗ b ↦{.own (1 : Qp).half} some vNone ∗
@@ -349,10 +349,10 @@ theorem send_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (b : Loc) (
 at every iteration; once a task has been sent, it runs it with the fuel of the task's
 container. The loop is not claimed to terminate (with nothing sent it spins forever). -/
 @[lantana_alias Handoff_receive_spec]
-theorem receive_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (b : Loc) (g : Oid)
+theorem receive_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (b : Loc) (g : OblId)
     (γ : HandoffName) (ℓ : Layer) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&receive) #b) ∗ thKids i {g} ∗ thCarriers i {g} ∗
-          ([∗set] g' ∈ ({g} : Oids), Obl.fuel g' 0 μ) ∗ Obl.assigned g 1 ∗
+          ([∗set] g' ∈ ({g} : OblIds), Obl.fuel g' 0 μ) ∗ Obl.assigned g 1 ∗
           (γ.γd ↪VAR{.own (1 : Qp).half} g) ∗ isHandoff b γ ℓ }}}
         hl(v(&receive) #b) @ i
       l{{{ (v : Val), RET v; threadExpr i C hl(&v) ∗ £ₒ lc ∗ thKids i ∅ ∗
@@ -475,7 +475,7 @@ theorem receive_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (b : Loc
     lwp_expr_simp
     iapply lwp_mupd
     unfold taskAt
-    iapply Task $$ %(0 : Fuel) %i %({c} : Oids) %(Parent.obl c) %K %C [HT HK HG Fμ Kc HP]
+    iapply Task $$ %(0 : Fuel) %i %({c} : OblIds) %(Parent.obl c) %K %C [HT HK HG Fμ Kc HP]
     · iframe HT HK HG Kc HP
       isplitl [Fμ]
       · iapply BigSepS.bigSepS_singleton.mpr

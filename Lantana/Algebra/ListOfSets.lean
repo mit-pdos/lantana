@@ -11,7 +11,7 @@ public import Lantana.Init
 
 Rocq `lantana/algebra/list_of_sets.v`: the union `unionList L` of a list of sets and their
 pairwise disjointness `DisjointList L`, under list operations. The sets are those of Iris-Lean's
-`LawfulSet` interface (used with `Oids` by the queue of `Lantana.Examples.Queue`).
+`LawfulSet` interface (used with `OblIds` by the queue of `Lantana.Examples.Queue`).
 
 `DisjointList` is `List.Pairwise (· ## ·)`; Rocq's definition by lookups is the lemma
 `disjointList_iff_lookup`. The lemmas about `delete j L` and `<[j := s]> L` (lists updated at

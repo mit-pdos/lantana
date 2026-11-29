@@ -62,26 +62,26 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Fair
 /-- The right formula of the first commitment: the state at the discharge, a trace-visible
 invariant allocated in the same pre-step modality, and the second commitment. -/
 @[lantana_alias cd_Q]
-def cdQ (x y : Loc) (kf : Oid) : IProp GF :=
+def cdQ (x y : Loc) (kf : OblId) : IProp GF :=
   iprop(x ↦ some v1 ∗ alwaysI alwaysN iprop(y ↦ some v7) ∗ finallyI fN kf 1 iprop(x ↦ some v2))
 
 /-- What `cdQ` guarantees. -/
 def cdQSpec (x y : Loc) : TrSpec Exp State GF :=
   pointsToSpec x v1 ∧ₛ □ₛ pointsToSpec y v7 ∧ₛ ◇ₛ pointsToSpec x v2
 
-instance guarOf_cdQ (x y : Loc) (kf : Oid) : GuarOf (cdQ (GF := GF) x y kf) (cdQSpec x y) := by
+instance guarOf_cdQ (x y : Loc) (kf : OblId) : GuarOf (cdQ (GF := GF) x y kf) (cdQSpec x y) := by
   unfold cdQ cdQSpec finallyI; exact ⟨GuarOf.guar_of⟩
 
 @[lantana_alias guar_cd_Q]
-theorem guar_cdQ (x y : Loc) (kf : Oid) : ⊢@{IProp GF} cdQ x y kf ⊨ₜ cdQSpec x y :=
+theorem guar_cdQ (x y : Loc) (kf : OblId) : ⊢@{IProp GF} cdQ x y kf ⊨ₜ cdQSpec x y :=
   GuarOf.guar_of
 
 /-- The main proof: `kq` is discharged in the pre-step modality of the second store, `kf` after
 it. -/
 @[lantana_alias cert_discharge.main_spec]
-theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kq kf : Oid) (x y : Loc),
+theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kq kf : OblId) (x y : Loc),
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #x #y) ∗ thActive i ∗ thKids i {kq, kf} ∗
-          thCarriers i {kq, kf} ∗ ([∗set] g ∈ ({kq, kf} : Oids), Obl.fuel g 0 μ) ∗ ⌜kq ≠ kf⌝ ∗
+          thCarriers i {kq, kf} ∗ ([∗set] g ∈ ({kq, kf} : OblIds), Obl.fuel g 0 μ) ∗ ⌜kq ≠ kf⌝ ∗
           oblKids kq ∅ ∗ oblKids kf ∅ ∗ x ↦ some v0 ∗ y ↦ some v7 ∗
           finallyI qN kq 1 (cdQ x y kf) ∗ finallyI fN kf 1 iprop(x ↦ some v2) }}}
         hl(v(&main) #x #y) @ i
@@ -123,7 +123,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kq kf : Oid) (x y : Lo
     iframe Hx HFf
     iexact HA
   imod Th.carriers_erase_discharged ⊤ i _ kq $$ HG Dq with HG
-  have hdiff : ∀ z, z ∈ ({kq, kf} : Oids).erase kq ↔ z ∈ ({kf} : Oids) := by
+  have hdiff : ∀ z, z ∈ ({kq, kf} : OblIds).erase kq ↔ z ∈ ({kf} : OblIds) := by
     intro z
     simp
     grind
@@ -163,10 +163,10 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kq kf : Oid) (x y : Lo
 
 /-- The commitments of the main thread `i`, the initial heap and the resources (Rocq `Φ_P`). -/
 def mainRes (x y : Loc) (i : ThreadId) (μ : Measure) : IProp GF :=
-  iprop(∃ kq kf : Oid, finallyI qN kq 1 (cdQ x y kf) ∗ finallyI fN kf 1 iprop(x ↦ some v2) ∗
+  iprop(∃ kq kf : OblId, finallyI qN kq 1 (cdQ x y kf) ∗ finallyI fN kf 1 iprop(x ↦ some v2) ∗
     x ↦ some v0 ∗ y ↦ some v7 ∗
     (thKids i {kq, kf} ∗ thCarriers i {kq, kf} ∗ oblKids kq ∅ ∗ oblKids kf ∅ ∗ ⌜kq ≠ kf⌝ ∗
-      [∗set] g ∈ ({kq, kf} : Oids), Obl.fuel g 0 μ))
+      [∗set] g ∈ ({kq, kf} : OblIds), Obl.fuel g 0 μ))
 
 /-- The postcondition of the main thread. -/
 abbrev mainPost : ThreadId → Val → IProp GF := fun _ v => iprop(⌜v = hl_val(#())⌝)
@@ -200,7 +200,7 @@ theorem main_pre (i : ThreadId) (x y : Loc) :
   have hne : kq ≠ kf := by
     rintro rfl
     exact hkq Std.ExtTreeSet.mem_insert_self
-  have hG : ∀ z, z ∈ ((∅ : Oids).insert kf).insert kq ↔ z ∈ ({kq, kf} : Oids) := by
+  have hG : ∀ z, z ∈ ((∅ : OblIds).insert kf).insert kq ↔ z ∈ ({kq, kf} : OblIds) := by
     intro z
     simp
   imodintro

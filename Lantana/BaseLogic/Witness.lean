@@ -34,7 +34,7 @@ inductive Witness where
 attribute [lantana_alias witness_assigned] Witness.assigned
 attribute [lantana_alias witness_discharged] Witness.discharged
 
-#lantana_ignore wit_cond "the type `Oid → Witness → Prop` is written out"
+#lantana_ignore wit_cond "the type `OblId → Witness → Prop` is written out"
 
 namespace Witness
 
@@ -64,12 +64,12 @@ def Keep : Witness → Witness → Prop
 
 /-- The assigned witnesses. -/
 @[lantana_alias wit_cond_assigned]
-def CondAssigned : Oid → Witness → Prop
+def CondAssigned : OblId → Witness → Prop
   | _, assigned _ => True
   | _, discharged => False
 
 @[lantana_alias wit_cond_assigned_dec]
-instance condAssigned_decidable (k : Oid) : (w : Witness) → Decidable (CondAssigned k w)
+instance condAssigned_decidable (k : OblId) : (w : Witness) → Decidable (CondAssigned k w)
   | assigned _ => inferInstanceAs (Decidable True)
   | discharged => inferInstanceAs (Decidable False)
 
@@ -84,10 +84,10 @@ def NoDischargeLe : Witness → Witness → Prop
 @[simp] theorem progress_assigned {f₁ f₂ : Fuel} :
     Progress (assigned f₁) (assigned f₂) ↔ f₂ < f₁ := Iff.rfl
 
-@[simp] theorem condAssigned_assigned {k : Oid} {f : Fuel} : CondAssigned k (assigned f) :=
+@[simp] theorem condAssigned_assigned {k : OblId} {f : Fuel} : CondAssigned k (assigned f) :=
   trivial
 
-@[simp] theorem not_condAssigned_discharged {k : Oid} : ¬CondAssigned k discharged := id
+@[simp] theorem not_condAssigned_discharged {k : OblId} : ¬CondAssigned k discharged := id
 
 @[lantana_alias witness_keep_reflexive]
 theorem keep_refl (w : Witness) : Keep w w := by
@@ -117,19 +117,19 @@ end Witness
 
 /-- Witness maps. -/
 @[lantana_alias witnesses]
-abbrev Witnesses := OidMap Witness
+abbrev Witnesses := OblMap Witness
 
 namespace Witnesses
 
 /-- The witnesses satisfying `C` take an `R` step, the others stay. -/
 @[lantana_alias wits_cond_rel]
-abbrev CondRel (C : Oid → Witness → Prop) (R : Witness → Witness → Prop) :
+abbrev CondRel (C : OblId → Witness → Prop) (R : Witness → Witness → Prop) :
     Witnesses → Witnesses → Prop :=
   Lantana.CondRel C R
 
 /-- The witnesses satisfying `C` take a step, the others stay. -/
 @[lantana_alias wits_cond_step]
-def CondStep (C : Oid → Witness → Prop) (W₁ W₂ : Witnesses) : Prop :=
+def CondStep (C : OblId → Witness → Prop) (W₁ W₂ : Witnesses) : Prop :=
   CondRel C Witness.Step W₁ W₂
 
 /-- Same domain and same status everywhere. -/
@@ -139,7 +139,7 @@ def Keep (W₁ W₂ : Witnesses) : Prop :=
 
 /-- Progress: a conditional step that keeps the status of every witness. -/
 @[lantana_alias wits_cond_progress]
-def CondProgress (C : Oid → Witness → Prop) (W₁ W₂ : Witnesses) : Prop :=
+def CondProgress (C : OblId → Witness → Prop) (W₁ W₂ : Witnesses) : Prop :=
   CondStep C W₁ W₂ ∧ Keep W₁ W₂
 
 /-- Witnesses do not increase and keep their status. -/
@@ -169,17 +169,17 @@ theorem mono_trans {W₁ W₂ W₃ : Witnesses} (h₁₂ : Mono W₁ W₂) (h₂
   MapForall2.trans (P := fun _ => Witness.NoDischargeLe)
     (fun _ _ _ _ => Witness.noDischargeLe_trans) h₁₂ h₂₃
 
-theorem condStep_dom {C : Oid → Witness → Prop} {W₁ W₂ : Witnesses} (h : CondStep C W₁ W₂)
-    (k : Oid) : (get? W₁ k).isSome ↔ (get? W₂ k).isSome :=
+theorem condStep_dom {C : OblId → Witness → Prop} {W₁ W₂ : Witnesses} (h : CondStep C W₁ W₂)
+    (k : OblId) : (get? W₁ k).isSome ↔ (get? W₂ k).isSome :=
   condRel_dom h k
 
-theorem condProgress_dom {C : Oid → Witness → Prop} {W₁ W₂ : Witnesses}
-    (h : CondProgress C W₁ W₂) (k : Oid) : (get? W₁ k).isSome ↔ (get? W₂ k).isSome :=
+theorem condProgress_dom {C : OblId → Witness → Prop} {W₁ W₂ : Witnesses}
+    (h : CondProgress C W₁ W₂) (k : OblId) : (get? W₁ k).isSome ↔ (get? W₂ k).isSome :=
   condRel_dom h.1 k
 
 /-- Progress does not increase the witnesses. -/
 @[lantana_alias wits_cond_progress_mon]
-theorem condProgress_mono {C : Oid → Witness → Prop} {W₁ W₂ : Witnesses}
+theorem condProgress_mono {C : OblId → Witness → Prop} {W₁ W₂ : Witnesses}
     (h : CondProgress C W₁ W₂) : Mono W₁ W₂ := by
   refine mapForall2_intro fun k => ?_
   rcases MapForall2.inv h.1 k with ⟨e₁, e₂⟩ | ⟨w₁, w₂, e₁, e₂, hw⟩

@@ -111,7 +111,7 @@ theorem lwp_lift_step_gen (he : toVal e₁ = none) :
         ⌜s.MaybeReducible (e₁, σ₁)⌝ ∗
         ∃ G G', thCarriers i G ∗
           (Obl.fuels G 1 ∗ ⌜G' = G⌝ ∨ ⌜Cfg.Crashed (tp, σ₁) i ∧ G' = ∅⌝) ∗
-          ∃ (R : Oids) (Rf : FairWitnessIds) (c : FunMap Idx Nat), Wit.layers R ∗ Fair.counts c ∗
+          ∃ (R : OblIds) (Rf : FairWitIds) (c : FunMap Idx Nat), Wit.layers R ∗ Fair.counts c ∗
             Fair.witnesses Rf ∗
           ∀ (obs : List Obs) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
             ⌜primStep (e₁, σ₁) obs (e₂, σ₂, efs)⌝ ={∅}=∗
@@ -404,7 +404,7 @@ theorem lwp_lift_step_gen_si (he : toVal e₁ = none) :
         ⌜s.MaybeReducible (e₁, σ₁)⌝ ∗
         ∃ G G', thCarriers i G ∗
           (Obl.fuels G 1 ∗ ⌜G' = G⌝ ∨ ⌜Cfg.Crashed (tp, σ₁) i ∧ G' = ∅⌝) ∗
-          ∃ (R : Oids) (Rf : FairWitnessIds) (c : FunMap Idx Nat), Wit.layers R ∗ Fair.counts c ∗
+          ∃ (R : OblIds) (Rf : FairWitIds) (c : FunMap Idx Nat), Wit.layers R ∗ Fair.counts c ∗
             Fair.witnesses Rf ∗
           ∀ (obs : List Obs) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
             ⌜primStep (e₁, σ₁) obs (e₂, σ₂, efs)⌝ ={∅}=∗
@@ -685,12 +685,12 @@ theorem lwp_pure_step [Inhabited State] {ς : ThreadId → Expr → IProp GF} [P
 
 /-! ## Several pure steps at once -/
 
-instance Wit.layers_persistent (R : Oids) : Persistent (Wit.layers (GF := GF) R) := by
+instance Wit.layers_persistent (R : OblIds) : Persistent (Wit.layers (GF := GF) R) := by
   unfold Wit.layers
   infer_instance
 
 /-- `m + 1` units of fuel are `m` units and one unit. -/
-theorem Obl.fuels_succ (G : Oids) (m : Nat) :
+theorem Obl.fuels_succ (G : OblIds) (m : Nat) :
     Obl.fuels (GF := GF) G ((m + 1 : Nat) : Measure) ⊢
       Obl.fuels G (m : Measure) ∗ Obl.fuels G 1 := by
   unfold Obl.fuels
@@ -706,7 +706,7 @@ theorem Obl.fuels_succ (G : Oids) (m : Nat) :
     iexact H2
 
 /-- The credits of `m` steps and of one more step are the credits of `m + 1` steps. -/
-theorem Wit.creds_succ (R : Oids) (m : Nat) :
+theorem Wit.creds_succ (R : OblIds) (m : Nat) :
     ([∗set] r ∈ R, Wit.cred (GF := GF) r (m : Fuel) ∨ Obl.discharged r) ∗ Wit.creds R ⊢
       [∗set] r ∈ R, Wit.cred r ((m + 1 : Nat) : Fuel) ∨ Obl.discharged r := by
   unfold Wit.creds
@@ -733,7 +733,7 @@ theorem credits_succ (o : Fuel) (m : Nat) :
 
 omit [Fairness.Assumptions Idx Expr State] in
 /-- The iterated premise of `lwp_pure_step` from the fuel of `m + 1` steps. -/
-private theorem pure_step_simple_aux (o : Fuel) (G R : Oids) (X : IProp GF) (m : Nat) :
+private theorem pure_step_simple_aux (o : Fuel) (G R : OblIds) (X : IProp GF) (m : Nat) :
     thCarriers i G ∗ Obl.fuels G ((m + 1 : Nat) : Measure) ∗ Wit.layers R ∗
       (thCarriers i G -∗ ([∗set] r ∈ R, Wit.cred r ((m + 1 : Nat) : Fuel) ∨ Obl.discharged r) -∗
         £ₒ (o ×ⱼ ((m + 1 : Nat) : Fuel)) -∗ X)
@@ -785,7 +785,7 @@ private theorem pure_step_simple_aux (o : Fuel) (G R : Oids) (X : IProp GF) (m :
 STEP-PURE-LC and STEP-PURE-WIT in one. -/
 @[lantana_alias lwp_pure_step_simple]
 theorem lwp_pure_step_simple [Inhabited State] {ς : ThreadId → Expr → IProp GF} [PureExecSI ς i]
-    (n : Nat) (hn : 0 < n) (G R : Oids) (o : Fuel) {φ : Prop} {e₂ : Expr}
+    (n : Nat) (hn : 0 < n) (G R : OblIds) (o : Fuel) {φ : Prop} {e₂ : Expr}
     [Language.PureExec φ n e₁ e₂] (hφ : φ)
     (hkeep : ∀ e e' : Expr, Language.PurePrimStep e e' → KeepsCrashed i e)
     (hng : ∀ e e' : Expr, Language.PurePrimStep e e' → NeverGranted (Idx := Idx) i e) :

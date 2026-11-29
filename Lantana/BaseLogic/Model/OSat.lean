@@ -26,14 +26,14 @@ the owner-preserving progress round of a thread).
 Design (plan M4 §1, differences with Rocq):
 * No owner ghost state: the owner of an obligation is read from `Ω`, so an owner change is a
   change of `Ω` (`osat_progress_one_owner`). No boolean flag on the state.
-* The state is one ghost map `Oid → Bool` (`false` = assigned, `true` = discharged), whose
+* The state is one ghost map `OblId → Bool` (`false` = assigned, `true` = discharged), whose
   authoritative part is in `osat`; `osat` holds no fraction of the elements.
 * `Fuel`-valued cells (the bound, `Agree (DiscreteO Fuel)`, and the bank, `Bank Fuel`) are in
   `Type 2`, which Iris-Lean's ghost maps cannot store. Each obligation gets its own ghost names
   for them (`OblNames`, allocated with the obligation) and a persistent ghost map
-  `Oid → OblNames` records them (`OSat.names`). The cameras are included through the
+  `OblId → OblNames` records them (`OSat.names`). The cameras are included through the
   universe-polymorphic constant functor `constOFP`. This replaces Rocq's reservation maps.
-* Maps are `OidMap`; the authoritative maps of `osat` are existentially quantified and related
+* Maps are `OblMap`; the authoritative maps of `osat` are existentially quantified and related
   to `Ω` pointwise (`OSatWf`).
 -/
 
@@ -72,8 +72,8 @@ structure OblNames where
 per-obligation cameras of the bound and of the bank (in `Type 2`, through `constOFP`). -/
 @[lantana_alias osatGpreS] -- Rocq `osatGS.osatGpreS`
 class OSatGpreS (GF : BundledGFunctors) where
-  [stateG : GhostMapG GF Oid Bool OidMap]
-  [namesG : GhostMapG GF Oid OblNames OidMap]
+  [stateG : GhostMapG GF OblId Bool OblMap]
+  [namesG : GhostMapG GF OblId OblNames OblMap]
   boundG : ElemG GF (constOFP (Agree (DiscreteO Fuel)))
   bankG : ElemG GF (constOFP (Bank Fuel))
 
@@ -112,12 +112,12 @@ namespace OSat
 variable {GF : BundledGFunctors} [OSatGS GF]
 
 /-- The ghost names of the cameras of obligation `k` are `ns` (persistent). -/
-def names (k : Oid) (ns : OblNames) : IProp GF :=
+def names (k : OblId) (ns : OblNames) : IProp GF :=
   OSatGS.namesName (GF := GF) ↪◯MAP[k]{DFrac.discard} ns
 
 /-- Obligation `k` exists (Rocq `oblG_elem`). -/
 @[lantana_alias oblG_elem]
-def elem (k : Oid) : IProp GF :=
+def elem (k : OblId) : IProp GF :=
   iprop(∃ ns, names k ns)
 
 /-- Ownership of the bound camera at the name `γ`. -/
@@ -167,38 +167,38 @@ theorem boundOwn_agree (γ : GName) (β₁ β₂ : Fuel) :
 
 /-- The fuel bound of obligation `k` is `β` (persistent; Rocq `oblG_bound`). -/
 @[lantana_alias oblG_bound]
-def bound (k : Oid) (β : Fuel) : IProp GF :=
+def bound (k : OblId) (β : Fuel) : IProp GF :=
   iprop(∃ ns, names k ns ∗ boundOwn ns.bound β)
 
 /-- A fraction `q` of the assigned state of obligation `k` (Rocq `oblG_assigned`, without the
 flag). -/
 @[lantana_alias oblG_assigned]
-def assigned (k : Oid) (q : Qp) : IProp GF :=
+def assigned (k : OblId) (q : Qp) : IProp GF :=
   OSatGS.stateName (GF := GF) ↪◯MAP[k]{DFrac.own q} false
 
 /-- Obligation `k` is discharged (persistent; Rocq `oblG_discharged`). -/
 @[lantana_alias oblG_discharged]
-def discharged (k : Oid) : IProp GF :=
+def discharged (k : OblId) : IProp GF :=
   OSatGS.stateName (GF := GF) ↪◯MAP[k]{DFrac.discard} true
 
 /-- Fuel (cash) `a` of obligation `k` (Rocq `oblG_fuel`). -/
 @[lantana_alias oblG_fuel]
-def fuel (k : Oid) (a : Fuel) : IProp GF :=
+def fuel (k : OblId) (a : Fuel) : IProp GF :=
   iprop(∃ ns, names k ns ∗ bankOwn ns.bank (Bank.cash a))
 
 /-- A fraction `q` of the fuel supply (debt) `a` of obligation `k`: the cash of `k` in
 circulation is at most `a` (Rocq `oblG_fuel_supply`). -/
 @[lantana_alias oblG_fuel_supply]
-def supply (k : Oid) (a : Fuel) (q : Qp) : IProp GF :=
+def supply (k : OblId) (a : Fuel) (q : Qp) : IProp GF :=
   iprop(∃ ns, names k ns ∗ bankOwn ns.bank (Bank.debtOf a q))
 
 /-- The authoritative state map. -/
-def stateAuth (S : OidMap Bool) : IProp GF :=
+def stateAuth (S : OblMap Bool) : IProp GF :=
   OSatGS.stateName (GF := GF) ↪●MAP S
 
 /-- The authoritative map of names (Rocq: the local `oblG_bound_auth_id`). -/
 @[lantana_alias oblG_bound_auth_id]
-def namesAuth (Ns : OidMap OblNames) : IProp GF :=
+def namesAuth (Ns : OblMap OblNames) : IProp GF :=
   OSatGS.namesName (GF := GF) ↪●MAP Ns
 
 #lantana_ignore oblG_state_token_id "no reservation maps: the state map `stateAuth`"
@@ -208,65 +208,65 @@ def namesAuth (Ns : OidMap OblNames) : IProp GF :=
 
 /-! ### Instances -/
 
-instance names_persistent (k : Oid) (ns : OblNames) : Persistent (names (GF := GF) k ns) := by
+instance names_persistent (k : OblId) (ns : OblNames) : Persistent (names (GF := GF) k ns) := by
   unfold names; infer_instance
 
-instance names_timeless (k : Oid) (ns : OblNames) : Timeless (names (GF := GF) k ns) := by
+instance names_timeless (k : OblId) (ns : OblNames) : Timeless (names (GF := GF) k ns) := by
   unfold names; infer_instance
 
 @[lantana_alias oblG_elem_persistent]
-instance elem_persistent (k : Oid) : Persistent (elem (GF := GF) k) := by
+instance elem_persistent (k : OblId) : Persistent (elem (GF := GF) k) := by
   unfold elem; infer_instance
 
 @[lantana_alias oblG_elem_timeless]
-instance elem_timeless (k : Oid) : Timeless (elem (GF := GF) k) := by
+instance elem_timeless (k : OblId) : Timeless (elem (GF := GF) k) := by
   unfold elem; infer_instance
 
 @[lantana_alias oblG_bound_persistent]
-instance bound_persistent (k : Oid) (β : Fuel) : Persistent (bound (GF := GF) k β) := by
+instance bound_persistent (k : OblId) (β : Fuel) : Persistent (bound (GF := GF) k β) := by
   unfold bound; infer_instance
 
 @[lantana_alias oblG_bound_timeless]
-instance bound_timeless (k : Oid) (β : Fuel) : Timeless (bound (GF := GF) k β) := by
+instance bound_timeless (k : OblId) (β : Fuel) : Timeless (bound (GF := GF) k β) := by
   unfold bound; infer_instance
 
 @[lantana_alias oblG_assigned_timeless]
-instance assigned_timeless (k : Oid) (q : Qp) : Timeless (assigned (GF := GF) k q) := by
+instance assigned_timeless (k : OblId) (q : Qp) : Timeless (assigned (GF := GF) k q) := by
   unfold assigned; infer_instance
 
 @[lantana_alias oblG_assigned_fractional]
-instance assigned_fractional (k : Oid) : Fractional (assigned (GF := GF) k) where
+instance assigned_fractional (k : OblId) : Fractional (assigned (GF := GF) k) where
   fractional p q := by
     unfold assigned
     exact (ghost_map_elem_fractional (GF := GF) _ k false).fractional p q
 
 @[lantana_alias oblG_assigned_as_fractional]
-instance assigned_asFractional (k : Oid) (q : Qp) {ioΦ ioq : InOut} :
+instance assigned_asFractional (k : OblId) (q : Qp) {ioΦ ioq : InOut} :
     AsFractional (assigned (GF := GF) k q) ioΦ (assigned k) ioq q where
   as_fractional := .rfl
   as_fractional_fractional := assigned_fractional k
 
 @[lantana_alias oblG_discharged_persistent]
-instance discharged_persistent (k : Oid) : Persistent (discharged (GF := GF) k) := by
+instance discharged_persistent (k : OblId) : Persistent (discharged (GF := GF) k) := by
   unfold discharged; infer_instance
 
 @[lantana_alias oblG_discharged_timeless]
-instance discharged_timeless (k : Oid) : Timeless (discharged (GF := GF) k) := by
+instance discharged_timeless (k : OblId) : Timeless (discharged (GF := GF) k) := by
   unfold discharged; infer_instance
 
 @[lantana_alias oblG_fuel_timeless]
-instance fuel_timeless (k : Oid) (a : Fuel) : Timeless (fuel (GF := GF) k a) := by
+instance fuel_timeless (k : OblId) (a : Fuel) : Timeless (fuel (GF := GF) k a) := by
   unfold fuel; infer_instance
 
 @[lantana_alias oblG_fuel_supply_timeless]
-instance supply_timeless (k : Oid) (a : Fuel) (q : Qp) : Timeless (supply (GF := GF) k a q) := by
+instance supply_timeless (k : OblId) (a : Fuel) (q : Qp) : Timeless (supply (GF := GF) k a q) := by
   unfold supply; infer_instance
 
-instance stateAuth_timeless (S : OidMap Bool) : Timeless (stateAuth (GF := GF) S) := by
+instance stateAuth_timeless (S : OblMap Bool) : Timeless (stateAuth (GF := GF) S) := by
   unfold stateAuth; infer_instance
 
 @[lantana_alias oblG_bound_auth_id_timeless]
-instance namesAuth_timeless (Ns : OidMap OblNames) : Timeless (namesAuth (GF := GF) Ns) := by
+instance namesAuth_timeless (Ns : OblMap OblNames) : Timeless (namesAuth (GF := GF) Ns) := by
   unfold namesAuth; infer_instance
 
 #lantana_ignore oblG_state_token_id_timeless "no reservation maps: `stateAuth_timeless`"
@@ -278,20 +278,20 @@ instance namesAuth_timeless (Ns : OidMap OblNames) : Timeless (namesAuth (GF := 
 
 /-! ### Names -/
 
-theorem names_agree (k : Oid) (ns₁ ns₂ : OblNames) :
+theorem names_agree (k : OblId) (ns₁ ns₂ : OblNames) :
     names k ns₁ ∗ names k ns₂ ⊢@{IProp GF} ⌜ns₁ = ns₂⌝ :=
   ghost_map_elem_agree _ _ _ _ _ _
 
 /-- The names of an obligation are in the authoritative map (Rocq `oblG_bound_lookup`, which
 looks up the bound in the authoritative map of bounds). -/
 @[lantana_alias oblG_bound_lookup]
-theorem names_lookup (Ns : OidMap OblNames) (k : Oid) (ns : OblNames) :
+theorem names_lookup (Ns : OblMap OblNames) (k : OblId) (ns : OblNames) :
     namesAuth Ns ∗ names k ns ⊢@{IProp GF} ⌜get? Ns k = some ns⌝ := by
   unfold namesAuth names
   iintro ⟨Ha, Hn⟩
   iapply ghost_map_lookup $$ Ha Hn
 
-theorem elem_lookup (Ns : OidMap OblNames) (k : Oid) :
+theorem elem_lookup (Ns : OblMap OblNames) (k : OblId) :
     namesAuth Ns ∗ elem k ⊢@{IProp GF} ⌜(get? Ns k).isSome⌝ := by
   unfold elem
   iintro ⟨Ha, %ns, Hn⟩
@@ -299,7 +299,7 @@ theorem elem_lookup (Ns : OidMap OblNames) (k : Oid) :
   ipureintro
   simp [h]
 
-theorem names_insert {Ns : OidMap OblNames} {k : Oid} (hk : get? Ns k = none) (ns : OblNames) :
+theorem names_insert {Ns : OblMap OblNames} {k : OblId} (hk : get? Ns k = none) (ns : OblNames) :
     namesAuth Ns ⊢@{IProp GF} |==> (namesAuth (insert Ns k ns) ∗ names k ns) := by
   unfold namesAuth names
   iintro Ha
@@ -309,7 +309,7 @@ theorem names_insert {Ns : OidMap OblNames} {k : Oid} (hk : get? Ns k = none) (n
 bank, with the whole supply `a` and the cash `a` (Rocq `oblG_bound_alloc` and
 `oblG_fuel_alloc`). -/
 @[lantana_alias oblG_bound_alloc, lantana_alias oblG_fuel_alloc]
-theorem names_alloc {Ns : OidMap OblNames} {k : Oid} (hk : get? Ns k = none) (β a : Fuel) :
+theorem names_alloc {Ns : OblMap OblNames} {k : OblId} (hk : get? Ns k = none) (β a : Fuel) :
     namesAuth Ns ⊢@{IProp GF} |==> ∃ ns, namesAuth (insert Ns k ns) ∗ bound k β ∗
       supply k a 1 ∗ fuel k a := by
   iintro Ha
@@ -338,7 +338,7 @@ theorem names_alloc {Ns : OidMap OblNames} {k : Oid} (hk : get? Ns k = none) (β
 /-! ### Bound -/
 
 @[lantana_alias oblG_bound_agree]
-theorem bound_agree (k : Oid) (β₁ β₂ : Fuel) :
+theorem bound_agree (k : OblId) (β₁ β₂ : Fuel) :
     bound k β₁ ∗ bound k β₂ ⊢@{IProp GF} ⌜β₁ = β₂⌝ := by
   unfold bound
   iintro ⟨⟨%ns₁, #Hn₁, H₁⟩, ⟨%ns₂, #Hn₂, H₂⟩⟩
@@ -347,7 +347,7 @@ theorem bound_agree (k : Oid) (β₁ β₂ : Fuel) :
   iapply boundOwn_agree $$ [$H₁ $H₂]
 
 @[lantana_alias oblG_bound_elem]
-theorem bound_elem (k : Oid) (β : Fuel) : bound k β ⊢@{IProp GF} elem k := by
+theorem bound_elem (k : OblId) (β : Fuel) : bound k β ⊢@{IProp GF} elem k := by
   unfold bound elem
   iintro ⟨%ns, #Hn, -⟩
   iexists ns
@@ -356,7 +356,7 @@ theorem bound_elem (k : Oid) (β : Fuel) : bound k β ⊢@{IProp GF} elem k := b
 /-! ### State -/
 
 @[lantana_alias oblG_assigned_frac_valid]
-theorem assigned_frac_valid (k : Oid) (q : Qp) : assigned k q ⊢@{IProp GF} ⌜q ≤ 1⌝ := by
+theorem assigned_frac_valid (k : OblId) (q : Qp) : assigned k q ⊢@{IProp GF} ⌜q ≤ 1⌝ := by
   unfold assigned
   iintro H
   icases ghost_map_elem_valid _ _ _ _ $$ H with %h
@@ -364,7 +364,7 @@ theorem assigned_frac_valid (k : Oid) (q : Qp) : assigned k q ⊢@{IProp GF} ⌜
   exact DFrac.valid_own.mp h
 
 @[lantana_alias oblG_assigned_agree]
-theorem assigned_agree (k : Oid) (q₁ q₂ : Qp) :
+theorem assigned_agree (k : OblId) (q₁ q₂ : Qp) :
     assigned k q₁ ∗ assigned k q₂ ⊢@{IProp GF} ⌜q₁ + q₂ ≤ 1⌝ := by
   unfold assigned
   iintro ⟨H₁, H₂⟩
@@ -373,34 +373,34 @@ theorem assigned_agree (k : Oid) (q₁ q₂ : Qp) :
   exact DFrac.valid_own.mp h
 
 @[lantana_alias oblG_assigned_discharged_false]
-theorem assigned_discharged_false (k : Oid) (q : Qp) :
+theorem assigned_discharged_false (k : OblId) (q : Qp) :
     assigned k q ∗ discharged k ⊢@{IProp GF} False := by
   unfold assigned discharged
   iintro ⟨H₁, H₂⟩
   icases ghost_map_elem_agree _ _ _ _ _ _ $$ [$H₁ $H₂] with %h
   cases h
 
-theorem state_lookup_assigned (S : OidMap Bool) (k : Oid) (q : Qp) :
+theorem state_lookup_assigned (S : OblMap Bool) (k : OblId) (q : Qp) :
     stateAuth S ∗ assigned k q ⊢@{IProp GF} ⌜get? S k = some false⌝ := by
   unfold stateAuth assigned
   iintro ⟨Ha, H⟩
   iapply ghost_map_lookup $$ Ha H
 
-theorem state_lookup_discharged (S : OidMap Bool) (k : Oid) :
+theorem state_lookup_discharged (S : OblMap Bool) (k : OblId) :
     stateAuth S ∗ discharged k ⊢@{IProp GF} ⌜get? S k = some true⌝ := by
   unfold stateAuth discharged
   iintro ⟨Ha, H⟩
   iapply ghost_map_lookup $$ Ha H
 
 @[lantana_alias oblG_alloc_assigned]
-theorem state_insert_assigned {S : OidMap Bool} {k : Oid} (hk : get? S k = none) :
+theorem state_insert_assigned {S : OblMap Bool} {k : OblId} (hk : get? S k = none) :
     stateAuth S ⊢@{IProp GF} |==> (stateAuth (insert S k false) ∗ assigned k 1) := by
   unfold stateAuth assigned
   iintro Ha
   iapply ghost_map_insert k false hk $$ Ha
 
 @[lantana_alias oblG_alloc_discharged]
-theorem state_insert_discharged {S : OidMap Bool} {k : Oid} (hk : get? S k = none) :
+theorem state_insert_discharged {S : OblMap Bool} {k : OblId} (hk : get? S k = none) :
     stateAuth S ⊢@{IProp GF} |==> (stateAuth (insert S k true) ∗ discharged k) := by
   unfold stateAuth discharged
   iintro Ha
@@ -409,7 +409,7 @@ theorem state_insert_discharged {S : OidMap Bool} {k : Oid} (hk : get? S k = non
 /-- Discharge: the full assigned state becomes discharged (Rocq `oblG_assigned_to_discharged`,
 here against the authoritative state map). -/
 @[lantana_alias oblG_assigned_to_discharged]
-theorem assigned_to_discharged (S : OidMap Bool) (k : Oid) :
+theorem assigned_to_discharged (S : OblMap Bool) (k : OblId) :
     stateAuth S ∗ assigned k 1 ⊢@{IProp GF}
       |==> (stateAuth (insert S k true) ∗ discharged k) := by
   unfold stateAuth assigned discharged
@@ -430,7 +430,7 @@ theorem assigned_to_discharged (S : OidMap Bool) (k : Oid) :
 #lantana_ignore oblG_fuel_eq_set "Leibniz equality"
 
 /-- Two pieces of the bank of `k` (fuel or supply) are under the same names. -/
-private theorem bank_combine (k : Oid) (x y : Bank Fuel) :
+private theorem bank_combine (k : OblId) (x y : Bank Fuel) :
     (∃ ns, names k ns ∗ bankOwn ns.bank x) ∗ (∃ ns, names k ns ∗ bankOwn ns.bank y) ⊢@{IProp GF}
       ∃ ns, names k ns ∗ bankOwn ns.bank (x • y) := by
   iintro ⟨⟨%ns₁, #Hn₁, H₁⟩, ⟨%ns₂, #Hn₂, H₂⟩⟩
@@ -443,7 +443,7 @@ private theorem bank_combine (k : Oid) (x y : Bank Fuel) :
   · iexact H₁
   · iexact H₂
 
-private theorem bank_split (k : Oid) (x y : Bank Fuel) :
+private theorem bank_split (k : OblId) (x y : Bank Fuel) :
     (∃ ns, names k ns ∗ bankOwn ns.bank (x • y)) ⊢@{IProp GF}
       (∃ ns, names k ns ∗ bankOwn ns.bank x) ∗ (∃ ns, names k ns ∗ bankOwn ns.bank y) := by
   iintro ⟨%ns, #Hn, H⟩
@@ -456,7 +456,7 @@ private theorem bank_split (k : Oid) (x y : Bank Fuel) :
     iframe Hn
     iexact H₂
 
-private theorem bank_update {k : Oid} {x y : Bank Fuel} (h : x ~~> y) :
+private theorem bank_update {k : OblId} {x y : Bank Fuel} (h : x ~~> y) :
     (∃ ns, names k ns ∗ bankOwn ns.bank x) ⊢@{IProp GF}
       |==> ∃ ns, names k ns ∗ bankOwn ns.bank y := by
   iintro ⟨%ns, #Hn, H⟩
@@ -467,23 +467,23 @@ private theorem bank_update {k : Oid} {x y : Bank Fuel} (h : x ~~> y) :
   iexact H
 
 @[lantana_alias oblG_fuel_mon]
-theorem fuel_mono {k : Oid} {a₀ a₁ : Fuel} (h : a₀ ≤ a₁) :
+theorem fuel_mono {k : OblId} {a₀ a₁ : Fuel} (h : a₀ ≤ a₁) :
     fuel k a₁ ⊢@{IProp GF} |==> fuel k a₀ :=
   bank_update (Bank.cash_update h)
 
 @[lantana_alias oblG_fuel_split]
-theorem fuel_split (k : Oid) (a₀ a₁ : Fuel) :
+theorem fuel_split (k : OblId) (a₀ a₁ : Fuel) :
     fuel k (a₀ +ₕ a₁) ⊣⊢@{IProp GF} fuel k a₀ ∗ fuel k a₁ :=
   ⟨bank_split k (Bank.cash a₀) (Bank.cash a₁), bank_combine k (Bank.cash a₀) (Bank.cash a₁)⟩
 
 @[lantana_alias oblG_fuel_mon_split]
-theorem fuel_mono_split {k : Oid} {a₀ a₁ a₂ : Fuel} (h : a₀ +ₕ a₁ ≤ a₂) :
+theorem fuel_mono_split {k : OblId} {a₀ a₁ a₂ : Fuel} (h : a₀ +ₕ a₁ ≤ a₂) :
     fuel k a₂ ⊢@{IProp GF} |==> (fuel k a₀ ∗ fuel k a₁) :=
   (fuel_mono h).trans (BIUpdate.mono (fuel_split k a₀ a₁).mp)
 
 /-- Split off a positive unit of fuel. -/
 @[lantana_alias oblG_fuel_lt]
-theorem fuel_lt {k : Oid} {a₀ a₁ : Fuel} (h : a₀ < a₁) :
+theorem fuel_lt {k : OblId} {a₀ a₁ : Fuel} (h : a₀ < a₁) :
     fuel k a₁ ⊢@{IProp GF} |==> (fuel k a₀ ∗ ∃ c, ⌜0 < c⌝ ∗ fuel k c) := by
   obtain ⟨c, hc, hle⟩ := Ordinal.lt_exists_left.mpr h
   iintro H
@@ -495,52 +495,52 @@ theorem fuel_lt {k : Oid} {a₀ a₁ : Fuel} (h : a₀ < a₁) :
   ipureintro
   exact hc
 
-instance fuel_intoSep (k : Oid) (a₀ a₁ : Fuel) :
+instance fuel_intoSep (k : OblId) (a₀ a₁ : Fuel) :
     IntoSep (fuel (GF := GF) k (a₀ +ₕ a₁)) (fuel k a₀) (fuel k a₁) where
   into_sep := (fuel_split k a₀ a₁).mp
 
-instance fuel_fromSep (k : Oid) (a₀ a₁ : Fuel) :
+instance fuel_fromSep (k : OblId) (a₀ a₁ : Fuel) :
     FromSep (fuel (GF := GF) k (a₀ +ₕ a₁)) (fuel k a₀) (fuel k a₁) where
   from_sep := (fuel_split k a₀ a₁).mpr
 
-instance fuel_combineSepAs (k : Oid) (a₀ a₁ : Fuel) :
+instance fuel_combineSepAs (k : OblId) (a₀ a₁ : Fuel) :
     CombineSepAs (fuel (GF := GF) k a₀) (fuel k a₁) (fuel k (a₀ +ₕ a₁)) where
   combine_sep_as := (fuel_split k a₀ a₁).mpr
 
 /-! Big-operator versions, over lists and sets of obligations. -/
 
 @[lantana_alias oblG_fuel_mon_list]
-theorem fuel_mono_list {L : List Oid} {a₀ a₁ : Fuel} (h : a₀ ≤ a₁) :
+theorem fuel_mono_list {L : List OblId} {a₀ a₁ : Fuel} (h : a₀ ≤ a₁) :
     ([∗list] k ∈ L, fuel k a₁) ⊢@{IProp GF} |==> [∗list] k ∈ L, fuel k a₀ :=
   (BigSepL.bigSepL_mono_of_forall (fuel_mono h)).trans (BigSepL.bigSepL_bupd _ L)
 
 @[lantana_alias oblG_fuel_split_list]
-theorem fuel_split_list (L : List Oid) (a₀ a₁ : Fuel) :
+theorem fuel_split_list (L : List OblId) (a₀ a₁ : Fuel) :
     ([∗list] k ∈ L, fuel k (a₀ +ₕ a₁)) ⊣⊢@{IProp GF}
       ([∗list] k ∈ L, fuel k a₀) ∗ [∗list] k ∈ L, fuel k a₁ :=
   ⟨(BigSepL.bigSepL_mono_of_forall (fuel_split _ a₀ a₁).mp).trans BigSepL.bigSepL_sep_eqv.mp,
     BigSepL.bigSepL_sep_eqv.mpr.trans (BigSepL.bigSepL_mono_of_forall (fuel_split _ a₀ a₁).mpr)⟩
 
 @[lantana_alias oblG_fuel_mon_split_list]
-theorem fuel_mono_split_list {L : List Oid} {a₀ a₁ a₂ : Fuel} (h : a₀ +ₕ a₁ ≤ a₂) :
+theorem fuel_mono_split_list {L : List OblId} {a₀ a₁ a₂ : Fuel} (h : a₀ +ₕ a₁ ≤ a₂) :
     ([∗list] k ∈ L, fuel k a₂) ⊢@{IProp GF}
       |==> (([∗list] k ∈ L, fuel k a₀) ∗ [∗list] k ∈ L, fuel k a₁) :=
   (fuel_mono_list h).trans (BIUpdate.mono (fuel_split_list L a₀ a₁).mp)
 
 @[lantana_alias oblG_fuel_lt_list]
-theorem fuel_lt_list {L : List Oid} {a₀ a₁ : Fuel} (h : a₀ < a₁) :
+theorem fuel_lt_list {L : List OblId} {a₀ a₁ : Fuel} (h : a₀ < a₁) :
     ([∗list] k ∈ L, fuel k a₁) ⊢@{IProp GF}
       |==> (([∗list] k ∈ L, fuel k a₀) ∗ [∗list] k ∈ L, ∃ c, ⌜0 < c⌝ ∗ fuel k c) :=
   (BigSepL.bigSepL_mono_of_forall (fuel_lt h)).trans <|
     (BigSepL.bigSepL_bupd _ L).trans (BIUpdate.mono BigSepL.bigSepL_sep_eqv.mp)
 
 @[lantana_alias oblG_fuel_mon_set]
-theorem fuel_mono_set {K : Oids} {a₀ a₁ : Fuel} (h : a₀ ≤ a₁) :
+theorem fuel_mono_set {K : OblIds} {a₀ a₁ : Fuel} (h : a₀ ≤ a₁) :
     ([∗set] k ∈ K, fuel k a₁) ⊢@{IProp GF} |==> [∗set] k ∈ K, fuel k a₀ :=
   (BigSepS.bigSepS_mono_of_forall fun _ => fuel_mono h).trans (BigSepS.bigSepS_bupd _ K)
 
 @[lantana_alias oblG_fuel_split_set]
-theorem fuel_split_set (K : Oids) (a₀ a₁ : Fuel) :
+theorem fuel_split_set (K : OblIds) (a₀ a₁ : Fuel) :
     ([∗set] k ∈ K, fuel k (a₀ +ₕ a₁)) ⊣⊢@{IProp GF}
       ([∗set] k ∈ K, fuel k a₀) ∗ [∗set] k ∈ K, fuel k a₁ :=
   ⟨(BigSepS.bigSepS_mono_of_forall fun _ => (fuel_split _ a₀ a₁).mp).trans BigSepS.bigSepS_sep.mp,
@@ -548,13 +548,13 @@ theorem fuel_split_set (K : Oids) (a₀ a₁ : Fuel) :
       (BigSepS.bigSepS_mono_of_forall fun _ => (fuel_split _ a₀ a₁).mpr)⟩
 
 @[lantana_alias oblG_fuel_mon_split_set]
-theorem fuel_mono_split_set {K : Oids} {a₀ a₁ a₂ : Fuel} (h : a₀ +ₕ a₁ ≤ a₂) :
+theorem fuel_mono_split_set {K : OblIds} {a₀ a₁ a₂ : Fuel} (h : a₀ +ₕ a₁ ≤ a₂) :
     ([∗set] k ∈ K, fuel k a₂) ⊢@{IProp GF}
       |==> (([∗set] k ∈ K, fuel k a₀) ∗ [∗set] k ∈ K, fuel k a₁) :=
   (fuel_mono_set h).trans (BIUpdate.mono (fuel_split_set K a₀ a₁).mp)
 
 @[lantana_alias oblG_fuel_lt_set]
-theorem fuel_lt_set {K : Oids} {a₀ a₁ : Fuel} (h : a₀ < a₁) :
+theorem fuel_lt_set {K : OblIds} {a₀ a₁ : Fuel} (h : a₀ < a₁) :
     ([∗set] k ∈ K, fuel k a₁) ⊢@{IProp GF}
       |==> (([∗set] k ∈ K, fuel k a₀) ∗ [∗set] k ∈ K, ∃ c, ⌜0 < c⌝ ∗ fuel k c) :=
   (BigSepS.bigSepS_mono_of_forall fun _ => fuel_lt h).trans <|
@@ -563,25 +563,25 @@ theorem fuel_lt_set {K : Oids} {a₀ a₁ : Fuel} (h : a₀ < a₁) :
 /-! ### Fuel (supply) -/
 
 @[lantana_alias oblG_fuel_supply_fractional]
-instance supply_fractional (k : Oid) (a : Fuel) : Fractional (supply (GF := GF) k a) where
+instance supply_fractional (k : OblId) (a : Fuel) : Fractional (supply (GF := GF) k a) where
   fractional p q := by
     unfold supply
     rw [Bank.debt_split (add := nadd) a p q]
     exact ⟨bank_split k _ _, bank_combine k _ _⟩
 
 @[lantana_alias oblG_fuel_supply_as_fractional]
-instance supply_asFractional (k : Oid) (a : Fuel) (q : Qp) {ioΦ ioq : InOut} :
+instance supply_asFractional (k : OblId) (a : Fuel) (q : Qp) {ioΦ ioq : InOut} :
     AsFractional (supply (GF := GF) k a q) ioΦ (supply k a) ioq q where
   as_fractional := .rfl
   as_fractional_fractional := supply_fractional k a
 
 @[lantana_alias oblG_fuel_supply_mon]
-theorem supply_mono {k : Oid} {a₀ a₁ : Fuel} (q : Qp) (h : a₀ ≤ a₁) :
+theorem supply_mono {k : OblId} {a₀ a₁ : Fuel} (q : Qp) (h : a₀ ≤ a₁) :
     supply k a₀ q ⊢@{IProp GF} |==> supply k a₁ q :=
   bank_update (Bank.debtOf_update h)
 
 @[lantana_alias oblG_fuel_supply_add]
-theorem supply_add (k : Oid) (a₀ a₁ : Fuel) (q₀ q₁ : Qp) :
+theorem supply_add (k : OblId) (a₀ a₁ : Fuel) (q₀ q₁ : Qp) :
     supply k a₀ q₀ ∗ supply k a₁ q₁ ⊢@{IProp GF}
       ∃ b, supply k b (q₀ + q₁) ∗ ⌜b ≤ a₀ ∧ b ≤ a₁⌝ := by
   refine (bank_combine k _ _).trans ?_
@@ -594,7 +594,7 @@ theorem supply_add (k : Oid) (a₀ a₁ : Fuel) (q₀ q₁ : Qp) :
   exact ⟨OCM.min_le_left a₀ a₁, OCM.min_le_right a₀ a₁⟩
 
 @[lantana_alias oblG_fuel_supply_dfrac_valid]
-theorem supply_frac_valid (k : Oid) (a : Fuel) (q : Qp) :
+theorem supply_frac_valid (k : OblId) (a : Fuel) (q : Qp) :
     supply k a q ⊢@{IProp GF} ⌜q ≤ 1⌝ := by
   unfold supply
   iintro ⟨%ns, -, H⟩
@@ -603,7 +603,7 @@ theorem supply_frac_valid (k : Oid) (a : Fuel) (q : Qp) :
   exact (Bank.valid_debt.mp h).2
 
 /-- The cash of an obligation is at most its supply. -/
-theorem supply_fuel_le (k : Oid) (a c : Fuel) (q : Qp) :
+theorem supply_fuel_le (k : OblId) (a c : Fuel) (q : Qp) :
     supply k a q ∗ fuel k c ⊢@{IProp GF} ⌜c ≤ a⌝ := by
   refine (bank_combine k _ _).trans ?_
   iintro ⟨%ns, -, H⟩
@@ -613,13 +613,13 @@ theorem supply_fuel_le (k : Oid) (a c : Fuel) (q : Qp) :
 
 /-- Issue cash `a₁`, raising the supply (the full fraction is needed). -/
 @[lantana_alias oblG_fuel_supply_issue]
-theorem supply_issue (k : Oid) (a₀ a₁ : Fuel) :
+theorem supply_issue (k : OblId) (a₀ a₁ : Fuel) :
     supply k a₀ 1 ⊢@{IProp GF} |==> (supply k (a₀ +ₕ a₁) 1 ∗ fuel k a₁) :=
   (bank_update (Bank.debtOf_owe a₀ a₁)).trans (BIUpdate.mono (bank_split k _ _))
 
 /-- Spend cash `a₁`, lowering the supply (any fraction). -/
 @[lantana_alias oblG_fuel_spend]
-theorem supply_spend (k : Oid) (a₀ a₁ : Fuel) (q : Qp) :
+theorem supply_spend (k : OblId) (a₀ a₁ : Fuel) (q : Qp) :
     supply k a₀ q ∗ fuel k a₁ ⊢@{IProp GF} |==> ∃ a₂, ⌜a₁ +ₕ a₂ ≤ a₀⌝ ∗ supply k a₂ q := by
   refine (bank_combine k _ _).trans ?_
   unfold supply
@@ -635,7 +635,7 @@ theorem supply_spend (k : Oid) (a₀ a₁ : Fuel) (q : Qp) :
     iexact H
 
 @[lantana_alias oblG_fuel_supply_issue_2]
-theorem supply_issue_2 {k : Oid} {q₀ q₁ : Qp} (hq : q₀ + q₁ = 1) (a₀ a₁ b : Fuel) :
+theorem supply_issue_2 {k : OblId} {q₀ q₁ : Qp} (hq : q₀ + q₁ = 1) (a₀ a₁ b : Fuel) :
     supply k a₀ q₀ ∗ supply k a₁ q₁ ⊢@{IProp GF}
       |==> (supply k (a₀ +ₕ b) q₀ ∗ supply k (a₀ +ₕ b) q₁ ∗ fuel k b) := by
   have e₁ : supply k a₀ (q₀ + q₁) ⊢@{IProp GF} supply k a₀ 1 := by
@@ -653,7 +653,7 @@ theorem supply_issue_2 {k : Oid} {q₀ q₁ : Qp} (hq : q₀ + q₁ = 1) (a₀ a
   iframe
 
 @[lantana_alias oblG_fuel_spend_2]
-theorem supply_spend_2 (k : Oid) (a₀ a₁ c : Fuel) (q₀ q₁ : Qp) :
+theorem supply_spend_2 (k : OblId) (a₀ a₁ c : Fuel) (q₀ q₁ : Qp) :
     supply k a₀ q₀ ∗ supply k a₁ q₁ ∗ fuel k c ⊢@{IProp GF}
       |==> ∃ a₂, ⌜c +ₕ a₂ ≤ a₀ ∧ c +ₕ a₂ ≤ a₁⌝ ∗ supply k a₂ q₀ ∗ supply k a₂ q₁ := by
   iintro ⟨H₀, H₁, Hf⟩
@@ -671,11 +671,11 @@ theorem supply_spend_2 (k : Oid) (a₀ a₁ c : Fuel) (q₀ q₁ : Qp) :
 /-- The invariant of obligation `k` in state `g`: a bound `β`, the whole supply `α ≤ β`, and `α`
 at most the model fuel (assigned) or the persistent discharged state (Rocq: the body of the
 big separating conjunction of `osat`, without the owner and the fractions of the state). -/
-@[reducible] def oblInv (k : Oid) : Obligation → IProp GF
+@[reducible] def oblInv (k : OblId) : Obligation → IProp GF
   | .assigned a _ => iprop(∃ β, bound k β ∗ ∃ α, supply k α 1 ∗ ⌜α ≤ β ∧ α ≤ a⌝)
   | .discharged => iprop(∃ β, bound k β ∗ ∃ α, supply k α 1 ∗ ⌜α ≤ β⌝ ∗ discharged k)
 
-instance oblInv_timeless (k : Oid) (g : Obligation) : Timeless (oblInv (GF := GF) k g) := by
+instance oblInv_timeless (k : OblId) (g : Obligation) : Timeless (oblInv (GF := GF) k g) := by
   cases g <;> unfold oblInv <;> infer_instance
 
 end OSat
@@ -684,27 +684,27 @@ end OSat
 
 /-- The authoritative maps `S` (statuses) and `Ns` (names) of `osat Ω` have the domain of `Ω`,
 and `S` records the statuses of `Ω`. -/
-structure OSatWf (Ω : Obligations) (S : OidMap Bool) (Ns : OidMap OblNames) : Prop where
+structure OSatWf (Ω : Obligations) (S : OblMap Bool) (Ns : OblMap OblNames) : Prop where
   state : ∀ k, get? S k = (get? Ω k).map Obligation.isDischarged
   names : ∀ k, (get? Ns k).isSome = (get? Ω k).isSome
 
 namespace OSatWf
 
-variable {Ω : Obligations} {S : OidMap Bool} {Ns : OidMap OblNames}
+variable {Ω : Obligations} {S : OblMap Bool} {Ns : OblMap OblNames}
 
 theorem empty : OSatWf ∅ ∅ ∅ where
   state k := by simp [get?_empty]
   names k := by simp [get?_empty]
 
-theorem state_none (h : OSatWf Ω S Ns) {k : Oid} (hk : get? Ω k = none) : get? S k = none := by
+theorem state_none (h : OSatWf Ω S Ns) {k : OblId} (hk : get? Ω k = none) : get? S k = none := by
   simp [h.state k, hk]
 
-theorem names_none (h : OSatWf Ω S Ns) {k : Oid} (hk : get? Ω k = none) : get? Ns k = none := by
+theorem names_none (h : OSatWf Ω S Ns) {k : OblId} (hk : get? Ω k = none) : get? Ns k = none := by
   have := h.names k
   simp only [hk, Option.isSome_none, Option.isSome_eq_false_iff, Option.isNone_iff_eq_none] at this
   exact this
 
-theorem alloc (h : OSatWf Ω S Ns) (k : Oid) (g : Obligation) (ns : OblNames) :
+theorem alloc (h : OSatWf Ω S Ns) (k : OblId) (g : Obligation) (ns : OblNames) :
     OSatWf (insert Ω k g) (insert S k g.isDischarged) (insert Ns k ns) where
   state j := by
     rw [get?_insert, get?_insert]
@@ -718,7 +718,7 @@ theorem alloc (h : OSatWf Ω S Ns) (k : Oid) (g : Obligation) (ns : OblNames) :
     · exact h.names j
 
 /-- A change of an obligation that keeps its status. -/
-theorem insert_same (h : OSatWf Ω S Ns) {k : Oid} {g g' : Obligation} (hk : get? Ω k = some g)
+theorem insert_same (h : OSatWf Ω S Ns) {k : OblId} {g g' : Obligation} (hk : get? Ω k = some g)
     (hg : g'.isDischarged = g.isDischarged) : OSatWf (insert Ω k g') S Ns where
   state j := by
     rw [get?_insert]
@@ -732,7 +732,7 @@ theorem insert_same (h : OSatWf Ω S Ns) {k : Oid} {g g' : Obligation} (hk : get
     · exact h.names j
 
 /-- The discharge of an obligation. -/
-theorem discharge (h : OSatWf Ω S Ns) {k : Oid} {g : Obligation} (hk : get? Ω k = some g) :
+theorem discharge (h : OSatWf Ω S Ns) {k : OblId} {g : Obligation} (hk : get? Ω k = some g) :
     OSatWf (insert Ω k .discharged) (insert S k true) Ns where
   state j := by
     rw [get?_insert, get?_insert]
@@ -745,7 +745,7 @@ theorem discharge (h : OSatWf Ω S Ns) {k : Oid} {g : Obligation} (hk : get? Ω 
     · next hkj => subst hkj; rw [h.names k, hk]; rfl
     · exact h.names j
 
-theorem assigned_of_state (h : OSatWf Ω S Ns) {k : Oid} (hk : get? S k = some false) :
+theorem assigned_of_state (h : OSatWf Ω S Ns) {k : OblId} (hk : get? S k = some false) :
     ∃ a t, get? Ω k = some (.assigned a t) := by
   rw [h.state k] at hk
   cases e : get? Ω k with
@@ -755,7 +755,7 @@ theorem assigned_of_state (h : OSatWf Ω S Ns) {k : Oid} (hk : get? S k = some f
     | assigned a t => exact ⟨a, t, rfl⟩
     | discharged => simp [e] at hk
 
-theorem discharged_of_state (h : OSatWf Ω S Ns) {k : Oid} (hk : get? S k = some true) :
+theorem discharged_of_state (h : OSatWf Ω S Ns) {k : OblId} (hk : get? S k = some true) :
     get? Ω k = some .discharged := by
   rw [h.state k] at hk
   cases e : get? Ω k with
@@ -774,13 +774,13 @@ of the round is `(get? D k).isSome ∧ C k g`, evaluated on the values of the in
 
 namespace Obligations
 
-variable {C : Oid → Obligation → Prop}
+variable {C : OblId → Obligation → Prop}
 
 private theorem condProgress_empty (Ω : Obligations) :
     CondProgress (fun k g => (get? (∅ : Obligations) k).isSome ∧ C k g) Ω Ω :=
   ⟨mapForall2_refl (fun _ _ => .inr ⟨by simp [get?_empty], rfl⟩) Ω, keep_refl Ω⟩
 
-private theorem condProgress_get?_of_none {D Ω Ω₁ : Obligations} {i : Oid} {x : Obligation}
+private theorem condProgress_get?_of_none {D Ω Ω₁ : Obligations} {i : OblId} {x : Obligation}
     (h₁ : CondProgress (fun k g => (get? D k).isSome ∧ C k g) Ω Ω₁) (hi : get? D i = none)
     (hΩi : get? Ω i = some x) : get? Ω₁ i = some x := by
   obtain ⟨y, hy, hr⟩ := MapForall2.lookup_left h₁.1 hΩi
@@ -788,7 +788,7 @@ private theorem condProgress_get?_of_none {D Ω Ω₁ : Obligations} {i : Oid} {
   · simp [hi] at hc
   · exact hy
 
-private theorem condProgress_insert_step {D Ω Ω₁ : Obligations} {i : Oid} {a a' : Fuel}
+private theorem condProgress_insert_step {D Ω Ω₁ : Obligations} {i : OblId} {a a' : Fuel}
     {o : ThreadId} (h₁ : CondProgress (fun k g => (get? D k).isSome ∧ C k g) Ω Ω₁)
     (hΩi : get? Ω i = some (.assigned a o)) (hCi : C i (.assigned a o)) (hlt : a' < a) :
     CondProgress (fun k g => (get? (insert D i (.assigned a o)) k).isSome ∧ C k g) Ω
@@ -810,7 +810,7 @@ private theorem condProgress_insert_step {D Ω Ω₁ : Obligations} {i : Oid} {a
     · rw [get?_insert_ne hij]
       exact hkeep.inv j
 
-private theorem condProgress_insert_skip {D Ω Ω₁ : Obligations} {i : Oid} {x : Obligation}
+private theorem condProgress_insert_skip {D Ω Ω₁ : Obligations} {i : OblId} {x : Obligation}
     (h₁ : CondProgress (fun k g => (get? D k).isSome ∧ C k g) Ω Ω₁) (hi : get? D i = none)
     (hΩi : get? Ω i = some x) (hnC : ¬C i x) :
     CondProgress (fun k g => (get? (insert D i x) k).isSome ∧ C k g) Ω Ω₁ := by
@@ -843,7 +843,7 @@ instance osat_timeless (Ω : Obligations) : Timeless (osat (GF := GF) Ω) := by
 /-! ### Lookups -/
 
 @[lantana_alias osat_elem]
-theorem osat_elem (Ω : Obligations) (k : Oid) :
+theorem osat_elem (Ω : Obligations) (k : OblId) :
     osat Ω ∗ OSat.elem k ⊢@{IProp GF} ⌜(get? Ω k).isSome⌝ := by
   unfold osat
   iintro ⟨⟨%S, %Ns, %hwf, -, HN, -⟩, He⟩
@@ -853,7 +853,7 @@ theorem osat_elem (Ω : Obligations) (k : Oid) :
   exact h
 
 @[lantana_alias osat_elem_lookup]
-theorem osat_elem_lookup (Ω : Obligations) (k : Oid) :
+theorem osat_elem_lookup (Ω : Obligations) (k : OblId) :
     osat Ω ∗ OSat.elem k ⊢@{IProp GF} ⌜∃ a t, get? Ω k = some (.assigned a t)⌝ ∨
       (OSat.discharged k ∗ ⌜get? Ω k = some .discharged⌝) := by
   unfold osat
@@ -875,7 +875,7 @@ theorem osat_elem_lookup (Ω : Obligations) (k : Oid) :
 
 /-- An assigned state is in `Ω` (Rocq `osat_lookup_assigned`, which also takes `oblG_elem k`). -/
 @[lantana_alias osat_lookup_assigned]
-theorem osat_lookup_assigned (Ω : Obligations) (k : Oid) (q : Qp) :
+theorem osat_lookup_assigned (Ω : Obligations) (k : OblId) (q : Qp) :
     osat Ω ∗ OSat.assigned k q ⊢@{IProp GF} ⌜∃ a t, get? Ω k = some (.assigned a t)⌝ := by
   unfold osat
   iintro ⟨⟨%S, %Ns, %hwf, HS, -, -⟩, Ha⟩
@@ -886,7 +886,7 @@ theorem osat_lookup_assigned (Ω : Obligations) (k : Oid) (q : Qp) :
 /-- A discharged state is in `Ω` (Rocq `osat_lookup_discharged`, which also takes
 `oblG_elem k`). -/
 @[lantana_alias osat_lookup_discharged]
-theorem osat_lookup_discharged (Ω : Obligations) (k : Oid) :
+theorem osat_lookup_discharged (Ω : Obligations) (k : OblId) :
     osat Ω ∗ OSat.discharged k ⊢@{IProp GF} ⌜get? Ω k = some .discharged⌝ := by
   unfold osat
   iintro ⟨⟨%S, %Ns, %hwf, HS, -, -⟩, Hd⟩
@@ -901,7 +901,7 @@ theorem osat_lookup_discharged (Ω : Obligations) (k : Oid) :
 
 /-- The cash of an obligation is at most its model fuel (Rocq `osat_fuel_le`, in `oforest.v`). -/
 @[lantana_alias osat_fuel_le]
-theorem osat_fuel_le (Ω : Obligations) (x : Oid) (a : Fuel) :
+theorem osat_fuel_le (Ω : Obligations) (x : OblId) (a : Fuel) :
     osat Ω ∗ OSat.fuel x a ⊢@{IProp GF}
       ⌜∀ f t, get? Ω x = some (.assigned f t) → a ≤ f⌝ := by
   unfold osat
@@ -928,7 +928,7 @@ theorem osat_fuel_le (Ω : Obligations) (x : Oid) (a : Fuel) :
 /-! ### Allocation -/
 
 @[lantana_alias osat_alloc_obl_assigned]
-theorem osat_alloc_obl_assigned {Ω : Obligations} {k : Oid} (hk : get? Ω k = none) (α : Fuel)
+theorem osat_alloc_obl_assigned {Ω : Obligations} {k : OblId} (hk : get? Ω k = none) (α : Fuel)
     (t : ThreadId) :
     osat Ω ⊢@{IProp GF} |==> (osat (insert Ω k (.assigned α t)) ∗ OSat.bound k α ∗ OSat.elem k ∗
       OSat.assigned k 1 ∗ OSat.fuel k α ∗ ⌜Obligations.Alloc Ω (insert Ω k (.assigned α t))⌝) := by
@@ -958,7 +958,7 @@ theorem osat_alloc_obl_assigned {Ω : Obligations} {k : Oid} (hk : get? Ω k = n
     exact ⟨k, hk, _, rfl⟩
 
 @[lantana_alias osat_alloc_obl_discharged]
-theorem osat_alloc_obl_discharged {Ω : Obligations} {k : Oid} (hk : get? Ω k = none) (α : Fuel) :
+theorem osat_alloc_obl_discharged {Ω : Obligations} {k : OblId} (hk : get? Ω k = none) (α : Fuel) :
     osat Ω ⊢@{IProp GF} |==> (osat (insert Ω k .discharged) ∗ OSat.bound k α ∗ OSat.elem k ∗
       OSat.discharged k ∗ OSat.fuel k α ∗ ⌜Obligations.Alloc Ω (insert Ω k .discharged)⌝) := by
   unfold osat
@@ -992,7 +992,7 @@ theorem osat_alloc_obl_discharged {Ω : Obligations} {k : Oid} (hk : get? Ω k =
 same time (Rocq `osat_progress_one_owner`: without owner ghost state, the owner is just part of
 the new `Ω`). -/
 @[lantana_alias osat_progress_one_owner]
-theorem osat_progress_one_owner {Ω : Obligations} {k : Oid} {a : Fuel} {t₁ : ThreadId}
+theorem osat_progress_one_owner {Ω : Obligations} {k : OblId} {a : Fuel} {t₁ : ThreadId}
     (t₂ : ThreadId) {c : Fuel} (hk : get? Ω k = some (.assigned a t₁)) (hc : 0 < c) :
     osat Ω ∗ OSat.fuel k c ⊢@{IProp GF} |==> ∃ a', osat (insert Ω k (.assigned a' t₂)) ∗
       ⌜Obligation.Progress (.assigned a t₁) (.assigned a' t₂)⌝ := by
@@ -1025,7 +1025,7 @@ theorem osat_progress_one_owner {Ω : Obligations} {k : Oid} {a : Fuel} {t₁ : 
 
 /-- Spending positive cash makes an assigned obligation progress. -/
 @[lantana_alias osat_progress_one]
-theorem osat_progress_one {Ω : Obligations} {k : Oid} {a : Fuel} {t : ThreadId} {c : Fuel}
+theorem osat_progress_one {Ω : Obligations} {k : OblId} {a : Fuel} {t : ThreadId} {c : Fuel}
     (hk : get? Ω k = some (.assigned a t)) (hc : 0 < c) :
     osat Ω ∗ OSat.fuel k c ⊢@{IProp GF} |==> ∃ a', osat (insert Ω k (.assigned a' t)) ∗
       ⌜Obligation.Progress (.assigned a t) (.assigned a' t)⌝ :=
@@ -1034,7 +1034,7 @@ theorem osat_progress_one {Ω : Obligations} {k : Oid} {a : Fuel} {t : ThreadId}
 /-- Discharge an obligation with its full assigned state (Rocq `osat_discharge`, which also takes
 `oblG_elem k` and the owner). -/
 @[lantana_alias osat_discharge]
-theorem osat_discharge (Ω : Obligations) (k : Oid) :
+theorem osat_discharge (Ω : Obligations) (k : OblId) :
     osat Ω ∗ OSat.assigned k 1 ⊢@{IProp GF} |==> (osat (insert Ω k .discharged) ∗
       OSat.discharged k ∗ ⌜∃ a t, get? Ω k = some (.assigned a t)⌝) := by
   unfold osat
@@ -1064,7 +1064,7 @@ theorem osat_discharge (Ω : Obligations) (k : Oid) :
 
 /-- The obligations of a submap `D` of `Ω` that satisfy `C`, each with positive cash, progress;
 the others stay. By induction on `D`. -/
-private theorem osat_progress_sub (C : Oid → Obligation → Prop)
+private theorem osat_progress_sub (C : OblId → Obligation → Prop)
     (hC : ∀ k g, C k g → ∃ a o, g = .assigned a o) (D : Obligations) :
     ∀ Ω : Obligations, D ⊆ Ω →
       osat Ω ∗ ([∗map] k ↦ g ∈ D, (⌜C k g⌝ ∗ ∃ c, ⌜0 < c⌝ ∗ OSat.fuel k c) ∨ ⌜¬C k g⌝)
@@ -1104,7 +1104,7 @@ private theorem osat_progress_sub (C : Oid → Obligation → Prop)
 /-- The obligations that satisfy `C`, each with positive cash, progress; the others stay
 (Rocq `osat_progress`). -/
 @[lantana_alias osat_progress]
-theorem osat_progress (Ω : Obligations) (C : Oid → Obligation → Prop)
+theorem osat_progress (Ω : Obligations) (C : OblId → Obligation → Prop)
     (hC : ∀ k g, C k g → ∃ a o, g = .assigned a o) :
     osat Ω ∗ ([∗map] k ↦ g ∈ Ω, (⌜C k g⌝ ∗ ∃ c, ⌜0 < c⌝ ∗ OSat.fuel k c) ∨ ⌜¬C k g⌝)
       ⊢@{IProp GF} |==> ∃ Ω', osat Ω' ∗ ⌜Obligations.CondProgress C Ω Ω'⌝ := by
@@ -1124,7 +1124,7 @@ tokens forced every progress round to keep the owners, here the round must say i
 /-- The obligations of `S`, owned by `t`, each with positive cash, get the new owner `j` and less
 fuel (Rocq `osat_chown_set`, without the owner and per-thread tokens). -/
 @[lantana_alias osat_chown_set]
-theorem osat_chown_set {Ω : Obligations} (S : Oids) {t : ThreadId} (j : ThreadId)
+theorem osat_chown_set {Ω : Obligations} (S : OblIds) {t : ThreadId} (j : ThreadId)
     (hS : ∀ x, x ∈ S → Ω.ownerOf x = some t) :
     osat Ω ∗ ([∗set] x ∈ S, ∃ c, ⌜0 < c⌝ ∗ OSat.fuel x c) ⊢@{IProp GF}
       |==> ∃ Ω', osat Ω' ∗ ⌜ChownRel S t j Ω Ω'⌝ := by
@@ -1156,7 +1156,7 @@ theorem osat_chown_set {Ω : Obligations} (S : Oids) {t : ThreadId} (j : ThreadI
 /-- The obligations of thread `i`, each with positive cash, make progress and keep their owner:
 a progress round of `i` as `oforest_step` needs it (Rocq `osat_progress` with the owner tokens of
 `othread`). -/
-theorem osat_progress_owner {Ω : Obligations} (i : ThreadId) (G : Oids)
+theorem osat_progress_owner {Ω : Obligations} (i : ThreadId) (G : OblIds)
     (hG : ∀ x, x ∈ G ↔ Ω.ownerOf x = some i) :
     osat Ω ∗ ([∗set] x ∈ G, ∃ c, ⌜0 < c⌝ ∗ OSat.fuel x c) ⊢@{IProp GF}
       |==> ∃ Ω', osat Ω' ∗
@@ -1190,8 +1190,8 @@ structure OSatNames where
 for the existential property of satisfiability). -/
 theorem osat_alloc_names {GF : BundledGFunctors} [OSatGpreS GF] :
     ⊢@{IProp GF} |==> ∃ γ : OSatNames, letI := OSatGS.ofNames (GF := GF) γ; osat ∅ := by
-  imod ghost_map_alloc_empty (GF := GF) (K := Oid) (V := Bool) with ⟨%γs, HS⟩
-  imod ghost_map_alloc_empty (GF := GF) (K := Oid) (V := OblNames) with ⟨%γn, HN⟩
+  imod ghost_map_alloc_empty (GF := GF) (K := OblId) (V := Bool) with ⟨%γs, HS⟩
+  imod ghost_map_alloc_empty (GF := GF) (K := OblId) (V := OblNames) with ⟨%γn, HN⟩
   imodintro
   iexists ⟨γs, γn⟩
   unfold osat OSat.stateAuth OSat.namesAuth

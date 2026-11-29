@@ -283,7 +283,7 @@ instance doneTokens_persistent (tp : ThreadPool Expr) :
 /-- The owners of the obligations are below the thread count of the model (Rocq
 `othread_assigned_thread_elem`). -/
 theorem modelInterp_owner_lt (h : List MEvent) (a : Nat) (Ω : Obligations) (W : Witnesses)
-    (FW : FairWitnessMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) :
+    (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) :
     modelInterp (GF := GF) h a Ω W FW n tc crashed ⊢
       ⌜∀ k fu o, get? Ω k = some (.assigned fu o) → o < tc⌝ := by
   unfold modelInterp
@@ -298,7 +298,7 @@ threads and the model at the crashed threads of `ρ`. -/
 @[lantana_alias get_obls_thread_active_gen]
 theorem get_obligationsThreadActive [Crash Expr State Obs Val] {tp : ThreadPool Expr}
     {ρ : Cfg Expr State} (hτ : ρ.1 = tp) (h : List MEvent) (a : Nat) (Ω : Obligations)
-    (W : Witnesses) (FW : FairWitnessMap (Idx × FairWitness)) (n : Nat) :
+    (W : Witnesses) (FW : FairWitMap (Idx × FairWitness)) (n : Nat) :
     doneTokens tp ∗ modelInterp (GF := GF) h a Ω W FW n tp.length (Cfg.Crashed ρ) ⊢
       ⌜ObligationsThreadActive Ω ρ⌝ := by
   classical
@@ -326,7 +326,7 @@ theorem get_obligationsThreadActive [Crash Expr State Obs Val] {tp : ThreadPool 
 
 /-- A stutter moves the model to the next step index (Rocq `model_history_interp_step`). -/
 theorem modelInterp_step_idx (h : List MEvent) (a : Nat) (Ω : Obligations) (W : Witnesses)
-    (FW : FairWitnessMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) :
+    (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) :
     modelInterp (GF := GF) h a Ω W FW n tc crashed ⊢
       |==> modelInterp (h ++ [(n + 1, Ω)]) (a + 1) Ω W FW (n + 1) tc crashed := by
   unfold modelInterp

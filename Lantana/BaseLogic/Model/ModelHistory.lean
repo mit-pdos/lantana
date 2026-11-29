@@ -220,7 +220,7 @@ def modelHistoryInterp (h : List MEvent) (i n : Nat) (Ω : Obligations) : IProp 
 
 /-- At event `i` (which was `e`), obligation `k` was `o` (Rocq `event_obl`). -/
 @[lantana_alias event_obl]
-def eventObl (i : Nat) (e : MEvent) (k : Oid) (o : Obligation) : IProp GF :=
+def eventObl (i : Nat) (e : MEvent) (k : OblId) (o : Obligation) : IProp GF :=
   iprop(MHist.event i e ∗ ⌜get? e.2 k = some o⌝)
 
 @[lantana_alias model_history_interp_timeless]
@@ -229,12 +229,12 @@ instance modelHistoryInterp_timeless (h : List MEvent) (i n : Nat) (Ω : Obligat
   unfold modelHistoryInterp; infer_instance
 
 @[lantana_alias event_obl_persistent]
-instance eventObl_persistent (i : Nat) (e : MEvent) (k : Oid) (o : Obligation) :
+instance eventObl_persistent (i : Nat) (e : MEvent) (k : OblId) (o : Obligation) :
     Persistent (eventObl (GF := GF) i e k o) := by
   unfold eventObl; infer_instance
 
 @[lantana_alias event_obl_timeless]
-instance eventObl_timeless (i : Nat) (e : MEvent) (k : Oid) (o : Obligation) :
+instance eventObl_timeless (i : Nat) (e : MEvent) (k : OblId) (o : Obligation) :
     Timeless (eventObl (GF := GF) i e k o) := by
   unfold eventObl; infer_instance
 
@@ -276,7 +276,7 @@ theorem modelHistoryInterp_step (h : List MEvent) (i : Nat) {n₁ n₂ : Nat} {�
 
 /-- A snapshot of the current obligation `k` (Rocq `model_history_interp_event_obl_now`). -/
 @[lantana_alias model_history_interp_event_obl_now]
-theorem modelHistoryInterp_eventObl_now (h : List MEvent) (i n : Nat) (Ω : Obligations) {k : Oid}
+theorem modelHistoryInterp_eventObl_now (h : List MEvent) (i n : Nat) (Ω : Obligations) {k : OblId}
     {o : Obligation} (hk : get? Ω k = some o) :
     modelHistoryInterp (GF := GF) h i n Ω ⊢ eventObl i (n, Ω) k o := by
   unfold modelHistoryInterp eventObl
@@ -289,7 +289,7 @@ theorem modelHistoryInterp_eventObl_now (h : List MEvent) (i n : Nat) (Ω : Obli
 /-- A snapshot of a past obligation (Rocq `model_history_interp_event_obl_any`). -/
 @[lantana_alias model_history_interp_event_obl_any]
 theorem modelHistoryInterp_eventObl_any (h : List MEvent) (i n : Nat) (Ω : Obligations) {j : Nat}
-    {e : MEvent} {k : Oid} {o : Obligation} (hj : h[j]? = some e) (hk : get? e.2 k = some o) :
+    {e : MEvent} {k : OblId} {o : Obligation} (hj : h[j]? = some e) (hk : get? e.2 k = some o) :
     modelHistoryInterp (GF := GF) h i n Ω ⊢ eventObl j e k o := by
   unfold modelHistoryInterp eventObl
   iintro ⟨-, Ha⟩
@@ -302,7 +302,7 @@ theorem modelHistoryInterp_eventObl_any (h : List MEvent) (i n : Nat) (Ω : Obli
 (Rocq `event_obl_model_history_interp_lookup`). -/
 @[lantana_alias event_obl_model_history_interp_lookup]
 theorem eventObl_modelHistoryInterp_lookup (h : List MEvent) (i n : Nat) (Ω : Obligations) (j : Nat)
-    (e : MEvent) (k : Oid) (o : Obligation) :
+    (e : MEvent) (k : OblId) (o : Obligation) :
     modelHistoryInterp (GF := GF) h i n Ω ∗ eventObl j e k o ⊢
       ⌜h[j]? = some e ∧ get? e.2 k = some o ∧ j ≤ i ∧ e.1 ≤ n ∧ Obligations.le e.2 Ω⌝ := by
   unfold modelHistoryInterp eventObl MHist.auth
@@ -315,7 +315,8 @@ theorem eventObl_modelHistoryInterp_lookup (h : List MEvent) (i n : Nat) (Ω : O
 
 /-- Snapshots of the same obligation are ordered in time (Rocq `event_obl_compare`). -/
 @[lantana_alias event_obl_compare]
-theorem eventObl_compare {i j : Nat} (e₁ e₂ : MEvent) (k : Oid) (o₁ o₂ : Obligation) (hij : i ≤ j) :
+theorem eventObl_compare {i j : Nat} (e₁ e₂ : MEvent) (k : OblId) (o₁ o₂ : Obligation)
+    (hij : i ≤ j) :
     eventObl (GF := GF) i e₁ k o₁ ∗ eventObl j e₂ k o₂ ⊢
       ⌜e₁.1 ≤ e₂.1 ∧ Obligations.le e₁.2 e₂.2 ∧ Obligation.le o₁ o₂⌝ := by
   unfold eventObl
