@@ -18,6 +18,7 @@ public import LantanaTest.GuaranteeInfer
 public import LantanaTest.HeapLang
 public import LantanaTest.IrisIdioms
 public import LantanaTest.LeadsTo
+public import LantanaTest.LiftingShapes
 public import LantanaTest.Measure
 public import LantanaTest.Model
 public import LantanaTest.Notation
