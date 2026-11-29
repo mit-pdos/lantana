@@ -10,6 +10,8 @@ public import Lantana.ToyMach.Step
 public import Lantana.ToyMach.Shape
 public import Lantana.ToyMach.Crash
 public import Lantana.ToyMach.Fairness
+public import Lantana.ToyMach.Resources
+public import Lantana.ToyMach.BaseLemmas
 
 /-! # ToyMach
 

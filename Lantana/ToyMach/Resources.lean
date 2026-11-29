@@ -1,0 +1,396 @@
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import Lantana.ToyMach.Crash
+public import Lantana.ToyMach.Fairness
+public import Lantana.ProgramLogic.OblForestRules
+public import Lantana.BaseLogic.Invariants
+public import Iris.Instances.Lib.GhostVar
+public import Iris.BI.Lib.MonoList
+public import Iris.BI.Lib.MonoNat
+
+/-! # ToyMach: the ghost state and the state interpretation
+
+The events so far parse as eras (`Eras`), and the pure facts of the state interpretation
+(`StateOk`: the shape of the pool, every view an index of the stores, the eras) hold after every
+step (`StateOk.step`).
+
+The ghost state (`ToyGpreS`, `ToyGS`): the generation and the power bit (`powerVar`, in halves), a
+monotone lower bound on the generation (`genAuth`, and `eraOver g`, persistent: era `g` is over),
+the events so far (`eventsVar`, in halves), and a persistent map from generations to the ghost
+names of their eras (`erasAuth`, `eraName`).  Each era has names of its own (`EraNames`): its
+stores (`storesHalf`, monotone, with snapshots `storesSnap`), its reservation (`resvVar`) and its
+queue (`queueVar`), each in halves (`eraMirror`).  The nodes of an era's threads sit in one
+invariant per era (`eraInv`), with the fact that the era is over once it is; `isEra g γs` is the
+certificate of era `g`, its names and its invariant.
+
+The state interpretation (`instStateInterp`): the pure facts, the mirrors (`stateMirrors`; those
+of the current era only while the power is on, `curMirror`), and the ledger (`ledger`): for each
+position of the pool, an empty bill and the counts of the assumptions the thread owns
+(`ledgerEntry`), with the counts of the threads not yet forked.
+-/
+
+@[expose] public noncomputable section
+
+namespace Lantana.ToyMach
+
+open Iris Iris.BI Iris.ProofMode
+open Iris.ProgramLogic (toVal Language PrimStep)
+open Iris.ProgramLogic.PrimStep (primStep)
+
+/-! ## The events so far -/
+
+/-- The events so far parse as eras: `g` closed eras, each `powerOn`, bytes, `powerOff`, then an
+open era `powerOn`, bytes exactly when the power is on (`p`). -/
+inductive Eras : List Event → Nat → Bool → Prop where
+  | nil : Eras [] 0 false
+  | powerOn {es : List Event} {g : Nat} : Eras es g false → Eras (es ++ [.powerOn]) g true
+  | byteOut {es : List Event} {g : Nat} (b : Nat) :
+      Eras es g true → Eras (es ++ [.byteOut b]) g true
+  | powerOff {es : List Event} {g : Nat} :
+      Eras es g true → Eras (es ++ [.powerOff]) (g + 1) false
+
+/-- The pure facts of the state interpretation: the shape of the pool, every view an index of the
+stores, and the events so far parse as eras of the generation and the power bit. -/
+structure StateOk (σ : State) (es : List Event) (tp : ThreadPool Expr) : Prop where
+  shape : Shape tp σ
+  viewOk : σ.m.ViewOk
+  eras : Eras es σ.gen σ.pow
+
+variable {tp : ThreadPool Expr} {σ σ₂ : State} {es es' : List Event} {i : ThreadId} {e e₂ : Expr}
+  {efs : List Expr}
+
+/-- Every step keeps the eras of the events so far. -/
+theorem Eras.step (hs : primStep (e, σ) es' (e₂, σ₂, efs)) (he : Eras es σ.gen σ.pow) :
+    Eras (es ++ es') σ₂.gen σ₂.pow := by
+  cases e with
+  | power =>
+    obtain ⟨-, ⟨hp, rfl, -, rfl⟩ | ⟨hp, rfl, -, rfl⟩⟩ := hs
+    · rw [hp] at he
+      exact .powerOff he
+    · rw [hp] at he
+      exact .powerOn he
+  | hart =>
+    obtain ⟨rfl, -, -, hg, hp⟩ := primStep_hart_inv hs
+    rw [List.append_nil, hg, hp]
+    exact he
+  | dev =>
+    obtain ⟨-, -, hg, hp, hes⟩ := primStep_dev_inv hs
+    rw [hg, hp]
+    rcases hes with rfl | ⟨b, -, hl, -, -, rfl⟩
+    · rw [List.append_nil]
+      exact he
+    · rw [hl.1] at he ⊢
+      exact .byteOut b he
+
+/-- A generation powered on that is not live is over. -/
+theorem lt_gen_of_not_live {g : Nat} (hlt : g < σ.eras) (hl : ¬ σ.Live g) : g < σ.gen := by
+  unfold State.eras at hlt
+  unfold State.Live at hl
+  cases hp : σ.pow
+  · simpa [hp] using hlt
+  · simp only [hp, ite_true, true_and] at hlt hl
+    omega
+
+/-- Every step keeps the pure facts. -/
+theorem StateOk.step (hS : StateOk σ es tp) (hi : tp[i]? = some e)
+    (hs : primStep (e, σ) es' (e₂, σ₂, efs)) : StateOk σ₂ (es ++ es') (tp.set i e₂ ++ efs) :=
+  ⟨hS.shape.step hi hs, viewOk_of_primStep hs hS.viewOk, Eras.step hs hS.eras⟩
+
+/-! ## The ghost state -/
+
+/-- The ghost names of an era: its stores, its reservation and its queue. -/
+structure EraNames where
+  stores : GName
+  resv : GName
+  queue : GName
+
+/-- The cameras of the toy's ghost state. -/
+class ToyGpreS (GF : BundledGFunctors) where
+  [powerG : GhostVarG GF (Nat × Bool)]
+  [eventsG : GhostVarG GF (List Event)]
+  [erasG : MonoListG GF EraNames]
+  [storesG : MonoListG GF Nat]
+  [resvG : GhostVarG GF (Option HartId)]
+  [queueG : GhostVarG GF (List Nat)]
+  genG : ElemG GF MonoNatRF
+
+attribute [reducible, instance] ToyGpreS.powerG ToyGpreS.eventsG ToyGpreS.erasG ToyGpreS.storesG
+  ToyGpreS.resvG ToyGpreS.queueG
+
+/-- The toy's ghost state with its global names. -/
+class ToyGS (GF : BundledGFunctors) extends ToyGpreS GF where
+  /-- The name of the generation and the power bit. -/
+  powerName : GName
+  /-- The name of the lower bound on the generation. -/
+  genName : GName
+  /-- The name of the events so far. -/
+  eventsName : GName
+  /-- The name of the map from generations to the names of their eras. -/
+  erasName : GName
+
+/-- The lower bound on the generation, as Iris-Lean's monotone counter at its name. -/
+@[reducible] instance ToyGS.monoNatG {GF : BundledGFunctors} [ToyGS GF] : MonoNatG GF :=
+  ⟨ToyGpreS.genG, ToyGS.genName GF⟩
+
+section Mirrors
+
+variable {GF : BundledGFunctors} [ToyGS GF]
+
+/-- Half of the generation and the power bit. -/
+def powerVar (g : Nat) (p : Bool) : IProp GF :=
+  ToyGS.powerName GF ↪VAR{.own (1 : Qp).half} (g, p)
+
+/-- The generation, authoritative for its lower bounds. -/
+def genAuth (g : Nat) : IProp GF := MonoNat.auth_own (ToyGS.genName GF) (.own 1) ⟨g⟩
+
+/-- Era `g` is over: the generation is past `g`. -/
+def eraOver (g : Nat) : IProp GF := MonoNat.lb_own (ToyGS.genName GF) ⟨g + 1⟩
+
+/-- Half of the events so far. -/
+def eventsVar (es : List Event) : IProp GF :=
+  ToyGS.eventsName GF ↪VAR{.own (1 : Qp).half} es
+
+/-- The names of the eras so far, authoritative. -/
+def erasAuth (l : List EraNames) : IProp GF := MonoList.auth_own (ToyGS.erasName GF) (.own 1) l
+
+/-- The names of era `g` are `γs` (persistent). -/
+def eraName (g : Nat) (γs : EraNames) : IProp GF := MonoList.idx_own (ToyGS.erasName GF) g γs
+
+/-- Half of the authority over the stores of an era. -/
+def storesHalf (γs : EraNames) (l : List Nat) : IProp GF :=
+  MonoList.auth_own γs.stores (.own (1 : Qp).half) l
+
+/-- A snapshot of the stores of an era: they begin with `l` (persistent). -/
+def storesSnap (γs : EraNames) (l : List Nat) : IProp GF := MonoList.lb_own γs.stores l
+
+/-- Half of the reservation of an era. -/
+def resvVar (γs : EraNames) (r : Option HartId) : IProp GF := γs.resv ↪VAR{.own (1 : Qp).half} r
+
+/-- Half of the queue of an era. -/
+def queueVar (γs : EraNames) (q : List Nat) : IProp GF := γs.queue ↪VAR{.own (1 : Qp).half} q
+
+/-- The mirrors of an era at the machine `μ`: half of each of its stores, reservation and
+queue. -/
+def eraMirror (γs : EraNames) (μ : MState) : IProp GF :=
+  iprop(storesHalf γs μ.stores ∗ resvVar γs μ.resv ∗ queueVar γs μ.queue)
+
+/-- The mirrors of the current era, while the power is on. -/
+def curMirror (l : List EraNames) (σ : State) : IProp GF :=
+  match σ.pow, l[σ.gen]? with
+  | true, some γs => eraMirror γs σ.m
+  | _, _ => iprop(emp)
+
+/-- The mirrors of the state interpretation: half of the generation and the power bit, the
+generation, half of the events so far, the names of the eras so far, and the mirrors of the
+current era. -/
+def stateMirrors (σ : State) (es : List Event) : IProp GF :=
+  iprop(powerVar σ.gen σ.pow ∗ genAuth σ.gen ∗ eventsVar es ∗
+    ∃ l : List EraNames, erasAuth l ∗ ⌜l.length = σ.eras⌝ ∗ curMirror l σ)
+
+instance eraOver_persistent (g : Nat) : Persistent (eraOver (GF := GF) g) := by
+  unfold eraOver
+  infer_instance
+
+instance eraName_persistent (g : Nat) (γs : EraNames) : Persistent (eraName (GF := GF) g γs) := by
+  unfold eraName
+  infer_instance
+
+instance storesSnap_persistent (γs : EraNames) (l : List Nat) :
+    Persistent (storesSnap (GF := GF) γs l) := by
+  unfold storesSnap
+  infer_instance
+
+instance eraOver_timeless (g : Nat) : Timeless (eraOver (GF := GF) g) := by
+  unfold eraOver
+  infer_instance
+
+theorem curMirror_of_live {l : List EraNames} {γs : EraNames} (hp : σ.pow = true)
+    (hl : l[σ.gen]? = some γs) : curMirror (GF := GF) l σ = eraMirror γs σ.m := by
+  simp only [curMirror, hp, hl]
+
+theorem curMirror_of_pow_eq_false {l : List EraNames} (hp : σ.pow = false) :
+    curMirror (GF := GF) l σ = iprop(emp) := by
+  simp only [curMirror, hp]
+
+/-- While era `g` is live, its mirrors and half of the events so far come out of the mirrors of
+the state, and go back at any machine and events. -/
+theorem stateMirrors_live {g : Nat} {γs : EraNames} (hl : σ.Live g) :
+    eraName g γs ⊢ stateMirrors (GF := GF) σ es -∗
+      eraMirror γs σ.m ∗ eventsVar es ∗
+        ∀ μ' es', eraMirror γs μ' -∗ eventsVar es' -∗ stateMirrors { σ with m := μ' } es' := by
+  unfold stateMirrors
+  iintro #Hn ⟨Hp, Hg, He, %l, Hl, %hlen, Hc⟩
+  ihave %hγ := MonoList.auth_idx_lookup _ _ _ _ _ $$ [Hl] [Hn]
+  · unfold erasAuth
+    iexact Hl
+  · unfold eraName
+    iexact Hn
+  obtain ⟨hp, rfl⟩ := hl
+  rw [curMirror_of_live hp hγ]
+  iframe Hc He
+  iintro %μ' %es' Hc He
+  iframe Hp Hg He
+  iexists l
+  iframe Hl
+  rw [curMirror_of_live (σ := { σ with m := μ' }) hp hγ]
+  iframe Hc
+  ipureintro
+  exact hlen
+
+/-- Half of the events so far comes out of the mirrors of the state, and goes back at any
+events. -/
+theorem stateMirrors_events :
+    stateMirrors (GF := GF) σ es ⊢ eventsVar es ∗ ∀ es', eventsVar es' -∗ stateMirrors σ es' := by
+  unfold stateMirrors
+  iintro ⟨Hp, Hg, He, Hl⟩
+  iframe He
+  iintro %es' He
+  iframe Hp Hg He Hl
+
+/-- Era `g` is over exactly when the generation is past it. -/
+theorem stateMirrors_eraOver {g : Nat} :
+    stateMirrors (GF := GF) σ es ⊢ eraOver g -∗ ⌜g < σ.gen⌝ ∗ stateMirrors σ es := by
+  unfold stateMirrors eraOver genAuth
+  iintro ⟨Hp, Hg, He, Hl⟩ #Ho
+  ihave %h := MonoNat.auth_lb_own_valid _ _ _ _ $$ Hg Ho
+  iframe Hp Hg He Hl
+  ipureintro
+  exact h.2
+
+/-- Every era before the generation is over. -/
+theorem stateMirrors_eraOver_of_lt {g : Nat} (hg : g < σ.gen) :
+    stateMirrors (GF := GF) σ es ⊢ stateMirrors σ es ∗ eraOver g := by
+  unfold stateMirrors eraOver genAuth
+  iintro ⟨Hp, Hg, He, Hl⟩
+  ihave #Ho := MonoNat.lb_own_get _ _ _ $$ Hg
+  ihave #Ho' := MonoNat.lb_own_le _ _ ⟨g + 1⟩ hg $$ Ho
+  iframe Hp Hg He Hl Ho'
+
+end Mirrors
+
+/-! ## The era's invariant, the ledger and the state interpretation -/
+
+/-- The namespace of the toy. -/
+def toyN : Namespace := nroot.@"toymach"
+
+/-- The namespace of the eras' invariants: era `g`'s is `eraN.@g`. -/
+def eraN : Namespace := toyN.@"era"
+
+section Ledger
+
+variable {GF : BundledGFunctors} [ModelGS Idx GF]
+
+/-- The entry of thread `j` in the ledger: its bill, empty, and the counts of the assumptions it
+owns. -/
+def ledgerEntry (j : ThreadId) : IProp GF :=
+  iprop(thCarriers j ∅ ∗ ∃ c, Fair.countsOn (fun f : Idx => f.owner = j) c)
+
+/-- The ledger of a pool: the entry of every thread, and the counts of the threads not yet
+forked. -/
+def ledger (tp : ThreadPool Expr) : IProp GF :=
+  iprop(([∗list] j ↦ _e ∈ tp, ledgerEntry j) ∗
+    Fair.countsOn (fun f : Idx => tp.length ≤ f.owner) fun _ => 0)
+
+/-! ### The ledger -/
+
+/-- The entry of a thread of the pool comes out of the ledger, and goes back after a step of the
+thread that forks nothing. -/
+theorem ledger_acc {tp : ThreadPool Expr} {i : ThreadId} {e : Expr} (hi : tp[i]? = some e) :
+    ledger (GF := GF) tp ⊢ ledgerEntry i ∗ ∀ e', ledgerEntry i -∗ ledger (tp.set i e') := by
+  unfold ledger
+  iintro ⟨Hl, Hc⟩
+  icases (BigSepL.bigSepL_lookup_acc hi).mp $$ Hl with ⟨He, Hl⟩
+  iframe He
+  iintro %e' He
+  rw [List.length_set]
+  iframe Hc
+  iapply Hl $$ He
+
+/-- A forked thread's empty bill and its share of the counts of the threads not yet forked make
+its entry. -/
+theorem ledger_snoc (tp : ThreadPool Expr) (e : Expr) :
+    ledger (GF := GF) tp ∗ thCarriers tp.length ∅ ⊢ ledger (tp ++ [e]) := by
+  unfold ledger
+  iintro ⟨⟨Hl, Hc⟩, HG⟩
+  icases (Fair.countsOn_le_owner Idx.owner tp.length fun _ => 0).1 $$ Hc with ⟨Hc₀, Hc⟩
+  rw [List.length_append, List.length_singleton]
+  iframe Hc
+  iapply BigSepL.bigSepL_snoc.mpr
+  iframe Hl
+  unfold ledgerEntry
+  iframe HG
+  iexists fun _ => 0
+  iexact Hc₀
+
+/-- The forked threads' empty bills and their shares of the counts of the threads not yet forked
+make their entries. -/
+theorem ledger_append (tp efs : ThreadPool Expr) :
+    ledger (GF := GF) tp ∗ ([∗list] j ∈ List.range efs.length, thCarriers (tp.length + j) ∅) ⊢
+      ledger (tp ++ efs) := by
+  induction efs generalizing tp with
+  | nil =>
+    rw [List.append_nil]
+    exact sep_elim_left
+  | cons e efs ih =>
+    rw [List.length_cons, List.range_succ_eq_map,
+      show tp ++ e :: efs = (tp ++ [e]) ++ efs by simp]
+    iintro ⟨Hl, Hs⟩
+    icases BigSepL.bigSepL_cons.mp $$ Hs with ⟨HG, Hs⟩
+    iapply ih
+    isplitl [Hl HG]
+    · iapply ledger_snoc $$ [Hl HG]
+      iframe Hl
+      rw [Nat.add_zero]
+      iexact HG
+    · rw [List.length_append, List.length_singleton]
+      iapply BigSepL.bigSepL_mono_of_forall _ $$ [Hs]
+      · intro _ j
+        rw [Nat.add_assoc, Nat.add_comm 1 j]
+      · iapply (BiEntails.of_eq (BigSepL.bigSepL_map Nat.succ)).mp $$ Hs
+
+end Ledger
+
+section Interp
+
+variable {GF : BundledGFunctors} [ModelGS Idx GF] [ToyGS GF]
+
+/-- The nodes, open and empty, of the three threads of era `g`. -/
+def eraNodes (g : Nat) : IProp GF :=
+  iprop([∗list] j ∈ List.range' (3 * g + 1) 3, thActive j ∗ thKids j ∅)
+
+/-- The invariant of era `g`: the nodes of its threads, or the fact that it is over. -/
+def eraInv (g : Nat) : IProp GF := inv (eraN.@g) iprop(eraNodes g ∨ eraOver g)
+
+/-- The certificate of era `g`: its names are `γs`, and its invariant. -/
+def isEra (g : Nat) (γs : EraNames) : IProp GF := iprop(eraName g γs ∗ eraInv g)
+
+instance eraNodes_timeless (g : Nat) : Timeless (eraNodes (GF := GF) g) := by
+  unfold eraNodes
+  infer_instance
+
+instance isEra_persistent (g : Nat) (γs : EraNames) : Persistent (isEra (GF := GF) g γs) := by
+  unfold isEra eraInv
+  infer_instance
+
+/-- The state interpretation: the pure facts, the mirrors and the ledger. -/
+instance instStateInterp : StateInterp Expr State Event GF :=
+  ⟨fun σ es tp => iprop(⌜StateOk σ es tp⌝ ∗ stateMirrors σ es ∗ ledger tp)⟩
+
+/-- The program logic of the toy: forked threads have the postcondition `True`. -/
+instance instLantanaGS [TemporalGS Expr State Event GF] : LantanaGS Expr State Event Val GF where
+  toTemporalGS := inferInstance
+  toStateInterp := instStateInterp
+  forkPost _ _ := iprop(True)
+
+theorem stateInterp_eq [TemporalGS Expr State Event GF] (σ : State) (es : List Event)
+    (tp : ThreadPool Expr) :
+    stateInterp (GF := GF) σ es tp = iprop(⌜StateOk σ es tp⌝ ∗ stateMirrors σ es ∗ ledger tp) :=
+  rfl
+
+end Interp
+
+end Lantana.ToyMach
