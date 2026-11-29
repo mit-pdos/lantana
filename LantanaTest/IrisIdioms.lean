@@ -49,8 +49,14 @@ noncomputable instance : CInvG TestGF where
 
 example [TlcGS TestGF] : (inferInstance : BILaterCredits (IProp TestGF)) = uPred_bi_lc := rfl
 
+example [TlcGS TestGF] :
+    (inferInstance : BIBUpdLaterCredits (IProp TestGF)) = uPred_bi_bupd_lc := rfl
+
 example [InvGS TestGF] :
     (inferInstance : BIFUpdLaterCredits (IProp TestGF)) = uPred_bi_fupd_lc := rfl
+
+/-- `£ 0` comes by a basic update. -/
+example [TlcGS TestGF] : ⊢@{IProp TestGF} |==> £ 0 := lc_zero
 
 section Credits
 

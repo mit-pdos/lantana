@@ -28,8 +28,9 @@ in an authoritative camera `Auth A` in a ghost slot (`CreditGpreS`, `CreditGS`):
 total supply and `£ₒ a` are credits. Spending credits along `rel` eliminates a later in front of a
 relational update (`auth_rupd_step`).
 
-The notations are `£ₒ α` and `£ₙ n`. Iris-Lean's later credits `£ n` are `£ₙ n` (the instance
-`uPred_bi_lc` of Iris-Lean's `BILaterCredits`, with the equation `lc_eq`). The credit type is an
+The notations are `£ₒ α` and `£ₙ n`. Iris-Lean's later credits `£ n` are `£ₙ n` (the instances
+`uPred_bi_lc` and `uPred_bi_bupd_lc` of Iris-Lean's `BILaterCredits` and `BIBUpdLaterCredits`,
+with the equation `lc_eq`). The credit type is an
 `outParam` of `CreditGS`, so that `alc P` finds it from the ghost state in scope; `credit`,
 `supply` and `alc` take their camera instance as an implicit argument (`{_ : UCMRA A}`),
 determined by the `CreditGS` instance.
@@ -528,6 +529,13 @@ instance uPred_bi_lc : BILaterCredits (IProp GF) where
   lc_affine _ := inferInstance
 
 theorem lc_eq (n : Nat) : (£ n : IProp GF) = £ₙ n := rfl
+
+/-- The credit `£ 0` is allocated by a basic update. -/
+instance uPred_bi_bupd_lc : BIBUpdLaterCredits (IProp GF) where
+  lc_zero := by
+    change ⊢@{IProp GF} |==> £ₒ (ofNat 0 : Ordinal.{1})
+    rw [ofNat_zero]
+    exact tlc_zero
 
 end Ordinal
 
