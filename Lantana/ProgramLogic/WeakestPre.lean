@@ -22,7 +22,8 @@ public import Lantana.ProgramLogic.Notation
 `lWP e @ s; i; E {{ Φ }}`, the least fixpoint of `lwp.pre`, whose step is `lwp.step`, under the
 declared fairness assumptions: its unfolding `lwp_unfold`, induction `lwp_ind_strong`, the
 structural and derived rules, among them the custody of the state interpretation
-`lwp_stateInterp_mupd`, the later-credit rules and the proof-mode instances.  Structured
+`lwp_stateInterp_mupd` and its form with a second mask `lwp_stateInterp_mupd_gen`, the
+later-credit rules and the proof-mode instances.  Structured
 as Iris-Lean's `TotalWeakestPre`, with a thread id and the rounds of the obligation model in each
 step; see `docs/program-logic.md`, §2.
 -/
@@ -311,14 +312,15 @@ theorem mupd_lwp : (|={E}=>m lWP e @ s; i; E {{ Φ }}) ⊢ lWP e @ s; i; E {{ Φ
     imod H with ⟨Hσ, H⟩
     iapply H $$ %K %h %n %σ₁ %tp %hK %hi Hσ
 
-/-- Custody of the state interpretation: before a step of thread `i`, a base model update at the
-current position is handed the state interpretation, at the current state, events so far and
-pool, in which `i` runs `e`, and returns it with the weakest precondition. -/
-theorem lwp_stateInterp_mupd (he : toVal e = none) :
+/-- Custody of the state interpretation, with a second mask: before a step of thread `i`, a base
+model update at the current position is handed the state interpretation, at the current state,
+events so far and pool, in which `i` runs `e`, and returns it at the mask `E'` with the weakest
+precondition under a model update from `E'` back to `E`. -/
+theorem lwp_stateInterp_mupd_gen {E' : CoPset} (he : toVal e = none) :
     (∀ (K : Ectx) (n : Nat) (σ : State) (es : List Event) (tp : ThreadPool Expr),
       ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e)⌝ →
-      stateInterp σ es tp ={E,∅}=∗ |=[n]=>m |={∅,E}=>
-        stateInterp σ es tp ∗ lWP e @ s; i; E {{ Φ }}) ⊢
+      stateInterp σ es tp ={E,∅}=∗ |=[n]=>m |={∅,E'}=>
+        stateInterp σ es tp ∗ |={E',E}=>m lWP e @ s; i; E {{ Φ }}) ⊢
       lWP e @ s; i; E {{ Φ }} := by
   iintro H
   iapply lwp_unfold.2
@@ -332,14 +334,40 @@ theorem lwp_stateInterp_mupd (he : toVal e = none) :
   imod H with H
   iapply fupd_mupdBase_elim
   imod H with ⟨Hs, Hwp⟩
+  imod mupd_elim (h := h) (n := n) (σ := σ₁) (tp := tp) $$ Hwp [Ha Hs HT] with H
+  · iunfold historyTInterp, historyInterp
+    iframe Ha Hs HT
+    ipureintro
+    exact hh
+  imodintro
+  imod H with H
+  iapply fupd_mupdBase_elim
+  imod H with ⟨Hσ, Hwp⟩
   ihave Hwp := lwp_unfold.1 $$ Hwp
   simp only [lwp.pre, he]
   unfold lwp.step
-  iapply Hwp $$ %K %h %n %σ₁ %tp %hK %hi [Ha Hs HT]
-  iunfold historyTInterp, historyInterp
-  iframe Ha Hs HT
-  ipureintro
-  exact hh
+  iapply Hwp $$ %K %h %n %σ₁ %tp %hK %hi Hσ
+
+/-- Custody of the state interpretation: before a step of thread `i`, a base model update at the
+current position is handed the state interpretation, at the current state, events so far and
+pool, in which `i` runs `e`, and returns it with the weakest precondition. -/
+theorem lwp_stateInterp_mupd (he : toVal e = none) :
+    (∀ (K : Ectx) (n : Nat) (σ : State) (es : List Event) (tp : ThreadPool Expr),
+      ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e)⌝ →
+      stateInterp σ es tp ={E,∅}=∗ |=[n]=>m |={∅,E}=>
+        stateInterp σ es tp ∗ lWP e @ s; i; E {{ Φ }}) ⊢
+      lWP e @ s; i; E {{ Φ }} := by
+  iintro H
+  iapply lwp_stateInterp_mupd_gen (E' := E) he
+  iintro %K %n %σ %es %tp %hK %hi Hs
+  imod H $$ %K %n %σ %es %tp %hK %hi Hs with H
+  imodintro
+  iapply mupdBase_wand $$ [] H
+  iintro H
+  imod H with ⟨Hs, Hwp⟩
+  imodintro
+  iframe Hs
+  iapply mupd_intro $$ Hwp
 
 theorem lwp_value_mupd' {v : Val} : lWP (v : Expr) @ s; i; E {{ Φ }} ⊣⊢ |={E}=>m Φ v := by
   simp [(lwp_unfold (e := (v : Expr))).to_eq, lwp.pre]
