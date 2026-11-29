@@ -135,7 +135,9 @@ theorem guar_stateEvents (φ : State → List Event → ThreadPool Expr → Prop
 `guar_state` is the same rule for a predicate without the events.  The classes
 `StateEventsFact P φ` and `StateFact P φ` state the hypothesis for instance search
 (`guar_stateEventsFact`, `guar_stateFact`), and they are defined with the guarantees so that a
-language can give its instances without the rules.
+language can give its instances without the rules.  The state interpretation receives the
+events so far from the ghost history (`docs/program-logic.md`, §2), which is how `P` and it can
+say anything about them.
 
 **Facts under `◇`.**  A proof that reads a fact from the timeless content of an invariant gets
 it under the except-0 modality, `◇ ⌜φ σ tp⌝`.  The step-indexed reading of both atoms is the
@@ -159,9 +161,7 @@ theorem guar_imp_state (φ : State → ThreadPool Expr → Prop) (P Q : IProp GF
 ```
 
 With an `alwaysI` this states "always, if triggered then eventually the goal", for a content
-that holds the promise only where a ghost fact says triggered.  The state interpretation receives the
-events so far from the ghost history (`docs/program-logic.md`, §2), which is how `P` and it can
-say anything about them.
+that holds the promise only where a ghost fact says triggered.
 
 The proof reads the predicate now, from the history interpretation, and pins the whole history
 by the snapshot of a prefix (`histLb`).  After the step the snapshot is a prefix of the new
