@@ -5,9 +5,16 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ToyMach.Lang
+public import Lantana.ToyMach.Prog
+public import Lantana.ToyMach.Step
+public import Lantana.ToyMach.Shape
+public import Lantana.ToyMach.Crash
+public import Lantana.ToyMach.Fairness
 
 /-! # ToyMach
 
 A toy machine with a power thread, harts and a device, whose threads crash together at a power
-cut: the language (`Lang`).
+cut: the language (`Lang`), the order on programs (`Prog`), the steps of each kind of thread
+(`Step`), the shape of the pool (`Shape`), the crashed threads (`Crash`), and the declared
+fairness assumptions with the moves of each kind of step (`Fairness`).
 -/
