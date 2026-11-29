@@ -135,7 +135,31 @@ theorem guar_stateEvents (φ : State → List Event → ThreadPool Expr → Prop
 `guar_state` is the same rule for a predicate without the events.  The classes
 `StateEventsFact P φ` and `StateFact P φ` state the hypothesis for instance search
 (`guar_stateEventsFact`, `guar_stateFact`), and they are defined with the guarantees so that a
-language can give its instances without the rules.  The state interpretation receives the
+language can give its instances without the rules.
+
+**Facts under `◇`.**  A proof that reads a fact from the timeless content of an invariant gets
+it under the except-0 modality, `◇ ⌜φ σ tp⌝`.  The step-indexed reading of both atoms is the
+predicate under `◇`, which is adequate for the same trace reading, since satisfiability removes
+a `◇` (`SatPred.sat_except0`).  So the rules also come with the weaker premise:
+`guar_stateEvents_except0` and `guar_state_except0` ask
+`stateInterp σ es tp ∗ P ⊢ ◇ ⌜φ …⌝`, with the classes `StateEventsFactExcept0` and
+`StateFactExcept0`; a timeless `P` under a later has its fact under `◇`
+(`stateFactExcept0_later`).  The pure rules are their corollaries.  The price is that the atoms
+are not `Instant`: `◇ ⌜φ⌝` does not give `⌜φ⌝` inside the logic, so `TrSpec.imp_elim` does not
+apply to a state antecedent, and such reasoning goes through the trace reading (`guar_cast`).
+
+**An implication under a state atom.**  `TrSpec.imp` reads its antecedent on the trace.
+`guar_imp_state` and `guar_imp_stateEvents` serve an antecedent that is a state atom: the state
+at the position decides it, and where it holds the resource must guarantee the consequent.
+
+```lean
+theorem guar_imp_state (φ : State → ThreadPool Expr → Prop) (P Q : IProp GF)
+    (hφ : ∀ σ es tp, φ σ tp → stateInterp σ es tp ∗ P ⊢ stateInterp σ es tp ∗ Q) :
+    (Q ⊨ₜ G) ⊢ P ⊨ₜ (TrSpec.state φ →ₛ G)
+```
+
+With an `alwaysI` this states "always, if triggered then eventually the goal", for a content
+that holds the promise only where a ghost fact says triggered.  The state interpretation receives the
 events so far from the ghost history (`docs/program-logic.md`, §2), which is how `P` and it can
 say anything about them.
 
@@ -285,6 +309,12 @@ initial thread is crashed.
 `lwp_adequacy_safety` assumes the same, with a postcondition of an initial thread `j` that
 implies `Φ j`, and concludes Iris-style safety on the same behaviors: no thread of the pool is
 ever stuck, and `j`, once a value `v`, satisfies `Φ j v`.
+
+One premise serves both.  `lwp_adequacy_temporal_safety` takes the premise of the temporal
+theorem with the pure consequence of the postcondition of `j`, and concludes
+`R τ ∧ safetyIris j Φ τ`.  `lwp_adequacy_temporal_notStuck` takes exactly the temporal premise
+and a nonempty pool, and concludes `R τ` and that no thread is ever stuck: the form for a
+language without values.
 
 The proof of Theorem 1:
 
