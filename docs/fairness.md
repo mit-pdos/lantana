@@ -146,6 +146,12 @@ forked hands each new thread its share.  `Fair.countsOn_take` and `Fair.countsOn
 one count out for a wait and put it back, and `Fair.countsOn_granted` reads a lower bound.  A
 part may be infinite: a thread may own an assumption for every natural number.
 
+A thread that holds the counts of a part exactly need not take one out to wait.  It allocates a
+witness at the count the part has (`Fair.wit_alloc_of_countsOn`), and a refused attempt gives
+that witness a credit while the part stays whole (`Fair.countsOn_outcome_drop`).  The counts of
+the empty part come from nothing (`Fair.countsOn_false`), for a thread that owns no enabled
+assumption.  ToyMach's threads wait this way (`docs/toymach.md`, §5).
+
 Nobody maintains the bundle.  `Idx` is the set of declared assumptions, fixed by the language,
 and `Fair.counts fun _ => some 0` is their counts, received once at the start like the pieces
 of the initial threads; the user takes out the counts its program needs and may drop the rest.

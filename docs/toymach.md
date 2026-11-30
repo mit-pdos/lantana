@@ -94,8 +94,10 @@ The state interpretation `stateInterp σ es tp` is the conjunction of:
 - pure facts (`StateOk`): the shape of the pool, every view is an index of the stores, and the
   events so far parse as eras, the last one open exactly when the power is on (`Eras`);
 - the mirrors at `σ` and `es` (`stateMirrors`);
-- the *ledger* (`ledger`): for every thread of the pool its bill `thCarriers j ∅` and the
-  counts of the assumptions it owns, and the counts of the threads not yet forked.
+- the *ledger* (`ledger`): for every thread of the pool its bill `thCarriers j ∅`, and the
+  counts of the assumptions of the threads not yet forked.  A fork takes the new threads'
+  counts from it, at zero (`ledger_append`).  The counts of a forked thread are held by its
+  weakest precondition (§3.2).
 
 The nodes of an era's three threads (`thActive j ∗ thKids j ∅`) sit in one invariant per era,
 which holds them or the fact that the era is over (`eraInv`).  The certificate of an era is its
@@ -103,16 +105,23 @@ names and its invariant (`isEra g γs`), persistent.
 
 ### 3.2 The weakest preconditions and the base lemmas
 
-No thread ends, so the weakest preconditions have no postcondition.  A hart's and the device's
-are uniform in the thread id and take the era's certificate (`ToyMach/BaseLemmas.lean`):
+No thread ends, so the weakest preconditions have no postcondition.  A hart's takes the era's
+certificate and the counts of the assumptions the thread owns (`ToyMach/BaseLemmas.lean`):
 
 ```lean
-def wpHart (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) : IProp GF :=
-  iprop(∀ i : ThreadId, isEra g γs -∗
+def wpHartAt (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadId) (c : Idx → Nat) (m : Prog) :
+    IProp GF :=
+  iprop(isEra g γs -∗ Fair.countsOn (fun f : Idx => f.owner = i) c -∗
     lWP (Expr.hart g h m) @ i; ⊤ {{ fun v : Empty => nomatch v }})
+
+def wpHart (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) : IProp GF :=
+  iprop(∀ i c, wpHartAt γs g h i c m)
 ```
 
-`wpDev γs g d` is the same for the device, and `wpPower i` is the `lWP` of the power thread.
+`wpHartAt` is the form at one thread id and exact counts, for a proof that waits on a fairness
+assumption (§5).  `wpHart` is uniform in both, and it is the form of the instruction rules,
+which name no count.  `wpDevAt` and `wpDev γs g d` are the same for the device, and `wpPower i`
+is the `lWP` of the power thread.
 
 | base lemma | what it says | lifting lemma |
 |---|---|---|
@@ -122,14 +131,18 @@ def wpHart (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) : IProp GF :=
 | `wpPower_on` | the caller is handed the events and returns them with `powerOn` at the empty mask; it then receives the new era's certificate and the other halves of its mirrors, and owes the weakest preconditions of the three forked threads and its own under a model update that restores the mask | `lwp_lift_step_gen_si_late_owned` |
 
 Inside, the lemma for a live thread decides whether the thread is still live.  If not, it
-steps for free and drops the caller's premise.  If so, it takes the thread's entry out of the
-ledger, steps, and puts it back.  The cut opens the era's invariant, hands in the nodes of the
-era's threads, and closes it with `eraOver g`.  The power-on allocates the era's names and
-mirrors, gives the ledger the forked threads' bills and their share of the counts, and fills
-the era's invariant with their nodes.
+steps for free and drops the caller's premise.  If so, it takes the thread's bill out of the
+ledger, hands in the thread's counts, steps, and puts the bill back.  The cut opens the era's
+invariant, hands in the nodes of the era's threads, and closes it with `eraOver g`.  The
+power-on allocates the era's names and mirrors, gives the ledger the forked threads' bills,
+takes their counts out of it, and fills the era's invariant with their nodes.
 
-The general forms `wpHart_lift_gen` and `wpDev_lift_gen` also let the caller name obligation
-witnesses and fairness witnesses for the step, and return their credits and outcomes.
+The general forms `wpHartAt_lift_gen` and `wpDevAt_lift_gen` are stated at exact counts.  The
+caller also names obligation witnesses and fairness witnesses for the step.  It gets their
+credits, the outcomes of the step's move `mv`, and the counts after the step,
+`fun f => c f + (mv f).grants`, and owes the weakest precondition at those counts.
+`wpPower_on_at` asks for the forked threads' weakest preconditions at any thread id and the
+counts zero; `wpPower_on` is its corollary.
 
 The power-on ends in a model update because a proof may have to allocate a temporal formula
 for the new era and store its record in an invariant that it opened before the step
@@ -245,3 +258,47 @@ power-on take what an invariant supplies under the step's later.
 
 The start (`toy_start`) allocates the global formula in the model update that adequacy offers
 and gives the power thread's weakest precondition.
+
+## 5. A thread's counts and a wait on a fairness witness
+
+A fairness witness `Fair.wit k f e` was allocated when `f` had been granted `e` times.  A
+refused attempt of `f` gives its holder `Fair.cred k 1 ∨ Fair.granted f (e + 1)`
+(`docs/fairness.md`), and only the exact count of `f` excludes the second case
+(`Fair.countsOn_outcome_drop`).  So a thread that waits must know its count exactly.  The toy
+keeps a forked thread's counts in its weakest precondition for that reason: a proof on
+`wpHartAt` knows them from the fork on, where they are zero, and the instruction rules on
+`wpHart` never see them.  The lifting lemmas for a thread that owns its assumptions take the
+counts of any part that covers the owned and enabled ones, so the counts need not be in the
+state interpretation (`docs/program-logic.md`, §3).
+
+The rules at exact counts are in `ToyMach/RulesAt.lean`.  A witness is allocated at the count
+the thread holds (`wpHartAt_wit_alloc`, `wpDevAt_wit_alloc`).  The steps that attempt no
+assumption keep the counts (`wpHartAt_lift`, `wpHartAt_send_acc`, `wpHartAt_reserve_acc`,
+`wpHartAt_release_acc`, `wpHartAt_jump`).  The three attempting steps take a witness:
+
+| step | rule | with a witness of | the continuation gets |
+|---|---|---|---|
+| a load | `wpHartAt_load_wit_acc` | `visible i t`, where store `t` exists | the store `t'` read, and `t ≤ t'` or `t' < t` with `Fair.cred k 1`; the counts are `loadCounts i t' c`, which leave `visible i t` unchanged after a stale load (`loadCounts_visible_of_lt`) |
+| a store | `wpHartAt_store_wit_acc` | `progress i` | the store done at the counts `addGrant (.progress i) c`, or the store blocked, at the same counts and program, with `Fair.cred k 1` |
+| the device's loop head | `wpDevAt_top_wit_acc` | `arm i` | the pop arm at the counts `addGrant (.arm i) c`, or the loop head again with `Fair.cred k 1` |
+
+The counts after a step are computed once from its move (`LoadMoves.counts_eq`,
+`StoreMoves.counts_eq_of_not`, `TopMoves.counts_eq_of`, `counts_eq_of_grantsOnly_false`;
+`ToyMach/Fairness.lean`).
+
+The wait (`ToyMach/Wait.lean`).  With the stores of the era frozen at `[0, 1]` in an invariant
+and the reservation in the era's formula, the secondary's loop is proved with a witness of
+`visible i 1`:
+
+```lean
+theorem spin_wait (N : Namespace) (α : Fuel) (F : OblMap (Layer × Measure)) {kw : FairWitId}
+    {e : Nat} (he : c (.visible i 1) = e) :
+    inv N (storesHalf γs [0, 1]) ⊢ resvAlways g γs -∗ Fair.wit kw (.visible i 1) e -∗
+      Fair.fuels kw α F -∗ wpHartAt γs g .secondary i c (code .spin)
+```
+
+The proof is an induction on the witness's budget `α`, with no Löb induction.  A stale load
+returns the credit, which lowers the budget (`Fair.fuels_decr`); a fresh load reads 1 and the
+program halts.  The package `F` is a parameter: a proof that owes obligations deposits their
+fuel in it (`Fair.fuels_add`) and is paid at every stale lap.  `spin_wait_alloc` allocates the
+witness at the thread's count, with an empty package.
