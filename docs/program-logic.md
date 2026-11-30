@@ -261,7 +261,12 @@ Which lemma to use:
   and the forked threads' pieces have come back, before the model update inside the physical
   round.  So a state interpretation may hold a ledger with every thread's bill and counts: the
   caller takes the stepping thread's entry out and puts it back, with the entries of the forked
-  threads.  `lwp_lift_step_gen_si` is its corollary.
+  threads.  The weakest preconditions of the thread and of the forked threads then come under
+  a model update that restores the mask, `|={∅,E}=>m`.  So an invariant that was opened before
+  the step can stay open across a model update after it: a proof allocates a temporal formula
+  from what the step produced (`alwaysIGuar_alloc`), stores its record in that invariant and
+  closes it (`mupd_fupd_acc_gen`).  The form with a fancy update and then a model update at
+  `E` follows by `mupd_fupd_left`.  `lwp_lift_step_gen_si` is a corollary.
 - A proof written for Iris-Lean's `wp_lift_step`: `lwp_lift_step_gen_later`, and
   `lwp_lift_step_later` for a step that keeps the statuses and grants nothing.  After the bill
   has come back, they ask, under a later and from one credit `£ 1` (Iris-Lean's notation;
