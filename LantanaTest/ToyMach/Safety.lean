@@ -4,11 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ToyMach.Safety
+public import Lantana.ToyMach.Liveness
 
-/-! Tests for the safety half of the toy's theorem: its form on the behaviours where every
-action is strongly fair, read item by item, and the axioms of the power thread's program, the
-start, the inclusions on traces and the theorem. -/
+/-! Tests for the safety half of the toy's theorem: the theorem on the behaviours where every
+action is strongly fair, its safety items read at a position, and the axioms of the power
+thread's program, the start and the inclusions on traces. -/
 
 @[expose] public noncomputable section
 
@@ -26,7 +26,7 @@ example (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair :
     (hinit : (τ.seq 0).cfg = (initPool, initState)) :
     (τ.now.cfg.2.pow = true → τ.now.cfg.2.m.resv ≠ some .primary) ∧
       ∃ g p, Eras τ.events g p := by
-  obtain ⟨-, hw, hr⟩ := toy_safety_of_strongFair τ hbeh hfair hv hp ha hpos hinit
+  obtain ⟨-, hw, hr, -⟩ := toy_theorem_of_strongFair τ hbeh hfair hv hp ha hpos hinit
   obtain ⟨g, o, h⟩ := TrProp.always_elim τ hw
   exact ⟨TrProp.always_elim τ hr, g, o.isSome, eras_of_eraBytes h⟩
 
@@ -57,18 +57,5 @@ info: 'Lantana.ToyMach.always_toySpec_external_subset_resvSafe' depends on axiom
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms always_toySpec_external_subset_resvSafe
-
-/--
-info: 'Lantana.ToyMach.toy_safety' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms toy_safety
-
-/--
-info: 'Lantana.ToyMach.toy_safety_of_strongFair' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms toy_safety_of_strongFair
 
 end LantanaTest.ToyMach

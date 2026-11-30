@@ -45,7 +45,8 @@ adequacy (`World`), each era as a group of the crash registry, with the power-on
 registries, with their guarantees (`Invariants`), the power cut on the registry (`EraCut`), the
 secondary's wait for the flag on a fairness witness (`Wait`), the two harts' programs with their
 promises (`Harts`), the device's loop with its standing promise (`Device`), the proofs of the
-power thread and of the start (`Programs`), the safety half of the toy's theorem (`Safety`); the
-facts of the machine's runs that need no logic (`Runs`), item 5 of the theorem (`SpecBytes`)
-with its derivation on traces (`BytesLive`), and item 4 with the toy's theorem (`Liveness`).
+power thread and of the start (`Programs`), the safety properties from the global formula's
+reading (`Safety`); the facts of the machine's runs that need no logic (`Runs`), item 5 of the
+theorem (`SpecBytes`) with its derivation on traces (`BytesLive`), and the logic's sides of items
+4 and 5 with the toy's theorem and its corollary (`Liveness`).
 -/
