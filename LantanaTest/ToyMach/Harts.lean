@@ -32,9 +32,10 @@ variable {g : Nat}
 /-- The power-on on the registry, with the reserves `primaryReserve` and `secondaryReserve`, the
 events in an invariant, the era's invariant on what was sent and its formula on the reservation
 allocated by an assumed model update from a quarter of the bytes emitted, and the device's and
-the power thread's weakest preconditions assumed: after the step, the invariant on the flag is allocated from the proofs'
-half of the stores at the reset machine and the primary's promise, and the two harts run at
-their thread ids from the counts zero with their promises in their bills. -/
+the power thread's weakest preconditions assumed: after the step, the invariant on the flag is
+allocated from the proofs' half of the stores at the reset machine and the primary's promise, and
+the two harts run at their thread ids from the counts zero with their promises in their
+bills. -/
 example (i : ThreadId) (μ₃ : Measure) :
     inv hartsEventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF} powerVar g false -∗
       (∀ γs, resvVar γs none -∗ queueVar γs [] -∗ outShare γs (1 : Qp).half.half [] -∗

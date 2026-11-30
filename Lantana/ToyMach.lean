@@ -24,6 +24,7 @@ public import Lantana.ToyMach.Wait
 public import Lantana.ToyMach.EraRegistry
 public import Lantana.ToyMach.EraCut
 public import Lantana.ToyMach.Harts
+public import Lantana.ToyMach.Device
 public import Lantana.ToyMach.Runs
 public import Lantana.ToyMach.SpecBytes
 public import Lantana.ToyMach.BytesLive
@@ -41,7 +42,8 @@ its theorem (`Spec`, `SpecNoStuck`), its closed world with adequacy (`World`), t
 the safety properties with their guarantees (`Invariants`), the proofs of the four threads and
 of the start (`Programs`), the safety half of the toy's theorem (`Safety`), the secondary's
 wait for the flag on a fairness witness (`Wait`), each era as a group of the crash registry,
-with the power-on on it (`EraRegistry`), the power cut on it (`EraCut`), and the two harts'
-programs with their promises (`Harts`); the facts of the machine's runs that need no logic
+with the power-on on it (`EraRegistry`), the power cut on it (`EraCut`), the two harts'
+programs with their promises (`Harts`), and the device's loop with its standing promise
+(`Device`); the facts of the machine's runs that need no logic
 (`Runs`), and item 5 of the theorem (`SpecBytes`) with its derivation on traces (`BytesLive`).
 -/
