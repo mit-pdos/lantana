@@ -44,10 +44,6 @@ open Iris.ProgramLogic.PrimStep (primStep)
 
 /-! ## The readings -/
 
-/-- The secondary of generation `g`, thread `3 * g + 2`, has halted. -/
-def SecHalted (g : Nat) (tp : ThreadPool Expr) : Prop :=
-  tp[3 * g + 2]? = some (Expr.hart g .secondary .halt)
-
 /-- Era `g` is live and its stores begin with the reset value and the flag. -/
 def FlagStored (g : Nat) (σ : State) : Prop := σ.Live g ∧ [0, 1] <+: σ.m.stores
 

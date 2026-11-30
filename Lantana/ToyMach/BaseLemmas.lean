@@ -16,12 +16,14 @@ assumptions that thread owns and half of the record of its bill, and given the e
 thread that forks nothing and keeps the statuses, over the toy's state interpretation
 (`lwp_step_gen`): the thread's entry comes out of the ledger at its bill, its counts are handed
 in and come back with the grants of the step added, the step is paid and proved against the
-mirrors, and the entry goes back.  The five base lemmas: a dead hart (`wpHartAt_of_eraOver`,
-`wpHart_of_eraOver`), a live hart (`wpHartAt_lift_gen` at exact counts and a bill, and its
-corollaries `wpHart_lift_gen` and `wpHart_lift`), a dead device (`wpDevAt_of_eraOver`,
-`wpDev_of_eraOver`), a live device (`wpDevAt_lift_gen`, `wpDev_lift_gen`, `wpDev_lift`), and the
-power thread (`wpPower_cut`, and `wpPower_on_at` with its corollaries `wpPower_on` and
-`wpPower_on_fupd`).
+mirrors, and the entry goes back.  The base lemmas of the harts and the device: a dead hart
+(`wpHartAt_of_eraOver`, `wpHart_of_eraOver`), a live hart (`wpHartAt_lift_gen` at exact counts
+and a bill, and its corollaries `wpHart_lift_gen` and `wpHart_lift`), a dead device
+(`wpDevAt_of_eraOver`, `wpDev_of_eraOver`), and a live device (`wpDevAt_lift_gen`,
+`wpDev_lift_gen`, `wpDev_lift`).  The power thread's are on the eras' crash registries
+(`Lantana.ToyMach.EraRegistry`, `Lantana.ToyMach.EraCut`); they share two facts from here: the
+power thread owns no assumption that is enabled (`power_not_enabled`), and the pieces of the
+threads that a step forks (`forks_split`).
 
 Who pays a step of a live thread.  A hart's instruction that lands below (`Prog.Below m' m`) is
 paid by its entry, which holds fuel at the rank of the program; any other step of a hart, a jump,
@@ -748,104 +750,12 @@ theorem wpHartAt_halted {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {
 
 /-! ## The power thread -/
 
-theorem eraN_subset (g : Nat) : (↑(eraN.@g) : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
-
 /-- The power thread owns no assumption that is enabled. -/
 theorem power_not_enabled {tp : ThreadPool Expr} {σ : State} {i : ThreadId}
     (hi : tp[i]? = some .power) (f : Idx) (hf : f.owner = i) :
     ¬ (Idx.action f).enabled (tp, σ) :=
   fun hen => not_attempts_of_crashed (e₁ := .power) (σ₁ := σ) trivial f
     ((attempts_iff hi).2 ⟨hf, hen⟩)
-
-/-- **The power thread at a cut**: the caller is handed half of the events so far, which parse as
-eras with era `g` open; after a later and with `£ 1`, it gives them back with `powerOff`
-appended, and gets the power mirror at the next generation, off, and the fact that era `g` is
-over.  The nodes of the era's threads come out of the era's invariant, which is closed with that
-fact. -/
-theorem wpPower_cut (i : ThreadId) (g : Nat) :
-    eraInv g ⊢@{IProp GF} powerVar g true -∗
-      (∀ es, ⌜Eras es g true⌝ -∗ eventsVar es ={⊤,∅}=∗
-        ▷ (£ 1 ={∅,⊤}=∗ eventsVar (es ++ [.powerOff]) ∗
-          (powerVar (g + 1) false -∗ eraOver g -∗ wpPower i))) -∗
-      wpPower i := by
-  iintro #Hinv Hp H
-  unfold wpPower
-  iapply lwp_lift_step_gen_later_owned rfl
-  iintro %K %σ %es %tp %_ %hi Hs
-  rw [fill_eq] at hi
-  rw [stateInterp_eq]
-  icases Hs with ⟨%hS, Hm, Hl, Hh⟩
-  icases stateMirrors_cut $$ Hp Hm with ⟨%⟨rfl, hp⟩, He, Hg, Hm⟩
-  icases ledger_acc_power hi $$ Hl with ⟨HG, Hl⟩
-  have heras : Eras es σ.gen true := hp ▸ hS.eras
-  imod H $$ %es %heras He with H
-  imodintro
-  isplitr
-  · ipureintro
-    exact reducible_power
-  iintro %es' %e₂ %σ₂ %efs %hstep
-  have hstep' := hstep
-  obtain ⟨rfl, rfl, rfl, rfl⟩ := (primStep_power_iff_of_pow_eq_true hp).1 hstep
-  imod Fair.countsOn_false (GF := GF) (fun _ : Idx => 0) with Hc
-  imodintro
-  iexists ∅, ∅
-  iframe HG
-  isplitr
-  · ileft
-    isplitr
-    · iapply Obl.fuels_empty
-    · ipureintro
-      rfl
-  iexists ∅, ∅, (fun _ : Idx => False), (fun _ => 0)
-  iframe Hc
-  isplitr
-  · ipureintro
-    exact fun f hf hen => power_not_enabled hi f hf hen
-  isplitr
-  · iapply Wit.layers_empty
-  isplitr
-  · iapply Fair.witnesses_empty
-  iintro HG - - - -
-  inext
-  iintro Hcr
-  imod H $$ Hcr with ⟨He, H⟩
-  iunfold eraInv at Hinv
-  imod inv_acc_timeless (eraN_subset σ.gen) $$ Hinv with ⟨Hnodes, Hclose⟩
-  icases Hnodes with (Hnodes | #Ho)
-  · imod genAuth_update $$ Hg with ⟨Hg, #Ho⟩
-    imod Hm $$ %_ He Hg with ⟨Hp, Hm⟩
-    imod Hclose $$ [] with -
-    · iright
-      iexact Ho
-    imodintro
-    simp only [fill_eq, List.append_nil, List.length_nil, Nat.add_zero]
-    rw [stateInterp_eq]
-    have hH : haltedMirror (GF := GF) tp ⊢ haltedMirror (tp.set i .power) := by
-      simpa using haltedMirror_step (GF := GF) hi hstep'
-    isplitl [Hm Hl HG Hh]
-    · isplitr
-      · ipureintro
-        simpa using hS.step hi hstep'
-      iframe Hm
-      isplitl [Hl HG]
-      · iapply Hl $$ HG
-      · iapply hH $$ Hh
-    isplitl [Hnodes]
-    · have hφ := Shape.crashed_cut_eq hi hp hstep' hS.shape
-      rw [List.append_nil] at hφ
-      rw [hφ]
-      iunfold eraNodes at Hnodes
-      iapply (Th.nodes_list _ List.nodup_range' fun j => ?_).1 $$ Hnodes
-      rw [List.mem_range'_1, hS.shape.length_of_pow_eq_true hp]
-      exact ⟨fun ⟨h₁, h₂⟩ => ⟨by omega, h₁, by omega⟩, fun ⟨_, h₁, h₂⟩ => ⟨h₁, by omega⟩⟩
-    · iintro -
-      imodintro
-      isplitl
-      · iapply H $$ Hp Ho
-      · iapply BigSepL.bigSepL_nil.mpr
-        iempintro
-  · ihave %h := genAuth_eraOver $$ Hg Ho
-    exact absurd h (Nat.lt_irrefl _)
 
 omit [TemporalGS Expr State Event GF] [ToyGS GF] [TemporalInterp Expr State Event GF] in
 /-- The pieces of the threads that a step forks: their nodes and their empty bills. -/
@@ -856,180 +766,5 @@ theorem forks_split (tc n : Nat) :
   rw [List.range'_eq_map_range, BigSepL.bigSepL_map]
   refine (BigSepL.bigSepL_mono_of_forall fun {_ _} => sep_assoc.2).trans ?_
   exact BigSepL.bigSepL_sep_eqv.1
-
-/-- **The power thread at a power-on**, with the forked threads at exact counts: the caller is
-handed half of the events so far, which parse as `g` closed eras; after a later and with `£ 1`,
-still at the empty mask, it gives them back with `powerOn` appended, and, given the certificate
-of era `g` with new names `γs`, the era's invariant, the other halves of the era's mirrors at the
-reset machine and of its bytes, none yet, and the power mirror on, gives the weakest
-preconditions of the three forked threads at any thread id, at the counts zero and at the empty
-bill, and of the power thread, under a model update that restores the mask.  The ledger receives
-the forked threads' empty bills and makes new records of them, half of each for the thread, and
-their counts come out of it; the era's invariant receives their nodes. -/
-theorem wpPower_on_at (i : ThreadId) (g : Nat) :
-    powerVar g false ⊢@{IProp GF}
-      (∀ es, ⌜Eras es g false⌝ -∗ eventsVar es ={⊤,∅}=∗
-        ▷ (£ 1 ={∅}=∗ eventsVar (es ++ [.powerOn]) ∗
-          ∀ γs, isEra g γs -∗ eraInv g -∗ eraMirror γs MState.reset -∗ outVar γs [] -∗
-            powerVar g true -∗
-            |={∅,⊤}=>m ((∀ j, wpHartAt γs g .primary j (fun _ => 0) ∅ primaryProg) ∗
-              (∀ j, wpHartAt γs g .secondary j (fun _ => 0) ∅ secondaryProg) ∗
-              (∀ j, wpDevAt γs g j (fun _ => 0) ∅ .top) ∗ wpPower i))) -∗
-      wpPower i := by
-  iintro Hp H
-  unfold wpPower
-  iapply lwp_lift_step_gen_si_late_owned rfl
-  iintro %K %σ %es %tp %_ %hi Hs
-  rw [fill_eq] at hi
-  rw [stateInterp_eq]
-  icases Hs with ⟨%hS, Hm, Hl, Hh⟩
-  icases stateMirrors_powerOn $$ Hp Hm with ⟨%⟨rfl, hp⟩, He, Hm⟩
-  icases ledger_acc_power hi $$ Hl with ⟨HG, Hl⟩
-  have heras : Eras es σ.gen false := hp ▸ hS.eras
-  imod H $$ %es %heras He with H
-  imodintro
-  isplitr
-  · ipureintro
-    exact reducible_power
-  iintro %es' %e₂ %σ₂ %efs %hstep
-  have hstep' := hstep
-  obtain ⟨rfl, rfl, rfl, rfl⟩ := (primStep_power_iff_of_pow_eq_false hp).1 hstep
-  imod Fair.countsOn_false (GF := GF) (fun _ : Idx => 0) with Hc
-  imodintro
-  iexists ∅, ∅
-  iframe HG
-  isplitr
-  · ileft
-    isplitr
-    · iapply Obl.fuels_empty
-    · ipureintro
-      rfl
-  iexists ∅, ∅, (fun _ : Idx => False), (fun _ => 0)
-  iframe Hc
-  isplitr
-  · ipureintro
-    exact fun f hf hen => power_not_enabled hi f hf hen
-  isplitr
-  · iapply Wit.layers_empty
-  isplitr
-  · iapply Fair.witnesses_empty
-  iintro HG - - - Hforks
-  iapply (alc_credits (Ordinals.Ordinal.ofNat 1)).mpr
-  iapply alc_later.mpr
-  iapply alc_intro
-  inext
-  iintro Hcr
-  imod H $$ Hcr with ⟨He, H⟩
-  imod Hm $$ He with ⟨%γs, #Hn, Hμ, Ho, Hp, Hm⟩
-  have hlen := hS.shape.length_of_pow_eq_false hp
-  icases forks_split tp.length (powerFork σ.gen).length $$ Hforks with ⟨Hnodes, HGs⟩
-  imod inv_alloc (eraN.@σ.gen) ∅ iprop(eraNodes σ.gen ∨ eraOver σ.gen) $$ [Hnodes] with #Hi
-  · inext
-    ileft
-    iunfold eraNodes
-    rw [← hlen, show (3 : Nat) = (powerFork σ.gen).length from rfl]
-    iexact Hnodes
-  ihave #Hinv : eraInv σ.gen $$ [Hi]
-  · iunfold eraInv
-    iexact Hi
-  ihave #Hera : isEra σ.gen γs $$ [Hn]
-  · iunfold isEra
-    iexact Hn
-  ispecialize H $$ %γs Hera Hinv Hμ Ho Hp
-  have hla := ledger_append (GF := GF) (tp.set i Expr.power) (powerFork σ.gen) (by simp [powerFork])
-  rw [List.length_set] at hla
-  imod hla $$ [Hl HG HGs] with ⟨Hl, Hcs⟩
-  · iframe HGs
-    iapply Hl $$ HG
-  imodintro
-  simp only [fill_eq]
-  rw [stateInterp_eq]
-  isplitl [Hm Hl Hh]
-  · isplitr
-    · ipureintro
-      exact hS.step hi hstep'
-    iframe Hm Hl
-    iapply haltedMirror_step hi hstep' $$ Hh
-  · iapply mupd_intro
-    iapply Th.nodes_unchanged _ (Shape.crashed_powerOn_eq hi hp hstep' hS.shape)
-    iapply mupd_wand $$ [Hcs] H
-    iintro ⟨Hw₁, Hw₂, Hd, Hw⟩
-    iframe Hw
-    rw [show List.range (powerFork σ.gen).length = [0, 1, 2] from rfl]
-    icases BigSepL.bigSepL_cons.mp $$ Hcs with ⟨⟨Hc₁, Hb₁⟩, Hcs⟩
-    icases BigSepL.bigSepL_cons.mp $$ Hcs with ⟨⟨Hc₂, Hb₂⟩, Hcs⟩
-    icases BigSepL.bigSepL_cons.mp $$ Hcs with ⟨⟨Hc₃, Hb₃⟩, -⟩
-    simp only [powerFork]
-    iapply BigSepL.bigSepL_cons.mpr
-    isplitl [Hw₁ Hc₁ Hb₁]
-    · iapply wpHartAt_lwp $$ Hera Hc₁ Hb₁
-      iapply Hw₁
-    iapply BigSepL.bigSepL_cons.mpr
-    isplitl [Hw₂ Hc₂ Hb₂]
-    · iapply wpHartAt_lwp $$ Hera Hc₂ Hb₂
-      iapply Hw₂
-    iapply BigSepL.bigSepL_cons.mpr
-    isplitl [Hd Hc₃ Hb₃]
-    · iapply wpDevAt_lwp $$ Hera Hc₃ Hb₃
-      iapply Hd
-    iapply BigSepL.bigSepL_nil.mpr
-    iempintro
-
-/-- **The power thread at a power-on**: `wpPower_on_at` with the forked threads' weakest
-preconditions at every thread id and every counts. -/
-theorem wpPower_on (i : ThreadId) (g : Nat) :
-    powerVar g false ⊢@{IProp GF}
-      (∀ es, ⌜Eras es g false⌝ -∗ eventsVar es ={⊤,∅}=∗
-        ▷ (£ 1 ={∅}=∗ eventsVar (es ++ [.powerOn]) ∗
-          ∀ γs, isEra g γs -∗ eraInv g -∗ eraMirror γs MState.reset -∗ outVar γs [] -∗
-            powerVar g true -∗ |={∅,⊤}=>m (wpHart γs g .primary primaryProg ∗
-              wpHart γs g .secondary secondaryProg ∗ wpDev γs g .top ∗ wpPower i))) -∗
-      wpPower i := by
-  iintro Hp H
-  iapply wpPower_on_at $$ Hp
-  iintro %es %heras He
-  imod H $$ %es %heras He with H
-  imodintro
-  inext
-  iintro Hcr
-  imod H $$ Hcr with ⟨He, H⟩
-  imodintro
-  iframe He
-  iintro %γs #Hera #Hinv Hμ Ho Hp
-  ispecialize H $$ %γs Hera Hinv Hμ Ho Hp
-  iapply mupd_wand $$ [] H
-  iintro ⟨Hw₁, Hw₂, Hd, Hw⟩
-  iframe Hw
-  isplitl [Hw₁]
-  · iintro %j
-    iapply wpHartAt_of_wpHart $$ Hw₁
-  isplitl [Hw₂]
-  · iintro %j
-    iapply wpHartAt_of_wpHart $$ Hw₂
-  · iintro %j
-    iapply wpDevAt_of_wpDev $$ Hd
-
-/-- `wpPower_on` with a fancy update in place of the model update that restores the mask. -/
-theorem wpPower_on_fupd (i : ThreadId) (g : Nat) :
-    powerVar g false ⊢@{IProp GF}
-      (∀ es, ⌜Eras es g false⌝ -∗ eventsVar es ={⊤,∅}=∗
-        ▷ (£ 1 ={∅}=∗ eventsVar (es ++ [.powerOn]) ∗
-          ∀ γs, isEra g γs -∗ eraInv g -∗ eraMirror γs MState.reset -∗ outVar γs [] -∗
-            powerVar g true ={∅,⊤}=∗ wpHart γs g .primary primaryProg ∗
-              wpHart γs g .secondary secondaryProg ∗ wpDev γs g .top ∗ wpPower i)) -∗
-      wpPower i := by
-  iintro Hp H
-  iapply wpPower_on $$ Hp
-  iintro %es %heras He
-  imod H $$ %es %heras He with H
-  imodintro
-  inext
-  iintro Hcr
-  imod H $$ Hcr with ⟨He, H⟩
-  imodintro
-  iframe He
-  iintro %γs #Hera #Hinv Hμ Ho Hp
-  iapply fupd_mupd
-  iapply H $$ %γs Hera Hinv Hμ Ho Hp
 
 end Lantana.ToyMach

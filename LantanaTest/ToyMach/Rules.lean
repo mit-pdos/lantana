@@ -12,9 +12,8 @@ program, the secondary's loop (a jump into a reserve, a load and a release, whic
 back) by Löb induction, the device's loop over its two program points by Löb induction, and the
 axioms of the base lemmas and of the rules.  With the fragments in invariants, through the forms
 `_acc`: the secondary's loop with the reservation in an invariant, the primary's store with the
-stores in one, the device's loop with the queue and the era's bytes in one invariant and the
-events in another whose content is not timeless; and the power-on, after which an `alwaysI` is
-registered and its record stored in an invariant opened before the step. -/
+stores in one, and the device's loop with the queue and the era's bytes in one invariant and the
+events in another whose content is not timeless. -/
 
 namespace LantanaTest.ToyMach
 
@@ -117,7 +116,6 @@ def testN : Namespace := nroot.@"toytest"
 def resvN : Namespace := testN.@"resv"
 def queueN : Namespace := testN.@"queue"
 def eventsN : Namespace := testN.@"events"
-def recordN : Namespace := testN.@"record"
 
 theorem subset_top (N : Namespace) : (↑N : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
 
@@ -125,11 +123,6 @@ theorem eventsN_subset : (↑eventsN : CoPset) ⊆ ⊤ \ ↑queueN := by
   intro p hp
   refine Iris.Std.LawfulSet.mem_diff.mpr ⟨CoPset.mem_full, fun h' => ?_⟩
   exact ndot_ne_disjoint testN (by decide : "events" ≠ "queue") p ⟨hp, h'⟩
-
-theorem recordN_subset : (↑recordN : CoPset) ⊆ ⊤ \ ↑eventsN := by
-  intro p hp
-  refine Iris.Std.LawfulSet.mem_diff.mpr ⟨CoPset.mem_full, fun h' => ?_⟩
-  exact ndot_ne_disjoint testN (by decide : "record" ≠ "events") p ⟨hp, h'⟩
 
 section Invariants
 
@@ -266,47 +259,6 @@ example (R : IProp GF) :
     imodintro
     iexact IH
 
-/-- The power-on with the events in an invariant and another invariant opened before the step:
-after the step, at the empty mask, the caller registers `P` as an `alwaysI`, stores its record in
-that invariant, and closes both. -/
-example (i : ThreadId) (M : Namespace) (P : IProp GF) :
-    inv eventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF}
-      inv recordN iprop(emp ∨ alwaysI M P) -∗ ▷ P -∗ powerVar g false -∗
-      (∀ γs, isEra g γs -∗ eraInv g -∗ eraMirror γs MState.reset -∗ outVar γs [] -∗
-        powerVar g true -∗ alwaysI M P -∗ wpHart γs g .primary primaryProg ∗
-          wpHart γs g .secondary secondaryProg ∗ wpDev γs g .top ∗ wpPower i) -∗
-      wpPower i := by
-  have hN := subset_top eventsN
-  have hN' := recordN_subset
-  iintro #HinvE #HinvR HP Hp Hk
-  iapply wpPower_on $$ Hp
-  iintro %es %_ He
-  iinv HinvE with HE Hclose₁
-  iinv HinvR with - Hclose₂
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose
-  inext
-  iintro -
-  icases HE with ⟨%es₀, He'⟩
-  imod eventsVar_update _ _ (es ++ [.powerOn]) $$ He He' with ⟨-, He, He'⟩
-  imodintro
-  iframe He
-  iintro %γs #Hera #Hinv Hμ Ho Hp
-  imod alwaysI_alloc (E := ∅) (N := M) $$ [HP] with #HA
-  · inext
-    iexact HP
-  imod Hclose
-  imod Hclose₂ $$ [] with -
-  · inext
-    iright
-    iexact HA
-  imod Hclose₁ $$ [He'] with -
-  · inext
-    iexists _
-    iexact He'
-  imodintro
-  iapply Hk $$ %γs Hera Hinv Hμ Ho Hp HA
-
 end Invariants
 
 /-! ## Axioms -/
@@ -317,8 +269,6 @@ end Invariants
 #print axioms wpDev_of_eraOver
 #print axioms wpDev_lift_gen
 #print axioms wpDev_lift
-#print axioms wpPower_cut
-#print axioms wpPower_on
 #print axioms wpHart_send
 #print axioms wpHart_store
 #print axioms wpHart_load
@@ -328,7 +278,6 @@ end Invariants
 #print axioms wpHart_halt
 #print axioms wpDev_top
 #print axioms wpDev_pop
-#print axioms wpPower_on_fupd
 #print axioms wpHart_send_acc
 #print axioms wpHart_store_acc
 #print axioms wpHart_load_acc

@@ -15,6 +15,7 @@ public import LantanaTest.ToyMach.Era
 public import LantanaTest.ToyMach.Harts
 public import LantanaTest.ToyMach.Out
 public import LantanaTest.ToyMach.Runs
+public import LantanaTest.ToyMach.Liveness
 
 /-! The toy machine's language: concrete steps, the shape of the pool, the crashed threads at a
 cut, and the moves of the declared assumptions (`Lang`); the rules for single instructions, the
@@ -27,5 +28,5 @@ reading against the state interpretation and its guarantee (`Halted`); the crash
 era, the guarantees of its group, the power-on and the power cut on it, and a hart's reading of
 its promise (`Era`); the two harts' programs with their promises, from what the power-on hands
 out (`Harts`); the bytes an era has emitted as a monotone list, its shares, a snapshot after a
-pop and its guarantee (`Out`); and the facts of the machine's runs and item 5 on traces from an
-assumed premise (`Runs`). -/
+pop and its guarantee (`Out`); the facts of the machine's runs and item 5 on traces from an
+assumed premise (`Runs`); and item 4 and the toy's theorem (`Liveness`). -/

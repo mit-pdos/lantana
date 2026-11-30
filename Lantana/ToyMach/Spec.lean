@@ -6,6 +6,7 @@ module
 
 public import Lantana.ToyMach.Lang
 public import Lantana.Trace.StateAtom
+public import Lantana.Temporal.LeadsTo
 
 /-! # ToyMach: the trace properties
 
@@ -15,10 +16,14 @@ events so far are well formed (`EventsWellFormed`) when they are closed eras fol
 one open era, and the bytes of every era are a prefix of `1, 2` (`EraBytes`, inductive on events
 appended at the end; `eraBytes_iff` and `eventsWellFormed_iff` restate it as a concatenation of
 eras).  The bytes emitted since the last power event are `openBytes`: in the open era, the
-bytes it has emitted.  The properties: always, the events so far are well formed (`eventsWellFormed`); always,
-while the power is on, the primary does not hold the reservation (`resvSafe`).  That no thread
-is ever stuck (`noStuck`) is in `Lantana.ToyMach.SpecNoStuck`.  The runs start from the
-powered-off state (`initState`) with the power thread alone (`initPool`).
+bytes it has emitted.  The secondary of generation `g` has halted when its thread runs it at
+`halt` (`SecHalted`).  The properties: always, the events so far are well formed
+(`eventsWellFormed`); always, while the power is on, the primary does not hold the reservation
+(`resvSafe`); whenever the power is on in generation `g`, eventually the secondary of `g` has
+halted or the power is off (`secHaltsLive`).  That no thread is ever stuck (`noStuck`) is in
+`Lantana.ToyMach.SpecNoStuck`, and that every byte sent is emitted (`bytesLive`) in
+`Lantana.ToyMach.SpecBytes`.  The runs start from the powered-off state (`initState`) with the
+power thread alone (`initPool`).
 -/
 
 @[expose] public section
@@ -211,6 +216,16 @@ def eventsWellFormed : TrProp (EventCfg Expr State Event) :=
 /-- Always, while the power is on, the primary does not hold the reservation. -/
 def resvSafe : TrProp (EventCfg Expr State Event) :=
   □ₜ TrProp.state fun σ _ => σ.pow = true → σ.m.resv ≠ some .primary
+
+/-- The secondary of generation `g`, thread `3 * g + 2`, has halted. -/
+def SecHalted (g : Nat) (tp : ThreadPool Expr) : Prop :=
+  tp[3 * g + 2]? = some (Expr.hart g .secondary .halt)
+
+/-- Whenever the power is on in generation `g`, eventually the secondary of generation `g` has
+halted or the power is off; for every `g`. -/
+def secHaltsLive : TrProp (EventCfg Expr State Event) := fun τ =>
+  ∀ g, ((TrProp.state fun σ _ => σ.Live g) ⇝ₜ
+    (TrProp.state (fun _ tp => SecHalted g tp) ∨ₜ TrProp.state fun σ _ => σ.pow = false)) τ
 
 /-! ## The initial configuration -/
 

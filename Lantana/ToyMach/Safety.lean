@@ -37,7 +37,7 @@ the power is on: the power is off, or the generation is `g` and the reservation'
 theorem always_toySpec_external_subset_resvSafe :
     (□ₛ toySpec (GF := GF)).external ⊆ resvSafe := by
   refine TrProp.always_mono fun τ h (hp : τ.now.cfg.2.pow = true) => ?_
-  rcases h.2 with (h' : τ.now.cfg.2.pow = false) | ⟨g, (hg : τ.now.cfg.2.gen = g), hr⟩
+  rcases h.2 with (h' : τ.now.cfg.2.pow = false) | ⟨g, (hg : τ.now.cfg.2.gen = g), hr, -⟩
   · rw [hp] at h'
     cases h'
   · exact TrProp.always_elim τ hr ⟨hp, hg⟩

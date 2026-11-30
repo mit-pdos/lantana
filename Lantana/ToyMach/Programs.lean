@@ -4,15 +4,17 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ToyMach.Invariants
+public import Lantana.ToyMach.Harts
+public import Lantana.ToyMach.EraCut
 
 /-! # ToyMach: the programs
 
-The weakest preconditions of the toy's four threads, from the instruction rules and the base
-lemmas, with the invariants of `Lantana.ToyMach.Invariants`: the primary (`primaryProg_spec`),
-the secondary (`secondaryProg_spec`), the device (`dev_spec`) and the power thread
-(`power_spec`); and the start (`toy_start`), the premise of `toy_adequacy` for the global
-formula's reading, always.
+The device (`dev_spec`), from the instruction rules, with the invariants of
+`Lantana.ToyMach.Invariants`; the power thread (`power_spec`), on the power-on and the cut of the
+eras' crash registries (`wpPower_on_era`, `wpPower_cut_era`), which runs the two harts with their
+promises (`primary_spec`, `secondary_spec`, `Lantana.ToyMach.Harts`) and the device at the empty
+bill; and the start (`toy_start`), the premise of `toy_adequacy` for the global formula's
+reading, always.
 -/
 
 @[expose] public noncomputable section
@@ -60,131 +62,6 @@ section Threads
 
 variable [TemporalInterp Expr State Event GF]
 
-/-! ## The primary -/
-
-/-- **The primary** sends `1` and `2` through the era's invariant on what was sent, stores `1`
-with its half of the stores, and halts. -/
-theorem primaryProg_spec (g : Nat) (γs : EraNames) (γ : GName) :
-    sendInv g γs γ ⊢@{IProp GF} sentVar γ [] -∗ storesHalf γs [0] -∗
-      wpHart γs g .primary primaryProg := by
-  have hN := sendN_subset g
-  iintro #Hs Hp Hl
-  unfold primaryProg
-  iunfold sendInv at Hs
-  iapply wpHart_send_acc
-  iinv Hs with HS Hclose₁
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose
-  inext
-  iunfold sendContent at HS
-  icases HS with ⟨%q, %bs, %sent, Hq, Hb, Hsent, %⟨hsent, -⟩⟩
-  iexists q
-  iframe Hq
-  iintro - Hq
-  imod sentVar_update _ _ _ [1] $$ Hsent Hp with ⟨%h, Hsent, Hp⟩
-  subst h
-  imod Hclose
-  imod Hclose₁ $$ [Hq Hb Hsent] with -
-  · inext
-    iunfold sendContent
-    iexists q ++ [1], bs, [1]
-    iframe Hq Hb Hsent
-    ipureintro
-    refine ⟨?_, ⟨[2], rfl⟩⟩
-    rw [← List.append_assoc, hsent, List.nil_append]
-  imodintro
-  iapply wpHart_send_acc
-  iinv Hs with HS Hclose₁
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose
-  inext
-  iunfold sendContent at HS
-  icases HS with ⟨%q, %bs, %sent, Hq, Hb, Hsent, %⟨hsent, -⟩⟩
-  iexists q
-  iframe Hq
-  iintro - Hq
-  imod sentVar_update _ _ _ [1, 2] $$ Hsent Hp with ⟨%h, Hsent, Hp⟩
-  subst h
-  imod Hclose
-  imod Hclose₁ $$ [Hq Hb Hsent] with -
-  · inext
-    iunfold sendContent
-    iexists q ++ [2], bs, [1, 2]
-    iframe Hq Hb Hsent
-    ipureintro
-    refine ⟨?_, List.prefix_refl _⟩
-    rw [← List.append_assoc, hsent]
-    rfl
-  imodintro
-  iapply wpHart_store $$ Hl
-  inext
-  iintro - -
-  iapply wpHart_halt
-
-/-! ## The secondary -/
-
-/-- **The secondary** loops: it takes the reservation and frees it through the era's formula on
-the reservation, loads in between, and halts once it has read `1`. -/
-theorem secondaryProg_spec (g : Nat) (γs : EraNames) :
-    resvAlways g γs ⊢@{IProp GF} wpHart γs g .secondary secondaryProg := by
-  have hN := resvN_subset g
-  iintro #Hr
-  iunfold resvAlways at Hr
-  unfold secondaryProg
-  iloeb as IH
-  iapply wpHart_jump
-  inext
-  iintro -
-  simp only [code]
-  iapply wpHart_reserve_acc
-  iinv Hr with HR Hclose₁
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose
-  inext
-  iunfold resvContent at HR
-  icases HR with ⟨#Hn, %r, Hv, -⟩
-  iexists r
-  iframe Hv
-  iintro - Hv
-  imod Hclose
-  imod Hclose₁ $$ [Hv] with -
-  · inext
-    iunfold resvContent
-    iframe Hn
-    iexists _
-    iframe Hv
-    ipureintro
-    exact fun h => nomatch h
-  imodintro
-  iapply wpHart_load
-  inext
-  iintro %l %t %v %_ - -
-  iapply wpHart_release_acc
-  iinv Hr with HR Hclose₁
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose
-  inext
-  iunfold resvContent at HR
-  icases HR with ⟨#Hn, %r, Hv, -⟩
-  iexists r
-  iframe Hv
-  iintro - Hv
-  imod Hclose
-  imod Hclose₁ $$ [Hv] with -
-  · inext
-    iunfold resvContent
-    iframe Hn
-    iexists _
-    iframe Hv
-    ipureintro
-    exact fun h => nomatch h
-  imodintro
-  by_cases hv : v = 1
-  · rw [ite_eq_left hv]
-    iapply wpHart_halt
-  · rw [ite_eq_right hv]
-    iexact IH
-
 /-! ## The device -/
 
 /-- **The device** loops: at its pop arm it opens the era's invariant on what was sent and the
@@ -215,7 +92,7 @@ theorem dev_spec (g : Nat) (γs : EraNames) (γ : GName) :
   iexists q, bs, es
   iframe Hq Hb He
   iintro %⟨heras, hbs⟩ - Hq Hb He
-  icases Ho with (%ho | ⟨%bs', %γs', %ho, #Hr⟩)
+  icases Ho with (%ho | ⟨%bs', %γs', %γr', %ho, #Hr, #HR⟩)
   · cases (ho.of_eras_true heras).2
   obtain ⟨rfl, hbs'⟩ := ho.of_eras_true heras
   obtain rfl : bs' = bs := by
@@ -228,8 +105,8 @@ theorem dev_spec (g : Nat) (γs : EraNames) (γ : GName) :
     iexists es ++ popEvents q, g'
     iframe He
     iright
-    iexists bs' ++ q.take 1, γs'
-    iframe Hr
+    iexists bs' ++ q.take 1, γs', γr'
+    iframe Hr HR
     ipureintro
     exact ho.pop hsent hpre
   imod Hclose₁ $$ [Hq Hb Hsent] with -
@@ -249,16 +126,18 @@ end Threads
 
 /-- **The power thread** alternates power-on and cut.  The power-on opens the global formula
 before the step; after it, it allocates the era's ghost variable for what was sent, the era's
-invariant on it and the era's formula on the reservation, closes the global formula in the open
-case with that formula's record, and hands the three forked threads their resources.  The cut
-closes the global formula in the closed case. -/
+invariant on it, the era's formula on the reservation and its invariant on the flag, closes the
+global formula in the open case with the records of the era's formula and of its crash registry,
+and gives the two harts their weakest preconditions with their promises and the device its own
+at the empty bill.  The cut opens the global formula at a mask that keeps the registry's
+namespace, and closes it in the closed case. -/
 theorem power_spec (i : ThreadId) (g : Nat) :
     toyAlways ⊢@{IProp GF} powerVar g false -∗ wpPower i := by
   have hN := eventsN_subset
   iintro #Ht Hp
   iunfold toyAlways at Ht
   iloeb as IH generalizing %g
-  iapply wpPower_on $$ Hp
+  iapply wpPower_on_era i g primaryReserve secondaryReserve $$ Hp
   iintro %es %heras He
   iinv Ht with HT Hclose₁
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
@@ -270,7 +149,7 @@ theorem power_spec (i : ThreadId) (g : Nat) :
   imod eventsVar_update _ _ (es ++ [.powerOn]) $$ He He' with ⟨%h, He, He'⟩
   subst h
   ihave %ho : ⌜EraBytes es g none⌝ $$ [Ho]
-  · icases Ho with (%ho₁ | ⟨%bs, %γs', %ho₁, -⟩)
+  · icases Ho with (%ho₁ | ⟨%bs, %γs', %γr', %ho₁, -⟩)
     · obtain ⟨hg, -⟩ := ho₁.of_eras_false heras
       ipureintro
       rw [← hg]
@@ -278,7 +157,7 @@ theorem power_spec (i : ThreadId) (g : Nat) :
     · cases (ho₁.of_eras_false heras).2
   imodintro
   iframe He
-  iintro %γs #Hera #Hinv Hμ Hb Hp
+  iintro %γs %γr %k₁ %k₂ #Hera Hμ Hb Hp #R Hmem Hp₁ Hp₂ Hk₃
   rw [eraMirror_reset]
   icases Hμ with ⟨Hl, Hv, Hq⟩
   imod sentVar_alloc with ⟨%γ, Hsent, Hsent'⟩
@@ -309,6 +188,7 @@ theorem power_spec (i : ThreadId) (g : Nat) :
   ihave #Hr : resvAlways g γs $$ [Hr]
   · iunfold resvAlways
     iexact Hr
+  imod storeInv_alloc g γs γr k₁ primaryReserve (E := ∅) $$ Hl Hp₁ with ⟨#HI, Hq, Hpp⟩
   imod Hclose
   imod Hclose₁ $$ [He'] with -
   · inext
@@ -316,24 +196,24 @@ theorem power_spec (i : ThreadId) (g : Nat) :
     iexists es ++ [.powerOn], g
     iframe He'
     iright
-    iexists [], γs
-    iframe Hr
+    iexists [], γs, γr
+    iframe Hr R
     ipureintro
     exact .powerOn ho
   imodintro
-  isplitl [Hsent' Hl]
-  · iapply primaryProg_spec $$ Hs Hsent' Hl
-  isplitr
-  · iapply secondaryProg_spec $$ Hr
-  isplitr
-  · iapply dev_spec $$ Hs []
+  isplitl [Hsent' Hq Hpp]
+  · iapply primary_spec $$ R HI Hs Hsent' Hq Hpp
+  isplitl [Hp₂]
+  · iapply secondary_spec $$ R HI Hr Hp₂
+  isplitl [Hk₃]
+  · iapply wpDevAt_of_wpDev
+    iapply dev_spec $$ Hs []
     iunfold toyAlways
     iexact Ht
-  iapply wpPower_cut i g $$ Hinv Hp
+  iapply wpPower_cut_era i g γr (⊤ \ ↑eventsN) (eraRegN_subset_diff_eventsN g) $$ R Hmem Hp
   iintro %es₁ %heras₁ He₁
   iinv Ht with HT Hclose₁
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose
+  imodintro
   inext
   iintro -
   iunfold toyContent at HT
@@ -341,13 +221,12 @@ theorem power_spec (i : ThreadId) (g : Nat) :
   imod eventsVar_update _ _ (es₁ ++ [.powerOff]) $$ He₁ He₂ with ⟨%h, He₁, He₂⟩
   subst h
   ihave %⟨bs, ho₂⟩ : ⌜∃ bs, EraBytes es₁ g (some bs)⌝ $$ [Ho₂]
-  · icases Ho₂ with (%ho₁ | ⟨%bs, %γs', %ho₁, -⟩)
+  · icases Ho₂ with (%ho₁ | ⟨%bs, %γs', %γr', %ho₁, -⟩)
     · cases (ho₁.of_eras_true heras₁).2
     · obtain ⟨hg, -⟩ := ho₁.of_eras_true heras₁
       ipureintro
       rw [← hg]
       exact ⟨bs, ho₁⟩
-  imod Hclose
   imod Hclose₁ $$ [He₂] with -
   · inext
     iunfold toyContent
