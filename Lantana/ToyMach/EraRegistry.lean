@@ -383,9 +383,9 @@ theorem guar_queueVar_devPops {g m : Nat} {γs : EraNames} :
     ipureintro
     exact .inr (lt_gen_of_not_live h hl)
 
-/-! ## A hart's promise -/
+/-! ## A thread's promise -/
 
-/-- What a hart of era `g` at thread `j` holds of its promise `k` with tag `t` in the era's
+/-- What a thread of era `g` at thread id `j` holds of its promise `k` with tag `t` in the era's
 registry `γr`: the records of its children, `{k}`, of the promise and of the promise's
 children, none; the persistent part of the promise; its layer; and a reserve `μ` of its
 fuel. -/
