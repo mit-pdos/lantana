@@ -281,6 +281,34 @@ In `TemporalFormulaRules.lean`, a premise `⊑ₛ` built with `TrSpec.canon_le` 
 take the instances bound by `⊑ₛ` for its own instance arguments, and holes do not suffice under a
 `⊑ₛ` rule such as `TrSpec.always_mono` (`LantanaTest/Guarantee.lean` shows the issue).
 
+### 4.4 The share and the persistent part
+
+An until `untilIGuar N k q P Q G₁ G₂` is a share `Obl.assigned k q.half` of the obligation's
+assignment together with a persistent part, `untilIGuarPers N k P Q G₁ G₂`, which holds the
+obligation's invariant and the guarantees of the two formulas under a later.  The rules above
+are stated on the whole.  A library that keeps the share in one place and the persistent part
+in another, as the crash registry does (`docs/crash-registry.md`), uses the rules on the two
+pieces:
+
+| rule | what it does |
+|---|---|
+| `untilIGuar_split`, `untilIGuar_join` | take the until apart and put it together |
+| `untilIGuarPers_acc_assigned` | opens the invariant from the persistent part and any share, which rules out the discharged state: the invariant's half of the assignment and `P`, under one later |
+| `untilIGuarPers_acc` | reads `P`: the share is given back at once, `P` and the closing come under one later |
+| `untilIGuarPers_discharge_drop` | discharges `k` at once, with no credit, from the persistent part, the user's half and the children; `P` is dropped |
+| `untilIGuarPers_discharge` | discharges `k` in the shape of a step: `P` comes back under the later, and the discharge runs after it |
+| `untilIGuar_record_discharged_later` | writes the record of the right reading from a resource `R` that guarantees it under a later; `R` is given back |
+| `untilIGuarPers_acc_assigned_set_ndot` | opens the invariants of a set of untils with the namespaces `N₀.@k`; the left formulas are dropped |
+| `untilIGuarPers_discharge_forest_threads` | discharges a forest below threads in one model update with no credit, from one resource `X` that guarantees every right reading |
+
+The two discharges differ in what they can return.  The invariant holds `P` with half of the
+assignment, and the two come out under one later.  A discharge that completes at once needs
+the half now, so it takes it out of the later as a timeless resource and leaves `P` behind.  A
+discharge that returns `P` keeps both under the later until a step or a credit removes it.
+
+In every discharge the right formula is recorded from a resource `R` of the caller's choice
+with `▷ (R ⊨ₜ G₂)`, not from `Q` itself.  At a crash, `R` is the killer's fact.
+
 ## 5. The adequacy proof
 
 ### 5.1 The theorems

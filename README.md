@@ -96,7 +96,7 @@ which forks a thread that sets a flag and waits for the flag.
 | `Lantana/Algebra` | measures `Measure.rep`, ordered commutative monoids, the bank and bounded-credit cameras, `AuthMra` |
 | `Lantana/BaseLogic` | relational update `|==>r`, ordinal later credits `£ₒ α`, which are also Iris-Lean's `£ n` (instances of its credit classes), the fancy update, satisfiability, invariants and cancelable invariants (`CInvariants.lean`), ghost maps in any universe (`GhostMapP.lean`), lock levels (`LockLevel.lean`); the obligation model (`Model/`: `osat`, `owit`, `oforest`, the model history, `modelInterp`, the model update `mupd` as a least fixpoint, `mprog`/`mphys`, the user predicates) |
 | `Lantana/ProgramLogic` | languages with thread pools, configurations and thread steps with the events they emit, runs (`EventCfg`, `Trace.events`), the crashed threads a language declares (`Crash`), Lantana's language as a thread system (`ThreadSystem`) and fair scheduling of Lantana's threads (`Configuration.lean`), the history and the state interpretation, which receives the events so far, the temporal registry, the sealed obligation-forest interface (`OblForest.lean`) and its derived rules, `lWP` (a least fixpoint) with its rules and lifting lemmas |
-| `Lantana/Trace` | the atoms of trace properties, which read the state and the events so far (`StateAtom.lean`), step-indexed trace predicates, trace specifications `TrSpec`, guarantees `⊨ₜ` and their inference, the temporal formulas `alwaysI`/`untilI`/`finallyI`, the adequacy theorems |
+| `Lantana/Trace` | the atoms of trace properties, which read the state and the events so far (`StateAtom.lean`), step-indexed trace predicates, trace specifications `TrSpec`, guarantees `⊨ₜ` and their inference, the temporal formulas `alwaysI`/`untilI`/`finallyI`, the crash registry for threads that crash together (`CrashRegistry/`), the adequacy theorems |
 | `Lantana/HeapLang` | HeapLang with labels and `chooseNat` (forked from Iris-Lean's), its laws, temporal laws and tactics (`lwp_pure`, `lwp_step`, `lwp_pures`, `lwp_bind`) |
 | `Lantana/HeapLang/Examples` | HeapLang's case studies (below), a closed world `ExGF` for end-to-end theorems |
 | `Lantana/ToyMach` | a toy machine with a power thread, two harts and a device per era, whose threads crash together at a power cut and emit events: the language and its fairness assumptions, a state interpretation with a ledger of the threads' bills, five base lemmas, the rules for single instructions, and the safety half of its theorem (`toy_safety`); see `docs/toymach.md` |
@@ -150,6 +150,9 @@ All documents live in `docs/`:
 - [`docs/adequacy.md`](docs/adequacy.md): the registry and the temporal formulas, guarantees
   and records, the rules that discharge untils (one, a set, a forest), the structure of the
   adequacy proof, and the crash test.
+- [`docs/crash-registry.md`](docs/crash-registry.md): the crash registry, a library for threads
+  that one step crashes together: what a group fixes, the records, opening and starting a
+  registry, and its guarantee.
 - [`docs/activity.md`](docs/activity.md): overview of crashed threads: how a language declares
   them, the node of a thread in three pieces, and what a step that crashes a thread must do.
 - [`docs/fairness.md`](docs/fairness.md): declared fairness assumptions and fairness witnesses:

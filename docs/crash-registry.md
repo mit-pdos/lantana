@@ -1,0 +1,156 @@
+# The crash registry
+
+The crash registry is a library for threads that one step can crash together, such as the
+harts and devices of a machine at a power cut.  It keeps, in one place, what the crashing step
+needs to discharge every pending obligation of the group, and it gives each member thread the
+rules to make and discharge its own obligations through that place.  Its guarantee yields the
+response properties of the group in the form "whenever triggered, eventually the goal or the
+crash".  The library is `Lantana/Trace/CrashRegistry/`, with tests in
+`LantanaTest/CrashRegistry/`.
+
+Why a library.  A step that crashes a thread must hand in the thread's node, with no child
+left (`docs/activity.md`, §3).  So the crashing thread must discharge, in its own step, the
+obligations of the threads it kills, and for that it needs their nodes, their obligations'
+assignments and the invariants of their untils (`docs/adequacy.md`, §4.2).  The registry holds
+exactly these, in an "always" formula that every member can open.
+
+Terms used below.  A *group* is the set of threads that crash together.  A *member* is a
+thread of the group whose node the registry holds.  A *promise* is an obligation with an until
+"`P` until `Q`" made through the registry.  A *node* is a member thread or a promise; promises
+hang below nodes, as obligations do in the forest (`docs/model.md`, §2).  The *killer* is the
+thread whose step crashes the group.
+
+## 1. What a group fixes
+
+A group is described by a `Spec Expr State Event Tag`.  The type `Tag` names the kinds of
+promise the group's members make.
+
+| field | what it is |
+|---|---|
+| `N` | the namespace of the group: the registry's invariant is at `S.regN = N.@"reg"`, the invariant of promise `k` at `S.oblN.@k`, with `S.oblN = N.@"obl"` |
+| `left t`, `goal t` | the readings, as trace formulas, of the two sides of a promise with tag `t` |
+| `layer t` | the layer of a promise with tag `t` |
+| `link tags`, `linkSpec tags`, `guar_link` | a resource that ties the registered tags to the state, its reading, and the proof that the resource guarantees the reading |
+| `dead`, `deadSpec`, `guar_dead` | what is left once the group has crashed (persistent and timeless), its reading, and the guarantee |
+
+The formulas `P` and `Q` of a promise are chosen by the member that makes it and are hidden
+in the registry.  The tag fixes how both are read: the maker proves `P ⊨ₜ S.left t` and
+`Q ⊨ₜ S.goal t`.  The readings are what the group's response properties are stated with.
+
+The link is how a property of the form "whenever `T` holds, a promise is pending" enters the
+guarantee.  A typical link says: either a promise with tag `t` is registered, or a persistent
+fact holds that makes the trigger false.  The link at the current tags is handed out with the
+opened registry and is taken back, at the new tags, when the registry is closed.
+
+## 2. The records
+
+The registry tracks the forest below its members with ghost records.  Their owners are the
+members, and the killer for the last one.
+
+| record | says | held by |
+|---|---|---|
+| `own γ k t p` | promise `k` has tag `t` and parent `p` | the member that may discharge or move `k` |
+| `kids γ p K` | the children of node `p` are `K` | for a thread node, the member thread; for a promise, the member that may make promises below it or discharge it |
+| `promisePers S k t P Q` | the persistent part of the until of `k` (`docs/adequacy.md`, §4.4), with the formulas `P`, `Q` and the readings of `t` | the member that made `k`; it is persistent |
+| `members γ js` | half of the record of the members: the threads with a node are exactly those of `js` | whoever may change the membership or crash the group |
+
+The record `kids γ p K` is not the model's predicate `Par.kids p K`.  The registry holds the
+model's predicate, which cannot be split.  The record says what it is, and is the right to
+change it.
+
+The record of the members is exact, and the registry holds its other half.  Adding a member
+and ending one both take the outer half.  Its holder therefore knows which threads have a
+node, which the crash needs (§5).  A group with fixed members leaves the half with the killer.
+A group whose members come and go keeps it in an invariant of its own.
+
+The cameras are those of the class `CrashRegistryG GF Tag`.  The children's records use the
+model's camera of children maps.  The record of the members is over a type `Member` of its
+own, so that it cannot clash with a client's ghost variable over lists of numbers.
+
+## 3. What the registry holds, and opening it
+
+```lean
+def content (S) (γ) : IProp GF := iprop((∃ tags, live S γ tags ∗ S.link tags) ∨ S.dead)
+def registry (S) (γ) : IProp GF := alwaysIGuar S.regN (content S γ) (spec S)
+```
+
+While the group is live, `live S γ tags` holds, for the registered tags `tags`:
+
+- half of the record of the members, and the authorities of the records;
+- for each node, the model's children predicate, and for a member thread its running handle
+  `thActive j`;
+- for each registered promise, half of its assignment (the share of its until) and its layer;
+- the persistent parts of the untils of every promise ever registered.
+
+After the crash it holds `S.dead`.
+
+The registry opens without a later credit:
+
+```lean
+theorem registry_acc (hN : ↑S.regN ⊆ E) : registry S γ ⊢ |={E, E \ ↑S.regN}=>
+    ((∃ tags, opened S γ tags ∗ S.link tags) ∨ S.dead) ∗
+    (((∃ tags, opened S γ tags ∗ S.link tags) ∨ S.dead) ={E \ ↑S.regN, E}=∗ True)
+```
+
+`opened S γ tags` is `live S γ tags` with the persistent parts still under the later.
+Everything else is timeless and comes out.  The persistent parts are indexed by a monotone log
+of every promise ever registered, not by the current records, so that the later commutes with
+the existential over the registry's state (`later_exists_auth_own`,
+`Lantana/BaseLogic/LaterPersistent.lean`).  A member that needs the persistent part of its own
+promise holds it itself.
+
+A member that finds `S.dead` has learnt that its group has crashed.  What follows is the
+machine's business: in ToyMach its thread is dead for ever, and its proof ends by the rule for
+a dead thread.
+
+## 4. Starting a group
+
+```lean
+theorem alloc (js : List ThreadId) :
+    ([∗list] j ∈ js, thActive j ∗ thKids j ∅) ⊢ |==> ∃ γ, opened S γ ∅ ∗ members γ js ∗
+      [∗list] j ∈ js, kids γ (.thread j) ∅
+theorem register : opened S γ tags ⊢ S.link tags -∗ |={E}=>m registry S γ
+```
+
+`alloc` takes the nodes of the first members and hands out an opened registry without
+promises, the outer half of the record of the members, and each member's children's record.
+`register` stores it as an "always" formula.  The thread that starts the group makes the
+group's first promises between the two.  This order matters when the link says that a promise
+is pending: the link must hold at `register`, and nothing is registered right after `alloc`.
+
+A group that starts at a step gets its registry in the model update after the step
+(`lwp_lift_step_gen_si_late`, `docs/program-logic.md`, §3).
+
+## 5. The guarantee
+
+```lean
+def spec (S) : TrSpec Expr State Event GF :=
+  (TrSpec.exists fun tags : OblMap Tag => S.linkSpec tags ∧ₛ
+     TrSpec.forall fun k => TrSpec.forall fun t =>
+       ⌜get? tags k = some t⌝ₛ →ₛ (S.left t Uₛ S.goal t)) ∨ₛ S.deadSpec
+
+theorem guar_content : ⊢ content S γ ⊨ₜ spec S
+```
+
+At every position of the run, either the group is dead, or there are tags such that the link's
+reading holds and every registered promise's until holds with the readings of its tag.  With
+`guar_alwaysIGuar`, `registry S γ` guarantees `□ₛ spec S`.
+
+## 6. Two operations without bookkeeping
+
+- `layer_lookup` gives `Wit.layer k (S.layer t)` for a registered promise `k` with tag `t`.  A
+  thread that waits on another member's promise needs the layer for its obligation witness.
+- `kids_lend` lends the model's children predicate of a node to the holder of its record, and
+  takes it back unchanged.  A machine that keeps bills in its state interpretation uses it to
+  resynchronise a thread's bill with its children (`Th.carriers_resync`).
+
+## 7. The bookkeeping
+
+`Wf js R C l` relates the members `js`, the map `R` of the promises' records, the map `C` of
+the nodes' children's records and the log `l`: the children recorded below a node are
+registered promises whose recorded parent is that node, and conversely; a promise has a node
+exactly when it is registered; a thread has a node exactly when it is a member; every
+registered promise is in the log.  It gives the three side conditions of the forest rule
+`Obl.discharge_forest_threads` (`Wf.thread_kids_subset`, `Wf.obl_kids_subset`, `Wf.covered`),
+and each operation preserves it (`Wf.insert_promise`, `Wf.delete_promise`, `Wf.move`,
+`Wf.insert_thread`, `Wf.delete_thread`).  A client does not see `Wf`.
