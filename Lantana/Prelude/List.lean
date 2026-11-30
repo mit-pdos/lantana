@@ -45,6 +45,21 @@ theorem List.set_eq_of_getElem? {α : Type _} {l : List α} {i : Nat} {a : α}
   obtain ⟨hlt, heq⟩ := List.getElem?_eq_some_iff.mp h
   rw [← heq, List.set_getElem_self hlt]
 
+/-- A partial map injective where it is defined keeps a list without duplicates. -/
+theorem List.Nodup.filterMap {α β : Type _} {f : α → Option β}
+    (h : ∀ a a' b, f a = some b → f a' = some b → a = a') :
+    ∀ {l : List α}, l.Nodup → (l.filterMap f).Nodup
+  | [], _ => List.nodup_nil
+  | a :: l, hl => by
+    rw [List.nodup_cons] at hl
+    rw [List.filterMap_cons]
+    cases hfa : f a with
+    | none => exact List.Nodup.filterMap h hl.2
+    | some b =>
+      refine List.nodup_cons.2 ⟨fun hb => ?_, List.Nodup.filterMap h hl.2⟩
+      obtain ⟨a', ha', hfa'⟩ := List.mem_filterMap.1 hb
+      exact hl.1 (h a a' b hfa hfa' ▸ ha')
+
 /-- Inversion of `Option.Rel` (in its namespace, `none` and `some` are its constructors). -/
 theorem Option.Rel.inv {α β : Type _} {r : α → β → Prop} {o₁ : Option α} {o₂ : Option β}
     (h : Option.Rel r o₁ o₂) :

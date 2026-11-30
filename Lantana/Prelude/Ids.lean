@@ -51,6 +51,14 @@ open Iris.Std in
 theorem OblIds.insert_eq_singleton_union (K : OblIds) (k : OblId) : K.insert k = {k} ∪ K :=
   insert_eq_singleton_union_extTreeSet
 
+theorem OblIds.mem_insert {K : OblIds} {k x : OblId} : x ∈ K.insert k ↔ x = k ∨ x ∈ K := by
+  rw [Std.ExtTreeSet.mem_insert, Std.LawfulEqCmp.compare_eq_iff_eq]
+  exact or_congr_left eq_comm
+
+theorem OblIds.mem_erase {K : OblIds} {k x : OblId} : x ∈ K.erase k ↔ x ≠ k ∧ x ∈ K := by
+  simp only [Std.ExtTreeSet.mem_erase, ne_eq, Std.LawfulEqCmp.compare_eq_iff_eq]
+  exact and_congr_left fun _ => ⟨fun h e => h e.symm, fun h e => h e.symm⟩
+
 open Iris.Std in
 /-- `Std.ExtTreeSet.erase` as a set difference. -/
 theorem OblIds.erase_eq_diff (K : OblIds) (k : OblId) : K.erase k = K \ {k} :=
