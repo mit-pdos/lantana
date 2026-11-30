@@ -7,9 +7,10 @@ module
 public import Lantana
 
 /-! Tests for the crash of a crash registry: a group whose goals are guaranteed by a fact `X`,
-crashed by `crash_acc`, `crash` and `crash_nodes` in order; the two lemmas of a crashing step,
-`crash_open` and `crash_close`, composed against the tail of `lwp_lift_step_gen_si_late_owned`
-over an arbitrary `lWP`, with the dead case refuted by the killer's state; the response property
+crashed by `crash_acc`, `crash` and `crash_nodes` in order; `crash_open` composed with
+`crash_close`, and with `crash_close_si` for a machine whose state interpretation its own closing
+returns, against the tail of `lwp_lift_step_gen_si_late_owned` over an arbitrary `lWP`, with the
+dead case refuted by the killer's state; the response property
 of a group whose link and goal are state predicates, by `eventually_of_spec` in each group and
 `leadsTo_of_groups` across the groups; and the axioms of the main lemmas. -/
 
@@ -139,6 +140,40 @@ example (S : Spec Expr State Event (GF := GF) Bool) (γ : Names) (js : List Thre
   iintro HX - Hn
   iapply Hk $$ HX Hn
 
+/-- A crashing step whose machine has a closing of its own: before the step, the machine's
+update takes the mask from `E₁` to `E` and keeps its closing, then the registry is opened and the
+mask comes down to empty, the dead case refuted by the killer's state `K`; after the step's
+later, the whole tail of `lwp_lift_step_gen_si_late_owned`, where the state interpretation `P` is
+what the machine's closing returns. -/
+example (S : Spec Expr State Event (GF := GF) Bool) (γ : Names) (js : List ThreadId)
+    (K X P : IProp GF) (E E₁ : CoPset) (hN : ↑S.N ⊆ E) (hE₁ : ↑S.oblN ⊆ E₁)
+    (hK : K ∗ S.dead ⊢ False) (hX : ∀ t, ⊢ X ⊨ₜ S.goal t) (tc : Nat) (φ φ' : ThreadId → Prop)
+    (hφ : ∀ j, j < tc → φ j → j ∈ js) (s : Stuckness) (i : ThreadId) (e : Expr)
+    (Φ : Val → IProp GF) :
+    registry S γ ∗ members γ js ∗ K ∗
+      (|={E₁, E}=> |={E, E₁}=> P ∗
+        (X -∗ Th.nodes tc φ' -∗ |={E₁}=>m lWP e @ s; i; E₁ {{ Φ }})) ⊢
+      |={E₁, ∅}=> (X ∗ S.dead -∗ alc iprop(|={∅}=> P ∗
+        |={∅}=>m (Th.nodes tc φ ∗
+          (Th.nodes tc φ' -∗ |={∅, E₁}=>m lWP e @ s; i; E₁ {{ Φ }})))) := by
+  iintro ⟨#Hr, Hm, HK, Hpre⟩
+  imod Hpre with Hcl
+  imod crash_open hN $$ Hr Hm with (⟨#HD, -⟩ | ⟨%tags, -, Hc⟩)
+  · iexfalso
+    iapply hK
+    iframe HK HD
+  imodintro
+  iintro ⟨HX, #HD⟩
+  iapply alc_later.2
+  iapply alc_intro
+  inext
+  iapply crash_close_si hE₁ hX hφ $$ Hc HX HD
+  imod Hcl with ⟨HP, Hk⟩
+  imodintro
+  iframe HP
+  iintro HX - Hn
+  iapply Hk $$ HX Hn
+
 end Step
 
 /-! ## Axioms -/
@@ -167,6 +202,11 @@ end Step
 [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Lantana.CrashRegistry.crash_close
+
+/-- info: 'Lantana.CrashRegistry.crash_close_si' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Lantana.CrashRegistry.crash_close_si
 
 /-- info: 'Lantana.CrashRegistry.eventually_of_spec' depends on axioms:
 [propext, Classical.choice, Quot.sound] -/

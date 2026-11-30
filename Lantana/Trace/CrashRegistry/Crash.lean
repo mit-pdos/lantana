@@ -19,10 +19,13 @@ emptied nodes in as the nodes of the threads that the step crashes.
 On a step lifted with `lwp_lift_step_gen_si_late_owned`, two lemmas handle the masks.
 `crash_open` runs before the step: it opens the registry, takes what the crash needs, and brings
 the mask down to empty, keeping the two closings; it hands all of it out as `crashing`, under a
-later that the step's later removes. The dead case is left to the caller. `crash_close` runs in
-the step's tail at the empty mask: the mask goes up again, `crash` runs, the mask comes down for
-the hand-in of the nodes, and the registry is closed dead in the model update that brings the
-mask back to the caller's.
+later that the step's later removes. The dead case is left to the caller. In the step's tail at
+the empty mask, the mask goes up again, `crash` runs, the mask comes down for the hand-in of the
+nodes, and the registry is closed dead. A machine whose state interpretation after the step
+needs what its own closing returns applies `crash_close_si` to the whole tail, state
+interpretation included, and runs its closing there; a machine that builds its state
+interpretation without its closing applies `crash_close` to the tail's model update, after the
+state interpretation.
 -/
 
 @[expose] public noncomputable section
@@ -207,35 +210,58 @@ theorem crash_open (hN : ↑S.N ⊆ E) :
     iexact HD
 
 omit [CrashRegistryG GF Tag] in
-/-- In the tail of the crashing step, at the empty mask: with the killer's fact `X` and the dead
-state, the forest is discharged and the members' nodes are handed in as the nodes of the threads
-the step crashes; the continuation gets `X` back, the discharged promises and what the step
-gives after the hand-in, at the mask `E` with the registry closed dead. -/
-theorem crash_close {X W Q : IProp GF} {E' : CoPset} {tc : Nat} {φ : ThreadId → Prop}
-    (hN : ↑S.N ⊆ E) (hX : ∀ t, ⊢ X ⊨ₜ S.goal t) (hφ : ∀ j, j < tc → φ j → j ∈ js) :
+/-- The whole tail of a crashing step, at the empty mask: with the killer's fact `X` and the
+dead state, the registry is closed dead, the machine's closing runs from `E` to a mask `E₁` that
+holds the promises' namespaces and returns `P` (its state interpretation) with the continuation,
+the forest is discharged at `E₁`, the members' nodes are handed in, and the continuation gets `X`
+back, the discharged promises and what the step gives after the hand-in. -/
+theorem crash_close_si {X P W Q : IProp GF} {E₁ E' : CoPset} {tc : Nat} {φ : ThreadId → Prop}
+    (hE₁ : ↑S.oblN ⊆ E₁) (hX : ∀ t, ⊢ X ⊨ₜ S.goal t) (hφ : ∀ j, j < tc → φ j → j ∈ js) :
     crashing S E js tags ⊢ X -∗ S.dead -∗
-      (X -∗ ([∗map] k ↦ _t ∈ tags, Obl.discharged k) -∗ W -∗ |={E, E'}=>m Q) -∗
-      |={∅}=>m (Th.nodes tc φ ∗ (W -∗ |={∅, E'}=>m Q)) := by
+      (|={E, E₁}=> P ∗
+        (X -∗ ([∗map] k ↦ _t ∈ tags, Obl.discharged k) -∗ W -∗ |={E₁, E'}=>m Q)) -∗
+      |={∅}=> P ∗ |={∅}=>m (Th.nodes tc φ ∗ (W -∗ |={∅, E'}=>m Q)) := by
   unfold crashing
   iintro ⟨%R, %C, %l, %⟨hwf, htags⟩, Hth, HA, HB, Hcl₀, Hcl⟩ HX #HD Hk
   subst htags
   icases BigSepL.bigSepL_sep_eqv.1 $$ Hth with ⟨Ha, Hth⟩
-  iapply mupd_fupd_acc_gen (E₂ := E \ ↑S.regN) (E₃ := E \ ↑S.regN)
   imod Hcl₀ with -
-  imodintro
-  imod crash hwf (S.oblN_subset_diff hN) hX $$ Hth HA HB HX with ⟨HX, Hth, #HDs⟩
-  iapply Lantana.mupd_intro
+  imod Hcl $$ HD with -
+  imod Hk with ⟨HP, Hk⟩
   iapply fupd_mask_intro LawfulSet.empty_subset
   iintro Hcl₁
+  iframe HP
+  iapply mupd_fupd_acc_gen (E₂ := E₁) (E₃ := E₁)
+  imod Hcl₁ with -
+  imodintro
+  imod crash hwf hE₁ hX $$ Hth HA HB HX with ⟨HX, Hth, #HDs⟩
+  iapply Lantana.mupd_intro
+  iapply fupd_mask_intro LawfulSet.empty_subset
+  iintro Hcl₂
   isplitl [Ha Hth]
   · iapply crash_nodes hwf hφ
     iapply BigSepL.bigSepL_sep_eqv.2
     iframe Ha Hth
   iintro HW
-  imod Hcl₁ with -
-  imod Hcl $$ HD with -
+  imod Hcl₂ with -
   iapply Hk $$ HX [] HW
   iapply (bigSepM_tagsOf (R := R) (fun k => Obl.discharged (GF := GF) k)).1 $$ HDs
+
+omit [CrashRegistryG GF Tag] in
+/-- The model update of the tail of a crashing step, at the empty mask: with the killer's fact
+`X` and the dead state, the forest is discharged and the members' nodes are handed in; the
+continuation gets `X` back, the discharged promises and what the step gives after the hand-in,
+at the mask `E` with the registry closed dead. -/
+theorem crash_close {X W Q : IProp GF} {E' : CoPset} {tc : Nat} {φ : ThreadId → Prop}
+    (hN : ↑S.N ⊆ E) (hX : ∀ t, ⊢ X ⊨ₜ S.goal t) (hφ : ∀ j, j < tc → φ j → j ∈ js) :
+    crashing S E js tags ⊢ X -∗ S.dead -∗
+      (X -∗ ([∗map] k ↦ _t ∈ tags, Obl.discharged k) -∗ W -∗ |={E, E'}=>m Q) -∗
+      |={∅}=>m (Th.nodes tc φ ∗ (W -∗ |={∅, E'}=>m Q)) := by
+  iintro Hc HX HD Hk
+  imod crash_close_si (P := iprop(emp)) (nclose_subseteq' _ hN) hX hφ $$ Hc HX HD [Hk]
+    with ⟨-, H⟩
+  · iframe Hk
+  iexact H
 
 end Crash
 
