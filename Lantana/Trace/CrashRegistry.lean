@@ -6,3 +6,5 @@ module
 
 public import Lantana.Trace.CrashRegistry.Basic
 public import Lantana.Trace.CrashRegistry.Operations
+public import Lantana.Trace.CrashRegistry.Crash
+public import Lantana.Trace.CrashRegistry.Traces

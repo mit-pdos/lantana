@@ -54,6 +54,10 @@ theorem leadsTo_mono (h₁ : P' ⊆ P) (h₂ : Q ⊆ Q') : (P ⇝ₜ Q) ⊆ (P' 
 theorem leadsTo_of_always_imp : (□ₜ (P →ₜ Q)) ⊆ (P ⇝ₜ Q) :=
   always_mono (imp_mono (subset_refl _) eventually_intro)
 
+/-- Leads-to from an always whose formula, with the trigger, gives the goal then or later. -/
+theorem leadsTo_of_always (h : (R ∧ₜ P) ⊆ (◇ₜ Q)) : (□ₜ R) ⊆ (P ⇝ₜ Q) :=
+  always_mono fun τ hR hP => h τ ⟨hR, hP⟩
+
 /-- With `◇ₜ P`, `P ⇝ₜ Q` gives `◇ₜ Q`. -/
 theorem leadsTo_eventually : ((P ⇝ₜ Q) ∧ₜ (◇ₜ P)) ⊆ (◇ₜ Q) := by
   intro τ ⟨h, hP⟩
