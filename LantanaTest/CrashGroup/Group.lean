@@ -267,6 +267,7 @@ def memInv (γ : Names) : IProp GF :=
 instance memInv_timeless (γ : Names) : Timeless (memInv (GF := GF) γ) := by
   unfold memInv; infer_instance
 
+omit [ModelGS Empty GF] in
 /-- The membership invariant once the group has crashed. -/
 theorem memInv_dead (γ : Names) : deadRec ⊢@{IProp GF} memInv γ := by
   unfold memInv
