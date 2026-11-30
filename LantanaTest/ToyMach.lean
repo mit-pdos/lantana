@@ -17,4 +17,4 @@ secondary's and the device's loops, and the axioms of the base lemmas (`Rules`);
 properties and the closed world (`World`); the safety half of the toy's theorem and the axioms of
 its proofs (`Safety`); the rules at exact counts, those of the steps that attempt an assumption,
 and the secondary's wait on a fairness witness (`Fair`); the bills, the fuel that pays for them and
-the ledger's operations (`Bill`). -/
+the ledger's operations, as model updates (`Bill`). -/

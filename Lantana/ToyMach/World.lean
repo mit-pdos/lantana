@@ -221,15 +221,15 @@ theorem StateOk.init : StateOk initState [] initPool :=
 open Iris.Std in
 /-- The state interpretation at the initial configuration, from the power mirror's half, the
 generation, the events' half, no era names and no records of bills, with the power thread's empty
-bill and the counts of all assumptions; the ledger makes the power thread's record, keeps the
-counts of the threads not yet forked, and drops those of the power thread, which never grants an
-assumption. -/
+bill and the counts of all assumptions; the ledger makes the power thread's record and keeps both
+its halves, keeps the counts of the threads not yet forked, and drops those of the power thread,
+which never grants an assumption. -/
 theorem stateInterp_init :
     powerVar 0 false ∗ genAuth 0 ∗ eventsVar [] ∗ erasAuth [] ∗ billsAuth ∅ ∗ thCarriers 0 ∅ ∗
       Fair.counts (fun _ : Idx => some 0) ⊢@{IProp GF} |==> stateInterp initState [] initPool := by
   rw [stateInterp_eq]
   iintro ⟨Hp, Hg, He, Hn, Ha, HB, Hc⟩
-  imod billIs_alloc ∅ 0 ∅ (get?_empty 0) $$ Ha with ⟨Ha, Hb, -⟩
+  imod billIs_alloc ∅ 0 ∅ (get?_empty 0) $$ Ha with ⟨Ha, Hb, Hb'⟩
   imodintro
   isplitr
   · ipureintro
@@ -263,8 +263,8 @@ theorem stateInterp_init :
       rw [get?_insert_ne (show 0 ≠ j by omega), get?_empty]
     iapply BigSepL.bigSepL_singleton.mpr
     iexists ∅
-    iframe Hb
-    iapply ledgerEntry_empty $$ HB
+    rw [ledgerEntry_power]
+    iframe Hb HB Hb'
 
 end Start
 
