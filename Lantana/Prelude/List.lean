@@ -39,6 +39,12 @@ theorem List.getElem?_set_append {α : Type _} {l l' : List α} {i : Nat} {a b :
   rw [List.getElem?_append_left (by simpa using hlt)]
   simp [hlt]
 
+/-- Setting the `i`-th entry of a list to the one it holds leaves the list unchanged. -/
+theorem List.set_eq_of_getElem? {α : Type _} {l : List α} {i : Nat} {a : α}
+    (h : l[i]? = some a) : l.set i a = l := by
+  obtain ⟨hlt, heq⟩ := List.getElem?_eq_some_iff.mp h
+  rw [← heq, List.set_getElem_self hlt]
+
 /-- Inversion of `Option.Rel` (in its namespace, `none` and `some` are its constructors). -/
 theorem Option.Rel.inv {α β : Type _} {r : α → β → Prop} {o₁ : Option α} {o₂ : Option β}
     (h : Option.Rel r o₁ o₂) :

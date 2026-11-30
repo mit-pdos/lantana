@@ -85,8 +85,8 @@ instance instCrash : Crash Exp St Empty Unit where
 instance : Fairness.Assumptions Empty Exp St := ⟨nofun, nofun⟩
 
 /-- A step of the language. -/
-theorem primStep_iff {e e' : Exp} {σ σ' : St} {obs : List Empty} {efs : List Exp} :
-    PrimStep.primStep (e, σ) obs (e', σ', efs) ↔ Step e σ e' σ' ∧ efs = [] :=
+theorem primStep_iff {e e' : Exp} {σ σ' : St} {es : List Empty} {efs : List Exp} :
+    PrimStep.primStep (e, σ) es (e', σ', efs) ↔ Step e σ e' σ' ∧ efs = [] :=
   .rfl
 
 /-! ## The pool -/
@@ -101,7 +101,8 @@ def Shape (tp : ThreadPool Exp) : Prop :=
 /-! ## The closed world -/
 
 /-- The functor of saved trace predicates of the language. -/
-abbrev TrPredF : COFE.OFunctorPre := DiscreteFunOF fun _ : Trace (Cfg Exp St) => LaterOF IdOF
+abbrev TrPredF : COFE.OFunctorPre :=
+  DiscreteFunOF fun _ : Trace (EventCfg Exp St Empty) => LaterOF IdOF
 
 /-- The contractivity of the ghost variable's functor, as `GhostVarG` expects it. -/
 abbrev ghostVarFContractive : RFunctorContractive (GhostVarF (Bool × Bool)) :=
@@ -127,7 +128,7 @@ def CrashGF : BundledGFunctors.{0} := fun n =>
   | 12 => ⟨ULiftOF.{4} (constOFP (MonoList (DiscreteO MEvent)))⟩
   | 13 => ⟨ULiftOF (constOF (MonoList (DiscreteO (Nat × RegEntry))))⟩
   | 14 => ⟨DFracAgree.DFracAgreeRF TrPredF⟩
-  | 15 => ⟨ULiftOF (constOF (MonoList (DiscreteO (HistEntry Exp St))))⟩
+  | 15 => ⟨ULiftOF (constOF (MonoList (DiscreteO (HistEntry Exp St Empty))))⟩
   | 16 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO OblIds)) ThreadMap))⟩
   | 17 => { F := ULiftOF (GhostVarF (Bool × Bool))
             contractive := @ULiftOF.instRFunctorContractive _ ghostVarFContractive }
@@ -177,14 +178,14 @@ instance : OFairGpreS Empty CrashGF where
 
 instance : ModelGpreS Empty CrashGF where
 
-instance : RegGpreS Exp St CrashGF where
+instance : RegGpreS Exp St Empty CrashGF where
   listG := ⟨ElemG.ofEqLift 13 (by unfold CrashGF; rfl)⟩
   predG := { elemG := ElemG.ofEq 14 (by unfold CrashGF; rfl) }
 
-instance : MonoListG CrashGF (HistEntry Exp St) :=
+instance : MonoListG CrashGF (HistEntry Exp St Empty) :=
   ⟨ElemG.ofEqLift 15 (by unfold CrashGF; rfl)⟩
 
-instance : TemporalGpreS Empty Exp St CrashGF where
+instance : TemporalGpreS Empty Exp St Empty CrashGF where
 
 instance : GhostVarG CrashGF (Bool × Bool) where
   elemG := @ElemG.ofEqLift _ (GhostVarF (Bool × Bool)) ghostVarFContractive _ 17
@@ -194,7 +195,7 @@ instance : GhostVarG CrashGF (Bool × Bool) where
 
 /-- The ghost state of the language: the temporal layer and the name of the ghost variable that
 holds the state and whether the worker has finished. -/
-class CrashGS (GF : BundledGFunctors) extends TemporalGS Exp St GF where
+class CrashGS (GF : BundledGFunctors) extends TemporalGS Exp St Empty GF where
   [varG : GhostVarG GF (Bool × Bool)]
   /-- The name of the ghost variable. -/
   varName : GName
@@ -211,7 +212,8 @@ abbrev stVar (q : Qp) (b f : Bool) : IProp GF := CrashGS.varName GF ↪VAR{.own 
 def crashInterp (σ : St) (tp : ThreadPool Exp) : IProp GF :=
   iprop(⌜Shape tp⌝ ∗ stVar (Qp.half 1) σ (fin tp))
 
-instance instStateInterp : StateInterp Exp St GF := ⟨crashInterp⟩
+/-- The language emits no event: the state interpretation ignores the events so far. -/
+instance instStateInterp : StateInterp Exp St Empty GF := ⟨fun σ _ tp => crashInterp σ tp⟩
 
 /-- The program logic of the language: forked threads have the postcondition `True`. -/
 instance instLantanaGS : LantanaGS Exp St Empty Unit GF where
@@ -219,8 +221,8 @@ instance instLantanaGS : LantanaGS Exp St Empty Unit GF where
   toStateInterp := instStateInterp
   forkPost _ _ := iprop(True)
 
-theorem stateInterp_eq (σ : St) (tp : ThreadPool Exp) :
-    stateInterp (GF := GF) σ tp = iprop(⌜Shape tp⌝ ∗ stVar (Qp.half 1) σ (fin tp)) :=
+theorem stateInterp_eq (σ : St) (es : List Empty) (tp : ThreadPool Exp) :
+    stateInterp (GF := GF) σ es tp = iprop(⌜Shape tp⌝ ∗ stVar (Qp.half 1) σ (fin tp)) :=
   rfl
 
 /-- The worker has finished or is crashed: a fraction of the ghost variable that says so. -/
@@ -230,7 +232,7 @@ def doneOrCrashed : IProp GF :=
 /-- `doneOrCrashed` reads the state: it is `false`, or the worker has finished. -/
 instance stateFact_doneOrCrashed :
     StateFact (doneOrCrashed (GF := GF)) (fun σ tp => σ = false ∨ fin tp = true) where
-  state_fact σ tp := by
+  state_fact σ _ tp := by
     rw [stateInterp_eq]
     unfold doneOrCrashed
     iintro ⟨⟨-, H₁⟩, %q, %b, %f, H₂, %h⟩
@@ -244,7 +246,7 @@ end
 
 /-! ## Checks -/
 
-example : TemporalGpreS Empty Exp St CrashGF := inferInstance
+example : TemporalGpreS Empty Exp St Empty CrashGF := inferInstance
 
 example (e : Exp) (σ : St) : Crash.crashed e σ → toVal e = none :=
   Crash.crashed_not_val

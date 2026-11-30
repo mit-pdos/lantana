@@ -135,12 +135,12 @@ variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Exp} {Φ : Unit →
 /-- `lwp_lift_step_gen_si` for this language, which has no context, no fork, no witness and no
 declared fairness assumption. -/
 theorem lwp_step (he : toVal e₁ = none) :
-    (∀ (σ₁ : St) (tp : ThreadPool Exp), ⌜tp[i]? = some e₁⌝ →
-      stateInterp σ₁ tp ={E,∅}=∗
+    (∀ (σ₁ : St) (es : List Empty) (tp : ThreadPool Exp), ⌜tp[i]? = some e₁⌝ →
+      stateInterp σ₁ es tp ={E,∅}=∗
         ⌜s.MaybeReducible (e₁, σ₁)⌝ ∗
         ∃ G G', thCarriers i G ∗ (Obl.fuels G 1 ∗ ⌜G' = G⌝ ∨ ⌜Cfg.Crashed (tp, σ₁) i ∧ G' = ∅⌝) ∗
         ∀ (e₂ : Exp) (σ₂ : St), ⌜Step e₁ σ₁ e₂ σ₂⌝ ={∅}=∗
-          stateInterp σ₂ (tp.set i e₂) ∗
+          stateInterp σ₂ es (tp.set i e₂) ∗
           (thCarriers i G' -∗ alc (|={∅}=>m
             Th.nodes tp.length (fun j =>
               ¬Cfg.Crashed (tp, σ₁) j ∧ Cfg.Crashed (tp.set i e₂, σ₂) j) ∗
@@ -150,8 +150,8 @@ theorem lwp_step (he : toVal e₁ = none) :
       ⊢ lWP e₁ @ s; i; E {{ Φ }} := by
   iintro H
   iapply lwp_lift_step_gen_si he
-  iintro %K %σ₁ %tp %_ %hi Hs
-  imod H $$ %σ₁ %tp %hi Hs with ⟨%hred, %G, %G', HG, HF, H⟩
+  iintro %K %σ₁ %es %tp %_ %hi Hs
+  imod H $$ %σ₁ %es %tp %hi Hs with ⟨%hred, %G, %G', HG, HF, H⟩
   imod Fair.counts_none (GF := GF) (Idx := Empty) with Hc
   imodintro
   isplitr
@@ -167,8 +167,12 @@ theorem lwp_step (he : toVal e₁ = none) :
     iempintro
   isplitr
   · iapply Fair.witnesses_empty
-  iintro %obs %e₂ %σ₂ %efs %hstep
+  iintro %es' %e₂ %σ₂ %efs %hstep
   obtain ⟨hst, rfl⟩ := primStep_iff.mp hstep
+  obtain rfl : es' = [] := by
+    cases es' with
+    | nil => rfl
+    | cons x _ => exact x.elim
   imod H $$ %e₂ %σ₂ %hst with ⟨Hs, H⟩
   imodintro
   simp only [fill_eq, List.append_nil, List.length_nil, Nat.add_zero]

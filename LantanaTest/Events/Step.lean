@@ -25,11 +25,6 @@ open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
 
 theorem fill_eq (K : Unit) (e : Exp) : EvContext.fill K e = e := rfl
 
-theorem set_self {tp : ThreadPool Exp} {i : ThreadId} {e : Exp} (hi : tp[i]? = some e) :
-    tp.set i e = tp := by
-  obtain ⟨hlt, heq⟩ := List.getElem?_eq_some_iff.mp hi
-  rw [← heq, List.set_getElem_self hlt]
-
 /-! ## The step rule -/
 
 section Lifting
@@ -73,7 +68,7 @@ theorem lwp_step :
   · ipureintro
     exact nofun
   iintro HG - -
-  simp only [fill_eq, List.append_nil, set_self hi]
+  simp only [fill_eq, List.append_nil, List.set_eq_of_getElem? hi]
   ispecialize H $$ HG
   iapply alc_wand $$ [] H
   iintro H
