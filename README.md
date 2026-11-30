@@ -154,6 +154,9 @@ All documents live in `docs/`:
 - [`docs/fairness.md`](docs/fairness.md): declared fairness assumptions and fairness witnesses:
   the counts of the grants, the witnesses and their credits, what a step must say, adequacy
   under the assumptions, and the limits.
+- [`docs/toymach.md`](docs/toymach.md): the toy machine: a power thread, harts and a device
+  whose threads crash together at a power cut; its fairness assumptions, its state
+  interpretation, its base lemmas and the rules for single instructions.
 - [`docs/performance.md`](docs/performance.md): where the build time goes, by layer, module and
   declaration, and how to measure it (`scripts/profile.py`).
 - [`docs/iris-lean-proposal.md`](docs/iris-lean-proposal.md): changes to Iris-Lean that would
