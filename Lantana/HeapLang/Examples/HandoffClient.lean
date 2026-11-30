@@ -380,14 +380,14 @@ variable {GF : BundledGFunctors}
 
 /-- The main thread `i` returns `1`, and a flag gets created that is `0` until it is `1`, and
 then `1`; in particular, the receiver thread runs the task `set x`. -/
-def rMain (i : ThreadId) : TrProp (Cfg Exp State) :=
+def rMain (i : ThreadId) : TrProp (EventCfg Exp State Empty) :=
   ◇ₜ TrProp.state (ThreadExprSat i [] (.val v1)) ∧ₜ ◇ₜ (∃ₜ x : Loc, isFlagTr x)
 
 /-- Moreover, a handoff cell gets created that from then on always holds `NONE` or a task. -/
-def rHandoff : TrProp (Cfg Exp State) := ◇ₜ (∃ₜ b : Loc, handoffTr b)
+def rHandoff : TrProp (EventCfg Exp State Empty) := ◇ₜ (∃ₜ b : Loc, handoffTr b)
 
 /-- What the commitments guarantee. -/
-def gMain (i : ThreadId) : TrSpec Exp State GF :=
+def gMain (i : ThreadId) : TrSpec Exp State Empty GF :=
   ◇ₛ TrSpec.state (ThreadExprSat i [] (.val v1)) ∧ₛ
     ◇ₛ ((∃ₛ x : Loc, flagTrSpec x) ∧ₛ (∃ₛ b : Loc, □ₛ handoffInvTrSpec b)) ∧ₛ TrSpec.true
 
@@ -421,11 +421,12 @@ abbrev σ0 : State := ⟨∅⟩
 /-- In every fair behavior from the initial configuration, the main thread returns `1`, a flag
 gets created that is `0` until it is `1` and then `1`, and a handoff cell gets created that
 from then on always holds `NONE` or a task. -/
-theorem adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
-    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
+theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     rMain 0 τ ∧ rHandoff τ := by
   refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 (gMain 0) (rMain 0 ∧ₜ rHandoff)
-    (gMain_external_subset 0) τ hbeh hfair (Fairness.Assumptions.hold_empty τ) hpos hinit ?_
+    (gMain_external_subset 0) τ hbeh hfair
+    (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
   intro _ _
   refine ⟨2, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
@@ -453,11 +454,11 @@ theorem adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
 
 /-- Safety: in every fair behavior from the initial configuration, no thread is ever
 stuck, and once the main thread has returned, its value is `1`. -/
-theorem safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
-    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
+theorem safety_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     safetyIris 0 (fun _ v => v = v1) τ := by
   refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 0 _ τ hbeh hfair
-    (Fairness.Assumptions.hold_empty τ) hpos hinit (by decide) ?_
+    (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit (by decide) ?_
   intro _ _
   refine ⟨2, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
@@ -481,8 +482,8 @@ theorem safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
   iexact Hwp
 
 /-- Liveness and safety together, over the same fair behaviors. -/
-theorem liveness_safety (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
-    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
+theorem liveness_safety (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     (rMain 0 τ ∧ rHandoff τ) ∧ safetyIris 0 (fun _ v => v = v1) τ :=
   ⟨adequacy τ hbeh hfair hpos hinit,
     safety_adequacy τ hbeh hfair hpos hinit⟩

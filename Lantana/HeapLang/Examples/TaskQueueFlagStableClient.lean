@@ -436,11 +436,11 @@ variable {GF : BundledGFunctors}
 
 /-- The main thread `i` returns `1`, and a flag gets created that is `0` until it is `1` and
 then stays `1`; in particular, the task chain run by the worker sets it. -/
-def rMain (i : ThreadId) : TrProp (Cfg Exp State) :=
+def rMain (i : ThreadId) : TrProp (EventCfg Exp State Empty) :=
   ◇ₜ TrProp.state (ThreadExprSat i [] (.val v1)) ∧ₜ ◇ₜ (∃ₜ x : Loc, isFlagTr x)
 
 /-- What the commitments guarantee. -/
-def gMain (i : ThreadId) : TrSpec Exp State GF :=
+def gMain (i : ThreadId) : TrSpec Exp State Empty GF :=
   ◇ₛ TrSpec.state (ThreadExprSat i [] (.val v1)) ∧ₛ
     ◇ₛ ((∃ₛ x : Loc, flagTrSpec x) ∧ₛ (∃ₛ ql : Val, taskQueueTrSpec ql)) ∧ₛ TrSpec.true
 
@@ -477,7 +477,7 @@ section Adequacy
 
 /-- The initial resources and the `lWP` of the main thread, in the closed world (the common
 part of the adequacy proofs). -/
-theorem taskQueueClient_init {Idx : Type} [ModelGS Idx ExGF] [TemporalGS Exp State ExGF]
+theorem taskQueueClient_init {Idx : Type} [ModelGS Idx ExGF] [TemporalGS Exp State Empty ExGF]
     [FairChoices Idx] (hs : HeapStateGS ExGF)
     (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ 0) :
     letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
@@ -505,11 +505,12 @@ theorem taskQueueClient_init {Idx : Type} [ModelGS Idx ExGF] [TemporalGS Exp Sta
 /-- In every fair behavior from the initial configuration, the main thread returns `1`, a flag
 gets created that is `0` until it is `1` and then `1`, and a task queue gets created whose lock
 makes release progress. -/
-theorem taskQueueClient_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
-    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
+theorem taskQueueClient_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     rMain 0 τ ∧ rQueue τ := by
   refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 (gMain 0) (rMain 0 ∧ₜ rQueue)
-    (gMain_external_subset 0) τ hbeh hfair (Fairness.Assumptions.hold_empty τ) hpos hinit ?_
+    (gMain_external_subset 0) τ hbeh hfair
+    (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
   intro _ _
   refine ⟨2, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
@@ -529,11 +530,11 @@ theorem taskQueueClient_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior
 
 /-- Safety: in every fair behavior from the initial configuration, no thread is ever
 stuck, and once the main thread has returned, its value is `1`. -/
-theorem taskQueueClient_safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
-    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
+theorem taskQueueClient_safety_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     safetyIris 0 (fun _ v => v = v1) τ := by
   refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 0 _ τ hbeh hfair
-    (Fairness.Assumptions.hold_empty τ) hpos hinit (by decide) ?_
+    (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit (by decide) ?_
   intro _ _
   refine ⟨2, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
@@ -551,16 +552,16 @@ theorem taskQueueClient_safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isB
   iapply Hwp $$ HP
 
 /-- Liveness and safety together, over the same fair behaviors. -/
-theorem taskQueueClient_liveness_safety (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
-    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
+theorem taskQueueClient_liveness_safety (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     (rMain 0 τ ∧ rQueue τ) ∧ safetyIris 0 (fun _ v => v = v1) τ :=
   ⟨taskQueueClient_adequacy τ hbeh hfair hpos hinit,
     taskQueueClient_safety_adequacy τ hbeh hfair hpos hinit⟩
 
 /-- The stronger flag property, which the guarantee of `Flag` does not give: once the flag is
 `1`, it stays `1`. -/
-theorem taskQueueClient_flag_stays (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
-    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
+theorem taskQueueClient_flag_stays (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     (◇ₜ (∃ₜ x : Loc, FlagStable.flagStaysTr x)) τ := by
   obtain ⟨m, hm, ⟨x, hx⟩, hbef⟩ := (taskQueueClient_adequacy τ hbeh hfair hpos hinit).1.2
   exact ⟨m, hm, ⟨x, FlagStable.isFlagTr_stays x _ hx⟩, hbef⟩

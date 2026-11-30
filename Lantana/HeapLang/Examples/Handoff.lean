@@ -168,7 +168,7 @@ instance isHandoff_persistent (b : Loc) (γ : HandoffName) (ℓ : Layer) :
 
 /-- What the handoff exports: the cell always holds `NONE` or a task `SOME (f, a)`; the task's
 resources and the obligations have no trace content. -/
-def handoffInvTrSpec (b : Loc) : TrSpec Exp State GF :=
+def handoffInvTrSpec (b : Loc) : TrSpec Exp State Empty GF :=
   (TrSpec.state (PointsToSat b (.own (1 : Qp).half) vNone) ∧ₛ TrSpec.true) ∨ₛ
     (∃ₛ (f : Val) (a : Val), TrSpec.state (PointsToSat b (.own 1) (vSome f a)) ∧ₛ
       TrSpec.true) ∨ₛ
@@ -489,7 +489,7 @@ section Traces
 variable {GF : BundledGFunctors}
 
 /-- The cell `b` holds `v` in the current state of the trace (any fraction). -/
-def trCell (b : Loc) (v : Val) : TrProp (Cfg Exp State) :=
+def trCell (b : Loc) (v : Val) : TrProp (EventCfg Exp State Empty) :=
   ∃ₜ dq : DFrac, TrProp.state (PointsToSat b dq v)
 
 theorem trCell_intro (b : Loc) (dq : DFrac) (v : Val) :
@@ -497,7 +497,7 @@ theorem trCell_intro (b : Loc) (dq : DFrac) (v : Val) :
   fun _ h => ⟨dq, h⟩
 
 /-- At all times the cell is empty or holds a task. -/
-def handoffTr (b : Loc) : TrProp (Cfg Exp State) :=
+def handoffTr (b : Loc) : TrProp (EventCfg Exp State Empty) :=
   □ₜ (trCell b vNone ∨ₜ ∃ₜ (f : Val) (a : Val), trCell b (vSome f a))
 
 theorem handoffInvTrSpec_ext (b : Loc) :

@@ -255,12 +255,12 @@ section Guarantee
 variable {GF : BundledGFunctors}
 
 /-- The main thread `i` returns `42`, and a ticket lock gets created that is starvation free. -/
-def clientSpec (i : ThreadId) : TrProp (Cfg Exp State) :=
+def clientSpec (i : ThreadId) : TrProp (EventCfg Exp State Empty) :=
   ◇ₜ TrProp.state (ThreadExprSat i [] (.val v42)) ∧ₜ
     ◇ₜ (∃ₜ (next : Loc) (curr : Loc), starvationFree next curr)
 
 /-- What the commitments guarantee. -/
-def gMain (i : ThreadId) : TrSpec Exp State GF :=
+def gMain (i : ThreadId) : TrSpec Exp State Empty GF :=
   ◇ₛ TrSpec.state (ThreadExprSat i [] (.val v42)) ∧ₛ ◇ₛ (∃ₛ tl : Val, fairLockTrSpec tl) ∧ₛ
     TrSpec.true
 
@@ -302,11 +302,12 @@ abbrev σ0 : State := ⟨∅⟩
 
 /-- In every fair behavior from the initial configuration, the main thread returns `42`, and a
 ticket lock gets created that is starvation free. -/
-theorem ticketLockClient_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
-    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
+theorem ticketLockClient_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     clientSpec 0 τ := by
   refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 (gMain 0) (clientSpec 0)
-    (gMain_external_subset 0) τ hbeh hfair (Fairness.Assumptions.hold_empty τ) hpos hinit ?_
+    (gMain_external_subset 0) τ hbeh hfair
+    (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
   intro _ _
   refine ⟨2, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
@@ -334,11 +335,12 @@ theorem ticketLockClient_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavio
 
 /-- Safety: in every fair behavior from the initial configuration, no thread is ever
 stuck, and once the main thread has returned, its value is `42`. -/
-theorem ticketLockClient_safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
-    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
+theorem ticketLockClient_safety_adequacy (τ : Trace (EventCfg Exp State Empty))
+    (hbeh : isBehavior τ) (hfair : fairScheduling τ) (hpos : τ.pos = 0)
+    (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     safetyIris 0 (fun _ w => w = v42) τ := by
   refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 0 _ τ hbeh hfair
-    (Fairness.Assumptions.hold_empty τ) hpos hinit (by decide) ?_
+    (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit (by decide) ?_
   intro _ _
   refine ⟨2, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
@@ -363,8 +365,9 @@ theorem ticketLockClient_safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : is
 
 /-- Liveness and safety together, over the same fair behaviors: the main thread returns `42`,
 a starvation-free lock gets created, and no thread is ever stuck. -/
-theorem ticketLockClient_liveness_safety (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
-    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
+theorem ticketLockClient_liveness_safety (τ : Trace (EventCfg Exp State Empty))
+    (hbeh : isBehavior τ) (hfair : fairScheduling τ) (hpos : τ.pos = 0)
+    (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     clientSpec 0 τ ∧ safetyIris 0 (fun _ w => w = v42) τ :=
   ⟨ticketLockClient_adequacy τ hbeh hfair hpos hinit,
     ticketLockClient_safety_adequacy τ hbeh hfair hpos hinit⟩

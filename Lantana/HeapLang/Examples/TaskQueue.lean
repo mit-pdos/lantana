@@ -489,7 +489,7 @@ ghost resources. That every task runs is expressed by obligations. -/
 section Guarantee
 variable {GF : BundledGFunctors}
 
-def taskQueueTrSpec (ql : Val) : TrSpec Exp State GF := queueTrSpec ql
+def taskQueueTrSpec (ql : Val) : TrSpec Exp State Empty GF := queueTrSpec ql
 
 variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF] [QueueG GF]
   [FairChoices Idx]
@@ -508,7 +508,7 @@ end Guarantee
 /-! ## Progress of the task queue's lock, at the level of traces -/
 
 /-- Every `putTask` or `runTask` that takes the queue's lock eventually releases it. -/
-theorem release_progress {GF : BundledGFunctors} (ql : Val) (τ : Trace (Cfg Exp State))
+theorem release_progress {GF : BundledGFunctors} (ql : Val) (τ : Trace (EventCfg Exp State Empty))
     (h : (taskQueueTrSpec (GF := GF) ql).external τ) :
     ∃ lhptr ltptr next curr : Loc,
       ql = vQueue lhptr ltptr (vLock next curr) ∧ releaseProgress next curr τ :=

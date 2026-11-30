@@ -86,15 +86,15 @@ end Fairness.Assumptions
 
 section NeverGranted
 
-variable {Expr State Obs Val Ectx : Type} [Language Expr State Obs Val] [EvContext Expr Ectx]
+variable {Expr State Event Val Ectx : Type} [Language Expr State Event Val] [EvContext Expr Ectx]
 variable {Idx : Type} [Fairness.Assumptions Idx Expr State]
 
 /-- No step of thread `i` from `e₁`, in any evaluation context and any pool, is a granted
 attempt of a declared assumption. -/
 def NeverGranted (i : ThreadId) (e₁ : Expr) : Prop :=
-  ∀ (K : Ectx) (tp : ThreadPool Expr) (σ₁ : State) (obs : List Obs) (e₂ : Expr) (σ₂ : State)
+  ∀ (K : Ectx) (tp : ThreadPool Expr) (σ₁ : State) (es : List Event) (e₂ : Expr) (σ₂ : State)
     (efs : List Expr), Language.Context (fill (Expr := Expr) K) → tp[i]? = some (fill K e₁) →
-    primStep (e₁, σ₁) obs (e₂, σ₂, efs) →
+    primStep (e₁, σ₁) es (e₂, σ₂, efs) →
     Fairness.Assumptions.Ungranted (Idx := Idx) (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂)
 
 /-- With no declared assumption, no step is a granted attempt. -/

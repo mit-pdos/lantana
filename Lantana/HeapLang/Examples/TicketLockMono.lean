@@ -112,7 +112,7 @@ def monoInv (γm : GName) (next : Loc) : IProp GF :=
     (next ↦{.own (1 : Qp).half} some (vz w) ∨ next ↦{.own (1 : Qp).half} (none : Option Val)))
 
 /-- `next ≥ v`, or `next` has been freed. -/
-def nextGeTrSpec (next : Loc) (v : Int) : TrSpec Exp State GF :=
+def nextGeTrSpec (next : Loc) (v : Int) : TrSpec Exp State Empty GF :=
   (∃ₛ w : Int, ⌜v ≤ w⌝ₛ ∧ₛ ptsSpec next 1 (vz w)) ∨ₛ freedTrSpec next
 
 /-- The registration of the mono cell for the value `v`. -/
@@ -1324,22 +1324,22 @@ variable {GF : BundledGFunctors}
 
 /-- The guarantee of the alive branch of the lock invariant: that of `TicketLock`, with the mono
 cell's registration for `n`. -/
-def lockInvAliveTrSpec (next curr : Loc) : TrSpec Exp State GF :=
+def lockInvAliveTrSpec (next curr : Loc) : TrSpec Exp State Empty GF :=
   ∃ₛ (n : Int) (c : Int), ptsSpec next (1 : Qp).half (vz n) ∧ₛ □ₛ nextGeTrSpec next n ∧ₛ
     ptsSpec curr q14 (vz c) ∧ₛ ⌜0 ≤ c ∧ c ≤ n⌝ₛ ∧ₛ TicketLock.holderTrSpec curr c n
 
 /-- The guarantee of the lock invariant: its left disjunct (a deleted lock) is ghost state. -/
-def lockInvTrSpec (next curr : Loc) : TrSpec Exp State GF :=
+def lockInvTrSpec (next curr : Loc) : TrSpec Exp State Empty GF :=
   TrSpec.true ∨ₛ lockInvAliveTrSpec next curr
 
 /-- The guarantee of `isFairLock`, vacuous on traces since the lock can be deleted; see
 `guar_isFairLockAlive`. -/
-def fairLockTrSpec (tl : Val) : TrSpec Exp State GF :=
+def fairLockTrSpec (tl : Val) : TrSpec Exp State Empty GF :=
   ∃ₛ (next : Loc) (curr : Loc), ⌜tl = vLock next curr⌝ₛ ∧ₛ □ₛ lockInvTrSpec next curr ∧ₛ
     □ₛ TicketLock.lockTokenInvTrSpec curr
 
 /-- The guarantee of a lock that cannot be deleted. -/
-def aliveFairLockTrSpec (tl : Val) : TrSpec Exp State GF :=
+def aliveFairLockTrSpec (tl : Val) : TrSpec Exp State Empty GF :=
   fairLockTrSpec tl ∧ₛ
     ∃ₛ (next : Loc) (curr : Loc), ⌜tl = vLock next curr⌝ₛ ∧ₛ □ₛ lockInvAliveTrSpec next curr
 
@@ -1490,20 +1490,20 @@ theorem lockInvAliveTrSpec_nextMonotone {GF : BundledGFunctors} (next curr : Loc
   · exact (state_pointsToSat_freedSat (dq := .own (1 : Qp).half) hn₁ hfr).elim
 
 theorem aliveFairLock_releaseProgress {GF : BundledGFunctors} (tl : Val)
-    (τ : Trace (Cfg Exp State)) (h : (aliveFairLockTrSpec (GF := GF) tl).external τ) :
+    (τ : Trace (EventCfg Exp State Empty)) (h : (aliveFairLockTrSpec (GF := GF) tl).external τ) :
     ∃ next curr : Loc, tl = vLock next curr ∧ TicketLock.releaseProgress next curr τ := by
   obtain ⟨-, next, curr, htl, hal⟩ := h
   exact ⟨next, curr, htl, lockInvAliveTrSpec_releaseProgress (GF := GF) next curr τ hal⟩
 
 theorem aliveFairLock_nextMonotone {GF : BundledGFunctors} (tl : Val)
-    (τ : Trace (Cfg Exp State)) (h : (aliveFairLockTrSpec (GF := GF) tl).external τ) :
+    (τ : Trace (EventCfg Exp State Empty)) (h : (aliveFairLockTrSpec (GF := GF) tl).external τ) :
     ∃ next curr : Loc, tl = vLock next curr ∧ TicketLock.nextMonotone next τ := by
   obtain ⟨-, next, curr, htl, hal⟩ := h
   exact ⟨next, curr, htl, lockInvAliveTrSpec_nextMonotone (GF := GF) next curr τ hal⟩
 
 /-- Hence a lock that cannot be deleted is starvation free, with no hypothesis about `next`. -/
 theorem aliveFairLock_starvationFree {GF : BundledGFunctors} (tl : Val)
-    (τ : Trace (Cfg Exp State)) (h : (aliveFairLockTrSpec (GF := GF) tl).external τ) :
+    (τ : Trace (EventCfg Exp State Empty)) (h : (aliveFairLockTrSpec (GF := GF) tl).external τ) :
     ∃ next curr : Loc, tl = vLock next curr ∧ TicketLock.starvationFree next curr τ := by
   obtain ⟨-, next, curr, htl, hal⟩ := h
   exact ⟨next, curr, htl, TicketLock.releaseProgress_starvationFree next curr τ

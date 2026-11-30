@@ -62,7 +62,7 @@ def cdQ (x y : Loc) (kf : OblId) : IProp GF :=
   iprop(x ↦ some v1 ∗ alwaysI alwaysN iprop(y ↦ some v7) ∗ finallyI fN kf 1 iprop(x ↦ some v2))
 
 /-- What `cdQ` guarantees. -/
-def cdQSpec (x y : Loc) : TrSpec Exp State GF :=
+def cdQSpec (x y : Loc) : TrSpec Exp State Empty GF :=
   pointsToSpec x v1 ∧ₛ □ₛ pointsToSpec y v7 ∧ₛ ◇ₛ pointsToSpec x v2
 
 instance guarOf_cdQ (x y : Loc) (kf : OblId) : GuarOf (cdQ (GF := GF) x y kf) (cdQSpec x y) := by
@@ -235,12 +235,12 @@ variable {GF : BundledGFunctors}
 
 /-- At the level of traces: eventually `x` holds `1` while `y` holds `7` from then on and `x`
 later holds `2`; and eventually `x` holds `2`. -/
-def rMain (x y : Loc) : TrProp (Cfg Exp State) :=
+def rMain (x y : Loc) : TrProp (EventCfg Exp State Empty) :=
   ◇ₜ (pointsToTr x v1 ∧ₜ □ₜ pointsToTr y v7 ∧ₜ ◇ₜ pointsToTr x v2) ∧ₜ ◇ₜ pointsToTr x v2
 
 /-- What the resources guarantee; the first commitment's right formula keeps its nested
 structures. -/
-def gMain (x y : Loc) : TrSpec Exp State GF :=
+def gMain (x y : Loc) : TrSpec Exp State Empty GF :=
   ◇ₛ cdQSpec x y ∧ₛ ◇ₛ pointsToSpec x v2 ∧ₛ pointsToSpec x v0 ∧ₛ pointsToSpec y v7 ∧ₛ
     TrSpec.true
 
@@ -283,11 +283,12 @@ theorem heap0_pointsTo {GF : BundledGFunctors} [HeapStateGS GF] :
 
 /-- In every fair behavior from the initial configuration, eventually `x` holds `1` while `y`
 holds `7` from then on and `x` later holds `2`, and eventually `x` holds `2`. -/
-theorem adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
-    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
+theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     rMain x0 y0 τ := by
   refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 (gMain x0 y0) (rMain x0 y0)
-    (gMain_external_subset x0 y0) τ hbeh hfair (Fairness.Assumptions.hold_empty τ) hpos hinit ?_
+    (gMain_external_subset x0 y0) τ hbeh hfair
+    (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
   intro _ _
   refine ⟨2, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hh, -, HT⟩
@@ -316,11 +317,11 @@ theorem adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
 
 /-- Safety: in every fair behavior from the initial configuration, no thread is ever
 stuck, and once the main thread has returned, its value is `()`. -/
-theorem safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
-    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
+theorem safety_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     safetyIris 0 (fun _ v => v = hl_val(#())) τ := by
   refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 0 _ τ hbeh hfair
-    (Fairness.Assumptions.hold_empty τ) hpos hinit (by decide) ?_
+    (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit (by decide) ?_
   intro _ _
   refine ⟨2, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hh, -, HT⟩
@@ -345,8 +346,8 @@ theorem safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
   iexact Hwp
 
 /-- Liveness and safety together, over the same fair behaviors. -/
-theorem liveness_safety (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
-    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
+theorem liveness_safety (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     rMain x0 y0 τ ∧ safetyIris 0 (fun _ v => v = hl_val(#())) τ :=
   ⟨adequacy τ hbeh hfair hpos hinit,
     safety_adequacy τ hbeh hfair hpos hinit⟩

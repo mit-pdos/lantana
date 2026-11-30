@@ -278,8 +278,9 @@ abbrev tp0 : ThreadPool Exp := [hl(v(&writer) #()), hl(v(&reader) #())]
 /-- In every behavior from the initial configuration on which the threads are fairly scheduled
 and the coin is strongly fair, the flag is `0` until it is `1`, and then `1`, the writer returns
 `()` and the reader returns `1`. -/
-theorem adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
-    (hcoin : coin.strongFair τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
+theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hcoin : coin.strongFair (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
+    (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     rClient τ := by
   refine lwp_adequacy_temporal (GF := ExFairGF Unit) σ0 tp0 gClient rClient
     FlagClient.gClient_external_subset τ hbeh hfair
