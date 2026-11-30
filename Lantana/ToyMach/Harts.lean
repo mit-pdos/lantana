@@ -18,8 +18,8 @@ of the stores at `[0]` and the record of the primary's promise `flagStored`, and
 the other quarter; after it, the invariant holds half of the stores, frozen at `[0, 1]`
 (`storeContent`).  The primary's quarter rules out the second case at its store.  A discharged
 promise rules out the first: a recorded promise is registered, and the registry holds half of its
-assignment (`opened_own_discharged_false`).  A snapshot of the stores at `[0, 1]` rules it out
-too, so that the invariant bounds the stores by `[0, 1]` once they begin with it
+assignment (`CrashRegistry.own_discharged_false`).  A snapshot of the stores at `[0, 1]` rules it
+out too, so that the invariant bounds the stores by `[0, 1]` once they begin with it
 (`storeContent_snap_prefix`).  The invariant is allocated from the primary's promise and the
 proofs' half of the stores at the reset machine (`storeInv_alloc`).
 
@@ -101,11 +101,12 @@ variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event G
 
 /-! ## The registry -/
 
--- For `Lantana.Trace.CrashRegistry`: a recorded promise is not discharged.
+-- For `Lantana.Trace.CrashRegistry.Operations`.
 /-- A promise recorded in an opened registry is not discharged: the registry holds half of its
 assignment. -/
-theorem opened_own_discharged_false {S : CrashRegistry.Spec Expr State Event (GF := GF) Promise}
-    {γ : CrashRegistry.Names} {tags : OblMap Promise} {k : OblId} {t : Promise} {p : Parent} :
+theorem _root_.Lantana.CrashRegistry.own_discharged_false
+    {S : CrashRegistry.Spec Expr State Event (GF := GF) Promise} {γ : CrashRegistry.Names}
+    {tags : OblMap Promise} {k : OblId} {t : Promise} {p : Parent} :
     CrashRegistry.opened S γ tags ⊢@{IProp GF} CrashRegistry.own γ k t p -∗ Obl.discharged k -∗
       False := by
   unfold CrashRegistry.opened CrashRegistry.core CrashRegistry.own CrashRegistry.recordAuth
@@ -194,16 +195,18 @@ theorem wpHartAt_of_eraSpec_dead (γs : EraNames) (g : Nat) (h : HartId) (m : Pr
     (eraSpec (GF := GF) g).dead ⊢ ∀ i c B, wpHartAt γs g h i c B m :=
   wpHartAt_of_eraOver γs g h m
 
+-- For `Lantana.ProgramLogic.OblForestRules`.
 omit [TemporalGS Expr State Event GF] [ToyGS GF] in
-/-- A unit of fuel of `k` is the fuels of `{k}`. -/
-theorem fuels_singleton_of_fuel (k : OblId) (ℓ : Layer) (μ : Measure) :
+/-- Fuel `μ` of `k`, at any layer, is the fuels of `{k}` at `μ`. -/
+theorem _root_.Lantana.Obl.fuels_singleton (k : OblId) (ℓ : Layer) (μ : Measure) :
     Obl.fuel (GF := GF) k ℓ μ ⊢ Obl.fuels {k} μ := by
   iintro H
   iapply Obl.fuels_insert ∅ k ℓ μ $$ H
   iapply Obl.fuels_empty
 
+-- For `Lantana.Prelude.Ids`.
 /-- The singleton without its element is empty. -/
-theorem OblIds.erase_singleton (k : OblId) : ({k} : OblIds).erase k = ∅ :=
+theorem _root_.Lantana.OblIds.erase_singleton (k : OblId) : ({k} : OblIds).erase k = ∅ :=
   LawfulSet.ext fun x => by
     rw [OblIds.mem_erase, LawfulSet.mem_singleton]
     exact ⟨fun ⟨h₁, h₂⟩ => absurd h₂ h₁, fun h => absurd h Std.ExtTreeSet.not_mem_empty⟩
@@ -422,7 +425,7 @@ theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
   imod Fair.fuels_add kw α ∅ k 0 ℵ $$ Hfu Hp' with Hfu
   imodintro
   iapply primary_store (i := 3 * g + 1) (kw := kw) α (fun _ => 0) rfl $$ Hq HI Hw Hfu [Hf]
-  · iapply fuels_singleton_of_fuel $$ Hf
+  · iapply Obl.fuels_singleton $$ Hf
   iintro %c' #Hsn Hown
   iapply wpHartAt_isEra
   iintro #Hera
@@ -432,5 +435,159 @@ theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
     $$ Hr [] Hk Hown Hkk HP
   iunfold isEra at Hera
   iframe Hera Hsn
+
+/-! ## The secondary -/
+
+/-- The reserve of the secondary's promise: the payment of its first jump and of the jump after
+it learns the flag stored, a large unit each, and the fuel of the packages of its two witnesses,
+a large unit for each credit. -/
+def secondaryReserve : Measure := ℵ + ℵ * ▽ + (ℵ + ℵ * ▽)
+
+/-- Once the primary's promise `k` is discharged, the stores of its era hold the flag, or the era
+is over. -/
+theorem storesSnap_of_discharged {g : Nat} {γs : EraNames} {γr : CrashRegistry.Names}
+    {k : OblId} :
+    CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} inv (storeN.@g) (storeContent g γs γr k) -∗
+      Obl.discharged k -∗ |={⊤}=> storesSnap γs [0, 1] ∨ eraOver g := by
+  have hN : (↑(eraSpec (GF := GF) g).N : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
+  have hS := storeN_subset_diff_regN (GF := GF) g
+  iintro #Hr #HI #Hd
+  imod CrashRegistry.registry_acc ((eraSpec g).regN_subset hN) $$ Hr with ⟨H, Hclose⟩
+  icases H with (⟨%tags, Ho, HL⟩ | #HD)
+  · imod inv_acc_timeless hS $$ HI with ⟨HC, Hclose'⟩
+    iunfold storeContent at HC
+    icases HC with (⟨-, Hown⟩ | Hs)
+    · iexfalso
+      iapply CrashRegistry.own_discharged_false $$ Ho Hown Hd
+    ihave #Hsn := storesHalf_snap $$ Hs
+    imod Hclose' $$ [Hs] with -
+    · iunfold storeContent
+      iright
+      iexact Hs
+    imod Hclose $$ [Ho HL] with -
+    · ileft
+      iexists tags
+      iframe Ho HL
+    imodintro
+    ileft
+    iexact Hsn
+  · imod Hclose $$ [] with -
+    · iright
+      iexact HD
+    imodintro
+    iright
+    rw [show (eraSpec (GF := GF) g).dead = eraOver g from rfl]
+    iexact HD
+
+/-- **The secondary's wait on the primary's promise** `k₁`, at the bill `{k₂}` of its own
+promise: each lap's load observes `k₁` as an obligation witness at the lower layer, whose package
+carries a large unit of `k₂`, and a credit pays the lap's jump, by induction on the budget `α`.
+Once `k₁` is discharged the stores hold the flag, and the secondary waits on its visibility with
+a fairness witness (`spin_wait_inv`); the jump into that wait is paid by a large unit of `k₂`,
+and the witness's package is filled from fuel of `k₂`.  At the halt the caller owes the hart
+with the bill `{k₂}`. -/
+theorem spin_wait_flagStored {g : Nat} {γs : EraNames} {γr : CrashRegistry.Names}
+    {k₁ k₂ : OblId} {i : ThreadId} (α : Fuel) :
+    ∀ c : Idx → Nat,
+      CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF}
+        inv (storeN.@g) (storeContent g γs γr k₁) -∗ Wit.layer k₁ 0 -∗ resvAlways g γs -∗
+        Wit.fuels k₁ 0 α ((∅ : OblMap (Layer × Measure)).insert k₂ (1, ℵ)) -∗
+        Obl.fuels {k₂} ℵ -∗ Obl.fuel k₂ 1 (ℵ * ▽) -∗
+        (∀ c', wpHartAt γs g .secondary i c' {k₂} .halt) -∗
+        wpHartAt γs g .secondary i c {k₂} (code .spin) := by
+  induction α using WellFounded.induction Ordinals.Ordinal.lt_wf with
+  | h α IH =>
+    intro c
+    iintro #Hr #HI #Hl #Hres Hfu Hf Hp Hhalt
+    simp only [code]
+    iapply wpHartAt_reserve_resvAlways $$ Hres
+    inext
+    iintro -
+    iapply wpHartAt_load_obl_acc (R := {k₁}) $$ []
+    · unfold Wit.layers
+      iapply BigSepS.bigSepS_singleton.mpr
+      iexists 0
+      iexact Hl
+    iapply fupd_mask_intro Std.LawfulSet.empty_subset
+    iintro Hclose
+    inext
+    iintro %l %t' %v %_ - - HW
+    imod Hclose
+    icases Wit.creds_singleton k₁ $$ HW with (Hcr | #Hd)
+    · imod Wit.fuels_decr k₁ 0 α _ $$ Hfu Hcr with ⟨%α₀, %hlt, Hfu, HP⟩
+      ihave Hf' := fuels_singleton_of_package k₂ 1 ℵ rfl $$ HP
+      imodintro
+      iapply wpHartAt_release_resvAlways $$ Hres
+      inext
+      iintro -
+      by_cases hv1 : v = 1
+      · rw [ite_eq_left hv1]
+        iapply Hhalt
+      · rw [ite_eq_right hv1]
+        iapply wpHartAt_jump $$ Hf'
+        inext
+        iintro -
+        iapply IH α₀ hlt (loadCounts i t' c) $$ Hr HI Hl Hres Hfu Hf Hp Hhalt
+    · imod storesSnap_of_discharged $$ Hr HI Hd with (#Hsn | #Ho)
+      · imodintro
+        iapply wpHartAt_release_resvAlways $$ Hres
+        inext
+        iintro -
+        by_cases hv1 : v = 1
+        · rw [ite_eq_left hv1]
+          iapply Hhalt
+        · rw [ite_eq_right hv1]
+          iapply wpHartAt_jump $$ Hf
+          inext
+          iintro -
+          iapply wpHartAt_wit_alloc (i := i) (f := .visible i 1) rfl
+          iintro %kw #Hw
+          icases Fair.fuels_init kw _ _ $$ Hw with ⟨%β, Hfu'⟩
+          iapply wpHartAt_fupd
+          imod Fair.fuels_add kw β ∅ k₂ 1 ℵ $$ Hfu' Hp with Hfu'
+          imodintro
+          iapply spin_wait_inv (storeN.@g) _ (storeContent_snap_prefix g γs γr k₁) _ kw _
+            ((fuels_singleton_of_package k₂ 1 ℵ rfl).trans BIUpdate.intro) β
+            (loadCounts i t' c) rfl $$ Hsn HI Hres Hw Hfu' Hhalt
+      · imodintro
+        iapply wpHartAt_of_eraOver γs g .secondary _ $$ Ho
+
+/-- **The secondary** at its thread `3 * g + 2`, from the fork, at the counts zero and with its
+promise `k₂` in its bill: it jumps into its loop with a large unit of `k₂` from its reserve,
+waits on the primary's promise `k₁` with an obligation witness and then on the visibility of the
+flag with a fairness witness (`spin_wait_flagStored`), and at its halt records that it has
+halted, which discharges its promise and keeps the registry's link. -/
+theorem secondary_spec (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k₁ k₂ : OblId) :
+    CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} storeInv g γs γr k₁ -∗
+      resvAlways g γs -∗ eraPromise γr g (3 * g + 2) k₂ .secHalts secondaryReserve -∗
+      wpHartAt γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg := by
+  iintro #Hr #HI #Hres Hp
+  iunfold storeInv at HI
+  icases HI with ⟨#HI, #Hl⟩
+  iunfold eraPromise at Hp
+  rw [eraSpec_layer_secHalts]
+  icases Hp with ⟨Hk, Hown, Hkk, #HP, -, Hf⟩
+  unfold secondaryReserve
+  icases (Obl.fuel_add k₂ 1 (ℵ + ℵ * ▽) (ℵ + ℵ * ▽)).1 $$ Hf with ⟨Hf₁, Hf₂⟩
+  icases (Obl.fuel_add k₂ 1 ℵ (ℵ * ▽)).1 $$ Hf₁ with ⟨Hj, Hp₁⟩
+  icases (Obl.fuel_add k₂ 1 ℵ (ℵ * ▽)).1 $$ Hf₂ with ⟨Hj', Hp₂⟩
+  unfold secondaryProg
+  iapply wpHartAt_jump $$ [Hj]
+  · iapply Obl.fuels_singleton $$ Hj
+  inext
+  iintro -
+  icases Wit.fuels_init k₁ 0 $$ Hl with ⟨%α, Hfu⟩
+  iapply wpHartAt_fupd
+  imod Wit.fuels_add k₁ α ∅ k₂ ℵ Ordinals.Ordinal.zero_lt_one $$ Hfu Hp₁ with Hfu
+  imodintro
+  iapply spin_wait_flagStored α (fun _ => 0) $$ Hr HI Hl Hres Hfu [Hj'] Hp₂
+  · iapply Obl.fuels_singleton $$ Hj'
+  iintro %c'
+  iapply wpHartAt_halted
+  iintro #Hh
+  iapply wpHartAt_halt_discharge (R := hartHalted (3 * g + 2) g .secondary)
+    (guar_hartHalted_secHalts g)
+    (fun _ _ => wand_intro (sep_elim_left.trans eraSpec_link_of_hartHalted))
+    $$ Hr Hh Hk Hown Hkk HP
 
 end Lantana.ToyMach

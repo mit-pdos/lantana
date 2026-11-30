@@ -6,10 +6,11 @@ module
 
 public import Lantana.ToyMach.Harts
 
-/-! Tests for the two harts with their promises: the invariant on the flag allocated from what the
-power-on hands out, the primary's half of the stores at the reset machine and the primary's
-promise, and the primary's weakest precondition at its thread id, the counts zero and its bill;
-and the axioms. -/
+/-! Tests for the two harts with their promises: the power-on on the registry, after which the
+invariant on the flag is allocated from what the power-on hands out, the proofs' half of the
+stores at the reset machine and the primary's promise, and the two harts' weakest preconditions
+are given at their thread ids, the counts zero and their bills, by `primary_spec` and
+`secondary_spec`; and the axioms. -/
 
 namespace LantanaTest.ToyMach
 
@@ -17,29 +18,64 @@ open Iris Iris.BI Iris.ProofMode
 open Lantana Lantana.ToyMach
 open scoped Lantana.Measure
 
+/-- The namespace of the invariant of the events in the tests of the harts. -/
+def hartsEventsN : Namespace := nroot.@"toyHartsTest"
+
+theorem hartsEventsN_subset : (↑hartsEventsN : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
+
 section Harts
 
 variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
 
-/-- The primary from what the power-on hands out, at the empty mask after its step, with the
-closing of what the power thread opened before it: the invariant on the flag is allocated from
-the proofs' half of the stores at the reset machine and the primary's promise, and the primary
-runs at its thread id from the counts zero with its promise in its bill. -/
-example (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Names) (k₁ : OblId) :
-    CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} sendInv g γs γ -∗ sentVar γ [] -∗
-      eraMirror γs MState.reset -∗
-      eraPromise γr g (3 * g + 1) k₁ .flagStored primaryReserve -∗ (|={∅,⊤}=> emp) -∗
-      |={∅,⊤}=>m (storeInv g γs γr k₁ ∗
-        wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k₁} primaryProg) := by
-  iintro #Hr #Hs Hsent Hμ Hp₁ Hclose
+variable {g : Nat}
+
+/-- The power-on on the registry, with the reserves `primaryReserve` and `secondaryReserve`, the
+events in an invariant, the era's invariant on what was sent and its formula on the reservation
+allocated by an assumed model update, and the device's and the power thread's weakest
+preconditions assumed: after the step, the invariant on the flag is allocated from the proofs'
+half of the stores at the reset machine and the primary's promise, and the two harts run at
+their thread ids from the counts zero with their promises in their bills. -/
+example (i : ThreadId) :
+    inv hartsEventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF} powerVar g false -∗
+      (∀ γs, resvVar γs none -∗ queueVar γs [] -∗ outVar γs [] -∗
+        |={∅}=>m ∃ γ, sendInv g γs γ ∗ sentVar γ [] ∗ resvAlways g γs) -∗
+      (∀ γs γr, CrashRegistry.kids γr (.thread (3 * g + 3)) ∅ -∗
+        wpDevAt γs g (3 * g + 3) (fun _ => 0) ∅ .top) -∗
+      (∀ γr, powerVar g true -∗ CrashRegistry.members γr [3 * g + 1, 3 * g + 2, 3 * g + 3] -∗
+        wpPower i) -∗
+      wpPower i := by
+  have hN := hartsEventsN_subset
+  iintro #Hinv Hp Halloc Hd Hw
+  iapply wpPower_on_era i g primaryReserve secondaryReserve $$ Hp
+  iintro %es %_ He
+  iinv Hinv with HE Hclose₁
+  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iintro Hclose
+  inext
+  iintro -
+  icases HE with ⟨%es₀, He'⟩
+  imod eventsVar_update _ _ (es ++ [.powerOn]) $$ He He' with ⟨-, He, He'⟩
+  imodintro
+  iframe He
+  iintro %γs %γr %k₁ %k₂ #Hera Hμ Ho Hp #R Hm Hp₁ Hp₂ Hk₃
   rw [show eraMirror (GF := GF) γs MState.reset =
     iprop(storesHalf γs [0] ∗ resvVar γs none ∗ queueVar γs []) from rfl]
-  icases Hμ with ⟨Hl, -, -⟩
+  icases Hμ with ⟨Hl, Hv, Hq⟩
+  imod Halloc $$ Hv Hq Ho with ⟨%γ, #Hs, Hsent, #Hres⟩
   imod storeInv_alloc g γs γr k₁ primaryReserve (E := ∅) $$ Hl Hp₁ with ⟨#HI, Hq, Hpp⟩
   imod Hclose
+  imod Hclose₁ $$ [He'] with -
+  · inext
+    iexists _
+    iexact He'
   imodintro
-  iframe HI
-  iapply primary_spec $$ Hr HI Hs Hsent Hq Hpp
+  isplitl [Hsent Hq Hpp]
+  · iapply primary_spec $$ R HI Hs Hsent Hq Hpp
+  isplitl [Hp₂]
+  · iapply secondary_spec $$ R HI Hres Hp₂
+  isplitl [Hd Hk₃]
+  · iapply Hd $$ Hk₃
+  · iapply Hw $$ Hp Hm
 
 end Harts
 
@@ -50,6 +86,12 @@ info: 'Lantana.ToyMach.primary_spec' depends on axioms: [propext, Classical.choi
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms primary_spec
+
+/--
+info: 'Lantana.ToyMach.secondary_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms secondary_spec
 
 /--
 info: 'Lantana.ToyMach.storeInv_alloc' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -71,9 +113,11 @@ info: 'Lantana.ToyMach.wpHartAt_load_obl_acc' depends on axioms:
 #guard_msgs (whitespace := lax) in
 #print axioms wpHartAt_load_obl_acc
 
-#print axioms opened_own_discharged_false
+#print axioms CrashRegistry.own_discharged_false
 #print axioms storeContent_snap_prefix
 #print axioms primary_store
+#print axioms spin_wait_flagStored
+#print axioms storesSnap_of_discharged
 #print axioms spin_wait_inv
 #print axioms wpHartAt_isEra
 
