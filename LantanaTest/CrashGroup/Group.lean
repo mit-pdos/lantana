@@ -8,9 +8,9 @@ public import LantanaTest.CrashGroup.Step
 
 /-! # A group of workers crashed together: the group and its membership
 
-The group of the two workers as a crash registry `groupS`, on the readings `groupReadings` of
-its tags, its link and its dead state: its link (each worker has returned, or a promise `done i`
-is registered) and its dead state (the state is `false`); and the membership invariant
+The group of the two workers as a crash registry `groupS`, built on its readings
+`groupReadings`: those of its tags, of its link (each worker has returned, or a promise `done i`
+is registered) and of its dead state (the state is `false`); and the membership invariant
 `memInv`, which keeps the outer half of the record of the members with what ties it to the pool.
 -/
 

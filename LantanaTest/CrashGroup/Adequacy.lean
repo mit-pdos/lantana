@@ -9,7 +9,7 @@ public import LantanaTest.CrashGroup.Worker
 /-! # A group of workers crashed together: the closed system and its liveness
 
 `init`: the start of the group inside the premise of the adequacy theorem: `alloc` with the
-workers' nodes, `promise_create` for `done 1` and `done 2` around `Obl.new` on each
+workers' nodes, `promise_create_true` for `done 1` and `done 2` around `Obl.new` on each
 worker's bill, `register`, and the membership invariant. `adequacy`: on every fair run of
 `[kill, work a, work b]` from the live state, each worker eventually has returned or the state
 is `false`; it follows from the registry's guarantee `□ₛ groupReadings.spec`, by
@@ -84,33 +84,25 @@ theorem init (a b : Nat) :
   icases BigSepL.bigSepL_cons.mp $$ Hks with ⟨Hkt1, Hks⟩
   icases BigSepL.bigSepL_singleton.mp $$ Hks with Hkt2
   -- the promise `done 1`, with the fuel of worker `1`'s steps
-  icases promise_create (E := ⊤) (Tag.done 1) iprop(True) (retRec 1) $$ Ho Hkt1
+  icases promise_create_true (E := ⊤) (Tag.done 1) (retRec 1) (guar_left _ _) $$ Ho Hkt1
     with ⟨Kp, Hcr⟩
   imod Obl.new (Expr := Exp) (State := St) ⊤ (.thread 1) ∅ ∅
     ((groupS (GF := GF)).layer (.done 1)) ((a + 1 : Nat) : Measure) $$ [] Kp HB1
     with ⟨%k₁, -, Kp, HB1, Kk, Oa, F1, #W1⟩
   · iapply Par.le_thread
-  imod Hcr $$ %k₁ Kp Kk Oa W1 [] [] [] with ⟨%-, Ho, Hkt1, Hown1, Hkd1, #U1⟩
-  · inext
-    iapply guar_left
+  imod Hcr $$ %k₁ Kp Kk Oa W1 [] with ⟨%-, Ho, Hkt1, Hown1, Hkd1, #U1⟩
   · inext
     iapply guar_retRec_goal (t := Tag.done 1) (i := 1) rfl
-  · inext
-    itrivial
   -- the promise `done 2`, with the fuel of worker `2`'s steps and one unit more
-  icases promise_create (E := ⊤) (Tag.done 2) iprop(True) (retRec 2) $$ Ho Hkt2
+  icases promise_create_true (E := ⊤) (Tag.done 2) (retRec 2) (guar_left _ _) $$ Ho Hkt2
     with ⟨Kp, Hcr⟩
   imod Obl.new (Expr := Exp) (State := St) ⊤ (.thread 2) ∅ ∅
     ((groupS (GF := GF)).layer (.done 2)) ((b + 1 + 1 : Nat) : Measure) $$ [] Kp HB2
     with ⟨%k₂, -, Kp, HB2, Kk, Oa, F2, #W2⟩
   · iapply Par.le_thread
-  imod Hcr $$ %k₂ Kp Kk Oa W2 [] [] [] with ⟨%hk₂, Ho, Hkt2, Hown2, Hkd2, #U2⟩
-  · inext
-    iapply guar_left
+  imod Hcr $$ %k₂ Kp Kk Oa W2 [] with ⟨%hk₂, Ho, Hkt2, Hown2, Hkd2, #U2⟩
   · inext
     iapply guar_retRec_goal (t := Tag.done 2) (i := 2) rfl
-  · inext
-    itrivial
   have hne : k₂ ≠ k₁ := fun h => by
     rw [h, get?_insert_eq rfl] at hk₂
     cases hk₂

@@ -84,7 +84,7 @@ structure Readings (Tag : Type) where
   left : Tag → TrSpec Expr State Event GF
   /-- The reading of the right side of a promise with tag `t`. -/
   goal : Tag → TrSpec Expr State Event GF
-  /-- The reading of the link at the registered tags `tags`. -/
+  /-- The reading of the link at the registered tags. -/
   linkSpec : OblMap Tag → TrSpec Expr State Event GF
   /-- The reading of the dead state. -/
   deadSpec : TrSpec Expr State Event GF

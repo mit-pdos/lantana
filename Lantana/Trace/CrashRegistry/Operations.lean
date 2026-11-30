@@ -9,13 +9,14 @@ public import Lantana.Trace.CrashRegistry.Basic
 /-! # The crash registry: the members' operations
 
 The operations on an opened registry `opened S γ tags`, each used between `registry_acc` and its
-closing. A promise is made below a node by the node's children's record (`promise_create`),
-discharged with its left formula dropped (`promise_discharge_drop`) or returned in the shape of a
-step (`promise_discharge`), its left formula read (`promise_acc`), and moved to another node
-(`promise_move`). A member is added (`member_add`) or ends (`member_end`) with the holder's half
-of the record of the members. The records give, with the opened registry, a promise's tag
-(`get?_of_own`), a member's membership (`mem_of_kids_thread`) and a promise's place among its
-parent's children (`mem_kids_of_own`).
+closing. A promise is made below a node by the node's children's record (`promise_create`, and
+`promise_create_true` for the left formula `True`), discharged with its left formula dropped
+(`promise_discharge_drop`) or returned in the shape of a step (`promise_discharge`, and
+`promise_discharge_mupd` whose closing is one model update), its left formula read
+(`promise_acc`), and moved to another node (`promise_move`). A member is added (`member_add`) or
+ends (`member_end`) with the holder's half of the record of the members. The records give, with
+the opened registry, a promise's tag (`get?_of_own`), a member's membership
+(`mem_of_kids_thread`) and a promise's place among its parent's children (`mem_kids_of_own`).
 
 Creation and the move are accessors: they hand out the model's children predicates of the nodes
 involved, for `Obl.new` or `Obl.move` to run between the halves, and take them back changed.
@@ -186,6 +187,24 @@ theorem promise_create (t : Tag) (P Q : IProp GF) :
       iexact U
   · iexact U
 
+/-- A promise with tag `t`, the left formula `True` and the right formula `Q`, for a tag whose
+left reading `True` guarantees: `promise_create` without the left formula and its guarantee. -/
+theorem promise_create_true (t : Tag) (Q : IProp GF) (hleft : ⊢ iprop(True) ⊨ₜ S.left t) :
+    opened S γ tags ⊢ kids γ p K -∗ Par.kids p K ∗
+      ∀ k, Par.kids p (K.insert k) -∗ oblKids k ∅ -∗ Obl.assigned k 1 -∗
+        Wit.layer k (S.layer t) -∗ ▷ (Q ⊨ₜ S.goal t) -∗
+        |={E}=>m ⌜get? tags k = none⌝ ∗ opened S γ (insert tags k t) ∗ kids γ p (K.insert k) ∗
+          own γ k t p ∗ kids γ (.obl k) ∅ ∗ promisePers S k t iprop(True) Q := by
+  iintro Ho Hk
+  icases promise_create (E := E) t iprop(True) Q $$ Ho Hk with ⟨Kp, Hcr⟩
+  iframe Kp
+  iintro %k Kp Kk Oa #W HG
+  iapply Hcr $$ %k Kp Kk Oa W [] HG []
+  · inext
+    iapply hleft
+  · inext
+    itrivial
+
 /-- A leaf promise taken out by its records: the registry's half of its assignment and the
 model's children predicates of the promise and of its parent out, and the registry without the
 promise back once its parent's predicate has lost it. -/
@@ -269,6 +288,23 @@ theorem promise_discharge (hN : ↑(S.oblN.@k) ⊆ E) :
   icases Hclose $$ Kp with ⟨Ho, Hk⟩
   imodintro
   iframe Ho Hk HX D
+
+/-- The discharge of a leaf promise in the shape of a step, `promise_discharge` with its closing
+one model update from the opened mask back to `E`. -/
+theorem promise_discharge_mupd (hN : ↑(S.oblN.@k) ⊆ E) :
+    opened S γ tags ⊢ own γ k t p -∗ kids γ (.obl k) ∅ -∗ kids γ p K -∗
+      promisePers S k t P Q -∗ ▷ (R ⊨ₜ S.goal t) -∗
+      |={E, E \ ↑(S.oblN.@k)}=> ▷ (P ∗ (R -∗ |={E \ ↑(S.oblN.@k), E}=>m
+        (opened S γ (delete tags k) ∗ kids γ p (K.erase k) ∗ R ∗ Obl.discharged k))) := by
+  iintro Ho Hown Hkk Hk #U #HG
+  imod promise_discharge hN $$ Ho Hown Hkk Hk U HG with H
+  imodintro
+  inext
+  icases H with ⟨HP, Hdis⟩
+  iframe HP
+  iintro HX
+  iapply mupd_fupd_right
+  iapply Hdis $$ HX
 
 /-- Reading the left formula of a promise in the shape of a step: the formula and the closing
 under the same later. -/

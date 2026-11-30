@@ -191,17 +191,13 @@ theorem eraPromise_create {γr : CrashRegistry.Names} {tags : OblMap Promise} {g
       |={E}=>m ∃ k, CrashRegistry.opened (eraSpec g) γr (insert tags k t) ∗
         eraPromise γr g j k t μ ∗ billIs j {k} := by
   iintro Ho Hk Hb
-  icases CrashRegistry.promise_create (E := E) t iprop(True) (eraOver g) $$ Ho Hk with ⟨Kp, Hcr⟩
+  icases CrashRegistry.promise_create_true (E := E) t (eraOver g) (guar_eraSpec_left g t _)
+    $$ Ho Hk with ⟨Kp, Hcr⟩
   imod bill_obl_new (E := E) ((eraSpec g).layer t) μ $$ Hb Kp
     with ⟨%k, -, Hb, Kp, Kk, Oa, #W, Hf⟩
-  imod Hcr $$ %k Kp Kk Oa W [] [] [] with ⟨%-, Ho, Hk, Hown, Hkk, #U⟩
-  · inext
-    iapply guar_eraSpec_left
+  imod Hcr $$ %k Kp Kk Oa W [] with ⟨%-, Ho, Hk, Hown, Hkk, #U⟩
   · inext
     iapply guar_eraOver_goal
-  · inext
-    ipureintro
-    trivial
   imodintro
   iexists k
   rw [show (∅ : OblIds).insert k = {k} from rfl]

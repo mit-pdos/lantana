@@ -7,8 +7,9 @@ module
 import all LantanaTest.CrashRegistry.Basic
 
 /-! Tests for the members' operations of the crash registry: a promise made below a member thread
-with `Obl.new` between the two halves of the creation, and a second one nested below it; both
-discharges and the read, their laters paid by credits where they come in the shape of a step; a
+with `Obl.new` between the two halves of the creation, and a second one nested below it; a
+promise with the left formula `True`; the discharges, also with the closing as one model update,
+and the read, their laters paid by credits where they come in the shape of a step; a
 move from a thread to a promise with `Obl.move` between the halves; a member added, and a member
 that ends and terminates; a registered registry opened, a promise made in it and the registry
 closed with the link; and the axioms of the operations. -/
@@ -77,6 +78,27 @@ example (N : Namespace) (γ : Names) (tags : OblMap Bool) (j : ThreadId) (K B : 
   iexists k₁, k₂
   iframe Ho Hk HB Ho₁ Hk₁ Ho₂ Hk₂ U₁ U₂
 
+/-- A promise with the left formula `True` made below a member thread with `Obl.new` between the
+two halves of the creation, which says that the promise was not registered. -/
+example (N : Namespace) (γ : Names) (tags : OblMap Bool) (j : ThreadId) (K B : OblIds)
+    (Q : IProp GF) (E : CoPset) :
+    opened (smallS N) γ tags ∗ kids γ (.thread j) K ∗ thCarriers j B ⊢
+      |={E}=>m ∃ k, ⌜get? tags k = none⌝ ∗ opened (smallS N) γ (insert tags k true) ∗
+        kids γ (.thread j) (K.insert k) ∗ thCarriers j (B.insert k) ∗ own γ k true (.thread j) ∗
+        kids γ (.obl k) ∅ ∗ promisePers (smallS N) k true iprop(True) Q := by
+  iintro ⟨Ho, Hk, HB⟩
+  icases promise_create_true (E := E) true Q (guar_smallSpec_left N true _) $$ Ho Hk
+    with ⟨Kp, Hcr⟩
+  ihave #Hle := Par.le_thread (GF := GF) j ((smallS N).layer true)
+  imod Obl.new (Expr := Expr) (State := State) E (.thread j) K B _ 1 $$ Hle Kp HB
+    with ⟨%k, -, Kp, HB, Kk, Oa, -, #W⟩
+  imod Hcr $$ %k Kp Kk Oa W [] with ⟨%hk, Ho, Hk, Hown, Hkk, #U⟩
+  · inext
+    iapply guar_smallSpec_goal
+  imodintro
+  iexists k
+  iframe %hk Ho Hk HB Hown Hkk U
+
 /-- The discharge with the left formula dropped, at once and without a credit, at the mask of
 the opened registry, with the promise's own right formula as the discharging resource. -/
 example (N : Namespace) (E : CoPset) (hN : ↑N ⊆ E) (γ : Names) (tags : OblMap Bool) (k : OblId)
@@ -109,6 +131,25 @@ example (N : Namespace) (E : CoPset) (γ : Names) (tags : OblMap Bool) (k : OblI
   icases H with ⟨HP, H⟩
   imod H $$ HQ %(E \ ↑((smallS N).oblN.@k)) with H
   imod H with ⟨Ho, Hk, HQ, D⟩
+  imodintro
+  iframe HP Ho Hk HQ D
+
+/-- The same discharge with its closing one model update, which `imod` eliminates. -/
+example (N : Namespace) (E : CoPset) (γ : Names) (tags : OblMap Bool) (k : OblId) (p : Parent)
+    (K : OblIds) (P Q : IProp GF)
+    (hN : ↑((smallS N).oblN.@k) ⊆ E) :
+    opened (smallS N) γ tags ∗
+      own γ k true p ∗ kids γ (.obl k) ∅ ∗ kids γ p K ∗ promisePers (smallS N) k true P Q ∗
+      Q ∗ £ₙ 1 ⊢ |={E}=>m P ∗ opened (smallS N) γ (delete tags k) ∗ kids γ p (K.erase k) ∗
+        Q ∗ Obl.discharged k := by
+  iintro ⟨Ho, Hown, Hkk, Hk, #U, HQ, LC⟩
+  imod promise_discharge_mupd (R := Q) hN $$ Ho Hown Hkk Hk U [] with H
+  · inext
+    iapply guar_smallSpec_goal
+  iapply lc_mupd_add_later $$ LC
+  inext
+  icases H with ⟨HP, H⟩
+  imod H $$ HQ with ⟨Ho, Hk, HQ, D⟩
   imodintro
   iframe HP Ho Hk HQ D
 
@@ -231,6 +272,11 @@ example (N : Namespace) (E : CoPset) (hN : ↑N ⊆ E) (γ : Names) (j : ThreadI
 #guard_msgs in
 #print axioms Lantana.CrashRegistry.promise_create
 
+/-- info: 'Lantana.CrashRegistry.promise_create_true' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Lantana.CrashRegistry.promise_create_true
+
 /-- info: 'Lantana.CrashRegistry.promise_discharge_drop' depends on axioms:
 [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
@@ -240,6 +286,11 @@ example (N : Namespace) (E : CoPset) (hN : ↑N ⊆ E) (γ : Names) (j : ThreadI
 [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Lantana.CrashRegistry.promise_discharge
+
+/-- info: 'Lantana.CrashRegistry.promise_discharge_mupd' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Lantana.CrashRegistry.promise_discharge_mupd
 
 /-- info: 'Lantana.CrashRegistry.promise_acc' depends on axioms:
 [propext, Classical.choice, Quot.sound] -/

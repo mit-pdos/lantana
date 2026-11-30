@@ -141,9 +141,6 @@ theorem work_step {m : Nat} {G : OblIds} {es : List Empty} {tp : ThreadPool Exp}
 
 variable [CrashRegistryG GF Tag]
 
-/-- The mask inside the membership invariant and the registry. -/
-abbrev innerMask : CoPset := (⊤ \ ↑membersN) \ ↑(groupS (GF := GF)).regN
-
 /-- The last step of a worker whose promise `mid i` is pending: it records that it has returned,
 discharges both promises, ends its membership and terminates. -/
 theorem finish_step (γ : Names) (kd km : OblId) (L : IProp GF) :
@@ -186,7 +183,7 @@ theorem finish_step (γ : Names) (kd km : OblId) (L : IProp GF) :
     rw [get?_delete_ne hne]
     exact hkd
   -- the discharge of `mid i` before the step
-  imod promise_discharge (R := retRec i)
+  imod promise_discharge_mupd (R := retRec i)
     ((groupS (GF := GF)).oblN_ndot_subset_diff registryN_subset km) $$ Ho Hownm Hkm Hkd Um []
     with HP
   · inext
@@ -222,9 +219,7 @@ theorem finish_step (γ : Names) (kd km : OblId) (L : IProp GF) :
   iapply Th.nodes_unchanged _ (crashed_set_eq_worker hi .finish)
   imod Hcl with -
   -- after the step: the discharges, the end of the membership and the termination
-  ispecialize Hdis $$ Hret %(innerMask (GF := GF) \ ↑((groupS (GF := GF)).oblN.@km))
-  imod Hdis with H
-  imod H with ⟨Ho, Hkd, -, #Dm⟩
+  imod Hdis $$ Hret with ⟨Ho, Hkd, -, #Dm⟩
   rw [erase_singleton]
   imod promise_discharge_drop ((groupS (GF := GF)).oblN_ndot_subset_diff registryN_subset kd)
     $$ Ho Hownd Hkd Hkt Ud [] Hret with ⟨Ho, Hkt, -, #Dd⟩
