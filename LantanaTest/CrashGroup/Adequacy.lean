@@ -99,7 +99,8 @@ theorem init (a b : Nat) :
   icases promise_create_fresh (E := ⊤) (Tag.done 1) iprop(True) (retRec 1) $$ Ho Hkt1
     with ⟨Kp, Hcr⟩
   imod Obl.new (Expr := Exp) (State := St) ⊤ (.thread 1) ∅ ∅
-    ((groupS (GF := GF)).layer (.done 1)) ((a + 1 : Nat) : Measure) $$ [] Kp HB1 with ⟨%k₁, -, Kp, HB1, Kk, Oa, F1, #W1⟩
+    ((groupS (GF := GF)).layer (.done 1)) ((a + 1 : Nat) : Measure) $$ [] Kp HB1
+    with ⟨%k₁, -, Kp, HB1, Kk, Oa, F1, #W1⟩
   · iapply Par.le_thread
   imod Hcr $$ %k₁ Kp Kk Oa W1 [] [] [] with ⟨%-, Ho, Hkt1, Hown1, Hkd1, #U1⟩
   · inext
@@ -112,7 +113,8 @@ theorem init (a b : Nat) :
   icases promise_create_fresh (E := ⊤) (Tag.done 2) iprop(True) (retRec 2) $$ Ho Hkt2
     with ⟨Kp, Hcr⟩
   imod Obl.new (Expr := Exp) (State := St) ⊤ (.thread 2) ∅ ∅
-    ((groupS (GF := GF)).layer (.done 2)) ((b + 1 + 1 : Nat) : Measure) $$ [] Kp HB2 with ⟨%k₂, -, Kp, HB2, Kk, Oa, F2, #W2⟩
+    ((groupS (GF := GF)).layer (.done 2)) ((b + 1 + 1 : Nat) : Measure) $$ [] Kp HB2
+    with ⟨%k₂, -, Kp, HB2, Kk, Oa, F2, #W2⟩
   · iapply Par.le_thread
   imod Hcr $$ %k₂ Kp Kk Oa W2 [] [] [] with ⟨%hk₂, Ho, Hkt2, Hown2, Hkd2, #U2⟩
   · inext
