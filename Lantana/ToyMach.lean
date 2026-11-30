@@ -13,6 +13,9 @@ public import Lantana.ToyMach.Fairness
 public import Lantana.ToyMach.Resources
 public import Lantana.ToyMach.BaseLemmas
 public import Lantana.ToyMach.Rules
+public import Lantana.ToyMach.Spec
+public import Lantana.ToyMach.SpecNoStuck
+public import Lantana.ToyMach.World
 
 /-! # ToyMach
 
@@ -21,5 +24,6 @@ cut: the language (`Lang`), the order on programs (`Prog`), the steps of each ki
 (`Step`), the shape of the pool (`Shape`), the crashed threads (`Crash`), and the declared
 fairness assumptions with the moves of each kind of step (`Fairness`); the ghost state and the
 state interpretation (`Resources`), the weakest preconditions and the base lemmas
-(`BaseLemmas`), and the rules for single instructions (`Rules`).
+(`BaseLemmas`), and the rules for single instructions (`Rules`); the trace properties of its
+theorem (`Spec`, `SpecNoStuck`), and its closed world with adequacy (`World`).
 -/
