@@ -99,6 +99,7 @@ which forks a thread that sets a flag and waits for the flag.
 | `Lantana/Trace` | the atoms of trace properties, which read the state and the events so far (`StateAtom.lean`), step-indexed trace predicates, trace specifications `TrSpec`, guarantees `⊨ₜ` and their inference, the temporal formulas `alwaysI`/`untilI`/`finallyI`, the adequacy theorems |
 | `Lantana/HeapLang` | HeapLang with labels and `chooseNat` (forked from Iris-Lean's), its laws, temporal laws and tactics (`lwp_pure`, `lwp_step`, `lwp_pures`, `lwp_bind`) |
 | `Lantana/HeapLang/Examples` | HeapLang's case studies (below), a closed world `ExGF` for end-to-end theorems |
+| `Lantana/ToyMach` | a toy machine with a power thread, two harts and a device per era, whose threads crash together at a power cut and emit events: the language and its fairness assumptions, a state interpretation with a ledger of the threads' bills, five base lemmas, the rules for single instructions, and the safety half of its theorem (`toy_safety`); see `docs/toymach.md` |
 
 ## Case studies (`Lantana/HeapLang/Examples`)
 
@@ -156,7 +157,8 @@ All documents live in `docs/`:
   under the assumptions, and the limits.
 - [`docs/toymach.md`](docs/toymach.md): the toy machine: a power thread, harts and a device
   whose threads crash together at a power cut; its fairness assumptions, its state
-  interpretation, its base lemmas and the rules for single instructions.
+  interpretation, its base lemmas, the rules for single instructions, and the safety half of
+  its theorem with the invariants that prove it.
 - [`docs/performance.md`](docs/performance.md): where the build time goes, by layer, module and
   declaration, and how to measure it (`scripts/profile.py`).
 - [`docs/iris-lean-proposal.md`](docs/iris-lean-proposal.md): changes to Iris-Lean that would
