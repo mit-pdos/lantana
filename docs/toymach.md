@@ -202,6 +202,18 @@ The proofs keep the other halves of the mirrors as follows (`ToyMach/Invariants.
 | the reservation | one "always" formula per era, `resvAlways g γs`, with "not the primary's" | the secondary's reserve and release change it |
 | the power variable | the power thread | |
 
+The reservation's fact is stated the way a machine's existing proofs have such facts, read
+from the invariant's content under a later and so under `◇`:
+
+```lean
+theorem resvContent_fact (g : Nat) (γs : EraNames) (σ : State) (es : List Event)
+    (tp : ThreadPool Expr) :
+    stateInterp σ es tp ∗ ▷ resvContent g γs ⊢ ◇ ⌜σ.Live g → σ.m.resv ≠ some .primary⌝
+```
+
+Its guarantee is the rule for a state fact under `◇` (`guar_resvContent`, by
+`guar_state_except0`; `docs/adequacy.md`, §2.1).
+
 The reservation's formula is per era, so that the secondary opens the one of its era without
 knowing whether its era is still the current one.  Its record sits in the global formula while
 the era is open (`toyContent`), and the global guarantee reads it (`guar_toyContent`): at every

@@ -17,7 +17,9 @@ The other halves of the mirrors, for the proof of the toy's programs.
   `1, 2`.  The primary holds the other half of what it has sent (`sentVar`).
 * One "always" formula per era (`resvAlways`) holds the reservation, which is not the primary's
   (`resvContent`), and reads as that fact while the era is live (`resvSpec`,
-  `guar_resvContent`).
+  `guar_resvContent`).  The fact is stated the way a proof that opens the invariant has it,
+  from the content under a later and hence under `◇` (`resvContent_fact`), and the guarantee
+  is the rule for a state fact under `◇` (`guar_state_except0`).
 * One global "always" formula (`toyAlways`) holds the events so far, which are well formed, and,
   while an era is open, the record of that era's formula (`toyContent`).  It reads: the events
   so far are well formed, and the power is off or the reservation's fact of the current
@@ -206,11 +208,21 @@ instance resvAlways_persistent (g : Nat) (γs : EraNames) :
   unfold resvAlways
   infer_instance
 
-/-- The reservation's content guarantees its reading: the names of a live era are those of the
-state interpretation, whose half of the reservation agrees with the content's. -/
-theorem guar_resvContent (g : Nat) (γs : EraNames) :
-    ⊢@{IProp GF} resvContent g γs ⊨ₜ resvSpec g := by
-  refine guar_state _ _ fun σ es tp => ?_
+instance resvContent_timeless (g : Nat) (γs : EraNames) :
+    Timeless (resvContent (GF := GF) g γs) := by
+  unfold resvContent eraName resvVar
+  infer_instance
+
+/-- The reservation's fact, read from the content of its invariant as a proof that opens the
+invariant has it, under a later: the names of a live era are those of the state interpretation,
+whose half of the reservation agrees with the content's.  The content is timeless, so the fact
+holds under `◇`. -/
+theorem resvContent_fact (g : Nat) (γs : EraNames) (σ : State) (es : List Event)
+    (tp : ThreadPool Expr) :
+    stateInterp σ es tp ∗ ▷ resvContent g γs ⊢@{IProp GF}
+      ◇ ⌜σ.Live g → σ.m.resv ≠ some .primary⌝ := by
+  refine (sep_mono_right (later_except0_only0.trans (except0_mono Timeless.timeless))).trans
+    (except0_frame_left.trans (except0_mono ?_))
   rw [stateInterp_eq]
   unfold resvContent
   iintro ⟨⟨%hS, Hm, Hl⟩, #Hn, %r, Hr, %hr⟩
@@ -225,6 +237,12 @@ theorem guar_resvContent (g : Nat) (γs : EraNames) :
     exact hr
   · ipureintro
     exact fun h => absurd h hl
+
+/-- The reservation's content guarantees its reading, a state fact read under `◇`. -/
+theorem guar_resvContent (g : Nat) (γs : EraNames) :
+    ⊢@{IProp GF} resvContent g γs ⊨ₜ resvSpec g :=
+  guar_state_except0 _ _ fun σ es tp =>
+    (sep_mono_right later_intro).trans (resvContent_fact g γs σ es tp)
 
 /-! ## The events -/
 
