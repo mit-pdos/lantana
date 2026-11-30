@@ -31,8 +31,12 @@ certificate of era `g`, its names and its invariant.
 The state interpretation (`instStateInterp`): the pure facts, the mirrors (`stateMirrors`; those
 of the current era, with the bytes emitted since the last power event, only while the power is
 on, `curMirror`), and the ledger (`ledger`): for each
-position of the pool, an empty bill and the counts of the assumptions the thread owns
-(`ledgerEntry`), with the counts of the threads not yet forked.
+position of the pool, an empty bill (`ledgerEntry`), and the counts of the assumptions of the
+threads not yet forked, from which a fork takes the counts of the new threads
+(`ledger_append`).  The counts of a forked thread are held by its weakest precondition.
+
+Lemmas about `Fair.countsOn` that the library lacks: `Fair.countsOn_false`,
+`Fair.countsOn_outcome_drop`, `Fair.wit_alloc_of_countsOn`.
 -/
 
 @[expose] public noncomputable section
@@ -345,6 +349,20 @@ theorem storesHalf_snap (γs : EraNames) (l : List Nat) :
   iintro H
   iapply MonoList.lb_own_get $$ H
 
+/-- A snapshot of the stores is a prefix of the stores. -/
+theorem storesHalf_snap_prefix (γs : EraNames) (l l' : List Nat) :
+    storesHalf (GF := GF) γs l ⊢ storesSnap γs l' -∗ ⌜l' <+: l⌝ := by
+  unfold storesHalf storesSnap
+  iintro H #Hs
+  ihave %h := MonoList.auth_lb_own_valid _ _ _ _ $$ H Hs
+  ipureintro
+  exact h.2
+
+instance storesHalf_timeless (γs : EraNames) (l : List Nat) :
+    Timeless (storesHalf (GF := GF) γs l) := by
+  unfold storesHalf
+  infer_instance
+
 /-- New names for an era, with its mirrors at a reset machine and no byte emitted, in halves. -/
 theorem eraMirror_alloc :
     ⊢@{IProp GF} |==> ∃ γs, (eraMirror γs MState.reset ∗ outVar γs []) ∗
@@ -510,10 +528,8 @@ section Ledger
 
 variable {GF : BundledGFunctors} [ModelGS Idx GF]
 
-/-- The entry of thread `j` in the ledger: its bill, empty, and the counts of the assumptions it
-owns. -/
-def ledgerEntry (j : ThreadId) : IProp GF :=
-  iprop(thCarriers j ∅ ∗ ∃ c, Fair.countsOn (fun f : Idx => f.owner = j) c)
+/-- The entry of thread `j` in the ledger: its bill, empty. -/
+def ledgerEntry (j : ThreadId) : IProp GF := thCarriers j ∅
 
 /-- The ledger of a pool: the entry of every thread, and the counts of the threads not yet
 forked. -/
@@ -536,49 +552,99 @@ theorem ledger_acc {tp : ThreadPool Expr} {i : ThreadId} {e : Expr} (hi : tp[i]?
   iframe Hc
   iapply Hl $$ He
 
-/-- A forked thread's empty bill and its share of the counts of the threads not yet forked make
-its entry. -/
+/-- A forked thread's empty bill makes its entry, and its counts, at zero, come out of the
+counts of the threads not yet forked. -/
 theorem ledger_snoc (tp : ThreadPool Expr) (e : Expr) :
-    ledger (GF := GF) tp ∗ thCarriers tp.length ∅ ⊢ ledger (tp ++ [e]) := by
+    ledger (GF := GF) tp ∗ thCarriers tp.length ∅ ⊢
+      ledger (tp ++ [e]) ∗ Fair.countsOn (fun f : Idx => f.owner = tp.length) fun _ => 0 := by
   unfold ledger
   iintro ⟨⟨Hl, Hc⟩, HG⟩
   icases (Fair.countsOn_le_owner Idx.owner tp.length fun _ => 0).1 $$ Hc with ⟨Hc₀, Hc⟩
   rw [List.length_append, List.length_singleton]
-  iframe Hc
+  iframe Hc Hc₀
   iapply BigSepL.bigSepL_snoc.mpr
   iframe Hl
   unfold ledgerEntry
-  iframe HG
-  iexists fun _ => 0
-  iexact Hc₀
+  iexact HG
 
-/-- The forked threads' empty bills and their shares of the counts of the threads not yet forked
-make their entries. -/
+/-- The forked threads' empty bills make their entries, and their counts, at zero, come out of
+the counts of the threads not yet forked. -/
 theorem ledger_append (tp efs : ThreadPool Expr) :
     ledger (GF := GF) tp ∗ ([∗list] j ∈ List.range efs.length, thCarriers (tp.length + j) ∅) ⊢
-      ledger (tp ++ efs) := by
+      ledger (tp ++ efs) ∗ [∗list] j ∈ List.range efs.length,
+        Fair.countsOn (fun f : Idx => f.owner = tp.length + j) fun _ => 0 := by
   induction efs generalizing tp with
   | nil =>
-    rw [List.append_nil]
-    exact sep_elim_left
+    rw [List.append_nil, List.length_nil, List.range_zero]
+    iintro ⟨Hl, -⟩
+    iframe Hl
+    iapply BigSepL.bigSepL_nil.mpr
+    iempintro
   | cons e efs ih =>
     rw [List.length_cons, List.range_succ_eq_map,
       show tp ++ e :: efs = (tp ++ [e]) ++ efs by simp]
     iintro ⟨Hl, Hs⟩
     icases BigSepL.bigSepL_cons.mp $$ Hs with ⟨HG, Hs⟩
-    iapply ih
-    isplitl [Hl HG]
-    · iapply ledger_snoc $$ [Hl HG]
-      iframe Hl
+    icases ledger_snoc tp e $$ [Hl HG] with ⟨Hl, Hc₀⟩
+    · iframe Hl
       rw [Nat.add_zero]
       iexact HG
-    · rw [List.length_append, List.length_singleton]
+    icases ih $$ [Hl Hs] with ⟨Hl, Hcs⟩
+    · iframe Hl
+      rw [List.length_append, List.length_singleton]
       iapply BigSepL.bigSepL_mono_of_forall _ $$ [Hs]
       · intro _ j
         rw [Nat.add_assoc, Nat.add_comm 1 j]
       · iapply (BiEntails.of_eq (BigSepL.bigSepL_map Nat.succ)).mp $$ Hs
+    iframe Hl
+    iapply BigSepL.bigSepL_cons.mpr
+    rw [Nat.add_zero]
+    iframe Hc₀
+    iapply (BiEntails.of_eq (BigSepL.bigSepL_map Nat.succ)).mpr
+    rw [List.length_append, List.length_singleton]
+    iapply BigSepL.bigSepL_mono_of_forall _ $$ Hcs
+    intro _ j
+    rw [Nat.add_assoc, Nat.add_comm 1 j]
 
 end Ledger
+
+/-! ## Counts of a part of the declared assumptions
+
+The lemmas of this section are about `Fair.countsOn` and belong to the library
+(`Lantana/ProgramLogic/OblForestRules.lean`); they are here until they move there. -/
+
+section Counts
+
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
+
+/-- The counts of the empty part. -/
+theorem _root_.Lantana.Fair.countsOn_false (c : Idx → Nat) :
+    ⊢@{IProp GF} |==> Fair.countsOn (fun _ => False) c := by
+  unfold Fair.countsOn
+  exact Fair.counts_none.trans
+    (BIUpdate.mono (Fair.counts_congr fun _ => (ite_eq_right not_false).symm))
+
+/-- With the counts of a part held, a refused attempt of an assumption of the part gives the
+fairness witness allocated at its count a credit. -/
+theorem _root_.Lantana.Fair.countsOn_outcome_drop {S : Idx → Prop} {c : Idx → Nat} {f : Idx}
+    {e : Nat} (hf : S f) (he : c f = e) (k : FairWitId) :
+    Fair.countsOn (GF := GF) S c ∗ Fair.outcome k f e .drop ⊢
+      Fair.countsOn S c ∗ Fair.cred k 1 := by
+  classical
+  unfold Fair.countsOn
+  exact Fair.counts_outcome_drop (by rw [ite_eq_left hf, he]) k
+
+/-- A fairness witness of an assumption of a part, allocated by the holder of the counts of the
+part: at its count. -/
+theorem _root_.Lantana.Fair.wit_alloc_of_countsOn {Ex St Ev : Type} [TemporalGS Ex St Ev GF]
+    [StateInterp Ex St Ev GF] [TemporalInterp Ex St Ev GF] (E : CoPset) {S : Idx → Prop}
+    {c : Idx → Nat} {f : Idx} (hf : S f) :
+    Fair.countsOn (GF := GF) S c ⊢ |={E}=>m ∃ k, Fair.countsOn S c ∗ Fair.wit k f (c f) := by
+  classical
+  unfold Fair.countsOn
+  exact Fair.wit_alloc_of_counts E (ite_eq_left hf)
+
+end Counts
 
 section Interp
 
