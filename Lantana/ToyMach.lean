@@ -28,6 +28,6 @@ fairness assumptions with the moves of each kind of step (`Fairness`); the ghost
 state interpretation (`Resources`), the weakest preconditions and the base lemmas
 (`BaseLemmas`), and the rules for single instructions (`Rules`); the trace properties of its
 theorem (`Spec`, `SpecNoStuck`), its closed world with adequacy (`World`), the invariants of
-the safety properties with their guarantees (`Invariants`), and the proofs of the threads
-(`Programs`).
+the safety properties with their guarantees (`Invariants`), and the proofs of the four
+threads and of the start (`Programs`).
 -/

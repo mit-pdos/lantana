@@ -8,8 +8,11 @@ public import Lantana.ToyMach.Invariants
 
 /-! # ToyMach: the programs
 
-The weakest preconditions of the toy's forked threads, from the instruction rules, with the
-invariants of `Lantana.ToyMach.Invariants`.
+The weakest preconditions of the toy's four threads, from the instruction rules and the base
+lemmas, with the invariants of `Lantana.ToyMach.Invariants`: the primary (`primaryProg_spec`),
+the secondary (`secondaryProg_spec`), the device (`dev_spec`) and the power thread
+(`power_spec`); and the start (`toy_start`), the premise of `toy_adequacy` for the global
+formula's reading, always.
 -/
 
 @[expose] public noncomputable section
@@ -247,5 +250,154 @@ theorem dev_spec (g : Nat) (γs : EraNames) (γ : GName) :
   iexact IH
 
 end Threads
+
+/-! ## The power thread -/
+
+/-- **The power thread** alternates power-on and cut.  The power-on opens the global formula
+before the step; after it, it allocates the era's ghost variable for what was sent, the era's
+invariant on it and the era's formula on the reservation, closes the global formula in the open
+case with that formula's record, and hands the three forked threads their resources.  The cut
+closes the global formula in the closed case. -/
+theorem power_spec (i : ThreadId) (g : Nat) :
+    toyAlways ⊢@{IProp GF} powerVar g false -∗ wpPower i := by
+  have hN := eventsN_subset
+  iintro #Ht Hp
+  iunfold toyAlways at Ht
+  iloeb as IH generalizing %g
+  iapply wpPower_on $$ Hp
+  iintro %es %heras He
+  iinv Ht with HT Hclose₁
+  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iintro Hclose
+  inext
+  iintro -
+  iunfold toyContent at HT
+  icases HT with ⟨%es', %g', He', Ho⟩
+  imod eventsVar_update _ _ (es ++ [.powerOn]) $$ He He' with ⟨%h, He, He'⟩
+  subst h
+  ihave %ho : ⌜EraBytes es g none⌝ $$ [Ho]
+  · icases Ho with (%ho₁ | ⟨%bs, %γs', %ho₁, -⟩)
+    · obtain ⟨hg, -⟩ := ho₁.of_eras_false heras
+      ipureintro
+      rw [← hg]
+      exact ho₁
+    · cases (ho₁.of_eras_false heras).2
+  imodintro
+  iframe He
+  iintro %γs #Hera Hμ Hb Hp
+  rw [eraMirror_reset]
+  icases Hμ with ⟨Hl, Hv, Hq⟩
+  imod sentVar_alloc with ⟨%γ, Hsent, Hsent'⟩
+  imod inv_alloc (sendN.@g) ∅ (sendContent γs γ) $$ [Hq Hb Hsent] with #Hs
+  · inext
+    iunfold sendContent
+    iexists [], [], []
+    iframe Hq Hb Hsent
+    ipureintro
+    exact ⟨rfl, List.nil_prefix⟩
+  ihave #Hs : sendInv g γs γ $$ [Hs]
+  · iunfold sendInv
+    iexact Hs
+  ihave #Hn : eraName g γs $$ [Hera]
+  · iunfold isEra at Hera
+    icases Hera with ⟨#Hn, -⟩
+    iexact Hn
+  imod alwaysIGuar_alloc (E := ∅) (N := resvN.@g) (P := resvContent g γs) (G := resvSpec g)
+    $$ [] [Hv] with #Hr
+  · inext
+    iapply guar_resvContent
+  · inext
+    iunfold resvContent
+    iframe Hn
+    iexists _
+    iframe Hv
+    ipureintro
+    exact fun h => nomatch h
+  ihave #Hr : resvAlways g γs $$ [Hr]
+  · iunfold resvAlways
+    iexact Hr
+  imod Hclose
+  imod Hclose₁ $$ [He'] with -
+  · inext
+    iunfold toyContent
+    iexists es ++ [.powerOn], g
+    iframe He'
+    iright
+    iexists [], γs
+    iframe Hr
+    ipureintro
+    exact .powerOn ho
+  imodintro
+  isplitl [Hsent' Hl]
+  · iapply primaryProg_spec $$ Hs Hsent' Hl
+  isplitr
+  · iapply secondaryProg_spec $$ Hr
+  isplitr
+  · iapply dev_spec $$ Hs []
+    iunfold toyAlways
+    iexact Ht
+  iapply wpPower_cut i g γs $$ Hera Hp
+  iintro %es₁ %heras₁ He₁
+  iinv Ht with HT Hclose₁
+  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iintro Hclose
+  inext
+  iintro -
+  iunfold toyContent at HT
+  icases HT with ⟨%es₂, %g₂, He₂, Ho₂⟩
+  imod eventsVar_update _ _ (es₁ ++ [.powerOff]) $$ He₁ He₂ with ⟨%h, He₁, He₂⟩
+  subst h
+  ihave %⟨bs, ho₂⟩ : ⌜∃ bs, EraBytes es₁ g (some bs)⌝ $$ [Ho₂]
+  · icases Ho₂ with (%ho₁ | ⟨%bs, %γs', %ho₁, -⟩)
+    · cases (ho₁.of_eras_true heras₁).2
+    · obtain ⟨hg, -⟩ := ho₁.of_eras_true heras₁
+      ipureintro
+      rw [← hg]
+      exact ⟨bs, ho₁⟩
+  imod Hclose
+  imod Hclose₁ $$ [He₂] with -
+  · inext
+    iunfold toyContent
+    iexists es₁ ++ [.powerOff], g + 1
+    iframe He₂
+    ileft
+    ipureintro
+    exact .powerOff ho₂
+  imodintro
+  iframe He₁
+  iintro Hp -
+  iapply IH $$ %(g + 1) Hp
+
+/-! ## The start -/
+
+/-- **The start**: the premise of `toy_adequacy` for the global formula's reading, always.  The
+global formula is allocated from the events, none yet, and the power thread runs from its half
+of the power mirror. -/
+theorem toy_start (c : Fuel) :
+    ⊢@{IProp GF} £ₒ c -∗ powerVar 0 false -∗ eventsVar [] -∗
+      |={⊤}=>m ∃ P : IProp GF, (P ⊨ₜ □ₛ toySpec) ∗ P ∗ (P -∗ |={⊤}=>m wpPower 0) := by
+  iintro - Hp He
+  imod alwaysIGuar_alloc (E := ⊤) (N := eventsN) (P := toyContent) (G := toySpec) $$ [] [He]
+    with #Ht
+  · inext
+    iapply guar_toyContent
+  · inext
+    iunfold toyContent
+    iexists [], 0
+    iframe He
+    ileft
+    ipureintro
+    exact .nil
+  imodintro
+  iexists toyAlways
+  isplitr
+  · unfold toyAlways
+    iapply guar_alwaysIGuar
+  isplitr
+  · iunfold toyAlways
+    iexact Ht
+  iintro #Ht'
+  imodintro
+  iapply power_spec 0 0 $$ Ht' Hp
 
 end Lantana.ToyMach
