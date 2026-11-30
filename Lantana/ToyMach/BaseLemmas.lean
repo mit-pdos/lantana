@@ -537,24 +537,23 @@ private theorem forks_split (tc n : Nat) :
   exact BigSepL.bigSepL_sep_eqv.1
 
 /-- **The power thread at a power-on**: the caller is handed half of the events so far, which
-parse as `g` closed eras; after a later and with `£ 1`, it gives them back with `powerOn`
-appended, and, given the certificate of era `g` with new names `γs`, the other halves of the
-era's mirrors at the reset machine and of its bytes, none yet, and the power mirror on, gives
-the weakest preconditions of the three forked threads and of the power thread.  The ledger
-receives the forked threads' empty bills and their counts; the era's invariant receives their
-nodes. -/
+parse as `g` closed eras; after a later and with `£ 1`, still at the empty mask, it gives them
+back with `powerOn` appended, and, given the certificate of era `g` with new names `γs`, the
+other halves of the era's mirrors at the reset machine and of its bytes, none yet, and the power
+mirror on, gives the weakest preconditions of the three forked threads and of the power thread
+under a model update that restores the mask.  The ledger receives the forked threads' empty bills
+and their counts; the era's invariant receives their nodes. -/
 theorem wpPower_on (i : ThreadId) (g : Nat) :
     powerVar g false ⊢@{IProp GF}
       (∀ es, ⌜Eras es g false⌝ -∗ eventsVar es ={⊤,∅}=∗
-        ▷ (£ 1 ={∅,⊤}=∗ eventsVar (es ++ [.powerOn]) ∗
-          ∀ γs, isEra g γs -∗ eraMirror γs MState.reset -∗ outVar γs [] -∗
-            powerVar g true ={⊤}=∗
-            wpHart γs g .primary primaryProg ∗ wpHart γs g .secondary secondaryProg ∗
-              wpDev γs g .top ∗ wpPower i)) -∗
+        ▷ (£ 1 ={∅}=∗ eventsVar (es ++ [.powerOn]) ∗
+          ∀ γs, isEra g γs -∗ eraMirror γs MState.reset -∗ outVar γs [] -∗ powerVar g true -∗
+            |={∅,⊤}=>m (wpHart γs g .primary primaryProg ∗
+              wpHart γs g .secondary secondaryProg ∗ wpDev γs g .top ∗ wpPower i))) -∗
       wpPower i := by
   iintro Hp H
   unfold wpPower
-  iapply lwp_lift_step_gen_later_owned rfl
+  iapply lwp_lift_step_gen_si_late_owned rfl
   iintro %K %σ %es %tp %_ %hi Hs
   rw [fill_eq] at hi
   rw [stateInterp_eq]
@@ -591,13 +590,16 @@ theorem wpPower_on (i : ThreadId) (g : Nat) :
   isplitr
   · iapply Fair.witnesses_empty
   iintro HG - Hc - Hforks
+  iapply (alc_credits (Ordinals.Ordinal.ofNat 1)).mpr
+  iapply alc_later.mpr
+  iapply alc_intro
   inext
   iintro Hcr
   imod H $$ Hcr with ⟨He, H⟩
   imod Hm $$ He with ⟨%γs, #Hn, Hμ, Ho, Hp, Hm⟩
   have hlen := hS.shape.length_of_pow_eq_false hp
   icases forks_split tp.length (powerFork σ.gen).length $$ Hforks with ⟨Hnodes, HGs⟩
-  imod inv_alloc (eraN.@σ.gen) ⊤ iprop(eraNodes σ.gen ∨ eraOver σ.gen) $$ [Hnodes] with #Hinv
+  imod inv_alloc (eraN.@σ.gen) ∅ iprop(eraNodes σ.gen ∨ eraOver σ.gen) $$ [Hnodes] with #Hinv
   · inext
     ileft
     iunfold eraNodes
@@ -607,7 +609,7 @@ theorem wpPower_on (i : ThreadId) (g : Nat) :
   · iunfold isEra
     iunfold eraInv
     iframe Hn Hinv
-  imod H $$ %γs Hera Hμ Ho Hp with ⟨Hw₁, Hw₂, Hd, Hw⟩
+  ispecialize H $$ %γs Hera Hμ Ho Hp
   imodintro
   simp only [fill_eq]
   rw [stateInterp_eq]
@@ -624,8 +626,10 @@ theorem wpPower_on (i : ThreadId) (g : Nat) :
     iframe HG
     iexists _
     iexact Hc
-  · iapply Th.nodes_unchanged _ (Shape.crashed_powerOn_eq hi hp hstep' hS.shape)
-    imodintro
+  · iapply mupd_intro
+    iapply Th.nodes_unchanged _ (Shape.crashed_powerOn_eq hi hp hstep' hS.shape)
+    iapply mupd_wand $$ [] H
+    iintro ⟨Hw₁, Hw₂, Hd, Hw⟩
     iframe Hw
     simp only [powerFork]
     iapply BigSepL.bigSepL_cons.mpr
@@ -639,5 +643,28 @@ theorem wpPower_on (i : ThreadId) (g : Nat) :
     · iapply wpDev_lwp $$ Hera Hd
     iapply BigSepL.bigSepL_nil.mpr
     iempintro
+
+/-- `wpPower_on` with a fancy update in place of the model update that restores the mask. -/
+theorem wpPower_on_fupd (i : ThreadId) (g : Nat) :
+    powerVar g false ⊢@{IProp GF}
+      (∀ es, ⌜Eras es g false⌝ -∗ eventsVar es ={⊤,∅}=∗
+        ▷ (£ 1 ={∅}=∗ eventsVar (es ++ [.powerOn]) ∗
+          ∀ γs, isEra g γs -∗ eraMirror γs MState.reset -∗ outVar γs [] -∗ powerVar g true
+            ={∅,⊤}=∗ wpHart γs g .primary primaryProg ∗
+              wpHart γs g .secondary secondaryProg ∗ wpDev γs g .top ∗ wpPower i)) -∗
+      wpPower i := by
+  iintro Hp H
+  iapply wpPower_on $$ Hp
+  iintro %es %heras He
+  imod H $$ %es %heras He with H
+  imodintro
+  inext
+  iintro Hcr
+  imod H $$ Hcr with ⟨He, H⟩
+  imodintro
+  iframe He
+  iintro %γs #Hera Hμ Ho Hp
+  iapply fupd_mupd
+  iapply H $$ %γs Hera Hμ Ho Hp
 
 end Lantana.ToyMach
