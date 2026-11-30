@@ -82,7 +82,7 @@ of the state; a proof or an invariant holds the other half (`ToyMach/Resources.l
 | the events | the events so far | `eventsVar es` |
 | the stores of an era | a monotone list, with persistent snapshots | `storesHalf γs l`, `storesSnap γs l` |
 | the reservation and the queue of an era | | `resvVar γs r`, `queueVar γs q` |
-| the bytes emitted in an era | the bytes since the last power event (`openBytes es`) | `outVar γs bs` |
+| the bytes emitted in an era | the bytes since the last power event (`openBytes es`): a monotone list, with persistent snapshots and shares of any fraction for a third holder | `outVar γs bs`, `outSnap γs bs`, `outShare γs q bs` |
 
 A power-on resets the machine while the other halves of the old era's mirrors are out of reach,
 in dead threads and invariants.  So every era has ghost names of its own (`EraNames`), recorded
