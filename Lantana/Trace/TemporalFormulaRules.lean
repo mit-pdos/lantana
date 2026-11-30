@@ -10,8 +10,11 @@ public import Lantana.Trace.TemporalFormulaRun
 
 Access (with the instances for `iinv`), allocation, discharge and fractions, for given and for
 canonical readings; the discharge of untils with their invariants open, one or a forest
-(`untilIGuar_discharge_opened_forest`); the guarantees `guar_alwaysI`, `guar_untilI`,
-`guar_untilIDone`; the instances of `GuarOf`. See `docs/adequacy.md`, §3 and §4.
+(`untilIGuar_discharge_opened_forest`); the rules on an until taken apart into its share of the
+assignment and its persistent part (`untilIGuar_split`, `untilIGuarPers_acc`,
+`untilIGuarPers_discharge_drop`, `untilIGuarPers_discharge_forest_threads`); the guarantees
+`guar_alwaysI`, `guar_untilI`, `guar_untilIDone`; the instances of `GuarOf`. See
+`docs/adequacy.md`, §3 and §4.
 -/
 
 @[expose] public noncomputable section
@@ -972,6 +975,199 @@ theorem finallyI_discharge (p : Parent) (K : OblIds) (hN : ↑N ⊆ E) (hk : k �
   imod untilIGuar_discharge_lc p K hN hk $$ LC Kp Kk HU HQ with ⟨-, H⟩
   imodintro
   iexact H
+
+/-! ### The share and the persistent part
+
+An until is a share `Obl.assigned k q.half` of its obligation's assignment with its persistent
+part `untilIGuarPers`, which holds the obligation's invariant. The rules below take the two
+apart, for one party holding the share and another the persistent part: the invariant opens
+from the persistent part and any share (which rules out its discharged state); the user's half
+`Obl.assigned k (Qp.half 1)` and the invariant's half discharge the obligation, either at once
+with the left formula dropped or in the shape of a step with the left formula returned. The
+right formula is recorded from any resource `R` that guarantees its reading. -/
+
+theorem untilIGuar_split {G₁ G₂ : TrSpec Expr State Event GF} :
+    untilIGuar N k q P Q G₁ G₂ ⊢ Obl.assigned k q.half ∗ untilIGuarPers N k P Q G₁ G₂ := by
+  rw [untilIGuar_unfold]
+
+theorem untilIGuar_join {G₁ G₂ : TrSpec Expr State Event GF} :
+    Obl.assigned k q.half ⊢ untilIGuarPers N k P Q G₁ G₂ -∗ untilIGuar N k q P Q G₁ G₂ := by
+  rw [untilIGuar_unfold]; exact wand_intro .rfl
+
+/-- Opening the invariant of an until from its persistent part and a share of the assignment,
+which is given back: the invariant is pending, its half of the assignment and the left formula
+under the later. -/
+theorem untilIGuarPers_acc_assigned {G₁ G₂ : TrSpec Expr State Event GF} (hN : ↑N ⊆ E) :
+    untilIGuarPers N k P Q G₁ G₂ ⊢ Obl.assigned k q -∗ |={E, E \ ↑N}=>
+      ▷ (Obl.assigned k (Qp.half 1) ∗ P) ∗ Obl.assigned k q ∗
+      (▷ Obl.variant k P (untilDischarged k G₂) ={E \ ↑N, E}=∗ True) := by
+  iintro #U Oa
+  ihave #OI := untilIGuarPers_inv N k P Q G₁ G₂ $$ U
+  imod Obl.inv_acc E N k P _ hN $$ OI with ⟨V, Hclose⟩
+  icases (later_mono (Obl.variant_unfold k P _).1).trans later_or.1 $$ V with (V | V)
+  · imodintro
+    iframe V Oa Hclose
+  · icases (later_mono sep_elim_left : ▷ iprop(Obl.discharged k ∗ untilDischarged k G₂) ⊢
+      ▷ Obl.discharged k) $$ V with >#D
+    iexfalso
+    iapply Obl.assigned_discharged_false k q $$ Oa D
+
+/-- Reading the left formula of an until from its persistent part and a share, which is given
+back at once: the formula and the closing are under the same later. -/
+theorem untilIGuarPers_acc {G₁ G₂ : TrSpec Expr State Event GF} (hN : ↑N ⊆ E) :
+    untilIGuarPers N k P Q G₁ G₂ ⊢ Obl.assigned k q -∗
+      |={E, E \ ↑N}=> Obl.assigned k q ∗ ▷ (P ∗ (▷ P ={E \ ↑N, E}=∗ True)) := by
+  iintro #U Oa
+  imod untilIGuarPers_acc_assigned hN $$ U Oa with ⟨H, Oa, Hclose⟩
+  imodintro
+  iframe Oa
+  inext
+  icases H with ⟨Oa₂, HP⟩
+  iframe HP
+  iintro HP
+  iapply Hclose
+  iapply (later_mono (Obl.variant_unfold k P _).2)
+  iapply later_mono or_intro_l
+  iapply later_sep_2
+  iframe HP
+  iapply later_intro $$ Oa₂
+
+/-- The record of the right reading at a discharge, under a later, from a resource that
+guarantees it under a later; the resource is given back. -/
+theorem untilIGuar_record_discharged_later {G₂ : TrSpec Expr State Event GF} {R : IProp GF}
+    (E : CoPset) :
+    ▷ (R ⊨ₜ G₂) ⊢ Obl.discharged k -∗ R -∗ |={E}=>m R ∗ ▷ untilDischarged k G₂ := by
+  iintro #HG₂ #D HR
+  iapply mupd_read
+  iintro %h %n %σ %tp %g %i %Ω %W %FW %tc %crashed HI TI MI
+  ihave #TR : ▷ record G₂ n $$ [HI MI HR]
+  · iapply guar_elim_later_guar R G₂ h n σ tp g i Ω W FW tc crashed $$ HG₂
+    iframe HI MI
+    inext
+    iexact HR
+  icases Obl.discharged_modelInterp_lookup k g i Ω W FW n tc crashed $$ [D MI] with %hkd
+  · iframe D MI
+  ihave #EF := modelInterp_eventObl hkd $$ MI
+  iframe MI
+  imodintro
+  iframe HI TI HR
+  iunfold untilDischarged
+  inext
+  iexists n, i, Ω
+  iframe EF
+  iexact TR
+
+/-- The discharge of an until from its persistent part, the user's half and the children, at
+once and with no credit, with a resource `R` that guarantees the right reading under a later and
+is given back; the left formula is dropped. -/
+theorem untilIGuarPers_discharge_drop {G₁ G₂ : TrSpec Expr State Event GF} {R : IProp GF}
+    (p : Parent) (K : OblIds) (hN : ↑N ⊆ E) (hk : k ∈ K) :
+    untilIGuarPers N k P Q G₁ G₂ ⊢ Obl.assigned k (Qp.half 1) -∗ Par.kids p K -∗
+      oblKids k ∅ -∗ ▷ (R ⊨ₜ G₂) -∗ R -∗
+      |={E}=>m R ∗ Par.kids p (K.erase k) ∗ Obl.discharged k := by
+  iintro #U Oa Kp Kk #HG₂ HR
+  imod untilIGuarPers_acc_assigned hN $$ U Oa with ⟨H, Oa, Hclose⟩
+  icases (later_mono sep_elim_left : ▷ iprop(Obl.assigned k (Qp.half 1) ∗ P) ⊢
+    ▷ Obl.assigned k (Qp.half 1)) $$ H with >Oa₂
+  ihave Oa := (Obl.assigned_halves k).2 $$ [Oa Oa₂]
+  · iframe Oa Oa₂
+  imod Obl.discharge_leaf (E \ ↑N) p K k hk $$ Kp Kk Oa with ⟨Kp, #D⟩
+  imod untilIGuar_record_discharged_later (E \ ↑N) $$ HG₂ D HR with ⟨HR, #Rd⟩
+  imod Hclose $$ [] with -
+  · iapply (later_mono (Obl.variant_unfold k P _).2)
+    iapply later_mono or_intro_r
+    iapply later_sep_2
+    iframe Rd
+    iapply later_intro $$ D
+  imodintro
+  iframe HR Kp D
+
+/-- The discharge of an until from its persistent part and the user's half, in the shape of a
+step: the left formula is returned under the later, then the obligation is discharged with a
+resource `R` that guarantees the right reading, which is given back. -/
+theorem untilIGuarPers_discharge {G₁ G₂ : TrSpec Expr State Event GF} {R : IProp GF}
+    (hN : ↑N ⊆ E) :
+    untilIGuarPers N k P Q G₁ G₂ ⊢ Obl.assigned k (Qp.half 1) -∗ ▷ (R ⊨ₜ G₂) -∗
+      |={E, E \ ↑N}=> ▷ (P ∗ ∀ (p : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids p K -∗
+        oblKids k ∅ -∗ R -∗ ∀ E' : CoPset, |={E'}=>m |={E \ ↑N, E}=>
+          (R ∗ Par.kids p (K.erase k) ∗ Obl.discharged k)) := by
+  iintro #U Oa #HG₂
+  imod untilIGuarPers_acc_assigned hN $$ U Oa with ⟨H, Oa, Hclose⟩
+  imodintro
+  inext
+  icases H with ⟨Oa₂, HP⟩
+  iframe HP
+  iintro %p %K %hk Kp Kk HR %E'
+  ihave Oa := (Obl.assigned_halves k).2 $$ [Oa Oa₂]
+  · iframe Oa Oa₂
+  imod untilIGuar_discharge_opened (P := P) E' p K hk $$ HG₂ Oa Kp Kk HR with ⟨HR, Kp, #D, V⟩
+  imodintro
+  imod Hclose $$ [V] with -
+  · iapply later_intro $$ V
+  imodintro
+  iframe HR Kp D
+
+/-- Opening the invariants of a finite set of untils whose namespaces `N₀.@k` lie below `N₀`,
+from their persistent parts and the users' halves: the whole assignments, the left formulas
+dropped, and one closing for all. -/
+theorem untilIGuarPers_acc_assigned_set_ndot {S : OblIds} {N₀ : Namespace}
+    {P Q : OblId → IProp GF} {G₁ G₂ : OblId → TrSpec Expr State Event GF} (hN : ↑N₀ ⊆ E) :
+    ([∗set] k ∈ S, Obl.assigned k (Qp.half 1) ∗
+      untilIGuarPers (N₀.@k) k (P k) (Q k) (G₁ k) (G₂ k)) ⊢ |={E, E \ ↑N₀}=>
+      ([∗set] k ∈ S, Obl.assigned k 1) ∗
+      (([∗set] k ∈ S, ▷ Obl.variant k (P k) (untilDischarged k (G₂ k))) ={E \ ↑N₀, E}=∗ True) := by
+  iintro Us
+  ihave Us : [∗set] k ∈ S, untilIGuar (N₀.@k) k 1 (P k) (Q k) (G₁ k) (G₂ k) $$ [Us]
+  · iapply BigSepS.bigSepS_mono_of_forall ?_ $$ Us
+    intro k
+    iintro ⟨Oa, U⟩
+    iapply untilIGuar_join $$ Oa U
+  imod untilIGuar_acc_assigned_set_ndot hN $$ Us with ⟨H, Hclose⟩
+  icases (BigSepS.bigSepS_mono_of_forall
+    (fun _ => sep_elim_left.trans (later_mono sep_elim_left))).trans BigSepS.bigSepS_later_2
+    $$ H with >H
+  imodintro
+  iframe H
+  iintro V
+  imod Hclose $$ V with -
+  imodintro
+  itrivial
+
+/-- The discharge of a forest of untils below the threads `js`, whose namespaces `N₀.@k` lie
+below `N₀`, from their persistent parts, the users' halves and the children, in one model update
+with no credit: one resource `X`, given back, guarantees every right reading; the left formulas
+are dropped and the threads end without children. -/
+theorem untilIGuarPers_discharge_forest_threads {S : OblIds} {N₀ : Namespace}
+    {P Q : OblId → IProp GF} {G₁ G₂ : OblId → TrSpec Expr State Event GF} (hN : ↑N₀ ⊆ E)
+    (js : List ThreadId) (K : ThreadId → OblIds) (kids : OblId → OblIds)
+    (hK : ∀ j, j ∈ js → K j ⊆ S) (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
+    (hcovered : ∀ x, x ∈ S → (∃ j, j ∈ js ∧ x ∈ K j) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
+    {X : IProp GF} :
+    ([∗list] j ∈ js, thKids j (K j)) ⊢
+      ([∗set] k ∈ S, (X ⊨ₜ G₂ k) ∗ Obl.assigned k (Qp.half 1) ∗ oblKids k (kids k) ∗
+        untilIGuarPers (N₀.@k) k (P k) (Q k) (G₁ k) (G₂ k)) -∗ X -∗
+      |={E}=>m X ∗ ([∗list] j ∈ js, thKids j ∅) ∗ [∗set] k ∈ S, Obl.discharged k := by
+  iintro Hjs HS HX
+  icases BigSepS.bigSepS_sep.1 $$ HS with ⟨#HG, HS⟩
+  icases (BigSepS.bigSepS_mono_of_forall fun _ => sep_assoc.2.trans
+    (sep_mono_left sep_comm.1 |>.trans sep_assoc.1)).trans BigSepS.bigSepS_sep.1 $$ HS
+    with ⟨HK, HU⟩
+  imod untilIGuarPers_acc_assigned_set_ndot hN $$ HU with ⟨HA, Hclose⟩
+  imod Obl.discharge_forest_threads (E \ ↑N₀) js K S kids hK hclosed hcovered $$ Hjs [HK HA]
+    with ⟨Hjs, #HD⟩
+  · iapply BigSepS.bigSepS_sep.2
+    iframe HK HA
+  imod untilIGuar_record_discharged_set (P := P) (Q := fun _ => X) (E \ ↑N₀) $$ [] HX
+    with ⟨HX, HV⟩
+  · iapply BigSepS.bigSepS_sep.2
+    iframe HG
+    iapply BigSepS.bigSepS_sep.2
+    iframe HD
+    iapply OblIds.bigSepS_wand_intro fun _ _ => .rfl
+  imod Hclose $$ [HV] with -
+  · iapply BigSepS.bigSepS_mono_of_forall (fun _ => later_intro) $$ HV
+  imodintro
+  iframe HX Hjs HD
 
 /-! ### Guarantees -/
 

@@ -125,6 +125,13 @@ theorem guar_true : ⊢@{IProp GF} P ⊨ₜ TrSpec.true (Expr := Expr) (State :=
     pure_intro trivial
   iapply hτ
 
+theorem guar_false : ⊢@{IProp GF} iprop(False) ⊨ₜ G := by
+  iapply guar_intro
+  imodintro
+  iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨-, -, H⟩
+  iexfalso
+  iexact H
+
 theorem guar_pure (φ : Prop) :
     ⊢@{IProp GF} iprop(⌜φ⌝) ⊨ₜ TrSpec.pure (Expr := Expr) (State := State) φ := by
   iapply guar_intro
