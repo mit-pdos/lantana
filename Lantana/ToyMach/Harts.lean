@@ -113,17 +113,8 @@ theorem eraSpec_layer_secHalts {g : Nat} : (eraSpec (GF := GF) g).layer .secHalt
 theorem eraSpec_link_delete_flagStored {g : Nat} {tags : OblMap Promise} {k : OblId}
     (hk : get? tags k = some .flagStored) :
     (eraSpec g).link tags ⊢@{IProp GF} (eraSpec g).link (delete tags k) := by
-  change iprop(⌜∃ k', get? tags k' = some Promise.secHalts⌝ ∨
-      hartHalted (3 * g + 2) g .secondary) ⊢
-    iprop(⌜∃ k', get? (delete tags k) k' = some Promise.secHalts⌝ ∨
-      hartHalted (3 * g + 2) g .secondary)
-  refine or_mono (pure_mono ?_) .rfl
-  rintro ⟨k', hk'⟩
-  have hne : k ≠ k' := by
-    rintro rfl
-    rw [hk] at hk'
-    cases hk'
-  exact ⟨k', (get?_delete_ne hne).trans hk'⟩
+  rw [eraSpec_link_eq, eraSpec_link_eq]
+  exact sep_mono (secLink_delete hk fun h => nomatch h) (devLink_delete hk fun _ h => nomatch h)
 
 /-! ## The invariant on the flag -/
 
@@ -556,7 +547,7 @@ theorem secondary_spec (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k
   iintro #Hh
   iapply wpHartAt_halt_discharge (R := hartHalted (3 * g + 2) g .secondary)
     (guar_hartHalted_secHalts g)
-    (fun _ _ => wand_intro (sep_elim_left.trans eraSpec_link_of_hartHalted))
+    (fun _ ht => eraSpec_link_delete_of_hartHalted ht)
     $$ Hr Hh Hk Hown Hkk HP
 
 end Lantana.ToyMach
