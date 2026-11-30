@@ -104,9 +104,12 @@ The state interpretation `stateInterp σ es tp` is the conjunction of:
   obtains it (`wpHartAt_halted`), and it guarantees the state fact on the pool
   (`guar_hartHalted`).
 
-The nodes of an era's three threads (`thActive j ∗ thKids j ∅`) sit in one invariant per era,
-which holds them or the fact that the era is over (`eraInv`).  The certificate of an era is its
-names and its invariant (`isEra g γs`), persistent.
+The certificate of an era is its names (`isEra g γs`), persistent.  The nodes of an era's
+three threads (`thActive j ∗ thKids j ∅`) must be within the power thread's reach at the cut.
+The power lemmas of §3.2 keep them in one invariant per era, which holds them or the fact
+that the era is over (`eraInv`); those lemmas hand it out and take it beside the certificate.
+The power lemmas of §7 keep the nodes in the era's crash registry, with the promises below
+them.
 
 ### 3.2 The weakest preconditions and the base lemmas
 
@@ -388,3 +391,84 @@ entry is put back by cases on what `j` runs; for a hart, the large unit gives th
 program.  So a thread can make an obligation under another thread's bill.  The power thread
 does so for the threads it forks, in the model update after its step.  A thread changes its
 own bill in front of its weakest precondition with `wpHartAt_bill`.
+
+## 7. An era as a group of the crash registry
+
+Each era is a group of the crash registry (`docs/crash-registry.md`): its three threads are
+the members and the power thread is the killer (`ToyMach/EraRegistry.lean`,
+`ToyMach/EraCut.lean`).  The group is `eraSpec g`.
+
+| part of the group | in the toy |
+|---|---|
+| tags | `Promise`: `flagStored`, made under the primary, and `secHalts`, made under the secondary |
+| goals | `flagStored`: era `g` is live and its stores begin with `[0, 1]` (`FlagStored g σ`), or generation `g` is over.  `secHalts`: thread `3 * g + 2` runs the secondary of `g` at `halt` (`SecHalted g tp`), or generation `g` is over |
+| left sides | `True` |
+| layers | `flagStored` at 0, `secHalts` at 1: the secondary waits on the first while it owes the second |
+| the link | a promise `secHalts` is registered, or the secondary has halted (`hartHalted (3 * g + 2) g .secondary`); its reading: the secondary has halted or a `secHalts` is registered |
+| the dead state | `eraOver g`, read as `g < σ.gen` |
+
+**Why the goals say "generation `g` is over" and not "the power is off".**  A member
+discharges its promise with a persistent resource: the primary with the era's names and a
+snapshot of its stores (`guar_storesSnap_flagStored`), the secondary with the record that it
+has halted (`guar_hartHalted_secHalts`).  A guarantee must hold at every state where its
+resource is owned.  A persistent resource is still owned in later eras, with the power on,
+and there "a fact of the live era `g`, or the power is off" is false.  "Or generation `g` is
+over" holds there.  The cut discharges with the same persistent fact (`guar_eraOver_goal`).
+
+What a hart holds of its promise is `eraPromise γr g j k t μ`: the registry's records of the
+promise and of the hart's node, the persistent part of the promise's until, its layer, and a
+reserve of fuel `μ`.
+
+**The power-on** (`wpPower_on_era`).  As `wpPower_on_at` (§3.2), and in the model update after
+the step it starts the era's registry (`eraRegistry_start`): `CrashRegistry.alloc` with the
+nodes of the three forked threads, which are at the thread ids `3 * g + 1`, `3 * g + 2` and
+`3 * g + 3` by the pool's shape; a promise under each hart, made around `bill_obl_new` on the
+hart's bill (§6); `CrashRegistry.register`, whose link holds because `secHalts` is
+registered.  The caller receives the registry's persistent record, the outer half of the
+record of its members, each hart's `eraPromise` and the device's children's record, and owes
+the forked threads' weakest preconditions at their thread ids and bills: `{k₁}` for the
+primary, `{k₂}` for the secondary, `∅` for the device.
+
+The promises are made by the power thread at the power-on, not by each hart at its first
+step.  The link says that `secHalts` is registered while the secondary has not halted, and it
+must hold from the moment the registry is registered.
+
+**The cut** (`wpPower_cut_era`).
+
+```lean
+theorem wpPower_cut_era (i : ThreadId) (g : Nat) (γr : CrashRegistry.Names) (E : CoPset)
+    (hE : ↑(eraSpec (GF := GF) g).N ⊆ E) :
+    CrashRegistry.registry (eraSpec g) γr ⊢
+      CrashRegistry.members γr [3 * g + 1, 3 * g + 2, 3 * g + 3] -∗ powerVar g true -∗
+      (∀ es, ⌜Eras es g true⌝ -∗ eventsVar es ={⊤, E}=∗
+        ▷ (£ 1 ={E, ⊤}=∗ eventsVar (es ++ [.powerOff]) ∗
+          (powerVar (g + 1) false -∗ eraOver g -∗ wpPower i))) -∗
+      wpPower i
+```
+
+What the power thread does, in order:
+
+1. Before the step it reads the state interpretation: its half of the power mirror shows that
+   the generation is `g` and the power is on.
+2. The caller's update runs, from `⊤` to a mask `E` that still contains the registry's
+   namespace.  It hands the events' mirror, for instance out of the global formula.
+3. `crash_open` opens the era's registry and takes what the crash needs: the three threads'
+   nodes, the registry's half of each promise's assignment with the promise's children, and
+   the persistent parts of the promises, these under the step's later.  The mask goes down to
+   empty.  The registry cannot be dead already: that would say the generation is past `g`.
+4. The step: the power goes off and the generation becomes `g + 1`.
+5. After the step's later, `crash_close_si` on the whole tail.  The generation's lower bound
+   advances, which gives the persistent `eraOver g`.  The registry is closed with it as the
+   dead state.  The caller's closing runs and returns the events with `powerOff`, from which
+   the state interpretation is rebuilt.  One model update discharges the era's promises with
+   `eraOver g`, which meets every goal.  The three threads' emptied nodes are handed in as the
+   nodes of the threads the cut crashes.
+6. The caller receives `powerVar (g + 1) false` and `eraOver g`, and owes the power thread's
+   next weakest precondition.
+
+No later credit is spent on the crash.  The left sides of the promises are `True`, so nothing
+is lost when the crash drops them.
+
+The registry's namespace `eraRegN.@g` is disjoint from those of the toy's invariants
+(`eraRegN_subset_diff_eventsN`, `…_sendN`, `…_resvN`), so the caller may take the events'
+mirror out of the global formula at the mask `⊤ \ ↑eventsN`.
