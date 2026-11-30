@@ -1105,6 +1105,23 @@ theorem Fair.countsOn_granted {S : Idx → Prop} {c : Idx → Nat} {f : Idx} (hf
   unfold Fair.countsOn
   exact Fair.counts_granted (ite_eq_left hf)
 
+/-- The counts of the empty part. -/
+theorem Fair.countsOn_false (c : Idx → Nat) :
+    ⊢@{IProp GF} |==> Fair.countsOn (fun _ => False) c := by
+  unfold Fair.countsOn
+  exact Fair.counts_none.trans
+    (BIUpdate.mono (Fair.counts_congr fun _ => (ite_eq_right not_false).symm))
+
+/-- With the counts of a part held, a refused attempt of an assumption of the part gives the
+fairness witness allocated at its count a credit. -/
+theorem Fair.countsOn_outcome_drop {S : Idx → Prop} {c : Idx → Nat} {f : Idx} {e : Nat}
+    (hf : S f) (he : c f = e) (k : FairWitId) :
+    Fair.countsOn (GF := GF) S c ∗ Fair.outcome k f e .drop ⊢
+      Fair.countsOn S c ∗ Fair.cred k 1 := by
+  classical
+  unfold Fair.countsOn
+  exact Fair.counts_outcome_drop (by rw [ite_eq_left hf, he]) k
+
 /-! ### Fuels for an induction on an embedded well-founded order -/
 
 /-- Each fuel `(l, m)` of `F`, times the rank of `a`. -/
@@ -1245,6 +1262,15 @@ theorem Fair.wit_alloc_of_counts (E : CoPset) {c : FunMap Idx Nat} {f : Idx} {e 
   imodintro
   iexists k
   iframe Hc Hw
+
+/-- A fairness witness of an assumption of a part, allocated by the holder of the counts of the
+part: at its count. -/
+theorem Fair.wit_alloc_of_countsOn (E : CoPset) {S : Idx → Prop} {c : Idx → Nat} {f : Idx}
+    (hf : S f) :
+    Fair.countsOn (GF := GF) S c ⊢ |={E}=>m ∃ k, Fair.countsOn S c ∗ Fair.wit k f (c f) := by
+  classical
+  unfold Fair.countsOn
+  exact Fair.wit_alloc_of_counts E (ite_eq_left hf)
 
 theorem Obl.alloc_assigned (E : CoPset) (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
     Par.le (GF := GF) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗
