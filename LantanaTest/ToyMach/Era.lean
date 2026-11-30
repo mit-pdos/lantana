@@ -7,11 +7,12 @@ module
 public import Lantana.ToyMach.EraRegistry
 
 /-! Tests for the crash registry of an era: the guarantees of the era's group, of its link, of
-its dead state and, by an era that is over, of the goal of each promise; a halted secondary that
-makes the link hold; the primary's half of the stores after its store, whose snapshot guarantees
-the goal of the flag's promise; the power-on on the registry with the events in an invariant and
-the forked threads' weakest preconditions assumed; a hart that holds its promise opens the
-registry, reads its promise's tag and layer, and closes it; and the axioms. -/
+its dead state and, by an era that is over, of the goal of each promise; a secondary at `halt`
+whose record guarantees the goal of its promise and makes the link hold; the primary's half of
+the stores after its store, whose snapshot guarantees the goal of the flag's promise; the
+power-on on the registry with the events in an invariant and the forked threads' weakest
+preconditions assumed; a hart that holds its promise opens the registry, reads its promise's tag
+and layer, and closes it; and the axioms. -/
 
 namespace LantanaTest.ToyMach
 
@@ -43,10 +44,18 @@ example : ⊢@{IProp GF} (eraSpec g).dead ⊨ₜ (eraSpec g).deadSpec :=
 example (t : Promise) : ⊢@{IProp GF} (eraSpec g).dead ⊨ₜ (eraSpec g).goal t :=
   guar_eraOver_goal g t
 
-/-- The record of the halted secondary makes the link hold at any tags. -/
-example (tags : OblMap Promise) :
-    hartHalted (3 * g + 2) g .secondary ⊢@{IProp GF} (eraSpec g).link tags :=
-  or_intro_r
+/-- The secondary at `halt` records that it has halted: the record guarantees the goal of its
+promise and makes the link hold at any tags. -/
+example (γs : EraNames) (c : Idx → Nat) (B : OblIds) (tags : OblMap Promise) :
+    (∀ R : IProp GF, (R ⊨ₜ (eraSpec g).goal .secHalts) -∗ R -∗ (eraSpec g).link tags -∗
+      wpHartAt γs g .secondary (3 * g + 2) c B .halt) ⊢@{IProp GF}
+      wpHartAt γs g .secondary (3 * g + 2) c B .halt := by
+  iintro K
+  iapply wpHartAt_halted
+  iintro #Hh
+  iapply K $$ [] Hh [Hh]
+  · iapply guar_hartHalted_secHalts
+  · iapply eraSpec_link_of_hartHalted $$ Hh
 
 /-- The primary's half of the stores after its store gives a snapshot, which with the era's
 names guarantees the goal of the flag's promise. -/
@@ -175,6 +184,13 @@ info: 'Lantana.ToyMach.guar_eraOver_goal' depends on axioms: [propext, Classical
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms guar_eraOver_goal
+
+/--
+info: 'Lantana.ToyMach.guar_hartHalted_secHalts' depends on axioms:
+[propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms guar_hartHalted_secHalts
 
 /--
 info: 'Lantana.ToyMach.guar_storesSnap_flagStored' depends on axioms:

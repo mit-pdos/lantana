@@ -16,9 +16,10 @@ are the members, and the power thread, which cuts them all, is the killer.  The 
 over".  The secondary waits on the first while it owes the second, so the first is at the lower
 layer.  The link says that while the secondary has not halted, its promise is registered; the
 dead state is that the era is over (`eraOver g`).  The guarantees of the link and of the dead
-state are those of `hartHalted` and of `eraOver` against the state interpretation; an era that
-is over guarantees the goal of every promise (`guar_eraOver_goal`), and a snapshot of the era's
-stores that holds the flag the goal of the flag's (`guar_storesSnap_flagStored`).
+state are those of `hartHalted` and of `eraOver` against the state interpretation.  An era that
+is over guarantees the goal of every promise (`guar_eraOver_goal`), a snapshot of the era's
+stores that holds the flag the goal of the flag's (`guar_storesSnap_flagStored`), and the record
+of the halted secondary the goal of the secondary's (`guar_hartHalted_secHalts`).
 
 A hart holds of its promise `eraPromise`: the records of its children, of the promise and of the
 promise's children, the persistent part of the promise, its layer and a reserve of its fuel.
@@ -101,6 +102,11 @@ theorem eraSpec_link_of_get? {g : Nat} {tags : OblMap Promise} {k : OblId}
     (h : get? tags k = some .secHalts) : ⊢@{IProp GF} (eraSpec g).link tags :=
   (pure_intro ⟨k, h⟩).trans or_intro_l
 
+/-- The link holds once the secondary has halted. -/
+theorem eraSpec_link_of_hartHalted {g : Nat} {tags : OblMap Promise} :
+    hartHalted (3 * g + 2) g .secondary ⊢@{IProp GF} (eraSpec g).link tags :=
+  or_intro_r
+
 /-- An era that is over guarantees the goal of each of its promises. -/
 theorem guar_eraOver_goal (g : Nat) (t : Promise) :
     ⊢@{IProp GF} eraOver g ⊨ₜ (eraSpec g).goal t := by
@@ -117,6 +123,16 @@ theorem guar_eraOver_goal (g : Nat) (t : Promise) :
     ihave %h := stateInterp_eraOver $$ H
     ipureintro
     exact .inr h
+
+/-- The record of the halted secondary guarantees the goal of the secondary's promise. -/
+theorem guar_hartHalted_secHalts (g : Nat) :
+    ⊢@{IProp GF} hartHalted (3 * g + 2) g .secondary ⊨ₜ (eraSpec g).goal .secHalts := by
+  change ⊢ _ ⊨ₜ TrSpec.state fun (σ : State) tp => SecHalted g tp ∨ g < σ.gen
+  refine guar_state _ _ fun σ es tp => ?_
+  iintro ⟨Hs, #Hh⟩
+  ihave %h := hartHalted_lookup $$ Hs Hh
+  ipureintro
+  exact .inl h
 
 /-- A snapshot of an era's stores that holds the flag guarantees the goal of the flag's
 promise. -/
