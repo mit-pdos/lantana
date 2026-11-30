@@ -9,8 +9,9 @@ public import Lantana
 /-! Tests for the crash of a crash registry: a group whose goals are guaranteed by a fact `X`,
 crashed by `crash_acc`, `crash` and `crash_nodes` in order; the two lemmas of a crashing step,
 `crash_open` and `crash_close`, composed against the tail of `lwp_lift_step_gen_si_late_owned`
-over an arbitrary `lWP`, with the dead case refuted by the killer's state; and the axioms of the
-main lemmas. -/
+over an arbitrary `lWP`, with the dead case refuted by the killer's state; the response property
+of a group whose link and goal are state predicates, by `eventually_of_spec` in each group and
+`leadsTo_of_groups` across the groups; and the axioms of the main lemmas. -/
 
 namespace LantanaTest.CrashRegistry
 
@@ -64,6 +65,39 @@ example (N : Namespace) (X D : IProp GF) [Persistent D] [Timeless D]
     iapply BigSepL.bigSepL_sep_eqv.2
     iframe Ha Hk
   · iapply (bigSepM_tagsOf (fun k => Obl.discharged (GF := GF) k)).1 $$ HD
+
+/-! ## The response property of a group -/
+
+/-- A group whose link says that, where the state satisfies `p`, a promise tagged `true` is
+registered, and whose goals say that the state satisfies `q`; the dead state is `False`. -/
+noncomputable def stateSpec (N : Namespace) (p q : State → Prop) :
+    Spec Expr State Event (GF := GF) Bool where
+  N := N
+  left _ := TrSpec.true
+  goal _ := TrSpec.state fun σ _ => q σ
+  layer _ := 0
+  link tags := iprop(⌜∀ σ, p σ → ∃ k, get? tags k = some true⌝)
+  linkSpec tags := TrSpec.state fun σ _ => p σ → ∃ k, get? tags k = some true
+  guar_link tags := guar_state _ _ fun σ _ _ => by
+    iintro ⟨-, %h⟩
+    ipureintro
+    exact h σ
+  dead := iprop(False)
+  deadSpec := TrSpec.pure False
+  guar_dead := guar_false
+
+/-- Across the groups of a run, one at a time: where the state satisfies `p`, it satisfies `q`
+then or later, or the escape `D` holds. -/
+example (N : Namespace) (p q : State → Prop) (C : Nat → TrProp (EventCfg Expr State Event))
+    (D : TrProp (EventCfg Expr State Event)) :
+    (□ₜ (D ∨ₜ ∃ₜ g, C g ∧ₜ (spec (stateSpec (GF := GF) (N.@g) p q)).external)) ⊆
+      ((TrProp.state fun σ _ => p σ) ⇝ₜ
+        ((TrProp.state (Expr := Expr) (Event := Event) fun σ _ => q σ) ∨ₜ D)) :=
+  leadsTo_of_groups (fun g => stateSpec (N.@g) p q) C
+    (fun τ h => TrProp.eventually_intro τ (Or.inr h.1))
+    fun _ τ ⟨hs, _, hT⟩ => eventually_of_spec (fun t => t = true)
+      (fun _ _ ⟨hl, hT⟩ => let ⟨k, hk⟩ := hl hT; ⟨k, true, hk, rfl⟩)
+      (fun _ _ _ h => Or.inl h) (fun _ ⟨hd, _⟩ => hd.elim) τ ⟨hs, hT⟩
 
 end Crash
 
@@ -133,5 +167,15 @@ end Step
 [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Lantana.CrashRegistry.crash_close
+
+/-- info: 'Lantana.CrashRegistry.eventually_of_spec' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Lantana.CrashRegistry.eventually_of_spec
+
+/-- info: 'Lantana.CrashRegistry.leadsTo_of_groups' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Lantana.CrashRegistry.leadsTo_of_groups
 
 end LantanaTest.CrashRegistry
