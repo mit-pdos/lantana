@@ -316,6 +316,15 @@ theorem with the pure consequence of the postcondition of `j`, and concludes
 and a nonempty pool, and concludes `R τ` and that no thread is ever stuck: the form for a
 language without values.
 
+Each of the four has a form that asks for the state interpretation late, named with the suffix
+`_si_late` (`lwp_adequacy_temporal_si_late`, …).  The four above ask for `stateInterp σ [] tp`
+first and hand the credits, the pieces and the counts after it.  A state interpretation that
+holds them, such as a ledger with every thread's bill, cannot be given in that order.  The late
+forms hand the three first: the premise is
+`£ₒ c -∗ pieces -∗ Fair.counts (fun _ => some 0) ={⊤}=∗ ∃ SI …, stateInterp σ [] tp ∗ |={⊤}=>m …`.
+The four above are their corollaries.  ToyMach's `toy_adequacy` (`docs/toymach.md`) applies
+`lwp_adequacy_temporal_notStuck_si_late`.
+
 The proof of Theorem 1:
 
 1. The behavior carries no thread label.  The proof chooses a schedule of it and fairness
