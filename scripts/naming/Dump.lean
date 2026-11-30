@@ -51,6 +51,17 @@ def kindOf (env : Environment) (n : Name) (ci : ConstantInfo) : String :=
       | .reducible => "abbrev"
       | _ => "def"
 
+/-- The auxiliary inductive `I.below` that Lean generates for structural recursion on an
+inductive predicate `I`, and its constructors. -/
+def isBelowAux (env : Environment) (n : Name) : Bool :=
+  isBelow n || isBelow n.getPrefix
+where
+  isBelow : Name → Bool
+    | .str p "below" => match env.find? p with
+      | some (.inductInfo _) => true
+      | _ => false
+    | _ => false
+
 unsafe def main (args : List String) : IO Unit := do
   enableInitializersExecution
   initSearchPath (← findSysroot)
@@ -75,7 +86,7 @@ unsafe def main (args : List String) : IO Unit := do
     let n0 := n
     let n := (privateToUserName? n).getD n
     if n.isInternalDetail then continue
-    if isAuxRecursor env n || isNoConfusion env n then continue
+    if isAuxRecursor env n || isNoConfusion env n || isBelowAux env n then continue
     let s := n.toString
     if s.endsWith ".inj" || s.endsWith ".injEq" || s.endsWith ".sizeOf_spec" ||
         s.endsWith ".ctorIdx" then continue
