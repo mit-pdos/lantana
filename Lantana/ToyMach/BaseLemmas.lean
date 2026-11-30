@@ -45,7 +45,27 @@ def wpDev (γs : EraNames) (g : Nat) (d : DevProg) : IProp GF :=
     lWP (Expr.dev g d) @ i; ⊤ {{ fun v : Empty => nomatch v }})
 
 /-- The weakest precondition of the power thread. -/
-def wpPower (i : ThreadId) : IProp GF := iprop(lWP Expr.power @ i; ⊤ {{ fun v : Empty => nomatch v }})
+def wpPower (i : ThreadId) : IProp GF :=
+  iprop(lWP Expr.power @ i; ⊤ {{ fun v : Empty => nomatch v }})
+
+/-- A hart's weakest precondition, with the era's certificate, runs at any thread id and with any
+postcondition. -/
+theorem wpHart_lwp {γs : EraNames} {g : Nat} {h : HartId} {m : Prog} (j : ThreadId)
+    (Φ : Val → IProp GF) :
+    isEra g γs ⊢@{IProp GF} wpHart γs g h m -∗ lWP (Expr.hart g h m) @ j; ⊤ {{ Φ }} := by
+  iintro #Hera Hw
+  iunfold wpHart at Hw
+  iapply lwp_mono (Φ := fun v : Empty => nomatch v) (fun v => nomatch v)
+  iapply Hw $$ %j Hera
+
+/-- The device's weakest precondition, with the era's certificate, runs at any thread id and
+with any postcondition. -/
+theorem wpDev_lwp {γs : EraNames} {g : Nat} {d : DevProg} (j : ThreadId) (Φ : Val → IProp GF) :
+    isEra g γs ⊢@{IProp GF} wpDev γs g d -∗ lWP (Expr.dev g d) @ j; ⊤ {{ Φ }} := by
+  iintro #Hera Hw
+  iunfold wpDev at Hw
+  iapply lwp_mono (Φ := fun v : Empty => nomatch v) (fun v => nomatch v)
+  iapply Hw $$ %j Hera
 
 /-! ## A step that forks nothing and keeps the statuses -/
 
@@ -493,5 +513,115 @@ theorem wpPower_cut (i : ThreadId) (g : Nat) (γs : EraNames) :
         iempintro
   · ihave %h := genAuth_eraOver $$ Hg Ho
     exact absurd h (Nat.lt_irrefl _)
+
+omit [TemporalGS Expr State Event GF] [ToyGS GF] [TemporalInterp Expr State Event GF] in
+/-- The pieces of the threads that a step forks: their nodes and their empty bills. -/
+private theorem forks_split (tc n : Nat) :
+    ([∗list] j ∈ List.range n, thActive (tc + j) ∗ thKids (tc + j) ∅ ∗ thCarriers (tc + j) ∅)
+      ⊢@{IProp GF} ([∗list] j ∈ List.range' tc n, thActive j ∗ thKids j ∅) ∗
+        [∗list] j ∈ List.range n, thCarriers (tc + j) ∅ := by
+  rw [List.range'_eq_map_range, BigSepL.bigSepL_map]
+  refine (BigSepL.bigSepL_mono_of_forall fun {_ _} => sep_assoc.2).trans ?_
+  exact BigSepL.bigSepL_sep_eqv.1
+
+/-- **The power thread at a power-on**: the caller is handed half of the events so far; after a
+later and with `£ 1`, it gives them back with `powerOn` appended, and, given the certificate of
+era `g` with new names `γs`, the other halves of the era's mirrors at the reset machine and the
+power mirror on, gives the weakest preconditions of the three forked threads and of the power
+thread.  The ledger receives the forked threads' empty bills and their counts; the era's
+invariant receives their nodes. -/
+theorem wpPower_on (i : ThreadId) (g : Nat) :
+    powerVar g false ⊢@{IProp GF}
+      (∀ es, eventsVar es ={⊤,∅}=∗ ▷ (£ 1 ={∅,⊤}=∗ eventsVar (es ++ [.powerOn]) ∗
+        ∀ γs, isEra g γs -∗ eraMirror γs MState.reset -∗ powerVar g true ={⊤}=∗
+          wpHart γs g .primary primaryProg ∗ wpHart γs g .secondary secondaryProg ∗
+            wpDev γs g .top ∗ wpPower i)) -∗
+      wpPower i := by
+  iintro Hp H
+  unfold wpPower
+  iapply lwp_lift_step_gen_later_owned rfl
+  iintro %K %σ %es %tp %_ %hi Hs
+  rw [fill_eq] at hi
+  rw [stateInterp_eq]
+  icases Hs with ⟨%hS, Hm, Hl⟩
+  icases stateMirrors_powerOn $$ Hp Hm with ⟨%⟨rfl, hp⟩, He, Hm⟩
+  icases ledger_acc hi $$ Hl with ⟨Hent, Hl⟩
+  iunfold ledgerEntry at Hent
+  icases Hent with ⟨HG, %c, Hc⟩
+  imod H $$ %es He with H
+  imodintro
+  isplitr
+  · ipureintro
+    exact reducible_power
+  iintro %es' %e₂ %σ₂ %efs %hstep
+  have hstep' := hstep
+  obtain ⟨rfl, rfl, rfl, rfl⟩ := (primStep_power_iff_of_pow_eq_false hp).1 hstep
+  imodintro
+  iexists ∅, ∅
+  iframe HG
+  isplitr
+  · ileft
+    isplitr
+    · iapply Obl.fuels_empty
+    · ipureintro
+      rfl
+  iexists ∅, ∅, (fun f : Idx => f.owner = i), c
+  iframe Hc
+  isplitr
+  · ipureintro
+    exact fun _ h _ => h
+  isplitr
+  · iapply Wit.layers_empty
+  isplitr
+  · iapply Fair.witnesses_empty
+  iintro HG - Hc - Hforks
+  inext
+  iintro Hcr
+  imod H $$ Hcr with ⟨He, H⟩
+  imod Hm $$ %_ He with ⟨%γs, #Hn, Hμ, Hp, Hm⟩
+  have hlen := hS.shape.length_of_pow_eq_false hp
+  icases forks_split tp.length (powerFork σ.gen).length $$ Hforks with ⟨Hnodes, HGs⟩
+  imod inv_alloc (eraN.@σ.gen) ⊤ iprop(eraNodes σ.gen ∨ eraOver σ.gen) $$ [Hnodes] with #Hinv
+  · inext
+    ileft
+    iunfold eraNodes
+    rw [← hlen, show (3 : Nat) = (powerFork σ.gen).length from rfl]
+    iexact Hnodes
+  ihave #Hera : isEra σ.gen γs $$ []
+  · iunfold isEra
+    iunfold eraInv
+    iframe Hn Hinv
+  imod H $$ %γs Hera Hμ Hp with ⟨Hw₁, Hw₂, Hd, Hw⟩
+  imodintro
+  simp only [fill_eq]
+  rw [stateInterp_eq]
+  isplitl [Hm Hl HG Hc HGs]
+  · isplitr
+    · ipureintro
+      exact hS.step hi hstep'
+    iframe Hm
+    iapply ledger_append
+    rw [List.length_set]
+    iframe HGs
+    iapply Hl
+    iunfold ledgerEntry
+    iframe HG
+    iexists _
+    iexact Hc
+  · iapply Th.nodes_unchanged _ (Shape.crashed_powerOn_eq hi hp hstep' hS.shape)
+    imodintro
+    iframe Hw
+    simp only [powerFork]
+    iapply BigSepL.bigSepL_cons.mpr
+    isplitl [Hw₁]
+    · iapply wpHart_lwp $$ Hera Hw₁
+    iapply BigSepL.bigSepL_cons.mpr
+    isplitl [Hw₂]
+    · iapply wpHart_lwp $$ Hera Hw₂
+    iapply BigSepL.bigSepL_cons.mpr
+    isplitl [Hd]
+    · iapply wpDev_lwp $$ Hera Hd
+    iapply BigSepL.bigSepL_nil.mpr
+    iempintro
 
 end Lantana.ToyMach
