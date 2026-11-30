@@ -31,7 +31,7 @@ which reads the temporal registry, before the invariant closes. -/
 namespace LantanaTest.Custody
 
 open Iris Iris.BI Iris.ProofMode Iris.Std
-open Lantana hiding lc_fupd_elim_later lc_fupd_add_later lc_fupd_add_laterN
+open Lantana
 open Iris.ProgramLogic (toVal Language PrimStep EvContext)
 
 /-! ## The language -/
@@ -346,7 +346,7 @@ theorem create_finallyI (m : Nat) (ℓ : Layer) (Q : IProp GF) (hN : ↑kidsN �
   rw [stateInterp_eq, fill_eq] at *
   icases ledger_acc_self hi $$ Hs with ⟨⟨%B, HB, HF⟩, Hs⟩
   imod inv_acc hN $$ HI with ⟨HK, Hclose⟩
-  imod Lantana.lc_fupd_elim_later $$ Hc HK with HK
+  imod lc_fupd_elim_later $$ Hc HK with HK
   iunfold kidsInv at HK
   icases HK with ⟨%K, Hk, Hfs⟩
   iapply fupd_mask_intro Std.LawfulSet.empty_subset

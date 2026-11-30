@@ -13,46 +13,48 @@ instances, the allocation, a registration and the marker argument.
 
 Universes: the list camera `MonoList (DiscreteO (Nat × RegEntry))` is in `Type`, so its slot is
 `ULiftOF` of it (`ElemG.ofEqLift`), as for the history. The saved predicates
-`DFracAgreeRF (DiscreteFunOF fun _ : Trace (Cfg Exp State) => LaterOF IdOF)` take their results in
-the universe of `IProp TestGF` (`Type 4`) already, so the slot is the functor itself
-(`ElemG.ofEq`); no annotation is needed. -/
+`DFracAgreeRF (DiscreteFunOF fun _ : Trace (EventCfg Exp State Empty) => LaterOF IdOF)` take
+their results in the universe of `IProp TestGF` (`Type 4`) already, so the slot is the functor
+itself (`ElemG.ofEq`); no annotation is needed. -/
 
 namespace LantanaTest.Registry
 
 open Iris Iris.BI Iris.ProofMode Lantana Lantana.HeapLang
 
 /-- The functor of saved trace predicates of HeapLang. -/
-abbrev TrPredF : COFE.OFunctorPre := DiscreteFunOF fun _ : Trace (Cfg Exp State) => LaterOF IdOF
+abbrev TrPredF : COFE.OFunctorPre :=
+  DiscreteFunOF fun _ : Trace (EventCfg Exp State Empty) => LaterOF IdOF
 
 noncomputable def TestGF : BundledGFunctors.{0} := fun n =>
   match n with
   | 0 => ⟨ULiftOF (constOF (MonoList (DiscreteO (Nat × RegEntry))))⟩
   | 1 => ⟨DFracAgree.DFracAgreeRF TrPredF⟩
-  | 2 => ⟨ULiftOF (constOF (MonoList (DiscreteO (HistEntry Exp State))))⟩
+  | 2 => ⟨ULiftOF (constOF (MonoList (DiscreteO (HistEntry Exp State Empty))))⟩
   | _ => ⟨constOFU Unit⟩
 
-noncomputable instance : RegGpreS Exp State TestGF where
+noncomputable instance : RegGpreS Exp State Empty TestGF where
   listG := ⟨ElemG.ofEqLift 0 (by unfold TestGF; rfl)⟩
   predG := { elemG := ElemG.ofEq 1 (by unfold TestGF; rfl) }
 
-noncomputable instance : MonoListG TestGF (HistEntry Exp State) :=
+noncomputable instance : MonoListG TestGF (HistEntry Exp State Empty) :=
   ⟨ElemG.ofEqLift 2 (by unfold TestGF; rfl)⟩
 
 /-! Allocation. -/
 
-example : ⊢@{IProp TestGF} |==> ∃ _ : RegGS Exp State TestGF, regAuth [] :=
+example : ⊢@{IProp TestGF} |==> ∃ _ : RegGS Exp State Empty TestGF, regAuth [] :=
   regGS_alloc
 
-example (f : Trace (Cfg Exp State) → IProp TestGF) : ⊢@{IProp TestGF} |==> ∃ γ, savedTrI γ f :=
+example (f : Trace (EventCfg Exp State Empty) → IProp TestGF) :
+    ⊢@{IProp TestGF} |==> ∃ γ, savedTrI γ f :=
   savedTrI_alloc f
 
 /-- Allocate the registry and register two entries; the second is at index `1`. -/
-example : ⊢@{IProp TestGF} |==> ∃ _ : RegGS Exp State TestGF,
+example : ⊢@{IProp TestGF} |==> ∃ _ : RegGS Exp State Empty TestGF,
     regAuth [(0, .mark), (3, .always nroot 7)] ∗ regIdx 1 3 (.always nroot 7) := by
   imod regGS_alloc with ⟨%G, Ha⟩
-  imod @regAuth_append _ _ _ G [] 0 .mark (by simp) $$ Ha with ⟨Ha, -⟩
+  imod @regAuth_append _ _ _ _ G [] 0 .mark (by simp) $$ Ha with ⟨Ha, -⟩
   simp only [List.nil_append]
-  imod @regAuth_append _ _ _ G [(0, .mark)] 3 (.always nroot 7) (by simp) $$ Ha with ⟨Ha, Hi⟩
+  imod @regAuth_append _ _ _ _ G [(0, .mark)] 3 (.always nroot 7) (by simp) $$ Ha with ⟨Ha, Hi⟩
   simp only [List.cons_append, List.nil_append, List.length_cons, List.length_nil]
   imodintro
   iexists G
@@ -61,7 +63,7 @@ example : ⊢@{IProp TestGF} |==> ∃ _ : RegGS Exp State TestGF,
 /-! The language of the registry is an output parameter: no annotations. -/
 
 section
-variable [RegGS Exp State TestGF]
+variable [RegGS Exp State Empty TestGF]
 
 example (l : List (Nat × RegEntry)) (j p : Nat) (e : RegEntry) :
     regAuth l ⊢@{IProp TestGF} regIdx j p e -∗ ⌜l[j]? = some (p, e)⌝ :=
@@ -93,7 +95,8 @@ example (l : List (Nat × RegEntry)) (j p : Nat) (e : RegEntry) (hj : l.length �
   · exact h
 
 /-- Saved trace predicates agree up to a later. -/
-example (γ : GName) (f g : Trace (Cfg Exp State) → IProp TestGF) (τ : Trace (Cfg Exp State)) :
+example (γ : GName) (f g : Trace (EventCfg Exp State Empty) → IProp TestGF)
+    (τ : Trace (EventCfg Exp State Empty)) :
     savedTrI γ f ∗ savedTrI γ g ⊢@{IProp TestGF} ▷ (f τ ≡ g τ) := by
   iintro ⟨Hf, Hg⟩
   ihave H := savedTrI_agree_fun γ f g $$ Hf Hg
@@ -107,10 +110,11 @@ end
 /-! Registration in the registry state, given the history. -/
 
 section
-variable [RegGS Exp State TestGF] [HistGS Exp State TestGF] [StateInterp Exp State TestGF]
+variable [RegGS Exp State Empty TestGF] [HistGS Exp State Empty TestGF]
+  [StateInterp Exp State Empty TestGF]
 
-example (Hd : RegEntry → IProp TestGF) (e : RegEntry) (h : List (HistEntry Exp State)) (n : Nat)
-    (σ : State) (tp : ThreadPool Exp) (he : ⊢ Hd e) :
+example (Hd : RegEntry → IProp TestGF) (e : RegEntry) (h : List (HistEntry Exp State Empty))
+    (n : Nat) (σ : State) (tp : ThreadPool Exp) (he : ⊢ Hd e) :
     regStateWith Hd ∗ historyInterp h n σ tp ⊢@{IProp TestGF}
       |==> (historyInterp h n σ tp ∗ regStateWith Hd ∗ ∃ j, regIdx j n e) := by
   iintro ⟨Hs, HI⟩

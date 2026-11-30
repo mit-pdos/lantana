@@ -23,7 +23,7 @@ forked thread's bill in. -/
 namespace LantanaTest.LiftingShapes
 
 open Iris Iris.BI Iris.ProofMode Iris.Std
-open Lantana hiding lc_fupd_elim_later lc_fupd_add_later lc_fupd_add_laterN
+open Lantana
 open Iris.ProgramLogic (toVal Language PrimStep EvContext)
 
 /-! ## The language -/
