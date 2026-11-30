@@ -365,7 +365,7 @@ theorem worker_spec (γ : Names) (kd : OblId) (L : IProp GF) (n : Nat) :
   icases H with (⟨%tags, Ho, Hl⟩ | #HD)
   · icases get?_of_own $$ Ho Hownd with ⟨%hkd, Ho, Hownd⟩
     icases layer_lookup hkd $$ Ho with ⟨Ho, #Wd⟩
-    icases promise_create_fresh (E := ⊤ \ ↑(groupS (GF := GF)).regN) (Tag.mid i) L (retRec i)
+    icases promise_create (E := ⊤ \ ↑(groupS (GF := GF)).regN) (Tag.mid i) L (retRec i)
       $$ Ho Hkd with ⟨Kp, Hcr⟩
     ihave #Hle := Par.le_obl (GF := GF) kd (ℓq := (groupS (GF := GF)).layer (.done i))
       (ℓ := (groupS (GF := GF)).layer (.mid i)) (Ordinals.Ordinal.le_refl _) $$ Wd

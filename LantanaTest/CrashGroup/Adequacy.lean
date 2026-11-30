@@ -9,7 +9,7 @@ public import LantanaTest.CrashGroup.Worker
 /-! # A group of workers crashed together: the closed system and its liveness
 
 `init`: the start of the group inside the premise of the adequacy theorem: `alloc` with the
-workers' nodes, `promise_create_fresh` for `done 1` and `done 2` around `Obl.new` on each
+workers' nodes, `promise_create` for `done 1` and `done 2` around `Obl.new` on each
 worker's bill, `register`, and the membership invariant. `adequacy`: on every fair run of
 `[kill, work a, work b]` from the live state, each worker eventually has returned or the state
 is `false`; it follows from the registry's guarantee (`groupReading_external_subset`).
@@ -96,7 +96,7 @@ theorem init (a b : Nat) :
   icases BigSepL.bigSepL_cons.mp $$ Hks with ⟨Hkt1, Hks⟩
   icases BigSepL.bigSepL_singleton.mp $$ Hks with Hkt2
   -- the promise `done 1`, with the fuel of worker `1`'s steps
-  icases promise_create_fresh (E := ⊤) (Tag.done 1) iprop(True) (retRec 1) $$ Ho Hkt1
+  icases promise_create (E := ⊤) (Tag.done 1) iprop(True) (retRec 1) $$ Ho Hkt1
     with ⟨Kp, Hcr⟩
   imod Obl.new (Expr := Exp) (State := St) ⊤ (.thread 1) ∅ ∅
     ((groupS (GF := GF)).layer (.done 1)) ((a + 1 : Nat) : Measure) $$ [] Kp HB1
@@ -110,7 +110,7 @@ theorem init (a b : Nat) :
   · inext
     itrivial
   -- the promise `done 2`, with the fuel of worker `2`'s steps and one unit more
-  icases promise_create_fresh (E := ⊤) (Tag.done 2) iprop(True) (retRec 2) $$ Ho Hkt2
+  icases promise_create (E := ⊤) (Tag.done 2) iprop(True) (retRec 2) $$ Ho Hkt2
     with ⟨Kp, Hcr⟩
   imod Obl.new (Expr := Exp) (State := St) ⊤ (.thread 2) ∅ ∅
     ((groupS (GF := GF)).layer (.done 2)) ((b + 1 + 1 : Nat) : Measure) $$ [] Kp HB2

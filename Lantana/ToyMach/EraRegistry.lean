@@ -183,7 +183,7 @@ theorem eraPromise_create {γr : CrashRegistry.Names} {tags : OblMap Promise} {g
   icases CrashRegistry.promise_create (E := E) t iprop(True) (eraOver g) $$ Ho Hk with ⟨Kp, Hcr⟩
   imod bill_obl_new (E := E) ((eraSpec g).layer t) μ $$ Hb Kp
     with ⟨%k, -, Hb, Kp, Kk, Oa, #W, Hf⟩
-  imod Hcr $$ %k Kp Kk Oa W [] [] [] with ⟨Ho, Hk, Hown, Hkk, #U⟩
+  imod Hcr $$ %k Kp Kk Oa W [] [] [] with ⟨%-, Ho, Hk, Hown, Hkk, #U⟩
   · inext
     iapply guar_eraSpec_left
   · inext

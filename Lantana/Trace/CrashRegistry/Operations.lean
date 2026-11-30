@@ -116,13 +116,13 @@ theorem own_discharged_false :
 
 /-- A promise with tag `t` and the formulas `P`, `Q` made below the node `p` by its children's
 record: the model's children predicate of `p` out, for `Obl.new`, and back with the new
-obligation `k`, which becomes the promise. -/
+obligation `k`, which becomes the promise and was not registered before. -/
 theorem promise_create (t : Tag) (P Q : IProp GF) :
     opened S γ tags ⊢ kids γ p K -∗ Par.kids p K ∗
       ∀ k, Par.kids p (K.insert k) -∗ oblKids k ∅ -∗ Obl.assigned k 1 -∗
         Wit.layer k (S.layer t) -∗ ▷ (P ⊨ₜ S.left t) -∗ ▷ (Q ⊨ₜ S.goal t) -∗ ▷ P -∗
-        |={E}=>m opened S γ (insert tags k t) ∗ kids γ p (K.insert k) ∗ own γ k t p ∗
-          kids γ (.obl k) ∅ ∗ promisePers S k t P Q := by
+        |={E}=>m ⌜get? tags k = none⌝ ∗ opened S γ (insert tags k t) ∗ kids γ p (K.insert k) ∗
+          own γ k t p ∗ kids γ (.obl k) ∅ ∗ promisePers S k t P Q := by
   unfold opened core promisePers
   iintro ⟨%l, Hl, ⟨%js, %M, %C, %⟨hwf, htags⟩, Hm, HR, HC, HN, HA⟩, HB⟩ Hk
   subst htags
@@ -157,6 +157,10 @@ theorem promise_create (t : Tag) (P Q : IProp GF) :
   imod MonoList.auth_own_update_app _ [(k, t)] $$ Hl with ⟨Hl, -⟩
   imodintro
   iframe Hk Ho Hkk
+  isplitr
+  · ipureintro
+    rw [get?_tagsOf, hMk]
+    rfl
   isplitl
   · iexists l ++ [(k, t)]
     iframe Hl

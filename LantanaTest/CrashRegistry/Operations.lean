@@ -57,7 +57,7 @@ example (N : Namespace) (γ : Names) (tags : OblMap Bool) (j : ThreadId) (K B : 
   ihave #Hle := Par.le_thread (GF := GF) j ((smallS N).layer true)
   imod Obl.new (Expr := Expr) (State := State) E (.thread j) K B _ 1 $$ Hle Kp HB
     with ⟨%k₁, -, Kp, HB, Kk, Oa, -, #W₁⟩
-  imod Hcr $$ %k₁ Kp Kk Oa W₁ [] [] HP₁ with ⟨Ho, Hk, Ho₁, Hk₁, #U₁⟩
+  imod Hcr $$ %k₁ Kp Kk Oa W₁ [] [] HP₁ with ⟨%-, Ho, Hk, Ho₁, Hk₁, #U₁⟩
   · inext
     iapply guar_smallSpec_left
   · inext
@@ -68,7 +68,7 @@ example (N : Namespace) (γ : Names) (tags : OblMap Bool) (j : ThreadId) (K B : 
   imod Obl.new (Expr := Expr) (State := State) E (.obl k₁) ∅ ∅ _ 1 $$ Hle Kp []
     with ⟨%k₂, -, Kp, -, Kk, Oa, -, #W₂⟩
   · iempintro
-  imod Hcr $$ %k₂ Kp Kk Oa W₂ [] [] HP₂ with ⟨Ho, Hk₁, Ho₂, Hk₂, #U₂⟩
+  imod Hcr $$ %k₂ Kp Kk Oa W₂ [] [] HP₂ with ⟨%-, Ho, Hk₁, Ho₂, Hk₂, #U₂⟩
   · inext
     iapply guar_smallSpec_left
   · inext
@@ -203,7 +203,7 @@ example (N : Namespace) (E : CoPset) (hN : ↑N ⊆ E) (γ : Names) (j : ThreadI
     ihave #Hle := Par.le_thread (GF := GF) j ((smallS N).layer true)
     imod Obl.new (Expr := Expr) (State := State) _ (.thread j) K B _ 1 $$ Hle Kp HB
       with ⟨%k, -, Kp, HB, Kk, Oa, -, #W⟩
-    imod Hcr $$ %k Kp Kk Oa W [] [] HP with ⟨Ho, Hk, Hown, Hkk, #U⟩
+    imod Hcr $$ %k Kp Kk Oa W [] [] HP with ⟨%-, Ho, Hk, Hown, Hkk, #U⟩
     · inext
       iapply guar_smallSpec_left
     · inext
