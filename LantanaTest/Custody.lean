@@ -6,6 +6,7 @@ module
 
 public import Lantana.ProgramLogic.Lifting
 public import Lantana.Trace.TemporalFormulaRules
+public import Lantana.Trace.Adequacy.Safety
 
 /-! Tests for the custody of the state interpretation, `lwp_stateInterp_mupd`,
 `lwp_stateInterp_mupd_gen` and `mupd_of_stateInterp`, with the base forms of the forest
@@ -230,6 +231,66 @@ theorem step (m : Nat) :
   · iapply BigSepL.bigSepL_nil.mpr
     iempintro
 
+/-- The last step, from `work 0` to the value, by `lwp_lift_step_gen_si_late`: the bill and the
+fuel of one step of each of its obligations come out of the ledger, the fuel pays the step, and
+the bill goes back with no fuel. -/
+theorem finish : Φ () ⊢ lWP (Exp.work 0) @ i; E {{ Φ }} := by
+  iintro HΦ
+  iapply lwp_lift_step_gen_si_late rfl
+  iintro %K %σ₁ %es %tp %_ %hi Hs
+  rw [stateInterp_eq, fill_eq] at *
+  icases ledger_acc hi $$ Hs with ⟨⟨%G, HG, HF⟩, Hs⟩
+  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iintro Hclose
+  isplitr
+  · ipureintro
+    exact ⟨[], .ret, (), [], .finish⟩
+  iintro %es' %e₂ %σ₂ %efs %hstep
+  rcases primStep_iff.mp hstep with _ | _
+  simp only [cost]
+  icases Obl.fuels_succ G 0 $$ HF with ⟨HF, HF1⟩
+  imod Fair.counts_none (GF := GF) (Idx := Empty) with Hc
+  imodintro
+  iexists G, G
+  iframe HG
+  isplitl [HF1]
+  · ileft
+    iframe HF1
+    ipureintro
+    rfl
+  iexists ∅, ∅, fun _ => none
+  iframe Hc
+  isplitr
+  · ipureintro
+    exact nofun
+  isplitr
+  · iapply Wit.layers_empty
+  isplitr
+  · iapply Fair.witnesses_empty
+  iintro HG - - - -
+  iapply alc_intro
+  imodintro
+  rw [stateInterp_eq]
+  simp only [fill_eq, List.append_nil, List.length_nil, Nat.add_zero]
+  isplitl [Hs HG HF]
+  · iapply Hs
+    iexists G
+    simp only [cost]
+    iframe HG HF
+  iapply mupd_intro
+  isplitr
+  · iapply Th.nodes_none
+    exact fun j _ h => not_crashed _ _ j h.2
+  iintro -
+  imod Hclose
+  imodintro
+  iapply mupd_intro
+  isplitl
+  · iapply lwp_value' (Expr := Exp) (v := ())
+    iexact HΦ
+  · iapply BigSepL.bigSepL_nil.mpr
+    iempintro
+
 /-- A thread creates an obligation below itself, then steps, paying one unit of fuel of each
 obligation of its bill, the new one among them. -/
 example (m : Nat) (K : OblIds) (ℓ : Layer) :
@@ -329,7 +390,76 @@ example (m : Nat) (ℓ : Layer) (Q : IProp GF) (hN : ↑kidsN ⊆ E) :
 
 end Finally
 
+/-! ## Adequacy with the ledger -/
+
+section Adequacy
+variable {GF : BundledGFunctors} [TemporalGpreS Empty Exp St Unit GF]
+
+/-- From the pool `[work 1]`, no thread is ever stuck, by `lwp_adequacy_safety_si_late`: the
+ledger at the start is made of the bill that adequacy hands, which the forms that ask for the
+state interpretation first cannot have. -/
+example (τ : Trace (EventCfg Exp St Unit)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
+    (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = ([.work 1], ())) :
+    safetyIris (Val := Unit) 0 (fun _ _ => True) τ := by
+  refine lwp_adequacy_safety_si_late (GF := GF) (Idx := Empty) () [.work 1] 0 (fun _ _ => True) τ
+    hbeh hfair (Fairness.Assumptions.hold_empty _) hpos hinit Nat.zero_lt_one ?_
+  intro _ _
+  refine ⟨0, ?_⟩
+  rw [show List.range [Exp.work 1].length = [0] from rfl]
+  iintro - HT -
+  icases BigSepL.bigSepL_singleton.mp $$ HT with ⟨HN, HB⟩
+  icases HN $$ %(not_crashed [Exp.work 1] () 0) with ⟨HA, HK⟩
+  imodintro
+  iexists instStateInterp, (fun _ _ => iprop(True)), (fun _ _ => iprop(True))
+  isplit
+  · ipureintro
+    exact fun _ => pure_intro trivial
+  isplitl [HB]
+  · rw [stateInterp_eq]
+    unfold ledger
+    iapply BigSepL.bigSepL_singleton.mpr
+    iexists ∅
+    iframe HB
+    iapply Obl.fuels_empty
+  imod Th.terminate ⊤ 0 $$ HA HK with HD
+  iapply mupd_intro
+  iapply BigSepL.bigSepL_singleton.mpr
+  iapply step 0
+  iapply finish
+  unfold lwp.liftTerm
+  iframe HD
+
+end Adequacy
+
 /-! The new lemmas use the standard axioms only. -/
+
+/--
+info: 'Lantana.lwp_adequacy_temporal_si_late' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms lwp_adequacy_temporal_si_late
+
+/--
+info: 'Lantana.lwp_adequacy_safety_si_late' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms lwp_adequacy_safety_si_late
+
+/--
+info: 'Lantana.lwp_adequacy_temporal_safety_si_late' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms lwp_adequacy_temporal_safety_si_late
+
+/--
+info: 'Lantana.lwp_adequacy_temporal_notStuck_si_late' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms lwp_adequacy_temporal_notStuck_si_late
 
 /--
 info: 'Lantana.lwp_stateInterp_mupd_gen' depends on axioms: [propext, Classical.choice, Quot.sound]
