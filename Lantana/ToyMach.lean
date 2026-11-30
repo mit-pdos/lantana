@@ -23,6 +23,7 @@ public import Lantana.ToyMach.RulesAt
 public import Lantana.ToyMach.Wait
 public import Lantana.ToyMach.EraRegistry
 public import Lantana.ToyMach.EraCut
+public import Lantana.ToyMach.Harts
 
 /-! # ToyMach
 
@@ -37,5 +38,6 @@ its theorem (`Spec`, `SpecNoStuck`), its closed world with adequacy (`World`), t
 the safety properties with their guarantees (`Invariants`), the proofs of the four threads and
 of the start (`Programs`), the safety half of the toy's theorem (`Safety`), the secondary's
 wait for the flag on a fairness witness (`Wait`), each era as a group of the crash registry,
-with the power-on on it (`EraRegistry`), and the power cut on it (`EraCut`).
+with the power-on on it (`EraRegistry`), the power cut on it (`EraCut`), and the two harts'
+programs with their promises (`Harts`).
 -/

@@ -101,6 +101,17 @@ theorem mem_kids_of_own :
   ipureintro
   exact hwf.mem_of_get? hk hp
 
+/-- A promise recorded in an opened registry is not discharged: the registry holds half of its
+assignment. -/
+theorem own_discharged_false :
+    opened S γ tags ⊢ own γ k t p -∗ Obl.discharged k -∗ False := by
+  unfold opened core own recordAuth
+  iintro ⟨%l, -, ⟨%js, %M, %C, -, -, HR, -, -, HA⟩, -⟩ Ho #Hd
+  icases ghost_map_lookup $$ HR Ho with %hk
+  icases BigSepM.bigSepM_lookup (Φ := fun k x => iprop(Obl.assigned k (Qp.half 1) ∗
+    Wit.layer k (S.layer x.1))) hk $$ HA with ⟨Oa, -⟩
+  iapply Obl.assigned_discharged_false $$ Oa Hd
+
 /-! ## The promises -/
 
 /-- A promise with tag `t` and the formulas `P`, `Q` made below the node `p` by its children's

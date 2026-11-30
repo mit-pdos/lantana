@@ -60,6 +60,13 @@ theorem OblIds.mem_erase {K : OblIds} {k x : OblId} : x ∈ K.erase k ↔ x ≠ 
   exact and_congr_left fun _ => ⟨fun h e => h e.symm, fun h e => h e.symm⟩
 
 open Iris.Std in
+/-- The singleton without its element is empty. -/
+theorem OblIds.erase_singleton (k : OblId) : ({k} : OblIds).erase k = ∅ :=
+  LawfulSet.ext fun x => by
+    rw [OblIds.mem_erase, LawfulSet.mem_singleton]
+    exact ⟨fun ⟨h₁, h₂⟩ => absurd h₂ h₁, fun h => absurd h Std.ExtTreeSet.not_mem_empty⟩
+
+open Iris.Std in
 /-- `Std.ExtTreeSet.erase` as a set difference. -/
 theorem OblIds.erase_eq_diff (K : OblIds) (k : OblId) : K.erase k = K \ {k} :=
   LawfulSet.ext fun x => by

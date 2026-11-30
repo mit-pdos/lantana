@@ -788,6 +788,13 @@ theorem Obl.fuels_empty (n : Measure) : ⊢ Obl.fuels (GF := GF) ∅ n := by
   iapply BigSepS.bigSepS_empty.mpr
   iempintro
 
+/-- Fuel `μ` of `k`, at any layer, is the fuels of `{k}` at `μ`. -/
+theorem Obl.fuels_singleton (k : OblId) (ℓ : Layer) (μ : Measure) :
+    Obl.fuel (GF := GF) k ℓ μ ⊢ Obl.fuels {k} μ := by
+  iintro H
+  iapply Obl.fuels_insert ∅ k ℓ μ $$ H
+  iapply Obl.fuels_empty
+
 /-- A step down the embedded order pays one unit of each obligation, at any layers. -/
 theorem Obl.fuels_embed (K : OblIds) {A : Type} {r : A → A → Prop} (hwf : WellFounded r)
     {a₁ a₂ : A} (h : r a₁ a₂) :
