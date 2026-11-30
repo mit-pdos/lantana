@@ -152,6 +152,9 @@ inductive Promise where
   | flagStored
   /-- The secondary's: the secondary halts. -/
   | secHalts
+  /-- The device's: the era has emitted more than `m` bytes, `m` the bytes it had emitted when
+  the promise was made, or its queue is empty. -/
+  | devPops (m : Nat)
 
 /-- The cameras of the toy's ghost state. -/
 class ToyGpreS (GF : BundledGFunctors) where
@@ -546,6 +549,13 @@ theorem stateMirrors_eraName {g : Nat} {γs : EraNames} :
   ipureintro
   rw [← hlen]
   exact (List.getElem?_eq_some_iff.1 hγ).1
+
+/-- Two records of the names of an era agree. -/
+theorem eraName_agree (g : Nat) (γs γs' : EraNames) :
+    eraName (GF := GF) g γs ⊢ eraName g γs' -∗ ⌜γs = γs'⌝ := by
+  unfold eraName
+  iintro #H₁ #H₂
+  iapply MonoList.idx_agree _ _ _ _ $$ H₁ H₂
 
 /-- Era `g` is over exactly when the generation is past it. -/
 theorem stateMirrors_eraOver {g : Nat} :

@@ -63,7 +63,7 @@ theorem always_toySpec_external_subset_secHaltsOrOver :
     · exact TrProp.eventually_intro τ' (.inl hh)
     refine CrashRegistry.eventually_of_spec (fun t => t = Promise.secHalts)
       (T := TrProp.state fun _ tp => ¬ SecHalted g' tp) ?_ ?_ ?_ τ' ⟨hs, hh⟩
-    · rintro tags τ'' ⟨hl | ⟨k, hk⟩, hn⟩
+    · rintro tags τ'' ⟨⟨hl | ⟨k, hk⟩, -⟩, hn⟩
       · exact absurd hl hn
       · exact ⟨k, _, hk, rfl⟩
     · rintro t rfl τ'' hg

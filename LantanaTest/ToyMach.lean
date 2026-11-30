@@ -13,6 +13,7 @@ public import LantanaTest.ToyMach.Bill
 public import LantanaTest.ToyMach.Halted
 public import LantanaTest.ToyMach.Era
 public import LantanaTest.ToyMach.Harts
+public import LantanaTest.ToyMach.Device
 public import LantanaTest.ToyMach.Out
 public import LantanaTest.ToyMach.Runs
 public import LantanaTest.ToyMach.Liveness
@@ -27,6 +28,7 @@ the ledger's operations, as model updates (`Bill`); the mirror of a halted hart,
 reading against the state interpretation and its guarantee (`Halted`); the crash registry of an
 era, the guarantees of its group, the power-on and the power cut on it, and a hart's reading of
 its promise (`Era`); the two harts' programs with their promises, from what the power-on hands
-out (`Harts`); the bytes an era has emitted as a monotone list, its shares, a snapshot after a
-pop and its guarantee (`Out`); the facts of the machine's runs and item 5 on traces from an
-assumed premise (`Runs`); and item 4 and the toy's theorem (`Liveness`). -/
+out (`Harts`); the guarantees of the device's standing promise and the device's loop from what
+the power-on hands out (`Device`); the bytes an era has emitted as a monotone list, its shares, a
+snapshot after a pop and its guarantee (`Out`); the facts of the machine's runs and item 5 on
+traces from an assumed premise (`Runs`); and item 4 and the toy's theorem (`Liveness`). -/

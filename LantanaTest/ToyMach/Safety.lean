@@ -7,8 +7,8 @@ module
 public import Lantana.ToyMach.Safety
 
 /-! Tests for the safety half of the toy's theorem: its form on the behaviours where every
-action is strongly fair, read item by item, and the axioms of the device's and the power
-thread's programs, the start, the inclusions on traces and the theorem. -/
+action is strongly fair, read item by item, and the axioms of the power thread's program, the
+start, the inclusions on traces and the theorem. -/
 
 @[expose] public noncomputable section
 
@@ -31,12 +31,6 @@ example (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair :
   exact ⟨TrProp.always_elim τ hr, g, o.isSome, eras_of_eraBytes h⟩
 
 /-! ## Axioms -/
-
-/--
-info: 'Lantana.ToyMach.dev_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms dev_spec
 
 /--
 info: 'Lantana.ToyMach.power_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
