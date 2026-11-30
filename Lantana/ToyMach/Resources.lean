@@ -19,8 +19,9 @@ public import Iris.BI.Lib.MonoNat
 /-! # ToyMach: the ghost state and the state interpretation
 
 The events so far parse as eras (`Eras`); the bytes emitted since the last power event are
-`openBytes` (`Lantana.ToyMach.Spec`).  The pure facts of the state interpretation (`StateOk`: the shape of the pool, every
-view an index of the stores, the eras) hold after every step (`StateOk.step`).
+`openBytes` (`Lantana.ToyMach.Spec`).  The pure facts of the state interpretation (`StateOk`:
+the shape of the pool, every view an index of the stores, the eras) hold after every step
+(`StateOk.step`).
 
 The ghost state (`ToyGpreS`, `ToyGS`): the generation and the power bit (`powerVar`, in halves), a
 monotone lower bound on the generation (`genAuth`, and `eraOver g`, persistent: era `g` is over),

@@ -493,7 +493,8 @@ theorem Wf.insert_promise (hwf : Wf js R C l) {p : Parent} {K : OblIds} {k : Obl
     by_cases hkk : k = k'
     · subst hkk
       rw [get?_insert_eq rfl] at h; cases h
-      exact ⟨K.insert k, by rw [hC, ite_eq_right hpk, ite_eq_left rfl], OblIds.mem_insert.2 (.inl rfl)⟩
+      exact ⟨K.insert k, by rw [hC, ite_eq_right hpk, ite_eq_left rfl],
+        OblIds.mem_insert.2 (.inl rfl)⟩
     · rw [get?_insert_ne hkk] at h
       obtain ⟨K', hK', hk'⟩ := hwf.mem_of_parent k' t' p' h
       have h1 : p' ≠ .obl k := fun e => by rw [e, hk] at hK'; cases hK'
@@ -501,14 +502,16 @@ theorem Wf.insert_promise (hwf : Wf js R C l) {p : Parent} {K : OblIds} {k : Obl
       · subst h2
         have hKK : K' = K := Option.some.inj (hK'.symm.trans hp)
         subst hKK
-        exact ⟨K'.insert k, by rw [hC, ite_eq_right h1, ite_eq_left rfl], OblIds.mem_insert.2 (.inr hk')⟩
+        exact ⟨K'.insert k, by rw [hC, ite_eq_right h1, ite_eq_left rfl],
+          OblIds.mem_insert.2 (.inr hk')⟩
       · exact ⟨K', by rw [hC, ite_eq_right h1, ite_eq_right h2]; exact hK', hk'⟩
   · intro k'
     rw [hC]
     by_cases hkk : k = k'
     · subst hkk; simp only [ite_true]
       exact ⟨fun _ => ⟨_, get?_insert_eq rfl⟩, fun _ => ⟨_, rfl⟩⟩
-    · have h1 : (Parent.obl k' = .obl k) = False := propext ⟨fun e => hkk (Parent.obl.inj e).symm, False.elim⟩
+    · have h1 : (Parent.obl k' = .obl k) = False :=
+        propext ⟨fun e => hkk (Parent.obl.inj e).symm, False.elim⟩
       rw [get?_insert_ne hkk]
       simp only [h1, ite_false]
       by_cases h2 : Parent.obl k' = p
