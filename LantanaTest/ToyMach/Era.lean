@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ToyMach.EraRegistry
+public import Lantana.ToyMach.EraCut
 
 /-! Tests for the crash registry of an era: the guarantees of the era's group, of its link, of
 its dead state and, by an era that is over, of the goal of each promise; a secondary at `halt`
@@ -12,7 +12,9 @@ whose record guarantees the goal of its promise and makes the link hold; the pri
 the stores after its store, whose snapshot guarantees the goal of the flag's promise; the
 power-on on the registry with the events in an invariant and the forked threads' weakest
 preconditions assumed; a hart that holds its promise opens the registry, reads its promise's tag
-and layer, and closes it; and the axioms. -/
+and layer, and closes it; the power thread's loop of power-on and cut on the eras' registries,
+with the events in the global invariant on them, apart from the registries' namespace; and the
+axioms. -/
 
 namespace LantanaTest.ToyMach
 
@@ -151,6 +153,67 @@ example (γr : CrashRegistry.Names) (j : ThreadId) (k : OblId) (t : Promise) (μ
     rw [show (eraSpec (GF := GF) g).dead = eraOver g from rfl]
     iexact HD
 
+/-! ## The power thread's loop -/
+
+/-- The power thread's loop on the eras' registries, by Löb induction: the power-on, then the
+cut, with the events in the global invariant on them, whose namespace is apart from the
+registries'; the forked threads' weakest preconditions are assumed, from the era's certificate,
+the registry and the harts' promises. -/
+example (i : ThreadId) (μ₁ μ₂ : Measure) :
+    inv eventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF}
+      □ (∀ g γs γr k₁, isEra g γs -∗ eraPromise γr g (3 * g + 1) k₁ .flagStored μ₁ -∗
+        wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k₁} primaryProg) -∗
+      □ (∀ g γs γr k₂, CrashRegistry.registry (eraSpec g) γr -∗
+        eraPromise γr g (3 * g + 2) k₂ .secHalts μ₂ -∗
+        wpHartAt γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg) -∗
+      □ (∀ g γs γr, CrashRegistry.kids γr (.thread (3 * g + 3)) ∅ -∗
+        wpDevAt γs g (3 * g + 3) (fun _ => 0) ∅ .top) -∗
+      ∀ g, powerVar g false -∗ wpPower i := by
+  have hN := eventsN_subset
+  iintro #Hinv #Hw₁ #Hw₂ #Hd
+  iloeb as IH
+  iintro %g Hp
+  iapply wpPower_on_era i g μ₁ μ₂ $$ Hp
+  iintro %es %_ He
+  iinv Hinv with HE Hclose₁
+  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iintro Hclose
+  inext
+  iintro -
+  icases HE with ⟨%es₀, He'⟩
+  imod eventsVar_update _ _ (es ++ [.powerOn]) $$ He He' with ⟨-, He, He'⟩
+  imodintro
+  iframe He
+  iintro %γs %γr %k₁ %k₂ #Hera - - Hp #R Hm Hp₁ Hp₂ Hk₃
+  imod Hclose
+  imod Hclose₁ $$ [He'] with -
+  · inext
+    iexists _
+    iexact He'
+  imodintro
+  isplitl [Hp₁]
+  · iapply Hw₁ $$ Hera Hp₁
+  isplitl [Hp₂]
+  · iapply Hw₂ $$ R Hp₂
+  isplitl [Hk₃]
+  · iapply Hd $$ Hk₃
+  iapply wpPower_cut_era i g γr (⊤ \ ↑eventsN) (eraRegN_subset_diff_eventsN g) $$ R Hm Hp
+  iintro %es₁ %_ He₁
+  iinv Hinv with HE Hclose₁
+  imodintro
+  inext
+  iintro -
+  icases HE with ⟨%es₂, He₂⟩
+  imod eventsVar_update _ _ (es₁ ++ [.powerOff]) $$ He₁ He₂ with ⟨-, He₁, He₂⟩
+  imod Hclose₁ $$ [He₂] with -
+  · inext
+    iexists _
+    iexact He₂
+  imodintro
+  iframe He₁
+  iintro Hp -
+  iapply IH $$ %(g + 1) Hp
+
 end Era
 
 /-! ## Axioms -/
@@ -160,6 +223,12 @@ info: 'Lantana.ToyMach.wpPower_on_era' depends on axioms: [propext, Classical.ch
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms wpPower_on_era
+
+/--
+info: 'Lantana.ToyMach.wpPower_cut_era' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms wpPower_cut_era
 
 /--
 info: 'Lantana.ToyMach.eraRegistry_start' depends on axioms: [propext, Classical.choice, Quot.sound]
