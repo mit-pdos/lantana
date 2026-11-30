@@ -501,16 +501,16 @@ variable {GF : BundledGFunctors}
 
 /-- The main thread `i` returns `1`, and a flag gets created that is `0` until it is `1` and
 then stays `1`; in particular, the task chain run by the worker sets it. -/
-def rMain (i : ThreadId) : TrProp (Cfg Exp State) :=
+def rMain (i : ThreadId) : TrProp (EventCfg Exp State Empty) :=
   ◇ₜ TrProp.state (ThreadExprSat i [] (.val v1)) ∧ₜ ◇ₜ (∃ₜ x : Loc, isFlagTr x)
 
 /-- Moreover, a task queue gets created whose lock makes release progress: whenever its lock
 is held, it is eventually released. -/
-def rQueue : TrProp (Cfg Exp State) :=
+def rQueue : TrProp (EventCfg Exp State Empty) :=
   ◇ₜ (∃ₜ (next : Loc) (curr : Loc), releaseProgress next curr)
 
 /-- What the commitments guarantee. -/
-def gMain (i : ThreadId) : TrSpec Exp State GF :=
+def gMain (i : ThreadId) : TrSpec Exp State Empty GF :=
   ◇ₛ TrSpec.state (ThreadExprSat i [] (.val v1)) ∧ₛ
     ◇ₛ ((∃ₛ x : Loc, flagTrSpec x) ∧ₛ (∃ₛ ql : Val, taskQueueTrSpec ql)) ∧ₛ TrSpec.true
 
@@ -552,7 +552,7 @@ abbrev σ0 : State := ⟨∅⟩
 
 /-- The initial resources and the `lWP` of the main thread, in the closed world (the common
 part of the adequacy proofs). -/
-theorem init {Idx : Type} [ModelGS Idx ExGF] [TemporalGS Exp State ExGF]
+theorem init {Idx : Type} [ModelGS Idx ExGF] [TemporalGS Exp State Empty ExGF]
     [FairChoices Idx] (hs : HeapStateGS ExGF)
     (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ 0) :
     letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
@@ -580,11 +580,12 @@ theorem init {Idx : Type} [ModelGS Idx ExGF] [TemporalGS Exp State ExGF]
 /-- In every fair behavior from the initial configuration, the main thread returns `1`, a flag
 gets created that is `0` until it is `1` and then `1`, and a task queue gets created whose lock
 makes release progress. -/
-theorem adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
-    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
+theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     rMain 0 τ ∧ rQueue τ := by
   refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 (gMain 0) (rMain 0 ∧ₜ rQueue)
-    (gMain_external_subset 0) τ hbeh hfair (Fairness.Assumptions.hold_empty τ) hpos hinit ?_
+    (gMain_external_subset 0) τ hbeh hfair
+    (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
   intro _ _
   refine ⟨2, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
@@ -604,11 +605,11 @@ theorem adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
 
 /-- Safety: in every fair behavior from the initial configuration, no thread is ever
 stuck, and once the main thread has returned, its value is `1`. -/
-theorem safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
-    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
+theorem safety_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     safetyIris 0 (fun _ v => v = v1) τ := by
   refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 0 _ τ hbeh hfair
-    (Fairness.Assumptions.hold_empty τ) hpos hinit (by decide) ?_
+    (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit (by decide) ?_
   intro _ _
   refine ⟨2, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
@@ -626,8 +627,8 @@ theorem safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
   iapply Hwp $$ HP
 
 /-- Liveness and safety together, over the same fair behaviors. -/
-theorem liveness_safety (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
-    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
+theorem liveness_safety (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     (rMain 0 τ ∧ rQueue τ) ∧ safetyIris 0 (fun _ v => v = v1) τ :=
   ⟨adequacy τ hbeh hfair hpos hinit,
     safety_adequacy τ hbeh hfair hpos hinit⟩

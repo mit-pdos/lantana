@@ -16,7 +16,7 @@ public import Lantana.HeapLang.ProofMode
 /-! # HeapLang
 
 Lantana's HeapLang, a fork of Iris-Lean's HeapLang (its syntax differs) with labels and
-`chooseNat`, without prophecies and observations, and with the state predicates that the atoms
+`chooseNat`, without prophecies and events, and with the state predicates that the atoms
 of temporal properties observe. `Instances` makes it an Iris-Lean
 `EctxItemLanguage` with `Obs := Empty`. `PrimitiveLaws` and `TemporalLaws` are the program
 logic: the ghost state, the step laws and the state facts; `Fairness` has the fair choices

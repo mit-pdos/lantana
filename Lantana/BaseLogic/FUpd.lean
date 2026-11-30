@@ -32,9 +32,8 @@ Lantana never provides an instance of Iris-Lean's `InvGS_gen` (and this file doe
 The `BIFUpdate` instance brings Iris-Lean's derived fancy-update laws (`Iris.BI.Updates`) and its
 proof-mode instances (`Iris.ProofMode.InstancesUpdates`). The `BIFUpdLaterCredits` instance, over
 Iris-Lean's `£ n = £ₙ n` (`Lantana.BaseLogic.LaterCredits`), brings Iris-Lean's
-`lc_fupd_elim_later` and the rules derived from it (`Iris.BI.LaterCredits`). The lemmas of the
-same names in namespace `Lantana` state these rules with `£ₙ n`, and the `_ord` variants with
-`£ₒ`.
+`lc_fupd_elim_later` and the rules derived from it (`Iris.BI.LaterCredits`). The `_ord` variants
+in namespace `Lantana` state these rules with `£ₒ`.
 -/
 
 @[expose] public noncomputable section
@@ -260,9 +259,6 @@ theorem lc_fupd_elim_later_ord {E : CoPset} {P : IProp GF} :
   imodintro
   iframe
 
-theorem lc_fupd_elim_later {E : CoPset} {P : IProp GF} : ⊢ £ₙ 1 -∗ ▷ P -∗ |={E}=> P :=
-  lc_fupd_elim_later_ord
-
 /-- Typical use on a fancy-update goal: `iapply lc_fupd_add_later_ord $$ Hcredit`. -/
 theorem lc_fupd_add_later_ord {E₁ E₂ : CoPset} {P : IProp GF} :
     ⊢ £ₒ (1 : Ordinal.{1}) -∗ (▷ |={E₁,E₂}=> P) -∗ |={E₁,E₂}=> P := by
@@ -270,27 +266,9 @@ theorem lc_fupd_add_later_ord {E₁ E₂ : CoPset} {P : IProp GF} :
   iapply fupd_trans (E2 := E₁)
   iapply lc_fupd_elim_later_ord $$ Hf HP
 
-theorem lc_fupd_add_later {E₁ E₂ : CoPset} {P : IProp GF} :
-    ⊢ £ₙ 1 -∗ (▷ |={E₁,E₂}=> P) -∗ |={E₁,E₂}=> P :=
-  lc_fupd_add_later_ord
-
-theorem lc_fupd_add_laterN {E₁ E₂ : CoPset} {P : IProp GF} (n : Nat) :
-    ⊢ £ₙ n -∗ ▷^[n] (|={E₁,E₂}=> P) -∗ |={E₁,E₂}=> P := by
-  induction n with
-  | zero =>
-    iintro _ HP
-    simp only [BIBase.laterN, Nat.repeat]
-    iexact HP
-  | succ n ih =>
-    iintro Hf HP
-    icases (tlc_succ_nat n).mp $$ Hf with ⟨H1, Hf⟩
-    iapply lc_fupd_add_later $$ H1
-    inext
-    iapply ih $$ Hf HP
-
 /-- A credit `£ 1` eliminates a later at Lantana's fancy update. -/
 instance uPred_bi_fupd_lc : BIFUpdLaterCredits (IProp GF) where
-  lc_fupd_elim_later := Lantana.lc_fupd_elim_later
+  lc_fupd_elim_later := lc_fupd_elim_later_ord
 
 end LaterCredits
 

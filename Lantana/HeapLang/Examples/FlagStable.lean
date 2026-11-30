@@ -57,7 +57,7 @@ instance isFlag_persistent (l : Loc) (k : OblId) (ℓ : Layer) :
   unfold isFlag; infer_instance
 
 /-- The specification inferred from `isFlag`: always, `0` until always `1`, or always `1`. -/
-def flagTrSpec (l : Loc) : TrSpec Exp State GF :=
+def flagTrSpec (l : Loc) : TrSpec Exp State Empty GF :=
   TrSpec.true ∧ₛ
     □ₛ ((pointsToSpec l v0 Uₛ □ₛ pointsToSpec l v1) ∨ₛ
       (TrSpec.true ∧ₛ □ₛ pointsToSpec l v1))
@@ -88,7 +88,7 @@ instance guarOf_flagTk (l : Loc) (k : OblId) :
   ⟨guar_flagTk l k⟩
 
 /-- The response property: whenever the flag is `0`, it is eventually `1` forever. -/
-def flagResponse (l : Loc) : TrProp (Cfg Exp State) :=
+def flagResponse (l : Loc) : TrProp (EventCfg Exp State Empty) :=
   □ₜ (pointsToTr l v0 →ₜ ◇ₜ □ₜ pointsToTr l v1)
 
 omit [ModelGS Idx GF] [HeapGS GF] in
@@ -448,14 +448,14 @@ section Traces
 variable {GF : BundledGFunctors}
 
 /-- The flag at the level of traces: `0` until `1` forever, or `1` forever. -/
-def isFlagTr (l : Loc) : TrProp (Cfg Exp State) :=
+def isFlagTr (l : Loc) : TrProp (EventCfg Exp State Empty) :=
   □ₜ ((pointsToTr l v0 Uₜ □ₜ pointsToTr l v1) ∨ₜ □ₜ pointsToTr l v1)
 
 theorem flagTrSpec_external_subset (l : Loc) : (flagTrSpec (GF := GF) l).external ⊆ isFlagTr l :=
   fun _ ⟨_, h⟩ m hm => (h m hm).imp id And.right
 
 /-- Once the flag is `1`, it stays `1`. -/
-def flagStaysTr (l : Loc) : TrProp (Cfg Exp State) :=
+def flagStaysTr (l : Loc) : TrProp (EventCfg Exp State Empty) :=
   □ₜ (pointsToTr l v1 →ₜ □ₜ pointsToTr l v1)
 
 /-- When the flag is `1`, the until (whose left formula is `0`) is fulfilled. -/

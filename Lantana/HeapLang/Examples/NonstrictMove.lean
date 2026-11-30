@@ -109,7 +109,8 @@ def mainRes {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
     (thKids 0 {x} ∗ thCarriers 0 {x} ∗ Obl.fuel x 0 1))
 
 /-- What it guarantees (inferred): `True U False`. -/
-def gMain {GF : BundledGFunctors} : TrSpec Exp State GF := (⌜True⌝ₛ Uₛ ⌜False⌝ₛ) ∧ₛ TrSpec.true
+def gMain {GF : BundledGFunctors} : TrSpec Exp State Empty GF :=
+  (⌜True⌝ₛ Uₛ ⌜False⌝ₛ) ∧ₛ TrSpec.true
 
 /-- `True U False` is false on every trace. -/
 theorem gMain_false {GF : BundledGFunctors} : (gMain (GF := GF)).external ⊆ ⌜False⌝ₜ :=
@@ -124,10 +125,10 @@ theorem guar_mainRes {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [Heap
 /-- With the non-strict move, the loop is verified with a commitment that is never kept: in
 every fair behavior from the initial configuration, eventually `False`. -/
 theorem unsound (hns : ∀ [ModelGS Empty ExGF] [HeapGS ExGF], OblMoveNonstrict ExGF)
-    (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ) (hfair : fairScheduling τ) (hpos : τ.pos = 0)
-    (hinit : τ.seq 0 = (tp0, σ0)) : False := by
+    (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
+    (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) : False := by
   refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 gMain ⌜False⌝ₜ gMain_false τ hbeh hfair
-    (Fairness.Assumptions.hold_empty τ) hpos hinit ?_
+    (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
   intro _ _
   refine ⟨2, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
@@ -177,11 +178,12 @@ theorem loop_primStep (σ : State) :
     primStep ((hl(v(&loop) #()) : Exp), σ) [] (hl(v(&loop) #()), σ, []) :=
   EctxLanguage.primStep_of_baseStep (.betaS _ _ _ _ _ σ rfl)
 
-/-- The run of the loop: thread `0` steps from `loop ()` to `loop ()` forever. -/
-def loopRun : Trace (Cfg Exp State) := ⟨0, fun _ => (tp0, σ0)⟩
+/-- The run of the loop: thread `0` steps from `loop ()` to `loop ()` forever, with no events. -/
+def loopRun : Trace (EventCfg Exp State Empty) := ⟨0, fun _ => ((tp0, σ0), [])⟩
 
 /-- Thread `0` takes a trace step at every position: `loop ()` steps to itself. -/
-theorem loopRun_traceStep (m : Nat) : TraceStep 0 (loopRun.seq m) (loopRun.seq (m + 1)) := by
+theorem loopRun_traceStep (m : Nat) :
+    TraceStep 0 (loopRun.seq m).cfg [] (loopRun.seq (m + 1)).cfg := by
   left
   have h := ThreadStep.step (i := 0) (tp := tp0) (σ := σ0) rfl (loop_primStep σ0)
   simp only [List.set_cons_zero, List.append_nil] at h

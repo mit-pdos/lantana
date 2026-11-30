@@ -532,11 +532,11 @@ end Specs
 section Guarantee
 variable {GF : BundledGFunctors}
 
-def rMain : TrProp (Cfg Exp State) := ◇ₜ ⌜False⌝ₜ ∧ₜ ◇ₜ ⌜True⌝ₜ
+def rMain : TrProp (EventCfg Exp State Empty) := ◇ₜ ⌜False⌝ₜ ∧ₜ ◇ₜ ⌜True⌝ₜ
 
 /-- What the resources guarantee (inferred): thread `0`'s `True U False`, and thread `1`'s first
 until, read with `True` on the right. -/
-def gMain : TrSpec Exp State GF :=
+def gMain : TrSpec Exp State Empty GF :=
   (⌜True⌝ₛ Uₛ ⌜False⌝ₛ) ∧ₛ (⌜True⌝ₛ Uₛ TrSpec.true) ∧ₛ TrSpec.true
 
 theorem gMain_external_subset : (gMain (GF := GF)).external ⊆ rMain :=
@@ -561,11 +561,11 @@ abbrev σ0 : State := ⟨∅⟩
 /-- **The paradox**: with the no-credit rule, in every fair behavior from the initial
 configuration, eventually `False`. -/
 theorem loop_paradox (hnolc : ∀ [ModelGS Empty ExGF] [HeapGS ExGF], LwpNoLc ExGF)
-    (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ) (hfair : fairScheduling τ) (hpos : τ.pos = 0)
-    (hinit : τ.seq 0 = (tp0, σ0)) : rMain τ := by
+    (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
+    (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) : rMain τ := by
   refine lwp_adequacy_temporal
     (GF := ExGF) σ0 tp0 gMain rMain gMain_external_subset τ hbeh hfair
-    (Fairness.Assumptions.hold_empty τ) hpos hinit ?_
+    (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
   intro _ _
   refine ⟨Ordinals.Ordinal.ofNat 10, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
@@ -603,8 +603,8 @@ theorem loop_primStep (σ : State) :
     primStep ((hl(v(&loop) #()) : Exp), σ) [] (hl(v(&loop) #()), σ, []) :=
   EctxLanguage.primStep_of_baseStep (.betaS _ _ _ _ _ σ rfl)
 
-/-- The run of the two loops: every step takes `loop ()` to `loop ()`. -/
-def loopRun : Trace (Cfg Exp State) := ⟨0, fun _ => (tp0, σ0)⟩
+/-- The run of the two loops: every step takes `loop ()` to `loop ()`, with no events. -/
+def loopRun : Trace (EventCfg Exp State Empty) := ⟨0, fun _ => ((tp0, σ0), [])⟩
 
 /-- Both threads run the loop. -/
 theorem tp0_getElem? {j : Nat} (hj : j < 2) : tp0[j]? = some hl(v(&loop) #()) := by
@@ -615,7 +615,7 @@ theorem tp0_getElem? {j : Nat} (hj : j < 2) : tp0[j]? = some hl(v(&loop) #()) :=
 
 /-- Both threads take a trace step at every position: each `loop ()` steps to itself. -/
 theorem loopRun_traceStep (m : Nat) {j : Nat} (hj : j < 2) :
-    TraceStep j (loopRun.seq m) (loopRun.seq (m + 1)) := by
+    TraceStep j (loopRun.seq m).cfg [] (loopRun.seq (m + 1)).cfg := by
   left
   have h := ThreadStep.step (i := j) (tp := tp0) (σ := σ0) (tp0_getElem? hj) (loop_primStep σ0)
   have hset : tp0.set j hl(v(&loop) #()) = tp0 := by

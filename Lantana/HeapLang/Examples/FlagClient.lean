@@ -278,13 +278,13 @@ variable {GF : BundledGFunctors}
 
 /-- The flag is `0` until it is `1`, and then `1`; it is `0` until it is `1`; the writer
 returns `()` and the reader returns `1`. -/
-def rClient : TrProp (Cfg Exp State) :=
+def rClient : TrProp (EventCfg Exp State Empty) :=
   isFlagTr xLoc ∧ₜ (pointsToTr xLoc v0 Uₜ pointsToTr xLoc v1) ∧ₜ
     ◇ₜ TrProp.state (ThreadExprSat 0 [] (.val vUnit)) ∧ₜ
     ◇ₜ TrProp.state (ThreadExprSat 1 [] (.val v1))
 
 /-- What the resources guarantee: nothing for the pure and ghost parts; the names do not show. -/
-def gClient : TrSpec Exp State GF :=
+def gClient : TrSpec Exp State Empty GF :=
   TrSpec.true ∧ₛ flagTrSpec xLoc ∧ₛ (pointsToSpec xLoc v0 Uₛ pointsToSpec xLoc v1) ∧ₛ
     ◇ₛ TrSpec.state (ThreadExprSat 0 [] (.val vUnit)) ∧ₛ
     ◇ₛ TrSpec.state (ThreadExprSat 1 [] (.val v1)) ∧ₛ TrSpec.true
@@ -313,7 +313,7 @@ abbrev σ0 : State := ⟨Iris.Std.insert (M := HeapF) ∅ xLoc (some v0)⟩
 
 /-- The initial resources of the threads, and their `lWP`s (the common part of the adequacy
 proofs). -/
-theorem init {Idx : Type} [ModelGS Idx ExGF] [TemporalGS Exp State ExGF]
+theorem init {Idx : Type} [ModelGS Idx ExGF] [TemporalGS Exp State Empty ExGF]
     [FairChoices Idx] (hs : HeapStateGS ExGF) :
     letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
     bigSepM (M := HeapF) (fun l v => l ↦ v) σ0.heap ∗
@@ -344,12 +344,12 @@ theorem init {Idx : Type} [ModelGS Idx ExGF] [TemporalGS Exp State ExGF]
 
 /-- In every fair behavior from the initial configuration, the flag is `0` until it is `1`, and
 then `1`, the writer returns `()` and the reader returns `1`. -/
-theorem adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
-    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
+theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     rClient τ := by
   refine lwp_adequacy_temporal
     (GF := ExGF) σ0 tp0 gClient rClient gClient_external_subset τ hbeh hfair
-    (Fairness.Assumptions.hold_empty τ) hpos hinit ?_
+    (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
   intro _ _
   refine ⟨4, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hl, -, HT⟩
@@ -370,11 +370,11 @@ theorem adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
 
 /-- Safety for one thread `j`, for any property `Φ` implied by its return value. -/
 theorem safety_of (j : ThreadId) (hj : j < tp0.length) (Φ : ThreadId → Val → Prop)
-    (hΦ : ∀ v, ClientVal j v → Φ j v) (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
-    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
+    (hΦ : ∀ v, ClientVal j v → Φ j v) (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     safetyIris j Φ τ := by
   refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 j Φ τ hbeh hfair
-    (Fairness.Assumptions.hold_empty τ) hpos hinit hj ?_
+    (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit hj ?_
   intro _ _
   refine ⟨4, ?_⟩
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hl, -, HT⟩
@@ -394,15 +394,15 @@ theorem safety_of (j : ThreadId) (hj : j < tp0.length) (Φ : ThreadId → Val �
 
 /-- Safety: in every fair behavior from the initial configuration, no thread is ever
 stuck, and once the writer (resp. the reader) has returned, its value is `()` (resp. `1`). -/
-theorem safety_adequacy (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
-    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
+theorem safety_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     safetyIris 0 (fun _ v => v = vUnit) τ ∧ safetyIris 1 (fun _ v => v = v1) τ :=
   ⟨safety_of 0 (by decide) _ (fun _ h => h) τ hbeh hfair hpos hinit,
     safety_of 1 (by decide) _ (fun _ h => h) τ hbeh hfair hpos hinit⟩
 
 /-- Liveness and safety together, over the same fair behaviors. -/
-theorem liveness_safety (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ)
-    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tp0, σ0)) :
+theorem liveness_safety (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     rClient τ ∧ (safetyIris 0 (fun _ v => v = vUnit) τ ∧ safetyIris 1 (fun _ v => v = v1) τ) :=
   ⟨adequacy τ hbeh hfair hpos hinit,
     safety_adequacy τ hbeh hfair hpos hinit⟩
