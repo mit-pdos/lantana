@@ -29,10 +29,9 @@ names of their eras (`erasAuth`, `eraName`).  Each era has names of its own (`Er
 stores (`storesHalf`, monotone, with snapshots `storesSnap`), its reservation (`resvVar`) and its
 queue (`queueVar`), each in halves (`eraMirror`), and the bytes it has emitted (`outVar`, half
 of a monotone list, with snapshots `outSnap` and shares of any fraction `outShare`; every update
-is an append).  The nodes of an era's threads sit in one
-invariant per era (`eraInv`), with the fact that the era is over once it is; `isEra g γs` is the
-certificate of era `g`, its names.  The ghost state also has the cameras of the eras' crash
-registries, whose tags are the kinds of promise of an era (`Promise`).
+is an append).  `isEra g γs` is the certificate of era `g`, its names.  The ghost state also has
+the cameras of the eras' crash registries, whose tags are the kinds of promise of an era
+(`Promise`).
 
 A thread's bill is recorded in a ghost map from thread ids to bills (`billsAuth`), each entry in
 halves (`billIs j B`): one in the ledger, one in the thread's weakest precondition, so that the
@@ -821,13 +820,10 @@ theorem haltedMirror_lookup {tp : ThreadPool Expr} {j : ThreadId} {g : Nat} {h :
 
 end Halted
 
-/-! ## The era's invariant, the ledger and the state interpretation -/
+/-! ## The ledger and the state interpretation -/
 
 /-- The namespace of the toy. -/
 def toyN : Namespace := nroot.@"toymach"
-
-/-- The namespace of the eras' invariants: era `g`'s is `eraN.@g`. -/
-def eraN : Namespace := toyN.@"era"
 
 section LedgerEntry
 
@@ -1104,23 +1100,8 @@ section Interp
 
 variable {GF : BundledGFunctors} [ModelGS Idx GF] [ToyGS GF]
 
-/-- The nodes, open and empty, of the three threads of era `g`. -/
-def eraNodes (g : Nat) : IProp GF :=
-  iprop([∗list] j ∈ List.range' (3 * g + 1) 3, thActive j ∗ thKids j ∅)
-
-/-- The invariant of era `g`: the nodes of its threads, or the fact that it is over. -/
-def eraInv (g : Nat) : IProp GF := inv (eraN.@g) iprop(eraNodes g ∨ eraOver g)
-
 /-- The certificate of era `g`: its names are `γs`. -/
 def isEra (g : Nat) (γs : EraNames) : IProp GF := eraName g γs
-
-instance eraNodes_timeless (g : Nat) : Timeless (eraNodes (GF := GF) g) := by
-  unfold eraNodes
-  infer_instance
-
-instance eraInv_persistent (g : Nat) : Persistent (eraInv (GF := GF) g) := by
-  unfold eraInv
-  infer_instance
 
 instance isEra_persistent (g : Nat) (γs : EraNames) : Persistent (isEra (GF := GF) g γs) := by
   unfold isEra

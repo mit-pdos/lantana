@@ -6,6 +6,7 @@ module
 
 public import Lantana.ToyMach.Rules
 public import Lantana.ToyMach.World
+public import Lantana.ToyMach.EraRegistry
 public import Lantana.Trace.TemporalFormulaRules
 
 /-! # ToyMach: the invariants of the safety properties
@@ -21,9 +22,11 @@ The other halves of the mirrors, for the proof of the toy's programs.
   from the content under a later and hence under `◇` (`resvContent_fact`), and the guarantee
   is the rule for a state fact under `◇` (`guar_state_except0`).
 * One global "always" formula (`toyAlways`) holds the events so far, which are well formed, and,
-  while an era is open, the record of that era's formula (`toyContent`).  It reads: the events
-  so far are well formed, and the power is off or the reservation's fact of the current
-  generation holds from here on (`toySpec`, `guar_toyContent`).
+  while an era is open, the records of that era's formula and of its crash registry
+  (`toyContent`).  It reads: the events so far are well formed, and the power is off or, at the
+  current generation, the reservation's fact and the reading of the era's group hold from here
+  on (`toySpec`, `guar_toyContent`).  The reading of the group is stated with its readings
+  (`eraReadings`), which mention no ghost state.
 
 The events of the global invariant are those of the state interpretation, so its case and its
 generation are the power bit and the generation of the state (`EraBytes.eras_eq`), and the bytes
@@ -253,17 +256,21 @@ theorem guar_resvContent (g : Nat) (γs : EraNames) :
 /-! ## The events -/
 
 /-- The content of the global formula: half of the events so far, which are well formed, and,
-while an era is open, the record of that era's formula on the reservation. -/
+while an era is open, the records of that era's formula on the reservation and of its crash
+registry. -/
 def toyContent : IProp GF :=
   iprop(∃ es g, eventsVar es ∗
-    (⌜EraBytes es g none⌝ ∨ ∃ bs γs, ⌜EraBytes es g (some bs)⌝ ∗ resvAlways g γs))
+    (⌜EraBytes es g none⌝ ∨ ∃ bs γs γr, ⌜EraBytes es g (some bs)⌝ ∗ resvAlways g γs ∗
+      CrashRegistry.registry (eraSpec g) γr))
 
 /-- The reading of the global formula: the events so far are well formed, and the power is off
-or, at the current generation `g`, the reservation's fact of era `g` holds from here on. -/
+or, at the current generation `g`, the reservation's fact of era `g` and the reading of era
+`g`'s group hold from here on. -/
 def toySpec : TrSpec Expr State Event GF :=
   TrSpec.stateEvents (fun _ es _ => EventsWellFormed es) ∧ₛ
     (TrSpec.state (fun σ _ => σ.pow = false) ∨ₛ
-      TrSpec.exists fun g : Nat => TrSpec.state (fun σ _ => σ.gen = g) ∧ₛ □ₛ resvSpec g)
+      TrSpec.exists fun g : Nat => TrSpec.state (fun σ _ => σ.gen = g) ∧ₛ □ₛ resvSpec g ∧ₛ
+        □ₛ (eraReadings g).spec)
 
 /-- The global "always" formula of the toy. -/
 def toyAlways : IProp GF := alwaysIGuar eventsN toyContent toySpec
@@ -280,7 +287,8 @@ theorem guar_toyContent : ⊢@{IProp GF} toyContent ⊨ₜ toySpec := by
   iapply guar_exists_ghost
   iintro %g
   have h1 : ⊢@{IProp GF} iprop(eventsVar es ∗ (⌜EraBytes es g none⌝ ∨
-      ∃ bs γs, ⌜EraBytes es g (some bs)⌝ ∗ resvAlways g γs)) ⊨ₜ
+      ∃ bs γs γr, ⌜EraBytes es g (some bs)⌝ ∗ resvAlways g γs ∗
+        CrashRegistry.registry (eraSpec g) γr)) ⊨ₜ
         TrSpec.stateEvents (fun _ es _ => EventsWellFormed es) := by
     refine guar_stateEvents _ _ fun σ es' tp => ?_
     rw [stateInterp_eq]
@@ -289,7 +297,7 @@ theorem guar_toyContent : ⊢@{IProp GF} toyContent ⊨ₜ toySpec := by
     icases Hm with ⟨-, -, He', -⟩
     icases eventsVar_agree _ _ $$ He He' with %h
     subst h
-    icases H with (%h | ⟨%bs, %γs, %h, -⟩)
+    icases H with (%h | ⟨%bs, %γs, %γr, %h, -⟩)
     · ipureintro
       exact ⟨g, none, h⟩
     · ipureintro
@@ -305,9 +313,9 @@ theorem guar_toyContent : ⊢@{IProp GF} toyContent ⊨ₜ toySpec := by
     subst h'
     ipureintro
     exact (h.eras_eq hS.eras).2
-  have h3 : ⊢@{IProp GF} iprop(eventsVar es ∗ ∃ bs γs, ⌜EraBytes es g (some bs)⌝ ∗
-      resvAlways g γs) ⊨ₜ
-      (TrSpec.state (fun σ _ => σ.gen = g) ∧ₛ □ₛ resvSpec g) := by
+  have h3 : ⊢@{IProp GF} iprop(eventsVar es ∗ ∃ bs γs γr, ⌜EraBytes es g (some bs)⌝ ∗
+      resvAlways g γs ∗ CrashRegistry.registry (eraSpec g) γr) ⊨ₜ
+      (TrSpec.state (fun σ _ => σ.gen = g) ∧ₛ □ₛ resvSpec g ∧ₛ □ₛ (eraReadings g).spec) := by
     have h3a : ⊢@{IProp GF} iprop(eventsVar es ∗ ∃ bs, ⌜EraBytes es g (some bs)⌝) ⊨ₜ
         TrSpec.state (fun σ _ => σ.gen = g) := by
       refine guar_state _ _ fun σ es' tp => ?_
@@ -324,24 +332,36 @@ theorem guar_toyContent : ⊢@{IProp GF} toyContent ⊨ₜ toySpec := by
       iintro %γs
       unfold resvAlways
       iapply guar_alwaysIGuar
+    have h3c : ⊢@{IProp GF} iprop(∃ γr, CrashRegistry.registry (eraSpec g) γr) ⊨ₜ
+        □ₛ (eraReadings g).spec := by
+      iapply guar_exists_ghost
+      iintro %γr
+      exact guar_alwaysIGuar
     iapply guar_mono (P := iprop((eventsVar es ∗ ∃ bs, ⌜EraBytes es g (some bs)⌝) ∧
-      ∃ γs, resvAlways g γs))
+      ((∃ γs, resvAlways g γs) ∗ ∃ γr, CrashRegistry.registry (eraSpec g) γr)))
     · imodintro
-      iintro ⟨He, %bs, %γs, %h, #Hr⟩
+      iintro ⟨He, %bs, %γs, %γr, %h, #Hr, #HR⟩
       isplit
       · iframe He
         iexists bs
         ipureintro
         exact h
-      · iexists γs
-        iexact Hr
+      · isplitl
+        · iexists γs
+          iexact Hr
+        · iexists γr
+          iexact HR
     iapply guar_and $$ [] []
     · iapply h3a
-    · iapply h3b
+    · iapply guar_sep $$ [] []
+      · iapply h3b
+      · iapply h3c
   iapply guar_mono (P := iprop((eventsVar es ∗ (⌜EraBytes es g none⌝ ∨
-      ∃ bs γs, ⌜EraBytes es g (some bs)⌝ ∗ resvAlways g γs)) ∧
+      ∃ bs γs γr, ⌜EraBytes es g (some bs)⌝ ∗ resvAlways g γs ∗
+        CrashRegistry.registry (eraSpec g) γr)) ∧
       ((eventsVar es ∗ ⌜EraBytes es g none⌝) ∨
-        (eventsVar es ∗ ∃ bs γs, ⌜EraBytes es g (some bs)⌝ ∗ resvAlways g γs))))
+        (eventsVar es ∗ ∃ bs γs γr, ⌜EraBytes es g (some bs)⌝ ∗ resvAlways g γs ∗
+          CrashRegistry.registry (eraSpec g) γr))))
   · imodintro
     iintro ⟨He, H⟩
     isplit
@@ -355,9 +375,10 @@ theorem guar_toyContent : ⊢@{IProp GF} toyContent ⊨ₜ toySpec := by
   · iapply h1
   · iapply guar_or $$ [] []
     · iapply h2
-    · iapply guar_weaken (G := TrSpec.state (fun σ _ => σ.gen = g) ∧ₛ □ₛ resvSpec g)
+    · iapply guar_weaken (G := TrSpec.state (fun σ _ => σ.gen = g) ∧ₛ □ₛ resvSpec g ∧ₛ
+          □ₛ (eraReadings g).spec)
         (fun τ => exists_intro (Ψ := fun g' => ((TrSpec.state (Expr := Expr) (GF := GF)
-          (fun σ _ => σ.gen = g') ∧ₛ □ₛ resvSpec g')).internal τ) g)
+          (fun σ _ => σ.gen = g') ∧ₛ □ₛ resvSpec g' ∧ₛ □ₛ (eraReadings g').spec)).internal τ) g)
       iapply h3
 
 end Lantana.ToyMach

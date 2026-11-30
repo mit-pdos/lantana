@@ -1,0 +1,102 @@
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import Lantana.ToyMach.Liveness
+
+/-! Tests for item 4 and the toy's theorem: the logic's side of item 4 read at a position from an
+assumed global reading; the theorem under strong fairness, read item by item at positions, with
+item 4 at a position where the power is on; item 4 in the plain form where the power eventually
+stays on; and the axioms. -/
+
+@[expose] public noncomputable section
+
+namespace LantanaTest.ToyMach
+
+open Lantana Lantana.ToyMach
+open scoped Lantana.TrProp Lantana.TrSpec
+
+/-- From the global formula's reading, always: where the power is on in generation `g` and the
+secondary of `g` has not halted, the secondary halts later or generation `g` is over. -/
+example {GF : Iris.BundledGFunctors} (τ : Trace (EventCfg Expr State Event))
+    (h : (□ₛ toySpec (GF := GF)).external τ) (g : Nat) (hl : τ.now.cfg.2.Live g) :
+    ∃ m, τ.pos ≤ m ∧ (SecHalted g (τ.seq m).cfg.1 ∨ g < (τ.seq m).cfg.2.gen) := by
+  obtain ⟨m, hm, h'⟩ := TrProp.leadsTo_iff.mp
+    (always_toySpec_external_subset_secHaltsOrOver τ h g) τ.pos (Nat.le_refl _) hl
+  exact ⟨m, hm, h'⟩
+
+section Theorem
+
+variable (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
+  (hv : ∀ i t, (Idx.action (.visible i t)).strongFair (τ.map EventCfg.cfg))
+  (hp : ∀ i, (Idx.action (.progress i)).strongFair (τ.map EventCfg.cfg))
+  (ha : ∀ i, (Idx.action (.arm i)).strongFair (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
+  (hinit : (τ.seq 0).cfg = (initPool, initState))
+
+include hbeh hfair hv hp ha hpos hinit
+
+/-- Under strong fairness of the three families, at a position where the power is on in
+generation `g`: the primary does not hold the reservation, and at that position or later the
+secondary of `g` is at `halt` or the power is off. -/
+example (g n : Nat) (hl : (τ.seq n).cfg.2.Live g) :
+    (τ.seq n).cfg.2.m.resv ≠ some .primary ∧
+      ∃ m, n ≤ m ∧ ((τ.seq m).cfg.1[3 * g + 2]? = some (.hart g .secondary .halt) ∨
+        (τ.seq m).cfg.2.pow = false) := by
+  obtain ⟨-, -, hr, h⟩ := toy_theorem_of_strongFair τ hbeh hfair hv hp ha hpos hinit
+  obtain ⟨m, hm, h'⟩ := TrProp.leadsTo_iff.mp (h g) n (by omega) hl
+  exact ⟨hr n (by omega) hl.1, m, hm, h'⟩
+
+/-- Under strong fairness of the three families, where the power eventually stays on: from some
+position on, whenever the power is on in generation `g`, eventually the secondary of `g` has
+halted; for every `g`. -/
+example (hon : (◇ₜ □ₜ ¬ₜ TrProp.state fun σ _ => σ.pow = false) τ) :
+    (◇ₜ (∀ₜ g, (TrProp.state fun σ _ => σ.Live g) ⇝ₜ
+      TrProp.state fun _ tp => SecHalted g tp)) τ :=
+  eventually_forall_leadsTo_of_secHaltsLive
+    (toy_theorem_of_strongFair τ hbeh hfair hv hp ha hpos hinit).2.2.2 hon
+
+end Theorem
+
+/-! ## Axioms -/
+
+/--
+info: 'Lantana.ToyMach.always_toySpec_external_subset_secHaltsOrOver' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms always_toySpec_external_subset_secHaltsOrOver
+
+/--
+info: 'Lantana.ToyMach.secHaltsLive_of_secHaltsOrOver' depends on axioms: [propext, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms secHaltsLive_of_secHaltsOrOver
+
+/--
+info: 'Lantana.ToyMach.eventually_forall_leadsTo_of_secHaltsLive' depends on axioms: [propext]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms eventually_forall_leadsTo_of_secHaltsLive
+
+/--
+info: 'Lantana.ToyMach.toy_theorem' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms toy_theorem
+
+/--
+info: 'Lantana.ToyMach.toy_theorem_of_strongFair' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms toy_theorem_of_strongFair
+
+/--
+info: 'Lantana.ToyMach.power_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms power_spec
+
+end LantanaTest.ToyMach
