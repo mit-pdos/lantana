@@ -16,9 +16,9 @@ open Iris Iris.BI Lantana
 open Iris.ProgramLogic (Language)
 open scoped Lantana.TrProp Lantana.TrSpec
 
-variable {Expr State Obs Val : Type} {GF : BundledGFunctors} [Language Expr State Obs Val]
-  [Crash Expr State Obs Val] {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF]
-  [StateInterp Expr State GF] [Fairness.Assumptions Idx Expr State]
+variable {Expr State Event Val : Type} {GF : BundledGFunctors} [Language Expr State Event Val]
+  [Crash Expr State Event Val] {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+  [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 
 /-- An existential over `Fuel : Type 2` whose body depends on the witness is trace-visible. -/
 example (N : Namespace) (f : Fuel → Prop) :
@@ -47,7 +47,7 @@ example (N : Namespace) (f : Nat → Prop) :
 
 example (N : Namespace) :
     ⊢@{IProp GF} iprop(∃ n : Nat, alwaysI (Expr := Expr) (State := State) N iprop(⌜n = n⌝)) ⊨ₜ
-      (□ₛ TrSpec.true : TrSpec Expr State GF) :=
+      (□ₛ TrSpec.true : TrSpec Expr State Event GF) :=
   IntoGuar.into_guar
 
 /-- A big separating conjunction over a list: the guarded family of the elements'

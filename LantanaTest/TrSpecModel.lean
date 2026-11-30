@@ -29,7 +29,8 @@ open Ordinals Ordinal Lantana Lantana.Model Lantana.HeapLang
 open scoped Lantana.TrProp Lantana.TrSpec
 
 /-- The functor of saved trace predicates of HeapLang. -/
-abbrev TrPredF : COFE.OFunctorPre := DiscreteFunOF fun _ : Trace (Cfg Exp State) => LaterOF IdOF
+abbrev TrPredF : COFE.OFunctorPre :=
+  DiscreteFunOF fun _ : Trace (EventCfg Exp State Empty) => LaterOF IdOF
 
 noncomputable def TestGF : BundledGFunctors.{0} := fun n =>
   match n with
@@ -48,7 +49,7 @@ noncomputable def TestGF : BundledGFunctors.{0} := fun n =>
   | 12 => ⟨ULiftOF.{4} (constOFP (MonoList (DiscreteO MEvent)))⟩
   | 13 => ⟨ULiftOF (constOF (MonoList (DiscreteO (Nat × RegEntry))))⟩
   | 14 => ⟨DFracAgree.DFracAgreeRF TrPredF⟩
-  | 15 => ⟨ULiftOF (constOF (MonoList (DiscreteO (HistEntry Exp State))))⟩
+  | 15 => ⟨ULiftOF (constOF (MonoList (DiscreteO (HistEntry Exp State Empty))))⟩
   | 16 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO OblIds)) ThreadMap))⟩
   | 17 => ⟨ULiftOF (constOF (HeapView FairWitId (Agree (DiscreteO (Empty × Nat)))
       FairWitMap))⟩
@@ -96,14 +97,14 @@ noncomputable instance : OFairGpreS Empty TestGF where
 
 noncomputable instance : ModelGpreS Empty TestGF where
 
-noncomputable instance : RegGpreS Exp State TestGF where
+noncomputable instance : RegGpreS Exp State Empty TestGF where
   listG := ⟨ElemG.ofEqLift 13 (by unfold TestGF; rfl)⟩
   predG := { elemG := ElemG.ofEq 14 (by unfold TestGF; rfl) }
 
-noncomputable instance : MonoListG TestGF (HistEntry Exp State) :=
+noncomputable instance : MonoListG TestGF (HistEntry Exp State Empty) :=
   ⟨ElemG.ofEqLift 15 (by unfold TestGF; rfl)⟩
 
-noncomputable instance : TemporalGpreS Empty Exp State TestGF where
+noncomputable instance : TemporalGpreS Empty Exp State Empty TestGF where
 
 /-! Allocation: the model (with its `ModelGS`), and with the ghost names in the existential:
 world satisfaction, the model, and everything adequacy allocates. -/
@@ -126,16 +127,16 @@ example (crashed : ThreadId → Prop) :
 example (σ : State) (tp : ThreadPool Exp) (crashed : ThreadId → Prop) :
     ⊢@{IProp TestGF} |==> ∃ γ : ModelNames × TemporalNames,
       letI := ModelGS.ofNames (GF := TestGF) γ.1
-      letI := TemporalGS.ofNames (Expr := Exp) (State := State) (GF := TestGF) γ.2
+      letI := TemporalGS.ofNames (Expr := Exp) (State := State) (Event := Empty) (GF := TestGF) γ.2
       iprop((∃ x : Ordinal.{1}, ●£ₒ x) ∗ wsat ∗ ownE ⊤ ∗
         modelInterp [(0, ∅)] 0 ∅ ∅ ∅ 0 tp.length crashed ∗
         ([∗list] j ∈ List.range tp.length,
           (⌜¬crashed j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) ∗
         Fair.counts (fun (_ : Empty) => some 0) ∗
-        (∀ _ : StateInterp Exp State TestGF,
-          stateInterp σ tp ==∗ historyInterp [(σ, tp)] 0 σ tp) ∗
+        (∀ _ : StateInterp Exp State Empty TestGF,
+          stateInterp σ [] tp ==∗ historyInterp [(σ, tp, [])] 0 σ tp) ∗
         regAuth []) :=
-  adequacy_alloc_names σ tp crashed
+  adequacy_alloc_names σ tp [] crashed
 
 /-- The extraction of the names, as in adequacy (the model at the crashed threads of the initial
 configuration): the instances are rebuilt from them, then the state interpretation is chosen
@@ -143,23 +144,23 @@ configuration): the instances are rebuilt from them, then the state interpretati
 crashed, every initial thread gets its pieces (`HeapLang.Examples.init_threads`). -/
 example (σ : State) (tp : ThreadPool Exp) : ∃ γ : ModelNames × TemporalNames,
     letI := ModelGS.ofNames (GF := TestGF) γ.1
-    letI := TemporalGS.ofNames (Expr := Exp) (State := State) (GF := TestGF) γ.2
-    letI : StateInterp Exp State TestGF := ⟨fun _ _ => iprop(True)⟩
-    (iPropSat (GF := TestGF)).sat iprop(wsat ∗ ownE ⊤ ∗ |==> (historyInterp [(σ, tp)] 0 σ tp ∗
+    letI := TemporalGS.ofNames (Expr := Exp) (State := State) (Event := Empty) (GF := TestGF) γ.2
+    letI : StateInterp Exp State Empty TestGF := ⟨fun _ _ _ => iprop(True)⟩
+    (iPropSat (GF := TestGF)).sat iprop(wsat ∗ ownE ⊤ ∗ |==> (historyInterp [(σ, tp, [])] 0 σ tp ∗
       regStateWith (fun _ => iprop(True)) ∗
       [∗list] j ∈ List.range tp.length, thActive j ∗ thKids j ∅ ∗ thCarriers j ∅)) := by
   obtain ⟨γ, h⟩ :=
-    iPropSat.sat_alloc (adequacy_alloc_names (GF := TestGF) σ tp (Cfg.Crashed (tp, σ)))
+    iPropSat.sat_alloc (adequacy_alloc_names (GF := TestGF) σ tp [] (Cfg.Crashed (tp, σ)))
   refine ⟨γ, iPropSat.mono ?_ h⟩
   letI := ModelGS.ofNames (GF := TestGF) γ.1
-  letI := TemporalGS.ofNames (Expr := Exp) (State := State) (GF := TestGF) γ.2
-  letI : StateInterp Exp State TestGF := ⟨fun _ _ => iprop(True)⟩
+  letI := TemporalGS.ofNames (Expr := Exp) (State := State) (Event := Empty) (GF := TestGF) γ.2
+  letI : StateInterp Exp State Empty TestGF := ⟨fun _ _ _ => iprop(True)⟩
   iintro ⟨-, Hw, HE, -, Hk, -, HH, HR⟩
   ihave Hk := Lantana.HeapLang.Examples.init_threads σ tp $$ Hk
   iframe Hw HE
-  have hs : ⊢@{IProp TestGF} stateInterp σ tp := true_intro
+  have hs : ⊢@{IProp TestGF} stateInterp σ [] tp := true_intro
   ihave Hs := hs
-  imod HH $$ %(inferInstance : StateInterp Exp State TestGF) Hs with HH
+  imod HH $$ %(inferInstance : StateInterp Exp State Empty TestGF) Hs with HH
   imodintro
   iframe HH Hk
   iapply regStateWith_init $$ HR
@@ -167,33 +168,33 @@ example (σ : State) (tp : ThreadPool Exp) : ∃ γ : ModelNames × TemporalName
 /-! The lemmas in the closed world. -/
 
 section
-variable (τ : Trace (Cfg Exp State))
+variable (τ : Trace (EventCfg Exp State Empty))
 
-example (G : TrSpec Exp State TestGF)
-    (h : ∀ [ModelGS Empty TestGF] [TemporalGS Exp State TestGF], ⊢ G.internal τ) :
+example (G : TrSpec Exp State Empty TestGF)
+    (h : ∀ [ModelGS Empty TestGF] [TemporalGS Exp State Empty TestGF], ⊢ G.internal τ) :
     G.external τ :=
   TrSpec.valid_ext G τ h
 
 /-- A complete specification true on the trace is valid, so it holds there: `□ ⊤`. -/
-example : (□ₛ (⌜True⌝ₛ : TrSpec Exp State TestGF)).external τ :=
+example : (□ₛ (⌜True⌝ₛ : TrSpec Exp State Empty TestGF)).external τ :=
   TrSpec.valid_ext _ τ (TrSpec.Complete.complete τ fun _ _ => trivial)
 
-example (G G' : TrSpec Exp State TestGF) [TrSpec.Complete G] (h : G ⊑ₛ G') :
+example (G G' : TrSpec Exp State Empty TestGF) [TrSpec.Complete G] (h : G ⊑ₛ G') :
     G.external ⊆ G'.external :=
   TrSpec.le_sound G G' h
 
 /-- Soundness with an `always`: `□ (φ ∧ ψ) ⊑ₛ □ φ`, read on traces. -/
 example (φ ψ : State → ThreadPool Exp → Prop) :
-    (□ₛ (TrSpec.state φ ∧ₛ TrSpec.state ψ : TrSpec Exp State TestGF)).external ⊆
-      (□ₛ (TrSpec.state φ : TrSpec Exp State TestGF)).external :=
+    (□ₛ (TrSpec.state φ ∧ₛ TrSpec.state ψ : TrSpec Exp State Empty TestGF)).external ⊆
+      (□ₛ (TrSpec.state φ : TrSpec Exp State Empty TestGF)).external :=
   TrSpec.le_sound _ _ (TrSpec.always_mono TrSpec.and_elim_left)
 
-example : ¬ ((□ₛ ⌜False⌝ₛ) ⊑ₛ (⌜False⌝ₛ : TrSpec Exp State TestGF)) :=
+example : ¬ ((□ₛ ⌜False⌝ₛ) ⊑ₛ (⌜False⌝ₛ : TrSpec Exp State Empty TestGF)) :=
   TrSpec.always_elim_not_le τ
 
 example : ¬ (TrSpec.untilBody TrSpec.true ⌜False⌝ₛ
       (TrSpec.mu (TrSpec.untilBody TrSpec.true ⌜False⌝ₛ)) ⊑ₛ
-    TrSpec.mu (TrSpec.untilBody (TrSpec.true : TrSpec Exp State TestGF) ⌜False⌝ₛ)) :=
+    TrSpec.mu (TrSpec.untilBody (TrSpec.true : TrSpec Exp State Empty TestGF) ⌜False⌝ₛ)) :=
   TrSpec.mu_unfold_right_guarded τ
 
 end
@@ -202,7 +203,7 @@ end
 
 example : True := by
   fail_if_success have : SIdxLarge SI (ModelGS Empty TestGF) := inferInstance
-  fail_if_success have : SIdxLarge SI (TemporalGS Exp State TestGF) := inferInstance
+  fail_if_success have : SIdxLarge SI (TemporalGS Exp State Empty TestGF) := inferInstance
   trivial
 
 example : SIdxLarge SI (ModelNames × TemporalNames) := inferInstance

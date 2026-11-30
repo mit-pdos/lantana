@@ -16,9 +16,9 @@ open Iris Iris.BI Lantana
 open Iris.ProgramLogic (Language)
 open scoped Lantana.TrProp Lantana.TrSpec
 
-variable {Expr State Obs Val : Type} {GF : BundledGFunctors} [Language Expr State Obs Val]
-  [Crash Expr State Obs Val] {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF]
-  [StateInterp Expr State GF] [Fairness.Assumptions Idx Expr State]
+variable {Expr State Event Val : Type} {GF : BundledGFunctors} [Language Expr State Event Val]
+  [Crash Expr State Event Val] {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+  [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 
 /-- `iinv` opens an `alwaysI` like an invariant. -/
 example (N : Namespace) (P : IProp GF) [Persistent P] : alwaysI N P ⊢ |={⊤}=> ▷ P := by
@@ -37,12 +37,12 @@ example (N : Namespace) (k : OblId) (P Q : IProp GF) :
 /-- The guarantee of a formula is inferred through `alwaysI` and `untilI`. -/
 example (N : Namespace) (k : OblId) (q : Qp) (φ ψ : Prop) :
     ⊢@{IProp GF} iprop(alwaysI N iprop(⌜φ⌝) ∗ untilI N k q iprop(⌜φ⌝) iprop(⌜ψ⌝)) ⊨ₜ
-      ((□ₛ ⌜φ⌝ₛ) ∧ₛ (⌜φ⌝ₛ Uₛ ⌜ψ⌝ₛ) : TrSpec Expr State GF) :=
+      ((□ₛ ⌜φ⌝ₛ) ∧ₛ (⌜φ⌝ₛ Uₛ ⌜ψ⌝ₛ) : TrSpec Expr State Event GF) :=
   IntoGuar.into_guar
 
 /-- A done until guarantees a finally. -/
 example (k : OblId) (ψ : Prop) :
-    ⊢@{IProp GF} untilIDone k iprop(⌜ψ⌝) ⊨ₜ (◇ₛ ⌜ψ⌝ₛ : TrSpec Expr State GF) :=
+    ⊢@{IProp GF} untilIDone k iprop(⌜ψ⌝) ⊨ₜ (◇ₛ ⌜ψ⌝ₛ : TrSpec Expr State Event GF) :=
   IntoGuar.into_guar
 
 section Sets

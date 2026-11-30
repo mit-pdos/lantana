@@ -56,7 +56,7 @@ example (P : IProp TestGF) [Persistent P] : ⊢ £ₙ 1 -∗ ▷ P -∗ |={⊤}=
   iintro Hc HP
   imod inv_alloc N ⊤ P $$ HP with #Hinv
   iinv Hinv with HP Hclose
-  imod Lantana.lc_fupd_elim_later $$ Hc HP with #HP
+  imod lc_fupd_elim_later $$ Hc HP with #HP
   imod Hclose $$ [] with -
   · inext
     iexact HP
@@ -93,7 +93,7 @@ example {P : IProp TestGF} [Timeless P] (h : ↑N ⊆ (⊤ : CoPset)) : inv N P 
 example {E₁ E₂ : CoPset} {P : IProp TestGF} :
     £ₙ 2 ∗ ▷^[2] (|={E₁,E₂}=> P) ⊢@{IProp TestGF} |={E₁,E₂}=> P := by
   iintro ⟨Hc, HP⟩
-  iapply Lantana.lc_fupd_add_laterN 2 $$ Hc HP
+  iapply lc_fupd_add_laterN 2 $$ Hc HP
 
 /-- Relational updates and `ALC?` inside fancy updates. -/
 example {E : CoPset} {P : IProp TestGF} : (|==>r P) ⊢@{IProp TestGF} |={E}=> P := rupd_fupd

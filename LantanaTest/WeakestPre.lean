@@ -17,10 +17,10 @@ open Iris.ProgramLogic.EvContext (fill)
 
 section
 
-variable {Expr State Obs Val Ectx : Type} {GF : BundledGFunctors}
-variable [Λ : Language Expr State Obs Val] [EvContext Expr Ectx] [Crash Expr State Obs Val]
-variable {Idx : Type} [ModelGS Idx GF] [LantanaGS Expr State Obs Val GF]
-  [TemporalInterp Expr State GF] [Fairness.Assumptions Idx Expr State]
+variable {Expr State Event Val Ectx : Type} {GF : BundledGFunctors}
+variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] [Crash Expr State Event Val]
+variable {Idx : Type} [ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
+  [TemporalInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 variable {s : Stuckness} {i : ThreadId} {E E₂ : CoPset} {e : Expr} {Φ : Val → IProp GF}
   {P Q : IProp GF}
 

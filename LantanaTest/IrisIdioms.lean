@@ -11,14 +11,14 @@ Iris-Lean's later credits `£ n`, invariants and cancelable invariants, with the
 such a proof opened and the names unqualified. The closed world `TestGF` is the one of
 `LantanaTest.FUpd` with a slot for the tokens of cancelable invariants (slot 4).
 
-Lantana's `lc_fupd_elim_later`, `lc_fupd_add_later` and `lc_fupd_add_laterN` (stated with `£ₙ`)
-have the names of Iris-Lean's rules (stated with `£`): with both namespaces open, the unqualified
-names are ambiguous (section `Ambiguity`), so this file hides Lantana's. -/
+With both namespaces open, the unqualified names `lc_fupd_elim_later`, `lc_fupd_add_later` and
+`lc_fupd_add_laterN` are Iris-Lean's rules (stated with `£`), and they apply to Lantana's credits
+`£ₙ n` (section `Resolution`). -/
 
 namespace LantanaTest.IrisIdioms
 
 open Iris Iris.BI Iris.ProofMode Iris.Std
-open Lantana hiding lc_fupd_elim_later lc_fupd_add_later lc_fupd_add_laterN
+open Lantana
 
 noncomputable def TestGF : BundledGFunctors.{0} := fun n =>
   match n with
@@ -170,24 +170,44 @@ example (γ : GName) (q1 q2 : Qp) :
 
 end CancelableInvariants
 
-/-! With `Lantana` open without hiding, the three rules are ambiguous. -/
+/-! With `Iris` and `Lantana` both open, the unqualified names of the three rules are Iris-Lean's,
+and the rules apply to Lantana's credits `£ₙ n`. -/
 
-section Ambiguity
-
-open Lantana
+section Resolution
 
 /--
-error: Ambiguous term
-  lc_fupd_elim_later
-Possible interpretations:
-  Lantana.lc_fupd_elim_later : ⊢ £ₒ Ordinals.Ordinal.ofNat 1 -∗ ▷ True ={⊤}=∗ True
-
-  Iris.lc_fupd_elim_later : ⊢ £ 1 -∗ ▷ True ={⊤}=∗ True
+info: Iris.BIFUpdLaterCredits.lc_fupd_elim_later.{u_1} {PROP : Type u_1} {inst✝ : BI PROP}
+  {inst✝¹ : BILaterCredits PROP} {inst✝² : BIFUpdate PROP} [self : BIFUpdLaterCredits PROP]
+  {E : CoPset} {P : PROP} : ⊢ £ 1 -∗ ▷ P ={E}=∗ P
 -/
 #guard_msgs (whitespace := lax) in
-example [InvGS TestGF] : ⊢@{IProp TestGF} £ 1 -∗ ▷ True -∗ |={⊤}=> True := lc_fupd_elim_later
+#check lc_fupd_elim_later
 
-end Ambiguity
+/--
+info: Iris.lc_fupd_add_later.{u_1} {PROP : Type u_1} [BI PROP] [BILaterCredits PROP]
+  [BIFUpdate PROP] [BIFUpdLaterCredits PROP] {E1 E2 : CoPset} {P : PROP} :
+  ⊢ £ 1 -∗ (▷ |={E1,E2}=> P) ={E1,E2}=∗ P
+-/
+#guard_msgs (whitespace := lax) in
+#check lc_fupd_add_later
+
+/--
+info: Iris.lc_fupd_add_laterN.{u_1} {PROP : Type u_1} [BI PROP] [BILaterCredits PROP]
+  [BIFUpdate PROP] [BIFUpdLaterCredits PROP] (n : Nat) {E1 E2 : CoPset} {P : PROP} :
+  ⊢ £ n -∗ (▷^[n] |={E1,E2}=> P) ={E1,E2}=∗ P
+-/
+#guard_msgs (whitespace := lax) in
+#check lc_fupd_add_laterN
+
+variable [InvGS TestGF] (P : IProp TestGF)
+
+example : ⊢ £ₙ 1 -∗ ▷ P -∗ |={⊤}=> P := lc_fupd_elim_later
+
+example : ⊢ £ₙ 1 -∗ (▷ |={⊤,∅}=> P) -∗ |={⊤,∅}=> P := lc_fupd_add_later
+
+example : ⊢ £ₙ 2 -∗ (▷^[2] |={⊤}=> P) -∗ |={⊤}=> P := lc_fupd_add_laterN 2
+
+end Resolution
 
 /-! The new instances and the cancellation rule use the standard axioms only. -/
 

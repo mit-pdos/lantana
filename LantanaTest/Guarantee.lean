@@ -15,9 +15,9 @@ open Iris Iris.BI Lantana
 open Iris.ProgramLogic (Language)
 open scoped Lantana.TrProp Lantana.TrSpec
 
-variable {Expr State Obs Val : Type} {GF : BundledGFunctors} [Language Expr State Obs Val]
-  [Crash Expr State Obs Val] {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State GF]
-  [StateInterp Expr State GF] [Fairness.Assumptions Idx Expr State]
+variable {Expr State Event Val : Type} {GF : BundledGFunctors} [Language Expr State Event Val]
+  [Crash Expr State Event Val] {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+  [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 
 /-- `inext` keeps the one-step property and the bundle as they are: their certificates'
 laters are not stripped. -/
@@ -32,13 +32,13 @@ example (Sys : SysT Expr State GF) (l : List (Nat × RegEntry)) (n : Nat) :
 
 /-- Pure facts combine. -/
 example (φ ψ : Prop) :
-    ⊢@{IProp GF} iprop(⌜φ⌝ ∗ ⌜ψ⌝) ⊨ₜ (⌜φ⌝ₛ ∧ₛ ⌜ψ⌝ₛ : TrSpec Expr State GF) := by
+    ⊢@{IProp GF} iprop(⌜φ⌝ ∗ ⌜ψ⌝) ⊨ₜ (⌜φ⌝ₛ ∧ₛ ⌜ψ⌝ₛ : TrSpec Expr State Event GF) := by
   iapply guar_sep $$ [] []
   · iapply guar_pure
   · iapply guar_pure
 
 /-- An until is fulfilled by its right formula at once. -/
-example (G : TrSpec Expr State GF) (φ : Prop) :
+example (G : TrSpec Expr State Event GF) (φ : Prop) :
     ⊢@{IProp GF} iprop(⌜φ⌝) ⊨ₜ (G Uₛ ⌜φ⌝ₛ) := by
   iapply guar_until_now
   inext
@@ -48,10 +48,10 @@ example (G : TrSpec Expr State GF) (φ : Prop) :
 whose conclusion is `⊑ₛ` has its trailing instance arguments (those of `⊑ₛ`) filled with the
 ambient instances, so the expected `⊑ₛ` must be matched without elaborating the application
 against it (here with `@`). -/
-example (Q : IProp GF) : TrSpec.canon Q ⊑ₛ (TrSpec.true : TrSpec Expr State GF) :=
+example (Q : IProp GF) : TrSpec.canon Q ⊑ₛ (TrSpec.true : TrSpec Expr State Event GF) :=
   @TrSpec.canon_le _ _ _ _ _ _ _ _ _ _ _ _ _ _ guar_true
 
-example (Q : IProp GF) : TrSpec.canon Q ⊑ₛ (TrSpec.true : TrSpec Expr State GF) :=
+example (Q : IProp GF) : TrSpec.canon Q ⊑ₛ (TrSpec.true : TrSpec Expr State Event GF) :=
   @Iff.mp _ _ (guar_canon_complete Q TrSpec.true) guar_true
 
 example (Q : IProp GF) : trCanon (Expr := Expr) (State := State) Q ⊆ ⌜True⌝ₜ :=

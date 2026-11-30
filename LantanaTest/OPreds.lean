@@ -129,8 +129,9 @@ example (crashed : ThreadId → Prop) (hcr : ∀ j, ¬crashed j) :
 
 section Interface
 
-variable {Expr State : Type} {Idx : Type} [ModelGS Idx TestGF] [TemporalGS Expr State TestGF]
-  [StateInterp Expr State TestGF] [TemporalInterp Expr State TestGF]
+variable {Expr State Event : Type} {Idx : Type} [ModelGS Idx TestGF]
+  [TemporalGS Expr State Event TestGF] [StateInterp Expr State Event TestGF]
+  [TemporalInterp Expr State Event TestGF]
 
 /-- `Obl.new` through the interface: a new obligation below thread `0`, in its bill. -/
 example (E : CoPset) (ℓ : Layer) :
@@ -168,7 +169,7 @@ example (E : CoPset) (ℓ : Layer) :
 
 /-- Running `Obl.new` against the model at any view, with the lower bound
 `γ i a := a` of the witnesses. -/
-example (E : CoPset) (ℓ : Layer) (h : List (HistEntry Expr State)) (n : Nat) (σ : State)
+example (E : CoPset) (ℓ : Layer) (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
     (tp : ThreadPool Expr) (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop)
     (hLb : OWitInvLb (fun _ a => a) Ω W) :

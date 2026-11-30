@@ -47,8 +47,9 @@ end Counts
 
 section Alloc
 
-variable {Expr State : Type} {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
-variable [TemporalGS Expr State GF] [StateInterp Expr State GF] [TemporalInterp Expr State GF]
+variable {Expr State Event : Type} {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
+variable [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
+  [TemporalInterp Expr State Event GF]
 
 /-- A thread that holds the count `e` of `f` allocates a witness of `f`: at exactly `e`. -/
 example (E : CoPset) (f : Idx) (e : Nat) :

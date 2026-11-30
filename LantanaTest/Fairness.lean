@@ -89,29 +89,34 @@ example {C : Type} [ThreadSystem C] (a : Fairness.Action C) (i : ThreadId) (τ :
     (hown : a.OwnGrant i) (hsf : a.strongFair τ) : (a.own i).holds τ :=
   Fairness.Action.own_holds_of_strongFair hown τ hsf
 
-/-! Lantana's configurations are a thread system, and fair scheduling of a thread is weak
+/-! Lantana's runs and configurations are thread systems, and fair scheduling of a thread is weak
 fairness along a behavior where the thread, once crashed, stays crashed: along every behavior in
 a language that never crashes, such as HeapLang. -/
 
 section ThreadSystem
 
-variable {Expr State Obs Val : Type} [Language Expr State Obs Val] [Crash Expr State Obs Val]
+variable {Expr State Event Val : Type} [Language Expr State Event Val]
+  [Crash Expr State Event Val]
+
+example : ThreadSystem (EventCfg Expr State Event) := inferInstance
 
 example : ThreadSystem (Cfg Expr State) := inferInstance
 
-example (τ : Trace (Cfg Expr State)) (h : isBehavior τ) (i : ThreadId)
-    (hcr : (□ₜ TrProp.step (Cfg.StaysCrashed i)) τ) :
+example (τ : Trace (EventCfg Expr State Event)) (h : isBehavior τ) (i : ThreadId)
+    (hcr : (□ₜ TrProp.step fun c c' : EventCfg Expr State Event =>
+      Cfg.StaysCrashed i c.cfg c'.cfg) τ) :
     Fairness.Sched.strongFair i τ ↔ Fairness.Action.weakFair (Fairness.Sched.action i) τ :=
   Cfg.sched_strongFair_iff_weakFair h i hcr
 
-example (hnc : ∀ (e : Expr) (σ : State), ¬ Crash.crashed e σ) (τ : Trace (Cfg Expr State))
-    (h : isBehavior τ) (i : ThreadId) :
+example (hnc : ∀ (e : Expr) (σ : State), ¬ Crash.crashed e σ)
+    (τ : Trace (EventCfg Expr State Event)) (h : isBehavior τ) (i : ThreadId) :
     Fairness.Sched.strongFair i τ ↔ Fairness.Action.weakFair (Fairness.Sched.action i) τ :=
   Cfg.sched_strongFair_iff_weakFair h i fun _ _ => Cfg.staysCrashed_of_never hnc i _ _
 
 end ThreadSystem
 
-example (τ : Trace (Cfg HeapLang.Exp HeapLang.State)) (h : isBehavior τ) (i : ThreadId) :
+example (τ : Trace (EventCfg HeapLang.Exp HeapLang.State Empty)) (h : isBehavior τ)
+    (i : ThreadId) :
     Fairness.Sched.strongFair i τ ↔ Fairness.Action.weakFair (Fairness.Sched.action i) τ :=
   Cfg.sched_strongFair_iff_weakFair h i fun _ _ => HeapLang.staysCrashed i _ _
 
