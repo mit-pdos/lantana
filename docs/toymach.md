@@ -472,3 +472,75 @@ is lost when the crash drops them.
 The registry's namespace `eraRegN.@g` is disjoint from those of the toy's invariants
 (`eraRegN_subset_diff_eventsN`, `…_sendN`, `…_resvN`), so the caller may take the events'
 mirror out of the global formula at the mask `⊤ \ ↑eventsN`.
+
+## 8. The two harts with their promises
+
+Each hart starts with a bill of one obligation, its promise, and is proved at that bill
+(`ToyMach/Harts.lean`): it pays its steps, discharges the promise, and halts at the empty
+bill.
+
+```lean
+theorem primary_spec (g) (γs) (γ) (γr) (k) :
+    CrashRegistry.registry (eraSpec g) γr ⊢ storeInv g γs γr k -∗ sendInv g γs γ -∗
+      sentVar γ [] -∗ storesQuarter γs [0] -∗ primaryPromise γr g k primaryReserve -∗
+      wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k} primaryProg
+theorem secondary_spec (g) (γs) (γr) (k₁ k₂) :
+    CrashRegistry.registry (eraSpec g) γr ⊢ storeInv g γs γr k₁ -∗ resvAlways g γs -∗
+      eraPromise γr g (3 * g + 2) k₂ .secHalts secondaryReserve -∗
+      wpHartAt γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg
+```
+
+**The invariant the two share.**  The secondary must learn that the flag is stored once the
+primary's promise is discharged.  `storeInv g γs γr k₁` is an invariant with two states.
+Before the store it holds a quarter of the stores' authority at `[0]` and the primary's
+record `own γr k₁ .flagStored …` of its promise.  After the store it holds the stores' half
+frozen at `[0, 1]`.  The primary holds the other quarter, and takes its record out at its
+store.  Each state is ruled out by a resource of the other side: the primary's quarter at
+`[0]` disagrees with the half at `[0, 1]`; a snapshot of the stores at `[0, 1]` disagrees
+with the quarter at `[0]`; and a recorded promise is not discharged
+(`CrashRegistry.own_discharged_false`), so `Obl.discharged k₁` rules out the first state
+(`storesSnap_of_discharged`).
+
+**The primary** (`send 1; send 2; store 1; halt`).  The sends move on, so the ledger pays
+them.  The store may be blocked by the secondary's reservation.  A blocked store costs a
+large unit of the promise's fuel, and a fairness witness of `progress i` refills it: the
+proof is an induction on the witness's budget (`primary_store`).  After the store the primary
+discharges `flagStored` with the era's names and the snapshot of the stores, and halts.
+
+**The secondary** (`jump spin`, with `spin = reserve; load v; release; if v = 1 then halt
+else jump spin`), in three phases:
+
+1. While the flag is not stored, each lap's jump is paid by an obligation witness on the
+   primary's promise, which is at a lower layer (`spin_wait_flagStored`).  The witness is
+   observed at the lap's load (`wpHartAt_load_obl_acc`, a load that names obligation
+   witnesses): a step's payment is due before its own credit, so the credit of the load pays
+   the jump that follows.
+2. When the witness reports the promise discharged, the stores hold the flag.  The secondary
+   waits for the flag to become visible with a fairness witness of `visible i 1`
+   (`spin_wait_inv`, §5).
+3. At the halt it records that it has halted (`wpHartAt_halted`), discharges `secHalts` with
+   that record, which also keeps the registry's link, and halts.
+
+**A discharge at the halt** is packaged once for both harts:
+
+```lean
+theorem wpHartAt_halt_discharge (hR : ⊢ R ⊨ₜ (eraSpec g).goal t)
+    (hlink : ∀ tags, get? tags k = some t →
+      R ⊢ (eraSpec g).link tags -∗ (eraSpec g).link (delete tags k)) :
+    CrashRegistry.registry (eraSpec g) γr ⊢ R -∗
+      CrashRegistry.kids γr (.thread i) {k} -∗ CrashRegistry.own γr k t (.thread i) -∗
+      CrashRegistry.kids γr (.obl k) ∅ -∗ (∃ P Q, CrashRegistry.promisePers (eraSpec g) k t P Q) -∗
+      wpHartAt γs g h i c {k} .halt
+```
+
+It opens the registry, discharges with `promise_discharge_drop`, closes the registry with
+the link at the remaining tags, drops the promise from the bill (`bill_erase_discharged`),
+and halts.  If the registry is dead, the era is over and the hart loops for ever
+(`wpHartAt_of_eraOver`).
+
+**The reserves.**  `primaryReserve = ℵ + ℵ * ▽`: one large unit for the first attempt of the
+store, and the package of the witness of `progress i`, which pays one large unit at each
+credit.  `secondaryReserve` is twice that: the first jump and the package of the obligation
+witness; the jump of the lap that learns the promise discharged, which gets no credit, and
+the package of the witness of `visible i 1`.  The power thread chooses these reserves when it
+makes the promises (§7).
