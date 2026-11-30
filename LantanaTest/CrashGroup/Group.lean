@@ -214,6 +214,9 @@ def groupS : Spec Exp St Empty (GF := GF) Tag where
     iintro ⟨Hs, Hd⟩
     iapply deadRec_state σ tp $$ Hs Hd
 
+/-- The dead state of the group. -/
+theorem dead_groupS : (groupS (GF := GF)).dead ⊣⊢ deadRec := .rfl
+
 /-- The reading of the group's registry is `groupReading`. -/
 theorem always_spec_groupS : (□ₛ spec (groupS (GF := GF))) = groupReading := rfl
 
@@ -241,6 +244,13 @@ def memInv (γ : Names) : IProp GF :=
 
 instance memInv_timeless (γ : Names) : Timeless (memInv (GF := GF) γ) := by
   unfold memInv; infer_instance
+
+/-- The membership invariant once the group has crashed. -/
+theorem memInv_dead (γ : Names) : deadRec ⊢@{IProp GF} memInv γ := by
+  unfold memInv
+  iintro #HD
+  iright
+  iexact HD
 
 end Group
 
