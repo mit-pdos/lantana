@@ -21,6 +21,7 @@ public import Lantana.ToyMach.Programs
 public import Lantana.ToyMach.Safety
 public import Lantana.ToyMach.RulesAt
 public import Lantana.ToyMach.Wait
+public import Lantana.ToyMach.EraRegistry
 
 /-! # ToyMach
 
@@ -33,6 +34,7 @@ base lemmas (`BaseLemmas`), the rules for single instructions (`Rules`), and the
 counts with those of the steps that attempt an assumption (`RulesAt`); the trace properties of
 its theorem (`Spec`, `SpecNoStuck`), its closed world with adequacy (`World`), the invariants of
 the safety properties with their guarantees (`Invariants`), the proofs of the four threads and
-of the start (`Programs`), the safety half of the toy's theorem (`Safety`), and the secondary's
-wait for the flag on a fairness witness (`Wait`).
+of the start (`Programs`), the safety half of the toy's theorem (`Safety`), the secondary's
+wait for the flag on a fairness witness (`Wait`), and each era as a group of the crash registry,
+with the power-on on it (`EraRegistry`).
 -/

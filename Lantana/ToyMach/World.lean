@@ -13,7 +13,8 @@ public import Lantana.ToyMach.SpecNoStuck
 
 The world `ToyGF`: the ghost state of the temporal layer before allocation (slots 0–18, as in
 the world of `LantanaTest.Events`, with the records of the fairness witnesses and the counts of
-the toy's assumptions `Idx` in slots 17–18) and the toy's cameras (`ToyGpreS`, slots 19–27).
+the toy's assumptions `Idx` in slots 17–18) and the toy's cameras (`ToyGpreS`, slots 19–30, the
+last three those of the eras' crash registries).
 
 The toy's global ghost state is allocated from nothing (`toyGS_alloc`); with the bill of the
 power thread and the counts of all assumptions it makes the state interpretation at the initial
@@ -94,6 +95,10 @@ def ToyGF : BundledGFunctors.{0} := fun n =>
   | 25 => ⟨ULiftOF MonoNatRF⟩
   | 26 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO BillRecord)) ThreadMap))⟩
   | 27 => ⟨ULiftOF (constOF (MonoList (DiscreteO (ThreadId × Nat × HartId))))⟩
+  | 28 => { F := ULiftOF (GhostVarF (List CrashRegistry.Member))
+            contractive := @ULiftOF.instRFunctorContractive _ (ghostVarFContractive _) }
+  | 29 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO (Promise × Parent))) OblMap))⟩
+  | 30 => ⟨ULiftOF (constOF (MonoList (DiscreteO (OblId × Promise))))⟩
   | _ => ⟨constOFU Unit⟩
 
 instance : WsatGpreS ToyGF where
@@ -146,7 +151,7 @@ instance : MonoListG ToyGF (HistEntry Expr State Event) :=
 
 instance : TemporalGpreS Idx Expr State Event ToyGF where
 
-/-- The toy's cameras (slots 19–27). -/
+/-- The toy's cameras (slots 19–30). -/
 instance : ToyGpreS ToyGF where
   powerG := { elemG := @ElemG.ofEqLift _ (GhostVarF (Nat × Bool)) (ghostVarFContractive _) _ 19
                     (by unfold ToyGF; rfl) }
@@ -161,6 +166,11 @@ instance : ToyGpreS ToyGF where
   genG := ElemG.ofEqLift 25 (by unfold ToyGF; rfl)
   billsG := ⟨ElemG.ofEqLift 26 (by unfold ToyGF; rfl)⟩
   haltedG := ⟨ElemG.ofEqLift 27 (by unfold ToyGF; rfl)⟩
+  registryG :=
+    { memberG := { elemG := @ElemG.ofEqLift _ (GhostVarF (List CrashRegistry.Member))
+                     (ghostVarFContractive _) _ 28 (by unfold ToyGF; rfl) }
+      recordG := ⟨ElemG.ofEqLift 29 (by unfold ToyGF; rfl)⟩
+      logG := ⟨ElemG.ofEqLift 30 (by unfold ToyGF; rfl)⟩ }
 
 /-! ## Allocating the toy's ghost state -/
 

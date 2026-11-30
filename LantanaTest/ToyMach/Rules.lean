@@ -272,9 +272,9 @@ that invariant, and closes both. -/
 example (i : ThreadId) (M : Namespace) (P : IProp GF) :
     inv eventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF}
       inv recordN iprop(emp ∨ alwaysI M P) -∗ ▷ P -∗ powerVar g false -∗
-      (∀ γs, isEra g γs -∗ eraMirror γs MState.reset -∗ outVar γs [] -∗ powerVar g true -∗
-        alwaysI M P -∗ wpHart γs g .primary primaryProg ∗ wpHart γs g .secondary secondaryProg ∗
-          wpDev γs g .top ∗ wpPower i) -∗
+      (∀ γs, isEra g γs -∗ eraInv g -∗ eraMirror γs MState.reset -∗ outVar γs [] -∗
+        powerVar g true -∗ alwaysI M P -∗ wpHart γs g .primary primaryProg ∗
+          wpHart γs g .secondary secondaryProg ∗ wpDev γs g .top ∗ wpPower i) -∗
       wpPower i := by
   have hN := subset_top eventsN
   have hN' := recordN_subset
@@ -291,7 +291,7 @@ example (i : ThreadId) (M : Namespace) (P : IProp GF) :
   imod eventsVar_update _ _ (es ++ [.powerOn]) $$ He He' with ⟨-, He, He'⟩
   imodintro
   iframe He
-  iintro %γs #Hera Hμ Ho Hp
+  iintro %γs #Hera #Hinv Hμ Ho Hp
   imod alwaysI_alloc (E := ∅) (N := M) $$ [HP] with #HA
   · inext
     iexact HP
@@ -305,7 +305,7 @@ example (i : ThreadId) (M : Namespace) (P : IProp GF) :
     iexists _
     iexact He'
   imodintro
-  iapply Hk $$ %γs Hera Hμ Ho Hp HA
+  iapply Hk $$ %γs Hera Hinv Hμ Ho Hp HA
 
 end Invariants
 

@@ -9,6 +9,7 @@ public import Lantana.ToyMach.Fairness
 public import Lantana.ProgramLogic.OblForestRules
 public import Lantana.BaseLogic.Invariants
 public import Lantana.Trace.GuaranteeRules
+public import Lantana.Trace.CrashRegistry.Basic
 public import Iris.Instances.Lib.GhostVar
 public import Iris.Instances.Lib.GhostMap
 public import Iris.BI.Lib.MonoList
@@ -28,7 +29,8 @@ stores (`storesHalf`, monotone, with snapshots `storesSnap`), its reservation (`
 queue (`queueVar`), each in halves (`eraMirror`), and the bytes it has emitted (`outVar`, in
 halves).  The nodes of an era's threads sit in one
 invariant per era (`eraInv`), with the fact that the era is over once it is; `isEra g γs` is the
-certificate of era `g`, its names and its invariant.
+certificate of era `g`, its names.  The ghost state also has the cameras of the eras' crash
+registries, whose tags are the kinds of promise of an era (`Promise`).
 
 A thread's bill is recorded in a ghost map from thread ids to bills (`billsAuth`), each entry in
 halves (`billIs j B`): one in the ledger, one in the thread's weakest precondition, so that the
@@ -166,6 +168,13 @@ structure BillRecord where
   /-- The obligations of the bill. -/
   ids : OblIds
 
+/-- The kinds of promise of an era, the tags of its crash registry. -/
+inductive Promise where
+  /-- The primary's: the flag is stored. -/
+  | flagStored
+  /-- The secondary's: the secondary halts. -/
+  | secHalts
+
 /-- The cameras of the toy's ghost state. -/
 class ToyGpreS (GF : BundledGFunctors) where
   [powerG : GhostVarG GF (Nat × Bool)]
@@ -177,9 +186,10 @@ class ToyGpreS (GF : BundledGFunctors) where
   genG : ElemG GF MonoNatRF
   [billsG : GhostMapG GF ThreadId BillRecord ThreadMap]
   [haltedG : MonoListG GF (ThreadId × Nat × HartId)]
+  [registryG : CrashRegistryG GF Promise]
 
 attribute [reducible, instance] ToyGpreS.powerG ToyGpreS.eventsG ToyGpreS.erasG ToyGpreS.storesG
-  ToyGpreS.resvG ToyGpreS.queueG ToyGpreS.billsG ToyGpreS.haltedG
+  ToyGpreS.resvG ToyGpreS.queueG ToyGpreS.billsG ToyGpreS.haltedG ToyGpreS.registryG
 
 /-- The toy's ghost state with its global names. -/
 class ToyGS (GF : BundledGFunctors) extends ToyGpreS GF where
@@ -444,6 +454,16 @@ theorem stateMirrors_live {g : Nat} {γs : EraNames} (hl : σ.Live g) :
   iframe Hc Ho
   ipureintro
   exact hlen
+
+/-- An era with names has been powered on. -/
+theorem stateMirrors_eraName {g : Nat} {γs : EraNames} :
+    eraName g γs ⊢ stateMirrors (GF := GF) σ es -∗ ⌜g < σ.eras⌝ := by
+  unfold stateMirrors erasAuth eraName
+  iintro #Hn ⟨-, -, -, %l, Hl, %hlen, -⟩
+  ihave %hγ := MonoList.auth_idx_lookup _ _ _ _ _ $$ Hl Hn
+  ipureintro
+  rw [← hlen]
+  exact (List.getElem?_eq_some_iff.1 hγ).1
 
 /-- Era `g` is over exactly when the generation is past it. -/
 theorem stateMirrors_eraOver {g : Nat} :
@@ -1009,15 +1029,19 @@ def eraNodes (g : Nat) : IProp GF :=
 /-- The invariant of era `g`: the nodes of its threads, or the fact that it is over. -/
 def eraInv (g : Nat) : IProp GF := inv (eraN.@g) iprop(eraNodes g ∨ eraOver g)
 
-/-- The certificate of era `g`: its names are `γs`, and its invariant. -/
-def isEra (g : Nat) (γs : EraNames) : IProp GF := iprop(eraName g γs ∗ eraInv g)
+/-- The certificate of era `g`: its names are `γs`. -/
+def isEra (g : Nat) (γs : EraNames) : IProp GF := eraName g γs
 
 instance eraNodes_timeless (g : Nat) : Timeless (eraNodes (GF := GF) g) := by
   unfold eraNodes
   infer_instance
 
+instance eraInv_persistent (g : Nat) : Persistent (eraInv (GF := GF) g) := by
+  unfold eraInv
+  infer_instance
+
 instance isEra_persistent (g : Nat) (γs : EraNames) : Persistent (isEra (GF := GF) g γs) := by
-  unfold isEra eraInv
+  unfold isEra
   infer_instance
 
 /-- The state interpretation: the pure facts, the mirrors, the ledger and the mirror of the halted
