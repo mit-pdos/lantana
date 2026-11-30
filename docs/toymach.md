@@ -171,3 +171,65 @@ theorem wpHart_send_acc :
 | `jump l`, `halt` | `wpHart_jump`, `wpHart_halt` | none |
 | the device's loop head | `wpDev_top`, `wpDev_top_acc` | none |
 | the device's pop arm | `wpDev_pop`, `wpDev_pop_acc` | the queue, the era's bytes and the events |
+
+## 4. The safety half of the theorem
+
+On every run from the powered-off state with the power thread alone (`initState`, `initPool`)
+that is a behaviour, is fairly scheduled and on which the declared assumptions hold
+(`toy_safety`, `ToyMach/Safety.lean`; `toy_safety_of_strongFair` asks for strong fairness of
+the three families instead):
+
+| property | statement | Lean |
+|---|---|---|
+| no thread is ever stuck | always, every thread of the pool can step | `noStuck` |
+| the events are well formed | always, the events so far are closed eras `powerOn`, bytes, `powerOff`, followed by at most one open era, and the bytes of every era are a prefix of `1, 2` | `eventsWellFormed`, `EventsWellFormed`, `EraBytes`, `eventsWellFormed_iff` |
+| the reservation is safe | always, while the power is on, the primary does not hold the reservation | `resvSafe` |
+
+The three come from one application of adequacy (`toy_adequacy`, `ToyMach/World.lean`, which
+allocates the toy's ghost state and builds the state interpretation of the initial
+configuration from the bill and the counts that `lwp_adequacy_temporal_notStuck_si_late` hands
+over) to one proof of the four threads (`ToyMach/Programs.lean`).
+
+### 4.1 The invariants
+
+The proofs keep the other halves of the mirrors as follows (`ToyMach/Invariants.lean`).
+
+| half | where | why there |
+|---|---|---|
+| the events so far | a global "always" formula `toyAlways`, with the fact `EraBytes es g o` | the property speaks of every era, so its resource must outlive the eras |
+| the queue, the era's emitted bytes, what the primary has sent | one invariant per era, `sendInv g γs γ`: the emitted bytes followed by the queue are what was sent, a prefix of `1, 2` | the primary's sends and the device's pops both change it |
+| the other half of what the primary has sent, and the stores | the primary | it must know what it sent to send the next byte; only it stores |
+| the reservation | one "always" formula per era, `resvAlways g γs`, with "not the primary's" | the secondary's reserve and release change it |
+| the power variable | the power thread | |
+
+The reservation's formula is per era, so that the secondary opens the one of its era without
+knowing whether its era is still the current one.  Its record sits in the global formula while
+the era is open (`toyContent`), and the global guarantee reads it (`guar_toyContent`): at every
+position the events so far are well formed, and the power is off or, at the current generation
+`g`, the reservation's fact of era `g` holds from here on (`toySpec`).  Both properties follow
+on traces (`always_toySpec_external_subset_eventsWellFormed`,
+`always_toySpec_external_subset_resvSafe`).
+
+The global formula's events are those of the state interpretation, so its case and its
+generation are the power bit and the generation of the state (`EraBytes.eras_eq`).  A thread
+that is handed the events with the fact that they parse to its live era matches the case with
+`EraBytes.of_eras_true` or `EraBytes.of_eras_false`.
+
+### 4.2 The proofs of the threads
+
+| thread | lemma | from | rules |
+|---|---|---|---|
+| the primary | `primaryProg_spec` | `sendInv g γs γ`, its half of what it sent, its half of the stores | `wpHart_send_acc` twice, `wpHart_store`, `wpHart_halt` |
+| the secondary | `secondaryProg_spec` | `resvAlways g γs` | Löb induction over its loop: `wpHart_jump`, `wpHart_reserve_acc`, `wpHart_load`, `wpHart_release_acc`, `wpHart_halt` |
+| the device | `dev_spec` | `sendInv g γs γ`, `toyAlways` | Löb induction: `wpDev_top`, `wpDev_pop_acc` |
+| the power thread | `power_spec` | `toyAlways`, `powerVar g false` | Löb induction over power-on and cut: `wpPower_on`, `wpPower_cut` |
+
+The power-on opens the global formula before the step.  After it, at the empty mask, it
+allocates the era's ghost variable for what was sent, the era's invariant, and the
+reservation's formula (`alwaysIGuar_alloc`, a model update); it closes the global formula in
+the open case with the record, and gives the three forked threads their resources.  The cut
+closes it in the closed case.  No proof spends a later credit: the `_acc` rules and the
+power-on take what an invariant supplies under the step's later.
+
+The start (`toy_start`) allocates the global formula in the model update that adequacy offers
+and gives the power thread's weakest precondition.
