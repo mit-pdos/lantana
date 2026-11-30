@@ -347,7 +347,7 @@ theorem lc_mupd_add_later_ord :
 theorem lc_mupd_add_laterN (n : Nat) : ⊢ £ₙ n -∗ ▷^[n] (|={E₁,E₂}=>m P) -∗ |={E₁,E₂}=>m P := by
   iintro Hc HP
   iapply fupd_mupd_elim
-  iapply lc_fupd_add_laterN (E₁ := E₁) (E₂ := E₁) n $$ Hc
+  iapply lc_fupd_add_laterN (E1 := E₁) (E2 := E₁) n $$ Hc
   iapply laterN_mono n fupd_intro $$ HP
 
 end Modality
