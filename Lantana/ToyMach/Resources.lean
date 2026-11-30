@@ -26,8 +26,9 @@ monotone lower bound on the generation (`genAuth`, and `eraOver g`, persistent: 
 the events so far (`eventsVar`, in halves), and a persistent map from generations to the ghost
 names of their eras (`erasAuth`, `eraName`).  Each era has names of its own (`EraNames`): its
 stores (`storesHalf`, monotone, with snapshots `storesSnap`), its reservation (`resvVar`) and its
-queue (`queueVar`), each in halves (`eraMirror`), and the bytes it has emitted (`outVar`, in
-halves).  The nodes of an era's threads sit in one
+queue (`queueVar`), each in halves (`eraMirror`), and the bytes it has emitted (`outVar`, half
+of a monotone list, with snapshots `outSnap` and shares of any fraction `outShare`; every update
+is an append).  The nodes of an era's threads sit in one
 invariant per era (`eraInv`), with the fact that the era is over once it is; `isEra g γs` is the
 certificate of era `g`, its names.  The ghost state also has the cameras of the eras' crash
 registries, whose tags are the kinds of promise of an era (`Promise`).
@@ -247,8 +248,15 @@ def resvVar (γs : EraNames) (r : Option HartId) : IProp GF := γs.resv ↪VAR{.
 /-- Half of the queue of an era. -/
 def queueVar (γs : EraNames) (q : List Nat) : IProp GF := γs.queue ↪VAR{.own (1 : Qp).half} q
 
-/-- Half of the bytes emitted in an era. -/
-def outVar (γs : EraNames) (bs : List Nat) : IProp GF := γs.out ↪VAR{.own (1 : Qp).half} bs
+/-- A share `q` of the authority over the bytes emitted in an era. -/
+def outShare (γs : EraNames) (q : Qp) (bs : List Nat) : IProp GF :=
+  MonoList.auth_own γs.out (.own q) bs
+
+/-- Half of the authority over the bytes emitted in an era. -/
+def outVar (γs : EraNames) (bs : List Nat) : IProp GF := outShare γs (1 : Qp).half bs
+
+/-- A snapshot of the bytes emitted in an era: they begin with `bs` (persistent). -/
+def outSnap (γs : EraNames) (bs : List Nat) : IProp GF := MonoList.lb_own γs.out bs
 
 /-- The mirrors of an era at the machine `μ`: half of each of its stores, reservation and
 queue. -/
@@ -280,6 +288,26 @@ instance eraName_persistent (g : Nat) (γs : EraNames) : Persistent (eraName (GF
 instance storesSnap_persistent (γs : EraNames) (l : List Nat) :
     Persistent (storesSnap (GF := GF) γs l) := by
   unfold storesSnap
+  infer_instance
+
+instance outSnap_persistent (γs : EraNames) (bs : List Nat) :
+    Persistent (outSnap (GF := GF) γs bs) := by
+  unfold outSnap
+  infer_instance
+
+instance outSnap_timeless (γs : EraNames) (bs : List Nat) :
+    Timeless (outSnap (GF := GF) γs bs) := by
+  unfold outSnap
+  infer_instance
+
+instance outShare_timeless (γs : EraNames) (q : Qp) (bs : List Nat) :
+    Timeless (outShare (GF := GF) γs q bs) := by
+  unfold outShare
+  infer_instance
+
+instance outVar_timeless (γs : EraNames) (bs : List Nat) :
+    Timeless (outVar (GF := GF) γs bs) := by
+  unfold outVar
   infer_instance
 
 instance eraOver_timeless (g : Nat) : Timeless (eraOver (GF := GF) g) := by
@@ -345,12 +373,6 @@ theorem queueVar_update (γs : EraNames) (q₁ q₂ q : List Nat) :
   iintro H₁ H₂
   iapply ghostVar_halves_update $$ H₁ H₂
 
-theorem outVar_update (γs : EraNames) (bs₁ bs₂ bs : List Nat) :
-    outVar (GF := GF) γs bs₁ ⊢ outVar γs bs₂ ==∗ ⌜bs₁ = bs₂⌝ ∗ outVar γs bs ∗ outVar γs bs := by
-  unfold outVar
-  iintro H₁ H₂
-  iapply ghostVar_halves_update $$ H₁ H₂
-
 /-- The whole authority over the stores of an era is two halves. -/
 private theorem storesHalf_halves (γs : EraNames) (l : List Nat) :
     MonoList.auth_own γs.stores (.own 1) l ⊣⊢@{IProp GF} storesHalf γs l ∗ storesHalf γs l := by
@@ -405,6 +427,88 @@ instance storesHalf_timeless (γs : EraNames) (l : List Nat) :
   unfold storesHalf
   infer_instance
 
+/-! ### The bytes emitted in an era -/
+
+/-- Half of the authority over the bytes emitted in an era is the share `1/2`. -/
+theorem outVar_eq_outShare (γs : EraNames) (bs : List Nat) :
+    outVar (GF := GF) γs bs = outShare γs (1 : Qp).half bs :=
+  rfl
+
+/-- Shares of the bytes emitted in an era split and join. -/
+theorem outShare_add (γs : EraNames) (q₁ q₂ : Qp) (bs : List Nat) :
+    outShare (GF := GF) γs (q₁ + q₂) bs ⊣⊢ outShare γs q₁ bs ∗ outShare γs q₂ bs := by
+  unfold outShare
+  exact Fractional.fractional (PROP := IProp GF)
+    (Φ := fun q : Qp => MonoList.auth_own γs.out (.own q) bs) q₁ q₂
+
+/-- Two shares of the bytes emitted in an era agree. -/
+theorem outShare_agree (γs : EraNames) (q₁ q₂ : Qp) (bs₁ bs₂ : List Nat) :
+    outShare (GF := GF) γs q₁ bs₁ ⊢ outShare γs q₂ bs₂ -∗ ⌜bs₁ = bs₂⌝ := by
+  unfold outShare
+  iintro H₁ H₂
+  ihave %h := MonoList.auth_own_agree _ _ _ _ _ $$ H₁ H₂
+  ipureintro
+  exact h.2
+
+/-- Two shares of the bytes emitted in an era that add up to the whole agree, and an append
+updates them together. -/
+theorem outShare_update (γs : EraNames) {q₁ q₂ : Qp} (hq : q₁ + q₂ = 1) (bs₁ bs₂ l : List Nat) :
+    outShare (GF := GF) γs q₁ bs₁ ⊢ outShare γs q₂ bs₂ ==∗
+      ⌜bs₁ = bs₂⌝ ∗ outShare γs q₁ (bs₁ ++ l) ∗ outShare γs q₂ (bs₁ ++ l) := by
+  have hw : ∀ bs, MonoList.auth_own γs.out (.own 1) bs ⊣⊢@{IProp GF}
+      outShare γs q₁ bs ∗ outShare γs q₂ bs := fun bs => by
+    rw [← hq]
+    exact outShare_add γs q₁ q₂ bs
+  iintro H₁ H₂
+  ihave %h := outShare_agree _ _ _ _ _ $$ H₁ H₂
+  subst h
+  ihave H := (hw bs₁).2 $$ [H₁ H₂]
+  · iframe H₁ H₂
+  imod MonoList.auth_own_update_app _ l $$ H with ⟨H, -⟩
+  imodintro
+  isplitr
+  · ipureintro
+    rfl
+  iapply (hw (bs₁ ++ l)).1 $$ H
+
+/-- The whole authority over the bytes emitted in an era is two halves. -/
+private theorem outVar_halves (γs : EraNames) (bs : List Nat) :
+    MonoList.auth_own γs.out (.own 1) bs ⊣⊢@{IProp GF} outVar γs bs ∗ outVar γs bs := by
+  have h := outShare_add (GF := GF) γs (1 : Qp).half (1 : Qp).half bs
+  rw [Qp.half_add_half] at h
+  exact h
+
+/-- Two halves of the bytes emitted in an era agree, and an append updates them together. -/
+theorem outVar_update (γs : EraNames) (bs₁ bs₂ l : List Nat) :
+    outVar (GF := GF) γs bs₁ ⊢ outVar γs bs₂ ==∗
+      ⌜bs₁ = bs₂⌝ ∗ outVar γs (bs₁ ++ l) ∗ outVar γs (bs₁ ++ l) :=
+  outShare_update γs (Qp.half_add_half 1) bs₁ bs₂ l
+
+/-- A snapshot of the bytes emitted in an era, from a share of their authority. -/
+theorem outShare_snap (γs : EraNames) (q : Qp) (bs : List Nat) :
+    outShare (GF := GF) γs q bs ⊢ outSnap γs bs := by
+  unfold outShare outSnap
+  iintro H
+  iapply MonoList.lb_own_get $$ H
+
+/-- A snapshot of the bytes emitted in an era is a prefix of a share of their authority. -/
+theorem outShare_snap_prefix (γs : EraNames) (q : Qp) (bs bs' : List Nat) :
+    outShare (GF := GF) γs q bs ⊢ outSnap γs bs' -∗ ⌜bs' <+: bs⌝ := by
+  unfold outShare outSnap
+  iintro H #Hs
+  ihave %h := MonoList.auth_lb_own_valid _ _ _ _ $$ H Hs
+  ipureintro
+  exact h.2
+
+/-- A snapshot of the bytes emitted in an era, from half of their authority. -/
+theorem outVar_snap (γs : EraNames) (bs : List Nat) : outVar (GF := GF) γs bs ⊢ outSnap γs bs :=
+  outShare_snap γs _ bs
+
+/-- A snapshot of the bytes emitted in an era is a prefix of the half of their authority. -/
+theorem outVar_snap_prefix (γs : EraNames) (bs bs' : List Nat) :
+    outVar (GF := GF) γs bs ⊢ outSnap γs bs' -∗ ⌜bs' <+: bs⌝ :=
+  outShare_snap_prefix γs _ bs bs'
+
 /-- New names for an era, with its mirrors at a reset machine and no byte emitted, in halves. -/
 theorem eraMirror_alloc :
     ⊢@{IProp GF} |==> ∃ γs, (eraMirror γs MState.reset ∗ outVar γs []) ∗
@@ -412,11 +516,12 @@ theorem eraMirror_alloc :
   imod MonoList.own_alloc (GF := GF) [0] with ⟨%γ₁, H₁, -⟩
   imod ghostVar_halves_alloc (GF := GF) (none : Option HartId) with ⟨%γ₂, Hr₁, Hr₂⟩
   imod ghostVar_halves_alloc (GF := GF) ([] : List Nat) with ⟨%γ₃, Hq₁, Hq₂⟩
-  imod ghostVar_halves_alloc (GF := GF) ([] : List Nat) with ⟨%γ₄, Ho₁, Ho₂⟩
+  imod MonoList.own_alloc (GF := GF) ([] : List Nat) with ⟨%γ₄, Ho, -⟩
   imodintro
   iexists ⟨γ₁, γ₂, γ₃, γ₄⟩
   icases (storesHalf_halves ⟨γ₁, γ₂, γ₃, γ₄⟩ [0]).1 $$ H₁ with ⟨Hs₁, Hs₂⟩
-  simp only [eraMirror, MState.reset, resvVar, queueVar, outVar]
+  icases (outVar_halves ⟨γ₁, γ₂, γ₃, γ₄⟩ []).1 $$ Ho with ⟨Ho₁, Ho₂⟩
+  simp only [eraMirror, MState.reset, resvVar, queueVar]
   iframe Hs₁ Hs₂ Hr₁ Hr₂ Hq₁ Hq₂ Ho₁ Ho₂
 
 theorem curMirror_of_live {l : List EraNames} {γs : EraNames} (hp : σ.pow = true)

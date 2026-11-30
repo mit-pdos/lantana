@@ -13,6 +13,7 @@ public import LantanaTest.ToyMach.Bill
 public import LantanaTest.ToyMach.Halted
 public import LantanaTest.ToyMach.Era
 public import LantanaTest.ToyMach.Harts
+public import LantanaTest.ToyMach.Out
 
 /-! The toy machine's language: concrete steps, the shape of the pool, the crashed threads at a
 cut, and the moves of the declared assumptions (`Lang`); the rules for single instructions, the
@@ -21,7 +22,8 @@ properties and the closed world (`World`); the safety half of the toy's theorem 
 its proofs (`Safety`); the rules at exact counts, those of the steps that attempt an assumption,
 and the secondary's wait on a fairness witness (`Fair`); the bills, the fuel that pays for them and
 the ledger's operations, as model updates (`Bill`); the mirror of a halted hart, its record, its
-reading against the state interpretation and its guarantee (`Halted`); and the crash registry of
-an era, the guarantees of its group, the power-on on it and a hart's reading of its promise
-(`Era`); and the two harts' programs with their promises, from what the power-on hands out
-(`Harts`). -/
+reading against the state interpretation and its guarantee (`Halted`); the crash registry of an
+era, the guarantees of its group, the power-on and the power cut on it, and a hart's reading of
+its promise (`Era`); the two harts' programs with their promises, from what the power-on hands
+out (`Harts`); and the bytes an era has emitted as a monotone list, its shares, a snapshot after
+a pop and its guarantee (`Out`). -/

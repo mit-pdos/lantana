@@ -575,7 +575,7 @@ theorem wpDevAt_pop_acc :
   rcases hpop with ⟨b, q₀, hq₀, rfl, rfl⟩ | ⟨hq₀, rfl, rfl⟩
   · imod queueVar_update _ _ _ q₀ $$ Hq Hq' with ⟨%hq, Hq, Hq'⟩
     imod eventsVar_update _ _ (es₀ ++ [.byteOut b]) $$ He He' with ⟨%he, He, He'⟩
-    imod outVar_update _ _ _ (openBytes (es₀ ++ [.byteOut b])) $$ Hb Hb' with ⟨%hb, Hb, Hb'⟩
+    imod outVar_update _ _ _ [b] $$ Hb Hb' with ⟨%hb, Hb, Hb'⟩
     subst he hb
     obtain rfl : q = b :: q₀ := hq.trans hq₀
     simp only [popEvents, List.tail_cons, List.take_succ_cons, List.take_zero,
@@ -586,7 +586,7 @@ theorem wpDevAt_pop_acc :
     iframe Hs Hr Hq' He' Hb' Hc Hw
   · imod queueVar_update _ _ _ [] $$ Hq Hq' with ⟨%hq, Hq, Hq'⟩
     imod eventsVar_update _ _ es₀ $$ He He' with ⟨%he, He, He'⟩
-    imod outVar_update _ _ _ (openBytes es₀) $$ Hb Hb' with ⟨%hb, Hb, Hb'⟩
+    imod outVar_update _ _ _ [] $$ Hb Hb' with ⟨%hb, Hb, Hb'⟩
     subst he hb
     obtain rfl : q = [] := hq.trans hq₀
     simp only [popEvents, List.tail_nil, List.take_nil, List.append_nil]

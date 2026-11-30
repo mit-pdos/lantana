@@ -19,7 +19,9 @@ dead state is that the era is over (`eraOver g`).  The guarantees of the link an
 state are those of `hartHalted` and of `eraOver` against the state interpretation.  An era that
 is over guarantees the goal of every promise (`guar_eraOver_goal`), a snapshot of the era's
 stores that holds the flag the goal of the flag's (`guar_storesSnap_flagStored`), and the record
-of the halted secondary the goal of the secondary's (`guar_hartHalted_secHalts`).
+of the halted secondary the goal of the secondary's (`guar_hartHalted_secHalts`).  A snapshot of
+the bytes an era has emitted guarantees that, while the era is live, they begin with it, or that
+the era is over (`guar_outSnap`).
 
 A hart holds of its promise `eraPromise`: the records of its children, of the promise and of the
 promise's children, the persistent part of the promise, its layer and a reserve of its fuel.
@@ -148,6 +150,23 @@ theorem guar_storesSnap_flagStored (g : Nat) (γs : EraNames) :
     iunfold eraMirror at Hμ
     icases Hμ with ⟨Hst, -, -⟩
     ihave %h := storesHalf_snap_prefix _ _ _ $$ Hst Hs
+    ipureintro
+    exact .inl ⟨hl, h⟩
+  · ihave %h := stateMirrors_eraName $$ Hn Hm
+    ipureintro
+    exact .inr (lt_gen_of_not_live h hl)
+
+/-- A snapshot of the bytes an era has emitted guarantees that, while the era is live, they begin
+with the snapshot, or that the era is over. -/
+theorem guar_outSnap (g : Nat) (γs : EraNames) (bs : List Nat) :
+    ⊢@{IProp GF} iprop(eraName g γs ∗ outSnap γs bs) ⊨ₜ
+      TrSpec.stateEvents fun σ es _ => (σ.Live g ∧ bs <+: openBytes es) ∨ g < σ.gen := by
+  refine guar_stateEvents _ _ fun σ es tp => ?_
+  rw [stateInterp_eq]
+  iintro ⟨⟨-, Hm, -, -⟩, #Hn, #Hs⟩
+  by_cases hl : σ.Live g
+  · icases stateMirrors_live hl $$ Hn Hm with ⟨-, -, Ho, -⟩
+    ihave %h := outVar_snap_prefix _ _ _ $$ Ho Hs
     ipureintro
     exact .inl ⟨hl, h⟩
   · ihave %h := stateMirrors_eraName $$ Hn Hm
