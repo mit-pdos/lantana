@@ -484,3 +484,64 @@ the interpretation of the temporal layer, initialized from the empty registry of
   every fairly scheduled behavior of `[work N, kill]` and of `[work N, kill, revive]`, started
   alive, eventually the worker has finished or is crashed.  The killer may give up, so the
   worker's obligation is needed; with the reviver, a crashed worker may recover and finish later.
+
+### 6.1 The same on the crash registry
+
+`LantanaTest/CrashGroup/` verifies a killer and two workers that one step crashes together, on
+the crash registry (`docs/crash-registry.md`) and with no invariant that holds an obligation.
+
+- `Lang.lean`, `Step.lean`: the language (`work n`, `kill`, the value `ret`; one boolean, "the
+  workers are alive"), its closed world, and a state interpretation with two persistent
+  records that the group's readings need: "the state is `false`" and "thread `j` has
+  returned".
+- `Group.lean`: the group.  Its readings `groupReadings` are stated without ghost state; its
+  `Spec`, `groupS`, has the tags `done i` and `mid i`, the goal "thread `i` has returned or
+  the state is `false`", the link "worker `i` has returned or a promise `done i` is
+  registered", and the dead state "the state is `false`".  `memInv` is the invariant on the
+  membership: it holds the outer half of the record of the members, tied to the pool (a
+  worker is a member or has returned), and has a branch for the dead group.
+- `Worker.lean`: `worker_spec`.  A worker makes a nested promise `mid i` below its promise
+  `done i`, with a left side of its own (a later credit for one worker, fuel for the other),
+  reads it at a step, and discharges it with the left side returned.  When it returns it
+  discharges `done i`, ends its membership through `memInv` (`member_end`), and terminates
+  its thread.  Crashed, it loops.
+- `Killer.lean`: `killer_spec`.  The killer's step may kill or give up.  Once the step is
+  known to kill, `crash_open` opens the registry; after the step's later, the closing lemma
+  discharges the forest with "the state is `false`" and hands the workers' nodes in.  That
+  every killed thread is a member comes from `memInv` and the state interpretation.
+- `Adequacy.lean`: the start allocates the registry, makes `done 1` and `done 2` and
+  registers; `CrashGroup.adequacy`: on every fairly scheduled behaviour of
+  `[kill, work a, work b]`, started alive, each worker eventually has returned or the state is
+  `false`.  It follows from the registry's reading by `eventually_of_spec`.
+
+Against §6: the invariant written by hand with its lemmas (about 195 lines) and the forest
+discharge inlined in two steps (about 100 lines) are the library's; the killer's proof is half
+as long.  The test still writes its group and the two persistent records.
+
+## 7. Whenever triggered, eventually the goal or the crash
+
+A response property with unboundedly many triggers, "whenever `T` holds, eventually `B`
+holds or the group has crashed", is proved without an obligation per trigger.  The pattern,
+with the crash registry:
+
+1. A thread of the group owes a promise whose goal is `B` (or implies it), for as long as `T`
+   can hold.  It makes the promise before the first trigger, typically at the group's start,
+   and discharges it with a resource that guarantees the goal.  A promise that must hold
+   again and again is discharged and made anew in one update.
+2. The group's link says, as a resource with a guarantee: where `T` holds, a promise with
+   that goal is registered.  The thread that discharges re-establishes the link with a
+   persistent fact that makes `T` false from then on, or with the new promise.
+3. The registry is an "always" formula; its record is kept where the top-level formula of
+   the proof can read it.  Its reading says, at every position: the group is dead, or the
+   link's reading holds and every registered promise's until holds.
+4. On traces, `eventually_of_spec` turns that into "where `T` holds, eventually `B`" for one
+   group at one position, and `leadsTo_of_groups` into "`T` leads to `B`" along a run on
+   which groups succeed one another.
+5. The goal that a persistent resource can guarantee says "… or the group is over", not "…
+   or the crash is happening now".  A fact of the machine's runs, "a group ends only by its
+   crash", turns the first into the second (`leadsTo_or_powerOff_of_leadsTo_or_gen_lt` in
+   ToyMach), and where crashes stop, the plain form follows
+   (`eventually_leadsTo_of_leadsTo_or`).
+
+`LantanaTest/CrashGroup/` is the smallest instance (§6.1).  ToyMach's liveness items follow
+the pattern across eras (`docs/toymach.md`).

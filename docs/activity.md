@@ -67,5 +67,12 @@ roots (`docs/adequacy.md`, §4.1–§4.2).
   `Th.done`, a crashed one by the crash map of the model.  The premise of the adequacy theorems
   gives every initial thread its bill, and its node if it is not crashed (`docs/adequacy.md`,
   §5).
-- **Example.**  `LantanaTest/Crash/` verifies a worker with any number of obligations, a killer
-  that crashes it or gives up, and a reviver, end to end (`docs/adequacy.md`, §6).
+- **The crash registry.**  A library keeps the nodes of the threads that one step crashes
+  together, and what the crash needs to discharge every obligation below them, where the
+  crashing thread can reach them; its members make and discharge their obligations through
+  it, and two lemmas apply it to a crashing step (`docs/crash-registry.md`).
+- **Examples.**  `LantanaTest/Crash/` verifies a worker with any number of obligations, a
+  killer that crashes it or gives up, and a reviver, end to end, with an invariant written by
+  hand (`docs/adequacy.md`, §6).  `LantanaTest/CrashGroup/` verifies a killer and two workers
+  on the crash registry (`docs/adequacy.md`, §6.1).  ToyMach's eras are groups of the
+  registry, crashed by the power cut (`docs/toymach.md`, §7).
