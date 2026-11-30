@@ -222,6 +222,7 @@ theorem step (m : Nat) :
   · iapply Th.nodes_none
     exact fun j _ h => not_crashed _ _ j h.2
   iintro -
+  iapply mupd_fupd_left
   imod Hclose
   imodintro
   iapply mupd_intro

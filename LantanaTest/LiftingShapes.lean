@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ProgramLogic.Lifting
+public import Lantana.Trace.TemporalFormulaRules
 
 /-! Tests for the lifting lemmas with the bill presented after the step,
 `lwp_lift_step_gen_si_late`, and in the shape of Iris-Lean's `wp_lift_step`,
@@ -251,6 +252,7 @@ example : ⊢@{IProp GF} lWP Exp.revive @ i; E {{ fun _ => iprop(True) }} := by
   · iapply Th.nodes_none
     exact fun j _ h => not_crashed_true _ j h.2
   iintro -
+  iapply mupd_fupd_left
   imod Hclose
   imodintro
   iapply mupd_intro
@@ -446,6 +448,81 @@ example (N : Namespace) (P : IProp GF) [Persistent P] (hN : ↑N ⊆ E) :
     iempintro
 
 end Steps
+
+/-! ## A model update across the mask -/
+
+section Always
+variable {GF : BundledGFunctors} [ModelGS Empty GF] [TemporalGS Exp St Unit GF] {i : ThreadId}
+  {E : CoPset}
+
+/-- A step of the reviver by `lwp_lift_step_gen_si_late` with an invariant opened before the
+step: after it, at the empty mask, the model update that restores the mask registers `P` as an
+`alwaysI`, and the record goes into the invariant, which is then closed. -/
+example (N M : Namespace) (P : IProp GF) (hN : ↑N ⊆ E) :
+    inv N iprop(emp ∨ alwaysI M P) ⊢ ▷ P -∗ lWP Exp.revive @ i; E {{ fun _ => iprop(True) }} := by
+  iintro #Hinv HP
+  iapply lwp_lift_step_gen_si_late rfl
+  iintro %K %σ₁ %es %tp %_ %hi Hs
+  rw [stateInterp_eq]
+  icases Hs with ⟨%hes, Hl⟩
+  icases ledger_acc hi $$ Hl with ⟨HG, Hl⟩
+  iinv Hinv with - Hclose
+  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iintro Hclose'
+  isplitr
+  · ipureintro
+    exact ⟨[], .ret, true, [], .revive σ₁⟩
+  iintro %es' %e₂ %σ₂ %efs %hstep
+  rcases primStep_iff.mp hstep with _ | _ | _ | _ | _ | b | _
+  imod Fair.counts_none (GF := GF) (Idx := Empty) with Hc
+  imodintro
+  iexists ∅, ∅
+  iframe HG
+  isplitr
+  · ileft
+    isplitr
+    · iapply Obl.fuels_empty
+    · ipureintro
+      rfl
+  iexists ∅, ∅, fun _ => none
+  iframe Hc
+  isplitr
+  · ipureintro
+    exact nofun
+  isplitr
+  · iapply Wit.layers_empty
+  isplitr
+  · iapply Fair.witnesses_empty
+  iintro HG - - - -
+  iapply alc_intro
+  imodintro
+  rw [stateInterp_eq]
+  simp only [fill_eq, List.append_nil, List.length_nil, Nat.add_zero]
+  isplitl [Hl HG]
+  · isplitr
+    · ipureintro
+      simpa using hes
+    · iapply Hl $$ HG
+  iapply mupd_intro
+  isplitr
+  · iapply Th.nodes_none
+    exact fun j _ h => not_crashed_true _ j h.2
+  iintro -
+  imod alwaysI_alloc (E := ∅) (N := M) $$ HP with #HA
+  imod Hclose'
+  imod Hclose $$ [] with -
+  · inext
+    iright
+    iexact HA
+  imodintro
+  isplitl
+  · iapply (lwp_value_mupd_of_toVal rfl).mpr
+    iapply mupd_intro
+    itrivial
+  · iapply BigSepL.bigSepL_nil.mpr
+    iempintro
+
+end Always
 
 /-! The new lemmas, and `lwp_lift_step_gen_si` derived from them, use the standard axioms only. -/
 

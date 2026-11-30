@@ -399,7 +399,8 @@ theorem lwp_lift_step_si (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) 
 
 /-- `lwp_lift_step_gen_si` with the bill, the witnesses and the counts presented after the step,
 and the state interpretation asked back once they and the forked threads' pieces have come back,
-before the model update inside the physical round. -/
+before the model update inside the physical round; the weakest preconditions come under a model
+update that restores the mask. -/
 theorem lwp_lift_step_gen_si_late (he : toVal e₁ = none) :
     (∀ (K : Ectx) (σ₁ : State) (es : List Event) (tp : ThreadPool Expr),
       ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e₁)⌝ →
@@ -426,7 +427,7 @@ theorem lwp_lift_step_gen_si_late (he : toVal e₁ = none) :
                     ¬Cfg.Crashed (tp, σ₁) j ∧ Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂) j) ∗
                   (Th.nodes (tp.length + efs.length) (fun j =>
                       Cfg.Crashed (tp, σ₁) j ∧ ¬Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂) j) -∗
-                    |={∅,E}=> |={E}=>m (lWP e₂ @ s; i; E {{ Φ }} ∗
+                    |={∅,E}=>m (lWP e₂ @ s; i; E {{ Φ }} ∗
                       [∗list] j ↦ ef ∈ efs,
                         lWP ef @ s; (tp.length + j); ⊤
                           {{ lwp.liftTerm (tp.length + j) L.forkPost }}))))))
@@ -491,8 +492,7 @@ theorem lwp_lift_step_gen_si_late (he : toVal e₁ = none) :
     iintro Hout'
     ispecialize Hout $$ Hout'
     iapply fupd_mupdBase_elim
-    imod Hout with H
-    iapply mupd_elim $$ H HH
+    iapply mupd_elim $$ Hout HH
   icases HF with (⟨HF, %hG⟩ | %⟨hcr, hG⟩)
   · subst hG
     iapply step_progress n tp.length _ _ i G' R Rf c _ hc $$ HG HF HR Hc HRf H
@@ -556,7 +556,13 @@ theorem lwp_lift_step_gen_si (he : toVal e₁ = none) :
   iapply alc_wand $$ [Hs] H
   iintro H
   imodintro
-  iframe Hs H
+  iframe Hs
+  iapply mupd_wand $$ [] H
+  iintro ⟨Hout, Hin⟩
+  iframe Hout
+  iintro Hin'
+  iapply mupd_fupd_left $$ [Hin Hin']
+  iapply Hin $$ Hin'
 
 /-- `lwp_lift_step_gen_si_late` in the shape of Iris-Lean's `wp_lift_step`: once the bill has come
 back, a later, then `£ 1` and a fancy update back to `E` that returns the state interpretation,
@@ -625,6 +631,7 @@ theorem lwp_lift_step_gen_later (he : toVal e₁ = none) :
   iapply mupd_intro
   iframe Hout
   iintro Hin'
+  iapply mupd_fupd_left
   imod Hclose
   imod Hin $$ Hin' with H
   imodintro
