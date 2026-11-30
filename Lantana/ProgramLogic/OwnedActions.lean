@@ -306,7 +306,7 @@ theorem lwp_lift_step_gen_si_late_owned (he : toVal e₁ = none) :
                     ¬Cfg.Crashed (tp, σ₁) j ∧ Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂) j) ∗
                   (Th.nodes (tp.length + efs.length) (fun j =>
                       Cfg.Crashed (tp, σ₁) j ∧ ¬Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂) j) -∗
-                    |={∅,E}=> |={E}=>m (lWP e₂ @ s; i; E {{ Φ }} ∗
+                    |={∅,E}=>m (lWP e₂ @ s; i; E {{ Φ }} ∗
                       [∗list] j ↦ ef ∈ efs,
                         lWP ef @ s; (tp.length + j); ⊤
                           {{ lwp.liftTerm (tp.length + j) L.forkPost }}))))))

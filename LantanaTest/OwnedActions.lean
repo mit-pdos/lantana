@@ -356,6 +356,7 @@ theorem lwp_pick_late (G : OblIds) (c : Choice → Nat) :
     iempintro
   iapply mupd_intro
   iapply Th.nodes_unchanged _ (Cfg.crashed_eq_of_never (fun _ _ h => h) _ _)
+  iapply mupd_fupd_left
   imod Hclose
   imodintro
   iapply mupd_intro
