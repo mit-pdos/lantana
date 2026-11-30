@@ -13,7 +13,7 @@ public import Lantana.ToyMach.SpecNoStuck
 
 The world `ToyGF`: the ghost state of the temporal layer before allocation (slots 0–18, as in
 the world of `LantanaTest.Events`, with the records of the fairness witnesses and the counts of
-the toy's assumptions `Idx` in slots 17–18) and the toy's cameras (`ToyGpreS`, slots 19–26).
+the toy's assumptions `Idx` in slots 17–18) and the toy's cameras (`ToyGpreS`, slots 19–27).
 
 The toy's global ghost state is allocated from nothing (`toyGS_alloc`); with the bill of the
 power thread and the counts of all assumptions it makes the state interpretation at the initial
@@ -93,6 +93,7 @@ def ToyGF : BundledGFunctors.{0} := fun n =>
             contractive := @ULiftOF.instRFunctorContractive _ (ghostVarFContractive _) }
   | 25 => ⟨ULiftOF MonoNatRF⟩
   | 26 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO BillRecord)) ThreadMap))⟩
+  | 27 => ⟨ULiftOF (constOF (MonoList (DiscreteO (ThreadId × Nat × HartId))))⟩
   | _ => ⟨constOFU Unit⟩
 
 instance : WsatGpreS ToyGF where
@@ -145,7 +146,7 @@ instance : MonoListG ToyGF (HistEntry Expr State Event) :=
 
 instance : TemporalGpreS Idx Expr State Event ToyGF where
 
-/-- The toy's cameras (slots 19–26). -/
+/-- The toy's cameras (slots 19–27). -/
 instance : ToyGpreS ToyGF where
   powerG := { elemG := @ElemG.ofEqLift _ (GhostVarF (Nat × Bool)) (ghostVarFContractive _) _ 19
                     (by unfold ToyGF; rfl) }
@@ -159,6 +160,7 @@ instance : ToyGpreS ToyGF where
                     (by unfold ToyGF; rfl) }
   genG := ElemG.ofEqLift 25 (by unfold ToyGF; rfl)
   billsG := ⟨ElemG.ofEqLift 26 (by unfold ToyGF; rfl)⟩
+  haltedG := ⟨ElemG.ofEqLift 27 (by unfold ToyGF; rfl)⟩
 
 /-! ## Allocating the toy's ghost state -/
 
@@ -167,13 +169,14 @@ section Alloc
 variable {GF : BundledGFunctors} [ToyGpreS GF]
 
 /-- The toy's ghost state from its global names. -/
-abbrev ToyGS.ofNames (γp γg γe γn γb : GName) : ToyGS GF where
+abbrev ToyGS.ofNames (γp γg γe γn γb γh : GName) : ToyGS GF where
   toToyGpreS := inferInstance
   powerName := γp
   genName := γg
   eventsName := γe
   erasName := γn
   billsName := γb
+  haltedName := γh
 
 omit [ToyGpreS GF] in
 /-- A new ghost variable, in halves. -/
@@ -187,24 +190,25 @@ private theorem ghostVar_alloc_halves {A : Type} [GhostVarG GF A] (a : A) :
   iapply h $$ H
 
 /-- The toy's global ghost state, from nothing: both halves of the power mirror at generation `0`
-with the power off, the generation at `0`, both halves of the events at `[]`, no era names, and no
-records of bills. -/
+with the power off, the generation at `0`, both halves of the events at `[]`, no era names, no
+records of bills and no records of halted harts. -/
 theorem toyGS_alloc :
     ⊢@{IProp GF} |==> ∃ _ : ToyGS GF, powerVar 0 false ∗ powerVar 0 false ∗ genAuth 0 ∗
-      eventsVar [] ∗ eventsVar [] ∗ erasAuth [] ∗ billsAuth ∅ := by
+      eventsVar [] ∗ eventsVar [] ∗ erasAuth [] ∗ billsAuth ∅ ∗ haltedAuth [] := by
   imod ghostVar_alloc_halves (GF := GF) ((0, false) : Nat × Bool) with ⟨%γp, Hp, Hp'⟩
   imod ghostVar_alloc_halves (GF := GF) ([] : List Event) with ⟨%γe, He, He'⟩
   imod MonoList.own_alloc (GF := GF) ([] : List EraNames) with ⟨%γn, Hn, -⟩
   imod @MonoNat.own_alloc GF ⟨ToyGpreS.genG, 0⟩ ⟨0⟩ with ⟨%γg, Hg, -⟩
   imod ghost_map_alloc_empty (GF := GF) (K := ThreadId) (V := BillRecord) (H := ThreadMap)
     with ⟨%γb, Hb⟩
+  imod MonoList.own_alloc (GF := GF) ([] : List (ThreadId × Nat × HartId)) with ⟨%γh, Hh, -⟩
   imodintro
-  letI : ToyGS GF := ToyGS.ofNames γp γg γe γn γb
+  letI : ToyGS GF := ToyGS.ofNames γp γg γe γn γb γh
   iexists inferInstance
   have hg : @MonoNat.auth_own GF ⟨ToyGpreS.genG, 0⟩ γg (.own 1) ⟨0⟩ = genAuth (GF := GF) 0 := rfl
   rw [← hg]
-  unfold powerVar eventsVar erasAuth billsAuth
-  iframe Hp Hp' Hg He He' Hn Hb
+  unfold powerVar eventsVar erasAuth billsAuth haltedAuth
+  iframe Hp Hp' Hg He He' Hn Hb Hh
 
 end Alloc
 
@@ -220,16 +224,17 @@ theorem StateOk.init : StateOk initState [] initPool :=
 
 open Iris.Std in
 /-- The state interpretation at the initial configuration, from the power mirror's half, the
-generation, the events' half, no era names and no records of bills, with the power thread's empty
-bill and the counts of all assumptions; the ledger makes the power thread's record, keeps the
-counts of the threads not yet forked, and drops those of the power thread, which never grants an
-assumption. -/
+generation, the events' half, no era names, no records of bills and no records of halted harts,
+with the power thread's empty bill and the counts of all assumptions; the ledger makes the power
+thread's record and keeps both its halves, keeps the counts of the threads not yet forked, and
+drops those of the power thread, which never grants an assumption. -/
 theorem stateInterp_init :
-    powerVar 0 false ∗ genAuth 0 ∗ eventsVar [] ∗ erasAuth [] ∗ billsAuth ∅ ∗ thCarriers 0 ∅ ∗
-      Fair.counts (fun _ : Idx => some 0) ⊢@{IProp GF} |==> stateInterp initState [] initPool := by
+    powerVar 0 false ∗ genAuth 0 ∗ eventsVar [] ∗ erasAuth [] ∗ billsAuth ∅ ∗ haltedAuth [] ∗
+      thCarriers 0 ∅ ∗ Fair.counts (fun _ : Idx => some 0) ⊢@{IProp GF}
+      |==> stateInterp initState [] initPool := by
   rw [stateInterp_eq]
-  iintro ⟨Hp, Hg, He, Hn, Ha, HB, Hc⟩
-  imod billIs_alloc ∅ 0 ∅ (get?_empty 0) $$ Ha with ⟨Ha, Hb, -⟩
+  iintro ⟨Hp, Hg, He, Hn, Ha, Hh, HB, Hc⟩
+  imod billIs_alloc ∅ 0 ∅ (get?_empty 0) $$ Ha with ⟨Ha, Hb, Hb'⟩
   imodintro
   isplitr
   · ipureintro
@@ -244,6 +249,7 @@ theorem stateInterp_init :
       rfl
     · rw [curMirror_of_pow_eq_false rfl]
       iempintro
+  isplitr [Hh]
   · unfold ledger
     rw [show initPool = [Expr.power] from rfl, List.length_singleton]
     icases (Fair.countsOn_true (GF := GF) (fun _ : Idx => 0)).2 $$ Hc with Hc
@@ -263,8 +269,13 @@ theorem stateInterp_init :
       rw [get?_insert_ne (show 0 ≠ j by omega), get?_empty]
     iapply BigSepL.bigSepL_singleton.mpr
     iexists ∅
-    iframe Hb
-    iapply ledgerEntry_empty $$ HB
+    rw [ledgerEntry_power]
+    iframe Hb HB Hb'
+  · unfold haltedMirror
+    iexists []
+    iframe Hh
+    ipureintro
+    exact nofun
 
 end Start
 
@@ -289,11 +300,11 @@ theorem toy_adequacy (c : Fuel) (G : TrSpec Expr State Event ToyGF)
     initState initPool G R hGR τ hbeh hfair hhold hpos hinit (List.cons_ne_nil _ _)
     fun {_ _} => ⟨c, ?_⟩
   iintro Hc HT Hcnt
-  imod toyGS_alloc (GF := ToyGF) with ⟨%HG, Hp, Hp', Hg, He, He', Hn, Ha⟩
+  imod toyGS_alloc (GF := ToyGF) with ⟨%HG, Hp, Hp', Hg, He, He', Hn, Ha, Hh⟩
   rw [show List.range initPool.length = [0] from rfl]
   icases BigSepL.bigSepL_singleton.mp $$ HT with ⟨-, HB⟩
-  imod stateInterp_init $$ [Hp Hg He Hn Ha HB Hcnt] with Hs
-  · iframe Hp Hg He Hn Ha HB Hcnt
+  imod stateInterp_init $$ [Hp Hg He Hn Ha Hh HB Hcnt] with Hs
+  · iframe Hp Hg He Hn Ha Hh HB Hcnt
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), (fun _ _ => iprop(True))
   isplitl [Hs]

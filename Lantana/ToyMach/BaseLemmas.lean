@@ -30,10 +30,12 @@ gives, `Obl.fuels B ℵ`, and which also refills the entry at the next program. 
 is paid by one unit of each obligation, `Obl.fuels B 1`.  A dead thread pays nothing: its bill
 goes back empty.
 
-The ledger's operations, through the custody of the state interpretation: an obligation made
-under the thread joins its bill (`wpHartAt_obl_new`, `wpDevAt_obl_new`), with a second mask so
-that an invariant that supplied the thread's children stays open; a discharged obligation leaves
-it (`wpHartAt_erase_discharged`, `wpDevAt_erase_discharged`).
+The ledger's operations are model updates, which have custody of the state interpretation, for
+whoever holds a thread's half of the record of its bill, at the caller's mask: an obligation made
+under the thread joins its bill (`bill_obl_new`), and a discharged obligation leaves it
+(`bill_erase_discharged`).  A thread changes its bill in front of its weakest precondition
+(`wpHartAt_bill`, `wpDevAt_bill`).  A hart at `halt` records that it has halted
+(`wpHartAt_halted`).
 -/
 
 @[expose] public noncomputable section
@@ -149,7 +151,7 @@ theorem lwp_step_gen {i : ThreadId} {e : Expr} {c : Idx → Nat} {B : OblIds} {�
   iintro %K %σ %es %tp %_ %hi Hs
   rw [fill_eq] at hi
   rw [stateInterp_eq]
-  icases Hs with ⟨%hS, Hm, Hl⟩
+  icases Hs with ⟨%hS, Hm, Hl, Hh⟩
   icases ledger_acc hi $$ Hl Hb with ⟨Hent, Hl⟩
   imod H $$ %tp %σ %es %hi %hS Hm Hent with H
   imodintro
@@ -176,10 +178,14 @@ theorem lwp_step_gen {i : ThreadId} {e : Expr} {c : Idx → Nat} {B : OblIds} {�
   imod Hl $$ %e₂ %B' Hent with ⟨Hl, Hb⟩
   imodintro
   rw [stateInterp_eq]
-  isplitl [Hm Hl]
+  have hH : haltedMirror (GF := GF) tp ⊢ haltedMirror (tp.set i e₂) := by
+    simpa using haltedMirror_step (GF := GF) hi hstep
+  isplitl [Hm Hl Hh]
   · iframe Hm Hl
-    ipureintro
-    simpa using hS.step hi hstep
+    isplitr
+    · ipureintro
+      simpa using hS.step hi hstep
+    · iapply hH $$ Hh
   isplitl [Hwp Hb]
   · iapply Hwp $$ Hb
   · iapply BigSepL.bigSepL_nil.mpr
@@ -230,7 +236,7 @@ theorem wpHartAt_of_eraOver (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) :
   iframe Hm
   iexists ∅
   isplitl [HG]
-  · iapply ledgerEntry_empty $$ HG
+  · iapply ledgerEntry_empty i (.hart g h m) nofun $$ HG
   iintro Hb
   iapply IH $$ %i %_ %∅ Hera Hc Hb
 
@@ -332,7 +338,7 @@ theorem wpHartAt_lift_gen (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadId)
     iframe Hm
     iexists ∅
     isplitl [HG]
-    · iapply ledgerEntry_empty $$ HG
+    · iapply ledgerEntry_empty i (.hart g h m) nofun $$ HG
     iintro Hb
     ihave Hw := wpHartAt_of_eraOver γs g h m $$ Ho
     ispecialize Hw $$ %i %_ %∅
@@ -444,7 +450,7 @@ theorem wpDevAt_of_eraOver (γs : EraNames) (g : Nat) (d : DevProg) :
   iframe Hm
   iexists ∅
   isplitl [HG]
-  · iapply ledgerEntry_empty $$ HG
+  · iapply ledgerEntry_empty i (.dev g d) nofun $$ HG
   iintro Hb
   iapply IH $$ %i %_ %∅ Hera Hc Hb
 
@@ -547,7 +553,7 @@ theorem wpDevAt_lift_gen (γs : EraNames) (g : Nat) (i : ThreadId) (c : Idx → 
     iframe Hm
     iexists ∅
     isplitl [HG]
-    · iapply ledgerEntry_empty $$ HG
+    · iapply ledgerEntry_empty i (.dev g d) nofun $$ HG
     iintro Hb
     ihave Hw := wpDevAt_of_eraOver γs g d $$ Ho
     ispecialize Hw $$ %i %_ %∅
@@ -622,164 +628,125 @@ theorem wpDev_lift (γs : EraNames) (g : Nat) (d : DevProg) :
 
 /-! ## The ledger's operations -/
 
-/-- The pool at position `i` is unchanged by setting `i` to its own entry. -/
-theorem set_eq_of_getElem? {tp : ThreadPool Expr} {i : ThreadId} {e : Expr}
-    (hi : tp[i]? = some e) : tp.set i e = tp := by
-  obtain ⟨hlt, rfl⟩ := List.getElem?_eq_some_iff.1 hi
-  exact List.set_getElem_self hlt
+/-- **An obligation made under thread `j`**, at the layer `ℓ`, from `j`'s half of the record of its
+bill and its children `K`, joins `j`'s bill; in the entry of a hart, with fuel at the rank of its
+program.  `μ` is the caller's reserve. -/
+theorem bill_obl_new {j : ThreadId} {B K : OblIds} {E : CoPset} (ℓ : Layer) (μ : Measure) :
+    billIs j B ⊢@{IProp GF} thKids j K -∗ |={E}=>m ∃ k, ⌜k ∉ K⌝ ∗ billIs j (B.insert k) ∗
+      thKids j (K.insert k) ∗ oblKids k ∅ ∗ Obl.assigned k 1 ∗ Wit.layer k ℓ ∗ Obl.fuel k ℓ μ := by
+  iintro Hb Hk
+  iapply mupd_of_stateInterp
+  iintro %n %σ %es %tp Hs
+  rw [stateInterp_eq]
+  icases Hs with ⟨%hS, Hm, Hl, Hh⟩
+  ihave %⟨e, hj, hne⟩ := ledger_lookup $$ Hl Hb
+  icases ledger_acc hj $$ Hl Hb with ⟨Hent, Hl⟩
+  icases ledgerEntry_insert hne $$ Hent with ⟨HB, Hent⟩
+  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iintro Hback
+  imod Obl.new_mupdBase n (.thread j) K B ℓ (ℵ + μ) $$ [] Hk HB
+    with ⟨%k, %hk, Hk, HB, Hkk, Ha, Hf, Hw⟩
+  · iapply Par.le_thread
+  icases (Obl.fuel_add k ℓ ℵ μ).1 $$ Hf with ⟨Hf, Hr⟩
+  imodintro
+  imod Hback
+  imod Hent $$ %k %ℓ HB Hf with Hent
+  imod Hl $$ %e %(B.insert k) Hent with ⟨Hl, Hb⟩
+  imodintro
+  rw [List.set_eq_of_getElem? hj]
+  isplitl [Hm Hl Hh]
+  · iframe Hm Hl Hh
+    ipureintro
+    exact hS
+  iexists k
+  iframe Hb Hk Hkk Ha Hw Hr
+  ipureintro
+  exact hk
 
-/-- **An obligation made under a hart**: the caller supplies the hart's children `K` under an
-update that may open invariants down to `E`; the obligation `k`, new, below the hart at the layer
-`ℓ`, joins the hart's bill, with fuel at the rank of the program in the hart's entry; the
-continuation gets the children with `k`, the empty children of `k`, its assignment, its
-witness, the reserve `Obl.fuel k ℓ μ`, and owes the weakest precondition at the bill with `k`,
-under a model update that restores the mask. -/
-theorem wpHartAt_obl_new {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat}
-    {B : OblIds} {m : Prog} {E : CoPset} (ℓ : Layer) (μ : Measure) :
-    (|={⊤,E}=> ∃ K, thKids i K ∗
-      ∀ k, ⌜k ∉ K⌝ -∗ thKids i (K.insert k) -∗ oblKids k ∅ -∗ Obl.assigned k 1 -∗
-        Wit.layer k ℓ -∗ Obl.fuel k ℓ μ -∗ |={E,⊤}=>m wpHartAt γs g h i c (B.insert k) m)
-    ⊢@{IProp GF} wpHartAt γs g h i c B m := by
+/-- **A discharged obligation leaves the bill** of thread `j`, from `j`'s half of the record of
+its bill. -/
+theorem bill_erase_discharged {j : ThreadId} {B : OblIds} {k : OblId} {E : CoPset} :
+    billIs j B ⊢@{IProp GF} Obl.discharged k -∗ |={E}=>m billIs j (B.erase k) := by
+  iintro Hb Hd
+  iapply mupd_of_stateInterp
+  iintro %n %σ %es %tp Hs
+  rw [stateInterp_eq]
+  icases Hs with ⟨%hS, Hm, Hl, Hh⟩
+  ihave %⟨e, hj, hne⟩ := ledger_lookup $$ Hl Hb
+  icases ledger_acc hj $$ Hl Hb with ⟨Hent, Hl⟩
+  icases ledgerEntry_erase hne k $$ Hent with ⟨HB, Hent⟩
+  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iintro Hback
+  imod Th.carriers_erase_discharged_mupdBase n j B k $$ HB Hd with HB
+  imodintro
+  imod Hback
+  imod Hl $$ %e %(B.erase k) [Hent HB] with ⟨Hl, Hb⟩
+  · iapply Hent $$ HB
+  imodintro
+  rw [List.set_eq_of_getElem? hj]
+  iframe Hb Hm Hl Hh
+  ipureintro
+  exact hS
+
+/-- **A hart changes its bill** in front of its weakest precondition, with its half of the record
+of the bill, in a model update. -/
+theorem wpHartAt_bill {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat}
+    {B : OblIds} {m : Prog} :
+    (billIs i B -∗ |={⊤}=>m ∃ B', billIs i B' ∗ wpHartAt γs g h i c B' m) ⊢@{IProp GF}
+      wpHartAt γs g h i c B m := by
   iintro H
   iunfold wpHartAt
   iintro #Hera Hc Hb
-  iapply lwp_stateInterp_mupd_gen (E' := E) rfl
-  iintro %K' %n %σ %es %tp %_ %hi Hs
-  rw [fill_eq] at hi
-  rw [stateInterp_eq]
-  icases Hs with ⟨%hS, Hm, Hl⟩
-  icases ledger_acc hi $$ Hl Hb with ⟨Hent, Hl⟩
-  rw [ledgerEntry_hart]
-  icases Hent with ⟨HB, HF⟩
-  imod H with ⟨%K, Hk, H⟩
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hback
-  imod Obl.new_mupdBase n (.thread i) K B ℓ (⟪Prog.wellFounded_below, m⟫ + μ) $$ [] Hk HB
-    with ⟨%k, %hk, Hk, HB, Hkk, Ha, Hf, Hw⟩
-  · iapply Par.le_thread
-  icases (Obl.fuel_add k ℓ _ μ).1 $$ Hf with ⟨Hf, Hr⟩
-  imodintro
-  imod Hback
-  imod Hl $$ %(Expr.hart g h m) %(B.insert k) [HB HF Hf] with ⟨Hl, Hb⟩
-  · rw [ledgerEntry_hart]
-    iframe HB
-    iapply Obl.fuels_insert B k ℓ $$ Hf HF
-  imodintro
-  rw [set_eq_of_getElem? hi]
-  isplitl [Hm Hl]
-  · iframe Hm Hl
-    ipureintro
-    exact hS
-  ispecialize H $$ %k %hk Hk Hkk Ha Hw Hr
-  iapply mupd_wand $$ [Hc Hb] H
-  iintro Hwp
+  iapply mupd_lwp
+  ispecialize H $$ Hb
+  iapply mupd_wand $$ [Hc] H
+  iintro ⟨%B', Hb, Hwp⟩
   iunfold wpHartAt at Hwp
   iapply Hwp $$ Hera Hc Hb
 
-/-- **An obligation made under the device**: as `wpHartAt_obl_new`; the device's entry holds no
-fuel. -/
-theorem wpDevAt_obl_new {γs : EraNames} {g : Nat} {i : ThreadId} {c : Idx → Nat} {B : OblIds}
-    {d : DevProg} {E : CoPset} (ℓ : Layer) (μ : Measure) :
-    (|={⊤,E}=> ∃ K, thKids i K ∗
-      ∀ k, ⌜k ∉ K⌝ -∗ thKids i (K.insert k) -∗ oblKids k ∅ -∗ Obl.assigned k 1 -∗
-        Wit.layer k ℓ -∗ Obl.fuel k ℓ μ -∗ |={E,⊤}=>m wpDevAt γs g i c (B.insert k) d)
-    ⊢@{IProp GF} wpDevAt γs g i c B d := by
+/-- **The device changes its bill** in front of its weakest precondition, as `wpHartAt_bill`. -/
+theorem wpDevAt_bill {γs : EraNames} {g : Nat} {i : ThreadId} {c : Idx → Nat} {B : OblIds}
+    {d : DevProg} :
+    (billIs i B -∗ |={⊤}=>m ∃ B', billIs i B' ∗ wpDevAt γs g i c B' d) ⊢@{IProp GF}
+      wpDevAt γs g i c B d := by
   iintro H
   iunfold wpDevAt
   iintro #Hera Hc Hb
-  iapply lwp_stateInterp_mupd_gen (E' := E) rfl
-  iintro %K' %n %σ %es %tp %_ %hi Hs
-  rw [fill_eq] at hi
-  rw [stateInterp_eq]
-  icases Hs with ⟨%hS, Hm, Hl⟩
-  icases ledger_acc hi $$ Hl Hb with ⟨HB, Hl⟩
-  rw [ledgerEntry_dev]
-  imod H with ⟨%K, Hk, H⟩
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hback
-  imod Obl.new_mupdBase n (.thread i) K B ℓ μ $$ [] Hk HB
-    with ⟨%k, %hk, Hk, HB, Hkk, Ha, Hr, Hw⟩
-  · iapply Par.le_thread
-  imodintro
-  imod Hback
-  imod Hl $$ %(Expr.dev g d) %(B.insert k) [HB] with ⟨Hl, Hb⟩
-  · rw [ledgerEntry_dev]
-    iexact HB
-  imodintro
-  rw [set_eq_of_getElem? hi]
-  isplitl [Hm Hl]
-  · iframe Hm Hl
-    ipureintro
-    exact hS
-  ispecialize H $$ %k %hk Hk Hkk Ha Hw Hr
-  iapply mupd_wand $$ [Hc Hb] H
-  iintro Hwp
+  iapply mupd_lwp
+  ispecialize H $$ Hb
+  iapply mupd_wand $$ [Hc] H
+  iintro ⟨%B', Hb, Hwp⟩
   iunfold wpDevAt at Hwp
   iapply Hwp $$ Hera Hc Hb
 
-/-- **A discharged obligation leaves a hart's bill**, and its fuel leaves the hart's entry. -/
-theorem wpHartAt_erase_discharged {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId}
-    {c : Idx → Nat} {B : OblIds} {m : Prog} {k : OblId} :
-    Obl.discharged k ⊢@{IProp GF} wpHartAt γs g h i c (B.erase k) m -∗ wpHartAt γs g h i c B m := by
-  iintro #Hd H
+/-! ## A halted hart -/
+
+/-- **A hart at `halt` records that it has halted**, through the custody of the state
+interpretation. -/
+theorem wpHartAt_halted {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat}
+    {B : OblIds} :
+    (hartHalted i g h -∗ wpHartAt γs g h i c B .halt) ⊢@{IProp GF} wpHartAt γs g h i c B .halt := by
+  iintro H
   iunfold wpHartAt
   iintro #Hera Hc Hb
   iapply lwp_stateInterp_mupd rfl
-  iintro %K' %n %σ %es %tp %_ %hi Hs
+  iintro %K %n %σ %es %tp %_ %hi Hs
   rw [fill_eq] at hi
   rw [stateInterp_eq]
-  icases Hs with ⟨%hS, Hm, Hl⟩
-  icases ledger_acc hi $$ Hl Hb with ⟨Hent, Hl⟩
-  rw [ledgerEntry_hart]
-  icases Hent with ⟨HB, HF⟩
+  icases Hs with ⟨%hS, Hm, Hl, Hh⟩
+  imod haltedMirror_record hi $$ Hh with ⟨Hh, #Hhalt⟩
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hback
-  imod Th.carriers_erase_discharged_mupdBase n i B k $$ HB Hd with HB
   imodintro
   imod Hback
-  imod Hl $$ %(Expr.hart g h m) %(B.erase k) [HB HF] with ⟨Hl, Hb⟩
-  · rw [ledgerEntry_hart]
-    iframe HB
-    iapply Obl.fuels_erase $$ HF
   imodintro
-  rw [set_eq_of_getElem? hi]
-  isplitl [Hm Hl]
-  · iframe Hm Hl
+  isplitl [Hm Hl Hh]
+  · iframe Hm Hl Hh
     ipureintro
     exact hS
-  iunfold wpHartAt at H
-  iapply H $$ Hera Hc Hb
-
-/-- **A discharged obligation leaves the device's bill.** -/
-theorem wpDevAt_erase_discharged {γs : EraNames} {g : Nat} {i : ThreadId} {c : Idx → Nat}
-    {B : OblIds} {d : DevProg} {k : OblId} :
-    Obl.discharged k ⊢@{IProp GF} wpDevAt γs g i c (B.erase k) d -∗ wpDevAt γs g i c B d := by
-  iintro #Hd H
-  iunfold wpDevAt
-  iintro #Hera Hc Hb
-  iapply lwp_stateInterp_mupd rfl
-  iintro %K' %n %σ %es %tp %_ %hi Hs
-  rw [fill_eq] at hi
-  rw [stateInterp_eq]
-  icases Hs with ⟨%hS, Hm, Hl⟩
-  icases ledger_acc hi $$ Hl Hb with ⟨HB, Hl⟩
-  rw [ledgerEntry_dev]
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hback
-  imod Th.carriers_erase_discharged_mupdBase n i B k $$ HB Hd with HB
-  imodintro
-  imod Hback
-  imod Hl $$ %(Expr.dev g d) %(B.erase k) [HB] with ⟨Hl, Hb⟩
-  · rw [ledgerEntry_dev]
-    iexact HB
-  imodintro
-  rw [set_eq_of_getElem? hi]
-  isplitl [Hm Hl]
-  · iframe Hm Hl
-    ipureintro
-    exact hS
-  iunfold wpDevAt at H
-  iapply H $$ Hera Hc Hb
+  ihave Hw := H $$ Hhalt
+  iunfold wpHartAt at Hw
+  iapply Hw $$ Hera Hc Hb
 
 /-! ## The power thread -/
 
@@ -809,7 +776,7 @@ theorem wpPower_cut (i : ThreadId) (g : Nat) (γs : EraNames) :
   iintro %K %σ %es %tp %_ %hi Hs
   rw [fill_eq] at hi
   rw [stateInterp_eq]
-  icases Hs with ⟨%hS, Hm, Hl⟩
+  icases Hs with ⟨%hS, Hm, Hl, Hh⟩
   icases stateMirrors_cut $$ Hp Hm with ⟨%⟨rfl, hp⟩, He, Hg, Hm⟩
   icases ledger_acc_power hi $$ Hl with ⟨HG, Hl⟩
   have heras : Eras es σ.gen true := hp ▸ hS.eras
@@ -857,12 +824,16 @@ theorem wpPower_cut (i : ThreadId) (g : Nat) (γs : EraNames) :
     imodintro
     simp only [fill_eq, List.append_nil, List.length_nil, Nat.add_zero]
     rw [stateInterp_eq]
-    isplitl [Hm Hl HG]
+    have hH : haltedMirror (GF := GF) tp ⊢ haltedMirror (tp.set i .power) := by
+      simpa using haltedMirror_step (GF := GF) hi hstep'
+    isplitl [Hm Hl HG Hh]
     · isplitr
       · ipureintro
         simpa using hS.step hi hstep'
       iframe Hm
-      iapply Hl $$ HG
+      isplitl [Hl HG]
+      · iapply Hl $$ HG
+      · iapply hH $$ Hh
     isplitl [Hnodes]
     · have hφ := Shape.crashed_cut_eq hi hp hstep' hS.shape
       rw [List.append_nil] at hφ
@@ -914,7 +885,7 @@ theorem wpPower_on_at (i : ThreadId) (g : Nat) :
   iintro %K %σ %es %tp %_ %hi Hs
   rw [fill_eq] at hi
   rw [stateInterp_eq]
-  icases Hs with ⟨%hS, Hm, Hl⟩
+  icases Hs with ⟨%hS, Hm, Hl, Hh⟩
   icases stateMirrors_powerOn $$ Hp Hm with ⟨%⟨rfl, hp⟩, He, Hm⟩
   icases ledger_acc_power hi $$ Hl with ⟨HG, Hl⟩
   have heras : Eras es σ.gen false := hp ▸ hS.eras
@@ -966,7 +937,7 @@ theorem wpPower_on_at (i : ThreadId) (g : Nat) :
     iunfold eraInv
     iframe Hn Hinv
   ispecialize H $$ %γs Hera Hμ Ho Hp
-  have hla := ledger_append (GF := GF) (tp.set i Expr.power) (powerFork σ.gen)
+  have hla := ledger_append (GF := GF) (tp.set i Expr.power) (powerFork σ.gen) (by simp [powerFork])
   rw [List.length_set] at hla
   imod hla $$ [Hl HG HGs] with ⟨Hl, Hcs⟩
   · iframe HGs
@@ -974,11 +945,12 @@ theorem wpPower_on_at (i : ThreadId) (g : Nat) :
   imodintro
   simp only [fill_eq]
   rw [stateInterp_eq]
-  isplitl [Hm Hl]
+  isplitl [Hm Hl Hh]
   · isplitr
     · ipureintro
       exact hS.step hi hstep'
     iframe Hm Hl
+    iapply haltedMirror_step hi hstep' $$ Hh
   · iapply mupd_intro
     iapply Th.nodes_unchanged _ (Shape.crashed_powerOn_eq hi hp hstep' hS.shape)
     iapply mupd_wand $$ [Hcs] H

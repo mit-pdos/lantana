@@ -11,10 +11,12 @@ that move on, paid by the ledger; the secondary that owes an obligation, whose j
 is paid from its reserve and whose later laps are paid from the witness's package, filled with
 `Fair.fuels_add`; a blocked store with a witness of `progress i`, whose credit refills the
 reserve; the device's loop head with a reserve and a witness of `arm i`; the two ledger
-operations, an obligation made under a hart from its children, then discharged, which takes it
-out of the bill, or paid for by the ledger at the hart's next instruction, or made with the
-children in an invariant that stays open, and the same for the device; and the axioms of the
-base lemmas, the ledger's operations, the rules that ask fuel and the wait. -/
+operations, as model updates in front of a thread's weakest precondition: an obligation made
+under a hart from its children, then discharged, which takes it out of the bill, or paid for by
+the ledger at the hart's next instruction, or made with the children in an invariant that stays
+open, the same for the device, and an obligation made by the power thread under another thread's
+bill; and the axioms of the base lemmas, the ledger's operations, the rules that ask fuel and the
+wait. -/
 
 namespace LantanaTest.ToyMach
 
@@ -161,15 +163,15 @@ example {c : Idx → Nat} {K B : OblIds} {ℓ : Layer} {μ : Measure} {m : Prog}
         wpHartAt γs g h i c ((B.insert k).erase k) m) -∗
       wpHartAt γs g h i c B m := by
   iintro Hk K
-  iapply wpHartAt_obl_new (E := ⊤) ℓ μ
-  imodintro
-  iexists K
-  iframe Hk
-  iintro %k %_ Hk Hkk Ha - Hf
+  iapply wpHartAt_bill
+  iintro Hb
+  imod bill_obl_new ℓ μ $$ Hb Hk with ⟨%k, %_, Hb, Hk, Hkk, Ha, -, Hf⟩
   imod Obl.discharge_leaf ⊤ (.thread i) (K.insert k) k Std.ExtTreeSet.mem_insert_self $$
     Hk Hkk Ha with ⟨Hk, #Hd⟩
+  imod bill_erase_discharged $$ Hb Hd with Hb
   imodintro
-  iapply wpHartAt_erase_discharged $$ Hd
+  iexists _
+  iframe Hb
   iapply K $$ Hk Hf
 
 /-- An obligation made under a hart joins its bill with fuel at the rank of the program, so the
@@ -181,12 +183,12 @@ example {c : Idx → Nat} {K B : OblIds} {ℓ : Layer} {μ : Measure} {b : Nat} 
         wpHartAt γs g h i c (B.insert k) m) -∗
       wpHartAt γs g h i c B (.send b m) := by
   iintro Hk Hq K
-  iapply wpHartAt_obl_new (E := ⊤) ℓ μ
+  iapply wpHartAt_bill
+  iintro Hb
+  imod bill_obl_new ℓ μ $$ Hb Hk with ⟨%k, %_, Hb, Hk, -, -, -, Hf⟩
   imodintro
-  iexists K
-  iframe Hk
-  iintro %k %_ Hk - - - Hf
-  iapply mupd_intro
+  iexists _
+  iframe Hb
   iapply wpHartAt_send_acc
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
@@ -199,24 +201,24 @@ example {c : Idx → Nat} {K B : OblIds} {ℓ : Layer} {μ : Measure} {b : Nat} 
   iapply K $$ Hk Hf Hq
 
 /-- An obligation made under a hart whose children are in an invariant: the invariant stays open
-from the moment it supplies the children until the continuation, at the smaller mask, closes it
-with the children that include the new obligation. -/
+from the moment it supplies the children, around the model update at the smaller mask, until it
+is closed with the children that include the new obligation. -/
 example (N : Namespace) {c : Idx → Nat} {B : OblIds} {ℓ : Layer} {μ : Measure} {m : Prog} :
     inv N (∃ K, thKids i K) ⊢@{IProp GF}
       (∀ k, Wit.layer k ℓ -∗ Obl.fuel k ℓ μ -∗ wpHartAt γs g h i c (B.insert k) m) -∗
       wpHartAt γs g h i c B m := by
   have hN : (↑N : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
   iintro #HI K
-  iapply wpHartAt_obl_new (E := ⊤ \ ↑N) ℓ μ
+  iapply wpHartAt_bill
+  iintro Hb
   imod inv_acc_timeless hN $$ HI with ⟨⟨%K, Hk⟩, Hclose⟩
-  imodintro
-  iexists K
-  iframe Hk
-  iintro %k %_ Hk - - Hw Hf
+  imod bill_obl_new (E := ⊤ \ ↑N) ℓ μ $$ Hb Hk with ⟨%k, %_, Hb, Hk, -, -, Hw, Hf⟩
   imod Hclose $$ [Hk] with -
   · iexists _
     iexact Hk
-  iapply mupd_intro
+  imodintro
+  iexists _
+  iframe Hb
   iapply K $$ Hw Hf
 
 /-- An obligation made under the device joins its bill; discharged, it leaves it. -/
@@ -226,16 +228,30 @@ example {c : Idx → Nat} {K B : OblIds} {ℓ : Layer} {μ : Measure} {d : DevPr
         wpDevAt γs g i c ((B.insert k).erase k) d) -∗
       wpDevAt γs g i c B d := by
   iintro Hk K
-  iapply wpDevAt_obl_new (E := ⊤) ℓ μ
-  imodintro
-  iexists K
-  iframe Hk
-  iintro %k %_ Hk Hkk Ha - Hf
+  iapply wpDevAt_bill
+  iintro Hb
+  imod bill_obl_new ℓ μ $$ Hb Hk with ⟨%k, %_, Hb, Hk, Hkk, Ha, -, Hf⟩
   imod Obl.discharge_leaf ⊤ (.thread i) (K.insert k) k Std.ExtTreeSet.mem_insert_self $$
     Hk Hkk Ha with ⟨Hk, #Hd⟩
+  imod bill_erase_discharged $$ Hb Hd with Hb
   imodintro
-  iapply wpDevAt_erase_discharged $$ Hd
+  iexists _
+  iframe Hb
   iapply K $$ Hk Hf
+
+/-- The power thread makes an obligation under the bill of another thread `j`, from `j`'s half of
+the record of its bill and its children, in a model update in front of its own weakest
+precondition. -/
+example {j : ThreadId} {K B : OblIds} {ℓ : Layer} {μ : Measure} :
+    billIs j B ⊢@{IProp GF} thKids j K -∗
+      (∀ k, billIs j (B.insert k) -∗ thKids j (K.insert k) -∗ Obl.fuel k ℓ μ -∗ wpPower i) -∗
+      wpPower i := by
+  iintro Hb Hk K
+  unfold wpPower
+  iapply mupd_lwp
+  imod bill_obl_new ℓ μ $$ Hb Hk with ⟨%k, %_, Hb, Hk, -, -, -, Hf⟩
+  imodintro
+  iapply K $$ Hb Hk Hf
 
 end Bill
 
@@ -254,17 +270,23 @@ info: 'Lantana.ToyMach.wpDevAt_lift_gen' depends on axioms: [propext, Classical.
 #print axioms wpDevAt_lift_gen
 
 /--
-info: 'Lantana.ToyMach.wpHartAt_obl_new' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.ToyMach.bill_obl_new' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms wpHartAt_obl_new
+#print axioms bill_obl_new
 
 /--
-info: 'Lantana.ToyMach.wpHartAt_erase_discharged' depends on axioms:
+info: 'Lantana.ToyMach.bill_erase_discharged' depends on axioms:
   [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms wpHartAt_erase_discharged
+#print axioms bill_erase_discharged
+
+/--
+info: 'Lantana.ToyMach.wpHartAt_bill' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms wpHartAt_bill
 
 /--
 info: 'Lantana.ToyMach.wpHartAt_jump' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -280,8 +302,10 @@ info: 'Lantana.ToyMach.spin_wait_obl' depends on axioms: [propext, Classical.cho
 
 #print axioms wpHartAt_of_eraOver
 #print axioms wpDevAt_of_eraOver
-#print axioms wpDevAt_obl_new
-#print axioms wpDevAt_erase_discharged
+#print axioms wpDevAt_bill
+#print axioms ledger_lookup
+#print axioms ledgerEntry_insert
+#print axioms ledgerEntry_erase
 #print axioms wpHartAt_store_wit_acc
 #print axioms wpDevAt_top_wit_acc
 #print axioms wpDevAt_pop_acc

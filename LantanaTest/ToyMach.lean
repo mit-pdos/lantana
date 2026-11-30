@@ -10,6 +10,7 @@ public import LantanaTest.ToyMach.World
 public import LantanaTest.ToyMach.Safety
 public import LantanaTest.ToyMach.Fair
 public import LantanaTest.ToyMach.Bill
+public import LantanaTest.ToyMach.Halted
 
 /-! The toy machine's language: concrete steps, the shape of the pool, the crashed threads at a
 cut, and the moves of the declared assumptions (`Lang`); the rules for single instructions, the
@@ -17,4 +18,5 @@ secondary's and the device's loops, and the axioms of the base lemmas (`Rules`);
 properties and the closed world (`World`); the safety half of the toy's theorem and the axioms of
 its proofs (`Safety`); the rules at exact counts, those of the steps that attempt an assumption,
 and the secondary's wait on a fairness witness (`Fair`); the bills, the fuel that pays for them and
-the ledger's operations (`Bill`). -/
+the ledger's operations, as model updates (`Bill`); and the mirror of a halted hart, its record,
+its reading against the state interpretation and its guarantee (`Halted`). -/

@@ -210,6 +210,13 @@ theorem primStep_hart_inv (hs : primStep (Expr.hart gen h m, σ) es (e', σ', ef
   · exact ⟨rfl, rfl, ⟨m', rfl⟩, rfl, rfl⟩
   · exact ⟨rfl, rfl, ⟨m, rfl⟩, rfl, rfl⟩
 
+/-- A halted hart steps to itself. -/
+theorem primStep_hart_halt (hs : primStep (Expr.hart gen h .halt, σ) es (e', σ', efs)) :
+    e' = .hart gen h .halt := by
+  obtain ⟨-, -, ⟨-, m', μ', hst, rfl, -⟩ | ⟨-, rfl, -⟩⟩ := hs
+  · rw [(HartStep.halt_iff.1 hst).1]
+  · rfl
+
 /-- The device's step forks nothing and emits a byte only at a pop of a nonempty queue; it leaves
 a device of the same generation, and keeps the generation and the power bit. -/
 theorem primStep_dev_inv (hs : primStep (Expr.dev gen d, σ) es (e', σ', efs)) :

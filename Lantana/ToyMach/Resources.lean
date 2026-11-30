@@ -8,6 +8,7 @@ public import Lantana.ToyMach.Crash
 public import Lantana.ToyMach.Fairness
 public import Lantana.ProgramLogic.OblForestRules
 public import Lantana.BaseLogic.Invariants
+public import Lantana.Trace.GuaranteeRules
 public import Iris.Instances.Lib.GhostVar
 public import Iris.Instances.Lib.GhostMap
 public import Iris.BI.Lib.MonoList
@@ -31,18 +32,30 @@ certificate of era `g`, its names and its invariant.
 
 A thread's bill is recorded in a ghost map from thread ids to bills (`billsAuth`), each entry in
 halves (`billIs j B`): one in the ledger, one in the thread's weakest precondition, so that the
-thread knows what it owes.
+thread knows what it owes.  The ledger holds both halves of the power thread's record, so that a
+half at hand is not the power thread's (`ledger_lookup`).
+
+The halted harts are recorded in a monotone list of triples of a thread id, a generation and a
+hart id (`haltedAuth`); `hartHalted j g h`, persistent, says that the triple is in the list.  The
+state interpretation's mirror of the halted harts (`haltedMirror`) holds the list, every triple
+of which holds in the pool (`HaltedIn`).  A halted hart steps to itself and a dead hart does not
+move, so every step keeps the records (`HaltedIn.step`); a hart at `halt` adds its own
+(`haltedMirror_record`).  A record is read back against the state interpretation
+(`hartHalted_lookup`) and guarantees the state atom of the pool (`guar_hartHalted`).
 
 The state interpretation (`instStateInterp`): the pure facts, the mirrors (`stateMirrors`; those
 of the current era, with the bytes emitted since the last power event, only while the power is
-on, `curMirror`), and the ledger (`ledger`): the records of the bills; for each position of the
-pool, half of the record of its bill `B` and its entry at `B` (`ledgerEntry`: the bill
-`thCarriers j B`, and for a hart at the program `m` fuel of each obligation of `B` at the rank of
-`m`, `Obl.fuels B ⟪Prog.wellFounded_below, m⟫`); and the counts of the assumptions of the threads
-not yet forked, from which a fork takes the counts of the new threads, which also get new records
-at the empty bill (`ledger_append`).  A hart's step to a program below pays its bill from the
-entry, a large unit of each obligation pays any other step (`ledgerEntry_hart_step`).  The counts
-of a forked thread are held by its weakest precondition.
+on, `curMirror`), the ledger (`ledger`) and the mirror of the halted harts.  The ledger: the
+records of the bills; for each position of the pool, half of the record of its bill `B` and its
+entry at `B` (`ledgerEntry`: the bill `thCarriers j B`, for a hart at the program `m` fuel of
+each obligation of `B` at the rank of `m`, `Obl.fuels B ⟪Prog.wellFounded_below, m⟫`, and for the
+power thread the empty bill and the other half of its record); and the counts of the assumptions
+of the threads not yet forked, from which a fork takes the counts of the new threads, which also
+get new records at the empty bill (`ledger_append`).  A hart's step to a program below pays its
+bill from the entry, a large unit of each obligation pays any other step
+(`ledgerEntry_hart_step`).  An obligation joins the bill of an entry with a large unit of it,
+which refills a hart's entry at the rank of its program (`ledgerEntry_insert`), and leaves it
+(`ledgerEntry_erase`).  The counts of a forked thread are held by its weakest precondition.
 
 -/
 
@@ -163,9 +176,10 @@ class ToyGpreS (GF : BundledGFunctors) where
   [queueG : GhostVarG GF (List Nat)]
   genG : ElemG GF MonoNatRF
   [billsG : GhostMapG GF ThreadId BillRecord ThreadMap]
+  [haltedG : MonoListG GF (ThreadId × Nat × HartId)]
 
 attribute [reducible, instance] ToyGpreS.powerG ToyGpreS.eventsG ToyGpreS.erasG ToyGpreS.storesG
-  ToyGpreS.resvG ToyGpreS.queueG ToyGpreS.billsG
+  ToyGpreS.resvG ToyGpreS.queueG ToyGpreS.billsG ToyGpreS.haltedG
 
 /-- The toy's ghost state with its global names. -/
 class ToyGS (GF : BundledGFunctors) extends ToyGpreS GF where
@@ -179,6 +193,8 @@ class ToyGS (GF : BundledGFunctors) extends ToyGpreS GF where
   erasName : GName
   /-- The name of the records of the threads' bills. -/
   billsName : GName
+  /-- The name of the records of the halted harts. -/
+  haltedName : GName
 
 /-- The lower bound on the generation, as Iris-Lean's monotone counter at its name. -/
 @[reducible] instance ToyGS.monoNatG {GF : BundledGFunctors} [ToyGS GF] : MonoNatG GF :=
@@ -595,7 +611,113 @@ theorem billIs_alloc (M : ThreadMap BillRecord) (j : ThreadId) (B : OblIds)
   iframe Ha
   iapply (billIs_halves j B).1 $$ H
 
+/-- No thread holds a half of a record beside its whole. -/
+private theorem billIs_three (j : ThreadId) (B₁ B₂ : OblIds) :
+    billIs (GF := GF) j B₁ ⊢ billIs j B₁ -∗ billIs j B₂ -∗ False := by
+  iintro H₁ H₂ H₃
+  ihave H := (billIs_halves j B₁).2 $$ [H₁ H₂]
+  · iframe H₁ H₂
+  unfold billIs
+  ihave %h := ghost_map_elem_ne (ToyGS.billsName GF) j j _ _ _ $$ H H₃
+  exact absurd rfl h
+
 end Bills
+
+/-! ## The records of the halted harts -/
+
+section Halted
+
+variable {GF : BundledGFunctors} [ToyGS GF]
+
+/-- The records of the halted harts, authoritative: triples of a thread id, a generation and a
+hart id. -/
+def haltedAuth (l : List (ThreadId × Nat × HartId)) : IProp GF :=
+  MonoList.auth_own (ToyGS.haltedName GF) (.own 1) l
+
+/-- Thread `j` runs hart `h` of generation `g` and has halted (persistent). -/
+def hartHalted (j : ThreadId) (g : Nat) (h : HartId) : IProp GF :=
+  iprop(∃ n, MonoList.idx_own (ToyGS.haltedName GF) n (j, g, h))
+
+instance hartHalted_persistent (j : ThreadId) (g : Nat) (h : HartId) :
+    Persistent (hartHalted (GF := GF) j g h) := by
+  unfold hartHalted
+  infer_instance
+
+instance hartHalted_timeless (j : ThreadId) (g : Nat) (h : HartId) :
+    Timeless (hartHalted (GF := GF) j g h) := by
+  unfold hartHalted
+  infer_instance
+
+/-- Every record `(j, g, h)` holds in the pool: position `j` runs hart `h` of generation `g` at
+`halt`. -/
+def HaltedIn (tp : ThreadPool Expr) (l : List (ThreadId × Nat × HartId)) : Prop :=
+  ∀ j g h, (j, g, h) ∈ l → tp[j]? = some (Expr.hart g h .halt)
+
+/-- Every step keeps the records: a step of another thread leaves them, a halted hart steps to
+itself, and a fork appends to the pool. -/
+theorem HaltedIn.step {tp : ThreadPool Expr} {l : List (ThreadId × Nat × HartId)} {i : ThreadId}
+    {σ σ₂ : State} {es' : List Event} {e e₂ : Expr} {efs : List Expr} (hH : HaltedIn tp l)
+    (hi : tp[i]? = some e) (hs : primStep (e, σ) es' (e₂, σ₂, efs)) :
+    HaltedIn (tp.set i e₂ ++ efs) l := by
+  intro j g h hx
+  have hj := hH j g h hx
+  by_cases hji : j = i
+  · subst hji
+    rw [hi] at hj
+    cases hj
+    rw [primStep_hart_halt hs]
+    exact List.getElem?_set_append hi
+  · have hlt : j < tp.length := List.lt_length_of_getElem? hj
+    rw [List.getElem?_append_left (by simpa using hlt), List.getElem?_set_ne (Ne.symm hji)]
+    exact hj
+
+/-- The mirror of the halted harts in the pool: the records, each of which holds in the pool. -/
+def haltedMirror (tp : ThreadPool Expr) : IProp GF :=
+  iprop(∃ l, haltedAuth l ∗ ⌜HaltedIn tp l⌝)
+
+/-- Every step keeps the mirror of the halted harts. -/
+theorem haltedMirror_step {tp : ThreadPool Expr} {i : ThreadId} {σ σ₂ : State}
+    {es' : List Event} {e e₂ : Expr} {efs : List Expr} (hi : tp[i]? = some e)
+    (hs : primStep (e, σ) es' (e₂, σ₂, efs)) :
+    haltedMirror (GF := GF) tp ⊢ haltedMirror (tp.set i e₂ ++ efs) := by
+  unfold haltedMirror
+  iintro ⟨%l, Hl, %hl⟩
+  iexists l
+  iframe Hl
+  ipureintro
+  exact hl.step hi hs
+
+/-- A hart at `halt` at position `i` of the pool records that it has halted. -/
+theorem haltedMirror_record {tp : ThreadPool Expr} {i : ThreadId} {g : Nat} {h : HartId}
+    (hi : tp[i]? = some (Expr.hart g h .halt)) :
+    haltedMirror (GF := GF) tp ⊢ |==> (haltedMirror tp ∗ hartHalted i g h) := by
+  unfold haltedMirror haltedAuth hartHalted
+  iintro ⟨%l, Hl, %hl⟩
+  imod MonoList.auth_own_update_app _ [(i, g, h)] $$ Hl with ⟨Hl, Hlb⟩
+  ihave #Hn := MonoList.idx_own_get _ l.length (i, g, h) (by simp) $$ Hlb
+  imodintro
+  isplitl [Hl]
+  · iexists l ++ [(i, g, h)]
+    iframe Hl
+    ipureintro
+    intro j g' h' hx
+    rcases List.mem_append.1 hx with hx | hx
+    · exact hl j g' h' hx
+    · obtain ⟨rfl, rfl, rfl⟩ : j = i ∧ g' = g ∧ h' = h := by simpa using hx
+      exact hi
+  · iexists l.length
+    iexact Hn
+
+/-- A record of a halted hart holds in the pool. -/
+theorem haltedMirror_lookup {tp : ThreadPool Expr} {j : ThreadId} {g : Nat} {h : HartId} :
+    haltedMirror (GF := GF) tp ⊢ hartHalted j g h -∗ ⌜tp[j]? = some (Expr.hart g h .halt)⌝ := by
+  unfold haltedMirror haltedAuth hartHalted
+  iintro ⟨%l, Hl, %hl⟩ ⟨%n, Hn⟩
+  ihave %hn := MonoList.auth_idx_lookup _ _ _ _ _ $$ Hl Hn
+  ipureintro
+  exact hl j g h (List.mem_of_getElem? hn)
+
+end Halted
 
 /-! ## The era's invariant, the ledger and the state interpretation -/
 
@@ -607,19 +729,19 @@ def eraN : Namespace := toyN.@"era"
 
 section LedgerEntry
 
-variable {GF : BundledGFunctors} [ModelGS Idx GF]
+variable {GF : BundledGFunctors} [ModelGS Idx GF] [ToyGS GF]
 
 /-- The entry of thread `j`, running `e`, in the ledger, at the bill `B`: the bill, and for a hart
 at the program `m`, fuel of each obligation of the bill at the rank of `m`.  The power thread's
-bill is empty. -/
+bill is empty, and its entry holds the other half of its record, so that no thread holds one. -/
 def ledgerEntry (j : ThreadId) (e : Expr) (B : OblIds) : IProp GF :=
   match e with
-  | .power => thCarriers j ∅
+  | .power => iprop(thCarriers j ∅ ∗ billIs j B)
   | .hart _ _ m => iprop(thCarriers j B ∗ Obl.fuels B ⟪Prog.wellFounded_below, m⟫)
   | .dev _ _ => thCarriers j B
 
 theorem ledgerEntry_power (j : ThreadId) (B : OblIds) :
-    ledgerEntry (GF := GF) j .power B = thCarriers j ∅ := rfl
+    ledgerEntry (GF := GF) j .power B = iprop(thCarriers j ∅ ∗ billIs j B) := rfl
 
 theorem ledgerEntry_hart (j : ThreadId) (g : Nat) (h : HartId) (m : Prog) (B : OblIds) :
     ledgerEntry (GF := GF) j (.hart g h m) B =
@@ -628,17 +750,63 @@ theorem ledgerEntry_hart (j : ThreadId) (g : Nat) (h : HartId) (m : Prog) (B : O
 theorem ledgerEntry_dev (j : ThreadId) (g : Nat) (d : DevProg) (B : OblIds) :
     ledgerEntry (GF := GF) j (.dev g d) B = thCarriers j B := rfl
 
-/-- An entry at the empty bill is the empty bill. -/
-theorem ledgerEntry_empty (j : ThreadId) (e : Expr) :
+/-- An entry other than the power thread's at the empty bill is the empty bill. -/
+theorem ledgerEntry_empty (j : ThreadId) (e : Expr) (he : e ≠ .power) :
     thCarriers j ∅ ⊢@{IProp GF} ledgerEntry j e ∅ := by
   cases e with
-  | power => rw [ledgerEntry_power]
+  | power => exact absurd rfl he
   | dev g d => rw [ledgerEntry_dev]
   | hart g h m =>
     rw [ledgerEntry_hart]
     iintro H
     iframe H
     iapply Obl.fuels_empty
+
+/-- The bill of a thread other than the power thread comes out of its entry; it goes back with a
+new obligation `k` and a large unit of `k`, which gives a hart the fuel of `k` at the rank of its
+program. -/
+theorem ledgerEntry_insert {j : ThreadId} {e : Expr} {B : OblIds} (he : e ≠ .power) :
+    ledgerEntry (GF := GF) j e B ⊢ thCarriers j B ∗
+      ∀ k ℓ, thCarriers j (B.insert k) -∗ Obl.fuel k ℓ ℵ ==∗ ledgerEntry j e (B.insert k) := by
+  cases e with
+  | power => exact absurd rfl he
+  | hart g h m =>
+    simp only [ledgerEntry_hart]
+    iintro ⟨HB, HF⟩
+    iframe HB
+    iintro %k %ℓ HB Hf
+    imod Obl.fuel_large k ℓ Prog.wellFounded_below m $$ Hf with ⟨Hf, -⟩
+    imodintro
+    iframe HB
+    iapply Obl.fuels_insert B k ℓ $$ Hf HF
+  | dev g d =>
+    simp only [ledgerEntry_dev]
+    iintro HB
+    iframe HB
+    iintro %k %ℓ HB -
+    imodintro
+    iexact HB
+
+/-- The bill of a thread other than the power thread comes out of its entry, and goes back without
+the obligation `k`. -/
+theorem ledgerEntry_erase {j : ThreadId} {e : Expr} {B : OblIds} (he : e ≠ .power) (k : OblId) :
+    ledgerEntry (GF := GF) j e B ⊢ thCarriers j B ∗
+      (thCarriers j (B.erase k) -∗ ledgerEntry j e (B.erase k)) := by
+  cases e with
+  | power => exact absurd rfl he
+  | hart g h m =>
+    simp only [ledgerEntry_hart]
+    iintro ⟨HB, HF⟩
+    iframe HB
+    iintro HB
+    iframe HB
+    iapply Obl.fuels_erase $$ HF
+  | dev g d =>
+    simp only [ledgerEntry_dev]
+    iintro HB
+    iframe HB
+    iintro HB
+    iexact HB
 
 /-- A hart's step from `m` to a program `m'` below it, or the large unit of each obligation of the
 bill, pays one unit of each obligation and leaves the entry at `m'`. -/
@@ -679,6 +847,35 @@ def ledger (tp : ThreadPool Expr) : IProp GF :=
 /-! ### The ledger -/
 
 open Iris.Std in
+/-- A thread whose half of the record of its bill is at hand runs in the pool, and is not the power
+thread. -/
+theorem ledger_lookup {tp : ThreadPool Expr} {j : ThreadId} {B : OblIds} :
+    ledger (GF := GF) tp ⊢ billIs j B -∗ ⌜∃ e, tp[j]? = some e ∧ e ≠ .power⌝ := by
+  unfold ledger billsAuth
+  iintro ⟨⟨%M, Ha, %hM⟩, Hl, -⟩ Hb
+  ihave %hj := ghost_map_lookup $$ Ha [Hb]
+  · unfold billIs
+    iexact Hb
+  have hlt : j < tp.length := by
+    refine Nat.lt_of_not_le fun hle => ?_
+    rw [hM j hle] at hj
+    simp at hj
+  obtain ⟨e, he⟩ : ∃ e, tp[j]? = some e := ⟨_, List.getElem?_eq_getElem hlt⟩
+  icases (BigSepL.bigSepL_lookup_acc he).mp $$ Hl with ⟨⟨%B₀, Hb₀, He⟩, -⟩
+  cases e with
+  | power =>
+    rw [ledgerEntry_power]
+    icases He with ⟨-, Hb₁⟩
+    iexfalso
+    iapply billIs_three j B₀ B $$ Hb₀ Hb₁ Hb
+  | hart g h m =>
+    ipureintro
+    exact ⟨_, he, nofun⟩
+  | dev g d =>
+    ipureintro
+    exact ⟨_, he, nofun⟩
+
+open Iris.Std in
 /-- With the thread's half of the record of its bill `B`, the entry of a thread of the pool at `B`
 comes out of the ledger; it goes back after a step of the thread that forks nothing, at any bill,
 and the thread gets the half of the record at that bill. -/
@@ -717,21 +914,21 @@ theorem ledger_acc_power {tp : ThreadPool Expr} {i : ThreadId} (hi : tp[i]? = so
   iintro ⟨HM, Hl, Hc⟩
   icases (BigSepL.bigSepL_lookup_acc hi).mp $$ Hl with ⟨⟨%B₀, Hb₀, He⟩, Hl⟩
   rw [ledgerEntry_power]
+  icases He with ⟨He, Hb₁⟩
   iframe He
   iintro He
   rw [List.length_set]
   iframe HM Hc
   iapply Hl
   iexists B₀
-  iframe Hb₀
   rw [ledgerEntry_power]
-  iexact He
+  iframe Hb₀ He Hb₁
 
 open Iris.Std in
 /-- A forked thread's empty bill makes its entry, with a new record of its bill at the empty bill,
-and its counts, at zero, come out of the counts of the threads not yet forked; the thread gets the
-other half of the record. -/
-theorem ledger_snoc (tp : ThreadPool Expr) (e : Expr) :
+and its counts, at zero, come out of the counts of the threads not yet forked; the thread, not the
+power thread, gets the other half of the record. -/
+theorem ledger_snoc (tp : ThreadPool Expr) (e : Expr) (he : e ≠ .power) :
     ledger (GF := GF) tp ∗ thCarriers tp.length ∅ ⊢ |==>
       (ledger (tp ++ [e]) ∗ Fair.countsOn (fun f : Idx => f.owner = tp.length) (fun _ => 0) ∗
         billIs tp.length ∅) := by
@@ -753,12 +950,13 @@ theorem ledger_snoc (tp : ThreadPool Expr) (e : Expr) :
   iframe Hl
   iexists ∅
   iframe Hb
-  iapply ledgerEntry_empty $$ HG
+  iapply ledgerEntry_empty _ _ he $$ HG
 
 /-- The forked threads' empty bills make their entries, with new records of their bills at the
 empty bill, and their counts, at zero, come out of the counts of the threads not yet forked; each
-forked thread gets its counts and the other half of its record. -/
-theorem ledger_append (tp efs : ThreadPool Expr) :
+forked thread, none of them the power thread, gets its counts and the other half of its
+record. -/
+theorem ledger_append (tp efs : ThreadPool Expr) (he : ∀ e ∈ efs, e ≠ .power) :
     ledger (GF := GF) tp ∗ ([∗list] j ∈ List.range efs.length, thCarriers (tp.length + j) ∅) ⊢
       |==> (ledger (tp ++ efs) ∗ [∗list] j ∈ List.range efs.length,
         Fair.countsOn (fun f : Idx => f.owner = tp.length + j) (fun _ => 0) ∗
@@ -776,11 +974,11 @@ theorem ledger_append (tp efs : ThreadPool Expr) :
       show tp ++ e :: efs = (tp ++ [e]) ++ efs by simp]
     iintro ⟨Hl, Hs⟩
     icases BigSepL.bigSepL_cons.mp $$ Hs with ⟨HG, Hs⟩
-    imod ledger_snoc tp e $$ [Hl HG] with ⟨Hl, Hc₀, Hb₀⟩
+    imod ledger_snoc tp e (he e List.mem_cons_self) $$ [Hl HG] with ⟨Hl, Hc₀, Hb₀⟩
     · iframe Hl
       rw [Nat.add_zero]
       iexact HG
-    imod ih $$ [Hl Hs] with ⟨Hl, Hcs⟩
+    imod ih _ (fun e' he' => he e' (List.mem_cons_of_mem e he')) $$ [Hl Hs] with ⟨Hl, Hcs⟩
     · iframe Hl
       rw [List.length_append, List.length_singleton]
       iapply BigSepL.bigSepL_mono_of_forall _ $$ [Hs]
@@ -822,9 +1020,10 @@ instance isEra_persistent (g : Nat) (γs : EraNames) : Persistent (isEra (GF := 
   unfold isEra eraInv
   infer_instance
 
-/-- The state interpretation: the pure facts, the mirrors and the ledger. -/
+/-- The state interpretation: the pure facts, the mirrors, the ledger and the mirror of the halted
+harts. -/
 instance instStateInterp : StateInterp Expr State Event GF :=
-  ⟨fun σ es tp => iprop(⌜StateOk σ es tp⌝ ∗ stateMirrors σ es ∗ ledger tp)⟩
+  ⟨fun σ es tp => iprop(⌜StateOk σ es tp⌝ ∗ stateMirrors σ es ∗ ledger tp ∗ haltedMirror tp)⟩
 
 /-- The program logic of the toy: forked threads have the postcondition `True`. -/
 instance instLantanaGS [TemporalGS Expr State Event GF] : LantanaGS Expr State Event Val GF where
@@ -834,8 +1033,27 @@ instance instLantanaGS [TemporalGS Expr State Event GF] : LantanaGS Expr State E
 
 theorem stateInterp_eq [TemporalGS Expr State Event GF] (σ : State) (es : List Event)
     (tp : ThreadPool Expr) :
-    stateInterp (GF := GF) σ es tp = iprop(⌜StateOk σ es tp⌝ ∗ stateMirrors σ es ∗ ledger tp) :=
+    stateInterp (GF := GF) σ es tp =
+      iprop(⌜StateOk σ es tp⌝ ∗ stateMirrors σ es ∗ ledger tp ∗ haltedMirror tp) :=
   rfl
+
+/-- A record of a halted hart holds in the pool of the state interpretation. -/
+theorem hartHalted_lookup [TemporalGS Expr State Event GF] {σ : State} {es : List Event}
+    {tp : ThreadPool Expr} {j : ThreadId} {g : Nat} {h : HartId} :
+    stateInterp (GF := GF) σ es tp ⊢ hartHalted j g h -∗
+      ⌜tp[j]? = some (Expr.hart g h .halt)⌝ := by
+  rw [stateInterp_eq]
+  iintro ⟨-, -, -, Hh⟩ #Hj
+  iapply haltedMirror_lookup $$ Hh Hj
+
+open scoped Lantana.TrSpec in
+/-- A record of a halted hart guarantees that the pool runs it at `halt`. -/
+theorem guar_hartHalted [TemporalGS Expr State Event GF] {j : ThreadId} {g : Nat} {h : HartId} :
+    ⊢@{IProp GF} hartHalted j g h ⊨ₜ
+      TrSpec.state fun _ tp => tp[j]? = some (Expr.hart g h .halt) :=
+  guar_state _ _ fun _ _ _ => by
+    iintro ⟨Hs, #Hj⟩
+    iapply hartHalted_lookup $$ Hs Hj
 
 end Interp
 
