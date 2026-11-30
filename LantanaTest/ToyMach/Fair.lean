@@ -37,7 +37,7 @@ variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId}
 empty. -/
 example {c : Idx → Nat} {kw : FairWitId} :
     storesSnap γs [0] ⊢@{IProp GF} Fair.wit kw (.visible i 0) (c (.visible i 0)) -∗
-      wpHartAt γs g h i c (.load fun _ => .halt) := by
+      wpHartAt γs g h i c ∅ (.load fun _ => .halt) := by
   iintro #Hsn #Hw
   iapply wpHartAt_load_wit_acc rfl (by decide : 0 < [0].length) $$ Hsn Hw
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
@@ -56,19 +56,20 @@ spends the witness's credit on its package and retries, by induction on the budg
 example {kw : FairWitId} {e : Nat} (α : Fuel) :
     ∀ (c : Idx → Nat) (l : List Nat), c (.progress i) = e →
       storesHalf γs l ⊢@{IProp GF} Fair.wit kw (.progress i) e -∗ Fair.fuels kw α ∅ -∗
-        wpHartAt γs g .primary i c (.store 1 .halt) := by
+        wpHartAt γs g .primary i c ∅ (.store 1 .halt) := by
   induction α using WellFounded.induction Ordinals.Ordinal.lt_wf with
   | h α IH =>
     intro c l he
     iintro Hl #Hw Hfu
-    iapply wpHartAt_store_wit_acc he $$ Hw
+    iapply wpHartAt_store_wit_acc he $$ Hw []
+    · iapply Obl.fuels_empty
     iapply fupd_mask_intro Std.LawfulSet.empty_subset
     iintro Hclose
     inext
     iexists l
     iframe Hl
     isplit
-    · iintro - -
+    · iintro - - -
       imod Hclose
       imodintro
       iapply wpHartAt_of_wpHart
@@ -84,12 +85,13 @@ its package, and the device reaches its pop arm, by induction on the budget. -/
 example {kw : FairWitId} {e : Nat} (α : Fuel) :
     ∀ c : Idx → Nat, c (.arm i) = e →
       wpDev γs g .pop ⊢@{IProp GF} Fair.wit kw (.arm i) e -∗ Fair.fuels kw α ∅ -∗
-        wpDevAt γs g i c .top := by
+        wpDevAt γs g i c ∅ .top := by
   induction α using WellFounded.induction Ordinals.Ordinal.lt_wf with
   | h α IH =>
     intro c he
     iintro Hd #Hw Hfu
-    iapply wpDevAt_top_wit_acc he $$ Hw
+    iapply wpDevAt_top_wit_acc he $$ Hw []
+    · iapply Obl.fuels_empty
     iapply fupd_mask_intro Std.LawfulSet.empty_subset
     iintro Hclose
     inext
@@ -109,10 +111,11 @@ at `[0, 1]` and the reservation in the era's formula: it jumps into its loop and
 flag on a witness allocated at its count. -/
 example (N : Namespace) :
     inv N (storesHalf γs [0, 1]) ⊢@{IProp GF} resvAlways g γs -∗
-      wpHartAt γs g .secondary i (fun _ => 0) secondaryProg := by
+      wpHartAt γs g .secondary i (fun _ => 0) ∅ secondaryProg := by
   iintro #Hst #Hres
   unfold secondaryProg
-  iapply wpHartAt_jump
+  iapply wpHartAt_jump $$ []
+  · iapply Obl.fuels_empty
   inext
   iintro -
   iapply spin_wait_alloc N $$ Hst Hres

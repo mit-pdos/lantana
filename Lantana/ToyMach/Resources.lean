@@ -9,6 +9,7 @@ public import Lantana.ToyMach.Fairness
 public import Lantana.ProgramLogic.OblForestRules
 public import Lantana.BaseLogic.Invariants
 public import Iris.Instances.Lib.GhostVar
+public import Iris.Instances.Lib.GhostMap
 public import Iris.BI.Lib.MonoList
 public import Iris.BI.Lib.MonoNat
 
@@ -28,12 +29,20 @@ halves).  The nodes of an era's threads sit in one
 invariant per era (`eraInv`), with the fact that the era is over once it is; `isEra g γs` is the
 certificate of era `g`, its names and its invariant.
 
+A thread's bill is recorded in a ghost map from thread ids to bills (`billsAuth`), each entry in
+halves (`billIs j B`): one in the ledger, one in the thread's weakest precondition, so that the
+thread knows what it owes.
+
 The state interpretation (`instStateInterp`): the pure facts, the mirrors (`stateMirrors`; those
 of the current era, with the bytes emitted since the last power event, only while the power is
-on, `curMirror`), and the ledger (`ledger`): for each
-position of the pool, an empty bill (`ledgerEntry`), and the counts of the assumptions of the
-threads not yet forked, from which a fork takes the counts of the new threads
-(`ledger_append`).  The counts of a forked thread are held by its weakest precondition.
+on, `curMirror`), and the ledger (`ledger`): the records of the bills; for each position of the
+pool, half of the record of its bill `B` and its entry at `B` (`ledgerEntry`: the bill
+`thCarriers j B`, and for a hart at the program `m` fuel of each obligation of `B` at the rank of
+`m`, `Obl.fuels B ⟪Prog.wellFounded_below, m⟫`); and the counts of the assumptions of the threads
+not yet forked, from which a fork takes the counts of the new threads, which also get new records
+at the empty bill (`ledger_append`).  A hart's step to a program below pays its bill from the
+entry, a large unit of each obligation pays any other step (`ledgerEntry_hart_step`).  The counts
+of a forked thread are held by its weakest precondition.
 
 -/
 
@@ -42,6 +51,7 @@ threads not yet forked, from which a fork takes the counts of the new threads
 namespace Lantana.ToyMach
 
 open Iris Iris.BI Iris.ProofMode
+open scoped Lantana.Measure
 open Iris.ProgramLogic (toVal Language PrimStep)
 open Iris.ProgramLogic.PrimStep (primStep)
 
@@ -138,6 +148,11 @@ structure EraNames where
   queue : GName
   out : GName
 
+/-- A thread's bill as the toy's ghost state records it. -/
+structure BillRecord where
+  /-- The obligations of the bill. -/
+  ids : OblIds
+
 /-- The cameras of the toy's ghost state. -/
 class ToyGpreS (GF : BundledGFunctors) where
   [powerG : GhostVarG GF (Nat × Bool)]
@@ -147,9 +162,10 @@ class ToyGpreS (GF : BundledGFunctors) where
   [resvG : GhostVarG GF (Option HartId)]
   [queueG : GhostVarG GF (List Nat)]
   genG : ElemG GF MonoNatRF
+  [billsG : GhostMapG GF ThreadId BillRecord ThreadMap]
 
 attribute [reducible, instance] ToyGpreS.powerG ToyGpreS.eventsG ToyGpreS.erasG ToyGpreS.storesG
-  ToyGpreS.resvG ToyGpreS.queueG
+  ToyGpreS.resvG ToyGpreS.queueG ToyGpreS.billsG
 
 /-- The toy's ghost state with its global names. -/
 class ToyGS (GF : BundledGFunctors) extends ToyGpreS GF where
@@ -161,6 +177,8 @@ class ToyGS (GF : BundledGFunctors) extends ToyGpreS GF where
   eventsName : GName
   /-- The name of the map from generations to the names of their eras. -/
   erasName : GName
+  /-- The name of the records of the threads' bills. -/
+  billsName : GName
 
 /-- The lower bound on the generation, as Iris-Lean's monotone counter at its name. -/
 @[reducible] instance ToyGS.monoNatG {GF : BundledGFunctors} [ToyGS GF] : MonoNatG GF :=
@@ -514,6 +532,115 @@ theorem stateMirrors_eraOver_of_lt {g : Nat} (hg : g < σ.gen) :
 
 end Mirrors
 
+/-! ## The records of the bills -/
+
+section Bills
+
+variable {GF : BundledGFunctors} [ToyGS GF]
+
+/-- Half of the record of thread `j`'s bill: its obligations are `B`.  The ledger holds one half
+and the thread's weakest precondition the other. -/
+def billIs (j : ThreadId) (B : OblIds) : IProp GF :=
+  ghost_map_elem (ToyGS.billsName GF) (.own (1 : Qp).half) j (⟨B⟩ : BillRecord)
+
+/-- The records of the threads' bills, authoritative. -/
+def billsAuth (M : ThreadMap BillRecord) : IProp GF :=
+  ghost_map_auth (ToyGS.billsName GF) (.own 1) M
+
+/-- The whole record of a thread's bill is two halves. -/
+private theorem billIs_halves (j : ThreadId) (B : OblIds) :
+    ghost_map_elem (ToyGS.billsName GF) (.own 1) j (⟨B⟩ : BillRecord) ⊣⊢@{IProp GF}
+      billIs j B ∗ billIs j B := by
+  unfold billIs
+  have h := Fractional.fractional (PROP := IProp GF)
+    (Φ := fun q : Qp => ghost_map_elem (ToyGS.billsName GF) (.own q) j (⟨B⟩ : BillRecord))
+    (1 : Qp).half (1 : Qp).half
+  rw [Qp.half_add_half] at h
+  exact h
+
+theorem billIs_agree (j : ThreadId) (B₁ B₂ : OblIds) :
+    billIs (GF := GF) j B₁ ⊢ billIs j B₂ -∗ ⌜B₁ = B₂⌝ := by
+  unfold billIs
+  iintro H₁ H₂
+  ihave %h := ghost_map_elem_agree (ToyGS.billsName GF) j _ _ (⟨B₁⟩ : BillRecord) ⟨B₂⟩ $$
+    [H₁ H₂]
+  · iframe H₁ H₂
+  ipureintro
+  exact congrArg BillRecord.ids h
+
+/-- The two halves of a thread's record, with the authority, update together. -/
+theorem billIs_update (M : ThreadMap BillRecord) (j : ThreadId) (B₁ B₂ B : OblIds) :
+    billsAuth (GF := GF) M ⊢ billIs j B₁ -∗ billIs j B₂ ==∗
+      billsAuth (Iris.Std.PartialMap.insert M j ⟨B⟩) ∗ billIs j B ∗ billIs j B := by
+  iintro Ha H₁ H₂
+  ihave %h := billIs_agree _ _ _ $$ H₁ H₂
+  subst h
+  ihave H := (billIs_halves j B₁).2 $$ [H₁ H₂]
+  · iframe H₁ H₂
+  unfold billsAuth
+  imod ghost_map_update (⟨B⟩ : BillRecord) $$ Ha H with ⟨Ha, H⟩
+  imodintro
+  iframe Ha
+  iapply (billIs_halves j B).1 $$ H
+
+/-- A new record, in halves, for a thread that has none. -/
+theorem billIs_alloc (M : ThreadMap BillRecord) (j : ThreadId) (B : OblIds)
+    (h : Iris.Std.PartialMap.get? M j = none) :
+    billsAuth (GF := GF) M ⊢ |==>
+      (billsAuth (Iris.Std.PartialMap.insert M j ⟨B⟩) ∗ billIs j B ∗ billIs j B) := by
+  iintro Ha
+  unfold billsAuth
+  imod ghost_map_insert j (⟨B⟩ : BillRecord) h $$ Ha with ⟨Ha, H⟩
+  imodintro
+  iframe Ha
+  iapply (billIs_halves j B).1 $$ H
+
+end Bills
+
+/-! ## Fuels of a bill at the rank of a program
+
+Not in Lantana: the forms over `Obl.fuels` of `Obl.fuel_embed_set` and `Obl.fuel_large_set`, at
+any layer of each obligation.  Their place is `ProgramLogic/OblForestRules.lean`, beside
+`Obl.fuels_add_gen`. -/
+
+section Fuels
+
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
+
+/-- A step down the embedded order pays one unit of each obligation. -/
+theorem _root_.Lantana.Obl.fuels_embed (K : OblIds) {A : Type} {r : A → A → Prop}
+    (hwf : WellFounded r) {a₁ a₂ : A} (h : r a₁ a₂) :
+    Obl.fuels (GF := GF) K ⟪hwf, a₂⟫ ⊢ |==> (Obl.fuels K ⟪hwf, a₁⟫ ∗ Obl.fuels K 1) := by
+  unfold Obl.fuels
+  refine (BigSepS.bigSepS_mono_of_forall fun k => ?_).trans
+    ((BigSepS.bigSepS_bupd _ _).trans (BIUpdate.mono BigSepS.bigSepS_sep.1))
+  iintro ⟨%ℓ, H⟩
+  imod Obl.fuel_embed k ℓ hwf h $$ H with ⟨H, H₁⟩
+  imodintro
+  isplitl [H]
+  · iexists ℓ
+    iexact H
+  · iexists ℓ
+    iexact H₁
+
+/-- A large unit of each obligation gives the rank of any `a` and one unit. -/
+theorem _root_.Lantana.Obl.fuels_large (K : OblIds) {A : Type} {r : A → A → Prop}
+    (hwf : WellFounded r) (a : A) :
+    Obl.fuels (GF := GF) K ℵ ⊢ |==> (Obl.fuels K ⟪hwf, a⟫ ∗ Obl.fuels K 1) := by
+  unfold Obl.fuels
+  refine (BigSepS.bigSepS_mono_of_forall fun k => ?_).trans
+    ((BigSepS.bigSepS_bupd _ _).trans (BIUpdate.mono BigSepS.bigSepS_sep.1))
+  iintro ⟨%ℓ, H⟩
+  imod Obl.fuel_large k ℓ hwf a $$ H with ⟨H, H₁⟩
+  imodintro
+  isplitl [H]
+  · iexists ℓ
+    iexact H
+  · iexists ℓ
+    iexact H₁
+
+end Fuels
+
 /-! ## The era's invariant, the ledger and the state interpretation -/
 
 /-- The namespace of the toy. -/
@@ -522,59 +649,169 @@ def toyN : Namespace := nroot.@"toymach"
 /-- The namespace of the eras' invariants: era `g`'s is `eraN.@g`. -/
 def eraN : Namespace := toyN.@"era"
 
-section Ledger
+section LedgerEntry
 
 variable {GF : BundledGFunctors} [ModelGS Idx GF]
 
-/-- The entry of thread `j` in the ledger: its bill, empty. -/
-def ledgerEntry (j : ThreadId) : IProp GF := thCarriers j ∅
+/-- The entry of thread `j`, running `e`, in the ledger, at the bill `B`: the bill, and for a hart
+at the program `m`, fuel of each obligation of the bill at the rank of `m`.  The power thread's
+bill is empty. -/
+def ledgerEntry (j : ThreadId) (e : Expr) (B : OblIds) : IProp GF :=
+  match e with
+  | .power => thCarriers j ∅
+  | .hart _ _ m => iprop(thCarriers j B ∗ Obl.fuels B ⟪Prog.wellFounded_below, m⟫)
+  | .dev _ _ => thCarriers j B
 
-/-- The ledger of a pool: the entry of every thread, and the counts of the threads not yet
-forked. -/
+theorem ledgerEntry_power (j : ThreadId) (B : OblIds) :
+    ledgerEntry (GF := GF) j .power B = thCarriers j ∅ := rfl
+
+theorem ledgerEntry_hart (j : ThreadId) (g : Nat) (h : HartId) (m : Prog) (B : OblIds) :
+    ledgerEntry (GF := GF) j (.hart g h m) B =
+      iprop(thCarriers j B ∗ Obl.fuels B ⟪Prog.wellFounded_below, m⟫) := rfl
+
+theorem ledgerEntry_dev (j : ThreadId) (g : Nat) (d : DevProg) (B : OblIds) :
+    ledgerEntry (GF := GF) j (.dev g d) B = thCarriers j B := rfl
+
+/-- An entry at the empty bill is the empty bill. -/
+theorem ledgerEntry_empty (j : ThreadId) (e : Expr) :
+    thCarriers j ∅ ⊢@{IProp GF} ledgerEntry j e ∅ := by
+  cases e with
+  | power => rw [ledgerEntry_power]
+  | dev g d => rw [ledgerEntry_dev]
+  | hart g h m =>
+    rw [ledgerEntry_hart]
+    iintro H
+    iframe H
+    iapply Obl.fuels_empty
+
+/-- A hart's step from `m` to a program `m'` below it, or the large unit of each obligation of the
+bill, pays one unit of each obligation and leaves the entry at `m'`. -/
+theorem ledgerEntry_hart_step {j : ThreadId} {g : Nat} {h : HartId} {m m' : Prog}
+    {B : OblIds} :
+    ledgerEntry (GF := GF) j (.hart g h m) B ⊢ (⌜Prog.Below m' m⌝ ∨ Obl.fuels B ℵ) ==∗
+      thCarriers j B ∗ Obl.fuels B 1 ∗ (thCarriers j B -∗ ledgerEntry j (.hart g h m') B) := by
+  rw [ledgerEntry_hart, ledgerEntry_hart]
+  iintro ⟨HB, HF⟩ Hp
+  icases Hp with (%hb | Hl)
+  · imod Obl.fuels_embed B Prog.wellFounded_below hb $$ HF with ⟨HF, H₁⟩
+    imodintro
+    iframe HB H₁
+    iintro HB
+    iframe HB HF
+  · imod Obl.fuels_large B Prog.wellFounded_below m' $$ Hl with ⟨HF', H₁⟩
+    imodintro
+    iframe HB H₁
+    iintro HB
+    iframe HB HF'
+
+end LedgerEntry
+
+section Ledger
+
+variable {GF : BundledGFunctors} [ModelGS Idx GF] [ToyGS GF]
+
+open Iris.Std in
+/-- The ledger of a pool: the records of the bills, none yet for the threads not yet forked; for
+every thread, half of the record of its bill and its entry at that bill; and the counts of the
+threads not yet forked. -/
 def ledger (tp : ThreadPool Expr) : IProp GF :=
-  iprop(([∗list] j ↦ _e ∈ tp, ledgerEntry j) ∗
+  iprop((∃ M : ThreadMap BillRecord, billsAuth M ∗
+      ⌜∀ j, tp.length ≤ j → PartialMap.get? M j = none⌝) ∗
+    ([∗list] j ↦ e ∈ tp, ∃ B, billIs j B ∗ ledgerEntry j e B) ∗
     Fair.countsOn (fun f : Idx => tp.length ≤ f.owner) fun _ => 0)
 
 /-! ### The ledger -/
 
-/-- The entry of a thread of the pool comes out of the ledger, and goes back after a step of the
-thread that forks nothing. -/
-theorem ledger_acc {tp : ThreadPool Expr} {i : ThreadId} {e : Expr} (hi : tp[i]? = some e) :
-    ledger (GF := GF) tp ⊢ ledgerEntry i ∗ ∀ e', ledgerEntry i -∗ ledger (tp.set i e') := by
+open Iris.Std in
+/-- With the thread's half of the record of its bill `B`, the entry of a thread of the pool at `B`
+comes out of the ledger; it goes back after a step of the thread that forks nothing, at any bill,
+and the thread gets the half of the record at that bill. -/
+theorem ledger_acc {tp : ThreadPool Expr} {i : ThreadId} {e : Expr} {B : OblIds}
+    (hi : tp[i]? = some e) :
+    ledger (GF := GF) tp ⊢ billIs i B -∗ ledgerEntry i e B ∗
+      ∀ e' B', ledgerEntry i e' B' ==∗ ledger (tp.set i e') ∗ billIs i B' := by
+  have hlt : i < tp.length := (List.getElem?_eq_some_iff.1 hi).1
   unfold ledger
-  iintro ⟨Hl, Hc⟩
-  icases (BigSepL.bigSepL_lookup_acc hi).mp $$ Hl with ⟨He, Hl⟩
+  iintro ⟨⟨%M, Ha, %hM⟩, Hl, Hc⟩ Hb
+  icases (BigSepL.bigSepL_lookup_acc hi).mp $$ Hl with ⟨⟨%B₀, Hb₀, He⟩, Hl⟩
+  ihave %h := billIs_agree _ _ _ $$ Hb Hb₀
+  subst h
   iframe He
-  iintro %e' He
+  iintro %e' %B' He
+  imod billIs_update _ _ _ _ B' $$ Ha Hb Hb₀ with ⟨Ha, Hb, Hb₀⟩
+  imodintro
+  iframe Hb
   rw [List.length_set]
   iframe Hc
-  iapply Hl $$ He
+  isplitl [Ha]
+  · iexists _
+    iframe Ha
+    ipureintro
+    intro j hj
+    rw [get?_insert_ne (Nat.ne_of_lt (Nat.lt_of_lt_of_le hlt hj))]
+    exact hM j hj
+  · iapply Hl
+    iexists B'
+    iframe Hb₀ He
 
-/-- A forked thread's empty bill makes its entry, and its counts, at zero, come out of the
-counts of the threads not yet forked. -/
-theorem ledger_snoc (tp : ThreadPool Expr) (e : Expr) :
-    ledger (GF := GF) tp ∗ thCarriers tp.length ∅ ⊢
-      ledger (tp ++ [e]) ∗ Fair.countsOn (fun f : Idx => f.owner = tp.length) fun _ => 0 := by
+/-- The power thread's empty bill comes out of the ledger, and goes back after its step. -/
+theorem ledger_acc_power {tp : ThreadPool Expr} {i : ThreadId} (hi : tp[i]? = some .power) :
+    ledger (GF := GF) tp ⊢ thCarriers i ∅ ∗ (thCarriers i ∅ -∗ ledger (tp.set i .power)) := by
   unfold ledger
-  iintro ⟨⟨Hl, Hc⟩, HG⟩
+  iintro ⟨HM, Hl, Hc⟩
+  icases (BigSepL.bigSepL_lookup_acc hi).mp $$ Hl with ⟨⟨%B₀, Hb₀, He⟩, Hl⟩
+  rw [ledgerEntry_power]
+  iframe He
+  iintro He
+  rw [List.length_set]
+  iframe HM Hc
+  iapply Hl
+  iexists B₀
+  iframe Hb₀
+  rw [ledgerEntry_power]
+  iexact He
+
+open Iris.Std in
+/-- A forked thread's empty bill makes its entry, with a new record of its bill at the empty bill,
+and its counts, at zero, come out of the counts of the threads not yet forked; the thread gets the
+other half of the record. -/
+theorem ledger_snoc (tp : ThreadPool Expr) (e : Expr) :
+    ledger (GF := GF) tp ∗ thCarriers tp.length ∅ ⊢ |==>
+      (ledger (tp ++ [e]) ∗ Fair.countsOn (fun f : Idx => f.owner = tp.length) (fun _ => 0) ∗
+        billIs tp.length ∅) := by
+  unfold ledger
+  iintro ⟨⟨⟨%M, Ha, %hM⟩, Hl, Hc⟩, HG⟩
+  imod billIs_alloc M tp.length ∅ (hM _ (Nat.le_refl _)) $$ Ha with ⟨Ha, Hb, Hb'⟩
   icases (Fair.countsOn_le_owner Idx.owner tp.length fun _ => 0).1 $$ Hc with ⟨Hc₀, Hc⟩
+  imodintro
   rw [List.length_append, List.length_singleton]
-  iframe Hc Hc₀
+  iframe Hc Hc₀ Hb'
+  isplitl [Ha]
+  · iexists _
+    iframe Ha
+    ipureintro
+    intro j hj
+    rw [get?_insert_ne (show tp.length ≠ j by omega)]
+    exact hM j (by omega)
   iapply BigSepL.bigSepL_snoc.mpr
   iframe Hl
-  unfold ledgerEntry
-  iexact HG
+  iexists ∅
+  iframe Hb
+  iapply ledgerEntry_empty $$ HG
 
-/-- The forked threads' empty bills make their entries, and their counts, at zero, come out of
-the counts of the threads not yet forked. -/
+/-- The forked threads' empty bills make their entries, with new records of their bills at the
+empty bill, and their counts, at zero, come out of the counts of the threads not yet forked; each
+forked thread gets its counts and the other half of its record. -/
 theorem ledger_append (tp efs : ThreadPool Expr) :
     ledger (GF := GF) tp ∗ ([∗list] j ∈ List.range efs.length, thCarriers (tp.length + j) ∅) ⊢
-      ledger (tp ++ efs) ∗ [∗list] j ∈ List.range efs.length,
-        Fair.countsOn (fun f : Idx => f.owner = tp.length + j) fun _ => 0 := by
+      |==> (ledger (tp ++ efs) ∗ [∗list] j ∈ List.range efs.length,
+        Fair.countsOn (fun f : Idx => f.owner = tp.length + j) (fun _ => 0) ∗
+          billIs (tp.length + j) ∅) := by
   induction efs generalizing tp with
   | nil =>
     rw [List.append_nil, List.length_nil, List.range_zero]
     iintro ⟨Hl, -⟩
+    imodintro
     iframe Hl
     iapply BigSepL.bigSepL_nil.mpr
     iempintro
@@ -583,21 +820,22 @@ theorem ledger_append (tp efs : ThreadPool Expr) :
       show tp ++ e :: efs = (tp ++ [e]) ++ efs by simp]
     iintro ⟨Hl, Hs⟩
     icases BigSepL.bigSepL_cons.mp $$ Hs with ⟨HG, Hs⟩
-    icases ledger_snoc tp e $$ [Hl HG] with ⟨Hl, Hc₀⟩
+    imod ledger_snoc tp e $$ [Hl HG] with ⟨Hl, Hc₀, Hb₀⟩
     · iframe Hl
       rw [Nat.add_zero]
       iexact HG
-    icases ih $$ [Hl Hs] with ⟨Hl, Hcs⟩
+    imod ih $$ [Hl Hs] with ⟨Hl, Hcs⟩
     · iframe Hl
       rw [List.length_append, List.length_singleton]
       iapply BigSepL.bigSepL_mono_of_forall _ $$ [Hs]
       · intro _ j
         rw [Nat.add_assoc, Nat.add_comm 1 j]
       · iapply (BiEntails.of_eq (BigSepL.bigSepL_map Nat.succ)).mp $$ Hs
+    imodintro
     iframe Hl
     iapply BigSepL.bigSepL_cons.mpr
     rw [Nat.add_zero]
-    iframe Hc₀
+    iframe Hc₀ Hb₀
     iapply (BiEntails.of_eq (BigSepL.bigSepL_map Nat.succ)).mpr
     rw [List.length_append, List.length_singleton]
     iapply BigSepL.bigSepL_mono_of_forall _ $$ Hcs
