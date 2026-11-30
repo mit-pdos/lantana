@@ -132,4 +132,20 @@ theorem eventually_leadsTo_of_leadsTo_or :
   obtain ⟨n, hn, hX⟩ := eventually_iff.mp hX
   exact eventually_iff.mpr ⟨n, hn, leadsTo_of_leadsTo_or _ ⟨leadsTo_subset_always τ h n hn, hX⟩⟩
 
+/-- A goal strengthened by a property that holds from every trigger on. -/
+theorem leadsTo_and_always : ((P ⇝ₜ Q) ∧ₜ □ₜ (P →ₜ □ₜ R)) ⊆ (P ⇝ₜ (Q ∧ₜ R)) := by
+  intro τ ⟨h, hR⟩
+  refine leadsTo_iff.mpr fun n hn hP => ?_
+  obtain ⟨m, hnm, hQ⟩ := leadsTo_iff.mp h n hn hP
+  exact ⟨m, hnm, hQ, hR n hn hP m hnm⟩
+
+/-- Where the exception eventually stops, the plain forms of a family of leads-to with that
+exception hold from one position on. -/
+theorem eventually_forall_leadsTo_of_forall_leadsTo_or {α : Sort _} {P Q : α → TrProp C} :
+    ((∀ₜ a, P a ⇝ₜ (Q a ∨ₜ X)) ∧ₜ (◇ₜ □ₜ ¬ₜ X)) ⊆ (◇ₜ (∀ₜ a, P a ⇝ₜ Q a)) := by
+  intro τ ⟨h, hX⟩
+  obtain ⟨n, hn, hX⟩ := eventually_iff.mp hX
+  exact eventually_iff.mpr
+    ⟨n, hn, fun a => leadsTo_of_leadsTo_or _ ⟨leadsTo_subset_always τ (h a) n hn, hX⟩⟩
+
 end Lantana.TrProp

@@ -14,7 +14,8 @@ only.  An era of the events is `powerOn`, the bytes the device emits, then `powe
 events so far are well formed (`EventsWellFormed`) when they are closed eras followed by at most
 one open era, and the bytes of every era are a prefix of `1, 2` (`EraBytes`, inductive on events
 appended at the end; `eraBytes_iff` and `eventsWellFormed_iff` restate it as a concatenation of
-eras).  The properties: always, the events so far are well formed (`eventsWellFormed`); always,
+eras).  The bytes emitted since the last power event are `openBytes`: in the open era, the
+bytes it has emitted.  The properties: always, the events so far are well formed (`eventsWellFormed`); always,
 while the power is on, the primary does not hold the reservation (`resvSafe`).  That no thread
 is ever stuck (`noStuck`) is in `Lantana.ToyMach.SpecNoStuck`.  The runs start from the
 powered-off state (`initState`) with the power thread alone (`initPool`).
@@ -39,6 +40,30 @@ inductive EraBytes : List Event → Nat → Option (List Nat) → Prop where
       EraBytes es g (some bs) → EraBytes (es ++ [.byteOut b]) g (some (bs ++ [b]))
   | powerOff {es : List Event} {g : Nat} {bs : List Nat} :
       EraBytes es g (some bs) → EraBytes (es ++ [.powerOff]) (g + 1) none
+
+/-- One event's effect on the bytes emitted since the last power event: a byte is appended, a
+power event starts afresh. -/
+def openBytesStep (bs : List Nat) : Event → List Nat
+  | .byteOut b => bs ++ [b]
+  | .powerOn => []
+  | .powerOff => []
+
+/-- The bytes emitted since the last power event: in the open era, the bytes it has emitted. -/
+def openBytes (es : List Event) : List Nat := es.foldl openBytesStep []
+
+@[simp] theorem openBytes_nil : openBytes [] = [] := rfl
+
+@[simp] theorem openBytes_append_byteOut (es : List Event) (b : Nat) :
+    openBytes (es ++ [.byteOut b]) = openBytes es ++ [b] := by
+  simp [openBytes, List.foldl_append, openBytesStep]
+
+@[simp] theorem openBytes_append_powerOn (es : List Event) :
+    openBytes (es ++ [.powerOn]) = [] := by
+  simp [openBytes, List.foldl_append, openBytesStep]
+
+@[simp] theorem openBytes_append_powerOff (es : List Event) :
+    openBytes (es ++ [.powerOff]) = [] := by
+  simp [openBytes, List.foldl_append, openBytesStep]
 
 /-- The events so far are well formed: closed eras, then at most one open era, the bytes of every
 era a prefix of `1, 2`. -/

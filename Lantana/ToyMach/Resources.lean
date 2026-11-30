@@ -6,6 +6,7 @@ module
 
 public import Lantana.ToyMach.Crash
 public import Lantana.ToyMach.Fairness
+public import Lantana.ToyMach.Spec
 public import Lantana.ProgramLogic.OblForestRules
 public import Lantana.BaseLogic.Invariants
 public import Lantana.Trace.GuaranteeRules
@@ -18,7 +19,7 @@ public import Iris.BI.Lib.MonoNat
 /-! # ToyMach: the ghost state and the state interpretation
 
 The events so far parse as eras (`Eras`); the bytes emitted since the last power event are
-`openBytes`.  The pure facts of the state interpretation (`StateOk`: the shape of the pool, every
+`openBytes` (`Lantana.ToyMach.Spec`).  The pure facts of the state interpretation (`StateOk`: the shape of the pool, every
 view an index of the stores, the eras) hold after every step (`StateOk.step`).
 
 The ghost state (`ToyGpreS`, `ToyGS`): the generation and the power bit (`powerVar`, in halves), a
@@ -82,30 +83,6 @@ inductive Eras : List Event → Nat → Bool → Prop where
       Eras es g true → Eras (es ++ [.byteOut b]) g true
   | powerOff {es : List Event} {g : Nat} :
       Eras es g true → Eras (es ++ [.powerOff]) (g + 1) false
-
-/-- One event's effect on the bytes emitted since the last power event: a byte is appended, a
-power event starts afresh. -/
-def openBytesStep (bs : List Nat) : Event → List Nat
-  | .byteOut b => bs ++ [b]
-  | .powerOn => []
-  | .powerOff => []
-
-/-- The bytes emitted since the last power event: in the open era, the bytes it has emitted. -/
-def openBytes (es : List Event) : List Nat := es.foldl openBytesStep []
-
-@[simp] theorem openBytes_nil : openBytes [] = [] := rfl
-
-@[simp] theorem openBytes_append_byteOut (es : List Event) (b : Nat) :
-    openBytes (es ++ [.byteOut b]) = openBytes es ++ [b] := by
-  simp [openBytes, List.foldl_append, openBytesStep]
-
-@[simp] theorem openBytes_append_powerOn (es : List Event) :
-    openBytes (es ++ [.powerOn]) = [] := by
-  simp [openBytes, List.foldl_append, openBytesStep]
-
-@[simp] theorem openBytes_append_powerOff (es : List Event) :
-    openBytes (es ++ [.powerOff]) = [] := by
-  simp [openBytes, List.foldl_append, openBytesStep]
 
 /-- The pure facts of the state interpretation: the shape of the pool, every view an index of the
 stores, and the events so far parse as eras of the generation and the power bit. -/
