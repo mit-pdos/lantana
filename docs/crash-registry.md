@@ -136,13 +136,57 @@ At every position of the run, either the group is dead, or there are tags such t
 reading holds and every registered promise's until holds with the readings of its tag.  With
 `guar_alwaysIGuar`, `registry S γ` guarantees `□ₛ spec S`.
 
-## 6. Two operations without bookkeeping
+## 6. The members' operations
 
-- `layer_lookup` gives `Wit.layer k (S.layer t)` for a registered promise `k` with tag `t`.  A
-  thread that waits on another member's promise needs the layer for its obligation witness.
-- `kids_lend` lends the model's children predicate of a node to the holder of its record, and
-  takes it back unchanged.  A machine that keeps bills in its state interpretation uses it to
-  resynchronise a thread's bill with its children (`Th.carriers_resync`).
+Each operation is a lemma on `opened S γ tags`, used between `registry_acc` and its closing
+(`Lantana/Trace/CrashRegistry/Operations.lean`; the last two rows are in `Basic.lean`).  None
+needs a later credit.
+
+| operation | takes | gives |
+|---|---|---|
+| `promise_create t P Q` | `kids γ p K` | the model's `Par.kids p K`; then, for the new obligation `k`: from the changed children of `p`, `oblKids k ∅`, the whole assignment of `k`, its layer `S.layer t`, the two guarantees `▷ (P ⊨ₜ S.left t)`, `▷ (Q ⊨ₜ S.goal t)` and `▷ P`, a model update to `opened` at `insert tags k t` with `kids γ p (K.insert k)`, `own γ k t p`, `kids γ (.obl k) ∅` and `promisePers S k t P Q` |
+| `promise_discharge_drop` | `own γ k t p`, `kids γ (.obl k) ∅`, `kids γ p K`, `promisePers S k t P Q`, a resource `R` with `▷ (R ⊨ₜ S.goal t)` | in one model update: `opened` at `delete tags k`, `kids γ p (K.erase k)`, `R`, `Obl.discharged k`.  The left formula `P` is dropped |
+| `promise_discharge` | the same, without `R` | in the shape of a step: `P` under the later, and after it, from `R`, the same as above |
+| `promise_acc` | `own γ k t p`, `promisePers S k t P Q` | in the shape of a step: `opened` and the record at once, `P` and the closing under the later |
+| `promise_move` | `own γ k t p₁`, `kids γ p₁ K₁`, `kids γ p₂ K₂` | `k ∈ K₁` and the model's children of both nodes; from the changed ones, `own γ k t p₂` and the two changed records |
+| `member_add` | `members γ js`, `thActive j`, `thKids j ∅` | `members γ (js ++ [j])`, `kids γ (.thread j) ∅` |
+| `member_end` | `members γ js`, `kids γ (.thread j) ∅` | `members γ (js.filter (· ≠ j))` and the node `thActive j ∗ thKids j ∅`, for `Th.terminate` |
+| `layer_lookup` | `get? tags k = some t` | `Wit.layer k (S.layer t)`: a thread that waits on another member's promise needs the layer for its obligation witness |
+| `kids_lend` | `kids γ p K` | the model's `Par.kids p K` and the wand that takes it back unchanged: a machine that keeps bills in its state interpretation resynchronises a thread's bill with its children (`Th.carriers_resync`) |
+
+Three facts follow from a record and `opened`: `own γ k t p` shows `get? tags k = some t`
+(`get?_of_own`); `kids γ (.thread j) K` with `members γ js` shows `j ∈ js`
+(`mem_of_kids_thread`); `own γ k t p` with `kids γ p K` shows `k ∈ K` (`mem_kids_of_own`).
+
+**Accessors.**  Creation and the move hand out the model's children predicates and take them
+back changed.  The caller runs `Obl.new` or `Obl.move` between the two halves, with the
+parent's bill, wherever the machine keeps it.  The second half of a creation allocates the
+until, so the registry never holds an obligation without its until.  Both halves run in one
+update in front of one step, so no crash can fall between them.
+
+**The left side and the later.**  A promise's invariant holds `P` together with half of the
+assignment, and the two come out under one later (`docs/adequacy.md`, §4.4).
+`promise_discharge_drop` completes at once and leaves `P` behind.  `promise_discharge` and
+`promise_acc` return `P` under the later, which a step or a credit removes.
+
+**The discharging resource.**  A discharge records the goal's reading from any resource `R`
+that guarantees it, and hands `R` back.  The formula `Q` given at creation is one such
+resource; a member may discharge with another.
+
+**How a member uses them.**
+
+- Open with `registry_acc (S.regN_subset hN)`, for `hN : ↑S.N ⊆ E`, and take the cases live or
+  dead.  In the live case work at the mask `E \ ↑S.regN`; `S.oblN_ndot_subset_diff hN k` gives
+  the mask hypothesis of the discharges and of the read there.  Close with the link at the new
+  tags: `insert tags k t` after a creation, `delete tags k` after a discharge.
+- Around a step: call `promise_discharge` or `promise_acc` before the step; the step's later
+  removes the `▷`; after the step apply what was under it, close the promise's namespace, then
+  close the registry.
+- After a discharge or a move away, the parent's bill keeps a stale entry, which the thread
+  pays for until it is cleaned: `Th.carriers_erase_discharged` with the `Obl.discharged k`
+  that the discharge returns, or `Th.carriers_resync` with `kids_lend`.
+- A member that finds the registry dead can make no promise; its machine says what a dead
+  thread does.
 
 ## 7. The bookkeeping
 

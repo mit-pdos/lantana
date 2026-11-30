@@ -94,10 +94,15 @@ The state interpretation `stateInterp σ es tp` is the conjunction of:
 - pure facts (`StateOk`): the shape of the pool, every view is an index of the stores, and the
   events so far parse as eras, the last one open exactly when the power is on (`Eras`);
 - the mirrors at `σ` and `es` (`stateMirrors`);
-- the *ledger* (`ledger`): for every thread of the pool its bill `thCarriers j ∅`, and the
-  counts of the assumptions of the threads not yet forked.  A fork takes the new threads'
-  counts from it, at zero (`ledger_append`).  The counts of a forked thread are held by its
-  weakest precondition (§3.2).
+- the *ledger* (`ledger`): for every thread of the pool its bill `thCarriers j B`, with half
+  of a ghost record of `B` and, for a hart, fuel for the bill (§6); and the counts of the
+  assumptions of the threads not yet forked.  A fork takes the new threads' counts from it, at
+  zero, and gets a record at the empty bill for each (`ledger_append`).  The counts of a
+  forked thread and the other half of its record are held by its weakest precondition (§3.2);
+- the record of the harts that have halted (`haltedMirror`): every recorded hart is at `halt`
+  in the pool.  `hartHalted j g h` is the persistent record of one hart; a hart at `halt`
+  obtains it (`wpHartAt_halted`), and it guarantees the state fact on the pool
+  (`guar_hartHalted`).
 
 The nodes of an era's three threads (`thActive j ∗ thKids j ∅`) sit in one invariant per era,
 which holds them or the fact that the era is over (`eraInv`).  The certificate of an era is its
@@ -106,21 +111,23 @@ names and its invariant (`isEra g γs`), persistent.
 ### 3.2 The weakest preconditions and the base lemmas
 
 No thread ends, so the weakest preconditions have no postcondition.  A hart's takes the era's
-certificate and the counts of the assumptions the thread owns (`ToyMach/BaseLemmas.lean`):
+certificate, the counts of the assumptions the thread owns, and the thread's half of the
+record of its bill (`ToyMach/BaseLemmas.lean`):
 
 ```lean
-def wpHartAt (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadId) (c : Idx → Nat) (m : Prog) :
-    IProp GF :=
-  iprop(isEra g γs -∗ Fair.countsOn (fun f : Idx => f.owner = i) c -∗
+def wpHartAt (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadId) (c : Idx → Nat) (B : OblIds)
+    (m : Prog) : IProp GF :=
+  iprop(isEra g γs -∗ Fair.countsOn (fun f : Idx => f.owner = i) c -∗ billIs i B -∗
     lWP (Expr.hart g h m) @ i; ⊤ {{ fun v : Empty => nomatch v }})
 
 def wpHart (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) : IProp GF :=
-  iprop(∀ i c, wpHartAt γs g h i c m)
+  iprop(∀ i c, wpHartAt γs g h i c ∅ m)
 ```
 
-`wpHartAt` is the form at one thread id and exact counts, for a proof that waits on a fairness
-assumption (§5).  `wpHart` is uniform in both, and it is the form of the instruction rules,
-which name no count.  `wpDevAt` and `wpDev γs g d` are the same for the device, and `wpPower i`
+`wpHartAt` is the form at one thread id, exact counts and a bill `B`, for a proof that waits
+on a fairness assumption (§5) or owes obligations (§6).  `wpHart` is uniform in the thread and
+the counts, at the empty bill, and it is the form of the instruction rules, which name no
+count and no bill.  `wpDevAt` and `wpDev γs g d` are the same for the device, and `wpPower i`
 is the `lWP` of the power thread.
 
 | base lemma | what it says | lifting lemma |
@@ -137,12 +144,13 @@ invariant, hands in the nodes of the era's threads, and closes it with `eraOver 
 power-on allocates the era's names and mirrors, gives the ledger the forked threads' bills,
 takes their counts out of it, and fills the era's invariant with their nodes.
 
-The general forms `wpHartAt_lift_gen` and `wpDevAt_lift_gen` are stated at exact counts.  The
-caller also names obligation witnesses and fairness witnesses for the step.  It gets their
-credits, the outcomes of the step's move `mv`, and the counts after the step,
-`fun f => c f + (mv f).grants`, and owes the weakest precondition at those counts.
-`wpPower_on_at` asks for the forked threads' weakest preconditions at any thread id and the
-counts zero; `wpPower_on` is its corollary.
+The general forms `wpHartAt_lift_gen` and `wpDevAt_lift_gen` are stated at exact counts and a
+bill.  The caller also names obligation witnesses and fairness witnesses for the step, and
+pays the step where the ledger does not (§6).  It gets the witnesses' credits, the outcomes of
+the step's move `mv`, and the counts after the step, `fun f => c f + (mv f).grants`, and owes
+the weakest precondition at those counts.  `wpPower_on_at` asks for the forked threads'
+weakest preconditions at any thread id, the counts zero and the empty bill; `wpPower_on` is
+its corollary.
 
 The power-on ends in a model update because a proof may have to allocate a temporal formula
 for the new era and store its record in an invariant that it opened before the step
@@ -271,10 +279,11 @@ keeps a forked thread's counts in its weakest precondition for that reason: a pr
 counts of any part that covers the owned and enabled ones, so the counts need not be in the
 state interpretation (`docs/program-logic.md`, §3).
 
-The rules at exact counts are in `ToyMach/RulesAt.lean`.  A witness is allocated at the count
-the thread holds (`wpHartAt_wit_alloc`, `wpDevAt_wit_alloc`).  The steps that attempt no
-assumption keep the counts (`wpHartAt_lift`, `wpHartAt_send_acc`, `wpHartAt_reserve_acc`,
-`wpHartAt_release_acc`, `wpHartAt_jump`).  The three attempting steps take a witness:
+The rules at exact counts are in `ToyMach/RulesAt.lean`; each also carries the thread's bill
+(§6).  A witness is allocated at the count the thread holds (`wpHartAt_wit_alloc`,
+`wpDevAt_wit_alloc`).  The steps that attempt no assumption keep the counts (`wpHartAt_lift`,
+`wpHartAt_send_acc`, `wpHartAt_reserve_acc`, `wpHartAt_release_acc`, `wpHartAt_jump`).  The
+three attempting steps take a witness:
 
 | step | rule | with a witness of | the continuation gets |
 |---|---|---|---|
@@ -294,11 +303,88 @@ and the reservation in the era's formula, the secondary's loop is proved with a 
 theorem spin_wait (N : Namespace) (α : Fuel) (F : OblMap (Layer × Measure)) {kw : FairWitId}
     {e : Nat} (he : c (.visible i 1) = e) :
     inv N (storesHalf γs [0, 1]) ⊢ resvAlways g γs -∗ Fair.wit kw (.visible i 1) e -∗
-      Fair.fuels kw α F -∗ wpHartAt γs g .secondary i c (code .spin)
+      Fair.fuels kw α F -∗ wpHartAt γs g .secondary i c ∅ (code .spin)
 ```
 
 The proof is an induction on the witness's budget `α`, with no Löb induction.  A stale load
 returns the credit, which lowers the budget (`Fair.fuels_decr`); a fresh load reads 1 and the
-program halts.  The package `F` is a parameter: a proof that owes obligations deposits their
-fuel in it (`Fair.fuels_add`) and is paid at every stale lap.  `spin_wait_alloc` allocates the
-witness at the thread's count, with an empty package.
+program halts.  `spin_wait_alloc` allocates the witness at the thread's count, with an empty
+package.  §6 gives the form for a thread that owes an obligation.
+
+## 6. A thread's bill and its fuel
+
+A step of a live thread pays one unit of fuel for each obligation of its bill
+(`docs/program-logic.md`, §3).  A toy thread's bill is in the ledger, so the base layer decides
+where the fuel comes from.
+
+**The record of the bill.**  A thread must know its bill to pay for it.  The ledger and the
+thread each hold half of a ghost record of the bill, `billIs j B`, where `B` is the set of the
+bill's obligations.  The record has no layers: fuel is stated with `Obl.fuels B μ`, one
+`Obl.fuel k ℓ μ` for each obligation of `B` at some layer.
+
+**The entry.**  The ledger's entry of thread `j` at the bill `B` (`ledgerEntry`) depends on
+what `j` runs:
+
+| thread | entry |
+|---|---|
+| a hart at the program `m` | `thCarriers j B` and `Obl.fuels B ⟪Prog.wellFounded_below, m⟫`: fuel at the rank of `m` in the order `Prog.Below`, where `m'` is below `m` when it is what is left of `m` after one instruction that moves on |
+| the device | `thCarriers j B` |
+| the power thread | `thCarriers j ∅` and both halves of its record: it owes nothing, and nobody else can hold a record of its bill |
+
+**Who pays a step.**
+
+| step | payment |
+|---|---|
+| a hart's instruction that moves on (the next program is below) | the entry: the rank drops, which yields one unit for each obligation (`Obl.fuels_embed`) |
+| a hart's jump, blocked store or halt | the caller gives a large unit of each obligation, `Obl.fuels B ℵ`: one unit pays the step and the rest sets the entry to the rank of the next program (`Obl.fuels_large`) |
+| a step of the device | the caller gives `Obl.fuels B 1` |
+| a step of a dead thread, of the power thread, of a thread with an empty bill | nothing |
+
+So the rules for instructions that move on ask no fuel and do not mention it, among them the
+load, whose continuation depends on the value read.  `wpHartAt_jump`, the blocked case of
+`wpHartAt_store_wit_acc` and the device's rules `wpDevAt_top_wit_acc` and `wpDevAt_pop_acc` take
+the payment as a premise.  `wpHartAt_halt` holds at the empty bill only: a hart discharges what
+it owes before it halts.  A dead thread's bill is emptied (`wpHartAt_of_eraOver` holds at any
+bill).
+
+The payment is a premise outside the rule's accessor.  The lifting lemma wants it once the
+step is known and before the step's later, so it cannot come out of an invariant's content.
+
+**The reserve.**  A step that does not land below is paid before its credit arrives.  A proof
+therefore holds a reserve, and a fairness witness refills it: the witness's package holds the
+obligations' fuel (`Fair.fuels_add`), and each credit of a refused attempt pays the package
+out (`Fair.fuels_decr`).  The wait of a secondary that owes one obligation `k`:
+
+```lean
+theorem spin_wait_obl (N : Namespace) (α : Fuel) {kw : FairWitId} {e : Nat} {k : OblId}
+    {ℓ : Layer} (he : c (.visible i 1) = e) :
+    inv N (storesHalf γs [0, 1]) ⊢ resvAlways g γs -∗ Fair.wit kw (.visible i 1) e -∗
+      Fair.fuels kw α ((∅ : OblMap (Layer × Measure)).insert k (ℓ, ℵ)) -∗
+      (∀ c', wpHartAt γs g .secondary i c' {k} .halt) -∗
+      wpHartAt γs g .secondary i c {k} (code .spin)
+```
+
+Here a stale load's credit arrives before the lap's jump, so no reserve is held between laps.
+
+**Changing a bill.**  The ledger's operations are model updates for whoever holds the
+thread's half of the record, at any mask:
+
+```lean
+theorem bill_obl_new (ℓ : Layer) (μ : Measure) :
+    billIs j B ⊢ thKids j K -∗ |={E}=>m ∃ k, ⌜k ∉ K⌝ ∗ billIs j (B.insert k) ∗
+      thKids j (K.insert k) ∗ oblKids k ∅ ∗ Obl.assigned k 1 ∗ Wit.layer k ℓ ∗ Obl.fuel k ℓ μ
+theorem bill_erase_discharged :
+    billIs j B ⊢ Obl.discharged k -∗ |={E}=>m billIs j (B.erase k)
+theorem wpHartAt_bill :
+    (billIs i B -∗ |={⊤}=>m ∃ B', billIs i B' ∗ wpHartAt γs g h i c B' m) ⊢
+      wpHartAt γs g h i c B m
+```
+
+`bill_obl_new` makes an obligation under thread `j`: it joins the bill, the entry receives its
+fuel, and the caller gets a reserve `μ` of its choice.  A model update has custody of the state
+interpretation, at a state and a pool it does not know (`mupd_of_stateInterp`).  The record
+shows that `j` is a thread of the pool and is not the power thread (`ledger_lookup`), and the
+entry is put back by cases on what `j` runs; for a hart, the large unit gives the rank of any
+program.  So a thread can make an obligation under another thread's bill.  The power thread
+does so for the threads it forks, in the model update after its step.  A thread changes its
+own bill in front of its weakest precondition with `wpHartAt_bill`.
