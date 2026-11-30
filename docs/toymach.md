@@ -2,10 +2,18 @@
 
 ToyMach is a small machine whose threads crash together when the power is cut and are forked
 anew when it returns.  It exists to check Lantana's rules together on a language that is not
-HeapLang: events, crashed threads, fairness assumptions owned by threads, and a state
-interpretation that holds part of every thread's obligation state.  Everything is in
-`Lantana/ToyMach/`, with tests in `LantanaTest/ToyMach/`.  ToyMach and HeapLang do not import
-each other.
+HeapLang: events, crashed threads, fairness assumptions owned by threads, a state
+interpretation that holds part of every thread's obligation state, and the crash registry.
+One pair of programs is verified end to end: a theorem with three safety items and two
+liveness items in the form "whenever triggered, eventually the goal or the power is off"
+(§4).  Everything is in `Lantana/ToyMach/`, with tests in `LantanaTest/ToyMach/`.  ToyMach
+and HeapLang do not import each other.
+
+How to read this document.  §1 and §2 are the machine and its assumptions; §4 is the
+theorem, which needs only those.  §3 is the program logic of the machine.  §5 to §9 are the
+proofs' ingredients in the order they were needed: a wait on a fairness witness, bills and
+fuel, the era as a group of the crash registry with the power-on and the cut, the harts'
+promises, the device's standing promise.  §10 is how the liveness items follow on traces.
 
 ## 1. The machine
 
@@ -105,11 +113,8 @@ The state interpretation `stateInterp σ es tp` is the conjunction of:
   (`guar_hartHalted`).
 
 The certificate of an era is its names (`isEra g γs`), persistent.  The nodes of an era's
-three threads (`thActive j ∗ thKids j ∅`) must be within the power thread's reach at the cut.
-The power lemmas of §3.2 keep them in one invariant per era, which holds them or the fact
-that the era is over (`eraInv`); those lemmas hand it out and take it beside the certificate.
-The power lemmas of §7 keep the nodes in the era's crash registry, with the promises below
-them.
+three threads (`thActive j ∗ thKids j K`) must be within the power thread's reach at the cut.
+They are in the era's crash registry, with the promises below them (§7).
 
 ### 3.2 The weakest preconditions and the base lemmas
 
@@ -137,27 +142,24 @@ is the `lWP` of the power thread.
 |---|---|---|
 | `wpHart_of_eraOver`, `wpDev_of_eraOver` | once its era is over a thread loops for ever at no cost: `eraOver g` proves any weakest precondition of era `g` | Löb induction over the lemma below |
 | `wpHart_lift`, `wpDev_lift` | the caller is handed the era's mirrors (the device also the events and the era's bytes, with the fact that the events parse to its live era); after a later, for every step, it gets `£ 1` and gives back the mirrors after the step and the weakest precondition of the rest | `lwp_lift_step_or_crashed_later_owned` |
-| `wpPower_cut` | the caller is handed the events; after the step it returns them with `powerOff` and gets the power variable at the next generation, off, and `eraOver g` | `lwp_lift_step_gen_later_owned` |
-| `wpPower_on` | the caller is handed the events and returns them with `powerOn` at the empty mask; it then receives the new era's certificate and the other halves of its mirrors, and owes the weakest preconditions of the three forked threads and its own under a model update that restores the mask | `lwp_lift_step_gen_si_late_owned` |
+| `wpPower_cut_era` (§7) | the caller is handed the events; after the step it returns them with `powerOff` and gets the power variable at the next generation, off, and `eraOver g`; the era's promises are discharged and its threads' nodes handed in through the registry | `lwp_lift_step_gen_si_late_owned` |
+| `wpPower_on_era` (§7) | the caller is handed the events and returns them with `powerOn` at the empty mask; it then receives the new era's certificate, the other halves of its mirrors, its registry and each forked thread's promise, and owes the weakest preconditions of the three forked threads and its own under a model update that restores the mask | `lwp_lift_step_gen_si_late_owned` |
 
 Inside, the lemma for a live thread decides whether the thread is still live.  If not, it
 steps for free and drops the caller's premise.  If so, it takes the thread's bill out of the
-ledger, hands in the thread's counts, steps, and puts the bill back.  The cut opens the era's
-invariant, hands in the nodes of the era's threads, and closes it with `eraOver g`.  The
-power-on allocates the era's names and mirrors, gives the ledger the forked threads' bills,
-takes their counts out of it, and fills the era's invariant with their nodes.
+ledger, hands in the thread's counts, steps, and puts the bill back.  The power-on allocates
+the era's names and mirrors, gives the ledger the forked threads' bills, and takes their
+counts out of it.
 
 The general forms `wpHartAt_lift_gen` and `wpDevAt_lift_gen` are stated at exact counts and a
 bill.  The caller also names obligation witnesses and fairness witnesses for the step, and
 pays the step where the ledger does not (§6).  It gets the witnesses' credits, the outcomes of
 the step's move `mv`, and the counts after the step, `fun f => c f + (mv f).grants`, and owes
-the weakest precondition at those counts.  `wpPower_on_at` asks for the forked threads'
-weakest preconditions at any thread id, the counts zero and the empty bill; `wpPower_on` is
-its corollary.
+the weakest precondition at those counts.
 
-The power-on ends in a model update because a proof may have to allocate a temporal formula
-for the new era and store its record in an invariant that it opened before the step
-(`docs/program-logic.md`, §3, on `lwp_lift_step_gen_si_late`).
+The power-on ends in a model update because the proof allocates temporal formulas for the new
+era (its registry, the reservation's formula) and stores their records in an invariant that
+it opened before the step (`docs/program-logic.md`, §3, on `lwp_lift_step_gen_si_late`).
 
 ### 3.3 The rules for single instructions
 
@@ -196,33 +198,55 @@ theorem wpHart_send_acc :
 | the device's loop head | `wpDev_top`, `wpDev_top_acc` | none |
 | the device's pop arm | `wpDev_pop`, `wpDev_pop_acc` | the queue, the era's bytes and the events |
 
-## 4. The safety half of the theorem
+## 4. The theorem
 
 On every run from the powered-off state with the power thread alone (`initState`, `initPool`)
 that is a behaviour, is fairly scheduled and on which the declared assumptions hold
-(`toy_safety`, `ToyMach/Safety.lean`; `toy_safety_of_strongFair` asks for strong fairness of
-the three families instead):
+(`toy_theorem`, `ToyMach/Liveness.lean`; `toy_theorem_of_strongFair` asks for strong fairness
+of the three families instead):
 
-| property | statement | Lean |
-|---|---|---|
-| no thread is ever stuck | always, every thread of the pool can step | `noStuck` |
-| the events are well formed | always, the events so far are closed eras `powerOn`, bytes, `powerOff`, followed by at most one open era, and the bytes of every era are a prefix of `1, 2` | `eventsWellFormed`, `EventsWellFormed`, `EraBytes`, `eventsWellFormed_iff` |
-| the reservation is safe | always, while the power is on, the primary does not hold the reservation | `resvSafe` |
+```lean
+theorem toy_theorem (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ)
+    (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
+    (hinit : (τ.seq 0).cfg = (initPool, initState)) :
+    noStuck τ ∧ eventsWellFormed τ ∧ resvSafe τ ∧ secHaltsLive τ ∧ bytesLive τ
+```
 
-The three come from one application of adequacy (`toy_adequacy`, `ToyMach/World.lean`, which
-allocates the toy's ghost state and builds the state interpretation of the initial
+| item | property | statement | Lean |
+|---|---|---|---|
+| 1 | no thread is ever stuck | always, every thread of the pool can step | `noStuck` |
+| 2 | the events are well formed | always, the events so far are closed eras `powerOn`, bytes, `powerOff`, followed by at most one open era, and the bytes of every era are a prefix of `1, 2` | `eventsWellFormed`, `EventsWellFormed`, `EraBytes`, `eventsWellFormed_iff` |
+| 3 | the reservation is safe | always, while the power is on, the primary does not hold the reservation | `resvSafe` |
+| 4 | the secondary halts | for every `g`: whenever era `g` is live, eventually its secondary has halted or the power is off | `secHaltsLive`, `SecHalted` |
+| 5 | every byte is emitted | for every `g` and `n`: whenever era `g` is live and has sent more than `n` bytes (emitted or queued), eventually it has emitted more than `n` bytes or the power is off | `bytesLive`, `openBytes` |
+
+Era `g` is live when the power is on and the generation is `g` (`State.Live`).  The statements
+are in `ToyMach/Spec.lean`, `SpecNoStuck.lean` and `SpecBytes.lean`, over the language and the
+trace definitions; the first and the third import no ghost state.
+
+The corollary (`toy_corollary`): on a run where the power eventually stays on, there is a
+position from which items 4 and 5 hold in the plain form, without "or the power is off".
+
+The five items come from one application of adequacy (`toy_adequacy`, `ToyMach/World.lean`,
+which allocates the toy's ghost state and builds the state interpretation of the initial
 configuration from the bill and the counts that `lwp_adequacy_temporal_notStuck_si_late` hands
-over) to one proof of the four threads (`ToyMach/Programs.lean`).
+over) to one proof of the four threads (`toy_start`, `ToyMach/Programs.lean`).  That proof
+establishes one formula, `□ₛ toySpec`, and each item follows from its reading on traces
+(§4.1, §10).
 
 ### 4.1 The invariants
 
-The proofs keep the other halves of the mirrors as follows (`ToyMach/Invariants.lean`).
+The proofs keep the other halves of the mirrors as follows (`ToyMach/Invariants.lean`,
+`ToyMach/Harts.lean`).
 
 | half | where | why there |
 |---|---|---|
 | the events so far | a global "always" formula `toyAlways`, with the fact `EraBytes es g o` | the property speaks of every era, so its resource must outlive the eras |
-| the queue, the era's emitted bytes, what the primary has sent | one invariant per era, `sendInv g γs γ`: the emitted bytes followed by the queue are what was sent, a prefix of `1, 2` | the primary's sends and the device's pops both change it |
-| the other half of what the primary has sent, and the stores | the primary | it must know what it sent to send the next byte; only it stores |
+| the queue, a quarter of the era's emitted bytes, what the primary has sent | one invariant per era, `sendInv g γs γ`: the emitted bytes followed by the queue are what was sent, a prefix of `1, 2` | the primary's sends and the device's pops both change it |
+| the other quarter of the era's emitted bytes | the link of the era's registry (§9) | the link says which promise of the device is registered |
+| the other half of what the primary has sent | the primary | it must know what it sent to send the next byte |
+| the stores | one invariant per era, `storeInv` (§8), with a quarter held by the primary | the secondary learns from it that the flag is stored |
 | the reservation | one "always" formula per era, `resvAlways g γs`, with "not the primary's" | the secondary's reserve and release change it |
 | the power variable | the power thread | |
 
@@ -238,13 +262,26 @@ theorem resvContent_fact (g : Nat) (γs : EraNames) (σ : State) (es : List Even
 Its guarantee is the rule for a state fact under `◇` (`guar_resvContent`, by
 `guar_state_except0`; `docs/adequacy.md`, §2.1).
 
-The reservation's formula is per era, so that the secondary opens the one of its era without
-knowing whether its era is still the current one.  Its record sits in the global formula while
-the era is open (`toyContent`), and the global guarantee reads it (`guar_toyContent`): at every
-position the events so far are well formed, and the power is off or, at the current generation
-`g`, the reservation's fact of era `g` holds from here on (`toySpec`).  Both properties follow
-on traces (`always_toySpec_external_subset_eventsWellFormed`,
-`always_toySpec_external_subset_resvSafe`).
+The reservation's formula and the registry are per era, so that a thread opens those of its
+era without knowing whether its era is still the current one.  Their records sit in the
+global formula while the era is open (`toyContent`), and the global guarantee reads them
+(`guar_toyContent`):
+
+```lean
+def toySpec : TrSpec Expr State Event GF :=
+  TrSpec.stateEvents (fun _ es _ => EventsWellFormed es) ∧ₛ
+    (TrSpec.state (fun σ _ => σ.pow = false) ∨ₛ
+      TrSpec.exists fun g : Nat => TrSpec.state (fun σ _ => σ.gen = g) ∧ₛ □ₛ resvSpec g ∧ₛ
+        □ₛ (eraReadings g).spec)
+```
+
+At every position the events so far are well formed, and the power is off or, at the current
+generation `g`, the reservation's fact of era `g` and the reading of era `g`'s group hold from
+here on.  `toySpec` mentions the era's readings `eraReadings g`, which are free of ghost
+state, and not the era's group: adequacy asks for the formula before any ghost state exists
+(`docs/crash-registry.md`, §1).  Items 2 and 3 follow on traces
+(`always_toySpec_external_subset_eventsWellFormed`, `always_toySpec_external_subset_resvSafe`),
+items 4 and 5 in §10.
 
 The global formula's events are those of the state interpretation, so its case and its
 generation are the power bit and the generation of the state (`EraBytes.eras_eq`).  A thread
@@ -253,19 +290,21 @@ that is handed the events with the fact that they parse to its live era matches 
 
 ### 4.2 The proofs of the threads
 
-| thread | lemma | from | rules |
+| thread | lemma | from | how |
 |---|---|---|---|
-| the primary | `primaryProg_spec` | `sendInv g γs γ`, its half of what it sent, its half of the stores | `wpHart_send_acc` twice, `wpHart_store`, `wpHart_halt` |
-| the secondary | `secondaryProg_spec` | `resvAlways g γs` | Löb induction over its loop: `wpHart_jump`, `wpHart_reserve_acc`, `wpHart_load`, `wpHart_release_acc`, `wpHart_halt` |
-| the device | `dev_spec` | `sendInv g γs γ`, `toyAlways` | Löb induction: `wpDev_top`, `wpDev_pop_acc` |
-| the power thread | `power_spec` | `toyAlways`, `powerVar g false` | Löb induction over power-on and cut: `wpPower_on`, `wpPower_cut` |
+| the primary | `primary_spec` (§8) | the era's registry, `storeInv`, `sendInv g γs γ`, its half of what it sent, its quarter of the stores, its promise `flagStored` | the sends through `sendInv`; the store on a witness of `progress i`; the discharge at the halt |
+| the secondary | `secondary_spec` (§8) | the era's registry, `storeInv`, `resvAlways g γs`, its promise `secHalts` | the wait on the primary's promise, then on visibility; the discharge at the halt |
+| the device | `dev_spec_era` (§9) | the era's registry, `sendInv g γs γ`, `toyAlways`, its promise `devPops 0` | Löb induction over rounds; the promise discharged and made anew at every pop |
+| the power thread | `power_spec` | `toyAlways`, `powerVar g false` | Löb induction over power-on and cut: `wpPower_on_era`, `wpPower_cut_era` (§7) |
 
-The power-on opens the global formula before the step.  After it, at the empty mask, it
-allocates the era's ghost variable for what was sent, the era's invariant, and the
-reservation's formula (`alwaysIGuar_alloc`, a model update); it closes the global formula in
-the open case with the record, and gives the three forked threads their resources.  The cut
-closes it in the closed case.  No proof spends a later credit: the `_acc` rules and the
-power-on take what an invariant supplies under the step's later.
+The power-on opens the global formula before the step.  After it, at the empty mask, the
+power thread has the era's registry with the three promises made (§7).  It allocates the
+era's ghost variable for what was sent, `sendInv` from its quarter of the emitted bytes,
+`storeInv` from the stores' half and the primary's records, and the reservation's formula
+(`alwaysIGuar_alloc`, a model update).  It closes the global formula in the open case with
+the records of the reservation's formula and of the registry, and gives the three forked
+threads their resources.  At the cut it takes the events out of the global formula at the
+mask `⊤ \ ↑eventsN`, which keeps the registry's namespace, and closes it in the closed case.
 
 The start (`toy_start`) allocates the global formula in the model update that adequacy offers
 and gives the power thread's weakest precondition.
@@ -400,17 +439,23 @@ the members and the power thread is the killer (`ToyMach/EraRegistry.lean`,
 
 | part of the group | in the toy |
 |---|---|
-| tags | `Promise`: `flagStored`, made under the primary, and `secHalts`, made under the secondary |
-| goals | `flagStored`: era `g` is live and its stores begin with `[0, 1]` (`FlagStored g σ`), or generation `g` is over.  `secHalts`: thread `3 * g + 2` runs the secondary of `g` at `halt` (`SecHalted g tp`), or generation `g` is over |
+| tags | `Promise`: `flagStored`, made under the primary; `secHalts`, made under the secondary; `devPops m`, made under the device when the era had emitted `m` bytes (§9) |
+| goals | `flagStored`: era `g` is live and its stores begin with `[0, 1]` (`FlagStored g σ`), or generation `g` is over.  `secHalts`: thread `3 * g + 2` runs the secondary of `g` at `halt` (`SecHalted g tp`), or generation `g` is over.  `devPops m`: era `g` is live and has emitted more than `m` bytes or its queue is empty (`DevPopped g m σ es`), or generation `g` is over |
 | left sides | `True` |
-| layers | `flagStored` at 0, `secHalts` at 1: the secondary waits on the first while it owes the second |
-| the link | a promise `secHalts` is registered, or the secondary has halted (`hartHalted (3 * g + 2) g .secondary`); its reading: the secondary has halted or a `secHalts` is registered |
+| layers | `flagStored` at 0, `secHalts` at 1: the secondary waits on the first while it owes the second.  `devPops m` at 0 |
+| the link | two clauses.  `secLink`: a promise `secHalts` is registered, or the secondary has halted (`hartHalted (3 * g + 2) g .secondary`).  `devLink`: a quarter of the mirror of the era's emitted bytes at `bs`, with the era's names, and a registered promise `devPops bs.length`.  Its reading: the secondary has halted or a `secHalts` is registered; and while era `g` is live, a promise `devPops n` is registered with `n` the number of bytes emitted |
 | the dead state | `eraOver g`, read as `g < σ.gen` |
 
+The group is a function of `g` alone: the link's second clause quantifies the era's names and
+pins them with the persistent `eraName g γs`.  The readings are `eraReadings g`, free of
+ghost state, and `eraSpec g` is built on them.
+
 **Why the goals say "generation `g` is over" and not "the power is off".**  A member
-discharges its promise with a persistent resource: the primary with the era's names and a
-snapshot of its stores (`guar_storesSnap_flagStored`), the secondary with the record that it
-has halted (`guar_hartHalted_secHalts`).  A guarantee must hold at every state where its
+discharges its promise with a resource that outlives the era: the primary with the era's
+names and a snapshot of its stores (`guar_storesSnap_flagStored`), the secondary with the
+record that it has halted (`guar_hartHalted_secHalts`), the device with a snapshot of the
+emitted bytes or with the queue's mirror at `[]` (§9).  A guarantee must hold at every state
+where its
 resource is owned.  A persistent resource is still owned in later eras, with the power on,
 and there "a fact of the live era `g`, or the power is off" is false.  "Or generation `g` is
 over" holds there.  The cut discharges with the same persistent fact (`guar_eraOver_goal`).
@@ -419,15 +464,17 @@ What a hart holds of its promise is `eraPromise γr g j k t μ`: the registry's 
 promise and of the hart's node, the persistent part of the promise's until, its layer, and a
 reserve of fuel `μ`.
 
-**The power-on** (`wpPower_on_era`).  As `wpPower_on_at` (§3.2), and in the model update after
-the step it starts the era's registry (`eraRegistry_start`): `CrashRegistry.alloc` with the
+**The power-on** (`wpPower_on_era`).  The step forks the era's three threads (§3.2), and in
+the model update after the step the lemma starts the era's registry (`eraRegistry_start`): `CrashRegistry.alloc` with the
 nodes of the three forked threads, which are at the thread ids `3 * g + 1`, `3 * g + 2` and
-`3 * g + 3` by the pool's shape; a promise under each hart, made around `bill_obl_new` on the
-hart's bill (§6); `CrashRegistry.register`, whose link holds because `secHalts` is
-registered.  The caller receives the registry's persistent record, the outer half of the
-record of its members, each hart's `eraPromise` and the device's children's record, and owes
-the forked threads' weakest preconditions at their thread ids and bills: `{k₁}` for the
-primary, `{k₂}` for the secondary, `∅` for the device.
+`3 * g + 3` by the pool's shape; a promise under each thread (`flagStored`, `secHalts`,
+`devPops 0`), made around `bill_obl_new` on the thread's bill (§6);
+`CrashRegistry.register`, whose link holds because `secHalts` and `devPops 0` are registered
+and no byte is emitted yet.  The link takes a quarter of the mirror of the era's emitted
+bytes; the caller gets the other quarter in place of the half.  The caller also receives the
+registry's persistent record, the outer half of the record of its members and each thread's
+`eraPromise`, with reserves `μ₁`, `μ₂`, `μ₃` of its choice, and owes the forked threads'
+weakest preconditions at their thread ids and bills `{k₁}`, `{k₂}`, `{k₃}`.
 
 The promises are made by the power thread at the power-on, not by each hart at its first
 step.  The link says that `secHalts` is registered while the secondary has not halted, and it
@@ -544,3 +591,87 @@ credit.  `secondaryReserve` is twice that: the first jump and the package of the
 witness; the jump of the lap that learns the promise discharged, which gets no credit, and
 the package of the witness of `visible i 1`.  The power thread chooses these reserves when it
 makes the promises (§7).
+
+## 9. The device's standing promise
+
+Item 5 says that every byte sent is eventually emitted or the power is off.  The logic's
+share of it is "one more pop": while an era is live with a non-empty queue, eventually it has
+emitted one more byte, or its queue is empty, or the generation is over.  The device owes
+that as one promise at all times of its era, `devPops m`, where `m` is the number of bytes
+the era had emitted when the promise was made (`ToyMach/Device.lean`).
+
+No thread makes an obligation under another thread during the run.  The alternative, one
+obligation per queued byte made by the sender under the device, would need the device's bill
+record between the device's steps, which the device's weakest precondition holds.
+
+```lean
+theorem dev_spec_era (g) (γs) (γ) (γr) (k) :
+    CrashRegistry.registry (eraSpec g) γr ⊢ sendInv g γs γ -∗ toyAlways -∗
+      eraPromise γr g (3 * g + 3) k (.devPops 0) deviceReserve -∗
+      wpDevAt γs g (3 * g + 3) (fun _ => 0) {k} .top
+```
+
+**A round.**  At the loop head the device attempts its arm with a fairness witness of
+`arm i` whose package holds a unit of the promise's fuel: a refused attempt pays a credit,
+which buys the unit back (`dev_top_wit`, an induction on the witness's budget).  At the pop
+arm, with the invariant on what was sent, the registry and the global formula open around
+the step:
+
+| the queue | the device discharges `devPops m` with | and makes |
+|---|---|---|
+| holds a byte, which the step emits | a snapshot of the emitted bytes, now longer than `m` (`guar_outSnap_devPops`) | `devPops` at the new count |
+| is empty | the queue's mirror at `[]`, borrowed from the invariant on what was sent for the discharge, which gives it back (`guar_queueVar_devPops`) | `devPops m` again |
+
+Then it updates the link's quarter of the emitted bytes and closes the registry at the new
+tags.  The creation's fact that the new promise was not registered keeps the link's other
+clause.  The proof is a Löb induction over rounds (`dev_loop`); each round ends with a new
+promise, so with new fuel, and with a new witness.
+
+**The pop's rule.**  The link names the exact number of bytes emitted, so the registry's tags
+change in the pop's step itself.  The rule for it hands the bill record and a model update
+after the step (`wpDevAt_pop_acc_mupd`, on the late lifting lemma).  Its premise may answer
+`eraOver g` instead of the mirrors, for a caller whose registry turns out dead; the rule
+refutes that case inside the step, where the era is known to be live.
+
+**The reserve.**  `deviceReserve = 1 + 1 + 1 * ▽`: one unit for the first attempt at the
+loop head, one for the pop, and the package of the round's witness.
+
+## 10. The liveness items on traces
+
+Both liveness items follow the same three steps (`ToyMach/Liveness.lean`,
+`ToyMach/BytesLive.lean`, `ToyMach/Runs.lean`).
+
+**1. The logic's side, from the global formula.**  The registry's reading gives each item
+with "generation `g` is over" in place of "the power is off":
+
+| item | the logic's side | proved by |
+|---|---|---|
+| 4 | `secHaltsOrOver`: whenever era `g` is live, eventually its secondary has halted or `g < gen` | `always_toySpec_external_subset_secHaltsOrOver` |
+| 5 | `devPopsLive`: whenever era `g` is live with `e` bytes emitted and a non-empty queue, eventually it is live with more than `e` emitted or an empty queue, or `g < gen` | `always_toySpec_external_subset_devPopsLive` |
+
+Each is `leadsTo_of_groups` and `eventually_of_spec` (`docs/crash-registry.md`, §8) on the
+era's readings: the escape is "the power is off", the current group is the generation, and
+where the trigger holds the link's reading names a registered promise whose goal is the
+target.  For item 4 the case "the secondary has already halted" is immediate.
+
+**2. Facts of the machine's runs.**  They need no logic (`Runs.lean`).
+
+- A generation ends only by a cut.  So from a position where era `g` is live, "eventually
+  `g < gen`" gives "eventually the power is off"
+  (`leadsTo_or_powerOff_of_leadsTo_or_gen_lt`).  This turns "or generation `g` is over" into
+  "or the power is off", and gives item 4 (`secHaltsLive_of_secHaltsOrOver`).
+- In a live era the queue shrinks only by a pop that emits, and what was sent (emitted, then
+  queued) only grows (`live_or_gen_lt_of_isBehavior` and the two facts stated from it).
+
+**3. Item 5, by induction.**  From `devPopsLive` and the facts: where era `g` is live with
+`e` bytes emitted and byte `n ≥ e` sent, eventually more than `e` are emitted or the power
+is off (`leadsTo_pop_of_devPopsLive`); while byte `n` is not emitted the queue is not empty,
+so the step repeats, by induction on `n - e` with `leadsTo_or_trans`
+(`bytesLive_of_devPopsLive`).
+
+**The corollary.**  Where the power eventually stays on, the exception stops, and the plain
+forms hold from one position on for every `g` and `n`
+(`TrProp.eventually_forall_leadsTo_of_forall_leadsTo_or`, `toy_corollary`).
+
+**Why the goals read "or generation `g` is over".**  §7 gives the reason on the logic's
+side.  The price is step 2's first fact, one lemma of the machine.

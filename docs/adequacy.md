@@ -543,5 +543,8 @@ with the crash registry:
    ToyMach), and where crashes stop, the plain form follows
    (`eventually_leadsTo_of_leadsTo_or`).
 
-`LantanaTest/CrashGroup/` is the smallest instance (§6.1).  ToyMach's liveness items follow
-the pattern across eras (`docs/toymach.md`).
+`LantanaTest/CrashGroup/` is the smallest instance (§6.1).  ToyMach's two liveness items are
+instances across eras (`docs/toymach.md`, §8 to §10): the secondary's promise that it halts,
+made once per era at the power-on; and the device's standing promise of one more pop,
+discharged and made anew at every pop, from which "every byte sent is eventually emitted or
+the power is off" follows by an induction on traces.
