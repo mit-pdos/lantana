@@ -229,10 +229,19 @@ theorem crash_close_si (hE₁ : ↑S.oblN ⊆ E₁) (hX : ∀ t, ⊢ X ⊨ₜ S.
       |={∅}=> P ∗ |={∅}=>m (Th.nodes tc φ ∗ (W -∗ |={∅, E'}=>m Q))
 ```
 
-`crash_open` runs before the step.  It opens the registry, takes what the crash needs, and
-brings the mask down to empty.  What it hands out, `crashing S E js tags`, is under a later
-that the step's later removes.  The dead case is left to the caller, who refutes it with its
-own state: a group is not crashed twice.
+`crash_open` opens the registry, takes what the crash needs, and brings the mask down to
+empty.  What it hands out, `crashing S E js tags`, is under a later that the step's later
+removes.  The dead case is left to the caller, who refutes it with its own state: a group is
+not crashed twice.
+
+`crash_open` commits to the crash: after it, the registry can only be closed dead.  A killer
+whose step always crashes the group applies it before the step (ToyMach's power cut).  A
+killer whose step may also do something else applies it once the step is known, in the update
+that follows the step's choice and precedes its later (the killer of
+`LantanaTest/CrashGroup/`, which may give up).
+
+The crash consumes the outer half `members γ js`.  A client that keeps this half in an
+invariant gives the invariant a branch for the dead group, to close it after the crash.
 
 `crash_close_si` applies to the whole tail.  `P` stands for the state interpretation and `W`
 for the nodes the lifting lemma hands back.  The machine's own closing runs inside the
@@ -276,7 +285,27 @@ This is the pattern for "whenever triggered, eventually the goal or the crash" w
 unboundedly many triggers: no obligation is created per trigger.  A promise is pending
 whenever the trigger can hold, the link says so, and the until of that promise gives the goal.
 
-## 9. The bookkeeping
+## 9. Notes for a client
+
+- The proof mode does not see through the fields of a concrete `Spec`: `(eraSpec g).dead` is
+  not matched against `eraOver g`, nor `(eraSpec g).link tags` against its disjunction.  A
+  client states one `rfl` lemma for each field it uses (`eraSpec_dead` in ToyMach) or small
+  lemmas that produce the field (`eraSpec_link_of_get?`).  A field that does not mention the
+  ghost state, such as `layer`, needs the functor given by hand:
+  `(eraSpec (GF := GF) g).layer t`.
+- The registry's model updates are stated at the global temporal interpretation, because
+  registering an "always" formula needs it.  A client lemma that uses the registry must not
+  be generic in the interpretation (`docs/toymach.md`, §7).
+- `alloc` takes the `Spec` before the registry's names exist.  So a link cannot mention the
+  registry's own records; it can mention the client's ghost state.
+- A discharging resource must guarantee the goal wherever it is owned.  A persistent
+  resource is owned for ever, so a goal that speaks of the live group needs a disjunct that
+  holds after the crash (in ToyMach, "or generation `g` is over").
+- Two clients to read: ToyMach's eras (`Lantana/ToyMach/EraRegistry.lean`, `EraCut.lean`),
+  with fixed members and the killer holding their record; and `LantanaTest/CrashGroup/`, with
+  members that leave and their record in a shared invariant.
+
+## 10. The bookkeeping
 
 `Wf js R C l` relates the members `js`, the map `R` of the promises' records, the map `C` of
 the nodes' children's records and the log `l`: the children recorded below a node are
