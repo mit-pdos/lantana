@@ -94,7 +94,7 @@ example (N : Namespace) (p q : State → Prop) (C : Nat → TrProp (EventCfg Exp
     (□ₜ (D ∨ₜ ∃ₜ g, C g ∧ₜ (spec (stateSpec (GF := GF) (N.@g) p q)).external)) ⊆
       ((TrProp.state fun σ _ => p σ) ⇝ₜ
         ((TrProp.state (Expr := Expr) (Event := Event) fun σ _ => q σ) ∨ₜ D)) :=
-  leadsTo_of_groups (fun g => stateSpec (N.@g) p q) C
+  leadsTo_of_groups (fun g => (stateSpec (N.@g) p q).toReadings) C
     (fun τ h => TrProp.eventually_intro τ (Or.inr h.1))
     fun _ τ ⟨hs, _, hT⟩ => eventually_of_spec (fun t => t = true)
       (fun _ _ ⟨hl, hT⟩ => let ⟨k, hk⟩ := hl hT; ⟨k, true, hk, rfl⟩)

@@ -9,10 +9,11 @@ public import LantanaTest.CrashGroup.Worker
 /-! # A group of workers crashed together: the closed system and its liveness
 
 `init`: the start of the group inside the premise of the adequacy theorem: `alloc` with the
-workers' nodes, `promise_create_fresh` for `done 1` and `done 2` around `Obl.new` on each
+workers' nodes, `promise_create_true` for `done 1` and `done 2` around `Obl.new` on each
 worker's bill, `register`, and the membership invariant. `adequacy`: on every fair run of
 `[kill, work a, work b]` from the live state, each worker eventually has returned or the state
-is `false`; it follows from the registry's guarantee (`groupReading_external_subset`).
+is `false`; it follows from the registry's guarantee `□ₛ groupReadings.spec`, by
+`eventually_of_spec` where the worker has not returned.
 -/
 
 @[expose] public noncomputable section
@@ -30,19 +31,6 @@ abbrev groupPool (a b : Nat) : ThreadPool Exp := [.kill, .work a, .work b]
 /-- Eventually each worker has returned, or the state is `false`. -/
 def eventuallyReturnedOrDead : TrProp (EventCfg Exp St Empty) :=
   fun τ => ∀ i, i = 1 ∨ i = 2 → (◇ₜ TrProp.state (ReturnedOrDead i)) τ
-
-/-- The reading of the group's registry gives, where a worker has not returned, a promise
-`done i` registered, whose until gives its goal; or the dead state. -/
-theorem groupReading_external_subset {GF : BundledGFunctors} :
-    (groupReading (GF := GF)).external ⊆ eventuallyReturnedOrDead := by
-  intro τ h i hi
-  have hs := TrProp.always_elim τ h
-  by_cases hr : τ.now.cfg.1[i]? = some .ret
-  · exact TrProp.eventually_intro τ (Or.inl hr)
-  · rcases hs with ⟨tags, hl, hall⟩ | hd
-    · obtain ⟨k, hk⟩ := (hl i hi).resolve_left hr
-      exact TrProp.until_eventually τ (hall k (.done i) hk)
-    · exact TrProp.eventually_intro τ (Or.inr hd)
 
 section Init
 variable {GF : BundledGFunctors} [ModelGS Empty GF] [GroupGS GF] [CrashRegistryG GF Tag]
@@ -78,7 +66,7 @@ promise `mid 1` will hold a later credit, worker `2`'s a unit of its fuel. -/
 theorem init (a b : Nat) :
     £ₙ 1 ⊢@{IProp GF}
       ([∗list] j ∈ List.range (groupPool a b).length, thActive j ∗ thKids j ∅ ∗ thCarriers j ∅) -∗
-      |={⊤}=>m ∃ P : IProp GF, (P ⊨ₜ groupReading) ∗ P ∗
+      |={⊤}=>m ∃ P : IProp GF, (P ⊨ₜ □ₛ groupReadings.spec) ∗ P ∗
         (P -∗ |={⊤}=>m [∗list] j ↦ e ∈ groupPool a b,
           lWP e @ j; ⊤ {{ lwp.liftTerm j (fun _ _ => iprop(True)) }}) := by
   have hr : List.range (groupPool a b).length = [0, 1, 2] := rfl
@@ -96,33 +84,25 @@ theorem init (a b : Nat) :
   icases BigSepL.bigSepL_cons.mp $$ Hks with ⟨Hkt1, Hks⟩
   icases BigSepL.bigSepL_singleton.mp $$ Hks with Hkt2
   -- the promise `done 1`, with the fuel of worker `1`'s steps
-  icases promise_create_fresh (E := ⊤) (Tag.done 1) iprop(True) (retRec 1) $$ Ho Hkt1
+  icases promise_create_true (E := ⊤) (Tag.done 1) (retRec 1) (guar_left _ _) $$ Ho Hkt1
     with ⟨Kp, Hcr⟩
   imod Obl.new (Expr := Exp) (State := St) ⊤ (.thread 1) ∅ ∅
     ((groupS (GF := GF)).layer (.done 1)) ((a + 1 : Nat) : Measure) $$ [] Kp HB1
     with ⟨%k₁, -, Kp, HB1, Kk, Oa, F1, #W1⟩
   · iapply Par.le_thread
-  imod Hcr $$ %k₁ Kp Kk Oa W1 [] [] [] with ⟨%-, Ho, Hkt1, Hown1, Hkd1, #U1⟩
-  · inext
-    iapply guar_left
+  imod Hcr $$ %k₁ Kp Kk Oa W1 [] with ⟨%-, Ho, Hkt1, Hown1, Hkd1, #U1⟩
   · inext
     iapply guar_retRec_goal (t := Tag.done 1) (i := 1) rfl
-  · inext
-    itrivial
   -- the promise `done 2`, with the fuel of worker `2`'s steps and one unit more
-  icases promise_create_fresh (E := ⊤) (Tag.done 2) iprop(True) (retRec 2) $$ Ho Hkt2
+  icases promise_create_true (E := ⊤) (Tag.done 2) (retRec 2) (guar_left _ _) $$ Ho Hkt2
     with ⟨Kp, Hcr⟩
   imod Obl.new (Expr := Exp) (State := St) ⊤ (.thread 2) ∅ ∅
     ((groupS (GF := GF)).layer (.done 2)) ((b + 1 + 1 : Nat) : Measure) $$ [] Kp HB2
     with ⟨%k₂, -, Kp, HB2, Kk, Oa, F2, #W2⟩
   · iapply Par.le_thread
-  imod Hcr $$ %k₂ Kp Kk Oa W2 [] [] [] with ⟨%hk₂, Ho, Hkt2, Hown2, Hkd2, #U2⟩
-  · inext
-    iapply guar_left
+  imod Hcr $$ %k₂ Kp Kk Oa W2 [] with ⟨%hk₂, Ho, Hkt2, Hown2, Hkd2, #U2⟩
   · inext
     iapply guar_retRec_goal (t := Tag.done 2) (i := 2) rfl
-  · inext
-    itrivial
   have hne : k₂ ≠ k₁ := fun h => by
     rw [h, get?_insert_eq rfl] at hk₂
     cases hk₂
@@ -152,7 +132,8 @@ theorem init (a b : Nat) :
     · ileft
       ipureintro
       simp
-  have hG : ⊢@{IProp GF} registry (groupS (GF := GF)) γ ⊨ₜ groupReading := guar_alwaysIGuar
+  have hG : ⊢@{IProp GF} registry (groupS (GF := GF)) γ ⊨ₜ □ₛ groupReadings.spec :=
+    guar_alwaysIGuar
   imodintro
   iexists registry (groupS (GF := GF)) γ
   isplitr
@@ -194,9 +175,18 @@ theorem adequacy (a b : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : isBeha
     (hinit : (τ.seq 0).cfg = ([.kill, .work a, .work b], true)) :
     ∀ i, i = 1 ∨ i = 2 →
       (◇ₜ TrProp.state fun σ tp => tp[i]? = some Exp.ret ∨ σ = false) τ := by
-  refine lwp_adequacy_temporal (GF := GroupGF) true (groupPool a b) groupReading
-    eventuallyReturnedOrDead groupReading_external_subset τ hbeh hfair
+  refine lwp_adequacy_temporal (GF := GroupGF) true (groupPool a b) (□ₛ groupReadings.spec)
+    eventuallyReturnedOrDead ?_ τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
+  · -- where worker `i` has not returned, the link registers `done i`, whose goal is the target
+    intro τ h i hi
+    by_cases hr : τ.now.cfg.1[i]? = some .ret
+    · exact TrProp.eventually_intro τ (Or.inl hr)
+    exact eventually_of_spec (G := groupReadings)
+      (T := TrProp.state fun _ tp => tp[i]? ≠ some .ret) (fun t => t = .done i)
+      (fun _ _ ⟨hl, hT⟩ => let ⟨k, hk⟩ := (hl i hi).resolve_left hT; ⟨k, _, hk, rfl⟩)
+      (fun _ ht _ h => by subst ht; exact h)
+      (fun τ ⟨hd, _⟩ => TrProp.eventually_intro τ (Or.inr hd)) τ ⟨TrProp.always_elim τ h, hr⟩
   intro _ _
   refine ⟨Ordinal.ofNat 1, ?_⟩
   imod MonoList.own_alloc (GF := GroupGF) ([] : List Fact) with ⟨%γf, Hf, -⟩

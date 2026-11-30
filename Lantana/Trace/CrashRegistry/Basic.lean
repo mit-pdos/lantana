@@ -17,6 +17,11 @@ promise made below them, the registry's half of the promise's assignment, its ch
 layer, with the persistent part of the promise's until; or, once the group has crashed, the dead
 state of the group's specification `Spec`.
 
+A group's readings `Readings`, which do not mention the ghost state, read the two sides of its
+promises, its link and its dead state, and give the reading of its registry (`Readings.spec`).
+Its `Spec` extends them with the namespace, the layers, and the link and the dead state, each
+with the guarantee of its reading.
+
 A promise is an obligation with "`P` until `Q`", for formulas of its maker's choice that the
 registry hides; its tag fixes the readings of the two sides. The registry tracks its forest
 with two kinds of ghost records: `own γ k t p`, the tag and the parent of promise `k`, and
@@ -66,33 +71,53 @@ attribute [reducible, instance] CrashRegistryG.memberG CrashRegistryG.recordG Cr
 
 namespace CrashRegistry
 
-variable {Expr State Event Val : Type} {GF : BundledGFunctors} [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
-  [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
-
 /-! ## What a group fixes -/
 
+section Readings
+variable {Expr State Event : Type} {GF : BundledGFunctors}
+
 variable (Expr State Event) in
-/-- What a group fixes: its namespace, the readings and the layer of a promise with each tag,
-the link between the registered tags and the state, and the dead state, each with its reading. -/
-structure Spec (Tag : Type) where
-  /-- The namespace of the group: the registry's invariant and the promises' are below it. -/
-  N : Namespace
+/-- The readings of a group: of the two sides of a promise with each tag, of the link, and of
+the dead state. -/
+structure Readings (Tag : Type) where
   /-- The reading of the left side of a promise with tag `t`. -/
   left : Tag → TrSpec Expr State Event GF
   /-- The reading of the right side of a promise with tag `t`. -/
   goal : Tag → TrSpec Expr State Event GF
+  /-- The reading of the link at the registered tags. -/
+  linkSpec : OblMap Tag → TrSpec Expr State Event GF
+  /-- The reading of the dead state. -/
+  deadSpec : TrSpec Expr State Event GF
+
+variable {Tag : Type}
+
+/-- The reading of a group's registry: for some registered tags, the link's reading and, for
+each registered promise, the until of its tag's readings; or the dead state's reading. -/
+def Readings.spec (G : Readings Expr State Event (GF := GF) Tag) : TrSpec Expr State Event GF :=
+  (TrSpec.exists fun tags : OblMap Tag => G.linkSpec tags ∧ₛ
+     TrSpec.forall fun k : OblId => TrSpec.forall fun t : Tag =>
+       ⌜get? tags k = some t⌝ₛ →ₛ (G.left t Uₛ G.goal t)) ∨ₛ G.deadSpec
+
+end Readings
+
+variable {Expr State Event Val : Type} {GF : BundledGFunctors} [Language Expr State Event Val]
+variable [Crash Expr State Event Val] {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+  [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
+
+variable (Expr State Event) in
+/-- What a group fixes: its readings, its namespace, the layer of a promise with each tag, the
+link between the registered tags and the state, and the dead state, each with the guarantee of
+its reading. -/
+structure Spec (Tag : Type) extends Readings Expr State Event (GF := GF) Tag where
+  /-- The namespace of the group: the registry's invariant and the promises' are below it. -/
+  N : Namespace
   /-- The layer of a promise with tag `t`. -/
   layer : Tag → Layer
   /-- What ties the registered tags to the state. -/
   link : OblMap Tag → IProp GF
-  /-- The reading of the link. -/
-  linkSpec : OblMap Tag → TrSpec Expr State Event GF
   guar_link : ∀ tags, ⊢ link tags ⊨ₜ linkSpec tags
   /-- What is left once the group has crashed. -/
   dead : IProp GF
-  /-- The reading of the dead state. -/
-  deadSpec : TrSpec Expr State Event GF
   guar_dead : ⊢ dead ⊨ₜ deadSpec
   [dead_persistent : Persistent dead]
   [dead_timeless : Timeless dead]
@@ -790,12 +815,9 @@ dead state. -/
 def content (S : Spec Expr State Event (GF := GF) Tag) (γ : Names) : IProp GF :=
   iprop((∃ tags, live S γ tags ∗ S.link tags) ∨ S.dead)
 
-/-- The reading of the content: for some registered tags, the link's reading and, for each
-registered promise, the until of its tag's readings; or the dead state's reading. -/
+/-- The reading of the content: the reading of the group's readings. -/
 def spec (S : Spec Expr State Event (GF := GF) Tag) : TrSpec Expr State Event GF :=
-  (TrSpec.exists fun tags : OblMap Tag => S.linkSpec tags ∧ₛ
-     TrSpec.forall fun k : OblId => TrSpec.forall fun t : Tag =>
-       ⌜get? tags k = some t⌝ₛ →ₛ (S.left t Uₛ S.goal t)) ∨ₛ S.deadSpec
+  S.toReadings.spec
 
 /-- The registry: its content in an "always" formula, read as `spec S`. -/
 def registry (S : Spec Expr State Event (GF := GF) Tag) (γ : Names) : IProp GF :=
@@ -952,7 +974,7 @@ theorem live_untils {tags : OblMap Tag} :
 
 /-- The content of the registry guarantees its reading. -/
 theorem guar_content : ⊢ content S γ ⊨ₜ spec S := by
-  unfold content spec
+  unfold content spec Readings.spec
   iapply guar_or $$ [] []
   · iapply guar_exists
     iintro %tags

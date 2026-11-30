@@ -8,11 +8,10 @@ public import LantanaTest.CrashGroup.Step
 
 /-! # A group of workers crashed together: the group and its membership
 
-The group of the two workers as a crash registry `groupS`: the readings of its tags, its link
-(each worker has returned, or a promise `done i` is registered) and its dead state (the state is
-`false`); the membership invariant `memInv`, which keeps the outer half of the record of the
-members with what ties it to the pool; and `promise_create_fresh`, the creation of a promise with
-the freshness of the new one, which the library's `promise_create` does not give.
+The group of the two workers as a crash registry `groupS`, built on its readings
+`groupReadings`: those of its tags, of its link (each worker has returned, or a promise `done i`
+is registered) and of its dead state (the state is `false`); and the membership invariant
+`memInv`, which keeps the outer half of the record of the members with what ties it to the pool.
 -/
 
 @[expose] public noncomputable section
@@ -62,11 +61,13 @@ def linkReading (tags : OblMap Tag) : TrSpec Exp St Empty GF :=
 /-- The reading of the dead state. -/
 def deadReading : TrSpec Exp St Empty GF := TrSpec.state fun σ _ => σ = false
 
-/-- The reading of the group's registry, before any ghost state: `□ₛ spec groupS`. -/
-def groupReading : TrSpec Exp St Empty GF :=
-  □ₛ ((TrSpec.exists fun tags : OblMap Tag => linkReading tags ∧ₛ
-     TrSpec.forall fun k : OblId => TrSpec.forall fun t : Tag =>
-       ⌜get? tags k = some t⌝ₛ →ₛ (TrSpec.true Uₛ goalReading t)) ∨ₛ deadReading)
+/-- The readings of the group: the left sides `True`, the goals `goalReading`, the link's
+`linkReading` and the dead state's `deadReading`. -/
+def groupReadings : Readings Exp St Empty (GF := GF) Tag where
+  left _ := TrSpec.true
+  goal := goalReading
+  linkSpec := linkReading
+  deadSpec := deadReading
 
 end Readings
 
@@ -199,13 +200,11 @@ theorem guar_deadRec (i : ThreadId) :
 
 /-- The group of the two workers. -/
 def groupS : Spec Exp St Empty (GF := GF) Tag where
+  toReadings := groupReadings
   N := registryN
-  left _ := TrSpec.true
-  goal := goalReading
   layer _ := 0
   link tags := iprop(linkOf 1 tags ∗ linkOf 2 tags)
-  linkSpec := linkReading
-  guar_link tags := guar_state _ _ fun σ _ tp => by
+  guar_link tags := guar_state (fun _ tp => Linked tags tp) _ fun σ _ tp => by
     unfold linkOf
     iintro ⟨Hs, H₁, H₂⟩
     ihave %h₁ : ⌜tp[1]? = some .ret ∨ ∃ k, get? tags k = some (.done 1)⌝ $$ [Hs H₁]
@@ -227,8 +226,7 @@ def groupS : Spec Exp St Empty (GF := GF) Tag where
     · exact h₁
     · exact h₂
   dead := deadRec
-  deadSpec := deadReading
-  guar_dead := guar_state _ _ fun σ _ tp => by
+  guar_dead := guar_state (fun σ _ => σ = false) _ fun σ _ tp => by
     iintro ⟨Hs, Hd⟩
     iapply deadRec_state σ tp $$ Hs Hd
 
@@ -238,9 +236,6 @@ theorem link_groupS (tags : OblMap Tag) :
 
 /-- The dead state of the group. -/
 theorem dead_groupS : (groupS (GF := GF)).dead ⊣⊢ deadRec := .rfl
-
-/-- The reading of the group's registry is `groupReading`. -/
-theorem always_spec_groupS : (□ₛ spec (groupS (GF := GF))) = groupReading := rfl
 
 /-- The goal of every tag is guaranteed by the dead state. -/
 theorem guar_deadRec_goal (t : Tag) : ⊢@{IProp GF} deadRec ⊨ₜ (groupS (GF := GF)).goal t :=
@@ -276,106 +271,5 @@ theorem memInv_dead (γ : Names) : deadRec ⊢@{IProp GF} memInv γ := by
   iexact HD
 
 end Group
-
-/-! ## Creating a fresh promise
-
-`promise_create` does not say that the new promise was not registered. A member that keeps a link
-about the other registered promises needs it, to see that the new tag does not overwrite one of
-them. -/
-
-section Fresh
-
-variable {Expr State Event Val : Type} {GF : BundledGFunctors} [Language Expr State Event Val]
-  [Crash Expr State Event Val] {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
-  [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State] {Tag : Type}
-  [CrashRegistryG GF Tag] {S : Spec Expr State Event (GF := GF) Tag} {γ : Names}
-  {tags : OblMap Tag} {E : CoPset} {p : Parent} {K : OblIds}
-
-/-- A map of nodes has no entry at a node whose children predicate is at hand (the library's
-private `get?_eq_none_of_nodes`). -/
-theorem get?_eq_none_of_nodes {C : ParentMap OblIds} {p : Parent} {K : OblIds} :
-    ([∗map] p ↦ K ∈ C, Par.kids p K ∗ nodeHandle p) ⊢@{IProp GF} Par.kids p K -∗
-      ⌜get? C p = none⌝ := by
-  iintro HN Kp
-  cases h : get? C p with
-  | none => ipureintro; rfl
-  | some K' =>
-    icases BigSepM.bigSepM_lookup (Φ := fun p K => iprop(Par.kids p K ∗ nodeHandle p)) h $$ HN
-      with ⟨Kp', -⟩
-    iexfalso
-    iapply Par.kids_excl p _ _ $$ Kp Kp'
-
-/-- **Missing from the library**: `promise_create` with, after the creation, the freshness
-`get? tags k = none` of the new promise. The proof is the library's, which knows it. -/
-theorem promise_create_fresh (t : Tag) (P Q : IProp GF) :
-    opened S γ tags ⊢ kids γ p K -∗ Par.kids p K ∗
-      ∀ k, Par.kids p (K.insert k) -∗ oblKids k ∅ -∗ Obl.assigned k 1 -∗
-        Wit.layer k (S.layer t) -∗ ▷ (P ⊨ₜ S.left t) -∗ ▷ (Q ⊨ₜ S.goal t) -∗ ▷ P -∗
-        |={E}=>m ⌜get? tags k = none⌝ ∗ opened S γ (insert tags k t) ∗
-          kids γ p (K.insert k) ∗ own γ k t p ∗ kids γ (.obl k) ∅ ∗ promisePers S k t P Q := by
-  unfold opened core promisePers
-  iintro ⟨%l, Hl, ⟨%js, %M, %C, %⟨hwf, htags⟩, Hm, HR, HC, HN, HA⟩, HB⟩ Hk
-  subst htags
-  unfold kids kidsAuth
-  icases ghost_map_lookup $$ HC Hk with %hp
-  icases (BigSepM.bigSepM_delete (Φ := fun p K => iprop(Par.kids p K ∗ nodeHandle p)) hp).1 $$ HN
-    with ⟨⟨Kp, Hh⟩, HN⟩
-  iframe Kp
-  iintro %k Kp Kk Oa #W #HG₁ #HG₂ HP
-  by_cases hpk : p = .obl k
-  · subst hpk
-    iexfalso
-    iapply Par.kids_excl _ _ _ $$ Kp Kk
-  icases get?_eq_none_of_nodes $$ HN Kk with %hk
-  rw [get?_delete_ne hpk] at hk
-  have hMk : get? M k = none := by
-    cases h : get? M k with
-    | none => rfl
-    | some x =>
-      obtain ⟨K', hK'⟩ := (hwf.obl_iff k).2 ⟨x, h⟩
-      rw [hK'] at hk
-      cases hk
-  have hk' : get? (insert C p (K.insert k)) (.obl k) = none := by
-    rw [get?_insert_ne hpk]
-    exact hk
-  imod untilIGuar_init (N := S.oblN.@k) $$ Oa HG₁ HG₂ HP with U
-  icases untilIGuar_split $$ U with ⟨Oa, #U⟩
-  unfold own recordAuth logAuth
-  imod ghost_map_insert k (t, p) hMk $$ HR with ⟨HR, Ho⟩
-  imod ghost_map_update (K.insert k) $$ HC Hk with ⟨HC, Hk⟩
-  imod ghost_map_insert (Parent.obl k) ∅ hk' $$ HC with ⟨HC, Hkk⟩
-  imod MonoList.auth_own_update_app _ [(k, t)] $$ Hl with ⟨Hl, -⟩
-  imodintro
-  iframe Hk Ho Hkk
-  isplitr
-  · ipureintro
-    rw [get?_tagsOf, hMk]
-    rfl
-  isplitl
-  · iexists l ++ [(k, t)]
-    iframe Hl
-    isplitr [HB]
-    · iexists js, insert M k (t, p), insert (insert C p (K.insert k)) (.obl k) ∅
-      isplitr
-      · ipureintro
-        exact ⟨hwf.insert_promise hp hk, tagsOf_insert⟩
-      iframe Hm HR HC
-      isplitl [HN Kp Kk Hh]
-      · iapply (BigSepM.bigSepM_insert hk').2
-        isplitl [Kk]
-        · iframe Kk
-          iempintro
-        iapply BigSepM.bigSepM_insert_delete.2
-        iframe HN Kp Hh
-      · iapply (BigSepM.bigSepM_insert hMk).2
-        iframe Oa W HA
-    · inext
-      iapply BigSepL.bigSepL_snoc.2
-      iframe HB
-      iexists P, Q
-      iexact U
-  · iexact U
-
-end Fresh
 
 end LantanaTest.CrashGroup
