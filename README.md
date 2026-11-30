@@ -152,7 +152,8 @@ All documents live in `docs/`:
   adequacy proof, and the crash test.
 - [`docs/crash-registry.md`](docs/crash-registry.md): the crash registry, a library for threads
   that one step crashes together: what a group fixes, the records, opening and starting a
-  registry, and its guarantee.
+  registry, the members' operations, the crash on a step, its guarantee, and the response
+  properties that follow.
 - [`docs/activity.md`](docs/activity.md): overview of crashed threads: how a language declares
   them, the node of a thread in three pieces, and what a step that crashes a thread must do.
 - [`docs/fairness.md`](docs/fairness.md): declared fairness assumptions and fairness witnesses:

@@ -188,7 +188,95 @@ resource; a member may discharge with another.
 - A member that finds the registry dead can make no promise; its machine says what a dead
   thread does.
 
-## 7. The bookkeeping
+## 7. The crash
+
+The killer holds `registry S γ` and `members γ js`.  Its crashing step empties the registry
+(`Lantana/Trace/CrashRegistry/Crash.lean`).  Three lemmas say what happens:
+
+| lemma | what it does |
+|---|---|
+| `crash_acc` | from `opened S γ tags` and `members γ js`: the nodes of the members with their children, the registry's halves of the promises' assignments with the promises' children, and the persistent parts of the promises under the opening's later |
+| `crash` | in one model update, with no credit: the whole forest is discharged with the killer's fact `X`, given back, where `hX : ∀ t, ⊢ X ⊨ₜ S.goal t`; the members' nodes end without children |
+| `crash_nodes` | the members' emptied nodes are the nodes `Th.nodes tc φ` that the lifting lemma asks for, given `hφ : ∀ j, j < tc → φ j → j ∈ js`: every thread the step crashes is a member |
+
+The killer's fact `X` serves as the discharging resource of every promise.  In ToyMach it is
+"generation `g` is over".  The machine proves `hφ` from its state interpretation; the record
+of the members being exact (§2), the members are the threads whose nodes the registry holds.
+
+**The left sides are dropped.**  The crash discharges every promise at once, so it cannot
+return a left formula `P` (§6).  A resource that must survive a crash does not belong in the
+left side of a promise of the group.  It belongs in an invariant that outlives the group.
+
+**On a step.**  The step is lifted with `lwp_lift_step_gen_si_late_owned`
+(`docs/program-logic.md`, §3), whose tail, after the step's later, is
+
+```lean
+|={∅}=> stateInterp σ₂ … ∗ |={∅}=>m (Th.nodes tc φ ∗ (Th.nodes tc φ' -∗ |={∅,E}=>m (lWP … ∗ forks)))
+```
+
+Two lemmas handle the masks, so that the machine opens nothing by hand:
+
+```lean
+theorem crash_open (hN : ↑S.N ⊆ E) :
+    registry S γ ⊢ members γ js -∗ |={E, ∅}=>
+      (S.dead ∗ |={∅, E}=> True) ∨ ∃ tags, S.link tags ∗ ▷ crashing S E js tags
+
+theorem crash_close_si (hE₁ : ↑S.oblN ⊆ E₁) (hX : ∀ t, ⊢ X ⊨ₜ S.goal t)
+    (hφ : ∀ j, j < tc → φ j → j ∈ js) :
+    crashing S E js tags ⊢ X -∗ S.dead -∗
+      (|={E, E₁}=> P ∗
+        (X -∗ ([∗map] k ↦ _t ∈ tags, Obl.discharged k) -∗ W -∗ |={E₁, E'}=>m Q)) -∗
+      |={∅}=> P ∗ |={∅}=>m (Th.nodes tc φ ∗ (W -∗ |={∅, E'}=>m Q))
+```
+
+`crash_open` runs before the step.  It opens the registry, takes what the crash needs, and
+brings the mask down to empty.  What it hands out, `crashing S E js tags`, is under a later
+that the step's later removes.  The dead case is left to the caller, who refutes it with its
+own state: a group is not crashed twice.
+
+`crash_close_si` applies to the whole tail.  `P` stands for the state interpretation and `W`
+for the nodes the lifting lemma hands back.  The machine's own closing runs inside the
+premise, from `E` to a mask `E₁` that still contains the promises' namespaces, and returns the
+state interpretation.  The machine supplies `X` and the persistent `S.dead`, both obtained by
+its ghost updates at the step.  It gets back `X` and the discharged promises in the
+continuation.  A machine that builds its state interpretation without its closings applies
+`crash_close` to the tail's model update instead.
+
+## 8. Response properties
+
+The guarantee of §5 gives the response properties of a group by two lemmas on traces
+(`Lantana/Trace/CrashRegistry/Traces.lean`).  A trigger `T` and a goal `B` are trace
+properties, in practice predicates on the state, the events so far and the pool at a position.
+
+```lean
+theorem eventually_of_spec (R : Tag → Prop)
+    (hlink : ∀ tags, ((S.linkSpec tags).external ∧ₜ T) ⊆ ⌜∃ k t, get? tags k = some t ∧ R t⌝ₜ)
+    (hgoal : ∀ t, R t → (S.goal t).external ⊆ B)
+    (hdead : (S.deadSpec.external ∧ₜ T) ⊆ ◇ₜ B) :
+    ((spec S).external ∧ₜ T) ⊆ ◇ₜ B
+
+theorem leadsTo_of_groups (S : ι → Spec Expr State Event Tag) (C : ι → TrProp …)
+    (hD : (D ∧ₜ T) ⊆ ◇ₜ B)
+    (hC : ∀ i, ((spec (S i)).external ∧ₜ C i ∧ₜ T) ⊆ ◇ₜ B) :
+    (□ₜ (D ∨ₜ ∃ₜ i, C i ∧ₜ (spec (S i)).external)) ⊆ (T ⇝ₜ B)
+```
+
+`eventually_of_spec` is for one group at one position.  The client shows three things.  Where
+the trigger holds, the link's reading registers a promise whose tag satisfies `R`.  The goal
+of such a tag gives `B`.  If the group is dead and the trigger holds, `B` holds eventually;
+often the goal `B` includes the crash, and this case is immediate.
+
+`leadsTo_of_groups` assembles the groups of a run, one at a time.  The premise is a formula
+that holds always and gives, at each position, an escape `D` or the reading of the current
+group `i`, with a condition `C i` that says which group is current.  The conclusion is
+"`T` leads to `B`".  For a machine with eras, `D` is "the power is off" and `C g` is "the
+generation is `g`".
+
+This is the pattern for "whenever triggered, eventually the goal or the crash" with
+unboundedly many triggers: no obligation is created per trigger.  A promise is pending
+whenever the trigger can hold, the link says so, and the until of that promise gives the goal.
+
+## 9. The bookkeeping
 
 `Wf js R C l` relates the members `js`, the map `R` of the promises' records, the map `C` of
 the nodes' children's records and the log `l`: the children recorded below a node are
