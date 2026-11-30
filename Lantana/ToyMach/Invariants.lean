@@ -130,6 +130,12 @@ def sendN : Namespace := toyN.@"send"
 /-- The namespace of the eras' invariants on the reservation: era `g`'s is `resvN.@g`. -/
 def resvN : Namespace := toyN.@"resv"
 
+theorem eventsN_subset : (↑eventsN : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
+
+theorem sendN_subset (g : Nat) : (↑(sendN.@g) : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
+
+theorem resvN_subset (g : Nat) : (↑(resvN.@g) : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
+
 /-- Half of what the primary of an era has sent, at the name `γ`. -/
 def sentVar (γ : GName) (bs : List Nat) : IProp GF := γ ↪VAR{.own (1 : Qp).half} bs
 

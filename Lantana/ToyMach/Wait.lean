@@ -31,8 +31,6 @@ variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event G
 
 variable {γs : EraNames} {g : Nat} {i : ThreadId} {c : Idx → Nat}
 
-theorem resvN_subset (g : Nat) : (↑(resvN.@g) : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
-
 /-- The secondary's `reserve` at exact counts, with the reservation in the era's formula. -/
 theorem wpHartAt_reserve_resvAlways {k : Prog} :
     resvAlways g γs ⊢@{IProp GF} ▷ (£ 1 -∗ wpHartAt γs g .secondary i c k) -∗

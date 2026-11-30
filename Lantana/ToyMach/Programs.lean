@@ -24,12 +24,6 @@ open scoped Lantana.TrSpec
 
 /-! ## Namespaces -/
 
-theorem sendN_subset (g : Nat) : (↑(sendN.@g) : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
-
-theorem resvN_subset (g : Nat) : (↑(resvN.@g) : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
-
-theorem eventsN_subset : (↑eventsN : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
-
 /-- The global invariant is apart from the eras' invariants on what was sent. -/
 theorem eventsN_subset_diff_sendN (g : Nat) : (↑eventsN : CoPset) ⊆ ⊤ \ ↑(sendN.@g) := by
   intro p hp
