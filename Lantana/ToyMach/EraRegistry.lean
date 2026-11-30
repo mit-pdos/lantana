@@ -52,6 +52,19 @@ def FlagStored (g : Nat) (σ : State) : Prop := σ.Live g ∧ [0, 1] <+: σ.m.st
 /-- The namespace of the eras' crash registries: era `g`'s is `eraRegN.@g`. -/
 def eraRegN : Namespace := toyN.@"reg"
 
+/-- The readings of era `g`'s group: the left sides `True`; the goals, the flag stored and the
+secondary halted, each or the era over; the link, the secondary halted or its promise
+registered; the dead state, the era over. -/
+def eraReadings {GF : BundledGFunctors} (g : Nat) :
+    CrashRegistry.Readings Expr State Event (GF := GF) Promise where
+  left _ := TrSpec.true
+  goal t := match t with
+    | .flagStored => TrSpec.state fun σ _ => FlagStored g σ ∨ g < σ.gen
+    | .secHalts => TrSpec.state fun σ tp => SecHalted g tp ∨ g < σ.gen
+  linkSpec tags := TrSpec.state fun _ tp =>
+    SecHalted g tp ∨ ∃ k, get? tags k = some Promise.secHalts
+  deadSpec := TrSpec.state fun σ _ => g < σ.gen
+
 variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
 
 /-- The generation is past an era that is over. -/
@@ -65,23 +78,20 @@ theorem stateInterp_eraOver {g : Nat} {σ : State} {es : List Event} {tp : Threa
 
 /-! ## The era's group -/
 
-/-- The group of era `g`: tags `Promise`, read as the flag stored and the secondary halted, each
-or the era over, at the layers `0` and `1`; the link, while the secondary has not halted, its
-promise is registered; the dead state, the era is over. -/
+/-- The group of era `g`: tags `Promise`, with the readings `eraReadings g`, at the layers `0`
+and `1`; the link, while the secondary has not halted, its promise is registered; the dead
+state, the era is over. -/
 def eraSpec (g : Nat) : CrashRegistry.Spec Expr State Event (GF := GF) Promise where
+  toReadings := eraReadings g
   N := eraRegN.@g
-  left _ := TrSpec.true
-  goal t := match t with
-    | .flagStored => TrSpec.state fun σ _ => FlagStored g σ ∨ g < σ.gen
-    | .secHalts => TrSpec.state fun σ tp => SecHalted g tp ∨ g < σ.gen
   layer t := match t with
     | .flagStored => 0
     | .secHalts => 1
   link tags := iprop(⌜∃ k, get? tags k = some Promise.secHalts⌝ ∨
     hartHalted (3 * g + 2) g .secondary)
-  linkSpec tags := TrSpec.state fun _ tp =>
-    SecHalted g tp ∨ ∃ k, get? tags k = some Promise.secHalts
-  guar_link _ := guar_state _ _ fun _ _ _ => by
+  guar_link _ := by
+    dsimp only [eraReadings]
+    refine guar_state _ _ fun _ _ _ => ?_
     iintro ⟨Hs, %h | #Hh⟩
     · ipureintro
       exact .inr h
@@ -89,8 +99,9 @@ def eraSpec (g : Nat) : CrashRegistry.Spec Expr State Event (GF := GF) Promise w
       ipureintro
       exact .inl h
   dead := eraOver g
-  deadSpec := TrSpec.state fun σ _ => g < σ.gen
-  guar_dead := guar_state _ _ fun _ _ _ => stateInterp_eraOver
+  guar_dead := by
+    dsimp only [eraReadings]
+    exact guar_state _ _ fun _ _ _ => stateInterp_eraOver
 
 /-- Every formula guarantees the left reading of a promise of the era. -/
 theorem guar_eraSpec_left (g : Nat) (t : Promise) (P : IProp GF) :
