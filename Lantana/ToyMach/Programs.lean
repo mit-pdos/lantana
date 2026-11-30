@@ -278,7 +278,7 @@ theorem power_spec (i : ThreadId) (g : Nat) :
     · cases (ho₁.of_eras_false heras).2
   imodintro
   iframe He
-  iintro %γs #Hera Hμ Hb Hp
+  iintro %γs #Hera #Hinv Hμ Hb Hp
   rw [eraMirror_reset]
   icases Hμ with ⟨Hl, Hv, Hq⟩
   imod sentVar_alloc with ⟨%γ, Hsent, Hsent'⟩
@@ -294,8 +294,7 @@ theorem power_spec (i : ThreadId) (g : Nat) :
     iexact Hs
   ihave #Hn : eraName g γs $$ [Hera]
   · iunfold isEra at Hera
-    icases Hera with ⟨#Hn, -⟩
-    iexact Hn
+    iexact Hera
   imod alwaysIGuar_alloc (E := ∅) (N := resvN.@g) (P := resvContent g γs) (G := resvSpec g)
     $$ [] [Hv] with #Hr
   · inext
@@ -330,7 +329,7 @@ theorem power_spec (i : ThreadId) (g : Nat) :
   · iapply dev_spec $$ Hs []
     iunfold toyAlways
     iexact Ht
-  iapply wpPower_cut i g γs $$ Hera Hp
+  iapply wpPower_cut i g $$ Hinv Hp
   iintro %es₁ %heras₁ He₁
   iinv Ht with HT Hclose₁
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
