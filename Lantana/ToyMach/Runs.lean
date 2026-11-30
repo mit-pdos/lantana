@@ -11,11 +11,13 @@ public import Lantana.ToyMach.Resources
 Facts of the machine's behaviours that need no logic, stated with the trace operators so that
 they compose with leads-to.
 
-No step lowers the generation (`gen_le_of_traceStep`).  A step from a live era keeps it live,
-and then it emits nothing and appends to the queue, or pops the queue's head and emits it; or it
-is the cut (`traceStep_cases_of_live`).  So along a behaviour, from a position where era `g` is
-live, the era stays live and what it has emitted and what it has sent (the emitted bytes, then
-the queue) only grow, until a cut ends the generation (`live_or_gen_lt_of_isBehavior`).  Hence:
+No step lowers the generation (`gen_le_of_primStep`, `gen_le_of_traceStep`).  A step from a
+live era keeps it live, and then it emits nothing and appends to the queue (a hart's instruction
+only appends, `exists_queue_eq_append_of_hartStep`), or pops the queue's head and emits it; or it
+is the cut (`primStep_cases_of_live`, `traceStep_cases_of_live`).  So along a behaviour, from a
+position where era `g` is live, the era stays live and what it has emitted and what it has sent
+(the emitted bytes, then the queue) only grow, until a cut ends the generation
+(`live_or_gen_lt_of_isBehavior`).  Hence:
 a generation ends only by a cut (`eventually_powerOff_of_eventually_gen_lt`, and its form on
 leads-to, `leadsTo_or_powerOff_of_leadsTo_or_gen_lt`); a queue that was not empty is empty
 again in the same era only once more bytes are emitted
@@ -94,16 +96,17 @@ theorem exists_queue_eq_append_of_hartStep {h : HartId} {m m' : Prog} {μ μ' : 
   | _ => exact ⟨[], (List.append_nil _).symm⟩
 
 /-- A step from a state where era `g` is live: the era stays live, and the step emits nothing and
-appends to the queue, or pops the queue's head and emits it; or the step is the cut. -/
+appends to the queue, or pops the queue's head and emits it; or the step is the cut, which emits
+`powerOff`, turns the power off and ends generation `g`. -/
 theorem primStep_cases_of_live (hs : primStep (e, σ) es (e', σ', efs)) (hl : σ.Live g) :
     (σ'.Live g ∧ ((es = [] ∧ ∃ bs, σ'.m.queue = σ.m.queue ++ bs) ∨
         ∃ b, es = [.byteOut b] ∧ σ.m.queue = b :: σ'.m.queue)) ∨
-      (σ'.pow = false ∧ σ'.gen = g + 1) := by
+      (es = [.powerOff] ∧ σ'.pow = false ∧ σ'.gen = g + 1) := by
   have hnil : ∃ bs, σ.m.queue = σ.m.queue ++ bs := ⟨[], (List.append_nil _).symm⟩
   cases e with
   | power =>
     obtain ⟨-, rfl, -, rfl⟩ := (primStep_power_iff_of_pow_eq_true hl.1).mp hs
-    exact .inr ⟨rfl, by rw [hl.2]⟩
+    exact .inr ⟨rfl, rfl, by rw [hl.2]⟩
   | hart gen h m =>
     by_cases hl' : σ.Live gen
     · obtain ⟨rfl, -, m', μ', hh, -, rfl⟩ := (primStep_hart_iff_of_live hl').mp hs
@@ -124,11 +127,11 @@ theorem primStep_cases_of_live (hs : primStep (e, σ) es (e', σ', efs)) (hl : �
 
 /-- A trace step from a configuration where era `g` is live: the era stays live, and the step
 emits nothing and appends to the queue, or pops the queue's head and emits it; or the step is
-the cut. -/
+the cut, which emits `powerOff`, turns the power off and ends generation `g`. -/
 theorem traceStep_cases_of_live (hs : TraceStep i ρ es ρ') (hl : ρ.2.Live g) :
     (ρ'.2.Live g ∧ ((es = [] ∧ ∃ bs, ρ'.2.m.queue = ρ.2.m.queue ++ bs) ∨
         ∃ b, es = [.byteOut b] ∧ ρ.2.m.queue = b :: ρ'.2.m.queue)) ∨
-      (ρ'.2.pow = false ∧ ρ'.2.gen = g + 1) := by
+      (es = [.powerOff] ∧ ρ'.2.pow = false ∧ ρ'.2.gen = g + 1) := by
   have hnil : ∃ bs, ρ.2.m.queue = ρ.2.m.queue ++ bs := ⟨[], (List.append_nil _).symm⟩
   rcases hs with hs | ⟨rfl, ⟨_, _, _, rfl⟩ | ⟨_, _, _, rfl⟩⟩
   · cases hs with
@@ -161,7 +164,7 @@ theorem live_or_gen_lt_of_isBehavior (hbeh : isBehavior τ) (hl : τ.now.cfg.2.L
       Trace.events_next { τ with pos := τ.pos + d }
     rw [← Nat.add_assoc, hev]
     rcases ih (Nat.le_add_right _ _) with ⟨hlk, h₁, h₂⟩ | ⟨hg, j, hj, hjk, hp⟩
-    · rcases traceStep_cases_of_live hs hlk with ⟨hl', ⟨hes, bs, hq⟩ | ⟨b, hes, hq⟩⟩ | ⟨hp, hg⟩
+    · rcases traceStep_cases_of_live hs hlk with ⟨hl', ⟨hes, bs, hq⟩ | ⟨b, hes, hq⟩⟩ | ⟨-, hp, hg⟩
       · rw [hes, List.append_nil, hq, ← List.append_assoc]
         exact .inl ⟨hl', h₁, h₂.trans (List.prefix_append _ _)⟩
       · rw [hes, openBytes_append_byteOut, List.append_assoc, List.singleton_append, ← hq]
