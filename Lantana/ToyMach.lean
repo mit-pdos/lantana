@@ -12,11 +12,14 @@ public import Lantana.ToyMach.Crash
 public import Lantana.ToyMach.Fairness
 public import Lantana.ToyMach.Resources
 public import Lantana.ToyMach.BaseLemmas
+public import Lantana.ToyMach.Rules
 
 /-! # ToyMach
 
 A toy machine with a power thread, harts and a device, whose threads crash together at a power
 cut: the language (`Lang`), the order on programs (`Prog`), the steps of each kind of thread
 (`Step`), the shape of the pool (`Shape`), the crashed threads (`Crash`), and the declared
-fairness assumptions with the moves of each kind of step (`Fairness`).
+fairness assumptions with the moves of each kind of step (`Fairness`); the ghost state and the
+state interpretation (`Resources`), the weakest preconditions and the base lemmas
+(`BaseLemmas`), and the rules for single instructions (`Rules`).
 -/
