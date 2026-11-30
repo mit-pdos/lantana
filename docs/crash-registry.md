@@ -22,16 +22,30 @@ thread whose step crashes the group.
 
 ## 1. What a group fixes
 
-A group is described by a `Spec Expr State Event Tag`.  The type `Tag` names the kinds of
-promise the group's members make.
+A group is described in two parts.  The type `Tag` names the kinds of promise the group's
+members make.
+
+Its *readings*, `Readings Expr State Event Tag`, are trace formulas and mention no resource:
+
+| field | what it is |
+|---|---|
+| `left t`, `goal t` | the readings of the two sides of a promise with tag `t` |
+| `linkSpec tags` | the reading of the link at the registered tags |
+| `deadSpec` | the reading of the dead state |
+
+Its `Spec Expr State Event Tag` extends the readings with the resources:
 
 | field | what it is |
 |---|---|
 | `N` | the namespace of the group: the registry's invariant is at `S.regN = N.@"reg"`, the invariant of promise `k` at `S.oblN.@k`, with `S.oblN = N.@"obl"` |
-| `left t`, `goal t` | the readings, as trace formulas, of the two sides of a promise with tag `t` |
 | `layer t` | the layer of a promise with tag `t` |
-| `link tags`, `linkSpec tags`, `guar_link` | a resource that ties the registered tags to the state, its reading, and the proof that the resource guarantees the reading |
-| `dead`, `deadSpec`, `guar_dead` | what is left once the group has crashed (persistent and timeless), its reading, and the guarantee |
+| `link tags`, `guar_link` | a resource that ties the registered tags to the state, and the proof that it guarantees `linkSpec tags` |
+| `dead`, `guar_dead` | what is left once the group has crashed (persistent and timeless), and the proof that it guarantees `deadSpec` |
+
+The readings are separate because they are needed where no ghost state exists: the adequacy
+theorem asks for the formula a run satisfies, and for what follows from it on traces, before
+any resource is allocated.  A client defines its readings first, free of its ghost state
+(`eraReadings g` in ToyMach), and builds its `Spec` on them.
 
 The formulas `P` and `Q` of a promise are chosen by the member that makes it and are hidden
 in the registry.  The tag fixes how both are read: the maker proves `P ⊨ₜ S.left t` and
@@ -124,10 +138,12 @@ A group that starts at a step gets its registry in the model update after the st
 ## 5. The guarantee
 
 ```lean
-def spec (S) : TrSpec Expr State Event GF :=
-  (TrSpec.exists fun tags : OblMap Tag => S.linkSpec tags ∧ₛ
+def Readings.spec (G : Readings Expr State Event Tag) : TrSpec Expr State Event GF :=
+  (TrSpec.exists fun tags : OblMap Tag => G.linkSpec tags ∧ₛ
      TrSpec.forall fun k => TrSpec.forall fun t =>
-       ⌜get? tags k = some t⌝ₛ →ₛ (S.left t Uₛ S.goal t)) ∨ₛ S.deadSpec
+       ⌜get? tags k = some t⌝ₛ →ₛ (G.left t Uₛ G.goal t)) ∨ₛ G.deadSpec
+
+def spec (S : Spec Expr State Event Tag) : TrSpec Expr State Event GF := S.toReadings.spec
 
 theorem guar_content : ⊢ content S γ ⊨ₜ spec S
 ```
@@ -144,9 +160,9 @@ needs a later credit.
 
 | operation | takes | gives |
 |---|---|---|
-| `promise_create t P Q` | `kids γ p K` | the model's `Par.kids p K`; then, for the new obligation `k`: from the changed children of `p`, `oblKids k ∅`, the whole assignment of `k`, its layer `S.layer t`, the two guarantees `▷ (P ⊨ₜ S.left t)`, `▷ (Q ⊨ₜ S.goal t)` and `▷ P`, a model update to `opened` at `insert tags k t` with `kids γ p (K.insert k)`, `own γ k t p`, `kids γ (.obl k) ∅` and `promisePers S k t P Q` |
+| `promise_create t P Q` | `kids γ p K` | the model's `Par.kids p K`; then, for the new obligation `k`: from the changed children of `p`, `oblKids k ∅`, the whole assignment of `k`, its layer `S.layer t`, the two guarantees `▷ (P ⊨ₜ S.left t)`, `▷ (Q ⊨ₜ S.goal t)` and `▷ P`, a model update to `opened` at `insert tags k t` with the fact `get? tags k = none`, `kids γ p (K.insert k)`, `own γ k t p`, `kids γ (.obl k) ∅` and `promisePers S k t P Q`.  `promise_create_true` is the form for the left side `True`, which asks only the goal's guarantee |
 | `promise_discharge_drop` | `own γ k t p`, `kids γ (.obl k) ∅`, `kids γ p K`, `promisePers S k t P Q`, a resource `R` with `▷ (R ⊨ₜ S.goal t)` | in one model update: `opened` at `delete tags k`, `kids γ p (K.erase k)`, `R`, `Obl.discharged k`.  The left formula `P` is dropped |
-| `promise_discharge` | the same, without `R` | in the shape of a step: `P` under the later, and after it, from `R`, the same as above |
+| `promise_discharge` | the same, without `R` | in the shape of a step: `P` under the later, and after it, from `R`, the same as above.  `promise_discharge_mupd` is the form whose closing is one model update from `E \ ↑(S.oblN.@k)` to `E`, which `imod` eliminates |
 | `promise_acc` | `own γ k t p`, `promisePers S k t P Q` | in the shape of a step: `opened` and the record at once, `P` and the closing under the later |
 | `promise_move` | `own γ k t p₁`, `kids γ p₁ K₁`, `kids γ p₂ K₂` | `k ∈ K₁` and the model's children of both nodes; from the changed ones, `own γ k t p₂` and the two changed records |
 | `member_add` | `members γ js`, `thActive j`, `thKids j ∅` | `members γ (js ++ [j])`, `kids γ (.thread j) ∅` |
@@ -154,9 +170,14 @@ needs a later credit.
 | `layer_lookup` | `get? tags k = some t` | `Wit.layer k (S.layer t)`: a thread that waits on another member's promise needs the layer for its obligation witness |
 | `kids_lend` | `kids γ p K` | the model's `Par.kids p K` and the wand that takes it back unchanged: a machine that keeps bills in its state interpretation resynchronises a thread's bill with its children (`Th.carriers_resync`) |
 
-Three facts follow from a record and `opened`: `own γ k t p` shows `get? tags k = some t`
+Facts that follow from a record and `opened`: `own γ k t p` shows `get? tags k = some t`
 (`get?_of_own`); `kids γ (.thread j) K` with `members γ js` shows `j ∈ js`
-(`mem_of_kids_thread`); `own γ k t p` with `kids γ p K` shows `k ∈ K` (`mem_kids_of_own`).
+(`mem_of_kids_thread`); `own γ k t p` with `kids γ p K` shows `k ∈ K` (`mem_kids_of_own`);
+`own γ k t p` contradicts `Obl.discharged k` (`own_discharged_false`): a recorded promise is
+pending.
+
+The fact `get? tags k = none` at a creation is what lets a link that names other promises be
+re-established at `insert tags k t`: the new promise takes no other promise's place.
 
 **Accessors.**  Creation and the move hand out the model's children predicates and take them
 back changed.  The caller runs `Obl.new` or `Obl.move` between the two halves, with the
@@ -258,17 +279,20 @@ The guarantee of §5 gives the response properties of a group by two lemmas on t
 properties, in practice predicates on the state, the events so far and the pool at a position.
 
 ```lean
-theorem eventually_of_spec (R : Tag → Prop)
-    (hlink : ∀ tags, ((S.linkSpec tags).external ∧ₜ T) ⊆ ⌜∃ k t, get? tags k = some t ∧ R t⌝ₜ)
-    (hgoal : ∀ t, R t → (S.goal t).external ⊆ B)
-    (hdead : (S.deadSpec.external ∧ₜ T) ⊆ ◇ₜ B) :
-    ((spec S).external ∧ₜ T) ⊆ ◇ₜ B
+theorem eventually_of_spec {G : Readings Expr State Event Tag} (R : Tag → Prop)
+    (hlink : ∀ tags, ((G.linkSpec tags).external ∧ₜ T) ⊆ ⌜∃ k t, get? tags k = some t ∧ R t⌝ₜ)
+    (hgoal : ∀ t, R t → (G.goal t).external ⊆ B)
+    (hdead : (G.deadSpec.external ∧ₜ T) ⊆ ◇ₜ B) :
+    (G.spec.external ∧ₜ T) ⊆ ◇ₜ B
 
-theorem leadsTo_of_groups (S : ι → Spec Expr State Event Tag) (C : ι → TrProp …)
+theorem leadsTo_of_groups (G : ι → Readings Expr State Event Tag) (C : ι → TrProp …)
     (hD : (D ∧ₜ T) ⊆ ◇ₜ B)
-    (hC : ∀ i, ((spec (S i)).external ∧ₜ C i ∧ₜ T) ⊆ ◇ₜ B) :
-    (□ₜ (D ∨ₜ ∃ₜ i, C i ∧ₜ (spec (S i)).external)) ⊆ (T ⇝ₜ B)
+    (hC : ∀ i, ((G i).spec.external ∧ₜ C i ∧ₜ T) ⊆ ◇ₜ B) :
+    (□ₜ (D ∨ₜ ∃ₜ i, C i ∧ₜ (G i).spec.external)) ⊆ (T ⇝ₜ B)
 ```
+
+Both are stated on readings, so they apply where the adequacy theorem needs them, outside any
+ghost state.  For a `Spec`, `spec S` is `S.toReadings.spec`.
 
 `eventually_of_spec` is for one group at one position.  The client shows three things.  Where
 the trigger holds, the link's reading registers a promise whose tag satisfies `R`.  The goal
@@ -293,6 +317,10 @@ whenever the trigger can hold, the link says so, and the until of that promise g
   lemmas that produce the field (`eraSpec_link_of_get?`).  A field that does not mention the
   ghost state, such as `layer`, needs the functor given by hand:
   `(eraSpec (GF := GF) g).layer t`.
+- In a `Spec` built on named readings, proving `guar_link` or `guar_dead` with `guar_state`
+  against the projection `(eraReadings g).linkSpec tags` exhausts the elaborator's budget.
+  Unfold the readings first (`dsimp only [eraReadings]`) or give `guar_state` its predicate
+  explicitly.
 - The registry's model updates are stated at the global temporal interpretation, because
   registering an "always" formula needs it.  A client lemma that uses the registry must not
   be generic in the interpretation (`docs/toymach.md`, §7).
