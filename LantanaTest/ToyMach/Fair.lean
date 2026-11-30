@@ -1,0 +1,192 @@
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import Lantana.ToyMach.Wait
+
+/-! Tests for the rules at exact counts and the wait on a fairness witness: the counts after a
+load; a load with a witness of the oldest store, which is always granted; the primary's store
+with a witness of its progress, which retries while blocked, by induction on the witness's
+budget; the device's loop head with a witness of its arm, which reaches the pop arm by the same
+induction; the secondary's program from the fork, at the counts zero, with the stores frozen at
+`[0, 1]`; and the axioms of the base lemmas at exact counts, the rules and the wait. -/
+
+namespace LantanaTest.ToyMach
+
+open Iris Iris.BI Iris.ProofMode
+open Lantana Lantana.ToyMach
+
+/-! ## The counts after a load -/
+
+/-- A load that reads store `0` grants `visible i 0` and refuses `visible i 1`. -/
+example (i : ThreadId) :
+    loadCounts i 0 (fun _ => 0) (.visible i 0) = 1 ∧
+      loadCounts i 0 (fun _ => 0) (.visible i 1) = 0 :=
+  ⟨loadCounts_visible_of_le (Nat.le_refl 0), loadCounts_visible_of_lt Nat.zero_lt_one⟩
+
+section Rules
+
+variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+  [TemporalInterp Expr State Event GF]
+
+variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId}
+
+/-- A load with a witness of the oldest store, which every load grants: the stale branch is
+empty. -/
+example {c : Idx → Nat} {kw : FairWitId} :
+    storesSnap γs [0] ⊢@{IProp GF} Fair.wit kw (.visible i 0) (c (.visible i 0)) -∗
+      wpHartAt γs g h i c (.load fun _ => .halt) := by
+  iintro #Hsn #Hw
+  iapply wpHartAt_load_wit_acc rfl (by decide : 0 < [0].length) $$ Hsn Hw
+  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iintro Hclose
+  inext
+  iintro %l %t' %v %_ - - Hout
+  icases Hout with (%_ | ⟨%ht, -⟩)
+  · imod Hclose
+    imodintro
+    iapply wpHartAt_of_wpHart
+    iapply wpHart_halt
+  · exact absurd ht (Nat.not_lt_zero t')
+
+/-- The primary's store with a witness of its progress and half of the stores: a blocked store
+spends the witness's credit on its package and retries, by induction on the budget. -/
+example {kw : FairWitId} {e : Nat} (α : Fuel) :
+    ∀ (c : Idx → Nat) (l : List Nat), c (.progress i) = e →
+      storesHalf γs l ⊢@{IProp GF} Fair.wit kw (.progress i) e -∗ Fair.fuels kw α ∅ -∗
+        wpHartAt γs g .primary i c (.store 1 .halt) := by
+  induction α using WellFounded.induction Ordinals.Ordinal.lt_wf with
+  | h α IH =>
+    intro c l he
+    iintro Hl #Hw Hfu
+    iapply wpHartAt_store_wit_acc he $$ Hw
+    iapply fupd_mask_intro Std.LawfulSet.empty_subset
+    iintro Hclose
+    inext
+    iexists l
+    iframe Hl
+    isplit
+    · iintro - -
+      imod Hclose
+      imodintro
+      iapply wpHartAt_of_wpHart
+      iapply wpHart_halt
+    · iintro - Hcr Hl
+      imod Hclose
+      imod Fair.fuels_decr kw α ∅ $$ Hfu Hcr with ⟨%α₀, %hlt, Hfu, -⟩
+      imodintro
+      iapply IH α₀ hlt c l he $$ Hl Hw Hfu
+
+/-- The device's loop head with a witness of its arm: an idle step spends the witness's credit on
+its package, and the device reaches its pop arm, by induction on the budget. -/
+example {kw : FairWitId} {e : Nat} (α : Fuel) :
+    ∀ c : Idx → Nat, c (.arm i) = e →
+      wpDev γs g .pop ⊢@{IProp GF} Fair.wit kw (.arm i) e -∗ Fair.fuels kw α ∅ -∗
+        wpDevAt γs g i c .top := by
+  induction α using WellFounded.induction Ordinals.Ordinal.lt_wf with
+  | h α IH =>
+    intro c he
+    iintro Hd #Hw Hfu
+    iapply wpDevAt_top_wit_acc he $$ Hw
+    iapply fupd_mask_intro Std.LawfulSet.empty_subset
+    iintro Hclose
+    inext
+    isplit
+    · iintro -
+      imod Hclose
+      imodintro
+      iapply wpDevAt_of_wpDev $$ Hd
+    · iintro - Hcr
+      imod Hclose
+      imod Fair.fuels_decr kw α ∅ $$ Hfu Hcr with ⟨%α₀, %hlt, Hfu, -⟩
+      imodintro
+      iapply IH α₀ hlt c he $$ Hd Hw Hfu
+
+/-- The secondary's program from the fork, at the counts zero, with the stores of its era frozen
+at `[0, 1]` and the reservation in the era's formula: it jumps into its loop and waits for the
+flag on a witness allocated at its count. -/
+example (N : Namespace) :
+    inv N (storesHalf γs [0, 1]) ⊢@{IProp GF} resvAlways g γs -∗
+      wpHartAt γs g .secondary i (fun _ => 0) secondaryProg := by
+  iintro #Hst #Hres
+  unfold secondaryProg
+  iapply wpHartAt_jump
+  inext
+  iintro -
+  iapply spin_wait_alloc N $$ Hst Hres
+
+end Rules
+
+/-! ## Axioms -/
+
+/--
+info: 'Lantana.ToyMach.wpHartAt_lift_gen' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms wpHartAt_lift_gen
+
+/--
+info: 'Lantana.ToyMach.wpDevAt_lift_gen' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms wpDevAt_lift_gen
+
+/--
+info: 'Lantana.ToyMach.wpPower_on_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms wpPower_on_at
+
+/--
+info: 'Lantana.ToyMach.wpHartAt_wit_alloc' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms wpHartAt_wit_alloc
+
+/--
+info: 'Lantana.ToyMach.wpHartAt_load_wit_acc' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms wpHartAt_load_wit_acc
+
+/--
+info: 'Lantana.ToyMach.wpHartAt_store_wit_acc' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms wpHartAt_store_wit_acc
+
+/--
+info: 'Lantana.ToyMach.wpDevAt_top_wit_acc' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms wpDevAt_top_wit_acc
+
+/--
+info: 'Lantana.ToyMach.spin_wait' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms spin_wait
+
+/--
+info: 'Lantana.ToyMach.spin_wait_alloc' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms spin_wait_alloc
+
+#print axioms wpDevAt_wit_alloc
+#print axioms wpHartAt_lift
+#print axioms wpHartAt_send_acc
+#print axioms wpHartAt_reserve_acc
+#print axioms wpHartAt_release_acc
+#print axioms wpHartAt_jump
+#print axioms wpHartAt_reserve_resvAlways
+#print axioms wpHartAt_release_resvAlways
+#print axioms Fair.countsOn_false
+#print axioms Fair.countsOn_outcome_drop
+#print axioms Fair.wit_alloc_of_countsOn
+
+end LantanaTest.ToyMach

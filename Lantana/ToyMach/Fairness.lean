@@ -19,7 +19,10 @@ of each kind of step: a load (`loadMoves_move`), a store (`storeMoves_move`), a 
 device from its loop head (`topMoves_move`); every other step grants nothing
 (`ungranted_of_not_attempts`, `ungranted_of_crashed`, `ungranted_power`, `ungranted_hart`,
 `ungranted_dev_pop`).  Where every action is strongly fair, the declared assumptions hold
-(`hold_of_strongFair`).
+(`hold_of_strongFair`).  The counts after a step, `fun f => c f + (mv f).grants`: unchanged at a
+step that grants nothing (`counts_eq_of_grantsOnly_false`), `loadCounts` after a load
+(`LoadMoves.counts_eq`), and `addGrant` of the assumption after a granted store or arm
+(`StoreMoves.counts_eq_of_not`, `TopMoves.counts_eq_of`).
 -/
 
 @[expose] public section

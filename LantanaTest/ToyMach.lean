@@ -7,8 +7,10 @@ module
 public import LantanaTest.ToyMach.Lang
 public import LantanaTest.ToyMach.Rules
 public import LantanaTest.ToyMach.World
+public import LantanaTest.ToyMach.Fair
 
 /-! The toy machine's language: concrete steps, the shape of the pool, the crashed threads at a
 cut, and the moves of the declared assumptions (`Lang`); the rules for single instructions, the
 secondary's and the device's loops, and the axioms of the base lemmas (`Rules`); the trace
-properties and the closed world (`World`). -/
+properties and the closed world (`World`); the rules at exact counts, those of the steps that
+attempt an assumption, and the secondary's wait on a fairness witness (`Fair`). -/
