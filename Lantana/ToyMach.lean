@@ -16,6 +16,7 @@ public import Lantana.ToyMach.Rules
 public import Lantana.ToyMach.Spec
 public import Lantana.ToyMach.SpecNoStuck
 public import Lantana.ToyMach.World
+public import Lantana.ToyMach.Invariants
 
 /-! # ToyMach
 
@@ -25,5 +26,6 @@ cut: the language (`Lang`), the order on programs (`Prog`), the steps of each ki
 fairness assumptions with the moves of each kind of step (`Fairness`); the ghost state and the
 state interpretation (`Resources`), the weakest preconditions and the base lemmas
 (`BaseLemmas`), and the rules for single instructions (`Rules`); the trace properties of its
-theorem (`Spec`, `SpecNoStuck`), and its closed world with adequacy (`World`).
+theorem (`Spec`, `SpecNoStuck`), its closed world with adequacy (`World`), and the invariants
+of the safety properties with their guarantees (`Invariants`).
 -/
