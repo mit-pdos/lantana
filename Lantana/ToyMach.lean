@@ -18,6 +18,7 @@ public import Lantana.ToyMach.SpecNoStuck
 public import Lantana.ToyMach.World
 public import Lantana.ToyMach.Invariants
 public import Lantana.ToyMach.Programs
+public import Lantana.ToyMach.Safety
 
 /-! # ToyMach
 
@@ -28,6 +29,6 @@ fairness assumptions with the moves of each kind of step (`Fairness`); the ghost
 state interpretation (`Resources`), the weakest preconditions and the base lemmas
 (`BaseLemmas`), and the rules for single instructions (`Rules`); the trace properties of its
 theorem (`Spec`, `SpecNoStuck`), its closed world with adequacy (`World`), the invariants of
-the safety properties with their guarantees (`Invariants`), and the proofs of the four
-threads and of the start (`Programs`).
+the safety properties with their guarantees (`Invariants`), the proofs of the four threads
+and of the start (`Programs`), and the safety half of the toy's theorem (`Safety`).
 -/
