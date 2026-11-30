@@ -54,8 +54,7 @@ example (N : Namespace) (γ : Names) (tags : OblMap Bool) (j : ThreadId) (K B : 
         promisePers (smallS N) k₁ true P₁ Q₁ ∗ promisePers (smallS N) k₂ false P₂ Q₂ := by
   iintro ⟨Ho, Hk, HB, HP₁, HP₂⟩
   icases promise_create (E := E) true P₁ Q₁ $$ Ho Hk with ⟨Kp, Hcr⟩
-  ihave #Hle := Par.le_thread (GF := GF) j
-    ((smallS N).layer true)
+  ihave #Hle := Par.le_thread (GF := GF) j ((smallS N).layer true)
   imod Obl.new (Expr := Expr) (State := State) E (.thread j) K B _ 1 $$ Hle Kp HB
     with ⟨%k₁, -, Kp, HB, Kk, Oa, -, #W₁⟩
   imod Hcr $$ %k₁ Kp Kk Oa W₁ [] [] HP₁ with ⟨Ho, Hk, Ho₁, Hk₁, #U₁⟩
@@ -87,8 +86,8 @@ example (N : Namespace) (E : CoPset) (hN : ↑N ⊆ E) (γ : Names) (tags : OblM
       Q ⊢ |={E \ ↑(smallS N).regN}=>m
         opened (smallS N) γ (delete tags k) ∗ kids γ p (K.erase k) ∗ Q ∗ Obl.discharged k := by
   iintro ⟨Ho, Hown, Hkk, Hk, #U, HQ⟩
-  iapply promise_discharge_drop ((smallS N).oblN_ndot_subset_diff hN k) $$ Ho Hown Hkk Hk U []
-    HQ
+  have hN' := (smallS N).oblN_ndot_subset_diff hN k
+  iapply promise_discharge_drop hN' $$ Ho Hown Hkk Hk U [] HQ
   inext
   iapply guar_smallSpec_goal
 
@@ -201,8 +200,7 @@ example (N : Namespace) (E : CoPset) (hN : ↑N ⊆ E) (γ : Names) (j : ThreadI
   imod registry_acc ((smallS N).regN_subset hN) $$ Hr with ⟨H, Hclose⟩
   icases H with (⟨%tags, Ho, -⟩ | #HD)
   · icases promise_create (E := E \ ↑(smallS N).regN) true P Q $$ Ho Hk with ⟨Kp, Hcr⟩
-    ihave #Hle := Par.le_thread (GF := GF) j
-      ((smallS N).layer true)
+    ihave #Hle := Par.le_thread (GF := GF) j ((smallS N).layer true)
     imod Obl.new (Expr := Expr) (State := State) _ (.thread j) K B _ 1 $$ Hle Kp HB
       with ⟨%k, -, Kp, HB, Kk, Oa, -, #W⟩
     imod Hcr $$ %k Kp Kk Oa W [] [] HP with ⟨Ho, Hk, Hown, Hkk, #U⟩
