@@ -7,6 +7,7 @@ module
 public import Lantana.Trace.TemporalFormulaRules
 public import Lantana.BaseLogic.LaterPersistent
 public import Lantana.BaseLogic.BigOp
+public import Iris.Instances.Lib.GhostVar
 
 /-! # The crash registry: definitions, opening, starting and the guarantee
 
@@ -19,8 +20,10 @@ state of the group's specification `Spec`.
 A promise is an obligation with "`P` until `Q`", for formulas of its maker's choice that the
 registry hides; its tag fixes the readings of the two sides. The registry tracks its forest
 with two kinds of ghost records: `own γ k t p`, the tag and the parent of promise `k`, and
-`kids γ p K`, the children of the node `p` (a member thread or a promise). A member that has
-ended has no children's record, and the registry holds no node for it. The link `S.link tags`
+`kids γ p K`, the children of the node `p` (a member thread or a promise). The members are the
+threads with a node; their record `members γ js` is exact and in halves, one in the registry and
+one with whoever may change the membership or crash the group. A member that has ended has no
+children's record, and the registry holds no node for it. The link `S.link tags`
 ties the registered tags to the state; it is handed out when the registry is opened
 (`registry_acc`) and taken back when it is closed.
 
@@ -45,8 +48,8 @@ open Iris.ProgramLogic (Language)
 open Lantana.Model
 open scoped Lantana.TrSpec Lantana.TrProp
 
-/-- A member of a crash registry: a thread, in a type of its own so that the members' monotone
-list has a camera of its own. -/
+/-- A member of a crash registry: a thread, in a type of its own so that the record of the
+members has a camera of its own. -/
 structure CrashRegistry.Member where
   /-- The member's thread. -/
   thread : ThreadId
@@ -55,7 +58,7 @@ structure CrashRegistry.Member where
 (their tags and parents) and the log of the registered promises with their tags. The children's
 records use the model's camera of children maps. -/
 class CrashRegistryG (GF : BundledGFunctors) (Tag : Type) where
-  [memberG : MonoListG GF CrashRegistry.Member]
+  [memberG : GhostVarG GF (List CrashRegistry.Member)]
   [recordG : GhostMapG GF OblId (Tag × Parent) OblMap]
   [logG : MonoListG GF (OblId × Tag)]
 
@@ -122,7 +125,7 @@ theorem Spec.oblN_ndot_subset_diff (S : Spec Expr State Event (GF := GF) Tag) {E
 
 /-- The ghost names of a registry. -/
 structure Names where
-  /-- The monotone list of the members. -/
+  /-- The record of the members. -/
   memberName : GName
   /-- The ghost map of the promises' records: their tags and parents. -/
   recordName : GName
@@ -132,58 +135,46 @@ structure Names where
   logName : GName
 
 section Records
-variable [MonoListG GF Member]
+variable [GhostVarG GF (List Member)]
 
-/-- Thread `j` is a member (persistent). -/
-def isMember (γ : Names) (j : ThreadId) : IProp GF :=
-  iprop(∃ i, MonoList.idx_own γ.memberName i (Member.mk j))
-
-/-- Half of the authority over the members: its holder may add a member or crash the group. -/
+/-- Half of the record of the members, the threads whose nodes the registry holds. The registry
+holds the other half: the holder of this one knows the members exactly, and with it a member is
+added, a member ends, or the group is crashed. -/
 def members (γ : Names) (js : List ThreadId) : IProp GF :=
-  MonoList.auth_own γ.memberName (.own (Qp.half 1)) (js.map Member.mk)
-
-instance isMember_persistent (γ : Names) (j : ThreadId) :
-    Persistent (isMember (GF := GF) γ j) := by
-  unfold isMember; infer_instance
+  γ.memberName ↪VAR{.own (Qp.half 1)} (js.map Member.mk)
 
 instance members_timeless (γ : Names) (js : List ThreadId) :
     Timeless (members (GF := GF) γ js) := by
   unfold members; infer_instance
 
-/-- The members' authority shows the members. -/
-theorem members_isMember (γ : Names) (js : List ThreadId) (j : ThreadId) :
-    members (GF := GF) γ js ⊢ isMember γ j -∗ ⌜j ∈ js⌝ := by
-  unfold members isMember
-  iintro Hm ⟨%i, #Hi⟩
-  icases MonoList.auth_idx_lookup γ.memberName _ _ i _ $$ Hm Hi with %hi
-  ipureintro
-  obtain ⟨m, hm, hmj⟩ := List.mem_map.1 (List.mem_of_getElem? hi)
-  cases hmj
-  exact hm
-
-/-- The two halves of the members' authority agree. -/
+/-- The two halves of the record of the members agree. -/
 theorem members_agree (γ : Names) (js js' : List ThreadId) :
     members (GF := GF) γ js ⊢ members γ js' -∗ ⌜js = js'⌝ := by
   unfold members
   iintro H₁ H₂
-  icases MonoList.auth_own_agree γ.memberName _ _ _ _ $$ H₁ H₂ with %⟨-, h⟩
+  ihave %h := ghost_var_agree _ _ _ _ _ $$ H₁ H₂
   ipureintro
   simpa [List.map_map, Function.comp_def] using congrArg (List.map Member.thread) h
 
-/-- With both halves of the members' authority, a member is added. -/
-theorem members_add (γ : Names) (js : List ThreadId) (j : ThreadId) :
-    members (GF := GF) γ js ⊢ members γ js ==∗
-      members γ (js ++ [j]) ∗ members γ (js ++ [j]) ∗ isMember γ j := by
-  unfold members isMember
+/-- With both halves, the record of the members changes. -/
+theorem members_update (γ : Names) (js js' : List ThreadId) :
+    members (GF := GF) γ js ⊢ members γ js ==∗ members γ js' ∗ members γ js' := by
+  unfold members
   iintro H₁ H₂
-  icombine H₁ H₂ as H
-  imod MonoList.auth_own_update_app γ.memberName [Member.mk j] $$ H with ⟨H, #Hlb⟩
-  rw [← List.map_singleton (f := Member.mk), ← List.map_append]
-  icases H with ⟨H₁, H₂⟩
-  iframe H₁ H₂
+  imod ghost_var_update_halves (js'.map Member.mk) _ _ _ $$ H₁ H₂ with ⟨H₁, H₂⟩
   imodintro
-  iexists js.length
-  iapply MonoList.idx_own_get γ.memberName js.length (Member.mk j) (by simp) $$ Hlb
+  iframe H₁ H₂
+
+/-- A new record of the members, in halves. -/
+theorem members_alloc (js : List ThreadId) :
+    ⊢@{IProp GF} |==> ∃ γm : GName, (γm ↪VAR{.own (Qp.half 1)} (js.map Member.mk)) ∗
+      (γm ↪VAR{.own (Qp.half 1)} (js.map Member.mk)) := by
+  imod ghost_var_alloc (js.map Member.mk) with ⟨%γm, H⟩
+  imodintro
+  iexists γm
+  have h := ghost_var_split (GF := GF) γm (js.map Member.mk) (Qp.half 1) (Qp.half 1)
+  rw [Qp.half_add_half] at h
+  iapply h $$ H
 
 end Records
 
@@ -270,13 +261,15 @@ def nodeThreads (C : ParentMap OblIds) : List ThreadId :=
 /-- The records describe one forest below the nodes: the children recorded below a node are
 registered promises whose recorded parent is that node; every registered promise is among the
 recorded children of its parent; a promise has a node exactly when it is registered; a thread
-with a node is a member; and every registered promise is in the log with its tag. -/
+has a node exactly when it is a member; and every registered promise is in the log with its
+tag. -/
 structure Wf (js : List ThreadId) (R : OblMap (Tag × Parent)) (C : ParentMap OblIds)
     (l : List (OblId × Tag)) : Prop where
   parent_of_mem : ∀ p K k, get? C p = some K → k ∈ K → ∃ t, get? R k = some (t, p)
   mem_of_parent : ∀ k t p, get? R k = some (t, p) → ∃ K, get? C p = some K ∧ k ∈ K
   obl_iff : ∀ k, (∃ K, get? C (.obl k) = some K) ↔ ∃ x, get? R k = some x
   mem_of_thread : ∀ j K, get? C (.thread j) = some K → j ∈ js
+  thread_of_mem : ∀ j, j ∈ js → ∃ K, get? C (.thread j) = some K
   mem_log : ∀ k t p, get? R k = some (t, p) → (k, t) ∈ l
 
 /-- The children's records of a group's first members: no children. -/
@@ -392,6 +385,7 @@ theorem Wf.init : Wf js (∅ : OblMap (Tag × Parent)) (initKids js) [] where
     obtain ⟨-, j', hj', h'⟩ := get?_initKids_eq_some h
     cases h'
     exact hj'
+  thread_of_mem j hj := ⟨∅, get?_initKids_thread hj⟩
   mem_log k t p h := by simp [get?_empty] at h
 
 /-! ### The side conditions of the forest rule -/
@@ -430,11 +424,10 @@ theorem Wf.covered (hwf : Wf js R C l) :
     obtain ⟨y, hy⟩ := (hwf.obl_iff q).1 ⟨K, hK⟩
     exact .inr ⟨q, mem_promises.2 ⟨y, hy⟩, by rw [kidsOf_of_get? hK]; exact hxK⟩
 
-/-- A thread node is a member's. -/
-theorem Wf.nodeThreads_subset (hwf : Wf js R C l) : ∀ j, j ∈ nodeThreads C → j ∈ js := by
-  intro j hj
-  obtain ⟨K, hK⟩ := mem_nodeThreads.1 hj
-  exact hwf.mem_of_thread j K hK
+/-- The threads with a node are the members. -/
+theorem Wf.mem_nodeThreads (hwf : Wf js R C l) {j : ThreadId} : j ∈ nodeThreads C ↔ j ∈ js :=
+  CrashRegistry.mem_nodeThreads.trans
+    ⟨fun ⟨K, hK⟩ => hwf.mem_of_thread j K hK, fun hj => hwf.thread_of_mem j hj⟩
 
 /-! ### Preservation by the operations -/
 
@@ -458,7 +451,7 @@ theorem Wf.insert_promise (hwf : Wf js R C l) {p : Parent} {K : OblIds} {k : Obl
       by_cases h2 : p' = p
       · subst h2; rw [get?_insert_eq rfl, ite_eq_left rfl]
       · rw [get?_insert_ne (Ne.symm h2), ite_eq_right h2]
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro p' K' k' hK' hk'
     rw [hC] at hK'
     split at hK'
@@ -504,6 +497,13 @@ theorem Wf.insert_promise (hwf : Wf js R C l) {p : Parent} {K : OblIds} {k : Obl
     · split at h
       · rename_i h2; subst h2; exact hwf.mem_of_thread j K hp
       · exact hwf.mem_of_thread j K' h
+  · intro j hj
+    obtain ⟨K', hK'⟩ := hwf.thread_of_mem j hj
+    have h1 : Parent.thread j ≠ .obl k := fun e => by cases e
+    rw [hC, ite_eq_right h1]
+    by_cases h2 : Parent.thread j = p
+    · rw [ite_eq_left h2]; exact ⟨_, rfl⟩
+    · rw [ite_eq_right h2]; exact ⟨K', hK'⟩
   · intro k' t' p' h
     by_cases hkk : k = k'
     · subst hkk; rw [get?_insert_eq rfl] at h; cases h
@@ -531,7 +531,7 @@ theorem Wf.delete_promise (hwf : Wf js R C l) {p : Parent} {K : OblIds} {k : Obl
   have hleaf : ∀ k' t' p', get? R k' = some (t', p') → p' ≠ .obl k := fun k' t' p' h e => by
     obtain ⟨K', hK', hk'⟩ := hwf.mem_of_parent k' t' p' h
     rw [e, hkK] at hK'; cases hK'; exact Std.ExtTreeSet.not_mem_empty hk'
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro p' K' k' hK' hk'
     rw [hC] at hK'
     by_cases h1 : p' = p
@@ -575,6 +575,13 @@ theorem Wf.delete_promise (hwf : Wf js R C l) {p : Parent} {K : OblIds} {k : Obl
     · subst h1; exact hwf.mem_of_thread j K hp
     · rw [ite_eq_right h1, ite_eq_right (by intro e; cases e)] at h
       exact hwf.mem_of_thread j K' h
+  · intro j hj
+    obtain ⟨K', hK'⟩ := hwf.thread_of_mem j hj
+    rw [hC]
+    by_cases h1 : Parent.thread j = p
+    · rw [ite_eq_left h1]; exact ⟨_, rfl⟩
+    · have h2 : Parent.thread j ≠ .obl k := fun e => by cases e
+      rw [ite_eq_right h1, ite_eq_right h2]; exact ⟨K', hK'⟩
   · intro k' t' p' h
     by_cases hkk : k = k'
     · subst hkk; rw [get?_delete_eq rfl] at h; cases h
@@ -595,7 +602,7 @@ theorem Wf.move (hwf : Wf js R C l) {p₁ p₂ : Parent} {K₁ K₂ : OblIds} {k
       by_cases h1 : p' = p₁
       · subst h1; rw [get?_insert_eq rfl, ite_eq_left rfl]
       · rw [get?_insert_ne (Ne.symm h1), ite_eq_right h1]
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro p' K' k' hK' hk'
     rw [hC] at hK'
     by_cases h2 : p' = p₂
@@ -657,6 +664,15 @@ theorem Wf.move (hwf : Wf js R C l) {p₁ p₂ : Parent} {K₁ K₂ : OblIds} {k
       · subst h1; exact hwf.mem_of_thread j K₁ h₁
       · rw [ite_eq_right h1] at h
         exact hwf.mem_of_thread j K' h
+  · intro j hj
+    obtain ⟨K', hK'⟩ := hwf.thread_of_mem j hj
+    rw [hC]
+    by_cases h2 : Parent.thread j = p₂
+    · rw [ite_eq_left h2]; exact ⟨_, rfl⟩
+    · rw [ite_eq_right h2]
+      by_cases h1 : Parent.thread j = p₁
+      · rw [ite_eq_left h1]; exact ⟨_, rfl⟩
+      · rw [ite_eq_right h1]; exact ⟨K', hK'⟩
   · intro k' t' p' h
     by_cases hkk : k = k'
     · subst hkk; rw [get?_insert_eq rfl] at h; cases h
@@ -667,7 +683,7 @@ theorem Wf.move (hwf : Wf js R C l) {p₁ p₂ : Parent} {K₁ K₂ : OblIds} {k
 /-- A member `j` added, with a node without children. -/
 theorem Wf.insert_thread (hwf : Wf js R C l) {j : ThreadId} (hj : get? C (.thread j) = none) :
     Wf (js ++ [j]) R (insert C (.thread j) ∅) l := by
-  refine ⟨?_, ?_, ?_, ?_, hwf.mem_log⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, hwf.mem_log⟩
   · intro p' K' k' hK' hk'
     by_cases h : Parent.thread j = p'
     · subst h; rw [get?_insert_eq rfl] at hK'; cases hK'
@@ -686,11 +702,18 @@ theorem Wf.insert_thread (hwf : Wf js R C l) {j : ThreadId} (hj : get? C (.threa
     · cases hjj; exact List.mem_append_right _ (List.mem_singleton_self _)
     · rw [get?_insert_ne hjj] at h
       exact List.mem_append_left _ (hwf.mem_of_thread j' K' h)
+  · intro j' hj'
+    by_cases hjj : Parent.thread j = .thread j'
+    · rw [get?_insert_eq hjj]; exact ⟨_, rfl⟩
+    · rw [get?_insert_ne hjj]
+      rcases List.mem_append.1 hj' with h | h
+      · exact hwf.thread_of_mem j' h
+      · exact absurd (congrArg Parent.thread (List.mem_singleton.1 h).symm) hjj
 
 /-- The member `j`, whose node has no children, ended. -/
 theorem Wf.delete_thread (hwf : Wf js R C l) {j : ThreadId} (hj : get? C (.thread j) = some ∅) :
-    Wf js R (delete C (.thread j)) l := by
-  refine ⟨?_, ?_, ?_, ?_, hwf.mem_log⟩
+    Wf (js.filter (· ≠ j)) R (delete C (.thread j)) l := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, hwf.mem_log⟩
   · intro p' K' k' hK' hk'
     by_cases h : Parent.thread j = p'
     · subst h; rw [get?_delete_eq rfl] at hK'; cases hK'
@@ -708,7 +731,13 @@ theorem Wf.delete_thread (hwf : Wf js R C l) {j : ThreadId} (hj : get? C (.threa
     by_cases hjj : Parent.thread j = .thread j'
     · rw [get?_delete_eq hjj] at h; cases h
     · rw [get?_delete_ne hjj] at h
-      exact hwf.mem_of_thread j' K' h
+      exact List.mem_filter.2 ⟨hwf.mem_of_thread j' K' h,
+        decide_eq_true fun e => hjj (congrArg Parent.thread e.symm)⟩
+  · intro j' hj'
+    obtain ⟨hj', hne⟩ := List.mem_filter.1 hj'
+    have hne : j' ≠ j := of_decide_eq_true hne
+    obtain ⟨K', hK'⟩ := hwf.thread_of_mem j' hj'
+    exact ⟨K', by rw [get?_delete_ne (fun e => hne (Parent.thread.inj e).symm)]; exact hK'⟩
 
 end Bookkeeping
 
@@ -722,7 +751,8 @@ def nodeHandle : Parent → IProp GF
 instance nodeHandle_timeless (p : Parent) : Timeless (nodeHandle (GF := GF) p) := by
   cases p <;> unfold nodeHandle <;> infer_instance
 
-/-- The timeless part of a live registry at the tags `tags`, for the log `l`: the members' half,
+/-- The timeless part of a live registry at the tags `tags`, for the log `l`: half of the record
+of the members,
 the authoritative records, the nodes (the children and the handle of each member that has not
 ended, the children of each registered promise) and, for each registered promise, the registry's
 half of its assignment and its layer. -/
@@ -986,18 +1016,17 @@ theorem bigSepM_initKids {PROP : Type _} [BI PROP] {js : List ThreadId} (hjs : j
     exact (BigSepM.bigSepM_insert hfresh).trans (sep_congr .rfl (ih hjs))
 
 /-- A registry in hand, not yet registered: no promise, the members `js` with their nodes, the
-members' half, and each member's certificate and children's record. -/
+caller's half of the record of the members, and each member's children's record. -/
 theorem alloc (js : List ThreadId) :
     ([∗list] j ∈ js, thActive j ∗ thKids j ∅) ⊢ |==> ∃ γ, opened S γ ∅ ∗ members γ js ∗
-      [∗list] j ∈ js, isMember γ j ∗ kids γ (.thread j) ∅ := by
+      [∗list] j ∈ js, kids γ (.thread j) ∅ := by
   iintro Hjs
   icases persistent_entails_left (nodup_of_nodes js) $$ Hjs with ⟨Hjs, %hjs⟩
-  imod MonoList.own_alloc (GF := GF) (js.map Member.mk) with ⟨%γm, Hm, #Hlb⟩
+  imod members_alloc (GF := GF) js with ⟨%γm, Hm₁, Hm₂⟩
   imod ghost_map_alloc_empty (GF := GF) (K := OblId) (V := Tag × Parent) (H := OblMap)
     with ⟨%γr, Hr⟩
   imod ghost_map_alloc (GF := GF) (initKids js) with ⟨%γc, Hc, Hks⟩
   imod MonoList.own_alloc (GF := GF) ([] : List (OblId × Tag)) with ⟨%γl, Hl, -⟩
-  icases Hm with ⟨Hm₁, Hm₂⟩
   imodintro
   iexists ⟨γm, γr, γc, γl⟩
   isplitr [Hm₂ Hks]
@@ -1024,17 +1053,8 @@ theorem alloc (js : List ThreadId) :
       iempintro
   · unfold members
     iframe Hm₂
-    iapply BigSepL.bigSepL_sep_eqv.2
-    isplitr [Hks]
-    · iapply BigSepL.bigSepL_intro (P := iprop(□ MonoList.lb_own γm (js.map Member.mk)))
-      · intro i j hij
-        iintro #H
-        unfold isMember
-        iexists i
-        iapply MonoList.idx_own_get γm i (Member.mk j) (by simp [hij]) $$ H
-      · iexact Hlb
-    · unfold kids
-      iapply (bigSepM_initKids hjs (fun p K => ghost_map_elem γc (DFrac.own 1) p K)).1 $$ Hks
+    unfold kids
+    iapply (bigSepM_initKids hjs (fun p K => ghost_map_elem γc (DFrac.own 1) p K)).1 $$ Hks
 
 /-- Registering an opened registry with the link at its tags. -/
 theorem register {tags : OblMap Tag} :
