@@ -28,11 +28,11 @@ theorem insert_empty (k : OblId) : (∅ : OblIds).insert k = {k} :=
   Std.ExtTreeSet.ext_mem fun _ => by simp
 
 /-- Eventually the worker (thread `0`) has finished, or it is crashed. -/
-def finishedOrCrashed : TrProp (Cfg Exp St) :=
+def finishedOrCrashed : TrProp (EventCfg Exp St Empty) :=
   ◇ₜ TrProp.state fun σ tp => tp[0]? = some .ret ∨ σ = false
 
 /-- What the finally on `k` guarantees: eventually the state fact of `doneOrCrashed`. -/
-def gCrash {GF : BundledGFunctors} : TrSpec Exp St GF :=
+def gCrash {GF : BundledGFunctors} : TrSpec Exp St Empty GF :=
   ◇ₛ TrSpec.state fun σ tp => σ = false ∨ fin tp = true
 
 theorem gCrash_external_subset {GF : BundledGFunctors} :
@@ -292,11 +292,12 @@ end Init
 /-- **Liveness of `[work N, kill]`.** On every behavior from the initial configuration, started
 alive, on which the active threads are fairly scheduled, eventually the worker has finished or is
 crashed. -/
-theorem adequacy (N : Nat) (τ : Trace (Cfg Exp St)) (hbeh : isBehavior τ)
-    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tpKill N, true)) :
+theorem adequacy (N : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tpKill N, true)) :
     finishedOrCrashed τ := by
   refine lwp_adequacy_temporal (GF := CrashGF) true (tpKill N) gCrash finishedOrCrashed
-    gCrash_external_subset τ hbeh hfair (Fairness.Assumptions.hold_empty τ) hpos hinit ?_
+    gCrash_external_subset τ hbeh hfair (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg))
+    hpos hinit ?_
   intro _ _
   refine ⟨Ordinal.ofNat (1 + 1), ?_⟩
   imod ghost_var_alloc (GF := CrashGF) (true, false) with ⟨%γ, Hγ⟩
@@ -314,11 +315,12 @@ theorem adequacy (N : Nat) (τ : Trace (Cfg Exp St)) (hbeh : isBehavior τ)
 /-- **Liveness of `[work N, kill, revive]`.** On every behavior from the initial configuration,
 started alive, on which the active threads are fairly scheduled, eventually the worker has
 finished or is crashed. -/
-theorem revive_adequacy (N : Nat) (τ : Trace (Cfg Exp St)) (hbeh : isBehavior τ)
-    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : τ.seq 0 = (tpRevive N, true)) :
+theorem revive_adequacy (N : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tpRevive N, true)) :
     finishedOrCrashed τ := by
   refine lwp_adequacy_temporal (GF := CrashGF) true (tpRevive N) gCrash finishedOrCrashed
-    gCrash_external_subset τ hbeh hfair (Fairness.Assumptions.hold_empty τ) hpos hinit ?_
+    gCrash_external_subset τ hbeh hfair (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg))
+    hpos hinit ?_
   intro _ _
   refine ⟨Ordinal.ofNat (1 + 1 + 1), ?_⟩
   imod ghost_var_alloc (GF := CrashGF) (true, false) with ⟨%γ, Hγ⟩

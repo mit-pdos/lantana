@@ -30,9 +30,9 @@ theorem reviver_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) :
   iintro #HI Hc Ha2 Hk2 HG
   iapply lwp_step (rfl : toVal Exp.revive = none)
   simp only [stateInterp_eq]
-  iintro %σ₁ %tp %hi ⟨%hS, Hs⟩
+  iintro %σ₁ %es %tp %hi ⟨%hS, Hs⟩
   imod inv_acc invN_subset $$ HI with ⟨HC, Hclose⟩
-  imod Lantana.lc_fupd_elim_later $$ Hc HC with HC
+  imod lc_fupd_elim_later $$ Hc HC with HC
   iunfold crashInv at HC
   icases HC with ⟨%b, %f, Hv, HC⟩
   icombine Hs Hv gives %⟨-, hbf⟩

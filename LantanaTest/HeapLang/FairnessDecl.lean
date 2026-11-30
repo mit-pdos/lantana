@@ -135,7 +135,7 @@ and a witness, or with the count alone. -/
 
 section Rules
 
-variable {GF : BundledGFunctors} [ModelGS Unit GF] [HeapGS GF] [TemporalInterp Exp State GF]
+variable {GF : BundledGFunctors} [ModelGS Unit GF] [HeapGS GF] [TemporalInterp Exp State Empty GF]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : OblIds} {o : Fuel}
 
 example (l : Loc) (dq : DFrac) (v : Val) :

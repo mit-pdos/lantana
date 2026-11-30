@@ -17,7 +17,7 @@ open scoped Lantana.TrProp Lantana.TrSpec
 variable {GF : Iris.BundledGFunctors}
 
 /-- The run `0, 1, 0, 1, 1, …` separates the guarantees of the two flags. -/
-example (l : Loc) : ∃ τ : Trace (Cfg Exp State),
+example (l : Loc) : ∃ τ : Trace (EventCfg Exp State Empty),
     (Flag.flagTrSpec (GF := GF) l).external τ ∧
       ¬ (FlagStable.flagTrSpec (GF := GF) l).external τ :=
   ⟨_, Flag.flagRun_satisfies_guarantee l, FlagStable.flagRun_violates_guarantee l⟩
@@ -40,7 +40,7 @@ example : Nondet.nondet = hl_val(λ _,
 
 /-- The closed world of the examples has the ghost state of the temporal layer and of HeapLang
 before allocation, and the handoff's camera. -/
-noncomputable example : TemporalGpreS Empty Exp State ExGF := inferInstance
+noncomputable example : TemporalGpreS Empty Exp State Empty ExGF := inferInstance
 noncomputable example : HeapStateGpreS ExGF := inferInstance
 noncomputable example : Handoff.HandoffG ExGF := inferInstance
 
@@ -61,8 +61,8 @@ example : Handoff.receive =
   rfl
 
 /-- The end-to-end statement of `FlagFork`, liveness and safety. -/
-example (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
-    (hpos : τ.pos = 0) (hinit : τ.seq 0 = (FlagFork.tp0, FlagFork.σ0)) :
+example (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
+    (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (FlagFork.tp0, FlagFork.σ0)) :
     FlagFork.rMain 0 τ ∧ safetyIris 0 (fun _ v => v = FlagFork.v42) τ :=
   FlagFork.main_liveness_safety τ hbeh hfair hpos hinit
 
@@ -72,13 +72,13 @@ example (b : Loc) : (□ₛ Handoff.handoffInvTrSpec (GF := GF) b).external ⊆ 
 
 /-- The clients of the stable flag export its stronger property: once the flag is `1`, it stays
 `1`. -/
-example (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
-    (hpos : τ.pos = 0) (hinit : τ.seq 0 = (FlagClient.tp0, FlagClient.σ0)) :
+example (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
+    (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (FlagClient.tp0, FlagClient.σ0)) :
     FlagStable.flagStaysTr FlagClient.xLoc τ :=
   FlagStable.isFlagTr_stays _ τ (FlagStableClient.flagClient_adequacy τ hbeh hfair hpos hinit).1
 
-example (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
-    (hpos : τ.pos = 0) (hinit : τ.seq 0 = (HandoffClient.tp0, HandoffClient.σ0)) :
+example (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
+    (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (HandoffClient.tp0, HandoffClient.σ0)) :
     (◇ₜ (∃ₜ x : Loc, FlagStable.flagStaysTr x)) τ :=
   HandoffFlagStableClient.handoffClient_flag_stays τ hbeh hfair hpos hinit
 

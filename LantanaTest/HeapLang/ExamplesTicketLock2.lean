@@ -33,8 +33,8 @@ example (tl : Val) :
   TicketLock2.fairLock_starvationFree tl
 
 /-- The end-to-end statement of `TicketLock2Client`, liveness and safety. -/
-example (τ : Trace (Cfg Exp State)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
-    (hpos : τ.pos = 0) (hinit : τ.seq 0 = (TicketLock2Client.tp0, TicketLock2Client.σ0)) :
+example (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
+    (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (TicketLock2Client.tp0, TicketLock2Client.σ0)) :
     (◇ₜ TrProp.state (ThreadExprSat 0 [] (.val TicketLock2Client.v42)) ∧ₜ
       ◇ₜ (∃ₜ (next : Loc) (curr : Loc), TicketLock2.starvationFree next curr)) τ ∧
       safetyIris 0 (fun _ v => v = TicketLock2Client.v42) τ :=

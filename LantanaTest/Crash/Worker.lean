@@ -44,11 +44,6 @@ theorem fin_set_ret {tp : ThreadPool Exp} {e₁ : Exp} (hi : tp[0]? = some e₁)
   rw [fin_set_zero hi]
   simp
 
-theorem set_self {tp : ThreadPool Exp} {i : ThreadId} {e : Exp} (hi : tp[i]? = some e) :
-    tp.set i e = tp := by
-  obtain ⟨hlt, heq⟩ := List.getElem?_eq_some_iff.mp hi
-  rw [← heq, List.set_getElem_self hlt]
-
 /-! ## The worker -/
 
 section Worker
@@ -87,7 +82,7 @@ theorem worker_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
   iintro %m %B Hc HG %hB HF
   iapply lwp_step (rfl : toVal (Exp.work m) = none)
   simp only [stateInterp_eq]
-  iintro %σ₁ %tp %hi ⟨%hS, Hs⟩
+  iintro %σ₁ %es %tp %hi ⟨%hS, Hs⟩
   have hS' : ∀ e, ((∃ n, e = .work n) ∨ e = .ret) → Shape (tp.set 0 e) :=
     fun _ h => hS.set_zero h
   have hkeep : ∀ e₂ σ₂, Step (.work m) σ₁ e₂ σ₂ →
@@ -112,7 +107,7 @@ theorem worker_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
     | idle =>
       imodintro
       isplitl [Hs]
-      · rw [set_self hi, fin_of_work hi]
+      · rw [List.set_eq_of_getElem? hi, fin_of_work hi]
         iframe Hs
         ipureintro
         exact hS
@@ -163,7 +158,7 @@ theorem worker_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
     | zero =>
       -- alive at `work 0`
       imod inv_acc invN_subset $$ HI with ⟨HC, Hclose⟩
-      imod Lantana.lc_fupd_elim_later $$ Hc HC with HC
+      imod lc_fupd_elim_later $$ Hc HC with HC
       iunfold crashInv at HC
       icases HC with ⟨%b, %f, Hv, HC⟩
       icombine Hs Hv gives %⟨-, hbf⟩
