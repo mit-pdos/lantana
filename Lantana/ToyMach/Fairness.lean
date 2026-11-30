@@ -319,4 +319,100 @@ theorem topMoves_move (hi : tp[i]? = some (.dev gen .top)) (hl : σ₁.Live gen)
     rcases f with ⟨j, t⟩ | j | j <;> simp only [Attempts] at hf
     rw [hf.1]
 
+/-! ## The counts after a step -/
+
+/-- The counts `c` with one more grant of `f`. -/
+def addGrant (f : Idx) (c : Idx → Nat) : Idx → Nat :=
+  fun f' => if f' = f then c f' + 1 else c f'
+
+/-- The counts `c` after a load by the hart at `i` that reads store `t'`: one more grant of
+`visible i t` for every `t ≤ t'`. -/
+def loadCounts (i t' : Nat) (c : Idx → Nat) : Idx → Nat
+  | .visible j t => if j = i ∧ t ≤ t' then c (.visible j t) + 1 else c (.visible j t)
+  | .progress j => c (.progress j)
+  | .arm j => c (.arm j)
+
+variable {mv : Idx → CounterMove} {c : Idx → Nat}
+
+/-- After a load that reads a store older than `t`, the count of `visible i t` is unchanged. -/
+theorem loadCounts_visible_of_lt {t t' : Nat} (h : t' < t) :
+    loadCounts i t' c (.visible i t) = c (.visible i t) := by
+  simp only [loadCounts, true_and, Nat.not_le.mpr h, ite_false]
+
+/-- After a load that reads store `t` or a later one, `visible i t` has one more grant. -/
+theorem loadCounts_visible_of_le {t t' : Nat} (h : t ≤ t') :
+    loadCounts i t' c (.visible i t) = c (.visible i t) + 1 := by
+  simp only [loadCounts, true_and, h, ite_true]
+
+theorem addGrant_self (f : Idx) : addGrant f c f = c f + 1 := by
+  simp only [addGrant, ite_true]
+
+theorem addGrant_of_ne {f f' : Idx} (h : f' ≠ f) : addGrant f c f' = c f' := by
+  simp only [addGrant, h, ite_false]
+
+/-- Moves that grant nothing leave the counts unchanged. -/
+theorem counts_eq_of_grantsOnly_false (hmv : GrantsOnly (fun _ => False) mv) (c : Idx → Nat) :
+    (fun f => c f + (mv f).grants) = c :=
+  funext fun f => by rw [CounterMove.grants_of_ne_reset fun h => hmv f h, Nat.add_zero]
+
+/-- Moves that grant `f` and nothing else add one grant of `f`. -/
+theorem counts_eq_addGrant {f : Idx} (hmv : GrantsOnly (· = f) mv) (hf : mv f = .reset)
+    (c : Idx → Nat) : (fun f' => c f' + (mv f').grants) = addGrant f c := by
+  funext f'
+  by_cases h : f' = f
+  · subst h
+    rw [hf, CounterMove.grants_reset, addGrant_self]
+  · rw [CounterMove.grants_of_ne_reset fun h' => h (hmv f' h'), Nat.add_zero, addGrant_of_ne h]
+
+/-- The counts after a load by the hart at `i` that reads store `t'`, an index of the stores. -/
+theorem LoadMoves.counts_eq {t' n : Nat} (hmv : LoadMoves i t' n mv) (ht' : t' < n)
+    (c : Idx → Nat) : (fun f => c f + (mv f).grants) = loadCounts i t' c := by
+  funext f
+  have hne (h : ¬ ∃ t, f = .visible i t) : (mv f).grants = 0 :=
+    CounterMove.grants_of_ne_reset fun h' => h (hmv.grantsOnly f h')
+  rcases f with ⟨j, t⟩ | j | j
+  · simp only [loadCounts]
+    by_cases hj : j = i
+    · subst hj
+      by_cases ht : t ≤ t'
+      · rw [hmv.visible_eq_reset t (Nat.lt_of_le_of_lt ht ht') ht, CounterMove.grants_reset,
+          ite_eq_left ⟨rfl, ht⟩]
+      · rw [ite_eq_right fun h => ht h.2]
+        by_cases hn : t < n
+        · rw [hmv.visible_eq_drop t hn (Nat.lt_of_not_le ht), CounterMove.grants_drop,
+            Nat.add_zero]
+        · rw [hmv.visible_eq_stay t (Nat.le_of_not_lt hn), CounterMove.grants_stay, Nat.add_zero]
+    · rw [ite_eq_right fun h => hj h.1, hne fun ⟨_, h⟩ => hj (Idx.visible.inj h).1,
+        Nat.add_zero]
+  · rw [hne fun ⟨_, h⟩ => Idx.noConfusion h]
+    rfl
+  · rw [hne fun ⟨_, h⟩ => Idx.noConfusion h]
+    rfl
+
+/-- The counts after a store that is not blocked: one more grant of `progress i`. -/
+theorem StoreMoves.counts_eq_of_not {b : Prop} (hmv : StoreMoves i b mv) (hb : ¬ b)
+    (c : Idx → Nat) : (fun f => c f + (mv f).grants) = addGrant (.progress i) c :=
+  counts_eq_addGrant hmv.grantsOnly (hmv.progress_eq_reset hb) c
+
+/-- The counts after a blocked store: unchanged. -/
+theorem StoreMoves.counts_eq_of {b : Prop} (hmv : StoreMoves i b mv) (hb : b) (c : Idx → Nat) :
+    (fun f => c f + (mv f).grants) = c := by
+  refine counts_eq_of_grantsOnly_false (fun f hf => ?_) c
+  obtain rfl := hmv.grantsOnly f hf
+  rw [hmv.progress_eq_drop hb] at hf
+  cases hf
+
+/-- The counts after the device takes its pop arm: one more grant of `arm i`. -/
+theorem TopMoves.counts_eq_of {p : Prop} (hmv : TopMoves i p mv) (hp : p) (c : Idx → Nat) :
+    (fun f => c f + (mv f).grants) = addGrant (.arm i) c :=
+  counts_eq_addGrant hmv.grantsOnly (hmv.arm_eq_reset hp) c
+
+/-- The counts after the device stays at its loop head: unchanged. -/
+theorem TopMoves.counts_eq_of_not {p : Prop} (hmv : TopMoves i p mv) (hp : ¬ p)
+    (c : Idx → Nat) : (fun f => c f + (mv f).grants) = c := by
+  refine counts_eq_of_grantsOnly_false (fun f hf => ?_) c
+  obtain rfl := hmv.grantsOnly f hf
+  rw [hmv.arm_eq_drop hp] at hf
+  cases hf
+
 end Lantana.ToyMach

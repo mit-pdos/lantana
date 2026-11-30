@@ -214,7 +214,8 @@ theorem StateOk.init : StateOk initState [] initPool :=
 
 /-- The state interpretation at the initial configuration, from the power mirror's half, the
 generation, the events' half and no era names, with the power thread's empty bill and the counts
-of all assumptions. -/
+of all assumptions; the ledger keeps the counts of the threads not yet forked, and those of the
+power thread, which never grants an assumption, are dropped. -/
 theorem stateInterp_init :
     powerVar 0 false ∗ genAuth 0 ∗ eventsVar [] ∗ erasAuth [] ∗ thCarriers 0 ∅ ∗
       Fair.counts (fun _ : Idx => some 0) ⊢@{IProp GF} stateInterp initState [] initPool := by
@@ -242,12 +243,10 @@ theorem stateInterp_init :
         ⟨fun _ => Nat.eq_zero_or_pos _, fun _ => trivial⟩)
       (fun f (h₁ : f.owner = 0) (h₂ : 1 ≤ f.owner) => by
         rw [h₁] at h₂
-        exact Nat.not_succ_le_zero 0 h₂)).1 $$ Hc with ⟨Hc₀, Hc⟩
+        exact Nat.not_succ_le_zero 0 h₂)).1 $$ Hc with ⟨-, Hc⟩
     iframe Hc
     iapply BigSepL.bigSepL_singleton.mpr
-    iframe HB
-    iexists fun _ => 0
-    iexact Hc₀
+    iexact HB
 
 end Start
 
