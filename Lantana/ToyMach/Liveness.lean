@@ -5,9 +5,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ToyMach.Safety
-public import Lantana.ToyMach.Runs
+public import Lantana.ToyMach.BytesLive
 
-/-! # ToyMach: item 4, and the toy's theorem
+/-! # ToyMach: items 4 and 5, and the toy's theorem
 
 Item 4 (`secHaltsLive`) from the global formula's reading, always, in two steps.  The logic's
 side is the trace reading of the secondaries' promises (`secHaltsOrOver`): whenever era `g` is
@@ -20,6 +20,11 @@ is the target (`CrashRegistry.eventually_of_spec`)
 cut, which turns the logic's side into item 4 (`secHaltsLive_of_secHaltsOrOver`).  Where the
 power eventually stays on, item 4 holds in the plain form from some position on
 (`eventually_forall_leadsTo_of_secHaltsLive`).
+
+The logic's side of item 5 is the trace reading of the device's promises (`devPopsLive`,
+`Lantana.ToyMach.BytesLive`), in the same way: while era `g` is live with `e` bytes emitted, the
+link's reading registers a promise `devPops e`, whose goal is the target
+(`always_toySpec_external_subset_devPopsLive`).
 
 The toy's theorem (`toy_theorem`): its four items, from one application of adequacy to the start
 (`toy_start`); and under strong fairness of the three families (`toy_theorem_of_strongFair`).
@@ -66,6 +71,38 @@ theorem always_toySpec_external_subset_secHaltsOrOver :
     · rintro tags τ'' ⟨⟨hl | ⟨k, hk⟩, -⟩, hn⟩
       · exact absurd hl hn
       · exact ⟨k, _, hk, rfl⟩
+    · rintro t rfl τ'' hg
+      exact hg
+    · rintro τ'' ⟨hd, -⟩
+      exact TrProp.eventually_intro τ'' (.inr hd)
+  · rintro τ' ⟨-, hp | ⟨g', hg, -, hs⟩⟩
+    · exact .inl hp
+    · exact .inr ⟨g', hg, TrProp.always_elim τ' hs⟩
+
+/-- **The logic's side of item 5.**  Always, the global formula's reading gives the trace reading
+of the device's promises: at each position the power is off, or the generation is some `g'` and
+the reading of era `g'`'s group holds; where era `g` is live with `e` bytes emitted, `g'` is `g`,
+and the link's reading registers a promise `devPops e`, whose goal is the target. -/
+theorem always_toySpec_external_subset_devPopsLive :
+    (□ₛ toySpec (GF := GF)).external ⊆ devPopsLive := by
+  intro τ h g e
+  refine CrashRegistry.leadsTo_of_groups (fun g' => eraReadings (GF := GF) g')
+    (D := TrProp.state fun σ _ => σ.pow = false) (fun g' => TrProp.state fun σ _ => σ.gen = g')
+    ?_ ?_ τ (TrProp.always_mono ?_ τ h)
+  · rintro τ' ⟨hD, hT, -⟩
+    have hD : τ'.now.cfg.2.pow = false := hD
+    have hT : τ'.now.cfg.2.Live g := hT
+    rw [hT.1] at hD
+    cases hD
+  · rintro g' τ' ⟨hs, hc, hT⟩
+    have hl : τ'.now.cfg.2.Live g := hT.1
+    obtain rfl : g' = g := (show τ'.now.cfg.2.gen = g' from hc).symm.trans hl.2
+    refine CrashRegistry.eventually_of_spec (fun t => t = Promise.devPops e)
+      (T := TrProp.stateEvents fun σ es _ =>
+        σ.Live g' ∧ (openBytes es).length = e ∧ σ.m.queue ≠ []) ?_ ?_ ?_ τ' ⟨hs, hT⟩
+    · rintro tags τ'' ⟨⟨-, hk⟩, hl, he, -⟩
+      obtain ⟨k, hk⟩ := hk hl
+      exact ⟨k, _, hk, congrArg Promise.devPops he⟩
     · rintro t rfl τ'' hg
       exact hg
     · rintro τ'' ⟨hd, -⟩

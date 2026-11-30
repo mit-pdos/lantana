@@ -6,10 +6,10 @@ module
 
 public import Lantana.ToyMach.Liveness
 
-/-! Tests for item 4 and the toy's theorem: the logic's side of item 4 read at a position from an
-assumed global reading; the theorem under strong fairness, read item by item at positions, with
-item 4 at a position where the power is on; item 4 in the plain form where the power eventually
-stays on; and the axioms. -/
+/-! Tests for items 4 and 5 and the toy's theorem: the logic's sides of items 4 and 5 read at a
+position from an assumed global reading; the theorem under strong fairness, read item by item at
+positions, with item 4 at a position where the power is on; item 4 in the plain form where the
+power eventually stays on; and the axioms. -/
 
 @[expose] public noncomputable section
 
@@ -25,6 +25,20 @@ example {GF : Iris.BundledGFunctors} (τ : Trace (EventCfg Expr State Event))
     ∃ m, τ.pos ≤ m ∧ (SecHalted g (τ.seq m).cfg.1 ∨ g < (τ.seq m).cfg.2.gen) := by
   obtain ⟨m, hm, h'⟩ := TrProp.leadsTo_iff.mp
     (always_toySpec_external_subset_secHaltsOrOver τ h g) τ.pos (Nat.le_refl _) hl
+  exact ⟨m, hm, h'⟩
+
+/-- From the global formula's reading, always: where era `g` is live with `e` bytes emitted and a
+non-empty queue, later it is live and has emitted more than `e` bytes or its queue is empty, or
+generation `g` is over. -/
+example {GF : Iris.BundledGFunctors} (τ : Trace (EventCfg Expr State Event))
+    (h : (□ₛ toySpec (GF := GF)).external τ) (g : Nat) (hl : τ.now.cfg.2.Live g)
+    (hq : τ.now.cfg.2.m.queue ≠ []) :
+    ∃ m, τ.pos ≤ m ∧ (((τ.seq m).cfg.2.Live g ∧
+      ((openBytes τ.events).length < (openBytes ({ τ with pos := m } : Trace _).events).length ∨
+        (τ.seq m).cfg.2.m.queue = [])) ∨ g < (τ.seq m).cfg.2.gen) := by
+  obtain ⟨m, hm, h'⟩ := TrProp.leadsTo_iff.mp
+    (always_toySpec_external_subset_devPopsLive τ h g (openBytes τ.events).length) τ.pos
+    (Nat.le_refl _) ⟨hl, rfl, hq⟩
   exact ⟨m, hm, h'⟩
 
 section Theorem
@@ -67,6 +81,13 @@ info: 'Lantana.ToyMach.always_toySpec_external_subset_secHaltsOrOver' depends on
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms always_toySpec_external_subset_secHaltsOrOver
+
+/--
+info: 'Lantana.ToyMach.always_toySpec_external_subset_devPopsLive' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms always_toySpec_external_subset_devPopsLive
 
 /--
 info: 'Lantana.ToyMach.secHaltsLive_of_secHaltsOrOver' depends on axioms: [propext, Quot.sound]
