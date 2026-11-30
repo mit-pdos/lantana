@@ -14,21 +14,23 @@ public import Iris.BI.Lib.MonoNat
 
 /-! # ToyMach: the ghost state and the state interpretation
 
-The events so far parse as eras (`Eras`), and the pure facts of the state interpretation
-(`StateOk`: the shape of the pool, every view an index of the stores, the eras) hold after every
-step (`StateOk.step`).
+The events so far parse as eras (`Eras`); the bytes emitted since the last power event are
+`openBytes`.  The pure facts of the state interpretation (`StateOk`: the shape of the pool, every
+view an index of the stores, the eras) hold after every step (`StateOk.step`).
 
 The ghost state (`ToyGpreS`, `ToyGS`): the generation and the power bit (`powerVar`, in halves), a
 monotone lower bound on the generation (`genAuth`, and `eraOver g`, persistent: era `g` is over),
 the events so far (`eventsVar`, in halves), and a persistent map from generations to the ghost
 names of their eras (`erasAuth`, `eraName`).  Each era has names of its own (`EraNames`): its
 stores (`storesHalf`, monotone, with snapshots `storesSnap`), its reservation (`resvVar`) and its
-queue (`queueVar`), each in halves (`eraMirror`).  The nodes of an era's threads sit in one
+queue (`queueVar`), each in halves (`eraMirror`), and the bytes it has emitted (`outVar`, in
+halves).  The nodes of an era's threads sit in one
 invariant per era (`eraInv`), with the fact that the era is over once it is; `isEra g γs` is the
 certificate of era `g`, its names and its invariant.
 
 The state interpretation (`instStateInterp`): the pure facts, the mirrors (`stateMirrors`; those
-of the current era only while the power is on, `curMirror`), and the ledger (`ledger`): for each
+of the current era, with the bytes emitted since the last power event, only while the power is
+on, `curMirror`), and the ledger (`ledger`): for each
 position of the pool, an empty bill and the counts of the assumptions the thread owns
 (`ledgerEntry`), with the counts of the threads not yet forked.
 -/
@@ -52,6 +54,30 @@ inductive Eras : List Event → Nat → Bool → Prop where
       Eras es g true → Eras (es ++ [.byteOut b]) g true
   | powerOff {es : List Event} {g : Nat} :
       Eras es g true → Eras (es ++ [.powerOff]) (g + 1) false
+
+/-- One event's effect on the bytes emitted since the last power event: a byte is appended, a
+power event starts afresh. -/
+def openBytesStep (bs : List Nat) : Event → List Nat
+  | .byteOut b => bs ++ [b]
+  | .powerOn => []
+  | .powerOff => []
+
+/-- The bytes emitted since the last power event: in the open era, the bytes it has emitted. -/
+def openBytes (es : List Event) : List Nat := es.foldl openBytesStep []
+
+@[simp] theorem openBytes_nil : openBytes [] = [] := rfl
+
+@[simp] theorem openBytes_append_byteOut (es : List Event) (b : Nat) :
+    openBytes (es ++ [.byteOut b]) = openBytes es ++ [b] := by
+  simp [openBytes, List.foldl_append, openBytesStep]
+
+@[simp] theorem openBytes_append_powerOn (es : List Event) :
+    openBytes (es ++ [.powerOn]) = [] := by
+  simp [openBytes, List.foldl_append, openBytesStep]
+
+@[simp] theorem openBytes_append_powerOff (es : List Event) :
+    openBytes (es ++ [.powerOff]) = [] := by
+  simp [openBytes, List.foldl_append, openBytesStep]
 
 /-- The pure facts of the state interpretation: the shape of the pool, every view an index of the
 stores, and the events so far parse as eras of the generation and the power bit. -/
@@ -102,11 +128,13 @@ theorem StateOk.step (hS : StateOk σ es tp) (hi : tp[i]? = some e)
 
 /-! ## The ghost state -/
 
-/-- The ghost names of an era: its stores, its reservation and its queue. -/
+/-- The ghost names of an era: its stores, its reservation, its queue and the bytes it has
+emitted. -/
 structure EraNames where
   stores : GName
   resv : GName
   queue : GName
+  out : GName
 
 /-- The cameras of the toy's ghost state. -/
 class ToyGpreS (GF : BundledGFunctors) where
@@ -173,15 +201,19 @@ def resvVar (γs : EraNames) (r : Option HartId) : IProp GF := γs.resv ↪VAR{.
 /-- Half of the queue of an era. -/
 def queueVar (γs : EraNames) (q : List Nat) : IProp GF := γs.queue ↪VAR{.own (1 : Qp).half} q
 
+/-- Half of the bytes emitted in an era. -/
+def outVar (γs : EraNames) (bs : List Nat) : IProp GF := γs.out ↪VAR{.own (1 : Qp).half} bs
+
 /-- The mirrors of an era at the machine `μ`: half of each of its stores, reservation and
 queue. -/
 def eraMirror (γs : EraNames) (μ : MState) : IProp GF :=
   iprop(storesHalf γs μ.stores ∗ resvVar γs μ.resv ∗ queueVar γs μ.queue)
 
-/-- The mirrors of the current era, while the power is on. -/
-def curMirror (l : List EraNames) (σ : State) : IProp GF :=
+/-- The mirrors of the current era, while the power is on: those of the machine, and half of
+the bytes the era has emitted, which are those emitted since the last power event. -/
+def curMirror (l : List EraNames) (σ : State) (es : List Event) : IProp GF :=
   match σ.pow, l[σ.gen]? with
-  | true, some γs => eraMirror γs σ.m
+  | true, some γs => iprop(eraMirror γs σ.m ∗ outVar γs (openBytes es))
   | _, _ => iprop(emp)
 
 /-- The mirrors of the state interpretation: half of the generation and the power bit, the
@@ -189,7 +221,7 @@ generation, half of the events so far, the names of the eras so far, and the mir
 current era. -/
 def stateMirrors (σ : State) (es : List Event) : IProp GF :=
   iprop(powerVar σ.gen σ.pow ∗ genAuth σ.gen ∗ eventsVar es ∗
-    ∃ l : List EraNames, erasAuth l ∗ ⌜l.length = σ.eras⌝ ∗ curMirror l σ)
+    ∃ l : List EraNames, erasAuth l ∗ ⌜l.length = σ.eras⌝ ∗ curMirror l σ es)
 
 instance eraOver_persistent (g : Nat) : Persistent (eraOver (GF := GF) g) := by
   unfold eraOver
@@ -267,6 +299,12 @@ theorem queueVar_update (γs : EraNames) (q₁ q₂ q : List Nat) :
   iintro H₁ H₂
   iapply ghostVar_halves_update $$ H₁ H₂
 
+theorem outVar_update (γs : EraNames) (bs₁ bs₂ bs : List Nat) :
+    outVar (GF := GF) γs bs₁ ⊢ outVar γs bs₂ ==∗ ⌜bs₁ = bs₂⌝ ∗ outVar γs bs ∗ outVar γs bs := by
+  unfold outVar
+  iintro H₁ H₂
+  iapply ghostVar_halves_update $$ H₁ H₂
+
 /-- The whole authority over the stores of an era is two halves. -/
 private theorem storesHalf_halves (γs : EraNames) (l : List Nat) :
     MonoList.auth_own γs.stores (.own 1) l ⊣⊢@{IProp GF} storesHalf γs l ∗ storesHalf γs l := by
@@ -307,32 +345,36 @@ theorem storesHalf_snap (γs : EraNames) (l : List Nat) :
   iintro H
   iapply MonoList.lb_own_get $$ H
 
-/-- New names for an era, with its mirrors at a reset machine, in halves. -/
+/-- New names for an era, with its mirrors at a reset machine and no byte emitted, in halves. -/
 theorem eraMirror_alloc :
-    ⊢@{IProp GF} |==> ∃ γs, eraMirror γs MState.reset ∗ eraMirror γs MState.reset := by
+    ⊢@{IProp GF} |==> ∃ γs, (eraMirror γs MState.reset ∗ outVar γs []) ∗
+      (eraMirror γs MState.reset ∗ outVar γs []) := by
   imod MonoList.own_alloc (GF := GF) [0] with ⟨%γ₁, H₁, -⟩
   imod ghostVar_halves_alloc (GF := GF) (none : Option HartId) with ⟨%γ₂, Hr₁, Hr₂⟩
   imod ghostVar_halves_alloc (GF := GF) ([] : List Nat) with ⟨%γ₃, Hq₁, Hq₂⟩
+  imod ghostVar_halves_alloc (GF := GF) ([] : List Nat) with ⟨%γ₄, Ho₁, Ho₂⟩
   imodintro
-  iexists ⟨γ₁, γ₂, γ₃⟩
-  icases (storesHalf_halves ⟨γ₁, γ₂, γ₃⟩ [0]).1 $$ H₁ with ⟨Hs₁, Hs₂⟩
-  simp only [eraMirror, MState.reset, resvVar, queueVar]
-  iframe Hs₁ Hs₂ Hr₁ Hr₂ Hq₁ Hq₂
+  iexists ⟨γ₁, γ₂, γ₃, γ₄⟩
+  icases (storesHalf_halves ⟨γ₁, γ₂, γ₃, γ₄⟩ [0]).1 $$ H₁ with ⟨Hs₁, Hs₂⟩
+  simp only [eraMirror, MState.reset, resvVar, queueVar, outVar]
+  iframe Hs₁ Hs₂ Hr₁ Hr₂ Hq₁ Hq₂ Ho₁ Ho₂
 
 theorem curMirror_of_live {l : List EraNames} {γs : EraNames} (hp : σ.pow = true)
-    (hl : l[σ.gen]? = some γs) : curMirror (GF := GF) l σ = eraMirror γs σ.m := by
+    (hl : l[σ.gen]? = some γs) :
+    curMirror (GF := GF) l σ es = iprop(eraMirror γs σ.m ∗ outVar γs (openBytes es)) := by
   simp only [curMirror, hp, hl]
 
 theorem curMirror_of_pow_eq_false {l : List EraNames} (hp : σ.pow = false) :
-    curMirror (GF := GF) l σ = iprop(emp) := by
+    curMirror (GF := GF) l σ es = iprop(emp) := by
   simp only [curMirror, hp]
 
-/-- While era `g` is live, its mirrors and half of the events so far come out of the mirrors of
-the state, and go back at any machine and events. -/
+/-- While era `g` is live, its mirrors, half of the events so far and half of the bytes it has
+emitted come out of the mirrors of the state, and go back at any machine and events. -/
 theorem stateMirrors_live {g : Nat} {γs : EraNames} (hl : σ.Live g) :
     eraName g γs ⊢ stateMirrors (GF := GF) σ es -∗
-      eraMirror γs σ.m ∗ eventsVar es ∗
-        ∀ μ' es', eraMirror γs μ' -∗ eventsVar es' -∗ stateMirrors { σ with m := μ' } es' := by
+      eraMirror γs σ.m ∗ eventsVar es ∗ outVar γs (openBytes es) ∗
+        ∀ μ' es', eraMirror γs μ' -∗ eventsVar es' -∗ outVar γs (openBytes es') -∗
+          stateMirrors { σ with m := μ' } es' := by
   unfold stateMirrors
   iintro #Hn ⟨Hp, Hg, He, %l, Hl, %hlen, Hc⟩
   ihave %hγ := MonoList.auth_idx_lookup _ _ _ _ _ $$ [Hl] [Hn]
@@ -342,25 +384,16 @@ theorem stateMirrors_live {g : Nat} {γs : EraNames} (hl : σ.Live g) :
     iexact Hn
   obtain ⟨hp, rfl⟩ := hl
   rw [curMirror_of_live hp hγ]
-  iframe Hc He
-  iintro %μ' %es' Hc He
+  icases Hc with ⟨Hc, Ho⟩
+  iframe Hc He Ho
+  iintro %μ' %es' Hc He Ho
   iframe Hp Hg He
   iexists l
   iframe Hl
   rw [curMirror_of_live (σ := { σ with m := μ' }) hp hγ]
-  iframe Hc
+  iframe Hc Ho
   ipureintro
   exact hlen
-
-/-- Half of the events so far comes out of the mirrors of the state, and goes back at any
-events. -/
-theorem stateMirrors_events :
-    stateMirrors (GF := GF) σ es ⊢ eventsVar es ∗ ∀ es', eventsVar es' -∗ stateMirrors σ es' := by
-  unfold stateMirrors
-  iintro ⟨Hp, Hg, He, Hl⟩
-  iframe He
-  iintro %es' He
-  iframe Hp Hg He Hl
 
 /-- Era `g` is over exactly when the generation is past it. -/
 theorem stateMirrors_eraOver {g : Nat} :
@@ -417,12 +450,13 @@ theorem stateMirrors_cut {g : Nat} :
 
 /-- At the power-on, the power thread's half of the power mirror agrees with the state; with the
 events of the power-on, the power comes on, and era `g` gets new names, with its mirrors at a
-reset machine, half of them for the caller. -/
+reset machine and no byte emitted, half of them for the caller. -/
 theorem stateMirrors_powerOn {g : Nat} :
     powerVar g false ⊢ stateMirrors (GF := GF) σ es -∗
       ⌜σ.gen = g ∧ σ.pow = false⌝ ∗ eventsVar es ∗
-        ∀ es', eventsVar es' ==∗ ∃ γs, eraName g γs ∗ eraMirror γs MState.reset ∗
-          powerVar g true ∗ stateMirrors { σ with m := MState.reset, pow := true } es' := by
+        (eventsVar (es ++ [.powerOn]) ==∗ ∃ γs, eraName g γs ∗ eraMirror γs MState.reset ∗
+          outVar γs [] ∗ powerVar g true ∗
+            stateMirrors { σ with m := MState.reset, pow := true } (es ++ [.powerOn])) := by
   unfold stateMirrors
   iintro Hp ⟨Hp', Hg, He, %l, Hl, %hlen, -⟩
   ihave %⟨hg, hp⟩ := powerVar_agree _ _ _ _ $$ Hp Hp'
@@ -431,10 +465,10 @@ theorem stateMirrors_powerOn {g : Nat} :
   isplitr
   · ipureintro
     exact ⟨rfl, hp.symm⟩
-  iintro %es' He
+  iintro He
   have hlen' : l.length = σ.gen := by simpa [State.eras, ← hp] using hlen
   imod powerVar_update _ _ σ.gen _ _ true $$ Hp Hp' with ⟨Hp, Hp'⟩
-  imod eraMirror_alloc with ⟨%γs, Hμ, Hμ'⟩
+  imod eraMirror_alloc with ⟨%γs, ⟨Hμ, Ho⟩, Hμ', Ho'⟩
   unfold erasAuth
   imod MonoList.auth_own_update_app _ [γs] $$ Hl with ⟨Hl, Hlb⟩
   have hγ : (l ++ [γs])[σ.gen]? = some γs := by
@@ -444,11 +478,12 @@ theorem stateMirrors_powerOn {g : Nat} :
   imodintro
   iexists γs
   unfold eraName
-  iframe Hn Hμ Hp Hp' Hg He
+  iframe Hn Hμ Ho Hp Hp' Hg He
   iexists l ++ [γs]
   iframe Hl
-  rw [curMirror_of_live (σ := { σ with m := MState.reset, pow := true }) rfl hγ]
-  iframe Hμ'
+  rw [curMirror_of_live (σ := { σ with m := MState.reset, pow := true }) rfl hγ,
+    openBytes_append_powerOn]
+  iframe Hμ' Ho'
   ipureintro
   simp [State.eras, hlen']
 

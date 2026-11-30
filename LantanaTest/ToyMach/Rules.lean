@@ -87,20 +87,21 @@ example : ⊢@{IProp GF} ∀ r, resvVar γs r -∗ wpHart γs g .secondary secon
   · rw [ite_eq_right hv]
     iapply IH $$ %none Hr
 
-/-- The device's loop over its two program points, with half of the queue and of the events so
-far. -/
-example : ⊢@{IProp GF} ∀ q es, queueVar γs q -∗ eventsVar es -∗ wpDev γs g .top := by
+/-- The device's loop over its two program points, with half of the queue, of the bytes the era
+has emitted and of the events so far. -/
+example : ⊢@{IProp GF} ∀ q bs es, queueVar γs q -∗ outVar γs bs -∗ eventsVar es -∗
+    wpDev γs g .top := by
   iloeb as IH
-  iintro %q %es Hq He
+  iintro %q %bs %es Hq Hb He
   iapply wpDev_top
   inext
   iintro %d %hd -
   rcases hd with rfl | rfl
-  · iapply IH $$ %q %es Hq He
-  · iapply wpDev_pop $$ Hq He
+  · iapply IH $$ %q %bs %es Hq Hb He
+  · iapply wpDev_pop $$ Hq Hb He
     inext
-    iintro - Hq He
-    iapply IH $$ %q.tail %(es ++ popEvents q) Hq He
+    iintro %_ - Hq Hb He
+    iapply IH $$ %q.tail %(bs ++ q.take 1) %(es ++ popEvents q) Hq Hb He
 
 end Rules
 

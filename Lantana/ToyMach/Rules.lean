@@ -189,7 +189,7 @@ theorem wpDev_top :
     ▷ (∀ d, ⌜d = .top ∨ d = .pop⌝ -∗ £ 1 -∗ wpDev γs g d) ⊢@{IProp GF} wpDev γs g .top := by
   iintro K
   iapply wpDev_lift
-  iintro %μ %es ⟨Hμ, He⟩
+  iintro %μ %es %_ ⟨Hμ, He, Ho⟩
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
   inext
@@ -198,17 +198,21 @@ theorem wpDev_top :
   imod Hclose
   imodintro
   rw [List.append_nil]
-  iframe Hμ He
+  iframe Hμ He Ho
   iapply K $$ %d' %hd Hcr
 
-/-- The pop arm emits the head of the queue, if any, and returns to the loop head. -/
-theorem wpDev_pop {q : List Nat} {es : List Event} :
-    queueVar γs q ⊢@{IProp GF} eventsVar es -∗
-      ▷ (£ 1 -∗ queueVar γs q.tail -∗ eventsVar (es ++ popEvents q) -∗ wpDev γs g .top) -∗
+/-- The pop arm emits the head of the queue, if any, and returns to the loop head; the byte joins
+the bytes the era has emitted and the events so far.  The continuation learns that the events so
+far parse as eras with era `g` open, and that the era's bytes are those emitted since the last
+power event. -/
+theorem wpDev_pop {q bs : List Nat} {es : List Event} :
+    queueVar γs q ⊢@{IProp GF} outVar γs bs -∗ eventsVar es -∗
+      ▷ (⌜Eras es g true ∧ bs = openBytes es⌝ -∗ £ 1 -∗ queueVar γs q.tail -∗
+        outVar γs (bs ++ q.take 1) -∗ eventsVar (es ++ popEvents q) -∗ wpDev γs g .top) -∗
       wpDev γs g .pop := by
-  iintro Hq He K
+  iintro Hq Hb He K
   iapply wpDev_lift
-  iintro %μ %es₀ ⟨Hμ, He'⟩
+  iintro %μ %es₀ %heras ⟨Hμ, He', Hb'⟩
   iunfold eraMirror at Hμ
   icases Hμ with ⟨Hs, Hr, Hq'⟩
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
@@ -219,23 +223,26 @@ theorem wpDev_pop {q : List Nat} {es : List Event} :
   rcases hpop with ⟨b, q₀, hq₀, rfl, rfl⟩ | ⟨hq₀, rfl, rfl⟩
   · imod queueVar_update _ _ _ q₀ $$ Hq Hq' with ⟨%hq, Hq, Hq'⟩
     imod eventsVar_update _ _ (es₀ ++ [.byteOut b]) $$ He He' with ⟨%he, He, He'⟩
-    subst he
+    imod outVar_update _ _ _ (openBytes (es₀ ++ [.byteOut b])) $$ Hb Hb' with ⟨%hb, Hb, Hb'⟩
+    subst he hb
     obtain rfl : q = b :: q₀ := hq.trans hq₀
     imod Hclose
     imodintro
     iunfold eraMirror
-    simp only [popEvents, List.tail_cons]
-    iframe Hs Hr Hq' He'
-    iapply K $$ Hcr Hq He
+    iframe Hs Hr Hq' He' Hb'
+    simp only [popEvents, List.tail_cons, List.take_succ_cons, List.take_zero,
+      openBytes_append_byteOut]
+    iapply K $$ %⟨heras, trivial⟩ Hcr Hq Hb He
   · imod queueVar_update _ _ _ [] $$ Hq Hq' with ⟨%hq, Hq, Hq'⟩
     imod eventsVar_update _ _ es₀ $$ He He' with ⟨%he, He, He'⟩
-    subst he
+    imod outVar_update _ _ _ (openBytes es₀) $$ Hb Hb' with ⟨%hb, Hb, Hb'⟩
+    subst he hb
     obtain rfl : q = [] := hq.trans hq₀
     imod Hclose
     imodintro
     iunfold eraMirror
-    simp only [popEvents, List.tail_nil, List.append_nil, hq₀]
-    iframe Hs Hr Hq' He'
-    iapply K $$ Hcr Hq He
+    simp only [popEvents, List.tail_nil, List.take_nil, List.append_nil, hq₀]
+    iframe Hs Hr Hq' He' Hb'
+    iapply K $$ %⟨heras, trivial⟩ Hcr Hq Hb He
 
 end Lantana.ToyMach
