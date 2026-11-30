@@ -137,7 +137,8 @@ info: 'Lantana.ToyMach.wpDevAt_lift_gen' depends on axioms: [propext, Classical.
 #print axioms wpDevAt_lift_gen
 
 /--
-info: 'Lantana.ToyMach.wpHartAt_wit_alloc' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.ToyMach.wpHartAt_wit_alloc' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms wpHartAt_wit_alloc
@@ -157,7 +158,8 @@ info: 'Lantana.ToyMach.wpHartAt_store_wit_acc' depends on axioms:
 #print axioms wpHartAt_store_wit_acc
 
 /--
-info: 'Lantana.ToyMach.wpDevAt_top_wit_acc' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.ToyMach.wpDevAt_top_wit_acc' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms wpDevAt_top_wit_acc

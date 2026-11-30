@@ -8,8 +8,8 @@ public import Lantana.ToyMach.EraCut
 
 /-! Tests for the crash registry of an era: the guarantees of the era's group, of its link, of
 its dead state and, by an era that is over, of the goal of each promise; a secondary at `halt`
-whose record guarantees the goal of its promise and makes the link hold; the primary's half of
-the stores after its store, whose snapshot guarantees the goal of the flag's promise; the
+whose record guarantees the goal of its promise and keeps the link without it; the primary's
+half of the stores after its store, whose snapshot guarantees the goal of the flag's promise; the
 power-on on the registry with the events in an invariant and the forked threads' weakest
 preconditions assumed; a hart that holds its promise opens the registry, reads its promise's tag
 and layer, and closes it; the power thread's loop of power-on and cut on the eras' registries,
@@ -47,9 +47,11 @@ example (t : Promise) : ⊢@{IProp GF} (eraSpec g).dead ⊨ₜ (eraSpec g).goal 
   guar_eraOver_goal g t
 
 /-- The secondary at `halt` records that it has halted: the record guarantees the goal of its
-promise and makes the link hold at any tags. -/
-example (γs : EraNames) (c : Idx → Nat) (B : OblIds) (tags : OblMap Promise) :
-    (∀ R : IProp GF, (R ⊨ₜ (eraSpec g).goal .secHalts) -∗ R -∗ (eraSpec g).link tags -∗
+promise and keeps the link when the promise goes. -/
+example (γs : EraNames) (c : Idx → Nat) (B : OblIds) (tags : OblMap Promise) (k : OblId)
+    (hk : get? tags k = some .secHalts) :
+    (∀ R : IProp GF, (R ⊨ₜ (eraSpec g).goal .secHalts) -∗ R -∗
+      ((eraSpec g).link tags -∗ (eraSpec g).link (delete tags k)) -∗
       wpHartAt γs g .secondary (3 * g + 2) c B .halt) ⊢@{IProp GF}
       wpHartAt γs g .secondary (3 * g + 2) c B .halt := by
   iintro K
@@ -57,7 +59,7 @@ example (γs : EraNames) (c : Idx → Nat) (B : OblIds) (tags : OblMap Promise) 
   iintro #Hh
   iapply K $$ [] Hh [Hh]
   · iapply guar_hartHalted_secHalts
-  · iapply eraSpec_link_of_hartHalted $$ Hh
+  · iapply eraSpec_link_delete_of_hartHalted hk $$ Hh
 
 /-- The primary's half of the stores after its store gives a snapshot, which with the era's
 names guarantees the goal of the flag's promise. -/
@@ -78,22 +80,23 @@ theorem eraEventsN_subset : (↑eraEventsN : CoPset) ⊆ ⊤ := fun _ _ => CoPse
 
 /-- The power-on on the registry with the events in an invariant: after the step, the caller
 hands the forked threads their weakest preconditions at their thread ids and with their bills,
-from assumed ones that take the era's certificate, the registry and the harts' promises. -/
-example (i : ThreadId) (μ₁ μ₂ : Measure) :
+from assumed ones that take the era's certificate, the registry and the threads' promises. -/
+example (i : ThreadId) (μ₁ μ₂ μ₃ : Measure) :
     inv eraEventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF} powerVar g false -∗
       (∀ γs γr k₁, isEra g γs -∗ eraPromise γr g (3 * g + 1) k₁ .flagStored μ₁ -∗
         wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k₁} primaryProg) -∗
       (∀ γs γr k₂, CrashRegistry.registry (eraSpec g) γr -∗
         eraPromise γr g (3 * g + 2) k₂ .secHalts μ₂ -∗
         wpHartAt γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg) -∗
-      (∀ γs γr, CrashRegistry.kids γr (.thread (3 * g + 3)) ∅ -∗
-        wpDevAt γs g (3 * g + 3) (fun _ => 0) ∅ .top) -∗
-      (∀ γs γr, eraMirror γs MState.reset -∗ outVar γs [] -∗ powerVar g true -∗
-        CrashRegistry.members γr [3 * g + 1, 3 * g + 2, 3 * g + 3] -∗ wpPower i) -∗
+      (∀ γs γr k₃, eraPromise γr g (3 * g + 3) k₃ (.devPops 0) μ₃ -∗
+        wpDevAt γs g (3 * g + 3) (fun _ => 0) {k₃} .top) -∗
+      (∀ γs γr, eraMirror γs MState.reset -∗ outShare γs (1 : Qp).half.half [] -∗
+        powerVar g true -∗ CrashRegistry.members γr [3 * g + 1, 3 * g + 2, 3 * g + 3] -∗
+        wpPower i) -∗
       wpPower i := by
   have hN := eraEventsN_subset
   iintro #Hinv Hp Hw₁ Hw₂ Hd Hw
-  iapply wpPower_on_era i g μ₁ μ₂ $$ Hp
+  iapply wpPower_on_era i g μ₁ μ₂ μ₃ $$ Hp
   iintro %es %_ He
   iinv Hinv with HE Hclose₁
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
@@ -104,7 +107,7 @@ example (i : ThreadId) (μ₁ μ₂ : Measure) :
   imod eventsVar_update _ _ (es ++ [.powerOn]) $$ He He' with ⟨-, He, He'⟩
   imodintro
   iframe He
-  iintro %γs %γr %k₁ %k₂ #Hera Hμ Ho Hp #R Hm Hp₁ Hp₂ Hk₃
+  iintro %γs %γr %k₁ %k₂ %k₃ #Hera Hμ Ho Hp #R Hm Hp₁ Hp₂ Hp₃
   imod Hclose
   imod Hclose₁ $$ [He'] with -
   · inext
@@ -115,8 +118,8 @@ example (i : ThreadId) (μ₁ μ₂ : Measure) :
   · iapply Hw₁ $$ Hera Hp₁
   isplitl [Hw₂ Hp₂]
   · iapply Hw₂ $$ R Hp₂
-  isplitl [Hd Hk₃]
-  · iapply Hd $$ Hk₃
+  isplitl [Hd Hp₃]
+  · iapply Hd $$ Hp₃
   · iapply Hw $$ Hμ Ho Hp Hm
 
 /-! ## A hart's promise -/
@@ -158,22 +161,22 @@ example (γr : CrashRegistry.Names) (j : ThreadId) (k : OblId) (t : Promise) (μ
 /-- The power thread's loop on the eras' registries, by Löb induction: the power-on, then the
 cut, with the events in the global invariant on them, whose namespace is apart from the
 registries'; the forked threads' weakest preconditions are assumed, from the era's certificate,
-the registry and the harts' promises. -/
-example (i : ThreadId) (μ₁ μ₂ : Measure) :
+the registry and the threads' promises. -/
+example (i : ThreadId) (μ₁ μ₂ μ₃ : Measure) :
     inv eventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF}
       □ (∀ g γs γr k₁, isEra g γs -∗ eraPromise γr g (3 * g + 1) k₁ .flagStored μ₁ -∗
         wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k₁} primaryProg) -∗
       □ (∀ g γs γr k₂, CrashRegistry.registry (eraSpec g) γr -∗
         eraPromise γr g (3 * g + 2) k₂ .secHalts μ₂ -∗
         wpHartAt γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg) -∗
-      □ (∀ g γs γr, CrashRegistry.kids γr (.thread (3 * g + 3)) ∅ -∗
-        wpDevAt γs g (3 * g + 3) (fun _ => 0) ∅ .top) -∗
+      □ (∀ g γs γr k₃, eraPromise γr g (3 * g + 3) k₃ (.devPops 0) μ₃ -∗
+        wpDevAt γs g (3 * g + 3) (fun _ => 0) {k₃} .top) -∗
       ∀ g, powerVar g false -∗ wpPower i := by
   have hN := eventsN_subset
   iintro #Hinv #Hw₁ #Hw₂ #Hd
   iloeb as IH
   iintro %g Hp
-  iapply wpPower_on_era i g μ₁ μ₂ $$ Hp
+  iapply wpPower_on_era i g μ₁ μ₂ μ₃ $$ Hp
   iintro %es %_ He
   iinv Hinv with HE Hclose₁
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
@@ -184,7 +187,7 @@ example (i : ThreadId) (μ₁ μ₂ : Measure) :
   imod eventsVar_update _ _ (es ++ [.powerOn]) $$ He He' with ⟨-, He, He'⟩
   imodintro
   iframe He
-  iintro %γs %γr %k₁ %k₂ #Hera - - Hp #R Hm Hp₁ Hp₂ Hk₃
+  iintro %γs %γr %k₁ %k₂ %k₃ #Hera - - Hp #R Hm Hp₁ Hp₂ Hp₃
   imod Hclose
   imod Hclose₁ $$ [He'] with -
   · inext
@@ -195,8 +198,8 @@ example (i : ThreadId) (μ₁ μ₂ : Measure) :
   · iapply Hw₁ $$ Hera Hp₁
   isplitl [Hp₂]
   · iapply Hw₂ $$ R Hp₂
-  isplitl [Hk₃]
-  · iapply Hd $$ Hk₃
+  isplitl [Hp₃]
+  · iapply Hd $$ Hp₃
   iapply wpPower_cut_era i g γr (⊤ \ ↑eventsN) (eraRegN_subset_diff_eventsN g) $$ R Hm Hp
   iintro %es₁ %_ He₁
   iinv Hinv with HE Hclose₁

@@ -13,8 +13,8 @@ bill `B`.
 
 * A fairness witness of an assumption the thread owns is allocated at its count
   (`wpHartAt_wit_alloc`, `wpDevAt_wit_alloc`), an update may precede the weakest
-  precondition (`wpHartAt_fupd`, `wpDevAt_fupd`, `wpHartAt_mupd`, `wpDevAt_mupd`), and a hart's
-  proof may use the era's certificate (`wpHartAt_isEra`).
+  precondition (`wpHartAt_fupd`, `wpDevAt_fupd`, `wpHartAt_mupd`, `wpDevAt_mupd`), and a
+  thread's proof may use the era's certificate (`wpHartAt_isEra`, `wpDevAt_isEra`).
 * A step of a hart at an instruction that attempts nothing keeps the counts (`wpHartAt_lift`);
   it is paid by the ledger when every step of the instruction lands below it, and otherwise by a
   large unit of each obligation of the bill, `Obl.fuels B ℵ`: `wpHartAt_send_acc`,
@@ -31,7 +31,10 @@ bill `B`.
   witness's package (`Fair.fuels_decr`); a store that moves on gives it back.
 * A load that observes obligation witnesses (`wpHartAt_load_obl_acc`, no fuel): each gets a
   credit or is discharged, and the counts are `loadCounts i t' c`.
-* The device's pop arm asks one unit of each obligation (`wpDevAt_pop_acc`).
+* The device's pop arm asks one unit of each obligation (`wpDevAt_pop_acc`).  Its form with a
+  model update after the step (`wpDevAt_pop_acc_mupd`) lets the caller's update find the era
+  over, which a live step refutes, and gives the caller the half of the record of the bill, to
+  prove the loop head at a bill of its choice.
 
 The rules take the fragment of the mirrors that the step changes under an update that may open
 invariants, as the forms `_acc` of `ToyMach/Rules.lean`.
@@ -91,6 +94,16 @@ theorem wpHartAt_isEra {m : Prog} :
   iintro #Hera Hc Hb
   ihave Hwp := H $$ Hera
   iunfold wpHartAt at Hwp
+  iapply Hwp $$ Hera Hc Hb
+
+/-- The era's certificate, for the weakest precondition of its device. -/
+theorem wpDevAt_isEra {d : DevProg} :
+    (isEra g γs -∗ wpDevAt γs g i c B d) ⊢@{IProp GF} wpDevAt γs g i c B d := by
+  iintro H
+  iunfold wpDevAt
+  iintro #Hera Hc Hb
+  ihave Hwp := H $$ Hera
+  iunfold wpDevAt at Hwp
   iapply Hwp $$ Hera Hc Hb
 
 theorem wpHartAt_fupd {m : Prog} :
@@ -595,5 +608,202 @@ theorem wpDevAt_pop_acc :
     iunfold eraMirror
     rw [hq₀]
     iframe Hs Hr Hq' He' Hb' Hc Hw
+
+/-- **The device's pop arm, with a model update after the step**, at exact counts and the bill
+`B`, paid by one unit of each obligation of `B`: the caller's update supplies the queue, the
+era's bytes and the events, as `wpDevAt_pop_acc`, or finds the era over, which a live step
+refutes; after the step the caller, given the half of the record of the bill, proves the loop head
+at a bill of its choice in a model update.  The step keeps the counts. -/
+theorem wpDevAt_pop_acc_mupd :
+    Obl.fuels B 1 ⊢@{IProp GF}
+      (|={⊤,∅}=> eraOver g ∨ ▷ ∃ q bs es, queueVar γs q ∗ outVar γs bs ∗ eventsVar es ∗
+        (⌜Eras es g true ∧ bs = openBytes es⌝ -∗ £ 1 -∗ queueVar γs q.tail -∗
+          outVar γs (bs ++ q.take 1) -∗ eventsVar (es ++ popEvents q) -∗ billIs i B -∗
+          |={∅,⊤}=>m ∃ B', billIs i B' ∗ wpDevAt γs g i c B' .top)) -∗
+      wpDevAt γs g i c B .pop := by
+  iintro Hf H
+  iunfold wpDevAt
+  iintro #Hera Hc Hb
+  iapply lwp_lift_step_gen_si_late_owned rfl
+  iintro %K %σ %es₀ %tp %hK %hi Hs
+  rw [fill_eq] at hi
+  rw [stateInterp_eq]
+  icases Hs with ⟨%hS, Hm, Hl, Hh⟩
+  icases ledger_acc hi $$ Hl Hb with ⟨Hent, Hl⟩
+  rw [ledgerEntry_dev]
+  by_cases hl : σ.Live g
+  · imod H with (#Ho | H)
+    · icases stateMirrors_eraOver $$ Hm Ho with ⟨%hlt, -⟩
+      exact absurd (hl.2 ▸ hlt) (Nat.lt_irrefl g)
+    ihave #Hn : eraName g γs $$ [Hera]
+    · iunfold isEra at Hera
+      iexact Hera
+    icases stateMirrors_live hl $$ Hn Hm with ⟨Hμ, He', Hb', Hm⟩
+    iunfold eraMirror at Hμ
+    icases Hμ with ⟨Hs, Hr, Hq'⟩
+    have heras : Eras es₀ g true := by
+      have h := hS.eras
+      rw [hl.1, hl.2] at h
+      exact h
+    imodintro
+    isplitr
+    · ipureintro
+      exact reducible_of_viewOk hS.viewOk _
+    iintro %es' %e₂ %σ₂ %efs %hstep
+    have hstep' := hstep
+    obtain ⟨rfl, d', μ', hst, rfl, rfl⟩ := (primStep_dev_iff_of_live hl).1 hstep
+    obtain ⟨rfl, hpop⟩ := DevStep.pop_iff.1 hst
+    imodintro
+    iexists B, B
+    iframe Hent
+    isplitl [Hf]
+    · ileft
+      iframe Hf
+      ipureintro
+      rfl
+    iexists ∅, ∅, (fun f : Idx => f.owner = i), c
+    iframe Hc
+    isplitr
+    · ipureintro
+      exact fun _ h _ => h
+    isplitr
+    · iapply Wit.layers_empty
+    isplitr
+    · iapply Fair.witnesses_empty
+    iintro HG - Hc - -
+    have hu := ungranted_dev_pop (σ₁ := σ) hi { σ with m := μ' } (Expr.dev g .top) []
+    simp only [fill_eq] at hu ⊢
+    rw [counts_eq_of_grantsOnly_false hu c]
+    iapply (alc_credits (Ordinals.Ordinal.ofNat 1)).mpr
+    iapply alc_later.mpr
+    iapply alc_intro
+    inext
+    iintro Hcr
+    icases H with ⟨%q, %bs, %es, Hq, Hb, He, K⟩
+    ihave HG : ledgerEntry i (Expr.dev g .top) B $$ [HG]
+    · rw [ledgerEntry_dev]
+      iexact HG
+    imod Hl $$ %(Expr.dev g .top) %B HG with ⟨Hl, Hb₀⟩
+    have hH : haltedMirror (GF := GF) tp ⊢ haltedMirror (tp.set i (Expr.dev g .top)) := by
+      simpa using haltedMirror_step (GF := GF) hi hstep'
+    have hok := hS.step hi hstep'
+    have hc := keepsCrashed_dev i g .pop K tp _ _ _ _ _ hK hi hstep'
+    simp only [fill_eq, List.append_nil] at hok hc ⊢
+    rcases hpop with ⟨b, q₀, hq₀, rfl, rfl⟩ | ⟨hq₀, rfl, rfl⟩
+    · imod queueVar_update _ _ _ q₀ $$ Hq Hq' with ⟨%hq, Hq, Hq'⟩
+      imod eventsVar_update _ _ (es₀ ++ [.byteOut b]) $$ He He' with ⟨%he, He, He'⟩
+      imod outVar_update _ _ _ [b] $$ Hb Hb' with ⟨%hb, Hb, Hb'⟩
+      subst he hb
+      obtain rfl : q = b :: q₀ := hq.trans hq₀
+      simp only [popEvents, List.tail_cons, List.take_succ_cons, List.take_zero] at K ⊢
+      imodintro
+      rw [stateInterp_eq]
+      isplitl [Hm Hl Hh Hs Hr Hq' He' Hb']
+      · iframe Hl
+        isplitr
+        · ipureintro
+          exact hok
+        isplitl [Hm Hs Hr Hq' He' Hb']
+        · iapply Hm $$ [Hs Hr Hq'] He' [Hb']
+          · iunfold eraMirror
+            iframe Hs Hr Hq'
+          · rw [openBytes_append_byteOut]
+            iexact Hb'
+        · iapply hH $$ Hh
+      iapply mupd_intro
+      iapply Th.nodes_unchanged _ hc
+      imod K $$ %⟨heras, trivial⟩ Hcr Hq Hb He Hb₀ with ⟨%B', Hb, Hw⟩
+      imodintro
+      iunfold wpDevAt at Hw
+      isplitl [Hw Hc Hb]
+      · iapply Hw $$ Hera Hc Hb
+      · iapply BigSepL.bigSepL_nil.mpr
+        iempintro
+    · imod queueVar_update _ _ _ [] $$ Hq Hq' with ⟨%hq, Hq, Hq'⟩
+      imod eventsVar_update _ _ es₀ $$ He He' with ⟨%he, He, He'⟩
+      imod outVar_update _ _ _ [] $$ Hb Hb' with ⟨%hb, Hb, Hb'⟩
+      subst he hb
+      obtain rfl : q = [] := hq.trans hq₀
+      simp only [popEvents, List.tail_nil, List.take_nil, List.append_nil] at K ⊢
+      imodintro
+      rw [stateInterp_eq]
+      isplitl [Hm Hl Hh Hs Hr Hq' He' Hb']
+      · iframe Hl
+        isplitr
+        · ipureintro
+          simpa using hok
+        isplitl [Hm Hs Hr Hq' He' Hb']
+        · iapply Hm $$ [Hs Hr Hq'] He' Hb'
+          iunfold eraMirror
+          rw [hq₀]
+          iframe Hs Hr Hq'
+        · iapply hH $$ Hh
+      iapply mupd_intro
+      iapply Th.nodes_unchanged _ hc
+      imod K $$ %⟨heras, trivial⟩ Hcr Hq Hb He Hb₀ with ⟨%B', Hb, Hw⟩
+      imodintro
+      iunfold wpDevAt at Hw
+      isplitl [Hw Hc Hb]
+      · iapply Hw $$ Hera Hc Hb
+      · iapply BigSepL.bigSepL_nil.mpr
+        iempintro
+  · have hlt := lt_gen_of_not_live (hS.shape.gen_lt_eras_of_dev hi) hl
+    icases stateMirrors_eraOver_of_lt hlt $$ Hm with ⟨Hm, #Ho⟩
+    iapply fupd_mask_intro Std.LawfulSet.empty_subset
+    iintro Hclose
+    isplitr
+    · ipureintro
+      exact reducible_of_viewOk hS.viewOk _
+    iintro %es' %e₂ %σ₂ %efs %hstep
+    have hstep' := hstep
+    obtain ⟨rfl, rfl, rfl, rfl⟩ := (primStep_dev_iff_of_not_live hl).1 hstep
+    imodintro
+    iexists B, ∅
+    iframe Hent
+    isplitr
+    · iright
+      ipureintro
+      exact ⟨⟨_, hi, crashed_dev_iff.2 hl⟩, rfl⟩
+    iexists ∅, ∅, (fun f : Idx => f.owner = i), c
+    iframe Hc
+    isplitr
+    · ipureintro
+      exact fun _ h _ => h
+    isplitr
+    · iapply Wit.layers_empty
+    isplitr
+    · iapply Fair.witnesses_empty
+    iintro HG - Hc - -
+    iapply (alc_credits (Ordinals.Ordinal.ofNat 1)).mpr
+    iapply alc_later.mpr
+    iapply alc_intro
+    inext
+    iintro -
+    imod Hl $$ %(Expr.dev g .pop) %∅ [HG] with ⟨Hl, Hb⟩
+    · iapply ledgerEntry_empty i (.dev g .pop) nofun $$ HG
+    have hH : haltedMirror (GF := GF) tp ⊢ haltedMirror (tp.set i (Expr.dev g .pop)) := by
+      simpa using haltedMirror_step (GF := GF) hi hstep'
+    have hok := hS.step hi hstep'
+    have hc := keepsCrashed_dev i g .pop K tp _ _ _ _ _ hK hi hstep'
+    simp only [fill_eq, List.append_nil] at hok hc ⊢
+    imodintro
+    rw [stateInterp_eq]
+    isplitl [Hm Hl Hh]
+    · iframe Hm Hl
+      isplitr
+      · ipureintro
+        exact hok
+      · iapply hH $$ Hh
+    iapply mupd_intro
+    iapply Th.nodes_unchanged _ hc
+    imod Hclose
+    imodintro
+    isplitl [Hc Hb]
+    · ihave Hw := wpDevAt_of_eraOver γs g .pop $$ Ho
+      ispecialize Hw $$ %i %_ %∅
+      iunfold wpDevAt at Hw
+      iapply Hw $$ Hera Hc Hb
+    · iapply BigSepL.bigSepL_nil.mpr
+      iempintro
 
 end Lantana.ToyMach

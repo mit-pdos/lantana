@@ -13,9 +13,10 @@ public import Lantana.Trace.TemporalFormulaRules
 
 The other halves of the mirrors, for the proof of the toy's programs.
 
-* One invariant per era (`sendInv`) holds the queue, the bytes the era has emitted and what the
-  primary has sent: the emitted bytes followed by the queue are what was sent, a prefix of
-  `1, 2`.  The primary holds the other half of what it has sent (`sentVar`).
+* One invariant per era (`sendInv`) holds the queue, a quarter of the bytes the era has emitted
+  and what the primary has sent: the emitted bytes followed by the queue are what was sent, a
+  prefix of `1, 2`.  The primary holds the other half of what it has sent (`sentVar`); the
+  link of the era's group holds the other quarter of the bytes emitted.
 * One "always" formula per era (`resvAlways`) holds the reservation, which is not the primary's
   (`resvContent`), and reads as that fact while the era is live (`resvSpec`,
   `guar_resvContent`).  The fact is stated the way a proof that opens the invariant has it,
@@ -30,7 +31,8 @@ The other halves of the mirrors, for the proof of the toy's programs.
 
 The events of the global invariant are those of the state interpretation, so its case and its
 generation are the power bit and the generation of the state (`EraBytes.eras_eq`), and the bytes
-of its open era are the bytes emitted since the last power event (`EraBytes.openBytes_eq`).
+of its open era are the bytes emitted since the last power event (`EraBytes.openBytes_eq`).  A pop
+keeps the events well formed (`EraBytes.pop`).
 -/
 
 @[expose] public noncomputable section
@@ -118,6 +120,19 @@ theorem EraBytes.of_eras_false (h : EraBytes es g' o) (h' : Eras es g false) :
   | none => exact ⟨rfl, rfl⟩
   | some bs => cases ho
 
+/-- A pop keeps the events well formed: the bytes emitted followed by the queue are what was
+sent, a prefix of `1, 2`. -/
+theorem EraBytes.pop {q sent : List Nat} (h : EraBytes es g (some bs)) (hq : bs ++ q = sent)
+    (hs : sent <+: [1, 2]) : EraBytes (es ++ popEvents q) g (some (bs ++ q.take 1)) := by
+  cases q with
+  | nil => simpa [popEvents] using h
+  | cons b q =>
+    simp only [popEvents, List.take_succ_cons, List.take_zero]
+    refine .byteOut b ?_ h
+    rw [← hq] at hs
+    exact (List.prefix_append_right_inj bs |>.mpr (List.prefix_cons_inj b |>.mpr
+      List.nil_prefix)).trans hs
+
 end Events
 
 variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
@@ -167,10 +182,11 @@ theorem sentVar_alloc :
   unfold sentVar
   iapply h $$ H
 
-/-- The content of an era's invariant on what was sent: the bytes the era has emitted followed
-by the queue are what the primary has sent, a prefix of `1, 2`. -/
+/-- The content of an era's invariant on what was sent: the queue, a quarter of the bytes the era
+has emitted and what the primary has sent; the emitted bytes followed by the queue are what was
+sent, a prefix of `1, 2`. -/
 def sendContent (γs : EraNames) (γ : GName) : IProp GF :=
-  iprop(∃ q bs sent, queueVar γs q ∗ outVar γs bs ∗ sentVar γ sent ∗
+  iprop(∃ q bs sent, queueVar γs q ∗ outShare γs (1 : Qp).half.half bs ∗ sentVar γ sent ∗
     ⌜bs ++ q = sent ∧ sent <+: [1, 2]⌝)
 
 /-- The invariant of era `g` on what was sent. -/
