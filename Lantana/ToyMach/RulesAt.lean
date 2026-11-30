@@ -12,8 +12,9 @@ The rules on `wpHartAt` and `wpDevAt`, for a proof that knows the counts of its 
 bill `B`.
 
 * A fairness witness of an assumption the thread owns is allocated at its count
-  (`wpHartAt_wit_alloc`, `wpDevAt_wit_alloc`), and an update may precede the weakest
-  precondition (`wpHartAt_fupd`, `wpDevAt_fupd`, `wpHartAt_mupd`, `wpDevAt_mupd`).
+  (`wpHartAt_wit_alloc`, `wpDevAt_wit_alloc`), an update may precede the weakest
+  precondition (`wpHartAt_fupd`, `wpDevAt_fupd`, `wpHartAt_mupd`, `wpDevAt_mupd`), and a hart's
+  proof may use the era's certificate (`wpHartAt_isEra`).
 * A step of a hart at an instruction that attempts nothing keeps the counts (`wpHartAt_lift`);
   it is paid by the ledger when every step of the instruction lands below it, and otherwise by a
   large unit of each obligation of the bill, `Obl.fuels B ℵ`: `wpHartAt_send_acc`,
@@ -28,6 +29,8 @@ bill `B`.
   take their payment, the large units and one unit of each obligation, before the step: a
   blocked store or an idle loop head spends it, and the credit can buy it back from the
   witness's package (`Fair.fuels_decr`); a store that moves on gives it back.
+* A load that observes obligation witnesses (`wpHartAt_load_obl_acc`, no fuel): each gets a
+  credit or is discharged, and the counts are `loadCounts i t' c`.
 * The device's pop arm asks one unit of each obligation (`wpDevAt_pop_acc`).
 
 The rules take the fragment of the mirrors that the step changes under an update that may open
@@ -78,6 +81,16 @@ theorem wpDevAt_wit_alloc {d : DevProg} {f : Idx} (hf : f.owner = i) :
   imodintro
   ihave Hwp := H $$ %k Hw
   iunfold wpDevAt at Hwp
+  iapply Hwp $$ Hera Hc Hb
+
+/-- The era's certificate, for the weakest precondition of its hart. -/
+theorem wpHartAt_isEra {m : Prog} :
+    (isEra g γs -∗ wpHartAt γs g h i c B m) ⊢@{IProp GF} wpHartAt γs g h i c B m := by
+  iintro H
+  iunfold wpHartAt
+  iintro #Hera Hc Hb
+  ihave Hwp := H $$ Hera
+  iunfold wpHartAt at Hwp
   iapply Hwp $$ Hera Hc Hb
 
 theorem wpHartAt_fupd {m : Prog} :
@@ -346,6 +359,49 @@ theorem wpHartAt_load_wit_acc {k : Nat → Prog} {t e : Nat} {l₀ : List Nat} {
     imodintro
     iunfold eraMirror
     iframe Hs Hr Hq Hc Hwp
+
+/-- **A load that observes obligation witnesses** `R`, with an update around the step that may
+open invariants: the hart reads the value `v` of some store `t'` and gets a snapshot `l` of the
+stores that holds it, and each witness of `R` gets a credit or is discharged.  The counts after
+the load are `loadCounts i t' c`.  The ledger pays. -/
+theorem wpHartAt_load_obl_acc {k : Nat → Prog} {R : OblIds} :
+    Wit.layers R ⊢@{IProp GF}
+      (|={⊤,∅}=> ▷ ∀ (l : List Nat) (t' v : Nat), ⌜l[t']? = some v⌝ -∗ storesSnap γs l -∗ £ 1 -∗
+        Wit.creds R ={∅,⊤}=∗ wpHartAt γs g h i (loadCounts i t' c) B (k v)) -∗
+      wpHartAt γs g h i c B (.load k) := by
+  iintro HR H
+  iapply wpHartAt_lift_gen
+  iintro %tp %σ %hi %hl Hμ
+  iunfold eraMirror at Hμ
+  icases Hμ with ⟨Hs, Hr, Hq⟩
+  ihave #Hsn' := storesHalf_snap $$ Hs
+  imod H with H
+  imodintro
+  iintro %m' %μ' %hst
+  have hps : primStep (Expr.hart g h (.load k), σ) [] (Expr.hart g h m', { σ with m := μ' }, []) :=
+    (primStep_hart_iff_of_live hl).2 ⟨rfl, rfl, m', μ', hst, rfl, rfl⟩
+  obtain ⟨t', v, -, hv, rfl, rfl⟩ := HartStep.load_iff.1 hst
+  imodintro
+  isplitr
+  · ileft
+    ipureintro
+    exact .load k v
+  iexists R, ∅
+  iframe HR
+  isplitr
+  · iapply Fair.witnesses_empty
+  iintro %mv %hmv HW - Hc
+  have hmoves : LoadMoves i t' σ.m.stores.length mv := by
+    subst hmv
+    simpa using loadMoves_move hi hl hps
+  have ht' : t' < σ.m.stores.length := (List.getElem?_eq_some_iff.1 hv).1
+  rw [hmoves.counts_eq ht' c]
+  inext
+  iintro Hcr
+  imod H $$ %σ.m.stores %t' %v %hv Hsn' Hcr HW with Hwp
+  imodintro
+  iunfold eraMirror
+  iframe Hs Hr Hq Hc Hwp
 
 /-- **A store with a fairness witness** of `progress i`, allocated at its count `e`, with a large
 unit of each obligation of the bill `B` as its payment and the stores supplied under an update

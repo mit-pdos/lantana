@@ -15,7 +15,9 @@ formula (`wpHartAt_reserve_resvAlways`, `wpHartAt_release_resvAlways`), and the 
 visibility of store `1` with a fairness witness of it.  A fresh load reads `1` and the hart
 halts; a stale load gives the witness a credit, which lowers the budget of the witness's
 induction package and pays out the fuels the package carries.  The proof is an induction on that
-budget, not a Löb induction (`spin_wait_gen`).
+budget, not a Löb induction (`spin_wait_gen`).  `spin_wait_inv` is the same wait from a snapshot of
+the stores at `[0, 1]`, with any invariant whose content bounds the stores by `[0, 1]` once they
+begin with it.
 
 The bill.  The reserve, the load and the release land below, so the ledger pays them; the jump
 back to the loop is paid by a large unit of each obligation of the bill.  The package of the
@@ -108,12 +110,16 @@ theorem eq_one_of_prefix {l : List Nat} {t v : Nat} (hpre : l <+: [0, 1]) (hv : 
   · exact (Option.some.inj h).symm
   · simp at h
 
-/-- The wait with a snapshot of the frozen stores, by induction on the budget `α`. -/
-private theorem spin_wait_snap (N : Namespace) (P : OblMap (Layer × Measure)) (kw : FairWitId)
-    (e : Nat) (hP : ([∗map] k ↦ lm ∈ P, Obl.fuel (GF := GF) k lm.1 lm.2) ⊢ |==> Obl.fuels B ℵ)
+/-- **The secondary's wait for the flag, with a snapshot of the stores**: as `spin_wait_gen`, with
+a snapshot of the stores of era `g` at `[0, 1]` and an invariant whose content `I` bounds the
+stores by `[0, 1]` once they begin with it (`hI`), by induction on the budget `α`. -/
+theorem spin_wait_inv (N : Namespace) (I : IProp GF)
+    (hI : ∀ l, I ⊢ storesSnap γs [0, 1] -∗ storesSnap γs l -∗ ⌜l <+: [0, 1]⌝)
+    (P : OblMap (Layer × Measure)) (kw : FairWitId) (e : Nat)
+    (hP : ([∗map] k ↦ lm ∈ P, Obl.fuel (GF := GF) k lm.1 lm.2) ⊢ |==> Obl.fuels B ℵ)
     (α : Fuel) :
     ∀ c : Idx → Nat, c (.visible i 1) = e →
-      storesSnap γs [0, 1] ⊢@{IProp GF} inv N (storesHalf γs [0, 1]) -∗ resvAlways g γs -∗
+      storesSnap γs [0, 1] ⊢@{IProp GF} inv N I -∗ resvAlways g γs -∗
         Fair.wit kw (.visible i 1) e -∗ Fair.fuels kw α P -∗
         (∀ c', wpHartAt γs g .secondary i c' B .halt) -∗
         wpHartAt γs g .secondary i c B (code .spin) := by
@@ -132,7 +138,7 @@ private theorem spin_wait_snap (N : Namespace) (P : OblMap (Layer × Measure)) (
     iintro Hclose'
     inext
     iintro %l %t' %v %hv #Hsl - Hout
-    ihave %hpre := storesHalf_snap_prefix _ _ _ $$ Hs Hsl
+    ihave %hpre := hI l $$ Hs Hsn Hsl
     imod Hclose'
     imod Hclose $$ [Hs] with -
     · inext
@@ -181,7 +187,11 @@ theorem spin_wait_gen (N : Namespace) (α : Fuel) (P : OblMap (Layer × Measure)
   ihave #Hsn := storesHalf_snap $$ Hs
   imod Hclose $$ Hs with -
   imodintro
-  iapply spin_wait_snap N P kw e hP α c he $$ Hsn Hst Hres Hw Hfu Hhalt
+  have hI : ∀ l, storesHalf γs [0, 1] ⊢@{IProp GF}
+      storesSnap γs [0, 1] -∗ storesSnap γs l -∗ ⌜l <+: [0, 1]⌝ := fun l => by
+    iintro Hs - #Hsl
+    iapply storesHalf_snap_prefix _ _ _ $$ Hs Hsl
+  iapply spin_wait_inv N _ hI P kw e hP α c he $$ Hsn Hst Hres Hw Hfu Hhalt
 
 /-- **The secondary's wait for the flag**, at the empty bill: `spin_wait_gen` with any package,
 and the halted hart. -/
