@@ -788,6 +788,38 @@ theorem Obl.fuels_empty (n : Measure) : ⊢ Obl.fuels (GF := GF) ∅ n := by
   iapply BigSepS.bigSepS_empty.mpr
   iempintro
 
+/-- A step down the embedded order pays one unit of each obligation, at any layers. -/
+theorem Obl.fuels_embed (K : OblIds) {A : Type} {r : A → A → Prop} (hwf : WellFounded r)
+    {a₁ a₂ : A} (h : r a₁ a₂) :
+    Obl.fuels (GF := GF) K ⟪hwf, a₂⟫ ⊢ |==> (Obl.fuels K ⟪hwf, a₁⟫ ∗ Obl.fuels K 1) := by
+  unfold Obl.fuels
+  refine (bigSepS_mono_of_forall fun k => ?_).trans
+    ((bigSepS_bupd _ _).trans (BIUpdate.mono bigSepS_sep.1))
+  iintro ⟨%ℓ, H⟩
+  imod Obl.fuel_embed k ℓ hwf h $$ H with ⟨H, H₁⟩
+  imodintro
+  isplitl [H]
+  · iexists ℓ
+    iexact H
+  · iexists ℓ
+    iexact H₁
+
+/-- A large unit of each obligation gives the rank of any `a` and one unit, at any layers. -/
+theorem Obl.fuels_large (K : OblIds) {A : Type} {r : A → A → Prop} (hwf : WellFounded r)
+    (a : A) :
+    Obl.fuels (GF := GF) K ℵ ⊢ |==> (Obl.fuels K ⟪hwf, a⟫ ∗ Obl.fuels K 1) := by
+  unfold Obl.fuels
+  refine (bigSepS_mono_of_forall fun k => ?_).trans
+    ((bigSepS_bupd _ _).trans (BIUpdate.mono bigSepS_sep.1))
+  iintro ⟨%ℓ, H⟩
+  imod Obl.fuel_large k ℓ hwf a $$ H with ⟨H, H₁⟩
+  imodintro
+  isplitl [H]
+  · iexists ℓ
+    iexact H
+  · iexists ℓ
+    iexact H₁
+
 end Fuel
 
 /-! ## Witness induction -/

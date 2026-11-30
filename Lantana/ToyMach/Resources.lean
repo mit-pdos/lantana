@@ -597,50 +597,6 @@ theorem billIs_alloc (M : ThreadMap BillRecord) (j : ThreadId) (B : OblIds)
 
 end Bills
 
-/-! ## Fuels of a bill at the rank of a program
-
-Not in Lantana: the forms over `Obl.fuels` of `Obl.fuel_embed_set` and `Obl.fuel_large_set`, at
-any layer of each obligation.  Their place is `ProgramLogic/OblForestRules.lean`, beside
-`Obl.fuels_add_gen`. -/
-
-section Fuels
-
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
-
-/-- A step down the embedded order pays one unit of each obligation. -/
-theorem _root_.Lantana.Obl.fuels_embed (K : OblIds) {A : Type} {r : A → A → Prop}
-    (hwf : WellFounded r) {a₁ a₂ : A} (h : r a₁ a₂) :
-    Obl.fuels (GF := GF) K ⟪hwf, a₂⟫ ⊢ |==> (Obl.fuels K ⟪hwf, a₁⟫ ∗ Obl.fuels K 1) := by
-  unfold Obl.fuels
-  refine (BigSepS.bigSepS_mono_of_forall fun k => ?_).trans
-    ((BigSepS.bigSepS_bupd _ _).trans (BIUpdate.mono BigSepS.bigSepS_sep.1))
-  iintro ⟨%ℓ, H⟩
-  imod Obl.fuel_embed k ℓ hwf h $$ H with ⟨H, H₁⟩
-  imodintro
-  isplitl [H]
-  · iexists ℓ
-    iexact H
-  · iexists ℓ
-    iexact H₁
-
-/-- A large unit of each obligation gives the rank of any `a` and one unit. -/
-theorem _root_.Lantana.Obl.fuels_large (K : OblIds) {A : Type} {r : A → A → Prop}
-    (hwf : WellFounded r) (a : A) :
-    Obl.fuels (GF := GF) K ℵ ⊢ |==> (Obl.fuels K ⟪hwf, a⟫ ∗ Obl.fuels K 1) := by
-  unfold Obl.fuels
-  refine (BigSepS.bigSepS_mono_of_forall fun k => ?_).trans
-    ((BigSepS.bigSepS_bupd _ _).trans (BIUpdate.mono BigSepS.bigSepS_sep.1))
-  iintro ⟨%ℓ, H⟩
-  imod Obl.fuel_large k ℓ hwf a $$ H with ⟨H, H₁⟩
-  imodintro
-  isplitl [H]
-  · iexists ℓ
-    iexact H
-  · iexists ℓ
-    iexact H₁
-
-end Fuels
-
 /-! ## The era's invariant, the ledger and the state interpretation -/
 
 /-- The namespace of the toy. -/
