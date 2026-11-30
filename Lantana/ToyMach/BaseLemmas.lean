@@ -34,7 +34,8 @@ The ledger's operations are model updates, which have custody of the state inter
 whoever holds a thread's half of the record of its bill, at the caller's mask: an obligation made
 under the thread joins its bill (`bill_obl_new`), and a discharged obligation leaves it
 (`bill_erase_discharged`).  A thread changes its bill in front of its weakest precondition
-(`wpHartAt_bill`, `wpDevAt_bill`).
+(`wpHartAt_bill`, `wpDevAt_bill`).  A hart at `halt` records that it has halted
+(`wpHartAt_halted`).
 -/
 
 @[expose] public noncomputable section
@@ -150,7 +151,7 @@ theorem lwp_step_gen {i : ThreadId} {e : Expr} {c : Idx → Nat} {B : OblIds} {�
   iintro %K %σ %es %tp %_ %hi Hs
   rw [fill_eq] at hi
   rw [stateInterp_eq]
-  icases Hs with ⟨%hS, Hm, Hl⟩
+  icases Hs with ⟨%hS, Hm, Hl, Hh⟩
   icases ledger_acc hi $$ Hl Hb with ⟨Hent, Hl⟩
   imod H $$ %tp %σ %es %hi %hS Hm Hent with H
   imodintro
@@ -177,10 +178,14 @@ theorem lwp_step_gen {i : ThreadId} {e : Expr} {c : Idx → Nat} {B : OblIds} {�
   imod Hl $$ %e₂ %B' Hent with ⟨Hl, Hb⟩
   imodintro
   rw [stateInterp_eq]
-  isplitl [Hm Hl]
+  have hH : haltedMirror (GF := GF) tp ⊢ haltedMirror (tp.set i e₂) := by
+    simpa using haltedMirror_step (GF := GF) hi hstep
+  isplitl [Hm Hl Hh]
   · iframe Hm Hl
-    ipureintro
-    simpa using hS.step hi hstep
+    isplitr
+    · ipureintro
+      simpa using hS.step hi hstep
+    · iapply hH $$ Hh
   isplitl [Hwp Hb]
   · iapply Hwp $$ Hb
   · iapply BigSepL.bigSepL_nil.mpr
@@ -633,7 +638,7 @@ theorem bill_obl_new {j : ThreadId} {B K : OblIds} {E : CoPset} (ℓ : Layer) (�
   iapply mupd_of_stateInterp
   iintro %n %σ %es %tp Hs
   rw [stateInterp_eq]
-  icases Hs with ⟨%hS, Hm, Hl⟩
+  icases Hs with ⟨%hS, Hm, Hl, Hh⟩
   ihave %⟨e, hj, hne⟩ := ledger_lookup $$ Hl Hb
   icases ledger_acc hj $$ Hl Hb with ⟨Hent, Hl⟩
   icases ledgerEntry_insert hne $$ Hent with ⟨HB, Hent⟩
@@ -649,8 +654,8 @@ theorem bill_obl_new {j : ThreadId} {B K : OblIds} {E : CoPset} (ℓ : Layer) (�
   imod Hl $$ %e %(B.insert k) Hent with ⟨Hl, Hb⟩
   imodintro
   rw [List.set_eq_of_getElem? hj]
-  isplitl [Hm Hl]
-  · iframe Hm Hl
+  isplitl [Hm Hl Hh]
+  · iframe Hm Hl Hh
     ipureintro
     exact hS
   iexists k
@@ -666,7 +671,7 @@ theorem bill_erase_discharged {j : ThreadId} {B : OblIds} {k : OblId} {E : CoPse
   iapply mupd_of_stateInterp
   iintro %n %σ %es %tp Hs
   rw [stateInterp_eq]
-  icases Hs with ⟨%hS, Hm, Hl⟩
+  icases Hs with ⟨%hS, Hm, Hl, Hh⟩
   ihave %⟨e, hj, hne⟩ := ledger_lookup $$ Hl Hb
   icases ledger_acc hj $$ Hl Hb with ⟨Hent, Hl⟩
   icases ledgerEntry_erase hne k $$ Hent with ⟨HB, Hent⟩
@@ -679,7 +684,7 @@ theorem bill_erase_discharged {j : ThreadId} {B : OblIds} {k : OblId} {E : CoPse
   · iapply Hent $$ HB
   imodintro
   rw [List.set_eq_of_getElem? hj]
-  iframe Hb Hm Hl
+  iframe Hb Hm Hl Hh
   ipureintro
   exact hS
 
@@ -714,6 +719,35 @@ theorem wpDevAt_bill {γs : EraNames} {g : Nat} {i : ThreadId} {c : Idx → Nat}
   iunfold wpDevAt at Hwp
   iapply Hwp $$ Hera Hc Hb
 
+/-! ## A halted hart -/
+
+/-- **A hart at `halt` records that it has halted**, through the custody of the state
+interpretation. -/
+theorem wpHartAt_halted {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat}
+    {B : OblIds} :
+    (hartHalted i g h -∗ wpHartAt γs g h i c B .halt) ⊢@{IProp GF} wpHartAt γs g h i c B .halt := by
+  iintro H
+  iunfold wpHartAt
+  iintro #Hera Hc Hb
+  iapply lwp_stateInterp_mupd rfl
+  iintro %K %n %σ %es %tp %_ %hi Hs
+  rw [fill_eq] at hi
+  rw [stateInterp_eq]
+  icases Hs with ⟨%hS, Hm, Hl, Hh⟩
+  imod haltedMirror_record hi $$ Hh with ⟨Hh, #Hhalt⟩
+  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iintro Hback
+  imodintro
+  imod Hback
+  imodintro
+  isplitl [Hm Hl Hh]
+  · iframe Hm Hl Hh
+    ipureintro
+    exact hS
+  ihave Hw := H $$ Hhalt
+  iunfold wpHartAt at Hw
+  iapply Hw $$ Hera Hc Hb
+
 /-! ## The power thread -/
 
 theorem eraN_subset (g : Nat) : (↑(eraN.@g) : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
@@ -742,7 +776,7 @@ theorem wpPower_cut (i : ThreadId) (g : Nat) (γs : EraNames) :
   iintro %K %σ %es %tp %_ %hi Hs
   rw [fill_eq] at hi
   rw [stateInterp_eq]
-  icases Hs with ⟨%hS, Hm, Hl⟩
+  icases Hs with ⟨%hS, Hm, Hl, Hh⟩
   icases stateMirrors_cut $$ Hp Hm with ⟨%⟨rfl, hp⟩, He, Hg, Hm⟩
   icases ledger_acc_power hi $$ Hl with ⟨HG, Hl⟩
   have heras : Eras es σ.gen true := hp ▸ hS.eras
@@ -790,12 +824,16 @@ theorem wpPower_cut (i : ThreadId) (g : Nat) (γs : EraNames) :
     imodintro
     simp only [fill_eq, List.append_nil, List.length_nil, Nat.add_zero]
     rw [stateInterp_eq]
-    isplitl [Hm Hl HG]
+    have hH : haltedMirror (GF := GF) tp ⊢ haltedMirror (tp.set i .power) := by
+      simpa using haltedMirror_step (GF := GF) hi hstep'
+    isplitl [Hm Hl HG Hh]
     · isplitr
       · ipureintro
         simpa using hS.step hi hstep'
       iframe Hm
-      iapply Hl $$ HG
+      isplitl [Hl HG]
+      · iapply Hl $$ HG
+      · iapply hH $$ Hh
     isplitl [Hnodes]
     · have hφ := Shape.crashed_cut_eq hi hp hstep' hS.shape
       rw [List.append_nil] at hφ
@@ -847,7 +885,7 @@ theorem wpPower_on_at (i : ThreadId) (g : Nat) :
   iintro %K %σ %es %tp %_ %hi Hs
   rw [fill_eq] at hi
   rw [stateInterp_eq]
-  icases Hs with ⟨%hS, Hm, Hl⟩
+  icases Hs with ⟨%hS, Hm, Hl, Hh⟩
   icases stateMirrors_powerOn $$ Hp Hm with ⟨%⟨rfl, hp⟩, He, Hm⟩
   icases ledger_acc_power hi $$ Hl with ⟨HG, Hl⟩
   have heras : Eras es σ.gen false := hp ▸ hS.eras
@@ -907,11 +945,12 @@ theorem wpPower_on_at (i : ThreadId) (g : Nat) :
   imodintro
   simp only [fill_eq]
   rw [stateInterp_eq]
-  isplitl [Hm Hl]
+  isplitl [Hm Hl Hh]
   · isplitr
     · ipureintro
       exact hS.step hi hstep'
     iframe Hm Hl
+    iapply haltedMirror_step hi hstep' $$ Hh
   · iapply mupd_intro
     iapply Th.nodes_unchanged _ (Shape.crashed_powerOn_eq hi hp hstep' hS.shape)
     iapply mupd_wand $$ [Hcs] H
