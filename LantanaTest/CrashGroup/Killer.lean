@@ -82,6 +82,7 @@ theorem killer_spec (γ : Names) :
   iintro #Hr #HI Ha Hk HG
   iapply lwp_step (rfl : toVal Exp.kill = none)
   iintro %σ₁ %es %tp %hi Hs
+  unfold stepBody
   rw [stateInterp_eq]
   ihave %hS := groupInterp_shape σ₁ tp $$ Hs
   have hkeep : ∀ σ, Cfg.Crashed (tp.set 0 .ret, σ) = Cfg.Crashed (tp, σ) := fun _ =>

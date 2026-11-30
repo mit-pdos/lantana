@@ -181,26 +181,34 @@ section Lifting
 variable {GF : BundledGFunctors} [ModelGS Empty GF] [GroupGS GF]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Exp} {Φ : Unit → IProp GF}
 
+/-- What a step of thread `i` from `e₁` proves at the state `σ₁`, the events `es` and the pool
+`tp`: the premise of `lwp_lift_step_gen_si_late` for this language, after the state
+interpretation. -/
+def stepBody (s : Stuckness) (i : ThreadId) (E : CoPset) (e₁ : Exp) (Φ : Unit → IProp GF)
+    (σ₁ : St) (es : List Empty) (tp : ThreadPool Exp) : IProp GF :=
+  iprop(|={E,∅}=> ⌜s.MaybeReducible (e₁, σ₁)⌝ ∗
+    ∀ (e₂ : Exp) (σ₂ : St), ⌜Step e₁ σ₁ e₂ σ₂⌝ ={∅}=∗
+      ∃ G G', thCarriers i G ∗
+        (Obl.fuels G 1 ∗ ⌜G' = G⌝ ∨ ⌜Cfg.Crashed (tp, σ₁) i ∧ G' = ∅⌝) ∗
+      (thCarriers i G' -∗ alc iprop(|={∅}=> stateInterp σ₂ es (tp.set i e₂) ∗
+        |={∅}=>m (Th.nodes tp.length (fun j =>
+            ¬Cfg.Crashed (tp, σ₁) j ∧ Cfg.Crashed (tp.set i e₂, σ₂) j) ∗
+          (Th.nodes tp.length (fun j =>
+              Cfg.Crashed (tp, σ₁) j ∧ ¬Cfg.Crashed (tp.set i e₂, σ₂) j) -∗
+            |={∅,E}=>m lWP e₂ @ s; i; E {{ Φ }})))))
+
 /-- `lwp_lift_step_gen_si_late` for this language, which has no context, no fork, no witness and
 no declared fairness assumption. -/
 theorem lwp_step (he : toVal e₁ = none) :
     (∀ (σ₁ : St) (es : List Empty) (tp : ThreadPool Exp), ⌜tp[i]? = some e₁⌝ →
-      stateInterp σ₁ es tp ={E,∅}=∗
-        ⌜s.MaybeReducible (e₁, σ₁)⌝ ∗
-        ∀ (e₂ : Exp) (σ₂ : St), ⌜Step e₁ σ₁ e₂ σ₂⌝ ={∅}=∗
-          ∃ G G', thCarriers i G ∗
-            (Obl.fuels G 1 ∗ ⌜G' = G⌝ ∨ ⌜Cfg.Crashed (tp, σ₁) i ∧ G' = ∅⌝) ∗
-          (thCarriers i G' -∗ alc iprop(|={∅}=> stateInterp σ₂ es (tp.set i e₂) ∗
-            |={∅}=>m (Th.nodes tp.length (fun j =>
-                ¬Cfg.Crashed (tp, σ₁) j ∧ Cfg.Crashed (tp.set i e₂, σ₂) j) ∗
-              (Th.nodes tp.length (fun j =>
-                  Cfg.Crashed (tp, σ₁) j ∧ ¬Cfg.Crashed (tp.set i e₂, σ₂) j) -∗
-                |={∅,E}=>m lWP e₂ @ s; i; E {{ Φ }})))))
+      stateInterp σ₁ es tp -∗ stepBody s i E e₁ Φ σ₁ es tp)
       ⊢ lWP e₁ @ s; i; E {{ Φ }} := by
   iintro H
   iapply lwp_lift_step_gen_si_late he
   iintro %K %σ₁ %es %tp %_ %hi Hs
-  imod H $$ %σ₁ %es %tp %hi Hs with ⟨%hred, H⟩
+  ihave H := H $$ %σ₁ %es %tp %hi Hs
+  unfold stepBody
+  imod H with ⟨%hred, H⟩
   imodintro
   isplitr
   · ipureintro

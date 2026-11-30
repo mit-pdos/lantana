@@ -121,6 +121,24 @@ theorem linkOf_ret (i : ThreadId) (tags : OblMap Tag) :
   ileft
   iexact Hr
 
+/-- The discharge of a promise `done i`, once thread `i` has returned, keeps the link. -/
+theorem linkOf_delete_done {i j : ThreadId} {tags : OblMap Tag} {k : OblId}
+    (hk : get? tags k = some (.done i)) :
+    retRec (GF := GF) i ⊢ linkOf j tags -∗ linkOf j (delete tags k) := by
+  iintro #Hr Hl
+  by_cases hij : i = j
+  · subst hij
+    iapply linkOf_ret $$ Hr
+  · iapply linkOf_delete ?_ $$ Hl
+    rw [hk]
+    exact fun h => hij (Tag.done.inj (Option.some.inj h))
+
+/-- The discharge of a promise `mid i` keeps the link. -/
+theorem linkOf_delete_mid {i j : ThreadId} {tags : OblMap Tag} {k : OblId}
+    (hk : get? tags k = some (.mid i)) :
+    linkOf (GF := GF) j tags ⊢ linkOf j (delete tags k) :=
+  linkOf_delete (by rw [hk]; exact fun h => Tag.noConfusion (Option.some.inj h))
+
 /-- Worker `i` is a member, or has returned. -/
 def tieOf (i : ThreadId) (js : List ThreadId) : IProp GF := iprop(⌜i ∈ js⌝ ∨ retRec i)
 
@@ -213,6 +231,10 @@ def groupS : Spec Exp St Empty (GF := GF) Tag where
   guar_dead := guar_state _ _ fun σ _ tp => by
     iintro ⟨Hs, Hd⟩
     iapply deadRec_state σ tp $$ Hs Hd
+
+/-- The link of the group. -/
+theorem link_groupS (tags : OblMap Tag) :
+    (groupS (GF := GF)).link tags ⊣⊢ linkOf 1 tags ∗ linkOf 2 tags := .rfl
 
 /-- The dead state of the group. -/
 theorem dead_groupS : (groupS (GF := GF)).dead ⊣⊢ deadRec := .rfl
