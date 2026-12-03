@@ -15,10 +15,11 @@ variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event G
   [TemporalInterp Expr State Event GF]
 
 variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {cnt : Idx → Nat} {B : OblIds}
+  {κ : Layer}
 
 /-- A jump back in a loop with a variant: the clock pays the large unit and moves to the lower
 rank. -/
-theorem wpHartAt_jump_clock (cl : Class) {A : Type} {r : A → A → Prop} (hwf : WellFounded r)
+theorem wpHartAt_jump_clock (cl : Class κ) {A : Type} {r : A → A → Prop} (hwf : WellFounded r)
     {a' a : A} (hr : r a' a) {l : Label} :
     Clock B cl ℵ hwf a ⊢@{IProp GF}
       ▷ (£ 1 -∗ Clock B cl ℵ hwf a' -∗ wpHartAt γs g h i cnt B (code l)) -∗
@@ -35,7 +36,7 @@ theorem wpHartAt_jump_clock (cl : Class) {A : Type} {r : A → A → Prop} (hwf 
 
 /-- A hart that enters a loop with one unit of its class: the unit starts the clock at the rank
 of the variant. -/
-theorem wpHartAt_loop_enter (cl : Class) {A : Type} {r : A → A → Prop} (hwf : WellFounded r)
+theorem wpHartAt_loop_enter (cl : Class κ) {A : Type} {r : A → A → Prop} (hwf : WellFounded r)
     (a : A) {m : Prog} :
     Budget B cl ⊢@{IProp GF} (Clock B cl ℵ hwf a -∗ wpHartAt γs g h i cnt B m) -∗
       wpHartAt γs g h i cnt B m := by

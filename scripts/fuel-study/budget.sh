@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Run from the repository root after `lake build`:  scripts/fuel-study/budget.sh
 # Compiles the `Budget` prototypes of docs/fuel-clocks.md and prints the axioms they depend on.
-# No output after a name means the file compiles.  About two minutes.
+# No output after a name means the file compiles.  About three minutes.
+# `scripts/fuel-study/proto.sh SizeBench` prints what one evaluation of `nat%` costs.
 set -u
-bash scripts/fuel-study/proto.sh Budget BudgetFlag BudgetLoop BudgetObl BudgetMach
+bash scripts/fuel-study/proto.sh Budget BudgetFlag BudgetLoop BudgetObl BudgetMach BudgetTree
 . scripts/fuel-study/env.sh
 echo "-- the axioms the prototypes depend on"
 "$LEAN" "$FUEL_STUDY/proto/BudgetAxioms.lean" 2>&1 | cut -c1-200

@@ -3,6 +3,7 @@ import BudgetFlag
 import BudgetLoop
 import BudgetObl
 import BudgetMach
+import BudgetTree
 
 /-! The axioms the `Budget` prototypes depend on. -/
 
@@ -30,3 +31,5 @@ import BudgetMach
 #print axioms Proto.initSet_spec
 #print axioms Proto.wpHartAt_jump_clock
 #print axioms Proto.wpHartAt_loop_enter
+#print axioms Proto.tree_spec
+#print axioms Proto.grow_spec

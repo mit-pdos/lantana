@@ -19,10 +19,11 @@ example : (nat% bodyCalls initSet) = 2 := rfl
 
 section Specs
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {κ : Layer}
 set_option linter.unusedSectionVars false
 
 /-- The account takes the share of a new obligation. -/
-theorem Fund.insert (G : OblIds) (c : Class) {k : OblId} (hk : k ∉ G) (μ : Measure) :
+theorem Fund.insert (G : OblIds) (c : Class κ) {k : OblId} (hk : k ∉ G) (μ : Measure) :
     Obl.fuel (GF := GF) k c.clock μ ∗ Fund G c μ ⊢ Fund (G.insert k) c μ := by
   unfold Fund fuelsAt
   rw [Iris.Std.insert_eq_singleton_union_extTreeSet]
@@ -34,7 +35,7 @@ theorem Fund.insert (G : OblIds) (c : Class) {k : OblId} (hk : k ∉ G) (μ : Me
 
 /-- A running function takes a new obligation into its bill: one unit of the obligation above
 the account pays its share of the steps and of the calls that are left. -/
-theorem Fund.adoptInto (G : OblIds) (c : Class) {ℓ : Layer} (h : c.clock < ℓ) {k : OblId}
+theorem Fund.adoptInto (G : OblIds) (c : Class κ) {ℓ : Layer} (h : c.clock < ℓ) {k : OblId}
     (hk : k ∉ G) (n j : Nat) :
     Obl.fuel (GF := GF) k ℓ 1 ⊢ Obl.fuels G (n : Measure) -∗ Fund G c (j : Measure) -∗
       |==> (Obl.fuels (G.insert k) (n : Measure) ∗ Fund (G.insert k) c (j : Measure)) := by
@@ -51,7 +52,7 @@ theorem Fund.adoptInto (G : OblIds) (c : Class) {ℓ : Layer} (h : c.clock < ℓ
 
 /-- `Flag.init` at any class, from the library's spec with a measure: a spec that asks a measure
 at the layer `0` is a spec of every class. -/
-theorem init_thread_spec (c : Class) (lc : Fuel) (i : ThreadId) (G : OblIds) (ℓ : Layer)
+theorem init_thread_spec (c : Class κ) (lc : Fuel) (i : ThreadId) (G : OblIds) (ℓ : Layer)
     (m : Measure) (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&Flag.init) #()) ∗ thKids i G ∗ thCarriers i G ∗
           Budget G c }}}
@@ -69,7 +70,7 @@ theorem init_thread_spec (c : Class) (lc : Fuel) (i : ThreadId) (G : OblIds) (�
 
 /-- A function that creates a flag and sets it.  The flag's obligation is born at the level `v`
 with one unit, which is all the function says about its fuel. -/
-theorem initSet_spec {c' c : Class} (hc : c' < c) {v : Layer} (hv : c.wait ≤ v) (lc : Fuel)
+theorem initSet_spec {c' c : Class κ} (hc : c' < c) {v : Layer} (hv : c.wait ≤ v) (lc : Fuel)
     (i : ThreadId) (G : OblIds) (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&initSet) #()) ∗ thKids i G ∗ thCarriers i G ∗
           Budget G c }}}
@@ -84,7 +85,7 @@ theorem initSet_spec {c' c : Class} (hc : c' < c) {v : Layer} (hv : c.wait ≤ v
   lwp_expr_simp
   lwp_bind hl(v(&Flag.init) #()) HT
   imod Fund.callNat G c hc 1 $$ Hcalls with ⟨Hcalls, Hfi⟩
-  iapply init_thread_spec c' 0 i G (Class.level v) 1 _ $$ [HT HK HG Hfi]
+  iapply init_thread_spec c' 0 i G (Class.level κ v) 1 _ $$ [HT HK HG Hfi]
   · iframe
   iintro %x %k ⟨HT, -, %hk, HK, HG, Hkk, Hfk, Htk, #Hflag⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
@@ -95,7 +96,7 @@ theorem initSet_spec {c' c : Class} (hc : c' < c) {v : Layer} (hv : c.wait ≤ v
   lwp_step HT HG HF
   lwp_expr_simp
   imod Fund.callNat (G.insert k) c hc 0 $$ Hcalls with ⟨-, Hfs⟩
-  iapply set_thread_spec c' lc i x (G.insert k) k (Class.level v) C $$ [HT HK HG Hfs Hkk Htk]
+  iapply set_thread_spec c' lc i x (G.insert k) k (Class.level κ v) C $$ [HT HK HG Hfs Hkk Htk]
   · iframe
     isplitl
     · ipureintro

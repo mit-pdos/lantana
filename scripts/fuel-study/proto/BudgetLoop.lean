@@ -16,15 +16,16 @@ example : (nat% bodySteps countdown) = 5 := rfl
 
 section Specs
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {κ : Layer}
 set_option linter.unusedSectionVars false
 
 /-- At the entry of a loop, the unit becomes the cost `Cost.loop (.steps n)`. -/
-theorem Budget.payLoop (G : OblIds) (c : Class) (n : Nat) :
+theorem Budget.payLoop (G : OblIds) (c : Class κ) (n : Nat) :
     Budget (GF := GF) G c ⊢ |==> Fund G c ((n : Measure) * ℵ) :=
   Budget.pay G c (.loop (.steps n))
 
 /-- The loop at the rank `m` of its variant, with one pass in hand. -/
-theorem countdown_loop (c : Class) (lc : Fuel) (i : ThreadId) (G : OblIds) (C : List ECtxItem)
+theorem countdown_loop (c : Class κ) (lc : Fuel) (i : ThreadId) (G : OblIds) (C : List ECtxItem)
     (m : Nat) : ∀ n : Int, n.toNat = m →
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&countdown) #n) ∗ thCarriers i G ∗
           Fund G c (((nat% bodySteps countdown : Nat) : Measure) * ⟪Nat.lt_wfRel.wf, m⟫) ∗
@@ -63,7 +64,7 @@ theorem countdown_loop (c : Class) (lc : Fuel) (i : ThreadId) (G : OblIds) (C : 
     iframe
 
 /-- The loop at any class: the statement names neither the variant nor a count. -/
-theorem countdown_spec (c : Class) (lc : Fuel) (i : ThreadId) (G : OblIds) (C : List ECtxItem)
+theorem countdown_spec (c : Class κ) (lc : Fuel) (i : ThreadId) (G : OblIds) (C : List ECtxItem)
     (n : Int) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&countdown) #n) ∗ thCarriers i G ∗ Budget G c }}}
         hl(v(&countdown) #n) @ i
