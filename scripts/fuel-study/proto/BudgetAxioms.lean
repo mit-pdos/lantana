@@ -16,7 +16,10 @@ import BudgetMach
 #print axioms Proto.Fund.wait
 #print axioms Proto.Budget.two
 #print axioms Proto.Budget.ofLevels
+#print axioms Proto.Fund.fairWait
 #print axioms Proto.Clock.tick
+#print axioms Proto.CodeClock.forward
+#print axioms Proto.CodeClock.back
 #print axioms Proto.set_thread_spec
 #print axioms Proto.wait_spec
 #print axioms Proto.writer_spec

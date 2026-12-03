@@ -19,3 +19,15 @@ prints the times. `summarize.py` turns that output into the two tables of the no
 | `proto/ClassLock.lean` | the ticket lock's `acquire` with a class spec |
 | `proto/Inferred.lean` | a measure left as a metavariable, which the proof mode refuses |
 | `proto/Axioms.lean` | prints the axioms the prototype theorems depend on |
+
+`docs/fuel-clocks.md` has its own prototypes. After `lake build`, `scripts/fuel-study/budget.sh`
+compiles them in order and prints their axioms; `proto.sh` compiles the files it is given.
+
+| File | What it is |
+|---|---|
+| `proto/Budget.lean` | classes of two digits, `Budget`, `Fund`, the rules for calls, loops and waits, `Cost`, `Clock`, `CodeClock` |
+| `proto/BudgetFlag.lean` | the size of code, and the flag client with no measure in a statement |
+| `proto/BudgetLoop.lean` | a loop on a variant, at any class |
+| `proto/BudgetObl.lean` | a function that takes a new obligation into its account |
+| `proto/BudgetMach.lean` | the toy machine's jump paid by a loop clock |
+| `proto/BudgetAxioms.lean` | prints the axioms these prototypes depend on |

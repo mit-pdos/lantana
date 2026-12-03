@@ -369,6 +369,9 @@ I would try C with D on the toy kernel before deciding. The primary's 21 straigh
 instructions and the secondary's spin are a fair test: the first needs the rank, the second a
 class unit inside a wait package. The trial would show what the step rules must carry.
 
+`docs/fuel-clocks.md` takes C with D further. It separates the layers of waits from the depth of
+calls, gives one interface for calls, loops and waits, and ports the running example to it.
+
 ## What was not checked
 
 No experiment ran in the xv6 tree. The counts from the xv6 and toy-kernel sources come from two
@@ -381,7 +384,8 @@ rules that would use them are not written.
 The liveness plan puts a per-computation obligation `k_run` at layer 0, with the process promises
 below it (`R4-integration.md`, section 4). A carrier at layer 0 cannot hold class units of a
 higher layer. Under that design only the `ℵ` variant applies to it, and that variant does not pay
-for waits. I did not work out how the plan's waits would be paid.
+for waits. I did not work out how the plan's waits would be paid. `docs/fuel-clocks.md` answers
+this with a class of two digits, under which the lowest obligations sit at layer `ω`.
 
 The times were taken on a shared machine. Repeated runs differ by a few percent.
 

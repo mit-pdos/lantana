@@ -159,6 +159,13 @@ theorem Fund.wait (k : OblId) {ℓ : Layer} (h : ℓ < c.clock) (b : Measure) (Q
   imodintro
   iapply HP $$ HF
 
+/-- A wait for a fair event: the package of the fairness witness takes `b * ▽` of the account,
+and each refused attempt pays `b` out.  No layer is compared. -/
+theorem Fund.fairWait (kw : FairWitId) (α : Fuel) (F : OblMap (Layer × Measure)) (b : Measure) :
+    Fair.fuels (GF := GF) kw α F ⊢ Fund G c (b * ▽) ==∗
+      Fair.fuels kw α (F ∪ (FiniteMap.ofSet (c.clock, b) G : OblMap (Layer × Measure))) :=
+  Fair.fuels_add_map kw α F G c.clock b
+
 /-- One unit pays two lower units. -/
 theorem Budget.two {c₁ c₂ : Class} (h₁ : c₁ < c) (h₂ : c₂ < c) :
     Budget (GF := GF) G c ⊢ |==> (Budget G c₁ ∗ Budget G c₂) := by
@@ -244,26 +251,47 @@ theorem Clock.tick (s : Measure) {A : Type} {r : A → A → Prop} (hwf : WellFo
     Clock (GF := GF) G c s hwf a ⊢ |==> (Clock G c s hwf a' ∗ Fund G c s) :=
   Fund.pass G c hwf h s
 
-end Fuel
+/-! ## The clock of machine code
 
-/-! ## Ranks of machine code -/
+The rank of the address `pc` under the loop variant `a`, in code that ends at `stop`, is the
+pair `(a, stop - pc)`.  An instruction that moves forward lowers the address part; a jump back
+lowers the variant.  Each pays the clock's unit `s`: no instruction is counted. -/
 
-/-- The rank of the address `pc` under the loop variant `a`, in code that ends at `stop`. -/
-def codeRank {A : Type} (a : A) (stop pc : Nat) : A × Nat := (a, stop - pc)
+/-- The order of the ranks of machine code. -/
+abbrev CodeLt {A : Type} (r : A → A → Prop) : A × Nat → A × Nat → Prop :=
+  Prod.Lex r (fun m n : Nat => m < n)
 
-theorem codeRank_wf {A : Type} {r : A → A → Prop} (hwf : WellFounded r) :
-    WellFounded (Prod.Lex r (fun m n : Nat => m < n)) :=
+theorem CodeLt.wf {A : Type} {r : A → A → Prop} (hwf : WellFounded r) : WellFounded (CodeLt r) :=
   (Prod.lex ⟨r, hwf⟩ Nat.lt_wfRel).wf
 
-/-- An instruction that moves forward lowers the rank. -/
-theorem codeRank_forward {A : Type} (r : A → A → Prop) (a : A) {stop pc pc' : Nat} (h : pc < pc')
-    (h' : pc' ≤ stop) :
-    Prod.Lex r (fun m n : Nat => m < n) (codeRank a stop pc') (codeRank a stop pc) :=
-  Prod.Lex.right a (show stop - pc' < stop - pc by omega)
+/-- The clock of machine code at the address `pc` under the variant `a`. -/
+def CodeClock (s : Measure) {A : Type} {r : A → A → Prop} (hwf : WellFounded r) (a : A)
+    (stop pc : Nat) : IProp GF :=
+  Clock G c s (CodeLt.wf hwf) (a, stop - pc)
 
-/-- A jump back lowers the rank when the variant goes down. -/
-theorem codeRank_back {A : Type} {r : A → A → Prop} {a' a : A} (h : r a' a) (stop pc pc' : Nat) :
-    Prod.Lex r (fun m n : Nat => m < n) (codeRank a' stop pc') (codeRank a stop pc) :=
-  Prod.Lex.left _ _ h
+/-- A unit starts the clock anywhere. -/
+theorem Budget.codeClock (s : Measure) {A : Type} {r : A → A → Prop} (hwf : WellFounded r) (a : A)
+    (stop pc : Nat) :
+    Budget (GF := GF) G c ⊢ |==> CodeClock G c s hwf a stop pc :=
+  Budget.clock G c s _ _
+
+/-- An instruction that moves forward is paid by the address. -/
+theorem CodeClock.forward (s : Measure) {A : Type} {r : A → A → Prop} (hwf : WellFounded r)
+    (a : A) {stop pc pc' : Nat} (h : pc < pc') (h' : pc' ≤ stop) :
+    CodeClock (GF := GF) G c s hwf a stop pc ⊢
+      |==> (CodeClock G c s hwf a stop pc' ∗ Obl.fuels G s) :=
+  (Clock.tick G c s (CodeLt.wf hwf)
+    (Prod.Lex.right a (show stop - pc' < stop - pc by omega))).trans
+    (BIUpdate.mono (sep_mono_right (Fund.steps G c s)))
+
+/-- A jump back is paid by the variant going down. -/
+theorem CodeClock.back (s : Measure) {A : Type} {r : A → A → Prop} (hwf : WellFounded r)
+    {a' a : A} (h : r a' a) (stop pc pc' : Nat) :
+    CodeClock (GF := GF) G c s hwf a stop pc ⊢
+      |==> (CodeClock G c s hwf a' stop pc' ∗ Obl.fuels G s) :=
+  (Clock.tick G c s (CodeLt.wf hwf) (Prod.Lex.left _ _ h)).trans
+    (BIUpdate.mono (sep_mono_right (Fund.steps G c s)))
+
+end Fuel
 
 end Proto
