@@ -1,0 +1,114 @@
+== A client proof with K more specs in its context (CPU seconds, import included)
+client_unfolded_0.lean: cpu=3.25s errors=0 | grind=116ms grind simp=254ms simp=297ms tactic execution=158ms type checking=148ms instantiate metavars=20ms typeclass inference IPM=440ms typeclass inference=390ms
+client_unfolded_50.lean: cpu=7.41s errors=0 | grind=896ms grind simp=2120ms simp=1220ms tactic execution=350ms type checking=167ms instantiate metavars=24ms typeclass inference IPM=510ms typeclass inference=414ms
+client_unfolded_100.lean: cpu=11.60s errors=0 | grind=1710ms grind simp=4020ms simp=2160ms tactic execution=616ms type checking=182ms instantiate metavars=30ms typeclass inference IPM=578ms typeclass inference=440ms
+client_sealed_0.lean: cpu=3.24s errors=0 | grind=117ms grind simp=257ms simp=298ms tactic execution=160ms type checking=148ms instantiate metavars=20ms typeclass inference IPM=440ms typeclass inference=393ms
+client_sealed_50.lean: cpu=6.73s errors=0 | grind=420ms grind simp=2150ms simp=303ms tactic execution=939ms type checking=205ms instantiate metavars=32ms typeclass inference IPM=529ms typeclass inference=434ms
+client_sealed_100.lean: cpu=10.32s errors=0 | grind=760ms grind simp=4110ms simp=309ms tactic execution=1840ms type checking=230ms instantiate metavars=43ms typeclass inference IPM=604ms typeclass inference=464ms
+client_named_0.lean: cpu=3.25s errors=0 | grind=124ms grind simp=260ms simp=305ms tactic execution=161ms type checking=148ms instantiate metavars=20ms typeclass inference IPM=446ms typeclass inference=393ms
+client_named_50.lean: cpu=3.53s errors=0 | grind=129ms grind simp=264ms simp=299ms tactic execution=267ms type checking=163ms instantiate metavars=23ms typeclass inference IPM=504ms typeclass inference=412ms
+client_named_100.lean: cpu=3.76s errors=0 | grind=139ms grind simp=269ms simp=296ms tactic execution=375ms type checking=167ms instantiate metavars=25ms typeclass inference IPM=566ms typeclass inference=430ms
+client_namedall_0.lean: cpu=2.79s errors=0 | grind=36ms grind simp=27ms simp=201ms tactic execution=156ms type checking=149ms instantiate metavars=20ms typeclass inference IPM=447ms typeclass inference=395ms
+client_namedall_50.lean: cpu=3.02s errors=0 | grind=46ms grind simp=33ms simp=200ms tactic execution=242ms type checking=157ms instantiate metavars=22ms typeclass inference IPM=500ms typeclass inference=409ms
+client_namedall_100.lean: cpu=3.24s errors=0 | grind=56ms grind simp=38ms simp=199ms tactic execution=337ms type checking=164ms instantiate metavars=24ms typeclass inference IPM=563ms typeclass inference=429ms
+client_opaque_0.lean: cpu=3.25s errors=0 | grind=117ms grind simp=254ms simp=297ms tactic execution=158ms type checking=150ms instantiate metavars=20ms typeclass inference IPM=439ms typeclass inference=390ms
+client_opaque_50.lean: cpu=3.31s errors=0 | grind=117ms grind simp=255ms simp=296ms tactic execution=175ms type checking=149ms instantiate metavars=20ms typeclass inference IPM=471ms typeclass inference=399ms
+client_opaque_100.lean: cpu=3.38s errors=0 | grind=118ms grind simp=255ms simp=296ms tactic execution=190ms type checking=145ms instantiate metavars=21ms typeclass inference IPM=500ms typeclass inference=407ms
+client_iris_0.lean: cpu=3.24s errors=0 | grind=116ms grind simp=253ms simp=296ms tactic execution=157ms type checking=149ms instantiate metavars=20ms typeclass inference IPM=438ms typeclass inference=389ms
+client_iris_50.lean: cpu=4.97s errors=0 | grind=118ms grind simp=260ms simp=1120ms tactic execution=206ms type checking=439ms instantiate metavars=66ms typeclass inference IPM=499ms typeclass inference=456ms
+client_iris_100.lean: cpu=6.82s errors=0 | grind=117ms grind simp=265ms simp=1940ms tactic execution=246ms type checking=823ms instantiate metavars=112ms typeclass inference IPM=555ms typeclass inference=517ms
+client_irisnamed_0.lean: cpu=3.23s errors=0 | grind=118ms grind simp=257ms simp=300ms tactic execution=162ms type checking=149ms instantiate metavars=21ms typeclass inference IPM=448ms typeclass inference=394ms
+client_irisnamed_50.lean: cpu=4.12s errors=0 | grind=117ms grind simp=259ms simp=459ms tactic execution=177ms type checking=336ms instantiate metavars=50ms typeclass inference IPM=474ms typeclass inference=441ms
+client_irisnamed_100.lean: cpu=5.03s errors=0 | grind=117ms grind simp=264ms simp=624ms tactic execution=193ms type checking=565ms instantiate metavars=84ms typeclass inference IPM=519ms typeclass inference=496ms
+client_const_0.lean: cpu=2.75s errors=0 | grind=34ms grind simp=26ms simp=202ms tactic execution=144ms type checking=144ms instantiate metavars=20ms typeclass inference IPM=446ms typeclass inference=394ms
+client_unfolded_200.lean: cpu=16.40s errors=2 | grind=2480ms grind simp=5760ms simp=3000ms tactic execution=1300ms type checking=7ms instantiate metavars=0ms typeclass inference IPM=556ms typeclass inference=401ms
+    scripts/fuel-study/build/client_unfolded_200.lean:441:4: error: (deterministic) timeout at `simp`, maximum number of heartbeats (200000) has been reached
+    scripts/fuel-study/build/client_unfolded_200.lean:46:0: error: (deterministic) timeout at `whnf`, maximum number of heartbeats (200000) has been reached
+== Twenty calls of one tactic under K specs (CPU seconds, import included)
+tactic_base_unfolded_0.lean: cpu=0.84s errors=0 | tactic execution=10ms type checking=10ms instantiate metavars=0ms typeclass inference=14ms
+tactic_base_unfolded_100.lean: cpu=1.19s errors=0 | tactic execution=313ms type checking=26ms instantiate metavars=2ms typeclass inference=16ms
+tactic_base_named_0.lean: cpu=0.84s errors=0 | tactic execution=10ms type checking=11ms instantiate metavars=0ms typeclass inference=14ms
+tactic_base_named_100.lean: cpu=0.90s errors=0 | tactic execution=56ms type checking=12ms instantiate metavars=1ms typeclass inference=16ms
+tactic_base_struct_0.lean: cpu=0.84s errors=0 | tactic execution=10ms type checking=10ms instantiate metavars=0ms typeclass inference=14ms
+tactic_base_struct_100.lean: cpu=0.90s errors=0 | tactic execution=54ms type checking=12ms instantiate metavars=1ms typeclass inference=16ms
+tactic_omega_unfolded_0.lean: cpu=0.84s errors=0 | tactic execution=9ms type checking=14ms instantiate metavars=0ms typeclass inference=14ms
+tactic_omega_unfolded_100.lean: cpu=1.20s errors=0 | tactic execution=318ms type checking=30ms instantiate metavars=2ms typeclass inference=17ms
+tactic_omega_named_0.lean: cpu=0.85s errors=0 | tactic execution=9ms type checking=13ms instantiate metavars=0ms typeclass inference=14ms
+tactic_omega_named_100.lean: cpu=0.91s errors=0 | tactic execution=57ms type checking=15ms instantiate metavars=1ms typeclass inference=16ms
+tactic_omega_struct_0.lean: cpu=0.84s errors=0 | tactic execution=9ms type checking=14ms instantiate metavars=0ms typeclass inference=14ms
+tactic_omega_struct_100.lean: cpu=0.91s errors=0 | tactic execution=57ms type checking=14ms instantiate metavars=1ms typeclass inference=16ms
+tactic_simp_unfolded_0.lean: cpu=0.85s errors=0 | simp=5ms tactic execution=12ms type checking=10ms instantiate metavars=0ms typeclass inference=19ms
+tactic_simp_unfolded_100.lean: cpu=1.20s errors=0 | simp=5ms tactic execution=313ms type checking=27ms instantiate metavars=2ms typeclass inference=22ms
+tactic_simp_named_0.lean: cpu=0.86s errors=0 | simp=5ms tactic execution=12ms type checking=10ms instantiate metavars=0ms typeclass inference=20ms
+tactic_simp_named_100.lean: cpu=0.92s errors=0 | simp=5ms tactic execution=58ms type checking=12ms instantiate metavars=1ms typeclass inference=22ms
+tactic_simp_struct_0.lean: cpu=0.86s errors=0 | simp=5ms tactic execution=12ms type checking=10ms instantiate metavars=0ms typeclass inference=20ms
+tactic_simp_struct_100.lean: cpu=0.91s errors=0 | simp=5ms tactic execution=55ms type checking=12ms instantiate metavars=1ms typeclass inference=21ms
+tactic_simp_at_unfolded_0.lean: cpu=0.89s errors=0 | simp=18ms tactic execution=18ms type checking=10ms instantiate metavars=0ms typeclass inference=20ms
+tactic_simp_at_unfolded_100.lean: cpu=1.22s errors=0 | simp=18ms tactic execution=320ms type checking=27ms instantiate metavars=2ms typeclass inference=22ms
+tactic_simp_at_named_0.lean: cpu=0.87s errors=0 | simp=18ms tactic execution=18ms type checking=10ms instantiate metavars=0ms typeclass inference=19ms
+tactic_simp_at_named_100.lean: cpu=0.93s errors=0 | simp=19ms tactic execution=64ms type checking=12ms instantiate metavars=1ms typeclass inference=21ms
+tactic_simp_at_struct_0.lean: cpu=0.87s errors=0 | simp=18ms tactic execution=18ms type checking=10ms instantiate metavars=0ms typeclass inference=19ms
+tactic_simp_at_struct_100.lean: cpu=0.94s errors=0 | simp=19ms tactic execution=63ms type checking=12ms instantiate metavars=1ms typeclass inference=22ms
+tactic_decide_unfolded_0.lean: cpu=0.85s errors=0 | tactic execution=12ms type checking=10ms instantiate metavars=0ms typeclass inference=18ms
+tactic_decide_unfolded_100.lean: cpu=1.21s errors=0 | tactic execution=316ms type checking=26ms instantiate metavars=3ms typeclass inference=20ms
+tactic_decide_named_0.lean: cpu=0.85s errors=0 | tactic execution=12ms type checking=10ms instantiate metavars=0ms typeclass inference=18ms
+tactic_decide_named_100.lean: cpu=0.92s errors=0 | tactic execution=57ms type checking=12ms instantiate metavars=1ms typeclass inference=20ms
+tactic_decide_struct_0.lean: cpu=0.84s errors=0 | tactic execution=12ms type checking=10ms instantiate metavars=0ms typeclass inference=18ms
+tactic_decide_struct_100.lean: cpu=0.91s errors=0 | tactic execution=56ms type checking=12ms instantiate metavars=1ms typeclass inference=20ms
+tactic_assumption_unfolded_0.lean: cpu=0.84s errors=0 | tactic execution=7ms type checking=11ms instantiate metavars=0ms typeclass inference=14ms
+tactic_assumption_unfolded_100.lean: cpu=1.20s errors=0 | tactic execution=316ms type checking=26ms instantiate metavars=2ms typeclass inference=16ms
+tactic_assumption_named_0.lean: cpu=0.84s errors=0 | tactic execution=8ms type checking=10ms instantiate metavars=0ms typeclass inference=14ms
+tactic_assumption_named_100.lean: cpu=0.90s errors=0 | tactic execution=56ms type checking=12ms instantiate metavars=1ms typeclass inference=16ms
+tactic_assumption_struct_0.lean: cpu=0.83s errors=0 | tactic execution=7ms type checking=10ms instantiate metavars=0ms typeclass inference=14ms
+tactic_assumption_struct_100.lean: cpu=0.90s errors=0 | tactic execution=56ms type checking=11ms instantiate metavars=1ms typeclass inference=16ms
+tactic_trivial_unfolded_0.lean: cpu=0.83s errors=0 | tactic execution=9ms type checking=10ms instantiate metavars=0ms typeclass inference=14ms
+tactic_trivial_unfolded_100.lean: cpu=1.20s errors=0 | tactic execution=314ms type checking=27ms instantiate metavars=2ms typeclass inference=16ms
+tactic_trivial_named_0.lean: cpu=0.83s errors=0 | tactic execution=9ms type checking=10ms instantiate metavars=0ms typeclass inference=14ms
+tactic_trivial_named_100.lean: cpu=0.90s errors=0 | tactic execution=54ms type checking=12ms instantiate metavars=1ms typeclass inference=16ms
+tactic_trivial_struct_0.lean: cpu=0.83s errors=0 | tactic execution=9ms type checking=10ms instantiate metavars=0ms typeclass inference=14ms
+tactic_trivial_struct_100.lean: cpu=0.90s errors=0 | tactic execution=53ms type checking=12ms instantiate metavars=1ms typeclass inference=16ms
+tactic_subst_unfolded_0.lean: cpu=0.87s errors=0 | tactic execution=22ms type checking=12ms instantiate metavars=1ms typeclass inference=14ms
+tactic_subst_unfolded_100.lean: cpu=1.31s errors=0 | tactic execution=433ms type checking=28ms instantiate metavars=3ms typeclass inference=16ms
+tactic_subst_named_0.lean: cpu=0.85s errors=0 | tactic execution=22ms type checking=12ms instantiate metavars=1ms typeclass inference=14ms
+tactic_subst_named_100.lean: cpu=0.92s errors=0 | tactic execution=74ms type checking=13ms instantiate metavars=2ms typeclass inference=16ms
+tactic_subst_struct_0.lean: cpu=0.86s errors=0 | tactic execution=23ms type checking=12ms instantiate metavars=1ms typeclass inference=14ms
+tactic_subst_struct_100.lean: cpu=0.93s errors=0 | tactic execution=72ms type checking=13ms instantiate metavars=2ms typeclass inference=16ms
+tactic_cases_unfolded_0.lean: cpu=0.87s errors=0 | tactic execution=33ms type checking=12ms instantiate metavars=1ms typeclass inference=14ms
+tactic_cases_unfolded_100.lean: cpu=1.44s errors=0 | tactic execution=556ms type checking=28ms instantiate metavars=3ms typeclass inference=16ms
+tactic_cases_named_0.lean: cpu=0.87s errors=0 | tactic execution=33ms type checking=12ms instantiate metavars=1ms typeclass inference=14ms
+tactic_cases_named_100.lean: cpu=0.95s errors=0 | tactic execution=95ms type checking=14ms instantiate metavars=2ms typeclass inference=16ms
+tactic_cases_struct_0.lean: cpu=0.87s errors=0 | tactic execution=33ms type checking=13ms instantiate metavars=1ms typeclass inference=14ms
+tactic_cases_struct_100.lean: cpu=0.96s errors=0 | tactic execution=92ms type checking=14ms instantiate metavars=3ms typeclass inference=16ms
+tactic_bv_omega_unfolded_0.lean: cpu=0.92s errors=0 | simp=27ms tactic execution=36ms type checking=14ms instantiate metavars=0ms typeclass inference=42ms
+tactic_bv_omega_unfolded_100.lean: cpu=4.44s errors=0 | simp=2980ms tactic execution=431ms type checking=31ms instantiate metavars=3ms typeclass inference=48ms
+tactic_bv_omega_named_0.lean: cpu=0.93s errors=0 | simp=27ms tactic execution=36ms type checking=14ms instantiate metavars=0ms typeclass inference=42ms
+tactic_bv_omega_named_100.lean: cpu=1.11s errors=0 | simp=92ms tactic execution=119ms type checking=16ms instantiate metavars=1ms typeclass inference=46ms
+tactic_bv_omega_struct_0.lean: cpu=0.93s errors=0 | simp=27ms tactic execution=36ms type checking=14ms instantiate metavars=0ms typeclass inference=42ms
+tactic_bv_omega_struct_100.lean: cpu=1.09s errors=0 | simp=87ms tactic execution=116ms type checking=15ms instantiate metavars=1ms typeclass inference=46ms
+tactic_bv_decide_unfolded_0.lean: cpu=0.93s errors=0 | tactic execution=131ms type checking=14ms instantiate metavars=0ms typeclass inference=17ms
+tactic_bv_decide_unfolded_100.lean: cpu=4.35s errors=0 | tactic execution=3490ms type checking=30ms instantiate metavars=3ms typeclass inference=20ms
+tactic_bv_decide_named_0.lean: cpu=0.94s errors=0 | tactic execution=133ms type checking=13ms instantiate metavars=0ms typeclass inference=17ms
+tactic_bv_decide_named_100.lean: cpu=1.09s errors=0 | tactic execution=271ms type checking=14ms instantiate metavars=2ms typeclass inference=19ms
+tactic_bv_decide_struct_0.lean: cpu=0.94s errors=0 | tactic execution=132ms type checking=13ms instantiate metavars=0ms typeclass inference=17ms
+tactic_bv_decide_struct_100.lean: cpu=1.08s errors=0 | tactic execution=257ms type checking=14ms instantiate metavars=2ms typeclass inference=18ms
+tactic_simp_all_unfolded_0.lean: cpu=0.91s errors=0 | simp=47ms tactic execution=26ms type checking=10ms instantiate metavars=0ms typeclass inference=20ms
+tactic_simp_all_unfolded_100.lean: cpu=16.21s errors=2 | simp=14900ms tactic execution=323ms type checking=10ms instantiate metavars=0ms typeclass inference=28ms
+    scripts/fuel-study/build/tactic_simp_all_unfolded_100.lean:128:25: error: Tactic `simp` failed with a nested error:
+    scripts/fuel-study/build/tactic_simp_all_unfolded_100.lean:25:0: error: (deterministic) timeout at `whnf`, maximum number of heartbeats (200000) has been reached
+tactic_simp_all_named_0.lean: cpu=0.91s errors=0 | simp=46ms tactic execution=25ms type checking=10ms instantiate metavars=0ms typeclass inference=19ms
+tactic_simp_all_named_100.lean: cpu=1.31s errors=0 | simp=316ms tactic execution=126ms type checking=12ms instantiate metavars=1ms typeclass inference=22ms
+tactic_simp_all_struct_0.lean: cpu=0.90s errors=0 | simp=46ms tactic execution=26ms type checking=10ms instantiate metavars=0ms typeclass inference=19ms
+tactic_simp_all_struct_100.lean: cpu=4.05s errors=0 | simp=3070ms tactic execution=125ms type checking=11ms instantiate metavars=1ms typeclass inference=22ms
+tactic_grind_unfolded_0.lean: cpu=0.94s errors=0 | grind=47ms grind simp=12ms tactic execution=13ms type checking=13ms instantiate metavars=1ms typeclass inference=23ms
+tactic_grind_unfolded_100.lean: cpu=15.30s errors=2 | grind=2980ms grind simp=6840ms simp=3380ms tactic execution=319ms type checking=12ms instantiate metavars=0ms typeclass inference=24ms
+    scripts/fuel-study/build/tactic_grind_unfolded_100.lean:135:21: error: (deterministic) timeout at `whnf`, maximum number of heartbeats (200000) has been reached
+    scripts/fuel-study/build/tactic_grind_unfolded_100.lean:25:0: error: (deterministic) timeout at `whnf`, maximum number of heartbeats (200000) has been reached
+tactic_grind_named_0.lean: cpu=0.94s errors=0 | grind=47ms grind simp=12ms tactic execution=13ms type checking=12ms instantiate metavars=1ms typeclass inference=22ms
+tactic_grind_named_100.lean: cpu=1.19s errors=0 | grind=145ms grind simp=67ms tactic execution=58ms type checking=14ms instantiate metavars=2ms typeclass inference=25ms
+tactic_grind_struct_0.lean: cpu=0.95s errors=0 | grind=47ms grind simp=12ms tactic execution=13ms type checking=13ms instantiate metavars=1ms typeclass inference=23ms
+tactic_grind_struct_100.lean: cpu=1.20s errors=0 | grind=160ms grind simp=62ms tactic execution=58ms type checking=13ms instantiate metavars=2ms typeclass inference=24ms
+== Prototypes (no output means it compiles)
+-- Classes
+-- ClassClient
+-- Inferred
+scripts/fuel-study/proto/Inferred.lean:24:2: error: istart does not support creating mvars
