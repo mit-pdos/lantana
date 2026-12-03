@@ -36,7 +36,7 @@ theorem set_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (l : Loc) (G
     ⊢ l{{{ … ∗ thCarriers i G ∗ ([∗set] g ∈ G, Obl.fuel g 0 μ) ∗ … }}} hl(v(&set) #l) @ i l{{{ … }}}
 ```
 
-A client reads the spec with `obtain ⟨μs, hs⟩ := set_spec`. It gives its own witness as a sum such
+A client opens the spec with `obtain ⟨μs, hs⟩ := set_spec`. It gives its own witness as a sum such
 as `4 + μs`, splits its fuel along the sum, and applies `hs` at the call. The hypothesis `hs` lives
 in Lean's local context, not in the Iris context. Its type is the whole statement after `∃ μ`,
 ten to twenty lines when printed.
@@ -100,8 +100,8 @@ A read-only sweep of `Xv6/Proof*.lean` counted how the safety proofs hold callee
 hypotheses typed by named structures such as `HOLDING` in 907 theorems. A theorem that runs ten or
 more machine steps takes two of them at the median, and no stepping theorem takes more than
 eleven. They are used through step-free wrapper lemmas, so an unfolded contract rarely sits in a
-long proof. The Proof files call `omega` 4,175
-times, `decide` 11,431 times, `bv_decide` 149 times, `simp_all` 5 times and `grind` never.
+long proof. The Proof files call `omega` 4,175 times, `decide` 11,431 times, `bv_decide` 149 times,
+`simp_all` 5 times and `grind` never.
 
 Adding a measure parameter to each interface keeps this shape. By the table, eleven such
 hypotheses add under 1 ms to a `bv_decide` and under 20 ms to a `simp_all`. The proofs would not
@@ -113,59 +113,95 @@ under unfolded arm contracts that went from 5.58 s to 1.45 s when they were remo
 (`claude-notes/optimization.md`, lines 1051 to 1061). The second is keeping specs as persistent
 hypotheses of the Iris context, which the safety proofs do only for loops and recursion.
 
-## Where a quantified measure stops helping
+## The running example
 
-These are the modularity problems I found in the code. The first four exist today. The fifth is
-what the library already works around with layers.
+Three pieces of `FlagClient` show every problem and every scheme.
 
-### Fuel is fixed where an obligation is created
+`Flag.set` sets a flag. Its proof asks for 10 units of fuel of each obligation on the bill.
 
-`Obl.new` gives a new obligation any measure, chosen at that point, and a witness package is sized
-where it is set up. The creator needs the cost of everything that will run under that obligation.
-That code is often not the creator's callee. `FlagClient.pre` allocates the fuel of both threads
-before they run, so its statement is `∃ μ₁ μ₂, clientRes μ₁ μ₂ ∗ (clientRes μ₁ μ₂ -∗ …)`: the
-resource definition takes the measures as parameters, and allocation and use sit in one statement. A spec whose new obligation outlives the
-call takes the measure from the caller, as the ticket lock's `acquire_spec (m : Measure)` does. In
-the toy kernel the boot hook creates the promises of the threads it starts, and their fuel is
-`stReserve`, `sReserve` and `secReserve`, three named definitions.
+`writer` needs four units for its own steps and calls `Flag.set`. Its measure is `4 + μs`, where
+`μs` is whatever `Flag.set` needs.
 
-### Two readings of one spec give two unrelated measures
+`pre` runs before the threads start. It creates the writer's obligations and gives them their
+fuel.
 
-Each `obtain` produces a fresh `μ`. Fuel made in one lemma for a call in another lemma is usable
-only if both lemmas take the measure and the spec as parameters. In xv6's staged proofs every
-stage lemma would take a pair `(μf : Measure) (F : F_SPEC μf)` for each callee, and its statement
-would show sums of them.
+Today each spec says that some measure exists. A proof opens a callee's spec with `obtain`, and
+gets the measure and the spec for that measure.
 
-### A definition cannot name a hidden measure
+## Six problems with a hidden measure
 
-An existential in `Prop` is eliminated only inside a proof. An invariant or a record that must
-hold fuel for a given function takes the measure as a parameter, and the parameter spreads to
-every statement that mentions the definition. The order of the quantifiers matters too. The specs
-are stated under `variable {GF} …`, so the measure may depend on the ghost-state signature and its
-instances. When I turned five specs into constants, each came out as a function of `GF`, `Idx` and
-their instances.
+### Context cost: an opened spec is a large hypothesis
 
-### The toy kernel counts instructions
+This is the cost measured above. An opened spec sits in the context as its whole statement, and
+`grind`, `simp_all`, `bv_decide` and `bv_omega` read it at every call.
 
-The toy kernel has no quantified measure. Every instruction costs one large unit of each bill
-obligation, and a proof under a bill holds a unary budget of them. A read-only sweep found 59 lines
-that carry a literal count or a closed measure, in 8 files, and 21 more lines that peel one unit
-per instruction. The definition of `sReserve` in `PrimaryPromise.lean` is a sum. Its tail is
-written again in a statement of `PrimaryDriver.lean`, and the tail of that in a statement of
-`PrimaryThird.lean`. The copies must agree. The plan's own risk list says it: "Budgets tie counted
-proofs to instruction counts" (`R4-integration.md`, section 6, item 6).
+### Creation: the measure is needed where the obligation is born
 
-### A sum needs a static list of callees
+Fuel is not handed over at a call. An obligation receives its fuel when it is created, and the
+creator chooses the amount (`Obl.new`). `pre` creates the writer's obligations, so `pre` must give
+them the writer's measure. But `pre` does not call `writer`. It only sets the thread up. So the
+hidden measure has to leave `writer`'s spec and appear in `pre`'s statement, which reads
+`∃ μ₁ μ₂, clientRes μ₁ μ₂ ∗ (clientRes μ₁ μ₂ -∗ …)`: some measures exist, the resources for them
+exist, and from those resources both threads run.
 
-A function value, or a loop whose bound comes from data, has no fixed sum. The library handles
-both with layers. One unit of fuel at a higher layer buys any measure at a lower one
-(`Obl.fuel_extend`). `Handoff.isTask` bounds a task's fuel by a layer and hides its measure, and
-`Nondet.nest_spec` states its fuel at the layer of its argument. xv6 has the same cases: the
-syscall table, the device switch, and the trap vector.
+The same happens whenever an obligation outlives a call. The ticket lock's `acquire` creates the
+promise to release. The caller's critical section runs under that promise, so `acquire_spec` asks
+the caller for the amount, `(m : Measure)`. In the toy kernel the boot hook creates the promises of
+the threads it starts, and their fuel is `stReserve`, `sReserve` and `secReserve`, three named
+definitions.
 
-## Four ways to state the amount
+### Identity: opening a spec twice gives two measures
 
-### A. A named interface that takes the measure
+Each `obtain` gives a fresh measure. Lean does not know that two openings of one spec give the
+same one. Suppose one lemma creates fuel for `writer` and another lemma runs `writer`. If each
+opens `writer_spec`, the first makes fuel for one measure and the second needs fuel for another.
+The way out is that both lemmas take the measure and the opened spec as arguments. In xv6 a
+function's proof is split into many stage lemmas. Every stage lemma would take a pair
+`(μf : Measure) (F : F_SPEC μf)` for each callee, and its statement would show sums of them.
+
+### Definitions: a definition cannot open a spec
+
+`clientRes` is the definition of what `pre` hands to the threads. It contains the writer's fuel. A
+definition cannot open an existential statement, so it cannot say "the writer's measure". It takes
+the measures as parameters, `clientRes μ₁ μ₂`, and so does every statement about it. An invariant
+that stores fuel for a later call has the same problem.
+
+The order of the quantifiers matters too. The specs are stated under `variable {GF} …`, so the
+measure may depend on the ghost-state signature and its instances. When I turned five specs into
+constants, each came out as a function of `GF`, `Idx` and their instances.
+
+### Counts: the amounts are step counts
+
+Somewhere a number is written: `10` in `Flag.set`, `4 +` in `writer`. In HeapLang this is mild,
+because the number sits in one proof and may be generous. In the toy kernel it is the main cost.
+Every instruction costs one large unit of each bill obligation, and a proof holds exactly as many
+units as it has instructions. The counts appear in definitions and in statements. `stReserve` is
+ten large units, for the ten instructions before the flag's store. Read from the proofs, not
+tried: one more instruction there changes two definitions and two proof lines, and adds a line
+that spends the new unit.
+
+A read-only sweep found 59 lines that carry a literal count or a closed measure, in 8 files, and
+21 more lines that spend one unit per instruction. The definition of `sReserve` in
+`PrimaryPromise.lean` is a sum. Its tail is written again in a statement of `PrimaryDriver.lean`,
+and the tail of that in a statement of `PrimaryThird.lean`. The copies must agree. The plan's own
+risk list says it: "Budgets tie counted proofs to instruction counts" (`R4-integration.md`,
+section 6, item 6).
+
+### Unknown callees: a sum needs a list
+
+`4 + μs` works because `writer` calls one known function. A function value has no known measure.
+`Handoff` sends tasks through a channel, and the receiver runs whatever arrives. A loop whose bound
+comes from data has no fixed sum either. The library handles both with layers: `Handoff.isTask`
+bounds a task's fuel by a layer and hides its measure, and `Nondet.nest_spec` states its fuel at
+the layer of its argument. xv6 has the same cases: the syscall table, the device switch, and the
+trap vector.
+
+## Four schemes
+
+Schemes A and B keep the measure and change how it is named. Scheme C replaces the measure by a
+level. Scheme D removes the count inside one function's proof.
+
+### A. Give the opened spec a name
 
 The spec becomes a structure, and the theorem says that some measure satisfies it.
 
@@ -176,76 +212,104 @@ structure SET_SPEC (μ : Measure) : Prop where
 theorem set_spec : ∃ μ, SET_SPEC μ
 ```
 
-A client still runs `obtain ⟨μs, hs⟩ := set_spec`, and calls with `iapply hs.spec …`. Its
-hypothesis is now `hs : SET_SPEC μs`. This removes the measured cost and nothing else: the test
-proof goes from 3.25 s to 2.79 s and stays flat as specs are added. In xv6 the form is the
-existing one with a parameter. A proof takes `{μp μh} (PU : PUSHOFF μp) (HO : HOLDING μh)` and
-concludes `ACQUIRE (acquireFuel μp μh)`, and the link file ties the measures. The problems of the
-previous section stay.
+`writer` still opens it with `obtain ⟨μs, hs⟩ := set_spec` and still has the measure `4 + μs`. Its
+hypothesis is now the short `hs : SET_SPEC μs`, and the call is `iapply hs.spec …`.
 
-For the experiment a 30-line command produced the named forms from the existing theorems
-(`scripts/fuel-study/Seal.lean`).
+This fixes the context cost and nothing else. The test proof goes from 3.25 s to 2.79 s and stays
+flat as specs are added. For the identity problem it gives the tidy form of the way out: a lemma
+takes `(μs) (hs : SET_SPEC μs)`. The measure is still hidden, so creation, definitions, counts and
+unknown callees stay as they are.
 
-### B. One closed constant per function
+In xv6 this is the existing interface with a parameter. A proof takes
+`{μp μh} (PU : PUSHOFF μp) (HO : HOLDING μh)` and concludes `ACQUIRE (acquireFuel μp μh)`, and the
+link file ties the measures. For the experiment a 30-line command produced the named forms from
+the existing theorems (`scripts/fuel-study/Seal.lean`).
 
-Each function gets a global measure, `Acquire.fuel`, and a theorem `Acquire : ACQUIRE Acquire.fuel`.
+### B. Give each function one public measure
+
+Each function gets a global constant: `Set.fuel`, `Writer.fuel`. The spec is a plain theorem about
+that constant, `set_spec : SET_SPEC Set.fuel`. Nothing is opened.
+
+`writer`'s proof uses `Set.fuel` where it used `μs`. `pre` gives the writer's obligations
+`Writer.fuel`. `clientRes` mentions `Writer.fuel` directly and takes no parameter.
+
+This fixes the context cost, because no hypothesis is needed. It fixes identity, because every
+lemma means the same `Writer.fuel`. It fixes definitions, because a definition can name a
+constant. Creation gets easier and is not solved: the creator can name the measures, but it must
+still know which functions will run and add their measures up. Counts stay, since each constant is
+still defined from a step count. Unknown callees stay, since a function value has no constant.
+
 The constant is defined at link time from the callees' constants, or taken from the existential by
 `Classical.choose`. I checked the second way: the test proof compiles against five such constants
-with no spec hypothesis in its context.
+with no spec hypothesis. In xv6 the constants would live in the link files, above the proofs. A
+definition below that level could not name them. It would need a table of measures passed once, as
+the kernel addresses are.
 
-A constant has one identity and a definition can name it. That answers the second and third
-problems. In xv6 the constants would live in the link files, above the proofs. A definition below
-that level still cannot name them. It would need a table of measures passed once, as the kernel
-addresses are, with the inequalities between entries as hypotheses. The creator of an obligation
-still adds measures up, and the instruction counts stay.
+### C. Ask for one unit of a class
 
-### C. A spec asks for one unit of a class
+Fuel has layers, and one unit at a higher layer can be exchanged for any amount at a lower layer,
+however large (`Obl.fuel_extend`). The class scheme uses this to stop naming amounts.
 
-The spec's fuel is one unit of each bill obligation at a fixed fuel layer, the function's class.
-The statement is closed. No measure is quantified.
+`Flag.set` no longer says "I need some hidden amount at layer 0". It says "I need one unit at
+layer 1". Whatever its real amount is, one unit at layer 1 can be exchanged for it. Layer 1 is the
+class of `Flag.set`.
 
 ```lean
 theorem set_spec_class (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblIds) … :
     ⊢ l{{{ … ∗ thCarriers i G ∗ ([∗set] g ∈ G, Obl.fuel g 1 1) ∗ … }}} hl(v(&set) #l) @ i l{{{ … }}}
 ```
 
-The class spec follows from the existing one, because one unit at layer 1 buys the hidden measure
-at layer 0. The proof extends the fuel with `Obl.fuel_extend_set` and applies the old spec. A
-caller's class is above its callees'. The caller turns its unit into as many units of a lower
-layer as its body needs, a count that stays inside its proof, and gives one of them to each call.
+`writer` says "I need one unit at layer 2". Inside its proof it exchanges that unit for five units
+at layer 1. Four pay its own steps, and one is handed to `Flag.set`. The five is chosen inside the
+proof. It does not appear in `writer`'s statement, and it may be generous.
 
-I checked three cases. `Flag.set` has class 1. `FlagClient.writer`, which calls it, has class 2:
-its proof is the existing one with one added line and one renamed lemma, and it holds no spec
-hypothesis and names no measure of the callee. The ticket lock's `acquire` waits, and its measure
-contains a wait package. Its class is any layer above the successor of the layer it waits on, and
-the derivation is the same.
+The rule is that a caller's class is above its callees' classes. A function that waits on a lock
+has a class above the lock's layer.
 
-The class scheme answers every problem of the previous section but the instruction counts inside
-one body. A callee's spec is a global theorem, so the performance question does not arise. The
-creator of an obligation needs the class of the code that will run, a layer. A function value
-needs only a bound on its class, which is what `Handoff.isTask` already states.
+`pre` gives each of the writer's obligations one unit at layer 2. `clientRes` says the same and
+takes no parameter.
 
-It has two costs. The first is that the class appears in the statement. A function's class changes
-when its call depth changes or when it waits on a new layer, and its callers' classes follow. Gaps
-between classes absorb most such changes. The second is a constraint on layers. `Obl.new` gives an
-obligation fuel at its own layer, the rules move fuel down a layer, and I found none that moves it
-up. So every obligation on the bill during a call must sit at or above the callee's class. In
-`FlagClient` the flag's obligation is at layer 0 and would have to be created at layer 2 or higher.
-A convention settles it: obligations sit at multiples of `ω`, and classes are a lock level times
-`ω` plus a call depth. The layer stack proposed in the liveness plan already puts kernel promises
-at `ω` and above (`R4-integration.md`, section 8, question 2).
+This fixes five of the six problems. The context cost goes, because a callee's spec is an ordinary
+theorem and nothing is opened. Creation is solved, because the creator needs the class of the code
+that will run, one level, where it needed a sum of measures. Identity is solved, because no
+measure is hidden and two lemmas cannot disagree about it. Definitions are solved, because "one
+unit at layer 2" is a closed phrase that a definition can contain. Unknown callees are solved,
+because the receiver asks only that a task's class is below a bound, which is what
+`Handoff.isTask` already states. A loop with a data bound is covered too, since one unit buys any
+amount below.
 
-A variant stays inside one layer and has no such constraint. The class-`d` unit is `ℵ ^ d`, and
+Counts leave the statements and stay inside each proof, as the five above.
+
+The scheme has two costs. The first is that classes are visible and ordered. A function's class
+changes when its call depth changes or when it waits on a new layer, and its callers' classes
+follow. Gaps between classes absorb most such changes. The second is a constraint on layers.
+`Obl.new` gives an obligation fuel at its own layer, the rules move fuel down a layer, and I found
+none that moves it up. So every obligation on the bill during a call must sit at or above the
+callee's class. In `FlagClient` the flag's obligation is at layer 0 and would have to be created at
+layer 2 or higher. A convention settles it: obligations sit at multiples of `ω`, and classes are a
+lock level times `ω` plus a call depth. The layer stack proposed in the liveness plan already puts
+kernel promises at `ω` and above (`R4-integration.md`, section 8, question 2).
+
+I checked three cases, each derived from the existing spec by `Obl.fuel_extend_set`. `Flag.set`
+has class 1. `writer` has class 2: its proof is the existing one with one added line and one
+renamed lemma, and it holds no spec hypothesis. The ticket lock's `acquire` waits, and its measure
+contains a wait package. Its class is any layer above the successor of the layer it waits on.
+
+A variant stays inside one layer and has no layer constraint. The class-`d` unit is `ℵ ^ d`, and
 one unit of class `d + 1` pays any number of class-`d` units that the proof chooses. It follows
 from `Obl.fuel_pow` and `Obl.fuel_mul`. This variant does not pay for a wait. A wait package holds
 `▽` at a layer above the awaited one, and that `▽` exceeds every power of `ℵ`. This last step is my
 reading of `Measure.layer_dominates`, not a Lean proof.
 
-### D. A rank on the address pays for forward instructions
+### D. Let the address pay for straight-line code
 
-In the toy kernel a proof under a bill pays one large unit per instruction from a unary budget.
-The budget can be a rank instead. The fuel of code at address `pc`, in a function that ends at
-`stop`, is the large unit times the distance `stop - pc`.
+Scheme D is for machine code. It removes the count that scheme C leaves inside a proof.
+
+Today a proof of ten instructions holds ten large units and spends one per instruction. With the
+rank it holds one resource: the large unit times the distance from the current address to the end
+of the function. Each instruction moves the address forward. The distance shrinks, and the
+shrinking releases one unit, which pays the instruction. Nobody counts. If an instruction is
+inserted, the distance is longer by itself, and no statement or proof line changes.
 
 ```lean
 theorem pcFuel_step (B : OblIds) (s : Measure) {stop pc pc' : Nat} (h : pc < pc') (h' : pc' ≤ stop) :
@@ -255,19 +319,31 @@ theorem pcFuel_enter (B : OblIds) (s : Measure) (stop pc : Nat) :
     Obl.fuels B (s * ℵ) ⊢ |==> (pcFuel B s stop pc ∗ Obl.fuels B s)
 ```
 
-A forward instruction pays its unit from the address alone, with the side condition
-`pc < pc' ≤ stop` on concrete addresses. Entering a function costs one unit `s * ℵ` whatever its
-length. Both lemmas follow from `Obl.fuel_mul`. No count appears in a statement or in a proof of
-straight-line code. A backward jump needs a new seat, paid by the loop's variant or by its wait
-package. Code laid out of order needs a rank table chosen by the proof in place of the distance.
+Entering a function costs one unit of the next size up, `s * ℵ`, whatever the function's length.
+A jump backwards makes the distance grow, so a loop pays for a new start at each iteration, from
+its variant or from its wait package. Code laid out of order needs a rank table chosen by the
+proof in place of the distance.
 
-With classes, the unit `s * ℵ` is the class unit, and definitions such as `sReserve` would become
-class units. This is the fuel arithmetic only. The step rules and the step tactic of the machine logic
-would have to carry the rank, and a call instruction must take a second unit for the callee. I did
-not build that.
+This fixes counts for machine code and does not touch the other problems. It fits scheme C: the
+entry unit is the function's class unit. With both, a machine-code spec names a class and its
+proof names no number. Definitions such as `sReserve` would become class units.
 
-HeapLang has no such rank, because substitution makes terms grow. Its proofs keep a count. The
-count may be generous, since leftover fuel is dropped, and the case studies already do that.
+Both lemmas follow from `Obl.fuel_mul`. They are the fuel arithmetic only. The step rules and the
+step tactic of the machine logic would have to carry the rank, and a call instruction must take a
+second unit for the callee. I did not build that.
+
+HeapLang has no such rank, because substitution makes terms grow. Its proofs keep a count.
+
+### Which scheme fixes which problem
+
+| Problem | A. named spec | B. public measure | C. class | D. address rank |
+|---|---|---|---|---|
+| Context cost | fixed | fixed | fixed | not addressed |
+| Creation | stays | easier, the creator still adds | fixed, the creator needs a class | not addressed |
+| Identity | tidy way out | fixed | fixed | not addressed |
+| Definitions | stays | fixed | fixed | not addressed |
+| Counts | stay | stay | leave statements, stay in proofs | fixed for straight-line machine code |
+| Unknown callees | stay | stay | fixed with a class bound | not addressed |
 
 ### Not available: finding the count by unification
 
@@ -277,7 +353,7 @@ mode refuses such a goal: "istart does not support creating mvars"
 
 ## What I would do
 
-Judgment: for Lantana's case studies, adopt the named interface (A) as the convention. It is a
+Judgment: for Lantana's case studies, adopt the named spec (A) as the convention. It is a
 mechanical change, it removes a cost that is already 14% of the test proof, and it leaves the
 client proofs as they are. Where a case study's layers allow it, the class form (C) is shorter for
 clients.
