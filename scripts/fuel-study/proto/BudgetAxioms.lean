@@ -4,6 +4,7 @@ import BudgetLoop
 import BudgetObl
 import BudgetMach
 import BudgetTree
+import BudgetApply
 
 /-! The axioms the `Budget` prototypes depend on. -/
 
@@ -39,6 +40,7 @@ import BudgetTree
 #print axioms Proto.initSet_spec
 #print axioms Proto.tree_spec
 #print axioms Proto.grow_spec
+#print axioms Proto.twice_spec
 #print axioms Proto.wpHartAt_jump_unit
 #print axioms Proto.wpHartAt_jump_variant
 #print axioms Proto.wpHartAt_wait

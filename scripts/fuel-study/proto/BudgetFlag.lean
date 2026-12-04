@@ -1,9 +1,9 @@
 import Budget
 import Lantana.HeapLang.Examples.FlagClient
 
-/-! The flag and its client against `Budget`.  No statement names a measure, and no proof opens a
-callee's spec or counts steps.  The code pays for itself: each step takes one unit of the gas, and
-the gas gives the next unit when the code that is left is smaller. -/
+/-! The flag and its client against `Budget`.  A statement names a depth and no other measure,
+and no proof opens a callee's spec or counts steps.  Each step takes one unit of the gas, and the
+gas gives the next unit when the code that is left is smaller. -/
 
 noncomputable section
 namespace Proto
@@ -97,11 +97,16 @@ elab "nat_lt_eval" : tactic => withMainContext do
   goal.assign (mkApp3 (mkConst ``Nat.le_of_ble_eq_true) (mkApp (mkConst ``Nat.succ) a) b refl)
   replaceMainGoal []
 
+/-- The size check for code with a part that is not known, such as a function that is a variable:
+the sizes are compared with the unknown part left as it is. -/
+macro "size_lt_open" : tactic =>
+  `(tactic| (simp only [size, bodySize, Exp.subst, Exp.substStr, Exp.ofVal, ↓reduceIte] <;> omega))
+
 /-- The code that is left is smaller than the code of the last unit, or the gas is `ℵ`. -/
 macro "size_lt" : tactic =>
   `(tactic| first
     | exact Depth.nat_lt_large _
-    | (refine Depth.nat_lt ?_; nat_lt_eval))
+    | (refine Depth.nat_lt ?_; first | nat_lt_eval | size_lt_open | nat_lt_eval))
 
 section Specs
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]

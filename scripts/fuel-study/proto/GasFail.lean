@@ -1,8 +1,8 @@
 import BudgetTree
 
-/-! What the gas refuses: a step into code whose size is not known.  The step into the recursive
-call of `tree` leaves more code than there was, so the gas gives no unit for it.  The example
-checks the message; its hypothesis `stop` ends it at the refused step. -/
+/-! What the gas refuses.  The step into the recursive call of `tree` leaves more code than there
+was, so the gas gives no unit for it.  The first example checks the message; its hypothesis
+`stop` ends it at the refused step.  The last two compare code whose size is not a numeral. -/
 
 noncomputable section
 namespace Proto
@@ -42,4 +42,37 @@ example (w : Layer) (i : ThreadId) (G : OblIds) (lc : Fuel) (C : List ECtxItem) 
   exact stop.elim
 
 end Specs
+
+/-- Code with a function that is a variable has a size that is not a numeral.  The check then
+compares the sizes with the function's size left as it is, and refuses code that is not
+smaller. -/
+example (f : Val) :
+    ((size hl(v(&f) #()) : Nat) : Measure) < ((size hl(v(&f) #(); v(&f) #()) : Nat) : Measure) := by
+  size_lt
+
+/--
+error: the size of the code is not known: a spec has to pay for it
+  size hl(v(&f) #(); v(&f) #())
+-/
+#guard_msgs in
+example (f : Val) :
+    ((size hl(v(&f) #(); v(&f) #()) : Nat) : Measure) < ((size hl(v(&f) #()) : Nat) : Measure) := by
+  size_lt
+
+/-- `λ x, x + 1`. -/
+def inc : Val := hl_val(λ x, x + #1)
+
+/-- `λ g, g 1`: the rest of `let g := inc in g 1` when `inc` is a value. -/
+def letInc : Val := hl_val(λ g, g #1)
+
+-- A function that is bound to a variable is counted where it is applied and not where it is
+-- bound: the step that binds it leaves code that is not smaller.
+/--
+error: the code that is left has the size 2, which is not below 2: a spec has to pay for it
+-/
+#guard_msgs in
+example :
+    ((size hl(v(&inc) #1) : Nat) : Measure) < ((size hl(v(&letInc) v(&inc)) : Nat) : Measure) := by
+  size_lt
+
 end Proto

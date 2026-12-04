@@ -25,11 +25,13 @@ compiles them in order and prints their axioms; `proto.sh` compiles the files it
 
 | File | What it is |
 |---|---|
-| `proto/Budget.lean` | classes of two ordinal digits, `Budget`, `Fund`, the rules for calls, loops and waits, `Cost`, `Clock`, `CodeClock` |
-| `proto/BudgetFlag.lean` | the size of code, and the flag client with no measure in a statement |
-| `proto/BudgetLoop.lean` | a loop on a variant, at any class |
-| `proto/BudgetObl.lean` | a function that takes a new obligation into its account |
-| `proto/BudgetMach.lean` | the toy machine's jump paid by a loop clock |
-| `proto/BudgetTree.lean` | a branching recursion at the depth `n`, and its caller at an infinite depth |
-| `proto/SizeBench.lean` | the time of one evaluation of `nat%`; run it with `proto.sh SizeBench` |
+| `proto/Budget.lean` | wait levels, depths as measures, the unit and `Cost.rep_le`, `Budget`, `Fund`, the rules for calls, loops and waits, the gas, `Clock` |
+| `proto/BudgetFlag.lean` | the size of code, the size check and `gas_step`, and the flag client |
+| `proto/BudgetLoop.lean` | a loop on a variant, whose depth does not grow with the loop |
+| `proto/BudgetObl.lean` | a function that takes a new obligation into its gas |
+| `proto/BudgetMach.lean` | the toy machine: one rule for every jump, its instance for a variant, the wait rule, a clock |
+| `proto/BudgetTree.lean` | a branching recursion at the depth `n + 1`, and its caller at a depth above `ℵ` |
+| `proto/BudgetApply.lean` | a function that calls a function it is given, at a depth above the callee's |
+| `proto/GasFail.lean` | the three steps the size check refuses, with their messages |
+| `proto/SizeBench.lean` | the time of one evaluation of a size; run it with `proto.sh SizeBench` |
 | `proto/BudgetAxioms.lean` | prints the axioms these prototypes depend on |

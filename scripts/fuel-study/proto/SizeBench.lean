@@ -5,8 +5,8 @@ import Lantana.HeapLang.Examples.TaskQueueClient
 import Lantana.HeapLang.Examples.HandoffClient
 import Lantana.HeapLang.Examples.Nondet
 
-/-! What `nat%` costs: the time of one evaluation of `bodySteps f`, for functions of the examples
-and for a synthetic body of a given number of nodes. -/
+/-! What the size check costs: the time of one evaluation of `bodySteps f`, for functions of the
+examples and for a synthetic body of a given number of nodes.  A step evaluates two sizes. -/
 
 open Lean Meta Elab Term Command Lantana.HeapLang Lantana.HeapLang.Examples
 
@@ -17,7 +17,7 @@ def chain : Nat → Exp
   | 0 => hl(#())
   | n + 1 => .fst (chain n)
 
-/-- Prints the value of a closed natural number term and the time `nat%` takes to compute it. -/
+/-- Prints the value of a closed natural number term and the time its evaluation takes. -/
 elab "#size_time " t:term : command => liftTermElabM do
   let e ← instantiateMVars (← elabTerm t (some (mkConst ``Nat)))
   let t0 ← IO.monoNanosNow

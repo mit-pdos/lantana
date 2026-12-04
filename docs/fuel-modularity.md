@@ -385,7 +385,8 @@ The liveness plan puts a per-computation obligation `k_run` at layer 0, with the
 below it (`R4-integration.md`, section 4). A carrier at layer 0 cannot hold class units of a
 higher layer. Under that design only the `ℵ` variant applies to it, and that variant does not pay
 for waits. I did not work out how the plan's waits would be paid. `docs/fuel-clocks.md` answers
-this with a class of two digits, under which the lowest obligations sit at layer `ω`.
+this with wait levels. The lowest obligations sit at layer `2`, the accounts they pay sit at
+layer `1`, and the units of all depths are measures at that one layer.
 
 The times were taken on a shared machine. Repeated runs differ by a few percent.
 
