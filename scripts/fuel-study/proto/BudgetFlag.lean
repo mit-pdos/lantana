@@ -1,8 +1,9 @@
 import Budget
 import Lantana.HeapLang.Examples.FlagClient
 
-/-! The flag and its client against `Budget`.  No statement names a measure, no proof opens a
-callee's spec, and the counts come from the size of the code. -/
+/-! The flag and its client against `Budget`.  No statement names a measure, and no proof opens a
+callee's spec or counts steps.  The code pays for itself: each step takes one unit of the gas, and
+the gas gives the next unit when the code that is left is smaller. -/
 
 noncomputable section
 namespace Proto
@@ -15,12 +16,14 @@ open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## The size of code -/
 
-/-- A bound of the steps of code without loops: one for each node that is not a value or a
-variable.  A call counts one. -/
+mutual
+/-- The size of code: one for each node that is not a value or a variable.  A closure that is
+applied where it is written counts with its body. -/
 def size : Exp → Nat
   | .val _ => 0
   | .var _ => 0
   | .rec_ _ _ e => size e + 1
+  | .app (.val v) e₂ => bodySize v + size e₂ + 1
   | .app e₁ e₂ => size e₁ + size e₂ + 1
   | .unOp _ e => size e + 1
   | .binOp _ e₁ e₂ => size e₁ + size e₂ + 1
@@ -42,42 +45,14 @@ def size : Exp → Nat
   | .label _ e => size e + 1
   | .chooseNat => 1
 
-/-- The calls in code: the applications of something other than a `λ` written in place. -/
-def calls : Exp → Nat
-  | .val _ => 0
-  | .var _ => 0
-  | .rec_ _ _ e => calls e
-  | .app (.rec_ _ _ e₁) e₂ => calls e₁ + calls e₂
-  | .app e₁ e₂ => calls e₁ + calls e₂ + 1
-  | .unOp _ e => calls e
-  | .binOp _ e₁ e₂ => calls e₁ + calls e₂
-  | .if e₀ e₁ e₂ => calls e₀ + max (calls e₁) (calls e₂)
-  | .pair e₁ e₂ => calls e₁ + calls e₂
-  | .fst e => calls e
-  | .snd e => calls e
-  | .injL e => calls e
-  | .injR e => calls e
-  | .case e₀ e₁ e₂ => calls e₀ + max (calls e₁) (calls e₂) + 1
-  | .allocN e₁ e₂ => calls e₁ + calls e₂
-  | .free e => calls e
-  | .load e => calls e
-  | .store e₁ e₂ => calls e₁ + calls e₂
-  | .cmpXchg e₀ e₁ e₂ => calls e₀ + calls e₁ + calls e₂
-  | .xchg e₁ e₂ => calls e₁ + calls e₂
-  | .faa e₁ e₂ => calls e₁ + calls e₂
-  | .fork _ => 0
-  | .label _ e => calls e
-  | .chooseNat => 0
+/-- The size of the body of a closure. -/
+def bodySize : Val → Nat
+  | .rec_ _ _ e => size e
+  | _ => 0
+end
 
 /-- The steps of one run of a function: its call and its body. -/
-def bodySteps : Val → Nat
-  | .rec_ _ _ e => size e + 1
-  | _ => 0
-
-/-- The calls of one run of a function. -/
-def bodyCalls : Val → Nat
-  | .rec_ _ _ e => calls e
-  | _ => 0
+def bodySteps (v : Val) : Nat := bodySize v + 1
 
 open Lean Meta in
 /-- The value of a closed natural number term, by the kernel's reduction. -/
@@ -97,66 +72,105 @@ elab "nat% " t:term : term => do
 
 example : (nat% bodySteps Flag.set) = 2 := rfl
 example : (nat% bodySteps Flag.wait) = 6 := rfl
-example : (nat% bodySteps writer) = 4 := rfl
-example : (nat% bodyCalls writer) = 1 := rfl
-example : (nat% bodyCalls Flag.wait) = 1 := rfl
-example : (nat% bodyCalls Flag.set) = 0 := rfl
+example : (nat% bodySteps writer) = 5 := rfl
+
+/-! ## The gas of a thread -/
+
+open Lean Elab Tactic Meta in
+/-- Closes `m < n` when the kernel evaluates `m` and `n` to numerals.  The proof is `rfl` on
+`Nat.ble`, which the kernel checks. -/
+elab "nat_lt_eval" : tactic => withMainContext do
+  let goal ← getMainGoal
+  let ty ← instantiateMVars (← goal.getType)
+  unless ty.isAppOfArity ``LT.lt 4 do throwError "nat_lt_eval: not a comparison{indentExpr ty}"
+  let a := ty.getArg! 2
+  let b := ty.getArg! 3
+  let eval (e : Expr) : MetaM Nat := do
+    try evalNatTerm e
+    catch _ => throwError "the size of the code is not known: a spec has to pay for it{indentExpr e}"
+  let x ← eval a
+  let y ← eval b
+  unless x < y do
+    throwError "the code that is left has the size {x}, which is not below {y}: \
+      a spec has to pay for it"
+  let refl := mkApp2 (mkConst ``Eq.refl [Level.one]) (mkConst ``Bool) (mkConst ``Bool.true)
+  goal.assign (mkApp3 (mkConst ``Nat.le_of_ble_eq_true) (mkApp (mkConst ``Nat.succ) a) b refl)
+  replaceMainGoal []
+
+/-- The code that is left is smaller than the code of the last unit, or the gas is `ℵ`. -/
+macro "size_lt" : tactic =>
+  `(tactic| first
+    | exact Depth.nat_lt_large _
+    | (refine Depth.nat_lt ?_; nat_lt_eval))
 
 section Specs
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
-variable {κ : Layer}
 set_option linter.unusedSectionVars false
 
-/-- At entry, the unit becomes the steps of the body and one unit for each call. -/
-theorem Budget.enter (G : OblIds) (c : Class κ) (n k : Nat) :
-    Budget (GF := GF) G c ⊢ |==> (Obl.fuels G (n : Measure) ∗ Fund G c (k : Measure)) := by
-  iintro H
-  imod Budget.open G c ((n : Measure) + (k : Measure)) $$ H with H
-  icases (Fund.add G c _ _).1 $$ H with ⟨H₁, H₂⟩
+/-- After a step, the gas gives the next unit if the code that is left is smaller. -/
+theorem GasBelow.next {G : OblIds} {w : Layer} {d μ : Measure} {i : ThreadId}
+    {C : List ECtxItem} {e : Exp} :
+    threadExpr (GF := GF) i C e ⊢ GasBelow G w d μ -∗ ⌜((size e : Nat) : Measure) < μ⌝ -∗
+      |==> (threadExpr i C e ∗ GasBelow G w d ((size e : Nat) : Measure) ∗ Budget G w d) := by
+  iintro HT HGas %h
+  imod GasBelow.take G w h $$ HGas with ⟨HGas, HB⟩
   imodintro
-  isplitl [H₁]
-  · iapply Fund.steps G c _ $$ H₁
-  · iexact H₂
+  iframe
 
-/-- At the entry of a wait loop, the unit becomes the cost `Cost.wait (.steps n)`. -/
-theorem Budget.payWait (G : OblIds) (c : Class κ) (n : Nat) :
-    Budget (GF := GF) G c ⊢ |==> Fund G c ((n : Measure) * ▽ + (n : Measure)) :=
-  Budget.pay G c (.wait (.steps n))
+end Specs
 
-/-- A call takes one unit of the account. -/
-theorem Fund.callNat (G : OblIds) (c : Class κ) {c' : Class κ} (h : c' < c) (k : Nat) :
-    Fund (GF := GF) G c ((k + 1 : Nat) : Measure) ⊢ |==> (Fund G c (k : Measure) ∗ Budget G c') := by
-  have hsplit : Fund (GF := GF) G c ((k + 1 : Nat) : Measure) ⊢
-      Fund G c (k : Measure) ∗ Fund G c ((1 : Nat) : Measure) := by
-    unfold Fund fuelsAt
-    exact (BigSepS.bigSepS_mono fun _ => (Obl.fuel_add_nat _ _ rfl).1).trans
-      BigSepS.bigSepS_sep.mp
-  iintro H
-  icases hsplit $$ H with ⟨H, H₁⟩
-  imod Fund.call G c h $$ H₁ with H₁
-  imodintro
-  isplitl [H]
-  · iexact H
-  · iexact H₁
+/-- `gas_next HT HB HGas`: the gas `HGas` gives the unit `HB` for the code of the token `HT`. -/
+macro "gas_next " HT:ident ppSpace HB:ident ppSpace HGas:ident : tactic =>
+  `(tactic| (ihave Hnext := GasBelow.next $$ $HT:ident $HGas:ident
+             imod Hnext $$ %(by size_lt) with ⟨$HT:ident, $HGas:ident, $HB:ident⟩))
+
+/-- `gas_step HT HB HGas`: one pure step of the goal, paid by the unit in hand
+`HB : Budget G w d`; the gas `HGas : GasBelow G w d μ` then gives the next unit for the code of
+the token `HT`.  `gas_step HT HB HGas with Hc : o` also gives `Hc : £ₒ o`. -/
+syntax (name := gasStep) "gas_step " colGt ident ppSpace colGt ident ppSpace colGt ident
+  (" with " ident " : " term)? : tactic
+
+macro_rules
+  | `(tactic| gas_step $HT:ident $HB:ident $HGas:ident) =>
+    `(tactic| (imod Budget.step _ _ _ $$ $HB:ident with $HB:ident
+               lwp_step
+               iclear $HB:ident
+               gas_next $HT:ident $HB:ident $HGas:ident))
+  | `(tactic| gas_step $HT:ident $HB:ident $HGas:ident with $Hc:ident : $o) =>
+    `(tactic| (imod Budget.step _ _ _ $$ $HB:ident with $HB:ident
+               lwp_step with $Hc:ident : $o
+               iclear $HB:ident
+               gas_next $HT:ident $HB:ident $HGas:ident))
+
+section Specs
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+set_option linter.unusedSectionVars false
 
 /-! ## The flag -/
 
-/-- `Flag.set` on the thread's own flag, at any class. -/
-theorem set_thread_spec (c : Class κ) (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblIds)
+/-- The depth of `Flag.set`: it calls nothing. -/
+abbrev setDepth : Measure := Depth.above []
+
+/-- The depth of `Flag.wait`: it calls nothing. -/
+abbrev waitDepth : Measure := Depth.above []
+
+/-- `Flag.set` on the thread's own flag, at any wait level. -/
+theorem set_thread_spec (w : Layer) (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblIds)
     (k : OblId) (ℓ : Layer) (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&Flag.set) #l) ∗ thKids i G ∗ thCarriers i G ∗
-          Budget G c ∗ ⌜k ∈ G⌝ ∗ oblKids k ∅ ∗ flagTk l k ∗ isFlag l k ℓ }}}
+          Budget G w setDepth ∗ ⌜k ∈ G⌝ ∗ oblKids k ∅ ∗ flagTk l k ∗ isFlag l k ℓ }}}
         hl(v(&Flag.set) #l) @ i
       l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ £ₒ lc ∗ thKids i (G.erase k) ∗
         thCarriers i (G.erase k) ∗ Obl.discharged k }}} := by
   iintro %Φ !> ⟨HT, HK, HG, HF, %hk, Hkk, HU, #Hflag⟩ HΦ
-  imod Budget.enter G c (nat% bodySteps Flag.set) 0 $$ HF with ⟨HF, -⟩
+  imod Budget.enter G w [] $$ HF with ⟨HGas, HB⟩
   unfold isFlag Flag.set
   icases Hflag with ⟨#Wk, #HA⟩
-  lwp_step HT HG HF with Hlc : lc +ₕ 1 +ₕ 1
+  gas_step HT HB HGas with Hlc : lc +ₕ 1 +ₕ 1
   icases tlc_split.mp $$ Hlc with ⟨Hlc, Hc2⟩
   icases tlc_split.mp $$ Hlc with ⟨Hlc, Hc1⟩
   lwp_expr_simp
+  imod Budget.step G w _ $$ HB with HF
   ihave Hacc := alwaysI_acc (E := ⊤) (N := alwaysN) (P := flagInv l k)
     (fun _ _ => CoPset.mem_full) $$ HA
   ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
@@ -194,20 +208,20 @@ theorem set_thread_spec (c : Class κ) (lc : Fuel) (i : ThreadId) (l : Loc) (G :
   iframe
   iexact Hd
 
-/-- `Flag.wait`, at any class whose account is above the flag's obligation.  The wait is the
-rule `Fund.wait`; each pass costs the steps of the body. -/
-theorem wait_spec (c : Class κ) (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblIds) (k : OblId)
-    (ℓ : Layer) (h : ℓ < c.clock) (C : List ECtxItem) :
+/-- `Flag.wait`, at any wait level whose accounts are above the flag's obligation.  The wait is
+the rule `Fund.wait`; each pass has the gas of the body. -/
+theorem wait_spec (w : Layer) (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblIds) (k : OblId)
+    (ℓ : Layer) (h : ℓ < Wait.layer w) (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&Flag.wait) #l) ∗ thCarriers i G ∗
-          Budget G c ∗ isFlag l k ℓ }}}
+          Budget G w waitDepth ∗ isFlag l k ℓ }}}
         hl(v(&Flag.wait) #l) @ i
       l{{{ RET v1; threadExpr i C hl(#1) ∗ £ₒ lc ∗ thCarriers i G ∗
         Obl.discharged k }}} := by
   iintro %Φ !> ⟨HT, HG, HF, #Hflag⟩ HΦ
   unfold isFlag
   icases Hflag with ⟨#Wk, #HA⟩
-  imod Budget.payWait G c (nat% bodySteps Flag.wait) $$ HF with HF
-  imod Fund.wait G c k h ((nat% bodySteps Flag.wait : Nat) : Measure)
+  imod Budget.enterWait G w [] $$ HF with HF
+  imod Fund.wait G w k h (Cost.gas (Depth.sum [])).measure
     iprop(threadExpr i C hl(v(&Flag.wait) #l) -∗ thCarriers i G -∗
       (threadExpr i C hl(#1) ∗ £ₒ lc ∗ thCarriers i G ∗ Obl.discharged k -∗ Φ v1) -∗
       lWP hl(v(&Flag.wait) #l) @ i {{ Φ }}) $$ [HF] with HP
@@ -216,12 +230,13 @@ theorem wait_spec (c : Class κ) (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblId
       iintro IH
       imodintro
       iintro HF HT HG HΦ
-      ihave HF := Fund.steps G c _ $$ HF
+      icases (Fund.gas G w _).1 $$ HF with ⟨HGas, HB⟩
       unfold Flag.wait
-      lwp_step with Hc : 1 +ₕ 1
+      gas_step HT HB HGas with Hc : 1 +ₕ 1
       icases tlc_split.mp $$ Hc with ⟨Hc1, Hc2⟩
       lwp_expr_simp
       lwp_bind hl(!#l)
+      imod Budget.step G w _ $$ HB with HF1
       ihave Hacc := alwaysI_acc (E := ⊤) (N := alwaysN) (P := flagInv l k)
         (fun _ _ => CoPset.mem_full) $$ HA
       ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
@@ -236,7 +251,6 @@ theorem wait_spec (c : Class κ) (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblId
         iapply lwp_credit_later $$ Hc2
         inext
         icases Hu with ⟨Hl, Hucl⟩
-        icases Obl.fuels_succ G _ $$ HF with ⟨HF, HF1⟩
         iapply lwp_load (o := 0) (C := _ ++ C) (G := G) (R := {k}) $$ [HT HG HF1 Hl]
         · iframe HT Hl
           iapply stepPre_wit $$ HG HF1 Wk
@@ -258,13 +272,14 @@ theorem wait_spec (c : Class κ) (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblId
           iexact Hu
         imodintro
         ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-        lwp_step
-        lwp_step
-        lwp_step
+        lwp_expr_simp
+        gas_next HT HB HGas
+        gas_step HT HB HGas
+        gas_step HT HB HGas
+        gas_step HT HB HGas
         imod IH $$ Hwc with HP
         iapply HP $$ HT HG HΦ
-      · icases Obl.fuels_succ G _ $$ HF with ⟨HF, HF1⟩
-        iapply lwp_load (o := 0) (C := _ ++ C) (G := G) (R := ∅) $$ [HT HG HF1 Hl]
+      · iapply lwp_load (o := 0) (C := _ ++ C) (G := G) (R := ∅) $$ [HT HG HF1 Hl]
         · iframe HT Hl
           iapply stepPre_nil $$ HG HF1
         iintro ⟨HT, ⟨-, HG, -⟩, Hl⟩
@@ -275,9 +290,11 @@ theorem wait_spec (c : Class κ) (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblId
           iexact Hd
         imodintro
         ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-        lwp_step
-        lwp_step
-        lwp_step with Hlc : lc
+        lwp_expr_simp
+        gas_next HT HB HGas
+        gas_step HT HB HGas
+        gas_step HT HB HGas
+        gas_step HT HB HGas with Hlc : lc
         iapply lwp_value'
         rw [show Φ hl_val(#1) = Φ v1 from rfl]
         iapply HΦ
@@ -290,11 +307,17 @@ theorem wait_spec (c : Class κ) (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblId
 
 /-! ## The client -/
 
-/-- The writer, at any class above a class `c'`.  The call of `Flag.set` takes one unit of the
-account and a proof that `c'` is lower; nothing of `Flag.set`'s cost appears. -/
-theorem writer_spec {c' c : Class κ} (hc : c' < c) (i : ThreadId) (k kl : OblId) (ℓ : Layer) :
+/-- The depth of the writer: it calls `Flag.set`. -/
+abbrev writerDepth : Measure := Depth.above [setDepth]
+
+/-- The depth of the reader: it calls `Flag.wait`. -/
+abbrev readerDepth : Measure := Depth.above [waitDepth]
+
+/-- The writer, at any wait level.  The call of `Flag.set` takes the unit in hand; nothing of
+`Flag.set`'s cost appears. -/
+theorem writer_spec (w : Layer) (i : ThreadId) (k kl : OblId) (ℓ : Layer) :
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&writer) #()) ∗ thActive i ∗ thKids i {k, kl} ∗
-          thCarriers i {k, kl} ∗ Budget {k, kl} c ∗ ⌜k ≠ kl⌝ ∗
+          thCarriers i {k, kl} ∗ Budget {k, kl} w writerDepth ∗ ⌜k ≠ kl⌝ ∗
           oblKids k ∅ ∗ oblKids kl ∅ ∗ flagTk xLoc k ∗
             finallyI writerReturnN kl 1 (exits vUnit @ i) ∗
           isFlag xLoc k ℓ }}}
@@ -302,13 +325,13 @@ theorem writer_spec {c' c : Class κ} (hc : c' < c) (i : ThreadId) (k kl : OblId
       l{{{ RET vUnit; threadExpr i [] hl(#()) ∗
         lwp.liftTerm i (fun _ _ => iprop(True)) vUnit }}} := by
   iintro %Φ !> ⟨HT, HA, HK, HG, HF, %hne, Hk, Hkl, Htk, HFl, #Hflag⟩ HΦ
-  imod Budget.enter _ c (nat% bodySteps writer) (nat% bodyCalls writer) $$ HF with ⟨HF, Hcalls⟩
+  imod Budget.enter _ w [setDepth] $$ HF with ⟨HGas, HB⟩
   unfold writer xVal
-  lwp_step HT HG HF
+  gas_step HT HB HGas
   lwp_expr_simp
   lwp_bind hl(v(&Flag.set) #xLoc) HT
-  imod Fund.callNat _ c hc 0 $$ Hcalls with ⟨-, Hfs⟩
-  iapply set_thread_spec c' 1 i xLoc {k, kl} k ℓ _ $$ [HT HK HG Hfs Hk Htk]
+  imod Budget.callee _ w (d := setDepth) (by simp) $$ HB with HB
+  iapply set_thread_spec w 1 i xLoc {k, kl} k ℓ _ $$ [HT HK HG HB Hk Htk]
   · iframe
     isplitl
     · ipureintro
@@ -323,9 +346,10 @@ theorem writer_spec {c' c : Class κ} (hc : c' < c) (i : ThreadId) (k kl : OblId
     grind
   ihave HG := Th.carriers_congr hdiff $$ HG
   ihave HK := Par.kids_congr hdiff $$ HK
-  ihave HF := Obl.fuels_subset _ (B := {kl}) (fun z hz => by simp at hz ⊢; simp [hz]) $$ HF
-  lwp_step HT HG HF
-  lwp_step HT HG HF
+  ihave HGas := GasBelow.subset w _ _ (B := {kl}) (fun z hz => by simp at hz ⊢; simp [hz]) $$ HGas
+  gas_next HT HB HGas
+  gas_step HT HB HGas
+  gas_step HT HB HGas
   lwp_expr_simp
   rw [show (hl(#()) : Exp) = .val vUnit from rfl]
   iapply lwp_value_mupd'.mpr
@@ -341,31 +365,32 @@ theorem writer_spec {c' c : Class κ} (hc : c' < c) (i : ThreadId) (k kl : OblId
   · ipureintro
     trivial
 
-/-- The reader, at any class above a class `c'` whose account is above the flag's obligation. -/
-theorem reader_spec {c' c : Class κ} (hc : c' < c) (i : ThreadId) (k kl : OblId) (ℓ : Layer)
-    (h : ℓ < c'.clock) :
+/-- The reader, at any wait level whose accounts are above the flag's obligation. -/
+theorem reader_spec (w : Layer) (i : ThreadId) (k kl : OblId) (ℓ : Layer)
+    (h : ℓ < Wait.layer w) :
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&reader) #()) ∗ thActive i ∗ thKids i {kl} ∗
-          thCarriers i {kl} ∗ Budget {kl} c ∗ oblKids kl ∅ ∗
+          thCarriers i {kl} ∗ Budget {kl} w readerDepth ∗ oblKids kl ∅ ∗
             finallyI writerReturnN kl 1 (exits v1 @ i) ∗
           isFlag xLoc k ℓ }}}
         hl(v(&reader) #()) @ i
       l{{{ RET v1; threadExpr i [] hl(#1) ∗ lwp.liftTerm i (fun _ _ => iprop(True)) v1 }}} := by
   iintro %Φ !> ⟨HT, HA, HK, HG, HF, Hkl, HFl, #Hflag⟩ HΦ
-  imod Budget.enter _ c (nat% bodySteps reader) (nat% bodyCalls reader) $$ HF with ⟨HF, Hcalls⟩
+  imod Budget.enter _ w [waitDepth] $$ HF with ⟨HGas, HB⟩
   unfold reader xVal
-  lwp_step HT HG HF
+  gas_step HT HB HGas
   lwp_expr_simp
   lwp_bind hl(v(&Flag.wait) #xLoc) HT
-  imod Fund.callNat _ c hc 0 $$ Hcalls with ⟨-, Hfw⟩
-  iapply wait_spec c' 1 i xLoc {kl} k ℓ h _ $$ [HT HG Hfw]
-  · iframe HT HG Hfw
+  imod Budget.callee _ w (d := waitDepth) (by simp) $$ HB with HB
+  iapply wait_spec w 1 i xLoc {kl} k ℓ h _ $$ [HT HG HB]
+  · iframe HT HG HB
     iexact Hflag
   iintro ⟨HT, Hc, HG, -⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
   unfold v1
-  lwp_step HT HG HF
-  lwp_step HT HG HF
+  gas_next HT HB HGas
+  gas_step HT HB HGas
+  gas_step HT HB HGas
   lwp_expr_simp
   rw [show (hl(#1) : Exp) = .val hl_val(#1) from rfl]
   iapply lwp_value_mupd'.mpr
@@ -388,20 +413,15 @@ open Lantana.HeapLang.Examples.FlagClient (clientPost) in
 Each obligation has one unit at its level: the flag and the writer's return at level `0`, the
 reader's return at level `1`. -/
 def clientRes : IProp GF :=
-  iprop(∃ k kl₁ kl₂ : OblId, ⌜k ≠ kl₁⌝ ∗ isFlag xLoc k (Class.level ω 0) ∗ flagTk xLoc k ∗
+  iprop(∃ k kl₁ kl₂ : OblId, ⌜k ≠ kl₁⌝ ∗ isFlag xLoc k (Wait.level 0) ∗ flagTk xLoc k ∗
     finallyI writerReturnN kl₁ 1 (exits vUnit @ 0) ∗ finallyI writerReturnN kl₂ 1 (exits v1 @ 1) ∗
     (thKids 0 {k, kl₁} ∗ thCarriers 0 {k, kl₁} ∗ oblKids k ∅ ∗ oblKids kl₁ ∅ ∗
       thKids 1 {kl₂} ∗ thCarriers 1 {kl₂} ∗ oblKids kl₂ ∅ ∗
-      fuelsAt {k, kl₁} (Class.level ω 0) 1 ∗ Obl.fuel kl₂ (Class.level ω 1) 1))
-
-/-- The writer's class: it calls a function that calls nothing and waits for nothing. -/
-def writerClass : Class ω := Class.ofNat Ordinal.le_rfl 0 1
-
-/-- The reader's class: it calls a function that waits for level `0`. -/
-def readerClass : Class ω := Class.ofNat Ordinal.le_rfl 1 1
+      fuelsAt {k, kl₁} (Wait.level 0) 1 ∗ Obl.fuel kl₂ (Wait.level 1) 1))
 
 open Lantana.HeapLang.Examples.FlagClient (clientPost) in
-/-- `FlagClient.pre` without measures: the statement does not quantify the threads' fuel. -/
+/-- `FlagClient.pre` without measures: the statement does not quantify the threads' fuel.  The
+writer runs at the wait level `0`, the reader at the wait level `1`. -/
 theorem pre :
     threadExpr (GF := GF) 0 [] hl(v(&writer) #()) ⊢ threadExpr 1 [] hl(v(&reader) #()) -∗
       xLoc ↦ some v0 -∗ thActive 0 -∗ thKids 0 ∅ -∗ thCarriers 0 ∅ -∗ thActive 1 -∗
@@ -411,17 +431,17 @@ theorem pre :
           lWP hl(v(&writer) #()) @ 0; ⊤ {{ lwp.liftTerm 0 clientPost }} ∗
           lWP hl(v(&reader) #()) @ 1; ⊤ {{ lwp.liftTerm 1 clientPost }}) := by
   iintro HT0 HT1 Hl HA0 HG0 HB0 HA1 HG1 HB1
-  imod Flag.isFlag_init ⊤ xLoc (.thread 0) ∅ ∅ (Class.level ω 0) 1 $$ [] Hl HG0 HB0 with
+  imod Flag.isFlag_init ⊤ xLoc (.thread 0) ∅ ∅ (Wait.level 0) 1 $$ [] Hl HG0 HB0 with
     ⟨%k, -, HG0, HB0, Hk, Fk, Htk, #Hflag⟩
   · iapply Par.le_thread
-  imod untilI_alloc (E := ⊤) (.thread 0) _ _ (Class.level ω 0) 1 $$ [] HG0 HB0 with
+  imod untilI_alloc (E := ⊤) (.thread 0) _ _ (Wait.level 0) 1 $$ [] HG0 HB0 with
     ⟨%kl₁, %hkl₁, HG0, HB0, Hkl₁, Fkl₁, -, A₁⟩
   · iapply Par.le_thread
   imod A₁ $$ %⊤ %writerReturnN %iprop(True) %(exits vUnit @ 0) [] with U₁
   · inext
     ipureintro
     trivial
-  imod untilI_alloc (E := ⊤) (.thread 1) ∅ ∅ (Class.level ω 1) 1 $$ [] HG1 HB1 with
+  imod untilI_alloc (E := ⊤) (.thread 1) ∅ ∅ (Wait.level 1) 1 $$ [] HG1 HB1 with
     ⟨%kl₂, -, HG1, HB1, Hkl₂, Fkl₂, -, A₂⟩
   · iapply Par.le_thread
   imod A₂ $$ %⊤ %writerReturnN %iprop(True) %(exits v1 @ 1) [] with U₂
@@ -462,14 +482,12 @@ theorem pre :
   unfold clientRes
   icases HP with
     ⟨%k, %kl₁, %kl₂, %hne, #Hflag, Htk, HF₁, HF₂, HG0, HB0, Hk, Hkl₁, HG1, HB1, Hkl₂, Fs, Fkl₂⟩
-  -- the units at the obligations' levels are the units of the threads' classes
-  imod Budget.ofLevels {k, kl₁} writerClass (v := 0) Ordinal.le_rfl $$ Fs with Fs
-  imod Budget.ofLevel readerClass (v := 1) Ordinal.le_rfl kl₂
-    $$ Fkl₂ with Fkl₂
+  -- the units at the obligations' levels are the units of the threads' depths
+  imod Budget.ofLevels {k, kl₁} 0 (v := 0) Ordinal.le_rfl writerDepth $$ Fs with Fs
+  imod Budget.ofLevel 1 (v := 1) Ordinal.le_rfl readerDepth kl₂ $$ Fkl₂ with Fkl₂
   imodintro
   isplitl [HT0 HA0 HG0 HB0 Hk Hkl₁ Htk HF₁ Fs]
-  · iapply writer_spec (c := writerClass) (Class.ofNat_lt Ordinal.le_rfl 0 Nat.zero_lt_one) 0 k kl₁ (Class.level ω 0)
-      $$ [HT0 HA0 HG0 HB0 Fs Hk Hkl₁ Htk HF₁]
+  · iapply writer_spec 0 0 k kl₁ (Wait.level 0) $$ [HT0 HA0 HG0 HB0 Fs Hk Hkl₁ Htk HF₁]
     · iframe
       isplitl
       · ipureintro
@@ -481,9 +499,7 @@ theorem pre :
     iframe Hd
     ipureintro
     rfl
-  · iapply reader_spec (c := readerClass) (Class.ofNat_lt Ordinal.le_rfl 1 Nat.zero_lt_one) 1 k kl₂
-      (Class.level ω 0)
-      (Class.level_lt_clock (c := Class.ofNat Ordinal.le_rfl 1 0) Ordinal.zero_lt_one)
+  · iapply reader_spec 1 1 k kl₂ (Wait.level 0) (Wait.level_lt_layer Ordinal.zero_lt_one)
       $$ [HT1 HA1 HG1 HB1 Fkl₂ Hkl₂ HF₂]
     · iframe
       iexact Hflag

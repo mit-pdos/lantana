@@ -35,7 +35,6 @@ elab "#size_time " t:term : command => liftTermElabM do
 #size_time bodySteps Nondet.nest
 #size_time bodySteps TaskQueueClient.main
 #size_time bodySteps HandoffClient.main
-#size_time bodyCalls HandoffClient.main
 #size_time size (chain 100)
 #size_time size (chain 1000)
 #size_time size (chain 10000)
