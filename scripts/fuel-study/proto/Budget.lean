@@ -504,6 +504,13 @@ theorem Budget.waitUnit {d' d : Measure} (h : d' < d) :
     Budget (GF := GF) G w d ⊢ |==> Fund G w (unit d' * ▽ + unit d') :=
   Budget.pay G w (.wait (.call d')) h
 
+/-- One size for a jump of an unknown kind: the unit pays a call, a loop and a wait together. -/
+theorem Budget.callLoopWait {d' d : Measure} (h : d' < d) (p : Cost) (hp : p.Below d) :
+    Budget (GF := GF) G w d ⊢
+      |==> (Budget G w d' ∗ Fund G w (p.measure * ℵ) ∗ Fund G w (p.measure * ▽ + p.measure)) :=
+  (Budget.pay G w (.seq (.call d') (.seq (.loop p) (.wait p))) ⟨h, hp, hp⟩).trans
+    (BIUpdate.mono ((Fund.add G w _ _).1.trans (sep_mono_right (Fund.add G w _ _).1)))
+
 /-- A spec that asks a measure at the layer `0` is a spec of every depth and wait level. -/
 theorem Budget.toLayerZero (d μ : Measure) :
     Budget (GF := GF) G w d ⊢ |==> fuelsAt G 0 μ :=
@@ -560,43 +567,17 @@ theorem Clock.tick (s : Measure) {A : Type} {r : A → A → Prop} (hwf : WellFo
     Clock (GF := GF) G w s hwf a ⊢ |==> (Clock G w s hwf a' ∗ Fund G w s) :=
   Fund.pass G w hwf h s
 
-/-! ## The clock of machine code
+/-! ## The gas of machine code
 
-The rank of the address `pc` under the loop variant `a`, in code that ends at `stop`, is the
-pair `(a, stop - pc)`.  An instruction that moves forward lowers the address part; a jump back
-lowers the variant.  Each pays the clock's tick `s`: no instruction is counted. -/
+The size of straight code at the address `pc`, in a block that ends at `stop`, is `stop - pc`.
+An instruction that moves forward takes one unit of the gas.  A jump leaves the block: it takes
+the unit of a lower depth (`Budget.jump`), which starts the gas of its target. -/
 
-/-- The order of the ranks of machine code. -/
-abbrev CodeLt {A : Type} (r : A → A → Prop) : A × Nat → A × Nat → Prop :=
-  Prod.Lex r (fun m n : Nat => m < n)
-
-theorem CodeLt.wf {A : Type} {r : A → A → Prop} (hwf : WellFounded r) : WellFounded (CodeLt r) :=
-  (Prod.lex ⟨r, hwf⟩ Nat.lt_wfRel).wf
-
-/-- The clock of machine code at the address `pc` under the variant `a`. -/
-def CodeClock (s : Measure) {A : Type} {r : A → A → Prop} (hwf : WellFounded r) (a : A)
-    (stop pc : Nat) : IProp GF :=
-  Clock G w s (CodeLt.wf hwf) (a, stop - pc)
-
-/-- A unit starts the clock anywhere. -/
-theorem Budget.codeClock {d : Measure} (κ : Cost) (h : κ.Below d) {A : Type} {r : A → A → Prop}
-    (hwf : WellFounded r) (a : A) (stop pc : Nat) :
-    Budget (GF := GF) G w d ⊢ |==> CodeClock G w κ.measure hwf a stop pc :=
-  Budget.clock G w κ h _ _
-
-/-- An instruction that moves forward is paid by the address. -/
-theorem CodeClock.forward (s : Measure) {A : Type} {r : A → A → Prop} (hwf : WellFounded r)
-    (a : A) {stop pc pc' : Nat} (h : pc < pc') (h' : pc' ≤ stop) :
-    CodeClock (GF := GF) G w s hwf a stop pc ⊢
-      |==> (CodeClock G w s hwf a stop pc' ∗ Fund G w s) :=
-  Clock.tick G w s (CodeLt.wf hwf) (Prod.Lex.right a (show stop - pc' < stop - pc by omega))
-
-/-- A jump back is paid by the variant going down. -/
-theorem CodeClock.back (s : Measure) {A : Type} {r : A → A → Prop} (hwf : WellFounded r)
-    {a' a : A} (h : r a' a) (stop pc pc' : Nat) :
-    CodeClock (GF := GF) G w s hwf a stop pc ⊢
-      |==> (CodeClock G w s hwf a' stop pc' ∗ Fund G w s) :=
-  Clock.tick G w s (CodeLt.wf hwf) (Prod.Lex.left _ _ h)
+/-- An instruction that moves forward takes one unit of the gas of its block. -/
+theorem GasBelow.forward (d : Measure) {stop pc pc' : Nat} (h : pc < pc') (h' : pc' ≤ stop) :
+    GasBelow (GF := GF) G w d ((stop - pc : Nat) : Measure) ⊢
+      |==> (GasBelow G w d ((stop - pc' : Nat) : Measure) ∗ Budget G w d) :=
+  GasBelow.take G w (Depth.nat_lt (show stop - pc' < stop - pc by omega))
 
 end Fuel
 

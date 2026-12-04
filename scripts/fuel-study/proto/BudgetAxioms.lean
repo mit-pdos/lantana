@@ -25,9 +25,10 @@ import BudgetTree
 #print axioms Proto.GasBelow.take
 #print axioms Proto.GasBelow.next
 #print axioms Proto.GasBelow.adopt
+#print axioms Proto.GasBelow.forward
+#print axioms Proto.Budget.jump
+#print axioms Proto.Budget.callLoopWait
 #print axioms Proto.Clock.tick
-#print axioms Proto.CodeClock.forward
-#print axioms Proto.CodeClock.back
 #print axioms Proto.set_thread_spec
 #print axioms Proto.wait_spec
 #print axioms Proto.writer_spec

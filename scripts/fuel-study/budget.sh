@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run from the repository root after `lake build`:  scripts/fuel-study/budget.sh
 # Compiles the `Budget` prototypes of docs/fuel-clocks.md and prints the axioms they depend on.
-# No output after a name means the file compiles.  About four minutes.
+# No output after a name means the file compiles.  About fifteen seconds.
 # `scripts/fuel-study/proto.sh SizeBench` prints what one evaluation of a size costs.
 set -u
 bash scripts/fuel-study/proto.sh Budget BudgetFlag BudgetLoop BudgetObl BudgetMach BudgetTree GasFail
