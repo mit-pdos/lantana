@@ -126,12 +126,32 @@ theorem fund_wait_ind (k : OblId) {ℓ : Layer} (h : ℓ < w.fundLayer) (b : Mea
   imodintro
   iapply HP $$ HF
 
-/-- A wait for a fair event: the induction of the fairness witness takes `b * ▽` of the funds
-and gives `b` at each credit. -/
-theorem fund_fair (kw : FairWitId) (α : Fuel) (F : OblMap (Layer × Measure)) (b : Measure) :
-    Fair.fuels (GF := GF) kw α F ⊢ fund G w (b * ▽) ==∗
-      Fair.fuels kw α (F ∪ (FiniteMap.ofSet (w.fundLayer, b) G : OblMap (Layer × Measure))) :=
-  Fair.fuels_add_map kw α F G w.fundLayer b
+/-- A wait for a grant of the fairness witness `kw`: `Q` holds if it holds given `b` and the
+right to start again for each credit of `kw`. -/
+theorem fund_fair_ind (kw : FairWitId) (α : Fuel) (b : Measure) (Q : IProp GF) :
+    fund G w (b * ▽ + b) ⊢ Fair.fuels kw α ∅ -∗
+      □ ((Fair.cred kw 1 ==∗ Q) ==∗ fund G w b -∗ Q) -∗ |==> Q := by
+  have hadd := (fund_add (GF := GF) (G := G) (w := w) (b * ▽) b).1
+  unfold fund at hadd ⊢
+  iintro HF HP #IH
+  icases hadd $$ HF with ⟨HFw, HF⟩
+  imod Fair.fuels_add_map kw α ∅ G w.fundLayer b $$ HP HFw with HP
+  rw [OblMap.empty_union]
+  imod Fair.fuels_ind kw α _ iprop(([∗set] g ∈ G, Obl.fuel g w.fundLayer b) -∗ Q) $$ [HP]
+    with HP
+  · isplitl []
+    · imodintro
+      iintro H
+      iapply IH
+      iintro Hc
+      imod H $$ Hc with ⟨Fs, HP⟩
+      ihave Fs := (BigSepM.bigSepM_ofSet (fun g lm => Obl.fuel g lm.1 lm.2) G
+        (w.fundLayer, b)).1 $$ Fs
+      imodintro
+      iapply HP $$ Fs
+    · iexact HP
+  imodintro
+  iapply HP $$ HF
 
 /-! ## Units -/
 
@@ -195,6 +215,13 @@ theorem paid_wait_ind (k : OblId) {ℓ : Layer} (h : ℓ < w.fundLayer) (Q : IPr
     paid G w (.wait κ) ⊢ Wit.layer k ℓ -∗ □ ((Wit.cred k 1 ==∗ Q) ==∗ paid G w κ -∗ Q) -∗
       |==> Q :=
   fund_wait_ind k h κ.measure Q
+
+/-- A wait for a grant of the fairness witness `kw`: `Q` holds if it holds given one pass and
+the right to start again for each credit of `kw`. -/
+theorem paid_fair_ind (kw : FairWitId) (α : Fuel) (Q : IProp GF) {κ : Cost} :
+    paid G w (.wait κ) ⊢ Fair.fuels kw α ∅ -∗
+      □ ((Fair.cred kw 1 ==∗ Q) ==∗ paid G w κ -∗ Q) -∗ |==> Q :=
+  fund_fair_ind kw α κ.measure Q
 
 /-- A fork of a thread with the bill `K`: the unit pays the step and the first step of the new
 thread, which what it carries pays further. -/

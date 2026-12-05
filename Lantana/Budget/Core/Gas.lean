@@ -168,4 +168,10 @@ theorem gas_wait_ind (k : OblId) {ℓ : Layer} (h : ℓ < w.fundLayer) (Q : IPro
       □ ((Wit.cred k 1 ==∗ Q) ==∗ gas G w d ℵ -∗ Q) -∗ |==> Q :=
   paid_wait_ind k h Q
 
+/-- A wait for a grant of the fairness witness `kw`: each pass has the gas of the body. -/
+theorem gas_fair_ind (kw : FairWitId) (α : Fuel) (Q : IProp GF) {d : Depth} :
+    paid G w (.wait (.gas d)) ⊢ Fair.fuels kw α ∅ -∗
+      □ ((Fair.cred kw 1 ==∗ Q) ==∗ gas G w d ℵ -∗ Q) -∗ |==> Q :=
+  paid_fair_ind kw α Q
+
 end Lantana.Budget

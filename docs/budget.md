@@ -136,6 +136,7 @@ The rules that a proof uses most are these.
 | `fund_adopt (h : w.fundLayer < ℓ) k μ` | `Obl.fuel k ℓ 1 ⊢ \|==> fund {k} w μ` |
 | `unit_lower (h : w' < w) d d'` | `unit G w d ⊢ \|==> unit G w' d'` |
 | `paid_wait_ind k (h : ℓ < w.fundLayer) Q` | `paid G w (.wait κ) ⊢ Wit.layer k ℓ -∗ □ ((Wit.cred k 1 ==∗ Q) ==∗ paid G w κ -∗ Q) -∗ \|==> Q` |
+| `paid_fair_ind kw α Q` | `paid G w (.wait κ) ⊢ Fair.fuels kw α ∅ -∗ □ ((Fair.cred kw 1 ==∗ Q) ==∗ paid G w κ -∗ Q) -∗ \|==> Q` |
 
 `seed_unit` is why a client names no measure: an obligation created with `Obl.fuel k v.oblLayer 1`
 pays a unit of any depth at any level `w ≤ v`.
@@ -170,7 +171,8 @@ The gas gives a unit and stays the gas of a smaller size: `gas_take (h : μ' < �
 The tactics of §7 apply these and choose `μ'`.
 
 A wait gives a fresh gas on each pass: `gas_wait_ind k (h : ℓ < w.fundLayer) Q` turns
-`paid G w (.wait (.gas d))` into an induction whose step receives `gas G w d ℵ`. A loop on a
+`paid G w (.wait (.gas d))` into an induction whose step receives `gas G w d ℵ`. A wait for a
+grant of a fairness witness has the same form, `gas_fair_ind kw α Q`, at every wait level. A loop on a
 well-founded rank gives a fresh gas on each step down: `clock_tick κ hwf (h : r a' a)` turns
 `clock G w κ hwf a` into `clock G w κ hwf a' ∗ paid G w κ`, and `paid_gas` reads `paid G w (.gas d)`
 as `gas G w d ℵ`.
@@ -278,6 +280,10 @@ leaves, `Budget.gas_insert` when one joins. `FlagClient.writer_spec` shows the f
 the continuation. Its step receives a fresh gas and the hypothesis `IH`, which a credit of the
 awaited obligation turns into `Q` again.
 
+A wait for a fair event is the same with `Budget.gas_fair_ind`, which takes the fairness
+witness's `Fair.fuels kw α ∅` in place of the layer of an obligation. `Coin.Budgeted.waitZero_spec`
+is the model.
+
 ### A fork
 
 `gas_unit HU` takes a unit of the gas's depth for the fork. The child's resource `P` holds
@@ -348,4 +354,4 @@ language; `scripts/check-imports.sh` checks this as the layer `Budget.Core`.
 | `HeapLang/ProofMode.lean` | `tac_gas_step`, `gas_step`, `gas_pures`, `gas_fuel`, `gas_unit` |
 | `HeapLang/Examples/` | the ported examples |
 
-Ported so far: `Flag`, `FlagClient`, `FlagFork`, `Nondet`.
+Ported so far: `Flag`, `FlagClient`, `FlagFork`, `Nondet`, `Coin`.

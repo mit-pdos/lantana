@@ -109,18 +109,23 @@ structure GasHyps where
   ctx : Expr
   bound : Expr
 
+/-- The thread ids `i` and `j` are equal by definition: a rule may state the thread of a fair
+choice, which is a number only after its instance is unfolded. -/
+meta def eqThread (i j : Expr) : MetaM Bool :=
+  withNewMCtxDepth <| isDefEq i j
+
 /-- The token `threadExpr i C e` of the thread `i` with the expression `e`, the bill
 `thCarriers i G` and its gas `Budget.gas G w d μ`. -/
 meta def findGasHyps (tac : String) {u : Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀)
     (i e : Expr) : MetaM GasHyps := do
   let some (token, tyT) ← findSpatialHyp hyps fun ty => do
       let some #[i', _, e'] := lastArgs? ty ``threadExpr 3 | return false
-      eqReducible i' i <&&> eqReducible e' e
+      eqThread i' i <&&> eqReducible e' e
     | throwError "{tac}: no hypothesis threadExpr {i} _{indentExpr e}\n(the token of the thread)"
   let C := tyT.getAppArgs[tyT.getAppNumArgs - 2]!
   let some (bill, tyG) ← findSpatialHyp hyps fun ty => do
       let some #[i', _] := lastArgs? (← whnfR ty) ``Th.carriers 2 | return false
-      eqReducible i' i
+      eqThread i' i
     | throwError "{tac}: no hypothesis thCarriers {i} _ (the bill of the thread)"
   let G := (← whnfR tyG).getAppArgs.back!
   let some (gas, tyGas) ← findSpatialHyp hyps fun ty => do
