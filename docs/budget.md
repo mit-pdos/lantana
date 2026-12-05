@@ -56,9 +56,16 @@ carries below that obligation, so it waits only for obligations below the ones i
 
 A specification takes `L` as a parameter, as the originals take the layers of obligations. A
 client picks numerals. In `FlagClient` the writer's funds are at `0`, the flag and the writer's
-obligations at `1`, the reader's funds at `2` and the reader's obligation at `3`. The tactics
-`layer_lt` and `layer_le` (`Lantana/Budget/Core/Layer.lean`) prove a comparison of layers from a
-hypothesis, between numerals, or of a numeral with `ω`.
+obligations at `1`, the reader's funds at `2` and the reader's obligation at `3`. A client with
+more layers names them: `TaskQueueClient` has `taskLayer := 2`, `ℓq := 3` and
+`ℓf := ℓq.succ.succ.succ`.
+
+The tactics `layer_lt` and `layer_le` (`Lantana/Budget/Core/Layer.lean`) prove the comparisons of
+layers that the rules ask. Two layers that are written with numerals, `succ` and abbreviations
+are compared as numbers, and a numeral is below `ω`. Under a successor the tactics go down, as in
+`ℓ < ℓ.succ.succ`. They also go through the hypotheses on the larger layer, as in
+`taskLayer < L` from `h : ℓf < L`. A comparison of two numbers that does not hold is refused
+with the numbers: "layer_lt: the layer 6 is not below the layer 2".
 
 The parts of one bill may have funds at different layers (§7). A thread whose funds are at `L`
 and that takes an obligation at `ℓ < L` funds that obligation below `ℓ` and keeps the rest of
@@ -102,8 +109,8 @@ is of a depth below `d`. One theorem carries all the ordinal arithmetic of the f
 theorem Cost.measure_le_unit (κ : Cost) (h : κ.Below d) : κ.measure ≤ d.unit
 ```
 
-Proved: the unit of a depth pays every cost whose calls are of lower depths. No proof outside
-`Cost.lean` compares two measures by hand.
+Proved: the unit of a depth pays every cost whose calls are of lower depths. No port compares
+two measures.
 
 ## 5. Funds, units, paid costs and seeds
 
@@ -137,9 +144,7 @@ The rules that a proof uses most are these.
 | --- | --- |
 | `pay κ (h : κ.Below d)` | `unit G L d ⊢ \|==> paid G L κ` |
 | `unit_mono (hL : L' ≤ L) (hd : d' ≤ d)` | `unit G L d ⊢ \|==> unit G L' d'` |
-| `unit_lower (h : L' < L) d d'` | `unit G L d ⊢ \|==> unit G L' d'` |
 | `unit_subset d (h : B ⊆ A)` | `unit A L d ⊢ unit B L d` |
-| `unit_split (h₁ : d₁ < d) (h₂ : d₂ < d)` | `unit G L d ⊢ \|==> (unit G L d₁ ∗ unit G L d₂)` |
 | `unit_fuels d` | `unit G L d ⊢ \|==> Obl.fuels G 1` |
 | `unit_fork_step (h : K ⊆ G) d` | `unit G L d ⊢ \|==> (Obl.fuels G 1 ∗ Obl.fuels K 1)` |
 | `unit_fork (h : K ⊆ G) (hd : d' < d)` | `unit G L d ⊢ \|==> (Obl.fuels G 1 ∗ Obl.fuels K 1 ∗ unit K L d')` |
@@ -204,8 +209,8 @@ theorem gas_part (h : L' < ℓ) (k : OblId) :
 moves to. `gas_adopt h k d μ` makes the gas of one such obligation with no other gas at hand.
 
 The other rules change one gas: `gas_subset`, `gas_erase` and `gas_diff` drop obligations,
-`gas_insert (h : L < ℓ) k d μ` adds `k` to a gas whose layer is below `ℓ`, `gas_union` joins two
-gases of one layer, and `gas_layer_mono (h : L' ≤ L)` moves a gas to a lower layer.
+`gas_union` joins two gases of one layer, and `gas_layer_mono (h : L' ≤ L)` moves a gas to a
+lower layer.
 
 ## 7. HeapLang: the size of code and four tactics
 
@@ -274,6 +279,9 @@ Each function gets a depth constant, an `abbrev` next to the specifications.
 ```lean
 abbrev writerDepth : Depth := Depth.above [Flag.Budgeted.setDepth]
 ```
+
+Two specifications of one function share its depth constant: `FlagStable.Budgeted` states its
+specifications of `set`, `init` and `wait` with the depths of `Flag.Budgeted`.
 
 The specification takes the layer of the funds, `(L : Layer)`, as its first argument and asks
 `Budget.unit G L fooDepth` in place of the fuel. It drops every `∃ μ` and every measure
@@ -477,4 +485,18 @@ language; `scripts/check-imports.sh` checks this as the layer `Budget.Core`.
 | `HeapLang/ProofMode.lean` | `tac_gas_step`, `gas_step`, `gas_pures`, `gas_fuel`, `gas_unit` |
 | `HeapLang/Examples/` | the ported examples |
 
-Ported so far: `Flag`, `FlagClient`, `FlagFork`, `Nondet`, `Coin`, `CertDischarge`.
+All twenty examples that name a measure are ported, and
+`Lantana/Budget/HeapLang/Examples.lean` imports them. The libraries are `Flag`, `FlagStable`,
+`Handoff`, `ExtendedInt`, `Nondet`, `TicketLock`, `TicketLockMono`, `TicketLock2`, `Queue` and
+`TaskQueue`. The clients are `FlagClient`, `FlagFork`, `Coin`, `CertDischarge`,
+`FlagStableClient`, `HandoffClient`, `HandoffFlagStableClient`, `TicketLock2Client`,
+`TaskQueueClient` and `TaskQueueFlagStableClient`; each proves the adequacy theorems of its
+original again.
+
+Proved: no port has a `sorry` or an axiom, and no specification of a port names a measure.
+`LantanaTest/Budget.lean` checks the axioms of the end-to-end theorem of each client, and of a
+main specification of `Nondet`, `ExtendedInt`, `TicketLock` and `TicketLockMono`.
+
+A measure is written in two places inside the ports. `TicketLock2` creates one obligation with
+the measure of a unit (§8). `TicketLock` and `TicketLockMono` keep the measure component of the
+ghost state of a ticket (`docs/budget-questions.md`, question 14).

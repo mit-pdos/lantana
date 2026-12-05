@@ -51,6 +51,12 @@ and one concept is gone. The cost is that a client picks numerals with gaps (`Fl
 at `0` and `2`, obligations at `1` and `3`), and that a recursion through a fork uses two layers
 for each pass (`Nondet`).
 
+`TaskQueueClient` shows the cost at its largest. The queue's lock is at `1`, the funds of a task
+at `2`, the queue at `3`, the flag at `6` and the funds of `main` at `7`. The flag is three
+layers above the queue for this reason: `enqueue` asks a seed of the obligations that move with
+the element two layers above the queue (`Queue.Budgeted.enqueue_spec`), and the flag's own seed,
+one layer higher, pays one such seed for each task.
+
 ### 5. Is a bill paid in parts the right answer to an obligation below the funds?
 
 A thread with funds at `L` may carry, for a while, an obligation at a layer `ℓ < L`: one that it
@@ -109,15 +115,17 @@ alternative is a cost constructor of its own for moves, which would have the sam
 
 ## Questions about names and places
 
-### 8. Are the names `Budget`, `Budget.unit`, `Budget.seed`, `Budget.gas_part` and `Depth.inner` acceptable?
+### 8. Are the names `Budget`, `Budget.unit`, `Budget.paid`, `Budget.seed`, `Budget.gas_part`, `Budget.new_paid` and `Depth.inner` acceptable?
 
-`Budget.unit G L d` is what a specification asks; `Budget.seed G ℓ` is what new obligations
-carry; `Budget.gas_part` gives a new obligation its own gas; `Depth.inner ds` is the depth of the
-gas of a function that calls `ds`. They are working names.
+`Budget.unit G L d` is what a specification asks; `Budget.paid G L κ` is a cost that the proof
+has paid for; `Budget.seed G ℓ` is what new obligations carry; `Budget.gas_part` gives a new
+obligation its own gas; `Budget.new_paid` creates an obligation with a cost paid at its own
+layer; `Depth.inner ds` is the depth of the gas of a function that calls `ds`. They are working
+names.
 
 ### 9. Does the order on measures move to `Lantana/Algebra/Measure.lean`?
 
-`Lantana/Budget/Core/Measure.lean` adds `<` and `≤` on `Measure` and about twenty lemmas. They do
+`Lantana/Budget/Core/Measure.lean` adds `<` and `≤` on `Measure` and thirteen lemmas. They do
 not mention budgets. Judgment: move them to the algebra layer when the branch is merged.
 
 ### 10. Is the child namespace `Budgeted` the right home for a ported example?
@@ -127,9 +135,10 @@ The port of `Lantana.HeapLang.Examples.Foo` declares its theorems in
 two public theorems with one statement; the end-to-end theorems of a port restate the originals,
 so the lint gets one documented exception for the component `Budgeted`.
 
-### 11. Do the original examples retire once every port is in?
+### 11. Do the original examples retire now that every port is in?
 
-The ports import the originals for the programs, the invariants and the guarantees. If the
+All twenty ports are in. They import the originals for the programs, the invariants and the
+guarantees. If the
 originals retire, those declarations move into the ports and the directory
 `Lantana/Budget/HeapLang/Examples/` replaces `Lantana/HeapLang/Examples/`. Until the owner
 decides, both stand.
@@ -151,11 +160,26 @@ not ported.
 ### 14. May a ghost-state type keep a measure component that is always `1`?
 
 `TicketLock.TicketInfo` is `Option (OblId × Layer × Measure)`, and `World` depends on it. The
-port keeps the type and stores the measure `1`. Removing the component changes the original
-files, which waits for the answer to question 11.
+port keeps the type and stores the measure `1`; `nextOwner` quantifies the component, and no
+fuel refers to it. Removing the component changes the original files, which waits for the answer
+to question 11.
 
 ### 15. Is the ToyMach part moved into the library now?
 
 The machine rules of the study are in `scripts/fuel-study/proto/BudgetMach.lean`. They would go
 to `Lantana/Budget/ToyMach/`, where `scripts/check-imports.sh` already expects them. The present
 work is on the core and on HeapLang, as asked; the ToyMach part follows if the owner wants it.
+
+### 16. Does a rule that no port uses stay when it completes a family?
+
+The core has the rules on the set of a bill and on its layer for each of `fund`, `unit`, `paid`,
+`seed` and `gas`. No port uses seven of them: `paid_union`, `paid_insert`, `paid_layer_mono`,
+`seed_union`, `gas_erase`, `gas_diff` and `gas_layer_mono`. The entry `enter_loop` and its rule
+`unit_clock` are unused as well: the two ports with a clock, `TicketLock` and `TicketLockMono`,
+start it with `Budget.paid_loop` from a cost that they declared.
+
+Rules of earlier ways to pay a bill, which no port uses, are removed: `unit_split`, `unit_lower`,
+`fund_lower`, `gas_insert` and `gas_insert_unit`.
+
+Judgment: the families stay whole, since a reader expects `paid_union` next to `unit_union`. The
+other choice is to keep only what a port uses.
