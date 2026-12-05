@@ -65,7 +65,9 @@ layers that the rules ask. Two layers that are written with numerals, `succ` and
 are compared as numbers, and a numeral is below `ω`. Under a successor the tactics go down, as in
 `ℓ < ℓ.succ.succ`. They also go through the hypotheses on the larger layer, as in
 `taskLayer < L` from `h : ℓf < L`. A comparison of two numbers that does not hold is refused
-with the numbers: "layer_lt: the layer 6 is not below the layer 2".
+with the numbers: "layer_lt: the layer 6 is not below the layer 2". `layer_lt` also refuses a
+layer that is not known yet, so a rule that is applied before its layer is fixed takes the layer
+as an argument, as in `spin_wait_flagStored (L := 1) (by layer_lt)`.
 
 The parts of one bill may have funds at different layers (§7). A thread whose funds are at `L`
 and that takes an obligation at `ℓ < L` funds that obligation below `ℓ` and keeps the rest of
@@ -184,8 +186,12 @@ its body with one of the entry rules.
 | --- | --- |
 | `enter` | `unit G L (Depth.above ds) ⊢ \|==> gas G L (Depth.inner ds) ℵ` |
 | `enter_wait` | `unit G L (Depth.above ds) ⊢ \|==> paid G L (.wait (.gas (Depth.inner ds)))` |
+| `enter_wait_gas` | `unit G L (Depth.above ds) ⊢ \|==> (gas G L (Depth.inner ds) ℵ ∗ paid G L (.wait (.gas (Depth.inner ds))))` |
 | `enter_loop hwf a` | `unit G L (Depth.above ds) ⊢ \|==> (clock G L (.gas (Depth.inner ds)) hwf a ∗ gas G L (Depth.inner ds) ℵ)` |
 | `enter_keep (h : d < Depth.above ds)` | `unit G L (Depth.above ds) ⊢ \|==> (unit G L d ∗ gas G L (Depth.inner ds) ℵ)` |
+
+`enter_wait_gas` is the entry of a function that runs code and then waits: the gas pays the code
+in front of the wait, and each pass of the wait has a gas of its own.
 
 The gas gives a unit and stays the gas of a smaller size: `gas_take (h : μ' < μ)`, with the forms
 `gas_step` (one step, as `Obl.fuels G 1`), `gas_call` (a unit at a lower depth or layer) and

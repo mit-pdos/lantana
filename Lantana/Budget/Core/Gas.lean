@@ -10,8 +10,9 @@ public import Lantana.Budget.Core.Fund
 
 `Budget.gas G L d μ` holds a unit of the depth `d` for each step of code of a size below `μ`; a
 step or a call takes one unit when the code that is left is smaller.  `Budget.clock` pays one
-pass of a loop for each step down a well-founded rank.  `Budget.enter`, `Budget.enter_wait` and
-`Budget.enter_loop` start a function that calls functions of the depths of a list.
+pass of a loop for each step down a well-founded rank.  `Budget.enter`, `Budget.enter_wait`,
+`Budget.enter_wait_gas` and `Budget.enter_loop` start a function that calls functions of the
+depths of a list.
 See `docs/budget.md`, §6. -/
 
 @[expose] public noncomputable section

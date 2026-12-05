@@ -214,7 +214,8 @@ info: 'Lantana.Budget.gas_pay' depends on axioms: [propext, Classical.choice, Qu
 #print axioms Lantana.Budget.gas_pay
 
 /--
-info: 'Lantana.Budget.enter_wait_gas' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.Budget.enter_wait_gas' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms Lantana.Budget.enter_wait_gas
