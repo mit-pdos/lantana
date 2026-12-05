@@ -128,6 +128,9 @@ The proof mode does not unfold `unit`, `paid` or `gas` to `fund`. A conversion i
 A new obligation is created with `Obl.new … ℓ 1` when a seed is all it carries, and with
 `Budget.new_paid … ℓ κ` when the code that creates it also pays a cost at its layer (§8).
 
+The proof mode does not unfold `seed` either. A rule on a big separating conjunction, such as
+`BigSepS.bigSepS_impl` or `Obl.move_obl_set`, takes the seed after `iunfold Budget.seed at H`.
+
 The rules that a proof uses most are these.
 
 | Rule | Statement |
@@ -326,6 +329,10 @@ theorem new_paid (E : CoPset) (p : Parent) (K B : OblIds) (ℓ : Layer) (κ : Co
 The new obligation carries the cost `κ`, paid at `ℓ`, for the code that creates it, and a seed
 for the one who gets it. `Budget.new_gas` is the form for the cost `.gas d`: it gives
 `gas {k} ℓ d ℵ`, the gas of the new obligation for the rest of the body.
+
+An obligation that is created inside an update whose result is stated, such as the opening of an
+invariant, leaves the update as `Budget.paid {k} ℓ (.gas d)`, so that the statement names no
+size; `Budget.paid_gas` reads it as the gas afterwards.
 
 `TicketLock.Budgeted.acquire_spec` is the model: the container of the waiting thread is created
 at the lock's layer with the cost of two passes, one gas for the pass at hand and one paid pass
