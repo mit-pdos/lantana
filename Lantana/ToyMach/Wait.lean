@@ -258,7 +258,7 @@ theorem spin_wait_alloc (N : Namespace) :
     inv N (storesHalf γs [0, 1]) ⊢@{IProp GF} resvAlways g γs -∗
       wpHartAt γs g .secondary i c ∅ (code .spin) := by
   iintro #Hst #Hres
-  iapply wpHartAt_wit_alloc (i := i) (f := .visible i 1) rfl
+  iapply wpHartAt_wit_alloc (i := i) (f := .visible i 1) ⟨rfl, nofun⟩
   iintro %kw #Hw
   icases Fair.fuels_init kw _ _ $$ Hw with ⟨%α, Hfu⟩
   iapply spin_wait N α ∅ rfl $$ Hst Hres Hw Hfu

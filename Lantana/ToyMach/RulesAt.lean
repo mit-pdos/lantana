@@ -57,15 +57,16 @@ variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat
 
 /-! ## Witnesses and updates -/
 
-/-- A fairness witness of an assumption `f` that thread `i` owns, allocated at its count. -/
-theorem wpHartAt_wit_alloc {m : Prog} {f : Idx} (hf : f.owner = i) :
+/-- A fairness witness of an assumption `f` whose count the hart's weakest precondition holds,
+allocated at its count. -/
+theorem wpHartAt_wit_alloc {m : Prog} {f : Idx} (hf : thOwns i f) :
     (∀ k, Fair.wit k f (c f) -∗ wpHartAt γs g h i c B m) ⊢@{IProp GF}
       wpHartAt γs g h i c B m := by
   iintro H
   iunfold wpHartAt
   iintro #Hera Hc Hb
   iapply mupd_lwp
-  imod Fair.wit_alloc_of_countsOn ⊤ (S := fun f : Idx => f.owner = i) hf $$ Hc
+  imod Fair.wit_alloc_of_countsOn ⊤ (S := thOwns i) hf $$ Hc
     with ⟨%k, Hc, #Hw⟩
   imodintro
   ihave Hwp := H $$ %k Hw
@@ -173,10 +174,13 @@ theorem wpHartAt_lift {m : Prog} (hl : ∀ k, m ≠ .load k) (hs : ∀ v k, m �
   · icases Hpay with (%hb | Hf)
     · ileft
       ipureintro
-      exact hb _ _ _ hst
+      exact .inl (hb _ _ _ hst)
     · iright
       iexact Hf
   iexists ∅, ∅
+  isplitr
+  · ipureintro
+    exact fun _ => rfl
   isplitr
   · iapply Wit.layers_empty
   isplitr
@@ -333,8 +337,11 @@ theorem wpHartAt_load_wit_acc {k : Nat → Prog} {t e : Nat} {l₀ : List Nat} {
   isplitr
   · ileft
     ipureintro
-    exact .load k v
+    exact .inl (.load k v)
   iexists ∅, {kw}
+  isplitr
+  · ipureintro
+    exact fun hm => absurd hm (Prog.Below.load k v).ne
   isplitr
   · iapply Wit.layers_empty
   isplitr
@@ -360,7 +367,7 @@ theorem wpHartAt_load_wit_acc {k : Nat → Prog} {t e : Nat} {l₀ : List Nat} {
     have hO := Fair.outcomes_singleton (GF := GF) mv kw (.visible i t) e
     rw [hmoves.visible_eq_drop t hn hlt] at hO
     ihave HO := hO $$ Hw HO
-    icases Fair.countsOn_outcome_drop (S := fun f : Idx => f.owner = i) (f := .visible i t) rfl
+    icases Fair.countsOn_outcome_drop (S := thOwns i) (f := .visible i t) ⟨rfl, nofun⟩
       ((loadCounts_visible_of_lt hlt).trans he) kw $$ [Hc HO] with ⟨Hc, Hcr'⟩
     · iframe Hc HO
     inext
@@ -399,9 +406,12 @@ theorem wpHartAt_load_obl_acc {k : Nat → Prog} {R : OblIds} :
   isplitr
   · ileft
     ipureintro
-    exact .load k v
+    exact .inl (.load k v)
   iexists R, ∅
   iframe HR
+  isplitr
+  · ipureintro
+    exact fun _ => rfl
   isplitr
   · iapply Fair.witnesses_empty
   iintro %mv %hmv HW - Hc
@@ -417,22 +427,15 @@ theorem wpHartAt_load_obl_acc {k : Nat → Prog} {R : OblIds} :
   iunfold eraMirror
   iframe Hs Hr Hq Hc Hwp
 
-/-- **A store with a fairness witness** of `progress i`, allocated at its count `e`, with a large
-unit of each obligation of the bill `B` as its payment and the stores supplied under an update
-that may open invariants: the store appends `v` and the hart moves on, with one more grant of
-`progress i`, paid by the ledger, and the payment comes back; or, while the other hart holds the
-reservation, it is blocked, stays at the store, spends the payment, and the witness gets a
-credit. -/
-theorem wpHartAt_store_wit_acc {v : Nat} {k : Prog} {e : Nat} {kw : FairWitId}
-    (he : c (.progress i) = e) :
-    Fair.wit kw (.progress i) e ⊢@{IProp GF} Obl.fuels B hartLarge -∗
-      (|={⊤,∅}=> ▷ ∃ l, storesHalf γs l ∗
-        ((£ 1 -∗ storesHalf γs (l ++ [v]) -∗ Obl.fuels B hartLarge ={∅,⊤}=∗
-            wpHartAt γs g h i (addGrant (.progress i) c) B k) ∧
-          (£ 1 -∗ Fair.cred kw 1 -∗ storesHalf γs l ={∅,⊤}=∗
-            wpHartAt γs g h i c B (.store v k)))) -∗
+/-- **A store**, at exact counts and the bill `B`, with the stores supplied under an update that
+may open invariants: the store appends `v` and the hart moves on; or, while the other hart holds
+the reservation, it is blocked and stays at the store.  The ledger pays either step. -/
+theorem wpHartAt_store_acc {v : Nat} {k : Prog} :
+    (|={⊤,∅}=> ▷ ∃ l, storesHalf γs l ∗
+      ((£ 1 -∗ storesHalf γs (l ++ [v]) ={∅,⊤}=∗ wpHartAt γs g h i c B k) ∧
+        (£ 1 -∗ storesHalf γs l ={∅,⊤}=∗ wpHartAt γs g h i c B (.store v k)))) ⊢@{IProp GF}
       wpHartAt γs g h i c B (.store v k) := by
-  iintro #Hw Hf H
+  iintro H
   iapply wpHartAt_lift_gen
   iintro %tp %σ %hi %hl Hμ
   iunfold eraMirror at Hμ
@@ -442,59 +445,46 @@ theorem wpHartAt_store_wit_acc {v : Nat} {k : Prog} {e : Nat} {kw : FairWitId}
   iintro %m' %μ' %hst
   have hps : primStep (Expr.hart g h (.store v k), σ) [] (Expr.hart g h m', { σ with m := μ' }, [])
     := (primStep_hart_iff_of_live hl).2 ⟨rfl, rfl, m', μ', hst, rfl, rfl⟩
-  have hmoves (mv) (hmv : mv = Fairness.Assumptions.move (Idx := Idx) (tp, σ)
-      (tp.set i (Expr.hart g h m'), { σ with m := μ' })) : StoreMoves i (σ.m.Blocked h) mv := by
-    subst hmv
-    simpa using storeMoves_move hi hl hps
-  rcases HartStep.store_iff.1 hst with ⟨hb, rfl, rfl⟩ | ⟨hb, rfl, rfl⟩
-  · imodintro
-    isplitr
-    · ileft
-      ipureintro
-      exact .store _ _
-    iexists ∅, {kw}
-    isplitr
-    · iapply Wit.layers_empty
-    isplitr
-    · iapply Fair.witnesses_singleton $$ Hw
-    iintro %mv %hmv - - Hc
-    rw [(hmoves mv hmv).counts_eq_of_not hb c]
-    inext
-    iintro Hcr
-    icases H with ⟨%l, Hl, K⟩
-    icases K with ⟨K, -⟩
+  have hc (mv) (hmv : mv = Fairness.Assumptions.move (Idx := Idx) (tp, σ)
+      (tp.set i (Expr.hart g h m'), { σ with m := μ' })) (f : Idx) (hf : thOwns i f) :
+      c f = c f + (mv f).grants := by
+    have hm : StoreMoves i (σ.m.Blocked h) mv := by
+      subst hmv
+      simpa using storeMoves_move hi hl hps
+    rw [Fairness.FairnessAssumption.CounterMove.grants_of_ne_reset
+      fun h' => hf.2 (hm.grantsOnly f h'), Nat.add_zero]
+  imodintro
+  isplitr
+  · ileft
+    ipureintro
+    exact .inr ⟨v, k, rfl⟩
+  iexists ∅, ∅
+  isplitr
+  · ipureintro
+    exact fun _ => rfl
+  isplitr
+  · iapply Wit.layers_empty
+  isplitr
+  · iapply Fair.witnesses_empty
+  iintro %mv %hmv - - Hc
+  inext
+  iintro Hcr
+  icases H with ⟨%l, Hl, K⟩
+  rcases HartStep.store_iff.1 hst with ⟨-, rfl, rfl⟩ | ⟨-, rfl, rfl⟩
+  · icases K with ⟨K, -⟩
     imod storesHalf_update _ _ _ [v] $$ Hl Hs with ⟨%hl', Hl, Hs⟩
     subst hl'
-    imod K $$ Hcr Hl Hf with Hwp
+    imod K $$ Hcr Hl with Hwp
     imodintro
     iunfold eraMirror
-    iframe Hs Hr Hq Hc Hwp
-  · imodintro
-    isplitl [Hf]
-    · iright
-      iexact Hf
-    iexists ∅, {kw}
-    isplitr
-    · iapply Wit.layers_empty
-    isplitr
-    · iapply Fair.witnesses_singleton $$ Hw
-    iintro %mv %hmv - HO Hc
-    have hm := hmoves mv hmv
-    rw [hm.counts_eq_of hb c]
-    have hO := Fair.outcomes_singleton (GF := GF) mv kw (.progress i) e
-    rw [hm.progress_eq_drop hb] at hO
-    ihave HO := hO $$ Hw HO
-    icases Fair.countsOn_outcome_drop (S := fun f : Idx => f.owner = i) (f := .progress i) rfl he
-      kw $$ [Hc HO] with ⟨Hc, Hcr'⟩
-    · iframe Hc HO
-    inext
-    iintro Hcr
-    icases H with ⟨%l, Hl, K⟩
-    icases K with ⟨-, K⟩
-    imod K $$ Hcr Hcr' Hl with Hwp
+    iframe Hs Hr Hq Hc
+    iapply wpHartAt_congr (hc mv hmv) $$ Hwp
+  · icases K with ⟨-, K⟩
+    imod K $$ Hcr Hl with Hwp
     imodintro
     iunfold eraMirror
-    iframe Hs Hr Hq Hc Hwp
+    iframe Hs Hr Hq Hc
+    iapply wpHartAt_congr (hc mv hmv) $$ Hwp
 
 /-- **The device's loop head with a fairness witness** of `arm i`, allocated at its count `e`,
 with a large unit of each obligation of the bill `B` as its payment and an update around the step
@@ -803,7 +793,7 @@ theorem wpDevAt_pop_acc_mupd :
     inext
     iintro -
     imod Hl $$ %(Expr.dev g .pop) %∅ [HG] with ⟨Hl, Hb⟩
-    · iapply ledgerEntry_empty i (.dev g .pop) nofun $$ HG
+    · iapply ledgerEntry_dev_empty i g .pop $$ HG
     have hH : haltedMirror (GF := GF) tp ⊢ haltedMirror (tp.set i (Expr.dev g .pop)) := by
       simpa using haltedMirror_step (GF := GF) hi hstep'
     have hok := hS.step hi hstep'
