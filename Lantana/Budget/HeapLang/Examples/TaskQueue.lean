@@ -187,12 +187,13 @@ theorem runTask_spec (L : Layer) (h : Queue.Budgeted.lockLayer < L) (lc : Fuel)
     unfold Handoff.Budgeted.isTask
     icases Htask with ⟨%Lt, %P, %hlt, HP, #Task⟩
     have hLt : Lt ≤ ℓ := Ordinals.Ordinal.le_of_lt hlt
+    have hd : d ≤ d := by depth_le
     icases (Budget.paid_seq _ _).1 $$ Pg with ⟨HGg, Pg⟩
     ihave HGg := (Budget.paid_gas _).1 $$ HGg
     icases (Budget.paid_seq _ _).1 $$ Pg with ⟨Ug, -⟩
     ihave Ug := (Budget.paid_call _).1 $$ Ug
-    imod Budget.unit_mono hLt (Measure.le_refl d) $$ Ug with Ug
-    imod Budget.unit_mono hLt (Measure.le_refl d) $$ Ht with Ht
+    imod Budget.unit_mono hLt hd $$ Ug with Ug
+    imod Budget.unit_mono hLt hd $$ Ht with Ht
     ihave Ht := Budget.unit_insert g G d $$ Ug Ht
     have hgg : g ∈ G.insert g := Std.ExtTreeSet.mem_insert_self
     unfold Handoff.Budgeted.taskAt
@@ -236,7 +237,7 @@ theorem runTask_spec (L : Layer) (h : Queue.Budgeted.lockLayer < L) (lc : Fuel)
       ihave HGng := (Budget.paid_gas _).1 $$ HGng
       icases (Budget.paid_seq _ _).1 $$ Png with ⟨Ung, Png⟩
       ihave Ung := (Budget.paid_call _).1 $$ Ung
-      imod Budget.unit_mono hLt (Measure.le_refl d) $$ Ung with Ung
+      imod Budget.unit_mono hLt hd $$ Ung with Ung
       ihave Ht := Budget.unit_insert ng (G.insert g) d $$ Ung Ht
       gas_step
       gas_step
