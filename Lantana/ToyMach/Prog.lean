@@ -12,7 +12,9 @@ public import Lantana.ToyMach.Lang
 well-founded (`Prog.wellFounded_below`) and irreflexive (`Prog.Below.irrefl`); `halt` and
 `jump l` have nothing below them.  A hart's step lands below exactly when it changes the program
 and is not a jump (`Prog.below_iff_of_hartStep`): a blocked store, a halt and a jump do not land
-below (`Prog.below_or_of_hartStep`).
+below (`Prog.below_or_of_hartStep`).  On the device's programs, `DevProg.Below` puts the pop arm
+below the loop head, and a step of the device lands below or at the loop head
+(`DevProg.below_or_of_devStep`).
 -/
 
 @[expose] public section
@@ -84,5 +86,35 @@ theorem below_iff_of_hartStep {h : HartId} {m m' : Prog} {μ μ' : MState}
   · exact absurd hl (hj l)
 
 end Prog
+
+/-- `d'` is below the device program `d`: the pop arm is below the loop head. -/
+inductive DevProg.Below : DevProg → DevProg → Prop where
+  | pop : Below .pop .top
+
+namespace DevProg
+
+/-- Every device program is accessible from below. -/
+theorem acc_below (d : DevProg) : Acc Below d := by
+  have hp : Acc Below .pop := ⟨_, fun _ h => nomatch h⟩
+  cases d with
+  | top => exact ⟨_, fun _ h => by cases h; exact hp⟩
+  | pop => exact hp
+
+/-- The order on device programs is well-founded. -/
+theorem wellFounded_below : WellFounded Below := ⟨acc_below⟩
+
+/-- No device program is below itself. -/
+theorem Below.irrefl {d : DevProg} : ¬ Below d d := nofun
+
+/-- A device's step takes its pop arm, which is below, or lands at the loop head. -/
+theorem below_or_of_devStep {d d' : DevProg} {μ μ' : MState} {es : List Event}
+    (hs : DevStep d μ es d' μ') : Below d' d ∨ d' = .top := by
+  cases hs with
+  | idle => exact .inr rfl
+  | choose => exact .inl .pop
+  | pop => exact .inr rfl
+  | popEmpty => exact .inr rfl
+
+end DevProg
 
 end Lantana.ToyMach

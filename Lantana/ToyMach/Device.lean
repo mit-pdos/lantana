@@ -19,17 +19,18 @@ bytes the era has emitted; the registry's link holds the other quarter, the stat
 the other half.  Its pop arm is lifted with a model update after the step
 (`wpDevAt_pop_acc_mupd`), in which the registry's operations run.
 
-The loop (`dev_loop`).  Each round splits the promise's reserve (`deviceReserve`): one unit pays
-the first attempt of the loop head, one the pop, and the rest fills the package of a fairness
-witness of `arm i`, from which the credit of a refused attempt buys back the unit of the next one
-(`dev_top_wit`, by induction on the witness's budget).  At the pop arm, with the invariant on what
-was sent, the registry and the global formula open around the step, the two quarters of the bytes
-emitted make the half the step updates.  After the step the device discharges `devPops m`, with a
-snapshot of the bytes emitted if the step emitted one and with half of the queue at the empty
-queue, borrowed from the invariant, if it did not; it makes `devPops m'` for the new count, closes
-the registry with the link at the new count and the invariant, and starts the next round.  If the
-registry is dead, the era is over and the step is not live.  The device's specification from the
-fork (`dev_spec_era`) starts the loop with a snapshot of no byte.
+The loop (`dev_loop`).  Each round splits the promise's reserve (`deviceReserve`): a large unit
+pays the first attempt of the loop head, comes back when the device takes its pop arm, which the
+ledger pays, and pays the pop; the rest fills the package of a fairness witness of `arm i`, from
+which the credit of a refused attempt buys back the large unit of the next one (`dev_top_wit`, by
+induction on the witness's budget).  At the pop arm, with the invariant on what was sent, the
+registry and the global formula open around the step, the two quarters of the bytes emitted make
+the half the step updates.  After the step the device discharges `devPops m`, with a snapshot of
+the bytes emitted if the step emitted one and with half of the queue at the empty queue, borrowed
+from the invariant, if it did not; it makes `devPops m'` for the new count, closes the registry
+with the link at the new count and the invariant, and starts the next round.  If the registry is
+dead, the era is over and the step is not live.  The device's specification from the fork
+(`dev_spec_era`) starts the loop with a snapshot of no byte.
 
 The lemmas that open the registry are at the registry's interpretation of the temporal layer,
 `regTemporalInterp`, as the registry's operations are.
@@ -68,27 +69,25 @@ variable {γs : EraNames} {g : Nat} {i : ThreadId} {c : Idx → Nat} {B : OblIds
 
 /-! ## The loop -/
 
-/-- The reserve of the device's promise for one round: the payment of the first attempt of the
-loop head and of the pop, a unit each, and the fuel of the witness's package, a unit for each
-credit. -/
-def deviceReserve : Measure := 1 + 1 + 1 * ▽
+/-- The reserve of the device's promise for one round: a large unit, which pays the first
+attempt of the loop head and then the pop, and the fuel of the witness's package, a large unit
+for each credit. -/
+def deviceReserve : Measure := ℵ + ℵ * ▽
 
 omit [TemporalGS Expr State Event GF] [ToyGS GF] [TemporalInterp Expr State Event GF] in
-/-- The reserve of the device's promise is a unit, a unit and the fuel of a package. -/
+/-- The reserve of the device's promise is a large unit and the fuel of a package. -/
 theorem fuel_deviceReserve (k : OblId) (ℓ : Layer) :
-    Obl.fuel (GF := GF) k ℓ deviceReserve ⊢
-      Obl.fuel k ℓ 1 ∗ Obl.fuel k ℓ 1 ∗ Obl.fuel k ℓ (1 * ▽) :=
-  (Obl.fuel_add k ℓ (1 + 1) (1 * ▽)).1.trans
-    ((sep_mono_left (Obl.fuel_add k ℓ 1 1).1).trans sep_assoc.1)
+    Obl.fuel (GF := GF) k ℓ deviceReserve ⊢ Obl.fuel k ℓ ℵ ∗ Obl.fuel k ℓ (ℵ * ▽) :=
+  (Obl.fuel_add k ℓ ℵ (ℵ * ▽)).1
 
 /-- The device that owes `k`, at its loop head with a fairness witness `kw` of `arm i` at its
-count `e` whose package carries a unit of `k`, and a unit of `k` that pays the attempt: it reaches
-its pop arm; a refused attempt's credit buys the unit back from the package, by induction on the
-budget `α`. -/
+count `e` whose package carries a large unit of `k`, and a large unit of `k` that pays the
+attempt: it reaches its pop arm with the large unit back; a refused attempt's credit buys the
+large unit back from the package, by induction on the budget `α`. -/
 theorem dev_top_wit {kw : FairWitId} {e : Nat} {k : OblId} (α : Fuel) :
     ∀ c : Idx → Nat, c (.arm i) = e →
-      (∀ c', wpDevAt γs g i c' {k} .pop) ⊢@{IProp GF} Fair.wit kw (.arm i) e -∗
-        Fair.fuels kw α ((∅ : OblMap (Layer × Measure)).insert k (0, 1)) -∗ Obl.fuels {k} 1 -∗
+      (∀ c', Obl.fuels {k} ℵ -∗ wpDevAt γs g i c' {k} .pop) ⊢@{IProp GF} Fair.wit kw (.arm i) e -∗
+        Fair.fuels kw α ((∅ : OblMap (Layer × Measure)).insert k (0, ℵ)) -∗ Obl.fuels {k} ℵ -∗
         wpDevAt γs g i c {k} .top := by
   induction α using WellFounded.induction Ordinals.Ordinal.lt_wf with
   | h α IH =>
@@ -99,14 +98,14 @@ theorem dev_top_wit {kw : FairWitId} {e : Nat} {k : OblId} (α : Fuel) :
     iintro Hclose
     inext
     isplit
-    · iintro -
+    · iintro - Hf
       imod Hclose
       imodintro
-      iapply Hd
+      iapply Hd $$ Hf
     · iintro - Hcr
       imod Hclose
       imod Fair.fuels_decr kw α _ $$ Hfu Hcr with ⟨%α₀, %hlt, Hfu, HP⟩
-      ihave Hf := fuels_singleton_of_package k 0 1 rfl $$ HP
+      ihave Hf := fuels_singleton_of_package k 0 ℵ rfl $$ HP
       imodintro
       iapply IH α₀ hlt c he $$ Hd Hw Hfu Hf
 
@@ -137,19 +136,18 @@ theorem dev_loop (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Na
   iunfold eraPromise at Hp
   rw [eraSpec_layer_devPops]
   icases Hp with ⟨Hk, Hown, Hkk, ⟨%P, %Q, #HP⟩, -, Hf⟩
-  icases fuel_deviceReserve k 0 $$ Hf with ⟨Hf₁, Hf₂, Hpk⟩
+  icases fuel_deviceReserve k 0 $$ Hf with ⟨Hf₁, Hpk⟩
   iapply wpDevAt_wit_alloc (i := i) (f := .arm i) rfl
   iintro %kw #Hw
   icases Fair.fuels_init kw _ _ $$ Hw with ⟨%α, Hfu⟩
   iapply wpDevAt_fupd
-  imod Fair.fuels_add kw α ∅ k 0 1 $$ Hfu Hpk with Hfu
+  imod Fair.fuels_add kw α ∅ k 0 ℵ $$ Hfu Hpk with Hfu
   imodintro
-  iapply dev_top_wit α c rfl $$ [Hk Hown Hkk Hf₂] Hw Hfu [Hf₁]
+  iapply dev_top_wit α c rfl $$ [Hk Hown Hkk] Hw Hfu [Hf₁]
   rotate_left
   · iapply Obl.fuels_singleton $$ Hf₁
-  iintro %c'
-  iapply wpDevAt_pop_acc_mupd $$ [Hf₂]
-  · iapply Obl.fuels_singleton $$ Hf₂
+  iintro %c' Hf₂
+  iapply wpDevAt_pop_acc_mupd $$ Hf₂
   iinv Hs with HS Hclose₁
   imod CrashRegistry.registry_acc ((eraSpec g).regN_subset hN) $$ Hr with ⟨H, Hclose⟩
   icases H with (⟨%tags, Ho, HL⟩ | #HD)

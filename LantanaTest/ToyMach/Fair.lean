@@ -96,7 +96,7 @@ example {kw : FairWitId} {e : Nat} (α : Fuel) :
     iintro Hclose
     inext
     isplit
-    · iintro -
+    · iintro - -
       imod Hclose
       imodintro
       iapply wpDevAt_of_wpDev $$ Hd

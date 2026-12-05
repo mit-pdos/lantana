@@ -391,7 +391,7 @@ what `j` runs:
 | thread | entry |
 |---|---|
 | a hart at the program `m` | `thCarriers j B` and `Obl.fuels B ⟪Prog.wellFounded_below, m⟫`: fuel at the rank of `m` in the order `Prog.Below`, where `m'` is below `m` when it is what is left of `m` after one instruction that moves on |
-| the device | `thCarriers j B` |
+| the device at the program `d` | `thCarriers j B` and `Obl.fuels B ⟪DevProg.wellFounded_below, d⟫`: fuel at the rank of `d` in the order `DevProg.Below`, where the pop arm is below the loop head |
 | the power thread | `thCarriers j ∅` and both halves of its record: it owes nothing, and nobody else can hold a record of its bill |
 
 **Who pays a step.**
@@ -400,7 +400,8 @@ what `j` runs:
 |---|---|
 | a hart's instruction that moves on (the next program is below) | the entry: the rank drops, which yields one unit for each obligation (`Obl.fuels_embed`) |
 | a hart's jump, blocked store or halt | the caller gives a large unit of each obligation, `Obl.fuels B hartLarge`: one unit pays the step and the rest sets the entry to the rank of the next program (`Obl.fuels_large`) |
-| a step of the device | the caller gives `Obl.fuels B 1` |
+| the device's step from its loop head to its pop arm (the pop arm is below) | the entry: the rank drops (`Obl.fuels_embed`) |
+| the device's idle step at its loop head, and its pop | the caller gives a large unit of each obligation, `Obl.fuels B ℵ`: one unit pays the step and the rest sets the entry to the rank of the next program (`Obl.fuels_large`) |
 | a step of a dead thread, of the power thread, of a thread with an empty bill | nothing |
 
 The large unit of a hart has a name, so that the rules do not depend on its measure.
@@ -415,11 +416,12 @@ pays one large unit of each obligation at the boundary in front of it.  A proof 
 therefore counts the instructions that it runs.
 
 So the rules for instructions that move on ask no fuel and do not mention it, among them the
-load, whose continuation depends on the value read.  `wpHartAt_jump`, the blocked case of
-`wpHartAt_store_wit_acc` and the device's rules `wpDevAt_top_wit_acc` and `wpDevAt_pop_acc` take
-the payment as a premise.  `wpHartAt_halt` holds at the empty bill only: a hart discharges what
-it owes before it halts.  A dead thread's bill is emptied (`wpHartAt_of_eraOver` holds at any
-bill).
+load, whose continuation depends on the value read.  `wpHartAt_jump`, `wpHartAt_store_wit_acc`
+and the device's rules `wpDevAt_top_wit_acc`, `wpDevAt_pop_acc` and `wpDevAt_pop_acc_mupd` take
+the large units as a premise.  A store that moves on and the loop head's step to the pop arm
+land below, so the ledger pays them and their continuations get the large units back.
+`wpHartAt_halt` holds at the empty bill only: a hart discharges what it owes before it halts.
+A dead thread's bill is emptied (`wpHartAt_of_eraOver` holds at any bill).
 
 The payment is a premise outside the rule's accessor.  The lifting lemma wants it once the
 step is known and before the step's later, so it cannot come out of an invariant's content.
@@ -486,10 +488,10 @@ theorem wpHartAt_bill :
 fuel, and the caller gets a reserve `μ` of its choice.  A model update has custody of the state
 interpretation, at a state and a pool it does not know (`mupd_of_stateInterp`).  The record
 shows that `j` is a thread of the pool and is not the power thread (`ledger_lookup`), and the
-entry is put back by cases on what `j` runs; for a hart, the large unit gives the rank of any
-program.  So a thread can make an obligation under another thread's bill.  The power thread
-does so for the threads it forks, in the model update after its step.  A thread changes its
-own bill in front of its weakest precondition with `wpHartAt_bill`.
+entry is put back by cases on what `j` runs; for a hart or the device, the large unit gives the
+rank of any program.  So a thread can make an obligation under another thread's bill.  The
+power thread does so for the threads it forks, in the model update after its step.  A thread
+changes its own bill in front of its weakest precondition with `wpHartAt_bill`.
 
 ## 7. An era as a group of the crash registry
 
@@ -689,10 +691,22 @@ theorem dev_spec_era (g) (γs) (γ) (γr) (k) :
 ```
 
 **A round.**  At the loop head the device attempts its arm with a fairness witness of
-`arm i` whose package holds a unit of the promise's fuel: a refused attempt pays a credit,
-which buys the unit back (`dev_top_wit`, an induction on the witness's budget).  At the pop
-arm, with the invariant on what was sent, the registry and the global formula open around
-the step:
+`arm i` whose package holds a large unit of the promise's fuel, and pays the attempt with a
+large unit before the step.  A refused attempt spends it and pays a credit, which buys a large
+unit back from the package.  The step to the pop arm lands below the loop head, so the ledger
+pays it and the large unit comes back, for the pop (`dev_top_wit`, an induction on the
+witness's budget):
+
+```lean
+theorem dev_top_wit {kw : FairWitId} {e : Nat} {k : OblId} (α : Fuel) :
+    ∀ c : Idx → Nat, c (.arm i) = e →
+      (∀ c', Obl.fuels {k} ℵ -∗ wpDevAt γs g i c' {k} .pop) ⊢ Fair.wit kw (.arm i) e -∗
+        Fair.fuels kw α ((∅ : OblMap (Layer × Measure)).insert k (0, ℵ)) -∗ Obl.fuels {k} ℵ -∗
+        wpDevAt γs g i c {k} .top
+```
+
+At the pop arm, with the invariant on what was sent, the registry and the global formula open
+around the step:
 
 | the queue | the device discharges `devPops m` with | and makes |
 |---|---|---|
@@ -710,8 +724,12 @@ after the step (`wpDevAt_pop_acc_mupd`, on the late lifting lemma).  Its premise
 `eraOver g` instead of the mirrors, for a caller whose registry turns out dead; the rule
 refutes that case inside the step, where the era is known to be live.
 
-**The reserve.**  `deviceReserve = 1 + 1 + 1 * ▽`: one unit for the first attempt at the
-loop head, one for the pop, and the package of the round's witness.
+**The reserve.**  `deviceReserve = ℵ + ℵ * ▽`: a large unit, which pays the first attempt at
+the loop head and then the pop, and the package of the round's witness, a large unit for each
+credit.  The pop's large unit sets the entry at the rank of the loop head.  Then the discharged
+promise leaves the bill, and the new one joins it with a large unit of its own beside its
+reserve (`bill_obl_new`), which gives the entry the new promise's fuel at the rank of the loop
+head.
 
 ## 10. The liveness items on traces
 

@@ -26,12 +26,13 @@ bill `B`.
   `progress i` when it is not blocked, `addGrant`) and the device's loop head
   (`wpDevAt_top_wit_acc`; one more grant of `arm i` when it takes the pop arm).  A refused
   attempt gives the witness a credit, and the counts do not change.  The store and the loop head
-  take their payment, the large units and one unit of each obligation, before the step: a
-  blocked store or an idle loop head spends it, and the credit can buy it back from the
-  witness's package (`Fair.fuels_decr`); a store that moves on gives it back.
+  take their payment, a large unit of each obligation, before the step: a blocked store or an
+  idle loop head spends it, and the credit can buy it back from the witness's package
+  (`Fair.fuels_decr`); a store that moves on and a loop head that takes its pop arm give it
+  back.
 * A load that observes obligation witnesses (`wpHartAt_load_obl_acc`, no fuel): each gets a
   credit or is discharged, and the counts are `loadCounts i t' c`.
-* The device's pop arm asks one unit of each obligation (`wpDevAt_pop_acc`).  Its form with a
+* The device's pop arm asks a large unit of each obligation (`wpDevAt_pop_acc`).  Its form with a
   model update after the step (`wpDevAt_pop_acc_mupd`) lets the caller's update find the era
   over, which a live step refutes, and gives the caller the half of the record of the bill, to
   prove the loop head at a bill of its choice.
@@ -496,12 +497,13 @@ theorem wpHartAt_store_wit_acc {v : Nat} {k : Prog} {e : Nat} {kw : FairWitId}
     iframe Hs Hr Hq Hc Hwp
 
 /-- **The device's loop head with a fairness witness** of `arm i`, allocated at its count `e`,
-with one unit of each obligation of the bill `B` as its payment and an update around the step
-that may open invariants: the device takes its pop arm, with one more grant of `arm i`; or it
-stays at its loop head, and the witness gets a credit. -/
+with a large unit of each obligation of the bill `B` as its payment and an update around the step
+that may open invariants: the device takes its pop arm, with one more grant of `arm i`, paid by
+the ledger, and the payment comes back; or it stays at its loop head, spends the payment, and the
+witness gets a credit. -/
 theorem wpDevAt_top_wit_acc {e : Nat} {kw : FairWitId} (he : c (.arm i) = e) :
-    Fair.wit kw (.arm i) e ⊢@{IProp GF} Obl.fuels B 1 -∗
-      (|={⊤,∅}=> ▷ ((£ 1 ={∅,⊤}=∗ wpDevAt γs g i (addGrant (.arm i) c) B .pop) ∧
+    Fair.wit kw (.arm i) e ⊢@{IProp GF} Obl.fuels B ℵ -∗
+      (|={⊤,∅}=> ▷ ((£ 1 -∗ Obl.fuels B ℵ ={∅,⊤}=∗ wpDevAt γs g i (addGrant (.arm i) c) B .pop) ∧
         (£ 1 -∗ Fair.cred kw 1 ={∅,⊤}=∗ wpDevAt γs g i c B .top))) -∗
       wpDevAt γs g i c B .top := by
   iintro #Hw Hf H
@@ -512,25 +514,30 @@ theorem wpDevAt_top_wit_acc {e : Nat} {kw : FairWitId} (he : c (.arm i) = e) :
   iintro %es' %d' %μ' %hst
   have hps : primStep (Expr.dev g .top, σ) es' (Expr.dev g d', { σ with m := μ' }, []) :=
     (primStep_dev_iff_of_live hl).2 ⟨rfl, d', μ', hst, rfl, rfl⟩
-  obtain ⟨rfl, rfl, hd⟩ := DevStep.top_iff.1 hst
-  imodintro
-  iframe Hf
-  iexists ∅, {kw}
-  isplitr
-  · iapply Wit.layers_empty
-  isplitr
-  · iapply Fair.witnesses_singleton $$ Hw
-  iintro %mv %hmv - HO Hc
-  have hmoves : TopMoves i (Expr.dev g d' = .dev g .pop) mv := by
+  have hmoves (mv) (hmv : mv = Fairness.Assumptions.move (Idx := Idx) (tp, σ)
+      (tp.set i (Expr.dev g d'), { σ with m := μ' })) :
+      TopMoves i (Expr.dev g d' = .dev g .pop) mv := by
     subst hmv
     have h' := topMoves_move hi hl hps
     rw [List.append_nil] at h'
     exact h'
+  obtain ⟨rfl, rfl, hd⟩ := DevStep.top_iff.1 hst
   rcases hd with rfl | rfl
-  · have hp : ¬ (Expr.dev g .top = Expr.dev g .pop) := nofun
-    rw [hmoves.counts_eq_of_not hp c]
+  · imodintro
+    isplitl [Hf]
+    · iright
+      iexact Hf
+    iexists ∅, {kw}
+    isplitr
+    · iapply Wit.layers_empty
+    isplitr
+    · iapply Fair.witnesses_singleton $$ Hw
+    iintro %mv %hmv - HO Hc
+    have hm := hmoves mv hmv
+    have hp : ¬ (Expr.dev g .top = Expr.dev g .pop) := nofun
+    rw [hm.counts_eq_of_not hp c]
     have hO := Fair.outcomes_singleton (GF := GF) mv kw (.arm i) e
-    rw [hmoves.arm_eq_drop hp] at hO
+    rw [hm.arm_eq_drop hp] at hO
     ihave HO := hO $$ Hw HO
     icases Fair.countsOn_outcome_drop (S := fun f : Idx => f.owner = i) (f := .arm i) rfl he
       kw $$ [Hc HO] with ⟨Hc, Hcr'⟩
@@ -542,20 +549,31 @@ theorem wpDevAt_top_wit_acc {e : Nat} {kw : FairWitId} (he : c (.arm i) = e) :
     imodintro
     rw [List.append_nil]
     iframe Hμ He Ho Hc Hwp
-  · rw [hmoves.counts_eq_of rfl c]
+  · imodintro
+    isplitr
+    · ileft
+      ipureintro
+      exact .pop
+    iexists ∅, {kw}
+    isplitr
+    · iapply Wit.layers_empty
+    isplitr
+    · iapply Fair.witnesses_singleton $$ Hw
+    iintro %mv %hmv - - Hc
+    rw [(hmoves mv hmv).counts_eq_of rfl c]
     inext
     iintro Hcr
     icases H with ⟨K, -⟩
-    imod K $$ Hcr with Hwp
+    imod K $$ Hcr Hf with Hwp
     imodintro
     rw [List.append_nil]
     iframe Hμ He Ho Hc Hwp
 
-/-- **The device's pop arm**, at exact counts and the bill `B`, paid by one unit of each
+/-- **The device's pop arm**, at exact counts and the bill `B`, paid by a large unit of each
 obligation of `B`, with the queue, the era's bytes and the events supplied under an update that
 may open invariants, as `wpDev_pop_acc`; the step keeps the counts. -/
 theorem wpDevAt_pop_acc :
-    Obl.fuels B 1 ⊢@{IProp GF}
+    Obl.fuels B ℵ ⊢@{IProp GF}
       (|={⊤,∅}=> ▷ ∃ q bs es, queueVar γs q ∗ outVar γs bs ∗ eventsVar es ∗
         (⌜Eras es g true ∧ bs = openBytes es⌝ -∗ £ 1 -∗ queueVar γs q.tail -∗
           outVar γs (bs ++ q.take 1) -∗ eventsVar (es ++ popEvents q) ={∅,⊤}=∗
@@ -570,7 +588,9 @@ theorem wpDevAt_pop_acc :
   imodintro
   iintro %es' %d' %μ' %hst
   imodintro
-  iframe Hf
+  isplitl [Hf]
+  · iright
+    iexact Hf
   iexists ∅, ∅
   isplitr
   · iapply Wit.layers_empty
@@ -610,12 +630,12 @@ theorem wpDevAt_pop_acc :
     iframe Hs Hr Hq' He' Hb' Hc Hw
 
 /-- **The device's pop arm, with a model update after the step**, at exact counts and the bill
-`B`, paid by one unit of each obligation of `B`: the caller's update supplies the queue, the
+`B`, paid by a large unit of each obligation of `B`: the caller's update supplies the queue, the
 era's bytes and the events, as `wpDevAt_pop_acc`, or finds the era over, which a live step
 refutes; after the step the caller, given the half of the record of the bill, proves the loop head
 at a bill of its choice in a model update.  The step keeps the counts. -/
 theorem wpDevAt_pop_acc_mupd :
-    Obl.fuels B 1 ⊢@{IProp GF}
+    Obl.fuels B ℵ ⊢@{IProp GF}
       (|={⊤,∅}=> eraOver g ∨ ▷ ∃ q bs es, queueVar γs q ∗ outVar γs bs ∗ eventsVar es ∗
         (⌜Eras es g true ∧ bs = openBytes es⌝ -∗ £ 1 -∗ queueVar γs q.tail -∗
           outVar γs (bs ++ q.take 1) -∗ eventsVar (es ++ popEvents q) -∗ billIs i B -∗
@@ -630,7 +650,6 @@ theorem wpDevAt_pop_acc_mupd :
   rw [stateInterp_eq]
   icases Hs with ⟨%hS, Hm, Hl, Hh⟩
   icases ledger_acc hi $$ Hl Hb with ⟨Hent, Hl⟩
-  rw [ledgerEntry_dev]
   by_cases hl : σ.Live g
   · imod H with (#Ho | H)
     · icases stateMirrors_eraOver $$ Hm Ho with ⟨%hlt, -⟩
@@ -653,12 +672,15 @@ theorem wpDevAt_pop_acc_mupd :
     have hstep' := hstep
     obtain ⟨rfl, d', μ', hst, rfl, rfl⟩ := (primStep_dev_iff_of_live hl).1 hstep
     obtain ⟨rfl, hpop⟩ := DevStep.pop_iff.1 hst
+    imod ledgerEntry_dev_step (d' := .top) $$ Hent [Hf] with ⟨HB, HF, Hent⟩
+    · iright
+      iexact Hf
     imodintro
     iexists B, B
-    iframe Hent
-    isplitl [Hf]
+    iframe HB
+    isplitl [HF]
     · ileft
-      iframe Hf
+      iframe HF
       ipureintro
       rfl
     iexists ∅, ∅, (fun f : Idx => f.owner = i), c
@@ -680,9 +702,8 @@ theorem wpDevAt_pop_acc_mupd :
     inext
     iintro Hcr
     icases H with ⟨%q, %bs, %es, Hq, Hb, He, K⟩
-    ihave HG : ledgerEntry i (Expr.dev g .top) B $$ [HG]
-    · rw [ledgerEntry_dev]
-      iexact HG
+    ihave HG : ledgerEntry i (Expr.dev g .top) B $$ [Hent HG]
+    · iapply Hent $$ HG
     imod Hl $$ %(Expr.dev g .top) %B HG with ⟨Hl, Hb₀⟩
     have hH : haltedMirror (GF := GF) tp ⊢ haltedMirror (tp.set i (Expr.dev g .top)) := by
       simpa using haltedMirror_step (GF := GF) hi hstep'
@@ -758,8 +779,10 @@ theorem wpDevAt_pop_acc_mupd :
     have hstep' := hstep
     obtain ⟨rfl, rfl, rfl, rfl⟩ := (primStep_dev_iff_of_not_live hl).1 hstep
     imodintro
+    rw [ledgerEntry_dev]
+    icases Hent with ⟨HB, -⟩
     iexists B, ∅
-    iframe Hent
+    iframe HB
     isplitr
     · iright
       ipureintro
