@@ -131,12 +131,13 @@ example {kw : FairWitId} {e : Nat} {k : OblId} {ℓ : Layer} (α : Fuel) :
       iapply IH α₀ hlt c l he $$ Hl Hw Hfu Hf K
 
 /-- The device that owes `k`, at its loop head, with a witness of its arm whose package carries a
-unit of `k`: each step pays a unit from the reserve; an idle step's credit buys it back, and the
-device reaches its pop arm, by induction on the budget. -/
+large unit of `k`: an idle step spends the large unit of the reserve, and its credit buys it
+back; the step to the pop arm is paid by the ledger and gives it back, by induction on the
+budget. -/
 example {kw : FairWitId} {e : Nat} {k : OblId} {ℓ : Layer} (α : Fuel) :
     ∀ c : Idx → Nat, c (.arm i) = e →
-      (∀ c', wpDevAt γs g i c' {k} .pop) ⊢@{IProp GF} Fair.wit kw (.arm i) e -∗
-        Fair.fuels kw α ((∅ : OblMap (Layer × Measure)).insert k (ℓ, 1)) -∗ Obl.fuels {k} 1 -∗
+      (∀ c', Obl.fuels {k} ℵ -∗ wpDevAt γs g i c' {k} .pop) ⊢@{IProp GF} Fair.wit kw (.arm i) e -∗
+        Fair.fuels kw α ((∅ : OblMap (Layer × Measure)).insert k (ℓ, ℵ)) -∗ Obl.fuels {k} ℵ -∗
         wpDevAt γs g i c {k} .top := by
   induction α using WellFounded.induction Ordinals.Ordinal.lt_wf with
   | h α IH =>
@@ -147,14 +148,14 @@ example {kw : FairWitId} {e : Nat} {k : OblId} {ℓ : Layer} (α : Fuel) :
     iintro Hclose
     inext
     isplit
-    · iintro -
+    · iintro - Hf
       imod Hclose
       imodintro
-      iapply Hd
+      iapply Hd $$ Hf
     · iintro - Hcr
       imod Hclose
       imod Fair.fuels_decr kw α _ $$ Hfu Hcr with ⟨%α₀, %hlt, Hfu, HP⟩
-      ihave Hf := fuels_singleton_of_package k ℓ 1 rfl $$ HP
+      ihave Hf := fuels_singleton_of_package k ℓ ℵ rfl $$ HP
       imodintro
       iapply IH α₀ hlt c he $$ Hd Hw Hfu Hf
 
@@ -315,6 +316,13 @@ info: 'Lantana.ToyMach.bill_erase_discharged' depends on axioms:
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms bill_erase_discharged
+
+/--
+info: 'Lantana.ToyMach.ledgerEntry_dev_step' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ledgerEntry_dev_step
 
 /--
 info: 'Lantana.ToyMach.wpHartAt_bill' depends on axioms: [propext, Classical.choice, Quot.sound]

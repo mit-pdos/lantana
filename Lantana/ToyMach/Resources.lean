@@ -52,14 +52,16 @@ of the current era, with the bytes emitted since the last power event, only whil
 on, `curMirror`), the ledger (`ledger`) and the mirror of the halted harts.  The ledger: the
 records of the bills; for each position of the pool, half of the record of its bill `B` and its
 entry at `B` (`ledgerEntry`: the bill `thCarriers j B`, for a hart at the program `m` fuel of
-each obligation of `B` at the rank of `m`, `Obl.fuels B ⟪Prog.wellFounded_below, m⟫`, and for the
+each obligation of `B` at the rank of `m`, `Obl.fuels B ⟪Prog.wellFounded_below, m⟫`, for the
+device at `d` at the rank of `d`, `Obl.fuels B ⟪DevProg.wellFounded_below, d⟫`, and for the
 power thread the empty bill and the other half of its record); and the counts of the assumptions
 of the threads not yet forked, from which a fork takes the counts of the new threads, which also
-get new records at the empty bill (`ledger_append`).  A hart's step to a program below pays its
-bill from the entry, a large unit of each obligation pays any other step
-(`ledgerEntry_hart_step`).  An obligation joins the bill of an entry with a large unit of it,
-which refills a hart's entry at the rank of its program (`ledgerEntry_insert`), and leaves it
-(`ledgerEntry_erase`).  The counts of a forked thread are held by its weakest precondition.
+get new records at the empty bill (`ledger_append`).  A step of a hart or of the device to a
+program below pays its bill from the entry, a large unit of each obligation pays any other step
+(`ledgerEntry_hart_step`, `ledgerEntry_dev_step`).  An obligation joins the bill of an entry with
+a large unit of it, which refills the entry at the rank of the thread's program
+(`ledgerEntry_insert`), and leaves it (`ledgerEntry_erase`).  The counts of a forked thread are
+held by its weakest precondition.
 
 -/
 
@@ -844,13 +846,14 @@ variable {GF : BundledGFunctors} [ModelGS Idx GF] [ToyGS GF]
 abbrev hartLarge : Measure := ℵ
 
 /-- The entry of thread `j`, running `e`, in the ledger, at the bill `B`: the bill, and for a hart
-at the program `m`, fuel of each obligation of the bill at the rank of `m`.  The power thread's
-bill is empty, and its entry holds the other half of its record, so that no thread holds one. -/
+or the device at the program `m`, fuel of each obligation of the bill at the rank of `m`.  The
+power thread's bill is empty, and its entry holds the other half of its record, so that no thread
+holds one. -/
 def ledgerEntry (j : ThreadId) (e : Expr) (B : OblIds) : IProp GF :=
   match e with
   | .power => iprop(thCarriers j ∅ ∗ billIs j B)
   | .hart _ _ m => iprop(thCarriers j B ∗ Obl.fuels B ⟪Prog.wellFounded_below, m⟫)
-  | .dev _ _ => thCarriers j B
+  | .dev _ d => iprop(thCarriers j B ∗ Obl.fuels B ⟪DevProg.wellFounded_below, d⟫)
 
 theorem ledgerEntry_power (j : ThreadId) (B : OblIds) :
     ledgerEntry (GF := GF) j .power B = iprop(thCarriers j ∅ ∗ billIs j B) := rfl
@@ -860,14 +863,19 @@ theorem ledgerEntry_hart (j : ThreadId) (g : Nat) (h : HartId) (m : Prog) (B : O
       iprop(thCarriers j B ∗ Obl.fuels B ⟪Prog.wellFounded_below, m⟫) := rfl
 
 theorem ledgerEntry_dev (j : ThreadId) (g : Nat) (d : DevProg) (B : OblIds) :
-    ledgerEntry (GF := GF) j (.dev g d) B = thCarriers j B := rfl
+    ledgerEntry (GF := GF) j (.dev g d) B =
+      iprop(thCarriers j B ∗ Obl.fuels B ⟪DevProg.wellFounded_below, d⟫) := rfl
 
 /-- An entry other than the power thread's at the empty bill is the empty bill. -/
 theorem ledgerEntry_empty (j : ThreadId) (e : Expr) (he : e ≠ .power) :
     thCarriers j ∅ ⊢@{IProp GF} ledgerEntry j e ∅ := by
   cases e with
   | power => exact absurd rfl he
-  | dev g d => rw [ledgerEntry_dev]
+  | dev g d =>
+    rw [ledgerEntry_dev]
+    iintro H
+    iframe H
+    iapply Obl.fuels_empty
   | hart g h m =>
     rw [ledgerEntry_hart]
     iintro H
@@ -875,8 +883,8 @@ theorem ledgerEntry_empty (j : ThreadId) (e : Expr) (he : e ≠ .power) :
     iapply Obl.fuels_empty
 
 /-- The bill of a thread other than the power thread comes out of its entry; it goes back with a
-new obligation `k` and a large unit of `k`, which gives a hart the fuel of `k` at the rank of its
-program. -/
+new obligation `k` and a large unit of `k`, which gives the fuel of `k` at the rank of the
+thread's program. -/
 theorem ledgerEntry_insert {j : ThreadId} {e : Expr} {B : OblIds} (he : e ≠ .power) :
     ledgerEntry (GF := GF) j e B ⊢ thCarriers j B ∗
       ∀ k ℓ, thCarriers j (B.insert k) -∗ Obl.fuel k ℓ hartLarge ==∗
@@ -894,11 +902,13 @@ theorem ledgerEntry_insert {j : ThreadId} {e : Expr} {B : OblIds} (he : e ≠ .p
     iapply Obl.fuels_insert B k ℓ $$ Hf HF
   | dev g d =>
     simp only [ledgerEntry_dev]
-    iintro HB
+    iintro ⟨HB, HF⟩
     iframe HB
-    iintro %k %ℓ HB -
+    iintro %k %ℓ HB Hf
+    imod Obl.fuel_large k ℓ DevProg.wellFounded_below d $$ Hf with ⟨Hf, -⟩
     imodintro
-    iexact HB
+    iframe HB
+    iapply Obl.fuels_insert B k ℓ $$ Hf HF
 
 /-- The bill of a thread other than the power thread comes out of its entry, and goes back without
 the obligation `k`. -/
@@ -916,10 +926,11 @@ theorem ledgerEntry_erase {j : ThreadId} {e : Expr} {B : OblIds} (he : e ≠ .po
     iapply Obl.fuels_erase $$ HF
   | dev g d =>
     simp only [ledgerEntry_dev]
-    iintro HB
+    iintro ⟨HB, HF⟩
     iframe HB
     iintro HB
-    iexact HB
+    iframe HB
+    iapply Obl.fuels_erase $$ HF
 
 /-- A hart's step from `m` to a program `m'` below it, or the large unit of each obligation of the
 bill, pays one unit of each obligation and leaves the entry at `m'`. -/
@@ -936,6 +947,25 @@ theorem ledgerEntry_hart_step {j : ThreadId} {g : Nat} {h : HartId} {m m' : Prog
     iintro HB
     iframe HB HF
   · imod Obl.fuels_large B Prog.wellFounded_below m' $$ Hl with ⟨HF', H₁⟩
+    imodintro
+    iframe HB H₁
+    iintro HB
+    iframe HB HF'
+
+/-- A device's step from `d` to `d'` is paid by the entry when `d'` is below `d`, and otherwise
+by a large unit of each obligation of the bill. -/
+theorem ledgerEntry_dev_step {j : ThreadId} {g : Nat} {d d' : DevProg} {B : OblIds} :
+    ledgerEntry (GF := GF) j (.dev g d) B ⊢ (⌜DevProg.Below d' d⌝ ∨ Obl.fuels B ℵ) ==∗
+      thCarriers j B ∗ Obl.fuels B 1 ∗ (thCarriers j B -∗ ledgerEntry j (.dev g d') B) := by
+  rw [ledgerEntry_dev, ledgerEntry_dev]
+  iintro ⟨HB, HF⟩ Hp
+  icases Hp with (%hb | Hl)
+  · imod Obl.fuels_embed B DevProg.wellFounded_below hb $$ HF with ⟨HF, H₁⟩
+    imodintro
+    iframe HB H₁
+    iintro HB
+    iframe HB HF
+  · imod Obl.fuels_large B DevProg.wellFounded_below d' $$ Hl with ⟨HF', H₁⟩
     imodintro
     iframe HB H₁
     iintro HB

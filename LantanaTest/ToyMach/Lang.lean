@@ -139,6 +139,9 @@ example : (code .spin).Below (.jump .spin) → False := Prog.not_below_jump
 
 example : Prog.Below (.jump .spinLoad) (code .spin) := .reserve _
 
+/-- The device's choice of its pop arm lands below its loop head, and its pop does not. -/
+example : DevProg.Below .pop .top ∧ ¬ DevProg.Below .top .pop := ⟨.pop, nofun⟩
+
 /-! ## The shape of the pool and the crashed threads -/
 
 /-- The pool after the first power-on has its shape. -/
@@ -240,6 +243,12 @@ example : Fairness.Assumptions.Ungranted (Idx := Idx) (pool, onState)
 
 #print axioms Prog.wellFounded_below
 #print axioms Prog.below_or_of_hartStep
+
+/--
+info: 'Lantana.ToyMach.DevProg.below_or_of_devStep' does not depend on any axioms
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms DevProg.below_or_of_devStep
 #print axioms primStep_hart_iff_of_live
 #print axioms reducible_of_viewOk
 #print axioms viewOk_of_primStep

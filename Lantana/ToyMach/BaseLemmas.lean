@@ -28,9 +28,10 @@ threads that a step forks (`forks_split`).
 Who pays a step of a live thread.  A hart's instruction that lands below (`Prog.Below m' m`) is
 paid by its entry, which holds fuel at the rank of the program; any other step of a hart, a jump,
 a blocked store or a halt, is paid by a large unit of each obligation of the bill, which the caller
-gives, `Obl.fuels B hartLarge`, and which also refills the entry at the next program.  A step of
-the device is paid by one unit of each obligation, `Obl.fuels B 1`.  A dead thread pays nothing:
-its bill goes back empty.
+gives, `Obl.fuels B hartLarge`, and which also refills the entry at the next program.  The
+device pays the same way: its step to the pop arm, which is below the loop head
+(`DevProg.Below d' d`), is paid by its entry, and any other step by a large unit of each
+obligation of the bill, `Obl.fuels B ℵ`.  A dead thread pays nothing: its bill goes back empty.
 
 The ledger's operations are model updates, which have custody of the state interpretation, for
 whoever holds a thread's half of the record of its bill, at the caller's mask: an obligation made
@@ -432,8 +433,9 @@ theorem wpDevAt_of_eraOver (γs : EraNames) (g : Nat) (d : DevProg) :
   obtain ⟨rfl, -, rfl, rfl⟩ := (primStep_dev_iff_of_not_live hl).1 hstep
   imodintro
   rw [ledgerEntry_dev]
+  icases Hent with ⟨HB, -⟩
   iexists B, ∅, ∅, ∅
-  iframe Hent
+  iframe HB
   isplitr
   · iright
     ipureintro
@@ -465,15 +467,15 @@ theorem wpDev_of_eraOver (γs : EraNames) (g : Nat) (d : DevProg) :
 
 /-- **A live device**, at exact counts and the bill `B`: as `wpHartAt_lift_gen`, and the caller is
 also handed half of the events so far `es`, which parse as eras with era `g` open, and half of
-the bytes the era has emitted, and gives them back with the events of the step appended; every
-step is paid by one unit of each obligation of `B`. -/
+the bytes the era has emitted, and gives them back with the events of the step appended; it pays
+each step (`d'` is below `d`, or a large unit of each obligation of `B`). -/
 theorem wpDevAt_lift_gen (γs : EraNames) (g : Nat) (i : ThreadId) (c : Idx → Nat) (B : OblIds)
     (d : DevProg) :
     (∀ (tp : ThreadPool Expr) (σ : State) (es : List Event),
       ⌜tp[i]? = some (Expr.dev g d)⌝ -∗ ⌜σ.Live g⌝ -∗ ⌜Eras es g true⌝ -∗
       eraMirror γs σ.m ∗ eventsVar es ∗ outVar γs (openBytes es) ={⊤,∅}=∗
       ∀ es' d' μ', ⌜DevStep d σ.m es' d' μ'⌝ ={∅}=∗
-        Obl.fuels B 1 ∗
+        (⌜DevProg.Below d' d⌝ ∨ Obl.fuels B ℵ) ∗
         ∃ (R : OblIds) (Rf : FairWitIds), Wit.layers R ∗ Fair.witnesses Rf ∗
         ∀ mv, ⌜mv = Fairness.Assumptions.move (Idx := Idx) (tp, σ)
             (tp.set i (Expr.dev g d'), { σ with m := μ' })⌝ -∗
@@ -489,7 +491,6 @@ theorem wpDevAt_lift_gen (γs : EraNames) (g : Nat) (i : ThreadId) (c : Idx → 
   iintro #Hera Hc Hb
   iapply lwp_step_gen (keepsCrashed_dev i g d) dev_noFork $$ Hc Hb
   iintro %tp %σ %es %hi %hS Hm Hent
-  rw [ledgerEntry_dev]
   by_cases hl : σ.Live g
   · ihave #Hn : eraName g γs $$ [Hera]
     · iunfold isEra at Hera
@@ -504,10 +505,11 @@ theorem wpDevAt_lift_gen (γs : EraNames) (g : Nat) (i : ThreadId) (c : Idx → 
     imodintro
     iintro %es' %e₂ %σ₂ %hstep
     obtain ⟨-, d', μ', hs, rfl, rfl⟩ := (primStep_dev_iff_of_live hl).1 hstep
-    imod H $$ %es' %d' %μ' %hs with ⟨HF, %R, %Rf, HR, HRf, H⟩
+    imod H $$ %es' %d' %μ' %hs with ⟨Hpay, %R, %Rf, HR, HRf, H⟩
+    imod ledgerEntry_dev_step $$ Hent Hpay with ⟨HB, HF, Hent⟩
     imodintro
     iexists B, B, R, Rf
-    iframe Hent HR HRf
+    iframe HB HR HRf
     isplitl [HF]
     · ileft
       iframe HF
@@ -522,8 +524,8 @@ theorem wpDevAt_lift_gen (γs : EraNames) (g : Nat) (i : ThreadId) (c : Idx → 
     isplitl [Hm Hμ He Ho]
     · iapply Hm $$ Hμ He Ho
     iexists B
-    rw [ledgerEntry_dev]
-    iframe HB
+    isplitl [Hent HB]
+    · iapply Hent $$ HB
     iintro Hb
     iunfold wpDevAt at Hwp
     iapply Hwp $$ Hera Hc Hb
@@ -534,8 +536,10 @@ theorem wpDevAt_lift_gen (γs : EraNames) (g : Nat) (i : ThreadId) (c : Idx → 
     iintro %es' %e₂ %σ₂ %hstep
     obtain ⟨rfl, -, rfl, rfl⟩ := (primStep_dev_iff_of_not_live hl).1 hstep
     imodintro
+    rw [ledgerEntry_dev]
+    icases Hent with ⟨HB, -⟩
     iexists B, ∅, ∅, ∅
-    iframe Hent
+    iframe HB
     isplitr
     · iright
       ipureintro
@@ -585,7 +589,8 @@ theorem wpDev_lift_gen (γs : EraNames) (g : Nat) (d : DevProg) :
   imod H $$ %es' %d' %μ' %hs with ⟨%R, %Rf, HR, HRf, H⟩
   imodintro
   isplitr
-  · iapply Obl.fuels_empty
+  · iright
+    iapply Obl.fuels_empty
   iexists R, Rf
   iframe HR HRf
   iintro %mv %hmv HW HO Hc
