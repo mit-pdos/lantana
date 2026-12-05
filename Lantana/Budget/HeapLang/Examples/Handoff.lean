@@ -138,17 +138,18 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Hand
   [FairChoices Idx]
 
 /-- Sending a task: its obligations `K` move from their parent `p` into a container below the
-receiver's inbox, each paying one unit of fuel at a layer `ℓK` above the container's. -/
+receiver's inbox, with their seed at a layer `ℓK` above the container's. -/
 theorem send_spec (L : Layer) (lc : Fuel) (i : ThreadId) (b : Loc) (f a : Val) (G : OblIds)
     (p : Parent) (K K' : OblIds) (γ : HandoffName) (ℓ : Layer) (d : Depth) (ℓK : Layer)
     (h : ℓ < ℓK) (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&send) #b v(&f) v(&a)) ∗ thCarriers i G ∗
           Budget.unit G L sendDepth ∗ Par.kids p K' ∗ ⌜K ⊆ K'⌝ ∗
-          ([∗set] k ∈ K, Obl.fuel k ℓK 1) ∗ b ↦{.own (1 : Qp).half} some vNone ∗
+          Budget.seed K ℓK ∗ b ↦{.own (1 : Qp).half} some vNone ∗
           isTask ℓ d f a K ∗ isHandoff b γ ℓ d }}}
         hl(v(&send) #b v(&f) v(&a)) @ i
       l{{{ RET vUnit; threadExpr i C hl(#()) ∗ £ₒ lc ∗ thCarriers i G ∗
         Par.kids p (K' \ K) }}} := by
+  unfold Budget.seed
   iintro %Φ !> ⟨HT, HG, HB, HK, %hK, HFK, Hb, Htask, #Hh⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold send

@@ -161,8 +161,7 @@ theorem main_spec (ℓh ℓf L : Layer) (h₀ : 0 < ℓh) (h₁ : ℓh < ℓf) (
     · ipureintro
       exact fun _ h => h
     isplitl [Fk]
-    · iapply BigSepS.bigSepS_singleton.mpr
-      iexact Fk
+    · iapply (Budget.seed_singleton k ℓf).mpr $$ Fk
     isplitl
     · unfold isTask
       iexists 0, iprop(flagTk x k ∗ oblKids k ∅)
