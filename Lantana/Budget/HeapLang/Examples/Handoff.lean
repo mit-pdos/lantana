@@ -9,10 +9,11 @@ public import Lantana.Budget.HeapLang.ProofMode
 
 /-! # A handoff cell, with units
 
-The handoff of `Lantana.HeapLang.Examples.Handoff` at a wait level `v`, for tasks of a depth `d`:
-a task asks a unit of the depth `d` at the level `v` (`taskAt`), and the receiver's inboxes and
-the containers of the tasks are obligations created at `v.oblLayer` with one unit of fuel.  The
-invariant and its resources are restated with this fuel; `receive` has the depth above `d`.
+The handoff of `Lantana.HeapLang.Examples.Handoff` at a layer `ℓ`, for tasks of a depth `d`: a
+task asks a unit of the depth `d` at a layer below `ℓ` (`taskAt`, `isTask`), and the receiver's
+inboxes and the containers of the tasks are obligations of the layer `ℓ` created with one unit of
+fuel.  The invariant and its resources are restated with this fuel; `receive` has the depth
+above `d`.
 See `docs/budget.md`, §8. -/
 
 @[expose] public noncomputable section
@@ -35,86 +36,87 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Hand
   [FairChoices Idx]
 
 /-- A task `f a` that discharges the obligations `K`, children of some parent `p`: it runs with
-the node and the bill `G` of a thread and a unit of the depth `d` at the wait level `v` for each
+the node and the bill `G` of a thread and a unit of the depth `d` at the layer `Lt` for each
 obligation of the bill, and gives the node and the bill back. -/
-def taskAt (v : WaitLevel) (d : Depth) (P : IProp GF) (f a : Val) (K : OblIds) : IProp GF :=
+def taskAt (Lt : Layer) (d : Depth) (P : IProp GF) (f a : Val) (K : OblIds) : IProp GF :=
   iprop(∀ (lc : Fuel) (i : ThreadId) (G : OblIds) (p : Parent) (K' : OblIds) (C : List ECtxItem),
     l{{{ threadExpr i C hl(v(&f) v(&a)) ∗ thKids i G ∗ thCarriers i G ∗
-          Budget.unit G v d ∗ Par.kids p K' ∗ ⌜K ⊆ K'⌝ ∗ P }}}
+          Budget.unit G Lt d ∗ Par.kids p K' ∗ ⌜K ⊆ K'⌝ ∗ P }}}
         hl(v(&f) v(&a)) @ i
       l{{{ (rv : Val), RET rv; threadExpr i C hl(&rv) ∗ £ₒ lc ∗ thKids i G ∗ thCarriers i G ∗
         Par.kids p (K' \ K) }}})
 
-instance taskAt_persistent (v : WaitLevel) (d : Depth) (P : IProp GF) (f a : Val) (K : OblIds) :
-    Persistent (taskAt v d P f a K) := by
+instance taskAt_persistent (Lt : Layer) (d : Depth) (P : IProp GF) (f a : Val) (K : OblIds) :
+    Persistent (taskAt Lt d P f a K) := by
   unfold taskAt; infer_instance
 
-/-- A task at the wait level `v` and of the depth `d`, with the resource `P` that it needs. -/
-def isTask (v : WaitLevel) (d : Depth) (f a : Val) (K : OblIds) : IProp GF :=
-  iprop(∃ P : IProp GF, P ∗ taskAt v d P f a K)
+/-- A task of the depth `d` below the layer `ℓ`: its funds are at a layer `Lt < ℓ`, and it needs
+the resource `P`. -/
+def isTask (ℓ : Layer) (d : Depth) (f a : Val) (K : OblIds) : IProp GF :=
+  iprop(∃ (Lt : Layer) (P : IProp GF), ⌜Lt < ℓ⌝ ∧ (P ∗ taskAt Lt d P f a K))
 
 /-- A task sent to the inbox `g`: it waits in a container `c` below the inbox, which holds the
-task's obligations and one unit of fuel at the obligations' layer of `v`. -/
-def handoffTask (g : OblId) (v : WaitLevel) (d : Depth) (f a : Val) (K : OblIds) : IProp GF :=
-  iprop(∃ (c : OblId) (P : IProp GF),
-    oblKids g {c} ∗ oblKids c K ∗ Obl.assigned c 1 ∗ Obl.fuel c v.oblLayer 1 ∗ P ∗
-      taskAt v d P f a K)
+task's obligations and one unit of fuel at the layer `ℓ`, above the task's funds. -/
+def handoffTask (g : OblId) (ℓ : Layer) (d : Depth) (f a : Val) (K : OblIds) : IProp GF :=
+  iprop(∃ (c : OblId) (Lt : Layer) (P : IProp GF),
+    oblKids g {c} ∗ oblKids c K ∗ Obl.assigned c 1 ∗ Obl.fuel c ℓ 1 ∗ ⌜Lt < ℓ⌝ ∗ P ∗
+      taskAt Lt d P f a K)
 
-/-- The cell is empty (and the receiver's inbox `g`, of the level `v`, has no children), or it
+/-- The cell is empty (and the receiver's inbox `g`, of the layer `ℓ`, has no children), or it
 holds a task sent to the inbox, or a task the receiver has taken. -/
-def handoffInv (b : Loc) (γd : GName) (v : WaitLevel) (d : Depth) : IProp GF :=
+def handoffInv (b : Loc) (γd : GName) (ℓ : Layer) (d : Depth) : IProp GF :=
   iprop(∃ g : OblId,
     (b ↦{.own (1 : Qp).half} some vNone ∗ (γd ↪VAR{.own (1 : Qp).half} g) ∗ oblKids g ∅ ∗
-      Wit.layer g v.oblLayer) ∨
+      Wit.layer g ℓ) ∨
     (∃ (f a : Val) (K : OblIds), b ↦ some (vSome f a) ∗ (γd ↪VAR{.own (1 : Qp).half} g) ∗
-      handoffTask g v d f a K) ∨
+      handoffTask g ℓ d f a K) ∨
     (∃ f a : Val, b ↦ some (vSome f a) ∗ (γd ↪VAR g)))
 
 /-- The handoff `b` (persistent). -/
-def isHandoff (b : Loc) (γ : HandoffName) (v : WaitLevel) (d : Depth) : IProp GF :=
-  alwaysI alwaysN (handoffInv b γ.γd v d)
+def isHandoff (b : Loc) (γ : HandoffName) (ℓ : Layer) (d : Depth) : IProp GF :=
+  alwaysI alwaysN (handoffInv b γ.γd ℓ d)
 
-instance isHandoff_persistent (b : Loc) (γ : HandoffName) (v : WaitLevel) (d : Depth) :
-    Persistent (isHandoff (GF := GF) b γ v d) := by
+instance isHandoff_persistent (b : Loc) (γ : HandoffName) (ℓ : Layer) (d : Depth) :
+    Persistent (isHandoff (GF := GF) b γ ℓ d) := by
   unfold isHandoff; infer_instance
 
-theorem guar_handoffInv (b : Loc) (γd : GName) (v : WaitLevel) (d : Depth) :
-    ⊢@{IProp GF} handoffInv b γd v d ⊨ₜ handoffInvTrSpec b := by
+theorem guar_handoffInv (b : Loc) (γd : GName) (ℓ : Layer) (d : Depth) :
+    ⊢@{IProp GF} handoffInv b γd ℓ d ⊨ₜ handoffInvTrSpec b := by
   unfold handoffInv handoffInvTrSpec
   exact IntoGuar.into_guar
 
 /-- The invariant's guarantee as an instance. -/
-instance guarOf_handoffInv (b : Loc) (γd : GName) (v : WaitLevel) (d : Depth) :
-    GuarOf (handoffInv (GF := GF) b γd v d) (handoffInvTrSpec b) :=
-  ⟨guar_handoffInv b γd v d⟩
+instance guarOf_handoffInv (b : Loc) (γd : GName) (ℓ : Layer) (d : Depth) :
+    GuarOf (handoffInv (GF := GF) b γd ℓ d) (handoffInvTrSpec b) :=
+  ⟨guar_handoffInv b γd ℓ d⟩
 
-theorem guar_isHandoff (b : Loc) (γ : HandoffName) (v : WaitLevel) (d : Depth) :
-    ⊢@{IProp GF} isHandoff b γ v d ⊨ₜ □ₛ handoffInvTrSpec b := by
+theorem guar_isHandoff (b : Loc) (γ : HandoffName) (ℓ : Layer) (d : Depth) :
+    ⊢@{IProp GF} isHandoff b γ ℓ d ⊨ₜ □ₛ handoffInvTrSpec b := by
   unfold isHandoff
   exact IntoGuar.into_guar
 
 /-- The handoff's guarantee as an instance, for the inference (and checking) of the guarantees
 of formulas containing `isHandoff`. -/
-instance guarOf_isHandoff (b : Loc) (γ : HandoffName) (v : WaitLevel) (d : Depth) :
-    GuarOf (isHandoff (GF := GF) b γ v d) (□ₛ handoffInvTrSpec b) :=
-  ⟨guar_isHandoff b γ v d⟩
+instance guarOf_isHandoff (b : Loc) (γ : HandoffName) (ℓ : Layer) (d : Depth) :
+    GuarOf (isHandoff (GF := GF) b γ ℓ d) (□ₛ handoffInvTrSpec b) :=
+  ⟨guar_isHandoff b γ ℓ d⟩
 
-/-- A handoff exists: its cell is trace-visible, its ghost name, level and depth are not. -/
+/-- A handoff exists: its cell is trace-visible, its ghost name, layer and depth are not. -/
 theorem guar_exists_handoff :
-    ⊢@{IProp GF} iprop(∃ (b : Loc) (γ : HandoffName) (v : WaitLevel) (d : Depth),
-      isHandoff b γ v d) ⊨ₜ (∃ₛ b : Loc, □ₛ handoffInvTrSpec b) :=
+    ⊢@{IProp GF} iprop(∃ (b : Loc) (γ : HandoffName) (ℓ : Layer) (d : Depth),
+      isHandoff b γ ℓ d) ⊨ₜ (∃ₛ b : Loc, □ₛ handoffInvTrSpec b) :=
   IntoGuar.into_guar
 
-/-- The invariant is registered with the inbox `g`, an obligation of the level `v` without
+/-- The invariant is registered with the inbox `g`, an obligation of the layer `ℓ` without
 children. -/
-theorem isHandoff_initialize (E : CoPset) (b : Loc) (v : WaitLevel) (d : Depth) (g : OblId) :
-    b ↦{.own (1 : Qp).half} some vNone ⊢ oblKids g ∅ -∗ Wit.layer g v.oblLayer -∗
-      |={E}=>m ∃ γ : HandoffName, isHandoff (GF := GF) b γ v d ∗
+theorem isHandoff_initialize (E : CoPset) (b : Loc) (ℓ : Layer) (d : Depth) (g : OblId) :
+    b ↦{.own (1 : Qp).half} some vNone ⊢ oblKids g ∅ -∗ Wit.layer g ℓ -∗
+      |={E}=>m ∃ γ : HandoffName, isHandoff (GF := GF) b γ ℓ d ∗
         (γ.γd ↪VAR{.own (1 : Qp).half} g) := by
   iintro Hb Kg #Wg
   imod ghost_var_alloc g with ⟨%γ, Gv⟩
   icases ghostVar_halves γ g $$ Gv with ⟨Gv, Gv0⟩
-  imod alwaysI_alloc (E := E) (N := alwaysN) (P := handoffInv b γ v d) $$ [Hb Kg Gv] with #HA
+  imod alwaysI_alloc (E := E) (N := alwaysN) (P := handoffInv b γ ℓ d) $$ [Hb Kg Gv] with #HA
   · inext
     unfold handoffInv
     iexists g
@@ -136,14 +138,14 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Hand
   [FairChoices Idx]
 
 /-- Sending a task: its obligations `K` move from their parent `p` into a container below the
-receiver's inbox, each paying one unit of fuel at a layer `ℓ` above the container's. -/
-theorem send_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (b : Loc) (f a : Val) (G : OblIds)
-    (p : Parent) (K K' : OblIds) (γ : HandoffName) (v : WaitLevel) (d : Depth) (ℓ : Layer)
-    (h : v.oblLayer < ℓ) (C : List ECtxItem) :
+receiver's inbox, each paying one unit of fuel at a layer `ℓK` above the container's. -/
+theorem send_spec (L : Layer) (lc : Fuel) (i : ThreadId) (b : Loc) (f a : Val) (G : OblIds)
+    (p : Parent) (K K' : OblIds) (γ : HandoffName) (ℓ : Layer) (d : Depth) (ℓK : Layer)
+    (h : ℓ < ℓK) (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&send) #b v(&f) v(&a)) ∗ thCarriers i G ∗
-          Budget.unit G w sendDepth ∗ Par.kids p K' ∗ ⌜K ⊆ K'⌝ ∗
-          ([∗set] k ∈ K, Obl.fuel k ℓ 1) ∗ b ↦{.own (1 : Qp).half} some vNone ∗
-          isTask v d f a K ∗ isHandoff b γ v d }}}
+          Budget.unit G L sendDepth ∗ Par.kids p K' ∗ ⌜K ⊆ K'⌝ ∗
+          ([∗set] k ∈ K, Obl.fuel k ℓK 1) ∗ b ↦{.own (1 : Qp).half} some vNone ∗
+          isTask ℓ d f a K ∗ isHandoff b γ ℓ d }}}
         hl(v(&send) #b v(&f) v(&a)) @ i
       l{{{ RET vUnit; threadExpr i C hl(#()) ∗ £ₒ lc ∗ thCarriers i G ∗
         Par.kids p (K' \ K) }}} := by
@@ -163,7 +165,7 @@ theorem send_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (b : Loc) (f a : Va
   icases tlc_split.mp $$ Hlc with ⟨Hlc, Hc1⟩
   gas_fuel HF1
   unfold isHandoff
-  ihave Hacc := alwaysI_acc (E := ⊤) (N := alwaysN) (P := handoffInv b γ.γd v d)
+  ihave Hacc := alwaysI_acc (E := ⊤) (N := alwaysN) (P := handoffInv b γ.γd ℓ d)
     (fun _ _ => CoPset.mem_full) $$ Hh
   ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
   imod Hacc with ⟨Hinv, Hclose⟩
@@ -177,17 +179,17 @@ theorem send_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (b : Loc) (f a : Va
       iapply stepPre_nil $$ HG HF1
     iintro ⟨HT, ⟨-, HG, -⟩, Hb⟩
     unfold isTask
-    icases Htask with ⟨%P, HP, #Task⟩
-    imod Obl.new (⊤ \ ↑alwaysN) (.obl g) ∅ ∅ v.oblLayer 1 $$ [] Kg [] with
+    icases Htask with ⟨%Lt, %P, %hLt, HP, #Task⟩
+    imod Obl.new (⊤ \ ↑alwaysN) (.obl g) ∅ ∅ ℓ 1 $$ [] Kg [] with
       ⟨%c, -, Kg, -, Kc, Ac, Fc, #Wc⟩
-    · iapply Par.le_obl (ℓq := v.oblLayer) g (Ordinals.Ordinal.le_refl _) $$ Wg
+    · iapply Par.le_obl (ℓq := ℓ) g (Ordinals.Ordinal.le_refl _) $$ Wg
     · iempintro
-    imod Obl.move_obl_set (⊤ \ ↑alwaysN) p c K' ∅ K v.oblLayer hK $$ Wc HK Kc [HFK] with
+    imod Obl.move_obl_set (⊤ \ ↑alwaysN) p c K' ∅ K ℓ hK $$ Wc HK Kc [HFK] with
       ⟨-, HK, Kc⟩
     · iapply BigSepS.bigSepS_impl $$ HFK
       imodintro
       iintro %k %_ Hk
-      iexists ℓ
+      iexists ℓK
       iframe Hk
       ipureintro
       exact h
@@ -200,7 +202,7 @@ theorem send_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (b : Loc) (f a : Va
       iexists f, a, K
       iframe Hb Gv
       unfold handoffTask
-      iexists c, P
+      iexists c, Lt, P
       iframe Ac Fc HP
       isplitl [Kg]
       · iapply Par.kids_congr _ $$ Kg
@@ -210,6 +212,9 @@ theorem send_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (b : Loc) (f a : Va
       · iapply Par.kids_congr _ $$ Kc
         intro z
         simp
+      isplitr
+      · ipureintro
+        exact hLt
       · iexact Task
     imodintro
     rw [show (hl_val(#()) : Val) = vUnit from rfl]
@@ -224,13 +229,14 @@ theorem send_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (b : Loc) (f a : Va
     · iframe
     simp [vNone, vSome] at h
 
-/-- Receiving: the receiver spins on the cell with the gas of its inbox `g`, which it renews at
-every pass, and runs a sent task with the gas of the task's container. -/
-theorem receive_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (b : Loc) (g : OblId)
-    (γ : HandoffName) (v : WaitLevel) (d : Depth) (h : w ≤ v) (C : List ECtxItem) :
+/-- Receiving, with funds below the layer of the inboxes: the receiver spins on the cell with the
+gas of its inbox `g`, which it renews at every pass, and runs a sent task with the gas of the
+task's container. -/
+theorem receive_spec (L : Layer) (lc : Fuel) (i : ThreadId) (b : Loc) (g : OblId)
+    (γ : HandoffName) (ℓ : Layer) (d : Depth) (h : L < ℓ) (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&receive) #b) ∗ thKids i {g} ∗ thCarriers i {g} ∗
-          Budget.unit {g} w (receiveDepth d) ∗ Obl.assigned g 1 ∗
-          (γ.γd ↪VAR{.own (1 : Qp).half} g) ∗ isHandoff b γ v d }}}
+          Budget.unit {g} L (receiveDepth d) ∗ Obl.assigned g 1 ∗
+          (γ.γd ↪VAR{.own (1 : Qp).half} g) ∗ isHandoff b γ ℓ d }}}
         hl(v(&receive) #b) @ i
       l{{{ (r : Val), RET r; threadExpr i C hl(&r) ∗ £ₒ lc ∗ thKids i ∅ ∗
         thCarriers i ∅ }}} := by
@@ -244,7 +250,7 @@ theorem receive_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (b : Loc) (g : O
   lwp_bind hl(!#b) HT
   gas_fuel HF1
   unfold isHandoff
-  ihave Hacc := alwaysI_acc (E := ⊤) (N := alwaysN) (P := handoffInv b γ.γd v d)
+  ihave Hacc := alwaysI_acc (E := ⊤) (N := alwaysN) (P := handoffInv b γ.γd ℓ d)
     (fun _ _ => CoPset.mem_full) $$ Hh
   ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
   imod Hacc with ⟨Hinv, Hclose⟩
@@ -262,7 +268,7 @@ theorem receive_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (b : Loc) (g : O
     imod Obl.discharge_leaf (⊤ \ ↑alwaysN) (.thread i) {g} g
       (Iris.Std.LawfulSet.mem_singleton.mpr rfl) $$ HK Kg Ag with ⟨HK, #Dg⟩
     imod Th.carriers_erase_discharged (⊤ \ ↑alwaysN) i {g} g $$ HG Dg with HG
-    imod Obl.new (⊤ \ ↑alwaysN) (.thread i) _ _ v.oblLayer 1 $$ [] HK HG with
+    imod Obl.new (⊤ \ ↑alwaysN) (.thread i) _ _ ℓ 1 $$ [] HK HG with
       ⟨%g', -, HK, HG, Kg', Ag', Fg', #Wg'⟩
     · iapply Par.le_thread
     imod ghost_var_update_halves g' γ.γd g g $$ Gv Gv₀ with ⟨Gv, Gv₀⟩
@@ -282,8 +288,7 @@ theorem receive_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (b : Loc) (g : O
     · intro z
       simp
     iclear HGas
-    imod Budget.gas_adopt (WaitLevel.fundLayer_lt_oblLayer h) g' (receiveDepth d) ℵ $$ Fg'
-      with HGas
+    imod Budget.gas_adopt h g' (receiveDepth d) ℵ $$ Fg' with HGas
     unfold vNone
     gas_step
     gas_step
@@ -293,7 +298,7 @@ theorem receive_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (b : Loc) (g : O
     gas_unit HB
     iapply IH $$ %g' HT HK HG HB Ag' Gv HΦ
   · unfold handoffTask
-    icases Htask with ⟨%c, %P, Kg, Kc, Ac, Fc, HP, #Task⟩
+    icases Htask with ⟨%c, %Lt, %P, Kg, Kc, Ac, Fc, %hLt, HP, #Task⟩
     iapply lwp_load (o := 0) (C := _ ++ C) (G := {g}) (R := ∅) $$ [HT HG HF1 Hb]
     · iframe HT Hb
       iapply stepPre_nil $$ HG HF1
@@ -328,8 +333,7 @@ theorem receive_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (b : Loc) (g : O
       simp at hcg ⊢
       grind
     iclear HGas
-    imod Budget.gas_adopt (WaitLevel.fundLayer_lt_oblLayer Ordinals.Ordinal.le_rfl) c
-      (Depth.inner [d]) ℵ $$ Fc with HGas
+    imod Budget.gas_adopt hLt c (Depth.inner [d]) ℵ $$ Fc with HGas
     unfold vSome
     gas_step
     gas_step
