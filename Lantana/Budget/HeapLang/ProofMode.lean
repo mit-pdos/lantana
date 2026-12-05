@@ -11,7 +11,7 @@ public import Lantana.Budget.HeapLang.Size
 /-! # Proof-mode support for the gas of HeapLang code
 
 The lemma `tac_gas_step` and the tactics `gas_step`, `gas_pures`, `gas_fuel` and `gas_unit`: a
-step, the fuel of a step rule or the unit of a call is taken from the gas `Budget.gas G w d μ`
+step, the fuel of a step rule or the unit of a call is taken from the gas `Budget.gas G L d μ`
 of the thread's bill, whose size `μ` stays above the size of the thread's code.
 See `docs/budget.md`, §7. -/
 
@@ -31,10 +31,10 @@ variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}
 /-- One pure step of the redex of `e` that observes no witness, paid by the gas of the bill `G`,
 which stays the gas of the smaller size `μ'`. -/
 theorem tac_gas_step {e e' : Exp} {φ : Prop} [PureExecCtx φ 1 e e'] (hφ : φ) (o : Fuel)
-    {G : OblIds} {w : WaitLevel} {d : Depth} {μ' μ : Measure} (h : μ' < μ)
+    {G : OblIds} {L : Layer} {d : Depth} {μ' μ : Measure} (h : μ' < μ)
     (Φ : Val → IProp GF) :
-    threadExpr i C e ⊢ thCarriers i G -∗ Budget.gas G w d μ -∗
-      (thCarriers i G -∗ Budget.gas G w d μ' -∗ £ₒ o -∗ threadExpr i C e' -∗
+    threadExpr i C e ⊢ thCarriers i G -∗ Budget.gas G L d μ -∗
+      (thCarriers i G -∗ Budget.gas G L d μ' -∗ £ₒ o -∗ threadExpr i C e' -∗
         |={E}=>m lWP e' @ s; i; E {{ Φ }}) -∗
       lWP e @ s; i; E {{ Φ }} := by
   iintro HT HG HGas H
@@ -115,7 +115,7 @@ meta def eqThread (i j : Expr) : MetaM Bool :=
   withNewMCtxDepth <| isDefEq i j
 
 /-- The token `threadExpr i C e` of the thread `i` with the expression `e`, the bill
-`thCarriers i G` and its gas `Budget.gas G w d μ`. -/
+`thCarriers i G` and its gas `Budget.gas G L d μ`. -/
 meta def findGasHyps (tac : String) {u : Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀)
     (i e : Expr) : MetaM GasHyps := do
   let some (token, tyT) ← findSpatialHyp hyps fun ty => do
@@ -253,7 +253,7 @@ meta partial def gasPuresLoop (bound : Nat) (taken : Nat := 0) : TacticM Nat := 
   gasPuresLoop bound (taken + 1)
 
 /-- `gas_step`: one pure step, observing no witness, of the redex of the goal
-`lWP e @ s; i; E {{ Φ }}`, paid by the gas `Budget.gas G w d μ` of the bill `thCarriers i G` of
+`lWP e @ s; i; E {{ Φ }}`, paid by the gas `Budget.gas G L d μ` of the bill `thCarriers i G` of
 the thread.  The size of the thread's code after the step, plus one, has to be below `μ`, and
 becomes the size of the gas.  `gas_step with Hc : o` also gives `Hc : £ₒ o`. -/
 syntax (name := gasStep) "gas_step" (" with " ident " : " term)? : tactic
@@ -292,7 +292,7 @@ elab_rules : tactic
       imod Budget.gas_step (μ' := $μ') (μ := $μ) $hlt $$ $HGas:ident with
         ⟨$HGas:ident, $HF:ident⟩))
 
-/-- `gas_unit HB`: the gas of the thread of the goal gives `HB : Budget.unit G w d`, the unit of
+/-- `gas_unit HB`: the gas of the thread of the goal gives `HB : Budget.unit G L d`, the unit of
 one call.  `gas_unit HB : d'` gives the unit of the depth `d'`, which is at or below the depth
 of the gas. -/
 syntax (name := gasUnit) "gas_unit " colGt ident (" : " term)? : tactic

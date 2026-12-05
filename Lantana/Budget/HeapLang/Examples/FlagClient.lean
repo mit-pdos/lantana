@@ -10,7 +10,7 @@ public import Lantana.Budget.HeapLang.Examples.Flag
 /-! # A client of the flag, with units
 
 The writer and the reader of `Lantana.HeapLang.Examples.FlagClient` against the specifications
-of `Flag.Budgeted`.  The writer runs at the wait level `0` and the reader at `1`; the flag's
+of `Flag.Budgeted`.  The writer runs at the layer `0` and the reader at `1`; the flag's
 obligation is of the level `0`, which the reader waits for.  The obligations are created with
 their seeds (`Budget.seed`), so `clientRes` and `pre` name no measure.
 See `docs/budget.md`, §8. -/
@@ -34,9 +34,9 @@ section Specs
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 /-- The writer sets the flag, discharging its obligation `k`, and returns. -/
-theorem writer_spec (w : WaitLevel) (i : ThreadId) (k kl : OblId) (ℓ : Layer) :
+theorem writer_spec (L : Layer) (i : ThreadId) (k kl : OblId) (ℓ : Layer) :
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&writer) #()) ∗ thActive i ∗ thKids i {k, kl} ∗
-          thCarriers i {k, kl} ∗ Budget.unit {k, kl} w writerDepth ∗ ⌜k ≠ kl⌝ ∗
+          thCarriers i {k, kl} ∗ Budget.unit {k, kl} L writerDepth ∗ ⌜k ≠ kl⌝ ∗
           oblKids k ∅ ∗ oblKids kl ∅ ∗ flagTk xLoc k ∗
             finallyI writerReturnN kl 1 (exits vUnit @ i) ∗
           isFlag xLoc k ℓ }}}
@@ -50,7 +50,7 @@ theorem writer_spec (w : WaitLevel) (i : ThreadId) (k kl : OblId) (ℓ : Layer) 
   lwp_expr_simp
   lwp_bind hl(v(&Flag.set) #xLoc) HT
   gas_unit HB : Flag.Budgeted.setDepth
-  iapply Flag.Budgeted.set_thread_spec w 1 i xLoc {k, kl} k ℓ _ $$ [HT HK HG HB Hk Htk]
+  iapply Flag.Budgeted.set_thread_spec L 1 i xLoc {k, kl} k ℓ _ $$ [HT HK HG HB Hk Htk]
   · iframe
     isplitl
     · ipureintro
@@ -83,12 +83,12 @@ theorem writer_spec (w : WaitLevel) (i : ThreadId) (k kl : OblId) (ℓ : Layer) 
   · ipureintro
     trivial
 
-/-- The reader waits for the flag and returns `1`, at the wait levels whose funds are above the
+/-- The reader waits for the flag and returns `1`, at the layers whose funds are above the
 flag's witness layer. -/
-theorem reader_spec (w : WaitLevel) (i : ThreadId) (k kl : OblId) (ℓ : Layer)
-    (h : ℓ < w.fundLayer) :
+theorem reader_spec (L : Layer) (i : ThreadId) (k kl : OblId) (ℓ : Layer)
+    (h : ℓ < L) :
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&reader) #()) ∗ thActive i ∗ thKids i {kl} ∗
-          thCarriers i {kl} ∗ Budget.unit {kl} w readerDepth ∗ oblKids kl ∅ ∗
+          thCarriers i {kl} ∗ Budget.unit {kl} L readerDepth ∗ oblKids kl ∅ ∗
             finallyI writerReturnN kl 1 (exits v1 @ i) ∗
           isFlag xLoc k ℓ }}}
         hl(v(&reader) #()) @ i
@@ -100,7 +100,7 @@ theorem reader_spec (w : WaitLevel) (i : ThreadId) (k kl : OblId) (ℓ : Layer)
   lwp_expr_simp
   lwp_bind hl(v(&Flag.wait) #xLoc) HT
   gas_unit HB : Flag.Budgeted.waitDepth
-  iapply Flag.Budgeted.wait_spec w 1 i xLoc {kl} k ℓ h _ $$ [HT HG HB]
+  iapply Flag.Budgeted.wait_spec L 1 i xLoc {kl} k ℓ h _ $$ [HT HG HB]
   · iframe HT HG HB
     iexact Hflag
   iintro ⟨HT, Hc, HG, -⟩
@@ -124,9 +124,9 @@ theorem reader_spec (w : WaitLevel) (i : ThreadId) (k kl : OblId) (ℓ : Layer)
   · ipureintro
     trivial
 
-/-- The layer of the flag's obligation: the writer, at the wait level `0`, carries it, and the
-reader, at the wait level `1`, waits for it. -/
-abbrev flagLayer : Layer := WaitLevel.oblLayer 0
+/-- The layer of the flag's obligation: the writer, with funds of the layer `0`, carries it, and
+the reader, with funds of the layer `2`, waits for it. -/
+abbrev flagLayer : Layer := 1
 
 /-- The commitments of the writer (thread `0`) and the reader (thread `1`), and their resources. -/
 def clientRes : IProp GF :=
@@ -134,7 +134,7 @@ def clientRes : IProp GF :=
     finallyI writerReturnN kl₁ 1 (exits vUnit @ 0) ∗ finallyI writerReturnN kl₂ 1 (exits v1 @ 1) ∗
     (thKids 0 {k, kl₁} ∗ thCarriers 0 {k, kl₁} ∗ oblKids k ∅ ∗ oblKids kl₁ ∅ ∗
       thKids 1 {kl₂} ∗ thCarriers 1 {kl₂} ∗ oblKids kl₂ ∅ ∗
-      Budget.seed {k, kl₁} 0 ∗ Budget.seed {kl₂} 1))
+      Budget.seed {k, kl₁} flagLayer ∗ Budget.seed {kl₂} 3))
 
 /-- From the threads' tokens, the flag's location and the threads' running handles, empty sets
 of children and empty bills: the flag, the commitments, and the `lWP`s from them. -/
@@ -150,14 +150,14 @@ theorem pre :
   imod Flag.isFlag_init ⊤ xLoc (.thread 0) ∅ ∅ flagLayer 1 $$ [] Hl HG0 HB0 with
     ⟨%k, -, HG0, HB0, Hk, Fk, Htk, #Hflag⟩
   · iapply Par.le_thread
-  imod untilI_alloc (E := ⊤) (.thread 0) _ _ (WaitLevel.oblLayer 0) 1 $$ [] HG0 HB0 with
+  imod untilI_alloc (E := ⊤) (.thread 0) _ _ flagLayer 1 $$ [] HG0 HB0 with
     ⟨%kl₁, %hkl₁, HG0, HB0, Hkl₁, Fkl₁, -, A₁⟩
   · iapply Par.le_thread
   imod A₁ $$ %⊤ %writerReturnN %iprop(True) %(exits vUnit @ 0) [] with U₁
   · inext
     ipureintro
     trivial
-  imod untilI_alloc (E := ⊤) (.thread 1) ∅ ∅ (WaitLevel.oblLayer 1) 1 $$ [] HG1 HB1 with
+  imod untilI_alloc (E := ⊤) (.thread 1) ∅ ∅ 3 1 $$ [] HG1 HB1 with
     ⟨%kl₂, -, HG1, HB1, Hkl₂, Fkl₂, -, A₂⟩
   · iapply Par.le_thread
   imod A₂ $$ %⊤ %writerReturnN %iprop(True) %(exits v1 @ 1) [] with U₂
@@ -195,13 +195,13 @@ theorem pre :
     isplitr [Fkl₂]
     · iapply (Budget.seed_pair hne _).mpr
       iframe
-    · iapply (Budget.seed_singleton kl₂ 1).mpr $$ Fkl₂
+    · iapply (Budget.seed_singleton kl₂ 3).mpr $$ Fkl₂
   iintro HP
   unfold clientRes
   icases HP with
     ⟨%k, %kl₁, %kl₂, %hne, #Hflag, Htk, HF₁, HF₂, HG0, HB0, Hk, Hkl₁, HG1, HB1, Hkl₂, Fs, Fkl₂⟩
-  imod Budget.seed_unit (w := 0) Ordinals.Ordinal.le_rfl writerDepth $$ Fs with Fs
-  imod Budget.seed_unit (w := 1) Ordinals.Ordinal.le_rfl readerDepth $$ Fkl₂ with Fkl₂
+  imod Budget.seed_unit (L := 0) (by layer_lt) writerDepth $$ Fs with Fs
+  imod Budget.seed_unit (L := 2) (by layer_lt) readerDepth $$ Fkl₂ with Fkl₂
   imodintro
   isplitl [HT0 HA0 HG0 HB0 Hk Hkl₁ Htk HF₁ Fs]
   · iapply writer_spec 0 0 k kl₁ flagLayer $$ [HT0 HA0 HG0 HB0 Fs Hk Hkl₁ Htk HF₁]
@@ -216,9 +216,7 @@ theorem pre :
     iframe Hd
     ipureintro
     rfl
-  · iapply reader_spec 1 1 k kl₂ flagLayer
-      (WaitLevel.oblLayer_lt_fundLayer Ordinals.Ordinal.zero_lt_one) $$
-      [HT1 HA1 HG1 HB1 Fkl₂ Hkl₂ HF₂]
+  · iapply reader_spec 2 1 k kl₂ flagLayer (by layer_lt) $$ [HT1 HA1 HG1 HB1 Fkl₂ Hkl₂ HF₂]
     · iframe
       iexact Hflag
     iintro ⟨-, Hd⟩

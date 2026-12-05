@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Budget.Core.Measure
-public import Lantana.Budget.Core.WaitLevel
+public import Lantana.Budget.Core.Layer
 public import Lantana.Budget.Core.Depth
 public import Lantana.Budget.Core.Cost
 public import Lantana.Budget.Core.Fund

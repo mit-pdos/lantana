@@ -28,9 +28,9 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Fair
 error: gas_step: the code that is left has the size 2, which is not below 2: a spec has to pay for it
 -/
 #guard_msgs in
-example (w : WaitLevel) (i : ThreadId) (G : OblIds) (C : List ECtxItem) (Φ : Val → IProp GF)
+example (L : Layer) (i : ThreadId) (G : OblIds) (C : List ECtxItem) (Φ : Val → IProp GF)
     (stop : False) :
-    threadExpr i C hl(v(&spin) #()) ⊢ thCarriers i G -∗ Budget.unit G w (Depth.above []) -∗
+    threadExpr i C hl(v(&spin) #()) ⊢ thCarriers i G -∗ Budget.unit G L (Depth.above []) -∗
       lWP hl(v(&spin) #()) @ i {{ Φ }} := by
   iintro HT HG HB
   imod Budget.enter $$ HB with HGas
@@ -41,9 +41,9 @@ example (w : WaitLevel) (i : ThreadId) (G : OblIds) (C : List ECtxItem) (Φ : Va
   exact stop.elim
 
 /- A function that is a variable counts nothing: the calls of `f` are paid by its spec. -/
-example (w : WaitLevel) (i : ThreadId) (G : OblIds) (C : List ECtxItem) (Φ : Val → IProp GF)
+example (L : Layer) (i : ThreadId) (G : OblIds) (C : List ECtxItem) (Φ : Val → IProp GF)
     (f : Val) (d : Depth) (stop : False) :
-    threadExpr i C hl(v(&twice) v(&f)) ⊢ thCarriers i G -∗ Budget.unit G w (Depth.above [d]) -∗
+    threadExpr i C hl(v(&twice) v(&f)) ⊢ thCarriers i G -∗ Budget.unit G L (Depth.above [d]) -∗
       lWP hl(v(&twice) v(&f)) @ i {{ Φ }} := by
   iintro HT HG HB
   imod Budget.enter $$ HB with HGas
@@ -59,9 +59,9 @@ example (w : WaitLevel) (i : ThreadId) (G : OblIds) (C : List ECtxItem) (Φ : Va
 error: gas_unit: the depth of the call is not known to be at or below the depth of the gas: the depth of the function has to list it
 -/
 #guard_msgs (substring := true) in
-example (w : WaitLevel) (i : ThreadId) (G : OblIds) (C : List ECtxItem) (Φ : Val → IProp GF)
+example (L : Layer) (i : ThreadId) (G : OblIds) (C : List ECtxItem) (Φ : Val → IProp GF)
     (f : Val) (d : Depth) (stop : False) :
-    threadExpr i C hl(v(&f) #()) ⊢ thCarriers i G -∗ Budget.unit G w (Depth.above []) -∗
+    threadExpr i C hl(v(&f) #()) ⊢ thCarriers i G -∗ Budget.unit G L (Depth.above []) -∗
       lWP hl(v(&f) #()) @ i {{ Φ }} := by
   iintro HT HG HB
   imod Budget.enter $$ HB with HGas
