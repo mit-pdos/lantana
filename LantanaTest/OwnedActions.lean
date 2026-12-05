@@ -16,8 +16,9 @@ counts split by owner, a count goes out of the picker's counts and back, and a p
 `lwp_lift_step_gen_later_owned`: it grants the assumption of its result and refuses the others,
 and the picker's counts come back with that one count incremented.  A skip, at which no
 assumption of the picker is enabled, goes through `lwp_lift_step_or_crashed_later_owned` with
-one count held by the picker and the rest handed in, and through
-`lwp_lift_step_or_crashed_later` with no count. -/
+one count held by the picker and the rest handed in, through
+`lwp_lift_step_or_crashed_later_owned_mupd` with a fairness witness allocated in front of the
+step, and through `lwp_lift_step_or_crashed_later` with no count. -/
 
 namespace LantanaTest.OwnedActions
 
@@ -476,6 +477,70 @@ theorem lwp_skip (G : OblIds) (c : Choice → Nat) (k : Nat) (Ψ : Nat → IProp
     rw [CounterMove.grants_of_ne_reset (ungranted_skip hi σ₁ σ₂ _ _ f), Nat.add_zero]
   · iempintro
 
+/-- `lwp_skip` through `lwp_lift_step_or_crashed_later_owned_mupd`: in front of the step, the
+picker allocates a fairness witness of `pick k` from the count it holds, and hands it on. -/
+theorem lwp_skip_wit (G : OblIds) (c : Choice → Nat) (k : Nat) (Ψ : Nat → IProp GF) :
+    thCarriers 0 G ∗ Obl.fuels G 1 ∗ Fair.count (Choice.pick k) (c (.pick k)) ∗
+      Fair.countsOn (fun f : Choice => f.owner = 0 ∧ f ≠ .pick k) c ∗
+      (thCarriers 0 G -∗ Fair.countsOn (fun f : Choice => f.owner = 0) c -∗
+        (∃ w e, ⌜c (.pick k) ≤ e⌝ ∗ Fair.wit w (Choice.pick k) e) -∗
+        lWP Exp.pick @ s; 0; E {{ Ψ }}) ⊢@{IProp GF}
+      lWP Exp.skip @ s; 0; E {{ Ψ }} := by
+  iintro ⟨HG, HF, Hk, Hc, H⟩
+  ihave #Hg := Fair.count_granted (Choice.pick k) (c (.pick k)) $$ Hk
+  iapply lwp_lift_step_or_crashed_later_owned_mupd rfl
+    (KeepsCrashed.of_never (fun _ _ h => h) 0 _)
+  iintro %K %n %σ₁ %es %tp %_ %hi Hσ
+  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iintro Hclose
+  imod Fair.wit_alloc_mupdBase n (Choice.pick k) (c (.pick k)) $$ Hg with ⟨%w, %e, %hle, #Hw⟩
+  imodintro
+  isplitr
+  · ipureintro
+    cases s
+    · exact ⟨[], .pick, (), [], .skip, rfl⟩
+    · trivial
+  iintro %es' %e₂ %σ₂ %efs %hstep
+  obtain ⟨hs, rfl⟩ := hstep
+  cases hs
+  imodintro
+  iexists G, G
+  iframe HG
+  isplitl [HF]
+  · ileft
+    iframe HF
+    ipureintro
+    rfl
+  iexists ∅, ∅, fun f : Choice => f.owner = 0 ∧ f ≠ .pick k, c
+  iframe Hc
+  isplitr
+  · ipureintro
+    exact fun f hf hen => (not_enabled_skip hi σ₁ hf hen).elim
+  isplitr
+  · iapply Wit.layers_empty
+  isplitr
+  · iapply Fair.witnesses_empty
+  iintro HG - Hc - -
+  inext
+  iintro -
+  imod Hclose
+  imodintro
+  isplitr
+  · iapply true_intro (P := iprop(emp))
+    iempintro
+  isplitl
+  · iapply H $$ HG [Hk Hc]
+    · iapply Fair.countsOn_insert (S := fun f : Choice => f.owner = 0) (f := .pick k) (c := c)
+        (c' := c) (e := c (.pick k)) rfl rfl (fun _ _ => rfl)
+      iframe Hk
+      iapply (Fair.countsOn_congr (fun _ => .rfl) fun f _ => ?_).1 $$ Hc
+      rw [CounterMove.grants_of_ne_reset (ungranted_skip hi σ₁ σ₂ _ _ f), Nat.add_zero]
+    iexists w, e
+    iframe Hw
+    ipureintro
+    exact hle
+  · iempintro
+
 /-- The picker's skip through `lwp_lift_step_or_crashed_later`, with no count handed in: the
 skip grants nothing. -/
 theorem lwp_skip_ungranted (G : OblIds) (Ψ : Nat → IProp GF) :
@@ -543,6 +608,21 @@ end Lifting
 #print axioms lwp_pick_late
 #print axioms lwp_pick_later
 #print axioms lwp_skip
+#print axioms lwp_skip_wit
 #print axioms lwp_skip_ungranted
+
+/--
+info: 'Lantana.lwp_lift_step_or_crashed_later_mupd' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Lantana.lwp_lift_step_or_crashed_later_mupd
+
+/--
+info: 'Lantana.lwp_lift_step_or_crashed_later_owned_mupd' depends on axioms: [propext,
+ Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Lantana.lwp_lift_step_or_crashed_later_owned_mupd
 
 end LantanaTest.OwnedActions

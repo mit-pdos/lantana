@@ -21,8 +21,11 @@ and `lwp_lift_step_crashed`; over the state interpretation, at the events so far
 `lwp_lift_step_si`, `lwp_lift_step_gen_si`, its form `lwp_lift_step_gen_si_late` with the bill
 presented after the step and the state interpretation asked back late, the shape of Iris-Lean's
 `wp_lift_step` (`lwp_lift_step_gen_later`, `lwp_lift_step_or_crashed_later`,
-`lwp_lift_step_later`), and the stuck, atomic and pure steps; `lwp_pure_step_simple`.  After
-Iris-Lean's `Iris.ProgramLogic.Lifting`; see `docs/program-logic.md`, §3.
+`lwp_lift_step_later`), and the stuck, atomic and pure steps; `lwp_pure_step_simple`.  Three of
+them are corollaries of their forms with a base model update in front of the step, at the
+opening of the state interpretation: `lwp_lift_step_gen_si_late_mupd`,
+`lwp_lift_step_gen_later_mupd` and `lwp_lift_step_or_crashed_later_mupd`.  After Iris-Lean's
+`Iris.ProgramLogic.Lifting`; see `docs/program-logic.md`, §3.
 -/
 
 @[expose] public noncomputable section
@@ -397,14 +400,12 @@ theorem lwp_lift_step_si (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) 
   ipureintro
   simp [hh.1]
 
-/-- `lwp_lift_step_gen_si` with the bill, the witnesses and the counts presented after the step,
-and the state interpretation asked back once they and the forked threads' pieces have come back,
-before the model update inside the physical round; the weakest preconditions come under a model
-update that restores the mask. -/
-theorem lwp_lift_step_gen_si_late (he : toVal e₁ = none) :
-    (∀ (K : Ectx) (σ₁ : State) (es : List Event) (tp : ThreadPool Expr),
+/-- `lwp_lift_step_gen_si_late` with a base model update at the step's position `n` between the
+opening of the state interpretation and the step. -/
+theorem lwp_lift_step_gen_si_late_mupd (he : toVal e₁ = none) :
+    (∀ (K : Ectx) (n : Nat) (σ₁ : State) (es : List Event) (tp : ThreadPool Expr),
       ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e₁)⌝ →
-      stateInterp σ₁ es tp ={E,∅}=∗
+      stateInterp σ₁ es tp ={E,∅}=∗ |=[n]=>m (
         ⌜s.MaybeReducible (e₁, σ₁)⌝ ∗
         ∀ (es' : List Event) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
           ⌜primStep (e₁, σ₁) es' (e₂, σ₂, efs)⌝ ={∅}=∗
@@ -430,7 +431,7 @@ theorem lwp_lift_step_gen_si_late (he : toVal e₁ = none) :
                     |={∅,E}=>m (lWP e₂ @ s; i; E {{ Φ }} ∗
                       [∗list] j ↦ ef ∈ efs,
                         lWP ef @ s; (tp.length + j); ⊤
-                          {{ lwp.liftTerm (tp.length + j) L.forkPost }}))))))
+                          {{ lwp.liftTerm (tp.length + j) L.forkPost }})))))))
       ⊢ lWP e₁ @ s; i; E {{ Φ }} := by
   iintro H
   rw [lwp_unfold.to_eq]
@@ -440,8 +441,9 @@ theorem lwp_lift_step_gen_si_late (he : toVal e₁ = none) :
   iunfold historyTInterp, historyInterp at Hσ
   icases Hσ with ⟨⟨%hh, Ha, Hs⟩, HT⟩
   have hne : h ≠ [] := fun he => by simp [he] at hh
-  imod H $$ %K %σ₁ %(histEvents h) %tp %hK %hi Hs with ⟨%hred, H⟩
+  imod H $$ %K %n %σ₁ %(histEvents h) %tp %hK %hi Hs with H
   imodintro
+  imod H with ⟨%hred, H⟩
   imodintro
   isplitr
   · ipureintro
@@ -498,6 +500,49 @@ theorem lwp_lift_step_gen_si_late (he : toVal e₁ = none) :
     iapply step_progress n tp.length _ _ i G' R Rf c _ hc $$ HG HF HR Hc HRf H
   · subst hG
     iapply step_progress_crashed n tp.length _ _ hcr G R Rf c _ hc $$ HG HR Hc HRf H
+
+/-- `lwp_lift_step_gen_si` with the bill, the witnesses and the counts presented after the step,
+and the state interpretation asked back once they and the forked threads' pieces have come back,
+before the model update inside the physical round; the weakest preconditions come under a model
+update that restores the mask. -/
+theorem lwp_lift_step_gen_si_late (he : toVal e₁ = none) :
+    (∀ (K : Ectx) (σ₁ : State) (es : List Event) (tp : ThreadPool Expr),
+      ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e₁)⌝ →
+      stateInterp σ₁ es tp ={E,∅}=∗
+        ⌜s.MaybeReducible (e₁, σ₁)⌝ ∗
+        ∀ (es' : List Event) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
+          ⌜primStep (e₁, σ₁) es' (e₂, σ₂, efs)⌝ ={∅}=∗
+          ∃ G G', thCarriers i G ∗
+            (Obl.fuels G 1 ∗ ⌜G' = G⌝ ∨ ⌜Cfg.Crashed (tp, σ₁) i ∧ G' = ∅⌝) ∗
+            ∃ (R : OblIds) (Rf : FairWitIds) (c : FunMap Idx Nat),
+              ⌜GrantsOnly (fun f => (c f).isSome)
+                (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂))⌝ ∗
+              Wit.layers R ∗ Fair.counts c ∗ Fair.witnesses Rf ∗
+            (thCarriers i G' -∗ Wit.creds R -∗
+              Fair.counts (fun f => (c f).map (· +
+                (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂) f).grants)) -∗
+              Fair.outcomes (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂))
+                Rf -∗
+              ([∗list] j ∈ List.range efs.length,
+                thActive (tp.length + j) ∗ thKids (tp.length + j) ∅ ∗
+                  thCarriers (tp.length + j) ∅) -∗
+              alc iprop(|={∅}=> stateInterp σ₂ (es ++ es') (tp.set i (fill K e₂) ++ efs) ∗
+                |={∅}=>m (Th.nodes (tp.length + efs.length) (fun j =>
+                    ¬Cfg.Crashed (tp, σ₁) j ∧ Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂) j) ∗
+                  (Th.nodes (tp.length + efs.length) (fun j =>
+                      Cfg.Crashed (tp, σ₁) j ∧ ¬Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂) j) -∗
+                    |={∅,E}=>m (lWP e₂ @ s; i; E {{ Φ }} ∗
+                      [∗list] j ↦ ef ∈ efs,
+                        lWP ef @ s; (tp.length + j); ⊤
+                          {{ lwp.liftTerm (tp.length + j) L.forkPost }}))))))
+      ⊢ lWP e₁ @ s; i; E {{ Φ }} := by
+  iintro H
+  iapply lwp_lift_step_gen_si_late_mupd he
+  iintro %K %n %σ₁ %es %tp %hK %hi Hs
+  imod H $$ %K %σ₁ %es %tp %hK %hi Hs with H
+  imodintro
+  imodintro
+  iexact H
 
 /-- `lwp_lift_step_gen` over the state interpretation; the update inside the physical round is a
 model update at the empty mask. -/
@@ -564,6 +609,79 @@ theorem lwp_lift_step_gen_si (he : toVal e₁ = none) :
   iapply mupd_fupd_left $$ [Hin Hin']
   iapply Hin $$ Hin'
 
+/-- `lwp_lift_step_gen_later` with a base model update at the step's position `n` between the
+opening of the state interpretation and the step. -/
+theorem lwp_lift_step_gen_later_mupd (he : toVal e₁ = none) :
+    (∀ (K : Ectx) (n : Nat) (σ₁ : State) (es : List Event) (tp : ThreadPool Expr),
+      ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e₁)⌝ →
+      stateInterp σ₁ es tp ={E,∅}=∗ |=[n]=>m (
+        ⌜s.MaybeReducible (e₁, σ₁)⌝ ∗
+        ∀ (es' : List Event) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
+          ⌜primStep (e₁, σ₁) es' (e₂, σ₂, efs)⌝ ={∅}=∗
+          ∃ G G', thCarriers i G ∗
+            (Obl.fuels G 1 ∗ ⌜G' = G⌝ ∨ ⌜Cfg.Crashed (tp, σ₁) i ∧ G' = ∅⌝) ∗
+            ∃ (R : OblIds) (Rf : FairWitIds) (c : FunMap Idx Nat),
+              ⌜GrantsOnly (fun f => (c f).isSome)
+                (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂))⌝ ∗
+              Wit.layers R ∗ Fair.counts c ∗ Fair.witnesses Rf ∗
+            (thCarriers i G' -∗ Wit.creds R -∗
+              Fair.counts (fun f => (c f).map (· +
+                (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂) f).grants)) -∗
+              Fair.outcomes (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂))
+                Rf -∗
+              ([∗list] j ∈ List.range efs.length,
+                thActive (tp.length + j) ∗ thKids (tp.length + j) ∅ ∗
+                  thCarriers (tp.length + j) ∅) -∗
+              ▷ (£ 1 ={∅,E}=∗ stateInterp σ₂ (es ++ es') (tp.set i (fill K e₂) ++ efs) ∗
+                Th.nodes (tp.length + efs.length) (fun j =>
+                  ¬Cfg.Crashed (tp, σ₁) j ∧ Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂) j) ∗
+                (Th.nodes (tp.length + efs.length) (fun j =>
+                    Cfg.Crashed (tp, σ₁) j ∧ ¬Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂) j)
+                  ={E}=∗ lWP e₂ @ s; i; E {{ Φ }} ∗
+                    [∗list] j ↦ ef ∈ efs,
+                      lWP ef @ s; (tp.length + j); ⊤
+                        {{ lwp.liftTerm (tp.length + j) L.forkPost }})))))
+      ⊢ lWP e₁ @ s; i; E {{ Φ }} := by
+  iintro H
+  iapply lwp_lift_step_gen_si_late_mupd he
+  iintro %K %n %σ₁ %es %tp %hK %hi Hs
+  imod H $$ %K %n %σ₁ %es %tp %hK %hi Hs with H
+  imodintro
+  imod H with ⟨%hred, H⟩
+  imodintro
+  isplitr
+  · ipureintro
+    exact hred
+  iintro %es' %e₂ %σ₂ %efs %hstep
+  imod H $$ %es' %e₂ %σ₂ %efs %hstep with ⟨%G, %G', HG, HF, %R, %Rf, %c, %hc, HR, Hc, HRf, H⟩
+  imodintro
+  iexists G, G'
+  iframe HG HF
+  iexists R, Rf, c
+  iframe HR Hc HRf
+  isplitr
+  · ipureintro
+    exact hc
+  iintro HG HW Hc HRf Hforks
+  ispecialize H $$ HG HW Hc HRf Hforks
+  iapply (alc_credits (Ordinal.ofNat 1)).mpr
+  iapply alc_later.mpr
+  iapply alc_intro
+  inext
+  iintro Hcred
+  imod H $$ Hcred with ⟨Hs, Hout, Hin⟩
+  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iintro Hclose
+  iframe Hs
+  iapply mupd_intro
+  iframe Hout
+  iintro Hin'
+  iapply mupd_fupd_left
+  imod Hclose
+  imod Hin $$ Hin' with H
+  imodintro
+  iapply mupd_intro $$ H
+
 /-- `lwp_lift_step_gen_si_late` in the shape of Iris-Lean's `wp_lift_step`: once the bill has come
 back, a later, then `£ 1` and a fancy update back to `E` that returns the state interpretation,
 the nodes of the threads the step crashes, and the continuation, which receives the nodes of the
@@ -600,9 +718,47 @@ theorem lwp_lift_step_gen_later (he : toVal e₁ = none) :
                         {{ lwp.liftTerm (tp.length + j) L.forkPost }}))))
       ⊢ lWP e₁ @ s; i; E {{ Φ }} := by
   iintro H
-  iapply lwp_lift_step_gen_si_late he
-  iintro %K %σ₁ %es %tp %hK %hi Hs
-  imod H $$ %K %σ₁ %es %tp %hK %hi Hs with ⟨%hred, H⟩
+  iapply lwp_lift_step_gen_later_mupd he
+  iintro %K %n %σ₁ %es %tp %hK %hi Hs
+  imod H $$ %K %σ₁ %es %tp %hK %hi Hs with H
+  imodintro
+  imodintro
+  iexact H
+
+/-- `lwp_lift_step_or_crashed_later` with a base model update at the step's position `n` between
+the opening of the state interpretation and the step. -/
+theorem lwp_lift_step_or_crashed_later_mupd (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) :
+    (∀ (K : Ectx) (n : Nat) (σ₁ : State) (es : List Event) (tp : ThreadPool Expr),
+      ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e₁)⌝ →
+      stateInterp σ₁ es tp ={E,∅}=∗ |=[n]=>m (
+        ⌜s.MaybeReducible (e₁, σ₁)⌝ ∗
+        ∀ (es' : List Event) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
+          ⌜primStep (e₁, σ₁) es' (e₂, σ₂, efs)⌝ ={∅}=∗
+          ∃ G G', thCarriers i G ∗
+            (Obl.fuels G 1 ∗ ⌜G' = G⌝ ∨ ⌜Cfg.Crashed (tp, σ₁) i ∧ G' = ∅⌝) ∗
+            ∃ (R : OblIds) (Rf : FairWitIds) (c : FunMap Idx Nat),
+              ⌜GrantsOnly (fun f => (c f).isSome)
+                (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂))⌝ ∗
+              Wit.layers R ∗ Fair.counts c ∗ Fair.witnesses Rf ∗
+            (thCarriers i G' -∗ Wit.creds R -∗
+              Fair.counts (fun f => (c f).map (· +
+                (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂) f).grants)) -∗
+              Fair.outcomes (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂))
+                Rf -∗
+              ([∗list] j ∈ List.range efs.length,
+                thActive (tp.length + j) ∗ thKids (tp.length + j) ∅ ∗
+                  thCarriers (tp.length + j) ∅) -∗
+              ▷ (£ 1 ={∅,E}=∗ stateInterp σ₂ (es ++ es') (tp.set i (fill K e₂) ++ efs) ∗
+                lWP e₂ @ s; i; E {{ Φ }} ∗
+                [∗list] j ↦ ef ∈ efs,
+                  lWP ef @ s; (tp.length + j); ⊤ {{ lwp.liftTerm (tp.length + j) L.forkPost }}))))
+      ⊢ lWP e₁ @ s; i; E {{ Φ }} := by
+  iintro H
+  iapply lwp_lift_step_gen_later_mupd he
+  iintro %K %n %σ₁ %es %tp %hK %hi Hs
+  imod H $$ %K %n %σ₁ %es %tp %hK %hi Hs with H
+  imodintro
+  imod H with ⟨%hred, H⟩
   imodintro
   isplitr
   · ipureintro
@@ -619,23 +775,14 @@ theorem lwp_lift_step_gen_later (he : toVal e₁ = none) :
     exact hc
   iintro HG HW Hc HRf Hforks
   ispecialize H $$ HG HW Hc HRf Hforks
-  iapply (alc_credits (Ordinal.ofNat 1)).mpr
-  iapply alc_later.mpr
-  iapply alc_intro
   inext
   iintro Hcred
-  imod H $$ Hcred with ⟨Hs, Hout, Hin⟩
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose
-  iframe Hs
-  iapply mupd_intro
-  iframe Hout
-  iintro Hin'
-  iapply mupd_fupd_left
-  imod Hclose
-  imod Hin $$ Hin' with H
+  imod H $$ Hcred with ⟨Hs, H⟩
   imodintro
-  iapply mupd_intro $$ H
+  iframe Hs
+  iapply Th.nodes_unchanged _ (hkeep K tp σ₁ es' e₂ σ₂ efs hK hi hstep)
+  imodintro
+  iexact H
 
 /-- `lwp_lift_step_gen_later` for a step that keeps the statuses: no node goes in or comes out,
 and the thread pays its bill or, crashed, steps for free and gets its bill back empty. -/
@@ -666,31 +813,10 @@ theorem lwp_lift_step_or_crashed_later (he : toVal e₁ = none) (hkeep : KeepsCr
                   lWP ef @ s; (tp.length + j); ⊤ {{ lwp.liftTerm (tp.length + j) L.forkPost }})))
       ⊢ lWP e₁ @ s; i; E {{ Φ }} := by
   iintro H
-  iapply lwp_lift_step_gen_later he
-  iintro %K %σ₁ %es %tp %hK %hi Hs
-  imod H $$ %K %σ₁ %es %tp %hK %hi Hs with ⟨%hred, H⟩
+  iapply lwp_lift_step_or_crashed_later_mupd he hkeep
+  iintro %K %n %σ₁ %es %tp %hK %hi Hs
+  imod H $$ %K %σ₁ %es %tp %hK %hi Hs with H
   imodintro
-  isplitr
-  · ipureintro
-    exact hred
-  iintro %es' %e₂ %σ₂ %efs %hstep
-  imod H $$ %es' %e₂ %σ₂ %efs %hstep with ⟨%G, %G', HG, HF, %R, %Rf, %c, %hc, HR, Hc, HRf, H⟩
-  imodintro
-  iexists G, G'
-  iframe HG HF
-  iexists R, Rf, c
-  iframe HR Hc HRf
-  isplitr
-  · ipureintro
-    exact hc
-  iintro HG HW Hc HRf Hforks
-  ispecialize H $$ HG HW Hc HRf Hforks
-  inext
-  iintro Hcred
-  imod H $$ Hcred with ⟨Hs, H⟩
-  imodintro
-  iframe Hs
-  iapply Th.nodes_unchanged _ (hkeep K tp σ₁ es' e₂ σ₂ efs hK hi hstep)
   imodintro
   iexact H
 

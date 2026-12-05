@@ -231,9 +231,10 @@ general counts).
 The lemmas come at two levels.  `lwp_lift_step_gen`, `lwp_lift_step_or_crashed`,
 `lwp_lift_step` and `lwp_lift_step_crashed` see the history and the position,
 `historyTInterp h n σ₁ tp`, and take a model update before and after the step.  The others see
-only the state interpretation and take no model update around the step: they give it at the
-state and any events so far, `stateInterp σ₁ es tp`, and ask it back with the events `es'` of
-the step appended, `stateInterp σ₂ (es ++ es') tp'`.  The lemmas of a step
+only the state interpretation: they give it at the state and any events so far,
+`stateInterp σ₁ es tp`, and ask it back with the events `es'` of the step appended,
+`stateInterp σ₂ (es ++ es') tp'`.  They take no model update around the step, except the forms
+with the suffix `_mupd` (below), which take one in front of it.  The lemmas of a step
 other than `lwp_lift_step_gen` and `lwp_lift_step_gen_si` take the hypothesis
 `KeepsCrashed i e₁`: every step of `i` from `e₁`, in any context and any pool, keeps the
 statuses.  It holds in a language that never crashes (`KeepsCrashed.of_never`;
@@ -275,6 +276,14 @@ Which lemma to use:
   step's only later comes after the progress round has used the bill, and with transfinite
   step indices a later does not distribute over `∃` or `∗`.  A premise in Iris-Lean's shape,
   `▷ ∀ step, …`, still implies this one (`later_forall`).
+- A step with a model update in front of it, at the same opening of the state interpretation,
+  such as the allocation of a fairness witness that the step then pays from: the forms with the
+  suffix `_mupd`, whose callbacks take the step's position `n` and have a base model update
+  `|=[n]=>m` after the opening.  The form without the suffix follows, with the update introduced.
+  - `lwp_lift_step_gen_si_late_mupd`, for `lwp_lift_step_gen_si_late`.
+  - `lwp_lift_step_gen_later_mupd`, for `lwp_lift_step_gen_later`.
+  - `lwp_lift_step_or_crashed_later_mupd`, for `lwp_lift_step_or_crashed_later`.
+  - `lwp_lift_step_or_crashed_later_owned_mupd`, for `lwp_lift_step_or_crashed_later_owned`.
 - Between steps, a proof that needs what the state interpretation holds, such as its bill in
   a ledger: `lwp_stateInterp_mupd`.  In front of the `lWP` of an expression that is not a
   value, it hands the state interpretation at the current state, events and pool, with the fact

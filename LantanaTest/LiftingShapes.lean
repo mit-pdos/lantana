@@ -550,4 +550,18 @@ info: 'Lantana.lwp_lift_step_later' depends on axioms: [propext, Classical.choic
 #guard_msgs (whitespace := lax) in
 #print axioms lwp_lift_step_later
 
+/--
+info: 'Lantana.lwp_lift_step_gen_si_late_mupd' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Lantana.lwp_lift_step_gen_si_late_mupd
+
+/--
+info: 'Lantana.lwp_lift_step_gen_later_mupd' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Lantana.lwp_lift_step_gen_later_mupd
+
 end LantanaTest.LiftingShapes
