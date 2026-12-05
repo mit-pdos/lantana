@@ -180,6 +180,12 @@ theorem unit_union (A B : OblIds) (d : Depth) :
     unit (GF := GF) A L d ⊢ unit B L d -∗ unit (A ∪ B) L d :=
   fund_union A B _
 
+theorem unit_erase (k : OblId) (d : Depth) : unit (GF := GF) G L d ⊢ unit (G.erase k) L d :=
+  unit_subset d fun _ hx => (Std.ExtTreeSet.mem_erase.mp hx).2
+
+theorem unit_diff (K : OblIds) (d : Depth) : unit (GF := GF) G L d ⊢ unit (G \ K) L d :=
+  unit_subset d LawfulSet.diff_subset_left
+
 /-- One unit pays two units of lower depths. -/
 theorem unit_split {d₁ d₂ d : Depth} (h₁ : d₁ < d) (h₂ : d₂ < d) :
     unit (GF := GF) G L d ⊢ |==> (unit G L d₁ ∗ unit G L d₂) :=

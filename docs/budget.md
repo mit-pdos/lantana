@@ -1,6 +1,6 @@
 # Budgets: specifications that name no measure
 
-A specification written with the budget framework asks one assertion, `Budget.unit G w d`, where
+A specification written with the budget framework asks one assertion, `Budget.unit G L d`, where
 the original asks fuel of a measure that the prover chose. The caller never learns a measure, and
 the proof never adds measures up. The framework lives in `Lantana/Budget/`. Its core is generic
 in the language; the HeapLang part adds the size of code and four tactics.
@@ -22,42 +22,47 @@ theorem wait_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (l : Loc) (
           ([∗set] g ∈ G, Obl.fuel g ℓ.succ μ) ∗ isFlag l k ℓ }}} …
 ```
 
-The budgeted specification has no measure. It takes a wait level `w` and asks one unit of the
-depth of `wait` (`Lantana/Budget/HeapLang/Examples/Flag.lean:202`).
+The budgeted specification has no measure. It takes the layer `L` of the caller's funds and asks
+one unit of the depth of `wait` (`Lantana/Budget/HeapLang/Examples/Flag.lean:202`).
 
 ```lean
-theorem wait_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblIds) (k : OblId)
-    (ℓ : Layer) (h : ℓ < w.fundLayer) (C : List ECtxItem) :
+theorem wait_spec (L : Layer) (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblIds) (k : OblId)
+    (ℓ : Layer) (h : ℓ < L) (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&wait) #l) ∗ thCarriers i G ∗
-          Budget.unit G w waitDepth ∗ isFlag l k ℓ }}} …
+          Budget.unit G L waitDepth ∗ isFlag l k ℓ }}} …
 ```
 
 Three terms appear. The bill `G` is the set of obligations that the thread carries
-(`thCarriers i G`); each of them pays for every step. The wait level `w` says which obligations
-the code may wait for (§2). The depth `waitDepth` is a constant of the function (§3).
+(`thCarriers i G`); each of them pays for every step. The layer `L` is the fuel layer of the
+funds; it says which obligations the code may wait for (§2). The depth `waitDepth` is a constant
+of the function (§3).
 
 A caller obtains the unit from its own gas with one tactic, `gas_unit HB : Flag.Budgeted.waitDepth`
 (§7). A client that creates obligations gives them one unit of fuel, a seed (§5), and its
 resources name no measure either.
 
-## 2. Wait levels put funds and obligations on alternating layers
+## 2. Funds sit at a layer, above what the code waits for
 
-A wait level is a layer: `abbrev WaitLevel := Layer` (`Lantana/Budget/Core/WaitLevel.lean`). Two
-functions map a wait level to the layers that the logic uses.
+Funds are fuel at one layer `L`. Two conditions relate `L` to the layer `ℓ` of an obligation.
 
-```lean
-def WaitLevel.fundLayer (w : WaitLevel) : Layer := 2 * w + 1   -- the fuel of code at `w`
-def WaitLevel.oblLayer (v : WaitLevel) : Layer := 2 * v + 2    -- the obligations of level `v`
-```
+Code with funds at `L` waits for an obligation at `ℓ` when `ℓ < L` (`Budget.fund_wait_ind`).
 
-Code at the wait level `w` waits for an obligation at a layer `ℓ` when `ℓ < w.fundLayer`. Fuel of
-measure `1` at a layer above `w.fundLayer` becomes any measure at `w.fundLayer`. Hence an
-obligation created at `v.oblLayer` pays for code at every level `w ≤ v`
-(`WaitLevel.fundLayer_lt_oblLayer`), and code at a level `w > v` may wait for it
-(`WaitLevel.oblLayer_lt_fundLayer`).
+One unit of fuel at `ℓ` becomes any measure at `L` when `L < ℓ` (`Budget.fund_adopt`,
+`Budget.seed_unit`). An obligation that is created with one unit of fuel at `ℓ` therefore pays
+any unit, for funds at any layer below `ℓ`.
 
-A thread that carries an obligation of level `v` therefore runs at a level `w ≤ v`, and it waits
-only for levels below `w`. This is the layer discipline of the logic, stated once.
+Together these are the layer discipline of the logic: a thread funds an obligation that it
+carries below that obligation, so it waits only for obligations below the ones it carries.
+
+A specification takes `L` as a parameter, as the originals take the layers of obligations. A
+client picks numerals. In `FlagClient` the writer's funds are at `0`, the flag and the writer's
+obligations at `1`, the reader's funds at `2` and the reader's obligation at `3`. The tactics
+`layer_lt` and `layer_le` (`Lantana/Budget/Core/Layer.lean`) prove a comparison of layers from a
+hypothesis, between numerals, or of a numeral with `ω`.
+
+The parts of one bill may have funds at different layers (§7). A thread whose funds are at `L`
+and that takes an obligation at `ℓ < L` funds that obligation below `ℓ` and keeps the rest of
+its funds at `L`.
 
 ## 3. A depth is a measure above the depths of the callees
 
@@ -106,11 +111,10 @@ Four assertions are defined in `Lantana/Budget/Core/Fund.lean`. Each is fuel for
 of a bill `G`.
 
 ```lean
-def fund (G : OblIds) (w : WaitLevel) (μ : Measure) : IProp GF :=
-  iprop([∗set] g ∈ G, Obl.fuel g w.fundLayer μ)
-def unit (G : OblIds) (w : WaitLevel) (d : Depth) : IProp GF := fund G w d.unit
-def paid (G : OblIds) (w : WaitLevel) (κ : Cost) : IProp GF := fund G w κ.measure
-def seed (G : OblIds) (v : WaitLevel) : IProp GF := iprop([∗set] g ∈ G, Obl.fuel g v.oblLayer 1)
+def fund (G : OblIds) (L : Layer) (μ : Measure) : IProp GF := iprop([∗set] g ∈ G, Obl.fuel g L μ)
+def unit (G : OblIds) (L : Layer) (d : Depth) : IProp GF := fund G L d.unit
+def paid (G : OblIds) (L : Layer) (κ : Cost) : IProp GF := fund G L κ.measure
+def seed (G : OblIds) (ℓ : Layer) : IProp GF := iprop([∗set] g ∈ G, Obl.fuel g ℓ 1)
 ```
 
 `unit` is what a specification asks. `paid` is what a proof holds after it has declared a cost.
@@ -124,64 +128,73 @@ The rules that a proof uses most are these.
 
 | Rule | Statement |
 | --- | --- |
-| `pay κ (h : κ.Below d)` | `unit G w d ⊢ \|==> paid G w κ` |
-| `unit_mono (hw : w' ≤ w) (hd : d' ≤ d)` | `unit G w d ⊢ \|==> unit G w' d'` |
-| `unit_subset d (h : B ⊆ A)` | `unit A w d ⊢ unit B w d` |
-| `unit_split (h₁ : d₁ < d) (h₂ : d₂ < d)` | `unit G w d ⊢ \|==> (unit G w d₁ ∗ unit G w d₂)` |
-| `unit_fuels d` | `unit G w d ⊢ \|==> Obl.fuels G 1` |
-| `unit_fork_step (h : K ⊆ G) d` | `unit G w d ⊢ \|==> (Obl.fuels G 1 ∗ Obl.fuels K 1)` |
-| `unit_fork (h : K ⊆ G) (hd : d' < d)` | `unit G w d ⊢ \|==> (Obl.fuels G 1 ∗ Obl.fuels K 1 ∗ unit K w d')` |
-| `unit_fork_lower (h : K ⊆ G) (hw : w' < w) d d'` | `unit G w d ⊢ \|==> (Obl.fuels G 1 ∗ Obl.fuels K 1 ∗ unit K w' d')` |
-| `seed_unit (h : w ≤ v) d` | `seed G v ⊢ \|==> unit G w d` |
-| `fund_adopt (h : w.fundLayer < ℓ) k μ` | `Obl.fuel k ℓ 1 ⊢ \|==> fund {k} w μ` |
-| `unit_lower (h : w' < w) d d'` | `unit G w d ⊢ \|==> unit G w' d'` |
-| `paid_wait_ind k (h : ℓ < w.fundLayer) Q` | `paid G w (.wait κ) ⊢ Wit.layer k ℓ -∗ □ ((Wit.cred k 1 ==∗ Q) ==∗ paid G w κ -∗ Q) -∗ \|==> Q` |
-| `paid_fair_ind kw α Q` | `paid G w (.wait κ) ⊢ Fair.fuels kw α ∅ -∗ □ ((Fair.cred kw 1 ==∗ Q) ==∗ paid G w κ -∗ Q) -∗ \|==> Q` |
+| `pay κ (h : κ.Below d)` | `unit G L d ⊢ \|==> paid G L κ` |
+| `unit_mono (hL : L' ≤ L) (hd : d' ≤ d)` | `unit G L d ⊢ \|==> unit G L' d'` |
+| `unit_lower (h : L' < L) d d'` | `unit G L d ⊢ \|==> unit G L' d'` |
+| `unit_subset d (h : B ⊆ A)` | `unit A L d ⊢ unit B L d` |
+| `unit_split (h₁ : d₁ < d) (h₂ : d₂ < d)` | `unit G L d ⊢ \|==> (unit G L d₁ ∗ unit G L d₂)` |
+| `unit_fuels d` | `unit G L d ⊢ \|==> Obl.fuels G 1` |
+| `unit_fork_step (h : K ⊆ G) d` | `unit G L d ⊢ \|==> (Obl.fuels G 1 ∗ Obl.fuels K 1)` |
+| `unit_fork (h : K ⊆ G) (hd : d' < d)` | `unit G L d ⊢ \|==> (Obl.fuels G 1 ∗ Obl.fuels K 1 ∗ unit K L d')` |
+| `seed_unit (h : L < ℓ) d` | `seed G ℓ ⊢ \|==> unit G L d` |
+| `fund_adopt (h : L < ℓ) k μ` | `Obl.fuel k ℓ 1 ⊢ \|==> fund {k} L μ` |
+| `paid_wait_ind k (h : ℓ < L) Q` | `paid G L (.wait κ) ⊢ Wit.layer k ℓ -∗ □ ((Wit.cred k 1 ==∗ Q) ==∗ paid G L κ -∗ Q) -∗ \|==> Q` |
+| `paid_fair_ind kw α Q` | `paid G L (.wait κ) ⊢ Fair.fuels kw α ∅ -∗ □ ((Fair.cred kw 1 ==∗ Q) ==∗ paid G L κ -∗ Q) -∗ \|==> Q` |
 
-`seed_unit` is why a client names no measure: an obligation created with `Obl.fuel k v.oblLayer 1`
-pays a unit of any depth at any level `w ≤ v`.
+`seed_unit` is why a client names no measure: an obligation created with `Obl.fuel k ℓ 1` pays a
+unit of any depth at any layer below `ℓ`.
 
 The fork rules pay the step of the parent and the first step of the child. `unit_fork_step` pays
 no more: the child is paid by what it carries. `unit_fork` also pays the child's unit of a lower
-depth, and `unit_fork_lower` its unit of any depth at a lower wait level.
+depth.
 
 ## 6. Gas pays the steps and calls of a body, and a clock pays a loop
 
 The gas and the clock are defined in `Lantana/Budget/Core/Gas.lean`.
 
 ```lean
-def gas (G : OblIds) (w : WaitLevel) (d : Depth) (μ : Measure) : IProp GF := fund G w (d.unit * μ)
-def clock (G : OblIds) (w : WaitLevel) (κ : Cost) (hwf : WellFounded r) (a : A) : IProp GF :=
-  fund G w (κ.measure * ⟪hwf, a⟫)
+def gas (G : OblIds) (L : Layer) (d : Depth) (μ : Measure) : IProp GF := fund G L (d.unit * μ)
+def clock (G : OblIds) (L : Layer) (κ : Cost) (hwf : WellFounded r) (a : A) : IProp GF :=
+  fund G L (κ.measure * ⟪hwf, a⟫)
 ```
 
-`gas G w d μ` holds one unit of the depth `d` for each step of code of a size below `μ`. A proof
+`gas G L d μ` holds one unit of the depth `d` for each step of code of a size below `μ`. A proof
 holds one gas hypothesis in place of a fuel hypothesis that it splits by hand. A function enters
 its body with one of the entry rules.
 
 | Entry | Statement |
 | --- | --- |
-| `enter` | `unit G w (Depth.above ds) ⊢ \|==> gas G w (Depth.inner ds) ℵ` |
-| `enter_wait` | `unit G w (Depth.above ds) ⊢ \|==> paid G w (.wait (.gas (Depth.inner ds)))` |
-| `enter_loop hwf a` | `unit G w (Depth.above ds) ⊢ \|==> (clock G w (.gas (Depth.inner ds)) hwf a ∗ gas G w (Depth.inner ds) ℵ)` |
-| `enter_keep (h : d < Depth.above ds)` | `unit G w (Depth.above ds) ⊢ \|==> (unit G w d ∗ gas G w (Depth.inner ds) ℵ)` |
+| `enter` | `unit G L (Depth.above ds) ⊢ \|==> gas G L (Depth.inner ds) ℵ` |
+| `enter_wait` | `unit G L (Depth.above ds) ⊢ \|==> paid G L (.wait (.gas (Depth.inner ds)))` |
+| `enter_loop hwf a` | `unit G L (Depth.above ds) ⊢ \|==> (clock G L (.gas (Depth.inner ds)) hwf a ∗ gas G L (Depth.inner ds) ℵ)` |
+| `enter_keep (h : d < Depth.above ds)` | `unit G L (Depth.above ds) ⊢ \|==> (unit G L d ∗ gas G L (Depth.inner ds) ℵ)` |
 
 The gas gives a unit and stays the gas of a smaller size: `gas_take (h : μ' < μ)`, with the forms
-`gas_step` (one step, as `Obl.fuels G 1`) and `gas_call` (a unit at a lower depth or wait level).
-The tactics of §7 apply these and choose `μ'`.
+`gas_step` (one step, as `Obl.fuels G 1`) and `gas_call` (a unit at a lower depth or layer). The
+tactics of §7 apply these and choose `μ'`.
 
-A wait gives a fresh gas on each pass: `gas_wait_ind k (h : ℓ < w.fundLayer) Q` turns
-`paid G w (.wait (.gas d))` into an induction whose step receives `gas G w d ℵ`. A wait for a
-grant of a fairness witness has the same form, `gas_fair_ind kw α Q`, at every wait level. A loop on a
+A wait gives a fresh gas on each pass: `gas_wait_ind k (h : ℓ < L) Q` turns
+`paid G L (.wait (.gas d))` into an induction whose step receives `gas G L d ℵ`. A wait for a
+grant of a fairness witness has the same form, `gas_fair_ind kw α Q`, at every layer. A loop on a
 well-founded rank gives a fresh gas on each step down: `clock_tick κ hwf (h : r a' a)` turns
-`clock G w κ hwf a` into `clock G w κ hwf a' ∗ paid G w κ`, and `paid_gas` reads `paid G w (.gas d)`
-as `gas G w d ℵ`.
+`clock G L κ hwf a` into `clock G L κ hwf a' ∗ paid G L κ`, and `paid_gas` reads `paid G L (.gas d)`
+as `gas G L d ℵ`.
 
-The bill of a thread changes, and the gas follows it. `gas_subset`, `gas_erase` and `gas_diff`
-drop obligations. `gas_insert (h : w.fundLayer < ℓ) k d μ` adds the obligation `k` from its fuel
-`Obl.fuel k ℓ 1`. `gas_insert_unit` also gives a unit of any depth for `{k}`, for the thread that
-`k` moves to. `gas_adopt` makes the gas of one such obligation alone, of any size, and
-`gas_union` joins two. `gas_waitLevel_mono (h : w' ≤ w)` moves the gas to a lower wait level.
+An obligation that joins the bill brings its own gas. `gas_part (h : L' < ℓ) k` turns its fuel
+`Obl.fuel k ℓ 1` into `gas {k} L' d μ` at any layer `L'` below `ℓ`, with the depth and the size
+of the gas of the bill, which it leaves as it is.
+
+```lean
+theorem gas_part (h : L' < ℓ) (k : OblId) :
+    Obl.fuel k ℓ 1 ⊢ gas G L d μ ==∗ (gas G L d μ ∗ gas {k} L' d μ)
+```
+
+`gas_part_unit h k d'` also gives `unit {k} L' d'` of any depth `d'`, for the thread that `k`
+moves to. `gas_adopt h k d μ` makes the gas of one such obligation with no other gas at hand.
+
+The other rules change one gas: `gas_subset`, `gas_erase` and `gas_diff` drop obligations,
+`gas_insert (h : L < ℓ) k d μ` adds `k` to a gas whose layer is below `ℓ`, `gas_union` joins two
+gases of one layer, and `gas_layer_mono (h : L' ≤ L)` moves a gas to a lower layer.
 
 ## 7. HeapLang: the size of code and four tactics
 
@@ -198,16 +211,25 @@ They compute the size when they run and record it as a numeral. The only fact th
 comparison of two measures, so no rule depends on `Exp.size`. If the size cannot be computed, the
 tactic leaves a comparison for `size_lt_open` to prove.
 
-Each tactic finds three hypotheses for the thread `i` of the goal `lWP e @ i {{ Φ }}`: the token
-`threadExpr i C e`, the bill `thCarriers i G` and the gas `Budget.gas G w d μ` of the same `G`.
+Each tactic finds, for the thread `i` of the goal `lWP e @ i {{ Φ }}`, the token
+`threadExpr i C e`, the bill `thCarriers i G` and the gases that pay the bill. One gas
+`Budget.gas G L d μ` of the same `G` pays it. So does one gas for each part of a bill that is
+written as an insertion or a union: `S.insert k` is paid by the gases of `S` and a gas of `{k}`,
+and `S ∪ T` by the gases of `S` and of `T`. A bill `S.erase k` or `S \ K` is paid by the gases of
+`S`. The gases of the parts may differ in layer, depth and size.
 
 | Tactic | Effect |
 | --- | --- |
 | `gas_step` | One pure step of the redex of the goal. `gas_step with Hc : o` also gives `Hc : £ₒ o`. |
 | `gas_pures` | All the pure steps whose conditions `trivial` or `decide` proves. |
 | `gas_fuel HF` | `HF : Obl.fuels G 1`, for a step rule applied by hand (`lwp_alloc`, `lwp_load`, `lwp_store`, …). |
-| `gas_unit HB : d'` | `HB : Budget.unit G w d'`, for a call of a function of the depth `d'`; `depth_le` proves `d' ≤ d`. |
-| `gas_unit HB` | `HB : Budget.unit G w d`, of the gas's own depth, for a fork or for `Budget.pay`. |
+| `gas_unit HB : d'` | `HB : Budget.unit G L d'`, for a call of a function of the depth `d'`; `depth_le` proves `d' ≤ d`. |
+| `gas_unit HB` | `HB : Budget.unit G L d`, of the gas's own depth, for a fork or for `Budget.pay`. |
+| `gas_unit HB : d' at L'` | `HB : Budget.unit G L' d'`, in fuel of the layer `L'`; `layer_le` proves `L' ≤ L`. `gas_unit HB at L'` keeps the depth. |
+
+With several gases, `gas_unit` takes a unit from each, and the unit of the bill is in fuel of
+one layer, at or below the layer of each gas. That layer is `L'` when it is given, and the layer
+of the first gas otherwise.
 
 A pure step records the size of the code after the step, plus one. The first step after a fresh
 gas of size `ℵ` is therefore free, which is where a recursive function is unfolded. `gas_fuel`
@@ -242,9 +264,10 @@ Each function gets a depth constant, an `abbrev` next to the specifications.
 abbrev writerDepth : Depth := Depth.above [Flag.Budgeted.setDepth]
 ```
 
-The specification takes `(w : WaitLevel)` as its first argument and asks `Budget.unit G w fooDepth`
-in place of the fuel. It drops every `∃ μ` and every measure parameter. A function that waits for
-a layer `ℓ` takes `(h : ℓ < w.fundLayer)`. A specification that creates an obligation and returns
+The specification takes the layer of the funds, `(L : Layer)`, as its first argument and asks
+`Budget.unit G L fooDepth` in place of the fuel. It drops every `∃ μ` and every measure
+parameter, and keeps the layer parameters of the original with their roles. A function that
+waits for a layer `ℓ` takes `(h : ℓ < L)`. A specification that creates an obligation and returns
 its fuel returns `Obl.fuel k ℓ 1` for a layer `ℓ` that the caller chooses.
 
 ### The proof, step by step
@@ -258,20 +281,30 @@ applied. Only the fuel bookkeeping changes.
 | `lwp_step HT HG HF` | `gas_step` |
 | `lwp_step HT HG HF with Hlc : o` | `gas_step with Hlc : o` |
 | `icases Obl.fuels_add 1 8 G $$ HF with ⟨HF1, HF⟩` before a step rule | `gas_fuel HF1` |
-| `obtain ⟨μ, h⟩ := callee_spec`, a split of the fuel and `iapply h …` | `gas_unit HB : calleeDepth` and `iapply Callee.Budgeted.callee_spec w … $$ [… HB …]` |
+| `obtain ⟨μ, h⟩ := callee_spec`, a split of the fuel and `iapply h …` | `gas_unit HB : calleeDepth` and `iapply Callee.Budgeted.callee_spec L … $$ [… HB …]` |
 | `Wit.layer_ind k ℓ G ℓ.succ n` with `n * ▽ + n` | `Budget.enter_wait` and `Budget.gas_wait_ind k h Q` |
-| a measure for a created obligation, `untilI_alloc p K B ℓ μ` | `untilI_alloc p K B (WaitLevel.oblLayer v) 1` |
-| `∃ μ₁ μ₂` in a client's resources | `Budget.seed {k₁, k₂} v`, turned into a unit with `Budget.seed_unit` |
+| a measure for a created obligation, `untilI_alloc p K B ℓ μ` | `untilI_alloc p K B ℓ 1` |
+| `∃ μ₁ μ₂` in a client's resources | `Budget.seed {k₁, k₂} ℓ`, turned into a unit with `Budget.seed_unit` |
 
 The step rules themselves do not change: `iapply lwp_load … $$ [HT HG HF1 Hl]` with
 `stepPre_nil $$ HG HF1` or `stepPre_wit $$ HG HF1 Wk` stays as it is.
 
 ### When the bill changes
 
-The gas has to name the same bill as `thCarriers`. After `Th.carriers_congr` changes the bill,
-apply the matching gas rule: `Budget.gas_subset` (or `gas_erase`, `gas_diff`) when an obligation
-leaves, `Budget.gas_insert` when one joins. `FlagClient.writer_spec` shows the first and
-`FlagFork.main_spec` shows both.
+The gases have to pay the bill that `thCarriers` names.
+
+An obligation `k` that joins the bill comes with `Obl.fuel k ℓ 1`. `Budget.gas_part` turns that
+into the gas of `{k}` at a layer below `ℓ`, and the tactics pay the bill `G.insert k` with the
+two gases. The gas of `G` does not change, so the thread waits as before once `k` has left.
+
+```lean
+imod Budget.gas_part (L' := 0) h₀ k $$ Hf HGas with ⟨HGas, HGk⟩
+```
+
+An obligation that leaves needs no rule while the bill reads `S.erase k` or `S \ K`. Once
+`Th.carriers_congr` has rewritten the bill to the set `S'` that is left, the gas of `S'` pays
+it; when one gas covered a larger set, `Budget.gas_subset` (or `gas_erase`, `gas_diff`) drops
+the rest. `FlagFork.main_spec` shows all three.
 
 ### A wait
 
@@ -286,27 +319,30 @@ is the model.
 
 ### A fork
 
-`gas_unit HU` takes a unit of the gas's depth for the fork. The child's resource `P` holds
-`Budget.unit K w childDepth`, and after the fork `Budget.gas_subset` drops the obligations that
-moved. There are two models, which differ in who pays the child.
+The fork takes a unit of the whole bill and splits it. The child's resource `P` holds
+`Budget.unit K L' childDepth` for the bill `K` of the child. There are two models, which differ
+in who pays the child.
 
-In `FlagFork.Budgeted.main_spec` the parent pays: `Budget.unit_fork hsub (d' := childDepth)
-(by depth_lt)` splits the unit into the fuel of the step, the fuel of the move and the unit of
-the child. The depth of the parent lists the depth of the child.
+In `FlagFork.Budgeted.main_spec` the parent pays. `gas_unit HU at 0` takes the unit at the layer
+of the gas of the obligation that moves, and `Budget.unit_fork hsub (d' := childDepth)
+(by depth_lt)` splits it into the fuel of the step, the fuel of the move and the unit of the
+child. The depth of the parent lists the depth of the child.
 
 In `Nondet.Budgeted.nest_spec` the obligation that moves pays. It is new, and
-`Budget.gas_insert_unit` turns its seed into its place on the bill and a unit of any depth for
-the child; `Budget.unit_fork_step hsub _` pays the step and the move. This is the form for a
-function that forks itself, since the child's depth is not below the parent's. The recursion is
-an induction on the wait level, which drops in the child.
+`Budget.gas_part_unit` turns its fuel into its gas and a unit of any depth for the child;
+`Budget.unit_fork_step hsub _` pays the step and the move. This is the form for a function that
+forks itself, since the child's depth is not below the parent's. The recursion is an induction
+on the layer of the funds, which drops in the child.
 
 ### An obligation that the thread hands over and then waits for
 
-A thread that creates an obligation, forks its owner and waits for it needs two wait levels. It
-carries the obligation at a level `v` below the obligation, and it waits at a level `w` above it.
-`FlagFork.Budgeted.main_spec` takes `(v w : WaitLevel) (h : v < w)`. It keeps the unit of the
-wait at `w` with `Budget.enter_keep`, moves its gas to `v` with `Budget.gas_waitLevel_mono`, and
-lets the new obligation join with `Budget.gas_insert`.
+A thread that creates an obligation at `ℓ`, forks its owner and waits for it has its funds at a
+layer `L` above `ℓ`. It funds the obligation below `ℓ` with `Budget.gas_part` until the fork, and
+its own funds stay at `L` for the wait. `FlagFork.Budgeted.main_spec` takes
+`(ℓ L : Layer) (h₀ : 0 < ℓ) (h : ℓ < L)`.
+
+The same holds for an obligation that a callee returns, such as the obligation to release a
+lock: the caller funds it below its layer while it holds it.
 
 ### A loop that is paid by a new obligation on each pass
 
@@ -318,7 +354,7 @@ the original.
 ### Fuel that is stored for later
 
 A resource or an invariant that stores fuel for another thread, or for a later pass, stores one
-unit of fuel at an obligation layer, `Obl.fuel k v.oblLayer 1`, or a unit `Budget.unit G w d` of
+unit of fuel at the layer of an obligation, `Obl.fuel k ℓ 1`, or a unit `Budget.unit G L d` of
 the depth of the code that will run. It stores no measure parameter. Where a ghost-state type has
 a measure component that cannot be removed without changing the original file, the port stores
 the measure `1` there.
@@ -345,11 +381,11 @@ language; `scripts/check-imports.sh` checks this as the layer `Budget.Core`.
 | Module | Content |
 | --- | --- |
 | `Core/Measure.lean` | the order on measures |
-| `Core/WaitLevel.lean` | wait levels and their two layers |
+| `Core/Layer.lean` | `layer_lt`, `layer_le` |
 | `Core/Depth.lean` | depths, their units, `depth_lt`, `depth_le` |
 | `Core/Cost.lean` | costs and `Cost.measure_le_unit` |
 | `Core/Fund.lean` | `fund`, `unit`, `paid`, `seed` and their rules |
-| `Core/Gas.lean` | `gas`, `clock`, the entry rules, the wait |
+| `Core/Gas.lean` | `gas`, `clock`, the entry rules, the wait, the gas of a part |
 | `HeapLang/Size.lean` | `Exp.size` |
 | `HeapLang/ProofMode.lean` | `tac_gas_step`, `gas_step`, `gas_pures`, `gas_fuel`, `gas_unit` |
 | `HeapLang/Examples/` | the ported examples |

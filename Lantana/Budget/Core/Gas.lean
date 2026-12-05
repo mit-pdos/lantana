@@ -116,6 +116,28 @@ theorem gas_insert_unit {ℓ : Layer} (h : L < ℓ) (k : OblId) (d : Depth) (μ 
   rw [insert_eq_singleton_union_extTreeSet]
   iapply gas_union {k} G d μ $$ Hk H
 
+/-- The bill takes a new obligation, whose unit of fuel is its own gas at any layer below it, of
+the depth and the size of the gas of the bill. -/
+theorem gas_part {ℓ L' : Layer} (h : L' < ℓ) (k : OblId) {d : Depth} {μ : Measure} :
+    Obl.fuel (GF := GF) k ℓ 1 ⊢ gas G L d μ ==∗ (gas G L d μ ∗ gas {k} L' d μ) := by
+  iintro Hk H
+  imod gas_adopt (L := L') h k d μ $$ Hk with Hk
+  imodintro
+  iframe
+
+/-- The bill takes a new obligation, whose unit of fuel is its own gas and a unit of any depth,
+for the thread that the obligation moves to. -/
+theorem gas_part_unit {ℓ L' : Layer} (h : L' < ℓ) (k : OblId) (d' : Depth) {d : Depth}
+    {μ : Measure} :
+    Obl.fuel (GF := GF) k ℓ 1 ⊢
+      gas G L d μ ==∗ (gas G L d μ ∗ gas {k} L' d μ ∗ unit {k} L' d') := by
+  have hk : Obl.fuel (GF := GF) k ℓ 1 ⊢ |==> (gas {k} L' d μ ∗ unit {k} L' d') :=
+    (fund_adopt h k (d.unit * μ + d'.unit)).trans (BIUpdate.mono (fund_add _ _).1)
+  iintro Hk H
+  imod hk $$ Hk with ⟨Hk, HU⟩
+  imodintro
+  iframe
+
 /-! ## Clocks -/
 
 /-- A paid loop starts a clock at any rank and pays the first pass. -/

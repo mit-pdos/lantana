@@ -68,6 +68,23 @@ example (L : Layer) (i : ThreadId) (G : OblIds) (C : List ECtxItem) (Φ : Val �
   gas_unit HU : d
   exact stop.elim
 
+/- A bill with one more obligation is paid by the gas of the bill and the gas of the obligation,
+and stays paid when the obligation is erased. -/
+example (L L' : Layer) (h : L' ≤ L) (i : ThreadId) (G : OblIds) (k : OblId) (C : List ECtxItem)
+    (Φ : Val → IProp GF) (f : Val) (d : Depth) (stop : False) :
+    threadExpr i C hl(v(&twice) v(&f)) ⊢ thCarriers i (G.insert k) -∗
+      Budget.gas G L (Depth.inner [d]) ℵ -∗ Budget.gas {k} L' (Depth.inner [d]) ℵ -∗
+      (thCarriers i (G.insert k) -∗ thCarriers i ((G.insert k).erase k)) -∗
+      lWP hl(v(&twice) v(&f)) @ i {{ Φ }} := by
+  iintro HT HG HGas HGk Hk
+  unfold twice
+  gas_step
+  lwp_expr_simp
+  ihave HG := Hk $$ HG
+  lwp_bind hl(v(&f) #()) HT
+  gas_unit HU : d at L'
+  exact stop.elim
+
 end Gas
 
 /-! The unit pays every cost below it, and the ported end-to-end corollaries hold, from the

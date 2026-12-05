@@ -12,7 +12,8 @@ public import Lantana.Budget.HeapLang.Size
 
 The lemma `tac_gas_step` and the tactics `gas_step`, `gas_pures`, `gas_fuel` and `gas_unit`: a
 step, the fuel of a step rule or the unit of a call is taken from the gas `Budget.gas G L d μ`
-of the thread's bill, whose size `μ` stays above the size of the thread's code.
+of the thread's bill, whose size `μ` stays above the size of the thread's code.  A bill that is
+an insertion or a union is also paid by one gas for each part.
 See `docs/budget.md`, §7. -/
 
 @[expose] public noncomputable section
@@ -100,22 +101,80 @@ meta def closeCode (code : Expr) : MetaM Expr := do
       code := code.replaceFVarId x (mkApp (mkConst ``Exp.val) unitVal)
   return code
 
-/-- What a step takes from the context: the token, the bill and its gas, with the context `C` of
-the token and the size `μ` of the gas. -/
+/-- A gas `Budget.gas A L d μ` of the context: its name, layer, depth and size. -/
+structure GasPart where
+  name : Name
+  layer : Expr
+  depth : Expr
+  bound : Expr
+
+/-- How gases of the context pay a bill: one gas for the whole of it, the gases of the two parts
+of an insertion or a union, or the gases of a bill that has lost the obligation `k` or the
+obligations `K`. -/
+inductive GasCover where
+  | part (p : GasPart)
+  | insert (ck cS : GasCover)
+  | union (cS cT : GasCover)
+  | erase (k : Expr) (c : GasCover)
+  | diff (K : Expr) (c : GasCover)
+
+/-- The first gas of a cover. -/
+meta def GasCover.first : GasCover → GasPart
+  | .part p => p
+  | .insert c _ | .union c _ | .erase _ c | .diff _ c => c.first
+
+/-- What a step takes from the context: the token, the bill and the gases that pay it, with the
+context `C` of the token. -/
 structure GasHyps where
   token : Name
   bill : Name
-  gas : Name
+  cover : GasCover
   ctx : Expr
-  bound : Expr
 
 /-- The thread ids `i` and `j` are equal by definition: a rule may state the thread of a fair
 choice, which is a number only after its instance is unfolded. -/
 meta def eqThread (i j : Expr) : MetaM Bool :=
   withNewMCtxDepth <| isDefEq i j
 
+/-- The gas of the context whose bill is `G`. -/
+meta def findGasPart? {u : Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀) (G : Expr) :
+    MetaM (Option GasPart) := do
+  let some (name, ty) ← findSpatialHyp hyps fun ty => do
+      let some #[G', _, _, _] := lastArgs? ty ``Lantana.Budget.gas 4 | return false
+      eqReducible G' G
+    | return none
+  let args := ty.getAppArgs
+  return some { name, layer := args[args.size - 3]!, depth := args[args.size - 2]!,
+                bound := args.back! }
+
+/-- The gases of the context that pay the bill `G`: one gas of `G`, or the gases of the parts of
+`G` when it is an insertion, a union, an erasure or a difference. -/
+meta partial def findGasCover? {u : Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀)
+    (G : Expr) : MetaM (Option GasCover) := do
+  if let some p ← findGasPart? hyps G then return some (.part p)
+  let G := (← instantiateMVars G).consumeMData
+  let ins (k S : Expr) : MetaM (Option GasCover) := do
+    let single ← mkAppOptM ``Singleton.singleton #[none, some (← inferType G), none, some k]
+    let some pk ← findGasPart? hyps single | return none
+    let some cS ← findGasCover? hyps S | return none
+    return some (.insert (.part pk) cS)
+  match_expr G with
+  | Insert.insert _ _ _ k S => ins k S
+  | Std.ExtTreeSet.insert _ _ _ S k => ins k S
+  | Union.union _ _ S T =>
+    let some cS ← findGasCover? hyps S | return none
+    let some cT ← findGasCover? hyps T | return none
+    return some (.union cS cT)
+  | Std.ExtTreeSet.erase _ _ _ S k =>
+    let some c ← findGasCover? hyps S | return none
+    return some (.erase k c)
+  | SDiff.sdiff _ _ S K =>
+    let some c ← findGasCover? hyps S | return none
+    return some (.diff K c)
+  | _ => return none
+
 /-- The token `threadExpr i C e` of the thread `i` with the expression `e`, the bill
-`thCarriers i G` and its gas `Budget.gas G L d μ`. -/
+`thCarriers i G` and the gases that pay it. -/
 meta def findGasHyps (tac : String) {u : Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀)
     (i e : Expr) : MetaM GasHyps := do
   let some (token, tyT) ← findSpatialHyp hyps fun ty => do
@@ -128,11 +187,10 @@ meta def findGasHyps (tac : String) {u : Level} {prop bi e₀ : Expr} (hyps : @H
       eqThread i' i
     | throwError "{tac}: no hypothesis thCarriers {i} _ (the bill of the thread)"
   let G := (← whnfR tyG).getAppArgs.back!
-  let some (gas, tyGas) ← findSpatialHyp hyps fun ty => do
-      let some #[G', _, _, _] := lastArgs? ty ``Lantana.Budget.gas 4 | return false
-      eqReducible G' G
-    | throwError "{tac}: no hypothesis Budget.gas {G} _ _ _ (the gas of the bill of the thread)"
-  return { token, bill, gas, ctx := C, bound := tyGas.getAppArgs.back! }
+  let some cover ← findGasCover? hyps G
+    | throwError "{tac}: no gas of the bill{indentExpr G}\nof the thread: a hypothesis \
+        Budget.gas G _ _ _ for it, or one for each part of an insertion or a union"
+  return { token, bill, cover, ctx := C }
 
 /-- A size above the code `code` as a measure, and a proof that it is below `bound`, which is `ℵ`
 or a natural number.  The size is that of `code`, which is about to lose a node, or with
@@ -211,27 +269,107 @@ meta def gasHypsOfGoal (tac : String) : TacticM (GasHyps × Expr) := withMainCon
   let h ← findGasHyps tac ig.hyps i e
   return (h, ← localCode h.ctx e)
 
-/-- One pure step to `e'` with the hypotheses `h`, paid by the gas. -/
+/-- What a tactic does with the gases of a cover: `take p μ' μ hlt H` is the tactic that takes `H`
+from the gas `p`, which stays the gas of the size `μ'` with `hlt : μ' < μ`, and the four rules
+join what the parts gave. -/
+structure CoverRules where
+  take : GasPart → Term → Term → Term → Ident → TacticM (TSyntax `tactic)
+  insert : Term
+  union : Term
+  erase : Term → TacticM Term
+  diff : Term → TacticM Term
+
+/-- Takes from each gas of the cover `c` and joins what they gave as the hypothesis `out`.  The
+sizes are compared with that of `code`, as in `sizeBelow`. -/
+meta partial def takeCover (tac : String) (r : CoverRules) (code : Expr) (after : Bool)
+    (c : GasCover) (out : Ident) : TacticM Unit := withMainContext do
+  let sub (s : String) : Ident := mkIdent (Name.mkSimple (out.getId.toString ++ "✝" ++ s))
+  match c with
+  | .part p =>
+    let (μ', hlt) ← sizeBelow tac code p.bound (after := after)
+    let μ ← Term.exprToSyntax p.bound
+    evalTactic (← r.take p μ' μ hlt out)
+  | .insert ck cS =>
+    takeCover tac r code after ck (sub "k")
+    takeCover tac r code after cS (sub "s")
+    evalTactic (← `(tactic| ihave $out:ident := $(r.insert):term $$ $(sub "k"):ident $(sub "s"):ident))
+  | .union cS cT =>
+    takeCover tac r code after cS (sub "s")
+    takeCover tac r code after cT (sub "t")
+    evalTactic (← `(tactic| ihave $out:ident := $(r.union):term $$ $(sub "s"):ident $(sub "t"):ident))
+  | .erase k c =>
+    takeCover tac r code after c (sub "e")
+    let rule ← r.erase (← Term.exprToSyntax k)
+    evalTactic (← `(tactic| ihave $out:ident := $rule:term $$ $(sub "e"):ident))
+  | .diff K c =>
+    takeCover tac r code after c (sub "d")
+    let rule ← r.diff (← Term.exprToSyntax K)
+    evalTactic (← `(tactic| ihave $out:ident := $rule:term $$ $(sub "d"):ident))
+
+/-- The fuel of one step from each gas. -/
+meta def fuelRules : TacticM CoverRules := do
+  return {
+    take := fun p μ' μ hlt H => do
+      let HGas := mkIdent p.name
+      `(tactic| imod Budget.gas_step (μ' := $μ') (μ := $μ) $hlt $$ $HGas:ident with
+          ⟨$HGas:ident, $H:ident⟩)
+    insert := ← `(Budget.fuels_insert _ _ _)
+    union := ← `(Obl.fuels_union _ _ _)
+    erase := fun k => `(Obl.fuels_erase $k _ _)
+    diff := fun K => `(Obl.fuels_diff $K _ _) }
+
+/-- The unit of the depth `d'` in fuel of the layer `L'` from each gas. -/
+meta def unitRules (d' L' : Term) : TacticM CoverRules := do
+  let hd ← `(by first | depth_le | fail "gas_unit: the depth of the call is not known to be at \
+    or below the depth of the gas: the depth of the function has to list it")
+  let hL ← `(by first | layer_le | fail "gas_unit: the layer of the unit is not known to be at \
+    or below the layer of the gas")
+  return {
+    take := fun p μ' μ hlt H => do
+      let HGas := mkIdent p.name
+      `(tactic| imod Budget.gas_call (μ' := $μ') (μ := $μ) (d' := $d') (L' := $L') $hlt $hL $hd
+          $$ $HGas:ident with ⟨$HGas:ident, $H:ident⟩)
+    insert := ← `(Budget.unit_insert _ _ _)
+    union := ← `(Budget.unit_union _ _ _)
+    erase := fun k => `(Budget.unit_erase $k _)
+    diff := fun K => `(Budget.unit_diff $K _) }
+
+/-- One pure step to `e'` with the hypotheses `h`, paid by the gases. -/
 meta def runGasStep (tac : String) (e' : Expr) (h : GasHyps)
     (with? : Option (TSyntax `ident × Term)) : TacticM Unit := withMainContext do
-  let (μ', hlt) ← sizeBelow tac (← localCode h.ctx e') h.bound (after := true)
-  let μ ← Term.exprToSyntax h.bound
-  let (H, HG, HGas) := (mkIdent h.token, mkIdent h.bill, mkIdent h.gas)
-  let stx ← match with? with
-    | none =>
-      `(tactic| (iapply tac_gas_step (μ' := $μ') (μ := $μ) ?hφ 0 $hlt $$ $H:ident $HG:ident
-                   $HGas:ident
-                 try case hφ => first | trivial | decide
-                 iintro $HG:ident $HGas:ident - $H:ident
-                 imodintro))
-    | some (Hc, o) =>
-      `(tactic| (iapply tac_gas_step (μ' := $μ') (μ := $μ) ?hφ $o $hlt $$ $H:ident $HG:ident
-                   $HGas:ident
-                 try case hφ => first | trivial | decide
-                 iintro $HG:ident $HGas:ident $Hc:ident $H:ident
-                 imodintro))
-  try Term.withoutErrToSorry <| evalTactic stx
-  catch ex => throwError "{tac}: the step with {H} {HG} {HGas} fails:{indentD ex.toMessageData}"
+  let code ← localCode h.ctx e'
+  let (H, HG) := (mkIdent h.token, mkIdent h.bill)
+  let o ← match with? with
+    | none => `(0)
+    | some (_, o) => pure o
+  match h.cover with
+  | .part p =>
+    let (μ', hlt) ← sizeBelow tac code p.bound (after := true)
+    let μ ← Term.exprToSyntax p.bound
+    let HGas := mkIdent p.name
+    let intro ← match with? with
+      | none => `(tactic| iintro $HG:ident $HGas:ident - $H:ident)
+      | some (Hc, _) => `(tactic| iintro $HG:ident $HGas:ident $Hc:ident $H:ident)
+    let stx ← `(tactic| (iapply tac_gas_step (μ' := $μ') (μ := $μ) ?hφ $o $hlt $$ $H:ident
+                           $HG:ident $HGas:ident
+                         try case hφ => first | trivial | decide
+                         $intro:tactic
+                         imodintro))
+    try Term.withoutErrToSorry <| evalTactic stx
+    catch ex =>
+      throwError "{tac}: the step with {H} {HG} {HGas} fails:{indentD ex.toMessageData}"
+  | c =>
+    let HF := mkIdent (Name.mkSimple "gas✝")
+    takeCover tac (← fuelRules) code true c HF
+    let intro ← match with? with
+      | none => `(tactic| iintro $HG:ident - - $H:ident)
+      | some (Hc, _) => `(tactic| iintro $HG:ident - $Hc:ident $H:ident)
+    let stx ← `(tactic| (iapply tac_lwp_step (m := 0) ?hφ $o _ $$ $H:ident $HG:ident $HF:ident
+                         try case hφ => first | trivial | decide
+                         $intro:tactic
+                         imodintro))
+    try Term.withoutErrToSorry <| evalTactic stx
+    catch ex => throwError "{tac}: the step with {H} {HG} fails:{indentD ex.toMessageData}"
 
 /-- The reason why the view `v` is not a step, as an error of the tactic `tac`. -/
 meta def throwNoGasStep {α} (tac : String) : GasView → TacticM α
@@ -254,8 +392,9 @@ meta partial def gasPuresLoop (bound : Nat) (taken : Nat := 0) : TacticM Nat := 
 
 /-- `gas_step`: one pure step, observing no witness, of the redex of the goal
 `lWP e @ s; i; E {{ Φ }}`, paid by the gas `Budget.gas G L d μ` of the bill `thCarriers i G` of
-the thread.  The size of the thread's code after the step, plus one, has to be below `μ`, and
-becomes the size of the gas.  `gas_step with Hc : o` also gives `Hc : £ₒ o`. -/
+the thread, or by one gas for each part of a bill that is an insertion or a union.  The size of
+the thread's code after the step, plus one, has to be below `μ`, and becomes the size of the
+gas.  `gas_step with Hc : o` also gives `Hc : £ₒ o`. -/
 syntax (name := gasStep) "gas_step" (" with " ident " : " term)? : tactic
 
 elab_rules : tactic
@@ -277,45 +416,42 @@ elab_rules : tactic
   | `(tactic| gas_pures) => do
     if (← gasPuresLoop 10000) == 0 then throwNoGasStep "gas_pures" (← gasView "gas_pures")
 
-/-- `gas_fuel HF`: the gas of the thread of the goal gives `HF : Obl.fuels G 1`, the fuel of one
+/-- `gas_fuel HF`: the gases of the thread of the goal give `HF : Obl.fuels G 1`, the fuel of one
 step, for a step rule that is applied by hand.  The size of the thread's code has to be below
-the size of the gas, and becomes the size of the gas. -/
+the size of each gas, and becomes its size. -/
 syntax (name := gasFuel) "gas_fuel " colGt ident : tactic
 
 elab_rules : tactic
   | `(tactic| gas_fuel $HF:ident) => withMainContext do
     let (h, code) ← gasHypsOfGoal "gas_fuel"
-    let (μ', hlt) ← sizeBelow "gas_fuel" code h.bound
-    let μ ← Term.exprToSyntax h.bound
-    let HGas := mkIdent h.gas
-    evalTactic (← `(tactic|
-      imod Budget.gas_step (μ' := $μ') (μ := $μ) $hlt $$ $HGas:ident with
-        ⟨$HGas:ident, $HF:ident⟩))
+    takeCover "gas_fuel" (← fuelRules) code false h.cover HF
 
 /-- `gas_unit HB`: the gas of the thread of the goal gives `HB : Budget.unit G L d`, the unit of
 one call.  `gas_unit HB : d'` gives the unit of the depth `d'`, which is at or below the depth
-of the gas. -/
-syntax (name := gasUnit) "gas_unit " colGt ident (" : " term)? : tactic
+of the gas, and `gas_unit HB : d' at L'` gives it in fuel of the layer `L'`, which is at or
+below the layer of the gas.  With several gases, the depth and the layer are those of the first
+one unless they are given, and have to be at or below those of each gas. -/
+syntax (name := gasUnit) "gas_unit " colGt ident (" : " term)? (" at " term)? : tactic
 
 elab_rules : tactic
-  | `(tactic| gas_unit $HB:ident) => withMainContext do
+  | `(tactic| gas_unit $HB:ident $[: $d'?]? $[at $L'?]?) => withMainContext do
     let (h, code) ← gasHypsOfGoal "gas_unit"
-    let (μ', hlt) ← sizeBelow "gas_unit" code h.bound
-    let μ ← Term.exprToSyntax h.bound
-    let HGas := mkIdent h.gas
-    evalTactic (← `(tactic|
-      imod Budget.gas_take (μ' := $μ') (μ := $μ) $hlt $$ $HGas:ident with
-        ⟨$HGas:ident, $HB:ident⟩))
-  | `(tactic| gas_unit $HB:ident : $d') => withMainContext do
-    let (h, code) ← gasHypsOfGoal "gas_unit"
-    let (μ', hlt) ← sizeBelow "gas_unit" code h.bound
-    let μ ← Term.exprToSyntax h.bound
-    let HGas := mkIdent h.gas
-    let hd ← `(by first | depth_le | fail "gas_unit: the depth of the call is not known to be at \
-      or below the depth of the gas: the depth of the function has to list it")
-    evalTactic (← `(tactic|
-      imod Budget.gas_call (μ' := $μ') (μ := $μ) (d' := $d') $hlt Ordinals.Ordinal.le_rfl
-        $hd $$ $HGas:ident with ⟨$HGas:ident, $HB:ident⟩))
+    match h.cover, d'?, L'? with
+    | .part p, none, none =>
+      let (μ', hlt) ← sizeBelow "gas_unit" code p.bound
+      let μ ← Term.exprToSyntax p.bound
+      let HGas := mkIdent p.name
+      evalTactic (← `(tactic|
+        imod Budget.gas_take (μ' := $μ') (μ := $μ) $hlt $$ $HGas:ident with
+          ⟨$HGas:ident, $HB:ident⟩))
+    | c, _, _ =>
+      let d' ← match d'? with
+        | some d' => pure d'
+        | none => Term.exprToSyntax c.first.depth
+      let L' ← match L'? with
+        | some L' => pure L'
+        | none => Term.exprToSyntax c.first.layer
+      takeCover "gas_unit" (← unitRules d' L') code false c HB
 
 end GasStep
 
