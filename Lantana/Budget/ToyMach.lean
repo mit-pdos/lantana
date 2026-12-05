@@ -7,3 +7,4 @@ module
 public import Lantana.Budget.ToyMach.Rules
 public import Lantana.Budget.ToyMach.EraRegistry
 public import Lantana.Budget.ToyMach.Wait
+public import Lantana.Budget.ToyMach.Harts
