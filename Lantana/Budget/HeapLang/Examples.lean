@@ -7,3 +7,9 @@ module
 public import Lantana.Budget.HeapLang.Examples.Flag
 public import Lantana.Budget.HeapLang.Examples.FlagClient
 public import Lantana.Budget.HeapLang.Examples.FlagFork
+public import Lantana.Budget.HeapLang.Examples.Coin
+public import Lantana.Budget.HeapLang.Examples.CertDischarge
+public import Lantana.Budget.HeapLang.Examples.FlagStable
+public import Lantana.Budget.HeapLang.Examples.FlagStableClient
+public import Lantana.Budget.HeapLang.Examples.ExtendedInt
+public import Lantana.Budget.HeapLang.Examples.Handoff
