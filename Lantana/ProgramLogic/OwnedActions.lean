@@ -18,8 +18,9 @@ and that are enabled before the step (`grantsOnly_move`), so a thread that hands
 those assumptions owes no fact about its step (`lwp_lift_step_gen_si_owned`,
 `lwp_lift_step_or_crashed_si_owned`; with the bill presented after the step,
 `lwp_lift_step_gen_si_late_owned`, and in the shape of Iris-Lean's `wp_lift_step`,
-`lwp_lift_step_gen_later_owned` and `lwp_lift_step_or_crashed_later_owned`).  See
-`docs/fairness.md`.
+`lwp_lift_step_gen_later_owned` and `lwp_lift_step_or_crashed_later_owned`).  The last is a
+corollary of its form with a base model update in front of the step, at the opening of the state
+interpretation, `lwp_lift_step_or_crashed_later_owned_mupd`.  See `docs/fairness.md`.
 -/
 
 @[expose] public noncomputable section
@@ -375,6 +376,51 @@ theorem lwp_lift_step_gen_later_owned (he : toVal e₁ = none) :
   iframe HG HF
   iapply hand_in_countsOn (Fairness.OwnedActions.grantsOnly_move tp σ₁ σ₂ i (fill K e₂) efs) $$ H
 
+/-- `lwp_lift_step_or_crashed_later_owned` with a base model update at the step's position `n`
+between the opening of the state interpretation and the step. -/
+theorem lwp_lift_step_or_crashed_later_owned_mupd (he : toVal e₁ = none)
+    (hkeep : KeepsCrashed i e₁) :
+    (∀ (K : Ectx) (n : Nat) (σ₁ : State) (es : List Event) (tp : ThreadPool Expr),
+      ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e₁)⌝ →
+      stateInterp σ₁ es tp ={E,∅}=∗ |=[n]=>m (
+        ⌜s.MaybeReducible (e₁, σ₁)⌝ ∗
+        ∀ (es' : List Event) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
+          ⌜primStep (e₁, σ₁) es' (e₂, σ₂, efs)⌝ ={∅}=∗
+          ∃ G G', thCarriers i G ∗
+            (Obl.fuels G 1 ∗ ⌜G' = G⌝ ∨ ⌜Cfg.Crashed (tp, σ₁) i ∧ G' = ∅⌝) ∗
+            ∃ (R : OblIds) (Rf : FairWitIds) (S : Idx → Prop) (c : Idx → Nat),
+              ⌜∀ f, owner f = i → (action f).enabled (tp, σ₁) → S f⌝ ∗
+              Wit.layers R ∗ Fair.countsOn S c ∗ Fair.witnesses Rf ∗
+            (thCarriers i G' -∗ Wit.creds R -∗
+              Fair.countsOn S (fun f => c f +
+                (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂) f).grants) -∗
+              Fair.outcomes (Fairness.Assumptions.move (Idx := Idx) (tp, σ₁)
+                (tp.set i (fill K e₂) ++ efs, σ₂)) Rf -∗
+              ([∗list] j ∈ List.range efs.length,
+                thActive (tp.length + j) ∗ thKids (tp.length + j) ∅ ∗
+                  thCarriers (tp.length + j) ∅) -∗
+              ▷ (£ 1 ={∅,E}=∗ stateInterp σ₂ (es ++ es') (tp.set i (fill K e₂) ++ efs) ∗
+                lWP e₂ @ s; i; E {{ Φ }} ∗
+                [∗list] j ↦ ef ∈ efs,
+                  lWP ef @ s; (tp.length + j); ⊤ {{ lwp.liftTerm (tp.length + j) L.forkPost }}))))
+      ⊢ lWP e₁ @ s; i; E {{ Φ }} := by
+  iintro H
+  iapply lwp_lift_step_or_crashed_later_mupd he hkeep
+  iintro %K %n %σ₁ %es %tp %hK %hi Hs
+  imod H $$ %K %n %σ₁ %es %tp %hK %hi Hs with H
+  imodintro
+  imod H with ⟨%hred, H⟩
+  imodintro
+  isplitr
+  · ipureintro
+    exact hred
+  iintro %es' %e₂ %σ₂ %efs %hstep
+  imod H $$ %es' %e₂ %σ₂ %efs %hstep with ⟨%G, %G', HG, HF, H⟩
+  imodintro
+  iexists G, G'
+  iframe HG HF
+  iapply hand_in_countsOn (Fairness.OwnedActions.grantsOnly_move tp σ₁ σ₂ i (fill K e₂) efs) $$ H
+
 /-- `lwp_lift_step_gen_later_owned` for a step that keeps the statuses: no node goes in or comes
 out, and the thread pays its bill or, crashed, steps for free and gets its bill back empty. -/
 theorem lwp_lift_step_or_crashed_later_owned (he : toVal e₁ = none)
@@ -404,19 +450,12 @@ theorem lwp_lift_step_or_crashed_later_owned (he : toVal e₁ = none)
                   lWP ef @ s; (tp.length + j); ⊤ {{ lwp.liftTerm (tp.length + j) L.forkPost }})))
       ⊢ lWP e₁ @ s; i; E {{ Φ }} := by
   iintro H
-  iapply lwp_lift_step_or_crashed_later he hkeep
-  iintro %K %σ₁ %es %tp %hK %hi Hs
-  imod H $$ %K %σ₁ %es %tp %hK %hi Hs with ⟨%hred, H⟩
+  iapply lwp_lift_step_or_crashed_later_owned_mupd he hkeep
+  iintro %K %n %σ₁ %es %tp %hK %hi Hs
+  imod H $$ %K %σ₁ %es %tp %hK %hi Hs with H
   imodintro
-  isplitr
-  · ipureintro
-    exact hred
-  iintro %es' %e₂ %σ₂ %efs %hstep
-  imod H $$ %es' %e₂ %σ₂ %efs %hstep with ⟨%G, %G', HG, HF, H⟩
   imodintro
-  iexists G, G'
-  iframe HG HF
-  iapply hand_in_countsOn (Fairness.OwnedActions.grantsOnly_move tp σ₁ σ₂ i (fill K e₂) efs) $$ H
+  iexact H
 
 end Lifting
 
