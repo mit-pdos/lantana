@@ -1,7 +1,8 @@
 # Open questions on the budget framework
 
-Each question below is open with the owner. For each one the note says what the work does in the
-meantime, so that no question blocks the port. The framework is described in `docs/budget.md`.
+Each question below is open with the owner, unless it says that it is answered. For each one the
+note says what the work does in the meantime, so that no question blocks the port. The framework
+is described in `docs/budget.md`.
 
 ## Questions about the design
 
@@ -33,6 +34,11 @@ cases met so far.
 This question is carried over from `docs/fuel-clocks.md`. On the machine, a forward branch is
 paid by the gas of addresses. A jump back or out of a block is not. Either such a jump lowers the
 depth, or every loop gets a clock. The HeapLang port does not depend on the answer.
+
+Judgment: the ToyMach port will not settle it. ToyMach has one label, and its only jumps are the
+secondary's entry and the jump back of its spin loop, which a wait pays
+(`Lantana/ToyMach/Lang.lean:67-74`). A program with a call or a counting loop needs a second
+label.
 
 ### 4. Are funds at plain layers right, or should wait levels come back?
 
@@ -166,9 +172,10 @@ to question 11.
 
 ### 15. Is the ToyMach part moved into the library now?
 
-The machine rules of the study are in `scripts/fuel-study/proto/BudgetMach.lean`. They would go
-to `Lantana/Budget/ToyMach/`, where `scripts/check-imports.sh` already expects them. The present
-work is on the core and on HeapLang, as asked; the ToyMach part follows if the owner wants it.
+Answered on 2026-12-05: yes. The owner asked for ToyMach's results to be ported under
+`Lantana/Budget/ToyMach/`, in a session of its own; `scripts/check-imports.sh` already expects
+the directory. The machine rules of the study, `scripts/fuel-study/proto/BudgetMach.lean`, are
+written against the wait levels of the prototype, so they serve as ideas and not as code.
 
 ### 16. Does a rule that no port uses stay when it completes a family?
 
@@ -183,3 +190,41 @@ Rules of earlier ways to pay a bill, which no port uses, are removed: `unit_spli
 
 Judgment: the families stay whole, since a reader expects `paid_union` next to `unit_union`. The
 other choice is to keep only what a port uses.
+
+## Questions about the ToyMach port
+
+The port has not started. These two questions came up while the work was handed over, and each
+says what the plan is in the meantime.
+
+### 17. Does ToyMach's ledger keep paying the instructions that move on?
+
+ToyMach's state interpretation holds, for each hart, fuel at the rank of its program
+(`ledgerEntry`, `Lantana/ToyMach/Resources.lean:849`). An instruction that moves on is paid from
+it. Only a jump, a blocked store and a step of the device ask the caller for fuel
+(`docs/toymach.md`, §6). For MachCSL the owner decided on 2026-12-04 that the instruction clock
+lives in the proof and that the ledger stays for the Sail steps.
+
+The plan keeps ToyMach's ledger and budgets what the caller pays. A jump takes the cost `.large`,
+a step of the device takes one step, and a promise carries a unit in place of a reserve. The
+original files stay as they are, as in the HeapLang port.
+
+The alternative is a ledger that holds only the bill, with every instruction paid in the proof
+from a gas of the program. It would rehearse the shape that MachCSL needs. It changes ToyMach's
+state interpretation, so it is a second machine and not a port.
+
+Judgment: port with the ledger first. The size of code and the gas tactics are then not needed on
+ToyMach, and the alternative is worth its cost only if ToyMach should rehearse the gas of
+addresses.
+
+### 18. Do ToyMach's promises keep their layers?
+
+`eraSpec` puts the primary's and the device's promises at the layer `0` and the secondary's at
+`1` (`Lantana/ToyMach/Harts.lean:105-110`, `Lantana/ToyMach/EraRegistry.lean:184`). No layer lies
+below `0`, and the secondary waits for a promise at `0` while it carries its own at `1`. So no
+thread's funds can sit below its promise.
+
+The plan funds each thread at the layer of its own promise, which is the form of
+`Budget.new_paid` (`docs/budget.md`, §8, "An obligation that is funded at its own layer"). The
+alternative moves the layers up in `eraSpec`, which changes an original file.
+
+Judgment: keep the layers.
