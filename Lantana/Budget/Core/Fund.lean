@@ -196,6 +196,14 @@ theorem paid_wait_ind (k : OblId) {ℓ : Layer} (h : ℓ < w.fundLayer) (Q : IPr
       |==> Q :=
   fund_wait_ind k h κ.measure Q
 
+/-- A fork of a thread with the bill `K`: the unit pays the step and the first step of the new
+thread, which what it carries pays further. -/
+theorem unit_fork_step {K : OblIds} (h : K ⊆ G) (d : Depth) :
+    unit (GF := GF) G w d ⊢ |==> (Obl.fuels G ((1 : Nat) : Measure) ∗ Obl.fuels K 1) :=
+  (pay (.seq (.steps 1) (.steps 1)) ⟨trivial, trivial⟩).trans
+    (BIUpdate.mono ((paid_seq _ _).1.trans
+      (sep_mono (paid_steps 1) ((paid_subset _ h).trans (paid_steps 1)))))
+
 /-- A fork of a thread with the bill `K`: the unit pays the step, the first step of the new
 thread and its unit of a lower depth. -/
 theorem unit_fork {K : OblIds} (h : K ⊆ G) {d' d : Depth} (hd : d' < d) :

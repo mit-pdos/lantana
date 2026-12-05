@@ -129,6 +129,7 @@ The rules that a proof uses most are these.
 | `unit_subset d (h : B ⊆ A)` | `unit A w d ⊢ unit B w d` |
 | `unit_split (h₁ : d₁ < d) (h₂ : d₂ < d)` | `unit G w d ⊢ \|==> (unit G w d₁ ∗ unit G w d₂)` |
 | `unit_fuels d` | `unit G w d ⊢ \|==> Obl.fuels G 1` |
+| `unit_fork_step (h : K ⊆ G) d` | `unit G w d ⊢ \|==> (Obl.fuels G 1 ∗ Obl.fuels K 1)` |
 | `unit_fork (h : K ⊆ G) (hd : d' < d)` | `unit G w d ⊢ \|==> (Obl.fuels G 1 ∗ Obl.fuels K 1 ∗ unit K w d')` |
 | `unit_fork_lower (h : K ⊆ G) (hw : w' < w) d d'` | `unit G w d ⊢ \|==> (Obl.fuels G 1 ∗ Obl.fuels K 1 ∗ unit K w' d')` |
 | `seed_unit (h : w ≤ v) d` | `seed G v ⊢ \|==> unit G w d` |
@@ -137,10 +138,11 @@ The rules that a proof uses most are these.
 | `paid_wait_ind k (h : ℓ < w.fundLayer) Q` | `paid G w (.wait κ) ⊢ Wit.layer k ℓ -∗ □ ((Wit.cred k 1 ==∗ Q) ==∗ paid G w κ -∗ Q) -∗ \|==> Q` |
 
 `seed_unit` is why a client names no measure: an obligation created with `Obl.fuel k v.oblLayer 1`
-pays a unit of any depth at any level `w ≤ v`. `unit_fork` pays a fork: the step of the parent,
-the first step of the child and the child's unit. The child's depth is below the unit's, or with
-`unit_fork_lower` its wait level is below the parent's and its depth is free. The second form
-pays a function that forks itself.
+pays a unit of any depth at any level `w ≤ v`.
+
+The fork rules pay the step of the parent and the first step of the child. `unit_fork_step` pays
+no more: the child is paid by what it carries. `unit_fork` also pays the child's unit of a lower
+depth, and `unit_fork_lower` its unit of any depth at a lower wait level.
 
 ## 6. Gas pays the steps and calls of a body, and a clock pays a loop
 
@@ -175,7 +177,8 @@ as `gas G w d ℵ`.
 
 The bill of a thread changes, and the gas follows it. `gas_subset`, `gas_erase` and `gas_diff`
 drop obligations. `gas_insert (h : w.fundLayer < ℓ) k d μ` adds the obligation `k` from its fuel
-`Obl.fuel k ℓ 1`. `gas_adopt` makes the gas of one such obligation alone, of any size, and
+`Obl.fuel k ℓ 1`. `gas_insert_unit` also gives a unit of any depth for `{k}`, for the thread that
+`k` moves to. `gas_adopt` makes the gas of one such obligation alone, of any size, and
 `gas_union` joins two. `gas_waitLevel_mono (h : w' ≤ w)` moves the gas to a lower wait level.
 
 ## 7. HeapLang: the size of code and four tactics
@@ -277,14 +280,19 @@ awaited obligation turns into `Q` again.
 
 ### A fork
 
-`FlagFork.Budgeted.main_spec` is the model. `gas_unit HU` takes a unit of the gas's depth, and
-`Budget.unit_fork hsub (d' := childDepth) (by depth_lt)` splits it into the fuel of the step, the
-fuel of the move and the unit of the child. The child's resource `P` holds
-`Budget.unit K w childDepth`. After the fork, `Budget.gas_subset` drops the obligations that
-moved.
+`gas_unit HU` takes a unit of the gas's depth for the fork. The child's resource `P` holds
+`Budget.unit K w childDepth`, and after the fork `Budget.gas_subset` drops the obligations that
+moved. There are two models, which differ in who pays the child.
 
-A child that runs the function that forks it has a depth that is not below the parent's gas. It
-runs at a lower wait level, and `Budget.unit_fork_lower hsub hw _ childDepth` pays it.
+In `FlagFork.Budgeted.main_spec` the parent pays: `Budget.unit_fork hsub (d' := childDepth)
+(by depth_lt)` splits the unit into the fuel of the step, the fuel of the move and the unit of
+the child. The depth of the parent lists the depth of the child.
+
+In `Nondet.Budgeted.nest_spec` the obligation that moves pays. It is new, and
+`Budget.gas_insert_unit` turns its seed into its place on the bill and a unit of any depth for
+the child; `Budget.unit_fork_step hsub _` pays the step and the move. This is the form for a
+function that forks itself, since the child's depth is not below the parent's. The recursion is
+an induction on the wait level, which drops in the child.
 
 ### An obligation that the thread hands over and then waits for
 
@@ -340,4 +348,4 @@ language; `scripts/check-imports.sh` checks this as the layer `Budget.Core`.
 | `HeapLang/ProofMode.lean` | `tac_gas_step`, `gas_step`, `gas_pures`, `gas_fuel`, `gas_unit` |
 | `HeapLang/Examples/` | the ported examples |
 
-Ported so far: `Flag`, `FlagClient`, `FlagFork`.
+Ported so far: `Flag`, `FlagClient`, `FlagFork`, `Nondet`.

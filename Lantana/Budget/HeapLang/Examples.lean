@@ -7,3 +7,4 @@ module
 public import Lantana.Budget.HeapLang.Examples.Flag
 public import Lantana.Budget.HeapLang.Examples.FlagClient
 public import Lantana.Budget.HeapLang.Examples.FlagFork
+public import Lantana.Budget.HeapLang.Examples.Nondet
