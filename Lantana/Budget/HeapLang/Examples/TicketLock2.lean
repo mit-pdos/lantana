@@ -10,78 +10,12 @@ public import Lantana.Budget.HeapLang.ProofMode
 /-! # A starvation-free ticket lock, with units
 
 The specifications of `Lantana.HeapLang.Examples.TicketLock2` with `Budget.unit` in place of a
-measure.  `acquire` runs at the wait levels whose funds are above the tickets of the lock, and
-returns one unit of fuel of the unlock obligation at the level of the lock.  The unlock obligation
-is at the layer of its ticket, which need not be the funds of a wait level: the bill of the spin
-loop is paid at that layer (`Budget.fuel_wait_ind`).
-See `docs/budget.md`, §8. -/
+measure: `init_spec`, `acquire_spec` with its spin loop `acquire_spin`, and `release_spec`.
+`acquire` has its funds at a layer at or above `ℓ + ω` for a lock of the level `ℓ`, and runs the
+spin as a call of `spinDepth` at the layer of its ticket, where the unlock obligation pays its
+part; that obligation comes back with one unit of fuel at `ℓ`.  See `docs/budget.md`, §8. -/
 
 @[expose] public noncomputable section
-
-/-! ## Fuel at a layer that is not the funds of a wait level -/
-
-namespace Lantana.WaitLevel
-
-open Ordinals
-
-/-- The funds of the wait level `0` are at or below every positive layer. -/
-theorem fundLayer_zero_le {L : Layer} (h : 0 < L) : WaitLevel.fundLayer 0 ≤ L := by
-  unfold fundLayer
-  rw [Ordinal.mul_zero, Ordinal.zero_add, Ordinal.one_eq_succ_zero]
-  exact Ordinal.succ_le_of_lt h
-
-end Lantana.WaitLevel
-
-namespace Lantana.Budget
-
-open Iris Iris.BI Iris.ProofMode
-open scoped Lantana.Measure Ordinals.Ordinal
-
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] {G : OblIds}
-
-/-- A paid cost is fuel at any layer at or below the funds. -/
-theorem paid_fuel {w : WaitLevel} {L : Layer} (h : L ≤ w.fundLayer) (κ : Cost) :
-    paid (GF := GF) G w κ ⊢ |==> [∗set] g ∈ G, Obl.fuel g L κ.measure :=
-  Obl.fuel_layer_mono_set G κ.measure h
-
-/-- Fuel at a layer at or above the funds of the wait level `v` pays a cost at `v`. -/
-theorem fuel_paid {v : WaitLevel} {L : Layer} (h : v.fundLayer ≤ L) (κ : Cost) :
-    ([∗set] g ∈ G, Obl.fuel (GF := GF) g L κ.measure) ⊢ |==> paid G v κ :=
-  Obl.fuel_layer_mono_set G κ.measure h
-
-/-- A wait for the obligation `k`, paid by fuel at a layer `L` above it, such as the layer of a new
-obligation: each pass has the gas of code of any size at a wait level whose funds are at or
-below `L`. -/
-theorem fuel_wait_ind (k : OblId) {ℓ L : Layer} (h : ℓ < L) {v : WaitLevel}
-    (hv : v.fundLayer ≤ L) (Q : IProp GF) {d : Depth} :
-    ([∗set] g ∈ G, Obl.fuel g L (Cost.wait (.gas d)).measure) ⊢ Wit.layer k ℓ -∗
-      □ ((Wit.cred k 1 ==∗ Q) ==∗ gas G v d ℵ -∗ Q) -∗ |==> Q := by
-  have hsplit : ([∗set] g ∈ G, Obl.fuel (GF := GF) g L (Cost.wait (.gas d)).measure) ⊢
-      ([∗set] g ∈ G, Obl.fuel g L ((Cost.gas d).measure * ▽)) ∗
-        [∗set] g ∈ G, Obl.fuel g L (Cost.gas d).measure :=
-    (Obl.fuel_add_set G L _ _).1
-  iintro HF #Wl #IH
-  icases hsplit $$ HF with ⟨HFw, HF⟩
-  imod Wit.layer_ind k ℓ G L (Cost.gas d).measure iprop(gas G v d ℵ -∗ Q) h $$ [HFw] with HP
-  · isplitl []
-    · imodintro
-      iintro H
-      iapply IH
-      iintro Hc
-      imod H $$ Hc with ⟨HF, HP⟩
-      imod fuel_paid hv _ $$ HF with HF
-      imodintro
-      iapply HP
-      iapply (paid_gas d).1 $$ HF
-    · isplitl []
-      · iexact Wl
-      · iexact HFw
-  imod fuel_paid hv _ $$ HF with HF
-  imodintro
-  iapply HP
-  iapply (paid_gas d).1 $$ HF
-
-end Lantana.Budget
 
 namespace Lantana.HeapLang.Examples.TicketLock2.Budgeted
 
@@ -89,19 +23,24 @@ open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language
 open Iris.Std (get? insert delete)
 open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
-/-- The depths of `init`, `acquire` and `release`: they call nothing. -/
+/-- The depths of `init` and `release`: they call nothing. -/
 abbrev initDepth : Depth := Depth.above []
-abbrev acquireDepth : Depth := Depth.above []
 abbrev releaseDepth : Depth := Depth.above []
+
+/-- The depth of the spin loop of `acquire`, which waits and calls nothing. -/
+abbrev spinDepth : Depth := Depth.above []
+
+/-- The depth of `acquire`, which runs its spin loop as a call at the layer of its ticket. -/
+abbrev acquireDepth : Depth := Depth.above [spinDepth]
 
 section Specs
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
   [FairChoices Idx]
 
-theorem init_spec (w : WaitLevel) (lc : Fuel) (ℓ : Layer) (i : ThreadId) (G : OblIds)
+theorem init_spec (L : Layer) (lc : Fuel) (ℓ : Layer) (i : ThreadId) (G : OblIds)
     (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&init) #()) ∗ thCarriers i G ∗
-          Budget.unit G w initDepth }}}
+          Budget.unit G L initDepth }}}
         hl(v(&init) #()) @ i
       l{{{ (tl : Val) (γ : TicketLockName), RET tl; threadExpr i C hl(v(&tl)) ∗ £ₒ lc ∗
         thCarriers i G ∗ ownFairLockLevel γ ℓ (.own 1) ∗
@@ -209,7 +148,7 @@ theorem init_spec (w : WaitLevel) (lc : Fuel) (ℓ : Layer) (i : ThreadId) (G : 
 /-- One pass of the spin loop of `acquire` for the ticket `my`, with the gas of its bill: when
 `my` is served, the thread acknowledges its ticket `my + 1` and takes `R`; otherwise the pass
 observes `κp` (the unlock obligation of the previous holder), whose credit starts the next pass. -/
-theorem acquire_spin (v : WaitLevel) (i : ThreadId) (C : List ECtxItem) (G : OblIds)
+theorem acquire_spin (L : Layer) (i : ThreadId) (C : List ECtxItem) (G : OblIds)
     (next curr : Loc) (γ : TicketLockName) (R : IProp GF) (my : Int) (κp κu : OblId) (ℓw : Layer)
     (lc : Fuel) (Φ : Val → IProp GF) :
     alwaysI invN (lockInv γ.γt γ.γa γ.γc next curr R) ⊢
@@ -220,7 +159,7 @@ theorem acquire_spin (v : WaitLevel) (i : ThreadId) (C : List ECtxItem) (G : Obl
         (threadExpr i C hl(#()) -∗ £ₒ lc -∗ thCarriers i G -∗ curr ↦{half} some (vInt my) -∗
           R -∗ Φ hl_val(#())) -∗
         lWP hl(v(&(spin curr my)) #()) @ i {{ Φ }})) -∗
-      Budget.gas G v (Depth.inner []) ℵ -∗ (γ.γa ↪◯MAP[my + 1]{half} false) -∗
+      Budget.gas G L (Depth.inner []) ℵ -∗ (γ.γa ↪◯MAP[my + 1]{half} false) -∗
       threadExpr i C hl(v(&(spin curr my)) #()) -∗ thCarriers i G -∗
       (threadExpr i C hl(#()) -∗ £ₒ lc -∗ thCarriers i G -∗ curr ↦{half} some (vInt my) -∗
         R -∗ Φ hl_val(#())) -∗
@@ -328,24 +267,20 @@ theorem acquire_spin (v : WaitLevel) (i : ThreadId) (C : List ECtxItem) (G : Obl
     imod IH $$ Hcr with HP
     iapply HP $$ Ma HT HG HΦ
 
-/-- Acquiring, at the wait levels whose funds are above the tickets of the lock: the unlock
-obligation `κu` of the new ticket pays for its part of the spinning at its own layer, and comes
-back with one unit of fuel at the level `ℓ` of the lock. -/
-theorem acquire_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : Val)
-    (γ : TicketLockName) (dq : DFrac) (ℓ : Layer) (h : ℓ +ₕ ω ≤ w.fundLayer) (R : IProp GF)
+/-- Acquiring a lock of the level `ℓ` with funds above its tickets: the unlock obligation `κu` of
+the ticket taken pays for its part of the spin at its own layer, and comes back with one unit of
+fuel at `ℓ`. -/
+theorem acquire_spec (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : Val)
+    (γ : TicketLockName) (dq : DFrac) (ℓ : Layer) (h : ℓ +ₕ ω ≤ L) (R : IProp GF)
     (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&acquire) v(&tl)) ∗ thKids i G ∗ thCarriers i G ∗
-          Budget.unit G w acquireDepth ∗ ownFairLockLevel γ ℓ dq ∗ isFairLock tl γ R }}}
+          Budget.unit G L acquireDepth ∗ ownFairLockLevel γ ℓ dq ∗ isFairLock tl γ R }}}
         hl(v(&acquire) v(&tl)) @ i
       l{{{ (κu : OblId), RET hl_val(#()); threadExpr i C hl(#()) ∗ £ₒ lc ∗ ⌜κu ∉ G⌝ ∗
         thKids i (G.insert κu) ∗ thCarriers i (G.insert κu) ∗ oblKids κu ∅ ∗
         Obl.fuel κu ℓ 1 ∗ ownFairLockLevel γ ℓ dq ∗ lockToken tl γ κu R ∗ R }}} := by
   iintro %Φ !> ⟨HT, HK, HG, HB, CF, #Hfl⟩ HΦ
-  imod Budget.pay (.seq (.gas (Depth.inner []))
-      (.seq (.gas (Depth.inner [])) (.wait (.gas (Depth.inner [])))))
-    ⟨Depth.inner_lt_above [], Depth.inner_lt_above [], Depth.inner_lt_above []⟩ $$ HB with HP
-  icases (Budget.paid_seq _ _).1 $$ HP with ⟨HGas, HP⟩
-  ihave HGas := (Budget.paid_gas _).1 $$ HGas
+  imod Budget.enter_keep (d := spinDepth) (by depth_lt) $$ HB with ⟨HS, HGas⟩
   unfold isFairLock
   icases Hfl with ⟨%next, %curr, %htl, #Hinv⟩
   subst htl
@@ -375,7 +310,6 @@ theorem acquire_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl
   · iframe HT Hnext
     iapply stepPre_nil $$ HG HF1
   iintro ⟨HT, ⟨-, HG, -⟩, Hnext⟩
-  iclear HGas
   obtain ⟨κp, hκp⟩ := Option.isSome_iff_exists.mp ((hdomt n).mpr ⟨by omega, by omega⟩)
   icases (BigSepM.bigSepM_delete hκp).mp $$ HMt with ⟨Hp, HMt⟩
   icases (ticketEntry_iff _ _ _ _ _ _ _ _).mp $$ Hp with ⟨⟨%ℓ0, #Mtp, #Wp, #CFp⟩, Hp⟩
@@ -390,8 +324,7 @@ theorem acquire_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl
   icases lockLevel_lockLevelLb_valid _ _ _ _ $$ CF CFp with ⟨CF, %hℓ0⟩
   icases lockLevel_get_lb _ _ _ $$ CF with ⟨CF, #CFl⟩
   imod untilI_alloc (E := ⊤ \ ↑invN) (.thread i) G G (tkLayer ℓ (n + 1))
-    ((Budget.Cost.gas (Depth.inner [])).measure +
-      (Budget.Cost.wait (.gas (Depth.inner []))).measure + 1)
+    ((Budget.Cost.call spinDepth).measure + 1 + 1)
     $$ [] HK HG with ⟨%κu, %hκu, HK, HG, Kκu, Fκu, #Wκu, A⟩
   · iapply Par.le_thread
   imod A $$ %(⊤ \ ↑invN) %eventuallyN %iprop(True) %iprop(curr ↦{half} some (vInt (n + 1)) ∗ R) []
@@ -494,27 +427,21 @@ theorem acquire_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl
   imodintro
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
   lwp_expr_simp
-  have hL : tkLayer ℓ (n + 1) ≤ w.fundLayer :=
-    Ordinals.Ordinal.le_of_lt
-      (Ordinals.Ordinal.lt_of_lt_of_le (tkLayer_lt_omega ℓ (n + 1)) h)
-  have hv : WaitLevel.fundLayer 0 ≤ tkLayer ℓ (n + 1) :=
-    WaitLevel.fundLayer_zero_le (Ordinals.Ordinal.lt_of_le_of_lt (Ordinals.Ordinal.zero_le ℓ)
-      (lt_tkLayer ℓ (t := n + 1) (by omega)))
-  icases (Obl.fuel_add κu _ _ _).mp $$ Fκu with ⟨Fκg, Fκw⟩
-  icases (Budget.paid_seq _ _).1 $$ HP with ⟨HGas, HW⟩
-  imod Budget.paid_fuel hL _ $$ HGas with HGas
-  ihave HGas := (OblIds.bigSepS_insert hκu).mpr $$ [Fκg HGas]
-  · iframe
-  imod Budget.fuel_paid hv _ $$ HGas with HGas
-  ihave HGas := (Budget.paid_gas _).1 $$ HGas
-  imod Budget.paid_fuel hL _ $$ HW with HW
-  ihave HW := (OblIds.bigSepS_insert hκu).mpr $$ [Fκw HW]
-  · iframe
+  icases (Obl.fuel_add κu _ _ _).mp $$ Fκu with ⟨Fκu, Fκs⟩
+  imod Budget.gas_part (L' := ℓ) (lt_tkLayer ℓ (t := n + 1) (by omega)) κu $$ Fκs HGas
+    with ⟨HGas, HGκ⟩
   gas_step
   gas_step
   lwp_expr_simp
   gas_step
-  imod Budget.fuel_wait_ind κp (tkLayer_lt_tkLayer hℓ0 (by omega) (by omega)) hv
+  have hL : tkLayer ℓ (n + 1) ≤ L :=
+    Ordinals.Ordinal.le_of_lt (Ordinals.Ordinal.lt_of_lt_of_le (tkLayer_lt_omega ℓ (n + 1)) h)
+  imod Budget.unit_mono (d' := spinDepth) hL (by depth_le) $$ HS with HS
+  ihave Fκu := (Budget.paid_singleton κu (.call spinDepth)).2 $$ Fκu
+  ihave Fκu := (Budget.paid_call spinDepth).1 $$ Fκu
+  ihave HS := Budget.unit_insert κu G spinDepth $$ Fκu HS
+  imod Budget.enter_wait $$ HS with HW
+  imod Budget.gas_wait_ind κp (tkLayer_lt_tkLayer hℓ0 (by omega) (by omega))
     iprop((γ.γa ↪◯MAP[n + 1]{half} false) -∗
       threadExpr i C hl(v(&(spin curr n)) #()) -∗ thCarriers i (G.insert κu) -∗
       (threadExpr i C hl(#()) -∗ £ₒ lc -∗ thCarriers i (G.insert κu) -∗
@@ -524,8 +451,8 @@ theorem acquire_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl
     iintro IH
     imodintro
     iintro HGas
-    iapply acquire_spin 0 i C (G.insert κu) next curr γ R n κp κu (tkLayer ℓ0 n) lc Φ
-      $$ Hinv Mtp Wp Mtu IH HGas
+    iapply acquire_spin (tkLayer ℓ (n + 1)) i C (G.insert κu) next curr γ R n κp κu
+      (tkLayer ℓ0 n) lc Φ $$ Hinv Mtp Wp Mtu IH HGas
   iapply HQ $$ Ma1 HT HG [HΦ HK Kκu Qκu CF U1]
   iintro HT Hlc HG Hcurr2 HR
   iapply HΦ $$ %κu
@@ -544,10 +471,10 @@ theorem acquire_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl
 /-- Releasing: the holder increments `curr` (its half and the invariant's), which serves the
 next ticket: its unlock obligation `κu` is discharged with `curr ↦ u + 1` and `R`, and the next
 ticket's thread, if any, finds the lock free with its acknowledgement pending. -/
-theorem release_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : Val)
+theorem release_spec (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : Val)
     (γ : TicketLockName) (R : IProp GF) (κu : OblId) (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&release) v(&tl)) ∗ thKids i G ∗ thCarriers i G ∗
-          Budget.unit G w releaseDepth ∗ ⌜κu ∈ G⌝ ∗ oblKids κu ∅ ∗ lockToken tl γ κu R ∗ R ∗
+          Budget.unit G L releaseDepth ∗ ⌜κu ∈ G⌝ ∗ oblKids κu ∅ ∗ lockToken tl γ κu R ∗ R ∗
           isFairLock tl γ R }}}
         hl(v(&release) v(&tl)) @ i
       l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ £ₒ lc ∗ thKids i (G.erase κu) ∗
