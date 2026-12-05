@@ -215,6 +215,11 @@ theorem paid_call (d : Depth) : paid (GF := GF) G L (.call d) ⊣⊢ unit G L d 
 theorem paid_seq (a b : Cost) : paid (GF := GF) G L (.seq a b) ⊣⊢ paid G L a ∗ paid G L b :=
   fund_add _ _
 
+/-- An obligation that holds the measure of a cost has the cost paid at its layer. -/
+theorem paid_singleton (k : OblId) (κ : Cost) :
+    paid (GF := GF) {k} L κ ⊣⊢ Obl.fuel k L κ.measure :=
+  fund_singleton k _
+
 theorem paid_subset {A B : OblIds} (κ : Cost) (h : B ⊆ A) :
     paid (GF := GF) A L κ ⊢ paid B L κ :=
   fund_subset _ h

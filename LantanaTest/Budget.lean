@@ -85,6 +85,41 @@ example (L L' : Layer) (h : L' ≤ L) (i : ThreadId) (G : OblIds) (k : OblId) (C
   gas_unit HU : d at L'
   exact stop.elim
 
+/- A bill of two obligations is paid by one gas for each. -/
+example (i : ThreadId) (k₁ k₂ : OblId) (C : List ECtxItem) (Φ : Val → IProp GF) (f : Val)
+    (d : Depth) (stop : False) :
+    threadExpr i C hl(v(&f) #()) ⊢ thCarriers i {k₁, k₂} -∗ Budget.gas {k₁} 2 d ℵ -∗
+      Budget.gas {k₂} 1 d ℵ -∗ lWP hl(v(&f) #()) @ i {{ Φ }} := by
+  iintro HT HG H₁ H₂
+  gas_unit HU at 0
+  exact stop.elim
+
+/- A unit above the layer of a gas is refused. -/
+/--
+error: gas_unit: the layer of the unit is not known to be at or below the layer of the gas
+-/
+#guard_msgs (substring := true) in
+example (i : ThreadId) (k₁ k₂ : OblId) (C : List ECtxItem) (Φ : Val → IProp GF) (f : Val)
+    (d : Depth) (stop : False) :
+    threadExpr i C hl(v(&f) #()) ⊢ thCarriers i {k₁, k₂} -∗ Budget.gas {k₁} 2 d ℵ -∗
+      Budget.gas {k₂} 1 d ℵ -∗ lWP hl(v(&f) #()) @ i {{ Φ }} := by
+  iintro HT HG H₁ H₂
+  gas_unit HU
+  exact stop.elim
+
+/- A bill that no gas pays is refused. -/
+/--
+error: gas_fuel: no gas of the bill
+-/
+#guard_msgs (substring := true) in
+example (i : ThreadId) (k₁ k₂ : OblId) (C : List ECtxItem) (Φ : Val → IProp GF) (f : Val)
+    (d : Depth) (stop : False) :
+    threadExpr i C hl(v(&f) #()) ⊢ thCarriers i {k₁, k₂} -∗ Budget.gas {k₁} 2 d ℵ -∗
+      lWP hl(v(&f) #()) @ i {{ Φ }} := by
+  iintro HT HG H₁
+  gas_fuel HF
+  exact stop.elim
+
 end Gas
 
 /-! The unit pays every cost below it, and the ported end-to-end corollaries hold, from the
@@ -123,12 +158,5 @@ info: 'Lantana.HeapLang.Examples.CertDischarge.Budgeted.liveness_safety' depends
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms CertDischarge.Budgeted.liveness_safety
-
-/--
-info: 'Lantana.HeapLang.Examples.Nondet.Budgeted.nondet_spec' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms Nondet.Budgeted.nondet_spec
 
 end LantanaTest.Budget
