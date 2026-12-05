@@ -144,6 +144,10 @@ The rules that a proof uses most are these.
 | `unit_fork_step (h : K ⊆ G) d` | `unit G L d ⊢ \|==> (Obl.fuels G 1 ∗ Obl.fuels K 1)` |
 | `unit_fork (h : K ⊆ G) (hd : d' < d)` | `unit G L d ⊢ \|==> (Obl.fuels G 1 ∗ Obl.fuels K 1 ∗ unit K L d')` |
 | `seed_unit (h : L < ℓ) d` | `seed G ℓ ⊢ \|==> unit G L d` |
+| `seed_paid (h : L < ℓ) κ` | `seed G ℓ ⊢ \|==> paid G L κ` |
+| `paid_steps_add m n` | `paid G L (.steps (m + n)) ⊣⊢ paid G L (.steps m) ∗ paid G L (.steps n)` |
+| `paid_steps_one` | `paid G L (.steps 1) ⊣⊢ seed G L` |
+| `unit_empty L d` | `⊢ unit ∅ L d` |
 | `fund_adopt (h : L < ℓ) k μ` | `Obl.fuel k ℓ 1 ⊢ \|==> fund {k} L μ` |
 | `paid_wait_ind k (h : ℓ < L) Q` | `paid G L (.wait κ) ⊢ Wit.layer k ℓ -∗ □ ((Wit.cred k 1 ==∗ Q) ==∗ paid G L κ -∗ Q) -∗ \|==> Q` |
 | `paid_fair_ind kw α Q` | `paid G L (.wait κ) ⊢ Fair.fuels kw α ∅ -∗ □ ((Fair.cred kw 1 ==∗ Q) ==∗ paid G L κ -∗ Q) -∗ \|==> Q` |
@@ -277,6 +281,11 @@ parameter, and keeps the layer parameters of the original with their roles. A fu
 waits for a layer `ℓ` takes `(h : ℓ < L)`. A specification that creates an obligation and returns
 its fuel returns `Obl.fuel k ℓ 1` for a layer `ℓ` that the caller chooses.
 
+A caller that both uses the new obligation and hands it on needs more than the seed. The
+specification then takes a cost `κ` from the caller and returns `Budget.paid {k} ℓ κ` with the
+seed. `Queue.Budgeted.dequeue_spec` is the model; it stands for the measure parameter `m` of the
+original.
+
 ### The proof, step by step
 
 The proof keeps its structure: the same invariants are opened and the same step rules are
@@ -376,6 +385,10 @@ of the gas of the obligation that moves, and `Budget.unit_fork hsub (d' := child
 (by depth_lt)` splits it into the fuel of the step, the fuel of the move and the unit of the
 child. The depth of the parent lists the depth of the child.
 
+The gas of an obligation that joins the bill has the depth of the gas of the bill, so that a
+unit of the whole bill has one depth. `Budget.gas_part` gives that depth by itself; a gas made
+with `Budget.new_gas` or `Budget.new_paid` names it.
+
 In `Nondet.Budgeted.nest_spec` the obligation that moves pays. It is new, and
 `Budget.gas_part_unit` turns its fuel into its gas and a unit of any depth for the child;
 `Budget.unit_fork_step hsub _` pays the step and the move. This is the form for a function that
@@ -400,6 +413,23 @@ A pass that receives a new obligation `k` with `Obl.fuel k ℓ 1` at a layer abo
 all the fuel it needs: `Budget.gas_adopt` gives the gas of `{k}` of size `ℵ`, and
 `Budget.seed_unit` or `Budget.fund_adopt` gives a unit. The loop is then a Löb induction, as in
 the original.
+
+A thread whose only obligation is renewed on each pass has its funds at the layer of that
+obligation. `TaskQueue.Budgeted.worker_spec` is the model: the worker holds
+`Budget.unit {g} ℓ workerDepth` for its inbox `g`, at the inbox's layer `ℓ`, and asks the callee
+that renews the inbox for the cost of the next pass on the new one, `.call workerDepth` next to
+the gas for the steps that are left. The depth `workerDepth` is not self-referential, since the
+cost is an argument of the callee's specification.
+
+### A callee whose depth is a parameter
+
+A function that runs code it is given, such as a task of the depth `d`, cannot take the unit of
+that call from its gas: `gas_unit` gives the depths below the gas's own, and `d` is arbitrary.
+Its specification asks a second unit, `Budget.unit G ℓ d`, at the layer where the code is known
+to run or above it. An obligation that joins the bill before the call brings `.call d` in its
+cost, and `Budget.unit_mono` and `Budget.unit_insert` make the unit of the whole bill.
+`TaskQueue.Budgeted.runTask_spec` is the model; the queue `isTaskQueue ql γ ℓ d` carries the
+depth of its tasks.
 
 ### Fuel that is stored for later
 
