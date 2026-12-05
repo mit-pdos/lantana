@@ -16,5 +16,7 @@ public import Lantana.Budget.HeapLang.Examples.Handoff
 public import Lantana.Budget.HeapLang.Examples.Nondet
 public import Lantana.Budget.HeapLang.Examples.HandoffClient
 public import Lantana.Budget.HeapLang.Examples.HandoffFlagStableClient
+public import Lantana.Budget.HeapLang.Examples.TicketLock
+public import Lantana.Budget.HeapLang.Examples.TicketLockMono
 public import Lantana.Budget.HeapLang.Examples.TicketLock2
 public import Lantana.Budget.HeapLang.Examples.TicketLock2Client

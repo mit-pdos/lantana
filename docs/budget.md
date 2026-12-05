@@ -307,6 +307,17 @@ An obligation that leaves needs no rule while the bill reads `S.erase k` or `S \
 it; when one gas covered a larger set, `Budget.gas_subset` (or `gas_erase`, `gas_diff`) drops
 the rest. `FlagFork.main_spec` shows all three.
 
+### An obligation that is funded at its own layer
+
+`Budget.gas_part` needs a layer below the obligation. Where there may be none, the obligation is
+created with the measure of a cost, `Obl.new … ℓ κ.measure`, and `Budget.paid_singleton` reads
+its fuel as `Budget.paid {k} ℓ κ`. `Budget.paid_seq` and `Budget.paid_gas` then give its gas at
+`ℓ`. This is the one place where a proof writes a measure, and the measure is that of a cost.
+
+`TicketLock.Budgeted.acquire_spec` is the model: the container of the waiting thread is created
+at the lock's layer with the cost of two passes, one gas for the pass at hand and one paid pass
+for the next.
+
 ### A wait
 
 `Flag.Budgeted.wait_spec` is the model. `Budget.enter_wait` replaces `Budget.enter`, and
