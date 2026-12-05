@@ -87,34 +87,54 @@ one more parameter.
 
 Judgment: the seed, because it is one convention for every new obligation.
 
+One specification takes more. `Queue.Budgeted.dequeue_spec` takes a cost `κ` from its caller and
+returns each new obligation `k` with the seed and with `Budget.paid {k} ℓ κ`. Its caller
+`TaskQueue.runTask` uses the new inbox for its own steps and for the task, and then hands it to
+the worker, who pays the next pass from it. One seed cannot pay both. This is the original's
+parameter `m : Measure`, written as a cost.
+
+Judgment: a seed alone where the caller only uses the obligation or only hands it on, and a cost
+besides where it does both. `Budget.new_paid` has this shape, so the callee passes on what the
+rule gives.
+
+### 7. Is a cost of `n` steps the right form for fuel that pays `n` moves?
+
+The invariant of `Queue` stores, for the element at the position `n`, fuel for `n + 1` moves of
+its obligations to a new parent. The original writes the measure `((n + 1 : Nat) : Measure)`. The
+port writes `Budget.paid B ℓ.succ (.steps (n + 1))`, with the rules `Budget.paid_steps_add` and
+`Budget.paid_steps_one`; the latter reads one step as a seed, which is what a move takes.
+
+Judgment: keep it. A move costs one unit of fuel, as a step does, and no measure is written. The
+alternative is a cost constructor of its own for moves, which would have the same measure.
+
 ## Questions about names and places
 
-### 7. Are the names `Budget`, `Budget.unit`, `Budget.seed`, `Budget.gas_part` and `Depth.inner` acceptable?
+### 8. Are the names `Budget`, `Budget.unit`, `Budget.seed`, `Budget.gas_part` and `Depth.inner` acceptable?
 
 `Budget.unit G L d` is what a specification asks; `Budget.seed G ℓ` is what new obligations
 carry; `Budget.gas_part` gives a new obligation its own gas; `Depth.inner ds` is the depth of the
 gas of a function that calls `ds`. They are working names.
 
-### 8. Does the order on measures move to `Lantana/Algebra/Measure.lean`?
+### 9. Does the order on measures move to `Lantana/Algebra/Measure.lean`?
 
 `Lantana/Budget/Core/Measure.lean` adds `<` and `≤` on `Measure` and about twenty lemmas. They do
 not mention budgets. Judgment: move them to the algebra layer when the branch is merged.
 
-### 9. Is the child namespace `Budgeted` the right home for a ported example?
+### 10. Is the child namespace `Budgeted` the right home for a ported example?
 
 The port of `Lantana.HeapLang.Examples.Foo` declares its theorems in
 `Lantana.HeapLang.Examples.Foo.Budgeted`, under the names of the originals. The naming lint flags
 two public theorems with one statement; the end-to-end theorems of a port restate the originals,
 so the lint gets one documented exception for the component `Budgeted`.
 
-### 10. Do the original examples retire once every port is in?
+### 11. Do the original examples retire once every port is in?
 
 The ports import the originals for the programs, the invariants and the guarantees. If the
 originals retire, those declarations move into the ports and the directory
 `Lantana/Budget/HeapLang/Examples/` replaces `Lantana/HeapLang/Examples/`. Until the owner
 decides, both stand.
 
-### 11. Does `docs/budget.md` replace the two study notes?
+### 12. Does `docs/budget.md` replace the two study notes?
 
 `docs/fuel-modularity.md` and `docs/fuel-clocks.md` record how the design was reached.
 `docs/budget.md` describes what is in the library. Judgment: keep the study notes until the merge
@@ -122,19 +142,19 @@ and then retire them, with the comparisons that are still of interest moved to `
 
 ## Questions about scope
 
-### 12. Are the two negative results ported?
+### 13. Are the two negative results ported?
 
 `NonstrictMove` and `Paradox` show what goes wrong with raw fuel when a rule is weakened. They
 are stated with `Obl.fuel` on purpose and have no specification that names a measure. They are
 not ported.
 
-### 13. May a ghost-state type keep a measure component that is always `1`?
+### 14. May a ghost-state type keep a measure component that is always `1`?
 
 `TicketLock.TicketInfo` is `Option (OblId × Layer × Measure)`, and `World` depends on it. The
 port keeps the type and stores the measure `1`. Removing the component changes the original
-files, which waits for the answer to question 10.
+files, which waits for the answer to question 11.
 
-### 14. Is the ToyMach part moved into the library now?
+### 15. Is the ToyMach part moved into the library now?
 
 The machine rules of the study are in `scripts/fuel-study/proto/BudgetMach.lean`. They would go
 to `Lantana/Budget/ToyMach/`, where `scripts/check-imports.sh` already expects them. The present
