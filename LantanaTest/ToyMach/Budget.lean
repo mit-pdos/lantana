@@ -7,8 +7,8 @@ module
 public import Lantana.Budget.ToyMach
 
 /-! Tests of ToyMach with units: a block of boundaries paid from the gas of a unit, the boundary
-that the gas refuses, the boundary at the empty bill, a promise made with a unit; and the
-axioms. -/
+that the gas refuses, the boundary at the empty bill, a promise made with a unit, the secondary's
+wait at a bill of one obligation; and the axioms. -/
 
 namespace LantanaTest.ToyMach.Budget
 
@@ -100,6 +100,29 @@ example {j : ThreadId} {K : OblIds} {E : CoPset} (ℓ : Layer) (d : Depth) :
   iframe Hb
   iapply (Budget.paid_call d).1 $$ HU
 
+/- The secondary that owes `k`, at its program, with the stores frozen at `[0, 1]`: a unit of `k`
+pays the boundary of its entry and the wait, on a witness of `visible i 1` allocated at its
+count.  The caller owes the hart at the exit of the loop. -/
+example (N : Namespace) {k : OblId} {ℓ : Layer} :
+    inv N (storesHalf γs [0, 1]) ⊢@{IProp GF} resvAlways g γs -∗
+      Budget.unit {k} ℓ (Depth.above [spinDepth]) -∗
+      (∀ c', wpHartAt γs g .secondary i c' {k} (.jump .spinExit)) -∗
+      wpHartAt γs g .secondary i c {k} secondaryProg := by
+  iintro #Hst #Hres HU Hexit
+  iapply wpHartAt_fupd
+  imod Budget.pay (.seq instr (.call spinDepth)) ⟨instr_below _, by depth_lt⟩ $$ HU with HP
+  icases (Budget.paid_seq _ _).1 $$ HP with ⟨Hj, HU⟩
+  imodintro
+  unfold secondaryProg
+  iapply wpHartAt_jump_paid $$ Hj
+  inext
+  iintro -
+  iapply wpHartAt_wit_alloc (i := i) (f := .visible i 1) rfl
+  iintro %kw #Hw
+  icases Fair.fuels_init kw _ _ $$ Hw with ⟨%α, Hfu⟩
+  iapply Budgeted.spin_wait_gen N α rfl $$ Hst Hres Hw Hfu [HU] Hexit
+  iapply (Budget.paid_call _).1 $$ HU
+
 end Rules
 
 /-! ## Axioms -/
@@ -180,5 +203,40 @@ info: 'Lantana.ToyMach.Budgeted.spin_exit' depends on axioms:
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms Budgeted.spin_exit
+
+/--
+info: 'Lantana.ToyMach.Budgeted.spin_wait_inv' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Budgeted.spin_wait_inv
+
+/--
+info: 'Lantana.ToyMach.Budgeted.spin_wait_gen' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Budgeted.spin_wait_gen
+
+/--
+info: 'Lantana.ToyMach.Budgeted.spin_wait' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Budgeted.spin_wait
+
+/--
+info: 'Lantana.ToyMach.Budgeted.spin_wait_flagStored' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Budgeted.spin_wait_flagStored
+
+/--
+info: 'Lantana.ToyMach.Budgeted.secondary_spec' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Budgeted.secondary_spec
 
 end LantanaTest.ToyMach.Budget
