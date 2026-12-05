@@ -124,10 +124,11 @@ The state interpretation `stateInterp σ es tp` is the conjunction of:
   events so far parse as eras, the last one open exactly when the power is on (`Eras`);
 - the mirrors at `σ` and `es` (`stateMirrors`);
 - the *ledger* (`ledger`): for every thread of the pool its bill `thCarriers j B`, with half
-  of a ghost record of `B` and, for a hart, fuel for the bill (§6); and the counts of the
-  assumptions of the threads not yet forked.  A fork takes the new threads' counts from it, at
-  zero, and gets a record at the empty bill for each (`ledger_append`).  The counts of a
-  forked thread and the other half of its record are held by its weakest precondition (§3.2);
+  of a ghost record of `B` and, for a hart or the device, fuel for the bill, and for a hart
+  the count of its progress assumption `progress j` (§6); and the counts of the assumptions of
+  the threads not yet forked.  A fork takes the new threads' counts from it, at zero, and gets
+  a record at the empty bill for each (`ledger_append`).  The other counts of a forked thread
+  and the other half of its record are held by its weakest precondition (§3.2);
 - the record of the harts that have halted (`haltedMirror`): every recorded hart is at `halt`
   in the pool.  `hartHalted j g h` is the persistent record of one hart; a hart at `halt`
   obtains it (`wpHartAt_halted`), and it guarantees the state fact on the pool
@@ -140,13 +141,16 @@ They are in the era's crash registry, with the promises below them (§7).
 ### 3.2 The weakest preconditions and the base lemmas
 
 No thread ends, so the weakest preconditions have no postcondition.  A hart's takes the era's
-certificate, the counts of the assumptions the thread owns, and the thread's half of the
-record of its bill (`ToyMach/BaseLemmas.lean`):
+certificate, the counts of the assumptions the thread owns but its progress assumption, whose
+count is in the ledger (§6), and the thread's half of the record of its bill
+(`ToyMach/BaseLemmas.lean`):
 
 ```lean
+abbrev ThOwns (i : ThreadId) : Idx → Prop := fun f => f.owner = i ∧ f ≠ .progress i
+
 def wpHartAt (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadId) (c : Idx → Nat) (B : OblIds)
     (m : Prog) : IProp GF :=
-  iprop(isEra g γs -∗ Fair.countsOn (fun f : Idx => f.owner = i) c -∗ billIs i B -∗
+  iprop(isEra g γs -∗ Fair.countsOn (ThOwns i) c -∗ billIs i B -∗
     lWP (Expr.hart g h m) @ i; ⊤ {{ fun v : Empty => nomatch v }})
 
 def wpHart (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) : IProp GF :=
@@ -157,26 +161,29 @@ def wpHart (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) : IProp GF :=
 on a fairness assumption (§5) or owes obligations (§6).  `wpHart` is uniform in the thread and
 the counts, at the empty bill, and it is the form of the instruction rules, which name no
 count and no bill.  `wpDevAt` and `wpDev γs g d` are the same for the device, and `wpPower i`
-is the `lWP` of the power thread.
+is the `lWP` of the power thread.  The device's weakest precondition holds all the counts of
+the assumptions it owns.
 
 | base lemma | what it says | lifting lemma |
 |---|---|---|
 | `wpHart_of_eraOver`, `wpDev_of_eraOver` | once its era is over a thread loops for ever at no cost: `eraOver g` proves any weakest precondition of era `g` | Löb induction over the lemma below |
-| `wpHart_lift`, `wpDev_lift` | the caller is handed the era's mirrors (the device also the events and the era's bytes, with the fact that the events parse to its live era); after a later, for every step, it gets `£ 1` and gives back the mirrors after the step and the weakest precondition of the rest | `lwp_lift_step_or_crashed_later_owned` |
+| `wpHart_lift`, `wpDev_lift` | the caller is handed the era's mirrors (the device also the events and the era's bytes, with the fact that the events parse to its live era); after a later, for every step, it gets `£ 1` and gives back the mirrors after the step and the weakest precondition of the rest | `lwp_lift_step_or_crashed_later_owned_mupd` |
 | `wpPower_cut_era` (§7) | the caller is handed the events; after the step it returns them with `powerOff` and gets the power variable at the next generation, off, and `eraOver g`; the era's promises are discharged and its threads' nodes handed in through the registry | `lwp_lift_step_gen_si_late_owned` |
 | `wpPower_on_era` (§7) | the caller is handed the events and returns them with `powerOn` at the empty mask; it then receives the new era's certificate, the other halves of its mirrors, its registry and each forked thread's promise, and owes the weakest preconditions of the three forked threads and its own under a model update that restores the mask | `lwp_lift_step_gen_si_late_owned` |
 
 Inside, the lemma for a live thread decides whether the thread is still live.  If not, it
 steps for free and drops the caller's premise.  If so, it takes the thread's bill out of the
-ledger, hands in the thread's counts, steps, and puts the bill back.  The power-on allocates
-the era's names and mirrors, gives the ledger the forked threads' bills, and takes their
-counts out of it.
+ledger, for a hart refreshes the fairness part of its entry with a base model update in front
+of the step (§6), hands in the thread's counts, steps, and puts the bill back.  The power-on
+allocates the era's names and mirrors, gives the ledger the forked threads' bills, and takes
+their counts out of it; a forked hart's entry keeps the count of its progress assumption.
 
 The general forms `wpHartAt_lift_gen` and `wpDevAt_lift_gen` are stated at exact counts and a
 bill.  The caller also names obligation witnesses and fairness witnesses for the step, and
 pays the step where the ledger does not (§6).  It gets the witnesses' credits, the outcomes of
 the step's move `mv`, and the counts after the step, `fun f => c f + (mv f).grants`, and owes
-the weakest precondition at those counts.
+the weakest precondition at those counts.  A hart's caller names no fairness witness at a step
+that keeps the program: the credit of a blocked store goes to the ledger's witness.
 
 The power-on ends in a model update because the proof allocates temporal formulas for the new
 era (its registry, the reservation's formula) and stores their records in an invariant that
@@ -344,14 +351,16 @@ state interpretation (`docs/program-logic.md`, §3).
 
 The rules at exact counts are in `ToyMach/RulesAt.lean`; each also carries the thread's bill
 (§6).  A witness is allocated at the count the thread holds (`wpHartAt_wit_alloc`,
-`wpDevAt_wit_alloc`).  The steps that attempt no assumption keep the counts (`wpHartAt_lift`,
-`wpHartAt_send_acc`, `wpHartAt_reserve_acc`, `wpHartAt_release_acc`, `wpHartAt_jump`).  The
-three attempting steps take a witness:
+`wpDevAt_wit_alloc`), but for a hart's progress assumption, whose count is in the ledger.  The
+steps that attempt no assumption keep the counts (`wpHartAt_lift`, `wpHartAt_send_acc`,
+`wpHartAt_reserve_acc`, `wpHartAt_release_acc`, `wpHartAt_jump`).  A store attempts only
+`progress i`, so it keeps the counts too, and the ledger's witness takes its credit (§6).  The
+other two attempting steps take a witness:
 
 | step | rule | with a witness of | the continuation gets |
 |---|---|---|---|
 | a load | `wpHartAt_load_wit_acc` | `visible i t`, where store `t` exists | the store `t'` read, and `t ≤ t'` or `t' < t` with `Fair.cred k 1`; the counts are `loadCounts i t' c`, which leave `visible i t` unchanged after a stale load (`loadCounts_visible_of_lt`) |
-| a store | `wpHartAt_store_wit_acc` | `progress i` | the store done at the counts `addGrant (.progress i) c`, or the store blocked, at the same counts and program, with `Fair.cred k 1` |
+| a store | `wpHartAt_store_acc` | none: the ledger holds the witness of `progress i` | the store done, or the store blocked, at the same program; both at the same counts |
 | the device's loop head | `wpDevAt_top_wit_acc` | `arm i` | the pop arm at the counts `addGrant (.arm i) c`, or the loop head again with `Fair.cred k 1` |
 
 The counts after a step are computed once from its move (`LoadMoves.counts_eq`,
@@ -390,7 +399,7 @@ what `j` runs:
 
 | thread | entry |
 |---|---|
-| a hart at the program `m` | `thCarriers j B` and `Obl.fuels B ⟪Prog.wellFounded_below, m⟫`: fuel at the rank of `m` in the order `Prog.Below`, where `m'` is below `m` when it is what is left of `m` after one instruction that moves on |
+| a hart at the program `m` | `thCarriers j B`, `Obl.fuels B (hartUnit * ⟪Prog.wellFounded_below, m⟫)`: fuel at the rank of `m` in the order `Prog.Below`, where `m'` is below `m` when it is what is left of `m` after one instruction that moves on, scaled by `hartUnit`; and the fairness part `hartFair j B` |
 | the device at the program `d` | `thCarriers j B` and `Obl.fuels B ⟪DevProg.wellFounded_below, d⟫`: fuel at the rank of `d` in the order `DevProg.Below`, where the pop arm is below the loop head |
 | the power thread | `thCarriers j ∅` and both halves of its record: it owes nothing, and nobody else can hold a record of its bill |
 
@@ -398,17 +407,40 @@ what `j` runs:
 
 | step | payment |
 |---|---|
-| a hart's instruction that moves on (the next program is below) | the entry: the rank drops, which yields one unit for each obligation (`Obl.fuels_embed`) |
-| a hart's jump, blocked store or halt | the caller gives a large unit of each obligation, `Obl.fuels B hartLarge`: one unit pays the step and the rest sets the entry to the rank of the next program (`Obl.fuels_large`) |
+| a hart's instruction that moves on (the next program is below) | the entry: the rank drops, which yields a `hartUnit` of each obligation, one unit to pay the step and the fuel of the next package (`hartRank_below`) |
+| a hart's blocked store (the program stays) | the entry's reserve; the step is a refused attempt of `progress j`, so the ledger's witness gets a credit, and its package refills the reserve (`hartPackage_refill`) |
+| a hart's jump or halt | the caller gives a large unit of each obligation, `Obl.fuels B hartLarge`: a `hartUnit` pays the step and the fuel of the next package, and the rest sets the entry to the rank of the next program (`hartRank_large`) |
 | the device's step from its loop head to its pop arm (the pop arm is below) | the entry: the rank drops (`Obl.fuels_embed`) |
 | the device's idle step at its loop head, and its pop | the caller gives a large unit of each obligation, `Obl.fuels B ℵ`: one unit pays the step and the rest sets the entry to the rank of the next program (`Obl.fuels_large`) |
 | a step of a dead thread, of the power thread, of a thread with an empty bill | nothing |
 
-The large unit of a hart has a name, so that the rules do not depend on its measure.
+The large unit of a hart has a name, so that the rules do not depend on its measure.  It is
+the rank of any program, scaled by `hartUnit`, and a `hartUnit`.
 
 ```lean
-abbrev hartLarge : Measure := ℵ
+abbrev hartUnit : Measure := 1 + 1 * ▽
+abbrev hartLarge : Measure := hartUnit * ℵ + hartUnit
 ```
+
+**The fairness part of a hart's entry.**  A blocked store keeps the program, so the rank pays
+nothing for it.  It is an attempt of `progress j` that the machine refuses, so a fairness
+witness of `progress j` at its count gets a credit for it.  The entry holds that witness, with
+the count it needs (`ToyMach/Resources.lean`):
+
+```lean
+def hartFair (j : ThreadId) (B : OblIds) : IProp GF :=
+  iprop(∃ e : Nat, Fair.count (.progress j) e ∗ Obl.fuels B 1 ∗
+    (hartWit j e B ∨ Obl.fuels B (1 * ▽)))
+```
+
+The count `e` of `progress j`, a reserve of one unit of each obligation, which pays a blocked
+store before its credit arrives, and either a witness of `progress j` at `e` whose package
+releases one unit of each obligation per credit (`hartWit`) or the fuel of the next package.  A
+store that is not blocked grants `progress j`: the count goes up, the witness is left behind,
+and the step lands below, so the rank frees the fuel of the next package.  In front of each step
+the base lemma refreshes the part with a base model update (`hartFair_refresh`): it allocates a
+witness at the count and fills its package with that fuel.  An obligation that joins the bill
+gives its `hartLarge`, of which a `hartUnit` joins the fairness part (`hartFair_insert`).
 
 **The caller pays every instruction.**  The code has a jump after each instruction (§1), and a
 jump does not land below.  So the entry pays the step of the instruction itself, and the caller
@@ -416,10 +448,11 @@ pays one large unit of each obligation at the boundary in front of it.  A proof 
 therefore counts the instructions that it runs.
 
 So the rules for instructions that move on ask no fuel and do not mention it, among them the
-load, whose continuation depends on the value read.  `wpHartAt_jump`, `wpHartAt_store_wit_acc`
-and the device's rules `wpDevAt_top_wit_acc`, `wpDevAt_pop_acc` and `wpDevAt_pop_acc_mupd` take
-the large units as a premise.  A store that moves on and the loop head's step to the pop arm
-land below, so the ledger pays them and their continuations get the large units back.
+load, whose continuation depends on the value read, and the store, which the ledger pays
+whether it moves on or is blocked (`wpHartAt_store_acc`).  `wpHartAt_jump` and the device's
+rules `wpDevAt_top_wit_acc`, `wpDevAt_pop_acc` and `wpDevAt_pop_acc_mupd` take the large units
+as a premise.  The loop head's step to the pop arm lands below, so the ledger pays it and its
+continuation gets the large units back.
 `wpHartAt_halt` holds at the empty bill only: a hart discharges what it owes before it halts.
 A dead thread's bill is emptied (`wpHartAt_of_eraOver` holds at any bill).
 
@@ -612,11 +645,11 @@ with the quarter at `[0]`; and a recorded promise is not discharged
 
 **The primary** (`send 1; send 2; store 1; halt`).  Each of the three instructions starts at a
 boundary, which the reserve pays; the ledger pays the instruction itself.  The store may be
-blocked by the secondary's reservation.  A blocked store costs a large unit of the promise's
-fuel, and a fairness witness of `progress i` refills it: the proof is an induction on the
-witness's budget (`primary_store`).  After the store the primary discharges `flagStored` with
-the era's names and the snapshot of the stores.  Its last jump and its halt are at the empty
-bill, and cost nothing.
+blocked by the secondary's reservation.  The ledger pays a blocked store too, and the store
+names no fuel and no witness: a blocked store puts the stores and the promise's record back in
+the invariant on the flag and is the same goal again, by Löb induction (`primary_store`).
+After the store the primary discharges `flagStored` with the era's names and the snapshot of
+the stores.  Its last jump and its halt are at the empty bill, and cost nothing.
 
 **The secondary** (`reserve; load v; release` in a loop, until `v = 1`), in three phases:
 
@@ -655,7 +688,7 @@ goal is that it is at its halt, so it pays the two boundaries of its exit first.
 **The reserves.**  Each reserve counts instructions.
 
 ```lean
-def primaryReserve : Measure := lapMeasure 3 + (hartLarge + lapMeasure 1 * ▽)
+def primaryReserve : Measure := lapMeasure 3
 def secondaryReserve : Measure :=
   lapMeasure 2 + lapMeasure 3 * ▽ + (lapMeasure 3 + lapMeasure 3 * ▽) + lapMeasure 2
 ```
@@ -663,7 +696,6 @@ def secondaryReserve : Measure :=
 | part | what it pays |
 |---|---|
 | `lapMeasure 3` of the primary | the boundaries of its three instructions |
-| `hartLarge + lapMeasure 1 * ▽` | the first attempt of the store, and the package of the witness of `progress i`, one large unit for each credit |
 | `lapMeasure 2` of the secondary | the boundary of its entry and the one in front of its first load |
 | `lapMeasure 3 * ▽` | the package of the obligation witness, a lap for each credit |
 | `lapMeasure 3 + lapMeasure 3 * ▽` | the lap that learns the promise discharged, and the package of the witness of `visible i 1` |

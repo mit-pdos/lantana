@@ -9,14 +9,14 @@ public import Lantana.ToyMach.Wait
 /-! Tests for the bill and its fuel: a hart that owes an obligation and runs three instructions
 that move on, paid by the ledger; the secondary that owes an obligation, whose first boundaries
 are paid from its reserve and whose later laps are paid from the witness's package, filled with
-`lapPackage_fair_fill`; a blocked store with a witness of `progress i`, whose credit refills the
-reserve; the device's loop head with a reserve and a witness of `arm i`; the two ledger
-operations, as model updates in front of a thread's weakest precondition: an obligation made
-under a hart from its children, then discharged, which takes it out of the bill, or paid for by
-the ledger at the hart's next instruction, or made with the children in an invariant that stays
-open, the same for the device, and an obligation made by the power thread under another thread's
-bill; and the axioms of the base lemmas, the ledger's operations, the rules that ask fuel and the
-wait. -/
+`lapPackage_fair_fill`; a store at a bill of one obligation that names no fuel, since the ledger
+pays a blocked store as well; the device's loop head with a reserve and a witness of `arm i`; the
+two ledger operations, as model updates in front of a thread's weakest precondition: an
+obligation made under a hart from its children, then discharged, which takes it out of the bill,
+or paid for by the ledger at the hart's next instruction, or made with the children in an
+invariant that stays open, the same for the device, and an obligation made by the power thread
+under another thread's bill; and the axioms of the base lemmas, the fairness part of a hart's
+entry, the ledger's operations, the rules that ask fuel and the wait. -/
 
 namespace LantanaTest.ToyMach
 
@@ -87,7 +87,7 @@ example (N : Namespace) {c : Idx → Nat} {k : OblId} {ℓ : Layer} :
   iapply wpHartAt_jump $$ Hf₁
   inext
   iintro -
-  iapply wpHartAt_wit_alloc (i := i) (f := .visible i 1) rfl
+  iapply wpHartAt_wit_alloc (i := i) (f := .visible i 1) ⟨rfl, nofun⟩
   iintro %kw #Hw
   icases Fair.fuels_init kw _ _ $$ Hw with ⟨%α, Hfu⟩
   iapply wpHartAt_fupd
@@ -97,38 +97,29 @@ example (N : Namespace) {c : Idx → Nat} {k : OblId} {ℓ : Layer} :
   imodintro
   iapply spin_wait_obl N α rfl $$ Hst Hres Hw Hfu Hf₂ Hexit
 
-/-- The primary that owes `k`, at its store, with a witness of its progress whose package carries
-a large unit of `k`: a blocked store spends the reserve, and the witness's credit buys it back
-from the package; the store retries, by induction on the budget. -/
-example {kw : FairWitId} {e : Nat} {k : OblId} {ℓ : Layer} (α : Fuel) :
-    ∀ (c : Idx → Nat) (l : List Nat), c (.progress i) = e →
-      storesHalf γs l ⊢@{IProp GF} Fair.wit kw (.progress i) e -∗
-        Fair.fuels kw α ((∅ : OblMap (Layer × Measure)).insert k (ℓ, hartLarge)) -∗
-        Obl.fuels {k} hartLarge -∗
-        (∀ c', storesHalf γs (l ++ [1]) -∗ Obl.fuels {k} hartLarge -∗
-          wpHartAt γs g .primary i c' {k} .halt) -∗
-        wpHartAt γs g .primary i c {k} (.store 1 .halt) := by
-  induction α using WellFounded.induction Ordinals.Ordinal.lt_wf with
-  | h α IH =>
-    intro c l he
-    iintro Hl #Hw Hfu Hf K
-    iapply wpHartAt_store_wit_acc he $$ Hw Hf
-    iapply fupd_mask_intro Std.LawfulSet.empty_subset
-    iintro Hclose
-    inext
-    iexists l
-    iframe Hl
-    isplit
-    · iintro - Hl Hf
-      imod Hclose
-      imodintro
-      iapply K $$ Hl Hf
-    · iintro - Hcr Hl
-      imod Hclose
-      imod Fair.fuels_decr kw α _ $$ Hfu Hcr with ⟨%α₀, %hlt, Hfu, HP⟩
-      ihave Hf := fuels_singleton_of_package k ℓ hartLarge rfl $$ HP
-      imodintro
-      iapply IH α₀ hlt c l he $$ Hl Hw Hfu Hf K
+/-- The primary that owes `k`, at its store, with no fuel at hand: the ledger pays the store
+and a blocked store, which stays at the store and retries, by Löb induction. -/
+example {c : Idx → Nat} {k : OblId} {l : List Nat} :
+    storesHalf γs l ⊢@{IProp GF}
+      (storesHalf γs (l ++ [1]) -∗ wpHartAt γs g .primary i c {k} .halt) -∗
+      wpHartAt γs g .primary i c {k} (.store 1 .halt) := by
+  iintro Hl K
+  iloeb as IH
+  iapply wpHartAt_store_acc
+  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iintro Hclose
+  inext
+  iexists l
+  iframe Hl
+  isplit
+  · iintro - Hl
+    imod Hclose
+    imodintro
+    iapply K $$ Hl
+  · iintro - Hl
+    imod Hclose
+    imodintro
+    iapply IH $$ Hl K
 
 /-- The device that owes `k`, at its loop head, with a witness of its arm whose package carries a
 large unit of `k`: an idle step spends the large unit of the reserve, and its credit buys it
@@ -360,6 +351,19 @@ info: 'Lantana.ToyMach.spin_exit' depends on axioms: [propext, Classical.choice,
 #guard_msgs (whitespace := lax) in
 #print axioms spin_exit
 
+/--
+info: 'Lantana.ToyMach.hartFair_refresh' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms hartFair_refresh
+
+/--
+info: 'Lantana.ToyMach.wpHartAt_store_acc' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms wpHartAt_store_acc
+
 #print axioms lapPackage_fill
 #print axioms lapPackage_fair_fill
 #print axioms wpHartAt_of_eraOver
@@ -368,13 +372,11 @@ info: 'Lantana.ToyMach.spin_exit' depends on axioms: [propext, Classical.choice,
 #print axioms ledger_lookup
 #print axioms ledgerEntry_insert
 #print axioms ledgerEntry_erase
-#print axioms wpHartAt_store_wit_acc
 #print axioms wpDevAt_top_wit_acc
 #print axioms wpDevAt_pop_acc
 #print axioms spin_wait_gen
 #print axioms ledger_acc
 #print axioms ledger_append
-#print axioms ledgerEntry_hart_step
 #print axioms Obl.fuels_embed
 #print axioms Obl.fuels_large
 

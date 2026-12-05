@@ -7,11 +7,11 @@ module
 public import Lantana.ToyMach.Wait
 
 /-! Tests for the rules at exact counts and the wait on a fairness witness: the counts after a
-load; a load with a witness of the oldest store, which is always granted; the primary's store
-with a witness of its progress, which retries while blocked, by induction on the witness's
-budget; the device's loop head with a witness of its arm, which reaches the pop arm by the same
-induction; the secondary's program from the fork, at the counts zero, with the stores frozen at
-`[0, 1]`; and the axioms of the base lemmas at exact counts, the rules and the wait. -/
+load; a load with a witness of the oldest store, which is always granted; the primary's store,
+which retries at the same counts while blocked, by Löb induction; the device's loop head with a
+witness of its arm, which reaches the pop arm by induction on the witness's budget; the
+secondary's program from the fork, at the counts zero, with the stores frozen at `[0, 1]`; and
+the axioms of the base lemmas at exact counts, the rules and the wait. -/
 
 namespace LantanaTest.ToyMach
 
@@ -51,34 +51,28 @@ example {c : Idx → Nat} {kw : FairWitId} :
     iapply wpHart_halt
   · exact absurd ht (Nat.not_lt_zero t')
 
-/-- The primary's store with a witness of its progress and half of the stores: a blocked store
-spends the witness's credit on its package and retries, by induction on the budget. -/
-example {kw : FairWitId} {e : Nat} (α : Fuel) :
-    ∀ (c : Idx → Nat) (l : List Nat), c (.progress i) = e →
-      storesHalf γs l ⊢@{IProp GF} Fair.wit kw (.progress i) e -∗ Fair.fuels kw α ∅ -∗
-        wpHartAt γs g .primary i c ∅ (.store 1 .halt) := by
-  induction α using WellFounded.induction Ordinals.Ordinal.lt_wf with
-  | h α IH =>
-    intro c l he
-    iintro Hl #Hw Hfu
-    iapply wpHartAt_store_wit_acc he $$ Hw []
-    · iapply Obl.fuels_empty
-    iapply fupd_mask_intro Std.LawfulSet.empty_subset
-    iintro Hclose
-    inext
-    iexists l
-    iframe Hl
-    isplit
-    · iintro - - -
-      imod Hclose
-      imodintro
-      iapply wpHartAt_of_wpHart
-      iapply wpHart_halt
-    · iintro - Hcr Hl
-      imod Hclose
-      imod Fair.fuels_decr kw α ∅ $$ Hfu Hcr with ⟨%α₀, %hlt, Hfu, -⟩
-      imodintro
-      iapply IH α₀ hlt c l he $$ Hl Hw Hfu
+/-- The primary's store with half of the stores: a blocked store stays at the store at the same
+counts and retries, by Löb induction. -/
+example {c : Idx → Nat} {l : List Nat} :
+    storesHalf γs l ⊢@{IProp GF} wpHartAt γs g .primary i c ∅ (.store 1 .halt) := by
+  iintro Hl
+  iloeb as IH
+  iapply wpHartAt_store_acc
+  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iintro Hclose
+  inext
+  iexists l
+  iframe Hl
+  isplit
+  · iintro - -
+    imod Hclose
+    imodintro
+    iapply wpHartAt_of_wpHart
+    iapply wpHart_halt
+  · iintro - Hl
+    imod Hclose
+    imodintro
+    iapply IH $$ Hl
 
 /-- The device's loop head with a witness of its arm: an idle step spends the witness's credit on
 its package, and the device reaches its pop arm, by induction on the budget. -/
@@ -151,11 +145,11 @@ info: 'Lantana.ToyMach.wpHartAt_load_wit_acc' depends on axioms:
 #print axioms wpHartAt_load_wit_acc
 
 /--
-info: 'Lantana.ToyMach.wpHartAt_store_wit_acc' depends on axioms:
+info: 'Lantana.ToyMach.wpHartAt_store_acc' depends on axioms:
   [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms wpHartAt_store_wit_acc
+#print axioms wpHartAt_store_acc
 
 /--
 info: 'Lantana.ToyMach.wpDevAt_top_wit_acc' depends on axioms:

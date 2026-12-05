@@ -549,12 +549,12 @@ theorem wpPower_on_era (i : ThreadId) (g : Nat) (μ₁ μ₂ μ₃ : Measure) :
     iapply haltedMirror_step hi hstep' $$ Hh
   iapply mupd_intro
   iapply Th.nodes_unchanged _ (Shape.crashed_powerOn_eq hi hp hstep' hS.shape)
-  rw [show List.range (powerFork σ.gen).length = [0, 1, 2] from rfl]
+  rw [hlen, show List.range' (3 * σ.gen + 1) (powerFork σ.gen).length =
+    [3 * σ.gen + 1, 3 * σ.gen + 2, 3 * σ.gen + 3] from rfl]
+  simp only [powerFork, WpOwns]
   icases BigSepL.bigSepL_cons.mp $$ Hcs with ⟨⟨Hc₁, Hb₁⟩, Hcs⟩
   icases BigSepL.bigSepL_cons.mp $$ Hcs with ⟨⟨Hc₂, Hb₂⟩, Hcs⟩
   icases BigSepL.bigSepL_cons.mp $$ Hcs with ⟨⟨Hc₃, Hb₃⟩, -⟩
-  rw [hlen, show List.range' (3 * σ.gen + 1) (powerFork σ.gen).length =
-    [3 * σ.gen + 1, 3 * σ.gen + 2, 3 * σ.gen + 3] from rfl]
   icases (outVar_quarters γs []).1 $$ Ho with ⟨Ho, Ho'⟩
   imod eraRegistry_start σ.gen γs μ₁ μ₂ μ₃ $$ Hnodes Hb₁ Hb₂ Hb₃ Hn Ho
     with ⟨%γr, %k₁, %k₂, %k₃, #R, Hmem, Hp₁, Hp₂, Hp₃, Hb₁, Hb₂, Hb₃⟩
@@ -564,7 +564,6 @@ theorem wpPower_on_era (i : ThreadId) (g : Nat) (μ₁ μ₂ μ₃ : Measure) :
   imod H $$ %γs %γr %k₁ %k₂ %k₃ Hera Hμ Ho' Hp R Hmem Hp₁ Hp₂ Hp₃ with ⟨Hw₁, Hw₂, Hd, Hw⟩
   imodintro
   iframe Hw
-  simp only [powerFork]
   iapply BigSepL.bigSepL_cons.mpr
   isplitl [Hw₁ Hc₁ Hb₁]
   · iapply wpHartAt_lwp $$ Hera Hc₁ Hb₁ Hw₁

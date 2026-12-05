@@ -41,17 +41,12 @@ theorem instr_below (d : Depth) : instr.Below d := ⟨trivial, trivial⟩
 
 /-- The measure of an instruction is at least a hart's large unit. -/
 theorem hartLarge_le_instr : hartLarge ≤ instr.measure := fun ℓ => by
-  change Measure.rep ℓ ℵ ≤
+  change Measure.rep ℓ ((1 + 1 * ▽) * ℵ + (1 + 1 * ▽)) ≤
     Measure.rep ℓ ((((1 : Nat) : Measure) * ▽ + ((1 : Nat) : Measure)) * ℵ +
       (((1 : Nat) : Measure) * ▽ + ((1 : Nat) : Measure)))
-  rw [Measure.rep_add, Measure.rep_mul]
-  have h1 : (1 : Fuel) ≤
-      Measure.rep ℓ (((1 : Nat) : Measure) * ▽ + ((1 : Nat) : Measure)) := by
-    rw [Measure.rep_add, Measure.rep_nat]
-    exact Ordinal.le_nadd_self _ _
-  have h := Ordinal.jmul_le_jmul h1 (Ordinal.le_rfl (a := Measure.rep ℓ ℵ))
-  rw [Ordinal.one_jmul] at h
-  exact Ordinal.le_trans h (Ordinal.le_self_nadd _ _)
+  simp only [Measure.rep_add, Measure.rep_mul, Measure.rep_ofNat, Measure.rep_nat]
+  rw [Ordinal.nadd_comm (1 : Fuel)]
+  exact Ordinal.le_rfl
 
 omit [TemporalGS Expr State Event GF] [ToyGS GF] [TemporalInterp Expr State Event GF] in
 /-- A paid instruction is a hart's large unit of each obligation of the bill. -/
