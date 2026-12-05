@@ -35,14 +35,19 @@ This question is carried over from `docs/fuel-clocks.md`. On the machine, a forw
 paid by the gas of addresses. A jump back or out of a block is not. Either such a jump lowers the
 depth, or every loop gets a clock. The HeapLang port does not depend on the answer.
 
-ToyMach has one label today, and its only jumps are the secondary's entry and the jump back of
-its spin loop (`Lantana/ToyMach/Lang.lean:67-74`). Once each instruction of ToyMach ends at a
-boundary that the caller pays (questions 17 and 19), the port meets this question at every
-boundary. A boundary inside a block is paid by a gas that is ranked by the label, and the spin's
-jump back is paid by a wait.
+ToyMach has a label for each instruction, and each instruction ends at a jump that the caller
+pays (`Lantana/ToyMach/Lang.lean:44`; questions 17 and 19). So the ToyMach port met this
+question at every boundary.
 
-Judgment: the port will show the gas of labels and a jump back that a wait pays. It will not
-show a counting loop or a call, since ToyMach's code has neither.
+Proved: a boundary inside a block is paid by a gas that is ranked by the label (`rank`,
+`wpHartAt_jump_gas`: `Lantana/Budget/ToyMach/Rules.lean:60`,
+`:93`). The jump back of the spin loop
+raises the rank, and `rank_lt` refuses it. A pass of a wait pays it, since each pass starts with
+the gas at `ℵ` (`spin_wait_inv`, `Lantana/Budget/ToyMach/Wait.lean:60`). No rule
+lowers a depth, and no loop got a clock.
+
+Still open: a counting loop, and a call that returns. ToyMach's code has neither. Question 24 is
+the part of a call that the port met.
 
 ### 4. Are funds at plain layers right, or should wait levels come back?
 
@@ -181,13 +186,16 @@ Answered on 2026-12-05: yes. The owner asked for ToyMach's results to be ported 
 the directory. The machine rules of the study, `scripts/fuel-study/proto/BudgetMach.lean`, are
 written against the wait levels of the prototype, so they serve as ideas and not as code.
 
+Done: the port is `Lantana/Budget/ToyMach/` (`docs/budget.md`, §10).
+
 ### 16. Does a rule that no port uses stay when it completes a family?
 
 The core has the rules on the set of a bill and on its layer for each of `fund`, `unit`, `paid`,
 `seed` and `gas`. No port uses eight of them: `paid_union`, `paid_insert`, `paid_layer_mono`,
 `seed_union`, `gas_union`, `gas_erase`, `gas_diff` and `gas_layer_mono`. The entry `enter_loop` and its rule
 `unit_clock` are unused as well: the two ports with a clock, `TicketLock` and `TicketLockMono`,
-start it with `Budget.paid_loop` from a cost that they declared.
+start it with `Budget.paid_loop` from a cost that they declared. `unit_fuels` has no use either.
+The ToyMach port uses none of these rules.
 
 Rules of earlier ways to pay a bill, which no port uses, are removed: `unit_split`, `unit_lower`,
 `fund_lower`, `gas_insert` and `gas_insert_unit`.
@@ -197,37 +205,43 @@ other choice is to keep only what a port uses.
 
 ## Questions about the ToyMach port
 
-The port has not started. The owner set its principle on 2026-12-05: ToyMach exists as a probe
+The port is done: ToyMach pays as MachCSL does, and its four threads are proved again with units
+(`docs/budget.md`, §10). The owner set its principle on 2026-12-05: ToyMach exists as a probe
 for MachCSL, whatever is done with ToyMach is something to try in MachCSL too, and where ToyMach
-diverges from MachCSL it is brought back in line. Each question below says what the plan is in
-the meantime. MachCSL on Lantana is the overlay `toy/` of the xv6 tree, and a path below that
-starts with `toy/` is in that tree.
+diverges from MachCSL it is brought back in line. Questions 17 to 21 were asked before the port,
+and each says what the port did. Questions 22 to 27 came up in the port.
+`docs/budget-machcsl.md` lists each budgeted rule of ToyMach with the declaration of MachCSL
+that it would replace. MachCSL on Lantana is the overlay `toy/` of the xv6 tree, and a path
+below that starts with `toy/` is in that tree.
 
 ### 17. Does ToyMach's ledger keep paying the instructions that move on?
 
 Answered on 2026-12-05 by the principle above: no. In MachCSL the caller pays every instruction,
-so ToyMach's caller will too, and ToyMach changes before anything is ported.
+so ToyMach's caller does too. ToyMach's own files changed for it before anything was ported.
 
 The two ledgers have the same rule. A hart's entry holds fuel at the rank of its program. A step
 to a program below is paid by the entry, and any other step costs the caller a large unit of each
-obligation of the bill (`ledgerEntry_hart_step`, `Lantana/ToyMach/Resources.lean:922`;
+obligation of the bill (`hartRank_step`, `Lantana/ToyMach/Resources.lean:1087`;
 `hartRank_step`, `toy/MachCSL/Ledger.lean:721`).
 
-What differs is the program. A ToyMach hart holds the rest of its whole program
-(`Lantana/ToyMach/Lang.lean:48-63`), so every instruction but a jump lands below. A MachCSL hart
-holds the Sail term of one cycle, and the restart at the end of the cycle does not land below. So
-each instruction costs the caller `Obl.fuels B hartLarge` (`wpLoopIn_restart_any`,
-`toy/MachCSL/WpAt.lean:88`), and a proof counts instructions (`lapMeasure`,
-`toy/MachCSL/WpAt.lean:611`). A proof on ToyMach counts jumps.
+What differed was the program. A ToyMach hart holds the rest of its whole program, so every
+instruction but a jump lands below. A MachCSL hart holds the Sail term of one cycle, and the
+restart at the end of the cycle does not land below. So each instruction costs the caller
+`Obl.fuels B hartLarge` (`wpLoopIn_restart_any`, `toy/MachCSL/WpAt.lean:88`),
+and a proof counts instructions (`lapMeasure`, `toy/MachCSL/WpAt.lean:611`). ToyMach's
+code now has a jump after each instruction (question 19), so a proof on ToyMach counts
+instructions as well (`lapMeasure`, `Lantana/ToyMach/RulesAt.lean:834`).
 
-Two more payments differ. MachCSL's ledger holds the witness of a hart's progress and pays a
-blocked store (`hartFair`, `toy/MachCSL/Ledger.lean:308`); in ToyMach the caller holds the
-witness and pays (`wpHartAt_store_wit_acc`, `Lantana/ToyMach/RulesAt.lean:425`). MachCSL's entry
-of a device holds fuel at the rank of the device's program (`toy/MachCSL/Ledger.lean:605`);
-ToyMach's holds none, and each step of the device costs the caller one unit
-(`Lantana/ToyMach/Resources.lean:850`).
+Two more payments were brought in line. ToyMach's ledger holds the witness of a hart's progress
+and pays a blocked store, as MachCSL's does (`hartFair`, `Lantana/ToyMach/Resources.lean:889`
+and `toy/MachCSL/Ledger.lean:308`; `wpHartAt_store_acc`,
+`Lantana/ToyMach/RulesAt.lean:433`). The entry of a device holds fuel at the
+rank of the device's program (`ledgerEntry`, `Lantana/ToyMach/Resources.lean:1195`),
+and a step of the device that does not land below costs the caller `ℵ` of each obligation.
 
-The plan aligns these three payments in ToyMach's own files, and then ports.
+Two details still differ. ToyMach's ledger pays every step of a store, not only a blocked one; a
+store that moves on lands below anyway. And ToyMach's device keeps all of its counts, where
+every thread of MachCSL holds the counts of `thOwns` (`toy/MachCSL/Ledger.lean:284`).
 
 ### 18. Do ToyMach's promises keep their layers?
 
@@ -243,6 +257,12 @@ The plan funds each thread at the layer of its own promise, which is the form of
 `Budget.new_paid` (`docs/budget.md`, §8, "An obligation that is funded at its own layer"). The
 alternative moves the layers up in `eraSpec`.
 
+The port did as planned. Proved: `Budgeted.eraPromise` holds `Budget.unit {k} ℓ d` at the
+promise's own layer `ℓ` (`Lantana/Budget/ToyMach/EraRegistry.lean:30`). The
+secondary's funds are at the layer `1`, and it waits on the primary's promise at the layer `0`
+(`spin_wait_flagStored (hL : 0 < L)`, `Lantana/Budget/ToyMach/Harts.lean:169`).
+No layer of `eraSpec` moved.
+
 Judgment: keep the layers. MachCSL can then take the port's answer as it is, and moving the
 layers in ToyMach alone would make the two differ.
 
@@ -251,10 +271,11 @@ layers in ToyMach alone would make the two differ.
 After question 17, each instruction of a ToyMach hart has to end at a step that does not land
 below, so that the caller pays it. There are two ways.
 
-The plan changes the code. Each label names one instruction, and each instruction is followed by
-a `jump`, which is the boundary. The entry still pays the instruction's own step, as MachCSL's
-entry pays the events inside a cycle. The machine, the ledger and the rules stay as they are;
-`Label`, `code`, the two programs and the proofs of the two harts change.
+The work changed the code. Each label names one instruction, and each instruction is followed by
+a `jump`, which is the boundary (`Label`, `code`: `Lantana/ToyMach/Lang.lean:44`,
+`:83`). The entry still pays the instruction's own step, as
+MachCSL's entry pays the events inside a cycle. The machine did not change for it; `Label`,
+`code`, the two programs and the proofs of the two harts did.
 
 The alternative changes the machine. The state gets a program counter for each hart, and a hart's
 expression holds one instruction, as MachCSL's holds one cycle. Then no program can run two
@@ -272,12 +293,17 @@ of a MachCSL hart costs `hartLarge`, which is `hartUnit * ℵ + hartUnit` with
 The core's constructors can write it. `.seq (.loop (.wait (.steps 1))) (.wait (.steps 1))` has
 the measure `(1 * ▽ + 1) * ℵ + (1 * ▽ + 1)` (`Lantana/Budget/Core/Cost.lean:44-50`), and it is
 below every depth (`Cost.Below`, `Cost.lean:53-59`). So a unit of any depth pays an instruction,
-and the gas rules hold as they are. The comparison of the two measures is not compiled yet.
+and the gas rules hold as they are.
 
-The plan defines the cost of an instruction once in the machine's part, with a rule that reads
-it as the large units. The alternative gives the core the cost of a step as a parameter, so that
-`.steps n` means `n` steps of the language at hand. A hart and a device of one machine would then
-still differ.
+The port defines the cost of an instruction once in the machine's part, with a rule that reads
+it as the large units (`instr`, `paid_instr`: `Lantana/Budget/ToyMach/Rules.lean:37`,
+`:53`). Proved: `hartLarge ≤ instr.measure`
+(`hartLarge_le_instr`, `:43`); the two
+measures differ in the order of one sum. No rule of the core changed for it. A step of the device
+costs `ℵ`, which is the core's `.large`.
+
+The alternative gives the core the cost of a step as a parameter, so that `.steps n` means `n`
+steps of the language at hand. A hart and a device of one machine would then still differ.
 
 Judgment: a definition in the machine's part, until MachCSL shows a third cost.
 
@@ -300,8 +326,116 @@ are uniform in the counts, which are exact only in the base lemma.
 MachCSL's device side is also unfinished: its own hand-back asks for a witness in the device's
 entry and a scaled rank. The plan aligns ToyMach's device with what MachCSL has today.
 
+The port took over none of the three. It shows the first one as a gap: MachCSL's primary waits
+in a counting loop on two promises, and nothing of ToyMach tries that under the budget
+(`docs/budget-machcsl.md`, §2). The device differs the other way: ToyMach's device renews a
+standing promise with a unit at each pop (`dev_loop`,
+`Lantana/Budget/ToyMach/Device.lean:79`), and a device of MachCSL holds no promise.
+
 Judgment: take the first one next. It gives ToyMach a hart whose bill has two layers and that
 waits inside a loop, which is the case of the toy kernel with the largest reserve (`sReserve`,
 `toy/MachToy/PrimaryPromise.lean:56-61`) and the one the budget most needs to be tried on. It
 needs a `send` that can wait, so it changes ToyMach's machine. The other two change statements
 and no payment, and can wait until MachCSL's own move onto Lantana shows what they cost.
+
+### 22. Does a rule that gives its payment back keep that under the budget?
+
+The device's loop head takes `Obl.fuels B ℵ` and gives it back when the device takes its pop arm,
+because that step lands below and the entry pays it (`wpDevAt_top_wit_acc`,
+`Lantana/ToyMach/RulesAt.lean:494`). The budgeted rule takes
+`Budget.paid B L .large` and gives nothing back
+(`Lantana/Budget/ToyMach/Rules.lean:121`). `Obl.fuels` forgets the layer of
+its fuel, so what comes back is not `Budget.paid B L .large` again.
+
+In the meantime the device pays the pop with a second `.large` of the same unit: one round costs
+`.seq (.call topDepth) .large` (`Lantana/Budget/ToyMach/Device.lean:79`). No depth and
+no statement changes.
+
+The alternative states the original rule with fuel at a layer, so that the payment comes back
+as it went. That changes ToyMach's own rule, and MachCSL has no rule of this shape to follow.
+
+Judgment: keep it. A unit pays a cost twice at no charge, and the rule that asked for the form,
+the store with a witness, is gone since the ledger pays a blocked store.
+
+### 23. Is the code at a label folded or unfolded in a statement?
+
+`code l` does not unfold when the proof mode applies a rule. An instruction rule needs the code
+unfolded, and a lemma that is stated at `code .spin` needs it folded. `gas_jump` unfolds `code`
+in the goal and in the hypotheses, as the originals do with `simp only [code]`. A jump to a
+lemma at a label applies `wpHartAt_jump_gas` by hand; one proof does
+(`Lantana/Budget/ToyMach/Harts.lean:169`).
+
+The alternatives are a reducible `code`, or a second form of the tactic that keeps the code
+folded.
+
+Judgment: leave it. The question is ToyMach's alone: a hart of MachCSL fetches its instruction
+from memory, and the schema takes the fetch as a premise (`wpLoopIn_m_base`,
+`toy/MachCSL/WpAt.lean:126`).
+
+### 24. Does the gas get a rule for its last call?
+
+`Budget.gas_call (h : μ' < μ)` leaves a gas of the size `μ'`. A block of ToyMach passes the code
+after it as a hypothesis, so its last call leaves no code, and the proof writes the size `0`:
+`Budget.gas_call (μ' := ((0 : Nat) : Measure)) (d' := spinDepth) (by rank_lt) …`
+(`Lantana/Budget/ToyMach/Harts.lean:169`). HeapLang's `gas_unit` computes
+the size from the code. This is the one measure that a proof of the port writes.
+
+The alternative is a rule `gas G L d μ ⊢ |==> unit G L' d'` for a gas of a size above `0`.
+
+Judgment: wait for a second use. On MachCSL a call is a `jal` in the middle of a block, and the
+return is a jump out of the callee's block, which is the half of question 3 that is still open.
+
+### 25. Should a depth be a type of its own?
+
+A depth is a measure: `abbrev Depth := Measure` (`docs/budget.md`, §3; the owner's decision of
+2026-12-04). The wrappers of the ToyMach port keep the names of the originals and take a depth
+where the original takes a reserve. So `ToyMach.eraPromise γr g j k t deviceDepth` type-checks,
+as a promise whose reserve is the small measure `deviceDepth`.
+
+Inside the namespace `Budgeted` the inner name wins, so the port itself is not affected. A file
+that opens both namespaces, as a test does, writes `Budgeted.` in front.
+
+The alternatives are a structure `Depth` with a coercion to `Measure`, which changes
+`Core/Depth.lean` and the tactics `depth_lt` and `depth_le`, or other names for the wrappers.
+
+Judgment: keep the abbreviation. The wrong pick needs both namespaces open and an explicit
+`ToyMach.` in front, and it fails at the first rule that asks a unit.
+
+### 26. Do a machine's own rules ask a paid cost?
+
+ToyMach's rules ask raw fuel: `wpHartAt_jump` asks `Obl.fuels B hartLarge`, and the device's
+rules ask `Obl.fuels B ℵ` (`Lantana/ToyMach/RulesAt.lean:286`). The port has a
+second rule for each, which asks a paid cost: five for the steps and four for the promises
+(`Lantana/Budget/ToyMach/Rules.lean`, `EraRegistry.lean`). In HeapLang the tactics hide the step
+rules, so the question did not come up there.
+
+On MachCSL one schema at a bill serves every instruction (`wpLoopIn_m_base`,
+`toy/MachCSL/WpAt.lean:126`). A second rule for it repeats its whole statement.
+
+Judgment: on MachCSL state the schema with `Budget.paid B L instr` itself, which makes MachCSL's
+base import `Lantana.Budget.Core`; the core imports no language, so it can. On ToyMach keep the
+wrappers until question 11 says whether the originals retire.
+
+### 27. Do ToyMach's originals stay, and are copies of their proofs acceptable until then?
+
+Three proofs of the port are copies. `Budgeted.power_spec` is the original's proof with depths
+for the three reserves and the budgeted specifications of the threads
+(`Lantana/Budget/ToyMach/Programs.lean:32`); `toy_start` and `toy_theorem` copy
+theirs. The original statements fix the reserves `primaryReserve`, `secondaryReserve` and
+`deviceReserve`, so they cannot be applied.
+
+One copy is avoided: the corollary's proof is now a lemma on items 4 and 5,
+`eventually_plain_of_live` (`Lantana/ToyMach/Liveness.lean:139`).
+
+The alternative makes the original `power_spec` general in the specifications of the three
+threads, so that both power threads are instances of it. MachCSL's theorem has that form: it
+takes the boot hook as a hypothesis (`toyTheorem_of_bootHook`,
+`toy/MachToy/Theorem.lean:193`).
+
+If the originals retire, the section "The fuel of a lap" of `Lantana/ToyMach/RulesAt.lean` goes
+with them: `lapFuels`, `lapPackage` and their rules serve only the proofs that count by hand.
+Two of its rules, `lap_fair_refill` and `lapPackage_fair_fill`, have no counterpart in MachCSL;
+stage 1 added them for the originals' waits on a fairness witness.
+
+Judgment: this is question 11 for ToyMach, and the answer should be the same for both. If the
+originals stay, make `power_spec` general; if they retire, the copy is the proof.

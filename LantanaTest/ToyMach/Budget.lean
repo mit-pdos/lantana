@@ -7,13 +7,14 @@ module
 public import Lantana.Budget.ToyMach
 
 /-! Tests of ToyMach with units: a block of boundaries paid from the gas of a unit, the boundary
-that the gas refuses, the boundary at the empty bill, a promise made with a unit, the secondary's
-wait at a bill of one obligation, the device from the power-on with a unit of the depth
-`deviceDepth`, the two harts from the power-on with units of the depths `primaryDepth` and
-`secondaryDepth`, a promise with a unit read in the era's registry; and the axioms, those of the
-toy's theorem from the proofs with units among them. -/
+that the gas refuses, the boundary at the empty bill, an obligation made with a unit under any
+thread and under a hart, the device's loop head and the secondary's wait at a bill of one
+obligation, the device from the power-on with a unit of the depth `deviceDepth`, the two harts
+from the power-on with units of the depths `primaryDepth` and `secondaryDepth`, a promise with a
+unit read in the era's registry; and the axioms, those of the toy's theorem from the proofs with
+units among them. -/
 
-namespace LantanaTest.ToyMach.Budget
+namespace LantanaTest.ToyMach
 
 open Iris Iris.BI Iris.ProofMode
 open Lantana Lantana.ToyMach Lantana.ToyMach.Budgeted
@@ -48,7 +49,8 @@ example :
 
 /- The jump back of the loop raises the rank: the gas of the lap does not pay for it. -/
 /--
-error: rank_lt: the rank of the label is not below the rank of the gas: a wait or a unit has to pay for this boundary
+error: rank_lt: the rank of the label is not below the rank of the gas:
+a wait or a unit has to pay for this boundary
 GF : BundledGFunctors
 inst✝³ : ModelGS Idx GF
 inst✝² : TemporalGS Expr State Event GF
@@ -103,6 +105,30 @@ example {j : ThreadId} {K : OblIds} {E : CoPset} (ℓ : Layer) (d : Depth) :
   iexists k
   iframe Hb
   iapply (Budget.paid_call d).1 $$ HU
+
+/- An obligation made under a hart joins its bill with a unit of a depth of the caller's
+choice. -/
+example {K : OblIds} {ℓ : Layer} {m : Prog} (d : Depth) :
+    thKids i K ⊢@{IProp GF}
+      (∀ k, thKids i (K.insert k) -∗ Budget.unit {k} ℓ d -∗
+        wpHartAt γs g h i c (B.insert k) m) -∗
+      wpHartAt γs g h i c B m := by
+  iintro Hk K
+  iapply wpHartAt_bill
+  iintro Hb
+  imod bill_obl_new_paid ℓ (.call d) $$ Hb Hk with ⟨%k, -, Hb, Hk, -, -, -, -, HU⟩
+  imodintro
+  iexists _
+  iframe Hb
+  iapply K $$ Hk
+  iapply (Budget.paid_call d).1 $$ HU
+
+/- The device that owes `k`, at its loop head with a witness of its arm: a unit of `k` pays the
+wait, and the caller owes the device at its pop arm. -/
+example {kw : FairWitId} {e : Nat} {k : OblId} {ℓ : Layer} (α : Fuel) (he : c (.arm i) = e) :
+    (∀ c', wpDevAt γs g i c' {k} .pop) ⊢@{IProp GF} Fair.wit kw (.arm i) e -∗
+      Fair.fuels kw α ∅ -∗ Budget.unit {k} ℓ topDepth -∗ wpDevAt γs g i c {k} .top :=
+  Budgeted.dev_top_wit α he
 
 /- The secondary that owes `k`, at its program, with the stores frozen at `[0, 1]`: a unit of `k`
 pays the boundary of its entry and the wait, on a witness of `visible i 1` allocated at its
@@ -472,4 +498,4 @@ info: 'Lantana.ToyMach.Budgeted.toy_corollary' depends on axioms:
 #guard_msgs (whitespace := lax) in
 #print axioms Budgeted.toy_corollary
 
-end LantanaTest.ToyMach.Budget
+end LantanaTest.ToyMach

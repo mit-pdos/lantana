@@ -445,7 +445,9 @@ gives its `hartLarge`, of which a `hartUnit` joins the fairness part (`hartFair_
 **The caller pays every instruction.**  The code has a jump after each instruction (§1), and a
 jump does not land below.  So the entry pays the step of the instruction itself, and the caller
 pays one large unit of each obligation at the boundary in front of it.  A proof at a bill
-therefore counts the instructions that it runs.
+therefore counts the instructions that it runs.  The threads are proved a second time with
+budgets, where a statement names a depth in place of a reserve and the gas of a block counts in
+place of the proof (`docs/budget.md`, §10; `Lantana/Budget/ToyMach/`).
 
 So the rules for instructions that move on ask no fuel and do not mention it, among them the
 load, whose continuation depends on the value read, and the store, which the ledger pays
