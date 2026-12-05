@@ -22,8 +22,8 @@ namespace Lantana.HeapLang.Examples.HandoffFlagStableClient.Budgeted
 
 open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language
 open Lantana.HeapLang.Examples.Flag (v1)
-open Lantana.HeapLang.Examples.FlagStable (flagTk isFlag isFlagTr flagTrSpec)
-open Lantana.HeapLang.Examples.Handoff (HandoffG HandoffName handoffInvTrSpec vNone)
+open Lantana.HeapLang.Examples.FlagStable (flagTk isFlag)
+open Lantana.HeapLang.Examples.Handoff (HandoffG HandoffName vNone)
 open Lantana.HeapLang.Examples.Handoff.Budgeted (isHandoff isTask taskAt)
 open Lantana.HeapLang.Examples.HandoffClient (main returnN flagN mainPost rHandoff tp0 σ0)
 open Lantana.HeapLang.Examples.HandoffClient.Budgeted (mainDepth mainLayer)

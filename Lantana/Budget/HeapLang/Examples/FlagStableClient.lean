@@ -21,8 +21,8 @@ See `docs/budget.md`, §8. -/
 namespace Lantana.HeapLang.Examples.FlagStableClient.Budgeted
 
 open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language
-open Lantana.HeapLang.Examples.Flag (v0 v1 pointsToSpec pointsToTr)
-open Lantana.HeapLang.Examples.FlagStable (flagTk isFlag isFlagTr flagTrSpec)
+open Lantana.HeapLang.Examples.Flag (v0 v1)
+open Lantana.HeapLang.Examples.FlagStable (flagTk isFlag)
 open Lantana.HeapLang.Examples.FlagClient (xLoc xVal writer reader vUnit writerReturnN ClientVal
   clientPost tp0 σ0)
 open Lantana.HeapLang.Examples.FlagClient.Budgeted (writerDepth readerDepth flagLayer)

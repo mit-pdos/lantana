@@ -19,7 +19,7 @@ See `docs/budget.md`, §8. -/
 namespace Lantana.HeapLang.Examples.FlagStable.Budgeted
 
 open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language
-open Lantana.HeapLang.Examples.Flag (init set wait v0 v1 flagN alwaysN pointsToN)
+open Lantana.HeapLang.Examples.Flag (init set wait v0 v1 flagN alwaysN)
 open Lantana.HeapLang.Examples.Flag.Budgeted (initDepth setDepth waitDepth)
 open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 

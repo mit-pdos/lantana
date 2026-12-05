@@ -21,8 +21,8 @@ keeps the unit of `Flag.wait` at `w` (`Budget.enter_keep`), runs at `u`, and for
 namespace Lantana.HeapLang.Examples.HandoffClient.Budgeted
 
 open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language
-open Lantana.HeapLang.Examples.Flag (flagTk isFlag isFlagTr flagTrSpec v1)
-open Lantana.HeapLang.Examples.Handoff (HandoffG HandoffName handoffInvTrSpec handoffTr vNone)
+open Lantana.HeapLang.Examples.Flag (flagTk isFlag v1)
+open Lantana.HeapLang.Examples.Handoff (HandoffG HandoffName vNone)
 open Lantana.HeapLang.Examples.Handoff.Budgeted (isHandoff isTask taskAt)
 open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
