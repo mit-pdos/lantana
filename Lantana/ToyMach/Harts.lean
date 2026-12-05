@@ -9,41 +9,13 @@ public import Lantana.ToyMach.Wait
 
 /-! # ToyMach: the two harts with their promises
 
-The two harts' programs at the bills the power-on gives them, each with one promise in the era's
-crash registry (`Lantana.ToyMach.EraRegistry`).
-
-The invariant on the flag (`storeInv`).  The proofs' half of the era's stores is shared between
-the primary and one invariant per era.  Before the primary's store, the invariant holds a quarter
-of the stores at `[0]` and the record of the primary's promise `flagStored`, and the primary holds
-the other quarter; after it, the invariant holds half of the stores, frozen at `[0, 1]`
-(`storeContent`).  The primary's quarter rules out the second case at its store.  A discharged
-promise rules out the first: a recorded promise is registered, and the registry holds half of its
-assignment (`CrashRegistry.own_discharged_false`).  A snapshot of the stores at `[0, 1]` rules it
-out too, so that the invariant bounds the stores by `[0, 1]` once they begin with it
-(`storeContent_snap_prefix`).  The invariant is allocated from the primary's promise and the
-proofs' half of the stores at the reset machine (`storeInv_alloc`).
-
-A hart at its halt discharges its promise with a resource that guarantees the promise's goal,
-cleans its bill and halts at the empty bill, or finds its era over (`wpHartAt_halt_discharge`).
-
-The primary (`primary_spec`) sends its two bytes, which the ledger pays.  Its store, with a
-fairness witness of its progress, pays a large unit of its promise for each attempt; a blocked
-store's credit buys it back from the witness's package.  After the store it takes the record of
-its promise out of the invariant and discharges the promise with a snapshot of the stores at
-`[0, 1]`.
-
-The secondary (`secondary_spec`) jumps into its loop with a large unit of its promise from its
-reserve.  While it does not know the flag stored, each lap's load observes the primary's promise
-as an obligation witness, at the lower layer; a credit pays out a large unit of the secondary's
-promise from the witness's package, which pays the lap's jump (`spin_wait_flagStored`).  Once the
-primary's promise is discharged, the invariant gives a snapshot of the stores at `[0, 1]`, and the
-secondary waits on the visibility of the flag with a fairness witness (`spin_wait_inv`).  At the
-halt it records that it has halted, which guarantees its promise's goal and the registry's link.
-
-The reserves (`primaryReserve`, `secondaryReserve`) are the fuel the power-on gives each promise.
-The lemmas that open the registry are at the registry's interpretation of the temporal layer,
-`regTemporalInterp`, as the registry's operations are.
--/
+The two harts at the bills the power-on gives them, each with one promise in the era's crash
+registry: `primary_spec` and `secondary_spec`, with the invariant on the flag that they share
+(`storeInv`), the discharge of a promise in front of an instruction (`wpHartAt_discharge`), the
+primary's store (`primary_store`), the secondary's wait on the primary's promise
+(`spin_wait_flagStored`) and the reserves that pay the boundaries of their instructions
+(`primaryReserve`, `secondaryReserve`).
+See `docs/toymach.md`, §8. -/
 
 @[expose] public noncomputable section
 
@@ -164,29 +136,29 @@ theorem storeN_subset_diff_regN (g : Nat) :
     ⟨nclose_subseteq storeN g p hp,
       nclose_subseteq eraRegN g p (nclose_subseteq (eraRegN.@g) "reg" p h')⟩
 
-/-! ## A hart's promise at its halt -/
+/-! ## A hart's promise in front of an instruction -/
 
 /-- A hart of an era whose registry is dead loops for ever, at any bill. -/
 theorem wpHartAt_of_eraSpec_dead (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) :
     (eraSpec (GF := GF) g).dead ⊢ ∀ i c B, wpHartAt γs g h i c B m :=
   wpHartAt_of_eraOver γs g h m
 
-/-- **A hart at its halt discharges its promise** `k` with tag `t`, from the records of its
-children, of the promise and of the promise's children, and the persistent part of the promise,
-with a resource `R` that guarantees the promise's goal (`hR`) and keeps the registry's link when
-the promise goes (`hlink`); its bill is then empty, and it halts.  If its era is over, it loops
-for ever. -/
-theorem wpHartAt_halt_discharge {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId}
+/-- **A hart discharges its promise** `k` with tag `t` in front of an instruction, from the
+records of its children, of the promise and of the promise's children, and the persistent part of
+the promise, with a resource `R` that guarantees the promise's goal (`hR`) and keeps the
+registry's link when the promise goes (`hlink`); it goes on at the empty bill.  If its era is
+over, it loops for ever. -/
+theorem wpHartAt_discharge {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId}
     {c : Idx → Nat} {γr : CrashRegistry.Names} {k : OblId} {t : Promise} {R : IProp GF}
-    (hR : ⊢ R ⊨ₜ (eraSpec g).goal t)
+    {m : Prog} (hR : ⊢ R ⊨ₜ (eraSpec g).goal t)
     (hlink : ∀ tags : OblMap Promise, get? tags k = some t →
       R ⊢ (eraSpec g).link tags -∗ (eraSpec g).link (delete tags k)) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} R -∗
       CrashRegistry.kids γr (.thread i) {k} -∗ CrashRegistry.own γr k t (.thread i) -∗
       CrashRegistry.kids γr (.obl k) ∅ -∗ (∃ P Q, CrashRegistry.promisePers (eraSpec g) k t P Q) -∗
-      wpHartAt γs g h i c {k} .halt := by
+      wpHartAt γs g h i c ∅ m -∗ wpHartAt γs g h i c {k} m := by
   have hN : (↑(eraSpec (GF := GF) g).N : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
-  iintro #Hr HR Hk Hown Hkk ⟨%P, %Q, #U⟩
+  iintro #Hr HR Hk Hown Hkk ⟨%P, %Q, #U⟩ Hwp
   iapply wpHartAt_bill
   iintro Hb
   imod CrashRegistry.registry_acc ((eraSpec g).regN_subset hN) $$ Hr with ⟨H, Hclose⟩
@@ -205,21 +177,36 @@ theorem wpHartAt_halt_discharge {γs : EraNames} {g : Nat} {h : HartId} {i : Thr
     imodintro
     iexists ∅
     rw [OblIds.erase_singleton] at *
-    iframe Hb
-    iapply wpHartAt_halt
+    iframe Hb Hwp
   · imod Hclose $$ [] with -
     · iright
       iexact HD
     imodintro
     iexists {k}
     iframe Hb
-    iapply wpHartAt_of_eraSpec_dead γs g h .halt $$ HD
+    iapply wpHartAt_of_eraSpec_dead γs g h m $$ HD
+
+/-- **A hart at its halt discharges its promise**, as `wpHartAt_discharge`, and halts at the
+empty bill. -/
+theorem wpHartAt_halt_discharge {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId}
+    {c : Idx → Nat} {γr : CrashRegistry.Names} {k : OblId} {t : Promise} {R : IProp GF}
+    (hR : ⊢ R ⊨ₜ (eraSpec g).goal t)
+    (hlink : ∀ tags : OblMap Promise, get? tags k = some t →
+      R ⊢ (eraSpec g).link tags -∗ (eraSpec g).link (delete tags k)) :
+    CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} R -∗
+      CrashRegistry.kids γr (.thread i) {k} -∗ CrashRegistry.own γr k t (.thread i) -∗
+      CrashRegistry.kids γr (.obl k) ∅ -∗ (∃ P Q, CrashRegistry.promisePers (eraSpec g) k t P Q) -∗
+      wpHartAt γs g h i c {k} .halt := by
+  iintro #Hr HR Hk Hown Hkk HP
+  iapply wpHartAt_discharge hR hlink $$ Hr HR Hk Hown Hkk HP
+  iapply wpHartAt_halt
 
 /-! ## The primary -/
 
-/-- The reserve of the primary's promise: the payment of its store, a large unit, and the fuel
-of its witness's package, a large unit for each blocked attempt. -/
-def primaryReserve : Measure := ℵ + ℵ * ▽
+/-- The reserve of the primary's promise: the boundaries of its three instructions to the flag's
+store, the payment of the store, and the fuel of its witness's package, a large unit for each
+blocked attempt. -/
+def primaryReserve : Measure := lapMeasure 3 + (hartLarge + lapMeasure 1 * ▽)
 
 /-- What the primary holds of its promise `k` in era `g`'s registry `γr` while the invariant on
 the flag holds the promise's record: the records of its children, `{k}`, and of the promise's
@@ -255,21 +242,21 @@ theorem storeInv_alloc (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k
     iframe Hk Hkk HP Hf
 
 /-- The primary's store with a fairness witness `kw` of its progress at its count `e`, whose
-package carries a large unit of its promise `k`, and with the large unit that pays the attempt:
-the store takes the second quarter of the stores and the record of the promise out of the
-invariant on the flag and leaves the stores there at `[0, 1]`; a blocked store puts them back,
-and its credit buys the payment back from the package, by induction on the budget `α`.  After
-the store the caller gets a snapshot of the stores at `[0, 1]` and the record of the promise. -/
+package pays a large unit of its promise `k` at each credit, and with the large unit that pays
+the attempt: the store takes the second quarter of the stores and the record of the promise out
+of the invariant on the flag and leaves the stores there at `[0, 1]`; a blocked store puts them
+back, and its credit buys the payment back, by induction on the budget `α`.  After the store the
+caller gets a snapshot of the stores at `[0, 1]` and the record of the promise. -/
 theorem primary_store {g : Nat} {γs : EraNames} {γr : CrashRegistry.Names} {k : OblId}
     {i : ThreadId} {kw : FairWitId} {e : Nat} (α : Fuel) :
     ∀ c : Idx → Nat, c (.progress i) = e →
       storesQuarter γs [0] ⊢@{IProp GF} inv (storeN.@g) (storeContent g γs γr k) -∗
-        Fair.wit kw (.progress i) e -∗
-        Fair.fuels kw α ((∅ : OblMap (Layer × Measure)).insert k (0, ℵ)) -∗ Obl.fuels {k} ℵ -∗
+        Fair.wit kw (.progress i) e -∗ Fair.fuels kw α (lapPackage {k} 0 1) -∗
+        Obl.fuels {k} hartLarge -∗
         (∀ c', storesSnap γs [0, 1] -∗
           CrashRegistry.own γr k Promise.flagStored (.thread (3 * g + 1)) -∗
-          wpHartAt γs g .primary i c' {k} .halt) -∗
-        wpHartAt γs g .primary i c {k} (.store 1 .halt) := by
+          wpHartAt γs g .primary i c' {k} (.jump .stop)) -∗
+        wpHartAt γs g .primary i c {k} (.store 1 (.jump .stop)) := by
   have hN : (↑(storeN.@g) : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
   induction α using WellFounded.induction Ordinals.Ordinal.lt_wf with
   | h α IH =>
@@ -288,7 +275,7 @@ theorem primary_store {g : Nat} {γs : EraNames} {γr : CrashRegistry.Names} {k 
       iframe Hl
       isplit
       · rw [show ([0] ++ [1] : List Nat) = [0, 1] from rfl]
-        iintro - Hl Hf
+        iintro - Hl -
         ihave #Hsn := storesHalf_snap $$ Hl
         imod Hclose
         imod Hclose₁ $$ [Hl] with -
@@ -306,18 +293,19 @@ theorem primary_store {g : Nat} {γs : EraNames} {γr : CrashRegistry.Names} {k 
           iunfold storeContent
           ileft
           iframe Hq' Hown
-        imod Fair.fuels_decr kw α _ $$ Hfu Hcr with ⟨%α₀, %hlt, Hfu, HP⟩
-        ihave Hf := fuels_singleton_of_package k 0 ℵ rfl $$ HP
+        imod lap_fair_refill kw α {k} 0 1 $$ Hfu Hcr with ⟨%α₀, %hlt, Hfu, Hlap⟩
+        icases (lapFuels_succ {k} 0).1 $$ Hlap with ⟨Hf, -⟩
         imodintro
         iapply IH α₀ hlt c he $$ Hq HI Hw Hfu Hf K
     · ihave %h := storesQuarter_agree _ _ _ $$ Hq Hs
       cases h
 
 /-- **The primary** at its thread `3 * g + 1`, from the fork, at the counts zero and with its
-promise `k` in its bill: it sends `1` and `2` through the era's invariant on what was sent, which
-the ledger pays; it stores the flag through the invariant on the flag, with a fairness witness of
-its progress whose package refills the payment of a blocked store; and it discharges its promise
-with a snapshot of the stores at `[0, 1]` and halts. -/
+promise `k` in its bill: it sends `1` and `2` through the era's invariant on what was sent and
+stores the flag through the invariant on the flag, with a fairness witness of its progress whose
+package refills the payment of a blocked store; its reserve pays the boundaries of the three
+instructions.  In front of its last jump it discharges its promise with a snapshot of the stores
+at `[0, 1]`, and it halts at the empty bill. -/
 theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Names)
     (k : OblId) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} storeInv g γs γr k -∗ sendInv g γs γ -∗
@@ -329,8 +317,18 @@ theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
   icases HI with ⟨#HI, -⟩
   iunfold primaryPromise at Hpp
   icases Hpp with ⟨Hk, Hkk, #HP, Hf⟩
+  unfold primaryReserve
+  icases (Obl.fuel_add k 0 (lapMeasure 3) (hartLarge + lapMeasure 1 * ▽)).1 $$ Hf with ⟨Hlap, Hf⟩
+  ihave Hlap := lapFuels_singleton k 0 3 $$ Hlap
+  icases (lapFuels_succ {k} 2).1 $$ Hlap with ⟨Hf₁, Hlap⟩
+  icases (lapFuels_succ {k} 1).1 $$ Hlap with ⟨Hf₂, Hlap⟩
+  icases (lapFuels_succ {k} 0).1 $$ Hlap with ⟨Hf₃, -⟩
   unfold primaryProg
   iunfold sendInv at Hs
+  iapply wpHartAt_jump $$ Hf₁
+  inext
+  iintro -
+  simp only [code]
   iapply wpHartAt_send_acc
   iinv Hs with HS Hclose₁
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
@@ -353,6 +351,10 @@ theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
     refine ⟨?_, ⟨[2], rfl⟩⟩
     rw [← List.append_assoc, hsent, List.nil_append]
   imodintro
+  iapply wpHartAt_jump $$ Hf₂
+  inext
+  iintro -
+  simp only [code]
   iapply wpHartAt_send_acc
   iinv Hs with HS Hclose₁
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
@@ -376,32 +378,45 @@ theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
     rw [← List.append_assoc, hsent]
     rfl
   imodintro
-  unfold primaryReserve
-  icases (Obl.fuel_add k 0 ℵ (ℵ * ▽)).1 $$ Hf with ⟨Hf, Hp'⟩
+  iapply wpHartAt_jump $$ Hf₃
+  inext
+  iintro -
+  simp only [code]
+  icases (Obl.fuel_add k 0 hartLarge (lapMeasure 1 * ▽)).1 $$ Hf with ⟨Hf, Hp'⟩
   iapply wpHartAt_wit_alloc (i := 3 * g + 1) (f := .progress (3 * g + 1)) rfl
   iintro %kw #Hw
   icases Fair.fuels_init kw _ _ $$ Hw with ⟨%α, Hfu⟩
   iapply wpHartAt_fupd
-  imod Fair.fuels_add kw α ∅ k 0 ℵ $$ Hfu Hp' with Hfu
+  imod lapPackage_fair_fill kw α {k} 0 1 $$ Hfu [Hp'] with Hfu
+  · iapply BigSepS.bigSepS_singleton.mpr
+    iexact Hp'
   imodintro
   iapply primary_store (i := 3 * g + 1) (kw := kw) α (fun _ => 0) rfl $$ Hq HI Hw Hfu [Hf]
   · iapply Obl.fuels_singleton $$ Hf
   iintro %c' #Hsn Hown
   iapply wpHartAt_isEra
   iintro #Hera
-  iapply wpHartAt_halt_discharge (R := iprop(eraName g γs ∗ storesSnap γs [0, 1]))
+  iapply wpHartAt_discharge (R := iprop(eraName g γs ∗ storesSnap γs [0, 1]))
     (guar_storesSnap_flagStored g γs)
     (fun _ ht => wand_intro (sep_elim_right.trans (eraSpec_link_delete_flagStored ht)))
     $$ Hr [] Hk Hown Hkk HP
-  iunfold isEra at Hera
-  iframe Hera Hsn
+  · iunfold isEra at Hera
+    iframe Hera Hsn
+  iapply wpHartAt_jump $$ []
+  · iapply Obl.fuels_empty
+  inext
+  iintro -
+  simp only [code]
+  iapply wpHartAt_halt
 
 /-! ## The secondary -/
 
-/-- The reserve of the secondary's promise: the payment of its first jump and of the jump after
-it learns the flag stored, a large unit each, and the fuel of the packages of its two witnesses,
-a large unit for each credit. -/
-def secondaryReserve : Measure := ℵ + ℵ * ▽ + (ℵ + ℵ * ▽)
+/-- The reserve of the secondary's promise: the boundaries of its entry and in front of its first
+load; the package of the witness of the primary's promise, a lap of three instructions for each
+credit; the lap that learns the primary's promise discharged, which gets no credit, and the
+package of the witness of the flag's visibility; and the two boundaries of its exit. -/
+def secondaryReserve : Measure :=
+  lapMeasure 2 + lapMeasure 3 * ▽ + (lapMeasure 3 + lapMeasure 3 * ▽) + lapMeasure 2
 
 /-- Once the primary's promise `k` is discharged, the stores of its era hold the flag, or the era
 is over. -/
@@ -440,29 +455,34 @@ theorem storesSnap_of_discharged {g : Nat} {γs : EraNames} {γr : CrashRegistry
     iexact HD
 
 /-- **The secondary's wait on the primary's promise** `k₁`, at the bill `{k₂}` of its own
-promise: each lap's load observes `k₁` as an obligation witness at the lower layer, whose package
-carries a large unit of `k₂`, and a credit pays the lap's jump, by induction on the budget `α`.
-Once `k₁` is discharged the stores hold the flag, and the secondary waits on its visibility with
-a fairness witness (`spin_wait_inv`); the jump into that wait is paid by a large unit of `k₂`,
-and the witness's package is filled from fuel of `k₂`.  At the halt the caller owes the hart
+promise: each lap's load observes `k₁` as an obligation witness at the lower layer, and a credit
+pays the three boundaries of the next lap from the witness's package, by induction on the budget
+`α`.  The secondary holds the large unit of the boundary in front of its load.  Once `k₁` is
+discharged the stores hold the flag, and the secondary waits on its visibility with a fairness
+witness (`spin_wait_inv`): the lap into that wait is paid by three large units of `k₂`, and the
+witness's package is filled from fuel of `k₂`.  At the exit of the loop the caller owes the hart
 with the bill `{k₂}`. -/
 theorem spin_wait_flagStored {g : Nat} {γs : EraNames} {γr : CrashRegistry.Names}
     {k₁ k₂ : OblId} {i : ThreadId} (α : Fuel) :
     ∀ c : Idx → Nat,
       CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF}
         inv (storeN.@g) (storeContent g γs γr k₁) -∗ Wit.layer k₁ 0 -∗ resvAlways g γs -∗
-        Wit.fuels k₁ 0 α ((∅ : OblMap (Layer × Measure)).insert k₂ (1, ℵ)) -∗
-        Obl.fuels {k₂} ℵ -∗ Obl.fuel k₂ 1 (ℵ * ▽) -∗
-        (∀ c', wpHartAt γs g .secondary i c' {k₂} .halt) -∗
+        Wit.fuels k₁ 0 α (lapPackage {k₂} 1 3) -∗ Obl.fuels {k₂} hartLarge -∗
+        lapFuels {k₂} 3 -∗ Obl.fuel k₂ 1 (lapMeasure 3 * ▽) -∗
+        (∀ c', wpHartAt γs g .secondary i c' {k₂} (.jump .spinExit)) -∗
         wpHartAt γs g .secondary i c {k₂} (code .spin) := by
   induction α using WellFounded.induction Ordinals.Ordinal.lt_wf with
   | h α IH =>
     intro c
-    iintro #Hr #HI #Hl #Hres Hfu Hf Hp Hhalt
+    iintro #Hr #HI #Hl #Hres Hfu Hf Hpass Hp Hexit
     simp only [code]
     iapply wpHartAt_reserve_resvAlways $$ Hres
     inext
     iintro -
+    iapply wpHartAt_jump $$ Hf
+    inext
+    iintro -
+    simp only [code]
     iapply wpHartAt_load_obl_acc (R := {k₁}) $$ []
     · unfold Wit.layers
       iapply BigSepS.bigSepS_singleton.mpr
@@ -474,49 +494,64 @@ theorem spin_wait_flagStored {g : Nat} {γs : EraNames} {γr : CrashRegistry.Nam
     iintro %l %t' %v %_ - - HW
     imod Hclose
     icases Wit.creds_singleton k₁ $$ HW with (Hcr | #Hd)
-    · imod Wit.fuels_decr k₁ 0 α _ $$ Hfu Hcr with ⟨%α₀, %hlt, Hfu, HP⟩
-      ihave Hf' := fuels_singleton_of_package k₂ 1 ℵ rfl $$ HP
+    · imod lap_refill k₁ 0 α {k₂} 1 3 $$ Hfu Hcr with ⟨%α₀, %hlt, Hfu, Hlap⟩
       imodintro
-      iapply wpHartAt_release_resvAlways $$ Hres
-      inext
-      iintro -
       by_cases hv1 : v = 1
       · rw [ite_eq_left hv1]
-        iapply Hhalt
+        iapply Hexit
       · rw [ite_eq_right hv1]
-        iapply wpHartAt_jump $$ Hf'
+        icases (lapFuels_succ {k₂} 2).1 $$ Hlap with ⟨Hf₁, Hlap⟩
+        icases (lapFuels_succ {k₂} 1).1 $$ Hlap with ⟨Hf₂, Hlap⟩
+        icases (lapFuels_succ {k₂} 0).1 $$ Hlap with ⟨Hf₃, -⟩
+        iapply wpHartAt_jump $$ Hf₁
         inext
         iintro -
-        iapply IH α₀ hlt (loadCounts i t' c) $$ Hr HI Hl Hres Hfu Hf Hp Hhalt
-    · imod storesSnap_of_discharged $$ Hr HI Hd with (#Hsn | #Ho)
-      · imodintro
+        simp only [code]
         iapply wpHartAt_release_resvAlways $$ Hres
         inext
         iintro -
+        iapply wpHartAt_jump $$ Hf₂
+        inext
+        iintro -
+        iapply IH α₀ hlt (loadCounts i t' c) $$ Hr HI Hl Hres Hfu Hf₃ Hpass Hp Hexit
+    · imod storesSnap_of_discharged $$ Hr HI Hd with (#Hsn | #Ho)
+      · imodintro
         by_cases hv1 : v = 1
         · rw [ite_eq_left hv1]
-          iapply Hhalt
+          iapply Hexit
         · rw [ite_eq_right hv1]
-          iapply wpHartAt_jump $$ Hf
+          icases (lapFuels_succ {k₂} 2).1 $$ Hpass with ⟨Hf₁, Hpass⟩
+          icases (lapFuels_succ {k₂} 1).1 $$ Hpass with ⟨Hf₂, Hpass⟩
+          icases (lapFuels_succ {k₂} 0).1 $$ Hpass with ⟨Hf₃, -⟩
+          iapply wpHartAt_jump $$ Hf₁
+          inext
+          iintro -
+          simp only [code]
+          iapply wpHartAt_release_resvAlways $$ Hres
+          inext
+          iintro -
+          iapply wpHartAt_jump $$ Hf₂
           inext
           iintro -
           iapply wpHartAt_wit_alloc (i := i) (f := .visible i 1) rfl
           iintro %kw #Hw
           icases Fair.fuels_init kw _ _ $$ Hw with ⟨%β, Hfu'⟩
           iapply wpHartAt_fupd
-          imod Fair.fuels_add kw β ∅ k₂ 1 ℵ $$ Hfu' Hp with Hfu'
+          imod lapPackage_fair_fill kw β {k₂} 1 3 $$ Hfu' [Hp] with Hfu'
+          · iapply BigSepS.bigSepS_singleton.mpr
+            iexact Hp
           imodintro
           iapply spin_wait_inv (storeN.@g) _ (storeContent_snap_prefix g γs γr k₁) _ kw _
-            ((fuels_singleton_of_package k₂ 1 ℵ rfl).trans BIUpdate.intro) β
-            (loadCounts i t' c) rfl $$ Hsn HI Hres Hw Hfu' Hhalt
+            ((lapPackage_fuels {k₂} 1 3).trans BIUpdate.intro) β
+            (loadCounts i t' c) rfl $$ Hsn HI Hres Hw Hfu' Hf₃ Hexit
       · imodintro
         iapply wpHartAt_of_eraOver γs g .secondary _ $$ Ho
 
 /-- **The secondary** at its thread `3 * g + 2`, from the fork, at the counts zero and with its
-promise `k₂` in its bill: it jumps into its loop with a large unit of `k₂` from its reserve,
-waits on the primary's promise `k₁` with an obligation witness and then on the visibility of the
-flag with a fairness witness (`spin_wait_flagStored`), and at its halt records that it has
-halted, which discharges its promise and keeps the registry's link. -/
+promise `k₂` in its bill: it jumps into its loop, waits on the primary's promise `k₁` with an
+obligation witness and then on the visibility of the flag with a fairness witness
+(`spin_wait_flagStored`), and leaves its loop; its reserve pays the boundaries.  At its halt it
+records that it has halted, which discharges its promise and keeps the registry's link. -/
 theorem secondary_spec (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k₁ k₂ : OblId) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} storeInv g γs γr k₁ -∗
       resvAlways g γs -∗ eraPromise γr g (3 * g + 2) k₂ .secHalts secondaryReserve -∗
@@ -528,21 +563,28 @@ theorem secondary_spec (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k
   rw [eraSpec_layer_secHalts]
   icases Hp with ⟨Hk, Hown, Hkk, #HP, -, Hf⟩
   unfold secondaryReserve
-  icases (Obl.fuel_add k₂ 1 (ℵ + ℵ * ▽) (ℵ + ℵ * ▽)).1 $$ Hf with ⟨Hf₁, Hf₂⟩
-  icases (Obl.fuel_add k₂ 1 ℵ (ℵ * ▽)).1 $$ Hf₁ with ⟨Hj, Hp₁⟩
-  icases (Obl.fuel_add k₂ 1 ℵ (ℵ * ▽)).1 $$ Hf₂ with ⟨Hj', Hp₂⟩
+  icases (Obl.fuel_add k₂ 1 _ (lapMeasure 2)).1 $$ Hf with ⟨Hf, Hex⟩
+  icases (Obl.fuel_add k₂ 1 _ (lapMeasure 3 + lapMeasure 3 * ▽)).1 $$ Hf with ⟨Hf₁, Hf₂⟩
+  icases (Obl.fuel_add k₂ 1 (lapMeasure 2) (lapMeasure 3 * ▽)).1 $$ Hf₁ with ⟨Hent, Hp₁⟩
+  icases (Obl.fuel_add k₂ 1 (lapMeasure 3) (lapMeasure 3 * ▽)).1 $$ Hf₂ with ⟨Hpass, Hp₂⟩
+  ihave Hent := lapFuels_singleton k₂ 1 2 $$ Hent
+  icases (lapFuels_succ {k₂} 1).1 $$ Hent with ⟨Hj, Hent⟩
+  icases (lapFuels_succ {k₂} 0).1 $$ Hent with ⟨Hj', -⟩
   unfold secondaryProg
-  iapply wpHartAt_jump $$ [Hj]
-  · iapply Obl.fuels_singleton $$ Hj
+  iapply wpHartAt_jump $$ Hj
   inext
   iintro -
   icases Wit.fuels_init k₁ 0 $$ Hl with ⟨%α, Hfu⟩
   iapply wpHartAt_fupd
-  imod Wit.fuels_add k₁ α ∅ k₂ ℵ Ordinals.Ordinal.zero_lt_one $$ Hfu Hp₁ with Hfu
+  imod lapPackage_fill k₁ 0 α {k₂} 1 3 Ordinals.Ordinal.zero_lt_one $$ Hfu [Hp₁] with Hfu
+  · iapply BigSepS.bigSepS_singleton.mpr
+    iexact Hp₁
   imodintro
-  iapply spin_wait_flagStored α (fun _ => 0) $$ Hr HI Hl Hres Hfu [Hj'] Hp₂
-  · iapply Obl.fuels_singleton $$ Hj'
+  iapply spin_wait_flagStored α (fun _ => 0) $$ Hr HI Hl Hres Hfu Hj' [Hpass] Hp₂
+  · iapply lapFuels_singleton k₂ 1 3 $$ Hpass
   iintro %c'
+  iapply spin_exit $$ Hres [Hex]
+  · iapply lapFuels_singleton k₂ 1 2 $$ Hex
   iapply wpHartAt_halted
   iintro #Hh
   iapply wpHartAt_halt_discharge (R := hartHalted (3 * g + 2) g .secondary)

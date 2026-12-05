@@ -7,9 +7,9 @@ module
 public import Lantana.ToyMach.Wait
 
 /-! Tests for the bill and its fuel: a hart that owes an obligation and runs three instructions
-that move on, paid by the ledger; the secondary that owes an obligation, whose jump into its loop
-is paid from its reserve and whose later laps are paid from the witness's package, filled with
-`Fair.fuels_add`; a blocked store with a witness of `progress i`, whose credit refills the
+that move on, paid by the ledger; the secondary that owes an obligation, whose first boundaries
+are paid from its reserve and whose later laps are paid from the witness's package, filled with
+`lapPackage_fair_fill`; a blocked store with a witness of `progress i`, whose credit refills the
 reserve; the device's loop head with a reserve and a witness of `arm i`; the two ledger
 operations, as model updates in front of a thread's weakest precondition: an obligation made
 under a hart from its children, then discharged, which takes it out of the bill, or paid for by
@@ -71,26 +71,31 @@ example {c : Idx → Nat} {k : OblId} {b : Nat} {q : List Nat} {r : Option HartI
 
 /-! ## The reserve pays, and a credit refills it -/
 
-/-- The secondary that owes `k`, at its program, with the stores frozen at `[0, 1]`: the jump
-into its loop is paid by a large unit of `k` from its reserve; the witness of `visible i 1` is
-allocated at its count, and its package collects a large unit of `k` per credit, which pays the
-jump of each later lap. -/
+/-- The secondary that owes `k`, at its program, with the stores frozen at `[0, 1]`: its
+reserve pays the boundary of its entry and the boundary in front of its first load; the witness
+of `visible i 1` is allocated at its count, and its package collects the three boundaries of a
+lap per credit.  The caller owes the hart at the exit of the loop. -/
 example (N : Namespace) {c : Idx → Nat} {k : OblId} {ℓ : Layer} :
-    inv N (storesHalf γs [0, 1]) ⊢@{IProp GF} resvAlways g γs -∗ Obl.fuels {k} ℵ -∗
-      Obl.fuel k ℓ (ℵ * ▽) -∗ (∀ c', wpHartAt γs g .secondary i c' {k} .halt) -∗
+    inv N (storesHalf γs [0, 1]) ⊢@{IProp GF} resvAlways g γs -∗ lapFuels {k} 2 -∗
+      Obl.fuel k ℓ (lapMeasure 3 * ▽) -∗
+      (∀ c', wpHartAt γs g .secondary i c' {k} (.jump .spinExit)) -∗
       wpHartAt γs g .secondary i c {k} secondaryProg := by
-  iintro #Hst #Hres Hf Hp Hhalt
+  iintro #Hst #Hres Hlap Hp Hexit
+  icases (lapFuels_succ {k} 1).1 $$ Hlap with ⟨Hf₁, Hlap⟩
+  icases (lapFuels_succ {k} 0).1 $$ Hlap with ⟨Hf₂, -⟩
   unfold secondaryProg
-  iapply wpHartAt_jump $$ Hf
+  iapply wpHartAt_jump $$ Hf₁
   inext
   iintro -
   iapply wpHartAt_wit_alloc (i := i) (f := .visible i 1) rfl
   iintro %kw #Hw
   icases Fair.fuels_init kw _ _ $$ Hw with ⟨%α, Hfu⟩
   iapply wpHartAt_fupd
-  imod Fair.fuels_add kw α ∅ k ℓ ℵ $$ Hfu Hp with Hfu
+  imod lapPackage_fair_fill kw α {k} ℓ 3 $$ Hfu [Hp] with Hfu
+  · iapply BigSepS.bigSepS_singleton.mpr
+    iexact Hp
   imodintro
-  iapply spin_wait_obl N α rfl $$ Hst Hres Hw Hfu Hhalt
+  iapply spin_wait_obl N α rfl $$ Hst Hres Hw Hfu Hf₂ Hexit
 
 /-- The primary that owes `k`, at its store, with a witness of its progress whose package carries
 a large unit of `k`: a blocked store spends the reserve, and the witness's credit buys it back
@@ -98,9 +103,9 @@ from the package; the store retries, by induction on the budget. -/
 example {kw : FairWitId} {e : Nat} {k : OblId} {ℓ : Layer} (α : Fuel) :
     ∀ (c : Idx → Nat) (l : List Nat), c (.progress i) = e →
       storesHalf γs l ⊢@{IProp GF} Fair.wit kw (.progress i) e -∗
-        Fair.fuels kw α ((∅ : OblMap (Layer × Measure)).insert k (ℓ, ℵ)) -∗
-        Obl.fuels {k} ℵ -∗
-        (∀ c', storesHalf γs (l ++ [1]) -∗ Obl.fuels {k} ℵ -∗
+        Fair.fuels kw α ((∅ : OblMap (Layer × Measure)).insert k (ℓ, hartLarge)) -∗
+        Obl.fuels {k} hartLarge -∗
+        (∀ c', storesHalf γs (l ++ [1]) -∗ Obl.fuels {k} hartLarge -∗
           wpHartAt γs g .primary i c' {k} .halt) -∗
         wpHartAt γs g .primary i c {k} (.store 1 .halt) := by
   induction α using WellFounded.induction Ordinals.Ordinal.lt_wf with
@@ -121,7 +126,7 @@ example {kw : FairWitId} {e : Nat} {k : OblId} {ℓ : Layer} (α : Fuel) :
     · iintro - Hcr Hl
       imod Hclose
       imod Fair.fuels_decr kw α _ $$ Hfu Hcr with ⟨%α₀, %hlt, Hfu, HP⟩
-      ihave Hf := fuels_singleton_of_package k ℓ ℵ rfl $$ HP
+      ihave Hf := fuels_singleton_of_package k ℓ hartLarge rfl $$ HP
       imodintro
       iapply IH α₀ hlt c l he $$ Hl Hw Hfu Hf K
 
@@ -152,6 +157,35 @@ example {kw : FairWitId} {e : Nat} {k : OblId} {ℓ : Layer} (α : Fuel) :
       ihave Hf := fuels_singleton_of_package k ℓ 1 rfl $$ HP
       imodintro
       iapply IH α₀ hlt c he $$ Hd Hw Hfu Hf
+
+/-! ## The fuel of a lap -/
+
+/-- The fuel of a lap of two instructions is two large units of each obligation. -/
+example {B : OblIds} :
+    lapFuels (GF := GF) B 2 ⊢ Obl.fuels B hartLarge ∗ Obl.fuels B hartLarge := by
+  iintro H
+  icases (lapFuels_succ B 1).1 $$ H with ⟨H₁, H⟩
+  icases (lapFuels_succ B 0).1 $$ H with ⟨H₂, -⟩
+  iframe H₁ H₂
+
+/-- A witness on an obligation at a lower layer pays a lap of `n` instructions at each credit,
+once its package is filled from the fuel of the bill. -/
+example {k : OblId} {α : Fuel} {B : OblIds} {n : Nat} :
+    Wit.fuels k 0 α ∅ ⊢@{IProp GF} ([∗set] f ∈ B, Obl.fuel f 1 (lapMeasure n * ▽)) -∗
+      Wit.cred k 1 ==∗ lapFuels B n := by
+  iintro Hfu Hp Hcr
+  imod lapPackage_fill k 0 α B 1 n Ordinals.Ordinal.zero_lt_one $$ Hfu Hp with Hfu
+  imod lap_refill k 0 α B 1 n $$ Hfu Hcr with ⟨%α₀, %_, -, Hlap⟩
+  imodintro
+  iexact Hlap
+
+/-- The exit of the secondary's loop at the empty bill costs nothing. -/
+example {c : Idx → Nat} :
+    resvAlways g γs ⊢@{IProp GF} wpHartAt γs g .secondary i c ∅ (.jump .spinExit) := by
+  iintro #Hres
+  iapply spin_exit $$ Hres []
+  · iapply lapFuels_empty
+  iapply wpHartAt_halt
 
 /-! ## The ledger's operations -/
 
@@ -300,6 +334,26 @@ info: 'Lantana.ToyMach.spin_wait_obl' depends on axioms: [propext, Classical.cho
 #guard_msgs (whitespace := lax) in
 #print axioms spin_wait_obl
 
+/--
+info: 'Lantana.ToyMach.lap_refill' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms lap_refill
+
+/--
+info: 'Lantana.ToyMach.lap_fair_refill' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms lap_fair_refill
+
+/--
+info: 'Lantana.ToyMach.spin_exit' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms spin_exit
+
+#print axioms lapPackage_fill
+#print axioms lapPackage_fair_fill
 #print axioms wpHartAt_of_eraOver
 #print axioms wpDevAt_of_eraOver
 #print axioms wpDevAt_bill

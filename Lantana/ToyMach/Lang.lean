@@ -13,8 +13,9 @@ time between a power-on and the next cut; its threads share a generation number.
 of an era is one memory cell with the stores to it in order and a view per hart, a reservation,
 and the device's queue of bytes.
 
-A hart runs the rest of its program, one instruction per step (`Prog`); a loop is a `jump` to a
-label of the code.  The device is at its loop head or at its pop arm (`DevProg`).  A thread of a
+A hart runs the rest of its program, one instruction per step (`Prog`).  The code has one
+instruction at each label, followed by the `jump` to the next label (`code`).  The device is at
+its loop head or at its pop arm (`DevProg`).  A thread of a
 generation is live while the power is on and the generation is current; a thread that is not
 live loops in place.  The power thread cuts the power, which advances the generation, or
 restores it, which resets the machine and forks the threads of the generation.  A step emits
@@ -39,10 +40,24 @@ inductive HartId where
   | secondary
   deriving DecidableEq, Repr
 
-/-- The labels of the harts' code. -/
+/-- The labels of the harts' code: each names one instruction. -/
 inductive Label where
-  /-- The secondary's loop. -/
+  /-- The primary's first byte. -/
+  | send1
+  /-- The primary's second byte. -/
+  | send2
+  /-- The primary's store of the flag. -/
+  | storeFlag
+  /-- The halt of both harts. -/
+  | stop
+  /-- The head of the secondary's loop, which takes the reservation. -/
   | spin
+  /-- The load of the secondary's loop. -/
+  | spinLoad
+  /-- The secondary's way out of its loop, once it has read `1`. -/
+  | spinExit
+  /-- The secondary's way back to the head of its loop. -/
+  | spinAgain
   deriving DecidableEq, Repr
 
 /-- The rest of a hart's program: one instruction per step. -/
@@ -62,15 +77,23 @@ inductive Prog where
   /-- Continue with the code at a label. -/
   | jump (l : Label)
 
-/-- The code at a label.  The secondary takes the reservation, loads the cell and gives the
-reservation back; it stops once it has read `1`. -/
+/-- The code at a label: one instruction, then the jump to the next label.  The primary sends two
+bytes to the device, stores the flag and stops.  The secondary takes the reservation, loads the
+cell and gives the reservation back; it stops once it has read `1`. -/
 def code : Label → Prog
-  | .spin => .reserve (.load fun v => .release (if v = 1 then .halt else .jump .spin))
+  | .send1 => .send 1 (.jump .send2)
+  | .send2 => .send 2 (.jump .storeFlag)
+  | .storeFlag => .store 1 (.jump .stop)
+  | .stop => .halt
+  | .spin => .reserve (.jump .spinLoad)
+  | .spinLoad => .load fun v => .jump (if v = 1 then .spinExit else .spinAgain)
+  | .spinExit => .release (.jump .stop)
+  | .spinAgain => .release (.jump .spin)
 
-/-- The primary's program: two bytes to the device, then the flag. -/
-def primaryProg : Prog := .send 1 (.send 2 (.store 1 .halt))
+/-- The primary's program: it starts at its first byte. -/
+def primaryProg : Prog := .jump .send1
 
-/-- The secondary's program: its loop. -/
+/-- The secondary's program: it starts at the head of its loop. -/
 def secondaryProg : Prog := .jump .spin
 
 /-- The rest of the device's program. -/

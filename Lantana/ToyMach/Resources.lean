@@ -840,6 +840,9 @@ section LedgerEntry
 
 variable {GF : BundledGFunctors} [ModelGS Idx GF] [ToyGS GF]
 
+/-- What a hart's step that does not land below costs, of each obligation of the bill. -/
+abbrev hartLarge : Measure := ℵ
+
 /-- The entry of thread `j`, running `e`, in the ledger, at the bill `B`: the bill, and for a hart
 at the program `m`, fuel of each obligation of the bill at the rank of `m`.  The power thread's
 bill is empty, and its entry holds the other half of its record, so that no thread holds one. -/
@@ -876,7 +879,8 @@ new obligation `k` and a large unit of `k`, which gives a hart the fuel of `k` a
 program. -/
 theorem ledgerEntry_insert {j : ThreadId} {e : Expr} {B : OblIds} (he : e ≠ .power) :
     ledgerEntry (GF := GF) j e B ⊢ thCarriers j B ∗
-      ∀ k ℓ, thCarriers j (B.insert k) -∗ Obl.fuel k ℓ ℵ ==∗ ledgerEntry j e (B.insert k) := by
+      ∀ k ℓ, thCarriers j (B.insert k) -∗ Obl.fuel k ℓ hartLarge ==∗
+        ledgerEntry j e (B.insert k) := by
   cases e with
   | power => exact absurd rfl he
   | hart g h m =>
@@ -921,7 +925,7 @@ theorem ledgerEntry_erase {j : ThreadId} {e : Expr} {B : OblIds} (he : e ≠ .po
 bill, pays one unit of each obligation and leaves the entry at `m'`. -/
 theorem ledgerEntry_hart_step {j : ThreadId} {g : Nat} {h : HartId} {m m' : Prog}
     {B : OblIds} :
-    ledgerEntry (GF := GF) j (.hart g h m) B ⊢ (⌜Prog.Below m' m⌝ ∨ Obl.fuels B ℵ) ==∗
+    ledgerEntry (GF := GF) j (.hart g h m) B ⊢ (⌜Prog.Below m' m⌝ ∨ Obl.fuels B hartLarge) ==∗
       thCarriers j B ∗ Obl.fuels B 1 ∗ (thCarriers j B -∗ ledgerEntry j (.hart g h m') B) := by
   rw [ledgerEntry_hart, ledgerEntry_hart]
   iintro ⟨HB, HF⟩ Hp

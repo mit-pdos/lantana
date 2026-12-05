@@ -28,9 +28,9 @@ threads that a step forks (`forks_split`).
 Who pays a step of a live thread.  A hart's instruction that lands below (`Prog.Below m' m`) is
 paid by its entry, which holds fuel at the rank of the program; any other step of a hart, a jump,
 a blocked store or a halt, is paid by a large unit of each obligation of the bill, which the caller
-gives, `Obl.fuels B ℵ`, and which also refills the entry at the next program.  A step of the device
-is paid by one unit of each obligation, `Obl.fuels B 1`.  A dead thread pays nothing: its bill
-goes back empty.
+gives, `Obl.fuels B hartLarge`, and which also refills the entry at the next program.  A step of
+the device is paid by one unit of each obligation, `Obl.fuels B 1`.  A dead thread pays nothing:
+its bill goes back empty.
 
 The ledger's operations are model updates, which have custody of the state interpretation, for
 whoever holds a thread's half of the record of its bill, at the caller's mask: an obligation made
@@ -262,7 +262,7 @@ theorem wpHartAt_lift_gen (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadId)
     (∀ (tp : ThreadPool Expr) (σ : State), ⌜tp[i]? = some (Expr.hart g h m)⌝ -∗ ⌜σ.Live g⌝ -∗
       eraMirror γs σ.m ={⊤,∅}=∗
       ∀ m' μ', ⌜HartStep h m σ.m m' μ'⌝ ={∅}=∗
-        (⌜Prog.Below m' m⌝ ∨ Obl.fuels B ℵ) ∗
+        (⌜Prog.Below m' m⌝ ∨ Obl.fuels B hartLarge) ∗
         ∃ (R : OblIds) (Rf : FairWitIds), Wit.layers R ∗ Fair.witnesses Rf ∗
         ∀ mv, ⌜mv = Fairness.Assumptions.move (Idx := Idx) (tp, σ)
             (tp.set i (Expr.hart g h m'), { σ with m := μ' })⌝ -∗
@@ -644,10 +644,10 @@ theorem bill_obl_new {j : ThreadId} {B K : OblIds} {E : CoPset} (ℓ : Layer) (�
   icases ledgerEntry_insert hne $$ Hent with ⟨HB, Hent⟩
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hback
-  imod Obl.new_mupdBase n (.thread j) K B ℓ (ℵ + μ) $$ [] Hk HB
+  imod Obl.new_mupdBase n (.thread j) K B ℓ (hartLarge + μ) $$ [] Hk HB
     with ⟨%k, %hk, Hk, HB, Hkk, Ha, Hf, Hw⟩
   · iapply Par.le_thread
-  icases (Obl.fuel_add k ℓ ℵ μ).1 $$ Hf with ⟨Hf, Hr⟩
+  icases (Obl.fuel_add k ℓ hartLarge μ).1 $$ Hf with ⟨Hf, Hr⟩
   imodintro
   imod Hback
   imod Hent $$ %k %ℓ HB Hf with Hent

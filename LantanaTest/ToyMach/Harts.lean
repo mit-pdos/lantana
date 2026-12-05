@@ -101,6 +101,13 @@ info: 'Lantana.ToyMach.storeInv_alloc' depends on axioms: [propext, Classical.ch
 #print axioms storeInv_alloc
 
 /--
+info: 'Lantana.ToyMach.wpHartAt_discharge' depends on axioms:
+[propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms wpHartAt_discharge
+
+/--
 info: 'Lantana.ToyMach.wpHartAt_halt_discharge' depends on axioms:
 [propext, Classical.choice, Quot.sound]
 -/

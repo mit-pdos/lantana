@@ -54,6 +54,27 @@ The programs (`primaryProg`, `secondaryProg`, `code`).  The primary sends the by
 stores 1 to the cell, and halts.  The secondary loops: it takes the reservation, loads the
 cell, frees the reservation, and halts once it has read 1.
 
+The code has one instruction at each label, and after each instruction a `jump` to the next
+label.  That jump is the *boundary* of the instruction: it is where the proof pays for the next
+one (§6).  Both programs start with a jump, so every instruction starts at a boundary.
+
+```lean
+def code : Label → Prog
+  | .send1 => .send 1 (.jump .send2)
+  | .send2 => .send 2 (.jump .storeFlag)
+  | .storeFlag => .store 1 (.jump .stop)
+  | .stop => .halt
+  | .spin => .reserve (.jump .spinLoad)
+  | .spinLoad => .load fun v => .jump (if v = 1 then .spinExit else .spinAgain)
+  | .spinExit => .release (.jump .stop)
+  | .spinAgain => .release (.jump .spin)
+
+def primaryProg : Prog := .jump .send1
+def secondaryProg : Prog := .jump .spin
+```
+
+A load branches on the value it read, because the machine has no register to keep it in.
+
 The pool has a fixed shape: the power thread, then three threads per power-on, in order
 (`Shape`, `ToyMach/Shape.lean`).  The pure facts about steps are in `ToyMach/Step.lean`
 (`primStep_hart_iff_of_live`, the reducibility of every thread) and `ToyMach/Crash.lean` (which
@@ -292,7 +313,7 @@ that is handed the events with the fact that they parse to its live era matches 
 
 | thread | lemma | from | how |
 |---|---|---|---|
-| the primary | `primary_spec` (§8) | the era's registry, `storeInv`, `sendInv g γs γ`, its half of what it sent, its quarter of the stores, its promise `flagStored` | the sends through `sendInv`; the store on a witness of `progress i`; the discharge at the halt |
+| the primary | `primary_spec` (§8) | the era's registry, `storeInv`, `sendInv g γs γ`, its half of what it sent, its quarter of the stores, its promise `flagStored` | the sends through `sendInv`; the store on a witness of `progress i`; the discharge after the store |
 | the secondary | `secondary_spec` (§8) | the era's registry, `storeInv`, `resvAlways g γs`, its promise `secHalts` | the wait on the primary's promise, then on visibility; the discharge at the halt |
 | the device | `dev_spec_era` (§9) | the era's registry, `sendInv g γs γ`, `toyAlways`, its promise `devPops 0` | Löb induction over rounds; the promise discharged and made anew at every pop |
 | the power thread | `power_spec` | `toyAlways`, `powerVar g false` | Löb induction over power-on and cut: `wpPower_on_era`, `wpPower_cut_era` (§7) |
@@ -350,8 +371,8 @@ theorem spin_wait (N : Namespace) (α : Fuel) (F : OblMap (Layer × Measure)) {k
 
 The proof is an induction on the witness's budget `α`, with no Löb induction.  A stale load
 returns the credit, which lowers the budget (`Fair.fuels_decr`); a fresh load reads 1 and the
-program halts.  `spin_wait_alloc` allocates the witness at the thread's count, with an empty
-package.  §6 gives the form for a thread that owes an obligation.
+program leaves its loop and halts.  `spin_wait_alloc` allocates the witness at the thread's
+count, with an empty package.  §6 gives the form for a thread that owes an obligation.
 
 ## 6. A thread's bill and its fuel
 
@@ -378,9 +399,20 @@ what `j` runs:
 | step | payment |
 |---|---|
 | a hart's instruction that moves on (the next program is below) | the entry: the rank drops, which yields one unit for each obligation (`Obl.fuels_embed`) |
-| a hart's jump, blocked store or halt | the caller gives a large unit of each obligation, `Obl.fuels B ℵ`: one unit pays the step and the rest sets the entry to the rank of the next program (`Obl.fuels_large`) |
+| a hart's jump, blocked store or halt | the caller gives a large unit of each obligation, `Obl.fuels B hartLarge`: one unit pays the step and the rest sets the entry to the rank of the next program (`Obl.fuels_large`) |
 | a step of the device | the caller gives `Obl.fuels B 1` |
 | a step of a dead thread, of the power thread, of a thread with an empty bill | nothing |
+
+The large unit of a hart has a name, so that the rules do not depend on its measure.
+
+```lean
+abbrev hartLarge : Measure := ℵ
+```
+
+**The caller pays every instruction.**  The code has a jump after each instruction (§1), and a
+jump does not land below.  So the entry pays the step of the instruction itself, and the caller
+pays one large unit of each obligation at the boundary in front of it.  A proof at a bill
+therefore counts the instructions that it runs.
 
 So the rules for instructions that move on ask no fuel and do not mention it, among them the
 load, whose continuation depends on the value read.  `wpHartAt_jump`, the blocked case of
@@ -392,21 +424,49 @@ bill).
 The payment is a premise outside the rule's accessor.  The lifting lemma wants it once the
 step is known and before the step's later, so it cannot come out of an invariant's content.
 
-**The reserve.**  A step that does not land below is paid before its credit arrives.  A proof
-therefore holds a reserve, and a fairness witness refills it: the witness's package holds the
-obligations' fuel (`Fair.fuels_add`), and each credit of a refused attempt pays the package
-out (`Fair.fuels_decr`).  The wait of a secondary that owes one obligation `k`:
+**The fuel of a lap.**  A *lap* is one pass of a loop, and its fuel is one large unit of each
+obligation for each of its instructions (`ToyMach/RulesAt.lean`).
+
+```lean
+def lapFuels (B : OblIds) : Nat → IProp GF
+  | 0 => iprop(emp)
+  | n + 1 => iprop(Obl.fuels B hartLarge ∗ lapFuels B n)
+def lapMeasure : Nat → Measure
+  | 0 => 0
+  | n + 1 => lapMeasure n + hartLarge
+def lapPackage (B : OblIds) (ℓ : Layer) (n : Nat) : OblMap (Layer × Measure) :=
+  FiniteMap.ofSet (ℓ, lapMeasure n) B
+```
+
+`lapFuels B n` is what a proof holds for `n` instructions, and `lapMeasure n` is its measure.
+`lapPackage B ℓ n` is the package of a witness that pays a lap of `n` instructions at each
+credit.
+
+| rule | what it says |
+|---|---|
+| `lapFuels_of_set`, `lapFuels_singleton` | fuel of the measure `lapMeasure n` is `lapFuels B n` |
+| `lapPackage_fill`, `lapPackage_fair_fill` | fuel of the measure `lapMeasure n * ▽` fills the package of an obligation witness at a lower layer, or of a fairness witness |
+| `lap_refill`, `lap_fair_refill` | a credit of the witness pays out `lapFuels B n` and lowers the witness's budget |
+
+**The reserve.**  A boundary is paid before the credit of its instruction arrives.  A proof
+therefore holds a reserve, and a witness refills it at each credit.  The wait of a secondary
+that owes one obligation `k`:
 
 ```lean
 theorem spin_wait_obl (N : Namespace) (α : Fuel) {kw : FairWitId} {e : Nat} {k : OblId}
     {ℓ : Layer} (he : c (.visible i 1) = e) :
     inv N (storesHalf γs [0, 1]) ⊢ resvAlways g γs -∗ Fair.wit kw (.visible i 1) e -∗
-      Fair.fuels kw α ((∅ : OblMap (Layer × Measure)).insert k (ℓ, ℵ)) -∗
-      (∀ c', wpHartAt γs g .secondary i c' {k} .halt) -∗
+      Fair.fuels kw α (lapPackage {k} ℓ 3) -∗ Obl.fuels {k} hartLarge -∗
+      (∀ c', wpHartAt γs g .secondary i c' {k} (.jump .spinExit)) -∗
       wpHartAt γs g .secondary i c {k} (code .spin)
 ```
 
-Here a stale load's credit arrives before the lap's jump, so no reserve is held between laps.
+A lap of the secondary has three instructions: the reserve, the load and the release.  The wait
+holds the large unit of the boundary in front of its load.  A stale load's credit pays the three
+boundaries of the next lap: the two after the load and the one in front of the next load.
+
+The wait ends at the exit of the loop, `.jump .spinExit`, and not at the halt.  The caller pays
+the two boundaries from the exit to the halt (`spin_exit`).
 
 **Changing a bill.**  The ledger's operations are model updates for whoever holds the
 thread's half of the record, at any mask:
@@ -548,49 +608,66 @@ with the quarter at `[0]`; and a recorded promise is not discharged
 (`CrashRegistry.own_discharged_false`), so `Obl.discharged k₁` rules out the first state
 (`storesSnap_of_discharged`).
 
-**The primary** (`send 1; send 2; store 1; halt`).  The sends move on, so the ledger pays
-them.  The store may be blocked by the secondary's reservation.  A blocked store costs a
-large unit of the promise's fuel, and a fairness witness of `progress i` refills it: the
-proof is an induction on the witness's budget (`primary_store`).  After the store the primary
-discharges `flagStored` with the era's names and the snapshot of the stores, and halts.
+**The primary** (`send 1; send 2; store 1; halt`).  Each of the three instructions starts at a
+boundary, which the reserve pays; the ledger pays the instruction itself.  The store may be
+blocked by the secondary's reservation.  A blocked store costs a large unit of the promise's
+fuel, and a fairness witness of `progress i` refills it: the proof is an induction on the
+witness's budget (`primary_store`).  After the store the primary discharges `flagStored` with
+the era's names and the snapshot of the stores.  Its last jump and its halt are at the empty
+bill, and cost nothing.
 
-**The secondary** (`jump spin`, with `spin = reserve; load v; release; if v = 1 then halt
-else jump spin`), in three phases:
+**The secondary** (`reserve; load v; release` in a loop, until `v = 1`), in three phases:
 
-1. While the flag is not stored, each lap's jump is paid by an obligation witness on the
-   primary's promise, which is at a lower layer (`spin_wait_flagStored`).  The witness is
-   observed at the lap's load (`wpHartAt_load_obl_acc`, a load that names obligation
-   witnesses): a step's payment is due before its own credit, so the credit of the load pays
-   the jump that follows.
-2. When the witness reports the promise discharged, the stores hold the flag.  The secondary
-   waits for the flag to become visible with a fairness witness of `visible i 1`
-   (`spin_wait_inv`, §5).
-3. At the halt it records that it has halted (`wpHartAt_halted`), discharges `secHalts` with
-   that record, which also keeps the registry's link, and halts.
+1. While the flag is not stored, each lap is paid by an obligation witness on the primary's
+   promise, which is at a lower layer (`spin_wait_flagStored`).  The witness is observed at the
+   lap's load (`wpHartAt_load_obl_acc`, a load that names obligation witnesses).  A boundary is
+   paid before the credit of its instruction, so the credit of a load pays the three boundaries
+   that follow it.
+2. When the witness reports the promise discharged, the stores hold the flag.  That lap gets no
+   credit, so the secondary pays its three boundaries from its reserve.  It then waits for the
+   flag to become visible with a fairness witness of `visible i 1` (`spin_wait_inv`, §5).
+3. It leaves its loop (`spin_exit`).  At the halt it records that it has halted
+   (`wpHartAt_halted`), discharges `secHalts` with that record, which also keeps the registry's
+   link, and halts.
 
-**A discharge at the halt** is packaged once for both harts:
+**A discharge in front of an instruction** is packaged once for both harts:
 
 ```lean
-theorem wpHartAt_halt_discharge (hR : ⊢ R ⊨ₜ (eraSpec g).goal t)
+theorem wpHartAt_discharge (hR : ⊢ R ⊨ₜ (eraSpec g).goal t)
     (hlink : ∀ tags, get? tags k = some t →
       R ⊢ (eraSpec g).link tags -∗ (eraSpec g).link (delete tags k)) :
     CrashRegistry.registry (eraSpec g) γr ⊢ R -∗
       CrashRegistry.kids γr (.thread i) {k} -∗ CrashRegistry.own γr k t (.thread i) -∗
       CrashRegistry.kids γr (.obl k) ∅ -∗ (∃ P Q, CrashRegistry.promisePers (eraSpec g) k t P Q) -∗
-      wpHartAt γs g h i c {k} .halt
+      wpHartAt γs g h i c ∅ m -∗ wpHartAt γs g h i c {k} m
 ```
 
 It opens the registry, discharges with `promise_discharge_drop`, closes the registry with
 the link at the remaining tags, drops the promise from the bill (`bill_erase_discharged`),
-and halts.  If the registry is dead, the era is over and the hart loops for ever
-(`wpHartAt_of_eraOver`).
+and goes on at the empty bill.  If the registry is dead, the era is over and the hart loops for
+ever (`wpHartAt_of_eraOver`).  `wpHartAt_halt_discharge` is the case of a hart at its halt.
 
-**The reserves.**  `primaryReserve = ℵ + ℵ * ▽`: one large unit for the first attempt of the
-store, and the package of the witness of `progress i`, which pays one large unit at each
-credit.  `secondaryReserve` is twice that: the first jump and the package of the obligation
-witness; the jump of the lap that learns the promise discharged, which gets no credit, and
-the package of the witness of `visible i 1`.  The power thread chooses these reserves when it
-makes the promises (§7).
+The primary discharges as soon as its goal holds, in front of its last jump.  The secondary's
+goal is that it is at its halt, so it pays the two boundaries of its exit first.
+
+**The reserves.**  Each reserve counts instructions.
+
+```lean
+def primaryReserve : Measure := lapMeasure 3 + (hartLarge + lapMeasure 1 * ▽)
+def secondaryReserve : Measure :=
+  lapMeasure 2 + lapMeasure 3 * ▽ + (lapMeasure 3 + lapMeasure 3 * ▽) + lapMeasure 2
+```
+
+| part | what it pays |
+|---|---|
+| `lapMeasure 3` of the primary | the boundaries of its three instructions |
+| `hartLarge + lapMeasure 1 * ▽` | the first attempt of the store, and the package of the witness of `progress i`, one large unit for each credit |
+| `lapMeasure 2` of the secondary | the boundary of its entry and the one in front of its first load |
+| `lapMeasure 3 * ▽` | the package of the obligation witness, a lap for each credit |
+| `lapMeasure 3 + lapMeasure 3 * ▽` | the lap that learns the promise discharged, and the package of the witness of `visible i 1` |
+| the last `lapMeasure 2` | the two boundaries of the exit |
+
+The power thread chooses these reserves when it makes the promises (§7).
 
 ## 9. The device's standing promise
 

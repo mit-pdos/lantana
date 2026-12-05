@@ -6,7 +6,7 @@ module
 
 public import Lantana.ToyMach
 
-/-! Tests for the toy machine's language: concrete steps of each kind of thread, the secondary's
+/-! Tests for the toy machine's language: concrete steps of each kind of thread, the harts'
 code as it unfolds, the shape of the pool and the crashed threads before and after a cut, the
 moves of the declared assumptions at a load, a store and the device's loop head, and the axioms
 of the main lemmas. -/
@@ -42,9 +42,15 @@ theorem primStep_powerOn :
 theorem primStep_cut : primStep (Expr.power, onState) [.powerOff] (Expr.power, cutState, []) :=
   (primStep_power_iff_of_pow_eq_true rfl).2 ⟨rfl, rfl, rfl, rfl⟩
 
-/-- The primary's first step sends `1` to the device. -/
+/-- The primary's first step jumps to its first byte. -/
 example : primStep (Expr.hart 0 .primary primaryProg, onState) []
-    (.hart 0 .primary (.send 2 (.store 1 .halt)), ⟨⟨[0], fun _ => 0, none, [1]⟩, 0, true⟩, []) :=
+    (.hart 0 .primary (code .send1), onState, []) :=
+  (primStep_hart_iff_of_live ⟨rfl, rfl⟩).2
+    ⟨rfl, rfl, _, _, HartStep.jump_iff.2 ⟨rfl, rfl⟩, rfl, rfl⟩
+
+/-- Its second step sends `1` to the device, and leaves the jump to the next byte. -/
+example : primStep (Expr.hart 0 .primary (code .send1), onState) []
+    (.hart 0 .primary (.jump .send2), ⟨⟨[0], fun _ => 0, none, [1]⟩, 0, true⟩, []) :=
   (primStep_hart_iff_of_live ⟨rfl, rfl⟩).2
     ⟨rfl, rfl, _, _, HartStep.send_iff.2 ⟨rfl, rfl⟩, rfl, rfl⟩
 
@@ -91,11 +97,16 @@ example {σ σ' : State} {es : List Event} {e' : Expr} {efs : List Expr}
 example (e : Expr) : PrimStep.Reducible (e, offState) :=
   reducible_of_viewOk MState.viewOk_reset e
 
-/-! ## The secondary's code -/
+/-! ## The harts' code -/
 
-/-- The secondary's loop takes the reservation, loads the cell and gives the reservation back. -/
-example : code .spin =
-    .reserve (.load fun v => .release (if v = 1 then .halt else .jump .spin)) := rfl
+/-- Each label holds one instruction and the jump to the next label. -/
+example : code .spin = .reserve (.jump .spinLoad) := rfl
+
+example : code .spinLoad = .load fun v => .jump (if v = 1 then .spinExit else .spinAgain) := rfl
+
+example : code .spinAgain = .release (.jump .spin) := rfl
+
+example : code .storeFlag = .store 1 (.jump .stop) := rfl
 
 /-- The secondary's jump enters its loop. -/
 example (μ : MState) : HartStep .secondary secondaryProg μ (code .spin) μ :=
@@ -103,34 +114,30 @@ example (μ : MState) : HartStep .secondary secondaryProg μ (code .spin) μ :=
 
 /-- The loop's first instruction takes the reservation. -/
 example (μ : MState) :
-    HartStep .secondary (code .spin) μ
-      (.load fun v => .release (if v = 1 then .halt else .jump .spin))
-      { μ with resv := some .secondary } :=
+    HartStep .secondary (code .spin) μ (.jump .spinLoad) { μ with resv := some .secondary } :=
   HartStep.reserve_iff.2 ⟨rfl, rfl⟩
 
-/-- A load that reads `1` leads to the release and the halt. -/
+/-- A load that reads `1` leads to the exit of the loop. -/
 example :
-    HartStep .secondary (.load fun v => .release (if v = 1 then .halt else .jump .spin))
-      ⟨[0, 1], fun _ => 0, some .secondary, []⟩ (.release .halt)
+    HartStep .secondary (code .spinLoad)
+      ⟨[0, 1], fun _ => 0, some .secondary, []⟩ (.jump .spinExit)
       ⟨[0, 1], fun h => if h = .secondary then 1 else 0, some .secondary, []⟩ :=
   HartStep.load_iff.2 ⟨1, 1, Nat.zero_le _, rfl, rfl, rfl⟩
 
-/-- A load that reads `0` leads back to the loop. -/
+/-- A load that reads `0` leads back to the head of the loop. -/
 example :
-    HartStep .secondary (.load fun v => .release (if v = 1 then .halt else .jump .spin))
-      ⟨[0, 1], fun _ => 0, some .secondary, []⟩ (.release (.jump .spin))
+    HartStep .secondary (code .spinLoad)
+      ⟨[0, 1], fun _ => 0, some .secondary, []⟩ (.jump .spinAgain)
       ⟨[0, 1], fun _ => 0, some .secondary, []⟩ :=
   HartStep.load_iff.2 ⟨0, 0, Nat.le_refl _, rfl, rfl, by
     congr
     funext h
     cases h <;> rfl⟩
 
-/-- The loop's load lands below the loop's reserve, and the jump does not land below itself. -/
+/-- An instruction lands below, and the jump that follows it, a boundary, does not. -/
 example : (code .spin).Below (.jump .spin) → False := Prog.not_below_jump
 
-example : Prog.Below (.load fun v => .release (if v = 1 then .halt else .jump .spin))
-    (code .spin) :=
-  .reserve _
+example : Prog.Below (.jump .spinLoad) (code .spin) := .reserve _
 
 /-! ## The shape of the pool and the crashed threads -/
 
@@ -167,7 +174,7 @@ example : Cfg.Crashed ([Expr.power].set 0 .power ++ powerFork 0, onState) =
 /-! ## The moves of the declared assumptions -/
 
 /-- The secondary's load in its loop. -/
-def loadProg : Prog := .load fun v => .release (if v = 1 then .halt else .jump .spin)
+def loadProg : Prog := code .spinLoad
 
 /-- A pool where the secondary, at position `2`, is at its load. -/
 def loadPool : ThreadPool Expr :=
@@ -183,7 +190,7 @@ def loadedState : State :=
 /-- The secondary's load reads store `1`. -/
 theorem primStep_load :
     primStep (Expr.hart 0 .secondary loadProg, loadState) []
-      (.hart 0 .secondary (.release .halt), loadedState, []) :=
+      (.hart 0 .secondary (.jump .spinExit), loadedState, []) :=
   (primStep_hart_iff_of_live (by decide)).2
     ⟨rfl, rfl, _, _, HartStep.load_iff.2 ⟨1, 1, Nat.zero_le _, rfl, rfl, rfl⟩, rfl, rfl⟩
 
@@ -191,13 +198,13 @@ theorem primStep_load :
 not attempted. -/
 example :
     Fairness.Assumptions.move (Idx := Idx) (loadPool, loadState)
-      (loadPool.set 2 (.hart 0 .secondary (.release .halt)) ++ [], loadedState)
+      (loadPool.set 2 (.hart 0 .secondary (.jump .spinExit)) ++ [], loadedState)
       (.visible 2 0) = .reset ∧
     Fairness.Assumptions.move (Idx := Idx) (loadPool, loadState)
-      (loadPool.set 2 (.hart 0 .secondary (.release .halt)) ++ [], loadedState)
+      (loadPool.set 2 (.hart 0 .secondary (.jump .spinExit)) ++ [], loadedState)
       (.visible 2 1) = .reset ∧
     Fairness.Assumptions.move (Idx := Idx) (loadPool, loadState)
-      (loadPool.set 2 (.hart 0 .secondary (.release .halt)) ++ [], loadedState)
+      (loadPool.set 2 (.hart 0 .secondary (.jump .spinExit)) ++ [], loadedState)
       (.visible 2 5) = .stay := by
   have hm := loadMoves_move (tp := loadPool) (i := 2) rfl (by decide) primStep_load
   exact ⟨hm.visible_eq_reset 0 (by decide) (by decide),

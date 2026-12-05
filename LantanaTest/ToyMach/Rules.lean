@@ -67,7 +67,7 @@ example (r : Option HartId) : resvVar γs r ⊢@{IProp GF} wpHart γs g h (.rele
   iapply wpHart_halt
 
 /-- The secondary's loop, with half of the reservation: it jumps into its code, reserves, loads,
-releases, and halts once it has read `1` or jumps back. -/
+releases, and halts once it has read `1` or jumps back, with a jump after each instruction. -/
 example : ⊢@{IProp GF} ∀ r, resvVar γs r -∗ wpHart γs g .secondary secondaryProg := by
   unfold secondaryProg
   iloeb as IH
@@ -79,16 +79,32 @@ example : ⊢@{IProp GF} ∀ r, resvVar γs r -∗ wpHart γs g .secondary secon
   iapply wpHart_reserve $$ Hr
   inext
   iintro - Hr
+  iapply wpHart_jump
+  inext
+  iintro -
+  simp only [code]
   iapply wpHart_load
   inext
   iintro %l %t %v %_ - -
-  iapply wpHart_release $$ Hr
+  iapply wpHart_jump
   inext
-  iintro - Hr
+  iintro -
   by_cases hv : v = 1
   · rw [ite_eq_left hv]
+    simp only [code]
+    iapply wpHart_release $$ Hr
+    inext
+    iintro - Hr
+    iapply wpHart_jump
+    inext
+    iintro -
+    simp only [code]
     iapply wpHart_halt
   · rw [ite_eq_right hv]
+    simp only [code]
+    iapply wpHart_release $$ Hr
+    inext
+    iintro - Hr
     iapply IH $$ %none Hr
 
 /-- The device's loop over its two program points, with half of the queue, of the bytes the era
@@ -157,6 +173,10 @@ example : inv resvN iprop(∃ r, resvVar γs r) ⊢@{IProp GF}
     iexists _
     iexact Hr
   imodintro
+  iapply wpHart_jump
+  inext
+  iintro -
+  simp only [code]
   iapply wpHart_load_acc
   iinv Hinv with Hr Hclose
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
@@ -168,6 +188,17 @@ example : inv resvN iprop(∃ r, resvVar γs r) ⊢@{IProp GF}
   · inext
     iexact Hr
   imodintro
+  iapply wpHart_jump
+  inext
+  iintro -
+  have hrel : code (if v = 1 then .spinExit else .spinAgain) =
+      .release (.jump (if v = 1 then .stop else .spin)) := by
+    by_cases hv : v = 1
+    · rw [ite_eq_left hv, ite_eq_left hv]
+      rfl
+    · rw [ite_eq_right hv, ite_eq_right hv]
+      rfl
+  rw [hrel]
   iapply wpHart_release_acc
   iinv Hinv with Hr Hclose
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
@@ -185,6 +216,10 @@ example : inv resvN iprop(∃ r, resvVar γs r) ⊢@{IProp GF}
   imodintro
   by_cases hv : v = 1
   · rw [ite_eq_left hv]
+    iapply wpHart_jump
+    inext
+    iintro -
+    simp only [code]
     iapply wpHart_halt
   · rw [ite_eq_right hv]
     iexact IH

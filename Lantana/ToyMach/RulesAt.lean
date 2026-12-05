@@ -17,7 +17,7 @@ bill `B`.
   thread's proof may use the era's certificate (`wpHartAt_isEra`, `wpDevAt_isEra`).
 * A step of a hart at an instruction that attempts nothing keeps the counts (`wpHartAt_lift`);
   it is paid by the ledger when every step of the instruction lands below it, and otherwise by a
-  large unit of each obligation of the bill, `Obl.fuels B ℵ`: `wpHartAt_send_acc`,
+  large unit of each obligation of the bill, `Obl.fuels B hartLarge`: `wpHartAt_send_acc`,
   `wpHartAt_reserve_acc`, `wpHartAt_release_acc` ask no fuel, `wpHartAt_jump` asks the large
   units.  A halted hart has the empty bill (`wpHartAt_halt`).
 * A step that attempts an assumption, with a fairness witness of it allocated at its count: a
@@ -156,7 +156,7 @@ theorem wpDevAt_mupd {d : DevProg} :
 the shape of `wpHart_lift`: the step keeps the counts; it is paid by the ledger if every step of
 `m` lands below `m`, and otherwise by a large unit of each obligation of `B`. -/
 theorem wpHartAt_lift {m : Prog} (hl : ∀ k, m ≠ .load k) (hs : ∀ v k, m ≠ .store v k) :
-    (⌜∀ μ m' μ', HartStep h m μ m' μ' → Prog.Below m' m⌝ ∨ Obl.fuels B ℵ) ⊢@{IProp GF}
+    (⌜∀ μ m' μ', HartStep h m μ m' μ' → Prog.Below m' m⌝ ∨ Obl.fuels B hartLarge) ⊢@{IProp GF}
       (∀ μ, eraMirror γs μ ={⊤,∅}=∗
         ▷ ∀ m' μ', ⌜HartStep h m μ m' μ'⌝ -∗ £ 1 ={∅,⊤}=∗
           eraMirror γs μ' ∗ wpHartAt γs g h i c B m') -∗
@@ -279,7 +279,7 @@ theorem wpHartAt_release_acc {k : Prog} :
 /-- `jump l` at exact counts and the bill `B`: the hart continues with the code at `l`, paid by a
 large unit of each obligation of `B`, which also refills the ledger at the rank of that code. -/
 theorem wpHartAt_jump {l : Label} :
-    Obl.fuels B ℵ ⊢@{IProp GF} ▷ (£ 1 -∗ wpHartAt γs g h i c B (code l)) -∗
+    Obl.fuels B hartLarge ⊢@{IProp GF} ▷ (£ 1 -∗ wpHartAt γs g h i c B (code l)) -∗
       wpHartAt γs g h i c B (.jump l) := by
   iintro Hf K
   iapply wpHartAt_lift (m := .jump l) (fun _ => nofun) (fun _ _ => nofun) $$ [Hf]
@@ -424,9 +424,9 @@ reservation, it is blocked, stays at the store, spends the payment, and the witn
 credit. -/
 theorem wpHartAt_store_wit_acc {v : Nat} {k : Prog} {e : Nat} {kw : FairWitId}
     (he : c (.progress i) = e) :
-    Fair.wit kw (.progress i) e ⊢@{IProp GF} Obl.fuels B ℵ -∗
+    Fair.wit kw (.progress i) e ⊢@{IProp GF} Obl.fuels B hartLarge -∗
       (|={⊤,∅}=> ▷ ∃ l, storesHalf γs l ∗
-        ((£ 1 -∗ storesHalf γs (l ++ [v]) -∗ Obl.fuels B ℵ ={∅,⊤}=∗
+        ((£ 1 -∗ storesHalf γs (l ++ [v]) -∗ Obl.fuels B hartLarge ={∅,⊤}=∗
             wpHartAt γs g h i (addGrant (.progress i) c) B k) ∧
           (£ 1 -∗ Fair.cred kw 1 -∗ storesHalf γs l ={∅,⊤}=∗
             wpHartAt γs g h i c B (.store v k)))) -∗
@@ -805,5 +805,119 @@ theorem wpDevAt_pop_acc_mupd :
       iapply Hw $$ Hera Hc Hb
     · iapply BigSepL.bigSepL_nil.mpr
       iempintro
+
+/-! ## The fuel of a lap -/
+
+section Lap
+
+open Iris.Std
+
+/-- `n` large units of each obligation of `B`: the boundaries of `n` instructions. -/
+def lapFuels (B : OblIds) : Nat → IProp GF
+  | 0 => iprop(emp)
+  | n + 1 => iprop(Obl.fuels B hartLarge ∗ lapFuels B n)
+
+/-- The measure of `n` large units. -/
+def lapMeasure : Nat → Measure
+  | 0 => 0
+  | n + 1 => lapMeasure n + hartLarge
+
+/-- The package of a witness that pays a lap of `n` instructions at each credit: `n` large units
+of each obligation of `B`, at the layer `ℓ`. -/
+def lapPackage (B : OblIds) (ℓ : Layer) (n : Nat) : OblMap (Layer × Measure) :=
+  FiniteMap.ofSet (ℓ, lapMeasure n) B
+
+omit [TemporalGS Expr State Event GF] [ToyGS GF] [TemporalInterp Expr State Event GF]
+
+theorem lapFuels_succ (B : OblIds) (n : Nat) :
+    lapFuels (GF := GF) B (n + 1) ⊣⊢ Obl.fuels B hartLarge ∗ lapFuels B n := .rfl
+
+/-- The empty bill has the fuel of every lap. -/
+theorem lapFuels_empty : ∀ n : Nat, ⊢ lapFuels (GF := GF) ∅ n
+  | 0 => by
+    unfold lapFuels
+    iempintro
+  | n + 1 => by
+    unfold lapFuels
+    isplitr
+    · iapply Obl.fuels_empty
+    · iapply lapFuels_empty n
+
+/-- The fuel `lapMeasure n` of each obligation of `B` is `n` large units of each. -/
+theorem lapFuels_of_set (B : OblIds) (ℓ : Layer) :
+    ∀ n : Nat, ([∗set] f ∈ B, Obl.fuel (GF := GF) f ℓ (lapMeasure n)) ⊢ lapFuels B n
+  | 0 => by
+    iintro -
+    unfold lapFuels
+    iempintro
+  | n + 1 => by
+    iintro H
+    unfold lapMeasure
+    icases (Obl.fuel_add_set B ℓ (lapMeasure n) hartLarge).1 $$ H with ⟨Hn, H₁⟩
+    unfold lapFuels
+    isplitl [H₁]
+    · iapply Obl.fuels_init B hartLarge ℓ $$ H₁
+    · iapply lapFuels_of_set B ℓ n $$ Hn
+
+/-- The fuel `lapMeasure n` of one obligation is `n` large units of it. -/
+theorem lapFuels_singleton (k : OblId) (ℓ : Layer) (n : Nat) :
+    Obl.fuel (GF := GF) k ℓ (lapMeasure n) ⊢ lapFuels {k} n :=
+  (BigSepS.bigSepS_singleton (Φ := fun f => Obl.fuel f ℓ (lapMeasure n))).2.trans
+    (lapFuels_of_set {k} ℓ n)
+
+/-- The package of a lap holds the fuel of the lap. -/
+theorem lapPackage_fuels (B : OblIds) (ℓ : Layer) (n : Nat) :
+    ([∗map] f ↦ lm ∈ lapPackage B ℓ n, Obl.fuel (GF := GF) f lm.1 lm.2) ⊢ lapFuels B n :=
+  (BigSepM.bigSepM_ofSet _ B (ℓ, lapMeasure n)).1.trans (lapFuels_of_set B ℓ n)
+
+/-- **A credit pays a lap**: a credit of the obligation witness `k`, with the package of a lap of
+`n` instructions, pays out `n` large units of each obligation of `B` and lowers the witness's
+budget. -/
+theorem lap_refill (k : OblId) (ℓw : Layer) (α : Fuel) (B : OblIds) (ℓ : Layer) (n : Nat) :
+    Wit.fuels k ℓw α (lapPackage B ℓ n) ⊢@{IProp GF} Wit.cred k 1 ==∗
+      ∃ α₀ : Fuel, ⌜α₀ < α⌝ ∗ Wit.fuels k ℓw α₀ (lapPackage B ℓ n) ∗ lapFuels B n := by
+  iintro Hfu Hcr
+  imod Wit.fuels_decr k ℓw α _ $$ Hfu Hcr with ⟨%α₀, %hlt, Hfu, HP⟩
+  imodintro
+  iexists α₀
+  iframe Hfu
+  isplitr
+  · ipureintro
+    exact hlt
+  iapply lapPackage_fuels B ℓ n $$ HP
+
+/-- A credit of the fairness witness `kw` pays a lap, as `lap_refill`. -/
+theorem lap_fair_refill (kw : FairWitId) (α : Fuel) (B : OblIds) (ℓ : Layer) (n : Nat) :
+    Fair.fuels kw α (lapPackage B ℓ n) ⊢@{IProp GF} Fair.cred kw 1 ==∗
+      ∃ α₀ : Fuel, ⌜α₀ < α⌝ ∗ Fair.fuels kw α₀ (lapPackage B ℓ n) ∗ lapFuels B n := by
+  iintro Hfu Hcr
+  imod Fair.fuels_decr kw α _ $$ Hfu Hcr with ⟨%α₀, %hlt, Hfu, HP⟩
+  imodintro
+  iexists α₀
+  iframe Hfu
+  isplitr
+  · ipureintro
+    exact hlt
+  iapply lapPackage_fuels B ℓ n $$ HP
+
+/-- Filling the package of a lap from the obligations' fuel, at a layer above the witness's. -/
+theorem lapPackage_fill (k : OblId) (ℓw : Layer) (α : Fuel) (B : OblIds) (ℓ : Layer) (n : Nat)
+    (hl : ℓw < ℓ) :
+    Wit.fuels k ℓw α ∅ ⊢@{IProp GF} ([∗set] f ∈ B, Obl.fuel f ℓ (lapMeasure n * ▽)) ==∗
+      Wit.fuels k ℓw α (lapPackage B ℓ n) := by
+  have h := Wit.fuels_add_map (GF := GF) k ℓw α ∅ B ℓ (lapMeasure n) hl
+  rw [OblMap.empty_union] at h
+  exact h
+
+/-- Filling the package of a lap of a fairness witness from the obligations' fuel, at any
+layer. -/
+theorem lapPackage_fair_fill (kw : FairWitId) (α : Fuel) (B : OblIds) (ℓ : Layer) (n : Nat) :
+    Fair.fuels kw α ∅ ⊢@{IProp GF} ([∗set] f ∈ B, Obl.fuel f ℓ (lapMeasure n * ▽)) ==∗
+      Fair.fuels kw α (lapPackage B ℓ n) := by
+  have h := Fair.fuels_add_map (GF := GF) kw α ∅ B ℓ (lapMeasure n)
+  rw [OblMap.empty_union] at h
+  exact h
+
+end Lap
 
 end Lantana.ToyMach
