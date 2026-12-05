@@ -11,10 +11,11 @@ public import Lantana.Budget.HeapLang.Examples.Handoff
 /-! # A client of the handoff, with units
 
 The main thread of `Lantana.HeapLang.Examples.HandoffClient` against `Flag.Budgeted` and
-`Handoff.Budgeted`, at three wait levels `u < v < w`: the handoff and its task `set x` are of the
-level `u`, the flag's obligation and its container of `v`, and the wait is at `w`.  The thread
-keeps the unit of `Flag.wait` at `w` (`Budget.enter_keep`), runs at `u`, and forks the receiver
-(`Budget.unit_fork`).  `mainRes` and `main_pre` name no measure.  See `docs/budget.md`, §8. -/
+`Handoff.Budgeted`.  The handoff is at a layer `ℓh`, the flag and its container at a layer `ℓf`
+above it, and the thread's funds at a layer `L` above the flag, so it waits for the flag.  The
+receiver's inbox and the flag's container have their own gas at the layer `0` while the thread
+carries them (`Budget.gas_part`), and the receiver and the task `set x` have funds there.
+`mainRes` and `main_pre` name no measure.  See `docs/budget.md`, §8. -/
 
 @[expose] public noncomputable section
 
@@ -36,23 +37,20 @@ section Spec
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [HandoffG GF]
   [FairChoices Idx]
 
-/-- The main thread, called at the wait level `w`, with the handoff of the level `u` and the
-flag of the level `v`.  Besides returning, it commits to creating a flag and a handoff cell. -/
-theorem main_spec (u v w : WaitLevel) (h₁ : u < v) (h₂ : v < w) (i : ThreadId) (kl kc : OblId) :
+/-- The main thread, with funds of the layer `L`, the handoff at a layer `ℓh` and the flag at a
+layer `ℓf` between them.  Besides returning, it commits to creating a flag and a handoff cell. -/
+theorem main_spec (ℓh ℓf L : Layer) (h₀ : 0 < ℓh) (h₁ : ℓh < ℓf) (h₂ : ℓf < L) (i : ThreadId)
+    (kl kc : OblId) :
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #()) ∗ thActive i ∗ thKids i {kl, kc} ∗
-          thCarriers i {kl, kc} ∗ Budget.unit {kl, kc} w mainDepth ∗ ⌜kl ≠ kc⌝ ∗
+          thCarriers i {kl, kc} ∗ Budget.unit {kl, kc} L mainDepth ∗ ⌜kl ≠ kc⌝ ∗
           oblKids kl ∅ ∗ oblKids kc ∅ ∗ finallyI returnN kl 1 (exits v1 @ i) ∗
           finallyI flagN kc 1 iprop((∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) ∗
-            (∃ (b : Loc) (γ : HandoffName) (v : WaitLevel) (d : Depth), isHandoff b γ v d)) }}}
+            (∃ (b : Loc) (γ : HandoffName) (ℓ : Layer) (d : Depth), isHandoff b γ ℓ d)) }}}
         hl(v(&main) #()) @ i
       l{{{ (r : Val), RET r; threadExpr i [] hl(&r) ∗
         lwp.liftTerm i (fun _ v => iprop(⌜v = v1⌝)) r }}} := by
-  have huv : u.oblLayer < v.oblLayer := Ordinals.Ordinal.lt_trans
-    (WaitLevel.oblLayer_lt_fundLayer h₁) (WaitLevel.fundLayer_lt_oblLayer Ordinals.Ordinal.le_rfl)
   iintro %Φ !> ⟨HT, HA, HK, HG, HB, %hne, Hkl, Hkc, HFl, HFc⟩ HΦ
-  imod Budget.enter_keep (d := Flag.Budgeted.waitDepth) (by depth_lt) $$ HB with ⟨HW, HGas⟩
-  imod Budget.gas_waitLevel_mono
-    (Ordinals.Ordinal.le_of_lt (Ordinals.Ordinal.lt_trans h₁ h₂)) _ _ $$ HGas with HGas
+  imod Budget.enter $$ HB with HGas
   unfold main
   gas_step with Hlc : 1 +ₕ 1
   icases tlc_split.mp $$ Hlc with ⟨Hc1, Hc2⟩
@@ -69,32 +67,31 @@ theorem main_spec (u v w : WaitLevel) (h₁ : u < v) (h₂ : v < w) (i : ThreadI
   gas_step
   gas_step
   lwp_expr_simp
-  imod Obl.new ⊤ (.thread i) {kl, kc} {kl, kc} u.oblLayer 1
+  imod Obl.new ⊤ (.thread i) {kl, kc} {kl, kc} ℓh 1
     $$ [] HK HG with ⟨%gj, %hgj, HK, HG, Kgj, Agj, Fgj, #Wgj⟩
   · iapply Par.le_thread
   rw [show (hl_val(none()) : Val) = vNone from rfl]
   icases (pointsTo_halves b _).mp $$ Hb with ⟨Hb, Hb0⟩
-  imod Handoff.Budgeted.isHandoff_initialize ⊤ b u Flag.Budgeted.setDepth gj $$ Hb0 Kgj Wgj
+  imod Handoff.Budgeted.isHandoff_initialize ⊤ b ℓh Flag.Budgeted.setDepth gj $$ Hb0 Kgj Wgj
     with ⟨%γ, #Hh, Gv⟩
-  imod Budget.gas_insert (WaitLevel.fundLayer_lt_oblLayer Ordinals.Ordinal.le_rfl) gj _ _
-    $$ Fgj HGas with HGas
+  imod Budget.gas_part (L' := 0) h₀ gj $$ Fgj HGas with ⟨HGas, HGj⟩
   lwp_bind hl(fork(v(&Handoff.receive) #b)) HT
   have hsub : ({gj} : OblIds) ⊆ ({kl, kc} : OblIds).insert gj := fun z hz => by
     rw [Iris.Std.LawfulSet.mem_singleton] at hz
     subst hz
     exact Std.ExtTreeSet.mem_insert_self
-  gas_unit HU
+  gas_unit HU at 0
   imod Budget.unit_fork hsub (d' := Handoff.Budgeted.receiveDepth Flag.Budgeted.setDepth)
     (by depth_lt) $$ HU with ⟨HF, Hmv, HUj⟩
   iapply lwp_fork (o := 0) (G := ({kl, kc} : OblIds).insert gj) (R := ∅) {gj}
     iprop(Obl.assigned gj 1 ∗
-      Budget.unit {gj} u (Handoff.Budgeted.receiveDepth Flag.Budgeted.setDepth) ∗
+      Budget.unit {gj} 0 (Handoff.Budgeted.receiveDepth Flag.Budgeted.setDepth) ∗
       (γ.γd ↪VAR{.own (1 : Qp).half} gj))
     hl(v(&Handoff.receive) #b) hsub $$ [] [HT HK HG HF Hmv Agj HUj Gv]
   · iintro %j %Φ' !> ⟨HTj, HAj, HKj, HGj, Agj, HUj, Gv⟩ HΦ'
     iapply lwp_mupd
-    iapply Handoff.Budgeted.receive_spec u 0 j b gj γ u Flag.Budgeted.setDepth
-      Ordinals.Ordinal.le_rfl [] $$ [HTj HKj HGj HUj Agj Gv]
+    iapply Handoff.Budgeted.receive_spec 0 0 j b gj γ ℓh Flag.Budgeted.setDepth h₀ []
+      $$ [HTj HKj HGj HUj Agj Gv]
     · iframe HTj HKj HGj HUj Agj Gv
       iexact Hh
     iintro %r ⟨-, -, HKj, -⟩
@@ -115,24 +112,22 @@ theorem main_spec (u v w : WaitLevel) (h₁ : u < v) (h₂ : v < w) (i : ThreadI
     grind
   ihave HG := Th.carriers_congr hdiff $$ HG
   ihave HK := Par.kids_congr hdiff $$ HK
-  ihave HGas := Budget.gas_subset _ _ (B := {kl, kc}) (fun z hz => by simp at hz ⊢; grind)
-    $$ HGas
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
   gas_step
   gas_step
   lwp_expr_simp
   lwp_bind hl(v(&Flag.init) #()) HT
-  imod Obl.new ⊤ (.thread i) {kl, kc} {kl, kc} v.oblLayer 1
+  imod Obl.new ⊤ (.thread i) {kl, kc} {kl, kc} ℓf 1
     $$ [] HK HG with ⟨%g0, %hg0, HK, HG, Kg0, Ag0, Fg0, #Wg0⟩
   · iapply Par.le_thread
-  imod Budget.gas_insert (WaitLevel.fundLayer_lt_oblLayer (Ordinals.Ordinal.le_of_lt h₁)) g0 _ _
-    $$ Fg0 HGas with HGas
+  imod Budget.gas_part (L' := 0) (Ordinals.Ordinal.lt_trans h₀ h₁) g0 $$ Fg0 HGas with
+    ⟨HGas, HG0⟩
   gas_unit HB : Flag.Budgeted.initDepth
-  iapply Flag.Budgeted.init_spec u 0 i (({kl, kc} : OblIds).insert g0) (.obl g0) ∅ ∅ v.oblLayer _
+  iapply Flag.Budgeted.init_spec 0 0 i (({kl, kc} : OblIds).insert g0) (.obl g0) ∅ ∅ ℓf _
     $$ [HT HG HB Kg0]
   · iframe HT HG HB Kg0
-    iapply Par.le_obl (ℓq := v.oblLayer) g0 (Ordinals.Ordinal.le_refl _) $$ Wg0
+    iapply Par.le_obl (ℓq := ℓf) g0 (Ordinals.Ordinal.le_refl _) $$ Wg0
   iintro %x %k ⟨HT, -, HG, -, Kg0, -, Hkk, Fk, Htk, #Hflag⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
@@ -140,9 +135,9 @@ theorem main_spec (u v w : WaitLevel) (h₁ : u < v) (h₂ : v < w) (i : ThreadI
   imod finallyI_discharge (E := ⊤) (.thread i) (({kl, kc} : OblIds).insert g0)
     (fun _ _ => CoPset.mem_full) (by simp) $$ Hc1 HK Hkc HFc [] with ⟨-, HK, #Dc⟩
   · isplitl
-    · iexists x, k, v.oblLayer
+    · iexists x, k, ℓf
       iexact Hflag
-    · iexists b, γ, u, Flag.Budgeted.setDepth
+    · iexists b, γ, ℓh, Flag.Budgeted.setDepth
       iexact Hh
   imod Th.carriers_erase_discharged ⊤ i _ kc $$ HG Dc with HG
   have hkc : ∀ z, z ∈ (({kl, kc} : OblIds).insert g0).erase kc ↔ z ∈ ({kl} : OblIds).insert g0 := by
@@ -151,16 +146,15 @@ theorem main_spec (u v w : WaitLevel) (h₁ : u < v) (h₂ : v < w) (i : ThreadI
     grind
   ihave HG := Th.carriers_congr hkc $$ HG
   ihave HK := Par.kids_congr hkc $$ HK
-  ihave HGas := Budget.gas_subset _ _ (B := ({kl} : OblIds).insert g0)
-    (fun z hz => by simp at hz ⊢; grind) $$ HGas
+  ihave HGas := Budget.gas_subset _ _ (B := {kl}) (fun z hz => by simp at hz ⊢; simp [hz]) $$ HGas
   gas_step
   gas_step
   lwp_expr_simp
   lwp_bind hl(v(&Handoff.send) #b v(&Flag.set) #x) HT
   have hg0' : g0 ∉ ({kl} : OblIds) := fun h => hg0 (by simp at h ⊢; simp [h])
   gas_unit HB : Handoff.Budgeted.sendDepth
-  iapply Handoff.Budgeted.send_spec u 0 i b Flag.set hl_val(#x) (({kl} : OblIds).insert g0)
-    (.obl g0) {k} {k} γ u Flag.Budgeted.setDepth v.oblLayer huv _
+  iapply Handoff.Budgeted.send_spec 0 0 i b Flag.set hl_val(#x) (({kl} : OblIds).insert g0)
+    (.obl g0) {k} {k} γ ℓh Flag.Budgeted.setDepth ℓf h₁ _
     $$ [HT HG HB Kg0 Fk Hb Htk Hkk]
   · iframe HT HG HB Hb
     isplitl [Kg0]
@@ -175,12 +169,15 @@ theorem main_spec (u v w : WaitLevel) (h₁ : u < v) (h₂ : v < w) (i : ThreadI
       iexact Fk
     isplitl
     · unfold isTask
-      iexists iprop(flagTk x k ∗ oblKids k ∅)
+      iexists 0, iprop(flagTk x k ∗ oblKids k ∅)
+      isplit
+      · ipureintro
+        exact h₀
       iframe Htk Hkk
       unfold taskAt
       iintro %lc' %i' %G' %p' %K'' %C' %Φ'' !>
         ⟨HT', HKi', HG', HB', HK', %hK', Htk', Hkk'⟩ HΦ''
-      iapply Flag.Budgeted.set_spec u lc' i' x G' p' K'' k v.oblLayer C'
+      iapply Flag.Budgeted.set_spec 0 lc' i' x G' p' K'' k ℓf C'
         $$ [HT' HG' HB' HK' Hkk' Htk']
       · iframe
         isplitl
@@ -209,7 +206,6 @@ theorem main_spec (u v w : WaitLevel) (h₁ : u < v) (h₂ : v < w) (i : ThreadI
     grind
   ihave HG := Th.carriers_congr hg0e $$ HG
   ihave HK := Par.kids_congr hg0e $$ HK
-  ihave HGas := Budget.gas_subset _ _ (B := {kl}) (fun z hz => by simp at hz ⊢; simp [hz]) $$ HGas
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
   unfold Handoff.vUnit
@@ -217,9 +213,8 @@ theorem main_spec (u v w : WaitLevel) (h₁ : u < v) (h₂ : v < w) (i : ThreadI
   gas_step
   lwp_expr_simp
   lwp_bind hl(v(&Flag.wait) #x) HT
-  ihave HW := Budget.unit_subset _ (B := {kl}) (fun z hz => by simp at hz ⊢; simp [hz]) $$ HW
-  iapply Flag.Budgeted.wait_spec w 0 i x {kl} k v.oblLayer (WaitLevel.oblLayer_lt_fundLayer h₂) _
-    $$ [HT HG HW]
+  gas_unit HW : Flag.Budgeted.waitDepth
+  iapply Flag.Budgeted.wait_spec L 0 i x {kl} k ℓf h₂ _ $$ [HT HG HW]
   · iframe HT HG HW
     iexact Hflag
   iintro ⟨HT, -, HG, -⟩
@@ -246,16 +241,16 @@ theorem main_spec (u v w : WaitLevel) (h₁ : u < v) (h₂ : v < w) (i : ThreadI
 /-- What the main thread `i` commits to: a flag and a handoff exist. -/
 abbrev flagAndHandoff : IProp GF :=
   iprop((∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) ∗
-    (∃ (b : Loc) (γ : HandoffName) (v : WaitLevel) (d : Depth), isHandoff b γ v d))
+    (∃ (b : Loc) (γ : HandoffName) (ℓ : Layer) (d : Depth), isHandoff b γ ℓ d))
 
-/-- The layer of the obligations of the main thread, which waits at the wait level `2`. -/
-abbrev mainLayer : Layer := WaitLevel.oblLayer 2
+/-- The layer of the obligations of the main thread, whose funds are of the layer `3`. -/
+abbrev mainLayer : Layer := 4
 
 /-- The commitments of the main thread `i` and its resources. -/
 def mainRes (i : ThreadId) : IProp GF :=
   iprop(∃ kl kc : OblId, finallyI returnN kl 1 (exits v1 @ i) ∗ finallyI flagN kc 1 flagAndHandoff ∗
     (thActive i ∗ thKids i {kl, kc} ∗ thCarriers i {kl, kc} ∗ oblKids kl ∅ ∗ oblKids kc ∅ ∗
-      ⌜kl ≠ kc⌝ ∗ Budget.seed {kl, kc} 2))
+      ⌜kl ≠ kc⌝ ∗ Budget.seed {kl, kc} mainLayer))
 
 /-- From the main thread's token, its running handle, and its empty node and bill: its
 commitments, and its `lWP` from them. -/
@@ -297,16 +292,14 @@ theorem main_pre (i : ThreadId) :
     isplitr
     · ipureintro
       exact hne
-    unfold Budget.seed
-    iapply (bigSepS_pair hne).mpr
+    iapply (Budget.seed_pair hne _).mpr
     iframe
   iintro HP
   unfold mainRes
   icases HP with ⟨%kl, %kc, HFl, HFc, HA, HK, HG, Hkl, Hkc, %hne, HF⟩
-  imod Budget.seed_unit (w := 2) Ordinals.Ordinal.le_rfl mainDepth $$ HF with HF
+  imod Budget.seed_unit (L := 3) (by layer_lt) mainDepth $$ HF with HF
   imodintro
-  iapply main_spec 0 1 2 Ordinals.Ordinal.zero_lt_one
-    (Ordinals.Ordinal.ofNat_lt_ofNat_iff.mpr (by decide)) i kl kc
+  iapply main_spec 1 2 3 (by layer_lt) (by layer_lt) (by layer_lt) i kl kc
     $$ [HT HA HK HG HF Hkl Hkc HFl HFc]
   · iframe
     ipureintro
