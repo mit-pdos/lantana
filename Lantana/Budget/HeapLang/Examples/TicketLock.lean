@@ -541,11 +541,11 @@ end Specs
 
 /-! ## Acquire
 
-The thread waits in a container at the lock's layer, below the funds, so the steps with the
-container in the bill are paid with `Obl.fuels`: the funds pay `passCost` for the bill, and the
-container is created with its own fuel. -/
+The thread waits in a container at the lock's layer, which is below its funds, and the container
+is in its bill.  The steps with the container are paid with `Obl.fuels`: the funds pay the steps
+of the caller's bill `G`, and each container is created with fuel of its own. -/
 
-/-- One pass of the loop of `acquire`. -/
+/-- The cost of one pass of the loop of `acquire`: four steps. -/
 abbrev passCost : Budget.Cost := .steps 4
 
 /-- The cost of `acquire`: the gas of the code before the container, the steps with the
