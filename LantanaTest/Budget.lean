@@ -136,7 +136,7 @@ example (i : ThreadId) (k₁ k₂ : OblId) (C : List ECtxItem) (Φ : Val → IPr
 end Gas
 
 /-! The unit pays every cost below it, and the ported end-to-end corollaries hold, from the
-standard axioms only. -/
+standard axioms only. A port that has no client is checked at its main specification. -/
 
 /--
 info: 'Lantana.Budget.Cost.measure_le_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -171,5 +171,61 @@ info: 'Lantana.HeapLang.Examples.CertDischarge.Budgeted.liveness_safety' depends
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms CertDischarge.Budgeted.liveness_safety
+
+/--
+info: 'Lantana.HeapLang.Examples.FlagStableClient.Budgeted.flagClient_liveness_safety' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms FlagStableClient.Budgeted.flagClient_liveness_safety
+
+/--
+info: 'Lantana.HeapLang.Examples.HandoffClient.Budgeted.liveness_safety' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms HandoffClient.Budgeted.liveness_safety
+
+/--
+info: 'Lantana.HeapLang.Examples.HandoffFlagStableClient.Budgeted.handoffClient_liveness_safety' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms HandoffFlagStableClient.Budgeted.handoffClient_liveness_safety
+
+/--
+info: 'Lantana.HeapLang.Examples.TicketLock2Client.Budgeted.ticketLockClient_liveness_safety' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms TicketLock2Client.Budgeted.ticketLockClient_liveness_safety
+
+/--
+info: 'Lantana.HeapLang.Examples.Nondet.Budgeted.nondet_spec' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Nondet.Budgeted.nondet_spec
+
+/--
+info: 'Lantana.HeapLang.Examples.ExtendedInt.Budgeted.lwp_lt' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ExtendedInt.Budgeted.lwp_lt
+
+/--
+info: 'Lantana.HeapLang.Examples.TicketLock.Budgeted.acquire_spec' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms TicketLock.Budgeted.acquire_spec
+
+/--
+info: 'Lantana.HeapLang.Examples.TicketLockMono.Budgeted.acquire_spec' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms TicketLockMono.Budgeted.acquire_spec
 
 end LantanaTest.Budget
