@@ -347,9 +347,12 @@ is the model.
 `Budget.gas_wait_ind` takes the funds of the whole bill at one layer above the awaited
 obligation. A thread may wait while it carries a new obligation `k` at the very next layer, so
 that no layer lies between the two for the gas of `k`. The thread then creates `k` with the
-measure of a unit and one unit of fuel more, `Obl.new … ℓ (d.unit + 1)`, reads the first as
-`Budget.unit {k} ℓ d` (`Budget.unit_singleton`), and moves its own unit down to `ℓ`
-(`Budget.unit_mono`). `Budget.unit_insert` joins the two for the wait.
+measure of a unit and two seeds, `untilI_alloc … ℓ (d.unit + 1 + 1)`. It reads the first as
+`Budget.unit {k} ℓ d` (`Budget.unit_singleton`) and moves its own unit down to `ℓ`
+(`Budget.unit_mono`); `Budget.unit_insert` joins the two for the wait. One seed is the gas of
+`k` for the steps before the wait (`Budget.gas_part`), and the other is the seed that the
+specification returns. This is the one place where a proof writes a measure, and the measure is
+that of a unit.
 
 `TicketLock2.Budgeted.acquire_spec` is the model. It runs its spin loop as a call of the depth
 `spinDepth` at the layer of its ticket, and keeps the unit of that call apart at its entry
