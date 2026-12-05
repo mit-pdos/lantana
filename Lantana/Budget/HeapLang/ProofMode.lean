@@ -306,9 +306,11 @@ elab_rules : tactic
     let (μ', hlt) ← sizeBelow "gas_unit" code h.bound
     let μ ← Term.exprToSyntax h.bound
     let HGas := mkIdent h.gas
+    let hd ← `(by first | depth_le | fail "gas_unit: the depth of the call is not known to be at \
+      or below the depth of the gas: the depth of the function has to list it")
     evalTactic (← `(tactic|
       imod Budget.gas_call (μ' := $μ') (μ := $μ) (d' := $d') $hlt Ordinals.Ordinal.le_rfl
-        (by depth_le) $$ $HGas:ident with ⟨$HGas:ident, $HB:ident⟩))
+        $hd $$ $HGas:ident with ⟨$HGas:ident, $HB:ident⟩))
 
 end GasStep
 

@@ -236,15 +236,20 @@ SAME_OK = [
     {'HeapLang.Examples.TaskQueueClient.safety_adequacy',
      'HeapLang.Examples.TaskQueueFlagStableClient.taskQueueClient_safety_adequacy'},
 ]
+# An example under the budget framework (docs/budget.md, §8) is in the namespace `Budgeted` of the
+# original and keeps its names: an end-to-end theorem there restates the original's.
+def unbudgeted(name):
+    return '.'.join(c for c in name.removeprefix('Lantana.').split('.') if c != 'Budgeted')
+
 same = {}
 for n, d in decls.items():
     if d['k'] == 'theorem' and d['h'] and not d['priv'] and d['m'].startswith('Lantana.'):
         same.setdefault(d['h'], []).append(n)
 for ns in same.values():
-    short = {x.removeprefix('Lantana.') for x in ns}
-    if len(ns) > 1 and not any(short <= ok for ok in SAME_OK):
+    short = {unbudgeted(x) for x in ns}
+    if len(short) > 1 and not any(short <= ok for ok in SAME_OK):
         for n in sorted(ns):
-            others = ', '.join(sorted(x for x in short if x != n.removeprefix('Lantana.')))
+            others = ', '.join(sorted(x for x in short if x != unbudgeted(n)))
             flag(n, decls[n], f'same statement as {others} (keep one name)')
 
 for b in bad:

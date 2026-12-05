@@ -184,7 +184,8 @@ Instance names follow the instance of Iris-Lean they correspond to:
   - types and constructors in the wrong case;
   - a declaration in a namespace that mirrors one of an enclosing namespace (`HeapLang.Obl`);
   - two public theorems of the library with the same statement (the hash ignores binder names
-    and implicitness).
+    and implicitness).  A theorem in the namespace `Budgeted` of an example may restate the
+    theorem of the same name outside it (`docs/budget.md`, §8).
 
 The check of the result sort is syntactic: an IProp-, `TrProp`- or Set-valued definition counts
 as term-valued.  Its exceptions, and the restatements kept on purpose, are listed in `lint.py`

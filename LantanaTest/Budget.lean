@@ -1,0 +1,96 @@
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import Lantana
+
+/-! Tests of the budget framework: what the gas tactics refuse, the size of code with a function
+that is a variable, and the axioms of the core and of the ported end-to-end corollaries. -/
+
+namespace LantanaTest.Budget
+
+open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language Lantana.HeapLang.Examples
+open scoped Lantana.Measure
+
+/-- `rec spin x := spin x`. -/
+def spin : Val := hl_val(rec spin x := spin x)
+
+/-- `λ f, f (); f ()`. -/
+def twice : Val := hl_val(λ f, f #(); f #())
+
+section Gas
+variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+
+/- The second step into `spin` leaves as much code as there was: the gas does not pay for it. -/
+/--
+error: gas_step: the code that is left has the size 2, which is not below 2: a spec has to pay for it
+-/
+#guard_msgs in
+example (w : WaitLevel) (i : ThreadId) (G : OblIds) (C : List ECtxItem) (Φ : Val → IProp GF)
+    (stop : False) :
+    threadExpr i C hl(v(&spin) #()) ⊢ thCarriers i G -∗ Budget.unit G w (Depth.above []) -∗
+      lWP hl(v(&spin) #()) @ i {{ Φ }} := by
+  iintro HT HG HB
+  imod Budget.enter $$ HB with HGas
+  unfold spin
+  gas_step
+  lwp_expr_simp
+  gas_step
+  exact stop.elim
+
+/- A function that is a variable counts nothing: the calls of `f` are paid by its spec. -/
+example (w : WaitLevel) (i : ThreadId) (G : OblIds) (C : List ECtxItem) (Φ : Val → IProp GF)
+    (f : Val) (d : Depth) (stop : False) :
+    threadExpr i C hl(v(&twice) v(&f)) ⊢ thCarriers i G -∗ Budget.unit G w (Depth.above [d]) -∗
+      lWP hl(v(&twice) v(&f)) @ i {{ Φ }} := by
+  iintro HT HG HB
+  imod Budget.enter $$ HB with HGas
+  unfold twice
+  gas_step
+  lwp_expr_simp
+  lwp_bind hl(v(&f) #()) HT
+  gas_unit HU : d
+  exact stop.elim
+
+/- A call of a function of a depth that the gas does not cover is refused. -/
+/--
+error: gas_unit: the depth of the call is not known to be at or below the depth of the gas: the depth of the function has to list it
+-/
+#guard_msgs (substring := true) in
+example (w : WaitLevel) (i : ThreadId) (G : OblIds) (C : List ECtxItem) (Φ : Val → IProp GF)
+    (f : Val) (d : Depth) (stop : False) :
+    threadExpr i C hl(v(&f) #()) ⊢ thCarriers i G -∗ Budget.unit G w (Depth.above []) -∗
+      lWP hl(v(&f) #()) @ i {{ Φ }} := by
+  iintro HT HG HB
+  imod Budget.enter $$ HB with HGas
+  gas_unit HU : d
+  exact stop.elim
+
+end Gas
+
+/-! The unit pays every cost below it, and the ported end-to-end corollaries hold, from the
+standard axioms only. -/
+
+/--
+info: 'Lantana.Budget.Cost.measure_le_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Lantana.Budget.Cost.measure_le_unit
+
+/--
+info: 'Lantana.HeapLang.Examples.FlagFork.Budgeted.main_liveness_safety' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms FlagFork.Budgeted.main_liveness_safety
+
+/--
+info: 'Lantana.HeapLang.Examples.FlagClient.Budgeted.liveness_safety' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms FlagClient.Budgeted.liveness_safety
+
+end LantanaTest.Budget

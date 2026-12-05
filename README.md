@@ -23,8 +23,8 @@ lake build --wfail    # the library, warnings (incl. the Iris-Lean linters) as e
 lake test             # LantanaTest: unit tests, closed-world instances, axiom checks
 scripts/audit.sh      # no sorry / admit / axiom / native_decide in Lantana/ and LantanaTest/
 scripts/check-imports.sh  # layering: Init < Prelude < Temporal < Algebra < BaseLogic
-                          #   < ProgramLogic < Trace, then the languages HeapLang and ToyMach;
-                          #   no module imports a later layer or the other language
+                          #   < ProgramLogic < Trace < Budget.Core, then the languages HeapLang
+                          #   and ToyMach; no module imports a later layer or the other language
 scripts/naming/lint.sh    # naming conventions (docs/naming.md), after lake build and lake test
 scripts/profile.py        # build-time profile per layer, module and declaration (docs/performance.md)
 ```
@@ -97,6 +97,8 @@ which forks a thread that sets a flag and waits for the flag.
 | `Lantana/BaseLogic` | relational update `|==>r`, ordinal later credits `£ₒ α`, which are also Iris-Lean's `£ n` (instances of its credit classes), the fancy update, satisfiability, invariants and cancelable invariants (`CInvariants.lean`), ghost maps in any universe (`GhostMapP.lean`), lock levels (`LockLevel.lean`); the obligation model (`Model/`: `osat`, `owit`, `oforest`, the model history, `modelInterp`, the model update `mupd` as a least fixpoint, `mprog`/`mphys`, the user predicates) |
 | `Lantana/ProgramLogic` | languages with thread pools, configurations and thread steps with the events they emit, runs (`EventCfg`, `Trace.events`), the crashed threads a language declares (`Crash`), Lantana's language as a thread system (`ThreadSystem`) and fair scheduling of Lantana's threads (`Configuration.lean`), the history and the state interpretation, which receives the events so far, the temporal registry, the sealed obligation-forest interface (`OblForest.lean`) and its derived rules, `lWP` (a least fixpoint) with its rules and lifting lemmas |
 | `Lantana/Trace` | the atoms of trace properties, which read the state and the events so far (`StateAtom.lean`), step-indexed trace predicates, trace specifications `TrSpec`, guarantees `⊨ₜ` and their inference, the temporal formulas `alwaysI`/`untilI`/`finallyI`, the crash registry for threads that crash together (`CrashRegistry/`), the adequacy theorems |
+| `Lantana/Budget/Core` | budgets, generic in the language: specifications that ask one unit `Budget.unit G w d` of a depth at a wait level in place of a measure; wait levels, depths, costs, funds and seeds, gas and clocks; see `docs/budget.md` |
+| `Lantana/Budget/HeapLang` | budgets for HeapLang: the size of code, the tactics `gas_step`, `gas_pures`, `gas_fuel` and `gas_unit`, and the case studies under budgets (`Examples/`, in the namespaces `Lantana.HeapLang.Examples.<File>.Budgeted`) |
 | `Lantana/HeapLang` | HeapLang with labels and `chooseNat` (forked from Iris-Lean's), its laws, temporal laws and tactics (`lwp_pure`, `lwp_step`, `lwp_pures`, `lwp_bind`) |
 | `Lantana/HeapLang/Examples` | HeapLang's case studies (below), a closed world `ExGF` for end-to-end theorems |
 | `Lantana/ToyMach` | a toy machine with a power thread, two harts and a device per era, whose threads crash together at a power cut and emit events: the language and its fairness assumptions, a state interpretation with a ledger of the threads' bills and their fuel, the base lemmas, the rules for single instructions, each era as a group of the crash registry with the power-on and the power cut on it, and its end-to-end theorem with three safety items and two liveness items (`toy_theorem`, `toy_corollary`); see `docs/toymach.md` |
@@ -165,6 +167,9 @@ All documents live in `docs/`:
   its fairness assumptions, its state interpretation with bills and fuel, its base lemmas and
   rules, each era as a group of the crash registry, the power-on and the cut, and how the
   liveness items follow on traces.
+- [`docs/budget.md`](docs/budget.md): budgets: specifications that name no measure, the rules
+  of the core, the size of HeapLang code and the gas tactics, and how to port an example;
+  [`docs/budget-questions.md`](docs/budget-questions.md) lists the open questions.
 - [`docs/performance.md`](docs/performance.md): where the build time goes, by layer, module and
   declaration, and how to measure it (`scripts/profile.py`).
 - [`docs/iris-lean-proposal.md`](docs/iris-lean-proposal.md): changes to Iris-Lean that would

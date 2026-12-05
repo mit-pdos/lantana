@@ -72,18 +72,28 @@ theorem unit_le_unit {d' d : Depth} (h : d' ≤ d) : d'.unit ≤ d.unit := fun �
 
 end Depth
 
+/-- `depth_mem` proves that a depth is in a list that is written out. -/
+syntax "depth_mem" : tactic
+
+macro_rules
+  | `(tactic| depth_mem) => `(tactic| first
+    | exact List.Mem.head _
+    | (apply List.Mem.tail; depth_mem))
+
 /-- `depth_lt` proves that a depth is below the inner depth or the depth of a function that
-calls it. -/
+calls it, or finds the comparison among the hypotheses. -/
 macro "depth_lt" : tactic =>
   `(tactic| first
-    | exact Depth.lt_inner (by simp)
+    | assumption
     | exact Depth.inner_lt_above _
-    | exact Depth.lt_above (by simp))
+    | (apply Depth.lt_inner; depth_mem)
+    | (apply Depth.lt_above; depth_mem))
 
 /-- `depth_le` proves that a depth is at or below itself or a depth that `depth_lt` finds
-above it. -/
+above it, or finds the comparison among the hypotheses. -/
 macro "depth_le" : tactic =>
   `(tactic| first
+    | assumption
     | exact Measure.le_refl _
     | exact Measure.le_of_lt (by depth_lt))
 
