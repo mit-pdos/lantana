@@ -54,14 +54,26 @@ theorem eraPromise_create {γr : CrashRegistry.Names} {tags : OblMap Promise} {g
         CrashRegistry.opened (eraSpec g) γr (insert tags k t) ∗ eraPromise γr g j k t d ∗
         billIs j {k} := by
   iintro Ho Hk Hb
-  imod ToyMach.eraPromise_create (E := E) t d.unit $$ Ho Hk Hb with ⟨%k, %hk, Ho, Hp, Hb⟩
+  icases CrashRegistry.promise_create_true (E := E) t (eraOver g) (guar_eraSpec_left g t _)
+    $$ Ho Hk with ⟨Kp, Hcr⟩
+  imod bill_obl_new_paid (E := E) ((eraSpec g).layer t) (.call d) $$ Hb Kp
+    with ⟨%k, -, Hb, Kp, Kk, Oa, #W, -, HU⟩
+  imod Hcr $$ %k Kp Kk Oa W [] with ⟨%hk, Ho, Hk, Hown, Hkk, #U⟩
+  · inext
+    iapply guar_eraOver_goal
   imodintro
   iexists k
+  rw [show (∅ : OblIds).insert k = {k} from rfl]
   iframe Ho Hb
   isplitr
   · ipureintro
     exact hk
-  · iapply (eraPromise_iff γr g j k t d).2 $$ Hp
+  unfold eraPromise
+  iframe Hk Hown Hkk W
+  isplitr [HU]
+  · iexists iprop(True), eraOver g
+    iexact U
+  · iapply (Budget.paid_call d).1 $$ HU
 
 /-- **The start of an era's registry**, in a model update: as `ToyMach.eraRegistry_start`, with a
 unit of the depths `d₁`, `d₂`, `d₃` in the promises of the primary, the secondary and the

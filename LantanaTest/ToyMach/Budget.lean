@@ -9,7 +9,9 @@ public import Lantana.Budget.ToyMach
 /-! Tests of ToyMach with units: a block of boundaries paid from the gas of a unit, the boundary
 that the gas refuses, the boundary at the empty bill, a promise made with a unit, the secondary's
 wait at a bill of one obligation, the device from the power-on with a unit of the depth
-`deviceDepth`; and the axioms. -/
+`deviceDepth`, the two harts from the power-on with units of the depths `primaryDepth` and
+`secondaryDepth`, a promise with a unit read in the era's registry; and the axioms, those of the
+toy's theorem from the proofs with units among them. -/
 
 namespace LantanaTest.ToyMach.Budget
 
@@ -129,10 +131,10 @@ end Rules
 
 /-! ## The device from the power-on -/
 
-/-- The namespace of the invariant of the events in the test of the device. -/
-def devEventsN : Namespace := nroot.@"toyDevBudgetTest"
+/-- The namespace of the invariant of the events in the tests of the power-on. -/
+def budgetEventsN : Namespace := nroot.@"toyBudgetTest"
 
-theorem devEventsN_subset : (↑devEventsN : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
+theorem budgetEventsN_subset : (↑budgetEventsN : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
 
 section Device
 
@@ -145,7 +147,7 @@ the events in an invariant and the global formula assumed, and the harts' and th
 weakest preconditions assumed: the invariant on what was sent is allocated after the step, and
 the device runs at its thread id from the counts zero with its promise in its bill. -/
 example (i : ThreadId) (d₁ d₂ : Depth) :
-    inv devEventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF} toyAlways -∗ powerVar g false -∗
+    inv budgetEventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF} toyAlways -∗ powerVar g false -∗
       (∀ γs γr k₁, Budgeted.eraPromise γr g (3 * g + 1) k₁ .flagStored d₁ -∗
         wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k₁} primaryProg) -∗
       (∀ γs γr k₂, Budgeted.eraPromise γr g (3 * g + 2) k₂ .secHalts d₂ -∗
@@ -153,7 +155,7 @@ example (i : ThreadId) (d₁ d₂ : Depth) :
       (∀ γr, powerVar g true -∗ CrashRegistry.members γr [3 * g + 1, 3 * g + 2, 3 * g + 3] -∗
         wpPower i) -∗
       wpPower i := by
-  have hN := devEventsN_subset
+  have hN := budgetEventsN_subset
   iintro #Hinv #Ht Hp Hw₁ Hw₂ Hw
   iapply Budgeted.wpPower_on_era i g d₁ d₂ deviceDepth $$ Hp
   iintro %es %_ He
@@ -196,6 +198,95 @@ example (i : ThreadId) (d₁ d₂ : Depth) :
   · iapply Hw $$ Hp Hm
 
 end Device
+
+/-! ## The harts from the power-on -/
+
+section Harts
+
+variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+
+variable {g : Nat}
+
+/- The power-on on the registry with a unit of the depths `primaryDepth` and `secondaryDepth` in
+the harts' promises, the events in an invariant, the era's invariant on what was sent and its
+formula on the reservation allocated by an assumed model update, and the device's and the power
+thread's weakest preconditions assumed: the invariant on the flag is allocated after the step,
+and the two harts run at their thread ids from the counts zero with their promises in their
+bills. -/
+example (i : ThreadId) (d₃ : Depth) :
+    inv budgetEventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF} powerVar g false -∗
+      (∀ γs, resvVar γs none -∗ queueVar γs [] -∗ outShare γs (1 : Qp).half.half [] -∗
+        |={∅}=>m ∃ γ, sendInv g γs γ ∗ sentVar γ [] ∗ resvAlways g γs) -∗
+      (∀ γs γr k₃, Budgeted.eraPromise γr g (3 * g + 3) k₃ (.devPops 0) d₃ -∗
+        wpDevAt γs g (3 * g + 3) (fun _ => 0) {k₃} .top) -∗
+      (∀ γr, powerVar g true -∗ CrashRegistry.members γr [3 * g + 1, 3 * g + 2, 3 * g + 3] -∗
+        wpPower i) -∗
+      wpPower i := by
+  have hN := budgetEventsN_subset
+  iintro #Hinv Hp Halloc Hd Hw
+  iapply Budgeted.wpPower_on_era i g primaryDepth secondaryDepth d₃ $$ Hp
+  iintro %es %_ He
+  iinv Hinv with HE Hclose₁
+  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iintro Hclose
+  inext
+  iintro -
+  icases HE with ⟨%es₀, He'⟩
+  imod eventsVar_update _ _ (es ++ [.powerOn]) $$ He He' with ⟨-, He, He'⟩
+  imodintro
+  iframe He
+  iintro %γs %γr %k₁ %k₂ %k₃ #Hera Hμ Ho Hp #R Hm Hp₁ Hp₂ Hp₃
+  rw [eraMirror_reset]
+  icases Hμ with ⟨Hl, Hv, Hq⟩
+  imod Halloc $$ Hv Hq Ho with ⟨%γ, #Hs, Hsent, #Hres⟩
+  imod Budgeted.storeInv_alloc g γs γr k₁ primaryDepth (E := ∅) $$ Hl Hp₁ with ⟨#HI, Hq, Hpp⟩
+  imod Hclose
+  imod Hclose₁ $$ [He'] with -
+  · inext
+    iexists _
+    iexact He'
+  imodintro
+  isplitl [Hsent Hq Hpp]
+  · iapply Budgeted.primary_spec $$ R HI Hs Hsent Hq Hpp
+  isplitl [Hp₂]
+  · iapply Budgeted.secondary_spec $$ R HI Hres Hp₂
+  isplitl [Hd Hp₃]
+  · iapply Hd $$ Hp₃
+  · iapply Hw $$ Hp Hm
+
+/- A thread that holds its promise with a unit opens the era's registry without a credit, reads
+the promise's layer from the registry, and closes the registry; or finds the era over.  The unit
+stays in the promise. -/
+example (γr : CrashRegistry.Names) (j : ThreadId) (k : OblId) (t : Promise) (d : Depth)
+    (E : CoPset) (hN : ↑(eraRegN.@g) ⊆ E) :
+    CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} Budgeted.eraPromise γr g j k t d -∗
+      |={E}=> Budgeted.eraPromise γr g j k t d ∗
+        (Wit.layer k ((eraSpec (GF := GF) g).layer t) ∨ eraOver g) := by
+  iintro #R Hp
+  imod CrashRegistry.registry_acc ((eraSpec g).regN_subset hN) $$ R with ⟨H, Hclose⟩
+  icases H with (⟨%tags, Ho, HL⟩ | #HD)
+  · unfold Budgeted.eraPromise
+    icases Hp with ⟨Hk, Hown, Hkk, HP, W, HU⟩
+    icases CrashRegistry.get?_of_own $$ Ho Hown with ⟨%ht, Ho, Hown⟩
+    icases CrashRegistry.layer_lookup ht $$ Ho with ⟨Ho, #W'⟩
+    imod Hclose $$ [Ho HL] with -
+    · ileft
+      iexists tags
+      iframe Ho HL
+    imodintro
+    iframe Hk Hown Hkk HP W HU
+    ileft
+    iexact W'
+  · imod Hclose $$ [] with -
+    · iright
+      iexact HD
+    imodintro
+    iframe Hp
+    iright
+    rw [show (eraSpec (GF := GF) g).dead = eraOver g from rfl]
+    iexact HD
+
+end Harts
 
 /-! ## Axioms -/
 
@@ -331,5 +422,54 @@ info: 'Lantana.ToyMach.Budgeted.dev_spec_era' depends on axioms:
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms Budgeted.dev_spec_era
+
+/--
+info: 'Lantana.ToyMach.Budgeted.storeInv_alloc' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Budgeted.storeInv_alloc
+
+/--
+info: 'Lantana.ToyMach.Budgeted.primary_spec' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Budgeted.primary_spec
+
+/--
+info: 'Lantana.ToyMach.Budgeted.power_spec' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Budgeted.power_spec
+
+/--
+info: 'Lantana.ToyMach.Budgeted.toy_start' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Budgeted.toy_start
+
+/--
+info: 'Lantana.ToyMach.Budgeted.toy_theorem' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Budgeted.toy_theorem
+
+/--
+info: 'Lantana.ToyMach.Budgeted.toy_theorem_of_strongFair' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Budgeted.toy_theorem_of_strongFair
+
+/--
+info: 'Lantana.ToyMach.Budgeted.toy_corollary' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Budgeted.toy_corollary
 
 end LantanaTest.ToyMach.Budget
