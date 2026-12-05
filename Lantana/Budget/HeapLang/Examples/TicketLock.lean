@@ -511,7 +511,6 @@ theorem delete_spec (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : Va
   imodintro
   ihave PtrCurr := (pointsTo_quarters curr _).mpr $$ [PtrCurr PtrCurr34]
   · iframe
-  ihave HGas := Budget.gas_erase κu _ _ $$ HGas
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
   lwp_expr_simp
   gas_step
