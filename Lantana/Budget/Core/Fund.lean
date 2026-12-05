@@ -83,6 +83,10 @@ theorem fund_union (A B : OblIds) (μ : Measure) :
     fund (GF := GF) A L μ ⊢ fund B L μ -∗ fund (A ∪ B) L μ :=
   wand_intro bigSepS_union_2
 
+/-- The empty bill needs no funds. -/
+theorem fund_empty (L : Layer) (μ : Measure) : ⊢ fund (GF := GF) ∅ L μ :=
+  BigSepS.bigSepS_empty.mpr
+
 theorem fund_singleton (k : OblId) (μ : Measure) :
     fund (GF := GF) {k} L μ ⊣⊢ Obl.fuel k L μ :=
   BigSepS.bigSepS_singleton (Φ := fun g => Obl.fuel g L μ)
@@ -171,6 +175,9 @@ theorem unit_mono {L' : Layer} {d' d : Depth} (hL : L' ≤ L) (hd : d' ≤ d) :
     unit (GF := GF) G L d ⊢ |==> unit G L' d' :=
   (fund_mono (Depth.unit_le_unit hd)).trans
     ((BIUpdate.mono (fund_layer_mono hL _)).trans BIUpdate.trans)
+
+theorem unit_empty (L : Layer) (d : Depth) : ⊢ unit (GF := GF) ∅ L d :=
+  fund_empty L _
 
 /-- An obligation that holds the measure of a unit has the unit at its layer. -/
 theorem unit_singleton (k : OblId) (d : Depth) :
