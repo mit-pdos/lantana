@@ -180,8 +180,8 @@ written against the wait levels of the prototype, so they serve as ideas and not
 ### 16. Does a rule that no port uses stay when it completes a family?
 
 The core has the rules on the set of a bill and on its layer for each of `fund`, `unit`, `paid`,
-`seed` and `gas`. No port uses seven of them: `paid_union`, `paid_insert`, `paid_layer_mono`,
-`seed_union`, `gas_erase`, `gas_diff` and `gas_layer_mono`. The entry `enter_loop` and its rule
+`seed` and `gas`. No port uses eight of them: `paid_union`, `paid_insert`, `paid_layer_mono`,
+`seed_union`, `gas_union`, `gas_erase`, `gas_diff` and `gas_layer_mono`. The entry `enter_loop` and its rule
 `unit_clock` are unused as well: the two ports with a clock, `TicketLock` and `TicketLockMono`,
 start it with `Budget.paid_loop` from a cost that they declared.
 
