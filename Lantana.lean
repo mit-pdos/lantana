@@ -12,6 +12,7 @@ public import Lantana.BaseLogic
 public import Lantana.Budget.Core
 public import Lantana.Budget.HeapLang
 public import Lantana.Budget.HeapLang.Examples
+public import Lantana.Budget.ToyMach
 public import Lantana.HeapLang
 public import Lantana.HeapLang.Examples
 public import Lantana.ToyMach

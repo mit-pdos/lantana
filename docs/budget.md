@@ -153,6 +153,8 @@ The rules that a proof uses most are these.
 | `paid_steps_add m n` | `paid G L (.steps (m + n)) ⊣⊢ paid G L (.steps m) ∗ paid G L (.steps n)` |
 | `paid_steps_one` | `paid G L (.steps 1) ⊣⊢ seed G L` |
 | `unit_empty L d` | `⊢ unit ∅ L d` |
+| `paid_empty L κ` | `⊢ paid ∅ L κ` |
+| `paid_large` | `paid G L .large ⊢ Obl.fuels G ℵ` |
 | `fund_adopt (h : L < ℓ) k μ` | `Obl.fuel k ℓ 1 ⊢ \|==> fund {k} L μ` |
 | `paid_wait_ind k (h : ℓ < L) Q` | `paid G L (.wait κ) ⊢ Wit.layer k ℓ -∗ □ ((Wit.cred k 1 ==∗ Q) ==∗ paid G L κ -∗ Q) -∗ \|==> Q` |
 | `paid_fair_ind kw α Q` | `paid G L (.wait κ) ⊢ Fair.fuels kw α ∅ -∗ □ ((Fair.cred kw 1 ==∗ Q) ==∗ paid G L κ -∗ Q) -∗ \|==> Q` |
@@ -186,8 +188,9 @@ its body with one of the entry rules.
 | `enter_keep (h : d < Depth.above ds)` | `unit G L (Depth.above ds) ⊢ \|==> (unit G L d ∗ gas G L (Depth.inner ds) ℵ)` |
 
 The gas gives a unit and stays the gas of a smaller size: `gas_take (h : μ' < μ)`, with the forms
-`gas_step` (one step, as `Obl.fuels G 1`) and `gas_call` (a unit at a lower depth or layer). The
-tactics of §7 apply these and choose `μ'`.
+`gas_step` (one step, as `Obl.fuels G 1`), `gas_call` (a unit at a lower depth or layer) and
+`gas_pay h κ (hκ : κ.Below d)` (any cost whose calls are of depths below the gas, as
+`paid G L κ`). The tactics of §7 apply these and choose `μ'`.
 
 A wait gives a fresh gas on each pass: `gas_wait_ind k (h : ℓ < L) Q` turns
 `paid G L (.wait (.gas d))` into an induction whose step receives `gas G L d ℵ`. A wait for a

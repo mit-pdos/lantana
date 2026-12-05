@@ -17,6 +17,7 @@ public import LantanaTest.ToyMach.Device
 public import LantanaTest.ToyMach.Out
 public import LantanaTest.ToyMach.Runs
 public import LantanaTest.ToyMach.Liveness
+public import LantanaTest.ToyMach.Budget
 
 /-! The toy machine's language: concrete steps, the shape of the pool, the crashed threads at a
 cut, and the moves of the declared assumptions (`Lang`); the rules for single instructions, the

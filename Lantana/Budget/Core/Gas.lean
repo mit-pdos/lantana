@@ -47,14 +47,20 @@ theorem gas_take {d : Depth} {μ' μ : Measure} (h : μ' < μ) :
     gas (GF := GF) G L d μ ⊢ |==> (gas G L d μ' ∗ unit G L d) :=
   fund_mul d.unit h
 
-/-- The gas pays one step and stays the gas of any smaller size. -/
-theorem gas_step {d : Depth} {μ' μ : Measure} (h : μ' < μ) :
-    gas (GF := GF) G L d μ ⊢ |==> (gas G L d μ' ∗ Obl.fuels G ((1 : Nat) : Measure)) := by
+/-- The gas pays any cost whose calls are of depths below its own, and stays the gas of any
+smaller size. -/
+theorem gas_pay {d : Depth} {μ' μ : Measure} (h : μ' < μ) (κ : Cost) (hκ : κ.Below d) :
+    gas (GF := GF) G L d μ ⊢ |==> (gas G L d μ' ∗ paid G L κ) := by
   iintro H
   imod gas_take h $$ H with ⟨H, HU⟩
-  imod unit_fuels d $$ HU with HF
+  imod pay κ hκ $$ HU with HP
   imodintro
   iframe
+
+/-- The gas pays one step and stays the gas of any smaller size. -/
+theorem gas_step {d : Depth} {μ' μ : Measure} (h : μ' < μ) :
+    gas (GF := GF) G L d μ ⊢ |==> (gas G L d μ' ∗ Obl.fuels G ((1 : Nat) : Measure)) :=
+  (gas_pay h (.steps 1) trivial).trans (BIUpdate.mono (sep_mono_right (paid_steps 1)))
 
 /-- The gas pays one call of a depth and a layer at or below its own, and stays the gas of
 any smaller size. -/

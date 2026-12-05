@@ -199,6 +199,24 @@ info: 'Lantana.Budget.Cost.measure_le_unit' depends on axioms: [propext, Classic
 #print axioms Lantana.Budget.Cost.measure_le_unit
 
 /--
+info: 'Lantana.Budget.gas_pay' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Lantana.Budget.gas_pay
+
+/--
+info: 'Lantana.Budget.paid_large' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Lantana.Budget.paid_large
+
+/--
+info: 'Lantana.Budget.paid_empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Lantana.Budget.paid_empty
+
+/--
 info: 'Lantana.HeapLang.Examples.FlagFork.Budgeted.main_liveness_safety' depends on axioms:
   [propext, Classical.choice, Quot.sound]
 -/

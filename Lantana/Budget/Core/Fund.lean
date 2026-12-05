@@ -217,6 +217,14 @@ theorem paid_steps_add (m n : Nat) :
     BigSepS.bigSepS_sep.mpr.trans
       (BigSepS.bigSepS_mono fun {g} _ => (Obl.fuel_add_nat g L rfl).mpr)⟩
 
+/-- A paid `.large` is the measure `ℵ` of each obligation, for a step rule that asks it. -/
+theorem paid_large : paid (GF := GF) G L .large ⊢ Obl.fuels G ℵ :=
+  fund_fuels _
+
+/-- The empty bill has every cost paid. -/
+theorem paid_empty (L : Layer) (κ : Cost) : ⊢ paid (GF := GF) ∅ L κ :=
+  fund_empty L _
+
 theorem paid_call (d : Depth) : paid (GF := GF) G L (.call d) ⊣⊢ unit G L d := .rfl
 
 theorem paid_seq (a b : Cost) : paid (GF := GF) G L (.seq a b) ⊣⊢ paid G L a ∗ paid G L b :=
