@@ -328,10 +328,9 @@ theorem acquire_spin (v : WaitLevel) (i : ThreadId) (C : List ECtxItem) (G : Obl
     imod IH $$ Hcr with HP
     iapply HP $$ Ma HT HG HΦ
 
-/-- Acquiring, at the wait levels whose funds are above the tickets of the lock: the thread
-takes the ticket `my` and spins until it is served.  Its unlock obligation `κu`, a new child at
-the layer `ℓ + (my + 1)` registered at the ticket `my + 1`, pays for its part of the spinning at
-that layer, and comes back with one unit of fuel at the level `ℓ` of the lock. -/
+/-- Acquiring, at the wait levels whose funds are above the tickets of the lock: the unlock
+obligation `κu` of the new ticket pays for its part of the spinning at its own layer, and comes
+back with one unit of fuel at the level `ℓ` of the lock. -/
 theorem acquire_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : Val)
     (γ : TicketLockName) (dq : DFrac) (ℓ : Layer) (h : ℓ +ₕ ω ≤ w.fundLayer) (R : IProp GF)
     (C : List ECtxItem) :
