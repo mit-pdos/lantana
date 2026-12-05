@@ -125,6 +125,9 @@ The proof mode does not unfold `unit`, `paid` or `gas` to `fund`. A conversion i
 `paid_call`, `paid_seq`, `paid_gas`, `seed_singleton`, `seed_pair`, `fund_singleton`,
 `unit_singleton`, `paid_singleton`.
 
+A new obligation is created with `Obl.new … ℓ 1` when a seed is all it carries, and with
+`Budget.new_paid … ℓ κ` when the code that creates it also pays a cost at its layer (§8).
+
 The rules that a proof uses most are these.
 
 | Rule | Statement |
@@ -309,10 +312,20 @@ the rest. `FlagFork.main_spec` shows all three.
 
 ### An obligation that is funded at its own layer
 
-`Budget.gas_part` needs a layer below the obligation. Where there may be none, the obligation is
-created with the measure of a cost, `Obl.new … ℓ κ.measure`, and `Budget.paid_singleton` reads
-its fuel as `Budget.paid {k} ℓ κ`. `Budget.paid_seq` and `Budget.paid_gas` then give its gas at
-`ℓ`. This is the one place where a proof writes a measure, and the measure is that of a cost.
+`Budget.gas_part` needs a layer below the obligation. Where there may be none, the code that
+creates the obligation pays for it at the obligation's own layer. `Budget.new_paid` stands for
+`Obl.new` and names a cost in place of a measure.
+
+```lean
+theorem new_paid (E : CoPset) (p : Parent) (K B : OblIds) (ℓ : Layer) (κ : Cost) :
+    Par.le p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗
+      |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
+        oblKids k ∅ ∗ Obl.assigned k 1 ∗ Obl.fuel k ℓ 1 ∗ paid {k} ℓ κ ∗ Wit.layer k ℓ
+```
+
+The new obligation carries the cost `κ`, paid at `ℓ`, for the code that creates it, and a seed
+for the one who gets it. `Budget.new_gas` is the form for the cost `.gas d`: it gives
+`gas {k} ℓ d ℵ`, the gas of the new obligation for the rest of the body.
 
 `TicketLock.Budgeted.acquire_spec` is the model: the container of the waiting thread is created
 at the lock's layer with the cost of two passes, one gas for the pass at hand and one paid pass
@@ -385,6 +398,13 @@ unit of fuel at the layer of an obligation, `Obl.fuel k ℓ 1`, or a unit `Budge
 the depth of the code that will run. It stores no measure parameter. Where a ghost-state type has
 a measure component that cannot be removed without changing the original file, the port stores
 the measure `1` there.
+
+An invariant that stores fuel for a number of moves stores a paid cost of that many steps,
+`Budget.paid B ℓ (.steps n)`: the move of an obligation to a new parent costs one unit of fuel,
+as a step does. `Budget.paid_steps_add` splits the count, `Budget.paid_steps_one` reads one step
+as the seed that `Obl.move_obl_set` takes, and `Budget.seed_paid` makes the count from a seed of
+a layer above. `Queue.Budgeted.queueInv` is the model: the obligations of the element at the
+position `n` hold `.steps (n + 1)`, one move for each element ahead and one out of the queue.
 
 ### What is not ported
 

@@ -698,10 +698,9 @@ theorem acquire_loop_inner (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds)
     ihave HK := Par.kids_congr hGgu $$ HK
     ihave HG := Th.carriers_congr hGgu $$ HG
     iclear HGu
-    imod Obl.new (E \ ↑invN) (.thread i) G G ℓ containerCost.measure $$ [] HK HG with
-      ⟨%gu', %hgu', HK, HG, Kgu', Agu', Fgu', #Wgu'⟩
+    imod Budget.new_paid (E \ ↑invN) (.thread i) G G ℓ containerCost $$ [] HK HG with
+      ⟨%gu', %hgu', HK, HG, Kgu', Agu', -, Fgu', #Wgu'⟩
     · iapply Par.le_thread
-    ihave Fgu' := (Budget.paid_singleton gu' containerCost).2 $$ Fgu'
     icases (Budget.paid_seq _ _).1 $$ Fgu' with ⟨HGu, HPu⟩
     ihave HGu := (Budget.paid_gas _).1 $$ HGu
     imod ghostMapP_update (some (gu', ℓ, 1) : TicketInfo) $$ GMAt GMEt with ⟨GMAt, GMEt⟩
@@ -918,10 +917,9 @@ theorem acquire_spec (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : V
   imodintro
   imod nextGe_register (E \ ↑invN) γ.γm next (n + 1) n (monoN_subset hE) $$ NG Lb with #NG1
   iclear NG Lb
-  imod Obl.new (E \ ↑invN) (.thread i) G G ℓ containerCost.measure $$ [] HK HG with
-    ⟨%gu, %hgu, HK, HG, Kgu, Agu, Fgu, #Wgu⟩
+  imod Budget.new_paid (E \ ↑invN) (.thread i) G G ℓ containerCost $$ [] HK HG with
+    ⟨%gu, %hgu, HK, HG, Kgu, Agu, -, Fgu, #Wgu⟩
   · iapply Par.le_thread
-  ihave Fgu := (Budget.paid_singleton gu containerCost).2 $$ Fgu
   icases (Budget.paid_seq _ _).1 $$ Fgu with ⟨HGu, HPu⟩
   ihave HGu := (Budget.paid_gas _).1 $$ HGu
   icases ownLayer_lb γ dq₂ ℓ $$ CF with ⟨CF, #CFl⟩

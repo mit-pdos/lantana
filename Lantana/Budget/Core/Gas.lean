@@ -196,4 +196,14 @@ theorem gas_fair_ind (kw : FairWitId) (α : Fuel) (Q : IProp GF) {d : Depth} :
       □ ((Fair.cred kw 1 ==∗ Q) ==∗ gas G L d ℵ -∗ Q) -∗ |==> Q :=
   paid_fair_ind kw α Q
 
+/-- A new obligation of the layer `ℓ`: it carries a seed and its own gas of the depth `d`, at its
+own layer. -/
+theorem new_gas {Expr State Event : Type} [TemporalGS Expr State Event GF]
+    [StateInterp Expr State Event GF] [TemporalInterp Expr State Event GF] (E : CoPset)
+    (p : Parent) (K B : OblIds) (ℓ : Layer) (d : Depth) :
+    Par.le (GF := GF) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗
+      |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
+        oblKids k ∅ ∗ Obl.assigned k 1 ∗ Obl.fuel k ℓ 1 ∗ gas {k} ℓ d ℵ ∗ Wit.layer k ℓ :=
+  new_paid E p K B ℓ (.gas d)
+
 end Lantana.Budget

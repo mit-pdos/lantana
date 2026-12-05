@@ -215,6 +215,16 @@ theorem unit_insert (k : OblId) (S : OblIds) (d : Depth) :
 theorem paid_steps (n : Nat) : paid (GF := GF) G L (.steps n) ⊢ Obl.fuels G (n : Measure) :=
   fund_fuels _
 
+/-- One paid step at a layer is the seed of the layer. -/
+theorem paid_steps_one : paid (GF := GF) G L (.steps 1) ⊣⊢ seed G L := .rfl
+
+theorem paid_steps_add (m n : Nat) :
+    paid (GF := GF) G L (.steps (m + n)) ⊣⊢ paid G L (.steps m) ∗ paid G L (.steps n) :=
+  ⟨(BigSepS.bigSepS_mono fun {g} _ => (Obl.fuel_add_nat g L rfl).mp).trans
+      BigSepS.bigSepS_sep.mp,
+    BigSepS.bigSepS_sep.mpr.trans
+      (BigSepS.bigSepS_mono fun {g} _ => (Obl.fuel_add_nat g L rfl).mpr)⟩
+
 theorem paid_call (d : Depth) : paid (GF := GF) G L (.call d) ⊣⊢ unit G L d := .rfl
 
 theorem paid_seq (a b : Cost) : paid (GF := GF) G L (.seq a b) ⊣⊢ paid G L a ∗ paid G L b :=
@@ -286,6 +296,11 @@ theorem seed_unit {ℓ : Layer} (h : L < ℓ) (d : Depth) :
     seed (GF := GF) G ℓ ⊢ |==> unit G L d :=
   seed_fund h _
 
+/-- The seed of a layer is any paid cost at a lower layer. -/
+theorem seed_paid {ℓ : Layer} (h : L < ℓ) (κ : Cost) :
+    seed (GF := GF) G ℓ ⊢ |==> paid G L κ :=
+  seed_fund h _
+
 theorem seed_singleton (k : OblId) (ℓ : Layer) :
     seed (GF := GF) {k} ℓ ⊣⊢ Obl.fuel k ℓ 1 :=
   BigSepS.bigSepS_singleton (Φ := fun g => Obl.fuel g ℓ 1)
@@ -303,5 +318,30 @@ theorem seed_pair {k₁ k₂ : OblId} (h : k₁ ≠ k₂) (ℓ : Layer) :
 theorem seed_union (A B : OblIds) (ℓ : Layer) :
     seed (GF := GF) A ℓ ⊢ seed B ℓ -∗ seed (A ∪ B) ℓ :=
   wand_intro bigSepS_union_2
+
+/-! ## New obligations -/
+
+section New
+variable {Expr State Event : Type} [TemporalGS Expr State Event GF]
+  [StateInterp Expr State Event GF] [TemporalInterp Expr State Event GF]
+
+/-- A new obligation of the layer `ℓ`: it carries a seed, for the one who gets it, and the cost
+`κ` paid at its own layer, for the one who creates it. -/
+theorem new_paid (E : CoPset) (p : Parent) (K B : OblIds) (ℓ : Layer) (κ : Cost) :
+    Par.le (GF := GF) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗
+      |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
+        oblKids k ∅ ∗ Obl.assigned k 1 ∗ Obl.fuel k ℓ 1 ∗ paid {k} ℓ κ ∗ Wit.layer k ℓ := by
+  iintro Hb Hp HB
+  imod Obl.new E p K B ℓ (κ.measure + 1) $$ Hb Hp HB with ⟨%k, %hk, Hp, HB, Kk, Ak, Fk, Wk⟩
+  icases (Obl.fuel_add k ℓ _ _).mp $$ Fk with ⟨Fκ, F1⟩
+  imodintro
+  iexists k
+  iframe Hp HB Kk Ak F1 Wk
+  isplitr
+  · ipureintro
+    exact hk
+  · iapply (paid_singleton k κ).2 $$ Fκ
+
+end New
 
 end Lantana.Budget
