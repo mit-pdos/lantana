@@ -8,9 +8,10 @@ public import Lantana.ToyMach.Wait
 
 /-! Tests for the rules at exact counts and the wait on a fairness witness: the counts after a
 load; a load with a witness of the oldest store, which is always granted; the primary's store,
-which retries at the same counts while blocked, by Löb induction; the device's loop head with a witness of its arm, which reaches the pop arm by the same
-induction; the secondary's program from the fork, at the counts zero, with the stores frozen at
-`[0, 1]`; and the axioms of the base lemmas at exact counts, the rules and the wait. -/
+which retries at the same counts while blocked, by Löb induction; the device's loop head with a
+witness of its arm, which reaches the pop arm by induction on the witness's budget; the
+secondary's program from the fork, at the counts zero, with the stores frozen at `[0, 1]`; and
+the axioms of the base lemmas at exact counts, the rules and the wait. -/
 
 namespace LantanaTest.ToyMach
 

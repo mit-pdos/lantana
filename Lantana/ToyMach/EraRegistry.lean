@@ -551,7 +551,7 @@ theorem wpPower_on_era (i : ThreadId) (g : Nat) (μ₁ μ₂ μ₃ : Measure) :
   iapply Th.nodes_unchanged _ (Shape.crashed_powerOn_eq hi hp hstep' hS.shape)
   rw [hlen, show List.range' (3 * σ.gen + 1) (powerFork σ.gen).length =
     [3 * σ.gen + 1, 3 * σ.gen + 2, 3 * σ.gen + 3] from rfl]
-  simp only [powerFork, wpOwns]
+  simp only [powerFork, WpOwns]
   icases BigSepL.bigSepL_cons.mp $$ Hcs with ⟨⟨Hc₁, Hb₁⟩, Hcs⟩
   icases BigSepL.bigSepL_cons.mp $$ Hcs with ⟨⟨Hc₂, Hb₂⟩, Hcs⟩
   icases BigSepL.bigSepL_cons.mp $$ Hcs with ⟨⟨Hc₃, Hb₃⟩, -⟩

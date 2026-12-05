@@ -51,17 +51,22 @@ The state interpretation (`instStateInterp`): the pure facts, the mirrors (`stat
 of the current era, with the bytes emitted since the last power event, only while the power is
 on, `curMirror`), the ledger (`ledger`) and the mirror of the halted harts.  The ledger: the
 records of the bills; for each position of the pool, half of the record of its bill `B` and its
-entry at `B` (`ledgerEntry`: the bill `thCarriers j B`, for a hart at the program `m` fuel of
-each obligation of `B` at the rank of `m`, `Obl.fuels B ⟪Prog.wellFounded_below, m⟫`, for the
-device at `d` at the rank of `d`, `Obl.fuels B ⟪DevProg.wellFounded_below, d⟫`, and for the
-power thread the empty bill and the other half of its record); and the counts of the assumptions
-of the threads not yet forked, from which a fork takes the counts of the new threads, which also
-get new records at the empty bill (`ledger_append`).  A step of a hart or of the device to a
-program below pays its bill from the entry, a large unit of each obligation pays any other step
-(`ledgerEntry_hart_step`, `ledgerEntry_dev_step`).  An obligation joins the bill of an entry with
-a large unit of it, which refills the entry at the rank of the thread's program
-(`ledgerEntry_insert`), and leaves it (`ledgerEntry_erase`).  The counts of a forked thread are
-held by its weakest precondition.
+entry at `B` (`ledgerEntry`); and the counts of the assumptions of the threads not yet forked,
+from which a fork takes the counts of the new threads, which also get new records at the empty
+bill (`ledger_append`).  The entry of a thread `j`: the bill `thCarriers j B`; for a hart at the
+program `m`, fuel of each obligation of `B` at the rank of `m` scaled by `hartUnit`,
+`Obl.fuels B (hartUnit * ⟪Prog.wellFounded_below, m⟫)`, and the fairness part (`hartFair`: the
+count of `progress j`, a reserve, and a witness of `progress j` or the fuel of the next package);
+for the device at `d`, fuel at the rank of `d`, `Obl.fuels B ⟪DevProg.wellFounded_below, d⟫`; and
+for the power thread the empty bill and the other half of its record.  A hart's step to a program
+below pays its bill from the entry (`hartRank_step`), a blocked store from the reserve, which the
+witness's credit refills (`hartPackage_refill`), and `hartLarge` of each obligation pays any other
+step; a step of the device to a program below pays its bill from the entry, and `ℵ` of each
+obligation pays any other step (`ledgerEntry_dev_step`).  An obligation joins the bill of an entry
+with `hartLarge` of it, which refills the entry at the rank of the thread's program and, for a
+hart, the fairness part (`ledgerEntry_insert`), and leaves it (`ledgerEntry_erase`).  The counts
+of a forked thread are held by its weakest precondition, but the count of a hart's `progress j`,
+which its entry holds (`ledgerEntry_fork`).
 
 -/
 
@@ -857,7 +862,7 @@ variable {GF : BundledGFunctors} [ModelGS Idx GF]
 
 /-- The assumptions whose counts a thread's weakest precondition holds: those the thread owns,
 but its own progress assumption `progress i`, whose count a hart's entry in the ledger holds. -/
-abbrev thOwns (i : ThreadId) : Idx → Prop := fun f => f.owner = i ∧ f ≠ .progress i
+abbrev ThOwns (i : ThreadId) : Idx → Prop := fun f => f.owner = i ∧ f ≠ .progress i
 
 /-- What a hart's step that lands below frees, of each obligation of the bill: one unit that pays
 the step, and the fuel of the next package (one unit per credit). -/
@@ -869,14 +874,14 @@ abbrev hartLarge : Measure := hartUnit * ℵ + hartUnit
 
 open Iris.Std in
 /-- The package `P` releases one unit of each obligation of `B` per credit, at some layer. -/
-def covers (P : OblMap (Layer × Measure)) (B : OblIds) : Prop :=
+def Covers (P : OblMap (Layer × Measure)) (B : OblIds) : Prop :=
   ∀ k ∈ B, ∃ ℓ, PartialMap.get? P k = some (ℓ, 1)
 
 /-- A fairness witness of `progress j` at the count `e`, with a package that releases one unit of
 each obligation of `B` per credit. -/
 def hartWit (j : ThreadId) (e : Nat) (B : OblIds) : IProp GF :=
   iprop(∃ (kw : FairWitId) (α : Fuel) (P : OblMap (Layer × Measure)),
-    Fair.wit kw (.progress j) e ∗ Fair.fuels kw α P ∗ ⌜covers P B⌝)
+    Fair.wit kw (.progress j) e ∗ Fair.fuels kw α P ∗ ⌜Covers P B⌝)
 
 /-- The fairness part of hart `j`'s entry at the bill `B`: the count `e` of `progress j`, a reserve
 of one unit of each obligation of `B`, and a witness of `progress j` at `e` with its package, or
@@ -889,6 +894,7 @@ def hartFair (j : ThreadId) (B : OblIds) : IProp GF :=
 def hartFresh (j : ThreadId) (B : OblIds) : IProp GF :=
   iprop(∃ e : Nat, Fair.count (.progress j) e ∗ Obl.fuels B 1 ∗ hartWit j e B)
 
+/-- The fairness part with a witness at the count is the fairness part. -/
 theorem hartFresh_fair (j : ThreadId) (B : OblIds) : hartFresh (GF := GF) j B ⊢ hartFair j B := by
   unfold hartFresh hartFair
   iintro ⟨%e, Hc, Hr, Hw⟩
@@ -899,8 +905,8 @@ theorem hartFresh_fair (j : ThreadId) (B : OblIds) : hartFresh (GF := GF) j B �
 
 open Iris.Std in
 /-- A package with `k` added covers a set whose members are `k` or members of `B`. -/
-theorem covers_insert {P : OblMap (Layer × Measure)} {B S : OblIds} (h : covers P B) (k : OblId)
-    (ℓ : Layer) (hS : ∀ k', k' ∈ S → k' = k ∨ k' ∈ B) : covers (P.insert k (ℓ, 1)) S := by
+theorem covers_insert {P : OblMap (Layer × Measure)} {B S : OblIds} (h : Covers P B) (k : OblId)
+    (ℓ : Layer) (hS : ∀ k', k' ∈ S → k' = k ∨ k' ∈ B) : Covers (P.insert k (ℓ, 1)) S := by
   intro k' hk'
   rw [OblMap.insert_eq, LawfulPartialMap.get?_insert]
   by_cases hkk : k = k'
@@ -916,14 +922,15 @@ theorem mem_oblIds_insert {B : OblIds} {k k' : OblId} (h : k' ∈ B.insert k) : 
   · exact Or.inl ((Std.LawfulEqCmp.compare_eq_iff_eq).1 h').symm
   · exact Or.inr h'
 
-theorem covers_subset {P : OblMap (Layer × Measure)} {B B' : OblIds} (h : covers P B)
-    (hB : ∀ k, k ∈ B' → k ∈ B) : covers P B' :=
+/-- A package that covers `B` covers each subset of `B`. -/
+theorem covers_subset {P : OblMap (Layer × Measure)} {B B' : OblIds} (h : Covers P B)
+    (hB : ∀ k, k ∈ B' → k ∈ B) : Covers P B' :=
   fun k hk => h k (hB k hk)
 
 /-- The fuel of the next package fills a witness's package. -/
 theorem hartPackage_fill (kw : FairWitId) (α : Fuel) (B : OblIds) :
     ∀ P : OblMap (Layer × Measure), Fair.fuels (GF := GF) kw α P ⊢ Obl.fuels B (1 * ▽) ==∗
-      ∃ P', Fair.fuels kw α P' ∗ ⌜covers P' B⌝ := by
+      ∃ P', Fair.fuels kw α P' ∗ ⌜Covers P' B⌝ := by
   induction B using Iris.Std.FiniteSet.set_ind with
   | hemp =>
     intro P
@@ -950,7 +957,7 @@ theorem hartPackage_fill (kw : FairWitId) (α : Fuel) (B : OblIds) :
 open Iris.Std in
 /-- A package that covers `B` releases a unit of each obligation of `B`. -/
 theorem hartPackage_release (B : OblIds) :
-    ∀ P : OblMap (Layer × Measure), covers P B →
+    ∀ P : OblMap (Layer × Measure), Covers P B →
       ([∗map] g ↦ lm ∈ P, Obl.fuel (GF := GF) g lm.1 lm.2) ⊢ Obl.fuels B 1 := by
   induction B using FiniteSet.set_ind with
   | hemp =>
@@ -961,7 +968,7 @@ theorem hartPackage_release (B : OblIds) :
     unfold Obl.fuels at ih ⊢
     intro P hP
     obtain ⟨ℓ, hl⟩ := hP k (LawfulSet.mem_insert.2 (Or.inl rfl))
-    have hP' : covers (PartialMap.delete P k) B := fun k' hk' => by
+    have hP' : Covers (PartialMap.delete P k) B := fun k' hk' => by
       obtain ⟨ℓ', h'⟩ := hP k' (LawfulSet.mem_insert.2 (Or.inr hk'))
       refine ⟨ℓ', ?_⟩
       have hne : k ≠ k' := fun h => hk (h ▸ hk')
@@ -979,7 +986,7 @@ theorem hartPackage_release (B : OblIds) :
 /-- **A blocked store's payment comes back**: a credit of the witness releases its package, which
 refills the reserve; the witness's bound goes down. -/
 theorem hartPackage_refill (kw : FairWitId) (α : Fuel) (P : OblMap (Layer × Measure))
-    (B : OblIds) (hP : covers P B) :
+    (B : OblIds) (hP : Covers P B) :
     Fair.fuels (GF := GF) kw α P ⊢ Fair.cred kw 1 ==∗ ∃ α₀ : Fuel, Fair.fuels kw α₀ P ∗
       Obl.fuels B 1 := by
   iintro HF Hc
@@ -1144,7 +1151,7 @@ theorem hartFair_empty (j : ThreadId) (e : Nat) :
 /-- A hart's step hands in the counts of every assumption it owns: those of its weakest
 precondition, and the count of `progress i` from its entry. -/
 theorem countsOn_merge_hart (i : ThreadId) (c : Idx → Nat) (e : Nat) :
-    Fair.count (GF := GF) (.progress i) e ∗ Fair.countsOn (thOwns i) c ⊢
+    Fair.count (GF := GF) (.progress i) e ∗ Fair.countsOn (ThOwns i) c ⊢
       Fair.countsOn (fun f : Idx => f.owner = i)
         (fun f => if f = .progress i then e else c f) :=
   Fair.countsOn_insert (S := fun f : Idx => f.owner = i) rfl (by simp)
@@ -1155,7 +1162,7 @@ theorem countsOn_split_hart (i : ThreadId) (c d : Idx → Nat) (e : Nat) :
     Fair.countsOn (GF := GF) (fun f : Idx => f.owner = i)
         (fun f => (if f = .progress i then e else c f) + d f) ⊢
       Fair.count (.progress i) (e + d (.progress i)) ∗
-        Fair.countsOn (thOwns i) (fun f => c f + d f) := by
+        Fair.countsOn (ThOwns i) (fun f => c f + d f) := by
   refine (Fair.countsOn_take (S := fun f : Idx => f.owner = i) (f := .progress i) rfl).1.trans
     (sep_mono (BiEntails.of_eq (by simp)).1 (Fair.countsOn_congr (fun _ => Iff.rfl) ?_).1)
   intro g hg
@@ -1327,10 +1334,10 @@ section Ledger
 variable {GF : BundledGFunctors} [ModelGS Idx GF] [ToyGS GF]
 
 /-- The assumptions whose counts the weakest precondition of thread `j`, running `e`, holds:
-`thOwns j` for a hart, whose entry holds the count of `progress j`, and all those `j` owns
+`ThOwns j` for a hart, whose entry holds the count of `progress j`, and all those `j` owns
 otherwise. -/
-def wpOwns (j : ThreadId) : Expr → Idx → Prop
-  | .hart _ _ _ => thOwns j
+def WpOwns (j : ThreadId) : Expr → Idx → Prop
+  | .hart _ _ _ => ThOwns j
   | _ => fun f => f.owner = j
 
 open Iris.Std in
@@ -1424,14 +1431,14 @@ theorem ledger_acc_power {tp : ThreadPool Expr} {i : ThreadId} (hi : tp[i]? = so
   iframe Hb₀ He Hb₁
 
 /-- A forked thread's entry at the empty bill, from its empty bill and its counts at zero: a
-hart's entry takes the count of `progress j`, and the thread keeps the counts of `wpOwns j e`. -/
+hart's entry takes the count of `progress j`, and the thread keeps the counts of `WpOwns j e`. -/
 theorem ledgerEntry_fork (j : ThreadId) (e : Expr) (he : e ≠ .power) :
     thCarriers j ∅ ∗ Fair.countsOn (fun f : Idx => f.owner = j) (fun _ => 0) ⊢@{IProp GF}
-      ledgerEntry j e ∅ ∗ Fair.countsOn (wpOwns j e) (fun _ => 0) := by
+      ledgerEntry j e ∅ ∗ Fair.countsOn (WpOwns j e) (fun _ => 0) := by
   cases e with
   | power => exact absurd rfl he
   | hart g h m =>
-    change _ ⊢ _ ∗ Fair.countsOn (thOwns j) (fun _ => 0)
+    change _ ⊢ _ ∗ Fair.countsOn (ThOwns j) (fun _ => 0)
     iintro ⟨HG, Hc⟩
     icases (Fair.countsOn_take (S := fun f : Idx => f.owner = j) (f := .progress j) rfl).1 $$ Hc
       with ⟨Hp, Hc⟩
@@ -1448,10 +1455,10 @@ open Iris.Std in
 /-- A forked thread's empty bill makes its entry, with a new record of its bill at the empty bill.
 Its counts, at zero, come out of the counts of the threads not yet forked: a hart's entry takes
 the count of its `progress`, and the thread, not the power thread, gets the counts of
-`wpOwns tp.length e` and the other half of the record. -/
+`WpOwns tp.length e` and the other half of the record. -/
 theorem ledger_snoc (tp : ThreadPool Expr) (e : Expr) (he : e ≠ .power) :
     ledger (GF := GF) tp ∗ thCarriers tp.length ∅ ⊢ |==>
-      (ledger (tp ++ [e]) ∗ Fair.countsOn (wpOwns tp.length e) (fun _ => 0) ∗
+      (ledger (tp ++ [e]) ∗ Fair.countsOn (WpOwns tp.length e) (fun _ => 0) ∗
         billIs tp.length ∅) := by
   unfold ledger
   iintro ⟨⟨⟨%M, Ha, %hM⟩, Hl, Hc⟩, HG⟩
@@ -1476,12 +1483,12 @@ theorem ledger_snoc (tp : ThreadPool Expr) (e : Expr) (he : e ≠ .power) :
 
 /-- The forked threads' empty bills make their entries, with new records of their bills at the
 empty bill.  Their counts, at zero, come out of the counts of the threads not yet forked; each
-forked thread, none of them the power thread, gets the counts of `wpOwns` (a hart's entry holds
+forked thread, none of them the power thread, gets the counts of `WpOwns` (a hart's entry holds
 the count of its `progress`) and the other half of its record. -/
 theorem ledger_append (tp efs : ThreadPool Expr) (he : ∀ e ∈ efs, e ≠ .power) :
     ledger (GF := GF) tp ∗ ([∗list] j ∈ List.range efs.length, thCarriers (tp.length + j) ∅) ⊢
       |==> (ledger (tp ++ efs) ∗ [∗list] j ↦ e ∈ efs,
-        Fair.countsOn (wpOwns (tp.length + j) e) (fun _ => 0) ∗ billIs (tp.length + j) ∅) := by
+        Fair.countsOn (WpOwns (tp.length + j) e) (fun _ => 0) ∗ billIs (tp.length + j) ∅) := by
   induction efs generalizing tp with
   | nil =>
     rw [List.append_nil, List.length_nil, List.range_zero]

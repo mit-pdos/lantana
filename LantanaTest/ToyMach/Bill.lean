@@ -10,13 +10,13 @@ public import Lantana.ToyMach.Wait
 that move on, paid by the ledger; the secondary that owes an obligation, whose first boundaries
 are paid from its reserve and whose later laps are paid from the witness's package, filled with
 `lapPackage_fair_fill`; a store at a bill of one obligation that names no fuel, since the ledger
-pays a blocked store as well; the device's loop head with a reserve and a witness of `arm i`; the two ledger
-operations, as model updates in front of a thread's weakest precondition: an obligation made
-under a hart from its children, then discharged, which takes it out of the bill, or paid for by
-the ledger at the hart's next instruction, or made with the children in an invariant that stays
-open, the same for the device, and an obligation made by the power thread under another thread's
-bill; and the axioms of the base lemmas, the ledger's operations, the rules that ask fuel and the
-wait. -/
+pays a blocked store as well; the device's loop head with a reserve and a witness of `arm i`; the
+two ledger operations, as model updates in front of a thread's weakest precondition: an
+obligation made under a hart from its children, then discharged, which takes it out of the bill,
+or paid for by the ledger at the hart's next instruction, or made with the children in an
+invariant that stays open, the same for the device, and an obligation made by the power thread
+under another thread's bill; and the axioms of the base lemmas, the fairness part of a hart's
+entry, the ledger's operations, the rules that ask fuel and the wait. -/
 
 namespace LantanaTest.ToyMach
 
@@ -358,7 +358,8 @@ info: 'Lantana.ToyMach.hartFair_refresh' depends on axioms: [propext, Classical.
 #print axioms hartFair_refresh
 
 /--
-info: 'Lantana.ToyMach.wpHartAt_store_acc' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.ToyMach.wpHartAt_store_acc' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms wpHartAt_store_acc

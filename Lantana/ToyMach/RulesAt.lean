@@ -11,25 +11,25 @@ public import Lantana.ToyMach.Rules
 The rules on `wpHartAt` and `wpDevAt`, for a proof that knows the counts of its thread and its
 bill `B`.
 
-* A fairness witness of an assumption the thread owns is allocated at its count
-  (`wpHartAt_wit_alloc`, `wpDevAt_wit_alloc`), an update may precede the weakest
-  precondition (`wpHartAt_fupd`, `wpDevAt_fupd`, `wpHartAt_mupd`, `wpDevAt_mupd`), and a
-  thread's proof may use the era's certificate (`wpHartAt_isEra`, `wpDevAt_isEra`).
+* A fairness witness of an assumption whose count the thread's weakest precondition holds is
+  allocated at its count (`wpHartAt_wit_alloc`, `wpDevAt_wit_alloc`), an update may precede
+  the weakest precondition (`wpHartAt_fupd`, `wpDevAt_fupd`, `wpHartAt_mupd`, `wpDevAt_mupd`),
+  and a thread's proof may use the era's certificate (`wpHartAt_isEra`, `wpDevAt_isEra`).
 * A step of a hart at an instruction that attempts nothing keeps the counts (`wpHartAt_lift`);
   it is paid by the ledger when every step of the instruction lands below it, and otherwise by a
   large unit of each obligation of the bill, `Obl.fuels B hartLarge`: `wpHartAt_send_acc`,
   `wpHartAt_reserve_acc`, `wpHartAt_release_acc` ask no fuel, `wpHartAt_jump` asks the large
   units.  A halted hart has the empty bill (`wpHartAt_halt`).
+* A store (`wpHartAt_store_acc`) asks no fuel and no witness and keeps the counts: the ledger pays
+  a store that moves on and a blocked store, which stays at the store, and the count of
+  `progress i`, the one assumption a store attempts, is the entry's.
 * A step that attempts an assumption, with a fairness witness of it allocated at its count: a
   load (`wpHartAt_load_wit_acc`, no fuel; one more grant of `visible i t` for each store `t` up
-  to the one read, `loadCounts`), a store (`wpHartAt_store_wit_acc`; one more grant of
-  `progress i` when it is not blocked, `addGrant`) and the device's loop head
-  (`wpDevAt_top_wit_acc`; one more grant of `arm i` when it takes the pop arm).  A refused
-  attempt gives the witness a credit, and the counts do not change.  The store and the loop head
-  take their payment, a large unit of each obligation, before the step: a blocked store or an
-  idle loop head spends it, and the credit can buy it back from the witness's package
-  (`Fair.fuels_decr`); a store that moves on and a loop head that takes its pop arm give it
-  back.
+  to the one read, `loadCounts`) and the device's loop head (`wpDevAt_top_wit_acc`; one more
+  grant of `arm i` when it takes the pop arm).  A refused attempt gives the witness a credit, and
+  the counts do not change.  The loop head takes its payment, a large unit of each obligation,
+  before the step: an idle loop head spends it, and the credit can buy it back from the witness's
+  package (`Fair.fuels_decr`); a loop head that takes its pop arm gives it back.
 * A load that observes obligation witnesses (`wpHartAt_load_obl_acc`, no fuel): each gets a
   credit or is discharged, and the counts are `loadCounts i t' c`.
 * The device's pop arm asks a large unit of each obligation (`wpDevAt_pop_acc`).  Its form with a
@@ -59,14 +59,14 @@ variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat
 
 /-- A fairness witness of an assumption `f` whose count the hart's weakest precondition holds,
 allocated at its count. -/
-theorem wpHartAt_wit_alloc {m : Prog} {f : Idx} (hf : thOwns i f) :
+theorem wpHartAt_wit_alloc {m : Prog} {f : Idx} (hf : ThOwns i f) :
     (∀ k, Fair.wit k f (c f) -∗ wpHartAt γs g h i c B m) ⊢@{IProp GF}
       wpHartAt γs g h i c B m := by
   iintro H
   iunfold wpHartAt
   iintro #Hera Hc Hb
   iapply mupd_lwp
-  imod Fair.wit_alloc_of_countsOn ⊤ (S := thOwns i) hf $$ Hc
+  imod Fair.wit_alloc_of_countsOn ⊤ (S := ThOwns i) hf $$ Hc
     with ⟨%k, Hc, #Hw⟩
   imodintro
   ihave Hwp := H $$ %k Hw
@@ -367,7 +367,7 @@ theorem wpHartAt_load_wit_acc {k : Nat → Prog} {t e : Nat} {l₀ : List Nat} {
     have hO := Fair.outcomes_singleton (GF := GF) mv kw (.visible i t) e
     rw [hmoves.visible_eq_drop t hn hlt] at hO
     ihave HO := hO $$ Hw HO
-    icases Fair.countsOn_outcome_drop (S := thOwns i) (f := .visible i t) ⟨rfl, nofun⟩
+    icases Fair.countsOn_outcome_drop (S := ThOwns i) (f := .visible i t) ⟨rfl, nofun⟩
       ((loadCounts_visible_of_lt hlt).trans he) kw $$ [Hc HO] with ⟨Hc, Hcr'⟩
     · iframe Hc HO
     inext
@@ -446,7 +446,7 @@ theorem wpHartAt_store_acc {v : Nat} {k : Prog} :
   have hps : primStep (Expr.hart g h (.store v k), σ) [] (Expr.hart g h m', { σ with m := μ' }, [])
     := (primStep_hart_iff_of_live hl).2 ⟨rfl, rfl, m', μ', hst, rfl, rfl⟩
   have hc (mv) (hmv : mv = Fairness.Assumptions.move (Idx := Idx) (tp, σ)
-      (tp.set i (Expr.hart g h m'), { σ with m := μ' })) (f : Idx) (hf : thOwns i f) :
+      (tp.set i (Expr.hart g h m'), { σ with m := μ' })) (f : Idx) (hf : ThOwns i f) :
       c f = c f + (mv f).grants := by
     have hm : StoreMoves i (σ.m.Blocked h) mv := by
       subst hmv

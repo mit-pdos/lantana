@@ -9,14 +9,16 @@ public import Lantana.ProgramLogic.OwnedActions
 
 /-! # ToyMach: the weakest preconditions and the base lemmas
 
-The weakest preconditions of a hart and of the device at a thread id, holding the counts of the
-assumptions that thread owns and half of the record of its bill, and given the era's certificate
+The weakest preconditions of a hart and of the device at a thread id, holding half of the record
+of its bill and the counts of the assumptions that thread owns, for a hart all but its own
+progress assumption, whose count its entry holds (`ThOwns`), and given the era's certificate
 (`wpHartAt`, `wpDevAt`); the forms at every thread id and every counts, at the empty bill
 (`wpHart`, `wpDev`); and the weakest precondition of the power thread (`wpPower`).  A step of a
 thread that forks nothing and keeps the statuses, over the toy's state interpretation
-(`lwp_step_gen`): the thread's entry comes out of the ledger at its bill, its counts are handed
-in and come back with the grants of the step added, the step is paid and proved against the
-mirrors, and the entry goes back.  The base lemmas of the harts and the device: a dead hart
+(`lwp_step_gen_mupd`, with a base model update in front of the step, and `lwp_step_gen`): the
+thread's entry comes out of the ledger at its bill, its counts are handed in and come back with
+the grants of the step added, the step is paid and proved against the mirrors, and the entry goes
+back.  The base lemmas of the harts and the device: a dead hart
 (`wpHartAt_of_eraOver`, `wpHart_of_eraOver`), a live hart (`wpHartAt_lift_gen` at exact counts
 and a bill, and its corollaries `wpHart_lift_gen` and `wpHart_lift`), a dead device
 (`wpDevAt_of_eraOver`, `wpDev_of_eraOver`), and a live device (`wpDevAt_lift_gen`,
@@ -25,13 +27,17 @@ and a bill, and its corollaries `wpHart_lift_gen` and `wpHart_lift`), a dead dev
 power thread owns no assumption that is enabled (`power_not_enabled`), and the pieces of the
 threads that a step forks (`forks_split`).
 
-Who pays a step of a live thread.  A hart's instruction that lands below (`Prog.Below m' m`) is
-paid by its entry, which holds fuel at the rank of the program; any other step of a hart, a jump,
-a blocked store or a halt, is paid by a large unit of each obligation of the bill, which the caller
-gives, `Obl.fuels B hartLarge`, and which also refills the entry at the next program.  The
-device pays the same way: its step to the pop arm, which is below the loop head
-(`DevProg.Below d' d`), is paid by its entry, and any other step by a large unit of each
-obligation of the bill, `Obl.fuels B ℵ`.  A dead thread pays nothing: its bill goes back empty.
+Who pays a step of a live thread.  In front of a hart's step the base lemma refreshes the
+fairness part of its entry (`hartFair_refresh`): a witness of `progress i` at its count, whose
+package refills the reserve at each credit.  A hart's instruction that lands below
+(`Prog.Below m' m`) is paid by its entry, which holds fuel at the rank of the program; a blocked
+store, which keeps the program, is paid by the entry's reserve, which the witness's credit
+refills, since the blocked store is an attempt of `progress i` that the machine refuses; any other
+step of a hart, a jump or a halt, is paid by `hartLarge` of each obligation of the bill, which the
+caller gives, and which also refills the entry at the next program.  The device pays the same
+way: its step to the pop arm, which is below the loop head (`DevProg.Below d' d`), is paid by its
+entry, and any other step by a large unit of each obligation of the bill, `Obl.fuels B ℵ`.  A
+dead thread pays nothing: its bill goes back empty.
 
 The ledger's operations are model updates, which have custody of the state interpretation, for
 whoever holds a thread's half of the record of its bill, at the caller's mask: an obligation made
@@ -58,11 +64,11 @@ variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event G
 /-! ## The weakest preconditions -/
 
 /-- Hart `h` of era `g` at thread `i`, holding the counts `c` of the assumptions `i` owns but its
-progress assumption `progress i`, whose count its entry in the ledger holds (`thOwns i`), and half
+progress assumption `progress i`, whose count its entry in the ledger holds (`ThOwns i`), and half
 of the record of its bill `B`. -/
 def wpHartAt (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadId) (c : Idx → Nat) (B : OblIds)
     (m : Prog) : IProp GF :=
-  iprop(isEra g γs -∗ Fair.countsOn (thOwns i) c -∗ billIs i B -∗
+  iprop(isEra g γs -∗ Fair.countsOn (ThOwns i) c -∗ billIs i B -∗
     lWP (Expr.hart g h m) @ i; ⊤ {{ fun v : Empty => nomatch v }})
 
 /-- The weakest precondition of hart `h` of era `g`, with the rest `m` of its program, at every
@@ -105,16 +111,16 @@ theorem wpDevAt_of_wpDev {γs : EraNames} {g : Nat} {d : DevProg} (i : ThreadId)
 of the record of its bill, runs with any postcondition. -/
 theorem wpHartAt_lwp {γs : EraNames} {g : Nat} {h : HartId} {m : Prog} {j : ThreadId}
     {c : Idx → Nat} {B : OblIds} (Φ : Val → IProp GF) :
-    isEra g γs ⊢@{IProp GF} Fair.countsOn (thOwns j) c -∗ billIs j B -∗
+    isEra g γs ⊢@{IProp GF} Fair.countsOn (ThOwns j) c -∗ billIs j B -∗
       wpHartAt γs g h j c B m -∗ lWP (Expr.hart g h m) @ j; ⊤ {{ Φ }} := by
   iintro #Hera Hc Hb Hw
   iunfold wpHartAt at Hw
   iapply lwp_mono (Φ := fun v : Empty => nomatch v) (fun v => nomatch v)
   iapply Hw $$ Hera Hc Hb
 
-/-- A hart's weakest precondition depends on its counts only at the assumptions of `thOwns i`. -/
+/-- A hart's weakest precondition depends on its counts only at the assumptions of `ThOwns i`. -/
 theorem wpHartAt_congr {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c c' : Idx → Nat}
-    {B : OblIds} {m : Prog} (hc : ∀ f, thOwns i f → c f = c' f) :
+    {B : OblIds} {m : Prog} (hc : ∀ f, ThOwns i f → c f = c' f) :
     wpHartAt γs g h i c B m ⊢@{IProp GF} wpHartAt γs g h i c' B m := by
   iintro Hw
   iunfold wpHartAt
@@ -148,7 +154,7 @@ of the next expression, given the half of the record at `B'`. -/
 theorem lwp_step_gen_mupd {i : ThreadId} {e : Expr} {B : OblIds} {Φ : Val → IProp GF}
     (hkeep : KeepsCrashed (Ectx := Unit) i e)
     (hfork : ∀ σ es' e₂ σ₂ efs, primStep (e, σ) es' (e₂, σ₂, efs) → efs = []) :
-    billIs i B ⊢@{IProp GF}
+    billIs i B ⊢
       (∀ (tp : ThreadPool Expr) (σ : State) (es : List Event) (n : Nat), ⌜tp[i]? = some e⌝ -∗
         ⌜StateOk σ es tp⌝ -∗ stateMirrors σ es -∗ ledgerEntry i e B ={⊤,∅}=∗ |=[n]=>m
         ∀ es' e₂ σ₂, ⌜primStep (e, σ) es' (e₂, σ₂, [])⌝ ={∅}=∗
@@ -282,7 +288,7 @@ theorem wpHartAt_of_eraOver (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) :
   obtain ⟨rfl, -, rfl, rfl⟩ := (primStep_hart_iff_of_not_live hl).1 hstep
   imodintro
   icases ledgerEntry_hart_count i g h m B $$ Hent with ⟨HB, %e, Hcnt⟩
-  iexists B, ∅, ∅, ∅, thOwns i, c
+  iexists B, ∅, ∅, ∅, ThOwns i, c
   iframe HB Hc
   isplitr
   · ipureintro
@@ -324,7 +330,7 @@ step of a store are the ledger's, and the caller pays any other with a large uni
 obligation of `B`.  It names obligation and fairness witnesses, and no fairness witness at a step
 that stays in place, where a blocked store's attempt of `progress i` gives its credit to the
 ledger's own witness.  It gets their credits, the outcomes of the step's move `mv` and the counts
-`c` with the grants of `mv` added, those of `thOwns i`; after a later and with `£ 1`, it gives
+`c` with the grants of `mv` added, those of `ThOwns i`; after a later and with `£ 1`, it gives
 back the mirrors at `μ'`, those counts and the weakest precondition of `m'` at them and at `B`.
 In front of the step the base lemma refreshes the fairness part of the hart's entry
 (`hartFair_refresh`); a hart whose era is over steps for free (`wpHartAt_of_eraOver`). -/
@@ -339,9 +345,9 @@ theorem wpHartAt_lift_gen (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadId)
         ∀ mv, ⌜mv = Fairness.Assumptions.move (Idx := Idx) (tp, σ)
             (tp.set i (Expr.hart g h m'), { σ with m := μ' })⌝ -∗
           Wit.creds R -∗ Fair.outcomes mv Rf -∗
-          Fair.countsOn (thOwns i) (fun f => c f + (mv f).grants) -∗
+          Fair.countsOn (ThOwns i) (fun f => c f + (mv f).grants) -∗
           ▷ (£ 1 ={∅,⊤}=∗ eraMirror γs μ' ∗
-            Fair.countsOn (thOwns i) (fun f => c f + (mv f).grants) ∗
+            Fair.countsOn (ThOwns i) (fun f => c f + (mv f).grants) ∗
             wpHartAt γs g h i (fun f => c f + (mv f).grants) B m'))
     ⊢@{IProp GF} wpHartAt γs g h i c B m := by
   iintro H
@@ -484,7 +490,7 @@ theorem wpHartAt_lift_gen (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadId)
     obtain ⟨rfl, -, rfl, rfl⟩ := (primStep_hart_iff_of_not_live hl).1 hstep
     imodintro
     icases hartFair_count i B $$ Hfair with ⟨%e, Hcnt⟩
-    iexists B, ∅, ∅, ∅, thOwns i, c
+    iexists B, ∅, ∅, ∅, ThOwns i, c
     iframe HB Hc
     isplitr
     · ipureintro
