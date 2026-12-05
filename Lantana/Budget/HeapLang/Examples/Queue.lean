@@ -342,7 +342,7 @@ theorem enqueue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (i : ThreadId) 
     ihave %h := ghost_var_agree _ _ _ _ _ $$ Q Q0
     subst h
     imod ghost_var_update_halves (vs ++ [(x, B)]) γ.γq vs vs $$ Q Q0 with ⟨Q, Q0⟩
-    imod Budget.seed_paid (L := ℓ.succ) (Ordinals.Ordinal.lt_succ ℓ.succ)
+    imod Budget.seed_paid (L := ℓ.succ) (by layer_lt)
       (.seq (.steps 1) (.steps ((vs.map Prod.snd).length + 1))) $$ HFB with HFB
     icases (Budget.paid_seq _ _).1 $$ HFB with ⟨HFB1, HFBq⟩
     ihave HFB1 := Budget.paid_steps_one.1 $$ HFB1
@@ -354,7 +354,7 @@ theorem enqueue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (i : ThreadId) 
       iexists ℓ.succ
       iframe Hb
       ipureintro
-      exact Ordinals.Ordinal.lt_succ ℓ
+      layer_lt
     imod Hclose $$ [Q0 Gd Kg Fq HFBq] with -
     · inext
       iexists vs ++ [(x, B)], g
@@ -668,7 +668,7 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
         iexists ℓ.succ
         isplitr
         · ipureintro
-          exact Ordinals.Ordinal.lt_succ ℓ
+          layer_lt
         · iexact Hb
       imod Hclose $$ [Q0 Gd Kg0 Fq] with -
       · inext
@@ -776,7 +776,7 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
           iexists ℓ.succ
           isplitr
           · ipureintro
-            exact Ordinals.Ordinal.lt_succ ℓ
+            layer_lt
           · iexact Hb
         imod ghost_var_update_halves ng γ.γd wg wg $$ Gw Gd with ⟨Gw, Gd⟩
         imod Hclose $$ [Q0 Gd Kng Fq] with -

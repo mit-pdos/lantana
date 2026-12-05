@@ -7,7 +7,8 @@ module
 public import Lantana
 
 /-! Tests of the budget framework: what the gas tactics refuse, the size of code with a function
-that is a variable, and the axioms of the core and of the ported end-to-end corollaries. -/
+that is a variable, the comparisons of layers, and the axioms of the core and of the ported
+end-to-end corollaries. -/
 
 namespace LantanaTest.Budget
 
@@ -134,6 +135,59 @@ example (i : ThreadId) (k₁ k₂ : OblId) (C : List ECtxItem) (Φ : Val → IPr
   exact stop.elim
 
 end Gas
+
+/-! The layer tactics compare layers written with numerals and `succ`, go down a successor and
+through hypotheses, and refuse a comparison that does not hold. -/
+
+section Layers
+
+/-- A layer that is a numeral. -/
+abbrev lowLayer : Layer := 2
+
+/-- A layer that is written with `succ`. -/
+abbrev highLayer : Layer := (3 : Layer).succ.succ.succ
+
+example : lowLayer < highLayer := by layer_lt
+example : lowLayer ≤ highLayer := by layer_le
+example : (3 : Layer).succ.succ < highLayer := by layer_lt
+example : highLayer < highLayer.succ := by layer_lt
+example : highLayer < 7 := by layer_lt
+example : (3 : Layer) ≤ 3 := by layer_le
+example : (5 : Layer) < Ordinals.Ordinal.omega := by layer_lt
+example (L : Layer) (h : highLayer < L) : lowLayer < L := by layer_lt
+example (L : Layer) (h : highLayer ≤ L) : lowLayer < L := by layer_lt
+example (L L' : Layer) (h : highLayer < L) (h' : L ≤ L') : lowLayer ≤ L' := by layer_le
+example (ℓ : Layer) : ℓ < ℓ.succ.succ := by layer_lt
+example (ℓ : Layer) : ℓ ≤ ℓ := by layer_le
+example (ℓ : Layer) : 0 ≤ ℓ := by layer_le
+example (ℓ L : Layer) (h : ℓ.succ < L) : ℓ < L := by layer_lt
+example (ℓ L : Layer) (h : ℓ < L) : ℓ.succ ≤ L := by layer_le
+example (ℓ L : Layer) (h : ℓ < L) : 0 < L := by layer_lt
+example (ℓ₁ ℓ₂ L : Layer) (h₁ : ℓ₁ < ℓ₂) (h₂ : ℓ₂ ≤ L) : ℓ₁ < L := by layer_lt
+
+/-- error: layer_lt: the layer 6 is not below the layer 2 -/
+#guard_msgs in
+example : highLayer < lowLayer := by layer_lt
+
+/--
+error: layer_lt: the layer
+  L
+is not known to be below the layer
+  ℓ
+-/
+#guard_msgs in
+example (ℓ L : Layer) (h : ℓ < L) : L < ℓ := by layer_lt
+
+/--
+error: layer_le: the layer
+  L
+is not known to be at or below the layer
+  ℓ
+-/
+#guard_msgs in
+example (ℓ L : Layer) (h : ℓ < L) : L ≤ ℓ := by layer_le
+
+end Layers
 
 /-! The unit pays every cost below it, and the ported end-to-end corollaries hold, from the
 standard axioms only. A port that has no client is checked at its main specification. -/

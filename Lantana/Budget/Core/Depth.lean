@@ -46,9 +46,6 @@ theorem le_sum {d : Depth} {ds : List Depth} (h : d ∈ ds) : d ≤ sum ds := by
 theorem lt_inner {d : Depth} {ds : List Depth} (h : d ∈ ds) : d < inner ds :=
   Measure.lt_of_le_of_lt (le_sum h) (Measure.lt_add_one _)
 
-theorem le_inner {d : Depth} {ds : List Depth} (h : d ∈ ds) : d ≤ inner ds :=
-  Measure.le_of_lt (lt_inner h)
-
 theorem inner_lt_above (ds : List Depth) : inner ds < above ds := Measure.lt_add_one _
 
 theorem lt_above {d : Depth} {ds : List Depth} (h : d ∈ ds) : d < above ds :=

@@ -186,7 +186,7 @@ theorem runTask_spec (L : Layer) (h : Queue.Budgeted.lockLayer < L) (lc : Fuel)
     subst hv
     unfold Handoff.Budgeted.isTask
     icases Htask with ⟨%Lt, %P, %hlt, HP, #Task⟩
-    have hLt : Lt ≤ ℓ := Ordinals.Ordinal.le_of_lt hlt
+    have hLt : Lt ≤ ℓ := by layer_le
     have hd : d ≤ d := by depth_le
     icases (Budget.paid_seq _ _).1 $$ Pg with ⟨HGg, Pg⟩
     ihave HGg := (Budget.paid_gas _).1 $$ HGg

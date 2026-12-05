@@ -101,11 +101,6 @@ theorem fund_layer_mono {L' : Layer} (h : L' ≤ L) (μ : Measure) :
     fund (GF := GF) G L μ ⊢ |==> fund G L' μ :=
   Obl.fuel_layer_mono_set G μ h
 
-/-- One unit of fuel pays any measure at a lower layer. -/
-theorem fund_lower {L' : Layer} (h : L' < L) (μ : Measure) :
-    fund (GF := GF) G L 1 ⊢ |==> fund G L' μ :=
-  Obl.fuel_extend_set G h μ
-
 /-- One unit of fuel above the funds pays any measure of the funds, for one obligation. -/
 theorem fund_adopt {ℓ : Layer} (h : L < ℓ) (k : OblId) (μ : Measure) :
     Obl.fuel (GF := GF) k ℓ 1 ⊢ |==> fund {k} L μ :=
@@ -198,20 +193,10 @@ theorem unit_erase (k : OblId) (d : Depth) : unit (GF := GF) G L d ⊢ unit (G.e
 theorem unit_diff (K : OblIds) (d : Depth) : unit (GF := GF) G L d ⊢ unit (G \ K) L d :=
   unit_subset d LawfulSet.diff_subset_left
 
-/-- One unit pays two units of lower depths. -/
-theorem unit_split {d₁ d₂ d : Depth} (h₁ : d₁ < d) (h₂ : d₂ < d) :
-    unit (GF := GF) G L d ⊢ |==> (unit G L d₁ ∗ unit G L d₂) :=
-  (pay (.seq (.call d₁) (.call d₂)) ⟨h₁, h₂⟩).trans (BIUpdate.mono (fund_add _ _).1)
-
 /-- The unit pays one step. -/
 theorem unit_fuels (d : Depth) :
     unit (GF := GF) G L d ⊢ |==> Obl.fuels G ((1 : Nat) : Measure) :=
   (pay (.steps 1) trivial).trans (BIUpdate.mono (fund_fuels _))
-
-/-- A unit pays a unit of any depth at a lower layer. -/
-theorem unit_lower {L' : Layer} (h : L' < L) (d d' : Depth) :
-    unit (GF := GF) G L d ⊢ |==> unit G L' d' :=
-  (pay (.steps 1) trivial).trans ((BIUpdate.mono (fund_lower h _)).trans BIUpdate.trans)
 
 theorem unit_insert (k : OblId) (S : OblIds) (d : Depth) :
     unit (GF := GF) {k} L d ⊢ unit S L d -∗ unit (S.insert k) L d :=
@@ -291,7 +276,7 @@ theorem unit_fork {K : OblIds} (h : K ⊆ G) {d' d : Depth} (hd : d' < d) :
   exact (pay (.seq (.steps 1) (.seq (.steps 1) (.call d'))) ⟨trivial, trivial, hd⟩).trans
     (BIUpdate.mono ((paid_seq _ _).1.trans (sep_mono (paid_steps 1) hK)))
 
-/-! ## New obligations -/
+/-! ## Seeds -/
 
 /-- The seed of a layer pays any measure at a lower layer. -/
 theorem seed_fund {ℓ : Layer} (h : L < ℓ) (μ : Measure) :
