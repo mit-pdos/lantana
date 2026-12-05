@@ -86,6 +86,20 @@ meta def localCode (C e : Expr) : MetaM Expr := do
   let (items, _) ← ctxItems C
   return items.foldl (fun acc Ki => mkApp2 (mkConst ``ECtxItem.fill) Ki acc) e
 
+/-- The code `code` with the unit value for its variables that are values or expressions: a
+function that the thread is given is called by its spec, so its body does not count. -/
+meta def closeCode (code : Expr) : MetaM Expr := do
+  let code ← instantiateMVars code
+  let unitVal := mkApp (mkConst ``Val.lit) (mkConst ``BaseLit.unit)
+  let mut code := code
+  for x in (collectFVars {} code).fvarIds do
+    let ty ← whnfR (← x.getType)
+    if ty.isConstOf ``Val then
+      code := code.replaceFVarId x unitVal
+    else if ty.isConstOf ``Exp then
+      code := code.replaceFVarId x (mkApp (mkConst ``Exp.val) unitVal)
+  return code
+
 /-- What a step takes from the context: the token, the bill and its gas, with the context `C` of
 the token and the size `μ` of the gas. -/
 structure GasHyps where
@@ -120,7 +134,7 @@ or a natural number.  The size is that of `code`, which is about to lose a node,
 `after`, one more than that of `code`, which is the code after the step. -/
 meta def sizeBelow (tac : String) (code bound : Expr) (after : Bool := false) :
     TacticM (Term × Term) := do
-  let size := mkApp (mkConst ``Exp.size) code
+  let size := mkApp (mkConst ``Exp.size) (← closeCode code)
   let bound := (← instantiateMVars bound).consumeMData
   let large := bound.isConstOf ``Lantana.Measure.large
   let boundNat? := if bound.isAppOfArity ``Nat.cast 3 then some bound.appArg! else none
