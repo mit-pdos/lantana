@@ -354,4 +354,4 @@ language; `scripts/check-imports.sh` checks this as the layer `Budget.Core`.
 | `HeapLang/ProofMode.lean` | `tac_gas_step`, `gas_step`, `gas_pures`, `gas_fuel`, `gas_unit` |
 | `HeapLang/Examples/` | the ported examples |
 
-Ported so far: `Flag`, `FlagClient`, `FlagFork`, `Nondet`, `Coin`.
+Ported so far: `Flag`, `FlagClient`, `FlagFork`, `Nondet`, `Coin`, `CertDischarge`.
