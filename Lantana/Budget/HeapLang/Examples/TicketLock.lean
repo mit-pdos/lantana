@@ -9,10 +9,11 @@ public import Lantana.Budget.HeapLang.ProofMode
 
 /-! # A ticket lock that can be deleted, with units
 
-The specifications of `Lantana.HeapLang.Examples.TicketLock` with `Budget.unit` in place of a
-measure.  The next owner's unlock obligation holds one unit of fuel (`nextOwner`), so the lock
-invariant and `isFairLock` are restated, and `acquire` returns one unit at the lock's layer.  The
-loop of `acquire` is a clock on the tickets ahead whose passes are waits for the holder.
+The specifications `init_spec`, `release_spec`, `delete_spec` and `acquire_spec` of
+`Lantana.HeapLang.Examples.TicketLock` with `Budget.unit` in place of a measure.  The next owner's
+unlock obligation holds one unit of fuel (`nextOwner`), so the lock invariant and `isFairLock` are
+restated, and `acquire` returns one unit at the lock's layer.  The loop of `acquire` is a clock on
+the tickets ahead whose passes are waits for the holder; the waiting container has its own gas.
 See `docs/budget.md`, §8. -/
 
 @[expose] public noncomputable section
@@ -115,10 +116,10 @@ section Specs
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
   [FairChoices Idx]
 
-theorem init_spec (w : WaitLevel) (lc : Fuel) (ℓ : Layer) (i : ThreadId) (G : OblIds)
+theorem init_spec (L : Layer) (lc : Fuel) (ℓ : Layer) (i : ThreadId) (G : OblIds)
     (E : CoPset) (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&init) #()) ∗ thCarriers i G ∗
-          Budget.unit G w initDepth }}}
+          Budget.unit G L initDepth }}}
         hl(v(&init) #()) @ i; E
       l{{{ (tl : Val) (γ : TicketLockName), RET tl; threadExpr i C hl(&tl) ∗ £ₒ lc ∗
         thCarriers i G ∗ (γ ↪LOCK_AL) ∗ (γ ↪LOCK_CF ℓ) ∗
@@ -207,11 +208,11 @@ theorem init_spec (w : WaitLevel) (lc : Fuel) (ℓ : Layer) (i : ThreadId) (G : 
     rfl
   iframe HI HK
 
-theorem release_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : Val)
+theorem release_spec (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : Val)
     (γ : TicketLockName) (dq : DFrac) (R : IProp GF) (κu : OblId) (E : CoPset)
     (hE : ↑ticketLockN ⊆ E) (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&release) v(&tl)) ∗ thKids i G ∗ thCarriers i G ∗
-          Budget.unit G w releaseDepth ∗ ⌜κu ∈ G⌝ ∗ oblKids κu ∅ ∗ lockToken γ κu ∗ R ∗
+          Budget.unit G L releaseDepth ∗ ⌜κu ∈ G⌝ ∗ oblKids κu ∅ ∗ lockToken γ κu ∗ R ∗
           (γ ↪LOCK_AL{dq}) ∗ isFairLock tl γ R }}}
         hl(v(&release) v(&tl)) @ i; E
       l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ £ₒ lc ∗ thKids i (G.erase κu) ∗
@@ -404,11 +405,11 @@ theorem release_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl
     iapply HΦ
     iframe
 
-theorem delete_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : Val)
+theorem delete_spec (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : Val)
     (γ : TicketLockName) (R : IProp GF) (κu : OblId) (E : CoPset) (hE : ↑ticketLockN ⊆ E)
     (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&delete) v(&tl)) ∗ thKids i G ∗ thCarriers i G ∗
-          Budget.unit G w deleteDepth ∗ ⌜κu ∈ G⌝ ∗ oblKids κu ∅ ∗ lockToken γ κu ∗ R ∗
+          Budget.unit G L deleteDepth ∗ ⌜κu ∈ G⌝ ∗ oblKids κu ∅ ∗ lockToken γ κu ∗ R ∗
           (γ ↪LOCK_AL) ∗ isFairLock tl γ R }}}
         hl(v(&delete) v(&tl)) @ i; E
       l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ £ₒ lc ∗ thKids i (G.erase κu) ∗
@@ -510,7 +511,6 @@ theorem delete_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl 
   imodintro
   ihave PtrCurr := (pointsTo_quarters curr _).mpr $$ [PtrCurr PtrCurr34]
   · iframe
-  ihave HGas := Budget.gas_erase κu _ _ $$ HGas
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
   lwp_expr_simp
   gas_step
@@ -541,38 +541,143 @@ end Specs
 
 /-! ## Acquire
 
-The thread waits in a container at the lock's layer, which is below its funds, and the container
-is in its bill.  The steps with the container are paid with `Obl.fuels`: the funds pay the steps
-of the caller's bill `G`, and each container is created with fuel of its own. -/
+The thread waits in a container `gu` at the lock's layer, which is in its bill.  The container is
+created with the fuel of `containerCost` at its own layer, so the gas of the caller's bill `G` and
+the gas of `gu` pay the bill `G.insert gu`. -/
 
-/-- The cost of one pass of the loop of `acquire`: four steps. -/
-abbrev passCost : Budget.Cost := .steps 4
+/-- The cost of one pass of the loop of `acquire`: the gas of its body. -/
+abbrev passCost : Budget.Cost := .gas (Depth.inner [])
 
-/-- The cost of `acquire`: the gas of the code before the container, the steps with the
-container, and a wait for each holder ahead. -/
-abbrev acquireCost : Budget.Cost :=
-  .seq (.gas (Depth.inner [])) (.seq (.steps 7) (.loop (.wait passCost)))
+/-- The fuel of a container: the gas of the rest of the pass in which it is created, and the gas
+of the next pass. -/
+abbrev containerCost : Budget.Cost := .seq passCost passCost
+
+/-- The cost of `acquire` for the caller's bill: the gas of the code before the loop, the gas of
+the first pass, and a wait for each holder ahead. -/
+abbrev acquireCost : Budget.Cost := .seq passCost (.seq passCost (.loop (.wait passCost)))
 
 section Acquire
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
   [FairChoices Idx]
 
+/-- The end of `acquire`, once the loop has returned: the unlock obligation `κu` moves up from the
+container `gu` to the thread, `gu` is discharged, and the lock token is taken from its
+invariant. -/
+theorem acquire_end (lc : Fuel) (i : ThreadId) (G : OblIds) (γ : TicketLockName) (dq₁ dq₂ : DFrac)
+    (ℓ : Layer) (R : IProp GF) (E : CoPset) (hE : ↑ticketLockN ⊆ E) (C : List ECtxItem)
+    (Φ : Val → IProp GF) (curr : Loc) (my : Int) (gu κu : OblId) (hgu : gu ∉ G) :
+    ⊢@{IProp GF} alwaysI (Expr := Exp) (State := State) tokenN (lockTokenInv γ.γo γ.γk curr R) -∗
+      (γ.γt ↪◯PMAP[my + 1]{.discard} (none : TicketInfo)) -∗
+      (γ.γo ↪◯MAP[my + 1]{.discard} some κu) -∗
+      acqPost Φ i C lc G γ dq₁ dq₂ ℓ 1 R -∗ (γ ↪LOCK_AL{dq₁}) -∗ (γ ↪LOCK_CF{dq₂} ℓ) -∗
+      thKids i (G.insert gu) -∗ thCarriers i (G.insert gu) -∗ £ₒ (lc +ₕ 1) -∗
+      oblKids gu {κu} -∗ Obl.assigned gu 1 -∗ oblKids κu ∅ -∗ Obl.fuel κu ℓ 1 -∗
+      curr ↦{.own q34} some (vz my) -∗ R -∗
+      finallyI eventuallyN κu (1 : Qp).half (released curr my R) -∗
+      threadExpr i C hl(#()) -∗ lWP hl(#()) @ i; E {{ Φ }} := by
+  iintro #ITK #GMEt #GMEo HΦ AL CF HK HG Hlc Kgu Agu Kk Of PtrCurr0 HR HE0 HT
+  icases tlc_split.mp $$ Hlc with ⟨Hlc, Hc1⟩
+  ihave Hc1 := tlc_one_nat.mpr $$ Hc1
+  imod Obl.move_up E (.thread i) (G.insert gu) (G.insert gu) gu {κu} κu (by simp) (by simp) $$
+    HK HG Kgu with ⟨%hκu, HK, HG, Kgu⟩
+  imod Obl.discharge_leaf E (.thread i) _ gu (by simp) $$ HK [Kgu] Agu with ⟨HK, #Dgu⟩
+  · iapply Par.kids_congr _ $$ Kgu
+    intro z
+    simp
+  imod Th.carriers_erase_discharged E i _ gu $$ HG Dgu with HG
+  have hGκu : ∀ z, z ∈ ((G.insert gu).insert κu).erase gu ↔ z ∈ G.insert κu := by
+    intro z
+    simp only [Std.ExtTreeSet.mem_erase, Std.ExtTreeSet.mem_insert] at hκu ⊢
+    grind
+  ihave HK := Par.kids_congr hGκu $$ HK
+  ihave HG := Th.carriers_congr hGκu $$ HG
+  iapply lwp_value_mupd'.mpr
+  ihave Hacc := alwaysI_acc (E := E) (N := tokenN) (P := lockTokenInv γ.γo γ.γk curr R)
+    (tokenN_subset hE) $$ ITK
+  ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
+  imod Hacc with ⟨H, Hclose⟩
+  iclear Hacc
+  iapply lc_mupd_add_later $$ Hc1
+  inext
+  iunfold lockTokenInv at H
+  icases H with ⟨%c', (GV | ⟨%κ', -, PtrCurr1, -⟩)⟩
+  rotate_left
+  · iexfalso
+    ihave ⟨%h, -⟩ := pointsTo_op_cmraValid $$ [PtrCurr0 PtrCurr1]
+    · iframe
+    exact absurd h (by simp [Valid.Valid, Op.op, DFrac.op, DFrac.valid]; grind)
+  imod ghost_var_update my $$ GV with GV
+  icases ghostVar_halves _ _ $$ GV with ⟨GV, GV0⟩
+  imod Hclose $$ [GV0 PtrCurr0 HE0] with -
+  · inext
+    iunfold lockTokenInv
+    iexists my
+    iright
+    iexists κu
+    iframe GV0 PtrCurr0 HE0 GMEo
+  imodintro
+  iapply HΦ $$ %κu
+  iframe HT Hlc HK HG Kk Of AL CF HR
+  isplitr
+  · ipureintro
+    simp only [Std.ExtTreeSet.mem_insert] at hκu
+    grind
+  rw [lockToken_unfold]
+  iexists my
+  iframe GV GMEt GMEo
+
+/-- The loop of `acquire` when its ticket is served and the thread has `curr`'s part: one pass,
+with a gas of the bill `G` and a gas of the container `gu`. -/
+theorem acquire_mine (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds) (γ : TicketLockName)
+    (dq₁ dq₂ : DFrac) (ℓ : Layer) (R : IProp GF) (E : CoPset) (hE : ↑ticketLockN ⊆ E)
+    (C : List ECtxItem) (Φ : Val → IProp GF) (curr : Loc) (my : Int) (gu κu : OblId)
+    (hgu : gu ∉ G) :
+    ⊢@{IProp GF} alwaysI (Expr := Exp) (State := State) tokenN (lockTokenInv γ.γo γ.γk curr R) -∗
+      (γ.γt ↪◯PMAP[my + 1]{.discard} (none : TicketInfo)) -∗
+      (γ.γo ↪◯MAP[my + 1]{.discard} some κu) -∗
+      acqPost Φ i C lc G γ dq₁ dq₂ ℓ 1 R -∗ (γ ↪LOCK_AL{dq₁}) -∗ (γ ↪LOCK_CF{dq₂} ℓ) -∗
+      thKids i (G.insert gu) -∗ thCarriers i (G.insert gu) -∗
+      Budget.gas G L (Depth.inner []) ℵ -∗ Budget.gas {gu} ℓ (Depth.inner []) ℵ -∗
+      oblKids gu {κu} -∗ Obl.assigned gu 1 -∗ oblKids κu ∅ -∗ Obl.fuel κu ℓ 1 -∗
+      curr ↦{.own q34} some (vz my) -∗ R -∗
+      finallyI eventuallyN κu (1 : Qp).half (released curr my R) -∗
+      threadExpr i C hl(v(&(loopV curr my)) #()) -∗
+      lWP hl(v(&(loopV curr my)) #()) @ i; E {{ Φ }} := by
+  iintro #ITK #GMEt #GMEo HΦ AL CF HK HG HGas HGu Kgu Agu Kk Of PtrCurr0 HR HE0 HT
+  gas_step
+  lwp_expr_simp
+  lwp_bind hl(!#curr) HT
+  gas_fuel HF1
+  iapply lwp_load (o := 0) (G := G.insert gu) (R := ∅) $$ [HT HG HF1 PtrCurr0]
+  · iframe HT PtrCurr0
+    iapply stepPre_nil $$ HG HF1
+  iintro ⟨HT, ⟨-, HG, -⟩, PtrCurr0⟩
+  ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
+  lwp_expr_simp
+  gas_step
+  rw [show (vz my == vz my) = true from beq_self_eq_true _]
+  gas_step with Hlc : lc +ₕ 1
+  iapply acquire_end lc i G γ dq₁ dq₂ ℓ R E hE C Φ curr my gu κu hgu $$ ITK GMEt GMEo HΦ AL CF HK
+    HG Hlc Kgu Agu Kk Of PtrCurr0 HR HE0 HT
+
 /-- The loop of `acquire` for the ticket `my + 1`, from any container `gu` at the lock's layer
-`ℓ`, with a clock at the number `ν` of tickets ahead. -/
-def acqLoop (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblIds) (γ : TicketLockName)
+`ℓ`, with a clock at the number `ν` of tickets ahead and a gas of the bill and of the
+container. -/
+def acqLoop (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds) (γ : TicketLockName)
     (dq₁ dq₂ : DFrac) (ℓ : Layer) (R : IProp GF) (E : CoPset) (C : List ECtxItem)
     (Φ : Val → IProp GF) (curr : Loc) (my : Int) (ν : Nat) : IProp GF :=
   iprop(∀ gu : OblId, ⌜gu ∉ G⌝ -∗ Wit.layer gu ℓ -∗ acqPost Φ i C lc G γ dq₁ dq₂ ℓ 1 R -∗
     (γ ↪LOCK_AL{dq₁}) -∗ (γ ↪LOCK_CF{dq₂} ℓ) -∗
-    Budget.clock G w (.wait passCost) Nat.lt_wfRel.wf ν -∗ Obl.assigned gu 1 -∗
+    Budget.clock G L (.wait passCost) Nat.lt_wfRel.wf ν -∗ Obl.assigned gu 1 -∗
     (γ.γt ↪◯PMAP[my + 1]{.own (1 : Qp).half} (some (gu, ℓ, 1) : TicketInfo)) -∗
-    thKids i (G.insert gu) -∗ thCarriers i (G.insert gu) -∗ Obl.fuels (G.insert gu) 4 -∗
+    thKids i (G.insert gu) -∗ thCarriers i (G.insert gu) -∗
+    Budget.gas G L (Depth.inner []) ℵ -∗ Budget.gas {gu} ℓ (Depth.inner []) ℵ -∗
     threadExpr i C hl(v(&(loopV curr my)) #()) -∗
     lWP hl(v(&(loopV curr my)) #()) @ i; E {{ Φ }})
 
 /-- The loop of `acquire`, `ν` tickets after the holder of ticket `prev + 1`, whose unlock
 obligation is `κ` at layer `ℓ₀`: the wait for `κ` runs the loop. -/
-def AcqLoopSpec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblIds) (γ : TicketLockName)
+def AcqLoopSpec (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds) (γ : TicketLockName)
     (dq₁ dq₂ : DFrac) (ℓ : Layer) (R : IProp GF) (E : CoPset) (C : List ECtxItem)
     (Φ : Val → IProp GF) (next curr : Loc) (my : Int) (ν : Nat) : Prop :=
   ∀ (prev : Int) (κ : OblId) (ℓ₀ : Layer), ν = (my - prev).toNat → prev < my → ℓ₀ ≤ ℓ →
@@ -580,25 +685,27 @@ def AcqLoopSpec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblIds) (γ : Ti
         (lockInv γ.γt γ.γo γ.γc γ.γa next curr R) -∗
       alwaysI (Expr := Exp) (State := State) tokenN (lockTokenInv γ.γo γ.γk curr R) -∗
       layerLb γ.γc ℓ -∗ layerLb γ.γc ℓ₀ -∗ Wit.layer κ ℓ₀ -∗
-      (γ.γo ↪◯MAP[prev + 1]{.discard} some κ) -∗ Budget.paid G w (.wait passCost) -∗
-      acqLoop w lc i G γ dq₁ dq₂ ℓ R E C Φ curr my ν
+      (γ.γo ↪◯MAP[prev + 1]{.discard} some κ) -∗ Budget.paid G L (.wait passCost) -∗
+      acqLoop L lc i G γ dq₁ dq₂ ℓ R E C Φ curr my ν
 
-/-- A pass of the loop of `acquire`, in the wait for the holder's unlock obligation `κ`. -/
-theorem acquire_loop_inner (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblIds)
+/-- A pass of the loop of `acquire`, in the wait for the holder's unlock obligation `κ`: the pass
+of the wait pays the gas of the bill in the next pass. -/
+theorem acquire_loop_inner (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds)
     (γ : TicketLockName) (dq₁ dq₂ : DFrac) (ℓ : Layer) (R : IProp GF) (E : CoPset)
     (hE : ↑ticketLockN ⊆ E) (C : List ECtxItem) (Φ : Val → IProp GF) (next curr : Loc) (my : Int)
     (ν : Nat) (prev : Int) (κ : OblId) (ℓ₀ : Layer) (hν : ν = (my - prev).toNat)
-    (hprev : prev < my) (IH : ∀ ν' < ν, AcqLoopSpec w lc i G γ dq₁ dq₂ ℓ R E C Φ next curr my ν') :
+    (hprev : prev < my) (IH : ∀ ν' < ν, AcqLoopSpec L lc i G γ dq₁ dq₂ ℓ R E C Φ next curr my ν') :
     ⊢@{IProp GF} alwaysI (Expr := Exp) (State := State) invN
         (lockInv γ.γt γ.γo γ.γc γ.γa next curr R) -∗
       alwaysI (Expr := Exp) (State := State) tokenN (lockTokenInv γ.γo γ.γk curr R) -∗
       layerLb γ.γc ℓ -∗ layerLb γ.γc ℓ₀ -∗ Wit.layer κ ℓ₀ -∗
       (γ.γo ↪◯MAP[prev + 1]{.discard} some κ) -∗
-      (Wit.cred κ 1 ==∗ acqLoop w lc i G γ dq₁ dq₂ ℓ R E C Φ curr my ν) -∗
-      Budget.paid G w passCost -∗ acqLoop w lc i G γ dq₁ dq₂ ℓ R E C Φ curr my ν := by
+      (Wit.cred κ 1 ==∗ acqLoop L lc i G γ dq₁ dq₂ ℓ R E C Φ curr my ν) -∗
+      Budget.paid G L passCost -∗ acqLoop L lc i G γ dq₁ dq₂ ℓ R E C Φ curr my ν := by
   unfold acqLoop
-  iintro #INV #ITK #CFl #CFl0 #Wl0 #GMEo0 IHw HP %gu %hgu #Wgu HΦ AL CF Clk Agu GMEt0 HK HG HF HT
-  lwp_step HT HG HF with Hc : 1
+  iintro #INV #ITK #CFl #CFl0 #Wl0 #GMEo0 IHw HP %gu %hgu #Wgu HΦ AL CF Clk Agu GMEt0 HK HG HGas
+    HGu HT
+  gas_step with Hc : 1
   lwp_expr_simp
   lwp_bind hl(!#curr) HT
   ihave Hacc := alwaysI_acc (E := E) (N := invN)
@@ -615,7 +722,7 @@ theorem acquire_loop_inner (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblId
   iunfold lockInvAlive at H
   icases H with ⟨%n, %c, %tickets, %obls, PtrNext, PtrCurr, GMAt, GMAo, %⟨Domt, Domo, hc0, hcn⟩,
     HMt, Hc⟩
-  icases Obl.fuels_add 1 2 _ $$ HF with ⟨HF1, HF⟩
+  gas_fuel HF1
   iapply lwp_load (o := 0) (G := G.insert gu) (R := {κ}) $$ [HT HG HF1 PtrCurr]
   · iframe HT PtrCurr
     iapply stepPre_wit _ _ κ ℓ₀ $$ HG HF1 Wl0
@@ -663,8 +770,11 @@ theorem acquire_loop_inner (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblId
       imodintro
       ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
       lwp_expr_simp
-      iapply acquire_end lc i G γ dq₁ dq₂ ℓ 1 R E hE C Φ curr my gu κu hgu $$ ITK GMEt GMEo1 HΦ
-        AL CF HK HG HF Gg Agu Kk Of PtrCurr0 HR HE HT
+      gas_step
+      rw [show (vz my == vz my) = true from beq_self_eq_true _]
+      gas_step with Hlc : lc +ₕ 1
+      iapply acquire_end lc i G γ dq₁ dq₂ ℓ R E hE C Φ curr my gu κu hgu $$ ITK GMEt GMEo1 HΦ AL
+        CF HK HG Hlc Gg Agu Kk Of PtrCurr0 HR HE HT
     · iexfalso
       ihave %h := ghostMapPElem_agree _ _ _ _ (none : TicketInfo) (some (gu, ℓ, 1)) $$ [GMEt0]
       · iframe GMEt1 GMEt0
@@ -693,15 +803,13 @@ theorem acquire_loop_inner (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblId
       grind
     ihave HK := Par.kids_congr hGgu $$ HK
     ihave HG := Th.carriers_congr hGgu $$ HG
-    ihave HF := Obl.fuels_erase gu _ _ $$ HF
-    ihave HF := Obl.fuels_subset (B := G) _ (fun z hz => (hGgu z).mpr hz) $$ HF
-    imod Obl.new (E \ ↑invN) (.thread i) G G ℓ (2 + 4) $$ [] HK HG with
+    iclear HGu
+    imod Obl.new (E \ ↑invN) (.thread i) G G ℓ containerCost.measure $$ [] HK HG with
       ⟨%gu', %hgu', HK, HG, Kgu', Agu', Fgu', #Wgu'⟩
     · iapply Par.le_thread
-    icases (Obl.fuel_add gu' ℓ 2 4).mp $$ Fgu' with ⟨F2, F4⟩
-    ihave HF := Obl.fuels_insert G gu' ℓ 2 $$ F2 HF
-    ihave Fs := Budget.paid_steps 4 $$ HP
-    ihave HF4 := Obl.fuels_insert G gu' ℓ 4 $$ F4 Fs
+    ihave Fgu' := (Budget.paid_singleton gu' containerCost).2 $$ Fgu'
+    icases (Budget.paid_seq _ _).1 $$ Fgu' with ⟨HGu, HPu⟩
+    ihave HGu := (Budget.paid_gas _).1 $$ HGu
     imod ghostMapP_update (some (gu', ℓ, 1) : TicketInfo) $$ GMAt GMEt with ⟨GMAt, GMEt⟩
     icases ghostMapPElem_halves $$ GMEt with ⟨GMEt, GMEt0⟩
     have hDomt' := dom_insert_same Domt hmy (some (gu', ℓ, 1) : TicketInfo)
@@ -729,12 +837,14 @@ theorem acquire_loop_inner (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblId
       imodintro
       ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
       lwp_expr_simp
-      lwp_step HT HG HF
+      gas_step
       rw [hne]
-      lwp_step HT HG HF
+      gas_step
       lwp_expr_simp
       imod IHw $$ Wc with HQ
-      iapply HQ $$ %gu' %hgu' Wgu' HΦ AL CF Clk Agu' GMEt0 HK HG HF4 HT
+      ihave HP := (Budget.paid_gas _).1 $$ HP
+      ihave HPu := (Budget.paid_gas _).1 $$ HPu
+      iapply HQ $$ %gu' %hgu' Wgu' HΦ AL CF Clk Agu' GMEt0 HK HG HP HPu HT
     · iunfold holderSt at Hc
       icases Hc with (⟨%h2, -⟩ | ⟨%hcn', %ℓ₁, %κ₁, #CFl1, #Wl1, #GMEo1', HE1, Hn1⟩)
       · iexfalso
@@ -790,58 +900,60 @@ theorem acquire_loop_inner (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblId
       imodintro
       ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
       lwp_expr_simp
-      lwp_step HT HG HF
+      gas_step
       rw [hne]
-      lwp_step HT HG HF
+      gas_step
       lwp_expr_simp
       have hν' : (my - c).toNat < ν := by omega
       imod Budget.clock_tick _ Nat.lt_wfRel.wf hν' $$ Clk with ⟨Clk, HW⟩
       icases ownLayer_lb_le γ dq₂ ℓ ℓ₁ $$ CF CFl1 with ⟨%hℓ₁, CF⟩
       ihave HQ := IH _ hν' c κ₁ ℓ₁ rfl (by omega) hℓ₁ $$ INV ITK CFl CFl1 Wl1 GMEo1' HW
       iunfold acqLoop at HQ
-      iapply HQ $$ %gu' %hgu' Wgu' HΦ AL CF Clk Agu' GMEt0 HK HG HF4 HT
+      ihave HP := (Budget.paid_gas _).1 $$ HP
+      ihave HPu := (Budget.paid_gas _).1 $$ HPu
+      iapply HQ $$ %gu' %hgu' Wgu' HΦ AL CF Clk Agu' GMEt0 HK HG HP HPu HT
 
 /-- The loop of `acquire`, by induction on the number of tickets ahead: for each holder, a wait
 for its unlock obligation. -/
-theorem acquire_loop (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblIds) (γ : TicketLockName)
-    (dq₁ dq₂ : DFrac) (ℓ : Layer) (h : ℓ < w.fundLayer) (R : IProp GF) (E : CoPset)
+theorem acquire_loop (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds) (γ : TicketLockName)
+    (dq₁ dq₂ : DFrac) (ℓ : Layer) (h : ℓ < L) (R : IProp GF) (E : CoPset)
     (hE : ↑ticketLockN ⊆ E) (C : List ECtxItem) (Φ : Val → IProp GF) (next curr : Loc) (my : Int)
-    (ν : Nat) : AcqLoopSpec w lc i G γ dq₁ dq₂ ℓ R E C Φ next curr my ν := by
+    (ν : Nat) : AcqLoopSpec L lc i G γ dq₁ dq₂ ℓ R E C Φ next curr my ν := by
   induction ν using Nat.strongRecOn with
   | _ ν IH =>
     intro prev κ ℓ₀ hν hprev hℓ₀
     iintro #INV #ITK #CFl #CFl0 #Wl0 #GMEo0 HW
     unfold acqLoop
-    iintro %gu %hgu #Wgu HΦ AL CF Clk Agu GMEt0 HK HG HF HT
+    iintro %gu %hgu #Wgu HΦ AL CF Clk Agu GMEt0 HK HG HGas HGu HT
     imod Budget.paid_wait_ind κ (Ordinals.Ordinal.lt_of_le_of_lt hℓ₀ h)
-      (acqLoop w lc i G γ dq₁ dq₂ ℓ R E C Φ curr my ν) $$ HW Wl0 [] with HQ
+      (acqLoop L lc i G γ dq₁ dq₂ ℓ R E C Φ curr my ν) $$ HW Wl0 [] with HQ
     · imodintro
       iintro IHw
       imodintro
       iintro HP
-      iapply acquire_loop_inner w lc i G γ dq₁ dq₂ ℓ R E hE C Φ next curr my ν prev κ ℓ₀ hν hprev
+      iapply acquire_loop_inner L lc i G γ dq₁ dq₂ ℓ R E hE C Φ next curr my ν prev κ ℓ₀ hν hprev
         IH $$ INV ITK CFl CFl0 Wl0 GMEo0 IHw HP
     iunfold acqLoop at HQ
-    iapply HQ $$ %gu %hgu Wgu HΦ AL CF Clk Agu GMEt0 HK HG HF HT
+    iapply HQ $$ %gu %hgu Wgu HΦ AL CF Clk Agu GMEt0 HK HG HGas HGu HT
 
-/-- `acquire` is fair at the wait levels whose funds are above the lock's layer; it returns the
-unlock obligation with one unit of fuel at that layer. -/
-theorem acquire_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : Val)
-    (γ : TicketLockName) (dq₁ dq₂ : DFrac) (ℓ : Layer) (h : ℓ < w.fundLayer) (R : IProp GF)
+/-- `acquire` is fair for funds above the lock's layer; it returns the unlock obligation with one
+unit of fuel at that layer. -/
+theorem acquire_spec (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : Val)
+    (γ : TicketLockName) (dq₁ dq₂ : DFrac) (ℓ : Layer) (h : ℓ < L) (R : IProp GF)
     (E : CoPset) (hE : ↑ticketLockN ⊆ E) (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&acquire) v(&tl)) ∗ thKids i G ∗ thCarriers i G ∗
-          Budget.unit G w acquireDepth ∗ (γ ↪LOCK_AL{dq₁}) ∗ (γ ↪LOCK_CF{dq₂} ℓ) ∗
+          Budget.unit G L acquireDepth ∗ (γ ↪LOCK_AL{dq₁}) ∗ (γ ↪LOCK_CF{dq₂} ℓ) ∗
           isFairLock tl γ R }}}
         hl(v(&acquire) v(&tl)) @ i; E
       l{{{ (κu : OblId), RET hl_val(#()); threadExpr i C hl(#()) ∗ £ₒ lc ∗ ⌜κu ∉ G⌝ ∗
         thKids i (G.insert κu) ∗ thCarriers i (G.insert κu) ∗ oblKids κu ∅ ∗ Obl.fuel κu ℓ 1 ∗
         (γ ↪LOCK_AL{dq₁}) ∗ (γ ↪LOCK_CF{dq₂} ℓ) ∗ lockToken γ κu ∗ R }}} := by
   iintro %Φ !> ⟨HT, HK, HG, HB, AL, CF, #IFL⟩ HΦ
-  imod Budget.pay acquireCost ⟨Depth.inner_lt_above [], trivial, trivial⟩ $$ HB with HP
+  imod Budget.pay acquireCost
+    ⟨Depth.inner_lt_above [], Depth.inner_lt_above [], Depth.inner_lt_above []⟩ $$ HB with HP
   icases (Budget.paid_seq _ _).1 $$ HP with ⟨HGas, HP⟩
-  icases (Budget.paid_seq _ _).1 $$ HP with ⟨HF, HL⟩
+  icases (Budget.paid_seq _ _).1 $$ HP with ⟨HP, HL⟩
   ihave HGas := (Budget.paid_gas _).1 $$ HGas
-  ihave HF := Budget.paid_steps 7 $$ HF
   unfold isFairLock
   icases IFL with ⟨%next, %curr, %htl, #INV, #ITK⟩
   subst htl
@@ -880,11 +992,12 @@ theorem acquire_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl
   · iframe HT PtrNext
     iapply stepPre_nil $$ HG HF1
   iintro ⟨HT, ⟨-, HG, -⟩, PtrNext⟩
-  iclear HGas
-  imod Obl.new (E \ ↑invN) (.thread i) G G ℓ 7 $$ [] HK HG with
+  imod Obl.new (E \ ↑invN) (.thread i) G G ℓ containerCost.measure $$ [] HK HG with
     ⟨%gu, %hgu, HK, HG, Kgu, Agu, Fgu, #Wgu⟩
   · iapply Par.le_thread
-  ihave HF := Obl.fuels_insert G gu ℓ 7 $$ Fgu HF
+  ihave Fgu := (Budget.paid_singleton gu containerCost).2 $$ Fgu
+  icases (Budget.paid_seq _ _).1 $$ Fgu with ⟨HGu, HPu⟩
+  ihave HGu := (Budget.paid_gas _).1 $$ HGu
   icases ownLayer_lb γ dq₂ ℓ $$ CF with ⟨CF, #CFl⟩
   iunfold holderSt at Hc
   icases Hc with (⟨%hcn', PtrCurr0, HR⟩ | ⟨%hcn', Hc⟩)
@@ -936,14 +1049,16 @@ theorem acquire_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl
     imodintro
     ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
     lwp_expr_simp
-    lwp_step HT HG HF
+    gas_step
     lwp_expr_simp
-    lwp_step HT HG HF
+    gas_step
     lwp_expr_simp
-    lwp_step HT HG HF
+    gas_step
     lwp_expr_simp
-    iapply acquire_mine lc i G γ dq₁ dq₂ ℓ 1 R E hE C Φ curr c gu κu hgu $$ ITK GMEt GMEo HΦ
-      AL CF HK HG HF [Kgu] Agu Kk Of PtrCurr0 HR [HU2] HT
+    ihave HP := (Budget.paid_gas _).1 $$ HP
+    ihave HPu := (Budget.paid_gas _).1 $$ HPu
+    iapply acquire_mine L lc i G γ dq₁ dq₂ ℓ R E hE C Φ curr c gu κu hgu $$ ITK GMEt GMEo HΦ AL
+      CF HK HG HP HPu [Kgu] Agu Kk Of PtrCurr0 HR [HU2] HT
     · iapply Par.kids_congr _ $$ Kgu
       intro z
       simp
@@ -984,11 +1099,11 @@ theorem acquire_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl
     imodintro
     ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
     lwp_expr_simp
-    lwp_step HT HG HF with Hc1 : 1
+    gas_step with Hc1 : 1
     lwp_expr_simp
-    lwp_step HT HG HF
+    gas_step
     lwp_expr_simp
-    lwp_step HT HG HF
+    gas_step
     lwp_expr_simp
     iapply fupd_lwp
     ihave Hacc := alwaysI_acc (E := E) (N := invN)
@@ -1053,8 +1168,10 @@ theorem acquire_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl
           iright
           iexact GMEt
       imodintro
-      iapply acquire_mine lc i G γ dq₁ dq₂ ℓ 1 R E hE C Φ curr n gu κ hgu $$ ITK GMEt GMEo0 HΦ
-        AL CF HK HG HF Gg Agu Kk Of PtrCurr0 HR HE HT
+      ihave HP := (Budget.paid_gas _).1 $$ HP
+      ihave HPu := (Budget.paid_gas _).1 $$ HPu
+      iapply acquire_mine L lc i G γ dq₁ dq₂ ℓ R E hE C Φ curr n gu κ hgu $$ ITK GMEt GMEo0 HΦ AL
+        CF HK HG HP HPu Gg Agu Kk Of PtrCurr0 HR HE HT
     · have hlt' : c' < n := by omega
       imod Hclose $$ [PtrNext PtrCurr GMAt GMAo HMt HE0 Hn] with -
       · inext
@@ -1076,10 +1193,12 @@ theorem acquire_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl
       imodintro
       icases ownLayer_lb_le γ dq₂ ℓ ℓ₀ $$ CF CFl0 with ⟨%hℓ₀, CF⟩
       imod Budget.paid_loop _ Nat.lt_wfRel.wf (n - c').toNat $$ HL with ⟨Clk, HW⟩
-      ihave HQ := acquire_loop w lc i G γ dq₁ dq₂ ℓ h R E hE C Φ next curr n ((n - c').toNat) c'
+      ihave HQ := acquire_loop L lc i G γ dq₁ dq₂ ℓ h R E hE C Φ next curr n ((n - c').toNat) c'
         κ ℓ₀ rfl hlt' hℓ₀ $$ INV ITK CFl CFl0 Wl0 GMEo0 HW
       iunfold acqLoop at HQ
-      iapply HQ $$ %gu %hgu Wgu HΦ AL CF Clk Agu GMEt0 HK HG HF HT
+      ihave HP := (Budget.paid_gas _).1 $$ HP
+      ihave HPu := (Budget.paid_gas _).1 $$ HPu
+      iapply HQ $$ %gu %hgu Wgu HΦ AL CF Clk Agu GMEt0 HK HG HP HPu HT
 
 end Acquire
 
