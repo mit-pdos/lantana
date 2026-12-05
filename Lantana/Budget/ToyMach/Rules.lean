@@ -12,7 +12,8 @@ public import Lantana.ToyMach.RulesAt
 `instr` is the cost of one instruction of a hart, which a unit of any depth pays (`paid_instr`).
 `rank` ranks a label by its place in its block, and a boundary takes one instruction from the gas
 of the block (`wpHartAt_jump_gas`) or one that is paid (`wpHartAt_jump_paid`).
-`bill_obl_new_paid` makes an obligation with a cost paid at its own layer.
+The device's rules take a paid `.large`.  `bill_obl_new_paid` makes an obligation with a cost
+paid at its own layer.
 See `docs/budget.md`, §10. -/
 
 @[expose] public noncomputable section
@@ -105,6 +106,56 @@ theorem wpHartAt_jump_gas {l : Label} {μ : Measure} (hl : (rank l : Measure) < 
   inext
   iintro Hcr
   iapply K $$ Hcr HG
+
+/-! ## The device -/
+
+/-- **The device's loop head with a fairness witness** of `arm i`, allocated at its count `e`,
+with a paid `.large`: the device takes its pop arm, with one more grant of `arm i`; or it stays
+at its loop head, and the witness gets a credit. -/
+theorem wpDevAt_top_wit_acc {e : Nat} {kw : FairWitId} (he : c (.arm i) = e) :
+    Fair.wit kw (.arm i) e ⊢@{IProp GF} Budget.paid B L .large -∗
+      (|={⊤,∅}=> ▷ ((£ 1 ={∅,⊤}=∗ wpDevAt γs g i (addGrant (.arm i) c) B .pop) ∧
+        (£ 1 -∗ Fair.cred kw 1 ={∅,⊤}=∗ wpDevAt γs g i c B .top))) -∗
+      wpDevAt γs g i c B .top := by
+  iintro #Hw HP H
+  iapply ToyMach.wpDevAt_top_wit_acc he $$ Hw [HP]
+  · iapply Budget.paid_large $$ HP
+  imod H with H
+  imodintro
+  inext
+  isplit
+  · iintro Hcr -
+    icases H with ⟨H, -⟩
+    iapply H $$ Hcr
+  · icases H with ⟨-, H⟩
+    iexact H
+
+/-- **The device's pop arm**, with a paid `.large` and the queue, the era's bytes and the events
+supplied under an update that may open invariants; the step keeps the counts. -/
+theorem wpDevAt_pop_acc :
+    Budget.paid B L .large ⊢@{IProp GF}
+      (|={⊤,∅}=> ▷ ∃ q bs es, queueVar γs q ∗ outVar γs bs ∗ eventsVar es ∗
+        (⌜Eras es g true ∧ bs = openBytes es⌝ -∗ £ 1 -∗ queueVar γs q.tail -∗
+          outVar γs (bs ++ q.take 1) -∗ eventsVar (es ++ popEvents q) ={∅,⊤}=∗
+            wpDevAt γs g i c B .top)) -∗
+      wpDevAt γs g i c B .pop := by
+  iintro HP H
+  iapply ToyMach.wpDevAt_pop_acc $$ [HP] H
+  iapply Budget.paid_large $$ HP
+
+/-- **The device's pop arm, with a model update after the step**, with a paid `.large`: after
+the step the caller, given the half of the record of the bill, proves the loop head at a bill of
+its choice in a model update. -/
+theorem wpDevAt_pop_acc_mupd :
+    Budget.paid B L .large ⊢@{IProp GF}
+      (|={⊤,∅}=> eraOver g ∨ ▷ ∃ q bs es, queueVar γs q ∗ outVar γs bs ∗ eventsVar es ∗
+        (⌜Eras es g true ∧ bs = openBytes es⌝ -∗ £ 1 -∗ queueVar γs q.tail -∗
+          outVar γs (bs ++ q.take 1) -∗ eventsVar (es ++ popEvents q) -∗ billIs i B -∗
+          |={∅,⊤}=>m ∃ B', billIs i B' ∗ wpDevAt γs g i c B' .top)) -∗
+      wpDevAt γs g i c B .pop := by
+  iintro HP H
+  iapply ToyMach.wpDevAt_pop_acc_mupd $$ [HP] H
+  iapply Budget.paid_large $$ HP
 
 /-! ## The ledger's operations -/
 

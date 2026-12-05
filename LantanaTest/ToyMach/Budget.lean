@@ -133,6 +133,27 @@ info: 'Lantana.ToyMach.Budgeted.bill_obl_new_paid' depends on axioms:
 #print axioms bill_obl_new_paid
 
 /--
+info: 'Lantana.ToyMach.Budgeted.wpDevAt_top_wit_acc' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Budgeted.wpDevAt_top_wit_acc
+
+/--
+info: 'Lantana.ToyMach.Budgeted.wpDevAt_pop_acc' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Budgeted.wpDevAt_pop_acc
+
+/--
+info: 'Lantana.ToyMach.Budgeted.wpDevAt_pop_acc_mupd' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Budgeted.wpDevAt_pop_acc_mupd
+
+/--
 info: 'Lantana.ToyMach.Budgeted.eraPromise_create' depends on axioms:
   [propext, Classical.choice, Quot.sound]
 -/
