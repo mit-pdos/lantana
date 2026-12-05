@@ -224,6 +224,19 @@ theorem paid_subset {A B : OblIds} (κ : Cost) (h : B ⊆ A) :
     paid (GF := GF) A L κ ⊢ paid B L κ :=
   fund_subset _ h
 
+theorem paid_union (A B : OblIds) (κ : Cost) :
+    paid (GF := GF) A L κ ⊢ paid B L κ -∗ paid (A ∪ B) L κ :=
+  fund_union A B _
+
+theorem paid_insert (k : OblId) (S : OblIds) (κ : Cost) :
+    paid (GF := GF) {k} L κ ⊢ paid S L κ -∗ paid (S.insert k) L κ :=
+  fund_insert k S _
+
+/-- A paid cost is paid at the layers below. -/
+theorem paid_layer_mono {L' : Layer} (h : L' ≤ L) (κ : Cost) :
+    paid (GF := GF) G L κ ⊢ |==> paid G L' κ :=
+  fund_layer_mono h _
+
 /-- A wait for the obligation `k`, which is below the funds: `Q` holds if it holds given one
 pass and the right to start again for each credit of `k`. -/
 theorem paid_wait_ind (k : OblId) {ℓ : Layer} (h : ℓ < L) (Q : IProp GF) {κ : Cost} :
