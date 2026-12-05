@@ -130,6 +130,7 @@ The rules that a proof uses most are these.
 | `unit_split (h₁ : d₁ < d) (h₂ : d₂ < d)` | `unit G w d ⊢ \|==> (unit G w d₁ ∗ unit G w d₂)` |
 | `unit_fuels d` | `unit G w d ⊢ \|==> Obl.fuels G 1` |
 | `unit_fork (h : K ⊆ G) (hd : d' < d)` | `unit G w d ⊢ \|==> (Obl.fuels G 1 ∗ Obl.fuels K 1 ∗ unit K w d')` |
+| `unit_fork_lower (h : K ⊆ G) (hw : w' < w) d d'` | `unit G w d ⊢ \|==> (Obl.fuels G 1 ∗ Obl.fuels K 1 ∗ unit K w' d')` |
 | `seed_unit (h : w ≤ v) d` | `seed G v ⊢ \|==> unit G w d` |
 | `fund_adopt (h : w.fundLayer < ℓ) k μ` | `Obl.fuel k ℓ 1 ⊢ \|==> fund {k} w μ` |
 | `unit_lower (h : w' < w) d d'` | `unit G w d ⊢ \|==> unit G w' d'` |
@@ -137,7 +138,9 @@ The rules that a proof uses most are these.
 
 `seed_unit` is why a client names no measure: an obligation created with `Obl.fuel k v.oblLayer 1`
 pays a unit of any depth at any level `w ≤ v`. `unit_fork` pays a fork: the step of the parent,
-the first step of the child and the child's unit.
+the first step of the child and the child's unit. The child's depth is below the unit's, or with
+`unit_fork_lower` its wait level is below the parent's and its depth is free. The second form
+pays a function that forks itself.
 
 ## 6. Gas pays the steps and calls of a body, and a clock pays a loop
 
@@ -279,6 +282,9 @@ awaited obligation turns into `Q` again.
 fuel of the move and the unit of the child. The child's resource `P` holds
 `Budget.unit K w childDepth`. After the fork, `Budget.gas_subset` drops the obligations that
 moved.
+
+A child that runs the function that forks it has a depth that is not below the parent's gas. It
+runs at a lower wait level, and `Budget.unit_fork_lower hsub hw _ childDepth` pays it.
 
 ### An obligation that the thread hands over and then waits for
 

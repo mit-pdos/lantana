@@ -206,6 +206,22 @@ theorem unit_fork {K : OblIds} (h : K ⊆ G) {d' d : Depth} (hd : d' < d) :
   exact (pay (.seq (.steps 1) (.seq (.steps 1) (.call d'))) ⟨trivial, trivial, hd⟩).trans
     (BIUpdate.mono ((paid_seq _ _).1.trans (sep_mono (paid_steps 1) hK)))
 
+/-- A fork of a thread with the bill `K` at a lower wait level: the unit pays the step, the first
+step of the new thread and its unit of any depth. -/
+theorem unit_fork_lower {K : OblIds} (h : K ⊆ G) {w' : WaitLevel} (hw : w' < w) (d d' : Depth) :
+    unit (GF := GF) G w d ⊢
+      |==> (Obl.fuels G ((1 : Nat) : Measure) ∗ Obl.fuels K 1 ∗ unit K w' d') := by
+  have hK : paid (GF := GF) G w (.seq (.steps 1) (.steps 1)) ⊢ Obl.fuels K 1 ∗ fund K w 1 :=
+    (paid_seq _ _).1.trans (sep_mono ((paid_subset _ h).trans (paid_steps 1)) (fund_subset _ h))
+  have hlow : fund (GF := GF) K w 1 ⊢ |==> unit K w' d' := fund_lower hw _
+  refine (pay (.seq (.steps 1) (.seq (.steps 1) (.steps 1))) ⟨trivial, trivial, trivial⟩).trans ?_
+  refine (BIUpdate.mono ((paid_seq _ _).1.trans (sep_mono (paid_steps 1) hK))).trans ?_
+  iintro H
+  imod H with ⟨H1, H2, H3⟩
+  imod hlow $$ H3 with H3
+  imodintro
+  iframe
+
 /-! ## New obligations -/
 
 /-- The seed of the wait level `v` is a unit of any depth, at the wait levels that do not wait
