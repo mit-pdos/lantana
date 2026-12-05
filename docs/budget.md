@@ -122,7 +122,8 @@ def seed (G : OblIds) (ℓ : Layer) : IProp GF := iprop([∗set] g ∈ G, Obl.fu
 only for a shape that the other three do not cover.
 
 The proof mode does not unfold `unit`, `paid` or `gas` to `fund`. A conversion is a lemma:
-`paid_call`, `paid_seq`, `paid_gas`, `seed_singleton`, `seed_pair`, `fund_singleton`.
+`paid_call`, `paid_seq`, `paid_gas`, `seed_singleton`, `seed_pair`, `fund_singleton`,
+`unit_singleton`, `paid_singleton`.
 
 The rules that a proof uses most are these.
 
@@ -316,6 +317,19 @@ awaited obligation turns into `Q` again.
 A wait for a fair event is the same with `Budget.gas_fair_ind`, which takes the fairness
 witness's `Fair.fuels kw α ∅` in place of the layer of an obligation. `Coin.Budgeted.waitZero_spec`
 is the model.
+
+### A wait with a new obligation just above the awaited one
+
+`Budget.gas_wait_ind` takes the funds of the whole bill at one layer above the awaited
+obligation. A thread may wait while it carries a new obligation `k` at the very next layer, so
+that no layer lies between the two for the gas of `k`. The thread then creates `k` with the
+measure of a unit and one unit of fuel more, `Obl.new … ℓ (d.unit + 1)`, reads the first as
+`Budget.unit {k} ℓ d` (`Budget.unit_singleton`), and moves its own unit down to `ℓ`
+(`Budget.unit_mono`). `Budget.unit_insert` joins the two for the wait.
+
+`TicketLock2.Budgeted.acquire_spec` is the model. It runs its spin loop as a call of the depth
+`spinDepth` at the layer of its ticket, and keeps the unit of that call apart at its entry
+(`Budget.enter_keep`).
 
 ### A fork
 

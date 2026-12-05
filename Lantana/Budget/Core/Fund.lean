@@ -172,6 +172,11 @@ theorem unit_mono {L' : Layer} {d' d : Depth} (hL : L' ≤ L) (hd : d' ≤ d) :
   (fund_mono (Depth.unit_le_unit hd)).trans
     ((BIUpdate.mono (fund_layer_mono hL _)).trans BIUpdate.trans)
 
+/-- An obligation that holds the measure of a unit has the unit at its layer. -/
+theorem unit_singleton (k : OblId) (d : Depth) :
+    unit (GF := GF) {k} L d ⊣⊢ Obl.fuel k L d.unit :=
+  fund_singleton k _
+
 theorem unit_subset {A B : OblIds} (d : Depth) (h : B ⊆ A) :
     unit (GF := GF) A L d ⊢ unit B L d :=
   fund_subset _ h

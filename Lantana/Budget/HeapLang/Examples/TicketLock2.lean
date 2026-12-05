@@ -324,7 +324,7 @@ theorem acquire_spec (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : V
   icases lockLevel_lockLevelLb_valid _ _ _ _ $$ CF CFp with ⟨CF, %hℓ0⟩
   icases lockLevel_get_lb _ _ _ $$ CF with ⟨CF, #CFl⟩
   imod untilI_alloc (E := ⊤ \ ↑invN) (.thread i) G G (tkLayer ℓ (n + 1))
-    ((Budget.Cost.call spinDepth).measure + 1 + 1)
+    (spinDepth.unit + 1 + 1)
     $$ [] HK HG with ⟨%κu, %hκu, HK, HG, Kκu, Fκu, #Wκu, A⟩
   · iapply Par.le_thread
   imod A $$ %(⊤ \ ↑invN) %eventuallyN %iprop(True) %iprop(curr ↦{half} some (vInt (n + 1)) ∗ R) []
@@ -437,8 +437,7 @@ theorem acquire_spec (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : V
   have hL : tkLayer ℓ (n + 1) ≤ L :=
     Ordinals.Ordinal.le_of_lt (Ordinals.Ordinal.lt_of_lt_of_le (tkLayer_lt_omega ℓ (n + 1)) h)
   imod Budget.unit_mono (d' := spinDepth) hL (by depth_le) $$ HS with HS
-  ihave Fκu := (Budget.paid_singleton κu (.call spinDepth)).2 $$ Fκu
-  ihave Fκu := (Budget.paid_call spinDepth).1 $$ Fκu
+  ihave Fκu := (Budget.unit_singleton κu spinDepth).2 $$ Fκu
   ihave HS := Budget.unit_insert κu G spinDepth $$ Fκu HS
   imod Budget.enter_wait $$ HS with HW
   imod Budget.gas_wait_ind κp (tkLayer_lt_tkLayer hℓ0 (by omega) (by omega))
