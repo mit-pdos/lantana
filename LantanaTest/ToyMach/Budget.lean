@@ -119,7 +119,7 @@ example (N : Namespace) {k : OblId} {ℓ : Layer} :
   iapply wpHartAt_jump_paid $$ Hj
   inext
   iintro -
-  iapply wpHartAt_wit_alloc (i := i) (f := .visible i 1) rfl
+  iapply wpHartAt_wit_alloc (i := i) (f := .visible i 1) ⟨rfl, nofun⟩
   iintro %kw #Hw
   icases Fair.fuels_init kw _ _ $$ Hw with ⟨%α, Hfu⟩
   iapply Budgeted.spin_wait_gen N α rfl $$ Hst Hres Hw Hfu [HU] Hexit

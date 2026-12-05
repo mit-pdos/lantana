@@ -94,7 +94,7 @@ theorem spin_wait_flagStored {g : Nat} {γs : EraNames} {γr : CrashRegistry.Nam
       · imod Budget.gas_call (μ' := ((0 : Nat) : Measure)) (d' := spinDepth) (by rank_lt)
           (by layer_le) (by depth_le) $$ HG with ⟨-, HU⟩
         imodintro
-        iapply wpHartAt_wit_alloc (i := i) (f := .visible i 1) rfl
+        iapply wpHartAt_wit_alloc (i := i) (f := .visible i 1) ⟨rfl, nofun⟩
         iintro %kw #Hw
         icases Fair.fuels_init kw _ _ $$ Hw with ⟨%β, Hfu⟩
         iapply spin_wait_inv (storeN.@g) _ (storeContent_snap_prefix g γs γr k₁) β rfl
