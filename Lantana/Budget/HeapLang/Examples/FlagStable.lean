@@ -10,8 +10,8 @@ public import Lantana.Budget.HeapLang.Examples.Flag
 /-! # The stable flag, with units
 
 The specifications of `Lantana.HeapLang.Examples.FlagStable` with `Budget.unit` in place of a
-measure.  The code is `Flag`'s, so the depths are `Flag.Budgeted`'s.  A new flag carries one unit
-of fuel at its layer (`FlagStable.isFlag_init` with the measure `1`).
+measure.  The code is `Flag`'s, so the depths are `Flag.Budgeted`'s.  A flag is created with one
+unit of fuel at its layer (`FlagStable.isFlag_init` with the measure `1`).
 See `docs/budget.md`, §8. -/
 
 @[expose] public noncomputable section

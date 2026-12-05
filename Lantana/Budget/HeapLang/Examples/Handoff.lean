@@ -34,9 +34,9 @@ section Invariant
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [HandoffG GF]
   [FairChoices Idx]
 
-/-- A task `f a` that discharges the obligations `K`, at the wait level `v` and of the depth `d`.
-It receives the node and the bill `G` of the running thread, with a unit for each obligation of
-the bill, and gives both back.  The obligations `K` are children of some parent `p`. -/
+/-- A task `f a` that discharges the obligations `K`, children of some parent `p`: it runs with
+the node and the bill `G` of a thread and a unit of the depth `d` at the wait level `v` for each
+obligation of the bill, and gives the node and the bill back. -/
 def taskAt (v : WaitLevel) (d : Depth) (P : IProp GF) (f a : Val) (K : OblIds) : IProp GF :=
   iprop(∀ (lc : Fuel) (i : ThreadId) (G : OblIds) (p : Parent) (K' : OblIds) (C : List ECtxItem),
     l{{{ threadExpr i C hl(v(&f) v(&a)) ∗ thKids i G ∗ thCarriers i G ∗
@@ -53,8 +53,8 @@ instance taskAt_persistent (v : WaitLevel) (d : Depth) (P : IProp GF) (f a : Val
 def isTask (v : WaitLevel) (d : Depth) (f a : Val) (K : OblIds) : IProp GF :=
   iprop(∃ P : IProp GF, P ∗ taskAt v d P f a K)
 
-/-- The receiver `g`'s inbox. A sent task waits in a container `c` below the inbox; `c` holds
-the task's obligations and one unit of fuel of the level `v`, for the receiver and the task. -/
+/-- A task sent to the inbox `g`: it waits in a container `c` below the inbox, which holds the
+task's obligations and one unit of fuel at the obligations' layer of `v`. -/
 def handoffTask (g : OblId) (v : WaitLevel) (d : Depth) (f a : Val) (K : OblIds) : IProp GF :=
   iprop(∃ (c : OblId) (P : IProp GF),
     oblKids g {c} ∗ oblKids c K ∗ Obl.assigned c 1 ∗ Obl.fuel c v.oblLayer 1 ∗ P ∗
@@ -105,8 +105,8 @@ theorem guar_exists_handoff :
       isHandoff b γ v d) ⊨ₜ (∃ₛ b : Loc, □ₛ handoffInvTrSpec b) :=
   IntoGuar.into_guar
 
-/-- The invariant is registered: a model update. The inbox `g` is an obligation of the level `v`
-without children. -/
+/-- The invariant is registered with the inbox `g`, an obligation of the level `v` without
+children. -/
 theorem isHandoff_initialize (E : CoPset) (b : Loc) (v : WaitLevel) (d : Depth) (g : OblId) :
     b ↦{.own (1 : Qp).half} some vNone ⊢ oblKids g ∅ -∗ Wit.layer g v.oblLayer -∗
       |={E}=>m ∃ γ : HandoffName, isHandoff (GF := GF) b γ v d ∗
@@ -135,8 +135,8 @@ section Specs
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [HandoffG GF]
   [FairChoices Idx]
 
-/-- Sending a task: its obligations `K` move from their parent `p` into a new container below
-the receiver's inbox, each paying one unit of fuel at a layer `ℓ` above the container's. -/
+/-- Sending a task: its obligations `K` move from their parent `p` into a container below the
+receiver's inbox, each paying one unit of fuel at a layer `ℓ` above the container's. -/
 theorem send_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (b : Loc) (f a : Val) (G : OblIds)
     (p : Parent) (K K' : OblIds) (γ : HandoffName) (v : WaitLevel) (d : Depth) (ℓ : Layer)
     (h : v.oblLayer < ℓ) (C : List ECtxItem) :
@@ -225,8 +225,7 @@ theorem send_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (b : Loc) (f a : Va
     simp [vNone, vSome] at h
 
 /-- Receiving: the receiver spins on the cell with the gas of its inbox `g`, which it renews at
-every iteration; once a task has been sent, it runs it with the gas of the task's container. The
-loop is not claimed to terminate (with nothing sent it spins forever). -/
+every pass, and runs a sent task with the gas of the task's container. -/
 theorem receive_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (b : Loc) (g : OblId)
     (γ : HandoffName) (v : WaitLevel) (d : Depth) (h : w ≤ v) (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&receive) #b) ∗ thKids i {g} ∗ thCarriers i {g} ∗
