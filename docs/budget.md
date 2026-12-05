@@ -715,8 +715,8 @@ Proved: the port has no `sorry` and no axiom. `LantanaTest/ToyMach/Budget.lean` 
 of every theorem of the port, the three end-to-end theorems among them. It also has the
 boundaries of a block from one unit, the jump back that `rank_lt` refuses, a boundary at the
 empty bill, an obligation made with a unit, the device's loop head and the secondary's wait at a
-bill of one obligation, a promise with a unit read in the registry, and the device and the two
-harts from the power-on.
+bill of one obligation, a promise with a unit read in the registry, the device and the two
+harts from the power-on, and the power thread's loop.
 
 ### What stays by hand
 

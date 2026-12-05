@@ -11,8 +11,8 @@ that the gas refuses, the boundary at the empty bill, an obligation made with a 
 thread and under a hart, the device's loop head and the secondary's wait at a bill of one
 obligation, the device from the power-on with a unit of the depth `deviceDepth`, the two harts
 from the power-on with units of the depths `primaryDepth` and `secondaryDepth`, a promise with a
-unit read in the era's registry; and the axioms, those of the toy's theorem from the proofs with
-units among them. -/
+unit read in the era's registry, the power thread's loop with units of any depths; and the
+axioms, those of the toy's theorem from the proofs with units among them. -/
 
 namespace LantanaTest.ToyMach
 
@@ -313,6 +313,72 @@ example (γr : CrashRegistry.Names) (j : ThreadId) (k : OblId) (t : Promise) (d 
     iexact HD
 
 end Harts
+
+/-! ## The power thread's loop -/
+
+section Power
+
+variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+
+/- The power thread's loop on the eras' registries, by Löb induction: the power-on with units of
+any depths in the three promises, then the cut; the forked threads' weakest preconditions are
+assumed, from the era's certificate, the registry and the threads' promises. -/
+example (i : ThreadId) (d₁ d₂ d₃ : Depth) :
+    inv eventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF}
+      □ (∀ g γs γr k₁, isEra g γs -∗ Budgeted.eraPromise γr g (3 * g + 1) k₁ .flagStored d₁ -∗
+        wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k₁} primaryProg) -∗
+      □ (∀ g γs γr k₂, CrashRegistry.registry (eraSpec g) γr -∗
+        Budgeted.eraPromise γr g (3 * g + 2) k₂ .secHalts d₂ -∗
+        wpHartAt γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg) -∗
+      □ (∀ g γs γr k₃, Budgeted.eraPromise γr g (3 * g + 3) k₃ (.devPops 0) d₃ -∗
+        wpDevAt γs g (3 * g + 3) (fun _ => 0) {k₃} .top) -∗
+      ∀ g, powerVar g false -∗ wpPower i := by
+  have hN := eventsN_subset
+  iintro #Hinv #Hw₁ #Hw₂ #Hd
+  iloeb as IH
+  iintro %g Hp
+  iapply Budgeted.wpPower_on_era i g d₁ d₂ d₃ $$ Hp
+  iintro %es %_ He
+  iinv Hinv with HE Hclose₁
+  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iintro Hclose
+  inext
+  iintro -
+  icases HE with ⟨%es₀, He'⟩
+  imod eventsVar_update _ _ (es ++ [.powerOn]) $$ He He' with ⟨-, He, He'⟩
+  imodintro
+  iframe He
+  iintro %γs %γr %k₁ %k₂ %k₃ #Hera - - Hp #R Hm Hp₁ Hp₂ Hp₃
+  imod Hclose
+  imod Hclose₁ $$ [He'] with -
+  · inext
+    iexists _
+    iexact He'
+  imodintro
+  isplitl [Hp₁]
+  · iapply Hw₁ $$ Hera Hp₁
+  isplitl [Hp₂]
+  · iapply Hw₂ $$ R Hp₂
+  isplitl [Hp₃]
+  · iapply Hd $$ Hp₃
+  iapply wpPower_cut_era i g γr (⊤ \ ↑eventsN) (eraRegN_subset_diff_eventsN g) $$ R Hm Hp
+  iintro %es₁ %_ He₁
+  iinv Hinv with HE Hclose₁
+  imodintro
+  inext
+  iintro -
+  icases HE with ⟨%es₂, He₂⟩
+  imod eventsVar_update _ _ (es₁ ++ [.powerOff]) $$ He₁ He₂ with ⟨-, He₁, He₂⟩
+  imod Hclose₁ $$ [He₂] with -
+  · inext
+    iexists _
+    iexact He₂
+  imodintro
+  iframe He₁
+  iintro Hp -
+  iapply IH $$ %(g + 1) Hp
+
+end Power
 
 /-! ## Axioms -/
 
