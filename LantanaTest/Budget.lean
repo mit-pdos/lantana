@@ -104,6 +104,19 @@ example (i : ThreadId) (k₁ k₂ : OblId) (C : List ECtxItem) (Φ : Val → IPr
     threadExpr i C hl(v(&f) #()) ⊢ thCarriers i {k₁, k₂} -∗ Budget.gas {k₁} 2 d ℵ -∗
       Budget.gas {k₂} 1 d ℵ -∗ lWP hl(v(&f) #()) @ i {{ Φ }} := by
   iintro HT HG H₁ H₂
+  gas_unit HU at 2
+  exact stop.elim
+
+/- Gases at different layers give a unit only at a layer that is named. -/
+/--
+error: gas_unit: the gases of the bill are at different layers: give the layer of the unit (gas_unit HB : d' at L')
+-/
+#guard_msgs in
+example (i : ThreadId) (k₁ k₂ : OblId) (C : List ECtxItem) (Φ : Val → IProp GF) (f : Val)
+    (d : Depth) (stop : False) :
+    threadExpr i C hl(v(&f) #()) ⊢ thCarriers i {k₁, k₂} -∗ Budget.gas {k₁} 2 d ℵ -∗
+      Budget.gas {k₂} 1 d ℵ -∗ lWP hl(v(&f) #()) @ i {{ Φ }} := by
+  iintro HT HG H₁ H₂
   gas_unit HU
   exact stop.elim
 

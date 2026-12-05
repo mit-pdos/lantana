@@ -123,7 +123,7 @@ theorem main_spec (ℓh ℓf L : Layer) (h₀ : 0 < ℓh) (h₁ : ℓh < ℓf) (
   · iapply Par.le_thread
   imod Budget.gas_part (L' := 0) (Ordinals.Ordinal.lt_trans h₀ h₁) g0 $$ Fg0 HGas with
     ⟨HGas, HG0⟩
-  gas_unit HB : Flag.Budgeted.initDepth
+  gas_unit HB : Flag.Budgeted.initDepth at 0
   iapply Flag.Budgeted.init_spec 0 0 i (({kl, kc} : OblIds).insert g0) (.obl g0) ∅ ∅ ℓf _
     $$ [HT HG HB Kg0]
   · iframe HT HG HB Kg0
@@ -152,7 +152,7 @@ theorem main_spec (ℓh ℓf L : Layer) (h₀ : 0 < ℓh) (h₁ : ℓh < ℓf) (
   lwp_expr_simp
   lwp_bind hl(v(&Handoff.send) #b v(&Flag.set) #x) HT
   have hg0' : g0 ∉ ({kl} : OblIds) := fun h => hg0 (by simp at h ⊢; simp [h])
-  gas_unit HB : Handoff.Budgeted.sendDepth
+  gas_unit HB : Handoff.Budgeted.sendDepth at 0
   iapply Handoff.Budgeted.send_spec 0 0 i b Flag.set hl_val(#x) (({kl} : OblIds).insert g0)
     (.obl g0) {k} {k} γ ℓh Flag.Budgeted.setDepth ℓf h₁ _
     $$ [HT HG HB Kg0 Fk Hb Htk Hkk]

@@ -228,8 +228,8 @@ and `S ∪ T` by the gases of `S` and of `T`. A bill `S.erase k` or `S \ K` is p
 | `gas_unit HB : d' at L'` | `HB : Budget.unit G L' d'`, in fuel of the layer `L'`; `layer_le` proves `L' ≤ L`. `gas_unit HB at L'` keeps the depth. |
 
 With several gases, `gas_unit` takes a unit from each, and the unit of the bill is in fuel of
-one layer, at or below the layer of each gas. That layer is `L'` when it is given, and the layer
-of the first gas otherwise.
+one layer, at or below the layer of each gas. The layer has to be given when the gases are at
+different layers, and the depth when they are of different depths.
 
 A pure step records the size of the code after the step, plus one. The first step after a fresh
 gas of size `ℵ` is therefore free, which is where a recursive function is unfolded. `gas_fuel`
@@ -332,7 +332,9 @@ In `Nondet.Budgeted.nest_spec` the obligation that moves pays. It is new, and
 `Budget.gas_part_unit` turns its fuel into its gas and a unit of any depth for the child;
 `Budget.unit_fork_step hsub _` pays the step and the move. This is the form for a function that
 forks itself, since the child's depth is not below the parent's. The recursion is an induction
-on the layer of the funds, which drops in the child.
+on the number, and the layer of the funds drops in the child: `nest_spec` asks
+`ofNat (2 * n.toNat) ≤ L`, one layer for the flag of each pass and one for the funds of its
+child.
 
 ### An obligation that the thread hands over and then waits for
 

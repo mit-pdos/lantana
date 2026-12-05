@@ -118,10 +118,11 @@ inductive GasCover where
   | erase (k : Expr) (c : GasCover)
   | diff (K : Expr) (c : GasCover)
 
-/-- The first gas of a cover. -/
-meta def GasCover.first : GasCover → GasPart
-  | .part p => p
-  | .insert c _ | .union c _ | .erase _ c | .diff _ c => c.first
+/-- The gases of a cover. -/
+meta def GasCover.parts : GasCover → Array GasPart
+  | .part p => #[p]
+  | .insert a b | .union a b => a.parts ++ b.parts
+  | .erase _ c | .diff _ c => c.parts
 
 /-- What a step takes from the context: the token, the bill and the gases that pay it, with the
 context `C` of the token. -/
@@ -429,8 +430,8 @@ elab_rules : tactic
 /-- `gas_unit HB`: the gas of the thread of the goal gives `HB : Budget.unit G L d`, the unit of
 one call.  `gas_unit HB : d'` gives the unit of the depth `d'`, which is at or below the depth
 of the gas, and `gas_unit HB : d' at L'` gives it in fuel of the layer `L'`, which is at or
-below the layer of the gas.  With several gases, the depth and the layer are those of the first
-one unless they are given, and have to be at or below those of each gas. -/
+below the layer of the gas.  With several gases, the depth and the layer have to be at or below
+those of each gas, and are given unless the gases agree on them. -/
 syntax (name := gasUnit) "gas_unit " colGt ident (" : " term)? (" at " term)? : tactic
 
 elab_rules : tactic
@@ -445,12 +446,21 @@ elab_rules : tactic
         imod Budget.gas_take (μ' := $μ') (μ := $μ) $hlt $$ $HGas:ident with
           ⟨$HGas:ident, $HB:ident⟩))
     | c, _, _ =>
+      let some first := c.parts[0]? | throwError "gas_unit: no gas of the bill"
       let d' ← match d'? with
         | some d' => pure d'
-        | none => Term.exprToSyntax c.first.depth
+        | none =>
+          unless ← c.parts.allM fun p => eqReducible p.depth first.depth do
+            throwError "gas_unit: the gases of the bill are of different depths: give the depth \
+              of the unit (gas_unit HB : d')"
+          Term.exprToSyntax first.depth
       let L' ← match L'? with
         | some L' => pure L'
-        | none => Term.exprToSyntax c.first.layer
+        | none =>
+          unless ← c.parts.allM fun p => eqReducible p.layer first.layer do
+            throwError "gas_unit: the gases of the bill are at different layers: give the layer \
+              of the unit (gas_unit HB : d' at L')"
+          Term.exprToSyntax first.layer
       takeCover "gas_unit" (← unitRules d' L') code false c HB
 
 end GasStep
