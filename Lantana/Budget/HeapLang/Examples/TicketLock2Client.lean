@@ -10,26 +10,12 @@ public import Lantana.Budget.HeapLang.Examples.TicketLock2
 /-! # A client of the starvation-free ticket lock, with units
 
 The main thread of `Lantana.HeapLang.Examples.TicketLock2Client` against the specifications of
-`TicketLock2.Budgeted`.  It is called at a wait level `w` and creates the lock at the level
-`v.oblLayer` of a lower wait level `v`, whose tickets are below the funds of `w`: it acquires at
-`w`, then runs at `v`, where the unlock obligation joins its bill (`Budget.gas_insert`).
-`mainRes` and `main_pre` name no measure.  See `docs/budget.md`, §8. -/
+`TicketLock2.Budgeted`: `main_spec`, `mainRes` and `main_pre`.  The lock is of the level `1`, the
+main thread's funds are at `1 + ω`, above its tickets, and its obligations at `mainLayer`.  The
+unlock obligation has its own gas at `0` for the critical section (`Budget.gas_part`).
+See `docs/budget.md`, §8. -/
 
 @[expose] public noncomputable section
-
-namespace Lantana.WaitLevel
-
-open Ordinals
-
-/-- A wait level is at or below its funds. -/
-theorem le_fundLayer (w : WaitLevel) : w ≤ w.fundLayer := by
-  unfold fundLayer
-  refine Ordinal.le_trans ?_ (Ordinal.le_add_right _ _)
-  conv => lhs; rw [← Ordinal.one_mul w]
-  exact Ordinal.mul_le_mul_right
-    (Ordinal.le_of_lt (Ordinal.ofNat_lt_ofNat_iff.mpr (by decide))) w
-
-end Lantana.WaitLevel
 
 namespace Lantana.HeapLang.Examples.TicketLock2Client.Budgeted
 
@@ -46,24 +32,16 @@ section Spec
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
   [FairChoices Idx]
 
-/-- The main thread, called at the wait level `w`, with a lock of the level `v.oblLayer` whose
-tickets are below the funds of `w`.  Besides returning, it commits to creating a fair lock. -/
-theorem main_spec (v w : WaitLevel) (h : v.oblLayer +ₕ ω ≤ w.fundLayer) (i : ThreadId)
-    (kr kc : OblId) :
+/-- The main thread, with funds of the layer `L` above the tickets of a lock of the level `1`.
+Besides returning, it commits to creating a fair lock. -/
+theorem main_spec (L : Layer) (h : 1 +ₕ ω ≤ L) (i : ThreadId) (kr kc : OblId) :
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #()) ∗ thActive i ∗ thKids i {kr, kc} ∗
-          thCarriers i {kr, kc} ∗ Budget.unit {kr, kc} w mainDepth ∗
+          thCarriers i {kr, kc} ∗ Budget.unit {kr, kc} L mainDepth ∗
           ⌜kr ≠ kc⌝ ∗ oblKids kr ∅ ∗ oblKids kc ∅ ∗ finallyI returnN kr 1 (exits v42 @ i) ∗
           finallyI lockN kc 1 someFairLock }}}
         hl(v(&main) #()) @ i
       l{{{ (r : Val), RET r; threadExpr i [] hl(v(&r)) ∗ ⌜r = v42⌝ ∗
         lwp.liftTerm i (fun _ _ => iprop(True)) r }}} := by
-  have hvw : v ≤ w := by
-    rcases Ordinals.Ordinal.le_or_lt v w with hle | hlt
-    · exact hle
-    · exact absurd (Ordinals.Ordinal.lt_of_lt_of_le
-        (WaitLevel.fundLayer_lt_oblLayer (Ordinals.Ordinal.le_of_lt hlt))
-        (Ordinals.Ordinal.le_trans (Ordinals.Ordinal.le_self_nadd _ _) h))
-        (Ordinals.Ordinal.lt_irrefl _)
   iintro %Φ !> ⟨HT, HA, HK, HG, HB, %hne, Hkr, Hkc, HFr, HFc⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold main
@@ -72,7 +50,7 @@ theorem main_spec (v w : WaitLevel) (h : v.oblLayer +ₕ ω ≤ w.fundLayer) (i 
   lwp_expr_simp
   lwp_bind hl(v(&TicketLock2.init) #()) HT
   gas_unit HB : TicketLock2.Budgeted.initDepth
-  iapply TicketLock2.Budgeted.init_spec w 0 v.oblLayer i {kr, kc} _ $$ [HT HG HB]
+  iapply TicketLock2.Budgeted.init_spec L 0 1 i {kr, kc} _ $$ [HT HG HB]
   · iframe
   iintro %tl %γ ⟨HT, -, HG, CF, Hmk⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
@@ -98,22 +76,20 @@ theorem main_spec (v w : WaitLevel) (h : v.oblLayer +ₕ ω ≤ w.fundLayer) (i 
   lwp_expr_simp
   lwp_bind hl(v(&TicketLock2.acquire) v(&tl)) HT
   gas_unit HB : TicketLock2.Budgeted.acquireDepth
-  iapply TicketLock2.Budgeted.acquire_spec w 0 i {kr} tl γ (.own 1) v.oblLayer h iprop(True) _
+  iapply TicketLock2.Budgeted.acquire_spec L 0 i {kr} tl γ (.own 1) 1 h iprop(True) _
     $$ [HT HK HG HB CF]
   · iframe HT HK HG HB CF
     iexact Hfl
   iintro %κu ⟨HT, -, %hκu, HK, HG, Kκu, Fκu, -, Htok, -⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
-  imod Budget.gas_waitLevel_mono hvw _ _ $$ HGas with HGas
-  imod Budget.gas_insert (WaitLevel.fundLayer_lt_oblLayer Ordinals.Ordinal.le_rfl) κu _ _
-    $$ Fκu HGas with HGas
+  imod Budget.gas_part (L' := 0) (by layer_lt) κu $$ Fκu HGas with ⟨HGas, HGκ⟩
   gas_step
   gas_step
   lwp_expr_simp
   lwp_bind hl(v(&TicketLock2.release) v(&tl)) HT
-  gas_unit HB : TicketLock2.Budgeted.releaseDepth
-  iapply TicketLock2.Budgeted.release_spec v 0 i (({kr} : OblIds).insert κu) tl γ iprop(True) κu _
+  gas_unit HB : TicketLock2.Budgeted.releaseDepth at 0
+  iapply TicketLock2.Budgeted.release_spec 0 0 i (({kr} : OblIds).insert κu) tl γ iprop(True) κu _
     $$ [HT HK HG HB Kκu Htok]
   · iframe HT HK HG HB Kκu Htok
     isplitr
@@ -130,7 +106,6 @@ theorem main_spec (v w : WaitLevel) (h : v.oblLayer +ₕ ω ≤ w.fundLayer) (i 
     grind
   ihave HG := Th.carriers_congr hκ $$ HG
   ihave HK := Par.kids_congr hκ $$ HK
-  ihave HGas := Budget.gas_subset _ _ (B := {kr}) (fun z hz => by simp_all) $$ HGas
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
   gas_step
@@ -153,15 +128,14 @@ theorem main_spec (v w : WaitLevel) (h : v.oblLayer +ₕ ω ≤ w.fundLayer) (i 
     · ipureintro
       trivial
 
-/-- The wait level of the main thread: its funds are above the tickets of a lock of the level
-`WaitLevel.oblLayer 0`. -/
-abbrev mainLevel : WaitLevel := WaitLevel.oblLayer 0 +ₕ ω
+/-- The layer of the obligations of the main thread, whose funds are of the layer `1 + ω`. -/
+abbrev mainLayer : Layer := 2 +ₕ ω
 
 /-- The commitments of the main thread `i` and its resources. -/
 def mainRes (i : ThreadId) : IProp GF :=
   iprop(∃ kr kc : OblId, finallyI returnN kr 1 (exits v42 @ i) ∗ finallyI lockN kc 1 someFairLock ∗
     (thKids i {kr, kc} ∗ thCarriers i {kr, kc} ∗ oblKids kr ∅ ∗ oblKids kc ∅ ∗ ⌜kr ≠ kc⌝ ∗
-      Budget.seed {kr, kc} mainLevel))
+      Budget.seed {kr, kc} mainLayer))
 
 /-- From the main thread's token, its running handle, its empty set of children and its empty
 bill: its commitments, and its `lWP` from them. -/
@@ -170,14 +144,14 @@ theorem main_pre (i : ThreadId) :
       |={⊤}=>m mainRes i ∗
         (mainRes i -∗ |={⊤}=>m lWP hl(v(&main) #()) @ i; ⊤ {{ lwp.liftTerm i mainPost }}) := by
   iintro HT HA HG HB
-  imod untilI_alloc (E := ⊤) (.thread i) ∅ ∅ (WaitLevel.oblLayer mainLevel) 1 $$ [] HG HB with
+  imod untilI_alloc (E := ⊤) (.thread i) ∅ ∅ mainLayer 1 $$ [] HG HB with
     ⟨%kr, -, HG, HB, Hkr, Fkr, -, Akr⟩
   · iapply Par.le_thread
   imod Akr $$ %⊤ %returnN %iprop(True) %(exits v42 @ i) [] with Ur
   · inext
     ipureintro
     trivial
-  imod untilI_alloc (E := ⊤) (.thread i) _ _ (WaitLevel.oblLayer mainLevel) 1 $$ [] HG HB with
+  imod untilI_alloc (E := ⊤) (.thread i) _ _ mainLayer 1 $$ [] HG HB with
     ⟨%kc, %hkc, HG, HB, Hkc, Fkc, -, Akc⟩
   · iapply Par.le_thread
   imod Akc $$ %⊤ %lockN %iprop(True) %(someFairLock (GF := GF)) [] with Uc
@@ -203,15 +177,15 @@ theorem main_pre (i : ThreadId) :
     isplitr
     · ipureintro
       exact hne
-    unfold Budget.seed
-    iapply (bigSepS_pair hne).mpr
+    iapply (Budget.seed_pair hne _).mpr
     iframe
   iintro HP
   unfold mainRes
   icases HP with ⟨%kr, %kc, HFr, HFc, HG, HB, Hkr, Hkc, %hne, HF⟩
-  imod Budget.seed_unit (w := mainLevel) Ordinals.Ordinal.le_rfl mainDepth $$ HF with HF
+  imod Budget.seed_unit (L := 1 +ₕ ω)
+    (Ordinals.Ordinal.nadd_lt_nadd_right (by layer_lt) ω) mainDepth $$ HF with HF
   imodintro
-  iapply main_spec 0 mainLevel (WaitLevel.le_fundLayer _) i kr kc
+  iapply main_spec (1 +ₕ ω) Ordinals.Ordinal.le_rfl i kr kc
     $$ [HT HA HG HB HF Hkr Hkc HFr HFc]
   · iframe
     ipureintro
