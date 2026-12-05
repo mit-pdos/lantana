@@ -563,9 +563,9 @@ The pieces of `TicketLock.Budgeted` that do not open the lock invariant are reus
 section Acquire
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockMonoG GF]
   [FairChoices Idx]
-open Lantana.HeapLang.Examples.TicketLock (loopV acqPost lockTokenInv layerLb ticketSt
-  ticketSt_obl ticketSt_waiting ownAlive_full_false tickets_update tickets_insert dom_insert_same
-  dom_insert_succ ownLayer_lb ownLayer_lb_le released invN_subset lockToken)
+open Lantana.HeapLang.Examples.TicketLock (lockTokenInv layerLb ticketSt ticketSt_obl
+  ticketSt_waiting ownAlive_full_false tickets_update tickets_insert dom_insert_same dom_insert_succ
+  ownLayer_lb ownLayer_lb_le released invN_subset lockToken)
 open Lantana.HeapLang.Examples.TicketLock.Budgeted (holderSt holderSt_mono_n nextOwner acquire_mine
   acquire_end acqLoop passCost containerCost acquireCost)
 
