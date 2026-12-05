@@ -213,8 +213,7 @@ theorem pre :
     isplitl [HB1]
     · iapply Th.carriers_congr h1 $$ HB1
     isplitr [Fkl₂]
-    · unfold Budget.seed
-      iapply (bigSepS_pair hne).mpr
+    · iapply (Budget.seed_pair hne _).mpr
       iframe
     · iapply (Budget.seed_singleton kl₂ 1).mpr $$ Fkl₂
   iintro HP

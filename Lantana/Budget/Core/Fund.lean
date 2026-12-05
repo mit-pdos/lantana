@@ -269,6 +269,16 @@ theorem seed_singleton (k : OblId) (v : WaitLevel) :
     seed (GF := GF) {k} v ⊣⊢ Obl.fuel k v.oblLayer 1 :=
   BigSepS.bigSepS_singleton (Φ := fun g => Obl.fuel g v.oblLayer 1)
 
+theorem seed_pair {k₁ k₂ : OblId} (h : k₁ ≠ k₂) (v : WaitLevel) :
+    seed (GF := GF) {k₁, k₂} v ⊣⊢ Obl.fuel k₁ v.oblLayer 1 ∗ Obl.fuel k₂ v.oblLayer 1 := by
+  unfold seed
+  rw [show ({k₁, k₂} : OblIds) = ({k₂} : OblIds).insert k₁ from rfl,
+    Iris.Std.insert_eq_singleton_union_extTreeSet]
+  refine (BigSepS.bigSepS_union fun x ⟨ha, hb⟩ => h ?_).trans
+    (sep_congr BigSepS.bigSepS_singleton BigSepS.bigSepS_singleton)
+  rw [Iris.Std.LawfulSet.mem_singleton] at ha hb
+  exact ha.symm.trans hb
+
 theorem seed_union (A B : OblIds) (v : WaitLevel) :
     seed (GF := GF) A v ⊢ seed B v -∗ seed (A ∪ B) v :=
   wand_intro bigSepS_union_2

@@ -118,7 +118,7 @@ def seed (G : OblIds) (v : WaitLevel) : IProp GF := iprop([∗set] g ∈ G, Obl.
 only for a shape that the other three do not cover.
 
 The proof mode does not unfold `unit`, `paid` or `gas` to `fund`. A conversion is a lemma:
-`paid_call`, `paid_seq`, `paid_gas`, `seed_singleton`, `fund_singleton`.
+`paid_call`, `paid_seq`, `paid_gas`, `seed_singleton`, `seed_pair`, `fund_singleton`.
 
 The rules that a proof uses most are these.
 

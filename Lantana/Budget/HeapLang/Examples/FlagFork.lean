@@ -201,8 +201,7 @@ theorem main_pre (i : ThreadId) :
     isplitr
     · ipureintro
       exact hne
-    unfold Budget.seed
-    iapply (bigSepS_pair hne).mpr
+    iapply (Budget.seed_pair hne _).mpr
     iframe
   iintro HP
   unfold mainRes
