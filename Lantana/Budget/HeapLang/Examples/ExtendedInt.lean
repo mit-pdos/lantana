@@ -10,7 +10,7 @@ public import Lantana.Budget.HeapLang.ProofMode
 /-! # Integers extended with `±∞`, with units
 
 The specification `lwp_lt` of `Lantana.HeapLang.Examples.ExtendedInt` with `Budget.unit` in place
-of a measure: `lt` has a depth and holds at every wait level.
+of a measure: `lt` has a depth and holds with funds of every layer.
 See `docs/budget.md`, §8. -/
 
 @[expose] public noncomputable section
@@ -27,9 +27,9 @@ section Proof
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 /-- `lt` returns whether `LtRel` holds. -/
-theorem lwp_lt (w : WaitLevel) (x y : ExtInt) (i : ThreadId) (G : OblIds) (C : List ECtxItem) :
+theorem lwp_lt (L : Layer) (x y : ExtInt) (i : ThreadId) (G : OblIds) (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&lt) v(&(intoVal x)) v(&(intoVal y))) ∗ thCarriers i G ∗
-          Budget.unit G w ltDepth }}}
+          Budget.unit G L ltDepth }}}
         hl(v(&lt) v(&(intoVal x)) v(&(intoVal y))) @ i
       l{{{ RET hl_val(#(decide (LtRel x y))); threadExpr i C hl(#(decide (LtRel x y))) ∗
         thCarriers i G }}} := by

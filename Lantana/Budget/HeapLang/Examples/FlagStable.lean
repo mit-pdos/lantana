@@ -26,10 +26,10 @@ open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 section Specs
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
-theorem init_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblIds) (p : Parent)
+theorem init_spec (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds) (p : Parent)
     (K B : OblIds) (ℓ : Layer) (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&init) #()) ∗ thCarriers i G ∗
-          Budget.unit G w initDepth ∗ Par.le p ℓ ∗ Par.kids p K ∗ Par.bill p B }}}
+          Budget.unit G L initDepth ∗ Par.le p ℓ ∗ Par.kids p K ∗ Par.bill p B }}}
         hl(v(&init) #()) @ i
       l{{{ (x : Loc) (k : OblId), RET hl_val(#x); threadExpr i C hl(#x) ∗ £ₒ lc ∗
         thCarriers i G ∗ ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
@@ -57,10 +57,10 @@ theorem init_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblIds) (p : P
   · iexact Hflag
 
 /-- `set` allocates the invariant of the set flag after its store. -/
-theorem set_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblIds)
+theorem set_spec (L : Layer) (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblIds)
     (p : Parent) (K : OblIds) (k : OblId) (ℓ : Layer) (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&set) #l) ∗ thCarriers i G ∗
-          Budget.unit G w setDepth ∗ Par.kids p K ∗ ⌜k ∈ K⌝ ∗
+          Budget.unit G L setDepth ∗ Par.kids p K ∗ ⌜k ∈ K⌝ ∗
           oblKids k ∅ ∗ flagTk l k ∗ isFlag l k ℓ }}}
         hl(v(&set) #l) @ i
       l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ £ₒ lc ∗ thCarriers i G ∗
@@ -115,10 +115,10 @@ theorem set_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblId
   iexact Hd
 
 /-- The same operations when the flag's obligation is a child of the calling thread itself. -/
-theorem init_thread_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblIds) (ℓ : Layer)
+theorem init_thread_spec (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds) (ℓ : Layer)
     (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&init) #()) ∗ thKids i G ∗ thCarriers i G ∗
-          Budget.unit G w initDepth }}}
+          Budget.unit G L initDepth }}}
         hl(v(&init) #()) @ i
       l{{{ (x : Loc) (k : OblId), RET hl_val(#x); threadExpr i C hl(#x) ∗ £ₒ lc ∗
         ⌜k ∉ G⌝ ∗ thKids i (G.insert k) ∗ thCarriers i (G.insert k) ∗ oblKids k ∅ ∗
@@ -146,10 +146,10 @@ theorem init_thread_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblIds)
     exact hk
   · iexact Hflag
 
-theorem set_thread_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblIds)
+theorem set_thread_spec (L : Layer) (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblIds)
     (k : OblId) (ℓ : Layer) (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&set) #l) ∗ thKids i G ∗ thCarriers i G ∗
-          Budget.unit G w setDepth ∗ ⌜k ∈ G⌝ ∗ oblKids k ∅ ∗
+          Budget.unit G L setDepth ∗ ⌜k ∈ G⌝ ∗ oblKids k ∅ ∗
           flagTk l k ∗ isFlag l k ℓ }}}
         hl(v(&set) #l) @ i
       l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ £ₒ lc ∗ thKids i (G.erase k) ∗
@@ -204,11 +204,11 @@ theorem set_thread_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (l : Loc) (G 
   iframe
   iexact Hd
 
-/-- Waiting is fair at the wait levels whose funds are above the flag's witness layer. -/
-theorem wait_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblIds) (k : OblId)
-    (ℓ : Layer) (h : ℓ < w.fundLayer) (C : List ECtxItem) :
+/-- Waiting is fair at the layers whose funds are above the flag's witness layer. -/
+theorem wait_spec (L : Layer) (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblIds) (k : OblId)
+    (ℓ : Layer) (h : ℓ < L) (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&wait) #l) ∗ thCarriers i G ∗
-          Budget.unit G w waitDepth ∗ isFlag l k ℓ }}}
+          Budget.unit G L waitDepth ∗ isFlag l k ℓ }}}
         hl(v(&wait) #l) @ i
       l{{{ RET v1; threadExpr i C hl(#1) ∗ £ₒ lc ∗ thCarriers i G ∗
         Obl.discharged k }}} := by

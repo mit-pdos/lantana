@@ -30,9 +30,9 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Fair
 
 /-- The main proof: `kq` is discharged in the pre-step modality of the second store, `kf` after
 it. -/
-theorem main_spec (w : WaitLevel) (i : ThreadId) (kq kf : OblId) (x y : Loc) :
+theorem main_spec (L : Layer) (i : ThreadId) (kq kf : OblId) (x y : Loc) :
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #x #y) ∗ thActive i ∗ thKids i {kq, kf} ∗
-          thCarriers i {kq, kf} ∗ Budget.unit {kq, kf} w mainDepth ∗ ⌜kq ≠ kf⌝ ∗
+          thCarriers i {kq, kf} ∗ Budget.unit {kq, kf} L mainDepth ∗ ⌜kq ≠ kf⌝ ∗
           oblKids kq ∅ ∗ oblKids kf ∅ ∗ x ↦ some v0 ∗ y ↦ some v7 ∗
           finallyI qN kq 1 (cdQ x y kf) ∗ finallyI fN kf 1 iprop(x ↦ some v2) }}}
         hl(v(&main) #x #y) @ i
@@ -113,7 +113,7 @@ def mainRes (x y : Loc) (i : ThreadId) : IProp GF :=
   iprop(∃ kq kf : OblId, finallyI qN kq 1 (cdQ x y kf) ∗ finallyI fN kf 1 iprop(x ↦ some v2) ∗
     x ↦ some v0 ∗ y ↦ some v7 ∗
     (thKids i {kq, kf} ∗ thCarriers i {kq, kf} ∗ oblKids kq ∅ ∗ oblKids kf ∅ ∗ ⌜kq ≠ kf⌝ ∗
-      Budget.seed {kq, kf} 0))
+      Budget.seed {kq, kf} 1))
 
 /-- From the main thread's token, the initial heap and the thread's running handle, empty set of
 children and empty bill: the commitments, and the `lWP` of the thread from them. The obligation
@@ -125,14 +125,14 @@ theorem main_pre (i : ThreadId) (x y : Loc) :
         (mainRes x y i -∗
           |={⊤}=>m lWP hl(v(&main) #x #y) @ i; ⊤ {{ lwp.liftTerm i mainPost }}) := by
   iintro HT Hx Hy HA HG HB
-  imod untilI_alloc (E := ⊤) (.thread i) ∅ ∅ (WaitLevel.oblLayer 0) 1 $$ [] HG HB with
+  imod untilI_alloc (E := ⊤) (.thread i) ∅ ∅ 1 1 $$ [] HG HB with
     ⟨%kf, -, HG, HB, Hkf, Fkf, -, Akf⟩
   · iapply Par.le_thread
   imod Akf $$ %⊤ %fN %iprop(True) %iprop(x ↦ some v2) [] with Uf
   · inext
     ipureintro
     trivial
-  imod untilI_alloc (E := ⊤) (.thread i) _ _ (WaitLevel.oblLayer 0) 1 $$ [] HG HB with
+  imod untilI_alloc (E := ⊤) (.thread i) _ _ 1 1 $$ [] HG HB with
     ⟨%kq, %hkq, HG, HB, Hkq, Fkq, -, Akq⟩
   · iapply Par.le_thread
   imod Akq $$ %⊤ %qN %iprop(True) %(cdQ x y kf) [] with Uq
@@ -162,7 +162,7 @@ theorem main_pre (i : ThreadId) (x y : Loc) :
   iintro HP
   unfold mainRes
   icases HP with ⟨%kq, %kf, HQ, HFf, Hx, Hy, HG, HB, Hkq, Hkf, %hne, HF⟩
-  imod Budget.seed_unit (w := 0) Ordinals.Ordinal.le_rfl mainDepth $$ HF with HF
+  imod Budget.seed_unit (L := 0) (by layer_lt) mainDepth $$ HF with HF
   imodintro
   iapply main_spec 0 i kq kf x y $$ [HT HA HG HB HF Hkq Hkf Hx Hy HQ HFf]
   · iframe

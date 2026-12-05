@@ -37,10 +37,10 @@ section Specs
 variable {GF : BundledGFunctors} [ModelGS Unit GF] [HeapGS GF]
 
 /-- `waitZero` by thread `0`, with the count `e` of the coin: it returns with the count
-`e + 1`, at every wait level. -/
-theorem waitZero_spec (w : WaitLevel) (lc : Fuel) (G : OblIds) (C : List ECtxItem) (e : Nat) :
+`e + 1`, with funds of every layer. -/
+theorem waitZero_spec (L : Layer) (lc : Fuel) (G : OblIds) (C : List ECtxItem) (e : Nat) :
     ⊢@{IProp GF} l{{{ threadExpr 0 C hl(v(&waitZero) #()) ∗ thCarriers 0 G ∗
-          Budget.unit G w waitZeroDepth ∗ Fair.count () e }}}
+          Budget.unit G L waitZeroDepth ∗ Fair.count () e }}}
         hl(v(&waitZero) #()) @ 0
       l{{{ RET hl_val(#()); threadExpr 0 C hl(#()) ∗ £ₒ lc ∗ thCarriers 0 G ∗
         Fair.count () (e + 1) }}} := by
@@ -86,9 +86,9 @@ theorem waitZero_spec (w : WaitLevel) (lc : Fuel) (G : OblIds) (C : List ECtxIte
 
 /-- The writer waits for `0` twice, then sets the flag, discharging its obligation `k`, and
 returns. -/
-theorem writer_spec (w : WaitLevel) (k kl : OblId) (ℓ : Layer) (e : Nat) :
+theorem writer_spec (L : Layer) (k kl : OblId) (ℓ : Layer) (e : Nat) :
     ⊢@{IProp GF} l{{{ threadExpr 0 [] hl(v(&writer) #()) ∗ thActive 0 ∗ thKids 0 {k, kl} ∗
-          thCarriers 0 {k, kl} ∗ Budget.unit {k, kl} w writerDepth ∗ ⌜k ≠ kl⌝ ∗
+          thCarriers 0 {k, kl} ∗ Budget.unit {k, kl} L writerDepth ∗ ⌜k ≠ kl⌝ ∗
           oblKids k ∅ ∗ oblKids kl ∅ ∗ flagTk xLoc k ∗
             finallyI writerReturnN kl 1 (exits vUnit @ 0) ∗
           isFlag xLoc k ℓ ∗ Fair.count () e }}}
@@ -102,7 +102,7 @@ theorem writer_spec (w : WaitLevel) (k kl : OblId) (ℓ : Layer) (e : Nat) :
   lwp_expr_simp
   lwp_bind hl(v(&waitZero) #()) HT
   gas_unit HB : waitZeroDepth
-  iapply waitZero_spec w 0 {k, kl} _ e $$ [HT HG HB Hc]
+  iapply waitZero_spec L 0 {k, kl} _ e $$ [HT HG HB Hc]
   · iframe
   iintro ⟨HT, -, HG, Hc⟩
   ihave HT := (threadExpr_fill 0 [] _ _).mpr $$ HT
@@ -112,7 +112,7 @@ theorem writer_spec (w : WaitLevel) (k kl : OblId) (ℓ : Layer) (e : Nat) :
   lwp_expr_simp
   lwp_bind hl(v(&waitZero) #()) HT
   gas_unit HB : waitZeroDepth
-  iapply waitZero_spec w 0 {k, kl} _ (e + 1) $$ [HT HG HB Hc]
+  iapply waitZero_spec L 0 {k, kl} _ (e + 1) $$ [HT HG HB Hc]
   · iframe
   iintro ⟨HT, -, HG, -⟩
   ihave HT := (threadExpr_fill 0 [] _ _).mpr $$ HT
@@ -122,7 +122,7 @@ theorem writer_spec (w : WaitLevel) (k kl : OblId) (ℓ : Layer) (e : Nat) :
   lwp_expr_simp
   lwp_bind hl(v(&Flag.set) #xLoc) HT
   gas_unit HB : Flag.Budgeted.setDepth
-  iapply Flag.Budgeted.set_thread_spec w 1 0 xLoc {k, kl} k ℓ _ $$ [HT HK HG HB Hk Htk]
+  iapply Flag.Budgeted.set_thread_spec L 1 0 xLoc {k, kl} k ℓ _ $$ [HT HK HG HB Hk Htk]
   · iframe
     isplitl
     · ipureintro
@@ -170,14 +170,14 @@ theorem pre :
   imod Flag.isFlag_init ⊤ xLoc (.thread 0) ∅ ∅ flagLayer 1 $$ [] Hl HG0 HB0 with
     ⟨%k, -, HG0, HB0, Hk, Fk, Htk, #Hflag⟩
   · iapply Par.le_thread
-  imod untilI_alloc (E := ⊤) (.thread 0) _ _ (WaitLevel.oblLayer 0) 1 $$ [] HG0 HB0 with
+  imod untilI_alloc (E := ⊤) (.thread 0) _ _ flagLayer 1 $$ [] HG0 HB0 with
     ⟨%kl₁, %hkl₁, HG0, HB0, Hkl₁, Fkl₁, -, A₁⟩
   · iapply Par.le_thread
   imod A₁ $$ %⊤ %writerReturnN %iprop(True) %(exits vUnit @ 0) [] with U₁
   · inext
     ipureintro
     trivial
-  imod untilI_alloc (E := ⊤) (.thread 1) ∅ ∅ (WaitLevel.oblLayer 1) 1 $$ [] HG1 HB1 with
+  imod untilI_alloc (E := ⊤) (.thread 1) ∅ ∅ 3 1 $$ [] HG1 HB1 with
     ⟨%kl₂, -, HG1, HB1, Hkl₂, Fkl₂, -, A₂⟩
   · iapply Par.le_thread
   imod A₂ $$ %⊤ %writerReturnN %iprop(True) %(exits v1 @ 1) [] with U₂
@@ -215,13 +215,13 @@ theorem pre :
     isplitr [Fkl₂]
     · iapply (Budget.seed_pair hne _).mpr
       iframe
-    · iapply (Budget.seed_singleton kl₂ 1).mpr $$ Fkl₂
+    · iapply (Budget.seed_singleton kl₂ 3).mpr $$ Fkl₂
   iintro HP
   unfold clientRes
   icases HP with
     ⟨%k, %kl₁, %kl₂, %hne, #Hflag, Htk, HF₁, HF₂, HG0, HB0, Hk, Hkl₁, HG1, HB1, Hkl₂, Fs, Fkl₂⟩
-  imod Budget.seed_unit (w := 0) Ordinals.Ordinal.le_rfl writerDepth $$ Fs with Fs
-  imod Budget.seed_unit (w := 1) Ordinals.Ordinal.le_rfl FlagClient.Budgeted.readerDepth
+  imod Budget.seed_unit (L := 0) (by layer_lt) writerDepth $$ Fs with Fs
+  imod Budget.seed_unit (L := 2) (by layer_lt) FlagClient.Budgeted.readerDepth
     $$ Fkl₂ with Fkl₂
   imodintro
   isplitl [HT0 HA0 HG0 HB0 Hk Hkl₁ Htk HF₁ Fs Hc]
@@ -237,8 +237,7 @@ theorem pre :
     iframe Hd
     ipureintro
     rfl
-  · iapply FlagClient.Budgeted.reader_spec 1 1 k kl₂ flagLayer
-      (WaitLevel.oblLayer_lt_fundLayer Ordinals.Ordinal.zero_lt_one) $$
+  · iapply FlagClient.Budgeted.reader_spec 2 1 k kl₂ flagLayer (by layer_lt) $$
       [HT1 HA1 HG1 HB1 Fkl₂ Hkl₂ HF₂]
     · iframe
       iexact Hflag
