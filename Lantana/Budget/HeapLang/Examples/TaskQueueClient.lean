@@ -206,9 +206,6 @@ theorem main_spec (L : Layer) (h : ℓf < L) (i : ThreadId) (kl kc : OblId) :
       l{{{ (v : Val), RET v; threadExpr i [] hl(&v) ∗
         lwp.liftTerm i (fun _ v => iprop(⌜v = v1⌝)) v }}} := by
   intro hi
-  have htf : taskLayer < ℓf :=
-    (Ordinals.Ordinal.ofNat_lt_ofNat_iff (m := 2) (n := 6)).mpr (by decide)
-  have htL : taskLayer < L := Ordinals.Ordinal.lt_trans htf h
   iintro %Φ !> ⟨HT, HA, HK, HG, HB, %hne, Hkl, Hkc, HFl, HFc⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold main
@@ -278,7 +275,7 @@ theorem main_spec (L : Layer) (h : ℓf < L) (i : ThreadId) (kl kc : OblId) :
   lwp_bind hl(v(&decrReentrant) v(&(vArg ql x n))) HT
   have hg0' : g0 ∉ ({kl} : OblIds) := fun h => hg0 (by simp_all)
   ihave Fk := (Budget.seed_singleton k ℓf).mpr $$ Fk
-  imod Budget.seed_paid (L := ℓq.succ.succ) (Ordinals.Ordinal.lt_succ _)
+  imod Budget.seed_paid (L := ℓq.succ.succ) (by layer_lt)
     (.steps (n : Int).toNat) $$ Fk with Fk
   gas_unit HB : decrDepth at taskLayer
   iapply decrReentrant_spec 0 i (({kl} : OblIds).insert g0) (.obl g0) k ((∅ : OblIds).insert k)
@@ -396,9 +393,9 @@ theorem main_pre (i : ThreadId) (hi : ∀ f : Idx, (FairChoices.choice f).thread
   iintro HP
   unfold mainRes
   icases HP with ⟨%kl, %kc, HFl, HFc, HA, HK, HG, Hkl, Hkc, %hne, HF⟩
-  imod Budget.seed_unit (L := ℓf.succ) (Ordinals.Ordinal.lt_succ _) mainDepth $$ HF with HF
+  imod Budget.seed_unit (L := ℓf.succ) (by layer_lt) mainDepth $$ HF with HF
   imodintro
-  iapply main_spec ℓf.succ (Ordinals.Ordinal.lt_succ _) i kl kc hi
+  iapply main_spec ℓf.succ (by layer_lt) i kl kc hi
     $$ [HT HA HK HG HF Hkl Hkc HFl HFc]
   · iframe
     ipureintro

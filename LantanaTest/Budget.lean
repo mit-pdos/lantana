@@ -228,4 +228,25 @@ info: 'Lantana.HeapLang.Examples.TicketLockMono.Budgeted.acquire_spec' depends o
 #guard_msgs (whitespace := lax) in
 #print axioms TicketLockMono.Budgeted.acquire_spec
 
+/--
+info: 'Lantana.HeapLang.Examples.TaskQueueClient.Budgeted.liveness_safety' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms TaskQueueClient.Budgeted.liveness_safety
+
+/--
+info: 'Lantana.HeapLang.Examples.TaskQueueFlagStableClient.Budgeted.taskQueueClient_liveness_safety' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms TaskQueueFlagStableClient.Budgeted.taskQueueClient_liveness_safety
+
+/--
+info: 'Lantana.HeapLang.Examples.TaskQueueFlagStableClient.Budgeted.taskQueueClient_flag_stays' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms TaskQueueFlagStableClient.Budgeted.taskQueueClient_flag_stays
+
 end LantanaTest.Budget

@@ -22,3 +22,5 @@ public import Lantana.Budget.HeapLang.Examples.TicketLock2
 public import Lantana.Budget.HeapLang.Examples.TicketLock2Client
 public import Lantana.Budget.HeapLang.Examples.Queue
 public import Lantana.Budget.HeapLang.Examples.TaskQueue
+public import Lantana.Budget.HeapLang.Examples.TaskQueueClient
+public import Lantana.Budget.HeapLang.Examples.TaskQueueFlagStableClient

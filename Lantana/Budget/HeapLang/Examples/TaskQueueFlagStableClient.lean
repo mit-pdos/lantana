@@ -6,7 +6,7 @@ module
 
 public import Lantana.HeapLang.Examples.TaskQueueFlagStableClient
 public import Lantana.Budget.HeapLang.Examples.FlagStable
-public import Lantana.Budget.HeapLang.Examples.TaskQueue
+public import Lantana.Budget.HeapLang.Examples.TaskQueueClient
 
 /-! # A client of the task queue over the stable flag, with units
 
@@ -29,29 +29,9 @@ open Lantana.HeapLang.Examples.Queue (QueueG QueueName)
 open Lantana.HeapLang.Examples.Handoff.Budgeted (isTask taskAt)
 open Lantana.HeapLang.Examples.TaskQueueClient (decrReentrant main vArg returnN flagN mainPost
   rQueue tp0 σ0)
+open Lantana.HeapLang.Examples.TaskQueueClient.Budgeted (taskLayer ℓq ℓf decrDepth mainDepth
+  mainLayer)
 open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
-
-/-- The layer of the funds of a task: above the queue's lock, below the queue. -/
-abbrev taskLayer : Layer := 2
-
-/-- The layer of the task queue. -/
-abbrev ℓq : Layer := 3
-
-/-- The layer of the flag's obligation: above `ℓq.succ.succ`, where its fuel pays the moves into
-the queue. -/
-abbrev ℓf : Layer := ℓq.succ.succ.succ
-
-/-- The depth of `decrReentrant`, which calls `set` or `putTask`. -/
-abbrev decrDepth : Depth :=
-  Depth.above [Flag.Budgeted.setDepth, TaskQueue.Budgeted.putTaskDepth]
-
-/-- The depth of `main`, which calls the two `init`s, `decrReentrant` and `wait`. -/
-abbrev mainDepth : Depth :=
-  Depth.above [TaskQueue.Budgeted.initDepth, Flag.Budgeted.initDepth, decrDepth,
-    Flag.Budgeted.waitDepth]
-
-/-- The layer of the commitments of the main thread: above the funds of `main`. -/
-abbrev mainLayer : Layer := ℓf.succ.succ
 
 /-! ## The specifications -/
 
@@ -212,8 +192,6 @@ theorem main_spec (L : Layer) (h : ℓf < L) (i : ThreadId) (kl kc : OblId) :
       l{{{ (v : Val), RET v; threadExpr i [] hl(&v) ∗
         lwp.liftTerm i (fun _ v => iprop(⌜v = v1⌝)) v }}} := by
   intro hi
-  have hf : taskLayer ≤ ℓf := by change (2 : Layer) ≤ 6; layer_le
-  have hL : taskLayer ≤ L := Ordinals.Ordinal.le_trans hf (Ordinals.Ordinal.le_of_lt h)
   iintro %Φ !> ⟨HT, HA, HK, HG, HB, %hne, Hkl, Hkc, HFl, HFc⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold main
@@ -284,7 +262,7 @@ theorem main_spec (L : Layer) (h : ℓf < L) (i : ThreadId) (kl kc : OblId) :
   lwp_bind hl(v(&decrReentrant) v(&(vArg ql x n))) HT
   have hg0' : g0 ∉ ({kl} : OblIds) := fun h => hg0 (by simp_all)
   ihave Fk := (Budget.seed_singleton k ℓf).2 $$ Fk
-  imod Budget.seed_paid (L := ℓq.succ.succ) (Ordinals.Ordinal.lt_succ _)
+  imod Budget.seed_paid (L := ℓq.succ.succ) (by layer_lt)
     (.steps ((n : Int).toNat)) $$ Fk with Fk
   gas_unit HB : decrDepth at taskLayer
   iapply decrReentrant_spec 0 i (({kl} : OblIds).insert g0) (.obl g0) k ((∅ : OblIds).insert k) γ
@@ -400,9 +378,9 @@ theorem main_pre (i : ThreadId) (hi : ∀ f : Idx, (FairChoices.choice f).thread
   iintro HP
   unfold mainRes
   icases HP with ⟨%kl, %kc, HFl, HFc, HA, HK, HG, Hkl, Hkc, %hne, HF⟩
-  imod Budget.seed_unit (L := ℓf.succ) (Ordinals.Ordinal.lt_succ _) mainDepth $$ HF with HF
+  imod Budget.seed_unit (L := ℓf.succ) (by layer_lt) mainDepth $$ HF with HF
   imodintro
-  iapply main_spec ℓf.succ (Ordinals.Ordinal.lt_succ _) i kl kc hi
+  iapply main_spec ℓf.succ (by layer_lt) i kl kc hi
     $$ [HT HA HK HG HF Hkl Hkc HFl HFc]
   · iframe
     ipureintro
