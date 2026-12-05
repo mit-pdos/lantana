@@ -11,7 +11,8 @@ public import Lantana.ToyMach.RulesAt
 
 `instr` is the cost of one instruction of a hart, which a unit of any depth pays (`paid_instr`).
 `rank` ranks a label by its place in its block, and a boundary takes one instruction from the gas
-of the block (`wpHartAt_jump_gas`) or one that is paid (`wpHartAt_jump_paid`).
+of the block (`wpHartAt_jump_gas`, by the tactic `gas_jump`) or one that is paid
+(`wpHartAt_jump_paid`).
 The device's rules take a paid `.large`.  `bill_obl_new_paid` makes an obligation with a cost
 paid at its own layer.
 See `docs/budget.md`, §10. -/
@@ -106,6 +107,16 @@ theorem wpHartAt_jump_gas {l : Label} {μ : Measure} (hl : (rank l : Measure) < 
   inext
   iintro Hcr
   iapply K $$ Hcr HG
+
+/-- `gas_jump HG`: the boundary `jump l` of the goal takes one instruction from the gas `HG`,
+whose rank becomes the rank of `l`; after the later the goal is the code at `l`, unfolded.  It
+fails when the rank of `l` is not below the rank of the gas. -/
+macro "gas_jump " colGt h:ident : tactic =>
+  `(tactic| (
+    iapply wpHartAt_jump_gas (by rank_lt) $$ $h:ident
+    inext
+    iintro - $h:ident
+    simp only [code]))
 
 /-! ## The device -/
 

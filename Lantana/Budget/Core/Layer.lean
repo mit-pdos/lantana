@@ -53,6 +53,9 @@ meta partial def layerCmp (tac : String) (fuel : Nat) : TacticM Unit := withMain
     | LT.lt _ _ a b => pure (true, a, b)
     | LE.le _ _ a b => pure (false, a, b)
     | _ => throwError "{tac}: the goal is not a comparison of layers"
+  if strict && (a.getAppFn.isMVar || b.getAppFn.isMVar) then
+    throwError "{tac}: a layer of the comparison{indentExpr t}\nis not known yet: give the \
+      layer to the rule that asks the comparison"
   if let (some m, some n) := (← layerNat? a, ← layerNat? b) then
     unless (if strict then m < n else m ≤ n) do
       throwError "{tac}: the layer {m} is not {if strict then "below" else "at or below"} \
@@ -118,7 +121,8 @@ meta partial def layerCmp (tac : String) (fuel : Nat) : TacticM Unit := withMain
 
 open Lean Elab Tactic in
 /-- `layer_lt` proves `ℓ < ℓ'` for layers: from a hypothesis, for two layers written with
-numerals and `succ`, for a numeral and `ω`, below a successor, or through hypotheses on `ℓ'`. -/
+numerals and `succ`, for a numeral and `ω`, below a successor, or through hypotheses on `ℓ'`.
+It fails when a layer is not known yet and no hypothesis is the comparison. -/
 elab "layer_lt" : tactic => withoutRecover (layerCmp "layer_lt" 8)
 
 open Lean Elab Tactic in

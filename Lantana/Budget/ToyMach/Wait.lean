@@ -41,17 +41,11 @@ theorem spin_exit :
   iapply wpHartAt_fupd
   imod Budget.enter $$ HU with HG
   imodintro
-  iapply wpHartAt_jump_gas (by rank_lt) $$ HG
-  inext
-  iintro - HG
-  simp only [code]
+  gas_jump HG
   iapply wpHartAt_release_resvAlways $$ Hres
   inext
   iintro -
-  iapply wpHartAt_jump_gas (by rank_lt) $$ HG
-  inext
-  iintro - -
-  simp only [code]
+  gas_jump HG
   iexact Hhalt
 
 /-- The depth of the secondary's wait for the flag to become visible: its laps call nothing. -/
@@ -73,9 +67,7 @@ theorem spin_wait_inv (N : Namespace) (I : IProp GF)
   have hN : (↑N : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
   iintro #Hsn #Hst #Hres #Hw Hfu HU Hexit
   iapply wpHartAt_fupd
-  imod Budget.pay (.seq instr (.wait (.gas (Depth.inner [])))) ⟨instr_below _, by depth_lt⟩
-    $$ HU with HP
-  icases (Budget.paid_seq _ _).1 $$ HP with ⟨HP, HW⟩
+  imod Budget.enter_wait_gas $$ HU with ⟨HG, HW⟩
   imod Budget.gas_fair_ind kw α
     iprop(∀ c' : Idx → Nat, ⌜c' (.visible i 1) = e⌝ -∗
       (∀ c'', wpHartAt γs g .secondary i c'' B (.jump .spinExit)) -∗
@@ -107,34 +99,22 @@ theorem spin_wait_inv (N : Namespace) (I : IProp GF)
       · rw [ite_eq_left hv1]
         iapply Hexit
       · rw [ite_eq_right hv1]
-        iapply wpHartAt_jump_gas (by rank_lt) $$ HG
-        inext
-        iintro - HG
-        simp only [code]
+        gas_jump HG
         iapply wpHartAt_release_resvAlways $$ Hres
         inext
         iintro -
-        iapply wpHartAt_jump_gas (by rank_lt) $$ HG
-        inext
-        iintro - HG
-        simp only [code]
+        gas_jump HG
         iapply wpHartAt_reserve_resvAlways $$ Hres
         inext
         iintro -
-        iapply wpHartAt_jump_gas (by rank_lt) $$ HG
-        inext
-        iintro - -
-        simp only [code]
+        gas_jump HG
         iapply HQ $$ %_ %((loadCounts_visible_of_lt htt).trans he') Hexit
   imodintro
   simp only [code]
   iapply wpHartAt_reserve_resvAlways $$ Hres
   inext
   iintro -
-  iapply wpHartAt_jump_paid $$ HP
-  inext
-  iintro -
-  simp only [code]
+  gas_jump HG
   iapply HQ $$ %c %he Hexit
 
 /-- **The secondary's wait for the flag**, at the bill `B`, with the stores of era `g` frozen at

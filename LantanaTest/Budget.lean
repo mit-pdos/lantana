@@ -187,6 +187,15 @@ is not known to be at or below the layer
 #guard_msgs in
 example (ℓ L : Layer) (h : ℓ < L) : L ≤ ℓ := by layer_le
 
+/- A layer that is not known yet is not chosen by the tactic. -/
+/--
+error: layer_lt: a layer of the comparison
+  lowLayer < ?L
+is not known yet: give the layer to the rule that asks the comparison
+-/
+#guard_msgs in
+example : ∃ L : Layer, lowLayer < L := ⟨?L, by layer_lt⟩
+
 end Layers
 
 /-! The unit pays every cost below it, and the ported end-to-end corollaries hold, from the
@@ -203,6 +212,12 @@ info: 'Lantana.Budget.gas_pay' depends on axioms: [propext, Classical.choice, Qu
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms Lantana.Budget.gas_pay
+
+/--
+info: 'Lantana.Budget.enter_wait_gas' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Lantana.Budget.enter_wait_gas
 
 /--
 info: 'Lantana.Budget.paid_large' depends on axioms: [propext, Classical.choice, Quot.sound]

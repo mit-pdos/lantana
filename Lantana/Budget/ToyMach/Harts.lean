@@ -49,9 +49,7 @@ theorem spin_wait_flagStored {g : Nat} {γs : EraNames} {γr : CrashRegistry.Nam
       wpHartAt γs g .secondary i c B (code .spin) := by
   iintro #Hr #HI #Hl #Hres HU Hexit
   iapply wpHartAt_fupd
-  imod Budget.pay (.seq instr (.wait (.gas (Depth.inner [spinDepth])))) ⟨instr_below _, by depth_lt⟩
-    $$ HU with HP
-  icases (Budget.paid_seq _ _).1 $$ HP with ⟨HP, HW⟩
+  imod Budget.enter_wait_gas $$ HU with ⟨HG, HW⟩
   imod Budget.gas_wait_ind k₁ hL
     iprop(∀ c' : Idx → Nat, (∀ c'', wpHartAt γs g .secondary i c'' B (.jump .spinExit)) -∗
       wpHartAt γs g .secondary i c' B (code .spinLoad)) $$ HW Hl [] with HQ
@@ -75,10 +73,7 @@ theorem spin_wait_flagStored {g : Nat} {γs : EraNames} {γr : CrashRegistry.Nam
     · rw [ite_eq_left hv1]
       iapply Hexit
     rw [ite_eq_right hv1]
-    iapply wpHartAt_jump_gas (by rank_lt) $$ HG
-    inext
-    iintro - HG
-    simp only [code]
+    gas_jump HG
     iapply wpHartAt_release_resvAlways $$ Hres
     inext
     iintro -
@@ -93,15 +88,11 @@ theorem spin_wait_flagStored {g : Nat} {γs : EraNames} {γr : CrashRegistry.Nam
       iapply wpHartAt_reserve_resvAlways $$ Hres
       inext
       iintro -
-      iapply wpHartAt_jump_gas (by rank_lt) $$ HG
-      inext
-      iintro - -
-      simp only [code]
+      gas_jump HG
       iapply HQ $$ %_ Hexit
     · imod storesSnap_of_discharged $$ Hr HI Hd with (#Hsn | #Ho)
-      · imod Budget.gas_call (μ' := ((0 : Nat) : Measure)) (d' := spinDepth)
-          (Measure.natCast_lt_natCast (by decide)) (by layer_le) (by depth_le) $$ HG
-          with ⟨-, HU⟩
+      · imod Budget.gas_call (μ' := ((0 : Nat) : Measure)) (d' := spinDepth) (by rank_lt)
+          (by layer_le) (by depth_le) $$ HG with ⟨-, HU⟩
         imodintro
         iapply wpHartAt_wit_alloc (i := i) (f := .visible i 1) rfl
         iintro %kw #Hw
@@ -115,10 +106,7 @@ theorem spin_wait_flagStored {g : Nat} {γs : EraNames} {γr : CrashRegistry.Nam
   iapply wpHartAt_reserve_resvAlways $$ Hres
   inext
   iintro -
-  iapply wpHartAt_jump_paid $$ HP
-  inext
-  iintro -
-  simp only [code]
+  gas_jump HG
   iapply HQ $$ %c Hexit
 
 /-- **The secondary** at its thread `3 * g + 2`, from the fork, at the counts zero and with its

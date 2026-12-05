@@ -25,23 +25,24 @@ variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event G
 variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat} {B : OblIds}
   {L : Layer}
 
-/- Two boundaries of a block from one unit: the gas falls from `ℵ` to the rank of `spin` and
-then to the rank of `spinLoad`. -/
-example (K : IProp GF)
-    (hK : K ⊢ wpHartAt γs g h i c B (code .spin) -∗ wpHartAt γs g h i c B (code .spin))
-    (stop : False) :
-    Budget.unit B L (Depth.above []) ⊢@{IProp GF} K -∗ wpHartAt γs g h i c B secondaryProg := by
-  iintro HU HK
+/- Two boundaries of a block from one unit, by the tactic: the gas falls from `ℵ` to the rank of
+`spin` and then to the rank of `spinLoad`. -/
+example :
+    resvAlways g γs ⊢@{IProp GF} Budget.unit B L (Depth.above []) -∗
+      (Budget.gas B L (Depth.inner []) (rank .spinLoad) -∗
+        wpHartAt γs g .secondary i c B (code .spinLoad)) -∗
+      wpHartAt γs g .secondary i c B secondaryProg := by
+  iintro #Hres HU K
   unfold secondaryProg
   iapply wpHartAt_fupd
   imod Budget.enter $$ HU with HG
   imodintro
-  iapply wpHartAt_jump_gas (by rank_lt) $$ HG
+  gas_jump HG
+  iapply wpHartAt_reserve_resvAlways $$ Hres
   inext
-  iintro - HG
-  iapply hK $$ HK
-  simp only [code]
-  exact stop.elim
+  iintro -
+  gas_jump HG
+  iapply K $$ HG
 
 /- The jump back of the loop raises the rank: the gas of the lap does not pay for it. -/
 /--

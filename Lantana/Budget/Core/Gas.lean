@@ -160,6 +160,15 @@ theorem enter_wait {ds : List Depth} :
     unit (GF := GF) G L (Depth.above ds) ⊢ |==> paid G L (.wait (.gas (Depth.inner ds))) :=
   pay (.wait (.gas (Depth.inner ds))) (Cost.below_gas (Depth.inner_lt_above ds))
 
+/-- The entry of a function that runs code and then waits: the gas of the code in front of the
+wait, and a wait whose passes each have the gas of the body. -/
+theorem enter_wait_gas {ds : List Depth} :
+    unit (GF := GF) G L (Depth.above ds) ⊢
+      |==> (gas G L (Depth.inner ds) ℵ ∗ paid G L (.wait (.gas (Depth.inner ds)))) :=
+  (pay (.seq (.gas (Depth.inner ds)) (.wait (.gas (Depth.inner ds))))
+    ⟨Cost.below_gas (Depth.inner_lt_above ds), Cost.below_gas (Depth.inner_lt_above ds)⟩).trans
+    (BIUpdate.mono (paid_seq _ _).1)
+
 /-- The entry of a function that loops on a rank: each pass has the gas of the body. -/
 theorem enter_loop {ds : List Depth} {A : Type} {r : A → A → Prop} (hwf : WellFounded r)
     (a : A) :
