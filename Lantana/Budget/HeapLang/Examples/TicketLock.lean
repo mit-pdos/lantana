@@ -207,6 +207,336 @@ theorem init_spec (w : WaitLevel) (lc : Fuel) (ℓ : Layer) (i : ThreadId) (G : 
     rfl
   iframe HI HK
 
+theorem release_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : Val)
+    (γ : TicketLockName) (dq : DFrac) (R : IProp GF) (κu : OblId) (E : CoPset)
+    (hE : ↑ticketLockN ⊆ E) (C : List ECtxItem) :
+    ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&release) v(&tl)) ∗ thKids i G ∗ thCarriers i G ∗
+          Budget.unit G w releaseDepth ∗ ⌜κu ∈ G⌝ ∗ oblKids κu ∅ ∗ lockToken γ κu ∗ R ∗
+          (γ ↪LOCK_AL{dq}) ∗ isFairLock tl γ R }}}
+        hl(v(&release) v(&tl)) @ i; E
+      l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ £ₒ lc ∗ thKids i (G.erase κu) ∗
+        thCarriers i (G.erase κu) ∗ (γ ↪LOCK_AL{dq}) }}} := by
+  iintro %Φ !> ⟨HT, HK, HG, HB, %hκu, Kku, LT, HR, AL, #IFL⟩ HΦ
+  imod Budget.enter $$ HB with HGas
+  rw [lockToken_unfold]
+  icases LT with ⟨%c, GV, #GMEtku, #GMEo⟩
+  unfold isFairLock
+  icases IFL with ⟨%next, %curr, %htl, #INV, #ITK⟩
+  subst htl
+  unfold release
+  gas_step with Hlc : lc +ₕ 1 +ₕ 1 +ₕ 1
+  icases tlc_split.mp $$ Hlc with ⟨Hlc, Hc3⟩
+  icases tlc_split.mp $$ Hlc with ⟨Hlc, Hc2⟩
+  icases tlc_split.mp $$ Hlc with ⟨Hlc, Hc1⟩
+  ihave Hc1 := tlc_one_nat.mpr $$ Hc1
+  imod lockToken_exchange E hE γ curr R κu c $$ ITK Hc1 GV GMEo with ⟨PtrCurr0, GEku⟩
+  lwp_expr_simp
+  gas_step
+  lwp_expr_simp
+  gas_step
+  lwp_expr_simp
+  gas_step
+  lwp_expr_simp
+  lwp_bind hl(!#curr) HT
+  gas_fuel HF1
+  iapply lwp_load (o := 0) (G := G) (R := ∅) $$ [HT HG HF1 PtrCurr0]
+  · iframe HT PtrCurr0
+    iapply stepPre_nil $$ HG HF1
+  iintro ⟨HT, ⟨-, HG, -⟩, PtrCurr0⟩
+  ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
+  lwp_expr_simp
+  gas_step
+  lwp_expr_simp
+  ihave Hacc := alwaysI_acc (E := E) (N := invN)
+    (P := lockInv γ.γt γ.γo γ.γc γ.γa next curr R) (invN_subset hE) $$ INV
+  ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
+  imod Hacc with ⟨H, Hclose⟩
+  iclear Hacc
+  iapply lwp_credit_later $$ Hc2
+  inext
+  iunfold lockInv at H
+  icases H with (Hdel | H)
+  · iexfalso
+    iapply ownAlive_full_false $$ AL Hdel
+  iunfold lockInvAlive at H
+  icases H with ⟨%n, %c', %tickets, %obls, PtrNext, PtrCurr, GMAt, GMAo, %⟨Domt, Domo, hc0, hcn⟩,
+    HMt, Hc⟩
+  ihave %h := pointsTo_agree (l := curr) $$ [PtrCurr PtrCurr0]
+  · iframe
+  obtain rfl : c = c' := by simpa [vz] using h.symm
+  ihave PtrCurr := (pointsTo_quarters curr _).mpr $$ [PtrCurr PtrCurr0]
+  · iframe
+  ihave %hlt := ghostMapP_lookup $$ GMAt GMEtku
+  have hc1 := (Domt (c + 1)).mp (by simp [hlt])
+  iunfold holderSt at Hc
+  icases Hc with (⟨%hcn', -⟩ | ⟨%hcn', %ℓ0, %κ, #CFl, #Wl, #GMEo1, HE, -⟩)
+  · iexfalso
+    ipureintro
+    omega
+  ihave %h := ghost_map_elem_agree _ _ _ _ (some κu) (some κ) $$ [GMEo GMEo1]
+  · iframe GMEo GMEo1
+  cases h
+  iunfold finallyI at GEku HE
+  ihave HU := untilI_frac_add (q := 1) (Qp.half_add_half 1).symm $$ GEku HE
+  ihave HU := untilI_discharge (E := E \ ↑invN) (eventuallyN_subset hE) $$ HU
+  ihave HU := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ HU
+  imod HU
+  iapply lwp_credit_later $$ Hc3
+  inext
+  icases HU with ⟨-, Hdis⟩
+  gas_fuel HF1
+  iapply lwp_store (o := 0) (G := G) (R := ∅) $$ [HT HG HF1 PtrCurr]
+  · iframe HT PtrCurr
+    iapply stepPre_nil $$ HG HF1
+  iintro ⟨HT, ⟨-, HG, -⟩, PtrCurr⟩
+  icases (pointsTo_quarters curr _).mp $$ PtrCurr with ⟨PtrCurr, PtrCurr34⟩
+  imod Hdis $$ %(Parent.thread i) %G %hκu HK Kku [PtrCurr34 HR] %_ with H
+  · isplitl [PtrCurr34]
+    · iexact PtrCurr34
+    · iexact HR
+  imod H with ⟨⟨PtrCurr34, HR⟩, HK, #Dku⟩
+  imod Th.carriers_erase_discharged _ i G κu $$ HG Dku with HG
+  imodintro
+  by_cases hn : n = c + 1
+  · imod Hclose $$ [PtrNext PtrCurr GMAt GMAo HMt PtrCurr34 HR] with -
+    · inext
+      iunfold lockInv
+      iright
+      iunfold lockInvAlive
+      iexists n, c + 1, tickets, obls
+      iframe PtrNext GMAt GMAo
+      isplitl [PtrCurr]
+      · iexact PtrCurr
+      isplitr
+      · ipureintro
+        exact ⟨Domt, Domo, by omega, by omega⟩
+      isplitl [HMt]
+      · iapply BigSepM.bigSepM_impl $$ HMt
+        imodintro
+        iintro %t %v %hv H
+        have ht : t ≠ c + 1 + 1 := by
+          have := (Domt t).mp (by simp [hv])
+          omega
+        iapply ticketSt_release γ.γt γ.γo γ.γc κu t hc0 ht $$ GMEtku GMEo Dku H
+      · iunfold holderSt
+        ileft
+        isplitr
+        · ipureintro
+          omega
+        isplitl [PtrCurr34]
+        · iexact PtrCurr34
+        · iexact HR
+    imodintro
+    iapply HΦ
+    iframe
+  · obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp ((Domt (c + 1 + 1)).mpr ⟨by omega, by omega⟩)
+    icases (BigSepM.bigSepM_delete hv).mp $$ HMt with ⟨Ht2, HMt⟩
+    iunfold ticketSt at Ht2
+    icases Ht2 with (⟨%κ', %h, -⟩ | %h | ⟨%g, %ℓ1, %μ, %h, GMEt1, GMEo2, #CFl1, Gg1, #Wg1⟩)
+    · iexfalso
+      ipureintro
+      omega
+    · iexfalso
+      ipureintro
+      omega
+    imod untilI_alloc (E := E \ ↑invN) (.obl g) ∅ ∅ ℓ1 1 $$ [] Gg1 [] with
+      ⟨%κu1, -, Gg1, -, Kku1, OGF1, #Wlku1, ALLOC⟩
+    · iapply Par.le_obl g Ordinals.Ordinal.le_rfl $$ Wg1
+    · iempintro
+    imod ALLOC $$ %(E \ ↑invN) %eventuallyN %iprop(True) %(released curr (c + 1) R) [] with HU1
+    · inext
+      ipureintro
+      trivial
+    icases untilI_frac_split (q₁ := (1 : Qp).half) (q₂ := (1 : Qp).half)
+      (Qp.half_add_half 1).symm $$ HU1 with ⟨HU1, HU2⟩
+    imod ghost_map_update (some κu1) $$ GMAo GMEo2 with ⟨GMAo, GMEo2⟩
+    imod ghost_map_elem_persist $$ GMEo2 with #GMEo2
+    imod Hclose $$ [PtrNext PtrCurr GMAt GMAo HMt PtrCurr34 HR GMEt1 HU1 HU2 Gg1 Kku1 OGF1]
+      with -
+    · inext
+      iunfold lockInv
+      iright
+      iunfold lockInvAlive
+      iexists n, c + 1, tickets, (insert obls (c + 1 + 1) (some κu1))
+      iframe PtrNext GMAt GMAo
+      isplitl [PtrCurr]
+      · iexact PtrCurr
+      isplitr
+      · ipureintro
+        refine ⟨Domt, fun t => ?_, by omega, by omega⟩
+        rw [LawfulPartialMap.get?_insert_isSome, Domo t]
+        omega
+      isplitl [HMt]
+      · iapply (BigSepM.bigSepM_delete hv).mpr
+        isplitr
+        · iunfold ticketSt
+          iright
+          ileft
+          ipureintro
+          rfl
+        iapply BigSepM.bigSepM_impl $$ HMt
+        imodintro
+        iintro %t %v' %hv' H
+        have ht : t ≠ c + 1 + 1 := by
+          intro h
+          subst h
+          simp [LawfulPartialMap.get?_delete] at hv'
+        iapply ticketSt_release γ.γt γ.γo γ.γc κu t hc0 ht $$ GMEtku GMEo Dku H
+      · iunfold holderSt
+        iright
+        isplitr
+        · ipureintro
+          omega
+        iexists ℓ1, κu1
+        iunfold finallyI
+        iframe CFl1 Wlku1 GMEo2 HU2
+        ileft
+        iunfold nextOwner
+        iexists g, μ
+        iunfold finallyI
+        iframe GMEt1 HU1 Kku1 OGF1 HR
+        isplitl [Gg1]
+        · iapply Par.kids_congr _ $$ Gg1
+          intro z
+          simp
+        · iexact PtrCurr34
+    imodintro
+    iapply HΦ
+    iframe
+
+theorem delete_spec (w : WaitLevel) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : Val)
+    (γ : TicketLockName) (R : IProp GF) (κu : OblId) (E : CoPset) (hE : ↑ticketLockN ⊆ E)
+    (C : List ECtxItem) :
+    ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&delete) v(&tl)) ∗ thKids i G ∗ thCarriers i G ∗
+          Budget.unit G w deleteDepth ∗ ⌜κu ∈ G⌝ ∗ oblKids κu ∅ ∗ lockToken γ κu ∗ R ∗
+          (γ ↪LOCK_AL) ∗ isFairLock tl γ R }}}
+        hl(v(&delete) v(&tl)) @ i; E
+      l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ £ₒ lc ∗ thKids i (G.erase κu) ∗
+        thCarriers i (G.erase κu) ∗ R }}} := by
+  iintro %Φ !> ⟨HT, HK, HG, HB, %hκu, Kku, LT, HR, AL, #IFL⟩ HΦ
+  imod Budget.enter $$ HB with HGas
+  rw [lockToken_unfold]
+  icases LT with ⟨%c, GV, #GMEtku, #GMEo⟩
+  unfold isFairLock
+  icases IFL with ⟨%next, %curr, %htl, #INV, #ITK⟩
+  subst htl
+  unfold delete
+  gas_step with Hlc : lc +ₕ 1 +ₕ 1 +ₕ 1
+  icases tlc_split.mp $$ Hlc with ⟨Hlc, Hc3⟩
+  icases tlc_split.mp $$ Hlc with ⟨Hlc, Hc2⟩
+  icases tlc_split.mp $$ Hlc with ⟨Hlc, Hc1⟩
+  ihave Hc1 := tlc_one_nat.mpr $$ Hc1
+  imod lockToken_exchange E hE γ curr R κu c $$ ITK Hc1 GV GMEo with ⟨PtrCurr0, GEku⟩
+  lwp_expr_simp
+  gas_step
+  lwp_expr_simp
+  gas_step
+  lwp_expr_simp
+  gas_step
+  lwp_expr_simp
+  gas_step
+  lwp_expr_simp
+  gas_step
+  lwp_expr_simp
+  gas_step
+  lwp_expr_simp
+  lwp_bind hl(!#curr) HT
+  gas_fuel HF1
+  iapply lwp_load (o := 0) (G := G) (R := ∅) $$ [HT HG HF1 PtrCurr0]
+  · iframe HT PtrCurr0
+    iapply stepPre_nil $$ HG HF1
+  iintro ⟨HT, ⟨-, HG, -⟩, PtrCurr0⟩
+  ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
+  lwp_expr_simp
+  gas_step
+  lwp_expr_simp
+  lwp_bind hl(#curr ← #((c + 1 : Int))) HT
+  ihave Hacc := alwaysI_acc (E := E) (N := invN)
+    (P := lockInv γ.γt γ.γo γ.γc γ.γa next curr R) (invN_subset hE) $$ INV
+  ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
+  imod Hacc with ⟨H, Hclose⟩
+  iclear Hacc
+  iapply lwp_credit_later $$ Hc2
+  inext
+  iunfold lockInv at H
+  icases H with (Hdel | H)
+  · iexfalso
+    iapply ownAlive_full_false $$ AL Hdel
+  iunfold lockInvAlive at H
+  icases H with ⟨%n, %c', %tickets, %obls, PtrNext, PtrCurr, GMAt, GMAo, %⟨Domt, Domo, hc0, hcn⟩,
+    HMt, Hc⟩
+  ihave %h := pointsTo_agree (l := curr) $$ [PtrCurr PtrCurr0]
+  · iframe
+  obtain rfl : c = c' := by simpa [vz] using h.symm
+  ihave PtrCurr := (pointsTo_quarters curr _).mpr $$ [PtrCurr PtrCurr0]
+  · iframe
+  ihave %hlt := ghostMapP_lookup $$ GMAt GMEtku
+  have hc1 := (Domt (c + 1)).mp (by simp [hlt])
+  iunfold holderSt at Hc
+  icases Hc with (⟨%hcn', -⟩ | ⟨%hcn', %ℓ0, %κ, #CFl, #Wl, #GMEo1, HE, -⟩)
+  · iexfalso
+    ipureintro
+    omega
+  ihave %h := ghost_map_elem_agree _ _ _ _ (some κu) (some κ) $$ [GMEo GMEo1]
+  · iframe GMEo GMEo1
+  cases h
+  iunfold finallyI at GEku HE
+  ihave HU := untilI_frac_add (q := 1) (Qp.half_add_half 1).symm $$ GEku HE
+  ihave HU := untilI_discharge (E := E \ ↑invN) (eventuallyN_subset hE) $$ HU
+  ihave HU := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ HU
+  imod HU
+  iapply lwp_credit_later $$ Hc3
+  inext
+  icases HU with ⟨-, Hdis⟩
+  gas_fuel HF1
+  iapply lwp_store (o := 0) (G := G) (R := ∅) $$ [HT HG HF1 PtrCurr]
+  · iframe HT PtrCurr
+    iapply stepPre_nil $$ HG HF1
+  iintro ⟨HT, ⟨-, HG, -⟩, PtrCurr⟩
+  icases (pointsTo_quarters curr _).mp $$ PtrCurr with ⟨PtrCurr, PtrCurr34⟩
+  imod Hdis $$ %(Parent.thread i) %G %hκu HK Kku [PtrCurr34 HR] %_ with H
+  · isplitl [PtrCurr34]
+    · iexact PtrCurr34
+    · iexact HR
+  imod H with ⟨⟨PtrCurr34, HR⟩, HK, #Dku⟩
+  imod Th.carriers_erase_discharged _ i G κu $$ HG Dku with HG
+  imodintro
+  imod Hclose $$ [AL] with -
+  · inext
+    iunfold lockInv
+    ileft
+    unfold ownAlive
+    iexact AL
+  imodintro
+  ihave PtrCurr := (pointsTo_quarters curr _).mpr $$ [PtrCurr PtrCurr34]
+  · iframe
+  ihave HGas := Budget.gas_erase κu _ _ $$ HGas
+  ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
+  lwp_expr_simp
+  gas_step
+  lwp_expr_simp
+  gas_step
+  lwp_expr_simp
+  lwp_bind hl(free(#next)) HT
+  gas_fuel HF1
+  iapply lwp_free (o := 0) (G := G.erase κu) (R := ∅) $$ [HT HG HF1 PtrNext]
+  · iframe HT PtrNext
+    iapply stepPre_nil $$ HG HF1
+  iintro ⟨HT, ⟨-, HG, -⟩, -⟩
+  ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
+  lwp_expr_simp
+  gas_step
+  lwp_expr_simp
+  gas_step
+  lwp_expr_simp
+  gas_fuel HF1
+  iapply lwp_free (o := 0) (G := G.erase κu) (R := ∅) $$ [HT HG HF1 PtrCurr]
+  · iframe HT PtrCurr
+    iapply stepPre_nil $$ HG HF1
+  iintro ⟨HT, ⟨-, HG, -⟩, -⟩
+  iapply HΦ
+  iframe
+
 end Specs
 
 end Lantana.HeapLang.Examples.TicketLock.Budgeted
