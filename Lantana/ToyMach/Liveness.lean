@@ -30,7 +30,7 @@ registers a promise whose goal is the target (`CrashRegistry.eventually_of_spec`
 The toy's theorem (`toy_theorem`): its five items, from one application of adequacy to the start
 (`toy_start`); under strong fairness of the three families (`toy_theorem_of_strongFair`); and its
 corollary where the power eventually stays on, items 4 and 5 in the plain form from one position
-on (`toy_corollary`).
+on (`toy_corollary`, by `eventually_plain_of_live`).
 -/
 
 @[expose] public noncomputable section
@@ -132,6 +132,27 @@ theorem eventually_forall_leadsTo_of_secHaltsLive (h : secHaltsLive τ)
       TrProp.state fun _ tp => SecHalted g tp)) τ :=
   TrProp.eventually_forall_leadsTo_of_forall_leadsTo_or τ ⟨h, hon⟩
 
+/-- **Items 4 and 5 in the plain form.**  Where the power eventually stays on, from some position
+on: whenever the power is on in generation `g`, eventually the secondary of `g` has halted; and
+whenever era `g` is live and has sent more than `n` bytes, eventually it has emitted more than
+`n` bytes; for every `g` and `n`. -/
+theorem eventually_plain_of_live (h₄ : secHaltsLive τ) (h₅ : bytesLive τ)
+    (hon : (◇ₜ □ₜ ¬ₜ TrProp.state fun σ _ => σ.pow = false) τ) :
+    (◇ₜ ((∀ₜ g, (TrProp.state fun σ _ => σ.Live g) ⇝ₜ TrProp.state fun _ tp => SecHalted g tp) ∧ₜ
+      ∀ₜ g n, (TrProp.stateEvents fun σ es _ =>
+          σ.Live g ∧ n < (openBytes es).length + σ.m.queue.length)
+        ⇝ₜ TrProp.stateEvents fun σ es _ => σ.Live g ∧ n < (openBytes es).length)) τ := by
+  obtain ⟨m, hm, h⟩ := TrProp.eventually_iff.mp
+    (TrProp.eventually_forall_leadsTo_of_forall_leadsTo_or (C := EventCfg Expr State Event)
+      (α := Nat ⊕ (Nat × Nat))
+      (P := Sum.elim (fun g => TrProp.state fun σ _ => σ.Live g) fun p =>
+        TrProp.stateEvents fun σ es _ =>
+          σ.Live p.1 ∧ p.2 < (openBytes es).length + σ.m.queue.length)
+      (Q := Sum.elim (fun g => TrProp.state fun _ tp => SecHalted g tp) fun p =>
+        TrProp.stateEvents fun σ es _ => σ.Live p.1 ∧ p.2 < (openBytes es).length)
+      τ ⟨fun | .inl g => h₄ g | .inr p => h₅ p.1 p.2, hon⟩)
+  exact TrProp.eventually_iff.mpr ⟨m, hm, fun g => h (.inl g), fun g n => h (.inr (g, n))⟩
+
 /-! ## The theorem -/
 
 /-- **The toy's theorem.**  On every behaviour from the initial configuration that is fairly
@@ -176,17 +197,8 @@ theorem toy_corollary (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavio
     (◇ₜ ((∀ₜ g, (TrProp.state fun σ _ => σ.Live g) ⇝ₜ TrProp.state fun _ tp => SecHalted g tp) ∧ₜ
       ∀ₜ g n, (TrProp.stateEvents fun σ es _ =>
           σ.Live g ∧ n < (openBytes es).length + σ.m.queue.length)
-        ⇝ₜ TrProp.stateEvents fun σ es _ => σ.Live g ∧ n < (openBytes es).length)) τ := by
-  obtain ⟨-, -, -, h₄, h₅⟩ := toy_theorem τ hbeh hfair hhold hpos hinit
-  obtain ⟨m, hm, h⟩ := TrProp.eventually_iff.mp
-    (TrProp.eventually_forall_leadsTo_of_forall_leadsTo_or (C := EventCfg Expr State Event)
-      (α := Nat ⊕ (Nat × Nat))
-      (P := Sum.elim (fun g => TrProp.state fun σ _ => σ.Live g) fun p =>
-        TrProp.stateEvents fun σ es _ =>
-          σ.Live p.1 ∧ p.2 < (openBytes es).length + σ.m.queue.length)
-      (Q := Sum.elim (fun g => TrProp.state fun _ tp => SecHalted g tp) fun p =>
-        TrProp.stateEvents fun σ es _ => σ.Live p.1 ∧ p.2 < (openBytes es).length)
-      τ ⟨fun | .inl g => h₄ g | .inr p => h₅ p.1 p.2, hon⟩)
-  exact TrProp.eventually_iff.mpr ⟨m, hm, fun g => h (.inl g), fun g n => h (.inr (g, n))⟩
+        ⇝ₜ TrProp.stateEvents fun σ es _ => σ.Live g ∧ n < (openBytes es).length)) τ :=
+  have ⟨_, _, _, h₄, h₅⟩ := toy_theorem τ hbeh hfair hhold hpos hinit
+  eventually_plain_of_live h₄ h₅ hon
 
 end Lantana.ToyMach
