@@ -3,28 +3,35 @@
 # Released under Apache 2.0 license as described in the file LICENSE.
 #
 # Check the layering of the library. The layers are, in order,
-#   Init < Prelude < Temporal < Algebra < BaseLogic < ProgramLogic < Trace
-# and above Trace the two languages, HeapLang and ToyMach. A module of a layer imports only
-# modules of its own layer or of earlier ones. A language imports every layer up to Trace and its
-# own modules, never the other language; a language may have no module yet. The layer of
+#   Init < Prelude < Temporal < Algebra < BaseLogic < ProgramLogic < Trace < Budget.Core
+# and above them the two languages, HeapLang and ToyMach. A module of a layer imports only
+# modules of its own layer or of earlier ones. A language imports every layer and its own
+# modules, never the other language; a language may have no module yet. The layer of
 # Lantana.L.… and of the aggregator Lantana.L is L; the root module Lantana imports everything
-# and is not checked.
+# and is not checked. Under Lantana.Budget, the modules of Lantana.Budget.Core form the layer
+# Budget.Core, which no language may enter, and those of Lantana.Budget.HeapLang and
+# Lantana.Budget.ToyMach belong to their language.
 # Usage: scripts/check-imports.sh [dir]   (default: the package root)
 set -euo pipefail
 root=${1:-$(dirname "$0")/..}
-layers=(Init Prelude Temporal Algebra BaseLogic ProgramLogic Trace)
+layers=(Init Prelude Temporal Algebra BaseLogic ProgramLogic Trace Budget.Core)
 languages=(HeapLang ToyMach)
 # Allowed exceptions, as "Importer Imported" pairs (module names); none at present.
 allowed=()
 
-# The layer L of a module name Lantana.L or Lantana.L.….
+# The layer or language L of a module name Lantana.L or Lantana.L.…; under Lantana.Budget, the
+# layer Budget.Core or the language of the module.
 comp_of() {
   local comp=${1#Lantana.}
+  case "$comp" in
+    Budget.Core|Budget.Core.*) echo Budget.Core; return ;;
+    Budget.*) comp=${comp#Budget.} ;;
+  esac
   echo "${comp%%.*}"
 }
 
 # The layer index of a module name Lantana.L or Lantana.L.…: the languages share the index after
-# Trace's. Empty if the module is in no layer.
+# the last layer's. Empty if the module is in no layer.
 layer_of() {
   local comp
   comp=$(comp_of "$1")
