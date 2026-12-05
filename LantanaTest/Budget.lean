@@ -93,4 +93,25 @@ info: 'Lantana.HeapLang.Examples.FlagClient.Budgeted.liveness_safety' depends on
 #guard_msgs (whitespace := lax) in
 #print axioms FlagClient.Budgeted.liveness_safety
 
+/--
+info: 'Lantana.HeapLang.Examples.Coin.Budgeted.adequacy' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Coin.Budgeted.adequacy
+
+/--
+info: 'Lantana.HeapLang.Examples.CertDischarge.Budgeted.liveness_safety' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms CertDischarge.Budgeted.liveness_safety
+
+/--
+info: 'Lantana.HeapLang.Examples.Nondet.Budgeted.nondet_spec' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Nondet.Budgeted.nondet_spec
+
 end LantanaTest.Budget
