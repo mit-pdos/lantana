@@ -816,6 +816,23 @@ theorem OForest.oblPiece_reparent {Ω Ω' : Obligations} {x : OblId} {p p' : Par
     ipureintro
     exact Ordinal.lt_of_le_of_lt hc hπ
 
+/-- The fuel `π` of `k` is a piece below `p` if it is above the fuel of the parent. -/
+theorem OForest.oblPiece_of_fuel {Ω : Obligations} {k : OblId} {p : Parent}
+    {π : Fuel}
+    (h : ∀ q, p = .obl q → Ω.fuelOf q < π) :
+    OSat.fuel k π ⊢@{IProp GF} OForest.oblPiece Ω k p := by
+  cases p with
+  | thread j =>
+    iintro -
+    ipureintro
+    trivial
+  | obl q =>
+    iintro Hf
+    iexists π
+    iframe Hf
+    ipureintro
+    exact h q rfl
+
 /-- The pieces only need the fuels of the parents not to increase. -/
 theorem OForest.oblPiece_mono {Ω Ω' : Obligations} {x : OblId} {p : Parent}
     (h : ∀ c, p = .obl c → Ω'.fuelOf c ≤ Ω.fuelOf c) :

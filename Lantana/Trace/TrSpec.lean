@@ -11,10 +11,9 @@ public import Lantana.Trace.TrIProp
 
 A trace specification `TrSpec` pairs a step-indexed reading (`internal`, established by a run)
 with a trace reading (`external`, concluded by adequacy) and a proof that the former is
-adequate for the latter. The connectives
-carry a subscript `ₛ`. In-logic entailment `G ⊑ₛ H` compares internal readings; it transports
-guarantees but is too weak for temporal reasoning, which happens on the external readings
-(`TrProp`) and is imported with `TrSpec.cast`.
+adequate for the latter. The connectives carry a subscript `ₛ`. In-logic entailment `G ⊑ₛ H`
+compares internal readings; it transports guarantees but is too weak for temporal reasoning,
+which happens on the external readings (`TrProp`) and is imported with `TrSpec.cast`.
 
 The adequacy obligations are the satisfiability laws (`Lantana.SatPred`) and, for `always` and
 `strongUntil`, the reading lemmas of `Lantana.Trace.TrIProp`. `always` and `strongUntil` are

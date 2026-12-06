@@ -12,13 +12,14 @@ The interface of `P ⊨ₜ G` (`Lantana.Trace.Guarantee`): monotonicity in `P` (
 in `G` (`guar_weaken`, `guar_cast`), the rules for the connectives of `P`, the canonical
 specification `TrSpec.canon P` and its completeness, the atoms of the state and the events
 (`StateEventsFact`, `StateFact` and their forms under `◇`), implications (also with an atom as
-antecedent) and big separating conjunctions. Guarantees are
-inferred from the shape of `P` (`GuarOf`) and checked against a target (`IntoGuar`). The rules for
-the temporal formulas `alwaysI` and `untilI` are in `Lantana.Trace.TemporalFormulaRules`.
+antecedent) and big separating conjunctions. Guarantees are inferred from the shape of `P`
+(`GuarOf`) and checked against a target (`IntoGuar`). The rules for the temporal formulas
+`alwaysI` and `untilI` are in `Lantana.Trace.TemporalFormulaRules`.
 
 The rules for the connectives combine records (`record_and`, `record_forall`, `record_mono`): a
 record of a conjunction or a universal is assembled from the records of its parts, against
 the same system and bundle.
+See `docs/adequacy.md`, §2.
 -/
 
 @[expose] public noncomputable section
@@ -477,7 +478,8 @@ theorem guar_imp_stateEvents (φ : State → List Event → ThreadPool Expr → 
     iapply histLb_record iprop(True) hwf hG
     iframe HL
 
-/-- The same for an antecedent that is a state atom. -/
+/-- An implication whose antecedent is the state atom of `φ`: where `φ` holds, `P` gives `Q` beside
+the state interpretation. -/
 theorem guar_imp_state (φ : State → ThreadPool Expr → Prop) {G : TrSpec Expr State Event GF}
     (P Q : IProp GF)
     (hφ : ∀ σ es tp, φ σ tp → stateInterp σ es tp ∗ P ⊢ stateInterp σ es tp ∗ Q) :

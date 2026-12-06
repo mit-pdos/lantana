@@ -21,8 +21,6 @@ lock records layers and measures (`Layer × Measure : Type 1`) in a ghost map, s
 repeats the part of Iris-Lean's library that it uses over Lantana's universe-polymorphic
 constant functor `constOFP`: the authoritative map `γ ↪●PMAP{dq} m` and its elements
 `γ ↪◯PMAP[k]{dq} v`, with the same proofs.
-
-A candidate for upstreaming (with `constOFP`).
 -/
 
 @[expose] public noncomputable section

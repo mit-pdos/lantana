@@ -14,7 +14,7 @@ and `certain`.  Its theorems are stated once for every instance: the meaning (`f
 the counter (`fair_iff_counter`) and its rules (`counter_reset`, `counter_drop`, `counter_stay`),
 what it bounds (`counter_bounds_misses`), restriction (`fair_mono`) and a certain grant
 (`fair_of_certain`).  They are proved from the engine `MissHit`.
-See `docs/temporal.md`.
+See `docs/temporal.md`, §3.2.
 -/
 
 @[expose] public section

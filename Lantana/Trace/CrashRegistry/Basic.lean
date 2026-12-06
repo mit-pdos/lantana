@@ -177,9 +177,8 @@ theorem members_alloc (js : List ThreadId) :
 
 end Records
 
-/-- The record of the children of node `p`, a member thread or a promise, as `K` (exclusive).
-It is not the model's `Par.kids p K`, which the registry holds: it says what that is, and is
-the right to change it. -/
+/-- The record of the children of node `p`, a member thread or a promise, as `K`: exclusive, and
+distinct from the model's `Par.kids p K` that the registry holds. -/
 def kids (γ : Names) (p : Parent) (K : OblIds) : IProp GF :=
   ghost_map_elem γ.kidsName (DFrac.own 1) p K
 

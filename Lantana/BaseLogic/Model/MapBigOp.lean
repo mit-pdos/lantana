@@ -12,8 +12,10 @@ public import Lantana.BaseLogic.Obligation
 /-! # Big separating conjunctions along a pointwise relation between maps
 
 The invariants of the model are big separating conjunctions over the obligation and witness
-maps; a round replaces the map by a pointwise related one (`MapForall2 R m₁ m₂`). These lemmas
-transfer the big conjunction from `m₁` to `m₂`.
+maps; a round replaces the map by a pointwise related one (`MapForall2 R m₁ m₂`).
+`Model.bigSepM_mapForall2` and `Model.bigSepM_mapForall2_bupd` transfer the big conjunction from
+`m₁` to `m₂`.
+See `docs/model.md`, §5.
 -/
 
 @[expose] public noncomputable section
@@ -23,39 +25,6 @@ namespace Lantana
 open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap
 
 variable {GF : BundledGFunctors} {A B : Type _}
-
-theorem MapForall2.insert_some {R : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
-    {k : Nat} {a : A} (h : MapForall2 R (insert m₁ k a) m₂) :
-    ∃ b, get? m₂ k = some b ∧ R k a b :=
-  MapForall2.lookup_left h (get?_insert_eq rfl)
-
-theorem MapForall2.delete_of_insert {R : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
-    {k : Nat} {a : A} (hk : get? m₁ k = none) (h : MapForall2 R (insert m₁ k a) m₂) :
-    MapForall2 R m₁ (delete m₂ k) := by
-  refine MapForall2.intro fun k' => ?_
-  by_cases hkk : k = k'
-  · subst hkk
-    exact .inl ⟨hk, get?_delete_eq rfl⟩
-  · rw [get?_delete_ne hkk]
-    have := h.inv k'
-    rwa [get?_insert_ne hkk] at this
-
-theorem MapForall2.and {P Q : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
-    (hP : MapForall2 P m₁ m₂) (hQ : MapForall2 Q m₁ m₂) :
-    MapForall2 (fun k a b => P k a b ∧ Q k a b) m₁ m₂ := by
-  refine MapForall2.intro fun k => ?_
-  rcases hP.inv k with ⟨e₁, e₂⟩ | ⟨a, b, e₁, e₂, hp⟩
-  · exact .inl ⟨e₁, e₂⟩
-  · exact .inr ⟨a, b, e₁, e₂, hp, hQ.lookup e₁ e₂⟩
-
-theorem MapForall2.eq_empty {R : Nat → A → B → Prop} {m₂ : NatMap B}
-    (h : MapForall2 R (∅ : NatMap A) m₂) : m₂ = ∅ := by
-  rw [eq_empty_iff]
-  intro k
-  rcases h.inv k with ⟨-, e₂⟩ | ⟨a, -, e₁, -, -⟩
-  · exact e₂
-  · rw [get?_empty] at e₁
-    cases e₁
 
 namespace Model
 

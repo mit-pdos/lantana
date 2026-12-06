@@ -19,6 +19,7 @@ identify the step-indexed reading of a content's canonical trace property across
 The registry state `regStateWith Hd` holds the list and, for each entry, a history event at
 its position and its interpretation `Hd` (given by the temporal layer). The program logic
 threads this state, so registering an entry (`reg_register`) is a plain ghost update.
+See `docs/adequacy.md`, §1.
 -/
 
 @[expose] public noncomputable section

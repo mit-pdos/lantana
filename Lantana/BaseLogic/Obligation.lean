@@ -19,7 +19,7 @@ Design: ids are `Nat` (`OblId`), fuel is fixed to `Fuel`, and owners are positio
 
 Everything lives in the namespace `Lantana.Model`: the names `Lantana.Obl.assigned`,
 `Lantana.Obl.discharged`, … are taken by the predicates of the obligation-forest interface
-(`Lantana.Prelude.Ids`).
+(`Lantana.ProgramLogic.OblForest`).
 
 Maps are `OblMap V = NatMap V`, with the pointwise relations of `Lantana.Prelude.NatMap`
 (`MapForall2`, `CondRel`, shared with witnesses), read through Iris-Lean's `PartialMap`

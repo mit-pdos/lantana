@@ -19,5 +19,5 @@ granted ones, which is the existence of a counter, the budget of refusals before
 The modules: the engine `MissHit`, the core `AttemptGrant`, the declared notion
 `FairnessAssumption`, the recipes (`Action` with `strong` and `weak`, `OwnView` with `own`), fair
 scheduling (`Scheduling`) and fair labelling (`FairLabel`).
-See `docs/temporal.md`.
+See `docs/temporal.md`, §3.
 -/

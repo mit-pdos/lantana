@@ -19,7 +19,8 @@ counts, `OFair.count` its part for one assumption, `OFair.granted` a lower bound
 of `OWit`.  The invariant `ofair FW` keeps the model's half; `ofair_extends` adds witnesses,
 `ofair_move` counts the grants of a step and gives every witness its `OFair.outcome`,
 `OFair.fuels` is the induction package.
-See `docs/fairness.md`. -/
+See `docs/fairness.md`, §3.
+-/
 
 @[expose] public noncomputable section
 
@@ -154,6 +155,8 @@ instance witInv_timeless (E : Idx → Nat) (k : FairWitId) (f : Idx) (w : FairWi
 instance outcome_timeless (k : FairWitId) (f : Idx) (e : Nat) (m : CounterMove) :
     Timeless (outcome (GF := GF) k f e m) := by
   cases m <;> infer_instance
+
+/-! ## The ghost state -/
 
 /-! ### The counts -/
 
@@ -500,22 +503,6 @@ private theorem ofair_insert {FW : FairWitMap (Idx × FairWitness)} {k : FairWit
     ipureintro
     exact hle
 
-/-- `Extends` without the first id of `new`. -/
-private theorem extends_delete {new : FairWitMap Idx}
-    {FW₁ FW₂ : FairWitMap (Idx × FairWitness)} {k : FairWitId} {f : Idx}
-    (hk : get? new k = none)
-    (h : FairWitnesses.Extends (insert new k f) FW₁ FW₂) :
-    FairWitnesses.Extends new FW₁ (delete FW₂ k) := by
-  refine ⟨fun k' hk' => ?_, fun k' f' hk' => ?_⟩
-  · by_cases hkk : k = k'
-    · subst hkk
-      rw [get?_delete_eq rfl, (h.2 k f (get?_insert_eq rfl)).1]
-    · rw [get?_delete_ne hkk]
-      exact h.1 k' (by rw [get?_insert_ne hkk]; exact hk')
-  · have hkk : k ≠ k' := by rintro rfl; rw [hk] at hk'; cases hk'
-    rw [get?_delete_ne hkk]
-    exact h.2 k' f' (by rw [get?_insert_ne hkk]; exact hk')
-
 /-- A user round adds the witnesses of `new`, with their assumptions and counts above the lower
 bounds `lb`. -/
 theorem ofair_extends {new : FairWitMap Idx} {FW₁ FW₂ : FairWitMap (Idx × FairWitness)}
@@ -535,7 +522,7 @@ theorem ofair_extends {new : FairWitMap Idx} {FW₁ FW₂ : FairWitMap (Idx × F
     rw [← insert_delete_cancel hFW₂]
     iintro H HG
     icases (BigSepM.bigSepM_insert hk).1 $$ HG with ⟨#Hg, HG⟩
-    imod ih (extends_delete hk h) $$ H HG with ⟨H, HB⟩
+    imod ih (FairWitnesses.Extends.delete hk h) $$ H HG with ⟨H, HB⟩
     imod ofair_insert (get?_delete_eq rfl) f (lb k) b $$ [$H $Hg] with ⟨H, %e, %he, #Hw⟩
     imodintro
     iframe H
@@ -674,6 +661,8 @@ theorem ofair_move {mv : Idx → CounterMove} {FW₁ FW₂ : FairWitMap (Idx × 
   exact ⟨w₂, e₂⟩
 
 end Ofair
+
+/-! ## Allocation -/
 
 /-- The ghost names of fairness witnesses. -/
 structure OFairNames where

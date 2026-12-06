@@ -24,9 +24,6 @@ open Ordinals Ordinal Lantana
 open scoped Lantana.TrSpec Lantana.TrProp
 open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
 
-theorem insert_empty (k : OblId) : (∅ : OblIds).insert k = {k} :=
-  Std.ExtTreeSet.ext_mem fun _ => by simp
-
 /-- Eventually the worker (thread `0`) has finished, or it is crashed. -/
 def finishedOrCrashed : TrProp (EventCfg Exp St Empty) :=
   ◇ₜ TrProp.state fun σ tp => tp[0]? = some .ret ∨ σ = false
@@ -110,7 +107,7 @@ theorem chain_alloc (m : Nat) (q : OblId) :
       $$ [$Hkk $HT] with ⟨%hk, Hkk, HT⟩
     imodintro
     iexists {k}, {k} ∪ T, fun j => if j = k then c else kids j
-    rw [insert_empty]
+    rw [OblIds.insert_empty]
     iframe Hq
     isplitr
     · ipureintro
@@ -141,7 +138,7 @@ theorem worker_obligations_alloc (N m : Nat) :
     $$ [$Hkk $HT] with ⟨%hk, Hkk, HT⟩
   imodintro
   iexists k, c, T, kids
-  rw [insert_empty]
+  rw [OblIds.insert_empty]
   isplitr
   · ipureintro
     exact ⟨hk, hT⟩

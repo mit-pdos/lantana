@@ -8,9 +8,10 @@ public import Lantana.Init
 
 /-! # Facts on `List` and `Option`
 
-General lemmas used by the histories (`Lantana.BaseLogic.Model.ModelHistory`,
-`Lantana.ProgramLogic.HistoryInterp`), the thread pools (`Lantana.ProgramLogic.WeakestPre`) and
-the maps of `Lantana.Prelude.NatMap`, in the namespaces of their types.
+General lemmas in the namespaces of their types: the entries of a list at an index
+(`List.lt_length_of_getElem?`, `List.getLast?_eq_getElem?_of_length`,
+`List.getLast?_take_succ_of_getElem?`, `List.getElem?_set_append`, `List.set_eq_of_getElem?`),
+`List.Nodup.filterMap` and `Option.Rel.inv`.
 -/
 
 @[expose] public section

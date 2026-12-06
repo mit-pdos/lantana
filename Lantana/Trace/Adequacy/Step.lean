@@ -306,8 +306,7 @@ theorem modelInterp_obligationsThreadActive [Crash Expr State Event Val] {tp : T
     Option.isSome_iff_exists.mp (by simpa using hlt k fu o hk)
   have heρ : ρ.1[o]? = some e := by rw [hτ]; exact he
   rcases hv : toVal e with _ | v
-  · -- a running owner is crashed, and the model holds its node
-    have hc : ρ.Crashed o := ⟨e, heρ, Classical.byContradiction fun hc => hna ⟨e, heρ, hv, hc⟩⟩
+  · have hc : ρ.Crashed o := ⟨e, heρ, Classical.byContradiction fun hc => hna ⟨e, heρ, hv, hc⟩⟩
     icases Th.crashed_modelInterp_not_owner hc (hlt k fu o hk) h a Ω W FW n $$ HM with %hno
     exact (hno k fu hk).elim
   ihave Hd := BigSepL.bigSepL_lookup he $$ HD

@@ -12,7 +12,9 @@ public import Lantana.Prelude.List
 
 `NatMap` and `NatSet`, the carriers of the maps and sets of ids (`Lantana.Prelude.Ids`); the
 pointwise relations on maps, `MapForall2`, `CondRel` and `RelPreservesCond`, with their lemmas;
-and a key not in a map, `NatMap.fresh`. -/
+and a key not in a map, `NatMap.fresh`.
+See `docs/fairness.md`, §3.
+-/
 
 @[expose] public section
 
@@ -35,7 +37,7 @@ universe u
 variable {A B V : Type _}
 
 /-- `MapForall2 P m₁ m₂`: `m₁` and `m₂` have the same domain and `P k` relates their values at
-every key `k` (stdpp `map_Forall2`). -/
+every key `k`. -/
 def MapForall2 (P : Nat → A → B → Prop) (m₁ : NatMap A) (m₂ : NatMap B) : Prop :=
   ∀ k, Option.Rel (P k) (get? m₁ k) (get? m₂ k)
 
@@ -133,6 +135,39 @@ theorem MapForall2.choice {A B : Type u} {P : Nat → A → B → Prop} (m₁ : 
     have h := hP k a e
     refine .inr ⟨a, Classical.choose h, rfl, ?_, Classical.choose_spec h⟩
     simp [f, h]
+
+theorem MapForall2.insert_some {R : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
+    {k : Nat} {a : A} (h : MapForall2 R (insert m₁ k a) m₂) :
+    ∃ b, get? m₂ k = some b ∧ R k a b :=
+  MapForall2.lookup_left h (get?_insert_eq rfl)
+
+theorem MapForall2.delete_of_insert {R : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
+    {k : Nat} {a : A} (hk : get? m₁ k = none) (h : MapForall2 R (insert m₁ k a) m₂) :
+    MapForall2 R m₁ (delete m₂ k) := by
+  refine MapForall2.intro fun k' => ?_
+  by_cases hkk : k = k'
+  · subst hkk
+    exact .inl ⟨hk, get?_delete_eq rfl⟩
+  · rw [get?_delete_ne hkk]
+    have := h.inv k'
+    rwa [get?_insert_ne hkk] at this
+
+theorem MapForall2.and {P Q : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
+    (hP : MapForall2 P m₁ m₂) (hQ : MapForall2 Q m₁ m₂) :
+    MapForall2 (fun k a b => P k a b ∧ Q k a b) m₁ m₂ := by
+  refine MapForall2.intro fun k => ?_
+  rcases hP.inv k with ⟨e₁, e₂⟩ | ⟨a, b, e₁, e₂, hp⟩
+  · exact .inl ⟨e₁, e₂⟩
+  · exact .inr ⟨a, b, e₁, e₂, hp, hQ.lookup e₁ e₂⟩
+
+theorem MapForall2.eq_empty {R : Nat → A → B → Prop} {m₂ : NatMap B}
+    (h : MapForall2 R (∅ : NatMap A) m₂) : m₂ = ∅ := by
+  rw [eq_empty_iff]
+  intro k
+  rcases h.inv k with ⟨-, e₂⟩ | ⟨a, -, e₁, -, -⟩
+  · exact e₂
+  · rw [get?_empty] at e₁
+    cases e₁
 
 /-! ### Conditional relations -/
 

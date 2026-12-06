@@ -11,8 +11,7 @@ public import Iris.Std.FromMathlib
 
 /-! # Satisfiability
 
-Satisfiability predicates on `IProp GF`, used to eliminate updates in the adequacy proofs, after
-Transfinite Iris's `bi/satisfiable.v` and `base_logic/lib/satisfiable.v`.
+Satisfiability predicates on `IProp GF`, used to eliminate updates in the adequacy proofs.
 
 Iris-Lean's `Satisfiable PROP` (`Iris.BI.Transfinite`) is one canonical predicate per `PROP`,
 whereas adequacy needs a family of predicates with the same laws: the model's satisfiability
@@ -302,7 +301,7 @@ end Tlc
 
 /-! ## Eliminating the allocation modality -/
 
-section ALC
+section Alc
 
 variable {GF : BundledGFunctors.{u}} {A : Type v} [UCMRA A] [CreditGS GF A] [CreditCamera A]
 
@@ -344,7 +343,7 @@ theorem sat_alcIf {S : SatPred GF} [SatRUpd S] [SatRUpdUpdate S] [SatExists S A]
   · exact id
   · exact sat_alc
 
-end ALC
+end Alc
 
 /-! ## Satisfiability with masks -/
 
@@ -403,10 +402,12 @@ abbrev iPropSatLc {X : Type v} [RUpdG GF X] : SatPred GF := satLc (X := X) iProp
 
 variable [InvGS GF]
 
-/-- ... and with world satisfaction and an enabled mask. -/
+/-- The model's satisfiability framed with a credit supply, world satisfaction and an enabled
+mask. -/
 abbrev iPropSatLcAt : SatAt GF := satAt iPropSatLc
 
-/-- ... and with a frame `F`. -/
+/-- The model's satisfiability framed with a credit supply, world satisfaction, an enabled mask
+and a frame `F`. -/
 abbrev iPropSatLcAtFrame (F : IProp GF) : SatAt GF := satAtFrame iPropSatLcAt F
 
 theorem iPropSatLcAtFrame_sat {F : IProp GF} {E : CoPset} {P : IProp GF} :

@@ -7,6 +7,7 @@ module
 public import Lantana.BaseLogic.Model.OPredsBase
 public import Lantana.BaseLogic.Model.OForest
 public import Lantana.BaseLogic.Model.MUpd
+public import Lantana.BaseLogic.BigOp
 
 /-! # The children predicates and the forest operations as model updates
 
@@ -25,27 +26,6 @@ open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap
 open Ordinals Ordinal
 open Fairness.FairnessAssumption (CounterMove GrantsOnly)
 open scoped Lantana.Measure
-
-/-! ## Sets of obligations -/
-
-/-- `BigSepS.bigSepS_insert` for `Std.ExtTreeSet.insert`. -/
-theorem _root_.Lantana.OblIds.bigSepS_insert {PROP : Type _} [BI PROP] {Φ : OblId → PROP}
-    {K : OblIds} {k : OblId} (hk : k ∉ K) :
-    ([∗set] x ∈ K.insert k, Φ x) ⊣⊢ Φ k ∗ [∗set] x ∈ K, Φ x := by
-  rw [OblIds.insert_eq_singleton_union]
-  exact BigSepS.bigSepS_insert hk
-
-/-- `BigSepS.bigSepS_delete` for `Std.ExtTreeSet.erase`. -/
-theorem _root_.Lantana.OblIds.bigSepS_erase {PROP : Type _} [BI PROP] {Φ : OblId → PROP}
-    {K : OblIds} {k : OblId} (hk : k ∈ K) :
-    ([∗set] x ∈ K, Φ x) ⊣⊢ Φ k ∗ [∗set] x ∈ K.erase k, Φ x := by
-  rw [OblIds.erase_eq_diff]
-  exact BigSepS.bigSepS_delete hk
-
-/-- A wand from `X` to each member of a family over a set, from an entailment for each. -/
-theorem _root_.Lantana.OblIds.bigSepS_wand_intro {PROP : Type _} [BI PROP] {X : PROP}
-    {Φ : OblId → PROP} {K : OblIds} (h : ∀ k, k ∈ K → X ⊢ Φ k) : ⊢ [∗set] k ∈ K, (X -∗ Φ k) :=
-  BigSepS.bigSepS_intro fun hk => wand_intro (emp_sep.1.trans (h _ hk))
 
 variable {GF : BundledGFunctors}
 
@@ -186,26 +166,6 @@ end Facts
 
 /-! ## Helpers for the rounds -/
 
-/-- The part of a big separating conjunction over a map at the keys of `R`. -/
-theorem bigSepM_restrict {V : Type _} (m : NatMap V) (R : NatSet)
-    (hR : ∀ r, r ∈ R → (get? m r).isSome) {Φ : Nat → V → IProp GF} {Ψ : Nat → IProp GF}
-    (h : ∀ k v, get? m k = some v → k ∈ R → Φ k v ⊢ Ψ k) :
-    ([∗map] k ↦ v ∈ m, Φ k v) ⊢ [∗set] r ∈ R, Ψ r := by
-  have heq : (FiniteMap.dom_set (PartialMap.filter (fun x (_ : V) => decide (x ∈ R)) m) :
-      NatSet) = R := LawfulSet.ext fun x => by
-    rw [LawfulFiniteMap.mem_dom_set, get?_filter]
-    by_cases hx : x ∈ R
-    · obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp (hR x hx)
-      simp [hv, hx]
-    · cases get? m x <;> simp [hx]
-  rw [← heq]
-  refine (BigSepM.bigSepM_mono fun {k v} hkv => ?_).trans (bigSepS_dom_filter m _ Ψ).mpr
-  by_cases hk : k ∈ R
-  · simp only [hk, decide_true, ite_true]
-    exact h k v hkv hk
-  · simp only [hk, decide_false]
-    exact Affine.affine
-
 section Helpers
 
 variable [OSatGS GF]
@@ -239,23 +199,6 @@ theorem oblFuel_pos (k : OblId) :
   ipureintro
   rw [modelFuel_one, nadd_comm]
   exact Ordinal.lt_of_lt_of_le zero_lt_one (le_nadd_self _ _)
-
-/-- The fuel `π` of `k` is a piece below `p` if it is above the fuel of the parent. -/
-theorem _root_.Lantana.Model.OForest.oblPiece_of_fuel {Ω : Obligations} {k : OblId} {p : Parent}
-    {π : Fuel}
-    (h : ∀ q, p = .obl q → Ω.fuelOf q < π) :
-    OSat.fuel k π ⊢@{IProp GF} OForest.oblPiece Ω k p := by
-  cases p with
-  | thread j =>
-    iintro -
-    ipureintro
-    trivial
-  | obl q =>
-    iintro Hf
-    iexists π
-    iframe Hf
-    ipureintro
-    exact h q rfl
 
 end Helpers
 
@@ -311,14 +254,6 @@ theorem mupd_ghost_round (n : Nat) (P : IProp GF) :
   iframe Hs Hf HP
   ipureintro
   exact ⟨Obligations.noDischarge_refl Ω, fun _ => Iff.rfl⟩
-
-private theorem mupd_mono_of {n : Nat} {P Q : IProp GF} (h : P ⊢ Q) :
-    mupd n P ⊢ mupd n Q := by
-  iintro H
-  iapply mupd_bind n P Q $$ [] H
-  iintro HP
-  iapply mupd_intro
-  iapply h $$ HP
 
 end Rounds
 
@@ -704,8 +639,10 @@ theorem bill_erase_discharged_mupd (n : Nat) (i : ThreadId) (B : OblIds) (k : Ob
   rw [OblIds.erase_eq_diff]
   iexact Hb
 
+/-! ### Witness checks -/
 
-/-- An element of `R` with its witness credits or its discharge. -/
+/-- With a layer of `r`, the witness credits or the discharge of `r` give `witCred r a` or
+`oblDischarged r`. -/
 private theorem witLayer_cred_or (r : OblId) (a : Fuel) :
     (∃ ℓ, witLayer (GF := GF) r ℓ) ∗ (OWit.cred r a ∨ OSat.discharged r) ⊢
       witCred r a ∨ oblDischarged r := by
@@ -773,7 +710,9 @@ theorem obl_check_witness_mupd (n : Nat) (r : OblId) (ℓ : Layer) :
   have h₂ : witLayer (GF := GF) r ℓ ⊢ [∗set] x ∈ ({r} : OblIds), ∃ ℓ, witLayer x ℓ :=
     (BI.exists_intro (Ψ := fun ℓ => witLayer (GF := GF) r ℓ) ℓ).trans
       (BigSepS.bigSepS_singleton (Φ := fun x => iprop(∃ ℓ, witLayer (GF := GF) x ℓ))).mpr
-  exact h₂.trans ((obl_check_witnesses_mupd n {r}).trans (mupd_mono_of h₁))
+  exact h₂.trans ((obl_check_witnesses_mupd n {r}).trans (mupd_mono h₁))
+
+/-! ### Discharge -/
 
 /-- Discharge of a leaf `k` below `p`: the only round that discharges (`Obligations.StayOrStep`). -/
 theorem obl_discharge_mupd (n : Nat) (p : Parent) (K : OblIds) (k : OblId) (hk : k ∈ K) :
@@ -823,6 +762,8 @@ theorem obl_discharge_mupd (n : Nat) (p : Parent) (K : OblIds) (k : OblId) (hk :
     · iexact He
     · iexact Hd
 
+/-! ### The rank -/
+
 /-- Each child of an obligation of `S` has more fuel than its parent. -/
 theorem oforest_kids_rank (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop) (S : OblIds)
     (kids : OblId → OblIds) :
@@ -854,6 +795,8 @@ theorem kids_rank_mupd (n : Nat) (S : OblIds) (kids : OblId → OblIds) :
   iframe Hos Hf HS
   ipureintro
   exact ⟨Ω.fuelOf, h⟩
+
+/-! ### Thread nodes -/
 
 /-- The node of a thread through the user's predicates. -/
 theorem node_eq (j : ThreadId) :
@@ -1100,7 +1043,7 @@ theorem mphys_step_kids (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : T
   iintro Hl
   imod H $$ Hl with H
   imodintro
-  iapply alc_mono (mupd_mono_of (mcrash_kids n₂ tc₂ crashed₁ crashed₂ P)) $$ H
+  iapply alc_mono (mupd_mono (mcrash_kids n₂ tc₂ crashed₁ crashed₂ P)) $$ H
 
 /-- A step that forks the threads `tc₁, …, tc₂ - 1` and keeps the crash map. -/
 theorem mphys_step_fork (n₁ n₂ tc₁ tc₂ : Nat) (crashed : ThreadId → Prop) (P : IProp GF)
@@ -1113,7 +1056,7 @@ theorem mphys_step_fork (n₁ n₂ tc₁ tc₂ : Nat) (crashed : ThreadId → Pr
   iintro Hl
   imod H $$ Hl with H
   imodintro
-  iapply alc_mono (mupd_mono_of (mcrash_intro n₂ tc₂ crashed P)) $$ H
+  iapply alc_mono (mupd_mono (mcrash_intro n₂ tc₂ crashed P)) $$ H
 
 end Physical
 

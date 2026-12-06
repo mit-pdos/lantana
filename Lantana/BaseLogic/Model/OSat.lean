@@ -13,28 +13,14 @@ public import Lantana.BaseLogic.Forest
 
 /-! # Ghost state of obligations
 
-The ghost state of the obligations of the model and the invariant `osat Ω` that ties the pure
-obligation map `Ω : Obligations` to it. Each obligation `k` has a persistent fuel bound
-`OSat.bound k β`, a state (assigned, fractional `OSat.assigned k q`, or discharged, persistent
-`OSat.discharged k`) and a bank of fuel: the invariant holds the debt `OSat.supply k α 1`, and
-the cash `OSat.fuel k a` in circulation is at most `α`, itself at most the bound and the model
-fuel of the obligation. Spending positive cash makes the obligation progress
-(`osat_progress_one`, `osat_progress`), possibly with a new owner (`osat_chown_set`, the owner
-changes of a subtree, `ChownRel` of `Lantana.BaseLogic.Forest`; `osat_progress_owner`, the
-owner-preserving progress round of a thread).
-
-Design:
-* No owner ghost state: the owner of an obligation is read from `Ω`, so an owner change is a
-  change of `Ω` (`osat_progress_one_owner`).
-* The state is one ghost map `OblId → Bool` (`false` = assigned, `true` = discharged), whose
-  authoritative part is in `osat`; `osat` holds no fraction of the elements.
-* `Fuel`-valued cells (the bound, `Agree (DiscreteO Fuel)`, and the bank, `Bank Fuel`) are in
-  `Type 2`, which Iris-Lean's ghost maps cannot store. Each obligation gets its own ghost names
-  for them (`OblNames`, allocated with the obligation) and a persistent ghost map
-  `OblId → OblNames` records them (`OSat.names`). The cameras are included through the
-  universe-polymorphic constant functor `constOFP`.
-* Maps are `OblMap`; the authoritative maps of `osat` are existentially quantified and related
-  to `Ω` pointwise (`OSatWf`).
+The ghost state of the obligations (`OSatGS`) and the invariant `osat Ω` that ties the
+obligation map `Ω` to it. Each obligation `k` has a persistent bound `OSat.bound k β`, a state
+(`OSat.assigned k q` or the persistent `OSat.discharged k`) and a bank of fuel: the debt
+`OSat.supply k α 1`, held by `osat`, and the cash `OSat.fuel k a`. `OSatWf` relates the
+authoritative maps of `osat` to `Ω` pointwise. The main lemmas allocate an obligation
+(`osat_alloc_obl_assigned`), make it progress by spending cash (`osat_progress_one`,
+`osat_progress`, `osat_chown_set`, `osat_progress_owner`) and discharge it (`osat_discharge`).
+See `docs/model.md`, §8.
 -/
 
 @[expose] public noncomputable section
@@ -950,7 +936,7 @@ theorem osat_discharge (Ω : Obligations) (k : OblId) :
   exact ⟨a, t, hk⟩
 
 /-- The obligations of a submap `D` of `Ω` that satisfy `C`, each with positive cash, progress;
-the others stay. By induction on `D`. -/
+the others stay. -/
 private theorem osat_progress_sub (C : OblId → Obligation → Prop)
     (hC : ∀ k g, C k g → ∃ a o, g = .assigned a o) (D : Obligations) :
     ∀ Ω : Obligations, D ⊆ Ω →

@@ -501,6 +501,14 @@ theorem mprog_wand (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → Coun
   iframe HM
   iapply HPQ $$ HP
 
+theorem mupd_mono {n : Nat} {P Q : IProp GF} (h : P ⊢ Q) :
+    mupd n P ⊢ mupd n Q := by
+  iintro H
+  iapply mupd_bind n P Q $$ [] H
+  iintro HP
+  iapply mupd_intro
+  iapply h $$ HP
+
 theorem mprog_mono (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
     (i : ThreadId) {P Q : IProp GF} (h : P ⊢ Q) :
     mprog n tc crashed mv i P ⊢ mprog n tc crashed mv i Q := by

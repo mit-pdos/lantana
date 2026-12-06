@@ -21,6 +21,7 @@ without `E`, `⊤`. Texan triples
 `l{{{ P }}} e @ i; E l{{{ x y, RET v; Q }}}` are
 `∀ Φ, P -∗ (∀ x y, Q -∗ Φ v) -∗ lWP e @ i; E {{ Φ }}` (persistent, `□`, inside `iprop`; no `▷`,
 unlike Iris's).
+See `docs/program-logic.md`, §2.
 -/
 
 @[expose] public section

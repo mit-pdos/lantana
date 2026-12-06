@@ -13,7 +13,7 @@ the atomic propositions `AProp C`
 and the trace properties `TrProp C`, predicates on traces read at the current position: the
 atoms `TrProp.atomic`, `TrProp.step` and `TrProp.atPos`, the connectives of linear temporal
 logic with their notations, entailment `R ⊆ S`, and the fixpoints.
-See `docs/temporal.md`.
+See `docs/temporal.md`, §1.
 -/
 
 @[expose] public section
@@ -85,8 +85,8 @@ def «exists» {A : Sort _} (P : A → TrProp C) : TrProp C := fun τ => ∃ a, 
 def always (P : TrProp C) : TrProp C :=
   fun τ => ∀ m, τ.pos ≤ m → P { τ with pos := m }
 
-/-- `P Uₜ Q` (strong until): `Q` holds at some later position, and `P` at every position
-before it. -/
+/-- `P Uₜ Q` (strong until): `Q` holds at some position from the current one on, and `P` at every
+position before it. -/
 def strongUntil (P Q : TrProp C) : TrProp C :=
   fun τ => ∃ m, τ.pos ≤ m ∧ Q { τ with pos := m } ∧ ∀ l, τ.pos ≤ l → l < m → P { τ with pos := l }
 

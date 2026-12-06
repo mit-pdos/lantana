@@ -13,6 +13,7 @@ An Iris invariant whose content depends on the state of an obligation `k`: `P` w
 assigned, `R` once it is discharged. The invariant holds a fraction `q` of the assignment, so
 that opening it with any other fraction pins the assigned state, and opening it with
 `OSat.discharged k` pins the discharged one.
+See `docs/model.md`, §3.
 -/
 
 @[expose] public noncomputable section

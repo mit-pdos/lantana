@@ -11,12 +11,7 @@ public import Lantana.ProgramLogic.Configuration
 The atoms of Lantana's trace properties: a predicate on the current state, the events so far and
 the thread pool (`TrProp.stateEvents`), its case that ignores the events (`TrProp.state`), and
 their rules; the connectives and the LTL rules are generic (`Lantana.Temporal`).
-
-Trace properties (`TrProp`), their connectives and notations are generic, over any
-configuration type (`Lantana.Temporal.Trace`), and so are the rules of `R ⊆ S` for the
-connectives, LTL and the fixpoints (`Lantana.Temporal.TracePropRules`). Lantana's traces are
-runs, `Trace (EventCfg Expr State Event)`, and this module adds the language's atoms and their
-rules.
+See `docs/adequacy.md`, §2.1.
 -/
 
 @[expose] public section

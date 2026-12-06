@@ -28,7 +28,7 @@ section Sat
 
 variable {GF : BundledGFunctors.{u}} {X : Type v} [SIdxLarge SI X] {Φ : X → IProp GF}
 
-/-- The ghost names of a satisfiable allocation. -/
+/-- Satisfiability of an update of an existential gives a satisfiable witness. -/
 theorem iPropSat.sat_bupd_exists (h : iPropSat.sat iprop(|==> ∃ x, Φ x)) :
     ∃ x, iPropSat.sat (Φ x) :=
   iPropSat.sat_exists (iPropSat.sat_bupd h)

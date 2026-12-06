@@ -8,6 +8,7 @@ public import Iris.Std.GenSetsInstances
 public import Iris.Std.HeapInstances
 public import Lantana.Init
 public import Lantana.Prelude.NatMap
+public import Lantana.Prelude.Ordinal
 
 /-! # Identifiers: threads, obligations, fairness witnesses, parents
 
@@ -66,6 +67,9 @@ theorem OblIds.erase_singleton (k : OblId) : ({k} : OblIds).erase k = ∅ :=
     rw [OblIds.mem_erase, LawfulSet.mem_singleton]
     exact ⟨fun ⟨h₁, h₂⟩ => absurd h₂ h₁, fun h => absurd h Std.ExtTreeSet.not_mem_empty⟩
 
+/-- The empty set with one element inserted is a singleton. -/
+theorem OblIds.insert_empty (k : OblId) : (∅ : OblIds).insert k = {k} := rfl
+
 open Iris.Std in
 /-- `Std.ExtTreeSet.erase` as a set difference. -/
 theorem OblIds.erase_eq_diff (K : OblIds) (k : OblId) : K.erase k = K \ {k} :=
@@ -73,6 +77,43 @@ theorem OblIds.erase_eq_diff (K : OblIds) (k : OblId) : K.erase k = K \ {k} :=
     rw [Std.ExtTreeSet.mem_erase, LawfulSet.mem_diff, LawfulSet.mem_singleton, Ne,
       Std.LawfulEqCmp.compare_eq_iff_eq]
     grind
+
+open Iris.Std LawfulSet in
+/-- A set of obligations is empty or has one of largest rank. -/
+theorem OblIds.exists_max_rank (r : OblId → Fuel) (S : OblIds) :
+    S = ∅ ∨ ∃ m, m ∈ S ∧ ∀ y, y ∈ S → r y ≤ r m := by
+  induction S using FiniteSet.set_ind with
+  | hemp => exact .inl rfl
+  | hadd x X _ ih =>
+    rw [insert_union]
+    refine .inr ?_
+    have hx : x ∈ ({x} ∪ X : OblIds) := mem_union.2 (.inl (mem_singleton.2 rfl))
+    rcases ih with rfl | ⟨m, hm, hmax⟩
+    · refine ⟨x, hx, fun y hy => ?_⟩
+      rcases mem_union.1 hy with hy | hy
+      · rw [mem_singleton.1 hy]
+      · exact (mem_empty hy).elim
+    · rcases Ordinals.Ordinal.le_total (r x) (r m) with h | h
+      · refine ⟨m, mem_union.2 (.inr hm), fun y hy => ?_⟩
+        rcases mem_union.1 hy with hy | hy
+        · rw [mem_singleton.1 hy]
+          exact h
+        · exact hmax y hy
+      · refine ⟨x, hx, fun y hy => ?_⟩
+        rcases mem_union.1 hy with hy | hy
+        · rw [mem_singleton.1 hy]
+        · exact Ordinals.Ordinal.le_trans (hmax y hy) h
+
+open Iris.Std LawfulSet in
+/-- A nonempty set of obligations closed under children, with a rank that grows from parent to
+child, has an obligation without children: one of largest rank. -/
+theorem OblIds.exists_leaf {S : OblIds} {kids : OblId → OblIds} (r : OblId → Fuel)
+    (hclosed : ∀ k, k ∈ S → kids k ⊆ S) (hr : ∀ k, k ∈ S → ∀ x, x ∈ kids k → r k < r x)
+    (hS : S ≠ ∅) : ∃ x, x ∈ S ∧ kids x = ∅ := by
+  rcases OblIds.exists_max_rank r S with h | ⟨m, hm, hmax⟩
+  · exact (hS h).elim
+  · refine ⟨m, hm, eq_empty_iff.2 fun x hx => ?_⟩
+    exact Ordinals.Ordinal.not_le_of_lt (hr m hm x hx) (hmax x (hclosed m hm x hx))
 
 open Iris.Std in
 /-- `Std.ExtTreeMap.insert` is the partial-map insertion of Iris-Lean. -/

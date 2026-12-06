@@ -20,6 +20,7 @@ witness-induction package `witFuels` with `collectFuels`, with their pure and gh
 arithmetic, invariant allocation and access, `witFuels_add/decr`). The forest-dependent
 predicates (`parKids`, `thDone`) and the model-update rules are in `OPreds`.
 These are the implementations behind the sealed interface `Lantana.ProgramLogic.OblForest`.
+See `docs/model.md`, §3.
 -/
 
 @[expose] public noncomputable section

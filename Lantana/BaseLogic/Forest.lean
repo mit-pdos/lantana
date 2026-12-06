@@ -19,6 +19,7 @@ as the finite set `Forest.kids Par p` of the nodes whose parent is `p`
 
 The subtree of a node `k` is `Forest.subtree Par k`, the finite set of `k` and of the nodes
 related to `k` by the transitive closure of the child relation (classical membership test).
+See `docs/model.md`, §1.
 -/
 
 @[expose] public section

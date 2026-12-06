@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Lantana.Init
 public import Iris.BI
 public import Iris.ProofMode
 public import Iris.BI.Lib.MonoList
@@ -15,7 +16,7 @@ With transfinite step indices a later commutes with neither `∗` nor `∃` (`la
 `later_exists` need `SIdxFinite`). Two cases hold anyway: a persistent conjunct comes out from
 under a later (`later_sep_persistent_right`), and so does an existential whose timeless part
 yields a persistent snapshot along which the persistent part is monotone
-(`later_exists_timeless_persistent`). The instance for the authority of a monotone list, whose
+(`later_exists_timeless_persistent`). The case of the authority of a monotone list, whose
 snapshot is its lower bound (`later_exists_auth_own`), opens an invariant whose content is a
 timeless part and persistent parts indexed by a growing list without a later credit.
 -/

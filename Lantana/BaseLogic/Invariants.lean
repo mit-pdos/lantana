@@ -16,15 +16,15 @@ public import Iris.Std.CoPset
 
 /-! # Invariants
 
-Invariants over Lantana's fancy update, after Transfinite Iris's `base_logic/lib/invariants.v`.
-This file is Iris-Lean's `Iris.Instances.Lib.Invariants` re-instantiated over `Lantana.InvGS` and
-`Lantana.uPredFUpd`: the same declarations, names and statements, in namespace `Lantana`. The
+Invariants over Lantana's fancy update. This file is Iris-Lean's
+`Iris.Instances.Lib.Invariants` re-instantiated over `Lantana.InvGS` and `Lantana.uPredFUpd`:
+Iris-Lean's declarations and statements, named by `docs/naming.md`, in namespace `Lantana`. The
 proofs differ only by the explicit `◇` of Lantana's fancy update.
 
 The rules that take `∗` apart under `▷` (`inv_alter`, `inv_combine`, `inv_combine_dup_left`,
-`inv_split_left/r`, `inv_split`) need finite step indices (`[SIdxFinite SI]`): they are kept with
-that marker, as in Iris-Lean, but cannot be used in Lantana's ordinal build. Their transfinite
-replacements are the `_timeless` variants.
+`inv_split_left`, `inv_split_right`, `inv_split`) need finite step indices (`[SIdxFinite SI]`):
+they are kept with that marker, as in Iris-Lean, but cannot be used in Lantana's ordinal build.
+Their transfinite replacements are the `_timeless` variants.
 -/
 
 @[expose] public noncomputable section

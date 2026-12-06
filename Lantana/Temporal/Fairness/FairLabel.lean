@@ -13,7 +13,7 @@ infinitely often infinitely often while active (`exists_fair_schedule`), by a di
 construction in `FairLabel`: stage `s` visits the threads `0, …, s`, and a visited thread takes
 its least claim beyond a frontier that only moves forward.  Under such a schedule the fairness
 counters exist (`exists_fair_schedule_schedCounters`).
-See `docs/temporal.md`.
+See `docs/temporal.md`, §3.6.
 -/
 
 @[expose] public section

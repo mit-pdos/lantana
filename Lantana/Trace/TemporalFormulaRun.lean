@@ -51,6 +51,8 @@ theorem eventObl_assigned_discharged_le {v i' n n' : Nat} {Ω Ω' : Obligations}
 
 section Certification
 
+/-- With `P ⊨ₜ G₁`, the variant of an assigned obligation `k` gives a record of `G₁` or of `G₂`
+at `n`. -/
 theorem until_cert_assigned (k : OblId) (P R : IProp GF) (G₁ G₂ : TrSpec Expr State Event GF)
     (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
     (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
@@ -71,6 +73,8 @@ theorem until_cert_assigned (k : OblId) (P R : IProp GF) (G₁ G₂ : TrSpec Exp
     rw [hk] at hd
     cases hd
 
+/-- The variant of a discharged obligation `k` gives a record of `G₂` at a position `n' ≤ n` where
+`k` is discharged. -/
 theorem until_cert_discharged (k : OblId) (P : IProp GF) (G₂ : TrSpec Expr State Event GF)
     (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
     (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
@@ -290,7 +294,8 @@ theorem bundle_always_cert (l : List (Nat × RegEntry)) (n j r : Nat) (N : Names
     ipureintro
     omega
 
-/-- The same for an until. -/
+/-- The certificate of a registered until at a position `n` after its registration position `r`:
+from the bundle, or, at `r` itself, the allocation record. -/
 theorem bundle_until_cert (l : List (Nat × RegEntry)) (n j r : Nat) (N : Namespace) (k : OblId)
     (γP γQ : GName) (G₁ G₂ : TrSpec Expr State Event GF) (hrn : r ≤ n) :
     bundle (Expr := Expr) (State := State) l n ⊢ regIdx j r (.until N k γP γQ) -∗
@@ -521,8 +526,7 @@ theorem until_run (Sys : SysT Expr State GF) (N : Namespace) (k : OblId) (γP γ
   iintro %l %σ' %tp' %es' %g' %v' %Ω' %W' %FW' %⟨hlb', hFlb', hht', hdrop⟩ #B #C LC
     ⟨HI', MI', Sy'⟩
   icases C with ((#TrecP | #TrecQ) | ⟨%n', %i', %Ω'', %hn', #EF, #TQ'⟩)
-  · -- `P` holds at `n`
-    imod Obl.inv_acc ⊤ N k P _ CoPset.subseteq_top $$ OI with ⟨Var, Hclose⟩
+  · imod Obl.inv_acc ⊤ N k P _ CoPset.subseteq_top $$ OI with ⟨Var, Hclose⟩
     imod lc_fupd_elim_later $$ LC Var with Var
     icases (Obl.variant_unfold k P _).1 $$ Var with (⟨Oa', HP'⟩ | ⟨#Of, #R⟩)
     · icases Obl.assigned_modelInterp_lookup k _ g' v' Ω' W' FW' (n + 1) tp'.length
@@ -546,8 +550,7 @@ theorem until_run (Sys : SysT Expr State GF) (N : Namespace) (k : OblId) (γP γ
         · iapply IH $$ %(h ++ [(σ', tp', es')]) %(n + 1) %σ' %tp' %g' %v' %Ω' %W' %FW' %τf %sched %γ
             %δ %fu' %o' %⟨by omega, hsch, hfs, hδ, hlb', hFlb', hht', hk'⟩ [HI' MI' Sy']
           iframe HI' MI' Sy'
-    · -- discharged during the step
-      iunfold untilDischarged at R
+    · iunfold untilDischarged at R
       icases R with ⟨%n', %i', %Ω'', #EF, #TQ'⟩
       icases modelInterp_eventObl_lookup g' v' Ω' W' FW' (n + 1) tp'.length
         (Cfg.Crashed (tp', σ')) i'
@@ -583,13 +586,11 @@ theorem until_run (Sys : SysT Expr State GF) (N : Namespace) (k : OblId) (γP γ
               σ' tp' g' v' Ω' W' FW' τf sched γ δ ⟨hsch, hfs, hδ, hlb', hFlb', hht'⟩ $$
               ST TQ' [HI' MI' Sy']
             iframe HI' MI' Sy'
-  · -- `Q` holds at `n`
-    imodintro
+  · imodintro
     ileft
     iapply record_elim G₂ $$ TrecQ ST %⟨hsch, hfs, hδ, hlb', hFlb', hht'⟩ B [HI' MI' Sy']
     iframe HI' MI' Sy'
-  · -- discharged before the check
-    icases eventObl_assigned_discharged_le $$ [EA EF] with %hn₂
+  · icases eventObl_assigned_discharged_le $$ [EA EF] with %hn₂
     · iframe EA EF
     have hnn : n' = n := by omega
     subst hnn

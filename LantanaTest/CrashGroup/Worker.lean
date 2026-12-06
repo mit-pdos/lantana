@@ -27,12 +27,6 @@ open Ordinals Ordinal Lantana Lantana.Model Lantana.CrashRegistry
 open scoped Lantana.TrSpec Lantana.TrProp
 open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
 
-theorem insert_empty (k : OblId) : (∅ : OblIds).insert k = {k} :=
-  Std.ExtTreeSet.ext_mem fun _ => by simp
-
-theorem erase_singleton (k : OblId) : ({k} : OblIds).erase k = ∅ :=
-  Std.ExtTreeSet.ext_mem fun _ => by simp
-
 theorem registryN_subset_top : (↑registryN : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
 
 section Worker
@@ -218,12 +212,12 @@ theorem finish_step (γ : Names) (kd km : OblId) (L : IProp GF) :
   iapply Th.nodes_unchanged _ (crashed_set_eq_worker hi .finish)
   imod Hcl with -
   imod Hdis $$ Hret with ⟨Ho, Hkd, -, #Dm⟩
-  rw [erase_singleton]
+  rw [OblIds.erase_singleton]
   imod promise_discharge_drop ((groupS (GF := GF)).oblN_ndot_subset_diff registryN_subset kd)
     $$ Ho Hownd Hkd Hkt Ud [] Hret with ⟨Ho, Hkt, -, #Dd⟩
   · inext
     iapply guar_retRec_goal (t := Tag.done i) (i := i) rfl
-  rw [erase_singleton]
+  rw [OblIds.erase_singleton]
   imod member_end $$ Ho Hm Hkt with ⟨Ho, Hm, Ha, Kt⟩
   imod Th.terminate ((⊤ \ ↑membersN) \ ↑(groupS (GF := GF)).regN) i $$ Ha Kt with #Hdone
   imod Hclose $$ [Ho Hl] with -
@@ -380,7 +374,7 @@ theorem worker_spec (γ : Names) (kd : OblId) (L : IProp GF) (n : Nat) :
       · iapply linkOf_insert _ hfresh $$ Hl₁
       · iapply linkOf_insert _ hfresh $$ Hl₂
     imodintro
-    rw [insert_empty km]
+    rw [OblIds.insert_empty km]
     iapply worker_read γ kd km L n $$ Hr HI Ud Um Hownd Hkt Hownm Hkd Hkm HG HF
   · imod Hclose $$ [] with -
     · iright

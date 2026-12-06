@@ -18,8 +18,7 @@ are universe-polymorphic, so one library serves both:
 * the well-founded relations embedded in measures are on types in `Type 0`.
 
 This file also proves the small ordinal facts used by measures and the model (for every
-universe), and defines `fairMeasureUb`, the inflationary function `η` used by `▽` (a concrete
-function, no class).
+universe), and defines `fairMeasureUb`, the inflationary function `η` used by `▽`.
 -/
 
 @[expose] public section
