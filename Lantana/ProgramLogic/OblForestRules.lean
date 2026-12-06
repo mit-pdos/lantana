@@ -720,6 +720,12 @@ theorem Obl.fuels_union (K₁ K₂ : OblIds) (n : Measure) :
     Obl.fuels (GF := GF) K₁ n ⊢ Obl.fuels K₂ n -∗ Obl.fuels (K₁ ∪ K₂) n :=
   wand_intro OblIds.bigSepS_union_2
 
+/-- The fuel of a bill with one more obligation, from the fuel of its singleton. -/
+theorem Obl.fuels_singleton_insert (k : OblId) (S : OblIds) (n : Measure) :
+    Obl.fuels (GF := GF) {k} n ⊢ Obl.fuels S n -∗ Obl.fuels (S.insert k) n := by
+  rw [insert_eq_singleton_union_extTreeSet]
+  exact Obl.fuels_union {k} S n
+
 theorem Obl.fuels_erase (k : OblId) (K : OblIds) (n : Measure) :
     Obl.fuels (GF := GF) K n ⊢ Obl.fuels (K.erase k) n :=
   bigSepS_subseteq fun _ hx => (Std.ExtTreeSet.mem_erase.mp hx).2

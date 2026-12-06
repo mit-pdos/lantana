@@ -25,7 +25,6 @@ namespace Lantana
 open Iris.ProgramLogic (toVal Language PrimStep)
 open Iris.ProgramLogic.PrimStep (primStep)
 
-
 /-- The thread pool: the expression of every thread, by id. -/
 abbrev ThreadPool (Expr : Type) := List Expr
 

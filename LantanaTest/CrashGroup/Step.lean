@@ -42,19 +42,9 @@ theorem not_crashed_true (tp : ThreadPool Exp) (j : ThreadId) : ¬ Cfg.Crashed (
 state, keeps the statuses. -/
 theorem crashed_set_eq {tp : ThreadPool Exp} {i : ThreadId} {e₁ e₂ : Exp} {σ : St}
     (hi : tp[i]? = some e₁) (h₁ : ∀ n, e₁ ≠ .work n) (h₂ : ∀ n, e₂ ≠ .work n) :
-    Cfg.Crashed (tp.set i e₂, σ) = Cfg.Crashed (tp, σ) := by
-  refine Cfg.crashed_eq_of_iff fun j => ?_
-  simp only [crashed_cfg_iff]
-  by_cases hj : i = j
-  · subst hj
-    rw [List.getElem?_set_self (List.getElem?_eq_some_iff.mp hi).1, hi]
-    simp only [Option.some.injEq]
-    constructor
-    · rintro ⟨⟨n, hn⟩, -⟩
-      exact (h₂ n hn).elim
-    · rintro ⟨⟨n, hn⟩, -⟩
-      exact (h₁ n hn).elim
-  · rw [List.getElem?_set_ne hj]
+    Cfg.Crashed (tp.set i e₂, σ) = Cfg.Crashed (tp, σ) :=
+  Cfg.crashed_set_eq hi
+    ⟨fun ⟨⟨n, hn⟩, _⟩ => (h₂ n hn).elim, fun ⟨⟨n, hn⟩, _⟩ => (h₁ n hn).elim⟩ fun _ => .rfl
 
 /-- A step of a worker keeps the statuses: alive, nobody is crashed; crashed, it loops. -/
 theorem crashed_set_eq_worker {tp : ThreadPool Exp} {i n : Nat} {e₂ : Exp} {σ₁ σ₂ : St}

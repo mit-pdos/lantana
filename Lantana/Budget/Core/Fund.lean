@@ -40,12 +40,6 @@ def paid (G : OblIds) (L : Layer) (κ : Cost) : IProp GF := fund G L κ.measure
 def seed (G : OblIds) (ℓ : Layer) : IProp GF :=
   iprop([∗set] g ∈ G, Obl.fuel g ℓ 1)
 
-/-- The fuel of a bill with one more obligation. -/
-theorem fuels_insert (k : OblId) (S : OblIds) (n : Measure) :
-    Obl.fuels (GF := GF) {k} n ⊢ Obl.fuels S n -∗ Obl.fuels (S.insert k) n := by
-  rw [insert_eq_singleton_union_extTreeSet]
-  exact Obl.fuels_union {k} S n
-
 variable {G : OblIds} {L : Layer}
 
 /-! ## Funds -/

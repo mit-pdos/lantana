@@ -318,7 +318,7 @@ meta def fuelRules : TacticM CoverRules := do
       let HGas := mkIdent p.name
       `(tactic| imod Budget.gas_step (μ' := $μ') (μ := $μ) $hlt $$ $HGas:ident with
           ⟨$HGas:ident, $H:ident⟩)
-    insert := ← `(Budget.fuels_insert _ _ _)
+    insert := ← `(Obl.fuels_singleton_insert _ _ _)
     union := ← `(Obl.fuels_union _ _ _)
     erase := fun k => `(Obl.fuels_erase $k _ _)
     diff := fun K => `(Obl.fuels_diff $K _ _) }

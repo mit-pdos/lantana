@@ -193,8 +193,8 @@ theorem gas_fair_ind (kw : FairWitId) (α : Fuel) (Q : IProp GF) {d : Depth} :
 
 /-! ## New obligations -/
 
-/-- A new obligation of the layer `ℓ`: it carries a seed and its own gas of the depth `d`, at its
-own layer. -/
+/-- A new obligation of the layer `ℓ`, with one unit of fuel and its own gas of the depth `d`, at
+its own layer. -/
 theorem new_gas {Expr State Event : Type} [TemporalGS Expr State Event GF]
     [StateInterp Expr State Event GF] [TemporalInterp Expr State Event GF] (E : CoPset)
     (p : Parent) (K B : OblIds) (ℓ : Layer) (d : Depth) :
