@@ -70,25 +70,29 @@ example (tl : Val) (τ : Trace (EventCfg Exp State Empty))
 /-! The specifications depend only on the standard axioms. -/
 
 /--
-info: 'Lantana.HeapLang.Examples.TicketLock.acquire_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.HeapLang.Examples.TicketLock.acquire_spec' depends on axioms: [propext,
+ Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms acquire_spec
 
 /--
-info: 'Lantana.HeapLang.Examples.TicketLock.release_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.HeapLang.Examples.TicketLock.release_spec' depends on axioms: [propext,
+ Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms release_spec
 
 /--
-info: 'Lantana.HeapLang.Examples.TicketLock.delete_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.HeapLang.Examples.TicketLock.delete_spec' depends on axioms: [propext,
+ Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms delete_spec
 
 /--
-info: 'Lantana.HeapLang.Examples.TicketLock.init_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.HeapLang.Examples.TicketLock.init_spec' depends on axioms: [propext,
+ Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms init_spec

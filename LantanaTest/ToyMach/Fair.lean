@@ -170,16 +170,76 @@ info: 'Lantana.ToyMach.spin_wait_alloc' depends on axioms: [propext, Classical.c
 #guard_msgs (whitespace := lax) in
 #print axioms spin_wait_alloc
 
+/--
+info: 'Lantana.ToyMach.wpDevAt_wit_alloc' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpDevAt_wit_alloc
+
+/--
+info: 'Lantana.ToyMach.wpHartAt_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpHartAt_lift
+
+/--
+info: 'Lantana.ToyMach.wpHartAt_send_acc' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpHartAt_send_acc
+
+/--
+info: 'Lantana.ToyMach.wpHartAt_reserve_acc' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpHartAt_reserve_acc
+
+/--
+info: 'Lantana.ToyMach.wpHartAt_release_acc' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpHartAt_release_acc
+
+/--
+info: 'Lantana.ToyMach.wpHartAt_jump' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpHartAt_jump
+
+/--
+info: 'Lantana.ToyMach.wpHartAt_reserve_resvAlways' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpHartAt_reserve_resvAlways
+
+/--
+info: 'Lantana.ToyMach.wpHartAt_release_resvAlways' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpHartAt_release_resvAlways
+
+/--
+info: 'Lantana.Fair.countsOn_false' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms Fair.countsOn_false
+
+/--
+info: 'Lantana.Fair.countsOn_outcome_drop' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms Fair.countsOn_outcome_drop
+
+/--
+info: 'Lantana.Fair.wit_alloc_of_countsOn' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms Fair.wit_alloc_of_countsOn
 
 end LantanaTest.ToyMach

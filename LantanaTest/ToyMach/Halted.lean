@@ -102,10 +102,36 @@ info: 'Lantana.ToyMach.guar_hartHalted' depends on axioms: [propext, Classical.c
 #guard_msgs (whitespace := lax) in
 #print axioms guar_hartHalted
 
+/--
+info: 'Lantana.ToyMach.HaltedIn.step' depends on axioms: [propext]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms HaltedIn.step
+
+/--
+info: 'Lantana.ToyMach.haltedMirror_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms haltedMirror_step
+
+/--
+info: 'Lantana.ToyMach.haltedMirror_record' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms haltedMirror_record
+
+/--
+info: 'Lantana.ToyMach.haltedMirror_lookup' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms haltedMirror_lookup
+
+/--
+info: 'Lantana.ToyMach.primStep_hart_halt' depends on axioms: [propext]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms primStep_hart_halt
 
 end LantanaTest.ToyMach

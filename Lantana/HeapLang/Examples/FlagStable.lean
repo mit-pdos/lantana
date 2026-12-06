@@ -93,7 +93,8 @@ def flagResponse (l : Loc) : TrProp (EventCfg Exp State Empty) :=
 omit [ModelGS Idx GF] [HeapGS GF] in
 /-- The until gives the eventually, and an always holds now: unlike in `Flag`, the antecedent
 is not needed. -/
-theorem flagTrSpec_flagResponse (l : Loc) : (flagTrSpec (GF := GF) l).external ⊆ flagResponse l := by
+theorem flagTrSpec_flagResponse (l : Loc) :
+    (flagTrSpec (GF := GF) l).external ⊆ flagResponse l := by
   intro τ ⟨_, h⟩ m hm _
   rcases h m hm with hU | ⟨_, h₁⟩
   · exact TrProp.until_eventually _ hU

@@ -103,15 +103,15 @@ info: 'Lantana.HeapLang.Examples.TaskQueueClient.liveness_safety' depends on axi
 #print axioms TaskQueueClient.liveness_safety
 
 /--
-info: 'Lantana.HeapLang.Examples.TaskQueueFlagStableClient.taskQueueClient_liveness_safety' depends on
-  axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.HeapLang.Examples.TaskQueueFlagStableClient.taskQueueClient_liveness_safety' depends
+ on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms TaskQueueFlagStableClient.taskQueueClient_liveness_safety
 
 /--
-info: 'Lantana.HeapLang.Examples.TaskQueueFlagStableClient.taskQueueClient_flag_stays' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
+info: 'Lantana.HeapLang.Examples.TaskQueueFlagStableClient.taskQueueClient_flag_stays' depends on
+ axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms TaskQueueFlagStableClient.taskQueueClient_flag_stays

@@ -241,7 +241,16 @@ example : Fairness.Assumptions.Ungranted (Idx := Idx) (pool, onState)
 
 /-! ## Axioms -/
 
+/--
+info: 'Lantana.ToyMach.Prog.wellFounded_below' does not depend on any axioms
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms Prog.wellFounded_below
+
+/--
+info: 'Lantana.ToyMach.Prog.below_or_of_hartStep' depends on axioms: [propext]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms Prog.below_or_of_hartStep
 
 /--
@@ -249,22 +258,111 @@ info: 'Lantana.ToyMach.DevProg.below_or_of_devStep' does not depend on any axiom
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms DevProg.below_or_of_devStep
+
+/--
+info: 'Lantana.ToyMach.primStep_hart_iff_of_live' depends on axioms: [propext]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms primStep_hart_iff_of_live
+
+/--
+info: 'Lantana.ToyMach.reducible_of_viewOk' depends on axioms: [propext]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms reducible_of_viewOk
+
+/--
+info: 'Lantana.ToyMach.viewOk_of_primStep' depends on axioms: [propext]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms viewOk_of_primStep
+
+/--
+info: 'Lantana.ToyMach.Shape.step' depends on axioms: [propext, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms Shape.step
+
+/--
+info: 'Lantana.ToyMach.Shape.traceStep' depends on axioms: [propext, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms Shape.traceStep
+
+/--
+info: 'Lantana.ToyMach.Shape.getElem?_current' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms Shape.getElem?_current
+
+/--
+info: 'Lantana.ToyMach.keepsCrashed_hart' depends on axioms: [propext, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms keepsCrashed_hart
+
+/--
+info: 'Lantana.ToyMach.keepsCrashed_dev' depends on axioms: [propext, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms keepsCrashed_dev
+
+/--
+info: 'Lantana.ToyMach.crashed_cut_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms crashed_cut_iff
+
+/--
+info: 'Lantana.ToyMach.Shape.crashed_cut_eq' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms Shape.crashed_cut_eq
+
+/--
+info: 'Lantana.ToyMach.Shape.crashed_powerOn_eq' depends on axioms: [propext, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms Shape.crashed_powerOn_eq
+
+/--
+info: 'Lantana.ToyMach.instOwnedActions' depends on axioms: [propext, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms instOwnedActions
+
+/--
+info: 'Lantana.ToyMach.loadMoves_move' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms loadMoves_move
+
+/--
+info: 'Lantana.ToyMach.storeMoves_move' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms storeMoves_move
+
+/--
+info: 'Lantana.ToyMach.topMoves_move' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms topMoves_move
+
+/--
+info: 'Lantana.ToyMach.ungranted_of_crashed' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms ungranted_of_crashed
+
+/--
+info: 'Lantana.ToyMach.hold_of_strongFair' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms hold_of_strongFair
 
 end LantanaTest.ToyMach

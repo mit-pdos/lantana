@@ -30,8 +30,8 @@ receiver): empty, or a task waiting in a container `c` below the inbox, or taken
   iteration opens the invariant and strips the later of the induction hypothesis at once.
 
 The guarantee `guar_isHandoff`: always, the cell holds `NONE` or a task (`handoffTr`, through
-`handoffInvTrSpec_handoffTr`); the location's value is trace-visible (an existential over `Val`), the
-inbox and the obligations are ghost.
+`handoffInvTrSpec_handoffTr`); the location's value is trace-visible (an existential over `Val`),
+the inbox and the obligations are ghost.
 -/
 
 @[expose] public noncomputable section

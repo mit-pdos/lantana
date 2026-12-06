@@ -646,7 +646,8 @@ theorem loopRun_fairScheduling : fairScheduling loopRun := by
 /-- **The no-credit rule is unsound**: assuming it, `loop_paradox` gives "eventually `False`" on
 the fair run of the loops. -/
 theorem no_lc_absurd (hnolc : ∀ [ModelGS Empty ExGF] [HeapGS ExGF], LwpNoLc ExGF) : False := by
-  obtain ⟨⟨_, _, hF, _⟩, _⟩ := loop_paradox hnolc loopRun loopRun_isBehavior loopRun_fairScheduling rfl rfl
+  obtain ⟨⟨_, _, hF, _⟩, _⟩ :=
+    loop_paradox hnolc loopRun loopRun_isBehavior loopRun_fairScheduling rfl rfl
   exact hF
 
 end Adequacy

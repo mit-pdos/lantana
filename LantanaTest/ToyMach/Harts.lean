@@ -120,12 +120,50 @@ info: 'Lantana.ToyMach.wpHartAt_load_obl_acc' depends on axioms:
 #guard_msgs (whitespace := lax) in
 #print axioms wpHartAt_load_obl_acc
 
+/--
+info: 'Lantana.CrashRegistry.own_discharged_false' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms CrashRegistry.own_discharged_false
+
+/--
+info: 'Lantana.ToyMach.storeContent_snap_prefix' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms storeContent_snap_prefix
+
+/--
+info: 'Lantana.ToyMach.primary_store' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms primary_store
+
+/--
+info: 'Lantana.ToyMach.spin_wait_flagStored' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms spin_wait_flagStored
+
+/--
+info: 'Lantana.ToyMach.storesSnap_of_discharged' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms storesSnap_of_discharged
+
+/--
+info: 'Lantana.ToyMach.spin_wait_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms spin_wait_inv
+
+/--
+info: 'Lantana.ToyMach.wpHartAt_isEra' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpHartAt_isEra
 
 end LantanaTest.ToyMach

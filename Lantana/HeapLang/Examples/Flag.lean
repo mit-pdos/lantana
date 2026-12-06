@@ -133,7 +133,8 @@ theorem v0_ne_v1 : v0 ≠ v1 := by
 
 omit [ModelGS Idx GF] [HeapGS GF] in
 /-- The until gives the eventually; in the other branch the flag is `1`, not `0`. -/
-theorem flagTrSpec_flagResponse (l : Loc) : (flagTrSpec (GF := GF) l).external ⊆ flagResponse l := by
+theorem flagTrSpec_flagResponse (l : Loc) :
+    (flagTrSpec (GF := GF) l).external ⊆ flagResponse l := by
   intro τ ⟨_, h⟩ m hm h₀
   rcases h m hm with hU | ⟨_, h₁⟩
   · exact TrProp.until_eventually _ hU

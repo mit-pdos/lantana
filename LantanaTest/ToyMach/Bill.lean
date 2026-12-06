@@ -340,7 +340,8 @@ info: 'Lantana.ToyMach.lapPackage_refill' depends on axioms: [propext, Classical
 #print axioms lapPackage_refill
 
 /--
-info: 'Lantana.ToyMach.lapPackage_fair_refill' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.ToyMach.lapPackage_fair_refill' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms lapPackage_fair_refill
@@ -364,20 +365,99 @@ info: 'Lantana.ToyMach.wpHartAt_store_acc' depends on axioms:
 #guard_msgs (whitespace := lax) in
 #print axioms wpHartAt_store_acc
 
+/--
+info: 'Lantana.ToyMach.lapPackage_fill' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms lapPackage_fill
+
+/--
+info: 'Lantana.ToyMach.lapPackage_fair_fill' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms lapPackage_fair_fill
+
+/--
+info: 'Lantana.ToyMach.wpHartAt_of_eraOver' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpHartAt_of_eraOver
+
+/--
+info: 'Lantana.ToyMach.wpDevAt_of_eraOver' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpDevAt_of_eraOver
+
+/--
+info: 'Lantana.ToyMach.wpDevAt_bill' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpDevAt_bill
+
+/--
+info: 'Lantana.ToyMach.ledger_lookup' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms ledger_lookup
+
+/--
+info: 'Lantana.ToyMach.ledgerEntry_insert' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms ledgerEntry_insert
+
+/--
+info: 'Lantana.ToyMach.ledgerEntry_erase' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms ledgerEntry_erase
+
+/--
+info: 'Lantana.ToyMach.wpDevAt_top_wit_acc' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpDevAt_top_wit_acc
+
+/--
+info: 'Lantana.ToyMach.wpDevAt_pop_acc' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpDevAt_pop_acc
+
+/--
+info: 'Lantana.ToyMach.spin_wait_gen' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms spin_wait_gen
+
+/--
+info: 'Lantana.ToyMach.ledger_acc' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms ledger_acc
+
+/--
+info: 'Lantana.ToyMach.ledger_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms ledger_append
+
+/--
+info: 'Lantana.Obl.fuels_embed' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms Obl.fuels_embed
+
+/--
+info: 'Lantana.Obl.fuels_large' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms Obl.fuels_large
 
 end LantanaTest.ToyMach

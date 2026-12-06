@@ -13,55 +13,65 @@ fair scheduling as assumptions. -/
 namespace LantanaTest.Fairness
 
 /--
-info: 'Lantana.Fairness.AttemptGrant.fair_iff_counter' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.Fairness.AttemptGrant.fair_iff_counter' depends on axioms: [propext,
+ Classical.choice, Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms Lantana.Fairness.AttemptGrant.fair_iff_counter
 
 /--
-info: 'Lantana.Fairness.FairnessAssumption.counter_of_holds' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.Fairness.FairnessAssumption.counter_of_holds' depends on axioms: [propext,
+ Classical.choice, Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms Lantana.Fairness.FairnessAssumption.counter_of_holds
 
 /--
-info: 'Lantana.Fairness.Action.strongFair_iff_counter' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.Fairness.Action.strongFair_iff_counter' depends on axioms: [propext,
+ Classical.choice, Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms Lantana.Fairness.Action.strongFair_iff_counter
 
 /--
-info: 'Lantana.Fairness.Action.weak_holds_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.Fairness.Action.weak_holds_iff' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms Lantana.Fairness.Action.weak_holds_iff
 
-/-- info: 'Lantana.Fairness.Action.strongFair_iff_weakFair_of_convex' depends on axioms: [propext] -/
-#guard_msgs in
+/--
+info: 'Lantana.Fairness.Action.strongFair_iff_weakFair_of_convex' depends on axioms: [propext]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms Lantana.Fairness.Action.strongFair_iff_weakFair_of_convex
 
 /--
-info: 'Lantana.Fairness.Action.strongFair_iff_own_holds' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.Fairness.Action.strongFair_iff_own_holds' depends on axioms: [propext,
+ Classical.choice, Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms Lantana.Fairness.Action.strongFair_iff_own_holds
 
 /--
-info: 'Lantana.Fairness.exists_fair_schedule' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.Fairness.exists_fair_schedule' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms Lantana.Fairness.exists_fair_schedule
 
 /--
-info: 'Lantana.Fairness.Sched.exists_counter_of_fair_schedule' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.Fairness.Sched.exists_counter_of_fair_schedule' depends on axioms: [propext,
+ Classical.choice, Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms Lantana.Fairness.Sched.exists_counter_of_fair_schedule
 
 /--
-info: 'Lantana.exists_fair_schedule_schedCounters' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.exists_fair_schedule_schedCounters' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms Lantana.exists_fair_schedule_schedCounters
 
 /-- info: 'Lantana.Cfg.sched_strongFair_iff_weakFair' depends on axioms: [propext] -/

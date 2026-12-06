@@ -13,9 +13,9 @@ public import Lantana.BaseLogic.MonoListP
 smaller, so every chain is finite. It is defined by well-founded recursion on the ordinal
 (`WellFounded.fix` on `Fuel`), so a chain is a plain `IProp`, with no guarded fixpoint; its
 unfolding is `WellFounded.fix_eq`. `untilChainLog` keeps the discharged links of a chain in a
-monotone ghost log (`untilChainAuth`, `untilChainPin`) over `OblId × Fuel`, which lives in `Type 2`: the
-log uses Lantana's universe-polymorphic `MonoListPG`. This is a definitions file; the rules live
-with the clients.
+monotone ghost log (`untilChainAuth`, `untilChainPin`) over `OblId × Fuel`, which lives in
+`Type 2`: the log uses Lantana's universe-polymorphic `MonoListPG`. This is a definitions file;
+the rules live with the clients.
 -/
 
 @[expose] public noncomputable section

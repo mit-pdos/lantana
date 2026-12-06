@@ -161,10 +161,36 @@ info: 'Lantana.ToyMach.guar_queueVar_devPops' depends on axioms:
 #guard_msgs (whitespace := lax) in
 #print axioms guar_queueVar_devPops
 
+/--
+info: 'Lantana.ToyMach.devLink_fact' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms devLink_fact
+
+/--
+info: 'Lantana.ToyMach.secLink_fact' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms secLink_fact
+
+/--
+info: 'Lantana.ToyMach.eraSpec_link_insert_devPops' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms eraSpec_link_insert_devPops
+
+/--
+info: 'Lantana.ToyMach.eraSpec_link_delete_secHalts' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms eraSpec_link_delete_secHalts
+
+/--
+info: 'Lantana.ToyMach.wpDevAt_isEra' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpDevAt_isEra
 
 end LantanaTest.ToyMach

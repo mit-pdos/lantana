@@ -57,8 +57,8 @@ info: 'Lantana.HeapLang.Examples.TicketLock2.release_spec' depends on axioms:
 #print axioms TicketLock2.release_spec
 
 /--
-info: 'Lantana.HeapLang.Examples.TicketLock2Client.ticketLockClient_liveness_safety' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
+info: 'Lantana.HeapLang.Examples.TicketLock2Client.ticketLockClient_liveness_safety' depends on
+ axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms TicketLock2Client.ticketLockClient_liveness_safety

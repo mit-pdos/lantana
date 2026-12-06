@@ -45,7 +45,8 @@ info: 'Lantana.HeapLang.Examples.Coin.waitZero_spec' depends on axioms:
 #print axioms Coin.waitZero_spec
 
 /--
-info: 'Lantana.HeapLang.Examples.Coin.adequacy' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.HeapLang.Examples.Coin.adequacy' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms Coin.adequacy

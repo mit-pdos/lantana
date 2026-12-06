@@ -298,27 +298,138 @@ end Invariants
 
 /-! ## Axioms -/
 
+/--
+info: 'Lantana.ToyMach.wpHart_of_eraOver' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpHart_of_eraOver
+
+/--
+info: 'Lantana.ToyMach.wpHart_lift_gen' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpHart_lift_gen
+
+/--
+info: 'Lantana.ToyMach.wpHart_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpHart_lift
+
+/--
+info: 'Lantana.ToyMach.wpDev_of_eraOver' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpDev_of_eraOver
+
+/--
+info: 'Lantana.ToyMach.wpDev_lift_gen' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpDev_lift_gen
+
+/--
+info: 'Lantana.ToyMach.wpDev_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpDev_lift
+
+/--
+info: 'Lantana.ToyMach.wpHart_send' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpHart_send
+
+/--
+info: 'Lantana.ToyMach.wpHart_store' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpHart_store
+
+/--
+info: 'Lantana.ToyMach.wpHart_load' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpHart_load
+
+/--
+info: 'Lantana.ToyMach.wpHart_reserve' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpHart_reserve
+
+/--
+info: 'Lantana.ToyMach.wpHart_release' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpHart_release
+
+/--
+info: 'Lantana.ToyMach.wpHart_jump' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpHart_jump
+
+/--
+info: 'Lantana.ToyMach.wpHart_halt' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpHart_halt
+
+/--
+info: 'Lantana.ToyMach.wpDev_top' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpDev_top
+
+/--
+info: 'Lantana.ToyMach.wpDev_pop' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpDev_pop
+
+/--
+info: 'Lantana.ToyMach.wpHart_send_acc' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpHart_send_acc
+
+/--
+info: 'Lantana.ToyMach.wpHart_store_acc' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpHart_store_acc
+
+/--
+info: 'Lantana.ToyMach.wpHart_load_acc' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpHart_load_acc
+
+/--
+info: 'Lantana.ToyMach.wpHart_reserve_acc' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpHart_reserve_acc
+
+/--
+info: 'Lantana.ToyMach.wpHart_release_acc' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpHart_release_acc
+
+/--
+info: 'Lantana.ToyMach.wpDev_top_acc' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpDev_top_acc
+
+/--
+info: 'Lantana.ToyMach.wpDev_pop_acc' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms wpDev_pop_acc
 
 end LantanaTest.ToyMach

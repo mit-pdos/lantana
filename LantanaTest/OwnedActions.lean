@@ -584,22 +584,120 @@ end Lifting
 
 /-! ## Axioms -/
 
+/--
+info: 'Lantana.Fairness.OwnedActions.grantsOnly_move' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms Fairness.OwnedActions.grantsOnly_move
+
+/--
+info: 'Lantana.Fairness.OwnedActions.hold_iff_strongFair' depends on axioms: [propext,
+ Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms Fairness.OwnedActions.hold_iff_strongFair
+
+/--
+info: 'Lantana.lwp_lift_step_gen_si_owned' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms lwp_lift_step_gen_si_owned
+
+/--
+info: 'Lantana.lwp_lift_step_or_crashed_si_owned' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms lwp_lift_step_or_crashed_si_owned
+
+/--
+info: 'Lantana.lwp_lift_step_or_crashed_later' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms lwp_lift_step_or_crashed_later
+
+/--
+info: 'Lantana.lwp_lift_step_gen_si_late_owned' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms lwp_lift_step_gen_si_late_owned
+
+/--
+info: 'Lantana.lwp_lift_step_gen_later_owned' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms lwp_lift_step_gen_later_owned
+
+/--
+info: 'Lantana.lwp_lift_step_or_crashed_later_owned' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms lwp_lift_step_or_crashed_later_owned
+
+/--
+info: 'Lantana.Fair.countsOn_union' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms Fair.countsOn_union
+
+/--
+info: 'Lantana.Fair.countsOn_take' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms Fair.countsOn_take
+
+/--
+info: 'Lantana.Fair.countsOn_insert' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms Fair.countsOn_insert
+
+/--
+info: '_private.LantanaTest.OwnedActions.0.LantanaTest.OwnedActions.lwp_pick' depends on axioms:
+ [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms lwp_pick
+
+/--
+info: '_private.LantanaTest.OwnedActions.0.LantanaTest.OwnedActions.lwp_pick_late' depends on
+ axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms lwp_pick_late
+
+/--
+info: '_private.LantanaTest.OwnedActions.0.LantanaTest.OwnedActions.lwp_pick_later' depends on
+ axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms lwp_pick_later
+
+/--
+info: '_private.LantanaTest.OwnedActions.0.LantanaTest.OwnedActions.lwp_skip' depends on axioms:
+ [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms lwp_skip
+
+/--
+info: '_private.LantanaTest.OwnedActions.0.LantanaTest.OwnedActions.lwp_skip_wit' depends on axioms:
+ [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms lwp_skip_wit
+
+/--
+info: '_private.LantanaTest.OwnedActions.0.LantanaTest.OwnedActions.lwp_skip_ungranted' depends on
+ axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms lwp_skip_ungranted
 
 /--

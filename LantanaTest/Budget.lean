@@ -202,7 +202,8 @@ end Layers
 standard axioms only. A port that has no client is checked at its main specification. -/
 
 /--
-info: 'Lantana.Budget.Cost.measure_le_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.Budget.Cost.measure_le_unit' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms Lantana.Budget.Cost.measure_le_unit
@@ -261,8 +262,8 @@ info: 'Lantana.HeapLang.Examples.CertDischarge.Budgeted.liveness_safety' depends
 #print axioms CertDischarge.Budgeted.liveness_safety
 
 /--
-info: 'Lantana.HeapLang.Examples.FlagStableClient.Budgeted.flagClient_liveness_safety' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
+info: 'Lantana.HeapLang.Examples.FlagStableClient.Budgeted.flagClient_liveness_safety' depends on
+ axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms FlagStableClient.Budgeted.flagClient_liveness_safety
@@ -275,15 +276,15 @@ info: 'Lantana.HeapLang.Examples.HandoffClient.Budgeted.liveness_safety' depends
 #print axioms HandoffClient.Budgeted.liveness_safety
 
 /--
-info: 'Lantana.HeapLang.Examples.HandoffFlagStableClient.Budgeted.handoffClient_liveness_safety' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
+info: 'Lantana.HeapLang.Examples.HandoffFlagStableClient.Budgeted.handoffClient_liveness_safety'
+ depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms HandoffFlagStableClient.Budgeted.handoffClient_liveness_safety
 
 /--
-info: 'Lantana.HeapLang.Examples.TicketLock2Client.Budgeted.ticketLockClient_liveness_safety' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
+info: 'Lantana.HeapLang.Examples.TicketLock2Client.Budgeted.ticketLockClient_liveness_safety'
+ depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms TicketLock2Client.Budgeted.ticketLockClient_liveness_safety
@@ -324,15 +325,15 @@ info: 'Lantana.HeapLang.Examples.TaskQueueClient.Budgeted.liveness_safety' depen
 #print axioms TaskQueueClient.Budgeted.liveness_safety
 
 /--
-info: 'Lantana.HeapLang.Examples.TaskQueueFlagStableClient.Budgeted.taskQueueClient_liveness_safety' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
+info: 'Lantana.HeapLang.Examples.TaskQueueFlagStableClient.Budgeted.taskQueueClient_liveness_safety'
+ depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms TaskQueueFlagStableClient.Budgeted.taskQueueClient_liveness_safety
 
 /--
-info: 'Lantana.HeapLang.Examples.TaskQueueFlagStableClient.Budgeted.taskQueueClient_flag_stays' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
+info: 'Lantana.HeapLang.Examples.TaskQueueFlagStableClient.Budgeted.taskQueueClient_flag_stays'
+ depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms TaskQueueFlagStableClient.Budgeted.taskQueueClient_flag_stays

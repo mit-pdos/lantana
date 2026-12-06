@@ -137,8 +137,8 @@ info: 'Lantana.HeapLang.Examples.FlagStableClient.flagClient_liveness_safety' de
 #print axioms FlagStableClient.flagClient_liveness_safety
 
 /--
-info: 'Lantana.HeapLang.Examples.HandoffFlagStableClient.handoffClient_liveness_safety' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
+info: 'Lantana.HeapLang.Examples.HandoffFlagStableClient.handoffClient_liveness_safety' depends on
+ axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms HandoffFlagStableClient.handoffClient_liveness_safety
