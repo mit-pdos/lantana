@@ -12,8 +12,9 @@ public import Lantana.Budget.HeapLang.Size
 
 The lemma `tac_gas_step` and the tactics `gas_step`, `gas_pures`, `gas_fuel` and `gas_unit`: a
 step, the fuel of a step rule or the unit of a call is taken from the gas `Budget.gas G L d μ`
-of the thread's bill, whose size `μ` stays above the size of the thread's code.  A bill that is
-an insertion, a union, an erasure or a difference is also paid by one gas for each part.
+of the thread's bill, whose size `μ` stays above the size of the thread's code.  An insertion
+or a union is also paid by one gas for each part, and `S.erase k` or `S \ K` by the gases of
+`S`.
 See `docs/budget.md`, §7. -/
 
 @[expose] public noncomputable section
@@ -148,8 +149,8 @@ meta def findGasPart? {u : Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi 
   return some { name, layer := args[args.size - 3]!, depth := args[args.size - 2]!,
                 bound := args.back! }
 
-/-- The gases of the context that pay the bill `G`: one gas of `G`, or the gases of the parts of
-`G` when it is an insertion, a union, an erasure or a difference. -/
+/-- The gases of the context that pay the bill `G`: one gas of `G`, the gases of the parts of an
+insertion or a union, or the gases of `S` for `S.erase k` and `S \ K`. -/
 meta partial def findGasCover? {u : Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀)
     (G : Expr) : MetaM (Option GasCover) := do
   if let some p ← findGasPart? hyps G then return some (.part p)
@@ -190,8 +191,8 @@ meta def findGasHyps (tac : String) {u : Level} {prop bi e₀ : Expr} (hyps : @H
   let G := (← whnfR tyG).getAppArgs.back!
   let some cover ← findGasCover? hyps G
     | throwError "{tac}: no gas of the bill{indentExpr G}\nof the thread: a hypothesis \
-        Budget.gas G _ _ _ for it, or one for each part of an insertion, a union, an erasure or \
-        a difference"
+        Budget.gas G _ _ _ for it, one for each part of an insertion or a union, or those of S \
+        for S.erase k or S \\ K"
   return { token, bill, cover, ctx := C }
 
 /-- A size above the code `code` as a measure, and a proof that it is below `bound`, which is `ℵ`
@@ -396,9 +397,9 @@ meta partial def gasPuresLoop (bound : Nat) (taken : Nat := 0) : TacticM Nat := 
 
 /-- `gas_step`: one pure step, observing no witness, of the redex of the goal
 `lWP e @ s; i; E {{ Φ }}`, paid by the gas `Budget.gas G L d μ` of the bill `thCarriers i G` of
-the thread, or by one gas for each part of a bill that is an insertion, a union, an erasure or a
-difference.  The size of the thread's code after the step, plus one, has to be below `μ`, and
-becomes the size of the gas.  `gas_step with Hc : o` also gives `Hc : £ₒ o`. -/
+the thread, by one gas for each part of an insertion or a union, or by the gases of `S` for
+`S.erase k` or `S \ K`.  The size of the thread's code after the step, plus one, has to be below
+`μ`, and becomes the size of the gas.  `gas_step with Hc : o` also gives `Hc : £ₒ o`. -/
 syntax (name := gasStep) "gas_step" (" with " ident " : " term)? : tactic
 
 elab_rules : tactic
