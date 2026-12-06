@@ -19,7 +19,9 @@ schedules and fairness counters in `docs/temporal.md`.
 | `Trace/Adequacy/Alloc.lean` | the ghost state that adequacy allocates (§5.2) |
 | `Trace/Adequacy/RunStep.lean` | one step of the run, `run_step` (§5.3) |
 | `Trace/Adequacy/Step.lean` | the witnesses of a step, the measures, active owners (§5.4) |
+| `LantanaTest/Events/` | a language whose steps emit events, verified end to end (§2.1) |
 | `LantanaTest/Crash/` | a language whose threads crash, verified end to end (§6) |
+| `LantanaTest/CrashGroup/` | the same on the crash registry (§6.1) |
 
 ## 1. The registry and the temporal formulas
 
@@ -167,6 +169,10 @@ The proof reads the predicate now, from the history interpretation, and pins the
 by the snapshot of a prefix (`histLb`).  After the step the snapshot is a prefix of the new
 history, which matches the run (`HistTrace`), so the pinned history has the configuration of
 the position and the events so far of the run there.
+
+`LantanaTest/Events/` verifies end to end a language whose steps emit events: the language with
+its state interpretation, the step rule on a counter, and a property of the events so far, read
+with `TrSpec.stateEvents`.
 
 ## 3. Certification, and reading the formulas off a run
 
@@ -460,9 +466,8 @@ the interpretation of the temporal layer, initialized from the empty registry of
 - `Lang.lean`: the language, a worker `work n`, a killer and a reviver over a boolean state,
   "the worker is alive"; the worker is crashed while the state is `false` (`instCrash`), and
   its evaluation contexts are the trivial ones (`instEvContext`; `docs/program-logic.md`, §2.1).
-  The
-  closed world `CrashGF` holds the temporal layer and a ghost variable of the state and of "the
-  worker has finished"; the state interpretation `crashInterp` holds half of it, and
+  The closed world `CrashGF` holds the temporal layer and a ghost variable of the state and of
+  "the worker has finished"; the state interpretation `crashInterp` holds half of it, and
   `doneOrCrashed`, a fraction of it, has the state fact `σ = false ∨ fin tp`.
 - `Step.lean`: the step rule `lwp_step`, which is `lwp_lift_step_gen_si` for this language, and
   which threads a step crashes or recovers.
@@ -510,7 +515,7 @@ the crash registry (`docs/crash-registry.md`) and with no invariant that holds a
   discharges the forest with "the state is `false`" and hands the workers' nodes in.  That
   every killed thread is a member comes from `memInv` and the state interpretation.
 - `Adequacy.lean`: the start allocates the registry, makes `done 1` and `done 2` and
-  registers; `CrashGroup.adequacy`: on every fairly scheduled behaviour of
+  registers; `CrashGroup.adequacy`: on every fairly scheduled behavior of
   `[kill, work a, work b]`, started alive, each worker eventually has returned or the state is
   `false`.  It follows from the registry's reading by `eventually_of_spec`.
 

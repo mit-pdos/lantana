@@ -14,6 +14,7 @@ theorem, which needs only those.  §3 is the program logic of the machine.  §5 
 proofs' ingredients in the order they were needed: a wait on a fairness witness, bills and
 fuel, the era as a group of the crash registry with the power-on and the cut, the harts'
 promises, the device's standing promise.  §10 is how the liveness items follow on traces.
+§11 lists the files.
 
 ## 1. The machine
 
@@ -80,6 +81,17 @@ The pool has a fixed shape: the power thread, then three threads per power-on, i
 (`primStep_hart_iff_of_live`, the reducibility of every thread) and `ToyMach/Crash.lean` (which
 steps keep the crash statuses, and which threads a cut and a power-on crash and recover).
 
+`Step.lean` states the step of each kind of thread as an `iff`, for a live thread and for one
+that is not (`primStep_hart_iff_of_not_live`, `primStep_dev_iff_of_not_live`), and for the
+power thread while the power is on and while it is off (`primStep_power_iff_of_pow_eq_false`).
+`primStep_hart_inv` and `primStep_dev_inv` say what a step emits and forks.
+
+No thread is stuck where every hart's view is an index of the stores (`MState.ViewOk`).  That
+holds after a reset, and every step keeps it (`MState.viewOk_reset`, `viewOk_of_primStep`).
+So a hart can step (`reducible_hart`), the device and the power thread always can, and hence
+every thread of the pool (`reducible_of_viewOk`).  The evaluation contexts are the trivial
+ones (`instEvContext`): a thread is one expression that steps as a whole.
+
 ## 2. The declared fairness assumptions
 
 Each assumption is owned by a thread, named by its position in the pool (`Idx`, `Idx.owner`,
@@ -96,6 +108,10 @@ store it reads, refused above it (`loadMoves_move`).  The moves of a store and o
 loop head are `storeMoves_move` and `topMoves_move`; every other step grants nothing
 (`ungranted_hart`, `ungranted_dev_pop`, `ungranted_power`, `ungranted_of_crashed`).  Where
 every action is strongly fair, the declared assumptions hold (`hold_of_strongFair`).
+
+The assumptions that a thread attempts at its next step are those that it owns and that are
+enabled (`Attempts`, `attempts_iff`).  A step grants only those (`grantsOnly_attempts_move`),
+so a thread that attempts nothing grants nothing (`ungranted_of_not_attempts`).
 
 ## 3. The program logic
 
@@ -133,6 +149,15 @@ The state interpretation `stateInterp σ es tp` is the conjunction of:
   in the pool.  `hartHalted j g h` is the persistent record of one hart; a hart at `halt`
   obtains it (`wpHartAt_halted`), and it guarantees the state fact on the pool
   (`guar_hartHalted`).
+
+Behind these: the generation's lower bound is a monotone authority (`genAuth`); the eras'
+names are a persistent map from generations (`erasAuth`); the bills are a ghost map from
+thread ids (`billsAuth`), whose entry `billIs j B` is in halves; and the halted harts are a
+monotone list of triples of a thread id, a generation and a hart id (`haltedAuth`).  Every
+triple of that list holds in the pool (`HaltedIn`).  A halted hart steps to itself and a dead
+hart does not move, so every step keeps the records (`HaltedIn.step`).  A hart at `halt` adds
+its own (`haltedMirror_record`), and a record is read back against the state interpretation
+(`hartHalted_lookup`).
 
 The certificate of an era is its names (`isEra g γs`), persistent.  The nodes of an era's
 three threads (`thActive j ∗ thKids j K`) must be within the power thread's reach at the cut.
@@ -185,6 +210,13 @@ the step's move `mv`, and the counts after the step, `fun f => c f + (mv f).gran
 the weakest precondition at those counts.  A hart's caller names no fairness witness at a step
 that keeps the program: the credit of a blocked store goes to the ledger's witness.
 
+The base lemmas stand on one lemma for a step that forks nothing and keeps the crash statuses,
+over the toy's state interpretation: `lwp_step_gen_mupd`, with a base model update in front of
+the step, and its corollary `lwp_step_gen`.  `wpHart_lift_gen` and `wpDev_lift_gen` are the
+general forms at the empty bill.  The power thread's lemmas share two facts from
+`BaseLemmas.lean`: the power thread owns no assumption that is enabled (`power_not_enabled`),
+and the pieces of the threads that a step forks (`forks_split`).
+
 The power-on ends in a model update because the proof allocates temporal formulas for the new
 era (its registry, the reservation's formula) and stores their records in an invariant that
 it opened before the step (`docs/program-logic.md`, §3, on `lwp_lift_step_gen_si_late`).
@@ -229,7 +261,7 @@ theorem wpHart_send_acc :
 ## 4. The theorem
 
 On every run from the powered-off state with the power thread alone (`initState`, `initPool`)
-that is a behaviour, is fairly scheduled and on which the declared assumptions hold
+that is a behavior, is fairly scheduled and on which the declared assumptions hold
 (`toy_theorem`, `ToyMach/Liveness.lean`; `toy_theorem_of_strongFair` asks for strong fairness
 of the three families instead):
 
@@ -262,6 +294,13 @@ configuration from the bill and the counts that `lwp_adequacy_temporal_notStuck_
 over) to one proof of the four threads (`toy_start`, `ToyMach/Programs.lean`).  That proof
 establishes one formula, `□ₛ toySpec`, and each item follows from its reading on traces
 (§4.1, §10).
+
+The closed world `ToyGF` has 31 slots.  Slots 0 to 18 are the ghost state of the temporal
+layer, with the records of the fairness witnesses and the counts of the toy's assumptions in
+slots 17 and 18.  Slots 19 to 30 are the toy's cameras (`ToyGpreS`); the last three are those
+of the eras' crash registries.  `toyGS_alloc` allocates the toy's ghost state from nothing,
+and `stateInterp_init` makes the state interpretation of the initial configuration.  The
+events of `EraBytes` parse as the eras of the state interpretation (`eras_of_eraBytes`).
 
 ### 4.1 The invariants
 
@@ -314,7 +353,9 @@ items 4 and 5 in §10.
 The global formula's events are those of the state interpretation, so its case and its
 generation are the power bit and the generation of the state (`EraBytes.eras_eq`).  A thread
 that is handed the events with the fact that they parse to its live era matches the case with
-`EraBytes.of_eras_true` or `EraBytes.of_eras_false`.
+`EraBytes.of_eras_true` or `EraBytes.of_eras_false`.  The bytes of the open era are the bytes
+emitted since the last power event (`EraBytes.openBytes_eq`), and a pop keeps the events well
+formed (`EraBytes.pop`).
 
 ### 4.2 The proofs of the threads
 
@@ -351,8 +392,10 @@ state interpretation (`docs/program-logic.md`, §3).
 
 The rules at exact counts are in `ToyMach/RulesAt.lean`; each also carries the thread's bill
 (§6).  A witness is allocated at the count the thread holds (`wpHartAt_wit_alloc`,
-`wpDevAt_wit_alloc`), but for a hart's progress assumption, whose count is in the ledger.  The
-steps that attempt no assumption keep the counts (`wpHartAt_lift`, `wpHartAt_send_acc`,
+`wpDevAt_wit_alloc`), but for a hart's progress assumption, whose count is in the ledger.  An
+update may precede the weakest precondition (`wpHartAt_fupd`, `wpHartAt_mupd`, `wpDevAt_fupd`,
+`wpDevAt_mupd`), and a proof may use the era's certificate (`wpHartAt_isEra`, `wpDevAt_isEra`).
+The steps that attempt no assumption keep the counts (`wpHartAt_lift`, `wpHartAt_send_acc`,
 `wpHartAt_reserve_acc`, `wpHartAt_release_acc`, `wpHartAt_jump`).  A store attempts only
 `progress i`, so it keeps the counts too, and the ledger's witness takes its credit (§6).  The
 other two attempting steps take a witness:
@@ -618,6 +661,9 @@ The registry's namespace `eraRegN.@g` is disjoint from those of the toy's invari
 (`eraRegN_subset_diff_eventsN`, `…_sendN`, `…_resvN`), so the caller may take the events'
 mirror out of the global formula at the mask `⊤ \ ↑eventsN`.
 
+The model updates of the power-on, of the cut and of the device's pop are at the registry's
+interpretation of the temporal layer, `regTemporalInterp`, as the registry's operations are.
+
 ## 8. The two harts with their promises
 
 Each hart starts with a bill of one obligation, its promise, and is proved at that bill
@@ -791,7 +837,14 @@ target.  For item 4 the case "the secondary has already halted" is immediate.
   (`leadsTo_or_powerOff_of_leadsTo_or_gen_lt`).  This turns "or generation `g` is over" into
   "or the power is off", and gives item 4 (`secHaltsLive_of_secHaltsOrOver`).
 - In a live era the queue shrinks only by a pop that emits, and what was sent (emitted, then
-  queued) only grows (`live_or_gen_lt_of_isBehavior` and the two facts stated from it).
+  queued) only grows (`live_or_gen_lt_of_isBehavior` and the two facts stated from it,
+  `always_lt_length_openBytes_of_queue_ne_nil` and
+  `always_le_length_openBytes_add_length_queue`).
+
+Both rest on the steps: no step lowers the generation (`gen_le_of_primStep`,
+`gen_le_of_traceStep`), and a step from a live era is the cut or keeps the era live, and then
+it appends to the queue and emits nothing, or pops the queue's head and emits it
+(`exists_queue_eq_append_of_hartStep`, `primStep_cases_of_live`, `traceStep_cases_of_live`).
 
 **3. Item 5, by induction.**  From `devPopsLive` and the facts: where era `g` is live with
 `e` bytes emitted and byte `n ≥ e` sent, eventually more than `e` are emitted or the power
@@ -801,7 +854,42 @@ so the step repeats, by induction on `n - e` with `leadsTo_or_trans`
 
 **The corollary.**  Where the power eventually stays on, the exception stops, and the plain
 forms hold from one position on for every `g` and `n`
-(`TrProp.eventually_forall_leadsTo_of_forall_leadsTo_or`, `toy_corollary`).
+(`TrProp.eventually_forall_leadsTo_of_forall_leadsTo_or`, `toy_corollary`).  Item 4 alone is
+`eventually_forall_leadsTo_of_secHaltsLive`, and `eventually_plain_of_live` is the step that
+both items share.
 
 **Why the goals read "or generation `g` is over".**  §7 gives the reason on the logic's
 side.  The price is step 2's first fact, one lemma of the machine.
+
+## 11. The files
+
+The files of `Lantana/ToyMach/`, from the language up to the theorem.
+
+| file | what it holds | section |
+|---|---|---|
+| `Lang.lean` | the expressions, the state, the steps and their events, the `Crash` instance | §1 |
+| `Prog.lean` | the order on programs that ranks a hart's and the device's fuel | §1, §6 |
+| `Step.lean` | the step of each kind of thread as an `iff`; no thread is stuck | §1 |
+| `Shape.lean` | the shape of the pool | §1 |
+| `Crash.lean` | the crashed threads; which steps keep the statuses | §1 |
+| `Fairness.lean` | the declared assumptions, the moves of each step and the counts after it | §2 |
+| `Spec.lean`, `SpecNoStuck.lean`, `SpecBytes.lean` | the five items as trace properties | §4 |
+| `Runs.lean` | facts of the runs that need no logic | §10 |
+| `BytesLive.lean` | item 5 from the device's promises, on traces | §10 |
+| `Resources.lean` | the ghost state, the ledger and the state interpretation | §3.1, §6 |
+| `BaseLemmas.lean` | the weakest preconditions and the base lemmas | §3.2, §6 |
+| `Rules.lean` | the rules for single instructions | §3.3 |
+| `RulesAt.lean` | the rules at exact counts and a bill; the fuel of a lap | §5, §6 |
+| `World.lean` | the closed world and adequacy | §4 |
+| `EraRegistry.lean` | an era as a group of the crash registry; the power-on | §7 |
+| `Invariants.lean` | the invariants of the safety items and the global formula | §4.1 |
+| `EraCut.lean` | the power cut on the registry | §7 |
+| `Wait.lean` | the secondary's wait for the flag | §5, §8 |
+| `Harts.lean` | the two harts with their promises | §8 |
+| `Device.lean` | the device's loop with its standing promise | §9 |
+| `Programs.lean` | the power thread and the start | §4.2 |
+| `Safety.lean` | items 2 and 3 from the global formula's reading | §4.1 |
+| `Liveness.lean` | items 4 and 5, the theorem and its corollary | §4, §10 |
+
+The tests in `LantanaTest/ToyMach/` have one file for each part, and `Budget.lean` there tests
+the same theorem with units (`docs/budget.md`, §10).

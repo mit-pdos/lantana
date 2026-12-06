@@ -4,11 +4,15 @@ The obligation model is the ghost state behind the obligation logic: the obligat
 fuel and owners, the witnesses, the forest in which every live obligation hangs, and the model
 update that changes them.  Program proofs see it only through a sealed interface (§7).  This
 note explains the forest and what it keeps for each thread, the model update and the rounds of a
-step, and the interface.  `docs/activity.md` describes crashed threads from the user's side.
+step, and the interface.  §8 is the ghost state of obligations and witnesses, below the forest.
+`docs/activity.md` describes crashed threads from the user's side.
 
 | Where | What |
 |---|---|
 | `BaseLogic/Forest.lean` | the pure forest: `ForestWf`, `Forest.kids`, `Forest.owned` |
+| `BaseLogic/Model/OSat.lean`, `OWit.lean` | the ghost state of obligations and of witnesses: `osat`, `owit` (§8) |
+| `BaseLogic/Model/OInv.lean`, `OPredsBase.lean` | the invariant of an obligation, `oinv`; the predicates that do not involve the forest |
+| `BaseLogic/Model/OFair.lean` | fairness witnesses and the counts of grants: `ofair` (`docs/fairness.md`, §3) |
 | `BaseLogic/Model/OForest.lean` | the forest invariant `oforest` and its ghost maps |
 | `BaseLogic/Model/MUpd.lean` | `modelInterp`, the model update `mupd`, `mprog`, `mphys` |
 | `BaseLogic/Model/OPreds.lean` | the children predicates; the forest operations as model updates |
@@ -219,3 +223,42 @@ The last sections of the interface state what adequacy reads of the model, in te
 modalities (`mupdBase_modelInterp_run`, `mprog_modelInterp_run`, `mphys_modelInterp_run`,
 `mupd_modelInterp_run`), and the facts that the obligations of the predicates are in the model
 and that terminated and crashed threads own none.
+
+## 8. The ghost state of obligations and witnesses
+
+The invariant `osat Ω` ties the pure map of obligations `Ω` to ghost state
+(`BaseLogic/Model/OSat.lean`).  Each obligation `k` has three things:
+
+- a persistent bound on its fuel, `OSat.bound k β`;
+- a state: assigned, with a fraction (`OSat.assigned k q`), or discharged, which is persistent
+  (`OSat.discharged k`);
+- a bank of fuel.
+
+**The bank.**  The invariant holds the debt `OSat.supply k α 1`.  The cash in circulation,
+`OSat.fuel k a`, is at most `α`, and `α` is at most the bound and the model's fuel of the
+obligation.  Spending positive cash makes the obligation progress (`osat_progress_one`,
+`osat_progress`).
+
+**The owner.**  There is no ghost state for it.  The owner of an obligation is read from `Ω`,
+so a change of owner is a change of `Ω` (`osat_progress_one_owner`).  `osat_chown_set` changes
+the owners of a subtree (`ChownRel`, `BaseLogic/Forest.lean`), and `osat_progress_owner` is the
+progress round of a thread, which keeps the owners.
+
+**The states.**  They are one ghost map from `OblId` to `Bool`: `false` is assigned and `true`
+is discharged.  Its authoritative part is in `osat`, which holds no fraction of the elements.
+
+**The names.**  The cells that hold fuel are in `Type 2`: the bound is `Agree (DiscreteO Fuel)`
+and the bank is `Bank Fuel`.  Iris-Lean's ghost maps cannot store them.  So each obligation
+gets ghost names of its own for them (`OblNames`, allocated with the obligation), and a
+persistent ghost map from `OblId` to `OblNames` records the names (`OSat.names`).  The cameras
+enter the world through the constant functor `constOFP`, which is universe polymorphic.
+
+The authoritative maps of `osat` are existentially quantified and related to `Ω` pointwise
+(`OSatWf`).
+
+**The witnesses** follow the same pattern (`BaseLogic/Model/OWit.lean`).  Every obligation has
+a witness with a persistent bound and credits, in the bounded-credit camera `BCred Fuel`
+(`Algebra/BCred.lean`), under a ghost name of its own.  The invariant `owit W` holds credits
+`α ≥ b` for every assigned witness with bound `b`, so that credits can be split off whenever
+the witness makes progress.  For a discharged witness it holds `OSat.discharged k`.  The pure
+relation between obligations and witnesses is `OWitInv` (`BaseLogic/ModelRel.lean`).

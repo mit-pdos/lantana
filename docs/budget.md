@@ -685,8 +685,9 @@ lapMeasure 2`, a count of the boundaries of each part of the proof. `secondaryDe
 ### What is ported
 
 The table has every declaration of `Lantana/ToyMach/` whose statement names a measure, raw fuel
-or a package, and its counterpart. A counterpart has the name of its original. Five rows have
-no counterpart, because the port does not need what they state.
+or a package, and its counterpart. A counterpart that states the same rule has the name of its
+original; a rule split by what pays it takes the suffix `_paid` or `_gas`. Five rows have no
+counterpart, because the port does not need what they state.
 
 | Original, in `Lantana/ToyMach/` | What it names | Counterpart, in `Lantana/Budget/ToyMach/` |
 | --- | --- | --- |
@@ -737,5 +738,6 @@ The rank of a label is written by hand. A wrong rank cannot make a proof unsound
 `rank_lt` fail at a boundary that the block does have fuel for.
 
 The proofs of the power thread and of the toy's theorem are copies of the originals with depths
-for reserves, since the originals fix the three reserves
+for reserves, since the originals fix the three reserves. The device's loop, `storeInv_alloc`
+and the first lines of `spin_wait_gen` are the originals' but for a few lines
 (`docs/budget-questions.md`, question 27).

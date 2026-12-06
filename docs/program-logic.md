@@ -235,7 +235,7 @@ only the state interpretation: they give it at the state and any events so far,
 `stateInterp σ₁ es tp`, and ask it back with the events `es'` of the step appended,
 `stateInterp σ₂ (es ++ es') tp'`.  They take no model update around the step, except the forms
 with the suffix `_mupd` (below), which take one in front of it.  The lemmas of a step
-other than `lwp_lift_step_gen` and `lwp_lift_step_gen_si` take the hypothesis
+whose names have no `_gen`, other than the stuck and the pure forms, take the hypothesis
 `KeepsCrashed i e₁`: every step of `i` from `e₁`, in any context and any pool, keeps the
 statuses.  It holds in a language that never crashes (`KeepsCrashed.of_never`;
 `HeapLang.keepsCrashed`).

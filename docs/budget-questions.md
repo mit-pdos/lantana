@@ -190,8 +190,10 @@ Done: the port is `Lantana/Budget/ToyMach/` (`docs/budget.md`, §10).
 
 ### 16. Does a rule that no port uses stay when it completes a family?
 
-The core has the rules on the set of a bill and on its layer for each of `fund`, `unit`, `paid`,
-`seed` and `gas`. No port uses eight of them: `paid_union`, `paid_insert`, `paid_layer_mono`,
+The core has rules on the set of a bill and on its layer for `fund`, `unit`, `paid`, `seed` and
+`gas`. The families differ. Only `unit` and `gas` have a rule for an erasure and for a
+difference. `seed` has `seed_singleton`, `seed_pair` and `seed_union` only. `gas` has no rule
+for the empty bill, a singleton or an insertion. No port uses eight of the rules: `paid_union`, `paid_insert`, `paid_layer_mono`,
 `seed_union`, `gas_union`, `gas_erase`, `gas_diff` and `gas_layer_mono`. The entry `enter_loop`
 and its rule `unit_clock` are unused as well: the two ports with a clock, `TicketLock` and
 `TicketLockMono`, start it with `Budget.paid_loop` from a cost that they declared. `unit_fuels`
@@ -200,8 +202,8 @@ has no use either. The ToyMach port uses none of these rules.
 Rules of earlier ways to pay a bill, which no port uses, are removed: `unit_split`, `unit_lower`,
 `fund_lower`, `gas_insert` and `gas_insert_unit`.
 
-Judgment: the families stay whole, since a reader expects `paid_union` next to `unit_union`. The
-other choice is to keep only what a port uses.
+Judgment: the rules that exist stay, since a reader expects `paid_union` next to `unit_union`.
+The other choices are to complete the families or to keep only what a port uses.
 
 ## Questions about the ToyMach port
 
@@ -423,6 +425,13 @@ for the three reserves and the budgeted specifications of the threads
 (`Lantana/Budget/ToyMach/Programs.lean:32`); `toy_start` and `toy_theorem` copy
 theirs. The original statements fix the reserves `primaryReserve`, `secondaryReserve` and
 `deviceReserve`, so they cannot be applied.
+
+Four more proofs are the originals' but for a few lines. `dev_loop` and `dev_spec_era`
+(`Lantana/Budget/ToyMach/Device.lean:79`, `:215`) differ in three lines: the rule of the pop,
+the creation of the promise and the depth. `storeInv_alloc`
+(`Lantana/Budget/ToyMach/Harts.lean:45`) differs in names only. The first lines of
+`spin_wait_gen` (`Lantana/Budget/ToyMach/Wait.lean:122`) are the original's. An original that
+is general in the one thing that differs would remove each of them.
 
 One copy is avoided: the corollary's proof is now a lemma on items 4 and 5,
 `eventually_plain_of_live` (`Lantana/ToyMach/Liveness.lean:139`).
