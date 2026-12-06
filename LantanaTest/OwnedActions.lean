@@ -6,19 +6,10 @@ module
 
 public import Lantana.ProgramLogic
 
-/-! Tests for fairness assumptions owned by threads (`Fairness.OwnedActions`), over a language of
-its own with two kinds of thread: a picker, which may skip a step and then returns any number,
-and a tosser, which returns `0` or `1`.  The picker (thread `0`) owns an assumption for every
-number, "the pick returns `k`", and the tosser (thread `1`) owns one, "the toss returns `0`".
-The laws are proved, a step of the picker grants only the picker's assumptions, the initial
-counts split by owner, a count goes out of the picker's counts and back, and a pick goes through
-`lwp_lift_step_or_crashed_si_owned`, `lwp_lift_step_gen_si_late_owned` and
-`lwp_lift_step_gen_later_owned`: it grants the assumption of its result and refuses the others,
-and the picker's counts come back with that one count incremented.  A skip, at which no
-assumption of the picker is enabled, goes through `lwp_lift_step_or_crashed_later_owned` with
-one count held by the picker and the rest handed in, through
-`lwp_lift_step_or_crashed_later_owned_mupd` with a fairness witness allocated in front of the
-step, and through `lwp_lift_step_or_crashed_later` with no count. -/
+/-! Tests for fairness assumptions owned by threads (`Fairness.OwnedActions`), over a language
+with a picker, which owns an assumption "the pick returns `k`" for every number, and a tosser,
+which owns "the toss returns `0`": the laws, the split of the counts by owner, and a pick and a
+skip through each lifting lemma with the suffix `_owned`.  See `docs/fairness.md`, §1. -/
 
 namespace LantanaTest.OwnedActions
 

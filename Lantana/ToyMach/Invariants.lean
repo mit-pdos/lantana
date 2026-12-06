@@ -11,29 +11,12 @@ public import Lantana.Trace.TemporalFormulaRules
 
 /-! # ToyMach: the invariants of the safety properties
 
-The other halves of the mirrors, for the proof of the toy's programs.
-
-* One invariant per era (`sendInv`) holds the queue, a quarter of the bytes the era has emitted
-  and what the primary has sent: the emitted bytes followed by the queue are what was sent, a
-  prefix of `1, 2`.  The primary holds the other half of what it has sent (`sentVar`); the
-  link of the era's group holds the other quarter of the bytes emitted.
-* One "always" formula per era (`resvAlways`) holds the reservation, which is not the primary's
-  (`resvContent`), and reads as that fact while the era is live (`resvSpec`,
-  `guar_resvContent`).  The fact is stated the way a proof that opens the invariant has it,
-  from the content under a later and hence under `◇` (`resvContent_fact`), and the guarantee
-  is the rule for a state fact under `◇` (`guar_state_except0`).
-* One global "always" formula (`toyAlways`) holds the events so far, which are well formed, and,
-  while an era is open, the records of that era's formula and of its crash registry
-  (`toyContent`).  It reads: the events so far are well formed, and the power is off or, at the
-  current generation, the reservation's fact and the reading of the era's group hold from here
-  on (`toySpec`, `guar_toyContent`).  The reading of the group is stated with its readings
-  (`eraReadings`), which mention no ghost state.
-
-The events of the global invariant are those of the state interpretation, so its case and its
-generation are the power bit and the generation of the state (`EraBytes.eras_eq`), and the bytes
-of its open era are the bytes emitted since the last power event (`EraBytes.openBytes_eq`).  A pop
-keeps the events well formed (`EraBytes.pop`).
--/
+The other halves of the mirrors, for the proofs of the toy's programs: an invariant per era on
+what was sent (`sendInv`, `sentVar`), an "always" formula per era on the reservation
+(`resvAlways`, `resvSpec`), and the global "always" formula on the events (`toyAlways`,
+`toyContent`), whose reading `toySpec` has the reading of the current era's group
+(`eraReadings`, `guar_toyContent`).
+See `docs/toymach.md`, §4.1. -/
 
 @[expose] public noncomputable section
 

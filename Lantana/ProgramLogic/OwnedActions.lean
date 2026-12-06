@@ -6,22 +6,15 @@ module
 
 public import Lantana.ProgramLogic.Lifting
 
-/-! # Fairness assumptions owned by threads
+/-! # Actions owned by threads
 
-`Fairness.OwnedActions Idx Expr State`, the actions that a language declares as data, each owned
-by a thread: every grant is a step of the owner, and a grant from a configuration where the
-action is enabled changes the owner's entry of the pool.  The declared assumptions are the
-owners' views of the actions (`toAssumptions`); they hold where every action is strongly fair
-(`hold_of_strongFair`), and the converse holds under fair scheduling of the owners and
-persistence (`hold_iff_strongFair`).  A step of thread `j` grants only assumptions that `j` owns
-and that are enabled before the step (`grantsOnly_move`), so a thread that hands in the counts of
-those assumptions owes no fact about its step (`lwp_lift_step_gen_si_owned`,
-`lwp_lift_step_or_crashed_si_owned`; with the bill presented after the step,
-`lwp_lift_step_gen_si_late_owned`, and in the shape of Iris-Lean's `wp_lift_step`,
-`lwp_lift_step_gen_later_owned` and `lwp_lift_step_or_crashed_later_owned`).  The last is a
-corollary of its form with a base model update in front of the step, at the opening of the state
-interpretation, `lwp_lift_step_or_crashed_later_owned_mupd`.  See `docs/fairness.md`.
--/
+`Fairness.OwnedActions Idx Expr State`: the actions that a language declares as data, each owned
+by a thread, whose steps alone grant it.  The declared assumptions are the owners' views of the
+actions (`toAssumptions`), and they hold where every action is strongly fair
+(`hold_of_strongFair`, `hold_iff_strongFair`).  A step of a thread grants only assumptions that
+it owns (`grantsOnly_move`), so the lifting lemmas with the suffix `_owned` ask for the counts
+of those alone (`lwp_lift_step_gen_si_owned` to `lwp_lift_step_or_crashed_later_owned_mupd`).
+See `docs/fairness.md`, §1 and §4. -/
 
 @[expose] public noncomputable section
 

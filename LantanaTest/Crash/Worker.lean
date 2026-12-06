@@ -125,7 +125,6 @@ theorem worker_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
       iapply IH $$ %m %∅ Hc HG %(.inl rfl) HF
   · cases m with
     | succ m =>
-      -- alive
       iapply fupd_mask_intro Std.LawfulSet.empty_subset
       iintro Hcl
       isplitr
@@ -156,7 +155,6 @@ theorem worker_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
         inext
         iapply IH $$ %m %B Hc HG %hB HF
     | zero =>
-      -- alive at `work 0`
       imod inv_acc invN_subset $$ HI with ⟨HC, Hclose⟩
       imod lc_fupd_elim_later $$ Hc HC with HC
       iunfold crashInv at HC

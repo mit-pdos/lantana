@@ -9,37 +9,15 @@ public import Lantana.ToyMach.Rules
 /-! # ToyMach: the rules at exact counts and a bill
 
 The rules on `wpHartAt` and `wpDevAt`, for a proof that knows the counts of its thread and its
-bill `B`.
-
-* A fairness witness of an assumption whose count the thread's weakest precondition holds is
-  allocated at its count (`wpHartAt_wit_alloc`, `wpDevAt_wit_alloc`), an update may precede
-  the weakest precondition (`wpHartAt_fupd`, `wpDevAt_fupd`, `wpHartAt_mupd`, `wpDevAt_mupd`),
-  and a thread's proof may use the era's certificate (`wpHartAt_isEra`, `wpDevAt_isEra`).
-* A step of a hart at an instruction that attempts nothing keeps the counts (`wpHartAt_lift`);
-  it is paid by the ledger when every step of the instruction lands below it, and otherwise by a
-  large unit of each obligation of the bill, `Obl.fuels B hartLarge`: `wpHartAt_send_acc`,
-  `wpHartAt_reserve_acc`, `wpHartAt_release_acc` ask no fuel, `wpHartAt_jump` asks the large
-  units.  A halted hart has the empty bill (`wpHartAt_halt`).
-* A store (`wpHartAt_store_acc`) asks no fuel and no witness and keeps the counts: the ledger pays
-  a store that moves on and a blocked store, which stays at the store, and the count of
-  `progress i`, the one assumption a store attempts, is the entry's.
-* A step that attempts an assumption, with a fairness witness of it allocated at its count: a
-  load (`wpHartAt_load_wit_acc`, no fuel; one more grant of `visible i t` for each store `t` up
-  to the one read, `loadCounts`) and the device's loop head (`wpDevAt_top_wit_acc`; one more
-  grant of `arm i` when it takes the pop arm).  A refused attempt gives the witness a credit, and
-  the counts do not change.  The loop head takes its payment, a large unit of each obligation,
-  before the step: an idle loop head spends it, and the credit can buy it back from the witness's
-  package (`Fair.fuels_decr`); a loop head that takes its pop arm gives it back.
-* A load that observes obligation witnesses (`wpHartAt_load_obl_acc`, no fuel): each gets a
-  credit or is discharged, and the counts are `loadCounts i t' c`.
-* The device's pop arm asks a large unit of each obligation (`wpDevAt_pop_acc`).  Its form with a
-  model update after the step (`wpDevAt_pop_acc_mupd`) lets the caller's update find the era
-  over, which a live step refutes, and gives the caller the half of the record of the bill, to
-  prove the loop head at a bill of its choice.
-
-The rules take the fragment of the mirrors that the step changes under an update that may open
-invariants, as the forms `_acc` of `ToyMach/Rules.lean`.
--/
+bill: the instructions that attempt nothing (`wpHartAt_send_acc`, `wpHartAt_reserve_acc`,
+`wpHartAt_release_acc`, `wpHartAt_jump`, `wpHartAt_halt`), the store (`wpHartAt_store_acc`),
+the steps that attempt an assumption, with a fairness witness allocated at its count
+(`wpHartAt_load_wit_acc`, `wpDevAt_top_wit_acc`), a load that observes obligation witnesses
+(`wpHartAt_load_obl_acc`) and the device's pop arm (`wpDevAt_pop_acc`, `wpDevAt_pop_acc_mupd`).
+The structural rules are `wpHartAt_fupd`, `wpHartAt_mupd`, `wpHartAt_isEra` and
+`wpHartAt_wit_alloc`, with the device's.  The fuel of a lap of boundaries is `lapFuels`, in a
+package `lapPackage` that a credit refills (`lapPackage_refill`, `lapPackage_fair_refill`).
+See `docs/toymach.md`, §5 and §6. -/
 
 @[expose] public noncomputable section
 
@@ -308,11 +286,8 @@ theorem wpHartAt_halt : ⊢@{IProp GF} wpHartAt γs g h i c ∅ .halt :=
 /-! ## Steps that attempt an assumption -/
 
 /-- **A load with a fairness witness** of `visible i t`, allocated at its count `e`, where store
-`t` exists (a snapshot of the stores longer than `t`), with an update around the step that may
-open invariants: the hart reads the value `v` of some store `t'` and gets a snapshot `l` of the
-stores that holds it; the load grants `visible i t` (`t ≤ t'`), or it reads an older store and
-the witness gets a credit.  The counts after the load are `loadCounts i t' c`, at which the count
-of `visible i t` is unchanged after a stale load (`loadCounts_visible_of_lt`).  The ledger pays. -/
+`t` exists: the load reads a store `t'` and grants `visible i t` (`t ≤ t'`), or it reads an
+older store and the witness gets a credit; the counts after it are `loadCounts i t' c`. -/
 theorem wpHartAt_load_wit_acc {k : Nat → Prog} {t e : Nat} {l₀ : List Nat} {kw : FairWitId}
     (he : c (.visible i t) = e) (ht : t < l₀.length) :
     storesSnap γs l₀ ⊢@{IProp GF} Fair.wit kw (.visible i t) e -∗
@@ -487,10 +462,9 @@ theorem wpHartAt_store_acc {v : Nat} {k : Prog} :
     iapply wpHartAt_congr (hc mv hmv) $$ Hwp
 
 /-- **The device's loop head with a fairness witness** of `arm i`, allocated at its count `e`,
-with a large unit of each obligation of the bill `B` as its payment and an update around the step
-that may open invariants: the device takes its pop arm, with one more grant of `arm i`, paid by
-the ledger, and the payment comes back; or it stays at its loop head, spends the payment, and the
-witness gets a credit. -/
+with a large unit of each obligation of the bill `B` as its payment: the device takes its pop
+arm and the payment comes back, or it stays, spends the payment, and the witness gets a
+credit. -/
 theorem wpDevAt_top_wit_acc {e : Nat} {kw : FairWitId} (he : c (.arm i) = e) :
     Fair.wit kw (.arm i) e ⊢@{IProp GF} Obl.fuels B ℵ -∗
       (|={⊤,∅}=> ▷ ((£ 1 -∗ Obl.fuels B ℵ ={∅,⊤}=∗ wpDevAt γs g i (addGrant (.arm i) c) B .pop) ∧
@@ -619,11 +593,9 @@ theorem wpDevAt_pop_acc :
     rw [hq₀]
     iframe Hs Hr Hq' He' Hb' Hc Hw
 
-/-- **The device's pop arm, with a model update after the step**, at exact counts and the bill
-`B`, paid by a large unit of each obligation of `B`: the caller's update supplies the queue, the
-era's bytes and the events, as `wpDevAt_pop_acc`, or finds the era over, which a live step
-refutes; after the step the caller, given the half of the record of the bill, proves the loop head
-at a bill of its choice in a model update.  The step keeps the counts. -/
+/-- **The device's pop arm, with a model update after the step**, paid by a large unit of each
+obligation of the bill `B`: after the step the caller, given the half of the record of the bill,
+proves the loop head at a bill of its choice in a model update. -/
 theorem wpDevAt_pop_acc_mupd :
     Obl.fuels B ℵ ⊢@{IProp GF}
       (|={⊤,∅}=> eraOver g ∨ ▷ ∃ q bs es, queueVar γs q ∗ outVar γs bs ∗ eventsVar es ∗

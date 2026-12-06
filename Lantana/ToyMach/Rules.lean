@@ -8,20 +8,12 @@ public import Lantana.ToyMach.BaseLemmas
 
 /-! # ToyMach: the rules for single instructions
 
-One rule per instruction of a hart, from `wpHart_lift`: `send`, `store`, `load`, `reserve`,
-`release`, `jump`, `halt`; and one per program point of the device, from `wpDev_lift`: the loop
-head and the pop arm.
-
-Each rule that takes a fragment of the mirrors, and the load and the device's loop head, come in
-two forms.  The form with the suffix `_acc` takes the fragment under an update that may open
-invariants, `|={⊤,∅}=> ▷ ∃ …`, with the fragment and its existential under the later, so that an
-invariant whose content is not timeless supplies it without a credit; after the step and with
-`£ 1`, its continuation gets the fragment back and closes what it opened, `={∅,⊤}=∗`.  The form
-without the suffix takes the fragment as an owned resource and a continuation under a later:
-`wpHart_send`, `wpHart_store` (a blocked store retries in place, by Löb induction inside the
-rule), `wpHart_load`, `wpHart_reserve`, `wpHart_release`, `wpDev_top`, `wpDev_pop`.  `wpHart_jump`
-and `wpHart_halt` take no fragment.
--/
+One rule per instruction of a hart (`wpHart_send`, `wpHart_store`, `wpHart_load`,
+`wpHart_reserve`, `wpHart_release`, `wpHart_jump`, `wpHart_halt`) and one per program point of
+the device (`wpDev_top`, `wpDev_pop`).  A rule that takes a fragment of the mirrors has a
+second form with the suffix `_acc`, which takes the fragment under an update that may open
+invariants.
+See `docs/toymach.md`, §3.3. -/
 
 @[expose] public noncomputable section
 
@@ -316,10 +308,8 @@ theorem wpDev_top :
   iapply K $$ %d %hd Hcr
 
 /-- The pop arm, with the queue, the era's bytes and the events supplied under an update that may
-open invariants: it emits the head of the queue, if any, and returns to the loop head; the byte
-joins the era's bytes and the events so far.  The continuation learns that the events so far
-parse as eras with era `g` open, and that the era's bytes are those emitted since the last power
-event. -/
+open invariants: it emits the head of the queue, if any, which joins the era's bytes and the
+events so far, and returns to the loop head. -/
 theorem wpDev_pop_acc :
     (|={⊤,∅}=> ▷ ∃ q bs es, queueVar γs q ∗ outVar γs bs ∗ eventsVar es ∗
       (⌜Eras es g true ∧ bs = openBytes es⌝ -∗ £ 1 -∗ queueVar γs q.tail -∗

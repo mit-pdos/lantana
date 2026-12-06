@@ -8,23 +8,13 @@ public import Lantana.ProgramLogic.Language
 
 /-! # ToyMach: the language
 
-A toy machine with a power thread and, in each era, two harts and one device.  An era is the
-time between a power-on and the next cut; its threads share a generation number.  The machine
-of an era is one memory cell with the stores to it in order and a view per hart, a reservation,
-and the device's queue of bytes.
-
-A hart runs the rest of its program, one instruction per step (`Prog`).  The code has one
-instruction at each label, followed by the `jump` to the next label (`code`).  The device is at
-its loop head or at its pop arm (`DevProg`).  A thread of a
-generation is live while the power is on and the generation is current; a thread that is not
-live loops in place.  The power thread cuts the power, which advances the generation, or
-restores it, which resets the machine and forks the threads of the generation.  A step emits
-events: the power coming on or going off, a byte from the device.
-
-No expression is a value.  The evaluation contexts are the trivial ones.  A hart or a device is
-crashed when its generation is not live, and the power thread always, so that fair scheduling
-asks nothing of it.
--/
+A machine with a power thread and, in each era, two harts and one device (`Expr`, `MState`,
+`State`).  A hart runs the rest of its program, one instruction per step (`Prog`, `code`); the
+device is at its loop head or at its pop arm (`DevProg`); the power thread cuts the power and
+restores it, which forks the threads of a new generation.  No expression is a value, the
+evaluation contexts are the trivial ones (`instEvContext`), and a thread whose generation is
+not live is crashed (`instCrash`).
+See `docs/toymach.md`, §1. -/
 
 @[expose] public section
 

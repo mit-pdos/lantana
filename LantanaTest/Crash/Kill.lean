@@ -238,7 +238,6 @@ theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
       iintro %e₂ %σ₂ %hst
       cases hst with
       | kill =>
-        -- the step crashes the worker
         imod ghost_var_update_halves (false, false) _ _ _ $$ Hs Hv with ⟨Hs, Hv⟩
         imodintro
         isplitl [Hs]
@@ -276,7 +275,6 @@ theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
           iexact HD
         iapply ret_done ⊤ 1 $$ Ha1 Hk1
       | giveUp =>
-        -- the statuses do not change
         imodintro
         isplitl [Hs]
         · rw [hfin]
@@ -363,7 +361,6 @@ theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
           iframe Ha0 Hk0 HD
         iapply ret_done ⊤ 1 $$ Ha1 Hk1
   all_goals
-    -- finished
     iapply fupd_mask_intro Std.LawfulSet.empty_subset
     iintro Hcl
     isplitr

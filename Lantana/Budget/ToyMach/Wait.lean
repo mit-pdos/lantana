@@ -52,11 +52,9 @@ theorem spin_exit :
 abbrev spinDepth : Depth := Depth.above []
 
 /-- **The secondary's wait for the flag, with a snapshot of the stores** of era `g` at `[0, 1]`
-and an invariant whose content `I` bounds the stores by `[0, 1]` once they begin with it (`hI`),
-at the bill `B`.  The secondary holds a fairness witness `kw` of `visible i 1` at its count `e`,
-and a unit that pays the boundary in front of its first load and a wait on the witness, whose
-pass, from a load to the next, has the gas of a lap.  At the exit of the loop the caller owes the
-hart at any counts. -/
+and an invariant whose content `I` bounds the stores by `[0, 1]` (`hI`): a unit pays the boundary
+in front of the first load and a wait on the fairness witness `kw` of `visible i 1`, each pass
+of which has the gas of a lap. -/
 theorem spin_wait_inv (N : Namespace) (I : IProp GF)
     (hI : ∀ l, I ⊢ storesSnap γs [0, 1] -∗ storesSnap γs l -∗ ⌜l <+: [0, 1]⌝)
     {kw : FairWitId} {e : Nat} (α : Fuel) (he : c (.visible i 1) = e) :

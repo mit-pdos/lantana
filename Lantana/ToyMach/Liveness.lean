@@ -9,29 +9,14 @@ public import Lantana.ToyMach.BytesLive
 
 /-! # ToyMach: items 4 and 5, and the toy's theorem
 
-Items 4 and 5 from the global formula's reading, always, each in two steps.  The logic's side of
-each is the trace reading of a kind of promise of the eras' groups, and follows from the readings
-of the groups, one generation at a time, with the escape "the power is off" and the generation as
-the current group (`CrashRegistry.leadsTo_of_groups`); within a generation, the link's reading
-registers a promise whose goal is the target (`CrashRegistry.eventually_of_spec`).
-
-* Item 4 (`secHaltsLive`).  The trace reading of the secondaries' promises (`secHaltsOrOver`):
-  whenever era `g` is live, eventually the secondary of `g` has halted or generation `g` is over;
-  while the secondary has not halted, the link registers its promise `secHalts`
-  (`always_toySpec_external_subset_secHaltsOrOver`).  On a behaviour a generation ends only by a
-  cut, which turns the logic's side into item 4 (`secHaltsLive_of_secHaltsOrOver`).  Where the
-  power eventually stays on, item 4 holds in the plain form from some position on
-  (`eventually_forall_leadsTo_of_secHaltsLive`).
-* Item 5 (`bytesLive`).  The trace reading of the device's promises (`devPopsLive`); while era
-  `g` is live with `e` bytes emitted, the link registers a promise `devPops e`
-  (`always_toySpec_external_subset_devPopsLive`).  On a behaviour it gives item 5
-  (`bytesLive_of_devPopsLive`, `Lantana.ToyMach.BytesLive`).
-
-The toy's theorem (`toy_theorem`): its five items, from one application of adequacy to the start
-(`toy_start`); under strong fairness of the three families (`toy_theorem_of_strongFair`); and its
-corollary where the power eventually stays on, items 4 and 5 in the plain form from one position
-on (`toy_corollary`, by `eventually_plain_of_live`).
--/
+The logic's side of the two liveness items, from the reading of the global formula: the
+secondaries' promises give `secHaltsOrOver` and the device's give `devPopsLive`
+(`always_toySpec_external_subset_secHaltsOrOver`, `always_toySpec_external_subset_devPopsLive`).
+On a behavior they give items 4 and 5 (`secHaltsLive_of_secHaltsOrOver`,
+`bytesLive_of_devPopsLive`).  `toy_theorem` has the five items from one application of
+adequacy, `toy_theorem_of_strongFair` asks for strong fairness, and `toy_corollary` is the
+plain form where the power eventually stays on.
+See `docs/toymach.md`, §4 and §10. -/
 
 @[expose] public noncomputable section
 
@@ -49,10 +34,7 @@ def secHaltsOrOver : TrProp (EventCfg Expr State Event) := fun τ =>
 variable {GF : BundledGFunctors}
 
 /-- **The logic's side of item 4.**  Always, the global formula's reading gives that whenever era
-`g` is live, eventually the secondary of `g` has halted or generation `g` is over: at each
-position the power is off, or the generation is some `g'` and the reading of era `g'`'s group
-holds; where era `g` is live, `g'` is `g`, and while the secondary has not halted the link's
-reading registers its promise, whose goal is the target. -/
+`g` is live, eventually the secondary of `g` has halted or generation `g` is over. -/
 theorem always_toySpec_external_subset_secHaltsOrOver :
     (□ₛ toySpec (GF := GF)).external ⊆ secHaltsOrOver := by
   intro τ h g

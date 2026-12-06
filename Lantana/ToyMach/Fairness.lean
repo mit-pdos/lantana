@@ -10,20 +10,15 @@ public import Lantana.ProgramLogic.OwnedActions
 
 /-! # ToyMach: the declared fairness assumptions
 
-The toy declares three families of actions, each owned by a thread named by its position in the
-pool (`Idx`, `Idx.owner`, `Idx.action`, `instOwnedActions`): stores become visible to a hart at
-a load, a hart at a store progresses, the device at its loop head takes its pop arm.  The
-assumptions that a thread attempts at its next step (`Attempts`) are those it owns and that are
-enabled (`attempts_iff`), and a step grants only those (`grantsOnly_attempts_move`).  The moves
-of each kind of step: a load (`loadMoves_move`), a store (`storeMoves_move`), a step of the
-device from its loop head (`topMoves_move`); every other step grants nothing
-(`ungranted_of_not_attempts`, `ungranted_of_crashed`, `ungranted_power`, `ungranted_hart`,
-`ungranted_dev_pop`).  Where every action is strongly fair, the declared assumptions hold
-(`hold_of_strongFair`).  The counts after a step, `fun f => c f + (mv f).grants`: unchanged at a
-step that grants nothing (`counts_eq_of_grantsOnly_false`), `loadCounts` after a load
-(`LoadMoves.counts_eq`), and `addGrant` of the assumption after a granted store or arm
-(`StoreMoves.counts_eq_addGrant_of_not`, `TopMoves.counts_eq_addGrant_of`).
--/
+Three families of actions, each owned by a thread named by its position in the pool (`Idx`,
+`Idx.owner`, `Idx.action`, `instOwnedActions`): a store becomes visible to a hart at a load, a
+hart at a store progresses, the device at its loop head takes its pop arm.  A thread attempts
+the assumptions that it owns and that are enabled (`Attempts`, `attempts_iff`), and its step
+grants only those (`grantsOnly_attempts_move`).  The moves of each kind of step
+(`loadMoves_move`, `storeMoves_move`, `topMoves_move`, and the lemmas `ungranted_…` for a step
+that grants nothing) and the counts after it (`LoadMoves.counts_eq`,
+`StoreMoves.counts_eq_addGrant_of_not`, `TopMoves.counts_eq_addGrant_of`).
+See `docs/toymach.md`, §2. -/
 
 @[expose] public section
 
@@ -54,12 +49,9 @@ def owner : Idx → ThreadId
   | progress i => i
   | arm i => i
 
-/-- The action of an assumption.  `visible i t` is enabled where the thread at `i` is a live hart
-at a load and store `t` exists, and granted by a step of `i` that loads, after which the hart's
-view is at or past `t`.  `progress i` is enabled where the thread at `i` is a live hart at a
-store, and granted by a step of `i` at which the store is not blocked.  `arm i` is enabled where
-the thread at `i` is the live device at its loop head, and granted by a step of `i` that takes
-it to its pop arm. -/
+/-- The action of an assumption: `visible i t` is granted by a load of the hart at `i` after
+which its view is at or past `t`, `progress i` by a store of that hart that is not blocked, and
+`arm i` by a step of the device at `i` from its loop head to its pop arm. -/
 def action : Idx → Fairness.Action (Cfg Expr State)
   | visible i t =>
     { enabled := fun c => ∃ gen h k, c.1[i]? = some (.hart gen h (.load k)) ∧ c.2.Live gen ∧

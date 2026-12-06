@@ -11,21 +11,13 @@ public import Lantana.ToyMach.SpecNoStuck
 
 /-! # ToyMach: the closed world and adequacy
 
-The world `ToyGF`: the ghost state of the temporal layer before allocation (slots 0–18, as in
-the world of `LantanaTest.Events`, with the records of the fairness witnesses and the counts of
-the toy's assumptions `Idx` in slots 17–18) and the toy's cameras (`ToyGpreS`, slots 19–30, the
-last three those of the eras' crash registries).
-
-The toy's global ghost state is allocated from nothing (`toyGS_alloc`); with the bill of the
-power thread and the counts of all assumptions it makes the state interpretation at the initial
-configuration (`stateInterp_init`, from the pure facts `StateOk.init`).  `toy_adequacy` packages
-both over `lwp_adequacy_temporal_notStuck_si_late`: a proof of the power thread's weakest
-precondition from the power thread's half of the power mirror and of the events gives, on every
-fair behavior from the initial configuration on which the declared assumptions hold, the trace
-reading of its guarantee and that no thread is ever stuck; `toy_adequacy_of_strongFair` asks for
-the strong fairness of the three families instead of the assumptions.  The events of
-`EraBytes` parse as the eras of the state interpretation (`eras_of_eraBytes`).
--/
+The closed world `ToyGF` with the toy's cameras (`ToyGpreS`), the allocation of the toy's ghost
+state (`toyGS_alloc`) and the state interpretation at the initial configuration
+(`stateInterp_init`).  `toy_adequacy` turns a proof of the power thread's weakest precondition
+into the trace reading of its guarantee and the fact that no thread is ever stuck, on every fair
+behavior on which the declared assumptions hold; `toy_adequacy_of_strongFair` asks for strong
+fairness instead.
+See `docs/toymach.md`, §4. -/
 
 @[expose] public noncomputable section
 
@@ -233,11 +225,9 @@ theorem StateOk.init : StateOk initState [] initPool :=
   ⟨Shape.init MState.reset, MState.viewOk_reset, .nil⟩
 
 open Iris.Std in
-/-- The state interpretation at the initial configuration, from the power mirror's half, the
-generation, the events' half, no era names, no records of bills and no records of halted harts,
-with the power thread's empty bill and the counts of all assumptions; the ledger makes the power
-thread's record and keeps both its halves, keeps the counts of the threads not yet forked, and
-drops those of the power thread, which never grants an assumption. -/
+/-- The state interpretation at the initial configuration, from the halves of the mirrors that
+it holds, no era names, no records, the power thread's empty bill and the counts of all
+assumptions. -/
 theorem stateInterp_init :
     powerVar 0 false ∗ genAuth 0 ∗ eventsVar [] ∗ erasAuth [] ∗ billsAuth ∅ ∗ haltedAuth [] ∗
       thCarriers 0 ∅ ∗ Fair.counts (fun _ : Idx => some 0) ⊢@{IProp GF}
@@ -291,11 +281,9 @@ end Start
 
 /-! ## Adequacy -/
 
-/-- **Adequacy for the toy.** If, for every allocation of the temporal and the toy's ghost state,
-the ordinal credits `£ₒ c` and the halves of the power mirror and of the events that the state
-interpretation does not hold give a resource `P` that guarantees `G` and the power thread's
-weakest precondition, then every behavior from the initial configuration on which the threads
-are fairly scheduled and the declared assumptions hold satisfies `G.external`, hence `R`, and no
+/-- **Adequacy for the toy.**  If the initial resources give a resource `P` that guarantees `G`
+and the power thread's weakest precondition, then every fair behavior from the initial
+configuration on which the declared assumptions hold satisfies `G.external`, hence `R`, and no
 thread is ever stuck on it. -/
 theorem toy_adequacy (c : Fuel) (G : TrSpec Expr State Event ToyGF)
     (R : TrProp (EventCfg Expr State Event)) (hGR : G.external ⊆ R)

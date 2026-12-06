@@ -95,7 +95,6 @@ theorem killer_spec (γ : Names) :
   iintro %e₂ %σ₂ %hst
   cases hst with
   | giveUp =>
-    -- nothing crashes
     imodintro
     iexists ∅, ∅
     iframe HG

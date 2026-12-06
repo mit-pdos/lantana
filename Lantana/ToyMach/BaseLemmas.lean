@@ -9,43 +9,14 @@ public import Lantana.ProgramLogic.OwnedActions
 
 /-! # ToyMach: the weakest preconditions and the base lemmas
 
-The weakest preconditions of a hart and of the device at a thread id, holding half of the record
-of its bill and the counts of the assumptions that thread owns, for a hart all but its own
-progress assumption, whose count its entry holds (`ThOwns`), and given the era's certificate
-(`wpHartAt`, `wpDevAt`); the forms at every thread id and every counts, at the empty bill
-(`wpHart`, `wpDev`); and the weakest precondition of the power thread (`wpPower`).  A step of a
-thread that forks nothing and keeps the statuses, over the toy's state interpretation
-(`lwp_step_gen_mupd`, with a base model update in front of the step, and `lwp_step_gen`): the
-thread's entry comes out of the ledger at its bill, its counts are handed in and come back with
-the grants of the step added, the step is paid and proved against the mirrors, and the entry goes
-back.  The base lemmas of the harts and the device: a dead hart
-(`wpHartAt_of_eraOver`, `wpHart_of_eraOver`), a live hart (`wpHartAt_lift_gen` at exact counts
-and a bill, and its corollaries `wpHart_lift_gen` and `wpHart_lift`), a dead device
-(`wpDevAt_of_eraOver`, `wpDev_of_eraOver`), and a live device (`wpDevAt_lift_gen`,
-`wpDev_lift_gen`, `wpDev_lift`).  The power thread's are on the eras' crash registries
-(`Lantana.ToyMach.EraRegistry`, `Lantana.ToyMach.EraCut`); they share two facts from here: the
-power thread owns no assumption that is enabled (`power_not_enabled`), and the pieces of the
-threads that a step forks (`forks_split`).
-
-Who pays a step of a live thread.  In front of a hart's step the base lemma refreshes the
-fairness part of its entry (`hartFair_refresh`): a witness of `progress i` at its count, whose
-package refills the reserve at each credit.  A hart's instruction that lands below
-(`Prog.Below m' m`) is paid by its entry, which holds fuel at the rank of the program; a blocked
-store, which keeps the program, is paid by the entry's reserve, which the witness's credit
-refills, since the blocked store is an attempt of `progress i` that the machine refuses; any other
-step of a hart, a jump or a halt, is paid by `hartLarge` of each obligation of the bill, which the
-caller gives, and which also refills the entry at the next program.  The device pays the same
-way: its step to the pop arm, which is below the loop head (`DevProg.Below d' d`), is paid by its
-entry, and any other step by a large unit of each obligation of the bill, `Obl.fuels B ℵ`.  A
-dead thread pays nothing: its bill goes back empty.
-
-The ledger's operations are model updates, which have custody of the state interpretation, for
-whoever holds a thread's half of the record of its bill, at the caller's mask: an obligation made
-under the thread joins its bill (`bill_obl_new`), and a discharged obligation leaves it
-(`bill_erase_discharged`).  A thread changes its bill in front of its weakest precondition
-(`wpHartAt_bill`, `wpDevAt_bill`).  A hart at `halt` records that it has halted
-(`wpHartAt_halted`).
--/
+The weakest preconditions of a hart and of the device at a thread id, with the counts that the
+thread owns and half of the record of its bill (`wpHartAt`, `wpDevAt`; `wpHart`, `wpDev` at the
+empty bill), and the power thread's (`wpPower`).  A step over the toy's state interpretation
+(`lwp_step_gen_mupd`, `lwp_step_gen`) gives the base lemmas of a live and of a dead thread
+(`wpHartAt_lift_gen`, `wpHartAt_of_eraOver`, `wpDevAt_lift_gen`, `wpDevAt_of_eraOver`).  The
+ledger's operations are model updates (`bill_obl_new`, `bill_erase_discharged`,
+`wpHartAt_bill`, `wpDevAt_bill`).
+See `docs/toymach.md`, §3.2 and §6. -/
 
 @[expose] public noncomputable section
 
@@ -142,15 +113,10 @@ theorem wpDevAt_lwp {γs : EraNames} {g : Nat} {d : DevProg} {j : ThreadId} {c :
 
 /-! ## A step that forks nothing and keeps the statuses -/
 
-/-- A step of thread `i` from `e`, which forks nothing and keeps the statuses, over the toy's
-state interpretation, with half of the record of its bill `B`: the caller is handed the mirrors,
-the thread's entry at `B` and the step's position `n`, at which it may make a base model update;
-for the step taken, it presents a bill `G` that it pays or, the thread crashed, gets back empty,
-names obligation and fairness witnesses, and hands in the counts `c` of a part `S` of the
-assumptions that holds every assumption `i` owns that is enabled; it gets their credits and
-outcomes and the counts with the grants of the step added; after a later and with `£ 1`, it gives
-back the mirrors after the step, the thread's entry at a bill `B'`, and the weakest precondition
-of the next expression, given the half of the record at `B'`. -/
+/-- A step of thread `i` that forks nothing and keeps the statuses, over the toy's state
+interpretation, with a base model update in front of it: the thread's entry comes out of the
+ledger at its bill `B`, the counts `c` of a part `S` of the assumptions come back with the
+grants of the step, and the entry goes back at a bill `B'`. -/
 theorem lwp_step_gen_mupd {i : ThreadId} {e : Expr} {B : OblIds} {Φ : Val → IProp GF}
     (hkeep : KeepsCrashed (Ectx := Unit) i e)
     (hfork : ∀ σ es' e₂ σ₂ efs, primStep (e, σ) es' (e₂, σ₂, efs) → efs = []) :
@@ -216,14 +182,8 @@ theorem lwp_step_gen_mupd {i : ThreadId} {e : Expr} {B : OblIds} {Φ : Val → I
   · iapply BigSepL.bigSepL_nil.mpr
     iempintro
 
-/-- A step of thread `i` from `e`, which forks nothing and keeps the statuses, over the toy's
-state interpretation, with the counts `c` of the assumptions `i` owns and half of the record of
-its bill `B`: the caller is handed the mirrors and the thread's entry at `B`; for the step taken,
-it presents a bill `G` that it pays or, the thread crashed, gets back empty, and names obligation
-and fairness witnesses; it gets their credits and outcomes and the counts with the grants of the
-step added; after a later and with `£ 1`, it gives back the mirrors after the step, the thread's
-entry at a bill `B'`, and the weakest precondition of the next expression, given the half of the
-record at `B'`. -/
+/-- The form of `lwp_step_gen_mupd` without the update in front of the step, at the counts `c`
+of the assumptions that thread `i` owns. -/
 theorem lwp_step_gen {i : ThreadId} {e : Expr} {c : Idx → Nat} {B : OblIds} {Φ : Val → IProp GF}
     (hkeep : KeepsCrashed (Ectx := Unit) i e)
     (hfork : ∀ σ es' e₂ σ₂ efs, primStep (e, σ) es' (e₂, σ₂, efs) → efs = []) :
@@ -323,17 +283,9 @@ theorem wpHart_of_eraOver (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) :
   iintro %i %c
   iapply wpHartAt_of_eraOver γs g h m $$ Ho
 
-/-- **A live hart**, at exact counts and the bill `B`: the caller is handed the era's mirrors at
-the machine `σ.m` of a configuration where hart `h` of era `g` is live at position `i`.  For each
-step `HartStep h m σ.m m' μ'` it says who pays: a step that lands below (`Prog.Below m' m`) and a
-step of a store are the ledger's, and the caller pays any other with a large unit of each
-obligation of `B`.  It names obligation and fairness witnesses, and no fairness witness at a step
-that stays in place, where a blocked store's attempt of `progress i` gives its credit to the
-ledger's own witness.  It gets their credits, the outcomes of the step's move `mv` and the counts
-`c` with the grants of `mv` added, those of `ThOwns i`; after a later and with `£ 1`, it gives
-back the mirrors at `μ'`, those counts and the weakest precondition of `m'` at them and at `B`.
-In front of the step the base lemma refreshes the fairness part of the hart's entry
-(`hartFair_refresh`); a hart whose era is over steps for free (`wpHartAt_of_eraOver`). -/
+/-- **A live hart**, at exact counts and the bill `B`: of the steps `HartStep h m σ.m m' μ'`,
+the ledger pays one that lands below (`Prog.Below m' m`) and a store, and the caller pays any
+other with a large unit of each obligation of `B`. -/
 theorem wpHartAt_lift_gen (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadId) (c : Idx → Nat)
     (B : OblIds) (m : Prog) :
     (∀ (tp : ThreadPool Expr) (σ : State), ⌜tp[i]? = some (Expr.hart g h m)⌝ -∗ ⌜σ.Live g⌝ -∗
@@ -783,11 +735,9 @@ theorem wpDev_lift_gen (γs : EraNames) (g : Nat) (d : DevProg) :
   iframe Hμ He Ho Hc
   iapply wpDevAt_of_wpDev $$ Hwp
 
-/-- **A live device**, in the shape of Iris-Lean's `wp_lift_step`: the caller is handed the era's
-mirrors at the machine `μ`, half of the events so far `es`, which parse as eras with era `g`
-open, and half of the bytes the era has emitted; after a later, for every step
-`DevStep d μ es' d' μ'`, it gets `£ 1` and gives back the mirrors at `μ'`, the events
-`es ++ es'`, the bytes emitted since the last power event in them and `wpDev γs g d'`. -/
+/-- **A live device**, in the shape of Iris-Lean's `wp_lift_step`: the caller gets the era's
+mirrors, half of the events so far and half of the bytes the era has emitted, and for every step
+`DevStep d μ es' d' μ'` gives them back after the step, with `wpDev γs g d'`. -/
 theorem wpDev_lift (γs : EraNames) (g : Nat) (d : DevProg) :
     (∀ μ es, ⌜Eras es g true⌝ -∗ eraMirror γs μ ∗ eventsVar es ∗ outVar γs (openBytes es)
       ={⊤,∅}=∗ ▷ ∀ es' d' μ', ⌜DevStep d μ es' d' μ'⌝ -∗ £ 1 ={∅,⊤}=∗

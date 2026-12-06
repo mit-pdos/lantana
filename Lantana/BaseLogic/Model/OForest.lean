@@ -1942,7 +1942,6 @@ theorem oforest_move_cross {Ω : Obligations} {tc : Nat} {p₁ p₂ : Parent} {K
     have h := (hSown q hqS).symm.trans hp₂
     cases h
     exact htj rfl
-  -- the new owner `j` is running (the other case is absurd)
   icases OForest.threads_acc hj $$ Hth with ⟨Hj, Hclose⟩
   icases Hj with (Hej | ⟨-, Hkd, %hownd⟩)
   rotate_left

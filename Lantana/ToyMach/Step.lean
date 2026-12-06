@@ -8,17 +8,13 @@ public import Lantana.ToyMach.Lang
 
 /-! # ToyMach: the steps
 
-The step of each kind of thread as an `iff` to rewrite with: a hart (`primStep_hart_iff_of_live`,
-`primStep_hart_iff_of_not_live`), the device (`primStep_dev_iff_of_live`,
-`primStep_dev_iff_of_not_live`) and the power thread (`primStep_power_iff_of_pow_eq_true`,
-`primStep_power_iff_of_pow_eq_false`); a live hart's step by instruction (`HartStep.halt_iff` to
-`HartStep.jump_iff`) and the device's by arm (`DevStep.top_iff`, `DevStep.pop_iff`).  What a step
-emits and forks (`primStep_hart_inv`, `primStep_dev_inv`).  No thread is stuck: a hart whose view
-is an index of the stores steps (`reducible_hart`), the device and the power thread always do;
-`MState.ViewOk`, every hart's view is an index of the stores, holds after a reset and every step
-keeps it (`MState.viewOk_reset`, `viewOk_of_primStep`), so that every thread steps
-(`reducible_of_viewOk`).
--/
+The step of each kind of thread as an `iff` to rewrite with (`primStep_hart_iff_of_live`,
+`primStep_dev_iff_of_live`, `primStep_power_iff_of_pow_eq_true` and their forms for a thread
+that is not live), a hart's by instruction (`HartStep.halt_iff` to `HartStep.jump_iff`) and the
+device's by arm (`DevStep.top_iff`, `DevStep.pop_iff`).  No thread is stuck where every hart's
+view is an index of the stores (`MState.ViewOk`, `reducible_of_viewOk`), which every step keeps
+(`viewOk_of_primStep`).
+See `docs/toymach.md`, §1. -/
 
 @[expose] public section
 

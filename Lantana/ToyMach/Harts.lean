@@ -143,11 +143,9 @@ theorem wpHartAt_of_eraSpec_dead (γs : EraNames) (g : Nat) (h : HartId) (m : Pr
     (eraSpec (GF := GF) g).dead ⊢ ∀ i c B, wpHartAt γs g h i c B m :=
   wpHartAt_of_eraOver γs g h m
 
-/-- **A hart discharges its promise** `k` with tag `t` in front of an instruction, from the
-records of its children, of the promise and of the promise's children, and the persistent part of
-the promise, with a resource `R` that guarantees the promise's goal (`hR`) and keeps the
-registry's link when the promise goes (`hlink`); it goes on at the empty bill.  If its era is
-over, it loops for ever. -/
+/-- **A hart discharges its promise** `k` with tag `t` in front of an instruction, with a
+resource `R` that guarantees the promise's goal (`hR`) and keeps the registry's link when the
+promise goes (`hlink`); it goes on at the empty bill. -/
 theorem wpHartAt_discharge {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId}
     {c : Idx → Nat} {γr : CrashRegistry.Names} {k : OblId} {t : Promise} {R : IProp GF}
     {m : Prog} (hR : ⊢ R ⊨ₜ (eraSpec g).goal t)
@@ -240,11 +238,9 @@ theorem storeInv_alloc (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k
   · iunfold primaryPromise
     iframe Hk Hkk HP Hf
 
-/-- The primary's store at the bill `{k}` of its promise: the store takes the second quarter of
-the stores and the record of the promise out of the invariant on the flag and leaves the stores
-there at `[0, 1]`; a blocked store puts them back and is the same goal again, by Löb induction.
-The ledger pays either step.  After the store the caller gets a snapshot of the stores at
-`[0, 1]` and the record of the promise. -/
+/-- The primary's store at the bill `{k}` of its promise, through the invariant on the flag: it
+leaves the stores at `[0, 1]` and gives a snapshot of them; a blocked store is the same goal
+again, by Löb induction. -/
 theorem primary_store {g : Nat} {γs : EraNames} {γr : CrashRegistry.Names} {k : OblId}
     {i : ThreadId} {c : Idx → Nat} :
     storesQuarter γs [0] ⊢@{IProp GF} inv (storeN.@g) (storeContent g γs γr k) -∗
@@ -291,12 +287,9 @@ theorem primary_store {g : Nat} {γs : EraNames} {γr : CrashRegistry.Names} {k 
   · ihave %h := storesQuarter_agree _ _ _ $$ Hq Hs
     cases h
 
-/-- **The primary** at its thread `3 * g + 1`, from the fork, at the counts zero and with its
-promise `k` in its bill: it sends `1` and `2` through the era's invariant on what was sent and
-stores the flag through the invariant on the flag; its reserve pays the boundaries of the three
-instructions, and the ledger pays the instructions, a blocked store among them.  In front of its
-last jump it discharges its promise with a snapshot of the stores at `[0, 1]`, and it halts at the
-empty bill. -/
+/-- **The primary** at its thread `3 * g + 1`, with its promise `k` in its bill: it sends `1`
+and `2`, stores the flag, discharges its promise in front of its last jump and halts at the
+empty bill; its reserve pays the boundaries of its instructions. -/
 theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Names)
     (k : OblId) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} storeInv g γs γr k -∗ sendInv g γs γ -∗
@@ -435,13 +428,8 @@ theorem storesSnap_of_discharged {g : Nat} {γs : EraNames} {γr : CrashRegistry
     iexact HD
 
 /-- **The secondary's wait on the primary's promise** `k₁`, at the bill `{k₂}` of its own
-promise: each lap's load observes `k₁` as an obligation witness at the lower layer, and a credit
-pays the three boundaries of the next lap from the witness's package, by induction on the budget
-`α`.  The secondary holds the large unit of the boundary in front of its load.  Once `k₁` is
-discharged the stores hold the flag, and the secondary waits on its visibility with a fairness
-witness (`spin_wait_inv`): the lap into that wait is paid by three large units of `k₂`, and the
-witness's package is filled from fuel of `k₂`.  At the exit of the loop the caller owes the hart
-with the bill `{k₂}`. -/
+promise: each lap's load observes `k₁` as an obligation witness, by induction on the budget `α`;
+once `k₁` is discharged the secondary waits for the flag to be visible (`spin_wait_inv`). -/
 theorem spin_wait_flagStored {g : Nat} {γs : EraNames} {γr : CrashRegistry.Names}
     {k₁ k₂ : OblId} {i : ThreadId} (α : Fuel) :
     ∀ c : Idx → Nat,
@@ -527,11 +515,9 @@ theorem spin_wait_flagStored {g : Nat} {γs : EraNames} {γr : CrashRegistry.Nam
       · imodintro
         iapply wpHartAt_of_eraOver γs g .secondary _ $$ Ho
 
-/-- **The secondary** at its thread `3 * g + 2`, from the fork, at the counts zero and with its
-promise `k₂` in its bill: it jumps into its loop, waits on the primary's promise `k₁` with an
-obligation witness and then on the visibility of the flag with a fairness witness
-(`spin_wait_flagStored`), and leaves its loop; its reserve pays the boundaries.  At its halt it
-records that it has halted, which discharges its promise and keeps the registry's link. -/
+/-- **The secondary** at its thread `3 * g + 2`, with its promise `k₂` in its bill: it waits on
+the primary's promise `k₁` and on the visibility of the flag (`spin_wait_flagStored`), leaves its
+loop, and at its halt records that it has halted, which discharges its promise. -/
 theorem secondary_spec (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k₁ k₂ : OblId) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} storeInv g γs γr k₁ -∗
       resvAlways g γs -∗ eraPromise γr g (3 * g + 2) k₂ .secHalts secondaryReserve -∗

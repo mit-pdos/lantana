@@ -34,13 +34,10 @@ theorem eraMirror_reset (γs : EraNames) :
 
 /-! ## The power thread -/
 
-/-- **The power thread** alternates power-on and cut.  The power-on opens the global formula
-before the step; after it, it allocates the era's ghost variable for what was sent, the era's
-invariant on it with the quarter of the bytes emitted that the power-on hands out, the era's
-formula on the reservation and its invariant on the flag, closes the global formula in the open
-case with the records of the era's formula and of its crash registry, and gives the two harts and
-the device their weakest preconditions with their promises.  The cut opens the global formula at
-a mask that keeps the registry's namespace, and closes it in the closed case. -/
+/-- **The power thread** alternates power-on and cut: at the power-on it allocates the era's
+invariants and formulas, closes the global formula in the open case, and gives the two harts and
+the device their weakest preconditions with their promises; at the cut it closes the global
+formula in the closed case. -/
 theorem power_spec (i : ThreadId) (g : Nat) :
     toyAlways ⊢@{IProp GF} powerVar g false -∗ wpPower i := by
   have hN := eventsN_subset

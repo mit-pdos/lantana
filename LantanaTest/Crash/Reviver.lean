@@ -98,7 +98,6 @@ theorem reviver_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) :
         iframe Hv HC
       iapply ret_done ⊤ 2 $$ Ha2 Hk2
     all_goals
-      -- finished
       iapply Th.nodes_unchanged _ (Cfg.crashed_eq_of_iff fun j =>
         ⟨fun h => (not_crashed_of_fin hS' hfin _ j h).elim,
           fun h => (not_crashed_of_fin hS hf _ j h).elim⟩)

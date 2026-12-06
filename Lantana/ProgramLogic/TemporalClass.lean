@@ -23,8 +23,6 @@ namespace Lantana
 
 open Iris
 
-
-
 /-- The language-dependent ghost state of the temporal layer: the history and the registry.
 The language is an output parameter: a world `GF` carries one language, so that
 formulas such as `alwaysI N P : IProp GF` need no language annotations. The ghost state of the

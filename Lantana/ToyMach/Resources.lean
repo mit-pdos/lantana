@@ -18,57 +18,14 @@ public import Iris.BI.Lib.MonoNat
 
 /-! # ToyMach: the ghost state and the state interpretation
 
-The events so far parse as eras (`Eras`); the bytes emitted since the last power event are
-`openBytes` (`Lantana.ToyMach.Spec`).  The pure facts of the state interpretation (`StateOk`:
-the shape of the pool, every view an index of the stores, the eras) hold after every step
-(`StateOk.step`).
-
-The ghost state (`ToyGpreS`, `ToyGS`): the generation and the power bit (`powerVar`, in halves), a
-monotone lower bound on the generation (`genAuth`, and `eraOver g`, persistent: era `g` is over),
-the events so far (`eventsVar`, in halves), and a persistent map from generations to the ghost
-names of their eras (`erasAuth`, `eraName`).  Each era has names of its own (`EraNames`): its
-stores (`storesHalf`, monotone, with snapshots `storesSnap`), its reservation (`resvVar`) and its
-queue (`queueVar`), each in halves (`eraMirror`), and the bytes it has emitted (`outVar`, half
-of a monotone list, with snapshots `outSnap` and shares of any fraction `outShare`; every update
-is an append).  `isEra g γs` is the certificate of era `g`, its names.  The ghost state also has
-the cameras of the eras' crash registries, whose tags are the kinds of promise of an era
-(`Promise`).
-
-A thread's bill is recorded in a ghost map from thread ids to bills (`billsAuth`), each entry in
-halves (`billIs j B`): one in the ledger, one in the thread's weakest precondition, so that the
-thread knows what it owes.  The ledger holds both halves of the power thread's record, so that a
-half at hand is not the power thread's (`ledger_lookup`).
-
-The halted harts are recorded in a monotone list of triples of a thread id, a generation and a
-hart id (`haltedAuth`); `hartHalted j g h`, persistent, says that the triple is in the list.  The
-state interpretation's mirror of the halted harts (`haltedMirror`) holds the list, every triple
-of which holds in the pool (`HaltedIn`).  A halted hart steps to itself and a dead hart does not
-move, so every step keeps the records (`HaltedIn.step`); a hart at `halt` adds its own
-(`haltedMirror_record`).  A record is read back against the state interpretation
-(`hartHalted_lookup`) and guarantees the state atom of the pool (`guar_hartHalted`).
-
-The state interpretation (`instStateInterp`): the pure facts, the mirrors (`stateMirrors`; those
-of the current era, with the bytes emitted since the last power event, only while the power is
-on, `curMirror`), the ledger (`ledger`) and the mirror of the halted harts.  The ledger: the
-records of the bills; for each position of the pool, half of the record of its bill `B` and its
-entry at `B` (`ledgerEntry`); and the counts of the assumptions of the threads not yet forked,
-from which a fork takes the counts of the new threads, which also get new records at the empty
-bill (`ledger_append`).  The entry of a thread `j`: the bill `thCarriers j B`; for a hart at the
-program `m`, fuel of each obligation of `B` at the rank of `m` scaled by `hartUnit`,
-`Obl.fuels B (hartUnit * ⟪Prog.wellFounded_below, m⟫)`, and the fairness part (`hartFair`: the
-count of `progress j`, a reserve, and a witness of `progress j` or the fuel of the next package);
-for the device at `d`, fuel at the rank of `d`, `Obl.fuels B ⟪DevProg.wellFounded_below, d⟫`; and
-for the power thread the empty bill and the other half of its record.  A hart's step to a program
-below pays its bill from the entry (`hartRank_step`), a blocked store from the reserve, which the
-witness's credit refills (`hartPackage_refill`), and `hartLarge` of each obligation pays any other
-step; a step of the device to a program below pays its bill from the entry, and `ℵ` of each
-obligation pays any other step (`ledgerEntry_dev_step`).  An obligation joins the bill of an entry
-with `hartLarge` of it, which refills the entry at the rank of the thread's program and, for a
-hart, the fairness part (`ledgerEntry_insert`), and leaves it (`ledgerEntry_erase`).  The counts
-of a forked thread are held by its weakest precondition, but the count of a hart's `progress j`,
-which its entry holds (`ledgerEntry_fork`).
-
--/
+The ghost state (`ToyGpreS`, `ToyGS`): the mirrors of the state with the names of each era
+(`EraNames`, `isEra`, `eraMirror`), the records of the threads' bills (`billIs`) and the records
+of the halted harts (`hartHalted`).  The state interpretation (`instStateInterp`) holds the pure
+facts (`StateOk`), a half of each mirror (`stateMirrors`), the halted harts (`haltedMirror`) and
+the ledger (`ledger`), which has for every thread its bill and the fuel that pays its steps
+(`ledgerEntry`, `hartFair`, `hartRank_step`, `ledgerEntry_dev_step`, `ledgerEntry_insert`,
+`ledgerEntry_erase`).
+See `docs/toymach.md`, §3.1 and §6. -/
 
 @[expose] public noncomputable section
 
@@ -1187,11 +1144,9 @@ section LedgerEntry
 
 variable {GF : BundledGFunctors} [ModelGS Idx GF] [ToyGS GF]
 
-/-- The entry of thread `j`, running `e`, in the ledger, at the bill `B`.  A hart at the program
-`m` holds the bill, fuel of each obligation of the bill at the rank of `m` scaled by `hartUnit`,
-and the fairness part `hartFair`; the device at `d` holds the bill and fuel at the rank of `d`.
-The power thread's bill is empty, and its entry holds the other half of its record, so that no
-thread holds one. -/
+/-- The entry of thread `j`, running `e`, in the ledger, at the bill `B`: the bill, fuel of each
+of its obligations at the rank of the program, scaled by `hartUnit` for a hart, and a hart's
+fairness part `hartFair`; the power thread's entry holds the other half of its record. -/
 def ledgerEntry (j : ThreadId) (e : Expr) (B : OblIds) : IProp GF :=
   match e with
   | .power => iprop(thCarriers j ∅ ∗ billIs j B)

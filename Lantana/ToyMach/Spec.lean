@@ -10,21 +10,14 @@ public import Lantana.Temporal.LeadsTo
 
 /-! # ToyMach: the trace properties
 
-What the toy's theorem says about its runs, stated over the language and the trace definitions
-only.  An era of the events is `powerOn`, the bytes the device emits, then `powerOff`.  The
-events so far are well formed (`EventsWellFormed`) when they are closed eras followed by at most
-one open era, and the bytes of every era are a prefix of `1, 2` (`EraBytes`, inductive on events
-appended at the end; `eraBytes_iff` and `eventsWellFormed_iff` restate it as a concatenation of
-eras).  The bytes emitted since the last power event are `openBytes`: in the open era, the
-bytes it has emitted.  The secondary of generation `g` has halted when its thread runs it at
-`halt` (`SecHalted`).  The properties: always, the events so far are well formed
-(`eventsWellFormed`); always, while the power is on, the primary does not hold the reservation
-(`resvSafe`); whenever the power is on in generation `g`, eventually the secondary of `g` has
-halted or the power is off (`secHaltsLive`).  That no thread is ever stuck (`noStuck`) is in
-`Lantana.ToyMach.SpecNoStuck`, and that every byte sent is emitted (`bytesLive`) in
-`Lantana.ToyMach.SpecBytes`.  The runs start from the powered-off state (`initState`) with the
-power thread alone (`initPool`).
--/
+What the toy's theorem says about its runs, over the language and the trace definitions only:
+the events so far are well formed (`EraBytes`, `EventsWellFormed`, `eventsWellFormed`), the
+primary does not hold the reservation while the power is on (`resvSafe`), and the secondary of
+a generation eventually halts or the power is off (`SecHalted`, `secHaltsLive`).
+`eraBytes_iff` reads `EraBytes` as a list of eras.  The runs start from `initState` with
+`initPool`.  `noStuck` is in `Lantana.ToyMach.SpecNoStuck` and `bytesLive` in
+`Lantana.ToyMach.SpecBytes`.
+See `docs/toymach.md`, §4. -/
 
 @[expose] public section
 

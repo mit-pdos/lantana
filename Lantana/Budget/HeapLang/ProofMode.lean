@@ -293,11 +293,13 @@ meta partial def takeCover (tac : String) (r : CoverRules) (code : Expr) (after 
   | .insert ck cS =>
     takeCover tac r code after ck (sub "k")
     takeCover tac r code after cS (sub "s")
-    evalTactic (← `(tactic| ihave $out:ident := $(r.insert):term $$ $(sub "k"):ident $(sub "s"):ident))
+    evalTactic (← `(tactic| ihave $out:ident :=
+      $(r.insert):term $$ $(sub "k"):ident $(sub "s"):ident))
   | .union cS cT =>
     takeCover tac r code after cS (sub "s")
     takeCover tac r code after cT (sub "t")
-    evalTactic (← `(tactic| ihave $out:ident := $(r.union):term $$ $(sub "s"):ident $(sub "t"):ident))
+    evalTactic (← `(tactic| ihave $out:ident :=
+      $(r.union):term $$ $(sub "s"):ident $(sub "t"):ident))
   | .erase k c =>
     takeCover tac r code after c (sub "e")
     let rule ← r.erase (← Term.exprToSyntax k)

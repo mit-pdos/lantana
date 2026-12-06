@@ -10,22 +10,12 @@ public import Lantana.Temporal.LeadsTo
 
 /-! # ToyMach: facts of the runs
 
-Facts of the machine's behaviours that need no logic, stated with the trace operators so that
-they compose with leads-to.
-
-No step lowers the generation (`gen_le_of_primStep`, `gen_le_of_traceStep`).  A step from a
-live era keeps it live, and then it emits nothing and appends to the queue (a hart's instruction
-only appends, `exists_queue_eq_append_of_hartStep`), or pops the queue's head and emits it; or it
-is the cut (`primStep_cases_of_live`, `traceStep_cases_of_live`).  So along a behaviour, from a
-position where era `g` is live, the era stays live and what it has emitted and what it has sent
-(the emitted bytes, then the queue) only grow, until a cut ends the generation
-(`live_or_gen_lt_of_isBehavior`).  Hence:
-a generation ends only by a cut (`eventually_powerOff_of_eventually_gen_lt`, and its form on
-leads-to, `leadsTo_or_powerOff_of_leadsTo_or_gen_lt`); a queue that was not empty is empty
-again in the same era only once more bytes are emitted
-(`always_lt_length_openBytes_of_queue_ne_nil`); what was sent only grows while the era is live
-(`always_le_length_openBytes_add_length_queue`).
--/
+Facts of the machine's behaviors that need no logic, stated with the trace operators: no step
+lowers the generation (`gen_le_of_traceStep`), a live era stays live until a cut ends its
+generation (`live_or_gen_lt_of_isBehavior`, `eventually_powerOff_of_eventually_gen_lt`), and
+what an era has sent only grows while it is live
+(`always_le_length_openBytes_add_length_queue`, `always_lt_length_openBytes_of_queue_ne_nil`).
+See `docs/toymach.md`, §10. -/
 
 @[expose] public section
 

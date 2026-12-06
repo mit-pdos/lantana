@@ -65,11 +65,9 @@ theorem storeInv_alloc (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k
   · iunfold primaryPromise
     iframe Hk Hkk HP HU
 
-/-- **The primary** at its thread `3 * g + 1`, from the fork, at the counts zero and with its
-promise `k` in its bill: it sends `1` and `2` through the era's invariant on what was sent and
-stores the flag through the invariant on the flag (`ToyMach.primary_store`); the unit of its
-promise pays the boundaries of the three instructions.  In front of its last jump it discharges
-its promise with a snapshot of the stores at `[0, 1]`, and it halts at the empty bill. -/
+/-- **The primary** at its thread `3 * g + 1`, with its promise `k` in its bill, as
+`ToyMach.primary_spec`: the unit of its promise pays the boundaries of its three
+instructions. -/
 theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Names)
     (k : OblId) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} storeInv g γs γr k -∗ sendInv g γs γ -∗
@@ -161,11 +159,9 @@ abbrev flagWaitDepth : Depth := Depth.above [spinDepth]
 abbrev secondaryDepth : Depth := Depth.above [flagWaitDepth, exitDepth]
 
 /-- **The secondary's wait on the primary's promise** `k₁`, at the bill `B` with funds at a layer
-`L` above `k₁`'s: the unit pays the boundary in front of the first load and a wait on `k₁`, whose
-pass, from a load to the next, has the gas of a lap.  Each load observes `k₁`; once `k₁` is
-discharged the stores hold the flag, and the gas of that pass pays the way back to the head of
-the loop and the unit of the wait for the flag to become visible (`spin_wait_inv`).  At the exit
-of the loop the caller owes the hart at any counts. -/
+`L` above `k₁`'s: the unit pays the boundary in front of the first load and a wait on `k₁`, each
+pass of which has the gas of a lap, and then the wait for the flag to be visible
+(`spin_wait_inv`). -/
 theorem spin_wait_flagStored {g : Nat} {γs : EraNames} {γr : CrashRegistry.Names} {k₁ : OblId}
     {i : ThreadId} {c : Idx → Nat} {B : OblIds} {L : Layer} (hL : 0 < L) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF}
@@ -235,11 +231,9 @@ theorem spin_wait_flagStored {g : Nat} {γs : EraNames} {γr : CrashRegistry.Nam
   gas_jump HG
   iapply HQ $$ %c Hexit
 
-/-- **The secondary** at its thread `3 * g + 2`, from the fork, at the counts zero and with its
-promise `k₂` in its bill: the unit of its promise pays the boundary of its entry, its wait on the
-primary's promise `k₁` (`spin_wait_flagStored`) and its way out of the loop (`spin_exit`).  At
-its halt it records that it has halted, which discharges its promise and keeps the registry's
-link. -/
+/-- **The secondary** at its thread `3 * g + 2`, with its promise `k₂` in its bill: the unit of
+its promise pays the boundary of its entry, its wait on the primary's promise `k₁`
+(`spin_wait_flagStored`) and its way out of the loop (`spin_exit`). -/
 theorem secondary_spec (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k₁ k₂ : OblId) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} storeInv g γs γr k₁ -∗
       resvAlways g γs -∗ eraPromise γr g (3 * g + 2) k₂ .secHalts secondaryDepth -∗

@@ -8,23 +8,12 @@ public import Lantana.ProgramLogic.Lifting
 public import Lantana.Trace.TemporalFormulaRules
 public import Lantana.Trace.Adequacy.Safety
 
-/-! Tests for the custody of the state interpretation, `lwp_stateInterp_mupd`,
-`lwp_stateInterp_mupd_gen` and `mupd_of_stateInterp`, with the base forms of the forest
-operations (`Obl.new_mupdBase`).
-
-The language has workers that count down their work and finish. The state interpretation is a
-ledger that holds, for every thread of the pool, its bill and the fuel of the bill that its
-program needs, one unit for each step left. A thread creates an obligation below itself between
-two steps: the custody rule hands it the ledger, the thread takes its bill out, creates the
-obligation with the base form of `Obl.new` and puts the bill back, larger. Its next step, by
-`lwp_lift_step_gen_si_late`, takes the bill and the fuel of one step out of the ledger, pays one
-unit of fuel of each obligation of the bill, the new one among them, and puts the bill back with
-the fuel of the steps left.
-
-A thread whose children predicate sits in an invariant creates an obligation with a `finallyI` on
-it while the invariant is open: the custody rule with a second mask returns the ledger at the
-mask of the open invariant, and the model update back to the full mask allocates the `finallyI`,
-which reads the temporal registry, before the invariant closes. -/
+/-! Tests for the custody of the state interpretation (`lwp_stateInterp_mupd`,
+`lwp_stateInterp_mupd_gen`, `mupd_of_stateInterp`) with the base forms of the forest operations
+(`Obl.new_mupdBase`), over a language of workers whose state interpretation is a ledger of the
+threads' bills: a thread creates an obligation between two steps, another creates one with a
+`finallyI` while an invariant is open, and safety follows from the ledger
+(`lwp_adequacy_safety_si_late`).  See `docs/program-logic.md`, §3. -/
 
 @[expose] public noncomputable section
 

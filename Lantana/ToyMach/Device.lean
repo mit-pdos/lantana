@@ -9,32 +9,12 @@ public import Lantana.ToyMach.Wait
 
 /-! # ToyMach: the device with its standing promise
 
-The device of an era owes one promise at all times of its era, `devPops m` in the era's crash
-registry (`Lantana.ToyMach.EraRegistry`): the era emits more than `m` bytes, `m` the bytes it had
-emitted when the promise was made, or its queue is empty.  It is discharged and made anew at
-every pop.
-
-The device works with the invariant on what was sent (`sendInv`), which holds a quarter of the
-bytes the era has emitted; the registry's link holds the other quarter, the state interpretation
-the other half.  Its pop arm is lifted with a model update after the step
-(`wpDevAt_pop_acc_mupd`), in which the registry's operations run.
-
-The loop (`dev_loop`).  Each round splits the promise's reserve (`deviceReserve`): a large unit
-pays the first attempt of the loop head, comes back when the device takes its pop arm, which the
-ledger pays, and pays the pop; the rest fills the package of a fairness witness of `arm i`, from
-which the credit of a refused attempt buys back the large unit of the next one (`dev_top_wit`, by
-induction on the witness's budget).  At the pop arm, with the invariant on what was sent, the
-registry and the global formula open around the step, the two quarters of the bytes emitted make
-the half the step updates.  After the step the device discharges `devPops m`, with a snapshot of
-the bytes emitted if the step emitted one and with half of the queue at the empty queue, borrowed
-from the invariant, if it did not; it makes `devPops m'` for the new count, closes the registry
-with the link at the new count and the invariant, and starts the next round.  If the registry is
-dead, the era is over and the step is not live.  The device's specification from the fork
-(`dev_spec_era`) starts the loop with a snapshot of no byte.
-
-The lemmas that open the registry are at the registry's interpretation of the temporal layer,
-`regTemporalInterp`, as the registry's operations are.
--/
+The device owes one promise at all times of its era, `devPops m`: the era emits more than the
+`m` bytes it had emitted when the promise was made, or its queue is empty.  Each round of its
+loop (`dev_loop`) reaches the pop arm on a fairness witness of `arm i` (`dev_top_wit`), paid
+from the promise's reserve (`deviceReserve`), and at the pop discharges the promise and makes
+the next one.  `dev_spec_era` is the device from the fork.
+See `docs/toymach.md`, §9. -/
 
 @[expose] public noncomputable section
 
@@ -112,12 +92,9 @@ theorem dev_top_wit {kw : FairWitId} {e : Nat} {k : OblId} (α : Fuel) :
 end Rules
 
 /-- **The device's loop** at thread `i` of era `g`, with its promise `k`, `devPops m`, in its
-bill and `m` at most the length of a snapshot `bs₀` of the bytes emitted: each round reaches the
-pop arm on a fairness witness of `arm i`; at the pop arm, with the invariant on what was sent, the
-registry and the global formula open around the step, the device discharges `k`, with a snapshot
-of the bytes emitted if the step emitted one and with half of the queue at the empty queue if it
-did not, makes `devPops` of the new count, and closes the registry with the link at that count;
-by Löb induction over the rounds. -/
+bill: each round reaches the pop arm on a fairness witness of `arm i`, and there the device
+discharges `k`, makes `devPops` of the new count and closes the registry with the link at that
+count; by Löb induction over the rounds. -/
 theorem dev_loop (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Names)
     (i : ThreadId) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} sendInv g γs γ -∗ toyAlways -∗

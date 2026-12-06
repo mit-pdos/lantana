@@ -14,7 +14,8 @@ primary, its secondary and its device, in order; the generations powered on are 
 the current one included while the power is on.  Each thread sits at its slot (`Expr.slot`).
 The shape holds initially (`Shape.init`), every step keeps it (`Shape.step`, `Shape.threadStep`,
 `Shape.traceStep`), and it gives the positions of the current generation's threads
-(`Shape.getElem?_current`) and bounds the generation of every thread (`Shape.gen_lt_eras`).
+(`Shape.getElem?_current`) and bounds the generation of every thread
+(`Shape.gen_lt_eras_of_hart`, `Shape.gen_lt_eras_of_dev`).
 Every step keeps every view an index of the stores (`viewOk_of_traceStep`), and where it is, a
 trace step is a thread step (`traceStep_iff_threadStep_of_viewOk`).
 -/

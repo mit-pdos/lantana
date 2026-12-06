@@ -8,25 +8,12 @@ public import Lantana.Trace.CrashRegistry.Basic
 
 /-! # The crash registry: the crash of a group
 
-The thread that crashes a group, the killer, holds `members γ js`, its half of the record of the
-members, and empties the registry in its crashing step. `crash_acc` takes from the opened
-registry the nodes of the members, the registry's halves of the promises' assignments with their
-children, and the promises' persistent parts under the opening's later. `crash` discharges the
-whole forest in one model update with the killer's fact `X`, which guarantees the goal of every
-tag and is given back; the promises' left sides are dropped. `crash_nodes` hands the members'
-emptied nodes in as the nodes of the threads that the step crashes.
-
-On a step lifted with `lwp_lift_step_gen_si_late_owned`, two lemmas handle the masks.
-`crash_open` runs before the step: it opens the registry, takes what the crash needs, and brings
-the mask down to empty, keeping the two closings; it hands all of it out as `crashing`, under a
-later that the step's later removes. The dead case is left to the caller. In the step's tail at
-the empty mask, the mask goes up again, `crash` runs, the mask comes down for the hand-in of the
-nodes, and the registry is closed dead. A machine whose state interpretation after the step
-needs what its own closing returns applies `crash_close_si` to the whole tail, state
-interpretation included, and runs its closing there; a machine that builds its state
-interpretation without its closing applies `crash_close` to the tail's model update, after the
-state interpretation.
--/
+The killer holds `members γ js` and empties the registry in its crashing step: `crash_acc`
+takes the members' nodes and the promises out of the opened registry, `crash` discharges the
+whole forest with the killer's fact, and `crash_nodes` hands the emptied nodes in.  Around a
+step lifted with `lwp_lift_step_gen_si_late_owned`, `crash_open` runs before the step and
+`crash_close_si` or `crash_close` in its tail.
+See `docs/crash-registry.md`, §7. -/
 
 @[expose] public noncomputable section
 
@@ -102,7 +89,6 @@ theorem crash {X : IProp GF} (hwf : Wf js R C l) (hE : ↑S.oblN ⊆ E)
       |={E}=>m X ∗ ([∗list] j ∈ nodeThreads C, thKids j ∅) ∗
         [∗map] k ↦ _x ∈ R, Obl.discharged k := by
   iintro Hjs HA HB HX
-  -- the members' formulas, as functions of the promise
   ihave HB : [∗map] k ↦ x ∈ R, ∃ PQ : IProp GF × IProp GF,
       promisePers S k x.1 PQ.1 PQ.2 $$ [HB]
   · iapply BigSepM.bigSepM_mono_of_forall ?_ $$ HB
@@ -163,11 +149,9 @@ theorem crash_nodes {tc : Nat} {φ : ThreadId → Prop} (hwf : Wf js R C l)
 /-! ## The crash on a step -/
 
 variable (S) in
-/-- What the crash of a live group with the members `js` and the registered tags `tags` takes
-after the crashing step, the registry having been opened from the mask `E`: the bookkeeping, the
-nodes of the members, the registry's halves of the promises' assignments with their children, the
-promises' persistent parts, the closing of the mask from empty, and the closing of the registry
-with the dead state. -/
+/-- What the crash of a live group takes after the crashing step, the registry having been
+opened from the mask `E`: the bookkeeping, the members' nodes, the promises' halves and
+persistent parts, and the two closings. -/
 def crashing (E : CoPset) (js : List ThreadId) (tags : OblMap Tag) : IProp GF :=
   iprop(∃ (R : OblMap (Tag × Parent)) (C : ParentMap OblIds) (l : List (OblId × Tag)),
     ⌜Wf js R C l ∧ tagsOf R = tags⌝ ∗
@@ -210,11 +194,9 @@ theorem crash_open (hN : ↑S.N ⊆ E) :
     iexact HD
 
 omit [CrashRegistryG GF Tag] in
-/-- The whole tail of a crashing step, at the empty mask: with the killer's fact `X` and the
-dead state, the registry is closed dead, the machine's closing runs from `E` to a mask `E₁` that
-holds the promises' namespaces and returns `P` (its state interpretation) with the continuation,
-the forest is discharged at `E₁`, the members' nodes are handed in, and the continuation gets `X`
-back, the discharged promises and what the step gives after the hand-in. -/
+/-- The whole tail of a crashing step, at the empty mask: the registry is closed dead, the
+machine's closing returns `P` (its state interpretation), the forest is discharged with the
+killer's fact `X`, and the members' nodes are handed in. -/
 theorem crash_close_si {X P W Q : IProp GF} {E₁ E' : CoPset} {tc : Nat} {φ : ThreadId → Prop}
     (hE₁ : ↑S.oblN ⊆ E₁) (hX : ∀ t, ⊢ X ⊨ₜ S.goal t) (hφ : ∀ j, j < tc → φ j → j ∈ js) :
     crashing S E js tags ⊢ X -∗ S.dead -∗

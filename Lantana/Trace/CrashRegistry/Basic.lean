@@ -12,37 +12,11 @@ public import Iris.Instances.Lib.GhostVar
 /-! # The crash registry: definitions, opening, starting and the guarantee
 
 A crash registry is one "always" formula per group of threads that one step can crash together.
-Its content holds, while the group is live, the nodes of its member threads and, for every
-promise made below them, the registry's half of the promise's assignment, its children and its
-layer, with the persistent part of the promise's until; or, once the group has crashed, the dead
-state of the group's specification `Spec`.
-
-A group's readings `Readings`, which do not mention the ghost state, read the two sides of its
-promises, its link and its dead state, and give the reading of its registry (`Readings.spec`).
-Its `Spec` extends them with the namespace, the layers, and the link and the dead state, each
-with the guarantee of its reading.
-
-A promise is an obligation with "`P` until `Q`", for formulas of its maker's choice that the
-registry hides; its tag fixes the readings of the two sides. The registry tracks its forest
-with two kinds of ghost records: `own γ k t p`, the tag and the parent of promise `k`, and
-`kids γ p K`, the children of the node `p` (a member thread or a promise). The members are the
-threads with a node; their record `members γ js` is exact and in halves, one in the registry and
-one with whoever may change the membership or crash the group. A member that has ended has no
-children's record, and the registry holds no node for it. The link `S.link tags`
-ties the registered tags to the state; it is handed out when the registry is opened
-(`registry_acc`) and taken back when it is closed.
-
-The content opens without a later credit: its timeless part `core` comes out of the later, and
-the persistent parts of the untils, indexed by the monotone log of every promise ever
-registered, stay under it (`later_exists_auth_own`).
-
-`Wf` is the bookkeeping of the records. It gives the three side conditions of the forest rule
-(`Wf.thread_kids_subset`, `Wf.obl_kids_subset`, `Wf.covered`), `nodes_split` turns the nodes
-into the shape of that rule, and the operations preserve it (`Wf.insert_promise`,
-`Wf.delete_promise`, `Wf.move`, `Wf.insert_thread`, `Wf.delete_thread`). `alloc` and
-`register` start a group, `guar_content` is the guarantee of the content, `layer_lookup` and
-`kids_lend` are two operations without bookkeeping.
--/
+A group's `Readings` read its promises, its link and its dead state without the ghost state,
+and its `Spec` adds the namespace, the layers, and the link and the dead state with their
+guarantees.  The records are `own`, `kids` and `members`, with the bookkeeping `Wf`.  `alloc`
+and `register` start a group, `registry_acc` opens it, and `guar_content` is its guarantee.
+See `docs/crash-registry.md`, §1 to §5 and §10. -/
 
 @[expose] public noncomputable section
 
@@ -283,11 +257,9 @@ def oblOf : Parent → Option OblId
 def nodeThreads (C : ParentMap OblIds) : List ThreadId :=
   ((FiniteMap.toList C).map Prod.fst).filterMap threadOf
 
-/-- The records describe one forest below the nodes: the children recorded below a node are
-registered promises whose recorded parent is that node; every registered promise is among the
-recorded children of its parent; a promise has a node exactly when it is registered; a thread
-has a node exactly when it is a member; and every registered promise is in the log with its
-tag. -/
+/-- The records describe one forest below the nodes of the members: the recorded children and
+the recorded parents agree, a node exists exactly for a member and for a registered promise, and
+every registered promise is in the log with its tag. -/
 structure Wf (js : List ThreadId) (R : OblMap (Tag × Parent)) (C : ParentMap OblIds)
     (l : List (OblId × Tag)) : Prop where
   parent_of_mem : ∀ p K k, get? C p = some K → k ∈ K → ∃ t, get? R k = some (t, p)
@@ -555,7 +527,6 @@ theorem Wf.delete_promise (hwf : Wf js R C l) {p : Parent} {K : OblIds} {k : Obl
       by_cases h2 : p' = .obl k
       · subst h2; rw [get?_delete_eq rfl, ite_eq_left rfl]
       · rw [get?_delete_ne (Ne.symm h2), ite_eq_right h2]
-  -- no promise has `k` as parent, `k` being a leaf
   have hleaf : ∀ k' t' p', get? R k' = some (t', p') → p' ≠ .obl k := fun k' t' p' h e => by
     obtain ⟨K', hK', hk'⟩ := hwf.mem_of_parent k' t' p' h
     rw [e, hkK] at hK'; cases hK'; exact Std.ExtTreeSet.not_mem_empty hk'
@@ -780,10 +751,8 @@ instance nodeHandle_timeless (p : Parent) : Timeless (nodeHandle (GF := GF) p) :
   cases p <;> unfold nodeHandle <;> infer_instance
 
 /-- The timeless part of a live registry at the tags `tags`, for the log `l`: half of the record
-of the members,
-the authoritative records, the nodes (the children and the handle of each member that has not
-ended, the children of each registered promise) and, for each registered promise, the registry's
-half of its assignment and its layer. -/
+of the members, the authoritative records, the nodes and, for each registered promise, the
+registry's half of its assignment and its layer. -/
 def core (S : Spec Expr State Event (GF := GF) Tag) (γ : Names) (tags : OblMap Tag)
     (l : List (OblId × Tag)) : IProp GF :=
   iprop(∃ (js : List ThreadId) (R : OblMap (Tag × Parent)) (C : ParentMap OblIds),
@@ -843,7 +812,6 @@ theorem nodes_split {js : List ThreadId} {R : OblMap (Tag × Parent)} {C : Paren
   let Ψt : ThreadId → IProp GF := fun j => iprop(thActive j ∗ thKids j (kidsOf C (.thread j)))
   let Ψo : OblId → IProp GF := fun k => oblKids k (kidsOf C (.obl k))
   let ks := (FiniteMap.toList C).map Prod.fst
-  -- each node is its thread part and its promise part
   have hsplit : ([∗map] p ↦ K ∈ C, iprop(Par.kids p K ∗ nodeHandle p)) ⊢
       ([∗list] p ∈ ks, (threadOf p).elim iprop(emp) Ψt) ∗
       [∗list] p ∈ ks, (oblOf p).elim iprop(emp) Ψo := by
@@ -859,7 +827,6 @@ theorem nodes_split {js : List ThreadId} {R : OblMap (Tag × Parent)} {C : Paren
     | obl k =>
       simp only [threadOf, oblOf, Option.elim, nodeHandle, Ψo, kidsOf_of_get? hK]
       exact sep_emp.1.trans emp_sep.2
-  -- the promise nodes are those of the registered promises
   have hperm : (ks.filterMap oblOf).Perm ((FiniteMap.toList R).map Prod.fst) := by
     refine (List.perm_ext_iff_of_nodup ?_ (toList_noDupKeys (m := R))).2 fun k => ?_
     · refine List.Nodup.filterMap ?_ (toList_noDupKeys (m := C))

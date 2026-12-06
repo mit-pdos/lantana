@@ -72,10 +72,9 @@ theorem dev_top_wit {kw : FairWitId} {e : Nat} (α : Fuel) (he : c (.arm i) = e)
 end Rules
 
 /-- **The device's loop** at thread `i` of era `g`, with its promise `k`, `devPops m`, in its
-bill and `m` at most the length of a snapshot `bs₀` of the bytes emitted.  Each round pays from
-the promise's unit the wait at the loop head (`dev_top_wit`) and the pop; at the pop arm the
-device discharges `k`, makes `devPops` of the new count with a unit of its own, and closes the
-registry with the link at that count; by Löb induction over the rounds. -/
+bill: each round pays from the promise's unit the wait at the loop head (`dev_top_wit`) and the
+pop, at which the device discharges `k` and makes `devPops` of the new count with a unit of its
+own; by Löb induction over the rounds. -/
 theorem dev_loop (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Names)
     (i : ThreadId) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} sendInv g γs γ -∗ toyAlways -∗

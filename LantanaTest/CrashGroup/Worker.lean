@@ -182,7 +182,6 @@ theorem finish_step (γ : Names) (kd km : OblId) (L : IProp GF) :
   have hkd' : get? (delete tags km) kd = some (.done i) := by
     rw [get?_delete_ne hne]
     exact hkd
-  -- the discharge of `mid i` before the step
   imod promise_discharge_mupd (R := retRec i)
     ((groupS (GF := GF)).oblN_ndot_subset_diff registryN_subset km) $$ Ho Hownm Hkm Hkd Um []
     with HP
@@ -218,7 +217,6 @@ theorem finish_step (γ : Names) (kd km : OblId) (L : IProp GF) :
   imodintro
   iapply Th.nodes_unchanged _ (crashed_set_eq_worker hi .finish)
   imod Hcl with -
-  -- after the step: the discharges, the end of the membership and the termination
   imod Hdis $$ Hret with ⟨Ho, Hkd, -, #Dm⟩
   rw [erase_singleton]
   imod promise_discharge_drop ((groupS (GF := GF)).oblN_ndot_subset_diff registryN_subset kd)

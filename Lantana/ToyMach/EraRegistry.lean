@@ -9,35 +9,12 @@ public import Lantana.Trace.CrashRegistry
 
 /-! # ToyMach: the crash registry of an era
 
-Each era is a group of the crash registry (`Lantana.Trace.CrashRegistry`): its three threads
-are the members, and the power thread, which cuts them all, is the killer.  The era's group
-(`eraSpec g`) has three kinds of promise (`Promise`): the primary's, that the flag is stored
-(`FlagStored`), the secondary's, that it halts (`SecHalted`), and the device's standing promise
-`devPops m`, made when the era had emitted `m` bytes, that it emits more or its queue is empty
-(`DevPopped`); each reads "or the era is over".  The secondary waits on the first while it owes
-the second, so the first is at the lower layer, with the device's.  The link has two parts:
-while the secondary has not halted, its promise is registered (`secLink`); and a quarter of the
-bytes the era has emitted with a promise `devPops` of their count registered (`devLink`), which
-reads, against the state interpretation's half, that while the era is live a promise `devPops`
-of the bytes emitted is registered.  The dead state is that the era is over (`eraOver g`).  An
-era that is over guarantees the goal of every promise (`guar_eraOver_goal`), a snapshot of the
-era's stores that holds the flag the goal of the flag's (`guar_storesSnap_flagStored`), the
-record of the halted secondary the goal of the secondary's (`guar_hartHalted_secHalts`), and a
-snapshot of more than `m` bytes emitted or half of the queue at the empty queue the goal of
-`devPops m` (`guar_outSnap_devPops`, `guar_queueVar_devPops`).  A snapshot of the bytes an era
-has emitted guarantees that, while the era is live, they begin with it, or that the era is over
-(`guar_outSnap`).
-
-A thread holds of its promise `eraPromise`: the records of its children, of the promise and of
-the promise's children, the persistent part of the promise, its layer and a reserve of its fuel.
-
-The power-on on the registry (`wpPower_on_era`): in the model update after the step, the era's
-registry is started from the forked threads' nodes, with a promise under each thread that joins
-the thread's bill and the link's quarter of the bytes emitted, none yet (`eraRegistry_start`),
-and the forked threads' weakest preconditions are at their own thread ids, with their bills.  A
-model update here is at the registry's interpretation of the temporal layer,
-`regTemporalInterp`, as the registry's operations are.
--/
+Each era is a group of the crash registry (`eraSpec g`): its three threads are the members and
+the power thread is the killer.  Its promises (`Promise`) are that the flag is stored, that the
+secondary halts and that the device pops, each "or the era is over"; the lemmas `guar_…` give
+their goals.  A thread holds `eraPromise` of its promise.  The power-on starts the registry of
+its era and forks the threads with their promises (`eraRegistry_start`, `wpPower_on_era`).
+See `docs/toymach.md`, §7. -/
 
 @[expose] public noncomputable section
 
@@ -426,12 +403,8 @@ theorem eraPromise_create {γr : CrashRegistry.Names} {tags : OblMap Promise} {g
   iexact U
 
 /-- **The start of an era's registry**, in a model update: from the nodes of the era's three
-threads, the halves of the records of their empty bills, the era's names `γs` and a quarter of
-the bytes it has emitted, none yet, the registry of the group whose members are the three
-threads, with a promise `flagStored` under the primary, a promise `secHalts` under the secondary
-and a promise `devPops 0` under the device, each with a reserve `μ₁`, `μ₂`, `μ₃` of its fuel and
-in its thread's bill, the quarter in the link; and the outer half of the record of the
-members. -/
+threads and the records of their empty bills, the registry of their group, with a promise under
+each thread, in its bill and with a reserve `μ₁`, `μ₂`, `μ₃` of its fuel. -/
 theorem eraRegistry_start (g : Nat) (γs : EraNames) (μ₁ μ₂ μ₃ : Measure) {E : CoPset} :
     ([∗list] j ∈ [3 * g + 1, 3 * g + 2, 3 * g + 3], thActive j ∗ thKids j ∅) ⊢@{IProp GF}
       billIs (3 * g + 1) ∅ -∗ billIs (3 * g + 2) ∅ -∗ billIs (3 * g + 3) ∅ -∗ eraName g γs -∗
@@ -462,15 +435,10 @@ theorem eraRegistry_start (g : Nat) (γs : EraNames) (μ₁ μ₂ μ₃ : Measur
 
 /-! ## The power-on -/
 
-/-- **The power thread at a power-on, with the era's registry**: the caller's update is handed
-the events, which parse with the power off at generation `g`, and after the step's later returns
-them with `powerOn` at the empty mask.  In the model update after the step, the registry of era
-`g` is started (`eraRegistry_start`); the caller, given the certificate of era `g` with new names
-`γs`, the other halves of the era's mirrors at the reset machine, a quarter of its bytes, none
-yet, the power mirror on, the registry `γr`, the outer half of the record of its members, and
-each thread's promise `k₁`, `k₂`, `k₃` with the reserves `μ₁`, `μ₂`, `μ₃`, gives the weakest
-preconditions of the three forked threads at their thread ids, at the counts zero and with their
-bills, and of the power thread, under a model update that restores the mask. -/
+/-- **The power thread at a power-on, with the era's registry**: in the model update after the
+step the registry of era `g` is started (`eraRegistry_start`), and the caller gives the weakest
+preconditions of the three forked threads, at their thread ids and with their promises in their
+bills, and of the power thread. -/
 theorem wpPower_on_era (i : ThreadId) (g : Nat) (μ₁ μ₂ μ₃ : Measure) :
     powerVar g false ⊢@{IProp GF}
       (∀ es, ⌜Eras es g false⌝ -∗ eventsVar es ={⊤,∅}=∗

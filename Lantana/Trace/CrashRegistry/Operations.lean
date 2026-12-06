@@ -8,19 +8,13 @@ public import Lantana.Trace.CrashRegistry.Basic
 
 /-! # The crash registry: the members' operations
 
-The operations on an opened registry `opened S γ tags`, each used between `registry_acc` and its
-closing. A promise is made below a node by the node's children's record (`promise_create`, and
-`promise_create_true` for the left formula `True`), discharged with its left formula dropped
-(`promise_discharge_drop`) or returned in the shape of a step (`promise_discharge`, and
-`promise_discharge_mupd` whose closing is one model update), its left formula read
-(`promise_acc`), and moved to another node (`promise_move`). A member is added (`member_add`) or
-ends (`member_end`) with the holder's half of the record of the members. The records give, with
-the opened registry, a promise's tag (`get?_of_own`), a member's membership
-(`mem_of_kids_thread`) and a promise's place among its parent's children (`mem_kids_of_own`).
-
-Creation and the move are accessors: they hand out the model's children predicates of the nodes
-involved, for `Obl.new` or `Obl.move` to run between the halves, and take them back changed.
--/
+The operations on an opened registry `opened S γ tags`, between `registry_acc` and its closing:
+a promise is made (`promise_create`, `promise_create_true`), discharged (`promise_discharge`,
+`promise_discharge_drop`, `promise_discharge_mupd`), read (`promise_acc`) and moved
+(`promise_move`), and a member is added (`member_add`) or ends (`member_end`).  The records
+give a promise's tag, a member's membership and a promise's place among its parent's children
+(`get?_of_own`, `mem_of_kids_thread`, `mem_kids_of_own`).
+See `docs/crash-registry.md`, §6. -/
 
 @[expose] public noncomputable section
 

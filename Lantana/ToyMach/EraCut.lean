@@ -9,23 +9,12 @@ public import Lantana.ToyMach.Invariants
 
 /-! # ToyMach: the power cut on the crash registry of an era
 
-The power thread is the killer of the era's group: its cut crashes the era's three threads, and
-the registry of the era hands it, in the cut's step, what discharges their promises
-(`wpPower_cut_era`).  Before the step, the caller's update takes the mask from `⊤` to a mask `E`
-that keeps the registry's namespace; then the registry is opened, the nodes of the members and
-the promises' shares are taken out, and the mask comes down to empty (`CrashRegistry.crash_open`).
-The registry cannot be dead: the power thread's half of the power mirror pins the generation at
-`g`, and the dead state says that it is past `g`.  After the step, the generation's lower bound
-advances, which gives the fact that era `g` is over; with it the registry is closed dead, the
-caller's closing runs from `E` to `⊤` and returns the events after the cut, from which the
-state interpretation after the step is built, the forest is discharged with that fact, and the
-members' emptied nodes are handed in as the nodes of the threads that the cut crashes
-(`CrashRegistry.crash_close_si`).
-
-The registries' namespaces are apart from those of the toy's other invariants
-(`eraRegN_subset_diff_eventsN`, `eraRegN_subset_diff_sendN`, `eraRegN_subset_diff_resvN`).  A
-model update here is at the registry's interpretation of the temporal layer, `regTemporalInterp`.
--/
+The power thread is the killer of the era's group: in the cut's step the registry of the era
+discharges the promises of its three threads with the fact that the era is over, and hands in
+their nodes (`wpPower_cut_era`, on `CrashRegistry.crash_open` and
+`CrashRegistry.crash_close_si`).  The registries' namespaces are apart from those of the toy's
+other invariants (`eraRegN_subset_diff_eventsN`, `eraRegN_subset_diff_sendN`).
+See `docs/toymach.md`, §7. -/
 
 @[expose] public noncomputable section
 
@@ -68,13 +57,10 @@ theorem eraSpec_dead (g : Nat) : (eraSpec (GF := GF) g).dead = eraOver g := rfl
 
 /-! ## The cut -/
 
-/-- **The power thread at a cut, with the era's registry**: the caller is handed half of the
-events so far, which parse as eras with era `g` open, and takes the mask from `⊤` to `E`, which
-keeps the registry's namespace; after a later and with `£ 1`, it takes the mask back to `⊤`,
-gives the events back with `powerOff` appended, and gets the power mirror at the next
-generation, off, and the fact that era `g` is over.  In the cut's step the registry, with the
-outer half of the record of its members, discharges the promises of the era's threads with that
-fact and hands in their nodes. -/
+/-- **The power thread at a cut, with the era's registry**: the caller takes the mask from `⊤`
+to `E`, which keeps the registry's namespace, and gets the power mirror at the next generation,
+off, with the fact that era `g` is over; in the cut's step the registry discharges the promises
+of the era's threads with that fact and hands in their nodes. -/
 theorem wpPower_cut_era (i : ThreadId) (g : Nat) (γr : CrashRegistry.Names) (E : CoPset)
     (hE : ↑(eraSpec (GF := GF) g).N ⊆ E) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF}

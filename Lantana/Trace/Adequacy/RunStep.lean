@@ -448,7 +448,6 @@ theorem run_step (c : Nat) {h : List (HistEntry Expr State Event)} {n : Nat} {σ
   icases persistent_entails_left (historyTInterp_wf h n σ tp) $$ HH with
     ⟨HH, %⟨hlen, es, hlast⟩⟩
   have hnow : (τf n).cfg = (tp, σ) := by rw [hh n σ tp es hlast]
-  -- no thread of the pool is stuck
   by_cases hns : (τf n).cfg.NotStuck
   case neg =>
     rw [hnow] at hns

@@ -75,7 +75,6 @@ theorem init (a b : Nat) :
   icases BigSepL.bigSepL_cons.mp $$ HT with ⟨⟨Ha0, Hk0, HB0⟩, HT⟩
   icases BigSepL.bigSepL_cons.mp $$ HT with ⟨⟨Ha1, Hk1, HB1⟩, HT⟩
   icases BigSepL.bigSepL_singleton.mp $$ HT with ⟨Ha2, Hk2, HB2⟩
-  -- the group, its first members the two workers
   imod alloc (S := groupS (GF := GF)) [1, 2] $$ [Ha1 Hk1 Ha2 Hk2] with ⟨%γ, Ho, Hm, Hks⟩
   · iapply BigSepL.bigSepL_cons.mpr
     iframe Ha1 Hk1
@@ -83,7 +82,6 @@ theorem init (a b : Nat) :
     iframe Ha2 Hk2
   icases BigSepL.bigSepL_cons.mp $$ Hks with ⟨Hkt1, Hks⟩
   icases BigSepL.bigSepL_singleton.mp $$ Hks with Hkt2
-  -- the promise `done 1`, with the fuel of worker `1`'s steps
   icases promise_create_true (E := ⊤) (Tag.done 1) (retRec 1) (guar_groupS_left _ _) $$ Ho Hkt1
     with ⟨Kp, Hcr⟩
   imod Obl.new (Expr := Exp) (State := St) ⊤ (.thread 1) ∅ ∅
@@ -93,7 +91,6 @@ theorem init (a b : Nat) :
   imod Hcr $$ %k₁ Kp Kk Oa W1 [] with ⟨%-, Ho, Hkt1, Hown1, Hkd1, #U1⟩
   · inext
     iapply guar_retRec_goal (t := Tag.done 1) (i := 1) rfl
-  -- the promise `done 2`, with the fuel of worker `2`'s steps and one unit more
   icases promise_create_true (E := ⊤) (Tag.done 2) (retRec 2) (guar_groupS_left _ _) $$ Ho Hkt2
     with ⟨Kp, Hcr⟩
   imod Obl.new (Expr := Exp) (State := St) ⊤ (.thread 2) ∅ ∅
@@ -106,7 +103,6 @@ theorem init (a b : Nat) :
   have hne : k₂ ≠ k₁ := fun h => by
     rw [h, get?_insert_eq rfl] at hk₂
     cases hk₂
-  -- the registry, its link at the two promises
   imod register (E := ⊤) $$ Ho [] with #Hr
   · iapply (groupS_link _).2
     unfold linkOf
@@ -117,7 +113,6 @@ theorem init (a b : Nat) :
     · iright
       ipureintro
       exact ⟨k₂, get?_insert_eq rfl⟩
-  -- the membership invariant
   imod inv_alloc membersN ⊤ (memInv γ) $$ [Hm] with #HI
   · inext
     iunfold memInv

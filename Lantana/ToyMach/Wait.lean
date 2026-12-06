@@ -120,11 +120,9 @@ theorem spin_exit :
   iexact Hhalt
 
 /-- **The secondary's wait for the flag, with a snapshot of the stores** of era `g` at `[0, 1]`
-and an invariant whose content `I` bounds the stores by `[0, 1]` once they begin with it (`hI`),
-at the bill `B`.  The secondary holds a fairness witness `kw` of `visible i 1` at its count `e`,
-whose package `P` pays the three boundaries of a lap at each credit (`hP`), and the large units
-of the boundary in front of its load.  At the exit of the loop the caller owes the hart at any
-counts.  By induction on the budget `α`. -/
+and an invariant whose content `I` bounds the stores by `[0, 1]` (`hI`), at the bill `B`: on a
+fairness witness `kw` of `visible i 1`, whose package `P` pays the three boundaries of a lap at
+each credit (`hP`); by induction on the budget `α`. -/
 theorem spin_wait_inv (N : Namespace) (I : IProp GF)
     (hI : ∀ l, I ⊢ storesSnap γs [0, 1] -∗ storesSnap γs l -∗ ⌜l <+: [0, 1]⌝)
     (P : OblMap (Layer × Measure)) (kw : FairWitId) (e : Nat)
