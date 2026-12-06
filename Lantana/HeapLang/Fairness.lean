@@ -14,7 +14,7 @@ public import Lantana.HeapLang.Instances
 recipe of each choice's `action` (`toAssumptions`, `hold_iff_strongFair`).  `FairChoices.MovesAt`:
 the moves of a `chooseNat` step (`movesAt_move`).  A base step of another redex is never granted
 (`move_ne_reset_of_baseStep`), nor is a pure step (`neverGranted_of_purePrimStep`).
-See `docs/fairness.md`.
+See `docs/fairness.md`, §6.
 -/
 
 @[expose] public section

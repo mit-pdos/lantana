@@ -21,7 +21,7 @@ See `docs/budget.md`, §8. -/
 namespace Lantana.HeapLang.Examples.FlagFork.Budgeted
 
 open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language
-open Lantana.HeapLang.Examples.Flag (flagTk isFlag isFlagTr flagTrSpec v1)
+open Lantana.HeapLang.Examples.Flag (flagTk isFlag v1)
 open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-- The depth of `main`, which calls `Flag.init` and `Flag.wait` and forks `Flag.set`. -/

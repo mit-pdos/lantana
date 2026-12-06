@@ -13,8 +13,8 @@ The program `main` of the paper (§2): the main thread creates a flag, forks a t
 waits for it and returns `42`.
 
 The main thread holds two obligations at layer `1`: `kr`, with the commitment
-`finallyI Nr kr 1 (exits 42 @ i)` to return `42`, and `kc`, with the commitment to create a flag.
-It creates the flag's obligation `k` at layer `0` below itself (`Flag.init_thread_spec`),
+`finallyI returnN kr 1 (exits 42 @ i)` to return `42`, and `kc`, with the commitment to create a
+flag. It creates the flag's obligation `k` at layer `0` below itself (`Flag.init_thread_spec`),
 discharges `kc` at once with the flag, and moves `k` to the forked thread, which sets the flag
 (`Flag.set_thread_spec`) and terminates. The main thread then waits with the fuel of `kr` at
 layer `1` (the layer above the flag's, which is why `kr` is at layer `1`), and discharges `kr` with
@@ -31,8 +31,8 @@ trace-visible (the target is a `TrSpec.exists` over `Loc`), its obligation, its 
 of the commitments are ghost.
 `main_safety_adequacy` is the safety statement from `lwp_adequacy_safety`.
 
-Everything here is proved; the end-to-end corollaries depend only on the standard axioms
-(checked in `LantanaTest.HeapLang.Examples`).
+The end-to-end corollaries depend only on the standard axioms (checked in
+`LantanaTest.HeapLang.Examples`).
 -/
 
 @[expose] public noncomputable section
@@ -65,7 +65,7 @@ def flagN : Namespace := nroot.@"flag_fork_flag"
 section Spec
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
-/-- The main proof. Besides returning, the main thread commits to creating a flag. -/
+/-- `main` returns `42` and keeps its commitment to create a flag. -/
 theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #()) ∗ thActive i ∗ thKids i {kr, kc} ∗
           thCarriers i {kr, kc} ∗ ([∗set] g ∈ ({kr, kc} : OblIds), Obl.fuel g 1 μ) ∗ ⌜kr ≠ kc⌝ ∗

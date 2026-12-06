@@ -266,8 +266,8 @@ theorem paid_fair_ind (kw : FairWitId) (α : Fuel) (Q : IProp GF) {κ : Cost} :
       □ ((Fair.cred kw 1 ==∗ Q) ==∗ paid G L κ -∗ Q) -∗ |==> Q :=
   fund_fair_ind kw α κ.measure Q
 
-/-- A fork of a thread with the bill `K`: the unit pays the step and the first step of the new
-thread, which what it carries pays further. -/
+/-- A fork of a thread with the bill `K`: the unit pays the fork's step and the new thread's first
+step; what the new thread carries pays the rest. -/
 theorem unit_fork_step {K : OblIds} (h : K ⊆ G) (d : Depth) :
     unit (GF := GF) G L d ⊢ |==> (Obl.fuels G ((1 : Nat) : Measure) ∗ Obl.fuels K 1) :=
   (pay (.seq (.steps 1) (.steps 1)) ⟨trivial, trivial⟩).trans

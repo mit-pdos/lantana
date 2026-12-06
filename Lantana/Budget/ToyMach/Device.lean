@@ -37,9 +37,8 @@ variable [TemporalInterp Expr State Event GF]
 
 variable {γs : EraNames} {g : Nat} {i : ThreadId} {c : Idx → Nat} {B : OblIds} {L : Layer}
 
-/-- The device at its loop head with a fairness witness `kw` of `arm i` at its count `e`: it
-reaches its pop arm.  Each attempt is paid by a pass of the wait, which a refused attempt's
-credit renews. -/
+/-- The device at its loop head, with a fairness witness `kw` of `arm i` at its count `e` and a
+unit of `topDepth`, reaches its pop arm. -/
 theorem dev_top_wit {kw : FairWitId} {e : Nat} (α : Fuel) (he : c (.arm i) = e) :
     (∀ c', wpDevAt γs g i c' B .pop) ⊢@{IProp GF} Fair.wit kw (.arm i) e -∗
       Fair.fuels kw α ∅ -∗ Budget.unit B L topDepth -∗ wpDevAt γs g i c B .top := by
@@ -74,7 +73,7 @@ end Rules
 /-- **The device's loop** at thread `i` of era `g`, with its promise `k`, `devPops m`, in its
 bill: each round pays from the promise's unit the wait at the loop head (`dev_top_wit`) and the
 pop, at which the device discharges `k` and makes `devPops` of the new count with a unit of its
-own; by Löb induction over the rounds. -/
+own. -/
 theorem dev_loop (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Names)
     (i : ThreadId) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} sendInv g γs γ -∗ toyAlways -∗

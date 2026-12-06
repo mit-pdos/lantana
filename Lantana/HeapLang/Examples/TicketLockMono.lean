@@ -40,7 +40,7 @@ frees `next` with the cell's half and leaves half of the freed points-to in the 
 
 ## Specifications
 
-All proved, with the statements of `TicketLock`:
+The specifications, with the statements of `TicketLock`:
 `init_spec` (measure `10`), `acquire_spec` (`20 + ((50 + 50 * ▽) * ℵ + 50 * ▽)` at layer
 `ℓ.succ`), `release_spec` (`10`), `delete_spec` (`20`). The proofs are those of `TicketLock`,
 with the mono cell; `acquire_end` and `acquire_mine` (which do not open the lock invariant) are
@@ -56,8 +56,6 @@ with the mono cell; `acquire_end` and `acquire_mine` (which do not open the lock
 `next ≥ n` or `next` freed from then on, and the alive branch keeps `next` allocated), hence
 `aliveFairLock_releaseProgress`, `aliveFairLock_nextMonotone` and
 `aliveFairLock_starvationFree`.
-
-Everything here is proved.
 -/
 
 @[expose] public noncomputable section
@@ -215,7 +213,7 @@ instance isFairLockAlive_persistent (tl : Val) (γ : TicketLockName) (R : IProp 
     Persistent (isFairLockAlive (GF := GF) tl γ R) := by
   unfold isFairLockAlive; infer_instance
 
-/-- Use this rather than framing. -/
+/-- An alive lock is a lock. -/
 theorem isFairLockAlive_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) :
     isFairLockAlive (GF := GF) tl γ R ⊢ isFairLock tl γ R := by
   unfold isFairLockAlive

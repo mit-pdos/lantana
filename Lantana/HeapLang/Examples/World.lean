@@ -25,7 +25,7 @@ from tickets to obligations (41) and to acknowledgements (42) of the starvation-
 Slots 50–55 hold the cameras of the queue of `Lantana.HeapLang.Examples.Queue` (its list of
 elements, 50; its inbox is the ghost variable of slot 20) and of the ticket lock of
 `Lantana.HeapLang.Examples.TicketLock` (51–55), for the task-queue clients. Its instances are
-`TemporalGpreS Idx Exp State (ExFairGF Idx)`, the premise of the adequacy theorems,
+`TemporalGpreS Idx Exp State Empty (ExFairGF Idx)`, the premise of the adequacy theorems,
 `HeapStateGpreS (ExFairGF Idx)`, from which `heapState_init` allocates HeapLang's ghost state,
 and the cameras of the examples (`TicketLockG`, `QueueG`, …).
 

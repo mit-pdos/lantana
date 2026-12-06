@@ -43,15 +43,15 @@ part of `curr` and the other half of the `finallyI`.
 
 ## Specifications
 
-All proved (thread `i`, mask `E ⊇ ↑N`, `∃ μ` in front): `init_spec` (measure `10`), `acquire_spec`
-(`20 + ((50 + 50 * ▽) * ℵ + 50 * ▽)` at layer `ℓ.succ`), `release_spec` (`10`), `delete_spec`
-(`20`). `acquire` is split into `acquire_end` (the unlock obligation moves up from the container,
-which is discharged, and the lock token is taken), `acquire_mine` (the loop when the ticket is
-served), and the loop `acquire_loop` (outer induction on the number `ν` of tickets ahead,
-`embedFuels`) with `acquire_loop_inner` (witness induction on the holder's unlock obligation,
-`Wit.fuels`); the induction hypotheses are Lean-level statements (`AcqLoopSpec`) applied with
-explicit arguments. The waiter renews its container at every iteration in which the holder has not
-acquired.
+The specifications (thread `i`, mask `E ⊇ ↑N`, `∃ μ` in front): `init_spec` (measure `10`),
+`acquire_spec` (`20 + ((50 + 50 * ▽) * ℵ + 50 * ▽)` at layer `ℓ.succ`), `release_spec` (`10`),
+`delete_spec` (`20`). `acquire` is split into `acquire_end` (the unlock obligation moves up from
+the container, which is discharged, and the lock token is taken), `acquire_mine` (the loop when
+the ticket is served), and the loop `acquire_loop` (outer induction on the number `ν` of tickets
+ahead, `embedFuels`) with `acquire_loop_inner` (witness induction on the holder's unlock
+obligation, `Wit.fuels`); the induction hypotheses are Lean-level statements (`AcqLoopSpec`)
+applied with explicit arguments. The waiter renews its container at every iteration in which the
+holder has not acquired.
 
 ## Guarantees and traces
 
@@ -60,8 +60,6 @@ acquired.
 `curr` and the holder's `finallyI`) and drop the ghost conjuncts. At the level of traces:
 `lockInvAliveTrSpec_releaseProgress`, `aliveFairLock_releaseProgress`, and
 `releaseProgress_starvationFree` (with `next` monotone, which the guarantee does not record).
-
-Everything here is proved.
 -/
 
 @[expose] public noncomputable section
@@ -368,7 +366,7 @@ instance isFairLockAlive_persistent (tl : Val) (γ : TicketLockName) (R : IProp 
     Persistent (isFairLockAlive (GF := GF) tl γ R) := by
   unfold isFairLockAlive; infer_instance
 
-/-- Use this rather than framing. -/
+/-- An alive lock is a lock. -/
 theorem isFairLockAlive_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) :
     isFairLockAlive (GF := GF) tl γ R ⊢ isFairLock tl γ R := by
   unfold isFairLockAlive

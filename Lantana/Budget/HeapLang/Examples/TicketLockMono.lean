@@ -22,6 +22,7 @@ namespace Lantana.HeapLang.Examples.TicketLockMono.Budgeted
 open Iris Iris.BI Iris.Std Lantana Lantana.HeapLang Lantana.Language
 open Lantana.HeapLang.Examples.TicketLock (vz vLock ticketLockN invN eventuallyN tokenN TicketInfo
   TMap q14)
+open Lantana.HeapLang.Examples.TicketLock.Budgeted (initDepth releaseDepth deleteDepth acquireDepth)
 open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal Lantana.AuthMra
 open scoped Iris.Std.PartialMap
 
@@ -77,12 +78,6 @@ theorem isFairLockAlive_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp G
 end Invariant
 
 /-! ## Specifications -/
-
-/-- The depths of `init`, `release`, `delete` and `acquire`, the programs of `TicketLock`. -/
-abbrev initDepth : Depth := TicketLock.Budgeted.initDepth
-abbrev releaseDepth : Depth := TicketLock.Budgeted.releaseDepth
-abbrev deleteDepth : Depth := TicketLock.Budgeted.deleteDepth
-abbrev acquireDepth : Depth := TicketLock.Budgeted.acquireDepth
 
 section Specs
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockMonoG GF]

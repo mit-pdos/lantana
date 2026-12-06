@@ -13,7 +13,7 @@ The main thread creates a ticket lock, acquires and releases it, and returns `42
 termination, its adequacy theorem exports the starvation freedom of the lock
 (`TicketLock2.fairLock_starvationFree`), from the lock's guarantee (`TicketLock2.guar_isFairLock`)
 through a commitment obligation `kc`: the main thread commits to creating a fair lock
-(`finallyI Nc kc 1 (∃ tl γ, isFairLock tl γ True)`), which it keeps right after `init`.
+(`finallyI lockN kc 1 (∃ tl γ, isFairLock tl γ True)`), which it keeps right after `init`.
 
 The layers: the lock is at level `0`; the main thread's obligations `kr` (to return `42`) and `kc`
 are at the layer `aleph` (`0 + aleph`), above the lock's waiting at `ω`, as `acquire` requires (see
@@ -25,7 +25,6 @@ itself.
 world `ExGF` (with `TicketLock2G ExGF` from its slots 40–42), `ticketLockClient_safety_adequacy` the
 safety statement, from `lwp_adequacy_safety`, and `ticketLockClient_liveness_safety` both. In the
 statements, thread ids are list positions, so the main thread is `0`, and the initial heap is empty.
-Everything here is proved.
 -/
 
 @[expose] public noncomputable section
@@ -64,9 +63,7 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Tick
 abbrev someFairLock : IProp GF :=
   iprop(∃ (tl : Val) (γ : TicketLockName), isFairLock tl γ iprop(True))
 
-/-- The main proof. Besides returning, the main thread commits to creating a fair lock. Its
-obligations live at the layer `aleph`, above the lock's waiting (`acquire` at lock level
-`0`). -/
+/-- `main` returns `42` and keeps its commitment to create a fair lock. -/
 theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #()) ∗ thActive i ∗ thKids i {kr, kc} ∗
           thCarriers i {kr, kc} ∗ ([∗set] g ∈ ({kr, kc} : OblIds), Obl.fuel g aleph μ) ∗
@@ -88,7 +85,6 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   lwp_step HT HG HF with Hc : Ordinals.Ordinal.ofNat (1 + 1)
   icases (tlc_split_nat 1 1).mp $$ Hc with ⟨Hc1, Hc2⟩
   lwp_expr_simp
-  -- `init`.
   lwp_bind hl(v(&TicketLock2.init) #()) HT
   iapply hinit 0 0 i {kr, kc} _ $$ [HT HG HFini]
   · iframe HT HG
@@ -99,7 +95,6 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   imod Hmk $$ %⊤ %iprop(True) [] with #Hfl
   · ipureintro
     trivial
-  -- Keep the commitment: the lock exists.
   ihave Hc1 := tlc_one_nat.mpr $$ Hc1
   imod finallyI_discharge (E := ⊤) (.thread i) {kr, kc} (fun _ _ => CoPset.mem_full) (by simp)
     $$ Hc1 HK Hkc HFc [] with ⟨-, HK, #Dc⟩
@@ -120,7 +115,6 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   lwp_step HT HG HF
   lwp_step HT HG HF
   lwp_expr_simp
-  -- `acquire`, at lock level `0`; the unlock obligation `κu` gets `2 + μr`.
   lwp_bind hl(v(&TicketLock2.acquire) v(&tl)) HT
   have hacq' := hacq 0 (2 + μr) i {kr} tl γ (.own 1) 0 iprop(True)
   rw [Ordinals.Ordinal.zero_nadd] at hacq'
@@ -136,7 +130,6 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   lwp_step HT HG HF2
   lwp_step HT HG HF2
   lwp_expr_simp
-  -- `release`.
   lwp_bind hl(v(&TicketLock2.release) v(&tl)) HT
   ihave HFrel := Obl.fuels_init _ _ _ $$ HFrel
   ihave HFrel := Obl.fuels_insert {kr} κu 0 _ $$ Fκur HFrel
@@ -161,7 +154,6 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   lwp_step HT HG HF
   lwp_step HT HG HF
   lwp_expr_simp
-  -- Return `42`, keeping the other commitment.
   rw [show (hl(#42) : Exp) = .val v42 from rfl]
   iapply lwp_value_mupd'.mpr
   ihave Hc2 := tlc_one_nat.mpr $$ Hc2

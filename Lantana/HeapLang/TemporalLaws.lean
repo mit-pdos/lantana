@@ -12,6 +12,7 @@ public import Lantana.Trace.Guarantee
 The heap assertions are state facts (`StateFact`), so that they are the atoms of trace
 specifications: `l ↦{dq} v` says `PointsToSat l dq v`, `threadExpr i C e` says
 `ThreadExprSat i C e`, and a freed location `l ↦{dq} none` says `FreedSat l`.
+See `docs/adequacy.md`, §2.1.
 -/
 
 @[expose] public noncomputable section

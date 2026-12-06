@@ -18,17 +18,15 @@ The layers: `set` runs at `0`, the task is below the handoff's layer `1`, the fl
 inbox), and the main thread's commitments `kl` (to return `1`) and `kc` (to create a flag and a
 handoff) are at `2`, above the flag's layer for the `wait`.
 
-The receiver's inbox `gj` is created below the main thread just before the fork (with the fuel for
-the fork step, its move and the receiver), the handoff is initialized with it, and `lwp_fork` moves
-it to the receiver. The measure is `20 + μ_init + μ_send + μ_wait` for `kl` and `kc`; the container
-gets `2 + (μ_init + μ_send)` and the inbox `1 + (1 + μ_receive)`.
+The measure is `20 + μ_init + μ_send + μ_wait` for `kl` and `kc`; the container gets
+`2 + (μ_init + μ_send)` and the inbox `1 + (1 + μ_receive)`.
 
 `HandoffClient.adequacy` is the end-to-end statement, from `lwp_adequacy_temporal` in the
 closed world `ExGF` (with `HandoffG ExGF` from its ghost-variable slot);
 `HandoffClient.safety_adequacy` the safety statement, from `lwp_adequacy_safety`.
 
-Everything here is proved; the end-to-end corollaries depend only on the standard axioms
-(checked in `LantanaTest.HeapLang.Examples`).
+The end-to-end corollaries depend only on the standard axioms (checked in
+`LantanaTest.HeapLang.Examples`).
 -/
 
 @[expose] public noncomputable section
@@ -65,9 +63,7 @@ section Spec
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [HandoffG GF]
   [FairChoices Idx]
 
-/-- The main proof. Besides returning, the main thread commits to creating a flag and a
-handoff cell. The layers: `set` at `0`, the task below `1`, the flag's obligation at `1` (in a
-container at `1`), the return obligation and the commitment at `2`. -/
+/-- `main` returns `1` and keeps its commitment to create a flag and a handoff cell. -/
 theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #()) ∗ thActive i ∗ thKids i {kl, kc} ∗
           thCarriers i {kl, kc} ∗ ([∗set] g ∈ ({kl, kc} : OblIds), Obl.fuel g 2 μ) ∗ ⌜kl ≠ kc⌝ ∗

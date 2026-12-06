@@ -30,8 +30,8 @@ trace-visible for the flag's location and the handoff's cell (the target is a `T
 `Loc`) and ghost for the names and layers, from the instances of the guarantees of `isFlag`
 and `isHandoff` (`FlagStable.guarOf_isFlag`, `Handoff.guarOf_isHandoff`).
 
-Everything here is proved; the end-to-end corollaries depend only on the standard axioms
-(checked in `LantanaTest.HeapLang.Examples`).
+The end-to-end corollaries depend only on the standard axioms (checked in
+`LantanaTest.HeapLang.Examples`).
 -/
 
 @[expose] public noncomputable section
@@ -52,9 +52,7 @@ section Spec
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [HandoffG GF]
   [FairChoices Idx]
 
-/-- The main proof. Besides returning, the main thread commits to creating a flag and a
-handoff cell. The layers: `set` at `0`, the task below `1`, the flag's obligation at `1` (in a
-container at `1`), the return obligation and the commitment at `2`. -/
+/-- `main` returns `1` and keeps its commitment to create a flag and a handoff cell. -/
 theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #()) ∗ thActive i ∗ thKids i {kl, kc} ∗
           thCarriers i {kl, kc} ∗ ([∗set] g ∈ ({kl, kc} : OblIds), Obl.fuel g 2 μ) ∗ ⌜kl ≠ kc⌝ ∗

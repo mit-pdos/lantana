@@ -21,24 +21,17 @@ fresh container they move into (`Queue.dequeue_spec`), lifted to the task's laye
 
 ## Specifications
 
-All proved (thread `i`, mask `⊤`, `∃ μ` in front): `putTask_spec` (measure `100 + μ_enqueue`),
-`runTask_spec` (`100 + μ_dequeue`; the dequeued container and the new inbox get `m + 99 + 1`),
-`worker_spec` (`10 + (μ_runTask + 1)`; the worker never returns: `RET #(); False`, by Löb induction;
-with its inbox it renews it at every iteration, without it it pays nothing) and `init_spec`
-(`100 + μ_init`).
-
-`init` creates the worker's inbox below the main thread just before the fork (with the fuel of the
-fork step, of its move and of the worker, `1 + (1 + μ_worker)`; a new obligation's fuel is free),
-installs the queue's invariant with it, and `lwp_fork` moves it to the worker (as `HandoffClient`
-does).
+The specifications (thread `i`, mask `⊤`, `∃ μ` in front): `putTask_spec` (measure
+`100 + μ_enqueue`), `runTask_spec` (`100 + μ_dequeue`; the dequeued container and the new inbox
+get `m + 99 + 1`), `worker_spec` (`10 + (μ_runTask + 1)`; the worker never returns:
+`RET #(); False`, by Löb induction; with its inbox it renews it at every iteration, without it it
+pays nothing) and `init_spec` (`100 + μ_init`).
 
 ## Guarantees and traces
 
 `taskQueueTrSpec ql := Queue.queueTrSpec ql` (the tasks are Hoare triples with ghost
 resources; that every task runs is expressed by obligations), `guar_isTaskQueue`, and
 `release_progress`.
-
-Everything here is proved.
 -/
 
 @[expose] public noncomputable section

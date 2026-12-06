@@ -22,7 +22,7 @@ public import Lantana.Trace
   allocation (the heap and the thread-expression map), and the allocation of the ghost state
   for an initial state and thread pool. The instance `HeapStateGS` is then built from the names.
 * `init_threads`: the pieces of the initial threads that the adequacy theorems hand, each with its
-  running handle and empty children, no thread of HeapLang being crashed.
+  running handle, empty children and empty bill, no thread of HeapLang being crashed.
 -/
 
 @[expose] public noncomputable section
@@ -31,7 +31,7 @@ namespace Lantana.HeapLang.Examples
 
 open Iris Iris.BI Iris.ProofMode Lantana Lantana.HeapLang Lantana.Language
 
-/-! ## Sets of two obligations, and the fuel of a subset -/
+/-! ## Sets of two obligations -/
 
 /-- A big separating conjunction over a set of two obligations. -/
 theorem bigSepS_pair {PROP : Type _} [BI PROP] {Φ : OblId → PROP} {a b : OblId} (h : a ≠ b) :

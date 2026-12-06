@@ -20,8 +20,8 @@ same measures). What changes is the guarantee of the flag: `taskQueueClient_adeq
 `isFlagTr x` of the stable flag (`0` until always `1`, or always `1`); in particular, once the
 flag is `1`, it stays `1` (`taskQueueClient_flag_stays`).
 
-Everything here is proved; the end-to-end corollaries depend only on the standard axioms
-(checked in `LantanaTest.HeapLang.ExamplesQueue`).
+The end-to-end corollaries depend only on the standard axioms (checked in
+`LantanaTest.HeapLang.ExamplesQueue`).
 -/
 
 @[expose] public noncomputable section
@@ -195,9 +195,8 @@ abbrev flagAndQueue : IProp GF :=
   iprop((∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) ∗
     (∃ (ql : Val) (γ : QueueName) (ℓ : Layer), isTaskQueue ql γ ℓ))
 
-/-- The main proof, for a thread with no fair choice. Besides returning `1`, the main thread
-commits to creating a flag and a task queue (`kc`). The flag's obligation `k` is allocated in a
-container `g0` at the flag's layer, with fuel `ℵ` lowered to `n` once `n` is chosen. -/
+/-- On a thread with no fair choice, `main` returns `1` and keeps its commitment to create a flag
+and a task queue. -/
 theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
     (∀ f : Idx, (FairChoices.choice f).thread ≠ i) →
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #()) ∗ thActive i ∗ thKids i {kl, kc} ∗

@@ -39,7 +39,7 @@ is the lock's resource: the two pointers, the cells (`contents`) and the other h
 
 ## Specifications
 
-All proved (thread `i`, mask `⊤`, `∃ μ` in front): `init_spec` (measure `20 + μ_init`),
+The specifications (thread `i`, mask `⊤`, `∃ μ` in front): `init_spec` (measure `20 + μ_init`),
 `enqueue_spec` and `dequeue_spec` (`100 + μ_acquire + μ_release`; the callers' fuel is at layer `1`
 since the lock is at layer `0`); `isQueue_initialize` installs the invariant once the worker's inbox
 exists.
@@ -49,8 +49,6 @@ exists.
 `guar_isQueue`, `guar_isQueueInit`: the queue guarantees what its lock does
 (`aliveFairLockTrSpec`); `release_progress`: every `enqueue` or `dequeue` that takes
 the lock eventually releases it.
-
-Everything here is proved.
 -/
 
 @[expose] public noncomputable section

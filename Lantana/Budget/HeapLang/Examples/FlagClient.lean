@@ -10,8 +10,8 @@ public import Lantana.Budget.HeapLang.Examples.Flag
 /-! # A client of the flag, with units
 
 The writer and the reader of `Lantana.HeapLang.Examples.FlagClient` against the specifications
-of `Flag.Budgeted`.  The writer runs at the layer `0` and the reader at `1`; the flag's
-obligation is of the level `0`, which the reader waits for.  The obligations are created with
+of `Flag.Budgeted`.  The writer has funds at the layer `0` and the reader at `2`; the flag's
+obligation is at `flagLayer` (`1`), which the reader waits for.  The obligations are created with
 their seeds (`Budget.seed`), so `clientRes` and `pre` name no measure.
 See `docs/budget.md`, §8. -/
 
@@ -20,8 +20,7 @@ See `docs/budget.md`, §8. -/
 namespace Lantana.HeapLang.Examples.FlagClient.Budgeted
 
 open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language
-open Lantana.HeapLang.Examples.Flag (flagTk isFlag isFlagTr flagTrSpec pointsToSpec pointsToTr
-  v0 v1)
+open Lantana.HeapLang.Examples.Flag (flagTk isFlag v0 v1)
 open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-- The depth of the writer, which calls `Flag.set`. -/
