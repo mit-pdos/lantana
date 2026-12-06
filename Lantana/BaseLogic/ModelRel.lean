@@ -22,6 +22,7 @@ After any `Obligations.StayOrStep` round, witnesses that keep the invariants exi
 The inflationary function `η` is an explicit parameter of the generic definitions; the model
 uses `η := fairMeasureUb` (`OWitInvFair`, `OWitInvLbMonoFair`). No lemma of this file needs a
 property of `η`.
+See `docs/model.md`, §5.
 -/
 
 @[expose] public section
@@ -241,8 +242,7 @@ theorem Witnesses.stayOrStep_same_mono {Ω : Obligations} {W₁ W₂ : Witnesses
     (Witnesses.noDischarge_of_stayOrStep hI₁ (Obligations.noDischarge_refl Ω) hW hI₂) fun k hk =>
     (hI₁.dom k).1 ((hI₂.dom k).2 hk)
 
-/-- The witnesses after a round that added an obligation `k` with witness `w`; `k` need not be
-fresh. -/
+/-- The witnesses after a round that added an obligation `k` with witness `w`. -/
 theorem Witnesses.noDischarge_insert_mono {Ω₁ : Obligations} {W₁ W₂ : Witnesses} {k : OblId}
     {g : Obligation} {w : Witness} (hI₁ : OWitInv η Ω₁ W₁) (hW : W₁.NoDischarge W₂)
     (hI₂ : OWitInv η (insert Ω₁ k g) W₂) (hw : ∀ w₂, get? W₂ k = some w₂ → w.NoDischargeLe w₂) :
@@ -266,7 +266,7 @@ theorem Witnesses.noDischarge_insert_mono {Ω₁ : Obligations} {W₁ W₂ : Wit
       rw [get?_insert_ne hxk] at h₂
       cases e₂ : get? W₂ x <;> simp_all
 
-/-- The witnesses after a round that discharged `k`; `k` need not have been assigned. -/
+/-- The witnesses after a round that discharged `k`. -/
 theorem Witnesses.stayOrStep_discharge_mono {Ω₁ : Obligations} {W₁ W₂ : Witnesses} {k : OblId}
     (hI₁ : OWitInv η Ω₁ W₁) (hW : W₁.StayOrStep W₂) (hI₂ : OWitInv η (insert Ω₁ k .discharged) W₂) :
     Witnesses.Mono (insert W₁ k .discharged) W₂ := by

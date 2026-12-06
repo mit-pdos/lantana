@@ -14,6 +14,7 @@ authoritatively by the model interpretation, so that users can take persistent s
 `eventObl i e k o` ("at event `i`, obligation `k` was `o`") and compare snapshots across time
 through the order `Obligations.le`. Every model round appends an event
 (`modelHistoryInterp_step`); the trace layer reads the snapshots.
+See `docs/model.md`, §5.
 -/
 
 @[expose] public noncomputable section

@@ -15,7 +15,7 @@ a transition does to the counter is a function of the transition alone (`counter
 counter's rules read by the move (`counter_reset`, `counter_drop`, `counter_stay`,
 `isCounter_iff_counterMove`, and `isCounter.counterMove_rel` with `CounterMove.Rel`);
 `CounterMove.grants` and `GrantsOnly` count and locate the grants of a step.
-See `docs/temporal.md`.
+See `docs/temporal.md`, §3.3.
 -/
 
 @[expose] public section

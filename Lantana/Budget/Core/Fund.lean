@@ -40,15 +40,6 @@ def paid (G : OblIds) (L : Layer) (κ : Cost) : IProp GF := fund G L κ.measure
 def seed (G : OblIds) (ℓ : Layer) : IProp GF :=
   iprop([∗set] g ∈ G, Obl.fuel g ℓ 1)
 
-open BigSepS LawfulSet in
-private theorem bigSepS_union_2 {Φ : OblId → IProp GF} {X Y : OblIds} :
-    ([∗set] x ∈ X, Φ x) ∗ ([∗set] x ∈ Y, Φ x) ⊢ [∗set] x ∈ X ∪ Y, Φ x := by
-  have hXY : X ∪ Y = X ∪ (Y \ X) := LawfulSet.ext fun x => by
-    simp only [mem_union, mem_diff]; grind
-  rw [hXY]
-  exact (sep_mono_right (bigSepS_subseteq diff_subset_left)).trans
-    (bigSepS_union disjoint_diff_right).2
-
 /-- The fuel of a bill with one more obligation. -/
 theorem fuels_insert (k : OblId) (S : OblIds) (n : Measure) :
     Obl.fuels (GF := GF) {k} n ⊢ Obl.fuels S n -∗ Obl.fuels (S.insert k) n := by
@@ -81,7 +72,7 @@ theorem fund_subset {A B : OblIds} (μ : Measure) (h : B ⊆ A) :
 
 theorem fund_union (A B : OblIds) (μ : Measure) :
     fund (GF := GF) A L μ ⊢ fund B L μ -∗ fund (A ∪ B) L μ :=
-  wand_intro bigSepS_union_2
+  wand_intro OblIds.bigSepS_union_2
 
 /-- The empty bill needs no funds. -/
 theorem fund_empty (L : Layer) (μ : Measure) : ⊢ fund (GF := GF) ∅ L μ :=
@@ -317,7 +308,7 @@ theorem seed_pair {k₁ k₂ : OblId} (h : k₁ ≠ k₂) (ℓ : Layer) :
 
 theorem seed_union (A B : OblIds) (ℓ : Layer) :
     seed (GF := GF) A ℓ ⊢ seed B ℓ -∗ seed (A ∪ B) ℓ :=
-  wand_intro bigSepS_union_2
+  wand_intro OblIds.bigSepS_union_2
 
 /-! ## New obligations -/
 

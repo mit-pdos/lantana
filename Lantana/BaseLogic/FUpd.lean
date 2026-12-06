@@ -274,7 +274,7 @@ end LaterCredits
 
 /-! ## Optional allocation `ALC? p P` -/
 
-section ALCb
+section AlcIf
 
 variable {GF : BundledGFunctors.{u}} {A : Type _} [UCMRA A] [CreditGS GF A] [CreditCamera A]
 
@@ -309,6 +309,6 @@ instance elimModal_alcIf {p io} {b : Bool} {P Q : IProp GF} :
     · exact (sep_mono_left intuitionisticallyIf_elim).trans wand_elim_right
     · exact (elimModal_alc (p := p) (io := io)).elim_modal h
 
-end ALCb
+end AlcIf
 
 end Lantana

@@ -21,11 +21,11 @@ public import Iris.Std.Infinite
 token `own γ 1` cancels the invariant and gives `▷ P` back (`cancel`).
 
 This file is Iris-Lean's `Iris.Instances.Lib.CInvariants` re-instantiated over `Lantana.InvGS` and
-Lantana's `inv`: the same declarations and statements, in namespace `Lantana`, with the original's
-names except `own_one_left` (Iris-Lean's `own_one_l`). The camera class `CInvG` is repeated, since
-Lantana does not import Iris-Lean's invariants. The declarations about the token come first and
-do not take `[InvGS GF]`. This is the representation of Transfinite Iris: its rules hold for
-every step-index type.
+Lantana's `inv`: the same declarations and statements, in namespace `Lantana.CancelableInvariant`,
+with the original's names except `own_one_left` (Iris-Lean's `own_one_l`). The camera class
+`CInvG` is repeated, since Lantana does not import Iris-Lean's invariants. The declarations about
+the token come first and do not take `[InvGS GF]`. This is the representation of Transfinite Iris:
+its rules hold for every step-index type.
 -/
 
 @[expose] public noncomputable section

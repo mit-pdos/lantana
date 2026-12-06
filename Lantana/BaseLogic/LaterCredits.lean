@@ -58,7 +58,7 @@ section ConstOF
 variable {B : Type v}
 
 /-- The constant functor on `B`, for `B` in any universe. Iris-Lean's `constOF` takes `B : Type`;
-the ordinal credits live in `Type 2`. A candidate for upstreaming. -/
+the ordinal credits live in `Type 2`. -/
 abbrev constOFP (B : Type v) : OFunctorPre := fun _ _ _ _ => B
 
 instance constOFP_oFunctor [COFE B] : OFunctor (constOFP B) where

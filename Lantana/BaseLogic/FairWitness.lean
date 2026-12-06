@@ -13,7 +13,9 @@ A fairness witness waits with a natural bound above the counter of its assumptio
 granted.  `FairWitnesses.Move` is a step, where every witness follows the move of its
 assumption, `FairWitnesses.Extends` a user round that adds waiting witnesses, and `FairInvLb` the
 lower bound kept by adequacy (`FairInvLb.exists_move`, `FairInvLb.exists_extends`,
-`FairInvLb.anti`).  See `docs/fairness.md`. -/
+`FairInvLb.anti`).
+See `docs/fairness.md`, §3.
+-/
 
 @[expose] public section
 
@@ -75,6 +77,22 @@ theorem extends_empty_iff {FW₁ FW₂ : FairWitMap (Idx × FairWitness)} :
     refine ⟨fun _ _ => rfl, fun k f hk => ?_⟩
     rw [get?_empty] at hk
     cases hk
+
+/-- `Extends` for a fresh id `k` without `k`. -/
+theorem Extends.delete {new : FairWitMap Idx}
+    {FW₁ FW₂ : FairWitMap (Idx × FairWitness)} {k : FairWitId} {f : Idx}
+    (hk : get? new k = none)
+    (h : FairWitnesses.Extends (insert new k f) FW₁ FW₂) :
+    FairWitnesses.Extends new FW₁ (delete FW₂ k) := by
+  refine ⟨fun k' hk' => ?_, fun k' f' hk' => ?_⟩
+  · by_cases hkk : k = k'
+    · subst hkk
+      rw [get?_delete_eq rfl, (h.2 k f (get?_insert_eq rfl)).1]
+    · rw [get?_delete_ne hkk]
+      exact h.1 k' (by rw [get?_insert_ne hkk]; exact hk')
+  · have hkk : k ≠ k' := by rintro rfl; rw [hk] at hk'; cases hk'
+    rw [get?_delete_ne hkk]
+    exact h.2 k' f' (by rw [get?_insert_ne hkk]; exact hk')
 
 end FairWitnesses
 

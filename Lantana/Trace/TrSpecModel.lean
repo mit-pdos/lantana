@@ -18,10 +18,10 @@ the trace readings of complete specifications (`TrSpec.le_sound`) and not comple
 **The instances.** The instance records (`ModelGS Idx GF`, `TemporalGS Expr State Event GF`) live in
 `Type 4` (their `ElemG` fields hold maps on `IProp GF`), while the existential property
 `SIdxLarge SI X` holds for `X : Type ≤ 3` only (`SI = Ordinal.{3} : Type 4`). So, as in
-adequacy, the allocation exposes the ghost
-*names* (`adequacy_alloc_names`), the names are extracted (`iPropSat.sat_alloc`), and the
-instances are rebuilt from the world's cameras and the names (`ModelGS.ofNames`,
-`TemporalGS.ofNames`). Only world satisfaction and the credit supply are used.
+adequacy, the allocation exposes the ghost *names* (`adequacy_alloc_names`), the names are
+extracted (`iPropSat.sat_alloc`), and the instances are rebuilt from the world's cameras and the
+names (`ModelGS.ofNames`, `TemporalGS.ofNames`). Only world satisfaction and the credit supply are
+used.
 -/
 
 @[expose] public noncomputable section

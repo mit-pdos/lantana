@@ -182,10 +182,41 @@ theorem Cfg.Crashed.not_val {ρ : Cfg Expr State} {i : ThreadId} {e : Expr} (h :
   cases he'
   exact Crash.crashed_not_val hc
 
-/-- Two configurations that agree on every thread have the same crashed threads. -/
+/-- Configurations whose threads are crashed alike have equal `Crashed` predicates. -/
 theorem Cfg.crashed_eq_of_iff {ρ₁ ρ₂ : Cfg Expr State} (h : ∀ j, ρ₂.Crashed j ↔ ρ₁.Crashed j) :
     Cfg.Crashed ρ₂ = Cfg.Crashed ρ₁ :=
   funext fun j => propext (h j)
+
+/-- Thread `j` is crashed when its entry is. -/
+theorem Cfg.crashed_iff_mem_getElem? {ρ : Cfg Expr State} {j : ThreadId} :
+    Cfg.Crashed ρ j ↔ ∃ e ∈ ρ.1[j]?, Crash.crashed e ρ.2 :=
+  .rfl
+
+instance [∀ e σ, Decidable (Crash.crashed (Expr := Expr) (State := State) e σ)]
+    (ρ : Cfg Expr State) (j : ThreadId) : Decidable (Cfg.Crashed ρ j) :=
+  decidable_of_iff _ Cfg.crashed_iff_mem_getElem?.symm
+
+/-- A step of thread `i` to an expression of the same status, with every status kept by the
+state, keeps the statuses. -/
+theorem Cfg.crashed_set_eq {tp : ThreadPool Expr} {i : ThreadId} {e₁ e₂ : Expr} {σ₁ σ₂ : State}
+    (hi : tp[i]? = some e₁) (h₂ : Crash.crashed e₂ σ₂ ↔ Crash.crashed e₁ σ₁)
+    (h : ∀ e : Expr, Crash.crashed e σ₂ ↔ Crash.crashed e σ₁) :
+    Cfg.Crashed (tp.set i e₂, σ₂) = Cfg.Crashed (tp, σ₁) := by
+  refine Cfg.crashed_eq_of_iff fun j => ?_
+  by_cases hij : i = j
+  · subst hij
+    rw [show Cfg.Crashed (tp.set i e₂, σ₂) i ↔ Crash.crashed e₂ σ₂ from
+      ⟨fun ⟨e, he, hc⟩ => by
+          rw [List.getElem?_set_self (List.getElem?_eq_some_iff.mp hi).1] at he
+          cases he
+          exact hc,
+        fun hc => ⟨e₂, List.getElem?_set_self (List.getElem?_eq_some_iff.mp hi).1, hc⟩⟩,
+      h₂]
+    exact ⟨fun hc => ⟨e₁, hi, hc⟩, fun ⟨e, he, hc⟩ => by rw [hi] at he; cases he; exact hc⟩
+  · exact exists_congr fun e => by
+      dsimp only
+      rw [List.getElem?_set_ne hij]
+      exact and_congr_right fun _ => h e
 
 /-- In a language that never crashes, all configurations have the same crashed threads. -/
 theorem Cfg.crashed_eq_of_never (hnc : ∀ (e : Expr) (σ : State), ¬ Crash.crashed e σ)
@@ -290,7 +321,7 @@ theorem EventCfg.isBehavior_map {τ : Trace (EventCfg Expr State Event)} (h : is
 
 /-! ## Activity across a trace step -/
 
-section Facts
+section Activity
 variable {i j : ThreadId} {ρ₁ ρ₂ : Cfg Expr State} {es : List Event}
 
 /-- A trace step of another thread that keeps the statuses keeps thread `i` active. -/
@@ -314,11 +345,11 @@ theorem Cfg.inactive_of_step_of_isSome (hs : TraceStep j ρ₁ es ρ₂)
   · exact .inr (.inl ⟨e, hs.get?_of_val he hv, hv⟩)
   · exact .inr (.inr (hcr hc))
 
-end Facts
+end Activity
 
 /-! ## Threads along a run -/
 
-section Run
+section ActiveRun
 variable {σ : Nat → Cfg Expr State} {i : ThreadId}
 
 /-- Along a run where thread `i` stays crashed once crashed, the thread, in the pool and
@@ -350,7 +381,7 @@ theorem Cfg.active_convex (hrun : ∀ n, ∃ j es, TraceStep j (σ n) es (σ (n 
   · rfl
   · exact (hnot (.inr (.inl ⟨e, he, by simp [hv]⟩))).elim
 
-end Run
+end ActiveRun
 
 /-! ## Fair scheduling of Lantana's threads -/
 

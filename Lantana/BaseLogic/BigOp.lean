@@ -4,14 +4,20 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Lantana.Init
+public import Lantana.Prelude.Ids
 public import Iris.BI
 public import Iris.ProofMode
+public import Iris.Instances.IProp
 
-/-! # Big separating conjunctions over maps: skolemisation and two-point access
+/-! # Big separating conjunctions over maps and sets
 
-Two facts that Iris-Lean's `BigSepM` does not state: the witnesses of an existential under a big
-separating conjunction over a finite map, chosen as one function (`bigSepM_skolem`), and the
-entries at two distinct keys taken out and put back changed (`bigSepM_insert_acc_2`).
+Facts that Iris-Lean's `BigSepM` and `BigSepS` do not state: the witnesses of an existential under
+a big separating conjunction over a finite map, chosen as one function (`bigSepM_skolem`); the
+entries at two distinct keys taken out and put back changed (`bigSepM_insert_acc_2`); the part at
+a set of keys (`bigSepM_restrict`); and, over sets of ids, insertion, erasure, union and wands
+(`OblIds.bigSepS_insert`, `OblIds.bigSepS_erase`, `OblIds.bigSepS_union_2`,
+`OblIds.bigSepS_wand_intro`).
 -/
 
 @[expose] public section
@@ -77,5 +83,68 @@ theorem bigSepM_insert_acc_2 {Φ : K → V → PROP} {m : M V} {i j : K} {x y : 
   iframe Hx
   iapply (BigSepM.bigSepM_insert hfj).2
   iframe Hy Hm
+
+/-! ## Sets and maps of ids -/
+
+section Ids
+
+/-- `BigSepS.bigSepS_insert` for `Std.ExtTreeSet.insert`. -/
+theorem OblIds.bigSepS_insert {PROP : Type _} [BI PROP] {Φ : OblId → PROP}
+    {K : OblIds} {k : OblId} (hk : k ∉ K) :
+    ([∗set] x ∈ K.insert k, Φ x) ⊣⊢ Φ k ∗ [∗set] x ∈ K, Φ x := by
+  rw [OblIds.insert_eq_singleton_union]
+  exact BigSepS.bigSepS_insert hk
+
+/-- `BigSepS.bigSepS_delete` for `Std.ExtTreeSet.erase`. -/
+theorem OblIds.bigSepS_erase {PROP : Type _} [BI PROP] {Φ : OblId → PROP}
+    {K : OblIds} {k : OblId} (hk : k ∈ K) :
+    ([∗set] x ∈ K, Φ x) ⊣⊢ Φ k ∗ [∗set] x ∈ K.erase k, Φ x := by
+  rw [OblIds.erase_eq_diff]
+  exact BigSepS.bigSepS_delete hk
+
+/-- A wand from `X` to each member of a family over a set, from an entailment for each. -/
+theorem OblIds.bigSepS_wand_intro {PROP : Type _} [BI PROP] {X : PROP}
+    {Φ : OblId → PROP} {K : OblIds} (h : ∀ k, k ∈ K → X ⊢ Φ k) : ⊢ [∗set] k ∈ K, (X -∗ Φ k) :=
+  BigSepS.bigSepS_intro fun hk => wand_intro (emp_sep.1.trans (h _ hk))
+
+variable {GF : BundledGFunctors}
+
+open BigSepS LawfulSet in
+/-- Two big separating conjunctions over sets combine into one over the union. -/
+theorem OblIds.bigSepS_union_2 {Φ : OblId → IProp GF} {X Y : OblIds} :
+    ([∗set] x ∈ X, Φ x) ∗ ([∗set] x ∈ Y, Φ x) ⊢ [∗set] x ∈ X ∪ Y, Φ x := by
+  have hXY : X ∪ Y = X ∪ (Y \ X) := LawfulSet.ext fun x => by
+    simp only [mem_union, mem_diff]; grind
+  rw [hXY]
+  exact (sep_mono_right (bigSepS_subseteq diff_subset_left)).trans
+    (bigSepS_union disjoint_diff_right).2
+
+/-- The part of a big separating conjunction over a map at the keys of `R`. -/
+theorem bigSepM_restrict {V : Type _} (m : NatMap V) (R : NatSet)
+    (hR : ∀ r, r ∈ R → (get? m r).isSome) {Φ : Nat → V → IProp GF} {Ψ : Nat → IProp GF}
+    (h : ∀ k v, get? m k = some v → k ∈ R → Φ k v ⊢ Ψ k) :
+    ([∗map] k ↦ v ∈ m, Φ k v) ⊢ [∗set] r ∈ R, Ψ r := by
+  have heq : (FiniteMap.dom_set (PartialMap.filter (fun x (_ : V) => decide (x ∈ R)) m) :
+      NatSet) = R := LawfulSet.ext fun x => by
+    rw [LawfulFiniteMap.mem_dom_set, get?_filter]
+    by_cases hx : x ∈ R
+    · obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp (hR x hx)
+      simp [hv, hx]
+    · cases get? m x <;> simp [hx]
+  have hdom : ([∗set] x ∈ (FiniteMap.dom_set
+      (PartialMap.filter (fun x (_ : V) => decide (x ∈ R)) m) : NatSet), Ψ x) ⊣⊢
+      [∗map] x ↦ v ∈ m, if decide (x ∈ R) then Ψ x else emp := by
+    refine BigSepM.bigSepM_dom.symm.trans ?_
+    rw [BigSepM.bigSepM_filter_cond]
+    exact .rfl
+  rw [← heq]
+  refine (BigSepM.bigSepM_mono fun {k v} hkv => ?_).trans hdom.mpr
+  by_cases hk : k ∈ R
+  · simp only [hk, decide_true, ite_true]
+    exact h k v hkv hk
+  · simp only [hk, decide_false]
+    exact Affine.affine
+
+end Ids
 
 end Lantana

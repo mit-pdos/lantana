@@ -13,7 +13,7 @@ step, or its stutter) and its activity.  Over it, the trace properties `stepOf i
 `inactive i` and `stepOfInfOften i`, the behaviors (`isBehavior`), and the schedules
 (`scheduled sched i`, `schedule sched`): traces carry no thread label, and a schedule is a proof
 instrument.
-See `docs/temporal.md`.
+See `docs/temporal.md`, §2.
 -/
 
 @[expose] public section

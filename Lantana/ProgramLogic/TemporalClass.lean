@@ -15,6 +15,7 @@ logic threads without knowing its content (the trace layer fixes it to the regis
 
 The ghost state of the model, `ModelGS`, is in `Lantana.BaseLogic.Model.MUpd`; the ghost state
 of the registry, `RegGS`, is in `Lantana.ProgramLogic.TemporalRegistry`.
+See `docs/adequacy.md`, §1.
 -/
 
 @[expose] public noncomputable section

@@ -18,6 +18,7 @@ persistent name map). The invariant `owit W` holds, for every assigned witness `
 `b`, credits `α ≥ b` (so credits can be split off whenever a witness makes progress); for
 discharged witnesses it holds the persistent `OSat.discharged k`. The pure relation between
 obligations and witnesses is `OWitInv` (`ModelRel.lean`).
+See `docs/model.md`, §8.
 -/
 
 @[expose] public noncomputable section
@@ -393,8 +394,7 @@ theorem owit_mono {W₁ W₂ : Witnesses} (h : Witnesses.Mono W₁ W₂) :
         OWit.witInv (GF := GF) k w₁ ⊢ OWit.witInv k w₂ := by
       intro k w₁ w₂ hw
       cases w₁ <;> cases w₂ <;> simp only [Witness.NoDischargeLe] at hw
-      · -- assigned → assigned, the bound decreased
-        iintro ⟨%α, %hα, Hc⟩
+      · iintro ⟨%α, %hα, Hc⟩
         iexists α
         iframe Hc
         ipureintro
@@ -416,8 +416,7 @@ theorem owit_progress {W₁ W₂ : Witnesses}
       OWit.witInv (GF := GF) k w₁ ⊢ |==> (OWit.witInv k w₂ ∗ OWit.witCredit k w₁) := by
     intro k w₁ w₂ ⟨hw, hkeep⟩
     rcases hw with ⟨hC, hs | hs⟩ | ⟨hC, rfl⟩
-    · -- progress of an assigned witness
-      cases w₁ with
+    · cases w₁ with
       | discharged => exact hC.elim
       | assigned b₁ =>
         cases w₂ with
@@ -437,10 +436,8 @@ theorem owit_progress {W₁ W₂ : Witnesses}
             iframe Hc
             ipureintro
             exact hc
-    · -- a discharge step is excluded by `Keep`
-      exact (by cases w₁ <;> cases w₂ <;> first | exact hs.elim | exact hkeep.elim : False).elim
-    · -- an unchanged (discharged) witness
-      cases w₁ with
+    · exact (by cases w₁ <;> cases w₂ <;> first | exact hs.elim | exact hkeep.elim : False).elim
+    · cases w₁ with
       | assigned b => exact (hC trivial).elim
       | discharged =>
         iintro #Hd

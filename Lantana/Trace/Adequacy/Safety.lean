@@ -129,11 +129,10 @@ theorem threadsRun_safety (τf : Nat → EventCfg Expr State Event) (sched : Nat
 
 end SafetyRun
 
-/-- **Safety adequacy, with the state interpretation asked late.** If the initial resources of
-`lwp_adequacy_temporal_si_late` give a state interpretation and `lWP`s for the initial threads
-whose postcondition for the initial thread `j` implies `Φ j`, then on every fair behavior from the
-initial configuration on which the declared fairness assumptions hold no thread is ever stuck,
-and `j`, once terminated, satisfies `Φ j`. -/
+/-- If the initial resources of `lwp_adequacy_temporal_si_late` give a state interpretation and
+`lWP`s for the initial threads whose postcondition for the initial thread `j` implies `Φ j`, then on
+every fair behavior from the initial configuration on which the declared fairness assumptions hold
+no thread is ever stuck, and `j`, once terminated, satisfies `Φ j`. -/
 theorem lwp_adequacy_safety_si_late [Crash Expr State Event Val] {GF : BundledGFunctors}
     {Idx : Type} [TemporalGpreS Idx Expr State Event GF] [Fairness.Assumptions Idx Expr State]
     (σ : State) (tp : ThreadPool Expr) (j : ThreadId) (Φ : ThreadId → Val → Prop)
@@ -217,10 +216,10 @@ theorem lwp_adequacy_safety_si_late [Crash Expr State Event Val] {GF : BundledGF
     %Ω' %W' %_ %hfacts
   iframe HHT HM HT
 
-/-- **Safety adequacy.** If the initial threads can be given `lWP`s whose postcondition for the
-initial thread `j` implies `Φ j`, as in `lwp_adequacy_temporal`, then on every fair behavior from
-the initial configuration on which the declared fairness assumptions hold no thread is ever stuck,
-and `j`, once terminated, satisfies `Φ j`. -/
+/-- If the initial threads can be given `lWP`s whose postcondition for the initial thread `j`
+implies `Φ j`, as in `lwp_adequacy_temporal`, then on every fair behavior from the initial
+configuration on which the declared fairness assumptions hold no thread is ever stuck, and `j`,
+once terminated, satisfies `Φ j`. -/
 theorem lwp_adequacy_safety [Crash Expr State Event Val] {GF : BundledGFunctors}
     {Idx : Type} [TemporalGpreS Idx Expr State Event GF] [Fairness.Assumptions Idx Expr State]
     (σ : State) (tp : ThreadPool Expr) (j : ThreadId) (Φ : ThreadId → Val → Prop)
@@ -258,9 +257,8 @@ theorem lwp_adequacy_safety [Crash Expr State Event Val] {GF : BundledGFunctors}
   iframe Hs
   iapply Hwp $$ Hc Hk Hcnt
 
-/-- **The temporal property and safety from one premise, with the state interpretation asked
-late.** The premise of `lwp_adequacy_temporal_si_late`, with a postcondition of the initial thread
-`j` that implies `Φ j`, gives `R` and safety on the same behaviors. -/
+/-- The premise of `lwp_adequacy_temporal_si_late`, with a postcondition of the initial thread `j`
+that implies `Φ j`, gives `R` and safety on the same behaviors. -/
 theorem lwp_adequacy_temporal_safety_si_late [Crash Expr State Event Val]
     {GF : BundledGFunctors} {Idx : Type} [TemporalGpreS Idx Expr State Event GF]
     [Fairness.Assumptions Idx Expr State]
@@ -317,9 +315,8 @@ theorem lwp_adequacy_temporal_safety_si_late [Crash Expr State Event Val]
       imod H with ⟨%P, -, HP, Hwp⟩
       iapply Hwp $$ HP
 
-/-- **The temporal property and safety from one premise.** The premise of
-`lwp_adequacy_temporal`, with a postcondition of the initial thread `j` that implies `Φ j`, gives
-`R` and safety on the same behaviors. -/
+/-- The premise of `lwp_adequacy_temporal`, with a postcondition of the initial thread `j` that
+implies `Φ j`, gives `R` and safety on the same behaviors. -/
 theorem lwp_adequacy_temporal_safety [Crash Expr State Event Val] {GF : BundledGFunctors}
     {Idx : Type} [TemporalGpreS Idx Expr State Event GF] [Fairness.Assumptions Idx Expr State]
     (σ : State) (tp : ThreadPool Expr) (G : TrSpec Expr State Event GF)
@@ -360,9 +357,8 @@ theorem lwp_adequacy_temporal_safety [Crash Expr State Event Val] {GF : BundledG
   iframe Hs
   iapply Hwp $$ Hc Hk Hcnt
 
-/-- **The temporal property and progress from one premise, with the state interpretation asked
-late.** The premise of `lwp_adequacy_temporal_si_late` gives `R` and, on the same behaviors, that
-no thread of the pool is ever stuck; for a language without values this is all of safety. -/
+/-- The premise of `lwp_adequacy_temporal_si_late` gives `R` and, on the same behaviors, that no
+thread of the pool is ever stuck. -/
 theorem lwp_adequacy_temporal_notStuck_si_late [Crash Expr State Event Val]
     {GF : BundledGFunctors} {Idx : Type} [TemporalGpreS Idx Expr State Event GF]
     [Fairness.Assumptions Idx Expr State]
@@ -400,9 +396,8 @@ theorem lwp_adequacy_temporal_notStuck_si_late [Crash Expr State Event Val]
       · iexact H
   exact ⟨hR, TrProp.always_mono (fun _ h => h.1) τ hs⟩
 
-/-- **The temporal property and progress from one premise.** The premise of
-`lwp_adequacy_temporal` gives `R` and, on the same behaviors, that no thread of the pool is ever
-stuck; for a language without values this is all of safety. -/
+/-- The premise of `lwp_adequacy_temporal` gives `R` and, on the same behaviors, that no thread of
+the pool is ever stuck. -/
 theorem lwp_adequacy_temporal_notStuck [Crash Expr State Event Val] {GF : BundledGFunctors}
     {Idx : Type} [TemporalGpreS Idx Expr State Event GF] [Fairness.Assumptions Idx Expr State]
     (σ : State) (tp : ThreadPool Expr) (G : TrSpec Expr State Event GF)

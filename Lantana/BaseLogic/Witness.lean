@@ -12,7 +12,7 @@ A witness of an obligation is assigned (with a bound) or discharged. As for obli
 steps of a witness and the conditional relations on witness maps, plus `Witnesses.Mono`, the
 relation "witnesses do not increase" in which the witness invariant is monotone.
 
-The conditional relations are the generic `CondRel` of `Obligation.lean`; its lemmas
+The conditional relations are the generic `CondRel` of `Lantana.Prelude.NatMap`; its lemmas
 (`condRel_dom`, `condRel_split_cond`, `condRel_congr_lookup`, `condRel_congr`) serve both
 obligations and witnesses.
 -/

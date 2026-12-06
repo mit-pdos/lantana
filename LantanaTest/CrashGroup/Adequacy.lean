@@ -137,7 +137,7 @@ theorem init (a b : Nat) :
   iframe Hr
   iintro -
   imodintro
-  rw [insert_empty k₁, insert_empty k₂]
+  rw [OblIds.insert_empty k₁, OblIds.insert_empty k₂]
   icases Obl.fuels_succ {k₂} (b + 1) $$ [F2] with ⟨F2, L2⟩
   · iapply Obl.fuels_init {k₂} _ ((groupS (GF := GF)).layer (.done 2))
     iapply BigSepS.bigSepS_singleton.mpr

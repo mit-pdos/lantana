@@ -14,6 +14,7 @@ entailment, and the form with an exception: `P ⇝ₜ (Q ∨ₜ X)`, the goal or
 is leads-to at a disjunction and has no definition of its own.  Where the exception eventually
 stops (`◇ₜ □ₜ ¬ₜ X`), the plain form holds from some position on
 (`eventually_leadsTo_of_leadsTo_or`).
+See `docs/temporal.md`, §1.
 -/
 
 @[expose] public section

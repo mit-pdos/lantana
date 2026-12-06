@@ -12,7 +12,7 @@ The rules of `R ⊆ S`: introduction, elimination and monotonicity for the conne
 atoms, coinduction for `□ₜ` and induction for `Uₜ`, the classical dualities, infinitely often
 and eventually always read at positions, the absolute properties (`Absolute`, the same at every
 position of a run), and the fixpoint rules.
-See `docs/temporal.md`.
+See `docs/temporal.md`, §1.
 -/
 
 @[expose] public section
@@ -20,7 +20,7 @@ See `docs/temporal.md`.
 namespace Lantana.TrProp
 
 variable {C : Type}
-variable {R S X A B P Q R' S' A' : TrProp C}
+variable {R S X A P Q R' S' A' : TrProp C}
 
 open scoped Lantana.TrProp
 

@@ -181,13 +181,9 @@ theorem init_threads_of_not_crashed {Expr State Event Val : Type} [Language Expr
     iframe Hc
     iapply H $$ %(h j)
 
-/-- **Theorem 1 (adequacy), with the state interpretation asked late.** If, for every allocation
-of the temporal ghost state, the initial resources give a state interpretation and a resource `P`
-that guarantees `G` and `lWP`s for the initial threads, then every behavior from the initial
-configuration on which the threads are fairly scheduled and the declared fairness assumptions hold
-(on its configurations) satisfies `G.external`, hence `R`. The initial resources are the ordinal
-credits; each initial thread's empty bill, and its running handle and empty children if it is not
-crashed; the counts of all assumptions at `0`. The state interpretation starts with no events. -/
+/-- If the initial resources give a state interpretation (asked after the initial pieces), a
+resource that guarantees `G` and `lWP`s for the initial threads, every fair behavior from the
+initial configuration on which the declared assumptions hold satisfies `R`. -/
 theorem lwp_adequacy_temporal_si_late {Expr State Event Val Ectx : Type}
     [Language Expr State Event Val] [EvContext Expr Ectx] [Crash Expr State Event Val]
     {GF : BundledGFunctors} {Idx : Type} [TemporalGpreS Idx Expr State Event GF]
@@ -261,12 +257,9 @@ theorem lwp_adequacy_temporal_si_late {Expr State Event Val Ectx : Type}
   iapply lwp_adequacy_internal Ψ G hsch hγc hδ hLb₀ hFLb₀ hh₀
   iframe HHT HM Hwp
 
-/-- **Theorem 1 (adequacy).** If, for every allocation of the temporal ghost state, the initial
-resources give a resource `P` that guarantees `G` and `lWP`s for the initial threads, then every
-behavior from the initial configuration on which the threads are fairly scheduled and the declared
-fairness assumptions hold (on its configurations) satisfies `G.external`, hence `R`. The state
-interpretation starts with no events; each initial thread gets its empty bill, and its running
-handle and empty children if it is not crashed; the counts of all assumptions start at `0`. -/
+/-- If the initial resources give a resource that guarantees `G` and `lWP`s for the initial
+threads, every fair behavior from the initial configuration on which the declared assumptions hold
+satisfies `R`. -/
 theorem lwp_adequacy_temporal {Expr State Event Val Ectx : Type} [Language Expr State Event Val]
     [EvContext Expr Ectx] [Crash Expr State Event Val] {GF : BundledGFunctors}
     {Idx : Type} [TemporalGpreS Idx Expr State Event GF] [Fairness.Assumptions Idx Expr State]

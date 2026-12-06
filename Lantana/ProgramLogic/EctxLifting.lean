@@ -15,8 +15,10 @@ public import Lantana.ProgramLogic.Lifting
 /-! # Lifting lemmas for languages with evaluation contexts
 
 The lifting lemmas of `Lantana.ProgramLogic.Lifting` with base steps and base reducibility, for
-an Iris-Lean `EctxLanguage`.  After Iris-Lean's `Iris.ProgramLogic.EctxLifting`; see
-`docs/program-logic.md`, §3.
+an Iris-Lean `EctxLanguage`, after Iris-Lean's `Iris.ProgramLogic.EctxLifting`:
+`lwp_lift_base_step`, `lwp_lift_atomic_base_step`, `lwp_lift_pure_det_base_step_no_fork`, and
+the bind rule for an evaluation context, `lwp_bind_fill`.
+See `docs/program-logic.md`, §3.
 -/
 
 @[expose] public noncomputable section

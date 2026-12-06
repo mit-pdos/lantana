@@ -554,7 +554,7 @@ theorem untilI_discharge_done (hN : ↑N ⊆ E) :
         ∀ E' : CoPset, |={E'}=>m |={E \ ↑N, E}=> (untilIDone k Q ∗ Par.kids p (K.erase k))) := by
   rw [untilI_eq, untilIDone_eq]; exact untilIGuar_discharge_done hN
 
-/-- The same, with the done until taken apart. -/
+/-- Discharge: `P` is taken out, and once `Q` holds `k` is discharged and `Q` is given back. -/
 theorem untilIGuar_discharge {G₁ G₂ : TrSpec Expr State Event GF} (hN : ↑N ⊆ E) :
     untilIGuar N k 1 P Q G₁ G₂ ⊢ |={E, E \ ↑N}=> ▷ (P ∗
       ∀ (p : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
@@ -783,7 +783,8 @@ theorem untilIGuar_discharge_opened_forest {G₂ : OblId → TrSpec Expr State E
   iapply bigSepS_sep.2
   iframe HD HV
 
-/-- The same, where the roots end without children. -/
+/-- The discharge of a forest of untils whose invariants are open, where the parents `ps` end
+without children. -/
 theorem untilIGuar_discharge_opened_forest_all {G₂ : OblId → TrSpec Expr State Event GF}
     (E : CoPset)
     (ps : List Parent) (K : Parent → OblIds) (kids : OblId → OblIds) (hK : ∀ p, p ∈ ps → K p ⊆ S)
@@ -805,7 +806,8 @@ theorem untilIGuar_discharge_opened_forest_all {G₂ : OblId → TrSpec Expr Sta
   have hp' := hK p (List.mem_of_getElem? hp)
   rw [eq_empty_iff.2 fun y hy => (mem_diff.1 hy).2 (hp' y (mem_diff.1 hy).1)]
 
-/-- The same below the threads `js`, which end without children. -/
+/-- The discharge of a forest of untils whose invariants are open, below the threads `js`, which
+end without children. -/
 theorem untilIGuar_discharge_opened_forest_threads {G₂ : OblId → TrSpec Expr State Event GF}
     (E : CoPset) (js : List ThreadId) (K : ThreadId → OblIds) (kids : OblId → OblIds)
     (hK : ∀ j, j ∈ js → K j ⊆ S) (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
@@ -978,13 +980,7 @@ theorem finallyI_discharge (p : Parent) (K : OblIds) (hN : ↑N ⊆ E) (hk : k �
 
 /-! ### The share and the persistent part
 
-An until is a share `Obl.assigned k q.half` of its obligation's assignment with its persistent
-part `untilIGuarPers`, which holds the obligation's invariant. The rules below take the two
-apart, for one party holding the share and another the persistent part: the invariant opens
-from the persistent part and any share (which rules out its discharged state); the user's half
-`Obl.assigned k (Qp.half 1)` and the invariant's half discharge the obligation, either at once
-with the left formula dropped or in the shape of a step with the left formula returned. The
-right formula is recorded from any resource `R` that guarantees its reading. -/
+See `docs/adequacy.md`, §4.4. -/
 
 theorem untilIGuar_split {G₁ G₂ : TrSpec Expr State Event GF} :
     untilIGuar N k q P Q G₁ G₂ ⊢ Obl.assigned k q.half ∗ untilIGuarPers N k P Q G₁ G₂ := by
@@ -1227,8 +1223,7 @@ theorem guar_untilIGuar {G₁ G₂ : TrSpec Expr State Event GF} :
   iintro LC
   imod Hcl with -
   icases C with ((#TrecP | #TrecQ) | ⟨%n', %i', %Ω'', %hn', #EF, #TQ'⟩)
-  · -- `P` holds at `n`
-    imod Obl.inv_acc ⊤ N k P _ CoPset.subseteq_top $$ OI with ⟨Var, Hclose⟩
+  · imod Obl.inv_acc ⊤ N k P _ CoPset.subseteq_top $$ OI with ⟨Var, Hclose⟩
     imod lc_fupd_elim_later $$ LC Var with Var
     icases (Obl.variant_unfold k P _).1 $$ Var with (⟨Oa', HP'⟩ | ⟨#Of, #R⟩)
     · icases Obl.assigned_modelInterp_lookup k _ g v' Ω' W' FW (n + 1) tp'.length
@@ -1262,8 +1257,7 @@ theorem guar_untilIGuar {G₁ G₂ : TrSpec Expr State Event GF} :
             %⟨by omega, hsch, hfs, hδ, hlb, hFlb, hht, hk'⟩
             [HI' MI' Sy']
           iframe HI' MI' Sy'
-    · -- discharged during the step
-      iunfold untilDischarged at R
+    · iunfold untilDischarged at R
       icases R with ⟨%n', %i', %Ω'', #EF, #TQ'⟩
       icases modelInterp_eventObl_lookup g v' Ω' W' FW (n + 1) tp'.length (Cfg.Crashed (tp', σ'))
         i' (n', Ω'') k .discharged $$ [MI' EF] with %⟨-, -, -, hn₁, -⟩
@@ -1298,13 +1292,11 @@ theorem guar_untilIGuar {G₁ G₂ : TrSpec Expr State Event GF} :
           · iapply until_run_discharged Sys G₁.internal G₂ 0 h' (n + 1) σ' tp' g v' Ω' W' FW τf
               sched γ δ ⟨hsch, hfs, hδ, hlb, hFlb, hht⟩ $$ ST TQ' [HI' MI' Sy']
             iframe HI' MI' Sy'
-  · -- `Q` holds at `n`
-    imodintro
+  · imodintro
     ileft
     iapply record_elim G₂ $$ TrecQ ST %⟨hsch, hfs, hδ, hlb, hFlb, hht⟩ B [HI' MI' Sy']
     iframe HI' MI' Sy'
-  · -- discharged before the check
-    icases eventObl_assigned_discharged_le $$ [EA EF] with %hn₂
+  · icases eventObl_assigned_discharged_le $$ [EA EF] with %hn₂
     · iframe EA EF
     have hnn : n' = n := by omega
     subst hnn

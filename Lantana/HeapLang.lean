@@ -20,6 +20,6 @@ Lantana's HeapLang, a fork of Iris-Lean's HeapLang (its syntax differs) with lab
 of temporal properties observe. `Instances` makes it an Iris-Lean
 `EctxItemLanguage` with `Obs := Empty`. `PrimitiveLaws` and `TemporalLaws` are the program
 logic: the ghost state, the step laws and the state facts; `Fairness` has the fair choices
-that a program declares (`FairChoices`); `ProofMode` has the tactics
-`lwp_pure`, `lwp_bind` and `lwp_expr_simp`.
+that a program declares (`FairChoices`); `ProofMode` has the step tactics
+(`docs/program-logic.md`, §5).
 -/

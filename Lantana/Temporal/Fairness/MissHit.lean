@@ -13,7 +13,7 @@ force infinitely many hits.  With hits and misses exclusive it is the existence 
 the budget, the number of misses before the next hit, is one (`MissHit.fair_iff_counter`).  The
 engine is not part of the theory's interface: the core reads trace properties along a run through
 the bridge `always_eventually_iff_infOften`.
-See `docs/temporal.md`.
+See `docs/temporal.md`, §3.2.
 -/
 
 @[expose] public section
@@ -214,7 +214,7 @@ theorem budget_succ_of_lt {n : Nat} (hn : ¬ hit n) (hlt : n < horizon hit miss 
   congr 1
   omega
 
-/-- Under the same hypotheses, the budget drops by one at a miss. -/
+/-- With hits and misses exclusive, the budget drops by one at a miss. -/
 theorem budget_miss (hex : ∀ n, ¬ (hit n ∧ miss n))
     (hfin : ∀ n, (∀ m ≥ n, ¬ hit m) → ∃ N, ∀ m ≥ N, ¬ miss m)
     {n : Nat} (hm : miss n) : budget hit miss n = budget hit miss (n + 1) + 1 := by
@@ -231,7 +231,7 @@ theorem budget_step {n : Nat} (hn : ¬ hit n) (hm : ¬ miss n) :
   · rw [budget, budget, horizon_succ_of_le hn hle, Nat.sub_self,
       Nat.sub_eq_zero_of_le hle, countMiss_zero, countMiss_zero]
 
-/-! ### Miss–hit fairness is the existence of a counter: the two main theorems -/
+/-! ### Miss–hit fairness is the existence of a counter: the main theorems -/
 
 /-- Under miss–hit fairness, with hits and misses exclusive, `budget hit miss` is a miss–hit
 counter. -/

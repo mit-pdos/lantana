@@ -34,7 +34,6 @@ open Iris.ProgramLogic (toVal)
 open Fairness.FairnessAssumption (CounterMove GrantsOnly)
 open scoped Lantana.Measure Ordinals.Ordinal
 
-
 section Predicates
 
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
@@ -576,7 +575,7 @@ end FUpd
 
 /-! ## Witness induction -/
 
-section BUpd
+section WitnessInduction
 
 theorem Wit.fuels_init (k : OblId) (ℓ : Layer) :
     Wit.layer (GF := GF) k ℓ ⊢ ∃ α : Fuel, Wit.fuels k ℓ α ∅ := by
@@ -604,7 +603,7 @@ theorem Wit.fuels_decr (k : OblId) (ℓ : Layer) (α : Fuel) (F : OblMap (Layer 
   rw [Wit.fuels_unfold, Wit.cred_unfold, Obl.fuel_unfold]
   exact Model.OPreds.witFuels_decr k ℓ α F
 
-end BUpd
+end WitnessInduction
 
 /-! ## Fairness witnesses -/
 
@@ -711,7 +710,7 @@ Each operation of this section and the next two is stated as a base model update
 position `n` (`…_mupdBase`), which runs where only the state interpretation is at hand
 (`lwp_stateInterp_mupd`), and as a model update derived from it. -/
 
-section ModelUpdate
+section ForestOperations
 variable [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [TemporalInterp Expr State Event GF]
 
@@ -721,6 +720,7 @@ theorem Th.terminate_mupdBase (n : Nat) (i : ThreadId) :
   rw [Th.active_unfold, Par.kids_unfold, Th.done_unfold, mupdBase_unfold]
   exact Model.OPreds.thread_terminate_mupd n i
 
+/-- A thread without children trades its active handle for `Th.done i`. -/
 theorem Th.terminate (E : CoPset) (i : ThreadId) :
     Th.active (GF := GF) i ⊢ thKids i ∅ -∗ |={E}=>m Th.done i := by
   iintro Ha H
@@ -737,6 +737,8 @@ theorem Obl.new_mupdBase (n : Nat) (p : Parent) (K B : OblIds) (ℓ : Layer) (μ
     Par.le_unfold, mupdBase_unfold]
   exact Model.OPreds.obl_new_mupd n p K B ℓ μ
 
+/-- A new obligation below `p`, at layer `ℓ` with fuel `μ`, added to the children and the bill of
+`p`. -/
 theorem Obl.new (E : CoPset) (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
     Par.le (GF := GF) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗
       |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
@@ -752,6 +754,7 @@ theorem Obl.new_discharged_mupdBase (n : Nat) (ℓ : Layer) :
   rw [Obl.discharged_unfold, Wit.layer_unfold, mupdBase_unfold]
   exact Model.OPreds.obl_new_discharged_mupd n ℓ
 
+/-- A new obligation, already discharged, with its witness at layer `ℓ`. -/
 theorem Obl.new_discharged (E : CoPset) (ℓ : Layer) :
     ⊢ |={E}=>m ∃ k : OblId, Obl.discharged (GF := GF) k ∗ Wit.layer k ℓ := by
   iapply mupd_of_base
@@ -767,6 +770,8 @@ theorem Obl.move_mupdBase (n : Nat) (p₁ p₂ : Parent) (K₁ K₂ B₂ : OblId
   rw [Par.kids_unfold, Par.bill_unfold, Obl.fuel_unfold, Par.below_unfold, mupdBase_unfold]
   exact Model.OPreds.obl_move_mupd n p₁ p₂ K₁ K₂ B₂ k ℓ hk
 
+/-- With one unit of its fuel at layer `ℓ`, a child `k` of `p₁` moves to the children and the bill
+of `p₂`. -/
 theorem Obl.move (E : CoPset) (p₁ p₂ : Parent) (K₁ K₂ B₂ : OblIds) (k : OblId) (ℓ : Layer)
     (hk : k ∈ K₁) :
     Par.below (GF := GF) p₂ ℓ ⊢ Par.kids p₁ K₁ -∗ Par.kids p₂ K₂ -∗ Par.bill p₂ B₂ -∗
@@ -786,6 +791,7 @@ theorem Obl.move_up_mupdBase (n : Nat) (p : Parent) (K B : OblIds) (k : OblId) (
   rw [Par.kids_unfold, Par.bill_unfold, mupdBase_unfold]
   exact Model.OPreds.obl_move_up_mupd n p K B k Kk x hk hx
 
+/-- A child `x` of the child `k` of `p` moves up to the children and the bill of `p`. -/
 theorem Obl.move_up (E : CoPset) (p : Parent) (K B : OblIds) (k : OblId) (Kk : OblIds) (x : OblId)
     (hk : k ∈ K) (hx : x ∈ Kk) :
     Par.kids (GF := GF) p K ⊢ Par.bill p B -∗ oblKids k Kk -∗
@@ -860,6 +866,7 @@ theorem Obl.check_witness_mupdBase (n : Nat) (r : OblId) (ℓ : Layer) :
   rw [Wit.layer_unfold, Wit.cred_unfold, Obl.discharged_unfold, mupdBase_unfold]
   exact Model.OPreds.obl_check_witness_mupd n r ℓ
 
+/-- The witness of `r` gets zero credits, or `r` is discharged. -/
 theorem Obl.check_witness (E : CoPset) (r : OblId) (ℓ : Layer) :
     Wit.layer (GF := GF) r ℓ ⊢ |={E}=>m (Wit.cred r 0 ∨ Obl.discharged r) := by
   iintro H
@@ -876,6 +883,8 @@ theorem Obl.discharge_leaf_mupdBase (n : Nat) (p : Parent) (K : OblIds) (k : Obl
   rw [Par.kids_unfold, Obl.assigned_unfold, Obl.discharged_unfold, mupdBase_unfold]
   exact Model.OPreds.obl_discharge_mupd n p K k hk
 
+/-- A leaf `k` below `p`, with its whole assignment, is discharged and leaves the children of
+`p`. -/
 theorem Obl.discharge_leaf (E : CoPset) (p : Parent) (K : OblIds) (k : OblId) (hk : k ∈ K) :
     Par.kids (GF := GF) p K ⊢ oblKids k ∅ -∗ Obl.assigned k 1 -∗
       |={E}=>m Par.kids p (K.erase k) ∗ Obl.discharged k := by
@@ -902,7 +911,7 @@ theorem Obl.kids_rank (E : CoPset) (S : OblIds) (kids : OblId → OblIds) :
   iintro %n
   iapply Obl.kids_rank_mupdBase n S kids $$ H
 
-end ModelUpdate
+end ForestOperations
 
 /-! ## Physical steps -/
 
@@ -1134,7 +1143,6 @@ theorem mupd_modelInterp_run (γ : ThreadId → Fuel → Fuel) (hγ : Model.OWit
 
 end Adequacy
 
-
 end Rules
 
 /-! ## Adequacy bridges (run step)
@@ -1174,7 +1182,6 @@ theorem Th.crashed_modelInterp_not_owner {crashed : ThreadId → Prop} {i : Thre
   ipureintro
   intro k fu hk
   exact h i hcr hi k (Model.Obligations.ownerOf_eq hk)
-
 
 end AdequacyRunStep
 

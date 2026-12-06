@@ -23,45 +23,6 @@ open Iris Iris.BI Iris.ProofMode Iris.Std
 open Fairness.FairnessAssumption (CounterMove GrantsOnly)
 open scoped Lantana.Measure Ordinals.Ordinal
 
-/-! ## Sets of obligations -/
-
-open LawfulSet in
-/-- A set of obligations is empty or has one of largest rank. -/
-theorem OblIds.exists_max_rank (r : OblId → Fuel) (S : OblIds) :
-    S = ∅ ∨ ∃ m, m ∈ S ∧ ∀ y, y ∈ S → r y ≤ r m := by
-  induction S using FiniteSet.set_ind with
-  | hemp => exact .inl rfl
-  | hadd x X _ ih =>
-    rw [insert_union]
-    refine .inr ?_
-    have hx : x ∈ ({x} ∪ X : OblIds) := mem_union.2 (.inl (mem_singleton.2 rfl))
-    rcases ih with rfl | ⟨m, hm, hmax⟩
-    · refine ⟨x, hx, fun y hy => ?_⟩
-      rcases mem_union.1 hy with hy | hy
-      · rw [mem_singleton.1 hy]
-      · exact (mem_empty hy).elim
-    · rcases Ordinals.Ordinal.le_total (r x) (r m) with h | h
-      · refine ⟨m, mem_union.2 (.inr hm), fun y hy => ?_⟩
-        rcases mem_union.1 hy with hy | hy
-        · rw [mem_singleton.1 hy]
-          exact h
-        · exact hmax y hy
-      · refine ⟨x, hx, fun y hy => ?_⟩
-        rcases mem_union.1 hy with hy | hy
-        · rw [mem_singleton.1 hy]
-        · exact Ordinals.Ordinal.le_trans (hmax y hy) h
-
-open LawfulSet in
-/-- A nonempty set of obligations closed under children, with a rank that grows from parent to
-child, has an obligation without children: one of largest rank. -/
-theorem OblIds.exists_leaf {S : OblIds} {kids : OblId → OblIds} (r : OblId → Fuel)
-    (hclosed : ∀ k, k ∈ S → kids k ⊆ S) (hr : ∀ k, k ∈ S → ∀ x, x ∈ kids k → r k < r x)
-    (hS : S ≠ ∅) : ∃ x, x ∈ S ∧ kids x = ∅ := by
-  rcases OblIds.exists_max_rank r S with h | ⟨m, hm, hmax⟩
-  · exact (hS h).elim
-  · refine ⟨m, hm, eq_empty_iff.2 fun x hx => ?_⟩
-    exact Ordinals.Ordinal.not_le_of_lt (hr m hm x hx) (hmax x (hclosed m hm x hx))
-
 /-! ## The base model update -/
 
 section Base
@@ -523,15 +484,6 @@ private theorem bigSepL_eqv_of {A : Type _} {Φ Ψ : A → IProp GF} {l : List A
     (h : ∀ x, Φ x ⊣⊢ Ψ x) : ([∗list] x ∈ l, Φ x) ⊣⊢ [∗list] x ∈ l, Ψ x :=
   ⟨bigSepL_mono_of_forall fun {_ x} => (h x).1, bigSepL_mono_of_forall fun {_ x} => (h x).2⟩
 
-/-- Two big separating conjunctions over sets combine into one over the union. -/
-private theorem bigSepS_union_2 {Φ : OblId → IProp GF} {X Y : OblIds} :
-    ([∗set] x ∈ X, Φ x) ∗ ([∗set] x ∈ Y, Φ x) ⊢ [∗set] x ∈ X ∪ Y, Φ x := by
-  have hXY : X ∪ Y = X ∪ (Y \ X) := LawfulSet.ext fun x => by
-    simp only [mem_union, mem_diff]; grind
-  rw [hXY]
-  exact (sep_mono_right (bigSepS_subseteq diff_subset_left)).trans
-    (bigSepS_union disjoint_diff_right).2
-
 /-! ### Fuel -/
 
 variable {Idx : Type} [ModelGS Idx GF]
@@ -760,13 +712,13 @@ theorem Obl.fuels_insert (K : OblIds) (k : OblId) (ℓ : Layer) (n : Measure) :
   unfold Obl.fuels
   refine wand_intro ?_
   rw [insert_eq_singleton_union_extTreeSet]
-  refine (sep_mono_left ?_).trans bigSepS_union_2
+  refine (sep_mono_left ?_).trans OblIds.bigSepS_union_2
   exact (exists_intro (Ψ := fun ℓ => Obl.fuel k ℓ n) ℓ).trans
     (bigSepS_singleton (Φ := fun k => iprop(∃ ℓ, Obl.fuel k ℓ n))).2
 
 theorem Obl.fuels_union (K₁ K₂ : OblIds) (n : Measure) :
     Obl.fuels (GF := GF) K₁ n ⊢ Obl.fuels K₂ n -∗ Obl.fuels (K₁ ∪ K₂) n :=
-  wand_intro bigSepS_union_2
+  wand_intro OblIds.bigSepS_union_2
 
 theorem Obl.fuels_erase (k : OblId) (K : OblIds) (n : Measure) :
     Obl.fuels (GF := GF) K n ⊢ Obl.fuels (K.erase k) n :=

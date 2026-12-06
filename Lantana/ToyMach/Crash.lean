@@ -63,14 +63,6 @@ instance (e : Expr) (σ : State) : Decidable (Crash.crashed e σ) :=
 
 /-! ## The crashed threads of a configuration -/
 
-/-- Thread `j` is crashed when its entry is. -/
-theorem crashed_iff_mem_getElem? {ρ : Cfg Expr State} :
-    Cfg.Crashed ρ j ↔ ∃ e ∈ ρ.1[j]?, Crash.crashed e ρ.2 :=
-  .rfl
-
-instance (ρ : Cfg Expr State) (j : ThreadId) : Decidable (Cfg.Crashed ρ j) :=
-  decidable_of_iff _ crashed_iff_mem_getElem?.symm
-
 /-- The power thread is crashed wherever it is in the pool. -/
 theorem crashed_of_power (hi : tp[i]? = some .power) (σ : State) : Cfg.Crashed (tp, σ) i :=
   ⟨_, hi, trivial⟩
@@ -81,34 +73,13 @@ theorem crashed_iff_of_pow_eq_false (hp : σ.pow = false) :
   refine ⟨Cfg.Crashed.lt_length, fun hj => ?_⟩
   exact ⟨_, List.getElem?_eq_getElem hj, crashed_of_pow_eq_false hp _⟩
 
-/-- A step of thread `i` to an expression of the same status, with every status kept by the
-state, keeps the statuses. -/
-theorem crashed_set_eq (hi : tp[i]? = some e₁) (h₂ : Crash.crashed e₂ σ₂ ↔ Crash.crashed e₁ σ₁)
-    (h : ∀ e : Expr, Crash.crashed e σ₂ ↔ Crash.crashed e σ₁) :
-    Cfg.Crashed (tp.set i e₂, σ₂) = Cfg.Crashed (tp, σ₁) := by
-  refine Cfg.crashed_eq_of_iff fun j => ?_
-  by_cases hij : i = j
-  · subst hij
-    rw [show Cfg.Crashed (tp.set i e₂, σ₂) i ↔ Crash.crashed e₂ σ₂ from
-      ⟨fun ⟨e, he, hc⟩ => by
-          rw [List.getElem?_set_self (List.getElem?_eq_some_iff.mp hi).1] at he
-          cases he
-          exact hc,
-        fun hc => ⟨e₂, List.getElem?_set_self (List.getElem?_eq_some_iff.mp hi).1, hc⟩⟩,
-      h₂]
-    exact ⟨fun hc => ⟨e₁, hi, hc⟩, fun ⟨e, he, hc⟩ => by rw [hi] at he; cases he; exact hc⟩
-  · exact exists_congr fun e => by
-      dsimp only
-      rw [List.getElem?_set_ne hij]
-      exact and_congr_right fun _ => h e
-
 /-- A hart's step keeps the statuses. -/
 theorem crashed_eq_of_primStep_hart (hi : tp[i]? = some (.hart gen h m))
     (hs : primStep (Expr.hart gen h m, σ₁) es (e₂, σ₂, efs)) :
     Cfg.Crashed (tp.set i e₂ ++ efs, σ₂) = Cfg.Crashed (tp, σ₁) := by
   obtain ⟨-, rfl, ⟨m', rfl⟩, hg, hp⟩ := primStep_hart_inv hs
   rw [List.append_nil]
-  exact crashed_set_eq hi (crashed_congr hg hp (.hart gen h m')) (crashed_congr hg hp)
+  exact Cfg.crashed_set_eq hi (crashed_congr hg hp (.hart gen h m')) (crashed_congr hg hp)
 
 /-- The device's step keeps the statuses. -/
 theorem crashed_eq_of_primStep_dev (hi : tp[i]? = some (.dev gen d))
@@ -116,7 +87,7 @@ theorem crashed_eq_of_primStep_dev (hi : tp[i]? = some (.dev gen d))
     Cfg.Crashed (tp.set i e₂ ++ efs, σ₂) = Cfg.Crashed (tp, σ₁) := by
   obtain ⟨rfl, ⟨d', rfl⟩, hg, hp, -⟩ := primStep_dev_inv hs
   rw [List.append_nil]
-  exact crashed_set_eq hi (crashed_congr hg hp (.dev gen d')) (crashed_congr hg hp)
+  exact Cfg.crashed_set_eq hi (crashed_congr hg hp (.dev gen d')) (crashed_congr hg hp)
 
 /-- Every step of a hart keeps the statuses. -/
 theorem keepsCrashed_hart (i : ThreadId) (gen : Nat) (h : HartId) (m : Prog) :

@@ -18,6 +18,7 @@ persistent snapshots of an entry, `histEvent n st`, and of a prefix, `histLb h`)
 the events of the step into it (`histEvents`), the state interpretation of a language, which
 receives the events so far, and the history interpretation that the program logic threads
 between steps.
+See `docs/program-logic.md`, §2.
 -/
 
 @[expose] public noncomputable section
@@ -58,9 +59,7 @@ abbrev histName (Expr State Event : Type) (GF : BundledGFunctors)
   HistGS.name (Expr := Expr) (State := State) (Event := Event) (GF := GF)
 
 /-- The state interpretation of a language: a predicate on the state, the events so far and the
-thread pool, held between steps. Facts about the state that assertions determine through it are
-the atoms of trace properties (`StateFact`, `StateEventsFact`).  The event type is an output
-parameter, determined by the expressions and the world. -/
+thread pool, held between steps. -/
 class StateInterp (Expr State : Type) (Event : outParam Type) (GF : BundledGFunctors) where
   /-- The interpretation of the state `σ` after the events `es`, with thread pool `tp`. -/
   stateInterp : State → List Event → ThreadPool Expr → IProp GF

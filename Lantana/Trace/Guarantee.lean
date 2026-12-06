@@ -505,7 +505,8 @@ instance stateFactExcept0_later (P : IProp GF) (φ : State → ThreadPool Expr �
   ⟨fun σ es tp => (sep_mono except0_intro timeless_except0.mp).trans <| except0_sep.mpr.trans <|
     (except0_mono (StateFactExcept0.state_fact_except0 σ es tp)).trans except0_idem.mp⟩
 
-/-- The same for a predicate of the events so far. -/
+/-- A timeless resource under a later, as the content of an invariant comes out: its fact about the
+events so far holds under `◇`. -/
 instance stateEventsFactExcept0_later (P : IProp GF)
     (φ : State → List Event → ThreadPool Expr → Prop) [Timeless P]
     [StateEventsFactExcept0 P φ] : StateEventsFactExcept0 iprop(▷ P) φ :=

@@ -14,7 +14,7 @@ its weak fairness `weakFair` has `◇ₜ □ₜ a.enabledNow` as premise.  Both 
 recipe: `a.strong.holds ↔ a.strongFair` (`strong_holds_iff`) and `a.weak.holds ↔ a.weakFair`
 (`weak_holds_iff`).  For a convex enabling condition (`convex`) the two coincide
 (`strongFair_iff_weakFair_of_convex`).
-See `docs/temporal.md`.
+See `docs/temporal.md`, §3.4.
 -/
 
 @[expose] public section
@@ -68,14 +68,14 @@ variable {a : Action C} {τ : Trace C}
 
 /-! ### Strong fairness -/
 
-/-- `SF` is the same at every position of the run. -/
+/-- Strong fairness is the same at every position of the run. -/
 theorem strongFair_absolute : TrProp.Absolute a.strongFair :=
   TrProp.absolute_imp TrProp.absolute_always_eventually TrProp.absolute_always_eventually
 
 /-- The strong recipe holds exactly when the action is strongly fair. -/
 theorem strong_holds_iff : a.strong.holds τ ↔ a.strongFair τ := AttemptGrant.fair_iff_attempt
 
-/-- `SF` is the existence of a counter of the strong recipe. -/
+/-- Strong fairness is the existence of a counter of the strong recipe. -/
 theorem strongFair_iff_counter : a.strongFair τ ↔ ∃ δ, a.strong.isCounter δ τ :=
   strong_holds_iff.symm.trans FairnessAssumption.holds_iff_counter
 
@@ -107,7 +107,7 @@ theorem weak_holds_iff : a.weak.holds τ ↔ a.weakFair τ := by
       TrProp.always_eventually_iff.mp (hwf (TrProp.eventually_always_iff.mpr ⟨n, hn, hen⟩)) n hn
     exact hno ⟨m, hm, trivial, Or.inr hg⟩
 
-/-- `SF` gives weak fairness. -/
+/-- Strong fairness gives weak fairness. -/
 theorem weakFair_of_strongFair : a.strongFair ⊆ a.weakFair :=
   fun τ hsf hev => hsf (TrProp.eventually_always_subset τ hev)
 
