@@ -121,7 +121,7 @@ theorem killer_spec (γ : Names) :
       ihave %h₂ := tieOf_state $$ Hs Ht₂
       imod crash_open (S := groupS) registryN_subset $$ Hr Hm with (⟨#HD, Hcl⟩ | ⟨%tags, -, Hc⟩)
       · -- the group is already dead
-        icases dead_groupS.1 $$ HD with #HD
+        icases groupS_dead.1 $$ HD with #HD
         ihave %hσ := deadRec_state σ₁ tp $$ Hs HD
         subst hσ
         imod Hcl with -
@@ -160,7 +160,7 @@ theorem killer_spec (γ : Names) :
           iexact Hs
         iapply crash_close registryN_subset guar_deadRec_goal (kill_crashes hS h₁ h₂)
           $$ Hc HD [HD]
-        · iapply dead_groupS.2 $$ HD
+        · iapply groupS_dead.2 $$ HD
         iintro - - -
         iapply mupd_fupd_left
         imod HMcl $$ [] with -

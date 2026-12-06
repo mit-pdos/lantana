@@ -364,7 +364,7 @@ other two attempting steps take a witness:
 | the device's loop head | `wpDevAt_top_wit_acc` | `arm i` | the pop arm at the counts `addGrant (.arm i) c`, or the loop head again with `Fair.cred k 1` |
 
 The counts after a step are computed once from its move (`LoadMoves.counts_eq`,
-`StoreMoves.counts_eq_of_not`, `TopMoves.counts_eq_of`, `counts_eq_of_grantsOnly_false`;
+`StoreMoves.counts_eq_addGrant_of_not`, `TopMoves.counts_eq_addGrant_of`, `counts_eq_of_grantsOnly_false`;
 `ToyMach/Fairness.lean`).
 
 The wait (`ToyMach/Wait.lean`).  With the stores of the era frozen at `[0, 1]` in an invariant
@@ -483,7 +483,7 @@ credit.
 |---|---|
 | `lapFuels_of_set`, `lapFuels_singleton` | fuel of the measure `lapMeasure n` is `lapFuels B n` |
 | `lapPackage_fill`, `lapPackage_fair_fill` | fuel of the measure `lapMeasure n * ▽` fills the package of an obligation witness at a lower layer, or of a fairness witness |
-| `lap_refill`, `lap_fair_refill` | a credit of the witness pays out `lapFuels B n` and lowers the witness's budget |
+| `lapPackage_refill`, `lapPackage_fair_refill` | a credit of the witness pays out `lapFuels B n` and lowers the witness's budget |
 
 **The reserve.**  A boundary is paid before the credit of its instruction arrives.  A proof
 therefore holds a reserve, and a witness refills it at each credit.  The wait of a secondary
@@ -562,9 +562,10 @@ promise and of the hart's node, the persistent part of the promise's until, its 
 reserve of fuel `μ`.
 
 **The power-on** (`wpPower_on_era`).  The step forks the era's three threads (§3.2), and in
-the model update after the step the lemma starts the era's registry (`eraRegistry_start`): `CrashRegistry.alloc` with the
-nodes of the three forked threads, which are at the thread ids `3 * g + 1`, `3 * g + 2` and
-`3 * g + 3` by the pool's shape; a promise under each thread (`flagStored`, `secHalts`,
+the model update after the step the lemma starts the era's registry (`eraRegistry_start`):
+`CrashRegistry.alloc` with the nodes of the three forked threads, which are at the thread ids
+`3 * g + 1`, `3 * g + 2` and `3 * g + 3` by the pool's shape; a promise under each thread
+(`flagStored`, `secHalts`,
 `devPops 0`), made around `bill_obl_new` on the thread's bill (§6);
 `CrashRegistry.register`, whose link holds because `secHalts` and `devPops 0` are registered
 and no byte is emitted yet.  The link takes a quarter of the mirror of the era's emitted

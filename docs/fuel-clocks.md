@@ -29,7 +29,8 @@ order, written `⟪hwf, a⟫` as a measure.
 
 Below, `Budget.lean:21` stands for `scripts/fuel-study/proto/Budget.lean:21`, and likewise for
 the other files of that directory. The quoted statements leave out implicit arguments and the
-`(GF := GF)` annotations.
+`(GF := GF)` annotations. A citation of a file under `Lantana/` is of commit `e82e6da`, the
+commit of this note; ToyMach's ledger and its jump rule changed after it (`docs/toymach.md`, §6).
 
 ## The five questions of the review, in short
 
@@ -632,10 +633,10 @@ left to the new obligation, for one unit of it above the account (`BudgetObl.lea
 creates a flag with `Flag.init` and then sets it. The only thing it says about the flag's fuel is
 the `1` it asks `init` for (`BudgetObl.lean:70-90`).
 
-A spec of the library that asks a measure at layer `0` is a spec at every depth. `Budget.toLayerZero`
-turns a unit into any measure at layer `0`, and `init_thread_spec` is derived from the library's
-`∃ μ` spec this way (`Budget.lean:515`, `BudgetObl.lean:53`). So code against `Budget` can call
-such specs as they are.
+A spec of the library that asks a measure at layer `0` is a spec at every depth.
+`Budget.toLayerZero` turns a unit into any measure at layer `0`, and `init_thread_spec` is
+derived from the library's `∃ μ` spec this way (`Budget.lean:515`, `BudgetObl.lean:53`). So code
+against `Budget` can call such specs as they are.
 
 A function that returns an obligation to its caller follows the library's present convention.
 The caller chooses the measure `m` the obligation comes back with

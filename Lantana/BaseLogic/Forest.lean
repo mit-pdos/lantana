@@ -928,7 +928,7 @@ theorem condProgress {i : ThreadId} (h : ChownRel S i i Ω Ω')
         cases g with
         | assigned a t => cases hc; exact Obligations.ownerOf_eq e
         | discharged => exact hc.elim
-  refine ⟨mapForall2_intro fun x => ?_, mapForall2_intro fun x => ?_⟩
+  refine ⟨MapForall2.intro fun x => ?_, MapForall2.intro fun x => ?_⟩
   · rcases hrel x with h₀ | ⟨g, g', e, e', hr, _⟩
     · exact .inl h₀
     · exact .inr ⟨g, g', e, e', hr⟩

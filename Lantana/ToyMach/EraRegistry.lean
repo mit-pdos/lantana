@@ -54,7 +54,7 @@ open Iris.ProgramLogic.PrimStep (primStep)
 def FlagStored (g : Nat) (σ : State) : Prop := σ.Live g ∧ [0, 1] <+: σ.m.stores
 
 /-- The namespace of the eras' crash registries: era `g`'s is `eraRegN.@g`. -/
-def eraRegN : Namespace := toyN.@"reg"
+def eraRegN : Namespace := toyN.@"era_reg"
 
 /-- Era `g` is live, and it has emitted more than `m` bytes or its queue is empty. -/
 def DevPopped (g m : Nat) (σ : State) (es : List Event) : Prop :=
@@ -247,7 +247,7 @@ theorem devLink_intro {g : Nat} {tags : OblMap Promise} {γs : EraNames} {bs : L
   exact ⟨k, hk⟩
 
 /-- The link holds without the secondary's promise once the secondary has halted. -/
-theorem eraSpec_link_delete_of_hartHalted {g : Nat} {tags : OblMap Promise} {k : OblId}
+theorem eraSpec_link_delete_secHalts {g : Nat} {tags : OblMap Promise} {k : OblId}
     (hk : get? tags k = some .secHalts) :
     hartHalted (3 * g + 2) g .secondary ⊢@{IProp GF}
       (eraSpec g).link tags -∗ (eraSpec g).link (delete tags k) := by

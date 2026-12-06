@@ -626,11 +626,11 @@ theorem loopRun_traceStep (m : Nat) {j : Nat} (hj : j < 2) :
   rw [List.append_nil, hset] at h
   exact h
 
-theorem loopRun_behavior : isBehavior loopRun :=
+theorem loopRun_isBehavior : isBehavior loopRun :=
   isBehavior_iff.mpr fun m _ => ⟨0, loopRun_traceStep m (by decide)⟩
 
 /-- Both threads are active and step at every position; no other thread is ever active. -/
-theorem loopRun_fair : fairScheduling loopRun := by
+theorem loopRun_fairScheduling : fairScheduling loopRun := by
   intro j hinf
   by_cases hj : j < 2
   · exact TrProp.always_eventually_iff.mpr fun n _ =>
@@ -646,7 +646,7 @@ theorem loopRun_fair : fairScheduling loopRun := by
 /-- **The no-credit rule is unsound**: assuming it, `loop_paradox` gives "eventually `False`" on
 the fair run of the loops. -/
 theorem no_lc_absurd (hnolc : ∀ [ModelGS Empty ExGF] [HeapGS ExGF], LwpNoLc ExGF) : False := by
-  obtain ⟨⟨_, _, hF, _⟩, _⟩ := loop_paradox hnolc loopRun loopRun_behavior loopRun_fair rfl rfl
+  obtain ⟨⟨_, _, hF, _⟩, _⟩ := loop_paradox hnolc loopRun loopRun_isBehavior loopRun_fairScheduling rfl rfl
   exact hF
 
 end Adequacy

@@ -32,7 +32,7 @@ theorem MapForall2.insert_some {R : Nat → A → B → Prop} {m₁ : NatMap A} 
 theorem MapForall2.delete_of_insert {R : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
     {k : Nat} {a : A} (hk : get? m₁ k = none) (h : MapForall2 R (insert m₁ k a) m₂) :
     MapForall2 R m₁ (delete m₂ k) := by
-  refine mapForall2_intro fun k' => ?_
+  refine MapForall2.intro fun k' => ?_
   by_cases hkk : k = k'
   · subst hkk
     exact .inl ⟨hk, get?_delete_eq rfl⟩
@@ -43,7 +43,7 @@ theorem MapForall2.delete_of_insert {R : Nat → A → B → Prop} {m₁ : NatMa
 theorem MapForall2.and {P Q : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
     (hP : MapForall2 P m₁ m₂) (hQ : MapForall2 Q m₁ m₂) :
     MapForall2 (fun k a b => P k a b ∧ Q k a b) m₁ m₂ := by
-  refine mapForall2_intro fun k => ?_
+  refine MapForall2.intro fun k => ?_
   rcases hP.inv k with ⟨e₁, e₂⟩ | ⟨a, b, e₁, e₂, hp⟩
   · exact .inl ⟨e₁, e₂⟩
   · exact .inr ⟨a, b, e₁, e₂, hp, hQ.lookup e₁ e₂⟩

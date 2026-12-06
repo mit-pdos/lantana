@@ -69,7 +69,7 @@ theorem lockLevelLb_of_lockLevel (γ : GName) (dq : DFrac) (ℓ : Layer) :
   exact iOwn_mono (inc dq ℓ)
 
 /-- The authority knows its level, and keeps it. -/
-theorem lockLevel_get_lb (γ : GName) (dq : DFrac) (ℓ : Layer) :
+theorem lockLevel_get_lockLevelLb (γ : GName) (dq : DFrac) (ℓ : Layer) :
     lockLevel (GF := GF) γ dq ℓ ⊢ lockLevel γ dq ℓ ∗ lockLevelLb γ ℓ := by
   unfold lockLevel lockLevelLb
   conv => lhs; rw [auth_know_op]

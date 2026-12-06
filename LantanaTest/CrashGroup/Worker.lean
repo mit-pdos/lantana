@@ -171,7 +171,7 @@ theorem finish_step (γ : Names) (kd km : OblId) (L : IProp GF) :
   imod registry_acc ((groupS (GF := GF)).regN_subset registryN_subset) $$ Hr with ⟨H, Hclose⟩
   icases H with (⟨%tags, Ho, Hl⟩ | #HD)
   rotate_left
-  · icases dead_groupS.1 $$ HD with #HD
+  · icases groupS_dead.1 $$ HD with #HD
     ihave %h := deadRec_state true tp $$ Hs HD
     cases h
   icases get?_of_own $$ Ho Hownd with ⟨%hkd, Ho, Hownd⟩
@@ -232,8 +232,8 @@ theorem finish_step (γ : Names) (kd km : OblId) (L : IProp GF) :
   · ileft
     iexists delete (delete tags km) kd
     iframe Ho
-    icases (link_groupS tags).1 $$ Hl with ⟨Hl₁, Hl₂⟩
-    iapply (link_groupS _).2
+    icases (groupS_link tags).1 $$ Hl with ⟨Hl₁, Hl₂⟩
+    iapply (groupS_link _).2
     isplitl [Hl₁]
     · iapply linkOf_delete_done hkd' $$ Hret
       iapply linkOf_delete_mid hkm $$ Hl₁
@@ -322,7 +322,7 @@ theorem worker_read (γ : Names) (kd km : OblId) (L : IProp GF) (n : Nat) :
       with ⟨H, Hclose⟩
     icases H with (⟨%tags, Ho, Hl⟩ | #HD)
     rotate_left
-    · icases dead_groupS.1 $$ HD with #HD
+    · icases groupS_dead.1 $$ HD with #HD
       ihave %h := deadRec_state true tp $$ Hs HD
       cases h
     imod promise_acc ((groupS (GF := GF)).oblN_ndot_subset_diff registryN_subset_top km)
@@ -369,15 +369,15 @@ theorem worker_spec (γ : Names) (kd : OblId) (L : IProp GF) (n : Nat) :
     · iempintro
     imod Hcr $$ %km Kp Kk Oa Wm [] [] HL with ⟨%hfresh, Ho, Hkd, Hownm, Hkm, #Um⟩
     · inext
-      iapply guar_left
+      iapply guar_groupS_left
     · inext
       iapply guar_retRec_goal (t := Tag.mid i) (i := i) rfl
     imod Hclose $$ [Ho Hl] with -
     · ileft
       iexists insert tags km (.mid i)
       iframe Ho
-      icases (link_groupS tags).1 $$ Hl with ⟨Hl₁, Hl₂⟩
-      iapply (link_groupS _).2
+      icases (groupS_link tags).1 $$ Hl with ⟨Hl₁, Hl₂⟩
+      iapply (groupS_link _).2
       isplitl [Hl₁]
       · iapply linkOf_insert _ hfresh $$ Hl₁
       · iapply linkOf_insert _ hfresh $$ Hl₂
@@ -389,7 +389,7 @@ theorem worker_spec (γ : Names) (kd : OblId) (L : IProp GF) (n : Nat) :
       iexact HD
     imodintro
     iapply crashed_loop i _ $$ [] %n %{kd} HG
-    iapply dead_groupS.1 $$ HD
+    iapply groupS_dead.1 $$ HD
 
 end Worker
 

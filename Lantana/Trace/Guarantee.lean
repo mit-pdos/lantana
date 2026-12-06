@@ -386,10 +386,10 @@ def guar (P : IProp GF) (G : TrSpec Expr State Event GF) : IProp GF :=
 
 @[inherit_doc] scoped infix:25 " ⊨ₜ " => guar
 
-instance guar.persistent (P : IProp GF) (G : TrSpec Expr State Event GF) : Persistent (P ⊨ₜ G) := by
+instance guar_persistent (P : IProp GF) (G : TrSpec Expr State Event GF) : Persistent (P ⊨ₜ G) := by
   unfold guar; infer_instance
 
-instance guar.ne (G : TrSpec Expr State Event GF) :
+instance guar_ne (G : TrSpec Expr State Event GF) :
     OFE.NonExpansive (fun P : IProp GF => P ⊨ₜ G) where
   ne k P₁ P₂ hP := by
     unfold guar

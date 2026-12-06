@@ -45,7 +45,7 @@ theorem MapForall2.inv {P : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : 
       ∃ a b, get? m₁ k = some a ∧ get? m₂ k = some b ∧ P k a b :=
   Option.Rel.inv (h k)
 
-theorem mapForall2_intro {P : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
+theorem MapForall2.intro {P : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
     (h : ∀ k, (get? m₁ k = none ∧ get? m₂ k = none) ∨
       ∃ a b, get? m₁ k = some a ∧ get? m₂ k = some b ∧ P k a b) : MapForall2 P m₁ m₂ := by
   intro k
@@ -91,41 +91,41 @@ theorem MapForall2.none_right {P : Nat → A → B → Prop} {m₁ : NatMap A} {
 
 theorem MapForall2.imp {P Q : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
     (h : MapForall2 P m₁ m₂) (hPQ : ∀ k a b, P k a b → Q k a b) : MapForall2 Q m₁ m₂ :=
-  mapForall2_intro fun k => (h.inv k).imp id fun ⟨a, b, e₁, e₂, hab⟩ =>
+  MapForall2.intro fun k => (h.inv k).imp id fun ⟨a, b, e₁, e₂, hab⟩ =>
     ⟨a, b, e₁, e₂, hPQ k a b hab⟩
 
-theorem mapForall2_refl {P : Nat → V → V → Prop} (hP : ∀ k a, P k a a) (m : NatMap V) :
+theorem MapForall2.refl {P : Nat → V → V → Prop} (hP : ∀ k a, P k a a) (m : NatMap V) :
     MapForall2 P m m := by
-  refine mapForall2_intro fun k => ?_
+  refine MapForall2.intro fun k => ?_
   cases e : get? m k with
   | none => exact .inl ⟨rfl, rfl⟩
   | some a => exact .inr ⟨a, a, rfl, rfl, hP k a⟩
 
 theorem MapForall2.symm {P : Nat → V → V → Prop} (hP : ∀ k a b, P k a b → P k b a)
     {m₁ m₂ : NatMap V} (h : MapForall2 P m₁ m₂) : MapForall2 P m₂ m₁ :=
-  mapForall2_intro fun k => (h.inv k).imp (fun ⟨e₁, e₂⟩ => ⟨e₂, e₁⟩)
+  MapForall2.intro fun k => (h.inv k).imp (fun ⟨e₁, e₂⟩ => ⟨e₂, e₁⟩)
     fun ⟨a, b, e₁, e₂, hab⟩ => ⟨b, a, e₂, e₁, hP k a b hab⟩
 
 theorem MapForall2.trans {P : Nat → V → V → Prop} (hP : ∀ k a b c, P k a b → P k b c → P k a c)
     {m₁ m₂ m₃ : NatMap V} (h₁₂ : MapForall2 P m₁ m₂) (h₂₃ : MapForall2 P m₂ m₃) :
     MapForall2 P m₁ m₃ := by
-  refine mapForall2_intro fun k => ?_
+  refine MapForall2.intro fun k => ?_
   rcases h₁₂.inv k with ⟨e₁, e₂⟩ | ⟨a, b, e₁, e₂, hab⟩
   · exact .inl ⟨e₁, h₂₃.none_left e₂⟩
   · obtain ⟨c, e₃, hbc⟩ := h₂₃.lookup_left e₂
     exact .inr ⟨a, c, e₁, e₃, hP k a b c hab hbc⟩
 
-theorem mapForall2_empty {P : Nat → A → B → Prop} :
+theorem MapForall2.empty {P : Nat → A → B → Prop} :
     MapForall2 P (∅ : NatMap A) (∅ : NatMap B) :=
-  mapForall2_intro fun _ => .inl ⟨get?_empty _, get?_empty _⟩
+  MapForall2.intro fun _ => .inl ⟨get?_empty _, get?_empty _⟩
 
 /-- A relation that holds for every value of `m₁` can be realised by a map (classical). -/
-theorem mapForall2_choice {A B : Type u} {P : Nat → A → B → Prop} (m₁ : NatMap A)
+theorem MapForall2.choice {A B : Type u} {P : Nat → A → B → Prop} (m₁ : NatMap A)
     (hP : ∀ k a, get? m₁ k = some a → ∃ b, P k a b) : ∃ m₂ : NatMap B, MapForall2 P m₁ m₂ := by
   classical
   let f : Nat → A → Option B := fun k a =>
     if h : ∃ b, P k a b then some (Classical.choose h) else none
-  refine ⟨bindAlter f m₁, mapForall2_intro fun k => ?_⟩
+  refine ⟨bindAlter f m₁, MapForall2.intro fun k => ?_⟩
   rw [get?_bindAlter]
   cases e : get? m₁ k with
   | none => exact .inl ⟨rfl, rfl⟩
@@ -161,7 +161,7 @@ theorem condRel_split_cond {C C₁ C₂ : Nat → V → Prop} {R : V → V → P
     {m₁ m₂ m₃ : NatMap V} (hC : ∀ k v, C k v ↔ C₁ k v ∨ C₂ k v)
     (hdisj : ∀ k v, ¬C₁ k v ∨ ¬C₂ k v) (hpres : RelPreservesCond C₁ R)
     (h₁₂ : CondRel C₁ R m₁ m₂) (h₂₃ : CondRel C₂ R m₂ m₃) : CondRel C R m₁ m₃ := by
-  refine mapForall2_intro fun k => ?_
+  refine MapForall2.intro fun k => ?_
   rcases MapForall2.inv h₁₂ k with ⟨e₁, e₂⟩ | ⟨a, b, e₁, e₂, hab⟩
   · exact .inl ⟨e₁, MapForall2.none_left h₂₃ e₂⟩
   obtain ⟨c, e₃, hbc⟩ := MapForall2.lookup_left h₂₃ e₂
@@ -172,10 +172,10 @@ theorem condRel_split_cond {C C₁ C₂ : Nat → V → Prop} {R : V → V → P
   · exact .inl ⟨(hC k a).2 (.inr hC₂), hR₂⟩
   · exact .inr ⟨fun h => ((hC k a).1 h).elim hC₁ hC₂, rfl⟩
 
-theorem condRel_iff_lookup {C₁ C₂ : Nat → V → Prop} {R : V → V → Prop} {m₁ m₂ : NatMap V}
+theorem condRel_congr_lookup {C₁ C₂ : Nat → V → Prop} {R : V → V → Prop} {m₁ m₂ : NatMap V}
     (h : CondRel C₁ R m₁ m₂) (hC : ∀ k v, get? m₁ k = some v → (C₁ k v ↔ C₂ k v)) :
     CondRel C₂ R m₁ m₂ := by
-  refine mapForall2_intro fun k => ?_
+  refine MapForall2.intro fun k => ?_
   rcases MapForall2.inv h k with ⟨e₁, e₂⟩ | ⟨a, b, e₁, e₂, hab⟩
   · exact .inl ⟨e₁, e₂⟩
   refine .inr ⟨a, b, e₁, e₂, ?_⟩
@@ -184,9 +184,9 @@ theorem condRel_iff_lookup {C₁ C₂ : Nat → V → Prop} {R : V → V → Pro
   · exact .inl ⟨hCk.1 h₁, h₂⟩
   · exact .inr ⟨fun h => h₁ (hCk.2 h), h₂⟩
 
-theorem condRel_iff {C₁ C₂ : Nat → V → Prop} {R : V → V → Prop} {m₁ m₂ : NatMap V}
+theorem condRel_congr {C₁ C₂ : Nat → V → Prop} {R : V → V → Prop} {m₁ m₂ : NatMap V}
     (h : CondRel C₁ R m₁ m₂) (hC : ∀ k v, C₁ k v ↔ C₂ k v) : CondRel C₂ R m₁ m₂ :=
-  condRel_iff_lookup h fun k v _ => hC k v
+  condRel_congr_lookup h fun k v _ => hC k v
 
 end MapRel
 

@@ -51,7 +51,7 @@ theorem eventObl_assigned_discharged_le {v i' n n' : Nat} {Ω Ω' : Obligations}
 
 section Certification
 
-theorem untilCert_assigned (k : OblId) (P R : IProp GF) (G₁ G₂ : TrSpec Expr State Event GF)
+theorem until_cert_assigned (k : OblId) (P R : IProp GF) (G₁ G₂ : TrSpec Expr State Event GF)
     (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
     (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness))
@@ -71,7 +71,7 @@ theorem untilCert_assigned (k : OblId) (P R : IProp GF) (G₁ G₂ : TrSpec Expr
     rw [hk] at hd
     cases hd
 
-theorem untilCert_discharged (k : OblId) (P : IProp GF) (G₂ : TrSpec Expr State Event GF)
+theorem until_cert_discharged (k : OblId) (P : IProp GF) (G₂ : TrSpec Expr State Event GF)
     (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
     (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness))
@@ -148,10 +148,10 @@ theorem cert_of_entry (n : Nat) (e : RegEntry) (h : List (HistEntry Expr State E
           rw [hk] at hd
           cases hd
       · ileft
-        iapply untilCert_assigned k P _ G₁ G₂ h n σ tp g v Ω W FW fu o hk $$ HG
+        iapply until_cert_assigned k P _ G₁ G₂ h n σ tp g v Ω W FW fu o hk $$ HG
         iframe Var HI MI
       · iright
-        iapply untilCert_discharged k P G₂ h n σ tp g v Ω W FW hk
+        iapply until_cert_discharged k P G₂ h n σ tp g v Ω W FW hk
         iframe Var HI MI
     imod Hclose $$ Var with -
     imodintro

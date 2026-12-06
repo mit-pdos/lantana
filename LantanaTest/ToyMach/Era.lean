@@ -59,7 +59,7 @@ example (γs : EraNames) (c : Idx → Nat) (B : OblIds) (tags : OblMap Promise) 
   iintro #Hh
   iapply K $$ [] Hh [Hh]
   · iapply guar_hartHalted_secHalts
-  · iapply eraSpec_link_delete_of_hartHalted hk $$ Hh
+  · iapply eraSpec_link_delete_secHalts hk $$ Hh
 
 /-- The primary's half of the stores after its store gives a snapshot, which with the era's
 names guarantees the goal of the flag's promise. -/

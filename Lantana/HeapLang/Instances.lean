@@ -61,7 +61,7 @@ instance instCrash : Crash Exp State Empty Val where
 theorem not_crashed (e : Exp) (σ : State) : ¬ Crash.crashed e σ := id
 
 @[simp]
-theorem fillItem_expToVal_none (Ki : ECtxItem) (e : Exp) : toVal (fillItem Ki e) = none := by
+theorem toVal_fillItem (Ki : ECtxItem) (e : Exp) : toVal (fillItem Ki e) = none := by
   cases Ki <;> rfl
 
 theorem fill_isSome_empty {K : List ECtxItem} {e : Exp}
@@ -99,7 +99,7 @@ theorem subredexesAreValues_of_baseStep {e : Exp} {σ : State} {e' : Exp} {σ' :
   · simp [hv] at h
   · exact h
 
-theorem primStep_val_baseStep {e : Exp} {σ : State} {es : List Empty} {v : Val} {σ' : State}
+theorem baseStep_of_primStep_ofVal {e : Exp} {σ : State} {es : List Empty} {v : Val} {σ' : State}
     {efs : List Exp} (h : primStep (e, σ) es (Exp.ofVal v, σ', efs)) :
     BaseStep e σ (Exp.ofVal v) σ' efs := by
   generalize hg : (Exp.ofVal v : Exp) = g at h
@@ -119,7 +119,7 @@ theorem isSome_toVal_of_primStep_ofVal {e₁ : Exp} {σ₁ : State} {es : List E
     {σ₂ : State} {efs : List Exp} {σ₁' : State} {es' : List Empty} {e₂' : Exp} {σ₂' : State}
     {efs' : List Exp} (h : primStep (e₁, σ₁) es (Exp.ofVal v₂, σ₂, efs))
     (h' : primStep (e₁, σ₁') es' (e₂', σ₂', efs')) : (toVal e₂').isSome :=
-  have hb := primStep_val_baseStep h
+  have hb := baseStep_of_primStep_ofVal h
   isSome_toVal_of_baseStep hb
     (EctxLanguage.baseStep_of_primStep h' (subredexesAreValues_of_baseStep hb)) (by simp)
 

@@ -15,7 +15,7 @@ With transfinite step indices a later commutes with neither `∗` nor `∃` (`la
 `later_exists` need `SIdxFinite`). Two cases hold anyway: a persistent conjunct comes out from
 under a later (`later_sep_persistent_right`), and so does an existential whose timeless part
 yields a persistent snapshot along which the persistent part is monotone
-(`later_exists_timeless_pers`). The instance for the authority of a monotone list, whose
+(`later_exists_timeless_persistent`). The instance for the authority of a monotone list, whose
 snapshot is its lower bound (`later_exists_auth_own`), opens an invariant whose content is a
 timeless part and persistent parts indexed by a growing list without a later credit.
 -/
@@ -36,7 +36,7 @@ theorem later_sep_persistent_right {P Q : PROP} [Persistent Q] : ▷ (P ∗ Q) �
 /-- An existential of a timeless part `T a` and a persistent part `B a` comes out from under a
 later, the persistent part staying under it, when a persistent snapshot `s a` of the timeless
 part makes `B` monotone: `B a'` at the actual witness `a'` gives `B a` at any snapshot. -/
-theorem later_exists_timeless_pers {A : Type _} (T B s : A → PROP)
+theorem later_exists_timeless_persistent {A : Type _} (T B s : A → PROP)
     [∀ a, Timeless (T a)] [∀ a, Persistent (B a)] [∀ a, Persistent (s a)]
     (hs : ∀ a, T a ⊢ s a) (hmono : ∀ a a', s a ∗ T a' ∗ B a' ⊢ B a) :
     ▷ (∃ a, T a ∗ B a) ⊢ ◇ ∃ a, T a ∗ ▷ B a := by
@@ -65,7 +65,7 @@ theorem later_exists_auth_own (γ : GName) (dq : DFrac) (T : List α → IProp G
     (B : α → IProp GF) [∀ l, Timeless (T l)] [∀ x, Persistent (B x)] :
     ▷ (∃ l, MonoList.auth_own γ dq l ∗ T l ∗ [∗list] x ∈ l, B x) ⊢
       ◇ ∃ l, MonoList.auth_own γ dq l ∗ T l ∗ ▷ [∗list] x ∈ l, B x := by
-  have h := later_exists_timeless_pers (A := List α)
+  have h := later_exists_timeless_persistent (A := List α)
     (fun l => iprop(MonoList.auth_own γ dq l ∗ T l)) (fun l => iprop([∗list] x ∈ l, B x))
     (fun l => MonoList.lb_own γ l)
     (fun l => sep_elim_left.trans (wand_entails (MonoList.lb_own_get γ dq l)))

@@ -17,8 +17,6 @@ theory: the next hit and the budget of refusals before the next grant
 
 @[expose] public section
 
-namespace Lantana
-
 /-- A minimal witness of a satisfiable predicate on `Nat` (classical). -/
 theorem Nat.exists_min {p : Nat → Prop} : ∀ n, p n → ∃ m, p m ∧ ∀ k, k < m → ¬ p k
   | n, hn => by
@@ -41,5 +39,3 @@ theorem Nat.minWitness_spec {p : Nat → Prop} (h : ∃ n, p n) : p (Nat.minWitn
 theorem Nat.minWitness_min {p : Nat → Prop} (h : ∃ n, p n) {k : Nat}
     (hk : k < Nat.minWitness h) : ¬ p k :=
   (Classical.choose_spec (Nat.exists_min h.choose h.choose_spec)).2 k hk
-
-end Lantana

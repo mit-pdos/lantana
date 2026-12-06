@@ -334,7 +334,7 @@ theorem collectFuels_decr {α₀ α : Fuel} (F : OblMap (Layer × Measure)) (h :
       iexact He'
     · iframe Hf₀
       iexact He'
-  exact bigSepM_mapForall2_bupd (mapForall2_refl (fun _ _ => rfl) F) hpt
+  exact bigSepM_mapForall2_bupd (MapForall2.refl (fun _ _ => rfl) F) hpt
 
 theorem witFuels_init [OWitGS GF] (k : OblId) (ℓ : Layer) :
     witLayer (GF := GF) k ℓ ⊢ ∃ α : Fuel, witFuels k ℓ α ∅ := by

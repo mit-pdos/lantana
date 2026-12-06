@@ -10,7 +10,7 @@ namespace Proto
 
 open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language Ordinals
 open Lantana.HeapLang.Examples.Flag (flagTk isFlag flagInv v0 v1 alwaysN pointsToN pointsToN_subset)
-open Lantana.HeapLang.Examples.FlagClient (writer reader xLoc xVal vUnit writerReturnN)
+open Lantana.HeapLang.Examples.FlagClient (writer reader xLoc xVal vUnit returnN)
 open Lantana.HeapLang.Examples
 open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
@@ -324,7 +324,7 @@ theorem writer_spec (w : Layer) (i : ThreadId) (k kl : OblId) (ℓ : Layer) :
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&writer) #()) ∗ thActive i ∗ thKids i {k, kl} ∗
           thCarriers i {k, kl} ∗ Budget {k, kl} w writerDepth ∗ ⌜k ≠ kl⌝ ∗
           oblKids k ∅ ∗ oblKids kl ∅ ∗ flagTk xLoc k ∗
-            finallyI writerReturnN kl 1 (exits vUnit @ i) ∗
+            finallyI returnN kl 1 (exits vUnit @ i) ∗
           isFlag xLoc k ℓ }}}
         hl(v(&writer) #()) @ i
       l{{{ RET vUnit; threadExpr i [] hl(#()) ∗
@@ -359,7 +359,7 @@ theorem writer_spec (w : Layer) (i : ThreadId) (k kl : OblId) (ℓ : Layer) :
   rw [show (hl(#()) : Exp) = .val vUnit from rfl]
   iapply lwp_value_mupd'.mpr
   ihave Hc := tlc_one_nat.mpr $$ Hc
-  imod threadExpr_terminate_finally i ⊤ vUnit kl writerReturnN (fun _ _ => CoPset.mem_full)
+  imod threadExpr_terminate_finally i ⊤ vUnit kl returnN (fun _ _ => CoPset.mem_full)
     $$ HT Hc HA HK Hkl HFl with ⟨HT, #Hd⟩
   imodintro
   iapply HΦ
@@ -375,7 +375,7 @@ theorem reader_spec (w : Layer) (i : ThreadId) (k kl : OblId) (ℓ : Layer)
     (h : ℓ < Wait.layer w) :
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&reader) #()) ∗ thActive i ∗ thKids i {kl} ∗
           thCarriers i {kl} ∗ Budget {kl} w readerDepth ∗ oblKids kl ∅ ∗
-            finallyI writerReturnN kl 1 (exits v1 @ i) ∗
+            finallyI returnN kl 1 (exits v1 @ i) ∗
           isFlag xLoc k ℓ }}}
         hl(v(&reader) #()) @ i
       l{{{ RET v1; threadExpr i [] hl(#1) ∗ lwp.liftTerm i (fun _ _ => iprop(True)) v1 }}} := by
@@ -400,7 +400,7 @@ theorem reader_spec (w : Layer) (i : ThreadId) (k kl : OblId) (ℓ : Layer)
   rw [show (hl(#1) : Exp) = .val hl_val(#1) from rfl]
   iapply lwp_value_mupd'.mpr
   ihave Hc := tlc_one_nat.mpr $$ Hc
-  imod threadExpr_terminate_finally i ⊤ hl_val(#1) kl writerReturnN (fun _ _ => CoPset.mem_full)
+  imod threadExpr_terminate_finally i ⊤ hl_val(#1) kl returnN (fun _ _ => CoPset.mem_full)
     $$ HT Hc HA HK Hkl HFl with ⟨HT, #Hd⟩
   imodintro
   iapply HΦ
@@ -419,7 +419,7 @@ Each obligation has one unit at its level: the flag and the writer's return at l
 reader's return at level `1`. -/
 def clientRes : IProp GF :=
   iprop(∃ k kl₁ kl₂ : OblId, ⌜k ≠ kl₁⌝ ∗ isFlag xLoc k (Wait.level 0) ∗ flagTk xLoc k ∗
-    finallyI writerReturnN kl₁ 1 (exits vUnit @ 0) ∗ finallyI writerReturnN kl₂ 1 (exits v1 @ 1) ∗
+    finallyI returnN kl₁ 1 (exits vUnit @ 0) ∗ finallyI returnN kl₂ 1 (exits v1 @ 1) ∗
     (thKids 0 {k, kl₁} ∗ thCarriers 0 {k, kl₁} ∗ oblKids k ∅ ∗ oblKids kl₁ ∅ ∗
       thKids 1 {kl₂} ∗ thCarriers 1 {kl₂} ∗ oblKids kl₂ ∅ ∗
       fuelsAt {k, kl₁} (Wait.level 0) 1 ∗ Obl.fuel kl₂ (Wait.level 1) 1))
@@ -442,14 +442,14 @@ theorem pre :
   imod untilI_alloc (E := ⊤) (.thread 0) _ _ (Wait.level 0) 1 $$ [] HG0 HB0 with
     ⟨%kl₁, %hkl₁, HG0, HB0, Hkl₁, Fkl₁, -, A₁⟩
   · iapply Par.le_thread
-  imod A₁ $$ %⊤ %writerReturnN %iprop(True) %(exits vUnit @ 0) [] with U₁
+  imod A₁ $$ %⊤ %returnN %iprop(True) %(exits vUnit @ 0) [] with U₁
   · inext
     ipureintro
     trivial
   imod untilI_alloc (E := ⊤) (.thread 1) ∅ ∅ (Wait.level 1) 1 $$ [] HG1 HB1 with
     ⟨%kl₂, -, HG1, HB1, Hkl₂, Fkl₂, -, A₂⟩
   · iapply Par.le_thread
-  imod A₂ $$ %⊤ %writerReturnN %iprop(True) %(exits v1 @ 1) [] with U₂
+  imod A₂ $$ %⊤ %returnN %iprop(True) %(exits v1 @ 1) [] with U₂
   · inext
     ipureintro
     trivial

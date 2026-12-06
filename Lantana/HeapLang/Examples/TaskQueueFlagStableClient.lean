@@ -36,7 +36,7 @@ open Lantana.HeapLang.Examples.Queue (QueueG QueueName)
 open Lantana.HeapLang.Examples.TaskQueue (isTaskQueue taskQueueTrSpec)
 open Lantana.HeapLang.Examples.Handoff (isTask taskAt)
 open Lantana.HeapLang.Examples.TaskQueueClient (decrReentrant main vArg returnN flagN ℓq ℓf ℓq_cond
-  one_le_ℓf one_le_ℓf_succ mainPost rQueue guar_exists_taskQueue tp0 σ0)
+  one_le_ℓf one_le_ℓf_succ mainPost rQueue guar_exists_isTaskQueue tp0 σ0)
 open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## The specifications -/
@@ -457,7 +457,7 @@ variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF] [QueueG GF]
 omit [TicketLockG GF] [QueueG GF] in
 /-- A stable flag exists: its location is trace-visible, its obligation and layer are not
 (inferred). -/
-theorem guar_exists_flag :
+theorem guar_exists_isFlag :
     ⊢@{IProp GF} iprop(∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) ⊨ₜ
       (∃ₛ x : Loc, flagTrSpec x) := by
   exact IntoGuar.into_guar

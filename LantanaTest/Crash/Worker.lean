@@ -22,7 +22,7 @@ open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
 
 /-! ## The worker's entry of the pool -/
 
-theorem fin_of_work {tp : ThreadPool Exp} {n : Nat} (hi : tp[0]? = some (.work n)) :
+theorem fin_eq_false_of_work {tp : ThreadPool Exp} {n : Nat} (hi : tp[0]? = some (.work n)) :
     fin tp = false := by
   unfold fin
   rw [hi]
@@ -88,7 +88,7 @@ theorem worker_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
   have hkeep : ∀ e₂ σ₂, Step (.work m) σ₁ e₂ σ₂ →
       Cfg.Crashed (tp.set 0 e₂, σ₂) = Cfg.Crashed (tp, σ₁) :=
     fun _ _ h => crashed_set_eq_worker hi h
-  rw [fin_of_work hi]
+  rw [fin_eq_false_of_work hi]
   cases σ₁
   · -- crashed
     iapply fupd_mask_intro Std.LawfulSet.empty_subset
@@ -107,7 +107,7 @@ theorem worker_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
     | idle =>
       imodintro
       isplitl [Hs]
-      · rw [List.set_eq_of_getElem? hi, fin_of_work hi]
+      · rw [List.set_eq_of_getElem? hi, fin_eq_false_of_work hi]
         iframe Hs
         ipureintro
         exact hS

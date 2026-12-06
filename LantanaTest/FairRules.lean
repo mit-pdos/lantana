@@ -29,7 +29,7 @@ example (f : Idx) :
     Fair.counts (fun (_ : Idx) => some 0) ⊢@{IProp GF}
       Fair.count f 0 ∗ (Fair.count f 0 -∗ Fair.counts fun (_ : Idx) => some 0) := by
   iintro Hc
-  icases (Fair.counts_take (c := fun _ => some 0) (f := f) rfl).1 $$ Hc with ⟨Hf, Hc⟩
+  icases (Fair.counts_delete (c := fun _ => some 0) (f := f) rfl).1 $$ Hc with ⟨Hf, Hc⟩
   iframe Hf
   iintro Hf
   have hback : ∀ g, (insert (delete (fun _ => some 0 : FunMap Idx Nat) f) f 0 : FunMap Idx Nat) g =
@@ -241,10 +241,10 @@ info: 'Lantana.Fair.wit_alloc' depends on axioms: [propext, Classical.choice, Qu
 #print axioms Fair.wit_alloc
 
 /--
-info: 'Lantana.Fair.counts_take' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.Fair.counts_delete' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms Fair.counts_take
+#print axioms Fair.counts_delete
 
 /--
 info: 'Lantana.step_progress' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -58,7 +58,7 @@ def Below (d : Depth) : Cost → Prop
   | .wait pass => pass.Below d
   | .seq a b => a.Below d ∧ b.Below d
 
-theorem below_gas {d' d : Depth} (h : d' < d) : (gas d').Below d := h
+theorem gas_below {d' d : Depth} (h : d' < d) : (gas d').Below d := h
 
 section Unit
 variable (ℓ : Layer)

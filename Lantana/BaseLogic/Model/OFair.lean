@@ -241,7 +241,7 @@ theorem counts_singleton [DecidableEq Idx] (f : Idx) (e : Nat) :
   · simp [FunMap.insert_apply, discreteFunSingleton, discreteFunInsert, hg, FunMap.empty_apply]
 
 /-- The count of `f` out of a bundle that has it. -/
-theorem counts_take [DecidableEq Idx] {c : FunMap Idx Nat} {f : Idx} {e : Nat}
+theorem counts_delete [DecidableEq Idx] {c : FunMap Idx Nat} {f : Idx} {e : Nat}
     (h : c f = some e) : counts c ⊣⊢@{IProp GF} count f e ∗ counts (delete c f) := by
   refine (BiEntails.of_eq (congrArg counts (funext fun g => ?_))).trans
     ((counts_union (c₁ := insert ∅ f e) (c₂ := delete c f) fun g => ?_).trans
@@ -257,7 +257,7 @@ theorem counts_take [DecidableEq Idx] {c : FunMap Idx Nat} {f : Idx} {e : Nat}
 /-- The count of `f` into a bundle that does not have it. -/
 theorem counts_insert [DecidableEq Idx] {c : FunMap Idx Nat} {f : Idx} {e : Nat}
     (h : c f = none) : counts (insert c f e) ⊣⊢@{IProp GF} count f e ∗ counts c := by
-  refine (counts_take (by simp [FunMap.insert_apply])).trans (sep_congr_right ?_)
+  refine (counts_delete (by simp [FunMap.insert_apply])).trans (sep_congr_right ?_)
   refine BiEntails.of_eq (congrArg counts (funext fun g => ?_))
   by_cases hg : f = g
   · subst hg

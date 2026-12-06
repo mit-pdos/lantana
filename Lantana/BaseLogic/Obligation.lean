@@ -183,7 +183,7 @@ def le (Ω₁ Ω₂ : Obligations) : Prop :=
 instance : LE Obligations := ⟨le⟩
 
 theorem keep_refl (Ω : Obligations) : Keep Ω Ω :=
-  mapForall2_refl (fun _ => Obligation.keep_refl) Ω
+  MapForall2.refl (fun _ => Obligation.keep_refl) Ω
 
 theorem keep_trans {Ω₁ Ω₂ Ω₃ : Obligations} (h₁₂ : Keep Ω₁ Ω₂) (h₂₃ : Keep Ω₂ Ω₃) : Keep Ω₁ Ω₃ :=
   MapForall2.trans (P := fun _ => Obligation.Keep) (fun _ _ _ _ => Obligation.keep_trans) h₁₂ h₂₃

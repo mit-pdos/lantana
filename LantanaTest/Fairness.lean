@@ -31,10 +31,10 @@ info: 'Lantana.Fairness.Action.strongFair_iff_counter' depends on axioms: [prope
 #print axioms Lantana.Fairness.Action.strongFair_iff_counter
 
 /--
-info: 'Lantana.Fairness.Action.holds_weak' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.Fairness.Action.weak_holds_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
-#print axioms Lantana.Fairness.Action.holds_weak
+#print axioms Lantana.Fairness.Action.weak_holds_iff
 
 /-- info: 'Lantana.Fairness.Action.strongFair_iff_weakFair_of_convex' depends on axioms: [propext] -/
 #guard_msgs in
@@ -82,7 +82,7 @@ example {C : Type} [ThreadSystem C] (τ : Trace C) :
 action. -/
 example {C : Type} [ThreadSystem C] (τ : Trace C) (i : ThreadId) :
     (Fairness.Sched.assumption i).holds τ ↔ Fairness.Sched.strongFair i τ :=
-  Fairness.Sched.holds_assumption
+  Fairness.Sched.assumption_holds_iff
 
 /-- The thread's own view of an action is an assumption, read by dot notation. -/
 example {C : Type} [ThreadSystem C] (a : Fairness.Action C) (i : ThreadId) (τ : Trace C)

@@ -269,7 +269,7 @@ theorem secondary_spec (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k
   iintro #Hh
   iapply wpHartAt_halt_discharge (R := hartHalted (3 * g + 2) g .secondary)
     (guar_hartHalted_secHalts g)
-    (fun _ ht => eraSpec_link_delete_of_hartHalted ht)
+    (fun _ ht => eraSpec_link_delete_secHalts ht)
     $$ Hr Hh Hk Hown Hkk HP
 
 end Lantana.ToyMach.Budgeted

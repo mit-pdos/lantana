@@ -13,7 +13,7 @@ Under the ghost-state assumptions of the adequacy theorem (`TemporalGpreS`), wha
 the logic holds on the trace (`TrSpec.valid_ext`). Hence in-logic entailment `⊑ₛ` is sound for
 the trace readings of complete specifications (`TrSpec.le_sound`) and not complete for them
 (`TrSpec.always_elim_not_le`), and a guarded fixpoint body has no fold
-(`TrSpec.mu_unfold_right_guarded`).
+(`TrSpec.not_mu_unfold_right_guarded`).
 
 **The instances.** The instance records (`ModelGS Idx GF`, `TemporalGS Expr State Event GF`) live in
 `Type 4` (their `ElemG` fields hold maps on `IProp GF`), while the existential property
@@ -111,7 +111,7 @@ theorem guarded_prefix_ext {Idx : Type} [TemporalGpreS Idx Expr State Event GF]
 
 /-- The guarded body has no fold: on traces its least fixpoint is `⊤ U ⊥`, which is empty,
 whereas a fold would make it a pre-fixpoint, true on every trace. -/
-theorem mu_unfold_right_guarded {Idx : Type} [TemporalGpreS Idx Expr State Event GF]
+theorem not_mu_unfold_right_guarded {Idx : Type} [TemporalGpreS Idx Expr State Event GF]
     (τ : Trace (EventCfg Expr State Event)) :
     ¬ (untilBody TrSpec.true ⌜False⌝ₛ (mu (untilBody TrSpec.true ⌜False⌝ₛ)) ⊑ₛ
       mu (untilBody (TrSpec.true : TrSpec Expr State Event GF) ⌜False⌝ₛ)) := by

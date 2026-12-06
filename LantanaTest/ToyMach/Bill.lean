@@ -167,7 +167,7 @@ example {k : OblId} {α : Fuel} {B : OblIds} {n : Nat} :
       Wit.cred k 1 ==∗ lapFuels B n := by
   iintro Hfu Hp Hcr
   imod lapPackage_fill k 0 α B 1 n Ordinals.Ordinal.zero_lt_one $$ Hfu Hp with Hfu
-  imod lap_refill k 0 α B 1 n $$ Hfu Hcr with ⟨%α₀, %_, -, Hlap⟩
+  imod lapPackage_refill k 0 α B 1 n $$ Hfu Hcr with ⟨%α₀, %_, -, Hlap⟩
   imodintro
   iexact Hlap
 
@@ -334,16 +334,16 @@ info: 'Lantana.ToyMach.spin_wait_obl' depends on axioms: [propext, Classical.cho
 #print axioms spin_wait_obl
 
 /--
-info: 'Lantana.ToyMach.lap_refill' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.ToyMach.lapPackage_refill' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms lap_refill
+#print axioms lapPackage_refill
 
 /--
-info: 'Lantana.ToyMach.lap_fair_refill' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.ToyMach.lapPackage_fair_refill' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms lap_fair_refill
+#print axioms lapPackage_fair_refill
 
 /--
 info: 'Lantana.ToyMach.spin_exit' depends on axioms: [propext, Classical.choice, Quot.sound]

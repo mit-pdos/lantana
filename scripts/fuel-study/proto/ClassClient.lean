@@ -8,7 +8,7 @@ namespace Proto.ClassClient
 
 open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language
 open Lantana.HeapLang.Examples.Flag (flagTk isFlag v1)
-open Lantana.HeapLang.Examples.FlagClient (writer xLoc xVal vUnit writerReturnN)
+open Lantana.HeapLang.Examples.FlagClient (writer xLoc xVal vUnit returnN)
 open Lantana.HeapLang.Examples
 open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
@@ -43,7 +43,7 @@ theorem writer_spec_class (i : ThreadId) (k kl : OblId) :
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&writer) #()) ∗ thActive i ∗ thKids i {k, kl} ∗
           thCarriers i {k, kl} ∗ ([∗set] g ∈ ({k, kl} : OblIds), Obl.fuel g 2 1) ∗ ⌜k ≠ kl⌝ ∗
           oblKids k ∅ ∗ oblKids kl ∅ ∗ flagTk xLoc k ∗
-            finallyI writerReturnN kl 1 (exits vUnit @ i) ∗
+            finallyI returnN kl 1 (exits vUnit @ i) ∗
           isFlag xLoc k 0 }}}
         hl(v(&writer) #()) @ i
       l{{{ RET vUnit; threadExpr i [] hl(#()) ∗
@@ -79,7 +79,7 @@ theorem writer_spec_class (i : ThreadId) (k kl : OblId) :
   rw [show (hl(#()) : Exp) = .val vUnit from rfl]
   iapply lwp_value_mupd'.mpr
   ihave Hc := tlc_one_nat.mpr $$ Hc
-  imod threadExpr_terminate_finally i ⊤ vUnit kl writerReturnN (fun _ _ => CoPset.mem_full)
+  imod threadExpr_terminate_finally i ⊤ vUnit kl returnN (fun _ _ => CoPset.mem_full)
     $$ HT Hc HA HK Hkl HFl with ⟨HT, #Hd⟩
   imodintro
   iapply HΦ

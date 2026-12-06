@@ -13,7 +13,7 @@ A fairness witness waits with a natural bound above the counter of its assumptio
 granted.  `FairWitnesses.Move` is a step, where every witness follows the move of its
 assumption, `FairWitnesses.Extends` a user round that adds waiting witnesses, and `FairInvLb` the
 lower bound kept by adequacy (`FairInvLb.exists_move`, `FairInvLb.exists_extends`,
-`FairInvLb.mono`).  See `docs/fairness.md`. -/
+`FairInvLb.anti`).  See `docs/fairness.md`. -/
 
 @[expose] public section
 
@@ -90,7 +90,7 @@ theorem fairInvLb_empty (δ : Idx → Nat) : FairInvLb δ (∅ : FairWitMap (Idx
   cases hk
 
 /-- The lower bound is antitone in the counters. -/
-theorem FairInvLb.mono {δ₁ δ₂ : Idx → Nat} {FW : FairWitMap (Idx × FairWitness)}
+theorem FairInvLb.anti {δ₁ δ₂ : Idx → Nat} {FW : FairWitMap (Idx × FairWitness)}
     (hδ : ∀ f, δ₂ f ≤ δ₁ f) (h : FairInvLb δ₁ FW) : FairInvLb δ₂ FW :=
   fun k f b hk => Nat.le_trans (hδ f) (h k f b hk)
 
@@ -105,7 +105,7 @@ theorem FairInvLb.exists_move {δ₁ δ₂ : Idx → Nat} {mv : Idx → CounterM
       | .reset, .waiting _ => .granted
       | _, .waiting _ => .waiting (δ₂ fw.1)
       | _, .granted => .granted)
-  refine ⟨PartialMap.map next FW₁, mapForall2_intro fun k => ?_, fun k f b hk => ?_⟩
+  refine ⟨PartialMap.map next FW₁, MapForall2.intro fun k => ?_, fun k f b hk => ?_⟩
   · rw [get?_map]
     cases e : get? FW₁ k with
     | none => exact .inl ⟨rfl, rfl⟩

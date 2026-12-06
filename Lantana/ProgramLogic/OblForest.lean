@@ -653,9 +653,9 @@ theorem Fair.counts_congr {c c' : FunMap Idx Nat} (h : ∀ f, c f = c' f) :
 
 open Iris.Std in
 /-- The count of `f` out of a bundle that has it. -/
-theorem Fair.counts_take [DecidableEq Idx] {c : FunMap Idx Nat} {f : Idx} {e : Nat}
+theorem Fair.counts_delete [DecidableEq Idx] {c : FunMap Idx Nat} {f : Idx} {e : Nat}
     (h : c f = some e) : Fair.counts c ⊣⊢@{IProp GF} Fair.count f e ∗ Fair.counts (delete c f) := by
-  rw [Fair.counts_unfold, Fair.count_unfold]; exact Model.OFair.counts_take h
+  rw [Fair.counts_unfold, Fair.count_unfold]; exact Model.OFair.counts_delete h
 
 open Iris.Std in
 /-- The count of `f` into a bundle that does not have it. -/
@@ -921,7 +921,7 @@ theorem step_progress (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → C
   unfold Obl.fuels Wit.layers Wit.creds Fair.witnesses Fair.outcomes
   rw [Th.carriers_unfold, Obl.fuel_unfold, Wit.layer_unfold, Wit.cred_unfold,
     Obl.discharged_unfold, Fair.counts_unfold, Fair.wit_unfold, Fair.outcome_unfold, mprog_unfold]
-  exact Model.OPreds.mprog_step_kids n tc crashed mv i B R Rf c P hc
+  exact Model.OPreds.mprog_step_bill n tc crashed mv i B R Rf c P hc
 
 /-- A crashed thread steps for free, but for the counts of the assumptions it grants. -/
 theorem step_progress_crashed (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
@@ -1015,8 +1015,8 @@ theorem Fair.counts_of_ofair (c : FunMap Idx Nat) :
     Model.OFair.counts c ⊢@{IProp GF} Fair.counts c := by
   rw [Fair.counts_unfold]
 
-/-- `Model.modelInterp_mupd_steps` through the interface. -/
-theorem mupdBase_modelInterp_steps (n : Nat) (γ : ThreadId → Fuel → Fuel)
+/-- `Model.mupd_run` through the interface. -/
+theorem mupdBase_modelInterp_run (n : Nat) (γ : ThreadId → Fuel → Fuel)
     (hγ : Model.OWitInvLbMonoFair γ) (δ : Idx → Nat) (P : IProp GF) :
     (|=[n]=>m P) ⊢ ∀ (h : List Model.MEvent) (i : Nat) (Ω : Model.Obligations)
       (W : Model.Witnesses) (FW : FairWitMap (Idx × Model.FairWitness)) (tc : Nat)
@@ -1026,7 +1026,7 @@ theorem mupdBase_modelInterp_steps (n : Nat) (γ : ThreadId → Fuel → Fuel)
           ⌜Model.Obligations.le Ω Ω' ∧ Model.OWitInvLb γ Ω' W' ∧ Model.FairInvLb δ FW'⌝ ∗
           Model.modelInterp (h ++ h') (i + i') Ω' W' FW' n tc crashed := by
   rw [mupdBase_unfold]
-  exact Model.modelInterp_mupd_steps n γ hγ δ P
+  exact Model.mupd_run n γ hγ δ P
 
 /-- A base model update that only reads the model, which it returns unchanged. -/
 theorem mupdBase_read (n : Nat) (P : IProp GF) :
@@ -1107,7 +1107,7 @@ variable [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [TemporalInterp Expr State Event GF]
 
 /-- Running a model update against the model at any view, which it keeps. -/
-theorem mupd_modelInterp_steps (γ : ThreadId → Fuel → Fuel) (hγ : Model.OWitInvLbMonoFair γ)
+theorem mupd_modelInterp_run (γ : ThreadId → Fuel → Fuel) (hγ : Model.OWitInvLbMonoFair γ)
     (δ : Idx → Nat) (E₁ E₂ : CoPset) (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
     (tp : ThreadPool Expr) (g : List Model.MEvent) (v : Nat) (Ω : Model.Obligations)
     (W : Model.Witnesses) (FW : FairWitMap (Idx × Model.FairWitness)) (tc : Nat)
@@ -1122,7 +1122,7 @@ theorem mupd_modelInterp_steps (γ : ThreadId → Fuel → Fuel) (hγ : Model.OW
   rw [mupdBase_unfold]
   iintro HP HT HM
   imod HP $$ %h %n %σ %tp HT with HP
-  imod Model.modelInterp_mupd_steps n γ hγ δ _ $$ HP %g %v %Ω %W %FW %tc %crashed
+  imod Model.mupd_run n γ hγ δ _ $$ HP %g %v %Ω %W %FW %tc %crashed
     %⟨hLb, hFLb⟩ HM with ⟨HP, %g', %v', %Ω', %W', %FW', %hle, HM⟩
   imod HP with ⟨HT, HP⟩
   imodintro

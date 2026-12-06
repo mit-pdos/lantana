@@ -12,7 +12,7 @@ public import Lantana.ProgramLogic.OblForest
 The witnesses after the progress round of the thread the schedule names (`mprog_exists_step`),
 the drop of the fair-scheduler measures across a step (`obligationsDrop_step`,
 `obligationsDrop_inactive`), and the activity of the owners of obligations
-(`get_obligationsThreadActive`). See `docs/adequacy.md`, §5.4.
+(`modelInterp_obligationsThreadActive`). See `docs/adequacy.md`, §5.4.
 -/
 
 @[expose] public section
@@ -58,7 +58,7 @@ theorem mprog_exists_step {τf : Nat → EventCfg Expr State Event} {sched : Nat
     (hprog : Obligations.CondProgress (Obligation.CondOwner i) Ω₁ Ω₂) :
     ∃ W₂ : Witnesses, Witnesses.CondProgress Witness.CondAssigned W₁ W₂ ∧ OWitInvFair Ω₂ W₂ ∧
       OWitInvLb (fairMeasure (γ (n + 1))) Ω₂ W₂ := by
-  obtain ⟨W₂, hW₂⟩ := mapForall2_choice (B := Witness)
+  obtain ⟨W₂, hW₂⟩ := MapForall2.choice (B := Witness)
     (P := fun _ g₂ w₂ => w₂ = witOf (fairMeasure (γ (n + 1))) g₂) Ω₂
     (fun _ g₂ _ => ⟨_, rfl⟩)
   -- the new obligation of every old one
@@ -76,7 +76,7 @@ theorem mprog_exists_step {τf : Nat → EventCfg Expr State Event} {sched : Nat
     · exact .inr hn
   refine ⟨W₂, ⟨?_, ?_⟩, ?_, ?_⟩
   · -- the assigned witnesses decrease strictly, the discharged ones stay
-    refine mapForall2_intro fun k => ?_
+    refine MapForall2.intro fun k => ?_
     rcases e₁ : get? W₁ k with _ | w₁
     · left
       refine ⟨rfl, ?_⟩
@@ -118,7 +118,7 @@ theorem mprog_exists_step {τf : Nat → EventCfg Expr State Event} {sched : Nat
             · cases heq
               exact .inr ⟨fun h => hno h, rfl, rfl⟩
   · -- statuses are kept
-    refine mapForall2_intro fun k => ?_
+    refine MapForall2.intro fun k => ?_
     rcases e₁ : get? W₁ k with _ | w₁
     · left
       refine ⟨rfl, ?_⟩
@@ -231,7 +231,7 @@ theorem owitInvLb_step_inactive_turn {τf : Nat → EventCfg Expr State Event} {
     (hna : (τf n).cfg.Inactive (sched n)) {Ω : Obligations} {W : Witnesses}
     (hact : ObligationsThreadActive Ω (τf n).cfg) (hLb : OWitInvLb (fairMeasure (γ n)) Ω W) :
     OWitInvLb (fairMeasure (γ (n + 1))) Ω W := by
-  refine mapForall2_intro fun k => (hLb.inv k).imp id fun ⟨g, w, eg, ew, hr⟩ => ⟨g, w, eg, ew, ?_⟩
+  refine MapForall2.intro fun k => (hLb.inv k).imp id fun ⟨g, w, eg, ew, hr⟩ => ⟨g, w, eg, ew, ?_⟩
   cases g with
   | discharged => cases w <;> first | exact hr.elim | trivial
   | assigned a o =>
@@ -288,7 +288,7 @@ theorem modelInterp_owner_lt (h : List MEvent) (a : Nat) (Ω : Obligations) (W :
 
 /-- Every owner of an obligation is active at `ρ`, given the `Th.done` tokens of the finished
 threads and the model at the crashed threads of `ρ`. -/
-theorem get_obligationsThreadActive [Crash Expr State Event Val] {tp : ThreadPool Expr}
+theorem modelInterp_obligationsThreadActive [Crash Expr State Event Val] {tp : ThreadPool Expr}
     {ρ : Cfg Expr State} (hτ : ρ.1 = tp) (h : List MEvent) (a : Nat) (Ω : Obligations)
     (W : Witnesses) (FW : FairWitMap (Idx × FairWitness)) (n : Nat) :
     doneTokens tp ∗ modelInterp (GF := GF) h a Ω W FW n tp.length (Cfg.Crashed ρ) ⊢

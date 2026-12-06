@@ -851,7 +851,7 @@ theorem dequeue_spec : ∃ μ : Measure, ∀ (lc : Fuel) (m : Measure) (b : Bool
       unfold qgQueue
       ihave %h := ghost_var_agree γ.γq ((v, B) :: vs) _ vs0 _ $$ Q Q0
       subst vs0
-      obtain ⟨hdisB, hdis⟩ := disjointList_cons.mp hdis
+      obtain ⟨hdisB, hdis⟩ := disjointList_cons_iff.mp hdis
       imod ghost_var_update_halves vs γ.γq _ _ $$ Q Q0 with ⟨Q, Q0⟩
       imod Obl.new (⊤ \ ↑invN) (.thread i) (G.insert κu) (G.insert κu) ℓ
         (m + ((76 : Nat) : Measure) + μr) $$ [] HK HG with ⟨%g, %hg, HK, HG, Kg, Ag, Fg, #Wg⟩

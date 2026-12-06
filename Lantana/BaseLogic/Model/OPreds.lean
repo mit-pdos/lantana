@@ -13,7 +13,7 @@ public import Lantana.BaseLogic.Model.MUpd
 `parKids`, `thActive`, `thDone`, the facts about the bill, and the model updates behind the
 rules of `Lantana.ProgramLogic.OblForest`: creation, moves and discharge of obligations, checks
 of witnesses, the rank of a forest (`kids_rank_mupd`), the allocation of a fairness witness
-(`fair_alloc_mupd`), and the two rounds of a step (`mprog_step_kids`, `mprog_step_crashed`,
+(`fair_alloc_mupd`), and the two rounds of a step (`mprog_step_bill`, `mprog_step_crashed`,
 `mphys_step_kids`).
 See `docs/model.md`, §2, §3, §5 and §6. -/
 
@@ -938,7 +938,7 @@ variable {Idx : Type} [ModelGS Idx GF]
 /-- A step of thread `i` at the moves `mv`, paid by one unit of fuel of each obligation of its
 bill and by the counts `c` of the assumptions it grants: each witness of `R` gets one credit or is
 discharged, the granted counts go up by one, and each fairness witness of `Rf` gets its outcome. -/
-theorem mprog_step_kids (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
+theorem mprog_step_bill (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
     (i : ThreadId) (B R : OblIds) (Rf : FairWitIds) (c : FunMap Idx Nat) (P : IProp GF)
     (hc : GrantsOnly (fun f => (c f).isSome) mv) :
     OForest.bill i B ⊢ ([∗set] k ∈ B, ∃ ℓ, oblFuel k ℓ 1) -∗
@@ -1016,7 +1016,7 @@ theorem mprog_step_crashed (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx 
   unfold modelInterp
   icases HM with ⟨HH, Hos, Hf, Hw, HFW, %hI₁⟩
   imod oforest_bill_crashed Ω₁ tc hcr B $$ [$Hf $Hb] with ⟨Hf, Hb⟩
-  ihave Hstep := mprog_step_kids n tc crashed mv i ∅ R Rf c P hc $$ Hb [] HR Hc HRf H
+  ihave Hstep := mprog_step_bill n tc crashed mv i ∅ R Rf c P hc $$ Hb [] HR Hc HRf H
   · iapply BigSepS.bigSepS_empty.mpr
     iempintro
   unfold mprog modelInterp

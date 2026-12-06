@@ -61,7 +61,7 @@ def LtRel : ExtInt → ExtInt → Prop
   | fin _, posInf => True
   | posInf, _ => False
 
-instance ltRel_dec : (x y : ExtInt) → Decidable (LtRel x y)
+instance ltRel_decidable : (x y : ExtInt) → Decidable (LtRel x y)
   | negInf, negInf => inferInstanceAs (Decidable False)
   | negInf, fin _ => inferInstanceAs (Decidable True)
   | negInf, posInf => inferInstanceAs (Decidable True)

@@ -22,7 +22,7 @@ device from its loop head (`topMoves_move`); every other step grants nothing
 (`hold_of_strongFair`).  The counts after a step, `fun f => c f + (mv f).grants`: unchanged at a
 step that grants nothing (`counts_eq_of_grantsOnly_false`), `loadCounts` after a load
 (`LoadMoves.counts_eq`), and `addGrant` of the assumption after a granted store or arm
-(`StoreMoves.counts_eq_of_not`, `TopMoves.counts_eq_of`).
+(`StoreMoves.counts_eq_addGrant_of_not`, `TopMoves.counts_eq_addGrant_of`).
 -/
 
 @[expose] public section
@@ -393,7 +393,7 @@ theorem LoadMoves.counts_eq {t' n : Nat} (hmv : LoadMoves i t' n mv) (ht' : t' <
     rfl
 
 /-- The counts after a store that is not blocked: one more grant of `progress i`. -/
-theorem StoreMoves.counts_eq_of_not {b : Prop} (hmv : StoreMoves i b mv) (hb : ¬ b)
+theorem StoreMoves.counts_eq_addGrant_of_not {b : Prop} (hmv : StoreMoves i b mv) (hb : ¬ b)
     (c : Idx → Nat) : (fun f => c f + (mv f).grants) = addGrant (.progress i) c :=
   counts_eq_addGrant hmv.grantsOnly (hmv.progress_eq_reset hb) c
 
@@ -406,7 +406,7 @@ theorem StoreMoves.counts_eq_of {b : Prop} (hmv : StoreMoves i b mv) (hb : b) (c
   cases hf
 
 /-- The counts after the device takes its pop arm: one more grant of `arm i`. -/
-theorem TopMoves.counts_eq_of {p : Prop} (hmv : TopMoves i p mv) (hp : p) (c : Idx → Nat) :
+theorem TopMoves.counts_eq_addGrant_of {p : Prop} (hmv : TopMoves i p mv) (hp : p) (c : Idx → Nat) :
     (fun f => c f + (mv f).grants) = addGrant (.arm i) c :=
   counts_eq_addGrant hmv.grantsOnly (hmv.arm_eq_reset hp) c
 

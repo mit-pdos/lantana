@@ -25,7 +25,7 @@ example (l : Loc) : ∃ τ : Trace (EventCfg Exp State Empty),
 /-- Both flags respond: a `0` is eventually followed by a `1`. -/
 example (l : Loc) : (FlagStable.flagTrSpec (GF := GF) l).external ⊆ Flag.flagResponse l :=
   fun τ h m hm h₀ => TrProp.eventually_mono TrProp.always_elim _
-    (FlagStable.flagResponse_ext l τ h m hm h₀)
+    (FlagStable.flagTrSpec_flagResponse l τ h m hm h₀)
 
 /-- The flag is `1` at the positions `1`, `3`, `4`, … of the run. -/
 example (l : Loc) : Flag.pointsToTr l Flag.v1 ⟨3, Flag.flagRun l⟩ :=
@@ -68,7 +68,7 @@ example (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ) (hfair : 
 
 /-- The handoff's guarantee: the cell always holds `NONE` or a task. -/
 example (b : Loc) : (□ₛ Handoff.handoffInvTrSpec (GF := GF) b).external ⊆ Handoff.handoffTr b :=
-  Handoff.handoffInvTrSpec_ext b
+  Handoff.handoffInvTrSpec_handoffTr b
 
 /-- The clients of the stable flag export its stronger property: once the flag is `1`, it stays
 `1`. -/

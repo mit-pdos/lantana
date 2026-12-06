@@ -841,7 +841,7 @@ end Halted
 /-! ## The ledger and the state interpretation -/
 
 /-- The namespace of the toy. -/
-def toyN : Namespace := nroot.@"toymach"
+def toyN : Namespace := nroot.@"toy"
 
 /-! ### The fairness part of a hart's entry
 
@@ -1047,7 +1047,7 @@ theorem hartRank_below (B : OblIds) {m m' : Prog} (hb : Prog.Below m' m) :
     iexact H₂
 
 /-- `ℵ` is below `hartUnit * ℵ`. -/
-theorem rep_large_le_unit (ℓ : Layer) :
+theorem rep_large_le_rep_hartUnit_mul_large (ℓ : Layer) :
     Measure.rep ℓ ℵ ≤ Measure.rep ℓ (hartUnit * ℵ) := by
   rw [Measure.rep_mul, Measure.rep_add, Measure.rep_ofNat]
   have h := Ordinals.Ordinal.jmul_le_jmul (Ordinals.Ordinal.le_self_nadd (1 : Fuel)
@@ -1278,7 +1278,7 @@ theorem ledgerEntry_insert {j : ThreadId} {e : Expr} {B : OblIds} (he : e ≠ .p
     iframe HB
     iintro %k %ℓ HB Hk
     icases (Obl.fuel_add k ℓ (hartUnit * ℵ) hartUnit).1 $$ Hk with ⟨Hk, -⟩
-    imod Obl.fuel_mono k ℓ (μ₁ := ℵ) (rep_large_le_unit ℓ) $$ Hk with Hk
+    imod Obl.fuel_mono k ℓ (μ₁ := ℵ) (rep_large_le_rep_hartUnit_mul_large ℓ) $$ Hk with Hk
     imod Obl.fuel_large k ℓ DevProg.wellFounded_below d $$ Hk with ⟨Hk, -⟩
     imodintro
     iframe HB

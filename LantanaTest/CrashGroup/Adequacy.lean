@@ -84,7 +84,7 @@ theorem init (a b : Nat) :
   icases BigSepL.bigSepL_cons.mp $$ Hks with ⟨Hkt1, Hks⟩
   icases BigSepL.bigSepL_singleton.mp $$ Hks with Hkt2
   -- the promise `done 1`, with the fuel of worker `1`'s steps
-  icases promise_create_true (E := ⊤) (Tag.done 1) (retRec 1) (guar_left _ _) $$ Ho Hkt1
+  icases promise_create_true (E := ⊤) (Tag.done 1) (retRec 1) (guar_groupS_left _ _) $$ Ho Hkt1
     with ⟨Kp, Hcr⟩
   imod Obl.new (Expr := Exp) (State := St) ⊤ (.thread 1) ∅ ∅
     ((groupS (GF := GF)).layer (.done 1)) ((a + 1 : Nat) : Measure) $$ [] Kp HB1
@@ -94,7 +94,7 @@ theorem init (a b : Nat) :
   · inext
     iapply guar_retRec_goal (t := Tag.done 1) (i := 1) rfl
   -- the promise `done 2`, with the fuel of worker `2`'s steps and one unit more
-  icases promise_create_true (E := ⊤) (Tag.done 2) (retRec 2) (guar_left _ _) $$ Ho Hkt2
+  icases promise_create_true (E := ⊤) (Tag.done 2) (retRec 2) (guar_groupS_left _ _) $$ Ho Hkt2
     with ⟨Kp, Hcr⟩
   imod Obl.new (Expr := Exp) (State := St) ⊤ (.thread 2) ∅ ∅
     ((groupS (GF := GF)).layer (.done 2)) ((b + 1 + 1 : Nat) : Measure) $$ [] Kp HB2
@@ -108,7 +108,7 @@ theorem init (a b : Nat) :
     cases hk₂
   -- the registry, its link at the two promises
   imod register (E := ⊤) $$ Ho [] with #Hr
-  · iapply (link_groupS _).2
+  · iapply (groupS_link _).2
     unfold linkOf
     isplitl
     · iright

@@ -313,8 +313,9 @@ whenever the trigger can hold, the link says so, and the until of that promise g
 
 - The proof mode does not see through the fields of a concrete `Spec`: `(eraSpec g).dead` is
   not matched against `eraOver g`, nor `(eraSpec g).link tags` against its disjunction.  A
-  client states one `rfl` lemma for each field it uses (`eraSpec_dead` in ToyMach) or small
-  lemmas that produce the field (`eraSpec_link_of_get?`).  A field that does not mention the
+  client states one `rfl` lemma for each field it uses (`eraSpec_dead` and `eraSpec_link_eq`
+  in ToyMach) or small lemmas that produce the field (`eraSpec_link_insert_devPops`).  A field
+  that does not mention the
   ghost state, such as `layer`, needs the functor given by hand:
   `(eraSpec (GF := GF) g).layer t`.
 - In a `Spec` built on named readings, proving `guar_link` or `guar_dead` with `guar_state`

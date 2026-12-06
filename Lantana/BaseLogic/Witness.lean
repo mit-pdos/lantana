@@ -13,7 +13,7 @@ steps of a witness and the conditional relations on witness maps, plus `Witnesse
 relation "witnesses do not increase" in which the witness invariant is monotone.
 
 The conditional relations are the generic `CondRel` of `Obligation.lean`; its lemmas
-(`condRel_dom`, `condRel_split_cond`, `condRel_iff_lookup`, `condRel_iff`) serve both
+(`condRel_dom`, `condRel_split_cond`, `condRel_congr_lookup`, `condRel_congr`) serve both
 obligations and witnesses.
 -/
 
@@ -126,7 +126,7 @@ def Mono (W₁ W₂ : Witnesses) : Prop :=
   MapForall2 (fun _ => Witness.NoDischargeLe) W₁ W₂
 
 theorem keep_refl (W : Witnesses) : Keep W W :=
-  mapForall2_refl (fun _ => Witness.keep_refl) W
+  MapForall2.refl (fun _ => Witness.keep_refl) W
 
 theorem keep_trans {W₁ W₂ W₃ : Witnesses} (h₁₂ : Keep W₁ W₂) (h₂₃ : Keep W₂ W₃) :
     Keep W₁ W₃ :=
@@ -136,7 +136,7 @@ theorem keep_symm {W₁ W₂ : Witnesses} (h : Keep W₁ W₂) : Keep W₂ W₁ 
   MapForall2.symm (P := fun _ => Witness.Keep) (fun _ _ _ => Witness.keep_symm) h
 
 theorem mono_refl (W : Witnesses) : Mono W W :=
-  mapForall2_refl (fun _ => Witness.noDischargeLe_refl) W
+  MapForall2.refl (fun _ => Witness.noDischargeLe_refl) W
 
 theorem mono_trans {W₁ W₂ W₃ : Witnesses} (h₁₂ : Mono W₁ W₂) (h₂₃ : Mono W₂ W₃) :
     Mono W₁ W₃ :=
@@ -154,7 +154,7 @@ theorem condProgress_dom {C : OblId → Witness → Prop} {W₁ W₂ : Witnesses
 /-- Progress does not increase the witnesses. -/
 theorem condProgress_mono {C : OblId → Witness → Prop} {W₁ W₂ : Witnesses}
     (h : CondProgress C W₁ W₂) : Mono W₁ W₂ := by
-  refine mapForall2_intro fun k => ?_
+  refine MapForall2.intro fun k => ?_
   rcases MapForall2.inv h.1 k with ⟨e₁, e₂⟩ | ⟨w₁, w₂, e₁, e₂, hw⟩
   · exact .inl ⟨e₁, e₂⟩
   refine .inr ⟨w₁, w₂, e₁, e₂, ?_⟩

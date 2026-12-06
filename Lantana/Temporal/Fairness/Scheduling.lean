@@ -40,7 +40,7 @@ def assumption (i : ThreadId) : FairnessAssumption C := (action i).strong
 variable {i : ThreadId} {τ : Trace C}
 
 /-- The scheduling assumption of a thread holds exactly when the thread is fairly scheduled. -/
-theorem holds_assumption : (assumption i).holds τ ↔ strongFair i τ := Action.holds_strong
+theorem assumption_holds_iff : (assumption i).holds τ ↔ strongFair i τ := Action.strong_holds_iff
 
 /-- A thread active infinitely often and fairly scheduled steps infinitely often. -/
 theorem stepOfInfOften_of_strongFair :

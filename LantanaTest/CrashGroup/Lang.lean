@@ -274,7 +274,7 @@ theorem stateInterp_eq (σ : St) (es : List Empty) (tp : ThreadPool Exp) :
   rfl
 
 /-- A recorded fact is in the list of the facts. -/
-theorem factRec_mem (l : List Fact) (f : Fact) :
+theorem mem_of_factRec (l : List Fact) (f : Fact) :
     factsAuth (GF := GF) l ⊢ factRec f -∗ ⌜f ∈ l⌝ := by
   unfold factsAuth factRec
   iintro Hl ⟨%n, Hn⟩
@@ -310,7 +310,7 @@ theorem deadRec_state (σ : St) (tp : ThreadPool Exp) :
     groupInterp (GF := GF) σ tp ⊢ deadRec -∗ ⌜σ = false⌝ := by
   unfold groupInterp
   iintro ⟨-, %l, Hl, %hl⟩ Hd
-  ihave %h := factRec_mem l .dead $$ Hl Hd
+  ihave %h := mem_of_factRec l .dead $$ Hl Hd
   ipureintro
   exact hl.1.1 h
 
@@ -319,7 +319,7 @@ theorem retRec_state (σ : St) (tp : ThreadPool Exp) (j : ThreadId) :
     groupInterp (GF := GF) σ tp ⊢ retRec j -∗ ⌜tp[j]? = some .ret⌝ := by
   unfold groupInterp
   iintro ⟨-, %l, Hl, %hl⟩ Hr
-  ihave %h := factRec_mem l (.ret j) $$ Hl Hr
+  ihave %h := mem_of_factRec l (.ret j) $$ Hl Hr
   ipureintro
   exact hl.2 j h
 

@@ -165,7 +165,7 @@ theorem NoDischarge.stayOrStep {W₁ W₂ : Witnesses} (h : NoDischarge W₁ W�
 
 theorem NoDischarge.mono {W₁ W₂ : Witnesses} (h : NoDischarge W₁ W₂)
     (hdom : ∀ k, (get? W₂ k).isSome → (get? W₁ k).isSome) : Mono W₁ W₂ := by
-  refine mapForall2_intro fun k => ?_
+  refine MapForall2.intro fun k => ?_
   cases e₁ : get? W₁ k with
   | none =>
     refine .inl ⟨rfl, ?_⟩
@@ -198,7 +198,7 @@ def OWitInv (Ω : Obligations) (W : Witnesses) : Prop :=
 variable {η}
 
 theorem owitInv_empty : OWitInv η ∅ ∅ :=
-  mapForall2_empty
+  MapForall2.empty
 
 theorem OWitInv.dom {Ω : Obligations} {W : Witnesses} (h : OWitInv η Ω W) (k : OblId) :
     (get? Ω k).isSome ↔ (get? W k).isSome :=
@@ -247,7 +247,7 @@ theorem Witnesses.noDischarge_insert_mono {Ω₁ : Obligations} {W₁ W₂ : Wit
     {g : Obligation} {w : Witness} (hI₁ : OWitInv η Ω₁ W₁) (hW : W₁.NoDischarge W₂)
     (hI₂ : OWitInv η (insert Ω₁ k g) W₂) (hw : ∀ w₂, get? W₂ k = some w₂ → w.NoDischargeLe w₂) :
     Witnesses.Mono (insert W₁ k w) W₂ := by
-  refine mapForall2_intro fun x => ?_
+  refine MapForall2.intro fun x => ?_
   by_cases hxk : k = x
   · subst hxk
     rw [get?_insert_eq rfl]
@@ -270,7 +270,7 @@ theorem Witnesses.noDischarge_insert_mono {Ω₁ : Obligations} {W₁ W₂ : Wit
 theorem Witnesses.stayOrStep_discharge_mono {Ω₁ : Obligations} {W₁ W₂ : Witnesses} {k : OblId}
     (hI₁ : OWitInv η Ω₁ W₁) (hW : W₁.StayOrStep W₂) (hI₂ : OWitInv η (insert Ω₁ k .discharged) W₂) :
     Witnesses.Mono (insert W₁ k .discharged) W₂ := by
-  refine mapForall2_intro fun x => ?_
+  refine MapForall2.intro fun x => ?_
   by_cases hxk : k = x
   · subst hxk
     rw [get?_insert_eq rfl]
@@ -327,7 +327,7 @@ theorem owitInv_exists_witnesses {η : Fuel → Fuel} {γ : ThreadId → Fuel �
     (hI : OWitInv η Ω₁ W₁) (hLb : OWitInvLb γ Ω₁ W₁) :
     ∃ W₂ : Witnesses, W₁.StayOrStep W₂ ∧ OWitInv η Ω₂ W₂ ∧ OWitInvLb γ Ω₂ W₂ := by
   obtain ⟨hmono, hsched⟩ := hγ
-  obtain ⟨W₂, hW₂⟩ := mapForall2_choice (B := Witness)
+  obtain ⟨W₂, hW₂⟩ := MapForall2.choice (B := Witness)
     (P := fun k g₂ w₂ => OWitRel η g₂ w₂ ∧ OWitLbRel γ g₂ w₂ ∧
       ∀ w₁, get? W₁ k = some w₁ → w₁.le w₂) Ω₂ (by
     intro k g₂ e₂

@@ -412,7 +412,7 @@ variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [Tick
   [QueueG GF] [FairChoices Idx]
 
 /-- A task queue exists: its value is trace-visible, its ghost names, layer and depth are not. -/
-theorem guar_exists_taskQueue :
+theorem guar_exists_isTaskQueue :
     ⊢@{IProp GF} iprop(∃ (ql : Val) (γ : QueueName) (ℓ : Layer) (d : Depth),
       TaskQueue.Budgeted.isTaskQueue ql γ ℓ d) ⊨ₜ (∃ₛ ql : Val, taskQueueTrSpec ql) := by
   exact IntoGuar.into_guar

@@ -153,7 +153,7 @@ view and carry only the position.  The operations of the forest are rounds built
 `mupd_noDischarge_step` (a round without discharge, after which the environment's witnesses
 satisfy `Witnesses.NoDischarge`), `mupd_model_round`, `mupd_ghost_round` and `mupd_read`.
 
-Adequacy runs an update against the model with `modelInterp_mupd_steps`: the rounds compose into
+Adequacy runs an update against the model with `mupd_run`: the rounds compose into
 `Obligations.le`, and the environment can always choose witnesses that keep a lower bound `γ`,
 strictly monotone and below `fairMeasureUb` (`owitInv_exists_witnesses`), and fairness witnesses
 that keep a lower bound `δ` (`FairInvLb.exists_extends`).
@@ -163,7 +163,7 @@ The two rounds of a physical step alone read or change the view:
 - the progress round `mprog n tc crashed mv i P` of the scheduled thread `i`, at the moves `mv`
   of the assumptions: every obligation of `i` and every assigned witness progress strictly, and
   every fairness witness moves by `mv` (`FairWitnesses.Move`), the witnesses being the
-  environment's choice (`mprog_run` runs it against the model).  `mprog_step_kids` plays it with
+  environment's choice (`mprog_run` runs it against the model).  `mprog_step_bill` plays it with
   one unit of fuel of each obligation of the bill and the counts of the assumptions that `mv`
   grants: `oforest_step` gives a unit to every obligation of `i` (§1), `osat_progress_owner`
   makes them progress while keeping the owners (§8), every assigned witness gets a positive
@@ -216,6 +216,6 @@ operations are proved as base model updates at every position and lifted by `mup
 
 The last sections of the interface state what adequacy reads of the model, in terms of
 `Model.modelInterp`: the predicates of new threads (`Th.alloc_threads`), the runs of the
-modalities (`mupdBase_modelInterp_steps`, `mprog_modelInterp_run`, `mphys_modelInterp_run`,
-`mupd_modelInterp_steps`), and the facts that the obligations of the predicates are in the model
+modalities (`mupdBase_modelInterp_run`, `mprog_modelInterp_run`, `mphys_modelInterp_run`,
+`mupd_modelInterp_run`), and the facts that the obligations of the predicates are in the model
 and that terminated and crashed threads own none.

@@ -395,7 +395,7 @@ theorem gMain_external_subset (i : ThreadId) :
     (gMain (GF := GF) i).external ⊆ (rMain i ∧ₜ rHandoff) := by
   intro τ ⟨hr, ⟨m, hm, ⟨⟨x, hx⟩, ⟨b, hb⟩⟩, hbef⟩, _⟩
   exact ⟨⟨hr, m, hm, ⟨x, Flag.flagTrSpec_external_subset x _ hx⟩, hbef⟩,
-    m, hm, ⟨b, Handoff.handoffInvTrSpec_ext b _ hb⟩, hbef⟩
+    m, hm, ⟨b, Handoff.handoffInvTrSpec_handoffTr b _ hb⟩, hbef⟩
 
 variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [HandoffG GF] [FairChoices Idx]
 

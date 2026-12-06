@@ -550,7 +550,7 @@ theorem wpDevAt_top_wit_acc {e : Nat} {kw : FairWitId} (he : c (.arm i) = e) :
     isplitr
     · iapply Fair.witnesses_singleton $$ Hw
     iintro %mv %hmv - - Hc
-    rw [(hmoves mv hmv).counts_eq_of rfl c]
+    rw [(hmoves mv hmv).counts_eq_addGrant_of rfl c]
     inext
     iintro Hcr
     icases H with ⟨K, -⟩
@@ -886,7 +886,7 @@ theorem lapPackage_fuels (B : OblIds) (ℓ : Layer) (n : Nat) :
 /-- **A credit pays a lap**: a credit of the obligation witness `k`, with the package of a lap of
 `n` instructions, pays out `n` large units of each obligation of `B` and lowers the witness's
 budget. -/
-theorem lap_refill (k : OblId) (ℓw : Layer) (α : Fuel) (B : OblIds) (ℓ : Layer) (n : Nat) :
+theorem lapPackage_refill (k : OblId) (ℓw : Layer) (α : Fuel) (B : OblIds) (ℓ : Layer) (n : Nat) :
     Wit.fuels k ℓw α (lapPackage B ℓ n) ⊢@{IProp GF} Wit.cred k 1 ==∗
       ∃ α₀ : Fuel, ⌜α₀ < α⌝ ∗ Wit.fuels k ℓw α₀ (lapPackage B ℓ n) ∗ lapFuels B n := by
   iintro Hfu Hcr
@@ -899,8 +899,8 @@ theorem lap_refill (k : OblId) (ℓw : Layer) (α : Fuel) (B : OblIds) (ℓ : La
     exact hlt
   iapply lapPackage_fuels B ℓ n $$ HP
 
-/-- A credit of the fairness witness `kw` pays a lap, as `lap_refill`. -/
-theorem lap_fair_refill (kw : FairWitId) (α : Fuel) (B : OblIds) (ℓ : Layer) (n : Nat) :
+/-- A credit of the fairness witness `kw` pays a lap, as `lapPackage_refill`. -/
+theorem lapPackage_fair_refill (kw : FairWitId) (α : Fuel) (B : OblIds) (ℓ : Layer) (n : Nat) :
     Fair.fuels kw α (lapPackage B ℓ n) ⊢@{IProp GF} Fair.cred kw 1 ==∗
       ∃ α₀ : Fuel, ⌜α₀ < α⌝ ∗ Fair.fuels kw α₀ (lapPackage B ℓ n) ∗ lapFuels B n := by
   iintro Hfu Hcr

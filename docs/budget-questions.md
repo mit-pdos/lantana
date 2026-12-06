@@ -192,10 +192,10 @@ Done: the port is `Lantana/Budget/ToyMach/` (`docs/budget.md`, §10).
 
 The core has the rules on the set of a bill and on its layer for each of `fund`, `unit`, `paid`,
 `seed` and `gas`. No port uses eight of them: `paid_union`, `paid_insert`, `paid_layer_mono`,
-`seed_union`, `gas_union`, `gas_erase`, `gas_diff` and `gas_layer_mono`. The entry `enter_loop` and its rule
-`unit_clock` are unused as well: the two ports with a clock, `TicketLock` and `TicketLockMono`,
-start it with `Budget.paid_loop` from a cost that they declared. `unit_fuels` has no use either.
-The ToyMach port uses none of these rules.
+`seed_union`, `gas_union`, `gas_erase`, `gas_diff` and `gas_layer_mono`. The entry `enter_loop`
+and its rule `unit_clock` are unused as well: the two ports with a clock, `TicketLock` and
+`TicketLockMono`, start it with `Budget.paid_loop` from a cost that they declared. `unit_fuels`
+has no use either. The ToyMach port uses none of these rules.
 
 Rules of earlier ways to pay a bill, which no port uses, are removed: `unit_split`, `unit_lower`,
 `fund_lower`, `gas_insert` and `gas_insert_unit`.
@@ -434,7 +434,7 @@ takes the boot hook as a hypothesis (`toyTheorem_of_bootHook`,
 
 If the originals retire, the section "The fuel of a lap" of `Lantana/ToyMach/RulesAt.lean` goes
 with them: `lapFuels`, `lapPackage` and their rules serve only the proofs that count by hand.
-Two of its rules, `lap_fair_refill` and `lapPackage_fair_fill`, have no counterpart in MachCSL;
+Two of its rules, `lapPackage_fair_refill` and `lapPackage_fair_fill`, have no counterpart in MachCSL;
 stage 1 added them for the originals' waits on a fairness witness.
 
 Judgment: this is question 11 for ToyMach, and the answer should be the same for both. If the

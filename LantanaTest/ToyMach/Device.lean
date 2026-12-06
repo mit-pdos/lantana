@@ -165,7 +165,7 @@ info: 'Lantana.ToyMach.guar_queueVar_devPops' depends on axioms:
 #print axioms devLink_fact
 #print axioms secLink_fact
 #print axioms eraSpec_link_insert_devPops
-#print axioms eraSpec_link_delete_of_hartHalted
+#print axioms eraSpec_link_delete_secHalts
 #print axioms wpDevAt_isEra
 
 end LantanaTest.ToyMach

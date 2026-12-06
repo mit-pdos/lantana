@@ -16,7 +16,7 @@ of the fairness witnesses (slot 14) and the counts of their assumptions (slot 15
 fork of thread `0` through the interface (`step_fork`, run against the model with
 `mphys_modelInterp_run`); and `Obl.new` through the interface, alone, followed by
 `Obl.discharge_leaf` and `Th.carriers_erase_discharged`, and run against the model
-(`mupd_modelInterp_steps`); a step of a crashed thread through `mprog_step_crashed`. -/
+(`mupd_modelInterp_run`); a step of a crashed thread through `mprog_step_crashed`. -/
 
 namespace LantanaTest.OPreds
 
@@ -104,7 +104,7 @@ example (crashed : ThreadId → Prop) (hcr : ∀ j, ¬crashed j) :
         modelInterp ([(0, ∅)] ++ h') (0 + a') Ω' W' FW' 0 1 crashed) := by
   have hγ : OWitInvLbMonoFair (fun _ a => a) :=
     ⟨fun _ _ _ _ h => h, fun _ a => le_fairMeasureUb a⟩
-  have hLb : OWitInvLb (fun _ a => a) (∅ : Obligations) (∅ : Witnesses) := mapForall2_empty
+  have hLb : OWitInvLb (fun _ a => a) (∅ : Obligations) (∅ : Witnesses) := MapForall2.empty
   imod modelInterp_alloc (GF := TestGF) 0 crashed with ⟨%G, -, -, -, HM, -⟩
   imodintro
   iexists G
@@ -178,7 +178,7 @@ example (E : CoPset) (ℓ : Layer) (h : List (HistEntry Expr State Event)) (n : 
   iintro ⟨Hk, HB, HT, HM⟩
   ihave #Hb := Par.le_thread (GF := TestGF) 0 ℓ
   ihave H := Obl.new (Expr := Expr) (State := State) E (.thread 0) ∅ ∅ ℓ 1 $$ Hb Hk HB
-  imod mupd_modelInterp_steps (fun _ a => a) ⟨fun _ _ _ _ h => h, fun _ a => le_fairMeasureUb a⟩
+  imod mupd_modelInterp_run (fun _ a => a) ⟨fun _ _ _ _ h => h, fun _ a => le_fairMeasureUb a⟩
     (fun _ => 0) E E h n σ tp g v Ω W FW tc crashed _ hLb (fun _ _ _ _ => Nat.zero_le _)
     $$ H HT HM
     with ⟨⟨%k, -, -, -, -, Ha, -⟩, HT, -⟩

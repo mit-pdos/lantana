@@ -102,7 +102,7 @@ instance guarOf_isHandoff (b : Loc) (γ : HandoffName) (ℓ : Layer) (d : Depth)
   ⟨guar_isHandoff b γ ℓ d⟩
 
 /-- A handoff exists: its cell is trace-visible, its ghost name, layer and depth are not. -/
-theorem guar_exists_handoff :
+theorem guar_exists_isHandoff :
     ⊢@{IProp GF} iprop(∃ (b : Loc) (γ : HandoffName) (ℓ : Layer) (d : Depth),
       isHandoff b γ ℓ d) ⊨ₜ (∃ₛ b : Loc, □ₛ handoffInvTrSpec b) :=
   IntoGuar.into_guar

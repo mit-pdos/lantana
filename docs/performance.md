@@ -66,7 +66,7 @@ The longest chain to the end of each layer:
 | `Lantana.ProgramLogic` | 18.6 |
 | `Lantana.HeapLang` | 22.6 |
 | `Lantana.Trace` | 26.7 |
-| `Lantana.Examples.Lib` (all of the above) | 27.5 |
+| `Lantana.HeapLang.Examples.Lib` (all of the above) | 27.5 |
 | `Lantana` | 48.1 |
 
 ## Critical path

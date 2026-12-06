@@ -146,7 +146,7 @@ abbrev dequeueDepth : Depth :=
   Depth.above [TicketLock.Budgeted.acquireDepth, TicketLock.Budgeted.releaseDepth]
 
 /-- The rest of the body of `dequeue`, which a new obligation pays at its own layer. -/
-abbrev dequeueBody : Budget.Cost :=
+abbrev dequeueCost : Budget.Cost :=
   .gas (Depth.inner [TicketLock.Budgeted.acquireDepth, TicketLock.Budgeted.releaseDepth])
 
 section Specs
@@ -514,7 +514,7 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
       ihave Hup : |={⊤}=>m (∃ ng : OblId, ⌜ng ∉ G.insert κu⌝ ∗
           thKids i ((G.insert κu).insert ng) ∗ thCarriers i ((G.insert κu).insert ng) ∗
           oblKids wg ∅ ∗ (γ.γd ↪VAR{.own (1 : Qp).half} ng) ∗ Obl.assigned ng 1 ∗
-          Obl.fuel ng ℓ 1 ∗ Budget.paid {ng} ℓ (.seq dequeueBody κ) ∗
+          Obl.fuel ng ℓ 1 ∗ Budget.paid {ng} ℓ (.seq dequeueCost κ) ∗
           qgQueue γ.γq [] (1 : Qp).half) $$ [HK HG Gw Q Hc1]
       · ihave Hacc := inv_acc (E := ⊤) (N := invN) (P := queueInv ℓ γ.γq γ.γd)
           (fun _ _ => CoPset.mem_full) $$ IQ
@@ -531,7 +531,7 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
         ihave %h := ghost_var_agree γ.γd wg _ g _ $$ Gw Gd
         subst g
         imod Budget.new_paid (⊤ \ ↑invN) (.thread i) (G.insert κu) (G.insert κu) ℓ
-          (.seq dequeueBody κ) $$ [] HK HG with ⟨%ng, %hng, HK, HG, Kng, Ang, Fng, HGng, #Wng⟩
+          (.seq dequeueCost κ) $$ [] HK HG with ⟨%ng, %hng, HK, HG, Kng, Ang, Fng, HGng, #Wng⟩
         · iapply Par.le_thread
         imod ghost_var_update_halves ng γ.γd wg wg $$ Gw Gd with ⟨Gw, Gd⟩
         imod Hclose $$ [Q0 Gd Kng Fq] with -
@@ -636,7 +636,7 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
     ihave Hup : |={⊤}=>m (∃ g : OblId, ⌜g ∉ G.insert κu⌝ ∗ thKids i ((G.insert κu).insert g) ∗
         thCarriers i ((G.insert κu).insert g) ∗
         oblKids g B ∗ Obl.assigned g 1 ∗ Obl.fuel g ℓ 1 ∗
-        Budget.paid {g} ℓ (.seq dequeueBody κ) ∗ qgQueue γ.γq vs (1 : Qp).half ∗
+        Budget.paid {g} ℓ (.seq dequeueCost κ) ∗ qgQueue γ.γq vs (1 : Qp).half ∗
         ([∗list] B' ∈ vs.map Prod.snd, Budget.seed B' ℓ.succ)) $$ [HK HG Q Hc1]
     · ihave Hacc := inv_acc (E := ⊤) (N := invN) (P := queueInv ℓ γ.γq γ.γd)
         (fun _ _ => CoPset.mem_full) $$ IQ
@@ -650,10 +650,10 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
       unfold qgQueue
       ihave %h := ghost_var_agree γ.γq ((v, B) :: vs) _ vs0 _ $$ Q Q0
       subst vs0
-      obtain ⟨hdisB, hdis⟩ := disjointList_cons.mp hdis
+      obtain ⟨hdisB, hdis⟩ := disjointList_cons_iff.mp hdis
       imod ghost_var_update_halves vs γ.γq _ _ $$ Q Q0 with ⟨Q, Q0⟩
       imod Budget.new_paid (⊤ \ ↑invN) (.thread i) (G.insert κu) (G.insert κu) ℓ
-        (.seq dequeueBody κ) $$ [] HK HG with ⟨%g, %hg, HK, HG, Kg, Ag, Fg, HGg, #Wg⟩
+        (.seq dequeueCost κ) $$ [] HK HG with ⟨%g, %hg, HK, HG, Kg, Ag, Fg, HGg, #Wg⟩
       · iapply Par.le_thread
       simp only [List.map_cons, unionList_cons]
       icases BigSepL.bigSepL_cons.mp $$ Fq with ⟨FB, Fq⟩
@@ -744,7 +744,7 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
           thKids i (((G.insert κu).insert g).insert ng) ∗
           thCarriers i (((G.insert κu).insert g).insert ng) ∗ oblKids wg ∅ ∗
           (γ.γd ↪VAR{.own (1 : Qp).half} ng) ∗ Obl.assigned ng 1 ∗ Obl.fuel ng ℓ 1 ∗
-          Budget.paid {ng} ℓ (.seq dequeueBody κ) ∗ qgQueue γ.γq vs (1 : Qp).half) $$
+          Budget.paid {ng} ℓ (.seq dequeueCost κ) ∗ qgQueue γ.γq vs (1 : Qp).half) $$
           [HK HG Gw Q Hc2 F1]
       · ihave Hacc := inv_acc (E := ⊤) (N := invN) (P := queueInv ℓ γ.γq γ.γd)
           (fun _ _ => CoPset.mem_full) $$ IQ
@@ -761,7 +761,7 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
         ihave %h := ghost_var_agree γ.γd wg _ g0 _ $$ Gw Gd
         subst g0
         imod Budget.new_paid (⊤ \ ↑invN) (.thread i) ((G.insert κu).insert g)
-          ((G.insert κu).insert g) ℓ (.seq dequeueBody κ) $$ [] HK HG with
+          ((G.insert κu).insert g) ℓ (.seq dequeueCost κ) $$ [] HK HG with
           ⟨%ng, %hng, HK, HG, Kng, Ang, Fng, HGng, #Wng⟩
         · iapply Par.le_thread
         iunfold Budget.seed at F1

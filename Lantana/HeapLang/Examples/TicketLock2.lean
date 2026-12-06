@@ -617,7 +617,7 @@ theorem acquire_spec : ∃ m : Measure, ∀ (lc : Fuel) (μ : Measure) (i : Thre
     iexists ℓ0
     iframe Mtp Wp CFp
   icases lockLevel_lockLevelLb_valid _ _ _ _ $$ CF CFp with ⟨CF, %hℓ0⟩
-  icases lockLevel_get_lb _ _ _ $$ CF with ⟨CF, #CFl⟩
+  icases lockLevel_get_lockLevelLb _ _ _ $$ CF with ⟨CF, #CFl⟩
   -- The unlock obligation `κu` of the ticket `n + 1`.
   imod untilI_alloc (E := ⊤ \ ↑invN) (.thread i) G G (tkLayer ℓ (n + 1))
     (((50 : Measure) + 50 * ▽) + 1) $$ [] HK HG with ⟨%κu, %hκu, HK, HG, Kκu, Fκu, #Wκu, A⟩

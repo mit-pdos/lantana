@@ -526,7 +526,7 @@ variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF] [QueueG GF]
 
 /-- A task queue exists: its value is trace-visible, its ghost names and layer are not
 (inferred). -/
-theorem guar_exists_taskQueue :
+theorem guar_exists_isTaskQueue :
     ⊢@{IProp GF} iprop(∃ (ql : Val) (γ : QueueName) (ℓ : Layer), isTaskQueue ql γ ℓ) ⊨ₜ
       (∃ₛ ql : Val, taskQueueTrSpec ql) := by
   exact IntoGuar.into_guar

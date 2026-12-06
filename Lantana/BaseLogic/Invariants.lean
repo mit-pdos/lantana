@@ -74,7 +74,7 @@ instance inv_persistent (N : Namespace) (P : IProp GF) : Persistent (inv N P) :=
   simp only [inv]
   infer_instance
 
-instance own_inv_persistent (N : Namespace) (P : IProp GF) : Persistent (ownInv N P) := by
+instance ownInv_persistent (N : Namespace) (P : IProp GF) : Persistent (ownInv N P) := by
   simp only [ownInv]
   infer_instance
 
@@ -117,7 +117,7 @@ open Iris.Std LawfulSet
 
 variable {GF : BundledGFunctors.{u}} [InvGS GF]
 
-theorem own_inv_acc (E : CoPset) (N : Namespace) (P : IProp GF) (hsub : ↑N ⊆ E) :
+theorem ownInv_acc (E : CoPset) (N : Namespace) (P : IProp GF) (hsub : ↑N ⊆ E) :
     ⊢ ownInv N P ={E, E \ ↑N}=∗ ▷ P ∗ (▷ P ={E \ ↑N, E}=∗ True) := by
   simp only [ownInv, fupd, uPredFUpd]
   iintro ⟨%i, %hin, #Hown⟩ ⟨Hwsat, HE⟩
@@ -152,7 +152,7 @@ theorem own_inv_acc (E : CoPset) (N : Namespace) (P : IProp GF) (hsub : ↑N ⊆
 theorem fresh_inv_name (E : PosSet) (N : Namespace) : ∃ i, i ∉ E ∧ i ∈ (↑N : CoPset) :=
   fresh_name E N
 
-theorem own_inv_alloc (N : Namespace) (E : CoPset) (P : IProp GF) :
+theorem ownInv_alloc (N : Namespace) (E : CoPset) (P : IProp GF) :
   ⊢ ▷ P ={E}=∗ ownInv N P := by
   simp only [ownInv, fupd, uPredFUpd]
   iintro HP ⟨Hw, HE⟩
@@ -162,7 +162,7 @@ theorem own_inv_alloc (N : Namespace) (E : CoPset) (P : IProp GF) :
   · imodintro; imodintro; iframe
     itrivial
 
-theorem own_inv_alloc_open (N : Namespace) (E : CoPset) (P : IProp GF) (hsub : ↑N ⊆ E) :
+theorem ownInv_alloc_open (N : Namespace) (E : CoPset) (P : IProp GF) (hsub : ↑N ⊆ E) :
     ⊢ |={E, E \ ↑N}=> ownInv N P ∗ (▷P ={E \ ↑N, E}=∗ True) := by
   simp only [ownInv, fupd, uPredFUpd]
   iintro ⟨Hw, HE⟩
@@ -211,13 +211,13 @@ theorem own_inv_alloc_open (N : Namespace) (E : CoPset) (P : IProp GF) (hsub : �
   isplitl [HE]; iassumption
   apply true_intro
 
-theorem own_inv_to_inv (M : Namespace) (P : IProp GF) :
+theorem inv_of_ownInv (M : Namespace) (P : IProp GF) :
     ⊢ ownInv M P -∗ inv M P := by
   simp only [inv]
   iintro #I
   imodintro
   iintro %E %hsub
-  iapply own_inv_acc _ _ _ hsub $$ I
+  iapply ownInv_acc _ _ _ hsub $$ I
 
 end BasicLemmas
 
@@ -228,16 +228,16 @@ variable {GF : BundledGFunctors.{u}} [InvGS GF]
 theorem inv_alloc (N : Namespace) (E : CoPset) (P : IProp GF) :
     ⊢ ▷ P ={E}=∗ inv N P := by
   iintro HP
-  imod own_inv_alloc N $$ HP with H
+  imod ownInv_alloc N $$ HP with H
   imodintro
-  iapply own_inv_to_inv $$ H
+  iapply inv_of_ownInv $$ H
 
 theorem inv_alloc_open (N : Namespace) (E : CoPset) (P : IProp GF) (hsub : ↑N ⊆ E) :
     ⊢ |={E, E \ ↑N}=> inv N P ∗ (▷ P ={E \ ↑N, E}=∗ True) := by
-  imod own_inv_alloc_open _ _ P hsub with ⟨Hown, Hcl⟩
+  imod ownInv_alloc_open _ _ P hsub with ⟨Hown, Hcl⟩
   imodintro
   isplitr [Hcl]
-  · iapply own_inv_to_inv $$ Hown
+  · iapply inv_of_ownInv $$ Hown
   · iexact Hcl
 
 end Allocation

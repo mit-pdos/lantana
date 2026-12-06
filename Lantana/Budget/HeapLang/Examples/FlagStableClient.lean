@@ -23,7 +23,7 @@ namespace Lantana.HeapLang.Examples.FlagStableClient.Budgeted
 open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language
 open Lantana.HeapLang.Examples.Flag (v0 v1)
 open Lantana.HeapLang.Examples.FlagStable (flagTk isFlag)
-open Lantana.HeapLang.Examples.FlagClient (xLoc xVal writer reader vUnit writerReturnN ClientVal
+open Lantana.HeapLang.Examples.FlagClient (xLoc xVal writer reader vUnit returnN ClientVal
   clientPost tp0 σ0)
 open Lantana.HeapLang.Examples.FlagClient.Budgeted (writerDepth readerDepth flagLayer)
 open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
@@ -36,7 +36,7 @@ theorem writer_spec (L : Layer) (i : ThreadId) (k kl : OblId) (ℓ : Layer) :
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&writer) #()) ∗ thActive i ∗ thKids i {k, kl} ∗
           thCarriers i {k, kl} ∗ Budget.unit {k, kl} L writerDepth ∗ ⌜k ≠ kl⌝ ∗
           oblKids k ∅ ∗ oblKids kl ∅ ∗ flagTk xLoc k ∗
-            finallyI writerReturnN kl 1 (exits vUnit @ i) ∗
+            finallyI returnN kl 1 (exits vUnit @ i) ∗
           isFlag xLoc k ℓ }}}
         hl(v(&writer) #()) @ i
       l{{{ RET vUnit; threadExpr i [] hl(#()) ∗
@@ -70,7 +70,7 @@ theorem writer_spec (L : Layer) (i : ThreadId) (k kl : OblId) (ℓ : Layer) :
   rw [show (hl(#()) : Exp) = .val vUnit from rfl]
   iapply lwp_value_mupd'.mpr
   ihave Hc := tlc_one_nat.mpr $$ Hc
-  imod threadExpr_terminate_finally i ⊤ vUnit kl writerReturnN (fun _ _ => CoPset.mem_full)
+  imod threadExpr_terminate_finally i ⊤ vUnit kl returnN (fun _ _ => CoPset.mem_full)
     $$ HT Hc HA HK Hkl HFl with ⟨HT, #Hd⟩
   imodintro
   iapply HΦ
@@ -87,7 +87,7 @@ theorem reader_spec (L : Layer) (i : ThreadId) (k kl : OblId) (ℓ : Layer)
     (h : ℓ < L) :
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&reader) #()) ∗ thActive i ∗ thKids i {kl} ∗
           thCarriers i {kl} ∗ Budget.unit {kl} L readerDepth ∗ oblKids kl ∅ ∗
-            finallyI writerReturnN kl 1 (exits v1 @ i) ∗
+            finallyI returnN kl 1 (exits v1 @ i) ∗
           isFlag xLoc k ℓ }}}
         hl(v(&reader) #()) @ i
       l{{{ RET v1; threadExpr i [] hl(#1) ∗ lwp.liftTerm i (fun _ _ => iprop(True)) v1 }}} := by
@@ -111,7 +111,7 @@ theorem reader_spec (L : Layer) (i : ThreadId) (k kl : OblId) (ℓ : Layer)
   rw [show (hl(#1) : Exp) = .val hl_val(#1) from rfl]
   iapply lwp_value_mupd'.mpr
   ihave Hc := tlc_one_nat.mpr $$ Hc
-  imod threadExpr_terminate_finally i ⊤ hl_val(#1) kl writerReturnN (fun _ _ => CoPset.mem_full)
+  imod threadExpr_terminate_finally i ⊤ hl_val(#1) kl returnN (fun _ _ => CoPset.mem_full)
     $$ HT Hc HA HK Hkl HFl with ⟨HT, #Hd⟩
   imodintro
   iapply HΦ
@@ -125,7 +125,7 @@ theorem reader_spec (L : Layer) (i : ThreadId) (k kl : OblId) (ℓ : Layer)
 /-- The commitments of the writer (thread `0`) and the reader (thread `1`), and their resources. -/
 def clientRes : IProp GF :=
   iprop(∃ k kl₁ kl₂ : OblId, ⌜k ≠ kl₁⌝ ∗ isFlag xLoc k flagLayer ∗ flagTk xLoc k ∗
-    finallyI writerReturnN kl₁ 1 (exits vUnit @ 0) ∗ finallyI writerReturnN kl₂ 1 (exits v1 @ 1) ∗
+    finallyI returnN kl₁ 1 (exits vUnit @ 0) ∗ finallyI returnN kl₂ 1 (exits v1 @ 1) ∗
     (thKids 0 {k, kl₁} ∗ thCarriers 0 {k, kl₁} ∗ oblKids k ∅ ∗ oblKids kl₁ ∅ ∗
       thKids 1 {kl₂} ∗ thCarriers 1 {kl₂} ∗ oblKids kl₂ ∅ ∗
       Budget.seed {k, kl₁} flagLayer ∗ Budget.seed {kl₂} 3))
@@ -147,14 +147,14 @@ theorem flagClient_pre :
   imod untilI_alloc (E := ⊤) (.thread 0) _ _ flagLayer 1 $$ [] HG0 HB0 with
     ⟨%kl₁, %hkl₁, HG0, HB0, Hkl₁, Fkl₁, -, A₁⟩
   · iapply Par.le_thread
-  imod A₁ $$ %⊤ %writerReturnN %iprop(True) %(exits vUnit @ 0) [] with U₁
+  imod A₁ $$ %⊤ %returnN %iprop(True) %(exits vUnit @ 0) [] with U₁
   · inext
     ipureintro
     trivial
   imod untilI_alloc (E := ⊤) (.thread 1) ∅ ∅ 3 1 $$ [] HG1 HB1 with
     ⟨%kl₂, -, HG1, HB1, Hkl₂, Fkl₂, -, A₂⟩
   · iapply Par.le_thread
-  imod A₂ $$ %⊤ %writerReturnN %iprop(True) %(exits v1 @ 1) [] with U₂
+  imod A₂ $$ %⊤ %returnN %iprop(True) %(exits v1 @ 1) [] with U₂
   · inext
     ipureintro
     trivial

@@ -60,7 +60,7 @@ example : ⊢@{IProp TestGF} |==> ∃ _ : OFairGS Nat TestGF,
 theorem move_single {mv : Nat → CounterMove} {f : Nat} {w₁ w₂ : FairWitness}
     (h : w₁.Move (mv f) w₂) :
     FairWitnesses.Move mv (insert ∅ 0 (f, w₁)) (insert ∅ 0 (f, w₂)) := by
-  refine mapForall2_intro fun k => ?_
+  refine MapForall2.intro fun k => ?_
   by_cases hk : 0 = k
   · subst hk
     exact .inr ⟨_, _, get?_insert_eq rfl, get?_insert_eq rfl, rfl, h⟩
@@ -107,7 +107,7 @@ example {c : FunMap Nat Nat} {e : Nat} (hc : c 2 = some e) :
 /-- The count of the assumption `3` out of the initial counts, and back. -/
 example : OFair.counts (fun (_ : Nat) => some 0) ⊣⊢@{IProp TestGF}
     OFair.count 3 0 ∗ OFair.counts (delete (fun (_ : Nat) => some 0 : FunMap Nat Nat) 3) :=
-  OFair.counts_take rfl
+  OFair.counts_delete rfl
 
 example : OFair.count 3 0 ∗ OFair.counts (delete (fun (_ : Nat) => some 0 : FunMap Nat Nat) 3)
     ⊢@{IProp TestGF} OFair.counts (fun (_ : Nat) => some 0) := by

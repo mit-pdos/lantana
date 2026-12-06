@@ -171,7 +171,7 @@ theorem lwp_adequacy_safety_si_late [Crash Expr State Event Val] {GF : BundledGF
       obtain ⟨rfl, rfl, rfl⟩ := hn'
       exact Prod.ext hinit rfl
     | succ n' => simp at hn'
-  have hLb₀ : OWitInvLb (fairMeasure (γc 0)) ∅ ∅ := mapForall2_empty
+  have hLb₀ : OWitInvLb (fairMeasure (γc 0)) ∅ ∅ := MapForall2.empty
   refine safetyIrisTrI_trProp iprop(emp) j Φ ⟨0, τf⟩ (SatFUpd.fupd
     (S := iPropSatLcAtFrame (GF := GF) iprop(emp)) (E₁ := ⊤) (E₂ := ⊤) ?_)
   refine iPropSatLcAtFrame_sat.mpr (iPropSat.sat_bupd (iPropSat.mono ?_ hγ))
@@ -202,7 +202,7 @@ theorem lwp_adequacy_safety_si_late [Crash Expr State Event Val] {GF : BundledGF
   ihave HHT : historyTInterp [(σ, tp, (τf 0).events)] 0 σ tp $$ [HH HTI]
   · unfold historyTInterp
     iframe HH HTI
-  imod mupd_modelInterp_steps (fairMeasure (γc 0)) (owitInvLbMonoFair_fairMeasure _)
+  imod mupd_modelInterp_run (fairMeasure (γc 0)) (owitInvLbMonoFair_fairMeasure _)
     (fun f => δ f 0) ⊤ ⊤ [(σ, tp, (τf 0).events)] 0 σ tp [(0, ∅)] 0 ∅ ∅ ∅ tp.length _ _ hLb₀
     (fairInvLb_empty _)
     $$ Hwp HHT HM with ⟨HT, HHT, %g', %v', %Ω', %W', %FW', %⟨-, hLb', hFLb'⟩, HM⟩

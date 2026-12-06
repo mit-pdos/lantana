@@ -262,7 +262,7 @@ theorem threadRun_step {i : ThreadId} {e₁ : Expr} {Ψ : ThreadId → Val → I
   iapply H $$ %h %n %σ %tp %(Language.Context.fillEmpty (Ectx := Ectx)) %hi
 
 omit L [TemporalInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State] in
-/-- `get_obligationsThreadActive`, keeping the model. -/
+/-- `modelInterp_obligationsThreadActive`, keeping the model. -/
 theorem obligationsThreadActive_keep {tp : ThreadPool Expr} {σ : State} {ρ : Cfg Expr State}
     (hρ : ρ = (tp, σ)) (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (n : Nat) :
@@ -270,7 +270,7 @@ theorem obligationsThreadActive_keep {tp : ThreadPool Expr} {σ : State} {ρ : C
       modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗ ⌜ObligationsThreadActive Ω ρ⌝ := by
   subst hρ
   exact (persistent_entails_left
-    (get_obligationsThreadActive (ρ := (tp, σ)) rfl g v Ω W FW n)).trans
+    (modelInterp_obligationsThreadActive (ρ := (tp, σ)) rfl g v Ω W FW n)).trans
     (sep_mono_left sep_elim_right)
 
 /-- The threads after a step of `i` to `e₂` forking `efs`, after the model updates of the
@@ -306,7 +306,7 @@ theorem run_step_stuck {h : List (HistEntry Expr State Event)} {n : Nat} {σ : S
   ihave Hi := BigSepL.bigSepL_lookup he $$ HT
   ihave Hi := threadRun_step hv $$ Hi
   imod Hi $$ %h %n %σ %tp %he HH with Hi
-  imod mupdBase_modelInterp_steps n (fairMeasure c') (owitInvLbMonoFair_fairMeasure c')
+  imod mupdBase_modelInterp_run n (fairMeasure c') (owitInvLbMonoFair_fairMeasure c')
     δ' _ $$ Hi %g %v %Ω %W %FW %tp.length %(Cfg.Crashed (tp, σ))
     %⟨hLb, hFLb⟩ HM with ⟨⟨%hred, -⟩, -⟩
   exact (Language.not_reducible_iff_irreducible.mpr hirr hred).elim
@@ -332,7 +332,7 @@ theorem run_step_done (c : Nat) {h : List (HistEntry Expr State Event)} {n : Nat
     have hu : Fairness.Assumptions.Ungranted (Idx := Idx) (τf n).cfg (τf (n + 1)).cfg := by
       rw [hnow, hcfg]
       exact Fairness.Assumptions.ungranted_stutter _
-    exact hFLb.mono (Fairness.Assumptions.counter_le_of_ungranted hδ (Nat.zero_le n) hu)
+    exact hFLb.anti (Fairness.Assumptions.counter_le_of_ungranted hδ (Nat.zero_le n) hu)
   have hnext : τf (n + 1) = ((tp, σ), []) := Prod.ext hcfg hes
   have hna : (τf n).cfg.Inactive (sched n) := by
     rw [hnow, hi]
@@ -389,7 +389,7 @@ theorem run_step_step (c : Nat) {h : List (HistEntry Expr State Event)} {n : Nat
   icases BigSepL.bigSepL_insert_acc he₁ $$ HT with ⟨Hi, HT⟩
   ihave Hi := threadRun_step hv₁ $$ Hi
   imod Hi $$ %h %n %σ %tp %he₁ HH with Hi
-  imod mupdBase_modelInterp_steps n (fairMeasure (γ n)) hγn (fun f => δ f n) _ $$
+  imod mupdBase_modelInterp_run n (fairMeasure (γ n)) hγn (fun f => δ f n) _ $$
     Hi %g %v %Ω %W %FW %tp.length %(Cfg.Crashed (tp, σ)) %⟨hLb, hFLb⟩ HM
     with ⟨⟨%_, Hi⟩, %g₀, %v₀, %Ω₀, %W₀, %FW₀, %⟨hle₀, hLb₀, hFLb₀⟩, HM⟩
   icases Model.modelInterp_owitInv' _ _ _ _ _ _ _ $$ HM with ⟨HM, %hI₀⟩
@@ -408,13 +408,13 @@ theorem run_step_step (c : Nat) {h : List (HistEntry Expr State Event)} {n : Nat
   iapply alc_wand $$ [HT] Hi
   iintro Hi Hc
   imod Hi with ⟨Hi, %g₃, %v₃, %Ω₃, %W₃, %FW₃, %⟨hle₃, hLb₃, hFLb₃⟩, HM⟩
-  imod mupdBase_modelInterp_steps (n + 1) (fairMeasure (γ (n + 1))) hγn1 (fun f => δ f (n + 1))
+  imod mupdBase_modelInterp_run (n + 1) (fairMeasure (γ (n + 1))) hγn1 (fun f => δ f (n + 1))
     _ $$ Hi %_ %_ %Ω₃ %W₃ %FW₃ %(tp.length + efs.length) %_ %⟨hLb₃, hFLb₃⟩ HM
     with ⟨Hi, %g₄, %v₄, %Ω₄, %W₄, %FW₄, %⟨hle₄, hLb₄, hFLb₄⟩, HM⟩
   imod Hi with ⟨HH, Hi, Hefs⟩
   ihave Hth := threadsRun_after_step tp i e₂ efs Ψ $$ [HT Hi Hefs]
   · iframe HT Hi Hefs
-  imod mupd_modelInterp_steps (fairMeasure (γ (n + 1))) hγn1 (fun f => δ f (n + 1)) ⊤ ⊤
+  imod mupd_modelInterp_run (fairMeasure (γ (n + 1))) hγn1 (fun f => δ f (n + 1)) ⊤ ⊤
     (h ++ [(σ₂, tp.set i e₂ ++ efs, (τf (n + 1)).events)]) (n + 1) σ₂ (tp.set i e₂ ++ efs) _ _ Ω₄
     W₄ FW₄ _ _ _ hLb₄
     hFLb₄ $$ Hth HH HM with ⟨HT, HH, %g₅, %v₅, %Ω₅, %W₅, %FW₅, %⟨hle₅, hLb₅, hFLb₅⟩, HM⟩

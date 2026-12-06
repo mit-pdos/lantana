@@ -129,13 +129,13 @@ end Rules
 
 /-- The namespaces of the tests' invariants. -/
 def testN : Namespace := nroot.@"toytest"
-def resvN : Namespace := testN.@"resv"
+def testResvN : Namespace := testN.@"resv"
 def queueN : Namespace := testN.@"queue"
-def eventsN : Namespace := testN.@"events"
+def testEventsN : Namespace := testN.@"events"
 
 theorem subset_top (N : Namespace) : (↑N : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
 
-theorem eventsN_subset : (↑eventsN : CoPset) ⊆ ⊤ \ ↑queueN := by
+theorem testEventsN_subset : (↑testEventsN : CoPset) ⊆ ⊤ \ ↑queueN := by
   intro p hp
   refine Iris.Std.LawfulSet.mem_diff.mpr ⟨CoPset.mem_full, fun h' => ?_⟩
   exact ndot_ne_disjoint testN (by decide : "events" ≠ "queue") p ⟨hp, h'⟩
@@ -148,9 +148,9 @@ variable {γs : EraNames} {g : Nat} {h : HartId}
 
 /-- The secondary's loop with the reservation in an invariant, opened around the reserve, the load
 and the release. -/
-example : inv resvN iprop(∃ r, resvVar γs r) ⊢@{IProp GF}
+example : inv testResvN iprop(∃ r, resvVar γs r) ⊢@{IProp GF}
     wpHart γs g .secondary secondaryProg := by
-  have hN := subset_top resvN
+  have hN := subset_top testResvN
   iintro #Hinv
   unfold secondaryProg
   iloeb as IH
@@ -226,9 +226,9 @@ example : inv resvN iprop(∃ r, resvVar γs r) ⊢@{IProp GF}
 
 /-- The primary's store with the stores in an invariant: a blocked store closes the invariant and
 retries, by Löb induction. -/
-example : inv resvN iprop(∃ l, storesHalf γs l) ⊢@{IProp GF}
+example : inv testResvN iprop(∃ l, storesHalf γs l) ⊢@{IProp GF}
     wpHart γs g .primary (.store 1 .halt) := by
-  have hN := subset_top resvN
+  have hN := subset_top testResvN
   iintro #Hinv
   iloeb as IH
   iapply wpHart_store_acc
@@ -261,9 +261,9 @@ example : inv resvN iprop(∃ l, storesHalf γs l) ⊢@{IProp GF}
 another, whose content `R` need not be timeless: the pop opens both. -/
 example (R : IProp GF) :
     inv queueN iprop(∃ q bs, queueVar γs q ∗ outVar γs bs) ⊢@{IProp GF}
-      inv eventsN iprop(∃ es, eventsVar es ∗ R) -∗ wpDev γs g .top := by
+      inv testEventsN iprop(∃ es, eventsVar es ∗ R) -∗ wpDev γs g .top := by
   have hN := subset_top queueN
-  have hN' := eventsN_subset
+  have hN' := testEventsN_subset
   iintro #HinvQ #HinvE
   iloeb as IH
   iapply wpDev_top

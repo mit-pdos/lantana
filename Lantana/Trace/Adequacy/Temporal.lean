@@ -121,7 +121,7 @@ theorem lwp_adequacy_internal {h : List (HistEntry Expr State Event)} {n : Nat} 
     (mupd_mono (lwps_threadsRun tp Ψ)).trans mupd_trans
   ihave #ST := sysStep_lwp (Expr := Expr) (State := State) (Event := Event) (Val := Val) (GF := GF)
   iintro ⟨HH, MI, HW⟩
-  imod mupd_modelInterp_steps (fairMeasure (γ n)) hγ (fun f => δ f n) ⊤ ⊤ h n σ tp g v Ω W FW
+  imod mupd_modelInterp_run (fairMeasure (γ n)) hγ (fun f => δ f n) ⊤ ⊤ h n σ tp g v Ω W FW
     tp.length _ _ hLb hFLb $$ HW HH MI
     with ⟨⟨%P, #HG, HP, HW⟩, HH, %g₁, %v₁, %Ω₁, %W₁, %FW₁, %⟨-, hLb₁, hFLb₁⟩, MI⟩
   icases (historyTInterp_reg _ _ _ _).mp $$ HH with ⟨HI, HR⟩
@@ -135,7 +135,7 @@ theorem lwp_adequacy_internal {h : List (HistEntry Expr State Event)} {n : Nat} 
   ihave HW := hrun $$ HW
   ihave HH := (historyTInterp_reg h n σ tp).mpr $$ [HI HR]
   · iframe HI HR
-  imod mupd_modelInterp_steps (fairMeasure (γ n)) hγ (fun f => δ f n) ⊤ ⊤ h n σ tp _ _ Ω₁ W₁ FW₁
+  imod mupd_modelInterp_run (fairMeasure (γ n)) hγ (fun f => δ f n) ⊤ ⊤ h n σ tp _ _ Ω₁ W₁ FW₁
     tp.length _ _ hLb₁ hFLb₁ $$ HW HH MI
     with ⟨HT, HH, %g₂, %v₂, %Ω₂, %W₂, %FW₂, %⟨-, hLb₂, hFLb₂⟩, MI⟩
   icases (historyTInterp_reg _ _ _ _).mp $$ HH with ⟨HI, HR⟩
@@ -230,7 +230,7 @@ theorem lwp_adequacy_temporal_si_late {Expr State Event Val Ectx : Type}
       obtain ⟨rfl, rfl, rfl⟩ := hn'
       exact Prod.ext hinit rfl
     | succ n' => simp at hn'
-  have hLb₀ : OWitInvLb (fairMeasure (γc 0)) ∅ ∅ := mapForall2_empty
+  have hLb₀ : OWitInvLb (fairMeasure (γc 0)) ∅ ∅ := MapForall2.empty
   have hFLb₀ : FairInvLb (fun f => δ f 0) ∅ := fairInvLb_empty _
   refine G.adeq iprop(emp) ⟨0, τf⟩ ?_
   refine SatFUpd.fupd (S := iPropSatLcAtFrame (GF := GF) iprop(emp)) (E₁ := ∅) (E₂ := ⊤) ?_

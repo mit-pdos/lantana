@@ -128,21 +128,21 @@ theorem forall_disjoint_unionList {L : List S} {s : S} :
   · intro h s' hs' e ⟨he₁, he₂⟩
     exact h e ⟨he₁, mem_unionList.mpr ⟨s', hs', he₂⟩⟩
 
-theorem disjointList_cons_iff {s : S} {L : List S} :
+theorem disjointList_cons_iff_forall {s : S} {L : List S} :
     DisjointList (s :: L) ↔ (∀ s' ∈ L, s ## s') ∧ DisjointList L :=
   List.pairwise_cons
 
-theorem disjointList_cons {s : S} {L : List S} :
+theorem disjointList_cons_iff {s : S} {L : List S} :
     DisjointList (s :: L) ↔ s ## unionList L ∧ DisjointList L := by
-  rw [disjointList_cons_iff, forall_disjoint_unionList]
+  rw [disjointList_cons_iff_forall, forall_disjoint_unionList]
 
-theorem disjointList_cons_mpr {s : S} {L : List S} (h₁ : s ## unionList L) (h₂ : DisjointList L) :
+theorem disjointList_cons {s : S} {L : List S} (h₁ : s ## unionList L) (h₂ : DisjointList L) :
     DisjointList (s :: L) :=
-  disjointList_cons.mpr ⟨h₁, h₂⟩
+  disjointList_cons_iff.mpr ⟨h₁, h₂⟩
 
 theorem disjointList_cons_inv {s : S} {L : List S} (h : DisjointList (s :: L)) :
     s ## unionList L ∧ DisjointList L :=
-  disjointList_cons.mp h
+  disjointList_cons_iff.mp h
 
 theorem disjointList_append_iff {L₁ L₂ : List S} :
     DisjointList (L₁ ++ L₂) ↔

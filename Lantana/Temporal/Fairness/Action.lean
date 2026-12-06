@@ -11,8 +11,8 @@ public import Lantana.Temporal.Fairness.FairnessAssumption
 An `Action` is an enabling condition on configurations and a grant relation on steps, the usual
 state form of a fairness assumption.  Its strong fairness `strongFair` is the textbook one and
 its weak fairness `weakFair` has `◇ₜ □ₜ a.enabledNow` as premise.  Both are assumptions by a
-recipe: `a.strong.holds ↔ a.strongFair` (`holds_strong`) and `a.weak.holds ↔ a.weakFair`
-(`holds_weak`).  For a convex enabling condition (`convex`) the two coincide
+recipe: `a.strong.holds ↔ a.strongFair` (`strong_holds_iff`) and `a.weak.holds ↔ a.weakFair`
+(`weak_holds_iff`).  For a convex enabling condition (`convex`) the two coincide
 (`strongFair_iff_weakFair_of_convex`).
 See `docs/temporal.md`.
 -/
@@ -73,16 +73,16 @@ theorem strongFair_absolute : TrProp.Absolute a.strongFair :=
   TrProp.absolute_imp TrProp.absolute_always_eventually TrProp.absolute_always_eventually
 
 /-- The strong recipe holds exactly when the action is strongly fair. -/
-theorem holds_strong : a.strong.holds τ ↔ a.strongFair τ := AttemptGrant.fair_iff_attempt
+theorem strong_holds_iff : a.strong.holds τ ↔ a.strongFair τ := AttemptGrant.fair_iff_attempt
 
 /-- `SF` is the existence of a counter of the strong recipe. -/
 theorem strongFair_iff_counter : a.strongFair τ ↔ ∃ δ, a.strong.isCounter δ τ :=
-  holds_strong.symm.trans FairnessAssumption.holds_iff_counter
+  strong_holds_iff.symm.trans FairnessAssumption.holds_iff_counter
 
 /-! ### Weak fairness -/
 
 /-- The weak recipe holds exactly when the action is weakly fair. -/
-theorem holds_weak : a.weak.holds τ ↔ a.weakFair τ := by
+theorem weak_holds_iff : a.weak.holds τ ↔ a.weakFair τ := by
   constructor
   · intro hag hev
     refine Classical.byContradiction fun hno => ?_

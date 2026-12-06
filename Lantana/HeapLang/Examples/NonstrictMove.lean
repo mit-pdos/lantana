@@ -189,11 +189,11 @@ theorem loopRun_traceStep (m : Nat) :
   simp only [List.set_cons_zero, List.append_nil] at h
   exact h
 
-theorem loopRun_behavior : isBehavior loopRun :=
+theorem loopRun_isBehavior : isBehavior loopRun :=
   isBehavior_iff.mpr fun m _ => ⟨0, loopRun_traceStep m⟩
 
 /-- Thread `0` is active and steps at every position; no other thread is ever active. -/
-theorem loopRun_fair : fairScheduling loopRun := by
+theorem loopRun_fairScheduling : fairScheduling loopRun := by
   intro i hinf
   rcases Nat.eq_zero_or_pos i with rfl | hi
   · exact TrProp.always_eventually_iff.mpr fun n _ =>
@@ -209,7 +209,7 @@ theorem loopRun_fair : fairScheduling loopRun := by
 "eventually `False`". -/
 theorem absurd (hns : ∀ [ModelGS Empty ExGF] [HeapGS ExGF], OblMoveNonstrict ExGF) :
     False :=
-  unsound hns loopRun loopRun_behavior loopRun_fair rfl rfl
+  unsound hns loopRun loopRun_isBehavior loopRun_fairScheduling rfl rfl
 
 end Adequacy
 

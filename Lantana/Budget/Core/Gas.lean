@@ -41,7 +41,7 @@ theorem paid_gas (d : Depth) : paid (GF := GF) G L (.gas d) ⊣⊢ gas G L d ℵ
 
 /-- A unit starts the gas of code of any size, at any lower depth. -/
 theorem unit_gas {d D : Depth} (h : d < D) : unit (GF := GF) G L D ⊢ |==> gas G L d ℵ :=
-  pay (.gas d) (Cost.below_gas h)
+  pay (.gas d) (Cost.gas_below h)
 
 /-- The gas gives one unit and stays the gas of any smaller size. -/
 theorem gas_take {d : Depth} {μ' μ : Measure} (h : μ' < μ) :
@@ -154,12 +154,12 @@ to a lower layer, and the call stays at the function's own. -/
 theorem enter_keep {ds : List Depth} {d : Depth} (h : d < Depth.above ds) :
     unit (GF := GF) G L (Depth.above ds) ⊢ |==> (unit G L d ∗ gas G L (Depth.inner ds) ℵ) :=
   (pay (.seq (.call d) (.gas (Depth.inner ds)))
-    ⟨h, Cost.below_gas (Depth.inner_lt_above ds)⟩).trans (BIUpdate.mono (paid_seq _ _).1)
+    ⟨h, Cost.gas_below (Depth.inner_lt_above ds)⟩).trans (BIUpdate.mono (paid_seq _ _).1)
 
 /-- The entry of a function that waits: each pass has the gas of the body. -/
 theorem enter_wait {ds : List Depth} :
     unit (GF := GF) G L (Depth.above ds) ⊢ |==> paid G L (.wait (.gas (Depth.inner ds))) :=
-  pay (.wait (.gas (Depth.inner ds))) (Cost.below_gas (Depth.inner_lt_above ds))
+  pay (.wait (.gas (Depth.inner ds))) (Cost.gas_below (Depth.inner_lt_above ds))
 
 /-- The entry of a function that runs code and then waits: the gas of the code in front of the
 wait, and a wait whose passes each have the gas of the body. -/
@@ -167,7 +167,7 @@ theorem enter_wait_gas {ds : List Depth} :
     unit (GF := GF) G L (Depth.above ds) ⊢
       |==> (gas G L (Depth.inner ds) ℵ ∗ paid G L (.wait (.gas (Depth.inner ds)))) :=
   (pay (.seq (.gas (Depth.inner ds)) (.wait (.gas (Depth.inner ds))))
-    ⟨Cost.below_gas (Depth.inner_lt_above ds), Cost.below_gas (Depth.inner_lt_above ds)⟩).trans
+    ⟨Cost.gas_below (Depth.inner_lt_above ds), Cost.gas_below (Depth.inner_lt_above ds)⟩).trans
     (BIUpdate.mono (paid_seq _ _).1)
 
 /-- The entry of a function that loops on a rank: each pass has the gas of the body. -/
@@ -175,7 +175,7 @@ theorem enter_loop {ds : List Depth} {A : Type} {r : A → A → Prop} (hwf : We
     (a : A) :
     unit (GF := GF) G L (Depth.above ds) ⊢
       |==> (clock G L (.gas (Depth.inner ds)) hwf a ∗ gas G L (Depth.inner ds) ℵ) :=
-  unit_clock (.gas (Depth.inner ds)) (Cost.below_gas (Depth.inner_lt_above ds)) hwf a
+  unit_clock (.gas (Depth.inner ds)) (Cost.gas_below (Depth.inner_lt_above ds)) hwf a
 
 /-- A wait whose passes each have the gas of code of any size. -/
 theorem gas_wait_ind (k : OblId) {ℓ : Layer} (h : ℓ < L) (Q : IProp GF) {d : Depth} :

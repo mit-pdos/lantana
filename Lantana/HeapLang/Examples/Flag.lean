@@ -134,7 +134,7 @@ theorem v0_ne_v1 : v0 ≠ v1 := by
 
 omit [ModelGS Idx GF] [HeapGS GF] in
 /-- The until gives the eventually; in the other branch the flag is `1`, not `0`. -/
-theorem flagResponse_ext (l : Loc) : (flagTrSpec (GF := GF) l).external ⊆ flagResponse l := by
+theorem flagTrSpec_flagResponse (l : Loc) : (flagTrSpec (GF := GF) l).external ⊆ flagResponse l := by
   intro τ ⟨_, h⟩ m hm h₀
   rcases h m hm with hU | ⟨_, h₁⟩
   · exact TrProp.until_eventually _ hU
@@ -142,11 +142,11 @@ theorem flagResponse_ext (l : Loc) : (flagTrSpec (GF := GF) l).external ⊆ flag
 
 theorem isFlag_response (l : Loc) (k : OblId) (ℓ : Layer) :
     ⊢@{IProp GF} isFlag l k ℓ ⊨ₜ
-      (flagTrSpec l).cast (flagResponse l) (flagResponse_ext l) :=
+      (flagTrSpec l).cast (flagResponse l) (flagTrSpec_flagResponse l) :=
   (guar_isFlag l k ℓ).trans (guar_cast _ _)
 
 /-- A flag exists: its location is trace-visible, its obligation and layer are not. -/
-theorem guar_exists_flag :
+theorem guar_exists_isFlag :
     ⊢@{IProp GF} iprop(∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) ⊨ₜ
       (∃ₛ x : Loc, flagTrSpec x) :=
   IntoGuar.into_guar

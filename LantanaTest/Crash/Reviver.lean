@@ -72,7 +72,7 @@ theorem reviver_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) :
     imodintro
     cases f <;> cases σ₁
     · -- crashed: the step recovers the worker
-      obtain ⟨n, hn⟩ := hS.work_of_fin hf
+      obtain ⟨n, hn⟩ := hS.work_of_fin_eq_false hf
       isplitl []
       · iapply Th.nodes_none _ fun j _ h => not_crashed_true _ j h.2
       iintro Hout
@@ -100,8 +100,8 @@ theorem reviver_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) :
     all_goals
       -- finished
       iapply Th.nodes_unchanged _ (Cfg.crashed_eq_of_iff fun j =>
-        ⟨fun h => (not_crashed_fin hS' hfin _ j h).elim,
-          fun h => (not_crashed_fin hS hf _ j h).elim⟩)
+        ⟨fun h => (not_crashed_of_fin hS' hfin _ j h).elim,
+          fun h => (not_crashed_of_fin hS hf _ j h).elim⟩)
       imod Hcl with -
       imod Hclose $$ [Hv] with -
       · inext

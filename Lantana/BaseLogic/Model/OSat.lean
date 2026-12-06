@@ -685,7 +685,7 @@ variable {C : OblId → Obligation → Prop}
 
 private theorem condProgress_empty (Ω : Obligations) :
     CondProgress (fun k g => (get? (∅ : Obligations) k).isSome ∧ C k g) Ω Ω :=
-  ⟨mapForall2_refl (fun _ _ => .inr ⟨by simp [get?_empty], rfl⟩) Ω, keep_refl Ω⟩
+  ⟨MapForall2.refl (fun _ _ => .inr ⟨by simp [get?_empty], rfl⟩) Ω, keep_refl Ω⟩
 
 private theorem condProgress_get?_of_none {D Ω Ω₁ : Obligations} {i : OblId} {x : Obligation}
     (h₁ : CondProgress (fun k g => (get? D k).isSome ∧ C k g) Ω Ω₁) (hi : get? D i = none)
@@ -701,7 +701,7 @@ private theorem condProgress_insert_step {D Ω Ω₁ : Obligations} {i : OblId} 
     CondProgress (fun k g => (get? (insert D i (.assigned a o)) k).isSome ∧ C k g) Ω
       (insert Ω₁ i (.assigned a' o)) := by
   obtain ⟨hs, hkeep⟩ := h₁
-  refine ⟨mapForall2_intro fun j => ?_, mapForall2_intro fun j => ?_⟩
+  refine ⟨MapForall2.intro fun j => ?_, MapForall2.intro fun j => ?_⟩
   · by_cases hij : i = j
     · subst hij
       exact .inr ⟨_, _, hΩi, get?_insert_eq rfl,
@@ -721,7 +721,7 @@ private theorem condProgress_insert_skip {D Ω Ω₁ : Obligations} {i : OblId} 
     (h₁ : CondProgress (fun k g => (get? D k).isSome ∧ C k g) Ω Ω₁) (hi : get? D i = none)
     (hΩi : get? Ω i = some x) (hnC : ¬C i x) :
     CondProgress (fun k g => (get? (insert D i x) k).isSome ∧ C k g) Ω Ω₁ := by
-  refine ⟨condRel_iff_lookup h₁.1 fun j g hj => ?_, h₁.2⟩
+  refine ⟨condRel_congr_lookup h₁.1 fun j g hj => ?_, h₁.2⟩
   by_cases hij : i = j
   · subst hij
     rw [hΩi] at hj
@@ -998,7 +998,7 @@ theorem osat_progress (Ω : Obligations) (C : OblId → Obligation → Prop)
   iexists Ω'
   iframe Hs
   ipureintro
-  exact ⟨condRel_iff_lookup h.1 fun k g hk => by simp [hk], h.2⟩
+  exact ⟨condRel_congr_lookup h.1 fun k g hk => by simp [hk], h.2⟩
 
 /-! ### Owner changes
 

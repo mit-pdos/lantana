@@ -70,17 +70,17 @@ class SimplExists {X : Sort u} (G : X → TrSpec Expr State Event GF)
   simpl_exists (P : X → IProp GF) : (∀ x, P x ⊨ₜ G x) ⊢ iprop(∃ x, P x) ⊨ₜ G'
 
 /-- The guarantee of the body does not depend on the witness: a ghost existential. -/
-instance (priority := high) simplEx_ghost {X : Sort u} (G : TrSpec Expr State Event GF) :
+instance (priority := high) simplExists_ghost {X : Sort u} (G : TrSpec Expr State Event GF) :
     SimplExists (fun _ : X => G) G :=
   ⟨fun P => guar_exists_ghost_sort P G⟩
 
 /-- It does, over a type with the existential property: a trace-visible existential. -/
-instance simplEx_visible {X : Type u} (G : X → TrSpec Expr State Event GF) [SIdxLarge SI X] :
+instance simplExists_visible {X : Type u} (G : X → TrSpec Expr State Event GF) [SIdxLarge SI X] :
     SimplExists G (TrSpec.exists G) :=
   ⟨fun P => guar_exists P G⟩
 
 /-- Total, so that inference never backtracks into the body. -/
-instance (priority := low) simplEx_true {X : Sort u} (G : X → TrSpec Expr State Event GF) :
+instance (priority := low) simplExists_true {X : Sort u} (G : X → TrSpec Expr State Event GF) :
     SimplExists G TrSpec.true :=
   ⟨fun _ => affine.trans guar_true⟩
 

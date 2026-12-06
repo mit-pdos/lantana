@@ -94,7 +94,7 @@ def flagResponse (l : Loc) : TrProp (EventCfg Exp State Empty) :=
 omit [ModelGS Idx GF] [HeapGS GF] in
 /-- The until gives the eventually, and an always holds now: unlike in `Flag`, the antecedent
 is not needed. -/
-theorem flagResponse_ext (l : Loc) : (flagTrSpec (GF := GF) l).external ⊆ flagResponse l := by
+theorem flagTrSpec_flagResponse (l : Loc) : (flagTrSpec (GF := GF) l).external ⊆ flagResponse l := by
   intro τ ⟨_, h⟩ m hm _
   rcases h m hm with hU | ⟨_, h₁⟩
   · exact TrProp.until_eventually _ hU
@@ -102,7 +102,7 @@ theorem flagResponse_ext (l : Loc) : (flagTrSpec (GF := GF) l).external ⊆ flag
 
 theorem isFlag_response (l : Loc) (k : OblId) (ℓ : Layer) :
     ⊢@{IProp GF} isFlag l k ℓ ⊨ₜ
-      (flagTrSpec l).cast (flagResponse l) (flagResponse_ext l) :=
+      (flagTrSpec l).cast (flagResponse l) (flagTrSpec_flagResponse l) :=
   (guar_isFlag l k ℓ).trans (guar_cast _ _)
 
 /-- Initialization: a new obligation below `p` carrying the flag. -/

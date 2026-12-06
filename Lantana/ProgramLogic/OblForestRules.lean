@@ -1119,7 +1119,7 @@ theorem Fair.countsOn_take {S : Idx → Prop} {c : Idx → Nat} {f : Idx} (hf : 
       Fair.count f (c f) ∗ Fair.countsOn (fun g => S g ∧ g ≠ f) c := by
   classical
   unfold Fair.countsOn
-  refine (Fair.counts_take (f := f) (e := c f) (ite_eq_left hf)).trans
+  refine (Fair.counts_delete (f := f) (e := c f) (ite_eq_left hf)).trans
     (sep_congr_right (BiEntails.of_eq (congrArg Fair.counts (funext fun g => ?_))))
   rw [FunMap.delete_apply]
   by_cases hg : f = g

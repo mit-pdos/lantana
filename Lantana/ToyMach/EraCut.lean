@@ -42,7 +42,7 @@ open Iris.ProgramLogic.PrimStep (primStep)
 theorem eraRegN_subset_diff_eventsN (g : Nat) : (↑(eraRegN.@g) : CoPset) ⊆ ⊤ \ ↑eventsN := by
   intro p hp
   refine LawfulSet.mem_diff.mpr ⟨CoPset.mem_full, fun h' => ?_⟩
-  exact ndot_ne_disjoint toyN (by decide : "reg" ≠ "events") p
+  exact ndot_ne_disjoint toyN (by decide : "era_reg" ≠ "events") p
     ⟨nclose_subseteq eraRegN g p hp, h'⟩
 
 /-- The eras' registries are apart from the eras' invariants on what was sent. -/
@@ -50,7 +50,7 @@ theorem eraRegN_subset_diff_sendN (g g' : Nat) :
     (↑(eraRegN.@g) : CoPset) ⊆ ⊤ \ ↑(sendN.@g') := by
   intro p hp
   refine LawfulSet.mem_diff.mpr ⟨CoPset.mem_full, fun h' => ?_⟩
-  exact ndot_ne_disjoint toyN (by decide : "reg" ≠ "send") p
+  exact ndot_ne_disjoint toyN (by decide : "era_reg" ≠ "send") p
     ⟨nclose_subseteq eraRegN g p hp, nclose_subseteq sendN g' p h'⟩
 
 /-- The eras' registries are apart from the eras' formulas on the reservation. -/
@@ -58,7 +58,7 @@ theorem eraRegN_subset_diff_resvN (g g' : Nat) :
     (↑(eraRegN.@g) : CoPset) ⊆ ⊤ \ ↑(resvN.@g') := by
   intro p hp
   refine LawfulSet.mem_diff.mpr ⟨CoPset.mem_full, fun h' => ?_⟩
-  exact ndot_ne_disjoint toyN (by decide : "reg" ≠ "resv") p
+  exact ndot_ne_disjoint toyN (by decide : "era_reg" ≠ "resv") p
     ⟨nclose_subseteq eraRegN g p hp, nclose_subseteq resvN g' p h'⟩
 
 variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]

@@ -132,7 +132,7 @@ theorem storeN_subset_diff_regN (g : Nat) :
     (↑(storeN.@g) : CoPset) ⊆ ⊤ \ ↑(eraSpec (GF := GF) g).regN := by
   intro p hp
   refine LawfulSet.mem_diff.mpr ⟨CoPset.mem_full, fun h' => ?_⟩
-  exact ndot_ne_disjoint toyN (by decide : "store" ≠ "reg") p
+  exact ndot_ne_disjoint toyN (by decide : "store" ≠ "era_reg") p
     ⟨nclose_subseteq storeN g p hp,
       nclose_subseteq eraRegN g p (nclose_subseteq (eraRegN.@g) "reg" p h')⟩
 
@@ -474,7 +474,7 @@ theorem spin_wait_flagStored {g : Nat} {γs : EraNames} {γr : CrashRegistry.Nam
     iintro %l %t' %v %_ - - HW
     imod Hclose
     icases Wit.creds_singleton k₁ $$ HW with (Hcr | #Hd)
-    · imod lap_refill k₁ 0 α {k₂} 1 3 $$ Hfu Hcr with ⟨%α₀, %hlt, Hfu, Hlap⟩
+    · imod lapPackage_refill k₁ 0 α {k₂} 1 3 $$ Hfu Hcr with ⟨%α₀, %hlt, Hfu, Hlap⟩
       imodintro
       by_cases hv1 : v = 1
       · rw [ite_eq_left hv1]
@@ -569,7 +569,7 @@ theorem secondary_spec (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k
   iintro #Hh
   iapply wpHartAt_halt_discharge (R := hartHalted (3 * g + 2) g .secondary)
     (guar_hartHalted_secHalts g)
-    (fun _ ht => eraSpec_link_delete_of_hartHalted ht)
+    (fun _ ht => eraSpec_link_delete_secHalts ht)
     $$ Hr Hh Hk Hown Hkk HP
 
 end Lantana.ToyMach

@@ -68,7 +68,7 @@ theorem own_counterMove_stay_of_other (hs : ¬ ThreadSystem.step i c c') :
 /-- Under own grant, `SF` gives the thread's view, by restriction of the strong recipe. -/
 theorem own_holds_of_strongFair (hown : a.OwnGrant i) : a.strongFair ⊆ (a.own i).holds :=
   fun τ hsf => AttemptGrant.fair_mono_of_subset (fun _ ha => ha.2)
-    (fun _ ⟨hA, hg⟩ => ⟨hown hg, hA⟩) τ (holds_strong.2 hsf)
+    (fun _ ⟨hA, hg⟩ => ⟨hown hg, hA⟩) τ (strong_holds_iff.2 hsf)
 
 /-! ### Completeness: with persistence and a thread that steps infinitely often, the view gives
 `SF` back -/

@@ -57,7 +57,7 @@ instance : FairChoices Empty := ⟨nofun⟩
 
 theorem hold_iff_strongFair {τ : Trace (Cfg Exp State)} :
     Fairness.Assumptions.hold (Idx := Idx) τ ↔ ∀ f : Idx, (choice f).action.strongFair τ :=
-  forall_congr' fun _ => Fairness.Action.holds_strong
+  forall_congr' fun _ => Fairness.Action.strong_holds_iff
 
 /-- The moves of a `chooseNat` step of thread `i` that returns `n`: a fair choice of `i` is
 granted or refused by `n`, and no fair choice of another thread is granted. -/

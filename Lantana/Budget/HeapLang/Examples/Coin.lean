@@ -20,7 +20,7 @@ namespace Lantana.HeapLang.Examples.Coin.Budgeted
 
 open Iris Iris.BI Iris.Std Lantana Lantana.HeapLang Lantana.Language
 open Lantana.HeapLang.Examples.Flag (flagTk isFlag v0 v1)
-open Lantana.HeapLang.Examples.FlagClient (xLoc xVal reader vUnit writerReturnN clientPost
+open Lantana.HeapLang.Examples.FlagClient (xLoc xVal reader vUnit returnN clientPost
   rClient gClient σ0)
 open Lantana.HeapLang.Examples.FlagClient.Budgeted (clientRes flagLayer)
 open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
@@ -90,7 +90,7 @@ theorem writer_spec (L : Layer) (k kl : OblId) (ℓ : Layer) (e : Nat) :
     ⊢@{IProp GF} l{{{ threadExpr 0 [] hl(v(&writer) #()) ∗ thActive 0 ∗ thKids 0 {k, kl} ∗
           thCarriers 0 {k, kl} ∗ Budget.unit {k, kl} L writerDepth ∗ ⌜k ≠ kl⌝ ∗
           oblKids k ∅ ∗ oblKids kl ∅ ∗ flagTk xLoc k ∗
-            finallyI writerReturnN kl 1 (exits vUnit @ 0) ∗
+            finallyI returnN kl 1 (exits vUnit @ 0) ∗
           isFlag xLoc k ℓ ∗ Fair.count () e }}}
         hl(v(&writer) #()) @ 0
       l{{{ RET vUnit; threadExpr 0 [] hl(#()) ∗
@@ -144,7 +144,7 @@ theorem writer_spec (L : Layer) (k kl : OblId) (ℓ : Layer) (e : Nat) :
   rw [show (hl(#()) : Exp) = .val vUnit from rfl]
   iapply lwp_value_mupd'.mpr
   ihave Hlc := tlc_one_nat.mpr $$ Hlc
-  imod threadExpr_terminate_finally 0 ⊤ vUnit kl writerReturnN (fun _ _ => CoPset.mem_full)
+  imod threadExpr_terminate_finally 0 ⊤ vUnit kl returnN (fun _ _ => CoPset.mem_full)
     $$ HT Hlc HA HK Hkl HFl with ⟨HT, #Hd⟩
   imodintro
   iapply HΦ
@@ -173,14 +173,14 @@ theorem pre :
   imod untilI_alloc (E := ⊤) (.thread 0) _ _ flagLayer 1 $$ [] HG0 HB0 with
     ⟨%kl₁, %hkl₁, HG0, HB0, Hkl₁, Fkl₁, -, A₁⟩
   · iapply Par.le_thread
-  imod A₁ $$ %⊤ %writerReturnN %iprop(True) %(exits vUnit @ 0) [] with U₁
+  imod A₁ $$ %⊤ %returnN %iprop(True) %(exits vUnit @ 0) [] with U₁
   · inext
     ipureintro
     trivial
   imod untilI_alloc (E := ⊤) (.thread 1) ∅ ∅ 3 1 $$ [] HG1 HB1 with
     ⟨%kl₂, -, HG1, HB1, Hkl₂, Fkl₂, -, A₂⟩
   · iapply Par.le_thread
-  imod A₂ $$ %⊤ %writerReturnN %iprop(True) %(exits v1 @ 1) [] with U₂
+  imod A₂ $$ %⊤ %returnN %iprop(True) %(exits v1 @ 1) [] with U₂
   · inext
     ipureintro
     trivial

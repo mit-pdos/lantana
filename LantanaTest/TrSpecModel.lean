@@ -195,7 +195,7 @@ example : ¬ ((□ₛ ⌜False⌝ₛ) ⊑ₛ (⌜False⌝ₛ : TrSpec Exp State 
 example : ¬ (TrSpec.untilBody TrSpec.true ⌜False⌝ₛ
       (TrSpec.mu (TrSpec.untilBody TrSpec.true ⌜False⌝ₛ)) ⊑ₛ
     TrSpec.mu (TrSpec.untilBody (TrSpec.true : TrSpec Exp State Empty TestGF) ⌜False⌝ₛ)) :=
-  TrSpec.mu_unfold_right_guarded τ
+  TrSpec.not_mu_unfold_right_guarded τ
 
 end
 

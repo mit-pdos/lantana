@@ -231,11 +231,11 @@ def groupS : Spec Exp St Empty (GF := GF) Tag where
     iapply deadRec_state σ tp $$ Hs Hd
 
 /-- The link of the group. -/
-theorem link_groupS (tags : OblMap Tag) :
+theorem groupS_link (tags : OblMap Tag) :
     (groupS (GF := GF)).link tags ⊣⊢ linkOf 1 tags ∗ linkOf 2 tags := .rfl
 
 /-- The dead state of the group. -/
-theorem dead_groupS : (groupS (GF := GF)).dead ⊣⊢ deadRec := .rfl
+theorem groupS_dead : (groupS (GF := GF)).dead ⊣⊢ deadRec := .rfl
 
 /-- The goal of every tag is guaranteed by the dead state. -/
 theorem guar_deadRec_goal (t : Tag) : ⊢@{IProp GF} deadRec ⊨ₜ (groupS (GF := GF)).goal t :=
@@ -247,7 +247,7 @@ theorem guar_retRec_goal {t : Tag} {i : ThreadId} (hi : t.thread = i) :
   hi ▸ guar_retRec t.thread
 
 /-- Every formula guarantees the left reading of every tag. -/
-theorem guar_left (t : Tag) (P : IProp GF) : ⊢ P ⊨ₜ (groupS (GF := GF)).left t :=
+theorem guar_groupS_left (t : Tag) (P : IProp GF) : ⊢ P ⊨ₜ (groupS (GF := GF)).left t :=
   guar_true
 
 /-! ## The membership -/

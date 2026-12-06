@@ -30,7 +30,7 @@ receiver): empty, or a task waiting in a container `c` below the inbox, or taken
   iteration opens the invariant and strips the later of the induction hypothesis at once.
 
 The guarantee `guar_isHandoff`: always, the cell holds `NONE` or a task (`handoffTr`, through
-`handoffInvTrSpec_ext`); the location's value is trace-visible (an existential over `Val`), the
+`handoffInvTrSpec_handoffTr`); the location's value is trace-visible (an existential over `Val`), the
 inbox and the obligations are ghost.
 
 Everything here is proved.
@@ -197,7 +197,7 @@ instance guarOf_isHandoff (b : Loc) (γ : HandoffName) (ℓ : Layer) :
   ⟨guar_isHandoff b γ ℓ⟩
 
 /-- A handoff exists: its cell is trace-visible, its ghost name and layer are not. -/
-theorem guar_exists_handoff :
+theorem guar_exists_isHandoff :
     ⊢@{IProp GF} iprop(∃ (b : Loc) (γ : HandoffName) (ℓ : Layer), isHandoff b γ ℓ) ⊨ₜ
       (∃ₛ b : Loc, □ₛ handoffInvTrSpec b) :=
   IntoGuar.into_guar
@@ -500,7 +500,7 @@ theorem trCell_intro (b : Loc) (dq : DFrac) (v : Val) :
 def handoffTr (b : Loc) : TrProp (EventCfg Exp State Empty) :=
   □ₜ (trCell b vNone ∨ₜ ∃ₜ (f : Val) (a : Val), trCell b (vSome f a))
 
-theorem handoffInvTrSpec_ext (b : Loc) :
+theorem handoffInvTrSpec_handoffTr (b : Loc) :
     (□ₛ handoffInvTrSpec (GF := GF) b).external ⊆ handoffTr b := by
   intro τ h m hm
   rcases h m hm with ⟨h, _⟩ | ⟨f, a, h, _⟩ | ⟨f, a, h, _⟩

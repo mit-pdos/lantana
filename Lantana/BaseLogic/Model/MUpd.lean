@@ -16,7 +16,7 @@ public import Lantana.BaseLogic.Model.OFair
 
 The ghost state `ModelGS Idx` of the model, with fairness assumptions indexed by `Idx`, its
 interpretation `modelInterp h i Ω W FW n tc crashed`, the model update `mupd n P`, a least fixpoint
-of rounds that may add fairness witnesses, with its elimination `modelInterp_mupd_steps`, and the
+of rounds that may add fairness witnesses, with its elimination `mupd_run`, and the
 two rounds of a physical step: `mprog`, which moves the fairness witnesses, with its run
 `mprog_run`, and `mphys` with its last stage `mcrash` and its run `mphys_run`.
 See `docs/model.md`, §5.
@@ -314,7 +314,7 @@ theorem mupd_noDischarge_step (n : Nat) (P : IProp GF) :
 /-- Running a model update against the model: the rounds compose into `Obligations.le`, and
 witnesses keeping the lower bound `γ`, and fairness witnesses keeping the lower bound `δ`, can
 always be chosen. -/
-theorem modelInterp_mupd_steps (n : Nat) (γ : ThreadId → Fuel → Fuel)
+theorem mupd_run (n : Nat) (γ : ThreadId → Fuel → Fuel)
     (hγ : OWitInvLbMonoFair γ) (δ : Idx → Nat) (P : IProp GF) :
     mupd n P ⊢@{IProp GF} ∀ (h : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
       (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
@@ -611,7 +611,7 @@ theorem mphys_run (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadI
   imodintro
   iapply alc_wand $$ [HM] H
   iintro H
-  imod modelInterp_mupd_steps n₂ γ hγ δ _ $$ H %(h ++ [(n₂, Ω)]) %(a + 1) %Ω %W %FW %tc₂
+  imod mupd_run n₂ γ hγ δ _ $$ H %(h ++ [(n₂, Ω)]) %(a + 1) %Ω %W %FW %tc₂
     %crashed₁ %hLb HM with ⟨H, %h', %a', %Ω', %W', %FW', %⟨hle, hLb', hFLb'⟩, HM⟩
   unfold mcrash
   imod H $$ %_ %_ %_ %_ %_ HM with ⟨HM, HP⟩

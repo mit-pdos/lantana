@@ -107,7 +107,7 @@ theorem Shape.set_zero {tp : ThreadPool Exp} (hS : Shape tp) {e : Exp}
     · exact .inr rfl
 
 /-- While the worker has not finished, it is a worker. -/
-theorem Shape.work_of_fin {tp : ThreadPool Exp} (hS : Shape tp) (hf : fin tp = false) :
+theorem Shape.work_of_fin_eq_false {tp : ThreadPool Exp} (hS : Shape tp) (hf : fin tp = false) :
     ∃ n, tp[0]? = some (.work n) := by
   rcases hS.2 with h | h
   · exact h
@@ -116,7 +116,7 @@ theorem Shape.work_of_fin {tp : ThreadPool Exp} (hS : Shape tp) (hf : fin tp = f
     simp at hf
 
 /-- Once the worker has finished, no thread is crashed. -/
-theorem not_crashed_fin {tp : ThreadPool Exp} (hS : Shape tp) (hf : fin tp = true) (σ : St)
+theorem not_crashed_of_fin {tp : ThreadPool Exp} (hS : Shape tp) (hf : fin tp = true) (σ : St)
     (j : ThreadId) : ¬ Cfg.Crashed (tp, σ) j := by
   rintro h
   obtain ⟨⟨n, hn⟩, -⟩ := crashed_cfg_iff.mp h

@@ -408,7 +408,7 @@ the thread that the schedule names at `n`:
   history gains an entry with no events, the model moves to the next step index
   (`modelInterp_step_idx`), and the measures drop through the counters (§5.4).  A stutter
   grants nothing (`stutter_ungranted`, a law of the declaration), so the counters of the
-  assumptions do not go up and the fairness witnesses keep their bound (`FairInvLb.mono`).
+  assumptions do not go up and the fairness witnesses keep their bound (`FairInvLb.anti`).
 - It is stuck: impossible, as above.
 
 The physical round moves the model to the view of the new configuration, and a stutter keeps it.
@@ -430,7 +430,7 @@ progress round) and across a stutter, where the thread the schedule names is ina
 (`obligationsDrop_inactive`, `owitInvLb_step_inactive_turn`).
 
 Both need every owner of an obligation to be active (`ObligationsThreadActive`).
-`get_obligationsThreadActive` proves it at a configuration whose crashed threads the model
+`modelInterp_obligationsThreadActive` proves it at a configuration whose crashed threads the model
 sees, from the `Th.done` tokens of the finished threads (`doneTokens`, which `threadsRun`
 provides through `lwp.liftTerm`).  An owner is a thread of the pool (`modelInterp_owner_lt`).
 It is not a value, whose `Th.done` token contradicts the ownership
