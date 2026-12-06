@@ -106,10 +106,16 @@ end Invariant
 
 /-! ## Specifications -/
 
-/-- The depths of `init`, `release`, `delete` and `acquire`: they call nothing. -/
+/-- The depth of `init`: it calls nothing. -/
 abbrev initDepth : Depth := Depth.above []
+
+/-- The depth of `release`: it calls nothing. -/
 abbrev releaseDepth : Depth := Depth.above []
+
+/-- The depth of `delete`: it calls nothing. -/
 abbrev deleteDepth : Depth := Depth.above []
+
+/-- The depth of `acquire`: it calls nothing. -/
 abbrev acquireDepth : Depth := Depth.above []
 
 section Specs

@@ -19,7 +19,8 @@ namespace Lantana.HeapLang
 
 mutual
 /-- The size of code: one for each node that is not a value or a variable, and the body of a
-closure that is applied where it is written. -/
+closure that is applied where it is written; `case` counts two, as its step makes the application
+of a branch, and `fork e` counts one, as `e` runs in the forked thread. -/
 def Exp.size : Exp → Nat
   | .val _ => 0
   | .var _ => 0

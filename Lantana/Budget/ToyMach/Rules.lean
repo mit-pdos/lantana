@@ -9,7 +9,8 @@ public import Lantana.ToyMach.RulesAt
 
 /-! # ToyMach with units: the rules
 
-`instr` is the cost of one instruction of a hart, which a unit of any depth pays (`paid_instr`).
+`instr` is the cost of one instruction of a hart, which a unit of any depth pays (`instr_below`);
+a paid instruction gives a hart's large unit (`paid_instr`).
 `rank` ranks a label by its place in its block, and a boundary takes one instruction from the gas
 of the block (`wpHartAt_jump_gas`, by the tactic `gas_jump`) or one that is paid
 (`wpHartAt_jump_paid`).

@@ -17,8 +17,7 @@ satisfies the guarantee of `Flag`, violates this one (`flagRun_violates_guarante
 The code is `Flag.init`, `Flag.set` and `Flag.wait`, and the run is `Flag.flagRun`.
 
 The specifications are proved as `Flag`'s, with the same measures; `set` allocates the
-invariant of the set flag after its store, and `wait` reads the set flag from it. Everything
-here is proved, from the obligation-forest interface and the rules of temporal formulas.
+invariant of the set flag after its store, and `wait` reads the set flag from it.
 -/
 
 @[expose] public noncomputable section

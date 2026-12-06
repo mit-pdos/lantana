@@ -30,7 +30,7 @@ inductive Cost where
   | call (d : Depth)
   /-- A loop on a variant, with the cost of one pass. -/
   | loop (pass : Cost)
-  /-- A loop that waits for an obligation, with the cost of one pass. -/
+  /-- A loop that waits, on an obligation or a fairness witness, with the cost of one pass. -/
   | wait (pass : Cost)
   /-- Both costs. -/
   | seq (a b : Cost)

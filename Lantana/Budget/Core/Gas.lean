@@ -10,9 +10,9 @@ public import Lantana.Budget.Core.Fund
 
 `Budget.gas G L d μ` holds a unit of the depth `d` for each step of code of a size below `μ`; a
 step or a call takes one unit when the code that is left is smaller.  `Budget.clock` pays one
-pass of a loop for each step down a well-founded rank.  `Budget.enter`, `Budget.enter_wait`,
-`Budget.enter_wait_gas` and `Budget.enter_loop` start a function that calls functions of the
-depths of a list.
+pass of a loop for each step down a well-founded rank.  `Budget.enter`, `Budget.enter_keep`,
+`Budget.enter_wait`, `Budget.enter_wait_gas` and `Budget.enter_loop` start a function that calls
+functions of the depths of a list.
 See `docs/budget.md`, §6. -/
 
 @[expose] public noncomputable section
@@ -177,6 +177,8 @@ theorem enter_loop {ds : List Depth} {A : Type} {r : A → A → Prop} (hwf : We
       |==> (clock G L (.gas (Depth.inner ds)) hwf a ∗ gas G L (Depth.inner ds) ℵ) :=
   unit_clock (.gas (Depth.inner ds)) (Cost.gas_below (Depth.inner_lt_above ds)) hwf a
 
+/-! ## Waits -/
+
 /-- A wait whose passes each have the gas of code of any size. -/
 theorem gas_wait_ind (k : OblId) {ℓ : Layer} (h : ℓ < L) (Q : IProp GF) {d : Depth} :
     paid G L (.wait (.gas d)) ⊢ Wit.layer k ℓ -∗
@@ -188,6 +190,8 @@ theorem gas_fair_ind (kw : FairWitId) (α : Fuel) (Q : IProp GF) {d : Depth} :
     paid G L (.wait (.gas d)) ⊢ Fair.fuels kw α ∅ -∗
       □ ((Fair.cred kw 1 ==∗ Q) ==∗ gas G L d ℵ -∗ Q) -∗ |==> Q :=
   paid_fair_ind kw α Q
+
+/-! ## New obligations -/
 
 /-- A new obligation of the layer `ℓ`: it carries a seed and its own gas of the depth `d`, at its
 own layer. -/

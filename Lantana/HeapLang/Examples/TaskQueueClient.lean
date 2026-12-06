@@ -25,9 +25,7 @@ chosen, lowered to `n` once it is known, and each re-enqueue pays one unit (the 
 decreases with `n`).
 
 `decrReentrant_spec` is proved by Löb induction on the whole specification: the induction
-hypothesis is the task's own specification (`taskAt`), stored in the queue. Its later is
-stripped where the task is run, with one later credit that the task's resource `P` carries
-(`P` is the task's own resource, hidden in `isTask`). The measure is
+hypothesis is the task's own specification (`taskAt`), stored in the queue. The measure is
 `100 + (μ_set + μ_putTask)`, and `main_spec`'s is `100 + μ_init + μ_flagInit + μ_decr +
 μ_wait`.
 
@@ -40,8 +38,8 @@ and a task queue gets created whose lock makes release progress), through
 `lwp_adequacy_temporal`; `TaskQueueClient.safety_adequacy` through `lwp_adequacy_safety`;
 and `TaskQueueClient.liveness_safety`.
 
-Everything here is proved; the end-to-end corollaries depend only on the standard axioms
-(checked in `LantanaTest.HeapLang.ExamplesQueue`).
+The end-to-end corollaries depend only on the standard axioms (checked in
+`LantanaTest.HeapLang.ExamplesQueue`).
 -/
 
 @[expose] public noncomputable section
@@ -257,9 +255,8 @@ abbrev flagAndQueue : IProp GF :=
   iprop((∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) ∗
     (∃ (ql : Val) (γ : QueueName) (ℓ : Layer), isTaskQueue ql γ ℓ))
 
-/-- The main proof, for a thread with no fair choice. Besides returning `1`, the main thread
-commits to creating a flag and a task queue (`kc`). The flag's obligation `k` is allocated in a
-container `g0` at the flag's layer, with fuel `ℵ` lowered to `n` once `n` is chosen. -/
+/-- On a thread with no fair choice, `main` returns `1` and keeps its commitment to create a flag
+and a task queue. -/
 theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
     (∀ f : Idx, (FairChoices.choice f).thread ≠ i) →
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #()) ∗ thActive i ∗ thKids i {kl, kc} ∗

@@ -39,13 +39,9 @@ of traces, `starvationFree` (whenever `next ↦ n` and `curr ↦ c`, each `t` wi
 eventually served) and `lockTokenTr`.
 
 The acquiring fuel is at the layer `aleph := succ ω`, as the proof only needs a layer above `ω`.
-Tickets are `Int`s and the maps `IntMap`s; the domain conditions of the maps are stated with `get?`.
-The entries of the big separating conjunctions are definitions (`ticketEntry`, `ackEntry`, with
-`_iff` lemmas and `GuarOf` instances), so that an entry taken out can be put back. The invariant's
-`κp` (the obligation the thread waits for) is read during `faa`; the spin loop is a separate lemma,
-by well-founded induction on the witness fuel. `lockToken` is not sealed.
-
-Everything here is proved.
+Tickets are `Int`s and the maps `IntMap`s. The entries of the big separating conjunctions are
+definitions (`ticketEntry`, `ackEntry`, with `_iff` lemmas and `GuarOf` instances), so that an
+entry taken out can be put back.
 -/
 
 @[expose] public noncomputable section

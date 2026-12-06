@@ -24,8 +24,8 @@ world `ExGF` (the points-to of the flag comes from the initial heap through `hea
 The guarantee `gClient` of the resources `clientRes` is inferred (`IntoGuar`), from the
 flag's instances `Flag.guarOf_isFlag` and `Flag.guarOf_flagTk`; the names are ghost.
 
-Everything here is proved; the end-to-end corollaries depend only on the standard axioms
-(checked in `LantanaTest.HeapLang.Examples`).
+The end-to-end corollaries depend only on the standard axioms (checked in
+`LantanaTest.HeapLang.Examples`).
 -/
 
 @[expose] public noncomputable section

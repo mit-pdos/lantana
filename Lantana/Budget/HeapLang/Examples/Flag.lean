@@ -21,9 +21,13 @@ namespace Lantana.HeapLang.Examples.Flag.Budgeted
 open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language
 open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
-/-- The depths of `init`, `set` and `wait`: they call nothing. -/
+/-- The depth of `init`: it calls nothing. -/
 abbrev initDepth : Depth := Depth.above []
+
+/-- The depth of `set`: it calls nothing. -/
 abbrev setDepth : Depth := Depth.above []
+
+/-- The depth of `wait`: it calls nothing. -/
 abbrev waitDepth : Depth := Depth.above []
 
 section Specs

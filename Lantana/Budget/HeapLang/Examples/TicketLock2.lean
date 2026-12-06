@@ -23,8 +23,10 @@ open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language
 open Iris.Std (get? insert delete)
 open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
-/-- The depths of `init` and `release`: they call nothing. -/
+/-- The depth of `init`: it calls nothing. -/
 abbrev initDepth : Depth := Depth.above []
+
+/-- The depth of `release`: it calls nothing. -/
 abbrev releaseDepth : Depth := Depth.above []
 
 /-- The depth of the spin loop of `acquire`, which waits and calls nothing. -/

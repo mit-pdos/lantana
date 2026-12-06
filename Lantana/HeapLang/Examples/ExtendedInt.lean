@@ -18,8 +18,6 @@ bill of the calling thread (the comparison takes at most `18` pure steps), `lt` 
 The type is `ExtInt`, with the coercion from `Int` and the scoped notations `-∞`, `+∞`. The proof
 goes by cases on the two arguments, with the result computed by `ltb`, the order as a Boolean by
 cases (`decide_ltRel`).
-
-Everything here is proved.
 -/
 
 @[expose] public noncomputable section

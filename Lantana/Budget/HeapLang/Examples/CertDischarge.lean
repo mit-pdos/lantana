@@ -19,7 +19,6 @@ See `docs/budget.md`, §8. -/
 namespace Lantana.HeapLang.Examples.CertDischarge.Budgeted
 
 open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language
-open Lantana.HeapLang.Examples.Flag (pointsToSpec pointsToTr)
 open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-- The depth of `main`, which calls nothing. -/

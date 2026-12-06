@@ -24,8 +24,8 @@ or always `1`) and `0` until always `1`; in particular, once the flag is `1`, it
 The guarantee `guar_clientRes` is inferred (`IntoGuar`), the ghost existentials of the names
 included, from the flag's instances `FlagStable.guarOf_isFlag` and `FlagStable.guarOf_flagTk`.
 
-Everything here is proved; the end-to-end corollaries depend only on the standard axioms
-(checked in `LantanaTest.HeapLang.Examples`).
+The end-to-end corollaries depend only on the standard axioms (checked in
+`LantanaTest.HeapLang.Examples`).
 -/
 
 @[expose] public noncomputable section

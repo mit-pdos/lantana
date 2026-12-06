@@ -9,7 +9,7 @@ public import Lantana.HeapLang.Examples.World
 
 /-! # A discharge in the pre-step modality, with nested structures
 
-A test of the adequacy proof: the commitment `◇ (x ↦ 1 ∗ alwaysI Na (y ↦ 7) ∗ ◇ (x ↦ 2))` (the
+A test of the adequacy proof: the commitment `◇ (x ↦ 1 ∗ alwaysI alwaysN (y ↦ 7) ∗ ◇ (x ↦ 2))` (the
 `finallyI` on `kq` with the right formula `cdQ x y kf`) is discharged in the pre-step modality of
 `x ← #2`, which destroys `x ↦ 1`; the always on `y ↦ 7` is allocated in the same modality, and the
 nested commitment `◇ (x ↦ 2)` (on `kf`) is discharged after the store, before the thread terminates.

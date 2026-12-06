@@ -32,8 +32,6 @@ receiver): empty, or a task waiting in a container `c` below the inbox, or taken
 The guarantee `guar_isHandoff`: always, the cell holds `NONE` or a task (`handoffTr`, through
 `handoffInvTrSpec_handoffTr`); the location's value is trace-visible (an existential over `Val`), the
 inbox and the obligations are ghost.
-
-Everything here is proved.
 -/
 
 @[expose] public noncomputable section
@@ -119,10 +117,8 @@ section Invariant
 variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [HandoffG GF]
   [FairChoices Idx]
 
-/-- A task `f a` that discharges the obligations `K`. It receives the node and the bill `G` of
-the running thread, with fuel at layer `ℓt` for each obligation of the bill, and gives both
-back: a task may create and discharge children of the thread that runs it. The obligations `K`
-are children of some parent `p`. -/
+/-- A task `f a` that discharges `K`, run with the node and bill `G` of its thread, which it gives
+back. -/
 def taskAt (ℓt : Layer) (μ : Measure) (P : IProp GF) (f a : Val) (K : OblIds) : IProp GF :=
   iprop(∀ (lc : Fuel) (i : ThreadId) (G : OblIds) (p : Parent) (K' : OblIds) (C : List ECtxItem),
     l{{{ threadExpr i C hl(v(&f) v(&a)) ∗ thKids i G ∗ thCarriers i G ∗

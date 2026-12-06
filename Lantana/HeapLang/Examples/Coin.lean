@@ -12,7 +12,7 @@ The program's one fair choice (`coinChoices`) is thread `0`'s `chooseNat`, grant
 returns `0`; `coin` is its action.  `waitZero` flips until `0` (`waitZero_spec`), and the client
 of the flag whose writer waits for `0` twice before it sets the flag satisfies
 `FlagClient.rClient` under fair scheduling and the coin's strong fairness (`adequacy`).
-See `docs/fairness.md`. -/
+See `docs/fairness.md`, §6. -/
 
 @[expose] public noncomputable section
 

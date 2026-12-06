@@ -22,7 +22,7 @@ obligation it never discharges, and adequacy gives "eventually `False`"
 The assumed rule is a hypothesis of the theorems (the class `OblMoveNonstrict`, assumed for
 every instance of the ghost state of the closed world `ExGF`), never an axiom. In the
 statements, thread ids are list positions, so the looping thread is `0`, and the hypothesis is
-over `ExGF` only, not over every world, which makes the theorems stronger.
+over `ExGF` only.
 -/
 
 @[expose] public noncomputable section

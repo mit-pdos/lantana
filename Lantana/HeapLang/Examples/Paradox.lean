@@ -29,11 +29,10 @@ been taken), and either half of the until on `k` or its discharge with the next 
 The assumed rule is a hypothesis of the theorems (the class, assumed for every instance of the
 ghost state of the closed world `ExGF`, whose slots 21–22 hold the counters and the ghost map),
 never an axiom. In the statements, thread ids are list positions, so the threads are `0` and
-`1`; the counters are two mono-nat ghost names; the hypothesis is over `ExGF` only, not over every
-world, which makes the theorems stronger. In the proofs, the witness induction of thread `0` is
-`Wit.fuels_ind` with no fuels; the later credits strip the later of the invariant (and of the Löb
-hypothesis) with `lc_fupd_add_later`/`lc_mupd_add_later`; the specs are stated with an arbitrary
-caller context `C`. The rule has no derived forms or tactics: it is applied once, directly.
+`1`; the counters are two mono-nat ghost names; the hypothesis is over `ExGF` only. In the
+proofs, the witness induction of thread `0` is `Wit.fuels_ind` with no fuels; the later credits
+strip the later of the invariant (and of the Löb hypothesis) with
+`lc_fupd_add_later`/`lc_mupd_add_later`; the specs are stated with an arbitrary caller context `C`.
 -/
 
 @[expose] public noncomputable section
@@ -196,6 +195,7 @@ def pxInv (rm ci cj : GName) : IProp GF :=
   iprop(∃ (n : Nat) (os : IdxMap OblId), (cntAuth cj n (1 : Qp).half ∗ rm ↪●MAP os) ∗
     bigSepM (M := IdxMap) (fun a k => pxEntry rm ci cj a k) os)
 
+/-- The invariant `pxInv`, in the namespace `invN`. -/
 def px (rm ci cj : GName) : IProp GF := inv invN (pxInv rm ci cj)
 
 instance px_persistent (rm ci cj : GName) : Persistent (px (GF := GF) rm ci cj) := by
@@ -477,9 +477,8 @@ def mainRes : IProp GF :=
 /-- The postcondition of both threads. -/
 abbrev post : ThreadId → Val → IProp GF := fun _ _ => iprop(True)
 
-/-- From the tokens of the two threads, ten later credits and their empty sets of children and empty
-bills: the resources, and the `lWP`s of the threads from them. Thread `0` only steps, by the assumed
-rule: it keeps the bill of its commitment, not its node. -/
+/-- From the tokens of the two threads, ten later credits and their empty children and bills, the
+resources `mainRes` and, from them, the `lWP`s of both threads. -/
 theorem px_loop_pre [LwpNoLc GF] :
     threadExpr (GF := GF) 0 [] hl(v(&loop) #()) ⊢ threadExpr 1 [] hl(v(&loop) #()) -∗ £ₙ 10 -∗
       thKids 0 ∅ -∗ thCarriers 0 ∅ -∗ thKids 1 ∅ -∗ thCarriers 1 ∅ -∗
@@ -532,6 +531,7 @@ end Specs
 section Guarantee
 variable {GF : BundledGFunctors}
 
+/-- Eventually `False`. -/
 def rMain : TrProp (EventCfg Exp State Empty) := ◇ₜ ⌜False⌝ₜ ∧ₜ ◇ₜ ⌜True⌝ₜ
 
 /-- What the resources guarantee (inferred): thread `0`'s `True U False`, and thread `1`'s first

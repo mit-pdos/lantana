@@ -15,12 +15,10 @@ public import Lantana.ProgramLogic.Language
 
 /-! # HeapLang: syntax
 
-The syntax of Lantana's HeapLang, a fork of Iris-Lean's `Iris.HeapLang.Syntax` with the same
-declaration names (a fork because the syntax differs). Compared with Iris-Lean's HeapLang,
-expressions gain `label t e` (a trace-visible
-label, which evaluates `e`) and `chooseNat` (unbounded nondeterminism in one step), and lose the
-prophecy constructs `newProph`/`resolve` and the `prophecy` literal (HeapLang emits no events,
-which prophecies need).
+The syntax of Lantana's HeapLang, a fork of Iris-Lean's `Iris.HeapLang.Syntax`: expressions gain
+`label t e` (a trace-visible label, which evaluates `e`) and `chooseNat` (unbounded
+nondeterminism in one step), and lose the prophecy constructs `newProph`/`resolve` and the
+`prophecy` literal (HeapLang emits no events, which prophecies need).
 -/
 
 @[expose] public section

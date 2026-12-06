@@ -139,9 +139,11 @@ end Defs
 /-- The depth of `init`, which calls the lock's `init`. -/
 abbrev initDepth : Depth := Depth.above [TicketLock.Budgeted.initDepth]
 
-/-- The depths of `enqueue` and `dequeue`, which call the lock's `acquire` and `release`. -/
+/-- The depth of `enqueue`, which calls the lock's `acquire` and `release`. -/
 abbrev enqueueDepth : Depth :=
   Depth.above [TicketLock.Budgeted.acquireDepth, TicketLock.Budgeted.releaseDepth]
+
+/-- The depth of `dequeue`, which calls the lock's `acquire` and `release`. -/
 abbrev dequeueDepth : Depth :=
   Depth.above [TicketLock.Budgeted.acquireDepth, TicketLock.Budgeted.releaseDepth]
 
@@ -397,10 +399,9 @@ theorem enqueue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (i : ThreadId) 
   · iapply Par.kids_congr hG $$ HKi
   · iapply Th.carriers_congr hG $$ HG
 
-/-- Dequeuing. The worker (`b = true`, with its inbox `wg`) gets a fresh inbox `ng`, into which
-the obligations of the remaining elements move, and gets back `wg` without children; a dequeued
-element's obligations move into a fresh container `g` below the thread.  The new obligations
-come with a seed and the cost `κ` paid at the layer `ℓ`. -/
+/-- Dequeuing gives back `dequeueRes`: the worker (`b = true`) gets a fresh inbox, a dequeued
+element's obligations move into a fresh container below the thread, and both come with a seed
+and the cost `κ` paid at the layer `ℓ`. -/
 theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Cost) (b : Bool)
     (wg : OblId) (i : ThreadId) (G : OblIds) (φ : Val → OblIds → IProp GF) (γ : QueueName)
     (ℓ : Layer) (ql : Val) (C : List ECtxItem) :
