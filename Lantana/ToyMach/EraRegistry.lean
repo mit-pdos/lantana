@@ -161,6 +161,17 @@ theorem eraSpec_link_eq (g : Nat) (tags : OblMap Promise) :
 theorem eraSpec_layer_devPops {g m : Nat} : (eraSpec (GF := GF) g).layer (.devPops m) = 0 :=
   rfl
 
+/-- The layer of the primary's promise. -/
+theorem eraSpec_layer_flagStored {g : Nat} : (eraSpec (GF := GF) g).layer .flagStored = 0 :=
+  rfl
+
+/-- The layer of the secondary's promise. -/
+theorem eraSpec_layer_secHalts {g : Nat} : (eraSpec (GF := GF) g).layer .secHalts = 1 :=
+  rfl
+
+/-- The dead state of an era's group: the era is over. -/
+theorem eraSpec_dead (g : Nat) : (eraSpec (GF := GF) g).dead = eraOver g := rfl
+
 /-- Every formula guarantees the left reading of a promise of the era. -/
 theorem guar_eraSpec_left (g : Nat) (t : Promise) (P : IProp GF) :
     ⊢ P ⊨ₜ (eraSpec g).left t :=
@@ -235,6 +246,13 @@ theorem eraSpec_link_delete_secHalts {g : Nat} {tags : OblMap Promise} {k : OblI
     iright
     iexact Hh
   · iapply devLink_delete hk (fun _ h => nomatch h) $$ Hd
+
+/-- The link of an era's registry holds without the primary's promise. -/
+theorem eraSpec_link_delete_flagStored {g : Nat} {tags : OblMap Promise} {k : OblId}
+    (hk : get? tags k = some .flagStored) :
+    (eraSpec g).link tags ⊢@{IProp GF} (eraSpec g).link (delete tags k) := by
+  rw [eraSpec_link_eq, eraSpec_link_eq]
+  exact sep_mono (secLink_delete hk fun h => nomatch h) (devLink_delete hk fun _ h => nomatch h)
 
 /-- The link holds with a new promise `devPops` of the bytes emitted, from the era's names and a
 quarter of those bytes, once the old promises `devPops` are gone. -/

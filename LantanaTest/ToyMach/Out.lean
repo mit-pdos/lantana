@@ -28,15 +28,6 @@ variable {γs : EraNames} {g : Nat}
 
 /-! ## Shares -/
 
-omit [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
-/-- A half of the era's bytes is two quarters. -/
-theorem outVar_quarters (γs : EraNames) (bs : List Nat) :
-    outVar (GF := GF) γs bs ⊣⊢
-      outShare γs (1 : Qp).half.half bs ∗ outShare γs (1 : Qp).half.half bs := by
-  have h := outShare_add (GF := GF) γs (1 : Qp).half.half (1 : Qp).half.half bs
-  rw [Qp.half_add_half] at h
-  exact h
-
 /-- The half of the era's bytes other than the state interpretation's, in two quarters for an
 invariant and a third holder: the quarters agree and join, and with the state interpretation's
 half an append updates the three. -/

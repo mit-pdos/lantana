@@ -28,7 +28,7 @@ variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event G
 variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat} {B : OblIds}
   {L : Layer}
 
-/- Two boundaries of a block from one unit, by the tactic: the gas falls from `ℵ` to the rank of
+/-- Two boundaries of a block from one unit, by `gas_jump`: the gas falls from `ℵ` to the rank of
 `spin` and then to the rank of `spinLoad`. -/
 example :
     resvAlways g γs ⊢@{IProp GF} Budget.unit B L (Depth.above []) -∗
@@ -77,7 +77,7 @@ example (d : Depth) :
   iintro Hcr -
   iapply K $$ Hcr
 
-/- A unit of any depth pays a boundary. -/
+/-- A unit of any depth pays a boundary. -/
 example (d : Depth) (l : Label) :
     Budget.unit B L d ⊢@{IProp GF} ▷ (£ 1 -∗ wpHartAt γs g h i c B (code l)) -∗
       wpHartAt γs g h i c B (.jump l) := by
@@ -87,7 +87,7 @@ example (d : Depth) (l : Label) :
   imodintro
   iapply wpHartAt_jump_paid $$ HP K
 
-/- A boundary at the empty bill costs nothing. -/
+/-- A boundary at the empty bill costs nothing. -/
 example (l : Label) :
     ⊢@{IProp GF} ▷ (£ 1 -∗ wpHartAt γs g h i c ∅ (code l)) -∗
       wpHartAt γs g h i c ∅ (.jump l) := by
@@ -95,7 +95,7 @@ example (l : Label) :
   iapply wpHartAt_jump_paid (L := 0) $$ [] K
   iapply Budget.paid_empty
 
-/- An obligation made with the unit of a depth as its paid cost. -/
+/-- An obligation made with the unit of a depth as its paid cost. -/
 example {j : ThreadId} {K : OblIds} {E : CoPset} (ℓ : Layer) (d : Depth) :
     billIs j B ⊢@{IProp GF} thKids j K -∗ |={E}=>m ∃ k, billIs j (B.insert k) ∗
       Budget.unit {k} ℓ d := by
@@ -106,7 +106,7 @@ example {j : ThreadId} {K : OblIds} {E : CoPset} (ℓ : Layer) (d : Depth) :
   iframe Hb
   iapply (Budget.paid_call d).1 $$ HU
 
-/- An obligation made under a hart joins its bill with a unit of a depth of the caller's
+/-- An obligation made under a hart joins its bill with a unit of a depth of the caller's
 choice. -/
 example {K : OblIds} {ℓ : Layer} {m : Prog} (d : Depth) :
     thKids i K ⊢@{IProp GF}
@@ -123,14 +123,14 @@ example {K : OblIds} {ℓ : Layer} {m : Prog} (d : Depth) :
   iapply K $$ Hk
   iapply (Budget.paid_call d).1 $$ HU
 
-/- The device that owes `k`, at its loop head with a witness of its arm: a unit of `k` pays the
+/-- The device that owes `k`, at its loop head with a witness of its arm: a unit of `k` pays the
 wait, and the caller owes the device at its pop arm. -/
 example {kw : FairWitId} {e : Nat} {k : OblId} {ℓ : Layer} (α : Fuel) (he : c (.arm i) = e) :
     (∀ c', wpDevAt γs g i c' {k} .pop) ⊢@{IProp GF} Fair.wit kw (.arm i) e -∗
       Fair.fuels kw α ∅ -∗ Budget.unit {k} ℓ topDepth -∗ wpDevAt γs g i c {k} .top :=
   Budgeted.dev_top_wit α he
 
-/- The secondary that owes `k`, at its program, with the stores frozen at `[0, 1]`: a unit of `k`
+/-- The secondary that owes `k`, at its program, with the stores frozen at `[0, 1]`: a unit of `k`
 pays the boundary of its entry and the wait, on a witness of `visible i 1` allocated at its
 count.  The caller owes the hart at the exit of the loop. -/
 example (N : Namespace) {k : OblId} {ℓ : Layer} :
@@ -168,7 +168,7 @@ variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event G
 
 variable {g : Nat}
 
-/- The power-on on the registry with a unit of the depth `deviceDepth` in the device's promise,
+/-- The power-on on the registry with a unit of the depth `deviceDepth` in the device's promise,
 the events in an invariant and the global formula assumed, and the harts' and the power thread's
 weakest preconditions assumed: the invariant on what was sent is allocated after the step, and
 the device runs at its thread id from the counts zero with its promise in its bill. -/
@@ -195,8 +195,7 @@ example (i : ThreadId) (d₁ d₂ : Depth) :
   imodintro
   iframe He
   iintro %γs %γr %k₁ %k₂ %k₃ #Hera Hμ Ho Hp #R Hm Hp₁ Hp₂ Hp₃
-  rw [show eraMirror (GF := GF) γs MState.reset =
-    iprop(storesHalf γs [0] ∗ resvVar γs none ∗ queueVar γs []) from rfl]
+  rw [eraMirror_reset]
   icases Hμ with ⟨-, -, Hq⟩
   imod sentVar_alloc with ⟨%γ, Hsent, -⟩
   imod inv_alloc (sendN.@g) ∅ (sendContent γs γ) $$ [Hq Ho Hsent] with #Hs
@@ -233,7 +232,7 @@ variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event G
 
 variable {g : Nat}
 
-/- The power-on on the registry with a unit of the depths `primaryDepth` and `secondaryDepth` in
+/-- The power-on on the registry with units of the depths `primaryDepth` and `secondaryDepth` in
 the harts' promises, the events in an invariant, the era's invariant on what was sent and its
 formula on the reservation allocated by an assumed model update, and the device's and the power
 thread's weakest preconditions assumed: the invariant on the flag is allocated after the step,
@@ -280,7 +279,7 @@ example (i : ThreadId) (d₃ : Depth) :
   · iapply Hd $$ Hp₃
   · iapply Hw $$ Hp Hm
 
-/- A thread that holds its promise with a unit opens the era's registry without a credit, reads
+/-- A thread that holds its promise with a unit opens the era's registry without a credit, reads
 the promise's layer from the registry, and closes the registry; or finds the era over.  The unit
 stays in the promise. -/
 example (γr : CrashRegistry.Names) (j : ThreadId) (k : OblId) (t : Promise) (d : Depth)
@@ -309,7 +308,7 @@ example (γr : CrashRegistry.Names) (j : ThreadId) (k : OblId) (t : Promise) (d 
     imodintro
     iframe Hp
     iright
-    rw [show (eraSpec (GF := GF) g).dead = eraOver g from rfl]
+    rw [eraSpec_dead]
     iexact HD
 
 end Harts
@@ -320,7 +319,7 @@ section Power
 
 variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
 
-/- The power thread's loop on the eras' registries, by Löb induction: the power-on with units of
+/-- The power thread's loop on the eras' registries, by Löb induction: the power-on with units of
 any depths in the three promises, then the cut; the forked threads' weakest preconditions are
 assumed, from the era's certificate, the registry and the threads' promises. -/
 example (i : ThreadId) (d₁ d₂ d₃ : Depth) :

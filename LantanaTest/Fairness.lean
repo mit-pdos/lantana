@@ -98,10 +98,6 @@ section ThreadSystem
 variable {Expr State Event Val : Type} [Language Expr State Event Val]
   [Crash Expr State Event Val]
 
-example : ThreadSystem (EventCfg Expr State Event) := inferInstance
-
-example : ThreadSystem (Cfg Expr State) := inferInstance
-
 example (τ : Trace (EventCfg Expr State Event)) (h : isBehavior τ) (i : ThreadId)
     (hcr : (□ₜ TrProp.step fun c c' : EventCfg Expr State Event =>
       Cfg.StaysCrashed i c.cfg c'.cfg) τ) :

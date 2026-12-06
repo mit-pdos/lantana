@@ -9,14 +9,15 @@ public import Lantana.Trace.TemporalFormulaRules
 
 /-! Tests for the lifting lemmas with the bill presented after the step,
 `lwp_lift_step_gen_si_late`, and in the shape of Iris-Lean's `wp_lift_step`,
-`lwp_lift_step_gen_later` and `lwp_lift_step_later`.
+`lwp_lift_step_gen_later` and `lwp_lift_step_later`; and the axioms of their forms
+`lwp_lift_step_gen_si_late_mupd` and `lwp_lift_step_gen_later_mupd`.
 
-The language is the crash test's (`LantanaTest.Crash.Lang`: a worker, a killer and a reviver
-over the boolean state "the worker is alive") with a thread `spawn` that forks a finished thread
-and emits an event. The state interpretation is a ledger that holds the bill of every thread of
-the pool, empty, with the fact that there are no more events than threads: each step takes the
-stepping thread's bill out of it before the step and puts it back after, and a fork puts the
-forked thread's bill in. -/
+The language is a copy of the crash test's (`LantanaTest.Crash.Lang`: a worker, a killer and a
+reviver over the boolean state "the worker is alive") with a thread `spawn` that forks a finished
+thread and emits an event. The state interpretation is a ledger that holds the bill of every
+thread of the pool, empty, with the fact that there are no more events than threads: each step
+takes the stepping thread's bill out of it before the step and puts it back after, and a fork
+puts the forked thread's bill in. -/
 
 @[expose] public noncomputable section
 
@@ -524,7 +525,8 @@ example (N M : Namespace) (P : IProp GF) (hN : ↑N ⊆ E) :
 
 end Always
 
-/-! The new lemmas, and `lwp_lift_step_gen_si` derived from them, use the standard axioms only. -/
+/-! The lifting lemmas tested here, their forms `_mupd`, and `lwp_lift_step_gen_si` depend only on
+the standard axioms. -/
 
 /--
 info: 'Lantana.lwp_lift_step_gen_si_late' depends on axioms: [propext, Classical.choice, Quot.sound]

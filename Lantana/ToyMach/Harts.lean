@@ -71,23 +71,6 @@ end Quarter
 
 variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
 
-/-! ## The registry -/
-
-/-- The layer of the primary's promise. -/
-theorem eraSpec_layer_flagStored {g : Nat} : (eraSpec (GF := GF) g).layer .flagStored = 0 :=
-  rfl
-
-/-- The layer of the secondary's promise. -/
-theorem eraSpec_layer_secHalts {g : Nat} : (eraSpec (GF := GF) g).layer .secHalts = 1 :=
-  rfl
-
-/-- The link of an era's registry holds without the primary's promise. -/
-theorem eraSpec_link_delete_flagStored {g : Nat} {tags : OblMap Promise} {k : OblId}
-    (hk : get? tags k = some .flagStored) :
-    (eraSpec g).link tags ⊢@{IProp GF} (eraSpec g).link (delete tags k) := by
-  rw [eraSpec_link_eq, eraSpec_link_eq]
-  exact sep_mono (secLink_delete hk fun h => nomatch h) (devLink_delete hk fun _ h => nomatch h)
-
 /-! ## The invariant on the flag -/
 
 /-- The namespace of the eras' invariants on the flag: era `g`'s is `storeN.@g`. -/
@@ -138,11 +121,6 @@ theorem storeN_subset_diff_regN (g : Nat) :
 
 /-! ## A hart's promise in front of an instruction -/
 
-/-- A hart of an era whose registry is dead loops for ever, at any bill. -/
-theorem wpHartAt_of_eraSpec_dead (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) :
-    (eraSpec (GF := GF) g).dead ⊢ ∀ i c B, wpHartAt γs g h i c B m :=
-  wpHartAt_of_eraOver γs g h m
-
 /-- **A hart discharges its promise** `k` with tag `t` in front of an instruction, with a
 resource `R` that guarantees the promise's goal (`hR`) and keeps the registry's link when the
 promise goes (`hlink`); it goes on at the empty bill. -/
@@ -182,7 +160,8 @@ theorem wpHartAt_discharge {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId
     imodintro
     iexists {k}
     iframe Hb
-    iapply wpHartAt_of_eraSpec_dead γs g h m $$ HD
+    rw [eraSpec_dead]
+    iapply wpHartAt_of_eraOver γs g h m $$ HD
 
 /-- **A hart at its halt discharges its promise**, as `wpHartAt_discharge`, and halts at the
 empty bill. -/
@@ -424,7 +403,7 @@ theorem storesSnap_of_discharged {g : Nat} {γs : EraNames} {γr : CrashRegistry
       iexact HD
     imodintro
     iright
-    rw [show (eraSpec (GF := GF) g).dead = eraOver g from rfl]
+    rw [eraSpec_dead]
     iexact HD
 
 /-- **The secondary's wait on the primary's promise** `k₁`, at the bill `{k₂}` of its own

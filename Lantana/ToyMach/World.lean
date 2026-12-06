@@ -180,25 +180,14 @@ abbrev ToyGS.ofNames (γp γg γe γn γb γh : GName) : ToyGS GF where
   billsName := γb
   haltedName := γh
 
-omit [ToyGpreS GF] in
-/-- A new ghost variable, in halves. -/
-private theorem ghostVar_alloc_halves {A : Type} [GhostVarG GF A] (a : A) :
-    ⊢@{IProp GF} |==> ∃ γ, (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} a) := by
-  imod ghost_var_alloc a with ⟨%γ, H⟩
-  imodintro
-  iexists γ
-  have h := ghost_var_split (GF := GF) γ a (1 : Qp).half (1 : Qp).half
-  rw [Qp.half_add_half] at h
-  iapply h $$ H
-
 /-- The toy's global ghost state, from nothing: both halves of the power mirror at generation `0`
 with the power off, the generation at `0`, both halves of the events at `[]`, no era names, no
 records of bills and no records of halted harts. -/
 theorem toyGS_alloc :
     ⊢@{IProp GF} |==> ∃ _ : ToyGS GF, powerVar 0 false ∗ powerVar 0 false ∗ genAuth 0 ∗
       eventsVar [] ∗ eventsVar [] ∗ erasAuth [] ∗ billsAuth ∅ ∗ haltedAuth [] := by
-  imod ghostVar_alloc_halves (GF := GF) ((0, false) : Nat × Bool) with ⟨%γp, Hp, Hp'⟩
-  imod ghostVar_alloc_halves (GF := GF) ([] : List Event) with ⟨%γe, He, He'⟩
+  imod ghostVar_halves_alloc (GF := GF) ((0, false) : Nat × Bool) with ⟨%γp, Hp, Hp'⟩
+  imod ghostVar_halves_alloc (GF := GF) ([] : List Event) with ⟨%γe, He, He'⟩
   imod MonoList.own_alloc (GF := GF) ([] : List EraNames) with ⟨%γn, Hn, -⟩
   imod @MonoNat.own_alloc GF ⟨ToyGpreS.genG, 0⟩ ⟨0⟩ with ⟨%γg, Hg, -⟩
   imod ghost_map_alloc_empty (GF := GF) (K := ThreadId) (V := BillRecord) (H := ThreadMap)

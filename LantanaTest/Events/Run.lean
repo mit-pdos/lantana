@@ -12,6 +12,7 @@ Runs of the counter in the thread system of runs: `run es₀`, whose position `k
 events of the step from the state `k`, is a behavior and is fairly scheduled, whatever its
 position `0` records (`isBehavior_run`, `fairScheduling_run`); a run whose position `1` records
 the wrong event is not a behavior (`not_isBehavior_wrongRun`).
+See `docs/adequacy.md`, §2.1.
 -/
 
 @[expose] public section

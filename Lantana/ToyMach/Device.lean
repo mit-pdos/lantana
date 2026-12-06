@@ -41,7 +41,7 @@ theorem eventsN_subset_diff_sendN_regN (g : Nat) :
   · exact (LawfulSet.mem_diff.mp (eraRegN_subset_diff_eventsN g p
       (nclose_subseteq (eraRegN.@g) "reg" p h'))).2 hp
 
-section Rules
+section Round
 
 variable [TemporalInterp Expr State Event GF]
 
@@ -62,8 +62,7 @@ theorem fuel_deviceReserve (k : OblId) (ℓ : Layer) :
 
 /-- The device that owes `k`, at its loop head with a fairness witness `kw` of `arm i` at its
 count `e` whose package carries a large unit of `k`, and a large unit of `k` that pays the
-attempt: it reaches its pop arm with the large unit back; a refused attempt's credit buys the
-large unit back from the package, by induction on the budget `α`. -/
+attempt, reaches its pop arm with the large unit back. -/
 theorem dev_top_wit {kw : FairWitId} {e : Nat} {k : OblId} (α : Fuel) :
     ∀ c : Idx → Nat, c (.arm i) = e →
       (∀ c', Obl.fuels {k} ℵ -∗ wpDevAt γs g i c' {k} .pop) ⊢@{IProp GF} Fair.wit kw (.arm i) e -∗
@@ -89,7 +88,7 @@ theorem dev_top_wit {kw : FairWitId} {e : Nat} {k : OblId} (α : Fuel) :
       imodintro
       iapply IH α₀ hlt c he $$ Hd Hw Hfu Hf
 
-end Rules
+end Round
 
 /-- **The device's loop** at thread `i` of era `g`, with its promise `k`, `devPops m`, in its
 bill: each round reaches the pop arm on a fairness witness of `arm i`, and there the device

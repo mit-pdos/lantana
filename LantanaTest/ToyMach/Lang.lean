@@ -134,7 +134,7 @@ example :
     funext h
     cases h <;> rfl⟩
 
-/-- An instruction lands below, and the jump that follows it, a boundary, does not. -/
+/-- The step of an instruction lands below it, and the step of a jump, a boundary, does not. -/
 example : (code .spin).Below (.jump .spin) → False := Prog.not_below_jump
 
 example : Prog.Below (.jump .spinLoad) (code .spin) := .reserve _

@@ -6,8 +6,10 @@ module
 
 public import Lantana
 
-/-! Tests of the examples: the trace-level facts of the flags, the programs of `nondet` and of the
-handoff, the closed world of the adequacy corollaries, and the `exits` notation. -/
+/-! Tests of the examples: the trace-level facts of the flags, the programs of `nondet`, of
+FlagFork's `main` and of the handoff, the closed world of the adequacy corollaries, the `exits`
+notation, the handoff's guarantee, the clients' corollaries, the extended integers
+(`ExtendedInt`), and the axioms of the end-to-end corollaries. -/
 
 namespace LantanaTest.HeapLang.Examples
 

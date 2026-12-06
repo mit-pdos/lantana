@@ -5,7 +5,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ToyMach.Spec
-public import Lantana.Temporal.LeadsTo
 
 /-! # ToyMach: every byte sent is emitted
 
@@ -14,7 +13,7 @@ emitted since the last power event (`openBytes`), with no ghost state.  The byte
 sent are those it has emitted and those in its queue.  Whenever era `g` is live and has sent
 more than `n` bytes, eventually it has emitted more than `n` bytes or the power is off
 (`bytesLive`).
--/
+See `docs/toymach.md`, §4. -/
 
 @[expose] public section
 

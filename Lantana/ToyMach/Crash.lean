@@ -18,7 +18,7 @@ shape of the pool are the threads at positions `3 * gen + 1` to `3 * gen + 3`
 (`Shape.crashed_cut_eq`).  The power-on keeps the statuses (`Shape.crashed_powerOn_eq`): the
 forked threads are not crashed after it (`not_crashed_powerOn`) and, by the shape, no older
 thread is of the current generation.
--/
+See `docs/toymach.md`, §1. -/
 
 @[expose] public section
 
@@ -149,7 +149,7 @@ theorem crashed_cut_iff_lt_length : Cfg.Crashed (tp.set i e₂ ++ efs, σ₂) j 
   rw [set_append_eq_of_cut hi hp hs]
   exact crashed_iff_of_pow_eq_false rfl
 
-/-- No thread recovers at the cut. -/
+/-- A thread crashed before the cut is crashed after it. -/
 theorem crashed_of_cut (hc : Cfg.Crashed (tp, σ₁) j) : Cfg.Crashed (tp.set i e₂ ++ efs, σ₂) j :=
   (crashed_cut_iff_lt_length hi hp hs).2 hc.lt_length
 

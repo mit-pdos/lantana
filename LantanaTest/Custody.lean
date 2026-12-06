@@ -387,7 +387,7 @@ section Adequacy
 variable {GF : BundledGFunctors} [TemporalGpreS Empty Exp St Unit GF]
 
 /-- From the pool `[work 1]`, no thread is ever stuck, by `lwp_adequacy_safety_si_late`: the
-ledger at the start is made of the bill that adequacy hands, which the forms that ask for the
+ledger at the start is made of the bill that adequacy hands out, which the forms that ask for the
 state interpretation first cannot have. -/
 example (τ : Trace (EventCfg Exp St Unit)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = ([.work 1], ())) :
@@ -422,7 +422,8 @@ example (τ : Trace (EventCfg Exp St Unit)) (hbeh : isBehavior τ) (hfair : fair
 
 end Adequacy
 
-/-! The new lemmas use the standard axioms only. -/
+/-! The custody rules, the adequacy theorems `_si_late` and the base forms `_mupdBase` depend only
+on the standard axioms. -/
 
 /--
 info: 'Lantana.lwp_adequacy_temporal_si_late' depends on axioms:

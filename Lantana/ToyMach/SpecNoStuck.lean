@@ -13,7 +13,7 @@ The first of the toy's trace properties, beside the others in `Lantana.ToyMach.S
 thread of the pool is stuck (`noStuck`).  It is stated apart because the predicate
 `Cfg.NotStuck` (every thread of the pool is a value or can step) is defined in the adequacy
 layer, which imports the program logic.
--/
+See `docs/toymach.md`, §4. -/
 
 @[expose] public section
 

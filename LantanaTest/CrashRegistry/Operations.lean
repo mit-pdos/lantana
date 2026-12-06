@@ -34,7 +34,7 @@ theorem guar_smallSpec_left (N : Namespace) (b : Bool) (P : IProp GF) :
     ⊢ P ⊨ₜ (smallS N).left b :=
   guar_true
 
-/-- Every formula guarantees the right reading of the small group's promises. -/
+/-- Every formula guarantees the goal reading of the small group's promises. -/
 theorem guar_smallSpec_goal (N : Namespace) (b : Bool) (Q : IProp GF) :
     ⊢ Q ⊨ₜ (smallS N).goal b :=
   guar_true

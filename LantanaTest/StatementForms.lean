@@ -187,7 +187,7 @@ open Lantana.HeapLang Lantana.HeapLang.Examples Lantana.HeapLang.Examples.FlagFo
 
 /-- The program of `FlagFork`: liveness and safety on the same fair behaviors, from one proof of
 the premise. -/
-theorem main_liveness_safety (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+example (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     rMain 0 τ ∧ safetyIris 0 (fun _ v => v = v42) τ := by
   refine lwp_adequacy_temporal_safety (GF := ExGF) σ0 tp0 (gMain 0) (rMain 0)
@@ -314,13 +314,6 @@ info: 'Lantana.lwp_adequacy_temporal_notStuck' depends on axioms: [propext, Clas
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms lwp_adequacy_temporal_notStuck
-
-/--
-info: 'LantanaTest.StatementForms.main_liveness_safety' depends on axioms: [propext,
-  Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms main_liveness_safety
 
 /--
 info: 'LantanaTest.StatementForms.counter_notStuck' depends on axioms: [propext, Classical.choice,

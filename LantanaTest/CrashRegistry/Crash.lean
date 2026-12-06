@@ -10,9 +10,9 @@ public import Lantana
 crashed by `crash_acc`, `crash` and `crash_nodes` in order; `crash_open` composed with
 `crash_close`, and with `crash_close_si` for a machine whose state interpretation its own closing
 returns, against the tail of `lwp_lift_step_gen_si_late_owned` over an arbitrary `lWP`, with the
-dead case refuted by the killer's state; the response property
-of a group whose link and goal are state predicates, by `eventually_of_spec` in each group and
-`leadsTo_of_groups` across the groups; and the axioms of the main lemmas. -/
+dead case refuted by the killer's state; the response property of a group whose link and goal
+are state predicates, by `eventually_of_spec` in each group and `leadsTo_of_groups` across the
+groups; and the axioms of the main lemmas. -/
 
 namespace LantanaTest.CrashRegistry
 

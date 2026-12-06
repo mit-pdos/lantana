@@ -197,7 +197,7 @@ example {GF : BundledGFunctors} [HeapStateGS GF] (tp : ThreadPool Exp) (i : Thre
     threadMapAuth (GF := GF) tp ∗ threadExpr i C .chooseNat ⊢ ⌜C = K⌝ :=
   threadExpr_ctx tp i C K _ hK (EctxLanguage.primStep_of_baseStep (obs := []) (.chooseNatS n σ))
 
-/-! The step tactics that find their hypotheses (M10): `lwp_step`, `lwp_step with`,
+/-! The step tactics that find their hypotheses: `lwp_step`, `lwp_step with`,
 `lwp_pure`, `lwp_bind e'` and `lwp_pures`; on a value they fail with an error that `try`,
 `repeat` and `fail_if_success` catch. -/
 

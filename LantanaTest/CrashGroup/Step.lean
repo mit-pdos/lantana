@@ -8,8 +8,10 @@ public import LantanaTest.CrashGroup.Lang
 
 /-! # A group of workers crashed together: the step rule and the facts about the pool
 
-`lwp_step`, the library's `lwp_lift_step_gen_si_late` for this language; which threads a step
-crashes; and how the steps keep the state interpretation.
+`lwp_step`, the library's `lwp_lift_step_gen_si_late` for this language, whose premise after
+the state interpretation is `stepBody`; which threads a step crashes; and how the steps keep the
+state interpretation.
+See `docs/adequacy.md`, §6.1.
 -/
 
 @[expose] public noncomputable section
@@ -230,9 +232,7 @@ theorem lwp_step (he : toVal e₁ = none) :
   · ipureintro
     exact nofun
   isplitr
-  · iunfold Wit.layers
-    iapply BigSepS.bigSepS_empty.mpr
-    iempintro
+  · iapply Wit.layers_empty
   isplitr
   · iapply Fair.witnesses_empty
   simp only [fill_eq, List.append_nil, List.length_nil, Nat.add_zero]

@@ -52,9 +52,6 @@ theorem eraRegN_subset_diff_resvN (g g' : Nat) :
 
 variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
 
-/-- The dead state of an era's group: the era is over. -/
-theorem eraSpec_dead (g : Nat) : (eraSpec (GF := GF) g).dead = eraOver g := rfl
-
 /-! ## The cut -/
 
 /-- **The power thread at a cut, with the era's registry**: the caller takes the mask from `⊤`

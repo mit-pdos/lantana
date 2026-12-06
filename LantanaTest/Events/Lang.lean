@@ -13,6 +13,7 @@ One thread, the counter `count`, over a natural-number state `n`: a step moves t
 (`stepEvents`). No value, no crash, no declared fairness assumption. The events emitted from
 the state `0` up to the state `n` are `eventsUpTo n`. The closed world `EventsGF` and the state
 interpretation `countInterp`, which says that the events so far are those the state determines.
+See `docs/adequacy.md`, §2.1.
 -/
 
 @[expose] public noncomputable section

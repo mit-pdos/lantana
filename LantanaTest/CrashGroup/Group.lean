@@ -12,6 +12,7 @@ The group of the two workers as a crash registry `groupS`, built on its readings
 `groupReadings`: those of its tags, of its link (each worker has returned, or a promise `done i`
 is registered) and of its dead state (the state is `false`); and the membership invariant
 `memInv`, which keeps the outer half of the record of the members with what ties it to the pool.
+See `docs/adequacy.md`, §6.1.
 -/
 
 @[expose] public noncomputable section
@@ -238,12 +239,12 @@ theorem groupS_link (tags : OblMap Tag) :
 theorem groupS_dead : (groupS (GF := GF)).dead ⊣⊢ deadRec := .rfl
 
 /-- The goal of every tag is guaranteed by the dead state. -/
-theorem guar_deadRec_goal (t : Tag) : ⊢@{IProp GF} deadRec ⊨ₜ (groupS (GF := GF)).goal t :=
+theorem guar_deadRec_goal (t : Tag) : ⊢@{IProp GF} deadRec ⊨ₜ groupS.goal t :=
   guar_deadRec t.thread
 
 /-- The goal of the tags of thread `i` is guaranteed by its record of return. -/
 theorem guar_retRec_goal {t : Tag} {i : ThreadId} (hi : t.thread = i) :
-    ⊢@{IProp GF} retRec i ⊨ₜ (groupS (GF := GF)).goal t :=
+    ⊢@{IProp GF} retRec i ⊨ₜ groupS.goal t :=
   hi ▸ guar_retRec t.thread
 
 /-- Every formula guarantees the left reading of every tag. -/

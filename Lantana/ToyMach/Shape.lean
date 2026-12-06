@@ -18,7 +18,7 @@ The shape holds initially (`Shape.init`), every step keeps it (`Shape.step`, `Sh
 (`Shape.gen_lt_eras_of_hart`, `Shape.gen_lt_eras_of_dev`).
 Every step keeps every view an index of the stores (`viewOk_of_traceStep`), and where it is, a
 trace step is a thread step (`traceStep_iff_threadStep_of_viewOk`).
--/
+See `docs/toymach.md`, §1. -/
 
 @[expose] public section
 

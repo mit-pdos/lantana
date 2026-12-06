@@ -14,6 +14,7 @@ worker's bill, `register`, and the membership invariant. `adequacy`: on every fa
 `[kill, work a, work b]` from the live state, each worker eventually has returned or the state
 is `false`; it follows from the registry's guarantee `□ₛ groupReadings.spec`, by
 `eventually_of_spec` where the worker has not returned.
+See `docs/adequacy.md`, §6.1.
 -/
 
 @[expose] public noncomputable section
@@ -173,8 +174,7 @@ theorem adequacy (a b : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : isBeha
   refine lwp_adequacy_temporal (GF := GroupGF) true (groupPool a b) (□ₛ groupReadings.spec)
     eventuallyReturnedOrDead ?_ τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
-  · -- where worker `i` has not returned, the link registers `done i`, whose goal is the target
-    intro τ h i hi
+  · intro τ h i hi
     by_cases hr : τ.now.cfg.1[i]? = some .ret
     · exact TrProp.eventually_intro τ (Or.inl hr)
     exact eventually_of_spec (G := groupReadings)

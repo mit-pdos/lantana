@@ -59,8 +59,7 @@ example (i : ThreadId) (μ₃ : Measure) :
   imodintro
   iframe He
   iintro %γs %γr %k₁ %k₂ %k₃ #Hera Hμ Ho Hp #R Hm Hp₁ Hp₂ Hp₃
-  rw [show eraMirror (GF := GF) γs MState.reset =
-    iprop(storesHalf γs [0] ∗ resvVar γs none ∗ queueVar γs []) from rfl]
+  rw [eraMirror_reset]
   icases Hμ with ⟨Hl, Hv, Hq⟩
   imod Halloc $$ Hv Hq Ho with ⟨%γ, #Hs, Hsent, #Hres⟩
   imod storeInv_alloc g γs γr k₁ primaryReserve (E := ∅) $$ Hl Hp₁ with ⟨#HI, Hq, Hpp⟩

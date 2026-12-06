@@ -13,6 +13,7 @@ is known, and before its later, it opens the membership invariant for the outer 
 record of the members and the registry by `crash_open`; after the later, `crash_close` discharges
 every promise of the group with the dead state, hands the members' nodes in, and the membership
 invariant is closed dead. A step that gives up opens nothing.
+See `docs/adequacy.md`, §6.1.
 -/
 
 @[expose] public noncomputable section
@@ -33,9 +34,7 @@ theorem bill_empty (i : ThreadId) (tp : ThreadPool Exp) (σ : St) :
       ⌜Cfg.Crashed (tp, σ) i ∧ (∅ : OblIds) = ∅⌝ := by
   ileft
   isplitl
-  · iunfold Obl.fuels
-    iapply BigSepS.bigSepS_empty.mpr
-    iempintro
+  · iapply Obl.fuels_empty
   · ipureintro
     rfl
 
@@ -48,7 +47,7 @@ theorem ret_done (E : CoPset) (i : ThreadId) :
   iapply Th.terminate E i $$ Ha Hk
 
 omit [ModelGS Empty GF] in
-/-- The state interpretation keeps the shape of the pool. -/
+/-- The state interpretation says that the pool has its shape. -/
 theorem groupInterp_shape (σ : St) (tp : ThreadPool Exp) :
     groupInterp (GF := GF) σ tp ⊢ ⌜Shape tp⌝ := by
   unfold groupInterp
@@ -115,12 +114,10 @@ theorem killer_spec (γ : Names) :
     imod inv_acc_timeless membersN_subset $$ HI with ⟨HM, HMcl⟩
     iunfold memInv at HM
     icases HM with (⟨%js, Hm, Ht₁, Ht₂⟩ | #HD)
-    · -- the members are known: the registry is opened for the crash
-      ihave %h₁ := tieOf_state $$ Hs Ht₁
+    · ihave %h₁ := tieOf_state $$ Hs Ht₁
       ihave %h₂ := tieOf_state $$ Hs Ht₂
       imod crash_open (S := groupS) registryN_subset $$ Hr Hm with (⟨#HD, Hcl⟩ | ⟨%tags, -, Hc⟩)
-      · -- the group is already dead
-        icases groupS_dead.1 $$ HD with #HD
+      · icases groupS_dead.1 $$ HD with #HD
         ihave %hσ := deadRec_state σ₁ tp $$ Hs HD
         subst hσ
         imod Hcl with -
@@ -142,8 +139,7 @@ theorem killer_spec (γ : Names) :
         iapply Th.nodes_unchanged _ (hkeep false)
         imod Hcl₁ with -
         iapply ret_done ⊤ 0 $$ Ha Hk
-      · -- the crash
-        imod groupInterp_kill hi $$ Hs with ⟨Hs, #HD⟩
+      · imod groupInterp_kill hi $$ Hs with ⟨Hs, #HD⟩
         imodintro
         iexists ∅, ∅
         iframe HG
@@ -166,8 +162,7 @@ theorem killer_spec (γ : Names) :
         · iapply memInv_dead $$ HD
         imodintro
         iapply ret_done ⊤ 0 $$ Ha Hk
-    · -- the group is already dead
-      ihave %hσ := deadRec_state σ₁ tp $$ Hs HD
+    · ihave %hσ := deadRec_state σ₁ tp $$ Hs HD
       subst hσ
       imod HMcl $$ [] with -
       · iapply memInv_dead $$ HD
