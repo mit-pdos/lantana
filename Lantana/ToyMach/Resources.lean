@@ -207,6 +207,12 @@ queue. -/
 def eraMirror (γs : EraNames) (μ : MState) : IProp GF :=
   iprop(storesHalf γs μ.stores ∗ resvVar γs μ.resv ∗ queueVar γs μ.queue)
 
+/-- The mirrors of an era at a reset machine. -/
+theorem eraMirror_reset (γs : EraNames) :
+    eraMirror (GF := GF) γs MState.reset =
+      iprop(storesHalf γs [0] ∗ resvVar γs none ∗ queueVar γs []) :=
+  rfl
+
 /-- The mirrors of the current era, while the power is on: those of the machine, and half of
 the bytes the era has emitted, which are those emitted since the last power event. -/
 def curMirror (l : List EraNames) (σ : State) (es : List Event) : IProp GF :=
@@ -275,7 +281,7 @@ private theorem ghostVar_halves_update {A : Type} [GhostVarG GF A] (γ : GName) 
 
 omit [ToyGS GF] in
 /-- A new ghost variable, in halves. -/
-private theorem ghostVar_halves_alloc {A : Type} [GhostVarG GF A] (a : A) :
+theorem ghostVar_halves_alloc {A : Type} [GhostVarG GF A] (a : A) :
     ⊢@{IProp GF} |==> ∃ γ, (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} a) := by
   imod ghost_var_alloc a with ⟨%γ, H⟩
   imodintro
@@ -521,7 +527,7 @@ theorem eraName_agree (g : Nat) (γs γs' : EraNames) :
   iintro #H₁ #H₂
   iapply MonoList.idx_agree _ _ _ _ $$ H₁ H₂
 
-/-- Era `g` is over exactly when the generation is past it. -/
+/-- `eraOver g` shows that the generation is past `g`. -/
 theorem stateMirrors_eraOver {g : Nat} :
     stateMirrors (GF := GF) σ es ⊢ eraOver g -∗ ⌜g < σ.gen⌝ ∗ stateMirrors σ es := by
   unfold stateMirrors eraOver genAuth
@@ -802,16 +808,7 @@ def toyN : Namespace := nroot.@"toy"
 
 /-! ### The fairness part of a hart's entry
 
-A blocked store keeps the hart's program, so the rank of the program pays nothing for it.  It is
-an attempt of the hart's progress assumption `progress j` that the machine refuses, so a fairness
-witness of `progress j` at its count gets a credit for it.  A hart's entry holds the count of
-`progress j`; a reserve of one unit of each obligation of the bill, which pays a blocked store
-before its credit arrives; and either a witness of `progress j` at the count with a package that
-refills the reserve at each credit (`hartWit`, `hartPackage_refill`), or the fuel of the next
-package.  A grant of `progress j` raises the count and leaves the witness behind.  So a step that
-lands below leaves the fuel of the next package, which the rank, scaled by `hartUnit`, frees
-(`hartRank_below`), and the base lemma allocates the next witness in front of each step
-(`hartFair_refresh`). -/
+See `docs/toymach.md`, §6. -/
 
 section HartFair
 
@@ -872,12 +869,6 @@ theorem covers_insert {P : OblMap (Layer × Measure)} {B S : OblIds} (h : Covers
     rcases hS k' hk' with h' | h'
     · exact absurd h'.symm hkk
     · exact h k' h'
-
-/-- The members of `B.insert k`. -/
-theorem mem_oblIds_insert {B : OblIds} {k k' : OblId} (h : k' ∈ B.insert k) : k' = k ∨ k' ∈ B := by
-  rcases Std.ExtTreeSet.mem_insert.1 h with h' | h'
-  · exact Or.inl ((Std.LawfulEqCmp.compare_eq_iff_eq).1 h').symm
-  · exact Or.inr h'
 
 /-- A package that covers `B` covers each subset of `B`. -/
 theorem covers_subset {P : OblMap (Layer × Measure)} {B B' : OblIds} (h : Covers P B)
@@ -1068,7 +1059,7 @@ theorem hartFair_insert (j : ThreadId) (B : OblIds) (k : OblId) (ℓ : Layer) :
     iexists kw, α, _
     iframe Hw HF
     ipureintro
-    exact covers_insert hP k ℓ fun k' hk' => mem_oblIds_insert hk'
+    exact covers_insert hP k ℓ fun _ hk' => OblIds.mem_insert.1 hk'
   · imodintro
     iexists e
     iframe Hc Hr
@@ -1193,8 +1184,7 @@ theorem ledgerEntry_dev_empty (j : ThreadId) (g : Nat) (d : DevProg) :
   iframe H
   iapply Obl.fuels_empty
 
-/-- The count of `progress j` out of a hart's entry, for an entry at the empty bill after its era
-is over. -/
+/-- A hart's entry gives its bill and the count of `progress j`. -/
 theorem ledgerEntry_hart_count (j : ThreadId) (g : Nat) (h : HartId) (m : Prog) (B : OblIds) :
     ledgerEntry (GF := GF) j (.hart g h m) B ⊢
       thCarriers j B ∗ ∃ n, Fair.count (.progress j) n := by

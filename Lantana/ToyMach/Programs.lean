@@ -14,7 +14,7 @@ The power thread (`power_spec`), on the power-on and the cut of the eras' crash 
 promises (`primary_spec`, `secondary_spec`, `Lantana.ToyMach.Harts`; `dev_spec_era`,
 `Lantana.ToyMach.Device`); and the start (`toy_start`), the premise of `toy_adequacy` for the
 global formula's reading, always.
--/
+See `docs/toymach.md`, §4.2. -/
 
 @[expose] public noncomputable section
 
@@ -24,13 +24,6 @@ open Iris Iris.BI Iris.ProofMode
 open scoped Lantana.TrSpec
 
 variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
-
-omit [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
-/-- The mirrors of an era at a reset machine. -/
-theorem eraMirror_reset (γs : EraNames) :
-    eraMirror (GF := GF) γs MState.reset =
-      iprop(storesHalf γs [0] ∗ resvVar γs none ∗ queueVar γs []) :=
-  rfl
 
 /-! ## The power thread -/
 

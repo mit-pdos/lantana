@@ -146,9 +146,7 @@ theorem bill_empty (i : ThreadId) (tp : ThreadPool Exp) (σ : St) :
       ⌜Cfg.Crashed (tp, σ) i ∧ (∅ : OblIds) = ∅⌝ := by
   ileft
   isplitl
-  · iunfold Obl.fuels
-    iapply BigSepS.bigSepS_empty.mpr
-    iempintro
+  · iapply Obl.fuels_empty
   · ipureintro
     rfl
 
@@ -188,8 +186,7 @@ theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
   rw [hf] at hfin
   rw [hf]
   cases f <;> cases σ₁
-  · -- crashed
-    iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  · iapply fupd_mask_intro Std.LawfulSet.empty_subset
     iintro Hcl
     isplitr
     · ipureintro
@@ -218,11 +215,9 @@ theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
       iexists false, false
       iframe Hv HC
     iapply ret_done ⊤ 1 $$ Ha1 Hk1
-  · -- alive and unfinished
-    simp only [crashProto]
+  · simp only [crashProto]
     icases HC with (HW | ⟨Ha0, Hk0, #HD⟩)
-    · -- with its obligations
-      iunfold workerObligations at HW
+    · iunfold workerObligations at HW
       icases HW with ⟨Ha0, Hk0, HW⟩
       icases BigSepS.bigSepS_sep.1 $$ HW with ⟨HU, Hkk⟩
       imod finallyI_acc_assigned_set_ndot oblN_subset $$ HU with ⟨Oa, Hcl⟩
@@ -303,8 +298,7 @@ theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
           iapply BigSepS.bigSepS_sep.2
           iframe HU Hkk
         iapply ret_done ⊤ 1 $$ Ha1 Hk1
-    · -- revived, without obligations
-      iapply fupd_mask_intro Std.LawfulSet.empty_subset
+    · iapply fupd_mask_intro Std.LawfulSet.empty_subset
       iintro Hcl
       isplitr
       · ipureintro

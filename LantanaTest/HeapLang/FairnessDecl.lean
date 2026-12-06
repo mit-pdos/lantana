@@ -16,9 +16,6 @@ namespace LantanaTest.HeapLang.FairnessDecl
 open Iris Iris.BI Lantana Lantana.HeapLang
 open Iris.ProgramLogic (Language fill)
 
-/-! A declaration: thread `0`'s `chooseNat` is a fair choice, granted when the result is `0`.  It
-is a local instance. -/
-
 /-- Thread `0`'s `chooseNat`, granted when the result is `0`. -/
 local instance zeroGranted : FairChoices Unit := ⟨fun _ => ⟨0, (· = 0)⟩⟩
 
@@ -129,9 +126,9 @@ example (τ : Trace (Cfg Exp State)) (h : Fairness.Assumptions.hold (Idx := Unit
   have ⟨δ, hδ⟩ := Fairness.Assumptions.exists_counters h
   ⟨δ, fun _ hm _ hFW => Model.FairInvLb.exists_move (Fairness.Assumptions.move_rel hδ hm) hFW⟩
 
-/-! HeapLang's rules under the declaration: a load and a pure step as ever, `chooseNat` by a
-thread other than `0`, which has no fair choice, and by thread `0`, with the count of its choice
-and a witness, or with the count alone. -/
+/-! HeapLang's rules under the declaration: a load and a pure step as without a declaration,
+`chooseNat` by a thread other than `0`, which has no fair choice, and by thread `0`, with the
+count of its choice and a witness, or with the count alone. -/
 
 section Rules
 
@@ -226,17 +223,5 @@ info: 'Lantana.lwp_lift_step_gen' depends on axioms: [propext, Classical.choice,
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms Lantana.lwp_lift_step_gen
-
-/--
-info: 'Lantana.lwp_adequacy_temporal' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms Lantana.lwp_adequacy_temporal
-
-/--
-info: 'Lantana.lwp_adequacy_safety' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms Lantana.lwp_adequacy_safety
 
 end LantanaTest.HeapLang.FairnessDecl

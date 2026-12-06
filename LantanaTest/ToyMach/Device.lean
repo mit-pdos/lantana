@@ -91,8 +91,7 @@ example (i : ThreadId) (μ₁ μ₂ : Measure) :
   imodintro
   iframe He
   iintro %γs %γr %k₁ %k₂ %k₃ #Hera Hμ Ho Hp #R Hm Hp₁ Hp₂ Hp₃
-  rw [show eraMirror (GF := GF) γs MState.reset =
-    iprop(storesHalf γs [0] ∗ resvVar γs none ∗ queueVar γs []) from rfl]
+  rw [eraMirror_reset]
   icases Hμ with ⟨-, -, Hq⟩
   imod sentVar_alloc with ⟨%γ, Hsent, -⟩
   imod inv_alloc (sendN.@g) ∅ (sendContent γs γ) $$ [Hq Ho Hsent] with #Hs

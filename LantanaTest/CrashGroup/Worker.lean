@@ -13,9 +13,10 @@ step it opens the registry; if the group is dead, it loops (`crashed_loop`); oth
 the promise `mid i` below `done i`, whose left side is a resource `L` of its own. `worker_read`:
 at its first step of work it reads `L` (`promise_acc`). `worker_pending`: it works until its
 last step, `finish_step`, where it records that it has returned, discharges `mid i` with `L`
-returned (`promise_discharge`) and then `done i` (`promise_discharge_drop`), ends its membership
-(`member_end`) and terminates. At every step, a crashed worker finds the dead state in the state
-interpretation and loops.
+returned (`promise_discharge_mupd`) and then `done i` (`promise_discharge_drop`), ends its
+membership (`member_end`) and terminates. At every step, a crashed worker finds the dead state in
+the state interpretation and loops.
+See `docs/adequacy.md`, §6.1.
 -/
 
 @[expose] public noncomputable section

@@ -153,7 +153,7 @@ example (γr : CrashRegistry.Names) (j : ThreadId) (k : OblId) (t : Promise) (μ
     imodintro
     iframe Hp
     iright
-    rw [show (eraSpec (GF := GF) g).dead = eraOver g from rfl]
+    rw [eraSpec_dead]
     iexact HD
 
 /-! ## The power thread's loop -/

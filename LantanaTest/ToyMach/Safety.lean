@@ -6,7 +6,7 @@ module
 
 public import Lantana.ToyMach.Liveness
 
-/-! Tests for the safety half of the toy's theorem: the theorem on the behaviours where every
+/-! Tests for the safety half of the toy's theorem: the theorem on the behaviors where every
 action is strongly fair, its safety items read at a position, and the axioms of the power
 thread's program, the start and the inclusions on traces. -/
 

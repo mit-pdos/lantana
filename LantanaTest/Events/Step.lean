@@ -13,6 +13,7 @@ public import LantanaTest.Events.Lang
 the state interpretation is at the state `n + 1` with the events so far extended by those of the
 step. `counter_spec`: the counter runs for ever, by Löb induction with the later credit of each
 step.
+See `docs/adequacy.md`, §2.1.
 -/
 
 @[expose] public noncomputable section
@@ -57,9 +58,7 @@ theorem lwp_step :
   iframe HG HF
   iexists ∅
   isplitr
-  · iunfold Wit.layers
-    iapply BigSepS.bigSepS_empty.mpr
-    iempintro
+  · iapply Wit.layers_empty
   iintro %es' %e₂ %n₂ %efs %hstep
   obtain ⟨hst, rfl⟩ := primStep_iff.mp hstep
   cases hst
@@ -96,9 +95,7 @@ theorem counter_spec : ⊢ thCarriers i ∅ -∗ lWP Exp.count @ s; i; E {{ Φ }
   iexists ∅
   iframe HG
   isplitr
-  · iunfold Obl.fuels
-    iapply BigSepS.bigSepS_empty.mpr
-    iempintro
+  · iapply Obl.fuels_empty
   iintro HG
   iapply (alc_credits 1).mpr
   iapply alc_intro

@@ -162,9 +162,7 @@ theorem lwp_step (he : toVal e₁ = none) :
   iexists ∅, ∅, fun _ => none
   iframe Hc
   isplitr
-  · iunfold Wit.layers
-    iapply BigSepS.bigSepS_empty.mpr
-    iempintro
+  · iapply Wit.layers_empty
   isplitr
   · iapply Fair.witnesses_empty
   iintro %es' %e₂ %σ₂ %efs %hstep

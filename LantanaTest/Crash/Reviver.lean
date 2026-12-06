@@ -71,8 +71,7 @@ theorem reviver_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) :
     iapply alc_intro
     imodintro
     cases f <;> cases σ₁
-    · -- crashed: the step recovers the worker
-      obtain ⟨n, hn⟩ := hS.work_of_fin_eq_false hf
+    · obtain ⟨n, hn⟩ := hS.work_of_fin_eq_false hf
       isplitl []
       · iapply Th.nodes_none _ fun j _ h => not_crashed_true _ j h.2
       iintro Hout
@@ -88,8 +87,7 @@ theorem reviver_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) :
         iright
         iframe Ha0 Hk0 HC
       iapply ret_done ⊤ 2 $$ Ha2 Hk2
-    · -- alive and unfinished: nothing changes
-      iapply Th.nodes_unchanged _ (hkeep true)
+    · iapply Th.nodes_unchanged _ (hkeep true)
       imod Hcl with -
       imod Hclose $$ [Hv HC] with -
       · inext

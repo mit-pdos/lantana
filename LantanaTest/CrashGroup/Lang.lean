@@ -12,6 +12,7 @@ Workers `work n` with `n` steps of work left and a killer, over a boolean state 
 alive"; a worker is crashed while the state is `false` (`instCrash`). The tags of the group's
 promises (`Tag`), the closed world `GroupGF`, the facts recorded by the state interpretation
 (`Fact`: the state is `false`, a thread has returned) and the state interpretation `groupInterp`.
+See `docs/adequacy.md`, §6.1.
 -/
 
 @[expose] public noncomputable section

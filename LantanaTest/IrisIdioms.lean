@@ -9,11 +9,7 @@ public import Lantana
 /-! Tests for the idioms of proofs written against Iris-Lean, over Lantana's fancy update:
 Iris-Lean's later credits `£ n`, invariants and cancelable invariants, with the namespaces of
 such a proof opened and the names unqualified. The closed world `TestGF` is the one of
-`LantanaTest.FUpd` with a slot for the tokens of cancelable invariants (slot 4).
-
-With both namespaces open, the unqualified names `lc_fupd_elim_later`, `lc_fupd_add_later` and
-`lc_fupd_add_laterN` are Iris-Lean's rules (stated with `£`), and they apply to Lantana's credits
-`£ₙ n` (section `Resolution`). -/
+`LantanaTest.FUpd` with a slot for the tokens of cancelable invariants (slot 4). -/
 
 namespace LantanaTest.IrisIdioms
 
@@ -209,7 +205,8 @@ example : ⊢ £ₙ 2 -∗ (▷^[2] |={⊤}=> P) -∗ |={⊤}=> P := lc_fupd_add
 
 end Resolution
 
-/-! The new instances and the cancellation rule use the standard axioms only. -/
+/-! The instances of Iris-Lean's credit classes and the cancellation rule depend only on the
+standard axioms. -/
 
 /--
 info: 'Lantana.uPred_bi_lc' depends on axioms: [propext, Classical.choice, Quot.sound]

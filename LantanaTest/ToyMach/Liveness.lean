@@ -151,10 +151,4 @@ info: 'Lantana.ToyMach.toy_corollary' depends on axioms: [propext, Classical.cho
 #guard_msgs (whitespace := lax) in
 #print axioms toy_corollary
 
-/--
-info: 'Lantana.ToyMach.power_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms power_spec
-
 end LantanaTest.ToyMach

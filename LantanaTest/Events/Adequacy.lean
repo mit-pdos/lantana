@@ -14,6 +14,7 @@ public import LantanaTest.Events.Run
 `StateEventsFact` and the inferred guarantee. `adequacy`: on every fairly scheduled behavior of
 the counter from the state `0`, at every position, the events so far are those the state of that
 position determines.
+See `docs/adequacy.md`, §2.1.
 -/
 
 @[expose] public noncomputable section

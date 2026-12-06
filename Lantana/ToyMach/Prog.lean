@@ -15,7 +15,7 @@ and is not a jump (`Prog.below_iff_of_hartStep`): a blocked store, a halt and a 
 below (`Prog.below_or_of_hartStep`).  On the device's programs, `DevProg.Below` puts the pop arm
 below the loop head, and a step of the device lands below or at the loop head
 (`DevProg.below_or_of_devStep`).
--/
+See `docs/toymach.md`, §1. -/
 
 @[expose] public section
 

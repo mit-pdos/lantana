@@ -6,6 +6,7 @@ module
 
 public import Lantana.ToyMach.Safety
 public import Lantana.ToyMach.BytesLive
+public import Lantana.ToyMach.Programs
 
 /-! # ToyMach: items 4 and 5, and the toy's theorem
 
@@ -65,9 +66,7 @@ theorem always_toySpec_external_subset_secHaltsOrOver :
     · exact .inr ⟨g', hg, TrProp.always_elim τ' hs⟩
 
 /-- **The logic's side of item 5.**  Always, the global formula's reading gives the trace reading
-of the device's promises: at each position the power is off, or the generation is some `g'` and
-the reading of era `g'`'s group holds; where era `g` is live with `e` bytes emitted, `g'` is `g`,
-and the link's reading registers a promise `devPops e`, whose goal is the target. -/
+of the device's promises. -/
 theorem always_toySpec_external_subset_devPopsLive :
     (□ₛ toySpec (GF := GF)).external ⊆ devPopsLive := by
   intro τ h g e
@@ -98,7 +97,7 @@ theorem always_toySpec_external_subset_devPopsLive :
 
 variable {τ : Trace (EventCfg Expr State Event)}
 
-/-- **Item 4 on traces.**  On a behaviour, the trace reading of the secondaries' promises gives
+/-- **Item 4 on traces.**  On a behavior, the trace reading of the secondaries' promises gives
 that whenever the power is on in generation `g`, eventually the secondary of `g` has halted or the
 power is off. -/
 theorem secHaltsLive_of_secHaltsOrOver (hbeh : isBehavior τ) (h : secHaltsOrOver τ) :
@@ -137,7 +136,7 @@ theorem eventually_plain_of_live (h₄ : secHaltsLive τ) (h₅ : bytesLive τ)
 
 /-! ## The theorem -/
 
-/-- **The toy's theorem.**  On every behaviour from the initial configuration that is fairly
+/-- **The toy's theorem.**  On every behavior from the initial configuration that is fairly
 scheduled and on which the declared assumptions hold: no thread is ever stuck; the events so far
 are always well formed; while the power is on, the primary never holds the reservation; whenever
 the power is on in generation `g`, eventually the secondary of `g` has halted or the power is off;
@@ -156,7 +155,7 @@ theorem toy_theorem (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior 
     τ hbeh hfair hhold hpos hinit (toy_start 0)
   exact ⟨h₃, h₁, h₂, secHaltsLive_of_secHaltsOrOver hbeh h₄, bytesLive_of_devPopsLive hbeh h₅⟩
 
-/-- **The toy's theorem under strong fairness**: on every fairly scheduled behaviour from the
+/-- **The toy's theorem under strong fairness**: on every fairly scheduled behavior from the
 initial configuration on which every action of the three families is strongly fair. -/
 theorem toy_theorem_of_strongFair (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ)
@@ -167,7 +166,7 @@ theorem toy_theorem_of_strongFair (τ : Trace (EventCfg Expr State Event)) (hbeh
     noStuck τ ∧ eventsWellFormed τ ∧ resvSafe τ ∧ secHaltsLive τ ∧ bytesLive τ :=
   toy_theorem τ hbeh hfair (hold_of_strongFair hv hp ha) hpos hinit
 
-/-- **The toy's corollary.**  On every behaviour as in the toy's theorem on which the power
+/-- **The toy's corollary.**  On every behavior as in the toy's theorem on which the power
 eventually stays on, from some position on: whenever the power is on in generation `g`,
 eventually the secondary of `g` has halted; and whenever era `g` is live and has sent more than
 `n` bytes, eventually it has emitted more than `n` bytes; for every `g` and `n`. -/

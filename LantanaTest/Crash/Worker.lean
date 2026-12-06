@@ -62,9 +62,7 @@ theorem worker_pay (k : OblId) (B : OblIds) (hB : B = ∅ ∨ B = {k}) (tp : Thr
   ileft
   rcases hB with rfl | rfl
   · isplitl
-    · iunfold Obl.fuels
-      iapply BigSepS.bigSepS_empty.mpr
-      iempintro
+    · iapply Obl.fuels_empty
     · ipureintro
       rfl
   · iframe HF1
@@ -90,8 +88,7 @@ theorem worker_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
     fun _ _ h => crashed_set_eq_worker hi h
   rw [fin_eq_false_of_work hi]
   cases σ₁
-  · -- crashed
-    iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  · iapply fupd_mask_intro Std.LawfulSet.empty_subset
     iintro Hcl
     isplitr
     · ipureintro
@@ -163,8 +160,7 @@ theorem worker_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
       obtain ⟨rfl, rfl⟩ : true = b ∧ false = f := Prod.mk.inj hbf
       simp only [crashProto]
       icases HC with (HW | ⟨Ha0, Hk0, -⟩)
-      · -- with its obligations
-        iunfold workerObligations at HW
+      · iunfold workerObligations at HW
         icases HW with ⟨Ha0, Hk0, HW⟩
         icases BigSepS.bigSepS_sep.1 $$ HW with ⟨HU, Hkk⟩
         imod finallyI_acc_assigned_set_ndot oblN_subset $$ HU with ⟨Oa, Hcl⟩
@@ -217,8 +213,7 @@ theorem worker_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
           iapply (lwp_value_mupd_of_toVal rfl).mpr
           imodintro
           iexact Hd
-      · -- revived, without obligations
-        iapply fupd_mask_intro Std.LawfulSet.empty_subset
+      · iapply fupd_mask_intro Std.LawfulSet.empty_subset
         iintro Hcl
         isplitr
         · ipureintro

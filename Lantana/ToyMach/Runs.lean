@@ -6,7 +6,6 @@ module
 
 public import Lantana.ToyMach.Spec
 public import Lantana.ToyMach.Shape
-public import Lantana.Temporal.LeadsTo
 
 /-! # ToyMach: facts of the runs
 
@@ -98,11 +97,11 @@ theorem traceStep_cases_of_live (hs : TraceStep i ρ es ρ') (hl : ρ.2.Live g) 
   · exact .inl ⟨hl, .inl ⟨rfl, hnil⟩⟩
   · exact .inl ⟨hl, .inl ⟨rfl, hnil⟩⟩
 
-/-! ## Along a behaviour -/
+/-! ## Along a behavior -/
 
 variable {τ : Trace (EventCfg Expr State Event)}
 
-/-- Along a behaviour, from a position where era `g` is live: at every later position, the era
+/-- Along a behavior, from a position where era `g` is live: at every later position, the era
 is still live, and the bytes it has emitted and the bytes it has sent (the emitted bytes, then
 the queue) have only grown; or generation `g` is over, and the power was off at some position
 in between. -/
@@ -133,7 +132,7 @@ theorem live_or_gen_lt_of_isBehavior (hbeh : isBehavior τ) (hl : τ.now.cfg.2.L
 
 /-! ## The facts on traces -/
 
-/-- **A generation ends only by a cut.**  On a behaviour, where era `g` is live and generation
+/-- **A generation ends only by a cut.**  On a behavior, where era `g` is live and generation
 `g` is eventually over, the power is eventually off. -/
 theorem eventually_powerOff_of_eventually_gen_lt (hbeh : isBehavior τ) (g : Nat) :
     ((TrProp.state fun σ _ => σ.Live g) ∧ₜ ◇ₜ TrProp.state fun σ _ => g < σ.gen) τ →
@@ -144,7 +143,7 @@ theorem eventually_powerOff_of_eventually_gen_lt (hbeh : isBehavior τ) (g : Nat
   · exact absurd hl'.2 (Nat.ne_of_gt hg)
   · exact TrProp.eventually_iff.mpr ⟨j, hj, hp⟩
 
-/-- A generation ends only by a cut, on leads-to: on a behaviour, where the trigger says that era
+/-- A generation ends only by a cut, on leads-to: on a behavior, where the trigger says that era
 `g` is live, the exception "generation `g` is over" becomes "the power is off". -/
 theorem leadsTo_or_powerOff_of_leadsTo_or_gen_lt (hbeh : isBehavior τ) {g : Nat}
     {P Q : TrProp (EventCfg Expr State Event)} (hP : P ⊆ TrProp.state fun σ _ => σ.Live g) :
@@ -159,7 +158,7 @@ theorem leadsTo_or_powerOff_of_leadsTo_or_gen_lt (hbeh : isBehavior τ) {g : Nat
         ⟨hP _ hPn, TrProp.eventually_iff.mpr ⟨m, hnm, hg⟩⟩)
     exact ⟨k, hk, .inr hp⟩
 
-/-- **The queue shrinks only by a pop that emits.**  On a behaviour, where era `g` is live with
+/-- **The queue shrinks only by a pop that emits.**  On a behavior, where era `g` is live with
 `e` bytes emitted and a non-empty queue, wherever later the era is live with an empty queue,
 it has emitted more than `e` bytes. -/
 theorem always_lt_length_openBytes_of_queue_ne_nil (hbeh : isBehavior τ) (g e : Nat) :
@@ -176,7 +175,7 @@ theorem always_lt_length_openBytes_of_queue_ne_nil (hbeh : isBehavior τ) (g e :
     omega
   · exact absurd hlk.2 (Nat.ne_of_gt hg)
 
-/-- **What was sent only grows while the era is live.**  On a behaviour, where era `g` is live
+/-- **What was sent only grows while the era is live.**  On a behavior, where era `g` is live
 with at least `n` bytes sent (emitted or queued), wherever later the era is live, it has sent at
 least `n` bytes. -/
 theorem always_le_length_openBytes_add_length_queue (hbeh : isBehavior τ) (g n : Nat) :
