@@ -60,6 +60,11 @@ variable [Rank I] {b : I}
 theorem nspace_subset_cut (h : r < b) : NSet.Subset (nspace r N) (cut b) :=
   fun k hk => show k.1 < b from hk.1 ▸ h
 
+/-- The names of a nonempty namespace of rank `r` are not all below `b` when `b ≤ r`. -/
+theorem nspace_not_subset_cut (hN : ∃ i, N i) (h : b ≤ r) :
+    ¬NSet.Subset (nspace r N) (cut b) :=
+  fun hS => let ⟨i, hi⟩ := hN; Rank.not_lt_of_le h (hS (r, i) ⟨rfl, hi⟩)
+
 /-- The namespace of rank `r` is in the cut at `b` with the namespace of another rank removed. -/
 theorem nspace_subset_cut_diff (h : r < b) (hrs : r ≠ s) :
     NSet.Subset (nspace r N) (NSet.diff (cut b) (nspace s M)) :=
