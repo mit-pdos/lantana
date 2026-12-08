@@ -1,5 +1,11 @@
-import NoStepIndex.Tower.Block
-import NoStepIndex.Tower.Invariants
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Tower.Block
+public import NoStepIndex.Tower.Invariants
 
 /-! # The lookup block: same-level impredicative quantification at one rank
 
@@ -34,8 +40,8 @@ What is shown:
    `lookupLfp r u ⊣⊢ ∃ n, chain r n u` (`lookupLfp_iff_chain`).
 5. The least interpretation excludes cycles (`lookupLfp_cycle`, `lookupLfp_self_cycle`,
    `lookupLfp_two_cycle`).
-6. "A greatest interpretation can additionally admit a cycle backed by duplicable lookup
-   fragments" (`lookupGfp_of_cycle`, `lookupGfp_self_cycle`, `lookupGfp_two_cycle`): the tags are
+6. A greatest interpretation also admits a cycle backed by duplicable lookup fragments
+   (`lookupGfp_of_cycle`, `lookupGfp_self_cycle`, `lookupGfp_two_cycle`): the tags are
    persistent, so they back the cycle forever.
 7. The two interpretations differ (`lookupGfp_not_entails_lookupLfp`), at the valid world owning
    the cyclic tag.
@@ -93,7 +99,7 @@ What is shown:
 Nothing needed a later, a step index, or a new resource algebra: the registry and its cells were
 built before the block, and the operator only mentions its atoms. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace LookupExamples
@@ -443,7 +449,7 @@ theorem lookupLfp_cycle (hi : C i) :
     refine blockLfp_ind lookupBlock (X := acyclicCandidate r C) (fun u => ?_) (.lookup i)
     cases u with
     | lookup j =>
-      show lookupBody r _ j ⊢ iprop(lookupCycle r C -∗ ⌜¬C j⌝)
+      change lookupBody r _ j ⊢ iprop(lookupCycle r C -∗ ⌜¬C j⌝)
       unfold lookupBody
       iintro ⟨%x, #Ht, HX⟩ #Hc
       by_cases hj : C j
@@ -489,7 +495,7 @@ theorem lookupGfp_of_cycle (hi : C i) : lookupCycle r C ⊢ lookupGfp (B := B) r
     refine blockGfp_coind lookupBlock (fun u => ?_) (.lookup i)
     cases u with
     | lookup j =>
-      show iprop(⌜C j⌝ ∗ lookupCycle r C) ⊢ lookupBody r _ j
+      change iprop(⌜C j⌝ ∗ lookupCycle r C) ⊢ lookupBody r _ j
       unfold lookupBody
       iintro ⟨%hj, #Hc⟩
       ihave ⟨%j', %hj', #Ht⟩ := lookupCycle_next hj $$ Hc
@@ -502,7 +508,7 @@ theorem lookupGfp_of_cycle (hi : C i) : lookupCycle r C ⊢ lookupGfp (B := B) r
         · iexact Hc
     | both q j => exact false_elim
   refine Entails.trans ?_ key
-  show _ ⊢ iprop(⌜C i⌝ ∗ lookupCycle r C)
+  change _ ⊢ iprop(⌜C i⌝ ∗ lookupCycle r C)
   iintro #Hc
   isplitr
   · ipureintro; exact hi

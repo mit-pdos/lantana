@@ -1,7 +1,13 @@
-import NoStepIndex.Algebra.HeapCam
-import NoStepIndex.Program.Heap
-import NoStepIndex.Tower.HasRank
-import NoStepIndex.Tower.Registry
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Algebra.HeapCam
+public import NoStepIndex.Program.Heap
+public import NoStepIndex.Tower.HasRank
+public import NoStepIndex.Tower.Registry
 
 /-! # The heap in the tower
 
@@ -26,7 +32,7 @@ interpretation of `σ`, the points-to assertions of `ls` and `ownG g` (`ownM_hea
 `exists_heap_init_one` is the case of one cell. From these, points-to assertions of different
 values do not entail each other (`not_pointsTo_entails`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA Pred
@@ -40,11 +46,11 @@ section Instance
 variable {I : Type u} [Rank I] {Loc Val G : Type u} [UCMRA G] {U : Type u → Type u}
 
 /-- The base of the heap algebra and further ghost state `G` composes componentwise. -/
-private theorem pair_op_pair (a₁ a₂ : HeapCam Loc Val) (g₁ g₂ : G) :
+theorem pair_op_pair (a₁ a₂ : HeapCam Loc Val) (g₁ g₂ : G) :
     ((a₁, g₁) • (a₂, g₂) : HeapCam Loc Val × G) = (a₁ • a₂, g₁ • g₂) := rfl
 
 /-- Lookup in the base: the authority and a fragment of `l` agree on the content of `l`. -/
-private theorem lookup_of_valid_base {σ : Heap Loc Val} {l : Loc} {v : Val}
+theorem lookup_of_valid_base {σ : Heap Loc Val} {l : Loc} {v : Val}
     (hv : ✓ ((World.base (HeapCam.auth σ, unit) : World I (HeapCam Loc Val × G) U) •
       World.base (HeapCam.frag l v, unit))) : σ l = some v := by
   rw [World.base_op, World.base_valid_iff, pair_op_pair] at hv

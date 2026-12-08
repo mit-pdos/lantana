@@ -1,4 +1,10 @@
-import NoStepIndex.Fixpoint.Antitone
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Fixpoint.Antitone
 
 /-! # Test reflection, paired roles, and the descent of an anchored pair
 
@@ -46,6 +52,8 @@ certificates, its spatial shell and its rigid-wand counterexample are in
 
 Naming: sets `α → Prop` and set-valued maps (`allTests`, `gfpPair`) are lowerCamelCase, as the
 seed's `passes` and `preimage`. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 namespace Lattice
@@ -155,7 +163,7 @@ theorem gfpPair_preimage (hA : Antitone A) (hB : Antitone B) (hA₀ : Antitone A
     gfp_preimage (monotone_comp_of_antitone hA hB) (monotone_comp_of_antitone hA₀ hB₀)
       fun X => by rw [hBπ, hAπ]
   refine Prod.ext h ?_
-  show B (gfp fun x => A (B x)) = preimage πV (B₀ (gfp fun x => A₀ (B₀ x)))
+  change B (gfp fun x => A (B x)) = preimage πV (B₀ (gfp fun x => A₀ (B₀ x)))
   rw [h, hBπ]
 
 variable {P : U₀ → Prop} {S : V₀ → Prop}

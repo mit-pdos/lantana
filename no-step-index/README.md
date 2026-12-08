@@ -1,6 +1,6 @@
 # A separation logic without step-indexing: a test development
 
-This package tests three proposals in Lantana's `docs/`:
+This library tests three proposals in Lantana's `docs/`:
 
 * `ordinal-semantic-levels-for-higher-order-separation-logic.md` ("note 1"): higher-order ghost
   state and invariants from a tower of resource worlds indexed by ordinal ranks, with no later
@@ -13,11 +13,14 @@ This package tests three proposals in Lantana's `docs/`:
   `docs/self-referential-contracts-without-step-indexing.md` discusses how it combines with the
   logic.
 
-It is separate from Lantana (nothing in `Lantana/` imports it, and it imports nothing from
-there). It depends on Transfinite Iris-Lean at the revision Lantana pins, for the resource
-algebras, the `BI` interface and the proof mode, and uses none of its step-indexed models.
+It is the library `NoStepIndex` of the `lantana` package (`srcDir = "no-step-index"`), and its
+files are Lean modules, like Lantana's; it imports nothing from `Lantana/`. It depends on
+Transfinite Iris-Lean at the revision Lantana pins, for the resource algebras, the `BI` interface
+and the proof mode, and uses none of its step-indexed models.
 
-Build: `cd no-step-index && lake build` (the dependencies are read from `../.lake/packages`).
+Build: `lake build --wfail NoStepIndex` at the root (a default target, under the package's
+linters). The nested package of this directory builds the same files without those linters:
+`cd no-step-index && lake build` (the dependencies are read from `../.lake/packages`).
 
 ## Design
 

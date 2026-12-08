@@ -1,4 +1,10 @@
-import NoStepIndex.Fixpoint.Antitone
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Fixpoint.Antitone
 
 /-! # The positive cone in sequence space
 
@@ -31,6 +37,8 @@ ordered ring structure of the scalars is used, so `ℤ` serves as well as `ℝ`.
 | Corollary 2 for `F` | `passes_coordTests_le_posStep`, `anchored_gfp_posStep` |
 | no finite family suffices | `exists_passes_not_nonneg`, `passes_ne_nonneg` |
 -/
+
+@[expose] public section
 
 namespace NoStepIndex
 namespace PositiveCone
@@ -202,7 +210,7 @@ theorem anchored_nonpos : Anchored (passes NonnegDot) NegCoordTests Nonpos := by
     simp only [negCoordVec, List.mem_append, List.mem_replicate, List.mem_singleton] at hx
     omega
   · intro u hu v hv
-    show 0 ≤ dot u v
+    change 0 ≤ dot u v
     induction u generalizing v with
     | nil => simp
     | cons x u ih => cases v with

@@ -1,4 +1,10 @@
-import NoStepIndex.Tower.Invariants
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Tower.Invariants
 
 /-! # Nested invariants and a weakest precondition inside an invariant
 
@@ -47,7 +53,7 @@ The examples of `docs/ordinal-semantic-levels-for-higher-order-separation-logic.
 Nothing else needed an annotation: the persistent handles, the opening, the use of the body
 `P` itself (there is no later to strip), and the closing are as in Iris. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace NestedExamples

@@ -1,4 +1,10 @@
-import NoStepIndex.Inv.FUpd
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Inv.FUpd
 
 /-! # Invariants without a later
 
@@ -15,6 +21,8 @@ itself, with no later (`docs/ordinal-semantic-levels-for-higher-order-separation
 * `inv_acc`: the accessor of an invariant in a namespace.
 
 The closing examples show the proof-mode use: open with `imod`, use the body, close. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry

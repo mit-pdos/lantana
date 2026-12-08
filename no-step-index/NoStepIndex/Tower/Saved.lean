@@ -1,4 +1,10 @@
-import NoStepIndex.Tower.Invariants
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Tower.Invariants
 
 /-! # Saved propositions: higher-order ghost state from labels
 
@@ -29,7 +35,7 @@ Nothing here needs a new resource algebra or a later: the cells of the registry
 (`NoStepIndex/Algebra/Cell.lean`) already carry arbitrary labels, and the tower makes the labels
 of rank `r` contain the propositions of rank `r`. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA Registry

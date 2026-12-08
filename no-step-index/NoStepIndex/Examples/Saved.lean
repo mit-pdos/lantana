@@ -1,5 +1,11 @@
-import NoStepIndex.Tower.Saved
-import NoStepIndex.Tower.Heap
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Tower.Saved
+public import NoStepIndex.Tower.Heap
 
 /-! # Saved propositions: examples
 
@@ -35,7 +41,7 @@ interpretation `SavedU.interp` (every label decodes to `emp`), in the proof mode
   `RankEq` hypothesis in scope, or instance search uses it for the inner handle; the fitting
   statement is proved first (`fits_mpropAuth`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace SavedExamples

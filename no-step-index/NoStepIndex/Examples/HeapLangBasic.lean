@@ -1,5 +1,11 @@
-import NoStepIndex.Program.HeapLang
-import NoStepIndex.Inv.Invariants
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Program.HeapLang
+public import NoStepIndex.Inv.Invariants
 
 /-! # HeapLang programs in the later-free program logic
 
@@ -15,6 +21,8 @@ decoder `d` and the heap interface (no model is needed):
    initial value;
 4. `par_wp`: a cell shared with a forked thread through an invariant (`Inv/Invariants.lean`),
    opened around atomic steps; the value the main thread reads is one of the two written. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 namespace HeapLangBasic

@@ -1,54 +1,60 @@
-import NoStepIndex.Logic.Pred
-import NoStepIndex.Logic.Instance
-import NoStepIndex.Logic.Own
-import NoStepIndex.Logic.Test
-import NoStepIndex.Algebra.Cell
-import NoStepIndex.Algebra.HeapCam
-import NoStepIndex.Fixpoint.BIFix
-import NoStepIndex.Fixpoint.Lattice
-import NoStepIndex.Fixpoint.Calculations
-import NoStepIndex.Fixpoint.Antitone
-import NoStepIndex.Fixpoint.Descent
-import NoStepIndex.Fixpoint.Reflection
-import NoStepIndex.Fixpoint.ReflectionRegistry
-import NoStepIndex.Fixpoint.RelationalTests
-import NoStepIndex.Inv.Registry
-import NoStepIndex.Inv.NSet
-import NoStepIndex.Inv.WSat
-import NoStepIndex.Inv.FUpd
-import NoStepIndex.Inv.Invariants
-import NoStepIndex.Program.WeakestPre
-import NoStepIndex.Program.Adequacy
-import NoStepIndex.Program.TotalAdequacy
-import NoStepIndex.Program.Heap
-import NoStepIndex.Program.HeapLang
-import NoStepIndex.Tower.Rank
-import NoStepIndex.Tower.World
-import NoStepIndex.Tower.IProp
-import NoStepIndex.Tower.Registry
-import NoStepIndex.Tower.Fits
-import NoStepIndex.Tower.HasRank
-import NoStepIndex.Tower.Decoder
-import NoStepIndex.Tower.FitsFix
-import NoStepIndex.Tower.Descent
-import NoStepIndex.Tower.Cut
-import NoStepIndex.Tower.Invariants
-import NoStepIndex.Tower.Heap
-import NoStepIndex.Tower.Adequacy
-import NoStepIndex.Tower.Saved
-import NoStepIndex.Tower.Block
-import NoStepIndex.Examples.WorldUpdate
-import NoStepIndex.Examples.Nested
-import NoStepIndex.Examples.HeapLangBasic
-import NoStepIndex.Examples.Saved
-import NoStepIndex.Examples.SameInvariantWP
-import NoStepIndex.Examples.InvNotCovariant
-import NoStepIndex.Examples.Lookup
-import NoStepIndex.Examples.NodeInvariants
-import NoStepIndex.Examples.PositiveCone
-import NoStepIndex.Examples.Switch.Hart
-import NoStepIndex.Examples.Switch.Instance
-import NoStepIndex.Examples.Switch.FixedHandler
-import NoStepIndex.Examples.Continuation
-import NoStepIndex.Examples.ContinuationInvariant
-import NoStepIndex.Examples.SlotContract
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Logic.Pred
+public import NoStepIndex.Logic.Instance
+public import NoStepIndex.Logic.Own
+public import NoStepIndex.Logic.Test
+public import NoStepIndex.Algebra.Cell
+public import NoStepIndex.Algebra.HeapCam
+public import NoStepIndex.Fixpoint.BIFix
+public import NoStepIndex.Fixpoint.Lattice
+public import NoStepIndex.Fixpoint.Calculations
+public import NoStepIndex.Fixpoint.Antitone
+public import NoStepIndex.Fixpoint.Descent
+public import NoStepIndex.Fixpoint.Reflection
+public import NoStepIndex.Fixpoint.ReflectionRegistry
+public import NoStepIndex.Fixpoint.RelationalTests
+public import NoStepIndex.Inv.Registry
+public import NoStepIndex.Inv.NSet
+public import NoStepIndex.Inv.WSat
+public import NoStepIndex.Inv.FUpd
+public import NoStepIndex.Inv.Invariants
+public import NoStepIndex.Program.WeakestPre
+public import NoStepIndex.Program.Adequacy
+public import NoStepIndex.Program.TotalAdequacy
+public import NoStepIndex.Program.Heap
+public import NoStepIndex.Program.HeapLang
+public import NoStepIndex.Tower.Rank
+public import NoStepIndex.Tower.World
+public import NoStepIndex.Tower.IProp
+public import NoStepIndex.Tower.Registry
+public import NoStepIndex.Tower.Fits
+public import NoStepIndex.Tower.HasRank
+public import NoStepIndex.Tower.Decoder
+public import NoStepIndex.Tower.FitsFix
+public import NoStepIndex.Tower.Descent
+public import NoStepIndex.Tower.Cut
+public import NoStepIndex.Tower.Invariants
+public import NoStepIndex.Tower.Heap
+public import NoStepIndex.Tower.Adequacy
+public import NoStepIndex.Tower.Saved
+public import NoStepIndex.Tower.Block
+public import NoStepIndex.Examples.WorldUpdate
+public import NoStepIndex.Examples.Nested
+public import NoStepIndex.Examples.HeapLangBasic
+public import NoStepIndex.Examples.Saved
+public import NoStepIndex.Examples.SameInvariantWP
+public import NoStepIndex.Examples.InvNotCovariant
+public import NoStepIndex.Examples.Lookup
+public import NoStepIndex.Examples.NodeInvariants
+public import NoStepIndex.Examples.PositiveCone
+public import NoStepIndex.Examples.Switch.Hart
+public import NoStepIndex.Examples.Switch.Instance
+public import NoStepIndex.Examples.Switch.FixedHandler
+public import NoStepIndex.Examples.Continuation
+public import NoStepIndex.Examples.ContinuationInvariant
+public import NoStepIndex.Examples.SlotContract

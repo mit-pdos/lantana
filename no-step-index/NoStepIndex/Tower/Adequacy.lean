@@ -1,6 +1,12 @@
-import NoStepIndex.Tower.Registry
-import NoStepIndex.Program.Adequacy
-import NoStepIndex.Program.TotalAdequacy
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Tower.Registry
+public import NoStepIndex.Program.Adequacy
+public import NoStepIndex.Program.TotalAdequacy
 
 /-! # Adequacy of the weakest precondition, in the model
 
@@ -33,6 +39,8 @@ form for any logic `Pred M` with a registry, `fupd_soundness_of_holds_mask`), bo
 Termination goes through the total weakest precondition of a thread pool, `twptp`, which is
 generic over the logic and is defined, with its laws, in
 `NoStepIndex/Program/TotalAdequacy.lean`; the model half of termination is here. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris Iris.BI Iris.ProofMode ORA Pred BigSepL2

@@ -1,5 +1,11 @@
-import NoStepIndex.Tower.Rank
-import NoStepIndex.Algebra.Cell
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Tower.Rank
+public import NoStepIndex.Algebra.Cell
 
 /-! # The tower of worlds
 
@@ -35,7 +41,7 @@ here). The maps between them:
 and the point elements `World.cell r i x` and `World.base b`. All of them commute with the
 algebra operations (composition, unit, core, validity, both orders). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris
@@ -336,7 +342,7 @@ theorem proj_mono_ordN : w₁ ≼ₒ{n} w₂ → proj r w₁ ≼ₒ{n} proj r w�
 theorem glue_op (r : I) (h₁ h₂ : Hlt B U r) (w₁ w₂ : World I B U) :
     glue r (h₁ • h₂) (w₁ • w₂) = glue r h₁ w₁ • glue r h₂ w₂ := by
   refine Prod.ext rfl (funext fun s => ?_)
-  show (glue r (h₁ • h₂) (w₁ • w₂)).2 s = (glue r h₁ w₁).2 s • (glue r h₂ w₂).2 s
+  change (glue r (h₁ • h₂) (w₁ • w₂)).2 s = (glue r h₁ w₁).2 s • (glue r h₂ w₂).2 s
   by_cases hs : s < r
   · rw [glue_snd_of_lt _ _ hs, glue_snd_of_lt _ _ hs, glue_snd_of_lt _ _ hs]; rfl
   · rw [glue_snd_of_not_lt _ _ hs, glue_snd_of_not_lt _ _ hs, glue_snd_of_not_lt _ _ hs]; rfl
@@ -494,7 +500,7 @@ theorem cell_apply_of_ne (s : I) (hj : j ≠ i) (x : Cell (LabelAt B U r)) :
 theorem cell_op (r : I) (i : Name) (x y : Cell (LabelAt B U r)) :
     cell r i x • cell r i y = cell r i (x • y) := by
   refine Prod.ext ORA.unit_left_id (funext fun s => funext fun j => ?_)
-  show (cell r i x).2 s j • (cell r i y).2 s j = (cell r i (x • y)).2 s j
+  change (cell r i x).2 s j • (cell r i y).2 s j = (cell r i (x • y)).2 s j
   by_cases hs : s = r
   · subst hs
     by_cases hj : j = i
@@ -517,7 +523,7 @@ theorem cell_core (r : I) (i : Name) (x : Cell (LabelAt B U r)) :
     core (cell r i x) = cell r i (core x) := by
   rw [core_eq]
   refine Prod.ext core_unit (funext fun s => funext fun j => ?_)
-  show core ((cell r i x).2 s j) = (cell r i (core x)).2 s j
+  change core ((cell r i x).2 s j) = (cell r i (core x)).2 s j
   by_cases hs : s = r
   · subst hs
     by_cases hj : j = i

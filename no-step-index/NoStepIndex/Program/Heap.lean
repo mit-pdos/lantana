@@ -1,5 +1,11 @@
-import Iris.BI
-import Iris.ProofMode
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import Iris.BI
+public import Iris.ProofMode
 
 /-! # The heap interface of the program logic
 
@@ -10,6 +16,8 @@ interface, and the tower provides the model (`Tower/Heap.lean`), in the base alg
 world. A heap is a function from locations to optional values; `none` is an unallocated
 location. A derived law: separately held points-to assertions are at different locations
 (`HeapG.pointsTo_ne`). -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris BI

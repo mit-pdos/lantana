@@ -1,4 +1,10 @@
-import NoStepIndex.Fixpoint.Antitone
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Fixpoint.Antitone
 
 /-! # Stratification and descent
 
@@ -59,6 +65,8 @@ of sets), and the abstract lattice theorems on no axiom at all.
 | `C_R(jY) = j(C_R̄ Y)` | `passes_preimage_eq_preimage` |
 | `F(jX) = j F₀(X)` ⟹ `νF = j(νF₀)`, `μF = j(μF₀)` | `gfp_eq_map`, `lfp_eq_map` |
 -/
+
+@[expose] public section
 
 namespace NoStepIndex
 namespace Lattice
@@ -391,7 +399,7 @@ theorem probe_test_separates :
 /-- The test operator itself does not descend: `B_0`, the objects passing the fibre of `0`, is not
 a union of fibres. -/
 theorem not_fibreConst_probe_fibreTest : ¬FibreConst probeProj (fibreTest ProbeRel probeProj 0) :=
-  fun h => h .fail₂ .fail₁ rfl (fun v hv => by cases v <;> first | trivial | cases hv)
+  fun h => h .fail₂ .fail₁ rfl (fun v hv => by cases v <;> trivial)
     .test₁ rfl
 
 end Probe
@@ -491,7 +499,7 @@ variable {U U₀ : Type _} {π : U → U₀}
 theorem preservesSInf_preimage (π : U → U₀) : PreservesSInf (preimage π) := fun s => by
   refine le_antisymm (le_sInf fun _ ⟨_, hx, e⟩ => e ▸ monotone_preimage π (sInf_le hx)) ?_
   intro u h
-  show ∀ p, (∃ f, s f ∧ f (π u) = p) → p
+  change ∀ p, (∃ f, s f ∧ f (π u) = p) → p
   rintro _ ⟨f, hf, rfl⟩
   exact (sInf_le (s := fun y => ∃ x, s x ∧ preimage π x = y) ⟨f, hf, rfl⟩ :
     sInf (fun y => ∃ x, s x ∧ preimage π x = y) ≤ preimage π f) u h

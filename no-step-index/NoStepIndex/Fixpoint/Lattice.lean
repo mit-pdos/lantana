@@ -1,4 +1,10 @@
-import Iris.BI
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import Iris.BI
 
 /-! # Complete lattices and their fixed points
 
@@ -24,6 +30,8 @@ on a minimal class of complete lattices (there is no Mathlib here).
 `NoStepIndex/Fixpoint/BIFix.lean` states the fixed points of operators on families `A → PROP`
 directly in the logic; here the same constructions are carried out on an arbitrary complete
 lattice. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 namespace Lattice

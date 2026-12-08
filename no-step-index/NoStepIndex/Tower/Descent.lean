@@ -1,5 +1,11 @@
-import NoStepIndex.Tower.FitsFix
-import NoStepIndex.Fixpoint.Descent
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Tower.FitsFix
+public import NoStepIndex.Fixpoint.Descent
 
 /-! # Descent in the tower
 
@@ -45,7 +51,7 @@ arbitrary meets and joins (`preservesSInf_liftPred`, `preservesSSup_liftPred`).
   of those of the lower generator (`gfp_eq_liftPred`, `lfp_eq_liftPred`, `gfp_eq_lift`,
   `lfp_eq_lift`). Theorem 1 descends along `liftPred r` (`anchored_liftPred_iff`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA
@@ -212,7 +218,7 @@ theorem fits_liftPred (r : I) (p : Pred (Hlt B U r)) : Fits r (liftPred r p) :=
 `r`). -/
 theorem reprPred_liftPred (p : Pred (Hlt B U r)) : reprPred r (liftPred r p) = p :=
   Pred.ext fun h => by
-    show ✓ sect r h ∧ p.holds (proj r (sect r h)) ↔ p.holds h
+    change ✓ sect r h ∧ p.holds (proj r (sect r h)) ↔ p.holds h
     rw [proj_sect]
     exact ⟨And.right, fun hp => ⟨sect_valid (p.holds_valid hp), hp⟩⟩
 

@@ -1,4 +1,10 @@
-import NoStepIndex.Tower.Cut
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Tower.Cut
 
 /-! # Invariants of the tower: what the client writes
 
@@ -29,7 +35,7 @@ decoder `dec D` (`NoStepIndex/Tower/Decoder.lean`), in the form a client uses
   (`docs/positive-recursion-and-wp-inside-invariants.md`, §3; used for self-referential lookups
   in `NoStepIndex/Examples/Lookup.lean`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA Registry
@@ -307,7 +313,7 @@ theorem invU_alloc_dep (u : Name → U (Carrier B U r)) (hN : ∀ l : List Name,
   have h := inv_alloc_dep (S := S) (d := dec D) (E := E) (N := nspace r N)
     (fun k => ⟨r, .inr (u k.2)⟩) (nspace_fresh_dep hN hS fun i => .inr (u i))
   refine Entails.trans ?_ (h.trans (fupd_mono ?_))
-  · show _ ⊢ ∀ k, ⌜nspace r N k⌝ -∗ Registry.tag k ⟨r, .inr (u k.2)⟩ -∗ D r (u k.2)
+  · change _ ⊢ ∀ k, ⌜nspace r N k⌝ -∗ Registry.tag k ⟨r, .inr (u k.2)⟩ -∗ D r (u k.2)
     iintro Hd %k %hk Ht
     obtain ⟨s, i⟩ := k
     obtain ⟨hs, hi⟩ := hk

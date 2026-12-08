@@ -1,4 +1,10 @@
-import NoStepIndex.Logic.Own
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Logic.Own
 
 /-! # A world-relative update is neither monotone nor antitone in the world
 
@@ -18,6 +24,8 @@ preserving (`ownM_pending_finish`). With `P = own p` and `K = own d`, at the uni
 | `True`  | false      | the unit is a world resource, and the frame `p` excludes `d`    |
 
 As `P ⊢ P ∨ K ⊢ True`, `W ↦ U_W(K)` is neither monotone nor antitone for entailment. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 namespace WorldUpdate

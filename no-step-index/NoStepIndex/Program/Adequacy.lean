@@ -1,4 +1,10 @@
-import NoStepIndex.Program.WeakestPre
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Program.WeakestPre
 
 /-! # Adequacy: the in-logic half
 
@@ -16,6 +22,8 @@ The extraction of the pure facts from the masked update needs a model and is not
 Progress ends at the empty mask: a non-value's weakest precondition opens the masked update to
 `∅` and only gives it back after a step. So progress is stated thread by thread; the pure fact
 is extracted once per thread. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode BigSepL BigSepL2

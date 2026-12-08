@@ -1,7 +1,13 @@
-import NoStepIndex.Tower.Invariants
-import NoStepIndex.Tower.Heap
-import NoStepIndex.Tower.Adequacy
-import NoStepIndex.Program.HeapLang
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Tower.Invariants
+public import NoStepIndex.Tower.Heap
+public import NoStepIndex.Tower.Adequacy
+public import NoStepIndex.Program.HeapLang
 
 /-! # Node invariants: recursive invariant-protected data at one rank
 
@@ -37,7 +43,7 @@ cycles.
   node whose body holds the handle of its successor has a rank above that of the successor; no
   rank assignment does this along a cycle. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace NodeInvariants

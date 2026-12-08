@@ -1,6 +1,12 @@
-import NoStepIndex.Inv.FUpd
-import NoStepIndex.Fixpoint.BIFix
-import Iris.ProgramLogic.Language
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Inv.FUpd
+public import NoStepIndex.Fixpoint.BIFix
+public import Iris.ProgramLogic.Language
 
 /-! # Weakest preconditions without a later
 
@@ -31,6 +37,8 @@ file) is the greatest fixed point in which the coinduction hypothesis `X` may be
 step; `wp_pcoind` proves `wp` from `X` when every configuration of `X` reaches `X` again after a
 step (`pwp`), with the rules of `wp` lifted to `pwp` (`pwp_bind`, `pwp_value`, `wp_pwp`). This
 is the role Löb induction plays for a recursive function in Iris. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL

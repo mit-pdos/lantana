@@ -1,7 +1,13 @@
-import NoStepIndex.Program.HeapLang
-import NoStepIndex.Tower.Heap
-import NoStepIndex.Tower.Invariants
-import NoStepIndex.Tower.Adequacy
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Program.HeapLang
+public import NoStepIndex.Tower.Heap
+public import NoStepIndex.Tower.Invariants
+public import NoStepIndex.Tower.Adequacy
 
 /-! # Invariants are not covariant in their body ("read and restore"), on the real logic
 
@@ -77,7 +83,7 @@ the atomic store inside the weakest precondition, the persistent handle of `P` s
 the disjunction of `Q` is split by `icases … with (Hl | Hl) <;>` with one script for both cases
 (the store law takes any old value). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace InvNotCovariant

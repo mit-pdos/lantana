@@ -1,4 +1,10 @@
-import NoStepIndex.Fixpoint.Reflection
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Fixpoint.Reflection
 
 /-! # One hart at the process/scheduler interface
 
@@ -53,6 +59,8 @@ scheduler may scan forever and the environment may wake a sleeping process.
 
 Naming: sets of states or codes, and the role operators, are lowerCamelCase (`lowSafe`,
 `goodProc`, `processTest`); inductive relations are UpperCamelCase. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 namespace Switch
@@ -421,7 +429,7 @@ theorem gfpPair_code :
     le_antisymm (fun _ _ => trivial)
       (le_gfp_of_eq (show processTest (schedulerTest _) = _ by rw [← h.2, ← h.1]))
   refine Prod.ext htop ?_
-  show schedulerTest (gfp fun x => processTest (schedulerTest x)) = _
+  change schedulerTest (gfp fun x => processTest (schedulerTest x)) = _
   rw [htop, ← h.2]
 
 /-- The greatest fixed point of the composed role operators is not the intended pair. -/

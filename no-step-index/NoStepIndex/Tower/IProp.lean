@@ -1,12 +1,20 @@
-import NoStepIndex.Tower.World
-import NoStepIndex.Logic.Own
-import NoStepIndex.Inv.Registry
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Tower.World
+public import NoStepIndex.Logic.Own
+public import NoStepIndex.Inv.Registry
 
 /-! # The propositions, names and labels of the tower
 
 `IProp I B U` is the one type of propositions of the tower: the upward-closed predicates on the
 whole world. It carries no rank. This file fixes the vocabulary shared by the rest of `Tower/`:
 invariant names, labels, cuts, and what it means for a resource to live below a rank. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris

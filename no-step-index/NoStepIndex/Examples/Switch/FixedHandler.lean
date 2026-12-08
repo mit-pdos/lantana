@@ -1,4 +1,10 @@
-import NoStepIndex.Examples.Switch.Hart
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Examples.Switch.Hart
 
 /-! # A fixed installed handler: the boundary of the positive result
 
@@ -15,7 +21,7 @@ this fibre. The resumption wand of the program that parks a faulty continuation
 (`fixedHandlerWand`) is not: it holds with the ticking handler, where the continuation stays
 asleep, and fails with the waking one, where it is woken, dispatched and faults
 (`fixed_handler_separates`). Hence it is the lift of no lower predicate
-(`fixed_handler_not_representable`), although both worlds admit real scheduler peers. In
+(`fixed_handler_not_representable`), although both worlds have real scheduler peers. In
 `Instance.lean` the opposite happens because every lower test is realized upstairs by a fresh
 certificate (the realization hypothesis of `test_reflection`); an installed handler cannot be
 replaced by a test frame, so here that hypothesis fails.
@@ -39,6 +45,8 @@ replaced by a test frame, so here that hypothesis fails.
 Deviation: `fixed_handler_not_representable` is stated as "not a preimage along the projection
 `Policy → Unit`" (for every lower predicate `Q`), which is the Rocq statement `¬ ∃ Q, ∀ m, … ↔ Q`
 in the vocabulary of §2.6. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 namespace Switch

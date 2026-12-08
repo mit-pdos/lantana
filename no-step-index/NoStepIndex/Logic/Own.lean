@@ -1,4 +1,10 @@
-import NoStepIndex.Logic.Instance
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Logic.Instance
 
 /-! # Ownership, frame-preserving updates and soundness
 
@@ -13,6 +19,8 @@ deterministic update `x ~~> y` (`Iris/Algebra/Updates.lean`) preserves `✓` at 
 may choose a different result at each index; `bupd_ownM_updateP` therefore assumes a discrete
 algebra (`[ORA.Discrete M]`), and `bupd_ownM_updateP_of_valid` states the law for any algebra
 with the update phrased with `✓`. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA
