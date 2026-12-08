@@ -8,5 +8,3 @@ public import Lantana.Budget.Core.Measure
 public import Lantana.Budget.Core.Layer
 public import Lantana.Budget.Core.Depth
 public import Lantana.Budget.Core.Cost
-public import Lantana.Budget.Core.Fund
-public import Lantana.Budget.Core.Gas
