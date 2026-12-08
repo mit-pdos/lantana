@@ -1,0 +1,168 @@
+import NoStepIndex.Tower.Cut
+
+/-! # Invariants of the tower: what the client writes
+
+The invariant library (`NoStepIndex/Inv/Invariants.lean`) instantiated in the tower at the
+decoder `dec D` (`NoStepIndex/Tower/Decoder.lean`), in the form a client uses
+(`docs/ordinal-semantic-levels-for-higher-order-separation-logic.md`, §3–§4):
+
+* `invP N P`: the invariant with body `P` in the namespace `N` of local names. Its rank `r` is the
+  one found for `P` by instance search (`HasRank P r`); its name is a fresh name of rank `r` in
+  `N` (`nspace r N`), registered with the native label of the representative of `P`. The handle
+  has rank `Rank.succ r` (`HasRank.invP`), so it can itself be stored in an invariant above `r`.
+* `invP_alloc` and `invP_acc`: allocation from the body, and the accessor. Opening yields `P`
+  itself; there is no later. Both hold over any domain that contains the invariant's names (a cut
+  above `r`, or the whole domain `NSet.univ`) and at any interpretation `D` of the application
+  labels.
+* `tag_native_agree`: two native tags of one name agree exactly on their propositions (a saved
+  proposition with exact agreement, no later).
+* `invU N r u`: the invariant of the application label `u` of rank `r`, whose body is `D r u`
+  (`invU_alloc`, `invU_acc`). -/
+
+noncomputable section
+
+namespace NoStepIndex
+open Iris Iris.BI ORA Registry
+
+universe u
+
+/-! ## Namespaces of a rank -/
+
+section nspace
+
+variable {I : Type u}
+
+/-- The names of rank `r` whose local name is in `N`. -/
+def nspace (r : I) (N : Name → Prop) : NSet (IName I) := fun k => k.1 = r ∧ N k.2
+
+variable {r s : I} {N M : Name → Prop}
+
+/-- Every namespace is in the whole domain. -/
+theorem nspace_subset_univ : NSet.Subset (nspace r N) NSet.univ := fun _ _ => trivial
+
+/-- Namespaces of different ranks are disjoint. -/
+theorem nspace_disjoint_of_ne (h : r ≠ s) : NSet.Disjoint (nspace r N) (nspace s M) :=
+  fun _ hr hs => h (hr.1.symm.trans hs.1)
+
+/-- Namespaces with disjoint local names are disjoint. -/
+theorem nspace_disjoint_of_disjoint (h : ∀ i, N i → M i → False) :
+    NSet.Disjoint (nspace r N) (nspace s M) :=
+  fun _ hr hs => h _ hr.2 hs.2
+
+/-- A set contained in a mask and disjoint from another set is in their difference. -/
+theorem NSet.subset_diff_of_disjoint {Nm : Type _} {X Y Z : NSet Nm} (hXY : NSet.Subset X Y)
+    (hXZ : NSet.Disjoint X Z) : NSet.Subset X (NSet.diff Y Z) :=
+  fun k hk => ⟨hXY k hk, hXZ k hk⟩
+
+variable [Rank I] {b : I}
+
+/-- The names of rank `r` are below every rank above `r`. -/
+theorem nspace_subset_cut (h : r < b) : NSet.Subset (nspace r N) (cut b) :=
+  fun k hk => show k.1 < b from hk.1 ▸ h
+
+/-- The namespace of rank `r` is in the cut at `b` with the namespace of another rank removed. -/
+theorem nspace_subset_cut_diff (h : r < b) (hrs : r ≠ s) :
+    NSet.Subset (nspace r N) (NSet.diff (cut b) (nspace s M)) :=
+  NSet.subset_diff_of_disjoint (nspace_subset_cut h) (nspace_disjoint_of_ne hrs)
+
+end nspace
+
+section
+variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u}
+
+/-! ## Invariants with a native body -/
+
+/-- The invariant with body `P` in the namespace `N` of local names; its rank is the one found
+for `P`. The registered label is the representative of `P` (native storage). -/
+def invP (N : Name → Prop) (P : IProp I B U) {r : I} [HasRank P r] : IProp I B U :=
+  inv (nspace r N) ⟨r, .inl (repr r P)⟩
+
+variable {D : I → U → IProp I B U} {S E : NSet (IName I)} {N : Name → Prop}
+  {P Q : IProp I B U} {r : I}
+
+/-- The invariant handle is persistent. -/
+instance invP_persistent [HasRank P r] : Persistent (invP N P (r := r)) :=
+  inv_persistent _ _
+
+/-- The invariant handle of a body of rank `r` has rank `Rank.succ r` (computed through `RankEq`,
+as for a cell, so that it can be ranked under a binder). -/
+instance HasRank.invP {t : I} [HasRank P r] [e : RankEq (Rank.succ r) t] :
+    HasRank (NoStepIndex.invP N P (r := r)) t :=
+  ⟨e.eq ▸ fits_inv (nspace_subset_cut (Rank.lt_succ r))⟩
+
+/-- The native label of a body decodes to the body. -/
+theorem dec_invP_label [HasRank P r] : dec D ⟨r, .inl (repr r P)⟩ = P :=
+  dec_native HasRank.fits
+
+/-- A namespace with infinitely many names has a fresh name of rank `r` outside any list,
+admitting any label of rank `r`. -/
+theorem nspace_fresh (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+    (hS : NSet.Subset (nspace r N) S) (x : Carrier B U r ⊕ U) :
+    ∀ l : List (IName I), ∃ k, k ∉ l ∧ S k ∧ nspace r N k ∧
+      admits (PROP := IProp I B U) k ⟨r, x⟩ := by
+  intro l
+  obtain ⟨i, hi, hNi⟩ := hN (l.map Prod.snd)
+  exact ⟨(r, i), fun hl => hi (List.mem_map.mpr ⟨_, hl, rfl⟩), hS _ ⟨rfl, hNi⟩,
+    ⟨rfl, hNi⟩, rfl⟩
+
+/-- Allocation: the body `P` gives the invariant `invP N P`, over any domain `S` that contains
+the names of rank `r` in `N`, for a namespace `N` with infinitely many names. -/
+theorem invP_alloc [HasRank P r] (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+    (hS : NSet.Subset (nspace r N) S) : P ⊢ fupd S (dec D) E E (invP N P) := by
+  have h := inv_alloc (S := S) (d := dec D) (E := E) (N := nspace r N)
+    (c := ⟨r, .inl (repr r P)⟩) (nspace_fresh hN hS _)
+  rwa [dec_invP_label] at h
+
+/-- The accessor: opening `invP N P` at a mask `E` containing its names yields the body `P` itself
+(no later) and a way to close it with `P`, over any domain `S` that contains its names. -/
+theorem invP_acc [HasRank P r] (hS : NSet.Subset (nspace r N) S)
+    (hE : NSet.Subset (nspace r N) E) :
+    invP N P ⊢ fupd S (dec D) E (NSet.diff E (nspace r N))
+      iprop(P ∗ (P -∗ fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) := by
+  have h := inv_acc (S := S) (d := dec D) (E := E) (N := nspace r N)
+    (c := ⟨r, .inl (repr r P)⟩) hS hE
+  rwa [dec_invP_label] at h
+
+/-! ## Higher-order ghost state: native tags agree exactly -/
+
+/-- Two native tags of one name agree on their propositions, exactly: a saved proposition with
+no later. -/
+theorem tag_native_agree {k : IName I} (hP : Fits r P) (hQ : Fits r Q) :
+    Registry.tag k ⟨r, .inl (repr r P)⟩ ∗ Registry.tag k ⟨r, .inl (repr r Q)⟩ ⊢
+      (iprop(⌜P = Q⌝) : IProp I B U) :=
+  tag_agree.trans <| pure_mono fun h => repr_inj hP hQ <| by
+    simpa using h
+
+/-! ## Invariants with an application label -/
+
+/-- The invariant of the application label `u` of rank `r` in the namespace `N`; its body is
+`D r u` for the interpretation `D` of the world satisfaction it is opened against. -/
+def invU (N : Name → Prop) (r : I) (u : U) : IProp I B U :=
+  inv (nspace r N) ⟨r, .inr u⟩
+
+/-- The invariant handle is persistent. -/
+instance invU_persistent (u : U) : Persistent (invU (B := B) N r u) :=
+  inv_persistent _ _
+
+/-- The invariant handle of an application label of rank `r` has rank `Rank.succ r`. -/
+instance HasRank.invU {t : I} (u : U) [e : RankEq (Rank.succ r) t] :
+    HasRank (NoStepIndex.invU (B := B) N r u) t :=
+  ⟨e.eq ▸ fits_inv (nspace_subset_cut (Rank.lt_succ r))⟩
+
+/-- Allocation from the interpretation `D r u` of the label. -/
+theorem invU_alloc (u : U) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+    (hS : NSet.Subset (nspace r N) S) : D r u ⊢ fupd S (dec D) E E (invU N r u) :=
+  inv_alloc (S := S) (d := dec D) (E := E) (N := nspace r N) (c := ⟨r, .inr u⟩)
+    (nspace_fresh hN hS _)
+
+/-- The accessor: opening yields the interpretation `D r u` of the label. -/
+theorem invU_acc (u : U) (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
+    invU N r u ⊢ fupd S (dec D) E (NSet.diff E (nspace r N))
+      iprop(D r u ∗ (D r u -∗ fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) :=
+  inv_acc (S := S) (d := dec D) (E := E) (N := nspace r N) (c := ⟨r, .inr u⟩) hS hE
+
+end
+
+end NoStepIndex
+
+end
