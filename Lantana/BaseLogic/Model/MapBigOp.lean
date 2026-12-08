@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Iris.Instances.IProp
+public import Lantana.BaseLogic.IProp
 public import Iris.BI
 public import Iris.ProofMode
 public import Lantana.BaseLogic.Obligation
@@ -24,7 +24,7 @@ namespace Lantana
 
 open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap
 
-variable {GF : BundledGFunctors} {A B : Type _}
+variable {GF : WorldSig} {A B : Type _}
 
 namespace Model
 

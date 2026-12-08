@@ -25,25 +25,25 @@ See `docs/model.md`, §8.
 
 namespace Lantana.Model
 
-open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap
+open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap NoStepIndex
 open Ordinals Ordinal
 
 /-- The ghost state of witnesses that a world provides: the name map and the per-obligation
-credit camera (in `Type 2`, through `constOFP`). -/
-class OWitGpreS (GF : BundledGFunctors) where
-  [namesG : GhostMapG GF OblId GName OblMap]
-  credG : ElemG GF (constOFP (BCred Fuel))
+credit camera (in `Type 2`). -/
+class OWitGpreS (GF : WorldSig) where
+  [namesG : GhostMapG GF.G OblId GName OblMap]
+  credG : ElemG GF (BCred Fuel)
 
 attribute [reducible, instance] OWitGpreS.namesG OWitGpreS.credG
 
 /-- The ghost state of witnesses: the name of the name map. -/
-class OWitGS (GF : BundledGFunctors) extends OWitGpreS GF where
+class OWitGS (GF : WorldSig) extends OWitGpreS GF where
   /-- The ghost name of the map of per-obligation credit names. -/
   namesName : GName
 
 namespace OWit
 
-variable {GF : BundledGFunctors} [OWitGS GF]
+variable {GF : WorldSig} [OWitGS GF]
 
 /-- The ghost name of the credit camera of obligation `k` is `γ` (persistent). -/
 def names (k : OblId) (γ : GName) : IProp GF :=
@@ -55,7 +55,7 @@ def namesAuth (Ns : OblMap GName) : IProp GF :=
 
 /-- Ownership of the credit camera at the name `γ`. -/
 def credOwn (γ : GName) (x : BCred Fuel) : IProp GF :=
-  iOwn (F := constOFP (BCred Fuel)) γ x
+  iOwn (A := BCred Fuel) γ x
 
 /-- The witness bound of obligation `k` is `ℵ` (persistent). -/
 def bound (k : OblId) (ℵ : Fuel) : IProp GF :=
@@ -68,13 +68,15 @@ def cred (k : OblId) (a : Fuel) : IProp GF :=
 instance names_persistent (k : OblId) (γ : GName) : Persistent (names (GF := GF) k γ) := by
   unfold names; infer_instance
 
-instance names_timeless (k : OblId) (γ : GName) : Timeless (names (GF := GF) k γ) := by
+instance names_hasRank (k : OblId) (γ : GName) : HasRank (names (GF := GF) k γ) Rank.zero := by
   unfold names; infer_instance
 
-instance namesAuth_timeless (Ns : OblMap GName) : Timeless (namesAuth (GF := GF) Ns) := by
+instance namesAuth_hasRank (Ns : OblMap GName) :
+    HasRank (namesAuth (GF := GF) Ns) Rank.zero := by
   unfold namesAuth; infer_instance
 
-instance credOwn_timeless (γ : GName) (x : BCred Fuel) : Timeless (credOwn (GF := GF) γ x) := by
+instance credOwn_hasRank (γ : GName) (x : BCred Fuel) :
+    HasRank (credOwn (GF := GF) γ x) Rank.zero := by
   unfold credOwn; infer_instance
 
 instance credOwn_bound_persistent (γ : GName) (ℵ : Fuel) :
@@ -84,10 +86,10 @@ instance credOwn_bound_persistent (γ : GName) (ℵ : Fuel) :
 instance bound_persistent (k : OblId) (ℵ : Fuel) : Persistent (bound (GF := GF) k ℵ) := by
   unfold bound; infer_instance
 
-instance bound_timeless (k : OblId) (ℵ : Fuel) : Timeless (bound (GF := GF) k ℵ) := by
+instance bound_hasRank (k : OblId) (ℵ : Fuel) : HasRank (bound (GF := GF) k ℵ) Rank.zero := by
   unfold bound; infer_instance
 
-instance cred_timeless (k : OblId) (a : Fuel) : Timeless (cred (GF := GF) k a) := by
+instance cred_hasRank (k : OblId) (a : Fuel) : HasRank (cred (GF := GF) k a) Rank.zero := by
   unfold cred; infer_instance
 
 /-! ### Ownership -/
@@ -99,7 +101,7 @@ theorem credOwn_op (γ : GName) (x y : BCred Fuel) :
 theorem credOwn_valid (γ : GName) (x : BCred Fuel) : credOwn γ x ⊢@{IProp GF} ⌜✓ x⌝ := by
   unfold credOwn
   iintro H
-  icases iOwn_cmraValid $$ H with %h
+  icases iOwn_valid $$ H with %h
   ipureintro
   exact h
 
@@ -137,7 +139,7 @@ theorem names_insert {Ns : OblMap GName} {k : OblId} (hk : get? Ns k = none) (γ
 theorem names_alloc {Ns : OblMap GName} {k : OblId} (hk : get? Ns k = none) (a : Fuel) :
     namesAuth Ns ⊢@{IProp GF} |==> ∃ γ, namesAuth (insert Ns k γ) ∗ bound k a ∗ cred k a := by
   iintro Ha
-  imod iOwn_alloc (F := constOFP (BCred Fuel)) (GF := GF)
+  imod iOwn_alloc (A := BCred Fuel)
     (BCred.creditBound a • BCred.credit a) (BCred.creditBound_credit_valid_eq a) with ⟨%γ, H⟩
   imod names_insert hk γ $$ Ha with ⟨Ha, #Hn⟩
   icases iOwn_op $$ H with ⟨Hb, Hc⟩
@@ -295,8 +297,8 @@ theorem cred_spend {k : OblId} {a₀ a₁ : Fuel} (h : 0 < a₁) :
   | .assigned _ => cred k 0
   | .discharged => OSat.discharged k
 
-instance witInv_timeless [OSatGS GF] (k : OblId) (w : Witness) :
-    Timeless (witInv (GF := GF) k w) := by
+instance witInv_hasRank [OSatGS GF] (k : OblId) (w : Witness) :
+    HasRank (witInv (GF := GF) k w) Rank.zero := by
   cases w <;> infer_instance
 
 end OWit
@@ -305,7 +307,7 @@ end OWit
 
 section Owit
 
-variable {GF : BundledGFunctors} [OSatGS GF] [OWitGS GF]
+variable {GF : WorldSig} [OSatGS GF] [OWitGS GF]
 
 /-- The invariant of the ghost state of witnesses: the name map has the domain of `W`, every
 assigned witness has credits above its bound, and every discharged witness is a discharged
@@ -313,9 +315,6 @@ obligation. -/
 def owit (W : Witnesses) : IProp GF :=
   iprop(∃ Ns : OblMap GName, ⌜∀ k, (get? W k).isSome ↔ (get? Ns k).isSome⌝ ∗
     OWit.namesAuth Ns ∗ [∗map] k ↦ w ∈ W, OWit.witInv k w)
-
-instance owit_timeless (W : Witnesses) : Timeless (owit (GF := GF) W) := by
-  unfold owit; infer_instance
 
 /-! ### Allocation of witnesses -/
 
@@ -512,18 +511,15 @@ theorem owit_get_credit_zero (W : Witnesses) :
 
 end Owit
 
-/-- The ghost state of witnesses at the name `γ` of the name map, over the world's cameras
-(the name is small enough for the existential property of satisfiability, unlike
-`OWitGS GF`). -/
-@[reducible] def OWitGS.ofName {GF : BundledGFunctors} [OWitGpreS GF] (γ : GName) :
+/-- The ghost state of witnesses at the name `γ` of the name map, over the world's cameras. -/
+@[reducible] def OWitGS.ofName {GF : WorldSig} [OWitGpreS GF] (γ : GName) :
     OWitGS GF where
   namesName := γ
 
-/-- Allocation of the ghost state of witnesses, with no witness, at the name `γ` (small enough
-for the existential property of satisfiability). -/
-theorem owit_alloc_names {GF : BundledGFunctors} [OSatGS GF] [OWitGpreS GF] :
+/-- Allocation of the ghost state of witnesses, with no witness, at the name `γ`. -/
+theorem owit_alloc_names {GF : WorldSig} [OSatGS GF] [OWitGpreS GF] :
     ⊢@{IProp GF} |==> ∃ γ : GName, letI := OWitGS.ofName (GF := GF) γ; owit ∅ := by
-  imod ghost_map_alloc_empty (GF := GF) (K := OblId) (V := GName) with ⟨%γ, HN⟩
+  imod ghost_map_alloc_empty (G := GF.G) (K := OblId) (V := GName) with ⟨%γ, HN⟩
   imodintro
   iexists γ
   unfold owit OWit.namesAuth
@@ -537,7 +533,7 @@ theorem owit_alloc_names {GF : BundledGFunctors} [OSatGS GF] [OWitGpreS GF] :
     iempintro
 
 /-- Allocation of the ghost state of witnesses, with no witness. -/
-theorem owit_alloc {GF : BundledGFunctors} [OSatGS GF] [OWitGpreS GF] :
+theorem owit_alloc {GF : WorldSig} [OSatGS GF] [OWitGpreS GF] :
     ⊢@{IProp GF} |==> ∃ _ : OWitGS GF, owit ∅ := by
   imod owit_alloc_names (GF := GF) with ⟨%γ, H⟩
   imodintro

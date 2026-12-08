@@ -21,7 +21,7 @@ See `docs/model.md`, §5.
 
 namespace Lantana.Model
 
-open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap
+open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap NoStepIndex
 open scoped Lantana.MonoListP
 
 /-- An event of the model history: a physical step index and an obligation map. -/
@@ -89,7 +89,7 @@ theorem append_one {h : List MEvent} (wf : ModelHistoryWf h) {e : MEvent}
 end ModelHistoryWf
 
 /-- The ghost state of the model history: a monotone list of events. -/
-class MHistGS (GF : BundledGFunctors) where
+class MHistGS (GF : WorldSig) where
   [elemG : MonoListPG GF MEvent]
   /-- The ghost name of the model history. -/
   name : GName
@@ -97,14 +97,14 @@ class MHistGS (GF : BundledGFunctors) where
 attribute [reducible, instance] MHistGS.elemG
 
 /-- The pre-allocation class of the model history. -/
-abbrev MHistGpreS (GF : BundledGFunctors) := MonoListPG GF MEvent
+abbrev MHistGpreS (GF : WorldSig) := MonoListPG GF MEvent
 
 namespace MHist
 
 /-- The ghost name of the model history, with the world explicit. -/
-abbrev name (GF : BundledGFunctors) [MHistGS GF] : GName := MHistGS.name (GF := GF)
+abbrev name (GF : WorldSig) [MHistGS GF] : GName := MHistGS.name (GF := GF)
 
-variable {GF : BundledGFunctors} [MHistGS GF]
+variable {GF : WorldSig} [MHistGS GF]
 
 open MonoListP
 
@@ -116,13 +116,13 @@ def event (i : Nat) (e : MEvent) : IProp GF :=
   iprop(∃ h : List MEvent, ⌜h.length = i + 1 ∧ h.getLast? = some e ∧ ModelHistoryWf h⌝ ∧
     (name GF ↪◯MLP h))
 
-instance auth_timeless (h : List MEvent) : Timeless (auth (GF := GF) h) := by
+instance auth_hasRank (h : List MEvent) : HasRank (auth (GF := GF) h) Rank.zero := by
   unfold auth; infer_instance
 
 instance event_persistent (i : Nat) (e : MEvent) : Persistent (event (GF := GF) i e) := by
   unfold event; infer_instance
 
-instance event_timeless (i : Nat) (e : MEvent) : Timeless (event (GF := GF) i e) := by
+instance event_hasRank (i : Nat) (e : MEvent) : HasRank (event (GF := GF) i e) Rank.zero := by
   unfold event; infer_instance
 
 theorem auth_wf (h : List MEvent) : auth (GF := GF) h ⊢ ⌜ModelHistoryWf h⌝ := by
@@ -191,7 +191,7 @@ end MHist
 
 section Interp
 
-variable {GF : BundledGFunctors} [MHistGS GF]
+variable {GF : WorldSig} [MHistGS GF]
 
 /-- The model history interpretation: `h` has `i + 1` events ending with `(n, Ω)`. -/
 def modelHistoryInterp (h : List MEvent) (i n : Nat) (Ω : Obligations) : IProp GF :=
@@ -201,16 +201,16 @@ def modelHistoryInterp (h : List MEvent) (i n : Nat) (Ω : Obligations) : IProp 
 def eventObl (i : Nat) (e : MEvent) (k : OblId) (o : Obligation) : IProp GF :=
   iprop(MHist.event i e ∗ ⌜get? e.2 k = some o⌝)
 
-instance modelHistoryInterp_timeless (h : List MEvent) (i n : Nat) (Ω : Obligations) :
-    Timeless (modelHistoryInterp (GF := GF) h i n Ω) := by
+instance modelHistoryInterp_hasRank (h : List MEvent) (i n : Nat) (Ω : Obligations) :
+    HasRank (modelHistoryInterp (GF := GF) h i n Ω) Rank.zero := by
   unfold modelHistoryInterp; infer_instance
 
 instance eventObl_persistent (i : Nat) (e : MEvent) (k : OblId) (o : Obligation) :
     Persistent (eventObl (GF := GF) i e k o) := by
   unfold eventObl; infer_instance
 
-instance eventObl_timeless (i : Nat) (e : MEvent) (k : OblId) (o : Obligation) :
-    Timeless (eventObl (GF := GF) i e k o) := by
+instance eventObl_hasRank (i : Nat) (e : MEvent) (k : OblId) (o : Obligation) :
+    HasRank (eventObl (GF := GF) i e k o) Rank.zero := by
   unfold eventObl; infer_instance
 
 theorem modelHistoryInterp_wf (h : List MEvent) (i n : Nat) (Ω : Obligations) :
@@ -294,15 +294,13 @@ theorem eventObl_compare {i j : Nat} (e₁ e₂ : MEvent) (k : OblId) (o₁ o₂
 
 end Interp
 
-/-- The ghost state of the model history at the name `γ`, over the world's camera (the name is
-small enough for the existential property of satisfiability, unlike `MHistGS GF`). -/
-@[reducible] def MHistGS.ofName {GF : BundledGFunctors} [MHistGpreS GF] (γ : GName) :
+/-- The ghost state of the model history at the name `γ`, over the world's camera. -/
+@[reducible] def MHistGS.ofName {GF : WorldSig} [MHistGpreS GF] (γ : GName) :
     MHistGS GF where
   name := γ
 
-/-- Allocating the model history with its first event, at the name `γ` (small enough for the
-existential property of satisfiability). -/
-theorem modelHistoryInterp_init_names {GF : BundledGFunctors} [MHistGpreS GF] (n : Nat)
+/-- Allocating the model history with its first event, at the name `γ`. -/
+theorem modelHistoryInterp_init_names {GF : WorldSig} [MHistGpreS GF] (n : Nat)
     (Ω : Obligations) :
     ⊢@{IProp GF} |==> ∃ γ : GName, letI := MHistGS.ofName (GF := GF) γ;
       modelHistoryInterp [(n, Ω)] 0 n Ω := by
@@ -317,7 +315,7 @@ theorem modelHistoryInterp_init_names {GF : BundledGFunctors} [MHistGpreS GF] (n
   exact ⟨⟨rfl, rfl⟩, ModelHistoryWf.singleton _⟩
 
 /-- Allocating the model history with its first event. -/
-theorem modelHistoryInterp_init {GF : BundledGFunctors} [MHistGpreS GF] (n : Nat)
+theorem modelHistoryInterp_init {GF : WorldSig} [MHistGpreS GF] (n : Nat)
     (Ω : Obligations) :
     ⊢@{IProp GF} |==> ∃ _ : MHistGS GF, modelHistoryInterp [(n, Ω)] 0 n Ω := by
   imod modelHistoryInterp_init_names (GF := GF) n Ω with ⟨%γ, H⟩
