@@ -172,6 +172,15 @@ instance bigSepL {A : Type _} {Φ : Nat → A → IProp I B U} {l : List A}
     [∀ k x, HasRank (Φ k x) r] : HasRank ([∗list] k ↦ x ∈ l, Φ k x) r :=
   ⟨Fits.bigSepL fun _ _ => fits⟩
 
+instance bigSepM {K V : Type _} {M : Type _ → Type _} [Std.LawfulFiniteMap M K]
+    {Φ : K → V → IProp I B U} {m : M V} [∀ k x, HasRank (Φ k x) r] :
+    HasRank ([∗map] k ↦ x ∈ m, Φ k x) r :=
+  ⟨Fits.bigSepM fun _ _ => fits⟩
+
+instance bigSepS {A S : Type _} [Std.FiniteSet S A] {Φ : A → IProp I B U} {X : S}
+    [∀ x, HasRank (Φ x) r] : HasRank ([∗set] x ∈ X, Φ x) r :=
+  ⟨Fits.bigSepS fun _ => fits⟩
+
 /-! ## Instances: modalities, at the rank of the argument -/
 
 instance persistently [HasRank P r] : HasRank iprop(<pers> P) r := ⟨fits.persistently⟩
@@ -248,6 +257,13 @@ example (b : B) (l : List Name) (z : Cell (LabelAt B U 1)) :
     ∃ r, HasRank (iprop((<affine> Pred.ownM (World.base b) ∗-∗ emp) ↔
         [∗list] k ↦ j ∈ l, ⌜k < 3⌝ ∗ Pred.ownM (World.cell 1 j z)) : IProp Nat B U) r :=
   ⟨_, inferInstance⟩
+
+/-- Big separating conjunctions over a finite map and a finite set. -/
+example {M : Type → Type} [Std.LawfulFiniteMap M Name] {S : Type} [Std.FiniteSet S Name]
+    (m : M Nat) (X : S) (z : Cell (LabelAt B U 1)) :
+    HasRank (iprop(([∗map] j ↦ n ∈ m, ⌜n < 3⌝ ∗ Pred.ownM (World.cell 1 j z)) ∗
+        [∗set] j ∈ X, Pred.ownM (World.cell 1 j z)) : IProp Nat B U) 2 :=
+  inferInstance
 
 /-- Higher-order quantification: over all raw predicates of rank `2`, and over all propositions
 that fit at rank `3`. -/
@@ -343,6 +359,13 @@ example (b : B) (l : List Name) (z : Cell (LabelAt B U 1)) :
     ∃ r, HasRank (iprop((<affine> Pred.ownM (World.base b) ∗-∗ emp) ↔
         [∗list] k ↦ j ∈ l, ⌜k < 3⌝ ∗ Pred.ownM (World.cell 1 j z)) : IProp UNat B U) r :=
   ⟨_, inferInstance⟩
+
+/-- Big separating conjunctions over a finite map and a finite set. -/
+example {M : Type → Type} [Std.LawfulFiniteMap M Name] {S : Type} [Std.FiniteSet S Name]
+    (m : M Nat) (X : S) (z : Cell (LabelAt B U 1)) :
+    HasRank (iprop(([∗map] j ↦ n ∈ m, ⌜n < 3⌝ ∗ Pred.ownM (World.cell 1 j z)) ∗
+        [∗set] j ∈ X, Pred.ownM (World.cell 1 j z)) : IProp UNat B U) 2 :=
+  inferInstance
 
 /-- Higher-order quantification: over all raw predicates of rank `2`, and over all propositions
 that fit at rank `3`. -/

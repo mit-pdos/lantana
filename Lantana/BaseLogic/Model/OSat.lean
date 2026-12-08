@@ -732,6 +732,9 @@ def osat (Ω : Obligations) : IProp GF :=
   iprop(∃ S Ns, ⌜OSatWf Ω S Ns⌝ ∗ OSat.stateAuth S ∗ OSat.namesAuth Ns ∗
     [∗map] k ↦ g ∈ Ω, OSat.oblInv k g)
 
+instance osat_hasRank (Ω : Obligations) : HasRank (osat (GF := GF) Ω) Rank.zero := by
+  unfold osat; infer_instance
+
 /-! ### Lookups -/
 
 theorem osat_elem (Ω : Obligations) (k : OblId) :

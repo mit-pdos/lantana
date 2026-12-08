@@ -272,6 +272,17 @@ theorem Fits.bigSepL {A : Type _} {Φ : Nat → A → IProp I B U} {l : List A}
   | nil => exact fits_emp r
   | cons x xs ih => exact (h 0 x).sep (ih fun k y => h (k + 1) y)
 
+/-- The big separating conjunction over a finite map. -/
+theorem Fits.bigSepM {K V : Type _} {M : Type _ → Type _} [Std.LawfulFiniteMap M K]
+    {Φ : K → V → IProp I B U} {m : M V} (h : ∀ k x, Fits r (Φ k x)) :
+    Fits r ([∗map] k ↦ x ∈ m, Φ k x) :=
+  Fits.bigSepL fun _ kv => h kv.1 kv.2
+
+/-- The big separating conjunction over a finite set. -/
+theorem Fits.bigSepS {A S : Type _} [Std.FiniteSet S A] {Φ : A → IProp I B U} {X : S}
+    (h : ∀ x, Fits r (Φ x)) : Fits r ([∗set] x ∈ X, Φ x) :=
+  Fits.bigSepL fun _ x => h x
+
 /-! ## Propositions that hold nowhere, and pure guards -/
 
 section Guards

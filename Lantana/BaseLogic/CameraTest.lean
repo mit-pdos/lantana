@@ -10,6 +10,9 @@ public import Lantana.BaseLogic.Obligation
 public import Lantana.BaseLogic.GhostMapP
 public import Lantana.BaseLogic.MonoListP
 public import Lantana.BaseLogic.LockLevel
+public import Lantana.BaseLogic.Model.ModelHistory
+public import Lantana.BaseLogic.Model.OWit
+public import Lantana.BaseLogic.Model.OForest
 public import NoStepIndex.Ghost.Lib.GhostMap
 public import NoStepIndex.Ghost.Lib.MonoNat
 
@@ -21,7 +24,8 @@ fuel, the credits, the model history, the counts of the fairness assumptions) an
 levels; `modelSig Idx` is the closed world signature over it, at the rank order `ULift.{2} Nat`.
 It is a definition and its instances are stated at `(modelSig Idx).G` and `modelSig Idx`, so
 that the instances over a world signature `GF` apply at it; every `ElemG` is found by instance
-search. A test, imported by no aggregator. -/
+search, and the ghost-state classes of the model (`OSatGpreS`, `OWitGpreS`, `MHistGpreS`,
+`OForestGpreS`) are built from them. A test, imported by no aggregator. -/
 
 @[expose] public noncomputable section
 
@@ -29,24 +33,6 @@ namespace Lantana.CameraTest
 
 open Iris Iris.BI Iris.ProofMode NoStepIndex Lantana.Model
 open scoped Lantana.MonoListP
-
-/-- The ghost names of the per-obligation cameras, as in `Model.OSat`. -/
-structure OblNames where
-  /-- The ghost name of the bound. -/
-  bound : GName
-  /-- The ghost name of the bank of fuel. -/
-  bank : GName
-
-/-- The status of a thread, as in `Model.OForest`. -/
-inductive ThreadStatus where
-  | running
-  | done
-
-/-- Finite maps from parents, as in `Model.OForest`. -/
-abbrev ParentMap (V : Type _) := Std.ExtTreeMap Parent V compare
-
-/-- An event of the model history, as in `Model.ModelHistory`. -/
-abbrev MEvent := Nat × Obligations
 
 /-- The ghost map from `K` to `V` over the finite maps `H`, as a camera. -/
 abbrev MapR (K V : Type) (H : Type → Type) [Std.LawfulFiniteMap H K] :=
@@ -92,6 +78,42 @@ instance : MonoListPG (modelSig Idx) MEvent := ⟨ElemG.ofEq 9 rfl⟩
 instance : GhostMapG (modelSig Idx).G FairWitId (Idx × Nat) FairWitMap := ⟨ElemG.ofEqLift 10 rfl⟩
 instance : NoStepIndex.ElemG (modelSig Idx).G (Idx → MonoNat) := ElemG.ofEqLift 11 rfl
 instance : LockLevelG (modelSig Idx) := ⟨ElemG.ofEqLift 12 rfl⟩
+
+/-! ## The ghost-state classes of the model, from the instances above -/
+
+instance : OSatGpreS (modelSig Idx) where
+  boundG := inferInstance
+  bankG := inferInstance
+
+instance : OWitGpreS (modelSig Idx) where
+  credG := inferInstance
+
+instance : MHistGpreS (modelSig Idx) := inferInstance
+
+instance : OForestGpreS (modelSig Idx) := {}
+
+/-- The obligations, the witnesses, the forest and the model history are allocated from nothing
+at the closed world. -/
+example (n : Nat) (crashed : ThreadId → Prop) :
+    ⊢@{IProp (modelSig Idx)} |==> ∃ _ : OSatGS (modelSig Idx), osat ∅ ∗
+      (∃ _ : OWitGS (modelSig Idx), owit ∅) ∗
+      (∃ _ : OForestGS (modelSig Idx), oforest ∅ 0 crashed) ∗
+      ∃ _ : MHistGS (modelSig Idx), modelHistoryInterp [(n, ∅)] 0 n ∅ := by
+  imod osat_alloc (GF := modelSig Idx) with ⟨%hO, Ho⟩
+  imod owit_alloc (GF := modelSig Idx) with ⟨%hW, Hw⟩
+  imod oforest_alloc (GF := modelSig Idx) crashed with ⟨%hF, Hf⟩
+  imod modelHistoryInterp_init (GF := modelSig Idx) n ∅ with ⟨%hH, Hh⟩
+  imodintro
+  iexists hO
+  iframe Ho
+  isplitl [Hw]
+  · iexists hW
+    iexact Hw
+  isplitl [Hf]
+  · iexists hF
+    iexact Hf
+  iexists hH
+  iexact Hh
 
 /-! ## Each camera is found by instance search -/
 

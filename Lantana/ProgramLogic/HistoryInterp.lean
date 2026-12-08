@@ -4,9 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Iris.Instances.IProp
+public import Lantana.BaseLogic.IProp
 public import Iris.BI
-public import Iris.BI.Lib.MonoList
+public import NoStepIndex.Ghost.Lib.MonoList
 public import Iris.ProofMode
 public import Lantana.ProgramLogic.Configuration
 public import Lantana.Prelude.List
@@ -25,7 +25,7 @@ See `docs/program-logic.md`, §2.
 
 namespace Lantana
 
-open Iris Iris.BI Iris.ProofMode
+open Iris Iris.BI Iris.ProofMode NoStepIndex
 
 
 /-- A history entry: a state, a thread pool and the events of the step into it. -/
@@ -46,28 +46,28 @@ theorem histEvents_append_singleton {Expr State Event : Type}
   | cons _ t => simp [histEvents]
 
 /-- The ghost state of the history: a monotone list of history entries. -/
-class HistGS (Expr State Event : Type) (GF : BundledGFunctors) where
-  [elemG : MonoListG GF (HistEntry Expr State Event)]
+class HistGS (Expr State Event : Type) (GF : WorldSig) where
+  [elemG : MonoListG GF.G (HistEntry Expr State Event)]
   /-- The ghost name of the history. -/
   name : GName
 
 attribute [reducible, instance] HistGS.elemG
 
 /-- The ghost name of the history, with the language and the world explicit. -/
-abbrev histName (Expr State Event : Type) (GF : BundledGFunctors)
+abbrev histName (Expr State Event : Type) (GF : WorldSig)
     [HistGS Expr State Event GF] : GName :=
   HistGS.name (Expr := Expr) (State := State) (Event := Event) (GF := GF)
 
 /-- The state interpretation of a language: a predicate on the state, the events so far and the
 thread pool, held between steps. -/
-class StateInterp (Expr State : Type) (Event : outParam Type) (GF : BundledGFunctors) where
+class StateInterp (Expr State : Type) (Event : outParam Type) (GF : WorldSig) where
   /-- The interpretation of the state `σ` after the events `es`, with thread pool `tp`. -/
   stateInterp : State → List Event → ThreadPool Expr → IProp GF
 
 export StateInterp (stateInterp)
 
 section
-variable {Expr State Event : Type} {GF : BundledGFunctors} [HistGS Expr State Event GF]
+variable {Expr State Event : Type} {GF : WorldSig} [HistGS Expr State Event GF]
 
 open MonoList
 
@@ -83,24 +83,24 @@ def histEvent (n : Nat) (st : HistEntry Expr State Event) : IProp GF :=
 def histLb (h : List (HistEntry Expr State Event)) : IProp GF :=
   histName Expr State Event GF ↪◯ML h
 
-instance histAuth_timeless (h : List (HistEntry Expr State Event)) :
-    Timeless (histAuth (GF := GF) h) := by
+instance histAuth_hasRank (h : List (HistEntry Expr State Event)) :
+    HasRank (histAuth (GF := GF) h) Rank.zero := by
   unfold histAuth; infer_instance
 
 instance histEvent_persistent (n : Nat) (st : HistEntry Expr State Event) :
     Persistent (histEvent (GF := GF) n st) := by
   unfold histEvent; infer_instance
 
-instance histEvent_timeless (n : Nat) (st : HistEntry Expr State Event) :
-    Timeless (histEvent (GF := GF) n st) := by
+instance histEvent_hasRank (n : Nat) (st : HistEntry Expr State Event) :
+    HasRank (histEvent (GF := GF) n st) Rank.zero := by
   unfold histEvent; infer_instance
 
 instance histLb_persistent (h : List (HistEntry Expr State Event)) :
     Persistent (histLb (GF := GF) h) := by
   unfold histLb; infer_instance
 
-instance histLb_timeless (h : List (HistEntry Expr State Event)) :
-    Timeless (histLb (GF := GF) h) := by
+instance histLb_hasRank (h : List (HistEntry Expr State Event)) :
+    HasRank (histLb (GF := GF) h) Rank.zero := by
   unfold histLb; infer_instance
 
 theorem histAuth_append (h₁ h₂ : List (HistEntry Expr State Event)) :
@@ -216,17 +216,15 @@ theorem historyInterp_histLb_prefix (h h' : List (HistEntry Expr State Event)) (
 
 end
 
-/-- The ghost state of the history at the name `γ`, over the world's camera (the name is small
-enough for the existential property of satisfiability, unlike `HistGS Expr State Event GF`). -/
-@[reducible] def HistGS.ofName {Expr State Event : Type} {GF : BundledGFunctors}
-    [MonoListG GF (HistEntry Expr State Event)] (γ : GName) : HistGS Expr State Event GF where
+/-- The ghost state of the history at the name `γ`, over the world's camera. -/
+@[reducible] def HistGS.ofName {Expr State Event : Type} {GF : WorldSig}
+    [MonoListG GF.G (HistEntry Expr State Event)] (γ : GName) : HistGS Expr State Event GF where
   name := γ
 
-/-- Allocating the history with its first entry, whose events `es` are given, at the name `γ`
-(small enough for the existential property of satisfiability), for every state interpretation
-(chosen after the allocation). -/
-theorem historyInterp_init_names {Expr State Event : Type} {GF : BundledGFunctors}
-    [MonoListG GF (HistEntry Expr State Event)] (σ : State) (tp : ThreadPool Expr)
+/-- Allocating the history with its first entry, whose events `es` are given, at the name `γ`,
+for every state interpretation (chosen after the allocation). -/
+theorem historyInterp_init_names {Expr State Event : Type} {GF : WorldSig}
+    [MonoListG GF.G (HistEntry Expr State Event)] (σ : State) (tp : ThreadPool Expr)
     (es : List Event) :
     ⊢@{IProp GF} |==> ∃ γ : GName,
       letI := HistGS.ofName (Expr := Expr) (State := State) (Event := Event) (GF := GF) γ
@@ -246,8 +244,8 @@ theorem historyInterp_init_names {Expr State Event : Type} {GF : BundledGFunctor
 
 /-- Allocating the history with its first entry, whose events `es` are given (the state
 interpretation is given). -/
-theorem historyInterp_init {Expr State Event : Type} {GF : BundledGFunctors}
-    [MonoListG GF (HistEntry Expr State Event)] [StateInterp Expr State Event GF] (σ : State)
+theorem historyInterp_init {Expr State Event : Type} {GF : WorldSig}
+    [MonoListG GF.G (HistEntry Expr State Event)] [StateInterp Expr State Event GF] (σ : State)
     (tp : ThreadPool Expr) (es : List Event) :
     ⊢@{IProp GF} |==> ∃ _ : HistGS Expr State Event GF,
       stateInterp σ [] tp ==∗ historyInterp [(σ, tp, es)] 0 σ tp := by
