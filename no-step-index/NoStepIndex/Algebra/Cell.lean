@@ -21,7 +21,8 @@ so it is a discrete unital resource algebra by instance search. The named elemen
 `Cell.tag c`, `Cell.dis` and `Cell.en`; the laws below are all the invariant library needs of a
 cell, and the allocation update `Cell.fresh ~~> Cell.tag c • Cell.dis` sets the label. Two
 inclusion laws (`eq_of_tag_inc_tag`, `not_tag_inc_unit`) read a label off a resource in the
-model. -/
+model; neither a label nor the enabled token is below the unit (`not_tag_ord_unit`,
+`not_en_ord_unit`). -/
 
 noncomputable section
 
@@ -78,6 +79,11 @@ theorem not_tag_inc_unit (c : K) : ¬tag c ≼ (ORA.unit : Cell K) := fun ⟨z, 
   have h := congrArg Prod.fst hz
   cases z₁ <;> cases h
 
+open ORA in
+/-- A label of a cell is not below the unit: the unit carries no label. -/
+theorem not_tag_ord_unit {K : Type u} (c : K) : ¬(Cell.tag c : Cell K) ≼ₒ unit :=
+  fun h => Iris.Option.not_some_ord_none h.1
+
 /-- An unregistered name has no label. -/
 theorem not_valid_fresh_op_tag (c : K) : ¬✓ (fresh • tag c) := fun h => h.1
 
@@ -101,6 +107,13 @@ theorem dis_valid : ✓ (dis : Cell K) := ⟨trivial, trivial, trivial⟩
 theorem en_valid : ✓ (en : Cell K) := ⟨trivial, trivial, trivial⟩
 
 theorem tag_op_dis_valid (c : K) : ✓ (tag c • dis) := ⟨Agree.toAgree_valid, trivial, trivial⟩
+
+open ORA in
+/-- The enabled token of a cell is not below the unit: it is exclusive. -/
+theorem not_en_ord_unit {K : Type u} : ¬(Cell.en : Cell K) ≼ₒ unit := fun h => by
+  have h' := op_mono_left_ord Cell.en h
+  rw [unit_left_id] at h'
+  exact Cell.not_valid_en_op_en (valid_of_ord h' Cell.en_valid)
 
 /-- Allocation: an unregistered name receives a label, keeping its disabled token. -/
 theorem fresh_update_tag (c : K) : fresh ~~> tag c • dis := by

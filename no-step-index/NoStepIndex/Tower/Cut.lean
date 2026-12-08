@@ -81,48 +81,6 @@ theorem twp_cut_univ : twp (cut a) d E e Φ ⊢ twp NSet.univ d E e Φ :=
 
 end CutMono
 
-/-! ## Propositions that hold nowhere, and pure guards -/
-
-section Guards
-
-variable {r : I} {P Q : IProp I B U} {φ : Prop}
-
-/-- A proposition that holds nowhere fits everywhere. -/
-theorem fits_of_forall_not_holds (h : ∀ w, ¬P.holds w) (r : I) : Fits r P :=
-  fun w _ _ _ _ hw => (h w hw).elim
-
-/-- A separating conjunction whose left part holds nowhere holds nowhere. -/
-theorem sep_not_holds_of_left (h : ∀ w, ¬P.holds w) (w : World I B U) :
-    ¬(iprop(P ∗ Q) : IProp I B U).holds w := fun hw => by
-  obtain ⟨-, x₁, -, -, hP, -⟩ := Pred.sep_holds.mp hw
-  exact h x₁ hP
-
-/-- A pure guard: `⌜φ⌝ ∗ P` fits if `P` fits under the hypothesis `φ`. -/
-theorem fits_pure_sep (h : φ → Fits r P) : Fits r iprop(⌜φ⌝ ∗ P) := by
-  by_cases hφ : φ
-  · exact (fits_pure r φ).sep (h hφ)
-  · exact fits_of_forall_not_holds
-      (sep_not_holds_of_left fun _ hw => hφ (Pred.pure_holds.mp hw).1) r
-
-/-- A pure guard: `⌜φ⌝ ∧ P` fits if `P` fits under the hypothesis `φ`. -/
-theorem fits_pure_and (h : φ → Fits r P) : Fits r iprop(⌜φ⌝ ∧ P) := by
-  by_cases hφ : φ
-  · exact (fits_pure r φ).and (h hφ)
-  · exact fits_of_forall_not_holds
-      (fun _ hw => hφ (Pred.pure_holds.mp (Pred.and_holds.mp hw).1).1) r
-
-/-- The big separating conjunction over a list, when each conjunct for a member of the list
-fits. -/
-theorem Fits.bigSepL_mem {A : Type _} {Φ : Nat → A → IProp I B U} {l : List A}
-    (h : ∀ k x, x ∈ l → Fits r (Φ k x)) : Fits r ([∗list] k ↦ x ∈ l, Φ k x) := by
-  induction l generalizing Φ with
-  | nil => exact fits_emp r
-  | cons x xs ih =>
-    exact (h 0 x List.mem_cons_self).sep
-      (ih fun k y hy => h (k + 1) y (List.mem_cons_of_mem x hy))
-
-end Guards
-
 /-! ## The atoms of the registry -/
 
 section Atoms
