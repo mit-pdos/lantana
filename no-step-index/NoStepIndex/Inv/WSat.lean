@@ -1,0 +1,267 @@
+import NoStepIndex.Inv.NSet
+import Iris.BI.BigOp
+
+/-! # World satisfaction without a later
+
+World satisfaction `wsat S d` over a domain `S` of names, at a decoder `d` from labels to
+propositions. It lists the names registered so far: each entry is either *closed*, holding its
+body `d c` and the disabled token, or *open*, holding the enabled token. Opening an invariant
+yields its body itself; there is no later modality anywhere
+(`docs/ordinal-semantic-levels-for-higher-order-separation-logic.md`, §4).
+
+The laws: opening and closing (`ownI_open`, `ownI_close`), allocation (`ownI_alloc`,
+`ownI_alloc_open`), the splitting of a domain into disjoint parts (`wsat_union`, note 1's
+`W_b ≡ ↑W_a ∗ T_{a,b}`), and independence from the decoder up to equivalence (`wsat_congr`). -/
+
+namespace NoStepIndex
+open Iris BI BigSepL
+
+variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
+  [Registry PROP Nm K]
+
+open Registry
+
+/-- The entry of world satisfaction for the registered name `k`: it carries some label `c`,
+and is either closed (the body `d c` and the disabled token) or open (the enabled token). -/
+abbrev wsatEntry (d : K → PROP) (k : Nm) : PROP :=
+  iprop(∃ c, tag k c ∗ ((d c ∗ ownD k) ∨ ownE (NSet.single k)))
+
+/-- World satisfaction over the domain `S`, at the decoder `d`. The list `l` enumerates the
+names of `S` registered so far. -/
+def wsat (S : NSet Nm) (d : K → PROP) : PROP :=
+  iprop(∃ l : List Nm, ⌜l.Nodup ∧ ∀ k ∈ l, S k⌝ ∗ pend S (· ∈ l) ∗
+    [∗list] k ∈ l, ∃ c, tag k c ∗ ((d c ∗ ownD k) ∨ ownE (NSet.single k)))
+
+omit [BIAffine PROP] in
+/-- World satisfaction, with its entries folded into `wsatEntry`. -/
+theorem wsat_eq (S : NSet Nm) (d : K → PROP) :
+    wsat S d = iprop(∃ l : List Nm, ⌜l.Nodup ∧ ∀ k ∈ l, S k⌝ ∗ pend S (· ∈ l) ∗
+      [∗list] k ∈ l, wsatEntry d k) := rfl
+
+omit [BIAffine PROP] in
+/-- Two enabled tokens of the same name are contradictory. -/
+theorem ownE_single_twice (k : Nm) :
+    ownE (PROP := PROP) (NSet.single k) ∗ ownE (NSet.single k) ⊢ False :=
+  ownE_disjoint.trans (pure_mono (NSet.not_disjoint_single k)) |>.trans (pure_elim' False.elim)
+
+omit [BIAffine PROP] in
+/-- From `pend` and a tag of a name in the domain, the name is registered (keeping both). -/
+theorem pend_tag_keep {S A : NSet Nm} {k : Nm} {c : K} (hk : S k) :
+    pend (PROP := PROP) S A ∗ tag k c ⊢ ⌜A k⌝ ∗ pend S A ∗ tag k c :=
+  (and_intro (pend_tag hk) .rfl).trans persistent_and_sep_mp
+
+/-- Opening: from world satisfaction, the tag of `k` and `k`'s enabled token, obtain the body
+and the disabled token. -/
+theorem ownI_open {S : NSet Nm} {d : K → PROP} {k : Nm} {c : K} (hk : S k) :
+    wsat S d ∗ tag k c ∗ ownE (NSet.single k) ⊢ wsat S d ∗ d c ∗ ownD k := by
+  rw [wsat_eq]
+  iintro ⟨⟨%l, %hl, Hpend, Hl⟩, #Htag, HE⟩
+  ihave %hkl : ⌜k ∈ l⌝ $$ [Hpend Htag]
+  · iapply pend_tag hk; isplitl [Hpend] <;> iassumption
+  icases bigSepL_mem_acc (Φ := wsatEntry d) hkl $$ Hl with ⟨⟨%c', #Htag', Hk⟩, Hl⟩
+  ihave %hc : ⌜c = c'⌝ $$ [Htag Htag']
+  · iapply tag_agree; isplitl [Htag] <;> iassumption
+  subst hc
+  icases Hk with (⟨Hd, HD⟩ | HE')
+  · isplitr [Hd HD]
+    · iexists l
+      isplitr
+      · ipureintro; exact hl
+      isplitl [Hpend]
+      · iassumption
+      iapply Hl
+      iexists c
+      isplitr
+      · iassumption
+      iright; iassumption
+    · isplitl [Hd] <;> iassumption
+  · iexfalso
+    iapply ownE_single_twice k
+    isplitl [HE] <;> iassumption
+
+/-- Closing: from world satisfaction, the tag of `k`, the body and the disabled token, obtain
+`k`'s enabled token. -/
+theorem ownI_close {S : NSet Nm} {d : K → PROP} {k : Nm} {c : K} (hk : S k) :
+    wsat S d ∗ tag k c ∗ d c ∗ ownD k ⊢ wsat S d ∗ ownE (NSet.single k) := by
+  rw [wsat_eq]
+  iintro ⟨⟨%l, %hl, Hpend, Hl⟩, #Htag, Hd, HD⟩
+  ihave %hkl : ⌜k ∈ l⌝ $$ [Hpend Htag]
+  · iapply pend_tag hk; isplitl [Hpend] <;> iassumption
+  icases bigSepL_mem_acc (Φ := wsatEntry d) hkl $$ Hl with ⟨⟨%c', #Htag', Hk⟩, Hl⟩
+  ihave %hc : ⌜c = c'⌝ $$ [Htag Htag']
+  · iapply tag_agree; isplitl [Htag] <;> iassumption
+  subst hc
+  icases Hk with (⟨Hd', HD'⟩ | HE)
+  · iexfalso
+    iapply ownD_exclusive (k := k)
+    isplitl [HD] <;> iassumption
+  · isplitr [HE]
+    · iexists l
+      isplitr
+      · ipureintro; exact hl
+      isplitl [Hpend]
+      · iassumption
+      iapply Hl
+      iexists c
+      isplitr
+      · iassumption
+      ileft; isplitl [Hd] <;> iassumption
+    · iassumption
+
+/-- Allocation: register a fresh name `k` of the domain, satisfying `φ`, with the label `c`,
+storing the body `d c`. Freshness is relative to any finite list of names. -/
+theorem ownI_alloc {S : NSet Nm} {d : K → PROP} {c : K} (φ : Nm → Prop)
+    (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ φ k ∧ admits (PROP := PROP) k c) :
+    wsat S d ∗ d c ⊢ |==> ∃ k, ⌜φ k⌝ ∗ wsat S d ∗ tag k c := by
+  rw [wsat_eq]
+  iintro ⟨⟨%l, %hl, Hpend, Hl⟩, Hd⟩
+  obtain ⟨k, hkl, hkS, hφ, hadm⟩ := hfresh l
+  imod pend_alloc (A := (· ∈ l)) hkS hkl hadm $$ Hpend with ⟨Hpend, #Htag, HD⟩
+  imodintro
+  iexists k
+  isplitr
+  · ipureintro; exact hφ
+  isplitl
+  · iexists k :: l
+    isplitr
+    · ipureintro
+      refine ⟨List.nodup_cons.mpr ⟨hkl, hl.1⟩, ?_⟩
+      intro k' hk'
+      rcases List.mem_cons.mp hk' with rfl | hk'
+      · exact hkS
+      · exact hl.2 k' hk'
+    isplitl [Hpend]
+    · iapply pend_congr ?_ $$ Hpend
+      intro k' _
+      simp only [NSet.union, NSet.single, List.mem_cons]
+      exact Or.comm
+    iapply bigSepL_cons.2
+    isplitl [Hd HD]
+    · iexists c
+      isplitr
+      · iassumption
+      ileft; isplitl [Hd] <;> iassumption
+    · iexact Hl
+  · iassumption
+
+/-- Allocation of an open invariant: register a fresh name `k` of the domain, satisfying `φ`,
+with the label `c`, whose body is supplied later (by closing it with `ownI_close`). -/
+theorem ownI_alloc_open {S : NSet Nm} {d : K → PROP} {c : K} (φ : Nm → Prop)
+    (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ φ k ∧ admits (PROP := PROP) k c) :
+    wsat S d ⊢ |==> ∃ k, ⌜φ k⌝ ∗ (ownE (NSet.single k) -∗ wsat S d) ∗ tag k c ∗ ownD k := by
+  rw [wsat_eq]
+  iintro ⟨%l, %hl, Hpend, Hl⟩
+  obtain ⟨k, hkl, hkS, hφ, hadm⟩ := hfresh l
+  imod pend_alloc (A := (· ∈ l)) hkS hkl hadm $$ Hpend with ⟨Hpend, #Htag, HD⟩
+  imodintro
+  iexists k
+  isplitr
+  · ipureintro; exact hφ
+  isplitr [HD]
+  · iintro HE
+    iexists k :: l
+    isplitr
+    · ipureintro
+      refine ⟨List.nodup_cons.mpr ⟨hkl, hl.1⟩, ?_⟩
+      intro k' hk'
+      rcases List.mem_cons.mp hk' with rfl | hk'
+      · exact hkS
+      · exact hl.2 k' hk'
+    isplitl [Hpend]
+    · iapply pend_congr ?_ $$ Hpend
+      intro k' _
+      simp only [NSet.union, NSet.single, List.mem_cons]
+      exact Or.comm
+    iapply bigSepL_cons.2
+    isplitl [HE]
+    · iexists c
+      isplitr
+      · iassumption
+      iright; iassumption
+    · iexact Hl
+  · isplitr <;> iassumption
+
+omit [BIAffine PROP] in
+/-- World satisfaction is monotone in the decoder. -/
+theorem wsat_mono {S : NSet Nm} {d d' : K → PROP} (h : ∀ c, d c ⊢ d' c) :
+    wsat S d ⊢ wsat S d' := by
+  rw [wsat_eq, wsat_eq]
+  refine exists_mono fun l => sep_mono_right <| sep_mono_right <| bigSepL_mono_of_forall ?_
+  exact exists_mono fun c => sep_mono_right <| or_mono (sep_mono_left (h c)) .rfl
+
+omit [BIAffine PROP] in
+/-- World satisfaction depends on the decoder only up to equivalence. -/
+theorem wsat_congr {S : NSet Nm} {d d' : K → PROP} (h : ∀ c, d c ⊣⊢ d' c) :
+    wsat S d ⊣⊢ wsat S d' :=
+  ⟨wsat_mono fun c => (h c).1, wsat_mono fun c => (h c).2⟩
+
+omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] in
+/-- Split a big separating conjunction over a list along a Boolean predicate. -/
+theorem bigSepL_filter_split {A : Type _} (Φ : A → PROP) (p : A → Bool) (l : List A) :
+    ([∗list] x ∈ l, Φ x) ⊣⊢
+      ([∗list] x ∈ l.filter p, Φ x) ∗ [∗list] x ∈ l.filter (fun x => !p x), Φ x :=
+  (bigSepL_perm (List.filter_append_perm p l).symm).trans bigSepL_append
+
+/-- World satisfaction over a disjoint union of domains splits into world satisfaction over
+each (note 1, §4: `W_b ≡ ↑W_a ∗ T_{a,b}`). -/
+theorem wsat_union {S T : NSet Nm} {d : K → PROP} (hST : NSet.Disjoint S T) :
+    wsat (NSet.union S T) d ⊣⊢ wsat S d ∗ wsat T d := by
+  classical
+  rw [wsat_eq, wsat_eq, wsat_eq]
+  constructor
+  · iintro ⟨%l, %hl, Hpend, Hl⟩
+    icases (pend_union hST).1 $$ Hpend with ⟨HpS, HpT⟩
+    icases (bigSepL_filter_split (wsatEntry d) (fun k => decide (S k)) l).1 $$ Hl
+      with ⟨HlS, HlT⟩
+    isplitl [HpS HlS]
+    · iexists l.filter (fun k => decide (S k))
+      isplitr
+      · ipureintro
+        refine ⟨hl.1.sublist List.filter_sublist, fun k hk => ?_⟩
+        simpa using (List.mem_filter.mp hk).2
+      isplitl [HpS]
+      · iapply pend_congr ?_ $$ HpS
+        intro k hk
+        simp [List.mem_filter, hk]
+      · iexact HlS
+    · iexists l.filter (fun k => !decide (S k))
+      isplitr
+      · ipureintro
+        refine ⟨hl.1.sublist List.filter_sublist, fun k hk => ?_⟩
+        have ⟨hkl, hkS⟩ := List.mem_filter.mp hk
+        simp only [Bool.not_eq_eq_eq_not, Bool.not_true, decide_eq_false_iff_not] at hkS
+        exact (hl.2 k hkl).resolve_left hkS
+      isplitl [HpT]
+      · iapply pend_congr ?_ $$ HpT
+        intro k hk
+        simp only [List.mem_filter, Bool.not_eq_eq_eq_not, Bool.not_true,
+          decide_eq_false_iff_not, iff_self_and]
+        exact fun _ h => hST k h hk
+      · iexact HlT
+  · iintro ⟨⟨%lS, %hlS, HpS, HlS⟩, ⟨%lT, %hlT, HpT, HlT⟩⟩
+    iexists lS ++ lT
+    isplitr
+    · ipureintro
+      refine ⟨List.nodup_append.mpr ⟨hlS.1, hlT.1, ?_⟩, fun k hk => ?_⟩
+      · rintro a ha b hb rfl
+        exact hST a (hlS.2 a ha) (hlT.2 a hb)
+      · rcases List.mem_append.mp hk with hk | hk
+        · exact Or.inl (hlS.2 k hk)
+        · exact Or.inr (hlT.2 k hk)
+    isplitl [HpS HpT]
+    · iapply (pend_union hST).2
+      isplitl [HpS]
+      · iapply pend_congr ?_ $$ HpS
+        intro k hk
+        simp only [List.mem_append, iff_self_or]
+        exact fun h => (hST k hk (hlT.2 k h)).elim
+      · iapply pend_congr ?_ $$ HpT
+        intro k hk
+        simp only [List.mem_append, iff_or_self]
+        exact fun h => (hST k (hlS.2 k h) hk).elim
+    · iapply bigSepL_append.2
+      isplitl [HlS]
+      · iexact HlS
+      · iexact HlT
+
+end NoStepIndex
