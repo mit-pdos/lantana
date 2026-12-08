@@ -1015,4 +1015,34 @@ macro "hl_value" : tactic => `(tactic| first
   | hl_strict iapply twp_value
   | hl_strict iapply pwp_value)
 
+/-! ## Sequencing
+
+`hl_bind` focuses on the innermost redex, so it cannot focus on a call `f v w` of a function of
+two arguments (its first redex is the partial application `f v`) to use the call's
+specification. Sequencing `e₁; e₂` focuses on all of `e₁`. -/
+
+section seq
+
+variable {e₁ e₂ : Exp}
+
+/-- Sequencing: `e₁; e₂` runs `e₁` to a value, which is dropped, then `e₂`. -/
+theorem wp_seq : wp S d E e₁ (fun _ => wp S d E e₂ Φ) ⊢ wp S d E hl(&e₁; &e₂) Φ := by
+  haveI := ((Reshape.base (e := e₁)).item (Ki := .appR hl(λ _, &e₂))).context
+  refine Entails.trans (wp_mono fun v => ?_) (wp_bind (fun x => ECtxItem.fill (.appR _) x))
+  iintro H
+  simp only [ECtxItem.fill]
+  hl_pures
+  iexact H
+
+/-- Sequencing, for `twp`. -/
+theorem twp_seq : twp S d E e₁ (fun _ => twp S d E e₂ Φ) ⊢ twp S d E hl(&e₁; &e₂) Φ := by
+  haveI := ((Reshape.base (e := e₁)).item (Ki := .appR hl(λ _, &e₂))).context
+  refine Entails.trans (twp_mono fun v => ?_) (twp_bind (fun x => ECtxItem.fill (.appR _) x))
+  iintro H
+  simp only [ECtxItem.fill]
+  hl_pures
+  iexact H
+
+end seq
+
 end NoStepIndex

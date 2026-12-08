@@ -10,7 +10,7 @@ noncomputable section
 namespace NoStepIndex
 namespace NodeInvariants
 open Iris Iris.BI Iris.ProofMode ORA
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation
+open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit Binder)
 open ToVal (ofVal)
 open HeapLangNotation
@@ -313,6 +313,203 @@ theorem traverse_spec (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspac
   · iexact H
 
 end Traverse
+
+/-! ## Tying the knot -/
+
+/-- Tie the knot: allocate `a` holding `(w₁, NONE)` and `b` holding `(w₂, SOME a)`, store
+`(w₃, SOME b)` into `a`, and traverse from `a`, which runs for ever around the cycle. -/
+def knot (w₁ w₂ w₃ : Val) : Exp :=
+  hl(let a := ref((v(&w₁), none())); let b := ref((v(&w₂), some(a)));
+    a ← (v(&w₃), some(b)); v(&traverseV) a)
+
+section Knot
+
+variable {N : Name → Prop} {r : I} {Φ : Val → NProp I G} [hΦ : ∀ v, HasRank (Φ v) r]
+  {S E : NSet (IName I)}
+
+/-- The invariants of the two nodes: first that of `a`, whose successor is `NONE`, then that of
+`b`, whose successor is `a` and which holds the handle of `a`. -/
+theorem chain_alloc {a b : Loc} {w₁ w₂ : Val} (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+    (hS : NSet.Subset (nspace r N) S) :
+    a ↦ hl_val((&w₁, &noneV)) ∗ Φ w₁ ∗ b ↦ hl_val((&w₂, &(someV a))) ∗ Φ w₂ ⊢
+      fupd S (nodeDec N) E E iprop(isNode N a Φ ∗ isNode N b Φ) := by
+  iintro ⟨Ha, H₁, Hb, H₂⟩
+  imod isNode_alloc (l := a) (Φ := Φ) (E := E) hN hS $$ [Ha H₁] with #Ha'
+  · iexists w₁, noneV
+    isplitl [Ha]
+    · iexact Ha
+    isplitl [H₁]
+    · iexact H₁
+    · ileft
+      ipureintro
+      rfl
+  imod isNode_alloc (l := b) (Φ := Φ) (E := E) hN hS $$ [Hb H₂] with #Hb'
+  · iexists w₂, someV a
+    isplitl [Hb]
+    · iexact Hb
+    isplitl [H₂]
+    · iexact H₂
+    · iright
+      iexists a
+      isplitr
+      · ipureintro; rfl
+      · iexact Ha'
+  imodintro
+  isplitl []
+  · iexact Ha'
+  · iexact Hb'
+
+/-- The knot is safe for any payload predicate `Φ` and payloads satisfying it. After the two
+allocations, the invariant of `a` is allocated (its successor is `NONE`), then that of `b` (its
+successor is `a`, whose handle it holds); the store into `a`, of `SOME b` with the handle of
+`b`, then makes the two invariants, of the same rank `r`, refer to each other. -/
+theorem knot_spec {w₁ w₂ w₃ : Val} (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+    (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
+    Φ w₁ ∗ Φ w₂ ∗ Φ w₃ ⊢ wp S (nodeDec N) E (knot w₁ w₂ w₃) (fun _ => iprop(True)) := by
+  iintro ⟨H₁, H₂, H₃⟩
+  unfold knot
+  hl_pures
+  hl_bind
+  iapply wp_alloc
+  iintro %a Ha
+  hl_pures
+  hl_bind
+  iapply wp_alloc
+  iintro %b Hb
+  imod chain_alloc hN hS $$ [Ha H₁ Hb H₂] with ⟨#Ha, #Hb⟩
+  · isplitl [Ha]
+    · iexact Ha
+    isplitl [H₁]
+    · iexact H₁
+    isplitl [Hb]
+    · iexact Hb
+    · iexact H₂
+  hl_pures
+  hl_bind
+  iapply wp_node_store hS hE $$ Ha H₃
+  · iright
+    iexists b
+    isplitr
+    · ipureintro; rfl
+    · iexact Hb
+  · iintro %v -
+    hl_pures
+    iapply traverse_spec hS hE $$ Ha
+
+end Knot
+
+/-! ## Two threads on the cycle -/
+
+/-- Tie the knot, then fork a thread that replaces the payload of `a` by `w₄` and traverses
+from `a`, while the main thread replaces the payload of `b` by `w₅` and traverses from `b`. -/
+def knotPar (w₁ w₂ w₃ w₄ w₅ : Val) : Exp :=
+  hl(let a := ref((v(&w₁), none())); let b := ref((v(&w₂), some(a)));
+    a ← (v(&w₃), some(b));
+    fork(v(&setPayloadV) a v(&w₄); v(&traverseV) a);
+    v(&setPayloadV) b v(&w₅); v(&traverseV) b)
+
+section Par
+
+variable {N : Name → Prop} {r : I} {Φ : Val → NProp I G} [hΦ : ∀ v, HasRank (Φ v) r]
+  {S E : NSet (IName I)}
+
+/-- The two threads are safe: each opens the invariants of the nodes around its atomic
+accesses, so the payload updates and the traversals interleave freely. The forked thread runs
+at the mask `S`, which contains the names of the nodes. -/
+theorem knotPar_spec {w₁ w₂ w₃ w₄ w₅ : Val} (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+    (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
+    Φ w₁ ∗ Φ w₂ ∗ Φ w₃ ∗ Φ w₄ ∗ Φ w₅ ⊢
+      wp S (nodeDec N) E (knotPar w₁ w₂ w₃ w₄ w₅) (fun _ => iprop(True)) := by
+  iintro ⟨H₁, H₂, H₃, H₄, H₅⟩
+  unfold knotPar
+  hl_pures
+  hl_bind
+  iapply wp_alloc
+  iintro %a Ha
+  hl_pures
+  hl_bind
+  iapply wp_alloc
+  iintro %b Hb
+  imod chain_alloc hN hS $$ [Ha H₁ Hb H₂] with ⟨#Ha, #Hb⟩
+  · isplitl [Ha]
+    · iexact Ha
+    isplitl [H₁]
+    · iexact H₁
+    isplitl [Hb]
+    · iexact Hb
+    · iexact H₂
+  hl_pures
+  hl_bind
+  iapply wp_node_store hS hE $$ Ha H₃
+  · iright
+    iexists b
+    isplitr
+    · ipureintro; rfl
+    · iexact Hb
+  iintro %v -
+  hl_pures
+  hl_bind
+  iapply wp_fork $$ [H₄]
+  · -- the forked thread, at the mask `S`
+    iapply wp_seq
+    iapply wp_setPayload hS hS $$ Ha H₄
+    iintro %v -
+    iapply traverse_spec hS hS $$ Ha
+  · -- the main thread
+    hl_pures
+    iapply wp_seq
+    iapply wp_setPayload hS hE $$ Hb H₅
+    iintro %v -
+    iapply traverse_spec hS hE $$ Hb
+
+end Par
+
+/-! ## The closed world -/
+
+section Closed
+
+/-- The payload predicate of the closed instance: the payload is an integer. -/
+abbrev intPayload (v : Val) : NProp Nat Unit := iprop(⌜∃ n : Int, v = hl_val(#n)⌝)
+
+/-- Every finite list of local names misses some name. -/
+theorem exists_not_mem (l : List Name) : ∃ i, i ∉ l ∧ True := by
+  refine ⟨l.foldr (· + ·) 0 + 1, fun h => ?_, trivial⟩
+  have key : ∀ l : List Name, ∀ i ∈ l, i ≤ l.foldr (· + ·) 0 := by
+    intro l
+    induction l with
+    | nil => exact fun _ h => nomatch h
+    | cons j l ih =>
+      intro i hi
+      rcases List.mem_cons.mp hi with rfl | hi
+      · exact Nat.le_add_right _ _
+      · exact Nat.le_trans (ih i hi) (Nat.le_add_left _ _)
+  exact Nat.not_succ_le_self _ (key l _ h)
+
+/-- The base of the initial world: the authority of the empty heap. -/
+abbrev emptyBase : NBase Unit := (HeapCam.auth (heapOf default), unit)
+
+/-- The closed-world statement: from the empty heap, no thread of the knot ever gets stuck
+(`wp_adequacy`). The domain is the whole domain `NSet.univ`, the namespace all the local names,
+and the nodes have the rank `0` found for `intPayload`. -/
+theorem knot_safe (es' : List Exp) (σ' : State)
+    (hsteps : ([knot hl_val(#1) hl_val(#2) hl_val(#3)], (default : State)) -·->ₜₚ* (es', σ')) :
+    ∀ e' ∈ es', NotStuck (e', σ') := by
+  refine (wp_adequacy (S := NSet.univ) (d := nodeDec (I := Nat) (G := Unit) fun _ => True)
+    (b := emptyBase) (φ := fun _ => True) ⟨HeapCam.auth_valid _, unit_valid⟩ ?_ es' σ'
+    hsteps).1
+  iintro Hσ
+  imodintro
+  isplitl [Hσ]
+  · rw [stateInterp_eq, heapInterp_eq]
+    iexact Hσ
+  · iapply knot_spec (Φ := intPayload) exists_not_mem nspace_subset_univ nspace_subset_univ
+    isplitr
+    · ipureintro; exact ⟨1, rfl⟩
+    isplitr
+    · ipureintro; exact ⟨2, rfl⟩
+    · ipureintro; exact ⟨3, rfl⟩
+
+end Closed
 
 end NodeInvariants
 end NoStepIndex
