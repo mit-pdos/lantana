@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Iris.Instances.IProp
+public import Lantana.BaseLogic.IProp
 public import Iris.BI
 public import Iris.BI.Lib.Fractional
 public import Iris.Std.CoPset
@@ -29,14 +29,14 @@ See `docs/model.md`, §7. -/
 
 namespace Lantana
 
-open Iris Iris.BI
+open Iris Iris.BI NoStepIndex
 open Iris.ProgramLogic (toVal)
 open Fairness.FairnessAssumption (CounterMove GrantsOnly)
 open scoped Lantana.Measure Ordinals.Ordinal
 
 section Predicates
 
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
 
 /-! ## The predicates
 
@@ -72,7 +72,8 @@ def Obl.fuel (k : OblId) (ℓ : Layer) (μ : Measure) : IProp GF := Model.OPreds
 
 /-- An invariant over the status of `k`: `P` while live, `R` once discharged. -/
 @[irreducible]
-def Obl.inv (N : Namespace) (k : OblId) (P R : IProp GF) : IProp GF :=
+def Obl.inv (N : Namespace) (k : OblId) (P R : IProp GF) {r₁ r₂ : GF.I} [HasRank P r₁]
+    [HasRank R r₂] : IProp GF :=
   Model.OPreds.oblInv N k P R
 
 /-- A witness of `k` at layer `ℓ`. -/
@@ -151,7 +152,7 @@ private theorem Obl.discharged_unfold :
 private theorem Obl.fuel_unfold : Obl.fuel (GF := GF) = Model.OPreds.oblFuel := by
   funext k ℓ μ; exact Obl.fuel.eq_1 k ℓ μ
 private theorem Obl.inv_unfold : Obl.inv (GF := GF) = Model.OPreds.oblInv := by
-  funext N k P R; exact Obl.inv.eq_1 N k P R
+  funext N k P R r₁ r₂ _ _; exact Obl.inv.eq_1 N k P R
 private theorem Wit.layer_unfold : Wit.layer (GF := GF) = Model.OPreds.witLayer := by
   funext k ℓ; exact Wit.layer.eq_1 k ℓ
 private theorem Wit.cred_unfold : Wit.cred (GF := GF) = Model.OPreds.witCred := by
@@ -188,7 +189,7 @@ scoped macro_rules
   | `(|=[$n]=>m $P) => `(mupdBase $n iprop($P))
 
 section
-variable {Expr State Event : Type} {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
+variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
 
 /-- The fancy model update `|={E₁,∅}=> |=[n]=>m |={∅,E₂}=> P` at position `n`. -/
 def mupdFancy (E₁ E₂ : CoPset) (n : Nat) (P : IProp GF) : IProp GF :=
@@ -231,7 +232,7 @@ scoped notation:max "thCarriers " i:max B:max => Th.carriers i B
 
 section Rules
 
-variable {Expr State Event : Type} {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
+variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [M : ModelGS Idx GF]
 
 /-- The bill of a parent: the bill of a thread, nothing for an obligation. -/
 abbrev Par.bill : Parent → OblIds → IProp GF
@@ -303,74 +304,81 @@ private theorem Fair.outcome_unfold : Fair.outcome (GF := GF) = Model.OFair.outc
 
 /-! ## Structural properties -/
 
-instance Par.kids_timeless (p : Parent) (K : OblIds) : Timeless (Par.kids (GF := GF) p K) := by
+instance Par.kids_hasRank (p : Parent) (K : OblIds) :
+    HasRank (Par.kids (GF := GF) p K) Rank.zero := by
   rw [Par.kids_unfold]; infer_instance
-instance Th.active_timeless (i : ThreadId) : Timeless (Th.active (GF := GF) i) := by
+instance Th.active_hasRank (i : ThreadId) : HasRank (Th.active (GF := GF) i) Rank.zero := by
   rw [Th.active_unfold]; infer_instance
-instance Th.carriers_timeless (i : ThreadId) (B : OblIds) :
-    Timeless (Th.carriers (GF := GF) i B) := by
+instance Th.carriers_hasRank (i : ThreadId) (B : OblIds) :
+    HasRank (Th.carriers (GF := GF) i B) Rank.zero := by
   rw [Th.carriers_unfold]; infer_instance
-instance Par.bill_timeless (p : Parent) (B : OblIds) : Timeless (Par.bill (GF := GF) p B) := by
+instance Par.bill_hasRank (p : Parent) (B : OblIds) :
+    HasRank (Par.bill (GF := GF) p B) Rank.zero := by
   cases p <;> infer_instance
-instance Th.done_timeless (i : ThreadId) : Timeless (Th.done (GF := GF) i) := by
+instance Th.done_hasRank (i : ThreadId) : HasRank (Th.done (GF := GF) i) Rank.zero := by
   rw [Th.done_unfold]; infer_instance
 instance Th.done_persistent (i : ThreadId) : Persistent (Th.done (GF := GF) i) := by
   rw [Th.done_unfold]; infer_instance
-instance Obl.assigned_timeless (k : OblId) (q : Qp) : Timeless (Obl.assigned (GF := GF) k q) := by
+instance Obl.assigned_hasRank (k : OblId) (q : Qp) :
+    HasRank (Obl.assigned (GF := GF) k q) Rank.zero := by
   rw [Obl.assigned_unfold]; infer_instance
 instance Obl.assigned_fractional (k : OblId) : Fractional (Obl.assigned (GF := GF) k) := by
   rw [Obl.assigned_unfold]; exact Model.OPreds.oblAssigned_fractional k
-instance Obl.discharged_timeless (k : OblId) : Timeless (Obl.discharged (GF := GF) k) := by
+instance Obl.discharged_hasRank (k : OblId) :
+    HasRank (Obl.discharged (GF := GF) k) Rank.zero := by
   rw [Obl.discharged_unfold]; infer_instance
 instance Obl.discharged_persistent (k : OblId) : Persistent (Obl.discharged (GF := GF) k) := by
   rw [Obl.discharged_unfold]; infer_instance
-instance Obl.fuel_timeless (k : OblId) (ℓ : Layer) (μ : Measure) :
-    Timeless (Obl.fuel (GF := GF) k ℓ μ) := by
+instance Obl.fuel_hasRank (k : OblId) (ℓ : Layer) (μ : Measure) :
+    HasRank (Obl.fuel (GF := GF) k ℓ μ) Rank.zero := by
   rw [Obl.fuel_unfold]; infer_instance
-instance Obl.inv_persistent (N : Namespace) (k : OblId) (P R : IProp GF) :
-    Persistent (Obl.inv N k P R) := by
+instance Obl.inv_persistent (N : Namespace) (k : OblId) (P R : IProp GF) {r₁ r₂ : GF.I}
+    [HasRank P r₁] [HasRank R r₂] : Persistent (Obl.inv N k P R) := by
   rw [Obl.inv_unfold]; infer_instance
-instance Obl.inv_contractive_left (N : Namespace) (k : OblId) (R : IProp GF) :
-    OFE.Contractive (fun P => Obl.inv N k P R) := by
-  rw [Obl.inv_unfold]; exact Model.OPreds.oblInv_contractive_left N k R
-instance Obl.inv_contractive_right (N : Namespace) (k : OblId) (P : IProp GF) :
-    OFE.Contractive (fun R => Obl.inv N k P R) := by
-  rw [Obl.inv_unfold]; exact Model.OPreds.oblInv_contractive_right N k P
-instance Wit.layer_timeless (k : OblId) (ℓ : Layer) : Timeless (Wit.layer (GF := GF) k ℓ) := by
+instance Obl.inv_hasRank (N : Namespace) (k : OblId) (P R : IProp GF) {r₁ r₂ r t : GF.I}
+    [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r] [RankEq (Rank.succ r) t] :
+    HasRank (Obl.inv N k P R) t := by
+  rw [Obl.inv_unfold]; infer_instance
+instance Wit.layer_hasRank (k : OblId) (ℓ : Layer) :
+    HasRank (Wit.layer (GF := GF) k ℓ) Rank.zero := by
   rw [Wit.layer_unfold]; infer_instance
 instance Wit.layer_persistent (k : OblId) (ℓ : Layer) : Persistent (Wit.layer (GF := GF) k ℓ) := by
   rw [Wit.layer_unfold]; infer_instance
-instance Wit.cred_timeless (k : OblId) (a : Fuel) : Timeless (Wit.cred (GF := GF) k a) := by
+instance Wit.cred_hasRank (k : OblId) (a : Fuel) :
+    HasRank (Wit.cred (GF := GF) k a) Rank.zero := by
   rw [Wit.cred_unfold]; infer_instance
-instance Wit.fuels_timeless (k : OblId) (ℓ : Layer) (α : Fuel) (F : OblMap (Layer × Measure)) :
-    Timeless (Wit.fuels (GF := GF) k ℓ α F) := by
+instance Wit.fuels_hasRank (k : OblId) (ℓ : Layer) (α : Fuel) (F : OblMap (Layer × Measure)) :
+    HasRank (Wit.fuels (GF := GF) k ℓ α F) Rank.zero := by
   rw [Wit.fuels_unfold]; infer_instance
 instance Wit.fuels_empty_persistent (k : OblId) (ℓ : Layer) (α : Fuel) :
     Persistent (Wit.fuels (GF := GF) k ℓ α ∅) := by
   rw [Wit.fuels_unfold]; infer_instance
-instance Fair.counts_timeless (c : FunMap Idx Nat) : Timeless (Fair.counts (GF := GF) c) := by
+instance Fair.counts_hasRank (c : FunMap Idx Nat) :
+    HasRank (Fair.counts (GF := GF) c) Rank.zero := by
   rw [Fair.counts_unfold]; infer_instance
-instance Fair.count_timeless (f : Idx) (e : Nat) : Timeless (Fair.count (GF := GF) f e) := by
+instance Fair.count_hasRank (f : Idx) (e : Nat) :
+    HasRank (Fair.count (GF := GF) f e) Rank.zero := by
   rw [Fair.count_unfold]; infer_instance
-instance Fair.granted_timeless (f : Idx) (e : Nat) : Timeless (Fair.granted (GF := GF) f e) := by
+instance Fair.granted_hasRank (f : Idx) (e : Nat) :
+    HasRank (Fair.granted (GF := GF) f e) Rank.zero := by
   rw [Fair.granted_unfold]; infer_instance
 instance Fair.granted_persistent (f : Idx) (e : Nat) :
     Persistent (Fair.granted (GF := GF) f e) := by
   rw [Fair.granted_unfold]; infer_instance
-instance Fair.wit_timeless (k : FairWitId) (f : Idx) (e : Nat) :
-    Timeless (Fair.wit (GF := GF) k f e) := by
+instance Fair.wit_hasRank (k : FairWitId) (f : Idx) (e : Nat) :
+    HasRank (Fair.wit (GF := GF) k f e) Rank.zero := by
   rw [Fair.wit_unfold]; infer_instance
 instance Fair.wit_persistent (k : FairWitId) (f : Idx) (e : Nat) :
     Persistent (Fair.wit (GF := GF) k f e) := by
   rw [Fair.wit_unfold]; infer_instance
-instance Fair.cred_timeless (k : FairWitId) (a : Fuel) :
-    Timeless (Fair.cred (GF := GF) k a) := by
+instance Fair.cred_hasRank (k : FairWitId) (a : Fuel) :
+    HasRank (Fair.cred (GF := GF) k a) Rank.zero := by
   rw [Fair.cred_unfold]; infer_instance
-instance Fair.fuels_timeless (k : FairWitId) (α : Fuel) (F : OblMap (Layer × Measure)) :
-    Timeless (Fair.fuels (GF := GF) k α F) := by
+instance Fair.fuels_hasRank (k : FairWitId) (α : Fuel) (F : OblMap (Layer × Measure)) :
+    HasRank (Fair.fuels (GF := GF) k α F) Rank.zero := by
   rw [Fair.fuels_unfold]; infer_instance
-instance Fair.outcome_timeless (k : FairWitId) (f : Idx) (e : Nat) (m : CounterMove) :
-    Timeless (Fair.outcome (GF := GF) k f e m) := by
+instance Fair.outcome_hasRank (k : FairWitId) (f : Idx) (e : Nat) (m : CounterMove) :
+    HasRank (Fair.outcome (GF := GF) k f e m) Rank.zero := by
   cases m <;> infer_instance
 instance Fair.witnesses_persistent (Rf : FairWitIds) :
     Persistent (Fair.witnesses (GF := GF) Rf) := by
@@ -379,9 +387,6 @@ instance Fair.witnesses_persistent (Rf : FairWitIds) :
 /-! ## The base model update and the rounds of a step
 
 Their structural rules, used by the program logic to prove the rules of `lWP`. -/
-
-instance mupdBase_ne (n : Nat) : OFE.NonExpansive (mupdBase (GF := GF) n) := by
-  rw [mupdBase_unfold]; exact Model.mupd_ne n
 
 theorem mupdBase_intro (n : Nat) (P : IProp GF) : P ⊢ |=[n]=>m P := by
   rw [mupdBase_unfold]; exact Model.mupd_intro n P
@@ -395,18 +400,10 @@ theorem mupdBase_bind (n : Nat) (P Q : IProp GF) :
     (P -∗ |=[n]=>m Q) ⊢ (|=[n]=>m P) -∗ |=[n]=>m Q := by
   rw [mupdBase_unfold]; exact Model.mupd_bind n P Q
 
-instance mprog_ne (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
-    (i : ThreadId) : OFE.NonExpansive (mprog (GF := GF) n tc crashed mv i) := by
-  rw [mprog_unfold]; exact Model.mprog_ne n tc crashed mv i
-
 theorem mprog_wand (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
     (i : ThreadId) (P Q : IProp GF) :
     (P -∗ Q) ⊢ mprog n tc crashed mv i P -∗ mprog n tc crashed mv i Q := by
   rw [mprog_unfold]; exact Model.mprog_wand n tc crashed mv i P Q
-
-instance mphys_ne (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop) :
-    OFE.NonExpansive (mphys (GF := GF) n₁ n₂ tc₁ tc₂ crashed₁ crashed₂) := by
-  rw [mphys_unfold]; exact Model.mphys_ne n₁ n₂ tc₁ tc₂ crashed₁ crashed₂
 
 theorem mphys_wand (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P Q : IProp GF) :
     (P -∗ Q) ⊢
@@ -430,15 +427,6 @@ theorem fupd_mphys (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : Thread
 section ModelUpdate
 variable [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [TemporalInterp Expr State Event GF]
-
-instance mupd_ne (E₁ E₂ : CoPset) :
-    OFE.NonExpansive (mupd (Expr := Expr) (State := State) (GF := GF) E₁ E₂) := by
-  refine ⟨fun {_} P Q hPQ => ?_⟩
-  unfold mupd mupdFancy
-  refine forall_ne fun h => forall_ne fun n => forall_ne fun σ => forall_ne fun tp => ?_
-  refine wand_ne.ne .rfl (OFE.NonExpansive.ne ?_)
-  refine OFE.NonExpansive.ne (f := mupdBase n) ?_
-  exact OFE.NonExpansive.ne (sep_ne.ne .rfl hPQ)
 
 theorem fupd_mupd (E₁ E₂ : CoPset) (P : IProp GF) :
     (|={E₁,E₂}=> P) ⊢ mupd (Expr := Expr) (State := State) E₁ E₂ P := by
@@ -549,13 +537,17 @@ theorem Wit.cred_split (k : OblId) (a₀ a₁ : Fuel) :
 
 section FUpd
 
-theorem Obl.inv_alloc_assigned (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF) :
-    ⊢@{IProp GF} Obl.assigned k (Qp.half 1) -∗ ▷ P ={E}=∗ Obl.inv N k P R := by
+theorem Obl.inv_alloc_assigned (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF)
+    {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r]
+    [InDomain M.toInvGS r] :
+    ⊢@{IProp GF} Obl.assigned k (Qp.half 1) -∗ P ={E}=∗ Obl.inv N k P R := by
   rw [Obl.assigned_unfold, Obl.inv_unfold]
   exact Model.OPreds.oblInv_alloc_assigned E N k P R
 
-theorem Obl.inv_alloc_discharged (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF) :
-    ⊢@{IProp GF} Obl.discharged k -∗ ▷ R ={E}=∗ Obl.inv N k P R := by
+theorem Obl.inv_alloc_discharged (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF)
+    {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r]
+    [InDomain M.toInvGS r] :
+    ⊢@{IProp GF} Obl.discharged k -∗ R ={E}=∗ Obl.inv N k P R := by
   rw [Obl.discharged_unfold, Obl.inv_unfold]
   exact Model.OPreds.oblInv_alloc_discharged E N k P R
 
@@ -564,9 +556,11 @@ with the discharge once discharged. -/
 def Obl.variant (k : OblId) (P R : IProp GF) : IProp GF :=
   iprop((Obl.assigned k (Qp.half 1) ∗ P) ∨ (Obl.discharged k ∗ R))
 
-theorem Obl.inv_acc (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF) (hN : ↑N ⊆ E) :
-    Obl.inv N k P R ⊢ |={E, E \ ↑N}=> ▷ Obl.variant k P R ∗
-      (▷ Obl.variant k P R ={E \ ↑N, E}=∗ True) := by
+theorem Obl.inv_acc (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF)
+    {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r]
+    [InDomain M.toInvGS r] (hN : ↑N ⊆ E) :
+    Obl.inv N k P R ⊢ |={E, E \ ↑N}=> Obl.variant k P R ∗
+      (Obl.variant k P R ={E \ ↑N, E}=∗ True) := by
   unfold Obl.variant
   rw [Obl.assigned_unfold, Obl.discharged_unfold, Obl.inv_unfold]
   exact Model.OPreds.oblInv_acc E N k P R hN
@@ -987,8 +981,8 @@ theorem step_progress_crashed_ungranted (n tc : Nat) (crashed : ThreadId → Pro
 theorem step_physical (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P : IProp GF)
     (hn : n₁ ≤ n₂) (htc : tc₁ ≤ tc₂) (hcr₁ : ∀ j, tc₁ ≤ j → ¬crashed₁ j) :
     (([∗list] j ∈ List.range' tc₁ (tc₂ - tc₁), thActive j ∗ thKids j ∅ ∗ thCarriers j ∅) ={∅}=∗
-      alc (|=[n₂]=>m Th.nodes tc₂ (fun j => ¬crashed₁ j ∧ crashed₂ j) ∗
-        (Th.nodes tc₂ (fun j => crashed₁ j ∧ ¬crashed₂ j) -∗ P))) ⊢
+      |=[n₂]=>m Th.nodes tc₂ (fun j => ¬crashed₁ j ∧ crashed₂ j) ∗
+        (Th.nodes tc₂ (fun j => crashed₁ j ∧ ¬crashed₂ j) -∗ P)) ⊢
       mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P := by
   dsimp only [Th.nodes]
   rw [Th.active_unfold, Par.kids_unfold, Th.carriers_unfold, mupdBase_unfold, mphys_unfold]
@@ -998,7 +992,7 @@ theorem step_physical (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : Thr
 theorem step_fork (n₁ n₂ tc₁ tc₂ : Nat) (crashed : ThreadId → Prop) (P : IProp GF) (hn : n₁ ≤ n₂)
     (htc : tc₁ ≤ tc₂) (hcr : ∀ j, tc₁ ≤ j → ¬crashed j) :
     (([∗list] j ∈ List.range' tc₁ (tc₂ - tc₁), thActive j ∗ thKids j ∅ ∗ thCarriers j ∅)
-      ={∅}=∗ alc (|=[n₂]=>m P)) ⊢ mphys n₁ n₂ tc₁ tc₂ crashed crashed P := by
+      ={∅}=∗ |=[n₂]=>m P) ⊢ mphys n₁ n₂ tc₁ tc₂ crashed crashed P := by
   rw [Th.active_unfold, Par.kids_unfold, Th.carriers_unfold, mupdBase_unfold, mphys_unfold]
   exact Model.OPreds.mphys_step_fork n₁ n₂ tc₁ tc₂ crashed P hn htc hcr
 
@@ -1093,7 +1087,7 @@ theorem mphys_modelInterp (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ :
       (W : Model.Witnesses) (FW : FairWitMap (Idx × Model.FairWitness)),
       Model.modelInterp h a Ω W FW n₁ tc₁ crashed₁ ={∅}=∗
         Model.modelInterp (h ++ [(n₂, Ω)]) (a + 1) Ω W FW n₂ tc₂ crashed₁ ∗
-        alc (|=[n₂]=>m Model.mcrash n₂ tc₂ crashed₁ crashed₂ P) := by
+        |=[n₂]=>m Model.mcrash n₂ tc₂ crashed₁ crashed₂ P := by
   rw [mphys_unfold, mupdBase_unfold]
   exact .rfl
 
@@ -1106,9 +1100,9 @@ theorem mphys_modelInterp_run (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed�
       (W : Model.Witnesses) (FW : FairWitMap (Idx × Model.FairWitness)),
       ⌜Model.OWitInvLb γ Ω W ∧ Model.FairInvLb δ FW⌝ →
         Model.modelInterp h a Ω W FW n₁ tc₁ crashed₁ ={∅}=∗
-        alc iprop(|={∅}=> P ∗ ∃ h' a' Ω' W' FW',
+        P ∗ ∃ h' a' Ω' W' FW',
           ⌜Model.Obligations.le Ω Ω' ∧ Model.OWitInvLb γ Ω' W' ∧ Model.FairInvLb δ FW'⌝ ∗
-          Model.modelInterp (h ++ h') (a + a') Ω' W' FW' n₂ tc₂ crashed₂) := by
+          Model.modelInterp (h ++ h') (a + a') Ω' W' FW' n₂ tc₂ crashed₂ := by
   rw [mphys_unfold]
   exact Model.mphys_run n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ γ hγ δ P
 
@@ -1153,7 +1147,7 @@ section AdequacyRunStep
 
 open Iris.Std LawfulPartialMap
 
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
 
 /-- A terminated thread owns no obligation of the model. -/
 theorem Th.done_modelInterp_not_owner (i : ThreadId) (h : List Model.MEvent) (a : Nat)

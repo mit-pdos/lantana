@@ -19,7 +19,7 @@ See `docs/model.md`, §6 and §7. -/
 
 namespace Lantana
 
-open Iris Iris.BI Iris.ProofMode Iris.Std
+open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex
 open Fairness.FairnessAssumption (CounterMove GrantsOnly)
 open scoped Lantana.Measure Ordinals.Ordinal
 
@@ -27,7 +27,7 @@ open scoped Lantana.Measure Ordinals.Ordinal
 
 section Base
 
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] {n : Nat} {P Q R : IProp GF}
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] {n : Nat} {P Q R : IProp GF}
 
 theorem mupdBase_wand : (P -∗ Q) ⊢ (|=[n]=>m P) -∗ |=[n]=>m Q :=
   (wand_mono_right (mupdBase_intro n Q)).trans (mupdBase_bind n P Q)
@@ -69,7 +69,7 @@ end Base
 
 section Modality
 
-variable {Expr State Event : Type} {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
+variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
   [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [TemporalInterp Expr State Event GF]
 variable {E E₁ E₂ E₃ E₄ : CoPset} {P Q R : IProp GF}
@@ -109,7 +109,7 @@ theorem mupd_fupd_right : (|={E₁}=>m |={E₁,E₂}=> P) ⊢ |={E₁,E₂}=>m P
   (mupd_mono (fupd_mupd E₁ E₂ P)).trans mupd_trans
 
 theorem mupd_mask_mono (h : E₁ ⊆ E₂) : (|={E₁}=>m P) ⊢ |={E₂}=>m P := by
-  refine (sep_emp.2.trans (sep_mono_right ((fupd_mask_subseteq (PROP := IProp GF) h).trans
+  refine (sep_emp.2.trans (sep_mono_right ((fupd_mask_subseteq h).trans
     (fupd_mupd E₂ E₁ _)))).trans ?_
   refine (sep_mono_left (wand_intro ?_)).trans mupd_bind'
   refine (sep_comm.1.trans (sep_mono_left (wand_intro ?_))).trans mupd_bind'
@@ -161,7 +161,7 @@ instance mupd_sep_homomorphism (E : CoPset) :
   rel_refl := .rfl
   rel_trans := flip .trans
   op_proper := sep_mono
-  map_ne := mupd_ne E E
+  map_ne := ⟨by rintro _ _ _ h; exact (h : _ = _) ▸ rfl⟩
   map_op := mupd_sep
   map_unit := mupd_intro
 
@@ -190,12 +190,7 @@ theorem bigSepMS_mupd {A MS : Type _} [LawfulFiniteMultiSet MS A] (Φ : A → IP
   Algebra.BigOpMS.hom (R := flip Entails)
     (mupd_sep_homomorphism (Expr := Expr) (State := State) E) Φ X
 
-/-! ### Except-0 and fancy updates around the model update -/
-
-theorem except0_mupd : ◇ (|={E₁,E₂}=>m P) ⊢ |={E₁,E₂}=>m ◇ P :=
-  or_elim ((or_intro_l (Q := iprop(|={E₁,E₂}=> ◇ P))).trans
-      (BIFUpdate.except0.trans (fupd_mupd E₁ E₂ _)))
-    (mupd_mono except0_intro)
+/-! ### Fancy updates around the model update -/
 
 theorem mupd_fupd_acc_gen : (|={E₁,E₂}=> |={E₂,E₃}=>m |={E₃,E₄}=> P) ⊢ |={E₁,E₄}=>m P :=
   (fupd_mono ((mupd_mono (fupd_mupd E₃ E₄ P)).trans mupd_trans)).trans <|
@@ -209,7 +204,7 @@ theorem mupd_fupd_acc : (|={E₁,E₂}=> |={E₂}=>m |={E₂,E₁}=> P) ⊢ |={E
 instance elimModal_bupd_mupd (p : Bool) {io} (E₁ E₂ : CoPset) (P Q : IProp GF) :
     ElimModal True p io false iprop(|==> P) P (|={E₁,E₂}=>m Q) (|={E₁,E₂}=>m Q) where
   elim_modal _ := (sep_mono_left (intuitionisticallyIf_elim.trans
-    (BIUpdateFUpdate.fupd_of_bupd (E := E₁)))).trans <| fupd_wand_right.trans fupd_mupd_elim
+    (fupd_of_bupd (E := E₁)))).trans <| fupd_wand_right.trans fupd_mupd_elim
 
 instance elimModal_fupd_mupd (p : Bool) {io} (E₁ E₂ E₃ : CoPset) (P Q : IProp GF) :
     ElimModal True p io false iprop(|={E₁,E₂}=> P) P (|={E₁,E₃}=>m Q) (|={E₂,E₃}=>m Q) where
@@ -272,11 +267,6 @@ instance fromExists_mupd (E₁ E₂ : CoPset) {α : Sort _} (P : IProp GF) (Φ :
     [h : FromExists P Φ] : FromExists (|={E₁,E₂}=>m P) (fun a => |={E₁,E₂}=>m Φ a) where
   from_exists := exists_elim fun a => mupd_mono ((exists_intro a).trans h.from_exists)
 
-/-- The model update absorbs `◇`, as the fancy update does. -/
-instance isExcept0_mupd (E₁ E₂ : CoPset) (P : IProp GF) : IsExcept0 (|={E₁,E₂}=>m P) where
-  is_except0 := or_elim ((or_intro_l (Q := iprop(|={E₁,E₂}=> P))).trans
-    (BIFUpdate.except0.trans (fupd_mupd E₁ E₂ P))) .rfl
-
 instance fromModal_mupd (E : CoPset) {io} (P : IProp GF) :
     FromModal io modality_id True (|={E}=>m P) (|={E}=>m P) P where
   from_modal _ := mupd_intro
@@ -293,31 +283,13 @@ instance frame_mupd (p : Bool) (E₁ E₂ : CoPset) (R P Q : IProp GF) [h : Fram
     Frame p R (|={E₁,E₂}=>m P) (|={E₁,E₂}=>m Q) where
   frame := mupd_frame_left.trans (mupd_mono h.frame)
 
-/-! ### Later credits -/
-
-theorem lc_mupd_add_later : ⊢ £ₙ 1 -∗ ▷ (|={E₁,E₂}=>m P) -∗ |={E₁,E₂}=>m P :=
-  wand_intro <| wand_intro <|
-    (sep_mono_left (emp_sep.1.trans (wand_entails lc_fupd_elim_later))).trans
-    (wand_elim_left.trans fupd_mupd_elim)
-
-/-- `lc_mupd_add_later` with a transfinite credit. -/
-theorem lc_mupd_add_later_ord :
-    ⊢ £ₒ (1 : Ordinals.Ordinal.{1}) -∗ ▷ (|={E₁,E₂}=>m P) -∗ |={E₁,E₂}=>m P :=
-  lc_mupd_add_later
-
-theorem lc_mupd_add_laterN (n : Nat) : ⊢ £ₙ n -∗ ▷^[n] (|={E₁,E₂}=>m P) -∗ |={E₁,E₂}=>m P := by
-  iintro Hc HP
-  iapply fupd_mupd_elim
-  iapply lc_fupd_add_laterN (E1 := E₁) (E2 := E₁) n $$ Hc
-  iapply laterN_mono n fupd_intro $$ HP
-
 end Modality
 
 /-! ## Obligation predicates and invariants -/
 
 section Preds
 
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [M : ModelGS Idx GF]
 
 instance Obl.assigned_asFractional (k : OblId) (q : Qp) {ioΦ ioq} :
     AsFractional (Obl.assigned (GF := GF) k q) ioΦ (Obl.assigned k) ioq q where
@@ -330,56 +302,53 @@ theorem Obl.assigned_halves (k : OblId) :
   have h := (Obl.assigned_fractional (GF := GF) k).fractional (Qp.half 1) (Qp.half 1)
   rwa [Qp.half_add_half] at h
 
-instance Obl.variant_timeless (k : OblId) (P R : IProp GF) [Timeless P] [Timeless R] :
-    Timeless (Obl.variant k P R) := by
+instance Obl.variant_hasRank (k : OblId) (P R : IProp GF) {r₁ r₂ t : GF.I} [HasRank P r₁]
+    [HasRank R r₂] [RankEq (Rank.max r₁ r₂) t] : HasRank (Obl.variant k P R) t := by
   unfold Obl.variant; infer_instance
 
 theorem Obl.variant_unfold (k : OblId) (P R : IProp GF) :
     Obl.variant k P R ⊣⊢ (Obl.assigned k (Qp.half 1) ∗ P) ∨ (Obl.discharged k ∗ R) :=
   .rfl
 
-variable (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF)
+variable (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF) {r₁ r₂ r : GF.I}
+  [HasRank P r₁] [HasRank R r₂]
 
-theorem Obl.inv_acc_assigned (hN : ↑N ⊆ E) :
+theorem Obl.inv_acc_assigned [RankEq (Rank.max r₁ r₂) r] [InDomain M.toInvGS r] (hN : ↑N ⊆ E) :
     Obl.inv N k P R ⊢ |={E, E \ ↑N}=> ∀ q, Obl.assigned k q -∗
-      ▷ (Obl.assigned k q ∗ Obl.assigned k (Qp.half 1) ∗ P) ∗
-      (▷ Obl.variant k P R ={E \ ↑N, E}=∗ True) := by
+      (Obl.assigned k q ∗ Obl.assigned k (Qp.half 1) ∗ P) ∗
+      (Obl.variant k P R ={E \ ↑N, E}=∗ True) := by
   iintro I
   imod Obl.inv_acc E N k P R hN $$ I with ⟨V, Hclose⟩
   imodintro
   iintro %q A
   iframe Hclose
-  inext
   icases (Obl.variant_unfold k P R).1 $$ V with (⟨A', HP⟩ | ⟨D, -⟩)
   · iframe
   · iexfalso
     iapply Obl.assigned_discharged_false k q $$ A D
 
-theorem Obl.inv_acc_discharged (hN : ↑N ⊆ E) :
+theorem Obl.inv_acc_discharged [RankEq (Rank.max r₁ r₂) r] [InDomain M.toInvGS r]
+    (hN : ↑N ⊆ E) :
     Obl.inv N k P R ⊢ |={E, E \ ↑N}=> Obl.discharged k -∗
-      ▷ R ∗ (▷ Obl.variant k P R ={E \ ↑N, E}=∗ True) := by
+      R ∗ (Obl.variant k P R ={E \ ↑N, E}=∗ True) := by
   iintro I
   imod Obl.inv_acc E N k P R hN $$ I with ⟨V, Hclose⟩
   imodintro
   iintro #D
   iframe Hclose
-  inext
   icases (Obl.variant_unfold k P R).1 $$ V with (⟨A, -⟩ | ⟨-, HR⟩)
   · iexfalso
     iapply Obl.assigned_discharged_false k _ $$ A D
   · iexact HR
 
-theorem Obl.inv_acc_discharged_persistent [Persistent R] (hN : ↑N ⊆ E) :
-    Obl.inv N k P R ⊢ Obl.discharged k ={E}[E \ ↑N]▷=∗ R := by
+theorem Obl.inv_acc_discharged_persistent [Persistent R] [RankEq (Rank.max r₁ r₂) r]
+    [InDomain M.toInvGS r] (hN : ↑N ⊆ E) :
+    Obl.inv N k P R ⊢ Obl.discharged k ={E}=∗ R := by
   iintro #I #D
   imod Obl.inv_acc_discharged E N k P R hN $$ I with H
-  icases H $$ D with ⟨HR, Hclose⟩
-  imodintro
-  inext
-  icases HR with #HR
+  icases H $$ D with ⟨#HR, Hclose⟩
   imod Hclose $$ [] with -
-  · inext
-    iapply (Obl.variant_unfold k P R).2
+  · iapply (Obl.variant_unfold k P R).2
     iright
     iframe D HR
   imodintro
@@ -391,7 +360,7 @@ end Preds
 
 section Parents
 
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
 
 instance Par.below_persistent (p : Parent) (ℓ : Layer) : Persistent (Par.below (GF := GF) p ℓ) := by
   cases p <;> unfold Par.below <;> infer_instance
@@ -458,7 +427,7 @@ end Parents
 
 section Fuel
 
-variable {GF : BundledGFunctors}
+variable {GF : WorldSig}
 
 open BigSepL BigSepS Ordinals Ordinal LawfulSet
 
@@ -791,7 +760,7 @@ end Fuel
 
 section Witness
 
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
 
 open BigSepM BigSepS LawfulPartialMap LawfulFiniteMap
 
@@ -1200,7 +1169,7 @@ end Witness
 
 section ModelUpdates
 
-variable {Expr State Event : Type} {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
+variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [M : ModelGS Idx GF]
   [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [TemporalInterp Expr State Event GF]
 
@@ -1269,11 +1238,13 @@ theorem Fair.wit_alloc_of_countsOn (E : CoPset) {S : Idx → Prop} {c : Idx → 
   unfold Fair.countsOn
   exact Fair.wit_alloc_of_counts E (ite_eq_left hf)
 
-theorem Obl.alloc_assigned (E : CoPset) (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
+theorem Obl.alloc_assigned (E : CoPset) (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure)
+    {r : GF.I} [InDomain M.toInvGS r] :
     Par.le (GF := GF) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗
       |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
         oblKids k ∅ ∗ Obl.assigned k (Qp.half 1) ∗ Obl.fuel k ℓ μ ∗ Wit.layer k ℓ ∗
-        (∀ (E : CoPset) (N : Namespace) (P R : IProp GF), ▷ P ={E}=∗ Obl.inv N k P R) := by
+        (∀ (E : CoPset) (N : Namespace) (P R : IProp GF) (r₁ r₂ : GF.I) (_ : HasRank P r₁)
+          (_ : HasRank R r₂) (_ : RankEq (Rank.max r₁ r₂) r), P ={E}=∗ Obl.inv N k P R) := by
   iintro Hl C HB
   imod Obl.new E p K B ℓ μ $$ Hl C HB with ⟨%k, %hk, C, HB, Ck, A, F, W⟩
   icases (Obl.assigned_halves k).1 $$ A with ⟨A1, A2⟩
@@ -1283,7 +1254,7 @@ theorem Obl.alloc_assigned (E : CoPset) (p : Parent) (K B : OblIds) (ℓ : Layer
   isplitr
   · ipureintro
     exact hk
-  iintro %E' %N %P %R HP
+  iintro %E' %N %P %R %r₁ %r₂ %_ %_ %_ HP
   iapply Obl.inv_alloc_assigned E' N k P R $$ A2 HP
 
 /-- Moving a set `X` of children of `p₁` below `p₂`, into the bill of `p₂`: one unit of fuel
@@ -1402,14 +1373,15 @@ theorem Obl.move_up_set (E : CoPset) (p : Parent) (K B : OblIds) (k : OblId) (Kk
     · exact hx₂ (mem_singleton.mp hy ▸ mem_union.mpr (.inr hy₂))
     · exact hdis y ⟨hy, hy₂⟩
 
-theorem Obl.alloc_discharged (E : CoPset) (ℓ : Layer) :
+theorem Obl.alloc_discharged (E : CoPset) (ℓ : Layer) {r : GF.I} [InDomain M.toInvGS r] :
     ⊢ |={E}=>m ∃ k : OblId, Obl.discharged (GF := GF) k ∗ Wit.layer k ℓ ∗
-      (∀ (E : CoPset) (N : Namespace) (P R : IProp GF), ▷ R ={E}=∗ Obl.inv N k P R) := by
+      (∀ (E : CoPset) (N : Namespace) (P R : IProp GF) (r₁ r₂ : GF.I) (_ : HasRank P r₁)
+        (_ : HasRank R r₂) (_ : RankEq (Rank.max r₁ r₂) r), R ={E}=∗ Obl.inv N k P R) := by
   imod Obl.new_discharged E ℓ with ⟨%k, #D, W⟩
   imodintro
   iexists k
   iframe D W
-  iintro %E' %N %P %R HR
+  iintro %E' %N %P %R %r₁ %r₂ %_ %_ %_ HR
   iapply Obl.inv_alloc_discharged E' N k P R $$ D HR
 
 theorem Obl.check_witnesses (E : CoPset) (R : OblIds) :
@@ -1445,11 +1417,12 @@ theorem Obl.discharge_lift_kids (E : CoPset) (p : Parent) (K B : OblIds) (k : Ob
 /-- Discharging `k` with the invariant `Obl.inv N k P R`: `P` is taken out, and once `R` is
 established, `k` (a childless child of `p`) is discharged. -/
 theorem Obl.discharge_inv (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF)
-    (hN : ↑N ⊆ E) :
+    {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r]
+    [InDomain M.toInvGS r] (hN : ↑N ⊆ E) :
     Obl.inv N k P R ⊢ |={E, E \ ↑N}=> ∀ q, Obl.assigned k q -∗
-      ▷ (Obl.assigned k q ∗ Obl.assigned k (Qp.half 1) ∗ P) ∗
+      (Obl.assigned k q ∗ Obl.assigned k (Qp.half 1) ∗ P) ∗
       (∀ (p : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids p K -∗ oblKids k ∅ -∗
-        Obl.assigned k 1 -∗ ▷ R -∗
+        Obl.assigned k 1 -∗ R -∗
         ∀ E' : CoPset, |={E'}=>m |={E \ ↑N, E}=> Par.kids p (K.erase k) ∗ Obl.discharged k) := by
   iintro #I
   imod Obl.inv_acc_assigned E N k P R hN $$ I with H
@@ -1461,8 +1434,7 @@ theorem Obl.discharge_inv (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp 
   imod Obl.discharge_leaf E' p K k hk $$ Kp Kk A with ⟨Kp, #D⟩
   imodintro
   imod Hclose $$ [HR] with -
-  · inext
-    iapply (Obl.variant_unfold k P R).2
+  · iapply (Obl.variant_unfold k P R).2
     iright
     iframe D HR
   imodintro
@@ -1671,7 +1643,7 @@ end ModelUpdates
 
 section Steps
 
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
 
 /-- A step of thread `i` that grants nothing. -/
 theorem mprog_step (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
@@ -1749,7 +1721,7 @@ theorem mprog_step_crashed_fair (n tc : Nat) (crashed : ThreadId → Prop)
 theorem mphys_step (n₁ n₂ tc₁ tc₂ : Nat) (crashed : ThreadId → Prop) (P : IProp GF) (hn : n₁ ≤ n₂)
     (htc : tc₁ ≤ tc₂) (hcr : ∀ j, tc₁ ≤ j → ¬crashed j) :
     (|={∅}=> ([∗list] j ∈ List.range' tc₁ (tc₂ - tc₁), thActive j ∗ thKids j ∅ ∗ thCarriers j ∅)
-      ={∅}=∗ alc (|=[n₂]=>m P)) ⊢
+      ={∅}=∗ |=[n₂]=>m P) ⊢
       mphys n₁ n₂ tc₁ tc₂ crashed crashed P :=
   (fupd_mono (step_fork n₁ n₂ tc₁ tc₂ crashed P hn htc hcr)).trans
     (fupd_mphys n₁ n₂ tc₁ tc₂ crashed crashed P)
@@ -1758,8 +1730,8 @@ theorem mphys_step (n₁ n₂ tc₁ tc₂ : Nat) (crashed : ThreadId → Prop) (
 theorem mphys_step_crash (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop)
     (P : IProp GF) (hn : n₁ ≤ n₂) (htc : tc₁ ≤ tc₂) (hcr₁ : ∀ j, tc₁ ≤ j → ¬crashed₁ j) :
     (|={∅}=> ([∗list] j ∈ List.range' tc₁ (tc₂ - tc₁), thActive j ∗ thKids j ∅ ∗ thCarriers j ∅)
-      ={∅}=∗ alc (|=[n₂]=>m Th.nodes tc₂ (fun j => ¬crashed₁ j ∧ crashed₂ j) ∗
-        (Th.nodes tc₂ (fun j => crashed₁ j ∧ ¬crashed₂ j) -∗ P))) ⊢
+      ={∅}=∗ |=[n₂]=>m Th.nodes tc₂ (fun j => ¬crashed₁ j ∧ crashed₂ j) ∗
+        (Th.nodes tc₂ (fun j => crashed₁ j ∧ ¬crashed₂ j) -∗ P)) ⊢
       mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P :=
   (fupd_mono (step_physical n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P hn htc hcr₁)).trans
     (fupd_mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P)
