@@ -542,20 +542,6 @@ section Closed
 /-- The payload predicate of the closed instance: the payload is an integer. -/
 abbrev intPayload (v : Val) : NProp Nat Unit := iprop(⌜∃ n : Int, v = hl_val(#n)⌝)
 
-/-- Every finite list of local names misses some name. -/
-theorem exists_not_mem (l : List Name) : ∃ i, i ∉ l ∧ True := by
-  refine ⟨l.foldr (· + ·) 0 + 1, fun h => ?_, trivial⟩
-  have key : ∀ l : List Name, ∀ i ∈ l, i ≤ l.foldr (· + ·) 0 := by
-    intro l
-    induction l with
-    | nil => exact fun _ h => nomatch h
-    | cons j l ih =>
-      intro i hi
-      rcases List.mem_cons.mp hi with rfl | hi
-      · exact Nat.le_add_right _ _
-      · exact Nat.le_trans (ih i hi) (Nat.le_add_left _ _)
-  exact Nat.not_succ_le_self _ (key l _ h)
-
 /-- The base of the initial world: the authority of the empty heap. -/
 abbrev emptyBase : NBase Unit := (HeapCam.auth (heapOf default), unit)
 
