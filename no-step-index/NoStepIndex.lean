@@ -4,5 +4,6 @@ import NoStepIndex.Fixpoint.BIFix
 import NoStepIndex.Fixpoint.Lattice
 import NoStepIndex.Fixpoint.Calculations
 import NoStepIndex.Inv.Invariants
+import NoStepIndex.Program.Adequacy
 import NoStepIndex.Tower.IProp
 import NoStepIndex.Examples.WorldUpdate
