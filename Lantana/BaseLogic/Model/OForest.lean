@@ -21,7 +21,7 @@ See `docs/model.md`, §1, §2 and §4.
 
 namespace Lantana.Model
 
-open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap
+open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap NoStepIndex
 open Ordinals Ordinal
 
 /-! ## Ghost state -/
@@ -36,15 +36,15 @@ inductive ThreadStatus where
 abbrev ParentMap (V : Type _) := Std.ExtTreeMap Parent V compare
 
 /-- The ghost state of the forest that a world provides: the children, status and bill maps. -/
-class OForestGpreS (GF : BundledGFunctors) where
-  [kidsG : GhostMapG GF Parent OblIds ParentMap]
-  [statusG : GhostMapG GF ThreadId ThreadStatus ThreadMap]
-  [billG : GhostMapG GF ThreadId OblIds ThreadMap]
+class OForestGpreS (GF : WorldSig) where
+  [kidsG : GhostMapG GF.G Parent OblIds ParentMap]
+  [statusG : GhostMapG GF.G ThreadId ThreadStatus ThreadMap]
+  [billG : GhostMapG GF.G ThreadId OblIds ThreadMap]
 
 attribute [reducible, instance] OForestGpreS.kidsG OForestGpreS.statusG OForestGpreS.billG
 
 /-- The ghost state of the forest: the names of its three ghost maps. -/
-class OForestGS (GF : BundledGFunctors) extends OForestGpreS GF where
+class OForestGS (GF : WorldSig) extends OForestGpreS GF where
   /-- The ghost name of the children map. -/
   kidsName : GName
   /-- The ghost name of the status map. -/
@@ -56,7 +56,7 @@ class OForestGS (GF : BundledGFunctors) extends OForestGpreS GF where
 
 namespace OForest
 
-variable {GF : BundledGFunctors} [OForestGS GF]
+variable {GF : WorldSig} [OForestGS GF]
 
 /-- The children of `p` are `K` (exclusive). -/
 def kids (p : Parent) (K : OblIds) : IProp GF :=
@@ -93,19 +93,19 @@ def billAuth (C : ThreadMap OblIds) : IProp GF :=
 
 /-! ### Instances -/
 
-instance kids_timeless (p : Parent) (K : OblIds) : Timeless (kids (GF := GF) p K) := by
+instance kids_hasRank (p : Parent) (K : OblIds) : HasRank (kids (GF := GF) p K) Rank.zero := by
   unfold kids; infer_instance
 
-instance kidsAuth_timeless (M : ParentMap OblIds) : Timeless (kidsAuth (GF := GF) M) := by
+instance kidsAuth_hasRank (M : ParentMap OblIds) : HasRank (kidsAuth (GF := GF) M) Rank.zero := by
   unfold kidsAuth; infer_instance
 
-instance exec_timeless (i : ThreadId) (q : Qp) : Timeless (exec (GF := GF) i q) := by
+instance exec_hasRank (i : ThreadId) (q : Qp) : HasRank (exec (GF := GF) i q) Rank.zero := by
   unfold exec; infer_instance
 
 instance exec_fractional (i : ThreadId) : Fractional (exec (GF := GF) i) where
   fractional p q := by
     unfold exec
-    exact (ghost_map_elem_fractional (GF := GF) _ i ThreadStatus.running).fractional p q
+    exact (ghost_map_elem_fractional _ i ThreadStatus.running).fractional p q
 
 instance exec_asFractional (i : ThreadId) (q : Qp) {ioΦ ioq : InOut} :
     AsFractional (exec (GF := GF) i q) ioΦ (exec i) ioq q where
@@ -115,20 +115,21 @@ instance exec_asFractional (i : ThreadId) (q : Qp) {ioΦ ioq : InOut} :
 instance done_persistent (i : ThreadId) : Persistent (done (GF := GF) i) := by
   unfold done; infer_instance
 
-instance done_timeless (i : ThreadId) : Timeless (done (GF := GF) i) := by
+instance done_hasRank (i : ThreadId) : HasRank (done (GF := GF) i) Rank.zero := by
   unfold done; infer_instance
 
-instance statusAuth_timeless (T : ThreadMap ThreadStatus) :
-    Timeless (statusAuth (GF := GF) T) := by
+instance statusAuth_hasRank (T : ThreadMap ThreadStatus) :
+    HasRank (statusAuth (GF := GF) T) Rank.zero := by
   unfold statusAuth; infer_instance
 
-instance bill_timeless (i : ThreadId) (B : OblIds) : Timeless (bill (GF := GF) i B) := by
+instance bill_hasRank (i : ThreadId) (B : OblIds) : HasRank (bill (GF := GF) i B) Rank.zero := by
   unfold bill; infer_instance
 
-instance billAuth_timeless (C : ThreadMap OblIds) : Timeless (billAuth (GF := GF) C) := by
+instance billAuth_hasRank (C : ThreadMap OblIds) : HasRank (billAuth (GF := GF) C) Rank.zero := by
   unfold billAuth; infer_instance
 
-instance parBill_timeless (p : Parent) (B : OblIds) : Timeless (parBill (GF := GF) p B) := by
+instance parBill_hasRank (p : Parent) (B : OblIds) :
+    HasRank (parBill (GF := GF) p B) Rank.zero := by
   cases p <;> unfold parBill <;> infer_instance
 
 /-! ### Children -/
@@ -611,15 +612,15 @@ theorem Forest.empty_diff (S : OblIds) : (∅ : OblIds) \ S = ∅ :=
 
 namespace OForest
 
-variable {GF : BundledGFunctors} [OForestGS GF]
+variable {GF : WorldSig} [OForestGS GF]
 
 /-- The entry of thread `i` in the invariant: half of its running status, or its terminated
 status with its empty children fragment and no node. -/
 @[reducible] def threadInv (Ω : Obligations) (Par : OblMap Parent) (i : ThreadId) : IProp GF :=
   iprop(exec i (Qp.half 1) ∨ (done i ∗ kids (.thread i) ∅ ∗ ⌜Forest.owned Ω Par i = ∅⌝))
 
-instance threadInv_timeless (Ω : Obligations) (Par : OblMap Parent) (i : ThreadId) :
-    Timeless (threadInv (GF := GF) Ω Par i) := by
+instance threadInv_hasRank (Ω : Obligations) (Par : OblMap Parent) (i : ThreadId) :
+    HasRank (threadInv (GF := GF) Ω Par i) Rank.zero := by
   unfold threadInv; infer_instance
 
 theorem threadInv_mono {Ω Ω' : Obligations} {Par Par' : OblMap Parent} {i : ThreadId}
@@ -676,11 +677,11 @@ fragment. -/
 @[reducible] def crashedInv (crashed : ThreadId → Prop) (i : ThreadId) : IProp GF :=
   iprop(⌜crashed i⌝ -∗ node i)
 
-instance node_timeless (i : ThreadId) : Timeless (node (GF := GF) i) := by
+instance node_hasRank (i : ThreadId) : HasRank (node (GF := GF) i) Rank.zero := by
   unfold node; infer_instance
 
-instance crashedInv_timeless (crashed : ThreadId → Prop) (i : ThreadId) :
-    Timeless (crashedInv (GF := GF) crashed i) := by
+instance crashedInv_hasRank (crashed : ThreadId → Prop) (i : ThreadId) :
+    HasRank (crashedInv (GF := GF) crashed i) Rank.zero := by
   unfold crashedInv; infer_instance
 
 /-- Thread `i` when the crash map changes from `crashed₁` to `crashed₂`: the node of a newly
@@ -754,7 +755,7 @@ end OForest
 
 section Nodes
 
-variable {GF : BundledGFunctors} [OSatGS GF]
+variable {GF : WorldSig} [OSatGS GF]
 
 /-- The piece of fuel that a node `x` below an obligation `c` stores: strictly above the fuel of
 `c`. -/
@@ -781,21 +782,21 @@ node is owned by `i` (it split off a unit), unchanged otherwise. -/
 def OForest.oblNodeStepped (Ω : Obligations) (i : ThreadId) (x : OblId) (p : Parent) : IProp GF :=
   iprop(OSat.elem x ∗ (∃ β, OSat.bound x β ∗ ⌜Ω.fuelOf x ≤ β⌝) ∗ OForest.oblPieceStepped Ω i x p)
 
-instance OForest.oblPiece_timeless (Ω : Obligations) (x : OblId) (p : Parent) :
-    Timeless (OForest.oblPiece (GF := GF) Ω x p) := by
+instance OForest.oblPiece_hasRank (Ω : Obligations) (x : OblId) (p : Parent) :
+    HasRank (OForest.oblPiece (GF := GF) Ω x p) Rank.zero := by
   cases p <;> unfold OForest.oblPiece <;> infer_instance
 
-instance OForest.oblNode_timeless (Ω : Obligations) (x : OblId) (p : Parent) :
-    Timeless (OForest.oblNode (GF := GF) Ω x p) := by
+instance OForest.oblNode_hasRank (Ω : Obligations) (x : OblId) (p : Parent) :
+    HasRank (OForest.oblNode (GF := GF) Ω x p) Rank.zero := by
   unfold OForest.oblNode; infer_instance
 
-instance OForest.oblPieceStepped_timeless (Ω : Obligations) (i : ThreadId) (x : OblId)
+instance OForest.oblPieceStepped_hasRank (Ω : Obligations) (i : ThreadId) (x : OblId)
     (p : Parent) :
-    Timeless (OForest.oblPieceStepped (GF := GF) Ω i x p) := by
+    HasRank (OForest.oblPieceStepped (GF := GF) Ω i x p) Rank.zero := by
   cases p <;> unfold OForest.oblPieceStepped <;> infer_instance
 
-instance OForest.oblNodeStepped_timeless (Ω : Obligations) (i : ThreadId) (x : OblId) (p : Parent) :
-    Timeless (OForest.oblNodeStepped (GF := GF) Ω i x p) := by
+instance OForest.oblNodeStepped_hasRank (Ω : Obligations) (i : ThreadId) (x : OblId) (p : Parent) :
+    HasRank (OForest.oblNodeStepped (GF := GF) Ω i x p) Rank.zero := by
   unfold OForest.oblNodeStepped; infer_instance
 
 /-- A piece below `p` is a piece below `p'` if the fuel of the new parent is at most the fuel of
@@ -1154,7 +1155,7 @@ end Nodes
 
 section Oforest
 
-variable {GF : BundledGFunctors} [OSatGS GF] [OForestGS GF] {crashed : ThreadId → Prop}
+variable {GF : WorldSig} [OSatGS GF] [OForestGS GF] {crashed : ThreadId → Prop}
 
 /-- The forest invariant of the obligations `Ω` at the view `tc`, `crashed`: the thread count
 and the crash map, which says which threads the model takes to be crashed. -/
@@ -1167,14 +1168,9 @@ def oforest (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop) : IProp 
     ([∗list] i ∈ List.range tc, OForest.crashedInv crashed i) ∗
     [∗map] x ↦ p ∈ Par, OForest.oblNode Ω x p)
 
-instance oforest_timeless (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop) :
-    Timeless (oforest (GF := GF) Ω tc crashed) := by
-  unfold oforest
-  refine @exists_timeless _ _ _ _ fun Par => ?_
-  refine @exists_timeless _ _ _ _ fun M => ?_
-  refine @exists_timeless _ _ _ _ fun T => ?_
-  refine @exists_timeless _ _ _ _ fun C => ?_
-  infer_instance
+instance oforest_hasRank (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop) :
+    HasRank (oforest (GF := GF) Ω tc crashed) Rank.zero := by
+  unfold oforest; infer_instance
 
 /-! ### Lookups -/
 
@@ -2036,7 +2032,7 @@ end Oforest
 
 /-! ## Allocation -/
 
-/-- The ghost names of the forest, small enough for the existential property of satisfiability. -/
+/-- The ghost names of the forest. -/
 structure OForestNames where
   /-- The ghost name of the children map. -/
   kids : GName
@@ -2046,22 +2042,22 @@ structure OForestNames where
   bill : GName
 
 /-- The ghost state of the forest at the names `γ`, over the world's cameras. -/
-@[reducible] def OForestGS.ofNames {GF : BundledGFunctors} [OForestGpreS GF]
+@[reducible] def OForestGS.ofNames {GF : WorldSig} [OForestGpreS GF]
     (γ : OForestNames) : OForestGS GF where
   kidsName := γ.kids
   statusName := γ.status
   billName := γ.bill
 
 /-- `oforest_alloc` at ghost names `γ`. -/
-theorem oforest_alloc_names {GF : BundledGFunctors} [OSatGS GF] [OForestGpreS GF]
+theorem oforest_alloc_names {GF : WorldSig} [OSatGS GF] [OForestGpreS GF]
     (crashed : ThreadId → Prop) :
     ⊢@{IProp GF} |==> ∃ γ : OForestNames, letI := OForestGS.ofNames (GF := GF) γ;
       oforest ∅ 0 crashed := by
-  imod ghost_map_alloc_empty (GF := GF) (K := Parent) (V := OblIds) (H := ParentMap)
+  imod ghost_map_alloc_empty (G := GF.G) (K := Parent) (V := OblIds) (H := ParentMap)
     with ⟨%γk, HK⟩
-  imod ghost_map_alloc_empty (GF := GF) (K := ThreadId) (V := ThreadStatus) (H := ThreadMap)
+  imod ghost_map_alloc_empty (G := GF.G) (K := ThreadId) (V := ThreadStatus) (H := ThreadMap)
     with ⟨%γs, HS⟩
-  imod ghost_map_alloc_empty (GF := GF) (K := ThreadId) (V := OblIds) (H := ThreadMap)
+  imod ghost_map_alloc_empty (G := GF.G) (K := ThreadId) (V := OblIds) (H := ThreadMap)
     with ⟨%γb, HB⟩
   imodintro
   iexists ⟨γk, γs, γb⟩
@@ -2082,7 +2078,7 @@ theorem oforest_alloc_names {GF : BundledGFunctors} [OSatGS GF] [OForestGpreS GF
     iempintro
 
 /-- Allocation of the forest, with no thread and no obligation, at any crash map. -/
-theorem oforest_alloc {GF : BundledGFunctors} [OSatGS GF] [OForestGpreS GF]
+theorem oforest_alloc {GF : WorldSig} [OSatGS GF] [OForestGpreS GF]
     (crashed : ThreadId → Prop) :
     ⊢@{IProp GF} |==> ∃ _ : OForestGS GF, oforest ∅ 0 crashed := by
   imod oforest_alloc_names (GF := GF) crashed with ⟨%γ, H⟩
