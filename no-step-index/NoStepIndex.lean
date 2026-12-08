@@ -31,6 +31,8 @@ public import NoStepIndex.Program.Adequacy
 public import NoStepIndex.Program.TotalAdequacy
 public import NoStepIndex.Program.Heap
 public import NoStepIndex.Program.HeapLang
+public import NoStepIndex.Program.GWeakestPre
+public import NoStepIndex.Examples.TraverseCoind
 public import NoStepIndex.Tower.Rank
 public import NoStepIndex.Tower.World
 public import NoStepIndex.Tower.IProp

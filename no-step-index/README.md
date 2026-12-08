@@ -116,7 +116,10 @@ of `d = C d` are *deposit* (the invariant accepts a caller's opaque contract) an
 any decoder. The step functional `wpPre S d` is that of Iris with the laters removed. The partial
 weakest precondition `wp` is its greatest fixed point (proofs of loops are by coinduction,
 `wp_coind`, or by parameterized coinduction, `pwp` and `wp_pcoind`, whose hypothesis names only
-the loop heads), the total one `twp` is its least (induction, `twp_ind`); `twp ⊢ wp`. Both are
+the loop heads), the total one `twp` is its least (induction, `twp_ind`); `twp ⊢ wp`.
+`gwp S d r g` (`Program/GWeakestPre.lean`) is `wp` with coinduction hypotheses, `gpaco` of the
+step functional up to bind, weakening and updates: every rule holds at any hypotheses, `gwp ⊥ ⊥`
+is `wp`, and a loop is proved by `gwp_coind` (`Examples/TraverseCoind.lean`). All are
 relative to a domain `S` of names and a decoder `d`; a forked thread runs at the mask `S`; a
 weakest precondition over a domain is one over any larger domain (`wp_lift_domain`). Adequacy has
 two halves. The half inside the logic is generic (`Program/Adequacy.lean`: preservation along
@@ -213,6 +216,6 @@ All of the following is proved with no `sorry` and no axiom beyond `propext`,
 | `Algebra/` | the registry cell; the heap algebra |
 | `Fixpoint/` | fixed points in the logic (`BIFix`); lattice fixed points, the envelope, parameterized coinduction (`Lattice`); generalized parameterized coinduction (`GPaco`, `GPacoTest`); the calculations of note 2 (`Calculations`); note 3: Theorem 1 and its interface (`Antitone`), the order theory of §1.1–§2.5 (`RelationalTests`), stratification and descent (`Descent`), test reflection and the generic part of the xv6 switch (`Reflection`, `ReflectionRegistry`) |
 | `Inv/` | registry interface, world satisfaction, masked updates, invariants |
-| `Program/` | weakest preconditions (`wp`, `twp`), the generic half of adequacy (`Adequacy`; for termination, the total weakest precondition of a thread pool, `TotalAdequacy`), the heap interface, HeapLang |
+| `Program/` | weakest preconditions (`wp`, `twp`; with coinduction hypotheses, `GWeakestPre`), the generic half of adequacy (`Adequacy`; for termination, the total weakest precondition of a thread pool, `TotalAdequacy`), the heap interface, HeapLang |
 | `Tower/` | ranks, carriers, the world and its projections (`Rank`, `World`, `IProp`); the registry model and soundness (`Registry`); `Fits` and rank inference (`Fits`, `HasRank`, `FitsFix`); the tower as an instance of descent (`Descent`); decoders, cuts, invariants (`Decoder`, `Cut`, `Invariants`); saved propositions (`Saved`); recursive blocks (`Block`); the heap model and adequacy (`Heap`, `Adequacy`) |
-| `Examples/` | `Nested`, `HeapLangBasic`, `Saved`, `SameInvariantWP`, `Lookup`, `NodeInvariants`, `InvNotCovariant`, `WorldUpdate`; note 3: `PositiveCone`, `Continuation`, `ContinuationInvariant`, `SlotContract`, `Switch/` (`Hart`, `Instance`, `FixedHandler`) |
+| `Examples/` | `Nested`, `HeapLangBasic`, `Saved`, `SameInvariantWP`, `Lookup`, `NodeInvariants`, `TraverseCoind`, `InvNotCovariant`, `WorldUpdate`; note 3: `PositiveCone`, `Continuation`, `ContinuationInvariant`, `SlotContract`, `Switch/` (`Hart`, `Instance`, `FixedHandler`) |
