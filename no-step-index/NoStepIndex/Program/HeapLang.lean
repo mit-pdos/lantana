@@ -711,6 +711,15 @@ theorem wp_pure_reshape [h : Reshape e ctx r] [hp : PureExec φ n r r'] (hφ : �
   rw [← h.fill_eq]
   exact wp_pure_exec (h := Language.pureExec_fill ctx hp) hφ
 
+/-- β-reduction of a named function `fv` (a definition that unfolds to `rec f x := body`, given
+by `hf`, typically `by rfl`) at the first redex of `e`. The recursive occurrences stay folded
+as `fv`. -/
+theorem wp_rec_reshape {fv v : Val} {f x : Binder} {body : Exp}
+    [h : Reshape e ctx (Exp.app (ofVal fv) (ofVal v))] (hf : fv = .rec_ f x body) :
+    wp S d E (ctx ((body.subst f fv).subst x v)) Φ ⊢ wp S d E e Φ := by
+  subst hf
+  exact wp_pure_reshape (hp := HeapLang.instPureExecBeta) trivial
+
 /-- Bind at the first redex of `e`, for `twp`. -/
 theorem twp_bind_reshape [h : Reshape e ctx r] :
     twp S d E r (fun v => twp S d E (ctx (ofVal v)) Φ) ⊢ twp S d E e Φ := by
@@ -724,6 +733,13 @@ theorem twp_pure_reshape [h : Reshape e ctx r] [hp : PureExec φ n r r'] (hφ : 
   have := h.context
   rw [← h.fill_eq]
   exact twp_pure_exec (h := Language.pureExec_fill ctx hp) hφ
+
+/-- β-reduction of a named function at the first redex of `e`, for `twp`. -/
+theorem twp_rec_reshape {fv v : Val} {f x : Binder} {body : Exp}
+    [h : Reshape e ctx (Exp.app (ofVal fv) (ofVal v))] (hf : fv = .rec_ f x body) :
+    twp S d E (ctx ((body.subst f fv).subst x v)) Φ ⊢ twp S d E e Φ := by
+  subst hf
+  exact twp_pure_reshape (hp := HeapLang.instPureExecBeta) trivial
 
 end reshape
 
@@ -868,7 +884,8 @@ macro "hl_norm" : tactic => `(tactic| isimp only [HeapLangSimp.subst_anon,
   HeapLang.BinOp.evalInt, Option.map_some, Option.getD_some, Option.map_eq_map, Int.reduceAdd,
   Int.reduceSub, Int.reduceMul, Int.reduceLE, Int.reduceLT, decide_true, decide_false, ne_eq,
   not_false_eq_true, not_true_eq_false, String.reduceEq, reduceCtorEq,
-  HeapLang.Binder.named.injEq, or_true, true_or, or_false, false_or])
+  HeapLang.Binder.named.injEq, or_true, true_or, or_false, false_or, Int.natCast_zero,
+  Int.reduceEq, Int.reduceNe, eq_self_iff_true])
 
 open Lean Elab Tactic in
 /-- Run a tactic and fail if it reported an error. (`iapply` reports a failed instance search as
@@ -887,6 +904,13 @@ macro "hl_pure_step" : tactic => `(tactic| first
   | hl_strict iapply wp_pure_reshape rfl
   | hl_strict iapply twp_pure_reshape trivial
   | hl_strict iapply twp_pure_reshape rfl)
+
+/-- β-reduce a call of a named function (a definition unfolding to a `rec` value) at the first
+redex of a `wp` or `twp` goal, keeping the recursive occurrences folded, and normalise. The pure
+tactics do not unfold definitions, so `hl_pures` stops at such a call. -/
+macro "hl_rec" : tactic => `(tactic| ((first
+  | hl_strict iapply wp_rec_reshape (by rfl)
+  | hl_strict iapply twp_rec_reshape (by rfl)); try hl_norm))
 
 /-- Take the next pure step of the expression of a `wp` or `twp` goal, inside its evaluation
 context, and normalise the result. -/

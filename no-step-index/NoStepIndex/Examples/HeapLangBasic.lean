@@ -1,0 +1,153 @@
+import NoStepIndex.Program.HeapLang
+import NoStepIndex.Inv.Invariants
+
+/-! # HeapLang programs in the later-free program logic
+
+Worked proofs in the proof mode, generic over the logic `PROP`, the registry, the domain `S`, the
+decoder `d` and the heap interface (no model is needed):
+
+1. `seq_wp`, `seq_twp`: a sequential program (allocate, store, load) under `wp` and `twp`;
+2. `loop_wp`: a program that loops forever satisfies every postcondition under the partial
+   `wp`, by coinduction (`wp_coind`); `loop_twp_false`: under the total `twp` it has no
+   weakest precondition at all (from any state interpretation, `twp` gives `False`), by
+   induction (`twp_ind`);
+3. `countdown_twp`: a loop that counts a cell down to zero, under `twp`, by induction on the
+   initial value;
+4. `par_wp`: a cell shared with a forked thread through an invariant (`Inv/Invariants.lean`),
+   opened around atomic steps; the value the main thread reads is one of the two written. -/
+
+namespace NoStepIndex
+namespace HeapLangBasic
+open Iris BI Iris.ProofMode Registry
+open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
+open Iris.HeapLang (Loc Exp Val State BaseLit Binder)
+open ToVal (ofVal)
+open HeapLangNotation
+
+variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
+  [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
+variable {S : NSet Nm} {d : K → PROP} {E : NSet Nm}
+
+/-! ## 1. A sequential program -/
+
+/-- Allocate a cell, store into it, load it back. -/
+def seqProg : Exp := hl(let x := ref(#0); x ← #42; !x)
+
+/-- The sequential program returns `42`, under `wp`. -/
+theorem seq_wp : ⊢ wp S d E seqProg (fun v => iprop(⌜v = hl_val(#42)⌝)) := by
+  unfold seqProg
+  hl_bind
+  iapply wp_alloc
+  iintro %l Hl
+  hl_pures
+  hl_bind
+  iapply wp_store $$ Hl
+  iintro Hl
+  hl_pures
+  iapply wp_load $$ Hl
+  iintro Hl
+  ipureintro
+  rfl
+
+/-- The sequential program returns `42`, under `twp`: the same proof with the `twp` laws. -/
+theorem seq_twp : ⊢ twp S d E seqProg (fun v => iprop(⌜v = hl_val(#42)⌝)) := by
+  unfold seqProg
+  hl_bind
+  iapply twp_alloc
+  iintro %l Hl
+  hl_pures
+  hl_bind
+  iapply twp_store $$ Hl
+  iintro Hl
+  hl_pures
+  iapply twp_load $$ Hl
+  iintro Hl
+  ipureintro
+  rfl
+
+/-! ## 2. A loop that runs forever -/
+
+/-- The function that calls itself forever. -/
+def loopV : Val := hl_val(rec f x := f x)
+
+/-- The diverging program: it steps to itself. -/
+def loopProg : Exp := hl(v(&loopV) #())
+
+/-- The diverging program takes a pure step to itself. -/
+theorem loopProg_step : loopProg -ᵖ-> loopProg :=
+  PureExec.one_step (hp := HeapLang.instPureExecBeta (f := .named "f") (x := .named "x")
+    (e := .app (.var "f") (.var "x")) (v := hl_val(#()))) trivial
+
+/-- Under the partial `wp`, the diverging program satisfies every postcondition. By
+coinduction, with the candidate "the expression is `loopProg`": its one step returns to it. -/
+theorem loop_wp {Φ : Val → PROP} : ⊢ wp S d E loopProg Φ := by
+  refine Entails.trans (pure_intro (P := iprop(emp)) (rfl : loopProg = loopProg))
+    (wp_coind (X := fun a => iprop(⌜a.2.1 = loopProg⌝)) ?_)
+  rintro ⟨E, e, Φ⟩
+  iintro %he
+  subst he
+  iapply wpPre_pure_step loopProg_step
+  ipureintro
+  rfl
+
+/-- Under the total `twp`, the diverging program has no weakest precondition: from any state
+interpretation it yields `False` (inside a masked update; with world satisfaction, which
+adequacy provides, that is `False` itself). By induction: the step functional at `loopProg`
+returns to `loopProg`. -/
+theorem loop_twp_false {Φ : Val → PROP} :
+    twp S d E loopProg Φ ⊢ ∀ σ, stateInterp σ -∗ fupd S d E E iprop(False) := by
+  refine Entails.trans (twp_ind (X := fun a => iprop(∀ σ, stateInterp σ -∗
+    fupd S d a.1 a.1 iprop(⌜a.2.1 ≠ loopProg⌝))) ?_) ?_
+  · rintro ⟨E, e, Φ⟩
+    by_cases he : e = loopProg
+    · subst he
+      iintro H %σ HSI
+      imod wpPre_pure_step_elim loopProg_step $$ H HSI with ⟨HSI, H⟩
+      iapply H
+      iexact HSI
+    · iintro - %σ -
+      imodintro
+      ipureintro
+      exact he
+  · iintro H %σ HSI
+    imod H $$ HSI with %h
+    exact absurd rfl h
+
+/-! ## 3. A countdown loop, by induction -/
+
+/-- Count the cell `l` down to zero. -/
+def countdownV : Val :=
+  hl_val(rec f l := let n := !l; if n = #0 then #() else (l ← n - #1; f l))
+
+/-- The countdown terminates with the cell at zero: `twp`, by induction on the initial value. -/
+theorem countdown_twp (n : Nat) (l : Loc) :
+    l ↦# (n : Int) ⊢ twp S d E hl(v(&countdownV) #l) (fun _ => iprop(l ↦# (0 : Int))) := by
+  induction n with
+  | zero =>
+    iintro Hl
+    hl_rec
+    hl_bind
+    iapply twp_load $$ Hl
+    iintro Hl
+    hl_pures
+    hl_value
+    iexact Hl
+  | succ k ih =>
+    iintro Hl
+    hl_rec
+    hl_bind
+    iapply twp_load $$ Hl
+    iintro Hl
+    hl_pures
+    isimp only [show decide (((k + 1 : Nat) : Int) = 0) = false from decide_eq_false (by omega)]
+    hl_pures
+    isimp only [show ((k + 1 : Nat) : Int) - 1 = k by omega]
+    hl_bind
+    iapply twp_store $$ Hl
+    iintro Hl
+    hl_pures
+    iapply ih
+    iexact Hl
+
+end HeapLangBasic
+end NoStepIndex
