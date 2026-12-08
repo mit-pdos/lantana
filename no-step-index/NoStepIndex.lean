@@ -6,4 +6,5 @@ import NoStepIndex.Fixpoint.Calculations
 import NoStepIndex.Inv.Invariants
 import NoStepIndex.Program.Adequacy
 import NoStepIndex.Tower.IProp
+import NoStepIndex.Tower.Registry
 import NoStepIndex.Examples.WorldUpdate
