@@ -12,6 +12,8 @@ public import NoStepIndex.Algebra.Cell
 public import NoStepIndex.Algebra.HeapCam
 public import NoStepIndex.Fixpoint.BIFix
 public import NoStepIndex.Fixpoint.Lattice
+public import NoStepIndex.Fixpoint.GPaco
+public import NoStepIndex.Fixpoint.GPacoTest
 public import NoStepIndex.Fixpoint.Calculations
 public import NoStepIndex.Fixpoint.Antitone
 public import NoStepIndex.Fixpoint.Descent
