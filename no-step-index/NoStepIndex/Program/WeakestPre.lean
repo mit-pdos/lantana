@@ -68,11 +68,13 @@ variable {W : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : Exp
   {Φ : Val → PROP}
 
 omit [BIAffine PROP] in
+/-- The step functional at a value. -/
 theorem wpPre_of_toVal_some (h : toVal e = some v) :
     wpPre S d W (E, e, Φ) = fupd S d E E (Φ v) := by
   simp only [wpPre, h]
 
 omit [BIAffine PROP] in
+/-- The step functional at a non-value. -/
 theorem wpPre_of_toVal_none (h : toVal e = none) :
     wpPre S d W (E, e, Φ) = iprop(∀ σ, stateInterp σ -∗ fupd S d E NSet.empty
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
@@ -118,11 +120,13 @@ variable {E E₁ E₂ : NSet Nm} {e e₁ e₂ : Expr} {v : Val} {Φ : Val → PR
 include hW
 
 omit [BIAffine PROP] in
-theorem fp_of_toVal_some (h : toVal e = some v) : W (E, e, Φ) ⊣⊢ fupd S d E E (Φ v) :=
+/-- A fixed point at a value. -/
+theorem wpPre_fp_of_toVal_some (h : toVal e = some v) : W (E, e, Φ) ⊣⊢ fupd S d E E (Φ v) :=
   (hW _).trans (.of_eq (wpPre_of_toVal_some h))
 
 omit [BIAffine PROP] in
-theorem fp_of_toVal_none (h : toVal e = none) :
+/-- A fixed point at a non-value. -/
+theorem wpPre_fp_of_toVal_none (h : toVal e = none) :
     W (E, e, Φ) ⊣⊢ iprop(∀ σ, stateInterp σ -∗ fupd S d E NSet.empty
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
         fupd S d NSet.empty E iprop(stateInterp σ₂ ∗ W (E, e₂, Φ) ∗
@@ -130,29 +134,32 @@ theorem fp_of_toVal_none (h : toVal e = none) :
   (hW _).trans (.of_eq (wpPre_of_toVal_none h))
 
 omit [BIAffine PROP] in
-theorem fp_value : W (E, ofVal v, Φ) ⊣⊢ fupd S d E E (Φ v) :=
-  fp_of_toVal_some hW (toVal_coe v)
+/-- A fixed point at `ofVal v`. -/
+theorem wpPre_fp_value : W (E, ofVal v, Φ) ⊣⊢ fupd S d E E (Φ v) :=
+  wpPre_fp_of_toVal_some hW (toVal_coe v)
 
-theorem fp_fupd : fupd S d E E (W (E, e, Φ)) ⊢ W (E, e, Φ) :=
+/-- A fixed point absorbs a masked update with an unchanged mask. -/
+theorem wpPre_fp_fupd : fupd S d E E (W (E, e, Φ)) ⊢ W (E, e, Φ) :=
   (fupd_mono (hW _).1).trans fupd_wpPre |>.trans (hW _).2
 
-theorem fp_atomic [Atomic (State := State) .WeaklyAtomic e] :
+/-- For a fixed point and an atomic expression, the masks may change around it. -/
+theorem wpPre_fp_atomic [Atomic (State := State) .WeaklyAtomic e] :
     fupd S d E₁ E₂ (W (E₂, e, fun v => fupd S d E₂ E₁ (Φ v))) ⊢ W (E₁, e, Φ) := by
   cases h : toVal e with
   | some v =>
-    refine Entails.trans ?_ (fp_of_toVal_some hW h).2
+    refine Entails.trans ?_ (wpPre_fp_of_toVal_some hW h).2
     iintro H
     imod H
-    icases (fp_of_toVal_some hW h).1 $$ H with H
+    icases (wpPre_fp_of_toVal_some hW h).1 $$ H with H
     imod H
     imod H
     imodintro
     iexact H
   | none =>
-    refine Entails.trans ?_ (fp_of_toVal_none hW h).2
+    refine Entails.trans ?_ (wpPre_fp_of_toVal_none hW h).2
     iintro H %σ HSI
     imod H
-    icases (fp_of_toVal_none hW h).1 $$ H with H
+    icases (wpPre_fp_of_toVal_none hW h).1 $$ H with H
     imod H $$ HSI with ⟨%hred, H⟩
     imodintro
     isplitr
@@ -162,39 +169,41 @@ theorem fp_atomic [Atomic (State := State) .WeaklyAtomic e] :
     have hirr : Irreducible (e₂, σ₂) := Atomic.atomic (a := .WeaklyAtomic) hstep
     cases h₂ : toVal e₂ with
     | some v₂ =>
-      icases (fp_of_toVal_some hW h₂).1 $$ H with H
+      icases (wpPre_fp_of_toVal_some hW h₂).1 $$ H with H
       imod H
       imod H
       imodintro
       isplitl [HSI]
       · iexact HSI
       isplitl [H]
-      · iapply (fp_of_toVal_some hW h₂).2
+      · iapply (wpPre_fp_of_toVal_some hW h₂).2
         imodintro
         iexact H
       · iexact Hefs
     | none =>
-      icases (fp_of_toVal_none hW h₂).1 $$ H with H
+      icases (wpPre_fp_of_toVal_none hW h₂).1 $$ H with H
       imod H $$ HSI with ⟨%hred₂, -⟩
       exact absurd hred₂ (not_reducible_iff_irreducible.2 hirr)
 
-theorem fp_step_inv {σ σ₂ : State} {obs : List Obs} {efs : List Expr}
+/-- One-step preservation for a fixed point. -/
+theorem wpPre_fp_step_inv {σ σ₂ : State} {obs : List Obs} {efs : List Expr}
     (hstep : (e, σ) -<obs>-> (e₂, σ₂, efs)) :
     stateInterp σ ∗ W (E, e, Φ) ⊢ fupd S d E E iprop(stateInterp σ₂ ∗ W (E, e₂, Φ) ∗
       [∗list] ef ∈ efs, W (S, ef, forkPost)) := by
   iintro ⟨HSI, H⟩
-  icases (fp_of_toVal_none hW (val_stuck hstep)).1 $$ H with H
+  icases (wpPre_fp_of_toVal_none hW (val_stuck hstep)).1 $$ H with H
   imod H $$ HSI with ⟨-, H⟩
   iapply H
   ipureintro
   exact hstep
 
-theorem fp_lift_atomic_step (h : toVal e = none) :
+/-- A step into a value, for a fixed point. -/
+theorem wpPre_fp_lift_atomic_step (h : toVal e = none) :
     (∀ σ, stateInterp σ -∗ fupd S d E E
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
         fupd S d E E iprop(stateInterp σ₂ ∗ (∃ v, ⌜toVal e₂ = some v⌝ ∗ Φ v) ∗
           [∗list] ef ∈ efs, W (S, ef, forkPost)))) ⊢ W (E, e, Φ) := by
-  refine Entails.trans ?_ (fp_of_toVal_none hW h).2
+  refine Entails.trans ?_ (wpPre_fp_of_toVal_none hW h).2
   iintro H %σ HSI
   imod H $$ HSI with ⟨%hred, H⟩
   imod fupd_mask_subseteq (S := S) (d := d) (NSet.empty_subset E) with Hclose
@@ -208,16 +217,17 @@ theorem fp_lift_atomic_step (h : toVal e = none) :
   isplitl [HSI]
   · iexact HSI
   isplitl [HΦ]
-  · iapply (fp_of_toVal_some hW hv).2
+  · iapply (wpPre_fp_of_toVal_some hW hv).2
     imodintro
     iexact HΦ
   · iexact Hefs
 
-theorem fp_lift_pure_det_step [Inhabited State] (hsafe : ∀ σ, Reducible (e₁, σ))
+/-- A pure, deterministic step that forks no thread, for a fixed point. -/
+theorem wpPre_fp_lift_pure_det_step [Inhabited State] (hsafe : ∀ σ, Reducible (e₁, σ))
     (hdet : ∀ {σ₁ obs e₂' σ₂ efs}, (e₁, σ₁) -<obs>-> (e₂', σ₂, efs) →
       σ₂ = σ₁ ∧ e₂' = e₂ ∧ efs = []) :
     fupd S d E E (W (E, e₂, Φ)) ⊢ W (E, e₁, Φ) := by
-  refine Entails.trans ?_ (fp_of_toVal_none hW (toVal_none_of_reducible (hsafe default))).2
+  refine Entails.trans ?_ (wpPre_fp_of_toVal_none hW (toVal_none_of_reducible (hsafe default))).2
   iintro H %σ HSI
   imod H
   imod fupd_mask_subseteq (S := S) (d := d) (NSet.empty_subset E) with Hclose
@@ -234,18 +244,21 @@ theorem fp_lift_pure_det_step [Inhabited State] (hsafe : ∀ σ, Reducible (e₁
   · iexact H
   · iempintro
 
-theorem fp_pure_step [Inhabited State] (hpure : e₁ -ᵖ-> e₂) : W (E, e₂, Φ) ⊢ W (E, e₁, Φ) :=
-  fupd_intro.trans <| fp_lift_pure_det_step hW
+/-- A pure step, for a fixed point. -/
+theorem wpPre_fp_pure_step [Inhabited State] (hpure : e₁ -ᵖ-> e₂) :
+    W (E, e₂, Φ) ⊢ W (E, e₁, Φ) :=
+  fupd_intro.trans <| wpPre_fp_lift_pure_det_step hW
     (fun σ => reducible_of_reducibleNoObs (hpure.safe σ))
     (fun hstep => by
       obtain ⟨-, h₁, h₂, h₃⟩ := hpure.deterministic hstep
       exact ⟨h₁.symm, h₂.symm, h₃⟩)
 
-theorem fp_pure_steps [Inhabited State] {n : Nat} (hpure : e₁ -ᵖ->^[n] e₂) :
+/-- A sequence of pure steps, for a fixed point. -/
+theorem wpPre_fp_pure_steps [Inhabited State] {n : Nat} (hpure : e₁ -ᵖ->^[n] e₂) :
     W (E, e₂, Φ) ⊢ W (E, e₁, Φ) := by
   induction hpure with
   | rfl => exact .rfl
-  | tail _ _ hlast ih => exact (fp_pure_step hW hlast).trans ih
+  | tail _ _ hlast ih => exact (wpPre_fp_pure_step hW hlast).trans ih
 
 end fixedPoint
 
@@ -280,8 +293,9 @@ theorem wp_coind_strong {X : NSet Nm × Expr × (Val → PROP) → PROP}
   gfp_coind_strong wpPre_mono h _
 
 omit [BIAffine PROP] in
+/-- Unfolding `wp` at a value. -/
 theorem wp_of_toVal_some (h : toVal e = some v) : wp S d E e Φ ⊣⊢ fupd S d E E (Φ v) :=
-  fp_of_toVal_some (fun _ => gfp_unfold wpPre_mono _) h
+  wpPre_fp_of_toVal_some (fun _ => gfp_unfold wpPre_mono _) h
 
 omit [BIAffine PROP] in
 /-- Unfolding `wp` at a non-value. -/
@@ -290,14 +304,15 @@ theorem wp_of_toVal_none (h : toVal e = none) :
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
         fupd S d NSet.empty E iprop(stateInterp σ₂ ∗ wp S d E e₂ Φ ∗
           [∗list] ef ∈ efs, wp S d S ef forkPost))) :=
-  fp_of_toVal_none (fun _ => gfp_unfold wpPre_mono _) h
+  wpPre_fp_of_toVal_none (fun _ => gfp_unfold wpPre_mono _) h
 
 omit [BIAffine PROP] in
 /-- A value: `wp` is the masked update into the postcondition. -/
 theorem wp_value_fupd : wp S d E (ofVal v : Expr) Φ ⊣⊢ fupd S d E E (Φ v) :=
-  fp_value (fun _ => gfp_unfold wpPre_mono _)
+  wpPre_fp_value (fun _ => gfp_unfold wpPre_mono _)
 
 omit [BIAffine PROP] in
+/-- A value satisfies `wp` of a postcondition that holds of it. -/
 theorem wp_value : Φ v ⊢ wp S d E (ofVal v : Expr) Φ :=
   fupd_intro.trans wp_value_fupd.2
 
@@ -306,13 +321,14 @@ omit [BIAffine PROP] in
 theorem wp_value_inv : wp S d E (ofVal v : Expr) Φ ⊢ fupd S d E E (Φ v) :=
   wp_value_fupd.1
 
+/-- A masked update with an unchanged mask is absorbed by `wp`. -/
 theorem fupd_wp : fupd S d E E (wp S d E e Φ) ⊢ wp S d E e Φ :=
-  fp_fupd (fun _ => gfp_unfold wpPre_mono _)
+  wpPre_fp_fupd (fun _ => gfp_unfold wpPre_mono _)
 
 /-- For an atomic expression, the masks may change around it. -/
 theorem wp_atomic [Atomic (State := State) .WeaklyAtomic e] :
     fupd S d E₁ E₂ (wp S d E₂ e fun v => fupd S d E₂ E₁ (Φ v)) ⊢ wp S d E₁ e Φ :=
-  fp_atomic (fun _ => gfp_unfold wpPre_mono _)
+  wpPre_fp_atomic (fun _ => gfp_unfold wpPre_mono _)
 
 /-- One-step preservation: a step of the expression preserves the weakest precondition, with
 the forked threads' weakest preconditions at the mask `S`. -/
@@ -320,7 +336,7 @@ theorem wp_step_inv {σ σ₂ : State} {obs : List Obs} {efs : List Expr}
     (hstep : (e, σ) -<obs>-> (e₂, σ₂, efs)) :
     stateInterp σ ∗ wp S d E e Φ ⊢ fupd S d E E iprop(stateInterp σ₂ ∗ wp S d E e₂ Φ ∗
       [∗list] ef ∈ efs, wp S d S ef forkPost) :=
-  fp_step_inv (fun _ => gfp_unfold wpPre_mono _) hstep
+  wpPre_fp_step_inv (fun _ => gfp_unfold wpPre_mono _) hstep
 
 omit [BIAffine PROP] in
 /-- The non-value case of the weakest precondition as an introduction rule. -/
@@ -337,23 +353,23 @@ theorem wp_lift_atomic_step (h : toVal e = none) :
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
         fupd S d E E iprop(stateInterp σ₂ ∗ (∃ v, ⌜toVal e₂ = some v⌝ ∗ Φ v) ∗
           [∗list] ef ∈ efs, wp S d S ef forkPost))) ⊢ wp S d E e Φ :=
-  fp_lift_atomic_step (fun _ => gfp_unfold wpPre_mono _) h
+  wpPre_fp_lift_atomic_step (fun _ => gfp_unfold wpPre_mono _) h
 
 /-- A pure, deterministic step that forks no thread. -/
 theorem wp_lift_pure_det_step [Inhabited State] (hsafe : ∀ σ, Reducible (e₁, σ))
     (hdet : ∀ {σ₁ obs e₂' σ₂ efs}, (e₁, σ₁) -<obs>-> (e₂', σ₂, efs) →
       σ₂ = σ₁ ∧ e₂' = e₂ ∧ efs = []) :
     fupd S d E E (wp S d E e₂ Φ) ⊢ wp S d E e₁ Φ :=
-  fp_lift_pure_det_step (fun _ => gfp_unfold wpPre_mono _) hsafe hdet
+  wpPre_fp_lift_pure_det_step (fun _ => gfp_unfold wpPre_mono _) hsafe hdet
 
 /-- A pure step. -/
 theorem wp_pure_step [Inhabited State] (hpure : e₁ -ᵖ-> e₂) : wp S d E e₂ Φ ⊢ wp S d E e₁ Φ :=
-  fp_pure_step (fun _ => gfp_unfold wpPre_mono _) hpure
+  wpPre_fp_pure_step (fun _ => gfp_unfold wpPre_mono _) hpure
 
 /-- A sequence of pure steps, as given by an instance of `PureExec`. -/
 theorem wp_pure_exec [Inhabited State] {φ : Prop} {n : Nat} [h : PureExec φ n e₁ e₂] (hφ : φ) :
     wp S d E e₂ Φ ⊢ wp S d E e₁ Φ :=
-  fp_pure_steps (fun _ => gfp_unfold wpPre_mono _) (h.pureExec hφ)
+  wpPre_fp_pure_steps (fun _ => gfp_unfold wpPre_mono _) (h.pureExec hφ)
 
 /-- Strong monotonicity: the mask may grow, and the postcondition is weakened through a masked
 update at the larger mask. -/
@@ -403,6 +419,7 @@ theorem wp_strong_mono (hE : NSet.Subset E₁ E₂) :
     · iapply bigSepL_or_intro_r
       iexact Hefs
 
+/-- Monotonicity in the postcondition. -/
 theorem wp_mono (h : ∀ v, Φ v ⊢ Ψ v) : wp S d E e Φ ⊢ wp S d E e Ψ := by
   iintro Hwp
   iapply wp_strong_mono (NSet.Subset.refl E)
@@ -413,6 +430,7 @@ theorem wp_mono (h : ∀ v, Φ v ⊢ Ψ v) : wp S d E e Φ ⊢ wp S d E e Ψ := 
   iapply h
   iexact HΦ
 
+/-- Monotonicity in the mask. -/
 theorem wp_mask_mono (hE : NSet.Subset E₁ E₂) : wp S d E₁ e Φ ⊢ wp S d E₂ e Φ := by
   iintro Hwp
   iapply wp_strong_mono hE
@@ -422,6 +440,7 @@ theorem wp_mask_mono (hE : NSet.Subset E₁ E₂) : wp S d E₁ e Φ ⊢ wp S d 
   imodintro
   iexact HΦ
 
+/-- A masked update in the postcondition is absorbed. -/
 theorem wp_fupd : wp S d E e (fun v => fupd S d E E (Φ v)) ⊢ wp S d E e Φ := by
   iintro Hwp
   iapply wp_strong_mono (NSet.Subset.refl E)
@@ -430,6 +449,7 @@ theorem wp_fupd : wp S d E e (fun v => fupd S d E E (Φ v)) ⊢ wp S d E e Φ :=
   iintro %v HΦ
   iexact HΦ
 
+/-- Weakening the postcondition by a wand. -/
 theorem wp_wand : wp S d E e Φ ∗ (∀ v, Φ v -∗ Ψ v) ⊢ wp S d E e Ψ := by
   iintro ⟨Hwp, H⟩
   iapply wp_strong_mono (NSet.Subset.refl E)
@@ -440,6 +460,7 @@ theorem wp_wand : wp S d E e Φ ∗ (∀ v, Φ v -∗ Ψ v) ⊢ wp S d E e Ψ :=
   iapply H
   iexact HΦ
 
+/-- Framing a resource into the postcondition (on the left). -/
 theorem wp_frame_left : R ∗ wp S d E e Φ ⊢ wp S d E e fun v => iprop(R ∗ Φ v) := by
   iintro ⟨HR, Hwp⟩
   iapply wp_wand
@@ -450,6 +471,7 @@ theorem wp_frame_left : R ∗ wp S d E e Φ ⊢ wp S d E e fun v => iprop(R ∗ 
   · iexact HR
   · iexact HΦ
 
+/-- Framing a resource into the postcondition (on the right). -/
 theorem wp_frame_right : wp S d E e Φ ∗ R ⊢ wp S d E e fun v => iprop(Φ v ∗ R) := by
   iintro ⟨Hwp, HR⟩
   iapply wp_wand
@@ -647,8 +669,9 @@ theorem twp_ind_strong {X : NSet Nm × Expr × (Val → PROP) → PROP}
   lfp_ind_strong wpPre_mono h _
 
 omit [BIAffine PROP] in
+/-- Unfolding `twp` at a value. -/
 theorem twp_of_toVal_some (h : toVal e = some v) : twp S d E e Φ ⊣⊢ fupd S d E E (Φ v) :=
-  fp_of_toVal_some (fun _ => lfp_unfold wpPre_mono _) h
+  wpPre_fp_of_toVal_some (fun _ => lfp_unfold wpPre_mono _) h
 
 omit [BIAffine PROP] in
 /-- Unfolding `twp` at a non-value. -/
@@ -657,14 +680,15 @@ theorem twp_of_toVal_none (h : toVal e = none) :
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
         fupd S d NSet.empty E iprop(stateInterp σ₂ ∗ twp S d E e₂ Φ ∗
           [∗list] ef ∈ efs, twp S d S ef forkPost))) :=
-  fp_of_toVal_none (fun _ => lfp_unfold wpPre_mono _) h
+  wpPre_fp_of_toVal_none (fun _ => lfp_unfold wpPre_mono _) h
 
 omit [BIAffine PROP] in
 /-- A value: `twp` is the masked update into the postcondition. -/
 theorem twp_value_fupd : twp S d E (ofVal v : Expr) Φ ⊣⊢ fupd S d E E (Φ v) :=
-  fp_value (fun _ => lfp_unfold wpPre_mono _)
+  wpPre_fp_value (fun _ => lfp_unfold wpPre_mono _)
 
 omit [BIAffine PROP] in
+/-- A value satisfies `twp` of a postcondition that holds of it. -/
 theorem twp_value : Φ v ⊢ twp S d E (ofVal v : Expr) Φ :=
   fupd_intro.trans twp_value_fupd.2
 
@@ -673,20 +697,21 @@ omit [BIAffine PROP] in
 theorem twp_value_inv : twp S d E (ofVal v : Expr) Φ ⊢ fupd S d E E (Φ v) :=
   twp_value_fupd.1
 
+/-- A masked update with an unchanged mask is absorbed by `twp`. -/
 theorem fupd_twp : fupd S d E E (twp S d E e Φ) ⊢ twp S d E e Φ :=
-  fp_fupd (fun _ => lfp_unfold wpPre_mono _)
+  wpPre_fp_fupd (fun _ => lfp_unfold wpPre_mono _)
 
 /-- For an atomic expression, the masks may change around it. -/
 theorem twp_atomic [Atomic (State := State) .WeaklyAtomic e] :
     fupd S d E₁ E₂ (twp S d E₂ e fun v => fupd S d E₂ E₁ (Φ v)) ⊢ twp S d E₁ e Φ :=
-  fp_atomic (fun _ => lfp_unfold wpPre_mono _)
+  wpPre_fp_atomic (fun _ => lfp_unfold wpPre_mono _)
 
 /-- One-step preservation for `twp`. -/
 theorem twp_step_inv {σ σ₂ : State} {obs : List Obs} {efs : List Expr}
     (hstep : (e, σ) -<obs>-> (e₂, σ₂, efs)) :
     stateInterp σ ∗ twp S d E e Φ ⊢ fupd S d E E iprop(stateInterp σ₂ ∗ twp S d E e₂ Φ ∗
       [∗list] ef ∈ efs, twp S d S ef forkPost) :=
-  fp_step_inv (fun _ => lfp_unfold wpPre_mono _) hstep
+  wpPre_fp_step_inv (fun _ => lfp_unfold wpPre_mono _) hstep
 
 omit [BIAffine PROP] in
 /-- The non-value case of the total weakest precondition as an introduction rule. -/
@@ -703,24 +728,24 @@ theorem twp_lift_atomic_step (h : toVal e = none) :
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
         fupd S d E E iprop(stateInterp σ₂ ∗ (∃ v, ⌜toVal e₂ = some v⌝ ∗ Φ v) ∗
           [∗list] ef ∈ efs, twp S d S ef forkPost))) ⊢ twp S d E e Φ :=
-  fp_lift_atomic_step (fun _ => lfp_unfold wpPre_mono _) h
+  wpPre_fp_lift_atomic_step (fun _ => lfp_unfold wpPre_mono _) h
 
 /-- A pure, deterministic step that forks no thread. -/
 theorem twp_lift_pure_det_step [Inhabited State] (hsafe : ∀ σ, Reducible (e₁, σ))
     (hdet : ∀ {σ₁ obs e₂' σ₂ efs}, (e₁, σ₁) -<obs>-> (e₂', σ₂, efs) →
       σ₂ = σ₁ ∧ e₂' = e₂ ∧ efs = []) :
     fupd S d E E (twp S d E e₂ Φ) ⊢ twp S d E e₁ Φ :=
-  fp_lift_pure_det_step (fun _ => lfp_unfold wpPre_mono _) hsafe hdet
+  wpPre_fp_lift_pure_det_step (fun _ => lfp_unfold wpPre_mono _) hsafe hdet
 
 /-- A pure step. -/
 theorem twp_pure_step [Inhabited State] (hpure : e₁ -ᵖ-> e₂) :
     twp S d E e₂ Φ ⊢ twp S d E e₁ Φ :=
-  fp_pure_step (fun _ => lfp_unfold wpPre_mono _) hpure
+  wpPre_fp_pure_step (fun _ => lfp_unfold wpPre_mono _) hpure
 
 /-- A sequence of pure steps, as given by an instance of `PureExec`. -/
 theorem twp_pure_exec [Inhabited State] {φ : Prop} {n : Nat} [h : PureExec φ n e₁ e₂]
     (hφ : φ) : twp S d E e₂ Φ ⊢ twp S d E e₁ Φ :=
-  fp_pure_steps (fun _ => lfp_unfold wpPre_mono _) (h.pureExec hφ)
+  wpPre_fp_pure_steps (fun _ => lfp_unfold wpPre_mono _) (h.pureExec hφ)
 
 omit [BIAffine PROP] in
 /-- Total correctness implies partial correctness. -/
@@ -807,6 +832,7 @@ theorem twp_strong_mono (hE : NSet.Subset E₁ E₂) :
   ihave H := key $$ H
   iapply H $$ %E₂ %Ψ %hE HΦ
 
+/-- Monotonicity of `twp` in the postcondition. -/
 theorem twp_mono (h : ∀ v, Φ v ⊢ Ψ v) : twp S d E e Φ ⊢ twp S d E e Ψ := by
   iintro Hwp
   iapply twp_strong_mono (NSet.Subset.refl E)
@@ -817,6 +843,7 @@ theorem twp_mono (h : ∀ v, Φ v ⊢ Ψ v) : twp S d E e Φ ⊢ twp S d E e Ψ 
   iapply h
   iexact HΦ
 
+/-- Monotonicity of `twp` in the mask. -/
 theorem twp_mask_mono (hE : NSet.Subset E₁ E₂) : twp S d E₁ e Φ ⊢ twp S d E₂ e Φ := by
   iintro Hwp
   iapply twp_strong_mono hE
@@ -826,6 +853,7 @@ theorem twp_mask_mono (hE : NSet.Subset E₁ E₂) : twp S d E₁ e Φ ⊢ twp S
   imodintro
   iexact HΦ
 
+/-- A masked update in the postcondition of `twp` is absorbed. -/
 theorem twp_fupd : twp S d E e (fun v => fupd S d E E (Φ v)) ⊢ twp S d E e Φ := by
   iintro Hwp
   iapply twp_strong_mono (NSet.Subset.refl E)
@@ -834,6 +862,7 @@ theorem twp_fupd : twp S d E e (fun v => fupd S d E E (Φ v)) ⊢ twp S d E e Φ
   iintro %v HΦ
   iexact HΦ
 
+/-- Weakening the postcondition of `twp` by a wand. -/
 theorem twp_wand : twp S d E e Φ ∗ (∀ v, Φ v -∗ Ψ v) ⊢ twp S d E e Ψ := by
   iintro ⟨Hwp, H⟩
   iapply twp_strong_mono (NSet.Subset.refl E)
@@ -844,6 +873,7 @@ theorem twp_wand : twp S d E e Φ ∗ (∀ v, Φ v -∗ Ψ v) ⊢ twp S d E e Ψ
   iapply H
   iexact HΦ
 
+/-- Framing a resource into the postcondition of `twp` (on the left). -/
 theorem twp_frame_left : R ∗ twp S d E e Φ ⊢ twp S d E e fun v => iprop(R ∗ Φ v) := by
   iintro ⟨HR, Hwp⟩
   iapply twp_wand
@@ -854,6 +884,7 @@ theorem twp_frame_left : R ∗ twp S d E e Φ ⊢ twp S d E e fun v => iprop(R �
   · iexact HR
   · iexact HΦ
 
+/-- Framing a resource into the postcondition of `twp` (on the right). -/
 theorem twp_frame_right : twp S d E e Φ ∗ R ⊢ twp S d E e fun v => iprop(Φ v ∗ R) := by
   iintro ⟨Hwp, HR⟩
   iapply twp_wand
