@@ -4,21 +4,25 @@ import NoStepIndex.Algebra.Cell
 /-! # The tower of worlds
 
 Fix a rank order `I`, a base algebra `B` (first-order ghost state and the physical state) and a
-type `U` of application labels. By well-founded recursion on the rank `r`,
+type constructor `U : Type u → Type u` of application labels. By well-founded recursion on the
+rank `r`,
 
-    Hlt r     = B × ((s : {s // s < r}) → Name → Cell (Carrier s ⊕ U))    the world below r
-    Carrier r = Hlt r → Prop                                              predicates on it
-    World     = B × ((r : I) → Name → Cell (Carrier r ⊕ U))
+    Hlt r     = B × ((s : {s // s < r}) → Name → Cell (Carrier s ⊕ U (Carrier s)))
+    Carrier r = Hlt r → Prop                                  predicates on the world below r
+    World     = B × ((r : I) → Name → Cell (Carrier r ⊕ U (Carrier r)))
 
 A carrier is a type of RAW predicates on the world below its rank, so the recursion needs no
 algebra structure: `Carrier` is the only definition by recursion on ranks (`WellFounded.fix`),
-sealed by the casts `toPred` and `ofPred`. The labels of rank `r` are `Carrier r ⊕ U`: a native
-predicate or an application label. The ranks below `r` form the subtype `{s // s < r}` (the
-discrete-function algebra of Iris-Lean wants a domain in `Type`, not a function over a proof of
-`s < r`).
+sealed by the casts `toPred` and `ofPred`. The labels of rank `r` are
+`LabelAt r = Carrier r ⊕ U (Carrier r)`: a native predicate, or an application label, which may
+itself carry raw predicates of rank `r` (`U X` is any type built from `X`, such as `X`, `V → X` or
+`List X`; note 2, §3: "a set `K` of labels including any permitted lower-level semantic
+parameters"). The recursion is still on the rank alone, so `U` needs no structure (no functor
+laws, no positivity). The ranks below `r` form the subtype `{s // s < r}` (the discrete-function
+algebra of Iris-Lean wants a domain in `Type`, not a function over a proof of `s < r`).
 
-In Lean the names are `Carrier B U r`, `Hlt B U r` and `World I B U`: the rank type is implicit
-where a rank determines it, explicit in `World`, where nothing else does.
+In Lean the names are `Carrier B U r`, `LabelAt B U r`, `Hlt B U r` and `World I B U`: the rank
+type is implicit where a rank determines it, explicit in `World`, where nothing else does.
 
 `Hlt B U r` and `World I B U` are reducible products, so they are discrete unital resource
 algebras by instance search (the instance for discrete functions, `instORADiscreteFun`, is given
@@ -68,12 +72,12 @@ abbrev Name := Nat
 
 section Carrier
 
-variable {I : Type u} [Rank I] (B : Type u) (U : Type u)
+variable {I : Type u} [Rank I] (B : Type u) (U : Type u → Type u)
 
 /-- The world strictly below `r`, given the carriers `A s` of the ranks `s < r`: the base, and
-for every rank below `r` a registry of cells whose labels are `A s ⊕ U`. -/
+for every rank below `r` a registry of cells whose labels are `A s ⊕ U (A s)`. -/
 abbrev Below (r : I) (A : (s : I) → s < r → Type u) : Type u :=
-  B × ((s : {s : I // s < r}) → Name → Cell (A s.1 s.2 ⊕ U))
+  B × ((s : {s : I // s < r}) → Name → Cell (A s.1 s.2 ⊕ U (A s.1 s.2)))
 
 /-- The carrier of rank `r`: the predicates on the world below `r`. This is the only definition
 by recursion on ranks; nothing outside this section unfolds it. -/
@@ -86,6 +90,10 @@ abbrev Hlt (r : I) : Type u := Below B U r fun s _ => Carrier B U s
 /-- The unfolding of a carrier. -/
 theorem Carrier_eq (r : I) : Carrier B U r = (Hlt B U r → Prop) :=
   Rank.lt_wf.fix_eq _ r
+
+/-- The labels of rank `r`: a native label (a raw predicate on the world below `r`) or an
+application label, which may carry raw predicates on the world below `r`. -/
+abbrev LabelAt (r : I) : Type u := Carrier B U r ⊕ U (Carrier B U r)
 
 variable {B U}
 
@@ -110,7 +118,7 @@ theorem ofPred_injective {r : I} {p p' : Hlt B U r → Prop} (h : ofPred p = ofP
 
 variable (I B U) in
 /-- The full world: the base, and a registry at every rank. -/
-abbrev World : Type u := B × ((r : I) → Name → Cell (Carrier B U r ⊕ U))
+abbrev World : Type u := B × ((r : I) → Name → Cell (LabelAt B U r))
 
 end Carrier
 
@@ -118,7 +126,7 @@ end Carrier
 
 section Maps
 
-variable {I : Type u} [Rank I] {B : Type u} {U : Type u}
+variable {I : Type u} [Rank I] {B : Type u} {U : Type u → Type u}
 
 /-- The world below `r` of a world: forget the registries of the ranks not below `r`. -/
 def proj (r : I) (w : World I B U) : Hlt B U r := (w.1, fun s => w.2 s.1)
@@ -186,7 +194,7 @@ end Maps
 
 section Algebra
 
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u}
+variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
 
 example (r : I) : UCMRA (Hlt B U r) := inferInstance
 example : UCMRA (World I B U) := inferInstance
@@ -443,39 +451,39 @@ theorem sect_mono_ordN (hh : h₁ ≼ₒ{n} h₂) : sect r h₁ ≼ₒ{n} sect r
 namespace World
 
 /-- The world with the unit base and the given registries. -/
-def ofRegs (f : (r : I) → Name → Cell (Carrier B U r ⊕ U)) : World I B U := (unit, f)
+def ofRegs (f : (r : I) → Name → Cell (LabelAt B U r)) : World I B U := (unit, f)
 
-theorem ofRegs_op (f g : (r : I) → Name → Cell (Carrier B U r ⊕ U)) :
+theorem ofRegs_op (f g : (r : I) → Name → Cell (LabelAt B U r)) :
     ofRegs f • ofRegs g = ofRegs (f • g) := Prod.ext ORA.unit_left_id rfl
 
-theorem ofRegs_valid_iff {f : (r : I) → Name → Cell (Carrier B U r ⊕ U)} :
+theorem ofRegs_valid_iff {f : (r : I) → Name → Cell (LabelAt B U r)} :
     ✓ ofRegs f ↔ ∀ r i, ✓ f r i := ⟨fun hv => hv.2, fun hf => ⟨ORA.unit_valid, hf⟩⟩
 
 open Classical in
 /-- The world that is the unit everywhere except at the cell of name `i` of rank `r`, which is
 `x`. -/
-def cell (r : I) (i : Name) (x : Cell (Carrier B U r ⊕ U)) : World I B U :=
+def cell (r : I) (i : Name) (x : Cell (LabelAt B U r)) : World I B U :=
   ofRegs fun s j => if e : r = s then (if j = i then e ▸ x else unit) else unit
 
-variable {i j : Name} {x y : Cell (Carrier B U r ⊕ U)}
+variable {i j : Name} {x y : Cell (LabelAt B U r)}
 
-theorem cell_fst (r : I) (i : Name) (x : Cell (Carrier B U r ⊕ U)) :
+theorem cell_fst (r : I) (i : Name) (x : Cell (LabelAt B U r)) :
     (cell r i x).1 = unit := rfl
 
-@[simp] theorem cell_apply_self (r : I) (i : Name) (x : Cell (Carrier B U r ⊕ U)) :
+@[simp] theorem cell_apply_self (r : I) (i : Name) (x : Cell (LabelAt B U r)) :
     (cell r i x).2 r i = x := by
   simp [cell, ofRegs]
 
-theorem cell_snd_of_ne {s : I} (hs : s ≠ r) (x : Cell (Carrier B U r ⊕ U)) :
+theorem cell_snd_of_ne {s : I} (hs : s ≠ r) (x : Cell (LabelAt B U r)) :
     (cell r i x).2 s = unit :=
   funext fun _ => dite_eq_right fun e => hs e.symm
 
-theorem cell_apply_of_ne (s : I) (hj : j ≠ i) (x : Cell (Carrier B U r ⊕ U)) :
+theorem cell_apply_of_ne (s : I) (hj : j ≠ i) (x : Cell (LabelAt B U r)) :
     (cell r i x).2 s j = unit := by
   simp [cell, ofRegs, hj]
 
 /-- The cells of one name compose. -/
-theorem cell_op (r : I) (i : Name) (x y : Cell (Carrier B U r ⊕ U)) :
+theorem cell_op (r : I) (i : Name) (x y : Cell (LabelAt B U r)) :
     cell r i x • cell r i y = cell r i (x • y) := by
   refine Prod.ext ORA.unit_left_id (funext fun s => funext fun j => ?_)
   show (cell r i x).2 s j • (cell r i y).2 s j = (cell r i (x • y)).2 s j
@@ -487,7 +495,7 @@ theorem cell_op (r : I) (i : Name) (x y : Cell (Carrier B U r ⊕ U)) :
   · rw [cell_snd_of_ne hs, cell_snd_of_ne hs, cell_snd_of_ne hs]
     exact ORA.unit_left_id
 
-theorem cell_unit (r : I) (i : Name) : cell r i (unit : Cell (Carrier B U r ⊕ U)) = unit := by
+theorem cell_unit (r : I) (i : Name) : cell r i (unit : Cell (LabelAt B U r)) = unit := by
   refine Prod.ext rfl (funext fun s => funext fun j => ?_)
   by_cases hs : s = r
   · subst hs
@@ -497,7 +505,7 @@ theorem cell_unit (r : I) (i : Name) : cell r i (unit : Cell (Carrier B U r ⊕ 
   · rw [cell_snd_of_ne hs]; rfl
 
 /-- The core of a point world is the point world of the core. -/
-theorem cell_core (r : I) (i : Name) (x : Cell (Carrier B U r ⊕ U)) :
+theorem cell_core (r : I) (i : Name) (x : Cell (LabelAt B U r)) :
     core (cell r i x) = cell r i (core x) := by
   rw [core_eq]
   refine Prod.ext core_unit (funext fun s => funext fun j => ?_)
@@ -545,7 +553,7 @@ theorem cell_inc_iff {w : World I B U} : cell r i x ≼ w ↔ x ≼ w.2 r i := b
   · rw [cell_snd_of_ne hs]; exact ORA.inc_unit
 
 /-- A cell of rank `r` is invisible below any rank `r'` that is not above `r`. -/
-theorem proj_cell_of_not_lt (hr : ¬r < r') (i : Name) (x : Cell (Carrier B U r ⊕ U)) :
+theorem proj_cell_of_not_lt (hr : ¬r < r') (i : Name) (x : Cell (LabelAt B U r)) :
     proj r' (cell r i x) = unit :=
   Prod.ext rfl (funext fun s => cell_snd_of_ne (fun (e : s.1 = r) => hr (e ▸ s.2)) x)
 
@@ -563,7 +571,7 @@ theorem base_unit : (base unit : World I B U) = unit := rfl
 theorem base_core (b : B) : core (base b : World I B U) = base (core b) := by
   rw [core_eq]
   refine Prod.ext rfl (funext fun r => ?_)
-  exact (core_unit : core (unit : Name → Cell (Carrier B U r ⊕ U)) = unit)
+  exact (core_unit : core (unit : Name → Cell (LabelAt B U r)) = unit)
 
 /-- A base world is valid exactly when its base is. -/
 theorem base_valid_iff : ✓ (base b : World I B U) ↔ ✓ b :=

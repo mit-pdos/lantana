@@ -76,7 +76,7 @@ theorem twp_mono_domain {E : NSet Nm} {e : Expr} {Φ : Val → PROP} (h : NSet.S
 end Domain
 
 section
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u}
+variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
 
 /-! ## Reuse over a larger cut -/
 
@@ -171,7 +171,7 @@ theorem rank_eq_of_tag_holds {w : World I B U}
   (Pred.and_holds.mp h).1.1
 
 /-- A label of a name of rank `s < b` fits at `b`. -/
-theorem fits_tagAt {s : I} (hs : s < b) (i : Name) (x : Carrier B U s ⊕ U) :
+theorem fits_tagAt {s : I} (hs : s < b) (i : Name) (x : LabelAt B U s) :
     Fits b (tagAt s i x) :=
   fits_ownM (livesBelow_cell hs i _)
 
@@ -202,8 +202,8 @@ end Atoms
 
 section WSat
 
-variable {D : I → U → IProp I B U} {b : I} {k : IName I} {S E₁ E₂ : NSet (IName I)}
-  {P : IProp I B U}
+variable {D : (r : I) → U (Carrier B U r) → IProp I B U} {b : I} {k : IName I}
+  {S E₁ E₂ : NSet (IName I)} {P : IProp I B U}
 
 /-- The entry of world satisfaction of a name below `b` fits at `b`: its decoded label has the
 rank `r < b` of the name, so it fits at `Rank.succ r ≤ b`. -/
@@ -246,7 +246,7 @@ section WeakestPre
 
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
   [ProgramG (IProp I B U) State Val]
-variable {D : I → U → IProp I B U} {b : I} {S E : NSet (IName I)}
+variable {D : (r : I) → U (Carrier B U r) → IProp I B U} {b : I} {S E : NSet (IName I)}
   {d : Label I B U → IProp I B U}
   {e : Expr} {Φ : Val → IProp I B U}
 
@@ -342,7 +342,8 @@ end MaskBelow
 
 /-- The program parameters (the state interpretation and the postcondition of forked threads)
 fit at rank `s`, found by instance search. -/
-class ProgramRank (I : Type u) [Rank I] (B : Type u) [UCMRA B] (U : Type u) (State Val : Type _)
+class ProgramRank (I : Type u) [Rank I] (B : Type u) [UCMRA B] (U : Type u → Type u)
+    (State Val : Type _)
     [ProgramG (IProp I B U) State Val] (s : outParam I) : Prop where
   /-- The state interpretation fits at `s`. -/
   fits_stateInterp : ∀ σ : State, Fits s (stateInterp (PROP := IProp I B U) σ)
@@ -351,8 +352,8 @@ class ProgramRank (I : Type u) [Rank I] (B : Type u) [UCMRA B] (U : Type u) (Sta
 
 namespace HasRank
 
-variable {D : I → U → IProp I B U} {a r s t t' : I} {E E₁ E₂ : NSet (IName I)}
-  {P : IProp I B U}
+variable {D : (r : I) → U (Carrier B U r) → IProp I B U} {a r s t t' : I}
+  {E E₁ E₂ : NSet (IName I)} {P : IProp I B U}
 
 /-- A masked update over the cut at `a` with masks below `a` has the rank of the maximum of `a`
 and the rank of its postcondition. -/

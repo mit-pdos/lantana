@@ -29,7 +29,7 @@ open Iris Iris.BI ORA
 universe u
 
 section
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u}
+variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
 
 /-! ## The fibre closure and the fibre interior -/
 

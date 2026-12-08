@@ -69,7 +69,7 @@ theorem fupd_soundness_of_holds_mask {M : Type _} [UCMRA M] {Nm K : Type _}
   obtain ⟨_, _, hx⟩ := hf unit (by rw [unit_right_id]; exact hv)
   exact hx.1
 
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u}
+variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
 
 /-- Adequacy of masked updates ending at any mask: a pure fact proved under a masked update over
 the domain `S`, from the full mask `S` to any mask `E`, from ownership of a valid base resource,
@@ -84,7 +84,7 @@ end Soundness
 
 section Adequacy
 
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u}
+variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
   [ProgramG (IProp I B U) State Val]
 variable {S : NSet (IName I)} {d : Label I B U → IProp I B U}
@@ -451,7 +451,7 @@ theorem fupd_forall_pure {M : Type _} [UCMRA M] {Nm K : Type _} [Registry (Pred 
       exact hφ
   exact Pred.mono _ (H y hy) (IncOrd.inc_ord (inc_op_right w y)) hwy
 
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u}
+variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
   [ProgramG (IProp I B U) State Val]
 variable {S : NSet (IName I)} {d : Label I B U → IProp I B U}

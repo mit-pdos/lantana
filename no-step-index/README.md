@@ -22,12 +22,13 @@ the Iris proof mode applies. The later modality of the `BI` interface is interpr
 and is used nowhere.
 
 **The tower** (`Tower/`). Fix a well-founded linear order of ranks `I`, a base algebra `B`
-(first-order ghost state and the physical state), and a type `U` of application labels. By
-well-founded recursion on the rank `r`,
+(first-order ghost state and the physical state), and a type constructor `U : Type → Type` of
+application labels. By well-founded recursion on the rank `r`,
 
-    H r       = B × ((s : I) → s < r → Name → Cell (Carrier s ⊕ U))     the world below r
-    Carrier r = H r → Prop                                              predicates on it
-    World     = B × ((r : I) → Name → Cell (Carrier r ⊕ U))
+    H r       = B × ((s : I) → s < r → Name → Cell (LabelAt s))     the world below r
+    Carrier r = H r → Prop                                          predicates on it
+    LabelAt r = Carrier r ⊕ U (Carrier r)                           the labels of rank r
+    World     = B × ((r : I) → Name → Cell (LabelAt r))
     iProp     = Pred World
 
 `Cell K` is the registry cell of one invariant name: a one-shot label in `K` (pending, then
@@ -39,11 +40,15 @@ rank `r`. The connectives preserve it.
 
 **Labels and decoders** (`Inv/`). A registered name carries a *label*, which is raw data: at rank
 `r` either a predicate on the world below `r` (native storage, note 1) or an application label
-in `U` (note 2). World satisfaction is parameterized by a *decoder* `d` from labels to
-propositions. The invariant library is developed once, over an abstract registry
-(`Inv/Registry.lean`) and an arbitrary decoder; the registry's atoms and laws never mention the
-decoder, so a decoder may be defined afterwards as the least or greatest fixed point of a
-monotone operator that mentions the atoms, or even the program logic at the candidate decoder.
+in `U (Carrier r)` (note 2, §3), which may itself carry predicates on the world below `r` (lower
+semantic parameters, e.g. `U X = Val → X`). The recursion is on the rank alone, so `U` needs no
+structure (no functor laws, no positivity). World satisfaction is parameterized by a *decoder* `d`
+from labels to propositions; in the tower it reads a native label as its predicate and an
+application label `u` of rank `r` by a client interpretation `D r u` (`Tower/Decoder.lean`). The
+invariant library is developed once, over an abstract registry (`Inv/Registry.lean`) and an
+arbitrary decoder; the registry's atoms and laws never mention the decoder, so a decoder may be
+defined afterwards as the least or greatest fixed point of a monotone operator that mentions the
+atoms, or even the program logic at the candidate decoder.
 
 **Cuts.** World satisfaction ranges over a *domain* of names, and domains compose. The domain of
 the names of rank below `b` is the cut at `b`. A masked update or a weakest precondition over
