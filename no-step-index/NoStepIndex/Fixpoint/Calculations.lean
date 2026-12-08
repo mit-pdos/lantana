@@ -1,4 +1,10 @@
-import NoStepIndex.Fixpoint.Lattice
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Fixpoint.Lattice
 
 /-! # The calculations of note 2 on lattices of sets
 
@@ -14,6 +20,8 @@ carried out on sets, which are predicates `α → Prop` ordered by inclusion
 * §6, induction versus coinduction for liveness: the job operator `JobBody`, its least fixed
   point (the finite countdowns) and its greatest fixed point (the countdowns and the
   self-publishing job `c`), and a protocol reading in terms of handoff chains. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 namespace Calculations

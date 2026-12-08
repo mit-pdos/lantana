@@ -1,5 +1,11 @@
-import NoStepIndex.Fixpoint.Descent
-import NoStepIndex.Fixpoint.Reflection
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Fixpoint.Descent
+public import NoStepIndex.Fixpoint.Reflection
 
 /-! # Fixed points of relational tests: the order theory of §1.1–§2.5
 
@@ -139,6 +145,8 @@ failed universal test into a failing witness and back (`passes_le_iff_exists_fai
 built on it: conditions 1 and 2 of §1.2, kernels as solutions, the classical forms of testing),
 to decide membership in the two-cycle, and for `¬¬p = p`. Each such theorem says so.
 -/
+
+@[expose] public section
 
 namespace NoStepIndex
 namespace Lattice

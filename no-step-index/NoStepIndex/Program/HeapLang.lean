@@ -1,6 +1,12 @@
-import NoStepIndex.Program.WeakestPre
-import NoStepIndex.Program.Heap
-import Iris.HeapLang.Instances
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Program.WeakestPre
+public import NoStepIndex.Program.Heap
+public import Iris.HeapLang.Instances
 
 /-! # HeapLang in the later-free program logic
 
@@ -48,6 +54,8 @@ invariants are opened with `imod inv_acc …` before the law and closed in its c
 (`Inv/Invariants.lean`); at a value, `hl_value`. Notation: `l ↦ v` for
 `HeapG.pointsTo l (some v)` and `l ↦# n` for `HeapG.pointsTo l (some (Val.lit n))`, scoped in
 `NoStepIndex.HeapLangNotation`. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry

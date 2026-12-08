@@ -1,8 +1,14 @@
-import NoStepIndex.Program.HeapLang
-import NoStepIndex.Tower.Heap
-import NoStepIndex.Tower.Invariants
-import NoStepIndex.Tower.Adequacy
-import NoStepIndex.Fixpoint.Calculations
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Program.HeapLang
+public import NoStepIndex.Tower.Heap
+public import NoStepIndex.Tower.Invariants
+public import NoStepIndex.Tower.Adequacy
+public import NoStepIndex.Fixpoint.Calculations
 
 /-! # An exact same-invariant weakest precondition, on the real logic
 
@@ -88,7 +94,7 @@ Opening, using and closing the invariant around an atomic step, retaining a pure
 of an invariant body, and running a stored weakest precondition needed nothing beyond what
 `Examples/HeapLangBasic.lean` does. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace SameInvariantWP

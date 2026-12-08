@@ -1,8 +1,14 @@
-import NoStepIndex.Examples.Continuation
-import NoStepIndex.Program.HeapLang
-import NoStepIndex.Tower.Heap
-import NoStepIndex.Tower.Invariants
-import NoStepIndex.Tower.Adequacy
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Examples.Continuation
+public import NoStepIndex.Program.HeapLang
+public import NoStepIndex.Tower.Heap
+public import NoStepIndex.Tower.Invariants
+public import NoStepIndex.Tower.Adequacy
 
 /-! # The continuation contract in the invariant it can open
 
@@ -124,7 +130,7 @@ Opening the invariant around the exchange, closing it with the deposited packet,
 resumed packet's contract as a pure fact after closing needed nothing beyond
 `Examples/HeapLangBasic.lean` and `Examples/SameInvariantWP.lean`. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace ContinuationInvariant

@@ -1,4 +1,10 @@
-import Iris.BI
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import Iris.BI
 
 /-! # Least and greatest fixed points of monotone operators on families of propositions
 
@@ -12,6 +18,8 @@ function between lattices; `Mono F`) has a least and a greatest fixed point, by 
 Both unfold exactly (`lfp_unfold`, `gfp_unfold`). The definitions quantify over all candidate
 families, the result included; no later modality and no Löb rule is involved. The weakest
 preconditions (`Program/`) and the recursive decoders (`Examples/`) are instances. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris BI

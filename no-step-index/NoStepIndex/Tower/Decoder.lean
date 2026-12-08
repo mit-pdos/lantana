@@ -1,5 +1,11 @@
-import NoStepIndex.Tower.HasRank
-import NoStepIndex.Tower.Registry
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Tower.HasRank
+public import NoStepIndex.Tower.Registry
 
 /-! # The decoder of the tower
 
@@ -21,7 +27,7 @@ a cut fit at that cut (`NoStepIndex/Tower/Cut.lean`).
 
 With no application labels (`U := fun _ => PEmpty`) every interpretation is stratified. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI

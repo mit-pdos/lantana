@@ -1,4 +1,10 @@
-import NoStepIndex.Tower.Fits
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Tower.Fits
 
 /-! # Rank inference
 
@@ -37,7 +43,7 @@ at `I := Nat` and at `I := Ordinals.Ordinal.{0}`, and use a manual instance at t
   connective (a `def`, not an `abbrev`) needs its own instance, as instance search does not
   unfold it. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA

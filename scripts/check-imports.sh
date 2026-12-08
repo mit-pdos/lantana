@@ -3,25 +3,31 @@
 # Released under Apache 2.0 license as described in the file LICENSE.
 #
 # Check the layering of the library. The layers are, in order,
-#   Init < Prelude < Temporal < Algebra < BaseLogic < ProgramLogic < Trace < Budget.Core
+#   NoStepIndex < Init < Prelude < Temporal < Algebra < BaseLogic < ProgramLogic < Trace
+#   < Budget.Core
 # and above them the two languages, HeapLang and ToyMach. A module of a layer imports only
 # modules of its own layer or of earlier ones. A language imports every layer and its own
 # modules, never the other language; a language may have no module yet. The layer of
 # Lantana.L.… and of the aggregator Lantana.L is L; the root module Lantana imports everything
 # and is not checked. Under Lantana.Budget, the modules of Lantana.Budget.Core form the layer
 # Budget.Core, which no language may enter, and those of Lantana.Budget.HeapLang and
-# Lantana.Budget.ToyMach belong to their language.
+# Lantana.Budget.ToyMach belong to their language. The layer NoStepIndex is the library
+# NoStepIndex (no-step-index/, modules NoStepIndex and NoStepIndex.…), which imports nothing
+# from Lantana.
 # Usage: scripts/check-imports.sh [dir]   (default: the package root)
 set -euo pipefail
 root=${1:-$(dirname "$0")/..}
-layers=(Init Prelude Temporal Algebra BaseLogic ProgramLogic Trace Budget.Core)
+layers=(NoStepIndex Init Prelude Temporal Algebra BaseLogic ProgramLogic Trace Budget.Core)
 languages=(HeapLang ToyMach)
 # Allowed exceptions, as "Importer Imported" pairs (module names); none at present.
 allowed=()
 
 # The layer or language L of a module name Lantana.L or Lantana.L.…; under Lantana.Budget, the
-# layer Budget.Core or the language of the module.
+# layer Budget.Core or the language of the module; NoStepIndex for NoStepIndex and NoStepIndex.….
 comp_of() {
+  case "$1" in
+    NoStepIndex|NoStepIndex.*) echo NoStepIndex; return ;;
+  esac
   local comp=${1#Lantana.}
   case "$comp" in
     Budget.Core|Budget.Core.*) echo Budget.Core; return ;;
@@ -54,14 +60,16 @@ status=0
 count=0
 while IFS= read -r file; do
   rel=${file#"$root"/}
-  mod=${rel%.lean}
+  mod=${rel#no-step-index/}
+  mod=${mod%.lean}
   mod=${mod//\//.}
   [ "$mod" = Lantana ] && continue
   own=$(layer_of "$mod")
   if [ -z "$own" ]; then
     echo "check-imports: $rel: module $mod is in no layer"; status=1; continue
   fi
-  # the imports of Lantana modules (`public`/`private`, `meta`, `all` modifiers allowed)
+  # the imports of Lantana and NoStepIndex modules (`public`/`private`, `meta`, `all` modifiers
+  # allowed)
   while IFS= read -r imp; do
     count=$((count + 1))
     dep=$(layer_of "$imp")
@@ -83,8 +91,11 @@ while IFS= read -r file; do
         echo "check-imports: $rel: $mod imports $imp, $why"; status=1
       fi
     fi
-  done < <(sed -nE 's/^[[:space:]]*((public|private)[[:space:]]+)?(meta[[:space:]]+)?import[[:space:]]+(all[[:space:]]+)?(Lantana(\.[A-Za-z0-9_]+)*)[[:space:]]*$/\5/p' "$file")
-done < <(find "$root/Lantana" -name '*.lean' | sort)
+  done < <(sed -nE 's/^[[:space:]]*((public|private)[[:space:]]+)?(meta[[:space:]]+)?import[[:space:]]+(all[[:space:]]+)?((Lantana|NoStepIndex)(\.[A-Za-z0-9_]+)*)[[:space:]]*$/\5/p' "$file")
+done < <(find "$root/Lantana" "$root/no-step-index/NoStepIndex" "$root/no-step-index/NoStepIndex.lean" \
+  -name '*.lean' | sort)
 
-if [ $status = 0 ]; then echo "check-imports: ok ($count imports of Lantana modules checked)"; fi
+if [ $status = 0 ]; then
+  echo "check-imports: ok ($count imports of Lantana and NoStepIndex modules checked)"
+fi
 exit $status

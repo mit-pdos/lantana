@@ -1,5 +1,11 @@
-import Ordinals.Ordinal.Basic
-import Ordinals.Ordinal.Constructions
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import Ordinals.Ordinal.Basic
+public import Ordinals.Ordinal.Constructions
 
 /-! # Rank orders
 
@@ -11,6 +17,8 @@ This file derives the order lemmas the tower uses (irreflexivity, transitivity o
 forms, totality), a classical binary maximum `Rank.max` with its laws (including those that
 simplify a maximum, `Rank.max_zero_left`, `Rank.max_self`, and on `Nat` `Rank.max_eq_nat_max`),
 and gives the instances for `Nat` and for the ordinals `Ordinals.Ordinal` of any universe. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 

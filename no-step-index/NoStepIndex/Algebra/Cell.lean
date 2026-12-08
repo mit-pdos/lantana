@@ -1,8 +1,14 @@
-import Iris.Algebra.CMRA
-import Iris.Algebra.Excl
-import Iris.Algebra.Agree
-import Iris.Algebra.Csum
-import Iris.Algebra.Updates
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import Iris.Algebra.CMRA
+public import Iris.Algebra.Excl
+public import Iris.Algebra.Agree
+public import Iris.Algebra.Csum
+public import Iris.Algebra.Updates
 
 /-! # The registry cell of one invariant name
 
@@ -24,7 +30,7 @@ inclusion laws (`eq_of_tag_inc_tag`, `not_tag_inc_unit`) read a label off a reso
 model; neither a label nor the enabled token is below the unit (`not_tag_ord_unit`,
 `not_en_ord_unit`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris

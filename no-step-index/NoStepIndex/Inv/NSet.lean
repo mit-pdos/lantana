@@ -1,10 +1,18 @@
-import NoStepIndex.Inv.Registry
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Inv.Registry
 
 /-! # Small lemmas on sets of names
 
 `NSet Nm` is `Nm → Prop` (`Inv/Registry.lean`). This file collects the extensional facts about
 `NSet.union`, `NSet.diff`, `NSet.single`, `NSet.Disjoint` and `NSet.Subset` that the invariant
 library uses to split and reassemble masks (`Registry.ownE`) and domains (`Registry.pend`). -/
+
+@[expose] public section
 
 namespace NoStepIndex
 namespace NSet

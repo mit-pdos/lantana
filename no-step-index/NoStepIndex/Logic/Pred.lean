@@ -1,4 +1,10 @@
-import Iris.BI
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import Iris.BI
 
 /-! # Upward-closed predicates without step-indices
 
@@ -19,6 +25,8 @@ the logic are in `NoStepIndex/Logic/Instance.lean` and `NoStepIndex/Logic/Own.le
 The later modality is interpreted as `True` (as in `Iris/Instances/Classical/Instance.lean`,
 Rocq: `bi_later_mixin_True`). In a logic without step-indices, `▷ P := P` would make the law
 `later_false_impl_sExists` of the `BI` interface false. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA

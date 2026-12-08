@@ -1,5 +1,11 @@
-import NoStepIndex.Tower.Decoder
-import NoStepIndex.Tower.FitsFix
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Tower.Decoder
+public import NoStepIndex.Tower.FitsFix
 
 /-! # A positive recursive block of application labels at one rank
 
@@ -37,7 +43,7 @@ admits induction (`blockLfp_ind`, `blockLfp_ind_strong`), the greatest coinducti
 solutions are instances, so a client proves the laws of its labels once, for any solution; every
 solution lies between the two (`blockLfp_le_of_isFixedPoint`, `le_blockGfp_of_isFixedPoint`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI

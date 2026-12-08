@@ -1,4 +1,10 @@
-import NoStepIndex.Fixpoint.Reflection
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Fixpoint.Reflection
 
 /-! # Handler certificates, the spatial shell, and the rigid wand
 
@@ -46,6 +52,8 @@ of predicates equal to them.
 
 Naming: sets and set-valued maps are lowerCamelCase (`handlerSafe`, `lowerAdm`, `sep`), relations
 and propositions UpperCamelCase (`Certificate`, `DisjointNames`, `ProductJoin`). -/
+
+@[expose] public section
 
 namespace NoStepIndex
 namespace Lattice
@@ -113,7 +121,7 @@ theorem lt_nextName {α : Type _} {g : List (Nat × α)} {n : Nat} {a : α} (h :
   | nil => nomatch h
   | cons e gs ih =>
     obtain ⟨m, b⟩ := e
-    show n < m + nextName gs + 1
+    change n < m + nextName gs + 1
     cases h with
     | head => omega
     | tail _ h => have := ih h; omega

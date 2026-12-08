@@ -1,5 +1,11 @@
-import NoStepIndex.Tower.IProp
-import NoStepIndex.Inv.Invariants
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Tower.IProp
+public import NoStepIndex.Inv.Invariants
 
 /-! # The registry of the tower
 
@@ -36,7 +42,7 @@ these for any logic `Pred M` with a registry are `fupd_soundness_of_holds` and
 `fupd_soundness_of_holds_mask`; in such a logic a family of masked updates of pure facts is a
 masked update of their conjunction (`fupd_forall_pure`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA Pred
@@ -62,14 +68,14 @@ theorem cell_update {r : I} {i : Name} {x y : Cell (LabelAt B U r)} (h : x ~~> y
     by_cases hj : j = i
     · subst hj
       have hzs' : ✓{n} (x • z.2 s j) := by rw [← cell_apply_self s j x]; exact hzs
-      show ✓{n} ((cell s j y).2 s j • z.2 s j)
+      change ✓{n} ((cell s j y).2 s j • z.2 s j)
       rw [cell_apply_self]
       exact Update.total.mp h n _ hzs'
-    · show ✓{n} ((cell s i y).2 s j • z.2 s j)
+    · change ✓{n} ((cell s i y).2 s j • z.2 s j)
       rw [cell_apply_of_ne _ hj]
       have : ✓{n} ((cell s i x).2 s j • z.2 s j) := hzs
       rwa [cell_apply_of_ne _ hj] at this
-  · show ✓{n} ((cell r i y).2 s j • z.2 s j)
+  · change ✓{n} ((cell r i y).2 s j • z.2 s j)
     rw [cell_snd_of_ne hs]
     have : ✓{n} ((cell r i x).2 s j • z.2 s j) := hzs
     rwa [cell_snd_of_ne hs] at this
@@ -294,7 +300,7 @@ instance instRegistry : Registry (IProp I B U) (IName I) (Label I B U) where
     obtain ⟨r, i⟩ := k
     obtain ⟨s, x⟩ := c
     subst hadm
-    show ownM (pendW S A) ⊢ _
+    change ownM (pendW S A) ⊢ _
     rw [pendW_eq_op_cell_fresh hk hA]
     iintro H
     icases (ownM_op _ _).1 $$ H with ⟨Hp, Hf⟩
@@ -489,9 +495,9 @@ private theorem cell_fresh_op_en_valid {K : Type u} : ✓ (Cell.fresh • Cell.e
 /-- The initial resource is valid if its base is. -/
 theorem initW_valid {b : B} {S : NSet (IName I)} (hb : ✓ b) : ✓ (initW b S : World I B U) := by
   refine ⟨?_, fun r i => ?_⟩
-  · show ✓ (b • (unit • unit))
+  · change ✓ (b • (unit • unit))
     rw [unit_left_id, unit_right_id]; exact hb
-  · show ✓ (unit • ((pendW S NSet.empty : World I B U).2 r i • (enW S : World I B U).2 r i))
+  · change ✓ (unit • ((pendW S NSet.empty : World I B U).2 r i • (enW S : World I B U).2 r i))
     rw [unit_left_id, pendW_apply, enW_apply]
     by_cases hS : S (r, i)
     · rw [ite_eq_left ⟨hS, id⟩, ite_eq_left hS]; exact cell_fresh_op_en_valid

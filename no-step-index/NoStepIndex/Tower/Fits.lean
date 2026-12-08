@@ -1,4 +1,10 @@
-import NoStepIndex.Tower.IProp
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Tower.IProp
 
 /-! # The storage test
 
@@ -21,7 +27,7 @@ lives below `r` fits at `r` (`fits_ownM`); ownership of a cell of rank `r` does 
 The model is accessed only through the characterization lemmas of `NoStepIndex/Logic/Pred.lean`
 and the algebraic laws of `proj`, `sect` and `glue` (`NoStepIndex/Tower/World.lean`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA

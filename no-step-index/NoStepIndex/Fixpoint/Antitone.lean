@@ -1,4 +1,10 @@
-import NoStepIndex.Fixpoint.Lattice
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Fixpoint.Lattice
 
 /-! # Exact fixed points of antitone maps
 
@@ -10,8 +16,8 @@ development of that note builds on.
   `d = C d = C t` (`Anchored.eq_apply`, `Anchored.eq_apply_anchor`); `d` is the greatest `x` with
   `t ≤ x ≤ C x` (`Anchored.le_of_le_apply`) and the only fixed point of `C` above `t`
   (`Anchored.eq_of_eq_apply`); whatever lies between `d` and `C d` is `d`
-  (`Anchored.eq_of_le_of_le_apply`). The two ways to use it are `anchored_apply` (start with the tests
-  `t`, put `d = C t`) and the structure itself (start with an independently described `d`).
+  (`Anchored.eq_of_le_of_le_apply`). The two ways to use it are `anchored_apply` (start with the
+  tests `t`, put `d = C t`) and the structure itself (start with an independently described `d`).
 * Corollary 2 (§2.2). A greatest fixed point as the candidate: `anchored_gfp`.
 * Two roles (§2.5). Antitone `A : M → L` and `B : L → M` are one antitone map `cross A B` on the
   product, whose fixed points are the exact pairs `x = A y`, `y = B x` (`eq_cross_iff`). Theorem 1
@@ -24,6 +30,8 @@ development of that note builds on.
   image, `F (preimage π X) = preimage π (F₀ X)` for every `X` gives
   `gfp F = preimage π (gfp F₀)` and `lfp F = preimage π (lfp F₀)` (`gfp_preimage`,
   `lfp_preimage`). -/
+
+@[expose] public section
 
 namespace NoStepIndex
 namespace Lattice

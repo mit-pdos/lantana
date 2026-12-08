@@ -1,5 +1,11 @@
-import Iris.Algebra.CMRA
-import Iris.Algebra.Updates
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import Iris.Algebra.CMRA
+public import Iris.Algebra.Updates
 
 /-! # The heap algebra
 
@@ -26,7 +32,7 @@ are the ones the heap interface needs: lookup (`HeapCam.lookup_of_valid_auth_op_
 exclusivity (`HeapCam.not_valid_frag_op_frag`) and two frame-preserving updates
 (`HeapCam.auth_op_frag_update`, `HeapCam.auth_alloc_update`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris
@@ -81,7 +87,7 @@ instance HCell.instCMRA {Val : Type v} : CMRA (HCell Val) :=
     (by intro x y; cases x <;> cases y <;> rfl)
     (fun _ => rfl)
     (fun _ => rfl)
-    (by intro x y h; cases x <;> cases y <;> first | trivial | exact h | exact h.elim)
+    (by intro x y h; cases x <;> cases y <;> trivial)
     (fun _ _ => ⟨.empty, rfl⟩)
 
 /-- `HCell Val` is a unital resource algebra, with unit `empty`. -/

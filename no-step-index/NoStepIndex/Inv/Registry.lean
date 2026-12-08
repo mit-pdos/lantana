@@ -1,5 +1,11 @@
-import Iris.BI
-import Iris.ProofMode
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import Iris.BI
+public import Iris.ProofMode
 
 /-! # The registry interface of the invariant library
 
@@ -17,6 +23,8 @@ lower cut is reused over a higher one
 (`docs/ordinal-semantic-levels-for-higher-order-separation-logic.md`, §4).
 
 The model of this interface is `NoStepIndex/Tower/Registry.lean`. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris BI

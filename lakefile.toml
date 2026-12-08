@@ -1,6 +1,6 @@
 name = "lantana"
 version = "0.1.0"
-defaultTargets = ["Lantana"]
+defaultTargets = ["Lantana", "NoStepIndex"]
 testDriver = "LantanaTest"
 
 # Transfinite Iris-Lean: the `Iris/` package of dongjaelee1/iris-lean, branch `transfinite`,
@@ -39,6 +39,11 @@ weak.linter.iris.style.whitespace = true
 
 [[lean_lib]]
 name = "Lantana"
+
+# The logic without step-indexing (no-step-index/README.md); it imports nothing from Lantana.
+[[lean_lib]]
+name = "NoStepIndex"
+srcDir = "no-step-index"
 
 [[lean_lib]]
 name = "LantanaTest"

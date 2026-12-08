@@ -1,4 +1,10 @@
-import NoStepIndex.Fixpoint.Antitone
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Fixpoint.Antitone
 
 /-! # A continuation contract that is its own contextual weakest precondition
 
@@ -89,6 +95,8 @@ testing step, so that `u ∈ C({b})` gives `Safe(u, b)`), and its only exchange 
 itself (used both in admissibility and in the second step of the two-step run). (c) The closure
 of `W` under residuals (`valid_priv`, `valid_exch`) holds for non-terminal packets only, as a
 terminal does not step. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 namespace Continuation

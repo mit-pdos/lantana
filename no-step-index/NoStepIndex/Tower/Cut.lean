@@ -1,6 +1,12 @@
-import NoStepIndex.Tower.Decoder
-import NoStepIndex.Tower.FitsFix
-import NoStepIndex.Program.WeakestPre
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Tower.Decoder
+public import NoStepIndex.Tower.FitsFix
+public import NoStepIndex.Program.WeakestPre
 
 /-! # What fits at a cut
 
@@ -31,7 +37,7 @@ of the postcondition (and of the program parameters, `ProgramRank`), provided th
 `a` (`MaskBelow`, found by instance search for the masks built from `cut a` by difference and
 union). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA Registry

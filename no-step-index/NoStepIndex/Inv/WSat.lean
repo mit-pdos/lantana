@@ -1,5 +1,11 @@
-import NoStepIndex.Inv.NSet
-import Iris.BI.BigOp
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Inv.NSet
+public import Iris.BI.BigOp
 
 /-! # World satisfaction without a later
 
@@ -13,6 +19,8 @@ The laws: opening and closing (`ownI_open`, `ownI_close`), allocation (`ownI_all
 `ownI_alloc_open`, and `ownI_alloc_dep`, whose label depends on the fresh name), the splitting
 of a domain into disjoint parts (`wsat_union`, note 1's `W_b ≡ ↑W_a ∗ T_{a,b}`), and
 independence from the decoder up to equivalence (`wsat_congr`). -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris BI BigSepL

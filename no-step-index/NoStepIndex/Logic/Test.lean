@@ -1,11 +1,19 @@
-import NoStepIndex.Logic.Own
-import Iris.ProofMode
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Logic.Own
+public import Iris.ProofMode
 
 /-! # Proof-mode checks for `Pred M`
 
 A handful of entailments of `Pred M` proved with the Iris proof-mode tactics, to check that the
 proof mode works on the instances of `NoStepIndex/Logic/Instance.lean` and
 `NoStepIndex/Logic/Own.lean`. Nothing here is used elsewhere. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA Pred

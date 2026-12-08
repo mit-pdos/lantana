@@ -1,4 +1,10 @@
-import NoStepIndex.Logic.Pred
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Logic.Pred
 
 /-! # `Pred M` is a separation logic
 
@@ -10,6 +16,8 @@ basic update `BIUpdate`.
 The OFE structure is discrete (`COFE.ofDiscrete`), so every non-expansiveness law is a
 congruence. The later modality is `True` (see `NoStepIndex/Logic/Pred.lean`), so its laws are
 trivial. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA

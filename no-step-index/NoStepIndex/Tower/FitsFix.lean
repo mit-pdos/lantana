@@ -1,5 +1,11 @@
-import NoStepIndex.Tower.Fits
-import NoStepIndex.Fixpoint.BIFix
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Tower.Fits
+public import NoStepIndex.Fixpoint.BIFix
 
 /-! # Fixed points stay at their rank
 
@@ -21,7 +27,7 @@ precondition fits at `r` only for masks below `r` and postconditions that fit at
 lemmas are stated relative to a set `G` of good indices (`fits_lfp_of`, `fits_gfp_of`): the
 candidate is closed (or restricted) at the good indices only. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA

@@ -1,8 +1,14 @@
-import NoStepIndex.Program.HeapLang
-import NoStepIndex.Tower.Heap
-import NoStepIndex.Tower.Invariants
-import NoStepIndex.Tower.Adequacy
-import NoStepIndex.Fixpoint.Antitone
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Program.HeapLang
+public import NoStepIndex.Tower.Heap
+public import NoStepIndex.Tower.Invariants
+public import NoStepIndex.Tower.Adequacy
+public import NoStepIndex.Fixpoint.Antitone
 
 /-! # The weakest precondition of a continuation, stored in the slot it resumes through
 
@@ -149,7 +155,7 @@ Native storage at rank zero, the accessor around an atomic exchange, a weakest p
 a pure fact and run after closing the invariant, `fork`, and adequacy from the empty heap needed
 nothing beyond what `Examples/SameInvariantWP.lean` and `Examples/NodeInvariants.lean` do. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace SlotContract

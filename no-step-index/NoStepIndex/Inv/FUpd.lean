@@ -1,4 +1,10 @@
-import NoStepIndex.Inv.WSat
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Inv.WSat
 
 /-! # Masked updates without a later
 
@@ -16,6 +22,8 @@ domain is one over any larger domain (`fupd_mono_domain`).
 
 Proof-mode support: `imod` eliminates a masked update (or a basic update) in a masked-update goal
 of the same domain and decoder, and `imodintro` introduces a non-mask-changing masked update. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
