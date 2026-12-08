@@ -71,6 +71,13 @@ theorem heapOf_initHeap_one_self (σ : State) (l : Loc) (o : Option Val) :
     heapOf (σ.initHeap l 1 o) l = some o := by
   rw [heapOf_initHeap_one, Heap.set_self]
 
+/-- The state whose heap has the one cell `l`, holding `v` (the initial state of a run). -/
+def cellState (l : Loc) (v : Val) : State := (default : State).initHeap l 1 (some v)
+
+/-- The cell of `cellState l v` holds `v`. -/
+theorem heapOf_cellState_self (l : Loc) (v : Val) : heapOf (cellState l v) l = some (some v) :=
+  heapOf_initHeap_one_self _ _ _
+
 /-- A base step of a thread alone is an execution of its thread pool: the thread takes the step
 and the forked threads join the pool. (For a concrete execution to feed to adequacy.) -/
 theorem erasedSteps_of_baseStep {e e' : Exp} {σ σ' : State} {obs : List HeapLang.Observation}
@@ -705,6 +712,17 @@ instance (priority := low) baseResolve :
     Reshape (Exp.resolve e₀ e₁ e₂) (fun x => x) (Exp.resolve e₀ e₁ e₂) := base
 
 end Reshape
+
+/-- A base step of the first redex `r` of `e` (found by `Reshape`, as for `hl_bind`), inside its
+evaluation context, is a step of the thread pool `[e]`, which the forked threads join. (For a
+concrete execution to feed to adequacy, one step at a time.) -/
+theorem erasedStep_of_baseStep_reshape {e r r' : Exp} {ctx : Exp → Exp} [h : Reshape e ctx r]
+    {σ σ' : State} {obs : List HeapLang.Observation} {efs : List Exp}
+    (hs : HeapLang.BaseStep r σ obs r' σ' efs) : ([e], σ) -·->ₜₚ (ctx r' :: efs, σ') := by
+  have := h.context
+  rw [← h.fill_eq]
+  exact ⟨obs, Step.atomic (t₁ := []) (t₂ := [])
+    (Context.primStep_fill (EctxLanguage.primStep_of_baseStep hs))⟩
 
 set_option synthInstance.checkSynthOrder false in
 /-- A binary operation as a pure step whose result is computed (HeapLang's own instance leaves

@@ -164,7 +164,7 @@ def Wspec (l : Loc) (J : Nat → Prop) (k : Nat) : Prop :=
   ⊢ cellInv N r l -∗ twp S (dec (cellDec J)) S hl(#l ← #k) (fun _ => iprop(True))
 
 /-- The initial state of a run of adequacy: the one cell `l`, holding `x`. -/
-def initState (l : Loc) (x : Nat) : State := (default : State).initHeap l 1 (some hl_val(#x))
+def initState (l : Loc) (x : Nat) : State := cellState l hl_val(#x)
 
 variable {S : NSet (IName I)} {N : Name → Prop} {r : I} {l : Loc} {J : Nat → Prop}
 
@@ -178,8 +178,7 @@ theorem cellInv_adequacy {e : Exp} {Φ : Val → CProp I} {x y : Nat} {es' : Lis
     (he : ⊢ cellInv N r l -∗ wp S (dec (cellDec J)) S e Φ) (hx : J x)
     (hsteps : ([e], initState l x) -·->ₜₚ* (es', σ'))
     (hy : heapOf σ' l = some (some hl_val(#y))) : J y := by
-  have hσ : heapOf (initState l x) l = some (some hl_val(#x)) :=
-    heapOf_initHeap_one_self _ _ _
+  have hσ : heapOf (initState l x) l = some (some hl_val(#x)) := heapOf_cellState_self _ _
   obtain ⟨b, hb, hinit⟩ := exists_heap_init_one (I := I) (G := Unit) (U := CellU) hσ
   refine wp_invariance (S := S) (d := dec (cellDec J)) (Φ := Φ) (E := NSet.diff S (nspace r N))
     hb (hinit.trans ?_) hsteps

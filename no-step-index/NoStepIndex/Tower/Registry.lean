@@ -212,6 +212,23 @@ theorem tagAt_agree {r : I} {i : Name} {c c' : LabelAt B U r} :
     rw [World.cell_op, World.cell_valid_iff] at hv
     exact Cell.tag_agree hv
 
+/-- The point world of the label `y` of the name `i` of rank `r` owns that label. -/
+theorem tagAt_holds_cell {r : I} {i : Name} {y : LabelAt B U r} :
+    (tagAt r i y).holds (World.cell r i (Cell.tag y)) :=
+  ⟨World.cell_valid_iff.2 (Cell.tag_valid y), ord_refl _⟩
+
+/-- The point world of the label `y` of the name `i` of rank `r` owns no other label of rank `r`:
+a label of rank `r` owned there is `y`, at `i`. -/
+theorem eq_of_tagAt_holds_cell {r : I} {i j : Name} {x y : LabelAt B U r}
+    (h : (tagAt r j x).holds (World.cell r i (Cell.tag y))) : j = i ∧ x = y := by
+  have hinc := World.cell_inc_iff.1 (OrdInc.ord_inc h.2)
+  by_cases hj : j = i
+  · subst hj
+    rw [World.cell_apply_self] at hinc
+    exact ⟨rfl, Cell.eq_of_tag_inc_tag hinc⟩
+  · rw [World.cell_apply_of_ne _ hj] at hinc
+    exact (Cell.not_tag_inc_unit x hinc).elim
+
 /-- The registry of the tower. A name `(r, i)` takes a label of its own rank `r`, which is stored
 in the cell of `i` at rank `r`. -/
 instance instRegistry : Registry (IProp I B U) (IName I) (Label I B U) where
