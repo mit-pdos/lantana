@@ -276,6 +276,13 @@ theorem pwp_pure_reshape_coind [h : Reshape e ctx r] [hp : PureExec φ 1 r r'] (
   rw [← h.fill_eq]
   exact pwp_pure_step_coind (purePrimStep_fill ctx (PureExec.one_step hφ))
 
+omit [BIAffine PROP] in
+/-- `pwp` with `wp` itself as the hypothesis is `wp`. -/
+theorem pwp_wp {e : Exp} :
+    pwp S d (fun a => wp S d a.1 a.2.1 a.2.2) E e Φ ⊢ wp S d E e Φ :=
+  wp_coind_strong (X := fun a => pwp S d (fun a => wp S d a.1 a.2.1 a.2.2) a.1 a.2.1 a.2.2)
+    (fun ⟨_, _, _⟩ => pwp_unfold.1.trans (wpPre_mono (fun _ => or_symm) _))
+
 end Tmp
 
 /-! ## The lock, `put` and `take` -/
@@ -470,6 +477,150 @@ theorem take_spec (hNS : NSet.Subset (nspace r N) S) :
       · iexact Ht
 
 end Ops
+
+/-! ## Running tasks -/
+
+section Run
+
+variable {S : NSet (IName I)} {D : (r : I) → U (Carrier QBase U r) → QProp I U} {r : I}
+  {N : Name → Prop} {q : Val}
+
+variable (S D r N q) in
+/-- The coinduction hypothesis of `runTask`: its call, with the handle of the queue. -/
+abbrev runHyp : Cfg I U → QProp I U := fun a =>
+  iprop(⌜a = (S, hl(v(&runTaskV) v(&q)), fun _ => iprop(True))⌝ ∗ isQueue S D r N q)
+
+/-- One run: take a task out (closing the invariant), and run it by its contract at the
+hypothesis `runHyp` itself, with the put permission from the handle (`put_spec`). -/
+theorem runHyp_pwp (hNS : NSet.Subset (nspace r N) S) (a : Cfg I U) :
+    runHyp S D r N q a ⊢ pwp S (dec D) (runHyp S D r N q) a.1 a.2.1 a.2.2 := by
+  iintro ⟨%ha, #Hq⟩
+  subst ha
+  hl_rec
+  hl_bind
+  iapply wp_wand
+  isplitl []
+  · iapply take_spec hNS
+    iexact Hq
+  iintro %v (%hv | ⟨%t, %hv, ⟨%f, %x, %P, %ht, %hTC, HP⟩⟩)
+  · subst hv
+    hl_pures
+    hl_value
+    itrivial
+  · subst hv ht
+    hl_pures
+    iapply (hTC.contract.2 (runHyp S D r N q)) $$ [] [] HP
+    · iapply put_spec hNS
+      iexact Hq
+    · imodintro
+      isplitr
+      · ipureintro; rfl
+      · iexact Hq
+
+/-- Running a task of the queue is safe, from the handle alone: parameterized coinduction
+(`wp_pcoind`) with the hypothesis `runHyp`, the call of `runTask` with the handle. -/
+theorem runTask_spec (hNS : NSet.Subset (nspace r N) S) :
+    isQueue S D r N q ⊢ wp S (dec D) S hl(v(&runTaskV) v(&q)) (fun _ => iprop(True)) := by
+  iintro #Hq
+  iapply wp_pcoind (runHyp_pwp hNS)
+  isplitr
+  · ipureintro; rfl
+  · iexact Hq
+
+/-- Resumption in plain form: a task of the class runs safely from its resource and the handle
+of the queue. The contract is used at the hypothesis "`wp` itself" (`pwp_wp`), whose instance at
+`runTask` is `runTask_spec`. -/
+theorem task_run (hNS : NSet.Subset (nspace r N) S) {f a : Val} {P : QProp I U}
+    (h : TaskClass S D r q f a P) :
+    isQueue S D r N q ⊢ P -∗ wp S (dec D) S hl(v(&f) v(&a)) (fun _ => iprop(True)) := by
+  iintro #Hq HP
+  iapply pwp_wp
+  iapply (h.contract.2 (fun a => wp S (dec D) a.1 a.2.1 a.2.2)) $$ [] [] HP
+  · iapply put_spec hNS
+    iexact Hq
+  · imodintro
+    iapply runTask_spec hNS
+    iexact Hq
+
+variable (S D r N q) in
+/-- The coinduction hypothesis of the worker: its call, with the handle of the queue. -/
+abbrev workerHyp : Cfg I U → QProp I U := fun a =>
+  iprop(⌜a = (S, hl(v(&workerV) v(&q)), fun _ => iprop(False))⌝ ∗ isQueue S D r N q)
+
+/-- One round of the worker: run a task (`runTask_spec`), then call the worker again. -/
+theorem workerHyp_pwp (hNS : NSet.Subset (nspace r N) S) (a : Cfg I U) :
+    workerHyp S D r N q a ⊢ pwp S (dec D) (workerHyp S D r N q) a.1 a.2.1 a.2.2 := by
+  iintro ⟨%ha, #Hq⟩
+  subst ha
+  hl_rec
+  hl_bind
+  iapply wp_wand
+  isplitl []
+  · iapply runTask_spec hNS
+    iexact Hq
+  iintro %v -
+  hl_pure_step
+  iapply pwp_pure_reshape_coind trivial
+  isplitr
+  · ipureintro; rfl
+  · iexact Hq
+
+/-- The worker runs the tasks of the queue for ever: it never returns (postcondition `False`)
+and is never stuck. -/
+theorem worker_spec (hNS : NSet.Subset (nspace r N) S) :
+    isQueue S D r N q ⊢ wp S (dec D) S hl(v(&workerV) v(&q)) (fun _ => iprop(False)) := by
+  iintro #Hq
+  iapply wp_pcoind (workerHyp_pwp hNS)
+  isplitr
+  · ipureintro; rfl
+  · iexact Hq
+
+end Run
+
+/-- Creating a queue: allocate the lock (free) and the cell (the empty list), allocate the lock
+invariant (the body depends on the value `q` of the queue, known after the two allocations),
+and fork a worker. -/
+theorem init_spec {S : NSet (IName I)} {D : (r : I) → U (Carrier QBase U r) → QProp I U} {r : I}
+    {N : Name → Prop} (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+    (hNS : NSet.Subset (nspace r N) S) :
+    ⊢ wp S (dec D) S hl(v(&initV) #()) (fun q => isQueue S D r N q) := by
+  hl_rec
+  hl_pures
+  hl_bind
+  iapply wp_alloc
+  iintro %c Hc
+  hl_bind
+  iapply wp_alloc
+  iintro %l Hl
+  hl_pures
+  imod queueInv_alloc (D := D) (r := r) (l := l) (c := c) (q := hl_val((#l, #c))) hN hNS
+    $$ [Hl Hc] with #Hinv
+  · iright
+    isplitl [Hl]
+    · iexact Hl
+    · iexists []
+      isplitl [Hc]
+      · rw [listVal_nil]
+        iexact Hc
+      · iempintro
+  hl_bind
+  iapply wp_fork
+  · iapply wp_wand
+    isplitl []
+    · iapply worker_spec hNS
+      iexists l, c
+      isplitr
+      · ipureintro; rfl
+      · iexact Hinv
+    · iintro %v H
+      iexfalso
+      iexact H
+  · hl_pures
+    hl_value
+    iexists l, c
+    isplitr
+    · ipureintro; rfl
+    · iexact Hinv
 
 end TaskQueue
 end NoStepIndex
