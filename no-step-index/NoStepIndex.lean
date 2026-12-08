@@ -46,6 +46,11 @@ public import NoStepIndex.Tower.Block
 public import NoStepIndex.Ghost.Res
 public import NoStepIndex.Ghost.Own
 public import NoStepIndex.Ghost.Lib.GhostVar
+public import NoStepIndex.Ghost.Lib.GhostMap
+public import NoStepIndex.Ghost.Lib.GenHeap
+public import NoStepIndex.Ghost.Lib.MonoNat
+public import NoStepIndex.Ghost.Lib.MonoList
+public import NoStepIndex.Ghost.Lib.MonoZ
 public import NoStepIndex.Ghost.Test
 public import NoStepIndex.Examples.WorldUpdate
 public import NoStepIndex.Examples.Nested
