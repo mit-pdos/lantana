@@ -20,16 +20,24 @@ for a freed cell); `heapOf` reads it as a function.
   later: the points-to assertion is used as it is.
 * Evaluation contexts by instance search: `Reshape e ctx r` splits `e` as `ctx r`, where `r` is
   the first subexpression to be evaluated that is not a value (HeapLang evaluates right to
-  left). With it, `wp_bind_reshape` focuses on `r`, and `wp_pure_reshape` takes a pure step of
-  `r` given by a `PureExec` instance, inside the context.
+  left). With it, `wp_bind_reshape` focuses on `r`, `wp_pure_reshape` takes a pure step of
+  `r` given by a `PureExec` instance, inside the context, and `wp_rec_reshape` β-reduces a call
+  of a function given by name (a definition unfolding to a `rec` value). `pureExec_binop` is a
+  `PureExec` instance for binary operations whose result is computed (HeapLang's own has the
+  result only as an output and is not found by instance search).
+* For coinduction and induction (`wp_coind`, `twp_ind`): `wpPre_pure_step` (a pure step in the
+  step functional) and `wpPre_pure_step_elim` (its converse), `wpPre_pure_reshape`.
 * Tactics (proof mode, for `wp` and `twp` goals alike): `hl_pure` takes the next pure step and
-  normalises the expression (substitution, arithmetic) with `hl_norm`; `hl_pures` repeats it;
-  `hl_bind` focuses on the next redex; `hl_value` finishes at a value.
+  normalises the expression (substitution, arithmetic) with `hl_norm` (lemmas in
+  `HeapLangSimp`); `hl_pures` repeats it; `hl_rec` β-reduces a call of a named function;
+  `hl_bind` focuses on the next redex; `hl_value` finishes at a value. Each fails cleanly when
+  it does not apply (`hl_strict`).
 
-How to step through a program: `hl_pures` until the next redex is not pure; then `hl_bind`, and
-apply the law of the redex (`iapply wp_load $$ Hl`, …), introducing what its continuation gives;
-at an atomic redex, invariants are opened with `imod inv_acc …` before the law and closed in its
-continuation (`Inv/Invariants.lean`); at a value, `hl_value`. Notation: `l ↦ v` for
+How to step through a program: `hl_pures` until the next redex is not pure (`hl_rec` first at a
+call of a named function); then `hl_bind`, and apply the law of the redex
+(`iapply wp_load $$ Hl`, …), introducing what its continuation gives; at an atomic redex,
+invariants are opened with `imod inv_acc …` before the law and closed in its continuation
+(`Inv/Invariants.lean`); at a value, `hl_value`. Notation: `l ↦ v` for
 `HeapG.pointsTo l (some v)` and `l ↦# n` for `HeapG.pointsTo l (some (Val.lit n))`, scoped in
 `NoStepIndex.HeapLangNotation`. -/
 
@@ -67,6 +75,7 @@ instance heapLangProgramG : ProgramG PROP State Val where
   stateInterp σ := HeapG.heapInterp (heapOf σ)
   forkPost _ := iprop(True)
 
+/-- The state interpretation, unfolded. -/
 theorem stateInterp_eq (σ : State) :
     stateInterp (PROP := PROP) σ = HeapG.heapInterp (heapOf σ) := rfl
 
@@ -557,10 +566,12 @@ class Reshape (e : Exp) (ctx : outParam (Exp → Exp)) (r : outParam Exp) : Prop
   context : Context ctx
   fill_eq : ctx r = e
 
+/-- Extend a decomposition by one evaluation-context item. -/
 theorem Reshape.item {Ki : ECtxItem} {e r : Exp} {ctx : Exp → Exp} (h : Reshape e ctx r) :
     Reshape (ECtxItem.fill Ki e) (fun x => ECtxItem.fill Ki (ctx x)) r :=
   ⟨context_comp (EctxLanguage.instContextFill [Ki]) h.context, by rw [h.fill_eq]⟩
 
+/-- The trivial decomposition: the empty context. -/
 theorem Reshape.base {e : Exp} : Reshape e (fun x => x) e := ⟨instContext_id, rfl⟩
 
 namespace Reshape
@@ -818,18 +829,26 @@ open HeapLang (Exp)
 
 variable {x : String} {v w : Val} {e e₀ e₁ e₂ : Exp}
 
+/-- Substituting for the anonymous binder does nothing. -/
 theorem subst_anon : Exp.subst .anon v e = e := rfl
+/-- A value is closed. -/
 theorem subst_ofVal : Exp.subst (.named x) v (ofVal w) = ofVal w := rfl
+/-- The substituted variable. -/
 theorem subst_var_eq : Exp.subst (.named x) v (.var x) = ofVal v := by
   simp [Exp.subst, Exp.substStr]
+/-- Another variable. -/
 theorem subst_var_ne {y : String} (h : x ≠ y) : Exp.subst (.named x) v (.var y) = .var y := by
   simp [Exp.subst, Exp.substStr, h]
+/-- A function binding the variable shadows it. -/
 theorem subst_rec_eq {f y : Binder} (h : Binder.named x = f ∨ Binder.named x = y) :
     Exp.subst (.named x) v (.rec_ f y e) = .rec_ f y e := by
   simp only [Exp.subst, Exp.substStr]; split <;> grind
+/-- A function not binding the variable. -/
 theorem subst_rec_ne {f y : Binder} (h₁ : Binder.named x ≠ f) (h₂ : Binder.named x ≠ y) :
     Exp.subst (.named x) v (.rec_ f y e) = .rec_ f y (e.subst (.named x) v) := by
   simp [Exp.subst, Exp.substStr, h₁, h₂]
+/-! The other constructors: substitution goes into the subexpressions. -/
+
 theorem subst_app : Exp.subst (.named x) v (.app e₁ e₂) =
     .app (e₁.subst (.named x) v) (e₂.subst (.named x) v) := rfl
 theorem subst_unop {op : UnOp} : Exp.subst (.named x) v (.unop op e) =
