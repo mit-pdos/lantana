@@ -11,6 +11,7 @@ import NoStepIndex.Fixpoint.Antitone
 import NoStepIndex.Fixpoint.Descent
 import NoStepIndex.Fixpoint.Reflection
 import NoStepIndex.Fixpoint.ReflectionRegistry
+import NoStepIndex.Fixpoint.RelationalTests
 import NoStepIndex.Inv.Registry
 import NoStepIndex.Inv.NSet
 import NoStepIndex.Inv.WSat
