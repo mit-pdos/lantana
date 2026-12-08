@@ -27,6 +27,9 @@ class Rank (I : Type u) extends LT I, LE I where
   succ : I → I
   lt_succ (a : I) : a < succ a
   succ_le_of_lt {a b : I} : a < b → succ a ≤ b
+  /-- The least rank. -/
+  zero : I
+  zero_le (a : I) : zero ≤ a
 
 namespace Rank
 
@@ -148,6 +151,8 @@ instance : Rank Nat where
   succ := Nat.succ
   lt_succ := Nat.lt_succ_self
   succ_le_of_lt := Nat.succ_le_of_lt
+  zero := 0
+  zero_le := Nat.zero_le
 
 instance : Rank Ordinals.Ordinal.{v} where
   lt_wf := Ordinals.Ordinal.lt_wf
@@ -157,5 +162,7 @@ instance : Rank Ordinals.Ordinal.{v} where
   succ := Ordinals.Ordinal.succ
   lt_succ := Ordinals.Ordinal.lt_succ
   succ_le_of_lt := Ordinals.Ordinal.succ_le_of_lt
+  zero := 0
+  zero_le := Ordinals.Ordinal.zero_le
 
 end NoStepIndex
