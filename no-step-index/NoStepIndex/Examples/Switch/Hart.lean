@@ -34,7 +34,7 @@ scheduler may scan forever and the environment may wake a sleeping process.
 | `high_state`, `upper`, `high_step` | `HighState`, `HighState.mk`, `HighStep` |
 | `finite_bad`, `low_bad`, `high_bad` | `FiniteBad`, `lowBad`, `highBad` |
 | `low_safe`, `high_safe` | `lowSafe`, `highSafe` |
-| `ordinary_available`, `low_not_stuck`, `high_not_stuck` | same names, snake_case |
+| `ordinary_available`, `low_not_stuck`, `high_not_stuck` | same names |
 | `project_step`, `lift_step`, `project_prefix`, `lift_prefix` | same names |
 | `hart_wp_prepared` | `hart_wp_prepared` |
 | `prepared_timer_yields`, `healthy`, `healthy_step`, `healthy_safe` | same names (`Healthy`) |

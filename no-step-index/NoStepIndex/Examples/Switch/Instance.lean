@@ -38,7 +38,8 @@ handler frame, and the hart is the upper machine, authorized by the credentials.
   `upperRecord_schedulerAbi_anchor_le`, by the canonical tests). Then
   `full_pair_unique_from_tests` is `Anchored.pair_unique` (Theorem 1 for two roles): an arbitrary
   upper exact pair above the anchors is the lifted lower pair, so it does not depend on the upper
-  frames, which is a conclusion and not an assumption.
+  frames, which is a conclusion and not an assumption. `Anchored.pair_eq` gives moreover that
+  passing the opposite anchor's tests alone is constant on the fibres (`upperRecord_anchor_eq`).
 * `opaque_wands_of_any_anchored_solution` composes it with the deposit/resume equivalences.
 * The greatest fixed point of the composed role operators is not the intended pair, at the record
   level as at the code level (`vacuous_code_pair`): `gfpPair_lowerRecord` computes it (every
@@ -92,6 +93,7 @@ handler frame, and the hart is the upper machine, authorized by the credentials.
 | — | `canonicalTest`, `upperAdm_canonicalTest`, `schedulerProbe`, `processProbe` |
 | — | `goodProc_of_lowerObs`, `processAnchor`, `schedulerAnchor` |
 | — | `upperRecord_processAbi_anchor_le`, `upperRecord_schedulerAbi_anchor_le` |
+| — | `upperRecord_anchor_eq` |
 | — | `packable`, `lowerRecord_schedulerAbi_packable`, `lowerRecord_processAbi_empty` |
 
 Deviations. Tuples of the Rocq are structures (`Test`, `HighTest`) or right-nested products
@@ -732,6 +734,15 @@ theorem anchored_records :
     scheduler_record_fold (fun _ e => by cases e; exact ⟨⟨rfl, .inr rfl⟩, _, pack_keyOnly⟩)
     (fun _ e => by cases e; exact ⟨rfl, _, pack_emptyFoot _⟩)
     upperRecord_processAbi_anchor_le upperRecord_schedulerAbi_anchor_le
+
+/-- Passing the tests of the opposite anchor alone depends only on the lower record: the upper
+records that work with the anchor are exactly the lifted lower records (`Anchored.pair_eq`; the
+"`D = C_R(T)`" of note 3, §2.6, with a test family whose passing is constant on the fibres). -/
+theorem upperRecord_anchor_eq :
+    upperRecord processAbi (· = schedulerAnchor) = preimage Prod.fst processRecord ∧
+      upperRecord schedulerAbi (· = processAnchor) = preimage Prod.fst schedulerRecord :=
+  have h := (anchored_records.pair_eq (antitone_upperRecord _) (antitone_upperRecord _)).2
+  ⟨h.1.symm, h.2.symm⟩
 
 /-- Every upper exact pair of records that admits the two anchors is the lifted lower pair, on
 every footprint and every upper frame (`Anchored.pair_unique` of `anchored_records`). The upper
