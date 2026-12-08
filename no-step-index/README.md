@@ -13,6 +13,9 @@ This library tests three proposals in Lantana's `docs/`:
   `docs/self-referential-contracts-without-step-indexing.md` discusses how it combines with the
   logic.
 
+For a short explanation of the model and of note 3's theory, read
+`docs/stratified-model-and-anchored-fixed-points-digest.md` first.
+
 It is the library `NoStepIndex` of the `lantana` package (`srcDir = "no-step-index"`), and its
 files are Lean modules, like Lantana's; it imports nothing from `Lantana/`. It depends on
 Transfinite Iris-Lean at the revision Lantana pins, for the resource algebras, the `BI` interface
