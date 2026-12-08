@@ -21,7 +21,12 @@ decoder `dec D` (`NoStepIndex/Tower/Decoder.lean`), in the form a client uses
   of another body (`invP_holds_cell`, `eq_of_invP_holds_cell`): handles of different bodies do
   not entail each other, even when one body entails the other (`not_invP_entails`).
 * `invU N r u`: the invariant of the application label `u : U (Carrier B U r)` of rank `r` (which
-  may carry raw predicates of rank `r`), whose body is `D r u` (`invU_alloc`, `invU_acc`). -/
+  may carry raw predicates of rank `r`), whose body is `D r u` (`invU_alloc`, `invU_acc`).
+* `inv_nspace`: an invariant in a namespace of rank `r` is a tag at some name `(r, i)`.
+* `invU_alloc_dep`: a fresh name `(r, i)` registered with an application label `u i` that
+  mentions the name itself, the body being established after the tag is known
+  (`docs/positive-recursion-and-wp-inside-invariants.md`, §3; used for self-referential lookups
+  in `NoStepIndex/Examples/Lookup.lean`). -/
 
 noncomputable section
 
@@ -237,6 +242,75 @@ theorem invU_acc (u : U (Carrier B U r)) (hS : NSet.Subset (nspace r N) S)
     invU N r u ⊢ fupd S (dec D) E (NSet.diff E (nspace r N))
       iprop(D r u ∗ (D r u -∗ fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) :=
   inv_acc (S := S) (d := dec D) (E := E) (N := nspace r N) (c := ⟨r, .inr u⟩) hS hE
+
+/-! ## Names in a namespace of a rank, and labels that depend on them -/
+
+/-- An invariant in a namespace of rank `r` is a tag at a name `(r, i)` with `i` in the
+namespace: the rank of the name is known, only its local name is hidden. -/
+theorem inv_nspace (c : Label I B U) :
+    inv (PROP := IProp I B U) (nspace r N) c ⊣⊢ iprop(∃ i, ⌜N i⌝ ∗ Registry.tag (r, i) c) := by
+  unfold inv
+  constructor
+  · iintro ⟨%k, %hk, #Ht⟩
+    obtain ⟨s, i⟩ := k
+    obtain ⟨hs, hi⟩ := hk
+    cases hs
+    iexists i
+    isplitr
+    · ipureintro; exact hi
+    · iexact Ht
+  · iintro ⟨%i, %hi, #Ht⟩
+    iexists (r, i)
+    isplitr
+    · ipureintro; exact ⟨rfl, hi⟩
+    · iexact Ht
+
+/-- An invariant with a native body is a tag at a name `(r, i)` with `i` in the namespace. -/
+theorem invP_nspace [HasRank P r] :
+    invP N P ⊣⊢ iprop(∃ i, ⌜N i⌝ ∗ Registry.tag (r, i) ⟨r, .inl (repr r P)⟩) :=
+  inv_nspace _
+
+/-- An invariant with an application label is a tag at a name `(r, i)` with `i` in the
+namespace. -/
+theorem invU_nspace (u : U (Carrier B U r)) :
+    invU N r u ⊣⊢ iprop(∃ i, ⌜N i⌝ ∗ Registry.tag (r, i) ⟨r, .inr u⟩) :=
+  inv_nspace _
+
+/-- A namespace with infinitely many names has a fresh name of rank `r` outside any list,
+admitting any label of rank `r` that depends on the local name. -/
+theorem nspace_fresh_dep (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+    (hS : NSet.Subset (nspace r N) S) (x : Name → LabelAt B U r) :
+    ∀ l : List (IName I), ∃ k, k ∉ l ∧ S k ∧ nspace r N k ∧
+      admits (PROP := IProp I B U) k ⟨r, x k.2⟩ := by
+  intro l
+  obtain ⟨i, hi, hNi⟩ := hN (l.map Prod.snd)
+  exact ⟨(r, i), fun hl => hi (List.mem_map.mpr ⟨_, hl, rfl⟩), hS _ ⟨rfl, hNi⟩,
+    ⟨rfl, hNi⟩, rfl⟩
+
+/-- Name-dependent allocation of an application label: a fresh name `(r, i)` with `i` in the
+namespace `N` is registered with the application label `u i`, which may mention the local name
+`i` itself; the body `D r (u i)` is established after the name and its tag are known. -/
+theorem invU_alloc_dep (u : Name → U (Carrier B U r)) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+    (hS : NSet.Subset (nspace r N) S) :
+    (∀ i, ⌜N i⌝ -∗ Registry.tag (r, i) ⟨r, .inr (u i)⟩ -∗ D r (u i)) ⊢
+      fupd S (dec D) E E iprop(∃ i, ⌜N i⌝ ∗ Registry.tag (r, i) ⟨r, .inr (u i)⟩) := by
+  have h := inv_alloc_dep (S := S) (d := dec D) (E := E) (N := nspace r N)
+    (fun k => ⟨r, .inr (u k.2)⟩) (nspace_fresh_dep hN hS fun i => .inr (u i))
+  refine Entails.trans ?_ (h.trans (fupd_mono ?_))
+  · show _ ⊢ ∀ k, ⌜nspace r N k⌝ -∗ Registry.tag k ⟨r, .inr (u k.2)⟩ -∗ D r (u k.2)
+    iintro Hd %k %hk Ht
+    obtain ⟨s, i⟩ := k
+    obtain ⟨hs, hi⟩ := hk
+    cases hs
+    iapply Hd $$ %i %hi Ht
+  · iintro ⟨%k, %hk, #Ht⟩
+    obtain ⟨s, i⟩ := k
+    obtain ⟨hs, hi⟩ := hk
+    cases hs
+    iexists i
+    isplitr
+    · ipureintro; exact hi
+    · iexact Ht
 
 end
 

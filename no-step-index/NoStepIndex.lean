@@ -17,9 +17,11 @@ import NoStepIndex.Tower.Invariants
 import NoStepIndex.Tower.Heap
 import NoStepIndex.Tower.Adequacy
 import NoStepIndex.Tower.Saved
+import NoStepIndex.Tower.Block
 import NoStepIndex.Examples.WorldUpdate
 import NoStepIndex.Examples.Nested
 import NoStepIndex.Examples.HeapLangBasic
 import NoStepIndex.Examples.Saved
 import NoStepIndex.Examples.SameInvariantWP
 import NoStepIndex.Examples.InvNotCovariant
+import NoStepIndex.Examples.Lookup

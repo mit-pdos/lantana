@@ -343,6 +343,10 @@ theorem Cell.not_en_ord_unit {K : Type u} : ¬(Cell.en : Cell K) ≼ₒ unit := 
   rw [unit_left_id] at h'
   exact Cell.not_valid_en_op_en (valid_of_ord h' Cell.en_valid)
 
+/-- A label of a cell is not below the unit: the unit carries no label. -/
+theorem Cell.not_tag_ord_unit {K : Type u} (c : K) : ¬(Cell.tag c : Cell K) ≼ₒ unit :=
+  fun h => Iris.Option.not_some_ord_none h.1
+
 /-- The positive expression `emp -∗ Have(γ)` of note 2, §1, with `Have(γ)` the ownership of the
 enabled token of a cell of rank `r`, does not fit at `r`: it observes the very coordinate that
 the projection below `r` forgets. -/

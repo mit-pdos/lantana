@@ -9,7 +9,8 @@ invariant machinery over the cut at `b` only observes the world below `b`
 (`docs/ordinal-semantic-levels-for-higher-order-separation-logic.md`, §4 and §5):
 
 * the registry's atoms of names below `b` (`fits_tag`, `fits_ownE`, `fits_ownD`, `fits_pend`)
-  and invariants in a namespace below `b` (`fits_inv`);
+  and invariants in a namespace below `b` (`fits_inv`); conversely a satisfiable proposition that
+  owns a tag of a name of rank `r` does not fit at `r` (`not_fits_of_entails_tag`);
 * world satisfaction over the cut at `b`, at the decoder of a stratified interpretation
   (`fits_wsat`): each registered name has a rank `r < b` and its decoded label fits at
   `Rank.succ r ≤ b`;
@@ -178,6 +179,23 @@ theorem fits_tagAt {s : I} (hs : s < b) (i : Name) (x : LabelAt B U s) :
 /-- The tag of a name below `b` fits at `b`. -/
 theorem fits_tag (hk : k.1 < b) : Fits b (Registry.tag (PROP := IProp I B U) k c) :=
   fits_pure_and fun (e : c.1 = k.1) => fits_tagAt (e ▸ hk) k.2 c.2
+
+/-- A proposition that holds somewhere and owns a tag of the name `k` does not fit at the rank of
+`k`: the tag lives in the registry of rank `k.1`, which the projection below `k.1` forgets. So
+such a proposition is the lift of no raw predicate of rank `k.1` (`fits_iff_exists_lift`). -/
+theorem not_fits_of_entails_tag {P : IProp I B U} (hP : P ⊢ ∃ c, Registry.tag k c)
+    {w : World I B U} (hw : P.holds w) : ¬Fits k.1 P := by
+  intro hF
+  have hv : ✓ w := P.holds_valid hw
+  have hs : ✓ sect k.1 (proj k.1 w) := sect_valid (proj_valid hv)
+  obtain ⟨⟨s, x⟩, ht⟩ := Pred.exists_holds.mp (hP _ (hF _ _ hv hs (proj_sect_proj k.1 w).symm hw))
+  obtain ⟨he, ho⟩ := Pred.and_holds.mp ht
+  obtain ⟨e, -⟩ := Pred.pure_holds.mp he
+  change s = k.1 at e
+  subst e
+  have h := (World.ord_iff.mp (Pred.ownM_holds.mp ho).2).2 k.1 k.2
+  rw [World.cell_apply_self, sect_eq_glue, glue_snd_of_not_lt _ _ (Rank.lt_irrefl k.1)] at h
+  exact Cell.not_tag_ord_unit x h
 
 /-- The enabled tokens of a mask below `b` fit at `b`. -/
 theorem fits_ownE (h : NSet.Subset E (cut b)) : Fits b (Registry.ownE (PROP := IProp I B U) E) :=
