@@ -45,6 +45,13 @@ sufficient test: `park` parks a residual that faults on resumption, is safe agai
 `ret` (`toy_returning`, `toy_valid_eq_cwp`, `toy_valid_eq_cwp_ret`), and `W` is computed exactly
 (`toy_valid_iff`: `ret`, `spin` and `done`).
 
+**Packets with a footprint** (`withFootprint`): a machine on control states, run on packets
+`(k, f)` whose footprint the instructions keep, with compatibility a symmetric disjointness of
+footprints. Its generator commutes with the inverse image along `Prod.fst`, so validity descends
+to the control states (`valid_withFootprint`, by `gfp_preimage` of note 3, §2.6), and a returning
+peer with a footprint disjoint from all lifts (`ReturningPeer.withFootprint`). This is how the
+five-packet machine is given heap fragments in `ContinuationInvariant.lean`.
+
 | Note 3, §2.7 | Here |
 |---|---|
 | raw packets, `#`, instructions, the two laws | `ExchangeMachine` |
@@ -64,6 +71,7 @@ sufficient test: `park` parks a residual that faults on resumption, is safe agai
 | `W` is the unique solution containing `b` | `eq_valid_of_eq_cwp`, `le_valid_of_le_cwp` |
 | deposit `C(W) ⊆ W`, resumption `W ⊆ C(W)` | `cwp_valid_le_valid`, `valid_le_cwp_valid` |
 | a peer that takes private steps for ever | `toy`, `toy_valid_spin`, `toy_cwp_spin_ne_valid` |
+| (§2.6) descent of `W` along `Prod.fst` | `withFootprint`, `valid_withFootprint` |
 
 **Classical logic** is used in one place: the testing step `cwp_peer_le_gen`, which decides
 whether a packet is terminal (`Classical.em`) and turns "not stuck" (a consequence of safety,

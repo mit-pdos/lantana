@@ -25,62 +25,75 @@ shown here is that once they are done for a packet model, the result can be put 
 invariant it opens, at one rank, and used by HeapLang code.
 
 **The packet model** (`SlotModel PROP K Foot`), generic so that other packet models can reuse
-it: saved control states `K` with an encoding `enc : K → Val` into HeapLang values; footprints
-`Foot` with an ownership proposition `own`; a disjointness `disj` that separate ownership
-witnesses (`own_disj : own h ∗ own h' ⊢ ⌜disj h h'⌝`); and an exchange machine on packets
-`K × Foot` whose compatibility is `disj` (`compat_iff`). Nothing else about `own` is needed:
-deposit and resumption need no property of `own` at all, `own_disj` is used only to conclude
-that the machine state after a switch is safe, a rank `a` at which every `own h` fits
-(`HasRank (own h) a`) is what stores the body natively, and the returning peer's footprint must
-be ownable from nothing (`⊢ own fb`) to allocate the invariant. The encoding is injective
-(`enc_injective`); it is used only by `switch_decode`, for a resumer that decodes the value it
-receives.
+it: saved control states `K` with an injective encoding `enc : K → Val` into HeapLang values;
+footprints `Foot` with an ownership proposition `own`; a disjointness `disj` that separate
+ownership witnesses (`own_disj : own h ∗ own h' ⊢ ⌜disj h h'⌝`); and an exchange machine on
+packets `K × Foot` whose compatibility is `disj` (`compat_iff`). What is used, exactly:
+
+* deposit and resumption use no property of `own` at all;
+* `own_disj` is used only to conclude that the machine state a switch leaves is safe
+  (`wp_switch`, `safe_of_own`);
+* a rank `a` at which every `own h` fits (`[∀ h, HasRank (P.own h) a]`) is what stores the body
+  natively;
+* the returning peer `(kb, fb)` must have a footprint owned by nothing (`⊢ own fb`) for the
+  invariant to be allocated from the initial slot (the closed world);
+* injectivity of `enc` is used only by `switch_decode`, for a resumer that decodes the value it
+  receives.
+
+**What is shown.**
 
 * `parked P k` (the note's `Q_k`) is `∃ h₀, ⌜(k, h₀) ∈ W⌝ ∗ own h₀`, and `slotBody P s` (`B_s`)
   is `∃ k, s ↦ enc k ∗ parked P k`. The note's `h₀ ⪯ h` (a frame) is the affinity of the logic.
 * `parked_iff_cwp`: `parked P k ⊣⊢ ∃ h₀, ⌜(k, h₀) ∈ C(W)⌝ ∗ own h₀`, the footprint chosen
   before quantifying over peers; its directions are `parked_deposit` (`C(W) ⊆ W`) and
-  `parked_resume` (`W ⊆ C(W)`).
-* `hasRank_slotBody`: the body fits at the rank `a` of the footprints (found by instance
-  search), so it is stored natively, `slotInv P N s = invP N (slotBody P s)` at rank `a`, and
-  the handle has rank `Rank.succ a` (`hasRank_slotInv`).
+  `parked_resume` (`W ⊆ C(W)`); `slotBody_iff_cwp` for the whole body.
+* `hasRank_slotBody`, `fits_slotBody`: the body fits at the rank `a` of the footprints (found by
+  instance search), so it is stored natively, `slotInv P N s = invP N (slotBody P s)` at rank
+  `a`, and the handle has rank `Rank.succ a` (`hasRank_slotInv`).
 * `wp_switch`: the atomic switch is the HeapLang exchange `xchg(#s, enc k_out)`. From the handle,
   `own h_out` and the caller's opaque `⌜(k_out, h_out) ∈ C(W)⌝`, at any mask containing the
-  invariant's names (the full mask included), it returns `enc k_in` with `own h_in` and
-  `⌜(k_in, h_in) ∈ C(W)⌝`, and the machine state `((k_in, h_in), (k_out, h_out))` it leaves is
-  safe; the mask is restored, and the handle is persistent.
+  invariant's names, it returns `enc k_in` with `own h_in` and `⌜(k_in, h_in) ∈ C(W)⌝`, and the
+  machine state `((k_in, h_in), (k_out, h_out))` it leaves is safe; the mask is restored.
+  `wp_switch_full` is the direct form at the full mask, returning the handle as well (it is
+  persistent).
 * `relay_spec`: a relay loop exchanges through the slot for ever, each time depositing the
   packet it holds and resuming the one it receives, so it reopens the same invariant at every
   round. By parameterized coinduction (`wp_pcoind`): no measure, no Löb induction, no later.
   `relayPar_spec`: two relay loops on one slot (`fork`).
 * The closed world, from the heap holding the slot with the returning peer in it, where the
-  invariant is allocated: no thread is ever stuck (`relayPar_safe`, `wp_adequacy`), and in every
-  reachable state the slot holds the encoding of a valid packet (`relayPar_slot_valid`,
-  `wp_invariance`).
-* What a holder of the contract can do besides depositing it: take a private step
-  (`cwp_priv_pure`, by `W = F(W)`), and run against a valid peer whose footprint it does not own
-  (`safe_of_own`: separate ownership gives compatibility, hence safety).
+  invariant is allocated (`slotInv_init`), two relay loops started with valid packets whose
+  footprints are owned by nothing: no thread is ever stuck (`relayPar_safe`, by `wp_adequacy`),
+  and in every reachable state the slot holds the encoding of a valid packet
+  (`relayPar_slot_valid`, by `wp_invariance`, reopening the invariant at the final state).
+* What a holder of the contract can do besides depositing it: take a private step of a
+  non-terminal packet (`cwp_priv_pure`, by `W = F(W)`), run with a valid compatible peer
+  (`safe_of_cwp_pure`), or with a valid peer whose footprint is owned separately
+  (`safe_of_cwp_own`: separate ownership gives compatibility, hence safety).
 * The heap instance (`heapSlotModel`): footprints are finite heap fragments, lists of
   location–value pairs owned by a big separating conjunction of points-to assertions
   (`fragOwn`), disjoint when their locations differ (`FragDisj`, `fragOwn_disj`); they have rank
-  `Rank.zero`. A list was the least painful choice: big separating conjunctions over lists, with
-  their rank instances, exist, and disjointness is proved by induction from the exclusivity of
-  points-to. `toyHeap` lifts the five-packet machine of `Continuation.lean` to packets with
-  heap fragments (instructions keep the footprint), and `toy_relayPar_safe` and
-  `toy_relayPar_slot_valid` are the closed-world statements for it, at `I := Nat` with no
-  application labels.
+  `Rank.zero`. A list was the least painful choice: big separating conjunctions over lists and
+  their rank instances exist, and disjointness is proved by induction from the exclusivity of
+  points-to (`HeapG.pointsTo_ne`, added to `Program/Heap.lean`). `toyHeap` is the five-packet
+  machine of `Continuation.lean` on packets with heap fragments
+  (`ExchangeMachine.withFootprint`: the instructions keep the footprint, and validity descends
+  to the control state, `toyHeap_valid_iff`). `toy_relayPar_safe` and `toy_relayPar_slot_valid`
+  are the closed-world statements for it, at `I := Nat` with no application labels, with relay
+  loops started with `spin` and `done` around a slot holding `ret`: no thread gets stuck, and the
+  slot only ever holds the code of `ret`, `spin` or `done`.
 
 | Note 3, §2.7, "Putting the WP in the invariant" | Here |
 |---|---|
 | packet `(k, h₀)`, exact private footprint | `SlotModel`, packets `K × Foot` |
-| `Q_k(h) ≡ ∃ h₀ ⪯ h. (k, h₀) ∈ W` | `parked` |
-| `B_s ≡ ∃ k. s ↦ k * Q_k` | `slotBody` |
+| `Q_k(h) ≡ ∃ h₀ ⪯ h. (k, h₀) ∈ W` | `SlotModel.parked` |
+| `B_s ≡ ∃ k. s ↦ k * Q_k` | `SlotModel.slotBody` |
 | register `B_s` at rank `a`, handle at `a + 1` | `hasRank_slotBody`, `slotInv`, `hasRank_slotInv` |
-| `Q_k(h)` is exactly `∃ h₀ ⪯ h. (k, h₀) ∈ C(W)` | `parked_iff_cwp` |
+| `Q_k` uses only lower-level data | `fits_slotBody` (rank `a` of the footprints) |
+| `Q_k(h)` is exactly `∃ h₀ ⪯ h. (k, h₀) ∈ C(W)` | `parked_iff_cwp`, `slotBody_iff_cwp` |
 | deposit uses `C(W) ⊆ W`, resumption `W ⊆ C(W)` | `parked_deposit`, `parked_resume` |
-| the atomic switch, the mask restored | `wp_switch` |
+| the atomic switch, the mask restored | `wp_switch`, `wp_switch_full` |
 | the resumed code opens the same invariant again | `relay_spec`, `relayPar_spec` |
-| `Q_k` uses only lower-level data | `hasRank_slotBody` (rank `a` of the footprints) |
+| the empty-footprint packet `b` in the slot | `slotInv_init` |
 | closed world | `relayPar_safe`, `relayPar_slot_valid`, `toy_relayPar_safe` |
 
 ## What was awkward
@@ -89,17 +102,23 @@ receives.
   footprint; with `own` a field of a structure, instance search needs the rank of `own h` for
   every `h` as an instance argument (`[∀ h, HasRank (P.own h) a]`). With it, the rank `a` of the
   body is found with no annotation (the `RankEq` simplifications drop the rank-zero points-to
-  assertions and pure facts). For the heap instance the instance has to be stated for the
-  projection `(heapSlotModel …).own h`, as instance search does not unfold the structure.
+  assertions and pure facts). A closed-world theorem whose statement does not mention the
+  invariant needs `include hown` for that instance argument.
+* *A packet model given by a `def` hides `own` from instance search.* With `def heapSlotModel`,
+  `HasRank ((heapSlotModel …).own h) _` is not found, not even by an instance stated for exactly
+  that projection (although `apply` of the same instance succeeds); with `abbrev` the projection
+  reduces to `fragOwn h` and the big separating conjunction is ranked.
 * *A pure fact from two spatial hypotheses* (`own_disj`) is obtained with
   `ihave %hd := P.own_disj h h' $$ [H H']`, which keeps the two hypotheses.
 * *The coinduction hypothesis spells out the substituted loop body*, as in
   `NodeInvariants.traverse_spec`: `relayHyp` mentions
   `((relayBody s).subst "f" (relayV s)).subst "x" (enc k)`, normalised by `hl_norm` at the start
   of the step proof.
-* *The closed world* needs the decoder and the domain written out at `wp_adequacy` and
-  `wp_invariance`, and a decoder for the (unused) application labels; with no application labels
-  (`U := fun _ => PEmpty`) it is `fun _ u => u.elim`.
+* *The closed world* needs the domain, the decoder and the postcondition written out at
+  `wp_adequacy` and `wp_invariance`, and a decoder for the application labels, unused here
+  (`fun _ _ => True` works for any label functor). At the concrete instance, the footprints of
+  the two initial packets had to be given (`(f₁ := [])`): unifying `toySlotModel.own ?f` with
+  `fragOwn []` fails while `?f` is unknown.
 
 Opening the invariant around the exchange, closing it with the deposited packet, and keeping the
 resumed packet's contract as a pure fact after closing needed nothing beyond
@@ -194,6 +213,14 @@ theorem cwp_priv_pure (hb : P.machine.ReturningPeer (kb, fb)) {u u' : K × Foot}
     (⌜P.machine.cwp P.machine.valid u⌝ : PROP) ⊢ ⌜P.machine.cwp P.machine.valid u'⌝ :=
   pure_mono fun hu => cwp_valid_priv hb hu ht h
 
+/-- A holder of the contextual contract of `u`, with a valid compatible `v`: the two are safe
+together (the definition of `C(W)`). -/
+theorem safe_of_cwp_pure {u v : K × Foot} :
+    (⌜P.machine.cwp P.machine.valid u⌝ ∗ ⌜P.machine.valid v⌝ ∗ ⌜P.machine.compat u v⌝ : PROP) ⊢
+      ⌜P.machine.Safe (u, v)⌝ :=
+  (sep_mono_right pure_sep.1).trans <| pure_sep.1.trans <| pure_mono fun ⟨hu, hv, hc⟩ =>
+    hu v hv hc
+
 /-- A holder of the contextual contract of `u` and a valid `v` whose footprint is owned
 separately: the two are safe together. -/
 theorem safe_of_cwp_own [BIAffine PROP] (hb : P.machine.ReturningPeer (kb, fb))
@@ -228,6 +255,9 @@ variable {K Foot : Type} (P : SlotModel (SProp I G U) K Foot) {a : I}
 /-- The slot body has the rank `a` of the footprints, found by instance search: the points-to
 assertion of the slot and the pure facts have rank zero. So it is stored natively at `a`. -/
 instance hasRank_slotBody (s : Loc) : HasRank (P.slotBody s) a := inferInstance
+
+/-- The slot body fits at the rank `a`: it only observes the world below `a`. -/
+theorem fits_slotBody (s : Loc) : Fits a (P.slotBody s) := HasRank.fits
 
 variable (N : Name → Prop) in
 /-- The slot invariant: the body `B_s`, stored natively at the rank `a`, in the namespace `N`. -/
@@ -276,6 +306,25 @@ theorem wp_switch (hb : P.machine.ReturningPeer (kb, fb)) (hS : NSet.Subset (nsp
   imodintro
   iapply HΦ $$ %k' %h' %(valid_le_cwp_valid P.machine _ hv)
     %(safe_of_valid hv (cwp_valid_le_valid hb _ hc) ((P.compat_iff _ _).2 hd)) Hown'
+
+/-- The atomic switch at the full mask, in the direct form: the value returned encodes the
+resumed control state, whose footprint and contract are returned with the slot handle. -/
+theorem wp_switch_full (hb : P.machine.ReturningPeer (kb, fb))
+    (hS : NSet.Subset (nspace a N) S) {s : Loc} {k : K} {h : Foot} :
+    slotInv P N s ∗ P.own h ∗ ⌜P.machine.cwp P.machine.valid (k, h)⌝ ⊢
+      wp S (dec D) S hl(xchg(#s, v(&(P.enc k)))) (fun v => iprop(∃ k' h', ⌜v = P.enc k'⌝ ∗
+        P.own h' ∗ ⌜P.machine.cwp P.machine.valid (k', h')⌝ ∗ slotInv P N s)) := by
+  iintro ⟨#Hinv, Hown, %hc⟩
+  iapply wp_switch hb hS hS $$ Hinv Hown %hc
+  iintro %k' %h' %hc' %- Hown'
+  iexists k', h'
+  isplitr
+  · ipureintro; rfl
+  isplitl [Hown']
+  · iexact Hown'
+  isplitr
+  · ipureintro; exact hc'
+  · iexact Hinv
 
 /-- The switch, for a resumer that decodes the value it receives: every control state encoded
 by it carries the contract (`enc` is injective). -/
@@ -627,8 +676,8 @@ theorem toy_relayPar_slot_valid (s : Loc) {es' : List Exp} {σ' : State}
       (es', σ')) :
     ∃ k, heapOf σ' s = some (some (toyEnc k)) ∧ (k = .ret ∨ k = .spin ∨ k = .done) := by
   obtain ⟨k, hk, _, hv⟩ := relayPar_slot_valid (toySlotModel (PROP := ToyProp))
-    (f₁ := []) (f₂ := []) toyHeap_returning fragOwn_nil (toyHeap_valid_iff.2 (.inr (.inl rfl))) fragOwn_nil
-    (toyHeap_valid_iff.2 (.inr (.inr rfl))) fragOwn_nil s hsteps
+    (f₁ := []) (f₂ := []) toyHeap_returning fragOwn_nil (toyHeap_valid_iff.2 (.inr (.inl rfl)))
+    fragOwn_nil (toyHeap_valid_iff.2 (.inr (.inr rfl))) fragOwn_nil s hsteps
   exact ⟨k, hk, toyHeap_valid_iff.1 hv⟩
 
 end ContinuationInvariant
