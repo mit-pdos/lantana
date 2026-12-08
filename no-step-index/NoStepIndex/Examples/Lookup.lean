@@ -23,7 +23,7 @@ the raw label, so the operator is monotone (`lookupOp_mono`), and it observes th
 rank `r` (`fits_lookupOp`): it is a block (`lookupBlock`), with a least interpretation `lookupLfp`
 and a greatest `lookupGfp`.
 
-What is shown, numbered as in the task:
+What is shown:
 
 1. The block, `lookupLfp` and `lookupGfp`, both stratified decoders.
 2. The equation of the note in terms of the decoder, for every solution `D`:
@@ -54,9 +54,11 @@ What is shown, numbered as in the task:
     `dec lookupGfp` a self-referential name (`(r, i)` with the label `lookup i`) is allocated from
     nothing (`selfLookup_alloc_gfp`); at `dec lookupLfp` the required body is contradictory
     (`selfLookup_body_lfp`), and the premise of the allocation is derivable from no valid ghost
-    state (`not_selfLookup_alloc_lfp`). With the ordinary `inv_alloc` neither is possible: the
-    label `lookup i` is fixed before the name is chosen, and the fresh name is not `(r, i)`.
-    "A cycle of as-yet unallocated names supplies no initial resources."
+    state (`not_selfLookup_alloc_lfp`). With the ordinary `inv_alloc` neither can even be stated:
+    the label, hence the name it looks up, is fixed before the fresh name is chosen. "A cycle of
+    as-yet unallocated names supplies no initial resources": at `dec lookupLfp` the body of a
+    name on a cycle is contradictory once the tags of the cycle exist (`lookupLfp_cycle`), so the
+    name that closes a cycle can never be allocated; at `dec lookupGfp` the tags alone back it.
 
 ## What was awkward
 
@@ -75,10 +77,18 @@ What is shown, numbered as in the task:
 * *Candidates for induction and coinduction* are families defined by cases on the label; a named
   definition (`cycleCandidate`, `acyclicCandidate`) keeps the goals readable and is unfolded by
   `simp only` after the label is known.
-* *Implicit arguments.* `invU N r (LookupU.lookup i)` needs the constructor qualified (the label
-  functor is otherwise unknown when the term is elaborated); lemmas about any solution `D` need
-  `(D := D)` when used in the proof mode.
-* *Pure case splits* inside the proof mode (`by_cases` on a Lean proposition) work directly.
+* *Arguments the proof mode cannot infer.* A lemma about any solution `D` (with an instance
+  argument `[Block.IsFixedPoint lookupBlock D]`), or one taking `HasRank.fits`, used in `iapply`,
+  `imod` or `ihave`, needs `(D := D)` or `(P := P)`: the term is elaborated before it is matched
+  against the goal, and an unresolved instance is reported as
+  `istart: lookupBlock.IsFixedPoint ?m is not an emp valid`, which does not point at the missing
+  argument. Induction and coinduction need the candidate (`(X := ...)`): it is not found by
+  higher-order unification from the goal.
+* *Handles are definitions.* `invP N P` and `invU N r u` are not unfolded by the proof mode, so a
+  generic lemma on `inv (nspace r N) c` does not apply to them; the forms with the name exposed are
+  stated for each (`invP_nspace`, `invU_nspace`).
+* *Pure case splits* inside the proof mode (`by_cases` on a Lean proposition) work directly, and
+  so does `subst` of an equation obtained with `ihave %e := ...`.
 
 Nothing needed a later, a step index, or a new resource algebra: the registry and its cells were
 built before the block, and the operator only mentions its atoms. -/
@@ -269,6 +279,14 @@ theorem both_open_native {P : IProp I B LookupU} (hP : Fits r P) (q : Carrier B 
     · iexact HD
 
 end Solution
+
+/-- The equation of the note at the least and at the greatest interpretation. -/
+example {i : Name} :
+    (lookupLfp (B := B) r (.lookup i) ⊣⊢
+      iprop(∃ c : Label I B LookupU, Registry.tag (r, i) c ∗ dec lookupLfp c)) ∧
+    (lookupGfp (B := B) r (.lookup i) ⊣⊢
+      iprop(∃ c : Label I B LookupU, Registry.tag (r, i) c ∗ dec lookupGfp c)) :=
+  ⟨lookup_eq r i, lookup_eq r i⟩
 
 /-- Base and step at the least interpretation. -/
 example {i : Name} {P : IProp I B LookupU} (hP : Fits r P) (u : LookupU (Carrier B LookupU r)) :
@@ -578,11 +596,11 @@ variable {I : Type u} [Rank I] {B : Type u} [UCMRA B]
 takes `P`. -/
 theorem invU_lookup_acc [HasRank P r] {i₀ : Name} (hS : NSet.Subset (nspace r N) S)
     (hE : NSet.Subset (nspace r N) E) :
-    Registry.tag (r, i₀) ⟨r, .inl (repr r P)⟩ ∗ invU N r (LookupU.lookup i₀) ⊢
+    Registry.tag (r, i₀) ⟨r, .inl (repr r P)⟩ ∗ invU N r (.lookup i₀) ⊢
       fupd S (dec D) E (NSet.diff E (nspace r N))
         iprop(P ∗ (P -∗ fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) := by
   iintro ⟨#Ht, #Hinv⟩
-  imod invU_acc (D := D) (LookupU.lookup i₀) hS hE $$ Hinv with ⟨HD, Hclose⟩
+  imod invU_acc (D := D) (.lookup i₀) hS hE $$ Hinv with ⟨HD, Hclose⟩
   -- unfold the lookup: some label `c` is registered at `(r, i₀)`, and `c` holds
   icases (lookup_eq r i₀).1 $$ HD with ⟨%c, #Ht', Hc⟩
   -- agree on the tag: `c` is the native label of `P`
@@ -609,11 +627,11 @@ theorem invU_lookup_acc [HasRank P r] {i₀ : Name} (hS : NSet.Subset (nspace r 
 theorem invU_lookup₂_acc [HasRank P r] {i₀ i₁ : Name} (hS : NSet.Subset (nspace r N) S)
     (hE : NSet.Subset (nspace r N) E) :
     Registry.tag (r, i₀) ⟨r, .inl (repr r P)⟩ ∗ Registry.tag (r, i₁) ⟨r, .inr (.lookup i₀)⟩ ∗
-      invU N r (LookupU.lookup i₁) ⊢
+      invU N r (.lookup i₁) ⊢
       fupd S (dec D) E (NSet.diff E (nspace r N))
         iprop(P ∗ (P -∗ fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) := by
   iintro ⟨#Ht₀, #Ht₁, #Hinv⟩
-  imod invU_acc (D := D) (LookupU.lookup i₁) hS hE $$ Hinv with ⟨HD, Hclose⟩
+  imod invU_acc (D := D) (.lookup i₁) hS hE $$ Hinv with ⟨HD, Hclose⟩
   -- the first link: `(r, i₁)` is registered with the lookup of `(r, i₀)`
   icases (lookup_eq r i₁).1 $$ HD with ⟨%c₁, #Ht₁', Hc₁⟩
   ihave %e₁ := tag_agree $$ []
@@ -635,7 +653,7 @@ theorem invU_lookup₂_acc [HasRank P r] {i₀ i₁ : Name} (hS : NSet.Subset (n
   · iexact Hc₀
   · iintro HP
     iapply Hclose
-    iapply lookup_step (D := D) (LookupU.lookup i₀)
+    iapply lookup_step (D := D) (.lookup i₀)
     isplitl []
     · iexact Ht₁
     · iapply lookup_base (D := D) (HasRank.fits (P := P))
@@ -656,7 +674,7 @@ example [HasRank P r] (hN₀ : ∀ l : List Name, ∃ i, i ∉ l ∧ N₀ i)
   · isplitl []
     · iexact Ht₀
     · iexact HP
-  imod invU_alloc (D := D) (E := E) (LookupU.lookup i₀) hN hS $$ HD with #Hinv
+  imod invU_alloc (D := D) (E := E) (.lookup i₀) hN hS $$ HD with #Hinv
   imod invU_lookup_acc (D := D) (P := P) hS hE $$ [] with ⟨HP, Hclose⟩
   · isplitl []
     · iexact Ht₀
@@ -681,16 +699,16 @@ example [HasRank P r] (hN₀ : ∀ l : List Name, ∃ i, i ∉ l ∧ N₀ i)
   · isplitl []
     · iexact Ht₀
     · iexact HP₁
-  imod invU_alloc (D := D) (E := E) (LookupU.lookup i₀) hN₁ hS₁ $$ HD₀ with #H₁
+  imod invU_alloc (D := D) (E := E) (.lookup i₀) hN₁ hS₁ $$ HD₀ with #H₁
   icases (invU_nspace _).1 $$ H₁ with ⟨%i₁, %_, #Ht₁⟩
-  ihave HD₁ := lookup_step (D := D) (i := i₁) (LookupU.lookup i₀) $$ [HP]
+  ihave HD₁ := lookup_step (D := D) (i := i₁) (.lookup i₀) $$ [HP]
   · isplitl []
     · iexact Ht₁
     · iapply lookup_base (D := D) (HasRank.fits (P := P))
       isplitl []
       · iexact Ht₀
       · iexact HP
-  imod invU_alloc (D := D) (E := E) (LookupU.lookup i₁) hN hS $$ HD₁ with #Hinv
+  imod invU_alloc (D := D) (E := E) (.lookup i₁) hN hS $$ HD₁ with #Hinv
   imod invU_lookup₂_acc (D := D) (P := P) hS hE $$ [] with ⟨HP, Hclose⟩
   · isplitl []
     · iexact Ht₀
@@ -717,7 +735,7 @@ establishes the body `lookupGfp r (lookup i)` after the tag is known, from the t
 theorem selfLookup_alloc_gfp (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
     (hS : NSet.Subset (nspace r N) S) :
     ⊢ fupd S (dec (lookupGfp (B := B))) E E
-      iprop(∃ i, ⌜N i⌝ ∗ Registry.tag (r, i) ⟨r, .inr (LookupU.lookup i)⟩) := by
+      iprop(∃ i, ⌜N i⌝ ∗ Registry.tag (r, i) ⟨r, .inr (.lookup i)⟩) := by
   refine Entails.trans ?_ (invU_alloc_dep (D := lookupGfp) LookupU.lookup hN hS)
   iintro _ %i %_ #Ht
   iapply lookupGfp_self_cycle
@@ -734,7 +752,7 @@ from no valid ghost state: allocating with it, then opening the new name, gives 
 `False`, which is refuted by adequacy (`fupd_soundness`). -/
 theorem not_selfLookup_alloc_lfp {b : B} (hb : ✓ b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
     ¬(Pred.ownM (World.base b : World I B LookupU) ⊢
-      ∀ i, ⌜N i⌝ -∗ Registry.tag (r, i) ⟨r, .inr (LookupU.lookup i)⟩ -∗
+      ∀ i, ⌜N i⌝ -∗ Registry.tag (r, i) ⟨r, .inr (.lookup i)⟩ -∗
         lookupLfp r (.lookup i)) := by
   intro h
   refine fupd_soundness (S := nspace r N) (d := dec lookupLfp) hb (φ := False) ?_

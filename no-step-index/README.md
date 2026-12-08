@@ -63,6 +63,19 @@ exact, `savedProp k P ∗ savedProp k Q ⊢ ⌜P = Q⌝`, with no later; the sam
 predicates. Mutable higher-order ghost state is derived by indirection, a first-order pointer to
 the name of a saved proposition (`Examples/Saved.lean`).
 
+**Recursive blocks** (`Tower/Block.lean`, note 2, §3). The application labels of one rank may be
+interpreted together by a monotone operator that preserves fitting at the successor rank (a
+`Block`: the monotonicity lemma at the module boundary next to the level certificate). Its least
+and greatest interpretations are stratified decoders and unfold exactly. The operator may read the
+tags of its own rank and quantify over all the labels of that rank, its own included
+(same-level impredicative quantification). `Examples/Lookup.lean` is the note's lookup block: the
+least interpretation is exactly the finite lookup chains ending in a native label and refutes
+cycles, the greatest admits cycles backed by the persistent tags, the two differ, the meaning of a
+lookup label of rank `r` fits at no rank `≤ r` (a strict gain over native storage), and it is used
+through invariants. A name-dependent allocation (`inv_alloc_dep`, `invU_alloc_dep`) establishes
+the body after the fresh name and its tag are known: a self-referential lookup is allocated from
+nothing at the greatest interpretation, and is refuted at the least.
+
 **Fixed points** (`Fixpoint/`). Knaster–Tarski on a complete lattice, parameterized coinduction,
 the monotone envelope of note 2 §5, and the calculations of note 2 on lattices of sets.
 
