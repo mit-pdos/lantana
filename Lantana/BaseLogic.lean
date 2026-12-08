@@ -5,4 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.BaseLogic.IProp
+public import Lantana.BaseLogic.MonoListP
+public import Lantana.BaseLogic.GhostMapP
+public import Lantana.BaseLogic.BigOp
+public import Lantana.BaseLogic.LockLevel
 public import Lantana.BaseLogic.Model
