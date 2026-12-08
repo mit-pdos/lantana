@@ -1,314 +1,94 @@
 /-
 Copyright (c) The Lantana-Lean Contributors
 Released under Apache 2.0 license as described in the file LICENSE.
-
-Based on Iris-Lean's `Iris.Instances.Lib.FUpd`, whose header reads:
-  Copyright (c) The Iris-Lean Contributors
-  Released under Apache 2.0 license as described in the file LICENSE.
-  Authors: Sergei Stepanenko, Zongyuan Liu
-Modified by the Lantana-Lean Contributors; the module documentation describes the changes.
 -/
 module
 
-public import Lantana.BaseLogic.LaterCredits
-public import Iris.Instances.Lib.WSat
-public import Iris.BI.Updates
-public import Iris.Std.CoPset
+public import Lantana.BaseLogic.IProp
+public import NoStepIndex.Mask.FUpd
+public import NoStepIndex.Inv.Plain
 
-/-! # Fancy updates on the relational update
+/-! # The fancy update
 
-Lantana's fancy update `|={E₁,E₂}=> P`, built on the relational update of transfinite later
-credits instead of the basic update:
-`uPredFUpd E₁ E₂ P := wsat ∗ ownE E₁ -∗ |==>r ◇ (wsat ∗ ownE E₂ ∗ P)`.
-
-Iris-Lean's `Iris.Instances.Lib.FUpd` (template of this file) builds the fancy update on its `Nat`
-later-credit update `|==£>`, whose `▷^[n] False` escape disjunct hides the `◇`; Lantana's `|==>r`
-has no escape disjunct, so the `◇` is explicit. World satisfaction (`wsat`, `ownE`, `ownI`,
-`wsat_alloc`) is Iris-Lean's `Iris.Instances.Lib.WSat`, unchanged.
-
-Lantana never provides an instance of Iris-Lean's `InvGS_gen` (and this file does not import
-`Iris.Instances.Lib.FUpd`): two `BIFUpdate (IProp GF)` instances would compete.
-
-The `BIFUpdate` instance brings Iris-Lean's derived fancy-update laws (`Iris.BI.Updates`) and its
-proof-mode instances (`Iris.ProofMode.InstancesUpdates`). The `BIFUpdLaterCredits` instance, over
-Iris-Lean's `£ n = £ₙ n` (`Lantana.BaseLogic.LaterCredits`), brings Iris-Lean's
-`lc_fupd_elim_later` and the rules derived from it (`Iris.BI.LaterCredits`). The `_ord` variants
-in namespace `Lantana` state these rules with `£ₒ`.
--/
+`InvGS GF` is the invariant state of the tower at the world signature `GF` (`NoStepIndex.InvGS`:
+the interpretation of the application labels and the domain of world satisfaction, the whole
+domain `InvGS.full D` or a cut `G.cut b`); its fancy update `|={E₁,E₂}=> P` has `CoPset` masks.
+`FullDomain GF`: every rank is in the domain. The laws of `NoStepIndex.Mask` under Iris-Lean's
+names, the pure facts under updates (`fupd_pure_keep`, …) and soundness. -/
 
 @[expose] public noncomputable section
 
 namespace Lantana
 
-open Iris Iris.BI Iris.OFE Iris.ProofMode Iris.Std Ordinals
+open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex
 
 universe u
 
-/-! ## The ghost state of invariants and credits -/
+/-! ## The invariant state -/
 
 section InvG
 
-/-- `GF` contains the ghost state of world satisfaction and of transfinite later credits. -/
-class InvGpreS (GF : BundledGFunctors.{u}) where
-  toWsatGpreS : WsatGpreS GF
-  toTlcGpreS : TlcGpreS GF
+/-- The invariant state at the world signature `GF`: the interpretation of the application
+labels and the domain of world satisfaction. -/
+abbrev InvGS (GF : WorldSig.{u}) := NoStepIndex.InvGS GF.I (GRes GF.G) GF.U
 
-attribute [reducible, instance] InvGpreS.toWsatGpreS
-attribute [reducible, instance] InvGpreS.toTlcGpreS
+/-- Every rank is in the domain of the invariant state, as for a closed program. -/
+class FullDomain (GF : WorldSig.{u}) [G : InvGS GF] : Prop where
+  /-- Every name is in the domain. -/
+  mem : ∀ k, G.dom k
 
-/-- The ghost state of world satisfaction and of transfinite later credits is allocated. -/
-class InvGS (GF : BundledGFunctors.{u}) extends WsatGS GF, TlcGS GF
+variable {GF : WorldSig.{u}}
 
-/-- The ghost names of world satisfaction and of the credits (small enough for the existential
-property of satisfiability, unlike `InvGS GF`). -/
-structure InvNames where
-  /-- The ghost name of the invariant map. -/
-  inv : GName
-  /-- The ghost name of the enabled invariants. -/
-  enabled : GName
-  /-- The ghost name of the disabled invariants. -/
-  disabled : GName
-  /-- The ghost name of the credit supply. -/
-  credit : GName
+instance FullDomain.inDomain [G : InvGS GF] [FullDomain GF] (r : GF.I) : InDomain G r :=
+  ⟨fun i => FullDomain.mem (GF := GF) (r, i)⟩
 
-/-- The ghost state of world satisfaction and of the credits at the names `γ`, over the world's
-cameras. -/
-@[reducible] def InvGS.ofNames {GF : BundledGFunctors.{u}} [InvGpreS GF] (γ : InvNames) :
-    InvGS GF where
-  toWsatGS :=
-    { inv := WsatGpreS.inv, enabled := WsatGpreS.enabled, disabled := WsatGpreS.disabled,
-      invariant_name := γ.inv, enabled_name := γ.enabled, disabled_name := γ.disabled }
-  toCreditGS := { elem := CreditGpreS.elem, name := γ.credit }
-
-/-- Allocate world satisfaction and an empty credit supply, at names `γ`: `invGS_alloc` with the
-ghost names in the existential, small enough for the existential property of satisfiability. -/
-theorem invGS_alloc_names {GF : BundledGFunctors.{u}} [InvGpreS GF] :
-    ⊢@{IProp GF} |==> ∃ γ : InvNames, letI := InvGS.ofNames (GF := GF) γ
-      iprop((∃ x : Ordinal.{1}, ●£ₒ x) ∗ wsat ∗ ownE ⊤) := by
-  imod iOwn_alloc (E := (inferInstance : WsatGpreS GF).inv) (HeapView.Auth (.own 1) ∅)
-    HeapView.auth_one_valid with ⟨%γi, Hi⟩
-  imod iOwn_alloc (E := (inferInstance : WsatGpreS GF).enabled) (DisjointLeibnizSet.valid ⊤) ⟨⟩
-    with ⟨%γe, He⟩
-  imod iOwn_alloc (E := (inferInstance : WsatGpreS GF).disabled) (DisjointLeibnizSet.valid ∅) ⟨⟩
-    with ⟨%γd, -⟩
-  imod iOwn_alloc (E := (inferInstance : TlcGpreS GF).elem)
-    ((Auth.auth (.own 1) (0 : Ordinal.{1})) • (Auth.frag (0 : Ordinal.{1})))
-    (Auth.auth_both_valid_discrete.mpr ⟨ORA.inc_refl _, CreditCamera.valid_trivial _⟩)
-    with ⟨%γc, Hc⟩
-  icases iOwn_op $$ Hc with ⟨Hc, -⟩
-  imodintro
-  iexists ⟨γi, γe, γd, γc⟩
-  isplitl [Hc]
-  · iexists 0
-    unfold supply
-    iexact Hc
-  isplitl [Hi]
-  · unfold wsat
-    iexists ∅
-    isplitl
-    · have hlift : liftInv (∅ : InvMap (IProp GF)) = ∅ := by
-        simp only [liftInv, LawfulPartialMap.map_empty]
-      rw [invMap, hlift]
-      iexact Hi
-    · iapply BigSepM.bigSepM_empty
-      itrivial
-  · unfold ownE
-    iexact He
-
-/-- Allocate world satisfaction and an empty credit supply. -/
-theorem invGS_alloc {GF : BundledGFunctors.{u}} [InvGpreS GF] :
-    ⊢@{IProp GF} |==> ∃ _ : InvGS GF, (∃ x : Ordinal.{1}, ●£ₒ x) ∗ wsat ∗ ownE ⊤ := by
-  imod invGS_alloc_names (GF := GF) with ⟨%γ, H⟩
-  imodintro
-  iexists InvGS.ofNames γ
-  iexact H
+instance FullDomain.full (D : (r : GF.I) → GF.U (Carrier (GRes GF.G) GF.U r) → IProp GF)
+    [Stratified D] : @FullDomain GF (InvGS.full D) :=
+  @FullDomain.mk GF (InvGS.full D) fun _ => trivial
 
 end InvG
 
 /-! ## The fancy update -/
 
+export NoStepIndex.Mask (fupd_eq fupd_of_bupd fupd_intro fupd_mono fupd_trans
+  fupd_mask_intro_subseteq fupd_mask_subseteq fupd_mask_frame_right fupd_mask_intro
+  fupd_mask_intro_discard fupd_elim fupd_frame_right fupd_frame_left fupd_wand_left
+  fupd_wand_right fupd_sep fupd_mask_weaken fupd_idem fupd_or fupd_and fupd_exist fupd_forall
+  fupd_mask_mono fupd_mask_frame fupd_trans_frame bigSepL_fupd bigSepM_fupd bigSepS_fupd
+  fupd_soundness fupd_soundness_mask)
+
 section FUpd
 
-variable {GF : BundledGFunctors.{u}} [InvGS GF]
+variable {GF : WorldSig.{u}} [G : InvGS GF] {E E₁ E₂ : CoPset} {P R : IProp GF}
 
-/-- The fancy update: given world satisfaction and the mask `E₁`, update the ghost state with the
-relational update, and give back world satisfaction, the mask `E₂` and `P`, under `◇`. -/
-def uPredFUpd (E₁ E₂ : CoPset) (P : IProp GF) : IProp GF :=
-  iprop(wsat ∗ ownE E₁ -∗ |==>r ◇ (wsat ∗ ownE E₂ ∗ P))
+/-- Unfold the fancy update. -/
+theorem fupd_unfold :
+    (|={E₁,E₂}=> P) ⊣⊢ (wsat G.dom (dec G.interp) ∗ Registry.ownE (G.mask E₁) -∗
+      |==> (wsat G.dom (dec G.interp) ∗ Registry.ownE (G.mask E₂) ∗ P)) := .rfl
 
-instance uPred_fupd_ne {E₁ E₂ : CoPset} : NonExpansive (uPredFUpd (GF := GF) E₁ E₂) where
-  ne {_ _ _} h := by
-    simp only [uPredFUpd]
-    exact wand_ne.ne .rfl <| rupd_ne.ne <| except0_ne.ne <| sep_ne.ne .rfl <| sep_ne.ne .rfl h
+/-! ## Pure facts under fancy updates -/
 
-instance uPred_fupd_instance : FUpd (IProp GF) where
-  fupd := uPredFUpd
+/-- A pure fact proved by a fancy update from world satisfaction and the tokens of `E`. -/
+theorem fupd_pure_elim {φ : Prop} :
+    (|={E}=> ⌜φ⌝) ∗ wsat G.dom (dec G.interp) ∗ Registry.ownE (G.mask E) ⊢@{IProp GF} ⌜φ⌝ :=
+  NoStepIndex.fupd_pure_elim
+
+/-- The hypothetical run: a pure fact proved by a fancy update from `R` holds, and `R` is kept. -/
+theorem fupd_pure_keep {φ : Prop} : (R -∗ |={E}=> ⌜φ⌝) ∗ R ⊢ |={E}=> ⌜φ⌝ ∗ R :=
+  NoStepIndex.fupd_pure_keep
+
+/-- A family of fancy updates of pure facts is a fancy update of their conjunction. -/
+theorem fupd_pure_forall {α : Sort _} {φ : α → Prop} :
+    (∀ a, |={E}=> ⌜φ a⌝) ⊢@{IProp GF} |={E}=> ⌜∀ a, φ a⌝ :=
+  NoStepIndex.fupd_pure_forall
+
+/-- The hypothetical runs of a family, from one resource `R`, which is kept. -/
+theorem fupd_pure_forall_keep {α : Sort _} {φ : α → Prop} :
+    (∀ a, R -∗ |={E}=> ⌜φ a⌝) ∗ R ⊢ |={E}=> ⌜∀ a, φ a⌝ ∗ R :=
+  NoStepIndex.fupd_pure_forall_keep
 
 end FUpd
 
-section Instances
-
-open Std.LawfulSet
-
-variable {GF : BundledGFunctors.{u}} [InvGS GF]
-
-instance uPred_bi_fupd : BIFUpdate (IProp GF) where
-  fupd := uPredFUpd
-  ne := uPred_fupd_ne
-  subset {E1 E2} Hsub := by
-    simp only [uPredFUpd]
-    iintro ⟨Hw, HE⟩
-    rw [diff_subset_decomp Hsub]
-    icases (ownE_op (disjoint_symm disjoint_diff_right)).mp $$ HE with ⟨HE1, HE2⟩
-    imodintro
-    imodintro
-    iframe Hw HE2
-    iintro ⟨Hw, HE2⟩
-    imodintro
-    imodintro
-    iframe Hw
-    isplitl
-    · iapply (ownE_op (disjoint_symm disjoint_diff_right)).mpr
-      iframe
-    · iempintro
-  except0 {E1 E2 P} := by
-    simp only [uPredFUpd]
-    iintro H Hwe
-    imod H
-    iapply H $$ Hwe
-  mono H := by
-    simp only [uPredFUpd]
-    iintro Hupd HwE
-    iapply rupd_mono (except0_mono (sep_mono_right (sep_mono_right H)))
-    iapply Hupd $$ HwE
-  trans {_ _ _ _} := by
-    simp only [uPredFUpd]
-    iintro Hupd HwE
-    imod Hupd $$ HwE with >⟨Hw, HE, Hupd⟩
-    iapply Hupd
-    iframe
-  mask_frame_right_strong {E1 E2 Ef P} Hdisj := by
-    simp only [uPredFUpd]
-    iintro Hupd ⟨Hwsat, HE⟩
-    icases (ownE_op Hdisj).mp $$ HE with ⟨HE1, HEf⟩
-    imod Hupd $$ [Hwsat HE1] with >⟨Hw, HE2, HP⟩
-    · iframe
-    icases (ownE_op_iff (E1 := E2) (E2 := Ef)).mpr $$ [HE2 HEf] with ⟨%hdisj', HE⟩
-    · iframe
-    imodintro
-    imodintro
-    iframe Hw HE
-    iapply HP
-    ipureintro
-    exact hdisj'
-  frame_right {_ _ _ _} := by
-    simp only [uPredFUpd]
-    iintro ⟨Hupd, HR⟩ HwE
-    imod Hupd $$ HwE with >⟨Hw, HE, HP⟩
-    imodintro
-    imodintro
-    iframe
-
-instance uPred_bi_bupd_fupd : BIUpdateFUpdate (IProp GF) where
-  fupd_of_bupd {_ _} := by
-    iintro H
-    simp only [fupd, uPredFUpd]
-    iintro ⟨Hw, HE⟩
-    imod H
-    imodintro
-    imodintro
-    iframe
-
-theorem fupd_eq {E₁ E₂ : CoPset} {P : IProp GF} :
-    iprop(|={E₁,E₂}=> P) = uPredFUpd E₁ E₂ P := rfl
-
-/-- Unfold the fancy update. -/
-theorem fupd_unfold {E₁ E₂ : CoPset} {P : IProp GF} :
-    (|={E₁,E₂}=> P) ⊣⊢ (wsat ∗ ownE E₁ -∗ |==>r ◇ (wsat ∗ ownE E₂ ∗ P)) := .rfl
-
-end Instances
-
-/-! ## Relational updates and later credits at fancy updates -/
-
-section LaterCredits
-
-variable {GF : BundledGFunctors.{u}} [InvGS GF]
-
-open Ordinals Ordinal
-
-theorem rupd_fupd {E : CoPset} {P : IProp GF} : (|==>r P) ⊢ |={E}=> P := by
-  iintro Hupd
-  simp only [fupd, uPredFUpd]
-  iintro ⟨Hw, HE⟩
-  imod Hupd
-  imodintro
-  imodintro
-  iframe
-
-/-- Typical use: `imod lc_fupd_elim_later_ord $$ Hcredit HP with HP`. -/
-theorem lc_fupd_elim_later_ord {E : CoPset} {P : IProp GF} :
-    ⊢ £ₒ (1 : Ordinal.{1}) -∗ ▷ P -∗ |={E}=> P := by
-  iintro Hf HP
-  simp only [fupd, uPredFUpd]
-  iintro ⟨Hw, HE⟩
-  iapply tlc_later
-  isplitl [Hf]
-  · iexact Hf
-  inext
-  imodintro
-  imodintro
-  iframe
-
-/-- Typical use on a fancy-update goal: `iapply lc_fupd_add_later_ord $$ Hcredit`. -/
-theorem lc_fupd_add_later_ord {E₁ E₂ : CoPset} {P : IProp GF} :
-    ⊢ £ₒ (1 : Ordinal.{1}) -∗ (▷ |={E₁,E₂}=> P) -∗ |={E₁,E₂}=> P := by
-  iintro Hf HP
-  iapply fupd_trans (E2 := E₁)
-  iapply lc_fupd_elim_later_ord $$ Hf HP
-
-/-- A credit `£ 1` eliminates a later at Lantana's fancy update. -/
-instance uPred_bi_fupd_lc : BIFUpdLaterCredits (IProp GF) where
-  lc_fupd_elim_later := lc_fupd_elim_later_ord
-
-end LaterCredits
-
-/-! ## Optional allocation `ALC? p P` -/
-
-section AlcIf
-
-variable {GF : BundledGFunctors.{u}} {A : Type _} [UCMRA A] [CreditGS GF A] [CreditCamera A]
-
-/-- `ALC? p P` is `alc P` if `p`, and `P` otherwise. -/
-def alcIf (p : Bool) (P : IProp GF) : IProp GF :=
-  match p with
-  | true => alc P
-  | false => P
-
-/-- `ALC? p P`. -/
-scoped syntax:max "ALC? " term:max ppSpace term:max : term
-
-macro_rules
-  | `(iprop(ALC?%$tk $p $P)) => ``($(wrapIprop tk ``alcIf) $p iprop($P))
-  | `(ALC? $p $P) => ``(alcIf $p $P)
-
-@[simp] theorem alcIf_true {P : IProp GF} : alcIf true P = alc P := rfl
-@[simp] theorem alcIf_false {P : IProp GF} : alcIf false P = P := rfl
-
-instance fromModal_alcIf {io} {b : Bool} {P : IProp GF} :
-    FromModal io modality_id True (alcIf b P) (alcIf b P) P where
-  from_modal _ := by cases b <;> simp only [alcIf] <;> first | exact alc_intro | exact .rfl
-
-instance fromPure_alcIf {a io φ} {b : Bool} {P : IProp GF} [h : FromPure a P io φ] :
-    FromPure a (alcIf b P) io φ where
-  from_pure := by cases b <;> simp only [alcIf] <;> first | exact h.1.trans alc_intro | exact h.1
-
-instance elimModal_alcIf {p io} {b : Bool} {P Q : IProp GF} :
-    ElimModal True p io false (alcIf b P) P (alcIf b Q) Q where
-  elim_modal h := by
-    cases b
-    · exact (sep_mono_left intuitionisticallyIf_elim).trans wand_elim_right
-    · exact (elimModal_alc (p := p) (io := io)).elim_modal h
-
-end AlcIf
+export NoStepIndex (bupd_pure)
 
 end Lantana

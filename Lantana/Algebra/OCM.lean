@@ -26,9 +26,9 @@ Fuel is `Ordinal.{1}`, whose global `Add` is the ordinal sum, while its monoid o
 natural sum `+ₕ` (`Ordinal.nadd`): with the operation as a parameter, the instance
 `OCM Ordinal nadd` is global, conflicts with nothing, and the generic lemmas instantiated at
 `Fuel` state literally `a +ₕ b` (so `rw` with the ordinal lemmas works), without a type synonym
-(see `Lantana.BaseLogic.LaterCredits` for the trouble with `NatOrdinal`) and without a scoped
-`Add Ordinal`. In the generic files the operation is written `a +ₒ b` (a local notation for the
-`add` of the section).
+(the proof mode does not identify terms at `NatOrdinal` with terms at `Ordinal`) and without a
+scoped `Add Ordinal`. In the generic files the operation is written `a +ₒ b` (a local notation
+for the `add` of the section).
 
 The order data `LE`, `LT`, `Min`, `Zero` are the type's own instances; the class requires them
 to form a linear order (`Std.IsLinearOrder`) with `<` its strict part (`Std.LawfulOrderLT`) and

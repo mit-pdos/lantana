@@ -6,135 +6,203 @@ module
 
 public import Lantana
 
-/-! Tests for Lantana's fancy update, invariants and satisfiability: a closed world `TestGF`
-with the ghost state of world satisfaction (slots 0–2, as in Iris-Lean's
-`Iris.Examples.ClosedProofs`) and of transfinite later credits (slot 3, as in
-`LantanaTest.Credits`), and its `InvGpreS` instance. -/
+/-! Tests for Lantana's fancy update and invariants: a closed world `TestGF` (ranks `Nat`, the
+tokens of cancelable invariants, no application labels) at the full invariant state
+`testInvGS`; then any world with `FullDomain`: `iinv` under `|={⊤}=>`, an invariant inside an
+invariant, and the first test over a cut, lifted; last, the names of the laws inside
+`namespace Lantana`. -/
 
 namespace LantanaTest.FUpd
 
-open Iris Iris.BI Iris.ProofMode Lantana Ordinals Ordinal
+open Iris Iris.BI Iris.ProofMode Lantana
+open NoStepIndex (InDomain HasRank Stratified Carrier Rank GRes)
 
-noncomputable def TestGF : BundledGFunctors.{0} := fun n =>
-  match n with
-  | 0 => ⟨InvMapF⟩
-  | 1 => ⟨ULiftOF (constOF CoPsetDisjL)⟩
-  | 2 => ⟨ULiftOF (constOF (DisjointLeibnizSet PosSet))⟩
-  | 3 => ⟨ULiftOF.{4} (CreditF Ordinal.{1})⟩
-  | _ => ⟨constOFU Unit⟩
+/-- No application labels. -/
+abbrev U₀ : Type → Type := fun _ => PEmpty
 
-noncomputable instance : WsatGpreS TestGF where
-  inv := ElemG.ofEq 0 (by unfold TestGF; rfl)
-  enabled := ElemG.ofEqLift 1 (by unfold TestGF; rfl)
-  disabled := ElemG.ofEqLift 2 (by unfold TestGF; rfl)
+/-- Ranks `Nat`, the tokens of cancelable invariants at index `0`, no application labels. A
+`def`: instances stated over a generic `GF` are not found at a reducible signature. -/
+noncomputable def TestGF : WorldSig.{0} where
+  I := Nat
+  G := fun
+    | 0 => ⟨Qp⟩
+    | _ => ⟨Unit⟩
+  U := U₀
 
-noncomputable instance : TlcGpreS TestGF where
-  elem := (ElemG.ofEq 3 (by unfold TestGF; rfl)).ofLift
+noncomputable instance : CInvG TestGF where
+  inv := NoStepIndex.ElemG.ofEq 0 rfl
 
-noncomputable instance : InvGpreS TestGF where
-  toWsatGpreS := inferInstance
-  toTlcGpreS := inferInstance
+/-- The empty interpretation. -/
+noncomputable def interp₀ :
+    (r : TestGF.I) → TestGF.U (Carrier (GRes TestGF.G) TestGF.U r) → IProp TestGF :=
+  fun _ u => nomatch u
 
-/-! The fancy update of `IProp TestGF` is Lantana's. -/
+instance : Stratified interp₀ := ⟨fun _ u => nomatch u⟩
 
-example [InvGS TestGF] (P : IProp TestGF) : iprop(|={⊤}=> P) = uPredFUpd ⊤ ⊤ P := rfl
+/-- The full invariant state. -/
+@[reducible] noncomputable instance testInvGS : InvGS TestGF := NoStepIndex.InvGS.full interp₀
 
-example [InvGS TestGF] : (inferInstance : BIFUpdate (IProp TestGF)) = uPred_bi_fupd := rfl
+/-! The fancy update of `IProp TestGF` is the tower's, and every rank is in the domain. -/
 
-/-! Allocation of the ghost state. -/
+example (P : IProp TestGF) : iprop(|={⊤}=> P) = testInvGS.fupd ⊤ ⊤ P := rfl
 
-example : ⊢@{IProp TestGF} |==> ∃ _ : InvGS TestGF,
-    (∃ x : Ordinal.{1}, ●£ₒ x) ∗ wsat ∗ ownE ⊤ :=
-  invGS_alloc
+example : FullDomain TestGF := inferInstance
+
+example (r : TestGF.I) : InDomain testInvGS r := inferInstance
 
 section Invariants
 
-variable [InvGS TestGF] {N : Namespace}
+variable {N : Namespace} {r : TestGF.I}
 
-/-- Allocate an invariant, open it with `iinv`, and strip the later with a credit. -/
-example (P : IProp TestGF) [Persistent P] : ⊢ £ₙ 1 -∗ ▷ P -∗ |={⊤}=> P := by
-  iintro Hc HP
+/-- Allocate an invariant and open it with `iinv`. -/
+example (P : IProp TestGF) [Persistent P] [HasRank P r] : ⊢ P -∗ |={⊤}=> P := by
+  iintro HP
   imod inv_alloc N ⊤ P $$ HP with #Hinv
-  iinv Hinv with HP Hclose
-  imod lc_fupd_elim_later $$ Hc HP with #HP
-  imod Hclose $$ [] with -
-  · inext
-    iexact HP
+  iinv Hinv with #HP Hclose
+  imod Hclose $$ HP with -
   imodintro
   iexact HP
 
 /-- `iinv` without closing hypothesis. -/
-example {P : IProp TestGF} : inv N iprop(<pers> P) ={⊤}=∗ ▷ P := by
+example {P : IProp TestGF} [HasRank P r] : inv N iprop(<pers> P) ={⊤}=∗ P := by
   iintro #Hinv
   iinv Hinv with #H
   imodintro
   isplit
   · iexact H
   · imodintro
-    inext
     iexact H
 
 /-- `iinv` with a mask given by a hypothesis. -/
-example {E} {P : IProp TestGF} {h : ↑N ⊆ E} : inv N iprop(<pers> P) ={E}=∗ ▷ P := by
+example {E} {P : IProp TestGF} [HasRank P r] {h : ↑N ⊆ E} :
+    inv N iprop(<pers> P) ={E}=∗ P := by
   iintro #Hinv
   iinv Hinv with #H Hclose
   imod Hclose $$ H
   imodintro
-  inext
   iexact H
 
-/-- Timeless invariants are opened without a later. -/
-example {P : IProp TestGF} [Timeless P] (h : ↑N ⊆ (⊤ : CoPset)) : inv N P ={⊤}=∗ True := by
+/-- Opening an invariant gives its body. -/
+example {P : IProp TestGF} [HasRank P r] (h : ↑N ⊆ (⊤ : CoPset)) :
+    inv N P ={⊤}=∗ True := by
   iintro #Hinv
-  imod inv_acc_timeless h $$ Hinv with ⟨HP, Hclose⟩
+  imod inv_acc h $$ Hinv with ⟨HP, Hclose⟩
   iapply Hclose $$ HP
 
-/-- A credit strips a later in front of a fancy update. -/
-example {E₁ E₂ : CoPset} {P : IProp TestGF} :
-    £ₙ 2 ∗ ▷^[2] (|={E₁,E₂}=> P) ⊢@{IProp TestGF} |={E₁,E₂}=> P := by
-  iintro ⟨Hc, HP⟩
-  iapply lc_fupd_add_laterN 2 $$ Hc HP
-
-/-- Relational updates and `ALC?` inside fancy updates. -/
-example {E : CoPset} {P : IProp TestGF} : (|==>r P) ⊢@{IProp TestGF} |={E}=> P := rupd_fupd
-
-example (b : Bool) (P : IProp TestGF) : P ⊢ ALC? b P := by
+/-- A cancelable invariant: allocate, open with `iinv` and a fraction of the token, cancel. -/
+example (P : IProp TestGF) [HasRank P r] (h : ↑N ⊆ (⊤ : CoPset)) : ⊢ P ={⊤}=∗ P := by
   iintro HP
+  imod CancelableInvariant.alloc ⊤ N P $$ HP with ⟨%γ, #Hinv, Htok⟩
+  iinv Hinv $$ Htok with ⟨HP, Htok⟩ Hclose
+  imod Hclose $$ HP
+  imod CancelableInvariant.cancel ⊤ h $$ Hinv Htok with HP
   imodintro
   iexact HP
 
-example (b : Bool) (P Q : IProp TestGF) : (ALC? b P) ∗ Q ⊢ ALC? b iprop(P ∗ Q) := by
-  iintro ⟨HP, HQ⟩
-  imod HP
-  iframe
-
-example (b : Bool) (P : IProp TestGF) : (ALC? b P) = alcIf b P := rfl
+/-- Soundness: a pure fact stored in an invariant, read under the update. -/
+example (φ : Prop) (hφ : φ) : φ := by
+  refine fupd_soundness (G := testInvGS) UCMRA.unit_valid ?_
+  iintro -
+  imod inv_alloc N ⊤ iprop(⌜φ⌝) $$ [] with #Hinv
+  · ipureintro; exact hφ
+  iinv Hinv with %h Hclose
+  imod Hclose $$ []
+  · ipureintro; exact h
+  imodintro
+  ipureintro
+  exact h
 
 end Invariants
 
-/-! Satisfiability: the instances adequacy needs resolve for `iPropSatLcAtFrame`. -/
+/-! ## Any world with every rank in the domain -/
 
-section Satisfiable
+section Generic
 
-variable [InvGS TestGF] (F : IProp TestGF)
+variable {GF : WorldSig} [G : InvGS GF] [FullDomain GF] {N : Namespace}
 
-example : SatAtLaws (iPropSatLcAtFrame F) := inferInstance
-example (E : CoPset) : SatRUpd (iPropSatLcAtFrame F E) := inferInstance
-example (E : CoPset) : SatRUpdUpdate (iPropSatLcAtFrame F E) := inferInstance
-example (E : CoPset) : SatExists (iPropSatLcAtFrame F E) Ordinal.{1} := inferInstance
-example (E : CoPset) : SatExists (iPropSatLcAtFrame F E) Bool := inferInstance
+/-- `iinv` on an invariant under `|={⊤}=>`. -/
+example (P Q : IProp GF) {r : GF.I} [HasRank P r] : inv N P ∗ (P -∗ P ∗ Q) ⊢ |={⊤}=> Q := by
+  iintro ⟨#Hinv, Huse⟩
+  iinv Hinv with HP Hclose
+  icases Huse $$ HP with ⟨HP, HQ⟩
+  imod Hclose $$ HP
+  imodintro
+  iexact HQ
 
-/-- A typical step of adequacy: eliminate a fancy update, a later, a fancy update and `alc`. -/
-example (E₁ E₂ : CoPset) (P : IProp TestGF)
-    (h : (iPropSatLcAtFrame F E₁).sat iprop(|={E₁,E₂}=> ▷ |={E₂}=> alc P)) :
-    (iPropSatLcAtFrame F E₂).sat P :=
-  sat_alc (SatFUpd.fupd (SatPred.sat_later _ (SatFUpd.fupd h)))
+/-- An invariant inside an invariant: the rank of the outer body is found by instance search. -/
+example (P Q R : IProp GF) {r s : GF.I} [HasRank P r] [HasRank Q s] :
+    P ∗ Q ∗ (P -∗ P ∗ R) ⊢ |={⊤}=> R := by
+  have h₁ : (↑(N.@1) : CoPset) ⊆ ⊤ \ ↑(N.@2) := fun _ hp => CoPset.in_diff.2
+    ⟨CoPset.mem_full, fun h => ndot_ne_disjoint N (show (1 : Nat) ≠ 2 by decide) _ ⟨hp, h⟩⟩
+  iintro ⟨HP, HQ, Huse⟩
+  imod inv_alloc (N.@1) ⊤ P $$ HP with #Hinner
+  imod inv_alloc (N.@2) ⊤ iprop(inv (N.@1) P ∗ Q) $$ [HQ] with #Houter
+  · isplitr
+    · iexact Hinner
+    · iexact HQ
+  iinv Houter with ⟨#Hinner', HQ⟩ Hclose
+  iinv Hinner' with HP Hclose'
+  icases Huse $$ HP with ⟨HP, HR⟩
+  imod Hclose' $$ HP
+  imod Hclose $$ [HQ]
+  · isplitr
+    · iexact Hinner'
+    · iexact HQ
+  imodintro
+  iexact HR
 
-example (E : CoPset) (P : IProp TestGF) :
-    (iPropSatLcAtFrame F E).sat P ↔
-      iPropSat.sat iprop((∃ x : Ordinal.{1}, ●£ₒ x) ∗ ((wsat ∗ ownE E) ∗ (F ∗ P))) :=
-  iPropSatLcAtFrame_sat
+/-- The first test over the cut at a rank `b` above the body's, lifted to the whole domain. -/
+example (P Q : IProp GF) {r b : GF.I} [HasRank P r] (hrb : r < b) :
+    P ∗ (P -∗ P ∗ Q) ⊢ |={⊤}=> Q := by
+  refine Entails.trans ?_
+    (NoStepIndex.fupd_lift_cut G (b := b) (fun k _ => FullDomain.mem k) CoPset.subseteq_top)
+  letI := G.cut b
+  haveI := NoStepIndex.InDomain.cut_of_lt G hrb
+  iintro ⟨HP, Huse⟩
+  imod inv_alloc N ⊤ P $$ HP with #Hinv
+  iinv Hinv with HP Hclose
+  icases Huse $$ HP with ⟨HP, HQ⟩
+  imod Hclose $$ HP
+  imodintro
+  iexact HQ
 
-end Satisfiable
+/-- The update over the cut has a rank, found by instance search, so it can be stored. -/
+example (P : IProp GF) {r b : GF.I} [HasRank P r] :
+    HasRank (letI := G.cut b; iprop(|={⊤}=> P)) (Rank.max b r) :=
+  inferInstance
+
+end Generic
 
 end LantanaTest.FUpd
+
+/-! The laws resolve to Lantana's inside `namespace Lantana` under `open Iris Iris.BI NoStepIndex`:
+in term mode, with `iapply` and with `imod`. -/
+
+namespace Lantana
+
+open Iris Iris.BI Iris.ProofMode NoStepIndex
+
+variable {GF : WorldSig} [InvGS GF] {E E₁ E₂ : CoPset} {P Q : IProp GF}
+
+example (h : P ⊢ Q) : (|={E₁,E₂}=> P) ⊢ |={E₁,E₂}=> Q := fupd_mono h
+
+example : P ⊢ |={E}=> P := fupd_intro
+
+example : (|={E₁,E₂}=> P) ∗ Q ⊢ |={E₁,E₂}=> P ∗ Q := fupd_frame_right
+
+example (h : E₂ ⊆ E₁) : P ⊢ |={E₁,E₂}=> P := by
+  iintro HP
+  iapply fupd_mask_intro h
+  iintro -
+  iexact HP
+
+example (h : E₂ ⊆ E₁) : P ⊢ |={E₁}=> P := by
+  iintro HP
+  imod fupd_mask_subseteq h with Hclose
+  imod Hclose
+  imodintro
+  iexact HP
+
+example {φ : Prop} : (P -∗ |={E}=> ⌜φ⌝) ∗ P ⊢ |={E}=> ⌜φ⌝ ∗ P := fupd_pure_keep
+
+end Lantana
