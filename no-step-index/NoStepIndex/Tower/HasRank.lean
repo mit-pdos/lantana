@@ -73,7 +73,7 @@ theorem max_eq_nat_max (a b : Nat) : Rank.max a b = Nat.max a b := by
 end Rank
 
 section
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u}
+variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
 
 /-- Rank inference: `r` is a rank at which `P` fits, found by instance search. -/
 class HasRank (P : IProp I B U) (r : outParam I) : Prop where
@@ -202,7 +202,7 @@ instance bupd [HasRank P r] : HasRank iprop(|==> P) r := ⟨fits.bupd⟩
 /-! ## Instances: ownership of cells, lifts, propositions of a given rank -/
 
 /-- A cell of rank `s` is observed first at its successor. -/
-instance ownM_cell (s : I) (i : Name) (x : Cell (Carrier B U s ⊕ U))
+instance ownM_cell (s : I) (i : Name) (x : Cell (LabelAt B U s))
     [e : RankEq (Rank.succ s) t] : HasRank (Pred.ownM (World.cell s i x)) t :=
   ⟨e.eq ▸ fits_ownM (livesBelow_cell (Rank.lt_succ s) i x)⟩
 
@@ -232,17 +232,17 @@ namespace HasRankTest
 /-! ### At `I := Nat` -/
 
 section Nat
-variable {B U : Type} [UCMRA B]
+variable {B : Type} {U : Type → Type} [UCMRA B]
 
 /-- The rank found is `Rank.succ 2` (the `Rank.zero` of the base is simplified away), checked
 as `3` by unfolding. -/
-example (b : B) (i : Name) (x : Cell (Carrier B U 2 ⊕ U)) :
+example (b : B) (i : Name) (x : Cell (LabelAt B U 2)) :
     HasRank (iprop(Pred.ownM (World.base b) ∗ Pred.ownM (World.cell 2 i x)) : IProp Nat B U) 3 :=
   inferInstance
 
 /-- Nested connectives, modalities and binders; the bound variable `n` occurs in the body (as a
 name) but not in its rank. -/
-example (b : B) (x : Cell (Carrier B U 2 ⊕ U)) (y : Cell (Carrier B U 0 ⊕ U))
+example (b : B) (x : Cell (LabelAt B U 2)) (y : Cell (LabelAt B U 0))
     (q : Carrier B U 4) :
     ∃ r, HasRank (iprop(∀ n : Nat, ⌜n < 5⌝ → ∃ c : Bool, ⌜c = true⌝ ∗
         ((Pred.ownM (World.base b) ∗ □ Pred.ownM (World.cell 2 n x)) -∗
@@ -252,7 +252,7 @@ example (b : B) (x : Cell (Carrier B U 2 ⊕ U)) (y : Cell (Carrier B U 0 ⊕ U)
 
 /-- The rank found for it is `Nat.max (Rank.succ 2) (Nat.max 4 (Rank.succ 0))`, checked as `4`
 by evaluation. -/
-example (b : B) (x : Cell (Carrier B U 2 ⊕ U)) (y : Cell (Carrier B U 0 ⊕ U))
+example (b : B) (x : Cell (LabelAt B U 2)) (y : Cell (LabelAt B U 0))
     (q : Carrier B U 4) :
     HasRank (iprop(∀ n : Nat, ⌜n < 5⌝ → ∃ c : Bool, ⌜c = true⌝ ∗
         ((Pred.ownM (World.base b) ∗ □ Pred.ownM (World.cell 2 n x)) -∗
@@ -261,7 +261,7 @@ example (b : B) (x : Cell (Carrier B U 2 ⊕ U)) (y : Cell (Carrier B U 0 ⊕ U)
   inferInstance
 
 /-- The derived connectives `∗-∗`, `↔`, `<affine>` and the big separating conjunction. -/
-example (b : B) (l : List Name) (z : Cell (Carrier B U 1 ⊕ U)) :
+example (b : B) (l : List Name) (z : Cell (LabelAt B U 1)) :
     ∃ r, HasRank (iprop((<affine> Pred.ownM (World.base b) ∗-∗ emp) ↔
         [∗list] k ↦ j ∈ l, ⌜k < 3⌝ ∗ Pred.ownM (World.cell 1 j z)) : IProp Nat B U) r :=
   ⟨_, inferInstance⟩
@@ -277,7 +277,7 @@ example :
 
 /-- Storage: a proposition is stored at rank `5` by comparing the rank found with `5`, by
 `decide` on `Nat`. -/
-example (b : B) (i : Name) (x : Cell (Carrier B U 2 ⊕ U)) :
+example (b : B) (i : Name) (x : Cell (LabelAt B U 2)) :
     lift 5 (repr 5 (iprop(Pred.ownM (World.base b) ∗ Pred.ownM (World.cell 2 i x)))) =
       (iprop(Pred.ownM (World.base b) ∗ Pred.ownM (World.cell 2 i x)) : IProp Nat B U) :=
   HasRank.lift_repr_of_le (by decide)
@@ -292,7 +292,7 @@ example (P Q : IProp Nat B U) [HasRank P 1] [HasRank Q 2] :
 (and on `Nat` there is no rank above all the `n + 1`). -/
 example : True := by
   fail_if_success have : ∃ r, HasRank (iprop(∃ n : Nat,
-    Pred.ownM (World.cell n 0 (Cell.en : Cell (Carrier B U n ⊕ U)))) : IProp Nat B U) r :=
+    Pred.ownM (World.cell n 0 (Cell.en : Cell (LabelAt B U n)))) : IProp Nat B U) r :=
     ⟨_, inferInstance⟩
   trivial
 
@@ -322,11 +322,11 @@ end Nat
 
 section Ordinal
 open Ordinals Ordinals.Ordinal
-variable {B U : Type 1} [UCMRA B]
+variable {B : Type 1} {U : Type 1 → Type 1} [UCMRA B]
 
 /-- The same composite proposition at the ordinals, with a cell at the limit rank `ω` and a lift
 from `ω + 1`. -/
-example (b : B) (x : Cell (Carrier B U 2 ⊕ U)) (y : Cell (Carrier B U ω ⊕ U))
+example (b : B) (x : Cell (LabelAt B U 2)) (y : Cell (LabelAt B U ω))
     (q : Carrier B U (succ ω)) :
     ∃ r, HasRank (iprop(∀ n : Nat, ⌜n < 5⌝ → ∃ c : Bool, ⌜c = true⌝ ∗
         ((Pred.ownM (World.base b) ∗ □ Pred.ownM (World.cell 2 n x)) -∗
@@ -336,7 +336,7 @@ example (b : B) (x : Cell (Carrier B U 2 ⊕ U)) (y : Cell (Carrier B U ω ⊕ U
 
 /-- The rank found for it is `Rank.max (Rank.succ 2) (succ ω)` (the two ranks `Rank.succ ω` of
 the cell and `succ ω` of the lift are merged); it is stored at `succ ω` by the order laws. -/
-example (b : B) (x : Cell (Carrier B U 2 ⊕ U)) (y : Cell (Carrier B U ω ⊕ U))
+example (b : B) (x : Cell (LabelAt B U 2)) (y : Cell (LabelAt B U ω))
     (q : Carrier B U (succ ω)) :
     Fits (succ ω) (iprop(∀ n : Nat, ⌜n < 5⌝ → ∃ c : Bool, ⌜c = true⌝ ∗
         ((Pred.ownM (World.base b) ∗ □ Pred.ownM (World.cell 2 n x)) -∗
@@ -387,7 +387,7 @@ example : lift ω (repr ω (iprop(∃ m : Nat, ⌜0 < m⌝ ∗ (∃ n : Nat, fla
   HasRank.lift_repr_of_le Rank.le_rfl
 
 /-- Mixed with a cell of rank `ω`, the rank found is `Rank.succ ω`. -/
-example (y : Cell (Carrier B U ω ⊕ U)) : HasRank (iprop((∃ n : Nat, flag n) ∗
+example (y : Cell (LabelAt B U ω)) : HasRank (iprop((∃ n : Nat, flag n) ∗
     Pred.ownM (World.cell ω 0 y)) : IProp Ordinal.{0} B U) (Rank.succ ω) :=
   inferInstance
 

@@ -34,7 +34,7 @@ universe u
 
 section Base
 
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u}
+variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
 
 /-- An update of the base is an update of its base world. -/
 theorem World.base_update {b b' : B} (h : b ~~> b') :
@@ -47,7 +47,7 @@ end Base
 
 section Instance
 
-variable {I : Type u} [Rank I] {Loc Val G : Type u} [UCMRA G] {U : Type u}
+variable {I : Type u} [Rank I] {Loc Val G : Type u} [UCMRA G] {U : Type u → Type u}
 
 /-- The base of the heap algebra and further ghost state `G` composes componentwise. -/
 private theorem pair_op_pair (a₁ a₂ : HeapCam Loc Val) (g₁ g₂ : G) :
@@ -108,7 +108,7 @@ end Instance
 
 section Ghost
 
-variable {I : Type u} [Rank I] {Loc Val G : Type u} [UCMRA G] {U : Type u}
+variable {I : Type u} [Rank I] {Loc Val G : Type u} [UCMRA G] {U : Type u → Type u}
 
 /-- Ownership of the ghost resource `g` of `G`, in the base. (The rank type `I`, the heap types
 `Loc` and `Val` and the labels `U` are implicit: they are read off the expected type.) -/
@@ -145,7 +145,7 @@ end Ghost
 
 section Rank
 
-variable {I : Type u} [Rank I] {Loc Val G : Type u} [UCMRA G] {U : Type u}
+variable {I : Type u} [Rank I] {Loc Val G : Type u} [UCMRA G] {U : Type u → Type u}
 
 /-- The heap interpretation fits at every rank. -/
 theorem fits_heapInterp (r : I) (σ : Heap Loc Val) :
@@ -191,7 +191,7 @@ end Rank
 
 section Init
 
-variable {I : Type u} [Rank I] {Loc Val G : Type u} [UCMRA G] {U : Type u}
+variable {I : Type u} [Rank I] {Loc Val G : Type u} [UCMRA G] {U : Type u → Type u}
 
 /-- The initial base resource of a run: the authority of the heap `σ`, the fragments of the
 locations of `ls` at their content in `σ`, and the ghost resource `g`. -/

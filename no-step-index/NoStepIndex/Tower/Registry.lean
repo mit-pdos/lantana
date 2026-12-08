@@ -5,7 +5,7 @@ import NoStepIndex.Inv.Invariants
 
 The model of the registry interface (`NoStepIndex/Inv/Registry.lean`) in the propositions of the
 tower, `IProp I B U`, with the names `IName I = I × Name` and the labels
-`Label I B U = (r : I) × (Carrier B U r ⊕ U)`
+`Label I B U = (r : I) × LabelAt B U r`, `LabelAt B U r = Carrier B U r ⊕ U (Carrier B U r)`
 (`docs/ordinal-semantic-levels-for-higher-order-separation-logic.md`, §4).
 
 Every atom is ownership of a resource of the world, and every resource is built from the cells of
@@ -43,12 +43,12 @@ universe u
 
 section Cell
 
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u}
+variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
 
 namespace World
 
 /-- An update of one cell is an update of its point world. -/
-theorem cell_update {r : I} {i : Name} {x y : Cell (Carrier B U r ⊕ U)} (h : x ~~> y) :
+theorem cell_update {r : I} {i : Name} {x y : Cell (LabelAt B U r)} (h : x ~~> y) :
     cell r i x ~~> (cell r i y : World I B U) := by
   refine Update.total.mpr fun n z hz => ⟨hz.1, fun s j => ?_⟩
   have hzs := hz.2 s j
@@ -70,7 +70,7 @@ theorem cell_update {r : I} {i : Name} {x y : Cell (Carrier B U r ⊕ U)} (h : x
     rwa [cell_snd_of_ne hs] at this
 
 /-- The point world of a persistent cell is persistent. -/
-instance cell_coreId {r : I} {i : Name} (x : Cell (Carrier B U r ⊕ U)) [CoreId x] :
+instance cell_coreId {r : I} {i : Name} (x : Cell (LabelAt B U r)) [CoreId x] :
     CoreId (cell r i x : World I B U) :=
   ⟨by rw [pcore_eq, cell_core, core_eqv_self]⟩
 
@@ -82,10 +82,10 @@ end Cell
 
 section Resources
 
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u}
+variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
 
 /-- Name `i` of rank `r` is registered with the label `c` (a label of rank `r`). -/
-def tagAt (r : I) (i : Name) (c : Carrier B U r ⊕ U) : IProp I B U :=
+def tagAt (r : I) (i : Name) (c : LabelAt B U r) : IProp I B U :=
   ownM (World.cell r i (Cell.tag c))
 
 open Classical in
@@ -161,7 +161,7 @@ theorem pendW_union (h : NSet.Disjoint S T) :
   all_goals by_cases hA : A (r, i) <;> simp [NSet.union, h₁, h₂, hA, unit_left_id, unit_right_id]
 
 /-- A name of the domain that carries a label is not pending. -/
-theorem mem_of_valid_pendW_op_cell_tag {r : I} {i : Name} {c : Carrier B U r ⊕ U}
+theorem mem_of_valid_pendW_op_cell_tag {r : I} {i : Name} {c : LabelAt B U r}
     (hS : S (r, i)) (hv : ✓ (pendW S A • World.cell r i (Cell.tag c))) : A (r, i) := by
   apply Classical.byContradiction
   intro hA
@@ -198,15 +198,15 @@ end Resources
 
 section Instance
 
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u}
+variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
 
 /-- A label is persistent. -/
-instance tagAt_persistent (r : I) (i : Name) (c : Carrier B U r ⊕ U) :
+instance tagAt_persistent (r : I) (i : Name) (c : LabelAt B U r) :
     Persistent (tagAt r i c) := by
   unfold tagAt; infer_instance
 
 /-- Two labels of one name agree. -/
-theorem tagAt_agree {r : I} {i : Name} {c c' : Carrier B U r ⊕ U} :
+theorem tagAt_agree {r : I} {i : Name} {c c' : LabelAt B U r} :
     tagAt r i c ∗ tagAt r i c' ⊢ ⌜c = c'⌝ :=
   (ownM_op _ _).2.trans <| (ownM_valid _).trans <| pure_mono fun hv => by
     rw [World.cell_op, World.cell_valid_iff] at hv
@@ -292,7 +292,7 @@ theorem tag_def :
     Registry.tag k c = iprop(⌜c.1 = k.1⌝ ∧ tagAt (B := B) (U := U) c.1 k.2 c.2) := rfl
 
 /-- A tag of a name with a label of its own rank is ownership of the label in the name's cell. -/
-theorem tag_mk {x : Carrier B U r ⊕ U} :
+theorem tag_mk {x : LabelAt B U r} :
     Registry.tag (PROP := IProp I B U) (r, i) ⟨r, x⟩ ⊣⊢ tagAt r i x :=
   ⟨and_elim_r, and_intro (pure_intro rfl) .rfl⟩
 
@@ -315,10 +315,10 @@ end Instance
 
 section LivesBelow
 
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u}
+variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
 
 /-- A world of unit base whose registries are units from rank `b` on lives below `b`. -/
-private theorem ofRegs_livesBelow_of_unit {b : I} {f : (r : I) → Name → Cell (Carrier B U r ⊕ U)}
+private theorem ofRegs_livesBelow_of_unit {b : I} {f : (r : I) → Name → Cell (LabelAt B U r)}
     (hf : ∀ r i, ¬ r < b → f r i = unit) : LivesBelow b (World.ofRegs f) := by
   unfold LivesBelow
   rw [sect_eq_glue]
@@ -387,7 +387,7 @@ theorem fupd_soundness_of_holds {M : Type _} [UCMRA M] {Nm K : Type _}
   obtain ⟨_, _, hx⟩ := hf unit (by rw [unit_right_id]; exact hv)
   exact hx.1
 
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u}
+variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
 
 /-- The initial resource of a run over the domain `S`: the base `b`, every name of `S`
 unregistered, and the enabled tokens of all of `S`. -/
@@ -432,9 +432,9 @@ end Adequacy
 
 /-! ## Non-vacuity
 
-At ranks `Nat`, the base `Unit` and no application labels: allocate an invariant at rank `0` in
-the namespace of the even names, at the trivial decoder, and read off a pure fact through
-`fupd_soundness`. -/
+At ranks `Nat`, the base `Unit` and no application labels (`U := fun _ => Empty`): allocate an
+invariant at rank `0` in the namespace of the even names, at the trivial decoder, and read off a
+pure fact through `fupd_soundness`. -/
 
 section Example
 
@@ -454,10 +454,11 @@ the trivial decoder), open and close it, and conclude that the namespace is inha
 example : ∃ k : IName Nat, k.1 = 0 ∧ k.2 % 2 = 0 := by
   let S : NSet (IName Nat) := cut 1
   let N : NSet (IName Nat) := fun k => k.1 = 0 ∧ k.2 % 2 = 0
-  let d : Label Nat Unit Empty → IProp Nat Unit Empty := fun _ => iprop(True)
-  let c : Label Nat Unit Empty := ⟨0, .inl (ofPred fun _ => True)⟩
+  let d : Label Nat Unit (fun _ => Empty) → IProp Nat Unit (fun _ => Empty) :=
+    fun _ => iprop(True)
+  let c : Label Nat Unit (fun _ => Empty) := ⟨0, .inl (ofPred fun _ => True)⟩
   have hfresh : ∀ l : List (IName Nat), ∃ k, k ∉ l ∧ S k ∧ N k ∧
-      Registry.admits (PROP := IProp Nat Unit Empty) k c := by
+      Registry.admits (PROP := IProp Nat Unit (fun _ => Empty)) k c := by
     intro l
     obtain ⟨m, hm⟩ := exists_bound l
     refine ⟨(0, 2 * m), fun hk => ?_, Nat.zero_lt_one, ⟨rfl, Nat.mul_mod_right 2 m⟩, rfl⟩

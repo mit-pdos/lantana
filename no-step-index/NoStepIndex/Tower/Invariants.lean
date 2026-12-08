@@ -16,8 +16,8 @@ decoder `dec D` (`NoStepIndex/Tower/Decoder.lean`), in the form a client uses
   labels.
 * `tag_native_agree`: two native tags of one name agree exactly on their propositions (a saved
   proposition with exact agreement, no later).
-* `invU N r u`: the invariant of the application label `u` of rank `r`, whose body is `D r u`
-  (`invU_alloc`, `invU_acc`). -/
+* `invU N r u`: the invariant of the application label `u : U (Carrier B U r)` of rank `r` (which
+  may carry raw predicates of rank `r`), whose body is `D r u` (`invU_alloc`, `invU_acc`). -/
 
 noncomputable section
 
@@ -80,7 +80,7 @@ theorem nspace_subset_cut_diff (h : r < b) (hrs : r ≠ s) :
 end nspace
 
 section
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u}
+variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
 
 /-! ## Invariants with a native body -/
 
@@ -89,7 +89,7 @@ for `P`. The registered label is the representative of `P` (native storage). -/
 def invP (N : Name → Prop) (P : IProp I B U) {r : I} [HasRank P r] : IProp I B U :=
   inv (nspace r N) ⟨r, .inl (repr r P)⟩
 
-variable {D : I → U → IProp I B U} {S E : NSet (IName I)} {N : Name → Prop}
+variable {D : (r : I) → U (Carrier B U r) → IProp I B U} {S E : NSet (IName I)} {N : Name → Prop}
   {P Q : IProp I B U} {r : I}
 
 /-- The invariant handle is persistent. -/
@@ -109,7 +109,7 @@ theorem dec_invP_label [HasRank P r] : dec D ⟨r, .inl (repr r P)⟩ = P :=
 /-- A namespace with infinitely many names has a fresh name of rank `r` outside any list,
 admitting any label of rank `r`. -/
 theorem nspace_fresh (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
-    (hS : NSet.Subset (nspace r N) S) (x : Carrier B U r ⊕ U) :
+    (hS : NSet.Subset (nspace r N) S) (x : LabelAt B U r) :
     ∀ l : List (IName I), ∃ k, k ∉ l ∧ S k ∧ nspace r N k ∧
       admits (PROP := IProp I B U) k ⟨r, x⟩ := by
   intro l
@@ -149,26 +149,27 @@ theorem tag_native_agree {k : IName I} (hP : Fits r P) (hQ : Fits r Q) :
 
 /-- The invariant of the application label `u` of rank `r` in the namespace `N`; its body is
 `D r u` for the interpretation `D` of the world satisfaction it is opened against. -/
-def invU (N : Name → Prop) (r : I) (u : U) : IProp I B U :=
+def invU (N : Name → Prop) (r : I) (u : U (Carrier B U r)) : IProp I B U :=
   inv (nspace r N) ⟨r, .inr u⟩
 
 /-- The invariant handle is persistent. -/
-instance invU_persistent (u : U) : Persistent (invU (B := B) N r u) :=
+instance invU_persistent (u : U (Carrier B U r)) : Persistent (invU (B := B) N r u) :=
   inv_persistent _ _
 
 /-- The invariant handle of an application label of rank `r` has rank `Rank.succ r`. -/
-instance HasRank.invU {t : I} (u : U) [e : RankEq (Rank.succ r) t] :
+instance HasRank.invU {t : I} (u : U (Carrier B U r)) [e : RankEq (Rank.succ r) t] :
     HasRank (NoStepIndex.invU (B := B) N r u) t :=
   ⟨e.eq ▸ fits_inv (nspace_subset_cut (Rank.lt_succ r))⟩
 
 /-- Allocation from the interpretation `D r u` of the label. -/
-theorem invU_alloc (u : U) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem invU_alloc (u : U (Carrier B U r)) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
     (hS : NSet.Subset (nspace r N) S) : D r u ⊢ fupd S (dec D) E E (invU N r u) :=
   inv_alloc (S := S) (d := dec D) (E := E) (N := nspace r N) (c := ⟨r, .inr u⟩)
     (nspace_fresh hN hS _)
 
 /-- The accessor: opening yields the interpretation `D r u` of the label. -/
-theorem invU_acc (u : U) (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
+theorem invU_acc (u : U (Carrier B U r)) (hS : NSet.Subset (nspace r N) S)
+    (hE : NSet.Subset (nspace r N) E) :
     invU N r u ⊢ fupd S (dec D) E (NSet.diff E (nspace r N))
       iprop(D r u ∗ (D r u -∗ fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) :=
   inv_acc (S := S) (d := dec D) (E := E) (N := nspace r N) (c := ⟨r, .inr u⟩) hS hE
