@@ -491,6 +491,10 @@ example (N : Name → Prop) (k : Nat) (P Q : IProp Nat B U) [HasRank P 2] [HasRa
 
 example (N₁ N₂ : Name → Prop) (k : Nat) (P R Q : IProp Nat B U) [HasRank P 2] [HasRank R 3]
     [HasRank Q 1] (G G₂ : TrProp C) :
+    HasRank (untilI N₁ k iprop(alwaysI N₂ P G ∗ R) Q (TrProp.always G) G₂) 4 := inferInstance
+
+example (N₁ N₂ : Name → Prop) (k : Nat) (P R Q : IProp Nat B U) [HasRank P 2] [HasRank R 3]
+    [HasRank Q 1] (G G₂ : TrProp C) :
     ⊢ untilI N₁ k iprop(alwaysI N₂ P G ∗ R) Q (TrProp.always G) G₂ ⊨ₜ
       TrProp.until (TrProp.always G) G₂ :=
   guar_untilI (by rw [Rank.max_eq_nat_max]; exact Rank.lt_succ _)

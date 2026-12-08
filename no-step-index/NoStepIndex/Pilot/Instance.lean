@@ -15,7 +15,8 @@ public import Iris.Algebra.Lib.MonoList
 history (model states with their positions) as append-only lists (`MonoList`), and the tokens of
 the obligations as exclusive cells `(k, b)` (`HeapCam`). `traceG` is the trace interface on them,
 and `traceStart c` a valid resource that owns the start of a run from `c`, so that
-`alwaysI_adequacy_closed` and `countdown_adequacy_closed` assume nothing of the ghost state. -/
+`alwaysI_adequacy_closed` and `countdown_adequacy_closed` assume nothing of the ghost state. See
+`docs/trace-without-step-indexing.md`, §7. -/
 
 @[expose] public noncomputable section
 
