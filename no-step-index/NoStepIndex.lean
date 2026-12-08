@@ -78,5 +78,7 @@ public import NoStepIndex.Examples.SlotContract
 public import NoStepIndex.Pilot.Trace
 public import NoStepIndex.Pilot.Record
 public import NoStepIndex.Pilot.Always
+public import NoStepIndex.Pilot.Until
 public import NoStepIndex.Pilot.OneStep
 public import NoStepIndex.Pilot.Adequacy
+public import NoStepIndex.Pilot.Instance
