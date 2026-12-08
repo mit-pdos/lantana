@@ -9,6 +9,9 @@ itself, with no later (`docs/ordinal-semantic-levels-for-higher-order-separation
 
 * `inv_acc_raw`: the accessor of a raw name.
 * `inv_alloc`: allocate an invariant in a namespace, from its body.
+* `inv_alloc_dep`: allocate a name whose label depends on the name, establishing the body after
+  the name and its tag are known (`docs/positive-recursion-and-wp-inside-invariants.md`, §3: a
+  self-referential label needs the name first).
 * `inv_acc`: the accessor of an invariant in a namespace.
 
 The closing examples show the proof-mode use: open with `imod`, use the body, close. -/
@@ -85,6 +88,29 @@ theorem inv_alloc {E N : NSet Nm} {c : K}
   unfold fupd inv
   iintro Hd ⟨Hw, HE⟩
   imod ownI_alloc N hfresh $$ [Hw Hd] with ⟨%k, %hk, Hw, #Htag⟩
+  · isplitl [Hw]
+    · iexact Hw
+    · iexact Hd
+  imodintro
+  isplitl [Hw]
+  · iexact Hw
+  isplitl [HE]
+  · iexact HE
+  · iexists k
+    isplitr
+    · ipureintro; exact hk
+    · iexact Htag
+
+/-- Name-dependent allocation in the namespace `N` (in the style of Iris's
+`own_alloc_cofinite_dep`): the label `c k` may depend on the fresh name `k`, and the body
+`d (c k)` is established only once the name and its tag are known. The result is the tag itself,
+as the label is not fixed in advance. -/
+theorem inv_alloc_dep {E N : NSet Nm} (c : Nm → K)
+    (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ N k ∧ admits (PROP := PROP) k (c k)) :
+    (∀ k, ⌜N k⌝ -∗ tag k (c k) -∗ d (c k)) ⊢ fupd S d E E iprop(∃ k, ⌜N k⌝ ∗ tag k (c k)) := by
+  unfold fupd
+  iintro Hd ⟨Hw, HE⟩
+  imod ownI_alloc_dep c N hfresh $$ [Hw Hd] with ⟨%k, %hk, Hw, #Htag⟩
   · isplitl [Hw]
     · iexact Hw
     · iexact Hd

@@ -296,6 +296,14 @@ theorem tag_mk {x : LabelAt B U r} :
     Registry.tag (PROP := IProp I B U) (r, i) ⟨r, x⟩ ⊣⊢ tagAt r i x :=
   ⟨and_elim_r, and_intro (pure_intro rfl) .rfl⟩
 
+/-- A tag forces the label to have the rank of the name. -/
+theorem tag_rank : Registry.tag (PROP := IProp I B U) k c ⊢ ⌜c.1 = k.1⌝ := and_elim_l
+
+/-- Two tags of one name with labels of the name's rank agree on the labels at that rank. -/
+theorem tag_agree_mk {x y : LabelAt B U r} :
+    Registry.tag (PROP := IProp I B U) (r, i) ⟨r, x⟩ ∗ Registry.tag (r, i) ⟨r, y⟩ ⊢ ⌜x = y⌝ :=
+  (sep_mono tag_mk.1 tag_mk.1).trans tagAt_agree
+
 /-- A name admits the labels of its own rank. -/
 theorem admits_iff : Registry.admits (PROP := IProp I B U) k c ↔ c.1 = k.1 := .rfl
 

@@ -60,6 +60,46 @@ theorem fits_dec [Stratified D] (c : Label I B U) : Fits (Rank.succ c.1) (dec D 
 to the proposition itself. -/
 theorem dec_native (hP : Fits r P) : dec D ⟨r, .inl (repr r P)⟩ = P := lift_repr hP
 
+/-! ## Decoding at one rank, relative to a candidate interpretation
+
+A recursive block of application labels (`NoStepIndex/Tower/Block.lean`) defines the
+interpretation of the labels of rank `r` by an operator on candidate interpretations `X`; the
+operator may decode a label of rank `r` relative to `X` (`decAt r X`), which is `dec D` once
+`X := D r` (`dec_eq_decAt`). -/
+
+/-- The decoding of a label of rank `r`, with the application labels of rank `r` read by the
+candidate interpretation `X`. -/
+def decAt (r : I) (X : U (Carrier B U r) → IProp I B U) : LabelAt B U r → IProp I B U
+  | .inl p => lift r p
+  | .inr u => X u
+
+/-- A native label decodes to the lift of its predicate. -/
+@[simp] theorem decAt_inl (X : U (Carrier B U r) → IProp I B U) (p : Carrier B U r) :
+    decAt r X (.inl p) = lift r p := rfl
+
+/-- An application label decodes by the candidate. -/
+@[simp] theorem decAt_inr (X : U (Carrier B U r) → IProp I B U) (u : U (Carrier B U r)) :
+    decAt r X (.inr u) = X u := rfl
+
+/-- The decoder at a label of rank `r` is the decoding relative to the interpretation of rank
+`r`. -/
+theorem dec_eq_decAt (x : LabelAt B U r) : dec D ⟨r, x⟩ = decAt r (D r) x := by
+  cases x <;> rfl
+
+/-- The decoding is monotone in the candidate. -/
+theorem decAt_mono {X Y : U (Carrier B U r) → IProp I B U} (h : ∀ u, X u ⊢ Y u)
+    (x : LabelAt B U r) : decAt r X x ⊢ decAt r Y x := by
+  cases x with
+  | inl p => exact .rfl
+  | inr u => exact h u
+
+/-- The decoding fits at the successor of the rank if the candidate does. -/
+theorem fits_decAt {X : U (Carrier B U r) → IProp I B U} (h : ∀ u, Fits (Rank.succ r) (X u))
+    (x : LabelAt B U r) : Fits (Rank.succ r) (decAt r X x) := by
+  cases x with
+  | inl p => exact (fits_lift r p).mono (Rank.le_succ r)
+  | inr u => exact h u
+
 /-- With no application labels, every interpretation is stratified. -/
 instance stratified_pEmpty
     (D : (r : I) → PEmpty.{u + 1} → IProp I B fun _ => PEmpty.{u + 1}) :

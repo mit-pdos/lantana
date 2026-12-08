@@ -10,8 +10,9 @@ yields its body itself; there is no later modality anywhere
 (`docs/ordinal-semantic-levels-for-higher-order-separation-logic.md`, §4).
 
 The laws: opening and closing (`ownI_open`, `ownI_close`), allocation (`ownI_alloc`,
-`ownI_alloc_open`), the splitting of a domain into disjoint parts (`wsat_union`, note 1's
-`W_b ≡ ↑W_a ∗ T_{a,b}`), and independence from the decoder up to equivalence (`wsat_congr`). -/
+`ownI_alloc_open`, and `ownI_alloc_dep`, whose label depends on the fresh name), the splitting
+of a domain into disjoint parts (`wsat_union`, note 1's `W_b ≡ ↑W_a ∗ T_{a,b}`), and
+independence from the decoder up to equivalence (`wsat_congr`). -/
 
 namespace NoStepIndex
 open Iris BI BigSepL
@@ -138,6 +139,46 @@ theorem ownI_alloc {S : NSet Nm} {d : K → PROP} {c : K} (φ : Nm → Prop)
     iapply bigSepL_cons.2
     isplitl [Hd HD]
     · iexists c
+      isplitr
+      · iassumption
+      ileft; isplitl [Hd] <;> iassumption
+    · iexact Hl
+  · iassumption
+
+/-- Name-dependent allocation (in the style of Iris's `own_alloc_cofinite_dep`): register a fresh
+name `k` of the domain, satisfying `φ`, with a label `c k` that may depend on the name. The body
+`d (c k)` is established *after* the name and its tag are known, from the wand, which may use
+the tag. -/
+theorem ownI_alloc_dep {S : NSet Nm} {d : K → PROP} (c : Nm → K) (φ : Nm → Prop)
+    (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ φ k ∧ admits (PROP := PROP) k (c k)) :
+    wsat S d ∗ (∀ k, ⌜φ k⌝ -∗ tag k (c k) -∗ d (c k)) ⊢
+      |==> ∃ k, ⌜φ k⌝ ∗ wsat S d ∗ tag k (c k) := by
+  rw [wsat_eq]
+  iintro ⟨⟨%l, %hl, Hpend, Hl⟩, Hd⟩
+  obtain ⟨k, hkl, hkS, hφ, hadm⟩ := hfresh l
+  imod pend_alloc (A := (· ∈ l)) hkS hkl hadm $$ Hpend with ⟨Hpend, #Htag, HD⟩
+  ispecialize Hd $$ %k %hφ Htag
+  imodintro
+  iexists k
+  isplitr
+  · ipureintro; exact hφ
+  isplitl
+  · iexists k :: l
+    isplitr
+    · ipureintro
+      refine ⟨List.nodup_cons.mpr ⟨hkl, hl.1⟩, ?_⟩
+      intro k' hk'
+      rcases List.mem_cons.mp hk' with rfl | hk'
+      · exact hkS
+      · exact hl.2 k' hk'
+    isplitl [Hpend]
+    · iapply pend_congr ?_ $$ Hpend
+      intro k' _
+      simp only [NSet.union, NSet.single, List.mem_cons]
+      exact Or.comm
+    iapply bigSepL_cons.2
+    isplitl [Hd HD]
+    · iexists c k
       isplitr
       · iassumption
       ileft; isplitl [Hd] <;> iassumption
