@@ -1,0 +1,952 @@
+import NoStepIndex.Program.WeakestPre
+import NoStepIndex.Program.Heap
+import Iris.HeapLang.Instances
+
+/-! # HeapLang in the later-free program logic
+
+The weakest preconditions of `Program/WeakestPre.lean` instantiated at Iris-Lean's HeapLang
+(`Iris.HeapLang`: its syntax and notation `hl(...)`, its semantics, its evaluation contexts and
+its `PureExec`/`Atomic` instances are reused as they are). The logic is generic: any `PROP` with
+a registry (`Inv/Registry.lean`) and the heap interface `HeapG PROP Loc (Option Val)`
+(`Program/Heap.lean`). HeapLang's heap is a finite map from locations to `Option Val` (`none`
+for a freed cell); `heapOf` reads it as a function.
+
+* `heapLangProgramG`: the state interpretation is `heapInterp (heapOf σ)`, the postcondition of
+  forked threads is `True`.
+* Primitive laws, proved once for any fixed point of the step functional (`wpPre_fp_*`) and
+  stated for `wp` and `twp`, in the form `⊢ P -∗ (Q -∗ Φ r) -∗ wp S d E e Φ` (precondition,
+  continuation): `wp_alloc`, `wp_load`, `wp_store`, `wp_free`, `wp_xchg`, `wp_faa`,
+  `wp_cmpXchg_fail`, `wp_cmpXchg_suc`, `wp_fork`, and the `twp_*` counterparts. No law has a
+  later: the points-to assertion is used as it is.
+* Evaluation contexts by instance search: `Reshape e ctx r` splits `e` as `ctx r`, where `r` is
+  the first subexpression to be evaluated that is not a value (HeapLang evaluates right to
+  left). With it, `wp_bind_reshape` focuses on `r`, `wp_pure_reshape` takes a pure step of
+  `r` given by a `PureExec` instance, inside the context, and `wp_rec_reshape` β-reduces a call
+  of a function given by name (a definition unfolding to a `rec` value). `pureExec_binop` is a
+  `PureExec` instance for binary operations whose result is computed (HeapLang's own has the
+  result only as an output and is not found by instance search).
+* For coinduction and induction (`wp_coind`, `twp_ind`): `wpPre_pure_step` (a pure step in the
+  step functional) and `wpPre_pure_step_elim` (its converse), `wpPre_pure_reshape`.
+* Tactics (proof mode, for `wp` and `twp` goals alike): `hl_pure` takes the next pure step and
+  normalises the expression (substitution, arithmetic) with `hl_norm` (lemmas in
+  `HeapLangSimp`); `hl_pures` repeats it; `hl_rec` β-reduces a call of a named function;
+  `hl_bind` focuses on the next redex; `hl_value` finishes at a value. Each fails cleanly when
+  it does not apply (`hl_strict`).
+
+How to step through a program: `hl_pures` until the next redex is not pure (`hl_rec` first at a
+call of a named function); then `hl_bind`, and apply the law of the redex
+(`iapply wp_load $$ Hl`, …), introducing what its continuation gives; at an atomic redex,
+invariants are opened with `imod inv_acc …` before the law and closed in its continuation
+(`Inv/Invariants.lean`); at a value, `hl_value`. Notation: `l ↦ v` for
+`HeapG.pointsTo l (some v)` and `l ↦# n` for `HeapG.pointsTo l (some (Val.lit n))`, scoped in
+`NoStepIndex.HeapLangNotation`. -/
+
+namespace NoStepIndex
+open Iris BI Iris.ProofMode Registry
+open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
+open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp BaseLit Binder)
+open Iris.ProgramLogic.EctxLanguage (baseStep_of_primStep_of_baseStep_reducible
+  primStep_reducible_of_baseStep_reducible)
+open ToVal (ofVal)
+
+/-! ## The state interpretation -/
+
+/-- The heap of a HeapLang state, as a function from locations to optional contents. -/
+def heapOf (σ : State) : Heap Loc (Option Val) := fun l => σ.get? l
+
+/-- Writing one cell is `Heap.set`. -/
+theorem heapOf_initHeap_one (σ : State) (l : Loc) (o : Option Val) :
+    heapOf (σ.initHeap l 1 o) = (heapOf σ).set l (some o) := by
+  funext l'
+  rw [HeapLang.State.initHeap_singleton]
+  simp only [heapOf, HeapLang.State.get?, Heap.set]
+  rw [Std.LawfulPartialMap.get?_insert]
+  by_cases h : l' = l
+  · subst h; simp
+  · simp [h, Ne.symm h]
+
+section programG
+
+variable {PROP : Type _} [BI PROP] [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
+
+/-- HeapLang's program interface: the state interpretation is the heap interpretation of the
+heap, and forked threads have the postcondition `True`. -/
+instance heapLangProgramG : ProgramG PROP State Val where
+  stateInterp σ := HeapG.heapInterp (heapOf σ)
+  forkPost _ := iprop(True)
+
+/-- The state interpretation, unfolded. -/
+theorem stateInterp_eq (σ : State) :
+    stateInterp (PROP := PROP) σ = HeapG.heapInterp (heapOf σ) := rfl
+
+end programG
+
+/-! ### Points-to notation, scoped in `NoStepIndex.HeapLangNotation` -/
+
+namespace HeapLangNotation
+
+/-- `l ↦ v`: the cell `l` holds the value `v`. -/
+scoped notation:50 l:50 " ↦ " v:50 => HeapG.pointsTo l (some v)
+/-- `l ↦# n`: the cell `l` holds the literal `n` (an integer, a boolean, a location, …). -/
+scoped notation:50 l:50 " ↦# " n:50 => HeapG.pointsTo l (some (HeapLang.Val.lit n))
+
+end HeapLangNotation
+
+variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
+  [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
+variable {S : NSet Nm} {d : K → PROP} {E : NSet Nm} {Φ : Val → PROP}
+
+/-! ## Primitive laws for any fixed point of the step functional -/
+
+section fixedPoint
+
+variable {W : NSet Nm × Exp × (Val → PROP) → PROP} (hW : ∀ a, W a ⊣⊢ wpPre S d W a)
+include hW
+
+/-- Lifting an atomic step given as a HeapLang base step, for any fixed point of the step
+functional: the masks are unchanged and the reduct must be a value. -/
+theorem wpPre_fp_lift_atomic_base_step {e : Exp} (h : toVal e = none) :
+    (∀ σ, stateInterp σ -∗ fupd S d E E iprop(⌜ProgramLogic.BaseStep.Reducible (e, σ)⌝ ∗
+      ∀ obs e₂ σ₂ efs, ⌜HeapLang.BaseStep e σ obs e₂ σ₂ efs⌝ -∗
+        fupd S d E E iprop(stateInterp σ₂ ∗ (∃ v, ⌜toVal e₂ = some v⌝ ∗ Φ v) ∗
+          [∗list] ef ∈ efs, W (S, ef, forkPost)))) ⊢ W (E, e, Φ) := by
+  iintro H
+  iapply wpPre_fp_lift_atomic_step hW h
+  iintro %σ HSI
+  imod H $$ HSI with ⟨%hred, H⟩
+  imodintro
+  isplitr
+  · ipureintro; exact primStep_reducible_of_baseStep_reducible hred
+  iintro %obs %e₂ %σ₂ %efs %hstep
+  iapply H
+  ipureintro
+  exact baseStep_of_primStep_of_baseStep_reducible hred hstep
+
+/-- Load, for any fixed point. -/
+theorem wpPre_fp_load {l : Loc} {v : Val} :
+    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v) -∗ Φ v) -∗
+      W (E, hl(!#l), Φ) := by
+  iintro Hl HΦ
+  iapply wpPre_fp_lift_atomic_base_step hW rfl
+  iintro %σ HSI
+  ihave %hl := HeapG.pointsTo_lookup $$ [HSI Hl]
+  · isplitl [HSI]
+    · iexact HSI
+    · iexact Hl
+  imodintro
+  isplitr
+  · ipureintro; exact ⟨[], _, _, _, HeapLang.BaseStep.loadS l v σ hl⟩
+  iintro %obs %e₂ %σ₂ %efs %hstep
+  cases hstep with
+  | loadS _ v' _ hv' =>
+  obtain rfl : v = v' := by
+    simp only [heapOf] at hl
+    simp_all [Option.pure_def, Option.bind_eq_bind]
+  imodintro
+  isplitl [HSI]
+  · iexact HSI
+  isplitl [Hl HΦ]
+  · iexists v
+    isplitr
+    · ipureintro; rfl
+    · iapply HΦ
+      iexact Hl
+  · iempintro
+
+/-- Store, for any fixed point. -/
+theorem wpPre_fp_store {l : Loc} {v w : Val} :
+    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some w) -∗ Φ hl_val(#())) -∗
+      W (E, hl(#l ← v(&w)), Φ) := by
+  iintro Hl HΦ
+  iapply wpPre_fp_lift_atomic_base_step hW rfl
+  iintro %σ HSI
+  ihave %hl := HeapG.pointsTo_lookup $$ [HSI Hl]
+  · isplitl [HSI]
+    · iexact HSI
+    · iexact Hl
+  imodintro
+  isplitr
+  · ipureintro; exact ⟨[], _, _, _, HeapLang.BaseStep.storeS l v w σ hl⟩
+  iintro %obs %e₂ %σ₂ %efs %hstep
+  cases hstep with
+  | storeS _ _ _ _ _ =>
+  imod HeapG.heap_update (some w) $$ [HSI Hl] with ⟨HSI, Hl⟩
+  · isplitl [HSI]
+    · iexact HSI
+    · iexact Hl
+  imodintro
+  isplitl [HSI]
+  · rw [stateInterp_eq, heapOf_initHeap_one]
+    iexact HSI
+  isplitl [Hl HΦ]
+  · iexists _
+    isplitr
+    · ipureintro; rfl
+    · iapply HΦ
+      iexact Hl
+  · iempintro
+
+/-- Allocation of one cell (`ref v`, that is `allocN 1 v`), for any fixed point. -/
+theorem wpPre_fp_alloc {v : Val} :
+    ⊢ (∀ l : Loc, HeapG.pointsTo l (some v) -∗ Φ hl_val(#l)) -∗ W (E, hl(ref(v(&v))), Φ) := by
+  iintro HΦ
+  iapply wpPre_fp_lift_atomic_base_step hW rfl
+  iintro %σ HSI
+  imodintro
+  isplitr
+  · ipureintro; exact ⟨[], _, _, _, HeapLang.alloc_fresh v 1 σ (by decide)⟩
+  iintro %obs %e₂ %σ₂ %efs %hstep
+  cases hstep with
+  | allocNS _ _ _ l _ hfree =>
+  have hl : heapOf σ l = none := by
+    simpa [heapOf] using hfree 0 (Int.le_refl 0) Int.zero_lt_one
+  imod HeapG.heap_alloc (some v) hl $$ HSI with ⟨HSI, Hl⟩
+  imodintro
+  isplitl [HSI]
+  · rw [stateInterp_eq, heapOf_initHeap_one]
+    iexact HSI
+  isplitl [Hl HΦ]
+  · iexists _
+    isplitr
+    · ipureintro; rfl
+    · iapply HΦ
+      iexact Hl
+  · iempintro
+
+/-- Fork, for any fixed point: the forked thread runs at the mask `S`, with the
+postcondition `True` (`forkPost`). -/
+theorem wpPre_fp_fork {e : Exp} :
+    ⊢ W (S, e, fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗ W (E, hl(fork(&e)), Φ) := by
+  iintro He HΦ
+  iapply wpPre_fp_lift_atomic_base_step hW rfl
+  iintro %σ HSI
+  imodintro
+  isplitr
+  · ipureintro; exact ⟨[], _, _, _, HeapLang.BaseStep.forkS e σ⟩
+  iintro %obs %e₂ %σ₂ %efs %hstep
+  cases hstep with
+  | forkS _ _ =>
+  imodintro
+  isplitl [HSI]
+  · iexact HSI
+  isplitl [HΦ]
+  · iexists _
+    isplitr
+    · ipureintro; rfl
+    · iexact HΦ
+  · iapply BigSepL.bigSepL_singleton.2
+    iexact He
+
+/-- Free, for any fixed point: the cell stays allocated, holding `none`. -/
+theorem wpPre_fp_free {l : Loc} {v : Val} :
+    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l none -∗ Φ hl_val(#())) -∗
+      W (E, hl(free(#l)), Φ) := by
+  iintro Hl HΦ
+  iapply wpPre_fp_lift_atomic_base_step hW rfl
+  iintro %σ HSI
+  ihave %hl := HeapG.pointsTo_lookup $$ [HSI Hl]
+  · isplitl [HSI]
+    · iexact HSI
+    · iexact Hl
+  imodintro
+  isplitr
+  · ipureintro; exact ⟨[], _, _, _, HeapLang.BaseStep.freeS l v σ hl⟩
+  iintro %obs %e₂ %σ₂ %efs %hstep
+  cases hstep with
+  | freeS _ _ _ _ =>
+  imod HeapG.heap_update none $$ [HSI Hl] with ⟨HSI, Hl⟩
+  · isplitl [HSI]
+    · iexact HSI
+    · iexact Hl
+  imodintro
+  isplitl [HSI]
+  · rw [stateInterp_eq, heapOf_initHeap_one]
+    iexact HSI
+  isplitl [Hl HΦ]
+  · iexists _
+    isplitr
+    · ipureintro; rfl
+    · iapply HΦ
+      iexact Hl
+  · iempintro
+
+/-- Exchange, for any fixed point. -/
+theorem wpPre_fp_xchg {l : Loc} {v w : Val} :
+    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some w) -∗ Φ v) -∗
+      W (E, hl(xchg(#l, v(&w))), Φ) := by
+  iintro Hl HΦ
+  iapply wpPre_fp_lift_atomic_base_step hW rfl
+  iintro %σ HSI
+  ihave %hl := HeapG.pointsTo_lookup $$ [HSI Hl]
+  · isplitl [HSI]
+    · iexact HSI
+    · iexact Hl
+  imodintro
+  isplitr
+  · ipureintro; exact ⟨[], _, _, _, HeapLang.BaseStep.xchgS l v w σ hl⟩
+  iintro %obs %e₂ %σ₂ %efs %hstep
+  cases hstep with
+  | xchgS _ v' _ _ hv' =>
+  obtain rfl : v = v' := by
+    simp only [heapOf] at hl
+    simp_all [Option.pure_def, Option.bind_eq_bind]
+  imod HeapG.heap_update (some w) $$ [HSI Hl] with ⟨HSI, Hl⟩
+  · isplitl [HSI]
+    · iexact HSI
+    · iexact Hl
+  imodintro
+  isplitl [HSI]
+  · rw [stateInterp_eq, heapOf_initHeap_one]
+    iexact HSI
+  isplitl [Hl HΦ]
+  · iexists _
+    isplitr
+    · ipureintro; rfl
+    · iapply HΦ
+      iexact Hl
+  · iempintro
+
+/-- Fetch-and-add, for any fixed point. -/
+theorem wpPre_fp_faa {l : Loc} {i₁ i₂ : Int} :
+    ⊢ HeapG.pointsTo l (some hl_val(#i₁)) -∗
+      (HeapG.pointsTo l (some hl_val(#(i₁ + i₂))) -∗ Φ hl_val(#i₁)) -∗
+      W (E, hl(faa(#l, #i₂)), Φ) := by
+  iintro Hl HΦ
+  iapply wpPre_fp_lift_atomic_base_step hW rfl
+  iintro %σ HSI
+  ihave %hl := HeapG.pointsTo_lookup $$ [HSI Hl]
+  · isplitl [HSI]
+    · iexact HSI
+    · iexact Hl
+  imodintro
+  isplitr
+  · ipureintro; exact ⟨[], _, _, _, HeapLang.BaseStep.faaS l i₁ i₂ σ hl⟩
+  iintro %obs %e₂ %σ₂ %efs %hstep
+  cases hstep with
+  | faaS _ i₁' _ _ hi =>
+  obtain rfl : i₁ = i₁' := by
+    simp only [heapOf] at hl
+    simp_all
+  imod HeapG.heap_update (some hl_val(#(i₁ + i₂))) $$ [HSI Hl] with ⟨HSI, Hl⟩
+  · isplitl [HSI]
+    · iexact HSI
+    · iexact Hl
+  imodintro
+  isplitl [HSI]
+  · rw [stateInterp_eq, heapOf_initHeap_one]
+    iexact HSI
+  isplitl [Hl HΦ]
+  · iexists _
+    isplitr
+    · ipureintro; rfl
+    · iapply HΦ
+      iexact Hl
+  · iempintro
+
+/-- A failing compare-exchange, for any fixed point. -/
+theorem wpPre_fp_cmpXchg_fail {l : Loc} {v v₁ v₂ : Val} (hne : v ≠ v₁)
+    (hsafe : v.compareSafe v₁) :
+    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v) -∗ Φ hl_val((&v, #false))) -∗
+      W (E, hl(cmpXchg(#l, v(&v₁), v(&v₂))), Φ) := by
+  iintro Hl HΦ
+  iapply wpPre_fp_lift_atomic_base_step hW rfl
+  iintro %σ HSI
+  ihave %hl := HeapG.pointsTo_lookup $$ [HSI Hl]
+  · isplitl [HSI]
+    · iexact HSI
+    · iexact Hl
+  imodintro
+  isplitr
+  · ipureintro
+    exact ⟨[], _, _, _, HeapLang.BaseStep.cmpXchgS l v₁ v₂ v σ false hl hsafe (by simp [hne])⟩
+  iintro %obs %e₂ %σ₂ %efs %hstep
+  cases hstep with
+  | cmpXchgS _ _ _ v' _ b hv' _ hb =>
+  obtain rfl : v = v' := by
+    simp only [heapOf] at hl
+    simp_all [Option.pure_def, Option.bind_eq_bind]
+  obtain rfl : b = false := by simpa [hne] using hb.symm
+  imodintro
+  isplitl [HSI]
+  · simp only [Bool.false_eq_true, ↓reduceIte]
+    iexact HSI
+  isplitl [Hl HΦ]
+  · iexists _
+    isplitr
+    · ipureintro; rfl
+    · iapply HΦ
+      iexact Hl
+  · iempintro
+
+/-- A succeeding compare-exchange, for any fixed point. -/
+theorem wpPre_fp_cmpXchg_suc {l : Loc} {v v₁ v₂ : Val} (heq : v = v₁)
+    (hsafe : v.compareSafe v₁) :
+    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v₂) -∗ Φ hl_val((&v, #true))) -∗
+      W (E, hl(cmpXchg(#l, v(&v₁), v(&v₂))), Φ) := by
+  iintro Hl HΦ
+  iapply wpPre_fp_lift_atomic_base_step hW rfl
+  iintro %σ HSI
+  ihave %hl := HeapG.pointsTo_lookup $$ [HSI Hl]
+  · isplitl [HSI]
+    · iexact HSI
+    · iexact Hl
+  imodintro
+  isplitr
+  · ipureintro
+    exact ⟨[], _, _, _, HeapLang.BaseStep.cmpXchgS l v₁ v₂ v σ true hl hsafe (by simp [heq])⟩
+  iintro %obs %e₂ %σ₂ %efs %hstep
+  cases hstep with
+  | cmpXchgS _ _ _ v' _ b hv' _ hb =>
+  obtain rfl : v = v' := by
+    simp only [heapOf] at hl
+    simp_all [Option.pure_def, Option.bind_eq_bind]
+  obtain rfl : b = true := by simpa [heq] using hb.symm
+  imod HeapG.heap_update (some v₂) $$ [HSI Hl] with ⟨HSI, Hl⟩
+  · isplitl [HSI]
+    · iexact HSI
+    · iexact Hl
+  imodintro
+  isplitl [HSI]
+  · simp only [↓reduceIte]
+    rw [stateInterp_eq, heapOf_initHeap_one]
+    iexact HSI
+  isplitl [Hl HΦ]
+  · iexists _
+    isplitr
+    · ipureintro; rfl
+    · iapply HΦ
+      iexact Hl
+  · iempintro
+
+end fixedPoint
+
+
+/-! ## Primitive laws for `wp` -/
+
+section wp
+
+variable {l : Loc} {v w v₁ v₂ : Val} {e : Exp}
+
+/-- Allocation of one cell. -/
+theorem wp_alloc :
+    ⊢ (∀ l : Loc, HeapG.pointsTo l (some v) -∗ Φ hl_val(#l)) -∗
+      wp S d E hl(ref(v(&v))) Φ :=
+  wpPre_fp_alloc (fun _ => gfp_unfold wpPre_mono _)
+
+/-- Load. -/
+theorem wp_load :
+    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v) -∗ Φ v) -∗
+      wp S d E hl(!#l) Φ :=
+  wpPre_fp_load (fun _ => gfp_unfold wpPre_mono _)
+
+/-- Store. -/
+theorem wp_store :
+    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some w) -∗ Φ hl_val(#())) -∗
+      wp S d E hl(#l ← v(&w)) Φ :=
+  wpPre_fp_store (fun _ => gfp_unfold wpPre_mono _)
+
+/-- Free: the cell then holds `none`. -/
+theorem wp_free :
+    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l none -∗ Φ hl_val(#())) -∗
+      wp S d E hl(free(#l)) Φ :=
+  wpPre_fp_free (fun _ => gfp_unfold wpPre_mono _)
+
+/-- Exchange. -/
+theorem wp_xchg :
+    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some w) -∗ Φ v) -∗
+      wp S d E hl(xchg(#l, v(&w))) Φ :=
+  wpPre_fp_xchg (fun _ => gfp_unfold wpPre_mono _)
+
+/-- Fetch-and-add. -/
+theorem wp_faa {i₁ i₂ : Int} :
+    ⊢ HeapG.pointsTo l (some hl_val(#i₁)) -∗
+      (HeapG.pointsTo l (some hl_val(#(i₁ + i₂))) -∗ Φ hl_val(#i₁)) -∗
+      wp S d E hl(faa(#l, #i₂)) Φ :=
+  wpPre_fp_faa (fun _ => gfp_unfold wpPre_mono _)
+
+/-- A failing compare-exchange. -/
+theorem wp_cmpXchg_fail (hne : v ≠ v₁) (hsafe : v.compareSafe v₁) :
+    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v) -∗ Φ hl_val((&v, #false))) -∗
+      wp S d E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
+  wpPre_fp_cmpXchg_fail (fun _ => gfp_unfold wpPre_mono _) hne hsafe
+
+/-- A succeeding compare-exchange. -/
+theorem wp_cmpXchg_suc (heq : v = v₁) (hsafe : v.compareSafe v₁) :
+    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v₂) -∗ Φ hl_val((&v, #true))) -∗
+      wp S d E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
+  wpPre_fp_cmpXchg_suc (fun _ => gfp_unfold wpPre_mono _) heq hsafe
+
+/-- Fork: the forked thread's weakest precondition is at the mask `S`, the whole domain. -/
+theorem wp_fork :
+    ⊢ wp S d S e (fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗ wp S d E hl(fork(&e)) Φ :=
+  wpPre_fp_fork (fun _ => gfp_unfold wpPre_mono _)
+
+end wp
+
+/-! ## Primitive laws for `twp` -/
+
+section twp
+
+variable {l : Loc} {v w v₁ v₂ : Val} {e : Exp}
+
+/-- Allocation of one cell, for `twp`. -/
+theorem twp_alloc :
+    ⊢ (∀ l : Loc, HeapG.pointsTo l (some v) -∗ Φ hl_val(#l)) -∗
+      twp S d E hl(ref(v(&v))) Φ :=
+  wpPre_fp_alloc (fun _ => lfp_unfold wpPre_mono _)
+
+/-- Load, for `twp`. -/
+theorem twp_load :
+    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v) -∗ Φ v) -∗
+      twp S d E hl(!#l) Φ :=
+  wpPre_fp_load (fun _ => lfp_unfold wpPre_mono _)
+
+/-- Store, for `twp`. -/
+theorem twp_store :
+    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some w) -∗ Φ hl_val(#())) -∗
+      twp S d E hl(#l ← v(&w)) Φ :=
+  wpPre_fp_store (fun _ => lfp_unfold wpPre_mono _)
+
+/-- Free, for `twp`. -/
+theorem twp_free :
+    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l none -∗ Φ hl_val(#())) -∗
+      twp S d E hl(free(#l)) Φ :=
+  wpPre_fp_free (fun _ => lfp_unfold wpPre_mono _)
+
+/-- Exchange, for `twp`. -/
+theorem twp_xchg :
+    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some w) -∗ Φ v) -∗
+      twp S d E hl(xchg(#l, v(&w))) Φ :=
+  wpPre_fp_xchg (fun _ => lfp_unfold wpPre_mono _)
+
+/-- Fetch-and-add, for `twp`. -/
+theorem twp_faa {i₁ i₂ : Int} :
+    ⊢ HeapG.pointsTo l (some hl_val(#i₁)) -∗
+      (HeapG.pointsTo l (some hl_val(#(i₁ + i₂))) -∗ Φ hl_val(#i₁)) -∗
+      twp S d E hl(faa(#l, #i₂)) Φ :=
+  wpPre_fp_faa (fun _ => lfp_unfold wpPre_mono _)
+
+/-- A failing compare-exchange, for `twp`. -/
+theorem twp_cmpXchg_fail (hne : v ≠ v₁) (hsafe : v.compareSafe v₁) :
+    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v) -∗ Φ hl_val((&v, #false))) -∗
+      twp S d E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
+  wpPre_fp_cmpXchg_fail (fun _ => lfp_unfold wpPre_mono _) hne hsafe
+
+/-- A succeeding compare-exchange, for `twp`. -/
+theorem twp_cmpXchg_suc (heq : v = v₁) (hsafe : v.compareSafe v₁) :
+    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v₂) -∗ Φ hl_val((&v, #true))) -∗
+      twp S d E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
+  wpPre_fp_cmpXchg_suc (fun _ => lfp_unfold wpPre_mono _) heq hsafe
+
+/-- Fork, for `twp`: the forked thread's total weakest precondition is at the mask `S`. -/
+theorem twp_fork :
+    ⊢ twp S d S e (fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗ twp S d E hl(fork(&e)) Φ :=
+  wpPre_fp_fork (fun _ => lfp_unfold wpPre_mono _)
+
+end twp
+
+/-! ## Evaluation contexts by instance search -/
+
+/-- Evaluation contexts compose. -/
+theorem context_comp {Expr State Obs Val : Type _} [Language Expr State Obs Val]
+    {K₁ K₂ : Expr → Expr} (h₁ : Context K₁) (h₂ : Context K₂) :
+    Context (fun e => K₁ (K₂ e)) where
+  toVal_eq_none_fill h := h₁.toVal_eq_none_fill (h₂.toVal_eq_none_fill h)
+  primStep_fill h := h₁.primStep_fill (h₂.primStep_fill h)
+  primStep_fill_inv h hstep := by
+    obtain ⟨e₂, rfl, hstep₂⟩ := h₁.primStep_fill_inv (h₂.toVal_eq_none_fill h) hstep
+    obtain ⟨e₃, rfl, hstep₃⟩ := h₂.primStep_fill_inv h hstep₂
+    exact ⟨e₃, rfl, hstep₃⟩
+
+/-- `e` is `ctx r` for an evaluation context `ctx`, where `r` is the first subexpression of `e`
+to be evaluated that is not a value (the whole of `e` if every subexpression in evaluation
+position is a value). Found by instance search, following HeapLang's evaluation contexts
+(right to left); the contexts of `resolve`'s first argument are not followed. -/
+class Reshape (e : Exp) (ctx : outParam (Exp → Exp)) (r : outParam Exp) : Prop where
+  context : Context ctx
+  fill_eq : ctx r = e
+
+/-- Extend a decomposition by one evaluation-context item. -/
+theorem Reshape.item {Ki : ECtxItem} {e r : Exp} {ctx : Exp → Exp} (h : Reshape e ctx r) :
+    Reshape (ECtxItem.fill Ki e) (fun x => ECtxItem.fill Ki (ctx x)) r :=
+  ⟨context_comp (EctxLanguage.instContextFill [Ki]) h.context, by rw [h.fill_eq]⟩
+
+/-- The trivial decomposition: the empty context. -/
+theorem Reshape.base {e : Exp} : Reshape e (fun x => x) e := ⟨instContext_id, rfl⟩
+
+namespace Reshape
+
+variable {e r e₀ e₁ e₂ : Exp} {ctx : Exp → Exp} {v v₁ : Val} {op : BinOp} {uop : UnOp}
+
+/-! The congruences, one per evaluation-context item: the recursive search fails exactly at a
+value, so the first argument in evaluation order that is not a value is entered. -/
+
+instance appR [h : Reshape e ctx r] :
+    Reshape (Exp.app e₁ e) (fun x => Exp.app e₁ (ctx x)) r := h.item (Ki := .appR e₁)
+instance appL [h : Reshape e ctx r] :
+    Reshape (Exp.app e (ofVal v)) (fun x => Exp.app (ctx x) (ofVal v)) r :=
+  h.item (Ki := .appL v)
+instance unOp [h : Reshape e ctx r] :
+    Reshape (Exp.unop uop e) (fun x => Exp.unop uop (ctx x)) r := h.item (Ki := .unOp uop)
+instance binOpR [h : Reshape e ctx r] :
+    Reshape (Exp.binop op e₁ e) (fun x => Exp.binop op e₁ (ctx x)) r :=
+  h.item (Ki := .binOpR op e₁)
+instance binOpL [h : Reshape e ctx r] :
+    Reshape (Exp.binop op e (ofVal v)) (fun x => Exp.binop op (ctx x) (ofVal v)) r :=
+  h.item (Ki := .binOpL op v)
+instance if_ [h : Reshape e ctx r] :
+    Reshape (Exp.if e e₁ e₂) (fun x => Exp.if (ctx x) e₁ e₂) r := h.item (Ki := .if e₁ e₂)
+instance pairR [h : Reshape e ctx r] :
+    Reshape (Exp.pair e₁ e) (fun x => Exp.pair e₁ (ctx x)) r := h.item (Ki := .pairR e₁)
+instance pairL [h : Reshape e ctx r] :
+    Reshape (Exp.pair e (ofVal v)) (fun x => Exp.pair (ctx x) (ofVal v)) r :=
+  h.item (Ki := .pairL v)
+instance fst [h : Reshape e ctx r] : Reshape (Exp.fst e) (fun x => Exp.fst (ctx x)) r :=
+  h.item (Ki := .fst)
+instance snd [h : Reshape e ctx r] : Reshape (Exp.snd e) (fun x => Exp.snd (ctx x)) r :=
+  h.item (Ki := .snd)
+instance injL [h : Reshape e ctx r] : Reshape (Exp.injL e) (fun x => Exp.injL (ctx x)) r :=
+  h.item (Ki := .injL)
+instance injR [h : Reshape e ctx r] : Reshape (Exp.injR e) (fun x => Exp.injR (ctx x)) r :=
+  h.item (Ki := .injR)
+instance case [h : Reshape e ctx r] :
+    Reshape (Exp.case e e₁ e₂) (fun x => Exp.case (ctx x) e₁ e₂) r := h.item (Ki := .case e₁ e₂)
+instance allocNR [h : Reshape e ctx r] :
+    Reshape (Exp.allocN e₁ e) (fun x => Exp.allocN e₁ (ctx x)) r := h.item (Ki := .allocNR e₁)
+instance allocNL [h : Reshape e ctx r] :
+    Reshape (Exp.allocN e (ofVal v)) (fun x => Exp.allocN (ctx x) (ofVal v)) r :=
+  h.item (Ki := .allocNL v)
+instance free [h : Reshape e ctx r] : Reshape (Exp.free e) (fun x => Exp.free (ctx x)) r :=
+  h.item (Ki := .free)
+instance load [h : Reshape e ctx r] : Reshape (Exp.load e) (fun x => Exp.load (ctx x)) r :=
+  h.item (Ki := .load)
+instance storeR [h : Reshape e ctx r] :
+    Reshape (Exp.store e₁ e) (fun x => Exp.store e₁ (ctx x)) r := h.item (Ki := .storeR e₁)
+instance storeL [h : Reshape e ctx r] :
+    Reshape (Exp.store e (ofVal v)) (fun x => Exp.store (ctx x) (ofVal v)) r :=
+  h.item (Ki := .storeL v)
+instance xchgR [h : Reshape e ctx r] :
+    Reshape (Exp.xchg e₁ e) (fun x => Exp.xchg e₁ (ctx x)) r := h.item (Ki := .xchgR e₁)
+instance xchgL [h : Reshape e ctx r] :
+    Reshape (Exp.xchg e (ofVal v)) (fun x => Exp.xchg (ctx x) (ofVal v)) r :=
+  h.item (Ki := .xchgL v)
+instance cmpXchgR [h : Reshape e ctx r] :
+    Reshape (Exp.cmpXchg e₀ e₁ e) (fun x => Exp.cmpXchg e₀ e₁ (ctx x)) r :=
+  h.item (Ki := .cmpXchgR e₀ e₁)
+instance cmpXchgM [h : Reshape e ctx r] :
+    Reshape (Exp.cmpXchg e₀ e (ofVal v)) (fun x => Exp.cmpXchg e₀ (ctx x) (ofVal v)) r :=
+  h.item (Ki := .cmpXchgM e₀ v)
+instance cmpXchgL [h : Reshape e ctx r] :
+    Reshape (Exp.cmpXchg e (ofVal v₁) (ofVal v))
+      (fun x => Exp.cmpXchg (ctx x) (ofVal v₁) (ofVal v)) r :=
+  h.item (Ki := .cmpXchgL v₁ v)
+instance faaR [h : Reshape e ctx r] :
+    Reshape (Exp.faa e₁ e) (fun x => Exp.faa e₁ (ctx x)) r := h.item (Ki := .faaR e₁)
+instance faaL [h : Reshape e ctx r] :
+    Reshape (Exp.faa e (ofVal v)) (fun x => Exp.faa (ctx x) (ofVal v)) r :=
+  h.item (Ki := .faaL v)
+instance resolveR [h : Reshape e ctx r] :
+    Reshape (Exp.resolve e₀ e₁ e) (fun x => Exp.resolve e₀ e₁ (ctx x)) r :=
+  h.item (Ki := .resolveR e₀ e₁)
+instance resolveM [h : Reshape e ctx r] :
+    Reshape (Exp.resolve e₀ e (ofVal v)) (fun x => Exp.resolve e₀ (ctx x) (ofVal v)) r :=
+  h.item (Ki := .resolveM e₀ v)
+
+/-! The base cases, at low priority: every expression that is not a value is its own redex
+when no congruence applies. There is none for values, which stops the congruences. -/
+
+instance (priority := low) baseVar {x : String} : Reshape (Exp.var x) (fun x => x) (Exp.var x) :=
+  base
+instance (priority := low) baseRec {f x : Binder} :
+    Reshape (Exp.rec_ f x e) (fun x => x) (Exp.rec_ f x e) := base
+instance (priority := low) baseApp : Reshape (Exp.app e₁ e₂) (fun x => x) (Exp.app e₁ e₂) := base
+instance (priority := low) baseUnop : Reshape (Exp.unop uop e) (fun x => x) (Exp.unop uop e) :=
+  base
+instance (priority := low) baseBinop :
+    Reshape (Exp.binop op e₁ e₂) (fun x => x) (Exp.binop op e₁ e₂) := base
+instance (priority := low) baseIf : Reshape (Exp.if e₀ e₁ e₂) (fun x => x) (Exp.if e₀ e₁ e₂) :=
+  base
+instance (priority := low) basePair : Reshape (Exp.pair e₁ e₂) (fun x => x) (Exp.pair e₁ e₂) :=
+  base
+instance (priority := low) baseFst : Reshape (Exp.fst e) (fun x => x) (Exp.fst e) := base
+instance (priority := low) baseSnd : Reshape (Exp.snd e) (fun x => x) (Exp.snd e) := base
+instance (priority := low) baseInjL : Reshape (Exp.injL e) (fun x => x) (Exp.injL e) := base
+instance (priority := low) baseInjR : Reshape (Exp.injR e) (fun x => x) (Exp.injR e) := base
+instance (priority := low) baseCase :
+    Reshape (Exp.case e₀ e₁ e₂) (fun x => x) (Exp.case e₀ e₁ e₂) := base
+instance (priority := low) baseAllocN :
+    Reshape (Exp.allocN e₁ e₂) (fun x => x) (Exp.allocN e₁ e₂) := base
+instance (priority := low) baseFree : Reshape (Exp.free e) (fun x => x) (Exp.free e) := base
+instance (priority := low) baseLoad : Reshape (Exp.load e) (fun x => x) (Exp.load e) := base
+instance (priority := low) baseStore :
+    Reshape (Exp.store e₁ e₂) (fun x => x) (Exp.store e₁ e₂) := base
+instance (priority := low) baseCmpXchg :
+    Reshape (Exp.cmpXchg e₀ e₁ e₂) (fun x => x) (Exp.cmpXchg e₀ e₁ e₂) := base
+instance (priority := low) baseXchg : Reshape (Exp.xchg e₁ e₂) (fun x => x) (Exp.xchg e₁ e₂) :=
+  base
+instance (priority := low) baseFaa : Reshape (Exp.faa e₁ e₂) (fun x => x) (Exp.faa e₁ e₂) :=
+  base
+instance (priority := low) baseFork : Reshape (Exp.fork e) (fun x => x) (Exp.fork e) := base
+instance (priority := low) baseNewProph : Reshape Exp.newProph (fun x => x) Exp.newProph := base
+instance (priority := low) baseResolve :
+    Reshape (Exp.resolve e₀ e₁ e₂) (fun x => x) (Exp.resolve e₀ e₁ e₂) := base
+
+end Reshape
+
+set_option synthInstance.checkSynthOrder false in
+/-- A binary operation as a pure step whose result is computed (HeapLang's own instance leaves
+the result as an unconstrained output, which instance search cannot return). -/
+instance (priority := high) pureExec_binop {op : BinOp} {v₁ v₂ : Val} :
+    PureExec ((BinOp.eval op v₁ v₂).isSome) 1 (Exp.binop op (ofVal v₁) (ofVal v₂))
+      (ofVal ((BinOp.eval op v₁ v₂).getD v₁)) where
+  pureExec h := by
+    obtain ⟨v', hv'⟩ := Option.isSome_iff_exists.1 h
+    have := (HeapLang.instPureExecBinOp (op := op) (v1 := v₁) (v2 := v₂) (v' := v')).pureExec hv'
+    simpa [hv'] using this
+
+section reshape
+
+variable {e r r' : Exp} {ctx : Exp → Exp} {φ : Prop} {n : Nat}
+
+/-- Bind at the first redex of `e`, found by instance search. -/
+theorem wp_bind_reshape [h : Reshape e ctx r] :
+    wp S d E r (fun v => wp S d E (ctx (ofVal v)) Φ) ⊢ wp S d E e Φ := by
+  have := h.context
+  rw [← h.fill_eq]
+  exact wp_bind ctx
+
+/-- A pure step of the first redex of `e`, given by a `PureExec` instance, in its context. -/
+theorem wp_pure_reshape [h : Reshape e ctx r] [hp : PureExec φ n r r'] (hφ : φ) :
+    wp S d E (ctx r') Φ ⊢ wp S d E e Φ := by
+  have := h.context
+  rw [← h.fill_eq]
+  exact wp_pure_exec (h := Language.pureExec_fill ctx hp) hφ
+
+/-- β-reduction of a named function `fv` (a definition that unfolds to `rec f x := body`, given
+by `hf`, typically `by rfl`) at the first redex of `e`. The recursive occurrences stay folded
+as `fv`. -/
+theorem wp_rec_reshape {fv v : Val} {f x : Binder} {body : Exp}
+    [h : Reshape e ctx (Exp.app (ofVal fv) (ofVal v))] (hf : fv = .rec_ f x body) :
+    wp S d E (ctx ((body.subst f fv).subst x v)) Φ ⊢ wp S d E e Φ := by
+  subst hf
+  exact wp_pure_reshape (hp := HeapLang.instPureExecBeta) trivial
+
+/-- Bind at the first redex of `e`, for `twp`. -/
+theorem twp_bind_reshape [h : Reshape e ctx r] :
+    twp S d E r (fun v => twp S d E (ctx (ofVal v)) Φ) ⊢ twp S d E e Φ := by
+  have := h.context
+  rw [← h.fill_eq]
+  exact twp_bind ctx
+
+/-- A pure step of the first redex of `e`, in its context, for `twp`. -/
+theorem twp_pure_reshape [h : Reshape e ctx r] [hp : PureExec φ n r r'] (hφ : φ) :
+    twp S d E (ctx r') Φ ⊢ twp S d E e Φ := by
+  have := h.context
+  rw [← h.fill_eq]
+  exact twp_pure_exec (h := Language.pureExec_fill ctx hp) hφ
+
+/-- β-reduction of a named function at the first redex of `e`, for `twp`. -/
+theorem twp_rec_reshape {fv v : Val} {f x : Binder} {body : Exp}
+    [h : Reshape e ctx (Exp.app (ofVal fv) (ofVal v))] (hf : fv = .rec_ f x body) :
+    twp S d E (ctx ((body.subst f fv).subst x v)) Φ ⊢ twp S d E e Φ := by
+  subst hf
+  exact twp_pure_reshape (hp := HeapLang.instPureExecBeta) trivial
+
+end reshape
+
+/-! ## One pure step of the step functional, for coinduction and induction
+
+In a proof by coinduction (`wp_coind`) the candidate `X` must be shown to be a post-fixed point:
+`X a ⊢ wpPre S d X a`. The step functional takes exactly one step; `wpPre_pure_step` takes it
+when it is pure. Dually, in a proof by induction (`twp_ind`), `wpPre_pure_step_elim` runs one
+pure step of the step functional. -/
+
+section stepFunctional
+
+variable {X : NSet Nm × Exp × (Val → PROP) → PROP} {e e₁ e₂ r r' : Exp} {ctx : Exp → Exp}
+  {φ : Prop}
+
+/-- A pure step into the family `X` is in the step functional applied to `X`. -/
+theorem wpPre_pure_step (hpure : e₁ -ᵖ-> e₂) : X (E, e₂, Φ) ⊢ wpPre S d X (E, e₁, Φ) := by
+  rw [wpPre_of_toVal_none
+    (toVal_none_of_reducible (reducible_of_reducibleNoObs (hpure.safe default)))]
+  iintro H %σ HSI
+  imod fupd_mask_subseteq (S := S) (d := d) (NSet.empty_subset E) with Hclose
+  imodintro
+  isplitr
+  · ipureintro; exact reducible_of_reducibleNoObs (hpure.safe σ)
+  iintro %obs %e₂' %σ₂ %efs %hstep
+  obtain ⟨-, rfl, rfl, rfl⟩ := hpure.deterministic hstep
+  imod Hclose
+  imodintro
+  isplitl [HSI]
+  · iexact HSI
+  isplitl [H]
+  · iexact H
+  · iempintro
+
+/-- One pure step of the step functional: from any state, it gives the family `X` at the
+reduct. -/
+theorem wpPre_pure_step_elim (hpure : e₁ -ᵖ-> e₂) :
+    wpPre S d X (E, e₁, Φ) ⊢
+      ∀ σ, stateInterp σ -∗ fupd S d E E iprop(stateInterp σ ∗ X (E, e₂, Φ)) := by
+  rw [wpPre_of_toVal_none
+    (toVal_none_of_reducible (reducible_of_reducibleNoObs (hpure.safe default)))]
+  iintro H %σ HSI
+  obtain ⟨e₂', σ₂, efs, hstep⟩ := hpure.safe σ
+  obtain ⟨-, rfl, rfl, rfl⟩ := hpure.deterministic hstep
+  imod H $$ HSI with ⟨-, H⟩
+  imod H $$ %(([] : List HeapLang.Observation)) %e₂ %σ %(([] : List Exp)) %hstep
+    with ⟨HSI, HX, -⟩
+  imodintro
+  isplitl [HSI]
+  · iexact HSI
+  · iexact HX
+
+/-- The single step of a one-step `PureExec` instance. -/
+theorem PureExec.one_step [hp : PureExec φ 1 e₁ e₂] (hφ : φ) : e₁ -ᵖ-> e₂ := by
+  have h := hp.pureExec hφ
+  cases h with
+  | tail _ h₁ h₂ => cases h₁; exact h₂
+
+/-- `wpPre_pure_step` at the first redex of `e`, for a one-step `PureExec` instance. -/
+theorem wpPre_pure_reshape [h : Reshape e ctx r] [hp : PureExec φ 1 r r'] (hφ : φ) :
+    X (E, ctx r', Φ) ⊢ wpPre S d X (E, e, Φ) := by
+  have := h.context
+  rw [← h.fill_eq]
+  exact wpPre_pure_step (purePrimStep_fill ctx (PureExec.one_step hφ))
+
+end stepFunctional
+
+/-! ## Normalising expressions
+
+After a β-step the expression contains substitutions, and after a binary operation an
+evaluation; `hl_norm` computes them with the rewriting rules below (they are stated with
+`ofVal`, the form the notation `hl(...)` produces). -/
+
+namespace HeapLangSimp
+open HeapLang (Exp)
+
+variable {x : String} {v w : Val} {e e₀ e₁ e₂ : Exp}
+
+/-- Substituting for the anonymous binder does nothing. -/
+theorem subst_anon : Exp.subst .anon v e = e := rfl
+/-- A value is closed. -/
+theorem subst_ofVal : Exp.subst (.named x) v (ofVal w) = ofVal w := rfl
+/-- The substituted variable. -/
+theorem subst_var_eq : Exp.subst (.named x) v (.var x) = ofVal v := by
+  simp [Exp.subst, Exp.substStr]
+/-- Another variable. -/
+theorem subst_var_ne {y : String} (h : x ≠ y) : Exp.subst (.named x) v (.var y) = .var y := by
+  simp [Exp.subst, Exp.substStr, h]
+/-- A function binding the variable shadows it. -/
+theorem subst_rec_eq {f y : Binder} (h : Binder.named x = f ∨ Binder.named x = y) :
+    Exp.subst (.named x) v (.rec_ f y e) = .rec_ f y e := by
+  simp only [Exp.subst, Exp.substStr]; split <;> grind
+/-- A function not binding the variable. -/
+theorem subst_rec_ne {f y : Binder} (h₁ : Binder.named x ≠ f) (h₂ : Binder.named x ≠ y) :
+    Exp.subst (.named x) v (.rec_ f y e) = .rec_ f y (e.subst (.named x) v) := by
+  simp [Exp.subst, Exp.substStr, h₁, h₂]
+/-! The other constructors: substitution goes into the subexpressions. -/
+
+theorem subst_app : Exp.subst (.named x) v (.app e₁ e₂) =
+    .app (e₁.subst (.named x) v) (e₂.subst (.named x) v) := rfl
+theorem subst_unop {op : UnOp} : Exp.subst (.named x) v (.unop op e) =
+    .unop op (e.subst (.named x) v) := rfl
+theorem subst_binop {op : BinOp} : Exp.subst (.named x) v (.binop op e₁ e₂) =
+    .binop op (e₁.subst (.named x) v) (e₂.subst (.named x) v) := rfl
+theorem subst_if : Exp.subst (.named x) v (.if e₀ e₁ e₂) =
+    .if (e₀.subst (.named x) v) (e₁.subst (.named x) v) (e₂.subst (.named x) v) := rfl
+theorem subst_pair : Exp.subst (.named x) v (.pair e₁ e₂) =
+    .pair (e₁.subst (.named x) v) (e₂.subst (.named x) v) := rfl
+theorem subst_fst : Exp.subst (.named x) v (.fst e) = .fst (e.subst (.named x) v) := rfl
+theorem subst_snd : Exp.subst (.named x) v (.snd e) = .snd (e.subst (.named x) v) := rfl
+theorem subst_injL : Exp.subst (.named x) v (.injL e) = .injL (e.subst (.named x) v) := rfl
+theorem subst_injR : Exp.subst (.named x) v (.injR e) = .injR (e.subst (.named x) v) := rfl
+theorem subst_case : Exp.subst (.named x) v (.case e₀ e₁ e₂) =
+    .case (e₀.subst (.named x) v) (e₁.subst (.named x) v) (e₂.subst (.named x) v) := rfl
+theorem subst_allocN : Exp.subst (.named x) v (.allocN e₁ e₂) =
+    .allocN (e₁.subst (.named x) v) (e₂.subst (.named x) v) := rfl
+theorem subst_free : Exp.subst (.named x) v (.free e) = .free (e.subst (.named x) v) := rfl
+theorem subst_load : Exp.subst (.named x) v (.load e) = .load (e.subst (.named x) v) := rfl
+theorem subst_store : Exp.subst (.named x) v (.store e₁ e₂) =
+    .store (e₁.subst (.named x) v) (e₂.subst (.named x) v) := rfl
+theorem subst_cmpXchg : Exp.subst (.named x) v (.cmpXchg e₀ e₁ e₂) =
+    .cmpXchg (e₀.subst (.named x) v) (e₁.subst (.named x) v) (e₂.subst (.named x) v) := rfl
+theorem subst_xchg : Exp.subst (.named x) v (.xchg e₁ e₂) =
+    .xchg (e₁.subst (.named x) v) (e₂.subst (.named x) v) := rfl
+theorem subst_faa : Exp.subst (.named x) v (.faa e₁ e₂) =
+    .faa (e₁.subst (.named x) v) (e₂.subst (.named x) v) := rfl
+theorem subst_fork : Exp.subst (.named x) v (.fork e) = .fork (e.subst (.named x) v) := rfl
+
+/-- The result of `pureExec_binop` on two integers. -/
+theorem getD_eval_int {op : BinOp} {n₁ n₂ : Int} {w : Val} :
+    (BinOp.eval op (.lit (.int n₁)) (.lit (.int n₂))).getD w =
+      ((Val.lit <$> op.evalInt n₁ n₂).getD w) := by
+  rw [HeapLang.BinOp.eval_lit_int]
+
+end HeapLangSimp
+
+/-! ## Tactics -/
+
+/-- Normalise the expression of the goal: substitutions, binary operations on integer
+literals, and the side conditions they produce. -/
+macro "hl_norm" : tactic => `(tactic| isimp only [HeapLangSimp.subst_anon,
+  HeapLangSimp.subst_ofVal, HeapLangSimp.subst_var_eq, HeapLangSimp.subst_var_ne,
+  HeapLangSimp.subst_rec_eq, HeapLangSimp.subst_rec_ne, HeapLangSimp.subst_app,
+  HeapLangSimp.subst_unop, HeapLangSimp.subst_binop, HeapLangSimp.subst_if,
+  HeapLangSimp.subst_pair, HeapLangSimp.subst_fst, HeapLangSimp.subst_snd,
+  HeapLangSimp.subst_injL, HeapLangSimp.subst_injR, HeapLangSimp.subst_case,
+  HeapLangSimp.subst_allocN, HeapLangSimp.subst_free, HeapLangSimp.subst_load,
+  HeapLangSimp.subst_store, HeapLangSimp.subst_cmpXchg, HeapLangSimp.subst_xchg,
+  HeapLangSimp.subst_faa, HeapLangSimp.subst_fork, HeapLangSimp.getD_eval_int,
+  HeapLang.BinOp.evalInt, Option.map_some, Option.getD_some, Option.map_eq_map, Int.reduceAdd,
+  Int.reduceSub, Int.reduceMul, Int.reduceLE, Int.reduceLT, _root_.decide_true,
+  _root_.decide_false, _root_.ne_eq, _root_.not_false_eq_true, _root_.not_true_eq_false,
+  String.reduceEq, reduceCtorEq, HeapLang.Binder.named.injEq, _root_.or_true, _root_.true_or,
+  _root_.or_false, _root_.false_or, Int.natCast_zero, Int.reduceEq, Int.reduceNe,
+  _root_.eq_self_iff_true])
+
+open Lean Elab Tactic in
+/-- Run a tactic and fail if it reported an error. (`iapply` reports a failed instance search as
+an error and keeps the instance as a goal, so `first` would not try the next alternative.) -/
+elab "hl_strict " t:tactic : tactic => do
+  let count : TacticM Nat := do
+    return (← getThe Core.State).messages.toList.countP (·.severity == .error)
+  let n ← count
+  evalTactic t
+  if (← count) > n then throwError "hl_strict: the tactic reported an error"
+
+/-- Take the next pure step of the expression of a `wp` or `twp` goal, inside its evaluation
+context, without normalising. -/
+macro "hl_pure_step" : tactic => `(tactic| first
+  | hl_strict iapply wp_pure_reshape trivial
+  | hl_strict iapply wp_pure_reshape rfl
+  | hl_strict iapply twp_pure_reshape trivial
+  | hl_strict iapply twp_pure_reshape rfl)
+
+/-- β-reduce a call of a named function (a definition unfolding to a `rec` value) at the first
+redex of a `wp` or `twp` goal, keeping the recursive occurrences folded, and normalise. The pure
+tactics do not unfold definitions, so `hl_pures` stops at such a call. -/
+macro "hl_rec" : tactic => `(tactic| ((first
+  | hl_strict iapply wp_rec_reshape (by rfl)
+  | hl_strict iapply twp_rec_reshape (by rfl)); try hl_norm))
+
+/-- Take the next pure step of the expression of a `wp` or `twp` goal, inside its evaluation
+context, and normalise the result. -/
+macro "hl_pure" : tactic => `(tactic| (hl_pure_step; try hl_norm))
+
+/-- Take pure steps as long as possible. -/
+macro "hl_pures" : tactic => `(tactic| repeat hl_pure)
+
+/-- Focus a `wp` or `twp` goal on the first redex of its expression. -/
+macro "hl_bind" : tactic => `(tactic| first
+  | hl_strict iapply wp_bind_reshape
+  | hl_strict iapply twp_bind_reshape)
+
+/-- Finish a `wp` or `twp` goal at a value: prove the postcondition. -/
+macro "hl_value" : tactic => `(tactic| first
+  | hl_strict iapply wp_value
+  | hl_strict iapply twp_value)
+
+end NoStepIndex
