@@ -6,10 +6,10 @@ The order-theoretic content of `docs/positive-recursion-and-wp-inside-invariants
 on a minimal class of complete lattices (there is no Mathlib here).
 
 * `PartialOrder`, and `CompleteLattice`: a partial order with arbitrary meets `sInf` and joins
-  `sSup` of sets `L → Prop`, with the derived `⊥`, `⊤`, binary join `⊔` and binary meet `⊓`. Instances: `Prop`
-  ordered by implication, pointwise functions `A → L` (hence sets `α → Prop` and families of
-  propositions `A → PROP`), and every separation logic `PROP` ordered by entailment
-  (antisymmetry is `BI.equiv_iff`, as the OFEs of Iris-Lean are Leibniz).
+  `sSup` of sets `L → Prop`, with the derived `⊥`, `⊤`, binary join `⊔` and binary meet `⊓`.
+  Instances: `Prop` ordered by implication, pointwise functions `A → L` (hence sets `α → Prop`
+  and families of propositions `A → PROP`), and every separation logic `PROP` ordered by
+  entailment (antisymmetry is `BI.equiv_iff`, as the OFEs of Iris-Lean are Leibniz).
 * Knaster–Tarski (§1): `lfp F` is the meet of the pre-fixed points and `gfp F` the join of the
   post-fixed points; for monotone `F` both unfold exactly (`lfp_unfold`, `gfp_unfold`).
 * The sharp simplification (§1): for monotone `G` the meet of the values of `G` is `G ⊥` and the
