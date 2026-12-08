@@ -410,5 +410,48 @@ theorem le_pgfp_iff (hF : Monotone F) {r y : L} : y ≤ pgfp F r ↔ y ≤ pgfp 
 
 end Paco
 
+/-! ## The lattice operations on sets, pointwise
+
+On sets `α → Prop` the lattice operations of `instPi` over `instProp` are the set operations. -/
+
+section Sets
+variable {α : Type _}
+
+/-- The meet of a family of sets is their intersection. -/
+theorem set_sInf_iff {s : (α → Prop) → Prop} {a : α} : sInf s a ↔ ∀ X, s X → X a :=
+  ⟨fun h X hX => h _ ⟨X, hX, rfl⟩, fun h _ ⟨X, hX, e⟩ => e ▸ h X hX⟩
+
+/-- The join of a family of sets is their union. -/
+theorem set_sSup_iff {s : (α → Prop) → Prop} {a : α} : sSup s a ↔ ∃ X, s X ∧ X a :=
+  ⟨fun ⟨_, ⟨X, hX, e⟩, h⟩ => ⟨X, hX, e ▸ h⟩, fun ⟨X, hX, h⟩ => ⟨_, ⟨X, hX, rfl⟩, h⟩⟩
+
+/-- The meet of an indexed family of sets is their intersection. -/
+theorem set_iInf_iff {ι : Type _} {f : ι → α → Prop} {a : α} : iInf f a ↔ ∀ i, f i a :=
+  set_sInf_iff.trans ⟨fun h i => h _ ⟨i, rfl⟩, fun h _ ⟨i, e⟩ => e ▸ h i⟩
+
+/-- The join of an indexed family of sets is their union. -/
+theorem set_iSup_iff {ι : Type _} {f : ι → α → Prop} {a : α} : iSup f a ↔ ∃ i, f i a :=
+  set_sSup_iff.trans ⟨fun ⟨_, ⟨i, e⟩, h⟩ => ⟨i, e ▸ h⟩, fun ⟨i, h⟩ => ⟨_, ⟨i, rfl⟩, h⟩⟩
+
+/-- The binary meet of sets is their intersection. -/
+theorem set_inf_iff {X Y : α → Prop} {a : α} : (X ⊓ Y) a ↔ X a ∧ Y a :=
+  set_sInf_iff.trans ⟨fun h => ⟨h X (.inl rfl), h Y (.inr rfl)⟩,
+    fun h _ e => e.elim (· ▸ h.1) (· ▸ h.2)⟩
+
+/-- The binary join of sets is their union. -/
+theorem set_sup_iff {X Y : α → Prop} {a : α} : (X ⊔ Y) a ↔ X a ∨ Y a :=
+  set_sSup_iff.trans ⟨fun ⟨_, e, h⟩ => e.elim (fun e => .inl (e ▸ h)) (fun e => .inr (e ▸ h)),
+    fun h => h.elim (fun h => ⟨X, .inl rfl, h⟩) (fun h => ⟨Y, .inr rfl, h⟩)⟩
+
+/-- The least set is empty. -/
+theorem set_bot_iff {a : α} : (⊥ : α → Prop) a ↔ False :=
+  set_sSup_iff.trans ⟨fun ⟨_, h, _⟩ => h, False.elim⟩
+
+/-- The greatest set is everything. -/
+theorem set_top_iff {a : α} : (⊤ : α → Prop) a ↔ True :=
+  ⟨fun _ => trivial, fun _ => set_sInf_iff.2 fun _ h => h.elim⟩
+
+end Sets
+
 end Lattice
 end NoStepIndex
