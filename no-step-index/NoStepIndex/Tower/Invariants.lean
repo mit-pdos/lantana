@@ -13,7 +13,8 @@ decoder `dec D` (`NoStepIndex/Tower/Decoder.lean`), in the form a client uses
 * `invP_alloc` and `invP_acc`: allocation from the body, and the accessor. Opening yields `P`
   itself; there is no later. Both hold over any domain that contains the invariant's names (a cut
   above `r`, or the whole domain `NSet.univ`) and at any interpretation `D` of the application
-  labels.
+  labels. Allocation needs a namespace with a fresh name outside any list; the namespace of all
+  the local names has one (`exists_not_mem`).
 * `tag_native_agree`: two native tags of one name agree exactly on their propositions (a saved
   proposition with exact agreement, no later); so do two handles in a namespace of one name
   (`invP_agree_single`).
@@ -58,10 +59,19 @@ theorem nspace_disjoint_of_disjoint (h : ∀ i, N i → M i → False) :
     NSet.Disjoint (nspace r N) (nspace s M) :=
   fun _ hr hs => h _ hr.2 hs.2
 
-/-- A set contained in a mask and disjoint from another set is in their difference. -/
-theorem NSet.subset_diff_of_disjoint {Nm : Type _} {X Y Z : NSet Nm} (hXY : NSet.Subset X Y)
-    (hXZ : NSet.Disjoint X Z) : NSet.Subset X (NSet.diff Y Z) :=
-  fun k hk => ⟨hXY k hk, hXZ k hk⟩
+/-- Every finite list of local names misses some name. -/
+theorem exists_not_mem (l : List Name) : ∃ i, i ∉ l ∧ True := by
+  refine ⟨l.foldr (· + ·) 0 + 1, fun h => ?_, trivial⟩
+  have key : ∀ l : List Name, ∀ i ∈ l, i ≤ l.foldr (· + ·) 0 := by
+    intro l
+    induction l with
+    | nil => exact fun _ h => nomatch h
+    | cons j l ih =>
+      intro i hi
+      rcases List.mem_cons.mp hi with rfl | hi
+      · exact Nat.le_add_right _ _
+      · exact Nat.le_trans (ih i hi) (Nat.le_add_left _ _)
+  exact Nat.not_succ_le_self _ (key l _ h)
 
 variable [Rank I] {a b : I}
 

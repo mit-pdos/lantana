@@ -8,8 +8,9 @@ The order `≤` is part of the structure, so that a type with its own `≤` (`Na
 keeps it, with the law `a ≤ b ↔ a < b ∨ a = b`.
 
 This file derives the order lemmas the tower uses (irreflexivity, transitivity of the mixed
-forms, totality), a classical binary maximum `Rank.max`, and gives the instances for `Nat` and
-for the ordinals `Ordinals.Ordinal` of any universe. -/
+forms, totality), a classical binary maximum `Rank.max` with its laws (including those that
+simplify a maximum, `Rank.max_zero_left`, `Rank.max_self`, and on `Nat` `Rank.max_eq_nat_max`),
+and gives the instances for `Nat` and for the ordinals `Ordinals.Ordinal` of any universe. -/
 
 namespace NoStepIndex
 
@@ -139,6 +140,18 @@ theorem lt_max_iff : c < Rank.max a b ↔ c < a ∨ c < b := by
   · exact .inl h
   · exact .inr h
 
+/-- The least rank is neutral on the left of a maximum. -/
+theorem max_zero_left (a : I) : Rank.max Rank.zero a = a := by
+  rcases lt_or_eq_of_le (zero_le a) with h | h
+  · exact max_of_lt h
+  · rw [← h]; exact max_of_le le_rfl
+
+/-- The least rank is neutral on the right of a maximum. -/
+theorem max_zero_right (a : I) : Rank.max a Rank.zero = a := max_of_le (zero_le a)
+
+/-- The maximum is idempotent. -/
+theorem max_self (a : I) : Rank.max a a = a := max_of_le le_rfl
+
 end Rank
 
 /-! ## Instances -/
@@ -153,6 +166,16 @@ instance : Rank Nat where
   succ_le_of_lt := Nat.succ_le_of_lt
   zero := 0
   zero_le := Nat.zero_le
+
+namespace Rank
+
+/-- On `Nat`, the maximum of ranks is the maximum of numbers. -/
+theorem max_eq_nat_max (a b : Nat) : Rank.max a b = Nat.max a b := by
+  by_cases h : a < b
+  · rw [max_of_lt h]; exact (Nat.max_eq_right (Nat.le_of_lt h)).symm
+  · rw [max_of_not_lt h]; exact (Nat.max_eq_left (Nat.not_lt.mp h)).symm
+
+end Rank
 
 instance : Rank Ordinals.Ordinal.{v} where
   lt_wf := Ordinals.Ordinal.lt_wf

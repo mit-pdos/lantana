@@ -1,4 +1,4 @@
-import NoStepIndex.Program.Lemmas
+import NoStepIndex.Inv.FUpd
 import NoStepIndex.Fixpoint.BIFix
 import Iris.ProgramLogic.Language
 
@@ -22,8 +22,9 @@ The languages are Iris-Lean's (`Iris.ProgramLogic.Language`), with its evaluatio
 and the postcondition of forked threads are the fields of the class `ProgramG`.
 
 Besides the rules of Iris's weakest precondition, two rules are specific to this development:
-one-step preservation (`wp_step_inv`) and reuse over a larger domain (`wp_lift_domain`), the
-"theorem of reuse under extension" that note 1, §5 asks of a program logic.
+one-step preservation (`wp_step_inv`) and reuse over a larger domain (`wp_lift_domain`, and
+`wp_mono_domain`, `twp_mono_domain` for any larger domain), the "theorem of reuse under
+extension" that note 1, §5 asks of a program logic.
 
 For recursive programs, the parameterized weakest precondition `pwp S d X` (at the end of the
 file) is the greatest fixed point in which the coinduction hypothesis `X` may be used after a
@@ -610,6 +611,14 @@ theorem wp_lift_domain_mask {T : NSet Nm} (hST : NSet.Disjoint S T) :
   have h := wp_lift_domain (d := d) (E := E) (e := e) (Φ := Φ) hST (NSet.disjoint_empty E)
   rwa [NSet.union_empty] at h
 
+variable {S' : NSet Nm} in
+/-- A weakest precondition over a domain is one over any larger domain. -/
+theorem wp_mono_domain {E : NSet Nm} {e : Expr} {Φ : Val → PROP} (h : NSet.Subset S S') :
+    wp S d E e Φ ⊢ wp S' d E e Φ := by
+  have := wp_lift_domain_mask (d := d) (E := E) (e := e) (Φ := Φ) (T := NSet.diff S' S)
+    (S := S) NSet.disjoint_diff_right
+  rwa [NSet.union_diff_of_subset h] at this
+
 end wp
 
 /-! ### Proof-mode instances for `wp` -/
@@ -1007,6 +1016,14 @@ theorem twp_lift_domain_mask {T : NSet Nm} (hST : NSet.Disjoint S T) :
     twp S d E e Φ ⊢ twp (NSet.union S T) d E e Φ := by
   have h := twp_lift_domain (d := d) (E := E) (e := e) (Φ := Φ) hST (NSet.disjoint_empty E)
   rwa [NSet.union_empty] at h
+
+variable {S' : NSet Nm} in
+/-- A total weakest precondition over a domain is one over any larger domain. -/
+theorem twp_mono_domain {E : NSet Nm} {e : Expr} {Φ : Val → PROP} (h : NSet.Subset S S') :
+    twp S d E e Φ ⊢ twp S' d E e Φ := by
+  have := twp_lift_domain_mask (d := d) (E := E) (e := e) (Φ := Φ) (T := NSet.diff S' S)
+    (S := S) NSet.disjoint_diff_right
+  rwa [NSet.union_diff_of_subset h] at this
 
 end twpInd
 

@@ -44,34 +44,6 @@ open Iris Iris.BI ORA
 
 universe u
 
-/-! ## Simplifying a maximum
-
-(These laws belong with `Rank.max` in `NoStepIndex/Tower/Rank.lean`.) -/
-
-namespace Rank
-
-variable {I : Type u} [Rank I]
-
-/-- The least rank is neutral on the left of a maximum. -/
-theorem max_zero_left (a : I) : Rank.max Rank.zero a = a := by
-  rcases lt_or_eq_of_le (zero_le a) with h | h
-  · exact max_of_lt h
-  · rw [← h]; exact max_of_le le_rfl
-
-/-- The least rank is neutral on the right of a maximum. -/
-theorem max_zero_right (a : I) : Rank.max a Rank.zero = a := max_of_le (zero_le a)
-
-/-- The maximum is idempotent. -/
-theorem max_self (a : I) : Rank.max a a = a := max_of_le le_rfl
-
-/-- On `Nat`, the maximum of ranks is the maximum of numbers. -/
-theorem max_eq_nat_max (a b : Nat) : Rank.max a b = Nat.max a b := by
-  by_cases h : a < b
-  · rw [max_of_lt h]; exact (Nat.max_eq_right (Nat.le_of_lt h)).symm
-  · rw [max_of_not_lt h]; exact (Nat.max_eq_left (Nat.not_lt.mp h)).symm
-
-end Rank
-
 section
 variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
 

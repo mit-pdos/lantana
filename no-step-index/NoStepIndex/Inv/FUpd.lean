@@ -11,7 +11,8 @@ There is no except-zero modality: there is no later.
 The laws are those of Iris's fancy update (`fupd_intro`, `fupd_mono`, `fupd_trans`,
 `fupd_frame_right`, `fupd_mask_subseteq`, `fupd_mask_frame_right`, …), and in addition
 `fupd_lift`: an update over a domain `S` is an update over any disjoint enlargement `S ∪ T`, with
-any disjoint mask `F` framed (note 1, §4, "Lifting a lower masked update").
+any disjoint mask `F` framed (note 1, §4, "Lifting a lower masked update"); so an update over a
+domain is one over any larger domain (`fupd_mono_domain`).
 
 Proof-mode support: `imod` eliminates a masked update (or a basic update) in a masked-update goal
 of the same domain and decoder, and `imodintro` introduces a non-mask-changing masked update. -/
@@ -219,6 +220,21 @@ theorem fupd_lift_domain {T : NSet Nm} (hST : NSet.Disjoint S T) :
     fupd S d E₁ E₂ P ⊢ fupd (NSet.union S T) d E₁ E₂ P := by
   have h := fupd_lift (d := d) (E₁ := E₁) (E₂ := E₂) (P := P) hST (NSet.disjoint_empty E₁)
   rwa [NSet.union_empty, NSet.union_empty] at h
+
+/-- `fupd_lift` with the lifted masks given up to equality. -/
+theorem fupd_lift_eq {S T F E₁ E₂ E₁' E₂' : NSet Nm} {d : K → PROP} {P : PROP}
+    (hST : NSet.Disjoint S T) (hF : NSet.Disjoint E₁ F) (h₁ : NSet.union E₁ F = E₁')
+    (h₂ : NSet.union E₂ F = E₂') :
+    fupd S d E₁ E₂ P ⊢ fupd (NSet.union S T) d E₁' E₂' P :=
+  h₁ ▸ h₂ ▸ fupd_lift hST hF
+
+variable {S' : NSet Nm} in
+/-- A masked update over a domain is one over any larger domain. -/
+theorem fupd_mono_domain {E₁ E₂ : NSet Nm} {P : PROP} (h : NSet.Subset S S') :
+    fupd S d E₁ E₂ P ⊢ fupd S' d E₁ E₂ P := by
+  have := fupd_lift_domain (d := d) (E₁ := E₁) (E₂ := E₂) (P := P) (T := NSet.diff S' S)
+    NSet.disjoint_diff_right
+  rwa [NSet.union_diff_of_subset h] at this
 
 end lift
 

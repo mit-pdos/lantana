@@ -14,7 +14,9 @@ are exactly the lifts of raw predicates of rank `r`.
 note 1, §2: a lower split absorbs the upper tail in one of its pieces (`glue`), and a lower frame
 or extension is tested in the whole world with a unit tail (`sect`). Ownership of a resource that
 lives below `r` fits at `r` (`fits_ownM`); ownership of a cell of rank `r` does not
-(`not_fits_ownM_cell`).
+(`not_fits_ownM_cell`). A proposition that holds nowhere fits everywhere
+(`fits_of_forall_not_holds`), so a pure guard need only fit under its hypothesis (`fits_pure_sep`,
+`fits_pure_and`).
 
 The model is accessed only through the characterization lemmas of `NoStepIndex/Logic/Pred.lean`
 and the algebraic laws of `proj`, `sect` and `glue` (`NoStepIndex/Tower/World.lean`). -/
@@ -60,10 +62,6 @@ theorem lift_holds {p : Carrier B U r} :
 theorem Fits.holds_iff (hP : Fits r P) (hw : ✓ w) (hw' : ✓ w') (e : proj r w = proj r w') :
     P.holds w ↔ P.holds w' :=
   ⟨hP w w' hw hw' e, hP w' w hw' hw e.symm⟩
-
-/-- A world and the section of its projection lie in the same fibre. -/
-theorem proj_sect_proj (r : I) (w : World I B U) : proj r (sect r (proj r w)) = proj r w :=
-  proj_sect r (proj r w)
 
 /-- The second form of the test (note 1, §2): `P` is its restriction to the world below `r`,
 pulled back. -/
@@ -119,9 +117,6 @@ theorem exists_lift_eq_lift (hr : r ≤ r') (p : Carrier B U r) :
   ⟨_, lift_repr_lift hr p⟩
 
 /-! ## Closure under the connectives -/
-
-/-- The unit is below every world. -/
-theorem World.unit_ord (w : World I B U) : (unit : World I B U) ≼ₒ w := IncOrd.inc_ord inc_unit
 
 /-- A proposition that holds exactly at the valid worlds fits everywhere. -/
 theorem fits_of_holds_iff_valid (h : ∀ w, P.holds w ↔ ✓ w) (r : I) : Fits r P :=
@@ -271,6 +266,48 @@ theorem Fits.bigSepL {A : Type _} {Φ : Nat → A → IProp I B U} {l : List A}
   | nil => exact fits_emp r
   | cons x xs ih => exact (h 0 x).sep (ih fun k y => h (k + 1) y)
 
+/-! ## Propositions that hold nowhere, and pure guards -/
+
+section Guards
+
+variable {φ : Prop}
+
+/-- A proposition that holds nowhere fits everywhere. -/
+theorem fits_of_forall_not_holds (h : ∀ w, ¬P.holds w) (r : I) : Fits r P :=
+  fun w _ _ _ _ hw => (h w hw).elim
+
+/-- A separating conjunction whose left part holds nowhere holds nowhere. -/
+theorem sep_not_holds_of_left (h : ∀ w, ¬P.holds w) (w : World I B U) :
+    ¬(iprop(P ∗ Q) : IProp I B U).holds w := fun hw => by
+  obtain ⟨-, x₁, -, -, hP, -⟩ := Pred.sep_holds.mp hw
+  exact h x₁ hP
+
+/-- A pure guard: `⌜φ⌝ ∗ P` fits if `P` fits under the hypothesis `φ`. -/
+theorem fits_pure_sep (h : φ → Fits r P) : Fits r iprop(⌜φ⌝ ∗ P) := by
+  by_cases hφ : φ
+  · exact (fits_pure r φ).sep (h hφ)
+  · exact fits_of_forall_not_holds
+      (sep_not_holds_of_left fun _ hw => hφ (Pred.pure_holds.mp hw).1) r
+
+/-- A pure guard: `⌜φ⌝ ∧ P` fits if `P` fits under the hypothesis `φ`. -/
+theorem fits_pure_and (h : φ → Fits r P) : Fits r iprop(⌜φ⌝ ∧ P) := by
+  by_cases hφ : φ
+  · exact (fits_pure r φ).and (h hφ)
+  · exact fits_of_forall_not_holds
+      (fun _ hw => hφ (Pred.pure_holds.mp (Pred.and_holds.mp hw).1).1) r
+
+/-- The big separating conjunction over a list, when each conjunct for a member of the list
+fits. -/
+theorem Fits.bigSepL_mem {A : Type _} {Φ : Nat → A → IProp I B U} {l : List A}
+    (h : ∀ k x, x ∈ l → Fits r (Φ k x)) : Fits r ([∗list] k ↦ x ∈ l, Φ k x) := by
+  induction l generalizing Φ with
+  | nil => exact fits_emp r
+  | cons x xs ih =>
+    exact (h 0 x List.mem_cons_self).sep
+      (ih fun k y hy => h (k + 1) y (List.mem_cons_of_mem x hy))
+
+end Guards
+
 /-! ## Ownership -/
 
 /-- A resource lives below `r` exactly when it is the unit at every rank not below `r`. -/
@@ -336,16 +373,6 @@ theorem not_fits_ownM_cell {i : Name} {x : Cell (LabelAt B U r)} (hx : ✓ x)
   have h' := (World.ord_iff.mp (Pred.ownM_holds.mp h).2).2 r i
   rw [World.cell_apply_self, World.unit_apply] at h'
   exact hu h'
-
-/-- The enabled token of a cell is not below the unit: it is exclusive. -/
-theorem Cell.not_en_ord_unit {K : Type u} : ¬(Cell.en : Cell K) ≼ₒ unit := fun h => by
-  have h' := op_mono_left_ord Cell.en h
-  rw [unit_left_id] at h'
-  exact Cell.not_valid_en_op_en (valid_of_ord h' Cell.en_valid)
-
-/-- A label of a cell is not below the unit: the unit carries no label. -/
-theorem Cell.not_tag_ord_unit {K : Type u} (c : K) : ¬(Cell.tag c : Cell K) ≼ₒ unit :=
-  fun h => Iris.Option.not_some_ord_none h.1
 
 /-- The positive expression `emp -∗ Have(γ)` of note 2, §1, with `Have(γ)` the ownership of the
 enabled token of a cell of rank `r`, does not fit at `r`: it observes the very coordinate that

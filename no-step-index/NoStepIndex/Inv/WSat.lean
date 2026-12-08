@@ -243,6 +243,22 @@ theorem bigSepL_filter_split {A : Type _} (Φ : A → PROP) (p : A → Bool) (l 
       ([∗list] x ∈ l.filter p, Φ x) ∗ [∗list] x ∈ l.filter (fun x => !p x), Φ x :=
   (bigSepL_perm (List.filter_append_perm p l).symm).trans bigSepL_append
 
+section bigSepL
+
+omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K]
+
+variable {A : Type _} {l : List A} {X Y : A → PROP}
+
+/-- Introducing a disjunction under a big separating conjunction. -/
+theorem bigSepL_or_intro_r : ([∗list] x ∈ l, Y x) ⊢ [∗list] x ∈ l, iprop(X x ∨ Y x) :=
+  BigSepL.bigSepL_mono fun _ => or_intro_r
+
+/-- Eliminating a conjunction under a big separating conjunction. -/
+theorem bigSepL_and_elim_r : ([∗list] x ∈ l, iprop(X x ∧ Y x)) ⊢ [∗list] x ∈ l, Y x :=
+  BigSepL.bigSepL_mono fun _ => and_elim_r
+
+end bigSepL
+
 /-- World satisfaction over a disjoint union of domains splits into world satisfaction over
 each (note 1, §4: `W_b ≡ ↑W_a ∗ T_{a,b}`). -/
 theorem wsat_union {S T : NSet Nm} {d : K → PROP} (hST : NSet.Disjoint S T) :

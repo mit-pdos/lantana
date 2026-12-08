@@ -31,7 +31,10 @@ The last section is the model half of adequacy: the initial resource `initW b S`
 `b`, every name of the domain `S` unregistered, the full mask `S` enabled) is valid
 (`initW_valid`) and satisfies world satisfaction with no name registered (`wsat_of_pend`), so a
 pure fact proved under a masked update from ownership of a valid base is true
-(`fupd_soundness`). -/
+(`fupd_soundness`, and `fupd_soundness_mask` for an update that ends at any mask). The forms of
+these for any logic `Pred M` with a registry are `fupd_soundness_of_holds` and
+`fupd_soundness_of_holds_mask`; in such a logic a family of masked updates of pure facts is a
+masked update of their conjunction (`fupd_forall_pure`). -/
 
 noncomputable section
 
@@ -41,7 +44,7 @@ open ORA (core pcore unit)
 
 universe u
 
-/-! ## Updates of one cell -/
+/-! ## Updates of one cell, and of the base -/
 
 section Cell
 
@@ -70,6 +73,11 @@ theorem cell_update {r : I} {i : Name} {x y : Cell (LabelAt B U r)} (h : x ~~> y
     rw [cell_snd_of_ne hs]
     have : ✓{n} ((cell r i x).2 s j • z.2 s j) := hzs
     rwa [cell_snd_of_ne hs] at this
+
+/-- An update of the base is an update of its base world. -/
+theorem base_update {b b' : B} (h : b ~~> b') :
+    (World.base b : World I B U) ~~> World.base b' :=
+  Update.prod (World.base b) h Update.id
 
 /-- The point world of a persistent cell is persistent. -/
 instance cell_coreId {r : I} {i : Name} (x : Cell (LabelAt B U r)) [CoreId x] :
@@ -414,6 +422,59 @@ theorem fupd_soundness_of_holds {M : Type _} [UCMRA M] {Nm K : Type _}
   obtain ⟨_, _, hx⟩ := hf unit (by rw [unit_right_id]; exact hv)
   exact hx.1
 
+/-- Adequacy of masked updates in any logic `Pred M` with a registry, for an update that ends at
+any mask `E`: a pure fact proved under a masked update over the domain `S`, from the full mask
+`S`, from a premise `P` that holds together with the pending cells and the enabled tokens of all
+of `S`, is true. -/
+theorem fupd_soundness_of_holds_mask {M : Type _} [UCMRA M] {Nm K : Type _}
+    [Registry (Pred M) Nm K] {S E : NSet Nm} {d : K → Pred M} {P : Pred M} {φ : Prop}
+    (hP : ∃ w, (iprop(P ∗ Registry.pend S NSet.empty ∗ Registry.ownE S) : Pred M).holds w)
+    (h : P ⊢ fupd S d S E iprop(⌜φ⌝)) : φ := by
+  obtain ⟨w, hw⟩ := hP
+  have H : iprop(P ∗ Registry.pend S NSet.empty ∗ Registry.ownE S) ⊢ (|==> ⌜φ⌝ : Pred M) := by
+    have h' := h
+    unfold fupd at h'
+    iintro ⟨HP, Hp, HE⟩
+    ihave Hw := wsat_of_pend (d := d) $$ Hp
+    ihave Hu := h' $$ HP
+    imod Hu $$ [Hw HE] with ⟨_, _, %hφ⟩
+    · isplitl [Hw]
+      · iexact Hw
+      · iexact HE
+    imodintro
+    ipureintro
+    exact hφ
+  obtain ⟨hv, hf⟩ := bupd_holds.mp (H w hw)
+  obtain ⟨_, _, hx⟩ := hf unit (by rw [unit_right_id]; exact hv)
+  exact hx.1
+
+/-- In any logic `Pred M` with a registry, a family of masked updates of pure facts, with an
+unchanged mask, is a masked update of the conjunction of the facts: a masked update of a pure fact
+that holds at all proves the fact, as the update is supplied a valid world. -/
+theorem fupd_forall_pure {M : Type _} [UCMRA M] {Nm K : Type _} [Registry (Pred M) Nm K]
+    {S E : NSet Nm} {d : K → Pred M} {α : Sort _} {φ : α → Prop} :
+    (iprop(∀ x, fupd S d E E iprop(⌜φ x⌝)) : Pred M) ⊢ fupd S d E E iprop(⌜∀ x, φ x⌝) := by
+  intro w hw
+  obtain ⟨hwv, hall⟩ := forall_holds.mp hw
+  refine wand_holds.mpr ⟨hwv, fun y hwy hy => ?_⟩
+  have hφ : ∀ x, φ x := fun x => by
+    obtain ⟨hv, hf⟩ := bupd_holds.mp ((wand_holds.mp (hall x)).2 y hwy hy)
+    obtain ⟨z, _, hz⟩ := hf unit (by rw [unit_right_id]; exact hv)
+    have hel : iprop(wsat S d ∗ Registry.ownE E ∗ ⌜φ x⌝) ⊢ (iprop(⌜φ x⌝) : Pred M) :=
+      sep_elim_right.trans sep_elim_right
+    exact (hel z hz).1
+  have H : iprop(wsat S d ∗ Registry.ownE E) ⊢
+      (iprop(|==> (wsat S d ∗ Registry.ownE E ∗ ⌜∀ x, φ x⌝)) : Pred M) := by
+    iintro ⟨Hw, HE⟩
+    imodintro
+    isplitl [Hw]
+    · iexact Hw
+    isplitl [HE]
+    · iexact HE
+    · ipureintro
+      exact hφ
+  exact Pred.mono _ (H y hy) (IncOrd.inc_ord (inc_op_right w y)) hwy
+
 variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
 
 /-- The initial resource of a run over the domain `S`: the base `b`, every name of `S`
@@ -454,6 +515,13 @@ the full mask `S`, from ownership of a valid base resource, is true. -/
 theorem fupd_soundness {S : NSet (IName I)} {d : Label I B U → IProp I B U} {b : B} (hb : ✓ b)
     {φ : Prop} (h : ownM (World.base b) ⊢ fupd S d S S iprop(⌜φ⌝)) : φ :=
   fupd_soundness_of_holds ⟨_, initW_holds hb⟩ h
+
+/-- Adequacy of masked updates ending at any mask: a pure fact proved under a masked update over
+the domain `S`, from the full mask `S` to any mask `E`, from ownership of a valid base resource,
+is true. -/
+theorem fupd_soundness_mask {S E : NSet (IName I)} {d : Label I B U → IProp I B U} {b : B}
+    (hb : ✓ b) {φ : Prop} (h : ownM (World.base b) ⊢ fupd S d S E iprop(⌜φ⌝)) : φ :=
+  fupd_soundness_of_holds_mask ⟨_, initW_holds hb⟩ h
 
 end Adequacy
 

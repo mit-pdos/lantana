@@ -21,7 +21,9 @@ invariant machinery over the cut at `b` only observes the world below `b`
 
 So a masked update or a weakest precondition over a cut can be stored in an invariant at that
 cut or above. It is then reused over any larger domain (`fupd_mono_domain`, `wp_mono_domain`,
-`twp_mono_domain`), in particular over a larger cut and over the whole domain `NSet.univ`.
+`twp_mono_domain`, in `NoStepIndex/Inv/FUpd.lean` and `NoStepIndex/Program/WeakestPre.lean`), in
+particular over a larger cut and over the whole domain `NSet.univ` (`fupd_cut_mono`,
+`wp_cut_mono`, `twp_cut_mono`, `fupd_cut_univ`, ...).
 
 Finally rank inference (`HasRank`, `NoStepIndex/Tower/HasRank.lean`) is extended to masked updates
 and weakest preconditions over a cut `cut a`: the rank found is the maximum of `a` and the ranks
@@ -36,45 +38,6 @@ open Iris Iris.BI ORA Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 
 universe u
-
-/-! ## Reuse over a larger domain
-
-These hold in any logic with a registry, at any decoder. -/
-
-section Domain
-
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K] {S S' : NSet Nm} {d : K → PROP}
-
-/-- A domain is the union of a subdomain and the rest. -/
-theorem NSet.union_diff_of_subset {S S' : NSet Nm} (h : NSet.Subset S S') :
-    NSet.union S (NSet.diff S' S) = S' :=
-  (NSet.union_comm _ _).trans (NSet.diff_union_of_subset h)
-
-/-- A masked update over a domain is one over any larger domain. -/
-theorem fupd_mono_domain {E₁ E₂ : NSet Nm} {P : PROP} (h : NSet.Subset S S') :
-    fupd S d E₁ E₂ P ⊢ fupd S' d E₁ E₂ P := by
-  have := fupd_lift_domain (d := d) (E₁ := E₁) (E₂ := E₂) (P := P) (T := NSet.diff S' S)
-    NSet.disjoint_diff_right
-  rwa [NSet.union_diff_of_subset h] at this
-
-variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
-
-/-- A weakest precondition over a domain is one over any larger domain. -/
-theorem wp_mono_domain {E : NSet Nm} {e : Expr} {Φ : Val → PROP} (h : NSet.Subset S S') :
-    wp S d E e Φ ⊢ wp S' d E e Φ := by
-  have := wp_lift_domain_mask (d := d) (E := E) (e := e) (Φ := Φ) (T := NSet.diff S' S)
-    (S := S) NSet.disjoint_diff_right
-  rwa [NSet.union_diff_of_subset h] at this
-
-/-- A total weakest precondition over a domain is one over any larger domain. -/
-theorem twp_mono_domain {E : NSet Nm} {e : Expr} {Φ : Val → PROP} (h : NSet.Subset S S') :
-    twp S d E e Φ ⊢ twp S' d E e Φ := by
-  have := twp_lift_domain_mask (d := d) (E := E) (e := e) (Φ := Φ) (T := NSet.diff S' S)
-    (S := S) NSet.disjoint_diff_right
-  rwa [NSet.union_diff_of_subset h] at this
-
-end Domain
 
 section
 variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
@@ -117,48 +80,6 @@ theorem twp_cut_univ : twp (cut a) d E e Φ ⊢ twp NSet.univ d E e Φ :=
   twp_mono_domain (cut_subset_univ a)
 
 end CutMono
-
-/-! ## Propositions that hold nowhere, and pure guards -/
-
-section Guards
-
-variable {r : I} {P Q : IProp I B U} {φ : Prop}
-
-/-- A proposition that holds nowhere fits everywhere. -/
-theorem fits_of_forall_not_holds (h : ∀ w, ¬P.holds w) (r : I) : Fits r P :=
-  fun w _ _ _ _ hw => (h w hw).elim
-
-/-- A separating conjunction whose left part holds nowhere holds nowhere. -/
-theorem sep_not_holds_of_left (h : ∀ w, ¬P.holds w) (w : World I B U) :
-    ¬(iprop(P ∗ Q) : IProp I B U).holds w := fun hw => by
-  obtain ⟨-, x₁, -, -, hP, -⟩ := Pred.sep_holds.mp hw
-  exact h x₁ hP
-
-/-- A pure guard: `⌜φ⌝ ∗ P` fits if `P` fits under the hypothesis `φ`. -/
-theorem fits_pure_sep (h : φ → Fits r P) : Fits r iprop(⌜φ⌝ ∗ P) := by
-  by_cases hφ : φ
-  · exact (fits_pure r φ).sep (h hφ)
-  · exact fits_of_forall_not_holds
-      (sep_not_holds_of_left fun _ hw => hφ (Pred.pure_holds.mp hw).1) r
-
-/-- A pure guard: `⌜φ⌝ ∧ P` fits if `P` fits under the hypothesis `φ`. -/
-theorem fits_pure_and (h : φ → Fits r P) : Fits r iprop(⌜φ⌝ ∧ P) := by
-  by_cases hφ : φ
-  · exact (fits_pure r φ).and (h hφ)
-  · exact fits_of_forall_not_holds
-      (fun _ hw => hφ (Pred.pure_holds.mp (Pred.and_holds.mp hw).1).1) r
-
-/-- The big separating conjunction over a list, when each conjunct for a member of the list
-fits. -/
-theorem Fits.bigSepL_mem {A : Type _} {Φ : Nat → A → IProp I B U} {l : List A}
-    (h : ∀ k x, x ∈ l → Fits r (Φ k x)) : Fits r ([∗list] k ↦ x ∈ l, Φ k x) := by
-  induction l generalizing Φ with
-  | nil => exact fits_emp r
-  | cons x xs ih =>
-    exact (h 0 x List.mem_cons_self).sep
-      (ih fun k y hy => h (k + 1) y (List.mem_cons_of_mem x hy))
-
-end Guards
 
 /-! ## The atoms of the registry -/
 

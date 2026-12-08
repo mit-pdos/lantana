@@ -243,6 +243,10 @@ theorem inc_iff : w₁ ≼ w₂ ↔ w₁.1 ≼ w₂.1 ∧ ∀ r i, w₁.2 r i �
   rw [Prod.inc_def, DiscreteFun.inc_iff]
   simp only [DiscreteFun.inc_iff]
 
+open ORA in
+/-- The unit is below every world. -/
+theorem unit_ord (w : World I B U) : (unit : World I B U) ≼ₒ w := IncOrd.inc_ord inc_unit
+
 end World
 
 namespace Hlt
@@ -413,6 +417,10 @@ theorem op_sect (r : I) (w : World I B U) (h : Hlt B U r) :
 
 /-- The section is a right inverse of the projection. -/
 theorem proj_sect (r : I) (h : Hlt B U r) : proj r (sect r h) = h := proj_glue r h unit
+
+/-- A world and the section of its projection lie in the same fibre. -/
+theorem proj_sect_proj (r : I) (w : World I B U) : proj r (sect r (proj r w)) = proj r w :=
+  proj_sect r (proj r w)
 
 /-- The section commutes with composition. -/
 theorem sect_op (r : I) (h₁ h₂ : Hlt B U r) : sect r (h₁ • h₂) = sect r h₁ • sect r h₂ := by

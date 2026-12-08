@@ -173,6 +173,6 @@ All of the following is proved with no `sorry` and no axiom beyond `propext`,
 | `Algebra/` | the registry cell; the heap algebra |
 | `Fixpoint/` | fixed points in the logic (`BIFix`); lattice fixed points, the envelope, parameterized coinduction (`Lattice`); the calculations of note 2 (`Calculations`) |
 | `Inv/` | registry interface, world satisfaction, masked updates, invariants |
-| `Program/` | weakest preconditions (`wp`, `twp`), the generic half of adequacy, the heap interface, HeapLang |
+| `Program/` | weakest preconditions (`wp`, `twp`), the generic half of adequacy (`Adequacy`; for termination, the total weakest precondition of a thread pool, `TotalAdequacy`), the heap interface, HeapLang |
 | `Tower/` | ranks, carriers, the world and its projections (`Rank`, `World`, `IProp`); the registry model and soundness (`Registry`); `Fits` and rank inference (`Fits`, `HasRank`, `FitsFix`); decoders, cuts, invariants (`Decoder`, `Cut`, `Invariants`); saved propositions (`Saved`); recursive blocks (`Block`); the heap model and adequacy (`Heap`, `Adequacy`) |
 | `Examples/` | `Nested`, `HeapLangBasic`, `Saved`, `SameInvariantWP`, `Lookup`, `NodeInvariants`, `InvNotCovariant`, `WorldUpdate` |
