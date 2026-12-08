@@ -8,7 +8,8 @@ arbitrary separation logic with a basic update. Like the registry (`Inv/Registry
 first-order ghost state: the program logic for a concrete language is developed over this
 interface, and the tower provides the model (`Tower/Heap.lean`), in the base algebra `B` of its
 world. A heap is a function from locations to optional values; `none` is an unallocated
-location. -/
+location. A derived law: separately held points-to assertions are at different locations
+(`HeapG.pointsTo_ne`). -/
 
 namespace NoStepIndex
 open Iris BI
@@ -43,5 +44,18 @@ class HeapG (PROP : Type _) [BI PROP] [BIUpdate PROP] (Loc Val : outParam (Type 
     heapInterp σ ∗ pointsTo l v ⊢ |==> (heapInterp (σ.set l (some w)) ∗ pointsTo l w)
   heap_alloc {σ : Heap Loc Val} {l : Loc} (v : Val) : σ l = none →
     heapInterp σ ⊢ |==> (heapInterp (σ.set l (some v)) ∗ pointsTo l v)
+
+namespace HeapG
+
+variable {PROP : Type _} [BI PROP] [BIUpdate PROP] {Loc Val : Type _} [HeapG PROP Loc Val]
+
+/-- Points-to assertions held separately are at different locations (from exclusivity). -/
+theorem pointsTo_ne {l l' : Loc} {v w : Val} :
+    pointsTo (PROP := PROP) l v ∗ pointsTo l' w ⊢ ⌜l ≠ l'⌝ :=
+  (BI.imp_intro (pure_elim_right fun h => by
+    subst h
+    exact pointsTo_exclusive.trans false_elim)).trans pure_imp.2
+
+end HeapG
 
 end NoStepIndex
