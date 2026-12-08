@@ -72,6 +72,14 @@ instance sysStep_persistent (s : I) (Sys : Nat → IProp I B U) :
     Persistent (sysStep (C := C) s Sys) := by
   unfold sysStep; infer_instance
 
+theorem sysStep_elim {s : I} {Sys : Nat → IProp I B U} {h : List C} {n : Nat} {τf : Nat → C}
+    (hr : RunAt h n τf) :
+    sysStep s Sys ∗ hist h ∗ Sys n ⊢
+      upd iprop(∃ l, bundle s l n τf ∗ hist (h ++ [τf (n + 1)]) ∗ Sys (n + 1)) := by
+  unfold sysStep
+  iintro ⟨#H, HS⟩
+  iapply H $$ %h %n %τf %hr HS
+
 theorem sysStep_mono {s t : I} {Sys : Nat → IProp I B U} (h : s ≤ t) :
     sysStep (C := C) t Sys ⊢ sysStep s Sys := by
   unfold sysStep
