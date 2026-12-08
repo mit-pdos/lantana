@@ -478,9 +478,16 @@ section Families
 open Iris BI
 variable {A PROP : Type _} [BI PROP]
 
+/-- The order on families of propositions is pointwise entailment. -/
+theorem pi_le_iff_entails {f g : A → PROP} : f ≤ g ↔ ∀ a, f a ⊢ g a := .rfl
+
 /-- The least family of propositions is `False` at every argument. -/
 theorem pi_bot_apply (a : A) : (⊥ : A → PROP) a ⊣⊢ iprop(False) :=
   ⟨sExists_elim fun _ ⟨_, h, _⟩ => h.elim, false_elim⟩
+
+/-- The least family of propositions is the constant `False`. -/
+theorem pi_bot_eq : (⊥ : A → PROP) = fun _ => iprop(False) :=
+  le_antisymm (bot_le _) fun _ => false_elim
 
 /-- The join of two families of propositions is their disjunction at every argument. -/
 theorem pi_sup_apply (f g : A → PROP) (a : A) : (f ⊔ g) a ⊣⊢ iprop(f a ∨ g a) :=
