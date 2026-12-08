@@ -96,7 +96,9 @@ Native storage cannot do this: along a cycle the ranks of the bodies would desce
 the monotone envelope of note 2 §5, and the calculations of note 2 on lattices of sets. In the
 logic, `lfp` and `gfp` of a monotone operator on families of propositions are defined by the
 impredicative quantifiers of the `BI` (`Fixpoint/BIFix.lean`); they unfold exactly, with no
-later.
+later. Generalized parameterized coinduction with up-to closures (`gpaco`, as in the Coq
+library `paco`; `Fixpoint/GPaco.lean`, tested in `Fixpoint/GPacoTest.lean`) is the coinduction
+of the liveness weakest precondition.
 
 **Relational tests** (`Fixpoint/Antitone.lean` and the files around it; note 3). For an antitone
 `C` on a partial order, `Anchored C t d` collects the hypotheses of the note's Theorem 1: the
@@ -209,7 +211,7 @@ All of the following is proved with no `sorry` and no axiom beyond `propext`,
 |---|---|
 | `Logic/` | `Pred M`: the `BI` instance, ownership, basic update, soundness |
 | `Algebra/` | the registry cell; the heap algebra |
-| `Fixpoint/` | fixed points in the logic (`BIFix`); lattice fixed points, the envelope, parameterized coinduction (`Lattice`); the calculations of note 2 (`Calculations`); note 3: Theorem 1 and its interface (`Antitone`), the order theory of §1.1–§2.5 (`RelationalTests`), stratification and descent (`Descent`), test reflection and the generic part of the xv6 switch (`Reflection`, `ReflectionRegistry`) |
+| `Fixpoint/` | fixed points in the logic (`BIFix`); lattice fixed points, the envelope, parameterized coinduction (`Lattice`); generalized parameterized coinduction (`GPaco`, `GPacoTest`); the calculations of note 2 (`Calculations`); note 3: Theorem 1 and its interface (`Antitone`), the order theory of §1.1–§2.5 (`RelationalTests`), stratification and descent (`Descent`), test reflection and the generic part of the xv6 switch (`Reflection`, `ReflectionRegistry`) |
 | `Inv/` | registry interface, world satisfaction, masked updates, invariants |
 | `Program/` | weakest preconditions (`wp`, `twp`), the generic half of adequacy (`Adequacy`; for termination, the total weakest precondition of a thread pool, `TotalAdequacy`), the heap interface, HeapLang |
 | `Tower/` | ranks, carriers, the world and its projections (`Rank`, `World`, `IProp`); the registry model and soundness (`Registry`); `Fits` and rank inference (`Fits`, `HasRank`, `FitsFix`); the tower as an instance of descent (`Descent`); decoders, cuts, invariants (`Decoder`, `Cut`, `Invariants`); saved propositions (`Saved`); recursive blocks (`Block`); the heap model and adequacy (`Heap`, `Adequacy`) |
