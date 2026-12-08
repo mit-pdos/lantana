@@ -8,6 +8,7 @@ import NoStepIndex.Fixpoint.BIFix
 import NoStepIndex.Fixpoint.Lattice
 import NoStepIndex.Fixpoint.Calculations
 import NoStepIndex.Fixpoint.Antitone
+import NoStepIndex.Fixpoint.Descent
 import NoStepIndex.Inv.Registry
 import NoStepIndex.Inv.NSet
 import NoStepIndex.Inv.WSat
@@ -26,6 +27,7 @@ import NoStepIndex.Tower.Fits
 import NoStepIndex.Tower.HasRank
 import NoStepIndex.Tower.Decoder
 import NoStepIndex.Tower.FitsFix
+import NoStepIndex.Tower.Descent
 import NoStepIndex.Tower.Cut
 import NoStepIndex.Tower.Invariants
 import NoStepIndex.Tower.Heap
@@ -40,3 +42,4 @@ import NoStepIndex.Examples.SameInvariantWP
 import NoStepIndex.Examples.InvNotCovariant
 import NoStepIndex.Examples.Lookup
 import NoStepIndex.Examples.NodeInvariants
+import NoStepIndex.Examples.PositiveCone
