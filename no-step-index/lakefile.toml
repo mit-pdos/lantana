@@ -1,0 +1,23 @@
+name = "nostepindex"
+version = "0.1.0"
+defaultTargets = ["NoStepIndex"]
+# The dependencies are the ones Lantana pins, so this package reads them from Lantana's own
+# package directory instead of fetching a second copy.
+packagesDir = "../.lake/packages"
+
+# Transfinite Iris-Lean, at the revision Lantana pins (see ../lakefile.toml). Only its algebra,
+# its `BI` interface and its proof mode are used; no step-indexed model is.
+[[require]]
+name = "iris"
+git = "https://github.com/dongjaelee1/iris-lean"
+rev = "439abbbb32bd4986c5b47174c9ce51adb1f6f01f"
+subDir = "Iris"
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+linter.missingDocs = false
+linter.omit = false
+
+[[lean_lib]]
+name = "NoStepIndex"
