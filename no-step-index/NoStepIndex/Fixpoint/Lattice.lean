@@ -5,8 +5,8 @@ import Iris.BI
 The order-theoretic content of `docs/positive-recursion-and-wp-inside-invariants.md` ("note 2"),
 on a minimal class of complete lattices (there is no Mathlib here).
 
-* `CompleteLattice`: a partial order with arbitrary meets `sInf` and joins `sSup` of sets
-  `L → Prop`, with the derived `⊥`, `⊤`, binary join `⊔` and binary meet `⊓`. Instances: `Prop`
+* `PartialOrder`, and `CompleteLattice`: a partial order with arbitrary meets `sInf` and joins
+  `sSup` of sets `L → Prop`, with the derived `⊥`, `⊤`, binary join `⊔` and binary meet `⊓`. Instances: `Prop`
   ordered by implication, pointwise functions `A → L` (hence sets `α → Prop` and families of
   propositions `A → PROP`), and every separation logic `PROP` ordered by entailment
   (antisymmetry is `BI.equiv_iff`, as the OFEs of Iris-Lean are Leibniz).
@@ -28,14 +28,19 @@ lattice. -/
 namespace NoStepIndex
 namespace Lattice
 
-/-- A complete lattice: a partial order in which every set has a meet and a join. -/
-class CompleteLattice (L : Type _) extends LE L where
+/-- A partial order. -/
+class PartialOrder (L : Type _) extends LE L where
   /-- The order is reflexive. -/
   le_refl (x : L) : x ≤ x
   /-- The order is transitive. -/
   le_trans {x y z : L} : x ≤ y → y ≤ z → x ≤ z
   /-- The order is antisymmetric. -/
   le_antisymm {x y : L} : x ≤ y → y ≤ x → x = y
+
+export PartialOrder (le_refl le_trans le_antisymm)
+
+/-- A complete lattice: a partial order in which every set has a meet and a join. -/
+class CompleteLattice (L : Type _) extends PartialOrder L where
   /-- The meet (greatest lower bound) of a set. -/
   sInf : (L → Prop) → L
   /-- The meet is a lower bound. -/
@@ -49,7 +54,7 @@ class CompleteLattice (L : Type _) extends LE L where
   /-- The join is the least upper bound. -/
   sSup_le {s : L → Prop} {x : L} : (∀ y, s y → y ≤ x) → sSup s ≤ x
 
-export CompleteLattice (le_refl le_trans le_antisymm sInf sInf_le le_sInf sSup le_sSup sSup_le)
+export CompleteLattice (sInf sInf_le le_sInf sSup le_sSup sSup_le)
 
 /-- A monotone function. -/
 def Monotone {α β : Type _} [LE α] [LE β] (f : α → β) : Prop :=
@@ -59,12 +64,17 @@ def Monotone {α β : Type _} [LE α] [LE β] (f : α → β) : Prop :=
 def Antitone {α β : Type _} [LE α] [LE β] (f : α → β) : Prop :=
   ∀ ⦃x y⦄, x ≤ y → f y ≤ f x
 
-section Basic
-variable {L : Type _} [CompleteLattice L]
+section Order
+variable {L : Type _} [PartialOrder L]
 
 theorem le_of_eq {x y : L} (h : x = y) : x ≤ y := h ▸ le_refl x
 
 theorem ge_of_eq {x y : L} (h : x = y) : y ≤ x := h ▸ le_refl x
+
+end Order
+
+section Basic
+variable {L : Type _} [CompleteLattice L]
 
 /-- The least element: the join of the empty set. -/
 def bot : L := sSup fun _ => False
