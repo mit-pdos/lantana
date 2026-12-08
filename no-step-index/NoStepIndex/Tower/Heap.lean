@@ -109,15 +109,15 @@ section Ghost
 
 variable {I : Type u} [Rank I] {Loc Val G : Type u} [UCMRA G] {U : Type u}
 
-variable (I Loc Val U) in
-/-- Ownership of the ghost resource `g` of `G`, in the base. -/
+/-- Ownership of the ghost resource `g` of `G`, in the base. (The rank type `I`, the heap types
+`Loc` and `Val` and the labels `U` are implicit: they are read off the expected type.) -/
 def ownG (g : G) : IProp I (HeapCam Loc Val × G) U := ownM (World.base (unit, g))
 
 variable {g g₁ g₂ g' : G}
 
 /-- Ownership of a composition is the separating conjunction of the ownerships. -/
 theorem ownG_op (g₁ g₂ : G) :
-    ownG I Loc Val U (g₁ • g₂) ⊣⊢ ownG I Loc Val U g₁ ∗ ownG I Loc Val U g₂ := by
+    (ownG (g₁ • g₂) : IProp I (HeapCam Loc Val × G) U) ⊣⊢ ownG g₁ ∗ ownG g₂ := by
   have e : (World.base (unit, g₁ • g₂) : World I (HeapCam Loc Val × G) U) =
       (World.base (unit, g₁) • World.base (unit, g₂) : World I (HeapCam Loc Val × G) U) := by
     rw [World.base_op, pair_op_pair, unit_left_id]
@@ -126,15 +126,16 @@ theorem ownG_op (g₁ g₂ : G) :
   exact ownM_op _ _
 
 /-- Owned ghost resources are valid. -/
-theorem ownG_valid (g : G) : ownG I Loc Val U g ⊢ ⌜✓ g⌝ :=
+theorem ownG_valid (g : G) : (ownG g : IProp I (HeapCam Loc Val × G) U) ⊢ ⌜✓ g⌝ :=
   (ownM_valid _).trans <| pure_mono fun hv => (World.base_valid_iff.mp hv).2
 
 /-- A frame-preserving update of `G` is a basic update of its ownership. -/
-theorem ownG_update (h : g ~~> g') : ownG I Loc Val U g ⊢ |==> ownG I Loc Val U g' :=
+theorem ownG_update (h : g ~~> g') :
+    (ownG g : IProp I (HeapCam Loc Val × G) U) ⊢ |==> ownG g' :=
   bupd_ownM_update (World.base_update (Update.prod _ Update.id h))
 
 /-- The unit of `G` is always owned. -/
-theorem ownG_unit : ⊢ ownG I Loc Val U (unit : G) :=
+theorem ownG_unit : ⊢ (ownG (unit : G) : IProp I (HeapCam Loc Val × G) U) :=
   emp_entails_iff.mpr ⟨unit_valid, ord_refl _⟩
 
 end Ghost
@@ -156,7 +157,7 @@ theorem fits_pointsTo (r : I) (l : Loc) (v : Val) :
   fits_ownM (livesBelow_base r _)
 
 /-- Ownership of further ghost state fits at every rank. -/
-theorem fits_ownG (r : I) (g : G) : Fits r (ownG I Loc Val U g) :=
+theorem fits_ownG (r : I) (g : G) : Fits r (ownG g : IProp I (HeapCam Loc Val × G) U) :=
   fits_ownM (livesBelow_base r _)
 
 namespace HasRank
@@ -172,14 +173,15 @@ instance pointsTo (l : Loc) (v : Val) :
   ⟨fits_pointsTo _ l v⟩
 
 /-- Ownership of further ghost state has the least rank. -/
-instance ownG (g : G) : HasRank (NoStepIndex.ownG I Loc Val U g) Rank.zero :=
+instance ownG (g : G) :
+    HasRank (NoStepIndex.ownG g : IProp I (HeapCam Loc Val × G) U) Rank.zero :=
   ⟨fits_ownG _ g⟩
 
 end HasRank
 
 /-- Rank inference sees through the heap assertions. -/
 example (σ : Heap Loc Val) (l : Loc) (v : Val) (g : G) :
-    HasRank (iprop(HeapG.heapInterp σ ∗ HeapG.pointsTo l v ∗ ownG I Loc Val U g) :
+    HasRank (iprop(HeapG.heapInterp σ ∗ HeapG.pointsTo l v ∗ ownG g) :
       IProp I (HeapCam Loc Val × G) U) Rank.zero := inferInstance
 
 end Rank
@@ -233,7 +235,7 @@ of `σ`, the points-to assertions of the locations of `ls`, and `ownG g`. -/
 theorem ownM_heapInit (hnd : ls.Nodup) (hls : ∀ l ∈ ls, σ l ≠ none) :
     ownM (World.base (heapInit σ ls g) : World I (HeapCam Loc Val × G) U) ⊢
       HeapG.heapInterp σ ∗ ([∗list] l ∈ ls, ∃ v, ⌜σ l = some v⌝ ∗ HeapG.pointsTo l v) ∗
-        ownG I Loc Val U g := by
+        ownG g := by
   have hsplit : (World.base (heapInit σ ls g) : World I (HeapCam Loc Val × G) U) =
       (World.base (HeapCam.auth σ, unit) •
         (World.base (HeapCam.frags σ ls, unit) • World.base (unit, g)) :
@@ -251,7 +253,7 @@ theorem exists_heap_init (σ : Heap Loc Val) (hnd : ls.Nodup) (hls : ∀ l ∈ l
     (hg : ✓ g) : ∃ b : HeapCam Loc Val × G, ✓ b ∧
       (ownM (World.base b : World I (HeapCam Loc Val × G) U) ⊢
         HeapG.heapInterp σ ∗ ([∗list] l ∈ ls, ∃ v, ⌜σ l = some v⌝ ∗ HeapG.pointsTo l v) ∗
-          ownG I Loc Val U g) :=
+          ownG g) :=
   ⟨heapInit σ ls g, heapInit_valid σ ls hg, ownM_heapInit hnd hls⟩
 
 end Init
