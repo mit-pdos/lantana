@@ -49,6 +49,10 @@ public import NoStepIndex.Ghost.Res
 public import NoStepIndex.Ghost.Own
 public import NoStepIndex.Ghost.Lib.GhostVar
 public import NoStepIndex.Ghost.Test
+public import NoStepIndex.Mask.CoPset
+public import NoStepIndex.Mask.FUpd
+public import NoStepIndex.Mask.Invariants
+public import NoStepIndex.Mask.Test
 public import NoStepIndex.Examples.WorldUpdate
 public import NoStepIndex.Examples.Nested
 public import NoStepIndex.Examples.HeapLangBasic
