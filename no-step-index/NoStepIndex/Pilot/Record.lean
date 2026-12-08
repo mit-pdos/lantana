@@ -8,12 +8,13 @@ public import NoStepIndex.Pilot.Trace
 
 /-! # Records, bundles and guarantees by rank
 
-The check at `n` at rank `s` (`bundle s l n τf`) certifies, as pure facts about the run, the
-trace properties of the `always` entries of rank below `s`. The one-step property `sysStep s Sys`
-gives the bundle and the system after the step; it mentions no record. A record
-`record s G n` reads `⌜G ⟨n, τf⟩⌝` off every system with the one-step property at rank `s`, from
-the system at `n`; it is no fixed point. Its floor `recordAt s G n` fits at `s`; guarantees
-`P ⊨ₜ G` conclude it at the rank of `P`. See `docs/trace-without-step-indexing.md`, §3–§4. -/
+The check at `n` at rank `s` (`bundle s l n τf Ω`) certifies, as pure facts about the run and the
+model state `Ω` of the obligations, the trace properties of the entries of rank below `s`. The
+one-step property `sysStep s Sys` gives the bundle, the facts `OblStep` about the obligations and
+the system after the step. A record `record s G n` reads `⌜G ⟨n, τf⟩⌝` off every system with the
+one-step property at rank `s`, from the bundle of `n` and the system at `n + 1`. Its floor
+`recordAt s G n` fits at `s`; guarantees `P ⊨ₜ G` conclude it at the rank of `P`. See
+`docs/trace-without-step-indexing.md`, §3–§4. -/
 
 @[expose] public noncomputable section
 
@@ -23,34 +24,38 @@ open Iris Iris.BI Iris.ProofMode
 universe u v
 
 variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u} {C : Type v}
-  [TraceG I B U C] [RunSpec C]
+  {W : Type v} [MeasureOrder W] [TraceG I B U C W] [RunSpec C]
 
 /-! ## Bundles and the one-step property -/
 
-/-- The fact that the check at `n`, at rank `s`, certifies for an entry. -/
-def Cert (s : I) (n : Nat) (τf : Nat → C) : RegEntry I C → Prop
+/-- The fact that the check at `n`, at rank `s`, with the model state `Ω`, certifies for an
+entry: for an `until` entry, its left property while its obligation is not discharged. -/
+def Cert (s : I) (n : Nat) (τf : Nat → C) (Ω : Obls W) : RegEntry I C → Prop
   | .mark => True
   | .always s' _ G => s' < s → G ⟨n, τf⟩
+  | .until s' _ k G₁ _ => s' < s → Undischarged Ω k → G₁ ⟨n, τf⟩
 
-omit [RunSpec C] in
-theorem Cert.mono {s t : I} {n : Nat} {τf : Nat → C} {e : RegEntry I C} (h : s ≤ t)
-    (hc : Cert t n τf e) : Cert s n τf e := by
+omit [MeasureOrder W] [RunSpec C] in
+theorem Cert.mono {s t : I} {n : Nat} {τf : Nat → C} {Ω : Obls W} {e : RegEntry I C} (h : s ≤ t)
+    (hc : Cert t n τf Ω e) : Cert s n τf Ω e := by
   cases e with
   | mark => trivial
   | always s' N G => exact fun hs => hc (Rank.lt_of_lt_of_le hs h)
+  | «until» s' N k G₁ G₂ => exact fun hs => hc (Rank.lt_of_lt_of_le hs h)
 
-/-- The bundle of the check at `n`, at rank `s`: a registry prefix ending with the marker of `n`
-and the certified facts of its entries. -/
-def bundle (s : I) (l : List (Nat × RegEntry I C)) (n : Nat) (τf : Nat → C) : IProp I B U :=
-  iprop(regLb l ∗ ⌜l.getLast? = some (n, .mark) ∧ RegWf l ∧ ∀ pe ∈ l, Cert s n τf pe.2⌝)
+/-- The bundle of the check at `n`, at rank `s`, with the model state `Ω`: a registry prefix
+ending with the marker of `n` and the certified facts of its entries. -/
+def bundle (s : I) (l : List (Nat × RegEntry I C)) (n : Nat) (τf : Nat → C) (Ω : Obls W) :
+    IProp I B U :=
+  iprop(regLb l ∗ ⌜l.getLast? = some (n, .mark) ∧ RegWf l ∧ ∀ pe ∈ l, Cert s n τf Ω pe.2⌝)
 
-instance bundle_persistent (s : I) (l : List (Nat × RegEntry I C)) (n : Nat) (τf : Nat → C) :
-    Persistent (bundle (B := B) (U := U) s l n τf) := by
+instance bundle_persistent (s : I) (l : List (Nat × RegEntry I C)) (n : Nat) (τf : Nat → C)
+    (Ω : Obls W) : Persistent (bundle (B := B) (U := U) s l n τf Ω) := by
   unfold bundle; infer_instance
 
-omit [RunSpec C] in
+omit [MeasureOrder W] [RunSpec C] in
 theorem bundle_mono {s t : I} {l : List (Nat × RegEntry I C)} {n : Nat} {τf : Nat → C}
-    (h : s ≤ t) : bundle t l n τf ⊢ (bundle s l n τf : IProp I B U) := by
+    {Ω : Obls W} (h : s ≤ t) : bundle t l n τf Ω ⊢ (bundle s l n τf Ω : IProp I B U) := by
   unfold bundle
   iintro ⟨#Hl, %⟨hlast, hwf, hc⟩⟩
   isplitl
@@ -68,31 +73,37 @@ theorem RunAt.snoc {h : List C} {n : Nat} {τf : Nat → C} (hr : RunAt h n τf)
   have := hh.snoc
   rwa [hlen] at this
 
-/-- The one-step property of the system `Sys` at rank `s`: from the history and the system at
-`n`, the bundle of the check at `n`, then the history and the system after the step. -/
-def sysStep (s : I) (Sys : Nat → IProp I B U) : IProp I B U :=
-  iprop(□ ∀ (h : List C) (n : Nat) (τf : Nat → C), ⌜RunAt h n τf⌝ -∗ hist h ∗ Sys n -∗
-    upd iprop(∃ l, bundle s l n τf ∗ hist (h ++ [τf (n + 1)]) ∗ Sys (n + 1)))
+/-- The one-step property of the system `Sys` at rank `s`: from the history, the model state and
+the system at `n`, the bundle of the check at `n`, the facts about the obligations across the
+step, and the history, the model state and the system after the step. -/
+def sysStep (s : I) (Sys : Nat → Obls W → IProp I B U) : IProp I B U :=
+  iprop(□ ∀ (h : List C) (n : Nat) (Ω : Obls W) (τf : Nat → C), ⌜RunAt h n τf⌝ -∗
+    hist h ∗ oblAuth n Ω ∗ Sys n Ω -∗
+    upd iprop(∃ (l : List (Nat × RegEntry I C)) (Ω' : Obls W), ⌜OblStep n Ω Ω'⌝ ∗
+      bundle s l n τf Ω ∗ hist (h ++ [τf (n + 1)]) ∗ oblAuth (n + 1) Ω' ∗ Sys (n + 1) Ω'))
 
-instance sysStep_persistent (s : I) (Sys : Nat → IProp I B U) :
+instance sysStep_persistent (s : I) (Sys : Nat → Obls W → IProp I B U) :
     Persistent (sysStep (C := C) s Sys) := by
   unfold sysStep; infer_instance
 
-theorem sysStep_elim {s : I} {Sys : Nat → IProp I B U} {h : List C} {n : Nat} {τf : Nat → C}
-    (hr : RunAt h n τf) :
-    sysStep s Sys ∗ hist h ∗ Sys n ⊢
-      upd iprop(∃ l, bundle s l n τf ∗ hist (h ++ [τf (n + 1)]) ∗ Sys (n + 1)) := by
+theorem sysStep_elim {s : I} {Sys : Nat → Obls W → IProp I B U} {h : List C} {n : Nat}
+    {Ω : Obls W} {τf : Nat → C} (hr : RunAt h n τf) :
+    sysStep s Sys ∗ hist h ∗ oblAuth n Ω ∗ Sys n Ω ⊢
+      upd iprop(∃ (l : List (Nat × RegEntry I C)) (Ω' : Obls W), ⌜OblStep n Ω Ω'⌝ ∗
+        bundle s l n τf Ω ∗ hist (h ++ [τf (n + 1)]) ∗ oblAuth (n + 1) Ω' ∗ Sys (n + 1) Ω') := by
   unfold sysStep
   iintro ⟨#H, HS⟩
-  iapply H $$ %h %n %τf %hr HS
+  iapply H $$ %h %n %Ω %τf %hr HS
 
-theorem sysStep_mono {s t : I} {Sys : Nat → IProp I B U} (h : s ≤ t) :
+theorem sysStep_mono {s t : I} {Sys : Nat → Obls W → IProp I B U} (h : s ≤ t) :
     sysStep (C := C) t Sys ⊢ sysStep s Sys := by
   unfold sysStep
-  iintro #H !> %hh %n %τf %hr HS
-  imod H $$ %hh %n %τf %hr HS with ⟨%l, #Hb, Hh, HS⟩
+  iintro #H !> %hh %n %Ω %τf %hr HS
+  imod H $$ %hh %n %Ω %τf %hr HS with ⟨%l, %Ω', %hstep, #Hb, Hh, HS⟩
   imodintro
-  iexists l
+  iexists l, Ω'
+  isplitr
+  · ipureintro; exact hstep
   isplitr
   · iapply bundle_mono h $$ Hb
   isplitl [Hh]
@@ -102,66 +113,109 @@ theorem sysStep_mono {s t : I} {Sys : Nat → IProp I B U} (h : s ≤ t) :
 /-! ## Records -/
 
 /-- The record of `G` at `n`, at rank `s`: for every system with the one-step property at rank
-`s`, from the history and the system at `n`, the masked update of `⌜G ⟨n, τf⟩⌝`. -/
+`s`, from the bundle of the check at `n` and the history, the model state and the system after
+the step, the masked update of `⌜G ⟨n, τf⟩⌝`. -/
 def record (s : I) (G : TrProp C) (n : Nat) : IProp I B U :=
-  iprop(□ ∀ (Sys : Nat → IProp I B U) (h : List C) (τf : Nat → C), sysStep s Sys -∗
-    ⌜RunAt h n τf⌝ -∗ hist h ∗ Sys n -∗ upd iprop(⌜G ⟨n, τf⟩⌝))
+  iprop(□ ∀ (Sys : Nat → Obls W → IProp I B U) (l : List (Nat × RegEntry I C)) (h : List C)
+      (Ω Ω' : Obls W) (τf : Nat → C), sysStep s Sys -∗
+    ⌜RunAt h (n + 1) τf ∧ OblStep n Ω Ω'⌝ -∗ bundle s l n τf Ω -∗
+    hist h ∗ oblAuth (n + 1) Ω' ∗ Sys (n + 1) Ω' -∗ upd iprop(⌜G ⟨n, τf⟩⌝))
 
 instance record_persistent (s : I) (G : TrProp C) (n : Nat) :
     Persistent (record (B := B) (U := U) s G n) := by
   unfold record; infer_instance
 
-theorem record_elim {s : I} {G : TrProp C} {n : Nat} {Sys : Nat → IProp I B U} {h : List C}
-    {τf : Nat → C} (hr : RunAt h n τf) :
-    record s G n ∗ sysStep s Sys ∗ hist h ∗ Sys n ⊢ upd iprop(⌜G ⟨n, τf⟩⌝) := by
+theorem record_elim {s : I} {G : TrProp C} {n : Nat} {Sys : Nat → Obls W → IProp I B U}
+    {l : List (Nat × RegEntry I C)} {h : List C} {Ω Ω' : Obls W} {τf : Nat → C}
+    (hr : RunAt h (n + 1) τf) (hstep : OblStep n Ω Ω') :
+    record s G n ∗ sysStep s Sys ∗ bundle s l n τf Ω ∗ hist h ∗ oblAuth (n + 1) Ω' ∗
+      Sys (n + 1) Ω' ⊢ upd iprop(⌜G ⟨n, τf⟩⌝) := by
   unfold record
+  iintro ⟨#H, #ST, #Hb, HS⟩
+  iapply H $$ %Sys %l %h %Ω %Ω' %τf ST %⟨hr, hstep⟩ Hb HS
+
+/-- A record eliminated at a rank above its own, against the bundle and the one-step property
+of that rank. -/
+theorem record_elim_le {s t : I} {G : TrProp C} {n : Nat} {Sys : Nat → Obls W → IProp I B U}
+    {l : List (Nat × RegEntry I C)} {h : List C} {Ω Ω' : Obls W} {τf : Nat → C} (hst : s ≤ t)
+    (hr : RunAt h (n + 1) τf) (hstep : OblStep n Ω Ω') :
+    record s G n ∗ sysStep t Sys ∗ bundle t l n τf Ω ∗ hist h ∗ oblAuth (n + 1) Ω' ∗
+      Sys (n + 1) Ω' ⊢ upd iprop(⌜G ⟨n, τf⟩⌝) := by
+  iintro ⟨#H, #ST, #Hb, HS⟩
+  ihave #ST' := sysStep_mono hst $$ ST
+  ihave #Hb' := bundle_mono hst $$ Hb
+  iapply record_elim hr hstep $$ [H ST' Hb' HS]
+  isplitl []
+  · iexact H
+  isplitl []
+  · iexact ST'
+  isplitl []
+  · iexact Hb'
+  · iexact HS
+
+/-- A record read off a step of the system from `n`. -/
+theorem record_elim_step {s t : I} {G : TrProp C} {n : Nat} {Sys : Nat → Obls W → IProp I B U}
+    {h : List C} {Ω : Obls W} {τf : Nat → C} (hst : s ≤ t) (hr : RunAt h n τf) :
+    record s G n ∗ sysStep t Sys ∗ hist h ∗ oblAuth n Ω ∗ Sys n Ω ⊢ upd iprop(⌜G ⟨n, τf⟩⌝) := by
   iintro ⟨#H, #ST, HS⟩
-  iapply H $$ %Sys %h %τf ST %hr HS
+  imod sysStep_elim hr $$ [ST HS] with ⟨%l, %Ω', %hstep, #Hb, HS⟩
+  · isplitl []
+    · iexact ST
+    · iexact HS
+  iapply record_elim_le hst hr.snoc hstep $$ [H ST Hb HS]
+  isplitl []
+  · iexact H
+  isplitl []
+  · iexact ST
+  isplitl []
+  · iexact Hb
+  · iexact HS
 
 /-- Records are monotone in the trace property. -/
 theorem record_mono {s : I} {G G' : TrProp C} {n : Nat} (hG : ∀ t, G t → G' t) :
     record s G n ⊢ (record s G' n : IProp I B U) := by
   unfold record
-  iintro #H !> %Sys %h %τf #ST %hr HS
-  ihave H' := H $$ %Sys %h %τf ST %hr HS
+  iintro #H !> %Sys %l %h %Ω %Ω' %τf #ST %hr #Hb HS
+  ihave H' := H $$ %Sys %l %h %Ω %Ω' %τf ST %hr Hb HS
   iapply fupd_mono (pure_mono (hG _)) $$ H'
 
 /-- Records are monotone in the rank: a higher rank assumes more of the system. -/
 theorem record_mono_rank {s t : I} {G : TrProp C} {n : Nat} (hst : s ≤ t) :
     record s G n ⊢ (record t G n : IProp I B U) := by
   unfold record
-  iintro #H !> %Sys %h %τf #ST %hr HS
-  iapply H $$ %Sys %h %τf [] %hr HS
-  iapply sysStep_mono hst $$ ST
+  iintro #H !> %Sys %l %h %Ω %Ω' %τf #ST %hr #Hb HS
+  iapply H $$ %Sys %l %h %Ω %Ω' %τf [] %hr [] HS
+  · iapply sysStep_mono hst $$ ST
+  · iapply bundle_mono hst $$ Hb
 
 /-- The record of a conjunction of trace properties. -/
 theorem record_forall {α : Sort _} {s : I} {G : α → TrProp C} {n : Nat} :
     (iprop(∀ a, record s (G a) n) : IProp I B U) ⊢ record s (fun t => ∀ a, G a t) n := by
   unfold record
-  iintro #H !> %Sys %h %τf #ST %hr HS
+  iintro #H !> %Sys %l %h %Ω %Ω' %τf #ST %hr #Hb HS
   iapply fupd_pure_forall
   iintro %a
-  iapply H $$ %a %Sys %h %τf ST %hr HS
+  iapply H $$ %a %Sys %l %h %Ω %Ω' %τf ST %hr Hb HS
 
 theorem record_and {s : I} {G₁ G₂ : TrProp C} {n : Nat} :
     record s G₁ n ∗ record s G₂ n ⊢ (record s (TrProp.and G₁ G₂) n : IProp I B U) := by
   unfold record
-  iintro ⟨#H₁, #H₂⟩ !> %Sys %h %τf #ST %hr HS
-  imod fupd_pure_keep (R := iprop(hist h ∗ Sys n)) $$ [HS] with ⟨%h₁, HS⟩
+  iintro ⟨#H₁, #H₂⟩ !> %Sys %l %h %Ω %Ω' %τf #ST %hr #Hb HS
+  imod fupd_pure_keep $$ [HS] with ⟨%h₁, HS⟩
   · isplitl []
     · iintro HS
-      iapply H₁ $$ %Sys %h %τf ST %hr HS
+      iapply H₁ $$ %Sys %l %h %Ω %Ω' %τf ST %hr Hb HS
     · iexact HS
-  imod H₂ $$ %Sys %h %τf ST %hr HS with %h₂
+  imod H₂ $$ %Sys %l %h %Ω %Ω' %τf ST %hr Hb HS with %h₂
   imodintro
   ipureintro
   exact ⟨h₁, h₂⟩
 
-/-- A record of a fact that every run matching a snapshot of the history satisfies. -/
+/-- A record of a fact that every run matching a snapshot of the history at `n` satisfies. -/
 theorem histLb_record {s : I} {G : TrProp C} {h : List C} {n : Nat}
     (hG : ∀ τf, HistTrace h τf → G ⟨n, τf⟩) : histLb h ⊢ (record s G n : IProp I B U) := by
   unfold record
-  iintro #Hlb !> %Sys %h' %τf - %⟨-, hh', hlen'⟩ ⟨Hh, -⟩
+  iintro #Hlb !> %Sys %l %h' %Ω %Ω' %τf - %⟨⟨-, hh', -⟩, -⟩ - ⟨Hh, -⟩
   icases TraceG.hist_lb_prefix h' h $$ [Hh Hlb] with %hpre
   · isplitl [Hh]
     · iexact Hh
@@ -196,10 +250,11 @@ theorem recordAt_mono_rank {s t : I} {G : TrProp C} {n : Nat} (hst : s ≤ t) :
     recordAt s G n ⊢ (recordAt t G n : IProp I B U) :=
   recordAt_intro (fits_floor.mono hst) (floor_elim.trans (record_mono_rank hst))
 
-/-- `P ⊨ₜ G`: from the history at any position `n` and `P`, the record of `G` at `n`, at the rank
-`s` found for `P`. -/
+/-- `P ⊨ₜ G`: from the history at any position `n`, the model state at `n` and `P`, the record of
+`G` at `n`, at the rank `s` found for `P`. -/
 def guar (P : IProp I B U) {s : I} [HasRank P s] (G : TrProp C) : IProp I B U :=
-  iprop(□ ∀ (h : List C) (n : Nat), ⌜h.length = n + 1⌝ -∗ hist h ∗ P -∗ recordAt s G n)
+  iprop(□ ∀ (h : List C) (n : Nat) (Ω : Obls W), ⌜h.length = n + 1⌝ -∗
+    hist h ∗ oblAuth n Ω ∗ P -∗ recordAt s G n)
 
 @[inherit_doc] scoped infix:25 " ⊨ₜ " => guar
 
@@ -212,28 +267,45 @@ instance HasRank.guar (P : IProp I B U) {s : I} [HasRank P s] (G : TrProp C) :
   unfold NoStepIndex.guar; exact inferInstance
 
 theorem guar_elim {P : IProp I B U} {s : I} [HasRank P s] {G : TrProp C} {h : List C} {n : Nat}
-    (hlen : h.length = n + 1) : (P ⊨ₜ G) ∗ hist h ∗ P ⊢ recordAt s G n := by
+    {Ω : Obls W} (hlen : h.length = n + 1) :
+    (P ⊨ₜ G) ∗ hist h ∗ oblAuth n Ω ∗ P ⊢ recordAt s G n := by
   unfold guar
   iintro ⟨#H, HP⟩
-  iapply H $$ %h %n %hlen HP
+  iapply H $$ %h %n %Ω %hlen HP
+
+/-- The guarantee applied with the resources kept: its conclusion is persistent. -/
+theorem guar_elim_keep {P : IProp I B U} {s : I} [HasRank P s] {G : TrProp C} {h : List C}
+    {n : Nat} {Ω : Obls W} (hlen : h.length = n + 1) :
+    (P ⊨ₜ G) ∗ hist h ∗ oblAuth n Ω ∗ P ⊢
+      recordAt s G n ∗ hist h ∗ oblAuth n Ω ∗ P := by
+  iintro ⟨#H, HP⟩
+  ihave #R := guar_elim hlen $$ [HP]
+  · isplitl []
+    · iexact H
+    · iexact HP
+  isplitl []
+  · iexact R
+  · iexact HP
 
 /-- Weakening of the content and raising of the rank. -/
 theorem guar_mono {P Q : IProp I B U} {s t : I} [HasRank P s] [HasRank Q t] {G : TrProp C}
     (hst : s ≤ t) : □ (Q -∗ P) ∗ (P ⊨ₜ G) ⊢ Q ⊨ₜ G := by
   unfold guar
-  iintro ⟨#HQP, #H⟩ !> %h %n %hlen ⟨Hh, HQ⟩
+  iintro ⟨#HQP, #H⟩ !> %h %n %Ω %hlen ⟨Hh, Ho, HQ⟩
   ihave HP := HQP $$ HQ
-  ihave #R := H $$ %h %n %hlen [Hh HP]
+  ihave #R := H $$ %h %n %Ω %hlen [Hh Ho HP]
   · isplitl [Hh]
     · iexact Hh
+    isplitl [Ho]
+    · iexact Ho
     · iexact HP
   iapply recordAt_mono_rank hst $$ R
 
 theorem guar_weaken {P : IProp I B U} {s : I} [HasRank P s] {G G' : TrProp C}
     (hG : ∀ t, G t → G' t) : (P ⊨ₜ G) ⊢ P ⊨ₜ G' := by
   unfold guar
-  iintro #H !> %h %n %hlen HP
-  ihave #R := H $$ %h %n %hlen HP
+  iintro #H !> %h %n %Ω %hlen HP
+  ihave #R := H $$ %h %n %Ω %hlen HP
   iapply recordAt_mono hG $$ R
 
 /-- A separating conjunction guarantees the conjunction, at any rank above both ranks. -/
@@ -241,14 +313,18 @@ theorem guar_sep {P Q : IProp I B U} {r r' t : I} [HasRank P r] [HasRank Q r']
     [HasRank iprop(P ∗ Q) t] {G₁ G₂ : TrProp C} (h₁ : r ≤ t) (h₂ : r' ≤ t) :
     (P ⊨ₜ G₁) ∗ (Q ⊨ₜ G₂) ⊢ iprop(P ∗ Q) ⊨ₜ TrProp.and G₁ G₂ := by
   unfold guar
-  iintro ⟨#H₁, #H₂⟩ !> %h %n %hlen ⟨Hh, HP, HQ⟩
-  ihave #R₁ := H₁ $$ %h %n %hlen [Hh HP]
+  iintro ⟨#H₁, #H₂⟩ !> %h %n %Ω %hlen ⟨Hh, Ho, HP, HQ⟩
+  ihave #R₁ := H₁ $$ %h %n %Ω %hlen [Hh Ho HP]
   · isplitl [Hh]
     · iexact Hh
+    isplitl [Ho]
+    · iexact Ho
     · iexact HP
-  ihave #R₂ := H₂ $$ %h %n %hlen [Hh HQ]
+  ihave #R₂ := H₂ $$ %h %n %Ω %hlen [Hh Ho HQ]
   · isplitl [Hh]
     · iexact Hh
+    isplitl [Ho]
+    · iexact Ho
     · iexact HQ
   iapply recordAt_intro (Γ := iprop(recordAt t G₁ n ∗ recordAt t G₂ n)) HasRank.fits
     ((sep_mono recordAt_elim recordAt_elim).trans record_and)
@@ -265,7 +341,7 @@ def TrProp.canon (Q : IProp I B U) {s : I} [HasRank Q s] : TrProp C :=
 
 theorem guar_canon (Q : IProp I B U) {s : I} [HasRank Q s] : ⊢ Q ⊨ₜ TrProp.canon (C := C) Q := by
   unfold guar
-  iintro !> %h %n %hlen HQ
+  iintro !> %h %n %Ω %hlen HQ
   ihave #R : ∀ G : {G : TrProp C // ⊢ Q ⊨ₜ G}, recordAt s G.1 n $$ [HQ]
   · iintro %G
     iapply guar_elim hlen
@@ -291,12 +367,12 @@ class StateFact (P : IProp I B U) (φ : outParam (C → Prop)) : Prop where
 theorem guar_now (P : IProp I B U) {s : I} [HasRank P s] (φ : C → Prop) [StateFact P φ] :
     ⊢ P ⊨ₜ TrProp.now φ := by
   unfold guar
-  iintro !> %h %n %hlen ⟨Hh, HP⟩
+  iintro !> %h %n %Ω %hlen ⟨Hh, -, HP⟩
   have hn : n < h.length := by omega
   have hlast : h.getLast? = some h[n] := by
     rw [List.getLast?_eq_getElem?, hlen]
     exact List.getElem?_eq_getElem hn
-  ihave %hφ := StateFact.state_fact (P := P) h h[n] hlast $$ [Hh HP]
+  ihave %hφ := StateFact.state_fact (W := W) (P := P) h h[n] hlast $$ [Hh HP]
   · isplitl [Hh]
     · iexact Hh
     · iexact HP

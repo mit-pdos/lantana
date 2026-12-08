@@ -6,14 +6,14 @@ module
 
 public import NoStepIndex.Pilot.Record
 
-/-! # Registered `always` formulas
+/-! # The registry interpretation and registered `always` formulas
 
 The interpretation of the registry (`entryInterp`, `regInterp`): an `always` entry of rank `s`
-holds an invariant of a body of rank `s` and its guarantee. The formula `alwaysI N P G` (rank
-`Rank.succ s` for `P` of rank `s`, `HasRank.alwaysI`) is a registered entry, the invariant, the
-guarantee and the record at the registration. It guarantees `always G` (`guar_alwaysI`), read off
-the run by an induction on positions (`always_run`); it is allocated by `alwaysI_alloc`. See
-`docs/trace-without-step-indexing.md`, §4. -/
+holds an invariant of a body of rank `s` and its guarantee; an `until` entry holds the
+obligation invariant `untilBody` and the guarantee of its left formula. The formula
+`alwaysI N P G` (rank `Rank.succ s` for `P` of rank `s`) guarantees `always G`
+(`guar_alwaysI`), read off the run by an induction on positions (`always_run`); it is allocated
+by `alwaysI_alloc`. See `docs/trace-without-step-indexing.md`, §4. -/
 
 @[expose] public noncomputable section
 
@@ -23,19 +23,50 @@ open Iris Iris.BI Iris.ProofMode
 universe u v
 
 variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u} {C : Type v}
-  [TraceG I B U C] [RunSpec C]
+  {W : Type v} [MeasureOrder W] [TraceG I B U C W] [RunSpec C]
+
+/-! ## The obligation invariant of an `until` entry -/
+
+/-- The body of the obligation invariant of an `until` entry of rank `s`: a half of the token of
+`k` and `P` while `k` is assigned; once `k` is discharged, the position of the discharge and the
+record of `G₂` there. -/
+def untilBody (k : Nat) {s : I} (P : {P : IProp I B U // Fits s P}) (G₂ : TrProp C) :
+    IProp I B U :=
+  iprop((assigned k ∗ P.1) ∨ ∃ n', dischargedAt k n' ∗ recordAt s G₂ n')
+
+instance HasRank.untilBody (k : Nat) {s : I} (P : {P : IProp I B U // Fits s P})
+    (G₂ : TrProp C) : HasRank (NoStepIndex.untilBody k P G₂) s := by
+  unfold NoStepIndex.untilBody; exact inferInstance
+
+theorem untilBody_elim {k : Nat} {s : I} {P : {P : IProp I B U // Fits s P}} {G₂ : TrProp C} :
+    untilBody k P G₂ ⊢ (assigned k ∗ P.1) ∨ ∃ n', dischargedAt k n' ∗ recordAt s G₂ n' := .rfl
+
+theorem untilBody_assigned {k : Nat} {s : I} {P : {P : IProp I B U // Fits s P}} {G₂ : TrProp C} :
+    assigned k ∗ P.1 ⊢ untilBody k P G₂ := or_intro_l
+
+theorem untilBody_discharged {k n' : Nat} {s : I} {P : {P : IProp I B U // Fits s P}}
+    {G₂ : TrProp C} : dischargedAt k n' ∗ recordAt s G₂ n' ⊢ untilBody k P G₂ :=
+  (exists_intro (Ψ := fun n' => iprop(dischargedAt k n' ∗ recordAt s G₂ n')) n').trans or_intro_r
 
 /-! ## The registry interpretation -/
 
 /-- The interpretation of an entry: an `always` entry of rank `s` holds an invariant whose body
-fits at `s`, and the guarantee of the body. -/
+fits at `s` and the guarantee of the body; an `until` entry of rank `s` holds the obligation
+invariant of a body that fits at `s` and the guarantee of its left formula. -/
 def entryInterp : RegEntry I C → IProp I B U
   | .mark => iprop(True)
   | .always s N G => iprop(∃ P : {P : IProp I B U // Fits s P}, invP N P.1 ∗ (P.1 ⊨ₜ G))
+  | .until s N k G₁ G₂ =>
+    iprop(∃ P : {P : IProp I B U // Fits s P}, invP N (untilBody k P G₂) ∗ (P.1 ⊨ₜ G₁))
 
 theorem entryInterp_always (s : I) (N : Name → Prop) (G : TrProp C) :
     entryInterp (B := B) (U := U) (.always s N G) =
       iprop(∃ P : {P : IProp I B U // Fits s P}, invP N P.1 ∗ (P.1 ⊨ₜ G)) := rfl
+
+theorem entryInterp_until (s : I) (N : Name → Prop) (k : Nat) (G₁ G₂ : TrProp C) :
+    entryInterp (B := B) (U := U) (.until s N k G₁ G₂) =
+      iprop(∃ P : {P : IProp I B U // Fits s P}, invP N (untilBody k P G₂) ∗ (P.1 ⊨ₜ G₁)) :=
+  rfl
 
 instance entryInterp_persistent (e : RegEntry I C) :
     Persistent (entryInterp (B := B) (U := U) e) := by
@@ -72,6 +103,36 @@ theorem regInterp_mono {n m : Nat} (hnm : n ≤ m) :
     exact ⟨hwf, fun pe hpe => Nat.le_trans (hle pe hpe) hnm⟩
   · iexact Hl
 
+/-- Registration of an entry at position `n`: the registry with the entry appended, and a snapshot
+of the entry. -/
+theorem regInterp_register {n : Nat} (e : RegEntry I C) :
+    regInterp n ∗ □ entryInterp e ⊢
+      (iprop(|==> ∃ j, regInterp n ∗ regIdx j (n, e)) : IProp I B U) := by
+  unfold regInterp
+  iintro ⟨⟨%l, Ha, %⟨hwf, hle⟩, #Hl⟩, #He⟩
+  imod TraceG.regAuth_snoc l (n, e) $$ Ha with Ha
+  ihave #Hl' := TraceG.regAuth_lb _ $$ Ha
+  have hwf' := regWf_append (e := e) hwf hle
+  ihave #Hj := regLb_idx hwf' (j := l.length) (pe := (n, e)) (by simp) $$ Hl'
+  imodintro
+  iexists l.length
+  isplitl [Ha]
+  · iexists l ++ [(n, e)]
+    isplitl [Ha]
+    · iexact Ha
+    isplitr
+    · ipureintro
+      refine ⟨hwf', fun pe hpe => ?_⟩
+      rcases List.mem_append.mp hpe with hpe | hpe
+      · exact hle pe hpe
+      · simp [List.mem_singleton.mp hpe]
+    · iintro !> %pe %hpe
+      rcases List.mem_append.mp hpe with hpe | hpe
+      · iapply Hl $$ %pe %hpe
+      · rw [List.mem_singleton.mp hpe]
+        iexact He
+  · iexact Hj
+
 /-! ## The formula -/
 
 /-- `alwaysI N P G`: an entry registered at position `p`, the invariant `invP N P`, the guarantee
@@ -100,12 +161,12 @@ instance HasRank.alwaysI (N : Name → Prop) (P : IProp I B U) {s t : I} [HasRan
 
 /-! ## Reading the formula off a run -/
 
-omit [RunSpec C] in
+omit [MeasureOrder W] [RunSpec C] in
 /-- The bundle of the check at `m` at a rank above `s` certifies an `always` entry of rank `s`
 registered before `m`. -/
 theorem bundle_always_cert {s t : I} {l : List (Nat × RegEntry I C)} {m j p : Nat}
-    {N : Name → Prop} {G : TrProp C} {τf : Nat → C} (hst : s < t) (hpm : p < m) :
-    bundle t l m τf ∗ regIdx j (p, .always s N G) ⊢ (iprop(⌜G ⟨m, τf⟩⌝) : IProp I B U) := by
+    {N : Name → Prop} {G : TrProp C} {τf : Nat → C} {Ω : Obls W} (hst : s < t) (hpm : p < m) :
+    bundle t l m τf Ω ∗ regIdx j (p, .always s N G) ⊢ (iprop(⌜G ⟨m, τf⟩⌝) : IProp I B U) := by
   unfold bundle
   iintro ⟨⟨#Hl, %⟨hlast, -, hc⟩⟩, #Hj⟩
   icases regIdx_lb_pos hlast $$ [Hl Hj] with %hpos
@@ -119,15 +180,15 @@ theorem bundle_always_cert {s t : I} {l : List (Nat × RegEntry I C)} {m j p : N
 
 /-- The loop of `always`, by induction on the number `k` of steps: from any position `m` after
 the registration, the system reaches `m + k`, where the check certifies the entry. -/
-theorem always_run {Sys : Nat → IProp I B U} {s t : I} (hst : s < t) {j p : Nat}
+theorem always_run {Sys : Nat → Obls W → IProp I B U} {s t : I} (hst : s < t) {j p : Nat}
     {N : Name → Prop} {G : TrProp C} (k : Nat) :
     sysStep t Sys ∗ regIdx j (p, .always s N G) ⊢
-      ∀ (m : Nat) (h : List C) (τf : Nat → C), ⌜p < m ∧ RunAt h m τf⌝ -∗ hist h ∗ Sys m -∗
-        upd iprop(⌜G ⟨m + k, τf⟩⌝) := by
+      ∀ (m : Nat) (h : List C) (Ω : Obls W) (τf : Nat → C), ⌜p < m ∧ RunAt h m τf⌝ -∗
+        hist h ∗ oblAuth m Ω ∗ Sys m Ω -∗ upd iprop(⌜G ⟨m + k, τf⟩⌝) := by
   induction k with
   | zero =>
-    iintro ⟨#ST, #Hj⟩ %m %h %τf %⟨hpm, hr⟩ HS
-    imod sysStep_elim hr $$ [ST HS] with ⟨%l, #Hb, -, -⟩
+    iintro ⟨#ST, #Hj⟩ %m %h %Ω %τf %⟨hpm, hr⟩ HS
+    imod sysStep_elim hr $$ [ST HS] with ⟨%l, %Ω', -, #Hb, -⟩
     · isplitl []
       · iexact ST
       · iexact HS
@@ -139,8 +200,8 @@ theorem always_run {Sys : Nat → IProp I B U} {s t : I} (hst : s < t) {j p : Na
     ipureintro
     exact hG
   | succ k ih =>
-    iintro ⟨#ST, #Hj⟩ %m %h %τf %⟨hpm, hr⟩ HS
-    imod sysStep_elim hr $$ [ST HS] with ⟨%l, -, HS⟩
+    iintro ⟨#ST, #Hj⟩ %m %h %Ω %τf %⟨hpm, hr⟩ HS
+    imod sysStep_elim hr $$ [ST HS] with ⟨%l, %Ω', -, -, HS⟩
     · isplitl []
       · iexact ST
       · iexact HS
@@ -149,108 +210,99 @@ theorem always_run {Sys : Nat → IProp I B U} {s t : I} (hst : s < t) {j p : Na
       · iexact ST
       · iexact Hj
     rw [show m + (k + 1) = m + 1 + k by omega]
-    iapply IH $$ %(m + 1) %(h ++ [τf (m + 1)]) %τf %⟨by omega, hr.snoc⟩ HS
+    iapply IH $$ %(m + 1) %(h ++ [τf (m + 1)]) %Ω' %τf %⟨by omega, hr.snoc⟩ HS
 
-/-- The record of `always G` at any position, at a rank above the rank of the content. -/
-theorem alwaysI_record {N : Name → Prop} {P : IProp I B U} {s t : I} [HasRank P s]
-    {G : TrProp C} (hst : s < t) (n : Nat) :
-    alwaysI N P G ⊢ record t (TrProp.always G) n := by
-  unfold alwaysI record
-  iintro ⟨%j, %p, %hp, %hplen, #Hj, #Hlb, -, -, #Hrec⟩ !> %Sys %h %τf #ST %hr ⟨Hh, HS⟩
-  ihave %hpn := hist_histLb_le hr.2.2 hplen $$ [Hh Hlb]
-  · isplitl [Hh]
-    · iexact Hh
-    · iexact Hlb
+/-- The record of `always G` at a position `n` from the registration on, at a rank above the
+rank of the content. -/
+theorem always_record {s t : I} (hst : s < t) {j p n : Nat} (hpn : p ≤ n) {N : Name → Prop}
+    {G : TrProp C} :
+    regIdx j (p, .always s N G) ∗ recordAt s G p ⊢
+      (record t (TrProp.always G) n : IProp I B U) := by
+  unfold record
+  iintro ⟨#Hj, #Hrec⟩ !> %Sys %l %h %Ω %Ω' %τf #ST %⟨hr, hstep⟩ #Hb HS
   unfold TrProp.always
   iapply fupd_pure_forall
   iintro %k
-  rcases Nat.lt_or_eq_of_le hpn with hlt | rfl
-  · ihave R := always_run hst k $$ [ST Hj]
-    · isplitl []
-      · iexact ST
-      · iexact Hj
-    iapply R $$ %n %h %τf %⟨hlt, hr⟩ [Hh HS]
-    isplitl [Hh]
-    · iexact Hh
-    · iexact HS
-  · cases k with
-    | zero =>
-      ihave #ST' := sysStep_mono (Rank.le_of_lt hst) $$ ST
-      ihave #R := recordAt_elim $$ Hrec
-      iapply record_elim hr $$ [R ST' Hh HS]
+  cases k with
+  | zero =>
+    rcases Nat.lt_or_eq_of_le hpn with hlt | rfl
+    · ihave %hG := bundle_always_cert hst hlt $$ [Hb Hj]
+      · isplitl []
+        · iexact Hb
+        · iexact Hj
+      imodintro
+      ipureintro
+      exact hG
+    · ihave #R := recordAt_elim $$ Hrec
+      iapply record_elim_le (Rank.le_of_lt hst) hr hstep $$ [R ST Hb HS]
       isplitl []
       · iexact R
       isplitl []
-      · iexact ST'
-      isplitl [Hh]
-      · iexact Hh
+      · iexact ST
+      isplitl []
+      · iexact Hb
       · iexact HS
-    | succ k =>
-      imod sysStep_elim hr $$ [ST Hh HS] with ⟨%l, -, HS⟩
-      · isplitl []
-        · iexact ST
-        isplitl [Hh]
-        · iexact Hh
-        · iexact HS
-      ihave R := always_run hst k $$ [ST Hj]
-      · isplitl []
-        · iexact ST
-        · iexact Hj
-      rw [show p + (k + 1) = p + 1 + k by omega]
-      iapply R $$ %(p + 1) %(h ++ [τf (p + 1)]) %τf %⟨by omega, hr.snoc⟩ HS
+  | succ k =>
+    ihave R := always_run hst k $$ [ST Hj]
+    · isplitl []
+      · iexact ST
+      · iexact Hj
+    rw [show n + (k + 1) = n + 1 + k by omega]
+    iapply R $$ %(n + 1) %h %Ω' %τf %⟨by omega, hr⟩ HS
 
 /-- `alwaysI N P G` guarantees `always G`, at any rank found for it above the rank of `P`. -/
 theorem guar_alwaysI {N : Name → Prop} {P : IProp I B U} {s t : I} [HasRank P s] {G : TrProp C}
     [HasRank (alwaysI N P G) t] (hst : s < t) : ⊢ alwaysI N P G ⊨ₜ TrProp.always G := by
-  unfold guar
-  iintro !> %h %n %hlen ⟨-, #HA⟩
-  iapply recordAt_intro (Γ := alwaysI N P G) HasRank.fits (alwaysI_record hst n)
-  iexact HA
+  unfold guar alwaysI
+  iintro !> %h %n %Ω %hlen ⟨Hh, -, ⟨%j, %p, %hp, %hplen, #Hj, #Hlb, -, -, #Hrec⟩⟩
+  ihave %hpn := hist_histLb_le hlen hplen $$ [Hh Hlb]
+  · isplitl [Hh]
+    · iexact Hh
+    · iexact Hlb
+  iapply recordAt_intro (Γ := iprop(regIdx j (p, .always s N G) ∗ recordAt s G p))
+    (HasRank.fits_of_le (Rank.le_of_lt hst)) (always_record hst hpn)
+  isplitl []
+  · iexact Hj
+  · iexact Hrec
 
 /-! ## Allocation -/
 
 /-- Allocation at position `n`: from `P` and its guarantee, the invariant, a new entry and the
 formula. -/
 theorem alwaysI_alloc {N : Name → Prop} (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
-    {P : IProp I B U} {s : I} [HasRank P s] {G : TrProp C} {h : List C} {n : Nat}
+    {P : IProp I B U} {s : I} [HasRank P s] {G : TrProp C} {h : List C} {n : Nat} {Ω : Obls W}
     (hlen : h.length = n + 1) :
-    hist h ∗ regInterp n ∗ P ∗ (P ⊨ₜ G) ⊢ upd iprop(hist h ∗ regInterp n ∗ alwaysI N P G) := by
-  unfold regInterp alwaysI
-  iintro ⟨Hh, ⟨%l, Ha, %⟨hwf, hle⟩, #Hl⟩, HP, #Hg⟩
-  ihave #Hrec := guar_elim hlen $$ [Hh HP]
+    hist h ∗ oblAuth n Ω ∗ regInterp n ∗ P ∗ (P ⊨ₜ G) ⊢
+      upd iprop(hist h ∗ oblAuth n Ω ∗ regInterp n ∗ alwaysI N P G) := by
+  iintro ⟨Hh, Ho, HI, HP, #Hg⟩
+  ihave #Hrec := guar_elim hlen $$ [Hh Ho HP]
   · isplitl []
     · iexact Hg
     isplitl [Hh]
     · iexact Hh
+    isplitl [Ho]
+    · iexact Ho
     · iexact HP
   ihave #Hlb := TraceG.hist_lb h $$ Hh
   imod invP_alloc (D := TraceG.interp) hN nspace_subset_univ $$ HP with #Hinv
-  imod TraceG.regAuth_snoc l (n, .always s N G) $$ Ha with Ha
-  ihave #Hl' := TraceG.regAuth_lb _ $$ Ha
-  have hwf' := regWf_append (e := .always s N G) hwf hle
-  ihave #Hj := regLb_idx hwf' (j := l.length) (pe := (n, .always s N G)) (by simp) $$ Hl'
+  imod regInterp_register (n := n) (.always s N G) $$ [HI] with ⟨%j, HI, #Hj⟩
+  · isplitl [HI]
+    · iexact HI
+    · rw [entryInterp_always]
+      iintro !>
+      iexists ⟨P, HasRank.fits⟩
+      isplitl []
+      · iexact Hinv
+      · iexact Hg
   imodintro
   isplitl [Hh]
   · iexact Hh
-  isplitl [Ha]
-  · iexists l ++ [(n, .always s N G)]
-    isplitl [Ha]
-    · iexact Ha
-    isplitr
-    · ipureintro
-      refine ⟨hwf', fun pe hpe => ?_⟩
-      rcases List.mem_append.mp hpe with hpe | hpe
-      · exact hle pe hpe
-      · simp [List.mem_singleton.mp hpe]
-    · iintro !> %pe %hpe
-      rcases List.mem_append.mp hpe with hpe | hpe
-      · iapply Hl $$ %pe %hpe
-      · rw [List.mem_singleton.mp hpe, entryInterp_always]
-        iexists ⟨P, HasRank.fits⟩
-        isplitl []
-        · iexact Hinv
-        · iexact Hg
-  · iexists l.length, n, h
+  isplitl [Ho]
+  · iexact Ho
+  isplitl [HI]
+  · iexact HI
+  · unfold alwaysI
+    iexists j, n, h
     isplitr
     · ipureintro; exact hlen
     isplitr
