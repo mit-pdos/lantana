@@ -882,10 +882,11 @@ macro "hl_norm" : tactic => `(tactic| isimp only [HeapLangSimp.subst_anon,
   HeapLangSimp.subst_store, HeapLangSimp.subst_cmpXchg, HeapLangSimp.subst_xchg,
   HeapLangSimp.subst_faa, HeapLangSimp.subst_fork, HeapLangSimp.getD_eval_int,
   HeapLang.BinOp.evalInt, Option.map_some, Option.getD_some, Option.map_eq_map, Int.reduceAdd,
-  Int.reduceSub, Int.reduceMul, Int.reduceLE, Int.reduceLT, decide_true, decide_false, ne_eq,
-  not_false_eq_true, not_true_eq_false, String.reduceEq, reduceCtorEq,
-  HeapLang.Binder.named.injEq, or_true, true_or, or_false, false_or, Int.natCast_zero,
-  Int.reduceEq, Int.reduceNe, eq_self_iff_true])
+  Int.reduceSub, Int.reduceMul, Int.reduceLE, Int.reduceLT, _root_.decide_true,
+  _root_.decide_false, _root_.ne_eq, _root_.not_false_eq_true, _root_.not_true_eq_false,
+  String.reduceEq, reduceCtorEq, HeapLang.Binder.named.injEq, _root_.or_true, _root_.true_or,
+  _root_.or_false, _root_.false_or, Int.natCast_zero, Int.reduceEq, Int.reduceNe,
+  _root_.eq_self_iff_true])
 
 open Lean Elab Tactic in
 /-- Run a tactic and fail if it reported an error. (`iapply` reports a failed instance search as

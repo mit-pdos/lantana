@@ -149,5 +149,65 @@ theorem countdown_twp (n : Nat) (l : Loc) :
     iapply ih
     iexact Hl
 
+/-! ## 4. A cell shared with a forked thread, through an invariant
+
+The registry is arbitrary. The invariant of the cell `l` has the label `c l`, and the decoder
+interprets it as "the cell holds `0` or `1`" (`hc`). Its namespace `N` lies in the domain `S` (the
+forked thread runs at the mask `S`) and in the mask `E` of the main thread. `hfresh` is the
+freshness hypothesis of `inv_alloc`. Each thread opens the invariant around its atomic access
+(`imod` with `elimModal_fupd_wp_atomic`) and closes it in the postcondition of that access. -/
+
+/-- Allocate a cell holding `0`, fork a thread that stores `1` into it, load it. -/
+def parProg : Exp := hl(let x := ref(#0); fork(x ← #1); !x)
+
+/-- The main thread reads `0` or `1`. -/
+theorem par_wp {N : NSet Nm} {c : Loc → K} (hNS : NSet.Subset N S) (hNE : NSet.Subset N E)
+    (hc : ∀ l, d (c l) ⊣⊢ iprop(∃ n : Int, l ↦# n ∗ ⌜n = 0 ∨ n = 1⌝))
+    (hfresh : ∀ l (ls : List Nm), ∃ k, k ∉ ls ∧ S k ∧ N k ∧ admits (PROP := PROP) k (c l)) :
+    ⊢ wp S d E parProg (fun v => iprop(⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝)) := by
+  unfold parProg
+  hl_bind
+  iapply wp_alloc
+  iintro %l Hl
+  hl_pures
+  imod inv_alloc (hfresh l) $$ [Hl] with #Hinv
+  · iapply (hc l).2
+    iexists 0
+    isplitl [Hl]
+    · iexact Hl
+    · ipureintro; exact Or.inl rfl
+  hl_bind
+  iapply wp_fork
+  · -- The forked thread, at the mask `S`: open, store `1`, close.
+    imod inv_acc (d := d) hNS hNS $$ Hinv with ⟨Hd, Hclose⟩
+    icases (hc l).1 $$ Hd with ⟨%n, Hl, %_⟩
+    iapply wp_store $$ Hl
+    iintro Hl
+    imod Hclose $$ [Hl]
+    · iapply (hc l).2
+      iexists 1
+      isplitl [Hl]
+      · iexact Hl
+      · ipureintro; exact Or.inr rfl
+    imodintro
+    itrivial
+  · -- The main thread: open, load, close with the value read.
+    hl_pures
+    imod inv_acc (d := d) hNS hNE $$ Hinv with ⟨Hd, Hclose⟩
+    icases (hc l).1 $$ Hd with ⟨%n, Hl, %hn⟩
+    iapply wp_load $$ Hl
+    iintro Hl
+    imod Hclose $$ [Hl]
+    · iapply (hc l).2
+      iexists n
+      isplitl [Hl]
+      · iexact Hl
+      · ipureintro; exact hn
+    imodintro
+    ipureintro
+    rcases hn with rfl | rfl
+    · exact Or.inl rfl
+    · exact Or.inr rfl
+
 end HeapLangBasic
 end NoStepIndex
