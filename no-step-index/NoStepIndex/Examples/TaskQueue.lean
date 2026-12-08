@@ -262,28 +262,6 @@ theorem queueInv_acc (hNS : NSet.Subset (nspace r N) S) :
 
 end Acc
 
-section Tmp
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
-variable {S : NSet Nm} {d : K → PROP} {E : NSet Nm} {Φ : Val → PROP}
-variable {X : NSet Nm × Exp × (Val → PROP) → PROP} {e r r' : Exp} {ctx : Exp → Exp}
-  {φ : Prop}
-
-/-- A pure step of the first redex into the hypothesis. -/
-theorem pwp_pure_reshape_coind [h : Reshape e ctx r] [hp : PureExec φ 1 r r'] (hφ : φ) :
-    X (E, ctx r', Φ) ⊢ pwp S d X E e Φ := by
-  have := h.context
-  rw [← h.fill_eq]
-  exact pwp_pure_step_coind (purePrimStep_fill ctx (PureExec.one_step hφ))
-
-omit [BIAffine PROP] in
-/-- `pwp` with `wp` itself as the hypothesis is `wp`. -/
-theorem pwp_wp {e : Exp} :
-    pwp S d (fun a => wp S d a.1 a.2.1 a.2.2) E e Φ ⊢ wp S d E e Φ :=
-  wp_coind_strong (X := fun a => pwp S d (fun a => wp S d a.1 a.2.1 a.2.2) a.1 a.2.1 a.2.2)
-    (fun ⟨_, _, _⟩ => pwp_unfold.1.trans (wpPre_mono (fun _ => or_symm) _))
-
-end Tmp
 
 /-! ## The lock, `put` and `take` -/
 
@@ -622,30 +600,6 @@ theorem init_spec {S : NSet (IName I)} {D : (r : I) → U (Carrier QBase U r) �
     · ipureintro; rfl
     · iexact Hinv
 
-section Tmp2
-variable {B : Type} [UCMRA B] {U : Type → Type}
-
-/-- A satisfiable proposition that owns a tag of some name of rank `r` does not fit at `r`. -/
-theorem not_fits_of_entails_exists_tag {r : I} {P : IProp I B U}
-    (hP : P ⊢ ∃ (k : IName I) (c : Label I B U), ⌜k.1 = r⌝ ∧ Registry.tag k c)
-    {w : World I B U} (hw : P.holds w) : ¬Fits r P := by
-  intro hF
-  have hv : ✓ w := P.holds_valid hw
-  have hs : ✓ sect r (proj r w) := sect_valid (proj_valid hv)
-  obtain ⟨k, hk⟩ := Pred.exists_holds.mp (hP _ (hF _ _ hv hs (proj_sect_proj r w).symm hw))
-  obtain ⟨⟨s, x⟩, hc⟩ := Pred.exists_holds.mp hk
-  obtain ⟨hkr, ht⟩ := Pred.and_holds.mp hc
-  obtain ⟨hkr, -⟩ := Pred.pure_holds.mp hkr
-  subst hkr
-  obtain ⟨he, ho⟩ := Pred.and_holds.mp ht
-  obtain ⟨e, -⟩ := Pred.pure_holds.mp he
-  change s = k.1 at e
-  subst e
-  have h := (World.ord_iff.mp (Pred.ownM_holds.mp ho).2).2 k.1 k.2
-  rw [World.cell_apply_self, sect_eq_glue, glue_snd_of_not_lt _ _ (Rank.lt_irrefl k.1)] at h
-  exact Cell.not_tag_ord_unit x h
-
-end Tmp2
 
 /-! ## The boundary: the handle does not fit at the rank of the queue -/
 

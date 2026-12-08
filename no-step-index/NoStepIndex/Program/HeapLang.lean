@@ -31,8 +31,9 @@ for a freed cell); `heapOf` reads it as a function.
 * For coinduction and induction (`wp_coind`, `twp_ind`): `wpPre_pure_step` (a pure step in the
   step functional) and `wpPre_pure_step_elim` (its converse), `wpPre_pure_reshape`.
 * For parameterized coinduction (`wp_pcoind`): the pure steps of `pwp` (`pwp_pure_step`,
-  `pwp_pure_reshape`, `pwp_rec_reshape`, `pwp_bind_reshape`), and `pwp_rec_reshape_coind`,
-  which reaches the coinduction hypothesis after the β-step of a recursive call.
+  `pwp_pure_reshape`, `pwp_rec_reshape`, `pwp_bind_reshape`), and `pwp_rec_reshape_coind` and
+  `pwp_pure_reshape_coind`, which reach the coinduction hypothesis after the β-step of a
+  recursive call or after any one-step pure step.
 * `wp_seq` (and `twp_seq`): sequencing `e₁; e₂`, by binding the whole first expression (the
   sequence is a call of a closure, and `hl_bind` would focus inside `e₁`).
 * Tactics (proof mode, for `wp`, `twp` and `pwp` goals alike): `hl_pure` takes the next pure
@@ -880,9 +881,10 @@ end stepFunctional
 
 The pure steps of the parameterized weakest precondition `pwp` (`Program/WeakestPre.lean`): a
 pure step continues in `pwp` (`pwp_pure_step`, `pwp_pure_reshape`, `pwp_rec_reshape`), or ends in
-the coinduction hypothesis `X` (`pwp_pure_step_coind`, `pwp_rec_reshape_coind`): a recursive
-call, reached after a step, is closed by the hypothesis, as Löb's hypothesis closes it in Iris.
-`pwp_bind_reshape` focuses on the first redex with a `wp` inside, for atomic operations. -/
+the coinduction hypothesis `X` (`pwp_pure_step_coind`, `pwp_pure_reshape_coind`,
+`pwp_rec_reshape_coind`): a recursive call, reached after a step, is closed by the hypothesis,
+as Löb's hypothesis closes it in Iris. `pwp_bind_reshape` focuses on the first redex with a `wp`
+inside, for atomic operations. -/
 
 section pwp
 
@@ -916,6 +918,14 @@ theorem pwp_pure_reshape [h : Reshape e ctx r] [hp : PureExec φ n r r'] (hφ : 
   have := h.context
   rw [← h.fill_eq]
   exact pwp_pure_steps ((Language.pureExec_fill ctx hp).pureExec hφ)
+
+/-- A one-step pure step of the first redex of `e`, in its context, into the coinduction
+hypothesis (e.g. the step of an `if` back to the call of a loop). -/
+theorem pwp_pure_reshape_coind [h : Reshape e ctx r] [hp : PureExec φ 1 r r'] (hφ : φ) :
+    X (E, ctx r', Φ) ⊢ pwp S d X E e Φ := by
+  have := h.context
+  rw [← h.fill_eq]
+  exact pwp_pure_step_coind (purePrimStep_fill ctx (PureExec.one_step hφ))
 
 /-- β-reduction of a named function at the first redex of `e`, for `pwp`. -/
 theorem pwp_rec_reshape {fv v : Val} {f x : Binder} {body : Exp}

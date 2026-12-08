@@ -10,7 +10,8 @@ invariant machinery over the cut at `b` only observes the world below `b`
 
 * the registry's atoms of names below `b` (`fits_tag`, `fits_ownE`, `fits_ownD`, `fits_pend`)
   and invariants in a namespace below `b` (`fits_inv`); conversely a satisfiable proposition that
-  owns a tag of a name of rank `r` does not fit at `r` (`not_fits_of_entails_tag`);
+  owns a tag of a name of rank `r` does not fit at `r` (`not_fits_of_entails_tag`, and
+  `not_fits_of_entails_exists_tag` when the name is hidden, as in an invariant handle);
 * world satisfaction over the cut at `b`, at the decoder of a stratified interpretation
   (`fits_wsat`): each registered name has a rank `r < b` and its decoded label fits at
   `Rank.succ r ≤ b`;
@@ -110,6 +111,28 @@ theorem not_fits_of_entails_tag {P : IProp I B U} (hP : P ⊢ ∃ c, Registry.ta
   have hv : ✓ w := P.holds_valid hw
   have hs : ✓ sect k.1 (proj k.1 w) := sect_valid (proj_valid hv)
   obtain ⟨⟨s, x⟩, ht⟩ := Pred.exists_holds.mp (hP _ (hF _ _ hv hs (proj_sect_proj k.1 w).symm hw))
+  obtain ⟨he, ho⟩ := Pred.and_holds.mp ht
+  obtain ⟨e, -⟩ := Pred.pure_holds.mp he
+  change s = k.1 at e
+  subst e
+  have h := (World.ord_iff.mp (Pred.ownM_holds.mp ho).2).2 k.1 k.2
+  rw [World.cell_apply_self, sect_eq_glue, glue_snd_of_not_lt _ _ (Rank.lt_irrefl k.1)] at h
+  exact Cell.not_tag_ord_unit x h
+
+/-- The same for a tag of a hidden name: a proposition that holds somewhere and owns a tag of
+some name of rank `r` (as an invariant handle in a namespace of rank `r` does) does not fit at
+`r`. -/
+theorem not_fits_of_entails_exists_tag {r : I} {P : IProp I B U}
+    (hP : P ⊢ ∃ (k : IName I) (c : Label I B U), ⌜k.1 = r⌝ ∧ Registry.tag k c)
+    {w : World I B U} (hw : P.holds w) : ¬Fits r P := by
+  intro hF
+  have hv : ✓ w := P.holds_valid hw
+  have hs : ✓ sect r (proj r w) := sect_valid (proj_valid hv)
+  obtain ⟨k, hk⟩ := Pred.exists_holds.mp (hP _ (hF _ _ hv hs (proj_sect_proj r w).symm hw))
+  obtain ⟨⟨s, x⟩, hc⟩ := Pred.exists_holds.mp hk
+  obtain ⟨hkr, ht⟩ := Pred.and_holds.mp hc
+  obtain ⟨hkr, -⟩ := Pred.pure_holds.mp hkr
+  subst hkr
   obtain ⟨he, ho⟩ := Pred.and_holds.mp ht
   obtain ⟨e, -⟩ := Pred.pure_holds.mp he
   change s = k.1 at e

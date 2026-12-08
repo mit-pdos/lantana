@@ -1041,9 +1041,10 @@ hypothesis, available after a step as Löb's hypothesis is available later.
 * `wp_pcoind` (accumulation): if every configuration of `X` satisfies `pwp S d X`, every
   configuration of `X` satisfies `wp`. It is proved by `wp_coind`.
 * `pwp` has the rules a proof steps through: values (`pwp_value`), masked updates (`fupd_pwp`),
-  `wp` itself (`wp_pwp`), and bind with a `wp` inside (`pwp_bind`), which is how an atomic
-  operation in an evaluation context is verified with the rules of `wp`. Pure steps, into `pwp`
-  or into the hypothesis `X`, are in `NoStepIndex/Program/HeapLang.lean` (`pwp_pure_reshape`,
+  `wp` itself (`wp_pwp`; conversely, `pwp` at the hypothesis `wp` is `wp`, `pwp_wp`), and bind
+  with a `wp` inside (`pwp_bind`), which is how an atomic operation in an evaluation context is
+  verified with the rules of `wp`. Pure steps, into `pwp` or into the hypothesis `X`, are in
+  `NoStepIndex/Program/HeapLang.lean` (`pwp_pure_reshape`, `pwp_pure_reshape_coind`,
   `pwp_rec_reshape_coind`). -/
 
 section pwp
@@ -1082,6 +1083,14 @@ omit [BIAffine PROP] in
 /-- `wp` is a parameterized weakest precondition for every hypothesis `X`. -/
 theorem wp_pwp : wp S d E e Φ ⊢ pwp S d X E e Φ :=
   gfp_mono wpPre_mono (fun _ a => wpPre_mono (fun _ => or_intro_r) a) _
+
+omit [BIAffine PROP] in
+/-- `pwp` with `wp` itself as the coinduction hypothesis is `wp` (strong coinduction): a contract
+stated with `pwp` for every hypothesis is used as a plain `wp` by taking the hypothesis to be
+`wp`. -/
+theorem pwp_wp : pwp S d (fun a => wp S d a.1 a.2.1 a.2.2) E e Φ ⊢ wp S d E e Φ :=
+  wp_coind_strong (X := fun a => pwp S d (fun a => wp S d a.1 a.2.1 a.2.2) a.1 a.2.1 a.2.2)
+    (fun ⟨_, _, _⟩ => pwp_unfold.1.trans (wpPre_mono (fun _ => or_symm) _))
 
 omit [BIAffine PROP] in
 /-- A value: `pwp` is the masked update into the postcondition. -/
