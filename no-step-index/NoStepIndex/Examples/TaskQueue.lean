@@ -622,6 +622,81 @@ theorem init_spec {S : NSet (IName I)} {D : (r : I) → U (Carrier QBase U r) �
     · ipureintro; rfl
     · iexact Hinv
 
+section Tmp2
+variable {B : Type} [UCMRA B] {U : Type → Type}
+
+/-- A satisfiable proposition that owns a tag of some name of rank `r` does not fit at `r`. -/
+theorem not_fits_of_entails_exists_tag {r : I} {P : IProp I B U}
+    (hP : P ⊢ ∃ (k : IName I) (c : Label I B U), ⌜k.1 = r⌝ ∧ Registry.tag k c)
+    {w : World I B U} (hw : P.holds w) : ¬Fits r P := by
+  intro hF
+  have hv : ✓ w := P.holds_valid hw
+  have hs : ✓ sect r (proj r w) := sect_valid (proj_valid hv)
+  obtain ⟨k, hk⟩ := Pred.exists_holds.mp (hP _ (hF _ _ hv hs (proj_sect_proj r w).symm hw))
+  obtain ⟨⟨s, x⟩, hc⟩ := Pred.exists_holds.mp hk
+  obtain ⟨hkr, ht⟩ := Pred.and_holds.mp hc
+  obtain ⟨hkr, -⟩ := Pred.pure_holds.mp hkr
+  subst hkr
+  obtain ⟨he, ho⟩ := Pred.and_holds.mp ht
+  obtain ⟨e, -⟩ := Pred.pure_holds.mp he
+  change s = k.1 at e
+  subst e
+  have h := (World.ord_iff.mp (Pred.ownM_holds.mp ho).2).2 k.1 k.2
+  rw [World.cell_apply_self, sect_eq_glue, glue_snd_of_not_lt _ _ (Rank.lt_irrefl k.1)] at h
+  exact Cell.not_tag_ord_unit x h
+
+end Tmp2
+
+/-! ## The boundary: the handle does not fit at the rank of the queue -/
+
+section Boundary
+
+variable {S : NSet (IName I)} {D : (r : I) → U (Carrier QBase U r) → QProp I U} {r : I}
+  {N : Name → Prop} {q : Val}
+
+/-- The handle of a queue owns a tag of a name of rank `r`. -/
+theorem isQueue_entails_tag :
+    isQueue S D r N q ⊢ ∃ (k : IName I) (c : Label I QBase U), ⌜k.1 = r⌝ ∧ Registry.tag k c := by
+  iintro ⟨%l, %c, -, Hinv⟩
+  icases invP_nspace.1 $$ Hinv with ⟨%i, -, #Ht⟩
+  iexists (r, i), _
+  isplit
+  · ipureintro; rfl
+  · iexact Ht
+
+/-- A resource that gives the handle of the queue and holds somewhere does not fit at the rank
+`r` of the queue. -/
+theorem not_fits_of_entails_isQueue {P : QProp I U} (hP : P ⊢ isQueue S D r N q)
+    {w : World I QBase U} (hw : P.holds w) : ¬Fits r P :=
+  not_fits_of_entails_exists_tag (hP.trans isQueue_entails_tag) hw
+
+/-- So no such resource is the stored resource of a task of the queue: a task is given the put
+permission and `runTask`, never the handle. -/
+theorem not_taskClass_of_entails_isQueue {f a : Val} {P : QProp I U}
+    (hP : P ⊢ isQueue S D r N q) {w : World I QBase U} (hw : P.holds w) :
+    ¬TaskClass S D r q f a P := fun h => not_fits_of_entails_isQueue hP hw h.fits
+
+/-- The handle of a queue holds at the point world of its tag, for a name `i ∈ N`. -/
+theorem isQueue_holds_cell {l c : Loc} {i : Name} (hi : N i) :
+    (isQueue S D r N hl_val((#l, #c))).holds
+      (World.cell r i (Cell.tag (.inl (repr r (queueBody S D r l c hl_val((#l, #c))))))) := by
+  refine (?_ : invP N (queueBody S D r l c hl_val((#l, #c))) ⊢ isQueue S D r N hl_val((#l, #c)))
+    _ (invP_holds_cell hi)
+  iintro #H
+  iexists l, c
+  isplitr
+  · ipureintro; rfl
+  · iexact H
+
+/-- The boundary: the handle of a queue (`q = (#l, #c)`, a nonempty namespace) does not fit at
+the rank `r` of its invariant (it fits at `Rank.succ r`). -/
+theorem not_fits_isQueue {l c : Loc} (hN : ∃ i, N i) :
+    ¬Fits r (isQueue S D r N hl_val((#l, #c))) :=
+  let ⟨_, hi⟩ := hN
+  not_fits_of_entails_isQueue .rfl (isQueue_holds_cell hi)
+
+end Boundary
+
 end TaskQueue
 end NoStepIndex
 
