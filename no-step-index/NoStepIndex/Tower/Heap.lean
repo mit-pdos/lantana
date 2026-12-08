@@ -20,7 +20,8 @@ here lives in the base, so it fits at every rank (`fits_heapInterp`, ...) and ha
 
 The last section gives the initial resources of a run: for a heap `σ` and a list `ls` of
 distinct locations allocated in `σ`, the valid base `heapInit σ ls g` owns the heap
-interpretation of `σ`, the points-to assertions of `ls` and `ownG g` (`ownM_heapInit`). -/
+interpretation of `σ`, the points-to assertions of `ls` and `ownG g` (`ownM_heapInit`);
+`exists_heap_init_one` is the case of one cell. -/
 
 noncomputable section
 
@@ -255,6 +256,24 @@ theorem exists_heap_init (σ : Heap Loc Val) (hnd : ls.Nodup) (hls : ∀ l ∈ l
         HeapG.heapInterp σ ∗ ([∗list] l ∈ ls, ∃ v, ⌜σ l = some v⌝ ∗ HeapG.pointsTo l v) ∗
           ownG g) :=
   ⟨heapInit σ ls g, heapInit_valid σ ls hg, ownM_heapInit hnd hls⟩
+
+/-- The initial resources for one cell: some valid base owns the heap interpretation of `σ` and
+the points-to assertion of the location `l`, at its content in `σ`. -/
+theorem exists_heap_init_one {l : Loc} {v : Val} (hσ : σ l = some v) :
+    ∃ b : HeapCam Loc Val × G, ✓ b ∧
+      (ownM (World.base b : World I (HeapCam Loc Val × G) U) ⊢
+        HeapG.heapInterp σ ∗ HeapG.pointsTo l v) := by
+  obtain ⟨b, hb, hinit⟩ := exists_heap_init (I := I) (U := U) (g := (unit : G)) σ (ls := [l])
+    (List.nodup_cons.2 ⟨List.not_mem_nil, .nil⟩)
+    (fun l' hl' => by rw [List.mem_singleton.1 hl', hσ]; exact Option.some_ne_none _) unit_valid
+  refine ⟨b, hb, hinit.trans ?_⟩
+  iintro ⟨HSI, Hls, -⟩
+  icases BigSepL.bigSepL_singleton.1 $$ Hls with ⟨%v', %hv', Hl⟩
+  rw [hσ] at hv'
+  cases hv'
+  isplitl [HSI]
+  · iexact HSI
+  · iexact Hl
 
 end Init
 

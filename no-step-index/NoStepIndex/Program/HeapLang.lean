@@ -12,7 +12,8 @@ a registry (`Inv/Registry.lean`) and the heap interface `HeapG PROP Loc (Option 
 for a freed cell); `heapOf` reads it as a function.
 
 * `heapLangProgramG`: the state interpretation is `heapInterp (heapOf σ)`, the postcondition of
-  forked threads is `True`.
+  forked threads is `True`. For adequacy, `erasedSteps_of_baseStep` turns a base step into an
+  execution of the thread pool.
 * Primitive laws, proved once for any fixed point of the step functional (`wpPre_fp_*`) and
   stated for `wp` and `twp`, in the form `⊢ P -∗ (Q -∗ Φ r) -∗ wp S d E e Φ` (precondition,
   continuation): `wp_alloc`, `wp_load`, `wp_store`, `wp_free`, `wp_xchg`, `wp_faa`,
@@ -64,6 +65,18 @@ theorem heapOf_initHeap_one (σ : State) (l : Loc) (o : Option Val) :
   by_cases h : l' = l
   · subst h; simp
   · simp [h, Ne.symm h]
+
+/-- After writing one cell, the cell holds what was written. -/
+theorem heapOf_initHeap_one_self (σ : State) (l : Loc) (o : Option Val) :
+    heapOf (σ.initHeap l 1 o) l = some o := by
+  rw [heapOf_initHeap_one, Heap.set_self]
+
+/-- A base step of a thread alone is an execution of its thread pool: the thread takes the step
+and the forked threads join the pool. (For a concrete execution to feed to adequacy.) -/
+theorem erasedSteps_of_baseStep {e e' : Exp} {σ σ' : State} {obs : List HeapLang.Observation}
+    {efs : List Exp} (h : HeapLang.BaseStep e σ obs e' σ' efs) :
+    ([e], σ) -·->ₜₚ* (e' :: efs, σ') :=
+  .tail .refl ⟨obs, Step.atomic (t₁ := []) (t₂ := []) (EctxLanguage.primStep_of_baseStep h)⟩
 
 section programG
 

@@ -19,3 +19,4 @@ import NoStepIndex.Tower.Adequacy
 import NoStepIndex.Examples.WorldUpdate
 import NoStepIndex.Examples.Nested
 import NoStepIndex.Examples.HeapLangBasic
+import NoStepIndex.Examples.SameInvariantWP
