@@ -1,4 +1,10 @@
-import NoStepIndex.Pilot.Trace
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Pilot.Trace
 
 /-! # Records, bundles and guarantees by rank
 
@@ -9,7 +15,7 @@ gives the bundle and the system after the step; it mentions no record. A record
 the system at `n`; it is no fixed point. Its floor `recordAt s G n` fits at `s`; guarantees
 `P ⊨ₜ G` conclude it at the rank of `P`. See `docs/trace-without-step-indexing.md`, §3–§4. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI Iris.ProofMode
@@ -295,7 +301,7 @@ theorem guar_now (P : IProp I B U) {s : I} [HasRank P s] (φ : C → Prop) [Stat
     · iexact Hh
     · iexact HP
   have key : ∀ τf, HistTrace h τf → TrProp.now φ ⟨n, τf⟩ := fun τf hh => by
-    show φ (τf n)
+    change φ (τf n)
     rw [← hh n hn]
     exact hφ
   ihave #Hlb := TraceG.hist_lb h $$ Hh

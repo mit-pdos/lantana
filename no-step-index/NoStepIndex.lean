@@ -23,6 +23,7 @@ public import NoStepIndex.Inv.NSet
 public import NoStepIndex.Inv.WSat
 public import NoStepIndex.Inv.FUpd
 public import NoStepIndex.Inv.Invariants
+public import NoStepIndex.Inv.Plain
 public import NoStepIndex.Program.WeakestPre
 public import NoStepIndex.Program.Adequacy
 public import NoStepIndex.Program.TotalAdequacy
@@ -43,6 +44,7 @@ public import NoStepIndex.Tower.Heap
 public import NoStepIndex.Tower.Adequacy
 public import NoStepIndex.Tower.Saved
 public import NoStepIndex.Tower.Block
+public import NoStepIndex.Tower.Floor
 public import NoStepIndex.Ghost.Res
 public import NoStepIndex.Ghost.Own
 public import NoStepIndex.Ghost.Lib.GhostVar
@@ -62,3 +64,8 @@ public import NoStepIndex.Examples.Switch.FixedHandler
 public import NoStepIndex.Examples.Continuation
 public import NoStepIndex.Examples.ContinuationInvariant
 public import NoStepIndex.Examples.SlotContract
+public import NoStepIndex.Pilot.Trace
+public import NoStepIndex.Pilot.Record
+public import NoStepIndex.Pilot.Always
+public import NoStepIndex.Pilot.OneStep
+public import NoStepIndex.Pilot.Adequacy

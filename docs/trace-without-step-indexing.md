@@ -52,7 +52,7 @@ elimination happens with the system at `n` (`record_elim`). It is monotone in `G
 A record fits at no rank: it quantifies over all systems and runs an update over the world
 satisfaction of every rank. A guarantee must fit at the rank of its content, since formulas
 that hold guarantees are stored in invariants; so the stored form is the floor of the record.
-`floor s P := lift s (repr s P)` (`Pilot/Floor.lean`) is an interior operator: it fits at `s`
+`floor s P := lift s (repr s P)` (`Tower/Floor.lean`) is an interior operator: it fits at `s`
 (`fits_floor`), entails `P` (`floor_elim`), is monotone, persistent when `P` is, and it is the
 largest proposition that fits at `s` below `P`: `floor_intro : Fits s Γ → (Γ ⊢ P) → Γ ⊢ floor s
 P`. `recordAt s G n := floor s (record s G n)` has rank `s`. The contexts in which a floored

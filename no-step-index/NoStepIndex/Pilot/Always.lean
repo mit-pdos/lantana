@@ -1,4 +1,10 @@
-import NoStepIndex.Pilot.Record
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Pilot.Record
 
 /-! # Registered `always` formulas
 
@@ -9,7 +15,7 @@ guarantee and the record at the registration. It guarantees `always G` (`guar_al
 the run by an induction on positions (`always_run`); it is allocated by `alwaysI_alloc`. See
 `docs/trace-without-step-indexing.md`, §4. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI Iris.ProofMode

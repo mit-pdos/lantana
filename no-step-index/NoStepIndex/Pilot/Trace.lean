@@ -1,6 +1,12 @@
-import NoStepIndex.Pilot.Floor
-import NoStepIndex.Inv.Plain
-import NoStepIndex.Tower.Invariants
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Tower.Floor
+public import NoStepIndex.Inv.Plain
+public import NoStepIndex.Tower.Invariants
 
 /-! # Runs, trace properties and the first-order ghost state of the trace layer
 
@@ -10,7 +16,7 @@ markers and `always` entries with a rank, a namespace and the trace property its
 interface `TraceG` of the ghost state: the history, the registry, all of rank `Rank.zero`. See
 `docs/trace-without-step-indexing.md`, §2. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI Iris.ProofMode

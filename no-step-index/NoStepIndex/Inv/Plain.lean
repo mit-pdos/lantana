@@ -1,5 +1,11 @@
-import NoStepIndex.Inv.FUpd
-import NoStepIndex.Logic.Own
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Inv.FUpd
+public import NoStepIndex.Logic.Own
 
 /-! # Pure facts under updates
 
@@ -8,6 +14,8 @@ import NoStepIndex.Logic.Own
 fact can be run hypothetically, keeping the resources it was run from (`fupd_pure_keep`), and a
 family of such updates gives the conjunction of the facts (`fupd_pure_forall`,
 `fupd_pure_forall_keep`). See `docs/trace-without-step-indexing.md`, §1. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry

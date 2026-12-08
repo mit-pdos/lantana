@@ -1,4 +1,10 @@
-import NoStepIndex.Tower.HasRank
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Tower.HasRank
 
 /-! # The floor of a proposition at a rank
 
@@ -8,7 +14,7 @@ at `s` and entails `P` (`floor_intro`). A proposition that fits at no rank, such
 quantifies over all propositions, is stored at rank `s` as its floor. See
 `docs/trace-without-step-indexing.md`, §3. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA

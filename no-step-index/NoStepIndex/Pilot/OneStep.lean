@@ -1,4 +1,10 @@
-import NoStepIndex.Pilot.Always
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Pilot.Always
 
 /-! # The one-step property of a running system, by induction on ranks
 
@@ -8,7 +14,7 @@ entry of rank `s' < s` by opening its invariant, applying its guarantee, and eli
 record of rank `s'` against the same system at rank `s'` (`cert_entry`): the induction is on
 `Rank.lt_wf`. See `docs/trace-without-step-indexing.md`, §5. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI Iris.ProofMode

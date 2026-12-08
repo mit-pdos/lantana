@@ -1,4 +1,10 @@
-import NoStepIndex.Pilot.OneStep
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Pilot.OneStep
 
 /-! # Adequacy of guarantees and registered formulas
 
@@ -8,7 +14,7 @@ fact at the start and concludes it at every position; `alwaysI_nest_adequacy` re
 nested in the invariant of another and concludes `always (always G)`. The ranks of the nested
 formula at `I := Nat` are checked at the end. See `docs/trace-without-step-indexing.md`, §5. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI Iris.ProofMode
