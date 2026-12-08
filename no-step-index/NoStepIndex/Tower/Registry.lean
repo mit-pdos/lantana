@@ -20,7 +20,9 @@ Every atom is ownership of a resource of the world, and every resource is built 
 * `admits (r, i) ⟨s, c⟩` is `s = r`.
 
 All ten laws hold unconditionally; no law needs a side condition beyond those of the interface.
-Nothing here needs the base algebra to be discrete.
+Nothing here needs the base algebra to be discrete. In the model, the point world of the label of
+one name owns that label (`tagAt_holds_cell`) and no other label of its rank
+(`eq_of_tagAt_holds_cell`).
 
 The resources of a domain inside the cut at `b` live below `b` (`enW_livesBelow`,
 `pendW_livesBelow`).

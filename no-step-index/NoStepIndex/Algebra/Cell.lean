@@ -19,7 +19,9 @@ It is built from library algebras,
 so it is a discrete unital resource algebra by instance search. The named elements are
 `Cell.fresh` (the state of an unregistered name: pending label and disabled token),
 `Cell.tag c`, `Cell.dis` and `Cell.en`; the laws below are all the invariant library needs of a
-cell, and the allocation update `Cell.fresh ~~> Cell.tag c • Cell.dis` sets the label. -/
+cell, and the allocation update `Cell.fresh ~~> Cell.tag c • Cell.dis` sets the label. Two
+inclusion laws (`eq_of_tag_inc_tag`, `not_tag_inc_unit`) read a label off a resource in the
+model. -/
 
 noncomputable section
 

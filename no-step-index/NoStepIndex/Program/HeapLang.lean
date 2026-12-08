@@ -12,8 +12,10 @@ a registry (`Inv/Registry.lean`) and the heap interface `HeapG PROP Loc (Option 
 for a freed cell); `heapOf` reads it as a function.
 
 * `heapLangProgramG`: the state interpretation is `heapInterp (heapOf σ)`, the postcondition of
-  forked threads is `True`. For adequacy, `erasedSteps_of_baseStep` turns a base step into an
-  execution of the thread pool.
+  forked threads is `True`. For adequacy, `cellState l v` is the state of one cell, and
+  `erasedSteps_of_baseStep` turns a base step into an execution of the thread pool
+  (`erasedStep_of_baseStep_reshape`: a base step of the first redex, in its evaluation context,
+  is one step of the thread pool).
 * Primitive laws, proved once for any fixed point of the step functional (`wpPre_fp_*`) and
   stated for `wp` and `twp`, in the form `⊢ P -∗ (Q -∗ Φ r) -∗ wp S d E e Φ` (precondition,
   continuation): `wp_alloc`, `wp_load`, `wp_store`, `wp_free`, `wp_xchg`, `wp_faa`,

@@ -15,7 +15,11 @@ decoder `dec D` (`NoStepIndex/Tower/Decoder.lean`), in the form a client uses
   above `r`, or the whole domain `NSet.univ`) and at any interpretation `D` of the application
   labels.
 * `tag_native_agree`: two native tags of one name agree exactly on their propositions (a saved
-  proposition with exact agreement, no later).
+  proposition with exact agreement, no later); so do two handles in a namespace of one name
+  (`invP_agree_single`).
+* In the model, the point world of the tag of one name owns the handle of its body and no handle
+  of another body (`invP_holds_cell`, `eq_of_invP_holds_cell`): handles of different bodies do
+  not entail each other, even when one body entails the other (`not_invP_entails`).
 * `invU N r u`: the invariant of the application label `u : U (Carrier B U r)` of rank `r` (which
   may carry raw predicates of rank `r`), whose body is `D r u` (`invU_alloc`, `invU_acc`). -/
 

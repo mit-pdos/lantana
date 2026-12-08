@@ -3,17 +3,87 @@ import NoStepIndex.Tower.Heap
 import NoStepIndex.Tower.Invariants
 import NoStepIndex.Tower.Adequacy
 
-/-! # Invariants are not covariant in their body, on the real logic
+/-! # Invariants are not covariant in their body ("read and restore"), on the real logic
 
-TODO header -/
+The first paragraph of §4 of `docs/positive-recursion-and-wp-inside-invariants.md` ("note 2"):
+one cannot convert `Inv(P)` into `Inv(Q)` whenever `P ⊢ Q`. Here with native invariants
+`invP N P` of the tower (`NoStepIndex/Tower/Invariants.lean`), HeapLang (`Program/HeapLang.lean`)
+and the heap model (`Tower/Heap.lean`), for `P = (l ↦ 0)` (`holdsZero l`) and
+`Q = (l ↦ 0 ∨ l ↦ 1)` (`holdsZeroOrOne l`). Both bodies have rank zero, found by instance search;
+the domain `S`, the decoder `dec D` (any application labels `U`, any interpretation `D`) and the
+namespaces are parameters.
+
+| Note 2, §4, "read and restore" | Here |
+|---|---|
+| `P ⊢ Q`, and `Q ⊬ P` | `holdsZero_entails`, `not_holdsZeroOrOne_entails` |
+| exact raw agreement distinguishes unequal payloads | `holdsZero_ne`, `invP_single_false` |
+| … even when one entails the other: no `Inv(P) ⊢ Inv(Q)` | `not_invP_entails_invP` |
+| keep `P`, write `1` through `Q`, close with `Q`, load through `P` | `prog_wp` |
+| "the real load returns `1`" | `prog_steps` (the execution), `prog_result` (adequacy) |
+| no conversion, even under an update | `not_inv_covariant`; for all bodies: `not_invCovariant` |
+| a sound conversion must restore the original body | `not_invP_acc_weaker`, `invP_acc_weaken` |
+
+1. *The model.* The two bodies are different propositions (`holdsZero_ne`): a valid world owns
+   `l ↦ 1`, hence `Q`, and not `P` (`not_pointsTo_entails`, from the heap authority). As tags of
+   one name agree exactly (`tag_native_agree`), two handles for them in a namespace of one name
+   are contradictory (`invP_single_false`), and the world that owns exactly the tag of `P` at one
+   name owns no handle of `Q` in any namespace (`not_invP_entails_invP`, from
+   `not_invP_entails`).
+2. *Read and restore.* The direct model fact does not exclude a conversion *under an update*,
+   which may use world satisfaction. The operational argument does. Suppose
+   `conv : invP N P ⊢ fupd S (dec D) E E (invP N' Q)` at one mask `E ⊆ S` (the empty mask is the
+   weakest), with the names of rank zero of `N` and `N'` in `S` (any `N'`: disjoint from `N`,
+   overlapping, equal). Opening the converted handle gives the accessor "open as `Q`, close with
+   `Q`", which `prog_wp` uses on the program `l ← 1; !l`: open `Q` around the store, write `1`,
+   close with the right disjunct; open the retained `P` around the load, read `0`. Each invariant
+   is opened around its own atomic step, so nothing is nested. By `wp_adequacy` from the heap
+   `{l ↦ 0}` (allocating `invP N P` from the cell), the program returns `0` (`prog_result`); its
+   real execution returns `1` (`prog_steps`, four steps: the store, the closure of the
+   continuation, the β-step, the load). Hence `not_invP_acc_weaker` (no such accessor) and
+   `not_inv_covariant` (no such conversion), and the rule for all bodies `InvCovariant` fails.
+3. *What remains.* Opening `invP N P` with `P ⊢ Q` yields `Q`, and closing asks for `P`
+   (`invP_acc_weaken`); closing with `Q` needs the way back `Q ⊢ P` (`invP_acc_of_restore`), which
+   here fails. In this model `P ⊢ Q` and `Q ⊢ P` make `P = Q` (entailment is inclusion of
+   predicates), so the bi-entailment rule of Iris (`inv_iff`) is trivial.
+
+## What was awkward
+
+* *An expected type defeats `Reshape`.* `erasedStep_of_baseStep_reshape` (added) concludes
+  `([e], σ) -·->ₜₚ (ctx r' :: efs, σ')` with `ctx` an output of instance search; written with the
+  intended configuration as expected type, the unifier solves `?ctx ?r'` against it first (as
+  `ctx := Exp.app (rec …)`, `r' := #()`) and instance search then fails. The steps are written
+  with the source expression given (`(e := …)`) and no type, and chained by `.head`; the
+  intermediate configurations (β-redexes of the contexts) are matched up to definitional
+  equality.
+* *A program given by a `def`* is opaque to `Reshape`: `unfold prog` in the weakest
+  precondition, and the first step of the execution names the expression `hl(#l ← #1; !#l)`.
+* *Model facts are not in the logic.* Refuting an entailment between handles needs a world that
+  owns one tag and no other, so the model of the registry had to be read off:
+  `Cell.eq_of_tag_inc_tag`, `Cell.not_tag_inc_unit`, `tagAt_holds_cell`,
+  `eq_of_tagAt_holds_cell`, `invP_of_tagAt`, `invP_exists_tagAt`, `invP_holds_cell`,
+  `eq_of_invP_holds_cell`, `not_invP_entails`, and for the heap `not_pointsTo_entails` (all
+  added, in the library). Each is short once the inclusion order is turned into extension
+  (`OrdInc.ord_inc`, `World.cell_inc_iff`).
+* *A rewrite of an equation of propositions into an entailment* (`h ▸ .rfl` for `Q ⊢ P` from
+  `P = Q`) needs the implicit arguments of the target lemma (`(I := I) (U := U) (l := l)`).
+* *Adequacy statements do not infer the logic's parameters* (as in
+  `Examples/SameInvariantWP.lean`): `wp_adequacy (S := S) (d := dec D) (φ := …)`.
+
+Nothing else needed an annotation. The ranks of both bodies are `Rank.zero` by instance search
+(the `RankEq` simplification of `Rank.max Rank.zero Rank.zero`), so the side conditions are
+written with `nspace Rank.zero N`. The conversion at a mask `E ⊆ S` is lifted to the full mask by
+`fupd_mask_mono` and composed with the accessor by `fupd_elim`; `imod` runs the accessor around
+the atomic store inside the weakest precondition, the persistent handle of `P` survives it, and
+the disjunction of `Q` is split by `icases … with (Hl | Hl) <;>` with one script for both cases
+(the store law takes any old value). -/
 
 noncomputable section
 
 namespace NoStepIndex
 namespace InvNotCovariant
-open Iris Iris.BI Iris.ProofMode ORA
+open Iris Iris.BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation
-open Iris.HeapLang (Loc Exp Val State BaseLit)
+open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
 
@@ -34,7 +104,11 @@ abbrev holdsZeroOrOne (l : Loc) : HProp I U := iprop(l ↦# (0 : Int) ∨ l ↦#
 
 variable {l : Loc}
 
+/-- The rank of `P`, found by instance search: zero (a heap atom). -/
 example : HasRank (holdsZero l : HProp I U) Rank.zero := inferInstance
+
+/-- The rank of `Q`, found by instance search: zero (`Rank.max Rank.zero Rank.zero`, simplified
+by `RankEq`). -/
 example : HasRank (holdsZeroOrOne l : HProp I U) Rank.zero := inferInstance
 
 /-! ## 1. The model: exact agreement distinguishes the two bodies -/
@@ -152,7 +226,9 @@ theorem not_invP_acc_weaker (hN : ∀ ls : List Name, ∃ i, i ∉ ls ∧ N i)
 the accessor refuted by `not_invP_acc_weaker` (open the new handle, `invP_acc`). The hypothesis
 is as weak as stated: one domain `S`, one decoder `dec D`, one mask `E ⊆ S` (e.g. the empty
 mask), one pair of namespaces `N`, `N'` (disjoint, overlapping or equal) whose names of rank zero
-are in `S`, the namespace `N` infinite (for the allocation of `P`). -/
+are in `S`, the namespace `N` infinite (for the allocation of `P`). A conversion to a handle in a
+namespace of its own choice inside `S` is the case `N' := fun i => S (Rank.zero, i)` (by
+`inv_mono`). -/
 theorem not_inv_covariant (hN : ∀ ls : List Name, ∃ i, i ∉ ls ∧ N i) (hES : NSet.Subset E S)
     (hNS : NSet.Subset (nspace Rank.zero N) S) (hN'S : NSet.Subset (nspace Rank.zero N') S) :
     ¬(invP N (holdsZero l) ⊢ fupd S (dec D) E E (invP N' (holdsZeroOrOne l))) := fun conv =>
@@ -172,6 +248,35 @@ theorem not_invCovariant (hN : ∀ ls : List Name, ∃ i, i ∉ ls ∧ N i) (hES
     (hNS : NSet.Subset (nspace Rank.zero N) S) (hN'S : NSet.Subset (nspace Rank.zero N') S) :
     ¬InvCovariant S E D N N' := fun h =>
   not_inv_covariant (l := default) hN hES hNS hN'S (h _ _ _ _ holdsZero_entails)
+
+/-! ## 3. What remains: weakening at the accessor -/
+
+variable {P Q : HProp I U} {r : I}
+
+/-- The sound weakening: opening `invP N P` with `P ⊢ Q` yields `Q`; closing still asks for `P`,
+the body as it was. -/
+theorem invP_acc_weaken [HasRank P r] (hPQ : P ⊢ Q) (hS : NSet.Subset (nspace r N) S)
+    (hE : NSet.Subset (nspace r N) E) :
+    invP N P ⊢ fupd S (dec D) E (NSet.diff E (nspace r N))
+      iprop(Q ∗ (P -∗ fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) :=
+  (invP_acc hS hE).trans (fupd_mono (sep_mono_left hPQ))
+
+/-- Closing with the weaker body needs a way back, `Q ⊢ P`; with it the accessor of `invP N P` is
+one for `Q`. (In this model the two entailments even make `P = Q`: entailment is inclusion of
+predicates.) For the bodies of the example there is no way back (`not_holdsZeroOrOne_entails`),
+and no such accessor (`not_invP_acc_weaker`). -/
+theorem invP_acc_of_restore [HasRank P r] (hPQ : P ⊢ Q) (hQP : Q ⊢ P)
+    (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
+    invP N P ⊢ fupd S (dec D) E (NSet.diff E (nspace r N))
+      iprop(Q ∗ (Q -∗ fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) :=
+  (invP_acc hS hE).trans (fupd_mono (sep_mono hPQ (wand_mono hQP .rfl)))
+
+/-- For the example: the handle of `l ↦ 0` opens as `l ↦ 0 ∨ l ↦ 1`, and closes with `l ↦ 0`. -/
+example (hS : NSet.Subset (nspace Rank.zero N) S) (hE : NSet.Subset (nspace Rank.zero N) E) :
+    invP N (holdsZero l) ⊢ fupd S (dec D) E (NSet.diff E (nspace Rank.zero N))
+      iprop(holdsZeroOrOne l ∗
+        (holdsZero l -∗ fupd S (dec D) (NSet.diff E (nspace Rank.zero N)) E emp)) :=
+  invP_acc_weaken holdsZero_entails hS hE
 
 end InvNotCovariant
 end NoStepIndex

@@ -22,3 +22,4 @@ import NoStepIndex.Examples.Nested
 import NoStepIndex.Examples.HeapLangBasic
 import NoStepIndex.Examples.Saved
 import NoStepIndex.Examples.SameInvariantWP
+import NoStepIndex.Examples.InvNotCovariant

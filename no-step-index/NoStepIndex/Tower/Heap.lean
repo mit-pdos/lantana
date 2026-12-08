@@ -21,7 +21,8 @@ here lives in the base, so it fits at every rank (`fits_heapInterp`, ...) and ha
 The last section gives the initial resources of a run: for a heap `σ` and a list `ls` of
 distinct locations allocated in `σ`, the valid base `heapInit σ ls g` owns the heap
 interpretation of `σ`, the points-to assertions of `ls` and `ownG g` (`ownM_heapInit`);
-`exists_heap_init_one` is the case of one cell. -/
+`exists_heap_init_one` is the case of one cell. From these, points-to assertions of different
+values do not entail each other (`not_pointsTo_entails`). -/
 
 noncomputable section
 
