@@ -8,6 +8,8 @@ import NoStepIndex.Fixpoint.BIFix
 import NoStepIndex.Fixpoint.Lattice
 import NoStepIndex.Fixpoint.Calculations
 import NoStepIndex.Fixpoint.Antitone
+import NoStepIndex.Fixpoint.Reflection
+import NoStepIndex.Fixpoint.ReflectionRegistry
 import NoStepIndex.Inv.Registry
 import NoStepIndex.Inv.NSet
 import NoStepIndex.Inv.WSat
@@ -40,3 +42,4 @@ import NoStepIndex.Examples.SameInvariantWP
 import NoStepIndex.Examples.InvNotCovariant
 import NoStepIndex.Examples.Lookup
 import NoStepIndex.Examples.NodeInvariants
+import NoStepIndex.Examples.Switch.Hart
