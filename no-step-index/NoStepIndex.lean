@@ -41,3 +41,4 @@ import NoStepIndex.Examples.InvNotCovariant
 import NoStepIndex.Examples.Lookup
 import NoStepIndex.Examples.NodeInvariants
 import NoStepIndex.Examples.Continuation
+import NoStepIndex.Examples.ContinuationInvariant
