@@ -72,7 +72,7 @@ class Registry (PROP : Type _) [BI PROP] [BIUpdate PROP]
     NSet.Disjoint S T → pend (NSet.union S T) A ⊣⊢ pend S A ∗ pend T A
   pend_tag {S A : NSet Nm} {k : Nm} {c : K} : S k → pend S A ∗ tag k c ⊢ ⌜A k⌝
   pend_alloc {S A : NSet Nm} {k : Nm} {c : K} : S k → ¬ A k → admits k c →
-    pend S A ⊢ |==> pend S (NSet.union A (NSet.single k)) ∗ tag k c ∗ ownD k
+    pend S A ⊢ |==> (pend S (NSet.union A (NSet.single k)) ∗ tag k c ∗ ownD k)
 
 attribute [instance] Registry.tag_persistent
 
