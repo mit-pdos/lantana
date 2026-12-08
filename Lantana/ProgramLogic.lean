@@ -10,4 +10,5 @@ public import Lantana.ProgramLogic.Fairness
 public import Lantana.ProgramLogic.HistoryInterp
 public import Lantana.ProgramLogic.TemporalRegistry
 public import Lantana.ProgramLogic.TemporalClass
+public import Lantana.ProgramLogic.OblForest
 public import Lantana.ProgramLogic.Notation
