@@ -40,3 +40,4 @@ import NoStepIndex.Examples.SameInvariantWP
 import NoStepIndex.Examples.InvNotCovariant
 import NoStepIndex.Examples.Lookup
 import NoStepIndex.Examples.NodeInvariants
+import NoStepIndex.Examples.Continuation
