@@ -1,5 +1,11 @@
-import NoStepIndex.Ghost.Lib.GhostVar
-import Ordinals.Ordinal.Basic
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Ghost.Lib.GhostVar
+public import Ordinals.Ordinal.Basic
 
 /-! # A ghost signature with cameras of two universes
 
@@ -8,7 +14,7 @@ agreement on an ordinal of `Ordinal.{1}` (a camera in `Type 2`). The proofs allo
 the variable and derive agreement for both, with every `ElemG` found by instance search; the
 last example instantiates the rank order at `Ordinal.{1}`. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex.GhostTest
 open Iris Iris.BI DFrac ProofMode Ordinals

@@ -1,7 +1,13 @@
-import Iris.Algebra.GenMap
-import Iris.Algebra.Functions
-import Iris.Algebra.ULift
-import Iris.Algebra.IProp
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import Iris.Algebra.GenMap
+public import Iris.Algebra.Functions
+public import Iris.Algebra.ULift
+public import Iris.Algebra.IProp
 
 /-! # Ghost resources of discrete cameras
 
@@ -10,6 +16,8 @@ resource `GRes G` holds, at each index, a finite map from ghost names to element
 `ElemG G A` places the camera `A` at an index of `G`, up to isomorphism (`ElemG.ofEq`,
 `ElemG.ofEqLift` for a camera of a lower universe). `iSingleton G γ a` is the resource that owns
 `a` at the name `γ`; its laws (composition, validity, updates, allocation) are stated here. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris ORA
@@ -134,20 +142,20 @@ class ElemG (G : GSig.{u}) (A : Type v) [ORA A] where
 namespace ElemG
 
 /-- The identity of a camera, as a morphism to the camera of an equal index. -/
-private def homOfEq {A : Type u} [CMRA A] [ORA.Discrete A] {X : GCamera.{u}} (h : X = ⟨A⟩) :
+def homOfEq {A : Type u} [CMRA A] [ORA.Discrete A] {X : GCamera.{u}} (h : X = ⟨A⟩) :
     A -C> X.car := by
   subst h; exact ORA.Hom.id
 
 /-- The identity of a camera, as a morphism from the camera of an equal index. -/
-private def homOfEq' {A : Type u} [CMRA A] [ORA.Discrete A] {X : GCamera.{u}} (h : X = ⟨A⟩) :
+def homOfEq' {A : Type u} [CMRA A] [ORA.Discrete A] {X : GCamera.{u}} (h : X = ⟨A⟩) :
     X.car -C> A := by
   subst h; exact ORA.Hom.id
 
-private theorem homOfEq_homOfEq' {A : Type u} [CMRA A] [ORA.Discrete A] {X : GCamera.{u}}
+theorem homOfEq_homOfEq' {A : Type u} [CMRA A] [ORA.Discrete A] {X : GCamera.{u}}
     (h : X = ⟨A⟩) (x : X.car) : homOfEq h (homOfEq' h x) = x := by
   subst h; rfl
 
-private theorem homOfEq'_homOfEq {A : Type u} [CMRA A] [ORA.Discrete A] {X : GCamera.{u}}
+theorem homOfEq'_homOfEq {A : Type u} [CMRA A] [ORA.Discrete A] {X : GCamera.{u}}
     (h : X = ⟨A⟩) (x : A) : homOfEq' h (homOfEq h x) = x := by
   subst h; rfl
 

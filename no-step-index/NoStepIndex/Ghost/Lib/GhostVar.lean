@@ -1,7 +1,13 @@
-import NoStepIndex.Ghost.Own
-import Iris.Algebra.Lib.DFracAgree
-import Iris.BI.Lib.Fractional
-import Iris.Std.Infinite
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Ghost.Own
+public import Iris.Algebra.Lib.DFracAgree
+public import Iris.BI.Lib.Fractional
+public import Iris.Std.Infinite
 
 /-! # Ghost variables
 
@@ -10,7 +16,7 @@ fraction `dq` of a ghost variable holding `a`, through `iOwn` at the camera `Gho
 `GhostVarG G A` signature. Names and statements are those of Iris-Lean's
 `Iris/Instances/Lib/GhostVar.lean`, over `IProp I (GRes G) U`. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI Iris.Std DFrac DFracAgree ProofMode

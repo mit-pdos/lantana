@@ -1,6 +1,12 @@
-import NoStepIndex.Ghost.Res
-import NoStepIndex.Tower.HasRank
-import NoStepIndex.Tower.Registry
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import NoStepIndex.Ghost.Res
+public import NoStepIndex.Tower.HasRank
+public import NoStepIndex.Tower.Registry
 
 /-! # Ownership of ghost state
 
@@ -10,7 +16,7 @@ the ghost name `γ`, in the base of the world. Its laws carry Iris-Lean's names:
 elements, allocation (`iOwn_alloc*`), updates (`iOwn_update*`), and the proof-mode instances.
 Ownership lives in the base, so it fits at every rank (`fits_iOwn`, `HasRank.iOwn`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI Iris.Std ORA Pred ProofMode
