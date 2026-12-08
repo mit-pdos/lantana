@@ -727,6 +727,70 @@ theorem twp_pure_reshape [h : Reshape e ctx r] [hp : PureExec φ n r r'] (hφ : 
 
 end reshape
 
+/-! ## One pure step of the step functional, for coinduction and induction
+
+In a proof by coinduction (`wp_coind`) the candidate `X` must be shown to be a post-fixed point:
+`X a ⊢ wpPre S d X a`. The step functional takes exactly one step; `wpPre_pure_step` takes it
+when it is pure. Dually, in a proof by induction (`twp_ind`), `wpPre_pure_step_elim` runs one
+pure step of the step functional. -/
+
+section stepFunctional
+
+variable {X : NSet Nm × Exp × (Val → PROP) → PROP} {e e₁ e₂ r r' : Exp} {ctx : Exp → Exp}
+  {φ : Prop}
+
+/-- A pure step into the family `X` is in the step functional applied to `X`. -/
+theorem wpPre_pure_step (hpure : e₁ -ᵖ-> e₂) : X (E, e₂, Φ) ⊢ wpPre S d X (E, e₁, Φ) := by
+  rw [wpPre_of_toVal_none
+    (toVal_none_of_reducible (reducible_of_reducibleNoObs (hpure.safe default)))]
+  iintro H %σ HSI
+  imod fupd_mask_subseteq (S := S) (d := d) (NSet.empty_subset E) with Hclose
+  imodintro
+  isplitr
+  · ipureintro; exact reducible_of_reducibleNoObs (hpure.safe σ)
+  iintro %obs %e₂' %σ₂ %efs %hstep
+  obtain ⟨-, rfl, rfl, rfl⟩ := hpure.deterministic hstep
+  imod Hclose
+  imodintro
+  isplitl [HSI]
+  · iexact HSI
+  isplitl [H]
+  · iexact H
+  · iempintro
+
+/-- One pure step of the step functional: from any state, it gives the family `X` at the
+reduct. -/
+theorem wpPre_pure_step_elim (hpure : e₁ -ᵖ-> e₂) :
+    wpPre S d X (E, e₁, Φ) ⊢
+      ∀ σ, stateInterp σ -∗ fupd S d E E iprop(stateInterp σ ∗ X (E, e₂, Φ)) := by
+  rw [wpPre_of_toVal_none
+    (toVal_none_of_reducible (reducible_of_reducibleNoObs (hpure.safe default)))]
+  iintro H %σ HSI
+  obtain ⟨e₂', σ₂, efs, hstep⟩ := hpure.safe σ
+  obtain ⟨-, rfl, rfl, rfl⟩ := hpure.deterministic hstep
+  imod H $$ HSI with ⟨-, H⟩
+  imod H $$ %(([] : List HeapLang.Observation)) %e₂ %σ %(([] : List Exp)) %hstep
+    with ⟨HSI, HX, -⟩
+  imodintro
+  isplitl [HSI]
+  · iexact HSI
+  · iexact HX
+
+/-- The single step of a one-step `PureExec` instance. -/
+theorem PureExec.one_step [hp : PureExec φ 1 e₁ e₂] (hφ : φ) : e₁ -ᵖ-> e₂ := by
+  have h := hp.pureExec hφ
+  cases h with
+  | tail _ h₁ h₂ => cases h₁; exact h₂
+
+/-- `wpPre_pure_step` at the first redex of `e`, for a one-step `PureExec` instance. -/
+theorem wpPre_pure_reshape [h : Reshape e ctx r] [hp : PureExec φ 1 r r'] (hφ : φ) :
+    X (E, ctx r', Φ) ⊢ wpPre S d X (E, e, Φ) := by
+  have := h.context
+  rw [← h.fill_eq]
+  exact wpPre_pure_step (purePrimStep_fill ctx (PureExec.one_step hφ))
+
+end stepFunctional
+
 /-! ## Normalising expressions
 
 After a β-step the expression contains substitutions, and after a binary operation an
@@ -806,13 +870,23 @@ macro "hl_norm" : tactic => `(tactic| isimp only [HeapLangSimp.subst_anon,
   not_false_eq_true, not_true_eq_false, String.reduceEq, reduceCtorEq,
   HeapLang.Binder.named.injEq, or_true, true_or, or_false, false_or])
 
+open Lean Elab Tactic in
+/-- Run a tactic and fail if it reported an error. (`iapply` reports a failed instance search as
+an error and keeps the instance as a goal, so `first` would not try the next alternative.) -/
+elab "hl_strict " t:tactic : tactic => do
+  let count : TacticM Nat := do
+    return (← getThe Core.State).messages.toList.countP (·.severity == .error)
+  let n ← count
+  evalTactic t
+  if (← count) > n then throwError "hl_strict: the tactic reported an error"
+
 /-- Take the next pure step of the expression of a `wp` or `twp` goal, inside its evaluation
 context, without normalising. -/
 macro "hl_pure_step" : tactic => `(tactic| first
-  | iapply wp_pure_reshape trivial
-  | iapply wp_pure_reshape rfl
-  | iapply twp_pure_reshape trivial
-  | iapply twp_pure_reshape rfl)
+  | hl_strict iapply wp_pure_reshape trivial
+  | hl_strict iapply wp_pure_reshape rfl
+  | hl_strict iapply twp_pure_reshape trivial
+  | hl_strict iapply twp_pure_reshape rfl)
 
 /-- Take the next pure step of the expression of a `wp` or `twp` goal, inside its evaluation
 context, and normalise the result. -/
@@ -822,9 +896,13 @@ macro "hl_pure" : tactic => `(tactic| (hl_pure_step; try hl_norm))
 macro "hl_pures" : tactic => `(tactic| repeat hl_pure)
 
 /-- Focus a `wp` or `twp` goal on the first redex of its expression. -/
-macro "hl_bind" : tactic => `(tactic| first | iapply wp_bind_reshape | iapply twp_bind_reshape)
+macro "hl_bind" : tactic => `(tactic| first
+  | hl_strict iapply wp_bind_reshape
+  | hl_strict iapply twp_bind_reshape)
 
 /-- Finish a `wp` or `twp` goal at a value: prove the postcondition. -/
-macro "hl_value" : tactic => `(tactic| first | iapply wp_value | iapply twp_value)
+macro "hl_value" : tactic => `(tactic| first
+  | hl_strict iapply wp_value
+  | hl_strict iapply twp_value)
 
 end NoStepIndex
