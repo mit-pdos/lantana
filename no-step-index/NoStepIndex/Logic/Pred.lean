@@ -128,7 +128,7 @@ protected def emp : Pred M := ownM unit
 
 /-- The basic update: for every frame `f` compatible with `x`, some `x'` compatible with `f`
 satisfies `P`. -/
-def bupd (P : Pred M) : Pred M where
+protected def bupd (P : Pred M) : Pred M where
   holds x := ✓ x ∧ ∀ f, ✓ (x • f) → ∃ x', ✓ (x' • f) ∧ P.holds x'
   holds_valid h := h.1
   mono h hxy hy := ⟨hy, fun f hf => h.2 f (valid_of_ord (op_mono_left_ord f hxy) hf)⟩
@@ -166,55 +166,83 @@ theorem entails_iff {P Q : Pred M} : (P ⊢ Q) ↔ ∀ x, P.holds x → Q.holds 
 theorem bientails_iff {P Q : Pred M} : (P ⊣⊢ Q) ↔ ∀ x, P.holds x ↔ Q.holds x :=
   ⟨fun h x => ⟨h.1 x, h.2 x⟩, fun h => ⟨fun x => (h x).1, fun x => (h x).2⟩⟩
 
+/-- The pure embedding `⌜φ⌝` holds at the valid elements, if `φ` holds. -/
 theorem pure_holds {φ : Prop} {x : M} : (iprop(⌜φ⌝) : Pred M).holds x ↔ φ ∧ ✓ x := .rfl
 
+/-- `True` holds at the valid elements. -/
 theorem true_holds {x : M} : (iprop(True) : Pred M).holds x ↔ ✓ x :=
   ⟨fun h => h.2, fun h => ⟨trivial, h⟩⟩
 
+/-- `False` holds nowhere. -/
 theorem false_holds {x : M} : ¬ (iprop(False) : Pred M).holds x := fun h => h.1
 
+/-- `ownM a` holds at the valid elements above `a`. -/
 theorem ownM_holds {a x : M} : (ownM a).holds x ↔ ✓ x ∧ a ≼ₒ x := .rfl
 
+/-- `emp` holds at the valid elements above the unit. -/
 theorem emp_holds {x : M} : (iprop(emp) : Pred M).holds x ↔ ✓ x ∧ unit ≼ₒ x := .rfl
 
+/-- Conjunction in the model. -/
 theorem and_holds {P Q : Pred M} {x : M} :
     (iprop(P ∧ Q) : Pred M).holds x ↔ P.holds x ∧ Q.holds x := .rfl
 
+/-- Disjunction in the model. -/
 theorem or_holds {P Q : Pred M} {x : M} :
     (iprop(P ∨ Q) : Pred M).holds x ↔ P.holds x ∨ Q.holds x := .rfl
 
+/-- Implication in the model: `P → Q` holds at a valid `x` if `P` implies `Q` above `x`. -/
 theorem imp_holds {P Q : Pred M} {x : M} :
     (iprop(P → Q) : Pred M).holds x ↔ ✓ x ∧ ∀ y, x ≼ₒ y → P.holds y → Q.holds y := .rfl
 
+/-- Universal quantification over a set of predicates, in the model. -/
 theorem sForall_holds {Ψ : Pred M → Prop} {x : M} :
     (sForall Ψ : Pred M).holds x ↔ ✓ x ∧ ∀ p, Ψ p → p.holds x := .rfl
 
+/-- Existential quantification over a set of predicates, in the model. -/
 theorem sExists_holds {Ψ : Pred M → Prop} {x : M} :
     (sExists Ψ : Pred M).holds x ↔ ∃ p, Ψ p ∧ p.holds x := .rfl
 
+/-- Universal quantification over a type, in the model. -/
 theorem forall_holds {α : Sort _} {Ψ : α → Pred M} {x : M} :
     (iprop(∀ a, Ψ a) : Pred M).holds x ↔ ✓ x ∧ ∀ a, (Ψ a).holds x :=
   ⟨fun ⟨hx, h⟩ => ⟨hx, fun a => h _ ⟨a, rfl⟩⟩,
    fun ⟨hx, h⟩ => ⟨hx, fun _ ⟨a, ha⟩ => by subst ha; exact h a⟩⟩
 
+/-- Existential quantification over a type, in the model. -/
 theorem exists_holds {α : Sort _} {Ψ : α → Pred M} {x : M} :
     (iprop(∃ a, Ψ a) : Pred M).holds x ↔ ∃ a, (Ψ a).holds x :=
   ⟨fun ⟨_, ⟨a, ha⟩, h⟩ => ⟨a, by subst ha; exact h⟩, fun ⟨a, h⟩ => ⟨_, ⟨a, rfl⟩, h⟩⟩
 
+/-- Separating conjunction in the model. -/
 theorem sep_holds {P Q : Pred M} {x : M} :
     (iprop(P ∗ Q) : Pred M).holds x ↔
       ✓ x ∧ ∃ x1 x2 : M, x1 • x2 ≼ₒ x ∧ P.holds x1 ∧ Q.holds x2 := .rfl
 
+/-- Separating implication in the model. -/
 theorem wand_holds {P Q : Pred M} {x : M} :
     (iprop(P -∗ Q) : Pred M).holds x ↔
       ✓ x ∧ ∀ y, ✓ (x • y) → P.holds y → Q.holds (x • y) := .rfl
 
+/-- The persistence modality in the model: `P` holds at the core. -/
 theorem persistently_holds {P : Pred M} {x : M} :
     (iprop(<pers> P) : Pred M).holds x ↔ ✓ x ∧ P.holds (core x) := .rfl
 
+/-- The affinity modality in the model. -/
+theorem affinely_holds {P : Pred M} {x : M} :
+    (iprop(<affine> P) : Pred M).holds x ↔ unit ≼ₒ x ∧ P.holds x :=
+  ⟨fun h => ⟨h.1.2, h.2⟩, fun h => ⟨⟨P.holds_valid h.2, h.1⟩, h.2⟩⟩
+
+/-- The intuitionistic modality in the model. -/
+theorem intuitionistically_holds {P : Pred M} {x : M} :
+    (iprop(□ P) : Pred M).holds x ↔ ✓ x ∧ unit ≼ₒ x ∧ P.holds (core x) :=
+  ⟨fun h => ⟨h.1.1, h.1.2, h.2.2⟩, fun h => ⟨⟨h.1, h.2.1⟩, h.1, h.2.2⟩⟩
+
+/-- The later modality is `True`. -/
 theorem later_holds {P : Pred M} {x : M} : (iprop(▷ P) : Pred M).holds x ↔ ✓ x :=
   true_holds
 
+/-- The basic update in the model: every frame compatible with `x` is compatible with some
+element satisfying `P`. -/
 theorem bupd_holds {P : Pred M} {x : M} :
     (iprop(|==> P) : Pred M).holds x ↔
       ✓ x ∧ ∀ f, ✓ (x • f) → ∃ x', ✓ (x' • f) ∧ P.holds x' := .rfl
