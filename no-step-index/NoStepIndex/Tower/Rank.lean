@@ -23,9 +23,10 @@ class Rank (I : Type u) extends LT I, LE I where
   lt_trans {a b c : I} : a < b → b < c → a < c
   lt_trichotomy (a b : I) : a < b ∨ a = b ∨ b < a
   le_iff_lt_or_eq {a b : I} : a ≤ b ↔ a < b ∨ a = b
-  /-- A rank above the given one. -/
+  /-- The least rank above the given one. -/
   succ : I → I
   lt_succ (a : I) : a < succ a
+  succ_le_of_lt {a b : I} : a < b → succ a ≤ b
 
 namespace Rank
 
@@ -78,6 +79,13 @@ theorem not_lt : ¬a < b ↔ b ≤ a := ⟨fun h => (lt_or_le a b).resolve_left 
 theorem not_le : ¬a ≤ b ↔ b < a := ⟨fun h => (le_or_lt a b).resolve_left h, not_le_of_lt⟩
 
 theorem le_succ (a : I) : a ≤ succ a := le_of_lt (lt_succ a)
+
+theorem lt_succ_iff : a < succ b ↔ a ≤ b :=
+  ⟨fun h => not_lt.mp fun h' => lt_irrefl a (lt_of_lt_of_le h (succ_le_of_lt h')),
+   fun h => lt_of_le_of_lt h (lt_succ b)⟩
+
+theorem succ_le_iff : succ a ≤ b ↔ a < b :=
+  ⟨fun h => lt_of_lt_of_le (lt_succ a) h, succ_le_of_lt⟩
 
 /-! ## The binary maximum -/
 
@@ -139,6 +147,7 @@ instance : Rank Nat where
   le_iff_lt_or_eq := Nat.le_iff_lt_or_eq
   succ := Nat.succ
   lt_succ := Nat.lt_succ_self
+  succ_le_of_lt := Nat.succ_le_of_lt
 
 instance : Rank Ordinals.Ordinal.{v} where
   lt_wf := Ordinals.Ordinal.lt_wf
@@ -147,5 +156,6 @@ instance : Rank Ordinals.Ordinal.{v} where
   le_iff_lt_or_eq := Ordinals.Ordinal.le_iff_lt_or_eq
   succ := Ordinals.Ordinal.succ
   lt_succ := Ordinals.Ordinal.lt_succ
+  succ_le_of_lt := Ordinals.Ordinal.succ_le_of_lt
 
 end NoStepIndex
