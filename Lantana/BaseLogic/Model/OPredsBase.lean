@@ -27,7 +27,7 @@ See `docs/model.md`, §3.
 
 namespace Lantana.Model
 
-open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap
+open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap NoStepIndex
 open Ordinals Ordinal
 open scoped Lantana.Measure
 
@@ -75,7 +75,7 @@ theorem Qp.half_add (p q : Qp) : (p + q).half = p.half + q.half :=
 
 namespace OPreds
 
-variable {GF : BundledGFunctors} [OSatGS GF]
+variable {GF : WorldSig} [OSatGS GF]
 
 /-! ## Definitions -/
 
@@ -98,7 +98,8 @@ def oblFuel (k : OblId) (ℓ : Layer) (μ : Measure) : IProp GF :=
 def oblShare (k : OblId) : IProp GF :=
   iprop(OSat.elem k ∗ OSat.assigned k (Qp.half (Qp.half 1)))
 
-def oblInv [InvGS GF] (N : Namespace) (k : OblId) (P R : IProp GF) : IProp GF :=
+def oblInv [InvGS GF] (N : Namespace) (k : OblId) (P R : IProp GF) {r₁ r₂ : GF.I}
+    [HasRank P r₁] [HasRank R r₂] : IProp GF :=
   iprop(OSat.elem k ∗ OSat.oinv N k (Qp.half (Qp.half 1)) P R)
 
 def witBoundVal [OWitGS GF] (k : OblId) (α : Fuel) : IProp GF :=
@@ -128,67 +129,59 @@ def oblVariant (k : OblId) (P R : IProp GF) : IProp GF :=
 
 /-! ## Instances -/
 
-instance oblAssigned_timeless (k : OblId) (q : Qp) : Timeless (oblAssigned (GF := GF) k q) := by
+instance oblAssigned_hasRank (k : OblId) (q : Qp) :
+    HasRank (oblAssigned (GF := GF) k q) Rank.zero := by
   unfold oblAssigned; infer_instance
 
 instance oblDischarged_persistent (k : OblId) : Persistent (oblDischarged (GF := GF) k) := by
   unfold oblDischarged; infer_instance
 
-instance oblDischarged_timeless (k : OblId) : Timeless (oblDischarged (GF := GF) k) := by
+instance oblDischarged_hasRank (k : OblId) : HasRank (oblDischarged (GF := GF) k) Rank.zero := by
   unfold oblDischarged; infer_instance
 
-instance oblFuelVal_timeless (k : OblId) (α : Fuel) : Timeless (oblFuelVal (GF := GF) k α) := by
+instance oblFuelVal_hasRank (k : OblId) (α : Fuel) :
+    HasRank (oblFuelVal (GF := GF) k α) Rank.zero := by
   unfold oblFuelVal; infer_instance
 
-instance oblFuel_timeless (k : OblId) (ℓ : Layer) (μ : Measure) :
-    Timeless (oblFuel (GF := GF) k ℓ μ) := by
+instance oblFuel_hasRank (k : OblId) (ℓ : Layer) (μ : Measure) :
+    HasRank (oblFuel (GF := GF) k ℓ μ) Rank.zero := by
   unfold oblFuel; infer_instance
 
-instance oblShare_timeless (k : OblId) : Timeless (oblShare (GF := GF) k) := by
+instance oblShare_hasRank (k : OblId) : HasRank (oblShare (GF := GF) k) Rank.zero := by
   unfold oblShare; infer_instance
 
-instance oblInv_persistent [InvGS GF] (N : Namespace) (k : OblId) (P R : IProp GF) :
-    Persistent (oblInv N k P R) := by
+instance oblInv_persistent [InvGS GF] (N : Namespace) (k : OblId) (P R : IProp GF)
+    {r₁ r₂ : GF.I} [HasRank P r₁] [HasRank R r₂] : Persistent (oblInv N k P R) := by
   unfold oblInv; infer_instance
 
-instance oblInv_contractive_left [InvGS GF] (N : Namespace) (k : OblId) (R : IProp GF) :
-    OFE.Contractive (fun P => oblInv (GF := GF) N k P R) where
-  distLater_dist h := sep_ne.ne .rfl (OFE.Contractive.distLater_dist
-    (f := fun P => OSat.oinv N k (Qp.half (Qp.half 1)) P R) h)
+instance oblInv_hasRank [InvGS GF] (N : Namespace) (k : OblId) (P R : IProp GF)
+    {r₁ r₂ r t : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r]
+    [RankEq (Rank.succ r) t] : HasRank (oblInv (GF := GF) N k P R) t := by
+  unfold oblInv; infer_instance
 
-instance oblInv_contractive_right [InvGS GF] (N : Namespace) (k : OblId) (P : IProp GF) :
-    OFE.Contractive (fun R => oblInv (GF := GF) N k P R) where
-  distLater_dist h := sep_ne.ne .rfl (OFE.Contractive.distLater_dist
-    (f := fun R => OSat.oinv N k (Qp.half (Qp.half 1)) P R) h)
+instance oblVariant_hasRank (k : OblId) (P R : IProp GF) {r₁ r₂ t : GF.I} [HasRank P r₁]
+    [HasRank R r₂] [RankEq (Rank.max r₁ r₂) t] : HasRank (oblVariant (GF := GF) k P R) t := by
+  unfold oblVariant; infer_instance
 
 instance witBoundVal_persistent [OWitGS GF] (k : OblId) (α : Fuel) :
     Persistent (witBoundVal (GF := GF) k α) := by
   unfold witBoundVal; infer_instance
 
-instance witBoundVal_timeless [OWitGS GF] (k : OblId) (α : Fuel) :
-    Timeless (witBoundVal (GF := GF) k α) := by
+instance witBoundVal_hasRank [OWitGS GF] (k : OblId) (α : Fuel) :
+    HasRank (witBoundVal (GF := GF) k α) Rank.zero := by
   unfold witBoundVal; infer_instance
 
-instance witCred_timeless [OWitGS GF] (k : OblId) (a : Fuel) :
-    Timeless (witCred (GF := GF) k a) := by
+instance witCred_hasRank [OWitGS GF] (k : OblId) (a : Fuel) :
+    HasRank (witCred (GF := GF) k a) Rank.zero := by
   unfold witCred; infer_instance
 
 instance witLayer_persistent [OWitGS GF] (k : OblId) (ℓ : Layer) :
     Persistent (witLayer (GF := GF) k ℓ) := by
   unfold witLayer; infer_instance
 
-instance witLayer_timeless [OWitGS GF] (k : OblId) (ℓ : Layer) :
-    Timeless (witLayer (GF := GF) k ℓ) := by
+instance witLayer_hasRank [OWitGS GF] (k : OblId) (ℓ : Layer) :
+    HasRank (witLayer (GF := GF) k ℓ) Rank.zero := by
   unfold witLayer; infer_instance
-
-instance collectFuels_timeless (α : Fuel) (F : OblMap (Layer × Measure)) :
-    Timeless (collectFuels (GF := GF) α F) := by
-  unfold collectFuels; infer_instance
-
-instance witFuels_timeless [OWitGS GF] (k : OblId) (ℓ : Layer) (α : Fuel)
-    (F : OblMap (Layer × Measure)) :
-    Timeless (witFuels (GF := GF) k ℓ α F) := by
-  unfold witFuels; infer_instance
 
 instance collectFuels_empty_persistent (α : Fuel) :
     Persistent (collectFuels (GF := GF) α ∅) := by
@@ -416,9 +409,10 @@ theorem witFuels_decr [OWitGS GF] (k : OblId) (ℓ : Layer) (α : Fuel)
 
 /-! ### Invariants over obligations -/
 
-theorem oblInv_alloc_assigned [InvGS GF] (E : CoPset) (N : Namespace) (k : OblId)
-    (P R : IProp GF) :
-    ⊢@{IProp GF} oblAssigned k (Qp.half 1) -∗ ▷ P ={E}=∗ oblInv N k P R := by
+theorem oblInv_alloc_assigned [G : InvGS GF] (E : CoPset) (N : Namespace) (k : OblId)
+    (P R : IProp GF) {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r]
+    [InDomain G r] :
+    ⊢@{IProp GF} oblAssigned k (Qp.half 1) -∗ P ={E}=∗ oblInv N k P R := by
   unfold oblAssigned oblInv
   iintro ⟨#He, Ha⟩ HP
   imod OSat.oinv_alloc_assigned E N k (Qp.half (Qp.half 1)) P R $$ [$Ha $HP] with H
@@ -426,9 +420,10 @@ theorem oblInv_alloc_assigned [InvGS GF] (E : CoPset) (N : Namespace) (k : OblId
   iframe H
   iexact He
 
-theorem oblInv_alloc_discharged [InvGS GF] (E : CoPset) (N : Namespace) (k : OblId)
-    (P R : IProp GF) :
-    ⊢@{IProp GF} oblDischarged k -∗ ▷ R ={E}=∗ oblInv N k P R := by
+theorem oblInv_alloc_discharged [G : InvGS GF] (E : CoPset) (N : Namespace) (k : OblId)
+    (P R : IProp GF) {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r]
+    [InDomain G r] :
+    ⊢@{IProp GF} oblDischarged k -∗ R ={E}=∗ oblInv N k P R := by
   unfold oblDischarged oblInv
   iintro ⟨#He, #Hd⟩ HR
   imod OSat.oinv_alloc_discharged E N k (Qp.half (Qp.half 1)) P R $$ [$Hd $HR] with H
@@ -460,22 +455,21 @@ theorem oblVariant_eq' (k : OblId) (P R : IProp GF) :
     iright
     iframe
 
-theorem oblInv_acc [InvGS GF] (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF)
+theorem oblInv_acc [G : InvGS GF] (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF)
+    {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r] [InDomain G r]
     (hN : ↑N ⊆ E) :
-    oblInv N k P R ⊢@{IProp GF} |={E, E \ ↑N}=> ▷ oblVariant k P R ∗
-      (▷ oblVariant k P R ={E \ ↑N, E}=∗ True) := by
+    oblInv N k P R ⊢@{IProp GF} |={E, E \ ↑N}=> oblVariant k P R ∗
+      (oblVariant k P R ={E \ ↑N, E}=∗ True) := by
   unfold oblInv
   iintro ⟨#He, #I⟩
   imod OSat.oinv_acc E N k _ P R hN $$ I with ⟨HV, Hclose⟩
   imodintro
   isplitl [HV]
-  · inext
-    iapply oblVariant_eq k P R
+  · iapply oblVariant_eq k P R
     iframe HV
     iexact He
   · iintro HV
     iapply Hclose
-    inext
     iapply oblVariant_eq' k P R $$ HV
 
 end OPreds
