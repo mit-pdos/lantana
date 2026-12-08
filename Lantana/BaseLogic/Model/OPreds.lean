@@ -22,12 +22,12 @@ See `docs/model.md`, §2, §3, §5 and §6. -/
 
 namespace Lantana.Model.OPreds
 
-open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap
+open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap NoStepIndex
 open Ordinals Ordinal
 open Fairness.FairnessAssumption (CounterMove GrantsOnly)
 open scoped Lantana.Measure
 
-variable {GF : BundledGFunctors}
+variable {GF : WorldSig}
 
 /-! ## Definitions -/
 
@@ -53,16 +53,17 @@ def thActive (i : ThreadId) : IProp GF :=
 def thDone (i : ThreadId) : IProp GF :=
   OForest.done i
 
-instance parSelf_timeless (p : Parent) : Timeless (parSelf (GF := GF) p) := by
+instance parSelf_hasRank (p : Parent) : HasRank (parSelf (GF := GF) p) Rank.zero := by
   cases p <;> unfold parSelf <;> infer_instance
 
-instance parKids_timeless (p : Parent) (K : OblIds) : Timeless (parKids (GF := GF) p K) := by
+instance parKids_hasRank (p : Parent) (K : OblIds) :
+    HasRank (parKids (GF := GF) p K) Rank.zero := by
   unfold parKids; infer_instance
 
-instance thActive_timeless (i : ThreadId) : Timeless (thActive (GF := GF) i) := by
+instance thActive_hasRank (i : ThreadId) : HasRank (thActive (GF := GF) i) Rank.zero := by
   unfold thActive; infer_instance
 
-instance thDone_timeless (i : ThreadId) : Timeless (thDone (GF := GF) i) := by
+instance thDone_hasRank (i : ThreadId) : HasRank (thDone (GF := GF) i) Rank.zero := by
   unfold thDone; infer_instance
 
 instance thDone_persistent (i : ThreadId) : Persistent (thDone (GF := GF) i) := by
@@ -986,7 +987,7 @@ theorem mphys_forks {n₁ n₂ tc₁ tc₂ : Nat} {crashed₁ crashed₂ : Threa
     (hn : n₁ ≤ n₂) (htc : tc₁ ≤ tc₂) (hcr₁ : ∀ j, tc₁ ≤ j → ¬crashed₁ j) :
     (([∗list] j ∈ List.range' tc₁ (tc₂ - tc₁),
         thActive j ∗ parKids (.thread j) ∅ ∗ OForest.bill j ∅) ={∅}=∗
-      alc (mupd n₂ (mcrash n₂ tc₂ crashed₁ crashed₂ P))) ⊢
+      mupd n₂ (mcrash n₂ tc₂ crashed₁ crashed₂ P)) ⊢
       mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P := by
   unfold mphys
   iintro H %h %a %Ω %W %FW HM
@@ -1032,31 +1033,31 @@ theorem mphys_step_kids (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : T
     (hn : n₁ ≤ n₂) (htc : tc₁ ≤ tc₂) (hcr₁ : ∀ j, tc₁ ≤ j → ¬crashed₁ j) :
     (([∗list] j ∈ List.range' tc₁ (tc₂ - tc₁),
         thActive j ∗ parKids (.thread j) ∅ ∗ OForest.bill j ∅) ={∅}=∗
-      alc (mupd n₂ iprop(
+      mupd n₂ iprop(
         ([∗list] j ∈ List.range tc₂,
           ⌜¬crashed₁ j ∧ crashed₂ j⌝ -∗ thActive j ∗ parKids (.thread j) ∅) ∗
         (([∗list] j ∈ List.range tc₂,
-          ⌜crashed₁ j ∧ ¬crashed₂ j⌝ -∗ thActive j ∗ parKids (.thread j) ∅) -∗ P)))) ⊢
+          ⌜crashed₁ j ∧ ¬crashed₂ j⌝ -∗ thActive j ∗ parKids (.thread j) ∅) -∗ P))) ⊢
       mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P := by
   iintro H
   iapply mphys_forks hn htc hcr₁
   iintro Hl
   imod H $$ Hl with H
   imodintro
-  iapply alc_mono (mupd_mono (mcrash_kids n₂ tc₂ crashed₁ crashed₂ P)) $$ H
+  iapply mupd_mono (mcrash_kids n₂ tc₂ crashed₁ crashed₂ P) $$ H
 
 /-- A step that forks the threads `tc₁, …, tc₂ - 1` and keeps the crash map. -/
 theorem mphys_step_fork (n₁ n₂ tc₁ tc₂ : Nat) (crashed : ThreadId → Prop) (P : IProp GF)
     (hn : n₁ ≤ n₂) (htc : tc₁ ≤ tc₂) (hcr : ∀ j, tc₁ ≤ j → ¬crashed j) :
     (([∗list] j ∈ List.range' tc₁ (tc₂ - tc₁),
-        thActive j ∗ parKids (.thread j) ∅ ∗ OForest.bill j ∅) ={∅}=∗ alc (mupd n₂ P)) ⊢
+        thActive j ∗ parKids (.thread j) ∅ ∗ OForest.bill j ∅) ={∅}=∗ mupd n₂ P) ⊢
       mphys n₁ n₂ tc₁ tc₂ crashed crashed P := by
   iintro H
   iapply mphys_forks hn htc hcr
   iintro Hl
   imod H $$ Hl with H
   imodintro
-  iapply alc_mono (mupd_mono (mcrash_intro n₂ tc₂ crashed P)) $$ H
+  iapply mupd_mono (mcrash_intro n₂ tc₂ crashed P) $$ H
 
 end Physical
 
