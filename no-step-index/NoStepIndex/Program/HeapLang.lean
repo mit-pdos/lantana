@@ -92,6 +92,18 @@ theorem erasedSteps_of_baseStep {e e' : Exp} {σ σ' : State} {obs : List HeapLa
     ([e], σ) -·->ₜₚ* (e' :: efs, σ') :=
   .tail .refl ⟨obs, Step.atomic (t₁ := []) (t₂ := []) (EctxLanguage.primStep_of_baseStep h)⟩
 
+/-- An application of a literal to a value is stuck: it is not a value, and it takes no step (its
+subexpressions are values, and the only base step of an application of values is the β-step of
+a function). (For the end of a concrete execution fed to adequacy.) -/
+theorem not_notStuck_app_lit {l : BaseLit} {v : Val} {σ : State} :
+    ¬NotStuck (hl(v(#l) v(&v)), σ) := by
+  rintro (h | ⟨obs, e', σ', efs, hstep⟩)
+  · exact absurd h (by simp [ToVal.toVal])
+  · have hsub : EctxLanguage.SubredexesAreValues hl(v(#l) v(&v)) :=
+      EctxItemLanguage.subredexes_are_values fun Ki e' heq => by
+        cases Ki <;> cases heq <;> rfl
+    cases EctxLanguage.baseStep_of_primStep hstep hsub
+
 section programG
 
 variable {PROP : Type _} [BI PROP] [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
@@ -730,6 +742,14 @@ theorem erasedStep_of_baseStep_reshape {e r r' : Exp} {ctx : Exp → Exp} [h : R
   rw [← h.fill_eq]
   exact ⟨obs, Step.atomic (t₁ := []) (t₂ := [])
     (Context.primStep_fill (EctxLanguage.primStep_of_baseStep hs))⟩
+
+/-- An execution of one thread extended by a base step of the first redex of its last
+expression, in its evaluation context, that forks no thread. (For a concrete execution of several
+steps: start from `.refl` and add one step at a time.) -/
+theorem erasedSteps_tail_baseStep_reshape {e₀ e r r' : Exp} {ctx : Exp → Exp} [Reshape e ctx r]
+    {σ₀ σ σ' : State} {obs : List HeapLang.Observation} (h : ([e₀], σ₀) -·->ₜₚ* ([e], σ))
+    (hs : HeapLang.BaseStep r σ obs r' σ' []) : ([e₀], σ₀) -·->ₜₚ* ([ctx r'], σ') :=
+  .tail h (erasedStep_of_baseStep_reshape hs)
 
 set_option synthInstance.checkSynthOrder false in
 /-- A binary operation as a pure step whose result is computed (HeapLang's own instance leaves
