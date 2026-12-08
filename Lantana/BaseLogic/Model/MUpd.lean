@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Iris.BI.Lib.Fixpoint
+public import NoStepIndex.Fixpoint.BIFix
 public import Lantana.BaseLogic.FUpd
 public import Lantana.BaseLogic.Model.ModelHistory
 public import Lantana.BaseLogic.Model.OSat
@@ -26,26 +26,25 @@ See `docs/model.md`, §5.
 
 namespace Lantana
 
-open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap
+open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap NoStepIndex
 open Lantana.Model
 open Fairness.FairnessAssumption (CounterMove)
 
 /-- The ghost state of the model that a world provides, with fairness assumptions indexed by
 `Idx`. -/
-class ModelGpreS (Idx : outParam Type) (GF : BundledGFunctors) where
-  [invG : InvGpreS GF]
+class ModelGpreS (Idx : outParam Type) (GF : WorldSig) where
   [osatG : OSatGpreS GF]
   [owitG : OWitGpreS GF]
   [oforestG : OForestGpreS GF]
   [mhistG : MHistGpreS GF]
   [ofairG : OFairGpreS Idx GF]
 
-attribute [reducible, instance] ModelGpreS.invG ModelGpreS.osatG ModelGpreS.owitG
-  ModelGpreS.oforestG ModelGpreS.mhistG ModelGpreS.ofairG
+attribute [reducible, instance] ModelGpreS.osatG ModelGpreS.owitG ModelGpreS.oforestG
+  ModelGpreS.mhistG ModelGpreS.ofairG
 
-/-- The ghost state of the model: invariants and credits, obligations, witnesses, the forest,
-the model history and the fairness witnesses of assumptions indexed by `Idx`. -/
-class ModelGS (Idx : outParam Type) (GF : BundledGFunctors) where
+/-- The ghost state of the model: the invariant state, obligations, witnesses, the forest, the
+model history and the fairness witnesses of assumptions indexed by `Idx`. -/
+class ModelGS (Idx : outParam Type) (GF : WorldSig) where
   [toInvGS : InvGS GF]
   [toOSatGS : OSatGS GF]
   [toOWitGS : OWitGS GF]
@@ -58,11 +57,11 @@ attribute [reducible, instance] ModelGS.toInvGS ModelGS.toOSatGS ModelGS.toOWitG
 
 namespace Model
 
-open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap
+open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap NoStepIndex
 
 section ModelInterp
 
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
 
 /-- The model interpretation: the history of `i + 1` events ending at `(n, Ω)`, the obligations
 `Ω`, the forest at the view `tc`, `crashed`, the witnesses `W` with their invariant, and the
@@ -72,9 +71,9 @@ def modelInterp (h : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
   iprop(modelHistoryInterp h i n Ω ∗ osat Ω ∗ oforest Ω tc crashed ∗ owit W ∗ ofair FW ∗
     ⌜OWitInvFair Ω W⌝)
 
-instance modelInterp_timeless (h : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
+instance modelInterp_hasRank (h : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) :
-    Timeless (modelInterp (GF := GF) h i Ω W FW n tc crashed) := by
+    HasRank (modelInterp (GF := GF) h i Ω W FW n tc crashed) Rank.zero := by
   unfold modelInterp; infer_instance
 
 theorem modelInterp_owitInv (h : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
@@ -147,41 +146,50 @@ theorem mupdPre_mono (n : Nat) {Φ Ψ : IProp GF → IProp GF} :
     iframe HM
     iapply H $$ HΦ
 
-instance mupdPre_monoPred (n : Nat) : BIMonoPred (mupdPre (GF := GF) n) where
-  mono_pred := by
-    intro Φ Ψ _ _
-    iintro #H %P Hpre
-    iapply mupdPre_mono n $$ [] Hpre
-    iexact H
-  mono_pred_ne {Φ} _ := ⟨fun {m} P Q hPQ => by
-    unfold mupdPre
-    refine or_ne.ne (OFE.NonExpansive.ne hPQ) ?_
-    refine forall_ne fun h => forall_ne fun i => forall_ne fun Ω₁ => forall_ne fun W₁ =>
-      forall_ne fun FW => forall_ne fun tc => forall_ne fun crashed => ?_
-    refine wand_ne.ne .rfl (OFE.NonExpansive.ne ?_)
-    refine exists_ne fun Ω₂ => exists_ne fun new =>
-      sep_ne.ne .rfl (forall_ne fun W₂ => forall_ne fun FW₂ => ?_)
-    refine wand_ne.ne .rfl (OFE.NonExpansive.ne ?_)
-    exact sep_ne.ne .rfl (OFE.NonExpansive.ne hPQ)⟩
+theorem mupdPre_monoPred (n : Nat) : Mono (mupdPre (GF := GF) n) := by
+  intro Φ Ψ h P
+  iintro Hpre
+  iapply mupdPre_mono n $$ [] Hpre
+  iintro !> %P' HΦ
+  iapply h P' $$ HΦ
 
 /-- The base model update `|=[n]=>m P` at position `n`. -/
-def mupd (n : Nat) (P : IProp GF) : IProp GF := bi_least_fixpoint (mupdPre n) P
+def mupd (n : Nat) (P : IProp GF) : IProp GF := lfp (mupdPre n) P
 
 theorem mupd_unfold (n : Nat) (P : IProp GF) :
     mupd n P ⊣⊢ mupdPre n (mupd n) P :=
-  (least_fixpoint_unfold ..).to_bi
+  lfp_unfold (mupdPre_monoPred n) P
 
-instance mupd_ne (n : Nat) : OFE.NonExpansive (mupd (GF := GF) n) :=
-  inferInstanceAs (OFE.NonExpansive (bi_least_fixpoint (mupdPre n)))
-
-theorem mupd_ind_strong (n : Nat) (Ψ : IProp GF → IProp GF) [OFE.NonExpansive Ψ] :
+theorem mupd_ind_strong (n : Nat) (Ψ : IProp GF → IProp GF) :
     □ (∀ P, mupdPre n (fun P => iprop(Ψ P ∧ mupd n P)) P -∗ Ψ P) ⊢
-      ∀ P, mupd n P -∗ Ψ P :=
-  wand_entails (least_fixpoint_ind (mupdPre n) Ψ)
+      ∀ P, mupd n P -∗ Ψ P := by
+  have h : ∀ P, mupd n P ⊢
+      □ (∀ P, mupdPre n (fun P => iprop(Ψ P ∧ mupd n P)) P -∗ Ψ P) -∗ Ψ P :=
+    lfp_ind_strong (mupdPre_monoPred n) fun P => by
+      iintro Hpre #H
+      iapply H
+      iapply mupdPre_mono n $$ [] Hpre
+      iintro !> %P' HX
+      isplit
+      · icases HX with ⟨HX, -⟩
+        iapply HX $$ H
+      · icases HX with ⟨-, HP'⟩
+        unfold mupd
+        iexact HP'
+  iintro #H %P HP
+  iapply h P $$ HP H
 
-theorem mupd_ind (n : Nat) (Ψ : IProp GF → IProp GF) [OFE.NonExpansive Ψ] :
-    □ (∀ P, mupdPre n Ψ P -∗ Ψ P) ⊢ ∀ P, mupd n P -∗ Ψ P :=
-  wand_entails (least_fixpoint_iter (mupdPre n) (Φ := Ψ))
+theorem mupd_ind (n : Nat) (Ψ : IProp GF → IProp GF) :
+    □ (∀ P, mupdPre n Ψ P -∗ Ψ P) ⊢ ∀ P, mupd n P -∗ Ψ P := by
+  have h : ∀ P, mupd n P ⊢ □ (∀ P, mupdPre n Ψ P -∗ Ψ P) -∗ Ψ P :=
+    lfp_ind fun P => by
+      iintro Hpre #H
+      iapply H
+      iapply mupdPre_mono n $$ [] Hpre
+      iintro !> %P' HX
+      iapply HX $$ H
+  iintro #H %P HP
+  iapply h P $$ HP H
 
 theorem fupd_mupd (n : Nat) (P : IProp GF) : (|={∅}=> P) ⊢ mupd n P := by
   iintro H
@@ -260,7 +268,6 @@ theorem modelInterp_eventObl_lookup (h : List MEvent) (i : Nat) (Ω : Obligation
 theorem mupd_bind (n : Nat) (P Q : IProp GF) :
     (P -∗ mupd n Q) ⊢ mupd n P -∗ mupd n Q := by
   letI Ψ : IProp GF → IProp GF := fun P => iprop((P -∗ mupd n Q) -∗ mupd n Q)
-  letI : OFE.NonExpansive Ψ := ⟨fun _ _ _ h => wand_ne.ne (wand_ne.ne h .rfl) .rfl⟩
   iintro HPQ HP
   iapply mupd_ind_strong n Ψ $$ [] HP HPQ
   iintro !> %P' Hpre HPQ'
@@ -327,9 +334,6 @@ theorem mupd_run (n : Nat) (γ : ThreadId → Fuel → Fuel)
       ⌜OWitInvLb γ Ω W ∧ FairInvLb δ FW⌝ → modelInterp h i Ω W FW n tc crashed ={∅}=∗
       P ∗ ∃ h' i' Ω' W' FW', ⌜Obligations.le Ω Ω' ∧ OWitInvLb γ Ω' W' ∧ FairInvLb δ FW'⌝ ∗
         modelInterp (h ++ h') (i + i') Ω' W' FW' n tc crashed)
-  letI : OFE.NonExpansive Ψ := ⟨fun _ _ _ h => forall_ne fun _ => forall_ne fun _ =>
-    forall_ne fun _ => forall_ne fun _ => forall_ne fun _ => forall_ne fun _ => forall_ne fun _ =>
-      imp_ne.ne .rfl (wand_ne.ne .rfl (OFE.NonExpansive.ne (sep_ne.ne h .rfl)))⟩
   iintro HM
   iapply mupd_ind n Ψ $$ [] HM
   iintro !> %P' Hpre %h %i %Ω %W %FW %tc %crashed %⟨hLb, hFLb⟩ HM
@@ -362,10 +366,8 @@ theorem mupd_run (n : Nat) (γ : ThreadId → Fuel → Fuel)
 
 end ModelInterp
 
-/-- The ghost names of the model, small enough for the existential property of satisfiability. -/
+/-- The ghost names of the model, allocated together at adequacy. -/
 structure _root_.Lantana.ModelNames where
-  /-- World satisfaction and the credits. -/
-  inv : InvNames
   /-- The obligations. -/
   osat : OSatNames
   /-- The name map of the witnesses. -/
@@ -377,10 +379,11 @@ structure _root_.Lantana.ModelNames where
   /-- The fairness witnesses. -/
   ofair : OFairNames
 
-/-- The ghost state of the model at the names `γ`, over the world's cameras. -/
-@[reducible] def _root_.Lantana.ModelGS.ofNames {GF : BundledGFunctors} {Idx : Type}
+/-- The ghost state of the model at the names `γ`, over the world's cameras and the invariant
+state. -/
+@[reducible] def _root_.Lantana.ModelGS.ofNames {GF : WorldSig} {Idx : Type} [InvGS GF]
     [ModelGpreS Idx GF] (γ : ModelNames) : ModelGS Idx GF where
-  toInvGS := InvGS.ofNames γ.inv
+  toInvGS := ‹InvGS GF›
   toOSatGS := OSatGS.ofNames γ.osat
   toOWitGS := OWitGS.ofName γ.owit
   toOForestGS := OForestGS.ofNames γ.oforest
@@ -388,34 +391,28 @@ structure _root_.Lantana.ModelNames where
   toOFairGS := OFairGS.ofNames γ.ofair
 
 /-- `modelInterp_alloc` at ghost names `γ`. -/
-theorem modelInterp_alloc_names {GF : BundledGFunctors} {Idx : Type} [ModelGpreS Idx GF]
+theorem modelInterp_alloc_names {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGpreS Idx GF]
     (n : Nat) (crashed : ThreadId → Prop) :
     ⊢@{IProp GF} |==> ∃ γ : ModelNames, letI := ModelGS.ofNames (GF := GF) γ
-      iprop((∃ x : Ordinals.Ordinal.{1}, ●£ₒ x) ∗ wsat ∗ ownE ⊤ ∗
-        modelInterp [(n, ∅)] 0 ∅ ∅ ∅ n 0 crashed ∗ OFair.counts fun _ => some 0) := by
-  imod invGS_alloc_names (GF := GF) with ⟨%γi, ⟨%x, Hc⟩, Hw, HE⟩
+      iprop(modelInterp [(n, ∅)] 0 ∅ ∅ ∅ n 0 crashed ∗ OFair.counts fun _ => some 0) := by
   imod modelHistoryInterp_init_names (GF := GF) n ∅ with ⟨%γh, HH⟩
   imod osat_alloc_names (GF := GF) with ⟨%γs, Hs⟩
   imod @owit_alloc_names GF (OSatGS.ofNames γs) _ with ⟨%γw, Hwit⟩
   imod @oforest_alloc_names GF (OSatGS.ofNames γs) _ crashed with ⟨%γf, Hf⟩
   imod ofair_alloc_names (Idx := Idx) (GF := GF) with ⟨%γa, Hfw, Hcounts⟩
   imodintro
-  iexists ⟨γi, γs, γw, γf, γh, γa⟩
-  isplitl [Hc]
-  · iexists x
-    iexact Hc
-  iframe Hw HE Hcounts
+  iexists ⟨γs, γw, γf, γh, γa⟩
+  iframe Hcounts
   unfold modelInterp
   iframe HH Hs Hf Hwit Hfw
   ipureintro
   exact owitInv_empty
 
-/-- Allocation of the model, with the credit supply, world satisfaction, the full mask of the
-invariants and the counts of all fairness assumptions at `0`, at any crash map. -/
-theorem modelInterp_alloc {GF : BundledGFunctors} {Idx : Type} [ModelGpreS Idx GF] (n : Nat)
+/-- Allocation of the model over the invariant state, with the counts of all fairness
+assumptions at `0`, at any crash map. -/
+theorem modelInterp_alloc {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGpreS Idx GF] (n : Nat)
     (crashed : ThreadId → Prop) :
     ⊢@{IProp GF} |==> ∃ _ : ModelGS Idx GF,
-      (∃ x : Ordinals.Ordinal.{1}, ●£ₒ x) ∗ wsat ∗ ownE ⊤ ∗
       modelInterp [(n, ∅)] 0 ∅ ∅ ∅ n 0 crashed ∗ OFair.counts fun _ => some 0 := by
   imod modelInterp_alloc_names (GF := GF) n crashed with ⟨%γ, H⟩
   imodintro
@@ -426,7 +423,7 @@ theorem modelInterp_alloc {GF : BundledGFunctors} {Idx : Type} [ModelGpreS Idx G
 
 section Physical
 
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
 
 /-- The progress round of the scheduled thread `i`, at the moves `mv` of the assumptions: every
 obligation of `i` and every assigned witness progress strictly, and every fairness witness
@@ -448,41 +445,14 @@ def mcrash (n tc : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P : IProp G
     (FW : FairWitMap (Idx × FairWitness)),
     modelInterp h a Ω W FW n tc crashed₁ ={∅}=∗ modelInterp h a Ω W FW n tc crashed₂ ∗ P)
 
-/-- The physical round, in three stages: the position and the thread count change; under the
-step's later credits, a model update at `n₂`; the crash map changes (`mcrash`). -/
+/-- The physical round, in three stages: the position and the thread count change; a model
+update at `n₂`; the crash map changes (`mcrash`). -/
 def mphys (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P : IProp GF) : IProp GF :=
   iprop(∀ (h : List MEvent) (a : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)),
     modelInterp h a Ω W FW n₁ tc₁ crashed₁ ={∅}=∗
       modelInterp (h ++ [(n₂, Ω)]) (a + 1) Ω W FW n₂ tc₂ crashed₁ ∗
-      alc (mupd n₂ (mcrash n₂ tc₂ crashed₁ crashed₂ P)))
-
-instance mprog_ne (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
-    (i : ThreadId) : OFE.NonExpansive (mprog (GF := GF) n tc crashed mv i) :=
-  ⟨fun _ _ _ h => by
-    unfold mprog
-    refine forall_ne fun _ => forall_ne fun _ => forall_ne fun _ => forall_ne fun _ =>
-      forall_ne fun _ => ?_
-    refine wand_ne.ne .rfl (OFE.NonExpansive.ne ?_)
-    refine exists_ne fun _ => sep_ne.ne .rfl (forall_ne fun _ => forall_ne fun _ => ?_)
-    exact wand_ne.ne .rfl (OFE.NonExpansive.ne (sep_ne.ne .rfl h))⟩
-
-instance mcrash_ne (n tc : Nat) (crashed₁ crashed₂ : ThreadId → Prop) :
-    OFE.NonExpansive (mcrash (GF := GF) n tc crashed₁ crashed₂) :=
-  ⟨fun _ _ _ h => by
-    unfold mcrash
-    refine forall_ne fun _ => forall_ne fun _ => forall_ne fun _ => forall_ne fun _ =>
-      forall_ne fun _ => ?_
-    exact wand_ne.ne .rfl (OFE.NonExpansive.ne (sep_ne.ne .rfl h))⟩
-
-instance mphys_ne (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop) :
-    OFE.NonExpansive (mphys (GF := GF) n₁ n₂ tc₁ tc₂ crashed₁ crashed₂) :=
-  ⟨fun _ _ _ h => by
-    unfold mphys
-    refine forall_ne fun _ => forall_ne fun _ => forall_ne fun _ => forall_ne fun _ =>
-      forall_ne fun _ => ?_
-    refine wand_ne.ne .rfl (OFE.NonExpansive.ne (sep_ne.ne .rfl ?_))
-    exact alc_ne.ne ((mupd_ne n₂).ne ((mcrash_ne n₂ tc₂ crashed₁ crashed₂).ne h))⟩
+      mupd n₂ (mcrash n₂ tc₂ crashed₁ crashed₂ P))
 
 theorem mprog_wand (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
     (i : ThreadId) (P Q : IProp GF) :
@@ -579,8 +549,6 @@ theorem mphys_wand (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : Thread
   imod H $$ HM with ⟨HM, HP⟩
   imodintro
   iframe HM
-  iapply alc_wand $$ [HPQ] HP
-  iintro HP
   iapply mupd_bind n₂ _ _ $$ [HPQ] HP
   iintro HP
   iapply mupd_intro
@@ -610,15 +578,12 @@ theorem mphys_run (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadI
       ∀ (h : List MEvent) (a : Nat) (Ω : Obligations) (W : Witnesses)
         (FW : FairWitMap (Idx × FairWitness)),
       ⌜OWitInvLb γ Ω W ∧ FairInvLb δ FW⌝ → modelInterp h a Ω W FW n₁ tc₁ crashed₁ ={∅}=∗
-        alc iprop(|={∅}=> P ∗ ∃ h' a' Ω' W' FW',
+        P ∗ ∃ h' a' Ω' W' FW',
           ⌜Obligations.le Ω Ω' ∧ OWitInvLb γ Ω' W' ∧ FairInvLb δ FW'⌝ ∗
-          modelInterp (h ++ h') (a + a') Ω' W' FW' n₂ tc₂ crashed₂) := by
+          modelInterp (h ++ h') (a + a') Ω' W' FW' n₂ tc₂ crashed₂ := by
   unfold mphys
   iintro H %h %a %Ω %W %FW %hLb HM
   imod H $$ %h %a %Ω %W %FW HM with ⟨HM, H⟩
-  imodintro
-  iapply alc_wand $$ [HM] H
-  iintro H
   imod mupd_run n₂ γ hγ δ _ $$ H %(h ++ [(n₂, Ω)]) %(a + 1) %Ω %W %FW %tc₂
     %crashed₁ %hLb HM with ⟨H, %h', %a', %Ω', %W', %FW', %⟨hle, hLb', hFLb'⟩, HM⟩
   unfold mcrash

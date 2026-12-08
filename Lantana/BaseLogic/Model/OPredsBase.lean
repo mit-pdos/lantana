@@ -183,6 +183,15 @@ instance witLayer_hasRank [OWitGS GF] (k : OblId) (ℓ : Layer) :
     HasRank (witLayer (GF := GF) k ℓ) Rank.zero := by
   unfold witLayer; infer_instance
 
+instance collectFuels_hasRank (α : Fuel) (F : OblMap (Layer × Measure)) :
+    HasRank (collectFuels (GF := GF) α F) Rank.zero := by
+  unfold collectFuels; infer_instance
+
+instance witFuels_hasRank [OWitGS GF] (k : OblId) (ℓ : Layer) (α : Fuel)
+    (F : OblMap (Layer × Measure)) :
+    HasRank (witFuels (GF := GF) k ℓ α F) Rank.zero := by
+  unfold witFuels; infer_instance
+
 instance collectFuels_empty_persistent (α : Fuel) :
     Persistent (collectFuels (GF := GF) α ∅) := by
   unfold collectFuels

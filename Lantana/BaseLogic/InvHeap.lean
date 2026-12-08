@@ -113,12 +113,7 @@ def invHeapInvP : IProp GF := iprop%
 
 omit [InvGS GF] in
 instance instHasRankInvHeapInvP : HasRank (invHeapInvP (GF := GF) (L := L) (V := V)) Rank.zero := by
-  -- the big separating conjunction over a map is one over its list of entries
-  haveI (h : H (V × (V → Prop))) :
-      HasRank (iprop([∗map] l ↦ p ∈ h, ⌜p.2 p.1⌝ ∗ l ↦ p.1) : IProp GF) Rank.zero :=
-    ⟨Fits.bigSepL fun _ _ => HasRank.fits⟩
-  unfold invHeapInvP
-  infer_instance
+  unfold invHeapInvP; infer_instance
 
 def invHeapInv : IProp GF := inv invHeapN invHeapInvP
 
