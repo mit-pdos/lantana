@@ -15,7 +15,8 @@ The examples of `docs/ordinal-semantic-levels-for-higher-order-separation-logic.
   `wp (cut a) (dec D) (cut a) e Φ ∨ tok`, with an exclusive token `tok` of the base algebra, is a
   one-shot store of a weakest precondition over the lower cut `a`; its rank is found
   automatically. At a higher cut `b`, give the token, open the invariant, take the weakest
-  precondition out, close, and reuse it over the cut `b`.
+  precondition out, close, and reuse it over the cut `b`. The same for a stored masked update
+  over the cut `a`.
 * **The predicativity boundary.** The rank found for a weakest precondition over the cut `b` is
   at least `b`, so an invariant storing it has its names at a rank not below `b`: a weakest
   precondition over the cut `b` cannot open it (the side condition of `invP_acc` over the cut
@@ -118,6 +119,11 @@ example (N M : Name → Prop) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
   imodintro
   iexact HR
 
+/-- The bound variable of a binder may occur in the namespace of a handle: the rank found,
+`Rank.succ 2`, does not depend on it. -/
+example (P : IProp Nat B U) [HasRank P 2] :
+    HasRank (iprop(∀ i : Name, invP (· = i) P)) 3 := inferInstance
+
 end Nat
 
 /-! ## Nested invariants at `I := Ordinals.Ordinal.{0}`, with an inner body of rank `ω` -/
@@ -152,13 +158,18 @@ private theorem two_lt_succ_omega : (2 : Ordinal.{0}) < Rank.succ ω :=
   Rank.lt_trans (ofNat_lt_omega 2) (Rank.lt_succ ω)
 
 /-- Nested invariants across a limit rank, over the cut at `Rank.succ (Rank.succ ω)`: the inner
-invariant has rank `ω`, the outer one rank `Rank.max (Rank.succ ω) 2`. -/
+invariant has rank `ω`, the outer one rank `Rank.max (Rank.succ ω) 2`. The mask is the set of
+the names of rank in `[ω, Rank.succ (Rank.succ ω))`: the flags (enabled tokens of names of finite
+rank) are outside it, so the premise is consistent with the enabled tokens of the mask. -/
 example (N M : Name → Prop) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
     (hM : ∀ l : List Name, ∃ i, i ∉ l ∧ M i) (Q R : IProp Ordinal.{0} B U) [HasRank Q 2] :
     (∃ n : Nat, flag n) ∗ Q ∗ ((∃ n : Nat, flag n) -∗ (∃ n : Nat, flag n) ∗ R) ⊢
-      fupd (cut (Rank.succ (Rank.succ ω))) (dec D) (cut (Rank.succ (Rank.succ ω)))
-        (cut (Rank.succ (Rank.succ ω))) R := by
+      fupd (cut (Rank.succ (Rank.succ ω))) (dec D)
+        (NSet.diff (cut (Rank.succ (Rank.succ ω))) (cut ω))
+        (NSet.diff (cut (Rank.succ (Rank.succ ω))) (cut ω)) R := by
   have hω : ω < Rank.succ (Rank.succ ω) := Rank.lt_trans (Rank.lt_succ ω) (Rank.lt_succ _)
+  have hωt : ω ≤ Rank.max (Rank.succ ω) 2 :=
+    Rank.le_trans (Rank.le_succ ω) (Rank.le_max_left _ _)
   have ht : Rank.max (Rank.succ ω) 2 < Rank.succ (Rank.succ ω) :=
     Rank.max_lt (Rank.lt_succ _) (Rank.lt_trans two_lt_succ_omega (Rank.lt_succ _))
   have hne : ω ≠ Rank.max (Rank.succ ω) 2 :=
@@ -170,9 +181,10 @@ example (N M : Name → Prop) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
   · isplitl []
     · iexact Hi
     · iexact HQ
-  imod invP_acc (D := D) (nspace_subset_cut ht) (nspace_subset_cut ht) $$ Ho
+  imod invP_acc (D := D) (nspace_subset_cut ht) (nspace_subset_diff_cut hωt ht) $$ Ho
     with ⟨⟨#Hi', HQ⟩, Hclose⟩
-  imod invP_acc (D := D) (nspace_subset_cut hω) (nspace_subset_cut_diff hω hne) $$ Hi'
+  imod invP_acc (D := D) (nspace_subset_cut hω) (NSet.subset_diff_of_disjoint
+      (nspace_subset_diff_cut Rank.le_rfl hω) (nspace_disjoint_of_ne hne)) $$ Hi'
     with ⟨HP, Hclose'⟩
   icases Huse $$ HP with ⟨HP, HR⟩
   imod Hclose' $$ HP
@@ -277,6 +289,43 @@ example {I : Type} [Rank I] {b r : I} {N : Name → Prop} (hN : ∃ i, N i) :
   nspace_not_subset_cut hN (Rank.le_max_left b r)
 
 end WeakestPre
+
+/-! ## A masked update inside an invariant
+
+Note 1, §5: "a masked update defined entirely at `a` is already an example of such a storable
+higher-order contract". -/
+
+section StoredUpdate
+variable {B U : Type} [UCMRA B] {D : Nat → U → IProp Nat B U} [Stratified D]
+
+/-- The rank found for a masked update over the cut at `3` with a postcondition of rank `1` is
+`Nat.max 3 1`, that is `3`; with a mask built from the cut by a difference. -/
+example (R : IProp Nat B U) [HasRank R 1] (N : Name → Prop) :
+    HasRank (fupd (cut 3) (dec D) (cut 3) (NSet.diff (cut 3) (nspace 1 N)) R) 3 :=
+  inferInstance
+
+/-- A masked update over the cut at `3`, stored in a one-shot invariant, is run at the cut at
+`6` with the mask `cut 6`. -/
+example (R : IProp Nat B U) [HasRank R 1] (N : Name → Prop) (t : B) (ht : ¬✓ (t • t)) :
+    invP N (iprop(fupd (cut 3) (dec D) (cut 3) (cut 3) R ∨ tok t)) ∗ tok t ⊢
+      fupd (cut 6) (dec D) (cut 6) (cut 6) R := by
+  iintro ⟨#Hinv, Htok⟩
+  imod invP_acc (D := D) (nspace_subset_cut (by decide)) (nspace_subset_cut (by decide))
+    $$ Hinv with ⟨Hbody, Hclose⟩
+  icases Hbody with (Hu | Htok')
+  · imod Hclose $$ [Htok]
+    · iright
+      iexact Htok
+    iapply fupd_mask_mono (cut_mono (by decide : (3 : Nat) ≤ 6))
+    iapply fupd_cut_mono (by decide : (3 : Nat) ≤ 6)
+    iexact Hu
+  · iexfalso
+    iapply tok_exclusive ht
+    isplitl [Htok]
+    · iexact Htok
+    · iexact Htok'
+
+end StoredUpdate
 
 end NestedExamples
 end NoStepIndex

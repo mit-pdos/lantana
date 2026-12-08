@@ -54,11 +54,18 @@ theorem NSet.subset_diff_of_disjoint {Nm : Type _} {X Y Z : NSet Nm} (hXY : NSet
     (hXZ : NSet.Disjoint X Z) : NSet.Subset X (NSet.diff Y Z) :=
   fun k hk => ⟨hXY k hk, hXZ k hk⟩
 
-variable [Rank I] {b : I}
+variable [Rank I] {a b : I}
 
 /-- The names of rank `r` are below every rank above `r`. -/
 theorem nspace_subset_cut (h : r < b) : NSet.Subset (nspace r N) (cut b) :=
   fun k hk => show k.1 < b from hk.1 ▸ h
+
+/-- The names of rank `r` are in the interval of the names of rank in `[a, b)` when
+`a ≤ r < b`. -/
+theorem nspace_subset_diff_cut (h₁ : a ≤ r) (h₂ : r < b) :
+    NSet.Subset (nspace r N) (NSet.diff (cut b) (cut a)) :=
+  fun k hk => ⟨nspace_subset_cut h₂ k hk,
+    fun h => Rank.not_lt_of_le h₁ (hk.1 ▸ show k.1 < a from h)⟩
 
 /-- The names of a nonempty namespace of rank `r` are not all below `b` when `b ≤ r`. -/
 theorem nspace_not_subset_cut (hN : ∃ i, N i) (h : b ≤ r) :
