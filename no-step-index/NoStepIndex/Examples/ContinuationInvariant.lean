@@ -388,10 +388,10 @@ open SlotModel
 
 variable {I : Type} [Rank I] {G : Type} [UCMRA G] {U : Type → Type}
 variable {K Foot : Type} (P : SlotModel (SProp I G U) K Foot) {a : I}
-  [hown : ∀ h, HasRank (P.own h) a] {kb : K} {fb : Foot}
+  [hown : ∀ h, HasRank (P.own h) a] {kb k₁ k₂ : K} {fb f₁ f₂ : Foot}
 
-/-- The initial resources of the closed world: from the heap that holds the slot with the
-returning peer in it, allocate the slot invariant over the whole domain. -/
+/-- The initial resources of the closed world: from the slot holding the returning peer,
+allocate the slot invariant over the whole domain. -/
 theorem slotInv_init (hb : P.machine.ReturningPeer (kb, fb)) (hfb : ⊢ P.own fb) (s : Loc)
     {D : (r : I) → U (Carrier (SBase G) U r) → SProp I G U} :
     s ↦ P.enc kb ⊢ fupd NSet.univ (dec D) NSet.univ NSet.univ
@@ -406,13 +406,35 @@ theorem slotInv_init (hb : P.machine.ReturningPeer (kb, fb)) (hfb : ⊢ P.own fb
     · ipureintro; exact hb.valid
     · iapply hfb
 
+/-- The two relay loops from the slot invariant, each started with a valid packet whose
+footprint is owned by nothing (e.g. empty). -/
+theorem relayPar_init (hb : P.machine.ReturningPeer (kb, fb))
+    (h₁ : P.machine.valid (k₁, f₁)) (hf₁ : ⊢ P.own f₁) (h₂ : P.machine.valid (k₂, f₂))
+    (hf₂ : ⊢ P.own f₂) (s : Loc) {D : (r : I) → U (Carrier (SBase G) U r) → SProp I G U} :
+    slotInv P (fun _ => True) s ⊢
+      wp NSet.univ (dec D) NSet.univ (relayPar s (P.enc k₁) (P.enc k₂))
+        (fun _ => iprop(True)) := by
+  iintro #Hinv
+  iapply relayPar_spec hb nspace_subset_univ nspace_subset_univ
+  isplitr
+  · iexact Hinv
+  isplitr
+  · iapply hf₁
+  isplitr
+  · ipureintro; exact valid_le_cwp_valid P.machine _ h₁
+  isplitr
+  · iapply hf₂
+  · ipureintro; exact valid_le_cwp_valid P.machine _ h₂
+
 include hown in
 /-- **The closed world.** From the heap holding the slot `s` with the returning peer in it, two
-relay loops started with the returning peer never get stuck, however the threads are
-interleaved (`wp_adequacy`). The invariant is allocated from the initial slot. -/
-theorem relayPar_safe (hb : P.machine.ReturningPeer (kb, fb)) (hfb : ⊢ P.own fb) (s : Loc)
-    {es' : List Exp} {σ' : State}
-    (hsteps : ([relayPar s (P.enc kb) (P.enc kb)], cellState s (P.enc kb)) -·->ₜₚ* (es', σ')) :
+relay loops started with valid packets whose footprints are owned by nothing never get stuck,
+however the threads are interleaved (`wp_adequacy`). The invariant is allocated from the
+initial slot. -/
+theorem relayPar_safe (hb : P.machine.ReturningPeer (kb, fb)) (hfb : ⊢ P.own fb)
+    (h₁ : P.machine.valid (k₁, f₁)) (hf₁ : ⊢ P.own f₁) (h₂ : P.machine.valid (k₂, f₂))
+    (hf₂ : ⊢ P.own f₂) (s : Loc) {es' : List Exp} {σ' : State}
+    (hsteps : ([relayPar s (P.enc k₁) (P.enc k₂)], cellState s (P.enc kb)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') := by
   obtain ⟨b₀, hb₀, hinit⟩ := exists_heap_init_one (I := I) (G := G) (U := U)
     (heapOf_cellState_self s (P.enc kb))
@@ -424,24 +446,16 @@ theorem relayPar_safe (hb : P.machine.ReturningPeer (kb, fb)) (hfb : ⊢ P.own f
   imodintro
   isplitl [HSI]
   · iexact HSI
-  · iapply relayPar_spec hb nspace_subset_univ nspace_subset_univ
-    isplitr
-    · iexact Hinv
-    isplitr
-    · iapply hfb
-    isplitr
-    · ipureintro; exact valid_le_cwp_valid P.machine _ hb.valid
-    isplitr
-    · iapply hfb
-    · ipureintro; exact valid_le_cwp_valid P.machine _ hb.valid
+  · iapply relayPar_init P hb h₁ hf₁ h₂ hf₂ s $$ Hinv
 
 include hown in
 /-- **The closed world, read in the model.** In every state reached by the two relay loops, the
 slot holds the encoding of a control state `k` with a valid packet `(k, h₀)`: the invariant is
 reopened at the final state and its body compared with the heap (`wp_invariance`). -/
 theorem relayPar_slot_valid (hb : P.machine.ReturningPeer (kb, fb)) (hfb : ⊢ P.own fb)
-    (s : Loc) {es' : List Exp} {σ' : State}
-    (hsteps : ([relayPar s (P.enc kb) (P.enc kb)], cellState s (P.enc kb)) -·->ₜₚ* (es', σ')) :
+    (h₁ : P.machine.valid (k₁, f₁)) (hf₁ : ⊢ P.own f₁) (h₂ : P.machine.valid (k₂, f₂))
+    (hf₂ : ⊢ P.own f₂) (s : Loc) {es' : List Exp} {σ' : State}
+    (hsteps : ([relayPar s (P.enc k₁) (P.enc k₂)], cellState s (P.enc kb)) -·->ₜₚ* (es', σ')) :
     ∃ k, heapOf σ' s = some (some (P.enc k)) ∧ ∃ h₀, P.machine.valid (k, h₀) := by
   obtain ⟨b₀, hb₀, hinit⟩ := exists_heap_init_one (I := I) (G := G) (U := U)
     (heapOf_cellState_self s (P.enc kb))
@@ -454,16 +468,7 @@ theorem relayPar_slot_valid (hb : P.machine.ReturningPeer (kb, fb)) (hfb : ⊢ P
   isplitl [HSI]
   · iexact HSI
   isplitr
-  · iapply relayPar_spec hb nspace_subset_univ nspace_subset_univ
-    isplitr
-    · iexact Hinv
-    isplitr
-    · iapply hfb
-    isplitr
-    · ipureintro; exact valid_le_cwp_valid P.machine _ hb.valid
-    isplitr
-    · iapply hfb
-    · ipureintro; exact valid_le_cwp_valid P.machine _ hb.valid
+  · iapply relayPar_init P hb h₁ hf₁ h₂ hf₂ s $$ Hinv
   iintro HSI
   imod invP_acc (D := fun _ _ => iprop(True)) nspace_subset_univ nspace_subset_univ $$ Hinv
     with ⟨⟨%k, Hs, %h₀, %hv, -⟩, -⟩
@@ -476,6 +481,155 @@ theorem relayPar_slot_valid (hb : P.machine.ReturningPeer (kb, fb)) (hfb : ⊢ P
   exact ⟨k, hl, h₀, hv⟩
 
 end Closed
+
+/-! ## The heap instance: footprints are finite heap fragments -/
+
+/-- A finite heap fragment: a list of location–value pairs. -/
+abbrev Fragment : Type := List (Loc × Val)
+
+/-- Two heap fragments are disjoint when their locations differ. -/
+def FragDisj (h h' : Fragment) : Prop := ∀ p ∈ h, ∀ q ∈ h', p.1 ≠ q.1
+
+/-- Disjointness of fragments is symmetric. -/
+theorem FragDisj.symm {h h' : Fragment} (hd : FragDisj h h') : FragDisj h' h :=
+  fun q hq p hp e => hd p hp q hq e.symm
+
+/-- Every fragment is disjoint from the empty fragment. -/
+theorem fragDisj_nil (h : Fragment) : FragDisj h [] := fun _ _ _ hq => nomatch hq
+
+section HeapInstance
+
+variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP]
+  [HeapG PROP Loc (Option Val)]
+
+/-- Ownership of a heap fragment: the points-to assertions of its pairs. -/
+abbrev fragOwn (h : Fragment) : PROP := [∗list] p ∈ h, p.1 ↦ p.2
+
+omit [BIAffine PROP] in
+/-- The empty fragment is owned by nothing. -/
+theorem fragOwn_nil : ⊢ (fragOwn [] : PROP) := BigSepL.bigSepL_nil.2
+
+/-- A points-to assertion held next to a fragment is at none of the fragment's locations. -/
+theorem pointsTo_fragOwn_ne {l : Loc} {v : Val} {h : Fragment} :
+    (l ↦ v ∗ fragOwn h : PROP) ⊢ ⌜∀ q ∈ h, l ≠ q.1⌝ := by
+  induction h with
+  | nil => exact pure_intro fun _ hq => nomatch hq
+  | cons q h ih =>
+    iintro ⟨Hl, Hq, Hh⟩
+    ihave %hq := HeapG.pointsTo_ne $$ [Hl Hq]
+    · isplitl [Hl]
+      · iexact Hl
+      · iexact Hq
+    ihave %hh := ih $$ [Hl Hh]
+    · isplitl [Hl]
+      · iexact Hl
+      · iexact Hh
+    ipureintro
+    intro q' hq'
+    rcases List.mem_cons.1 hq' with rfl | hq'
+    · exact hq
+    · exact hh q' hq'
+
+/-- Separately owned fragments are disjoint. -/
+theorem fragOwn_disj {h h' : Fragment} : (fragOwn h ∗ fragOwn h' : PROP) ⊢ ⌜FragDisj h h'⌝ := by
+  induction h with
+  | nil => exact pure_intro fun _ hp => nomatch hp
+  | cons p h ih =>
+    iintro ⟨⟨Hp, Hh⟩, Hh'⟩
+    ihave %hp := pointsTo_fragOwn_ne $$ [Hp Hh']
+    · isplitl [Hp]
+      · iexact Hp
+      · iexact Hh'
+    ihave %hh := ih $$ [Hh Hh']
+    · isplitl [Hh]
+      · iexact Hh
+      · iexact Hh'
+    ipureintro
+    intro q hq q' hq'
+    rcases List.mem_cons.1 hq with rfl | hq
+    · exact hp q' hq'
+    · exact hh q hq q' hq'
+
+/-- The heap instance of the packet model: footprints are heap fragments, owned by their
+points-to assertions, and compatibility is the disjointness of their locations. -/
+abbrev heapSlotModel {K : Type _} (enc : K → Val) (henc : ∀ {k k' : K}, enc k = enc k' → k = k')
+    (M : ExchangeMachine (K × Fragment)) (hM : ∀ u v, M.compat u v ↔ FragDisj u.2 v.2) :
+    SlotModel PROP K Fragment where
+  enc := enc
+  enc_injective := henc
+  own := fragOwn
+  disj := FragDisj
+  own_disj _ _ := fragOwn_disj
+  machine := M
+  compat_iff := hM
+
+end HeapInstance
+
+/-- The footprints of the heap instance have rank zero, found by instance search through the
+reducible `heapSlotModel` and `fragOwn` (a big separating conjunction of points-to
+assertions). -/
+example {I : Type} [Rank I] {G : Type} [UCMRA G] {U : Type → Type} {K : Type} {enc : K → Val}
+    {henc : ∀ {k k' : K}, enc k = enc k' → k = k'} {M : ExchangeMachine (K × Fragment)}
+    {hM : ∀ u v, M.compat u v ↔ FragDisj u.2 v.2} (h : Fragment) :
+    HasRank ((heapSlotModel (PROP := SProp I G U) enc henc M hM).own h) Rank.zero :=
+  inferInstance
+
+/-! ## A concrete instance: the five-packet machine with heap fragments -/
+
+/-- The encoding of the control states of the five-packet machine as integers. -/
+def toyEnc : Toy → Val
+  | .ret => hl_val(#0)
+  | .spin => hl_val(#1)
+  | .park => hl_val(#2)
+  | .bomb => hl_val(#3)
+  | .done => hl_val(#4)
+
+/-- The encoding is injective. -/
+theorem toyEnc_injective {k k' : Toy} (h : toyEnc k = toyEnc k') : k = k' := by
+  cases k <;> cases k' <;> first | rfl | exact absurd h (by decide)
+
+/-- The five-packet machine on packets with heap fragments, which the instructions keep. -/
+abbrev toyHeap : ExchangeMachine (Toy × Fragment) := toy.withFootprint FragDisj FragDisj.symm
+
+/-- `(ret, [])` is a returning peer of the machine with heap fragments. -/
+theorem toyHeap_returning : toyHeap.ReturningPeer (.ret, []) :=
+  toy_returning.withFootprint _ fragDisj_nil
+
+/-- A packet of the machine with heap fragments is valid iff its control state is `ret`, `spin`
+or `done`. -/
+theorem toyHeap_valid_iff {k : Toy} {f : Fragment} :
+    toyHeap.valid (k, f) ↔ k = .ret ∨ k = .spin ∨ k = .done :=
+  (valid_withFootprint_iff _ _ _).trans toy_valid_iff
+
+/-- The packet model of the five-packet machine with heap fragments. -/
+abbrev toySlotModel {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP]
+    [HeapG PROP Loc (Option Val)] : SlotModel PROP Toy Fragment :=
+  heapSlotModel toyEnc toyEnc_injective toyHeap fun _ _ => .rfl
+
+/-- The propositions of the concrete instance: ranks `Nat`, no further ghost state, no
+application labels. -/
+abbrev ToyProp : Type := SProp Nat Unit fun _ => PEmpty
+
+/-- The closed world of the concrete instance: from the slot `s` holding `ret`, a relay loop
+started with `spin` and one started with `done` never get stuck. -/
+theorem toy_relayPar_safe (s : Loc) {es' : List Exp} {σ' : State}
+    (hsteps : ([relayPar s (toyEnc .spin) (toyEnc .done)], cellState s (toyEnc .ret)) -·->ₜₚ*
+      (es', σ')) :
+    ∀ e' ∈ es', NotStuck (e', σ') :=
+  relayPar_safe (toySlotModel (PROP := ToyProp)) (f₁ := []) (f₂ := []) toyHeap_returning
+    fragOwn_nil (toyHeap_valid_iff.2 (.inr (.inl rfl))) fragOwn_nil
+    (toyHeap_valid_iff.2 (.inr (.inr rfl))) fragOwn_nil s hsteps
+
+/-- The closed world of the concrete instance, read in the model: in every reachable state the
+slot holds the code of `ret`, `spin` or `done`, never that of `park` or `bomb`. -/
+theorem toy_relayPar_slot_valid (s : Loc) {es' : List Exp} {σ' : State}
+    (hsteps : ([relayPar s (toyEnc .spin) (toyEnc .done)], cellState s (toyEnc .ret)) -·->ₜₚ*
+      (es', σ')) :
+    ∃ k, heapOf σ' s = some (some (toyEnc k)) ∧ (k = .ret ∨ k = .spin ∨ k = .done) := by
+  obtain ⟨k, hk, _, hv⟩ := relayPar_slot_valid (toySlotModel (PROP := ToyProp))
+    (f₁ := []) (f₂ := []) toyHeap_returning fragOwn_nil (toyHeap_valid_iff.2 (.inr (.inl rfl))) fragOwn_nil
+    (toyHeap_valid_iff.2 (.inr (.inr rfl))) fragOwn_nil s hsteps
+  exact ⟨k, hk, toyHeap_valid_iff.1 hv⟩
 
 end ContinuationInvariant
 end NoStepIndex

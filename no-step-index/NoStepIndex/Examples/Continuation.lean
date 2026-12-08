@@ -344,6 +344,70 @@ theorem cwp_valid_exch (hb : M.ReturningPeer b) {u u' : U} (hu : M.cwp M.valid u
     (ht : ¬M.term u) (h : M.exch u u') : M.cwp M.valid u' :=
   valid_le_cwp_valid M _ (valid_exch (cwp_valid_le_valid hb _ hu) ht h)
 
+/-! ## Packets with a footprint that the instructions keep
+
+A machine on control states becomes a machine on packets `(k, f)` with a footprint `f`, whose
+compatibility is a symmetric disjointness of footprints and whose instructions act on the control
+state and keep the footprint. Its generator commutes with the inverse image along the projection
+`Prod.fst`, so its valid packets descend to the control states (note 3, §2.6, `gfp_preimage`):
+`(k, f)` is valid iff `k` is. -/
+
+section Footprint
+
+variable {K Foot : Type _} (M : ExchangeMachine K) (disj : Foot → Foot → Prop)
+  (hdisj : ∀ {f g : Foot}, disj f g → disj g f)
+
+/-- The machine `M` on packets with a footprint: the instructions are those of `M` on the control
+state and keep the footprint; compatibility is the disjointness of the footprints (the
+compatibility of `M` is not used). -/
+def withFootprint : ExchangeMachine (K × Foot) where
+  compat u v := disj u.2 v.2
+  term u := M.term u.1
+  fault u := M.fault u.1
+  priv u u' := M.priv u.1 u'.1 ∧ u'.2 = u.2
+  exch u u' := M.exch u.1 u'.1 ∧ u'.2 = u.2
+  compat_symm := hdisj
+  compat_priv := fun ⟨_, e⟩ hc => by rw [e]; exact hc
+  compat_exch := fun ⟨_, e⟩ hc => by rw [e]; exact hc
+
+/-- The generator of the machine with footprints commutes with the inverse image along
+`Prod.fst`. -/
+theorem gen_withFootprint_preimage (X : K → Prop) :
+    (M.withFootprint disj hdisj).gen (preimage Prod.fst X) = preimage Prod.fst (M.gen X) := by
+  funext ⟨k, f⟩
+  refine propext (or_congr_right ⟨?_, ?_⟩)
+  · rintro ⟨⟨u', hu'⟩, hf, hp, hx⟩
+    exact ⟨⟨u'.1, hu'.imp And.left And.left⟩, hf, fun k' h => hp (k', f) ⟨h, rfl⟩,
+      fun k' h => hx (k', f) ⟨h, rfl⟩⟩
+  · rintro ⟨⟨k', hk'⟩, hf, hp, hx⟩
+    exact ⟨⟨(k', f), hk'.imp (⟨·, rfl⟩) (⟨·, rfl⟩)⟩, hf, fun u' h => hp u'.1 h.1,
+      fun u' h => hx u'.1 h.1⟩
+
+/-- The valid packets with a footprint are the inverse image of the valid control states. -/
+theorem valid_withFootprint :
+    (M.withFootprint disj hdisj).valid = preimage Prod.fst M.valid :=
+  gfp_preimage (monotone_gen _) M.monotone_gen (gen_withFootprint_preimage M disj hdisj)
+
+/-- A packet with a footprint is valid iff its control state is. -/
+theorem valid_withFootprint_iff {k : K} {f : Foot} :
+    (M.withFootprint disj hdisj).valid (k, f) ↔ M.valid k := by
+  rw [valid_withFootprint]
+  exact .rfl
+
+variable {M disj} in
+/-- A returning peer with a footprint disjoint from every footprint (e.g. an empty one) is a
+returning peer of the machine with footprints. -/
+theorem ReturningPeer.withFootprint {kb : K} {fb : Foot} (hb : M.ReturningPeer kb)
+    (hfb : ∀ f, disj f fb) : (M.withFootprint disj hdisj).ReturningPeer (kb, fb) where
+  compat u := hfb u.2
+  not_term := hb.not_term
+  not_fault := hb.not_fault
+  not_priv u := fun ⟨h, _⟩ => hb.not_priv u.1 h
+  exch_self := ⟨hb.exch_self, rfl⟩
+  eq_of_exch := fun ⟨h, e⟩ => Prod.ext (hb.eq_of_exch h) e
+
+end Footprint
+
 end ExchangeMachine
 
 /-! ## The remark: a peer that spins is not a sufficient test -/
