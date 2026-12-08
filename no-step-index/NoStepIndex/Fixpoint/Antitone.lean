@@ -9,7 +9,8 @@ development of that note builds on.
   (admissibility `t ≤ d`, internal compatibility `d ≤ C d`, sufficiency `C t ≤ d`) give
   `d = C d = C t` (`Anchored.eq_apply`, `Anchored.eq_apply_anchor`); `d` is the greatest `x` with
   `t ≤ x ≤ C x` (`Anchored.le_of_le_apply`) and the only fixed point of `C` above `t`
-  (`Anchored.eq_of_eq_apply`). The two ways to use it are `anchored_apply` (start with the tests
+  (`Anchored.eq_of_eq_apply`); whatever lies between `d` and `C d` is `d`
+  (`Anchored.eq_of_le_of_le_apply`). The two ways to use it are `anchored_apply` (start with the tests
   `t`, put `d = C t`) and the structure itself (start with an independently described `d`).
 * Corollary 2 (§2.2). A greatest fixed point as the candidate: `anchored_gfp`.
 * Two roles (§2.5). Antitone `A : M → L` and `B : L → M` are one antitone map `cross A B` on the
@@ -61,6 +62,13 @@ theorem eq_of_eq_apply (hC : Antitone C) (h : Anchored C t d) (ht : t ≤ x) (hx
     x = d :=
   have hxd : x ≤ d := h.le_of_le_apply hC ht (le_of_eq hx)
   le_antisymm hxd (le_trans h.compatible (le_trans (hC hxd) (ge_of_eq hx)))
+
+/-- The sandwich: whatever lies between the solution and its image is the solution. It is how a
+contract of mixed variance is identified: it contains the positively defined class (composition
+under the contract's own invariant) and is contained in the contextual contract `C d`. -/
+theorem eq_of_le_of_le_apply (hC : Antitone C) (h : Anchored C t d) (h₁ : d ≤ x)
+    (h₂ : x ≤ C d) : x = d :=
+  le_antisymm (le_trans h₂ (ge_of_eq (h.eq_apply hC))) h₁
 
 end Anchored
 
