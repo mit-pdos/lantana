@@ -21,7 +21,8 @@ here lives in the base, so it fits at every rank (`fits_heapInterp`, ...) and ha
 The last section gives the initial resources of a run: for a heap `σ` and a list `ls` of
 distinct locations allocated in `σ`, the valid base `heapInit σ ls g` owns the heap
 interpretation of `σ`, the points-to assertions of `ls` and `ownG g` (`ownM_heapInit`);
-`exists_heap_init_one` is the case of one cell. -/
+`exists_heap_init_one` is the case of one cell. From these, points-to assertions of different
+values do not entail each other (`not_pointsTo_entails`). -/
 
 noncomputable section
 
@@ -274,6 +275,16 @@ theorem exists_heap_init_one {l : Loc} {v : Val} (hσ : σ l = some v) :
   isplitl [HSI]
   · iexact HSI
   · iexact Hl
+
+/-- Points-to assertions of different values do not entail each other: the valid world of the
+heap that holds `v` at `l` owns `l ↦ v`, and its authority disagrees with `l ↦ w`. -/
+theorem not_pointsTo_entails {l : Loc} {v w : Val} (h : v ≠ w) :
+    ¬((HeapG.pointsTo l v : IProp I (HeapCam Loc Val × G) U) ⊢ HeapG.pointsTo l w) := by
+  intro hvw
+  obtain ⟨b, hb, hinit⟩ := exists_heap_init_one (I := I) (G := G) (U := U)
+    (σ := fun _ => some v) (l := l) rfl
+  have H := hinit.trans ((sep_mono_right hvw).trans HeapG.pointsTo_lookup)
+  exact h (Option.some.inj (H _ ⟨World.base_valid_iff.2 hb, ord_refl _⟩).1)
 
 end Init
 

@@ -15,7 +15,11 @@ decoder `dec D` (`NoStepIndex/Tower/Decoder.lean`), in the form a client uses
   above `r`, or the whole domain `NSet.univ`) and at any interpretation `D` of the application
   labels.
 * `tag_native_agree`: two native tags of one name agree exactly on their propositions (a saved
-  proposition with exact agreement, no later).
+  proposition with exact agreement, no later); so do two handles in a namespace of one name
+  (`invP_agree_single`).
+* In the model, the point world of the tag of one name owns the handle of its body and no handle
+  of another body (`invP_holds_cell`, `eq_of_invP_holds_cell`): handles of different bodies do
+  not entail each other, even when one body entails the other (`not_invP_entails`).
 * `invU N r u`: the invariant of the application label `u : U (Carrier B U r)` of rank `r` (which
   may carry raw predicates of rank `r`), whose body is `D r u` (`invU_alloc`, `invU_acc`). -/
 
@@ -144,6 +148,66 @@ theorem tag_native_agree {k : IName I} (hP : Fits r P) (hQ : Fits r Q) :
       (iprop(⌜P = Q⌝) : IProp I B U) :=
   tag_agree.trans <| pure_mono fun h => repr_inj hP hQ <| by
     simpa using h
+
+/-- Two handles in a namespace of one local name `i` agree exactly on their bodies (of one rank):
+both are tags of the one name `(r, i)`. -/
+theorem invP_agree_single [HasRank P r] [HasRank Q r] {i : Name} :
+    invP (· = i) P ∗ invP (· = i) Q ⊢ (iprop(⌜P = Q⌝) : IProp I B U) := by
+  unfold invP inv
+  iintro ⟨⟨%k, %hk, Hk⟩, ⟨%k', %hk', Hk'⟩⟩
+  obtain rfl : k = k' := Prod.ext (hk.1.trans hk'.1.symm) (hk.2.trans hk'.2.symm)
+  iapply tag_native_agree HasRank.fits HasRank.fits
+  isplitl [Hk]
+  · iexact Hk
+  · iexact Hk'
+
+/-! ## The handle in the model
+
+A handle is a tag of some name of its namespace, so the point world of the tag of one name
+(`World.cell`) owns the handle of that tag's body and no handle of another body
+(`not_invP_entails`). -/
+
+/-- The tag of a name `i ∈ N` carrying the representative of `P` gives the handle `invP N P`. -/
+theorem invP_of_tagAt [HasRank P r] {i : Name} (hi : N i) :
+    tagAt r i (.inl (repr r P)) ⊢ invP N P := by
+  unfold invP inv
+  iintro #H
+  iexists (r, i)
+  isplitr
+  · ipureintro; exact ⟨rfl, hi⟩
+  · iapply tag_mk.2; iexact H
+
+/-- The handle `invP N P` is the tag of some name `i ∈ N` carrying the representative of `P`. -/
+theorem invP_exists_tagAt [HasRank P r] :
+    invP N P ⊢ ∃ i, ⌜N i⌝ ∧ tagAt r i (.inl (repr r P)) := by
+  unfold invP inv
+  iintro ⟨%k, %hk, H⟩
+  obtain ⟨s, i⟩ := k
+  obtain ⟨rfl, hi⟩ := hk
+  iexists i
+  isplit
+  · ipureintro; exact hi
+  · iapply tag_mk.1; iexact H
+
+/-- The handle `invP N P` holds at the point world of its label at a name `i ∈ N`. -/
+theorem invP_holds_cell [HasRank P r] {i : Name} (hi : N i) :
+    (invP N P).holds (World.cell r i (Cell.tag (.inl (repr r P)))) :=
+  invP_of_tagAt hi _ tagAt_holds_cell
+
+/-- A handle of a body `Q` of rank `r` holding at the point world of the label of a body `P` of
+rank `r` has the body `P`. -/
+theorem eq_of_invP_holds_cell [HasRank P r] [HasRank Q r] {i : Name}
+    (h : (invP N Q).holds (World.cell r i (Cell.tag (.inl (repr r P))))) : Q = P := by
+  obtain ⟨j, -, hj⟩ := Pred.exists_holds.1 (invP_exists_tagAt _ h)
+  exact repr_inj HasRank.fits HasRank.fits (Sum.inl.inj (eq_of_tagAt_holds_cell hj).2)
+
+/-- A handle does not entail the handle of another body of the same rank, in any namespace: the
+point world of its label owns the first and not the second. (Exact agreement distinguishes
+unequal bodies, even when one entails the other.) -/
+theorem not_invP_entails {N' : Name → Prop} [HasRank P r] [HasRank Q r] (hN : ∃ i, N i)
+    (hPQ : P ≠ Q) : ¬(invP N P ⊢ invP N' Q) := fun h =>
+  let ⟨_, hi⟩ := hN
+  hPQ (eq_of_invP_holds_cell (h _ (invP_holds_cell hi))).symm
 
 /-! ## Invariants with an application label -/
 

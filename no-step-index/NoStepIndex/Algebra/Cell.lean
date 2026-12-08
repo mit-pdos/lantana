@@ -19,7 +19,9 @@ It is built from library algebras,
 so it is a discrete unital resource algebra by instance search. The named elements are
 `Cell.fresh` (the state of an unregistered name: pending label and disabled token),
 `Cell.tag c`, `Cell.dis` and `Cell.en`; the laws below are all the invariant library needs of a
-cell, and the allocation update `Cell.fresh ~~> Cell.tag c • Cell.dis` sets the label. -/
+cell, and the allocation update `Cell.fresh ~~> Cell.tag c • Cell.dis` sets the label. Two
+inclusion laws (`eq_of_tag_inc_tag`, `not_tag_inc_unit`) read a label off a resource in the
+model. -/
 
 noncomputable section
 
@@ -62,6 +64,19 @@ theorem tag_op_tag (c : K) : tag c • tag c = tag c := ORA.op_self (tag c)
 theorem tag_agree {c c' : K} (h : ✓ (tag c • tag c')) : c = c' := by
   have h₁ : ✓ (Iris.toAgree (⟨c⟩ : DiscreteO K) • Iris.toAgree (⟨c'⟩ : DiscreteO K)) := h.1
   exact congrArg DiscreteO.car (toAgree_op_valid_iff_eq.mp h₁)
+
+/-- A label contained in a label is that label. -/
+theorem eq_of_tag_inc_tag {c c' : K} (h : tag c ≼ tag c') : c = c' := by
+  obtain ⟨z, hz⟩ := h
+  refine tag_agree ?_
+  rw [hz, ORA.assoc', tag_op_tag, ← hz]
+  exact ⟨Agree.toAgree_valid, trivial, trivial⟩
+
+/-- A label is not contained in the unit. -/
+theorem not_tag_inc_unit (c : K) : ¬tag c ≼ (ORA.unit : Cell K) := fun ⟨z, hz⟩ => by
+  obtain ⟨z₁, z₂⟩ := z
+  have h := congrArg Prod.fst hz
+  cases z₁ <;> cases h
 
 /-- An unregistered name has no label. -/
 theorem not_valid_fresh_op_tag (c : K) : ¬✓ (fresh • tag c) := fun h => h.1
