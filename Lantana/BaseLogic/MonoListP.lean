@@ -10,21 +10,16 @@ Modified by the Lantana-Lean Contributors; the module documentation describes th
 -/
 module
 
+public import Lantana.BaseLogic.IProp
 public import Iris.Algebra.Lib.MonoList
-public import Iris.BI
 public import Iris.BI.Lib.Fractional
-public import Iris.ProofMode
-public import Iris.Instances.IProp
-public import Lantana.BaseLogic.LaterCredits
 
 /-!
-# Ghost state for append-only lists, in any universe
+# Ghost state for append-only lists of a world signature
 
-A copy of Iris-Lean's `Iris.BI.Lib.MonoList` whose element type `α` may live in any universe:
-Iris-Lean's `MonoListG` uses `constOF : Type → OFunctorPre` and so only stores `Type 0` data,
-but Lantana's model history records obligation maps, which contain ordinals (`Type 2`). The
-functor is `Lantana.constOFP` (`LaterCredits.lean`), and the world needs a `ULiftOF` slot as in
-`LantanaTest/Credits.lean`. Three assertions, with the notations suffixed by `P`:
+The append-only lists of `NoStepIndex.Ghost.Lib.MonoList` over `IProp GF`, at a camera of the
+world signature `GF`, for elements in any universe (Lantana's model history records obligation
+maps, which contain ordinals). Three assertions, with the notations suffixed by `P`:
 - an authoritative proposition `γ ↪●MLP{dq} l` for the authoritative list `l`;
 - a persistent assertion `γ ↪◯MLP l` witnessing that the authoritative list is at least `l`;
 - a persistent assertion `γ ↪◯MLP[i] a` witnessing that index `i` holds `a`.
@@ -34,19 +29,19 @@ functor is `Lantana.constOFP` (`LaterCredits.lean`), and the world needs a `ULif
 
 namespace Lantana
 
-open Iris Iris.BI Iris.MonoList
+open Iris Iris.BI Iris.MonoList NoStepIndex
 
 universe v
 
-class MonoListPG (GF : BundledGFunctors) (α : Type v) where
-  elem : ElemG GF (constOFP (MonoList (DiscreteO α)))
+class MonoListPG (GF : WorldSig) (α : Type v) where
+  elem : ElemG GF (MonoList (DiscreteO α))
 
 attribute [reducible, instance] MonoListPG.elem
 
 
 namespace MonoListP
 
-variable {GF : BundledGFunctors} {α : Type v} [MonoListPG GF α]
+variable {GF : WorldSig} {α : Type v} [MonoListPG GF α]
 
 /-! ## Helper functions -/
 
@@ -91,24 +86,12 @@ scoped notation γ " ↪◯MLP[" i "] " a => idxOwn γ i a
 
 /-! ## Instances -/
 
-instance {γ dq} {l : List α} : Timeless (PROP := IProp GF) (γ ↪●MLP{dq} l) := by
-  unfold authOwn
-  infer_instance
-
 instance {γ} {l : List α} : Persistent (PROP := IProp GF) (γ ↪●MLP□ l) := by
   unfold authOwn
   infer_instance
 
-instance {γ} {l : List α} : Timeless (PROP := IProp GF) (γ ↪◯MLP l) := by
-  unfold lbOwn
-  infer_instance
-
 instance {γ} {l : List α} : Persistent (PROP := IProp GF) (γ ↪◯MLP l) := by
   unfold lbOwn
-  infer_instance
-
-instance {γ i} {a : α} : Timeless (PROP := IProp GF) (γ ↪◯MLP[i] a) := by
-  unfold idxOwn
   infer_instance
 
 instance {γ i} {a : α} : Persistent (PROP := IProp GF) (γ ↪◯MLP[i] a) := by
@@ -134,7 +117,7 @@ theorem authOwn_agree (γ : GName) (dq1 dq2 : DFrac) (l1 l2 : List α) :
       ⌜✓ (dq1 • dq2) ∧ l1 = l2⌝ := by
   unfold authOwn
   iintro H1 H2
-  icases iOwn_cmraValid_op $$ [$H1 $H2] with %hvalid
+  icases iOwn_valid_op $$ [$H1 $H2] with %hvalid
   ipureintro
   obtain ⟨hdq, hl⟩ := (auth_dfrac_op_valid ..).mp hvalid
   exact ⟨hdq, map_mk_inj hl⟩
@@ -143,7 +126,7 @@ theorem authOwn_exclusive (γ : GName) (l1 l2 : List α) :
     ⊢@{IProp GF} (γ ↪●MLP l1) -∗ (γ ↪●MLP l2) -∗ False := by
   unfold authOwn
   iintro H1 H2
-  icases iOwn_cmraValid_op $$ [$H1 $H2] with %hvalid
+  icases iOwn_valid_op $$ [$H1 $H2] with %hvalid
   ipureintro
   exact (auth_op_valid ..).mp hvalid
 
@@ -151,7 +134,7 @@ theorem authOwn_lbOwn_valid (γ : GName) (dq : DFrac) (l1 l2 : List α) :
     ⊢@{IProp GF} (γ ↪●MLP{dq} l1) -∗ (γ ↪◯MLP l2) -∗ ⌜✓ dq ∧ l2 <+: l1⌝ := by
   unfold authOwn lbOwn
   iintro H1 H2
-  icases iOwn_cmraValid_op $$ [$H1 $H2] with %hvalid
+  icases iOwn_valid_op $$ [$H1 $H2] with %hvalid
   ipureintro
   obtain ⟨hdq, hpre⟩ := (both_dfrac_valid ..).mp hvalid
   exact ⟨hdq, map_mk_prefix hpre⟩
@@ -160,7 +143,7 @@ theorem lbOwn_valid (γ : GName) (l1 l2 : List α) :
     ⊢@{IProp GF} (γ ↪◯MLP l1) -∗ (γ ↪◯MLP l2) -∗ ⌜l1 <+: l2 ∨ l2 <+: l1⌝ := by
   unfold lbOwn
   iintro H1 H2
-  icases iOwn_cmraValid_op $$ [$H1 $H2] with %hvalid
+  icases iOwn_valid_op $$ [$H1 $H2] with %hvalid
   ipureintro
   exact (lb_op_valid ..).mp hvalid |>.imp map_mk_prefix map_mk_prefix
 
@@ -216,7 +199,7 @@ theorem idxOwn_get (γ : GName) {l : List α} (i : Nat) (a : α) (h : l[i]? = so
 theorem own_alloc (l : List α) :
     ⊢@{IProp GF} |==> ∃ γ, (γ ↪●MLP l) ∗ (γ ↪◯MLP l) := by
   unfold authOwn lbOwn
-  imod iOwn_alloc (F := constOFP (MonoList (DiscreteO α)))
+  imod iOwn_alloc (A := MonoList (DiscreteO α))
       (●ML (l.map DiscreteO.mk) • ◯ML (l.map DiscreteO.mk)) with ⟨%γ, H⟩
   · exact (both_valid ..).mpr List.prefix_rfl
   imodintro
@@ -251,6 +234,23 @@ theorem authOwn_unpersist (γ : GName) (l : List α) :
   imod iOwn_updateP (auth_unpersist _) $$ H with ⟨%a, %⟨q, rfl⟩, H⟩
   iexists q
   iframe
+
+/-! ## Ranks -/
+
+/-- The authority has the least rank. -/
+instance HasRank.authOwn (γ : GName) (dq : DFrac) (l : List α) :
+    HasRank (MonoListP.authOwn γ dq l : IProp GF) Rank.zero := by
+  unfold MonoListP.authOwn; infer_instance
+
+/-- A prefix has the least rank. -/
+instance HasRank.lbOwn (γ : GName) (l : List α) :
+    HasRank (MonoListP.lbOwn γ l : IProp GF) Rank.zero := by
+  unfold MonoListP.lbOwn; infer_instance
+
+/-- An entry has the least rank. -/
+instance HasRank.idxOwn (γ : GName) (i : Nat) (a : α) :
+    HasRank (MonoListP.idxOwn γ i a : IProp GF) Rank.zero := by
+  unfold MonoListP.idxOwn; infer_instance
 
 end MonoListP
 

@@ -6,9 +6,7 @@ module
 
 public import Lantana.Init
 public import Lantana.Prelude.Ids
-public import Iris.BI
-public import Iris.ProofMode
-public import Iris.Instances.IProp
+public import Lantana.BaseLogic.IProp
 
 /-! # Big separating conjunctions over maps and sets
 
@@ -107,7 +105,7 @@ theorem OblIds.bigSepS_wand_intro {PROP : Type _} [BI PROP] {X : PROP}
     {Φ : OblId → PROP} {K : OblIds} (h : ∀ k, k ∈ K → X ⊢ Φ k) : ⊢ [∗set] k ∈ K, (X -∗ Φ k) :=
   BigSepS.bigSepS_intro fun hk => wand_intro (emp_sep.1.trans (h _ hk))
 
-variable {GF : BundledGFunctors}
+variable {GF : WorldSig}
 
 open BigSepS LawfulSet in
 /-- Two big separating conjunctions over sets combine into one over the union. -/

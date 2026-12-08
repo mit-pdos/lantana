@@ -10,35 +10,32 @@ Modified by the Lantana-Lean Contributors; the module documentation describes th
 -/
 module
 
-public import Iris.Instances.Lib.GhostMap
-public import Lantana.BaseLogic.LaterCredits
+public import Lantana.BaseLogic.IProp
+public import Iris.Algebra.HeapView
 
-/-! # Ghost maps with values in any universe
+/-! # Ghost maps of a world signature
 
-Iris-Lean's ghost maps (`Iris.Instances.Lib.GhostMap`) store their camera in a slot
-`constOF (HeapView K (Agree (DiscreteO V)) H)`, and `constOF` takes a type in `Type`. The ticket
-lock records layers and measures (`Layer × Measure : Type 1`) in a ghost map, so this file
-repeats the part of Iris-Lean's library that it uses over Lantana's universe-polymorphic
-constant functor `constOFP`: the authoritative map `γ ↪●PMAP{dq} m` and its elements
-`γ ↪◯PMAP[k]{dq} v`, with the same proofs.
+The part of the ghost maps (`NoStepIndex.Ghost.Lib.GhostMap`) that Lantana uses, over
+`IProp GF` at a camera of the world signature `GF`, with keys and values in any universe: the
+authoritative map `γ ↪●PMAP{dq} m` and its elements `γ ↪◯PMAP[k]{dq} v`, with the same proofs.
 -/
 
 @[expose] public noncomputable section
 
 namespace Lantana
 
-open Iris Iris.Std HeapView PartialMap Iris.Algebra ORA BI Iris.ProofMode
+open Iris Iris.Std HeapView PartialMap Iris.Algebra ORA BI Iris.ProofMode NoStepIndex
 
 /-- The camera of a ghost map from `K` to `V`, in any universe. -/
-class GhostMapPG (GF : BundledGFunctors) (K V : Type _) (H : outParam <| Type _ → Type _)
+class GhostMapPG (GF : WorldSig) (K V : Type _) (H : outParam <| Type _ → Type _)
     [LawfulFiniteMap H K] where
-  elem : ElemG GF (constOFP (HeapView K (Agree (DiscreteO V)) H))
+  elem : ElemG GF (HeapView K (Agree (DiscreteO V)) H)
 
 attribute [reducible, instance] GhostMapPG.elem
 
 section definitions
 
-variable {GF : BundledGFunctors} {K V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H K]
+variable {GF : WorldSig} {K V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H K]
 variable [GhostMapPG GF K V H]
 
 /-- The authoritative map. -/
@@ -62,24 +59,14 @@ notation γ " ↪◯PMAP[" k "] " v => ghostMapPElem γ (DFrac.own 1) k v
 
 section lemmas
 
-variable {GF : BundledGFunctors} {K V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H K]
+variable {GF : WorldSig} {K V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H K]
 variable [GhostMapPG GF K V H]
 
 open LawfulPartialMap
 
-instance ghostMapPElem_timeless (γ : GName) (k : K) (dq : DFrac) (v : V) :
-    Timeless (PROP := IProp GF) (γ ↪◯PMAP[k]{dq} v) := by
-  unfold ghostMapPElem
-  infer_instance
-
 instance ghostMapPElem_persistent (γ : GName) (k : K) (v : V) :
     Persistent (PROP := IProp GF) (γ ↪◯PMAP[k]{.discard} v) := by
   unfold ghostMapPElem
-  infer_instance
-
-instance ghostMapPAuth_timeless (γ : GName) (dq : DFrac) (m : H V) :
-    Timeless (PROP := IProp GF) (γ ↪●PMAP{dq} m) := by
-  unfold ghostMapPAuth
   infer_instance
 
 /-- Two fractions of an element: the sum of the fractions. -/
@@ -95,7 +82,7 @@ theorem ghostMapPElem_op (γ : GName) (k : K) (p q : Qp) (v : V) :
 
 theorem ghostMapPElem_valid_2 (γ : GName) (k : K) (dq1 dq2 : DFrac) (v1 v2 : V) :
     (γ ↪◯PMAP[k]{dq1} v1) ∗ (γ ↪◯PMAP[k]{dq2} v2) ⊢@{IProp GF}
-      ✓ (dq1 • dq2) ∧ ⌜v1 = v2⌝ := by
+      ⌜✓ (dq1 • dq2)⌝ ∧ ⌜v1 = v2⌝ := by
   unfold ghostMapPElem
   iintro ⟨H1, H2⟩
   icombine H1 H2 gives %h
@@ -197,6 +184,16 @@ theorem ghostMapP_update {γ} {m : H V} {k : K} {v : V} (w : V) :
   unfold ghostMapPAuth
   iapply iOwn_ord_mono $$ Haux
   exact auth_ord_of_map_eq _ (map_equiv insert_delete.symm)
+
+/-- A ghost map has the least rank. -/
+instance HasRank.ghostMapPAuth (γ : GName) (dq : DFrac) (m : H V) :
+    HasRank (Lantana.ghostMapPAuth γ dq m : IProp GF) Rank.zero := by
+  unfold Lantana.ghostMapPAuth; infer_instance
+
+/-- An element of a ghost map has the least rank. -/
+instance HasRank.ghostMapPElem (γ : GName) (dq : DFrac) (k : K) (v : V) :
+    HasRank (Lantana.ghostMapPElem γ dq k v : IProp GF) Rank.zero := by
+  unfold Lantana.ghostMapPElem; infer_instance
 
 end lemmas
 

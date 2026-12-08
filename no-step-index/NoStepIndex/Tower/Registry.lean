@@ -85,6 +85,17 @@ theorem base_update {b b' : B} (h : b ~~> b') :
     (World.base b : World I B U) ~~> World.base b' :=
   Update.prod (World.base b) h Update.id
 
+/-- A non-deterministic update of the base is one of its base world. -/
+theorem base_updateP {b : B} {P : B → Prop} (h : b ~~>: P) :
+    (base b : World I B U) ~~>: fun w => ∃ b', w = base b' ∧ P b' :=
+  UpdateP.prod (Q := (· = unit)) h (UpdateP.id rfl) fun b' _ hb' e => ⟨b', by rw [e]; rfl, hb'⟩
+
+theorem base_ord_mono {b₁ b₂ : B} (h : b₁ ≼ₒ b₂) : (base b₁ : World I B U) ≼ₒ base b₂ :=
+  ⟨h, ord_refl _⟩
+
+instance base_coreId (b : B) [CoreId b] : CoreId (base b : World I B U) :=
+  ⟨by rw [pcore_eq, base_core, core_eqv_self]⟩
+
 /-- The point world of a persistent cell is persistent. -/
 instance cell_coreId {r : I} {i : Name} (x : Cell (LabelAt B U r)) [CoreId x] :
     CoreId (cell r i x : World I B U) :=

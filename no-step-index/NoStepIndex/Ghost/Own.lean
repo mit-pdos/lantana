@@ -13,8 +13,9 @@ public import NoStepIndex.Tower.Registry
 `iOwn γ a : IProp I (GRes G) U` owns the element `a` of a camera of the ghost signature `G` at
 the ghost name `γ`, in the base of the world. Its laws carry Iris-Lean's names: composition
 (`iOwn_op`), validity as a pure fact (`iOwn_valid`, `iOwn_valid_op`), persistence of core
-elements, allocation (`iOwn_alloc*`), updates (`iOwn_update*`), and the proof-mode instances.
-Ownership lives in the base, so it fits at every rank (`fits_iOwn`, `HasRank.iOwn`). -/
+elements, allocation (`iOwn_alloc*`), updates (`iOwn_update*`), the proof-mode instances and
+the big operators (`bigOpM_iOwn`, `bigOpM_iOwn_entail`, ...). Ownership lives in the base, so
+it fits at every rank (`fits_iOwn`, `HasRank.iOwn`). -/
 
 @[expose] public noncomputable section
 
@@ -22,25 +23,6 @@ namespace NoStepIndex
 open Iris Iris.BI Iris.Std ORA Pred ProofMode
 
 universe u v
-
-/-! ## Base worlds -/
-
-namespace World
-
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
-
-theorem base_ord_mono {b₁ b₂ : B} (h : b₁ ≼ₒ b₂) : (base b₁ : World I B U) ≼ₒ base b₂ :=
-  ⟨h, ord_refl _⟩
-
-/-- A non-deterministic update of the base is one of its base world. -/
-theorem base_updateP {b : B} {P : B → Prop} (h : b ~~>: P) :
-    (base b : World I B U) ~~>: fun w => ∃ b', w = base b' ∧ P b' :=
-  UpdateP.prod (Q := (· = unit)) h (UpdateP.id rfl) fun b' _ hb' e => ⟨b', by rw [e]; rfl, hb'⟩
-
-instance base_coreId (b : B) [CoreId b] : CoreId (base b : World I B U) :=
-  ⟨by rw [pcore_eq, base_core, core_eqv_self]⟩
-
-end World
 
 /-! ## Ownership -/
 
@@ -202,6 +184,14 @@ instance fromAndOwn_persistent {a b₁ b₂ : A} [h : IsOp .split a b₁ b₂]
     rw [h.is_op]
     exact persistent_and_sep_mp.trans iOwn_op.2
 
+/-- Non-expansiveness, for the interfaces that ask for it: the camera of the index is discrete. -/
+instance iOwn_ne : OFE.NonExpansive (iOwn γ : A → IProp I (GRes G) U) where
+  ne {n x y} h := by
+    have e : E.bundleC x = E.bundleC y :=
+      OFE.Discrete.discrete_0 ((E.bundleC.ne.ne h).le (SIdx.le_0_l (n := n)))
+    unfold iOwn iSingleton
+    rw [e]
+
 /-! ### Ranks -/
 
 theorem fits_iOwn (r : I) (γ : GName) (a : A) : Fits r (iOwn γ a : IProp I (GRes G) U) := by
@@ -213,6 +203,81 @@ instance HasRank.iOwn (γ : GName) (a : A) :
   ⟨fits_iOwn _ γ a⟩
 
 end iOwn
+
+/-! ## Big operators -/
+
+section BigOp
+open Iris.Algebra
+
+variable {I : Type u} [Rank I] {U : Type u → Type u} {G : GSig.{u}} {A : Type v} [UCMRA A]
+  [E : ElemG G A]
+
+instance iOwn_cmra_sep_homomorphism (γ : GName) :
+    WeakMonoidHomomorphism (op (α := A)) sep unit iprop(emp) BiEntails
+      (iOwn γ : A → IProp I (GRes G) U) where
+  rel_refl := .rfl
+  rel_trans := .trans
+  op_proper := sep_congr
+  map_ne := iOwn_ne
+  map_op := iOwn_op
+
+theorem bigOpL_iOwn {B : Type _} (γ : GName) (f : Nat → B → A) (l : List B) :
+    l ≠ [] →
+    iOwn γ ([^ op list] k ↦ x ∈ l, f k x) ⊣⊢@{IProp I (GRes G) U}
+      [∗list] k ↦ x ∈ l, iOwn γ (f k x) :=
+  BigOpL.bigOpL_hom_weak f
+
+theorem bigOpM_iOwn {K : Type _} {M : Type _ → Type _} {B : Type _} [LawfulFiniteMap M K]
+    [DecidableEq K] (γ : GName) (g : K → B → A) (m : M B) :
+    ¬ m = (∅ : M B) →
+    iOwn γ ([^ op map] k ↦ x ∈ m, g k x) ⊣⊢@{IProp I (GRes G) U}
+      [∗map] k ↦ x ∈ m, iOwn γ (g k x) :=
+  fun h => BigOpM.bigOpM_weak_hom g m (fun he => h he)
+
+theorem bigOpS_iOwn {B : Type _} {S : Type _} [LawfulFiniteSet S B] (γ : GName)
+    (g : B → A) (X : S) :
+    X ≠ ∅ →
+    iOwn γ ([^ op set] x ∈ X, g x) ⊣⊢@{IProp I (GRes G) U} [∗set] x ∈ X, iOwn γ (g x) :=
+  BigOpS.hom_weak (iOwn_cmra_sep_homomorphism γ) g X
+
+theorem bigOpMS_iOwn {B : Type _} {MS : Type _} [LawfulFiniteMultiSet MS B] (γ : GName)
+    (g : B → A) (X : MS) :
+    X ≠ ∅ →
+    iOwn γ ([^ op mset] x ∈ X, g x) ⊣⊢@{IProp I (GRes G) U} [∗mset] x ∈ X, iOwn γ (g x) :=
+  BigOpMS.hom_weak (iOwn_cmra_sep_homomorphism γ) g X
+
+instance iOwn_cmra_sep_entails_homomorphism (γ : GName) :
+    MonoidHomomorphism (op (α := A)) sep unit iprop(emp) Entails
+      (iOwn γ : A → IProp I (GRes G) U) where
+  rel_refl := .rfl
+  rel_trans := .trans
+  op_proper := sep_mono
+  map_ne := iOwn_ne
+  map_op := iOwn_op.1
+  map_unit := iOwn_valid.trans (pure_elim' fun _ => .rfl) |>.trans affine
+
+theorem bigOpL_iOwn_entail {B : Type _} (γ : GName) (f : Nat → B → A) (l : List B) :
+    iOwn γ ([^ op list] k ↦ x ∈ l, f k x) ⊢@{IProp I (GRes G) U}
+      [∗list] k ↦ x ∈ l, iOwn γ (f k x) :=
+  BigOpL.bigOpL_hom f l
+
+theorem bigOpM_iOwn_entail {K : Type _} {M : Type _ → Type _} {B : Type _} [LawfulFiniteMap M K]
+    (γ : GName) (g : K → B → A) (m : M B) :
+    iOwn γ ([^ op map] k ↦ x ∈ m, g k x) ⊢@{IProp I (GRes G) U}
+      [∗map] k ↦ x ∈ m, iOwn γ (g k x) :=
+  BigOpM.bigOpM_hom g m
+
+theorem bigOpS_iOwn_entail {B : Type _} {S : Type _} [LawfulFiniteSet S B] (γ : GName)
+    (g : B → A) (X : S) :
+    iOwn γ ([^ op set] x ∈ X, g x) ⊢@{IProp I (GRes G) U} [∗set] x ∈ X, iOwn γ (g x) :=
+  BigOpS.hom (iOwn_cmra_sep_entails_homomorphism γ) g X
+
+theorem bigOpMS_iOwn_entail {B : Type _} {MS : Type _} [LawfulFiniteMultiSet MS B] (γ : GName)
+    (g : B → A) (X : MS) :
+    iOwn γ ([^ op mset] x ∈ X, g x) ⊢@{IProp I (GRes G) U} [∗mset] x ∈ X, iOwn γ (g x) :=
+  BigOpMS.hom (iOwn_cmra_sep_entails_homomorphism γ) g X
+
+end BigOp
 
 end NoStepIndex
 
