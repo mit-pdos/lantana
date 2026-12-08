@@ -1,6 +1,7 @@
 import NoStepIndex.Algebra.HeapCam
 import NoStepIndex.Program.Heap
 import NoStepIndex.Tower.HasRank
+import NoStepIndex.Tower.Registry
 
 /-! # The heap in the tower
 
@@ -14,7 +15,8 @@ unital algebra `G` of further first-order ghost state.
 * `ownG g` owns the base `(unit, g)`.
 
 All four laws of `HeapG` hold unconditionally (`instHeapG`): lookup and exclusivity from validity,
-update and allocation as frame-preserving updates of the base (`World.base_update`). Everything
+update and allocation as frame-preserving updates of the base (`World.base_update`,
+`NoStepIndex/Tower/Registry.lean`). Everything
 here lives in the base, so it fits at every rank (`fits_heapInterp`, ...) and has the rank
 `Rank.zero` for rank inference (`HasRank.heapInterp`, ...).
 
@@ -30,19 +32,6 @@ namespace NoStepIndex
 open Iris Iris.BI ORA Pred
 
 universe u
-
-/-! ## Updates of the base -/
-
-section Base
-
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
-
-/-- An update of the base is an update of its base world. -/
-theorem World.base_update {b b' : B} (h : b ~~> b') :
-    (World.base b : World I B U) ~~> World.base b' :=
-  Update.prod (World.base b) h Update.id
-
-end Base
 
 /-! ## The instance -/
 

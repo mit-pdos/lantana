@@ -41,7 +41,7 @@ open ORA (core pcore unit)
 
 universe u
 
-/-! ## Updates of one cell -/
+/-! ## Updates of one cell, and of the base -/
 
 section Cell
 
@@ -70,6 +70,11 @@ theorem cell_update {r : I} {i : Name} {x y : Cell (LabelAt B U r)} (h : x ~~> y
     rw [cell_snd_of_ne hs]
     have : ✓{n} ((cell r i x).2 s j • z.2 s j) := hzs
     rwa [cell_snd_of_ne hs] at this
+
+/-- An update of the base is an update of its base world. -/
+theorem base_update {b b' : B} (h : b ~~> b') :
+    (World.base b : World I B U) ~~> World.base b' :=
+  Update.prod (World.base b) h Update.id
 
 /-- The point world of a persistent cell is persistent. -/
 instance cell_coreId {r : I} {i : Name} (x : Cell (LabelAt B U r)) [CoreId x] :
