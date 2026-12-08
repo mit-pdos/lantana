@@ -126,7 +126,8 @@ on the vocabulary of the seed `NoStepIndex/Fixpoint/Antitone.lean` (`Anchored`, 
 | … the construction is off-diagonal | `gfpPair_not`, `lfpPair_not` |
 | `1 - x` on `[0, 1]` (the chain) | `chainRev_chainRev`, `eq_cross_chainRev_iff` |
 | … one diagonal solution | `eq_cross_chainRev_diag_iff` |
-| Theorem 1 for the square | `Anchored.cross_self`, `Anchored.eq_of_eq_cross_self` |
+| Theorem 1 for the square | `Anchored.cross_self`, `Anchored.eq_cross_self` |
+| … the only solution above `(t, t)` | `Anchored.eq_of_eq_cross_self` |
 | §2.6 | `Descent.lean`, `Reflection.lean` |
 
 ## Classical logic
@@ -936,8 +937,14 @@ variable [PartialOrder L] {t d : L}
 theorem Anchored.cross_self (h : Anchored C t d) : Anchored (cross C C) (t, t) (d, d) :=
   ⟨⟨h.admissible, h.admissible⟩, ⟨h.compatible, h.compatible⟩, ⟨h.sufficient, h.sufficient⟩⟩
 
+/-- §2.5: under the hypotheses of Theorem 1 the diagonal pair `(d, d)` solves the squared
+system. -/
+theorem Anchored.eq_cross_self (hC : Antitone C) (h : Anchored C t d) :
+    (d, d) = cross C C (d, d) :=
+  eq_cross_self_diag_iff.2 (h.eq_apply hC)
+
 /-- §2.5: under the hypotheses of Theorem 1 the squared system has exactly one solution above
-`(t, t)`, and it is diagonal. -/
+`(t, t)` (with `Anchored.eq_cross_self`), and it is diagonal. -/
 theorem Anchored.eq_of_eq_cross_self (hC : Antitone C) (h : Anchored C t d) {p : L × L}
     (hp : p = cross C C p) (h₁ : t ≤ p.1) (h₂ : t ≤ p.2) : p = (d, d) :=
   have e := h.cross_self.pair_unique hC hC (eq_cross_iff.1 hp).1 (eq_cross_iff.1 hp).2 h₁ h₂
