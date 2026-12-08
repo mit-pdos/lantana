@@ -94,8 +94,8 @@ with other threads exchanging through the same slot. The namespace `N` has infin
   deposit) and `J ⊆ Rel J` (to run the closure it resumes), so it goes by induction on `n`. What
   makes this work is that the deposits of the members other than the test are well founded. In
   general it fails (not proved here): with two closures `a` and `b` that deposit each other and
-  resume the peer in tail position, the solution of `Ctx` contains both, and so does the greatest
-  fixed point of `Rel`, but the solution with both removed is another fixed point of `Rel`
+  resume the peer in tail position, the solution of `Ctx` contains both and is a fixed point of
+  `Rel` (by the sandwich), but the solution with both removed is another fixed point of `Rel`
   containing `ret`, since neither can close the invariant unless the other is admitted. `Rel` is
   not antitone, so Theorem 1 says nothing about its fixed points; the sandwich only identifies the
   one between `Good` and `Ctx Good`.
