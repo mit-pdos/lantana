@@ -12,7 +12,10 @@ public import Lantana.BaseLogic.Forest
 public import Lantana.BaseLogic.Model.ModelHistory
 public import Lantana.BaseLogic.Model.OSat
 public import Lantana.BaseLogic.Model.OWit
+public import Lantana.BaseLogic.Model.OInv
+public import Lantana.BaseLogic.Model.OPredsBase
 public import Lantana.BaseLogic.Model.OForest
+public import Lantana.BaseLogic.Model.OFair
 
 /-! # The obligation model
 
