@@ -1,12 +1,17 @@
 # A separation logic without step-indexing: a test development
 
-This package tests the two proposals in Lantana's `docs/`:
+This package tests three proposals in Lantana's `docs/`:
 
 * `ordinal-semantic-levels-for-higher-order-separation-logic.md` ("note 1"): higher-order ghost
   state and invariants from a tower of resource worlds indexed by ordinal ranks, with no later
   modality.
 * `positive-recursion-and-wp-inside-invariants.md` ("note 2"): restricted impredicativity at one
   rank, from fixed points of monotone operators on an already built world.
+* `fixed-points-of-relational-tests.md` ("note 3"): exact solutions of antitone equations
+  ("the objects that pass every test in the class itself") above a chosen family of tests, with
+  the example `xv6-switch-poc.md`. The report
+  `docs/self-referential-contracts-without-step-indexing.md` discusses how it combines with the
+  logic.
 
 It is separate from Lantana (nothing in `Lantana/` imports it, and it imports nothing from
 there). It depends on Transfinite Iris-Lean at the revision Lantana pins, for the resource
@@ -90,6 +95,18 @@ logic, `lfp` and `gfp` of a monotone operator on families of propositions are de
 impredicative quantifiers of the `BI` (`Fixpoint/BIFix.lean`); they unfold exactly, with no
 later.
 
+**Relational tests** (`Fixpoint/Antitone.lean` and the files around it; note 3). For an antitone
+`C` on a partial order, `Anchored C t d` collects the hypotheses of the note's Theorem 1: the
+tests are members (`t ≤ d`), members pass members (`d ≤ C d`), and whoever passes the tests is a
+member (`C t ≤ d`). Then `d = C d = C t`, and `d` is the only fixed point of `C` above `t`. The
+candidate usually is a greatest fixed point of a monotone operator (Corollary 2); two roles are
+one antitone map on a product; a contract of mixed variance that lies between `d` and `C d` is
+`d` (the sandwich). Descent along a projection (`Fixpoint/Descent.lean`) is what the tower does:
+`Fits r` is constancy on the fibres of `proj r`, and a solution selected by Theorem 1 whose test
+image fits at `r` is stored at rank `r` (`Tower/Descent.lean`). In the logic the two inclusions
+of `d = C d` are *deposit* (the invariant accepts a caller's opaque contract) and *resumption*
+(the contract is recovered from the stored body), and the body is returned with no later.
+
 **The program logic** (`Program/`). Over any language of Iris-Lean (`Language`), any registry and
 any decoder. The step functional `wpPre S d` is that of Iris with the laters removed. The partial
 weakest precondition `wp` is its greatest fixed point (proofs of loops are by coinduction,
@@ -131,6 +148,17 @@ All of the following is proved with no `sorry` and no axiom beyond `propext`,
 | A world-relative update is neither monotone nor antitone in the world | `Examples/WorldUpdate.lean` |
 | **§5.** The monotone envelope and what the uniform certificate demands | `env_monotone`, `env_le`, `le_env_of_monotone`, `gfp_env_le`, `forall_le_updateSpec_iff` |
 | **§6.** Least against greatest solution of the job protocol; parameterized coinduction | `lfp_jobBody`, `gfp_jobBody`, `pgfp_unfold`, `le_pgfp_iff` |
+| **Note 3, §1.1.** Theorem 1: an exact fixed point of an antitone map above a lower bound, greatest and unique; its limit | `Anchored.eq_apply`, `Anchored.eq_apply_anchor`, `Anchored.le_of_le_apply`, `Anchored.eq_of_eq_apply` (`Fixpoint/Antitone.lean`); `chainRev_limit` |
+| **§1.2.** The relational operator: unions to intersections and the converse; fixed points are the kernels of the failure graph; no kernel for the triangle, two for the two-cycle | `Fixpoint/RelationalTests.lean` (`passes_sSup`, `MapsSSupToSInf.eq_passes`, `isKernel_iff_eq_passes`, `not_isKernel_triangle`, `isKernel_twoCycle_iff`) |
+| **§2.1–§2.2.** Composition and testing; Corollary 2; nested fixed points; coinductive composition | `anchored_passes_iff`, `anchored_gfp`, `gfp_lfp_eq_apply`, `map_gfp_le_gfp` |
+| **§2.3.** The positive cone, on finitely supported integer sequences (no real analysis here): self-dual, unique above the coordinate vectors, a greatest fixed point; no finite family of tests suffices | `Examples/PositiveCone.lean` (`anchored_nonneg`, `eq_nonneg`, `nonneg_eq_gfp`, `passes_ne_nonneg`) |
+| **§2.4.** Parameterized coinduction: the mutual two-piece rule | `sup_le_pgfp_of_le_pgfp`, `anchored_gfp_of_mutual` |
+| **§2.5.** Two roles; the Galois connection of a relation; squaring does not give the diagonal | `Anchored.pair_unique`, `galoisAnti_passes`, `eq_cross_not_iff`, `Anchored.eq_of_eq_cross_self` |
+| **§2.6.** Well-founded dependence gives the unique solution; descent along a projection: the exact criterion and the positive transfer; the tower as the instance | `Fixpoint/Descent.lean` (`exists_eq_passes_unique`, `evens_ne_odds`, `fibreConst_passes_preimage_iff`, `gfp_eq_map`), `Tower/Descent.lean` (`fits_iff_fibreConst`, `Anchored.fits`, `Anchored.eq_lift_repr`, `gfp_eq_liftPred`) |
+| **§2.7.** The continuation contract: `W = C(W) = C({b})`; a peer that only steps privately is not a sufficient test | `Examples/Continuation.lean` (`anchored_valid`, `valid_eq_cwp`, `toy_cwp_spin_ne_valid`) |
+| The contract in the invariant it can open: native storage at one rank, deposit and resumption through a HeapLang exchange, two relay loops safe from the initial heap | `Examples/ContinuationInvariant.lean` (`slotBody_iff_cwp`, `wp_switch`, `relayPar_safe`, `relayPar_slot_valid`) |
+| The logic's own `wp` as the contract, on a family of continuation closures: the body of the invariant is the `wp` of the stored closure under that very invariant | `Examples/SlotContract.lean` (`anchored_good`, `rel_good_eq_good`, `slotBody_good_unfold`, `wp_switch`, `client_safe`, `not_monotone_rel`, `not_antitone_rel`) |
+| **The xv6 switch.** Test reflection; upper resumption wand `⟺` lower saved record; any upper solution above the two anchors is the lifted lower pair; the greatest fixed point selects the vacuous pair; a fixed installed handler has no lower representation | `Fixpoint/Reflection.lean` (`test_reflection`, `Anchored.of_descent`), `Examples/Switch/` (`hart_wp_prepared`, `exact_wand`, `full_pair_unique_from_tests`, `process_deposit_resume`, `switch_with_opaque_caller`, `gfpPair_code`, `fixed_handler_not_representable`) |
 
 ## What the tests showed
 
@@ -143,6 +171,13 @@ All of the following is proved with no `sorry` and no axiom beyond `propext`,
   live at one rank. (3) Interpretations of the labels of one rank by a least or greatest fixed
   point, or by any decoder for which the wanted equation is proved by hand (§2: a body with a
   weakest precondition that opens the same invariant).
+* A fourth form, from note 3: a contract that refers to its own class negatively ("safe against
+  every valid peer") is stored through an independently described lower-level class that
+  Theorem 1 proves equal to it. This costs three proofs per contract (admissible tests,
+  composition, testing). It is not automatic: for closures that may resume their peer in
+  non-tail position composition fails (`not_wp_nonTail_relay_zero`), and a contract that depends
+  on a fixed part of the forgotten world has no lower-level description
+  (`fixed_handler_not_representable`).
 * What is not available: an invariant whose body is an arbitrary proposition of its own rank or
   above (`nspace_not_subset_cut`), weakening of an invariant's body (`not_inv_covariant`), and a
   uniform variance rule for a decoder that occurs in a world satisfaction (`not_monotone_vspec`).
@@ -171,8 +206,8 @@ All of the following is proved with no `sorry` and no axiom beyond `propext`,
 |---|---|
 | `Logic/` | `Pred M`: the `BI` instance, ownership, basic update, soundness |
 | `Algebra/` | the registry cell; the heap algebra |
-| `Fixpoint/` | fixed points in the logic (`BIFix`); lattice fixed points, the envelope, parameterized coinduction (`Lattice`); the calculations of note 2 (`Calculations`) |
+| `Fixpoint/` | fixed points in the logic (`BIFix`); lattice fixed points, the envelope, parameterized coinduction (`Lattice`); the calculations of note 2 (`Calculations`); note 3: Theorem 1 and its interface (`Antitone`), the order theory of §1.1–§2.5 (`RelationalTests`), stratification and descent (`Descent`), test reflection and the generic part of the xv6 switch (`Reflection`, `ReflectionRegistry`) |
 | `Inv/` | registry interface, world satisfaction, masked updates, invariants |
 | `Program/` | weakest preconditions (`wp`, `twp`), the generic half of adequacy (`Adequacy`; for termination, the total weakest precondition of a thread pool, `TotalAdequacy`), the heap interface, HeapLang |
-| `Tower/` | ranks, carriers, the world and its projections (`Rank`, `World`, `IProp`); the registry model and soundness (`Registry`); `Fits` and rank inference (`Fits`, `HasRank`, `FitsFix`); decoders, cuts, invariants (`Decoder`, `Cut`, `Invariants`); saved propositions (`Saved`); recursive blocks (`Block`); the heap model and adequacy (`Heap`, `Adequacy`) |
-| `Examples/` | `Nested`, `HeapLangBasic`, `Saved`, `SameInvariantWP`, `Lookup`, `NodeInvariants`, `InvNotCovariant`, `WorldUpdate` |
+| `Tower/` | ranks, carriers, the world and its projections (`Rank`, `World`, `IProp`); the registry model and soundness (`Registry`); `Fits` and rank inference (`Fits`, `HasRank`, `FitsFix`); the tower as an instance of descent (`Descent`); decoders, cuts, invariants (`Decoder`, `Cut`, `Invariants`); saved propositions (`Saved`); recursive blocks (`Block`); the heap model and adequacy (`Heap`, `Adequacy`) |
+| `Examples/` | `Nested`, `HeapLangBasic`, `Saved`, `SameInvariantWP`, `Lookup`, `NodeInvariants`, `InvNotCovariant`, `WorldUpdate`; note 3: `PositiveCone`, `Continuation`, `ContinuationInvariant`, `SlotContract`, `Switch/` (`Hart`, `Instance`, `FixedHandler`) |
