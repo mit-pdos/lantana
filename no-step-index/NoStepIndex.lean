@@ -9,4 +9,9 @@ import NoStepIndex.Program.Heap
 import NoStepIndex.Tower.IProp
 import NoStepIndex.Tower.Registry
 import NoStepIndex.Tower.HasRank
+import NoStepIndex.Tower.Decoder
+import NoStepIndex.Tower.FitsFix
+import NoStepIndex.Tower.Cut
+import NoStepIndex.Tower.Invariants
 import NoStepIndex.Examples.WorldUpdate
+import NoStepIndex.Examples.Nested
