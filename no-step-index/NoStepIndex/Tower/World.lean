@@ -13,14 +13,20 @@ type `U` of application labels. By well-founded recursion on the rank `r`,
 A carrier is a type of RAW predicates on the world below its rank, so the recursion needs no
 algebra structure: `Carrier` is the only definition by recursion on ranks (`WellFounded.fix`),
 sealed by the casts `toPred` and `ofPred`. The labels of rank `r` are `Carrier r ⊕ U`: a native
-predicate or an application label.
+predicate or an application label. The ranks below `r` form the subtype `{s // s < r}` (the
+discrete-function algebra of Iris-Lean wants a domain in `Type`, not a function over a proof of
+`s < r`).
 
-`Hlt r` and `World` are discrete unital resource algebras by instance search (the instance for
-discrete functions, `instORADiscreteFun`, is given here). The maps between them:
+In Lean the names are `Carrier B U r`, `Hlt B U r` and `World I B U`: the rank type is implicit
+where a rank determines it, explicit in `World`, where nothing else does.
+
+`Hlt B U r` and `World I B U` are reducible products, so they are discrete unital resource
+algebras by instance search (the instance for discrete functions, `instORADiscreteFun`, is given
+here). The maps between them:
 
 * `proj r : World → Hlt r` forgets the registries of the ranks not below `r`;
 * `sect r : Hlt r → World` fills them with units;
-* `glue r h w` takes the ranks below `r` from `h` and the others from `w`;
+* `glue r h w` takes the base and the ranks below `r` from `h`, the other ranks from `w`;
 
 and the point elements `World.cell r i x` and `World.base b`. All of them commute with the
 algebra operations (composition, unit, core, validity, both orders). -/
@@ -51,6 +57,9 @@ instance instORADiscreteFun [∀ x, ORA (β x)] [∀ x, IsTotal (β x)] [∀ x, 
   discrete_ord h x := ORA.discrete_ord (h x)
 
 end DiscreteFun
+
+/-- The core of the unit is the unit. -/
+theorem core_unit {α : Type _} [UORA α] : core (unit : α) = unit := ORA.core_eqv_self _
 
 /-- Local names of invariants, at each rank. -/
 abbrev Name := Nat
@@ -274,28 +283,36 @@ def sect (r : I) (h : Hlt B U r) : World I B U := glue r h unit
 
 variable {r r' : I} {w w' w₁ w₂ : World I B U} {h h₁ h₂ : Hlt B U r} {n : SI}
 
+/-- The section is gluing onto the unit world. -/
 theorem sect_eq_glue (r : I) (h : Hlt B U r) : sect r h = glue r h unit := rfl
 
 /-! ### Projection -/
 
+/-- Projection commutes with composition. -/
 theorem proj_op (r : I) (w₁ w₂ : World I B U) : proj r (w₁ • w₂) = proj r w₁ • proj r w₂ := rfl
 
+/-- Projection preserves the unit. -/
 theorem proj_unit (r : I) : proj r (unit : World I B U) = unit := rfl
 
+/-- Projection commutes with the core. -/
 theorem proj_core (r : I) (w : World I B U) : proj r (core w) = core (proj r w) := by
   rw [Hlt.core_eq]
   exact Prod.ext (World.core_fst w) (funext fun s => World.core_snd w s.1)
 
+/-- Projection commutes with the partial core. -/
 theorem proj_pcore (r : I) (w : World I B U) : pcore (proj r w) = (pcore w).map (proj r) := by
   rw [ORA.pcore_eq_core, ORA.pcore_eq_core, Option.map_some, proj_core]
 
 theorem proj_validN : ✓{n} w → ✓{n} proj r w := fun hv => ⟨hv.1, fun s => hv.2 s.1⟩
 
+/-- Projection preserves validity. -/
 theorem proj_valid : ✓ w → ✓ proj r w := fun hv => ⟨hv.1, fun s => hv.2 s.1⟩
 
+/-- Projection is monotone for the extension inclusion. -/
 theorem proj_mono : w₁ ≼ w₂ → proj r w₁ ≼ proj r w₂ := fun ⟨z, hz⟩ =>
   ⟨proj r z, by rw [hz, proj_op]⟩
 
+/-- Projection is monotone for the order. -/
 theorem proj_mono_ord : w₁ ≼ₒ w₂ → proj r w₁ ≼ₒ proj r w₂ := fun ho => ⟨ho.1, fun s => ho.2 s.1⟩
 
 theorem proj_mono_ordN : w₁ ≼ₒ{n} w₂ → proj r w₁ ≼ₒ{n} proj r w₂ := fun ho =>
@@ -303,6 +320,7 @@ theorem proj_mono_ordN : w₁ ≼ₒ{n} w₂ → proj r w₁ ≼ₒ{n} proj r w�
 
 /-! ### Gluing -/
 
+/-- Gluing commutes with composition, in both arguments at once. -/
 theorem glue_op (r : I) (h₁ h₂ : Hlt B U r) (w₁ w₂ : World I B U) :
     glue r (h₁ • h₂) (w₁ • w₂) = glue r h₁ w₁ • glue r h₂ w₂ := by
   refine Prod.ext rfl (funext fun s => ?_)
@@ -311,9 +329,11 @@ theorem glue_op (r : I) (h₁ h₂ : Hlt B U r) (w₁ w₂ : World I B U) :
   · rw [glue_snd_of_lt _ _ hs, glue_snd_of_lt _ _ hs, glue_snd_of_lt _ _ hs]; rfl
   · rw [glue_snd_of_not_lt _ _ hs, glue_snd_of_not_lt _ _ hs, glue_snd_of_not_lt _ _ hs]; rfl
 
+/-- Gluing units gives the unit. -/
 theorem glue_unit (r : I) : glue r (unit : Hlt B U r) (unit : World I B U) = unit := by
   rw [← proj_unit r, glue_proj]
 
+/-- Gluing commutes with the core. -/
 theorem glue_core (r : I) (h : Hlt B U r) (w : World I B U) :
     glue r (core h) (core w) = core (glue r h w) := by
   rw [World.core_eq w, World.core_eq (glue r h w), Hlt.core_eq]
@@ -343,21 +363,25 @@ theorem glue_validN_iff :
     · rw [glue_snd_of_lt _ _ hs]; exact hh.2 _
     · rw [glue_snd_of_not_lt _ _ hs]; exact hw s hs
 
+/-- Gluing valid worlds gives a valid world. -/
 theorem glue_valid (hh : ✓ h) (hw : ✓ w) : ✓ glue r h w :=
   glue_valid_iff.mpr ⟨hh, fun s _ i => hw.2 s i⟩
 
 theorem glue_validN (hh : ✓{n} h) (hw : ✓{n} w) : ✓{n} glue r h w :=
   glue_validN_iff.mpr ⟨hh, fun s _ i => hw.2 s i⟩
 
+/-- The lower part of a valid glued world is valid. -/
 theorem valid_of_glue_valid (hv : ✓ glue r h w) : ✓ h := (glue_valid_iff.mp hv).1
 
 theorem validN_of_glue_validN (hv : ✓{n} glue r h w) : ✓{n} h := (glue_validN_iff.mp hv).1
 
+/-- Gluing is monotone in both arguments for the extension inclusion. -/
 theorem glue_mono (hh : h₁ ≼ h₂) (hw : w₁ ≼ w₂) : glue r h₁ w₁ ≼ glue r h₂ w₂ := by
   obtain ⟨zh, rfl⟩ := hh
   obtain ⟨zw, rfl⟩ := hw
   exact ⟨glue r zh zw, glue_op r _ _ _ _⟩
 
+/-- Gluing is monotone in both arguments for the order. -/
 theorem glue_mono_ord (hh : h₁ ≼ₒ h₂) (hw : w₁ ≼ₒ w₂) : glue r h₁ w₁ ≼ₒ glue r h₂ w₂ := by
   refine ⟨hh.1, fun s => ?_⟩
   by_cases hs : s < r
@@ -382,15 +406,18 @@ theorem op_sect (r : I) (w : World I B U) (h : Hlt B U r) :
 /-- The section is a right inverse of the projection. -/
 theorem proj_sect (r : I) (h : Hlt B U r) : proj r (sect r h) = h := proj_glue r h unit
 
+/-- The section commutes with composition. -/
 theorem sect_op (r : I) (h₁ h₂ : Hlt B U r) : sect r (h₁ • h₂) = sect r h₁ • sect r h₂ := by
   rw [sect_eq_glue, sect_eq_glue, sect_eq_glue, ← glue_op, ORA.unit_left_id]
 
+/-- The section preserves the unit. -/
 theorem sect_unit (r : I) : sect r (unit : Hlt B U r) = (unit : World I B U) := glue_unit r
 
+/-- The section commutes with the core. -/
 theorem sect_core (r : I) (h : Hlt B U r) : sect r (core h) = core (sect r h) := by
-  have e : core (unit : World I B U) = unit := ORA.core_eqv_self _
-  rw [sect_eq_glue, sect_eq_glue, ← glue_core, e]
+  rw [sect_eq_glue, sect_eq_glue, ← glue_core, core_unit]
 
+/-- The section preserves and reflects validity. -/
 theorem sect_valid_iff : ✓ sect r h ↔ ✓ h :=
   ⟨valid_of_glue_valid, fun hh => glue_valid hh ORA.unit_valid⟩
 
@@ -401,13 +428,175 @@ theorem sect_valid : ✓ h → ✓ sect r h := sect_valid_iff.mpr
 
 theorem sect_validN : ✓{n} h → ✓{n} sect r h := sect_validN_iff.mpr
 
+/-- The section is monotone for the extension inclusion. -/
 theorem sect_mono (hh : h₁ ≼ h₂) : sect r h₁ ≼ sect r h₂ := glue_mono hh (ORA.inc_refl _)
 
+/-- The section is monotone for the order. -/
 theorem sect_mono_ord (hh : h₁ ≼ₒ h₂) : sect r h₁ ≼ₒ sect r h₂ :=
   glue_mono_ord hh (ORA.ord_refl _)
 
 theorem sect_mono_ordN (hh : h₁ ≼ₒ{n} h₂) : sect r h₁ ≼ₒ{n} sect r h₂ :=
   glue_mono_ordN hh (ORA.ordN_refl _)
+
+/-! ## Point elements -/
+
+namespace World
+
+/-- The world with the unit base and the given registries. -/
+def ofRegs (f : (r : I) → Name → Cell (Carrier B U r ⊕ U)) : World I B U := (unit, f)
+
+theorem ofRegs_op (f g : (r : I) → Name → Cell (Carrier B U r ⊕ U)) :
+    ofRegs f • ofRegs g = ofRegs (f • g) := Prod.ext ORA.unit_left_id rfl
+
+theorem ofRegs_valid_iff {f : (r : I) → Name → Cell (Carrier B U r ⊕ U)} :
+    ✓ ofRegs f ↔ ∀ r i, ✓ f r i := ⟨fun hv => hv.2, fun hf => ⟨ORA.unit_valid, hf⟩⟩
+
+open Classical in
+/-- The world that is the unit everywhere except at the cell of name `i` of rank `r`, which is
+`x`. -/
+def cell (r : I) (i : Name) (x : Cell (Carrier B U r ⊕ U)) : World I B U :=
+  ofRegs fun s j => if e : r = s then (if j = i then e ▸ x else unit) else unit
+
+variable {i j : Name} {x y : Cell (Carrier B U r ⊕ U)}
+
+theorem cell_fst (r : I) (i : Name) (x : Cell (Carrier B U r ⊕ U)) :
+    (cell r i x).1 = unit := rfl
+
+@[simp] theorem cell_apply_self (r : I) (i : Name) (x : Cell (Carrier B U r ⊕ U)) :
+    (cell r i x).2 r i = x := by
+  simp [cell, ofRegs]
+
+theorem cell_snd_of_ne {s : I} (hs : s ≠ r) (x : Cell (Carrier B U r ⊕ U)) :
+    (cell r i x).2 s = unit :=
+  funext fun _ => dite_eq_right fun e => hs e.symm
+
+theorem cell_apply_of_ne (s : I) (hj : j ≠ i) (x : Cell (Carrier B U r ⊕ U)) :
+    (cell r i x).2 s j = unit := by
+  simp [cell, ofRegs, hj]
+
+/-- The cells of one name compose. -/
+theorem cell_op (r : I) (i : Name) (x y : Cell (Carrier B U r ⊕ U)) :
+    cell r i x • cell r i y = cell r i (x • y) := by
+  refine Prod.ext ORA.unit_left_id (funext fun s => funext fun j => ?_)
+  show (cell r i x).2 s j • (cell r i y).2 s j = (cell r i (x • y)).2 s j
+  by_cases hs : s = r
+  · subst hs
+    by_cases hj : j = i
+    · subst hj; simp only [cell_apply_self]
+    · rw [cell_apply_of_ne _ hj, cell_apply_of_ne _ hj, cell_apply_of_ne _ hj, ORA.unit_left_id]
+  · rw [cell_snd_of_ne hs, cell_snd_of_ne hs, cell_snd_of_ne hs]
+    exact ORA.unit_left_id
+
+theorem cell_unit (r : I) (i : Name) : cell r i (unit : Cell (Carrier B U r ⊕ U)) = unit := by
+  refine Prod.ext rfl (funext fun s => funext fun j => ?_)
+  by_cases hs : s = r
+  · subst hs
+    by_cases hj : j = i
+    · subst hj; rw [cell_apply_self]; rfl
+    · rw [cell_apply_of_ne _ hj]; rfl
+  · rw [cell_snd_of_ne hs]; rfl
+
+/-- The core of a point world is the point world of the core. -/
+theorem cell_core (r : I) (i : Name) (x : Cell (Carrier B U r ⊕ U)) :
+    core (cell r i x) = cell r i (core x) := by
+  rw [core_eq]
+  refine Prod.ext core_unit (funext fun s => funext fun j => ?_)
+  show core ((cell r i x).2 s j) = (cell r i (core x)).2 s j
+  by_cases hs : s = r
+  · subst hs
+    by_cases hj : j = i
+    · subst hj; simp only [cell_apply_self]
+    · rw [cell_apply_of_ne _ hj, cell_apply_of_ne _ hj]; exact core_unit
+  · rw [cell_snd_of_ne hs, cell_snd_of_ne hs]; exact core_unit
+
+/-- A point world is valid exactly when its cell is. -/
+theorem cell_valid_iff : ✓ cell r i x ↔ ✓ x := by
+  refine ⟨fun hv => cell_apply_self r i x ▸ hv.2 r i, fun hx => ⟨ORA.unit_valid, fun s j => ?_⟩⟩
+  by_cases hs : s = r
+  · subst hs
+    by_cases hj : j = i
+    · subst hj; rw [cell_apply_self]; exact hx
+    · rw [cell_apply_of_ne _ hj]; exact ORA.unit_valid
+  · rw [cell_snd_of_ne hs]; exact ORA.unit_valid
+
+theorem cell_validN_iff : ✓{n} cell r i x ↔ ✓{n} x := by
+  refine ⟨fun hv => cell_apply_self r i x ▸ hv.2 r i,
+    fun hx => ⟨ORA.unit_valid.validN, fun s j => ?_⟩⟩
+  by_cases hs : s = r
+  · subst hs
+    by_cases hj : j = i
+    · subst hj; rw [cell_apply_self]; exact hx
+    · rw [cell_apply_of_ne _ hj]; exact ORA.unit_valid.validN
+  · rw [cell_snd_of_ne hs]; exact ORA.unit_valid.validN
+
+theorem cell_mono (hxy : x ≼ y) : cell r i x ≼ cell r i y := by
+  obtain ⟨z, rfl⟩ := hxy
+  exact ⟨cell r i z, (cell_op r i x z).symm⟩
+
+/-- A world contains a point world exactly when its cell contains the point. -/
+theorem cell_inc_iff {w : World I B U} : cell r i x ≼ w ↔ x ≼ w.2 r i := by
+  rw [inc_iff]
+  refine ⟨fun hw => cell_apply_self r i x ▸ hw.2 r i, fun hx => ⟨ORA.inc_unit, fun s j => ?_⟩⟩
+  by_cases hs : s = r
+  · subst hs
+    by_cases hj : j = i
+    · subst hj; rw [cell_apply_self]; exact hx
+    · rw [cell_apply_of_ne _ hj]; exact ORA.inc_unit
+  · rw [cell_snd_of_ne hs]; exact ORA.inc_unit
+
+/-- A cell of rank `r` is invisible below any rank `r'` that is not above `r`. -/
+theorem proj_cell_of_not_lt (hr : ¬r < r') (i : Name) (x : Cell (Carrier B U r ⊕ U)) :
+    proj r' (cell r i x) = unit :=
+  Prod.ext rfl (funext fun s => cell_snd_of_ne (fun (e : s.1 = r) => hr (e ▸ s.2)) x)
+
+/-- The world with base `b` and unit registries. -/
+def base (b : B) : World I B U := (b, unit)
+
+variable {b b₁ b₂ : B}
+
+/-- Base worlds compose as their bases do. -/
+theorem base_op (b₁ b₂ : B) : (base b₁ • base b₂ : World I B U) = base (b₁ • b₂) :=
+  Prod.ext rfl ORA.unit_left_id
+
+theorem base_unit : (base unit : World I B U) = unit := rfl
+
+theorem base_core (b : B) : core (base b : World I B U) = base (core b) := by
+  rw [core_eq]
+  refine Prod.ext rfl (funext fun r => ?_)
+  exact (core_unit : core (unit : Name → Cell (Carrier B U r ⊕ U)) = unit)
+
+/-- A base world is valid exactly when its base is. -/
+theorem base_valid_iff : ✓ (base b : World I B U) ↔ ✓ b :=
+  ⟨fun hv => hv.1, fun hb => ⟨hb, ORA.unit_valid⟩⟩
+
+theorem base_validN_iff : ✓{n} (base b : World I B U) ↔ ✓{n} b :=
+  ⟨fun hv => hv.1, fun hb => ⟨hb, ORA.unit_valid.validN⟩⟩
+
+theorem base_mono (hb : b₁ ≼ b₂) : (base b₁ : World I B U) ≼ base b₂ := by
+  obtain ⟨z, rfl⟩ := hb
+  exact ⟨base z, (base_op b₁ z).symm⟩
+
+/-- A world contains a base world exactly when its base contains the base. -/
+theorem base_inc_iff {w : World I B U} : base b ≼ w ↔ b ≼ w.1 := by
+  rw [inc_iff]
+  exact ⟨fun hw => hw.1, fun hb => ⟨hb, fun _ _ => ORA.inc_unit⟩⟩
+
+omit [UCMRA B] in
+/-- The base is visible below every rank. -/
+theorem proj_base (r : I) (b : B) : proj r (base b : World I B U) = (b, unit) := rfl
+
+theorem sect_base (r : I) (b : B) : sect r ((b, unit) : Hlt B U r) = base b := by
+  rw [sect_eq_glue]
+  refine Prod.ext rfl (funext fun s => ?_)
+  by_cases hs : s < r
+  · rw [glue_snd_of_lt _ _ hs]; rfl
+  · rw [glue_snd_of_not_lt _ _ hs]; rfl
+
+/-- A world is its base composed with its registries. -/
+theorem base_op_ofRegs (w : World I B U) : base w.1 • ofRegs w.2 = w :=
+  Prod.ext ORA.unit_right_id ORA.unit_left_id
+
+end World
 
 end Algebra
 

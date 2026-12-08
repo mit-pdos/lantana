@@ -63,13 +63,19 @@ theorem tag_agree {c c' : K} (h : ✓ (tag c • tag c')) : c = c' := by
   have h₁ : ✓ (Iris.toAgree (⟨c⟩ : DiscreteO K) • Iris.toAgree (⟨c'⟩ : DiscreteO K)) := h.1
   exact congrArg DiscreteO.car (toAgree_op_valid_iff_eq.mp h₁)
 
-theorem fresh_op_tag_not_valid (c : K) : ¬✓ (fresh • tag c) := fun h => h.1
+/-- An unregistered name has no label. -/
+theorem not_valid_fresh_op_tag (c : K) : ¬✓ (fresh • tag c) := fun h => h.1
 
-theorem fresh_op_dis_not_valid : ¬✓ (fresh • dis : Cell K) := fun h => h.2.1
+/-- An unregistered name holds its own disabled token. -/
+theorem not_valid_fresh_op_dis : ¬✓ (fresh • dis : Cell K) := fun h => h.2.1
 
-theorem dis_op_dis_not_valid : ¬✓ (dis • dis : Cell K) := fun h => h.2.1
+/-- The disabled token is exclusive. -/
+theorem not_valid_dis_op_dis : ¬✓ (dis • dis : Cell K) := fun h => h.2.1
 
-theorem en_op_en_not_valid : ¬✓ (en • en : Cell K) := fun h => h.2.2
+/-- The enabled token is exclusive. -/
+theorem not_valid_en_op_en : ¬✓ (en • en : Cell K) := fun h => h.2.2
+
+/-! The named elements are valid, and so is a registered name with its body out. -/
 
 theorem fresh_valid : ✓ (fresh : Cell K) := ⟨trivial, trivial, trivial⟩
 
