@@ -316,6 +316,9 @@ def owit (W : Witnesses) : IProp GF :=
   iprop(∃ Ns : OblMap GName, ⌜∀ k, (get? W k).isSome ↔ (get? Ns k).isSome⌝ ∗
     OWit.namesAuth Ns ∗ [∗map] k ↦ w ∈ W, OWit.witInv k w)
 
+instance owit_hasRank (W : Witnesses) : HasRank (owit (GF := GF) W) Rank.zero := by
+  unfold owit; infer_instance
+
 /-! ### Allocation of witnesses -/
 
 theorem owit_alloc_witness_assigned {W : Witnesses} {k : OblId} (hk : get? W k = none)
