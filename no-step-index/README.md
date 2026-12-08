@@ -77,16 +77,91 @@ the body after the fresh name and its tag are known: a self-referential lookup i
 nothing at the greatest interpretation, and is refuted at the least.
 
 **Fixed points** (`Fixpoint/`). Knaster–Tarski on a complete lattice, parameterized coinduction,
-the monotone envelope of note 2 §5, and the calculations of note 2 on lattices of sets.
+the monotone envelope of note 2 §5, and the calculations of note 2 on lattices of sets. In the
+logic, `lfp` and `gfp` of a monotone operator on families of propositions are defined by the
+impredicative quantifiers of the `BI` (`Fixpoint/BIFix.lean`); they unfold exactly, with no
+later.
+
+**The program logic** (`Program/`). Over any language of Iris-Lean (`Language`), any registry and
+any decoder. The step functional `wpPre S d` is that of Iris with the laters removed. The partial
+weakest precondition `wp` is its greatest fixed point (proofs of loops are by coinduction,
+`wp_coind`), the total one `twp` is its least (induction, `twp_ind`); `twp ⊢ wp`. Both are
+relative to a domain `S` of names and a decoder `d`; a forked thread runs at the mask `S`; a
+weakest precondition over a domain is one over any larger domain (`wp_lift_domain`). Adequacy has
+two halves. The half inside the logic is generic (`Program/Adequacy.lean`: preservation along
+steps, progress, postconditions). The half in the model is in the tower (`Tower/Adequacy.lean`):
+from ownership of a valid base, `wp_adequacy` gives that no reachable thread is stuck and that the
+result satisfies the postcondition, the invariance corollaries give facts about reachable states,
+and `twp_total` gives that the thread pool is strongly normalizing (every execution is finite,
+forked threads included). No step counting, credits or laters occur.
+
+The heap is an interface (`HeapG`, `Program/Heap.lean`) with a model in the base of the tower
+(`Tower/Heap.lean`), whose atoms have rank zero. `Program/HeapLang.lean` instantiates the logic
+at Iris-Lean's HeapLang, with the laws of the heap operations and of `fork` for `wp` and `twp`
+and tactics to step through a program (`hl_pures`, `hl_rec`, `hl_bind`, `hl_value`).
+
+## What is confirmed
+
+All of the following is proved with no `sorry` and no axiom beyond `propext`,
+`Classical.choice` and `Quot.sound`.
+
+| Claim | Where |
+|---|---|
+| **Note 1.** One type of propositions; the rank is found by instance search, also under binders and at limit ranks | `Tower/HasRank.lean` (tests at `Nat` and at the ordinals, rank `ω`) |
+| Native storage: opening an invariant yields its body, with no later | `invP_alloc`, `invP_acc` (`Tower/Invariants.lean`) |
+| Exact agreement of stored propositions | `tag_native_agree`, `savedProp_agree`, `savedPred_agree` |
+| Masked updates and weakest preconditions over a cut fit at the cut, and are reused above it | `fits_wsat`, `fits_fupd`, `fits_wp`, `fits_twp`, `wp_cut_mono` (`Tower/Cut.lean`) |
+| Nested invariants; a weakest precondition stored in an invariant; the predicativity boundary | `Examples/Nested.lean`, `nspace_not_subset_cut` |
+| Soundness and adequacy by evaluation at a valid world | `fupd_soundness`, `wp_adequacy`, `twp_total` |
+| **Note 2, §1.** Least and greatest fixed points; the quantifier collapse | `Fixpoint/BIFix.lean`, `Fixpoint/Lattice.lean` (`forall_bientails_apply_false`, `exists_bientails_apply_true`) |
+| **§2.** The same-invariant weakest precondition, with the real `twp` of HeapLang: the contract is exactly membership, the operator's only fixed point is the even numbers, the body containing a `twp` over its own decoder unfolds exactly, a client uses only the unfolding | `Examples/SameInvariantWP.lean` (`wspec_iff_imp`, `cellF_fixed_iff`, `cellDec_even_unfold`, `client_wp`) |
+| The read–modify–write contract is neither monotone nor antitone | `vspec_iff`, `not_monotone_vspec`, `not_antitone_vspec` (real logic); `not_monotone_updateSpec` (abstract) |
+| **§3.** A recursive block at one rank; labels with lower semantic parameters; same-level impredicative quantification; least against greatest interpretation | `Tower/Block.lean`, `Examples/Lookup.lean` (`lookup_eq`, `lookupLfp_iff_chain`, `lookupLfp_cycle`, `lookupGfp_of_cycle`, `lookupGfp_not_entails_lookupLfp`, `lookup_strict_gain`) |
+| Cyclic invariant-protected data at one rank, with no later and no fixed point | `Examples/NodeInvariants.lean` |
+| **§4.** Invariants are not covariant in their body | `Examples/InvNotCovariant.lean` (`not_invP_entails_invP`, `not_inv_covariant`) |
+| A world-relative update is neither monotone nor antitone in the world | `Examples/WorldUpdate.lean` |
+| **§5.** The monotone envelope and what the uniform certificate demands | `env_monotone`, `env_le`, `le_env_of_monotone`, `gfp_env_le`, `forall_le_updateSpec_iff` |
+| **§6.** Least against greatest solution of the job protocol; parameterized coinduction | `lfp_jobBody`, `gfp_jobBody`, `pgfp_unfold`, `le_pgfp_iff` |
+
+## What the tests showed
+
+*Expressivity.*
+
+* Three forms of restricted impredicativity are available and useful. (1) Native storage at
+  ranks: any proposition below a rank, including invariants, updates and weakest preconditions
+  over a lower cut. (2) Application labels, which are data: an invariant of rank `r` may contain
+  handles of invariants of the same rank, so recursive and cyclic invariant-protected structures
+  live at one rank. (3) Interpretations of the labels of one rank by a least or greatest fixed
+  point, or by any decoder for which the wanted equation is proved by hand (§2: a body with a
+  weakest precondition that opens the same invariant).
+* What is not available: an invariant whose body is an arbitrary proposition of its own rank or
+  above (`nspace_not_subset_cut`), weakening of an invariant's body (`not_inv_covariant`), and a
+  uniform variance rule for a decoder that occurs in a world satisfaction (`not_monotone_vspec`).
+* Propositions that entail each other are equal in this model, so agreement on stored
+  propositions is equality and the bi-entailment rule for invariant bodies is trivial.
+
+*Usability.*
+
+* No later: opening gives the body, loads and stores use the points-to directly, there is no
+  timelessness and no later stripping. Coinduction for `wp` replaces Löb induction; its candidate
+  has to cover every intermediate expression, since one unfolding is one step.
+* Ranks need no annotation in the common cases. Manual steps remain where the rank of a body
+  depends on a bound variable, for the side conditions on masks (decided at `Nat`, proved by hand
+  from the order laws at the ordinals), and for a `def` that hides a connective.
+* The logic's parameters (the domain, the decoder, sometimes the label constructor) are not
+  inferred at the adequacy theorems and at some accessor lemmas and must be written out. There
+  is no notation for masked updates and weakest preconditions yet.
+* The proof mode does not see through definitions: a decoder defined by pattern matching should
+  be an `abbrev`, or be unfolded by a rewriting lemma before `icases`.
 
 ## Layout
 
 | Directory | Contents |
 |---|---|
 | `Logic/` | `Pred M`: the `BI` instance, ownership, basic update, soundness |
-| `Algebra/` | the registry cell |
-| `Tower/` | carriers, the world, projections; `Fits`; the registry model; saved propositions |
+| `Algebra/` | the registry cell; the heap algebra |
+| `Fixpoint/` | fixed points in the logic (`BIFix`); lattice fixed points, the envelope, parameterized coinduction (`Lattice`); the calculations of note 2 (`Calculations`) |
 | `Inv/` | registry interface, world satisfaction, masked updates, invariants |
-| `Fixpoint/` | lattice fixed points and the calculations of note 2 |
-| `Program/` | weakest preconditions and adequacy |
-| `Examples/` | the examples of both notes |
+| `Program/` | weakest preconditions (`wp`, `twp`), the generic half of adequacy, the heap interface, HeapLang |
+| `Tower/` | ranks, carriers, the world and its projections (`Rank`, `World`, `IProp`); the registry model and soundness (`Registry`); `Fits` and rank inference (`Fits`, `HasRank`, `FitsFix`); decoders, cuts, invariants (`Decoder`, `Cut`, `Invariants`); saved propositions (`Saved`); recursive blocks (`Block`); the heap model and adequacy (`Heap`, `Adequacy`) |
+| `Examples/` | `Nested`, `HeapLangBasic`, `Saved`, `SameInvariantWP`, `Lookup`, `NodeInvariants`, `InvNotCovariant`, `WorldUpdate` |
