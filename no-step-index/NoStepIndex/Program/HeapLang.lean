@@ -30,11 +30,16 @@ for a freed cell); `heapOf` reads it as a function.
   result only as an output and is not found by instance search).
 * For coinduction and induction (`wp_coind`, `twp_ind`): `wpPre_pure_step` (a pure step in the
   step functional) and `wpPre_pure_step_elim` (its converse), `wpPre_pure_reshape`.
-* Tactics (proof mode, for `wp` and `twp` goals alike): `hl_pure` takes the next pure step and
-  normalises the expression (substitution, arithmetic) with `hl_norm` (lemmas in
+* For parameterized coinduction (`wp_pcoind`): the pure steps of `pwp` (`pwp_pure_step`,
+  `pwp_pure_reshape`, `pwp_rec_reshape`, `pwp_bind_reshape`), and `pwp_rec_reshape_coind`,
+  which reaches the coinduction hypothesis after the β-step of a recursive call.
+* `wp_seq` (and `twp_seq`): sequencing `e₁; e₂`, by binding the whole first expression (the
+  sequence is a call of a closure, and `hl_bind` would focus inside `e₁`).
+* Tactics (proof mode, for `wp`, `twp` and `pwp` goals alike): `hl_pure` takes the next pure
+  step and normalises the expression (substitution, arithmetic) with `hl_norm` (lemmas in
   `HeapLangSimp`); `hl_pures` repeats it; `hl_rec` β-reduces a call of a named function;
-  `hl_bind` focuses on the next redex; `hl_value` finishes at a value. Each fails cleanly when
-  it does not apply (`hl_strict`).
+  `hl_bind` focuses on the next redex (the innermost one); `hl_value` finishes at a value. Each
+  fails cleanly when it does not apply (`hl_strict`).
 
 How to step through a program: `hl_pures` until the next redex is not pure (`hl_rec` first at a
 call of a named function); then `hl_bind`, and apply the law of the redex
@@ -851,6 +856,67 @@ theorem wpPre_pure_reshape [h : Reshape e ctx r] [hp : PureExec φ 1 r r'] (hφ 
 
 end stepFunctional
 
+/-! ## Parameterized coinduction: pure steps
+
+The pure steps of the parameterized weakest precondition `pwp` (`Program/WeakestPre.lean`): a
+pure step continues in `pwp` (`pwp_pure_step`, `pwp_pure_reshape`, `pwp_rec_reshape`), or ends in
+the coinduction hypothesis `X` (`pwp_pure_step_coind`, `pwp_rec_reshape_coind`): a recursive
+call, reached after a step, is closed by the hypothesis, as Löb's hypothesis closes it in Iris.
+`pwp_bind_reshape` focuses on the first redex with a `wp` inside, for atomic operations. -/
+
+section pwp
+
+variable {X : NSet Nm × Exp × (Val → PROP) → PROP} {e e₁ e₂ r r' : Exp} {ctx : Exp → Exp}
+  {φ : Prop} {n : Nat}
+
+/-- A pure step in `pwp`. -/
+theorem pwp_pure_step (hpure : e₁ -ᵖ-> e₂) : pwp S d X E e₂ Φ ⊢ pwp S d X E e₁ Φ :=
+  or_intro_r.trans ((wpPre_pure_step hpure).trans pwp_unfold.2)
+
+/-- A pure step into the coinduction hypothesis. -/
+theorem pwp_pure_step_coind (hpure : e₁ -ᵖ-> e₂) : X (E, e₂, Φ) ⊢ pwp S d X E e₁ Φ :=
+  or_intro_l.trans ((wpPre_pure_step hpure).trans pwp_unfold.2)
+
+/-- A sequence of pure steps in `pwp`. -/
+theorem pwp_pure_steps (hpure : e₁ -ᵖ->^[n] e₂) : pwp S d X E e₂ Φ ⊢ pwp S d X E e₁ Φ := by
+  induction hpure with
+  | rfl => exact .rfl
+  | tail _ _ hlast ih => exact (pwp_pure_step hlast).trans ih
+
+/-- Bind at the first redex of `e`, with a `wp` inside, for `pwp`. -/
+theorem pwp_bind_reshape [h : Reshape e ctx r] :
+    wp S d E r (fun v => pwp S d X E (ctx (ofVal v)) Φ) ⊢ pwp S d X E e Φ := by
+  have := h.context
+  rw [← h.fill_eq]
+  exact pwp_bind ctx
+
+/-- A pure step of the first redex of `e`, in its context, for `pwp`. -/
+theorem pwp_pure_reshape [h : Reshape e ctx r] [hp : PureExec φ n r r'] (hφ : φ) :
+    pwp S d X E (ctx r') Φ ⊢ pwp S d X E e Φ := by
+  have := h.context
+  rw [← h.fill_eq]
+  exact pwp_pure_steps ((Language.pureExec_fill ctx hp).pureExec hφ)
+
+/-- β-reduction of a named function at the first redex of `e`, for `pwp`. -/
+theorem pwp_rec_reshape {fv v : Val} {f x : Binder} {body : Exp}
+    [h : Reshape e ctx (Exp.app (ofVal fv) (ofVal v))] (hf : fv = .rec_ f x body) :
+    pwp S d X E (ctx ((body.subst f fv).subst x v)) Φ ⊢ pwp S d X E e Φ := by
+  subst hf
+  exact pwp_pure_reshape (hp := HeapLang.instPureExecBeta) trivial
+
+/-- β-reduction of a named function at the first redex of `e`, into the coinduction hypothesis:
+a recursive call is closed by `X` at the body of the function. -/
+theorem pwp_rec_reshape_coind {fv v : Val} {f x : Binder} {body : Exp}
+    [h : Reshape e ctx (Exp.app (ofVal fv) (ofVal v))] (hf : fv = .rec_ f x body) :
+    X (E, ctx ((body.subst f fv).subst x v), Φ) ⊢ pwp S d X E e Φ := by
+  subst hf
+  have := h.context
+  rw [← h.fill_eq]
+  exact pwp_pure_step_coind (purePrimStep_fill ctx
+    (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial))
+
+end pwp
+
 /-! ## Normalising expressions
 
 After a β-step the expression contains substitutions, and after a binary operation an
@@ -956,14 +1022,17 @@ macro "hl_pure_step" : tactic => `(tactic| first
   | hl_strict iapply wp_pure_reshape trivial
   | hl_strict iapply wp_pure_reshape rfl
   | hl_strict iapply twp_pure_reshape trivial
-  | hl_strict iapply twp_pure_reshape rfl)
+  | hl_strict iapply twp_pure_reshape rfl
+  | hl_strict iapply pwp_pure_reshape trivial
+  | hl_strict iapply pwp_pure_reshape rfl)
 
 /-- β-reduce a call of a named function (a definition unfolding to a `rec` value) at the first
 redex of a `wp` or `twp` goal, keeping the recursive occurrences folded, and normalise. The pure
 tactics do not unfold definitions, so `hl_pures` stops at such a call. -/
 macro "hl_rec" : tactic => `(tactic| ((first
   | hl_strict iapply wp_rec_reshape (by rfl)
-  | hl_strict iapply twp_rec_reshape (by rfl)); try hl_norm))
+  | hl_strict iapply twp_rec_reshape (by rfl)
+  | hl_strict iapply pwp_rec_reshape (by rfl)); try hl_norm))
 
 /-- Take the next pure step of the expression of a `wp` or `twp` goal, inside its evaluation
 context, and normalise the result. -/
@@ -975,11 +1044,43 @@ macro "hl_pures" : tactic => `(tactic| repeat hl_pure)
 /-- Focus a `wp` or `twp` goal on the first redex of its expression. -/
 macro "hl_bind" : tactic => `(tactic| first
   | hl_strict iapply wp_bind_reshape
-  | hl_strict iapply twp_bind_reshape)
+  | hl_strict iapply twp_bind_reshape
+  | hl_strict iapply pwp_bind_reshape)
 
 /-- Finish a `wp` or `twp` goal at a value: prove the postcondition. -/
 macro "hl_value" : tactic => `(tactic| first
   | hl_strict iapply wp_value
-  | hl_strict iapply twp_value)
+  | hl_strict iapply twp_value
+  | hl_strict iapply pwp_value)
+
+/-! ## Sequencing
+
+`hl_bind` focuses on the innermost redex, so it cannot focus on a call `f v w` of a function of
+two arguments (its first redex is the partial application `f v`) to use the call's
+specification. Sequencing `e₁; e₂` focuses on all of `e₁`. -/
+
+section seq
+
+variable {e₁ e₂ : Exp}
+
+/-- Sequencing: `e₁; e₂` runs `e₁` to a value, which is dropped, then `e₂`. -/
+theorem wp_seq : wp S d E e₁ (fun _ => wp S d E e₂ Φ) ⊢ wp S d E hl(&e₁; &e₂) Φ := by
+  haveI := ((Reshape.base (e := e₁)).item (Ki := .appR hl(λ _, &e₂))).context
+  refine Entails.trans (wp_mono fun v => ?_) (wp_bind (fun x => ECtxItem.fill (.appR _) x))
+  iintro H
+  simp only [ECtxItem.fill]
+  hl_pures
+  iexact H
+
+/-- Sequencing, for `twp`. -/
+theorem twp_seq : twp S d E e₁ (fun _ => twp S d E e₂ Φ) ⊢ twp S d E hl(&e₁; &e₂) Φ := by
+  haveI := ((Reshape.base (e := e₁)).item (Ki := .appR hl(λ _, &e₂))).context
+  refine Entails.trans (twp_mono fun v => ?_) (twp_bind (fun x => ECtxItem.fill (.appR _) x))
+  iintro H
+  simp only [ECtxItem.fill]
+  hl_pures
+  iexact H
+
+end seq
 
 end NoStepIndex

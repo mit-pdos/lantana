@@ -23,7 +23,13 @@ and the postcondition of forked threads are the fields of the class `ProgramG`.
 
 Besides the rules of Iris's weakest precondition, two rules are specific to this development:
 one-step preservation (`wp_step_inv`) and reuse over a larger domain (`wp_lift_domain`), the
-"theorem of reuse under extension" that note 1, §5 asks of a program logic. -/
+"theorem of reuse under extension" that note 1, §5 asks of a program logic.
+
+For recursive programs, the parameterized weakest precondition `pwp S d X` (at the end of the
+file) is the greatest fixed point in which the coinduction hypothesis `X` may be used after a
+step; `wp_pcoind` proves `wp` from `X` when every configuration of `X` reaches `X` again after a
+step (`pwp`), with the rules of `wp` lifted to `pwp` (`pwp_bind`, `pwp_value`, `wp_pwp`). This
+is the role Löb induction plays for a recursive function in Iris. -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -1003,5 +1009,152 @@ theorem twp_lift_domain_mask {T : NSet Nm} (hST : NSet.Disjoint S T) :
   rwa [NSet.union_empty] at h
 
 end twpInd
+
+/-! ## Parameterized coinduction: the coinduction hypothesis after a step
+
+Iris proves the specification of a recursive function by Löb induction: the specification of a
+recursive call may be assumed *later*, after the function has taken a step. Without a later,
+plain coinduction (`wp_coind`) asks for a family closed under single steps, so that every
+intermediate configuration of the function's body must be listed in it. The parameterized
+weakest precondition `pwp S d X` (parameterized coinduction, after Hur, Neis, Dreyer and
+Vafeiadis; `pgfp` in `NoStepIndex/Fixpoint/Lattice.lean`) is a weakest precondition that, after
+any step, may conclude with the family `X` instead of continuing: `X` is the coinduction
+hypothesis, available after a step as Löb's hypothesis is available later.
+
+* `wp_pcoind` (accumulation): if every configuration of `X` satisfies `pwp S d X`, every
+  configuration of `X` satisfies `wp`. It is proved by `wp_coind`.
+* `pwp` has the rules a proof steps through: values (`pwp_value`), masked updates (`fupd_pwp`),
+  `wp` itself (`wp_pwp`), and bind with a `wp` inside (`pwp_bind`), which is how an atomic
+  operation in an evaluation context is verified with the rules of `wp`. Pure steps, into `pwp`
+  or into the hypothesis `X`, are in `NoStepIndex/Program/HeapLang.lean` (`pwp_pure_reshape`,
+  `pwp_rec_reshape_coind`). -/
+
+section pwp
+
+/-- The parameterized weakest precondition over the domain `S` at the decoder `d`, with the
+coinduction hypothesis `X`: the greatest fixed point of the step functional in which every step
+may end in `X` instead of continuing. -/
+def pwp (S : NSet Nm) (d : K → PROP) (X : NSet Nm × Expr × (Val → PROP) → PROP)
+    (E : NSet Nm) (e : Expr) (Φ : Val → PROP) : PROP :=
+  gfp (fun W => wpPre S d fun a => iprop(X a ∨ W a)) (E, e, Φ)
+
+variable {X : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : Expr} {v : Val}
+  {Φ : Val → PROP}
+
+omit [BIAffine PROP] in
+/-- The operator of `pwp` is monotone. -/
+theorem pwpPre_mono : Mono (fun W => wpPre (Expr := Expr) S d fun a => iprop(X a ∨ W a)) :=
+  fun _ _ h => wpPre_mono fun a => or_mono .rfl (h a)
+
+omit [BIAffine PROP] in
+/-- `pwp` is a fixed point of its operator: one step of the step functional, into `X` or into
+`pwp`. -/
+theorem pwp_unfold :
+    pwp S d X E e Φ ⊣⊢ wpPre S d (fun a => iprop(X a ∨ pwp S d X a.1 a.2.1 a.2.2)) (E, e, Φ) :=
+  gfp_unfold pwpPre_mono _
+
+omit [BIAffine PROP] in
+/-- Accumulation, the principle of parameterized coinduction: if every configuration of `X`
+satisfies `pwp S d X`, that is, reaches `X` again after at least one step, then every
+configuration of `X` satisfies `wp`. -/
+theorem wp_pcoind (h : ∀ a, X a ⊢ pwp S d X a.1 a.2.1 a.2.2) : X (E, e, Φ) ⊢ wp S d E e Φ :=
+  or_intro_l.trans <| wp_coind (X := fun a => iprop(X a ∨ pwp S d X a.1 a.2.1 a.2.2))
+    fun a => or_elim ((h a).trans pwp_unfold.1) pwp_unfold.1
+
+omit [BIAffine PROP] in
+/-- `wp` is a parameterized weakest precondition for every hypothesis `X`. -/
+theorem wp_pwp : wp S d E e Φ ⊢ pwp S d X E e Φ :=
+  gfp_mono wpPre_mono (fun _ a => wpPre_mono (fun _ => or_intro_r) a) _
+
+omit [BIAffine PROP] in
+/-- A value: `pwp` is the masked update into the postcondition. -/
+theorem pwp_value_fupd : pwp S d X E (ofVal v : Expr) Φ ⊣⊢ fupd S d E E (Φ v) :=
+  pwp_unfold.trans (.of_eq (wpPre_of_toVal_some (toVal_coe v)))
+
+omit [BIAffine PROP] in
+/-- A value satisfies `pwp` of a postcondition that holds of it. -/
+theorem pwp_value : Φ v ⊢ pwp S d X E (ofVal v : Expr) Φ :=
+  fupd_intro.trans pwp_value_fupd.2
+
+/-- A masked update with an unchanged mask is absorbed by `pwp`. -/
+theorem fupd_pwp : fupd S d E E (pwp S d X E e Φ) ⊢ pwp S d X E e Φ :=
+  ((fupd_mono pwp_unfold.1).trans fupd_wpPre).trans pwp_unfold.2
+
+omit [BIAffine PROP] in
+/-- A step of the step functional into `pwp` is in `pwp`. -/
+theorem wpPre_pwp :
+    wpPre S d (fun a => pwp S d X a.1 a.2.1 a.2.2) (E, e, Φ) ⊢ pwp S d X E e Φ :=
+  (wpPre_mono (fun _ => or_intro_r) _).trans pwp_unfold.2
+
+omit [BIAffine PROP] in
+/-- A step of the step functional into the coinduction hypothesis `X` is in `pwp`. -/
+theorem wpPre_pwp_coind : wpPre S d X (E, e, Φ) ⊢ pwp S d X E e Φ :=
+  (wpPre_mono (fun _ => or_intro_l) _).trans pwp_unfold.2
+
+omit [BIAffine PROP] in
+/-- Coinduction for `pwp`, in the strong form: a family `Y` whose configurations take a step
+into `X`, `Y` or `pwp` is below `pwp`. -/
+theorem pwp_coind {Y : NSet Nm × Expr × (Val → PROP) → PROP}
+    (h : ∀ a, Y a ⊢
+      wpPre S d (fun a => iprop(X a ∨ (Y a ∨ pwp S d X a.1 a.2.1 a.2.2))) a) :
+    Y (E, e, Φ) ⊢ pwp S d X E e Φ :=
+  gfp_coind_strong pwpPre_mono h _
+
+/-- Bind with a weakest precondition inside: an expression in an evaluation context satisfies
+`pwp` if the expression satisfies `wp` with the context's `pwp` as its postcondition. (The
+hypothesis `X` is reached in the context, once the inner expression is a value.) -/
+theorem pwp_bind (ctx : Expr → Expr) [Context ctx] :
+    wp S d E e (fun v => pwp S d X E (ctx (ofVal v)) Φ) ⊢ pwp S d X E (ctx e) Φ := by
+  refine Entails.trans ?_ (pwp_coind (Y := fun a => iprop(∃ e Ψ, ⌜a.2.1 = ctx e⌝ ∗
+    wp S d a.1 e Ψ ∗ ∀ v, Ψ v -∗ pwp S d X a.1 (ctx (ofVal v)) a.2.2)) ?_)
+  · iintro Hwp
+    iexists e, _
+    isplitr
+    · ipureintro; rfl
+    isplitl [Hwp]
+    · iexact Hwp
+    iintro %v H
+    iexact H
+  rintro ⟨E, e', Φ⟩
+  iintro ⟨%e, %Ψ, %he, Hwp, HK⟩
+  subst he
+  cases h : toVal e with
+  | some v =>
+    obtain rfl := coe_of_toVal_eq_some h
+    iapply fupd_wpPre
+    icases wp_value_inv $$ Hwp with Hwp
+    imod Hwp
+    imodintro
+    iapply wpPre_mono (fun _ => or_mono .rfl or_intro_r)
+    iapply pwp_unfold.1
+    iapply HK
+    iexact Hwp
+  | none =>
+    rw [wpPre_of_toVal_none (Context.toVal_eq_none_fill h)]
+    iintro %σ HSI
+    icases (wp_of_toVal_none h).1 $$ Hwp with Hwp
+    imod Hwp $$ HSI with ⟨%hred, Hwp⟩
+    imodintro
+    isplitr
+    · ipureintro; exact Context.reducible_fill ctx hred
+    iintro %obs %e₂' %σ₂ %efs %hstep
+    obtain ⟨e₂, rfl, hstep'⟩ := Context.primStep_fill_inv h hstep
+    imod Hwp $$ %obs %e₂ %σ₂ %efs %hstep' with ⟨HSI, Hwp, Hefs⟩
+    imodintro
+    isplitl [HSI]
+    · iexact HSI
+    isplitl [Hwp HK]
+    · iright
+      ileft
+      iexists e₂, Ψ
+      isplitr
+      · ipureintro; rfl
+      isplitl [Hwp]
+      · iexact Hwp
+      · iexact HK
+    · iapply BigSepL.bigSepL_mono fun _ => (wp_pwp (X := X)).trans (or_intro_r.trans or_intro_r)
+      iexact Hefs
+
+end pwp
 
 end NoStepIndex

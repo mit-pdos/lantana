@@ -76,6 +76,14 @@ through invariants. A name-dependent allocation (`inv_alloc_dep`, `invU_alloc_de
 the body after the fresh name and its tag are known: a self-referential lookup is allocated from
 nothing at the greatest interpretation, and is refuted at the least.
 
+**Recursive invariant-protected data** (`Examples/NodeInvariants.lean`). An application label
+`node l φ` names a HeapLang node `l ↦ (payload, next)` whose interpretation holds the invariant
+handle of its successor, a label of the same rank. Nodes for any payload predicate of rank `r`
+are allocated, read, updated and traversed (by parameterized coinduction, `wp_pcoind`, with no
+measure and no Löb induction), and two of them are tied into a cycle of invariants at one rank;
+from the empty heap the program, with one thread or two, never gets stuck (`wp_adequacy`).
+Native storage cannot do this: along a cycle the ranks of the bodies would descend for ever.
+
 **Fixed points** (`Fixpoint/`). Knaster–Tarski on a complete lattice, parameterized coinduction,
 the monotone envelope of note 2 §5, and the calculations of note 2 on lattices of sets. In the
 logic, `lfp` and `gfp` of a monotone operator on families of propositions are defined by the
@@ -85,7 +93,8 @@ later.
 **The program logic** (`Program/`). Over any language of Iris-Lean (`Language`), any registry and
 any decoder. The step functional `wpPre S d` is that of Iris with the laters removed. The partial
 weakest precondition `wp` is its greatest fixed point (proofs of loops are by coinduction,
-`wp_coind`), the total one `twp` is its least (induction, `twp_ind`); `twp ⊢ wp`. Both are
+`wp_coind`, or by parameterized coinduction, `pwp` and `wp_pcoind`, whose hypothesis names only
+the loop heads), the total one `twp` is its least (induction, `twp_ind`); `twp ⊢ wp`. Both are
 relative to a domain `S` of names and a decoder `d`; a forked thread runs at the mask `S`; a
 weakest precondition over a domain is one over any larger domain (`wp_lift_domain`). Adequacy has
 two halves. The half inside the logic is generic (`Program/Adequacy.lean`: preservation along
@@ -117,7 +126,7 @@ All of the following is proved with no `sorry` and no axiom beyond `propext`,
 | **§2.** The same-invariant weakest precondition, with the real `twp` of HeapLang: the contract is exactly membership, the operator's only fixed point is the even numbers, the body containing a `twp` over its own decoder unfolds exactly, a client uses only the unfolding | `Examples/SameInvariantWP.lean` (`wspec_iff_imp`, `cellF_fixed_iff`, `cellDec_even_unfold`, `client_wp`) |
 | The read–modify–write contract is neither monotone nor antitone | `vspec_iff`, `not_monotone_vspec`, `not_antitone_vspec` (real logic); `not_monotone_updateSpec` (abstract) |
 | **§3.** A recursive block at one rank; labels with lower semantic parameters; same-level impredicative quantification; least against greatest interpretation | `Tower/Block.lean`, `Examples/Lookup.lean` (`lookup_eq`, `lookupLfp_iff_chain`, `lookupLfp_cycle`, `lookupGfp_of_cycle`, `lookupGfp_not_entails_lookupLfp`, `lookup_strict_gain`) |
-| Cyclic invariant-protected data at one rank, with no later and no fixed point | `Examples/NodeInvariants.lean` |
+| Cyclic invariant-protected data at one rank, with no later and no fixed point; safety of a one-thread and a two-thread client from the empty heap | `Examples/NodeInvariants.lean` (`isNode_acc`, `traverse_spec`, `knot_safe`, `knotPar_safe`, `not_forall_succ_rank_le`) |
 | **§4.** Invariants are not covariant in their body | `Examples/InvNotCovariant.lean` (`not_invP_entails_invP`, `not_inv_covariant`) |
 | A world-relative update is neither monotone nor antitone in the world | `Examples/WorldUpdate.lean` |
 | **§5.** The monotone envelope and what the uniform certificate demands | `env_monotone`, `env_le`, `le_env_of_monotone`, `gfp_env_le`, `forall_le_updateSpec_iff` |
@@ -143,8 +152,10 @@ All of the following is proved with no `sorry` and no axiom beyond `propext`,
 *Usability.*
 
 * No later: opening gives the body, loads and stores use the points-to directly, there is no
-  timelessness and no later stripping. Coinduction for `wp` replaces Löb induction; its candidate
-  has to cover every intermediate expression, since one unfolding is one step.
+  timelessness and no later stripping. Coinduction for `wp` replaces Löb induction. With plain
+  coinduction the candidate has to cover every intermediate expression, since one unfolding is one
+  step; parameterized coinduction (`wp_pcoind`) removes that, but its hypothesis still spells out
+  the substituted loop body.
 * Ranks need no annotation in the common cases. Manual steps remain where the rank of a body
   depends on a bound variable, for the side conditions on masks (decided at `Nat`, proved by hand
   from the order laws at the ordinals), and for a `def` that hides a connective.
