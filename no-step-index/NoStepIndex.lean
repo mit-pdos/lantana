@@ -51,3 +51,4 @@ import NoStepIndex.Examples.Switch.Instance
 import NoStepIndex.Examples.Switch.FixedHandler
 import NoStepIndex.Examples.Continuation
 import NoStepIndex.Examples.ContinuationInvariant
+import NoStepIndex.Examples.SlotContract
