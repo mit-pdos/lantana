@@ -33,6 +33,7 @@ def wsat (S : NSet Nm) (d : K → PROP) : PROP :=
     [∗list] k ∈ l, ∃ c, tag k c ∗ ((d c ∗ ownD k) ∨ ownE (NSet.single k)))
 
 omit [BIAffine PROP] in
+/-- World satisfaction, with its entries folded into `wsatEntry`. -/
 theorem wsat_eq (S : NSet Nm) (d : K → PROP) :
     wsat S d = iprop(∃ l : List Nm, ⌜l.Nodup ∧ ∀ k ∈ l, S k⌝ ∗ pend S (· ∈ l) ∗
       [∗list] k ∈ l, wsatEntry d k) := rfl
