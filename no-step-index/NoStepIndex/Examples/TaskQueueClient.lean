@@ -1,6 +1,48 @@
 import NoStepIndex.Examples.TaskQueue
 
-/-! # Clients of the task queue (header to be written) -/
+/-! # Clients of the task queue: a reentrant task, a self-putting task, a helper
+
+Three kinds of tasks of the queue of `Examples/TaskQueue.lean`, each a closure whose argument
+carries the queue, and a main program that puts all three into one queue and is safe from the
+empty heap.
+
+    decr    := rec decr arg := let q := …; let x := …; let c := …; let n := snd arg;
+                 if n ≤ #0 then x ← #1 else (c ← !c + #1; put q (decr, (((q, x), c), n - #1)))
+    forever := rec f q := put q (f, q)
+    helper  := λ q, runTask q
+    wait    := rec w x := let y := !x; if y = #1 then y else w x
+    main    := λ n, let q := init #(); let x := ref #0; let c := ref #0;
+                 put q (helper, q); put q (forever, q); decr (((q, x), c), n); wait x
+
+| task | its resource `P` | why it is in `TaskClass q` |
+|---|---|---|
+| `decr` at `(((q, x), c), n)` | `(∃ m, c ↦ #m) ∗ invP Nx (∃ v, x ↦ v)`, rank 1 | induction on `n` |
+| `forever` at `q` | `True` | coinduction |
+| `helper` at `q` | `True` | `RunHyp` (its call of `runTask`) |
+
+* **`decr`**, Lantana's reentrant task: its resource is the points-to of its private counter (a
+  spatial resource that travels through the queue) and the handle of the flag invariant, of rank
+  zero, so the resource has rank one and the queue is at a rank `r > 0` (`hr`). It is in the
+  class for every `n` (`decr_taskClass`) by *induction* on `n` with the deposit rule
+  `taskClass_of_putSpec`: `decr` at `n` puts `decr` at `n - 1`, which is in the class by the
+  induction hypothesis. This is the role of the Löb induction of Lantana's `decrReentrant_spec`;
+  since the self-reference is well founded, no coinduction is needed. Coinduction also works,
+  with the family of all `n` and no induction (`decr_taskClass_coind`).
+* **`forever`** puts itself back unconditionally. Its membership has no well-founded
+  justification; it is in the class by coinduction (`forever_taskClass`, `taskClass_coind` with
+  the one-task family).
+* **`helper`** runs another task of the queue: after its β-step it is at the call of `runTask`,
+  which the contract's hypothesis `RunHyp` closes (`helper_taskClass`). Its call of `runTask` is
+  in tail position, as `RunHyp` requires (see `TaskQueue.lean`).
+* **`main`** creates the queue (with its worker), puts `helper` and `forever`, calls `decr`
+  directly (by its contract, `task_run`, as Lantana's `main` does), and waits for the flag.
+  `main_spec`: `main n` returns `1`; `main_safe` (`wp_adequacy`, from the empty heap, at the
+  ranks `Nat`, the queue at rank 1, the flag at rank 0): no thread of any reachable configuration
+  is stuck (the main thread, the worker, and the tasks it runs, `decr`'s successors included),
+  and a value returned by the main thread is `1`.
+
+Safety only (partial `wp`): `wait` may spin for ever, and nothing says that the worker ever runs
+`decr`'s successors. -/
 
 noncomputable section
 

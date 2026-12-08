@@ -3,7 +3,132 @@ import NoStepIndex.Tower.Heap
 import NoStepIndex.Tower.Invariants
 import NoStepIndex.Tower.Adequacy
 
-/-! # A task queue (header to be written) -/
+/-! # A task queue whose tasks put tasks into it, with no later
+
+Lantana's key example of impredicativity (`Lantana/HeapLang/Examples/TaskQueue.lean` and
+`TaskQueueClient.lean`, in the step-indexed logic): a queue whose invariant stores, for every
+queued task `(f, a)`, a resource `P` and the task's specification; a worker thread takes the
+tasks out and runs them; a *reentrant* task, when run, puts a successor into the same queue, so
+its specification mentions the queue whose invariant stores it. In Iris this is the guarded
+fixed point through the later. Here the handle of the queue's invariant (rank `Rank.succ r`) is
+not storable in its body (rank `r`, `not_fits_isQueue`), and a `wp` that may open the invariant
+does not fit at `r` either.
+
+**The design.** The body stores, per task, a resource of rank at most `r` and a *pure* fact:
+membership in a class of tasks. A task is not given the handle of the queue but the
+*permission to put* tasks of the class, and the class occurs in that permission only to the left
+of a wand, so the operator is *monotone* and the class is its greatest fixed point
+(Knaster–Tarski, defined directly as the union of the post-fixed points):
+
+    PutSpec q J        := □ ∀ f a P, ⌜J f a P⌝ -∗ P -∗ wp S (dec D) S (put q (f, a)) (λ _, True)
+    RunHyp q X         := □ X (S, runTask q, λ _, True)
+    Contract q J f a P := Fits r P ∧ ∀ X,
+                          ⊢ PutSpec q J -∗ RunHyp q X -∗ P -∗ pwp S (dec D) X S (f a) (λ _, True)
+    TaskClass q        := the greatest fixed point of `Contract q`
+
+`RunHyp q X` is the coinduction hypothesis of `runTask` (parameterized coinduction, `pwp` and
+`wp_pcoind`), "running a task of this queue is safe", available after a step: a task may itself
+call `runTask`. The full mask is the domain `S`.
+
+**Programs** (HeapLang; the queue is `q = (lock, cell)`, the cell holds a functional list, LIFO):
+
+    acquire := rec loop l := if xchg(l, #true) then loop l else #()            -- spin lock
+    release := λ l, l ← #false
+    put     := λ q t, acquire (fst q); snd q ← injr (t, !(snd q)); release (fst q)
+    take    := λ q, acquire (fst q);
+                 match !(snd q) with
+                 | injl _ => release (fst q); injl #()
+                 | injr p => snd q ← snd p; release (fst q); injr (fst p)
+    runTask := λ q, match take q with injl _ => #() | injr t => (fst t) (snd t)
+    worker  := rec loop q := runTask q; loop q
+    init    := λ _, let q := (ref #false, ref (injl #())); fork (worker q); q
+
+(`acquireV`, `releaseV`, `putV`, `takeV`, `runTaskV`, `workerV`, `initV`.)
+
+**The lock invariant**, native, at the rank `r` of the queue (generic: any rank type `I`, any
+`r`), in the namespace `N`, over any domain `S` containing its names and at any interpretation
+`D` of the application labels:
+
+    taskRes q t        := ∃ f a P, ⌜t = (f, a)⌝ ∗ ⌜TaskClass q f a P⌝ ∗ P
+    queueBody l c q    := l ↦ #true ∨
+                          (l ↦ #false ∗ ∃ ts, c ↦ listVal ts ∗ [∗list] t ∈ ts, taskRes q t)
+    isQueue N q        := ∃ l c, ⌜q = (#l, #c)⌝ ∗ invP N (queueBody l c q)
+
+The body fits at `r` because the pure guard gives `Fits r P` (`fits_taskRes`); the rank is given
+by a manual instance (`hasRank_queueBody`). The body depends on the value `q`, known after the
+two cells are allocated and before the invariant is.
+
+| Lantana (step-indexed) | here |
+|---|---|
+| `isTask ℓ f a K`: `P` and a triple `taskAt` | `taskRes q t`: `P` and `⌜TaskClass q f a P⌝` |
+| `isTaskQueue ql γ ℓ` | `isQueue S D r N q` (persistent, rank `Rank.succ r`) |
+| `putTask_spec` (handle and `isTask`) | `put_spec : isQueue q ⊢ PutSpec q (TaskClass q)` |
+| `runTask_spec` | `runTask_spec` (`wp_pcoind`, hypothesis `runHyp`); `task_run` |
+| `worker_spec`, `init_spec` (Löb induction) | `worker_spec`, `init_spec` (`wp_pcoind`) |
+| Löb induction of `decrReentrant_spec` | `decr_taskClass` (on `n`), `decr_taskClass_coind` |
+| its task holds `isTaskQueue` (under a later) | its task holds the put permission, no handle |
+
+(Lantana's `taskAt` is stored in the queue's invariant under a later; the last two rows are in
+`TaskQueueClient.lean`.)
+
+## What is shown
+
+* The class: `contract_mono`, `taskClass_unfold` (`TaskClass q f a P ↔ Contract q (TaskClass q)
+  f a P`, exactly, with no later), `taskClass_coind` (strong: the family may fall back on the
+  class), `TaskClass.fits`.
+* Deposit: `taskClass_of_wp` (a task whose `wp` needs only its resource) and
+  `taskClass_of_putSpec` (a task whose `wp` may put any task of the class, itself included).
+  Resumption: `TaskClass.contract`, and in plain form `task_run`: a task of the class runs from
+  its resource and the handle (the contract at the hypothesis `wp` itself, `pwp_wp`).
+* `put_spec`: the put permission from the handle (acquire, push the task with its resource and
+  its pure membership, release). `take_spec`, `acquire_spec`, `release_spec`.
+* `runTask_spec : isQueue q ⊢ wp S (dec D) S (runTask q) (λ _, True)`, by `wp_pcoind` with the
+  hypothesis `runHyp` (the call of `runTask` with the handle): the dequeued task is run by its
+  contract at that very hypothesis, which is persistent, so `RunHyp` is given by the handle.
+* `worker_spec` (postcondition `False`: it never returns) and `init_spec` (the fork included).
+* The boundary: `not_fits_isQueue` (the handle of a queue `(#l, #c)` in a nonempty namespace does
+  not fit at `r`), and generally `not_fits_of_entails_isQueue` and
+  `not_taskClass_of_entails_isQueue`: no satisfiable resource that gives the handle is the stored
+  resource of a task (`not_fits_of_entails_exists_tag`, added in `Tower/Cut.lean`).
+
+## What is not shown
+
+* Safety only: `wp` is partial, the postconditions are `True`, a task returns nothing to the
+  worker; nothing about fairness or liveness (Lantana's obligations and fuel).
+* The contracts are closed validities: anything persistent that a task needs must be in its
+  resource `P`, so of rank at most `r`, or be the put permission or the run hypothesis. A task
+  cannot hold the handle of its own queue (the boundary), nor of another queue of rank `r` or
+  more; two queues whose tasks put into each other are not covered.
+* A task may call `runTask` only in *tail position*: `RunHyp` gives `X` at the configuration
+  `(S, runTask q, λ _, True)`, and `pwp` reaches its hypothesis only at the whole thread (its
+  bind rule `pwp_bind` has a `wp` inside, not a `pwp`). A task `λ q, runTask q; e` would need a
+  parameterized coinduction up to evaluation contexts, which the logic does not have; it is not
+  shown in or out of the class.
+* Without `RunHyp` (a contract with a plain `wp`) the helper of `TaskQueueClient.lean` would need
+  `runTask_spec`, that is the handle, inside a closed validity; we expect it to be outside that
+  class (the put permission does not make `take` safe) but do not prove it.
+
+## What was awkward
+
+* *The rank of the body.* Instance search does not find the rank of `∃ P, ⌜TaskClass … P⌝ ∗ P`
+  (the rank comes from the guard): `fits_pure_sep` by hand and a manual `HasRank` instance. The
+  body is a `def` (so that the instance is the one found), with the allocation and the accessor
+  stated with the unfolded body (`queueInv_alloc`, `queueInv_acc`), so that the proof mode never
+  has to unfold it.
+* *Coinduction hypotheses at calls.* The hypotheses of `acquire`, `runTask`, the worker (and
+  `wait` in the client) are their calls; the loop reaches the call again after the step of an
+  `if` or of the sequencing closure, by `pwp_pure_reshape_coind` (added in
+  `Program/HeapLang.lean`). For the worker the sequencing closure first takes its step to a value
+  (`hl_pure_step`), then the β-step is the one into the hypothesis.
+* `listVal` (by pattern matching) needs `listVal_nil`, `listVal_cons` before `iexact`; a call of
+  the two-argument `put` is focused by `wp_seq`, and `put` is applied after the pure step that
+  builds the pair `(f, a)`.
+* `pwp_wp` (`pwp` at the hypothesis `wp` is `wp`, by strong coinduction) was added in
+  `Program/WeakestPre.lean`.
+
+Nothing else needed an annotation: opening the lock invariant gives the stored resources
+themselves, the class membership is used as a Lean fact (`hTC.contract.2 X`), and the
+parameterized contract cost nothing beyond the quantifier over `X`. -/
 
 noncomputable section
 
