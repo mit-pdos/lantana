@@ -27,6 +27,11 @@ theorem diff_union_of_subset {S T : NSet Nm} (h : Subset T S) : union (diff S T)
     · exact Or.inr hT
     · exact Or.inl ⟨hS, hT⟩⟩
 
+/-- A domain is the union of a subdomain and the rest. -/
+theorem union_diff_of_subset {S S' : NSet Nm} (h : NSet.Subset S S') :
+    NSet.union S (NSet.diff S' S) = S' :=
+  (NSet.union_comm _ _).trans (NSet.diff_union_of_subset h)
+
 /-- Adding a set disjoint from `S` to `S` and removing it again gives `S`. -/
 theorem union_diff_cancel_right {S T : NSet Nm} (h : Disjoint S T) : diff (union S T) T = S :=
   ext fun k => ⟨fun ⟨h₁, h₂⟩ => h₁.resolve_right h₂, fun hS => ⟨Or.inl hS, h k hS⟩⟩
@@ -71,6 +76,11 @@ theorem single_subset {S : NSet Nm} {k : Nm} (h : S k) : Subset (single k) S :=
 theorem diff_subset (S T : NSet Nm) : Subset (diff S T) S :=
   fun _ h => h.1
 
+/-- A set contained in a mask and disjoint from another set is in their difference. -/
+theorem subset_diff_of_disjoint {Nm : Type _} {X Y Z : NSet Nm} (hXY : NSet.Subset X Y)
+    (hXZ : NSet.Disjoint X Z) : NSet.Subset X (NSet.diff Y Z) :=
+  fun k hk => ⟨hXY k hk, hXZ k hk⟩
+
 theorem subset_union_left (S T : NSet Nm) : Subset S (union S T) :=
   fun _ => Or.inl
 
@@ -87,6 +97,18 @@ theorem union_empty (S : NSet Nm) : union S empty = S :=
 
 theorem disjoint_empty (S : NSet Nm) : Disjoint S empty :=
   fun _ _ h => h
+
+/-- The empty set is a left unit of union. -/
+theorem empty_union (S : NSet Nm) : union empty S = S :=
+  ext fun _ => ⟨fun h => h.elim False.elim id, Or.inr⟩
+
+/-- The empty set is included in every set. -/
+theorem empty_subset (S : NSet Nm) : Subset empty S :=
+  fun _ h => h.elim
+
+/-- The empty set is disjoint from every set. -/
+theorem disjoint_empty_left (S : NSet Nm) : Disjoint empty S :=
+  fun _ h _ => h
 
 end NSet
 end NoStepIndex

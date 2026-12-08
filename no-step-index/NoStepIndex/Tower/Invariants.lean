@@ -58,11 +58,6 @@ theorem nspace_disjoint_of_disjoint (h : ∀ i, N i → M i → False) :
     NSet.Disjoint (nspace r N) (nspace s M) :=
   fun _ hr hs => h _ hr.2 hs.2
 
-/-- A set contained in a mask and disjoint from another set is in their difference. -/
-theorem NSet.subset_diff_of_disjoint {Nm : Type _} {X Y Z : NSet Nm} (hXY : NSet.Subset X Y)
-    (hXZ : NSet.Disjoint X Z) : NSet.Subset X (NSet.diff Y Z) :=
-  fun k hk => ⟨hXY k hk, hXZ k hk⟩
-
 variable [Rank I] {a b : I}
 
 /-- The names of rank `r` are below every rank above `r`. -/

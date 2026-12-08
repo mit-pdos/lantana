@@ -21,7 +21,9 @@ invariant machinery over the cut at `b` only observes the world below `b`
 
 So a masked update or a weakest precondition over a cut can be stored in an invariant at that
 cut or above. It is then reused over any larger domain (`fupd_mono_domain`, `wp_mono_domain`,
-`twp_mono_domain`), in particular over a larger cut and over the whole domain `NSet.univ`.
+`twp_mono_domain`, in `NoStepIndex/Inv/FUpd.lean` and `NoStepIndex/Program/WeakestPre.lean`), in
+particular over a larger cut and over the whole domain `NSet.univ` (`fupd_cut_mono`,
+`wp_cut_mono`, `twp_cut_mono`, `fupd_cut_univ`, ...).
 
 Finally rank inference (`HasRank`, `NoStepIndex/Tower/HasRank.lean`) is extended to masked updates
 and weakest preconditions over a cut `cut a`: the rank found is the maximum of `a` and the ranks
@@ -36,45 +38,6 @@ open Iris Iris.BI ORA Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 
 universe u
-
-/-! ## Reuse over a larger domain
-
-These hold in any logic with a registry, at any decoder. -/
-
-section Domain
-
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K] {S S' : NSet Nm} {d : K → PROP}
-
-/-- A domain is the union of a subdomain and the rest. -/
-theorem NSet.union_diff_of_subset {S S' : NSet Nm} (h : NSet.Subset S S') :
-    NSet.union S (NSet.diff S' S) = S' :=
-  (NSet.union_comm _ _).trans (NSet.diff_union_of_subset h)
-
-/-- A masked update over a domain is one over any larger domain. -/
-theorem fupd_mono_domain {E₁ E₂ : NSet Nm} {P : PROP} (h : NSet.Subset S S') :
-    fupd S d E₁ E₂ P ⊢ fupd S' d E₁ E₂ P := by
-  have := fupd_lift_domain (d := d) (E₁ := E₁) (E₂ := E₂) (P := P) (T := NSet.diff S' S)
-    NSet.disjoint_diff_right
-  rwa [NSet.union_diff_of_subset h] at this
-
-variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
-
-/-- A weakest precondition over a domain is one over any larger domain. -/
-theorem wp_mono_domain {E : NSet Nm} {e : Expr} {Φ : Val → PROP} (h : NSet.Subset S S') :
-    wp S d E e Φ ⊢ wp S' d E e Φ := by
-  have := wp_lift_domain_mask (d := d) (E := E) (e := e) (Φ := Φ) (T := NSet.diff S' S)
-    (S := S) NSet.disjoint_diff_right
-  rwa [NSet.union_diff_of_subset h] at this
-
-/-- A total weakest precondition over a domain is one over any larger domain. -/
-theorem twp_mono_domain {E : NSet Nm} {e : Expr} {Φ : Val → PROP} (h : NSet.Subset S S') :
-    twp S d E e Φ ⊢ twp S' d E e Φ := by
-  have := twp_lift_domain_mask (d := d) (E := E) (e := e) (Φ := Φ) (T := NSet.diff S' S)
-    (S := S) NSet.disjoint_diff_right
-  rwa [NSet.union_diff_of_subset h] at this
-
-end Domain
 
 section
 variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
