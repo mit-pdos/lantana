@@ -43,6 +43,10 @@ public import NoStepIndex.Tower.Heap
 public import NoStepIndex.Tower.Adequacy
 public import NoStepIndex.Tower.Saved
 public import NoStepIndex.Tower.Block
+public import NoStepIndex.Mask.CoPset
+public import NoStepIndex.Mask.FUpd
+public import NoStepIndex.Mask.Invariants
+public import NoStepIndex.Mask.Test
 public import NoStepIndex.Examples.WorldUpdate
 public import NoStepIndex.Examples.Nested
 public import NoStepIndex.Examples.HeapLangBasic

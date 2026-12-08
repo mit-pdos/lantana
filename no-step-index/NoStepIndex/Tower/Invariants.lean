@@ -16,7 +16,8 @@ decoder `dec D` (`NoStepIndex/Tower/Decoder.lean`), in the form a client uses
   one found for `P` by instance search (`HasRank P r`); its name is a fresh name of rank `r` in
   `N` (`nspace r N`), registered with the native label of the representative of `P`. The handle
   has rank `Rank.succ r` (`HasRank.invP`), so it can itself be stored in an invariant above `r`.
-* `invP_alloc` and `invP_acc`: allocation from the body, and the accessor. Opening yields `P`
+* `invP_alloc` and `invP_acc`: allocation from the body, and the accessor (`invP_alloc_open`:
+  allocation with the body given at the closing). Opening yields `P`
   itself; there is no later. Both hold over any domain that contains the invariant's names (a cut
   above `r`, or the whole domain `NSet.univ`) and at any interpretation `D` of the application
   labels. Allocation needs a namespace with a fresh name outside any list; the namespace of all
@@ -148,6 +149,16 @@ theorem invP_alloc [HasRank P r] (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i
     (hS : NSet.Subset (nspace r N) S) : P ⊢ fupd S (dec D) E E (invP N P) := by
   have h := inv_alloc (S := S) (d := dec D) (E := E) (N := nspace r N)
     (c := ⟨r, .inl (repr r P)⟩) (nspace_fresh hN hS _)
+  rwa [dec_invP_label] at h
+
+/-- Allocation of an open invariant: `invP N P` with its names removed from the mask `E`, and the
+body `P` given when it is closed. -/
+theorem invP_alloc_open [HasRank P r] (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+    (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
+    ⊢ fupd S (dec D) E (NSet.diff E (nspace r N))
+      iprop(invP N P ∗ (P -∗ fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) := by
+  have h := inv_alloc_open (S := S) (d := dec D) (E := E) (N := nspace r N)
+    (c := ⟨r, .inl (repr r P)⟩) (nspace_fresh hN hS _) hE
   rwa [dec_invP_label] at h
 
 /-- The accessor: opening `invP N P` at a mask `E` containing its names yields the body `P` itself
