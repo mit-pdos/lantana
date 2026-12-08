@@ -5,6 +5,8 @@ import NoStepIndex.Fixpoint.Lattice
 import NoStepIndex.Fixpoint.Calculations
 import NoStepIndex.Inv.Invariants
 import NoStepIndex.Program.Adequacy
+import NoStepIndex.Program.Heap
 import NoStepIndex.Tower.IProp
 import NoStepIndex.Tower.Registry
+import NoStepIndex.Tower.HasRank
 import NoStepIndex.Examples.WorldUpdate
