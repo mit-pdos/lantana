@@ -13,6 +13,9 @@ This package tests three proposals in Lantana's `docs/`:
   `docs/self-referential-contracts-without-step-indexing.md` discusses how it combines with the
   logic.
 
+For a short explanation of the model and of note 3's theory, read
+`docs/stratified-model-and-anchored-fixed-points-digest.md` first.
+
 It is separate from Lantana (nothing in `Lantana/` imports it, and it imports nothing from
 there). It depends on Transfinite Iris-Lean at the revision Lantana pins, for the resource
 algebras, the `BI` interface and the proof mode, and uses none of its step-indexed models.
