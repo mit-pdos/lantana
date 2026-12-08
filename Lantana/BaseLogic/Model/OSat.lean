@@ -5,9 +5,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Iris.Algebra.Agree
-public import Iris.Instances.Lib.GhostMap
+public import NoStepIndex.Ghost.Lib.GhostMap
 public import Lantana.Algebra.Bank
-public import Lantana.BaseLogic.LaterCredits
+public import Lantana.BaseLogic.IProp
 public import Lantana.BaseLogic.Obligation
 public import Lantana.BaseLogic.Forest
 
@@ -27,7 +27,7 @@ See `docs/model.md`, §8.
 
 namespace Lantana.Model
 
-open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap
+open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap NoStepIndex
 open Ordinals Ordinal
 
 namespace Obligation
@@ -55,18 +55,18 @@ structure OblNames where
   deriving DecidableEq
 
 /-- The ghost state of obligations that a world provides: the state map, the name map, and the
-per-obligation cameras of the bound and of the bank (in `Type 2`, through `constOFP`). -/
-class OSatGpreS (GF : BundledGFunctors) where
-  [stateG : GhostMapG GF OblId Bool OblMap]
-  [namesG : GhostMapG GF OblId OblNames OblMap]
-  boundG : ElemG GF (constOFP (Agree (DiscreteO Fuel)))
-  bankG : ElemG GF (constOFP (Bank Fuel))
+per-obligation cameras of the bound and of the bank (in `Type 2`). -/
+class OSatGpreS (GF : WorldSig) where
+  [stateG : GhostMapG GF.G OblId Bool OblMap]
+  [namesG : GhostMapG GF.G OblId OblNames OblMap]
+  boundG : ElemG GF (Agree (DiscreteO Fuel))
+  bankG : ElemG GF (Bank Fuel)
 
 attribute [reducible, instance] OSatGpreS.stateG OSatGpreS.namesG OSatGpreS.boundG
   OSatGpreS.bankG
 
 /-- The ghost state of obligations: the names of the state map and of the name map. -/
-class OSatGS (GF : BundledGFunctors) extends OSatGpreS GF where
+class OSatGS (GF : WorldSig) extends OSatGpreS GF where
   /-- The ghost name of the state map. -/
   stateName : GName
   /-- The ghost name of the map of per-obligation names. -/
@@ -76,7 +76,7 @@ class OSatGS (GF : BundledGFunctors) extends OSatGpreS GF where
 
 namespace OSat
 
-variable {GF : BundledGFunctors} [OSatGS GF]
+variable {GF : WorldSig} [OSatGS GF]
 
 /-- The ghost names of the cameras of obligation `k` are `ns` (persistent). -/
 def names (k : OblId) (ns : OblNames) : IProp GF :=
@@ -88,19 +88,20 @@ def elem (k : OblId) : IProp GF :=
 
 /-- Ownership of the bound camera at the name `γ`. -/
 def boundOwn (γ : GName) (β : Fuel) : IProp GF :=
-  iOwn (F := constOFP (Agree (DiscreteO Fuel))) γ (toAgree ⟨β⟩)
+  iOwn (A := Agree (DiscreteO Fuel)) γ (toAgree ⟨β⟩)
 
 /-- Ownership of the bank camera at the name `γ`. -/
 def bankOwn (γ : GName) (x : Bank Fuel) : IProp GF :=
-  iOwn (F := constOFP (Bank Fuel)) γ x
+  iOwn (A := Bank Fuel) γ x
 
 instance boundOwn_persistent (γ : GName) (β : Fuel) : Persistent (boundOwn (GF := GF) γ β) := by
   unfold boundOwn; infer_instance
 
-instance boundOwn_timeless (γ : GName) (β : Fuel) : Timeless (boundOwn (GF := GF) γ β) := by
+instance boundOwn_hasRank (γ : GName) (β : Fuel) : HasRank (boundOwn (GF := GF) γ β) Rank.zero := by
   unfold boundOwn; infer_instance
 
-instance bankOwn_timeless (γ : GName) (x : Bank Fuel) : Timeless (bankOwn (GF := GF) γ x) := by
+instance bankOwn_hasRank (γ : GName) (x : Bank Fuel) :
+    HasRank (bankOwn (GF := GF) γ x) Rank.zero := by
   unfold bankOwn; infer_instance
 
 theorem bankOwn_op (γ : GName) (x y : Bank Fuel) :
@@ -111,7 +112,7 @@ theorem bankOwn_valid (γ : GName) (x : Bank Fuel) :
     bankOwn γ x ⊢@{IProp GF} ⌜✓ x⌝ := by
   unfold bankOwn
   iintro H
-  icases iOwn_cmraValid $$ H with %h
+  icases iOwn_valid $$ H with %h
   ipureintro
   exact h
 
@@ -165,28 +166,28 @@ def namesAuth (Ns : OblMap OblNames) : IProp GF :=
 instance names_persistent (k : OblId) (ns : OblNames) : Persistent (names (GF := GF) k ns) := by
   unfold names; infer_instance
 
-instance names_timeless (k : OblId) (ns : OblNames) : Timeless (names (GF := GF) k ns) := by
+instance names_hasRank (k : OblId) (ns : OblNames) : HasRank (names (GF := GF) k ns) Rank.zero := by
   unfold names; infer_instance
 
 instance elem_persistent (k : OblId) : Persistent (elem (GF := GF) k) := by
   unfold elem; infer_instance
 
-instance elem_timeless (k : OblId) : Timeless (elem (GF := GF) k) := by
+instance elem_hasRank (k : OblId) : HasRank (elem (GF := GF) k) Rank.zero := by
   unfold elem; infer_instance
 
 instance bound_persistent (k : OblId) (β : Fuel) : Persistent (bound (GF := GF) k β) := by
   unfold bound; infer_instance
 
-instance bound_timeless (k : OblId) (β : Fuel) : Timeless (bound (GF := GF) k β) := by
+instance bound_hasRank (k : OblId) (β : Fuel) : HasRank (bound (GF := GF) k β) Rank.zero := by
   unfold bound; infer_instance
 
-instance assigned_timeless (k : OblId) (q : Qp) : Timeless (assigned (GF := GF) k q) := by
+instance assigned_hasRank (k : OblId) (q : Qp) : HasRank (assigned (GF := GF) k q) Rank.zero := by
   unfold assigned; infer_instance
 
 instance assigned_fractional (k : OblId) : Fractional (assigned (GF := GF) k) where
   fractional p q := by
     unfold assigned
-    exact (ghost_map_elem_fractional (GF := GF) _ k false).fractional p q
+    exact (ghost_map_elem_fractional _ k false).fractional p q
 
 instance assigned_asFractional (k : OblId) (q : Qp) {ioΦ ioq : InOut} :
     AsFractional (assigned (GF := GF) k q) ioΦ (assigned k) ioq q where
@@ -196,19 +197,21 @@ instance assigned_asFractional (k : OblId) (q : Qp) {ioΦ ioq : InOut} :
 instance discharged_persistent (k : OblId) : Persistent (discharged (GF := GF) k) := by
   unfold discharged; infer_instance
 
-instance discharged_timeless (k : OblId) : Timeless (discharged (GF := GF) k) := by
+instance discharged_hasRank (k : OblId) : HasRank (discharged (GF := GF) k) Rank.zero := by
   unfold discharged; infer_instance
 
-instance fuel_timeless (k : OblId) (a : Fuel) : Timeless (fuel (GF := GF) k a) := by
+instance fuel_hasRank (k : OblId) (a : Fuel) : HasRank (fuel (GF := GF) k a) Rank.zero := by
   unfold fuel; infer_instance
 
-instance supply_timeless (k : OblId) (a : Fuel) (q : Qp) : Timeless (supply (GF := GF) k a q) := by
+instance supply_hasRank (k : OblId) (a : Fuel) (q : Qp) :
+    HasRank (supply (GF := GF) k a q) Rank.zero := by
   unfold supply; infer_instance
 
-instance stateAuth_timeless (S : OblMap Bool) : Timeless (stateAuth (GF := GF) S) := by
+instance stateAuth_hasRank (S : OblMap Bool) : HasRank (stateAuth (GF := GF) S) Rank.zero := by
   unfold stateAuth; infer_instance
 
-instance namesAuth_timeless (Ns : OblMap OblNames) : Timeless (namesAuth (GF := GF) Ns) := by
+instance namesAuth_hasRank (Ns : OblMap OblNames) :
+    HasRank (namesAuth (GF := GF) Ns) Rank.zero := by
   unfold namesAuth; infer_instance
 
 /-! ### Names -/
@@ -244,9 +247,9 @@ theorem names_alloc {Ns : OblMap OblNames} {k : OblId} (hk : get? Ns k = none) (
     namesAuth Ns ⊢@{IProp GF} |==> ∃ ns, namesAuth (insert Ns k ns) ∗ bound k β ∗
       supply k a 1 ∗ fuel k a := by
   iintro Ha
-  imod iOwn_alloc (F := constOFP (Agree (DiscreteO Fuel))) (GF := GF) (toAgree ⟨β⟩)
+  imod iOwn_alloc (A := Agree (DiscreteO Fuel)) (toAgree ⟨β⟩)
     Agree.toAgree_valid with ⟨%γb, #Hb⟩
-  imod iOwn_alloc (F := constOFP (Bank Fuel)) (GF := GF) (Bank.debtOf a 1 • Bank.cash a)
+  imod iOwn_alloc (A := Bank Fuel) (Bank.debtOf a 1 • Bank.cash a)
     (Bank.valid_debtOf_cash.mpr ⟨OCM.le_rfl, (Qp.le_iff).mpr (by simp)⟩) with ⟨%γf, Hf⟩
   imod names_insert hk ⟨γb, γf⟩ $$ Ha with ⟨Ha, #Hn⟩
   icases iOwn_op $$ Hf with ⟨Hs, Hc⟩
@@ -568,7 +571,8 @@ at most the model fuel (assigned) or the persistent discharged state. -/
   | .assigned a _ => iprop(∃ β, bound k β ∗ ∃ α, supply k α 1 ∗ ⌜α ≤ β ∧ α ≤ a⌝)
   | .discharged => iprop(∃ β, bound k β ∗ ∃ α, supply k α 1 ∗ ⌜α ≤ β⌝ ∗ discharged k)
 
-instance oblInv_timeless (k : OblId) (g : Obligation) : Timeless (oblInv (GF := GF) k g) := by
+instance oblInv_hasRank (k : OblId) (g : Obligation) :
+    HasRank (oblInv (GF := GF) k g) Rank.zero := by
   cases g <;> unfold oblInv <;> infer_instance
 
 end OSat
@@ -719,7 +723,7 @@ end Obligations
 
 section Osat
 
-variable {GF : BundledGFunctors} [OSatGS GF]
+variable {GF : WorldSig} [OSatGS GF]
 
 /-- The invariant of the ghost state of obligations: the authoritative state map records the
 statuses of `Ω`, the authoritative name map has the domain of `Ω`, and every obligation
@@ -727,9 +731,6 @@ satisfies `OSat.oblInv`. -/
 def osat (Ω : Obligations) : IProp GF :=
   iprop(∃ S Ns, ⌜OSatWf Ω S Ns⌝ ∗ OSat.stateAuth S ∗ OSat.namesAuth Ns ∗
     [∗map] k ↦ g ∈ Ω, OSat.oblInv k g)
-
-instance osat_timeless (Ω : Obligations) : Timeless (osat (GF := GF) Ω) := by
-  unfold osat; infer_instance
 
 /-! ### Lookups -/
 
@@ -1038,8 +1039,7 @@ theorem osat_progress_owner {Ω : Obligations} (i : ThreadId) (G : OblIds)
 
 end Osat
 
-/-- The ghost names of the ghost state of obligations (small enough for the existential property
-of satisfiability, unlike `OSatGS GF`). -/
+/-- The ghost names of the ghost state of obligations. -/
 structure OSatNames where
   /-- The ghost name of the state map. -/
   state : GName
@@ -1047,17 +1047,16 @@ structure OSatNames where
   names : GName
 
 /-- The ghost state of obligations at the names `γ`, over the world's cameras. -/
-@[reducible] def OSatGS.ofNames {GF : BundledGFunctors} [OSatGpreS GF] (γ : OSatNames) :
+@[reducible] def OSatGS.ofNames {GF : WorldSig} [OSatGpreS GF] (γ : OSatNames) :
     OSatGS GF where
   stateName := γ.state
   namesName := γ.names
 
-/-- Allocation of the ghost state of obligations, with no obligation, at names `γ` (small enough
-for the existential property of satisfiability). -/
-theorem osat_alloc_names {GF : BundledGFunctors} [OSatGpreS GF] :
+/-- Allocation of the ghost state of obligations, with no obligation, at names `γ`. -/
+theorem osat_alloc_names {GF : WorldSig} [OSatGpreS GF] :
     ⊢@{IProp GF} |==> ∃ γ : OSatNames, letI := OSatGS.ofNames (GF := GF) γ; osat ∅ := by
-  imod ghost_map_alloc_empty (GF := GF) (K := OblId) (V := Bool) with ⟨%γs, HS⟩
-  imod ghost_map_alloc_empty (GF := GF) (K := OblId) (V := OblNames) with ⟨%γn, HN⟩
+  imod ghost_map_alloc_empty (G := GF.G) (K := OblId) (V := Bool) with ⟨%γs, HS⟩
+  imod ghost_map_alloc_empty (G := GF.G) (K := OblId) (V := OblNames) with ⟨%γn, HN⟩
   imodintro
   iexists ⟨γs, γn⟩
   unfold osat OSat.stateAuth OSat.namesAuth
@@ -1070,7 +1069,7 @@ theorem osat_alloc_names {GF : BundledGFunctors} [OSatGpreS GF] :
     iempintro
 
 /-- Allocation of the ghost state of obligations, with no obligation. -/
-theorem osat_alloc {GF : BundledGFunctors} [OSatGpreS GF] :
+theorem osat_alloc {GF : WorldSig} [OSatGpreS GF] :
     ⊢@{IProp GF} |==> ∃ _ : OSatGS GF, osat ∅ := by
   imod osat_alloc_names (GF := GF) with ⟨%γ, H⟩
   imodintro
