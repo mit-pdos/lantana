@@ -55,6 +55,14 @@ the names of rank below `b` is the cut at `b`. A masked update or a weakest prec
 the cut at `b` fits at rank `b`, so it can be stored in an invariant of rank `b` or more, and it
 is reused over any larger domain.
 
+**Saved propositions** (`Tower/Saved.lean`). Since an application label of rank `r` may carry
+predicates of rank `r`, a saved proposition is a registered name whose label carries the
+representative of a proposition and whose decoded body is trivial (`savedProp k P`, persistent,
+of rank one above its content). Allocation needs no body and no mask condition, and agreement is
+exact, `savedProp k P ∗ savedProp k Q ⊢ ⌜P = Q⌝`, with no later; the same holds for saved
+predicates. Mutable higher-order ghost state is derived by indirection, a first-order pointer to
+the name of a saved proposition (`Examples/Saved.lean`).
+
 **Fixed points** (`Fixpoint/`). Knaster–Tarski on a complete lattice, parameterized coinduction,
 the monotone envelope of note 2 §5, and the calculations of note 2 on lattices of sets.
 
@@ -64,7 +72,7 @@ the monotone envelope of note 2 §5, and the calculations of note 2 on lattices 
 |---|---|
 | `Logic/` | `Pred M`: the `BI` instance, ownership, basic update, soundness |
 | `Algebra/` | the registry cell |
-| `Tower/` | carriers, the world, projections; `Fits` and its closure; the registry model |
+| `Tower/` | carriers, the world, projections; `Fits`; the registry model; saved propositions |
 | `Inv/` | registry interface, world satisfaction, masked updates, invariants |
 | `Fixpoint/` | lattice fixed points and the calculations of note 2 |
 | `Program/` | weakest preconditions and adequacy |
