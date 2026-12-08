@@ -10,22 +10,23 @@ simplifies the equation `D = C_R D` of the relational operator `C_R = passes R`
   test `v`"), the equation is `D = passes (fun u v => ¬ fails u v) D`, pointwise
   `D u ↔ ∀ v, fails u v → ¬ D v` (`passes_not_iff`). If the edges decrease a well-founded rank,
   well-founded recursion constructs a solution (`wfSolution`, `wfSolution_eq_passes`) and every
-  solution equals it (`eq_wfSolution`). Acyclicity alone gives no uniqueness: for the edges
-  `n → n + 1` on `Nat` both parity classes are solutions (`evens_eq_passes`, `odds_eq_passes`,
-  `evens_ne_odds`), so the reversed successor relation is not well-founded
-  (`not_wellFounded_succFails`).
+  solution equals it (`eq_wfSolution`, `exists_eq_passes_unique`). Acyclicity alone gives no
+  uniqueness: for the edges `n → n + 1` on `Nat` both parity classes are solutions
+  (`evens_eq_passes`, `odds_eq_passes`, `evens_ne_odds`), so the reversed successor relation is
+  not well-founded (`not_wellFounded_succFails`).
 * **Representability on a coarser carrier.** For `π : U → U₀`, a set is a preimage exactly when
   it is constant on the fibres of `π` (`FibreConst`, `fibreConst_iff_exists_preimage`); the lower
   set is unique for surjective `π` (`preimage_injective`) and in general unique on the range of
   `π` (`preimage_eq_preimage_iff`). The selected-solution principle: if Theorem 1 holds and
   passing the *whole* test family depends only on `π u`, the selected solution is a preimage
-  (`Anchored.fibreConst`, `Anchored.eq_preimage`), although individual tests may separate the
-  members of a fibre (the four-element example `Probe`).
+  (`Anchored.exists_eq_preimage_passes`; for any antitone `C`, `Anchored.fibreConst`,
+  `Anchored.eq_preimage`), although individual tests may separate the members of a fibre and the
+  test operator itself need not descend (the four-element example `Probe`).
 * **The exact criterion for the test operator** (heterogeneous: `R : U → V → Prop`,
   `πU : U → U₀`, `πV : V → V₀`). With `B_b = fibreTest R πV b = passes R (πV⁻¹ {b})`:
   (i) `passes R (πV⁻¹ Y) = ⋂_{b ∈ Y} B_b` (`passes_preimage_iff`); (ii) `passes R` sends every
   union of fibres to a union of fibres iff every `B_b` is one
-  (`fibreConst_passes_preimage_iff`); (iii) then, with the descended relation `descRel`
+  (`fibreConst_passes_preimage_iff`); (iii) then, with the descended relation `DescRel`
   ("one representative of `a` belongs to `B_b`"), `passes R (πV⁻¹ Y) = πU⁻¹ (passes R̄ Y)`
   (`passes_preimage_eq_preimage`), and such a lower relation exists only under this condition
   (`exists_lower_relation_iff`). None of these needs `πU` or `πV` to be surjective. Surjectivity
@@ -44,6 +45,9 @@ simplifies the equation `D = C_R D` of the relational operator `C_R = passes R`
   fibres has an exact lower generator `descendOp π F = π[F (π⁻¹ X)]` (`gfp_eq_preimage_descendOp`,
   `lfp_eq_preimage_descendOp`).
 
+No classical logic is used: the theorems depend at most on `propext` and `Quot.sound` (equality
+of sets), and the abstract lattice theorems on no axiom at all.
+
 | note §2.6 | Lean |
 |---|---|
 | failure graph, `ρ(v) < ρ(u)` along `u → v` | `fails`, `WellFounded fun v u => fails u v` |
@@ -51,7 +55,7 @@ simplifies the equation `D = C_R D` of the relational operator `C_R = passes R`
 | `j = π⁻¹` | `preimage π` |
 | membership constant on fibres | `FibreConst π D` |
 | `B_b = C_R(π⁻¹{b})` | `fibreTest R πV b` |
-| `a R̄ b` | `descRel R πU πV a b` |
+| `a R̄ b` | `DescRel R πU πV a b` |
 | `C_R(jY) = j(C_R̄ Y)` | `passes_preimage_eq_preimage` |
 | `F(jX) = j F₀(X)` ⟹ `νF = j(νF₀)`, `μF = j(μF₀)` | `gfp_eq_map`, `lfp_eq_map` |
 -/
@@ -111,29 +115,29 @@ theorem SuccFails.lt {n m : Nat} (h : SuccFails n m) : n < m := by
   unfold SuccFails at h; omega
 
 /-- The even numbers. -/
-def evens : Nat → Prop := fun n => n % 2 = 0
+def Evens : Nat → Prop := fun n => n % 2 = 0
 
 /-- The odd numbers. -/
-def odds : Nat → Prop := fun n => n % 2 = 1
+def Odds : Nat → Prop := fun n => n % 2 = 1
 
 /-- The even numbers solve the relational equation of `n → n + 1`. -/
-theorem evens_eq_passes : evens = passes (fun u v => ¬SuccFails u v) evens := by
+theorem evens_eq_passes : Evens = passes (fun u v => ¬SuccFails u v) Evens := by
   funext n
   refine propext (Iff.trans ?_ passes_not_iff.symm)
-  exact ⟨fun h m hm hm' => by unfold SuccFails at hm; unfold evens at *; omega,
-    fun h => by have := h (n + 1) rfl; unfold evens at *; omega⟩
+  exact ⟨fun h m hm hm' => by unfold SuccFails at hm; unfold Evens at *; omega,
+    fun h => by have := h (n + 1) rfl; unfold Evens at *; omega⟩
 
 /-- The odd numbers solve the relational equation of `n → n + 1`. -/
-theorem odds_eq_passes : odds = passes (fun u v => ¬SuccFails u v) odds := by
+theorem odds_eq_passes : Odds = passes (fun u v => ¬SuccFails u v) Odds := by
   funext n
   refine propext (Iff.trans ?_ passes_not_iff.symm)
-  exact ⟨fun h m hm hm' => by unfold SuccFails at hm; unfold odds at *; omega,
-    fun h => by have := h (n + 1) rfl; unfold odds at *; omega⟩
+  exact ⟨fun h m hm hm' => by unfold SuccFails at hm; unfold Odds at *; omega,
+    fun h => by have := h (n + 1) rfl; unfold Odds at *; omega⟩
 
 /-- The two parity classes are different solutions: an acyclic graph can have several kernels. -/
-theorem evens_ne_odds : evens ≠ odds := fun h => by
-  have h0 : odds 0 := h ▸ (rfl : evens 0)
-  unfold odds at h0; omega
+theorem evens_ne_odds : Evens ≠ Odds := fun h => by
+  have h0 : Odds 0 := h ▸ (rfl : Evens 0)
+  unfold Odds at h0; omega
 
 /-- The edges `n → n + 1` decrease no well-founded rank: otherwise the solution would be
 unique. -/
@@ -197,6 +201,14 @@ theorem Anchored.eq_preimage {C : (U → Prop) → (U → Prop)} {T : U → Prop
     (h : Anchored C T D) (hT : FibreConst π (C T)) : D = preimage π (image π (C T)) :=
   (h.eq_apply_anchor hC).trans hT.eq_preimage_image
 
+/-- The selected-solution principle for the test operator: if Theorem 1 holds for `C_R` and
+passing the whole test family depends only on `π u`, the selected solution is constant on fibres,
+hence a preimage. -/
+theorem Anchored.exists_eq_preimage_passes {R : U → U → Prop} {T : U → Prop}
+    (h : Anchored (passes R) T D) (hT : FibreConst π (passes R T)) :
+    ∃ D₀, D = preimage π D₀ :=
+  ⟨_, h.eq_preimage (antitone_passes R) hT⟩
+
 end Fibre
 
 /-! ## The exact criterion for the test operator -/
@@ -225,36 +237,36 @@ theorem fibreConst_passes_preimage_iff :
     passes_preimage_iff.2 fun b hb => h b u u' e (passes_preimage_iff.1 hu b hb)⟩
 
 /-- The descended relation `a R̄ b`: one representative of `a` belongs to `B_b`. -/
-def descRel (R : U → V → Prop) (πU : U → U₀) (πV : V → V₀) (a : U₀) (b : V₀) : Prop :=
+def DescRel (R : U → V → Prop) (πU : U → U₀) (πV : V → V₀) (a : U₀) (b : V₀) : Prop :=
   image πU (fibreTest R πV b) a
 
 /-- On the range of `πU`, the descended relation is membership of the representative. -/
 theorem descRel_apply_iff (hB : FibreConst πU (fibreTest R πV b)) :
-    descRel R πU πV (πU u) b ↔ fibreTest R πV b u :=
+    DescRel R πU πV (πU u) b ↔ fibreTest R πV b u :=
   ⟨fun ⟨_, e, h⟩ => hB _ u e h, fun h => ⟨u, rfl, h⟩⟩
 
 /-- One, equivalently every, representative: for a point `a` in the range of `πU`, one
 representative of `a` belongs to `B_b` iff every representative does. -/
 theorem descRel_iff_forall (hB : FibreConst πU (fibreTest R πV b)) (ha : ∃ u, πU u = a) :
-    descRel R πU πV a b ↔ ∀ u, πU u = a → fibreTest R πV b u :=
+    DescRel R πU πV a b ↔ ∀ u, πU u = a → fibreTest R πV b u :=
   ⟨fun ⟨_, e, h⟩ u' e' => hB _ u' (e.trans e'.symm) h,
     fun h => let ⟨u, hu⟩ := ha; ⟨u, hu, h u hu⟩⟩
 
 /-- Off the range of `πU` "one representative" fails while "every representative" holds
 vacuously: the equivalence of `descRel_iff_forall` needs `a` in the range. -/
 theorem descRel_of_not_mem_range (ha : ∀ u, πU u ≠ a) :
-    ¬descRel R πU πV a b ∧ ∀ u, πU u = a → fibreTest R πV b u :=
+    ¬DescRel R πU πV a b ∧ ∀ u, πU u = a → fibreTest R πV b u :=
   ⟨fun ⟨u, e, _⟩ => ha u e, fun u e => (ha u e).elim⟩
 
 /-- (iii) Under the criterion, the test operator descends: `C_R(πV⁻¹ Y) = πU⁻¹ (C_R̄ Y)`. No
 surjectivity is needed. -/
 theorem passes_preimage_eq_preimage (hB : ∀ b, FibreConst πU (fibreTest R πV b))
     (Y : V₀ → Prop) :
-    passes R (preimage πV Y) = preimage πU (passes (descRel R πU πV) Y) :=
+    passes R (preimage πV Y) = preimage πU (passes (DescRel R πU πV) Y) :=
   funext fun _ => propext <| passes_preimage_iff.trans
     (forall_congr' fun b => imp_congr_right fun _ => (descRel_apply_iff (hB b)).symm)
 
-/-- A lower relation through which the test operator descends agrees with `descRel` on the range
+/-- A lower relation through which the test operator descends agrees with `DescRel` on the range
 of `πU`. -/
 theorem apply_eq_descRel_apply {R₀ : U₀ → V₀ → Prop}
     (h : ∀ Y, passes R (preimage πV Y) = preimage πU (passes R₀ Y)) (u : U) (b : V₀) :
@@ -271,10 +283,10 @@ theorem exists_lower_relation_iff :
   ⟨fun ⟨_, h⟩ => fibreConst_passes_preimage_iff.1 fun Y => h Y ▸ fibreConst_preimage πU _,
     fun hB => ⟨_, passes_preimage_eq_preimage hB⟩⟩
 
-/-- For surjective `πU` the lower relation is unique: it is `descRel`. -/
+/-- For surjective `πU` the lower relation is unique: it is `DescRel`. -/
 theorem eq_descRel (hπ : ∀ a, ∃ u, πU u = a) (hB : ∀ b, FibreConst πU (fibreTest R πV b))
     {R₀ : U₀ → V₀ → Prop} (h : ∀ Y, passes R (preimage πV Y) = preimage πU (passes R₀ Y)) :
-    R₀ = descRel R πU πV :=
+    R₀ = DescRel R πU πV :=
   funext fun a => funext fun b => let ⟨u, hu⟩ := hπ a
     hu ▸ propext ((apply_eq_descRel_apply h u b).trans (descRel_apply_iff (hB b)).symm)
 
@@ -304,7 +316,7 @@ Theorem 1 for the descended relation. -/
 theorem anchored_preimage_iff {U U₀ : Type _} {R : U → U → Prop} {π : U → U₀}
     (hπ : ∀ a, ∃ u, π u = a) (hB : ∀ b, FibreConst π (fibreTest R π b)) {T₀ D₀ : U₀ → Prop} :
     Anchored (passes R) (preimage π T₀) (preimage π D₀) ↔
-      Anchored (passes (descRel R π π)) T₀ D₀ :=
+      Anchored (passes (DescRel R π π)) T₀ D₀ :=
   anchored_map_iff (fun _ _ => preimage_le_preimage_iff hπ) (passes_preimage_eq_preimage hB)
 
 end Embedding
@@ -333,13 +345,13 @@ inductive Probe where
 
 /-- The passing relation: `fail₁` fails `test₁`, `fail₂` fails `test₂`, everything else
 passes. -/
-def probeRel : Probe → Probe → Prop
+def ProbeRel : Probe → Probe → Prop
   | .fail₁, .test₁ => False
   | .fail₂, .test₂ => False
   | _, _ => True
 
 /-- The tests, which are also the selected solution. -/
-def probeTests : Probe → Prop := fun v => v = .test₁ ∨ v = .test₂
+def ProbeTests : Probe → Prop := fun v => v = .test₁ ∨ v = .test₂
 
 /-- The projection: the tests to `0` and `1`, the two failing objects both to `2`. -/
 def probeProj : Probe → Nat
@@ -349,7 +361,7 @@ def probeProj : Probe → Nat
   | .fail₂ => 2
 
 /-- Theorem 1 holds with `T = D` the two tests. -/
-theorem anchored_probe : Anchored (passes probeRel) probeTests probeTests := by
+theorem anchored_probe : Anchored (passes ProbeRel) ProbeTests ProbeTests := by
   refine ⟨le_refl _, ?_, ?_⟩
   · rintro u (rfl | rfl) v (rfl | rfl) <;> trivial
   · intro u hu
@@ -360,25 +372,25 @@ theorem anchored_probe : Anchored (passes probeRel) probeTests probeTests := by
     · exact (hu _ (.inr rfl)).elim
 
 /-- Passing the whole test family depends only on the projection. -/
-theorem fibreConst_probe : FibreConst probeProj (passes probeRel probeTests) := by
-  have e := (anchored_probe.eq_apply_anchor (antitone_passes probeRel)).symm
+theorem fibreConst_probe : FibreConst probeProj (passes ProbeRel ProbeTests) := by
+  have e := (anchored_probe.eq_apply_anchor (antitone_passes ProbeRel)).symm
   rw [e]
   intro u u' hp hu
   rcases hu with rfl | rfl <;> cases u' <;> first | exact .inl rfl | exact .inr rfl |
     exact absurd hp (by decide)
 
 /-- Hence the selected solution is a preimage along the projection. -/
-theorem probeTests_eq_preimage : probeTests = preimage probeProj (fun b => b = 0 ∨ b = 1) := by
-  funext u; apply propext; cases u <;> simp [probeTests, preimage, probeProj]
+theorem probeTests_eq_preimage : ProbeTests = preimage probeProj (fun b => b = 0 ∨ b = 1) := by
+  funext u; apply propext; cases u <;> simp [ProbeTests, preimage, probeProj]
 
 /-- Individual test outcomes distinguish the two members of the fibre of `2`. -/
 theorem probe_test_separates :
-    probeProj .fail₁ = probeProj .fail₂ ∧ ¬probeRel .fail₁ .test₁ ∧ probeRel .fail₂ .test₁ :=
+    probeProj .fail₁ = probeProj .fail₂ ∧ ¬ProbeRel .fail₁ .test₁ ∧ ProbeRel .fail₂ .test₁ :=
   ⟨rfl, id, trivial⟩
 
 /-- The test operator itself does not descend: `B_0`, the objects passing the fibre of `0`, is not
 a union of fibres. -/
-theorem not_fibreConst_probe_fibreTest : ¬FibreConst probeProj (fibreTest probeRel probeProj 0) :=
+theorem not_fibreConst_probe_fibreTest : ¬FibreConst probeProj (fibreTest ProbeRel probeProj 0) :=
   fun h => h .fail₂ .fail₁ rfl (fun v hv => by cases v <;> first | trivial | cases hv)
     .test₁ rfl
 

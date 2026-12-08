@@ -18,7 +18,8 @@ forgets the registries of the ranks not below `r`:
 | membership constant on fibres | `Fits r P` (`fits_iff_fibreConst`) |
 | the lower set `D₀` | `reprPred r P`, `repr r P` |
 | `D = j D₀` | `liftPred_reprPred`, `lift_repr` |
-| the lower generator `F₀` | `lowerGen r F = reprPred r ∘ F ∘ liftPred r` |
+| the lower generator `F₀` | `lowerGen r F = reprPred r ∘ F ∘ liftPred r`, `repr_apply_lift` |
+| `νF = j(νF₀)`, `μF = j(μF₀)` | `gfp_eq_liftPred`, `lfp_eq_liftPred`, `gfp_eq_lift`, ... |
 
 `lift r` is defined on all raw predicates `Carrier B U r`: it pulls back the upward closure, so
 it is `liftPred r` after the closure (`lift_ofPred`, `lift_repr_eq_liftPred`). The exact
@@ -247,7 +248,7 @@ theorem monotone_reprPred (r : I) : Lattice.Monotone (reprPred (I := I) (B := B)
 
 /-- The exact preimage preserves arbitrary meets. -/
 theorem preservesSInf_liftPred (r : I) :
-    Lattice.PreservesSInf (liftPred (B := B) (U := U) r) := fun s =>
+    Lattice.PreservesSInf (liftPred (B := B) (U := U) r) := fun _ =>
   Pred.ext fun _ => ⟨fun ⟨hw, _, h⟩ => ⟨hw, fun _ ⟨p, hp, e⟩ => e ▸ ⟨hw, h p hp⟩⟩,
     fun ⟨hw, h⟩ => ⟨hw, proj_valid hw, fun p hp => (h _ ⟨p, hp, rfl⟩).2⟩⟩
 
