@@ -6,6 +6,7 @@ import NoStepIndex.Fixpoint.Calculations
 import NoStepIndex.Inv.Invariants
 import NoStepIndex.Program.Adequacy
 import NoStepIndex.Program.Heap
+import NoStepIndex.Program.HeapLang
 import NoStepIndex.Tower.IProp
 import NoStepIndex.Tower.Registry
 import NoStepIndex.Tower.HasRank
@@ -17,3 +18,4 @@ import NoStepIndex.Tower.Heap
 import NoStepIndex.Tower.Adequacy
 import NoStepIndex.Examples.WorldUpdate
 import NoStepIndex.Examples.Nested
+import NoStepIndex.Examples.HeapLangBasic
