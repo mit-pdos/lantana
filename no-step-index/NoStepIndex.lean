@@ -21,3 +21,4 @@ import NoStepIndex.Examples.WorldUpdate
 import NoStepIndex.Examples.Nested
 import NoStepIndex.Examples.HeapLangBasic
 import NoStepIndex.Examples.Saved
+import NoStepIndex.Examples.NodeInvariants

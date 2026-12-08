@@ -23,7 +23,13 @@ and the postcondition of forked threads are the fields of the class `ProgramG`.
 
 Besides the rules of Iris's weakest precondition, two rules are specific to this development:
 one-step preservation (`wp_step_inv`) and reuse over a larger domain (`wp_lift_domain`), the
-"theorem of reuse under extension" that note 1, §5 asks of a program logic. -/
+"theorem of reuse under extension" that note 1, §5 asks of a program logic.
+
+For recursive programs, the parameterized weakest precondition `pwp S d X` (at the end of the
+file) is the greatest fixed point in which the coinduction hypothesis `X` may be used after a
+step; `wp_pcoind` proves `wp` from `X` when every configuration of `X` reaches `X` again after a
+step (`pwp`), with the rules of `wp` lifted to `pwp` (`pwp_bind`, `pwp_value`, `wp_pwp`). This
+is the role Löb induction plays for a recursive function in Iris. -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL

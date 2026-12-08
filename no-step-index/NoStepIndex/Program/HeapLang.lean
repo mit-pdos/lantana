@@ -27,11 +27,16 @@ for a freed cell); `heapOf` reads it as a function.
   result only as an output and is not found by instance search).
 * For coinduction and induction (`wp_coind`, `twp_ind`): `wpPre_pure_step` (a pure step in the
   step functional) and `wpPre_pure_step_elim` (its converse), `wpPre_pure_reshape`.
-* Tactics (proof mode, for `wp` and `twp` goals alike): `hl_pure` takes the next pure step and
-  normalises the expression (substitution, arithmetic) with `hl_norm` (lemmas in
+* For parameterized coinduction (`wp_pcoind`): the pure steps of `pwp` (`pwp_pure_step`,
+  `pwp_pure_reshape`, `pwp_rec_reshape`, `pwp_bind_reshape`), and `pwp_rec_reshape_coind`,
+  which reaches the coinduction hypothesis after the β-step of a recursive call.
+* `wp_seq` (and `twp_seq`): sequencing `e₁; e₂`, by binding the whole first expression (the
+  sequence is a call of a closure, and `hl_bind` would focus inside `e₁`).
+* Tactics (proof mode, for `wp`, `twp` and `pwp` goals alike): `hl_pure` takes the next pure
+  step and normalises the expression (substitution, arithmetic) with `hl_norm` (lemmas in
   `HeapLangSimp`); `hl_pures` repeats it; `hl_rec` β-reduces a call of a named function;
-  `hl_bind` focuses on the next redex; `hl_value` finishes at a value. Each fails cleanly when
-  it does not apply (`hl_strict`).
+  `hl_bind` focuses on the next redex (the innermost one); `hl_value` finishes at a value. Each
+  fails cleanly when it does not apply (`hl_strict`).
 
 How to step through a program: `hl_pures` until the next redex is not pure (`hl_rec` first at a
 call of a named function); then `hl_bind`, and apply the law of the redex

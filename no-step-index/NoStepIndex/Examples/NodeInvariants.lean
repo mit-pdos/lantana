@@ -3,7 +3,39 @@ import NoStepIndex.Tower.Heap
 import NoStepIndex.Tower.Adequacy
 import NoStepIndex.Program.HeapLang
 
-/-! # Node invariants -/
+/-! # Node invariants: recursive invariant-protected data at one rank
+
+A linked structure of HeapLang cells `l ↦ (payload, next)`, each protected by its own invariant
+that holds the invariant handle of its successor, with every invariant at the same rank `r` and
+no later anywhere. The successor may be the node itself or any earlier node: the invariants form
+cycles.
+
+* The application label `NodeLabel.node l φ` names the node at `l` with the payload predicate
+  `φ` (a function into the raw predicates of rank `r`). Its interpretation
+  `NodeLabel.interp N r` holds the cell, the lift of `φ v` for the payload `v`, and for a
+  successor `SOME #l'` the handle `invU N r (node l' φ)`: an invariant of the same rank `r`. The
+  interpretation has rank `Rank.succ r` (found by instance search), so it is `Stratified`.
+* The client form is `isNode N l Φ`, for any payload predicate `Φ : Val → NProp I G` of rank `r`
+  (`HasRank (Φ v) r`): it is persistent, has rank `Rank.succ r`, and its accessor `isNode_acc`
+  yields the body `nodeBody N l Φ`, with `Φ v` itself (`lift_repr`), and no later.
+* The operations hold for every such `Φ`: loading a node (`wp_node_load`, `wp_getNext`,
+  `wp_getPayload`), storing into it (`wp_node_store`, `wp_setPayload`). Each opens the
+  invariant around one atomic heap access.
+* `traverse_spec`: `traverse` walks the successors until `NONE`; its partial correctness is
+  proved by parameterized coinduction (`wp_pcoind`, `pwp` of `NoStepIndex/Program/WeakestPre.lean`),
+  with no measure and no Löb induction: the coinduction hypothesis is the body of `traverse` at
+  any node, and is reached again after the recursive call.
+* `knot_spec`: tying the knot. Two nodes `a` and `b` are allocated, `b` pointing to `a`; the two
+  invariants are allocated (`chain_alloc`), then storing `SOME b` into `a` makes the two
+  invariants of rank `r` refer to each other, and `traverse` from `a` runs for ever.
+  `knot_safe` is the closed-world statement (`wp_adequacy`): from the empty heap, no thread is
+  ever stuck.
+* `knotPar_spec` and `knotPar_safe`: the same with two threads (`fork`), each replacing the
+  payload of one node and traversing the cycle.
+* `not_forall_succ_rank_le`, `not_succ_le_and_succ_le`: why native storage (`invP`) cannot tie
+  the knot. The handle of a native invariant has the successor of the rank of its body, so a
+  node whose body holds the handle of its successor has a rank above that of the successor; no
+  rank assignment does this along a cycle. -/
 
 noncomputable section
 
@@ -464,6 +496,45 @@ theorem knotPar_spec {w₁ w₂ w₃ w₄ w₅ : Val} (hN : ∀ l : List Name, �
 
 end Par
 
+/-! ## Why native storage cannot tie the knot
+
+With native storage (`invP N P`), the invariant of a node would store its body `P` itself, at the
+rank `r` found for `P`, and the handle has the rank `Rank.succ r` (`HasRank.invP`). The body of a
+node holds the handle of its successor, so its rank is at least the successor of the rank of the
+successor's body. Along a cycle (or along any successor function on the nodes) the ranks would
+descend for ever, which well-foundedness forbids (`not_forall_succ_rank_le`); for the two nodes
+of the knot, `not_succ_le_and_succ_le`.
+
+The application label `node l φ` breaks the cycle: the body is decoded from the label at its
+rank `r` (`NodeLabel.interp N r`, of rank `Rank.succ r`), and the handle of the successor,
+`invU N r (node l' φ)`, is a label of the same rank `r`; what is stored is the payload
+predicate `φ`, of rank `r`, not the body. -/
+
+section Native
+
+/-- The handle of a native invariant has the successor of the rank of its body. -/
+example {B : Type} [UCMRA B] {U : Type → Type} {N : Name → Prop} {P : IProp I B U} {r : I}
+    [HasRank P r] : HasRank (invP N P (r := r)) (Rank.succ r) := inferInstance
+
+/-- No rank assignment `ρ` to the nodes of a successor function `next` makes the rank of every
+node at least the successor of the rank of its successor: the ranks would descend for ever. -/
+theorem not_forall_succ_rank_le {α : Type} (next : α → α) (ρ : α → I) (x : α) :
+    ¬∀ y, Rank.succ (ρ (next y)) ≤ ρ y := by
+  intro h
+  have key : ∀ s : I, ∀ y, ρ y = s → False := fun s =>
+    Rank.lt_wf.induction (C := fun s => ∀ y, ρ y = s → False) s fun _ ih y hy =>
+      ih (ρ (next y)) (hy ▸ Rank.succ_le_iff.mp (h y)) (next y) rfl
+  exact key _ x rfl
+
+/-- No two ranks are each at least the successor of the other: the two nodes of the knot cannot
+store each other's native handles. -/
+theorem not_succ_le_and_succ_le (ra rb : I) : ¬(Rank.succ rb ≤ ra ∧ Rank.succ ra ≤ rb) :=
+  fun ⟨h₁, h₂⟩ => not_forall_succ_rank_le (!·) (fun b => cond b ra rb) true fun
+    | true => h₁
+    | false => h₂
+
+end Native
+
 /-! ## The closed world -/
 
 section Closed
@@ -508,6 +579,32 @@ theorem knot_safe (es' : List Exp) (σ' : State)
     isplitr
     · ipureintro; exact ⟨2, rfl⟩
     · ipureintro; exact ⟨3, rfl⟩
+
+/-- The closed-world statement for the two threads: from the empty heap, however the threads
+are interleaved, none of them ever gets stuck. -/
+theorem knotPar_safe (es' : List Exp) (σ' : State)
+    (hsteps : ([knotPar hl_val(#1) hl_val(#2) hl_val(#3) hl_val(#4) hl_val(#5)],
+      (default : State)) -·->ₜₚ* (es', σ')) :
+    ∀ e' ∈ es', NotStuck (e', σ') := by
+  refine (wp_adequacy (S := NSet.univ) (d := nodeDec (I := Nat) (G := Unit) fun _ => True)
+    (b := emptyBase) (φ := fun _ => True) ⟨HeapCam.auth_valid _, unit_valid⟩ ?_ es' σ'
+    hsteps).1
+  iintro Hσ
+  imodintro
+  isplitl [Hσ]
+  · rw [stateInterp_eq, heapInterp_eq]
+    iexact Hσ
+  · iapply knotPar_spec (Φ := intPayload) exists_not_mem nspace_subset_univ
+      nspace_subset_univ
+    isplitr
+    · ipureintro; exact ⟨1, rfl⟩
+    isplitr
+    · ipureintro; exact ⟨2, rfl⟩
+    isplitr
+    · ipureintro; exact ⟨3, rfl⟩
+    isplitr
+    · ipureintro; exact ⟨4, rfl⟩
+    · ipureintro; exact ⟨5, rfl⟩
 
 end Closed
 

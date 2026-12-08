@@ -63,6 +63,14 @@ exact, `savedProp k P ∗ savedProp k Q ⊢ ⌜P = Q⌝`, with no later; the sam
 predicates. Mutable higher-order ghost state is derived by indirection, a first-order pointer to
 the name of a saved proposition (`Examples/Saved.lean`).
 
+**Recursive invariant-protected data** (`Examples/NodeInvariants.lean`). An application label
+`node l φ` names a HeapLang node `l ↦ (payload, next)` whose interpretation holds the invariant
+handle of its successor, a label of the same rank. Nodes for any payload predicate of rank `r`
+are allocated, read, updated and traversed (by parameterized coinduction, `wp_pcoind`, with no
+measure and no Löb induction), and two of them are tied into a cycle of invariants at one rank;
+from the empty heap the program, with one thread or two, never gets stuck (`wp_adequacy`).
+Native storage cannot do this: along a cycle the ranks of the bodies would descend for ever.
+
 **Fixed points** (`Fixpoint/`). Knaster–Tarski on a complete lattice, parameterized coinduction,
 the monotone envelope of note 2 §5, and the calculations of note 2 on lattices of sets.
 
