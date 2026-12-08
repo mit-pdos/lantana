@@ -416,6 +416,10 @@ def ofair (FW : FairWitMap (Idx × FairWitness)) : IProp GF :=
     OWit.namesAuth Ns ∗ OFair.recordAuth Rs ∗ OFair.countsAuth E ∗
     [∗map] k ↦ fw ∈ FW, OFair.witInv E k fw.1 fw.2)
 
+instance ofair_hasRank (FW : FairWitMap (Idx × FairWitness)) :
+    HasRank (ofair (GF := GF) FW) Rank.zero := by
+  unfold ofair; infer_instance
+
 theorem ofair_lookup_wit (FW : FairWitMap (Idx × FairWitness)) (k : FairWitId) (f : Idx)
     (e : Nat) :
     ofair FW ∗ OFair.wit k f e ⊢@{IProp GF} ofair FW ∗ ⌜∃ w, get? FW k = some (f, w)⌝ := by
@@ -730,6 +734,10 @@ variable {Idx : Type} {GF : WorldSig} [OSatGS GF] [OFairGS Idx GF]
 scaled by `α`. -/
 def fuels (k : FairWitId) (α : Fuel) (F : OblMap (Layer × Measure)) : IProp GF :=
   iprop(⌜α < ω⌝ ∗ bound k α ∗ OPreds.collectFuels α F)
+
+instance fuels_hasRank (k : FairWitId) (α : Fuel) (F : OblMap (Layer × Measure)) :
+    HasRank (fuels (GF := GF) k α F) Rank.zero := by
+  unfold fuels; infer_instance
 
 theorem fuels_init (k : FairWitId) (f : Idx) (e : Nat) :
     wit k f e ⊢@{IProp GF} ∃ α, fuels k α ∅ := by
