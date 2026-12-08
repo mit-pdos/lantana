@@ -56,7 +56,8 @@ open Iris Iris.BI Iris.ProofMode ORA
 /-! ## Nested invariants at `I := Nat` -/
 
 section Nat
-variable {B U : Type} [UCMRA B] {D : Nat → U → IProp Nat B U}
+variable {B : Type} {U : Type → Type} [UCMRA B]
+  {D : (r : Nat) → U (Carrier B U r) → IProp Nat B U}
 
 /-- The rank found for the outer body `invP N P ∗ Q` is `Nat.max (Rank.succ 2) 3`, that is `3`:
 the inner handle has the rank `Rank.succ 2` of a handle of a body of rank `2`. -/
@@ -130,7 +131,8 @@ end Nat
 
 section Ordinal
 open Ordinals Ordinals.Ordinal
-variable {B U : Type 1} [UCMRA B] {D : Ordinal.{0} → U → IProp Ordinal.{0} B U}
+variable {B : Type 1} {U : Type 1 → Type 1} [UCMRA B]
+  {D : (r : Ordinal.{0}) → U (Carrier B U r) → IProp Ordinal.{0} B U}
 
 /-- The flag of rank `n`: the enabled token of the name `0` at rank `n`. The flags have finite,
 unbounded ranks. -/
@@ -201,7 +203,8 @@ end Ordinal
 
 section WeakestPre
 open Iris.ProgramLogic
-variable {B U : Type} [UCMRA B] {D : Nat → U → IProp Nat B U} [Stratified D]
+variable {B : Type} {U : Type → Type} [UCMRA B]
+  {D : (r : Nat) → U (Carrier B U r) → IProp Nat B U} [Stratified D]
 variable {Expr State Obs Val : Type} [Language Expr State Obs Val]
   [ProgramG (IProp Nat B U) State Val] [ProgramRank Nat B U State Val Rank.zero]
 
@@ -296,7 +299,8 @@ Note 1, §5: "a masked update defined entirely at `a` is already an example of s
 higher-order contract". -/
 
 section StoredUpdate
-variable {B U : Type} [UCMRA B] {D : Nat → U → IProp Nat B U} [Stratified D]
+variable {B : Type} {U : Type → Type} [UCMRA B]
+  {D : (r : Nat) → U (Carrier B U r) → IProp Nat B U} [Stratified D]
 
 /-- The rank found for a masked update over the cut at `3` with a postcondition of rank `1` is
 `Nat.max 3 1`, that is `3`; with a mask built from the cut by a difference. -/

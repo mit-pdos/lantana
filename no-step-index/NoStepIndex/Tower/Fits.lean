@@ -27,7 +27,7 @@ open Iris Iris.BI ORA
 universe u
 
 section
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u}
+variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
 
 /-! ## The test, the representative and the lift -/
 
@@ -306,12 +306,12 @@ theorem livesBelow_base (r : I) (b : B) : LivesBelow r (World.base b : World I B
   livesBelow_iff.mpr fun _ _ => rfl
 
 /-- A cell of rank `s` lives below every rank above `s`. -/
-theorem livesBelow_cell {s : I} (hs : s < r) (i : Name) (x : Cell (Carrier B U s ⊕ U)) :
+theorem livesBelow_cell {s : I} (hs : s < r) (i : Name) (x : Cell (LabelAt B U s)) :
     LivesBelow r (World.cell s i x) :=
   livesBelow_iff.mpr fun t ht => World.cell_snd_of_ne (fun (e : t = s) => ht (e ▸ hs)) x
 
 /-- A family of registries that is the unit at every rank not below `r` lives below `r`. -/
-theorem livesBelow_ofRegs {f : (s : I) → Name → Cell (Carrier B U s ⊕ U)}
+theorem livesBelow_ofRegs {f : (s : I) → Name → Cell (LabelAt B U s)}
     (hf : ∀ s, ¬s < r → f s = unit) : LivesBelow r (World.ofRegs f) :=
   livesBelow_iff.mpr hf
 
@@ -326,7 +326,7 @@ theorem fits_ownM {a : World I B U} (ha : LivesBelow r a) : Fits r (Pred.ownM a)
 
 /-- Ownership of a cell of rank `r` that is not below the unit does not fit at `r`: the cell
 and the unit world have the same projection below `r`, and only the cell owns it. -/
-theorem not_fits_ownM_cell {i : Name} {x : Cell (Carrier B U r ⊕ U)} (hx : ✓ x)
+theorem not_fits_ownM_cell {i : Name} {x : Cell (LabelAt B U r)} (hx : ✓ x)
     (hu : ¬x ≼ₒ unit) : ¬Fits r (Pred.ownM (World.cell r i x)) := by
   intro hF
   have hc : ✓ World.cell r i x := World.cell_valid_iff.mpr hx
