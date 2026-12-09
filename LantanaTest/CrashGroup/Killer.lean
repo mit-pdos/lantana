@@ -9,10 +9,10 @@ public import LantanaTest.CrashGroup.Group
 /-! # A group of workers crashed together: the killer
 
 `killer_spec`: the killer's step that sets the state to `false` crashes the group. Once the step
-is known, and before its later, it opens the membership invariant for the outer half of the
-record of the members and the registry by `crash_open`; after the later, `crash_close` discharges
-every promise of the group with the dead state, hands the members' nodes in, and the membership
-invariant is closed dead. A step that gives up opens nothing.
+is known, it opens the membership invariant for the outer half of the record of the members and
+the registry by `crash_open`; in the step's update, `crash_close` discharges every promise of
+the group with the dead state, hands the members' nodes in, and the membership invariant is
+closed dead. A step that gives up opens nothing.
 See `docs/adequacy.md`, §6.1.
 -/
 
@@ -21,11 +21,11 @@ See `docs/adequacy.md`, §6.1.
 namespace LantanaTest.CrashGroup
 
 open Iris Iris.BI Iris.ProofMode Iris.Std
-open Ordinals Ordinal Lantana Lantana.Model Lantana.CrashRegistry
+open Lantana Lantana.Model Lantana.CrashRegistry
 open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
 
 section Killer
-variable {GF : BundledGFunctors} [ModelGS Empty GF] [GroupGS GF]
+variable {GF : WorldSig} [ModelGS Empty GF] [GroupGS GF]
 
 omit [GroupGS GF] in
 /-- A thread that pays nothing: its bill is empty. -/
@@ -72,7 +72,7 @@ theorem kill_crashes {tp : ThreadPool Exp} {σ : St} {js : List ThreadId} (hS : 
   · exact h₁.resolve_right fun h => by rw [hn] at h; cases h
   · exact h₂.resolve_right fun h => by rw [hn] at h; cases h
 
-variable [CrashRegistryG GF Tag]
+variable [CrashRegistryG GF Tag] [FullDomain GF]
 
 /-- The killer kills or gives up. -/
 theorem killer_spec (γ : Names) :
@@ -86,7 +86,7 @@ theorem killer_spec (γ : Names) :
   ihave %hS := groupInterp_shape σ₁ tp $$ Hs
   have hkeep : ∀ σ, Cfg.Crashed (tp.set 0 .ret, σ) = Cfg.Crashed (tp, σ) := fun _ =>
     crashed_set_eq hi (fun _ h => Exp.noConfusion h) (fun _ h => Exp.noConfusion h)
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hcl₀
   isplitr
   · ipureintro
@@ -100,7 +100,6 @@ theorem killer_spec (γ : Names) :
     isplitr
     · iapply bill_empty
     iintro HG
-    iapply alc_intro
     imodintro
     isplitl [Hs]
     · rw [stateInterp_eq]
@@ -111,7 +110,7 @@ theorem killer_spec (γ : Names) :
     iapply ret_done ⊤ 0 $$ Ha Hk
   | kill =>
     imod Hcl₀ with -
-    imod inv_acc_timeless membersN_subset $$ HI with ⟨HM, HMcl⟩
+    imod inv_acc membersN_subset $$ HI with ⟨HM, HMcl⟩
     iunfold memInv at HM
     icases HM with (⟨%js, Hm, Ht₁, Ht₂⟩ | #HD)
     · ihave %h₁ := tieOf_state $$ Hs Ht₁
@@ -123,14 +122,13 @@ theorem killer_spec (γ : Names) :
         imod Hcl with -
         imod HMcl $$ [] with -
         · iapply memInv_dead $$ HD
-        iapply fupd_mask_intro Std.LawfulSet.empty_subset
+        iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
         iintro Hcl₁
         iexists ∅, ∅
         iframe HG
         isplitr
         · iapply bill_empty
         iintro HG
-        iapply alc_intro
         imodintro
         isplitl [Hs]
         · rw [stateInterp_eq]
@@ -146,14 +144,11 @@ theorem killer_spec (γ : Names) :
         isplitr
         · iapply bill_empty
         iintro HG
-        iapply alc_later.2
-        iapply alc_intro
-        inext
         imodintro
         isplitl [Hs]
         · rw [stateInterp_eq]
           iexact Hs
-        iapply crash_close registryN_subset guar_deadRec_goal (kill_crashes hS h₁ h₂)
+        iapply crash_close registryN_subset Rank.le_rfl guar_deadRec_goal (kill_crashes hS h₁ h₂)
           $$ Hc HD [HD]
         · iapply groupS_dead.2 $$ HD
         iintro - - -
@@ -166,14 +161,13 @@ theorem killer_spec (γ : Names) :
       subst hσ
       imod HMcl $$ [] with -
       · iapply memInv_dead $$ HD
-      iapply fupd_mask_intro Std.LawfulSet.empty_subset
+      iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
       iintro Hcl₁
       iexists ∅, ∅
       iframe HG
       isplitr
       · iapply bill_empty
       iintro HG
-      iapply alc_intro
       imodintro
       isplitl [Hs]
       · rw [stateInterp_eq]

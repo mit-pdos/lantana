@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import LantanaTest.CrashGroup.Killer
+public import Lantana.ProgramLogic.Coind
 
 /-! # A group of workers crashed together: a worker
 
@@ -24,15 +25,15 @@ See `docs/adequacy.md`, §6.1.
 namespace LantanaTest.CrashGroup
 
 open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap
-open Ordinals Ordinal Lantana Lantana.Model Lantana.CrashRegistry
-open scoped Lantana.TrSpec Lantana.TrProp
+open Lantana Lantana.Model Lantana.CrashRegistry
+open scoped Lantana.TrProp
 open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
 
 theorem registryN_subset_top : (↑registryN : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
 
 section Worker
-variable {GF : BundledGFunctors} [ModelGS Empty GF] [GroupGS GF]
-variable {i : ThreadId} {Φ : Unit → IProp GF}
+variable {GF : WorldSig} [ModelGS Empty GF] [GroupGS GF]
+variable {i : ThreadId} {Φ : Unit → IProp GF} {g : lwp.Hyp Exp Unit GF}
 
 /-! ## The steps -/
 
@@ -40,11 +41,11 @@ variable {i : ThreadId} {Φ : Unit → IProp GF}
 theorem crashed_step {n : Nat} {B : OblIds} {es : List Empty} {tp : ThreadPool Exp}
     (hi : tp[i]? = some (.work n)) :
     deadRec ⊢@{IProp GF} groupInterp false tp -∗ thCarriers i B -∗
-      ▷ (∀ B', thCarriers i B' -∗ lWP (Exp.work n) @ i; ⊤ {{ Φ }}) -∗
-      stepBody .NotStuck i ⊤ (.work n) Φ false es tp := by
+      (∀ B', thCarriers i B' -∗ lWP⟨g, g⟩ (Exp.work n) @ i; ⊤ {{ Φ }}) -∗
+      stepBody .NotStuck i ⊤ (.work n) Φ false es tp g := by
   iintro #HD Hs HG IH
   unfold stepBody
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hcl
   isplitr
   · ipureintro
@@ -61,9 +62,6 @@ theorem crashed_step {n : Nat} {B : OblIds} {es : List Empty} {tp : ThreadPool E
     ipureintro
     exact ⟨crashed_cfg_iff.mpr ⟨⟨n, hi⟩, rfl⟩, rfl⟩
   iintro HG
-  iapply alc_later.2
-  iapply alc_intro
-  inext
   rw [List.set_eq_of_getElem? hi]
   imodintro
   isplitl [Hs]
@@ -78,27 +76,25 @@ theorem crashed_step {n : Nat} {B : OblIds} {es : List Empty} {tp : ThreadPool E
 /-- A crashed worker loops for ever. -/
 theorem crashed_loop (i : ThreadId) (Φ : Unit → IProp GF) :
     deadRec ⊢@{IProp GF} ∀ n B, thCarriers i B -∗ lWP (Exp.work n) @ i; ⊤ {{ Φ }} := by
-  iintro #HD
-  iloeb as IH
-  iintro %n %B HG
+  iintro #HD %n %B HG
+  lwp_coind as IH generalizing %n %B
   iapply lwp_step (rfl : toVal (Exp.work n) = none)
   iintro %σ₁ %es %tp %hi Hs
   rw [stateInterp_eq]
   ihave %hσ := deadRec_state σ₁ tp $$ Hs HD
   subst hσ
   iapply crashed_step hi $$ HD Hs HG
-  inext
   iintro %B' HG
   iapply IH $$ %n %B' HG
 
 /-- An alive worker's step of work, paid by its bill: what it opens before the step, with the
-state interpretation, it closes after the step's later. -/
+state interpretation, it closes after the step. -/
 theorem work_step {m : Nat} {G : OblIds} {es : List Empty} {tp : ThreadPool Exp}
     (hi : tp[i]? = some (.work (m + 1))) :
     groupInterp (GF := GF) true tp ⊢ thCarriers i G -∗ Obl.fuels G 1 -∗
       (groupInterp true tp -∗ |={⊤,∅}=> (groupInterp true tp ∗
-        ▷ |={∅,⊤}=> (thCarriers i G -∗ lWP (Exp.work m) @ i; ⊤ {{ Φ }}))) -∗
-      stepBody .NotStuck i ⊤ (.work (m + 1)) Φ true es tp := by
+        |={∅,⊤}=> (thCarriers i G -∗ lWP⟨g, g⟩ (Exp.work m) @ i; ⊤ {{ Φ }}))) -∗
+      stepBody .NotStuck i ⊤ (.work (m + 1)) Φ true es tp g := by
   iintro Hs HG HF H
   unfold stepBody
   imod H $$ Hs with ⟨Hs, H⟩
@@ -119,9 +115,6 @@ theorem work_step {m : Nat} {G : OblIds} {es : List Empty} {tp : ThreadPool Exp}
     ipureintro
     rfl
   iintro HG
-  iapply alc_later.2
-  iapply alc_intro
-  inext
   imodintro
   isplitl [Hs]
   · rw [stateInterp_eq]
@@ -134,14 +127,14 @@ theorem work_step {m : Nat} {G : OblIds} {es : List Empty} {tp : ThreadPool Exp}
 
 /-! ## The worker -/
 
-variable [CrashRegistryG GF Tag]
+variable [CrashRegistryG GF Tag] [FullDomain GF]
 
 /-- The last step of a worker whose promise `mid i` is pending: it records that it has returned,
 discharges both promises, ends its membership and terminates. -/
-theorem finish_step (γ : Names) (kd km : OblId) (L : IProp GF) :
+theorem finish_step (γ : Names) (kd km : OblId) (L : IProp GF) [HasRank L Rank.zero] :
     registry (groupS (GF := GF)) γ ⊢ inv membersN (memInv γ) -∗
-      promisePers groupS kd (.done i) iprop(True) (retRec i) -∗
-      promisePers groupS km (.mid i) L (retRec i) -∗
+      promisePers groupS kd (.done i) ⟨iprop(True), HasRank.fits⟩ ⟨retRec i, HasRank.fits⟩ -∗
+      promisePers groupS km (.mid i) ⟨L, HasRank.fits⟩ ⟨retRec i, HasRank.fits⟩ -∗
       own γ kd (Tag.done i) (.thread i) -∗ kids γ (.thread i) {kd} -∗
       own γ km (Tag.mid i) (.obl kd) -∗ kids γ (.obl kd) {km} -∗ kids γ (.obl km) ∅ -∗
       thCarriers i {kd} -∗ Obl.fuels {kd} 1 -∗
@@ -153,11 +146,10 @@ theorem finish_step (γ : Names) (kd km : OblId) (L : IProp GF) :
   cases σ₁
   · icases deadRec_of_state tp $$ Hs with ⟨Hs, #HD⟩
     iapply crashed_step hi $$ HD Hs HG
-    inext
     iintro %B' HG
     iapply crashed_loop i _ $$ HD %0 %B' HG
   unfold stepBody
-  imod inv_acc_timeless membersN_subset $$ HI with ⟨HM, HMcl⟩
+  imod inv_acc membersN_subset $$ HI with ⟨HM, HMcl⟩
   iunfold memInv at HM
   icases HM with (⟨%js, Hm, Ht₁, Ht₂⟩ | #HD)
   rotate_left
@@ -178,11 +170,10 @@ theorem finish_step (γ : Names) (kd km : OblId) (L : IProp GF) :
     rw [get?_delete_ne hne]
     exact hkd
   imod promise_discharge_mupd (R := retRec i)
-    ((groupS (GF := GF)).oblN_ndot_subset_diff registryN_subset km) $$ Ho Hownm Hkm Hkd Um []
-    with HP
-  · inext
-    iapply guar_retRec_goal (t := Tag.mid i) (i := i) rfl
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+    ((groupS (GF := GF)).oblN_ndot_subset_diff registryN_subset km) Rank.le_rfl
+    $$ Ho Hownm Hkm Hkd Um [] with HP
+  · iapply guar_retRec_goal (t := Tag.mid i) (i := i) rfl
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hcl
   isplitr
   · ipureintro
@@ -201,9 +192,6 @@ theorem finish_step (γ : Names) (kd km : OblId) (L : IProp GF) :
     ipureintro
     rfl
   iintro HG
-  iapply alc_later.2
-  iapply alc_intro
-  inext
   icases HP with ⟨-, Hdis⟩
   imodintro
   isplitl [Hs]
@@ -215,9 +203,8 @@ theorem finish_step (γ : Names) (kd km : OblId) (L : IProp GF) :
   imod Hdis $$ Hret with ⟨Ho, Hkd, -, #Dm⟩
   rw [OblIds.erase_singleton]
   imod promise_discharge_drop ((groupS (GF := GF)).oblN_ndot_subset_diff registryN_subset kd)
-    $$ Ho Hownd Hkd Hkt Ud [] Hret with ⟨Ho, Hkt, -, #Dd⟩
-  · inext
-    iapply guar_retRec_goal (t := Tag.done i) (i := i) rfl
+    Rank.le_rfl $$ Ho Hownd Hkd Hkt Ud [] Hret with ⟨Ho, Hkt, -, #Dd⟩
+  · iapply guar_retRec_goal (t := Tag.done i) (i := i) rfl
   rw [OblIds.erase_singleton]
   imod member_end $$ Ho Hm Hkt with ⟨Ho, Hm, Ha, Kt⟩
   imod Th.terminate ((⊤ \ ↑membersN) \ ↑(groupS (GF := GF)).regN) i $$ Ha Kt with #Hdone
@@ -246,20 +233,20 @@ theorem finish_step (γ : Names) (kd km : OblId) (L : IProp GF) :
   iexact Hdone
 
 /-- A worker whose promise `mid i` is pending works until its last step. -/
-theorem worker_pending (γ : Names) (kd km : OblId) (L : IProp GF) :
+theorem worker_pending (γ : Names) (kd km : OblId) (L : IProp GF) [HasRank L Rank.zero] :
     registry (groupS (GF := GF)) γ ⊢ inv membersN (memInv γ) -∗
-      promisePers groupS kd (.done i) iprop(True) (retRec i) -∗
-      promisePers groupS km (.mid i) L (retRec i) -∗
+      promisePers groupS kd (.done i) ⟨iprop(True), HasRank.fits⟩ ⟨retRec i, HasRank.fits⟩ -∗
+      promisePers groupS km (.mid i) ⟨L, HasRank.fits⟩ ⟨retRec i, HasRank.fits⟩ -∗
       ∀ n : Nat, own γ kd (Tag.done i) (.thread i) -∗ kids γ (.thread i) {kd} -∗
         own γ km (Tag.mid i) (.obl kd) -∗ kids γ (.obl kd) {km} -∗ kids γ (.obl km) ∅ -∗
         thCarriers i {kd} -∗ Obl.fuels {kd} ((n + 1 : Nat) : Measure) -∗
         lWP (Exp.work n) @ i; ⊤ {{ fun _ => Th.done i }} := by
-  iintro #Hr #HI #Ud #Um
-  iloeb as IH
-  iintro %n Hownd Hkt Hownm Hkd Hkm HG HF
+  iintro #Hr #HI #Ud #Um %n Hownd Hkt Hownm Hkd Hkm HG HF
+  lwp_coind as IH generalizing %n
   cases n with
   | zero =>
     icases Obl.fuels_succ _ 0 $$ HF with ⟨-, HF⟩
+    iapply lwp_plain
     iapply finish_step γ kd km L $$ Hr HI Ud Um Hownd Hkt Hownm Hkd Hkm HG HF
   | succ m =>
     iapply lwp_step (rfl : toVal (Exp.work (m + 1)) = none)
@@ -268,16 +255,15 @@ theorem worker_pending (γ : Names) (kd km : OblId) (L : IProp GF) :
     cases σ₁
     · icases deadRec_of_state tp $$ Hs with ⟨Hs, #HD⟩
       iapply crashed_step hi $$ HD Hs HG
-      inext
       iintro %B' HG
+      iapply lwp_plain
       iapply crashed_loop i _ $$ HD %(m + 1) %B' HG
     icases Obl.fuels_succ _ (m + 1) $$ HF with ⟨HF, HF₁⟩
     iapply work_step hi $$ Hs HG HF₁
     iintro Hs
-    iapply fupd_mask_intro Std.LawfulSet.empty_subset
+    iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
     iintro Hcl
     iframe Hs
-    inext
     imod Hcl with -
     imodintro
     iintro HG
@@ -285,10 +271,11 @@ theorem worker_pending (γ : Names) (kd km : OblId) (L : IProp GF) :
 
 /-- A worker whose promise `mid i` is pending and not yet read reads its left side at its first
 step of work. -/
-theorem worker_read (γ : Names) (kd km : OblId) (L : IProp GF) (n : Nat) :
+theorem worker_read (γ : Names) (kd km : OblId) (L : IProp GF) [HasRank L Rank.zero]
+    (n : Nat) :
     registry (groupS (GF := GF)) γ ⊢ inv membersN (memInv γ) -∗
-      promisePers groupS kd (.done i) iprop(True) (retRec i) -∗
-      promisePers groupS km (.mid i) L (retRec i) -∗
+      promisePers groupS kd (.done i) ⟨iprop(True), HasRank.fits⟩ ⟨retRec i, HasRank.fits⟩ -∗
+      promisePers groupS km (.mid i) ⟨L, HasRank.fits⟩ ⟨retRec i, HasRank.fits⟩ -∗
       own γ kd (Tag.done i) (.thread i) -∗ kids γ (.thread i) {kd} -∗
       own γ km (Tag.mid i) (.obl kd) -∗ kids γ (.obl kd) {km} -∗ kids γ (.obl km) ∅ -∗
       thCarriers i {kd} -∗ Obl.fuels {kd} ((n + 1 : Nat) : Measure) -∗
@@ -305,7 +292,6 @@ theorem worker_read (γ : Names) (kd km : OblId) (L : IProp GF) (n : Nat) :
     cases σ₁
     · icases deadRec_of_state tp $$ Hs with ⟨Hs, #HD⟩
       iapply crashed_step hi $$ HD Hs HG
-      inext
       iintro %B' HG
       iapply crashed_loop i _ $$ HD %(m + 1) %B' HG
     icases Obl.fuels_succ _ (m + 1) $$ HF with ⟨HF, HF₁⟩
@@ -320,15 +306,12 @@ theorem worker_read (γ : Names) (kd km : OblId) (L : IProp GF) (n : Nat) :
       cases h
     imod promise_acc ((groupS (GF := GF)).oblN_ndot_subset_diff registryN_subset_top km)
       $$ Ho Hownm Um with ⟨Ho, Hownm, HP⟩
-    iapply fupd_mask_intro Std.LawfulSet.empty_subset
+    iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
     iintro Hcl
     iframe Hs
-    inext
     icases HP with ⟨HL, HPcl⟩
     imod Hcl with -
-    imod HPcl $$ [HL] with -
-    · inext
-      iexact HL
+    imod HPcl $$ HL with -
     imod Hclose $$ [Ho Hl] with -
     · ileft
       iexists tags
@@ -340,11 +323,11 @@ theorem worker_read (γ : Names) (kd km : OblId) (L : IProp GF) (n : Nat) :
 /-- A worker with its promise `done i` and a resource `L` of its own: before its first step, it
 opens the registry, and makes the promise `mid i` with the left side `L`, or finds the group
 dead and loops. -/
-theorem worker_spec (γ : Names) (kd : OblId) (L : IProp GF) (n : Nat) :
+theorem worker_spec (γ : Names) (kd : OblId) (L : IProp GF) [HasRank L Rank.zero] (n : Nat) :
     registry (groupS (GF := GF)) γ ⊢ inv membersN (memInv γ) -∗
-      promisePers groupS kd (.done i) iprop(True) (retRec i) -∗
+      promisePers groupS kd (.done i) ⟨iprop(True), HasRank.fits⟩ ⟨retRec i, HasRank.fits⟩ -∗
       own γ kd (Tag.done i) (.thread i) -∗ kids γ (.thread i) {kd} -∗ kids γ (.obl kd) ∅ -∗
-      thCarriers i {kd} -∗ Obl.fuels {kd} ((n + 1 : Nat) : Measure) -∗ ▷ L -∗
+      thCarriers i {kd} -∗ Obl.fuels {kd} ((n + 1 : Nat) : Measure) -∗ L -∗
       lWP (Exp.work n) @ i; ⊤ {{ fun _ => Th.done i }} := by
   iintro #Hr #HI #Ud Hownd Hkt Hkd HG HF HL
   iapply mupd_lwp
@@ -354,17 +337,15 @@ theorem worker_spec (γ : Names) (kd : OblId) (L : IProp GF) (n : Nat) :
   · icases get?_of_own $$ Ho Hownd with ⟨%hkd, Ho, Hownd⟩
     icases layer_lookup hkd $$ Ho with ⟨Ho, #Wd⟩
     icases promise_create (E := ⊤ \ ↑(groupS (GF := GF)).regN) (Tag.mid i) L (retRec i)
-      $$ Ho Hkd with ⟨Kp, Hcr⟩
+      Rank.le_rfl Rank.le_rfl $$ Ho Hkd with ⟨Kp, Hcr⟩
     ihave #Hle := Par.le_obl (GF := GF) kd (ℓq := (groupS (GF := GF)).layer (.done i))
       (ℓ := (groupS (GF := GF)).layer (.mid i)) (Ordinals.Ordinal.le_refl _) $$ Wd
     imod Obl.new (Expr := Exp) (State := St) _ (.obl kd) ∅ ∅ _ 1 $$ Hle Kp []
       with ⟨%km, -, Kp, -, Kk, Oa, -, #Wm⟩
     · iempintro
     imod Hcr $$ %km Kp Kk Oa Wm [] [] HL with ⟨%hfresh, Ho, Hkd, Hownm, Hkm, #Um⟩
-    · inext
-      iapply guar_groupS_left
-    · inext
-      iapply guar_retRec_goal (t := Tag.mid i) (i := i) rfl
+    · iapply guar_groupS_left
+    · iapply guar_retRec_goal (t := Tag.mid i) (i := i) rfl
     imod Hclose $$ [Ho Hl] with -
     · ileft
       iexists insert tags km (.mid i)
