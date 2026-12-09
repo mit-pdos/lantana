@@ -38,4 +38,27 @@ def lwpCut [M : ModelGS Idx GF] [LantanaGS Expr State Event Val GF] (b : GF.I) (
   letI := TemporalInterp.empty (Expr := Expr) (State := State) (Event := Event) (GF := GF)
   lWP e @ s; i; E {{ Φ }}
 
+section Rules
+
+variable [M : ModelGS Idx GF] [LantanaGS Expr State Event Val GF] {b : GF.I} {s : Stuckness}
+  {i : ThreadId} {E : CoPset} {e : Expr} {Φ Ψ : Val → IProp GF}
+
+theorem lwpCut_eq : lwpCut b s i E e Φ =
+    (letI := M.cut b
+     letI := TemporalInterp.empty (Expr := Expr) (State := State) (Event := Event) (GF := GF)
+     lWP e @ s; i; E {{ Φ }}) :=
+  rfl
+
+/-- One unfolding of `lwpCut`: `lwp.pre` over the cut, its recursive occurrences over the
+same cut. -/
+theorem lwpCut_unfold : lwpCut b s i E e Φ ⊣⊢
+    (letI := M.cut b
+     letI := TemporalInterp.empty (Expr := Expr) (State := State) (Event := Event) (GF := GF)
+     lwp.pre s (fun i E e Φ => lwpCut (M := M) b s i E e Φ) i E e Φ) :=
+  letI := M.cut b
+  letI := TemporalInterp.empty (Expr := Expr) (State := State) (Event := Event) (GF := GF)
+  lwp_unfold
+
+end Rules
+
 end Lantana
