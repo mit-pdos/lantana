@@ -10,6 +10,7 @@ public import Lantana.Budget.HeapLang.Examples.FlagClient
 public import Lantana.Budget.HeapLang.Examples.Coin
 public import Lantana.Budget.HeapLang.Examples.CertDischarge
 public import Lantana.Budget.HeapLang.Examples.FlagStableClient
+public import Lantana.Budget.HeapLang.Examples.HandoffClient
 public import Lantana.Budget.HeapLang.Examples.TicketLock2Client
 public import Lantana.Budget.HeapLang.Examples.Nondet
 public import Lantana.Budget.HeapLang.Examples.ExtendedInt
@@ -333,6 +334,13 @@ info: 'Lantana.HeapLang.Examples.FlagStableClient.Budgeted.flagClient_liveness_s
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms FlagStableClient.Budgeted.flagClient_liveness_safety
+
+/--
+info: 'Lantana.HeapLang.Examples.HandoffClient.Budgeted.liveness_safety' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms HandoffClient.Budgeted.liveness_safety
 
 /--
 info: 'Lantana.HeapLang.Examples.TicketLock2Client.Budgeted.ticketLockClient_liveness_safety'
