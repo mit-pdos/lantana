@@ -181,7 +181,8 @@ instance ownLayer_hasRank (γ : TicketLockName) (ℓ : Layer) (dq : DFrac) :
     HasRank (ownLayer (GF := GF) γ ℓ dq) Rank.zero := by
   unfold ownLayer; infer_instance
 
-instance layerLb_hasRank (γc : GName) (ℓ : Layer) : HasRank (layerLb (GF := GF) γc ℓ) Rank.zero := by
+instance layerLb_hasRank (γc : GName) (ℓ : Layer) :
+    HasRank (layerLb (GF := GF) γc ℓ) Rank.zero := by
   unfold layerLb; infer_instance
 
 @[inherit_doc ownAlive] notation γ " ↪LOCK_AL{" dq "}" => ownAlive γ dq
@@ -1737,7 +1738,6 @@ theorem acquire_spec : ∃ μ : Measure, ∀ (m : Measure) (i : ThreadId) (G : O
 
 end Acquire
 
-/- PORT-CUT
 /-! ## Temporal guarantees
 
 The guarantees keep the trace content of the invariants: the values of `next` and `curr`, and
@@ -1745,65 +1745,67 @@ the `finallyI` of the unlock obligation of ticket `c + 1`. The ghost conjuncts a
 the guarantees are proved with the rules of `GuaranteeRules`. -/
 
 section Guarantee
-variable {GF : BundledGFunctors}
 
-/-- `l ↦{q} v` as a trace specification. -/
-abbrev ptsSpec (l : Loc) (q : Qp) (v : Val) : TrSpec Exp State Empty GF :=
-  TrSpec.state (PointsToSat l (.own q) v)
+/-- `l ↦{q} v` as a trace property. -/
+abbrev ptsSpec (l : Loc) (q : Qp) (v : Val) : TrProp (EventCfg Exp State Empty) :=
+  TrProp.state (PointsToSat l (.own q) v)
 
 /-- The holder will increment `curr`. -/
-abbrev releasedTrSpec (curr : Loc) (c : Int) : TrSpec Exp State Empty GF :=
-  ◇ₛ (ptsSpec curr q34 (vz (c + 1)) ∧ₛ TrSpec.true)
+abbrev releasedTrSpec (curr : Loc) (c : Int) : TrProp (EventCfg Exp State Empty) :=
+  ◇ₜ (ptsSpec curr q34 (vz (c + 1)) ∧ₜ ⌜True⌝ₜ)
 
 /-- The holder part of the alive lock invariant: free, or ticket `c + 1` will be released. -/
-def holderTrSpec (curr : Loc) (c n : Int) : TrSpec Exp State Empty GF :=
-  (⌜c = n⌝ₛ ∧ₛ ptsSpec curr q34 (vz c) ∧ₛ TrSpec.true) ∨ₛ (⌜c < n⌝ₛ ∧ₛ releasedTrSpec curr c)
+def holderTrSpec (curr : Loc) (c n : Int) : TrProp (EventCfg Exp State Empty) :=
+  (⌜c = n⌝ₜ ∧ₜ ptsSpec curr q34 (vz c) ∧ₜ ⌜True⌝ₜ) ∨ₜ (⌜c < n⌝ₜ ∧ₜ releasedTrSpec curr c)
 
 /-- The guarantee of the alive branch of the lock invariant. -/
-def lockInvAliveTrSpec (next curr : Loc) : TrSpec Exp State Empty GF :=
-  ∃ₛ (n : Int) (c : Int), ptsSpec next 1 (vz n) ∧ₛ ptsSpec curr q14 (vz c) ∧ₛ
-    ⌜0 ≤ c ∧ c ≤ n⌝ₛ ∧ₛ holderTrSpec curr c n
+def lockInvAliveTrSpec (next curr : Loc) : TrProp (EventCfg Exp State Empty) :=
+  ∃ₜ (n : Int) (c : Int), ptsSpec next 1 (vz n) ∧ₜ ptsSpec curr q14 (vz c) ∧ₜ
+    ⌜0 ≤ c ∧ c ≤ n⌝ₜ ∧ₜ holderTrSpec curr c n
 
 /-- The guarantee of the lock invariant: its left disjunct (a deleted lock) is ghost state. -/
-def lockInvTrSpec (next curr : Loc) : TrSpec Exp State Empty GF :=
-  TrSpec.true ∨ₛ lockInvAliveTrSpec next curr
+def lockInvTrSpec (next curr : Loc) : TrProp (EventCfg Exp State Empty) :=
+  ⌜True⌝ₜ ∨ₜ lockInvAliveTrSpec next curr
 
 /-- The guarantee of the token's invariant: nobody holds the lock (ghost state), or its holder
 will increment `curr`. -/
-def lockTokenInvTrSpec (curr : Loc) : TrSpec Exp State Empty GF :=
-  ∃ₛ c : Int, TrSpec.true ∨ₛ (ptsSpec curr q34 (vz c) ∧ₛ releasedTrSpec curr c)
+def lockTokenInvTrSpec (curr : Loc) : TrProp (EventCfg Exp State Empty) :=
+  ∃ₜ c : Int, ⌜True⌝ₜ ∨ₜ (ptsSpec curr q34 (vz c) ∧ₜ releasedTrSpec curr c)
 
 /-- The guarantee of `isFairLock`, vacuous on traces since the lock can be deleted; see
 `guar_isFairLockAlive`. -/
-def fairLockTrSpec (tl : Val) : TrSpec Exp State Empty GF :=
-  ∃ₛ (next : Loc) (curr : Loc), ⌜tl = vLock next curr⌝ₛ ∧ₛ □ₛ lockInvTrSpec next curr ∧ₛ
-    □ₛ lockTokenInvTrSpec curr
+def fairLockTrSpec (tl : Val) : TrProp (EventCfg Exp State Empty) :=
+  ∃ₜ (next : Loc) (curr : Loc), ⌜tl = vLock next curr⌝ₜ ∧ₜ □ₜ lockInvTrSpec next curr ∧ₜ
+    □ₜ lockTokenInvTrSpec curr
 
 /-- The guarantee of a lock that cannot be deleted. -/
-def aliveFairLockTrSpec (tl : Val) : TrSpec Exp State Empty GF :=
-  fairLockTrSpec tl ∧ₛ
-    ∃ₛ (next : Loc) (curr : Loc), ⌜tl = vLock next curr⌝ₛ ∧ₛ □ₛ lockInvAliveTrSpec next curr
+def aliveFairLockTrSpec (tl : Val) : TrProp (EventCfg Exp State Empty) :=
+  fairLockTrSpec tl ∧ₜ
+    ∃ₜ (next : Loc) (curr : Loc), ⌜tl = vLock next curr⌝ₜ ∧ₜ □ₜ lockInvAliveTrSpec next curr
 
-variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+  [FairChoices Idx]
 
 omit [TicketLockG GF] in
 /-- Dropping the left resource of a separating conjunction. -/
-theorem guar_sep_drop {P Q : IProp GF} {G : TrSpec Exp State Empty GF} (h : ⊢ Q ⊨ₜ G) :
+theorem guar_sep_drop {P Q : IProp GF} {r t : GF.I} [HasRank Q r] [HasRank iprop(P ∗ Q) t]
+    {G : TrProp (EventCfg Exp State Empty)} (hr : r ≤ t) (h : ⊢ Q ⊨ₜ G) :
     ⊢@{IProp GF} iprop(P ∗ Q) ⊨ₜ G := by
   refine h.trans ?_
   iintro #HG
-  iapply guar_mono $$ [] HG
+  iapply guar_mono hr $$ [] HG
   imodintro
   iintro ⟨-, HQ⟩
   iexact HQ
 
 omit [TicketLockG GF] in
 /-- Dropping the right resource of a separating conjunction. -/
-theorem guar_sep_drop_right {P Q : IProp GF} {G : TrSpec Exp State Empty GF} (h : ⊢ P ⊨ₜ G) :
+theorem guar_sep_drop_right {P Q : IProp GF} {r t : GF.I} [HasRank P r] [HasRank iprop(P ∗ Q) t]
+    {G : TrProp (EventCfg Exp State Empty)} (hr : r ≤ t) (h : ⊢ P ⊨ₜ G) :
     ⊢@{IProp GF} iprop(P ∗ Q) ⊨ₜ G := by
   refine h.trans ?_
   iintro #HG
-  iapply guar_mono $$ [] HG
+  iapply guar_mono hr $$ [] HG
   imodintro
   iintro ⟨HP, -⟩
   iexact HP
@@ -1811,45 +1813,51 @@ theorem guar_sep_drop_right {P Q : IProp GF} {G : TrSpec Exp State Empty GF} (h 
 omit [TicketLockG GF] in
 /-- A pure fact, read as a weaker one. -/
 theorem guar_pure_weaken {φ ψ : Prop} (h : φ → ψ) :
-    ⊢@{IProp GF} iprop(⌜φ⌝) ⊨ₜ (⌜ψ⌝ₛ : TrSpec Exp State Empty GF) :=
-  (guar_pure φ).trans (guar_weaken (fun _ => BI.pure_mono h))
+    ⊢@{IProp GF} iprop(⌜φ⌝) ⊨ₜ (⌜ψ⌝ₜ : TrProp (EventCfg Exp State Empty)) :=
+  (guar_pure φ).trans (guar_weaken (fun _ => h))
 
 omit [TicketLockG GF] in
-theorem guar_released (curr : Loc) (c : Int) (R : IProp GF) :
-    ⊢@{IProp GF} released curr c R ⊨ₜ (ptsSpec curr q34 (vz (c + 1)) ∧ₛ TrSpec.true) := by
+theorem guar_released (curr : Loc) (c : Int) (R : IProp GF) {r : GF.I} [HasRank R r] :
+    ⊢@{IProp GF} released curr c R ⊨ₜ (ptsSpec curr q34 (vz (c + 1)) ∧ₜ ⌜True⌝ₜ) := by
   unfold released
-  iapply guar_sep
+  iapply guar_sep (Rank.zero_le _) Rank.le_rfl
   · iapply (GuarOf.guar_of (P := curr ↦{.own q34} some (vz (c + 1))))
   · iapply guar_true
 
+variable [FullDomain GF]
+
 omit [TicketLockG GF] in
-theorem guar_finally_released (κ : OblId) (q : Qp) (curr : Loc) (c : Int) (R : IProp GF) :
+theorem guar_finally_released (κ : OblId) (q : Qp) (curr : Loc) (c : Int) (R : IProp GF)
+    {r : GF.I} [HasRank R r] :
     ⊢@{IProp GF} finallyI eventuallyN κ q (released curr c R) ⊨ₜ releasedTrSpec curr c := by
   unfold finallyI
-  exact guar_untilI_valid (guar_true (P := iprop(True))) (guar_released curr c R)
+  exact guar_untilI_valid (by rw [Rank.max_zero_left]; exact Rank.lt_succ r)
+    (guar_true (P := iprop(True))) (guar_released curr c R)
 
-theorem guar_holderSt (γt γo γc : GName) (curr : Loc) (R : IProp GF) (c n : Int) :
-    ⊢@{IProp GF} holderSt γt γo γc curr R c n ⊨ₜ holderTrSpec curr c n := by
+theorem guar_holderSt (γt γo γc : GName) (curr : Loc) (R : IProp GF) {r : GF.I} [HasRank R r]
+    (c n : Int) : ⊢@{IProp GF} holderSt γt γo γc curr R c n ⊨ₜ holderTrSpec curr c n := by
   unfold holderSt holderTrSpec
-  iapply guar_or
-  · iapply guar_sep
+  -- The ascription unifies the rank instance of `holderSt`, which `iapply` does not unfold.
+  iapply (guar_or (Rank.le_succ r) Rank.le_rfl : _ ⊢ _ -∗ holderSt γt γo γc curr R c n ⊨ₜ _)
+  · iapply guar_sep (Rank.zero_le _) Rank.le_rfl
     · iapply guar_pure
-    iapply guar_sep
+    iapply guar_sep (Rank.zero_le _) Rank.le_rfl
     · iapply (GuarOf.guar_of (P := curr ↦{.own q34} some (vz c)))
     · iapply guar_true
-  · iapply guar_sep
+  · iapply guar_sep (Rank.zero_le _) Rank.le_rfl
     · iapply guar_pure
     iapply guar_exists_ghost
     iintro %ℓ
     iapply guar_exists_ghost
     iintro %κ
-    iapply guar_sep_drop
-    iapply guar_sep_drop
-    iapply guar_sep_drop
-    iapply guar_sep_drop_right
+    iapply guar_sep_drop Rank.le_rfl
+    iapply guar_sep_drop Rank.le_rfl
+    iapply guar_sep_drop Rank.le_rfl
+    iapply guar_sep_drop_right Rank.le_rfl
     iapply guar_finally_released
 
-theorem guar_lockInvAlive (γt γo γc : GName) (next curr : Loc) (R : IProp GF) :
+theorem guar_lockInvAlive (γt γo γc : GName) (next curr : Loc) (R : IProp GF) {r : GF.I}
+    [HasRank R r] :
     ⊢@{IProp GF} lockInvAlive γt γo γc next curr R ⊨ₜ lockInvAliveTrSpec next curr := by
   unfold lockInvAlive lockInvAliveTrSpec
   iapply guar_exists
@@ -1860,85 +1868,88 @@ theorem guar_lockInvAlive (γt γo γc : GName) (next curr : Loc) (R : IProp GF)
   iintro %tickets
   iapply guar_exists_ghost
   iintro %obls
-  iapply guar_sep
+  iapply guar_sep (Rank.zero_le _) Rank.le_rfl
   · iapply (GuarOf.guar_of (P := next ↦ some (vz n)))
-  iapply guar_sep
+  iapply guar_sep (Rank.zero_le _) Rank.le_rfl
   · iapply (GuarOf.guar_of (P := curr ↦{.own q14} some (vz c)))
-  iapply guar_sep_drop
-  iapply guar_sep_drop
-  iapply guar_sep
+  iapply guar_sep_drop Rank.le_rfl
+  iapply guar_sep_drop Rank.le_rfl
+  iapply guar_sep (Rank.zero_le _) Rank.le_rfl
   · iapply guar_pure_weaken (by exact fun h => ⟨h.2.2.1, h.2.2.2⟩)
-  iapply guar_sep_drop
+  iapply guar_sep_drop Rank.le_rfl
   iapply guar_holderSt
 
-theorem guar_lockInv (γt γo γc γa : GName) (next curr : Loc) (R : IProp GF) :
+theorem guar_lockInv (γt γo γc γa : GName) (next curr : Loc) (R : IProp GF) {r : GF.I}
+    [HasRank R r] :
     ⊢@{IProp GF} lockInv γt γo γc γa next curr R ⊨ₜ lockInvTrSpec next curr := by
   unfold lockInv lockInvTrSpec
-  iapply guar_or
+  iapply (guar_or (Rank.zero_le _) Rank.le_rfl : _ ⊢ _ -∗ lockInv γt γo γc γa next curr R ⊨ₜ _)
   · iapply guar_true
   · iapply guar_lockInvAlive
 
-theorem guar_lockTokenInv (γo γk : GName) (curr : Loc) (R : IProp GF) :
+theorem guar_lockTokenInv (γo γk : GName) (curr : Loc) (R : IProp GF) {r : GF.I} [HasRank R r] :
     ⊢@{IProp GF} lockTokenInv γo γk curr R ⊨ₜ lockTokenInvTrSpec curr := by
   unfold lockTokenInv lockTokenInvTrSpec
   iapply guar_exists
   iintro %c
-  iapply guar_or
+  iapply guar_or (Rank.zero_le _) Rank.le_rfl
   · iapply guar_true
   iapply guar_exists_ghost
   iintro %κ
-  iapply guar_sep_drop
-  iapply guar_sep
+  iapply guar_sep_drop Rank.le_rfl
+  iapply guar_sep (Rank.zero_le _) Rank.le_rfl
   · iapply (GuarOf.guar_of (P := curr ↦{.own q34} some (vz c)))
-  iapply guar_sep_drop
+  iapply guar_sep_drop Rank.le_rfl
   iapply guar_finally_released
 
-theorem guar_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) :
+theorem guar_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I} [HasRank R r] :
     ⊢@{IProp GF} isFairLock tl γ R ⊨ₜ fairLockTrSpec tl := by
   unfold isFairLock fairLockTrSpec
   iapply guar_exists
   iintro %next
   iapply guar_exists
   iintro %curr
-  iapply guar_sep
+  iapply guar_sep (Rank.zero_le _) Rank.le_rfl
   · iapply guar_pure
-  iapply guar_sep
-  · iapply guar_alwaysI_valid (guar_lockInv γ.γt γ.γo γ.γc γ.γa next curr R)
-  · iapply guar_alwaysI_valid (guar_lockTokenInv γ.γo γ.γk curr R)
+  iapply guar_sep Rank.le_rfl Rank.le_rfl
+  · iapply guar_alwaysI_valid (Rank.lt_succ _) (guar_lockInv γ.γt γ.γo γ.γc γ.γa next curr R)
+  · iapply guar_alwaysI_valid (Rank.lt_succ _) (guar_lockTokenInv γ.γo γ.γk curr R)
 
 /-- Clients see the lock's guarantee, not its invariant. -/
-instance intoGuar_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) :
+instance intoGuar_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}
+    [HasRank R r] :
     IntoGuar (Expr := Exp) (State := State) (isFairLock tl γ R) (fairLockTrSpec tl) :=
   ⟨guar_isFairLock tl γ R⟩
 
-theorem guar_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF) :
-    ⊢@{IProp GF} isFairLockAlive tl γ R ⊨ₜ aliveFairLockTrSpec tl := by
+theorem guar_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}
+    [HasRank R r] : ⊢@{IProp GF} isFairLockAlive tl γ R ⊨ₜ aliveFairLockTrSpec tl := by
   unfold isFairLockAlive aliveFairLockTrSpec
-  iapply guar_sep
+  iapply (guar_sep Rank.le_rfl Rank.le_rfl : _ ⊢ _ -∗ isFairLockAlive tl γ R ⊨ₜ _)
   · iapply guar_isFairLock
   iapply guar_exists
   iintro %next
   iapply guar_exists
   iintro %curr
-  iapply guar_sep
+  iapply guar_sep (Rank.zero_le _) Rank.le_rfl
   · iapply guar_pure
-  · iapply guar_alwaysIAs_valid (guar_lockInvAlive γ.γt γ.γo γ.γc next curr R)
+  · iapply guar_alwaysIAs_valid (Rank.lt_succ _) (guar_lockInvAlive γ.γt γ.γo γ.γc next curr R)
 
-instance intoGuar_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF) :
+instance intoGuar_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}
+    [HasRank R r] :
     IntoGuar (Expr := Exp) (State := State) (isFairLockAlive tl γ R) (aliveFairLockTrSpec tl) :=
   ⟨guar_isFairLockAlive tl γ R⟩
 
 /-- A persistent alive token (as the queue keeps) rules out deletion, hence the left disjunct
 of `lockInv`: the lock invariant is registered under its alive branch. -/
 theorem isFairLock_register_alive (E : CoPset) (tl : Val) (γ : TicketLockName) (R : IProp GF)
-    (hE : ↑invN ⊆ E) :
+    {r : GF.I} [HasRank R r] (hE : ↑invN ⊆ E) :
     isFairLock tl γ R ⊢ (γ ↪LOCK_AL{.discard}) -∗ |={E}=>m isFairLockAlive tl γ R := by
   iintro #H #AL
   unfold isFairLock
   icases H with ⟨%next, %curr, %htl, #I, #K⟩
   imod alwaysI_register (Expr := Exp) (State := State) (E := E) (N := invN)
     (P := lockInv γ.γt γ.γo γ.γc γ.γa next curr R)
-    (V := lockInvAlive γ.γt γ.γo γ.γc next curr R) hE $$ [] [] with #IA
+    (V := lockInvAlive γ.γt γ.γo γ.γc next curr R) hE Rank.le_rfl $$ [] [] with #IA
   · iapply alwaysI_inv $$ I
   · imodintro
     iintro H
@@ -1985,8 +1996,8 @@ def releaseProgress (next curr : Loc) : TrProp (EventCfg Exp State Empty) :=
   □ₜ (∀ₜ (n : Int) (c : Int), trPointsTo next (vz n) →ₜ trPointsTo curr (vz c) →ₜ ⌜c < n⌝ₜ →ₜ
     ◇ₜ trPointsTo curr (vz (c + 1)))
 
-theorem lockInvAliveTrSpec_releaseProgress {GF : BundledGFunctors} (next curr : Loc) :
-    (□ₛ lockInvAliveTrSpec (GF := GF) next curr).external ⊆ releaseProgress next curr := by
+theorem lockInvAliveTrSpec_releaseProgress (next curr : Loc) :
+    (□ₜ lockInvAliveTrSpec next curr) ⊆ releaseProgress next curr := by
   intro τ h m hm n c hn hc hlt
   obtain ⟨n', c', hn', hc', -, hcase⟩ := h m hm
   obtain rfl : n = n' := by
@@ -1997,11 +2008,11 @@ theorem lockInvAliveTrSpec_releaseProgress {GF : BundledGFunctors} (next curr : 
   · exact absurd (show c = n from h) (by have : c < n := hlt; omega)
   · exact ⟨m', hm', hpts, fun _ _ _ => trivial⟩
 
-theorem aliveFairLock_releaseProgress {GF : BundledGFunctors} (tl : Val)
-    (τ : Trace (EventCfg Exp State Empty)) (h : (aliveFairLockTrSpec (GF := GF) tl).external τ) :
+theorem aliveFairLock_releaseProgress (tl : Val)
+    (τ : Trace (EventCfg Exp State Empty)) (h : aliveFairLockTrSpec tl τ) :
     ∃ next curr : Loc, tl = vLock next curr ∧ releaseProgress next curr τ := by
   obtain ⟨-, next, curr, htl, hal⟩ := h
-  exact ⟨next, curr, htl, lockInvAliveTrSpec_releaseProgress (GF := GF) next curr τ hal⟩
+  exact ⟨next, curr, htl, lockInvAliveTrSpec_releaseProgress next curr τ hal⟩
 
 /-- `next` never decreases. Only the next ticket carries a `finallyI` (the releasing thread
 allocates its obligation), so starvation freedom also needs this: the code ensures it, the
@@ -2048,7 +2059,5 @@ theorem releaseProgress_starvationFree (next curr : Loc) (τ : Trace (EventCfg E
   exact ⟨m', hm', ht', fun _ _ _ => trivial⟩
 
 end Trace
-
-PORT-CUT -/
 
 end Lantana.HeapLang.Examples.TicketLock
