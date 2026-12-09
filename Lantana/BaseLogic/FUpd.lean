@@ -91,6 +91,16 @@ theorem FullDomain.cut_subset_dom [D : InvDomain GF] [FullDomain GF] (b : GF.I) 
     NSet.Subset (NoStepIndex.cut b) D.dom :=
   fun k _ => FullDomain.mem k
 
+/-- A full domain is `InvDomain.full`. -/
+theorem FullDomain.eq_full [D : InvDomain GF] [h : FullDomain GF] : D = InvDomain.full := by
+  obtain ⟨dom⟩ := D
+  exact congrArg InvDomain.mk (funext fun k => propext ⟨fun _ => trivial, fun _ => h.mem k⟩)
+
+/-- An update at a full domain is the update at `InvDomain.full`. -/
+theorem fupd_eq_full [InvGS GF] [InvDomain GF] [FullDomain GF] {E₁ E₂ : CoPset} (P : IProp GF) :
+    iprop(|={E₁,E₂}=> P) = (letI : InvDomain GF := InvDomain.full; iprop(|={E₁,E₂}=> P)) := by
+  rw [FullDomain.eq_full (GF := GF)]
+
 section Cut
 
 variable [InvGS GF] {E₁ E₂ : CoPset} {P : IProp GF}
