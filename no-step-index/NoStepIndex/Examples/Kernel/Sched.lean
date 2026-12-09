@@ -1,0 +1,569 @@
+import NoStepIndex.Examples.Kernel.Store
+
+/-! # A scheduler for two harts and two processes, against the context store
+
+The shared part of the kernels built on the context store of `Examples/Kernel/Store.lean`, at
+the ranks `I := Nat` with the store at rank `b := 1`; every other invariant has a first-order
+body and rank `0`. Interrupts stay off (`ie = 0`). Every specification is stated for an arbitrary
+program `P` that contains the code fragment it is about (`Contains P code`), arbitrary contexts
+`cs` and payloads `Pay` that agree with the scheduler's (`KernelCtx cs Pay`), and arbitrary
+labels `U` and decoder `D`, so that other kernels on other programs reuse it unchanged.
+
+**The layout.** Hart `h` has the scheduler's save cell `sctxAddr h = 10 + 2h`, held in its `tp`,
+and the cell `curAddr h = tp + 1` naming the process it runs. Process `p` has the state cell
+`stateAddr p = 20 + p` (`0` runnable, `1` running) and the save cell `ctxAddr p = 30 + p`.
+
+**The code** (`schedCode`, `yieldCode`). The scheduler (`0`) tries process `0` (`tryCode 0 0 9`),
+then process `1` (`tryCode 1 9 0`), for ever: an attempt takes `p` by a `casi` of its state cell
+from `0` to `1`, writes `p` to `curAddr h`, and runs `jal SWTCH` from its own context to `p`'s;
+resumed at the next instruction, it jumps to the release (`18`), which sets the state cell of the
+process named by `curAddr h` back to `0`. `SWTCH` (`22`) is the `swtch` instruction. `yield`
+(`23`) loads `curAddr h`, points `a0` at the process's save cell and `t0` at the scheduler's,
+and jumps to `SWTCH` (a tail call: `swtch` saves the caller's `ra`).
+
+**The protocol.**
+
+* The state invariant of `p` (`stInv`, rank `0`): `∃ s, [stateAddr p] ↦ s ∗ (⌜s = 0⌝ ∗ tokA
+  (ctxAddr p) ∨ ⌜s = 1⌝)`. The `casi` that takes `p` takes the right `tokA (ctxAddr p)` to resume
+  it; the `store` of the release gives it back (the scheduler holds that token, so the state was
+  `1`).
+* `procPay p h`, the payload of a process resumed on hart `h`: `⌜h < 2⌝`, the hart's `ie`, the
+  scratch registers `a0 t0 k0`, `tp ↦ sctxAddr h`, `[curAddr h] ↦ p`, and `tokA (sctxAddr h)`,
+  the right to switch back to the hart's scheduler.
+* `schedPay h' h`, the payload of the scheduler of hart `h'` resumed on hart `h`: `⌜h = h'⌝`, the
+  hart's `ie`, scratch registers and `tp`, and `∃ p < 2, [curAddr h] ↦ p ∗ tokA (ctxAddr p)`: the
+  process that yielded, with the right to resume it.
+
+**The specifications**, all against the store's interface, at the pair `(V, W)` of the client
+rules (`hstep`, `hsw`) where there is no loop, and by `iwp_pcoind` where there is one:
+
+* `yield_spec`, in continuation-passing style: at `yield` on hart `h` with the return address
+  `r` in `ra` and `procRun p h` (the process's payload, its save cell and `tokB (ctxAddr p)`),
+  and a continuation that resumes at `r` with `procRun p h'` on any hart `h'`. The caller's other
+  resources stay in its continuation.
+* `release_spec` and `try_spec`, the segments of the scheduler, at a pair `(V, W)`.
+* `sched_spec`: from the scheduler's loop on hart `h`, with `schedRes h` (the hart's `ie`,
+  registers, `tp`, `curAddr h`, the scheduler's save cell and `tokB (sctxAddr h)`) and the two
+  state invariants, `kwp` over `cut 1`.
+
+A multi-instruction segment at a pair `(V, W)` needs `hWV : ∀ a, W a ⊢ V a` to chain its steps
+(it holds for both pairs of the client rules: `(kwp, kwp)` and `(X ∨ ipwp X, ipwp X)`). -/
+
+noncomputable section
+
+namespace NoStepIndex.Kernel
+open Iris BI Iris.ProofMode Registry BigSepL
+open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
+
+/-! ## The layout -/
+
+/-- The save cell of the context of hart `h`'s scheduler. -/
+abbrev sctxAddr (h : Nat) : Nat := 10 + 2 * h
+
+/-- The cell holding the process running on hart `h`. -/
+abbrev curAddr (h : Nat) : Nat := sctxAddr h + 1
+
+/-- The state cell of process `p`: `0` runnable, `1` running. -/
+abbrev stateAddr (p : Nat) : Nat := p + 20
+
+/-- The save cell of the context of process `p`. -/
+abbrev ctxAddr (p : Nat) : Nat := p + 30
+
+/-- The address of the scheduler's loop. -/
+abbrev aSched : Nat := 0
+
+/-- The address of the scheduler's release of the process that yielded. -/
+abbrev aRelease : Nat := 18
+
+/-- The address of the `swtch` instruction. -/
+abbrev aSwtch : Nat := 22
+
+/-- The address of `yield`. -/
+abbrev aYield : Nat := 23
+
+/-! ## The code -/
+
+/-- The program `P` contains the code fragment `code`: the instruction of each pair is at its
+address. -/
+def Contains (P : Program) (code : List (Nat × Instr)) : Prop :=
+  ∀ x ∈ code, P.instr x.1 = some x.2
+
+/-- An instruction of a code fragment contained in `P` is the instruction of `P` at its
+address. -/
+theorem Contains.get {P : Program} {code : List (Nat × Instr)} (hP : Contains P code) {a : Nat}
+    {i : Instr} (h : (a, i) ∈ code) : P.instr a = some i :=
+  hP (a, i) h
+
+/-- The `swtch` instruction. -/
+def swtchCode : List (Nat × Instr) := [(aSwtch, .swtch)]
+
+/-- `yield`: switch from the running process's context to the scheduler's of its hart, a tail
+call of `swtch`. -/
+def yieldCode : List (Nat × Instr) :=
+  [(23, .load .k0 .tp 1), (24, .addi .a0 .k0 30), (25, .addi .t0 .tp 0), (26, .j aSwtch)] ++
+    swtchCode
+
+/-- One attempt of the scheduler, at the address `base`: take process `p` if it is runnable
+(`casi` on its state cell), name it in `curAddr h`, switch to it, and release it when it yields;
+otherwise go on at `next`. -/
+def tryCode (p base next : Nat) : List (Nat × Instr) :=
+  [(base, .li .k0 p), (base + 1, .casi .a0 .k0 20 0 1), (base + 2, .beqz .a0 next),
+    (base + 3, .li .a0 p), (base + 4, .store .a0 .tp 1), (base + 5, .li .t0 (ctxAddr p)),
+    (base + 6, .addi .a0 .tp 0), (base + 7, .jal aSwtch), (base + 8, .j aRelease)]
+
+/-- The release of the process that yielded: its state cell back to runnable. -/
+def releaseCode : List (Nat × Instr) :=
+  [(18, .load .k0 .tp 1), (19, .li .a0 0), (20, .store .a0 .k0 20), (21, .j aSched)]
+
+/-- The scheduler: try process `0` (at `0`), then process `1` (at `9`), for ever; the release
+(at `18`) and `swtch`. -/
+def schedCode : List (Nat × Instr) :=
+  tryCode 0 aSched 9 ++ tryCode 1 9 aSched ++ releaseCode ++ swtchCode
+
+variable {U : Type → Type} {D : (r : Nat) → U (Carrier KBase U r) → KProp Nat U}
+  {P : Program} {cs : List Nat} {Pay : Nat → Nat → KProp Nat U}
+
+/-! ## The payloads -/
+
+/-- The payload of a process `p` resumed on hart `h`: the hart's interrupt flag (off), its
+scratch registers, `tp` at the scheduler's save cell, the cell `curAddr h` naming `p`, and the
+right to switch back to the hart's scheduler. -/
+abbrev procPay (p h : Nat) : KProp Nat U :=
+  iprop(⌜h < 2⌝ ∗ Cell.ie h ↦ₘ 0 ∗ (∃ v, Cell.reg h .a0 ↦ₘ v) ∗ (∃ v, Cell.reg h .t0 ↦ₘ v) ∗
+    (∃ v, Cell.reg h .k0 ↦ₘ v) ∗ Cell.reg h .tp ↦ₘ sctxAddr h ∗ Cell.mem (curAddr h) ↦ₘ p ∗
+    tokA (sctxAddr h))
+
+/-- The resources of process `p` running on hart `h`: its payload, its save cell, and
+`tokB`. -/
+abbrev procRun (p h : Nat) : KProp Nat U :=
+  iprop(procPay p h ∗ (∃ v, Cell.mem (ctxAddr p) ↦ₘ v) ∗ tokB (ctxAddr p))
+
+/-- The payload of the scheduler of hart `h'` resumed on hart `h`: `h = h'`, the hart's
+interrupt flag, scratch registers and `tp`, and the process that yielded, named by `curAddr h`,
+with the right to resume it. -/
+abbrev schedPay (h' h : Nat) : KProp Nat U :=
+  iprop(⌜h = h'⌝ ∗ Cell.ie h ↦ₘ 0 ∗ (∃ v, Cell.reg h .a0 ↦ₘ v) ∗ (∃ v, Cell.reg h .t0 ↦ₘ v) ∗
+    (∃ v, Cell.reg h .k0 ↦ₘ v) ∗ Cell.reg h .tp ↦ₘ sctxAddr h ∗
+    ∃ p, ⌜p < 2⌝ ∗ Cell.mem (curAddr h) ↦ₘ p ∗ tokA (ctxAddr p))
+
+/-- Prove that a proposition built from points-to assertions, pure facts, existentials and
+separating conjunctions fits at a rank. -/
+local macro "fits_tac" : tactic => `(tactic| repeat' first
+  | exact fits_pointsTo _ _ _
+  | exact fits_pure _ _
+  | refine Fits.exists fun _ => ?_
+  | refine Fits.sep ?_ ?_)
+
+/-- The payload of a process fits at every rank. -/
+theorem fits_procPay (r p h : Nat) : Fits r (procPay (U := U) p h) := by fits_tac
+
+/-- The payload of a scheduler fits at every rank. -/
+theorem fits_schedPay (r h' h : Nat) : Fits r (schedPay (U := U) h' h) := by fits_tac
+
+/-- The contexts and payloads of a kernel with this scheduler: the payload is `procPay` at the
+processes' contexts and `schedPay` at the schedulers', and these four contexts are in `cs`. -/
+structure KernelCtx (cs : List Nat) (Pay : Nat → Nat → KProp Nat U) : Prop where
+  /-- The payload of a process's context. -/
+  pay_proc : ∀ p h, p < 2 → Pay (ctxAddr p) h = procPay p h
+  /-- The payload of a scheduler's context. -/
+  pay_sched : ∀ h' h, h' < 2 → Pay (sctxAddr h') h = schedPay h' h
+  /-- The processes' contexts are contexts. -/
+  mem_proc : ∀ p, p < 2 → ctxAddr p ∈ cs
+  /-- The schedulers' contexts are contexts. -/
+  mem_sched : ∀ h, h < 2 → sctxAddr h ∈ cs
+
+/-! ## `yield` -/
+
+variable {V W : KCfg Nat U P → KProp Nat U}
+
+/-- `yield`, in continuation-passing style, for any pair `(V, W)`: at `yield` on hart `h` with
+the return address `r` in `ra` and the resources of process `p` running on `h`, and a
+continuation in `V` that resumes at `r` with the resources of `p` running on any hart `h'`, the
+configuration is in `W`. The caller's other resources stay in its continuation. -/
+theorem yield_spec (hP : Contains P yieldCode) (hK : KernelCtx cs Pay)
+    (hstep : ∀ a, wpPre (cut 1) (dec D) V a ⊢ W a)
+    (hsw : ∀ a, swtchSpec 1 P cs Pay V a ⊢ W a) (hWV : ∀ a, W a ⊢ V a)
+    {p h r : Nat} (hp : p < 2) {Φ : Empty → KProp Nat U} :
+    iprop(Cell.pc h ↦ₘ aYield ∗ Cell.reg h .ra ↦ₘ r ∗ procRun p h ∗
+      ∀ h', Cell.pc h' ↦ₘ r -∗ Cell.reg h' .ra ↦ₘ r -∗ procRun p h' -∗
+        V (cut 1, .run h', Φ)) ⊢ W (cut 1, .run h, Φ) := by
+  have h23 : P.instr 23 = some (.load .k0 .tp 1) := hP.get (by simp [yieldCode])
+  have h24 : P.instr 24 = some (.addi .a0 .k0 30) := hP.get (by simp [yieldCode])
+  have h25 : P.instr 25 = some (.addi .t0 .tp 0) := hP.get (by simp [yieldCode])
+  have h26 : P.instr 26 = some (.j aSwtch) := hP.get (by simp [yieldCode])
+  have h22 : P.instr aSwtch = some .swtch := hP.get (by simp [yieldCode, swtchCode])
+  iintro ⟨Hpc, Hra, ⟨⟨%hh, Hie, ⟨%va, Ha0⟩, ⟨%vt, Ht0⟩, ⟨%vk, Hk0⟩, Htp, Hcur, HAs⟩, Hctx, HB⟩,
+    HK⟩
+  iapply step_load hstep (v := vk) (x := sctxAddr h) (off := 1) (m := p) h23
+  iframe Hpc Hie Hk0 Htp Hcur
+  iintro ⟨Hpc, Hie, Hk0, Htp, Hcur⟩
+  iapply hWV
+  iapply step_addi hstep (v := va) (x := p) h24
+  iframe Hpc Hie Ha0 Hk0
+  iintro ⟨Hpc, Hie, Ha0, Hk0⟩
+  iapply hWV
+  iapply step_addi hstep (v := vt) (x := sctxAddr h) h25
+  iframe Hpc Hie Ht0 Htp
+  iintro ⟨Hpc, Hie, Ht0, Htp⟩
+  iapply hWV
+  iapply step_j hstep h26
+  iframe Hpc Hie
+  iintro ⟨Hpc, Hie⟩
+  iapply hWV
+  iapply step_swtch_iface hsw h22 (hK.mem_proc p hp) (hK.mem_sched h hh)
+  iframe Hpc Hie Ha0 Ht0 Hra Hctx HB HAs
+  isplitl [Hk0 Htp Hcur]
+  · iintro Hie Ha0 Ht0 HAp
+    rw [hK.pay_sched h h hh]
+    isplitr
+    · ipureintro; rfl
+    iframe Hie Htp
+    isplitl [Ha0]
+    · iexists _; iexact Ha0
+    isplitl [Ht0]
+    · iexists _; iexact Ht0
+    isplitl [Hk0]
+    · iexists _; iexact Hk0
+    iexists p
+    isplitr
+    · ipureintro; exact hp
+    iframe Hcur HAp
+  · iintro %h' Hpc Hra Hctx HB Hpay
+    rw [hK.pay_proc p h' hp]
+    iapply HK $$ Hpc Hra
+    isplitl [Hpay]
+    · iexact Hpay
+    isplitl [Hctx]
+    · iexists r
+      iexact Hctx
+    · iexact HB
+
+/-! ## The state invariants -/
+
+/-- The body of the state invariant of process `p`: its state cell holds `0` (runnable), with the
+right to resume `p`, or `1` (running). -/
+def stBody (p : Nat) : KProp Nat U :=
+  iprop(∃ s, Cell.mem (stateAddr p) ↦ₘ s ∗ (⌜s = 0⌝ ∗ tokA (ctxAddr p) ∨ ⌜s = 1⌝))
+
+/-- The body of a state invariant has rank `0`. -/
+instance hasRank_stBody (p : Nat) : HasRank (stBody (U := U) p) 0 :=
+  ⟨Fits.exists fun _ => (fits_pointsTo 0 _ _).sep
+    (((fits_pure 0 _).sep (fits_pointsTo 0 _ _)).or (fits_pure 0 _))⟩
+
+/-- The state invariant of process `p`, at rank `0`, in the namespace `Nst`. -/
+abbrev stInv (Nst : Name → Prop) (p : Nat) : KProp Nat U := invP Nst (stBody (U := U) p)
+
+/-- The names of rank `0` are in the cut at `1`. -/
+theorem nspace_zero_subset_cut_one (Nst : Name → Prop) :
+    NSet.Subset (nspace (0 : Nat) Nst) (cut 1) :=
+  nspace_subset_cut Nat.zero_lt_one
+
+/-- Allocation of a state invariant over a domain that contains its names. -/
+theorem stInv_alloc {Nst : Name → Prop} (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ Nst i)
+    {S E : NSet (IName Nat)} (hS : NSet.Subset (nspace (0 : Nat) Nst) S) (p : Nat) :
+    iprop(∃ s, Cell.mem (stateAddr p) ↦ₘ s ∗ (⌜s = 0⌝ ∗ tokA (ctxAddr p) ∨ ⌜s = 1⌝)) ⊢
+      fupd S (dec D) E E (stInv (U := U) Nst p) :=
+  invP_alloc (D := D) (P := stBody p) hN hS
+
+/-- The accessor of a state invariant inside thread code, at the mask `cut 1`. -/
+theorem stInv_acc {Nst : Name → Prop} {p : Nat} :
+    stInv (U := U) Nst p ⊢ fupd (cut 1) (dec D) (cut 1) (NSet.diff (cut 1) (nspace 0 Nst))
+      iprop((∃ s, Cell.mem (stateAddr p) ↦ₘ s ∗ (⌜s = 0⌝ ∗ tokA (ctxAddr p) ∨ ⌜s = 1⌝)) ∗
+        ((∃ s, Cell.mem (stateAddr p) ↦ₘ s ∗ (⌜s = 0⌝ ∗ tokA (ctxAddr p) ∨ ⌜s = 1⌝)) -∗
+          fupd (cut 1) (dec D) (NSet.diff (cut 1) (nspace 0 Nst)) (cut 1) emp)) :=
+  invP_acc (D := D) (P := stBody p) (nspace_zero_subset_cut_one Nst)
+    (nspace_zero_subset_cut_one Nst)
+
+/-! ## The scheduler -/
+
+/-- The resources of the scheduler of hart `h` between two attempts: the hart's interrupt flag
+(off), its registers (`tp` at the scheduler's save cell), the cell `curAddr h`, the scheduler's
+save cell, and `tokB` of its context. -/
+abbrev schedRes (h : Nat) : KProp Nat U :=
+  iprop(Cell.ie h ↦ₘ 0 ∗ (∃ v, Cell.reg h .a0 ↦ₘ v) ∗ (∃ v, Cell.reg h .t0 ↦ₘ v) ∗
+    (∃ v, Cell.reg h .k0 ↦ₘ v) ∗ (∃ v, Cell.reg h .ra ↦ₘ v) ∗ Cell.reg h .tp ↦ₘ sctxAddr h ∗
+    (∃ p, Cell.mem (curAddr h) ↦ₘ p) ∗ (∃ v, Cell.mem (sctxAddr h) ↦ₘ v) ∗ tokB (sctxAddr h))
+
+variable {Nst : Name → Prop}
+
+/-- The release, for any pair `(V, W)`: the scheduler of hart `h`, back from the process `p`
+named by `curAddr h`, with the right to resume `p`, sets `p`'s state cell to runnable (opening
+its state invariant, which then takes the right back) and jumps to the loop. -/
+theorem release_spec (hP : Contains P releaseCode)
+    (hstep : ∀ a, wpPre (cut 1) (dec D) V a ⊢ W a) (hWV : ∀ a, W a ⊢ V a)
+    {p h : Nat} (hp : p < 2) {Φ : Empty → KProp Nat U} :
+    iprop(Cell.pc h ↦ₘ aRelease ∗ Cell.ie h ↦ₘ 0 ∗ (∃ v, Cell.reg h .a0 ↦ₘ v) ∗
+      (∃ v, Cell.reg h .k0 ↦ₘ v) ∗ Cell.reg h .tp ↦ₘ sctxAddr h ∗ Cell.mem (curAddr h) ↦ₘ p ∗
+      tokA (ctxAddr p) ∗ stInv Nst 0 ∗ stInv Nst 1 ∗
+      (Cell.pc h ↦ₘ aSched -∗ Cell.ie h ↦ₘ 0 -∗ Cell.reg h .a0 ↦ₘ 0 -∗ Cell.reg h .k0 ↦ₘ p -∗
+        Cell.reg h .tp ↦ₘ sctxAddr h -∗ Cell.mem (curAddr h) ↦ₘ p -∗ V (cut 1, .run h, Φ))) ⊢
+      W (cut 1, .run h, Φ) := by
+  have i18 : P.instr 18 = some (.load .k0 .tp 1) := hP.get (by simp [releaseCode])
+  have i19 : P.instr 19 = some (.li .a0 0) := hP.get (by simp [releaseCode])
+  have i20 : P.instr 20 = some (.store .a0 .k0 20) := hP.get (by simp [releaseCode])
+  have i21 : P.instr 21 = some (.j aSched) := hP.get (by simp [releaseCode])
+  iintro ⟨Hpc, Hie, ⟨%va, Ha0⟩, ⟨%vk, Hk0⟩, Htp, Hcur, HAp, #H0, #H1, HK⟩
+  ihave #Hst : stInv (U := U) Nst p $$ []
+  · obtain rfl | rfl : p = 0 ∨ p = 1 := by omega
+    · iexact H0
+    · iexact H1
+  iapply step_load hstep (v := vk) (x := sctxAddr h) (off := 1) (m := p) i18
+  iframe Hpc Hie Hk0 Htp Hcur
+  iintro ⟨Hpc, Hie, Hk0, Htp, Hcur⟩
+  iapply hWV
+  iapply step_li hstep (v := va) i19
+  iframe Hpc Hie Ha0
+  iintro ⟨Hpc, Hie, Ha0⟩
+  iapply hWV
+  iapply step_store_fupd_ex hstep (v := 0) (x := p) (E' := NSet.diff (cut 1) (nspace 0 Nst)) i20
+  imod stInv_acc $$ Hst with ⟨⟨%s, Hs, Hor⟩, Hclose⟩
+  icases Hor with (⟨%hs, HAp'⟩ | %hs)
+  · iexfalso
+    iapply tokA_exclusive (ctxAddr p)
+    isplitl [HAp]
+    · iexact HAp
+    · iexact HAp'
+  imodintro
+  iexists s
+  iframe Hpc Hie Ha0 Hk0 Hs
+  iintro ⟨Hpc, Hie, Ha0, Hk0, Hs⟩
+  imod Hclose $$ [Hs HAp] with -
+  · iexists 0
+    iframe Hs
+    ileft
+    iframe HAp
+    ipureintro; rfl
+  imodintro
+  iapply hWV
+  iapply step_j hstep i21
+  iframe Hpc Hie
+  iintro ⟨Hpc, Hie⟩
+  iapply HK $$ Hpc Hie Ha0 Hk0 Htp Hcur
+
+/-- One attempt of the scheduler of hart `h`, at process `p` and the address `base`, for any pair
+`(V, W)`. If `p` is runnable, the scheduler takes it (its state invariant gives the right to
+resume it), names it in `curAddr h`, and switches to it, parking its own continuation at
+`base + 8`; resumed there (on its own hart, by its payload), it releases the process that
+yielded (`release_spec`) and continues at the loop. Otherwise it goes on at `next`. Both
+continuations get the scheduler's resources back. -/
+theorem try_spec {p base next : Nat} (hP : Contains P (tryCode p base next))
+    (hrel : Contains P releaseCode) (hswc : Contains P swtchCode) (hK : KernelCtx cs Pay)
+    (hstep : ∀ a, wpPre (cut 1) (dec D) V a ⊢ W a)
+    (hsw : ∀ a, swtchSpec 1 P cs Pay V a ⊢ W a) (hWV : ∀ a, W a ⊢ V a)
+    {h : Nat} (hp : p < 2) (hh : h < 2) {Φ : Empty → KProp Nat U} :
+    iprop(Cell.pc h ↦ₘ base ∗ schedRes h ∗ stInv Nst 0 ∗ stInv Nst 1 ∗
+      ((Cell.pc h ↦ₘ next -∗ schedRes h -∗ V (cut 1, .run h, Φ)) ∧
+        (Cell.pc h ↦ₘ aSched -∗ schedRes h -∗ V (cut 1, .run h, Φ)))) ⊢
+      W (cut 1, .run h, Φ) := by
+  have i0 : P.instr base = some (.li .k0 p) := hP.get (by simp [tryCode])
+  have i1 : P.instr (base + 1) = some (.casi .a0 .k0 20 0 1) := hP.get (by simp [tryCode])
+  have i2 : P.instr (base + 2) = some (.beqz .a0 next) := hP.get (by simp [tryCode])
+  have i3 : P.instr (base + 3) = some (.li .a0 p) := hP.get (by simp [tryCode])
+  have i4 : P.instr (base + 4) = some (.store .a0 .tp 1) := hP.get (by simp [tryCode])
+  have i5 : P.instr (base + 5) = some (.li .t0 (ctxAddr p)) := hP.get (by simp [tryCode])
+  have i6 : P.instr (base + 6) = some (.addi .a0 .tp 0) := hP.get (by simp [tryCode])
+  have i7 : P.instr (base + 7) = some (.jal aSwtch) := hP.get (by simp [tryCode])
+  have i8 : P.instr (base + 8) = some (.j aRelease) := hP.get (by simp [tryCode])
+  have i22 : P.instr aSwtch = some .swtch := hswc.get (by simp [swtchCode])
+  iintro ⟨Hpc, ⟨Hie, ⟨%va, Ha0⟩, ⟨%vt, Ht0⟩, ⟨%vk, Hk0⟩, ⟨%vr, Hra⟩, Htp, ⟨%c, Hcur⟩, Hsave,
+    HB⟩, #H0, #H1, HK⟩
+  ihave #Hst : stInv (U := U) Nst p $$ []
+  · obtain rfl | rfl : p = 0 ∨ p = 1 := by omega
+    · iexact H0
+    · iexact H1
+  -- `li k0 p`
+  iapply step_li hstep (v := vk) i0
+  iframe Hpc Hie Hk0
+  iintro ⟨Hpc, Hie, Hk0⟩
+  iapply hWV
+  -- `casi a0 k0 20 0 1`, with the state invariant of `p` opened
+  iapply step_casi_fupd_ex hstep (v := va) (x := p) (E' := NSet.diff (cut 1) (nspace 0 Nst)) i1
+  imod stInv_acc $$ Hst with ⟨⟨%s, Hs, Hor⟩, Hclose⟩
+  imodintro
+  icases Hor with (⟨%hs, HAp⟩ | %hs)
+  · -- runnable: taken
+    subst hs
+    iexists 0
+    iframe Hpc Hie Ha0 Hk0 Hs
+    simp only [↓reduceIte]
+    iintro ⟨Hpc, Hie, Ha0, Hk0, Hs⟩
+    imod Hclose $$ [Hs] with -
+    · iexists 1
+      iframe Hs
+      iright
+      ipureintro; rfl
+    imodintro
+    iapply hWV
+    -- `beqz a0 next`, not taken
+    iapply step_beqz hstep (v := 1) i2
+    iframe Hpc Hie Ha0
+    simp only [Nat.one_ne_zero, ↓reduceIte]
+    iintro ⟨Hpc, Hie, Ha0⟩
+    iapply hWV
+    -- `li a0 p`
+    iapply step_li hstep (v := 1) i3
+    iframe Hpc Hie Ha0
+    iintro ⟨Hpc, Hie, Ha0⟩
+    iapply hWV
+    -- `store a0 tp 1`: `curAddr h := p`
+    iapply step_store hstep (x := sctxAddr h) (m := c) i4
+    iframe Hpc Hie Ha0 Htp Hcur
+    iintro ⟨Hpc, Hie, Ha0, Htp, Hcur⟩
+    iapply hWV
+    -- `li t0 (ctxAddr p)`
+    iapply step_li hstep (v := vt) i5
+    iframe Hpc Hie Ht0
+    iintro ⟨Hpc, Hie, Ht0⟩
+    iapply hWV
+    -- `addi a0 tp 0`
+    iapply step_addi hstep (v := p) (x := sctxAddr h) i6
+    iframe Hpc Hie Ha0 Htp
+    iintro ⟨Hpc, Hie, Ha0, Htp⟩
+    iapply hWV
+    -- `jal swtch`
+    iapply step_jal hstep (r := vr) i7
+    iframe Hpc Hie Hra
+    iintro ⟨Hpc, Hie, Hra⟩
+    iapply hWV
+    -- `swtch`, from the scheduler's context to `p`'s
+    iapply step_swtch_iface hsw i22 (hK.mem_sched h hh) (hK.mem_proc p hp) (r := base + 7 + 1)
+    iframe Hpc Hie Ha0 Ht0 Hra Hsave HB HAp
+    isplitl [Hk0 Htp Hcur]
+    · iintro Hie Ha0 Ht0 HAs
+      rw [hK.pay_proc p h hp]
+      isplitr
+      · ipureintro; exact hh
+      iframe Hie Htp Hcur HAs
+      isplitl [Ha0]
+      · iexists _; iexact Ha0
+      isplitl [Ht0]
+      · iexists _; iexact Ht0
+      · iexists _; iexact Hk0
+    -- resumed: back on hart `h`, with the process that yielded
+    iintro %h' Hpc Hra Hsave HB Hpay
+    rw [hK.pay_sched h h' hh]
+    icases Hpay with ⟨%e, Hie, Ha0, Ht0, Hk0, Htp, ⟨%q, %hq, Hcur, HAq⟩⟩
+    subst e
+    iapply hWV
+    iapply step_j hstep i8
+    iframe Hpc Hie
+    iintro ⟨Hpc, Hie⟩
+    iapply hWV
+    iapply release_spec hrel hstep hWV hq
+    iframe Hpc Hie Ha0 Hk0 Htp Hcur HAq H0 H1
+    iintro Hpc Hie Ha0 Hk0 Htp Hcur
+    icases HK with ⟨-, HK⟩
+    iapply HK $$ Hpc
+    isplitl [Hie]
+    · iexact Hie
+    isplitl [Ha0]
+    · iexists _; iexact Ha0
+    isplitl [Ht0]
+    · iexact Ht0
+    isplitl [Hk0]
+    · iexists _; iexact Hk0
+    isplitl [Hra]
+    · iexists _; iexact Hra
+    isplitl [Htp]
+    · iexact Htp
+    isplitl [Hcur]
+    · iexists _; iexact Hcur
+    isplitl [Hsave]
+    · iexists _; iexact Hsave
+    · iexact HB
+  · -- running: not taken
+    subst hs
+    iexists 1
+    iframe Hpc Hie Ha0 Hk0 Hs
+    simp only [Nat.one_ne_zero, ↓reduceIte]
+    iintro ⟨Hpc, Hie, Ha0, Hk0, Hs⟩
+    imod Hclose $$ [Hs] with -
+    · iexists 1
+      iframe Hs
+      iright
+      ipureintro; rfl
+    imodintro
+    iapply hWV
+    -- `beqz a0 next`, taken
+    iapply step_beqz hstep (v := 0) i2
+    iframe Hpc Hie Ha0
+    simp only [↓reduceIte]
+    iintro ⟨Hpc, Hie, Ha0⟩
+    icases HK with ⟨HK, -⟩
+    iapply HK $$ Hpc
+    isplitl [Hie]
+    · iexact Hie
+    isplitl [Ha0]
+    · iexists _; iexact Ha0
+    isplitl [Ht0]
+    · iexists _; iexact Ht0
+    isplitl [Hk0]
+    · iexists _; iexact Hk0
+    isplitl [Hra]
+    · iexists _; iexact Hra
+    isplitl [Htp]
+    · iexact Htp
+    isplitl [Hcur]
+    · iexists _; iexact Hcur
+    isplitl [Hsave]
+    · iexact Hsave
+    · iexact HB
+
+/-- The loop head of the scheduler: hart `h` (one of the two) at the loop, with the scheduler's
+resources and the two state invariants. -/
+abbrev schedHyp (Nst : Name → Prop) : KCfg Nat U P → KProp Nat U := fun a =>
+  iprop(∃ h, ⌜a.1 = cut 1 ∧ a.2.1 = .run h ∧ h < 2⌝ ∗ Cell.pc h ↦ₘ aSched ∗ schedRes h ∗
+    stInv Nst 0 ∗ stInv Nst 1)
+
+/-- One round of the scheduler: try process `0`, then process `1`; each attempt comes back to the
+loop. -/
+theorem schedHyp_ipwp (hP : Contains P schedCode) (hK : KernelCtx cs Pay)
+    (a : KCfg Nat U P) :
+    schedHyp Nst a ⊢
+      ipwp (cut 1) (dec D) (storeIface 1 D P cs Pay) (schedHyp Nst) a.1 a.2.1 a.2.2 := by
+  obtain ⟨E, e, Φ⟩ := a
+  have h0 : Contains P (tryCode 0 aSched 9) := fun x hx => hP x (by simp [schedCode, hx])
+  have h1 : Contains P (tryCode 1 9 aSched) := fun x hx => hP x (by simp [schedCode, hx])
+  have hr : Contains P releaseCode := fun x hx => hP x (by simp [schedCode, hx])
+  have hs : Contains P swtchCode := fun x hx => hP x (by simp [schedCode, hx])
+  iintro ⟨%h, %ha, Hpc, Hres, #H0, #H1⟩
+  obtain ⟨rfl, rfl, hh⟩ := ha
+  iapply try_spec h0 hr hs hK ipwp_hstep ipwp_hsw (fun _ => or_intro_r) Nat.zero_lt_two hh
+  iframe Hpc Hres H0 H1
+  isplit
+  · iintro Hpc Hres
+    iright
+    iapply try_spec h1 hr hs hK ipwp_hstep ipwp_hsw (fun _ => or_intro_r) Nat.one_lt_two hh
+    iframe Hpc Hres H0 H1
+    isplit
+    · iintro Hpc Hres
+      ileft
+      iexists h
+      iframe Hpc Hres H0 H1
+      ipureintro; exact ⟨rfl, rfl, hh⟩
+    · iintro Hpc Hres
+      ileft
+      iexists h
+      iframe Hpc Hres H0 H1
+      ipureintro; exact ⟨rfl, rfl, hh⟩
+  · iintro Hpc Hres
+    ileft
+    iexists h
+    iframe Hpc Hres H0 H1
+    ipureintro; exact ⟨rfl, rfl, hh⟩
+
+/-- **The scheduler.** On hart `h` (one of the two) at the loop, from the scheduler's resources
+and the two state invariants, the thread is safe against the store's interface. -/
+theorem sched_spec (hP : Contains P schedCode) (hK : KernelCtx cs Pay) {h : Nat} (hh : h < 2)
+    {Φ : Empty → KProp Nat U} :
+    iprop(Cell.pc h ↦ₘ aSched ∗ schedRes h ∗ stInv Nst 0 ∗ stInv Nst 1) ⊢
+      kwp 1 D P cs Pay (cut 1) (.run h) Φ := by
+  iintro ⟨Hpc, Hres, #H0, #H1⟩
+  iapply iwp_pcoind storeIface_mono (schedHyp_ipwp (Nst := Nst) hP hK)
+  iexists h
+  iframe Hpc Hres H0 H1
+  ipureintro; exact ⟨rfl, rfl, hh⟩
+
+end NoStepIndex.Kernel
+
+end
