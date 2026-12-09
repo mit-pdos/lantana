@@ -80,7 +80,7 @@ theorem HangsBelow.covered {k : OblId} {S : OblIds} {kids : OblId → OblIds}
 /-! ## The shared invariant -/
 
 section Inv
-variable {GF : WorldSig} [ModelGS Empty GF] [CrashGS GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [CrashGS GF]
 
 /-- The worker's obligations while it runs: its node holding `k`, and for each obligation of `S`
 its finally and its children. -/
@@ -144,9 +144,9 @@ end
 /-! ## The killer -/
 
 section Killer
-variable {GF : WorldSig} [ModelGS Empty GF] [CrashGS GF]
+variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Empty GF] [CrashGS GF]
 
-omit [CrashGS GF] in
+omit [InvGS GF] [InvDomain GF] [CrashGS GF] in
 /-- Half of the assignment of `j` closes its invariant as it was. -/
 theorem variant_half (j : OblId) (R : IProp GF) :
     Obl.assigned j (Qp.half 1) ⊢ Obl.variant j iprop(True) R := by
@@ -155,7 +155,7 @@ theorem variant_half (j : OblId) (R : IProp GF) :
   ileft
   iframe Oa
 
-omit [CrashGS GF] in
+omit [InvGS GF] [InvDomain GF] [CrashGS GF] in
 /-- A thread that pays nothing: its bill is empty. -/
 theorem bill_empty (i : ThreadId) (tp : ThreadPool Exp) (σ : St) :
     ⊢@{IProp GF} Obl.fuels ∅ 1 ∗ ⌜(∅ : OblIds) = ∅⌝ ∨

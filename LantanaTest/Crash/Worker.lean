@@ -49,9 +49,9 @@ theorem fin_set_ret {tp : ThreadPool Exp} {e₁ : Exp} (hi : tp[0]? = some e₁)
 /-! ## The worker -/
 
 section Worker
-variable {GF : WorldSig} [ModelGS Empty GF] [CrashGS GF]
+variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Empty GF] [CrashGS GF]
 
-omit [CrashGS GF] in
+omit [InvGS GF] [InvDomain GF] [CrashGS GF] in
 /-- The worker pays its bill `B` (`∅` or `{k}`) out of the fuel of `k`. -/
 theorem worker_pay (k : OblId) (B : OblIds) (hB : B = ∅ ∨ B = {k}) (tp : ThreadPool Exp) (σ : St)
     (m : Nat) :

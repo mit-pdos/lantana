@@ -43,14 +43,16 @@ theorem gCrash_external_subset : gCrash ⊆ finishedOrCrashed :=
         simpa using h) τ h
 
 section Init
-variable {GF : WorldSig} [ModelGS Empty GF] [CrashGS GF] [FullDomain GF]
+variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Empty GF] [CrashGS GF]
+  [FullDomain GF]
 
+omit [InvDomain GF] [FullDomain GF] in
 theorem guar_finallyI (k : OblId) :
     ⊢@{IProp GF} finallyI (oblN.@k) k 1 doneOrCrashed ⊨ₜ gCrash := by
   unfold gCrash
   exact IntoGuar.into_guar
 
-omit [CrashGS GF] [FullDomain GF] in
+omit [InvGS GF] [InvDomain GF] [CrashGS GF] [FullDomain GF] in
 /-- An obligation whose children predicate is at hand is not one of a set whose children
 predicates are at hand. -/
 theorem kids_fresh (k : OblId) (c T : OblIds) (kids : OblId → OblIds) (Φ : OblId → IProp GF) :
@@ -65,7 +67,7 @@ theorem kids_fresh (k : OblId) (c T : OblIds) (kids : OblId → OblIds) (Φ : Ob
     ipureintro
     exact hk
 
-omit [FullDomain GF] in
+omit [InvDomain GF] [FullDomain GF] in
 /-- The finally and the children of a new obligation `k`, with those of `T`, make those of
 `{k} ∪ T`. -/
 theorem obligations_insert {k : OblId} {c T : OblIds} {kids : OblId → OblIds} (hk : k ∉ T) :
@@ -150,7 +152,7 @@ theorem worker_obligations_alloc (N m : Nat) :
   iapply BigSepS.bigSepS_singleton.mpr
   iexact Fk
 
-omit [ModelGS Empty GF] [FullDomain GF] in
+omit [InvGS GF] [InvDomain GF] [ModelGS Empty GF] [FullDomain GF] in
 /-- The ghost variable of the state splits in two halves. -/
 theorem stVar_halves (b f : Bool) :
     stVar (GF := GF) 1 b f ⊢ stVar (Qp.half 1) b f ∗ stVar (Qp.half 1) b f := by
@@ -159,7 +161,7 @@ theorem stVar_halves (b f : Bool) :
   rw [Qp.half_add_half] at h
   exact wand_entails h
 
-omit [CrashGS GF] [FullDomain GF] in
+omit [InvGS GF] [InvDomain GF] [CrashGS GF] [FullDomain GF] in
 /-- A terminated thread with the postcondition `True`. -/
 theorem liftTerm_of_done (j : ThreadId) (v : Unit) :
     Th.done j ⊢@{IProp GF} lwp.liftTerm j (fun _ _ => iprop(True)) v := by
@@ -170,7 +172,7 @@ theorem liftTerm_of_done (j : ThreadId) (v : Unit) :
 /-- The pool without the reviver: the worker and the killer. -/
 abbrev tpKill (N : Nat) : ThreadPool Exp := [.work N, .kill]
 
-omit [ModelGS Empty GF] [FullDomain GF] in
+omit [InvGS GF] [InvDomain GF] [ModelGS Empty GF] [FullDomain GF] in
 /-- The state interpretation of an initial configuration: the worker, then threads that are not
 workers. -/
 theorem crashInterp_init (N : Nat) (rest : List Exp)
@@ -296,7 +298,7 @@ theorem adequacy (N : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : isBehavi
   refine lwp_adequacy_temporal (GF := CrashGF) true (tpKill N) gCrash finishedOrCrashed
     gCrash_external_subset τ hbeh hfair (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg))
     hpos hinit ?_
-  intro _ _ _
+  intro _ _ _ _
   imod ghost_var_alloc (G := CrashGF.G) (true, false) with ⟨%γ, Hγ⟩
   letI : CrashGS CrashGF := { toTemporalGS := ‹_›, varName := γ }
   imodintro
@@ -317,7 +319,7 @@ theorem revive_adequacy (N : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : i
   refine lwp_adequacy_temporal (GF := CrashGF) true (tpRevive N) gCrash finishedOrCrashed
     gCrash_external_subset τ hbeh hfair (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg))
     hpos hinit ?_
-  intro _ _ _
+  intro _ _ _ _
   imod ghost_var_alloc (G := CrashGF.G) (true, false) with ⟨%γ, Hγ⟩
   letI : CrashGS CrashGF := { toTemporalGS := ‹_›, varName := γ }
   imodintro

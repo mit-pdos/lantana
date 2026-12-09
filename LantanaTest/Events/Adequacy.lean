@@ -40,7 +40,7 @@ theorem gEvents_external_subset : gEvents ⊆ rEvents :=
 def eventsN : Namespace := nroot.@"events"
 
 section Guarantee
-variable {GF : WorldSig} [ModelGS Empty GF] [TemporalGS Exp St Nat GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [TemporalGS Exp St Nat GF]
 
 /-- `True` guarantees the atom: the state interpretation alone determines the events so far. -/
 theorem guar_true_stateEvents :
@@ -83,7 +83,7 @@ theorem adequacy (τ : Trace (EventCfg Exp St Nat)) (hbeh : isBehavior τ)
     gEvents_external_subset τ hbeh hfair (Fairness.Assumptions.hold_empty _) hpos hinit ?_
   · intro k
     exact h k (hpos ▸ Nat.zero_le k)
-  · intro _ _ _
+  · intro _ _ _ _
     imodintro
     iexists instStateInterp, (fun _ _ => iprop(True)), (fun _ _ => iprop(True))
     isplitr
