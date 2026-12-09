@@ -10,7 +10,7 @@ public import Lantana.Trace.CrashRegistry.Basic
 
 The reading `G.spec` of a group's readings `G` (`spec S` is that of `S.toReadings`) gives a
 response property of the group, "whenever triggered, eventually the goal", where the goal of
-every tag includes the crash case; the readings do not mention the ghost state. At one position
+every tag includes the crash case; the readings are trace properties. At one position
 (`eventually_of_spec`): where the trigger holds, the link registers a promise whose tag
 satisfies a predicate `R`, and the goal of such a tag implies `B`; or the group is dead. Across
 the groups of a run, one at a time (`leadsTo_of_groups`): from a formula that always gives either
@@ -24,19 +24,19 @@ See `docs/crash-registry.md`, §8.
 namespace Lantana
 
 open Iris Iris.Std
-open scoped Lantana.TrSpec Lantana.TrProp
+open scoped Lantana.TrProp
 
 namespace CrashRegistry
 
-variable {Expr State Event : Type} {GF : BundledGFunctors} {Tag : Type}
+variable {Expr State Event : Type} {Tag : Type}
 
 /-- Within a group, at one position: where the trigger holds, the goal holds then or later. -/
-theorem eventually_of_spec {G : Readings Expr State Event (GF := GF) Tag}
+theorem eventually_of_spec {G : Readings Expr State Event Tag}
     {T B : TrProp (EventCfg Expr State Event)} (R : Tag → Prop)
-    (hlink : ∀ tags, ((G.linkSpec tags).external ∧ₜ T) ⊆ ⌜∃ k t, get? tags k = some t ∧ R t⌝ₜ)
-    (hgoal : ∀ t, R t → (G.goal t).external ⊆ B)
-    (hdead : (G.deadSpec.external ∧ₜ T) ⊆ ◇ₜ B) :
-    (G.spec.external ∧ₜ T) ⊆ ◇ₜ B := by
+    (hlink : ∀ tags, (G.linkSpec tags ∧ₜ T) ⊆ ⌜∃ k t, get? tags k = some t ∧ R t⌝ₜ)
+    (hgoal : ∀ t, R t → G.goal t ⊆ B)
+    (hdead : (G.deadSpec ∧ₜ T) ⊆ ◇ₜ B) :
+    (G.spec ∧ₜ T) ⊆ ◇ₜ B := by
   intro τ ⟨hs, hT⟩
   rcases hs with ⟨tags, hl, hall⟩ | hd
   · obtain ⟨k, t, hk, hR⟩ := hlink tags τ ⟨hl, hT⟩
@@ -44,11 +44,11 @@ theorem eventually_of_spec {G : Readings Expr State Event (GF := GF) Tag}
   · exact hdead τ ⟨hd, hT⟩
 
 /-- Across groups: from a formula that always gives an escape or the current group's reading. -/
-theorem leadsTo_of_groups {ι : Type} (G : ι → Readings Expr State Event (GF := GF) Tag)
+theorem leadsTo_of_groups {ι : Type} (G : ι → Readings Expr State Event Tag)
     {T B D : TrProp (EventCfg Expr State Event)} (C : ι → TrProp (EventCfg Expr State Event))
     (hD : (D ∧ₜ T) ⊆ ◇ₜ B)
-    (hC : ∀ i, ((G i).spec.external ∧ₜ C i ∧ₜ T) ⊆ ◇ₜ B) :
-    (□ₜ (D ∨ₜ ∃ₜ i, C i ∧ₜ (G i).spec.external)) ⊆ (T ⇝ₜ B) :=
+    (hC : ∀ i, ((G i).spec ∧ₜ C i ∧ₜ T) ⊆ ◇ₜ B) :
+    (□ₜ (D ∨ₜ ∃ₜ i, C i ∧ₜ (G i).spec)) ⊆ (T ⇝ₜ B) :=
   TrProp.leadsTo_of_always fun τ ⟨h, hT⟩ =>
     h.elim (fun hd => hD τ ⟨hd, hT⟩) fun ⟨i, hc, hs⟩ => hC i τ ⟨hs, hc, hT⟩
 
