@@ -17,8 +17,9 @@ of `lWP⟨rh, gh⟩` (plain by default).  A step over the toy's state interpreta
 (`lwp_step_gen_mupd`, `lwp_step_gen`) gives the base lemmas of a live and of a dead thread
 (`wpHartAt_lift_gen`, `wpHartAt_of_eraOver`, `wpDevAt_lift_gen`, `wpDevAt_of_eraOver`).
 Coinduction over the threads is `wpHart_coind`, `wpDev_coind`; at one thread, over its counts
-and bills, `wpHartAt_coind`, `wpDevAt_coind`; the power thread's is `wpPower_coind`.  The ledger's operations are
-model updates (`bill_obl_new`, `bill_erase_discharged`, `wpHartAt_bill`, `wpDevAt_bill`).
+and bills, `wpHartAt_coind`, `wpDevAt_coind`; the power thread's is `wpPower_coind`.  The
+ledger's operations are model updates (`bill_obl_new`, `bill_erase_discharged`, `wpHartAt_bill`,
+`wpDevAt_bill`).
 See `docs/toymach.md`, §3.2 and §6. -/
 
 @[expose] public noncomputable section
