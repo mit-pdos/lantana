@@ -23,7 +23,7 @@ open Lantana.HeapLang.Examples.Flag (flagTk isFlag v0 v1)
 open Lantana.HeapLang.Examples.FlagClient (xLoc xVal reader vUnit returnN clientPost
   rClient gClient σ0)
 open Lantana.HeapLang.Examples.FlagClient.Budgeted (clientRes flagLayer)
-open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
+open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 attribute [local instance] coinChoices
 
@@ -34,15 +34,15 @@ abbrev waitZeroDepth : Depth := Depth.above []
 abbrev writerDepth : Depth := Depth.above [waitZeroDepth, Flag.Budgeted.setDepth]
 
 section Specs
-variable {GF : BundledGFunctors} [ModelGS Unit GF] [HeapGS GF]
+variable {GF : WorldSig} [ModelGS Unit GF] [HeapGS GF]
 
 /-- `waitZero` by thread `0`, with the count `e` of the coin: it returns with the count
 `e + 1`, with funds of every layer. -/
-theorem waitZero_spec (L : Layer) (lc : Fuel) (G : OblIds) (C : List ECtxItem) (e : Nat) :
+theorem waitZero_spec (L : Layer) (G : OblIds) (C : List ECtxItem) (e : Nat) :
     ⊢@{IProp GF} l{{{ threadExpr 0 C hl(v(&waitZero) #()) ∗ thCarriers 0 G ∗
           Budget.unit G L waitZeroDepth ∗ Fair.count () e }}}
         hl(v(&waitZero) #()) @ 0
-      l{{{ RET hl_val(#()); threadExpr 0 C hl(#()) ∗ £ₒ lc ∗ thCarriers 0 G ∗
+      l{{{ RET hl_val(#()); threadExpr 0 C hl(#()) ∗ thCarriers 0 G ∗
         Fair.count () (e + 1) }}} := by
   iintro %Φ !> ⟨HT, HG, HB, Hc⟩ HΦ
   imod Budget.enter_wait $$ HB with HW
@@ -50,7 +50,7 @@ theorem waitZero_spec (L : Layer) (lc : Fuel) (G : OblIds) (C : List ECtxItem) (
   icases Fair.fuels_init k () e $$ Hw with ⟨%α, HP⟩
   imod Budget.gas_fair_ind k α
     iprop(Fair.count () e -∗ threadExpr 0 C hl(v(&waitZero) #()) -∗ thCarriers 0 G -∗
-      (threadExpr 0 C hl(#()) ∗ £ₒ lc ∗ thCarriers 0 G ∗ Fair.count () (e + 1) -∗
+      (threadExpr 0 C hl(#()) ∗ thCarriers 0 G ∗ Fair.count () (e + 1) -∗
         Φ hl_val(#())) -∗
       lWP hl(v(&waitZero) #()) @ 0 {{ Φ }}) $$ HW HP [] with HP
   · imodintro
@@ -62,18 +62,18 @@ theorem waitZero_spec (L : Layer) (lc : Fuel) (G : OblIds) (C : List ECtxItem) (
     lwp_expr_simp
     lwp_bind hl(chooseNat()) HT
     gas_fuel HF1
-    iapply lwp_chooseNat_fair (o := 0) (f := ()) (k := k) rfl (fun _ _ => rfl)
+    iapply lwp_chooseNat_fair (f := ()) (k := k) rfl (fun _ _ => rfl)
       $$ [HT HG HF1 Hc]
     · iframe HT Hc Hw
       iapply stepPre_nil $$ HG HF1
-    iintro %n ⟨HT, ⟨-, HG, -⟩, Hn⟩
+    iintro %n ⟨HT, ⟨HG, -⟩, Hn⟩
     ihave HT := (threadExpr_fill 0 C _ _).mpr $$ HT
     lwp_expr_simp
     icases Hn with (⟨%hn, Hc⟩ | ⟨%hn, Hc, Hcr⟩)
     · obtain rfl : n = 0 := hn
       gas_step
       rw [show (hl_val(#((0 : Nat) : Int)) == hl_val(#0)) = true from rfl]
-      gas_step with Hlc : lc
+      gas_step
       iapply lwp_value'
       iapply HΦ
       iframe
@@ -83,6 +83,8 @@ theorem waitZero_spec (L : Layer) (lc : Fuel) (G : OblIds) (C : List ECtxItem) (
       imod IH $$ Hcr with HP
       iapply HP $$ Hc HT HG HΦ
   iapply HP $$ Hc HT HG HΦ
+
+variable [FullDomain GF]
 
 /-- The writer waits for `0` twice, then sets the flag, discharging its obligation `k`, and
 returns. -/
@@ -102,9 +104,9 @@ theorem writer_spec (L : Layer) (k kl : OblId) (ℓ : Layer) (e : Nat) :
   lwp_expr_simp
   lwp_bind hl(v(&waitZero) #()) HT
   gas_unit HB : waitZeroDepth
-  iapply waitZero_spec L 0 {k, kl} _ e $$ [HT HG HB Hc]
+  iapply waitZero_spec L {k, kl} _ e $$ [HT HG HB Hc]
   · iframe
-  iintro ⟨HT, -, HG, Hc⟩
+  iintro ⟨HT, HG, Hc⟩
   ihave HT := (threadExpr_fill 0 [] _ _).mpr $$ HT
   lwp_expr_simp
   gas_step
@@ -112,9 +114,9 @@ theorem writer_spec (L : Layer) (k kl : OblId) (ℓ : Layer) (e : Nat) :
   lwp_expr_simp
   lwp_bind hl(v(&waitZero) #()) HT
   gas_unit HB : waitZeroDepth
-  iapply waitZero_spec L 0 {k, kl} _ (e + 1) $$ [HT HG HB Hc]
+  iapply waitZero_spec L {k, kl} _ (e + 1) $$ [HT HG HB Hc]
   · iframe
-  iintro ⟨HT, -, HG, -⟩
+  iintro ⟨HT, HG, -⟩
   ihave HT := (threadExpr_fill 0 [] _ _).mpr $$ HT
   lwp_expr_simp
   gas_step
@@ -122,13 +124,13 @@ theorem writer_spec (L : Layer) (k kl : OblId) (ℓ : Layer) (e : Nat) :
   lwp_expr_simp
   lwp_bind hl(v(&Flag.set) #xLoc) HT
   gas_unit HB : Flag.Budgeted.setDepth
-  iapply Flag.Budgeted.set_thread_spec L 1 0 xLoc {k, kl} k ℓ _ $$ [HT HK HG HB Hk Htk]
+  iapply Flag.Budgeted.set_thread_spec L 0 xLoc {k, kl} k ℓ _ $$ [HT HK HG HB Hk Htk]
   · iframe
     isplitl
     · ipureintro
       simp
     · iexact Hflag
-  iintro ⟨HT, Hlc, HK, HG, -⟩
+  iintro ⟨HT, HK, HG, -⟩
   ihave HT := (threadExpr_fill 0 [] _ _).mpr $$ HT
   lwp_expr_simp
   have hdiff : ∀ z, z ∈ ({k, kl} : OblIds).erase k ↔ z ∈ ({kl} : OblIds) := by
@@ -143,9 +145,8 @@ theorem writer_spec (L : Layer) (k kl : OblId) (ℓ : Layer) (e : Nat) :
   lwp_expr_simp
   rw [show (hl(#()) : Exp) = .val vUnit from rfl]
   iapply lwp_value_mupd'.mpr
-  ihave Hlc := tlc_one_nat.mpr $$ Hlc
   imod threadExpr_terminate_finally 0 ⊤ vUnit kl returnN (fun _ _ => CoPset.mem_full)
-    $$ HT Hlc HA HK Hkl HFl with ⟨HT, #Hd⟩
+    $$ HT HA HK Hkl HFl with ⟨HT, #Hd⟩
   imodintro
   iapply HΦ
   iframe HT
@@ -173,16 +174,16 @@ theorem pre :
   imod untilI_alloc (E := ⊤) (.thread 0) _ _ flagLayer 1 $$ [] HG0 HB0 with
     ⟨%kl₁, %hkl₁, HG0, HB0, Hkl₁, Fkl₁, -, A₁⟩
   · iapply Par.le_thread
-  imod A₁ $$ %⊤ %returnN %iprop(True) %(exits vUnit @ 0) [] with U₁
-  · inext
-    ipureintro
+  imod A₁ $$ %⊤ %returnN %iprop(True) %(exits vUnit @ 0) %_ %_ %_ %inferInstance %inferInstance
+    %inferInstance %inferInstance [] with U₁
+  · ipureintro
     trivial
   imod untilI_alloc (E := ⊤) (.thread 1) ∅ ∅ 3 1 $$ [] HG1 HB1 with
     ⟨%kl₂, -, HG1, HB1, Hkl₂, Fkl₂, -, A₂⟩
   · iapply Par.le_thread
-  imod A₂ $$ %⊤ %returnN %iprop(True) %(exits v1 @ 1) [] with U₂
-  · inext
-    ipureintro
+  imod A₂ $$ %⊤ %returnN %iprop(True) %(exits v1 @ 1) %_ %_ %_ %inferInstance %inferInstance
+    %inferInstance %inferInstance [] with U₂
+  · ipureintro
     trivial
   have hne : k ≠ kl₁ := by
     rintro rfl
@@ -262,15 +263,14 @@ theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
   refine lwp_adequacy_temporal (GF := ExFairGF Unit) σ0 tp0 gClient rClient
     FlagClient.gClient_external_subset τ hbeh hfair
     (FairChoices.hold_iff_strongFair.2 fun _ => hcoin) hpos hinit ?_
-  intro _ _
-  refine ⟨4, ?_⟩
+  intro _ _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hl, -, HT⟩
   letI : HeapGS (ExFairGF Unit) := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), clientPost
   isplitl [Hσ]
   · iexact Hσ
-  iintro - HG Hc
+  iintro HG Hc
   ihave HG := init_threads σ0 tp0 $$ HG
   rw [show List.range (List.length tp0) = [0, 1] from rfl]
   icases BigSepL.bigSepL_cons.mp $$ HG with ⟨⟨HA0, HG0, HB0⟩, HG⟩
@@ -281,7 +281,7 @@ theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
   ihave Hc := (Fair.counts_const () 0).1 $$ Hc
   imod pre $$ HT0 HT1 Hl HA0 HG0 HB0 HA1 HG1 HB1 Hc with ⟨HP, Hwp⟩
   imodintro
-  iexists clientRes
+  iexists _, ⟨clientRes, HasRank.fits⟩
   isplitr
   · iapply FlagClient.Budgeted.guar_clientRes
   iframe HP
