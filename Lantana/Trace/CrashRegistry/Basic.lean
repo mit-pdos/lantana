@@ -5,27 +5,27 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Trace.TemporalFormulaRules
-public import Lantana.BaseLogic.LaterPersistent
+public import Lantana.Trace.TemporalFormulaRun
 public import Lantana.BaseLogic.BigOp
-public import Iris.Instances.Lib.GhostVar
+public import NoStepIndex.Ghost.Lib.GhostVar
 
 /-! # The crash registry: definitions, opening, starting and the guarantee
 
 A crash registry is one "always" formula per group of threads that one step can crash together.
-A group's `Readings` read its promises, its link and its dead state without the ghost state,
-and its `Spec` adds the namespace, the layers, and the link and the dead state with their
-guarantees.  The records are `own`, `kids` and `members`, with the bookkeeping `Wf`.  `alloc`
-and `register` start a group, `registry_acc` opens it, and `guar_content` is its guarantee.
-See `docs/crash-registry.md`, §1 to §5 and §10. -/
+A group's `Readings` read its promises, its link and its dead state as trace properties, and its
+`Spec … s` adds the namespace, the layers, and the link and the dead state with their
+guarantees; its promises' formulas fit at the rank `s`.  The records are `own`, `kids` and
+`members`, with the bookkeeping `Wf`.  `alloc` and `register` start a group, `registry_acc`
+opens it, and `guar_content` is its guarantee.  See `docs/crash-registry.md`, §1 to §5 and §10. -/
 
 @[expose] public noncomputable section
 
 namespace Lantana
 
-open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap
+open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap NoStepIndex
 open Iris.ProgramLogic (Language)
 open Lantana.Model
-open scoped Lantana.TrSpec Lantana.TrProp
+open scoped Lantana.TrProp
 
 /-- A member of a crash registry: a thread, in a type of its own so that the record of the
 members has a camera of its own. -/
@@ -36,10 +36,10 @@ structure CrashRegistry.Member where
 /-- The cameras of crash registries with tags `Tag`: the members, the records of the promises
 (their tags and parents) and the log of the registered promises with their tags. The children's
 records use the model's camera of children maps. -/
-class CrashRegistryG (GF : BundledGFunctors) (Tag : Type) where
-  [memberG : GhostVarG GF (List CrashRegistry.Member)]
-  [recordG : GhostMapG GF OblId (Tag × Parent) OblMap]
-  [logG : MonoListG GF (OblId × Tag)]
+class CrashRegistryG (GF : WorldSig) (Tag : Type) where
+  [memberG : GhostVarG GF.G (List CrashRegistry.Member)]
+  [recordG : GhostMapG GF.G OblId (Tag × Parent) OblMap]
+  [logG : MonoListG GF.G (OblId × Tag)]
 
 attribute [reducible, instance] CrashRegistryG.memberG CrashRegistryG.recordG CrashRegistryG.logG
 
@@ -48,75 +48,74 @@ namespace CrashRegistry
 /-! ## What a group fixes -/
 
 section Readings
-variable {Expr State Event : Type} {GF : BundledGFunctors}
+variable {Expr State Event : Type}
 
 variable (Expr State Event) in
 /-- The readings of a group: of the two sides of a promise with each tag, of the link, and of
 the dead state. -/
 structure Readings (Tag : Type) where
   /-- The reading of the left side of a promise with tag `t`. -/
-  left : Tag → TrSpec Expr State Event GF
+  left : Tag → TrProp (EventCfg Expr State Event)
   /-- The reading of the right side of a promise with tag `t`. -/
-  goal : Tag → TrSpec Expr State Event GF
+  goal : Tag → TrProp (EventCfg Expr State Event)
   /-- The reading of the link at the registered tags. -/
-  linkSpec : OblMap Tag → TrSpec Expr State Event GF
+  linkSpec : OblMap Tag → TrProp (EventCfg Expr State Event)
   /-- The reading of the dead state. -/
-  deadSpec : TrSpec Expr State Event GF
+  deadSpec : TrProp (EventCfg Expr State Event)
 
 variable {Tag : Type}
 
 /-- The reading of a group's registry: for some registered tags, the link's reading and, for
 each registered promise, the until of its tag's readings; or the dead state's reading. -/
-def Readings.spec (G : Readings Expr State Event (GF := GF) Tag) : TrSpec Expr State Event GF :=
-  (TrSpec.exists fun tags : OblMap Tag => G.linkSpec tags ∧ₛ
-     TrSpec.forall fun k : OblId => TrSpec.forall fun t : Tag =>
-       ⌜get? tags k = some t⌝ₛ →ₛ (G.left t Uₛ G.goal t)) ∨ₛ G.deadSpec
+def Readings.spec (G : Readings Expr State Event Tag) : TrProp (EventCfg Expr State Event) :=
+  (∃ₜ tags : OblMap Tag, G.linkSpec tags ∧ₜ
+     ∀ₜ (k : OblId) (t : Tag), ⌜get? tags k = some t⌝ₜ →ₜ (G.left t Uₜ G.goal t)) ∨ₜ G.deadSpec
 
 end Readings
 
-variable {Expr State Event Val : Type} {GF : BundledGFunctors} [Language Expr State Event Val]
+variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
 variable [Crash Expr State Event Val] {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
   [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 
 variable (Expr State Event) in
-/-- What a group fixes: its readings, its namespace, the layer of a promise with each tag, the
-link between the registered tags and the state, and the dead state, each with the guarantee of
-its reading. -/
-structure Spec (Tag : Type) extends Readings Expr State Event (GF := GF) Tag where
+/-- What a group whose promises' formulas fit at the rank `s` fixes: its readings, its namespace,
+the layer of a promise with each tag, the link between the registered tags and the state, and
+the dead state, each with the guarantee of its reading. -/
+structure Spec (Tag : Type) (s : GF.I) extends Readings Expr State Event Tag where
   /-- The namespace of the group: the registry's invariant and the promises' are below it. -/
   N : Namespace
   /-- The layer of a promise with tag `t`. -/
   layer : Tag → Layer
   /-- What ties the registered tags to the state. -/
   link : OblMap Tag → IProp GF
+  [link_hasRank : ∀ tags, HasRank (link tags) Rank.zero]
   guar_link : ∀ tags, ⊢ link tags ⊨ₜ linkSpec tags
   /-- What is left once the group has crashed. -/
   dead : IProp GF
+  [dead_hasRank : HasRank dead Rank.zero]
   guar_dead : ⊢ dead ⊨ₜ deadSpec
   [dead_persistent : Persistent dead]
-  [dead_timeless : Timeless dead]
-  [link_timeless : ∀ tags, Timeless (link tags)]
 
-attribute [instance] Spec.dead_persistent Spec.dead_timeless Spec.link_timeless
+attribute [instance] Spec.dead_persistent Spec.dead_hasRank Spec.link_hasRank
 
-variable {Tag : Type}
+variable {Tag : Type} {s : GF.I}
 
 /-- The namespace of the registry's invariant. -/
-abbrev Spec.regN (S : Spec Expr State Event (GF := GF) Tag) : Namespace := S.N.@"reg"
+abbrev Spec.regN (S : Spec Expr State Event Tag s) : Namespace := S.N.@"reg"
 
 /-- The namespace below which the promises' invariants lie, `S.oblN.@k` for promise `k`. -/
-abbrev Spec.oblN (S : Spec Expr State Event (GF := GF) Tag) : Namespace := S.N.@"obl"
+abbrev Spec.oblN (S : Spec Expr State Event Tag s) : Namespace := S.N.@"obl"
 
-theorem Spec.regN_subset (S : Spec Expr State Event (GF := GF) Tag) {E : CoPset}
+theorem Spec.regN_subset (S : Spec Expr State Event Tag s) {E : CoPset}
     (hN : ↑S.N ⊆ E) : ↑S.regN ⊆ E :=
   nclose_subseteq' _ hN
 
-theorem Spec.oblN_subset_diff (S : Spec Expr State Event (GF := GF) Tag) {E : CoPset}
+theorem Spec.oblN_subset_diff (S : Spec Expr State Event Tag s) {E : CoPset}
     (hN : ↑S.N ⊆ E) : ↑S.oblN ⊆ E \ ↑S.regN := fun p hp =>
   LawfulSet.mem_diff.2 ⟨nclose_subseteq' _ hN p hp,
     fun hr => ndot_ne_disjoint S.N (by decide : "obl" ≠ "reg") p ⟨hp, hr⟩⟩
 
-theorem Spec.oblN_ndot_subset_diff (S : Spec Expr State Event (GF := GF) Tag) {E : CoPset}
+theorem Spec.oblN_ndot_subset_diff (S : Spec Expr State Event Tag s) {E : CoPset}
     (hN : ↑S.N ⊆ E) (k : OblId) : ↑(S.oblN.@k) ⊆ E \ ↑S.regN := fun p hp =>
   S.oblN_subset_diff hN p (nclose_subseteq _ k p hp)
 
@@ -134,7 +133,7 @@ structure Names where
   logName : GName
 
 section Records
-variable [GhostVarG GF (List Member)]
+variable [GhostVarG GF.G (List Member)]
 
 /-- Half of the record of the members, the threads whose nodes the registry holds. The registry
 holds the other half: the holder of this one knows the members exactly, and with it a member is
@@ -142,8 +141,8 @@ added, a member ends, or the group is crashed. -/
 def members (γ : Names) (js : List ThreadId) : IProp GF :=
   γ.memberName ↪VAR{.own (Qp.half 1)} (js.map Member.mk)
 
-instance members_timeless (γ : Names) (js : List ThreadId) :
-    Timeless (members (GF := GF) γ js) := by
+instance members_hasRank (γ : Names) (js : List ThreadId) :
+    HasRank (members (GF := GF) γ js) Rank.zero := by
   unfold members; infer_instance
 
 /-- The two halves of the record of the members agree. -/
@@ -168,10 +167,11 @@ theorem members_update (γ : Names) (js js' : List ThreadId) :
 theorem members_alloc (js : List ThreadId) :
     ⊢@{IProp GF} |==> ∃ γm : GName, (γm ↪VAR{.own (Qp.half 1)} (js.map Member.mk)) ∗
       (γm ↪VAR{.own (Qp.half 1)} (js.map Member.mk)) := by
-  imod ghost_var_alloc (js.map Member.mk) with ⟨%γm, H⟩
+  imod ghost_var_alloc (G := GF.G) (js.map Member.mk) with ⟨%γm, H⟩
   imodintro
   iexists γm
-  have h := ghost_var_split (GF := GF) γm (js.map Member.mk) (Qp.half 1) (Qp.half 1)
+  have h := ghost_var_split (I := GF.I) (U := GF.U) (G := GF.G) γm (js.map Member.mk) (Qp.half 1)
+    (Qp.half 1)
   rw [Qp.half_add_half] at h
   iapply h $$ H
 
@@ -186,12 +186,12 @@ def kids (γ : Names) (p : Parent) (K : OblIds) : IProp GF :=
 def kidsAuth (γ : Names) (C : ParentMap OblIds) : IProp GF :=
   ghost_map_auth γ.kidsName (DFrac.own 1) C
 
-instance kids_timeless (γ : Names) (p : Parent) (K : OblIds) :
-    Timeless (kids (GF := GF) γ p K) := by
+instance kids_hasRank (γ : Names) (p : Parent) (K : OblIds) :
+    HasRank (kids (GF := GF) γ p K) Rank.zero := by
   unfold kids; infer_instance
 
-instance kidsAuth_timeless (γ : Names) (C : ParentMap OblIds) :
-    Timeless (kidsAuth (GF := GF) γ C) := by
+instance kidsAuth_hasRank (γ : Names) (C : ParentMap OblIds) :
+    HasRank (kidsAuth (GF := GF) γ C) Rank.zero := by
   unfold kidsAuth; infer_instance
 
 variable [CrashRegistryG GF Tag]
@@ -208,26 +208,31 @@ def recordAuth (γ : Names) (R : OblMap (Tag × Parent)) : IProp GF :=
 def logAuth (γ : Names) (l : List (OblId × Tag)) : IProp GF :=
   MonoList.auth_own γ.logName (.own 1) l
 
-instance own_timeless (γ : Names) (k : OblId) (t : Tag) (p : Parent) :
-    Timeless (own (GF := GF) γ k t p) := by
+instance own_hasRank (γ : Names) (k : OblId) (t : Tag) (p : Parent) :
+    HasRank (own (GF := GF) γ k t p) Rank.zero := by
   unfold own; infer_instance
 
-instance recordAuth_timeless (γ : Names) (R : OblMap (Tag × Parent)) :
-    Timeless (recordAuth (GF := GF) γ R) := by
+instance recordAuth_hasRank (γ : Names) (R : OblMap (Tag × Parent)) :
+    HasRank (recordAuth (GF := GF) γ R) Rank.zero := by
   unfold recordAuth; infer_instance
 
-instance logAuth_timeless (γ : Names) (l : List (OblId × Tag)) :
-    Timeless (logAuth (GF := GF) γ l) := by
+instance logAuth_hasRank (γ : Names) (l : List (OblId × Tag)) :
+    HasRank (logAuth (GF := GF) γ l) Rank.zero := by
   unfold logAuth; infer_instance
 
-/-- The persistent part of promise `k` with tag `t` and the formulas `P`, `Q`: its until, read
-with the tag's readings, in the namespace `S.oblN.@k`. -/
-def promisePers (S : Spec Expr State Event (GF := GF) Tag) (k : OblId) (t : Tag)
-    (P Q : IProp GF) : IProp GF :=
-  untilIGuarPers (S.oblN.@k) k P Q (S.left t) (S.goal t)
+/-- The persistent part of promise `k` with tag `t` and the formulas `P`, `Q` of rank `s`: its
+until, read with the tag's readings, in the namespace `S.oblN.@k`. -/
+def promisePers (S : Spec Expr State Event Tag s) (k : OblId) (t : Tag)
+    (P Q : IPropAt GF s) : IProp GF :=
+  untilIGuarPers (S.oblN.@k) k P.1 Q.1 (S.left t) (S.goal t)
 
-instance promisePers_persistent (S : Spec Expr State Event (GF := GF) Tag) (k : OblId) (t : Tag)
-    (P Q : IProp GF) : Persistent (promisePers S k t P Q) := by
+instance promisePers_persistent (S : Spec Expr State Event Tag s) (k : OblId) (t : Tag)
+    (P Q : IPropAt GF s) : Persistent (promisePers S k t P Q) := by
+  unfold promisePers; infer_instance
+
+instance promisePers_hasRank [StateInterpRank Expr State Event GF]
+    (S : Spec Expr State Event Tag s) (k : OblId) (t : Tag) (P Q : IPropAt GF s) :
+    HasRank (promisePers S k t P Q) (Rank.succ s) := by
   unfold promisePers; infer_instance
 
 /-! ## The bookkeeping -/
@@ -746,56 +751,57 @@ def nodeHandle : Parent → IProp GF
   | .thread j => thActive j
   | .obl _ => iprop(emp)
 
-instance nodeHandle_timeless (p : Parent) : Timeless (nodeHandle (GF := GF) p) := by
+instance nodeHandle_hasRank (p : Parent) : HasRank (nodeHandle (GF := GF) p) Rank.zero := by
   cases p <;> unfold nodeHandle <;> infer_instance
 
-/-- The timeless part of a live registry at the tags `tags`, for the log `l`: half of the record
-of the members, the authoritative records, the nodes and, for each registered promise, the
+/-- The part of rank zero of a live registry at the tags `tags`, for the log `l`: half of the
+record of the members, the authoritative records, the nodes and, for each registered promise, the
 registry's half of its assignment and its layer. -/
-def core (S : Spec Expr State Event (GF := GF) Tag) (γ : Names) (tags : OblMap Tag)
+def core (S : Spec Expr State Event Tag s) (γ : Names) (tags : OblMap Tag)
     (l : List (OblId × Tag)) : IProp GF :=
   iprop(∃ (js : List ThreadId) (R : OblMap (Tag × Parent)) (C : ParentMap OblIds),
     ⌜Wf js R C l ∧ tagsOf R = tags⌝ ∗ members γ js ∗ recordAuth γ R ∗ kidsAuth γ C ∗
     ([∗map] p ↦ K ∈ C, Par.kids p K ∗ nodeHandle p) ∗
     ([∗map] k ↦ x ∈ R, Obl.assigned k (Qp.half 1) ∗ Wit.layer k (S.layer x.1)))
 
-instance core_timeless (S : Spec Expr State Event (GF := GF) Tag) (γ : Names) (tags : OblMap Tag)
-    (l : List (OblId × Tag)) : Timeless (core S γ tags l) := by
-  unfold core
-  refine @exists_timeless _ _ _ _ fun js => @exists_timeless _ _ _ _ fun R =>
-    @exists_timeless _ _ _ _ fun C => ?_
-  have : Timeless ([∗map] p ↦ K ∈ C, iprop(Par.kids p K ∗ nodeHandle p) : IProp GF) :=
-    BigSepM.bigSepM_timeless fun _ => inferInstance
-  have : Timeless ([∗map] k ↦ x ∈ R,
-      iprop(Obl.assigned k (Qp.half 1) ∗ Wit.layer k (S.layer x.1)) : IProp GF) :=
-    BigSepM.bigSepM_timeless fun _ => inferInstance
-  infer_instance
+instance core_hasRank (S : Spec Expr State Event Tag s) (γ : Names) (tags : OblMap Tag)
+    (l : List (OblId × Tag)) : HasRank (core S γ tags l) Rank.zero := by
+  unfold core; infer_instance
 
-/-- The registry of a live group at the registered tags `tags`: the log, the timeless part, and
-the persistent part of every promise of the log. -/
-def live (S : Spec Expr State Event (GF := GF) Tag) (γ : Names) (tags : OblMap Tag) : IProp GF :=
-  iprop(∃ l, logAuth γ l ∗ core S γ tags l ∗ [∗list] x ∈ l, ∃ P Q, promisePers S x.1 x.2 P Q)
+/-- The registry of a live group at the registered tags `tags`: the log, the part of rank zero,
+and the persistent part of every promise of the log. -/
+def live (S : Spec Expr State Event Tag s) (γ : Names) (tags : OblMap Tag) : IProp GF :=
+  iprop(∃ l, logAuth γ l ∗ core S γ tags l ∗
+    [∗list] x ∈ l, ∃ P Q : IPropAt GF s, promisePers S x.1 x.2 P Q)
 
-/-- The opened registry: `live` with the persistent parts under the later of the opening. -/
-def opened (S : Spec Expr State Event (GF := GF) Tag) (γ : Names) (tags : OblMap Tag) :
-    IProp GF :=
-  iprop(∃ l, logAuth γ l ∗ core S γ tags l ∗ ▷ [∗list] x ∈ l, ∃ P Q, promisePers S x.1 x.2 P Q)
+instance live_hasRank [StateInterpRank Expr State Event GF] (S : Spec Expr State Event Tag s)
+    (γ : Names) (tags : OblMap Tag) : HasRank (live S γ tags) (Rank.succ s) := by
+  unfold live; infer_instance
 
 /-- The content of the registry's invariant: the live registry with the link at its tags, or the
 dead state. -/
-def content (S : Spec Expr State Event (GF := GF) Tag) (γ : Names) : IProp GF :=
+def content (S : Spec Expr State Event Tag s) (γ : Names) : IProp GF :=
   iprop((∃ tags, live S γ tags ∗ S.link tags) ∨ S.dead)
 
+instance content_hasRank [StateInterpRank Expr State Event GF] (S : Spec Expr State Event Tag s)
+    (γ : Names) : HasRank (content S γ) (Rank.succ s) := by
+  unfold content; infer_instance
+
 /-- The reading of the content: the reading of the group's readings. -/
-def spec (S : Spec Expr State Event (GF := GF) Tag) : TrSpec Expr State Event GF :=
+def spec (S : Spec Expr State Event Tag s) : TrProp (EventCfg Expr State Event) :=
   S.toReadings.spec
 
 /-- The registry: its content in an "always" formula, read as `spec S`. -/
-def registry (S : Spec Expr State Event (GF := GF) Tag) (γ : Names) : IProp GF :=
+def registry [StateInterpRank Expr State Event GF] (S : Spec Expr State Event Tag s)
+    (γ : Names) : IProp GF :=
   alwaysIGuar S.regN (content S γ) (spec S)
 
-instance registry_persistent (S : Spec Expr State Event (GF := GF) Tag) (γ : Names) :
-    Persistent (registry S γ) := by
+instance registry_persistent [StateInterpRank Expr State Event GF]
+    (S : Spec Expr State Event Tag s) (γ : Names) : Persistent (registry S γ) := by
+  unfold registry; infer_instance
+
+instance registry_hasRank [StateInterpRank Expr State Event GF] (S : Spec Expr State Event Tag s)
+    (γ : Names) : HasRank (registry S γ) (Rank.succ (Rank.succ s)) := by
   unfold registry; infer_instance
 
 /-! ## The nodes in the shape of the forest rule -/
@@ -856,74 +862,30 @@ theorem nodes_split {js : List ThreadId} {R : OblMap (Tag × Parent)} {C : Paren
 /-! ## Opening and closing -/
 
 section Opening
-variable {S : Spec Expr State Event (GF := GF) Tag} {γ : Names} {E : CoPset}
+variable [StateInterpRank Expr State Event GF] [FullDomain GF] {S : Spec Expr State Event Tag s}
+  {γ : Names} {E : CoPset}
 
-/-- The content under a later: the opened registry with the link, or the dead state, under `◇`. -/
-theorem later_content_elim :
-    ▷ content S γ ⊢ ◇ ((∃ tags, opened S γ tags ∗ S.link tags) ∨ S.dead) := by
-  unfold content
-  refine later_or.1.trans (or_elim ?_ (timeless_except0.1.trans (except0_mono or_intro_r)))
-  refine .trans ?_ (except0_mono or_intro_l)
-  have h := later_exists_auth_own γ.logName (.own 1)
-    (fun l => iprop(∃ tags, core S γ tags l ∗ S.link tags))
-    (fun x : OblId × Tag => iprop(∃ P Q, promisePers S x.1 x.2 P Q))
-  refine .trans ?_ (h.trans (except0_mono ?_))
-  · refine later_mono ?_
-    unfold live logAuth
-    iintro ⟨%tags, ⟨%l, Ha, Hc, Hb⟩, Hl⟩
-    iexists l
-    iframe Ha Hb
-    iexists tags
-    iframe Hc Hl
-  · unfold opened logAuth
-    iintro ⟨%l, Ha, ⟨%tags, Hc, Hl⟩, Hb⟩
-    iexists tags
-    iframe Hl
-    iexists l
-    iframe Ha Hc Hb
-
-/-- The opened registry with the link, or the dead state, is the content under a later. -/
-theorem later_content_intro :
-    ((∃ tags, opened S γ tags ∗ S.link tags) ∨ S.dead) ⊢ ▷ content S γ := by
-  unfold content opened live
-  iintro (⟨%tags, ⟨%l, Ha, Hc, Hb⟩, Hl⟩ | #HD)
-  · inext
-    ileft
-    iexists tags
-    iframe Hl
-    iexists l
-    iframe Ha Hc Hb
-  · inext
-    iright
-    iexact HD
-
-/-- The registry opened without a later credit: the opened registry with the link at its tags,
-or the dead state; the closing takes either. -/
+/-- The registry opened: the live registry with the link at its tags, or the dead state; the
+closing takes either. -/
 theorem registry_acc (hN : ↑S.regN ⊆ E) :
     registry S γ ⊢ |={E, E \ ↑S.regN}=>
-      ((∃ tags, opened S γ tags ∗ S.link tags) ∨ S.dead) ∗
-      (((∃ tags, opened S γ tags ∗ S.link tags) ∨ S.dead) ={E \ ↑S.regN, E}=∗ True) := by
+      ((∃ tags, live S γ tags ∗ S.link tags) ∨ S.dead) ∗
+      (((∃ tags, live S γ tags ∗ S.link tags) ∨ S.dead) ={E \ ↑S.regN, E}=∗ True) := by
   unfold registry
-  iintro #R
-  imod alwaysIGuar_acc hN $$ R with ⟨HC, Hclose⟩
-  imod later_content_elim $$ HC with HC
-  imodintro
-  iframe HC
-  iintro H
-  iapply Hclose
-  iapply later_content_intro $$ H
+  exact alwaysIGuar_acc hN
 
 end Opening
 
 /-! ## The guarantee -/
 
 section Guarantee
-variable {S : Spec Expr State Event (GF := GF) Tag} {γ : Names}
+variable [StateInterpRank Expr State Event GF] {S : Spec Expr State Event Tag s} {γ : Names}
 
+omit [StateInterpRank Expr State Event GF] in
 /-- The live registry gives, for each registered tag, the whole until of the promise. -/
 theorem live_untils {tags : OblMap Tag} :
     live S γ tags ⊢ ∀ k t, ⌜get? tags k = some t⌝ →
-      ∃ P Q : IProp GF, untilIGuar (S.oblN.@k) k 1 P Q (S.left t) (S.goal t) := by
+      ∃ P Q : IPropAt GF s, untilIGuar (S.oblN.@k) k 1 P.1 Q.1 (S.left t) (S.goal t) := by
   unfold live core
   iintro ⟨%l, -, ⟨%js, %R, %C, %⟨hwf, htags⟩, -, -, -, -, HR⟩, #HB⟩
   iintro %k %t %hk
@@ -933,7 +895,7 @@ theorem live_untils {tags : OblMap Tag} :
   cases ht
   icases BigSepM.bigSepM_lookup (Φ := fun k x => iprop(Obl.assigned k (Qp.half 1) ∗
     Wit.layer k (S.layer x.1))) hkR $$ HR with ⟨Oa, -⟩
-  ihave #U := BigSepL.bigSepL_mem (Φ := fun x : OblId × Tag => iprop(∃ P Q,
+  ihave #U := BigSepL.bigSepL_mem (Φ := fun x : OblId × Tag => iprop(∃ P Q : IPropAt GF s,
     promisePers S x.1 x.2 P Q)) (hwf.mem_log k _ p hkR) $$ HB
   icases U with ⟨%P, %Q, #U⟩
   iexists P, Q
@@ -941,20 +903,24 @@ theorem live_untils {tags : OblMap Tag} :
   unfold promisePers
   iexact U
 
+variable [FullDomain GF]
+
 /-- The content of the registry guarantees its reading. -/
 theorem guar_content : ⊢ content S γ ⊨ₜ spec S := by
   unfold content spec Readings.spec
-  iapply guar_or $$ [] []
+  iapply (guar_or (t := Rank.succ s) Rank.le_rfl (Rank.zero_le _) :
+    _ ⊢ _ -∗ iprop((∃ tags, live S γ tags ∗ S.link tags) ∨ S.dead) ⊨ₜ _) $$ [] []
   · iapply guar_exists
     iintro %tags
-    iapply guar_mono (P := iprop(S.link tags ∗ live S γ tags)) $$ []
+    iapply guar_mono (P := iprop(S.link tags ∗ live S γ tags)) Rank.le_rfl $$ []
     · imodintro
       iintro ⟨Hl, Hk⟩
       iframe Hl Hk
-    iapply guar_sep $$ [] []
+    iapply guar_sep (Rank.zero_le _) Rank.le_rfl $$ [] []
     · iapply S.guar_link tags
     iapply guar_mono (P := iprop(∀ k t, ⌜get? tags k = some t⌝ →
-        ∃ P Q : IProp GF, untilIGuar (S.oblN.@k) k 1 P Q (S.left t) (S.goal t))) $$ []
+        ∃ P Q : IPropAt GF s, untilIGuar (S.oblN.@k) k 1 P.1 Q.1 (S.left t) (S.goal t)))
+      Rank.le_rfl $$ []
     · imodintro
       iapply live_untils
     iapply guar_forall
@@ -966,7 +932,7 @@ theorem guar_content : ⊢ content S γ ⊨ₜ spec S := by
     iintro %P
     iapply guar_exists_ghost
     iintro %Q
-    iapply guar_untilIGuar
+    iapply guar_untilIGuar ((Rank.max_self s).symm ▸ Rank.lt_succ s)
   · iapply S.guar_dead
 
 end Guarantee
@@ -974,7 +940,7 @@ end Guarantee
 /-! ## Starting a group -/
 
 section Start
-variable {S : Spec Expr State Event (GF := GF) Tag} {γ : Names} {E : CoPset}
+variable {S : Spec Expr State Event Tag s} {γ : Names} {E : CoPset}
 
 omit [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF] [CrashRegistryG GF Tag] in
 /-- The nodes of distinct threads: their list has no duplicate. -/
@@ -1009,19 +975,19 @@ theorem bigSepM_initKids {PROP : Type _} [BI PROP] {js : List ThreadId} (hjs : j
 /-- A registry in hand, not yet registered: no promise, the members `js` with their nodes, the
 caller's half of the record of the members, and each member's children's record. -/
 theorem alloc (js : List ThreadId) :
-    ([∗list] j ∈ js, thActive j ∗ thKids j ∅) ⊢ |==> ∃ γ, opened S γ ∅ ∗ members γ js ∗
+    ([∗list] j ∈ js, thActive j ∗ thKids j ∅) ⊢ |==> ∃ γ, live S γ ∅ ∗ members γ js ∗
       [∗list] j ∈ js, kids γ (.thread j) ∅ := by
   iintro Hjs
   icases persistent_entails_left (nodup_of_nodes js) $$ Hjs with ⟨Hjs, %hjs⟩
   imod members_alloc (GF := GF) js with ⟨%γm, Hm₁, Hm₂⟩
-  imod ghost_map_alloc_empty (GF := GF) (K := OblId) (V := Tag × Parent) (H := OblMap)
+  imod ghost_map_alloc_empty (G := GF.G) (K := OblId) (V := Tag × Parent) (H := OblMap)
     with ⟨%γr, Hr⟩
-  imod ghost_map_alloc (GF := GF) (initKids js) with ⟨%γc, Hc, Hks⟩
-  imod MonoList.own_alloc (GF := GF) ([] : List (OblId × Tag)) with ⟨%γl, Hl, -⟩
+  imod ghost_map_alloc (G := GF.G) (initKids js) with ⟨%γc, Hc, Hks⟩
+  imod MonoList.own_alloc (G := GF.G) ([] : List (OblId × Tag)) with ⟨%γl, Hl, -⟩
   imodintro
   iexists ⟨γm, γr, γc, γl⟩
   isplitr [Hm₂ Hks]
-  · unfold opened core
+  · unfold live core
     iexists []
     unfold logAuth
     iframe Hl
@@ -1039,23 +1005,23 @@ theorem alloc (js : List ThreadId) :
         exact sep_comm.1
       · iapply BigSepM.bigSepM_empty.2
         iempintro
-    · inext
-      iapply BigSepL.bigSepL_nil.2
+    · iapply BigSepL.bigSepL_nil.2
       iempintro
   · unfold members
     iframe Hm₂
     unfold kids
     iapply (bigSepM_initKids hjs (fun p K => ghost_map_elem γc (DFrac.own 1) p K)).1 $$ Hks
 
-/-- Registering an opened registry with the link at its tags. -/
+variable [StateInterpRank Expr State Event GF] [FullDomain GF]
+
+/-- Registering a live registry with the link at its tags. -/
 theorem register {tags : OblMap Tag} :
-    opened S γ tags ⊢ S.link tags -∗ |={E}=>m registry S γ := by
+    live S γ tags ⊢ S.link tags -∗ |={E}=>m registry S γ := by
   iintro Ho Hl
   unfold registry
   iapply alwaysIGuar_alloc $$ [] [Ho Hl]
-  · inext
-    iapply guar_content
-  · iapply later_content_intro
+  · iapply guar_content
+  · unfold content
     ileft
     iexists tags
     iframe Ho Hl
@@ -1065,13 +1031,13 @@ end Start
 /-! ## Two operations without bookkeeping -/
 
 section Operations
-variable {S : Spec Expr State Event (GF := GF) Tag} {γ : Names} {tags : OblMap Tag}
+variable {S : Spec Expr State Event Tag s} {γ : Names} {tags : OblMap Tag}
 
 /-- The layer of a registered promise, from its tag. -/
 theorem layer_lookup {k : OblId} {t : Tag} (hk : get? tags k = some t) :
-    opened S γ tags ⊢ opened S γ tags ∗ Wit.layer k (S.layer t) := by
+    live S γ tags ⊢ live S γ tags ∗ Wit.layer k (S.layer t) := by
   refine persistent_entails_left ?_
-  unfold opened core
+  unfold live core
   iintro ⟨%l, -, ⟨%js, %R, %C, %⟨hwf, htags⟩, -, -, -, -, HR⟩, -⟩
   subst htags
   rw [get?_tagsOf] at hk
@@ -1084,9 +1050,9 @@ theorem layer_lookup {k : OblId} {t : Tag} (hk : get? tags k = some t) :
 /-- Lending the children of a node by its children's record, which stays with the caller: the
 model's children predicate out, and back unchanged. -/
 theorem kids_lend {p : Parent} {K : OblIds} :
-    opened S γ tags ⊢ kids γ p K -∗
-      Par.kids p K ∗ (Par.kids p K -∗ opened S γ tags ∗ kids γ p K) := by
-  unfold opened core
+    live S γ tags ⊢ kids γ p K -∗
+      Par.kids p K ∗ (Par.kids p K -∗ live S γ tags ∗ kids γ p K) := by
+  unfold live core
   iintro ⟨%l, Hlog, ⟨%js, %R, %C, %hwf, Hm, HR, HC, HN, HP⟩, HB⟩ Hk
   unfold kids kidsAuth
   icases ghost_map_lookup $$ HC Hk with %hK
@@ -1103,6 +1069,7 @@ theorem kids_lend {p : Parent} {K : OblIds} :
   iframe Kp Hh
 
 end Operations
+
 
 end CrashRegistry
 
