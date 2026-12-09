@@ -30,7 +30,7 @@ open scoped Lantana.TrProp
 universe u
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [IG : InvGS GF] [ModelGS Idx GF]
+variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
   [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
 
@@ -171,14 +171,14 @@ instance guarOf_alwaysI [HasRank P r] [HasRank (alwaysI (Expr := Expr) (State :=
 instance guarOf_untilIGuar (G₁ G₂ : TrProp (EventCfg Expr State Event)) [HasRank P r]
     [HasRank Q r'] {m : GF.I} [e : RankEq (Rank.max r r') m]
     [HasRank (untilIGuar (Expr := Expr) (State := State) N k q P Q G₁ G₂) t]
-    [hr : RankLe (Rank.succ m) t] [InDomain IG m] :
+    [hr : RankLe (Rank.succ m) t] [InDomain GF m] :
     GuarOf (untilIGuar (Expr := Expr) (State := State) N k q P Q G₁ G₂) (G₁ Uₜ G₂) := by
   obtain ⟨rfl⟩ := e
   exact ⟨guar_untilIGuar (Rank.succ_le_iff.mp hr.le)⟩
 
 instance guarOf_untilI [HasRank P r] [HasRank Q r'] {m : GF.I} [e : RankEq (Rank.max r r') m]
     [HasRank (untilI (Expr := Expr) (State := State) N k q P Q) t]
-    [hr : RankLe (Rank.succ m) t] [InDomain IG m]
+    [hr : RankLe (Rank.succ m) t] [InDomain GF m]
     (G₁ G₂ : TrProp (EventCfg Expr State Event)) [GuarOf P G₁] [GuarOf Q G₂] :
     GuarOf (untilI (Expr := Expr) (State := State) N k q P Q) (G₁ Uₜ G₂) := by
   obtain ⟨rfl⟩ := e
@@ -187,7 +187,7 @@ instance guarOf_untilI [HasRank P r] [HasRank Q r'] {m : GF.I} [e : RankEq (Rank
 /-- A finally is inferred as such (`finallyI` is not unfolded by instance search). -/
 instance guarOf_finallyI [HasRank Q r']
     [HasRank (finallyI (Expr := Expr) (State := State) N k q Q) t] [hr : RankLe (Rank.succ r') t]
-    [InDomain IG r'] (G : TrProp (EventCfg Expr State Event)) [GuarOf Q G] :
+    [InDomain GF r'] (G : TrProp (EventCfg Expr State Event)) [GuarOf Q G] :
     GuarOf (finallyI (Expr := Expr) (State := State) N k q Q) (◇ₜ G) :=
   ⟨guar_finallyI_valid (Rank.succ_le_iff.mp hr.le) guar_true GuarOf.guar_of⟩
 
@@ -304,7 +304,7 @@ instance intoGuar_alwaysI (G : TrProp (EventCfg Expr State Event)) [HasRank P s]
 instance intoGuar_untilIGuar (G₁ G₂ : TrProp (EventCfg Expr State Event)) [HasRank P r]
     [HasRank Q r'] {m : GF.I} [e : RankEq (Rank.max r r') m]
     [HasRank (untilIGuar (Expr := Expr) (State := State) N k q P Q G₁ G₂) t]
-    [hr : RankLe (Rank.succ m) t] [InDomain IG m] :
+    [hr : RankLe (Rank.succ m) t] [InDomain GF m] :
     IntoGuar (untilIGuar (Expr := Expr) (State := State) N k q P Q G₁ G₂) (G₁ Uₜ G₂) := by
   obtain ⟨rfl⟩ := e
   exact ⟨guar_untilIGuar (Rank.succ_le_iff.mp hr.le)⟩
@@ -312,14 +312,14 @@ instance intoGuar_untilIGuar (G₁ G₂ : TrProp (EventCfg Expr State Event)) [H
 instance intoGuar_untilI (G₁ G₂ : TrProp (EventCfg Expr State Event)) [HasRank P r]
     [HasRank Q r'] {m : GF.I} [e : RankEq (Rank.max r r') m]
     [HasRank (untilI (Expr := Expr) (State := State) N k q P Q) t]
-    [hr : RankLe (Rank.succ m) t] [InDomain IG m] [IntoGuar P G₁] [IntoGuar Q G₂] :
+    [hr : RankLe (Rank.succ m) t] [InDomain GF m] [IntoGuar P G₁] [IntoGuar Q G₂] :
     IntoGuar (untilI (Expr := Expr) (State := State) N k q P Q) (G₁ Uₜ G₂) := by
   obtain ⟨rfl⟩ := e
   exact ⟨guar_untilI_valid (Rank.succ_le_iff.mp hr.le) IntoGuar.into_guar IntoGuar.into_guar⟩
 
 instance intoGuar_finallyI (G₁ G₂ : TrProp (EventCfg Expr State Event)) [HasRank Q r']
     [HasRank (finallyI (Expr := Expr) (State := State) N k q Q) t]
-    [hr : RankLe (Rank.succ r') t] [InDomain IG r'] [IntoGuar (iprop(True) : IProp GF) G₁]
+    [hr : RankLe (Rank.succ r') t] [InDomain GF r'] [IntoGuar (iprop(True) : IProp GF) G₁]
     [IntoGuar Q G₂] : IntoGuar (finallyI (Expr := Expr) (State := State) N k q Q) (G₁ Uₜ G₂) :=
   ⟨guar_finallyI_valid (Rank.succ_le_iff.mp hr.le) IntoGuar.into_guar IntoGuar.into_guar⟩
 

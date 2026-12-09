@@ -70,7 +70,8 @@ theorem owitInvLbMonoFair_fairMeasure (c : Nat → Nat) : OWitInvLbMonoFair (fai
 section Run
 
 variable {Ectx : Type} [EvContext Expr Ectx]
-variable [Crash Expr State Event Val] {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+variable [Crash Expr State Event Val] {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF]
+  [ModelGS Idx GF]
   [L : LantanaGS Expr State Event Val GF] [TemporalInterp Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
 
@@ -92,12 +93,12 @@ the forked threads get `forkPost`. -/
 def postFork (Ψ fp : ThreadId → Val → IProp GF) (len : Nat) : ThreadId → Val → IProp GF :=
   fun j => if j < len then Ψ j else fp j
 
-omit [InvGS GF] [ModelGS Idx GF] in
+omit [InvGS GF] [InvDomain GF] [ModelGS Idx GF] in
 theorem postFork_lt {Ψ fp : ThreadId → Val → IProp GF} {len j : Nat} (h : j < len) :
     postFork Ψ fp len j = Ψ j := by
   simp [postFork, h]
 
-omit [InvGS GF] [ModelGS Idx GF] in
+omit [InvGS GF] [InvDomain GF] [ModelGS Idx GF] in
 theorem postFork_ge {Ψ fp : ThreadId → Val → IProp GF} {len j : Nat} (h : len ≤ j) :
     postFork Ψ fp len j = fp j := by
   simp [postFork, Nat.not_lt.mpr h]
@@ -194,7 +195,7 @@ theorem threadsRun_step (tp : ThreadPool Expr) (i : ThreadId) (e₂ : Expr) (efs
 
 /-! ## The history and temporal interpretation -/
 
-omit [InvGS GF] [Fairness.Assumptions Idx Expr State] in
+omit [InvGS GF] [InvDomain GF] [Fairness.Assumptions Idx Expr State] in
 theorem historyTInterp_wf (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
     (tp : ThreadPool Expr) :
     historyTInterp (GF := GF) h n σ tp ⊢
@@ -204,7 +205,7 @@ theorem historyTInterp_wf (h : List (HistEntry Expr State Event)) (n : Nat) (σ 
   ipureintro
   exact ⟨hlen, es, List.getLast?_eq_getElem?_of_length hlen hlast⟩
 
-omit [InvGS GF] [Fairness.Assumptions Idx Expr State] in
+omit [InvGS GF] [InvDomain GF] [Fairness.Assumptions Idx Expr State] in
 /-- A stutter appends the current configuration, with no events, to the history. -/
 theorem historyTInterp_stutter (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
     (tp : ThreadPool Expr) :
@@ -261,7 +262,8 @@ theorem threadRun_step {i : ThreadId} {e₁ : Expr} {Ψ : ThreadId → Val → I
   iintro H %h %n %σ %tp %hi
   iapply H $$ %h %n %σ %tp %(Language.Context.fillEmpty (Ectx := Ectx)) %hi
 
-omit [InvGS GF] L [TemporalInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State] in
+omit [InvGS GF] [InvDomain GF] L [TemporalInterp Expr State Event GF]
+  [Fairness.Assumptions Idx Expr State] in
 /-- `modelInterp_obligationsThreadActive`, keeping the model. -/
 theorem obligationsThreadActive_keep {tp : ThreadPool Expr} {σ : State} {ρ : Cfg Expr State}
     (hρ : ρ = (tp, σ)) (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)

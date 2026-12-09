@@ -28,12 +28,12 @@ open scoped Lantana.TrProp
 namespace CrashRegistry
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF]
+variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [InvDomain GF]
   [ModelGS Idx GF] [TemporalGS Expr State Event GF]
   [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 variable {Tag : Type} {s : GF.I}
 
-omit [InvGS GF] in
+omit [InvGS GF] [InvDomain GF] in
 /-- A map of nodes has no entry at a node whose children predicate is at hand. -/
 private theorem get?_eq_none_of_nodes {C : ParentMap OblIds} {p : Parent} {K : OblIds} :
     ([∗map] p ↦ K ∈ C, Par.kids p K ∗ nodeHandle p) ⊢@{IProp GF} Par.kids p K -∗

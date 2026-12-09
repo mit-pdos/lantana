@@ -74,7 +74,7 @@ def Readings.spec (G : Readings Expr State Event Tag) : TrProp (EventCfg Expr St
 end Readings
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF]
+variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [InvDomain GF]
   [ModelGS Idx GF] [TemporalGS Expr State Event GF]
   [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 
@@ -146,7 +146,7 @@ instance members_hasRank (γ : Names) (js : List ThreadId) :
     HasRank (members (GF := GF) γ js) Rank.zero := by
   unfold members; infer_instance
 
-omit [InvGS GF] in
+omit [InvGS GF] [InvDomain GF] in
 /-- The two halves of the record of the members agree. -/
 theorem members_agree (γ : Names) (js js' : List ThreadId) :
     members (GF := GF) γ js ⊢ members γ js' -∗ ⌜js = js'⌝ := by
@@ -156,7 +156,7 @@ theorem members_agree (γ : Names) (js js' : List ThreadId) :
   ipureintro
   simpa [List.map_map, Function.comp_def] using congrArg (List.map Member.thread) h
 
-omit [InvGS GF] in
+omit [InvGS GF] [InvDomain GF] in
 /-- With both halves, the record of the members changes. -/
 theorem members_update (γ : Names) (js js' : List ThreadId) :
     members (GF := GF) γ js ⊢ members γ js ==∗ members γ js' ∗ members γ js' := by
@@ -166,7 +166,7 @@ theorem members_update (γ : Names) (js js' : List ThreadId) :
   imodintro
   iframe H₁ H₂
 
-omit [InvGS GF] in
+omit [InvGS GF] [InvDomain GF] in
 /-- A new record of the members, in halves. -/
 theorem members_alloc (js : List ThreadId) :
     ⊢@{IProp GF} |==> ∃ γm : GName, (γm ↪VAR{.own (Qp.half 1)} (js.map Member.mk)) ∗
@@ -810,7 +810,7 @@ instance registry_hasRank [StateInterpRank Expr State Event GF] (S : Spec Expr S
 
 /-! ## The nodes in the shape of the forest rule -/
 
-omit [InvGS GF] [CrashRegistryG GF Tag] in
+omit [InvGS GF] [InvDomain GF] [CrashRegistryG GF Tag] in
 /-- The nodes as the forest rule takes them: the thread nodes as a list, with their handles, and
 the children of the registered promises. -/
 theorem nodes_split {js : List ThreadId} {R : OblMap (Tag × Parent)} {C : ParentMap OblIds}
@@ -946,7 +946,7 @@ end Guarantee
 section Start
 variable {S : Spec Expr State Event Tag s} {γ : Names} {E : CoPset}
 
-omit [InvGS GF] [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
+omit [InvGS GF] [InvDomain GF] [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [CrashRegistryG GF Tag] in
 /-- The nodes of distinct threads: their list has no duplicate. -/
 theorem nodup_of_nodes (js : List ThreadId) :

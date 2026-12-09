@@ -133,7 +133,7 @@ theorem bundle_mono {s t : GF.I} {l : List (Nat × RegEntry GF.I (EventCfg Expr 
 end Bundle
 
 section Records
-variable {Idx : Type} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+variable {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF]
   [Language Expr State Event Val] [Crash Expr State Event Val] [StateInterp Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
 
@@ -445,7 +445,7 @@ end Records
 /-! ## The canonical trace property -/
 
 section Canon
-variable {Idx : Type} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+variable {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF]
   [Language Expr State Event Val] [Crash Expr State Event Val] [StateInterp Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
 
