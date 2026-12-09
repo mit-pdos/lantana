@@ -8,12 +8,13 @@ public import Lantana
 public import Lantana.HeapLang.Examples.Nondet
 public import Lantana.HeapLang.Examples.FlagFork
 public import Lantana.HeapLang.Examples.FlagStableClient
+public import Lantana.HeapLang.Examples.HandoffClient
 public import Lantana.HeapLang.Examples.ExtendedInt
 
-/-! Tests of the examples: the trace-level facts of the flags, the programs of `nondet` and of
-FlagFork's `main`, the closed world of the adequacy corollaries, the `exits` notation, the
-clients' corollaries, the extended integers (`ExtendedInt`), and the axioms of the end-to-end
-corollaries. -/
+/-! Tests of the examples: the trace-level facts of the flags, the programs of `nondet`, of
+FlagFork's `main` and of the handoff, the closed world of the adequacy corollaries, the `exits`
+notation, the handoff's guarantee, the clients' corollaries, the extended integers
+(`ExtendedInt`), and the axioms of the end-to-end corollaries. -/
 
 namespace LantanaTest.HeapLang.Examples
 
@@ -44,9 +45,10 @@ example : Nondet.nondet = hl_val(λ _,
     v(&Flag.wait) x) := rfl
 
 /-- The closed world of the examples has the ghost state of the temporal layer and of HeapLang
-before allocation. -/
+before allocation, and the handoff's camera. -/
 noncomputable example : TemporalGpreS Empty Exp State Empty ExGF := inferInstance
 noncomputable example : HeapStateGpreS ExGF := inferInstance
+noncomputable example : Handoff.HandoffG ExGF := inferInstance
 
 /-- `exits v @ i` is the final expression of thread `i` (the notation parses identifiers). -/
 example [HeapStateGS GF] (i : ThreadId) (v : Val) :
@@ -59,11 +61,20 @@ example : FlagFork.main = hl_val(λ _,
     v(&Flag.wait) x;
     #42) := rfl
 
+/-- The receiver runs the task it finds in the cell. -/
+example : Handoff.receive =
+    hl_val(rec loop b := match !b with | none() => loop b | some(x) => (fst(x)) (snd(x))) :=
+  rfl
+
 /-- The end-to-end statement of `FlagFork`, liveness and safety. -/
 example (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (FlagFork.tp0, FlagFork.σ0)) :
     FlagFork.rMain 0 τ ∧ safetyIris 0 (fun _ v => v = FlagFork.v42) τ :=
   FlagFork.main_liveness_safety τ hbeh hfair hpos hinit
+
+/-- The handoff's guarantee: the cell always holds `NONE` or a task. -/
+example (b : Loc) : (□ₜ Handoff.handoffInvTrSpec b) ⊆ Handoff.handoffTr b :=
+  Handoff.handoffInvTrSpec_handoffTr b
 
 /-- The clients of the stable flag export its stronger property: once the flag is `1`, it stays
 `1`. -/
@@ -109,6 +120,13 @@ info: 'Lantana.HeapLang.Examples.FlagClient.liveness_safety' depends on axioms:
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms FlagClient.liveness_safety
+
+/--
+info: 'Lantana.HeapLang.Examples.HandoffClient.liveness_safety' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms HandoffClient.liveness_safety
 
 /--
 info: 'Lantana.HeapLang.Examples.FlagStableClient.flagClient_liveness_safety' depends on axioms:
