@@ -1,11 +1,12 @@
 import NoStepIndex.Examples.Kernel.Sched
+import NoStepIndex.Tower.Adequacy
 
 /-! # A cooperative kernel (header to be written) -/
 
 noncomputable section
 
 namespace NoStepIndex.Kernel
-open Iris BI Iris.ProofMode Registry BigSepL
+open Iris BI Iris.ProofMode Registry BigSepL ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 
 /-! ## The processes -/
@@ -279,6 +280,293 @@ theorem procB_spec (hP : Contains P procBCode) (hy : Contains P yieldCode)
   iframe Hpc Hrun Hc Hx
   iexists r
   iexact Hra
+
+/-- The initial continuation of process `p` running `procA`: resumed at `procA` on any hart with
+its payload, from its counter. -/
+theorem procA_resume (hP : Contains P procACode) (hy : Contains P yieldCode)
+    (hK : KernelCtx cs Pay) {p : Nat} (hp : p < 2) :
+    iprop(∃ v, Cell.mem (cntAddr p) ↦ₘ v) ⊢
+      resume 1 P Pay (fun a => kwp 1 D P cs Pay a.1 a.2.1 a.2.2) (ctxAddr p) aProcA := by
+  iintro Hc %h Hpc Hra Hctx HB Hpay
+  rw [hK.pay_proc p h hp]
+  iapply procA_spec hP hy hK hp (r := aProcA)
+  iframe Hpc Hra Hc
+  isplitl [Hpay]
+  · iexact Hpay
+  isplitl [Hctx]
+  · iexists _; iexact Hctx
+  · iexact HB
+
+/-- The initial continuation of process `p` running `procB`: resumed at `procB` on any hart with
+its payload, from its two private cells. -/
+theorem procB_resume (hP : Contains P procBCode) (hy : Contains P yieldCode)
+    (hK : KernelCtx cs Pay) {p : Nat} (hp : p < 2) :
+    iprop((∃ v, Cell.mem (cntAddr p) ↦ₘ v) ∗ (∃ v, Cell.mem (auxAddr p) ↦ₘ v)) ⊢
+      resume 1 P Pay (fun a => kwp 1 D P cs Pay a.1 a.2.1 a.2.2) (ctxAddr p) aProcB := by
+  iintro ⟨Hc, Hx⟩ %h Hpc Hra Hctx HB Hpay
+  rw [hK.pay_proc p h hp]
+  iapply procB_spec hP hy hK hp (r := aProcB)
+  iframe Hpc Hra Hc Hx
+  isplitl [Hpay]
+  · iexact Hpay
+  isplitl [Hctx]
+  · iexists _; iexact Hctx
+  · iexact HB
+
+/-! ## The boot -/
+
+/-- **The boot.** With the scheduler's resources of both harts and the two state invariants,
+`boot` is safe against the store's interface: both harts run the scheduler (`sched_spec`). -/
+theorem boot_spec (hP : Contains P schedCode) (hK : KernelCtx cs Pay) {Nst : Name → Prop}
+    {Φ : Empty → KProp Nat U} :
+    iprop(Cell.pc 0 ↦ₘ aSched ∗ schedRes 0 ∗ Cell.pc 1 ↦ₘ aSched ∗ schedRes 1 ∗
+      stInv Nst 0 ∗ stInv Nst 1) ⊢ kwp 1 D P cs Pay (cut 1) .boot Φ := by
+  iintro ⟨Hpc0, Hres0, Hpc1, Hres1, #H0, #H1⟩
+  iapply step_boot kwp_hstep
+  isplitl [Hpc0 Hres0]
+  · iapply sched_spec hP hK (Nst := Nst) Nat.zero_lt_two
+    iframe Hpc0 Hres0 H0 H1
+  · iapply sched_spec hP hK (Nst := Nst) Nat.one_lt_two
+    iframe Hpc1 Hres1 H0 H1
+
+/-! ## The program and its contexts -/
+
+/-- The code of the cooperative kernel: the scheduler, `yield`, `procA` and `procB`. -/
+def coopCode : List (Nat × Instr) := schedCode ++ yieldCode ++ procACode ++ procBCode
+
+/-- The program of the cooperative kernel. Interrupts stay off, so the trap handler is never
+used. -/
+def coopProg : Program where
+  instr a := List.lookup a coopCode
+  tvec := 0
+
+/-- The program contains the scheduler. -/
+theorem coopProg_sched : Contains coopProg schedCode := by unfold Contains; decide
+
+/-- The program contains `yield`. -/
+theorem coopProg_yield : Contains coopProg yieldCode := by unfold Contains; decide
+
+/-- The program contains `procA`. -/
+theorem coopProg_procA : Contains coopProg procACode := by unfold Contains; decide
+
+/-- The program contains `procB`. -/
+theorem coopProg_procB : Contains coopProg procBCode := by unfold Contains; decide
+
+/-- The contexts of the cooperative kernel: the schedulers' of the two harts and the two
+processes'. -/
+abbrev coopCs : List Nat := [sctxAddr 0, sctxAddr 1, ctxAddr 0, ctxAddr 1]
+
+/-- The payloads of the cooperative kernel: `procPay` at the processes' contexts and `schedPay`
+at the schedulers'. -/
+def coopPay (c h : Nat) : KProp Nat U :=
+  if c = ctxAddr 0 then procPay 0 h else if c = ctxAddr 1 then procPay 1 h
+  else if c = sctxAddr 0 then schedPay 0 h else schedPay 1 h
+
+/-- The payloads of the cooperative kernel fit at `1`. -/
+instance payFits_coopPay : PayFits 1 (coopPay (U := U)) where
+  fits c h := by
+    unfold coopPay
+    repeat' first | exact fits_procPay _ _ _ | exact fits_schedPay _ _ _ | split
+
+/-- The contexts and payloads of the cooperative kernel are those of the scheduler. -/
+theorem kernelCtx_coop : KernelCtx (U := U) coopCs coopPay where
+  pay_proc p h hp := by
+    obtain rfl | rfl : p = 0 ∨ p = 1 := by omega
+    · rfl
+    · rfl
+  pay_sched h' h hh := by
+    obtain rfl | rfl : h' = 0 ∨ h' = 1 := by omega
+    · rfl
+    · rfl
+  mem_proc p hp := by
+    obtain rfl | rfl : p = 0 ∨ p = 1 := by omega
+    · decide
+    · decide
+  mem_sched h hh := by
+    obtain rfl | rfl : h = 0 ∨ h = 1 := by omega
+    · decide
+    · decide
+
+/-! ## The initialisation -/
+
+/-- The initial contents of the cells: `tp` of each hart at its scheduler's save cell, the save
+cells of the processes at `procA` and `procB`, every other cell `0` (both harts at the
+scheduler, interrupts off, both processes runnable, the ghost tokens present). -/
+def coopVal : Cell → Nat
+  | .reg h .tp => sctxAddr h
+  | .mem 30 => aProcA
+  | .mem 31 => aProcB
+  | _ => 0
+
+/-- The initial state of the cooperative kernel: every cell is present, with `coopVal`. -/
+def coopInit : MState := fun c => some (coopVal c)
+
+/-- The content of a cell of the initial state. -/
+theorem coopInit_eq {l : Cell} {v : Nat} (h : coopInit l = some v) : v = coopVal l :=
+  (Option.some.inj h).symm
+
+/-- The cells the initialisation uses, in its order: for each hart, its scheduler's resources and
+the two tokens of its scheduler's context; for each process, its state cell and `tokA` of its
+context (the state invariant), its save cell and `tokB` (its slot in the store); the private cells
+of the processes. -/
+abbrev coopCells : List Cell :=
+  [.pc 0, .ie 0, .reg 0 .a0, .reg 0 .t0, .reg 0 .k0, .reg 0 .ra, .reg 0 .tp, .mem (curAddr 0),
+    .mem (sctxAddr 0), .ghost (2 * sctxAddr 0 + 1), .ghost (2 * sctxAddr 0),
+    .pc 1, .ie 1, .reg 1 .a0, .reg 1 .t0, .reg 1 .k0, .reg 1 .ra, .reg 1 .tp, .mem (curAddr 1),
+    .mem (sctxAddr 1), .ghost (2 * sctxAddr 1 + 1), .ghost (2 * sctxAddr 1),
+    .mem (stateAddr 0), .ghost (2 * ctxAddr 0), .mem (stateAddr 1), .ghost (2 * ctxAddr 1),
+    .mem (ctxAddr 0), .ghost (2 * ctxAddr 0 + 1), .mem (ctxAddr 1), .ghost (2 * ctxAddr 1 + 1),
+    .mem (cntAddr 0), .mem (cntAddr 1), .mem (auxAddr 1)]
+
+/-- The namespace of the state invariants (of rank `0`). -/
+abbrev stateN : Name → Prop := fun _ => True
+
+/-- The namespace of the store (of rank `1`). -/
+abbrev storeN : Name → Prop := fun _ => True
+
+/-- The domain of the cooperative kernel: the names below `1` and those of the store. -/
+abbrev coopDom : NSet (IName Nat) := NSet.union (cut 1) (nspace 1 storeN)
+
+/-- The resources of the scheduler of hart `h`, from its cells. -/
+theorem schedRes_intro {h va vt vk vr vc vs : Nat} :
+    iprop(Cell.ie h ↦ₘ 0 ∗ Cell.reg h .a0 ↦ₘ va ∗ Cell.reg h .t0 ↦ₘ vt ∗ Cell.reg h .k0 ↦ₘ vk ∗
+      Cell.reg h .ra ↦ₘ vr ∗ Cell.reg h .tp ↦ₘ sctxAddr h ∗ Cell.mem (curAddr h) ↦ₘ vc ∗
+      Cell.mem (sctxAddr h) ↦ₘ vs ∗ tokB (sctxAddr h)) ⊢ schedRes (U := U) h := by
+  iintro ⟨Hie, Ha0, Ht0, Hk0, Hra, Htp, Hcur, Hsv, HB⟩
+  isplitl [Hie]
+  · iexact Hie
+  isplitl [Ha0]
+  · iexists _; iexact Ha0
+  isplitl [Ht0]
+  · iexists _; iexact Ht0
+  isplitl [Hk0]
+  · iexists _; iexact Hk0
+  isplitl [Hra]
+  · iexists _; iexact Hra
+  isplitl [Htp]
+  · iexact Htp
+  isplitl [Hcur]
+  · iexists _; iexact Hcur
+  isplitl [Hsv]
+  · iexists _; iexact Hsv
+  · iexact HB
+
+/-- **The initialisation.** From the initial cells, allocate the two state invariants (rank `0`,
+with both processes runnable) and the store (rank `1`: the processes' slots hold their initial
+records, from `procA_resume` and `procB_resume`; the schedulers' slots hold `tokA`); `boot` is
+then safe against the interface (`boot_spec`), hence a plain `wp` over `coopDom` (`store_wp`). -/
+theorem coop_wp [Stratified D] {Φ : Empty → KProp Nat U} :
+    iprop([∗list] l ∈ coopCells, ∃ v, ⌜coopInit l = some v⌝ ∗ l ↦ₘ v) ⊢
+      fupd coopDom (dec D) coopDom coopDom
+        (wp coopDom (dec D) coopDom (.boot : MExpr coopProg) Φ) := by
+  iintro ⟨⟨%v1, %e1, Hpc0⟩, ⟨%v2, %e2, Hie0⟩, ⟨%v3, -, Ha00⟩, ⟨%v4, -, Ht00⟩,
+    ⟨%v5, -, Hk00⟩, ⟨%v6, -, Hra0⟩, ⟨%v7, %e7, Htp0⟩, ⟨%v8, -, Hcur0⟩, ⟨%v9, -, Hsv0⟩,
+    ⟨%v10, %e10, HB0⟩, ⟨%v11, %e11, HA0⟩,
+    ⟨%w1, %f1, Hpc1⟩, ⟨%w2, %f2, Hie1⟩, ⟨%w3, -, Ha01⟩, ⟨%w4, -, Ht01⟩,
+    ⟨%w5, -, Hk01⟩, ⟨%w6, -, Hra1⟩, ⟨%w7, %f7, Htp1⟩, ⟨%w8, -, Hcur1⟩, ⟨%w9, -, Hsv1⟩,
+    ⟨%w10, %f10, HB1⟩, ⟨%w11, %f11, HA1⟩,
+    ⟨%s0, %g0, Hst0⟩, ⟨%t0, %k0, HAp0⟩, ⟨%s1, %g1, Hst1⟩, ⟨%t1, %k1, HAp1⟩,
+    ⟨%c0, %d0, Hctx0⟩, ⟨%u0, %j0, HBp0⟩, ⟨%c1, %d1, Hctx1⟩, ⟨%u1, %j1, HBp1⟩,
+    ⟨%n0, -, Hc0⟩, ⟨%n1, -, Hc1⟩, ⟨%x1, -, Hx1⟩, -⟩
+  obtain rfl : v1 = aSched := coopInit_eq e1
+  obtain rfl : v2 = 0 := coopInit_eq e2
+  obtain rfl : v7 = sctxAddr 0 := coopInit_eq e7
+  obtain rfl : v10 = 0 := coopInit_eq e10
+  obtain rfl : v11 = 0 := coopInit_eq e11
+  obtain rfl : w1 = aSched := coopInit_eq f1
+  obtain rfl : w2 = 0 := coopInit_eq f2
+  obtain rfl : w7 = sctxAddr 1 := coopInit_eq f7
+  obtain rfl : w10 = 0 := coopInit_eq f10
+  obtain rfl : w11 = 0 := coopInit_eq f11
+  obtain rfl : s0 = 0 := coopInit_eq g0
+  obtain rfl : t0 = 0 := coopInit_eq k0
+  obtain rfl : s1 = 0 := coopInit_eq g1
+  obtain rfl : t1 = 0 := coopInit_eq k1
+  obtain rfl : c0 = aProcA := coopInit_eq d0
+  obtain rfl : u0 = 0 := coopInit_eq j0
+  obtain rfl : c1 = aProcB := coopInit_eq d1
+  obtain rfl : u1 = 0 := coopInit_eq j1
+  have hst : NSet.Subset (nspace (0 : Nat) stateN) coopDom := fun k hk =>
+    Or.inl (nspace_subset_cut Nat.zero_lt_one k hk)
+  have hstore : NSet.Subset (nspace (1 : Nat) storeN) coopDom := fun _ hk => Or.inr hk
+  -- the state invariants: both processes runnable
+  imod stInv_alloc (D := D) (E := coopDom) (fun l => exists_not_mem l) hst 0 $$ [Hst0 HAp0]
+    with #HI0
+  · iexists 0
+    iframe Hst0
+    ileft
+    iframe HAp0
+    ipureintro; rfl
+  imod stInv_alloc (D := D) (E := coopDom) (fun l => exists_not_mem l) hst 1 $$ [Hst1 HAp1]
+    with #HI1
+  · iexists 0
+    iframe Hst1
+    ileft
+    iframe HAp1
+    ipureintro; rfl
+  -- the store: the schedulers' slots hold `tokA`, the processes' their initial records
+  imod store_alloc (D := D) (P := coopProg) (cs := coopCs) (Pay := coopPay) (E := coopDom)
+    (fun l => exists_not_mem l) hstore $$ [HA0 HA1 Hctx0 HBp0 Hctx1 HBp1 Hc0 Hc1 Hx1] with #HS
+  · isplitl [HA0]
+    · iright; iexact HA0
+    isplitl [HA1]
+    · iright; iexact HA1
+    isplitl [Hctx0 HBp0 Hc0]
+    · ileft
+      iframe HBp0
+      iexists aProcA
+      iframe Hctx0
+      iapply procA_resume coopProg_procA coopProg_yield kernelCtx_coop Nat.zero_lt_two
+      iexists _; iexact Hc0
+    isplitl [Hctx1 HBp1 Hc1 Hx1]
+    · ileft
+      iframe HBp1
+      iexists aProcB
+      iframe Hctx1
+      iapply procB_resume coopProg_procB coopProg_yield kernelCtx_coop Nat.one_lt_two
+      isplitl [Hc1]
+      · iexists _; iexact Hc1
+      · iexists _; iexact Hx1
+    iempintro
+  imodintro
+  iapply store_wp (cs := coopCs) (Pay := coopPay)
+  isplitr
+  · iexact HS
+  iapply boot_spec coopProg_sched kernelCtx_coop (Nst := stateN)
+  iframe Hpc0 Hpc1 HI0 HI1
+  isplitl [Hie0 Ha00 Ht00 Hk00 Hra0 Htp0 Hcur0 Hsv0 HB0]
+  · iapply schedRes_intro
+    iframe Hie0 Ha00 Ht00 Hk00 Hra0 Htp0 Hcur0 Hsv0 HB0
+  · iapply schedRes_intro
+    iframe Hie1 Ha01 Ht01 Hk01 Hra1 Htp1 Hcur1 Hsv1 HB1
+
+/-! ## The closed world -/
+
+/-- No application labels: the cooperative kernel has native invariants only. -/
+abbrev CoopLabels : Type → Type := fun _ => PEmpty
+
+/-- The decoder of the closed kernel: there is no application label to interpret. -/
+def coopDec : (r : Nat) → CoopLabels (Carrier KBase CoopLabels r) → KProp Nat CoopLabels :=
+  fun _ u => nomatch u
+
+/-- The decoder of the closed kernel is stratified: there is nothing to check. -/
+instance stratified_coopDec : Stratified coopDec := ⟨fun _ u => nomatch u⟩
+
+/-- **The cooperative kernel is safe.** From `coopInit`, however the two harts interleave, no
+thread of any reachable configuration is stuck. -/
+theorem coop_safe (es' : List (MExpr coopProg)) (σ' : MState)
+    (hsteps : ([.boot], coopInit) -·->ₜₚ* (es', σ')) : ∀ e' ∈ es', NotStuck (e', σ') := by
+  obtain ⟨b, hb, hinit⟩ := exists_heap_init (I := Nat) (G := Unit) (U := CoopLabels) coopInit
+    (ls := coopCells) (by decide) (fun _ _ => Option.some_ne_none _) unit_valid
+  refine (wp_adequacy (S := coopDom) (d := dec coopDec) (U := CoopLabels)
+    (φ := fun _ => True) hb ?_ es' σ' hsteps).1
+  refine hinit.trans ?_
+  iintro ⟨HSI, Hls, -⟩
+  imod coop_wp (D := coopDec) (Φ := fun _ => iprop(⌜True⌝)) $$ Hls with Hwp
+  imodintro
+  isplitl [HSI]
+  · iexact HSI
+  · iexact Hwp
 
 end NoStepIndex.Kernel
 
