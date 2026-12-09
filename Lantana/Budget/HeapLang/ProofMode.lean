@@ -14,7 +14,7 @@ The lemma `tac_gas_step` and the tactics `gas_step`, `gas_pures`, `gas_fuel` and
 step, the fuel of a step rule or the unit of a call is taken from the gas `Budget.gas G L d μ`
 of the thread's bill, whose size `μ` stays above the size of the thread's code.  An insertion
 or a union is also paid by one gas for each part, and `S.erase k` or `S \ K` by the gases of
-`S`.
+`S`.  The goals are `lWP⟨r, g⟩ e`; a step leaves `lWP⟨g, g⟩ e'`.
 See `docs/budget.md`, §7. -/
 
 @[expose] public noncomputable section
@@ -26,24 +26,25 @@ open scoped Lantana.Measure
 
 section Rules
 
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
   [TemporalInterp Exp State Empty GF] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}
+  {r g : lwp.Hyp Exp Val GF}
 
 /-- One pure step of the redex of `e` that observes no witness, paid by the gas of the bill `G`,
 which stays the gas of the smaller size `μ'`. -/
-theorem tac_gas_step {e e' : Exp} {φ : Prop} [PureExecCtx φ 1 e e'] (hφ : φ) (o : Fuel)
+theorem tac_gas_step {e e' : Exp} {φ : Prop} [PureExecCtx φ 1 e e'] (hφ : φ)
     {G : OblIds} {L : Layer} {d : Depth} {μ' μ : Measure} (h : μ' < μ)
     (Φ : Val → IProp GF) :
     threadExpr i C e ⊢ thCarriers i G -∗ Budget.gas G L d μ -∗
-      (thCarriers i G -∗ Budget.gas G L d μ' -∗ £ₒ o -∗ threadExpr i C e' -∗
-        |={E}=>m lWP e' @ s; i; E {{ Φ }}) -∗
-      lWP e @ s; i; E {{ Φ }} := by
+      (thCarriers i G -∗ Budget.gas G L d μ' -∗ threadExpr i C e' -∗
+        |={E}=>m lWP⟨g, g⟩ e' @ s; i; E {{ Φ }}) -∗
+      lWP⟨r, g⟩ e @ s; i; E {{ Φ }} := by
   iintro HT HG HGas H
   imod Budget.gas_step h $$ HGas with ⟨HGas, HF⟩
-  iapply tac_lwp_step hφ o Φ $$ HT HG HF
-  iintro HG - Ho HT
-  iapply H $$ HG HGas Ho HT
+  iapply tac_lwp_step hφ Φ $$ HT HG HF
+  iintro HG - HT
+  iapply H $$ HG HGas HT
 
 end Rules
 
@@ -340,25 +341,18 @@ meta def unitRules (d' L' : Term) : TacticM CoverRules := do
     diff := fun K => `(Budget.unit_diff $K _) }
 
 /-- One pure step to `e'` with the hypotheses `h`, paid by the gases. -/
-meta def runGasStep (tac : String) (e' : Expr) (h : GasHyps)
-    (with? : Option (TSyntax `ident × Term)) : TacticM Unit := withMainContext do
+meta def runGasStep (tac : String) (e' : Expr) (h : GasHyps) : TacticM Unit := withMainContext do
   let code ← localCode h.ctx e'
   let (H, HG) := (mkIdent h.token, mkIdent h.bill)
-  let o ← match with? with
-    | none => `(0)
-    | some (_, o) => pure o
   match h.cover with
   | .part p =>
     let (μ', hlt) ← sizeBelow tac code p.bound (after := true)
     let μ ← Term.exprToSyntax p.bound
     let HGas := mkIdent p.name
-    let intro ← match with? with
-      | none => `(tactic| iintro $HG:ident $HGas:ident - $H:ident)
-      | some (Hc, _) => `(tactic| iintro $HG:ident $HGas:ident $Hc:ident $H:ident)
-    let stx ← `(tactic| (iapply tac_gas_step (μ' := $μ') (μ := $μ) ?hφ $o $hlt $$ $H:ident
+    let stx ← `(tactic| (iapply tac_gas_step (μ' := $μ') (μ := $μ) ?hφ $hlt $$ $H:ident
                            $HG:ident $HGas:ident
                          try case hφ => first | trivial | decide
-                         $intro:tactic
+                         iintro $HG:ident $HGas:ident $H:ident
                          imodintro))
     try Term.withoutErrToSorry <| evalTactic stx
     catch ex =>
@@ -366,12 +360,9 @@ meta def runGasStep (tac : String) (e' : Expr) (h : GasHyps)
   | c =>
     let HF := mkIdent (Name.mkSimple "gas✝")
     takeCover tac (← fuelRules) code true c HF
-    let intro ← match with? with
-      | none => `(tactic| iintro $HG:ident - - $H:ident)
-      | some (Hc, _) => `(tactic| iintro $HG:ident - $Hc:ident $H:ident)
-    let stx ← `(tactic| (iapply tac_lwp_step (m := 0) ?hφ $o _ $$ $H:ident $HG:ident $HF:ident
+    let stx ← `(tactic| (iapply tac_lwp_step (m := 0) ?hφ _ $$ $H:ident $HG:ident $HF:ident
                          try case hφ => first | trivial | decide
-                         $intro:tactic
+                         iintro $HG:ident - $H:ident
                          imodintro))
     try Term.withoutErrToSorry <| evalTactic stx
     catch ex => throwError "{tac}: the step with {H} {HG} fails:{indentD ex.toMessageData}"
@@ -389,27 +380,23 @@ meta partial def gasPuresLoop (bound : Nat) (taken : Nat := 0) : TacticM Nat := 
   if taken ≥ bound then return taken
   let .step φ e' h ← gasView "gas_pures" | return taken
   unless ← provesPureCond φ do return taken
-  runGasStep "gas_pures" e' h none
+  runGasStep "gas_pures" e' h
   if let some (_, _, e) ← withMainContext do lwpGoal? (← getMainTarget) then
     if needsEval e then
       try evalTactic (← `(tactic| lwp_expr_eval)) catch _ => pure ()
   gasPuresLoop bound (taken + 1)
 
 /-- `gas_step`: one pure step, observing no witness, of the redex of the goal
-`lWP e @ s; i; E {{ Φ }}`, paid by the gas `Budget.gas G L d μ` of the bill `thCarriers i G` of
-the thread, by one gas for each part of an insertion or a union, or by the gases of `S` for
-`S.erase k` or `S \ K`.  The size of the thread's code after the step, plus one, has to be below
-`μ`, and becomes the size of the gas.  `gas_step with Hc : o` also gives `Hc : £ₒ o`. -/
-syntax (name := gasStep) "gas_step" (" with " ident " : " term)? : tactic
+`lWP⟨r, g⟩ e @ s; i; E {{ Φ }}`, paid by the gas `Budget.gas G L d μ` of the bill
+`thCarriers i G` of the thread, by one gas for each part of an insertion or a union, or by the
+gases of `S` for `S.erase k` or `S \ K`.  The size of the thread's code after the step, plus one,
+has to be below `μ`, and becomes the size of the gas; the goal becomes `lWP⟨g, g⟩ e'`. -/
+syntax (name := gasStep) "gas_step" : tactic
 
 elab_rules : tactic
   | `(tactic| gas_step) => do
     match ← gasView "gas_step" with
-    | .step _ e' h => runGasStep "gas_step" e' h none
-    | v => throwNoGasStep "gas_step" v
-  | `(tactic| gas_step with $Hc:ident : $o) => do
-    match ← gasView "gas_step" with
-    | .step _ e' h => runGasStep "gas_step" e' h (some (Hc, o))
+    | .step _ e' h => runGasStep "gas_step" e' h
     | v => throwNoGasStep "gas_step" v
 
 /-- `gas_pures`: `gas_step` repeated, with `lwp_expr_eval` between steps, until the expression is
