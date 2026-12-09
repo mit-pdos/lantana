@@ -15,7 +15,8 @@ satisfaction: every name (`InvGS.full`) or the names below a rank (`InvGS.cut`).
 (`InvGS.mask`); `InDomain G r` says that the names of rank `r` are in the domain. The laws carry
 Iris-Lean's names in the namespace `Mask` (Iris-Lean's need `BIFUpdate`, which has no instance
 here: its law `except0` fails without a later), with the proof-mode instances; then the rank of an
-update over a cut (`HasRank.fupd_cut`), the lifting of a cut (`fupd_lift_cut`) and soundness. -/
+update over a cut (`HasRank.fupd_cut`), the lifting of a cut (`fupd_lift_cut`, and
+`fupd_lift_cut_bracket` for an update that opens the masks and closes them) and soundness. -/
 
 @[expose] public noncomputable section
 
@@ -400,6 +401,51 @@ theorem fupd_lift_cut (G : InvGS I B U) {b : I} (hb : NSet.Subset (cut b) G.dom)
   rw [NSet.union_diff_of_subset hb]
   exact (NoStepIndex.fupd_mono ((wand_intro_left sep_elim_right).trans
     (NoStepIndex.fupd_mask_intro hsub))).trans NoStepIndex.fupd_trans
+
+/-- Lifting a cut through a bracket: an update over the cut at `b` that opens `E₁` to `∅`, runs
+a middle `Mc` and closes back to `E₂ ⊆ E₁` in every branch is such an update over a domain that
+contains the cut, with the middle lifted to `Mf`, which frames and is monotone. -/
+theorem fupd_lift_cut_bracket (G : InvGS I B U) {b : I} (hb : NSet.Subset (cut b) G.dom)
+    {A : Type _} (hE : E₂ ⊆ E₁) (Mc Mf : (A → IProp I B U) → IProp I B U)
+    (hlift : ∀ Q, Mc Q ⊢ Mf Q) (hwand : ∀ Q Q', (∀ a, Q a -∗ Q' a) ⊢ Mf Q -∗ Mf Q')
+    {Φ : A → IProp I B U} :
+    (letI := G.cut b; iprop(|={E₁,∅}=> Mc fun a => letI := G.cut b; iprop(|={∅,E₂}=> Φ a))) ⊢
+      letI := G; iprop(|={E₁,∅}=> Mf fun a => iprop(|={∅,E₂}=> Φ a)) := by
+  classical
+  let T := NSet.diff G.dom (cut b)
+  let F := NSet.inter (Mask.names E₁) T
+  have hF : NSet.Disjoint ((G.cut b).mask E₁) F := fun _ h₁ h₂ => h₂.2.2 h₁.2
+  have h₁ : NSet.union ((G.cut b).mask E₁) F = G.mask E₁ :=
+    NSet.ext fun k => ⟨fun h' => h'.elim (fun h' => ⟨h'.1, hb k h'.2⟩) fun h' => ⟨h'.1, h'.2.1⟩,
+      fun h' => if hk : cut b k then .inl ⟨h'.1, hk⟩ else .inr ⟨h'.1, h'.2, hk⟩⟩
+  have hsub : NSet.Subset (G.mask E₂) (NSet.union ((G.cut b).mask E₂) F) :=
+    fun k h' => if hk : cut b k then .inl ⟨h'.1, hk⟩ else .inr ⟨hE _ h'.1, h'.2, hk⟩
+  have hdom : NSet.union (cut b) T = G.dom := NSet.union_diff_of_subset hb
+  change NoStepIndex.fupd (cut b) (dec G.interp) ((G.cut b).mask E₁) ((G.cut b).mask ∅)
+      (Mc fun a => NoStepIndex.fupd (cut b) (dec G.interp) ((G.cut b).mask ∅)
+        ((G.cut b).mask E₂) (Φ a)) ⊢
+    NoStepIndex.fupd G.dom (dec G.interp) (G.mask E₁) (G.mask ∅)
+      (Mf fun a => NoStepIndex.fupd G.dom (dec G.interp) (G.mask ∅) (G.mask E₂) (Φ a))
+  rw [(G.cut b).mask_empty, G.mask_empty]
+  have hclose : ∀ a, NoStepIndex.fupd (cut b) (dec G.interp) NSet.empty ((G.cut b).mask E₂) (Φ a)
+      ⊢ NoStepIndex.fupd G.dom (dec G.interp) F (G.mask E₂) (Φ a) := fun a => by
+    have h := fupd_lift_eq (d := dec G.interp) (P := Φ a) (S := cut b) (T := T)
+      (E₂ := (G.cut b).mask E₂) NSet.disjoint_diff_right (NSet.disjoint_empty_left F)
+      (NSet.empty_union F) rfl
+    rw [hdom] at h
+    exact h.trans <| (NoStepIndex.fupd_mono ((wand_intro_left sep_elim_right).trans
+      (NoStepIndex.fupd_mask_intro hsub))).trans NoStepIndex.fupd_trans
+  have hopen := fupd_lift_eq (d := dec G.interp) (P := Mc fun a => NoStepIndex.fupd (cut b)
+      (dec G.interp) NSet.empty ((G.cut b).mask E₂) (Φ a)) (S := cut b) (T := T)
+    (E₂ := NSet.empty) NSet.disjoint_diff_right hF h₁ (NSet.empty_union F)
+  rw [hdom] at hopen
+  refine hopen.trans <| (NoStepIndex.fupd_mono ?_).trans NoStepIndex.fupd_trans
+  refine emp_sep.2.trans <| (sep_mono_left (fupd_mask_subseteq (NSet.empty_subset F))).trans <|
+    NoStepIndex.fupd_frame_right.trans <| NoStepIndex.fupd_mono ?_
+  refine (sep_mono ?_ (hlift _)).trans (wand_elim (hwand _ _))
+  refine forall_intro fun a => wand_intro <| (sep_mono_right (hclose a)).trans <|
+    NoStepIndex.fupd_frame_right.trans <| (NoStepIndex.fupd_mono emp_sep.1).trans
+      NoStepIndex.fupd_trans
 
 namespace Mask
 
