@@ -42,8 +42,8 @@ open Fairness.FairnessAssumption (GrantsOnly)
 section Lifting
 
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
-variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [ModelGS Idx GF]
-  [Fairness.Assumptions Idx Expr State]
+variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [InvGS GF]
+  [ModelGS Idx GF] [Fairness.Assumptions Idx Expr State]
 variable [Crash Expr State Event Val] [L : LantanaGS Expr State Event Val GF]
   [TemporalInterp Expr State Event GF]
 
@@ -85,7 +85,7 @@ theorem _root_.Iris.Stuckness.pureSafe_of_pureStep [Inhabited State] {s : Stuckn
   · exact Language.reducible_of_reducibleNoObs (h.safe σ)
   · exact Language.toVal_none_of_reducible (Language.reducible_of_reducibleNoObs (h.safe default))
 
-omit [ModelGS Idx GF] in
+omit [InvGS GF] [ModelGS Idx GF] in
 /-- The forked threads `tc, …, tc + n - 1`, indexed from `0`. -/
 theorem bigSepL_range'_sub {Ψ : Nat → IProp GF} (tc n : Nat) :
     ([∗list] j ∈ List.range' tc (tc + n - tc), Ψ j) ⊣⊢ [∗list] j ∈ List.range n, Ψ (tc + j) := by
@@ -1079,6 +1079,7 @@ instance Wit.layers_persistent (R : OblIds) : Persistent (Wit.layers (GF := GF) 
   unfold Wit.layers
   infer_instance
 
+omit [InvGS GF] in
 /-- `m + 1` units of fuel are `m` units and one unit. -/
 theorem Obl.fuels_succ (G : OblIds) (m : Nat) :
     Obl.fuels (GF := GF) G ((m + 1 : Nat) : Measure) ⊢
@@ -1095,6 +1096,7 @@ theorem Obl.fuels_succ (G : OblIds) (m : Nat) :
   · iexists ℓ
     iexact H2
 
+omit [InvGS GF] in
 /-- The credits of `m` steps and of one more step are the credits of `m + 1` steps. -/
 theorem Wit.creds_succ (R : OblIds) (m : Nat) :
     ([∗set] r ∈ R, Wit.cred (GF := GF) r (m : Fuel) ∨ Obl.discharged r) ∗ Wit.creds R ⊢

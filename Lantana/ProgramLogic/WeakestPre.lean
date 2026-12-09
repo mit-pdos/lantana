@@ -47,8 +47,8 @@ class LantanaGS (Expr : Type) (State : Type) (Event Val : outParam Type) (GF : W
 section Lwp
 
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
-variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [ModelGS Idx GF]
-  [Fairness.Assumptions Idx Expr State]
+variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [InvGS GF]
+  [ModelGS Idx GF] [Fairness.Assumptions Idx Expr State]
 variable [Crash Expr State Event Val] [L : LantanaGS Expr State Event Val GF]
   [TemporalInterp Expr State Event GF]
 
@@ -253,7 +253,7 @@ section closure
 
 variable {W : Hyp Expr Val GF} {i : ThreadId} {E E' : CoPset} {e : Expr} {Φ Ψ : Val → IProp GF}
 
-omit [Crash Expr State Event Val] L in
+omit [InvGS GF] [Crash Expr State Event Val] L in
 theorem bindClo_monotone : Lattice.Monotone (bindClo (Expr := Expr) (Val := Val) (GF := GF)) :=
   fun _ _ h => Lattice.pi_le_iff_entails.2 fun ⟨_, _, _, _⟩ =>
     exists_mono fun _ => exists_mono fun _ => exists_mono fun _ => exists_mono fun _ =>
@@ -297,7 +297,7 @@ theorem mupdClo_le_clo : mupdClo W ≤ clo W :=
 omit [Fairness.Assumptions Idx Expr State] in
 theorem stateInterpClo_le_clo : stateInterpClo W ≤ clo W := Lattice.le_sup_right
 
-omit [Crash Expr State Event Val] L in
+omit [InvGS GF] [Crash Expr State Event Val] L in
 theorem bindClo_intro (K : Ectx) (hK : Language.Context (fill (Expr := Expr) K)) (hE : E' ⊆ E) :
     W (i, E', e, Ψ) ∗ (∀ v, Ψ v -∗ W (i, E, fill K ((v : Val) : Expr), Φ)) ⊢
       bindClo W (i, E, fill K e, Φ) := by
