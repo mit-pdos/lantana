@@ -4,79 +4,82 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana
+public import Lantana.Trace.CrashRegistry
 
-/-! Tests for the crash registry's foundation: a small group allocated, registered, opened
-without a credit and closed; its guarantee; the layer lookup; a member's bill resynchronised
-with the children the registry lends; the nodes split into the shape of the forest rule and
-discharged with the bookkeeping's side conditions; an until taken apart into its share and its
-persistent part and discharged at once; and the axioms of the main lemmas. -/
+/-! Tests for the crash registry's foundation: a small group, its promises' formulas of any rank
+`s`, allocated, registered, opened and closed; its guarantee; the layer lookup; a member's bill
+resynchronised with the children the registry lends; the nodes split into the shape of the forest
+rule and discharged with the bookkeeping's side conditions; an until taken apart into its share
+and its persistent part and discharged at once; and the axioms of the main lemmas. -/
 
 namespace LantanaTest.CrashRegistry
 
 open Iris Iris.BI Iris.ProofMode Iris.Std Lantana Lantana.CrashRegistry
+open NoStepIndex (HasRank Rank)
 open Iris.ProgramLogic (Language)
 open Lantana.Model
-open scoped Lantana.TrProp Lantana.TrSpec
+open scoped Lantana.TrProp
 
-variable {Expr State Event Val : Type} {GF : BundledGFunctors} [Language Expr State Event Val]
+variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
   [Crash Expr State Event Val] {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
   [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 
-/-- A small group: tags `Bool`, trivial readings, layer `0`, the link and the dead state `True`. -/
-noncomputable def smallSpec (N : Namespace) : Spec Expr State Event (GF := GF) Bool where
+/-- A small group whose promises' formulas have rank at most `s`: tags `Bool`, trivial readings,
+layer `0`, the link and the dead state `True`. -/
+noncomputable def smallSpec (N : Namespace) (s : GF.I) : Spec Expr State Event Bool s where
   N := N
-  left _ := TrSpec.true
-  goal _ := TrSpec.true
+  left _ := ⌜True⌝ₜ
+  goal _ := ⌜True⌝ₜ
   layer _ := 0
   link _ := iprop(True)
-  linkSpec _ := TrSpec.true
+  linkSpec _ := ⌜True⌝ₜ
   guar_link _ := guar_true
   dead := iprop(True)
-  deadSpec := TrSpec.true
+  deadSpec := ⌜True⌝ₜ
   guar_dead := guar_true
 
-variable [CrashRegistryG GF Bool]
+variable [CrashRegistryG GF Bool] [StateInterpRank Expr State Event GF] [FullDomain GF]
 
-/-- A group allocated and registered, its registry opened without a credit and closed again. -/
-example (N : Namespace) (E : CoPset) (hN : ↑N ⊆ E) (js : List ThreadId) :
+/-- A group allocated and registered, its registry opened and closed again. -/
+example (N : Namespace) (s : GF.I) (E : CoPset) (hN : ↑N ⊆ E) (js : List ThreadId) :
     ([∗list] j ∈ js, thActive j ∗ thKids j ∅) ⊢@{IProp GF}
-      |={E}=>m ∃ γ, registry (smallSpec (Expr := Expr) (State := State) (Event := Event) N) γ ∗
+      |={E}=>m ∃ γ,
+        registry (smallSpec (Expr := Expr) (State := State) (Event := Event) N s) γ ∗
         members γ js ∗ [∗list] j ∈ js, kids γ (.thread j) ∅ := by
   iintro Hjs
-  imod alloc (S := smallSpec N) js $$ Hjs with ⟨%γ, Ho, Hm, Hrec⟩
+  imod alloc (S := smallSpec N s) js $$ Hjs with ⟨%γ, Ho, Hm, Hrec⟩
   imod register (E := E) $$ Ho [] with #R
   · exact true_intro
-  imod registry_acc ((smallSpec N).regN_subset hN) $$ R with ⟨H, Hclose⟩
+  imod registry_acc ((smallSpec N s).regN_subset hN) $$ R with ⟨H, Hclose⟩
   imod Hclose $$ H with -
   imodintro
   iexists γ
   iframe R Hm Hrec
 
-/-- The registry guarantees the always of its content's reading. -/
-example (N : Namespace) (γ : Names) :
-    ⊢@{IProp GF} registry (smallSpec (Expr := Expr) (State := State) (Event := Event) N) γ ⊨ₜ
-      □ₛ spec (smallSpec N) :=
-  guar_alwaysIGuar
+/-- The registry, of rank `succ (succ s)`, guarantees the always of its content's reading. -/
+example (N : Namespace) (s : GF.I) (γ : Names) :
+    ⊢@{IProp GF} registry (smallSpec (Expr := Expr) (State := State) (Event := Event) N s) γ ⊨ₜ
+      □ₜ spec (smallSpec (Expr := Expr) (State := State) (Event := Event) N s) :=
+  guar_alwaysIGuar (Rank.lt_succ _)
 
-/-- The content guarantees its reading. -/
-example (N : Namespace) (γ : Names) :
-    ⊢@{IProp GF} content (smallSpec (Expr := Expr) (State := State) (Event := Event) N) γ ⊨ₜ
-      spec (smallSpec N) :=
+/-- The content, of rank `succ s`, guarantees its reading. -/
+example (N : Namespace) (s : GF.I) (γ : Names) :
+    ⊢@{IProp GF} content (smallSpec (Expr := Expr) (State := State) (Event := Event) N s) γ ⊨ₜ
+      spec (smallSpec (Expr := Expr) (State := State) (Event := Event) N s) :=
   guar_content
 
 /-- The layer of a registered promise, looked up by its tag, with the registry kept open. -/
-example (N : Namespace) (γ : Names) (tags : OblMap Bool) (k : OblId)
+example (N : Namespace) (s : GF.I) (γ : Names) (tags : OblMap Bool) (k : OblId)
     (hk : get? tags k = some true) :
-    opened (smallSpec (Expr := Expr) (State := State) (Event := Event) N) γ tags ⊢@{IProp GF}
-      opened (smallSpec N) γ tags ∗ Wit.layer k 0 :=
+    live (smallSpec (Expr := Expr) (State := State) (Event := Event) N s) γ tags ⊢@{IProp GF}
+      live (smallSpec N s) γ tags ∗ Wit.layer k 0 :=
   layer_lookup hk
 
 /-- A member's bill resynchronised with the children that the registry lends by the record. -/
-example (S : Spec Expr State Event (GF := GF) Bool) (γ : Names) (tags : OblMap Bool)
+example {s : GF.I} (S : Spec Expr State Event Bool s) (γ : Names) (tags : OblMap Bool)
     (j : ThreadId) (K B : OblIds) (E : CoPset) :
-    opened S γ tags ∗ kids γ (.thread j) K ∗ thCarriers j B ⊢
-      |={E}=>m opened S γ tags ∗ kids γ (.thread j) K ∗ thCarriers j K := by
+    live S γ tags ∗ kids γ (.thread j) K ∗ thCarriers j B ⊢@{IProp GF}
+      |={E}=>m live S γ tags ∗ kids γ (.thread j) K ∗ thCarriers j K := by
   iintro ⟨Ho, Hk, HB⟩
   icases kids_lend $$ Ho Hk with ⟨Kj, Hback⟩
   imod Th.carriers_resync E j B K $$ HB Kj with ⟨HB, Kj⟩
@@ -111,23 +114,23 @@ example {js : List ThreadId} {R : OblMap (Bool × Parent)} {C : ParentMap OblIds
 
 /-- An until taken apart, its share for one party and its persistent part for another, and
 discharged at once with the left formula dropped. -/
-example (N : Namespace) (k : OblId) (P Q : IProp GF) (p : Parent) (K : OblIds) (hk : k ∈ K)
-    (E : CoPset) (hN : ↑N ⊆ E) :
+example (N : Namespace) (k : OblId) (P Q : IProp GF) {r r' : GF.I} [HasRank P r]
+    [HasRank Q r'] (p : Parent) (K : OblIds) (hk : k ∈ K) (E : CoPset) (hN : ↑N ⊆ E) :
     untilI (Expr := Expr) (State := State) (Event := Event) N k 1 P Q ∗ Par.kids p K ∗
       oblKids k ∅ ∗ Q ⊢ |={E}=>m Q ∗ Par.kids p (K.erase k) ∗ Obl.discharged k := by
   rw [untilI_eq]
   iintro ⟨U, Kp, Kk, HQ⟩
   icases untilIGuar_split $$ U with ⟨Oa, #U⟩
-  iapply untilIGuarPers_discharge_drop p K hN hk $$ U Oa Kp Kk [] HQ
-  inext
+  iapply untilIGuarPers_discharge_drop p K hN hk (Rank.le_max_right r r') $$ U Oa Kp Kk [] HQ
   iapply guar_canon
 
 /-- The left formula of an until read from its persistent part and the share, which comes back
 at once, and the until joined again. -/
-example (N : Namespace) (k : OblId) (P Q : IProp GF) (E : CoPset) (hN : ↑N ⊆ E) :
+example (N : Namespace) (k : OblId) (P Q : IProp GF) {r r' : GF.I} [HasRank P r]
+    [HasRank Q r'] (E : CoPset) (hN : ↑N ⊆ E) :
     untilI (Expr := Expr) (State := State) (Event := Event) N k 1 P Q ⊢
       |={E, E \ ↑N}=> untilI (Expr := Expr) (State := State) (Event := Event) N k 1 P Q ∗
-        ▷ (P ∗ (▷ P ={E \ ↑N, E}=∗ True)) := by
+        (P ∗ (P ={E \ ↑N, E}=∗ True)) := by
   rw [untilI_eq]
   iintro U
   icases untilIGuar_split $$ U with ⟨Oa, #U⟩
@@ -177,11 +180,6 @@ example (N : Namespace) (k : OblId) (P Q : IProp GF) (E : CoPset) (hN : ↑N ⊆
 [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Lantana.CrashRegistry.Wf.covered
-
-/-- info: 'Lantana.later_exists_auth_own' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Lantana.later_exists_auth_own
 
 /-- info: 'Lantana.untilIGuarPers_discharge_drop' depends on axioms:
 [propext, Classical.choice, Quot.sound] -/
