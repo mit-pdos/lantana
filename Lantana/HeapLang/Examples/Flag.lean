@@ -112,15 +112,15 @@ instance guarOf_flagInv (l : Loc) (k : OblId) :
     GuarOf (flagInv (GF := GF) l k)
       ((pointsToSpec l v0 Uₜ pointsToSpec l v1) ∨ₜ
         (⌜True⌝ₜ ∧ₜ pointsToSpec l v1)) := by
-  unfold flagInv; infer_instance
+  unfold flagInv; exact guarOf_or _ _
 
 theorem guar_isFlag (l : Loc) (k : OblId) (ℓ : Layer) :
     ⊢@{IProp GF} isFlag l k ℓ ⊨ₜ flagTrSpec l := by
-  unfold isFlag flagTrSpec; exact IntoGuar.into_guar
+  unfold isFlag flagTrSpec; exact (guarOf_sep _ _).guar_of
 
 theorem guar_flagTk (l : Loc) (k : OblId) :
     ⊢@{IProp GF} flagTk l k ⊨ₜ (pointsToSpec l v0 Uₜ pointsToSpec l v1) := by
-  unfold flagTk; exact IntoGuar.into_guar
+  unfold flagTk; exact (guarOf_untilI _ _).guar_of
 
 /-- The flag's guarantee as an instance, for the inference (and checking) of the guarantees of
 formulas containing `isFlag`. -/
