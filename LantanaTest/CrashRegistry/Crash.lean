@@ -4,7 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana
+public import Lantana.ProgramLogic
+public import Lantana.Trace.CrashRegistry
 
 /-! Tests for the crash of a crash registry: a group whose goals are guaranteed by a fact `X`,
 crashed by `crash_acc`, `crash` and `crash_nodes` in order; `crash_open` composed with
@@ -17,48 +18,50 @@ groups; and the axioms of the main lemmas. -/
 namespace LantanaTest.CrashRegistry
 
 open Iris Iris.BI Iris.ProofMode Iris.Std Lantana Lantana.CrashRegistry
+open NoStepIndex (HasRank Rank)
 open Iris.ProgramLogic (Language EvContext)
 open Lantana.Model
-open scoped Lantana.TrProp Lantana.TrSpec
+open scoped Lantana.TrProp
 
 section Crash
 
-variable {Expr State Event Val : Type} {GF : BundledGFunctors} [Language Expr State Event Val]
+variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
   [Crash Expr State Event Val] {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
   [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 
-/-- A group whose goals are the reading `G` of a fact `X` and whose dead state is a fact `D`:
-tags `Bool`, trivial left sides, layer `0`, the link `True`. -/
-noncomputable def factSpec (N : Namespace) (X D : IProp GF) [Persistent D] [Timeless D]
-    (G : TrSpec Expr State Event GF) (_hX : ⊢ X ⊨ₜ G) : Spec Expr State Event (GF := GF) Bool where
+/-- A group whose promises' formulas have rank at most `s`, whose goals are the reading `G` of a
+fact `X` and whose dead state is a fact `D`: tags `Bool`, trivial left sides, layer `0`, the link
+`True`. -/
+noncomputable def factSpec (N : Namespace) (s : GF.I) (X D : IProp GF) {r : GF.I} [HasRank X r]
+    [Persistent D] [HasRank D Rank.zero] (G : TrProp (EventCfg Expr State Event))
+    (_hX : ⊢ X ⊨ₜ G) : Spec Expr State Event Bool s where
   N := N
-  left _ := TrSpec.true
+  left _ := ⌜True⌝ₜ
   goal _ := G
   layer _ := 0
   link _ := iprop(True)
-  linkSpec _ := TrSpec.true
+  linkSpec _ := ⌜True⌝ₜ
   guar_link _ := guar_true
   dead := D
-  deadSpec := TrSpec.true
+  deadSpec := ⌜True⌝ₜ
   guar_dead := guar_true
 
-variable [CrashRegistryG GF Bool]
+variable [CrashRegistryG GF Bool] [FullDomain GF]
 
-/-- The crash in its three parts: what it takes from the opened registry, the forest discharged
-with `X` after the later, and the emptied nodes handed in. -/
-example (N : Namespace) (X D : IProp GF) [Persistent D] [Timeless D]
-    (G : TrSpec Expr State Event GF) (hX : ⊢ X ⊨ₜ G) (γ : Names) (tags : OblMap Bool)
-    (js : List ThreadId) (E : CoPset) (hN : ↑N ⊆ E) (tc : Nat) (φ : ThreadId → Prop)
-    (hφ : ∀ j, j < tc → φ j → j ∈ js) :
-    opened (factSpec N X D G hX) γ tags ∗ members γ js ∗ X ⊢
-      ▷ |={E}=>m X ∗ Th.nodes tc φ ∗ [∗map] k ↦ _t ∈ tags, Obl.discharged k := by
-  have hE : ↑(factSpec N X D G hX).oblN ⊆ E := nclose_subseteq' _ hN
-  have hG : ∀ t, ⊢ X ⊨ₜ (factSpec N X D G hX).goal t := fun _ => hX
+/-- The crash in its three parts: what it takes from the live registry, the forest discharged
+with `X`, of rank at most `s`, and the emptied nodes handed in. -/
+example (N : Namespace) (s : GF.I) (X D : IProp GF) {r : GF.I} [HasRank X r] (hr : r ≤ s)
+    [Persistent D] [HasRank D Rank.zero] (G : TrProp (EventCfg Expr State Event))
+    (hX : ⊢ X ⊨ₜ G) (γ : Names) (tags : OblMap Bool) (js : List ThreadId) (E : CoPset)
+    (hN : ↑N ⊆ E) (tc : Nat) (φ : ThreadId → Prop) (hφ : ∀ j, j < tc → φ j → j ∈ js) :
+    live (factSpec N s X D G hX) γ tags ∗ members γ js ∗ X ⊢
+      |={E}=>m X ∗ Th.nodes tc φ ∗ [∗map] k ↦ _t ∈ tags, Obl.discharged k := by
+  have hE : ↑(factSpec N s X D G hX).oblN ⊆ E := nclose_subseteq' _ hN
+  have hG : ∀ t, ⊢ X ⊨ₜ (factSpec N s X D G hX).goal t := fun _ => hX
   iintro ⟨Ho, Hm, HX⟩
   icases crash_acc $$ Ho Hm with ⟨%R, %C, %l, %⟨hwf, rfl⟩, Hth, HA, HB⟩
-  inext
   icases BigSepL.bigSepL_sep_eqv.1 $$ Hth with ⟨Ha, Hk⟩
-  imod crash hwf hE hG $$ Hk HA HB HX with ⟨HX, Hk, HD⟩
+  imod crash hwf hE hr hG $$ Hk HA HB HX with ⟨HX, Hk, HD⟩
   imodintro
   iframe HX
   isplitl [Ha Hk]
@@ -71,30 +74,30 @@ example (N : Namespace) (X D : IProp GF) [Persistent D] [Timeless D]
 
 /-- A group whose link says that, where the state satisfies `p`, a promise tagged `true` is
 registered, and whose goals say that the state satisfies `q`; the dead state is `False`. -/
-noncomputable def stateSpec (N : Namespace) (p q : State → Prop) :
-    Spec Expr State Event (GF := GF) Bool where
+noncomputable def stateSpec (N : Namespace) (s : GF.I) (p q : State → Prop) :
+    Spec Expr State Event Bool s where
   N := N
-  left _ := TrSpec.true
-  goal _ := TrSpec.state fun σ _ => q σ
+  left _ := ⌜True⌝ₜ
+  goal _ := TrProp.state fun σ _ => q σ
   layer _ := 0
   link tags := iprop(⌜∀ σ, p σ → ∃ k, get? tags k = some true⌝)
-  linkSpec tags := TrSpec.state fun σ _ => p σ → ∃ k, get? tags k = some true
+  linkSpec tags := TrProp.state fun σ _ => p σ → ∃ k, get? tags k = some true
   guar_link tags := guar_state _ _ fun σ _ _ => by
     iintro ⟨-, %h⟩
     ipureintro
     exact h σ
   dead := iprop(False)
-  deadSpec := TrSpec.pure False
+  deadSpec := ⌜False⌝ₜ
   guar_dead := guar_false
 
 /-- Across the groups of a run, one at a time: where the state satisfies `p`, it satisfies `q`
 then or later, or the escape `D` holds. -/
-example (N : Namespace) (p q : State → Prop) (C : Nat → TrProp (EventCfg Expr State Event))
-    (D : TrProp (EventCfg Expr State Event)) :
-    (□ₜ (D ∨ₜ ∃ₜ g, C g ∧ₜ (spec (stateSpec (GF := GF) (N.@g) p q)).external)) ⊆
+example (N : Namespace) (s : GF.I) (p q : State → Prop)
+    (C : Nat → TrProp (EventCfg Expr State Event)) (D : TrProp (EventCfg Expr State Event)) :
+    (□ₜ (D ∨ₜ ∃ₜ g, C g ∧ₜ spec (stateSpec (GF := GF) (N.@g) s p q))) ⊆
       ((TrProp.state fun σ _ => p σ) ⇝ₜ
         ((TrProp.state (Expr := Expr) (Event := Event) fun σ _ => q σ) ∨ₜ D)) :=
-  leadsTo_of_groups (fun g => (stateSpec (N.@g) p q).toReadings) C
+  leadsTo_of_groups (fun g => (stateSpec (N.@g) s p q).toReadings) C
     (fun τ h => TrProp.eventually_intro τ (Or.inr h.1))
     fun _ τ ⟨hs, _, hT⟩ => eventually_of_spec (fun t => t = true)
       (fun _ _ ⟨hl, hT⟩ => let ⟨k, hk⟩ := hl hT; ⟨k, true, hk, rfl⟩)
@@ -106,24 +109,26 @@ end Crash
 
 section Step
 
-variable {Expr State Event Val Ectx : Type} {GF : BundledGFunctors}
+variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
 variable [Language Expr State Event Val] [EvContext Expr Ectx] [Crash Expr State Event Val]
 variable {Idx : Type} [ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
-  [Fairness.Assumptions Idx Expr State] [CrashRegistryG GF Bool]
+  [StateInterpRank Expr State Event GF] [FullDomain GF] [Fairness.Assumptions Idx Expr State]
+  [CrashRegistryG GF Bool]
 
 /-- A crashing step: before it, the registry is opened and the mask comes down to empty, the dead
-case refuted by the killer's state `K`; the step gives the killer its fact `X` and the dead
-state; after the step's later, the tail of `lwp_lift_step_gen_si_late_owned`, where `P` stands
-for the state interpretation, is the crash, the hand-in of the nodes and the continuation. -/
-example (S : Spec Expr State Event (GF := GF) Bool) (γ : Names) (js : List ThreadId)
-    (K X P : IProp GF) (E : CoPset) (hN : ↑S.N ⊆ E) (hK : K ∗ S.dead ⊢ False)
-    (hX : ∀ t, ⊢ X ⊨ₜ S.goal t) (tc : Nat) (φ φ' : ThreadId → Prop)
+case refuted by the killer's state `K`; the step gives the killer its fact `X`, of rank at most
+the group's `n`, and the dead state; after the step, the tail of
+`lwp_lift_step_gen_si_late_owned`, where `P` stands for the state interpretation, is the crash,
+the hand-in of the nodes and the continuation. -/
+example {n : GF.I} (S : Spec Expr State Event Bool n) (γ : Names) (js : List ThreadId)
+    (K X P : IProp GF) {r : GF.I} [HasRank X r] (hr : r ≤ n) (E : CoPset) (hN : ↑S.N ⊆ E)
+    (hK : K ∗ S.dead ⊢ False) (hX : ∀ t, ⊢ X ⊨ₜ S.goal t) (tc : Nat) (φ φ' : ThreadId → Prop)
     (hφ : ∀ j, j < tc → φ j → j ∈ js) (s : Stuckness) (i : ThreadId) (e : Expr)
     (Φ : Val → IProp GF) :
     registry S γ ∗ members γ js ∗ K ∗ P ∗
       (X -∗ Th.nodes tc φ' -∗ |={E}=>m lWP e @ s; i; E {{ Φ }}) ⊢
-      |={E, ∅}=> (X ∗ S.dead -∗ alc iprop(|={∅}=> P ∗
-        |={∅}=>m (Th.nodes tc φ ∗ (Th.nodes tc φ' -∗ |={∅, E}=>m lWP e @ s; i; E {{ Φ }})))) := by
+      |={E, ∅}=> (X ∗ S.dead -∗ |={∅}=> P ∗
+        |={∅}=>m (Th.nodes tc φ ∗ (Th.nodes tc φ' -∗ |={∅, E}=>m lWP e @ s; i; E {{ Φ }}))) := by
   iintro ⟨#Hr, Hm, HK, HP, Hk⟩
   imod crash_open hN $$ Hr Hm with (⟨#HD, -⟩ | ⟨%tags, -, Hc⟩)
   · iexfalso
@@ -131,31 +136,28 @@ example (S : Spec Expr State Event (GF := GF) Bool) (γ : Names) (js : List Thre
     iframe HK HD
   imodintro
   iintro ⟨HX, #HD⟩
-  iapply alc_later.2
-  iapply alc_intro
-  inext
   imodintro
   iframe HP
-  iapply crash_close hN hX hφ $$ Hc HX HD
+  iapply crash_close hN hr hX hφ $$ Hc HX HD
   iintro HX - Hn
   iapply Hk $$ HX Hn
 
 /-- A crashing step whose machine has a closing of its own: before the step, the machine's
 update takes the mask from `E₁` to `E` and keeps its closing, then the registry is opened and the
-mask comes down to empty, the dead case refuted by the killer's state `K`; after the step's
-later, the whole tail of `lwp_lift_step_gen_si_late_owned`, where the state interpretation `P` is
-what the machine's closing returns. -/
-example (S : Spec Expr State Event (GF := GF) Bool) (γ : Names) (js : List ThreadId)
-    (K X P : IProp GF) (E E₁ : CoPset) (hN : ↑S.N ⊆ E) (hE₁ : ↑S.oblN ⊆ E₁)
-    (hK : K ∗ S.dead ⊢ False) (hX : ∀ t, ⊢ X ⊨ₜ S.goal t) (tc : Nat) (φ φ' : ThreadId → Prop)
-    (hφ : ∀ j, j < tc → φ j → j ∈ js) (s : Stuckness) (i : ThreadId) (e : Expr)
-    (Φ : Val → IProp GF) :
+mask comes down to empty, the dead case refuted by the killer's state `K`; after the step, the
+whole tail of `lwp_lift_step_gen_si_late_owned`, where the state interpretation `P` is what the
+machine's closing returns. -/
+example {n : GF.I} (S : Spec Expr State Event Bool n) (γ : Names) (js : List ThreadId)
+    (K X P : IProp GF) {r : GF.I} [HasRank X r] (hr : r ≤ n) (E E₁ : CoPset) (hN : ↑S.N ⊆ E)
+    (hE₁ : ↑S.oblN ⊆ E₁) (hK : K ∗ S.dead ⊢ False) (hX : ∀ t, ⊢ X ⊨ₜ S.goal t) (tc : Nat)
+    (φ φ' : ThreadId → Prop) (hφ : ∀ j, j < tc → φ j → j ∈ js) (s : Stuckness) (i : ThreadId)
+    (e : Expr) (Φ : Val → IProp GF) :
     registry S γ ∗ members γ js ∗ K ∗
       (|={E₁, E}=> |={E, E₁}=> P ∗
         (X -∗ Th.nodes tc φ' -∗ |={E₁}=>m lWP e @ s; i; E₁ {{ Φ }})) ⊢
-      |={E₁, ∅}=> (X ∗ S.dead -∗ alc iprop(|={∅}=> P ∗
+      |={E₁, ∅}=> (X ∗ S.dead -∗ |={∅}=> P ∗
         |={∅}=>m (Th.nodes tc φ ∗
-          (Th.nodes tc φ' -∗ |={∅, E₁}=>m lWP e @ s; i; E₁ {{ Φ }})))) := by
+          (Th.nodes tc φ' -∗ |={∅, E₁}=>m lWP e @ s; i; E₁ {{ Φ }}))) := by
   iintro ⟨#Hr, Hm, HK, Hpre⟩
   imod Hpre with Hcl
   imod crash_open hN $$ Hr Hm with (⟨#HD, -⟩ | ⟨%tags, -, Hc⟩)
@@ -164,10 +166,7 @@ example (S : Spec Expr State Event (GF := GF) Bool) (γ : Names) (js : List Thre
     iframe HK HD
   imodintro
   iintro ⟨HX, #HD⟩
-  iapply alc_later.2
-  iapply alc_intro
-  inext
-  iapply crash_close_si hE₁ hX hφ $$ Hc HX HD
+  iapply crash_close_si hE₁ hr hX hφ $$ Hc HX HD
   imod Hcl with ⟨HP, Hk⟩
   imodintro
   iframe HP
