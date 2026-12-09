@@ -26,7 +26,7 @@ open scoped Lantana.Measure
 
 section Bill
 
-variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+variable {GF : WorldSig} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
   [TemporalInterp Expr State Event GF]
 
 variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId}
@@ -41,30 +41,27 @@ example {c : Idx → Nat} {k : OblId} {b : Nat} {q : List Nat} {r : Option HartI
       wpHartAt γs g h i c {k} (.send b (.reserve (.release m))) := by
   iintro Hq Hr K
   iapply wpHartAt_send_acc
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
-  inext
   iexists q
   iframe Hq
-  iintro - Hq
+  iintro Hq
   imod Hclose
   imodintro
   iapply wpHartAt_reserve_acc
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
-  inext
   iexists r
   iframe Hr
-  iintro - Hr
+  iintro Hr
   imod Hclose
   imodintro
   iapply wpHartAt_release_acc
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
-  inext
   iexists _
   iframe Hr
-  iintro - Hr
+  iintro Hr
   imod Hclose
   imodintro
   iapply K $$ Hq Hr
@@ -75,7 +72,7 @@ example {c : Idx → Nat} {k : OblId} {b : Nat} {q : List Nat} {r : Option HartI
 reserve pays the boundary of its entry and the boundary in front of its first load; the witness
 of `visible i 1` is allocated at its count, and its package collects the three boundaries of a
 lap per credit.  The caller owes the hart at the exit of the loop. -/
-example (N : Namespace) {c : Idx → Nat} {k : OblId} {ℓ : Layer} :
+example (N : Namespace) [FullDomain GF] {c : Idx → Nat} {k : OblId} {ℓ : Layer} :
     inv N (storesHalf γs [0, 1]) ⊢@{IProp GF} resvAlways g γs -∗ lapFuels {k} 2 -∗
       Obl.fuel k ℓ (lapMeasure 3 * ▽) -∗
       (∀ c', wpHartAt γs g .secondary i c' {k} (.jump .spinExit)) -∗
@@ -85,8 +82,6 @@ example (N : Namespace) {c : Idx → Nat} {k : OblId} {ℓ : Layer} :
   icases (lapFuels_succ {k} 0).1 $$ Hlap with ⟨Hf₂, -⟩
   unfold secondaryProg
   iapply wpHartAt_jump $$ Hf₁
-  inext
-  iintro -
   iapply wpHartAt_wit_alloc (i := i) (f := .visible i 1) ⟨rfl, nofun⟩
   iintro %kw #Hw
   icases Fair.fuels_init kw _ _ $$ Hw with ⟨%α, Hfu⟩
@@ -98,28 +93,35 @@ example (N : Namespace) {c : Idx → Nat} {k : OblId} {ℓ : Layer} :
   iapply spin_wait_obl N α rfl $$ Hst Hres Hw Hfu Hf₂ Hexit
 
 /-- The primary that owes `k`, at its store, with no fuel at hand: the ledger pays the store
-and a blocked store, which stays at the store and retries, by Löb induction. -/
+and a blocked store, which stays at the store and retries, by coinduction. -/
 example {c : Idx → Nat} {k : OblId} {l : List Nat} :
     storesHalf γs l ⊢@{IProp GF}
       (storesHalf γs (l ++ [1]) -∗ wpHartAt γs g .primary i c {k} .halt) -∗
       wpHartAt γs g .primary i c {k} (.store 1 .halt) := by
   iintro Hl K
-  iloeb as IH
+  iapply (wpHartAt_coind (c := fun _ : Unit => c) (B := fun _ => ({k} : OblIds))
+    (m := fun _ => Prog.store 1 .halt)
+    (I := fun _ => iprop(storesHalf γs l ∗
+      (storesHalf γs (l ++ [1]) -∗ wpHartAt γs g .primary i c {k} .halt)))) $$ [] %() [Hl K]
+  rotate_left
+  · iframe Hl K
+  iintro !> %gh' %hg #IH %_ ⟨Hl, K⟩
   iapply wpHartAt_store_acc
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
-  inext
   iexists l
   iframe Hl
   isplit
-  · iintro - Hl
+  · iintro Hl
     imod Hclose
     imodintro
+    iapply wpHartAt_hyp_mono hg hg
     iapply K $$ Hl
-  · iintro - Hl
+  · iintro Hl
     imod Hclose
     imodintro
-    iapply IH $$ Hl K
+    iapply IH $$ %()
+    iframe Hl K
 
 /-- The device that owes `k`, at its loop head, with a witness of its arm whose package carries a
 large unit of `k`: an idle step spends the large unit of the reserve, and its credit buys it
@@ -135,15 +137,14 @@ example {kw : FairWitId} {e : Nat} {k : OblId} {ℓ : Layer} (α : Fuel) :
     intro c he
     iintro Hd #Hw Hfu Hf
     iapply wpDevAt_top_wit_acc he $$ Hw Hf
-    iapply fupd_mask_intro Std.LawfulSet.empty_subset
+    iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
     iintro Hclose
-    inext
     isplit
-    · iintro - Hf
+    · iintro Hf
       imod Hclose
       imodintro
       iapply Hd $$ Hf
-    · iintro - Hcr
+    · iintro Hcr
       imod Hclose
       imod Fair.fuels_decr kw α _ $$ Hfu Hcr with ⟨%α₀, %hlt, Hfu, HP⟩
       ihave Hf := fuels_singleton_of_package k ℓ ℵ rfl $$ HP
@@ -172,7 +173,7 @@ example {k : OblId} {α : Fuel} {B : OblIds} {n : Nat} :
   iexact Hlap
 
 /-- The exit of the secondary's loop at the empty bill costs nothing. -/
-example {c : Idx → Nat} :
+example [FullDomain GF] {c : Idx → Nat} :
     resvAlways g γs ⊢@{IProp GF} wpHartAt γs g .secondary i c ∅ (.jump .spinExit) := by
   iintro #Hres
   iapply spin_exit $$ Hres []
@@ -216,12 +217,11 @@ example {c : Idx → Nat} {K B : OblIds} {ℓ : Layer} {μ : Measure} {b : Nat} 
   iexists _
   iframe Hb
   iapply wpHartAt_send_acc
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
-  inext
   iexists q
   iframe Hq
-  iintro - Hq
+  iintro Hq
   imod Hclose
   imodintro
   iapply K $$ Hk Hf Hq
@@ -229,7 +229,8 @@ example {c : Idx → Nat} {K B : OblIds} {ℓ : Layer} {μ : Measure} {b : Nat} 
 /-- An obligation made under a hart whose children are in an invariant: the invariant stays open
 from the moment it supplies the children, around the model update at the smaller mask, until it
 is closed with the children that include the new obligation. -/
-example (N : Namespace) {c : Idx → Nat} {B : OblIds} {ℓ : Layer} {μ : Measure} {m : Prog} :
+example (N : Namespace) [FullDomain GF] {c : Idx → Nat} {B : OblIds} {ℓ : Layer} {μ : Measure}
+    {m : Prog} :
     inv N (∃ K, thKids i K) ⊢@{IProp GF}
       (∀ k, Wit.layer k ℓ -∗ Obl.fuel k ℓ μ -∗ wpHartAt γs g h i c (B.insert k) m) -∗
       wpHartAt γs g h i c B m := by
@@ -237,7 +238,7 @@ example (N : Namespace) {c : Idx → Nat} {B : OblIds} {ℓ : Layer} {μ : Measu
   iintro #HI K
   iapply wpHartAt_bill
   iintro Hb
-  imod inv_acc_timeless hN $$ HI with ⟨⟨%K, Hk⟩, Hclose⟩
+  imod inv_acc hN $$ HI with ⟨⟨%K, Hk⟩, Hclose⟩
   imod bill_obl_new (E := ⊤ \ ↑N) ℓ μ $$ Hb Hk with ⟨%k, %_, Hb, Hk, -, -, Hw, Hf⟩
   imod Hclose $$ [Hk] with -
   · iexists _
