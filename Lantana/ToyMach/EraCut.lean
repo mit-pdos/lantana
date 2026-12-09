@@ -21,7 +21,8 @@ See `docs/toymach.md`, §7. -/
 namespace Lantana.ToyMach
 
 open Iris Iris.BI Iris.ProofMode Iris.Std
-open scoped Lantana.Measure Lantana.TrSpec
+open NoStepIndex (Rank)
+open scoped Lantana.Measure Lantana.TrProp
 open Iris.ProgramLogic (toVal Language PrimStep EvContext)
 open Iris.ProgramLogic.PrimStep (primStep)
 
@@ -50,7 +51,8 @@ theorem eraRegN_subset_diff_resvN (g g' : Nat) :
   exact ndot_ne_disjoint toyN (by decide : "era_reg" ≠ "resv") p
     ⟨nclose_subseteq eraRegN g p hp, nclose_subseteq resvN g' p h'⟩
 
-variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+variable {GF : WorldSig} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+  [FullDomain GF] {rh gh : lwp.Hyp Expr Val GF}
 
 /-! ## The cut -/
 
@@ -63,9 +65,9 @@ theorem wpPower_cut_era (i : ThreadId) (g : Nat) (γr : CrashRegistry.Names) (E 
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF}
       CrashRegistry.members γr [3 * g + 1, 3 * g + 2, 3 * g + 3] -∗ powerVar g true -∗
       (∀ es, ⌜Eras es g true⌝ -∗ eventsVar es ={⊤, E}=∗
-        ▷ (£ 1 ={E, ⊤}=∗ eventsVar (es ++ [.powerOff]) ∗
-          (powerVar (g + 1) false -∗ eraOver g -∗ wpPower i))) -∗
-      wpPower i := by
+        |={E, ⊤}=> eventsVar (es ++ [.powerOff]) ∗
+          (powerVar (g + 1) false -∗ eraOver g -∗ wpPower i gh gh)) -∗
+      wpPower i rh gh := by
   iintro #R Hmem Hp H
   unfold wpPower
   iapply lwp_lift_step_gen_si_late_owned rfl
@@ -108,11 +110,6 @@ theorem wpPower_cut_era (i : ThreadId) (g : Nat) (γr : CrashRegistry.Names) (E 
   isplitr
   · iapply Fair.witnesses_empty
   iintro HG - - - -
-  iapply (alc_credits (Ordinals.Ordinal.ofNat 1)).mpr
-  iapply alc_later.mpr
-  iapply alc_intro
-  inext
-  iintro Hcr
   imod genAuth_update $$ Hg with ⟨Hg, #Ho⟩
   ihave #HD : (eraSpec (GF := GF) σ.gen).dead $$ [Ho]
   · rw [eraSpec_dead]
@@ -125,9 +122,9 @@ theorem wpPower_cut_era (i : ThreadId) (g : Nat) (γr : CrashRegistry.Names) (E 
     intro j _ ⟨h₁, h₂⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false]
     omega
-  iapply CrashRegistry.crash_close_si (E₁ := ⊤) (fun _ _ => CoPset.mem_full)
+  iapply CrashRegistry.crash_close_si (E₁ := ⊤) (fun _ _ => CoPset.mem_full) Rank.le_rfl
     (guar_eraOver_goal σ.gen) hφ $$ Hc Ho HD
-  imod H $$ Hcr with ⟨He, Hk⟩
+  imod H with ⟨He, Hk⟩
   imod Hm $$ %_ He Hg with ⟨Hp, Hm⟩
   imodintro
   rw [stateInterp_eq]

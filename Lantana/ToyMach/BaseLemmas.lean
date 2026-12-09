@@ -16,8 +16,10 @@ empty bill), and the power thread's (`wpPower`), each at the coinduction hypothe
 of `lWP⟨rh, gh⟩` (plain by default).  A step over the toy's state interpretation
 (`lwp_step_gen_mupd`, `lwp_step_gen`) gives the base lemmas of a live and of a dead thread
 (`wpHartAt_lift_gen`, `wpHartAt_of_eraOver`, `wpDevAt_lift_gen`, `wpDevAt_of_eraOver`).
-Coinduction over the threads is `wpHart_coind`, `wpDev_coind`.  The ledger's operations are
-model updates (`bill_obl_new`, `bill_erase_discharged`, `wpHartAt_bill`, `wpDevAt_bill`).
+Coinduction over the threads is `wpHart_coind`, `wpDev_coind`; at one thread, over its counts
+and bills, `wpHartAt_coind`, `wpDevAt_coind`; the power thread's is `wpPower_coind`.  The
+ledger's operations are model updates (`bill_obl_new`, `bill_erase_discharged`, `wpHartAt_bill`,
+`wpDevAt_bill`).
 See `docs/toymach.md`, §3.2 and §6. -/
 
 @[expose] public noncomputable section
@@ -236,6 +238,93 @@ theorem wpDev_coind {A : Type _} {I : A → IProp GF} {γs : EraNames} {g : Nat}
     iapply Hw $$ Hera Hc Hb
   ihave Hco := Hco $$ %(x, i, c) [HI Hc Hb]
   · iframe HI Hera Hc Hb
+  iapply lwp_mono (fun v => nomatch v) $$ Hco
+
+/-- Coinduction over a family of a hart's weakest preconditions at one thread, at their counts
+and bills. -/
+theorem wpHartAt_coind {A : Type _} {I : A → IProp GF} {γs : EraNames} {g : Nat} {h : HartId}
+    {i : ThreadId} {c : A → Idx → Nat} {B : A → OblIds} {m : A → Prog} :
+    □ (∀ gh' : lwp.Hyp Expr Val GF, ⌜gh ≤ gh'⌝ -∗
+        □ (∀ x, I x -∗ wpHartAt γs g h i (c x) (B x) (m x) gh' gh') -∗
+        ∀ x, I x -∗ wpHartAt γs g h i (c x) (B x) (m x) rh gh') ⊢
+      ∀ x, I x -∗ wpHartAt γs g h i (c x) (B x) (m x) rh gh := by
+  have key := lwp_coind_gen_le (r := rh) (g := gh) (s := .NotStuck)
+    (I := fun x : A => iprop(I x ∗ isEra g γs ∗ Fair.countsOn (ThOwns i) (c x) ∗ billIs i (B x)))
+    (i := fun _ => i) (E := fun _ => ⊤) (e := fun x => Expr.hart g h (m x))
+    (Φ := fun _ (w : Val) => nomatch w)
+  iintro #H %x HI
+  iunfold wpHartAt
+  iintro #Hera Hc Hb
+  ihave Hco := key $$ []
+  · iintro !> %gh' %hg #IH %y ⟨HI, #Hera, Hc, Hb⟩
+    ihave Hw := H $$ %gh' %hg [] %y HI
+    · iintro !> %z HI
+      iunfold wpHartAt
+      iintro #Hera' Hc' Hb'
+      iapply lwp_mono (fun v => nomatch v)
+      iapply lwp_base
+      iapply IH $$ %z
+      iframe HI Hera' Hc' Hb'
+    iunfold wpHartAt at Hw
+    iapply lwp_mono (fun v => nomatch v)
+    iapply Hw $$ Hera Hc Hb
+  ihave Hco := Hco $$ %x [HI Hc Hb]
+  · iframe HI Hera Hc Hb
+  iapply lwp_mono (fun v => nomatch v) $$ Hco
+
+/-- `wpHartAt_coind` for the device. -/
+theorem wpDevAt_coind {A : Type _} {I : A → IProp GF} {γs : EraNames} {g : Nat} {i : ThreadId}
+    {c : A → Idx → Nat} {B : A → OblIds} {d : A → DevProg} :
+    □ (∀ gh' : lwp.Hyp Expr Val GF, ⌜gh ≤ gh'⌝ -∗
+        □ (∀ x, I x -∗ wpDevAt γs g i (c x) (B x) (d x) gh' gh') -∗
+        ∀ x, I x -∗ wpDevAt γs g i (c x) (B x) (d x) rh gh') ⊢
+      ∀ x, I x -∗ wpDevAt γs g i (c x) (B x) (d x) rh gh := by
+  have key := lwp_coind_gen_le (r := rh) (g := gh) (s := .NotStuck)
+    (I := fun x : A => iprop(I x ∗ isEra g γs ∗
+      Fair.countsOn (fun f : Idx => f.owner = i) (c x) ∗ billIs i (B x)))
+    (i := fun _ => i) (E := fun _ => ⊤) (e := fun x => Expr.dev g (d x))
+    (Φ := fun _ (w : Val) => nomatch w)
+  iintro #H %x HI
+  iunfold wpDevAt
+  iintro #Hera Hc Hb
+  ihave Hco := key $$ []
+  · iintro !> %gh' %hg #IH %y ⟨HI, #Hera, Hc, Hb⟩
+    ihave Hw := H $$ %gh' %hg [] %y HI
+    · iintro !> %z HI
+      iunfold wpDevAt
+      iintro #Hera' Hc' Hb'
+      iapply lwp_mono (fun v => nomatch v)
+      iapply lwp_base
+      iapply IH $$ %z
+      iframe HI Hera' Hc' Hb'
+    iunfold wpDevAt at Hw
+    iapply lwp_mono (fun v => nomatch v)
+    iapply Hw $$ Hera Hc Hb
+  ihave Hco := Hco $$ %x [HI Hc Hb]
+  · iframe HI Hera Hc Hb
+  iapply lwp_mono (fun v => nomatch v) $$ Hco
+
+/-- Coinduction over a family of the power thread's weakest preconditions at one thread. -/
+theorem wpPower_coind {A : Type _} {I : A → IProp GF} {i : ThreadId} :
+    □ (∀ gh' : lwp.Hyp Expr Val GF, ⌜gh ≤ gh'⌝ -∗ □ (∀ x, I x -∗ wpPower i gh' gh') -∗
+        ∀ x, I x -∗ wpPower i rh gh') ⊢
+      ∀ x, I x -∗ wpPower i rh gh := by
+  have key := lwp_coind_gen_le (r := rh) (g := gh) (s := .NotStuck) (I := I)
+    (i := fun _ => i) (E := fun _ => ⊤) (e := fun _ => Expr.power)
+    (Φ := fun _ (w : Val) => nomatch w)
+  iintro #H %x HI
+  iunfold wpPower
+  ihave Hco := key $$ []
+  · iintro !> %gh' %hg #IH %y HI
+    ihave Hw := H $$ %gh' %hg [] %y HI
+    · iintro !> %z HI
+      iunfold wpPower
+      iapply lwp_mono (fun v => nomatch v)
+      iapply lwp_base
+      iapply IH $$ %z HI
+    iunfold wpPower at Hw
+    iapply lwp_mono (fun v => nomatch v) $$ Hw
+  ihave Hco := Hco $$ %x HI
   iapply lwp_mono (fun v => nomatch v) $$ Hco
 
 /-! ## A step that forks nothing and keeps the statuses -/

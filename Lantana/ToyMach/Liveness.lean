@@ -24,7 +24,7 @@ See `docs/toymach.md`, §4 and §10. -/
 namespace Lantana.ToyMach
 
 open Iris
-open scoped Lantana.TrProp Lantana.TrSpec
+open scoped Lantana.TrProp
 
 /-- The trace reading of the secondaries' promises: whenever era `g` is live, eventually the
 secondary of generation `g` has halted or generation `g` is over; for every `g`. -/
@@ -32,14 +32,12 @@ def secHaltsOrOver : TrProp (EventCfg Expr State Event) := fun τ =>
   ∀ g, ((TrProp.state fun σ _ => σ.Live g) ⇝ₜ
     (TrProp.state (fun _ tp => SecHalted g tp) ∨ₜ TrProp.state fun σ _ => g < σ.gen)) τ
 
-variable {GF : BundledGFunctors}
-
 /-- **The logic's side of item 4.**  Always, the global formula's reading gives that whenever era
 `g` is live, eventually the secondary of `g` has halted or generation `g` is over. -/
 theorem always_toySpec_external_subset_secHaltsOrOver :
-    (□ₛ toySpec (GF := GF)).external ⊆ secHaltsOrOver := by
+    (□ₜ toySpec) ⊆ secHaltsOrOver := by
   intro τ h g
-  refine CrashRegistry.leadsTo_of_groups (fun g' => eraReadings (GF := GF) g')
+  refine CrashRegistry.leadsTo_of_groups (fun g' => eraReadings g')
     (D := TrProp.state fun σ _ => σ.pow = false) (fun g' => TrProp.state fun σ _ => σ.gen = g')
     ?_ ?_ τ (TrProp.always_mono ?_ τ h)
   · rintro τ' ⟨hD, hT⟩
@@ -68,9 +66,9 @@ theorem always_toySpec_external_subset_secHaltsOrOver :
 /-- **The logic's side of item 5.**  Always, the global formula's reading gives the trace reading
 of the device's promises. -/
 theorem always_toySpec_external_subset_devPopsLive :
-    (□ₛ toySpec (GF := GF)).external ⊆ devPopsLive := by
+    (□ₜ toySpec) ⊆ devPopsLive := by
   intro τ h g e
-  refine CrashRegistry.leadsTo_of_groups (fun g' => eraReadings (GF := GF) g')
+  refine CrashRegistry.leadsTo_of_groups (fun g' => eraReadings g')
     (D := TrProp.state fun σ _ => σ.pow = false) (fun g' => TrProp.state fun σ _ => σ.gen = g')
     ?_ ?_ τ (TrProp.always_mono ?_ τ h)
   · rintro τ' ⟨hD, hT, -⟩
@@ -146,13 +144,13 @@ theorem toy_theorem (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior 
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState)) :
     noStuck τ ∧ eventsWellFormed τ ∧ resvSafe τ ∧ secHaltsLive τ ∧ bytesLive τ := by
-  obtain ⟨⟨h₁, h₂, h₄, h₅⟩, h₃⟩ := toy_adequacy 0 (□ₛ toySpec)
+  obtain ⟨⟨h₁, h₂, h₄, h₅⟩, h₃⟩ := toy_adequacy (□ₜ toySpec)
     (eventsWellFormed ∧ₜ resvSafe ∧ₜ secHaltsOrOver ∧ₜ devPopsLive)
-    (TrProp.and_intro (always_toySpec_external_subset_eventsWellFormed (GF := ToyGF))
-      (TrProp.and_intro (always_toySpec_external_subset_resvSafe (GF := ToyGF))
-        (TrProp.and_intro (always_toySpec_external_subset_secHaltsOrOver (GF := ToyGF))
-          (always_toySpec_external_subset_devPopsLive (GF := ToyGF)))))
-    τ hbeh hfair hhold hpos hinit (toy_start 0)
+    (TrProp.and_intro always_toySpec_external_subset_eventsWellFormed
+      (TrProp.and_intro always_toySpec_external_subset_resvSafe
+        (TrProp.and_intro always_toySpec_external_subset_secHaltsOrOver
+          always_toySpec_external_subset_devPopsLive)))
+    τ hbeh hfair hhold hpos hinit toy_start
   exact ⟨h₃, h₁, h₂, secHaltsLive_of_secHaltsOrOver hbeh h₄, bytesLive_of_devPopsLive hbeh h₅⟩
 
 /-- **The toy's theorem under strong fairness**: on every fairly scheduled behavior from the

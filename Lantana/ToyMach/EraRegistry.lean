@@ -21,7 +21,8 @@ See `docs/toymach.md`, §7. -/
 namespace Lantana.ToyMach
 
 open Iris Iris.BI Iris.ProofMode Iris.Std
-open scoped Lantana.Measure Lantana.TrSpec
+open NoStepIndex (HasRank Rank ghost_var_agree)
+open scoped Lantana.Measure Lantana.TrProp NoStepIndex.Lattice
 open Iris.ProgramLogic (toVal Language PrimStep EvContext)
 open Iris.ProgramLogic.PrimStep (primStep)
 
@@ -41,19 +42,19 @@ def DevPopped (g m : Nat) (σ : State) (es : List Event) : Prop :=
 secondary halted and one more pop of the device, each or the era over; the link, the secondary
 halted or its promise registered, and, while the era is live, a promise `devPops` of the bytes
 emitted registered; the dead state, the era over. -/
-def eraReadings {GF : BundledGFunctors} (g : Nat) :
-    CrashRegistry.Readings Expr State Event (GF := GF) Promise where
-  left _ := TrSpec.true
+def eraReadings (g : Nat) : CrashRegistry.Readings Expr State Event Promise where
+  left _ := ⌜True⌝ₜ
   goal t := match t with
-    | .flagStored => TrSpec.state fun σ _ => FlagStored g σ ∨ g < σ.gen
-    | .secHalts => TrSpec.state fun σ tp => SecHalted g tp ∨ g < σ.gen
-    | .devPops m => TrSpec.stateEvents fun σ es _ => DevPopped g m σ es ∨ g < σ.gen
-  linkSpec tags := TrSpec.stateEvents fun σ es tp =>
+    | .flagStored => TrProp.state fun σ _ => FlagStored g σ ∨ g < σ.gen
+    | .secHalts => TrProp.state fun σ tp => SecHalted g tp ∨ g < σ.gen
+    | .devPops m => TrProp.stateEvents fun σ es _ => DevPopped g m σ es ∨ g < σ.gen
+  linkSpec tags := TrProp.stateEvents fun σ es tp =>
     (SecHalted g tp ∨ ∃ k, get? tags k = some Promise.secHalts) ∧
       (σ.Live g → ∃ k, get? tags k = some (Promise.devPops (openBytes es).length))
-  deadSpec := TrSpec.state fun σ _ => g < σ.gen
+  deadSpec := TrProp.state fun σ _ => g < σ.gen
 
-variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+variable {GF : WorldSig} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+  {rh gh : lwp.Hyp Expr Val GF}
 
 /-- The generation is past an era that is over. -/
 theorem stateInterp_eraOver {g : Nat} {σ : State} {es : List Event} {tp : ThreadPool Expr} :
@@ -85,14 +86,14 @@ def devLink (g : Nat) (tags : OblMap Promise) : IProp GF :=
   iprop(∃ γs bs, eraName g γs ∗ outShare γs (1 : Qp).half.half bs ∗
     ⌜∃ k, get? tags k = some (Promise.devPops bs.length)⌝)
 
-instance secLink_timeless (g : Nat) (tags : OblMap Promise) :
-    Timeless (secLink (GF := GF) g tags) := by
-  unfold secLink hartHalted
+instance secLink_hasRank (g : Nat) (tags : OblMap Promise) :
+    HasRank (secLink (GF := GF) g tags) Rank.zero := by
+  unfold secLink
   infer_instance
 
-instance devLink_timeless (g : Nat) (tags : OblMap Promise) :
-    Timeless (devLink (GF := GF) g tags) := by
-  unfold devLink eraName
+instance devLink_hasRank (g : Nat) (tags : OblMap Promise) :
+    HasRank (devLink (GF := GF) g tags) Rank.zero := by
+  unfold devLink
   infer_instance
 
 /-- The secondary's part of the link reads: the secondary has halted or its promise is
@@ -133,7 +134,7 @@ theorem devLink_fact {g : Nat} {tags : OblMap Promise} {σ : State} {es : List E
 /-- The group of era `g`: tags `Promise`, with the readings `eraReadings g`, the device's at the
 layer `0` with the primary's, the secondary's at `1`; the link, its secondary's part and its
 device's part; the dead state, the era is over. -/
-def eraSpec (g : Nat) : CrashRegistry.Spec Expr State Event (GF := GF) Promise where
+def eraSpec (g : Nat) : CrashRegistry.Spec Expr State Event (GF := GF) Promise Rank.zero where
   toReadings := eraReadings g
   N := eraRegN.@g
   layer t := match t with
@@ -146,7 +147,7 @@ def eraSpec (g : Nat) : CrashRegistry.Spec Expr State Event (GF := GF) Promise w
     refine guar_stateEvents _ _ fun σ es tp => ?_
     refine (and_intro ((sep_mono_right sep_elim_left).trans secLink_fact)
       ((sep_mono_right sep_elim_right).trans devLink_fact)).trans ?_
-    exact pure_and.2
+    exact pure_and.1
   dead := eraOver g
   guar_dead := by
     dsimp only [eraReadings]
@@ -173,8 +174,8 @@ theorem eraSpec_layer_secHalts {g : Nat} : (eraSpec (GF := GF) g).layer .secHalt
 theorem eraSpec_dead (g : Nat) : (eraSpec (GF := GF) g).dead = eraOver g := rfl
 
 /-- Every formula guarantees the left reading of a promise of the era. -/
-theorem guar_eraSpec_left (g : Nat) (t : Promise) (P : IProp GF) :
-    ⊢ P ⊨ₜ (eraSpec g).left t :=
+theorem guar_eraSpec_left (g : Nat) (t : Promise) (P : IProp GF) {r : GF.I} [HasRank P r] :
+    ⊢ P ⊨ₜ (eraSpec (GF := GF) g).left t :=
   guar_true
 
 omit [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
@@ -268,22 +269,22 @@ theorem eraSpec_link_insert_devPops {g : Nat} {tags : OblMap Promise} {γs : Era
 
 /-- An era that is over guarantees the goal of each of its promises. -/
 theorem guar_eraOver_goal (g : Nat) (t : Promise) :
-    ⊢@{IProp GF} eraOver g ⊨ₜ (eraSpec g).goal t := by
+    ⊢@{IProp GF} eraOver g ⊨ₜ (eraSpec (GF := GF) g).goal t := by
   cases t
-  · change ⊢ eraOver g ⊨ₜ TrSpec.state fun σ _ => FlagStored g σ ∨ g < σ.gen
+  · change ⊢ eraOver g ⊨ₜ TrProp.state fun σ _ => FlagStored g σ ∨ g < σ.gen
     refine guar_state _ _ fun σ es tp => ?_
     iintro H
     ihave %h := stateInterp_eraOver $$ H
     ipureintro
     exact .inr h
-  · change ⊢ eraOver g ⊨ₜ TrSpec.state fun (σ : State) tp => SecHalted g tp ∨ g < σ.gen
+  · change ⊢ eraOver g ⊨ₜ TrProp.state fun (σ : State) tp => SecHalted g tp ∨ g < σ.gen
     refine guar_state _ _ fun σ es tp => ?_
     iintro H
     ihave %h := stateInterp_eraOver $$ H
     ipureintro
     exact .inr h
   · rename_i m
-    change ⊢ eraOver g ⊨ₜ TrSpec.stateEvents fun σ es _ => DevPopped g m σ es ∨ g < σ.gen
+    change ⊢ eraOver g ⊨ₜ TrProp.stateEvents fun σ es _ => DevPopped g m σ es ∨ g < σ.gen
     refine guar_stateEvents _ _ fun σ es tp => ?_
     iintro H
     ihave %h := stateInterp_eraOver $$ H
@@ -292,8 +293,8 @@ theorem guar_eraOver_goal (g : Nat) (t : Promise) :
 
 /-- The record of the halted secondary guarantees the goal of the secondary's promise. -/
 theorem guar_hartHalted_secHalts (g : Nat) :
-    ⊢@{IProp GF} hartHalted (3 * g + 2) g .secondary ⊨ₜ (eraSpec g).goal .secHalts := by
-  change ⊢ _ ⊨ₜ TrSpec.state fun (σ : State) tp => SecHalted g tp ∨ g < σ.gen
+    ⊢@{IProp GF} hartHalted (3 * g + 2) g .secondary ⊨ₜ (eraSpec (GF := GF) g).goal .secHalts := by
+  change ⊢ _ ⊨ₜ TrProp.state fun (σ : State) tp => SecHalted g tp ∨ g < σ.gen
   refine guar_state _ _ fun σ es tp => ?_
   iintro ⟨Hs, #Hh⟩
   ihave %h := hartHalted_lookup $$ Hs Hh
@@ -304,8 +305,8 @@ theorem guar_hartHalted_secHalts (g : Nat) :
 promise. -/
 theorem guar_storesSnap_flagStored (g : Nat) (γs : EraNames) :
     ⊢@{IProp GF} iprop(eraName g γs ∗ storesSnap γs [0, 1]) ⊨ₜ
-      (eraSpec g).goal .flagStored := by
-  change ⊢ _ ⊨ₜ TrSpec.state fun σ _ => FlagStored g σ ∨ g < σ.gen
+      (eraSpec (GF := GF) g).goal .flagStored := by
+  change ⊢ _ ⊨ₜ TrProp.state fun σ _ => FlagStored g σ ∨ g < σ.gen
   refine guar_state _ _ fun σ es tp => ?_
   rw [stateInterp_eq]
   iintro ⟨⟨-, Hm, -, -⟩, #Hn, #Hs⟩
@@ -324,7 +325,7 @@ theorem guar_storesSnap_flagStored (g : Nat) (γs : EraNames) :
 with the snapshot, or that the era is over. -/
 theorem guar_outSnap (g : Nat) (γs : EraNames) (bs : List Nat) :
     ⊢@{IProp GF} iprop(eraName g γs ∗ outSnap γs bs) ⊨ₜ
-      TrSpec.stateEvents fun σ es _ => (σ.Live g ∧ bs <+: openBytes es) ∨ g < σ.gen := by
+      TrProp.stateEvents fun σ es _ => (σ.Live g ∧ bs <+: openBytes es) ∨ g < σ.gen := by
   refine guar_stateEvents _ _ fun σ es tp => ?_
   rw [stateInterp_eq]
   iintro ⟨⟨-, Hm, -, -⟩, #Hn, #Hs⟩
@@ -340,8 +341,9 @@ theorem guar_outSnap (g : Nat) (γs : EraNames) (bs : List Nat) :
 /-- A snapshot of more than `m` bytes an era has emitted guarantees the goal of the device's
 promise `devPops m`. -/
 theorem guar_outSnap_devPops {g m : Nat} {γs : EraNames} {bs : List Nat} (hm : m < bs.length) :
-    ⊢@{IProp GF} iprop(eraName g γs ∗ outSnap γs bs) ⊨ₜ (eraSpec g).goal (.devPops m) := by
-  change ⊢ _ ⊨ₜ TrSpec.stateEvents fun σ es _ => DevPopped g m σ es ∨ g < σ.gen
+    ⊢@{IProp GF} iprop(eraName g γs ∗ outSnap γs bs) ⊨ₜ
+      (eraSpec (GF := GF) g).goal (.devPops m) := by
+  change ⊢ _ ⊨ₜ TrProp.stateEvents fun σ es _ => DevPopped g m σ es ∨ g < σ.gen
   refine guar_stateEvents _ _ fun σ es tp => ?_
   rw [stateInterp_eq]
   iintro ⟨⟨-, Hm, -, -⟩, #Hn, #Hs⟩
@@ -357,8 +359,9 @@ theorem guar_outSnap_devPops {g m : Nat} {γs : EraNames} {bs : List Nat} (hm : 
 /-- Half of an era's queue at the empty queue guarantees the goal of the device's promise
 `devPops m`. -/
 theorem guar_queueVar_devPops {g m : Nat} {γs : EraNames} :
-    ⊢@{IProp GF} iprop(eraName g γs ∗ queueVar γs []) ⊨ₜ (eraSpec g).goal (.devPops m) := by
-  change ⊢ _ ⊨ₜ TrSpec.stateEvents fun σ es _ => DevPopped g m σ es ∨ g < σ.gen
+    ⊢@{IProp GF} iprop(eraName g γs ∗ queueVar γs []) ⊨ₜ
+      (eraSpec (GF := GF) g).goal (.devPops m) := by
+  change ⊢ _ ⊨ₜ TrProp.stateEvents fun σ es _ => DevPopped g m σ es ∨ g < σ.gen
   refine guar_stateEvents _ _ fun σ es tp => ?_
   rw [stateInterp_eq]
   iintro ⟨⟨-, Hm, -, -⟩, #Hn, Hq⟩
@@ -390,24 +393,25 @@ def eraPromise (γr : CrashRegistry.Names) (g : Nat) (j : ThreadId) (k : OblId) 
 
 /-! ## The start of an era's registry -/
 
-/-- A promise with tag `t` made under thread `j`, a member of the opened registry with no
+variable [FullDomain GF]
+
+/-- A promise with tag `t` made under thread `j`, a member of the live registry with no
 children, with the formulas `True` and `eraOver g`: the obligation, not registered before, joins
 the thread's bill, with a reserve `μ` of its fuel. -/
 theorem eraPromise_create {γr : CrashRegistry.Names} {tags : OblMap Promise} {g : Nat}
     {j : ThreadId} {E : CoPset} (t : Promise) (μ : Measure) :
-    CrashRegistry.opened (eraSpec g) γr tags ⊢@{IProp GF}
+    CrashRegistry.live (eraSpec g) γr tags ⊢@{IProp GF}
       CrashRegistry.kids γr (.thread j) ∅ -∗ billIs j ∅ -∗
       |={E}=>m ∃ k, ⌜get? tags k = none⌝ ∗
-        CrashRegistry.opened (eraSpec g) γr (insert tags k t) ∗ eraPromise γr g j k t μ ∗
+        CrashRegistry.live (eraSpec g) γr (insert tags k t) ∗ eraPromise γr g j k t μ ∗
         billIs j {k} := by
   iintro Ho Hk Hb
-  icases CrashRegistry.promise_create_true (E := E) t (eraOver g) (guar_eraSpec_left g t _)
-    $$ Ho Hk with ⟨Kp, Hcr⟩
+  icases CrashRegistry.promise_create_true (E := E) t (eraOver g) Rank.le_rfl
+    (guar_eraSpec_left g t _) $$ Ho Hk with ⟨Kp, Hcr⟩
   imod bill_obl_new (E := E) ((eraSpec g).layer t) μ $$ Hb Kp
     with ⟨%k, -, Hb, Kp, Kk, Oa, #W, Hf⟩
   imod Hcr $$ %k Kp Kk Oa W [] with ⟨%hk, Ho, Hk, Hown, Hkk, #U⟩
-  · inext
-    iapply guar_eraOver_goal
+  · iapply guar_eraOver_goal
   imodintro
   iexists k
   rw [show (∅ : OblIds).insert k = {k} from rfl]
@@ -417,7 +421,7 @@ theorem eraPromise_create {γr : CrashRegistry.Names} {tags : OblMap Promise} {g
     exact hk
   unfold eraPromise
   iframe Hk Hown Hkk W Hf
-  iexists iprop(True), eraOver g
+  iexists _, _
   iexact U
 
 /-- **The start of an era's registry**, in a model update: from the nodes of the era's three
@@ -460,7 +464,7 @@ bills, and of the power thread. -/
 theorem wpPower_on_era (i : ThreadId) (g : Nat) (μ₁ μ₂ μ₃ : Measure) :
     powerVar g false ⊢@{IProp GF}
       (∀ es, ⌜Eras es g false⌝ -∗ eventsVar es ={⊤,∅}=∗
-        ▷ (£ 1 ={∅}=∗ eventsVar (es ++ [.powerOn]) ∗
+        |={∅}=> eventsVar (es ++ [.powerOn]) ∗
           ∀ γs γr k₁ k₂ k₃, isEra g γs -∗ eraMirror γs MState.reset -∗
             outShare γs (1 : Qp).half.half [] -∗ powerVar g true -∗
             CrashRegistry.registry (eraSpec g) γr -∗
@@ -470,8 +474,8 @@ theorem wpPower_on_era (i : ThreadId) (g : Nat) (μ₁ μ₂ μ₃ : Measure) :
             eraPromise γr g (3 * g + 3) k₃ (.devPops 0) μ₃ -∗
             |={∅,⊤}=>m (wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k₁} primaryProg ∗
               wpHartAt γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg ∗
-              wpDevAt γs g (3 * g + 3) (fun _ => 0) {k₃} .top ∗ wpPower i))) -∗
-      wpPower i := by
+              wpDevAt γs g (3 * g + 3) (fun _ => 0) {k₃} .top ∗ wpPower i gh gh)) -∗
+      wpPower i rh gh := by
   iintro Hp H
   unfold wpPower
   iapply lwp_lift_step_gen_si_late_owned rfl
@@ -510,12 +514,7 @@ theorem wpPower_on_era (i : ThreadId) (g : Nat) (μ₁ μ₂ μ₃ : Measure) :
   isplitr
   · iapply Fair.witnesses_empty
   iintro HG - - - Hforks
-  iapply (alc_credits (Ordinals.Ordinal.ofNat 1)).mpr
-  iapply alc_later.mpr
-  iapply alc_intro
-  inext
-  iintro Hcr
-  imod H $$ Hcr with ⟨He, H⟩
+  imod H with ⟨He, H⟩
   imod Hm $$ He with ⟨%γs, #Hn, Hμ, Ho, Hp, Hm⟩
   have hlen := hS.shape.length_of_pow_eq_false hp
   icases forks_split tp.length (powerFork σ.gen).length $$ Hforks with ⟨Hnodes, HGs⟩
@@ -551,14 +550,19 @@ theorem wpPower_on_era (i : ThreadId) (g : Nat) (μ₁ μ₂ μ₃ : Measure) :
   imodintro
   iframe Hw
   iapply BigSepL.bigSepL_cons.mpr
+  have hbot : ∀ a, (⊥ : lwp.Hyp Expr Val GF) a ⊢ gh a := fun a =>
+    (NoStepIndex.Lattice.pi_bot_apply a).1.trans false_elim
   isplitl [Hw₁ Hc₁ Hb₁]
-  · iapply wpHartAt_lwp $$ Hera Hc₁ Hb₁ Hw₁
+  · iapply wpHartAt_lwp $$ Hera Hc₁ Hb₁
+    iapply wpHartAt_hyp_mono hbot hbot $$ Hw₁
   iapply BigSepL.bigSepL_cons.mpr
   isplitl [Hw₂ Hc₂ Hb₂]
-  · iapply wpHartAt_lwp $$ Hera Hc₂ Hb₂ Hw₂
+  · iapply wpHartAt_lwp $$ Hera Hc₂ Hb₂
+    iapply wpHartAt_hyp_mono hbot hbot $$ Hw₂
   iapply BigSepL.bigSepL_cons.mpr
   isplitl [Hd Hc₃ Hb₃]
-  · iapply wpDevAt_lwp $$ Hera Hc₃ Hb₃ Hd
+  · iapply wpDevAt_lwp $$ Hera Hc₃ Hb₃
+    iapply wpDevAt_hyp_mono hbot hbot $$ Hd
   iapply BigSepL.bigSepL_nil.mpr
   iempintro
 
