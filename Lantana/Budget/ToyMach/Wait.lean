@@ -21,10 +21,11 @@ See `docs/budget.md`, §10. -/
 namespace Lantana.ToyMach.Budgeted
 
 open Iris Iris.BI Iris.ProofMode
+open NoStepIndex (HasRank)
 open scoped Lantana.Measure
 
-variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
-  [TemporalInterp Expr State Event GF]
+variable {GF : WorldSig} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+  [TemporalInterp Expr State Event GF] [FullDomain GF] {rh gh : lwp.Hyp Expr Val GF}
 
 variable {γs : EraNames} {g : Nat} {i : ThreadId} {c : Idx → Nat} {B : OblIds} {L : Layer}
 
@@ -35,16 +36,14 @@ abbrev exitDepth : Depth := Depth.above []
 jumps to its halt; the caller owes the halted hart. -/
 theorem spin_exit :
     resvAlways g γs ⊢@{IProp GF} Budget.unit B L exitDepth -∗
-      wpHartAt γs g .secondary i c B .halt -∗
-      wpHartAt γs g .secondary i c B (.jump .spinExit) := by
+      wpHartAt γs g .secondary i c B .halt gh gh -∗
+      wpHartAt γs g .secondary i c B (.jump .spinExit) rh gh := by
   iintro #Hres HU Hhalt
   iapply wpHartAt_fupd
   imod Budget.enter $$ HU with HG
   imodintro
   gas_jump HG
   iapply wpHartAt_release_resvAlways $$ Hres
-  inext
-  iintro -
   gas_jump HG
   iexact Hhalt
 
@@ -55,21 +54,21 @@ abbrev spinDepth : Depth := Depth.above []
 and an invariant whose content `I` bounds the stores by `[0, 1]` (`hI`): a unit pays the boundary
 in front of the first load and a wait on the fairness witness `kw` of `visible i 1`, each pass
 of which has the gas of a lap. -/
-theorem spin_wait_inv (N : Namespace) (I : IProp GF)
+theorem spin_wait_inv (N : Namespace) (I : IProp GF) {s : GF.I} [HasRank I s]
     (hI : ∀ l, I ⊢ storesSnap γs [0, 1] -∗ storesSnap γs l -∗ ⌜l <+: [0, 1]⌝)
     {kw : FairWitId} {e : Nat} (α : Fuel) (he : c (.visible i 1) = e) :
     storesSnap γs [0, 1] ⊢@{IProp GF} inv N I -∗ resvAlways g γs -∗
       Fair.wit kw (.visible i 1) e -∗ Fair.fuels kw α ∅ -∗ Budget.unit B L spinDepth -∗
-      (∀ c', wpHartAt γs g .secondary i c' B (.jump .spinExit)) -∗
-      wpHartAt γs g .secondary i c B (code .spin) := by
+      (∀ c', wpHartAt γs g .secondary i c' B (.jump .spinExit) gh gh) -∗
+      wpHartAt γs g .secondary i c B (code .spin) rh gh := by
   have hN : (↑N : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
   iintro #Hsn #Hst #Hres #Hw Hfu HU Hexit
   iapply wpHartAt_fupd
   imod Budget.enter_wait_gas $$ HU with ⟨HG, HW⟩
   imod Budget.gas_fair_ind kw α
     iprop(∀ c' : Idx → Nat, ⌜c' (.visible i 1) = e⌝ -∗
-      (∀ c'', wpHartAt γs g .secondary i c'' B (.jump .spinExit)) -∗
-      wpHartAt γs g .secondary i c' B (code .spinLoad)) $$ HW Hfu [] with HQ
+      (∀ c'', wpHartAt γs g .secondary i c'' B (.jump .spinExit) gh gh) -∗
+      wpHartAt γs g .secondary i c' B (code .spinLoad) gh gh) $$ HW Hfu [] with HQ
   · imodintro
     iintro IH
     imodintro
@@ -79,13 +78,10 @@ theorem spin_wait_inv (N : Namespace) (I : IProp GF)
     iinv Hst with Hs Hclose
     iapply fupd_mask_intro Std.LawfulSet.empty_subset
     iintro Hclose'
-    inext
-    iintro %l %t' %v %hv #Hsl - Hout
+    iintro %l %t' %v %hv #Hsl Hout
     ihave %hpre := hI l $$ Hs Hsn Hsl
     imod Hclose'
-    imod Hclose $$ [Hs] with -
-    · inext
-      iexact Hs
+    imod Hclose $$ Hs with -
     icases Hout with (%htt | ⟨%htt, Hcr⟩)
     · obtain rfl := eq_one_of_prefix hpre hv htt
       imodintro
@@ -99,19 +95,13 @@ theorem spin_wait_inv (N : Namespace) (I : IProp GF)
       · rw [ite_eq_right hv1]
         gas_jump HG
         iapply wpHartAt_release_resvAlways $$ Hres
-        inext
-        iintro -
         gas_jump HG
         iapply wpHartAt_reserve_resvAlways $$ Hres
-        inext
-        iintro -
         gas_jump HG
         iapply HQ $$ %_ %((loadCounts_visible_of_lt htt).trans he') Hexit
   imodintro
   simp only [code]
   iapply wpHartAt_reserve_resvAlways $$ Hres
-  inext
-  iintro -
   gas_jump HG
   iapply HQ $$ %c %he Hexit
 
@@ -121,12 +111,12 @@ theorem spin_wait_gen (N : Namespace) {kw : FairWitId} {e : Nat} (α : Fuel)
     (he : c (.visible i 1) = e) :
     inv N (storesHalf γs [0, 1]) ⊢@{IProp GF} resvAlways g γs -∗ Fair.wit kw (.visible i 1) e -∗
       Fair.fuels kw α ∅ -∗ Budget.unit B L spinDepth -∗
-      (∀ c', wpHartAt γs g .secondary i c' B (.jump .spinExit)) -∗
-      wpHartAt γs g .secondary i c B (code .spin) := by
+      (∀ c', wpHartAt γs g .secondary i c' B (.jump .spinExit) gh gh) -∗
+      wpHartAt γs g .secondary i c B (code .spin) rh gh := by
   have hN : (↑N : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
   iintro #Hst #Hres #Hw Hfu HU Hexit
   iapply wpHartAt_fupd
-  imod inv_acc_timeless hN $$ Hst with ⟨Hs, Hclose⟩
+  imod inv_acc hN $$ Hst with ⟨Hs, Hclose⟩
   ihave #Hsn := storesHalf_snap $$ Hs
   imod Hclose $$ Hs with -
   imodintro
@@ -140,7 +130,7 @@ theorem spin_wait_gen (N : Namespace) {kw : FairWitId} {e : Nat} (α : Fuel)
 theorem spin_wait (N : Namespace) {kw : FairWitId} {e : Nat} (α : Fuel)
     (he : c (.visible i 1) = e) :
     inv N (storesHalf γs [0, 1]) ⊢@{IProp GF} resvAlways g γs -∗ Fair.wit kw (.visible i 1) e -∗
-      Fair.fuels kw α ∅ -∗ wpHartAt γs g .secondary i c ∅ (code .spin) := by
+      Fair.fuels kw α ∅ -∗ wpHartAt γs g .secondary i c ∅ (code .spin) rh gh := by
   iintro #Hst #Hres #Hw Hfu
   iapply spin_wait_gen (L := 0) N α he $$ Hst Hres Hw Hfu []
   · iapply Budget.unit_empty
