@@ -24,21 +24,36 @@ namespace Lantana.Budget
 open Iris Iris.BI Iris.ProofMode Iris.Std
 open scoped Lantana.Measure Ordinals.Ordinal
 
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
 
 /-- The measure `μ` for each obligation of `G`, in fuel of the layer `L`. -/
 def fund (G : OblIds) (L : Layer) (μ : Measure) : IProp GF :=
   iprop([∗set] g ∈ G, Obl.fuel g L μ)
 
+instance fund_hasRank (G : OblIds) (L : Layer) (μ : Measure) :
+    HasRank (fund (GF := GF) G L μ) Rank.zero := by
+  unfold fund; infer_instance
+
 /-- One unit of the depth `d` for each obligation of the bill `G`, in fuel of the layer `L`. -/
 def unit (G : OblIds) (L : Layer) (d : Depth) : IProp GF := fund G L d.unit
+
+instance unit_hasRank (G : OblIds) (L : Layer) (d : Depth) :
+    HasRank (unit (GF := GF) G L d) Rank.zero := by
+  unfold unit; infer_instance
 
 /-- The cost `κ`, paid for each obligation of `G` in fuel of the layer `L`. -/
 def paid (G : OblIds) (L : Layer) (κ : Cost) : IProp GF := fund G L κ.measure
 
+instance paid_hasRank (G : OblIds) (L : Layer) (κ : Cost) :
+    HasRank (paid (GF := GF) G L κ) Rank.zero := by
+  unfold paid; infer_instance
+
 /-- What the new obligations `G` of the layer `ℓ` carry: one unit of fuel at the layer. -/
 def seed (G : OblIds) (ℓ : Layer) : IProp GF :=
   iprop([∗set] g ∈ G, Obl.fuel g ℓ 1)
+
+instance seed_hasRank (G : OblIds) (ℓ : Layer) : HasRank (seed (GF := GF) G ℓ) Rank.zero := by
+  unfold seed; infer_instance
 
 variable {G : OblIds} {L : Layer}
 
