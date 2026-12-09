@@ -69,7 +69,7 @@ theorem storesQuarter_snap_prefix (γs : EraNames) (l l' : List Nat) :
 
 end Quarter
 
-variable {GF : WorldSig} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
   {rh gh : lwp.Hyp Expr Val GF}
 
 /-! ## The invariant on the flag -/
@@ -99,7 +99,7 @@ instance storeInv_persistent (g : Nat) (γs : EraNames) (γr : CrashRegistry.Nam
   unfold storeInv
   infer_instance
 
-omit [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
+omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
 /-- The invariant on the flag bounds the stores by `[0, 1]` once they begin with it. -/
 theorem storeContent_snap_prefix (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k : OblId)
     (l : List Nat) :
@@ -120,7 +120,7 @@ theorem storeN_subset_diff_regN (g : Nat) :
     ⟨nclose_subseteq storeN g p hp,
       nclose_subseteq eraRegN g p (nclose_subseteq (eraRegN.@g) "reg" p h')⟩
 
-variable [FullDomain GF]
+variable [InvDomain GF] [FullDomain GF]
 
 /-! ## A hart's promise in front of an instruction -/
 
