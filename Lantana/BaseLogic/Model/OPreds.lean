@@ -207,7 +207,7 @@ end Helpers
 
 section Rounds
 
-variable {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+variable {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
 
 /-- A round that may change the obligations without discharge, keeping their domain, on the
 forest at any view. -/
@@ -262,7 +262,7 @@ end Rounds
 
 section Operations
 
-variable {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+variable {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
 
 /-- A running thread without children terminates. -/
 theorem thread_terminate_mupd (n : Nat) (i : ThreadId) :
@@ -275,7 +275,7 @@ theorem thread_terminate_mupd (n : Nat) (i : ThreadId) :
   imodintro
   iframe Hs Hf Hd
 
-omit [InvGS GF] in
+omit [InvGS GF] [InvDomain GF] in
 /-- The owner `t` of a new obligation below `p`, and a piece `ν` at layer `ℓ` above the fuel of
 `p` if it is an obligation. -/
 theorem parLe_owner (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop) (p : Parent)
@@ -297,7 +297,7 @@ theorem parLe_owner (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop) 
     ipureintro
     exact ⟨t, μq + 1, ht, Ordinal.lt_of_le_of_lt hle (Measure.layer_le_bound μq hℓ)⟩
 
-omit [InvGS GF] in
+omit [InvGS GF] [InvDomain GF] in
 /-- The owner `j` of `p`; if `p` is an obligation, its fuel is below `▽` at layer `ℓ`. -/
 theorem parBelow_owner (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop) (p : Parent)
     (K : OblIds) (ℓ : Layer) :
@@ -470,7 +470,7 @@ theorem obl_new_discharged_mupd (n : Nat) (ℓ : Layer) :
   · iexists 1
     iexact Hβ
 
-omit [InvGS GF] in
+omit [InvGS GF] [InvDomain GF] in
 /-- A move of the node `k` from `p₁` to `p₂` (`oforest_move_same` or `oforest_move_cross`), with
 the unit `u` that `k` burns if its owner changes and its new piece `π`. -/
 theorem oforest_move {Ω : Obligations} {tc : Nat} {crashed : ThreadId → Prop} {p₁ p₂ : Parent}
@@ -645,7 +645,7 @@ theorem bill_erase_discharged_mupd (n : Nat) (i : ThreadId) (B : OblIds) (k : Ob
 
 /-! ### Witness checks -/
 
-omit [InvGS GF] in
+omit [InvGS GF] [InvDomain GF] in
 /-- With a layer of `r`, the witness credits or the discharge of `r` give `witCred r a` or
 `oblDischarged r`. -/
 private theorem witLayer_cred_or (r : OblId) (a : Fuel) :
@@ -662,7 +662,7 @@ private theorem witLayer_cred_or (r : OblId) (a : Fuel) :
     iframe Hd
     iexact He
 
-omit [InvGS GF] in
+omit [InvGS GF] [InvDomain GF] in
 private theorem bigSepS_witLayer_cred_or (R : OblIds) (a : Fuel) :
     ([∗set] r ∈ R, ∃ ℓ, witLayer (GF := GF) r ℓ) ∗
         ([∗set] r ∈ R, OWit.cred r a ∨ OSat.discharged r) ⊢
@@ -770,7 +770,7 @@ theorem obl_discharge_mupd (n : Nat) (p : Parent) (K : OblIds) (k : OblId) (hk :
 
 /-! ### The rank -/
 
-omit [InvGS GF] in
+omit [InvGS GF] [InvDomain GF] in
 /-- Each child of an obligation of `S` has more fuel than its parent. -/
 theorem oforest_kids_rank (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop) (S : OblIds)
     (kids : OblId → OblIds) :
@@ -805,7 +805,7 @@ theorem kids_rank_mupd (n : Nat) (S : OblIds) (kids : OblId → OblIds) :
 
 /-! ### Thread nodes -/
 
-omit [InvGS GF] in
+omit [InvGS GF] [InvDomain GF] in
 /-- The node of a thread through the user's predicates. -/
 theorem node_eq (j : ThreadId) :
     thActive (GF := GF) j ∗ parKids (.thread j) ∅ ⊣⊢ OForest.node j := by
@@ -820,7 +820,7 @@ theorem node_eq (j : ThreadId) :
     iapply BigSepS.bigSepS_empty.mpr
     iempintro
 
-omit [InvGS GF] in
+omit [InvGS GF] [InvDomain GF] in
 /-- `oforest_alloc_threads` through the user's predicates. -/
 theorem thKids_alloc_threads (Ω : Obligations) (tc m : Nat) (crashed : ThreadId → Prop) :
     oforest Ω tc crashed ⊢@{IProp GF} |==> (oforest Ω (tc + m) crashed ∗
@@ -885,7 +885,7 @@ end Operations
 
 section Physical
 
-variable {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+variable {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
 
 /-- A step of thread `i` at the moves `mv`, paid by one unit of fuel of each obligation of its
 bill and by the counts `c` of the assumptions it grants: each witness of `R` gets one credit or is
@@ -977,7 +977,7 @@ theorem mprog_step_crashed (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx 
   ipureintro
   exact hI₁
 
-omit [InvGS GF] in
+omit [InvGS GF] [InvDomain GF] in
 /-- The forked threads, not crashed, get their nodes. -/
 private theorem forked_pieces {tc₁ m : Nat} {crashed : ThreadId → Prop}
     (hcr : ∀ j, tc₁ ≤ j → ¬crashed j) :
