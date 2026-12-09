@@ -21,18 +21,19 @@ See `docs/toymach.md`, §5 and §6. -/
 namespace Lantana.ToyMach
 
 open Iris Iris.BI Iris.ProofMode
+open NoStepIndex (HasRank)
 open scoped Lantana.Measure
 
-variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
-  [TemporalInterp Expr State Event GF]
+variable {GF : WorldSig} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+  [TemporalInterp Expr State Event GF] [FullDomain GF] {rh gh : lwp.Hyp Expr Val GF}
 
 variable {γs : EraNames} {g : Nat} {i : ThreadId} {c : Idx → Nat} {B : OblIds}
 
 /-- The secondary's `reserve` at exact counts and any bill, with the reservation in the era's
 formula. -/
 theorem wpHartAt_reserve_resvAlways {k : Prog} :
-    resvAlways g γs ⊢@{IProp GF} ▷ (£ 1 -∗ wpHartAt γs g .secondary i c B k) -∗
-      wpHartAt γs g .secondary i c B (.reserve k) := by
+    resvAlways g γs ⊢@{IProp GF} wpHartAt γs g .secondary i c B k gh gh -∗
+      wpHartAt γs g .secondary i c B (.reserve k) rh gh := by
   have hN := resvN_subset g
   iintro #Hres K
   iapply wpHartAt_reserve_acc
@@ -40,29 +41,27 @@ theorem wpHartAt_reserve_resvAlways {k : Prog} :
   iinv Hres with Hr Hclose
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose'
-  inext
   iunfold resvContent at Hr
   icases Hr with ⟨#Hn, %r, Hr, -⟩
   iexists r
   iframe Hr
-  iintro Hcr Hr
+  iintro Hr
   imod Hclose'
   imod Hclose $$ [Hr] with -
-  · inext
-    iunfold resvContent
+  · iunfold resvContent
     iframe Hn
     iexists _
     iframe Hr
     ipureintro
     exact nofun
   imodintro
-  iapply K $$ Hcr
+  iexact K
 
 /-- A hart's `release` at exact counts and any bill, with the reservation in the era's
 formula. -/
 theorem wpHartAt_release_resvAlways {h : HartId} {k : Prog} :
-    resvAlways g γs ⊢@{IProp GF} ▷ (£ 1 -∗ wpHartAt γs g h i c B k) -∗
-      wpHartAt γs g h i c B (.release k) := by
+    resvAlways g γs ⊢@{IProp GF} wpHartAt γs g h i c B k gh gh -∗
+      wpHartAt γs g h i c B (.release k) rh gh := by
   have hN := resvN_subset g
   iintro #Hres K
   iapply wpHartAt_release_acc
@@ -70,29 +69,27 @@ theorem wpHartAt_release_resvAlways {h : HartId} {k : Prog} :
   iinv Hres with Hr Hclose
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose'
-  inext
   iunfold resvContent at Hr
   icases Hr with ⟨#Hn, %r, Hr, -⟩
   iexists r
   iframe Hr
-  iintro Hcr Hr
+  iintro Hr
   imod Hclose'
   imod Hclose $$ [Hr] with -
-  · inext
-    iunfold resvContent
+  · iunfold resvContent
     iframe Hn
     iexists _
     iframe Hr
     ipureintro
     exact nofun
   imodintro
-  iapply K $$ Hcr
+  iexact K
 
 /-- A store read through a snapshot that is a prefix of `[0, 1]`, at index `1` or later, is the
 flag. -/
 theorem eq_one_of_prefix {l : List Nat} {t v : Nat} (hpre : l <+: [0, 1]) (hv : l[t]? = some v)
     (ht : 1 ≤ t) : v = 1 := by
-  have h := MonoList.prefix_getElem? hpre hv
+  have h := NoStepIndex.MonoList.prefix_getElem? hpre hv
   rcases t with _ | _ | t
   · exact absurd ht (Nat.lt_irrefl 0)
   · exact (Option.some.inj h).symm
@@ -101,21 +98,15 @@ theorem eq_one_of_prefix {l : List Nat} {t v : Nat} (hpre : l <+: [0, 1]) (hv : 
 /-- **The secondary's way out of its loop**, at the bill `B`: it gives the reservation back and
 jumps to its halt; the caller pays the two boundaries and owes the halted hart. -/
 theorem spin_exit :
-    resvAlways g γs ⊢@{IProp GF} lapFuels B 2 -∗ wpHartAt γs g .secondary i c B .halt -∗
-      wpHartAt γs g .secondary i c B (.jump .spinExit) := by
+    resvAlways g γs ⊢@{IProp GF} lapFuels B 2 -∗ wpHartAt γs g .secondary i c B .halt gh gh -∗
+      wpHartAt γs g .secondary i c B (.jump .spinExit) rh gh := by
   iintro #Hres Hlap Hhalt
   icases (lapFuels_succ B 1).1 $$ Hlap with ⟨Hf₁, Hlap⟩
   icases (lapFuels_succ B 0).1 $$ Hlap with ⟨Hf₂, -⟩
   iapply wpHartAt_jump $$ Hf₁
-  inext
-  iintro -
   simp only [code]
   iapply wpHartAt_release_resvAlways $$ Hres
-  inext
-  iintro -
   iapply wpHartAt_jump $$ Hf₂
-  inext
-  iintro -
   simp only [code]
   iexact Hhalt
 
@@ -123,7 +114,7 @@ theorem spin_exit :
 and an invariant whose content `I` bounds the stores by `[0, 1]` (`hI`), at the bill `B`: on a
 fairness witness `kw` of `visible i 1`, whose package `P` pays the three boundaries of a lap at
 each credit (`hP`); by induction on the budget `α`. -/
-theorem spin_wait_inv (N : Namespace) (I : IProp GF)
+theorem spin_wait_inv (N : Namespace) (I : IProp GF) {s : GF.I} [HasRank I s]
     (hI : ∀ l, I ⊢ storesSnap γs [0, 1] -∗ storesSnap γs l -∗ ⌜l <+: [0, 1]⌝)
     (P : OblMap (Layer × Measure)) (kw : FairWitId) (e : Nat)
     (hP : ([∗map] k ↦ lm ∈ P, Obl.fuel (GF := GF) k lm.1 lm.2) ⊢ |==> lapFuels B 3)
@@ -131,32 +122,25 @@ theorem spin_wait_inv (N : Namespace) (I : IProp GF)
     ∀ c : Idx → Nat, c (.visible i 1) = e →
       storesSnap γs [0, 1] ⊢@{IProp GF} inv N I -∗ resvAlways g γs -∗
         Fair.wit kw (.visible i 1) e -∗ Fair.fuels kw α P -∗ Obl.fuels B hartLarge -∗
-        (∀ c', wpHartAt γs g .secondary i c' B (.jump .spinExit)) -∗
-        wpHartAt γs g .secondary i c B (code .spin) := by
+        (∀ c', wpHartAt γs g .secondary i c' B (.jump .spinExit) gh gh) -∗
+        wpHartAt γs g .secondary i c B (code .spin) rh gh := by
   have hN : (↑N : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
-  induction α using WellFounded.induction Ordinals.Ordinal.lt_wf with
+  induction α using WellFounded.induction Ordinals.Ordinal.lt_wf generalizing rh with
   | h α IH =>
     intro c he
     iintro #Hsn #Hst #Hres #Hw Hfu Hf Hexit
     simp only [code]
     iapply wpHartAt_reserve_resvAlways $$ Hres
-    inext
-    iintro -
     iapply wpHartAt_jump $$ Hf
-    inext
-    iintro -
     simp only [code]
     iapply wpHartAt_load_wit_acc he (by decide : 1 < [0, 1].length) $$ Hsn Hw
     iinv Hst with Hs Hclose
     iapply fupd_mask_intro Std.LawfulSet.empty_subset
     iintro Hclose'
-    inext
-    iintro %l %t' %v %hv #Hsl - Hout
+    iintro %l %t' %v %hv #Hsl Hout
     ihave %hpre := hI l $$ Hs Hsn Hsl
     imod Hclose'
-    imod Hclose $$ [Hs] with -
-    · inext
-      iexact Hs
+    imod Hclose $$ Hs with -
     icases Hout with (%htt | ⟨%htt, Hcr⟩)
     · obtain rfl := eq_one_of_prefix hpre hv htt
       imodintro
@@ -173,15 +157,9 @@ theorem spin_wait_inv (N : Namespace) (I : IProp GF)
         icases (lapFuels_succ B 1).1 $$ Hlap with ⟨Hf₂, Hlap⟩
         icases (lapFuels_succ B 0).1 $$ Hlap with ⟨Hf₃, -⟩
         iapply wpHartAt_jump $$ Hf₁
-        inext
-        iintro -
         simp only [code]
         iapply wpHartAt_release_resvAlways $$ Hres
-        inext
-        iintro -
         iapply wpHartAt_jump $$ Hf₂
-        inext
-        iintro -
         iapply IH α₀ hlt _ ((loadCounts_visible_of_lt htt).trans he) $$ Hsn Hst Hres Hw Hfu Hf₃
           Hexit
 
@@ -192,12 +170,12 @@ theorem spin_wait_gen (N : Namespace) (α : Fuel) (P : OblMap (Layer × Measure)
     (hP : ([∗map] k ↦ lm ∈ P, Obl.fuel (GF := GF) k lm.1 lm.2) ⊢ |==> lapFuels B 3) :
     inv N (storesHalf γs [0, 1]) ⊢@{IProp GF} resvAlways g γs -∗ Fair.wit kw (.visible i 1) e -∗
       Fair.fuels kw α P -∗ Obl.fuels B hartLarge -∗
-      (∀ c', wpHartAt γs g .secondary i c' B (.jump .spinExit)) -∗
-      wpHartAt γs g .secondary i c B (code .spin) := by
+      (∀ c', wpHartAt γs g .secondary i c' B (.jump .spinExit) gh gh) -∗
+      wpHartAt γs g .secondary i c B (code .spin) rh gh := by
   have hN : (↑N : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
   iintro #Hst #Hres #Hw Hfu Hf Hexit
   iapply wpHartAt_fupd
-  imod inv_acc_timeless hN $$ Hst with ⟨Hs, Hclose⟩
+  imod inv_acc hN $$ Hst with ⟨Hs, Hclose⟩
   ihave #Hsn := storesHalf_snap $$ Hs
   imod Hclose $$ Hs with -
   imodintro
@@ -212,7 +190,7 @@ to the halt. -/
 theorem spin_wait (N : Namespace) (α : Fuel) (F : OblMap (Layer × Measure)) {kw : FairWitId}
     {e : Nat} (he : c (.visible i 1) = e) :
     inv N (storesHalf γs [0, 1]) ⊢@{IProp GF} resvAlways g γs -∗ Fair.wit kw (.visible i 1) e -∗
-      Fair.fuels kw α F -∗ wpHartAt γs g .secondary i c ∅ (code .spin) := by
+      Fair.fuels kw α F -∗ wpHartAt γs g .secondary i c ∅ (code .spin) rh gh := by
   iintro #Hst #Hres #Hw Hfu
   have hP : ([∗map] k ↦ lm ∈ F, Obl.fuel (GF := GF) k lm.1 lm.2) ⊢ |==> lapFuels ∅ 3 := by
     iintro -
@@ -225,7 +203,8 @@ theorem spin_wait (N : Namespace) (α : Fuel) (F : OblMap (Layer × Measure)) {k
   · iapply lapFuels_empty
   iapply wpHartAt_halt
 
-omit [TemporalGS Expr State Event GF] [ToyGS GF] [TemporalInterp Expr State Event GF] in
+omit [TemporalGS Expr State Event GF] [ToyGS GF] [TemporalInterp Expr State Event GF]
+  [FullDomain GF] in
 open Iris.Std in
 /-- The package that carries one fuel `μ` of `k` pays `μ` of `k`. -/
 theorem fuels_singleton_of_package {P : OblMap (Layer × Measure)} (k : OblId) (ℓ : Layer)
@@ -246,15 +225,15 @@ theorem spin_wait_obl (N : Namespace) (α : Fuel) {kw : FairWitId} {e : Nat} {k 
     {ℓ : Layer} (he : c (.visible i 1) = e) :
     inv N (storesHalf γs [0, 1]) ⊢@{IProp GF} resvAlways g γs -∗ Fair.wit kw (.visible i 1) e -∗
       Fair.fuels kw α (lapPackage {k} ℓ 3) -∗ Obl.fuels {k} hartLarge -∗
-      (∀ c', wpHartAt γs g .secondary i c' {k} (.jump .spinExit)) -∗
-      wpHartAt γs g .secondary i c {k} (code .spin) :=
+      (∀ c', wpHartAt γs g .secondary i c' {k} (.jump .spinExit) gh gh) -∗
+      wpHartAt γs g .secondary i c {k} (code .spin) rh gh :=
   spin_wait_gen N α _ he ((lapPackage_fuels {k} ℓ 3).trans BIUpdate.intro)
 
 /-- The secondary's wait from its counts alone, at the empty bill: the witness of `visible i 1`
 is allocated at its count, with an empty package. -/
 theorem spin_wait_alloc (N : Namespace) :
     inv N (storesHalf γs [0, 1]) ⊢@{IProp GF} resvAlways g γs -∗
-      wpHartAt γs g .secondary i c ∅ (code .spin) := by
+      wpHartAt γs g .secondary i c ∅ (code .spin) rh gh := by
   iintro #Hst #Hres
   iapply wpHartAt_wit_alloc (i := i) (f := .visible i 1) ⟨rfl, nofun⟩
   iintro %kw #Hw
