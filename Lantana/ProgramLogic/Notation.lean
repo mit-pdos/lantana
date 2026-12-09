@@ -15,9 +15,10 @@ public import Lantana.Init
 
 /-! # Notations for the liveness weakest precondition
 
-After Iris-Lean's `WP` notations (`Iris.BI.WeakestPre`): `lWP e @ s; i; E {{ Φ }}` is
-`Lwp.lwp s i E e Φ` for thread `i`; without `s`, `NotStuck` (`?{{ Φ }}` for `MaybeStuck`);
-without `E`, `⊤`. Texan triples
+After Iris-Lean's `WP` notations (`Iris.BI.WeakestPre`): `lWP⟨r, g⟩ e @ s; i; E {{ Φ }}` is
+`Lwp.lwp r g s i E e Φ` for thread `i` with coinduction hypotheses `r` and `g`, and
+`lWP e @ s; i; E {{ Φ }}` is `Lwp.lwp Lwp.noHyp Lwp.noHyp s i E e Φ`; without `s`, `NotStuck`
+(`?{{ Φ }}` for `MaybeStuck`); without `E`, `⊤`. Texan triples
 `l{{{ P }}} e @ i; E l{{{ x y, RET v; Q }}}` are
 `∀ Φ, P -∗ (∀ x y, Q -∗ Φ v) -∗ lWP e @ i; E {{ Φ }}` (persistent, `□`, inside `iprop`; no `▷`,
 unlike Iris's).
@@ -30,9 +31,18 @@ namespace Lantana
 
 open Iris Lean
 
-/-- The liveness weakest precondition, with a stuckness `A` and a thread id `B`. -/
-class Lwp (PROP Expr : Type _) (Val : outParam (Type _)) (A B : Type _) where
-  lwp : A → B → CoPset → Expr → (Val → PROP) → PROP
+/-- The liveness weakest precondition, with a stuckness `A`, a thread id `B` and coinduction
+hypotheses `H`, the first usable now and the second after a step. -/
+class Lwp (PROP Expr : Type _) (Val : outParam (Type _)) (A B : Type _)
+    (H : outParam (Type _)) where
+  lwp : H → H → A → B → CoPset → Expr → (Val → PROP) → PROP
+  /-- The empty hypothesis. -/
+  noHyp : H
+
+/-- The judgment at the empty hypotheses: the plain notation elaborates to its unfolding. -/
+def Lwp.plain {PROP Expr Val A B H : Type _} [self : Lwp PROP Expr Val A B H] (s : A) (i : B)
+    (E : CoPset) (e : Expr) (Φ : Val → PROP) : PROP :=
+  self.lwp self.noHyp self.noHyp s i E e Φ
 
 /-- `e @ s ; i ; E`, `e @ i ; E`, `e @ i`, each optionally followed by `?` (`MaybeStuck`). -/
 syntax lwpExpr := term:max " @ " term:max (" ; " term:max)? (" ; " term:max)? (" ?")?
@@ -45,6 +55,7 @@ declare_syntax_cat lwpPostcond
 syntax "{" noWs "{ " lwpPostcondInner " }" noWs "}" : lwpPostcond
 
 syntax (name := lwp) "lWP " lwpExpr ppSpace lwpPostcond : term
+syntax (name := lwpHyp) "lWP⟨" term ", " term "⟩ " lwpExpr ppSpace lwpPostcond : term
 
 syntax lwpTexanPostcondInner :=
   ((ppSpace (binderIdent <|> bracketedBinder))+ ", ")? " RET " term:min "; " term:min
@@ -76,14 +87,30 @@ meta def parseLwpPostcondInner (stx : TSyntax `lwpPostcondInner) : MacroM (TSynt
   | `(lwpPostcondInner| $Φ:term) => return iprop(Φ)
   | _ => Macro.throwUnsupported
 
-@[macro lwp]
-meta def lwpMacro : Macro := fun stx => do
+/-- The plain judgment is elaborated as `Lwp.plain` and unfolded, so that both empty hypotheses
+are `Lwp.noHyp` of the instance found for `Lwp.lwp` (`Lwp.noHyp` alone does not determine it). -/
+@[term_elab lwp]
+meta def elabLwp : Elab.Term.TermElab := fun stx ty? => do
   match stx with
   | `(lWP%$tk $expr $postcond) =>
+    let (e, s, i, E) ← Elab.liftMacroM <| parseLwpExpr expr
+    let `(lwpPostcond| {{ $inner:lwpPostcondInner }}) := postcond |
+      Elab.throwUnsupportedSyntax
+    let Φ ← Elab.liftMacroM <| parseLwpPostcondInner inner
+    let t ← Elab.Term.elabTerm (← `($(BI.wrapIpropSpan tk stx ``Lwp.plain) $s $i $E $e $Φ)) ty?
+    let some t ← Meta.unfoldDefinition? (← instantiateMVars t) |
+      throwError "lWP: cannot unfold `Lwp.plain`"
+    return t.headBeta
+  | _ => Elab.throwUnsupportedSyntax
+
+@[macro lwpHyp]
+meta def lwpHypMacro : Macro := fun stx => do
+  match stx with
+  | `(lWP⟨%$tk $r, $g⟩ $expr $postcond) =>
     let (e, s, i, E) ← parseLwpExpr expr
     let `(lwpPostcond| {{ $inner:lwpPostcondInner }}) := postcond | Macro.throwUnsupported
     let Φ ← parseLwpPostcondInner inner
-    `($(BI.wrapIpropSpan tk stx ``Lwp.lwp) $s $i $E $e $Φ)
+    `($(BI.wrapIpropSpan tk stx ``Lwp.lwp) $r $g $s $i $E $e $Φ)
   | _ => Macro.throwUnsupported
 
 private meta def transformTexanBinders
@@ -130,12 +157,25 @@ meta def makeLwpExpr (s i E e : TSyntax `term) : PrettyPrinter.UnexpandM (TSynta
   | `(Stuckness.MaybeStuck), E => `(lwpExpr| $e:term @ $i:term ; $E:term ?)
   | s, E => `(lwpExpr| $e:term @ $s:term ; $i:term ; $E:term)
 
+/-- The syntax is an application of `Lwp.noHyp`. -/
+meta def isNoHyp : TSyntax `term → Bool
+  | `($f:ident) => f.getId.isSuffixOf ``Lwp.noHyp
+  | `($f:ident $_*) => f.getId.isSuffixOf ``Lwp.noHyp
+  | _ => false
+
 @[app_unexpander Lwp.lwp]
 meta def unexpanderLwp : PrettyPrinter.Unexpander
-  | `($_lwp $s $i $E $e $Φ) => do
+  | `($_lwp $r $g $s $i $E $e $Φ) => do
     let lwpExpr ← makeLwpExpr s i E e
     let inner ← unexpandLwpPostcondInner Φ
-    `(lWP $lwpExpr {{ $inner }})
+    if isNoHyp r && isNoHyp g then `(lWP $lwpExpr {{ $inner }})
+    else `(lWP⟨$r, $g⟩ $lwpExpr {{ $inner }})
+  | _ => throw ()
+
+/-- `Lwp.noHyp` without its type arguments. -/
+@[app_unexpander Lwp.noHyp]
+meta def unexpanderNoHyp : PrettyPrinter.Unexpander
+  | `($f $_ $_ $_ $_ $args*) => if args.isEmpty then pure f else `($f $args*)
   | _ => throw ()
 
 end Lantana
