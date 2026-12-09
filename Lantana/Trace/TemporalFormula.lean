@@ -25,7 +25,8 @@ open Lantana.Model
 open scoped Lantana.TrProp
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF]
+  [ModelGS Idx GF] [TemporalGS Expr State Event GF]
   [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 
 /-! ## The registry and the registered structures -/
@@ -114,9 +115,11 @@ def untilContent (P : IProp GF) {r : GF.I} [HasRank P r] (r' : GF.I) :
     {P : IProp GF // Fits (Rank.max r r') P} :=
   ⟨P, HasRank.fits_of_le (Rank.le_max_left r r')⟩
 
+omit [InvGS GF] in
 theorem untilContent_intro {P : IProp GF} {r : GF.I} [HasRank P r] {r' : GF.I} :
     P ⊢ (untilContent P r').1 := .rfl
 
+omit [InvGS GF] in
 theorem untilContent_elim {P : IProp GF} {r : GF.I} [HasRank P r] {r' : GF.I} :
     (untilContent P r').1 ⊢ P := .rfl
 

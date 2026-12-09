@@ -42,7 +42,7 @@ attribute [reducible, instance] TemporalGpreS.modelG TemporalGpreS.histG Tempora
 section Lwp
 
 variable {Expr State Event Val Ectx : Type} [Language Expr State Event Val] [EvContext Expr Ectx]
-  [Crash Expr State Event Val] {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
+  [Crash Expr State Event Val] {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF]
   [L : LantanaGS Expr State Event Val GF] [Fairness.Assumptions Idx Expr State]
 
 /-- The running system of `lWP`: the registry state and the running threads of the pool, for
@@ -160,8 +160,8 @@ theorem lwp_adequacy_temporal_si_late {Expr State Event Val Ectx : Type}
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp, σ)) :
-    (∀ [M : ModelGS Idx GF] [FullDomain GF (G := M.toInvGS)] [TemporalGS Expr State Event GF],
-      letI := M.toInvGS; ⊢@{IProp GF} ([∗list] j ∈ List.range tp.length,
+    (∀ [ModelGS Idx GF] [TemporalGS Expr State Event GF],
+      ⊢@{IProp GF} ([∗list] j ∈ List.range tp.length,
           (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) -∗
         Fair.counts (fun (_ : Idx) => some 0) ={⊤}=∗
         ∃ (SI : StateInterp Expr State Event GF) (forkPost : ThreadId → Val → IProp GF)
@@ -220,9 +220,8 @@ theorem lwp_adequacy_temporal {Expr State Event Val Ectx : Type} [Language Expr 
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp, σ))
-    (hwp : ∀ [M : ModelGS Idx GF] [FullDomain GF (G := M.toInvGS)]
-        [TemporalGS Expr State Event GF],
-      letI := M.toInvGS; ⊢@{IProp GF} |={⊤}=>
+    (hwp : ∀ [ModelGS Idx GF] [TemporalGS Expr State Event GF],
+      ⊢@{IProp GF} |={⊤}=>
         ∃ (SI : StateInterp Expr State Event GF) (forkPost : ThreadId → Val → IProp GF)
           (Ψ : ThreadId → Val → IProp GF),
           let _ : LantanaGS Expr State Event Val GF :=
@@ -235,8 +234,7 @@ theorem lwp_adequacy_temporal {Expr State Event Val Ectx : Type} [Language Expr 
                 (P.1 -∗ |={⊤}=>m [∗list] j ↦ e ∈ tp, lWP e @ j; ⊤ {{ lwp.liftTerm j Ψ }})))) :
     R τ := by
   refine lwp_adequacy_temporal_si_late (Ectx := Ectx) (GF := GF) σ tp G R hGR τ hbeh hfair hhold
-    hpos hinit fun {M _ _} => ?_
-  letI := M.toInvGS
+    hpos hinit fun {_ _} => ?_
   iintro Hk Hcnt
   ihave H := hwp
   imod H with ⟨%SI, %fp, %Ψ, H⟩
