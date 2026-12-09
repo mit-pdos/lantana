@@ -22,16 +22,24 @@ namespace Lantana.Budget
 open Iris Iris.BI Iris.ProofMode Iris.Std
 open scoped Lantana.Measure Ordinals.Ordinal
 
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
 
 /-- A unit of the depth `d` for each step of code of a size below `μ`. -/
 def gas (G : OblIds) (L : Layer) (d : Depth) (μ : Measure) : IProp GF :=
   fund G L (d.unit * μ)
 
+instance gas_hasRank (G : OblIds) (L : Layer) (d : Depth) (μ : Measure) :
+    HasRank (gas (GF := GF) G L d μ) Rank.zero := by
+  unfold gas; infer_instance
+
 /-- A clock at the rank `a`: the cost `κ` of one pass for each step down. -/
 def clock (G : OblIds) (L : Layer) (κ : Cost) {A : Type} {r : A → A → Prop}
     (hwf : WellFounded r) (a : A) : IProp GF :=
   fund G L (κ.measure * ⟪hwf, a⟫)
+
+instance clock_hasRank (G : OblIds) (L : Layer) (κ : Cost) {A : Type} {r : A → A → Prop}
+    (hwf : WellFounded r) (a : A) : HasRank (clock (GF := GF) G L κ hwf a) Rank.zero := by
+  unfold clock; infer_instance
 
 variable {G : OblIds} {L : Layer}
 
