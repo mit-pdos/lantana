@@ -56,8 +56,8 @@ def lockN : Namespace := nroot.@"tl_client_lock"
 /-! ## The specification -/
 
 section Spec
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
-  [FairChoices Idx] [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLock2G GF] [FairChoices Idx] [FullDomain GF]
 
 /-- What the main thread commits to: a fair lock exists. -/
 abbrev someFairLock : IProp GF :=
@@ -261,8 +261,8 @@ theorem gMain_external_subset (i : ThreadId) : gMain i ⊆ clientSpec i := by
   obtain ⟨next, curr, -, hsf⟩ := fairLock_starvationFree tl _ htl
   exact ⟨hr, m, hm, ⟨next, curr, hsf⟩, hbef⟩
 
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
-  [FairChoices Idx] [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
+  [FairChoices Idx]
 
 theorem guar_mainRes (i : ThreadId) (μ : Measure) :
     ⊢@{IProp GF} mainRes i μ ⊨ₜ gMain i := by
@@ -290,7 +290,7 @@ theorem ticketLockClient_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh 
   refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 (gMain 0) (clientSpec 0)
     (gMain_external_subset 0) τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
-  intro _ _ _
+  intro _ _ _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro
@@ -322,7 +322,7 @@ theorem ticketLockClient_safety_adequacy (τ : Trace (EventCfg Exp State Empty))
     safetyIris 0 (fun _ w => w = v42) τ := by
   refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 0 _ τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit (by decide) ?_
-  intro _ _ _
+  intro _ _ _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro

@@ -15,10 +15,11 @@ behavior, a run with events, from the initial configuration on which the declare
 assumptions hold satisfies `G`. `lWP` is a running system with the physical step
 (`physStep_lwp`), hence the one-step property at every rank (`sysStep_lwp`), run from a position
 by `lwp_adequacy_internal`. The theorem is soundness of a pure goal, the ghost names allocated
-inside the derivation; its premise is stated at the invariant state of the model it is given,
-with the full domain. `lwp_adequacy_temporal_si_late` asks for the state interpretation after
-it hands the initial threads' pieces and the counts, so that the state interpretation may hold
-them. See `docs/adequacy.md`, §5.1.
+inside the derivation, at the full domain `InvDomain.full`; its premise is stated at any full
+domain (`[InvDomain GF] [FullDomain GF]`) and the model it is given.
+`lwp_adequacy_temporal_si_late` asks for the state interpretation after it hands the initial
+threads' pieces and the counts, so that the state interpretation may hold them. See
+`docs/adequacy.md`, §5.1.
 -/
 
 @[expose] public noncomputable section
@@ -42,7 +43,8 @@ attribute [reducible, instance] TemporalGpreS.modelG TemporalGpreS.histG Tempora
 section Lwp
 
 variable {Expr State Event Val Ectx : Type} [Language Expr State Event Val] [EvContext Expr Ectx]
-  [Crash Expr State Event Val] {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
+  [Crash Expr State Event Val] {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF]
+  [ModelGS Idx GF]
   [L : LantanaGS Expr State Event Val GF] [Fairness.Assumptions Idx Expr State]
 
 /-- The running system of `lWP`: the registry state and the running threads of the pool, for
@@ -50,6 +52,7 @@ some postconditions. -/
 def sysLwp : SysT Expr State GF :=
   sysOf fun _ _ tp => iprop(∃ Ψ : ThreadId → Val → IProp GF, threadsRun (Ectx := Ectx) tp Ψ)
 
+omit [InvDomain GF] in
 /-- The history and temporal interpretation of the registry. -/
 theorem historyTInterp_reg (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
     (tp : ThreadPool Expr) :
@@ -59,11 +62,12 @@ theorem historyTInterp_reg (h : List (HistEntry Expr State Event)) (n : Nat) (σ
 
 /-- **The physical step of `lWP`**: one step of the run, the registry carried inside the history
 and temporal interpretation. -/
-theorem physStep_lwp :
+theorem physStep_lwp [FullDomain GF] :
     ⊢ physStep (sysLwp (Expr := Expr) (State := State) (Event := Event) (Val := Val)
       (Ectx := Ectx) (GF := GF)) := by
   unfold physStep
   iintro !> %h %n %σ %tp %g %v %Ω %W %FW %τf %sched %γ %δ %hr ⟨HI, MI, HS⟩
+  rw [← fupd_eq_full]
   unfold sysLwp sysOf
   icases HS with ⟨HR, %Ψ, HT⟩
   ihave HH := (historyTInterp_reg h n σ tp).mpr $$ [HI HR]
@@ -126,6 +130,7 @@ theorem lwp_adequacy_internal [FullDomain GF] {h : List (HistEntry Expr State Ev
   ihave #Rec := recordAt_elim $$ TF
   have hr₂ : FairRunAt τf sched γ δ h n Ω₂ W₂ FW₂ :=
     ⟨hr.schedule, hr.counters, hr.assumptions, hLb₂, hFLb₂, hr.hist⟩
+  rw [fupd_eq_full]
   iapply record_elim_step Rank.le_rfl hr₂ $$ [Rec ST HI MI HR HT]
   iframe Rec ST HI MI
   unfold sysLwp sysOf
@@ -153,15 +158,15 @@ resource that guarantees `G` and `lWP`s for the initial threads, every fair beha
 initial configuration on which the declared assumptions hold satisfies `R`. -/
 theorem lwp_adequacy_temporal_si_late {Expr State Event Val Ectx : Type}
     [Language Expr State Event Val] [EvContext Expr Ectx] [Crash Expr State Event Val]
-    {GF : WorldSig} [InvGS GF] [FullDomain GF] {Idx : Type}
+    {GF : WorldSig} [InvGS GF] {Idx : Type}
     [TemporalGpreS Idx Expr State Event GF] [Fairness.Assumptions Idx Expr State]
     (σ : State) (tp : ThreadPool Expr) (G : TrProp (EventCfg Expr State Event))
     (R : TrProp (EventCfg Expr State Event)) (hGR : G ⊆ R)
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp, σ)) :
-    (∀ [M : ModelGS Idx GF] [FullDomain GF (G := M.toInvGS)] [TemporalGS Expr State Event GF],
-      letI := M.toInvGS; ⊢@{IProp GF} ([∗list] j ∈ List.range tp.length,
+    (∀ [InvDomain GF] [FullDomain GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF],
+      ⊢@{IProp GF} ([∗list] j ∈ List.range tp.length,
           (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) -∗
         Fair.counts (fun (_ : Idx) => some 0) ={⊤}=∗
         ∃ (SI : StateInterp Expr State Event GF) (forkPost : ThreadId → Val → IProp GF)
@@ -189,6 +194,7 @@ theorem lwp_adequacy_temporal_si_late {Expr State Event Val Ectx : Type}
     | succ n' => simp at hn'
   have hLb₀ : OWitInvLb (fairMeasure (γc 0)) ∅ ∅ := MapForall2.empty
   have hFLb₀ : FairInvLb (fun f => δ f 0) ∅ := fairInvLb_empty _
+  letI : InvDomain GF := InvDomain.full
   refine fupd_soundness_emp GF ?_
   imod adequacy_alloc_names (GF := GF) (Idx := Idx) σ tp (τf 0).events (Cfg.Crashed (tp, σ))
     with ⟨%γ, HM, Hk, Hcnt, Hhist, HR⟩
@@ -213,16 +219,15 @@ theorem lwp_adequacy_temporal_si_late {Expr State Event Val Ectx : Type}
 threads, every fair behavior from the initial configuration on which the declared assumptions hold
 satisfies `R`. -/
 theorem lwp_adequacy_temporal {Expr State Event Val Ectx : Type} [Language Expr State Event Val]
-    [EvContext Expr Ectx] [Crash Expr State Event Val] {GF : WorldSig} [InvGS GF] [FullDomain GF]
+    [EvContext Expr Ectx] [Crash Expr State Event Val] {GF : WorldSig} [InvGS GF]
     {Idx : Type} [TemporalGpreS Idx Expr State Event GF] [Fairness.Assumptions Idx Expr State]
     (σ : State) (tp : ThreadPool Expr) (G : TrProp (EventCfg Expr State Event))
     (R : TrProp (EventCfg Expr State Event)) (hGR : G ⊆ R)
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp, σ))
-    (hwp : ∀ [M : ModelGS Idx GF] [FullDomain GF (G := M.toInvGS)]
-        [TemporalGS Expr State Event GF],
-      letI := M.toInvGS; ⊢@{IProp GF} |={⊤}=>
+    (hwp : ∀ [InvDomain GF] [FullDomain GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF],
+      ⊢@{IProp GF} |={⊤}=>
         ∃ (SI : StateInterp Expr State Event GF) (forkPost : ThreadId → Val → IProp GF)
           (Ψ : ThreadId → Val → IProp GF),
           let _ : LantanaGS Expr State Event Val GF :=
@@ -235,8 +240,7 @@ theorem lwp_adequacy_temporal {Expr State Event Val Ectx : Type} [Language Expr 
                 (P.1 -∗ |={⊤}=>m [∗list] j ↦ e ∈ tp, lWP e @ j; ⊤ {{ lwp.liftTerm j Ψ }})))) :
     R τ := by
   refine lwp_adequacy_temporal_si_late (Ectx := Ectx) (GF := GF) σ tp G R hGR τ hbeh hfair hhold
-    hpos hinit fun {M _ _} => ?_
-  letI := M.toInvGS
+    hpos hinit fun {_ _ _ _} => ?_
   iintro Hk Hcnt
   ihave H := hwp
   imod H with ⟨%SI, %fp, %Ψ, H⟩

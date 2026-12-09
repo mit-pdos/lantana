@@ -22,7 +22,8 @@ open scoped Lantana.TrProp
 section Open
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-  [Crash Expr State Event Val] {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+  [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF]
   [StateInterp Expr State Event GF] [StateInterpRank Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
 
@@ -82,7 +83,7 @@ variable {Idx Expr State Event Val : Type} [Language Expr State Event Val]
   [TemporalGS Expr State Event (modelSig Idx Expr State Event)]
   [StateInterp Expr State Event (modelSig Idx Expr State Event)]
   [StateInterpRank Expr State Event (modelSig Idx Expr State Event)]
-  [Fairness.Assumptions Idx Expr State] [FullDomain (modelSig Idx Expr State Event)]
+  [Fairness.Assumptions Idx Expr State]
 
 local notation "W" => modelSig Idx Expr State Event
 
@@ -124,7 +125,7 @@ example [HasRank R 3] [IntoGuar R G₁] [HasRank A 0] [StateFact A φ] [HasRank 
 
 /-- A goal rank given by hand, above the rank found. -/
 example [HasRank A 0] [StateFact A φ] [HasRank A' 1] [StateFact A' φ'] :
-    ⊢ @guar Expr State Event Val W Idx _ _ _ _ _ _ iprop(A ∗ A') 3
+    ⊢ @guar Expr State Event Val W Idx _ _ _ _ _ _ _ iprop(A ∗ A') 3
       (HasRank.mono (P := iprop(A ∗ A')) RankLe.le) (TrProp.state φ ∧ₜ TrProp.state φ') :=
   IntoGuar.into_guar
 

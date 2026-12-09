@@ -28,10 +28,12 @@ open scoped Lantana.TrProp
 namespace CrashRegistry
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF]
   [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 variable {Tag : Type} {s : GF.I}
 
+omit [InvGS GF] in
 /-- A map of nodes has no entry at a node whose children predicate is at hand. -/
 private theorem get?_eq_none_of_nodes {C : ParentMap OblIds} {p : Parent} {K : OblIds} :
     ([∗map] p ↦ K ∈ C, Par.kids p K ∗ nodeHandle p) ⊢@{IProp GF} Par.kids p K -∗
@@ -111,7 +113,7 @@ theorem own_discharged_false :
 /-! ## The promises -/
 
 section Promises
-variable [FullDomain GF]
+variable [InvDomain GF] [FullDomain GF]
 
 /-- `promise_create` for formulas of rank `s`. -/
 private theorem promise_create_val (t : Tag) (P Q : IPropAt GF s) :
@@ -221,7 +223,7 @@ theorem promise_create_true (t : Tag) (Q : IProp GF) {r' : GF.I} [HasRank Q r'] 
   · iapply hleft
   · itrivial
 
-omit [FullDomain GF] in
+omit [InvDomain GF] [FullDomain GF] in
 /-- A leaf promise taken out by its records: the registry's half of its assignment and the
 model's children predicates of the promise and of its parent out, and the registry without the
 promise back once its parent's predicate has lost it. -/

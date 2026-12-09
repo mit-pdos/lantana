@@ -21,16 +21,14 @@ open Ordinals Ordinal Lantana Lantana.Model
 /-- The closed world. -/
 noncomputable abbrev TestGF : WorldSig := Cameras.modelSig Empty Empty Empty Empty
 
-/-! Allocation of the model, at ghost names: its invariant state is the world's. -/
+noncomputable local instance : InvDomain TestGF := InvDomain.full
+
+/-! Allocation of the model, at ghost names. -/
 
 example (crashed : ThreadId → Prop) : ⊢@{IProp TestGF} |==> ∃ γ : ModelNames,
     letI := ModelGS.ofNames (GF := TestGF) (Idx := Empty) γ
     iprop(modelInterp [(0, ∅)] 0 ∅ ∅ ∅ 0 0 crashed ∗ OFair.counts fun _ => some 0) :=
   modelInterp_alloc_names 0 crashed
-
-example (γ : ModelNames) :
-    (ModelGS.ofNames (GF := TestGF) (Idx := Empty) γ).toInvGS = WorldSig.closed.invGS :=
-  ModelGS.ofNames_toInvGS γ
 
 /-- Allocate the model with no crashed thread and fork thread `0` (a physical round of the
 interface, run against the model with the lower bound `γ i a := a` of the witnesses): thread `0`

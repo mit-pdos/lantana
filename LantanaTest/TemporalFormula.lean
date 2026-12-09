@@ -18,13 +18,14 @@ open Iris.ProgramLogic (Language)
 open scoped Lantana.TrProp
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-  [Crash Expr State Event Val] {Idx : Type} [M : ModelGS Idx GF] [TemporalGS Expr State Event GF]
+  [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF]
   [StateInterp Expr State Event GF] [StateInterpRank Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
 
 /-- `iinv` opens an `alwaysI` like an invariant. -/
-example (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s] [InDomain M.toInvGS s]
-    [Persistent P] : alwaysI (Expr := Expr) (State := State) N P ⊢ |={⊤}=> P := by
+example [InvDomain GF] (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
+    [InDomain GF s] [Persistent P] : alwaysI (Expr := Expr) (State := State) N P ⊢ |={⊤}=> P := by
   iintro #H
   iinv H with #HP Hclose
   imod Hclose $$ [] with -
@@ -41,7 +42,7 @@ example (N : Namespace) (k : OblId) (P Q : IProp GF) {r r' : GF.I} [HasRank P r]
   untilI_frac_split (Qp.half_add_half 1).symm
 
 /-- The guarantee of a formula is inferred through `alwaysI` and `untilI`. -/
-example [FullDomain GF] (N : Namespace) (k : OblId) (q : Qp) (φ ψ : Prop) :
+example (N : Namespace) (k : OblId) (q : Qp) (φ ψ : Prop) :
     ⊢@{IProp GF} iprop(alwaysI (Expr := Expr) (State := State) N iprop(⌜φ⌝) ∗
       untilI (Expr := Expr) (State := State) N k q iprop(⌜φ⌝) iprop(⌜ψ⌝)) ⊨ₜ
       ((□ₜ ⌜φ⌝ₜ) ∧ₜ (⌜φ⌝ₜ Uₜ ⌜ψ⌝ₜ) : TrProp (EventCfg Expr State Event)) :=
@@ -55,10 +56,11 @@ example (k : OblId) (ψ : Prop) :
 
 section Sets
 open Iris.ProofMode BigSepS
+variable [InvDomain GF] [FullDomain GF]
 
 /-- Two untils with the namespaces `N₀.@k` open at once; the contents go back and the halves
 of the assignments kept rebuild the untils. -/
-example [FullDomain GF] (N₀ : Namespace) (k₁ k₂ : OblId) (hk : k₁ ≠ k₂) (P Q : OblId → IProp GF)
+example (N₀ : Namespace) (k₁ k₂ : OblId) (hk : k₁ ≠ k₂) (P Q : OblId → IProp GF)
     {r r' : GF.I} [∀ k, HasRank (P k) r] [∀ k, HasRank (Q k) r'] :
     untilI (Expr := Expr) (State := State) (N₀.@k₁) k₁ 1 (P k₁) (Q k₁) ∗
         untilI (Expr := Expr) (State := State) (N₀.@k₂) k₂ 1 (P k₂) (Q k₂) ⊢
@@ -88,7 +90,7 @@ example [FullDomain GF] (N₀ : Namespace) (k₁ k₂ : OblId) (hk : k₁ ≠ k�
 
 /-- A set of finallys with the namespaces `N₀.@k` opens with the whole assignments, and the
 closing rebuilds them at once. -/
-example [FullDomain GF] (N₀ : Namespace) (S : OblIds) (Q : OblId → IProp GF) {r' : GF.I}
+example (N₀ : Namespace) (S : OblIds) (Q : OblId → IProp GF) {r' : GF.I}
     [∀ k, HasRank (Q k) r'] :
     ([∗set] k ∈ S, finallyI (Expr := Expr) (State := State) (N₀.@k) k 1 (Q k)) ⊢
       |={⊤}=> [∗set] k ∈ S, finallyI (Expr := Expr) (State := State) (N₀.@k) k 1 (Q k) := by
