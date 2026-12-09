@@ -87,6 +87,52 @@ theorem mixedFix_link {Ft Ct Jt Fh Ch : (A → PROP) → A → PROP} {R : PROP}
     (fun a => (sep_mono_right (((mixedFix_unfold hFt hCJ a).1).trans (key a))).trans
       wand_elim_right) a
 
+/-! ## An interface operation in the inductive part
+
+In `mixedFix_link` an interface operation ends at a machine named point (`hJ`). It may instead
+hand control to a *stored inductive segment*: finitely many thread steps, without interface
+operations, that end at a thread named point. Such a segment links by induction alone
+(`lfp_seg_link`), so an operation implemented by a machine step followed by a stored segment
+satisfies `hJ` with no named point at the operation: a switch can sit in the inductive part,
+provided the continuation it resumes was parked at this type. -/
+
+/-- An inductive segment without interface operations links by induction: finitely many thread
+steps that end at a thread named point with its continuation in `W` are, with `R`, finitely many
+machine steps that end at a machine named point with its continuation in `R ∗ W`. -/
+theorem lfp_seg_link {Ft Ct Fh Ch : (A → PROP) → A → PROP} {R : PROP} (hFh : Mono Fh)
+    (hF : ∀ V a, R ∗ Ft V a ⊢ Fh (fun a => iprop(R ∗ V a)) a)
+    (hC : ∀ W a, R ∗ Ct W a ⊢ Ch (fun a => iprop(R ∗ W a)) a) (W : A → PROP) (a : A) :
+    R ∗ lfp (fun V a => iprop(Ft V a ∨ Ct W a)) a ⊢
+      lfp (fun V a => iprop(Fh V a ∨ Ch (fun a => iprop(R ∗ W a)) a)) a := by
+  have hL : Mono (fun V (a : A) => iprop(Fh V a ∨ Ch (fun a => iprop(R ∗ W a)) a)) :=
+    fun _ _ h a => or_mono (hFh h a) .rfl
+  have key : ∀ a, lfp (fun V a => iprop(Ft V a ∨ Ct W a)) a ⊢
+      iprop(R -∗ lfp (fun V a => iprop(Fh V a ∨ Ch (fun a => iprop(R ∗ W a)) a)) a) :=
+    lfp_ind fun a => or_elim
+      (wand_intro_left <| (hF _ a).trans <|
+        (hFh (fun _ => wand_elim_right) a).trans (or_intro_l.trans (lfp_fold hL a)))
+      (wand_intro_left <| (hC _ a).trans (or_intro_r.trans (lfp_fold hL a)))
+  exact (sep_mono_right (key a)).trans wand_elim_right
+
+/-- Linking with the interface operation in the inductive part: as `mixedFix_link`, but an
+interface operation is implemented by one machine step into, with `R`, a thread-level inductive
+segment without interface operations (`hJ`), for instance a continuation taken out of an
+invariant where it was parked at that type. No named point is passed at the operation. -/
+theorem mixedFix_link_seg {Ft Ct Jt Fh Ch : (A → PROP) → A → PROP} {R : PROP}
+    (hFt : Mono Ft) (hCt : Mono Ct) (hJt : Mono Jt) (hFh : Mono Fh)
+    (hF : ∀ V a, R ∗ Ft V a ⊢ Fh (fun a => iprop(R ∗ V a)) a)
+    (hC : ∀ W a, R ∗ Ct W a ⊢ Ch (fun a => iprop(R ∗ W a)) a)
+    (hJ : ∀ a, R ∗ Jt (mixedFix Ft fun W a => iprop(Ct W a ∨ Jt W a)) a ⊢
+      Fh (fun a => iprop(R ∗ lfp (fun V a => iprop(Ft V a ∨
+        Ct (mixedFix Ft fun W a => iprop(Ct W a ∨ Jt W a)) a)) a)) a)
+    (a : A) :
+    R ∗ mixedFix Ft (fun W a => iprop(Ct W a ∨ Jt W a)) a ⊢ mixedFix Fh Ch a :=
+  mixedFix_link hFt hCt hJt hFh hF hC (fun a => (hJ a).trans <|
+    (hFh (fun a => lfp_seg_link hFh hF hC _ a) a).trans <| or_intro_l.trans <|
+      lfp_fold (F := fun V a => iprop(Fh V a ∨
+        Ch (fun a => iprop(R ∗ mixedFix Ft (fun W a => iprop(Ct W a ∨ Jt W a)) a)) a))
+        (fun _ _ h a => or_mono (hFh h a) .rfl) a) a
+
 /-! ## An interface as a base hypothesis
 
 An interface need not be built into the step operator. Take a judgment with a *base
