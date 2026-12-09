@@ -1059,11 +1059,10 @@ theorem delete_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (tl : Va
 
 end Specs
 
-/- PORT-CUT
 /-! ## Acquire -/
 
 section Acquire
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
   [FairChoices Idx]
 
 /-- The loop of `acquire`, waiting on `curr` for the ticket `my`. -/
@@ -1078,17 +1077,20 @@ abbrev acqPost (Φ : Val → IProp GF) (i : ThreadId) (C : List ECtxItem) (G : O
     thCarriers i (G.insert κu) ∗ oblKids κu ∅ ∗ Obl.fuel κu ℓ m ∗ (γ ↪LOCK_AL{dq₁}) ∗
     (γ ↪LOCK_CF{dq₂} ℓ) ∗ lockToken γ κu ∗ R -∗ Φ hl_val(#()))
 
+variable [FullDomain GF]
+
 /-- The end of `acquire`, once `curr` holds `my`: the unlock obligation `κu` moves up from the
 container `gu` to the thread, `gu` is discharged, and the lock token is taken from its
 invariant. -/
 theorem acquire_end (i : ThreadId) (G : OblIds) (γ : TicketLockName) (dq₁ dq₂ : DFrac)
-    (ℓ : Layer) (m : Measure) (R : IProp GF) (E : CoPset) (hE : ↑ticketLockN ⊆ E)
+    (ℓ : Layer) (m : Measure) (R : IProp GF) {r : GF.I} [HasRank R r] (E : CoPset)
+    (hE : ↑ticketLockN ⊆ E)
     (C : List ECtxItem) (Φ : Val → IProp GF) (curr : Loc) (my : Int) (gu κu : OblId)
     (hgu : gu ∉ G) :
     ⊢ alwaysI (Expr := Exp) (State := State) tokenN (lockTokenInv γ.γo γ.γk curr R) -∗
       (γ.γt ↪◯PMAP[my + 1]{.discard} (none : TicketInfo)) -∗
       (γ.γo ↪◯MAP[my + 1]{.discard} some κu) -∗
-      acqPost Φ i C lc G γ dq₁ dq₂ ℓ m R -∗ (γ ↪LOCK_AL{dq₁}) -∗ (γ ↪LOCK_CF{dq₂} ℓ) -∗
+      acqPost Φ i C G γ dq₁ dq₂ ℓ m R -∗ (γ ↪LOCK_AL{dq₁}) -∗ (γ ↪LOCK_CF{dq₂} ℓ) -∗
       thKids i (G.insert gu) -∗ thCarriers i (G.insert gu) -∗ Obl.fuels (G.insert gu) 2 -∗
       oblKids gu {κu} -∗ Obl.assigned gu 1 -∗ oblKids κu ∅ -∗ Obl.fuel κu ℓ m -∗
       curr ↦{.own q34} some (vz my) -∗ R -∗
@@ -1120,8 +1122,6 @@ theorem acquire_end (i : ThreadId) (G : OblIds) (γ : TicketLockName) (dq₁ dq�
   ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
   imod Hacc with ⟨H, Hclose⟩
   iclear Hacc
-  iapply lc_mupd_add_later $$ Hc1
-  inext
   iunfold lockTokenInv at H
   icases H with ⟨%c', (GV | ⟨%κ', -, PtrCurr1, -⟩)⟩
   rotate_left
@@ -1139,7 +1139,7 @@ theorem acquire_end (i : ThreadId) (G : OblIds) (γ : TicketLockName) (dq₁ dq�
     iframe GV0 PtrCurr0 HE0 GMEo
   imodintro
   iapply HΦ $$ %κu
-  iframe HT Hlc HK HG Kk Of AL CF HR
+  iframe HT HK HG Kk Of AL CF HR
   isplitr
   · ipureintro
     simp only [Std.ExtTreeSet.mem_insert] at hκu
@@ -1150,13 +1150,14 @@ theorem acquire_end (i : ThreadId) (G : OblIds) (γ : TicketLockName) (dq₁ dq�
 
 /-- The loop of `acquire` when its ticket is served and the thread has `curr`'s part. -/
 theorem acquire_mine (i : ThreadId) (G : OblIds) (γ : TicketLockName)
-    (dq₁ dq₂ : DFrac) (ℓ : Layer) (m : Measure) (R : IProp GF) (E : CoPset) (hE : ↑ticketLockN ⊆ E)
+    (dq₁ dq₂ : DFrac) (ℓ : Layer) (m : Measure) (R : IProp GF) {r : GF.I} [HasRank R r]
+    (E : CoPset) (hE : ↑ticketLockN ⊆ E)
     (C : List ECtxItem) (Φ : Val → IProp GF) (curr : Loc) (my : Int) (gu κu : OblId)
     (hgu : gu ∉ G) :
     ⊢ alwaysI (Expr := Exp) (State := State) tokenN (lockTokenInv γ.γo γ.γk curr R) -∗
       (γ.γt ↪◯PMAP[my + 1]{.discard} (none : TicketInfo)) -∗
       (γ.γo ↪◯MAP[my + 1]{.discard} some κu) -∗
-      acqPost Φ i C lc G γ dq₁ dq₂ ℓ m R -∗ (γ ↪LOCK_AL{dq₁}) -∗ (γ ↪LOCK_CF{dq₂} ℓ) -∗
+      acqPost Φ i C G γ dq₁ dq₂ ℓ m R -∗ (γ ↪LOCK_AL{dq₁}) -∗ (γ ↪LOCK_CF{dq₂} ℓ) -∗
       thKids i (G.insert gu) -∗ thCarriers i (G.insert gu) -∗ Obl.fuels (G.insert gu) 4 -∗
       oblKids gu {κu} -∗ Obl.assigned gu 1 -∗ oblKids κu ∅ -∗ Obl.fuel κu ℓ m -∗
       curr ↦{.own q34} some (vz my) -∗ R -∗
@@ -1174,7 +1175,7 @@ theorem acquire_mine (i : ThreadId) (G : OblIds) (γ : TicketLockName)
   iintro ⟨HT, ⟨HG, -⟩, PtrCurr0⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
   lwp_expr_simp
-  iapply acquire_end lc i G γ dq₁ dq₂ ℓ m R E hE C Φ curr my gu κu hgu $$ ITK GMEt GMEo HΦ AL CF
+  iapply acquire_end i G γ dq₁ dq₂ ℓ m R E hE C Φ curr my gu κu hgu $$ ITK GMEt GMEo HΦ AL CF
     HK HG HF Kgu Agu Kk Of PtrCurr0 HR HE0 HT
 
 /-- The fuels of the outer induction of the loop (on the number of tickets ahead): for each
@@ -1188,14 +1189,14 @@ obligation): `50` per credit of the holder's unlock obligation. -/
 abbrev witMap (G : OblIds) (ℓ : Layer) : OblMap (Layer × Measure) :=
   ∅ ∪ (FiniteMap.ofSet (ℓ.succ, (50 : Measure)) G : OblMap (Layer × Measure))
 
-omit [HeapGS GF] [TicketLockG GF] [FairChoices Idx] in
+omit [HeapGS GF] [TicketLockG GF] [FairChoices Idx] [FullDomain GF] in
 theorem bigSepM_embedMap (G : OblIds) (ℓ : Layer) :
     ([∗map] f ↦ lm ∈ embedMap G ℓ, Obl.fuel (GF := GF) f lm.1 lm.2) ⊣⊢
       [∗set] g ∈ G, Obl.fuel g ℓ.succ (50 + 50 * ▽) := by
   rw [embedMap, OblMap.empty_union]
   exact BigSepM.bigSepM_ofSet _ G _
 
-omit [HeapGS GF] [TicketLockG GF] [FairChoices Idx] in
+omit [HeapGS GF] [TicketLockG GF] [FairChoices Idx] [FullDomain GF] in
 theorem bigSepM_witMap (G : OblIds) (ℓ : Layer) :
     ([∗map] f ↦ lm ∈ witMap G ℓ, Obl.fuel (GF := GF) f lm.1 lm.2) ⊣⊢
       [∗set] g ∈ G, Obl.fuel g ℓ.succ 50 := by
@@ -1207,7 +1208,8 @@ theorem bigSepM_witMap (G : OblIds) (ℓ : Layer) :
 `gu` (at the lock's layer `ℓ`); the outer induction is on `ν` (`embedFuels`), the inner one on
 `κ`'s witness (`Wit.fuels`), started with the fuel `50 * ▽` of the bill `G`. -/
 def AcqLoopSpec (i : ThreadId) (G : OblIds) (γ : TicketLockName) (dq₁ dq₂ : DFrac)
-    (ℓ : Layer) (m : Measure) (R : IProp GF) (E : CoPset) (C : List ECtxItem)
+    (ℓ : Layer) (m : Measure) (R : IProp GF) {r : GF.I} [HasRank R r] (E : CoPset)
+    (C : List ECtxItem)
     (Φ : Val → IProp GF) (next curr : Loc) (my : Int) (ν : Nat) : Prop :=
   ∀ (prev : Int) (κ : OblId) (ℓ₀ : Layer) (gu : OblId), ν = (my - prev).toNat → prev < my →
     ℓ₀ ≤ ℓ → gu ∉ G →
@@ -1216,7 +1218,7 @@ def AcqLoopSpec (i : ThreadId) (G : OblIds) (γ : TicketLockName) (dq₁ dq₂ :
       alwaysI (Expr := Exp) (State := State) tokenN (lockTokenInv γ.γo γ.γk curr R) -∗
       layerLb γ.γc ℓ -∗ layerLb γ.γc ℓ₀ -∗ Wit.layer κ ℓ₀ -∗
       (γ.γo ↪◯MAP[prev + 1]{.discard} some κ) -∗ Wit.layer gu ℓ -∗
-      acqPost Φ i C lc G γ dq₁ dq₂ ℓ m R -∗ (γ ↪LOCK_AL{dq₁}) -∗ (γ ↪LOCK_CF{dq₂} ℓ) -∗
+      acqPost Φ i C G γ dq₁ dq₂ ℓ m R -∗ (γ ↪LOCK_AL{dq₁}) -∗ (γ ↪LOCK_CF{dq₂} ℓ) -∗
       embedFuels Nat.lt_wfRel.wf ν (embedMap G ℓ) -∗
       ([∗set] g ∈ G, Obl.fuel g ℓ.succ (50 * ▽)) -∗ Obl.assigned gu 1 -∗
       (γ.γt ↪◯PMAP[my + 1]{.own (1 : Qp).half} (some (gu, ℓ, m) : TicketInfo)) -∗
@@ -1227,17 +1229,18 @@ def AcqLoopSpec (i : ThreadId) (G : OblIds) (γ : TicketLockName) (dq₁ dq₂ :
 /-- An iteration of the loop of `acquire`, by witness induction on the holder's unlock
 obligation `κ`. -/
 theorem acquire_loop_inner (i : ThreadId) (G : OblIds) (γ : TicketLockName)
-    (dq₁ dq₂ : DFrac) (ℓ : Layer) (m : Measure) (R : IProp GF) (E : CoPset) (hE : ↑ticketLockN ⊆ E)
+    (dq₁ dq₂ : DFrac) (ℓ : Layer) (m : Measure) (R : IProp GF) {r : GF.I} [HasRank R r]
+    (E : CoPset) (hE : ↑ticketLockN ⊆ E)
     (C : List ECtxItem) (Φ : Val → IProp GF) (next curr : Loc) (my : Int) (ν : Nat)
     (prev : Int) (κ : OblId) (ℓ₀ : Layer) (hν : ν = (my - prev).toNat) (hprev : prev < my)
-    (IH : ∀ ν' < ν, AcqLoopSpec lc i G γ dq₁ dq₂ ℓ m R E C Φ next curr my ν') :
+    (IH : ∀ ν' < ν, AcqLoopSpec i G γ dq₁ dq₂ ℓ m R E C Φ next curr my ν') :
     ∀ (α : Fuel) (gu : OblId), gu ∉ G →
     ⊢@{IProp GF} alwaysI (Expr := Exp) (State := State) invN
         (lockInv γ.γt γ.γo γ.γc γ.γa next curr R) -∗
       alwaysI (Expr := Exp) (State := State) tokenN (lockTokenInv γ.γo γ.γk curr R) -∗
       layerLb γ.γc ℓ -∗ layerLb γ.γc ℓ₀ -∗ Wit.layer κ ℓ₀ -∗
       (γ.γo ↪◯MAP[prev + 1]{.discard} some κ) -∗ Wit.layer gu ℓ -∗
-      acqPost Φ i C lc G γ dq₁ dq₂ ℓ m R -∗ (γ ↪LOCK_AL{dq₁}) -∗ (γ ↪LOCK_CF{dq₂} ℓ) -∗
+      acqPost Φ i C G γ dq₁ dq₂ ℓ m R -∗ (γ ↪LOCK_AL{dq₁}) -∗ (γ ↪LOCK_CF{dq₂} ℓ) -∗
       embedFuels Nat.lt_wfRel.wf ν (embedMap G ℓ) -∗ Wit.fuels κ ℓ₀ α (witMap G ℓ) -∗
       Obl.assigned gu 1 -∗
       (γ.γt ↪◯PMAP[my + 1]{.own (1 : Qp).half} (some (gu, ℓ, m) : TicketInfo)) -∗
@@ -1313,7 +1316,7 @@ theorem acquire_loop_inner (i : ThreadId) (G : OblIds) (γ : TicketLockName)
       imodintro
       ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
       lwp_expr_simp
-      iapply acquire_end lc i G γ dq₁ dq₂ ℓ m R E hE C Φ curr my gu κu hgu $$ ITK GMEt GMEo1 HΦ
+      iapply acquire_end i G γ dq₁ dq₂ ℓ m R E hE C Φ curr my gu κu hgu $$ ITK GMEt GMEo1 HΦ
         AL CF HK HG HF Gg Agu Kk Of PtrCurr0 HR HE HT
     · iexfalso
       ihave %h := ghostMapPElem_agree _ _ _ _ (none : TicketInfo) (some (gu, ℓ, m)) $$ [GMEt0]
@@ -1462,9 +1465,10 @@ theorem acquire_loop_inner (i : ThreadId) (G : OblIds) (γ : TicketLockName)
 
 /-- The loop of `acquire`, by embedded well-founded induction on the number of tickets ahead. -/
 theorem acquire_loop (i : ThreadId) (G : OblIds) (γ : TicketLockName)
-    (dq₁ dq₂ : DFrac) (ℓ : Layer) (m : Measure) (R : IProp GF) (E : CoPset) (hE : ↑ticketLockN ⊆ E)
+    (dq₁ dq₂ : DFrac) (ℓ : Layer) (m : Measure) (R : IProp GF) {r : GF.I} [HasRank R r]
+    (E : CoPset) (hE : ↑ticketLockN ⊆ E)
     (C : List ECtxItem) (Φ : Val → IProp GF) (next curr : Loc) (my : Int) (ν : Nat) :
-    AcqLoopSpec lc i G γ dq₁ dq₂ ℓ m R E C Φ next curr my ν := by
+    AcqLoopSpec i G γ dq₁ dq₂ ℓ m R E C Φ next curr my ν := by
   induction ν using Nat.strongRecOn with
   | _ ν IH =>
     intro prev κ ℓ₀ gu hν hprev hℓ₀ hgu
@@ -1472,12 +1476,12 @@ theorem acquire_loop (i : ThreadId) (G : OblIds) (γ : TicketLockName)
     icases Wit.fuels_init κ ℓ₀ $$ Wl0 with ⟨%α, WFs⟩
     imod Wit.fuels_add_map κ ℓ₀ α ∅ G ℓ.succ 50 (Ordinals.Ordinal.lt_succ_iff.mpr hℓ₀) $$
       WFs Fsloop with WFs
-    iapply acquire_loop_inner lc i G γ dq₁ dq₂ ℓ m R E hE C Φ next curr my ν prev κ ℓ₀ hν hprev
+    iapply acquire_loop_inner i G γ dq₁ dq₂ ℓ m R E hE C Φ next curr my ν prev κ ℓ₀ hν hprev
       IH α gu hgu $$ INV ITK CFl CFl0 Wl0 GMEo0 Wgu HΦ AL CF EFs WFs Agu GMEt0 HK HG HF HT
 
 theorem acquire_spec : ∃ μ : Measure, ∀ (m : Measure) (i : ThreadId) (G : OblIds)
-    (tl : Val) (γ : TicketLockName) (dq₁ dq₂ : DFrac) (ℓ : Layer) (R : IProp GF) (E : CoPset)
-    (_ : ↑ticketLockN ⊆ E) (C : List ECtxItem),
+    (tl : Val) (γ : TicketLockName) (dq₁ dq₂ : DFrac) (ℓ : Layer) (R : IProp GF) {r : GF.I}
+    [HasRank R r] (E : CoPset) (_ : ↑ticketLockN ⊆ E) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&acquire) v(&tl)) ∗ thKids i G ∗ thCarriers i G ∗
           ([∗set] g ∈ G, Obl.fuel g ℓ.succ μ) ∗ (γ ↪LOCK_AL{dq₁}) ∗ (γ ↪LOCK_CF{dq₂} ℓ) ∗
           isFairLock tl γ R }}}
@@ -1485,7 +1489,8 @@ theorem acquire_spec : ∃ μ : Measure, ∀ (m : Measure) (i : ThreadId) (G : O
       l{{{ (κu : OblId), RET hl_val(#()); threadExpr i C hl(#()) ∗ ⌜κu ∉ G⌝ ∗
         thKids i (G.insert κu) ∗ thCarriers i (G.insert κu) ∗ oblKids κu ∅ ∗ Obl.fuel κu ℓ m ∗
         (γ ↪LOCK_AL{dq₁}) ∗ (γ ↪LOCK_CF{dq₂} ℓ) ∗ lockToken γ κu ∗ R }}} := by
-  refine ⟨20 + ((50 + 50 * ▽) * ℵ + 50 * ▽), fun lc m i G tl γ dq₁ dq₂ ℓ R E hE C => ?_⟩
+  refine ⟨20 + ((50 + 50 * ▽) * ℵ + 50 * ▽), ?_⟩
+  intro m i G tl γ dq₁ dq₂ ℓ R r _ E hE C
   iintro %Φ !> ⟨HT, HK, HG, Fs, AL, CF, #IFL⟩ HΦ
   icases (Obl.fuel_add_set G ℓ.succ 20 _).mp $$ Fs with ⟨HF, Fsloop⟩
   ihave HF := Obl.fuels_init G 20 ℓ.succ $$ HF
@@ -1540,7 +1545,8 @@ theorem acquire_spec : ∃ μ : Measure, ∀ (m : Measure) (i : ThreadId) (G : O
       ⟨%κu, -, Kgu, -, Kk, Of, #Wlku, ALLOC⟩
     · iapply Par.le_obl gu Ordinals.Ordinal.le_rfl $$ Wgu
     · iempintro
-    imod ALLOC $$ %(E \ ↑invN) %eventuallyN %iprop(True) %(released curr c R) [] with HU
+    imod ALLOC $$ %(E \ ↑invN) %eventuallyN %iprop(True) %(released curr c R) %_ %_ %_
+      %inferInstance %inferInstance %inferInstance %inferInstance [] with HU
     · ipureintro
       trivial
     icases untilI_frac_split (q₁ := (1 : Qp).half) (q₂ := (1 : Qp).half)
@@ -1588,7 +1594,7 @@ theorem acquire_spec : ∃ μ : Measure, ∀ (m : Measure) (i : ThreadId) (G : O
     lwp_step HT HG HF
     lwp_expr_simp
     icases Obl.fuels_add 4 5 _ $$ HF with ⟨HF, -⟩
-    iapply acquire_mine lc i G γ dq₁ dq₂ ℓ m R E hE C Φ curr c gu κu hgu $$ ITK GMEt GMEo HΦ
+    iapply acquire_mine i G γ dq₁ dq₂ ℓ m R E hE C Φ curr c gu κu hgu $$ ITK GMEt GMEo HΦ
       AL CF HK HG HF [Kgu] Agu Kk Of PtrCurr0 HR [HU2] HT
     · iapply Par.kids_congr _ $$ Kgu
       intro z
@@ -1642,7 +1648,6 @@ theorem acquire_spec : ∃ μ : Measure, ∀ (m : Measure) (i : ThreadId) (G : O
     ihave Hacc := alwaysI_acc (E := E) (N := invN)
       (P := lockInv γ.γt γ.γo γ.γc γ.γa next curr R) (invN_subset hE) $$ INV
     imod Hacc with ⟨H, Hclose⟩
-    imod lc_fupd_elim_later $$ Hc1 H with H
     iunfold lockInv at H
     icases H with (Hdel | H)
     · iexfalso
@@ -1700,7 +1705,7 @@ theorem acquire_spec : ∃ μ : Measure, ∀ (m : Measure) (i : ThreadId) (G : O
           iright
           iexact GMEt
       imodintro
-      iapply acquire_mine lc i G γ dq₁ dq₂ ℓ m R E hE C Φ curr n gu κ hgu $$ ITK GMEt GMEo0 HΦ
+      iapply acquire_mine i G γ dq₁ dq₂ ℓ m R E hE C Φ curr n gu κ hgu $$ ITK GMEt GMEo0 HΦ
         AL CF HK HG HF Gg Agu Kk Of PtrCurr0 HR HE HT
     · -- Not my turn: the loop.
       have hlt' : c' < n := by omega
@@ -1726,12 +1731,13 @@ theorem acquire_spec : ∃ μ : Measure, ∀ (m : Measure) (i : ThreadId) (G : O
       imod embedFuels_add_map Nat.lt_wfRel.wf (n - c').toNat ∅ G ℓ.succ (50 + 50 * ▽) $$
         [] Fs1 with EFs
       · iapply embedFuels_init
-      iapply acquire_loop lc i G γ dq₁ dq₂ ℓ m R E hE C Φ next curr n ((n - c').toNat) c' κ ℓ₀
+      iapply acquire_loop i G γ dq₁ dq₂ ℓ m R E hE C Φ next curr n ((n - c').toNat) c' κ ℓ₀
         gu rfl hlt' hℓ₀ hgu $$ INV ITK CFl CFl0 Wl0 GMEo0 Wgu HΦ AL CF EFs Fs2 Agu GMEt0 HK HG HF
         HT
 
 end Acquire
 
+/- PORT-CUT
 /-! ## Temporal guarantees
 
 The guarantees keep the trace content of the invariants: the values of `next` and `curr`, and
