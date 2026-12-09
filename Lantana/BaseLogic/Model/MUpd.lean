@@ -390,7 +390,14 @@ state. -/
   toMHistGS := MHistGS.ofName γ.mhist
   toOFairGS := OFairGS.ofNames γ.ofair
 
-/-- `modelInterp_alloc` at ghost names `γ`. -/
+/-- The invariant state of the model at the names `γ` is the given one. -/
+theorem _root_.Lantana.ModelGS.ofNames_toInvGS {GF : WorldSig} {Idx : Type} [G : InvGS GF]
+    [ModelGpreS Idx GF] (γ : ModelNames) : (ModelGS.ofNames (Idx := Idx) γ).toInvGS = G :=
+  rfl
+
+/-- Allocation of the model over the invariant state, at fresh ghost names `γ`, with the counts
+of all fairness assumptions at `0`, at any crash map. Over `ModelGS.ofNames γ`, whose invariant
+state is the given one (`ModelGS.ofNames_toInvGS`). -/
 theorem modelInterp_alloc_names {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGpreS Idx GF]
     (n : Nat) (crashed : ThreadId → Prop) :
     ⊢@{IProp GF} |==> ∃ γ : ModelNames, letI := ModelGS.ofNames (GF := GF) γ
@@ -407,17 +414,6 @@ theorem modelInterp_alloc_names {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGp
   iframe HH Hs Hf Hwit Hfw
   ipureintro
   exact owitInv_empty
-
-/-- Allocation of the model over the invariant state, with the counts of all fairness
-assumptions at `0`, at any crash map. -/
-theorem modelInterp_alloc {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGpreS Idx GF] (n : Nat)
-    (crashed : ThreadId → Prop) :
-    ⊢@{IProp GF} |==> ∃ _ : ModelGS Idx GF,
-      modelInterp [(n, ∅)] 0 ∅ ∅ ∅ n 0 crashed ∗ OFair.counts fun _ => some 0 := by
-  imod modelInterp_alloc_names (GF := GF) n crashed with ⟨%γ, H⟩
-  imodintro
-  iexists ModelGS.ofNames γ
-  iexact H
 
 /-! ### The rounds of a physical step -/
 

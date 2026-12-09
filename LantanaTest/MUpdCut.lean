@@ -15,7 +15,6 @@ and lifted; a persistent stored update, put back; last, the rules of `mupd` used
 namespace LantanaTest.MUpdCut
 
 open Iris Iris.BI Iris.ProofMode Lantana Lantana.Model
-open NoStepIndex (InDomain HasRank Rank fupd_lift_cut)
 open Fairness.FairnessAssumption (CounterMove)
 
 variable {GF : WorldSig} {Idx : Type} [M : ModelGS Idx GF] [FullDomain GF] {N : Namespace}

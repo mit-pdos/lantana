@@ -21,27 +21,34 @@ open Ordinals Ordinal Lantana Lantana.Model
 /-- The closed world. -/
 noncomputable abbrev TestGF : WorldSig := Cameras.modelSig Empty Empty Empty Empty
 
-/-! Allocation of the model. -/
+/-! Allocation of the model, at ghost names: its invariant state is the world's. -/
 
-example (crashed : ThreadId → Prop) : ⊢@{IProp TestGF} |==> ∃ _ : ModelGS Empty TestGF,
-    modelInterp [(0, ∅)] 0 ∅ ∅ ∅ 0 0 crashed ∗ OFair.counts fun _ => some 0 :=
-  modelInterp_alloc 0 crashed
+example (crashed : ThreadId → Prop) : ⊢@{IProp TestGF} |==> ∃ γ : ModelNames,
+    letI := ModelGS.ofNames (GF := TestGF) (Idx := Empty) γ
+    iprop(modelInterp [(0, ∅)] 0 ∅ ∅ ∅ 0 0 crashed ∗ OFair.counts fun _ => some 0) :=
+  modelInterp_alloc_names 0 crashed
+
+example (γ : ModelNames) :
+    (ModelGS.ofNames (GF := TestGF) (Idx := Empty) γ).toInvGS = WorldSig.closed.invGS :=
+  ModelGS.ofNames_toInvGS γ
 
 /-- Allocate the model with no crashed thread and fork thread `0` (a physical round of the
 interface, run against the model with the lower bound `γ i a := a` of the witnesses): thread `0`
 runs, without children and with an empty bill, and the model is at one thread. -/
 example (crashed : ThreadId → Prop) (hcr : ∀ j, ¬crashed j) :
-    ⊢@{IProp TestGF} |==> ∃ _ : ModelGS Empty TestGF,
-    |={∅}=> |={∅}=> (thActive 0 ∗ thKids 0 ∅ ∗ thCarriers 0 ∅) ∗
+    ⊢@{IProp TestGF} |==> ∃ γ : ModelNames,
+    letI := ModelGS.ofNames (GF := TestGF) (Idx := Empty) γ
+    iprop(|={∅}=> |={∅}=> (thActive 0 ∗ thKids 0 ∅ ∗ thCarriers 0 ∅) ∗
       ∃ h' a' Ω' W' FW', ⌜Obligations.le ∅ Ω' ∧ OWitInvLb (fun _ a => a) Ω' W' ∧
         FairInvLb (fun _ => 0) FW'⌝ ∗
-        modelInterp ([(0, ∅)] ++ h') (0 + a') Ω' W' FW' 0 1 crashed := by
+        modelInterp ([(0, ∅)] ++ h') (0 + a') Ω' W' FW' 0 1 crashed) := by
   have hγ : OWitInvLbMonoFair (fun _ a => a) :=
     ⟨fun _ _ _ _ h => h, fun _ a => le_fairMeasureUb a⟩
   have hLb : OWitInvLb (fun _ a => a) (∅ : Obligations) (∅ : Witnesses) := MapForall2.empty
-  imod modelInterp_alloc (GF := TestGF) 0 crashed with ⟨%G, HM, -⟩
+  imod modelInterp_alloc_names (GF := TestGF) (Idx := Empty) 0 crashed with ⟨%γ, HM, -⟩
   imodintro
-  iexists G
+  iexists γ
+  letI := ModelGS.ofNames (GF := TestGF) (Idx := Empty) γ
   have hfork : ⊢@{IProp TestGF}
       Lantana.mphys 0 0 0 1 crashed crashed iprop(thActive 0 ∗ thKids 0 ∅ ∗ thCarriers 0 ∅) := by
     refine (?_ : ⊢ _).trans
