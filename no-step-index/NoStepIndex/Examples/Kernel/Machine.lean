@@ -22,7 +22,7 @@ stuck.
 | `addi rd rs n` | `rd := rs + n` |
 | `load rd rb off` | `rd := mem[rb + off]` |
 | `store rs rb off` | `mem[rb + off] := rs` |
-| `casi rd rb off exp new` | if `mem[rb + off] = exp` then `mem[rb + off] := new; rd := 1` else `rd := 0` |
+| `casi rd rb off exp new` | compare and set `mem[rb + off]` (below) |
 | `beqz r t` | `pc := t` if `r = 0`, else `pc := a + 1` |
 | `j t` | `pc := t` |
 | `jal t` | `ra := a + 1; pc := t` |
@@ -31,6 +31,9 @@ stuck.
 | `rdepc rd`, `wrepc rs` | `rd := epc`, `epc := rs` |
 | `iret` | `pc := epc; ie := 1` |
 | `di`, `ei` | `ie := 0`, `ie := 1` |
+
+`casi rd rb off exp new`: if `mem[rb + off] = exp`, then `mem[rb + off] := new` and `rd := 1`,
+else `rd := 0` (and `mem[rb + off]` is written with its own value).
 
 `Instr.exec h a σ i` is the list of the cells that `i` writes, with their new values (the program
 counter first), computed from the values in `σ` of the cells it reads; it is `none` if a cell

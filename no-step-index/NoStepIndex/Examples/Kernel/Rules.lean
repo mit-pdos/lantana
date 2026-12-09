@@ -2,7 +2,83 @@ import NoStepIndex.Examples.Kernel.Machine
 
 /-! # The proof rules of the machine
 
-TODO header -/
+One rule per instruction of the machine of `Examples/Kernel/Machine.lean`, for hart `h` at the
+instruction `i` at address `a` (`hi : P.instr a = some i`). Every rule is stated for an arbitrary
+pair of families `V W : NSet Nm × MExpr P × (Empty → PROP) → PROP` with the hypothesis
+`hstep : ∀ a, wpPre S d V a ⊢ W a` ("a step whose continuation is in `V` is in `W`"), and
+concludes `W (E, .run h, Φ)`. The two common pairs:
+
+* `(wp, wp)`, with `hstep := wp_hstep` (`wp_unfold`);
+* `(X ∨ pwp S d X, pwp S d X)`, with `hstep := pwp_hstep` (`pwp_unfold`), for parameterized
+  coinduction (`wp_pcoind`): a rule proves `pwp S d X E (.run h) Φ`, and its continuation
+  concludes with the coinduction hypothesis (`ileft`) or with `pwp` (`iright`, then a rule).
+
+**Interrupts off** (`step_*_fupd`; `step_*` is the same with `E' = E` and no masked update).
+With `pre` and `post` the points-to assertions of exactly the cells that the instruction reads
+and writes, other than `pc h` and `ie h`:
+
+    fupd S d E E' iprop(Cell.pc h ↦ₘ a ∗ Cell.ie h ↦ₘ 0 ∗ pre ∗
+        (Cell.pc h ↦ₘ a' ∗ Cell.ie h ↦ₘ ie₁ ∗ post -∗ fupd S d E' E (V (E, .run h, Φ))))
+      ⊢ W (E, .run h, Φ)
+
+The masked updates let a client open an invariant around the instruction and close it after.
+
+**Interrupts on** (`step_*_trap_fupd` and `step_*_trap`), for the instructions that do not touch
+`epc` (all but `rdepc`, `wrepc`, `iret`): a timer trap may be taken instead of the instruction,
+and the continuation is the conjunction of the two cases, which share the resources:
+
+    fupd S d E E' iprop(Cell.pc h ↦ₘ a ∗ Cell.ie h ↦ₘ 1 ∗ (∃ e, Cell.epc h ↦ₘ e) ∗ pre ∗
+        ((Cell.pc h ↦ₘ a' ∗ Cell.ie h ↦ₘ ie₁ ∗ (∃ e, Cell.epc h ↦ₘ e) ∗ post -∗
+            fupd S d E' E (V (E, .run h, Φ))) ∧
+          (Cell.pc h ↦ₘ P.tvec ∗ Cell.ie h ↦ₘ 0 ∗ Cell.epc h ↦ₘ a ∗ pre -∗
+            fupd S d E' E (V (E, .run h, Φ)))))
+      ⊢ W (E, .run h, Φ)
+
+In the proof mode: `iapply step_j_trap hstep (a := a) rfl`, the resources by `isplitl`, then
+`isplit` for the two cases (each gets the remaining context). The normal case returns `epc` with
+its value forgotten.
+
+**The table.** The rules of `li` are `step_li`, `step_li_fupd`, `step_li_trap` and
+`step_li_trap_fupd`, and so on; `addi_self` and `load_self` are the rules of `addi` and `load`
+with one register used twice (separately owned registers are distinct, so the others are for
+distinct registers). In the table `r ↦ v` is `Cell.reg h r ↦ₘ v`, `[x] ↦ v` is
+`Cell.mem x ↦ₘ v`, `epc ↦ e` is `Cell.epc h ↦ₘ e`, and `o` is `off`; `post` is `pre` with the
+writes of the instruction done. `ie₁` is the interrupt flag before the instruction (`0` off, `1`
+on), except after `di` (`0`), `ei` and `iret` (`1`).
+
+| rule | `pre` | writes | `a'` |
+|---|---|---|---|
+| `li rd n` | `rd ↦ v` | `rd := n` | `a + 1` |
+| `addi rd rs n` | `rd ↦ v ∗ rs ↦ x` | `rd := x + n` | `a + 1` |
+| `addi_self rd n` | `rd ↦ x` | `rd := x + n` | `a + 1` |
+| `load rd rb o` | `rd ↦ v ∗ rb ↦ x ∗ [x + o] ↦ m` | `rd := m` | `a + 1` |
+| `load_self rd o` | `rd ↦ x ∗ [x + o] ↦ m` | `rd := m` | `a + 1` |
+| `store rs rb o` | `rs ↦ v ∗ rb ↦ x ∗ [x + o] ↦ m` | `[x + o] := v` | `a + 1` |
+| `casi rd rb o exp new` | `rd ↦ v ∗ rb ↦ x ∗ [x + o] ↦ m` | see below | `a + 1` |
+| `beqz r t` | `r ↦ v` | | `if v = 0 then t else a + 1` |
+| `j t` | | | `t` |
+| `jal t` | `ra ↦ r` | `ra := a + 1` | `t` |
+| `ret` | `ra ↦ r` | | `r` |
+| `swtch` | `ra ↦ r ∗ a0 ↦ x ∗ t0 ↦ y ∗ [x] ↦ m₁ ∗ [y] ↦ m` | `ra := m`, `[x] := r` | `m` |
+| `rdepc rd` (off only) | `rd ↦ v ∗ epc ↦ e` | `rd := e` | `a + 1` |
+| `wrepc rs` (off only) | `rs ↦ v ∗ epc ↦ e` | `epc := v` | `a + 1` |
+| `iret` (off only) | `epc ↦ e` | `ie := 1` | `e` |
+| `di` | | `ie := 0` | `a + 1` |
+| `ei` | | `ie := 1` | `a + 1` |
+
+`casi` writes `rd := if m = exp then 1 else 0` and `[x + o] := if m = exp then new else m`.
+`boot` (`step_boot`): `iprop(V (E, .run 0, Φ) ∗ V (S, .run 1, forkPost)) ⊢ W (E, .boot, Φ)`.
+
+**How they are proved.** `step_run` is a step of a hart for any resources `Q` from which the
+state interpretation gives the possible steps and their effect. The core rules
+`step_instr_fupd` (interrupts off) and `step_instr_trap_fupd` (on) take the instruction's
+footprint as a list of `Slot`s (a cell, its value before, its value after if written); their
+hypothesis `hexec`, that the instruction's writes (`Instr.exec`) in any state holding the
+footprint are the footprint's, is discharged by `exec_tac`. The heap is updated generically
+(`cells_lookup`, `cells_update`), and the trap by three updates. The points-to assertions of a
+list of cells (`cells`, `cellsK`, `cellsT`) unfold, on the concrete lists of each corollary, to the
+separating conjunctions of its statement, so that each corollary is the core rule applied to its
+footprint, with no proof of its own. -/
 
 noncomputable section
 
@@ -59,7 +135,8 @@ theorem cellsT_iff (Q : PROP) (l : List (Cell × Nat)) : cellsT Q l ⊣⊢ iprop
 
 omit [BIAffine PROP] in
 /-- `cellsK` is monotone in what follows the cells. -/
-theorem cellsK_mono {l : List (Cell × Nat)} {Q Q' : PROP} (h : Q ⊢ Q') : cellsK l Q ⊢ cellsK l Q' := by
+theorem cellsK_mono {l : List (Cell × Nat)} {Q Q' : PROP} (h : Q ⊢ Q') :
+    cellsK l Q ⊢ cellsK l Q' := by
   induction l with
   | nil => exact h
   | cons c l ih => exact sep_mono_right ih
