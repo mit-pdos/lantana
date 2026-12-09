@@ -62,4 +62,5 @@ import NoStepIndex.Examples.Kernel.Smoke
 import NoStepIndex.Examples.Kernel.Store
 import NoStepIndex.Examples.Kernel.Sched
 import NoStepIndex.Examples.Kernel.Coop
+import NoStepIndex.Examples.Kernel.Preempt
 import NoStepIndex.Examples.Kernel.Fork
