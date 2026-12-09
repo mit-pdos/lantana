@@ -4,15 +4,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana
+public import LantanaTest.Cameras
 
-/-! Tests for the ghost state of fairness witnesses: a closed world with the ghost state of
-obligations (slots 0–3), of witnesses (slots 4–5, shared with fairness witnesses), the records of
-the fairness witnesses (slot 6, assumptions indexed by `Nat`) and the counts of the assumptions
-(slot 7); the allocation of `ofair` with the initial counts, a round that adds a witness at the
-count its allocator holds, one count out of the initial counts and back, a drop whose outcome is
-a credit for a thread that holds the count, a reset that increments the presented count, and one
-round of the induction package. -/
+/-! Tests for the ghost state of fairness witnesses at the closed world of `LantanaTest.Cameras`,
+with assumptions indexed by `Nat`: the allocation of `ofair` with the initial counts, a round that
+adds a witness at the count its allocator holds, one count out of the initial counts and back, a
+drop whose outcome is a credit for a thread that holds the count, a reset that increments the
+presented count, and one round of the induction package. -/
 
 namespace LantanaTest.OFair
 
@@ -21,35 +19,8 @@ open Ordinals Ordinal Lantana Lantana.Model
 open Fairness.FairnessAssumption (CounterMove)
 open scoped Lantana.Measure
 
-noncomputable def TestGF : BundledGFunctors.{0} := fun n =>
-  match n with
-  | 0 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO Bool)) OblMap))⟩
-  | 1 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO OblNames)) OblMap))⟩
-  | 2 => ⟨ULiftOF.{4} (constOFP (Agree (DiscreteO Fuel)))⟩
-  | 3 => ⟨ULiftOF.{4} (constOFP (Bank Fuel))⟩
-  | 4 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO GName)) OblMap))⟩
-  | 5 => ⟨ULiftOF.{4} (constOFP (BCred Fuel))⟩
-  | 6 => ⟨ULiftOF (constOF (HeapView FairWitId (Agree (DiscreteO (Nat × Nat))) FairWitMap))⟩
-  | 7 => ⟨ULiftOF (constOF (Nat → MonoNat))⟩
-  | _ => ⟨constOFU Unit⟩
-
-noncomputable instance : OSatGpreS TestGF where
-  stateG := ⟨ElemG.ofEqLift 0 (by unfold TestGF; rfl)⟩
-  namesG := ⟨ElemG.ofEqLift 1 (by unfold TestGF; rfl)⟩
-  boundG := (ElemG.ofEq 2 (by unfold TestGF; rfl) :
-    ElemG TestGF (ULiftOF.{4} (constOFP (Agree (DiscreteO Fuel))))).ofLift
-  bankG := (ElemG.ofEq 3 (by unfold TestGF; rfl) :
-    ElemG TestGF (ULiftOF.{4} (constOFP (Bank Fuel)))).ofLift
-
-noncomputable instance : OWitGpreS TestGF where
-  namesG := ⟨ElemG.ofEqLift 4 (by unfold TestGF; rfl)⟩
-  credG := (ElemG.ofEq 5 (by unfold TestGF; rfl) :
-    ElemG TestGF (ULiftOF.{4} (constOFP (BCred Fuel)))).ofLift
-
-noncomputable instance : OFairGpreS Nat TestGF where
-  witG := inferInstance
-  recordG := ⟨ElemG.ofEqLift 6 (by unfold TestGF; rfl)⟩
-  countsG := ElemG.ofEqLift 7 (by unfold TestGF; rfl)
+/-- The closed world, with assumptions indexed by `Nat`. -/
+noncomputable abbrev TestGF : WorldSig := Cameras.modelSig Nat Empty Empty Empty
 
 /-- Allocation: no witness, and the counts of all assumptions at `0`. -/
 example : ⊢@{IProp TestGF} |==> ∃ _ : OFairGS Nat TestGF,
