@@ -42,18 +42,17 @@ class ModelGpreS (Idx : outParam Type) (GF : WorldSig) where
 attribute [reducible, instance] ModelGpreS.osatG ModelGpreS.owitG ModelGpreS.oforestG
   ModelGpreS.mhistG ModelGpreS.ofairG
 
-/-- The ghost state of the model: the invariant state, obligations, witnesses, the forest, the
-model history and the fairness witnesses of assumptions indexed by `Idx`. -/
+/-- The ghost state of the model: obligations, witnesses, the forest, the model history and the
+fairness witnesses of assumptions indexed by `Idx`. -/
 class ModelGS (Idx : outParam Type) (GF : WorldSig) where
-  [toInvGS : InvGS GF]
   [toOSatGS : OSatGS GF]
   [toOWitGS : OWitGS GF]
   [toOForestGS : OForestGS GF]
   [toMHistGS : MHistGS GF]
   [toOFairGS : OFairGS Idx GF]
 
-attribute [reducible, instance] ModelGS.toInvGS ModelGS.toOSatGS ModelGS.toOWitGS
-  ModelGS.toOForestGS ModelGS.toMHistGS ModelGS.toOFairGS
+attribute [reducible, instance] ModelGS.toOSatGS ModelGS.toOWitGS ModelGS.toOForestGS
+  ModelGS.toMHistGS ModelGS.toOFairGS
 
 namespace Model
 
@@ -110,7 +109,13 @@ theorem modelInterp_trivial_round (h : List MEvent) (i : Nat) (Ω : Obligations)
   · ipureintro
     exact hI₂
 
+end ModelInterp
+
 /-! ### The model update as a least fixpoint -/
+
+section MUpd
+
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF]
 
 /-- The body of the model update: `P` now, or one round and then the update again; a round may
 add the fairness witnesses `new`, at fresh ids. -/
@@ -245,6 +250,7 @@ theorem mupd_read (n : Nat) (P : IProp GF) :
   iframe HM
   iapply mupd_intro n P $$ HP
 
+omit [InvGS GF] in
 /-- A snapshot of the current obligation `k`. -/
 theorem modelInterp_eventObl {h : List MEvent} {i : Nat} {Ω : Obligations} {W : Witnesses}
     {FW : FairWitMap (Idx × FairWitness)} {n tc : Nat} {crashed : ThreadId → Prop} {k : OblId}
@@ -254,6 +260,7 @@ theorem modelInterp_eventObl {h : List MEvent} {i : Nat} {Ω : Obligations} {W :
   iintro ⟨HH, -, -, -, -, -⟩
   iapply modelHistoryInterp_eventObl_now h i n Ω hk $$ HH
 
+omit [InvGS GF] in
 /-- What a snapshot says about the current model (`eventObl_modelHistoryInterp_lookup`). -/
 theorem modelInterp_eventObl_lookup (h : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) (j : Nat)
@@ -364,7 +371,7 @@ theorem mupd_run (n : Nat) (γ : ThreadId → Fuel → Fuel)
     · rw [← List.append_assoc, ← Nat.add_assoc]
       iexact HM
 
-end ModelInterp
+end MUpd
 
 /-- The ghost names of the model, allocated together at adequacy. -/
 structure _root_.Lantana.ModelNames where
@@ -379,26 +386,18 @@ structure _root_.Lantana.ModelNames where
   /-- The fairness witnesses. -/
   ofair : OFairNames
 
-/-- The ghost state of the model at the names `γ`, over the world's cameras and the invariant
-state. -/
-@[reducible] def _root_.Lantana.ModelGS.ofNames {GF : WorldSig} {Idx : Type} [InvGS GF]
+/-- The ghost state of the model at the names `γ`, over the world's cameras. -/
+@[reducible] def _root_.Lantana.ModelGS.ofNames {GF : WorldSig} {Idx : Type}
     [ModelGpreS Idx GF] (γ : ModelNames) : ModelGS Idx GF where
-  toInvGS := ‹InvGS GF›
   toOSatGS := OSatGS.ofNames γ.osat
   toOWitGS := OWitGS.ofName γ.owit
   toOForestGS := OForestGS.ofNames γ.oforest
   toMHistGS := MHistGS.ofName γ.mhist
   toOFairGS := OFairGS.ofNames γ.ofair
 
-/-- The invariant state of the model at the names `γ` is the given one. -/
-theorem _root_.Lantana.ModelGS.ofNames_toInvGS {GF : WorldSig} {Idx : Type} [G : InvGS GF]
-    [ModelGpreS Idx GF] (γ : ModelNames) : (ModelGS.ofNames (Idx := Idx) γ).toInvGS = G :=
-  rfl
-
-/-- Allocation of the model over the invariant state, at fresh ghost names `γ`, with the counts
-of all fairness assumptions at `0`, at any crash map. Over `ModelGS.ofNames γ`, whose invariant
-state is the given one (`ModelGS.ofNames_toInvGS`). -/
-theorem modelInterp_alloc_names {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGpreS Idx GF]
+/-- Allocation of the model at fresh ghost names `γ`, with the counts of all fairness
+assumptions at `0`, at any crash map. -/
+theorem modelInterp_alloc_names {GF : WorldSig} {Idx : Type} [ModelGpreS Idx GF]
     (n : Nat) (crashed : ThreadId → Prop) :
     ⊢@{IProp GF} |==> ∃ γ : ModelNames, letI := ModelGS.ofNames (GF := GF) γ
       iprop(modelInterp [(n, ∅)] 0 ∅ ∅ ∅ n 0 crashed ∗ OFair.counts fun _ => some 0) := by
@@ -419,7 +418,7 @@ theorem modelInterp_alloc_names {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGp
 
 section Physical
 
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF]
 
 /-- The progress round of the scheduled thread `i`, at the moves `mv` of the assumptions: every
 obligation of `i` and every assigned witness progress strictly, and every fairness witness

@@ -98,7 +98,7 @@ def oblFuel (k : OblId) (ℓ : Layer) (μ : Measure) : IProp GF :=
 def oblShare (k : OblId) : IProp GF :=
   iprop(OSat.elem k ∗ OSat.assigned k (Qp.half (Qp.half 1)))
 
-def oblInv [InvGS GF] (N : Namespace) (k : OblId) (P R : IProp GF) {r₁ r₂ : GF.I}
+def oblInv (N : Namespace) (k : OblId) (P R : IProp GF) {r₁ r₂ : GF.I}
     [HasRank P r₁] [HasRank R r₂] : IProp GF :=
   iprop(OSat.elem k ∗ OSat.oinv N k (Qp.half (Qp.half 1)) P R)
 
@@ -150,11 +150,11 @@ instance oblFuel_hasRank (k : OblId) (ℓ : Layer) (μ : Measure) :
 instance oblShare_hasRank (k : OblId) : HasRank (oblShare (GF := GF) k) Rank.zero := by
   unfold oblShare; infer_instance
 
-instance oblInv_persistent [InvGS GF] (N : Namespace) (k : OblId) (P R : IProp GF)
+instance oblInv_persistent (N : Namespace) (k : OblId) (P R : IProp GF)
     {r₁ r₂ : GF.I} [HasRank P r₁] [HasRank R r₂] : Persistent (oblInv N k P R) := by
   unfold oblInv; infer_instance
 
-instance oblInv_hasRank [InvGS GF] (N : Namespace) (k : OblId) (P R : IProp GF)
+instance oblInv_hasRank (N : Namespace) (k : OblId) (P R : IProp GF)
     {r₁ r₂ r t : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r]
     [RankEq (Rank.succ r) t] : HasRank (oblInv (GF := GF) N k P R) t := by
   unfold oblInv; infer_instance

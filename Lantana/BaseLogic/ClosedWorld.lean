@@ -11,9 +11,9 @@ public import Lantana.BaseLogic.FUpd
 `NatRank`, the rank order of closed programs, with numerals, `+`, `max`, decidable comparisons
 and the `simp` lemmas `rank_zero`, `rank_succ`, `rank_max`; `WorldSig.closed G`, the world
 signature of the cameras `G` at the ranks `NatRank` with no application labels, with the same
-structure at its ranks, its full invariant state `WorldSig.closed.invGS` (below the invariant
-state of a `ModelGS` in context) and `FullDomain`; `rank_decide` for comparisons of ranks, and
-`WorldSig.closed.RankValue`, the number of a closed rank found by instance search. -/
+structure at its ranks, its full invariant state `WorldSig.closed.invGS` and `FullDomain`;
+`rank_decide` for comparisons of ranks, and `WorldSig.closed.RankValue`, the number of a closed
+rank found by instance search. -/
 
 @[expose] public noncomputable section
 
@@ -96,9 +96,8 @@ def interp : (r : (closed G).I) → (closed G).U (Carrier (GRes (closed G).G) (c
 
 instance : Stratified (interp (G := G)) := ⟨fun _ u => nomatch u⟩
 
-/-- The full invariant state. At a low priority, so that the invariant state of a `ModelGS` in
-context is found first. -/
-@[reducible] instance (priority := low) invGS : InvGS (closed G) := InvGS.full interp
+/-- The full invariant state. -/
+@[reducible] instance invGS : InvGS (closed G) := InvGS.full interp
 
 instance fullDomain : FullDomain (closed G) := FullDomain.full interp
 
