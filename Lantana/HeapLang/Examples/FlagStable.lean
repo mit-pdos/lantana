@@ -147,7 +147,8 @@ end Invariant
 
 /-! ## Specifications
 
-The statements of `Flag`'s, for the stable flag. -/
+The statements of `Flag`'s, for the stable flag. Setting allocates the invariant of the set flag,
+so it is stated, with initialization, at the registry. -/
 
 section Specs
 variable {GF : WorldSig} {Idx : Type} [M : ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
