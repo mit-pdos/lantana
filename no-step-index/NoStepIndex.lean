@@ -12,12 +12,14 @@ import NoStepIndex.Fixpoint.Descent
 import NoStepIndex.Fixpoint.Reflection
 import NoStepIndex.Fixpoint.ReflectionRegistry
 import NoStepIndex.Fixpoint.RelationalTests
+import NoStepIndex.Fixpoint.Linking
 import NoStepIndex.Inv.Registry
 import NoStepIndex.Inv.NSet
 import NoStepIndex.Inv.WSat
 import NoStepIndex.Inv.FUpd
 import NoStepIndex.Inv.Invariants
 import NoStepIndex.Program.WeakestPre
+import NoStepIndex.Program.InterfaceWP
 import NoStepIndex.Program.Adequacy
 import NoStepIndex.Program.TotalAdequacy
 import NoStepIndex.Program.Heap
