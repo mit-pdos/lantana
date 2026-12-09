@@ -56,3 +56,6 @@ import NoStepIndex.Examples.ContinuationInvariant
 import NoStepIndex.Examples.SlotContract
 import NoStepIndex.Examples.TaskQueue
 import NoStepIndex.Examples.TaskQueueClient
+import NoStepIndex.Examples.Kernel.Machine
+import NoStepIndex.Examples.Kernel.Rules
+import NoStepIndex.Examples.Kernel.Smoke
