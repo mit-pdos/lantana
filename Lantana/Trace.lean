@@ -5,3 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Trace.StateAtom
+public import Lantana.Trace.Guarantee
+public import Lantana.Trace.GuaranteeRules
+public import Lantana.Trace.TemporalFormula
+public import Lantana.Trace.Adequacy
