@@ -127,18 +127,6 @@ theorem lwp.liftTerm_cut (j : ThreadId) (Φ : ThreadId → Val → IProp GF) :
   unfold lwp.liftTerm Th.done
   rfl
 
-omit TI in
-/-- `lwpCut` is one step of `lWP` over the cut into `lwpCut`. -/
-theorem lwpCut_unfold {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr}
-    {Φ : Val → IProp GF} :
-    lwpCut b s i E e Φ ⊣⊢
-      (letI := M.cut b
-       letI := TemporalInterp.empty (Expr := Expr) (State := State) (Event := Event) (GF := GF)
-       lwp.pre s (fun i E e Φ => lwpCut (M := M) b s i E e Φ) i E e Φ) :=
-  letI := M.cut b
-  letI := TemporalInterp.empty (Expr := Expr) (State := State) (Event := Event) (GF := GF)
-  lwp_unfold
-
 section Lift
 
 variable (hb : NSet.Subset (NoStepIndex.cut b) M.toInvGS.dom)
