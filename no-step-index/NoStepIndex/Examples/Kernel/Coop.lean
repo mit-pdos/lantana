@@ -85,16 +85,18 @@ theorem procRun_ie {p h : Nat} :
 
 /-- The resources of a running process, from its cells. -/
 theorem procRun_intro {p h va vk : Nat} (hh : h < 2) :
-    iprop(Cell.ie h ↦ₘ 0 ∗ Cell.reg h .a0 ↦ₘ va ∗ Cell.reg h .k0 ↦ₘ vk ∗
-      Cell.reg h .tp ↦ₘ sctxAddr h ∗ Cell.mem (curAddr h) ↦ₘ p ∗ (∃ v, Cell.reg h .t0 ↦ₘ v) ∗
-      tokA (sctxAddr h) ∗ (∃ v, Cell.mem (ctxAddr p) ↦ₘ v) ∗ tokB (ctxAddr p)) ⊢
-      procRun (U := U) p h := by
-  iintro ⟨Hie, Ha0, Hk0, Htp, Hcur, Ht0, HAs, Hctx, HB⟩
-  isplitl [Hie Ha0 Hk0 Htp Hcur Ht0 HAs]
+    iprop(Cell.ie h ↦ₘ 0 ∗ (∃ e, Cell.epc h ↦ₘ e) ∗ Cell.reg h .a0 ↦ₘ va ∗
+      Cell.reg h .k0 ↦ₘ vk ∗ Cell.reg h .tp ↦ₘ sctxAddr h ∗ Cell.mem (curAddr h) ↦ₘ p ∗
+      (∃ v, Cell.reg h .t0 ↦ₘ v) ∗ tokA (sctxAddr h) ∗ (∃ v, Cell.mem (ctxAddr p) ↦ₘ v) ∗
+      tokB (ctxAddr p)) ⊢ procRun (U := U) p h := by
+  iintro ⟨Hie, Hepc, Ha0, Hk0, Htp, Hcur, Ht0, HAs, Hctx, HB⟩
+  isplitl [Hie Hepc Ha0 Hk0 Htp Hcur Ht0 HAs]
   · isplitr
     · ipureintro; exact hh
     isplitl [Hie]
     · iexact Hie
+    isplitl [Hepc]
+    · iexact Hepc
     isplitl [Ha0]
     · iexists va; iexact Ha0
     isplitl [Ht0]
@@ -129,7 +131,7 @@ theorem procAHyp_ipwp (hP : Contains P procACode) (hy : Contains P yieldCode)
   have i31 : P.instr 31 = some (.jal aYield) := hP.get (by simp [procACode])
   have i32 : P.instr 32 = some (.j aProcA) := hP.get (by simp [procACode])
   iintro ⟨%h, %ha, Hpc, ⟨%r, Hra⟩,
-    ⟨⟨%hh, Hie, ⟨%va, Ha0⟩, Ht0, ⟨%vk, Hk0⟩, Htp, Hcur, HAs⟩, Hctx, HB⟩, ⟨%v, Hc⟩⟩
+    ⟨⟨%hh, Hie, Hepc, ⟨%va, Ha0⟩, Ht0, ⟨%vk, Hk0⟩, Htp, Hcur, HAs⟩, Hctx, HB⟩, ⟨%v, Hc⟩⟩
   obtain ⟨rfl, rfl⟩ := ha
   iapply step_load ipwp_hstep (v := vk) (x := sctxAddr h) (off := 1) (m := p) i27
   iframe Hpc Hie Hk0 Htp Hcur
@@ -153,9 +155,9 @@ theorem procAHyp_ipwp (hP : Contains P procACode) (hy : Contains P yieldCode)
   iright
   iapply yield_spec hy hK ipwp_hstep ipwp_hsw (fun _ => or_intro_r) hp (r := 31 + 1)
   iframe Hpc Hra
-  isplitl [Hie Ha0 Hk0 Htp Hcur Ht0 HAs Hctx HB]
+  isplitl [Hie Hepc Ha0 Hk0 Htp Hcur Ht0 HAs Hctx HB]
   · iapply procRun_intro (va := v + 1) (vk := p) hh
-    iframe Hie Ha0 Hk0 Htp Hcur Ht0 HAs Hctx HB
+    iframe Hie Hepc Ha0 Hk0 Htp Hcur Ht0 HAs Hctx HB
   iintro %h' Hpc Hra Hrun
   icases procRun_ie $$ Hrun with ⟨Hie, Hrun⟩
   iright
@@ -215,7 +217,7 @@ theorem procBHyp_ipwp (hP : Contains P procBCode) (hy : Contains P yieldCode)
   have i42 : P.instr 42 = some (.jal aYield) := hP.get (by simp [procBCode])
   have i43 : P.instr 43 = some (.j aProcB) := hP.get (by simp [procBCode])
   iintro ⟨%h, %ha, Hpc, ⟨%r, Hra⟩,
-    ⟨⟨%hh, Hie, ⟨%va, Ha0⟩, Ht0, ⟨%vk, Hk0⟩, Htp, Hcur, HAs⟩, Hctx, HB⟩, Hc, ⟨%w, Hx⟩⟩
+    ⟨⟨%hh, Hie, Hepc, ⟨%va, Ha0⟩, Ht0, ⟨%vk, Hk0⟩, Htp, Hcur, HAs⟩, Hctx, HB⟩, Hc, ⟨%w, Hx⟩⟩
   obtain ⟨rfl, rfl⟩ := ha
   -- the first half: the second private cell
   iapply step_load ipwp_hstep (v := vk) (x := sctxAddr h) (off := 1) (m := p) i33
@@ -240,12 +242,12 @@ theorem procBHyp_ipwp (hP : Contains P procBCode) (hy : Contains P yieldCode)
   iright
   iapply yield_spec hy hK ipwp_hstep ipwp_hsw (fun _ => or_intro_r) hp (r := 37 + 1)
   iframe Hpc Hra
-  isplitl [Hie Ha0 Hk0 Htp Hcur Ht0 HAs Hctx HB]
+  isplitl [Hie Hepc Ha0 Hk0 Htp Hcur Ht0 HAs Hctx HB]
   · iapply procRun_intro (va := w + 2) (vk := p) hh
-    iframe Hie Ha0 Hk0 Htp Hcur Ht0 HAs Hctx HB
+    iframe Hie Hepc Ha0 Hk0 Htp Hcur Ht0 HAs Hctx HB
   -- the second half, on hart `h'`: the counter
   iintro %h' Hpc Hra
-    ⟨⟨%hh', Hie, ⟨%va, Ha0⟩, Ht0, ⟨%vk, Hk0⟩, Htp, Hcur, HAs⟩, Hctx, HB⟩
+    ⟨⟨%hh', Hie, Hepc, ⟨%va, Ha0⟩, Ht0, ⟨%vk, Hk0⟩, Htp, Hcur, HAs⟩, Hctx, HB⟩
   icases Hc with ⟨%v, Hc⟩
   iright
   iapply step_load ipwp_hstep (v := vk) (x := sctxAddr h') (off := 1) (m := p) i38
@@ -270,9 +272,9 @@ theorem procBHyp_ipwp (hP : Contains P procBCode) (hy : Contains P yieldCode)
   iright
   iapply yield_spec hy hK ipwp_hstep ipwp_hsw (fun _ => or_intro_r) hp (r := 42 + 1)
   iframe Hpc Hra
-  isplitl [Hie Ha0 Hk0 Htp Hcur Ht0 HAs Hctx HB]
+  isplitl [Hie Hepc Ha0 Hk0 Htp Hcur Ht0 HAs Hctx HB]
   · iapply procRun_intro (va := v + 1) (vk := p) hh'
-    iframe Hie Ha0 Hk0 Htp Hcur Ht0 HAs Hctx HB
+    iframe Hie Hepc Ha0 Hk0 Htp Hcur Ht0 HAs Hctx HB
   -- back to the loop head, on hart `h''`
   iintro %h'' Hpc Hra Hrun
   icases procRun_ie $$ Hrun with ⟨Hie, Hrun⟩
@@ -439,10 +441,10 @@ the two tokens of its scheduler's context; for each process, its state cell and 
 context (the state invariant), its save cell and `tokB` (its slot in the store); the private cells
 of the processes. -/
 abbrev coopCells : List Cell :=
-  [.pc 0, .ie 0, .reg 0 .a0, .reg 0 .t0, .reg 0 .k0, .reg 0 .ra, .reg 0 .tp, .mem (curAddr 0),
-    .mem (sctxAddr 0), .ghost (2 * sctxAddr 0 + 1), .ghost (2 * sctxAddr 0),
-    .pc 1, .ie 1, .reg 1 .a0, .reg 1 .t0, .reg 1 .k0, .reg 1 .ra, .reg 1 .tp, .mem (curAddr 1),
-    .mem (sctxAddr 1), .ghost (2 * sctxAddr 1 + 1), .ghost (2 * sctxAddr 1),
+  [.pc 0, .ie 0, .epc 0, .reg 0 .a0, .reg 0 .t0, .reg 0 .k0, .reg 0 .ra, .reg 0 .tp,
+    .mem (curAddr 0), .mem (sctxAddr 0), .ghost (2 * sctxAddr 0 + 1), .ghost (2 * sctxAddr 0),
+    .pc 1, .ie 1, .epc 1, .reg 1 .a0, .reg 1 .t0, .reg 1 .k0, .reg 1 .ra, .reg 1 .tp,
+    .mem (curAddr 1), .mem (sctxAddr 1), .ghost (2 * sctxAddr 1 + 1), .ghost (2 * sctxAddr 1),
     .mem (stateAddr 0), .ghost (2 * ctxAddr 0), .mem (stateAddr 1), .ghost (2 * ctxAddr 1),
     .mem (ctxAddr 0), .ghost (2 * ctxAddr 0 + 1), .mem (ctxAddr 1), .ghost (2 * ctxAddr 1 + 1),
     .mem (cntAddr 0), .mem (cntAddr 1), .mem (auxAddr 1)]
@@ -457,13 +459,16 @@ abbrev storeN : Name → Prop := fun _ => True
 abbrev coopDom : NSet (IName Nat) := NSet.union (cut 1) (nspace 1 storeN)
 
 /-- The resources of the scheduler of hart `h`, from its cells. -/
-theorem schedRes_intro {h va vt vk vr vc vs : Nat} :
-    iprop(Cell.ie h ↦ₘ 0 ∗ Cell.reg h .a0 ↦ₘ va ∗ Cell.reg h .t0 ↦ₘ vt ∗ Cell.reg h .k0 ↦ₘ vk ∗
-      Cell.reg h .ra ↦ₘ vr ∗ Cell.reg h .tp ↦ₘ sctxAddr h ∗ Cell.mem (curAddr h) ↦ₘ vc ∗
-      Cell.mem (sctxAddr h) ↦ₘ vs ∗ tokB (sctxAddr h)) ⊢ schedRes (U := U) h := by
-  iintro ⟨Hie, Ha0, Ht0, Hk0, Hra, Htp, Hcur, Hsv, HB⟩
+theorem schedRes_intro {h ve va vt vk vr vc vs : Nat} :
+    iprop(Cell.ie h ↦ₘ 0 ∗ Cell.epc h ↦ₘ ve ∗ Cell.reg h .a0 ↦ₘ va ∗ Cell.reg h .t0 ↦ₘ vt ∗
+      Cell.reg h .k0 ↦ₘ vk ∗ Cell.reg h .ra ↦ₘ vr ∗ Cell.reg h .tp ↦ₘ sctxAddr h ∗
+      Cell.mem (curAddr h) ↦ₘ vc ∗ Cell.mem (sctxAddr h) ↦ₘ vs ∗ tokB (sctxAddr h)) ⊢
+      schedRes (U := U) h := by
+  iintro ⟨Hie, Hepc, Ha0, Ht0, Hk0, Hra, Htp, Hcur, Hsv, HB⟩
   isplitl [Hie]
   · iexact Hie
+  isplitl [Hepc]
+  · iexists _; iexact Hepc
   isplitl [Ha0]
   · iexists _; iexact Ha0
   isplitl [Ht0]
@@ -488,10 +493,10 @@ theorem coop_wp [Stratified D] {Φ : Empty → KProp Nat U} :
     iprop([∗list] l ∈ coopCells, ∃ v, ⌜coopInit l = some v⌝ ∗ l ↦ₘ v) ⊢
       fupd coopDom (dec D) coopDom coopDom
         (wp coopDom (dec D) coopDom (.boot : MExpr coopProg) Φ) := by
-  iintro ⟨⟨%v1, %e1, Hpc0⟩, ⟨%v2, %e2, Hie0⟩, ⟨%v3, -, Ha00⟩, ⟨%v4, -, Ht00⟩,
+  iintro ⟨⟨%v1, %e1, Hpc0⟩, ⟨%v2, %e2, Hie0⟩, ⟨%ve, -, Hepc0⟩, ⟨%v3, -, Ha00⟩, ⟨%v4, -, Ht00⟩,
     ⟨%v5, -, Hk00⟩, ⟨%v6, -, Hra0⟩, ⟨%v7, %e7, Htp0⟩, ⟨%v8, -, Hcur0⟩, ⟨%v9, -, Hsv0⟩,
     ⟨%v10, %e10, HB0⟩, ⟨%v11, %e11, HA0⟩,
-    ⟨%w1, %f1, Hpc1⟩, ⟨%w2, %f2, Hie1⟩, ⟨%w3, -, Ha01⟩, ⟨%w4, -, Ht01⟩,
+    ⟨%w1, %f1, Hpc1⟩, ⟨%w2, %f2, Hie1⟩, ⟨%we, -, Hepc1⟩, ⟨%w3, -, Ha01⟩, ⟨%w4, -, Ht01⟩,
     ⟨%w5, -, Hk01⟩, ⟨%w6, -, Hra1⟩, ⟨%w7, %f7, Htp1⟩, ⟨%w8, -, Hcur1⟩, ⟨%w9, -, Hsv1⟩,
     ⟨%w10, %f10, HB1⟩, ⟨%w11, %f11, HA1⟩,
     ⟨%s0, %g0, Hst0⟩, ⟨%t0, %k0, HAp0⟩, ⟨%s1, %g1, Hst1⟩, ⟨%t1, %k1, HAp1⟩,
@@ -563,11 +568,11 @@ theorem coop_wp [Stratified D] {Φ : Empty → KProp Nat U} :
   · iexact HS
   iapply boot_spec coopProg_sched kernelCtx_coop (Nst := stateN)
   iframe Hpc0 Hpc1 HI0 HI1
-  isplitl [Hie0 Ha00 Ht00 Hk00 Hra0 Htp0 Hcur0 Hsv0 HB0]
+  isplitl [Hie0 Hepc0 Ha00 Ht00 Hk00 Hra0 Htp0 Hcur0 Hsv0 HB0]
   · iapply schedRes_intro
-    iframe Hie0 Ha00 Ht00 Hk00 Hra0 Htp0 Hcur0 Hsv0 HB0
+    iframe Hie0 Hepc0 Ha00 Ht00 Hk00 Hra0 Htp0 Hcur0 Hsv0 HB0
   · iapply schedRes_intro
-    iframe Hie1 Ha01 Ht01 Hk01 Hra1 Htp1 Hcur1 Hsv1 HB1
+    iframe Hie1 Hepc1 Ha01 Ht01 Hk01 Hra1 Htp1 Hcur1 Hsv1 HB1
 
 /-! ## The closed world -/
 

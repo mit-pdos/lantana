@@ -27,12 +27,15 @@ and jumps to `SWTCH` (a tail call: `swtch` saves the caller's `ra`).
   (ctxAddr p) ∨ ⌜s = 1⌝)`. The `casi` that takes `p` takes the right `tokA (ctxAddr p)` to resume
   it; the `store` of the release gives it back (the scheduler holds that token, so the state was
   `1`).
-* `procPay p h`, the payload of a process resumed on hart `h`: `⌜h < 2⌝`, the hart's `ie`, the
-  scratch registers `a0 t0 k0`, `tp ↦ sctxAddr h`, `[curAddr h] ↦ p`, and `tokA (sctxAddr h)`,
-  the right to switch back to the hart's scheduler.
+* `procPay p h`, the payload of a process resumed on hart `h`: `⌜h < 2⌝`, the hart's `ie` and
+  `epc`, the scratch registers `a0 t0 k0`, `tp ↦ sctxAddr h`, `[curAddr h] ↦ p`, and
+  `tokA (sctxAddr h)`, the right to switch back to the hart's scheduler.
 * `schedPay h' h`, the payload of the scheduler of hart `h'` resumed on hart `h`: `⌜h = h'⌝`, the
-  hart's `ie`, scratch registers and `tp`, and `∃ p < 2, [curAddr h] ↦ p ∗ tokA (ctxAddr p)`: the
-  process that yielded, with the right to resume it.
+  hart's `ie`, `epc`, scratch registers and `tp`, and `∃ p < 2, [curAddr h] ↦ p ∗ tokA (ctxAddr
+  p)`: the process that yielded, with the right to resume it.
+
+The `epc` of a hart travels with it in both directions: unused here, it is what a process run with
+interrupts on needs to own (a trap writes it).
 
 **The specifications**, all against the store's interface, at the pair `(V, W)` of the client
 rules (`hstep`, `hsw`) where there is no loop, and by `iwp_pcoind` where there is one:
@@ -42,7 +45,7 @@ rules (`hstep`, `hsw`) where there is no loop, and by `iwp_pcoind` where there i
   and a continuation that resumes at `r` with `procRun p h'` on any hart `h'`. The caller's other
   resources stay in its continuation.
 * `release_spec` and `try_spec`, the segments of the scheduler, at a pair `(V, W)`.
-* `sched_spec`: from the scheduler's loop on hart `h`, with `schedRes h` (the hart's `ie`,
+* `sched_spec`: from the scheduler's loop on hart `h`, with `schedRes h` (the hart's `ie`, `epc`,
   registers, `tp`, `curAddr h`, the scheduler's save cell and `tokB (sctxAddr h)`) and the two
   state invariants, `kwp` over `cut 1`.
 
@@ -125,13 +128,13 @@ variable {U : Type → Type} {D : (r : Nat) → U (Carrier KBase U r) → KProp 
 
 /-! ## The payloads -/
 
-/-- The payload of a process `p` resumed on hart `h`: the hart's interrupt flag (off), its
-scratch registers, `tp` at the scheduler's save cell, the cell `curAddr h` naming `p`, and the
+/-- The payload of a process `p` resumed on hart `h`: the hart's interrupt flag (off), its `epc`,
+its scratch registers, `tp` at the scheduler's save cell, the cell `curAddr h` naming `p`, and the
 right to switch back to the hart's scheduler. -/
 abbrev procPay (p h : Nat) : KProp Nat U :=
-  iprop(⌜h < 2⌝ ∗ Cell.ie h ↦ₘ 0 ∗ (∃ v, Cell.reg h .a0 ↦ₘ v) ∗ (∃ v, Cell.reg h .t0 ↦ₘ v) ∗
-    (∃ v, Cell.reg h .k0 ↦ₘ v) ∗ Cell.reg h .tp ↦ₘ sctxAddr h ∗ Cell.mem (curAddr h) ↦ₘ p ∗
-    tokA (sctxAddr h))
+  iprop(⌜h < 2⌝ ∗ Cell.ie h ↦ₘ 0 ∗ (∃ e, Cell.epc h ↦ₘ e) ∗ (∃ v, Cell.reg h .a0 ↦ₘ v) ∗
+    (∃ v, Cell.reg h .t0 ↦ₘ v) ∗ (∃ v, Cell.reg h .k0 ↦ₘ v) ∗ Cell.reg h .tp ↦ₘ sctxAddr h ∗
+    Cell.mem (curAddr h) ↦ₘ p ∗ tokA (sctxAddr h))
 
 /-- The resources of process `p` running on hart `h`: its payload, its save cell, and
 `tokB`. -/
@@ -139,11 +142,11 @@ abbrev procRun (p h : Nat) : KProp Nat U :=
   iprop(procPay p h ∗ (∃ v, Cell.mem (ctxAddr p) ↦ₘ v) ∗ tokB (ctxAddr p))
 
 /-- The payload of the scheduler of hart `h'` resumed on hart `h`: `h = h'`, the hart's
-interrupt flag, scratch registers and `tp`, and the process that yielded, named by `curAddr h`,
-with the right to resume it. -/
+interrupt flag, `epc`, scratch registers and `tp`, and the process that yielded, named by
+`curAddr h`, with the right to resume it. -/
 abbrev schedPay (h' h : Nat) : KProp Nat U :=
-  iprop(⌜h = h'⌝ ∗ Cell.ie h ↦ₘ 0 ∗ (∃ v, Cell.reg h .a0 ↦ₘ v) ∗ (∃ v, Cell.reg h .t0 ↦ₘ v) ∗
-    (∃ v, Cell.reg h .k0 ↦ₘ v) ∗ Cell.reg h .tp ↦ₘ sctxAddr h ∗
+  iprop(⌜h = h'⌝ ∗ Cell.ie h ↦ₘ 0 ∗ (∃ e, Cell.epc h ↦ₘ e) ∗ (∃ v, Cell.reg h .a0 ↦ₘ v) ∗
+    (∃ v, Cell.reg h .t0 ↦ₘ v) ∗ (∃ v, Cell.reg h .k0 ↦ₘ v) ∗ Cell.reg h .tp ↦ₘ sctxAddr h ∗
     ∃ p, ⌜p < 2⌝ ∗ Cell.mem (curAddr h) ↦ₘ p ∗ tokA (ctxAddr p))
 
 /-- Prove that a proposition built from points-to assertions, pure facts, existentials and
@@ -192,8 +195,8 @@ theorem yield_spec (hP : Contains P yieldCode) (hK : KernelCtx cs Pay)
   have h25 : P.instr 25 = some (.addi .t0 .tp 0) := hP.get (by simp [yieldCode])
   have h26 : P.instr 26 = some (.j aSwtch) := hP.get (by simp [yieldCode])
   have h22 : P.instr aSwtch = some .swtch := hP.get (by simp [yieldCode, swtchCode])
-  iintro ⟨Hpc, Hra, ⟨⟨%hh, Hie, ⟨%va, Ha0⟩, ⟨%vt, Ht0⟩, ⟨%vk, Hk0⟩, Htp, Hcur, HAs⟩, Hctx, HB⟩,
-    HK⟩
+  iintro ⟨Hpc, Hra,
+    ⟨⟨%hh, Hie, Hepc, ⟨%va, Ha0⟩, ⟨%vt, Ht0⟩, ⟨%vk, Hk0⟩, Htp, Hcur, HAs⟩, Hctx, HB⟩, HK⟩
   iapply step_load hstep (v := vk) (x := sctxAddr h) (off := 1) (m := p) h23
   iframe Hpc Hie Hk0 Htp Hcur
   iintro ⟨Hpc, Hie, Hk0, Htp, Hcur⟩
@@ -212,12 +215,12 @@ theorem yield_spec (hP : Contains P yieldCode) (hK : KernelCtx cs Pay)
   iapply hWV
   iapply step_swtch_iface hsw h22 (hK.mem_proc p hp) (hK.mem_sched h hh)
   iframe Hpc Hie Ha0 Ht0 Hra Hctx HB HAs
-  isplitl [Hk0 Htp Hcur]
+  isplitl [Hepc Hk0 Htp Hcur]
   · iintro Hie Ha0 Ht0 HAp
     rw [hK.pay_sched h h hh]
     isplitr
     · ipureintro; rfl
-    iframe Hie Htp
+    iframe Hie Hepc Htp
     isplitl [Ha0]
     · iexists _; iexact Ha0
     isplitl [Ht0]
@@ -277,12 +280,13 @@ theorem stInv_acc {Nst : Name → Prop} {p : Nat} :
 /-! ## The scheduler -/
 
 /-- The resources of the scheduler of hart `h` between two attempts: the hart's interrupt flag
-(off), its registers (`tp` at the scheduler's save cell), the cell `curAddr h`, the scheduler's
-save cell, and `tokB` of its context. -/
+(off), its `epc`, its registers (`tp` at the scheduler's save cell), the cell `curAddr h`, the
+scheduler's save cell, and `tokB` of its context. -/
 abbrev schedRes (h : Nat) : KProp Nat U :=
-  iprop(Cell.ie h ↦ₘ 0 ∗ (∃ v, Cell.reg h .a0 ↦ₘ v) ∗ (∃ v, Cell.reg h .t0 ↦ₘ v) ∗
-    (∃ v, Cell.reg h .k0 ↦ₘ v) ∗ (∃ v, Cell.reg h .ra ↦ₘ v) ∗ Cell.reg h .tp ↦ₘ sctxAddr h ∗
-    (∃ p, Cell.mem (curAddr h) ↦ₘ p) ∗ (∃ v, Cell.mem (sctxAddr h) ↦ₘ v) ∗ tokB (sctxAddr h))
+  iprop(Cell.ie h ↦ₘ 0 ∗ (∃ e, Cell.epc h ↦ₘ e) ∗ (∃ v, Cell.reg h .a0 ↦ₘ v) ∗
+    (∃ v, Cell.reg h .t0 ↦ₘ v) ∗ (∃ v, Cell.reg h .k0 ↦ₘ v) ∗ (∃ v, Cell.reg h .ra ↦ₘ v) ∗
+    Cell.reg h .tp ↦ₘ sctxAddr h ∗ (∃ p, Cell.mem (curAddr h) ↦ₘ p) ∗
+    (∃ v, Cell.mem (sctxAddr h) ↦ₘ v) ∗ tokB (sctxAddr h))
 
 variable {Nst : Name → Prop}
 
@@ -365,8 +369,8 @@ theorem try_spec {p base next : Nat} (hP : Contains P (tryCode p base next))
   have i7 : P.instr (base + 7) = some (.jal aSwtch) := hP.get (by simp [tryCode])
   have i8 : P.instr (base + 8) = some (.j aRelease) := hP.get (by simp [tryCode])
   have i22 : P.instr aSwtch = some .swtch := hswc.get (by simp [swtchCode])
-  iintro ⟨Hpc, ⟨Hie, ⟨%va, Ha0⟩, ⟨%vt, Ht0⟩, ⟨%vk, Hk0⟩, ⟨%vr, Hra⟩, Htp, ⟨%c, Hcur⟩, Hsave,
-    HB⟩, #H0, #H1, HK⟩
+  iintro ⟨Hpc, ⟨Hie, Hepc, ⟨%va, Ha0⟩, ⟨%vt, Ht0⟩, ⟨%vk, Hk0⟩, ⟨%vr, Hra⟩, Htp, ⟨%c, Hcur⟩,
+    Hsave, HB⟩, #H0, #H1, HK⟩
   ihave #Hst : stInv (U := U) Nst p $$ []
   · obtain rfl | rfl : p = 0 ∨ p = 1 := by omega
     · iexact H0
@@ -428,12 +432,12 @@ theorem try_spec {p base next : Nat} (hP : Contains P (tryCode p base next))
     -- `swtch`, from the scheduler's context to `p`'s
     iapply step_swtch_iface hsw i22 (hK.mem_sched h hh) (hK.mem_proc p hp) (r := base + 7 + 1)
     iframe Hpc Hie Ha0 Ht0 Hra Hsave HB HAp
-    isplitl [Hk0 Htp Hcur]
+    isplitl [Hepc Hk0 Htp Hcur]
     · iintro Hie Ha0 Ht0 HAs
       rw [hK.pay_proc p h hp]
       isplitr
       · ipureintro; exact hh
-      iframe Hie Htp Hcur HAs
+      iframe Hie Hepc Htp Hcur HAs
       isplitl [Ha0]
       · iexists _; iexact Ha0
       isplitl [Ht0]
@@ -442,7 +446,7 @@ theorem try_spec {p base next : Nat} (hP : Contains P (tryCode p base next))
     -- resumed: back on hart `h`, with the process that yielded
     iintro %h' Hpc Hra Hsave HB Hpay
     rw [hK.pay_sched h h' hh]
-    icases Hpay with ⟨%e, Hie, Ha0, Ht0, Hk0, Htp, ⟨%q, %hq, Hcur, HAq⟩⟩
+    icases Hpay with ⟨%e, Hie, Hepc, Ha0, Ht0, Hk0, Htp, ⟨%q, %hq, Hcur, HAq⟩⟩
     subst e
     iapply hWV
     iapply step_j hstep i8
@@ -456,6 +460,8 @@ theorem try_spec {p base next : Nat} (hP : Contains P (tryCode p base next))
     iapply HK $$ Hpc
     isplitl [Hie]
     · iexact Hie
+    isplitl [Hepc]
+    · iexact Hepc
     isplitl [Ha0]
     · iexists _; iexact Ha0
     isplitl [Ht0]
@@ -493,6 +499,8 @@ theorem try_spec {p base next : Nat} (hP : Contains P (tryCode p base next))
     iapply HK $$ Hpc
     isplitl [Hie]
     · iexact Hie
+    isplitl [Hepc]
+    · iexact Hepc
     isplitl [Ha0]
     · iexists _; iexact Ha0
     isplitl [Ht0]
