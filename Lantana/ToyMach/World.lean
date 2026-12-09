@@ -5,14 +5,15 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Trace.Adequacy.Safety
+public import Lantana.BaseLogic.ClosedWorld
 public import Lantana.ToyMach.BaseLemmas
 public import Lantana.ToyMach.Spec
 public import Lantana.ToyMach.SpecNoStuck
 
 /-! # ToyMach: the closed world and adequacy
 
-The closed world `ToyGF` with the toy's cameras (`ToyGpreS`), the allocation of the toy's ghost
-state (`toyGS_alloc`) and the state interpretation at the initial configuration
+The closed world `ToyGF` of the toy's cameras (`toyG`, `ToyGpreS`), the allocation of the toy's
+ghost state (`toyGS_alloc`) and the state interpretation at the initial configuration
 (`stateInterp_init`).  `toy_adequacy` turns a proof of the power thread's weakest precondition
 into the trace reading of its guarantee and the fact that no thread is ever stuck, on every fair
 behavior on which the declared assumptions hold; `toy_adequacy_of_strongFair` asks for strong
@@ -23,10 +24,10 @@ See `docs/toymach.md`, §4. -/
 
 namespace Lantana.ToyMach
 
-open Iris Iris.BI Iris.ProofMode Iris.Std
-open Ordinals Ordinal Lantana.Model
+open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex
+open Lantana.Model
 open Iris.ProgramLogic (toVal Language PrimStep EvContext)
-open scoped Lantana.TrProp Lantana.TrSpec
+open scoped Lantana.TrProp
 
 /-! ## The events -/
 
@@ -42,133 +43,98 @@ theorem eras_of_eraBytes {es : List Event} {g : Nat} {o : Option (List Nat)}
 
 /-! ## The closed world -/
 
-/-- The functor of saved trace predicates of the toy. -/
-abbrev TrPredF : COFE.OFunctorPre :=
-  DiscreteFunOF fun _ : Trace (EventCfg Expr State Event) => LaterOF IdOF
+/-- The cameras of the toy: those of the obligation model with the toy's fairness assumptions
+(slots 0–11), the registry and the history of the toy (12–13) and the toy's own (19–30).  The
+cameras in `Type` and `Type 1` are lifted to `Type 2`, the universe of fuel. -/
+def toyG : GSig.{2} := fun
+  | 0 => ⟨ULift.{2} (HeapView OblId (Agree (DiscreteO Bool)) OblMap)⟩
+  | 1 => ⟨ULift.{2} (HeapView OblId (Agree (DiscreteO OblNames)) OblMap)⟩
+  | 2 => ⟨Agree (DiscreteO Fuel)⟩
+  | 3 => ⟨Bank Fuel⟩
+  | 4 => ⟨ULift.{2} (HeapView OblId (Agree (DiscreteO GName)) OblMap)⟩
+  | 5 => ⟨BCred Fuel⟩
+  | 6 => ⟨ULift.{2} (HeapView Parent (Agree (DiscreteO OblIds)) ParentMap)⟩
+  | 7 => ⟨ULift.{2} (HeapView ThreadId (Agree (DiscreteO ThreadStatus)) ThreadMap)⟩
+  | 8 => ⟨ULift.{2} (HeapView ThreadId (Agree (DiscreteO OblIds)) ThreadMap)⟩
+  | 9 => ⟨MonoList (DiscreteO MEvent)⟩
+  | 10 => ⟨ULift.{2} (HeapView FairWitId (Agree (DiscreteO (Idx × Nat))) FairWitMap)⟩
+  | 11 => ⟨ULift.{2} (Idx → MonoNat)⟩
+  | 12 => ⟨MonoList (DiscreteO (Nat × RegEntry NatRank.{2} (EventCfg Expr State Event)))⟩
+  | 13 => ⟨ULift.{2} (MonoList (DiscreteO (HistEntry Expr State Event)))⟩
+  | 19 => ⟨ULift.{2} (GhostVarR (Nat × Bool))⟩
+  | 20 => ⟨ULift.{2} (GhostVarR (List Event))⟩
+  | 21 => ⟨ULift.{2} (MonoList (DiscreteO EraNames))⟩
+  | 22 => ⟨ULift.{2} (MonoList (DiscreteO Nat))⟩
+  | 23 => ⟨ULift.{2} (GhostVarR (Option HartId))⟩
+  | 24 => ⟨ULift.{2} (GhostVarR (List Nat))⟩
+  | 25 => ⟨ULift.{2} MonoNat⟩
+  | 26 => ⟨ULift.{2} (HeapView ThreadId (Agree (DiscreteO BillRecord)) ThreadMap)⟩
+  | 27 => ⟨ULift.{2} (MonoList (DiscreteO (ThreadId × Nat × HartId)))⟩
+  | 28 => ⟨ULift.{2} (GhostVarR (List CrashRegistry.Member))⟩
+  | 29 => ⟨ULift.{2} (HeapView OblId (Agree (DiscreteO (Promise × Parent))) OblMap)⟩
+  | 30 => ⟨ULift.{2} (MonoList (DiscreteO (OblId × Promise)))⟩
+  | _ => ⟨ULift.{2} Unit⟩
 
-/-- The contractivity of a ghost variable's functor, as `GhostVarG` expects it (here, instance
-search would find Lantana's `constOFP_rFunctorContractive` instead). -/
-abbrev ghostVarFContractive (A : Type) : RFunctorContractive (GhostVarF A) :=
-  @instRFunctorContractiveProdOF _ _ OFunctor.constOF_RFunctorContractive
-    instRFunctorContractiveAgreeRFOfOFunctorContractive
+/-- The world of the toy: the closed world of the toy's cameras. -/
+abbrev ToyGF : WorldSig.{2} := WorldSig.closed toyG
 
-/-- The world of the toy: the temporal layer for its assumptions and the toy's cameras. -/
-def ToyGF : BundledGFunctors.{0} := fun n =>
-  match n with
-  | 0 => ⟨InvMapF⟩
-  | 1 => ⟨ULiftOF (constOF CoPsetDisjL)⟩
-  | 2 => ⟨ULiftOF (constOF (DisjointLeibnizSet PosSet))⟩
-  | 3 => ⟨ULiftOF.{4} (CreditF Ordinal.{1})⟩
-  | 4 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO Bool)) OblMap))⟩
-  | 5 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO OblNames)) OblMap))⟩
-  | 6 => ⟨ULiftOF.{4} (constOFP (Agree (DiscreteO Fuel)))⟩
-  | 7 => ⟨ULiftOF.{4} (constOFP (Bank Fuel))⟩
-  | 8 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO GName)) OblMap))⟩
-  | 9 => ⟨ULiftOF.{4} (constOFP (BCred Fuel))⟩
-  | 10 => ⟨ULiftOF (constOF (HeapView Parent (Agree (DiscreteO OblIds)) ParentMap))⟩
-  | 11 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO ThreadStatus)) ThreadMap))⟩
-  | 12 => ⟨ULiftOF.{4} (constOFP (MonoList (DiscreteO MEvent)))⟩
-  | 13 => ⟨ULiftOF (constOF (MonoList (DiscreteO (Nat × RegEntry))))⟩
-  | 14 => ⟨DFracAgree.DFracAgreeRF TrPredF⟩
-  | 15 => ⟨ULiftOF (constOF (MonoList (DiscreteO (HistEntry Expr State Event))))⟩
-  | 16 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO OblIds)) ThreadMap))⟩
-  | 17 => ⟨ULiftOF (constOF (HeapView FairWitId (Agree (DiscreteO (Idx × Nat))) FairWitMap))⟩
-  | 18 => ⟨ULiftOF (constOF (Idx → MonoNat))⟩
-  | 19 => { F := ULiftOF (GhostVarF (Nat × Bool))
-            contractive := @ULiftOF.instRFunctorContractive _ (ghostVarFContractive _) }
-  | 20 => { F := ULiftOF (GhostVarF (List Event))
-            contractive := @ULiftOF.instRFunctorContractive _ (ghostVarFContractive _) }
-  | 21 => ⟨ULiftOF (constOF (MonoList (DiscreteO EraNames)))⟩
-  | 22 => ⟨ULiftOF (constOF (MonoList (DiscreteO Nat)))⟩
-  | 23 => { F := ULiftOF (GhostVarF (Option HartId))
-            contractive := @ULiftOF.instRFunctorContractive _ (ghostVarFContractive _) }
-  | 24 => { F := ULiftOF (GhostVarF (List Nat))
-            contractive := @ULiftOF.instRFunctorContractive _ (ghostVarFContractive _) }
-  | 25 => ⟨ULiftOF MonoNatRF⟩
-  | 26 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO BillRecord)) ThreadMap))⟩
-  | 27 => ⟨ULiftOF (constOF (MonoList (DiscreteO (ThreadId × Nat × HartId))))⟩
-  | 28 => { F := ULiftOF (GhostVarF (List CrashRegistry.Member))
-            contractive := @ULiftOF.instRFunctorContractive _ (ghostVarFContractive _) }
-  | 29 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO (Promise × Parent))) OblMap))⟩
-  | 30 => ⟨ULiftOF (constOF (MonoList (DiscreteO (OblId × Promise))))⟩
-  | _ => ⟨constOFU Unit⟩
-
-instance : WsatGpreS ToyGF where
-  inv := ElemG.ofEq 0 (by unfold ToyGF; rfl)
-  enabled := ElemG.ofEqLift 1 (by unfold ToyGF; rfl)
-  disabled := ElemG.ofEqLift 2 (by unfold ToyGF; rfl)
-
-instance : TlcGpreS ToyGF where
-  elem := (ElemG.ofEq 3 (by unfold ToyGF; rfl)).ofLift
-
-instance : InvGpreS ToyGF where
-  toWsatGpreS := inferInstance
-  toTlcGpreS := inferInstance
+instance : GhostMapG ToyGF.G OblId Bool OblMap := ⟨ElemG.ofEqLift 0 rfl⟩
+instance : GhostMapG ToyGF.G OblId OblNames OblMap := ⟨ElemG.ofEqLift 1 rfl⟩
+instance : ElemG ToyGF (Agree (DiscreteO Fuel)) := ElemG.ofEq 2 rfl
+instance : ElemG ToyGF (Bank Fuel) := ElemG.ofEq 3 rfl
+instance : GhostMapG ToyGF.G OblId GName OblMap := ⟨ElemG.ofEqLift 4 rfl⟩
+instance : ElemG ToyGF (BCred Fuel) := ElemG.ofEq 5 rfl
+instance : GhostMapG ToyGF.G Parent OblIds ParentMap := ⟨ElemG.ofEqLift 6 rfl⟩
+instance : GhostMapG ToyGF.G ThreadId ThreadStatus ThreadMap := ⟨ElemG.ofEqLift 7 rfl⟩
+instance : GhostMapG ToyGF.G ThreadId OblIds ThreadMap := ⟨ElemG.ofEqLift 8 rfl⟩
+instance : MonoListPG ToyGF MEvent := ⟨ElemG.ofEq 9 rfl⟩
+instance : GhostMapG ToyGF.G FairWitId (Idx × Nat) FairWitMap := ⟨ElemG.ofEqLift 10 rfl⟩
+instance : ElemG ToyGF (Idx → MonoNat) := ElemG.ofEqLift 11 rfl
+instance : MonoListG ToyGF.G (Nat × RegEntry ToyGF.I (EventCfg Expr State Event)) :=
+  ⟨ElemG.ofEq 12 rfl⟩
+instance : MonoListG ToyGF.G (HistEntry Expr State Event) := ⟨ElemG.ofEqLift 13 rfl⟩
 
 instance : OSatGpreS ToyGF where
-  stateG := ⟨ElemG.ofEqLift 4 (by unfold ToyGF; rfl)⟩
-  namesG := ⟨ElemG.ofEqLift 5 (by unfold ToyGF; rfl)⟩
-  boundG := (ElemG.ofEq 6 (by unfold ToyGF; rfl) :
-    ElemG ToyGF (ULiftOF.{4} (constOFP (Agree (DiscreteO Fuel))))).ofLift
-  bankG := (ElemG.ofEq 7 (by unfold ToyGF; rfl) :
-    ElemG ToyGF (ULiftOF.{4} (constOFP (Bank Fuel)))).ofLift
+  boundG := inferInstance
+  bankG := inferInstance
 
 instance : OWitGpreS ToyGF where
-  namesG := ⟨ElemG.ofEqLift 8 (by unfold ToyGF; rfl)⟩
-  credG := (ElemG.ofEq 9 (by unfold ToyGF; rfl) :
-    ElemG ToyGF (ULiftOF.{4} (constOFP (BCred Fuel)))).ofLift
+  credG := inferInstance
 
-instance : OForestGpreS ToyGF where
-  kidsG := ⟨ElemG.ofEqLift 10 (by unfold ToyGF; rfl)⟩
-  statusG := ⟨ElemG.ofEqLift 11 (by unfold ToyGF; rfl)⟩
-  billG := ⟨ElemG.ofEqLift 16 (by unfold ToyGF; rfl)⟩
-
-instance : MHistGpreS ToyGF where
-  elem := (ElemG.ofEq 12 (by unfold ToyGF; rfl) :
-    ElemG ToyGF (ULiftOF.{4} (constOFP (MonoList (DiscreteO MEvent))))).ofLift
+instance : OForestGpreS ToyGF := {}
 
 instance : OFairGpreS Idx ToyGF where
   witG := inferInstance
-  recordG := ⟨ElemG.ofEqLift 17 (by unfold ToyGF; rfl)⟩
-  countsG := ElemG.ofEqLift 18 (by unfold ToyGF; rfl)
+  recordG := inferInstance
+  countsG := inferInstance
 
-instance : ModelGpreS Idx ToyGF where
+instance : ModelGpreS Idx ToyGF := {}
 
-instance : RegGpreS Expr State Event ToyGF where
-  listG := ⟨ElemG.ofEqLift 13 (by unfold ToyGF; rfl)⟩
-  predG := { elemG := ElemG.ofEq 14 (by unfold ToyGF; rfl) }
+instance : RegGpreS Expr State Event ToyGF := {}
 
-instance : MonoListG ToyGF (HistEntry Expr State Event) :=
-  ⟨ElemG.ofEqLift 15 (by unfold ToyGF; rfl)⟩
-
-instance : TemporalGpreS Idx Expr State Event ToyGF where
+instance : TemporalGpreS Idx Expr State Event ToyGF := {}
 
 /-- The toy's cameras (slots 19–30). -/
 instance : ToyGpreS ToyGF where
-  powerG := { elemG := @ElemG.ofEqLift _ (GhostVarF (Nat × Bool)) (ghostVarFContractive _) _ 19
-                    (by unfold ToyGF; rfl) }
-  eventsG := { elemG := @ElemG.ofEqLift _ (GhostVarF (List Event)) (ghostVarFContractive _) _ 20
-                     (by unfold ToyGF; rfl) }
-  erasG := ⟨ElemG.ofEqLift 21 (by unfold ToyGF; rfl)⟩
-  storesG := ⟨ElemG.ofEqLift 22 (by unfold ToyGF; rfl)⟩
-  resvG := { elemG := @ElemG.ofEqLift _ (GhostVarF (Option HartId)) (ghostVarFContractive _) _ 23
-                   (by unfold ToyGF; rfl) }
-  queueG := { elemG := @ElemG.ofEqLift _ (GhostVarF (List Nat)) (ghostVarFContractive _) _ 24
-                    (by unfold ToyGF; rfl) }
-  genG := ElemG.ofEqLift 25 (by unfold ToyGF; rfl)
-  billsG := ⟨ElemG.ofEqLift 26 (by unfold ToyGF; rfl)⟩
-  haltedG := ⟨ElemG.ofEqLift 27 (by unfold ToyGF; rfl)⟩
+  powerG := { elemG := ElemG.ofEqLift 19 rfl }
+  eventsG := { elemG := ElemG.ofEqLift 20 rfl }
+  erasG := ⟨ElemG.ofEqLift 21 rfl⟩
+  storesG := ⟨ElemG.ofEqLift 22 rfl⟩
+  resvG := { elemG := ElemG.ofEqLift 23 rfl }
+  queueG := { elemG := ElemG.ofEqLift 24 rfl }
+  genG := ElemG.ofEqLift 25 rfl
+  billsG := ⟨ElemG.ofEqLift 26 rfl⟩
+  haltedG := ⟨ElemG.ofEqLift 27 rfl⟩
   registryG :=
-    { memberG := { elemG := @ElemG.ofEqLift _ (GhostVarF (List CrashRegistry.Member))
-                     (ghostVarFContractive _) _ 28 (by unfold ToyGF; rfl) }
-      recordG := ⟨ElemG.ofEqLift 29 (by unfold ToyGF; rfl)⟩
-      logG := ⟨ElemG.ofEqLift 30 (by unfold ToyGF; rfl)⟩ }
+    { memberG := { elemG := ElemG.ofEqLift 28 rfl }
+      recordG := ⟨ElemG.ofEqLift 29 rfl⟩
+      logG := ⟨ElemG.ofEqLift 30 rfl⟩ }
 
 /-! ## Allocating the toy's ghost state -/
 
 section Alloc
 
-variable {GF : BundledGFunctors} [ToyGpreS GF]
+variable {GF : WorldSig} [ToyGpreS GF]
 
 /-- The toy's ghost state from its global names. -/
 abbrev ToyGS.ofNames (γp γg γe γn γb γh : GName) : ToyGS GF where
@@ -186,17 +152,19 @@ records of bills and no records of halted harts. -/
 theorem toyGS_alloc :
     ⊢@{IProp GF} |==> ∃ _ : ToyGS GF, powerVar 0 false ∗ powerVar 0 false ∗ genAuth 0 ∗
       eventsVar [] ∗ eventsVar [] ∗ erasAuth [] ∗ billsAuth ∅ ∗ haltedAuth [] := by
+  letI : MonoNatG GF.G := ⟨ToyGpreS.genG, 0⟩
   imod ghostVar_halves_alloc (GF := GF) ((0, false) : Nat × Bool) with ⟨%γp, Hp, Hp'⟩
   imod ghostVar_halves_alloc (GF := GF) ([] : List Event) with ⟨%γe, He, He'⟩
-  imod MonoList.own_alloc (GF := GF) ([] : List EraNames) with ⟨%γn, Hn, -⟩
-  imod @MonoNat.own_alloc GF ⟨ToyGpreS.genG, 0⟩ ⟨0⟩ with ⟨%γg, Hg, -⟩
-  imod ghost_map_alloc_empty (GF := GF) (K := ThreadId) (V := BillRecord) (H := ThreadMap)
+  imod MonoList.own_alloc (G := GF.G) ([] : List EraNames) with ⟨%γn, Hn, -⟩
+  imod MonoNat.own_alloc (G := GF.G) ⟨0⟩ with ⟨%γg, Hg, -⟩
+  imod ghost_map_alloc_empty (G := GF.G) (K := ThreadId) (V := BillRecord) (H := ThreadMap)
     with ⟨%γb, Hb⟩
-  imod MonoList.own_alloc (GF := GF) ([] : List (ThreadId × Nat × HartId)) with ⟨%γh, Hh, -⟩
+  imod MonoList.own_alloc (G := GF.G) ([] : List (ThreadId × Nat × HartId)) with ⟨%γh, Hh, -⟩
   imodintro
   letI : ToyGS GF := ToyGS.ofNames γp γg γe γn γb γh
   iexists inferInstance
-  have hg : @MonoNat.auth_own GF ⟨ToyGpreS.genG, 0⟩ γg (.own 1) ⟨0⟩ = genAuth (GF := GF) 0 := rfl
+  have hg : MonoNat.auth_own (G := GF.G) (I := GF.I) (U := GF.U) γg (.own 1) ⟨0⟩ =
+    genAuth (GF := GF) 0 := rfl
   rw [← hg]
   unfold powerVar eventsVar erasAuth billsAuth haltedAuth
   iframe Hp Hp' Hg He He' Hn Hb Hh
@@ -207,7 +175,7 @@ end Alloc
 
 section Start
 
-variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+variable {GF : WorldSig} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
 
 /-- The pure facts of the state interpretation hold at the initial configuration. -/
 theorem StateOk.init : StateOk initState [] initPool :=
@@ -272,21 +240,24 @@ end Start
 
 /-- **Adequacy for the toy.**  If the initial resources give a resource `P` that guarantees `G`
 and the power thread's weakest precondition, then every fair behavior from the initial
-configuration on which the declared assumptions hold satisfies `G.external`, hence `R`, and no
-thread is ever stuck on it. -/
-theorem toy_adequacy (c : Fuel) (G : TrSpec Expr State Event ToyGF)
-    (R : TrProp (EventCfg Expr State Event)) (hGR : G.external ⊆ R)
+configuration on which the declared assumptions hold satisfies `G`, hence `R`, and no thread is
+ever stuck on it. -/
+theorem toy_adequacy (G : TrProp (EventCfg Expr State Event))
+    (R : TrProp (EventCfg Expr State Event)) (hGR : G ⊆ R)
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState))
-    (hwp : ∀ [ModelGS Idx ToyGF] [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
-      ⊢ £ₒ c -∗ powerVar 0 false -∗ eventsVar [] -∗
-        |={⊤}=>m ∃ P : IProp ToyGF, (P ⊨ₜ G) ∗ P ∗ (P -∗ |={⊤}=>m wpPower 0)) :
+    (hwp : ∀ [M : ModelGS Idx ToyGF] [FullDomain ToyGF (G := M.toInvGS)]
+        [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
+      letI := M.toInvGS; ⊢ powerVar 0 false -∗ eventsVar [] -∗
+        |={⊤}=>m ∃ (s : ToyGF.I) (P : IPropAt ToyGF s), (P.1 ⊨ₜ G) ∗ P.1 ∗
+          (P.1 -∗ |={⊤}=>m wpPower 0)) :
     R τ ∧ noStuck τ := by
   refine lwp_adequacy_temporal_notStuck_si_late (Ectx := Unit) (GF := ToyGF) (Idx := Idx)
     initState initPool G R hGR τ hbeh hfair hhold hpos hinit (List.cons_ne_nil _ _)
-    fun {_ _} => ⟨c, ?_⟩
-  iintro Hc HT Hcnt
+    fun {M _ _} => ?_
+  letI := M.toInvGS
+  iintro HT Hcnt
   imod toyGS_alloc (GF := ToyGF) with ⟨%HG, Hp, Hp', Hg, He, He', Hn, Ha, Hh⟩
   rw [show List.range initPool.length = [0] from rfl]
   icases BigSepL.bigSepL_singleton.mp $$ HT with ⟨-, HB⟩
@@ -296,9 +267,9 @@ theorem toy_adequacy (c : Fuel) (G : TrSpec Expr State Event ToyGF)
   iexists instStateInterp, (fun _ _ => iprop(True)), (fun _ _ => iprop(True))
   isplitl [Hs]
   · iexact Hs
-  imod hwp $$ Hc Hp' He' with ⟨%P, HGP, HP, Hwp⟩
+  imod hwp $$ Hp' He' with ⟨%s, %P, HGP, HP, Hwp⟩
   imodintro
-  iexists P
+  iexists s, P
   iframe HGP HP
   iintro HP
   imod Hwp $$ HP with Hwp
@@ -311,17 +282,19 @@ theorem toy_adequacy (c : Fuel) (G : TrSpec Expr State Event ToyGF)
 /-- **Adequacy for the toy, under strong fairness.** The premise of `toy_adequacy` gives the trace
 reading of `G` and that no thread is ever stuck on every fairly scheduled behavior from the
 initial configuration on which every action of the three families is strongly fair. -/
-theorem toy_adequacy_of_strongFair (c : Fuel) (G : TrSpec Expr State Event ToyGF)
-    (R : TrProp (EventCfg Expr State Event)) (hGR : G.external ⊆ R)
+theorem toy_adequacy_of_strongFair (G : TrProp (EventCfg Expr State Event))
+    (R : TrProp (EventCfg Expr State Event)) (hGR : G ⊆ R)
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hv : ∀ i t, (Idx.action (.visible i t)).strongFair (τ.map EventCfg.cfg))
     (hp : ∀ i, (Idx.action (.progress i)).strongFair (τ.map EventCfg.cfg))
     (ha : ∀ i, (Idx.action (.arm i)).strongFair (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState))
-    (hwp : ∀ [ModelGS Idx ToyGF] [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
-      ⊢ £ₒ c -∗ powerVar 0 false -∗ eventsVar [] -∗
-        |={⊤}=>m ∃ P : IProp ToyGF, (P ⊨ₜ G) ∗ P ∗ (P -∗ |={⊤}=>m wpPower 0)) :
+    (hwp : ∀ [M : ModelGS Idx ToyGF] [FullDomain ToyGF (G := M.toInvGS)]
+        [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
+      letI := M.toInvGS; ⊢ powerVar 0 false -∗ eventsVar [] -∗
+        |={⊤}=>m ∃ (s : ToyGF.I) (P : IPropAt ToyGF s), (P.1 ⊨ₜ G) ∗ P.1 ∗
+          (P.1 -∗ |={⊤}=>m wpPower 0)) :
     R τ ∧ noStuck τ :=
-  toy_adequacy c G R hGR τ hbeh hfair (hold_of_strongFair hv hp ha) hpos hinit hwp
+  toy_adequacy G R hGR τ hbeh hfair (hold_of_strongFair hv hp ha) hpos hinit hwp
 
 end Lantana.ToyMach
