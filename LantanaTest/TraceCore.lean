@@ -60,42 +60,6 @@ end E3
 
 section E1
 
-local instance intoGuar_sep' {P Q : IProp GF} {r r' t : GF.I} [HasRank P r] [HasRank Q r']
-    [HasRank iprop(P ∗ Q) t] [hr : RankLe r t] [hr' : RankLe r' t]
-    {G₁ G₂ : TrProp (EventCfg Expr State Event)} [IntoGuar P G₁] [IntoGuar Q G₂] :
-    IntoGuar iprop(P ∗ Q) (G₁ ∧ₜ G₂) where
-  into_guar := by
-    iapply guar_sep hr.le hr'.le $$ [] []
-    · iapply IntoGuar.into_guar
-    · iapply IntoGuar.into_guar
-
-local instance intoGuar_or' {P Q : IProp GF} {r r' t : GF.I} [HasRank P r] [HasRank Q r']
-    [HasRank iprop(P ∨ Q) t] [hr : RankLe r t] [hr' : RankLe r' t]
-    {G₁ G₂ : TrProp (EventCfg Expr State Event)} [IntoGuar P G₁] [IntoGuar Q G₂] :
-    IntoGuar iprop(P ∨ Q) (G₁ ∨ₜ G₂) where
-  into_guar := by
-    iapply guar_or hr.le hr'.le $$ [] []
-    · iapply IntoGuar.into_guar
-    · iapply IntoGuar.into_guar
-
-local instance intoGuar_exists' {X : Type _} {P : X → IProp GF} {r t : GF.I}
-    [∀ x, HasRank (P x) r] [HasRank iprop(∃ x, P x) t] [hr : RankLe r t]
-    {G : X → TrProp (EventCfg Expr State Event)} [∀ x, IntoGuar (P x) (G x)] :
-    IntoGuar iprop(∃ x, P x) (∃ₜ x, G x) where
-  into_guar := by
-    iapply guar_intro
-    imodintro
-    iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, MI, %x, HP⟩
-    iapply recordAt_mono_rank hr.le
-    iapply recordAt_mono (G := G x) (TrProp.exists_intro x)
-    iapply guar_elim (P x) (G x) h n σ tp m i Ω W FW tc crashed $$ [] [HI MI HP]
-    · iapply IntoGuar.into_guar
-    · iframe
-
-local instance intoGuar_stateFact' {P : IProp GF} {s : GF.I} [HasRank P s]
-    {φ : State → ThreadPool Expr → Prop} [StateFact P φ] : IntoGuar P (TrProp.state φ) where
-  into_guar := guar_stateFact P φ
-
 variable {A A' B R : IProp GF} {φ φ' : State → ThreadPool Expr → Prop}
   {G G₁ G₂ : TrProp (EventCfg Expr State Event)}
 

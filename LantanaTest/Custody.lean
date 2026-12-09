@@ -5,11 +5,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ProgramLogic.Lifting
+public import Lantana.Trace.TemporalFormulaRules
 
 /-! Tests for the custody of the state interpretation (`lwp_stateInterp_mupd`,
-`mupd_of_stateInterp`) with the base forms of the forest operations (`Obl.new_mupdBase`), over a
-language of workers whose state interpretation is a ledger of the threads' bills: a thread
-creates an obligation between two steps.  See `docs/program-logic.md`, §3. -/
+`lwp_stateInterp_mupd_gen`, `mupd_of_stateInterp`) with the base forms of the forest operations
+(`Obl.new_mupdBase`), over a language of workers whose state interpretation is a ledger of the
+threads' bills: a thread creates an obligation between two steps, and another creates one with a
+`finallyI` while an invariant is open.  See `docs/program-logic.md`, §3. -/
 
 @[expose] public noncomputable section
 
@@ -17,6 +19,7 @@ namespace LantanaTest.Custody
 
 open Iris Iris.BI Iris.ProofMode Iris.Std
 open Lantana
+open NoStepIndex (HasRank Rank)
 open Iris.ProgramLogic (toVal Language PrimStep EvContext)
 
 /-! ## The language -/
@@ -298,6 +301,91 @@ example (e : Exp) :
   mupd_of_stateInterp.trans mupd_lwp
 
 end Steps
+
+/-! ## Custody with an invariant open -/
+
+section Finally
+variable {GF : WorldSig} [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
+  {i : ThreadId} {E : CoPset} {Φ : Unit → IProp GF}
+
+/-- The state interpretation of the language holds no invariant. -/
+instance instStateInterpRank : StateInterpRank Exp St Unit GF :=
+  ⟨fun _ _ _ => by
+    change HasRank (ledger _) _
+    unfold ledger entry Obl.fuels
+    infer_instance⟩
+
+/-- The namespace of the invariant of a thread's children. -/
+def kidsN : Namespace := nroot.@"custody_kids"
+
+/-- The namespace of the obligation invariants of the children's `finallyI`. -/
+def finallyN : Namespace := nroot.@"custody_finally"
+
+/-- The invariant of the children of thread `i`: its children predicate, and a `finallyI` of `Q`
+on each child. -/
+def kidsInv (i : ThreadId) (Q : IProp GF) {r' : GF.I} [HasRank Q r'] : IProp GF :=
+  iprop(∃ K, thKids i K ∗ [∗set] k ∈ K, finallyI (Expr := Exp) (State := St) finallyN k 1 Q)
+
+instance kidsInv_hasRank (i : ThreadId) (Q : IProp GF) {r' : GF.I} [HasRank Q r'] :
+    HasRank (kidsInv i Q) (Rank.succ r') := by
+  unfold kidsInv; infer_instance
+
+/-- A thread running `work m` creates a child with a `finallyI` of `Q` on it while the invariant
+of its children is open, by `lwp_stateInterp_mupd_gen`. -/
+theorem create_finallyI [FullDomain GF] (m : Nat) (ℓ : Layer) (Q : IProp GF) {r' : GF.I}
+    [HasRank Q r'] (hN : ↑kidsN ⊆ E) :
+    inv kidsN (kidsInv i Q) ⊢
+      (∀ k, oblKids k ∅ -∗ Wit.layer k ℓ -∗ lWP (Exp.work m) @ i; E {{ Φ }}) -∗
+      lWP (Exp.work m) @ i; E {{ Φ }} := by
+  iintro #HI Hcont
+  iapply lwp_stateInterp_mupd_gen (E' := E \ ↑kidsN) rfl
+  iintro %K' %n %σ %es %tp %_ %hi Hs
+  rw [stateInterp_eq, fill_eq] at *
+  icases ledger_acc_self hi $$ Hs with ⟨⟨%B, HB, HF⟩, Hs⟩
+  imod inv_acc hN $$ HI with ⟨HK, Hclose⟩
+  iunfold kidsInv at HK
+  icases HK with ⟨%K, Hk, Hfs⟩
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
+  iintro Hback
+  imod Obl.new_mupdBase n (.thread i) K B ℓ (cost (Exp.work m) : Measure) $$ [] Hk HB
+    with ⟨%k, %hk, Hk, HB, Hkk, Ha, Hf, Hw⟩
+  · iapply Par.le_thread
+  imodintro
+  imod Hback
+  imodintro
+  isplitl [Hs HB HF Hf]
+  · iapply Hs
+    iexists B.insert k
+    iframe HB
+    iapply Obl.fuels_insert B k ℓ $$ Hf HF
+  imod untilI_init (N := finallyN) (P := iprop(True)) (Q := Q) $$ Ha [] with Hfin
+  · itrivial
+  imod Hclose $$ [Hk Hfs Hfin] with -
+  · iunfold kidsInv
+    iexists K.insert k
+    iframe Hk
+    rw [OblIds.insert_eq_singleton_union, ← LawfulSet.insert_union]
+    iapply (BigSepS.bigSepS_insert hk).2
+    iframe Hfs
+    unfold finallyI
+    iexact Hfin
+  imodintro
+  iapply Hcont $$ %k Hkk Hw
+
+/-- A thread creates a child with a `finallyI` while the invariant of its children is open, then
+steps, paying one unit of fuel of each obligation of its bill, the new one among them. -/
+example [FullDomain GF] (m : Nat) (ℓ : Layer) (Q : IProp GF) {r' : GF.I} [HasRank Q r']
+    (hN : ↑kidsN ⊆ E) :
+    inv kidsN (kidsInv i Q) ⊢
+      (∀ k, oblKids k ∅ -∗ Wit.layer k ℓ -∗ lWP (Exp.work m) @ i; E {{ Φ }}) -∗
+      lWP (Exp.work (m + 1)) @ i; E {{ Φ }} := by
+  iintro #HI Hcont
+  iapply create_finallyI (m + 1) ℓ Q hN $$ HI
+  iintro %k Hkk Hw
+  iapply step m
+  iapply Hcont $$ %k Hkk Hw
+
+end Finally
 
 /-! The custody rules and the base forms `_mupdBase` depend only on the standard axioms. -/
 
