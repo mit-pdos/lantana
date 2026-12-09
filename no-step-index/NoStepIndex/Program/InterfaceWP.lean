@@ -1,4 +1,5 @@
 import NoStepIndex.Program.WeakestPre
+import NoStepIndex.Fixpoint.Linking
 
 /-! # Weakest preconditions with an interface, and linking
 
@@ -25,7 +26,12 @@ every interface operation by real steps over `S ∪ T` (`hlink`), which may open
 and may end in the linked family `linked S d J T R` (an `iwp` at a mask `E`, with the handles, at
 the mask `E ∪ T`), in particular in a continuation it took out of an invariant. The ordinary
 steps are linked by `wpPre_linked`, which an implementation of the form "a ghost update with the
-invariants of `T`, then an ordinary step" also uses. Nothing in `wp` or in adequacy changes. -/
+invariants of `T`, then an ordinary step" also uses. Nothing in `wp` or in adequacy changes.
+
+The interface need not be built into the step functional. A weakest precondition with a *base
+hypothesis* `r`, a family at which a proof may stop (`bwp`), taken at the hypothesis `J W` and
+closed by an outer greatest fixed point in `W`, is `iwp` (`iwp_iff_gfp_bwp`). A logic whose
+weakest precondition already has such a hypothesis gets the interface by that definition. -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -393,5 +399,34 @@ theorem ipwp_acc (hJ : Mono J)
           (or_intro_l.trans or_intro_r)) _
 
 end ipwpHyp
+
+/-! ## The interface as a base hypothesis -/
+
+section base
+
+variable {E : NSet Nm} {e : Expr} {Φ : Val → PROP}
+
+/-- The weakest precondition with a *base hypothesis* `r`, a family at which a proof may stop:
+the greatest fixed point of the step functional of `wp` with the disjunct `r`. -/
+def bwp (S : NSet Nm) (d : K → PROP) (r : NSet Nm × Expr × (Val → PROP) → PROP)
+    (E : NSet Nm) (e : Expr) (Φ : Val → PROP) : PROP :=
+  gfp (iwpPre S d fun _ => r) (E, e, Φ)
+
+omit [BIAffine PROP] in
+/-- The interface as a base hypothesis: `iwp` is the greatest fixed point, in the family `W` of
+the continuations of the interface operations, of the weakest precondition with the base
+hypothesis `J W`. -/
+theorem iwp_iff_gfp_bwp (hJ : Mono J) :
+    iwp S d J E e Φ ⊣⊢ gfp (fun W a => bwp S d (J W) a.1 a.2.1 a.2.2) (E, e, Φ) := by
+  have h := gfp_gfp_diag (G := fun V W => iwpPre (Expr := Expr) S d (fun _ => J W) V)
+    (fun {V V' W W'} hV hW a => by
+      obtain ⟨E, e, Φ⟩ := a
+      exact fupd_mono (or_mono (wpPre_mono hV _) (hJ hW _))) (E, e, Φ)
+  have e1 : (fun X => iwpPre (Expr := Expr) S d (fun _ => J X) X) = iwpPre S d J := by
+    funext X ⟨E, e, Φ⟩; rfl
+  rw [e1] at h
+  exact h.symm
+
+end base
 
 end NoStepIndex
