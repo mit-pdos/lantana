@@ -41,4 +41,48 @@ example (e : Nat) (Φ : Nat → IProp GF) :
       Stuckness.NotStuck 3 ⊤ e Φ := by
   rfl
 
+/-- Texan triples with hypotheses, inside `iprop` and as terms. -/
+example (r g : Bool) : IProp GF := iprop(l⟨r, g⟩{{{ True }}} (5 : Nat) @ 3; ⊤ l{{{ RET 5; True }}})
+example (r g : Bool) : Prop :=
+  ⊢@{IProp GF} l⟨r, g⟩{{{ True }}} (5 : Nat) @ 3 ?l{{{ (v : Nat) (w : Nat), RET v + w; True }}}
+example (r g : Bool) (Φ : Nat → IProp GF) :
+    IProp GF := iprop(l⟨r, g⟩{{{ Φ 0 }}} (5 : Nat) @ 3 l{{{ v, RET v; Φ v }}} ∗ Φ 1)
+
+/-- A law at `⟨r, g⟩` proves the plain triple by unification. -/
+example (h : ∀ r g : Bool,
+      ⊢@{IProp GF} l⟨r, g⟩{{{ True }}} (5 : Nat) @ 3 l{{{ v, RET v; ⌜v = 5⌝ }}}) :
+    ⊢@{IProp GF} l{{{ True }}} (5 : Nat) @ 3 l{{{ v, RET v; ⌜v = 5⌝ }}} :=
+  h _ _
+
+/-! The delaborator shows the triples. -/
+
+/-- info: ⊢ l⟨true, false⟩{{{ True }}} 5 @ 3 l{{{ v w, RET v + w; True }}} : Prop -/
+#guard_msgs in
+#check ⊢@{IProp GF} l⟨true, false⟩{{{ True }}} (5 : Nat) @ 3 l{{{ v w, RET v + w; True }}}
+
+/-- info: fun E => l⟨true, true⟩{{{ True }}} 5 @ 3 ; E ? l{{{ RET 5; True }}} : CoPset → Prop -/
+#guard_msgs in
+#check fun E => l⟨true, true⟩{{{ (True : IProp GF) }}} (5 : Nat) @ 3; E ? l{{{ RET 5; True }}}
+
+/-- info: fun E Φ => lWP 5 @ 3 ; E ? {{ Φ }} : CoPset → (Nat → IProp GF) → IProp GF -/
+#guard_msgs in
+#check fun E (Φ : Nat → IProp GF) => lWP (5 : Nat) @ 3; E ?{{ Φ }}
+
+/-- info: ⊢ l{{{ True }}} 5 @ 3 l{{{ RET 5; True }}} : Prop -/
+#guard_msgs in
+#check ⊢@{IProp GF} l{{{ True }}} (5 : Nat) @ 3 l{{{ RET 5; True }}}
+
+/--
+info: fun P => iprop(∀ j, l{{{ P j }}} 5 @ j l{{{ v, RET v; P v }}}) : (Nat → IProp GF) → IProp GF
+-/
+#guard_msgs in
+#check fun (P : Nat → IProp GF) =>
+  iprop(∀ j : Nat, l{{{ P j }}} (5 : Nat) @ j l{{{ v, RET v; P v }}})
+
+/-! A continuation that is not texan is shown as it is. -/
+
+/-- info: ⊢ ∀ Φ, Φ 0 -∗ (True -∗ Φ 0) -∗ lWP 5 @ 3 {{ Φ }} : Prop -/
+#guard_msgs in
+#check ⊢@{IProp GF} ∀ Φ, Φ 0 -∗ (True -∗ Φ 0) -∗ lWP (5 : Nat) @ 3 {{ Φ }}
+
 end

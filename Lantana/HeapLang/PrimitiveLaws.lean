@@ -361,15 +361,15 @@ theorem lwp_pure_step (n : Nat) (e₁ e₂ : Exp) (φ : Prop) (Φ : Val → IPro
 /-- Fork: the children `K ⊆ G` move to the new thread with one unit of fuel each and become its
 children and its bill; the parent keeps `G \ K` as its children and its bill. -/
 theorem lwp_fork (K : OblIds) (P : IProp GF) (e : Exp) (hK : K ⊆ G) :
-    (∀ j : ThreadId, □ ∀ Φ,
-        threadExpr j [] e ∗ thActive j ∗ thKids j K ∗ thCarriers j K ∗ P -∗
-        (∀ v, lwp.liftTerm j (fun _ _ => iprop(True)) v -∗ Φ v) -∗
-        lWP⟨g, g⟩ e @ s; j; ⊤ {{ Φ }})
-      ⊢@{IProp GF} □ ∀ Φ, threadExpr i C (.fork e) ∗ stepPre i G R ∗ thKids i G ∗
-          Obl.fuels K 1 ∗ P -∗
-        (threadExpr i C (.val (.lit .unit)) ∗ stepPost i (G \ K) R ∗ thKids i (G \ K) -∗
-          Φ (Val.lit .unit)) -∗
-        lWP⟨r, g⟩ (Exp.fork e) @ s; i; E {{ Φ }} := by
+    (∀ j : ThreadId,
+        l⟨g, g⟩{{{ threadExpr j [] e ∗ thActive j ∗ thKids j K ∗ thCarriers j K ∗ P }}}
+          e @ s; j; ⊤
+        l{{{ v, RET v; lwp.liftTerm j (fun _ _ => iprop(True)) v }}})
+      ⊢@{IProp GF} l⟨r, g⟩{{{ threadExpr i C (.fork e) ∗ stepPre i G R ∗ thKids i G ∗
+            Obl.fuels K 1 ∗ P }}}
+          (Exp.fork e) @ s; i; E
+        l{{{ RET Val.lit .unit; threadExpr i C (.val (.lit .unit)) ∗ stepPost i (G \ K) R ∗
+          thKids i (G \ K) }}} := by
   iintro #Hfork %Φ !> ⟨HT, ⟨HB, HF, HR⟩, HG, HK, HP⟩ HΦ
   iapply lwp_lift_atomic_base_step rfl (keepsCrashed i _)
   iintro %K' %σ₁ %es %tp %hi Hσ
@@ -432,13 +432,12 @@ theorem lwp_fork (K : OblIds) (P : IProp GF) (e : Exp) (hK : K ⊆ G) :
 fairness witnesses `Rf`. -/
 theorem lwp_chooseNat_gen (c : FunMap Idx Nat) (Rf : FairWitIds)
     (hc : ∀ f, (FairChoices.choice f).thread = i → (c f).isSome) :
-    ⊢@{IProp GF} □ ∀ Φ, threadExpr i C .chooseNat ∗ stepPre i G R ∗ Fair.counts c ∗
-          Fair.witnesses Rf -∗
-        (∀ n : Nat, threadExpr i C (.val (.lit (.int n))) ∗ stepPost i G R ∗
-          (∃ mv : Idx → CounterMove, ⌜FairChoices.MovesAt i n mv⌝ ∗
-            Fair.counts (fun f => (c f).map (· + (mv f).grants)) ∗ Fair.outcomes mv Rf) -∗
-          Φ (Val.lit (.int n))) -∗
-        lWP⟨r, g⟩ Exp.chooseNat @ s; i; E {{ Φ }} := by
+    ⊢@{IProp GF} l⟨r, g⟩{{{ threadExpr i C .chooseNat ∗ stepPre i G R ∗ Fair.counts c ∗
+          Fair.witnesses Rf }}}
+        Exp.chooseNat @ s; i; E
+      l{{{ (n : Nat), RET Val.lit (.int n); threadExpr i C (.val (.lit (.int n))) ∗
+        stepPost i G R ∗ ∃ mv : Idx → CounterMove, ⌜FairChoices.MovesAt i n mv⌝ ∗
+          Fair.counts (fun f => (c f).map (· + (mv f).grants)) ∗ Fair.outcomes mv Rf }}} := by
   iintro %Φ !> ⟨HT, ⟨HG, HF, HR⟩, Hc, HRf⟩ HΦ
   iapply lwp_lift_step_gen_si rfl
   iintro %K %σ₁ %es %tp %_ %hi Hσ
@@ -496,10 +495,10 @@ theorem lwp_chooseNat_gen (c : FunMap Idx Nat) (Rf : FairWitIds)
 
 /-- `chooseNat` by a thread with no fair choice. -/
 theorem lwp_chooseNat (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ i) :
-    ⊢@{IProp GF} □ ∀ Φ, threadExpr i C .chooseNat ∗ stepPre i G R -∗
-        (∀ n : Nat, threadExpr i C (.val (.lit (.int n))) ∗ stepPost i G R -∗
-          Φ (Val.lit (.int n))) -∗
-        lWP⟨r, g⟩ Exp.chooseNat @ s; i; E {{ Φ }} := by
+    ⊢@{IProp GF} l⟨r, g⟩{{{ threadExpr i C .chooseNat ∗ stepPre i G R }}}
+        Exp.chooseNat @ s; i; E
+      l{{{ (n : Nat), RET Val.lit (.int n); threadExpr i C (.val (.lit (.int n))) ∗
+        stepPost i G R }}} := by
   iintro %Φ !> ⟨HT, Hpre⟩ HΦ
   imod Fair.counts_none (GF := GF) (Idx := Idx) with Hc
   iapply lwp_chooseNat_gen (fun _ => none) ∅ (fun f h => absurd h (hi f))
@@ -515,13 +514,13 @@ witness of `f` allocated at that count. -/
 theorem lwp_chooseNat_fair {f : Idx} {e : Nat} {k : FairWitId}
     (hi : (FairChoices.choice f).thread = i)
     (hf : ∀ g, (FairChoices.choice g).thread = i → g = f) :
-    ⊢@{IProp GF} □ ∀ Φ, threadExpr i C .chooseNat ∗ stepPre i G R ∗ Fair.count f e ∗
-          Fair.wit k f e -∗
-        (∀ n : Nat, threadExpr i C (.val (.lit (.int n))) ∗ stepPost i G R ∗
-          (⌜(FairChoices.choice f).granted n⌝ ∗ Fair.count f (e + 1) ∨
-           ⌜¬ (FairChoices.choice f).granted n⌝ ∗ Fair.count f e ∗ Fair.cred k 1) -∗
-          Φ (Val.lit (.int n))) -∗
-        lWP⟨r, g⟩ Exp.chooseNat @ s; i; E {{ Φ }} := by
+    ⊢@{IProp GF} l⟨r, g⟩{{{ threadExpr i C .chooseNat ∗ stepPre i G R ∗ Fair.count f e ∗
+          Fair.wit k f e }}}
+        Exp.chooseNat @ s; i; E
+      l{{{ (n : Nat), RET Val.lit (.int n); threadExpr i C (.val (.lit (.int n))) ∗
+        stepPost i G R ∗
+        (⌜(FairChoices.choice f).granted n⌝ ∗ Fair.count f (e + 1) ∨
+         ⌜¬ (FairChoices.choice f).granted n⌝ ∗ Fair.count f e ∗ Fair.cred k 1) }}} := by
   classical
   iintro %Φ !> ⟨HT, Hpre, Hc, #Hw⟩ HΦ
   ihave Hc := (Fair.counts_singleton (GF := GF) f e).2 $$ Hc
@@ -550,12 +549,12 @@ theorem lwp_chooseNat_fair {f : Idx} {e : Nat} {k : FairWitId}
 /-- `chooseNat` by the thread of the fair choice `f`, its only one, with the count of `f`. -/
 theorem lwp_chooseNat_count {f : Idx} {e : Nat} (hi : (FairChoices.choice f).thread = i)
     (hf : ∀ g, (FairChoices.choice g).thread = i → g = f) :
-    ⊢@{IProp GF} □ ∀ Φ, threadExpr i C .chooseNat ∗ stepPre i G R ∗ Fair.count f e -∗
-        (∀ n : Nat, threadExpr i C (.val (.lit (.int n))) ∗ stepPost i G R ∗
-          (⌜(FairChoices.choice f).granted n⌝ ∗ Fair.count f (e + 1) ∨
-           ⌜¬ (FairChoices.choice f).granted n⌝ ∗ Fair.count f e) -∗
-          Φ (Val.lit (.int n))) -∗
-        lWP⟨r, g⟩ Exp.chooseNat @ s; i; E {{ Φ }} := by
+    ⊢@{IProp GF} l⟨r, g⟩{{{ threadExpr i C .chooseNat ∗ stepPre i G R ∗ Fair.count f e }}}
+        Exp.chooseNat @ s; i; E
+      l{{{ (n : Nat), RET Val.lit (.int n); threadExpr i C (.val (.lit (.int n))) ∗
+        stepPost i G R ∗
+        (⌜(FairChoices.choice f).granted n⌝ ∗ Fair.count f (e + 1) ∨
+         ⌜¬ (FairChoices.choice f).granted n⌝ ∗ Fair.count f e) }}} := by
   iintro %Φ !> ⟨HT, Hpre, Hc⟩ HΦ
   imod Fair.wit_alloc_of_count E f e $$ Hc with ⟨%k, Hc, #Hw⟩
   iapply lwp_chooseNat_fair (k := k) hi hf $$ [HT Hpre Hc]
@@ -570,11 +569,11 @@ theorem lwp_chooseNat_count {f : Idx} {e : Nat} (hi : (FairChoices.choice f).thr
     iframe Hg Hc
 
 theorem lwp_alloc (v : Val) :
-    ⊢@{IProp GF} □ ∀ Φ, threadExpr i C (.allocN (.val (.lit (.int 1))) (.val v)) ∗
-          stepPre i G R -∗
-        (∀ l : Loc, threadExpr i C (.val (.lit (.loc l))) ∗
-          stepPost i G R ∗ l ↦ some v ∗ metaToken l ⊤ -∗ Φ (Val.lit (.loc l))) -∗
-        lWP⟨r, g⟩ (Exp.allocN (.val (.lit (.int 1))) (.val v)) @ s; i; E {{ Φ }} := by
+    ⊢@{IProp GF} l⟨r, g⟩{{{ threadExpr i C (.allocN (.val (.lit (.int 1))) (.val v)) ∗
+          stepPre i G R }}}
+        (Exp.allocN (.val (.lit (.int 1))) (.val v)) @ s; i; E
+      l{{{ (l : Loc), RET Val.lit (.loc l); threadExpr i C (.val (.lit (.loc l))) ∗
+        stepPost i G R ∗ l ↦ some v ∗ metaToken l ⊤ }}} := by
   iintro %Φ !> ⟨HT, Hpre⟩ HΦ
   iapply lwp_heap_step rfl (by nofun) iprop(emp)
     (fun w => iprop(∃ l : Loc, ⌜w = .lit (.loc l)⌝ ∗ l ↦ some v ∗ metaToken l ⊤))
@@ -611,11 +610,11 @@ theorem lwp_alloc (v : Val) :
   iframe
 
 theorem lwp_free (l : Loc) (v : Val) :
-    ⊢@{IProp GF} □ ∀ Φ, threadExpr i C (.free (.val (.lit (.loc l)))) ∗ stepPre i G R ∗
-          l ↦ some v -∗
-        (threadExpr i C (.val (.lit .unit)) ∗ stepPost i G R ∗
-          l ↦ (none : Option Val) -∗ Φ (Val.lit .unit)) -∗
-        lWP⟨r, g⟩ (Exp.free (.val (.lit (.loc l)))) @ s; i; E {{ Φ }} := by
+    ⊢@{IProp GF} l⟨r, g⟩{{{ threadExpr i C (.free (.val (.lit (.loc l)))) ∗ stepPre i G R ∗
+          l ↦ some v }}}
+        (Exp.free (.val (.lit (.loc l)))) @ s; i; E
+      l{{{ RET Val.lit .unit; threadExpr i C (.val (.lit .unit)) ∗ stepPost i G R ∗
+        l ↦ (none : Option Val) }}} := by
   iintro %Φ !> ⟨HT, Hpre, Hl⟩ HΦ
   iapply lwp_heap_step rfl (by nofun) iprop(l ↦ some v)
     (fun w => iprop(⌜w = .lit .unit⌝ ∗ l ↦ (none : Option Val)))
@@ -648,10 +647,10 @@ theorem lwp_free (l : Loc) (v : Val) :
   iframe
 
 theorem lwp_load (l : Loc) (dq : DFrac) (v : Val) :
-    ⊢@{IProp GF} □ ∀ Φ, threadExpr i C (.load (.val (.lit (.loc l)))) ∗ stepPre i G R ∗
-          l ↦{dq} some v -∗
-        (threadExpr i C (.val v) ∗ stepPost i G R ∗ l ↦{dq} some v -∗ Φ v) -∗
-        lWP⟨r, g⟩ (Exp.load (.val (.lit (.loc l)))) @ s; i; E {{ Φ }} := by
+    ⊢@{IProp GF} l⟨r, g⟩{{{ threadExpr i C (.load (.val (.lit (.loc l)))) ∗ stepPre i G R ∗
+          l ↦{dq} some v }}}
+        (Exp.load (.val (.lit (.loc l)))) @ s; i; E
+      l{{{ RET v; threadExpr i C (.val v) ∗ stepPost i G R ∗ l ↦{dq} some v }}} := by
   iintro %Φ !> ⟨HT, Hpre, Hl⟩ HΦ
   iapply lwp_heap_step rfl (by nofun) iprop(l ↦{dq} some v)
     (fun w => iprop(⌜w = v⌝ ∗ l ↦{dq} some v))
@@ -684,11 +683,11 @@ theorem lwp_load (l : Loc) (dq : DFrac) (v : Val) :
   iframe
 
 theorem lwp_store (l : Loc) (v' v : Val) :
-    ⊢@{IProp GF} □ ∀ Φ, threadExpr i C (.store (.val (.lit (.loc l))) (.val v)) ∗
-          stepPre i G R ∗ l ↦ some v' -∗
-        (threadExpr i C (.val (.lit .unit)) ∗ stepPost i G R ∗
-          l ↦ some v -∗ Φ (Val.lit .unit)) -∗
-        lWP⟨r, g⟩ (Exp.store (.val (.lit (.loc l))) (.val v)) @ s; i; E {{ Φ }} := by
+    ⊢@{IProp GF} l⟨r, g⟩{{{ threadExpr i C (.store (.val (.lit (.loc l))) (.val v)) ∗
+          stepPre i G R ∗ l ↦ some v' }}}
+        (Exp.store (.val (.lit (.loc l))) (.val v)) @ s; i; E
+      l{{{ RET Val.lit .unit; threadExpr i C (.val (.lit .unit)) ∗ stepPost i G R ∗
+        l ↦ some v }}} := by
   iintro %Φ !> ⟨HT, Hpre, Hl⟩ HΦ
   iapply lwp_heap_step rfl (by nofun) iprop(l ↦ some v')
     (fun w => iprop(⌜w = .lit .unit⌝ ∗ l ↦ some v))
@@ -721,10 +720,10 @@ theorem lwp_store (l : Loc) (v' v : Val) :
   iframe
 
 theorem lwp_xchg (l : Loc) (v' v : Val) :
-    ⊢@{IProp GF} □ ∀ Φ, threadExpr i C (.xchg (.val (.lit (.loc l))) (.val v)) ∗
-          stepPre i G R ∗ l ↦ some v' -∗
-        (threadExpr i C (.val v') ∗ stepPost i G R ∗ l ↦ some v -∗ Φ v') -∗
-        lWP⟨r, g⟩ (Exp.xchg (.val (.lit (.loc l))) (.val v)) @ s; i; E {{ Φ }} := by
+    ⊢@{IProp GF} l⟨r, g⟩{{{ threadExpr i C (.xchg (.val (.lit (.loc l))) (.val v)) ∗
+          stepPre i G R ∗ l ↦ some v' }}}
+        (Exp.xchg (.val (.lit (.loc l))) (.val v)) @ s; i; E
+      l{{{ RET v'; threadExpr i C (.val v') ∗ stepPost i G R ∗ l ↦ some v }}} := by
   iintro %Φ !> ⟨HT, Hpre, Hl⟩ HΦ
   iapply lwp_heap_step rfl (by nofun) iprop(l ↦ some v')
     (fun w => iprop(⌜w = v'⌝ ∗ l ↦ some v))
@@ -760,12 +759,12 @@ theorem lwp_xchg (l : Loc) (v' v : Val) :
 
 theorem lwp_cmpXchg_fail (l : Loc) (dq : DFrac) (v' v₁ v₂ : Val) (hne : v' ≠ v₁)
     (hsafe : Val.compareSafe v' v₁) :
-    ⊢@{IProp GF} □ ∀ Φ,
-        threadExpr i C (.cmpXchg (.val (.lit (.loc l))) (.val v₁) (.val v₂)) ∗
-          stepPre i G R ∗ l ↦{dq} some v' -∗
-        (threadExpr i C (.val (.pair v' (.lit (.bool false)))) ∗ stepPost i G R ∗
-          l ↦{dq} some v' -∗ Φ (Val.pair v' (.lit (.bool false)))) -∗
-        lWP⟨r, g⟩ (Exp.cmpXchg (.val (.lit (.loc l))) (.val v₁) (.val v₂)) @ s; i; E {{ Φ }} := by
+    ⊢@{IProp GF} l⟨r, g⟩{{{ threadExpr i C (.cmpXchg (.val (.lit (.loc l))) (.val v₁) (.val v₂)) ∗
+          stepPre i G R ∗ l ↦{dq} some v' }}}
+        (Exp.cmpXchg (.val (.lit (.loc l))) (.val v₁) (.val v₂)) @ s; i; E
+      l{{{ RET Val.pair v' (.lit (.bool false));
+        threadExpr i C (.val (.pair v' (.lit (.bool false)))) ∗ stepPost i G R ∗
+        l ↦{dq} some v' }}} := by
   iintro %Φ !> ⟨HT, Hpre, Hl⟩ HΦ
   iapply lwp_heap_step rfl (by nofun) iprop(l ↦{dq} some v')
     (fun w => iprop(⌜w = Val.pair v' (.lit (.bool false))⌝ ∗ l ↦{dq} some v'))
@@ -801,12 +800,12 @@ theorem lwp_cmpXchg_fail (l : Loc) (dq : DFrac) (v' v₁ v₂ : Val) (hne : v' �
 
 theorem lwp_cmpXchg_suc (l : Loc) (v' v₁ v₂ : Val) (heq : v' = v₁)
     (hsafe : Val.compareSafe v' v₁) :
-    ⊢@{IProp GF} □ ∀ Φ,
-        threadExpr i C (.cmpXchg (.val (.lit (.loc l))) (.val v₁) (.val v₂)) ∗
-          stepPre i G R ∗ l ↦ some v' -∗
-        (threadExpr i C (.val (.pair v' (.lit (.bool true)))) ∗ stepPost i G R ∗
-          l ↦ some v₂ -∗ Φ (Val.pair v' (.lit (.bool true)))) -∗
-        lWP⟨r, g⟩ (Exp.cmpXchg (.val (.lit (.loc l))) (.val v₁) (.val v₂)) @ s; i; E {{ Φ }} := by
+    ⊢@{IProp GF} l⟨r, g⟩{{{ threadExpr i C (.cmpXchg (.val (.lit (.loc l))) (.val v₁) (.val v₂)) ∗
+          stepPre i G R ∗ l ↦ some v' }}}
+        (Exp.cmpXchg (.val (.lit (.loc l))) (.val v₁) (.val v₂)) @ s; i; E
+      l{{{ RET Val.pair v' (.lit (.bool true));
+        threadExpr i C (.val (.pair v' (.lit (.bool true)))) ∗ stepPost i G R ∗
+        l ↦ some v₂ }}} := by
   iintro %Φ !> ⟨HT, Hpre, Hl⟩ HΦ
   iapply lwp_heap_step rfl (by nofun) iprop(l ↦ some v')
     (fun w => iprop(⌜w = Val.pair v' (.lit (.bool true))⌝ ∗ l ↦ some v₂))
@@ -843,13 +842,11 @@ theorem lwp_cmpXchg_suc (l : Loc) (v' v₁ v₂ : Val) (heq : v' = v₁)
   iframe
 
 theorem lwp_faa (l : Loc) (n₁ n₂ : Int) :
-    ⊢@{IProp GF} □ ∀ Φ,
-        threadExpr i C (.faa (.val (.lit (.loc l))) (.val (.lit (.int n₂)))) ∗
-          stepPre i G R ∗ l ↦ some (Val.lit (.int n₁)) -∗
-        (threadExpr i C (.val (.lit (.int n₁))) ∗ stepPost i G R ∗
-          l ↦ some (Val.lit (.int (n₁ + n₂))) -∗ Φ (Val.lit (.int n₁))) -∗
-        lWP⟨r, g⟩ (Exp.faa (.val (.lit (.loc l))) (.val (.lit (.int n₂)))) @ s; i; E
-          {{ Φ }} := by
+    ⊢@{IProp GF} l⟨r, g⟩{{{ threadExpr i C (.faa (.val (.lit (.loc l))) (.val (.lit (.int n₂)))) ∗
+          stepPre i G R ∗ l ↦ some (Val.lit (.int n₁)) }}}
+        (Exp.faa (.val (.lit (.loc l))) (.val (.lit (.int n₂)))) @ s; i; E
+      l{{{ RET Val.lit (.int n₁); threadExpr i C (.val (.lit (.int n₁))) ∗
+        stepPost i G R ∗ l ↦ some (Val.lit (.int (n₁ + n₂))) }}} := by
   iintro %Φ !> ⟨HT, Hpre, Hl⟩ HΦ
   iapply lwp_heap_step rfl (by nofun) iprop(l ↦ some (Val.lit (.int n₁)))
     (fun w => iprop(⌜w = .lit (.int n₁)⌝ ∗ l ↦ some (Val.lit (.int (n₁ + n₂)))))
