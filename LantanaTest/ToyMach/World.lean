@@ -17,7 +17,8 @@ namespace LantanaTest.ToyMach
 
 open Iris Iris.BI Iris.ProofMode
 open Lantana Lantana.ToyMach
-open scoped Lantana.TrProp Lantana.TrSpec
+open NoStepIndex (HasRank)
+open scoped Lantana.TrProp
 
 /-! ## The events so far -/
 
@@ -78,23 +79,25 @@ example : StateOk initState [] initPool := StateOk.init
 
 /-- With the trivial specification, `toy_adequacy` asks for the power thread's weakest
 precondition only, and gives that no thread is ever stuck. -/
-example (c : Fuel) (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ)
+example (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState))
     (hwp : ∀ [ModelGS Idx ToyGF] [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
-      ⊢@{IProp ToyGF} £ₒ c -∗ powerVar 0 false -∗ eventsVar [] -∗ |={⊤}=>m wpPower 0) :
+      ⊢@{IProp ToyGF} powerVar 0 false -∗ eventsVar [] -∗ |={⊤}=>m wpPower 0) :
     noStuck τ := by
-  refine (toy_adequacy c TrSpec.true (fun _ => True) (fun _ _ => trivial) τ hbeh hfair hhold hpos
-    hinit fun {_ _ _} => ?_).2
-  iintro Hc Hp He
-  imod hwp $$ Hc Hp He with Hwp
+  refine (toy_adequacy ⌜True⌝ₜ (fun _ => True) (fun _ _ => trivial) τ hbeh hfair hhold hpos
+    hinit fun {M _ _ _} => ?_).2
+  letI := M.toInvGS
+  iintro Hp He
+  imod hwp $$ Hp He with Hwp
   imodintro
-  iexists wpPower 0
+  iexists _, ⟨iprop(True), HasRank.fits⟩
   isplitr [Hwp]
   · iapply guar_true
-  iframe Hwp
-  iintro Hwp
+  isplitr [Hwp]
+  · itrivial
+  iintro -
   imodintro
   iexact Hwp
 
