@@ -19,9 +19,9 @@ part; that obligation comes back with one unit of fuel at `ℓ`.  See `docs/budg
 
 namespace Lantana.HeapLang.Examples.TicketLock2.Budgeted
 
-open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language
+open Iris Iris.BI NoStepIndex Lantana Lantana.HeapLang Lantana.Language
 open Iris.Std (get? insert delete)
-open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
+open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-- The depth of `init`: it calls nothing. -/
 abbrev initDepth : Depth := Depth.above []
@@ -36,17 +36,18 @@ abbrev spinDepth : Depth := Depth.above []
 abbrev acquireDepth : Depth := Depth.above [spinDepth]
 
 section Specs
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
-  [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
+  [FairChoices Idx] [FullDomain GF]
 
-theorem init_spec (L : Layer) (lc : Fuel) (ℓ : Layer) (i : ThreadId) (G : OblIds)
+theorem init_spec (L : Layer) (ℓ : Layer) (i : ThreadId) (G : OblIds)
     (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&init) #()) ∗ thCarriers i G ∗
           Budget.unit G L initDepth }}}
         hl(v(&init) #()) @ i
-      l{{{ (tl : Val) (γ : TicketLockName), RET tl; threadExpr i C hl(v(&tl)) ∗ £ₒ lc ∗
+      l{{{ (tl : Val) (γ : TicketLockName), RET tl; threadExpr i C hl(v(&tl)) ∗
         thCarriers i G ∗ ownFairLockLevel γ ℓ (.own 1) ∗
-        (∀ (E : CoPset) (R : IProp GF), R -∗ |={E}=>m isFairLock tl γ R) }}} := by
+        (∀ (E : CoPset) (R : IProp GF) (r : GF.I) (_ : HasRank R r),
+          R -∗ |={E}=>m isFairLock tl γ R) }}} := by
   iintro %Φ !> ⟨HT, HG, HB⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold init
@@ -54,26 +55,26 @@ theorem init_spec (L : Layer) (lc : Fuel) (ℓ : Layer) (i : ThreadId) (G : OblI
   lwp_expr_simp
   lwp_bind hl(ref(#0)) HT
   gas_fuel HF1
-  iapply lwp_alloc (o := 0) (G := G) (R := ∅) $$ [HT HG HF1]
+  iapply lwp_alloc (G := G) (R := ∅) $$ [HT HG HF1]
   · iframe HT
     iapply stepPre_nil $$ HG HF1
-  iintro %curr ⟨HT, ⟨-, HG, -⟩, Hcurr, -⟩
+  iintro %curr ⟨HT, ⟨HG, -⟩, Hcurr, -⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
   lwp_expr_simp
   lwp_bind hl(ref(#0)) HT
   gas_fuel HF1
-  iapply lwp_alloc (o := 0) (G := G) (R := ∅) $$ [HT HG HF1]
+  iapply lwp_alloc (G := G) (R := ∅) $$ [HT HG HF1]
   · iframe HT
     iapply stepPre_nil $$ HG HF1
-  iintro %next ⟨HT, ⟨-, HG, -⟩, Hnext, -⟩
+  iintro %next ⟨HT, ⟨HG, -⟩, Hnext, -⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
   lwp_expr_simp
-  gas_step with Hlc : lc
+  gas_step
   imod Obl.new_discharged ⊤ (tkLayer ℓ 0) with ⟨%κ, #Dκ, #Wκ⟩
-  imod ghost_map_alloc_empty (GF := GF) (K := Int) (V := OblId) (H := IntMap) with ⟨%γt, GMt⟩
+  imod ghost_map_alloc_empty (G := GF.G) (K := Int) (V := OblId) (H := IntMap) with ⟨%γt, GMt⟩
   imod ghost_map_insert_persist 0 κ (Iris.Std.LawfulPartialMap.get?_empty _) $$ GMt
     with ⟨GMt, #Mt⟩
-  imod ghost_map_alloc_empty (GF := GF) (K := Int) (V := Bool) (H := IntMap) with ⟨%γa, GMa⟩
+  imod ghost_map_alloc_empty (G := GF.G) (K := Int) (V := Bool) (H := IntMap) with ⟨%γa, GMa⟩
   imod ghost_map_insert_persist 0 true (Iris.Std.LawfulPartialMap.get?_empty _) $$ GMa
     with ⟨GMa, #Ma⟩
   imod lockLevel_alloc (GF := GF) ℓ with ⟨%γc, CF⟩
@@ -81,15 +82,14 @@ theorem init_spec (L : Layer) (lc : Fuel) (ℓ : Layer) (i : ThreadId) (G : OblI
   icases (pointsTo_halves curr _).mp $$ Hcurr with ⟨Hc1, Hc2⟩
   iapply lwp_value'
   iapply HΦ $$ %_ %⟨γt, γa, γc⟩
-  iframe HT Hlc HG
+  iframe HT HG
   isplitl [CF]
   · unfold ownFairLockLevel
     iexact CF
-  iintro %E %R HR
+  iintro %E %R %r %hR HR
   imod alwaysI_alloc (E := E) (N := invN) (P := lockInv γt γa γc next curr R)
     $$ [Hnext Hc1 Hc2 GMt GMa HR] with #HA
-  · inext
-    unfold lockInv
+  · unfold lockInv
     iexists 0, 0, insert ∅ 0 κ, insert ∅ 0 true
     iframe Hnext Hc1 GMt GMa
     isplitr
@@ -151,39 +151,37 @@ theorem init_spec (L : Layer) (lc : Fuel) (ℓ : Layer) (i : ThreadId) (G : OblI
 `my` is served, the thread acknowledges its ticket `my + 1` and takes `R`; otherwise the pass
 observes `κp` (the unlock obligation of the previous holder), whose credit starts the next pass. -/
 theorem acquire_spin (L : Layer) (i : ThreadId) (C : List ECtxItem) (G : OblIds)
-    (next curr : Loc) (γ : TicketLockName) (R : IProp GF) (my : Int) (κp κu : OblId) (ℓw : Layer)
-    (lc : Fuel) (Φ : Val → IProp GF) :
+    (next curr : Loc) (γ : TicketLockName) (R : IProp GF) {r : GF.I} [HasRank R r] (my : Int)
+    (κp κu : OblId) (ℓw : Layer) (Φ : Val → IProp GF) :
     alwaysI invN (lockInv γ.γt γ.γa γ.γc next curr R) ⊢
       (γ.γt ↪◯MAP[my]{.discard} κp) -∗ Wit.layer κp ℓw -∗
       (γ.γt ↪◯MAP[my + 1]{.discard} κu) -∗
       (Wit.cred κp 1 ==∗ ((γ.γa ↪◯MAP[my + 1]{half} false) -∗
         threadExpr i C hl(v(&(spin curr my)) #()) -∗ thCarriers i G -∗
-        (threadExpr i C hl(#()) -∗ £ₒ lc -∗ thCarriers i G -∗ curr ↦{half} some (vInt my) -∗
+        (threadExpr i C hl(#()) -∗ thCarriers i G -∗ curr ↦{half} some (vInt my) -∗
           R -∗ Φ hl_val(#())) -∗
         lWP hl(v(&(spin curr my)) #()) @ i {{ Φ }})) -∗
       Budget.gas G L (Depth.inner []) ℵ -∗ (γ.γa ↪◯MAP[my + 1]{half} false) -∗
       threadExpr i C hl(v(&(spin curr my)) #()) -∗ thCarriers i G -∗
-      (threadExpr i C hl(#()) -∗ £ₒ lc -∗ thCarriers i G -∗ curr ↦{half} some (vInt my) -∗
+      (threadExpr i C hl(#()) -∗ thCarriers i G -∗ curr ↦{half} some (vInt my) -∗
         R -∗ Φ hl_val(#())) -∗
       lWP hl(v(&(spin curr my)) #()) @ i {{ Φ }} := by
   iintro #Hinv #Mtp #Wp #Mtu IH HGas Ma HT HG HΦ
-  gas_step with Hc : 1
+  gas_step
   lwp_expr_simp
   lwp_bind hl(!#curr) HT
   ihave Hacc := alwaysI_acc (E := ⊤) (N := invN) (P := lockInv γ.γt γ.γa γ.γc next curr R)
     (fun _ _ => CoPset.mem_full) $$ Hinv
   ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
   imod Hacc with ⟨Hi, Hclose⟩
-  iapply lwp_credit_later $$ Hc
-  inext
   iunfold lockInv at Hi
   icases Hi with ⟨%n, %c, %tickets, %acks, Hnext, Hcurr, ⟨GMt, GMa⟩, %hdom, %hc, %hdomt, HMt,
     HMa, Hlast⟩
   gas_fuel HF1
-  iapply lwp_load (o := 0) (C := _ ++ C) (G := G) (R := {κp}) $$ [HT HG HF1 Hcurr]
+  iapply lwp_load (C := _ ++ C) (G := G) (R := {κp}) $$ [HT HG HF1 Hcurr]
   · iframe HT Hcurr
     iapply stepPre_wit $$ HG HF1 Wp
-  iintro ⟨HT, ⟨-, HG, HW⟩, Hcurr⟩
+  iintro ⟨HT, ⟨HG, HW⟩, Hcurr⟩
   ihave %LUa := ghost_map_lookup $$ GMa Ma
   by_cases hmy : c = my
   · subst hmy
@@ -202,8 +200,7 @@ theorem acquire_spin (L : Layer) (i : ThreadId) (C : List ECtxItem) (G : OblIds)
     imod ghost_map_update true $$ GMa Mfull with ⟨GMa, Mfull⟩
     imod ghost_map_elem_persist $$ Mfull with #Ma'
     imod Hclose $$ [Hnext Hcurr GMt GMa HMt HMa] with -
-    · inext
-      iunfold lockInv
+    · iunfold lockInv
       iexists n, c, tickets, insert acks (c + 1) true
       iframe Hnext Hcurr GMt GMa HMt
       isplitr
@@ -234,9 +231,9 @@ theorem acquire_spin (L : Layer) (i : ThreadId) (C : List ECtxItem) (G : OblIds)
     lwp_expr_simp
     gas_step
     simp only [beq_self_eq_true]
-    gas_step with Hlc : lc
+    gas_step
     iapply lwp_value'
-    iapply HΦ $$ HT Hlc HG Hcurr2 HR
+    iapply HΦ $$ HT HG Hcurr2 HR
   · icases Wit.creds_singleton κp $$ HW with (Hcr | #Hd)
     rotate_left
     · iexfalso
@@ -254,8 +251,7 @@ theorem acquire_spin (L : Layer) (i : ThreadId) (C : List ECtxItem) (G : OblIds)
       · iunfold finallyI at Hu
         iapply untilI_discharged_false $$ Hu Hd
     imod Hclose $$ [Hnext Hcurr GMt GMa HMt HMa Hlast] with -
-    · inext
-      iunfold lockInv
+    · iunfold lockInv
       iexists n, c, tickets, acks
       iframe Hnext Hcurr GMt GMa HMt HMa Hlast
       ipureintro
@@ -272,13 +268,13 @@ theorem acquire_spin (L : Layer) (i : ThreadId) (C : List ECtxItem) (G : OblIds)
 /-- Acquiring a lock of the level `ℓ` with funds above its tickets: the unlock obligation `κu` of
 the ticket taken pays for its part of the spin at its own layer, and comes back with one unit of
 fuel at `ℓ`. -/
-theorem acquire_spec (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : Val)
-    (γ : TicketLockName) (dq : DFrac) (ℓ : Layer) (h : ℓ +ₕ ω ≤ L) (R : IProp GF)
-    (C : List ECtxItem) :
+theorem acquire_spec (L : Layer) (i : ThreadId) (G : OblIds) (tl : Val)
+    (γ : TicketLockName) (dq : DFrac) (ℓ : Layer) (h : ℓ +ₕ ω ≤ L) (R : IProp GF) {r : GF.I}
+    [HasRank R r] (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&acquire) v(&tl)) ∗ thKids i G ∗ thCarriers i G ∗
           Budget.unit G L acquireDepth ∗ ownFairLockLevel γ ℓ dq ∗ isFairLock tl γ R }}}
         hl(v(&acquire) v(&tl)) @ i
-      l{{{ (κu : OblId), RET hl_val(#()); threadExpr i C hl(#()) ∗ £ₒ lc ∗ ⌜κu ∉ G⌝ ∗
+      l{{{ (κu : OblId), RET hl_val(#()); threadExpr i C hl(#()) ∗ ⌜κu ∉ G⌝ ∗
         thKids i (G.insert κu) ∗ thCarriers i (G.insert κu) ∗ oblKids κu ∅ ∗
         Obl.fuel κu ℓ 1 ∗ ownFairLockLevel γ ℓ dq ∗ lockToken tl γ κu R ∗ R }}} := by
   iintro %Φ !> ⟨HT, HK, HG, HB, CF, #Hfl⟩ HΦ
@@ -287,7 +283,7 @@ theorem acquire_spec (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : V
   icases Hfl with ⟨%next, %curr, %htl, #Hinv⟩
   subst htl
   unfold acquire
-  gas_step with Hc : 1
+  gas_step
   lwp_expr_simp
   gas_step
   gas_step
@@ -303,15 +299,13 @@ theorem acquire_spec (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : V
     (fun _ _ => CoPset.mem_full) $$ Hinv
   ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
   imod Hacc with ⟨Hi, Hclose⟩
-  iapply lwp_credit_later $$ Hc
-  inext
   iunfold lockInv at Hi
   icases Hi with ⟨%n, %c, %tickets, %acks, Hnext, Hcurr, ⟨GMt, GMa⟩, %hdom, %hc, %hdomt, HMt,
     HMa, Hlast⟩
-  iapply lwp_faa (o := 0) (C := _ ++ C) (G := G) (R := ∅) $$ [HT HG HF1 Hnext]
+  iapply lwp_faa (C := _ ++ C) (G := G) (R := ∅) $$ [HT HG HF1 Hnext]
   · iframe HT Hnext
     iapply stepPre_nil $$ HG HF1
-  iintro ⟨HT, ⟨-, HG, -⟩, Hnext⟩
+  iintro ⟨HT, ⟨HG, -⟩, Hnext⟩
   obtain ⟨κp, hκp⟩ := Option.isSome_iff_exists.mp ((hdomt n).mpr ⟨by omega, by omega⟩)
   icases (BigSepM.bigSepM_delete hκp).mp $$ HMt with ⟨Hp, HMt⟩
   icases (ticketEntry_iff _ _ _ _ _ _ _ _).mp $$ Hp with ⟨⟨%ℓ0, #Mtp, #Wp, #CFp⟩, Hp⟩
@@ -329,10 +323,9 @@ theorem acquire_spec (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : V
     (spinDepth.unit + 1 + 1)
     $$ [] HK HG with ⟨%κu, %hκu, HK, HG, Kκu, Fκu, #Wκu, A⟩
   · iapply Par.le_thread
-  imod A $$ %(⊤ \ ↑invN) %eventuallyN %iprop(True) %iprop(curr ↦{half} some (vInt (n + 1)) ∗ R) []
-    with U
-  · inext
-    ipureintro
+  imod A $$ %(⊤ \ ↑invN) %eventuallyN %iprop(True) %iprop(curr ↦{half} some (vInt (n + 1)) ∗ R)
+    %_ %_ %_ %inferInstance %inferInstance %inferInstance %inferInstance [] with U
+  · ipureintro
     trivial
   icases untilI_frac_split (q₁ := (1 : Qp).half) (q₂ := (1 : Qp).half) (Qp.half_add_half 1).symm
     $$ U with ⟨U1, U2⟩
@@ -355,8 +348,7 @@ theorem acquire_spec (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : V
   imod ghost_map_insert (n + 1) false hna $$ GMa with ⟨GMa, Ma⟩
   icases (ghostMapElem_halves _ _ _).mp $$ Ma with ⟨Ma1, Ma2⟩
   imod Hclose $$ [Hnext Hcurr GMt GMa HMt HMa Hlast U2 Ma2] with -
-  · inext
-    iunfold lockInv
+  · iunfold lockInv
     iexists n + 1, c, insert tickets (n + 1) κu, insert acks (n + 1) false
     iframe Hnext Hcurr GMt GMa
     isplitr
@@ -445,7 +437,7 @@ theorem acquire_spec (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : V
   imod Budget.gas_wait_ind κp (tkLayer_lt_tkLayer hℓ0 (by omega) (by omega))
     iprop((γ.γa ↪◯MAP[n + 1]{half} false) -∗
       threadExpr i C hl(v(&(spin curr n)) #()) -∗ thCarriers i (G.insert κu) -∗
-      (threadExpr i C hl(#()) -∗ £ₒ lc -∗ thCarriers i (G.insert κu) -∗
+      (threadExpr i C hl(#()) -∗ thCarriers i (G.insert κu) -∗
         curr ↦{half} some (vInt n) -∗ R -∗ Φ hl_val(#())) -∗
       lWP hl(v(&(spin curr n)) #()) @ i {{ Φ }}) $$ HW Wp [] with HQ
   · imodintro
@@ -453,11 +445,11 @@ theorem acquire_spec (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : V
     imodintro
     iintro HGas
     iapply acquire_spin (tkLayer ℓ (n + 1)) i C (G.insert κu) next curr γ R n κp κu
-      (tkLayer ℓ0 n) lc Φ $$ Hinv Mtp Wp Mtu IH HGas
+      (tkLayer ℓ0 n) Φ $$ Hinv Mtp Wp Mtu IH HGas
   iapply HQ $$ Ma1 HT HG [HΦ HK Kκu Qκu CF U1]
-  iintro HT Hlc HG Hcurr2 HR
+  iintro HT HG Hcurr2 HR
   iapply HΦ $$ %κu
-  iframe HT Hlc HK HG Kκu Qκu CF HR
+  iframe HT HK HG Kκu Qκu CF HR
   isplitr
   · ipureintro
     exact hκu
@@ -472,13 +464,14 @@ theorem acquire_spec (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : V
 /-- Releasing: the holder increments `curr` (its half and the invariant's), which serves the
 next ticket: its unlock obligation `κu` is discharged with `curr ↦ u + 1` and `R`, and the next
 ticket's thread, if any, finds the lock free with its acknowledgement pending. -/
-theorem release_spec (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : Val)
-    (γ : TicketLockName) (R : IProp GF) (κu : OblId) (C : List ECtxItem) :
+theorem release_spec (L : Layer) (i : ThreadId) (G : OblIds) (tl : Val)
+    (γ : TicketLockName) (R : IProp GF) {r : GF.I} [HasRank R r] (κu : OblId)
+    (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&release) v(&tl)) ∗ thKids i G ∗ thCarriers i G ∗
           Budget.unit G L releaseDepth ∗ ⌜κu ∈ G⌝ ∗ oblKids κu ∅ ∗ lockToken tl γ κu R ∗ R ∗
           isFairLock tl γ R }}}
         hl(v(&release) v(&tl)) @ i
-      l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ £ₒ lc ∗ thKids i (G.erase κu) ∗
+      l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ thKids i (G.erase κu) ∗
         thCarriers i (G.erase κu) }}} := by
   iintro %Φ !> ⟨HT, HK, HG, HB, %hκu, Kκu, Htok, HR, #Hfl⟩ HΦ
   imod Budget.enter $$ HB with HGas
@@ -490,7 +483,7 @@ theorem release_spec (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : V
   obtain ⟨rfl, rfl⟩ : next = next' ∧ curr = curr' := by
     simpa only [Val.pair.injEq, Val.lit.injEq, BaseLit.loc.injEq] using htl'
   unfold release
-  gas_step with Hc : Ordinals.Ordinal.ofNat (1 + 1)
+  gas_step
   lwp_expr_simp
   gas_step
   gas_step
@@ -498,10 +491,10 @@ theorem release_spec (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : V
   lwp_expr_simp
   lwp_bind hl(!#curr) HT
   gas_fuel HF1
-  iapply lwp_load (o := 0) (C := _ ++ C) (G := G) (R := ∅) $$ [HT HG HF1 Hcu]
+  iapply lwp_load (C := _ ++ C) (G := G) (R := ∅) $$ [HT HG HF1 Hcu]
   · iframe HT Hcu
     iapply stepPre_nil $$ HG HF1
-  iintro ⟨HT, ⟨-, HG, -⟩, Hcu⟩
+  iintro ⟨HT, ⟨HG, -⟩, Hcu⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
   lwp_expr_simp
   gas_step
@@ -511,9 +504,6 @@ theorem release_spec (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : V
     (fun _ _ => CoPset.mem_full) $$ Hinv
   ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
   imod Hacc with ⟨Hi, Hclose⟩
-  icases (tlc_split_nat 1 1).mp $$ Hc with ⟨Hc1, Hc2⟩
-  iapply lwp_credit_later_nat $$ Hc1
-  inext
   iunfold lockInv at Hi
   icases Hi with ⟨%n, %c, %tickets, %acks, Hnext, Hcurr, ⟨GMt, GMa⟩, %hdom, %hc, %hdomt, HMt,
     HMa, Hlast⟩
@@ -521,10 +511,10 @@ theorem release_spec (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : V
   obtain rfl : c = u := by simpa using hcu.2
   ihave Hfull := (pointsTo_halves curr _).mpr $$ [Hcurr Hcu]
   · iframe
-  iapply lwp_store (o := lc) (C := _ ++ C) (G := G) (R := ∅) $$ [HT HG HF1 Hfull]
+  iapply lwp_store (C := _ ++ C) (G := G) (R := ∅) $$ [HT HG HF1 Hfull]
   · iframe HT Hfull
     iapply stepPre_nil $$ HG HF1
-  iintro ⟨HT, ⟨Hlc, HG, -⟩, Hfull⟩
+  iintro ⟨HT, ⟨HG, -⟩, Hfull⟩
   icases (pointsTo_halves curr _).mp $$ Hfull with ⟨Hcurr, Hcu⟩
   ihave %LUt := ghost_map_lookup $$ GMt Mtu
   icases (BigSepM.bigSepM_delete LUt).mp $$ HMt with ⟨Hu, HMt⟩
@@ -540,7 +530,7 @@ theorem release_spec (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : V
   · iunfold finallyI at Uu Uu2
     iunfold finallyI
     iapply untilI_frac_add (q := 1) (Qp.half_add_half 1).symm $$ Uu Uu2
-  imod finallyI_discharge (E := ⊤ \ ↑invN) (.thread i) G eventuallyN_subset hκu $$ Hc2 HK Kκu U
+  imod finallyI_discharge (E := ⊤ \ ↑invN) (.thread i) G eventuallyN_subset hκu $$ HK Kκu U
     [Hcu HR] with ⟨⟨Hcu, HR⟩, HK, #Dκu⟩
   · iframe
   imod Th.carriers_erase_discharged (⊤ \ ↑invN) i G κu $$ HG Dκu with HG
@@ -549,8 +539,7 @@ theorem release_spec (L : Layer) (lc : Fuel) (i : ThreadId) (G : OblIds) (tl : V
     subst ht
     simp [Iris.Std.LawfulPartialMap.get?_delete_eq] at h
   imod Hclose $$ [Hnext Hcurr GMt GMa HMt HMa Hu1 Hcu HR] with -
-  · inext
-    iunfold lockInv
+  · iunfold lockInv
     iexists n, c + 1, tickets, acks
     iframe Hnext Hcurr GMt GMa
     isplitr
