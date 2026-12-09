@@ -11,7 +11,8 @@ public import Lantana.HeapLang.Examples.Flag
 /-! Tests for the weakest precondition over a cut (`Lantana/ProgramLogic/Cut.lean`): the temporal
 layer inside `lwpCut` is `emp` although the registry is a global instance; the rules of `lWP`
 over a cut, entered by hand and by `lwp_cut`, checked by the kernel; a HeapLang load that opens
-an invariant below the cut. -/
+an invariant below the cut; the rank of a stored specification, found by instance search under
+binders, stored in an `inv` and an `alwaysI` and taken out; `Flag.set_spec` stored as a task. -/
 
 public section
 
@@ -137,6 +138,128 @@ info: 'LantanaTest.LwpCut.load_cut' depends on axioms: [propext, Classical.choic
 -/
 #guard_msgs in
 #print axioms load_cut
+
+/-! ## A stored specification -/
+
+variable {b r q : GF.I} (e : Exp) (P : IProp GF) (Q : Val → IProp GF) [HasRank P r]
+  [∀ v, HasRank (Q v) q]
+
+/-- `P` gives the judgment over the cut at `b`, for every thread and context. -/
+noncomputable def spec (b : GF.I) (e : Exp) (P : IProp GF) (Q : Val → IProp GF) : IProp GF :=
+  iprop(∀ (i : ThreadId) (C : List ECtxItem), □ (threadExpr i C e ∗ thCarriers i ∅ ∗ P -∗
+    lwpCut b .NotStuck i ⊤ e fun v => iprop(threadExpr i C (.val v) ∗ Q v)))
+
+/-- The rank is found under the binders over the thread and the context. -/
+instance spec_hasRank : HasRank (spec b e P Q) (Rank.max r (Rank.max b q)) := by
+  unfold spec; infer_instance
+
+instance spec_persistent : Persistent (spec b e P Q) := by
+  unfold spec; infer_instance
+
+example (i : ThreadId) :
+    HasRank iprop(□ (P -∗ lwpCut b .NotStuck i ⊤ e Q)) (Rank.max r (Rank.max b q)) :=
+  inferInstance
+
+example (N : Namespace) :
+    HasRank (inv N (spec b e P Q)) (Rank.succ (Rank.max r (Rank.max b q))) :=
+  inferInstance
+
+/-- Stored in an invariant and taken out over the whole domain. -/
+theorem spec_inv [FullDomain GF] (N : Namespace) (i : ThreadId) (C : List ECtxItem) :
+    inv N (spec b e P Q) ∗ threadExpr i C e ∗ thCarriers i ∅ ∗ P ⊢
+      |={⊤}=> lwpCut b .NotStuck i ⊤ e (fun v => iprop(threadExpr i C (.val v) ∗ Q v)) := by
+  iintro ⟨#Hinv, HT, HG, HP⟩
+  iinv Hinv with #H Hclose
+  imod Hclose $$ H
+  imodintro
+  iunfold spec at H
+  iapply H $$ %i %C
+  iframe
+
+/-- Stored in an always formula and taken out over the whole domain. -/
+theorem spec_alwaysI [FullDomain GF] (N : Namespace) (i : ThreadId) (C : List ECtxItem) :
+    alwaysI N (spec b e P Q) ∗ threadExpr i C e ∗ thCarriers i ∅ ∗ P ⊢
+      |={⊤}=> lwpCut b .NotStuck i ⊤ e (fun v => iprop(threadExpr i C (.val v) ∗ Q v)) := by
+  iintro ⟨#Hinv, HT, HG, HP⟩
+  iinv Hinv with #H Hclose
+  imod Hclose $$ H
+  imodintro
+  iunfold spec at H
+  iapply H $$ %i %C
+  iframe
+
+/-! ## A task that sets a flag
+
+`Flag.set_spec` over the cut at `b`, above the ranks zero and one that it opens; its pre- and
+postconditions are those of the cut's model. -/
+
+section Flag
+
+open Lantana.HeapLang.Examples.Flag
+
+/-- The precondition of `set` over the cut at `b`. -/
+noncomputable def setPre (b : GF.I) (μ : Measure) (l : Loc) (k : OblId) (ℓ : Layer)
+    (i : ThreadId) (G : OblIds) (p : Parent) (K : OblIds) (C : List ECtxItem) : IProp GF :=
+  letI := M.cut b
+  iprop(threadExpr i C hl(v(&set) #l) ∗ thCarriers i G ∗ ([∗set] g ∈ G, Obl.fuel g 0 μ) ∗
+    Par.kids p K ∗ ⌜k ∈ K⌝ ∗ oblKids k ∅ ∗ flagTk l k ∗ isFlag l k ℓ)
+
+/-- The postcondition of `set` over the cut at `b`. -/
+noncomputable def setPost (b : GF.I) (k : OblId) (i : ThreadId) (G : OblIds)
+    (p : Parent) (K : OblIds) (C : List ECtxItem) (v : Val) : IProp GF :=
+  letI := M.cut b
+  iprop(⌜v = hl_val(#())⌝ ∗ threadExpr i C hl(#()) ∗ thCarriers i G ∗ Par.kids p (K.erase k) ∗
+    Obl.discharged k)
+
+theorem set_task (b : GF.I) (h0 : Rank.zero < b) (h1 : Rank.succ Rank.zero < b) :
+    ∃ μ : Measure, ∀ (l : Loc) (k : OblId) (ℓ : Layer) (i : ThreadId) (G : OblIds) (p : Parent)
+      (K : OblIds) (C : List ECtxItem),
+      ⊢@{IProp GF} □ (setPre b μ l k ℓ i G p K C -∗
+        lwpCut b .NotStuck i ⊤ hl(v(&set) #l) (setPost b k i G p K C)) := by
+  obtain ⟨μ, hs⟩ := (letI := M.cut b
+    letI := TemporalInterp.empty (Expr := Exp) (State := State) (Event := Empty) (GF := GF)
+    haveI := InDomain.cut_of_lt M.toInvGS h0
+    haveI := InDomain.cut_of_lt M.toInvGS h1
+    set_spec (GF := GF))
+  refine ⟨μ, fun l k ℓ i G p K C => ?_⟩
+  unfold setPre setPost
+  iintro !> ⟨HT, HG, HF, HK, %hk, Hkk, HU, Hf⟩
+  lwp_cut
+  iapply hs i l G p K k ℓ C $$ [HT HG HF HK Hkk HU Hf]
+  · iframe
+    ipureintro
+    exact hk
+  iintro ⟨HT, HG, HK, Hd⟩
+  iframe
+  ipureintro
+  rfl
+
+instance setPost_hasRank (b : GF.I) (k : OblId) (i : ThreadId) (G : OblIds) (p : Parent)
+    (K : OblIds) (C : List ECtxItem) (v : Val) :
+    HasRank (setPost b k i G p K C v) Rank.zero := by
+  unfold setPost; infer_instance
+
+/-- The cut's model is a local instance for the search: under the binder of the big
+separating conjunction the search would otherwise take the ambient model. -/
+instance setPre_hasRank (b : GF.I) (μ : Measure) (l : Loc) (k : OblId) (ℓ : Layer)
+    (i : ThreadId) (G : OblIds) (p : Parent) (K : OblIds) (C : List ECtxItem) :
+    HasRank (setPre b μ l k ℓ i G p K C) (Rank.succ (Rank.succ Rank.zero)) := by
+  unfold setPre; letI := M.cut b; infer_instance
+
+example (b : GF.I) (μ : Measure) (l : Loc) (k : OblId) (ℓ : Layer) :
+    HasRank iprop(∀ (i : ThreadId) (G : OblIds) (p : Parent) (K : OblIds) (C : List ECtxItem),
+      □ (setPre b μ l k ℓ i G p K C -∗
+        lwpCut b .NotStuck i ⊤ hl(v(&set) #l) (setPost b k i G p K C)))
+      (Rank.max (Rank.succ (Rank.succ Rank.zero)) b) :=
+  inferInstance
+
+/--
+info: 'LantanaTest.LwpCut.set_task' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms set_task
+
+end Flag
 
 end HeapLang
 
