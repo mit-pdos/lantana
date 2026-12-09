@@ -9,9 +9,9 @@ public import LantanaTest.Coind
 
 /-! Tests for HeapLang's laws and step tactics at coinduction hypotheses: on a plain goal every
 step tactic and law leaves plain judgments (`guard_lwp_plain`), at `lWP⟨r, g⟩` a step leaves
-`lWP⟨g, g⟩` (`guard_lwp_hyps`); loops by `lwp_coind`: the loop of a thread that regenerates its
-fuel by an assumed rule (the loop of the example `NonstrictMove`), and a reader that spins on an
-invariant with an empty bill. -/
+`lWP⟨g, g⟩` (`guard_lwp_hyps`); loops by the tactic `lwp_coind`, and by the lemma as their
+specification: the loop of a thread that regenerates its fuel by an assumed rule (the loop of the
+example `NonstrictMove`), and a reader that spins on an invariant with an empty bill. -/
 
 namespace LantanaTest.HeapLang.Coind
 
@@ -174,6 +174,35 @@ theorem loop_spec [OblMoveNonstrict GF] (i : ThreadId) (r : OblId) (C : List ECt
     threadExpr i C hl(v(&loop) #()) ⊢ thKids i {r} -∗ thCarriers i {r} -∗ Obl.fuel r 0 1 -∗
       lWP hl(v(&loop) #()) @ i {{ Φ }} := by
   iintro HT HK HG Hr
+  lwp_coind as IH generalizing %r
+  imod Obl.new ⊤ (.thread i) {r} {r} 0 (1 + 1) $$ [] HK HG with
+    ⟨%r', %hr', HK, HG, Kr', -, Fr', #Wr'⟩
+  · iapply Par.le_thread
+  imod OblMoveNonstrict.move_le ⊤ (.thread i) r' (({r} : OblIds).insert r') ∅ r 0 0
+    (by simp) (Ordinals.Ordinal.le_refl _) $$ Wr' HK Kr' Hr with ⟨-, HK, -⟩
+  imod Th.carriers_resync ⊤ i _ _ $$ HG HK with ⟨HG, HK⟩
+  have hr : ∀ z, z ∈ (({r} : OblIds).insert r').erase r ↔ z ∈ ({r'} : OblIds) := by
+    intro z
+    simp at hr' ⊢
+    grind
+  ihave HG := Th.carriers_congr hr $$ HG
+  ihave HK := Par.kids_congr hr $$ HK
+  icases (Obl.fuel_add r' 0 1 1).mp $$ Fr' with ⟨HF, Fr'⟩
+  ihave HF := Obl.fuels_init {r'} 1 0 $$ [HF]
+  · iapply BigSepS.bigSepS_singleton.mpr
+    iexact HF
+  unfold loop
+  lwp_step HT HG HF
+  guard_lwp_hyps g
+  lwp_expr_simp
+  iapply IH $$ %r' HT HK HG Fr'
+
+/-- `loop_spec` by the lemma `lwp_coind`. -/
+theorem loop_spec_by_lemma [OblMoveNonstrict GF] (i : ThreadId) (r : OblId) (C : List ECtxItem)
+    (Φ : Val → IProp GF) :
+    threadExpr i C hl(v(&loop) #()) ⊢ thKids i {r} -∗ thCarriers i {r} -∗ Obl.fuel r 0 1 -∗
+      lWP hl(v(&loop) #()) @ i {{ Φ }} := by
+  iintro HT HK HG Hr
   iapply (lwp_coind (i := i) (E := ⊤) (e := fun _ => hl(v(&loop) #())) (Φ := fun _ => Φ)
     (I := fun r => iprop(threadExpr i C hl(v(&loop) #()) ∗ thKids i {r} ∗ thCarriers i {r} ∗
       Obl.fuel r 0 1))) $$ [] %r [HT HK HG Hr]
@@ -210,6 +239,34 @@ def spin : Val := hl_val(rec spin x := if !x = #0 then spin x else #())
 empty, so the fuel of each step is regenerated from nothing. -/
 theorem spin_spec [FullDomain GF] (N : Namespace) (i : ThreadId) (l : Loc) (C : List ECtxItem)
     (Φ : Val → IProp GF) :
+    inv N (l ↦ some hl_val(#0)) ⊢ threadExpr i C hl(v(&spin) #l) -∗ thCarriers i ∅ -∗
+      lWP hl(v(&spin) #l) @ i {{ Φ }} := by
+  iintro #Hinv HT HG
+  lwp_coind as IH
+  ihave HF : Obl.fuels (GF := GF) ∅ 4 $$ []
+  · iapply Obl.fuels_empty
+  unfold spin
+  lwp_step
+  lwp_expr_simp
+  lwp_bind hl(!#l)
+  iinv Hinv with Hl
+  iapply lwp_load l (DFrac.own 1) hl_val(#0) $$ [HT HG Hl]
+  · iframe HT Hl
+    iapply stepPre_nil $$ HG
+    iapply Obl.fuels_empty
+  iintro ⟨HT, ⟨HG, -⟩, Hl⟩
+  imodintro
+  iframe Hl
+  ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
+  lwp_expr_simp
+  lwp_step
+  lwp_step
+  guard_lwp_hyps g
+  iapply IH $$ HT HG
+
+/-- `spin_spec` by the lemma `lwp_coind`. -/
+theorem spin_spec_by_lemma [FullDomain GF] (N : Namespace) (i : ThreadId) (l : Loc)
+    (C : List ECtxItem) (Φ : Val → IProp GF) :
     inv N (l ↦ some hl_val(#0)) ⊢ threadExpr i C hl(v(&spin) #l) -∗ thCarriers i ∅ -∗
       lWP hl(v(&spin) #l) @ i {{ Φ }} := by
   iintro #Hinv HT HG

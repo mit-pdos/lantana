@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Lantana.ProgramLogic.Coind
 public import Lantana.ProgramLogic.EctxLifting
 public import Lantana.ProgramLogic.OwnedActions
 public import Lantana.BaseLogic.Invariants
@@ -12,7 +13,8 @@ public import Lantana.BaseLogic.Invariants
 plain through the rules and the lifting lemmas (checked by `guard_lwp` and `guard_lwp_plain`,
 which compare the hypotheses of the judgments syntactically); a loop by `lwp_coind`,
 `lwp_step_intro` and `lwp_base`; a plain specification applied inside the loop; an invariant
-opened around an atomic expression inside the loop; a loop whose step is a lifting lemma. -/
+opened around an atomic expression inside the loop; a loop whose step is a lifting lemma; loops
+by the tactic `lwp_coind` (one, none and a generalized postcondition, nested loops, its error). -/
 
 namespace LantanaTest.Coind
 
@@ -280,6 +282,96 @@ example [Inhabited State] {ς : ThreadId → Expr → IProp GF} [PureExecSI ς i
   iapply lwp_base
   iapply CIH
   iframe
+
+/-! ## Loops by the tactic `lwp_coind` -/
+
+/-- One generalized variable, at a plain goal: the fresh hypothesis is the guarded one. -/
+example {e : A → Expr}
+    (hstep : ∀ (X : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF) x,
+      I x ∗ (I (f x) -∗ X i E (e (f x)) Φ) ⊢ lwp.pre s X i E (e x) Φ) (x : A) :
+    I x ⊢ lWP (e x) @ s; i; E {{ Φ }} := by
+  iintro HI
+  lwp_coind as IH generalizing %x
+  guard_lwp lWP⟨Lwp.noHyp (IProp GF) Expr Stuckness ThreadId, g⟩ (e x) @ s; i; E {{ Φ }}
+  iapply lwp_step_intro
+  guard_lwp_hyps g
+  iapply hstep
+  iframe HI
+  iintro HI
+  iapply IH $$ %(f x) HI
+
+/-- No generalized variable, with an intuitionistic hypothesis that stays. -/
+example {e : Expr} {P : IProp GF} (x : A)
+    (hstep : ∀ (X : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF),
+      □ P ∗ I x ∗ (I x -∗ X i E e Φ) ⊢ lwp.pre s X i E e Φ) :
+    □ P ∗ I x ⊢ lWP e @ s; i; E {{ Φ }} := by
+  iintro ⟨#HP, HI⟩
+  lwp_coind as IH
+  iapply lwp_step_intro
+  iapply hstep
+  iframe HP HI
+  iintro HI
+  iapply IH $$ HI
+
+/-- A recursive call in the context `K`: the postcondition is generalized, and `IH` is used at
+the postcondition that `lwp_bind` gives. -/
+example {Φ Q : Val → IProp GF} {e : A → Expr} (K : Ectx)
+    [Language.Context (fill (Expr := Expr) K)]
+    (hstep : ∀ (X : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF) Φ x,
+      I x ∗ (I (f x) -∗ X i E (fill K (e (f x))) Φ) ⊢ lwp.pre s X i E (e x) Φ)
+    (hK : ∀ v, Q v ⊢ lWP (fill K ((v : Val) : Expr)) @ s ; i ; E {{ Q }}) (x : A) :
+    I x ∗ (∀ v, Q v -∗ Φ v) ⊢ lWP (e x) @ s; i; E {{ Φ }} := by
+  iintro ⟨HI, HΦ⟩
+  lwp_coind as IH generalizing %Φ %x
+  iapply lwp_step_intro
+  iapply hstep
+  iframe HI
+  iintro HI
+  iapply lwp_bind K
+  iapply IH $$ %_ %(f x) HI
+  iintro %v HQ
+  iapply lwp_plain
+  iapply lwp_wand $$ [HQ] HΦ
+  iapply hK $$ HQ
+
+/-- A loop nested in a loop: the inner loop's exit restarts the outer one, whose `IH₁` is at the
+hypothesis of the outer loop and is restated at the inner one by `lwp_hyp_mono hg hg`. -/
+example {J : A → IProp GF} {eo ei : A → Expr}
+    (hout : ∀ (X : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF) x,
+      I x ∗ (J x -∗ X i E (ei x) Φ) ⊢ lwp.pre s X i E (eo x) Φ)
+    (hin : ∀ (X : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF) x,
+      J x ∗ ((J x -∗ X i E (ei x) Φ) ∧ (I (f x) -∗ X i E (eo (f x)) Φ)) ⊢
+        lwp.pre s X i E (ei x) Φ) (x : A) :
+    I x ⊢ lWP (eo x) @ s; i; E {{ Φ }} := by
+  iintro HI
+  lwp_coind as IH₁ generalizing %x
+  iapply lwp_step_intro
+  iapply hout
+  iframe HI
+  iintro HJ
+  lwp_coind as IH₂ with g₂ hg
+  guard_lwp lWP⟨g, g₂⟩ (ei x) @ s; i; E {{ Φ }}
+  iapply lwp_step_intro
+  iapply hin
+  iframe HJ
+  isplit
+  · iintro HJ
+    iapply IH₂ $$ HJ
+  · iintro HI
+    iapply lwp_hyp_mono hg hg
+    iapply IH₁ $$ %(f x) HI
+
+/-- error: lwp_coind: the goal is not a judgment `lWP⟨r, g⟩ e`:
+  iprop(True) -/
+#guard_msgs in
+example : ⊢@{IProp GF} iprop(True) := by
+  lwp_coind as IH
+
+/-- error: lwp_coind: the goal is not a family at a fixed thread and mask:
+  iprop(∀ E, lWP e @ s ; i ; E {{ Φ }}) -/
+#guard_msgs in
+example (E : CoPset) : ⊢ lWP e @ s; i; E {{ Φ }} := by
+  lwp_coind as IH generalizing %E
 
 end Loop
 

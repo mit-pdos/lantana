@@ -11,7 +11,7 @@ public import Lantana.ProgramLogic.WeakestPre
 `IntoLwpCoind P r g Q F I s i E e Φ` reads `P = ∀ x, H₁ -∗ … -∗ lWP⟨r, g⟩ e @ s; i; E {{ Φ }}` as
 a family `I` over `F`, `Q r' g'` being `P` at `⟨r', g'⟩`; `tac_lwp_coind` is `lwp_coind_le` read
 through it, and the tactic `lwp_coind as IH generalizing …` applies it to the goal with the
-spatial context and the generalized variables reverted. See `docs/program-logic.md`, §2.
+spatial context and the generalized variables reverted.
 -/
 
 @[expose] public noncomputable section
@@ -36,6 +36,7 @@ section Instances
 variable {PROP Expr Val A B H : Type _} [BI PROP] [Lwp PROP Expr Val A B H] {r g : H} {s : A}
   {i : B} {E : CoPset}
 
+/-- A judgment is the family over `Unit`. -/
 instance intoLwpCoind_lwp {e : Expr} {Φ : Val → PROP} :
     IntoLwpCoind (lWP⟨r, g⟩ e @ s; i; E {{ Φ }}) r g (fun r g => lWP⟨r, g⟩ e @ s; i; E {{ Φ }})
       Unit (fun _ => emp) s i E (fun _ => e) (fun _ => Φ) where
@@ -48,6 +49,7 @@ instance intoLwpCoind_lwp {e : Expr} {Φ : Val → PROP} :
       iapply H $$ %()
       iempintro
 
+/-- A premise joins the invariant of the family. -/
 instance intoLwpCoind_wand {P R : PROP} {Q : H → H → PROP} {F : Type w} {I : F → PROP}
     {e : F → Expr} {Φ : F → Val → PROP} [h : IntoLwpCoind P r g Q F I s i E e Φ] :
     IntoLwpCoind iprop(R -∗ P) r g (fun r g => iprop(R -∗ Q r g)) F (fun x => iprop(R ∗ I x))
@@ -64,6 +66,7 @@ instance intoLwpCoind_wand {P R : PROP} {Q : H → H → PROP} {F : Type w} {I :
       iapply H $$ %x [HR HI]
       iframe
 
+/-- A bound variable joins the index of the family. -/
 instance intoLwpCoind_forall {α : Type v} {P : α → PROP} {Q : α → H → H → PROP}
     {F : α → Type w} {I : ∀ a, F a → PROP} {e : ∀ a, F a → Expr} {Φ : ∀ a, F a → Val → PROP}
     [h : ∀ a, IntoLwpCoind (P a) r g (Q a) (F a) (I a) s i E (e a) (Φ a)] :
