@@ -12,7 +12,7 @@ public import LantanaTest.CrashGroup.Worker
 workers' nodes, `promise_create_true` for `done 1` and `done 2` around `Obl.new` on each
 worker's bill, `register`, and the membership invariant. `adequacy`: on every fair run of
 `[kill, work a, work b]` from the live state, each worker eventually has returned or the state
-is `false`; it follows from the registry's guarantee `□ₛ groupReadings.spec`, by
+is `false`; it follows from the registry's guarantee `□ₜ groupReadings.spec`, by
 `eventually_of_spec` where the worker has not returned.
 See `docs/adequacy.md`, §6.1.
 -/
@@ -22,8 +22,8 @@ See `docs/adequacy.md`, §6.1.
 namespace LantanaTest.CrashGroup
 
 open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap
-open Ordinals Ordinal Lantana Lantana.Model Lantana.CrashRegistry
-open scoped Lantana.TrSpec Lantana.TrProp
+open Lantana Lantana.Model Lantana.CrashRegistry
+open scoped Lantana.TrProp
 open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
 
 /-- The pool: the killer and two workers. -/
@@ -34,9 +34,10 @@ def eventuallyReturnedOrDead : TrProp (EventCfg Exp St Empty) :=
   fun τ => ∀ i, i = 1 ∨ i = 2 → (◇ₜ TrProp.state (ReturnedOrDead i)) τ
 
 section Init
-variable {GF : BundledGFunctors} [ModelGS Empty GF] [GroupGS GF] [CrashRegistryG GF Tag]
+variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Empty GF] [GroupGS GF]
+  [CrashRegistryG GF Tag] [FullDomain GF]
 
-omit [GroupGS GF] [CrashRegistryG GF Tag] in
+omit [InvGS GF] [InvDomain GF] [GroupGS GF] [CrashRegistryG GF Tag] [FullDomain GF] in
 /-- A terminated thread with the postcondition `True`. -/
 theorem liftTerm_of_done (j : ThreadId) (v : Unit) :
     Th.done j ⊢@{IProp GF} lwp.liftTerm j (fun _ _ => iprop(True)) v := by
@@ -44,7 +45,7 @@ theorem liftTerm_of_done (j : ThreadId) (v : Unit) :
   unfold lwp.liftTerm
   iframe Hd
 
-omit [ModelGS Empty GF] [CrashRegistryG GF Tag] in
+omit [InvGS GF] [InvDomain GF] [ModelGS Empty GF] [CrashRegistryG GF Tag] [FullDomain GF] in
 /-- The state interpretation of the initial configuration. -/
 theorem groupInterp_init (a b : Nat) :
     factsAuth (GF := GF) [] ⊢ groupInterp true (groupPool a b) := by
@@ -63,16 +64,16 @@ theorem groupInterp_init (a b : Nat) :
 
 /-- The initial resources of `[kill, work a, work b]`: the group started with its promises
 `done 1` and `done 2`, its registry for the guarantee, and the threads' `lWP`s; worker `1`'s
-promise `mid 1` will hold a later credit, worker `2`'s a unit of its fuel. -/
+promise `mid 1` will hold `True`, worker `2`'s a unit of its fuel. -/
 theorem init (a b : Nat) :
-    £ₙ 1 ⊢@{IProp GF}
+    ⊢@{IProp GF}
       ([∗list] j ∈ List.range (groupPool a b).length, thActive j ∗ thKids j ∅ ∗ thCarriers j ∅) -∗
-      |={⊤}=>m ∃ P : IProp GF, (P ⊨ₜ □ₛ groupReadings.spec) ∗ P ∗
-        (P -∗ |={⊤}=>m [∗list] j ↦ e ∈ groupPool a b,
+      |={⊤}=>m ∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ □ₜ groupReadings.spec) ∗ P.1 ∗
+        (P.1 -∗ |={⊤}=>m [∗list] j ↦ e ∈ groupPool a b,
           lWP e @ j; ⊤ {{ lwp.liftTerm j (fun _ _ => iprop(True)) }}) := by
   have hr : List.range (groupPool a b).length = [0, 1, 2] := rfl
   rw [hr]
-  iintro Hc HT
+  iintro HT
   icases BigSepL.bigSepL_cons.mp $$ HT with ⟨⟨Ha0, Hk0, HB0⟩, HT⟩
   icases BigSepL.bigSepL_cons.mp $$ HT with ⟨⟨Ha1, Hk1, HB1⟩, HT⟩
   icases BigSepL.bigSepL_singleton.mp $$ HT with ⟨Ha2, Hk2, HB2⟩
@@ -83,24 +84,22 @@ theorem init (a b : Nat) :
     iframe Ha2 Hk2
   icases BigSepL.bigSepL_cons.mp $$ Hks with ⟨Hkt1, Hks⟩
   icases BigSepL.bigSepL_singleton.mp $$ Hks with Hkt2
-  icases promise_create_true (E := ⊤) (Tag.done 1) (retRec 1) (guar_groupS_left _ _) $$ Ho Hkt1
-    with ⟨Kp, Hcr⟩
+  icases promise_create_true (E := ⊤) (Tag.done 1) (retRec 1) Rank.le_rfl (guar_groupS_left _ _)
+    $$ Ho Hkt1 with ⟨Kp, Hcr⟩
   imod Obl.new (Expr := Exp) (State := St) ⊤ (.thread 1) ∅ ∅
     ((groupS (GF := GF)).layer (.done 1)) ((a + 1 : Nat) : Measure) $$ [] Kp HB1
     with ⟨%k₁, -, Kp, HB1, Kk, Oa, F1, #W1⟩
   · iapply Par.le_thread
   imod Hcr $$ %k₁ Kp Kk Oa W1 [] with ⟨%-, Ho, Hkt1, Hown1, Hkd1, #U1⟩
-  · inext
-    iapply guar_retRec_goal (t := Tag.done 1) (i := 1) rfl
-  icases promise_create_true (E := ⊤) (Tag.done 2) (retRec 2) (guar_groupS_left _ _) $$ Ho Hkt2
-    with ⟨Kp, Hcr⟩
+  · iapply guar_retRec_goal (t := Tag.done 1) (i := 1) rfl
+  icases promise_create_true (E := ⊤) (Tag.done 2) (retRec 2) Rank.le_rfl (guar_groupS_left _ _)
+    $$ Ho Hkt2 with ⟨Kp, Hcr⟩
   imod Obl.new (Expr := Exp) (State := St) ⊤ (.thread 2) ∅ ∅
     ((groupS (GF := GF)).layer (.done 2)) ((b + 1 + 1 : Nat) : Measure) $$ [] Kp HB2
     with ⟨%k₂, -, Kp, HB2, Kk, Oa, F2, #W2⟩
   · iapply Par.le_thread
   imod Hcr $$ %k₂ Kp Kk Oa W2 [] with ⟨%hk₂, Ho, Hkt2, Hown2, Hkd2, #U2⟩
-  · inext
-    iapply guar_retRec_goal (t := Tag.done 2) (i := 2) rfl
+  · iapply guar_retRec_goal (t := Tag.done 2) (i := 2) rfl
   have hne : k₂ ≠ k₁ := fun h => by
     rw [h, get?_insert_eq rfl] at hk₂
     cases hk₂
@@ -115,8 +114,7 @@ theorem init (a b : Nat) :
       ipureintro
       exact ⟨k₂, get?_insert_eq rfl⟩
   imod inv_alloc membersN ⊤ (memInv γ) $$ [Hm] with #HI
-  · inext
-    iunfold memInv
+  · iunfold memInv
     ileft
     iexists [1, 2]
     iframe Hm
@@ -128,10 +126,10 @@ theorem init (a b : Nat) :
     · ileft
       ipureintro
       simp
-  have hG : ⊢@{IProp GF} registry (groupS (GF := GF)) γ ⊨ₜ □ₛ groupReadings.spec :=
-    guar_alwaysIGuar
+  have hG : ⊢@{IProp GF} registry (groupS (GF := GF)) γ ⊨ₜ □ₜ groupReadings.spec :=
+    guar_alwaysIGuar (Rank.lt_succ _)
   imodintro
-  iexists registry (groupS (GF := GF)) γ
+  iexists _, ⟨registry (groupS (GF := GF)) γ, HasRank.fits⟩
   isplitr
   · iapply hG
   iframe Hr
@@ -147,19 +145,16 @@ theorem init (a b : Nat) :
   · iapply lwp_mono (liftTerm_of_done 0)
     iapply killer_spec γ $$ Hr HI Ha0 Hk0 HB0
   iapply BigSepL.bigSepL_cons.mpr
-  isplitl [Hc Hown1 Hkt1 Hkd1 HB1 F1]
+  isplitl [Hown1 Hkt1 Hkd1 HB1 F1]
   · iapply lwp_mono (liftTerm_of_done 1)
-    iapply worker_spec γ k₁ (£ₙ 1) a $$ Hr HI U1 Hown1 Hkt1 Hkd1 HB1 [F1] [Hc]
+    iapply worker_spec γ k₁ iprop(True) a $$ Hr HI U1 Hown1 Hkt1 Hkd1 HB1 [F1] []
     · iapply Obl.fuels_init {k₁} _ ((groupS (GF := GF)).layer (.done 1))
       iapply BigSepS.bigSepS_singleton.mpr
       iexact F1
-    · inext
-      iexact Hc
+    · itrivial
   iapply BigSepL.bigSepL_singleton.mpr
   iapply lwp_mono (liftTerm_of_done 2)
-  iapply worker_spec γ k₂ (Obl.fuels {k₂} 1) b $$ Hr HI U2 Hown2 Hkt2 Hkd2 HB2 F2 [L2]
-  inext
-  iexact L2
+  iapply worker_spec γ k₂ (Obl.fuels {k₂} 1) b $$ Hr HI U2 Hown2 Hkt2 Hkd2 HB2 F2 L2
 
 end Init
 
@@ -171,7 +166,7 @@ theorem adequacy (a b : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : isBeha
     (hinit : (τ.seq 0).cfg = ([.kill, .work a, .work b], true)) :
     ∀ i, i = 1 ∨ i = 2 →
       (◇ₜ TrProp.state fun σ tp => tp[i]? = some Exp.ret ∨ σ = false) τ := by
-  refine lwp_adequacy_temporal (GF := GroupGF) true (groupPool a b) (□ₛ groupReadings.spec)
+  refine lwp_adequacy_temporal (GF := GroupGF) true (groupPool a b) (□ₜ groupReadings.spec)
     eventuallyReturnedOrDead ?_ τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
   · intro τ h i hi
@@ -182,9 +177,8 @@ theorem adequacy (a b : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : isBeha
       (fun _ _ ⟨hl, hT⟩ => let ⟨k, hk⟩ := (hl i hi).resolve_left hT; ⟨k, _, hk, rfl⟩)
       (fun _ ht _ h => by subst ht; exact h)
       (fun τ ⟨hd, _⟩ => TrProp.eventually_intro τ (Or.inr hd)) τ ⟨TrProp.always_elim τ h, hr⟩
-  intro _ _
-  refine ⟨Ordinal.ofNat 1, ?_⟩
-  imod MonoList.own_alloc (GF := GroupGF) ([] : List Fact) with ⟨%γf, Hf, -⟩
+  intro _ _ _ _
+  imod NoStepIndex.MonoList.own_alloc (G := GroupGF.G) ([] : List Fact) with ⟨%γf, Hf, -⟩
   letI : GroupGS GroupGF := { toTemporalGS := ‹_›, factsName := γf }
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), (fun _ _ => iprop(True))
@@ -192,9 +186,9 @@ theorem adequacy (a b : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : isBeha
   · iapply groupInterp_init a b
     iunfold factsAuth
     iexact Hf
-  iintro Hc HT -
+  iintro HT -
   ihave HT := init_threads_of_not_crashed (fun j => not_crashed_true _ j) $$ HT
-  iapply init a b $$ Hc HT
+  iapply init a b $$ HT
 
 /-! The theorem depends only on the standard axioms. -/
 

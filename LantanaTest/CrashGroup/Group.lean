@@ -179,7 +179,7 @@ end Link
 /-! ## The group -/
 
 section Group
-variable {GF : WorldSig} [ModelGS Empty GF] [GroupGS GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [GroupGS GF]
 
 /-- A record that thread `i` has returned guarantees the goal of its tags. -/
 theorem guar_retRec (i : ThreadId) :
@@ -264,7 +264,7 @@ def memInv (γ : Names) : IProp GF :=
 instance memInv_hasRank (γ : Names) : HasRank (memInv (GF := GF) γ) Rank.zero := by
   unfold memInv; infer_instance
 
-omit [ModelGS Empty GF] in
+omit [InvGS GF] [ModelGS Empty GF] in
 /-- The membership invariant once the group has crashed. -/
 theorem memInv_dead (γ : Names) : deadRec ⊢@{IProp GF} memInv γ := by
   unfold memInv
