@@ -63,7 +63,7 @@ def flagN : Namespace := nroot.@"flag_fork_flag"
 /-! ## The specification -/
 
 section Spec
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
   [FullDomain GF]
 
 /-- `main` returns `42` and keeps its commitment to create a flag. -/
@@ -294,7 +294,7 @@ theorem gMain_external_subset (i : ThreadId) : gMain i ⊆ rMain i := by
   intro τ ⟨hr, ⟨m, hm, ⟨x, hx⟩, hb⟩, _⟩
   exact ⟨hr, m, hm, ⟨x, Flag.flagTrSpec_external_subset x _ hx⟩, hb⟩
 
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
   [FullDomain GF]
 
 theorem guar_mainRes (i : ThreadId) (μ : Measure) :
@@ -323,7 +323,7 @@ theorem main_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior
   refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 (gMain 0) (rMain 0)
     (gMain_external_subset 0) τ hbeh
     hfair (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
-  intro _ _ _
+  intro _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro
@@ -354,7 +354,7 @@ theorem main_safety_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isB
     safetyIris 0 (fun _ v => v = v42) τ := by
   refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 0 _ τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit (by decide) ?_
-  intro _ _ _
+  intro _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro

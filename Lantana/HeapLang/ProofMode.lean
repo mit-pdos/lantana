@@ -236,7 +236,7 @@ end InCtx
 
 section Tactic
 
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TemporalInterp Exp State Empty GF] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}
   {r g : lwp.Hyp Exp Val GF}
@@ -301,7 +301,7 @@ theorem stepPre_wit {Idx : Type} [ModelGS Idx GF] (i : ThreadId) (G : OblIds) (k
   iexists ℓ
   iexact Hk
 
-variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TemporalInterp Exp State Empty GF]
+variable {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [TemporalInterp Exp State Empty GF]
   [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}
   {r g : lwp.Hyp Exp Val GF}
