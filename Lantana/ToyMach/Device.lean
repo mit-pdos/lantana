@@ -21,11 +21,13 @@ See `docs/toymach.md`, §9. -/
 namespace Lantana.ToyMach
 
 open Iris Iris.BI Iris.ProofMode Iris.Std
-open scoped Lantana.Measure Lantana.TrSpec
+open NoStepIndex (Rank)
+open scoped Lantana.Measure Lantana.TrProp
 open Iris.ProgramLogic (toVal Language PrimStep EvContext)
 open Iris.ProgramLogic.PrimStep (primStep)
 
-variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+variable {GF : WorldSig} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+  {rh gh : lwp.Hyp Expr Val GF}
 
 /-! ## Namespaces -/
 
@@ -65,23 +67,23 @@ count `e` whose package carries a large unit of `k`, and a large unit of `k` tha
 attempt, reaches its pop arm with the large unit back. -/
 theorem dev_top_wit {kw : FairWitId} {e : Nat} {k : OblId} (α : Fuel) :
     ∀ c : Idx → Nat, c (.arm i) = e →
-      (∀ c', Obl.fuels {k} ℵ -∗ wpDevAt γs g i c' {k} .pop) ⊢@{IProp GF} Fair.wit kw (.arm i) e -∗
+      (∀ c', Obl.fuels {k} ℵ -∗ wpDevAt γs g i c' {k} .pop gh gh) ⊢@{IProp GF}
+        Fair.wit kw (.arm i) e -∗
         Fair.fuels kw α ((∅ : OblMap (Layer × Measure)).insert k (0, ℵ)) -∗ Obl.fuels {k} ℵ -∗
-        wpDevAt γs g i c {k} .top := by
-  induction α using WellFounded.induction Ordinals.Ordinal.lt_wf with
+        wpDevAt γs g i c {k} .top rh gh := by
+  induction α using WellFounded.induction Ordinals.Ordinal.lt_wf generalizing rh with
   | h α IH =>
     intro c he
     iintro Hd #Hw Hfu Hf
     iapply wpDevAt_top_wit_acc he $$ Hw Hf
     iapply fupd_mask_intro Std.LawfulSet.empty_subset
     iintro Hclose
-    inext
     isplit
-    · iintro - Hf
+    · iintro Hf
       imod Hclose
       imodintro
       iapply Hd $$ Hf
-    · iintro - Hcr
+    · iintro Hcr
       imod Hclose
       imod Fair.fuels_decr kw α _ $$ Hfu Hcr with ⟨%α₀, %hlt, Hfu, HP⟩
       ihave Hf := fuels_singleton_of_package k 0 ℵ rfl $$ HP
@@ -90,16 +92,18 @@ theorem dev_top_wit {kw : FairWitId} {e : Nat} {k : OblId} (α : Fuel) :
 
 end Round
 
+variable [FullDomain GF]
+
 /-- **The device's loop** at thread `i` of era `g`, with its promise `k`, `devPops m`, in its
 bill: each round reaches the pop arm on a fairness witness of `arm i`, and there the device
 discharges `k`, makes `devPops` of the new count and closes the registry with the link at that
-count; by Löb induction over the rounds. -/
+count; by coinduction over the rounds. -/
 theorem dev_loop (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Names)
     (i : ThreadId) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} sendInv g γs γ -∗ toyAlways -∗
       eraName g γs -∗
       ∀ c m bs₀ k, outSnap γs bs₀ -∗ ⌜m ≤ bs₀.length⌝ -∗
-        eraPromise γr g i k (.devPops m) deviceReserve -∗ wpDevAt γs g i c {k} .top := by
+        eraPromise γr g i k (.devPops m) deviceReserve -∗ wpDevAt γs g i c {k} .top rh gh := by
   have hN : (↑(eraSpec (GF := GF) g).N : CoPset) ⊆ ⊤ \ ↑(sendN.@g) :=
     eraRegN_subset_diff_sendN g g
   have hS : (↑(sendN.@g) : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
@@ -107,8 +111,16 @@ theorem dev_loop (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Na
   iintro #Hr #Hs #Ht #Hn
   iunfold sendInv at Hs
   iunfold toyAlways at Ht
-  iloeb as IH
-  iintro %c %m %bs₀ %k #Hsn %hm Hp
+  iintro %c %m %bs₀ %k Hsn Hm Hp
+  iapply (wpDevAt_coind (rh := rh) (gh := gh) (d := fun _ => DevProg.top)
+    (c := fun x : (Idx → Nat) × Nat × List Nat × OblId => x.1) (B := fun x => {(x.2.2.2)})
+    (I := fun x => iprop(outSnap γs x.2.2.1 ∗ ⌜x.2.1 ≤ x.2.2.1.length⌝ ∗
+      eraPromise γr g i x.2.2.2 (.devPops x.2.1) deviceReserve))) $$ [] %(c, m, bs₀, k)
+    [Hsn Hm Hp]
+  rotate_left
+  · iframe Hsn Hm Hp
+  iintro !> %gh' %hg #IH %⟨c, m, bs₀, k⟩ ⟨#Hsn, %hm, Hp⟩
+  dsimp only
   iunfold eraPromise at Hp
   rw [eraSpec_layer_devPops]
   icases Hp with ⟨Hk, Hown, Hkk, ⟨%P, %Q, #HP⟩, -, Hf⟩
@@ -137,7 +149,6 @@ theorem dev_loop (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Na
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose₃
   iright
-  inext
   iunfold sendContent at HS
   icases HS with ⟨%q, %bs, %sent, Hq, Hbq, Hsent, %⟨hsent, hpre⟩⟩
   rw [eraSpec_link_eq g tags]
@@ -154,7 +165,7 @@ theorem dev_loop (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Na
   icases HT with ⟨%es, %g', He, Hev⟩
   iexists q, bs, es
   iframe Hq Hb He
-  iintro %⟨heras, hbs⟩ Hcr Hq Hb He Hbill
+  iintro %⟨heras, hbs⟩ Hq Hb He Hbill
   icases (outVar_quarters γs _).1 $$ Hb with ⟨Hbq, Hbl⟩
   ihave #Hsn' := outShare_snap _ _ _ $$ Hbq
   icases Hev with (%ho | ⟨%bsx, %γsx, %γrx, %ho, #Hres, #HRx⟩)
@@ -166,8 +177,7 @@ theorem dev_loop (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Na
     exact Option.some.inj hbsx
   imod Hclose₃
   imod Hclose₂ $$ [He] with -
-  · inext
-    iunfold toyContent
+  · iunfold toyContent
     iexists es ++ popEvents q, g
     iframe He
     iright
@@ -178,25 +188,23 @@ theorem dev_loop (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Na
   icases CrashRegistry.get?_of_own $$ Ho Hown with ⟨%ht, Ho, Hown⟩
   have hobl := (eraSpec (GF := GF) g).oblN_ndot_subset_diff hN k
   ihave Hdis : |={(⊤ \ ↑(sendN.@g)) \ ↑(eraSpec (GF := GF) g).regN}=>m
-      (CrashRegistry.opened (eraSpec g) γr (delete tags k) ∗
+      (CrashRegistry.live (eraSpec g) γr (delete tags k) ∗
         CrashRegistry.kids γr (.thread i) (({k} : OblIds).erase k) ∗ queueVar γs q.tail ∗
         Obl.discharged k) $$ [Ho Hown Hkk Hk Hq]
   · rcases q with _ | ⟨b, q₀⟩
     · simp only [List.tail_nil]
-      imod CrashRegistry.promise_discharge_drop hobl
+      imod CrashRegistry.promise_discharge_drop hobl Rank.le_rfl
         (R := iprop(eraName g γs ∗ queueVar γs [])) $$ Ho Hown Hkk Hk HP [] [Hq]
         with ⟨Ho, Hk, ⟨-, Hq⟩, #Hd⟩
-      · inext
-        iapply guar_queueVar_devPops
+      · iapply guar_queueVar_devPops
       · iframe Hn Hq
       imodintro
       iframe Ho Hk Hq Hd
-    · imod CrashRegistry.promise_discharge_drop hobl
+    · imod CrashRegistry.promise_discharge_drop hobl Rank.le_rfl
         (R := iprop(eraName g γs ∗ outSnap γs (bsx ++ (b :: q₀).take 1))) $$
         Ho Hown Hkk Hk HP [] []
         with ⟨Ho, Hk, -, #Hd⟩
-      · inext
-        iapply guar_outSnap_devPops
+      · iapply guar_outSnap_devPops
         simp only [List.take_succ_cons, List.take_zero, List.length_append,
           List.length_singleton]
         exact Nat.lt_succ_of_le (Nat.le_trans hm hpre₀.length_le)
@@ -215,8 +223,7 @@ theorem dev_loop (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Na
     iapply eraSpec_link_insert_devPops hk₂ $$ [HLs] Hn Hbl
     iapply secLink_delete ht (fun h => nomatch h) $$ HLs
   imod Hclose₁ $$ [Hq Hbq Hsent] with -
-  · inext
-    iunfold sendContent
+  · iunfold sendContent
     iexists q.tail, bsx ++ q.take 1, sent
     iframe Hq Hbq Hsent
     ipureintro
@@ -225,7 +232,8 @@ theorem dev_loop (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Na
   imodintro
   iexists {k₂}
   iframe Hbill
-  iapply IH $$ %c' %_ %(bsx ++ q.take 1) %k₂ Hsn' [] Hp₂
+  iapply IH $$ %(c', (bsx ++ q.take 1).length, bsx ++ q.take 1, k₂) [Hp₂]
+  iframe Hsn' Hp₂
   ipureintro
   exact Nat.le_refl _
 
@@ -236,12 +244,13 @@ theorem dev_spec_era (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
     (k : OblId) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} sendInv g γs γ -∗ toyAlways -∗
       eraPromise γr g (3 * g + 3) k (.devPops 0) deviceReserve -∗
-      wpDevAt γs g (3 * g + 3) (fun _ => 0) {k} .top := by
+      wpDevAt γs g (3 * g + 3) (fun _ => 0) {k} .top rh gh := by
   iintro #Hr #Hs #Ht Hp
   iapply wpDevAt_isEra
   iintro #Hera
   iapply wpDevAt_fupd
-  imod MonoList.lb_own_nil (GF := GF) (α := Nat) γs.out with #Hsn
+  imod NoStepIndex.MonoList.lb_own_nil (G := GF.G) (I := GF.I) (U := GF.U) (α := Nat) γs.out
+    with #Hsn
   imodintro
   iunfold isEra at Hera
   iapply dev_loop g γs γ γr (3 * g + 3) $$ Hr Hs Ht Hera %(fun _ => 0) %0 %([] : List Nat) %k
