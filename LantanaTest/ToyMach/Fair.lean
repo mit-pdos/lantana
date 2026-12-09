@@ -28,7 +28,8 @@ example (i : ThreadId) :
 
 section Rules
 
-variable {GF : WorldSig} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF] [ToyGS GF]
   [TemporalInterp Expr State Event GF]
 
 variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId}

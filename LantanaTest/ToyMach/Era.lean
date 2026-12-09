@@ -28,7 +28,8 @@ def eraEventsN : Namespace := nroot.@"toyEraTest"
 
 section Era
 
-variable {GF : WorldSig} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF] [ToyGS GF]
 
 variable {g : Nat}
 

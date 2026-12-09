@@ -83,12 +83,11 @@ example (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState))
-    (hwp : ∀ [ModelGS Idx ToyGF] [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
-      ⊢@{IProp ToyGF} powerVar 0 false -∗ eventsVar [] -∗ |={⊤}=>m wpPower 0) :
+    (hwp : ∀ [InvDomain ToyGF] [ModelGS Idx ToyGF] [TemporalGS Expr State Event ToyGF]
+        [ToyGS ToyGF], ⊢@{IProp ToyGF} powerVar 0 false -∗ eventsVar [] -∗ |={⊤}=>m wpPower 0) :
     noStuck τ := by
   refine (toy_adequacy ⌜True⌝ₜ (fun _ => True) (fun _ _ => trivial) τ hbeh hfair hhold hpos
-    hinit fun {M _ _ _} => ?_).2
-  letI := M.toInvGS
+    hinit fun {_ _ _ _ _} => ?_).2
   iintro Hp He
   imod hwp $$ Hp He with Hwp
   imodintro
