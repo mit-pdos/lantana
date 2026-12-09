@@ -9,6 +9,8 @@ public import NoStepIndex.Ghost.Lib.MonoNat
 public import Lantana.HeapLang.Examples.Lib
 public import Lantana.BaseLogic.ClosedWorld
 public import Lantana.BaseLogic.LockLevel
+public import Lantana.HeapLang.Examples.TicketLock
+public import Lantana.HeapLang.Examples.TicketLockMono
 
 /-! # A closed world for the examples
 
@@ -59,6 +61,11 @@ def exG (Idx : Type) : GSig.{2} := fun
   | 40 => ⟨ULift.{2} LockLevelR⟩
   | 41 => ⟨ULift.{2} (MapR Int OblId IntMap)⟩
   | 42 => ⟨ULift.{2} (MapR Int Bool IntMap)⟩
+  | 51 => ⟨ULift.{2} (HeapView Int (Agree (DiscreteO TicketLock.TicketInfo)) TicketLock.TMap)⟩
+  | 52 => ⟨ULift.{2} (MapR Int (Option OblId) TicketLock.TMap)⟩
+  | 53 => ⟨ULift.{2} (GhostVarR Int)⟩
+  | 54 => ⟨ULift.{2} (AuthMra (α := Layer) (· ≤ ·))⟩
+  | 55 => ⟨ULift.{2} (GhostVarR Unit)⟩
   | _ => ⟨ULift.{2} Unit⟩
 
 /-- The world of the examples, with fairness assumptions indexed by `Idx`. -/
@@ -133,5 +140,20 @@ instance : LockLevelG (ExFairGF Idx) := ⟨ElemG.ofEqLift 40 rfl⟩
 instance : GhostMapG (ExFairGF Idx).G Int OblId IntMap := ⟨ElemG.ofEqLift 41 rfl⟩
 
 instance : GhostMapG (ExFairGF Idx).G Int Bool IntMap := ⟨ElemG.ofEqLift 42 rfl⟩
+
+/-- The cameras of the ticket lock (slots 51–55). -/
+instance : TicketLock.TicketLockG (ExFairGF Idx) where
+  ticketG := ⟨(ElemG.ofEqLift 51 rfl : ElemG (ExFairGF Idx)
+    (HeapView Int (Agree (DiscreteO TicketLock.TicketInfo)) TicketLock.TMap))⟩
+  oblG := ⟨(ElemG.ofEqLift 52 rfl : ElemG (ExFairGF Idx) (MapR Int (Option OblId) TicketLock.TMap))⟩
+  tokenG := { elemG := ElemG.ofEqLift 53 rfl }
+  configG := ElemG.ofEqLift 54 rfl
+  aliveG := { elemG := ElemG.ofEqLift 55 rfl }
+
+/-- The cameras of the ticket lock with a monotone `next`: those of the ticket lock and the
+monotone naturals of slot 21. -/
+instance : TicketLockMono.TicketLockMonoG (ExFairGF Idx) where
+  toTicketLockG := inferInstance
+  monoG := ⟨inferInstance⟩
 
 end Lantana.HeapLang.Examples
