@@ -4,207 +4,134 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Iris.Instances.Lib.GhostVar
-public import Iris.BI.Lib.MonoNat
+public import NoStepIndex.Ghost.Lib.GhostVar
+public import NoStepIndex.Ghost.Lib.MonoNat
 public import Lantana.HeapLang.Examples.Lib
+public import Lantana.BaseLogic.ClosedWorld
 public import Lantana.BaseLogic.LockLevel
-public import Lantana.HeapLang.Examples.Queue
 
 /-! # A closed world for the examples
 
-The world `ExFairGF Idx` in which the adequacy corollaries of the examples are stated, at the
-index type `Idx` of the declared fairness assumptions (`ExGF` at `Empty`): the ghost state of the
-temporal layer before allocation (slots 0–15, as in the test world of
-`LantanaTest.TrSpecModel`: world satisfaction and credits, obligations, witnesses, the forest,
-the model history, the registry and the history; the bill map of the forest is in slot 23, the
-records of the fairness witnesses and the counts of their assumptions, indexed by `Idx`, in
-slots 24–25), the heap with its meta data (16–18) and the thread-expression map (19) of HeapLang,
-a ghost variable of obligation ids for the handoff (20), and the counters (mono-nat, 21) and the
-ghost map from indices to obligations (22) of the paradox, the lock level (40) and the ghost maps
-from tickets to obligations (41) and to acknowledgements (42) of the starvation-free ticket lock.
-Slots 50–55 hold the cameras of the queue of `Lantana.HeapLang.Examples.Queue` (its list of
-elements, 50; its inbox is the ghost variable of slot 20) and of the ticket lock of
-`Lantana.HeapLang.Examples.TicketLock` (51–55), for the task-queue clients. Its instances are
-`TemporalGpreS Idx Exp State Empty (ExFairGF Idx)`, the premise of the adequacy theorems,
-`HeapStateGpreS (ExFairGF Idx)`, from which `heapState_init` allocates HeapLang's ghost state,
-and the cameras of the examples (`TicketLockG`, `QueueG`, …).
-
-Universes: as in `LantanaTest.TrSpecModel`, the slots holding ordinals are `ULiftOF.{4}` of
-`constOFP` of the camera, the others `ULiftOF` of `constOF`.
+`ExFairGF Idx` (`ExGF` at `Empty`) is the closed world (`WorldSig.closed`) of the cameras
+`exG Idx`: those of the obligation model with fairness assumptions indexed by `Idx` (slots 0–11),
+the registry and the history of HeapLang (12–13), HeapLang's heap and thread map (14–17), and
+those of the examples (20–22: handoff and paradox; 40–42: ticket locks). Its instances are
+`TemporalGpreS Idx Exp State Empty (ExFairGF Idx)`, `HeapStateGpreS (ExFairGF Idx)` and the
+cameras of the examples. An example adds a camera by a slot of `exG` and an instance in a section
+of its own at the end of the file.
 -/
 
 @[expose] public noncomputable section
 
 namespace Lantana.HeapLang.Examples
 
-open Iris Iris.BI Iris.Std
-open Ordinals Ordinal Lantana Lantana.Model Lantana.HeapLang
+open Iris Iris.BI Iris.Std NoStepIndex
+open Lantana Lantana.Model Lantana.HeapLang
 
-/-- The functor of saved trace predicates of HeapLang. -/
-abbrev TrPredF : COFE.OFunctorPre :=
-  DiscreteFunOF fun _ : Trace (EventCfg Exp State Empty) => LaterOF IdOF
+/-- The ghost map from `K` to `V` over the finite maps `H`, as a camera. -/
+abbrev MapR (K V : Type) (H : Type → Type) [LawfulFiniteMap H K] :=
+  HeapView K (Agree (DiscreteO V)) H
 
-/-- The contractivity of the ghost variable's functor, as `GhostVarG` expects it (here, instance
-search would find Lantana's `constOFP_rFunctorContractive` instead). -/
-abbrev ghostVarFContractive : RFunctorContractive (GhostVarF OblId) :=
-  @instRFunctorContractiveProdOF _ _ OFunctor.constOF_RFunctorContractive
-    instRFunctorContractiveAgreeRFOfOFunctorContractive
-
-/-- The contractivity of a ghost variable's functor, as `GhostVarG` expects it. -/
-abbrev ghostVarOfFContractive (A : Type) : RFunctorContractive (GhostVarF A) :=
-  @instRFunctorContractiveProdOF _ _ OFunctor.constOF_RFunctorContractive
-    instRFunctorContractiveAgreeRFOfOFunctorContractive
+/-- The cameras of the examples, with fairness assumptions indexed by `Idx`. The cameras in
+`Type` and `Type 1` are lifted to `Type 2`, the universe of fuel. -/
+def exG (Idx : Type) : GSig.{2} := fun
+  | 0 => ⟨ULift.{2} (MapR OblId Bool OblMap)⟩
+  | 1 => ⟨ULift.{2} (MapR OblId OblNames OblMap)⟩
+  | 2 => ⟨Agree (DiscreteO Fuel)⟩
+  | 3 => ⟨Bank Fuel⟩
+  | 4 => ⟨ULift.{2} (MapR OblId GName OblMap)⟩
+  | 5 => ⟨BCred Fuel⟩
+  | 6 => ⟨ULift.{2} (MapR Parent OblIds ParentMap)⟩
+  | 7 => ⟨ULift.{2} (MapR ThreadId ThreadStatus ThreadMap)⟩
+  | 8 => ⟨ULift.{2} (MapR ThreadId OblIds ThreadMap)⟩
+  | 9 => ⟨MonoList (DiscreteO MEvent)⟩
+  | 10 => ⟨ULift.{2} (MapR FairWitId (Idx × Nat) FairWitMap)⟩
+  | 11 => ⟨ULift.{2} (Idx → MonoNat)⟩
+  | 12 => ⟨MonoList (DiscreteO (Nat × RegEntry NatRank.{2} (EventCfg Exp State Empty)))⟩
+  | 13 => ⟨ULift.{2} (MonoList (DiscreteO (HistEntry Exp State Empty)))⟩
+  | 14 => ⟨ULift.{2} (MapR Loc (Option Val) HeapF)⟩
+  | 15 => ⟨ULift.{2} (MapR Loc GName HeapF)⟩
+  | 16 => ⟨ULift.{2} MetaUR⟩
+  | 17 => ⟨ULift.{2} (MapR ThreadId Exp ThreadMap)⟩
+  | 20 => ⟨ULift.{2} (GhostVarR OblId)⟩
+  | 21 => ⟨ULift.{2} MonoNat⟩
+  | 22 => ⟨ULift.{2} (MapR Nat OblId OblMap)⟩
+  | 40 => ⟨ULift.{2} LockLevelR⟩
+  | 41 => ⟨ULift.{2} (MapR Int OblId IntMap)⟩
+  | 42 => ⟨ULift.{2} (MapR Int Bool IntMap)⟩
+  | _ => ⟨ULift.{2} Unit⟩
 
 /-- The world of the examples, with fairness assumptions indexed by `Idx`. -/
-def ExFairGF (Idx : Type) : BundledGFunctors.{0} := fun n =>
-  match n with
-  | 0 => ⟨InvMapF⟩
-  | 1 => ⟨ULiftOF (constOF CoPsetDisjL)⟩
-  | 2 => ⟨ULiftOF (constOF (DisjointLeibnizSet PosSet))⟩
-  | 3 => ⟨ULiftOF.{4} (CreditF Ordinal.{1})⟩
-  | 4 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO Bool)) OblMap))⟩
-  | 5 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO OblNames)) OblMap))⟩
-  | 6 => ⟨ULiftOF.{4} (constOFP (Agree (DiscreteO Fuel)))⟩
-  | 7 => ⟨ULiftOF.{4} (constOFP (Bank Fuel))⟩
-  | 8 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO GName)) OblMap))⟩
-  | 9 => ⟨ULiftOF.{4} (constOFP (BCred Fuel))⟩
-  | 10 => ⟨ULiftOF (constOF (HeapView Parent (Agree (DiscreteO OblIds)) ParentMap))⟩
-  | 11 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO ThreadStatus)) ThreadMap))⟩
-  | 12 => ⟨ULiftOF.{4} (constOFP (MonoList (DiscreteO MEvent)))⟩
-  | 13 => ⟨ULiftOF (constOF (MonoList (DiscreteO (Nat × RegEntry))))⟩
-  | 14 => ⟨DFracAgree.DFracAgreeRF TrPredF⟩
-  | 15 => ⟨ULiftOF (constOF (MonoList (DiscreteO (HistEntry Exp State Empty))))⟩
-  | 16 => ⟨ULiftOF (constOF (HeapView Loc (Agree (DiscreteO (Option Val))) HeapF))⟩
-  | 17 => ⟨ULiftOF (constOF (HeapView Loc (Agree (DiscreteO GName)) HeapF))⟩
-  | 18 => ⟨ULiftOF (constOF MetaUR)⟩
-  | 19 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO Exp)) ThreadMap))⟩
-  | 20 => { F := ULiftOF (GhostVarF OblId)
-            contractive := @ULiftOF.instRFunctorContractive _ ghostVarFContractive }
-  | 21 => ⟨ULiftOF MonoNatRF⟩
-  | 22 => ⟨ULiftOF (constOF (HeapView Nat (Agree (DiscreteO OblId)) OblMap))⟩
-  | 23 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO OblIds)) ThreadMap))⟩
-  | 24 => ⟨ULiftOF (constOF (HeapView FairWitId (Agree (DiscreteO (Idx × Nat)))
-      FairWitMap))⟩
-  | 25 => ⟨ULiftOF (constOF (Idx → MonoNat))⟩
-  | 40 => ⟨ULiftOF.{4} LockLevelF⟩
-  | 41 => ⟨ULiftOF (constOF (HeapView Int (Agree (DiscreteO OblId)) IntMap))⟩
-  | 42 => ⟨ULiftOF (constOF (HeapView Int (Agree (DiscreteO Bool)) IntMap))⟩
-  | 50 => { F := ULiftOF (GhostVarF (List (Val × OblIds)))
-            contractive :=
-              @ULiftOF.instRFunctorContractive _ (ghostVarOfFContractive (List (Val × OblIds))) }
-  | 51 => ⟨ULiftOF.{4} (constOFP (HeapView Int (Agree (DiscreteO TicketLock.TicketInfo))
-      TicketLock.TMap))⟩
-  | 52 => { F := ULiftOF (constOF (HeapView Int (Agree (DiscreteO (Option OblId))) TicketLock.TMap))
-            contractive := @ULiftOF.instRFunctorContractive _ OFunctor.constOF_RFunctorContractive }
-  | 53 => { F := ULiftOF (GhostVarF Int)
-            contractive := @ULiftOF.instRFunctorContractive _ (ghostVarOfFContractive Int) }
-  | 54 => ⟨ULiftOF.{4} (constOFP (AuthMra (α := Layer) (· ≤ ·)))⟩
-  | 55 => { F := ULiftOF (GhostVarF Unit)
-            contractive := @ULiftOF.instRFunctorContractive _ (ghostVarOfFContractive Unit) }
-  | _ => ⟨constOFU Unit⟩
+abbrev ExFairGF (Idx : Type) : WorldSig.{2} := WorldSig.closed (exG Idx)
 
 /-- The world of the examples with no fairness assumption. -/
-abbrev ExGF : BundledGFunctors.{0} := ExFairGF Empty
+abbrev ExGF : WorldSig.{2} := ExFairGF Empty
 
 variable {Idx : Type}
 
-instance : WsatGpreS (ExFairGF Idx) where
-  inv := ElemG.ofEq 0 (by unfold ExFairGF; rfl)
-  enabled := ElemG.ofEqLift 1 (by unfold ExFairGF; rfl)
-  disabled := ElemG.ofEqLift 2 (by unfold ExFairGF; rfl)
+/-! ## The obligation model, the registry and the history -/
 
-instance : TlcGpreS (ExFairGF Idx) where
-  elem := (ElemG.ofEq 3 (by unfold ExFairGF; rfl)).ofLift
-
-instance : InvGpreS (ExFairGF Idx) where
-  toWsatGpreS := inferInstance
-  toTlcGpreS := inferInstance
+instance : GhostMapG (ExFairGF Idx).G OblId Bool OblMap := ⟨ElemG.ofEqLift 0 rfl⟩
+instance : GhostMapG (ExFairGF Idx).G OblId OblNames OblMap := ⟨ElemG.ofEqLift 1 rfl⟩
+instance : ElemG (ExFairGF Idx) (Agree (DiscreteO Fuel)) := ElemG.ofEq 2 rfl
+instance : ElemG (ExFairGF Idx) (Bank Fuel) := ElemG.ofEq 3 rfl
+instance : GhostMapG (ExFairGF Idx).G OblId GName OblMap := ⟨ElemG.ofEqLift 4 rfl⟩
+instance : ElemG (ExFairGF Idx) (BCred Fuel) := ElemG.ofEq 5 rfl
+instance : GhostMapG (ExFairGF Idx).G Parent OblIds ParentMap := ⟨ElemG.ofEqLift 6 rfl⟩
+instance : GhostMapG (ExFairGF Idx).G ThreadId ThreadStatus ThreadMap := ⟨ElemG.ofEqLift 7 rfl⟩
+instance : GhostMapG (ExFairGF Idx).G ThreadId OblIds ThreadMap := ⟨ElemG.ofEqLift 8 rfl⟩
+instance : MonoListPG (ExFairGF Idx) MEvent := ⟨ElemG.ofEq 9 rfl⟩
+instance : GhostMapG (ExFairGF Idx).G FairWitId (Idx × Nat) FairWitMap := ⟨ElemG.ofEqLift 10 rfl⟩
+instance : ElemG (ExFairGF Idx) (Idx → MonoNat) := ElemG.ofEqLift 11 rfl
+instance :
+    MonoListG (ExFairGF Idx).G (Nat × RegEntry (ExFairGF Idx).I (EventCfg Exp State Empty)) :=
+  ⟨ElemG.ofEq 12 rfl⟩
+instance : MonoListG (ExFairGF Idx).G (HistEntry Exp State Empty) := ⟨ElemG.ofEqLift 13 rfl⟩
 
 instance : OSatGpreS (ExFairGF Idx) where
-  stateG := ⟨ElemG.ofEqLift 4 (by unfold ExFairGF; rfl)⟩
-  namesG := ⟨ElemG.ofEqLift 5 (by unfold ExFairGF; rfl)⟩
-  boundG := (ElemG.ofEq 6 (by unfold ExFairGF; rfl) :
-    ElemG (ExFairGF Idx) (ULiftOF.{4} (constOFP (Agree (DiscreteO Fuel))))).ofLift
-  bankG := (ElemG.ofEq 7 (by unfold ExFairGF; rfl) :
-    ElemG (ExFairGF Idx) (ULiftOF.{4} (constOFP (Bank Fuel)))).ofLift
+  boundG := inferInstance
+  bankG := inferInstance
 
 instance : OWitGpreS (ExFairGF Idx) where
-  namesG := ⟨ElemG.ofEqLift 8 (by unfold ExFairGF; rfl)⟩
-  credG := (ElemG.ofEq 9 (by unfold ExFairGF; rfl) :
-    ElemG (ExFairGF Idx) (ULiftOF.{4} (constOFP (BCred Fuel)))).ofLift
+  credG := inferInstance
 
-instance : OForestGpreS (ExFairGF Idx) where
-  kidsG := ⟨ElemG.ofEqLift 10 (by unfold ExFairGF; rfl)⟩
-  statusG := ⟨ElemG.ofEqLift 11 (by unfold ExFairGF; rfl)⟩
-  billG := ⟨ElemG.ofEqLift 23 (by unfold ExFairGF; rfl)⟩
-
-instance : MHistGpreS (ExFairGF Idx) where
-  elem := (ElemG.ofEq 12 (by unfold ExFairGF; rfl) :
-    ElemG (ExFairGF Idx) (ULiftOF.{4} (constOFP (MonoList (DiscreteO MEvent))))).ofLift
+instance : OForestGpreS (ExFairGF Idx) := {}
 
 instance : OFairGpreS Idx (ExFairGF Idx) where
   witG := inferInstance
-  recordG := ⟨ElemG.ofEqLift 24 (by unfold ExFairGF; rfl)⟩
-  countsG := ElemG.ofEqLift 25 (by unfold ExFairGF; rfl)
+  recordG := inferInstance
+  countsG := inferInstance
 
-instance : ModelGpreS Idx (ExFairGF Idx) where
+instance : ModelGpreS Idx (ExFairGF Idx) := {}
 
-instance : RegGpreS Exp State Empty (ExFairGF Idx) where
-  listG := ⟨ElemG.ofEqLift 13 (by unfold ExFairGF; rfl)⟩
-  predG := { elemG := ElemG.ofEq 14 (by unfold ExFairGF; rfl) }
+instance : RegGpreS Exp State Empty (ExFairGF Idx) := {}
 
-instance : MonoListG (ExFairGF Idx) (HistEntry Exp State Empty) :=
-  ⟨ElemG.ofEqLift 15 (by unfold ExFairGF; rfl)⟩
+instance : TemporalGpreS Idx Exp State Empty (ExFairGF Idx) := {}
 
-instance : TemporalGpreS Idx Exp State Empty (ExFairGF Idx) where
+/-! ## HeapLang -/
 
 instance : HeapStateGpreS (ExFairGF Idx) where
   genHeapPre :=
-    { heap := ⟨ElemG.ofEqLift 16 (by unfold ExFairGF; rfl)⟩
-      metaInfo := ⟨ElemG.ofEqLift 17 (by unfold ExFairGF; rfl)⟩
-      metaData := ElemG.ofEqLift 18 (by unfold ExFairGF; rfl) }
-  threadMapPre := ⟨ElemG.ofEqLift 19 (by unfold ExFairGF; rfl)⟩
+    { heap := ⟨ElemG.ofEqLift 14 rfl⟩
+      metaInfo := ⟨ElemG.ofEqLift 15 rfl⟩
+      metaData := ElemG.ofEqLift 16 rfl }
+  threadMapPre := ⟨ElemG.ofEqLift 17 rfl⟩
 
-instance : GhostVarG (ExFairGF Idx) OblId where
-  elemG := @ElemG.ofEqLift _ (GhostVarF OblId) ghostVarFContractive _ 20
-    (by unfold ExFairGF; rfl)
+/-! ## The cameras of the examples -/
 
-instance : MonoNatG (ExFairGF Idx) where
-  elem := ElemG.ofEqLift 21 (by unfold ExFairGF; rfl)
+instance : GhostVarG (ExFairGF Idx).G OblId where
+  elemG := ElemG.ofEqLift 20 rfl
+
+instance : MonoNatG (ExFairGF Idx).G where
+  elem := ElemG.ofEqLift 21 rfl
   name := 0
 
-instance : GhostMapG (ExFairGF Idx) Nat OblId OblMap :=
-  ⟨ElemG.ofEqLift 22 (by unfold ExFairGF; rfl)⟩
+instance : GhostMapG (ExFairGF Idx).G Nat OblId OblMap := ⟨ElemG.ofEqLift 22 rfl⟩
 
-instance : LockLevelG (ExFairGF Idx) where
-  elem := (ElemG.ofEq 40 (by unfold ExFairGF; rfl) :
-    ElemG (ExFairGF Idx) (ULiftOF.{4} LockLevelF)).ofLift
+instance : LockLevelG (ExFairGF Idx) := ⟨ElemG.ofEqLift 40 rfl⟩
 
-instance : GhostMapG (ExFairGF Idx) Int OblId IntMap :=
-  ⟨ElemG.ofEqLift 41 (by unfold ExFairGF; rfl)⟩
+instance : GhostMapG (ExFairGF Idx).G Int OblId IntMap := ⟨ElemG.ofEqLift 41 rfl⟩
 
-instance : GhostMapG (ExFairGF Idx) Int Bool IntMap := ⟨ElemG.ofEqLift 42 (by unfold ExFairGF; rfl)⟩
-
-/-- The cameras of the ticket lock (slots 51–55). -/
-instance : TicketLock.TicketLockG (ExFairGF Idx) where
-  ticketG := ⟨(ElemG.ofEq 51 (by unfold ExFairGF; rfl) : ElemG (ExFairGF Idx) (ULiftOF.{4}
-    (constOFP (HeapView Int (Agree (DiscreteO TicketLock.TicketInfo)) TicketLock.TMap)))).ofLift⟩
-  oblG := ⟨@ElemG.ofEqLift (ExFairGF Idx) (constOF (HeapView Int (Agree (DiscreteO (Option OblId)))
-    TicketLock.TMap)) OFunctor.constOF_RFunctorContractive _ 52 (by unfold ExFairGF; rfl)⟩
-  tokenG := { elemG :=
-    @ElemG.ofEqLift _ (GhostVarF Int) (ghostVarOfFContractive Int) _ 53 (by unfold ExFairGF; rfl) }
-  configG := (ElemG.ofEq 54 (by unfold ExFairGF; rfl) : ElemG (ExFairGF Idx) (ULiftOF.{4}
-    (constOFP (AuthMra (α := Layer) (· ≤ ·))))).ofLift
-  aliveG := { elemG :=
-    (@ElemG.ofEqLift _ (GhostVarF Unit) (ghostVarOfFContractive Unit) _ 55
-      (by unfold ExFairGF; rfl)) }
-
-/-- The cameras of the queue: its list of elements (slot 50) and its inbox (the ghost variable
-of obligation ids of slot 20). -/
-instance : Queue.QueueG (ExFairGF Idx) where
-  queueG := { elemG :=
-    (@ElemG.ofEqLift _ (GhostVarF (List (Val × OblIds))) (ghostVarOfFContractive _) _ 50
-      (by unfold ExFairGF; rfl)) }
-  dataG := inferInstance
+instance : GhostMapG (ExFairGF Idx).G Int Bool IntMap := ⟨ElemG.ofEqLift 42 rfl⟩
 
 end Lantana.HeapLang.Examples
