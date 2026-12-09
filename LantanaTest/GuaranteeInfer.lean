@@ -124,7 +124,7 @@ example [HasRank R 3] [IntoGuar R G₁] [HasRank A 0] [StateFact A φ] [HasRank 
 
 /-- A goal rank given by hand, above the rank found. -/
 example [HasRank A 0] [StateFact A φ] [HasRank A' 1] [StateFact A' φ'] :
-    ⊢ @guar Expr State Event Val W Idx _ _ _ _ _ _ iprop(A ∗ A') 3
+    ⊢ @guar Expr State Event Val W Idx _ _ _ _ _ _ _ iprop(A ∗ A') 3
       (HasRank.mono (P := iprop(A ∗ A')) RankLe.le) (TrProp.state φ ∧ₜ TrProp.state φ') :=
   IntoGuar.into_guar
 

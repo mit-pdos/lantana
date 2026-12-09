@@ -102,7 +102,7 @@ theorem sep_max_zero (A A' : IProp GF) [HasRank A Rank.zero] [HasRank A' Rank.ze
 
 /-- A goal rank that is not normalised, from an instance that instance search does not find. -/
 example [HasRank A Rank.zero] [StateFact A φ] [HasRank A' Rank.zero] [StateFact A' φ'] :
-    ⊢ @guar Expr State Event Val GF Idx _ _ _ _ _ _ iprop(A ∗ A') _ (sep_max_zero A A')
+    ⊢ @guar Expr State Event Val GF Idx _ _ _ _ _ _ _ iprop(A ∗ A') _ (sep_max_zero A A')
       (TrProp.state φ ∧ₜ TrProp.state φ') :=
   IntoGuar.into_guar
 
