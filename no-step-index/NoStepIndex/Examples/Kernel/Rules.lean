@@ -479,7 +479,7 @@ theorem step_instr_trap (hstep : ∀ a, wpPre S d V a ⊢ W a) {h a a' : Nat} {i
 
 /-- Discharge the hypothesis `hexec` of the core rules: the writes of the instruction, computed
 from the values of the cells of its footprint. -/
-macro "exec_tac" : tactic => `(tactic| (
+scoped macro "exec_tac" : tactic => `(tactic| (
   intro σ _ _ hσ
   simp only [List.mem_cons, List.mem_nil_iff, or_false, forall_eq_or_imp, forall_eq,
     List.not_mem_nil, false_imp_iff, imp_true_iff, implies_true, and_true] at hσ
