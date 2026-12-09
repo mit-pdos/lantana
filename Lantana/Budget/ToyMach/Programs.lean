@@ -21,27 +21,29 @@ See `docs/budget.md`, §10. -/
 namespace Lantana.ToyMach.Budgeted
 
 open Iris Iris.BI Iris.ProofMode
-open scoped Lantana.TrSpec
+open NoStepIndex (HasRank Rank)
+open scoped Lantana.TrProp
 
-variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+variable {GF : WorldSig} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+  [FullDomain GF] {rh gh : lwp.Hyp Expr Val GF}
 
 /-! ## The power thread -/
 
 /-- **The power thread** alternates power-on and cut, as `ToyMach.power_spec`: the promises of the
-two harts and of the device carry a unit of the depth of each. -/
+two harts and of the device carry a unit of the depth of each; by coinduction over the eras. -/
 theorem power_spec (i : ThreadId) (g : Nat) :
-    toyAlways ⊢@{IProp GF} powerVar g false -∗ wpPower i := by
+    toyAlways ⊢@{IProp GF} powerVar g false -∗ wpPower i rh gh := by
   have hN := eventsN_subset
   iintro #Ht Hp
   iunfold toyAlways at Ht
-  iloeb as IH generalizing %g
+  iapply (wpPower_coind (rh := rh) (gh := gh) (i := i) (I := fun g => powerVar g false)) $$ []
+    %g Hp
+  iintro !> %gh' %hg #IH %g Hp
   iapply wpPower_on_era i g primaryDepth secondaryDepth deviceDepth $$ Hp
   iintro %es %heras He
   iinv Ht with HT Hclose₁
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
-  inext
-  iintro -
   iunfold toyContent at HT
   icases HT with ⟨%es', %g', He', Ho⟩
   imod eventsVar_update _ _ (es ++ [.powerOn]) $$ He He' with ⟨%h, He, He'⟩
@@ -60,8 +62,7 @@ theorem power_spec (i : ThreadId) (g : Nat) :
   icases Hμ with ⟨Hl, Hv, Hq⟩
   imod sentVar_alloc with ⟨%γ, Hsent, Hsent'⟩
   imod inv_alloc (sendN.@g) ∅ (sendContent γs γ) $$ [Hq Hb Hsent] with #Hs
-  · inext
-    iunfold sendContent
+  · iunfold sendContent
     iexists [], [], []
     iframe Hq Hb Hsent
     ipureintro
@@ -74,10 +75,8 @@ theorem power_spec (i : ThreadId) (g : Nat) :
     iexact Hera
   imod alwaysIGuar_alloc (E := ∅) (N := resvN.@g) (P := resvContent g γs) (G := resvSpec g)
     $$ [] [Hv] with #Hr
-  · inext
-    iapply guar_resvContent
-  · inext
-    iunfold resvContent
+  · iapply guar_resvContent
+  · iunfold resvContent
     iframe Hn
     iexists _
     iframe Hv
@@ -89,8 +88,7 @@ theorem power_spec (i : ThreadId) (g : Nat) :
   imod storeInv_alloc g γs γr k₁ primaryDepth (E := ∅) $$ Hl Hp₁ with ⟨#HI, Hq, Hpp⟩
   imod Hclose
   imod Hclose₁ $$ [He'] with -
-  · inext
-    iunfold toyContent
+  · iunfold toyContent
     iexists es ++ [.powerOn], g
     iframe He'
     iright
@@ -111,8 +109,6 @@ theorem power_spec (i : ThreadId) (g : Nat) :
   iintro %es₁ %heras₁ He₁
   iinv Ht with HT Hclose₁
   imodintro
-  inext
-  iintro -
   iunfold toyContent at HT
   icases HT with ⟨%es₂, %g₂, He₂, Ho₂⟩
   imod eventsVar_update _ _ (es₁ ++ [.powerOff]) $$ He₁ He₂ with ⟨%h, He₁, He₂⟩
@@ -125,8 +121,7 @@ theorem power_spec (i : ThreadId) (g : Nat) :
       rw [← hg]
       exact ⟨bs, ho₁⟩
   imod Hclose₁ $$ [He₂] with -
-  · inext
-    iunfold toyContent
+  · iunfold toyContent
     iexists es₁ ++ [.powerOff], g + 1
     iframe He₂
     ileft
@@ -141,26 +136,27 @@ theorem power_spec (i : ThreadId) (g : Nat) :
 
 /-- **The start**, as `ToyMach.toy_start`: the premise of `toy_adequacy` for the global formula's
 reading, always, with the power thread of `power_spec`. -/
-theorem toy_start (c : Fuel) :
-    ⊢@{IProp GF} £ₒ c -∗ powerVar 0 false -∗ eventsVar [] -∗
-      |={⊤}=>m ∃ P : IProp GF, (P ⊨ₜ □ₛ toySpec) ∗ P ∗ (P -∗ |={⊤}=>m wpPower 0) := by
-  iintro - Hp He
+theorem toy_start :
+    ⊢@{IProp GF} powerVar 0 false -∗ eventsVar [] -∗
+      |={⊤}=>m ∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ □ₜ toySpec) ∗ P.1 ∗
+        (P.1 -∗ |={⊤}=>m wpPower 0) := by
+  have hG : ⊢@{IProp GF} toyAlways ⊨ₜ □ₜ toySpec := by
+    unfold toyAlways
+    exact guar_alwaysIGuar (Rank.lt_succ _)
+  iintro Hp He
   imod alwaysIGuar_alloc (E := ⊤) (N := eventsN) (P := toyContent) (G := toySpec) $$ [] [He]
     with #Ht
-  · inext
-    iapply guar_toyContent
-  · inext
-    iunfold toyContent
+  · iapply guar_toyContent
+  · iunfold toyContent
     iexists [], 0
     iframe He
     ileft
     ipureintro
     exact .nil
   imodintro
-  iexists toyAlways
+  iexists _, ⟨toyAlways, HasRank.fits⟩
   isplitr
-  · unfold toyAlways
-    iapply guar_alwaysIGuar
+  · iapply hG
   isplitr
   · iunfold toyAlways
     iexact Ht
