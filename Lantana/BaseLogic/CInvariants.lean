@@ -25,9 +25,9 @@ Lantana's `inv`: the same declarations and statements without the later, in name
 `Lantana.CancelableInvariant`, with the original's names except `own_one_left` (Iris-Lean's
 `own_one_l`). The body has a rank (`HasRank P r`) in the domain (`InDomain GF r`); an allocation
 that chooses the body after the token takes the body's rank and its domain condition as
-premises in the logic (`∀ Q r (_ : HasRank Q r) (_ : InDomain GF r), …`). `inv` records its body exactly, so there is no `cinv_iff`. The
-camera class `CInvG` is repeated, since Lantana does not import Iris-Lean's invariants; `own` and
-`cinv` do not take `[InvGS GF] [InvDomain GF]`.
+premises in the logic (`∀ Q r (_ : HasRank Q r) (_ : InDomain GF r), …`). `inv` records its
+body exactly, so there is no `cinv_iff`. The camera class `CInvG` is repeated, since Lantana
+does not import Iris-Lean's invariants; `own` and `cinv` do not take `[InvGS GF] [InvDomain GF]`.
 -/
 
 @[expose] public noncomputable section

@@ -10,8 +10,8 @@ public import Lantana.ProgramLogic.Cut
 
 `lwp_lift_cut`: a judgment over the cut at `b` (`lwpCut`) is `lWP` over every domain that
 contains the cut, at every temporal layer; `lwp_lift_cut_wand` runs it with a receiver's
-postcondition and `lwpCut_lift_cut` moves it to a larger cut. A step is lifted as one bracket of masks
-(`fupd_lift_cut_bracket`) with the temporal layer framed, as is the model update
+postcondition and `lwpCut_lift_cut` moves it to a larger cut. A step is lifted as one bracket
+of masks (`fupd_lift_cut_bracket`) with the temporal layer framed, as is the model update
 (`mupdFancy_lift_cut`, `mupd_lift_cut_temporal`).
 -/
 

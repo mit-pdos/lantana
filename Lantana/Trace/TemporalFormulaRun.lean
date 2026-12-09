@@ -12,7 +12,8 @@ The running system `sysOf Rest` has the one-step property at every rank (`sysSte
 induction on ranks through the check `reg_check`); a registered `alwaysI` or `untilI` is read off
 a run by an induction on positions (`always_run`) or on the measure of its obligation
 (`until_run`), whence the guarantees of the formulas (`guar_alwaysIGuar`, `guar_untilIGuar`).
-The run is at the full domain `InvDomain.full`, where the records are. See `docs/trace-without-step-indexing.md`, §4–§6.
+The run is at the full domain `InvDomain.full`, where the records are. See
+`docs/trace-without-step-indexing.md`, §4–§6.
 -/
 
 @[expose] public noncomputable section

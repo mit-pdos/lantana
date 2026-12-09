@@ -12,7 +12,8 @@ The registry state as the interpretation of the temporal layer (`regTemporalInte
 entries hold the trace properties and the rank of their contents (`regEntryInterp`); the
 temporal formulas as `IProp`s, with explicit trace properties (`alwaysIGuar`, `untilIGuar`,
 `untilIDoneGuar`) and with the canonical ones, and their ranks, all of which take only the
-interpretation (`InvGS`); `mupd_read`, a model update that reads the model. See `docs/trace-without-step-indexing.md`, §4 and §6.
+interpretation (`InvGS`); `mupd_read`, a model update that reads the model. See
+`docs/trace-without-step-indexing.md`, §4 and §6.
 -/
 
 @[expose] public noncomputable section
