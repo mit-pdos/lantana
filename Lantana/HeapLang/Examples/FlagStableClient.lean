@@ -269,9 +269,7 @@ theorem gClient_external_subset : gClient ⊆ rClient := by
   intro τ ⟨_, hflag, hu, hf₁, hf₂, _⟩
   exact ⟨FlagStable.flagTrSpec_external_subset xLoc τ hflag, hu, hf₁, hf₂⟩
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
-  [FairChoices Idx]
-  [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 /-- Inferred: the names are ghost existentials, the flag's predicates are unfolded. -/
 theorem guar_clientRes (μ₁ μ₂ : Measure) : ⊢@{IProp GF} clientRes μ₁ μ₂ ⊨ₜ gClient := by

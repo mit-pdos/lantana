@@ -1110,8 +1110,8 @@ def queueTrSpec (ql : Val) : TrProp (EventCfg Exp State Empty) :=
   ∃ₜ (lhptr : Loc) (ltptr : Loc) (tl : Val), ⌜ql = vQueue lhptr ltptr tl⌝ₜ ∧ₜ
     aliveFairLockTrSpec tl
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF]
-  [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF] [QueueG GF] [FairChoices Idx] [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+  [QueueG GF] [FairChoices Idx]
 
 theorem guar_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → IProp GF)
     {s : GF.I} [∀ v B, HasRank (φ v B) s] :

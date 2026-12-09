@@ -102,12 +102,12 @@ abbrev σ0 : State := ⟨∅⟩
 def nonstrictN : Namespace := nroot.@"nonstrict"
 
 /-- The commitment of thread `0` to `True U False`, and its obligation with one unit of fuel. -/
-def mainRes {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+def mainRes {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
     [FairChoices Idx] : IProp GF :=
   iprop(∃ x : OblId, untilI nonstrictN x 1 iprop(True) iprop(False) ∗
     (thKids 0 {x} ∗ thCarriers 0 {x} ∗ Obl.fuel x 0 1))
 
-instance mainRes_hasRank {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+instance mainRes_hasRank {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF]
     [HeapGS GF] [FairChoices Idx] : HasRank (mainRes (GF := GF)) (Rank.succ Rank.zero) := by
   unfold mainRes; infer_instance
 
@@ -119,8 +119,8 @@ def gMain : TrProp (EventCfg Exp State Empty) :=
 theorem gMain_false : gMain ⊆ ⌜False⌝ₜ :=
   fun _ ⟨⟨_, _, h, _⟩, _⟩ => h
 
-theorem guar_mainRes {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
-    [HeapGS GF] [FairChoices Idx] [FullDomain GF] :
+theorem guar_mainRes {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+    [FairChoices Idx] :
     ⊢@{IProp GF} mainRes ⊨ₜ gMain := by
   unfold mainRes gMain
   exact (intoGuar_exists_ghost (hP := mainRes_hasRank) _ _).into_guar
