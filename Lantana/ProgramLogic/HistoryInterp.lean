@@ -17,7 +17,7 @@ The history of configurations as ghost state (an append-only list, Iris-Lean's `
 persistent snapshots of an entry, `histEvent n st`, and of a prefix, `histLb h`), each entry with
 the events of the step into it (`histEvents`), the state interpretation of a language, which
 receives the events so far, and the history interpretation that the program logic threads
-between steps.
+between steps, of rank zero when the state interpretation is (`StateInterpRank`).
 See `docs/program-logic.md`, §2.
 -/
 
@@ -149,6 +149,19 @@ def historyInterp (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
     (tp : ThreadPool Expr) : IProp GF :=
   iprop(⌜h.length = n + 1 ∧ ∃ es, h.getLast? = some (σ, tp, es)⌝ ∗ histAuth h ∗
     stateInterp σ (histEvents h) tp)
+
+/-- The state interpretation has rank zero: it holds no invariant. -/
+class StateInterpRank (Expr State Event : Type) (GF : WorldSig)
+    [StateInterp Expr State Event GF] : Prop where
+  rank : ∀ (σ : State) (es : List Event) (tp : ThreadPool Expr),
+    HasRank (stateInterp (GF := GF) σ es tp) Rank.zero
+
+attribute [instance] StateInterpRank.rank
+
+instance historyInterp_hasRank [StateInterpRank Expr State Event GF]
+    (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr) :
+    HasRank (historyInterp (GF := GF) h n σ tp) Rank.zero := by
+  unfold historyInterp; infer_instance
 
 theorem historyInterp_wf (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
     (tp : ThreadPool Expr) :

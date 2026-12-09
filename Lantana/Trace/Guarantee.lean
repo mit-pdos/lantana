@@ -436,19 +436,6 @@ theorem guar_elim_keep (P : IProp GF) {s : GF.I} [HasRank P s]
 
 /-! ### Ranks -/
 
-/-- The state interpretation has rank zero: it holds no invariant. -/
-class StateInterpRank (Expr State Event : Type) (GF : WorldSig)
-    [StateInterp Expr State Event GF] : Prop where
-  rank : ∀ (σ : State) (es : List Event) (tp : ThreadPool Expr),
-    HasRank (stateInterp (GF := GF) σ es tp) Rank.zero
-
-attribute [instance] StateInterpRank.rank
-
-instance historyInterp_hasRank [StateInterpRank Expr State Event GF]
-    (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr) :
-    HasRank (historyInterp (GF := GF) h n σ tp) Rank.zero := by
-  unfold historyInterp; infer_instance
-
 instance guar_hasRank [StateInterpRank Expr State Event GF] (P : IProp GF) {s : GF.I}
     [HasRank P s] (G : TrProp (EventCfg Expr State Event)) : HasRank (P ⊨ₜ G) s := by
   unfold guar; infer_instance
