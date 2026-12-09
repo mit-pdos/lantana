@@ -10,9 +10,9 @@ public import Lantana.ToyMach.BaseLemmas
 
 One rule per instruction of a hart (`wpHart_send`, `wpHart_store`, `wpHart_load`,
 `wpHart_reserve`, `wpHart_release`, `wpHart_jump`, `wpHart_halt`) and one per program point of
-the device (`wpDev_top`, `wpDev_pop`).  A rule that takes a fragment of the mirrors has a
-second form with the suffix `_acc`, which takes the fragment under an update that may open
-invariants.
+the device (`wpDev_top`, `wpDev_pop`), each at the coinduction hypotheses `⟨rh, gh⟩` with its
+continuation at `⟨gh, gh⟩`.  A rule that takes a fragment of the mirrors has a second form with
+the suffix `_acc`, which takes the fragment under an update that may open invariants.
 See `docs/toymach.md`, §3.3. -/
 
 @[expose] public noncomputable section
@@ -21,8 +21,8 @@ namespace Lantana.ToyMach
 
 open Iris Iris.BI Iris.ProofMode
 
-variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
-  [TemporalInterp Expr State Event GF]
+variable {GF : WorldSig} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+  [TemporalInterp Expr State Event GF] {rh gh : lwp.Hyp Expr Val GF}
 
 variable {γs : EraNames} {g : Nat} {h : HartId}
 
@@ -30,71 +30,66 @@ variable {γs : EraNames} {g : Nat} {h : HartId}
 
 /-- `send b`, with the queue supplied under an update that may open invariants. -/
 theorem wpHart_send_acc {b : Nat} {k : Prog} :
-    (|={⊤,∅}=> ▷ ∃ q, queueVar γs q ∗
-      (£ 1 -∗ queueVar γs (q ++ [b]) ={∅,⊤}=∗ wpHart γs g h k))
-      ⊢@{IProp GF} wpHart γs g h (.send b k) := by
+    (|={⊤,∅}=> ∃ q, queueVar γs q ∗
+      (queueVar γs (q ++ [b]) ={∅,⊤}=∗ wpHart γs g h k gh gh))
+      ⊢@{IProp GF} wpHart γs g h (.send b k) rh gh := by
   iintro H
   iapply wpHart_lift
   iintro %μ Hμ
   iunfold eraMirror at Hμ
   icases Hμ with ⟨Hs, Hr, Hq'⟩
-  imod H with H
+  imod H with ⟨%q, Hq, K⟩
   imodintro
-  inext
-  icases H with ⟨%q, Hq, K⟩
-  iintro %m' %μ' %hs Hcr
+  iintro %m' %μ' %hs
   obtain ⟨rfl, rfl⟩ := HartStep.send_iff.1 hs
   imod queueVar_update _ _ _ (q ++ [b]) $$ Hq Hq' with ⟨%hq, Hq, Hq'⟩
   subst hq
-  imod K $$ Hcr Hq with Hw
+  imod K $$ Hq with Hw
   imodintro
   iunfold eraMirror
   iframe Hs Hr Hq' Hw
 
 /-- `send b`: the byte joins the queue. -/
 theorem wpHart_send {b : Nat} {k : Prog} {q : List Nat} :
-    queueVar γs q ⊢@{IProp GF} ▷ (£ 1 -∗ queueVar γs (q ++ [b]) -∗ wpHart γs g h k) -∗
-      wpHart γs g h (.send b k) := by
+    queueVar γs q ⊢@{IProp GF} (queueVar γs (q ++ [b]) -∗ wpHart γs g h k gh gh) -∗
+      wpHart γs g h (.send b k) rh gh := by
   iintro Hq K
   iapply wpHart_send_acc
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
-  inext
   iexists q
   iframe Hq
-  iintro Hcr Hq
+  iintro Hq
   imod Hclose
   imodintro
-  iapply K $$ Hcr Hq
+  iapply K $$ Hq
 
 /-- `store v`, with the stores supplied under an update that may open invariants: the store
 appends `v`, or, while the other hart holds the reservation, retries in place, and the
 continuation of the retry proves the store again. -/
 theorem wpHart_store_acc {v : Nat} {k : Prog} :
-    (|={⊤,∅}=> ▷ ∃ l, storesHalf γs l ∗
-      ((£ 1 -∗ storesHalf γs (l ++ [v]) ={∅,⊤}=∗ wpHart γs g h k) ∧
-        (£ 1 -∗ storesHalf γs l ={∅,⊤}=∗ wpHart γs g h (.store v k))))
-      ⊢@{IProp GF} wpHart γs g h (.store v k) := by
+    (|={⊤,∅}=> ∃ l, storesHalf γs l ∗
+      ((storesHalf γs (l ++ [v]) ={∅,⊤}=∗ wpHart γs g h k gh gh) ∧
+        (storesHalf γs l ={∅,⊤}=∗ wpHart γs g h (.store v k) gh gh)))
+      ⊢@{IProp GF} wpHart γs g h (.store v k) rh gh := by
   iintro H
   iapply wpHart_lift
   iintro %μ Hμ
   iunfold eraMirror at Hμ
   icases Hμ with ⟨Hs, Hr, Hq⟩
-  imod H with H
+  imod H with ⟨%l, Hl, K⟩
   imodintro
-  inext
-  icases H with ⟨%l, Hl, K⟩
-  iintro %m' %μ' %hs Hcr
+  iintro %m' %μ' %hs
   rcases HartStep.store_iff.1 hs with ⟨-, rfl, rfl⟩ | ⟨-, rfl, rfl⟩
   · icases K with ⟨K, -⟩
     imod storesHalf_update _ _ _ [v] $$ Hl Hs with ⟨%hl, Hl, Hs⟩
     subst hl
-    imod K $$ Hcr Hl with Hw
+    imod K $$ Hl with Hw
     imodintro
     iunfold eraMirror
     iframe Hs Hr Hq Hw
   · icases K with ⟨-, K⟩
-    imod K $$ Hcr Hl with Hw
+    imod K $$ Hl with Hw
     imodintro
     iunfold eraMirror
     iframe Hs Hr Hq Hw
@@ -102,34 +97,37 @@ theorem wpHart_store_acc {v : Nat} {k : Prog} :
 /-- `store v`: the value joins the stores; while the other hart holds the reservation, the store
 retries in place. -/
 theorem wpHart_store {v : Nat} {k : Prog} {l : List Nat} :
-    storesHalf γs l ⊢@{IProp GF} ▷ (£ 1 -∗ storesHalf γs (l ++ [v]) -∗ wpHart γs g h k) -∗
-      wpHart γs g h (.store v k) := by
+    storesHalf γs l ⊢@{IProp GF} (storesHalf γs (l ++ [v]) -∗ wpHart γs g h k gh gh) -∗
+      wpHart γs g h (.store v k) rh gh := by
   iintro Hl K
-  iloeb as IH
-  iapply wpHart_store_acc
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose
-  inext
-  iexists l
-  iframe Hl
-  isplit
-  · iintro Hcr Hl
-    imod Hclose
-    imodintro
-    iapply K $$ Hcr Hl
-  · iintro - Hl
-    imod Hclose
-    imodintro
-    iapply IH $$ Hl
-    inext
-    iexact K
+  iapply (wpHart_coind (rh := rh) (gh := gh) (m := fun _ : Unit => .store v k)
+    (I := fun _ => iprop(storesHalf γs l ∗
+      (storesHalf γs (l ++ [v]) -∗ wpHart γs g h k gh gh)))) $$ [] %() [Hl K]
+  · iintro !> %gh' %hg #IH %_ ⟨Hl, K⟩
+    iapply wpHart_store_acc
+    iapply fupd_mask_intro Std.LawfulSet.empty_subset
+    iintro Hclose
+    iexists l
+    iframe Hl
+    isplit
+    · iintro Hl
+      imod Hclose
+      imodintro
+      iapply wpHart_hyp_mono hg hg
+      iapply K $$ Hl
+    · iintro Hl
+      imod Hclose
+      imodintro
+      iapply IH $$ %()
+      iframe Hl K
+  · iframe Hl K
 
 /-- `load`, with an update around the step that may open invariants: the hart reads the value
 `v` of some store `t`, and gets a snapshot `l` of the stores that holds it. -/
 theorem wpHart_load_acc {k : Nat → Prog} :
-    (|={⊤,∅}=> ▷ ∀ (l : List Nat) (t v : Nat), ⌜l[t]? = some v⌝ -∗ storesSnap γs l -∗ £ 1
-      ={∅,⊤}=∗ wpHart γs g h (k v))
-      ⊢@{IProp GF} wpHart γs g h (.load k) := by
+    (|={⊤,∅}=> ∀ (l : List Nat) (t v : Nat), ⌜l[t]? = some v⌝ -∗ storesSnap γs l
+      ={∅,⊤}=∗ wpHart γs g h (k v) gh gh)
+      ⊢@{IProp GF} wpHart γs g h (.load k) rh gh := by
   iintro H
   iapply wpHart_lift
   iintro %μ Hμ
@@ -138,10 +136,9 @@ theorem wpHart_load_acc {k : Nat → Prog} :
   ihave #Hsn := storesHalf_snap $$ Hs
   imod H with H
   imodintro
-  inext
-  iintro %m' %μ' %hs Hcr
+  iintro %m' %μ' %hs
   obtain ⟨t, v, -, hv, rfl, rfl⟩ := HartStep.load_iff.1 hs
-  imod H $$ %μ.stores %t %v %hv Hsn Hcr with Hw
+  imod H $$ %μ.stores %t %v %hv Hsn with Hw
   imodintro
   iunfold eraMirror
   iframe Hs Hr Hq Hw
@@ -149,125 +146,116 @@ theorem wpHart_load_acc {k : Nat → Prog} :
 /-- `load`: the hart reads the value `v` of some store `t`, and gets a snapshot `l` of the stores
 that holds it. -/
 theorem wpHart_load {k : Nat → Prog} :
-    ▷ (∀ (l : List Nat) (t v : Nat), ⌜l[t]? = some v⌝ -∗ storesSnap γs l -∗ £ 1 -∗
-        wpHart γs g h (k v))
-      ⊢@{IProp GF} wpHart γs g h (.load k) := by
+    (∀ (l : List Nat) (t v : Nat), ⌜l[t]? = some v⌝ -∗ storesSnap γs l -∗
+        wpHart γs g h (k v) gh gh)
+      ⊢@{IProp GF} wpHart γs g h (.load k) rh gh := by
   iintro K
   iapply wpHart_load_acc
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose
-  inext
-  iintro %l %t %v %hv Hsn Hcr
+  iintro Hclose %l %t %v %hv Hsn
   imod Hclose
   imodintro
-  iapply K $$ %l %t %v %hv Hsn Hcr
+  iapply K $$ %l %t %v %hv Hsn
 
 /-- `reserve`, with the reservation supplied under an update that may open invariants. -/
 theorem wpHart_reserve_acc {k : Prog} :
-    (|={⊤,∅}=> ▷ ∃ r, resvVar γs r ∗
-      (£ 1 -∗ resvVar γs (some h) ={∅,⊤}=∗ wpHart γs g h k))
-      ⊢@{IProp GF} wpHart γs g h (.reserve k) := by
+    (|={⊤,∅}=> ∃ r, resvVar γs r ∗
+      (resvVar γs (some h) ={∅,⊤}=∗ wpHart γs g h k gh gh))
+      ⊢@{IProp GF} wpHart γs g h (.reserve k) rh gh := by
   iintro H
   iapply wpHart_lift
   iintro %μ Hμ
   iunfold eraMirror at Hμ
   icases Hμ with ⟨Hs, Hr', Hq⟩
-  imod H with H
+  imod H with ⟨%r, Hr, K⟩
   imodintro
-  inext
-  icases H with ⟨%r, Hr, K⟩
-  iintro %m' %μ' %hs Hcr
+  iintro %m' %μ' %hs
   obtain ⟨rfl, rfl⟩ := HartStep.reserve_iff.1 hs
   imod resvVar_update _ _ _ (some h) $$ Hr Hr' with ⟨-, Hr, Hr'⟩
-  imod K $$ Hcr Hr with Hw
+  imod K $$ Hr with Hw
   imodintro
   iunfold eraMirror
   iframe Hs Hr' Hq Hw
 
 /-- `reserve`: the hart takes the reservation. -/
 theorem wpHart_reserve {k : Prog} {r : Option HartId} :
-    resvVar γs r ⊢@{IProp GF} ▷ (£ 1 -∗ resvVar γs (some h) -∗ wpHart γs g h k) -∗
-      wpHart γs g h (.reserve k) := by
+    resvVar γs r ⊢@{IProp GF} (resvVar γs (some h) -∗ wpHart γs g h k gh gh) -∗
+      wpHart γs g h (.reserve k) rh gh := by
   iintro Hr K
   iapply wpHart_reserve_acc
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
-  inext
   iexists r
   iframe Hr
-  iintro Hcr Hr
+  iintro Hr
   imod Hclose
   imodintro
-  iapply K $$ Hcr Hr
+  iapply K $$ Hr
 
 /-- `release`, with the reservation supplied under an update that may open invariants. -/
 theorem wpHart_release_acc {k : Prog} :
-    (|={⊤,∅}=> ▷ ∃ r, resvVar γs r ∗
-      (£ 1 -∗ resvVar γs none ={∅,⊤}=∗ wpHart γs g h k))
-      ⊢@{IProp GF} wpHart γs g h (.release k) := by
+    (|={⊤,∅}=> ∃ r, resvVar γs r ∗
+      (resvVar γs none ={∅,⊤}=∗ wpHart γs g h k gh gh))
+      ⊢@{IProp GF} wpHart γs g h (.release k) rh gh := by
   iintro H
   iapply wpHart_lift
   iintro %μ Hμ
   iunfold eraMirror at Hμ
   icases Hμ with ⟨Hs, Hr', Hq⟩
-  imod H with H
+  imod H with ⟨%r, Hr, K⟩
   imodintro
-  inext
-  icases H with ⟨%r, Hr, K⟩
-  iintro %m' %μ' %hs Hcr
+  iintro %m' %μ' %hs
   obtain ⟨rfl, rfl⟩ := HartStep.release_iff.1 hs
   imod resvVar_update _ _ _ none $$ Hr Hr' with ⟨-, Hr, Hr'⟩
-  imod K $$ Hcr Hr with Hw
+  imod K $$ Hr with Hw
   imodintro
   iunfold eraMirror
   iframe Hs Hr' Hq Hw
 
 /-- `release`: the hart gives the reservation back. -/
 theorem wpHart_release {k : Prog} {r : Option HartId} :
-    resvVar γs r ⊢@{IProp GF} ▷ (£ 1 -∗ resvVar γs none -∗ wpHart γs g h k) -∗
-      wpHart γs g h (.release k) := by
+    resvVar γs r ⊢@{IProp GF} (resvVar γs none -∗ wpHart γs g h k gh gh) -∗
+      wpHart γs g h (.release k) rh gh := by
   iintro Hr K
   iapply wpHart_release_acc
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
-  inext
   iexists r
   iframe Hr
-  iintro Hcr Hr
+  iintro Hr
   imod Hclose
   imodintro
-  iapply K $$ Hcr Hr
+  iapply K $$ Hr
 
 /-- `jump l`: the hart continues with the code at `l`. -/
 theorem wpHart_jump {l : Label} :
-    ▷ (£ 1 -∗ wpHart γs g h (code l)) ⊢@{IProp GF} wpHart γs g h (.jump l) := by
+    wpHart γs g h (code l) gh gh ⊢@{IProp GF} wpHart γs g h (.jump l) rh gh := by
   iintro K
   iapply wpHart_lift
   iintro %μ Hμ
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose
-  inext
-  iintro %m' %μ' %hs Hcr
+  iintro Hclose %m' %μ' %hs
   obtain ⟨rfl, rfl⟩ := HartStep.jump_iff.1 hs
   imod Hclose
   imodintro
-  iframe Hμ
-  iapply K $$ Hcr
+  iframe Hμ K
 
 /-- `halt`: the hart loops in place for ever. -/
-theorem wpHart_halt : ⊢@{IProp GF} wpHart γs g h .halt := by
-  iloeb as IH
-  iapply wpHart_lift
-  iintro %μ Hμ
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose
-  inext
-  iintro %m' %μ' %hs -
-  obtain ⟨rfl, rfl⟩ := HartStep.halt_iff.1 hs
-  imod Hclose
-  imodintro
-  iframe Hμ
-  iexact IH
+theorem wpHart_halt : ⊢@{IProp GF} wpHart γs g h .halt rh gh := by
+  iapply (wpHart_coind (rh := rh) (gh := gh) (m := fun _ : Unit => .halt)
+    (I := fun _ => iprop(emp))) $$ [] %() []
+  · iintro !> %gh' %_ #IH %_ -
+    iapply wpHart_lift
+    iintro %μ Hμ
+    iapply fupd_mask_intro Std.LawfulSet.empty_subset
+    iintro Hclose %m' %μ' %hs
+    obtain ⟨rfl, rfl⟩ := HartStep.halt_iff.1 hs
+    imod Hclose
+    imodintro
+    iframe Hμ
+    iapply IH $$ %()
+    iempintro
+  · iempintro
 
 /-! ## The device -/
 
@@ -279,52 +267,48 @@ def popEvents : List Nat → List Event
 /-- At its loop head the device stays or takes its pop arm, with an update around the step that
 may open invariants. -/
 theorem wpDev_top_acc :
-    (|={⊤,∅}=> ▷ ∀ d, ⌜d = .top ∨ d = .pop⌝ -∗ £ 1 ={∅,⊤}=∗ wpDev γs g d)
-      ⊢@{IProp GF} wpDev γs g .top := by
+    (|={⊤,∅}=> ∀ d, ⌜d = .top ∨ d = .pop⌝ ={∅,⊤}=∗ wpDev γs g d gh gh)
+      ⊢@{IProp GF} wpDev γs g .top rh gh := by
   iintro H
   iapply wpDev_lift
   iintro %μ %es %_ ⟨Hμ, He, Ho⟩
   imod H with H
   imodintro
-  inext
-  iintro %es' %d' %μ' %hs Hcr
+  iintro %es' %d' %μ' %hs
   obtain ⟨rfl, rfl, hd⟩ := DevStep.top_iff.1 hs
-  imod H $$ %d' %hd Hcr with Hw
+  imod H $$ %d' %hd with Hw
   imodintro
   rw [List.append_nil]
   iframe Hμ He Ho Hw
 
 /-- At its loop head the device stays or takes its pop arm. -/
 theorem wpDev_top :
-    ▷ (∀ d, ⌜d = .top ∨ d = .pop⌝ -∗ £ 1 -∗ wpDev γs g d) ⊢@{IProp GF} wpDev γs g .top := by
+    (∀ d, ⌜d = .top ∨ d = .pop⌝ -∗ wpDev γs g d gh gh) ⊢@{IProp GF} wpDev γs g .top rh gh := by
   iintro K
   iapply wpDev_top_acc
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose
-  inext
-  iintro %d %hd Hcr
+  iintro Hclose %d %hd
   imod Hclose
   imodintro
-  iapply K $$ %d %hd Hcr
+  iapply K $$ %d %hd
 
 /-- The pop arm, with the queue, the era's bytes and the events supplied under an update that may
 open invariants: it emits the head of the queue, if any, which joins the era's bytes and the
 events so far, and returns to the loop head. -/
 theorem wpDev_pop_acc :
-    (|={⊤,∅}=> ▷ ∃ q bs es, queueVar γs q ∗ outVar γs bs ∗ eventsVar es ∗
-      (⌜Eras es g true ∧ bs = openBytes es⌝ -∗ £ 1 -∗ queueVar γs q.tail -∗
-        outVar γs (bs ++ q.take 1) -∗ eventsVar (es ++ popEvents q) ={∅,⊤}=∗ wpDev γs g .top))
-      ⊢@{IProp GF} wpDev γs g .pop := by
+    (|={⊤,∅}=> ∃ q bs es, queueVar γs q ∗ outVar γs bs ∗ eventsVar es ∗
+      (⌜Eras es g true ∧ bs = openBytes es⌝ -∗ queueVar γs q.tail -∗
+        outVar γs (bs ++ q.take 1) -∗ eventsVar (es ++ popEvents q) ={∅,⊤}=∗
+          wpDev γs g .top gh gh))
+      ⊢@{IProp GF} wpDev γs g .pop rh gh := by
   iintro H
   iapply wpDev_lift
   iintro %μ %es₀ %heras ⟨Hμ, He', Hb'⟩
   iunfold eraMirror at Hμ
   icases Hμ with ⟨Hs, Hr, Hq'⟩
-  imod H with H
+  imod H with ⟨%q, %bs, %es, Hq, Hb, He, K⟩
   imodintro
-  inext
-  icases H with ⟨%q, %bs, %es, Hq, Hb, He, K⟩
-  iintro %es' %d' %μ' %hs Hcr
+  iintro %es' %d' %μ' %hs
   obtain ⟨rfl, hpop⟩ := DevStep.pop_iff.1 hs
   rcases hpop with ⟨b, q₀, hq₀, rfl, rfl⟩ | ⟨hq₀, rfl, rfl⟩
   · imod queueVar_update _ _ _ q₀ $$ Hq Hq' with ⟨%hq, Hq, Hq'⟩
@@ -334,7 +318,7 @@ theorem wpDev_pop_acc :
     obtain rfl : q = b :: q₀ := hq.trans hq₀
     simp only [popEvents, List.tail_cons, List.take_succ_cons, List.take_zero,
       openBytes_append_byteOut]
-    imod K $$ %⟨heras, trivial⟩ Hcr Hq Hb He with Hw
+    imod K $$ %⟨heras, trivial⟩ Hq Hb He with Hw
     imodintro
     iunfold eraMirror
     iframe Hs Hr Hq' He' Hb' Hw
@@ -344,7 +328,7 @@ theorem wpDev_pop_acc :
     subst he hb
     obtain rfl : q = [] := hq.trans hq₀
     simp only [popEvents, List.tail_nil, List.take_nil, List.append_nil]
-    imod K $$ %⟨heras, trivial⟩ Hcr Hq Hb He with Hw
+    imod K $$ %⟨heras, trivial⟩ Hq Hb He with Hw
     imodintro
     iunfold eraMirror
     rw [hq₀]
@@ -356,19 +340,18 @@ eras with era `g` open, and that the era's bytes are those emitted since the las
 event. -/
 theorem wpDev_pop {q bs : List Nat} {es : List Event} :
     queueVar γs q ⊢@{IProp GF} outVar γs bs -∗ eventsVar es -∗
-      ▷ (⌜Eras es g true ∧ bs = openBytes es⌝ -∗ £ 1 -∗ queueVar γs q.tail -∗
-        outVar γs (bs ++ q.take 1) -∗ eventsVar (es ++ popEvents q) -∗ wpDev γs g .top) -∗
-      wpDev γs g .pop := by
+      (⌜Eras es g true ∧ bs = openBytes es⌝ -∗ queueVar γs q.tail -∗
+        outVar γs (bs ++ q.take 1) -∗ eventsVar (es ++ popEvents q) -∗ wpDev γs g .top gh gh) -∗
+      wpDev γs g .pop rh gh := by
   iintro Hq Hb He K
   iapply wpDev_pop_acc
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
-  inext
   iexists q, bs, es
   iframe Hq Hb He
-  iintro %hf Hcr Hq Hb He
+  iintro %hf Hq Hb He
   imod Hclose
   imodintro
-  iapply K $$ %hf Hcr Hq Hb He
+  iapply K $$ %hf Hq Hb He
 
 end Lantana.ToyMach

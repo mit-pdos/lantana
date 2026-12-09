@@ -6,16 +6,18 @@ module
 
 public import Lantana.ToyMach.Resources
 public import Lantana.ProgramLogic.OwnedActions
+public import Lantana.ProgramLogic.Coind
 
 /-! # ToyMach: the weakest preconditions and the base lemmas
 
 The weakest preconditions of a hart and of the device at a thread id, with the counts that the
 thread owns and half of the record of its bill (`wpHartAt`, `wpDevAt`; `wpHart`, `wpDev` at the
-empty bill), and the power thread's (`wpPower`).  A step over the toy's state interpretation
+empty bill), and the power thread's (`wpPower`), each at the coinduction hypotheses `rh`, `gh`
+of `lWP⟨rh, gh⟩` (plain by default).  A step over the toy's state interpretation
 (`lwp_step_gen_mupd`, `lwp_step_gen`) gives the base lemmas of a live and of a dead thread
-(`wpHartAt_lift_gen`, `wpHartAt_of_eraOver`, `wpDevAt_lift_gen`, `wpDevAt_of_eraOver`).  The
-ledger's operations are model updates (`bill_obl_new`, `bill_erase_discharged`,
-`wpHartAt_bill`, `wpDevAt_bill`).
+(`wpHartAt_lift_gen`, `wpHartAt_of_eraOver`, `wpDevAt_lift_gen`, `wpDevAt_of_eraOver`).
+Coinduction over the threads is `wpHart_coind`, `wpDev_coind`.  The ledger's operations are
+model updates (`bill_obl_new`, `bill_erase_discharged`, `wpHartAt_bill`, `wpDevAt_bill`).
 See `docs/toymach.md`, §3.2 and §6. -/
 
 @[expose] public noncomputable section
@@ -23,14 +25,14 @@ See `docs/toymach.md`, §3.2 and §6. -/
 namespace Lantana.ToyMach
 
 open Iris Iris.BI Iris.ProofMode
-open scoped Lantana.Measure
+open scoped Lantana.Measure NoStepIndex.Lattice
 open Iris.ProgramLogic (toVal Language PrimStep EvContext)
 open Iris.ProgramLogic.PrimStep (primStep)
 
 theorem fill_eq (K : Unit) (e : Expr) : EvContext.fill K e = e := rfl
 
-variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
-  [TemporalInterp Expr State Event GF]
+variable {GF : WorldSig} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+  [TemporalInterp Expr State Event GF] {rh gh : lwp.Hyp Expr Val GF}
 
 /-! ## The weakest preconditions -/
 
@@ -38,34 +40,37 @@ variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event G
 progress assumption `progress i`, whose count its entry in the ledger holds (`ThOwns i`), and half
 of the record of its bill `B`. -/
 def wpHartAt (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadId) (c : Idx → Nat) (B : OblIds)
-    (m : Prog) : IProp GF :=
+    (m : Prog) (rh : lwp.Hyp Expr Val GF := ⊥) (gh : lwp.Hyp Expr Val GF := ⊥) : IProp GF :=
   iprop(isEra g γs -∗ Fair.countsOn (ThOwns i) c -∗ billIs i B -∗
-    lWP (Expr.hart g h m) @ i; ⊤ {{ fun v : Empty => nomatch v }})
+    lWP⟨rh, gh⟩ (Expr.hart g h m) @ i; ⊤ {{ fun v : Empty => nomatch v }})
 
 /-- The weakest precondition of hart `h` of era `g`, with the rest `m` of its program, at every
 thread id and every counts, at the empty bill. -/
-def wpHart (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) : IProp GF :=
-  iprop(∀ i c, wpHartAt γs g h i c ∅ m)
+def wpHart (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) (rh : lwp.Hyp Expr Val GF := ⊥)
+    (gh : lwp.Hyp Expr Val GF := ⊥) : IProp GF :=
+  iprop(∀ i c, wpHartAt γs g h i c ∅ m rh gh)
 
 /-- The device of era `g` at `d` and at thread `i`, holding the counts `c` of the assumptions `i`
 owns and half of the record of its bill `B`. -/
-def wpDevAt (γs : EraNames) (g : Nat) (i : ThreadId) (c : Idx → Nat) (B : OblIds) (d : DevProg) :
-    IProp GF :=
+def wpDevAt (γs : EraNames) (g : Nat) (i : ThreadId) (c : Idx → Nat) (B : OblIds) (d : DevProg)
+    (rh : lwp.Hyp Expr Val GF := ⊥) (gh : lwp.Hyp Expr Val GF := ⊥) : IProp GF :=
   iprop(isEra g γs -∗ Fair.countsOn (fun f : Idx => f.owner = i) c -∗ billIs i B -∗
-    lWP (Expr.dev g d) @ i; ⊤ {{ fun v : Empty => nomatch v }})
+    lWP⟨rh, gh⟩ (Expr.dev g d) @ i; ⊤ {{ fun v : Empty => nomatch v }})
 
 /-- The weakest precondition of the device of era `g` at `d`, at every thread id and every
 counts, at the empty bill. -/
-def wpDev (γs : EraNames) (g : Nat) (d : DevProg) : IProp GF :=
-  iprop(∀ i c, wpDevAt γs g i c ∅ d)
+def wpDev (γs : EraNames) (g : Nat) (d : DevProg) (rh : lwp.Hyp Expr Val GF := ⊥)
+    (gh : lwp.Hyp Expr Val GF := ⊥) : IProp GF :=
+  iprop(∀ i c, wpDevAt γs g i c ∅ d rh gh)
 
 /-- The weakest precondition of the power thread. -/
-def wpPower (i : ThreadId) : IProp GF :=
-  iprop(lWP Expr.power @ i; ⊤ {{ fun v : Empty => nomatch v }})
+def wpPower (i : ThreadId) (rh : lwp.Hyp Expr Val GF := ⊥) (gh : lwp.Hyp Expr Val GF := ⊥) :
+    IProp GF :=
+  iprop(lWP⟨rh, gh⟩ Expr.power @ i; ⊤ {{ fun v : Empty => nomatch v }})
 
 /-- A hart's weakest precondition at every thread id and every counts holds at any of them. -/
 theorem wpHartAt_of_wpHart {γs : EraNames} {g : Nat} {h : HartId} {m : Prog} (i : ThreadId)
-    (c : Idx → Nat) : wpHart γs g h m ⊢@{IProp GF} wpHartAt γs g h i c ∅ m := by
+    (c : Idx → Nat) : wpHart γs g h m rh gh ⊢@{IProp GF} wpHartAt γs g h i c ∅ m rh gh := by
   iintro Hw
   iunfold wpHart at Hw
   iapply Hw
@@ -73,7 +78,7 @@ theorem wpHartAt_of_wpHart {γs : EraNames} {g : Nat} {h : HartId} {m : Prog} (i
 /-- The device's weakest precondition at every thread id and every counts holds at any of
 them. -/
 theorem wpDevAt_of_wpDev {γs : EraNames} {g : Nat} {d : DevProg} (i : ThreadId) (c : Idx → Nat) :
-    wpDev γs g d ⊢@{IProp GF} wpDevAt γs g i c ∅ d := by
+    wpDev γs g d rh gh ⊢@{IProp GF} wpDevAt γs g i c ∅ d rh gh := by
   iintro Hw
   iunfold wpDev at Hw
   iapply Hw
@@ -83,7 +88,7 @@ of the record of its bill, runs with any postcondition. -/
 theorem wpHartAt_lwp {γs : EraNames} {g : Nat} {h : HartId} {m : Prog} {j : ThreadId}
     {c : Idx → Nat} {B : OblIds} (Φ : Val → IProp GF) :
     isEra g γs ⊢@{IProp GF} Fair.countsOn (ThOwns j) c -∗ billIs j B -∗
-      wpHartAt γs g h j c B m -∗ lWP (Expr.hart g h m) @ j; ⊤ {{ Φ }} := by
+      wpHartAt γs g h j c B m rh gh -∗ lWP⟨rh, gh⟩ (Expr.hart g h m) @ j; ⊤ {{ Φ }} := by
   iintro #Hera Hc Hb Hw
   iunfold wpHartAt at Hw
   iapply lwp_mono (Φ := fun v : Empty => nomatch v) (fun v => nomatch v)
@@ -92,7 +97,7 @@ theorem wpHartAt_lwp {γs : EraNames} {g : Nat} {h : HartId} {m : Prog} {j : Thr
 /-- A hart's weakest precondition depends on its counts only at the assumptions of `ThOwns i`. -/
 theorem wpHartAt_congr {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c c' : Idx → Nat}
     {B : OblIds} {m : Prog} (hc : ∀ f, ThOwns i f → c f = c' f) :
-    wpHartAt γs g h i c B m ⊢@{IProp GF} wpHartAt γs g h i c' B m := by
+    wpHartAt γs g h i c B m rh gh ⊢@{IProp GF} wpHartAt γs g h i c' B m rh gh := by
   iintro Hw
   iunfold wpHartAt
   iintro #Hera Hc Hb
@@ -105,18 +110,140 @@ half of the record of its bill, runs with any postcondition. -/
 theorem wpDevAt_lwp {γs : EraNames} {g : Nat} {d : DevProg} {j : ThreadId} {c : Idx → Nat}
     {B : OblIds} (Φ : Val → IProp GF) :
     isEra g γs ⊢@{IProp GF} Fair.countsOn (fun f : Idx => f.owner = j) c -∗ billIs j B -∗
-      wpDevAt γs g j c B d -∗ lWP (Expr.dev g d) @ j; ⊤ {{ Φ }} := by
+      wpDevAt γs g j c B d rh gh -∗ lWP⟨rh, gh⟩ (Expr.dev g d) @ j; ⊤ {{ Φ }} := by
   iintro #Hera Hc Hb Hw
   iunfold wpDevAt at Hw
   iapply lwp_mono (Φ := fun v : Empty => nomatch v) (fun v => nomatch v)
   iapply Hw $$ Hera Hc Hb
+
+section HypMono
+variable {rh' gh' : lwp.Hyp Expr Val GF} (hr : ∀ a, rh a ⊢ rh' a) (hg : ∀ a, gh a ⊢ gh' a)
+include hr hg
+
+theorem wpHartAt_hyp_mono {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat}
+    {B : OblIds} {m : Prog} :
+    wpHartAt γs g h i c B m rh gh ⊢@{IProp GF} wpHartAt γs g h i c B m rh' gh' := by
+  iintro Hw
+  iunfold wpHartAt at Hw
+  iunfold wpHartAt
+  iintro #Hera Hc Hb
+  iapply lwp_hyp_mono hr hg
+  iapply Hw $$ Hera Hc Hb
+
+theorem wpHart_hyp_mono {γs : EraNames} {g : Nat} {h : HartId} {m : Prog} :
+    wpHart γs g h m rh gh ⊢@{IProp GF} wpHart γs g h m rh' gh' := by
+  iintro Hw
+  iunfold wpHart at Hw
+  iunfold wpHart
+  iintro %i %c
+  iapply wpHartAt_hyp_mono hr hg $$ Hw
+
+theorem wpDevAt_hyp_mono {γs : EraNames} {g : Nat} {i : ThreadId} {c : Idx → Nat} {B : OblIds}
+    {d : DevProg} :
+    wpDevAt γs g i c B d rh gh ⊢@{IProp GF} wpDevAt γs g i c B d rh' gh' := by
+  iintro Hw
+  iunfold wpDevAt at Hw
+  iunfold wpDevAt
+  iintro #Hera Hc Hb
+  iapply lwp_hyp_mono hr hg
+  iapply Hw $$ Hera Hc Hb
+
+theorem wpDev_hyp_mono {γs : EraNames} {g : Nat} {d : DevProg} :
+    wpDev γs g d rh gh ⊢@{IProp GF} wpDev γs g d rh' gh' := by
+  iintro Hw
+  iunfold wpDev at Hw
+  iunfold wpDev
+  iintro %i %c
+  iapply wpDevAt_hyp_mono hr hg $$ Hw
+
+theorem wpPower_hyp_mono {i : ThreadId} :
+    wpPower i rh gh ⊢@{IProp GF} wpPower i rh' gh' :=
+  lwp_hyp_mono hr hg
+
+end HypMono
+
+/-- Coinduction over a family of harts' weakest preconditions at all thread ids and counts:
+those of `I x` hold at `⟨rh, gh⟩` if they hold at `⟨rh, gh'⟩` for every `gh' ≥ gh` at
+which they hold at `⟨gh', gh'⟩`. -/
+theorem wpHart_coind {A : Type _} {I : A → IProp GF} {γs : EraNames} {g : Nat} {h : HartId}
+    {m : A → Prog} :
+    □ (∀ gh' : lwp.Hyp Expr Val GF, ⌜gh ≤ gh'⌝ -∗
+        □ (∀ x, I x -∗ wpHart γs g h (m x) gh' gh') -∗ ∀ x, I x -∗ wpHart γs g h (m x) rh gh') ⊢
+      ∀ x, I x -∗ wpHart γs g h (m x) rh gh := by
+  have key := lwp_coind_gen_le (r := rh) (g := gh) (s := .NotStuck)
+    (I := fun y : A × ThreadId × (Idx → Nat) => iprop(I y.1 ∗ isEra g γs ∗
+      Fair.countsOn (ThOwns y.2.1) y.2.2 ∗ billIs y.2.1 ∅))
+    (i := fun y => y.2.1) (E := fun _ => ⊤) (e := fun y => Expr.hart g h (m y.1))
+    (Φ := fun _ (w : Val) => nomatch w)
+  iintro #H %x HI
+  iunfold wpHart
+  iintro %i %c
+  iunfold wpHartAt
+  iintro #Hera Hc Hb
+  ihave Hco := key $$ []
+  · iintro !> %gh' %hg #IH %y ⟨HI, #Hera, Hc, Hb⟩
+    ihave Hw := H $$ %gh' %hg [] %y.1 HI
+    · iintro !> %z HI
+      iunfold wpHart
+      iintro %i' %c'
+      iunfold wpHartAt
+      iintro #Hera' Hc' Hb'
+      iapply lwp_mono (fun v => nomatch v)
+      iapply lwp_base
+      iapply IH $$ %(z, i', c')
+      iframe HI Hera' Hc' Hb'
+    iunfold wpHart at Hw
+    ihave Hw := Hw $$ %y.2.1 %y.2.2
+    iunfold wpHartAt at Hw
+    iapply lwp_mono (fun v => nomatch v)
+    iapply Hw $$ Hera Hc Hb
+  ihave Hco := Hco $$ %(x, i, c) [HI Hc Hb]
+  · iframe HI Hera Hc Hb
+  iapply lwp_mono (fun v => nomatch v) $$ Hco
+
+/-- `wpHart_coind` for the device. -/
+theorem wpDev_coind {A : Type _} {I : A → IProp GF} {γs : EraNames} {g : Nat}
+    {d : A → DevProg} :
+    □ (∀ gh' : lwp.Hyp Expr Val GF, ⌜gh ≤ gh'⌝ -∗
+        □ (∀ x, I x -∗ wpDev γs g (d x) gh' gh') -∗ ∀ x, I x -∗ wpDev γs g (d x) rh gh') ⊢
+      ∀ x, I x -∗ wpDev γs g (d x) rh gh := by
+  have key := lwp_coind_gen_le (r := rh) (g := gh) (s := .NotStuck)
+    (I := fun y : A × ThreadId × (Idx → Nat) => iprop(I y.1 ∗ isEra g γs ∗
+      Fair.countsOn (fun f : Idx => f.owner = y.2.1) y.2.2 ∗ billIs y.2.1 ∅))
+    (i := fun y => y.2.1) (E := fun _ => ⊤) (e := fun y => Expr.dev g (d y.1))
+    (Φ := fun _ (w : Val) => nomatch w)
+  iintro #H %x HI
+  iunfold wpDev
+  iintro %i %c
+  iunfold wpDevAt
+  iintro #Hera Hc Hb
+  ihave Hco := key $$ []
+  · iintro !> %gh' %hg #IH %y ⟨HI, #Hera, Hc, Hb⟩
+    ihave Hw := H $$ %gh' %hg [] %y.1 HI
+    · iintro !> %z HI
+      iunfold wpDev
+      iintro %i' %c'
+      iunfold wpDevAt
+      iintro #Hera' Hc' Hb'
+      iapply lwp_mono (fun v => nomatch v)
+      iapply lwp_base
+      iapply IH $$ %(z, i', c')
+      iframe HI Hera' Hc' Hb'
+    iunfold wpDev at Hw
+    ihave Hw := Hw $$ %y.2.1 %y.2.2
+    iunfold wpDevAt at Hw
+    iapply lwp_mono (fun v => nomatch v)
+    iapply Hw $$ Hera Hc Hb
+  ihave Hco := Hco $$ %(x, i, c) [HI Hc Hb]
+  · iframe HI Hera Hc Hb
+  iapply lwp_mono (fun v => nomatch v) $$ Hco
 
 /-! ## A step that forks nothing and keeps the statuses -/
 
 /-- A step of thread `i` that forks nothing and keeps the statuses, over the toy's state
 interpretation, with a base model update in front of it: the thread's entry comes out of the
 ledger at its bill `B`, the counts `c` of a part `S` of the assumptions come back with the
-grants of the step, and the entry goes back at a bill `B'`. -/
+grants of the step, and the entry goes back at a bill `B'`; after the step `gh` is usable. -/
 theorem lwp_step_gen_mupd {i : ThreadId} {e : Expr} {B : OblIds} {Φ : Val → IProp GF}
     (hkeep : KeepsCrashed (Ectx := Unit) i e)
     (hfork : ∀ σ es' e₂ σ₂ efs, primStep (e, σ) es' (e₂, σ₂, efs) → efs = []) :
@@ -132,11 +259,11 @@ theorem lwp_step_gen_mupd {i : ThreadId} {e : Expr} {B : OblIds} {Φ : Val → I
             Fair.outcomes (Fairness.Assumptions.move (Idx := Idx) (tp, σ) (tp.set i e₂, σ₂)) Rf -∗
             Fair.countsOn S (fun f => c f +
               (Fairness.Assumptions.move (Idx := Idx) (tp, σ) (tp.set i e₂, σ₂) f).grants) -∗
-            ▷ (£ 1 ={∅,⊤}=∗ stateMirrors σ₂ (es ++ es') ∗
-              ∃ B', ledgerEntry i e₂ B' ∗ (billIs i B' -∗ lWP e₂ @ i; ⊤ {{ Φ }})))) -∗
-      lWP e @ i; ⊤ {{ Φ }} := by
+            |={∅,⊤}=> stateMirrors σ₂ (es ++ es') ∗
+              ∃ B', ledgerEntry i e₂ B' ∗ (billIs i B' -∗ lWP⟨gh, gh⟩ e₂ @ i; ⊤ {{ Φ }}))) -∗
+      lWP⟨rh, gh⟩ e @ i; ⊤ {{ Φ }} := by
   iintro Hb H
-  iapply lwp_lift_step_or_crashed_later_owned_mupd rfl hkeep
+  iapply lwp_lift_step_or_crashed_fupd_owned_mupd rfl hkeep
   iintro %K %n %σ %es %tp %_ %hi Hs
   rw [fill_eq] at hi
   rw [stateInterp_eq]
@@ -163,9 +290,7 @@ theorem lwp_step_gen_mupd {i : ThreadId} {e : Expr} {B : OblIds} {Φ : Val → I
   iintro HG HW Hc HO -
   simp only [fill_eq, List.append_nil]
   ispecialize H $$ HG HW HO Hc
-  inext
-  iintro Hcr
-  imod H $$ Hcr with ⟨Hm, %B', Hent, Hwp⟩
+  imod H with ⟨Hm, %B', Hent, Hwp⟩
   imod Hl $$ %e₂ %B' Hent with ⟨Hl, Hb⟩
   imodintro
   rw [stateInterp_eq]
@@ -198,9 +323,9 @@ theorem lwp_step_gen {i : ThreadId} {e : Expr} {c : Idx → Nat} {B : OblIds} {�
             Fair.outcomes (Fairness.Assumptions.move (Idx := Idx) (tp, σ) (tp.set i e₂, σ₂)) Rf -∗
             Fair.countsOn (fun f : Idx => f.owner = i) (fun f => c f +
               (Fairness.Assumptions.move (Idx := Idx) (tp, σ) (tp.set i e₂, σ₂) f).grants) -∗
-            ▷ (£ 1 ={∅,⊤}=∗ stateMirrors σ₂ (es ++ es') ∗
-              ∃ B', ledgerEntry i e₂ B' ∗ (billIs i B' -∗ lWP e₂ @ i; ⊤ {{ Φ }})))) -∗
-      lWP e @ i; ⊤ {{ Φ }} := by
+            |={∅,⊤}=> stateMirrors σ₂ (es ++ es') ∗
+              ∃ B', ledgerEntry i e₂ B' ∗ (billIs i B' -∗ lWP⟨gh, gh⟩ e₂ @ i; ⊤ {{ Φ }}))) -∗
+      lWP⟨rh, gh⟩ e @ i; ⊤ {{ Φ }} := by
   iintro Hc Hb H
   iapply lwp_step_gen_mupd hkeep hfork $$ Hb
   iintro %tp %σ %es %n %hi %hS Hm Hent
@@ -232,11 +357,11 @@ theorem hart_not_enabled {tp : ThreadPool Expr} {σ : State} {i : ThreadId} {g :
 /-- **A dead hart**, at exact counts and any bill: once its era is over, a hart loops for ever at
 no cost, and its bill goes back empty. -/
 theorem wpHartAt_of_eraOver (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) :
-    eraOver g ⊢@{IProp GF} ∀ i c B, wpHartAt γs g h i c B m := by
+    eraOver g ⊢@{IProp GF} ∀ i c B, wpHartAt γs g h i c B m rh gh := by
   iintro #Ho
   unfold wpHartAt
-  iloeb as IH
   iintro %i %c %B #Hera Hc Hb
+  lwp_coind as IH generalizing %c %B with gh'
   iapply lwp_step_gen_mupd (keepsCrashed_hart i g h m) hart_noFork $$ Hb
   iintro %tp %σ %es %n %hi %hS Hm Hent
   icases stateMirrors_eraOver $$ Hm Ho with ⟨%hlt, Hm⟩
@@ -262,8 +387,6 @@ theorem wpHartAt_of_eraOver (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) :
   isplitr
   · iapply Fair.witnesses_empty
   iintro HG - - Hc
-  inext
-  iintro -
   imod Hclose
   imodintro
   rw [List.append_nil]
@@ -273,11 +396,11 @@ theorem wpHartAt_of_eraOver (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) :
   · iapply ledgerEntry_empty i (.hart g h m) nofun e
     iframe HG Hcnt
   iintro Hb
-  iapply IH $$ %i %_ %∅ Hera Hc Hb
+  iapply IH $$ %_ %∅ Hc Hb
 
 /-- **A dead hart**: once its era is over, a hart loops for ever at no cost. -/
 theorem wpHart_of_eraOver (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) :
-    eraOver g ⊢@{IProp GF} wpHart γs g h m := by
+    eraOver g ⊢@{IProp GF} wpHart γs g h m rh gh := by
   iintro #Ho
   iunfold wpHart
   iintro %i %c
@@ -298,10 +421,10 @@ theorem wpHartAt_lift_gen (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadId)
             (tp.set i (Expr.hart g h m'), { σ with m := μ' })⌝ -∗
           Wit.creds R -∗ Fair.outcomes mv Rf -∗
           Fair.countsOn (ThOwns i) (fun f => c f + (mv f).grants) -∗
-          ▷ (£ 1 ={∅,⊤}=∗ eraMirror γs μ' ∗
+          |={∅,⊤}=> eraMirror γs μ' ∗
             Fair.countsOn (ThOwns i) (fun f => c f + (mv f).grants) ∗
-            wpHartAt γs g h i (fun f => c f + (mv f).grants) B m'))
-    ⊢@{IProp GF} wpHartAt γs g h i c B m := by
+            wpHartAt γs g h i (fun f => c f + (mv f).grants) B m' gh gh)
+    ⊢@{IProp GF} wpHartAt γs g h i c B m rh gh := by
   iintro H
   iunfold wpHartAt
   iintro #Hera Hc Hb
@@ -365,9 +488,7 @@ theorem wpHartAt_lift_gen (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadId)
       · iunfold Fair.outcomes
         iapply BigSepS.bigSepS_empty.mpr
         iempintro
-      inext
-      iintro Hcred
-      imod H $$ Hcred with ⟨Hμ, Hc, Hwp⟩
+      imod H with ⟨Hμ, Hc, Hwp⟩
       imod hartPackage_refill kw α P B hP $$ HP Hcr with ⟨%α₀, HP, Hres⟩
       imodintro
       rw [List.append_nil]
@@ -414,9 +535,7 @@ theorem wpHartAt_lift_gen (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadId)
       iintro HB HW HO Hc
       icases countsOn_split_hart i c _ e $$ Hc with ⟨Hcnt, Hc⟩
       ispecialize H $$ %_ %rfl HW HO Hc
-      inext
-      iintro Hcred
-      imod H $$ Hcred with ⟨Hμ, Hc, Hwp⟩
+      imod H with ⟨Hμ, Hc, Hwp⟩
       imodintro
       rw [List.append_nil]
       isplitl [Hm Hμ He Ho]
@@ -456,8 +575,6 @@ theorem wpHartAt_lift_gen (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadId)
     isplitr
     · iapply Fair.witnesses_empty
     iintro HG - - Hc
-    inext
-    iintro -
     imod Hclose
     imodintro
     rw [List.append_nil]
@@ -467,7 +584,7 @@ theorem wpHartAt_lift_gen (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadId)
     · iapply ledgerEntry_empty i (.hart g h m) nofun e
       iframe HG Hcnt
     iintro Hb
-    ihave Hw := wpHartAt_of_eraOver γs g h m $$ Ho
+    ihave Hw := wpHartAt_of_eraOver (rh := gh) (gh := gh) γs g h m $$ Ho
     ispecialize Hw $$ %i %_ %∅
     iunfold wpHartAt at Hw
     iapply Hw $$ Hera Hc Hb
@@ -483,8 +600,8 @@ theorem wpHart_lift_gen (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) :
         (Wit.creds R -∗
           Fair.outcomes (Fairness.Assumptions.move (Idx := Idx) (tp, σ)
             (tp.set i (Expr.hart g h m'), { σ with m := μ' })) Rf -∗
-          ▷ (£ 1 ={∅,⊤}=∗ eraMirror γs μ' ∗ wpHart γs g h m')))
-    ⊢@{IProp GF} wpHart γs g h m := by
+          |={∅,⊤}=> eraMirror γs μ' ∗ wpHart γs g h m' gh gh))
+    ⊢@{IProp GF} wpHart γs g h m rh gh := by
   iintro H
   iunfold wpHart
   iintro %i %c
@@ -506,20 +623,18 @@ theorem wpHart_lift_gen (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) :
   iintro %mv %hmv HW HO Hc
   subst hmv
   ispecialize H $$ HW HO
-  inext
-  iintro Hcr
-  imod H $$ Hcr with ⟨Hμ, Hwp⟩
+  imod H with ⟨Hμ, Hwp⟩
   imodintro
   iframe Hμ Hc
   iapply wpHartAt_of_wpHart $$ Hwp
 
 /-- **A live hart**, in the shape of Iris-Lean's `wp_lift_step`: the caller is handed the era's
-mirrors at the machine `μ`; after a later, for every step `HartStep h m μ m' μ'`, it gets `£ 1`
-and gives back the mirrors at `μ'` and `wpHart γs g h m'`. -/
+mirrors at the machine `μ`; for every step `HartStep h m μ m' μ'`, it gives back the mirrors at
+`μ'` and `wpHart γs g h m'`. -/
 theorem wpHart_lift (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) :
     (∀ μ, eraMirror γs μ ={⊤,∅}=∗
-      ▷ ∀ m' μ', ⌜HartStep h m μ m' μ'⌝ -∗ £ 1 ={∅,⊤}=∗ eraMirror γs μ' ∗ wpHart γs g h m')
-    ⊢@{IProp GF} wpHart γs g h m := by
+      ∀ m' μ', ⌜HartStep h m μ m' μ'⌝ ={∅,⊤}=∗ eraMirror γs μ' ∗ wpHart γs g h m' gh gh)
+    ⊢@{IProp GF} wpHart γs g h m rh gh := by
   iintro H
   iapply wpHart_lift_gen
   iintro %i %tp %σ %hi %hl Hμ
@@ -536,9 +651,7 @@ theorem wpHart_lift (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) :
   isplitr
   · iapply Fair.witnesses_empty
   iintro - -
-  inext
-  iintro Hcr
-  iapply H $$ %m' %μ' %hs Hcr
+  iapply H $$ %m' %μ' %hs
 
 /-! ## The device -/
 
@@ -550,11 +663,11 @@ theorem dev_noFork {g : Nat} {d : DevProg} :
 /-- **A dead device**, at exact counts and any bill: once its era is over, the device loops for
 ever at no cost, and its bill goes back empty. -/
 theorem wpDevAt_of_eraOver (γs : EraNames) (g : Nat) (d : DevProg) :
-    eraOver g ⊢@{IProp GF} ∀ i c B, wpDevAt γs g i c B d := by
+    eraOver g ⊢@{IProp GF} ∀ i c B, wpDevAt γs g i c B d rh gh := by
   iintro #Ho
   unfold wpDevAt
-  iloeb as IH
   iintro %i %c %B #Hera Hc Hb
+  lwp_coind as IH generalizing %c %B with gh'
   iapply lwp_step_gen (keepsCrashed_dev i g d) dev_noFork $$ Hc Hb
   iintro %tp %σ %es %hi %hS Hm Hent
   icases stateMirrors_eraOver $$ Hm Ho with ⟨%hlt, Hm⟩
@@ -577,8 +690,6 @@ theorem wpDevAt_of_eraOver (γs : EraNames) (g : Nat) (d : DevProg) :
   isplitr
   · iapply Fair.witnesses_empty
   iintro HG - - Hc
-  inext
-  iintro -
   imod Hclose
   imodintro
   rw [List.append_nil]
@@ -587,11 +698,11 @@ theorem wpDevAt_of_eraOver (γs : EraNames) (g : Nat) (d : DevProg) :
   isplitl [HG]
   · iapply ledgerEntry_dev_empty i g d $$ HG
   iintro Hb
-  iapply IH $$ %i %_ %∅ Hera Hc Hb
+  iapply IH $$ %_ %∅ Hc Hb
 
 /-- **A dead device**: once its era is over, the device loops for ever at no cost. -/
 theorem wpDev_of_eraOver (γs : EraNames) (g : Nat) (d : DevProg) :
-    eraOver g ⊢@{IProp GF} wpDev γs g d := by
+    eraOver g ⊢@{IProp GF} wpDev γs g d rh gh := by
   iintro #Ho
   iunfold wpDev
   iintro %i %c
@@ -613,11 +724,11 @@ theorem wpDevAt_lift_gen (γs : EraNames) (g : Nat) (i : ThreadId) (c : Idx → 
             (tp.set i (Expr.dev g d'), { σ with m := μ' })⌝ -∗
           Wit.creds R -∗ Fair.outcomes mv Rf -∗
           Fair.countsOn (fun f : Idx => f.owner = i) (fun f => c f + (mv f).grants) -∗
-          ▷ (£ 1 ={∅,⊤}=∗ eraMirror γs μ' ∗ eventsVar (es ++ es') ∗
+          |={∅,⊤}=> eraMirror γs μ' ∗ eventsVar (es ++ es') ∗
             outVar γs (openBytes (es ++ es')) ∗
             Fair.countsOn (fun f : Idx => f.owner = i) (fun f => c f + (mv f).grants) ∗
-            wpDevAt γs g i (fun f => c f + (mv f).grants) B d'))
-    ⊢@{IProp GF} wpDevAt γs g i c B d := by
+            wpDevAt γs g i (fun f => c f + (mv f).grants) B d' gh gh)
+    ⊢@{IProp GF} wpDevAt γs g i c B d rh gh := by
   iintro H
   iunfold wpDevAt
   iintro #Hera Hc Hb
@@ -649,9 +760,7 @@ theorem wpDevAt_lift_gen (γs : EraNames) (g : Nat) (i : ThreadId) (c : Idx → 
       rfl
     iintro HB HW HO Hc
     ispecialize H $$ %_ %rfl HW HO Hc
-    inext
-    iintro Hcr
-    imod H $$ Hcr with ⟨Hμ, He, Ho, Hc, Hwp⟩
+    imod H with ⟨Hμ, He, Ho, Hc, Hwp⟩
     imodintro
     isplitl [Hm Hμ He Ho]
     · iapply Hm $$ Hμ He Ho
@@ -681,8 +790,6 @@ theorem wpDevAt_lift_gen (γs : EraNames) (g : Nat) (i : ThreadId) (c : Idx → 
     isplitr
     · iapply Fair.witnesses_empty
     iintro HG - - Hc
-    inext
-    iintro -
     imod Hclose
     imodintro
     rw [List.append_nil]
@@ -691,7 +798,7 @@ theorem wpDevAt_lift_gen (γs : EraNames) (g : Nat) (i : ThreadId) (c : Idx → 
     isplitl [HG]
     · iapply ledgerEntry_dev_empty i g d $$ HG
     iintro Hb
-    ihave Hw := wpDevAt_of_eraOver γs g d $$ Ho
+    ihave Hw := wpDevAt_of_eraOver (rh := gh) (gh := gh) γs g d $$ Ho
     ispecialize Hw $$ %i %_ %∅
     iunfold wpDevAt at Hw
     iapply Hw $$ Hera Hc Hb
@@ -707,9 +814,9 @@ theorem wpDev_lift_gen (γs : EraNames) (g : Nat) (d : DevProg) :
         (Wit.creds R -∗
           Fair.outcomes (Fairness.Assumptions.move (Idx := Idx) (tp, σ)
             (tp.set i (Expr.dev g d'), { σ with m := μ' })) Rf -∗
-          ▷ (£ 1 ={∅,⊤}=∗ eraMirror γs μ' ∗ eventsVar (es ++ es') ∗
-            outVar γs (openBytes (es ++ es')) ∗ wpDev γs g d')))
-    ⊢@{IProp GF} wpDev γs g d := by
+          |={∅,⊤}=> eraMirror γs μ' ∗ eventsVar (es ++ es') ∗
+            outVar γs (openBytes (es ++ es')) ∗ wpDev γs g d' gh gh))
+    ⊢@{IProp GF} wpDev γs g d rh gh := by
   iintro H
   iunfold wpDev
   iintro %i %c
@@ -728,9 +835,7 @@ theorem wpDev_lift_gen (γs : EraNames) (g : Nat) (d : DevProg) :
   iintro %mv %hmv HW HO Hc
   subst hmv
   ispecialize H $$ HW HO
-  inext
-  iintro Hcr
-  imod H $$ Hcr with ⟨Hμ, He, Ho, Hwp⟩
+  imod H with ⟨Hμ, He, Ho, Hwp⟩
   imodintro
   iframe Hμ He Ho Hc
   iapply wpDevAt_of_wpDev $$ Hwp
@@ -740,10 +845,10 @@ mirrors, half of the events so far and half of the bytes the era has emitted, an
 `DevStep d μ es' d' μ'` gives them back after the step, with `wpDev γs g d'`. -/
 theorem wpDev_lift (γs : EraNames) (g : Nat) (d : DevProg) :
     (∀ μ es, ⌜Eras es g true⌝ -∗ eraMirror γs μ ∗ eventsVar es ∗ outVar γs (openBytes es)
-      ={⊤,∅}=∗ ▷ ∀ es' d' μ', ⌜DevStep d μ es' d' μ'⌝ -∗ £ 1 ={∅,⊤}=∗
+      ={⊤,∅}=∗ ∀ es' d' μ', ⌜DevStep d μ es' d' μ'⌝ ={∅,⊤}=∗
         eraMirror γs μ' ∗ eventsVar (es ++ es') ∗ outVar γs (openBytes (es ++ es')) ∗
-          wpDev γs g d')
-    ⊢@{IProp GF} wpDev γs g d := by
+          wpDev γs g d' gh gh)
+    ⊢@{IProp GF} wpDev γs g d rh gh := by
   iintro H
   iapply wpDev_lift_gen
   iintro %i %tp %σ %es %hi %hl %heras Hμ
@@ -757,9 +862,7 @@ theorem wpDev_lift (γs : EraNames) (g : Nat) (d : DevProg) :
   isplitr
   · iapply Fair.witnesses_empty
   iintro - -
-  inext
-  iintro Hcr
-  iapply H $$ %es' %d' %μ' %hs Hcr
+  iapply H $$ %es' %d' %μ' %hs
 
 /-! ## The ledger's operations -/
 
@@ -827,8 +930,8 @@ theorem bill_erase_discharged {j : ThreadId} {B : OblIds} {k : OblId} {E : CoPse
 of the bill, in a model update. -/
 theorem wpHartAt_bill {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat}
     {B : OblIds} {m : Prog} :
-    (billIs i B -∗ |={⊤}=>m ∃ B', billIs i B' ∗ wpHartAt γs g h i c B' m) ⊢@{IProp GF}
-      wpHartAt γs g h i c B m := by
+    (billIs i B -∗ |={⊤}=>m ∃ B', billIs i B' ∗ wpHartAt γs g h i c B' m rh gh) ⊢@{IProp GF}
+      wpHartAt γs g h i c B m rh gh := by
   iintro H
   iunfold wpHartAt
   iintro #Hera Hc Hb
@@ -842,8 +945,8 @@ theorem wpHartAt_bill {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c 
 /-- **The device changes its bill** in front of its weakest precondition, as `wpHartAt_bill`. -/
 theorem wpDevAt_bill {γs : EraNames} {g : Nat} {i : ThreadId} {c : Idx → Nat} {B : OblIds}
     {d : DevProg} :
-    (billIs i B -∗ |={⊤}=>m ∃ B', billIs i B' ∗ wpDevAt γs g i c B' d) ⊢@{IProp GF}
-      wpDevAt γs g i c B d := by
+    (billIs i B -∗ |={⊤}=>m ∃ B', billIs i B' ∗ wpDevAt γs g i c B' d rh gh) ⊢@{IProp GF}
+      wpDevAt γs g i c B d rh gh := by
   iintro H
   iunfold wpDevAt
   iintro #Hera Hc Hb
@@ -860,7 +963,8 @@ theorem wpDevAt_bill {γs : EraNames} {g : Nat} {i : ThreadId} {c : Idx → Nat}
 interpretation. -/
 theorem wpHartAt_halted {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat}
     {B : OblIds} :
-    (hartHalted i g h -∗ wpHartAt γs g h i c B .halt) ⊢@{IProp GF} wpHartAt γs g h i c B .halt := by
+    (hartHalted i g h -∗ wpHartAt γs g h i c B .halt rh gh) ⊢@{IProp GF}
+      wpHartAt γs g h i c B .halt rh gh := by
   iintro H
   iunfold wpHartAt
   iintro #Hera Hc Hb
