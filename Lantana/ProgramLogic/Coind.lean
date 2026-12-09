@@ -195,7 +195,7 @@ depend on them) form the family, at the fixed thread and mask; afterwards the co
 before. `with g hg` names the fresh hypothesis and keeps `hg : g₀ ≤ g`, with which
 `lwp_hyp_mono hg hg` restates a judgment at `⟨g₀, g₀⟩` at `⟨g, g⟩` in a nested loop. -/
 syntax (name := lwpCoind) "lwp_coind" " as " binderIdent (generalizingSelPats)?
-  (" with " ident (ppSpace ident)?)? : tactic
+  (" with " ident (ppSpace colGt ident)?)? : tactic
 
 elab_rules : tactic
   | `(tactic| lwp_coind as $IH:binderIdent $[$gen:generalizingSelPats]? $[with $g $[$hg]?]?) => do
