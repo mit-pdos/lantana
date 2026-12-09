@@ -95,9 +95,11 @@ instance : ModelGpreS Idx W := {}
 
 instance : RegGpreS Expr State Event W := {}
 
-/-! ## The invariant state is the closed world's -/
+/-! ## The interpretation is the closed world's; the full domain is full -/
 
-example : FullDomain W := inferInstance
+example : InvGS W := inferInstance
+
+example : @FullDomain W InvDomain.full := inferInstance
 
 /-- The obligations, the witnesses, the forest and the model history are allocated from nothing
 at the closed world. -/

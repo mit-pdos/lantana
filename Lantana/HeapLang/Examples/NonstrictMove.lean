@@ -39,7 +39,7 @@ open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-- The non-strict move: `k` may move below `q` when a witness layer `ℓq` of `q` is at most (not
 strictly below) the layer `ℓ` of the unit of fuel paid. -/
-class OblMoveNonstrict (GF : WorldSig) {Idx : Type} [ModelGS Idx GF]
+class OblMoveNonstrict (GF : WorldSig) {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
     [HeapGS GF] [FairChoices Idx] : Prop where
   move_le (E : CoPset) (p₁ : Parent) (q : OblId) (K₁ K₂ : OblIds) (k : OblId) (ℓ ℓq : Layer) :
     k ∈ K₁ → ℓq ≤ ℓ →
@@ -54,7 +54,7 @@ def loop : Val := hl_val(rec loop _ := loop #())
 /-! ## The loop runs forever on one unit of fuel -/
 
 section Spec
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx] [OblMoveNonstrict GF]
 
 /-- Each iteration moves the thread's obligation below a fresh one of the same layer, paying
@@ -102,13 +102,13 @@ abbrev σ0 : State := ⟨∅⟩
 def nonstrictN : Namespace := nroot.@"nonstrict"
 
 /-- The commitment of thread `0` to `True U False`, and its obligation with one unit of fuel. -/
-def mainRes {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
+def mainRes {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
     [FairChoices Idx] : IProp GF :=
   iprop(∃ x : OblId, untilI nonstrictN x 1 iprop(True) iprop(False) ∗
     (thKids 0 {x} ∗ thCarriers 0 {x} ∗ Obl.fuel x 0 1))
 
-instance mainRes_hasRank {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
-    [FairChoices Idx] : HasRank (mainRes (GF := GF)) (Rank.succ Rank.zero) := by
+instance mainRes_hasRank {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+    [HeapGS GF] [FairChoices Idx] : HasRank (mainRes (GF := GF)) (Rank.succ Rank.zero) := by
   unfold mainRes; infer_instance
 
 /-- What it guarantees (inferred): `True U False`. -/
@@ -119,20 +119,21 @@ def gMain : TrProp (EventCfg Exp State Empty) :=
 theorem gMain_false : gMain ⊆ ⌜False⌝ₜ :=
   fun _ ⟨⟨_, _, h, _⟩, _⟩ => h
 
-theorem guar_mainRes {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
-    [FairChoices Idx] [FullDomain GF] :
+theorem guar_mainRes {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+    [FairChoices Idx] :
     ⊢@{IProp GF} mainRes ⊨ₜ gMain := by
   unfold mainRes gMain
   exact (intoGuar_exists_ghost (hP := mainRes_hasRank) _ _).into_guar
 
 /-- With the non-strict move, the loop is verified with a commitment that is never kept: in
 every fair behavior from the initial configuration, eventually `False`. -/
-theorem unsound (hns : ∀ [ModelGS Empty ExGF] [HeapGS ExGF], OblMoveNonstrict ExGF)
+theorem unsound
+    (hns : ∀ [InvDomain ExGF] [ModelGS Empty ExGF] [HeapGS ExGF], OblMoveNonstrict ExGF)
     (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) : False := by
   refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 gMain ⌜False⌝ₜ gMain_false τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
-  intro _ _ _
+  intro _ _ _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   haveI : OblMoveNonstrict ExGF := hns
@@ -209,8 +210,8 @@ theorem loopRun_fairScheduling : fairScheduling loopRun := by
 
 /-- **The non-strict move is unsound**: assuming it, the fair run of the loop satisfies
 "eventually `False`". -/
-theorem absurd (hns : ∀ [ModelGS Empty ExGF] [HeapGS ExGF], OblMoveNonstrict ExGF) :
-    False :=
+theorem absurd
+    (hns : ∀ [InvDomain ExGF] [ModelGS Empty ExGF] [HeapGS ExGF], OblMoveNonstrict ExGF) : False :=
   unsound hns loopRun loopRun_isBehavior loopRun_fairScheduling rfl rfl
 
 end Adequacy

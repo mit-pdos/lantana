@@ -21,7 +21,8 @@ open Lantana.Model
 open scoped Lantana.TrProp
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-  [Crash Expr State Event Val] {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+  [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF]
   [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 
 /-! ## E3: the registry entries of the formulas -/
@@ -95,6 +96,7 @@ example {r : GF.I} [HasRank R r] [IntoGuar R G₁] [HasRank A Rank.zero] [StateF
     ⊢@{IProp GF} iprop((A ∨ A') ∗ R) ⊨ₜ ((TrProp.state φ ∨ₜ TrProp.state φ') ∧ₜ G₁) :=
   IntoGuar.into_guar
 
+omit [InvGS GF] in
 /-- `A ∗ A'` at the rank `Rank.max Rank.zero Rank.zero`, which is not normalised. -/
 theorem sep_max_zero (A A' : IProp GF) [HasRank A Rank.zero] [HasRank A' Rank.zero] :
     HasRank iprop(A ∗ A') (Rank.max (Rank.zero : GF.I) Rank.zero) :=
@@ -102,7 +104,7 @@ theorem sep_max_zero (A A' : IProp GF) [HasRank A Rank.zero] [HasRank A' Rank.ze
 
 /-- A goal rank that is not normalised, from an instance that instance search does not find. -/
 example [HasRank A Rank.zero] [StateFact A φ] [HasRank A' Rank.zero] [StateFact A' φ'] :
-    ⊢ @guar Expr State Event Val GF Idx _ _ _ _ _ _ iprop(A ∗ A') _ (sep_max_zero A A')
+    ⊢ @guar Expr State Event Val GF Idx _ _ _ _ _ _ _ iprop(A ∗ A') _ (sep_max_zero A A')
       (TrProp.state φ ∧ₜ TrProp.state φ') :=
   IntoGuar.into_guar
 

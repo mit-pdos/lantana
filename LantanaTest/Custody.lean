@@ -129,7 +129,7 @@ end Ledger
 /-! ## Custody and the step -/
 
 section Steps
-variable {GF : WorldSig} [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
+variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
   [TemporalInterp Exp St Unit GF] {i : ThreadId} {E : CoPset} {Φ : Unit → IProp GF}
 
 /-- A thread running `work m` creates an obligation below itself by `lwp_stateInterp_mupd`: its
@@ -305,7 +305,7 @@ end Steps
 /-! ## Custody with an invariant open -/
 
 section Finally
-variable {GF : WorldSig} [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
+variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
   {i : ThreadId} {E : CoPset} {Φ : Unit → IProp GF}
 
 /-- The state interpretation of the language holds no invariant. -/

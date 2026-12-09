@@ -99,8 +99,8 @@ instance : Coe TicketLockName TicketLock.TicketLockName := ⟨TicketLockName.toT
 /-! ## The mono cell -/
 
 section MonoCell
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockMonoG GF]
-  [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLockMonoG GF] [FairChoices Idx]
 
 /-- The mono cell: the authority over the lower bounds of `next`, with half of `next`'s
 points-to (`delete` leaves half of its freed points-to). -/
@@ -156,7 +156,7 @@ theorem guar_monoInv (γm : GName) (next : Loc) (v : Int) :
     · iapply guar_stateFact (next ↦{.own (1 : Qp).half} some (vz w))
   · iapply guar_stateFact (next ↦{.own (1 : Qp).half} (none : Option Val))
 
-variable [FullDomain GF]
+variable [InvDomain GF] [FullDomain GF]
 
 /-- The allocation of the cell, with its first registration. -/
 theorem nextGe_alloc (E : CoPset) (γm : GName) (next : Loc) (v : Int) :
@@ -193,8 +193,8 @@ attribute [local instance high] rankEq_max_one_succ
 /-! ## The invariants -/
 
 section Invariant
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockMonoG GF]
-  [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLockMonoG GF] [FairChoices Idx]
 
 /-- The alive branch of the lock invariant: `TicketLock.lockInvAlive` with half of `next ↦ n` and
 the registration of the mono cell for `n`. -/
@@ -268,7 +268,8 @@ end Invariant
 The specifications of `TicketLock`, for this lock. -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockMonoG GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLockMonoG GF]
   [FairChoices Idx] [FullDomain GF]
 
 /-- Opening the mono cell. -/
@@ -743,7 +744,8 @@ are reused, with the definitions of the loop (`loopV`, `acqPost`, the fuel maps)
 opens the invariant, and `acquire_spec` are those of `TicketLock` with the mono cell. -/
 
 section Acquire
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockMonoG GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLockMonoG GF]
   [FairChoices Idx] [FullDomain GF]
 open Lantana.HeapLang.Examples.TicketLock (loopV acqPost lockTokenInv layerLb embedMap witMap
   bigSepM_embedMap bigSepM_witMap holderSt holderSt_mono_n nextOwner ticketSt ticketSt_obl
@@ -1347,10 +1349,9 @@ def aliveFairLockTrSpec (tl : Val) : TrProp (EventCfg Exp State Empty) :=
   fairLockTrSpec tl ∧ₜ
     ∃ₜ (next : Loc) (curr : Loc), ⌜tl = vLock next curr⌝ₜ ∧ₜ □ₜ lockInvAliveTrSpec next curr
 
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockMonoG GF]
-  [FairChoices Idx] [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLockMonoG GF] [FairChoices Idx]
 
-omit [FullDomain GF] in
 /-- A registration of the mono cell guarantees its reading from then on. -/
 theorem guar_nextGe (γm : GName) (next : Loc) (v : Int) :
     ⊢@{IProp GF} nextGe γm next v ⊨ₜ □ₜ nextGeTrSpec next v := by
@@ -1432,8 +1433,8 @@ instance intoGuar_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF
 
 /-- A persistent alive token (as the queue keeps) rules out deletion, hence the left disjunct
 of `lockInv`: the lock invariant is registered under its alive branch. -/
-theorem isFairLock_register_alive (E : CoPset) (tl : Val) (γ : TicketLockName) (R : IProp GF)
-    {r : GF.I} [HasRank R r] (hE : ↑invN ⊆ E) :
+theorem isFairLock_register_alive [InvDomain GF] [FullDomain GF] (E : CoPset) (tl : Val)
+    (γ : TicketLockName) (R : IProp GF) {r : GF.I} [HasRank R r] (hE : ↑invN ⊆ E) :
     isFairLock tl γ R ⊢ (γ ↪LOCK_AL{.discard}) -∗ |={E}=>m isFairLockAlive tl γ R := by
   iintro #H #AL
   unfold isFairLock

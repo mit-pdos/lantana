@@ -22,7 +22,7 @@ namespace Lantana.Model
 
 open Iris Iris.BI Iris.ProofMode NoStepIndex
 
-variable {GF : WorldSig} [OSatGS GF] [G : InvGS GF]
+variable {GF : WorldSig} [OSatGS GF] [InvGS GF] [D : InvDomain GF]
 
 namespace OSat
 
@@ -30,7 +30,7 @@ namespace OSat
 def variant (k : OblId) (q : Qp) (P R : IProp GF) : IProp GF :=
   iprop((assigned k q ∗ P) ∨ (discharged k ∗ R))
 
-omit [InvGS GF] in
+omit [InvGS GF] [InvDomain GF] in
 instance variant_hasRank (k : OblId) (q : Qp) (P R : IProp GF) {r₁ r₂ t : GF.I}
     [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) t] :
     HasRank (variant (GF := GF) k q P R) t := by
@@ -41,16 +41,16 @@ def oinv (N : Namespace) (k : OblId) (q : Qp) (P R : IProp GF) {r₁ r₂ : GF.I
     [HasRank R r₂] : IProp GF :=
   Lantana.inv N (variant k q P R)
 
-omit [InvGS GF] in
+omit [InvGS GF] [InvDomain GF] in
 theorem variant_unfold (k : OblId) (q : Qp) (P R : IProp GF) :
     variant k q P R ⊣⊢ (assigned k q ∗ P) ∨ (discharged k ∗ R) := .rfl
 
-omit [InvGS GF] in
+omit [InvGS GF] [InvDomain GF] in
 instance oinv_persistent (N : Namespace) (k : OblId) (q : Qp) (P R : IProp GF) {r₁ r₂ : GF.I}
     [HasRank P r₁] [HasRank R r₂] : Persistent (oinv (GF := GF) N k q P R) := by
   unfold oinv; infer_instance
 
-omit [InvGS GF] in
+omit [InvGS GF] [InvDomain GF] in
 instance oinv_hasRank (N : Namespace) (k : OblId) (q : Qp) (P R : IProp GF)
     {r₁ r₂ r t : GF.I} [HasRank P r₁] [HasRank R r₂] [e : RankEq (Rank.max r₁ r₂) r]
     [RankEq (Rank.succ r) t] : HasRank (oinv (GF := GF) N k q P R) t := by
@@ -62,7 +62,7 @@ section Rules
 variable (E : CoPset) (N : Namespace) (k : OblId) (q : Qp) (P R : IProp GF) {r₁ r₂ r : GF.I}
   [HasRank P r₁] [HasRank R r₂]
 
-theorem oinv_acc [e : RankEq (Rank.max r₁ r₂) r] [InDomain G r] (hN : ↑N ⊆ E) :
+theorem oinv_acc [e : RankEq (Rank.max r₁ r₂) r] [InDomain GF r] (hN : ↑N ⊆ E) :
     oinv N k q P R ⊢@{IProp GF}
       |={E, E \ ↑N}=> variant k q P R ∗ (variant k q P R ={E \ ↑N, E}=∗ True) := by
   obtain ⟨rfl⟩ := e
@@ -71,7 +71,7 @@ theorem oinv_acc [e : RankEq (Rank.max r₁ r₂) r] [InDomain G r] (hN : ↑N �
   iapply inv_acc hN $$ I
 
 /-- Opening with any fraction of the assignment pins the assigned branch. -/
-theorem oinv_acc_assigned [RankEq (Rank.max r₁ r₂) r] [InDomain G r] (hN : ↑N ⊆ E) :
+theorem oinv_acc_assigned [RankEq (Rank.max r₁ r₂) r] [InDomain GF r] (hN : ↑N ⊆ E) :
     oinv N k q P R ⊢@{IProp GF} |={E, E \ ↑N}=> ∀ q', assigned k q' -∗
       (assigned k q' ∗ assigned k q ∗ P) ∗ (variant k q P R ={E \ ↑N, E}=∗ True) := by
   iintro I
@@ -85,7 +85,7 @@ theorem oinv_acc_assigned [RankEq (Rank.max r₁ r₂) r] [InDomain G r] (hN : �
     iapply assigned_discharged_false k q' $$ [$A $D]
 
 /-- Opening with the discharge pins the discharged branch. -/
-theorem oinv_acc_discharged [RankEq (Rank.max r₁ r₂) r] [InDomain G r] (hN : ↑N ⊆ E) :
+theorem oinv_acc_discharged [RankEq (Rank.max r₁ r₂) r] [InDomain GF r] (hN : ↑N ⊆ E) :
     oinv N k q P R ⊢@{IProp GF} |={E, E \ ↑N}=> discharged k -∗
       R ∗ (variant k q P R ={E \ ↑N, E}=∗ True) := by
   iintro I
@@ -100,7 +100,7 @@ theorem oinv_acc_discharged [RankEq (Rank.max r₁ r₂) r] [InDomain G r] (hN :
 
 /-- A persistent `R` can be read out of a discharged invariant. -/
 theorem oinv_acc_discharged_persistent [Persistent R] [RankEq (Rank.max r₁ r₂) r]
-    [InDomain G r] (hN : ↑N ⊆ E) :
+    [InDomain GF r] (hN : ↑N ⊆ E) :
     oinv N k q P R ⊢@{IProp GF} discharged k ={E}=∗ R := by
   iintro #I #D
   imod oinv_acc_discharged E N k q P R hN $$ I with H
@@ -114,7 +114,7 @@ theorem oinv_acc_discharged_persistent [Persistent R] [RankEq (Rank.max r₁ r�
   · imodintro
     iexact HR
 
-theorem oinv_alloc_assigned [e : RankEq (Rank.max r₁ r₂) r] [InDomain G r] :
+theorem oinv_alloc_assigned [e : RankEq (Rank.max r₁ r₂) r] [InDomain GF r] :
     assigned k q ∗ P ⊢@{IProp GF} |={E}=> oinv N k q P R := by
   obtain ⟨rfl⟩ := e
   unfold oinv
@@ -124,7 +124,7 @@ theorem oinv_alloc_assigned [e : RankEq (Rank.max r₁ r₂) r] [InDomain G r] :
   ileft
   iexact H
 
-theorem oinv_alloc_discharged [e : RankEq (Rank.max r₁ r₂) r] [InDomain G r] :
+theorem oinv_alloc_discharged [e : RankEq (Rank.max r₁ r₂) r] [InDomain GF r] :
     discharged k ∗ R ⊢@{IProp GF} |={E}=> oinv N k q P R := by
   obtain ⟨rfl⟩ := e
   unfold oinv

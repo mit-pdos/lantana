@@ -20,7 +20,7 @@ section
 
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
 variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] [Crash Expr State Event Val]
-variable {Idx : Type} [ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
+variable {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
   [TemporalInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 variable {s : Stuckness} {i : ThreadId} {E E₂ : CoPset} {e : Expr} {Φ : Val → IProp GF}
   {P Q : IProp GF}

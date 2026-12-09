@@ -9,8 +9,8 @@ public import Lantana.ProgramLogic.OblForest
 /-! # Adequacy: allocating the ghost state
 
 `adequacy_alloc_names`: the ghost state that the adequacy theorems allocate before the user's
-resources, over the given invariant state, at ghost names from which the instances are rebuilt
-inside the derivation. See `docs/adequacy.md`, §5.2.
+resources, at ghost names from which the instances are rebuilt inside the derivation.
+See `docs/adequacy.md`, §5.2.
 -/
 
 @[expose] public noncomputable section
@@ -23,7 +23,7 @@ open Iris Iris.BI Iris.ProofMode NoStepIndex
 
 section Alloc
 
-variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGpreS Idx GF]
+variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [ModelGpreS Idx GF]
   [RegGpreS Expr State Event GF] [MonoListG GF.G (HistEntry Expr State Event)]
 
 /-- The ghost state of adequacy for the initial configuration `(tp, σ)` whose crashed threads

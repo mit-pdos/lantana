@@ -322,7 +322,7 @@ theorem seed_union (A B : OblIds) (ℓ : Layer) :
 /-! ## New obligations -/
 
 section New
-variable {Expr State Event : Type} [TemporalGS Expr State Event GF]
+variable {Expr State Event : Type} [InvGS GF] [InvDomain GF] [TemporalGS Expr State Event GF]
   [StateInterp Expr State Event GF] [TemporalInterp Expr State Event GF]
 
 /-- A new obligation of the layer `ℓ`: it carries a seed, for the one who gets it, and the cost

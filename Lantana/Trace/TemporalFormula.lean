@@ -11,8 +11,9 @@ public import Lantana.Trace.GuaranteeRules
 The registry state as the interpretation of the temporal layer (`regTemporalInterp`), whose
 entries hold the trace properties and the rank of their contents (`regEntryInterp`); the
 temporal formulas as `IProp`s, with explicit trace properties (`alwaysIGuar`, `untilIGuar`,
-`untilIDoneGuar`) and with the canonical ones, and their ranks; `mupd_read`, a model update that
-reads the model. See `docs/trace-without-step-indexing.md`, §4 and §6.
+`untilIDoneGuar`) and with the canonical ones, and their ranks, all of which take only the
+interpretation (`InvGS`); `mupd_read`, a model update that reads the model. See
+`docs/trace-without-step-indexing.md`, §4 and §6.
 -/
 
 @[expose] public noncomputable section
@@ -25,7 +26,8 @@ open Lantana.Model
 open scoped Lantana.TrProp
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF]
   [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 
 /-! ## The registry and the registered structures -/
@@ -114,9 +116,11 @@ def untilContent (P : IProp GF) {r : GF.I} [HasRank P r] (r' : GF.I) :
     {P : IProp GF // Fits (Rank.max r r') P} :=
   ⟨P, HasRank.fits_of_le (Rank.le_max_left r r')⟩
 
+omit [InvGS GF] in
 theorem untilContent_intro {P : IProp GF} {r : GF.I} [HasRank P r] {r' : GF.I} :
     P ⊢ (untilContent P r').1 := .rfl
 
+omit [InvGS GF] in
 theorem untilContent_elim {P : IProp GF} {r : GF.I} [HasRank P r] {r' : GF.I} :
     (untilContent P r').1 ⊢ P := .rfl
 
@@ -202,7 +206,7 @@ theorem untilIDone_eq (k : OblId) (Q : IProp GF) {r' : GF.I} [HasRank Q r'] :
 /-! ## Reading the model under a model update -/
 
 section Read
-variable {E : CoPset} {P : IProp GF}
+variable [InvDomain GF] {E : CoPset} {P : IProp GF}
 
 section
 variable [TemporalInterp Expr State Event GF]

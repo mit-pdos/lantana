@@ -26,7 +26,7 @@ open scoped Lantana.Measure
 
 section Rules
 
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
   [TemporalInterp Exp State Empty GF] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}
   {r g : lwp.Hyp Exp Val GF}

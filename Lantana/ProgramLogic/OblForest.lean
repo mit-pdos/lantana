@@ -116,25 +116,6 @@ def Fair.cred (k : FairWitId) (a : Fuel) : IProp GF := Model.OFair.cred k a
 def Fair.fuels (k : FairWitId) (α : Fuel) (F : OblMap (Layer × Measure)) : IProp GF :=
   Model.OFair.fuels k α F
 
-/-- The base model update `|=[n]=>m P` at position `n`: rounds that may change the obligations
-and the witnesses and add fairness witnesses. -/
-@[irreducible]
-def mupdBase (n : Nat) (P : IProp GF) : IProp GF := Model.mupd n P
-
-/-- The progress round of a step of thread `i` at the moves `mv`, at position `n` and view `tc`,
-`crashed`: the obligations of `i` progress, the witnesses get credits and the fairness witnesses
-move. -/
-@[irreducible]
-def mprog (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove) (i : ThreadId)
-    (P : IProp GF) : IProp GF :=
-  Model.mprog n tc crashed mv i P
-
-/-- The physical round of a step, from position `n₁` and view `tc₁`, `crashed₁` to position `n₂` and
-view `tc₂`, `crashed₂`. -/
-@[irreducible]
-def mphys (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P : IProp GF) : IProp GF :=
-  Model.mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P
-
 /-! ### Unfolding (private: only this module unfolds the predicates) -/
 
 private theorem Par.kids_unfold : Par.kids (GF := GF) = Model.OPreds.parKids := by
@@ -172,6 +153,34 @@ private theorem Fair.cred_unfold : Fair.cred (GF := GF) = Model.OFair.cred := by
   funext k a; exact Fair.cred.eq_1 k a
 private theorem Fair.fuels_unfold : Fair.fuels (GF := GF) = Model.OFair.fuels := by
   funext k α F; exact Fair.fuels.eq_1 k α F
+
+end Predicates
+
+/-! ## The model updates -/
+
+section Updates
+
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+
+/-- The base model update `|=[n]=>m P` at position `n`: rounds that may change the obligations
+and the witnesses and add fairness witnesses. -/
+@[irreducible]
+def mupdBase (n : Nat) (P : IProp GF) : IProp GF := Model.mupd n P
+
+/-- The progress round of a step of thread `i` at the moves `mv`, at position `n` and view `tc`,
+`crashed`: the obligations of `i` progress, the witnesses get credits and the fairness witnesses
+move. -/
+@[irreducible]
+def mprog (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove) (i : ThreadId)
+    (P : IProp GF) : IProp GF :=
+  Model.mprog n tc crashed mv i P
+
+/-- The physical round of a step, from position `n₁` and view `tc₁`, `crashed₁` to position `n₂` and
+view `tc₂`, `crashed₂`. -/
+@[irreducible]
+def mphys (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P : IProp GF) : IProp GF :=
+  Model.mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P
+
 private theorem mupdBase_unfold : mupdBase (GF := GF) = Model.mupd := by
   funext n P; exact mupdBase.eq_1 n P
 private theorem mprog_unfold : mprog (GF := GF) = Model.mprog := by
@@ -179,71 +188,72 @@ private theorem mprog_unfold : mprog (GF := GF) = Model.mprog := by
 private theorem mphys_unfold : mphys (GF := GF) = Model.mphys := by
   funext n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P; exact mphys.eq_1 n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P
 
-end Predicates
+end Updates
 
 /-! ## Over a cut
 
-The base update and the rounds over the invariant domain cut at `b` (`ModelGS.cut`) have a rank
-and lift to the domain. -/
+The base update and the rounds over the domain cut at `b` (`InvDomain.cut b`) have a rank and
+lift to a domain that contains the cut. -/
 
 section Cut
 
-variable {GF : WorldSig} {Idx : Type} [M : ModelGS Idx GF] {b t : GF.I}
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] {b t : GF.I}
 
 theorem fits_mupdBase_cut (hb : b ≤ t) (n : Nat) {P : IProp GF} (hP : Fits t P) :
-    Fits t (letI := M.cut b; mupdBase n P) := by
-  rw [@mupdBase_unfold GF Idx (M.cut b)]; exact Model.fits_mupd_cut hb n hP
+    Fits t (letI := InvDomain.cut b; mupdBase n P) := by
+  rw [@mupdBase_unfold GF Idx _ (InvDomain.cut b) _]; exact Model.fits_mupd_cut hb n hP
 
 theorem fits_mprog_cut (hb : b ≤ t) (n tc : Nat) (crashed : ThreadId → Prop)
     (mv : Idx → CounterMove) (i : ThreadId) {P : IProp GF} (hP : Fits t P) :
-    Fits t (letI := M.cut b; mprog n tc crashed mv i P) := by
-  rw [@mprog_unfold GF Idx (M.cut b)]; exact Model.fits_mprog_cut hb n tc crashed mv i hP
+    Fits t (letI := InvDomain.cut b; mprog n tc crashed mv i P) := by
+  rw [@mprog_unfold GF Idx _ (InvDomain.cut b) _]
+  exact Model.fits_mprog_cut hb n tc crashed mv i hP
 
 theorem fits_mphys_cut (hb : b ≤ t) (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop)
     {P : IProp GF} (hP : Fits t P) :
-    Fits t (letI := M.cut b; mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P) := by
-  rw [@mphys_unfold GF Idx (M.cut b)]
+    Fits t (letI := InvDomain.cut b; mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P) := by
+  rw [@mphys_unfold GF Idx _ (InvDomain.cut b) _]
   exact Model.fits_mphys_cut hb n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ hP
 
 section HasRank
 
 variable {r : GF.I} {P : IProp GF} [HasRank P r] [e : RankEq (Rank.max b r) t]
 
-instance mupdBase_cut_hasRank {n : Nat} : HasRank (letI := M.cut b; mupdBase n P) t :=
+instance mupdBase_cut_hasRank {n : Nat} : HasRank (letI := InvDomain.cut b; mupdBase n P) t :=
   ⟨fits_mupdBase_cut (e.eq ▸ Rank.le_max_left b r) n
     (HasRank.fits_of_le (e.eq ▸ Rank.le_max_right b r))⟩
 
 instance mprog_cut_hasRank {n tc : Nat} {crashed : ThreadId → Prop} {mv : Idx → CounterMove}
-    {i : ThreadId} : HasRank (letI := M.cut b; mprog n tc crashed mv i P) t :=
+    {i : ThreadId} : HasRank (letI := InvDomain.cut b; mprog n tc crashed mv i P) t :=
   ⟨fits_mprog_cut (e.eq ▸ Rank.le_max_left b r) n tc crashed mv i
     (HasRank.fits_of_le (e.eq ▸ Rank.le_max_right b r))⟩
 
 instance mphys_cut_hasRank {n₁ n₂ tc₁ tc₂ : Nat} {crashed₁ crashed₂ : ThreadId → Prop} :
-    HasRank (letI := M.cut b; mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P) t :=
+    HasRank (letI := InvDomain.cut b; mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P) t :=
   ⟨fits_mphys_cut (e.eq ▸ Rank.le_max_left b r) n₁ n₂ tc₁ tc₂ crashed₁ crashed₂
     (HasRank.fits_of_le (e.eq ▸ Rank.le_max_right b r))⟩
 
 end HasRank
 
-variable (hb : NSet.Subset (NoStepIndex.cut b) M.toInvGS.dom)
+variable [D : InvDomain GF] (hb : NSet.Subset (NoStepIndex.cut b) D.dom)
 include hb
 
 theorem mupdBase_lift_cut (n : Nat) (P : IProp GF) :
-    (letI := M.cut b; mupdBase n P) ⊢ mupdBase n P := by
-  rw [@mupdBase_unfold GF Idx (M.cut b), @mupdBase_unfold GF Idx M]
+    (letI := InvDomain.cut b; mupdBase n P) ⊢ mupdBase n P := by
+  rw [@mupdBase_unfold GF Idx _ (InvDomain.cut b) _, @mupdBase_unfold GF Idx _ D _]
   exact Model.mupd_lift_cut hb n P
 
 theorem mprog_lift_cut (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
     (i : ThreadId) (P : IProp GF) :
-    (letI := M.cut b; mprog n tc crashed mv i P) ⊢ mprog n tc crashed mv i P := by
-  rw [@mprog_unfold GF Idx (M.cut b), @mprog_unfold GF Idx M]
+    (letI := InvDomain.cut b; mprog n tc crashed mv i P) ⊢ mprog n tc crashed mv i P := by
+  rw [@mprog_unfold GF Idx _ (InvDomain.cut b) _, @mprog_unfold GF Idx _ D _]
   exact Model.mprog_lift_cut hb n tc crashed mv i P
 
 theorem mphys_lift_cut (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop)
     (P : IProp GF) :
-    (letI := M.cut b; mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P) ⊢
+    (letI := InvDomain.cut b; mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P) ⊢
       mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P := by
-  rw [@mphys_unfold GF Idx (M.cut b), @mphys_unfold GF Idx M]
+  rw [@mphys_unfold GF Idx _ (InvDomain.cut b) _, @mphys_unfold GF Idx _ D _]
   exact Model.mphys_lift_cut hb n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P
 
 end Cut
@@ -257,7 +267,8 @@ scoped macro_rules
   | `(|=[$n]=>m $P) => `(mupdBase $n iprop($P))
 
 section
-variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
+variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF]
+  [ModelGS Idx GF]
 
 /-- The fancy model update `|={E₁,∅}=> |=[n]=>m |={∅,E₂}=> P` at position `n`. -/
 def mupdFancy (E₁ E₂ : CoPset) (n : Nat) (P : IProp GF) : IProp GF :=
@@ -300,7 +311,7 @@ scoped notation:max "thCarriers " i:max B:max => Th.carriers i B
 
 section Rules
 
-variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [M : ModelGS Idx GF]
+variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
 
 /-- The bill of a parent: the bill of a thread, nothing for an obligation. -/
 abbrev Par.bill : Parent → OblIds → IProp GF
@@ -475,6 +486,9 @@ instance Fair.outcomes_hasRank (mv : Idx → CounterMove) (Rf : FairWitIds) :
 
 Their structural rules, used by the program logic to prove the rules of `lWP`. -/
 
+section Base
+variable [InvGS GF] [InvDomain GF]
+
 theorem mupdBase_intro (n : Nat) (P : IProp GF) : P ⊢ |=[n]=>m P := by
   rw [mupdBase_unfold]; exact Model.mupd_intro n P
 
@@ -509,10 +523,13 @@ theorem fupd_mphys (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : Thread
       mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P := by
   rw [mphys_unfold]; exact Model.fupd_mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P
 
+end Base
+
 /-! ## The model update: the three core rules (the rest is derived) -/
 
 section ModelUpdate
-variable [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
+variable [InvGS GF] [InvDomain GF] [TemporalGS Expr State Event GF]
+  [StateInterp Expr State Event GF]
   [TemporalInterp Expr State Event GF]
 
 theorem fupd_mupd (E₁ E₂ : CoPset) (P : IProp GF) :
@@ -623,17 +640,18 @@ theorem Wit.cred_split (k : OblId) (a₀ a₁ : Fuel) :
 /-! ## Invariants over obligations -/
 
 section FUpd
+variable [InvGS GF] [D : InvDomain GF]
 
 theorem Obl.inv_alloc_assigned (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF)
     {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r]
-    [InDomain M.toInvGS r] :
+    [InDomain GF r] :
     ⊢@{IProp GF} Obl.assigned k (Qp.half 1) -∗ P ={E}=∗ Obl.inv N k P R := by
   rw [Obl.assigned_unfold, Obl.inv_unfold]
   exact Model.OPreds.oblInv_alloc_assigned E N k P R
 
 theorem Obl.inv_alloc_discharged (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF)
     {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r]
-    [InDomain M.toInvGS r] :
+    [InDomain GF r] :
     ⊢@{IProp GF} Obl.discharged k -∗ R ={E}=∗ Obl.inv N k P R := by
   rw [Obl.discharged_unfold, Obl.inv_unfold]
   exact Model.OPreds.oblInv_alloc_discharged E N k P R
@@ -645,7 +663,7 @@ def Obl.variant (k : OblId) (P R : IProp GF) : IProp GF :=
 
 theorem Obl.inv_acc (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF)
     {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r]
-    [InDomain M.toInvGS r] (hN : ↑N ⊆ E) :
+    [InDomain GF r] (hN : ↑N ⊆ E) :
     Obl.inv N k P R ⊢ |={E, E \ ↑N}=> Obl.variant k P R ∗
       (Obl.variant k P R ={E \ ↑N, E}=∗ True) := by
   unfold Obl.variant
@@ -792,7 +810,8 @@ position `n` (`…_mupdBase`), which runs where only the state interpretation is
 (`lwp_stateInterp_mupd`), and as a model update derived from it. -/
 
 section ForestOperations
-variable [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
+variable [InvGS GF] [InvDomain GF] [TemporalGS Expr State Event GF]
+  [StateInterp Expr State Event GF]
   [TemporalInterp Expr State Event GF]
 
 /-- `Th.terminate` as a base model update. -/
@@ -997,6 +1016,7 @@ end ForestOperations
 /-! ## Physical steps -/
 
 section Physical
+variable [InvGS GF] [InvDomain GF]
 
 /-- A step of thread `i` at the moves `mv` burns one unit of fuel of each obligation of the bill
 of `i`, gives one credit for each live witness in `R`, counts the grants among the counts `c`
@@ -1105,6 +1125,8 @@ theorem Fair.counts_of_ofair (c : FunMap Idx Nat) :
     Model.OFair.counts c ⊢@{IProp GF} Fair.counts c := by
   rw [Fair.counts_unfold]
 
+variable [InvGS GF] [InvDomain GF]
+
 /-- `Model.mupd_run` through the interface. -/
 theorem mupdBase_modelInterp_run (n : Nat) (γ : ThreadId → Fuel → Fuel)
     (hγ : Model.OWitInvLbMonoFair γ) (δ : Idx → Nat) (P : IProp GF) :
@@ -1127,6 +1149,7 @@ theorem mupdBase_read (n : Nat) (P : IProp GF) :
   rw [mupdBase_unfold]
   exact Model.mupd_read n P
 
+omit [InvGS GF] [InvDomain GF] in
 open Iris.Std LawfulPartialMap in
 /-- A live obligation is assigned in the model. -/
 theorem Obl.assigned_modelInterp_lookup (k : OblId) (q : Qp) (h : List Model.MEvent) (i : Nat)
@@ -1140,6 +1163,7 @@ theorem Obl.assigned_modelInterp_lookup (k : OblId) (q : Qp) (h : List Model.MEv
   iapply Model.osat_lookup_assigned Ω k _
   iframe Hs Ha
 
+omit [InvGS GF] [InvDomain GF] in
 open Iris.Std LawfulPartialMap in
 /-- A discharged obligation is discharged in the model. -/
 theorem Obl.discharged_modelInterp_lookup (k : OblId) (h : List Model.MEvent) (i : Nat)

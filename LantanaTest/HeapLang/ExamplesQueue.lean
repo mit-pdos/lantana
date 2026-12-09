@@ -49,8 +49,8 @@ example (lhptr ltptr : Loc) (tl : Val) :
 noncomputable example (Idx : Type) : Queue.QueueG (ExFairGF Idx) := inferInstance
 
 section Ranks
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock.TicketLockG GF]
-  [FairChoices Idx] [Queue.QueueG GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF]
+  [ModelGS Idx GF] [HeapGS GF] [TicketLock.TicketLockG GF] [FairChoices Idx] [Queue.QueueG GF]
 
 /-- A queue whose elements' resources have rank `s` has rank `s + 2`, at a variable `s`. -/
 example (ql : Val) (γ : Queue.QueueName) (ℓ : Layer) (φ : Val → OblIds → IProp GF) {s : GF.I}
