@@ -66,7 +66,7 @@ example (N : Namespace) (hinit : (τ.seq 0).cfg = ([], σ)) :
     (⌜True⌝ₜ : TrProp (EventCfg Expr State Event)) τ := by
   refine lwp_adequacy_temporal (Ectx := Ectx) (Val := Val) (GF := W) σ [] ⌜True⌝ₜ ⌜True⌝ₜ
     (fun _ h => h) τ hbeh hfair hhold hpos hinit ?_
-  intro M _ _
+  intro _ _
   iintro
   imod inv_alloc N ⊤ iprop(True) $$ [] with #HI
   · itrivial

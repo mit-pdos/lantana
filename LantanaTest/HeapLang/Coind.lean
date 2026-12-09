@@ -21,7 +21,7 @@ open Iris.ProgramLogic (EctxLanguage fill)
 
 section Plain
 
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TemporalInterp Exp State Empty GF] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : OblIds}
 
@@ -154,10 +154,10 @@ end Plain
 
 section Loops
 
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 /-- The non-strict move of the example `NonstrictMove` (unsound there; assumed here). -/
-class OblMoveNonstrict (GF : WorldSig) {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
+class OblMoveNonstrict (GF : WorldSig) {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
     [FairChoices Idx] : Prop where
   move_le (E : CoPset) (p₁ : Parent) (q : OblId) (K₁ K₂ : OblIds) (k : OblId) (ℓ ℓq : Layer) :
     k ∈ K₁ → ℓq ≤ ℓ →

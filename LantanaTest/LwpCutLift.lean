@@ -21,22 +21,22 @@ open Iris.ProgramLogic (Language EvContext)
 
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
 variable [Language Expr State Event Val] [EvContext Expr Ectx] [Crash Expr State Event Val]
-variable {Idx : Type} [M : ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
+variable {Idx : Type} [G : InvGS GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
   [TemporalInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 variable {N : Namespace} {s : Stuckness} {i : ThreadId} {e : Expr} {Φ Q : Val → IProp GF}
 
 /-! ## The bracket -/
 
 /-- An opening and a closing over the cut, with nothing between them. -/
-example {b : GF.I} (hb : NSet.Subset (cut b) M.toInvGS.dom) {E₁ E₂ : CoPset} (hE : E₂ ⊆ E₁)
+example {b : GF.I} (hb : NSet.Subset (cut b) G.dom) {E₁ E₂ : CoPset} (hE : E₂ ⊆ E₁)
     (P : IProp GF) :
-    (letI := M.cut b; iprop(|={E₁,∅}=> |={∅,E₂}=> P)) ⊢ |={E₁,∅}=> |={∅,E₂}=> P :=
-  fupd_lift_cut_bracket M.toInvGS hb hE (A := Unit) (fun Q => Q ()) (fun Q => Q ())
+    (letI := G.cut b; iprop(|={E₁,∅}=> |={∅,E₂}=> P)) ⊢ |={E₁,∅}=> |={∅,E₂}=> P :=
+  fupd_lift_cut_bracket G hb hE (A := Unit) (fun Q => Q ()) (fun Q => Q ())
     (fun _ => .rfl) (fun _ _ => forall_elim ()) (Φ := fun _ => P)
 
 /-- The model update at one mask. -/
-example {b : GF.I} (hb : NSet.Subset (cut b) M.toInvGS.dom) {E : CoPset} (P : IProp GF) :
-    (letI := M.cut b
+example {b : GF.I} (hb : NSet.Subset (cut b) G.dom) {E : CoPset} (P : IProp GF) :
+    (letI := G.cut b
      letI := TemporalInterp.empty (Expr := Expr) (State := State) (Event := Event) (GF := GF)
      iprop(|={E}=>m P)) ⊢ |={E}=>m P :=
   mupd_lift_cut_temporal hb Std.LawfulSet.subset_refl P
@@ -44,7 +44,7 @@ example {b : GF.I} (hb : NSet.Subset (cut b) M.toInvGS.dom) {E : CoPset} (P : IP
 /-- A judgment over the cut proved by a rule at the instances of the cut, then lifted. -/
 example [FullDomain GF] {b : GF.I} {E : CoPset} {v : Val} :
     Φ v ⊢ lWP (v : Expr) @ s; i; E {{ Φ }} :=
-  (show Φ v ⊢ lwpCut b s i E (v : Expr) Φ from letI := M.cut b
+  (show Φ v ⊢ lwpCut b s i E (v : Expr) Φ from letI := G.cut b
     letI := TemporalInterp.empty (Expr := Expr) (State := State) (Event := Event) (GF := GF)
     lwp_value').trans lwp_lift_cut_full
 
@@ -88,19 +88,19 @@ of a rank below `b` and runs it. -/
 theorem run_stored_in_cut {b c r : GF.I} {T : IProp GF} [HasRank (lwpCut c s i ⊤ e Φ) r]
     [HasRank T Rank.zero] (hcb : c ≤ b) (hrb : r < b) (hT : T ∗ T ⊢ False) :
     inv N iprop(lwpCut c s i ⊤ e Φ ∨ T) ∗ T ⊢ lwpCut b s i ⊤ e Φ := by
-  haveI : InDomain (M.cut b).toInvGS r := InDomain.cut_of_lt M.toInvGS hrb
-  refine Entails.trans ?_ (show (letI := M.cut b; iprop(|={⊤}=> lwpCut (M := M) b s i ⊤ e Φ)) ⊢ _
-    from letI := M.cut b
+  haveI : InDomain (G.cut b) r := InDomain.cut_of_lt G hrb
+  refine Entails.trans ?_ (show (letI := G.cut b; iprop(|={⊤}=> lwpCut (G := G) b s i ⊤ e Φ)) ⊢ _
+    from letI := G.cut b
       letI := TemporalInterp.empty (Expr := Expr) (State := State) (Event := Event) (GF := GF)
       fupd_lwp)
-  letI := M.cut b
+  letI := G.cut b
   iintro ⟨#Hinv, HT⟩
   iinv Hinv with (H | HT') Hclose
   · imod Hclose $$ [HT]
     · iright
       iexact HT
     imodintro
-    iapply lwpCut_lift_cut (M := M) hcb
+    iapply lwpCut_lift_cut (G := G) hcb
     iexact H
   · iexfalso
     iapply hT

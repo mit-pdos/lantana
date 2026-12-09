@@ -23,7 +23,7 @@ def spin : Val := hl_val(rec spin x := spin x)
 def twice : Val := hl_val(λ f, f #(); f #())
 
 section Gas
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 /- The second step into `spin` leaves as much code as there was: the gas does not pay for it. -/
 /--

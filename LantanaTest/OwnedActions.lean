@@ -240,7 +240,7 @@ end Counts
 
 section Lifting
 
-variable {GF : WorldSig} [ModelGS Choice GF] [TemporalGS Exp Unit Empty GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Choice GF] [TemporalGS Exp Unit Empty GF]
 
 /-- The program logic of the language: a state interpretation that says nothing. -/
 noncomputable instance : LantanaGS Exp Unit Empty Nat GF where

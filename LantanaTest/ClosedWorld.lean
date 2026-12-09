@@ -111,8 +111,8 @@ open Lantana.Model
 /-- The closed world of the tests. -/
 noncomputable abbrev TestGF : WorldSig := Cameras.modelSig Empty Empty Empty Empty
 
-/-- With a `ModelGS` in context, the fancy update is at its invariant state, not at the world's. -/
-example [M : ModelGS Empty TestGF] (P : IProp TestGF) : iprop(|={⊤}=> P) = M.toInvGS.fupd ⊤ ⊤ P :=
+/-- With an invariant state in context, the fancy update is at it, not at the world's. -/
+example [G : InvGS TestGF] (P : IProp TestGF) : iprop(|={⊤}=> P) = G.fupd ⊤ ⊤ P :=
   rfl
 
 /-- The model is allocated at ghost names; over them, a fancy model update opens an invariant of

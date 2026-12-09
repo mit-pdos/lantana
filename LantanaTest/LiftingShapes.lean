@@ -201,7 +201,7 @@ end Ledger
 /-! ## The steps -/
 
 section Steps
-variable {GF : WorldSig} [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
   [TemporalInterp Exp St Unit GF] {i : ThreadId} {E : CoPset}
 
 /-- A step of the reviver, which may recover the worker, by `lwp_lift_step_gen_si_late`: its
@@ -447,7 +447,7 @@ end Steps
 /-! ## A model update across the mask -/
 
 section Always
-variable {GF : WorldSig} [ModelGS Empty GF] [TemporalGS Exp St Unit GF] {i : ThreadId}
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [TemporalGS Exp St Unit GF] {i : ThreadId}
   {E : CoPset}
 
 /-- The state interpretation of the language holds no invariant. -/

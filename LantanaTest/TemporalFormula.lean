@@ -18,12 +18,13 @@ open Iris.ProgramLogic (Language)
 open scoped Lantana.TrProp
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-  [Crash Expr State Event Val] {Idx : Type} [M : ModelGS Idx GF] [TemporalGS Expr State Event GF]
+  [Crash Expr State Event Val] {Idx : Type} [G : InvGS GF]
+  [ModelGS Idx GF] [TemporalGS Expr State Event GF]
   [StateInterp Expr State Event GF] [StateInterpRank Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
 
 /-- `iinv` opens an `alwaysI` like an invariant. -/
-example (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s] [InDomain M.toInvGS s]
+example (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s] [InDomain G s]
     [Persistent P] : alwaysI (Expr := Expr) (State := State) N P ⊢ |={⊤}=> P := by
   iintro #H
   iinv H with #HP Hclose
