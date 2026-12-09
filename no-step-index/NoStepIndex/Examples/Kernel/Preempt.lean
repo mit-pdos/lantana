@@ -2,9 +2,76 @@ import NoStepIndex.Examples.Kernel.Coop
 
 /-! # A preemptive kernel on two harts
 
-HEADER
+The second kernel on the context store of `Examples/Kernel/Store.lean` and the scheduler of
+`Examples/Kernel/Sched.lean` (both reused unchanged): the processes run with interrupts on and are
+preempted. Before any instruction of a process a timer trap may fire (`epc := pc; pc := tvec;
+ie := 0`). The trap handler saves the process's registers in its trap frame and yields to the
+scheduler of its hart through `swtch`; when the scheduler of some hart, possibly the other one,
+resumes the process, the handler restores the registers and returns to the interrupted
+instruction (`iret`: `pc := epc; ie := 1`).
 
--/
+**The program** (`preemptProg`): the scheduler (`0`–`22`) and `yield` (`23`–`26`) of
+`Sched.lean`, the handler at the trap vector `aTvec = 27`, `procA` at `41`, `procB` at `47`. The
+register `k0` is the kernel's (process code never uses it) and `tp` is never written; a process
+uses `ra`, `a0`, `t0` (`UserRegs`). The trap frame of process `p` is four cells: `tfRA p`,
+`tfA0 p`, `tfT0 p`, `tfEpc p` at `60 + p`, `62 + p`, `64 + p`, `66 + p`.
+
+    27 TVEC:  load  k0, tp, 1     ; k0 := [curAddr h], the interrupted process p
+    28        store ra, k0, 60    ; save ra, a0, t0 in the trap frame of p
+    29        store a0, k0, 62
+    30        store t0, k0, 64
+    31        rdepc a0
+    32        store a0, k0, 66    ; save the interrupted pc
+    33        jal   YIELD         ; to the scheduler; resumed at 34 on some hart h'
+    34        load  k0, tp, 1     ; k0 := [curAddr h'] = p (the scheduler of h' set it)
+    35        load  a0, k0, 66
+    36        wrepc a0
+    37        load  ra, k0, 60    ; restore ra, a0, t0
+    38        load  a0, k0, 62
+    39        load  t0, k0, 64
+    40        iret                ; pc := epc; ie := 1
+
+    41 procA: ei; li t0, 0; 43: load a0, t0, 70; addi a0, a0, 1; store a0, t0, 70; j 43
+    47 procB: ei; li t0, 0; 49: load a0, t0, 71; addi ra, a0, 3; store ra, t0, 72;
+              addi a0, a0, 1; store a0, t0, 71; beqz t0, 49
+
+**The resources.** `kernelSide p h` is what the kernel keeps for process `p` on hart `h`, which
+the process's code never touches: `k0`, `tp`, `[curAddr h] ↦ p`, the trap frame of `p`, the save
+cell of `p`'s context with `tokB` of it, and `tokA` of the scheduler's context of `h`.
+`userRun p h a ρ` is a running process: `pc = a`, `ie = 1`, `epc` at any value, the registers `ρ`
+in `ra a0 t0`, and `kernelSide p h`. On the way into the scheduler the handler turns them into
+`procRun p h` of `Sched.lean`, keeping the trap frame.
+
+**The handler's contract** (`handler_spec`) is a lemma about the code at the trap vector, for any
+pair `(V, W)` of the client rules: from the state a trap leaves (`pc = aTvec`, `ie = 0`,
+`epc = a`), the registers `ρ`, `kernelSide p h`, and a continuation that takes `userRun p h' a ρ`
+on any hart `h'` into `V`, the configuration is in `W`. It is `yield_spec` between the saves and
+the restores. In xv6's proof the contract is a guarded recursive predicate stored next to the trap
+vector, since the code it returns to is verified against it; here it is not stored at all.
+
+**Interruptible instructions** (`step_user`), at the pair `(X ∨ ipwp X, ipwp X)`: from
+`userRun p h a ρ`, the instruction's own cells, and a continuation that takes `userRun p h' a' ρ'`
+and the cells after the instruction, on any hart `h'`, into `X ∨ ipwp X`, the configuration is in
+`ipwp X`. The trap may fire again and again before the instruction executes, each time moving the
+process to the hart the scheduler picks. The proof is by coinduction (`ipwp_acc`) with the family
+`userAt` ("the process at `a` with `ρ`, the instruction's cells and the continuation, on some
+hart"): the machine rule with interrupts on (`step_instr_user_trap`, from `step_instr_trap`) gives
+the instruction's case, which is the continuation, and the trap's, in which `handler_spec` lands
+back in the family. The corollaries `step_li_user`, `step_addi_user`, `step_load_user`,
+`step_store_user`, `step_beqz_user` and `step_j_user` read like the rules of `Rules.lean` with
+`userRun` in place of the bare registers, for any registers of the process (`UserReg`).
+
+**The processes** (`procA_spec`, `procB_spec`), each as an arbitrary process `p`: from the
+first-run entry with interrupts off through `ei` (`step_ei_start`), then the loop by
+`iwp_pcoind`, the prefix by `ipwp_iwp`. They are straight-line uses of the interruptible rules and
+never mention the handler or the scheduler; of the program they assume that it contains their
+code and has the handler (`HasHandler`).
+
+**The initialisation and safety** follow `Examples/Kernel/Coop.lean`, with its contexts and
+payloads (`coopCs`, `coopPay`, `kernelCtx_coop`) and `boot_spec`: both processes are parked at
+their first-run entries, and their initial records keep their trap frames and private cells
+(`preempt_wp`). `preempt_safe`: in the closed world, however the harts interleave and whenever the
+traps fire, no thread of a configuration reachable from `([.boot], preemptInit)` is stuck. -/
 
 noncomputable section
 
@@ -709,6 +776,181 @@ theorem procB_resume (hH : HasHandler P) (hP : Contains P procBCode) (hK : Kerne
   isplitl [Hctx]
   · iexists _; iexact Hctx
   · iexact HB
+
+/-! ## The program -/
+
+/-- The code of the preemptive kernel: the scheduler, `yield`, the trap handler, `procA` and
+`procB`. -/
+def preemptCode : List (Nat × Instr) :=
+  schedCode ++ yieldCode ++ handlerCode ++ procACode ++ procBCode
+
+/-- The program of the preemptive kernel, with the trap vector at the handler. -/
+def preemptProg : Program where
+  instr a := List.lookup a preemptCode
+  tvec := aTvec
+
+/-- The program contains the scheduler. -/
+theorem preemptProg_sched : Contains preemptProg schedCode := by unfold Contains; decide
+
+/-- The program has the trap handler. -/
+theorem preemptProg_handler : HasHandler preemptProg where
+  tvec_eq := rfl
+  handler := by unfold Contains; decide
+  yield := by unfold Contains; decide
+
+/-- The program contains `procA`. -/
+theorem preemptProg_procA : Contains preemptProg procACode := by unfold Contains; decide
+
+/-- The program contains `procB`. -/
+theorem preemptProg_procB : Contains preemptProg procBCode := by unfold Contains; decide
+
+/-! ## The initialisation
+
+The contexts and payloads are those of the cooperative kernel (`coopCs`, `coopPay`,
+`kernelCtx_coop`): process `0` runs `procA`, process `1` runs `procB`, both parked at their
+first-run entries. -/
+
+/-- The initial contents of the cells: `tp` of each hart at its scheduler's save cell, the save
+cells of the processes at the first-run entries of `procA` and `procB`, every other cell `0` (both
+harts at the scheduler, interrupts off, both processes runnable, the ghost tokens present). -/
+def preemptVal : Cell → Nat
+  | .reg h .tp => sctxAddr h
+  | .mem 30 => aEntryA
+  | .mem 31 => aEntryB
+  | _ => 0
+
+/-- The initial state of the preemptive kernel: every cell is present, with `preemptVal`. -/
+def preemptInit : MState := fun c => some (preemptVal c)
+
+/-- The content of a cell of the initial state. -/
+theorem preemptInit_eq {l : Cell} {v : Nat} (h : preemptInit l = some v) : v = preemptVal l :=
+  (Option.some.inj h).symm
+
+/-- The cells the initialisation uses, in its order: as in the cooperative kernel (the
+schedulers' resources and tokens, the state cells, the processes' save cells and tokens), then the
+trap frames of the two processes and their private cells. -/
+abbrev preemptCells : List Cell :=
+  [.pc 0, .ie 0, .epc 0, .reg 0 .a0, .reg 0 .t0, .reg 0 .k0, .reg 0 .ra, .reg 0 .tp,
+    .mem (curAddr 0), .mem (sctxAddr 0), .ghost (2 * sctxAddr 0 + 1), .ghost (2 * sctxAddr 0),
+    .pc 1, .ie 1, .epc 1, .reg 1 .a0, .reg 1 .t0, .reg 1 .k0, .reg 1 .ra, .reg 1 .tp,
+    .mem (curAddr 1), .mem (sctxAddr 1), .ghost (2 * sctxAddr 1 + 1), .ghost (2 * sctxAddr 1),
+    .mem (stateAddr 0), .ghost (2 * ctxAddr 0), .mem (stateAddr 1), .ghost (2 * ctxAddr 1),
+    .mem (ctxAddr 0), .ghost (2 * ctxAddr 0 + 1), .mem (ctxAddr 1), .ghost (2 * ctxAddr 1 + 1),
+    .mem (tfRA 0), .mem (tfA0 0), .mem (tfT0 0), .mem (tfEpc 0),
+    .mem (tfRA 1), .mem (tfA0 1), .mem (tfT0 1), .mem (tfEpc 1),
+    .mem cntA, .mem cntB, .mem auxB]
+
+/-- **The initialisation.** From the initial cells, allocate the two state invariants (rank `0`,
+both processes runnable) and the store (rank `1`: the processes' slots hold their initial records
+at their first-run entries, from `procA_resume` and `procB_resume`, which keep the trap frames and
+the private cells; the schedulers' slots hold `tokA`); `boot` is then safe against the interface
+(`boot_spec`), hence a plain `wp` over `coopDom` (`store_wp`). -/
+theorem preempt_wp [Stratified D] {Φ : Empty → KProp Nat U} :
+    iprop([∗list] l ∈ preemptCells, ∃ v, ⌜preemptInit l = some v⌝ ∗ l ↦ₘ v) ⊢
+      fupd coopDom (dec D) coopDom coopDom
+        (wp coopDom (dec D) coopDom (.boot : MExpr preemptProg) Φ) := by
+  iintro ⟨⟨%v1, %e1, Hpc0⟩, ⟨%v2, %e2, Hie0⟩, ⟨%ve, -, Hepc0⟩, ⟨%v3, -, Ha00⟩, ⟨%v4, -, Ht00⟩,
+    ⟨%v5, -, Hk00⟩, ⟨%v6, -, Hra0⟩, ⟨%v7, %e7, Htp0⟩, ⟨%v8, -, Hcur0⟩, ⟨%v9, -, Hsv0⟩,
+    ⟨%v10, %e10, HB0⟩, ⟨%v11, %e11, HA0⟩,
+    ⟨%w1, %f1, Hpc1⟩, ⟨%w2, %f2, Hie1⟩, ⟨%we, -, Hepc1⟩, ⟨%w3, -, Ha01⟩, ⟨%w4, -, Ht01⟩,
+    ⟨%w5, -, Hk01⟩, ⟨%w6, -, Hra1⟩, ⟨%w7, %f7, Htp1⟩, ⟨%w8, -, Hcur1⟩, ⟨%w9, -, Hsv1⟩,
+    ⟨%w10, %f10, HB1⟩, ⟨%w11, %f11, HA1⟩,
+    ⟨%s0, %g0, Hst0⟩, ⟨%t0, %k0, HAp0⟩, ⟨%s1, %g1, Hst1⟩, ⟨%t1, %k1, HAp1⟩,
+    ⟨%c0, %d0, Hctx0⟩, ⟨%u0, %j0, HBp0⟩, ⟨%c1, %d1, Hctx1⟩, ⟨%u1, %j1, HBp1⟩,
+    ⟨%x0, -, Hf00⟩, ⟨%x1, -, Hf01⟩, ⟨%x2, -, Hf02⟩, ⟨%x3, -, Hf03⟩,
+    ⟨%y0, -, Hf10⟩, ⟨%y1, -, Hf11⟩, ⟨%y2, -, Hf12⟩, ⟨%y3, -, Hf13⟩,
+    ⟨%n0, -, Hc0⟩, ⟨%n1, -, Hc1⟩, ⟨%n2, -, Hx1⟩, -⟩
+  obtain rfl : v1 = aSched := preemptInit_eq e1
+  obtain rfl : v2 = 0 := preemptInit_eq e2
+  obtain rfl : v7 = sctxAddr 0 := preemptInit_eq e7
+  obtain rfl : v10 = 0 := preemptInit_eq e10
+  obtain rfl : v11 = 0 := preemptInit_eq e11
+  obtain rfl : w1 = aSched := preemptInit_eq f1
+  obtain rfl : w2 = 0 := preemptInit_eq f2
+  obtain rfl : w7 = sctxAddr 1 := preemptInit_eq f7
+  obtain rfl : w10 = 0 := preemptInit_eq f10
+  obtain rfl : w11 = 0 := preemptInit_eq f11
+  obtain rfl : s0 = 0 := preemptInit_eq g0
+  obtain rfl : t0 = 0 := preemptInit_eq k0
+  obtain rfl : s1 = 0 := preemptInit_eq g1
+  obtain rfl : t1 = 0 := preemptInit_eq k1
+  obtain rfl : c0 = aEntryA := preemptInit_eq d0
+  obtain rfl : u0 = 0 := preemptInit_eq j0
+  obtain rfl : c1 = aEntryB := preemptInit_eq d1
+  obtain rfl : u1 = 0 := preemptInit_eq j1
+  have hst : NSet.Subset (nspace (0 : Nat) stateN) coopDom := fun k hk =>
+    Or.inl (nspace_subset_cut Nat.zero_lt_one k hk)
+  have hstore : NSet.Subset (nspace (1 : Nat) storeN) coopDom := fun _ hk => Or.inr hk
+  -- the state invariants: both processes runnable
+  imod stInv_alloc (D := D) (E := coopDom) (fun l => exists_not_mem l) hst 0 $$ [Hst0 HAp0]
+    with #HI0
+  · iexists 0
+    iframe Hst0
+    ileft
+    iframe HAp0
+    ipureintro; rfl
+  imod stInv_alloc (D := D) (E := coopDom) (fun l => exists_not_mem l) hst 1 $$ [Hst1 HAp1]
+    with #HI1
+  · iexists 0
+    iframe Hst1
+    ileft
+    iframe HAp1
+    ipureintro; rfl
+  -- the store: the schedulers' slots hold `tokA`, the processes' their initial records
+  imod store_alloc (D := D) (P := preemptProg) (cs := coopCs) (Pay := coopPay) (E := coopDom)
+    (fun l => exists_not_mem l) hstore
+    $$ [HA0 HA1 Hctx0 HBp0 Hctx1 HBp1 Hf00 Hf01 Hf02 Hf03 Hf10 Hf11 Hf12 Hf13 Hc0 Hc1 Hx1]
+    with #HS
+  · isplitl [HA0]
+    · iright; iexact HA0
+    isplitl [HA1]
+    · iright; iexact HA1
+    isplitl [Hctx0 HBp0 Hf00 Hf01 Hf02 Hf03 Hc0]
+    · ileft
+      iframe HBp0
+      iexists aEntryA
+      iframe Hctx0
+      iapply procA_resume preemptProg_handler preemptProg_procA kernelCtx_coop Nat.zero_lt_two
+      unfold trapFrame
+      iframe Hf00 Hf01 Hf02 Hf03 Hc0
+    isplitl [Hctx1 HBp1 Hf10 Hf11 Hf12 Hf13 Hc1 Hx1]
+    · ileft
+      iframe HBp1
+      iexists aEntryB
+      iframe Hctx1
+      iapply procB_resume preemptProg_handler preemptProg_procB kernelCtx_coop Nat.one_lt_two
+      unfold trapFrame
+      iframe Hf10 Hf11 Hf12 Hf13 Hc1 Hx1
+    iempintro
+  imodintro
+  iapply store_wp (cs := coopCs) (Pay := coopPay)
+  isplitr
+  · iexact HS
+  iapply boot_spec preemptProg_sched kernelCtx_coop (Nst := stateN)
+  iframe Hpc0 Hpc1 HI0 HI1
+  isplitl [Hie0 Hepc0 Ha00 Ht00 Hk00 Hra0 Htp0 Hcur0 Hsv0 HB0]
+  · iapply schedRes_intro
+    iframe Hie0 Hepc0 Ha00 Ht00 Hk00 Hra0 Htp0 Hcur0 Hsv0 HB0
+  · iapply schedRes_intro
+    iframe Hie1 Hepc1 Ha01 Ht01 Hk01 Hra1 Htp1 Hcur1 Hsv1 HB1
+
+/-! ## The closed world -/
+
+/-- **The preemptive kernel is safe.** From `preemptInit`, however the two harts interleave and
+whenever the timer traps are taken, no thread of any reachable configuration is stuck. -/
+theorem preempt_safe (es' : List (MExpr preemptProg)) (σ' : MState)
+    (hsteps : ([.boot], preemptInit) -·->ₜₚ* (es', σ')) : ∀ e' ∈ es', NotStuck (e', σ') := by
+  obtain ⟨b, hb, hinit⟩ := exists_heap_init (I := Nat) (G := Unit) (U := CoopLabels) preemptInit
+    (ls := preemptCells) (by decide) (fun _ _ => Option.some_ne_none _) unit_valid
+  refine (wp_adequacy (S := coopDom) (d := dec coopDec) (U := CoopLabels)
+    (φ := fun _ => True) hb ?_ es' σ' hsteps).1
+  refine hinit.trans ?_
+  iintro ⟨HSI, Hls, -⟩
+  imod preempt_wp (D := coopDec) (Φ := fun _ => iprop(⌜True⌝)) $$ Hls with Hwp
+  imodintro
+  isplitl [HSI]
+  · iexact HSI
+  · iexact Hwp
 
 end NoStepIndex.Kernel.Preempt
 
