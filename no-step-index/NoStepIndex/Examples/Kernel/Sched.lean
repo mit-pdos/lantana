@@ -99,6 +99,20 @@ abbrev schedPay (h' h : Nat) : KProp Nat U :=
     (∃ v, Cell.reg h .k0 ↦ₘ v) ∗ Cell.reg h .tp ↦ₘ sctxAddr h ∗
     ∃ p, ⌜p < 2⌝ ∗ Cell.mem (curAddr h) ↦ₘ p ∗ tokA (ctxAddr p))
 
+/-- Prove that a proposition built from points-to assertions, pure facts, existentials and
+separating conjunctions fits at a rank. -/
+local macro "fits_tac" : tactic => `(tactic| repeat' first
+  | exact fits_pointsTo _ _ _
+  | exact fits_pure _ _
+  | refine Fits.exists fun _ => ?_
+  | refine Fits.sep ?_ ?_)
+
+/-- The payload of a process fits at every rank. -/
+theorem fits_procPay (r p h : Nat) : Fits r (procPay (U := U) p h) := by fits_tac
+
+/-- The payload of a scheduler fits at every rank. -/
+theorem fits_schedPay (r h' h : Nat) : Fits r (schedPay (U := U) h' h) := by fits_tac
+
 /-- The contexts and payloads of a kernel with this scheduler: the payload is `procPay` at the
 processes' contexts and `schedPay` at the schedulers', and these four contexts are in `cs`. -/
 structure KernelCtx (cs : List Nat) (Pay : Nat → Nat → KProp Nat U) : Prop where
