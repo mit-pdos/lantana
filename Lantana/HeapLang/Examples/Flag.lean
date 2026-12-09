@@ -200,8 +200,10 @@ end Invariant
 /-! ## Specifications -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
-  [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [M : ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+
+section Init
+variable [FullDomain GF]
 
 theorem init_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (p : Parent)
     (K B : OblIds) (ℓ : Layer) (m : Measure) (C : List ECtxItem),
@@ -233,6 +235,48 @@ theorem init_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (p : Paren
   · ipureintro
     exact hk
   · iexact Hflag
+
+/-- Initialization when the flag's obligation is a child of the calling thread itself. -/
+theorem init_thread_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (ℓ : Layer)
+    (m : Measure) (C : List ECtxItem),
+    ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&init) #()) ∗ thKids i G ∗ thCarriers i G ∗
+          ([∗set] g ∈ G, Obl.fuel g 0 μ) }}}
+        hl(v(&init) #()) @ i
+      l{{{ (x : Loc) (k : OblId), RET hl_val(#x); threadExpr i C hl(#x) ∗
+        ⌜k ∉ G⌝ ∗ thKids i (G.insert k) ∗ thCarriers i (G.insert k) ∗ oblKids k ∅ ∗
+        Obl.fuel k ℓ m ∗ flagTk x k ∗ isFlag x k ℓ }}} := by
+  refine ⟨10, fun i G ℓ m C => ?_⟩
+  iintro %Φ !> ⟨HT, HK, HG, HF⟩ HΦ
+  ihave HF := Obl.fuels_init G 10 0 $$ HF
+  unfold init
+  lwp_step HT HG HF
+  lwp_expr_simp
+  iapply lwp_mupd
+  icases Obl.fuels_add 1 8 G $$ HF with ⟨HF, -⟩
+  iapply lwp_alloc (C := C) (G := G) (R := ∅) $$ [HT HG HF]
+  · iframe HT
+    iapply stepPre_nil $$ HG HF
+  iintro %x ⟨HT, ⟨HG, -⟩, Hx, -⟩
+  rw [show (hl_val(#0) : Val) = v0 from rfl]
+  imod isFlag_init ⊤ x (.thread i) G G ℓ m $$ [] Hx HK HG with
+    ⟨%k, %hk, HK, HG, Hkk, Hf, Htk, #Hflag⟩
+  · iapply Par.le_thread
+  imodintro
+  iapply HΦ $$ %x %k
+  iframe
+  isplitl
+  · ipureintro
+    exact hk
+  · iexact Hflag
+
+end Init
+
+/-! Setting and waiting register nothing and open the invariants of ranks zero and one: they hold
+at any temporal layer and over any domain with these two ranks. -/
+
+section Use
+variable [TemporalInterp Exp State Empty GF] [InDomain M.toInvGS Rank.zero]
+  [InDomain M.toInvGS (Rank.succ Rank.zero)]
 
 theorem set_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds)
     (p : Parent) (K : OblIds) (k : OblId) (ℓ : Layer) (C : List ECtxItem),
@@ -280,39 +324,7 @@ theorem set_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds)
   iframe
   iexact Hd
 
-/-- The same operations when the flag's obligation is a child of the calling thread itself. -/
-theorem init_thread_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (ℓ : Layer)
-    (m : Measure) (C : List ECtxItem),
-    ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&init) #()) ∗ thKids i G ∗ thCarriers i G ∗
-          ([∗set] g ∈ G, Obl.fuel g 0 μ) }}}
-        hl(v(&init) #()) @ i
-      l{{{ (x : Loc) (k : OblId), RET hl_val(#x); threadExpr i C hl(#x) ∗
-        ⌜k ∉ G⌝ ∗ thKids i (G.insert k) ∗ thCarriers i (G.insert k) ∗ oblKids k ∅ ∗
-        Obl.fuel k ℓ m ∗ flagTk x k ∗ isFlag x k ℓ }}} := by
-  refine ⟨10, fun i G ℓ m C => ?_⟩
-  iintro %Φ !> ⟨HT, HK, HG, HF⟩ HΦ
-  ihave HF := Obl.fuels_init G 10 0 $$ HF
-  unfold init
-  lwp_step HT HG HF
-  lwp_expr_simp
-  iapply lwp_mupd
-  icases Obl.fuels_add 1 8 G $$ HF with ⟨HF, -⟩
-  iapply lwp_alloc (C := C) (G := G) (R := ∅) $$ [HT HG HF]
-  · iframe HT
-    iapply stepPre_nil $$ HG HF
-  iintro %x ⟨HT, ⟨HG, -⟩, Hx, -⟩
-  rw [show (hl_val(#0) : Val) = v0 from rfl]
-  imod isFlag_init ⊤ x (.thread i) G G ℓ m $$ [] Hx HK HG with
-    ⟨%k, %hk, HK, HG, Hkk, Hf, Htk, #Hflag⟩
-  · iapply Par.le_thread
-  imodintro
-  iapply HΦ $$ %x %k
-  iframe
-  isplitl
-  · ipureintro
-    exact hk
-  · iexact Hflag
-
+/-- Setting when the flag's obligation is a child of the calling thread itself. -/
 theorem set_thread_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds)
     (k : OblId) (ℓ : Layer) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&set) #l) ∗ thKids i G ∗ thCarriers i G ∗
@@ -444,6 +456,8 @@ theorem wait_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds) 
     · iexact Wk
     · iexact HFw
   iapply HP $$ HT HG HΦ HF
+
+end Use
 
 end Specs
 
