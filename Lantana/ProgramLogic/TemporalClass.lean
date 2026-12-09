@@ -32,19 +32,21 @@ argument. -/
 class TemporalGS (Expr State Event : outParam Type) (GF : WorldSig)
     extends HistGS Expr State Event GF, RegGS Expr State Event GF
 
-/-- The ghost names of the temporal layer: of the history and of the registry list. -/
+/-- The ghost names of the temporal layer: of the history, of the registry list and of its base. -/
 structure TemporalNames where
   /-- The ghost name of the history. -/
   hist : GName
   /-- The ghost name of the registry list. -/
   reg : GName
+  /-- The ghost name of the base of the registry. -/
+  regBase : GName
 
 /-- The ghost state of the temporal layer at the names `γ`, over the world's cameras. -/
 @[reducible] def TemporalGS.ofNames {Expr State Event : Type} {GF : WorldSig}
     [RegGpreS Expr State Event GF] [MonoListG GF.G (HistEntry Expr State Event)]
     (γ : TemporalNames) : TemporalGS Expr State Event GF where
   toHistGS := HistGS.ofName γ.hist
-  toRegGS := RegGS.ofName γ.reg
+  toRegGS := RegGS.ofName γ.reg γ.regBase
 
 /-- The interpretation of the temporal layer; one interpretation per instance of the ghost
 state. The language is an output parameter: a world `GF` carries one language (so that the

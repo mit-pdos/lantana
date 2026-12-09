@@ -29,7 +29,7 @@ variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [ModelGpreS Idx 
 /-- The ghost state of adequacy for the initial configuration `(tp, σ)` whose crashed threads
 are `crashed`, at names `γ`: the model at step `0`, the pieces of the initial threads, the counts
 of all fairness assumptions at `0`, the history with a first entry with the events `es`, for any
-state interpretation, and the empty registry. -/
+state interpretation, and the empty registry with the whole of its base. -/
 theorem adequacy_alloc_names (σ : State) (tp : ThreadPool Expr) (es : List Event)
     (crashed : ThreadId → Prop) :
     ⊢@{IProp GF} |==> ∃ γ : ModelNames × TemporalNames,
@@ -41,11 +41,11 @@ theorem adequacy_alloc_names (σ : State) (tp : ThreadPool Expr) (es : List Even
         Fair.counts (fun (_ : Idx) => some 0) ∗
         (∀ _ : StateInterp Expr State Event GF,
           stateInterp σ [] tp ==∗ historyInterp [(σ, tp, es)] 0 σ tp) ∗
-        regAuth []) := by
+        regAuth [] ∗ regBase 1 0) := by
   imod Model.modelInterp_alloc_names (GF := GF) 0 crashed with ⟨%γm, HM, Hcnt⟩
   imod historyInterp_init_names (GF := GF) σ tp es with ⟨%γh, HH⟩
   imod regGS_alloc_names (Expr := Expr) (State := State) (Event := Event) (GF := GF)
-    with ⟨%γr, HR⟩
+    with ⟨%γr, %γb, HR, HB⟩
   letI := ModelGS.ofNames (GF := GF) γm
   have hk := Th.alloc_threads (GF := GF) ∅ 0 tp.length crashed
   rw [Nat.zero_add, ← List.range_eq_range'] at hk
@@ -54,8 +54,8 @@ theorem adequacy_alloc_names (σ : State) (tp : ThreadPool Expr) (es : List Even
   imod hk $$ Hf with ⟨Hf, Hk⟩
   ihave Hcnt := Fair.counts_of_ofair (GF := GF) _ $$ Hcnt
   imodintro
-  iexists (γm, ⟨γh, γr⟩)
-  iframe HMH Hs Hf Hwit HFW Hk Hcnt HH HR
+  iexists (γm, ⟨γh, γr, γb⟩)
+  iframe HMH Hs Hf Hwit HFW Hk Hcnt HH HR HB
   ipureintro
   exact hI
 

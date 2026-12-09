@@ -59,10 +59,17 @@ def regEntryInterp : RegEntry GF.I (EventCfg Expr State Event) → IProp GF
 /-- The registry state, whose entries are interpreted by `regEntryInterp`. -/
 def regState : IProp GF := regStateWith (regEntryInterp (Expr := Expr) (State := State))
 
-/-- The temporal layer is interpreted by the registry state. -/
-instance regTemporalInterp : TemporalInterp Expr State Event GF := ⟨regState⟩
+/-- The registry state and the whole of its base. -/
+def regStateFull : IProp GF :=
+  iprop(regState (Expr := Expr) (State := State) ∗
+    ∃ m, regBase (Expr := Expr) (State := State) (Event := Event) 1 m)
 
-theorem temporalInterp_reg : temporalInterp Expr State Event (GF := GF) = regState := rfl
+/-- The temporal layer is interpreted by the registry state and the whole of its base. -/
+instance regTemporalInterp : TemporalInterp Expr State Event GF := ⟨regStateFull⟩
+
+theorem temporalInterp_reg :
+    temporalInterp Expr State Event (GF := GF) = regStateFull (Expr := Expr) (State := State) :=
+  rfl
 
 instance regEntryInterp_persistent (e : RegEntry GF.I (EventCfg Expr State Event)) :
     Persistent (regEntryInterp (Expr := Expr) (State := State) (Event := Event) (GF := GF) e) := by
@@ -270,7 +277,17 @@ theorem mupd_read_reg_fupd :
   have h := mupd_read_fupd (Expr := Expr) (State := State) (Event := Event) (GF := GF) (E := E)
     (P := P)
   rw [temporalInterp_reg] at h
-  exact h
+  refine Entails.trans ?_ h
+  unfold regStateFull
+  iintro H %h %n %σ %tp HI ⟨TI, HB⟩
+  imod H $$ %h %n %σ %tp HI TI with H
+  imodintro
+  iintro %g %i %Ω %W %FW %tc %crashed MI
+  icases H $$ %g %i %Ω %W %FW %tc %crashed MI with ⟨MI, H⟩
+  iframe MI
+  imod H with ⟨HI, TI, HP⟩
+  imodintro
+  iframe HI TI HB HP
 
 /-- `mupd_read` at the registry state. -/
 theorem mupd_read_reg :
@@ -283,7 +300,14 @@ theorem mupd_read_reg :
   have h := mupd_read (Expr := Expr) (State := State) (Event := Event) (GF := GF) (E := E)
     (P := P)
   rw [temporalInterp_reg] at h
-  exact h
+  refine Entails.trans ?_ h
+  unfold regStateFull
+  iintro H %h %n %σ %tp %g %i %Ω %W %FW %tc %crashed HI ⟨TI, HB⟩ MI
+  icases H $$ %h %n %σ %tp %g %i %Ω %W %FW %tc %crashed HI TI MI with ⟨MI, H⟩
+  iframe MI
+  imod H with ⟨HI, TI, HP⟩
+  imodintro
+  iframe HI TI HB HP
 
 end Read
 
