@@ -22,30 +22,29 @@ See `docs/adequacy.md`, §2.1.
 namespace LantanaTest.Events
 
 open Iris Iris.BI Iris.ProofMode Iris.Std
-open Ordinals Ordinal Lantana
-open scoped Lantana.TrSpec Lantana.TrProp
+open Lantana
+open scoped Lantana.TrProp
 
 /-- Always, the events so far are those the state determines. -/
-def gEvents {GF : BundledGFunctors} : TrSpec Exp St Nat GF :=
-  □ₛ TrSpec.stateEvents fun n es _ => es = eventsUpTo n
+def gEvents : TrProp (EventCfg Exp St Nat) :=
+  □ₜ TrProp.stateEvents fun n es _ => es = eventsUpTo n
 
 /-- At every position, the events so far are those the state determines. -/
 def rEvents : TrProp (EventCfg Exp St Nat) :=
   □ₜ TrProp.stateEvents fun n es _ => es = eventsUpTo n
 
-theorem gEvents_external_subset {GF : BundledGFunctors} :
-    (gEvents (GF := GF)).external ⊆ rEvents :=
+theorem gEvents_external_subset : gEvents ⊆ rEvents :=
   TrProp.subset_refl _
 
 /-- The namespace of the always. -/
 def eventsN : Namespace := nroot.@"events"
 
 section Guarantee
-variable {GF : BundledGFunctors} [ModelGS Empty GF] [TemporalGS Exp St Nat GF]
+variable {GF : WorldSig} [ModelGS Empty GF] [TemporalGS Exp St Nat GF]
 
 /-- `True` guarantees the atom: the state interpretation alone determines the events so far. -/
 theorem guar_true_stateEvents :
-    ⊢@{IProp GF} iprop(True) ⊨ₜ TrSpec.stateEvents fun n es _ => es = eventsUpTo n :=
+    ⊢@{IProp GF} iprop(True) ⊨ₜ TrProp.stateEvents fun n es _ => es = eventsUpTo n :=
   guar_stateEvents _ _ fun n es tp => by
     rw [stateInterp_eq]
     iintro ⟨%h, -⟩
@@ -54,7 +53,7 @@ theorem guar_true_stateEvents :
 
 /-- The always holding `True` guarantees the property. -/
 theorem guar_alwaysI_events : ⊢@{IProp GF} alwaysI eventsN iprop(True) ⊨ₜ gEvents :=
-  guar_alwaysI_valid guar_true_stateEvents
+  guar_alwaysI_valid (Rank.lt_succ _) guar_true_stateEvents
 
 /-- The state interpretation and `True` determine the events so far. -/
 instance stateEventsFact_true :
@@ -68,7 +67,7 @@ instance stateEventsFact_true :
 
 /-- The same guarantee, inferred. -/
 example : ⊢@{IProp GF} alwaysI eventsN iprop(True) ⊨ₜ
-    □ₛ TrSpec.stateEvents fun n es _ => es = eventsUpTo n :=
+    □ₜ TrProp.stateEvents fun n es _ => es = eventsUpTo n :=
   IntoGuar.into_guar
 
 end Guarantee
@@ -84,8 +83,7 @@ theorem adequacy (τ : Trace (EventCfg Exp St Nat)) (hbeh : isBehavior τ)
     gEvents_external_subset τ hbeh hfair (Fairness.Assumptions.hold_empty _) hpos hinit ?_
   · intro k
     exact h k (hpos ▸ Nat.zero_le k)
-  · intro _ _
-    refine ⟨0, ?_⟩
+  · intro _ _ _
     imodintro
     iexists instStateInterp, (fun _ _ => iprop(True)), (fun _ _ => iprop(True))
     isplitr
@@ -93,13 +91,12 @@ theorem adequacy (τ : Trace (EventCfg Exp St Nat)) (hbeh : isBehavior τ)
       ipureintro
       rfl
     rw [show List.range [Exp.count].length = [0] from rfl]
-    iintro - HT -
+    iintro HT -
     icases BigSepL.bigSepL_singleton.mp $$ HT with ⟨-, HB⟩
     imod alwaysI_alloc (N := eventsN) (P := iprop(True)) $$ [] with #HA
-    · inext
-      itrivial
+    · itrivial
     imodintro
-    iexists alwaysI eventsN iprop(True)
+    iexists _, ⟨alwaysI eventsN iprop(True), HasRank.fits⟩
     isplitr
     · iapply guar_alwaysI_events
     iframe HA
