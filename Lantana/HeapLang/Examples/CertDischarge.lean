@@ -22,9 +22,8 @@ the level of traces (`rMain`): eventually `x` holds `1` while `y` holds `7` from
 later holds `2`, and eventually `x` holds `2`. `safety_adequacy` is the safety statement.
 
 In the statement, thread ids are list positions, so the main thread is `0`, and the locations
-are `x = ⟨0⟩`, `y = ⟨1⟩`. The guarantee of a `finallyI` is inferred as `⌜True⌝ₛ Uₛ G`, which is
-`◇ₛ G` by definition. The measure is `10` per obligation; the two later credits of the
-discharges come from the first step.
+are `x = ⟨0⟩`, `y = ⟨1⟩`. The guarantee of a `finallyI` is inferred as `◇ₜ G`. The measure is
+`10` per obligation.
 -/
 
 @[expose] public noncomputable section
@@ -33,7 +32,7 @@ namespace Lantana.HeapLang.Examples.CertDischarge
 
 open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language
 open Lantana.HeapLang.Examples.Flag (pointsToSpec pointsToTr)
-open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
+open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## The program -/
 
@@ -54,19 +53,25 @@ def alwaysN : Namespace := nroot.@"cert_discharge_always"
 /-! ## The specification -/
 
 section Spec
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 /-- The right formula of the first commitment: the state at the discharge, a trace-visible
 invariant allocated in the same pre-step modality, and the second commitment. -/
 def cdQ (x y : Loc) (kf : OblId) : IProp GF :=
   iprop(x ↦ some v1 ∗ alwaysI alwaysN iprop(y ↦ some v7) ∗ finallyI fN kf 1 iprop(x ↦ some v2))
 
+instance cdQ_hasRank (x y : Loc) (kf : OblId) :
+    HasRank (cdQ (GF := GF) x y kf) (Rank.succ Rank.zero) := by
+  unfold cdQ; infer_instance
+
 /-- What `cdQ` guarantees. -/
-def cdQSpec (x y : Loc) : TrSpec Exp State Empty GF :=
-  pointsToSpec x v1 ∧ₛ □ₛ pointsToSpec y v7 ∧ₛ ◇ₛ pointsToSpec x v2
+def cdQSpec (x y : Loc) : TrProp (EventCfg Exp State Empty) :=
+  pointsToSpec x v1 ∧ₜ □ₜ pointsToSpec y v7 ∧ₜ ◇ₜ pointsToSpec x v2
+
+variable [FullDomain GF]
 
 instance guarOf_cdQ (x y : Loc) (kf : OblId) : GuarOf (cdQ (GF := GF) x y kf) (cdQSpec x y) := by
-  unfold cdQ cdQSpec finallyI; exact ⟨GuarOf.guar_of⟩
+  unfold cdQ cdQSpec; exact guarOf_sep _ _
 
 theorem guar_cdQ (x y : Loc) (kf : OblId) : ⊢@{IProp GF} cdQ x y kf ⊨ₜ cdQSpec x y :=
   GuarOf.guar_of
@@ -85,8 +90,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kq kf : OblId) (x y : 
   iintro %Φ !> ⟨HT, Hact, HK, HG, HF, %hne, Hkq, Hkf, Hx, Hy, HQ, HFf⟩ HΦ
   ihave HF := Obl.fuels_init _ 10 0 $$ HF
   unfold main
-  lwp_step HT HG HF with Hlc : 1 +ₕ 1
-  icases tlc_split.mp $$ Hlc with ⟨Hc1, Hc2⟩
+  lwp_step HT HG HF
   lwp_expr_simp
   lwp_step HT HG HF
   lwp_step HT HG HF
@@ -94,11 +98,11 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kq kf : OblId) (x y : 
   -- `x ← #1`
   lwp_bind hl(#x ← #1) HT
   icases Obl.fuels_add 1 6 _ $$ HF with ⟨HF1, HF⟩
-  iapply lwp_store (o := 0) (G := {kq, kf}) (R := ∅) x v0 hl_val(#1)
+  iapply lwp_store (G := {kq, kf}) (R := ∅) x v0 hl_val(#1)
     $$ [HT HG HF1 Hx]
   · iframe HT Hx
     iapply stepPre_nil $$ HG HF1
-  iintro ⟨HT, ⟨-, HG, -⟩, Hx⟩
+  iintro ⟨HT, ⟨HG, -⟩, Hx⟩
   rw [show (hl_val(#1) : Val) = v1 from rfl]
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
@@ -107,12 +111,9 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kq kf : OblId) (x y : 
   lwp_expr_simp
   -- `x ← #2`: the discharge of `kq` happens in the pre-step modality of this store.
   lwp_bind hl(#x ← #2) HT
-  imod alwaysI_alloc (E := ⊤) (N := alwaysN) (P := iprop(y ↦ some v7)) $$ [Hy] with #HA
-  · inext
-    iexact Hy
-  ihave Hc1 := tlc_one_nat.mpr $$ Hc1
+  imod alwaysI_alloc (E := ⊤) (N := alwaysN) (P := iprop(y ↦ some v7)) $$ Hy with #HA
   imod finallyI_discharge (E := ⊤) (.thread i) {kq, kf} (fun _ _ => CoPset.mem_full) (by simp)
-    $$ Hc1 HK Hkq HQ [Hx HFf] with ⟨HQ, HK, #Dq⟩
+    $$ HK Hkq HQ [Hx HFf] with ⟨HQ, HK, #Dq⟩
   · unfold cdQ
     iframe Hx HFf
     iexact HA
@@ -127,10 +128,10 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kq kf : OblId) (x y : 
   unfold cdQ
   icases HQ with ⟨Hx, -, HFf⟩
   icases Obl.fuels_add 1 3 _ $$ HF with ⟨HF1, HF⟩
-  iapply lwp_store (o := 0) (G := {kf}) (R := ∅) x v1 hl_val(#2) $$ [HT HG HF1 Hx]
+  iapply lwp_store (G := {kf}) (R := ∅) x v1 hl_val(#2) $$ [HT HG HF1 Hx]
   · iframe HT Hx
     iapply stepPre_nil $$ HG HF1
-  iintro ⟨HT, ⟨-, HG, -⟩, Hx⟩
+  iintro ⟨HT, ⟨HG, -⟩, Hx⟩
   rw [show (hl_val(#2) : Val) = v2 from rfl]
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
@@ -139,9 +140,8 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kq kf : OblId) (x y : 
   lwp_expr_simp
   -- The nested commitment, then termination.
   iapply lwp_value_mupd'.mpr
-  ihave Hc2 := tlc_one_nat.mpr $$ Hc2
   imod finallyI_discharge (E := ⊤) (.thread i) {kf} (fun _ _ => CoPset.mem_full) (by simp)
-    $$ Hc2 HK Hkf HFf Hx with ⟨-, HK, -⟩
+    $$ HK Hkf HFf Hx with ⟨-, HK, -⟩
   imod Th.terminate ⊤ i $$ Hact [HK] with #Hd
   · iapply Par.kids_congr _ $$ HK
     intro z
@@ -162,6 +162,10 @@ def mainRes (x y : Loc) (i : ThreadId) (μ : Measure) : IProp GF :=
     (thKids i {kq, kf} ∗ thCarriers i {kq, kf} ∗ oblKids kq ∅ ∗ oblKids kf ∅ ∗ ⌜kq ≠ kf⌝ ∗
       [∗set] g ∈ ({kq, kf} : OblIds), Obl.fuel g 0 μ))
 
+instance mainRes_hasRank (x y : Loc) (i : ThreadId) (μ : Measure) :
+    HasRank (mainRes (GF := GF) x y i μ) (Rank.succ (Rank.succ Rank.zero)) := by
+  unfold mainRes; infer_instance
+
 /-- The postcondition of the main thread. -/
 abbrev mainPost : ThreadId → Val → IProp GF := fun _ v => iprop(⌜v = hl_val(#())⌝)
 
@@ -179,16 +183,16 @@ theorem main_pre (i : ThreadId) (x y : Loc) :
   imod untilI_alloc (E := ⊤) (.thread i) ∅ ∅ 0 μ $$ [] HG HB with
     ⟨%kf, -, HG, HB, Hkf, Fkf, -, Akf⟩
   · iapply Par.le_thread
-  imod Akf $$ %⊤ %fN %iprop(True) %iprop(x ↦ some v2) [] with Uf
-  · inext
-    ipureintro
+  imod Akf $$ %⊤ %fN %iprop(True) %iprop(x ↦ some v2) %_ %_ %_ %inferInstance %inferInstance
+    %inferInstance %inferInstance [] with Uf
+  · ipureintro
     trivial
   imod untilI_alloc (E := ⊤) (.thread i) _ _ 0 μ $$ [] HG HB with
     ⟨%kq, %hkq, HG, HB, Hkq, Fkq, -, Akq⟩
   · iapply Par.le_thread
-  imod Akq $$ %⊤ %qN %iprop(True) %(cdQ x y kf) [] with Uq
-  · inext
-    ipureintro
+  imod Akq $$ %⊤ %qN %iprop(True) %(cdQ x y kf) %_ %_ %_ %inferInstance %inferInstance
+    %inferInstance %inferInstance [] with Uq
+  · ipureintro
     trivial
   have hne : kq ≠ kf := by
     rintro rfl
@@ -231,7 +235,6 @@ end Spec
 /-! ## Traces and the guarantee -/
 
 section Guarantee
-variable {GF : BundledGFunctors}
 
 /-- At the level of traces: eventually `x` holds `1` while `y` holds `7` from then on and `x`
 later holds `2`; and eventually `x` holds `2`. -/
@@ -240,19 +243,22 @@ def rMain (x y : Loc) : TrProp (EventCfg Exp State Empty) :=
 
 /-- What the resources guarantee; the first commitment's right formula keeps its nested
 structures. -/
-def gMain (x y : Loc) : TrSpec Exp State Empty GF :=
-  ◇ₛ cdQSpec x y ∧ₛ ◇ₛ pointsToSpec x v2 ∧ₛ pointsToSpec x v0 ∧ₛ pointsToSpec y v7 ∧ₛ
-    TrSpec.true
+def gMain (x y : Loc) : TrProp (EventCfg Exp State Empty) :=
+  ◇ₜ cdQSpec x y ∧ₜ ◇ₜ pointsToSpec x v2 ∧ₜ pointsToSpec x v0 ∧ₜ pointsToSpec y v7 ∧ₜ
+    ⌜True⌝ₜ
 
-theorem gMain_external_subset (x y : Loc) : (gMain (GF := GF) x y).external ⊆ rMain x y :=
+theorem gMain_external_subset (x y : Loc) : gMain x y ⊆ rMain x y :=
   fun _ ⟨h₁, h₂, _⟩ => ⟨h₁, h₂⟩
 
-variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+  [FullDomain GF]
 
 theorem guar_mainRes (x y : Loc) (i : ThreadId) (μ : Measure) :
     ⊢@{IProp GF} mainRes x y i μ ⊨ₜ gMain x y := by
   unfold mainRes gMain
-  exact IntoGuar.into_guar
+  -- The instance, with its rank side conditions, is larger than the default bound of 128.
+  set_option synthInstance.maxSize 512 in
+  exact (intoGuar_exists_ghost (hP := mainRes_hasRank x y i μ) _ _).into_guar
 
 end Guarantee
 
@@ -272,7 +278,7 @@ abbrev σ0 : State :=
   ⟨Iris.Std.insert (Iris.Std.insert (∅ : HeapF (Option Val)) y0 (some v7)) x0 (some v0)⟩
 
 /-- The points-tos of the initial heap. -/
-theorem heap0_pointsTo {GF : BundledGFunctors} [HeapStateGS GF] :
+theorem heap0_pointsTo {GF : WorldSig} [HeapStateGS GF] :
     bigSepM (M := HeapF) (fun l v => l ↦ v) σ0.heap ⊢@{IProp GF}
       x0 ↦ some v0 ∗ y0 ↦ some v7 := by
   refine (BigSepM.bigSepM_insert ?_).mp.trans (sep_mono_right ?_)
@@ -289,15 +295,14 @@ theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
   refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 (gMain x0 y0) (rMain x0 y0)
     (gMain_external_subset x0 y0) τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
-  intro _ _
-  refine ⟨2, ?_⟩
+  intro _ _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hh, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), mainPost
   isplitl [Hσ]
   · iexact Hσ
-  iintro Hc HG -
+  iintro HG -
   ihave HG := init_threads σ0 tp0 $$ HG
   rw [show List.range (List.length tp0) = [0] from rfl]
   icases BigSepL.bigSepL_singleton.mp $$ HG with ⟨HA, HG, HB⟩
@@ -305,7 +310,7 @@ theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
   icases heap0_pointsTo $$ Hh with ⟨Hx, Hy⟩
   imod main_pre 0 x0 y0 $$ HT Hx Hy HA HG HB with ⟨%μ, HP, Hwp⟩
   imodintro
-  iexists mainRes x0 y0 0 μ
+  iexists _, ⟨mainRes x0 y0 0 μ, HasRank.fits⟩
   isplitr
   · iapply guar_mainRes
   iframe HP
@@ -322,8 +327,7 @@ theorem safety_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavi
     safetyIris 0 (fun _ v => v = hl_val(#())) τ := by
   refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 0 _ τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit (by decide) ?_
-  intro _ _
-  refine ⟨2, ?_⟩
+  intro _ _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hh, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro
@@ -333,7 +337,7 @@ theorem safety_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavi
     exact fun _ => .rfl
   isplitl [Hσ]
   · iexact Hσ
-  iintro Hc HG -
+  iintro HG -
   ihave HG := init_threads σ0 tp0 $$ HG
   rw [show List.range (List.length tp0) = [0] from rfl]
   icases BigSepL.bigSepL_singleton.mp $$ HG with ⟨HA, HG, HB⟩
