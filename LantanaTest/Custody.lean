@@ -6,12 +6,14 @@ module
 
 public import Lantana.ProgramLogic.Lifting
 public import Lantana.Trace.TemporalFormulaRules
+public import Lantana.Trace.Adequacy.Safety
 
 /-! Tests for the custody of the state interpretation (`lwp_stateInterp_mupd`,
 `lwp_stateInterp_mupd_gen`, `mupd_of_stateInterp`) with the base forms of the forest operations
 (`Obl.new_mupdBase`), over a language of workers whose state interpretation is a ledger of the
-threads' bills: a thread creates an obligation between two steps, and another creates one with a
-`finallyI` while an invariant is open.  See `docs/program-logic.md`, §3. -/
+threads' bills: a thread creates an obligation between two steps, another creates one with a
+`finallyI` while an invariant is open, and safety follows from the ledger
+(`lwp_adequacy_safety_si_late`).  See `docs/program-logic.md`, §3. -/
 
 @[expose] public noncomputable section
 
@@ -387,7 +389,76 @@ example [FullDomain GF] (m : Nat) (ℓ : Layer) (Q : IProp GF) {r' : GF.I} [HasR
 
 end Finally
 
-/-! The custody rules and the base forms `_mupdBase` depend only on the standard axioms. -/
+/-! ## Adequacy with the ledger -/
+
+section Adequacy
+variable {GF : WorldSig} [InvGS GF] [TemporalGpreS Empty Exp St Unit GF]
+
+/-- From the pool `[work 1]`, no thread is ever stuck, by `lwp_adequacy_safety_si_late`: the
+ledger at the start is made of the bill that adequacy hands out, which the forms that ask for the
+state interpretation first cannot have. -/
+example (τ : Trace (EventCfg Exp St Unit)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
+    (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = ([.work 1], ())) :
+    safetyIris (Val := Unit) 0 (fun _ _ => True) τ := by
+  refine lwp_adequacy_safety_si_late (GF := GF) (Idx := Empty) () [.work 1] 0 (fun _ _ => True) τ
+    hbeh hfair (Fairness.Assumptions.hold_empty _) hpos hinit Nat.zero_lt_one ?_
+  intro _ _ _ _
+  rw [show List.range [Exp.work 1].length = [0] from rfl]
+  iintro HT -
+  icases BigSepL.bigSepL_singleton.mp $$ HT with ⟨HN, HB⟩
+  icases HN $$ %(not_crashed [Exp.work 1] () 0) with ⟨HA, HK⟩
+  imodintro
+  iexists instStateInterp, (fun _ _ => iprop(True)), (fun _ _ => iprop(True))
+  isplit
+  · ipureintro
+    exact fun _ => pure_intro trivial
+  isplitl [HB]
+  · rw [stateInterp_eq]
+    unfold ledger
+    iapply BigSepL.bigSepL_singleton.mpr
+    iexists ∅
+    iframe HB
+    iapply Obl.fuels_empty
+  imod Th.terminate ⊤ 0 $$ HA HK with HD
+  iapply mupd_intro
+  iapply BigSepL.bigSepL_singleton.mpr
+  iapply step 0
+  iapply finish
+  unfold lwp.liftTerm
+  iframe HD
+
+end Adequacy
+
+/-! The custody rules, the adequacy theorems `_si_late` and the base forms `_mupdBase` depend only
+on the standard axioms. -/
+
+/--
+info: 'Lantana.lwp_adequacy_temporal_si_late' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms lwp_adequacy_temporal_si_late
+
+/--
+info: 'Lantana.lwp_adequacy_safety_si_late' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms lwp_adequacy_safety_si_late
+
+/--
+info: 'Lantana.lwp_adequacy_temporal_safety_si_late' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms lwp_adequacy_temporal_safety_si_late
+
+/--
+info: 'Lantana.lwp_adequacy_temporal_notStuck_si_late' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms lwp_adequacy_temporal_notStuck_si_late
 
 /--
 info: 'Lantana.lwp_stateInterp_mupd_gen' depends on axioms: [propext, Classical.choice, Quot.sound]
