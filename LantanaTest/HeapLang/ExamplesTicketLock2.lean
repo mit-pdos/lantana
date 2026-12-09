@@ -5,14 +5,17 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana
+public import Lantana.HeapLang.Examples.TicketLock2
+public import Lantana.HeapLang.Examples.TicketLock2Client
 
 /-! Tests of the starvation-free ticket lock (`TicketLock2`) and its client (`TicketLock2Client`):
-the programs, the world, the trace properties, the end-to-end corollaries and their axioms. -/
+the programs, the world, the ranks of the lock at a protected resource of any rank, the trace
+properties, the end-to-end corollaries and their axioms. -/
 
 namespace LantanaTest.HeapLang.ExamplesTicketLock2
 
 open Lantana Lantana.HeapLang Lantana.HeapLang.Examples
-open scoped Lantana.TrProp Lantana.TrSpec
+open scoped Lantana.TrProp
 
 /-- `release` increments the ticket being served. -/
 example : TicketLock2.release = hl_val(λ lnc, let curr := snd(lnc); curr ← !curr + #1) := rfl
@@ -27,9 +30,25 @@ example : TicketLock2Client.main = hl_val(λ _,
 /-- The world has the cameras of the lock. -/
 noncomputable example : TicketLock2.TicketLock2G ExGF := inferInstance
 
+section Ranks
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2.TicketLock2G GF]
+  [FairChoices Idx]
+
+/-- A lock protecting a cell has rank two. -/
+example (tl : Val) (γ : TicketLock2.TicketLockName) (l : Loc) (v : Val) :
+    HasRank (TicketLock2.isFairLock (GF := GF) tl γ iprop(l ↦ some v))
+      (Rank.succ (Rank.succ Rank.zero)) :=
+  inferInstance
+
+/-- The lock token of a lock protecting a resource of rank `r` has rank `r + 1`. -/
+example (tl : Val) (γ : TicketLock2.TicketLockName) (κu : OblId) (R : IProp GF) {r : GF.I}
+    [HasRank R r] : HasRank (TicketLock2.lockToken tl γ κu R) (Rank.succ r) :=
+  inferInstance
+
+end Ranks
+
 /-- Starvation freedom of a lock, from its guarantee. -/
-example (tl : Val) :
-    (TicketLock2.fairLockTrSpec (GF := ExGF) tl).external ⊆ TicketLock2.fairLockStarvationFree tl :=
+example (tl : Val) : TicketLock2.fairLockTrSpec tl ⊆ TicketLock2.fairLockStarvationFree tl :=
   TicketLock2.fairLock_starvationFree tl
 
 /-- The end-to-end statement of `TicketLock2Client`, liveness and safety. -/
