@@ -14,7 +14,8 @@ open Iris Lantana
 noncomputable section
 variable {GF : BundledGFunctors}
 
-local instance : Lwp (IProp GF) Nat Nat Stuckness Nat := ⟨fun _ _ _ _ _ => iprop(True)⟩
+local instance : Lwp (IProp GF) Nat Nat Stuckness Nat Bool :=
+  ⟨fun _ _ _ _ _ _ _ => iprop(True), false⟩
 
 example (e : Nat) (Φ : Nat → IProp GF) : IProp GF := lWP e @ 3; ⊤ {{ v, Φ v }}
 example (e : Nat) (Φ : Nat → IProp GF) : IProp GF := lWP e @ 3 {{ Φ }}
@@ -30,6 +31,14 @@ example : Prop := ⊢@{IProp GF} l{{{ True }}} (5 : Nat) @ 3 l{{{ (v : Nat), RET
 
 /-- The unexpander shows the notation. -/
 example (e : Nat) (Φ : Nat → IProp GF) : (lWP e @ 3; ⊤ {{ v, Φ v }}) = (lWP e @ 3 {{ Φ }}) := by
+  rfl
+
+/-- With hypotheses; the plain judgment is the one at `Lwp.noHyp`. -/
+example (e : Nat) (Φ : Nat → IProp GF) (r g : Bool) : IProp GF := lWP⟨r, g⟩ e @ 3; ⊤ {{ v, Φ v }}
+example (e : Nat) (Φ : Nat → IProp GF) (g : Bool) : IProp GF := lWP⟨g, g⟩ e @ 3 ?{{ Φ }}
+example (e : Nat) (Φ : Nat → IProp GF) :
+    (lWP e @ 3 {{ Φ }}) = Lwp.lwp (Lwp.noHyp (IProp GF) Nat Stuckness Nat) false
+      Stuckness.NotStuck 3 ⊤ e Φ := by
   rfl
 
 end
