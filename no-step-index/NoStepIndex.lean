@@ -59,3 +59,4 @@ import NoStepIndex.Examples.TaskQueueClient
 import NoStepIndex.Examples.Kernel.Machine
 import NoStepIndex.Examples.Kernel.Rules
 import NoStepIndex.Examples.Kernel.Smoke
+import NoStepIndex.Examples.Kernel.Store

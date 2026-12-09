@@ -366,4 +366,32 @@ theorem wp_of_iwp [Persistent R] (hJ : Mono J) (hST : NSet.Disjoint S T)
 
 end linking
 
+/-! ## The coinduction hypothesis of `ipwp`: monotonicity and accumulation -/
+
+section ipwpHyp
+
+variable {X Y : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : Expr}
+  {Φ : Val → PROP}
+
+omit [BIAffine PROP] in
+/-- `ipwp` is monotone in its coinduction hypothesis. -/
+theorem ipwp_mono_hyp (hJ : Mono J) (h : ∀ a, X a ⊢ Y a) :
+    ipwp S d J X E e Φ ⊢ ipwp S d J Y E e Φ :=
+  gfp_mono (ipwpPre_mono hJ) (fun _ a => iwpPre_mono hJ (fun a' => or_mono (h a') .rfl) a) _
+
+omit [BIAffine PROP] in
+/-- Accumulation into the hypothesis: a family `Y` each of whose configurations satisfies `ipwp`
+with the hypothesis `X` joined with `Y` satisfies `ipwp` with the hypothesis `X`. A loop inside
+a proof by `ipwp` with hypothesis `X` is proved by taking its loop head as `Y`. -/
+theorem ipwp_acc (hJ : Mono J)
+    (h : ∀ a, Y a ⊢ ipwp S d J (fun a => iprop(X a ∨ Y a)) a.1 a.2.1 a.2.2) :
+    Y (E, e, Φ) ⊢ ipwp S d J X E e Φ :=
+  (h (E, e, Φ)).trans <|
+    ipwp_coind hJ (Y := fun a => ipwp S d J (fun a => iprop(X a ∨ Y a)) a.1 a.2.1 a.2.2)
+      fun ⟨_, _, _⟩ => (ipwp_unfold hJ).1.trans <| iwpPre_mono hJ (fun a' =>
+        or_elim (or_elim or_intro_l ((h a').trans (or_intro_l.trans or_intro_r)))
+          (or_intro_l.trans or_intro_r)) _
+
+end ipwpHyp
+
 end NoStepIndex

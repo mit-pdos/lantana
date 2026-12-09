@@ -307,20 +307,20 @@ abbrev offSlots (h a a' : Nat) (ie' : Option Nat) (rest : List Slot) : List Slot
 abbrev onSlots (h a a' : Nat) (ie' : Option Nat) (rest : List Slot) : List Slot :=
   (.pc h, a, some a') :: (.ie h, 1, ie') :: rest
 
-/-- The core rule with interrupts off. The instruction `i` at address `a` of hart `h`, whose
-writes in any state that holds the cells of the footprint `offSlots h a a' ie' rest` are the
-writes of the footprint (`hexec`), takes the cells of the footprint before it to the cells after
-it. The resources and the continuation are under masked updates (from `E` to `E'` and back). -/
-theorem step_instr_fupd (hstep : ∀ a, wpPre S d V a ⊢ W a) {h a a' : Nat} {i : Instr}
+/-- The hypothesis of `step_run` for an instruction run with interrupts off: the instruction `i`
+at address `a` of hart `h`, whose writes in any state that holds the cells of the footprint
+`offSlots h a a' ie' rest` are the writes of the footprint (`hexec`), can step from the cells of
+the footprint before it, and its only step leaves the cells after it. -/
+theorem instr_off_step {h a a' : Nat} {i : Instr}
     (hi : P.instr a = some i) {ie' : Option Nat} {rest : List Slot}
     (hexec : ∀ σ : MState, σ (.pc h) = some a → σ (.ie h) = some 0 →
       (∀ s ∈ rest, σ s.1 = some s.2.1) →
         i.exec h a σ = some ((offSlots h a a' ie' rest).filterMap Slot.write))
-    {E E' : NSet Nm} {Φ : Empty → PROP} :
-    fupd S d E E' (cellsK ((offSlots h a a' ie' rest).map Slot.pre)
+    {E E' : NSet Nm} {Φ : Empty → PROP} (σ : MState) :
+    stateInterp σ ∗ cellsK ((offSlots h a a' ie' rest).map Slot.pre)
       iprop(cells ((offSlots h a a' ie' rest).map Slot.post) -∗
-        fupd S d E' E (V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) := by
-  refine step_run hstep fun σ => ?_
+        fupd S d E' E (V (E, .run h, Φ))) ⊢ ⌜∃ σ', HartStep P h σ σ'⌝ ∗
+      ∀ σ', ⌜HartStep P h σ σ'⌝ -∗ |==> (stateInterp σ' ∗ fupd S d E' E (V (E, .run h, Φ))) := by
   refine (sep_mono_right (cellsK_iff _ _).1).trans ?_
   iintro ⟨HSI, Hc, HK⟩
   ihave %hσ := cells_lookup _ $$ [HSI Hc]
@@ -348,6 +348,38 @@ theorem step_instr_fupd (hstep : ∀ a, wpPre S d V a ⊢ W a) {h a a' : Nat} {i
       iexact Hc
   · rw [hie] at hie₁
     cases hie₁
+
+/-- The core rule with interrupts off. The instruction `i` at address `a` of hart `h`, whose
+writes in any state that holds the cells of the footprint `offSlots h a a' ie' rest` are the
+writes of the footprint (`hexec`), takes the cells of the footprint before it to the cells after
+it. The resources and the continuation are under masked updates (from `E` to `E'` and back). -/
+theorem step_instr_fupd (hstep : ∀ a, wpPre S d V a ⊢ W a) {h a a' : Nat} {i : Instr}
+    (hi : P.instr a = some i) {ie' : Option Nat} {rest : List Slot}
+    (hexec : ∀ σ : MState, σ (.pc h) = some a → σ (.ie h) = some 0 →
+      (∀ s ∈ rest, σ s.1 = some s.2.1) →
+        i.exec h a σ = some ((offSlots h a a' ie' rest).filterMap Slot.write))
+    {E E' : NSet Nm} {Φ : Empty → PROP} :
+    fupd S d E E' (cellsK ((offSlots h a a' ie' rest).map Slot.pre)
+      iprop(cells ((offSlots h a a' ie' rest).map Slot.post) -∗
+        fupd S d E' E (V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
+  step_run hstep (instr_off_step hi hexec)
+
+/-- The core rule with interrupts off, for a footprint chosen after the masked update: as
+`step_instr_fupd`, with the footprint (and the target `a'`) depending on a witness `x` that the
+resources provide, for instance the content of a cell found in an invariant opened by the masked
+update. -/
+theorem step_instr_fupd_ex (hstep : ∀ a, wpPre S d V a ⊢ W a) {h a : Nat} {i : Instr}
+    (hi : P.instr a = some i) {A : Type _} {a' : A → Nat} {ie' : Option Nat}
+    {rest : A → List Slot}
+    (hexec : ∀ x, ∀ σ : MState, σ (.pc h) = some a → σ (.ie h) = some 0 →
+      (∀ s ∈ rest x, σ s.1 = some s.2.1) →
+        i.exec h a σ = some ((offSlots h a (a' x) ie' (rest x)).filterMap Slot.write))
+    {E E' : NSet Nm} {Φ : Empty → PROP} :
+    fupd S d E E' iprop(∃ x, cellsK ((offSlots h a (a' x) ie' (rest x)).map Slot.pre)
+      iprop(cells ((offSlots h a (a' x) ie' (rest x)).map Slot.post) -∗
+        fupd S d E' E (V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
+  step_run hstep fun σ =>
+    sep_exists_left.1.trans (exists_elim fun x => instr_off_step hi (hexec x) σ)
 
 /-- The core rule with interrupts on. As `step_instr_fupd`, with the interrupt flag at `1` and
 the exception program counter among the resources: the continuation is a conjunction of the
@@ -827,6 +859,51 @@ theorem step_ei (hi : P.instr a = some .ei) :
       (Cell.pc h ↦ₘ a + 1 ∗ Cell.ie h ↦ₘ 1 -∗
         V (E, .run h, Φ))) ⊢ W (E, .run h, Φ) :=
   step_instr hstep hi (a' := a + 1) (ie' := some 1) (rest := []) (by exec_tac)
+
+/-! The rules of the memory instructions with the content `m` of the memory cell chosen after
+the masked update (`step_instr_fupd_ex`): `m` is a witness of the resources, as when the cell is
+in an invariant opened by the masked update. -/
+
+/-- `casi rd rb off exp new` for distinct `rd` and `rb`, interrupts off, with masked updates around
+it, the content of the memory cell chosen after the first masked update. -/
+theorem step_casi_fupd_ex {rd rb : Reg} {off exp new v x : Nat}
+    (hi : P.instr a = some (.casi rd rb off exp new)) :
+    fupd S d E E' iprop(∃ m, Cell.pc h ↦ₘ a ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h rd ↦ₘ v ∗
+      Cell.reg h rb ↦ₘ x ∗ Cell.mem (x + off) ↦ₘ m ∗
+      (Cell.pc h ↦ₘ a + 1 ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h rd ↦ₘ (if m = exp then 1 else 0) ∗
+        Cell.reg h rb ↦ₘ x ∗ Cell.mem (x + off) ↦ₘ (if m = exp then new else m) -∗
+        fupd S d E' E (V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
+  step_instr_fupd_ex hstep hi (A := Nat) (a' := fun _ => a + 1) (ie' := none)
+    (rest := fun m => [(.reg h rd, v, some (if m = exp then 1 else 0)), (.reg h rb, x, none),
+      (.mem (x + off), m, some (if m = exp then new else m))])
+    (fun _ => by exec_tac)
+
+/-- `store rs rb off` for distinct `rs` and `rb`, interrupts off, with masked updates around it, the
+old content of the memory cell chosen after the first masked update. -/
+theorem step_store_fupd_ex {rs rb : Reg} {off v x : Nat}
+    (hi : P.instr a = some (.store rs rb off)) :
+    fupd S d E E' iprop(∃ m, Cell.pc h ↦ₘ a ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h rs ↦ₘ v ∗
+      Cell.reg h rb ↦ₘ x ∗ Cell.mem (x + off) ↦ₘ m ∗
+      (Cell.pc h ↦ₘ a + 1 ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h rs ↦ₘ v ∗ Cell.reg h rb ↦ₘ x ∗
+        Cell.mem (x + off) ↦ₘ v -∗
+        fupd S d E' E (V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
+  step_instr_fupd_ex hstep hi (A := Nat) (a' := fun _ => a + 1) (ie' := none)
+    (rest := fun m => [(.reg h rs, v, none), (.reg h rb, x, none), (.mem (x + off), m, some v)])
+    (fun _ => by exec_tac)
+
+/-- `swtch`, with `a0` and `t0` pointing to separate cells, interrupts off, with masked updates
+around it, the content `m` of the cell `mem[t0]` (the new program counter) chosen after the first
+masked update. -/
+theorem step_swtch_fupd_ex {r x y m₁ : Nat} (hi : P.instr a = some .swtch) :
+    fupd S d E E' iprop(∃ m, Cell.pc h ↦ₘ a ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h .ra ↦ₘ r ∗
+      Cell.reg h .a0 ↦ₘ x ∗ Cell.reg h .t0 ↦ₘ y ∗ Cell.mem x ↦ₘ m₁ ∗ Cell.mem y ↦ₘ m ∗
+      (Cell.pc h ↦ₘ m ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h .ra ↦ₘ m ∗ Cell.reg h .a0 ↦ₘ x ∗
+        Cell.reg h .t0 ↦ₘ y ∗ Cell.mem x ↦ₘ r ∗ Cell.mem y ↦ₘ m -∗
+        fupd S d E' E (V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
+  step_instr_fupd_ex hstep hi (A := Nat) (a' := fun m => m) (ie' := none)
+    (rest := fun m => [(.reg h .ra, r, some m), (.reg h .a0, x, none), (.reg h .t0, y, none),
+      (.mem x, m₁, some r), (.mem y, m, none)])
+    (fun _ => by exec_tac)
 
 end off
 
