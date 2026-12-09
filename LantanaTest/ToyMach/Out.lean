@@ -18,11 +18,12 @@ namespace LantanaTest.ToyMach
 
 open Iris Iris.BI Iris.ProofMode
 open Lantana Lantana.ToyMach
-open scoped Lantana.TrSpec
+open NoStepIndex (HasRank)
+open scoped Lantana.TrProp
 
 section Out
 
-variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+variable {GF : WorldSig} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
 
 variable {γs : EraNames} {g : Nat}
 
@@ -64,8 +65,8 @@ guarantees that while the era is live its bytes begin with the snapshot, or that
 over. -/
 example {b : Nat} {q bs : List Nat} {es : List Event} :
     eraName g γs ⊢@{IProp GF} queueVar γs (b :: q) -∗ outVar γs bs -∗ eventsVar es -∗
-      (∀ R : IProp GF, (R ⊨ₜ TrSpec.stateEvents fun σ es _ =>
-          (σ.Live g ∧ bs ++ [b] <+: openBytes es) ∨ g < σ.gen) -∗ R -∗
+      (∀ (s : GF.I) (R : IPropAt GF s), (R.1 ⊨ₜ TrProp.stateEvents fun σ es _ =>
+          (σ.Live g ∧ bs ++ [b] <+: openBytes es) ∨ g < σ.gen) -∗ R.1 -∗
         (queueVar γs q -∗ outVar γs (bs ++ [b]) -∗ eventsVar (es ++ [.byteOut b]) -∗
           wpDev γs g .top) ∧
         (∀ bs', ⌜bs ++ [b] <+: bs'⌝ -∗ queueVar γs q.tail -∗ outVar γs bs' -∗
@@ -73,24 +74,22 @@ example {b : Nat} {q bs : List Nat} {es : List Event} :
       wpDev γs g .pop := by
   iintro #Hn Hq Hb He K
   iapply wpDev_pop $$ Hq Hb He
-  inext
-  iintro %_ - Hq Hb He
+  iintro %_ Hq Hb He
   simp only [List.tail_cons, List.take_succ_cons, List.take_zero]
   rw [show popEvents (b :: q) = [.byteOut b] from rfl]
   ihave #Hs := outVar_snap $$ Hb
-  ispecialize K $$ %iprop(eraName g γs ∗ outSnap γs (bs ++ [b])) [] [Hn Hs]
+  ispecialize K $$ %_ %⟨iprop(eraName g γs ∗ outSnap γs (bs ++ [b])), HasRank.fits⟩ [] [Hn Hs]
   · iapply guar_outSnap
-  · iframe Hn Hs
+  · dsimp only
+    iframe Hn Hs
   iapply wpDev_top
-  inext
-  iintro %d %hd -
+  iintro %d %hd
   rcases hd with rfl | rfl
   · icases K with ⟨K, -⟩
     iapply K $$ Hq Hb He
   · icases K with ⟨-, K⟩
     iapply wpDev_pop $$ Hq Hb He
-    inext
-    iintro %_ - Hq Hb He
+    iintro %_ Hq Hb He
     ihave %h := outVar_snap_prefix _ _ _ $$ Hb Hs
     iapply K $$ %_ %h Hq Hb He
 
@@ -100,7 +99,7 @@ example {b : Nat} {q bs : List Nat} {es : List Event} :
 begin with the snapshot, or that the era is over. -/
 example (bs : List Nat) :
     ⊢@{IProp GF} iprop(eraName g γs ∗ outSnap γs bs) ⊨ₜ
-      TrSpec.stateEvents fun σ es _ => (σ.Live g ∧ bs <+: openBytes es) ∨ g < σ.gen :=
+      TrProp.stateEvents fun σ es _ => (σ.Live g ∧ bs <+: openBytes es) ∨ g < σ.gen :=
   guar_outSnap g γs bs
 
 end Out
