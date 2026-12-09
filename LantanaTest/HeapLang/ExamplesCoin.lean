@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana
+public import Lantana.HeapLang.Examples.Coin
 
 /-! Tests of the coin (`Lantana.HeapLang.Examples.Coin`): the end-to-end statement, the world at the
 index type `Unit`, and the axioms of the rule of a fair choice, of the specification of
