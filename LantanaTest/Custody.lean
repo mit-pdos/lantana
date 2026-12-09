@@ -5,15 +5,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ProgramLogic.Lifting
-public import Lantana.Trace.TemporalFormulaRules
-public import Lantana.Trace.Adequacy.Safety
 
 /-! Tests for the custody of the state interpretation (`lwp_stateInterp_mupd`,
-`lwp_stateInterp_mupd_gen`, `mupd_of_stateInterp`) with the base forms of the forest operations
-(`Obl.new_mupdBase`), over a language of workers whose state interpretation is a ledger of the
-threads' bills: a thread creates an obligation between two steps, another creates one with a
-`finallyI` while an invariant is open, and safety follows from the ledger
-(`lwp_adequacy_safety_si_late`).  See `docs/program-logic.md`, §3. -/
+`mupd_of_stateInterp`) with the base forms of the forest operations (`Obl.new_mupdBase`), over a
+language of workers whose state interpretation is a ledger of the threads' bills: a thread
+creates an obligation between two steps.  See `docs/program-logic.md`, §3. -/
 
 @[expose] public noncomputable section
 
@@ -88,7 +84,7 @@ def cost : Exp → Nat
 /-! ## The ledger -/
 
 section Ledger
-variable {GF : BundledGFunctors} [ModelGS Empty GF]
+variable {GF : WorldSig} [ModelGS Empty GF]
 
 /-- The entry of thread `j` running `e`: its bill `B`, with the fuel of `B` that `e` needs. -/
 abbrev entry (j : ThreadId) (e : Exp) : IProp GF :=
@@ -130,7 +126,7 @@ end Ledger
 /-! ## Custody and the step -/
 
 section Steps
-variable {GF : BundledGFunctors} [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
+variable {GF : WorldSig} [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
   [TemporalInterp Exp St Unit GF] {i : ThreadId} {E : CoPset} {Φ : Unit → IProp GF}
 
 /-- A thread running `work m` creates an obligation below itself by `lwp_stateInterp_mupd`: its
@@ -145,7 +141,7 @@ theorem create (m : Nat) (K : OblIds) (ℓ : Layer) :
   iintro %K' %n %σ %es %tp %_ %hi Hs
   rw [stateInterp_eq, fill_eq] at *
   icases ledger_acc_self hi $$ Hs with ⟨⟨%B, HB, HF⟩, Hs⟩
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
   imod Obl.new_mupdBase n (.thread i) K B ℓ (cost (Exp.work m) : Measure) $$ [] Hk HB
     with ⟨%k, %hk, Hk, HB, Hkk, Ha, Hf, Hw⟩
@@ -170,7 +166,7 @@ theorem step (m : Nat) :
   iintro %K %σ₁ %es %tp %_ %hi Hs
   rw [stateInterp_eq, fill_eq] at *
   icases ledger_acc hi $$ Hs with ⟨⟨%G, HG, HF⟩, Hs⟩
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
   isplitr
   · ipureintro
@@ -198,7 +194,6 @@ theorem step (m : Nat) :
   isplitr
   · iapply Fair.witnesses_empty
   iintro HG - - - -
-  iapply alc_intro
   imodintro
   rw [stateInterp_eq]
   simp only [fill_eq, List.append_nil, List.length_nil, Nat.add_zero]
@@ -230,7 +225,7 @@ theorem finish : Φ () ⊢ lWP (Exp.work 0) @ i; E {{ Φ }} := by
   iintro %K %σ₁ %es %tp %_ %hi Hs
   rw [stateInterp_eq, fill_eq] at *
   icases ledger_acc hi $$ Hs with ⟨⟨%G, HG, HF⟩, Hs⟩
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
   isplitr
   · ipureintro
@@ -258,7 +253,6 @@ theorem finish : Φ () ⊢ lWP (Exp.work 0) @ i; E {{ Φ }} := by
   isplitr
   · iapply Fair.witnesses_empty
   iintro HG - - - -
-  iapply alc_intro
   imodintro
   rw [stateInterp_eq]
   simp only [fill_eq, List.append_nil, List.length_nil, Nat.add_zero]
@@ -305,153 +299,7 @@ example (e : Exp) :
 
 end Steps
 
-/-! ## Custody with an invariant open -/
-
-section Finally
-variable {GF : BundledGFunctors} [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
-  {i : ThreadId} {E : CoPset} {Φ : Unit → IProp GF}
-
-/-- The namespace of the invariant of a thread's children. -/
-def kidsN : Namespace := nroot.@"custody_kids"
-
-/-- The namespace of the obligation invariants of the children's `finallyI`. -/
-def finallyN : Namespace := nroot.@"custody_finally"
-
-/-- The invariant of the children of thread `i`: its children predicate, and a `finallyI` of `Q`
-on each child. -/
-def kidsInv (i : ThreadId) (Q : IProp GF) : IProp GF :=
-  iprop(∃ K, thKids i K ∗ [∗set] k ∈ K, finallyI finallyN k 1 Q)
-
-/-- A thread running `work m` creates a child with a `finallyI` of `Q` on it while the invariant
-of its children is open, by `lwp_stateInterp_mupd_gen` and one later credit, which strips the
-later of the invariant's content. -/
-theorem create_finallyI (m : Nat) (ℓ : Layer) (Q : IProp GF) (hN : ↑kidsN ⊆ E) :
-    inv kidsN (kidsInv i Q) ⊢ £ₙ 1 -∗
-      (∀ k, oblKids k ∅ -∗ Wit.layer k ℓ -∗ lWP (Exp.work m) @ i; E {{ Φ }}) -∗
-      lWP (Exp.work m) @ i; E {{ Φ }} := by
-  iintro #HI Hc Hcont
-  iapply lwp_stateInterp_mupd_gen (E' := E \ ↑kidsN) rfl
-  iintro %K' %n %σ %es %tp %_ %hi Hs
-  rw [stateInterp_eq, fill_eq] at *
-  icases ledger_acc_self hi $$ Hs with ⟨⟨%B, HB, HF⟩, Hs⟩
-  imod inv_acc hN $$ HI with ⟨HK, Hclose⟩
-  imod lc_fupd_elim_later $$ Hc HK with HK
-  iunfold kidsInv at HK
-  icases HK with ⟨%K, Hk, Hfs⟩
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hback
-  imod Obl.new_mupdBase n (.thread i) K B ℓ (cost (Exp.work m) : Measure) $$ [] Hk HB
-    with ⟨%k, %hk, Hk, HB, Hkk, Ha, Hf, Hw⟩
-  · iapply Par.le_thread
-  imodintro
-  imod Hback
-  imodintro
-  isplitl [Hs HB HF Hf]
-  · iapply Hs
-    iexists B.insert k
-    iframe HB
-    iapply Obl.fuels_insert B k ℓ $$ Hf HF
-  imod untilI_init (N := finallyN) (P := iprop(True)) (Q := Q) $$ Ha [] with Hfin
-  · inext
-    itrivial
-  imod Hclose $$ [Hk Hfs Hfin] with -
-  · inext
-    iunfold kidsInv
-    iexists K.insert k
-    iframe Hk
-    rw [OblIds.insert_eq_singleton_union, ← LawfulSet.insert_union]
-    iapply (BigSepS.bigSepS_insert hk).2
-    iframe Hfs
-    unfold finallyI
-    iexact Hfin
-  imodintro
-  iapply Hcont $$ %k Hkk Hw
-
-/-- A thread creates a child with a `finallyI` while the invariant of its children is open, then
-steps, paying one unit of fuel of each obligation of its bill, the new one among them. -/
-example (m : Nat) (ℓ : Layer) (Q : IProp GF) (hN : ↑kidsN ⊆ E) :
-    inv kidsN (kidsInv i Q) ⊢ £ₙ 1 -∗
-      (∀ k, oblKids k ∅ -∗ Wit.layer k ℓ -∗ lWP (Exp.work m) @ i; E {{ Φ }}) -∗
-      lWP (Exp.work (m + 1)) @ i; E {{ Φ }} := by
-  iintro #HI Hc Hcont
-  iapply create_finallyI (m + 1) ℓ Q hN $$ HI Hc
-  iintro %k Hkk Hw
-  iapply step m
-  iapply Hcont $$ %k Hkk Hw
-
-end Finally
-
-/-! ## Adequacy with the ledger -/
-
-section Adequacy
-variable {GF : BundledGFunctors} [TemporalGpreS Empty Exp St Unit GF]
-
-/-- From the pool `[work 1]`, no thread is ever stuck, by `lwp_adequacy_safety_si_late`: the
-ledger at the start is made of the bill that adequacy hands out, which the forms that ask for the
-state interpretation first cannot have. -/
-example (τ : Trace (EventCfg Exp St Unit)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
-    (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = ([.work 1], ())) :
-    safetyIris (Val := Unit) 0 (fun _ _ => True) τ := by
-  refine lwp_adequacy_safety_si_late (GF := GF) (Idx := Empty) () [.work 1] 0 (fun _ _ => True) τ
-    hbeh hfair (Fairness.Assumptions.hold_empty _) hpos hinit Nat.zero_lt_one ?_
-  intro _ _
-  refine ⟨0, ?_⟩
-  rw [show List.range [Exp.work 1].length = [0] from rfl]
-  iintro - HT -
-  icases BigSepL.bigSepL_singleton.mp $$ HT with ⟨HN, HB⟩
-  icases HN $$ %(not_crashed [Exp.work 1] () 0) with ⟨HA, HK⟩
-  imodintro
-  iexists instStateInterp, (fun _ _ => iprop(True)), (fun _ _ => iprop(True))
-  isplit
-  · ipureintro
-    exact fun _ => pure_intro trivial
-  isplitl [HB]
-  · rw [stateInterp_eq]
-    unfold ledger
-    iapply BigSepL.bigSepL_singleton.mpr
-    iexists ∅
-    iframe HB
-    iapply Obl.fuels_empty
-  imod Th.terminate ⊤ 0 $$ HA HK with HD
-  iapply mupd_intro
-  iapply BigSepL.bigSepL_singleton.mpr
-  iapply step 0
-  iapply finish
-  unfold lwp.liftTerm
-  iframe HD
-
-end Adequacy
-
-/-! The custody rules, the adequacy theorems `_si_late` and the base forms `_mupdBase` depend only
-on the standard axioms. -/
-
-/--
-info: 'Lantana.lwp_adequacy_temporal_si_late' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms lwp_adequacy_temporal_si_late
-
-/--
-info: 'Lantana.lwp_adequacy_safety_si_late' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms lwp_adequacy_safety_si_late
-
-/--
-info: 'Lantana.lwp_adequacy_temporal_safety_si_late' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms lwp_adequacy_temporal_safety_si_late
-
-/--
-info: 'Lantana.lwp_adequacy_temporal_notStuck_si_late' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms lwp_adequacy_temporal_notStuck_si_late
+/-! The custody rules and the base forms `_mupdBase` depend only on the standard axioms. -/
 
 /--
 info: 'Lantana.lwp_stateInterp_mupd_gen' depends on axioms: [propext, Classical.choice, Quot.sound]

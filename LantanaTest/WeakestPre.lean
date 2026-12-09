@@ -12,12 +12,13 @@ structural rules and the pure-step lifting lemmas, over an arbitrary language. -
 namespace LantanaTest.WeakestPre
 
 open Iris Iris.BI Iris.ProofMode Lantana Ordinals Ordinal
+open NoStepIndex (HasRank)
 open Iris.ProgramLogic (toVal Language EvContext EvContextOps)
 open Iris.ProgramLogic.EvContext (fill)
 
 section
 
-variable {Expr State Event Val Ectx : Type} {GF : BundledGFunctors}
+variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
 variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] [Crash Expr State Event Val]
 variable {Idx : Type} [ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
   [TemporalInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
@@ -41,11 +42,6 @@ example : (|={E}=>m P) ∗ (P -∗ lWP e @ s; i; E {{ Φ }}) ⊢ lWP e @ s; i; E
   imod HP
   iapply H $$ HP
 
-example : ◇ lWP e @ s; i; E {{ Φ }} ⊢ lWP e @ s; i; E {{ Φ }} := by
-  iintro H
-  imod H
-  iexact H
-
 /-! Mask-changing updates in front of an atomic expression. -/
 
 example [Language.Atomic ↑s e] :
@@ -64,8 +60,9 @@ example [Language.Atomic ↑s e] :
 
 /-! Opening an invariant around an atomic expression. -/
 
-example (N : Namespace) [Language.Atomic ↑s e] (hN : ↑N ⊆ E) :
-    inv N P ∗ (▷ P -∗ lWP e @ s; i; (E \ ↑N) {{ v, |={E \ ↑N}=> ▷ P ∗ Φ v }}) ⊢
+example [FullDomain GF] (N : Namespace) [Language.Atomic ↑s e] (hN : ↑N ⊆ E) {t : GF.I}
+    [HasRank P t] :
+    inv N P ∗ (P -∗ lWP e @ s; i; (E \ ↑N) {{ v, |={E \ ↑N}=> P ∗ Φ v }}) ⊢
       lWP e @ s; i; E {{ Φ }} := by
   iintro ⟨#Hinv, H⟩
   iinv Hinv with HP
@@ -105,16 +102,16 @@ example : lWP e @ s; i; E {{ Φ }} ⊢ lWP (fill (EvContextOps.empty : Ectx) e) 
 /-! Two pure steps paid at once, each keeping the crashed threads and granting nothing. -/
 
 example [Inhabited State] (ς : ThreadId → Expr → IProp GF) [PureExecSI ς i] {e₁ e₂ : Expr}
-    [Language.PureExec True 2 e₁ e₂] (G R : OblIds) (o : Fuel)
+    [Language.PureExec True 2 e₁ e₂] (G R : OblIds)
     (hkeep : ∀ e e' : Expr, Language.PurePrimStep e e' → KeepsCrashed (Ectx := Ectx) i e)
     (hng : ∀ e e' : Expr, Language.PurePrimStep e e' →
       NeverGranted (Ectx := Ectx) (Idx := Idx) i e) :
     ς i e₁ ∗ thCarriers i G ∗ Obl.fuels G ((2 : Nat) : Measure) ∗ Wit.layers R ∗
       (ς i e₂ -∗ thCarriers i G -∗
         ([∗set] r ∈ R, Wit.cred r ((2 : Nat) : Fuel) ∨ Obl.discharged r) -∗
-        £ₒ (o ×ⱼ ((2 : Nat) : Fuel)) -∗ |={E}=>m lWP e₂ @ s; i; E {{ Φ }})
+        |={E}=>m lWP e₂ @ s; i; E {{ Φ }})
       ⊢ lWP e₁ @ s; i; E {{ Φ }} :=
-  lwp_pure_step_simple 2 (by omega) G R o trivial hkeep hng
+  lwp_pure_step_simple 2 (by omega) G R trivial hkeep hng
 
 end
 
