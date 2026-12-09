@@ -8,45 +8,51 @@ public import Lantana.Trace.GuaranteeRules
 
 /-! # Temporal formulas: `alwaysI`, `untilI`, `finallyI`, `untilIDone`
 
-The registry state as the interpretation of the temporal layer (`regTemporalInterp`); the
-temporal formulas as `IProp`s, with explicit readings (`alwaysIGuar`, `untilIGuar`,
-`untilIDoneGuar`) and with the canonical ones; `mupd_read`, a model update that reads the model.
-See `docs/adequacy.md`, §1.
+The registry state as the interpretation of the temporal layer (`regTemporalInterp`), whose
+entries hold the trace properties and the rank of their contents (`regEntryInterp`); the
+temporal formulas as `IProp`s, with explicit trace properties (`alwaysIGuar`, `untilIGuar`,
+`untilIDoneGuar`) and with the canonical ones, and their ranks; `mupd_read`, a model update that
+reads the model. See `docs/trace-without-step-indexing.md`, §4 and §6.
 -/
 
 @[expose] public noncomputable section
 
 namespace Lantana
 
-open Iris Iris.BI
+open Iris Iris.BI Iris.ProofMode NoStepIndex
 open Iris.ProgramLogic (Language)
 open Lantana.Model
-open scoped Lantana.TrSpec Lantana.TrProp
+open scoped Lantana.TrProp
 
-variable {Expr State Event Val : Type} {GF : BundledGFunctors} [Language Expr State Event Val]
+variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
 variable [Crash Expr State Event Val] {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
   [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 
 /-! ## The registry and the registered structures -/
 
-/-- What the obligation invariant of an until holds once discharged: the record of its right
-reading at the discharge. -/
-def untilDischarged (k : OblId) (G₂ : TrSpec Expr State Event GF) : IProp GF :=
-  iprop(∃ (n' i' : Nat) (Ω' : Obligations), eventObl i' (n', Ω') k .discharged ∗ record G₂ n')
+/-- What the obligation invariant of an until of rank `s` holds once discharged: the record of
+its right property at the discharge. -/
+def untilDischarged (s : GF.I) (k : OblId) (G₂ : TrProp (EventCfg Expr State Event)) :
+    IProp GF :=
+  iprop(∃ (n' i' : Nat) (Ω' : Obligations), eventObl i' (n', Ω') k .discharged ∗
+    recordAt s G₂ n')
 
-instance untilDischarged_persistent (k : OblId) (G₂ : TrSpec Expr State Event GF) :
-    Persistent (untilDischarged k G₂) := by
+instance untilDischarged_persistent (s : GF.I) (k : OblId)
+    (G₂ : TrProp (EventCfg Expr State Event)) : Persistent (untilDischarged s k G₂) := by
   unfold untilDischarged; infer_instance
 
-/-- The interpretation of a registry entry: its saved readings, its invariant and the
-later-guarded guarantee of its content. -/
-def regEntryInterp : RegEntry → IProp GF
+instance untilDischarged_hasRank (s : GF.I) (k : OblId)
+    (G₂ : TrProp (EventCfg Expr State Event)) : HasRank (untilDischarged s k G₂) s := by
+  unfold untilDischarged; infer_instance
+
+/-- The interpretation of a registry entry of rank `s`: an invariant (for `always`) or an
+obligation invariant (for `until`) of a content that fits at `s`, and the guarantee of the
+content. -/
+def regEntryInterp : RegEntry GF.I (EventCfg Expr State Event) → IProp GF
   | .mark => iprop(True)
-  | .always N γ => iprop(∃ (P : IProp GF) (G : TrSpec Expr State Event GF),
-      savedTrI γ G.internal ∗ inv N P ∗ ▷ (P ⊨ₜ G))
-  | .until N k γP γQ => iprop(∃ (P : IProp GF) (G₁ G₂ : TrSpec Expr State Event GF),
-      savedTrI γP G₁.internal ∗ savedTrI γQ G₂.internal ∗
-      Obl.inv N k P (untilDischarged k G₂) ∗ ▷ (P ⊨ₜ G₁))
+  | .always s N G => iprop(∃ P : {P : IProp GF // Fits s P}, inv N P.1 ∗ (P.1 ⊨ₜ G))
+  | .until s N k G₁ G₂ => iprop(∃ P : {P : IProp GF // Fits s P},
+      Obl.inv N k P.1 (untilDischarged s k G₂) ∗ (P.1 ⊨ₜ G₁))
 
 /-- The registry state, whose entries are interpreted by `regEntryInterp`. -/
 def regState : IProp GF := regStateWith (regEntryInterp (Expr := Expr) (State := State))
@@ -56,117 +62,141 @@ instance regTemporalInterp : TemporalInterp Expr State Event GF := ⟨regState�
 
 theorem temporalInterp_reg : temporalInterp Expr State Event (GF := GF) = regState := rfl
 
-instance regEntryInterp_persistent (e : RegEntry) :
+instance regEntryInterp_persistent (e : RegEntry GF.I (EventCfg Expr State Event)) :
     Persistent (regEntryInterp (Expr := Expr) (State := State) (Event := Event) (GF := GF) e) := by
-  rcases e with _ | ⟨N, γ⟩ | ⟨N, k, γP, γQ⟩ <;> unfold regEntryInterp <;> infer_instance
+  rcases e with _ | ⟨s, N, G⟩ | ⟨s, N, k, G₁, G₂⟩ <;> unfold regEntryInterp <;> infer_instance
 
-instance regEntries_persistent (l : List (Nat × RegEntry)) :
+instance regEntries_persistent (l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))) :
     Persistent (regEntries
       (regEntryInterp (Expr := Expr) (State := State) (Event := Event) (GF := GF)) l) := by
   unfold regEntries; infer_instance
 
 /-! ### `alwaysI` -/
 
-/-- The invariant `P`, registered with the reading `G` of its content and a later-guarded
+/-- The invariant `P` of rank `s`, registered with the trace property `G` of its content and
 `P ⊨ₜ G`, and the record of `G` at the registration. -/
 @[irreducible]
-def alwaysIGuar (N : Namespace) (P : IProp GF) (G : TrSpec Expr State Event GF) : IProp GF :=
-  iprop(∃ (j r : Nat) (γ : GName) (st : HistEntry Expr State Event),
-    regIdx j r (.always N γ) ∗ histEvent r st ∗ savedTrI γ G.internal ∗ inv N P ∗
-    ▷ (P ⊨ₜ G) ∗ ▷ record G r)
+def alwaysIGuar (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
+    (G : TrProp (EventCfg Expr State Event)) : IProp GF :=
+  iprop(∃ (j r : Nat) (st : HistEntry Expr State Event),
+    regIdx j r (.always s N G) ∗ histEvent r st ∗ inv N P ∗ (P ⊨ₜ G) ∗ recordAt s G r)
 
-theorem alwaysIGuar_unfold (N : Namespace) (P : IProp GF) (G : TrSpec Expr State Event GF) :
-    alwaysIGuar N P G = iprop(∃ (j r : Nat) (γ : GName) (st : HistEntry Expr State Event),
-      regIdx j r (.always N γ) ∗ histEvent r st ∗ savedTrI γ G.internal ∗ inv N P ∗
-      ▷ (P ⊨ₜ G) ∗ ▷ record G r) := by
+theorem alwaysIGuar_unfold (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
+    (G : TrProp (EventCfg Expr State Event)) :
+    alwaysIGuar N P G = iprop(∃ (j r : Nat) (st : HistEntry Expr State Event),
+      regIdx j r (.always s N G) ∗ histEvent r st ∗ inv N P ∗ (P ⊨ₜ G) ∗ recordAt s G r) := by
   unfold alwaysIGuar; rfl
 
-/-- The invariant `P` read as the canonical specification of `V`. -/
+/-- The invariant `P` read as the canonical property of `V`. -/
 @[irreducible]
-def alwaysIAs (N : Namespace) (P V : IProp GF) : IProp GF :=
-  alwaysIGuar (Expr := Expr) (State := State) N P (TrSpec.canon V)
+def alwaysIAs (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s] (V : IProp GF) {r : GF.I}
+    [HasRank V r] : IProp GF :=
+  alwaysIGuar (Expr := Expr) (State := State) N P (TrProp.canon V)
 
-/-- `alwaysI N P`: a registered invariant holding `P`, read as `TrSpec.canon P`. -/
+/-- `alwaysI N P`: a registered invariant holding `P`, read as `TrProp.canon P`. -/
 @[irreducible]
-def alwaysI (N : Namespace) (P : IProp GF) : IProp GF :=
+def alwaysI (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s] : IProp GF :=
   alwaysIAs (Expr := Expr) (State := State) N P P
 
-theorem alwaysIAs_eq (N : Namespace) (P V : IProp GF) :
-    alwaysIAs N P V = alwaysIGuar (Expr := Expr) (State := State) N P (TrSpec.canon V) := by
+theorem alwaysIAs_eq (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s] (V : IProp GF)
+    {r : GF.I} [HasRank V r] :
+    alwaysIAs N P V = alwaysIGuar (Expr := Expr) (State := State) N P (TrProp.canon V) := by
   unfold alwaysIAs; rfl
 
-theorem alwaysI_eq (N : Namespace) (P : IProp GF) :
-    alwaysI N P = alwaysIGuar (Expr := Expr) (State := State) N P (TrSpec.canon P) := by
+theorem alwaysI_eq (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s] :
+    alwaysI N P = alwaysIGuar (Expr := Expr) (State := State) N P (TrProp.canon P) := by
   unfold alwaysI; rw [alwaysIAs_eq]
 
 /-! ### `untilI` -/
 
-/-- The persistent part of `P` until `Q` read as `G₁` until `G₂`: the registered obligation
-invariant, the guarantees of the formulas, and the state of `k` and the record of `G₁` at the
-registration. -/
-def untilIGuarPers (N : Namespace) (k : OblId) (P Q : IProp GF)
-    (G₁ G₂ : TrSpec Expr State Event GF) : IProp GF :=
-  iprop(∃ (j r : Nat) (γP γQ : GName) (st : HistEntry Expr State Event) (v : Nat) (Ω : Obligations)
-      (fu : Fuel) (o : ThreadId),
-    regIdx j r (.until N k γP γQ) ∗ histEvent r st ∗
-    savedTrI γP G₁.internal ∗ savedTrI γQ G₂.internal ∗
-    Obl.inv N k P (untilDischarged k G₂) ∗ ▷ (P ⊨ₜ G₁) ∗ ▷ (Q ⊨ₜ G₂) ∗
-    eventObl v (r, Ω) k (.assigned fu o) ∗ ▷ record G₁ r)
+/-- `P`, of rank `r`, as a content of rank `Rank.max r r'`. -/
+def untilContent (P : IProp GF) {r : GF.I} [HasRank P r] (r' : GF.I) :
+    {P : IProp GF // Fits (Rank.max r r') P} :=
+  ⟨P, HasRank.fits_of_le (Rank.le_max_left r r')⟩
 
-/-- `untilIGuarPers` with the canonical readings. -/
-def untilIPers (N : Namespace) (k : OblId) (P Q : IProp GF) : IProp GF :=
-  untilIGuarPers (Expr := Expr) (State := State) N k P Q (TrSpec.canon P) (TrSpec.canon Q)
+theorem untilContent_intro {P : IProp GF} {r : GF.I} [HasRank P r] {r' : GF.I} :
+    P ⊢ (untilContent P r').1 := .rfl
+
+theorem untilContent_elim {P : IProp GF} {r : GF.I} [HasRank P r] {r' : GF.I} :
+    (untilContent P r').1 ⊢ P := .rfl
+
+/-- The guarantee of a content of rank `s` equal to `P`, from the guarantee of `P`. -/
+theorem guar_val {P : IProp GF} {r s : GF.I} [HasRank P r] (P' : {P' : IProp GF // Fits s P'})
+    (he : P'.1 = P) (hrs : r ≤ s) {G : TrProp (EventCfg Expr State Event)} :
+    (P ⊨ₜ G) ⊢ P'.1 ⊨ₜ G := by
+  have hPP : P'.1 ⊢ P := he ▸ .rfl
+  iintro #H
+  iapply guar_mono (P := P) (Q := P'.1) hrs $$ [] H
+  iintro !> HP
+  iapply hPP $$ HP
+
+/-- The persistent part of `P` until `Q` read as `G₁` until `G₂`: the registered entry of rank
+`Rank.max r r'` and its obligation invariant, the guarantees of the formulas, and the state of
+`k` and the record of `G₁` at the registration. -/
+def untilIGuarPers (N : Namespace) (k : OblId) (P Q : IProp GF) {r r' : GF.I} [HasRank P r]
+    [HasRank Q r'] (G₁ G₂ : TrProp (EventCfg Expr State Event)) : IProp GF :=
+  iprop(∃ (j p : Nat) (st : HistEntry Expr State Event) (v : Nat) (Ω : Obligations) (fu : Fuel)
+      (o : ThreadId),
+    regIdx j p (.until (Rank.max r r') N k G₁ G₂) ∗ histEvent p st ∗
+    Obl.inv N k (untilContent P r').1 (untilDischarged (Rank.max r r') k G₂) ∗
+    (P ⊨ₜ G₁) ∗ (Q ⊨ₜ G₂) ∗ eventObl v (p, Ω) k (.assigned fu o) ∗ recordAt r G₁ p)
 
 /-- `P` until `Q` on `k`, read as `G₁` until `G₂`: the fraction `q` of the user's half of `k`
 and the persistent part. -/
 @[irreducible]
-def untilIGuar (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF)
-    (G₁ G₂ : TrSpec Expr State Event GF) : IProp GF :=
+def untilIGuar (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF) {r r' : GF.I} [HasRank P r]
+    [HasRank Q r'] (G₁ G₂ : TrProp (EventCfg Expr State Event)) : IProp GF :=
   iprop(Obl.assigned k q.half ∗ untilIGuarPers N k P Q G₁ G₂)
 
-theorem untilIGuar_unfold (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF)
-    (G₁ G₂ : TrSpec Expr State Event GF) :
+theorem untilIGuar_unfold (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF) {r r' : GF.I}
+    [HasRank P r] [HasRank Q r'] (G₁ G₂ : TrProp (EventCfg Expr State Event)) :
     untilIGuar N k q P Q G₁ G₂ = iprop(Obl.assigned k q.half ∗ untilIGuarPers N k P Q G₁ G₂) := by
   unfold untilIGuar; rfl
 
 /-- `untilI N k q P Q`: `P` until `Q` on the obligation `k` (fraction `q`), read with the
-canonical specifications of its formulas. -/
+canonical properties of its formulas. -/
 @[irreducible]
-def untilI (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF) : IProp GF :=
-  untilIGuar (Expr := Expr) (State := State) N k q P Q (TrSpec.canon P) (TrSpec.canon Q)
+def untilI (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF) {r r' : GF.I} [HasRank P r]
+    [HasRank Q r'] : IProp GF :=
+  untilIGuar (Expr := Expr) (State := State) N k q P Q (TrProp.canon P) (TrProp.canon Q)
 
-theorem untilI_eq (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF) :
+theorem untilI_eq (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF) {r r' : GF.I}
+    [HasRank P r] [HasRank Q r'] :
     untilI N k q P Q =
-      untilIGuar (Expr := Expr) (State := State) N k q P Q (TrSpec.canon P) (TrSpec.canon Q) := by
+      untilIGuar (Expr := Expr) (State := State) N k q P Q (TrProp.canon P) (TrProp.canon Q) := by
   unfold untilI; rfl
 
-theorem untilI_unfold (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF) :
-    untilI N k q P Q =
-      iprop(Obl.assigned k q.half ∗ untilIPers (Expr := Expr) (State := State) N k P Q) := by
-  rw [untilI_eq, untilIGuar_unfold]; rfl
+theorem untilI_unfold (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF) {r r' : GF.I}
+    [HasRank P r] [HasRank Q r'] :
+    untilI N k q P Q = iprop(Obl.assigned k q.half ∗ untilIGuarPers (Expr := Expr)
+      (State := State) N k P Q (TrProp.canon P) (TrProp.canon Q)) := by
+  rw [untilI_eq, untilIGuar_unfold]
 
 /-- `finallyI N k q Q`: eventually `Q`, on the obligation `k`. -/
-def finallyI (N : Namespace) (k : OblId) (q : Qp) (Q : IProp GF) : IProp GF :=
-  untilI N k q iprop(True) Q
+def finallyI (N : Namespace) (k : OblId) (q : Qp) (Q : IProp GF) {r' : GF.I} [HasRank Q r'] :
+    IProp GF :=
+  untilI (Expr := Expr) (State := State) N k q iprop(True) Q
 
 /-! ### `untilIDone` -/
 
 /-- A fulfilled until, read with `G₂` on the right; nothing is registered. -/
 @[irreducible]
-def untilIDoneGuar (k : OblId) (Q : IProp GF) (G₂ : TrSpec Expr State Event GF) : IProp GF :=
-  iprop(Q ∗ Obl.discharged k ∗ ▷ (Q ⊨ₜ G₂))
+def untilIDoneGuar (k : OblId) (Q : IProp GF) {r' : GF.I} [HasRank Q r']
+    (G₂ : TrProp (EventCfg Expr State Event)) : IProp GF :=
+  iprop(Q ∗ Obl.discharged k ∗ (Q ⊨ₜ G₂))
 
-theorem untilIDoneGuar_unfold (k : OblId) (Q : IProp GF) (G₂ : TrSpec Expr State Event GF) :
-    untilIDoneGuar k Q G₂ = iprop(Q ∗ Obl.discharged k ∗ ▷ (Q ⊨ₜ G₂)) := by
+theorem untilIDoneGuar_unfold (k : OblId) (Q : IProp GF) {r' : GF.I} [HasRank Q r']
+    (G₂ : TrProp (EventCfg Expr State Event)) :
+    untilIDoneGuar k Q G₂ = iprop(Q ∗ Obl.discharged k ∗ (Q ⊨ₜ G₂)) := by
   unfold untilIDoneGuar; rfl
 
 /-- A fulfilled until: `Q` holds and `k` is discharged. -/
 @[irreducible]
-def untilIDone (k : OblId) (Q : IProp GF) : IProp GF :=
-  untilIDoneGuar (Expr := Expr) (State := State) k Q (TrSpec.canon Q)
+def untilIDone (k : OblId) (Q : IProp GF) {r' : GF.I} [HasRank Q r'] : IProp GF :=
+  untilIDoneGuar (Expr := Expr) (State := State) k Q (TrProp.canon Q)
 
-theorem untilIDone_eq (k : OblId) (Q : IProp GF) :
-    untilIDone k Q = untilIDoneGuar (Expr := Expr) (State := State) k Q (TrSpec.canon Q) := by
+theorem untilIDone_eq (k : OblId) (Q : IProp GF) {r' : GF.I} [HasRank Q r'] :
+    untilIDone k Q = untilIDoneGuar (Expr := Expr) (State := State) k Q (TrProp.canon Q) := by
   unfold untilIDone; rfl
 
 /-! ## Reading the model under a model update -/
@@ -223,46 +253,53 @@ end Read
 
 section AlwaysStruct
 
-instance alwaysIGuar_persistent (N : Namespace) (P : IProp GF) (G : TrSpec Expr State Event GF) :
-    Persistent (alwaysIGuar N P G) := by
+instance alwaysIGuar_persistent (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
+    (G : TrProp (EventCfg Expr State Event)) : Persistent (alwaysIGuar N P G) := by
   rw [alwaysIGuar_unfold]; infer_instance
 
-instance alwaysIAs_persistent (N : Namespace) (P V : IProp GF) :
+instance alwaysIAs_persistent (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
+    (V : IProp GF) {r : GF.I} [HasRank V r] :
     Persistent (alwaysIAs (Expr := Expr) (State := State) N P V) := by
   rw [alwaysIAs_eq]; infer_instance
 
-instance alwaysI_persistent (N : Namespace) (P : IProp GF) :
+instance alwaysI_persistent (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s] :
     Persistent (alwaysI (Expr := Expr) (State := State) N P) := by
   rw [alwaysI_eq]; infer_instance
 
-/-- Contractive in the content, for a fixed reading. -/
-instance alwaysIGuar_contractive (N : Namespace) (G : TrSpec Expr State Event GF) :
-    OFE.Contractive (fun P : IProp GF => alwaysIGuar N P G) where
-  distLater_dist {_ P₁ P₂} h := by
-    simp only [alwaysIGuar_unfold]
-    refine exists_ne fun _ => exists_ne fun _ => exists_ne fun _ => exists_ne fun _ => ?_
-    refine sep_ne.ne .rfl (sep_ne.ne .rfl (sep_ne.ne .rfl (sep_ne.ne ?_ (sep_ne.ne ?_ .rfl))))
-    · exact OFE.Contractive.distLater_dist (f := inv N) h
-    · exact OFE.Contractive.distLater_dist (f := BIBase.later) fun m hm =>
-        OFE.NonExpansive.ne (f := fun P : IProp GF => P ⊨ₜ G) (h m hm)
+/-- The formula has the rank of the handle of its invariant. -/
+instance alwaysIGuar_hasRank [StateInterpRank Expr State Event GF] (N : Namespace)
+    (P : IProp GF) {s t : GF.I} [HasRank P s] [e : RankEq (Rank.succ s) t]
+    (G : TrProp (EventCfg Expr State Event)) : HasRank (alwaysIGuar N P G) t := by
+  obtain ⟨rfl⟩ := e
+  rw [alwaysIGuar_unfold]; infer_instance
 
-theorem alwaysIGuar_inv (N : Namespace) (P : IProp GF) (G : TrSpec Expr State Event GF) :
-    alwaysIGuar N P G ⊢ inv N P := by
+instance alwaysIAs_hasRank [StateInterpRank Expr State Event GF] (N : Namespace) (P : IProp GF)
+    {s t : GF.I} [HasRank P s] [RankEq (Rank.succ s) t] (V : IProp GF) {r : GF.I}
+    [HasRank V r] : HasRank (alwaysIAs (Expr := Expr) (State := State) N P V) t := by
+  rw [alwaysIAs_eq]; infer_instance
+
+instance alwaysI_hasRank [StateInterpRank Expr State Event GF] (N : Namespace) (P : IProp GF)
+    {s t : GF.I} [HasRank P s] [RankEq (Rank.succ s) t] :
+    HasRank (alwaysI (Expr := Expr) (State := State) N P) t := by
+  rw [alwaysI_eq]; infer_instance
+
+theorem alwaysIGuar_inv (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
+    (G : TrProp (EventCfg Expr State Event)) : alwaysIGuar N P G ⊢ inv N P := by
   rw [alwaysIGuar_unfold]
-  iintro ⟨%j, %r, %γ, %st, -, -, -, HI, -, -⟩
+  iintro ⟨%j, %r, %st, -, -, HI, -, -⟩
   iexact HI
 
-theorem alwaysIGuar_guar (N : Namespace) (P : IProp GF) (G : TrSpec Expr State Event GF) :
-    alwaysIGuar N P G ⊢ ▷ (P ⊨ₜ G) := by
+theorem alwaysIGuar_guar (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
+    (G : TrProp (EventCfg Expr State Event)) : alwaysIGuar N P G ⊢ P ⊨ₜ G := by
   rw [alwaysIGuar_unfold]
-  iintro ⟨%j, %r, %γ, %st, -, -, -, -, HG, -⟩
+  iintro ⟨%j, %r, %st, -, -, -, HG, -⟩
   iexact HG
 
-theorem alwaysIAs_inv (N : Namespace) (P V : IProp GF) :
-    alwaysIAs (Expr := Expr) (State := State) N P V ⊢ inv N P := by
+theorem alwaysIAs_inv (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s] (V : IProp GF)
+    {r : GF.I} [HasRank V r] : alwaysIAs (Expr := Expr) (State := State) N P V ⊢ inv N P := by
   rw [alwaysIAs_eq]; exact alwaysIGuar_inv N P _
 
-theorem alwaysI_inv (N : Namespace) (P : IProp GF) :
+theorem alwaysI_inv (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s] :
     alwaysI (Expr := Expr) (State := State) N P ⊢ inv N P := by
   rw [alwaysI_eq]; exact alwaysIGuar_inv N P _
 
@@ -272,82 +309,94 @@ end AlwaysStruct
 
 section UntilStruct
 
-instance untilIGuarPers_persistent (N : Namespace) (k : OblId) (P Q : IProp GF)
-    (G₁ G₂ : TrSpec Expr State Event GF) : Persistent (untilIGuarPers N k P Q G₁ G₂) := by
+instance untilIGuarPers_persistent (N : Namespace) (k : OblId) (P Q : IProp GF) {r r' : GF.I}
+    [HasRank P r] [HasRank Q r'] (G₁ G₂ : TrProp (EventCfg Expr State Event)) :
+    Persistent (untilIGuarPers N k P Q G₁ G₂) := by
   unfold untilIGuarPers
-  set_option synthInstance.maxSize 1024 in infer_instance
+  infer_instance
 
-instance untilIPers_persistent (N : Namespace) (k : OblId) (P Q : IProp GF) :
-    Persistent (untilIPers (Expr := Expr) (State := State) N k P Q) := by
-  unfold untilIPers; infer_instance
-
-instance untilIDoneGuar_persistent (k : OblId) (Q : IProp GF) (G₂ : TrSpec Expr State Event GF)
-    [Persistent Q] : Persistent (untilIDoneGuar k Q G₂) := by
+instance untilIDoneGuar_persistent (k : OblId) (Q : IProp GF) {r' : GF.I} [HasRank Q r']
+    (G₂ : TrProp (EventCfg Expr State Event)) [Persistent Q] :
+    Persistent (untilIDoneGuar k Q G₂) := by
   rw [untilIDoneGuar_unfold]; infer_instance
 
-instance untilIDone_persistent (k : OblId) (Q : IProp GF) [Persistent Q] :
-    Persistent (untilIDone (Expr := Expr) (State := State) k Q) := by
+instance untilIDone_persistent (k : OblId) (Q : IProp GF) {r' : GF.I} [HasRank Q r']
+    [Persistent Q] : Persistent (untilIDone (Expr := Expr) (State := State) k Q) := by
   rw [untilIDone_eq]; infer_instance
 
-/-- Contractive in the left formula, for fixed readings. -/
-instance untilIGuar_contractive_left (N : Namespace) (k : OblId) (q : Qp) (Q : IProp GF)
-    (G₁ G₂ : TrSpec Expr State Event GF) :
-    OFE.Contractive (fun P : IProp GF => untilIGuar N k q P Q G₁ G₂) where
-  distLater_dist {_ P₁ P₂} h := by
-    simp only [untilIGuar_unfold]
-    unfold untilIGuarPers
-    refine sep_ne.ne .rfl ?_
-    iterate 9 refine exists_ne fun _ => ?_
-    refine sep_ne.ne .rfl (sep_ne.ne .rfl (sep_ne.ne .rfl (sep_ne.ne .rfl ?_)))
-    refine sep_ne.ne ?_ (sep_ne.ne ?_ .rfl)
-    · exact OFE.Contractive.distLater_dist (f := fun P => Obl.inv N k P (untilDischarged k G₂)) h
-    · exact OFE.Contractive.distLater_dist (f := BIBase.later) fun m hm =>
-        OFE.NonExpansive.ne (f := fun P : IProp GF => P ⊨ₜ G₁) (h m hm)
-
-/-- Contractive in the right formula, for fixed readings. -/
-instance untilIGuar_contractive_right (N : Namespace) (k : OblId) (q : Qp) (P : IProp GF)
-    (G₁ G₂ : TrSpec Expr State Event GF) :
-    OFE.Contractive (fun Q : IProp GF => untilIGuar N k q P Q G₁ G₂) where
-  distLater_dist {_ Q₁ Q₂} h := by
-    simp only [untilIGuar_unfold]
-    unfold untilIGuarPers
-    refine sep_ne.ne .rfl ?_
-    iterate 9 refine exists_ne fun _ => ?_
-    refine sep_ne.ne .rfl (sep_ne.ne .rfl (sep_ne.ne .rfl (sep_ne.ne .rfl ?_)))
-    refine sep_ne.ne .rfl (sep_ne.ne .rfl (sep_ne.ne ?_ .rfl))
-    exact OFE.Contractive.distLater_dist (f := BIBase.later) fun m hm =>
-      OFE.NonExpansive.ne (f := fun Q : IProp GF => Q ⊨ₜ G₂) (h m hm)
-
-theorem untilIGuarPers_inv (N : Namespace) (k : OblId) (P Q : IProp GF)
-    (G₁ G₂ : TrSpec Expr State Event GF) :
-    untilIGuarPers N k P Q G₁ G₂ ⊢ Obl.inv N k P (untilDischarged k G₂) := by
+/-- The persistent part has the rank of the handle of its obligation invariant. -/
+instance untilIGuarPers_hasRank [StateInterpRank Expr State Event GF] (N : Namespace)
+    (k : OblId) (P Q : IProp GF) {r r' m t : GF.I} [HasRank P r] [HasRank Q r']
+    [e₁ : RankEq (Rank.max r r') m] [e : RankEq (Rank.succ m) t]
+    (G₁ G₂ : TrProp (EventCfg Expr State Event)) : HasRank (untilIGuarPers N k P Q G₁ G₂) t := by
+  obtain ⟨rfl⟩ := e₁
+  obtain ⟨rfl⟩ := e
+  refine ⟨?_⟩
+  have hs : Rank.max r r' ≤ Rank.succ (Rank.max r r') := Rank.le_succ _
+  have hr : r ≤ Rank.succ (Rank.max r r') := Rank.le_trans (Rank.le_max_left r r') hs
+  have hr' : r' ≤ Rank.succ (Rank.max r r') := Rank.le_trans (Rank.le_max_right r r') hs
+  have h0 : (Rank.zero : GF.I) ≤ Rank.succ (Rank.max r r') := Rank.zero_le _
   unfold untilIGuarPers
-  iintro ⟨%j, %r, %γP, %γQ, %st, %v, %Ω, %fu, %o, -, -, -, -, HI, -⟩
+  refine Fits.exists fun _ => Fits.exists fun _ => Fits.exists fun _ => Fits.exists fun _ =>
+    Fits.exists fun _ => Fits.exists fun _ => Fits.exists fun _ => ?_
+  exact (HasRank.fits_of_le h0).sep ((HasRank.fits_of_le h0).sep
+    ((HasRank.fits_of_le Rank.le_rfl).sep ((HasRank.fits_of_le hr).sep
+      ((HasRank.fits_of_le hr').sep ((HasRank.fits_of_le h0).sep (HasRank.fits_of_le hr))))))
+
+/-- The formula has the rank of the handle of its obligation invariant. -/
+instance untilIGuar_hasRank [StateInterpRank Expr State Event GF] (N : Namespace) (k : OblId)
+    (q : Qp) (P Q : IProp GF) {r r' m t : GF.I} [HasRank P r] [HasRank Q r']
+    [RankEq (Rank.max r r') m] [RankEq (Rank.succ m) t]
+    (G₁ G₂ : TrProp (EventCfg Expr State Event)) : HasRank (untilIGuar N k q P Q G₁ G₂) t := by
+  rw [untilIGuar_unfold]; infer_instance
+
+instance untilI_hasRank [StateInterpRank Expr State Event GF] (N : Namespace) (k : OblId)
+    (q : Qp) (P Q : IProp GF) {r r' m t : GF.I} [HasRank P r] [HasRank Q r']
+    [RankEq (Rank.max r r') m] [RankEq (Rank.succ m) t] :
+    HasRank (untilI (Expr := Expr) (State := State) N k q P Q) t := by
+  rw [untilI_eq]; infer_instance
+
+instance finallyI_hasRank [StateInterpRank Expr State Event GF] (N : Namespace) (k : OblId)
+    (q : Qp) (Q : IProp GF) {r' t : GF.I} [HasRank Q r'] [RankEq (Rank.succ r') t] :
+    HasRank (finallyI (Expr := Expr) (State := State) N k q Q) t := by
+  unfold finallyI; infer_instance
+
+instance untilIDoneGuar_hasRank [StateInterpRank Expr State Event GF] (k : OblId) (Q : IProp GF)
+    {r' : GF.I} [HasRank Q r'] (G₂ : TrProp (EventCfg Expr State Event)) :
+    HasRank (untilIDoneGuar k Q G₂) r' := by
+  rw [untilIDoneGuar_unfold]; infer_instance
+
+instance untilIDone_hasRank [StateInterpRank Expr State Event GF] (k : OblId) (Q : IProp GF)
+    {r' : GF.I} [HasRank Q r'] : HasRank (untilIDone (Expr := Expr) (State := State) k Q) r' := by
+  rw [untilIDone_eq]; infer_instance
+
+theorem untilIGuarPers_inv (N : Namespace) (k : OblId) (P Q : IProp GF) {r r' : GF.I}
+    [HasRank P r] [HasRank Q r'] (G₁ G₂ : TrProp (EventCfg Expr State Event)) :
+    untilIGuarPers N k P Q G₁ G₂ ⊢
+      Obl.inv N k (untilContent P r').1 (untilDischarged (Rank.max r r') k G₂) := by
+  unfold untilIGuarPers
+  iintro ⟨%j, %p, %st, %v, %Ω, %fu, %o, -, -, HI, -⟩
   iexact HI
 
-theorem untilIPers_inv (N : Namespace) (k : OblId) (P Q : IProp GF) :
-    untilIPers (Expr := Expr) (State := State) N k P Q ⊢
-      Obl.inv N k P (untilDischarged k (TrSpec.canon Q)) :=
-  untilIGuarPers_inv N k P Q _ _
-
-theorem untilIGuarPers_guar (N : Namespace) (k : OblId) (P Q : IProp GF)
-    (G₁ G₂ : TrSpec Expr State Event GF) :
-    untilIGuarPers N k P Q G₁ G₂ ⊢ ▷ (P ⊨ₜ G₁) ∗ ▷ (Q ⊨ₜ G₂) := by
+theorem untilIGuarPers_guar (N : Namespace) (k : OblId) (P Q : IProp GF) {r r' : GF.I}
+    [HasRank P r] [HasRank Q r'] (G₁ G₂ : TrProp (EventCfg Expr State Event)) :
+    untilIGuarPers N k P Q G₁ G₂ ⊢ (P ⊨ₜ G₁) ∗ (Q ⊨ₜ G₂) := by
   unfold untilIGuarPers
-  iintro ⟨%j, %r, %γP, %γQ, %st, %v, %Ω, %fu, %o, -, -, -, -, -, HG₁, HG₂, -⟩
+  iintro ⟨%j, %p, %st, %v, %Ω, %fu, %o, -, -, -, HG₁, HG₂, -⟩
   iframe HG₁ HG₂
 
-theorem untilIGuar_guar (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF)
-    (G₁ G₂ : TrSpec Expr State Event GF) :
-    untilIGuar N k q P Q G₁ G₂ ⊢ ▷ (P ⊨ₜ G₁) ∗ ▷ (Q ⊨ₜ G₂) := by
+theorem untilIGuar_guar (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF) {r r' : GF.I}
+    [HasRank P r] [HasRank Q r'] (G₁ G₂ : TrProp (EventCfg Expr State Event)) :
+    untilIGuar N k q P Q G₁ G₂ ⊢ (P ⊨ₜ G₁) ∗ (Q ⊨ₜ G₂) := by
   rw [untilIGuar_unfold]
   iintro ⟨-, U⟩
   iapply untilIGuarPers_guar $$ U
 
 /-! ### Fractions -/
 
-instance untilIGuar_fractional (N : Namespace) (k : OblId) (P Q : IProp GF)
-    (G₁ G₂ : TrSpec Expr State Event GF) : Fractional (fun q => untilIGuar N k q P Q G₁ G₂) where
+instance untilIGuar_fractional (N : Namespace) (k : OblId) (P Q : IProp GF) {r r' : GF.I}
+    [HasRank P r] [HasRank Q r'] (G₁ G₂ : TrProp (EventCfg Expr State Event)) :
+    Fractional (fun q => untilIGuar N k q P Q G₁ G₂) where
   fractional p q := by
     simp only [untilIGuar_unfold]
     rw [Model.Qp.half_add, ((Obl.assigned_fractional k).fractional p.half q.half).to_eq]
@@ -363,19 +412,22 @@ instance untilIGuar_fractional (N : Namespace) (k : OblId) (P Q : IProp GF)
       iexact U
 
 instance untilIGuar_asFractional (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF)
-    (G₁ G₂ : TrSpec Expr State Event GF) {ioΦ ioq} :
+    {r r' : GF.I} [HasRank P r] [HasRank Q r'] (G₁ G₂ : TrProp (EventCfg Expr State Event))
+    {ioΦ ioq} :
     AsFractional (untilIGuar N k q P Q G₁ G₂) ioΦ (fun q => untilIGuar N k q P Q G₁ G₂) ioq q
     where
   as_fractional := .rfl
   as_fractional_fractional := untilIGuar_fractional N k P Q G₁ G₂
 
-instance untilI_fractional (N : Namespace) (k : OblId) (P Q : IProp GF) :
+instance untilI_fractional (N : Namespace) (k : OblId) (P Q : IProp GF) {r r' : GF.I}
+    [HasRank P r] [HasRank Q r'] :
     Fractional (fun q => untilI (Expr := Expr) (State := State) N k q P Q) where
   fractional p q := by
     simp only [untilI_eq]
     exact (untilIGuar_fractional N k P Q _ _).fractional p q
 
-instance untilI_asFractional (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF) {ioΦ ioq} :
+instance untilI_asFractional (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF) {r r' : GF.I}
+    [HasRank P r] [HasRank Q r'] {ioΦ ioq} :
     AsFractional (untilI (Expr := Expr) (State := State) N k q P Q) ioΦ
       (fun q => untilI (Expr := Expr) (State := State) N k q P Q) ioq q where
   as_fractional := .rfl

@@ -9,7 +9,8 @@ public import Lantana.Temporal.Trace
 /-! # Rules of trace entailment
 
 The rules of `R ⊆ S`: introduction, elimination and monotonicity for the connectives and the
-atoms, coinduction for `□ₜ` and induction for `Uₜ`, the classical dualities, infinitely often
+atoms, coinduction for `□ₜ` and induction for `Uₜ`, `□ₜ` and `Uₜ` at the positions of one run
+(`always_iff`, `until_iff`, `until_next`), the classical dualities, infinitely often
 and eventually always read at positions, the absolute properties (`Absolute`, the same at every
 position of a run), and the fixpoint rules.
 See `docs/temporal.md`, §1.
@@ -227,6 +228,20 @@ theorem eventually_or : (◇ₜ (R ∨ₜ S)) ⊆ ((◇ₜ R) ∨ₜ (◇ₜ S))
 
 theorem always_eventually_mono (h : R ⊆ S) : (□ₜ ◇ₜ R) ⊆ (□ₜ ◇ₜ S) :=
   always_mono (eventually_mono h)
+
+/-! ## At the positions of one run -/
+
+theorem always_iff {n : Nat} {τf : Nat → C} : (□ₜ R) ⟨n, τf⟩ ↔ ∀ k, R ⟨n + k, τf⟩ :=
+  ⟨fun h k => h (n + k) (Nat.le_add_right n k), fun h m hm => by
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hm
+    exact h k⟩
+
+theorem until_iff {n : Nat} {τf : Nat → C} :
+    (R Uₜ S) ⟨n, τf⟩ ↔ ∃ m, n ≤ m ∧ S ⟨m, τf⟩ ∧ ∀ i, n ≤ i → i < m → R ⟨i, τf⟩ := Iff.rfl
+
+theorem until_next {n : Nat} {τf : Nat → C} (h₁ : R ⟨n, τf⟩) (h : (R Uₜ S) ⟨n + 1, τf⟩) :
+    (R Uₜ S) ⟨n, τf⟩ :=
+  until_step _ ⟨h₁, h⟩
 
 /-! ## Duality (classical) -/
 

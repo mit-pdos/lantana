@@ -4,30 +4,33 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.Trace.TrSpec
+public import Lantana.Trace.StateAtom
 public import Lantana.Trace.Adequacy.Step
-public import Lantana.ProgramLogic.WeakestPre
+public import Lantana.ProgramLogic.Fairness
+public import Lantana.ProgramLogic.OblForestRules
+public import NoStepIndex.Tower.Floor
 
-/-! # Temporal guarantees `P ⊨ₜ G`: records, certificates and the one-step property
+/-! # Temporal guarantees `P ⊨ₜ G`: records, bundles and the one-step property
 
-The guarantee `P ⊨ₜ G` (`guar`): whenever `P` holds, the rest of the execution satisfies `G`.
-Its records (`record`, the guarded fixpoint `recordTrI`), the certificates and bundles of the
-checks (`cert`, `bundle`), the one-step property of a running system (`sysStep`), the canonical
-specification `TrSpec.canon` and the classes of state facts (`StateFact`, `StateEventsFact`, and
-their forms under `◇`, `StateFactExcept0`, `StateEventsFactExcept0`).
-See `docs/adequacy.md`, §2.
+The guarantee `P ⊨ₜ G` (`guar`, at the rank found for `P`): whenever `P` holds, the rest of the
+execution satisfies the trace property `G`. The certificates and bundles of the checks (`Cert`,
+`bundle`), the one-step properties of a running system (`physStep`, and `sysStep` at a rank),
+the records of a fact after a step (`record`) and their floors (`recordAt`), the canonical
+property `TrProp.canon` and the classes of state facts (`StateFact`, `StateEventsFact`).
+See `docs/trace-without-step-indexing.md`, §3–§4.
 -/
 
 @[expose] public noncomputable section
 
 namespace Lantana
 
-open Iris Iris.BI
+open Iris Iris.BI Iris.ProofMode NoStepIndex
+open Iris.Std LawfulPartialMap
 open Iris.ProgramLogic (Language)
 open Lantana.Model
-open scoped Lantana.TrSpec Lantana.TrProp
+open scoped Lantana.TrProp
 
-variable {Expr State Event Val : Type} {GF : BundledGFunctors}
+variable {Expr State Event Val : Type} {GF : WorldSig}
 
 /-! ## Records, certificates and the one-step property -/
 
@@ -60,398 +63,402 @@ theorem HistTrace.histEvents_eq {h : List (HistEntry Expr State Event)}
     simp [List.getElem_tail, he]
   simp only [histEvents, Trace.events, List.flatMap_def, ← hmap]
 
-/-- Records: a reading `f` at a position. -/
-abbrev RecT (Expr State Event : Type) (GF : BundledGFunctors) :=
-  (Trace (EventCfg Expr State Event) → IProp GF) → Nat → IProp GF
+/-- The facts of a fair run `τf` at position `n`: the schedule `sched` with its counters `γ`, the
+counters `δ` of the declared assumptions, the lower bounds of the witnesses `W` and of the
+fairness witnesses `FW` at `n`, and the history `h` as a prefix of the run. -/
+structure FairRunAt [Language Expr State Event Val] [Crash Expr State Event Val] {Idx : Type}
+    [Fairness.Assumptions Idx Expr State] (τf : Nat → EventCfg Expr State Event)
+    (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat) (δ : Idx → Nat → Nat)
+    (h : List (HistEntry Expr State Event)) (n : Nat) (Ω : Obligations) (W : Witnesses)
+    (FW : FairWitMap (Idx × FairWitness)) : Prop where
+  schedule : schedule sched ⟨0, τf⟩
+  counters : schedCounters sched γ ⟨0, τf⟩
+  assumptions : Fairness.Assumptions.counters δ (Trace.map EventCfg.cfg ⟨0, τf⟩)
+  owit : OWitInvLb (fairMeasure (γ n)) Ω W
+  fair : FairInvLb (fun f => δ f n) FW
+  hist : HistTrace h τf
 
 /-- A running system: a resource indexed by the position and the configuration. -/
-abbrev SysT (Expr State : Type) (GF : BundledGFunctors) :=
+abbrev SysT (Expr State : Type) (GF : WorldSig) :=
   Nat → State → ThreadPool Expr → IProp GF
 
-section Pre
-variable {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+/-- What the check at `n` at rank `s`, with the obligations `Ω`, certifies of an entry of rank
+below `s`: the property of an `always` entry, and the left property of an `until` entry while
+its obligation is not discharged. -/
+def Cert {I : Type _} [Rank I] (s : I) (n : Nat) (τf : Nat → EventCfg Expr State Event)
+    (Ω : Obligations) : RegEntry I (EventCfg Expr State Event) → Prop
+  | .mark => True
+  | .always s' _ G => s' < s → G ⟨n, τf⟩
+  | .until s' _ k G₁ _ => s' < s → get? Ω k ≠ some .discharged → G₁ ⟨n, τf⟩
 
-/-- The certificate of a registered entry at `n`: a later-guarded record of its content at `n`,
-or, for an until discharged at `n' ≤ n`, of its right formula at `n'`. -/
-def certPre (tg : RecT Expr State Event GF) (n : Nat) : RegEntry → IProp GF
-  | .mark => iprop(True)
-  | .always _ γ =>
-    iprop(∃ f : Trace (EventCfg Expr State Event) → IProp GF, savedTrI γ f ∗ ▷ tg f n)
-  | .until _ k γP γQ => iprop(∃ fP fQ : Trace (EventCfg Expr State Event) → IProp GF,
-      savedTrI γP fP ∗ savedTrI γQ fQ ∗
-      (▷ (tg fP n ∨ tg fQ n) ∨
-        ▷ (∃ (n' i' : Nat) (Ω' : Obligations),
-          ⌜n' ≤ n⌝ ∗ eventObl i' (n', Ω') k .discharged ∗ tg fQ n')))
+theorem Cert.mono {I : Type _} [Rank I] {s t : I} {n : Nat} {τf : Nat → EventCfg Expr State Event}
+    {Ω : Obligations} {e : RegEntry I (EventCfg Expr State Event)} (h : s ≤ t)
+    (hc : Cert t n τf Ω e) : Cert s n τf Ω e := by
+  cases e with
+  | mark => trivial
+  | always s' N G => exact fun hs => hc (Rank.lt_of_lt_of_le hs h)
+  | «until» s' N k G₁ G₂ => exact fun hs => hc (Rank.lt_of_lt_of_le hs h)
 
-/-- The bundle for position `n`: a registry prefix ending with the marker of `n` and the
-certificates of its entries. -/
-def bundlePre (tg : RecT Expr State Event GF) (l : List (Nat × RegEntry)) (n : Nat) : IProp GF :=
-  iprop(regLb l ∗ ⌜l.getLast? = some (n, .mark)⌝ ∗ [∗list] pe ∈ l, certPre tg n pe.2)
+section Bundle
+variable [TemporalGS Expr State Event GF]
 
-variable [Language Expr State Event Val] [Crash Expr State Event Val]
-  [StateInterp Expr State Event GF]
-  [Fairness.Assumptions Idx Expr State]
+/-- The bundle of the check at `n` at rank `s`, with the obligations `Ω`: a registry prefix
+ending with the marker of `n`, and the certificates of its entries. -/
+def bundle (s : GF.I) (l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))) (n : Nat)
+    (τf : Nat → EventCfg Expr State Event) (Ω : Obligations) : IProp GF :=
+  iprop(regLb l ∗ ⌜l.getLast? = some (n, .mark) ∧ ∀ pe ∈ l, Cert s n τf Ω pe.2⌝)
 
-/-- The one-step property of `Sys`: from the system at `n`, the bundle for `n`, then after the
-step the system at `n + 1`, the facts about the step and `c` later credits; the fairness witnesses
-stay above the counters `δ` of the declared assumptions. -/
-def sysStepPre (tg : RecT Expr State Event GF) (Sys : SysT Expr State GF) : IProp GF :=
-  iprop(□ ∀ (c : Nat) (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
-      (tp : ThreadPool Expr) (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
-      (FW : FairWitMap (Idx × FairWitness))
-      (τf : Nat → EventCfg Expr State Event) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
-      (δ : Idx → Nat → Nat),
-    ⌜schedule sched ⟨0, τf⟩ ∧ schedCounters sched γ ⟨0, τf⟩ ∧
-      Fairness.Assumptions.counters δ (Trace.map EventCfg.cfg ⟨0, τf⟩) ∧
-      OWitInvLb (fairMeasure (γ n)) Ω W ∧ FairInvLb (fun f => δ f n) FW ∧
-      HistTrace h τf⌝ -∗
-    historyInterp h n σ tp ∗ modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗
-      Sys n σ tp -∗
-    |={⊤,∅}=> ∃ l, bundlePre tg l n ∗ ▷ |={∅,⊤}=> |={⊤,∅}=> alc iprop(|={∅,⊤}=>
-      ∃ (σ' : State) (tp' : ThreadPool Expr) (es' : List Event) (g' : List MEvent) (v' : Nat)
-        (Ω' : Obligations) (W' : Witnesses) (FW' : FairWitMap (Idx × FairWitness)),
-        ⌜OWitInvLb (fairMeasure (γ (n + 1))) Ω' W' ∧ FairInvLb (fun f => δ f (n + 1)) FW' ∧
-          HistTrace (h ++ [(σ', tp', es')]) τf ∧
-          ObligationsDrop (fairMeasure (γ n)) (fairMeasure (γ (n + 1))) Ω Ω'⌝ ∗
-        £ₙ c ∗ historyInterp (h ++ [(σ', tp', es')]) (n + 1) σ' tp' ∗
-        modelInterp g' v' Ω' W' FW' (n + 1) tp'.length (Cfg.Crashed (tp', σ')) ∗
-        Sys (n + 1) σ' tp'))
+instance bundle_persistent (s : GF.I) (l : List (Nat × RegEntry GF.I (EventCfg Expr State Event)))
+    (n : Nat) (τf : Nat → EventCfg Expr State Event) (Ω : Obligations) :
+    Persistent (bundle (GF := GF) s l n τf Ω) := by
+  unfold bundle; infer_instance
 
-/-- A record for `f` at `n`: for any system with the one-step property, given the bundle for
-`n` and the system at `n + 1` consistent with the trace, `f` holds at `n` on the trace. -/
-def recordPre (tg : RecT Expr State Event GF) : RecT Expr State Event GF := fun f n =>
-  iprop(□ ∀ (Sys : SysT Expr State GF) (l : List (Nat × RegEntry))
-      (h : List (HistEntry Expr State Event)) (g : List MEvent) (v : Nat) (Ω : Obligations)
-      (W : Witnesses) (FW : FairWitMap (Idx × FairWitness))
-      (τf : Nat → EventCfg Expr State Event) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
-      (δ : Idx → Nat → Nat) (σ : State) (tp : ThreadPool Expr),
-    sysStepPre tg Sys -∗
-    ⌜schedule sched ⟨0, τf⟩ ∧ schedCounters sched γ ⟨0, τf⟩ ∧
-      Fairness.Assumptions.counters δ (Trace.map EventCfg.cfg ⟨0, τf⟩) ∧
-      OWitInvLb (fairMeasure (γ (n + 1))) Ω W ∧ FairInvLb (fun f => δ f (n + 1)) FW ∧
-      HistTrace h τf⌝ -∗
-    bundlePre tg l n -∗
-    historyInterp h (n + 1) σ tp ∗
-      modelInterp g v Ω W FW (n + 1) tp.length (Cfg.Crashed (tp, σ)) ∗
-      Sys (n + 1) σ tp -∗
-    f ⟨n, τf⟩)
+theorem bundle_mono {s t : GF.I} {l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))}
+    {n : Nat} {τf : Nat → EventCfg Expr State Event} {Ω : Obligations} (h : s ≤ t) :
+    bundle t l n τf Ω ⊢ bundle (GF := GF) s l n τf Ω := by
+  unfold bundle
+  iintro ⟨#Hl, %⟨hlast, hc⟩⟩
+  isplitl
+  · iexact Hl
+  · ipureintro
+    exact ⟨hlast, fun pe hpe => (hc pe hpe).mono h⟩
 
-end Pre
-
-/-! ### Contractiveness: the certificates hold the records under a later -/
-
-section Contractive
-variable {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
-
-theorem certPre_contractive {k : SI} {tg₁ tg₂ : RecT Expr State Event GF}
-    (h : OFE.DistLater k tg₁ tg₂)
-    (n : Nat) (e : RegEntry) : certPre tg₁ n e ≡{k}≡ certPre tg₂ n e := by
-  rcases e with _ | ⟨N, γ⟩ | ⟨N, o, γP, γQ⟩
-  · exact .rfl
-  · exact exists_ne fun f => sep_ne.ne .rfl <|
-      OFE.Contractive.distLater_dist (f := BIBase.later) fun m hm => h m hm f n
-  · exact exists_ne fun fP => exists_ne fun fQ => sep_ne.ne .rfl <| sep_ne.ne .rfl <|
-      or_ne.ne
-        (OFE.Contractive.distLater_dist (f := BIBase.later) fun m hm =>
-          or_ne.ne (h m hm fP n) (h m hm fQ n))
-        (OFE.Contractive.distLater_dist (f := BIBase.later) fun m hm =>
-          exists_ne fun n' => exists_ne fun _ => exists_ne fun _ =>
-            sep_ne.ne .rfl (sep_ne.ne .rfl (h m hm fQ n')))
-
-theorem bundlePre_contractive {k : SI} {tg₁ tg₂ : RecT Expr State Event GF}
-    (h : OFE.DistLater k tg₁ tg₂) (l : List (Nat × RegEntry)) (n : Nat) :
-    bundlePre tg₁ l n ≡{k}≡ bundlePre tg₂ l n :=
-  sep_ne.ne .rfl <| sep_ne.ne .rfl <|
-    BigSepL.bigSepL_dist fun _ => certPre_contractive h n _
-
-variable [Language Expr State Event Val] [Crash Expr State Event Val]
-  [StateInterp Expr State Event GF]
-  [Fairness.Assumptions Idx Expr State]
-
-theorem sysStepPre_contractive {k : SI} {tg₁ tg₂ : RecT Expr State Event GF}
-    (h : OFE.DistLater k tg₁ tg₂) (Sys : SysT Expr State GF) :
-    sysStepPre tg₁ Sys ≡{k}≡ sysStepPre tg₂ Sys := by
-  unfold sysStepPre
-  refine intuitionistically_ne.ne ?_
-  iterate 14 refine forall_ne fun _ => ?_
-  exact wand_ne.ne .rfl <| wand_ne.ne .rfl <| fupd_ne.ne <| exists_ne fun l =>
-    sep_ne.ne (bundlePre_contractive h l _) .rfl
-
-instance recordPre_contractive :
-    OFE.Contractive (recordPre (Expr := Expr) (State := State) (Event := Event) (GF := GF)) where
-  distLater_dist h f n := by
-    unfold recordPre
-    refine intuitionistically_ne.ne ?_
-    iterate 14 refine forall_ne fun _ => ?_
-    exact wand_ne.ne (sysStepPre_contractive h _) <| wand_ne.ne .rfl <|
-      wand_ne.ne (bundlePre_contractive h _ _) .rfl
-
-end Contractive
-
-/-! ### Records, bundles, certificates and the one-step property -/
+end Bundle
 
 section Records
 variable {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
   [Language Expr State Event Val] [Crash Expr State Event Val] [StateInterp Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
 
-/-- Records of step-indexed readings: the guarded fixpoint of `recordPre`. -/
-def recordTrI : RecT Expr State Event GF := fixpoint recordPre
+/-- The physical step of `Sys`: from the system at `n` on a fair run, the system at `n + 1`, the
+facts about the obligations across the step and the fairness facts at `n + 1`. -/
+def physStep (Sys : SysT Expr State GF) : IProp GF :=
+  iprop(□ ∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
+      (tp : ThreadPool Expr) (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
+      (FW : FairWitMap (Idx × FairWitness)) (τf : Nat → EventCfg Expr State Event)
+      (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat) (δ : Idx → Nat → Nat),
+    ⌜FairRunAt τf sched γ δ h n Ω W FW⌝ -∗
+    historyInterp h n σ tp ∗ modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗
+      Sys n σ tp -∗
+    |={⊤}=> ∃ (σ' : State) (tp' : ThreadPool Expr) (es' : List Event) (g' : List MEvent)
+        (v' : Nat) (Ω' : Obligations) (W' : Witnesses) (FW' : FairWitMap (Idx × FairWitness)),
+      ⌜OblStep γ n Ω Ω' ∧ FairRunAt τf sched γ δ (h ++ [(σ', tp', es')]) (n + 1) Ω' W' FW'⌝ ∗
+      historyInterp (h ++ [(σ', tp', es')]) (n + 1) σ' tp' ∗
+      modelInterp g' v' Ω' W' FW' (n + 1) tp'.length (Cfg.Crashed (tp', σ')) ∗
+      Sys (n + 1) σ' tp')
 
-theorem recordTrI_eq (f : Trace (EventCfg Expr State Event) → IProp GF) (n : Nat) :
-    recordTrI f n = recordPre recordTrI f n :=
-  congrFun (congrFun (fixpoint_unfold (recordPre (Expr := Expr) (State := State) (Event := Event)
-    (GF := GF)).toContractiveHom) f) n
+/-- The one-step property of `Sys` at rank `s`: the physical step, with the bundle of the check
+at `n` at rank `s`. -/
+def sysStep (s : GF.I) (Sys : SysT Expr State GF) : IProp GF :=
+  iprop(□ ∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
+      (tp : ThreadPool Expr) (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
+      (FW : FairWitMap (Idx × FairWitness)) (τf : Nat → EventCfg Expr State Event)
+      (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat) (δ : Idx → Nat → Nat),
+    ⌜FairRunAt τf sched γ δ h n Ω W FW⌝ -∗
+    historyInterp h n σ tp ∗ modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗
+      Sys n σ tp -∗
+    |={⊤}=> ∃ (l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))) (σ' : State)
+        (tp' : ThreadPool Expr) (es' : List Event) (g' : List MEvent) (v' : Nat)
+        (Ω' : Obligations) (W' : Witnesses) (FW' : FairWitMap (Idx × FairWitness)),
+      ⌜OblStep γ n Ω Ω' ∧ FairRunAt τf sched γ δ (h ++ [(σ', tp', es')]) (n + 1) Ω' W' FW'⌝ ∗
+      bundle s l n τf Ω ∗ historyInterp (h ++ [(σ', tp', es')]) (n + 1) σ' tp' ∗
+      modelInterp g' v' Ω' W' FW' (n + 1) tp'.length (Cfg.Crashed (tp', σ')) ∗
+      Sys (n + 1) σ' tp')
 
-theorem recordTrI_unfold (f : Trace (EventCfg Expr State Event) → IProp GF) (n : Nat) :
-    recordTrI f n ⊣⊢ recordPre recordTrI f n :=
-  BiEntails.of_eq (recordTrI_eq f n)
+/-- A record of `G` at `n` at rank `s`: for any system with the one-step property at rank `s`,
+given the bundle of the check at `n` and the system at `n + 1` after the step from `n`, the
+fancy update of `G` at `n` on the run. -/
+def record (s : GF.I) (G : TrProp (EventCfg Expr State Event)) (n : Nat) : IProp GF :=
+  iprop(□ ∀ (Sys : SysT Expr State GF)
+      (l : List (Nat × RegEntry GF.I (EventCfg Expr State Event)))
+      (h : List (HistEntry Expr State Event)) (g : List MEvent) (v : Nat) (Ω Ω' : Obligations)
+      (W : Witnesses) (FW : FairWitMap (Idx × FairWitness))
+      (τf : Nat → EventCfg Expr State Event) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
+      (δ : Idx → Nat → Nat) (σ : State) (tp : ThreadPool Expr),
+    sysStep s Sys -∗ ⌜OblStep γ n Ω Ω' ∧ FairRunAt τf sched γ δ h (n + 1) Ω' W FW⌝ -∗
+    bundle s l n τf Ω -∗
+    historyInterp h (n + 1) σ tp ∗
+      modelInterp g v Ω' W FW (n + 1) tp.length (Cfg.Crashed (tp, σ)) ∗ Sys (n + 1) σ tp -∗
+    |={⊤}=> ⌜G ⟨n, τf⟩⌝)
 
-instance recordTrI_persistent (f : Trace (EventCfg Expr State Event) → IProp GF) (n : Nat) :
-    Persistent (recordTrI f n) := by
-  rw [recordTrI_eq]
-  unfold recordPre
-  infer_instance
-
-instance recordTrI_ne (n : Nat) :
-    OFE.NonExpansive (fun f : Trace (EventCfg Expr State Event) → IProp GF => recordTrI f n) where
-  ne k f₁ f₂ hf := by
-    simp only [recordTrI_eq]
-    unfold recordPre
-    refine intuitionistically_ne.ne ?_
-    iterate 14 refine forall_ne fun _ => ?_
-    exact wand_ne.ne .rfl <| wand_ne.ne .rfl <| wand_ne.ne .rfl <| wand_ne.ne .rfl (hf _)
-
-/-- Records of internally equal readings. -/
-theorem recordTrI_internalEq (f g : Trace (EventCfg Expr State Event) → IProp GF) (n : Nat) :
-    iprop(f ≡ g) ⊢ recordTrI f n -∗ recordTrI g n :=
-  wand_intro <| sep_and.trans <| imp_elim (internalEq.rewrite (fun f => recordTrI f n))
-
-/-- The record of a trace specification at `n`. -/
-def record (G : TrSpec Expr State Event GF) (n : Nat) : IProp GF := recordTrI G.internal n
-
-/-- The bundle for `n`, with records as the certified readings. Irreducible, so that `inext`
-does not strip the laters of the certificates. -/
-@[irreducible]
-def bundle (l : List (Nat × RegEntry)) (n : Nat) : IProp GF :=
-  bundlePre (recordTrI (Expr := Expr) (State := State) (Event := Event)) l n
-
-/-- The certificate of an entry at `n` (irreducible, as `bundle`). -/
-@[irreducible]
-def cert (n : Nat) (e : RegEntry) : IProp GF :=
-  certPre (recordTrI (Expr := Expr) (State := State) (Event := Event)) n e
-
-/-- The one-step property of a running system (irreducible, as `bundle`). -/
-@[irreducible]
-def sysStep (Sys : SysT Expr State GF) : IProp GF := sysStepPre recordTrI Sys
-
-theorem bundle_eq (l : List (Nat × RegEntry)) (n : Nat) :
-    bundle (Expr := Expr) (State := State) (Event := Event) (GF := GF) l n =
-      bundlePre recordTrI l n := by
-  unfold bundle; rfl
-
-theorem cert_eq (n : Nat) (e : RegEntry) :
-    cert (Expr := Expr) (State := State) (Event := Event) (GF := GF) n e =
-      certPre recordTrI n e := by
-  unfold cert; rfl
-
-theorem sysStep_eq (Sys : SysT Expr State GF) : sysStep Sys = sysStepPre recordTrI Sys := by
-  unfold sysStep; rfl
-
-instance record_persistent (G : TrSpec Expr State Event GF) (n : Nat) :
-    Persistent (record G n) := by
+instance record_persistent (s : GF.I) (G : TrProp (EventCfg Expr State Event)) (n : Nat) :
+    Persistent (record s G n) := by
   unfold record; infer_instance
 
-instance certPre_persistent (n : Nat) (e : RegEntry) :
-    Persistent
-      (certPre (recordTrI (Expr := Expr) (State := State) (Event := Event) (GF := GF)) n e) := by
-  rcases e with _ | ⟨N, γ⟩ | ⟨N, o, γP, γQ⟩ <;> unfold certPre <;> infer_instance
+instance physStep_persistent (Sys : SysT Expr State GF) : Persistent (physStep Sys) := by
+  unfold physStep; infer_instance
 
-instance cert_persistent (n : Nat) (e : RegEntry) :
-    Persistent (cert (Expr := Expr) (State := State) (Event := Event) (GF := GF) n e) := by
-  rw [cert_eq]; infer_instance
+instance sysStep_persistent (s : GF.I) (Sys : SysT Expr State GF) :
+    Persistent (sysStep s Sys) := by
+  unfold sysStep; infer_instance
 
-instance bundle_persistent (l : List (Nat × RegEntry)) (n : Nat) :
-    Persistent (bundle (Expr := Expr) (State := State) (Event := Event) (GF := GF) l n) := by
-  rw [bundle_eq]; unfold bundlePre; infer_instance
+theorem physStep_elim {Sys : SysT Expr State GF} {h : List (HistEntry Expr State Event)}
+    {n : Nat} {σ : State} {tp : ThreadPool Expr} {g : List MEvent} {v : Nat} {Ω : Obligations}
+    {W : Witnesses} {FW : FairWitMap (Idx × FairWitness)} {τf : Nat → EventCfg Expr State Event}
+    {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat} {δ : Idx → Nat → Nat}
+    (hr : FairRunAt τf sched γ δ h n Ω W FW) :
+    physStep Sys ∗ historyInterp h n σ tp ∗
+      modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗ Sys n σ tp ⊢
+    |={⊤}=> ∃ (σ' : State) (tp' : ThreadPool Expr) (es' : List Event) (g' : List MEvent)
+        (v' : Nat) (Ω' : Obligations) (W' : Witnesses) (FW' : FairWitMap (Idx × FairWitness)),
+      ⌜OblStep γ n Ω Ω' ∧ FairRunAt τf sched γ δ (h ++ [(σ', tp', es')]) (n + 1) Ω' W' FW'⌝ ∗
+      historyInterp (h ++ [(σ', tp', es')]) (n + 1) σ' tp' ∗
+      modelInterp g' v' Ω' W' FW' (n + 1) tp'.length (Cfg.Crashed (tp', σ')) ∗
+      Sys (n + 1) σ' tp' := by
+  unfold physStep
+  iintro ⟨#H, HS⟩
+  iapply H $$ %h %n %σ %tp %g %v %Ω %W %FW %τf %sched %γ %δ %hr HS
 
-instance sysStep_persistent (Sys : SysT Expr State GF) : Persistent (sysStep Sys) := by
-  rw [sysStep_eq]; unfold sysStepPre; infer_instance
+theorem sysStep_elim {s : GF.I} {Sys : SysT Expr State GF} {h : List (HistEntry Expr State Event)}
+    {n : Nat} {σ : State} {tp : ThreadPool Expr} {g : List MEvent} {v : Nat} {Ω : Obligations}
+    {W : Witnesses} {FW : FairWitMap (Idx × FairWitness)} {τf : Nat → EventCfg Expr State Event}
+    {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat} {δ : Idx → Nat → Nat}
+    (hr : FairRunAt τf sched γ δ h n Ω W FW) :
+    sysStep s Sys ∗ historyInterp h n σ tp ∗
+      modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗ Sys n σ tp ⊢
+    |={⊤}=> ∃ (l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))) (σ' : State)
+        (tp' : ThreadPool Expr) (es' : List Event) (g' : List MEvent) (v' : Nat)
+        (Ω' : Obligations) (W' : Witnesses) (FW' : FairWitMap (Idx × FairWitness)),
+      ⌜OblStep γ n Ω Ω' ∧ FairRunAt τf sched γ δ (h ++ [(σ', tp', es')]) (n + 1) Ω' W' FW'⌝ ∗
+      bundle s l n τf Ω ∗ historyInterp (h ++ [(σ', tp', es')]) (n + 1) σ' tp' ∗
+      modelInterp g' v' Ω' W' FW' (n + 1) tp'.length (Cfg.Crashed (tp', σ')) ∗
+      Sys (n + 1) σ' tp' := by
+  unfold sysStep
+  iintro ⟨#H, HS⟩
+  iapply H $$ %h %n %σ %tp %g %v %Ω %W %FW %τf %sched %γ %δ %hr HS
+
+/-- The one-step property at a rank gives it at every lower rank. -/
+theorem sysStep_mono {s t : GF.I} {Sys : SysT Expr State GF} (hst : s ≤ t) :
+    sysStep t Sys ⊢ sysStep s Sys := by
+  unfold sysStep
+  iintro #H !> %h %n %σ %tp %g %v %Ω %W %FW %τf %sched %γ %δ %hr HS
+  imod H $$ %h %n %σ %tp %g %v %Ω %W %FW %τf %sched %γ %δ %hr HS with
+    ⟨%l, %σ', %tp', %es', %g', %v', %Ω', %W', %FW', %hs, #Hb, HS⟩
+  ihave #Hb' := bundle_mono hst $$ Hb
+  imodintro
+  iexists l, σ', tp', es', g', v', Ω', W', FW'
+  iframe Hb' HS
+  ipureintro
+  exact hs
 
 /-! ### Introducing and eliminating records -/
 
-theorem recordTrI_intro (f : Trace (EventCfg Expr State Event) → IProp GF) (n : Nat) :
-    iprop(□ ∀ (Sys : SysT Expr State GF) (l : List (Nat × RegEntry))
-      (h : List (HistEntry Expr State Event)) (g : List MEvent) (v : Nat) (Ω : Obligations)
+theorem record_intro (s : GF.I) (G : TrProp (EventCfg Expr State Event)) (n : Nat) :
+    iprop(□ ∀ (Sys : SysT Expr State GF)
+      (l : List (Nat × RegEntry GF.I (EventCfg Expr State Event)))
+      (h : List (HistEntry Expr State Event)) (g : List MEvent) (v : Nat) (Ω Ω' : Obligations)
       (W : Witnesses) (FW : FairWitMap (Idx × FairWitness))
       (τf : Nat → EventCfg Expr State Event) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
       (δ : Idx → Nat → Nat) (σ : State) (tp : ThreadPool Expr),
-    sysStep Sys -∗
-    ⌜schedule sched ⟨0, τf⟩ ∧ schedCounters sched γ ⟨0, τf⟩ ∧
-      Fairness.Assumptions.counters δ (Trace.map EventCfg.cfg ⟨0, τf⟩) ∧
-      OWitInvLb (fairMeasure (γ (n + 1))) Ω W ∧ FairInvLb (fun f => δ f (n + 1)) FW ∧
-      HistTrace h τf⌝ -∗
-    bundle l n -∗
+    sysStep s Sys -∗ ⌜OblStep γ n Ω Ω' ∧ FairRunAt τf sched γ δ h (n + 1) Ω' W FW⌝ -∗
+    bundle s l n τf Ω -∗
     historyInterp h (n + 1) σ tp ∗
-      modelInterp g v Ω W FW (n + 1) tp.length (Cfg.Crashed (tp, σ)) ∗
-      Sys (n + 1) σ tp -∗
-    f ⟨n, τf⟩) ⊢ recordTrI f n := by
-  rw [recordTrI_eq]
-  unfold recordPre
-  simp only [sysStep_eq, bundle_eq]
-  exact .rfl
+      modelInterp g v Ω' W FW (n + 1) tp.length (Cfg.Crashed (tp, σ)) ∗ Sys (n + 1) σ tp -∗
+    |={⊤}=> ⌜G ⟨n, τf⟩⌝) ⊢ record s G n :=
+  .rfl
 
-theorem recordTrI_elim (f : Trace (EventCfg Expr State Event) → IProp GF) {Sys : SysT Expr State GF}
-    {l : List (Nat × RegEntry)} {h : List (HistEntry Expr State Event)} {n : Nat} {g : List MEvent}
-    {v : Nat} {Ω : Obligations} {W : Witnesses} {FW : FairWitMap (Idx × FairWitness)}
-    {τf : Nat → EventCfg Expr State Event} {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat}
-    {δ : Idx → Nat → Nat} {σ : State} {tp : ThreadPool Expr} :
-    recordTrI f n ⊢ sysStep Sys -∗
-    ⌜schedule sched ⟨0, τf⟩ ∧ schedCounters sched γ ⟨0, τf⟩ ∧
-      Fairness.Assumptions.counters δ (Trace.map EventCfg.cfg ⟨0, τf⟩) ∧
-      OWitInvLb (fairMeasure (γ (n + 1))) Ω W ∧ FairInvLb (fun f => δ f (n + 1)) FW ∧
-      HistTrace h τf⌝ -∗
-    bundle l n -∗
-    historyInterp h (n + 1) σ tp ∗
-      modelInterp g v Ω W FW (n + 1) tp.length (Cfg.Crashed (tp, σ)) ∗
-      Sys (n + 1) σ tp -∗
-    f ⟨n, τf⟩ := by
-  rw [recordTrI_eq]
-  unfold recordPre
-  simp only [sysStep_eq, bundle_eq]
-  exact intuitionistically_elim.trans <| (forall_elim Sys).trans <| (forall_elim l).trans <|
-    (forall_elim h).trans <| (forall_elim g).trans <| (forall_elim v).trans <|
-    (forall_elim Ω).trans <| (forall_elim W).trans <| (forall_elim FW).trans <|
-    (forall_elim τf).trans <| (forall_elim sched).trans <| (forall_elim γ).trans <|
-    (forall_elim δ).trans <| (forall_elim σ).trans <| forall_elim tp
+theorem record_elim {s : GF.I} {G : TrProp (EventCfg Expr State Event)} {n : Nat}
+    {Sys : SysT Expr State GF} {l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))}
+    {h : List (HistEntry Expr State Event)} {g : List MEvent} {v : Nat} {Ω Ω' : Obligations}
+    {W : Witnesses} {FW : FairWitMap (Idx × FairWitness)} {τf : Nat → EventCfg Expr State Event}
+    {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat} {δ : Idx → Nat → Nat} {σ : State}
+    {tp : ThreadPool Expr} (hr : FairRunAt τf sched γ δ h (n + 1) Ω' W FW)
+    (hs : OblStep γ n Ω Ω') :
+    record s G n ∗ sysStep s Sys ∗ bundle s l n τf Ω ∗ historyInterp h (n + 1) σ tp ∗
+      modelInterp g v Ω' W FW (n + 1) tp.length (Cfg.Crashed (tp, σ)) ∗ Sys (n + 1) σ tp ⊢
+    |={⊤}=> ⌜G ⟨n, τf⟩⌝ := by
+  unfold record
+  iintro ⟨#H, #ST, #Hb, HS⟩
+  iapply H $$ %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp ST %⟨hs, hr⟩ Hb HS
 
-theorem record_intro (G : TrSpec Expr State Event GF) (n : Nat) :
-    iprop(□ ∀ (Sys : SysT Expr State GF) (l : List (Nat × RegEntry))
-      (h : List (HistEntry Expr State Event)) (g : List MEvent) (v : Nat) (Ω : Obligations)
-      (W : Witnesses) (FW : FairWitMap (Idx × FairWitness))
-      (τf : Nat → EventCfg Expr State Event) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
-      (δ : Idx → Nat → Nat) (σ : State) (tp : ThreadPool Expr),
-    sysStep Sys -∗
-    ⌜schedule sched ⟨0, τf⟩ ∧ schedCounters sched γ ⟨0, τf⟩ ∧
-      Fairness.Assumptions.counters δ (Trace.map EventCfg.cfg ⟨0, τf⟩) ∧
-      OWitInvLb (fairMeasure (γ (n + 1))) Ω W ∧ FairInvLb (fun f => δ f (n + 1)) FW ∧
-      HistTrace h τf⌝ -∗
-    bundle l n -∗
-    historyInterp h (n + 1) σ tp ∗
-      modelInterp g v Ω W FW (n + 1) tp.length (Cfg.Crashed (tp, σ)) ∗
-      Sys (n + 1) σ tp -∗
-    G.internal ⟨n, τf⟩) ⊢ record G n :=
-  recordTrI_intro G.internal n
+/-- A record eliminated against the one-step property and the bundle of a higher rank. -/
+theorem record_elim_le {s t : GF.I} {G : TrProp (EventCfg Expr State Event)} {n : Nat}
+    {Sys : SysT Expr State GF} {l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))}
+    {h : List (HistEntry Expr State Event)} {g : List MEvent} {v : Nat} {Ω Ω' : Obligations}
+    {W : Witnesses} {FW : FairWitMap (Idx × FairWitness)} {τf : Nat → EventCfg Expr State Event}
+    {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat} {δ : Idx → Nat → Nat} {σ : State}
+    {tp : ThreadPool Expr} (hst : s ≤ t) (hr : FairRunAt τf sched γ δ h (n + 1) Ω' W FW)
+    (hs : OblStep γ n Ω Ω') :
+    record s G n ∗ sysStep t Sys ∗ bundle t l n τf Ω ∗ historyInterp h (n + 1) σ tp ∗
+      modelInterp g v Ω' W FW (n + 1) tp.length (Cfg.Crashed (tp, σ)) ∗ Sys (n + 1) σ tp ⊢
+    |={⊤}=> ⌜G ⟨n, τf⟩⌝ := by
+  iintro ⟨#H, #ST, #Hb, HS⟩
+  ihave #ST' := sysStep_mono hst $$ ST
+  ihave #Hb' := bundle_mono hst $$ Hb
+  iapply record_elim hr hs
+  iframe H ST' Hb' HS
 
-theorem record_elim (G : TrSpec Expr State Event GF) {Sys : SysT Expr State GF}
-    {l : List (Nat × RegEntry)} {h : List (HistEntry Expr State Event)} {n : Nat} {g : List MEvent}
-    {v : Nat} {Ω : Obligations} {W : Witnesses} {FW : FairWitMap (Idx × FairWitness)}
-    {τf : Nat → EventCfg Expr State Event} {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat}
-    {δ : Idx → Nat → Nat} {σ : State} {tp : ThreadPool Expr} :
-    record G n ⊢ sysStep Sys -∗
-    ⌜schedule sched ⟨0, τf⟩ ∧ schedCounters sched γ ⟨0, τf⟩ ∧
-      Fairness.Assumptions.counters δ (Trace.map EventCfg.cfg ⟨0, τf⟩) ∧
-      OWitInvLb (fairMeasure (γ (n + 1))) Ω W ∧ FairInvLb (fun f => δ f (n + 1)) FW ∧
-      HistTrace h τf⌝ -∗
-    bundle l n -∗
-    historyInterp h (n + 1) σ tp ∗
-      modelInterp g v Ω W FW (n + 1) tp.length (Cfg.Crashed (tp, σ)) ∗
-      Sys (n + 1) σ tp -∗
-    G.internal ⟨n, τf⟩ :=
-  recordTrI_elim G.internal
+/-- A record read off a step of the system from `n`. -/
+theorem record_elim_step {s t : GF.I} {G : TrProp (EventCfg Expr State Event)} {n : Nat}
+    {Sys : SysT Expr State GF} {h : List (HistEntry Expr State Event)} {σ : State}
+    {tp : ThreadPool Expr} {g : List MEvent} {v : Nat} {Ω : Obligations} {W : Witnesses}
+    {FW : FairWitMap (Idx × FairWitness)} {τf : Nat → EventCfg Expr State Event}
+    {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat} {δ : Idx → Nat → Nat} (hst : s ≤ t)
+    (hr : FairRunAt τf sched γ δ h n Ω W FW) :
+    record s G n ∗ sysStep t Sys ∗ historyInterp h n σ tp ∗
+      modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗ Sys n σ tp ⊢
+    |={⊤}=> ⌜G ⟨n, τf⟩⌝ := by
+  iintro ⟨#H, #ST, HS⟩
+  imod sysStep_elim hr $$ [ST HS] with
+    ⟨%l, %σ', %tp', %es', %g', %v', %Ω', %W', %FW', %⟨hs, hr'⟩, #Hb, HS⟩
+  · iframe ST HS
+  iapply record_elim_le hst hr' hs
+  iframe H ST Hb HS
 
-/-- Records are monotone in the reading. -/
-theorem recordTrI_mono {f f' : Trace (EventCfg Expr State Event) → IProp GF} (hf : ∀ τ, f τ ⊢ f' τ)
-    (n : Nat) :
-    recordTrI f n ⊢ recordTrI f' n := by
-  rw [recordTrI_eq, recordTrI_eq]
-  unfold recordPre
-  refine intuitionistically_mono ?_
-  iterate 14 refine forall_mono fun _ => ?_
-  exact wand_mono_right <| wand_mono_right <| wand_mono_right <| wand_mono_right (hf _)
+/-- Records are monotone in the trace property. -/
+theorem record_mono {s : GF.I} {G G' : TrProp (EventCfg Expr State Event)} (hG : G ⊆ G')
+    (n : Nat) : record s G n ⊢ record s G' n := by
+  unfold record
+  iintro #H !> %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp #ST %hr #Hb HS
+  ihave H' := H $$ %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp ST %hr Hb HS
+  iapply fupd_mono (pure_mono (hG _)) $$ H'
 
-theorem record_mono {G G' : TrSpec Expr State Event GF} (hG : G ⊑ₛ G') (n : Nat) :
-    record G n ⊢ record G' n :=
-  recordTrI_mono (fun τ => hG τ) n
+/-- Records are monotone in the rank: a higher rank assumes more of the system. -/
+theorem record_mono_rank {s t : GF.I} {G : TrProp (EventCfg Expr State Event)} {n : Nat}
+    (hst : s ≤ t) : record s G n ⊢ record t G n := by
+  unfold record
+  iintro #H !> %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp #ST %hr #Hb HS
+  iapply H $$ %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp [] %hr [] HS
+  · iapply sysStep_mono hst $$ ST
+  · iapply bundle_mono hst $$ Hb
+
+/-- The record of a meet of trace properties, from the records of its members. -/
+theorem record_forall {X : Sort _} {s : GF.I} (G : X → TrProp (EventCfg Expr State Event))
+    (n : Nat) : iprop(∀ x, record s (G x) n) ⊢ record s (∀ₜ x, G x) n := by
+  unfold record
+  iintro #H !> %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp #ST %hr #Hb HS
+  unfold TrProp.forall
+  iapply fupd_pure_forall
+  iintro %x
+  iapply H $$ %x %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp ST %hr Hb HS
+
+theorem record_and {s : GF.I} (G₁ G₂ : TrProp (EventCfg Expr State Event)) (n : Nat) :
+    iprop(record s G₁ n ∧ record s G₂ n) ⊢ record s (G₁ ∧ₜ G₂) n := by
+  unfold record
+  iintro ⟨#H₁, #H₂⟩ !> %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp #ST %hr #Hb HS
+  imod fupd_pure_keep $$ [HS] with ⟨%h₁, HS⟩
+  · isplitl []
+    · iintro HS
+      iapply H₁ $$ %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp ST %hr Hb HS
+    · iexact HS
+  imod H₂ $$ %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp ST %hr Hb HS with %h₂
+  imodintro
+  ipureintro
+  exact ⟨h₁, h₂⟩
+
+/-! ### The floor of a record -/
+
+/-- The record of `G` at `n` cut down to rank `s`, so that it can be stored there. -/
+def recordAt (s : GF.I) (G : TrProp (EventCfg Expr State Event)) (n : Nat) : IProp GF :=
+  floor s (record s G n)
+
+instance recordAt_persistent (s : GF.I) (G : TrProp (EventCfg Expr State Event)) (n : Nat) :
+    Persistent (recordAt s G n) := by
+  unfold recordAt; infer_instance
+
+instance recordAt_hasRank (s : GF.I) (G : TrProp (EventCfg Expr State Event)) (n : Nat) :
+    HasRank (recordAt s G n) s := by
+  unfold recordAt; infer_instance
+
+theorem recordAt_elim {s : GF.I} {G : TrProp (EventCfg Expr State Event)} {n : Nat} :
+    recordAt s G n ⊢ record s G n :=
+  floor_elim
+
+/-- A context that fits at `s` and gives the record gives its floor. -/
+theorem recordAt_intro {s : GF.I} {G : TrProp (EventCfg Expr State Event)} {n : Nat}
+    {Γ : IProp GF} (hΓ : Fits s Γ) (h : Γ ⊢ record s G n) : Γ ⊢ recordAt s G n :=
+  floor_intro hΓ h
+
+theorem recordAt_mono {s : GF.I} {G G' : TrProp (EventCfg Expr State Event)} (hG : G ⊆ G')
+    (n : Nat) : recordAt s G n ⊢ recordAt s G' n :=
+  floor_mono (record_mono hG n)
+
+theorem recordAt_mono_rank {s t : GF.I} {G : TrProp (EventCfg Expr State Event)} {n : Nat}
+    (hst : s ≤ t) : recordAt s G n ⊢ recordAt t G n :=
+  recordAt_intro (fits_floor.mono hst) (floor_elim.trans (record_mono_rank hst))
 
 /-! ## Guarantees -/
 
 /-- `P ⊨ₜ G`: whenever `P` holds, the rest of the execution satisfies `G`; `P` comes with the
-history and the model at any view. -/
-def guar (P : IProp GF) (G : TrSpec Expr State Event GF) : IProp GF :=
+history and the model at any view, and gives the record of `G` at the rank `s` found for `P`. -/
+def guar (P : IProp GF) {s : GF.I} [HasRank P s] (G : TrProp (EventCfg Expr State Event)) :
+    IProp GF :=
   iprop(□ ∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
       (m : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
       (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
-    historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗ record G n)
+    historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗ recordAt s G n)
 
 @[inherit_doc] scoped infix:25 " ⊨ₜ " => guar
 
-instance guar_persistent (P : IProp GF) (G : TrSpec Expr State Event GF) : Persistent (P ⊨ₜ G) := by
+instance guar_persistent (P : IProp GF) {s : GF.I} [HasRank P s]
+    (G : TrProp (EventCfg Expr State Event)) : Persistent (P ⊨ₜ G) := by
   unfold guar; infer_instance
 
-instance guar_ne (G : TrSpec Expr State Event GF) :
-    OFE.NonExpansive (fun P : IProp GF => P ⊨ₜ G) where
-  ne k P₁ P₂ hP := by
-    unfold guar
-    refine intuitionistically_ne.ne ?_
-    iterate 11 refine forall_ne fun _ => ?_
-    exact wand_ne.ne (sep_ne.ne .rfl (sep_ne.ne .rfl hP)) .rfl
-
-theorem guar_intro (P : IProp GF) (G : TrSpec Expr State Event GF) :
+theorem guar_intro (P : IProp GF) {s : GF.I} [HasRank P s]
+    (G : TrProp (EventCfg Expr State Event)) :
     iprop(□ ∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
       (m : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
       (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
-    historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗ record G n) ⊢ P ⊨ₜ G :=
+    historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗ recordAt s G n) ⊢
+      P ⊨ₜ G :=
   .rfl
 
-theorem guar_elim (P : IProp GF) (G : TrSpec Expr State Event GF)
-    (h : List (HistEntry Expr State Event))
-    (n : Nat) (σ : State) (tp : ThreadPool Expr) (m : List MEvent) (i : Nat) (Ω : Obligations)
-    (W : Witnesses) (FW : FairWitMap (Idx × FairWitness)) (tc : Nat)
-    (crashed : ThreadId → Prop) :
-    (P ⊨ₜ G) ⊢ historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗ record G n :=
+theorem guar_elim (P : IProp GF) {s : GF.I} [HasRank P s] (G : TrProp (EventCfg Expr State Event))
+    (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
+    (m : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
+    (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop) :
+    (P ⊨ₜ G) ⊢ historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗
+      recordAt s G n :=
   intuitionistically_elim.trans <| (forall_elim h).trans <| (forall_elim n).trans <|
     (forall_elim σ).trans <| (forall_elim tp).trans <| (forall_elim m).trans <|
     (forall_elim i).trans <| (forall_elim Ω).trans <| (forall_elim W).trans <|
     (forall_elim FW).trans <| (forall_elim tc).trans <| forall_elim crashed
 
-/-- For the certificates: a later-guarded content gives a later-guarded record. -/
-theorem guar_elim_later (P : IProp GF) (G : TrSpec Expr State Event GF)
-    (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
-    (m : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
-    (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop) :
-    (P ⊨ₜ G) ⊢ ▷ P ∗ historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed -∗
-      ▷ record G n := by
-  iintro #HG ⟨HP, HI, MI⟩
-  inext
-  iapply guar_elim P G h n σ tp m i Ω W FW tc crashed $$ HG
-  iframe
+/-- The guarantee applied with the resources kept: its conclusion is persistent. -/
+theorem guar_elim_keep (P : IProp GF) {s : GF.I} [HasRank P s]
+    (G : TrProp (EventCfg Expr State Event)) (h : List (HistEntry Expr State Event)) (n : Nat)
+    (σ : State) (tp : ThreadPool Expr) (m : List MEvent) (i : Nat) (Ω : Obligations)
+    (W : Witnesses) (FW : FairWitMap (Idx × FairWitness)) (tc : Nat)
+    (crashed : ThreadId → Prop) :
+    (P ⊨ₜ G) ⊢ historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗
+      recordAt s G n ∗ historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P := by
+  iintro #HG ⟨HI, HM, HP⟩
+  ihave #R := guar_elim P G h n σ tp m i Ω W FW tc crashed $$ HG [HI HM HP]
+  · iframe HI HM HP
+  iframe R HI HM HP
 
-/-- The same with a later-guarded guarantee, as stored with a registered structure. -/
-theorem guar_elim_later_guar (P : IProp GF) (G : TrSpec Expr State Event GF)
-    (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
-    (m : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
-    (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop) :
-    ▷ (P ⊨ₜ G) ⊢ ▷ P ∗ historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed -∗
-      ▷ record G n := by
-  iintro HG ⟨HP, HI, MI⟩
-  inext
-  iapply guar_elim P G h n σ tp m i Ω W FW tc crashed $$ HG
-  iframe
+/-! ### Ranks -/
+
+/-- The state interpretation has rank zero: it holds no invariant. -/
+class StateInterpRank (Expr State Event : Type) (GF : WorldSig)
+    [StateInterp Expr State Event GF] : Prop where
+  rank : ∀ (σ : State) (es : List Event) (tp : ThreadPool Expr),
+    HasRank (stateInterp (GF := GF) σ es tp) Rank.zero
+
+attribute [instance] StateInterpRank.rank
+
+instance historyInterp_hasRank [StateInterpRank Expr State Event GF]
+    (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr) :
+    HasRank (historyInterp (GF := GF) h n σ tp) Rank.zero := by
+  unfold historyInterp; infer_instance
+
+instance guar_hasRank [StateInterpRank Expr State Event GF] (P : IProp GF) {s : GF.I}
+    [HasRank P s] (G : TrProp (EventCfg Expr State Event)) : HasRank (P ⊨ₜ G) s := by
+  unfold guar; infer_instance
 
 end Records
 
-/-! ## The canonical specification -/
+/-! ## The canonical trace property -/
 
 section Canon
 variable {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
   [Language Expr State Event Val] [Crash Expr State Event Val] [StateInterp Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
 
-/-- The canonical specification guaranteed by `Q`: the meet of all specifications validly
-guaranteed by `Q`. -/
-def TrSpec.canon (Q : IProp GF) : TrSpec Expr State Event GF :=
-  TrSpec.forall fun G : { G : TrSpec Expr State Event GF // ⊢ Q ⊨ₜ G } => G.1
+/-- The canonical trace property guaranteed by `Q`: the meet of all trace properties validly
+guaranteed by `Q`, at the rank found for `Q`. -/
+def TrProp.canon (Q : IProp GF) {s : GF.I} [HasRank Q s] : TrProp (EventCfg Expr State Event) :=
+  fun τ => ∀ G : {G : TrProp (EventCfg Expr State Event) // ⊢ Q ⊨ₜ G}, G.1 τ
 
 end Canon
 
@@ -470,50 +477,5 @@ class StateEventsFact [StateInterp Expr State Event GF] (P : IProp GF)
     (φ : outParam (State → List Event → ThreadPool Expr → Prop)) : Prop where
   stateEvents_fact : ∀ (σ : State) (es : List Event) (tp : ThreadPool Expr),
     stateInterp σ es tp ∗ P ⊢ ⌜φ σ es tp⌝
-
-/-- `StateFactExcept0 P φ`: the state interpretation, after any events, and `P` determine the
-state predicate `φ` under `◇` (the rule is `guar_stateFactExcept0`). -/
-class StateFactExcept0 [StateInterp Expr State Event GF] (P : IProp GF)
-    (φ : outParam (State → ThreadPool Expr → Prop)) : Prop where
-  state_fact_except0 : ∀ (σ : State) (es : List Event) (tp : ThreadPool Expr),
-    stateInterp σ es tp ∗ P ⊢ ◇ ⌜φ σ tp⌝
-
-/-- `StateEventsFactExcept0 P φ`: the state interpretation and `P` determine the predicate `φ`
-of the state, the events so far and the thread pool under `◇` (the rule is
-`guar_stateEventsFactExcept0`). -/
-class StateEventsFactExcept0 [StateInterp Expr State Event GF] (P : IProp GF)
-    (φ : outParam (State → List Event → ThreadPool Expr → Prop)) : Prop where
-  stateEvents_fact_except0 : ∀ (σ : State) (es : List Event) (tp : ThreadPool Expr),
-    stateInterp σ es tp ∗ P ⊢ ◇ ⌜φ σ es tp⌝
-
-section StateFactInstances
-variable [StateInterp Expr State Event GF]
-
-instance (priority := low) stateFactExcept0_of_stateFact (P : IProp GF)
-    (φ : State → ThreadPool Expr → Prop) [StateFact P φ] : StateFactExcept0 P φ :=
-  ⟨fun σ es tp => (StateFact.state_fact σ es tp).trans except0_intro⟩
-
-instance (priority := low) stateEventsFactExcept0_of_stateEventsFact (P : IProp GF)
-    (φ : State → List Event → ThreadPool Expr → Prop) [StateEventsFact P φ] :
-    StateEventsFactExcept0 P φ :=
-  ⟨fun σ es tp => (StateEventsFact.stateEvents_fact σ es tp).trans except0_intro⟩
-
-/-- A timeless resource under a later, as the content of an invariant comes out: its fact
-holds under `◇`. -/
-instance stateFactExcept0_later (P : IProp GF) (φ : State → ThreadPool Expr → Prop)
-    [Timeless P] [StateFactExcept0 P φ] : StateFactExcept0 iprop(▷ P) φ :=
-  ⟨fun σ es tp => (sep_mono except0_intro timeless_except0.mp).trans <| except0_sep.mpr.trans <|
-    (except0_mono (StateFactExcept0.state_fact_except0 σ es tp)).trans except0_idem.mp⟩
-
-/-- A timeless resource under a later, as the content of an invariant comes out: its fact about the
-events so far holds under `◇`. -/
-instance stateEventsFactExcept0_later (P : IProp GF)
-    (φ : State → List Event → ThreadPool Expr → Prop) [Timeless P]
-    [StateEventsFactExcept0 P φ] : StateEventsFactExcept0 iprop(▷ P) φ :=
-  ⟨fun σ es tp => (sep_mono except0_intro timeless_except0.mp).trans <| except0_sep.mpr.trans <|
-    (except0_mono (StateEventsFactExcept0.stateEvents_fact_except0 σ es tp)).trans
-      except0_idem.mp⟩
-
-end StateFactInstances
 
 end Lantana
