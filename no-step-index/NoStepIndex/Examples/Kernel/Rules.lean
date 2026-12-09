@@ -22,6 +22,9 @@ and writes, other than `pc h` and `ie h`:
       ⊢ W (E, .run h, Φ)
 
 The masked updates let a client open an invariant around the instruction and close it after.
+When the content `m` of a memory cell of the footprint is only known once the invariant is open,
+`step_casi_fupd_ex`, `step_store_fupd_ex` and `step_swtch_fupd_ex` take the resources as
+`∃ m, …` after the first masked update (from the core rule `step_instr_fupd_ex`).
 
 **Interrupts on** (`step_*_trap_fupd` and `step_*_trap`), for the instructions that do not touch
 `epc` (all but `rdepc`, `wrepc`, `iret`): a timer trap may be taken instead of the instruction,

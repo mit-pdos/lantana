@@ -1,6 +1,53 @@
 import NoStepIndex.Examples.Kernel.Store
 
-/-! # The scheduler -/
+/-! # A scheduler for two harts and two processes, against the context store
+
+The shared part of the kernels built on the context store of `Examples/Kernel/Store.lean`, at
+the ranks `I := Nat` with the store at rank `b := 1`; every other invariant has a first-order
+body and rank `0`. Interrupts stay off (`ie = 0`). Every specification is stated for an arbitrary
+program `P` that contains the code fragment it is about (`Contains P code`), arbitrary contexts
+`cs` and payloads `Pay` that agree with the scheduler's (`KernelCtx cs Pay`), and arbitrary
+labels `U` and decoder `D`, so that other kernels on other programs reuse it unchanged.
+
+**The layout.** Hart `h` has the scheduler's save cell `sctxAddr h = 10 + 2h`, held in its `tp`,
+and the cell `curAddr h = tp + 1` naming the process it runs. Process `p` has the state cell
+`stateAddr p = 20 + p` (`0` runnable, `1` running) and the save cell `ctxAddr p = 30 + p`.
+
+**The code** (`schedCode`, `yieldCode`). The scheduler (`0`) tries process `0` (`tryCode 0 0 9`),
+then process `1` (`tryCode 1 9 0`), for ever: an attempt takes `p` by a `casi` of its state cell
+from `0` to `1`, writes `p` to `curAddr h`, and runs `jal SWTCH` from its own context to `p`'s;
+resumed at the next instruction, it jumps to the release (`18`), which sets the state cell of the
+process named by `curAddr h` back to `0`. `SWTCH` (`22`) is the `swtch` instruction. `yield`
+(`23`) loads `curAddr h`, points `a0` at the process's save cell and `t0` at the scheduler's,
+and jumps to `SWTCH` (a tail call: `swtch` saves the caller's `ra`).
+
+**The protocol.**
+
+* The state invariant of `p` (`stInv`, rank `0`): `∃ s, [stateAddr p] ↦ s ∗ (⌜s = 0⌝ ∗ tokA
+  (ctxAddr p) ∨ ⌜s = 1⌝)`. The `casi` that takes `p` takes the right `tokA (ctxAddr p)` to resume
+  it; the `store` of the release gives it back (the scheduler holds that token, so the state was
+  `1`).
+* `procPay p h`, the payload of a process resumed on hart `h`: `⌜h < 2⌝`, the hart's `ie`, the
+  scratch registers `a0 t0 k0`, `tp ↦ sctxAddr h`, `[curAddr h] ↦ p`, and `tokA (sctxAddr h)`,
+  the right to switch back to the hart's scheduler.
+* `schedPay h' h`, the payload of the scheduler of hart `h'` resumed on hart `h`: `⌜h = h'⌝`, the
+  hart's `ie`, scratch registers and `tp`, and `∃ p < 2, [curAddr h] ↦ p ∗ tokA (ctxAddr p)`: the
+  process that yielded, with the right to resume it.
+
+**The specifications**, all against the store's interface, at the pair `(V, W)` of the client
+rules (`hstep`, `hsw`) where there is no loop, and by `iwp_pcoind` where there is one:
+
+* `yield_spec`, in continuation-passing style: at `yield` on hart `h` with the return address
+  `r` in `ra` and `procRun p h` (the process's payload, its save cell and `tokB (ctxAddr p)`),
+  and a continuation that resumes at `r` with `procRun p h'` on any hart `h'`. The caller's other
+  resources stay in its continuation.
+* `release_spec` and `try_spec`, the segments of the scheduler, at a pair `(V, W)`.
+* `sched_spec`: from the scheduler's loop on hart `h`, with `schedRes h` (the hart's `ie`,
+  registers, `tp`, `curAddr h`, the scheduler's save cell and `tokB (sctxAddr h)`) and the two
+  state invariants, `kwp` over `cut 1`.
+
+A multi-instruction segment at a pair `(V, W)` needs `hWV : ∀ a, W a ⊢ V a` to chain its steps
+(it holds for both pairs of the client rules: `(kwp, kwp)` and `(X ∨ ipwp X, ipwp X)`). -/
 
 noncomputable section
 
@@ -299,8 +346,8 @@ resume it), names it in `curAddr h`, and switches to it, parking its own continu
 `base + 8`; resumed there (on its own hart, by its payload), it releases the process that
 yielded (`release_spec`) and continues at the loop. Otherwise it goes on at `next`. Both
 continuations get the scheduler's resources back. -/
-theorem try_spec {p base next : Nat} (hP : Contains P (tryCode p base next)) (hrel : Contains P releaseCode)
-    (hsw' : Contains P swtchCode) (hK : KernelCtx cs Pay)
+theorem try_spec {p base next : Nat} (hP : Contains P (tryCode p base next))
+    (hrel : Contains P releaseCode) (hswc : Contains P swtchCode) (hK : KernelCtx cs Pay)
     (hstep : ∀ a, wpPre (cut 1) (dec D) V a ⊢ W a)
     (hsw : ∀ a, swtchSpec 1 P cs Pay V a ⊢ W a) (hWV : ∀ a, W a ⊢ V a)
     {h : Nat} (hp : p < 2) (hh : h < 2) {Φ : Empty → KProp Nat U} :
@@ -317,7 +364,7 @@ theorem try_spec {p base next : Nat} (hP : Contains P (tryCode p base next)) (hr
   have i6 : P.instr (base + 6) = some (.addi .a0 .tp 0) := hP.get (by simp [tryCode])
   have i7 : P.instr (base + 7) = some (.jal aSwtch) := hP.get (by simp [tryCode])
   have i8 : P.instr (base + 8) = some (.j aRelease) := hP.get (by simp [tryCode])
-  have i22 : P.instr aSwtch = some .swtch := hsw'.get (by simp [swtchCode])
+  have i22 : P.instr aSwtch = some .swtch := hswc.get (by simp [swtchCode])
   iintro ⟨Hpc, ⟨Hie, ⟨%va, Ha0⟩, ⟨%vt, Ht0⟩, ⟨%vk, Hk0⟩, ⟨%vr, Hra⟩, Htp, ⟨%c, Hcur⟩, Hsave,
     HB⟩, #H0, #H1, HK⟩
   ihave #Hst : stInv (U := U) Nst p $$ []
