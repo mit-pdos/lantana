@@ -21,8 +21,8 @@ After Iris-Lean's `WP` notations (`Iris.BI.WeakestPre`): `lWP⟨r, g⟩ e @ s; i
 (`?{{ Φ }}` for `MaybeStuck`); without `E`, `⊤`. Texan triples
 `l{{{ P }}} e @ i; E l{{{ x y, RET v; Q }}}` are
 `∀ Φ, P -∗ (∀ x y, Q -∗ Φ v) -∗ lWP e @ i; E {{ Φ }}` (persistent, `□`, inside `iprop`; no `▷`,
-unlike Iris's).
-See `docs/program-logic.md`, §2.
+unlike Iris's), and `l⟨r, g⟩{{{ P }}} e @ i; E l{{{ x y, RET v; Q }}}` the same at `lWP⟨r, g⟩`;
+both are delaborated back. See `docs/program-logic.md`, §2.
 -/
 
 @[expose] public section
@@ -64,6 +64,9 @@ declare_syntax_cat lwpTexanPostcond
 syntax "l{{{ " lwpTexanPostcondInner " }}}" : lwpTexanPostcond
 declare_syntax_cat lwpTexanPrecond
 syntax "l{{{ " term:min " }}}" : lwpTexanPrecond
+/-- The precondition of a texan triple at the hypotheses `r` and `g`, written with no space
+before `{{{`. -/
+syntax "l⟨" term ", " term "⟩{{{ " term:min " }}}" : lwpTexanPrecond
 
 syntax (name := lwpTexanTriple) lwpTexanPrecond ppSpace lwpExpr ppSpace lwpTexanPostcond : term
 
@@ -122,13 +125,17 @@ private meta def transformTexanBinders
     | `(bracketedBinder|$x) => `(bracketedBinder|$x)
 
 meta def parseLwpTexanTriple : Syntax → MacroM Term
-  | `(l{{{ $P:term }}} $lwpExpr l{{{ $[$[$xs]* ,]? RET $pat ; $Q:term }}}) => do
+  | `($pre:lwpTexanPrecond $lwpExpr l{{{ $[$[$xs]* ,]? RET $pat ; $Q:term }}}) => do
     let k ← match xs with
       | some xs =>
         let xs ← transformTexanBinders xs
         `(iprop(∀ $xs*, $Q:term -∗ Φ $pat))
       | none => `($Q:term -∗ Φ $pat)
-    `(∀ Φ, $P -∗ $k -∗ (lWP $lwpExpr {{ Φ }}))
+    match pre with
+    | `(lwpTexanPrecond| l{{{ $P:term }}}) => `(∀ Φ, $P -∗ $k -∗ (lWP $lwpExpr {{ Φ }}))
+    | `(lwpTexanPrecond| l⟨$r, $g⟩{{{ $P:term }}}) =>
+      `(∀ Φ, $P -∗ $k -∗ (lWP⟨$r, $g⟩ $lwpExpr {{ Φ }}))
+    | _ => Macro.throwUnsupported
   | _ => Macro.throwUnsupported
 
 /-- Inside `iprop`, a texan triple is persistent (`□`). -/
@@ -154,7 +161,10 @@ meta def makeLwpExpr (s i E e : TSyntax `term) : PrettyPrinter.UnexpandM (TSynta
   | `(Stuckness.NotStuck), `(⊤) => `(lwpExpr| $e:term @ $i:term)
   | `(Stuckness.NotStuck), E => `(lwpExpr| $e:term @ $i:term ; $E:term)
   | `(Stuckness.MaybeStuck), `(⊤) => `(lwpExpr| $e:term @ $i:term ?)
-  | `(Stuckness.MaybeStuck), E => `(lwpExpr| $e:term @ $i:term ; $E:term ?)
+  | `(Stuckness.MaybeStuck), E => do
+    -- `$E:term ?` would read the `?` as part of the antiquotation.
+    let stx ← `(lwpExpr| $e:term @ $i:term ; $E:term)
+    return ⟨stx.raw.setArg 5 (mkNullNode #[mkAtom "?"])⟩
   | s, E => `(lwpExpr| $e:term @ $s:term ; $i:term ; $E:term)
 
 /-- The syntax is an application of `Lwp.noHyp`. -/
@@ -177,5 +187,76 @@ meta def unexpanderLwp : PrettyPrinter.Unexpander
 meta def unexpanderNoHyp : PrettyPrinter.Unexpander
   | `($f $_ $_ $_ $_ $args*) => if args.isEmpty then pure f else `($f $args*)
   | _ => throw ()
+
+section Delab
+
+open PrettyPrinter.Delaborator SubExpr
+
+/-- `e` is `∀ x y, Q -∗ Φ v` where `Φ` is the loose variable `k`, free in neither `Q` nor `v`. -/
+meta partial def isLwpTexanPost (k : Nat) (e : Expr) : Bool :=
+  if e.isAppOfArity ``BI.BIBase.wand 4 then
+    match e.appArg! with
+    | .app (.bvar j) v => j == k && !(e.getArg! 2).hasLooseBVar k && !v.hasLooseBVar k
+    | _ => false
+  else if e.isAppOfArity ``BI.BIBase.forall 4 then
+    match e.appArg! with
+    | .lam _ _ b _ => isLwpTexanPost (k + 1) b
+    | _ => false
+  else false
+
+/-- `e` is `∀ Φ, P -∗ (∀ x y, Q -∗ Φ v) -∗ lWP⟨r, g⟩ e @ s; i; E {{ Φ }}`. -/
+meta def isLwpTexanTriple (e : Expr) : Bool :=
+  e.isAppOfArity ``BI.BIBase.forall 4 &&
+    match e.appArg! with
+    | .lam _ _ b _ =>
+      b.isAppOfArity ``BI.BIBase.wand 4 && !(b.getArg! 2).hasLooseBVar 0 &&
+        (b.getArg! 3).isAppOfArity ``BI.BIBase.wand 4 &&
+        isLwpTexanPost 0 ((b.getArg! 3).getArg! 2) &&
+        let w := (b.getArg! 3).getArg! 3
+        w.isAppOfArity ``Lwp.lwp 14 && w.getArg! 13 == .bvar 0 &&
+          (List.range 13).all fun j => !(w.getArg! j).hasLooseBVar 0
+    | _ => false
+
+/-- The binders, the postcondition and the value of `∀ x y, Q -∗ Φ v`. -/
+meta partial def delabLwpTexanPost : DelabM (Array Ident × Term × Term) := do
+  if (← getExpr).isAppOfArity ``BI.BIBase.wand 4 then
+    return (#[], ← BI.unpackIprop (← withNaryArg 2 delab), ← withNaryArg 3 <| withAppArg delab)
+  withNaryArg 3 <| withBindingBodyUnusedName fun x => do
+    let (xs, Q, v) ← delabLwpTexanPost
+    return (#[⟨x⟩] ++ xs, Q, v)
+
+/-- The texan triple at the current position (checked by `isLwpTexanTriple`), plain if both
+hypotheses are `Lwp.noHyp`. -/
+meta def delabLwpTexanTriple : DelabM Term := do
+  unless isLwpTexanTriple (← getExpr) do failure
+  withNaryArg 3 <| withBindingBodyUnusedName fun _ => do
+  let P ← BI.unpackIprop (← withNaryArg 2 delab)
+  withNaryArg 3 do
+  let (xs, Q, v) ← withNaryArg 2 delabLwpTexanPost
+  withNaryArg 3 do
+  let w ← getExpr
+  let args ← (List.range 6).toArray.mapM fun j => withNaryArg (7 + j) delab
+  let .ok lwpExpr _ := (makeLwpExpr args[2]! args[3]! args[4]! args[5]!).run .missing |>.run ()
+    | failure
+  let xs : TSyntaxArray [`Lean.binderIdent, ``Parser.Term.bracketedBinder] ←
+    xs.mapM fun x => return ⟨(← `(binderIdent| $x:ident)).raw⟩
+  let post ← if xs.isEmpty then `(lwpTexanPostcond| l{{{ RET $v; $Q }}})
+    else `(lwpTexanPostcond| l{{{ $xs*, RET $v; $Q }}})
+  if (w.getArg! 7).isAppOf ``Lwp.noHyp && (w.getArg! 8).isAppOf ``Lwp.noHyp then
+    `(l{{{ $P }}} $lwpExpr:lwpExpr $post:lwpTexanPostcond)
+  else
+    `(l⟨$(args[0]!), $(args[1]!)⟩{{{ $P }}} $lwpExpr:lwpExpr $post:lwpTexanPostcond)
+
+/-- `⊢ ∀ Φ, P -∗ (∀ x, Q -∗ Φ v) -∗ lWP⟨r, g⟩ …` is the texan triple as a term. -/
+@[app_delab BI.BIBase.EmpValid]
+meta def delabEmpValidLwpTexanTriple : Delab :=
+  whenPPOption getPPNotation <| withOverApp 3 <| withAppArg delabLwpTexanTriple
+
+/-- `□ ∀ Φ, P -∗ (∀ x, Q -∗ Φ v) -∗ lWP⟨r, g⟩ …` is the texan triple inside `iprop`. -/
+@[app_delab BI.BIBase.intuitionistically]
+meta def delabIntuitionisticallyLwpTexanTriple : Delab :=
+  whenPPOption getPPNotation <| withOverApp 3 do `(iprop($(← withAppArg delabLwpTexanTriple)))
+
+end Delab
 
 end Lantana
