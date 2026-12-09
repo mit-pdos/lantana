@@ -13,6 +13,7 @@ public import Lantana.HeapLang.Examples.TicketLock
 public import Lantana.HeapLang.Examples.TicketLock2
 public import Lantana.HeapLang.Examples.TicketLockMono
 public import Lantana.HeapLang.Examples.Queue
+public import Lantana.HeapLang.Examples.Handoff
 
 /-! # A closed world for the examples
 
@@ -168,5 +169,8 @@ instance : Queue.QueueG (ExFairGF Idx) where
 /-- The cameras of the starvation-free ticket lock: the lock level (slot 40) and the maps from
 tickets to obligations (41) and to acknowledgements (42). -/
 instance : TicketLock2.TicketLock2G (ExFairGF Idx) := {}
+
+/-- The camera of the handoff: the ghost variable of obligation ids of slot 20. -/
+instance : Handoff.HandoffG (ExFairGF Idx) := {}
 
 end Lantana.HeapLang.Examples
