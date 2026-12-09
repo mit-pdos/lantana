@@ -27,7 +27,8 @@ open scoped Lantana.TrProp
 namespace CrashRegistry
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF]
+  [ModelGS Idx GF] [TemporalGS Expr State Event GF]
   [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 variable {Tag : Type} {s : GF.I}
 
@@ -35,7 +36,7 @@ section Crash
 variable {S : Spec Expr State Event Tag s} {γ : Names} {E : CoPset} {tags : OblMap Tag}
   {js : List ThreadId} {R : OblMap (Tag × Parent)} {C : ParentMap OblIds} {l : List (OblId × Tag)}
 
-omit [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF] in
+omit [InvGS GF] [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF] in
 /-- A big separating conjunction over the registered promises is one over the registered tags. -/
 theorem bigSepM_tagsOf (Φ : OblId → IProp GF) :
     ([∗map] k ↦ _x ∈ R, Φ k) ⊣⊢ [∗map] k ↦ _t ∈ tagsOf R, Φ k := by
@@ -128,7 +129,8 @@ theorem crash {X : IProp GF} {r : GF.I} [HasRank X r] (hwf : Wf js R C l) (hE : 
   unfold promises
   iapply (BigSepM.bigSepM_dom (S := OblIds) (Φ := fun k => Obl.discharged (GF := GF) k)).2 $$ HD
 
-omit [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF] [CrashRegistryG GF Tag] in
+omit [InvGS GF] [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
+  [CrashRegistryG GF Tag] in
 /-- The hand-in: the members' emptied nodes cover the threads the step crashes. -/
 theorem crash_nodes {tc : Nat} {φ : ThreadId → Prop} (hwf : Wf js R C l)
     (hφ : ∀ j, j < tc → φ j → j ∈ js) :

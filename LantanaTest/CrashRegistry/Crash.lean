@@ -26,7 +26,8 @@ open scoped Lantana.TrProp
 section Crash
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-  [Crash Expr State Event Val] {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+  [Crash Expr State Event Val] {Idx : Type} [InvGS GF]
+  [ModelGS Idx GF] [TemporalGS Expr State Event GF]
   [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 
 /-- A group whose promises' formulas have rank at most `s`, whose goals are the reading `G` of a
@@ -111,7 +112,7 @@ section Step
 
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
 variable [Language Expr State Event Val] [EvContext Expr Ectx] [Crash Expr State Event Val]
-variable {Idx : Type} [ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
+variable {Idx : Type} [InvGS GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
   [StateInterpRank Expr State Event GF] [FullDomain GF] [Fairness.Assumptions Idx Expr State]
   [CrashRegistryG GF Bool]
 

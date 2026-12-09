@@ -51,7 +51,7 @@ def nondet : Val :=
 /-! ## Specifications -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
   [FullDomain GF]
 
 /-- The layer grows with the nested `wait`s: `nest x n` needs fuel at layer `n`, the witness
