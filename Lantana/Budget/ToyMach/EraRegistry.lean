@@ -20,9 +20,11 @@ See `docs/budget.md`, §10. -/
 namespace Lantana.ToyMach.Budgeted
 
 open Iris Iris.BI Iris.ProofMode Iris.Std
+open NoStepIndex (Rank)
 open scoped Lantana.Measure
 
-variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+variable {GF : WorldSig} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+  {rh gh : lwp.Hyp Expr Val GF}
 
 /-- What a thread of era `g` at thread id `j` holds of its promise `k` with tag `t` in the era's
 registry `γr`: the registry's records of the promise, its layer, and a unit of the depth `d` at
@@ -43,24 +45,25 @@ theorem eraPromise_iff (γr : CrashRegistry.Names) (g : Nat) (j : ThreadId) (k :
   exact sep_congr_right (sep_congr_right (sep_congr_right (sep_congr_right
     (sep_congr_right (Budget.unit_singleton k d)))))
 
-/-- A promise with tag `t` made under thread `j`, a member of the opened registry with no
+variable [FullDomain GF]
+
+/-- A promise with tag `t` made under thread `j`, a member of the live registry with no
 children: the obligation, not registered before, joins the thread's bill, with a unit of the
 depth `d`. -/
 theorem eraPromise_create {γr : CrashRegistry.Names} {tags : OblMap Promise} {g : Nat}
     {j : ThreadId} {E : CoPset} (t : Promise) (d : Depth) :
-    CrashRegistry.opened (eraSpec g) γr tags ⊢@{IProp GF}
+    CrashRegistry.live (eraSpec g) γr tags ⊢@{IProp GF}
       CrashRegistry.kids γr (.thread j) ∅ -∗ billIs j ∅ -∗
       |={E}=>m ∃ k, ⌜get? tags k = none⌝ ∗
-        CrashRegistry.opened (eraSpec g) γr (insert tags k t) ∗ eraPromise γr g j k t d ∗
+        CrashRegistry.live (eraSpec g) γr (insert tags k t) ∗ eraPromise γr g j k t d ∗
         billIs j {k} := by
   iintro Ho Hk Hb
-  icases CrashRegistry.promise_create_true (E := E) t (eraOver g) (guar_eraSpec_left g t _)
-    $$ Ho Hk with ⟨Kp, Hcr⟩
+  icases CrashRegistry.promise_create_true (E := E) t (eraOver g) Rank.le_rfl
+    (guar_eraSpec_left g t _) $$ Ho Hk with ⟨Kp, Hcr⟩
   imod bill_obl_new_paid (E := E) ((eraSpec g).layer t) (.call d) $$ Hb Kp
     with ⟨%k, -, Hb, Kp, Kk, Oa, #W, -, HU⟩
   imod Hcr $$ %k Kp Kk Oa W [] with ⟨%hk, Ho, Hk, Hown, Hkk, #U⟩
-  · inext
-    iapply guar_eraOver_goal
+  · iapply guar_eraOver_goal
   imodintro
   iexists k
   rw [show (∅ : OblIds).insert k = {k} from rfl]
@@ -71,7 +74,7 @@ theorem eraPromise_create {γr : CrashRegistry.Names} {tags : OblMap Promise} {g
   unfold eraPromise
   iframe Hk Hown Hkk W
   isplitr [HU]
-  · iexists iprop(True), eraOver g
+  · iexists _, _
     iexact U
   · iapply (Budget.paid_call d).1 $$ HU
 
@@ -105,7 +108,7 @@ with a unit of the depths `d₁`, `d₂`, `d₃` in the promises of the three fo
 theorem wpPower_on_era (i : ThreadId) (g : Nat) (d₁ d₂ d₃ : Depth) :
     powerVar g false ⊢@{IProp GF}
       (∀ es, ⌜Eras es g false⌝ -∗ eventsVar es ={⊤,∅}=∗
-        ▷ (£ 1 ={∅}=∗ eventsVar (es ++ [.powerOn]) ∗
+        |={∅}=> eventsVar (es ++ [.powerOn]) ∗
           ∀ γs γr k₁ k₂ k₃, isEra g γs -∗ eraMirror γs MState.reset -∗
             outShare γs (1 : Qp).half.half [] -∗ powerVar g true -∗
             CrashRegistry.registry (eraSpec g) γr -∗
@@ -115,16 +118,14 @@ theorem wpPower_on_era (i : ThreadId) (g : Nat) (d₁ d₂ d₃ : Depth) :
             eraPromise γr g (3 * g + 3) k₃ (.devPops 0) d₃ -∗
             |={∅,⊤}=>m (wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k₁} primaryProg ∗
               wpHartAt γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg ∗
-              wpDevAt γs g (3 * g + 3) (fun _ => 0) {k₃} .top ∗ wpPower i))) -∗
-      wpPower i := by
+              wpDevAt γs g (3 * g + 3) (fun _ => 0) {k₃} .top ∗ wpPower i gh gh)) -∗
+      wpPower i rh gh := by
   iintro Hp H
   iapply ToyMach.wpPower_on_era i g d₁.unit d₂.unit d₃.unit $$ Hp
   iintro %es %hes He
   imod H $$ %es %hes He with H
   imodintro
-  inext
-  iintro Hcr
-  imod H $$ Hcr with ⟨He, H⟩
+  imod H with ⟨He, H⟩
   imodintro
   iframe He
   iintro %γs %γr %k₁ %k₂ %k₃ Hera Hμ Ho Hp R Hm Hp₁ Hp₂ Hp₃
