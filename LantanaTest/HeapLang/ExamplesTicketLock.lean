@@ -5,16 +5,18 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana
+public import Lantana.HeapLang.Examples.TicketLock
 
 /-! Tests of the ticket lock: its program, a world with its cameras (the class `TicketLockG` can
-be instantiated, with the layer-valued cameras in lifted slots), the trace-level corollaries,
-and the axioms of the specifications. -/
+be instantiated, with the layer-valued cameras in `Type 1` and the others lifted to it), the
+ranks of the lock at a protected resource of any rank, the trace-level corollaries, and the
+axioms of the specifications. -/
 
 namespace LantanaTest.HeapLang.ExamplesTicketLock
 
-open Iris Iris.Std Lantana Lantana.HeapLang Lantana.HeapLang.Examples
+open Iris Iris.Std NoStepIndex Lantana Lantana.HeapLang Lantana.HeapLang.Examples
   Lantana.HeapLang.Examples.TicketLock
-open scoped Lantana.TrProp Lantana.TrSpec
+open scoped Lantana.TrProp
 
 noncomputable section
 
@@ -26,42 +28,47 @@ example : TicketLock.acquire = hl_val(λ lnc, let next := fst(lnc); let curr := 
 example : TicketLock.delete = hl_val(λ lnc, let next := fst(lnc); let curr := snd(lnc);
     curr ← !curr + #1; free(next); free(curr)) := rfl
 
-/-- The contractivity of a ghost variable's functor, as `GhostVarG` expects it. -/
-abbrev ghostVarFContractive (A : Type) : RFunctorContractive (GhostVarF A) :=
-  @instRFunctorContractiveProdOF _ _ OFunctor.constOF_RFunctorContractive
-    instRFunctorContractiveAgreeRFOfOFunctorContractive
+/-- The cameras of the ticket lock (slots `0`–`4`), in `Type 1`. -/
+def tlG : GSig.{1} := fun
+  | 0 => ⟨HeapView Int (Agree (DiscreteO TicketInfo)) TMap⟩
+  | 1 => ⟨ULift.{1} (HeapView Int (Agree (DiscreteO (Option OblId))) TMap)⟩
+  | 2 => ⟨ULift.{1} (GhostVarR Int)⟩
+  | 3 => ⟨AuthMra (α := Layer) (· ≤ ·)⟩
+  | 4 => ⟨ULift.{1} (GhostVarR Unit)⟩
+  | _ => ⟨ULift.{1} Unit⟩
 
-/-- A world with the cameras of the ticket lock (slots `0`–`4`). -/
-noncomputable def TLGF : BundledGFunctors.{0} := fun n =>
-  match n with
-  | 0 => ⟨ULiftOF.{4} (constOFP (HeapView Int (Agree (DiscreteO TicketInfo)) TMap))⟩
-  | 1 => { F := ULiftOF (constOF (HeapView Int (Agree (DiscreteO (Option OblId))) TMap))
-           contractive := @ULiftOF.instRFunctorContractive _ OFunctor.constOF_RFunctorContractive }
-  | 2 => { F := ULiftOF (GhostVarF Int)
-           contractive := @ULiftOF.instRFunctorContractive _ (ghostVarFContractive Int) }
-  | 3 => ⟨ULiftOF.{4} (constOFP (AuthMra (α := Layer) (· ≤ ·)))⟩
-  | 4 => { F := ULiftOF (GhostVarF Unit)
-           contractive := @ULiftOF.instRFunctorContractive _ (ghostVarFContractive Unit) }
-  | _ => ⟨constOFU Unit⟩
+/-- A world with the cameras of the ticket lock. -/
+abbrev TLGF : WorldSig.{1} := WorldSig.closed tlG
 
-noncomputable instance : TicketLockG TLGF where
-  ticketG := ⟨(ElemG.ofEq 0 (by unfold TLGF; rfl) : ElemG TLGF (ULiftOF.{4}
-    (constOFP (HeapView Int (Agree (DiscreteO TicketInfo)) TMap)))).ofLift⟩
-  oblG := ⟨@ElemG.ofEqLift TLGF (constOF (HeapView Int (Agree (DiscreteO (Option OblId))) TMap))
-    OFunctor.constOF_RFunctorContractive _ 1 (by unfold TLGF; rfl)⟩
-  tokenG := { elemG :=
-    @ElemG.ofEqLift _ (GhostVarF Int) (ghostVarFContractive Int) _ 2 (by unfold TLGF; rfl) }
-  configG := (ElemG.ofEq 3 (by unfold TLGF; rfl) : ElemG TLGF (ULiftOF.{4}
-    (constOFP (AuthMra (α := Layer) (· ≤ ·))))).ofLift
-  aliveG := { elemG :=
-    @ElemG.ofEqLift _ (GhostVarF Unit) (ghostVarFContractive Unit) _ 4 (by unfold TLGF; rfl) }
+instance : TicketLockG TLGF where
+  ticketG := ⟨(ElemG.ofEq 0 rfl : ElemG TLGF (HeapView Int (Agree (DiscreteO TicketInfo)) TMap))⟩
+  oblG := ⟨(ElemG.ofEqLift 1 rfl :
+    ElemG TLGF (HeapView Int (Agree (DiscreteO (Option OblId))) TMap))⟩
+  tokenG := { elemG := ElemG.ofEqLift 2 rfl }
+  configG := ElemG.ofEq 3 rfl
+  aliveG := { elemG := ElemG.ofEqLift 4 rfl }
 
-variable {GF : BundledGFunctors}
+section Ranks
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+  [FairChoices Idx]
+
+/-- A lock protecting a cell has rank two. -/
+example (tl : Val) (γ : TicketLockName) (l : Loc) (v : Val) :
+    HasRank (isFairLockAlive (GF := GF) tl γ iprop(l ↦ some v))
+      (Rank.succ (Rank.succ Rank.zero)) :=
+  inferInstance
+
+/-- A lock protecting a lock that protects a resource of rank `r` has rank `r + 4`. -/
+example (tl tl' : Val) (γ γ' : TicketLockName) (R : IProp GF) {r : GF.I} [HasRank R r] :
+    HasRank (isFairLock tl γ (isFairLock tl' γ' R))
+      (Rank.succ (Rank.succ (Rank.succ (Rank.succ r)))) :=
+  inferInstance
+
+end Ranks
 
 /-- A lock that cannot be deleted makes progress, and with a monotone `next` every pending
 ticket is served. -/
-example (tl : Val) (τ : Trace (EventCfg Exp State Empty))
-    (h : (aliveFairLockTrSpec (GF := GF) tl).external τ)
+example (tl : Val) (τ : Trace (EventCfg Exp State Empty)) (h : aliveFairLockTrSpec tl τ)
     (hmon : ∀ next curr : Loc, tl = vLock next curr → nextMonotone next τ) :
     ∃ next curr : Loc, tl = vLock next curr ∧ starvationFree next curr τ := by
   obtain ⟨next, curr, htl, hrp⟩ := aliveFairLock_releaseProgress tl τ h
