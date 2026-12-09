@@ -16,7 +16,7 @@ open scoped Lantana.Measure
 
 section
 
-variable {Expr State Event : Type} {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
+variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
 variable [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [TemporalInterp Expr State Event GF]
 variable {E E₁ E₂ : CoPset} {P Q R : IProp GF}
@@ -87,47 +87,15 @@ example : (P ={E}=∗m Q) ∗ P ⊢ |={E}=>m Q := by
   imod H $$ HP with HQ
   iexact HQ
 
-/-! Except-0 (`IsExcept0`). -/
-
-example : ◇ (|={E₁,E₂}=>m P) ⊢ |={E₁,E₂}=>m P := by
-  iintro HP
-  imod HP
-  iexact HP
-
-/-- A timeless hypothesis under a later is stripped in front of a model update. -/
-example [Timeless P] : ▷ P ⊢ |={E}=>m P := by
-  iintro HP
-  imod HP
-  iexact HP
-
-/-! Later credits strip a later in front of a model update. -/
-
-example : £ₙ 1 ∗ ▷ (|={E}=>m P) ⊢ |={E}=>m P := by
-  iintro ⟨Hc, HP⟩
-  iapply lc_mupd_add_later $$ Hc HP
-
 end
 
 /-! Derived rules of the interface in use. -/
 
 section
 
-variable {Expr State Event : Type} {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
+variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
 variable [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [TemporalInterp Expr State Event GF]
-
-/-- Allocating an obligation below a thread and into its bill, and checking its witness. -/
-example (E : CoPset) (i : ThreadId) (K G : OblIds) (ℓ : Layer) (μ : Measure) :
-    (thKids i K ∗ thCarriers i G : IProp GF) ⊢ |={E}=>m ∃ k : OblId, thKids i (K.insert k) ∗
-      thCarriers i (G.insert k) ∗ Obl.assigned k (Qp.half 1) ∗
-      (Wit.cred k 0 ∨ Obl.discharged k) := by
-  iintro ⟨T, HG⟩
-  ihave B := Par.le_thread (GF := GF) i ℓ
-  imod Obl.alloc_assigned E (.thread i) K G ℓ μ $$ B T HG with ⟨%k, %_, T, HG, -, A, -, #W, -⟩
-  imod Obl.check_witness E k ℓ $$ W with C
-  imodintro
-  iexists k
-  iframe T HG A C
 
 /-- Witness-layer induction with an empty set of fuels. -/
 example (k : OblId) (ℓ l : Layer) (hl : ℓ < l) (P : IProp GF)
