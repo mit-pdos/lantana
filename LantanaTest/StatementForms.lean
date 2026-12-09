@@ -22,8 +22,8 @@ open scoped Lantana.TrProp
 
 section Rules
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-  [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [InvDomain GF]
-  [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+  [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF]
   [StateInterp Expr State Event GF] [StateInterpRank Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
 
@@ -38,15 +38,13 @@ variable (flag trig : State → Bool) (flagged triggered : Bool → IProp GF) {r
   [∀ b, StateFact (triggered b) fun σ (_ : ThreadPool Expr) => trig σ = b]
   (N N' : Namespace) (k : OblId) (q : Qp)
 
-omit [InvGS GF] [InvDomain GF] [TemporalGS Expr State Event GF]
+omit [InvGS GF] [TemporalGS Expr State Event GF]
   [StateInterpRank Expr State Event GF] in
 /-- A state fact gives its predicate beside the state interpretation and the resource. -/
 theorem stateFact_keep (P : IProp GF) (φ : State → ThreadPool Expr → Prop) [StateFact P φ]
     (σ : State) (es : List Event) (tp : ThreadPool Expr) :
     stateInterp σ es tp ∗ P ⊢ (stateInterp σ es tp ∗ P) ∗ ⌜φ σ tp⌝ :=
   persistent_entails_left (StateFact.state_fact σ es tp)
-
-variable [FullDomain GF]
 
 /-- If the flag is not set, a thread still owes it: the `finallyI` is owned where the ghost
 fact, tied to the flag, says that it is not set. -/
