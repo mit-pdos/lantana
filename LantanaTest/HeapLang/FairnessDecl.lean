@@ -132,20 +132,20 @@ count of its choice and a witness, or with the count alone. -/
 
 section Rules
 
-variable {GF : BundledGFunctors} [ModelGS Unit GF] [HeapGS GF] [TemporalInterp Exp State Empty GF]
-variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : OblIds} {o : Fuel}
+variable {GF : WorldSig} [ModelGS Unit GF] [HeapGS GF] [TemporalInterp Exp State Empty GF]
+variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : OblIds}
 
 example (l : Loc) (dq : DFrac) (v : Val) :
     ⊢@{IProp GF} l{{{ threadExpr i C (.load (.val (.lit (.loc l)))) ∗ stepPre i G R ∗
           l ↦{dq} some v }}}
         (Exp.load (.val (.lit (.loc l)))) @ s; i; E
-      l{{{ RET v; threadExpr i C (.val v) ∗ stepPost i G R o ∗ l ↦{dq} some v }}} :=
+      l{{{ RET v; threadExpr i C (.val v) ∗ stepPost i G R ∗ l ↦{dq} some v }}} :=
   lwp_load l dq v
 
 example (Φ : Val → IProp GF) :
     threadExpr i C hl(if #true then #1 else #2) ∗ thCarriers i G ∗
       Obl.fuels G ((1 : Nat) : Measure) ∗ Wit.layers R ∗
-      (threadExpr i C hl(#1) -∗ thCarriers i G -∗ Wit.creds R -∗ £ₒ o -∗
+      (threadExpr i C hl(#1) -∗ thCarriers i G -∗ Wit.creds R -∗
         |={E}=>m lWP hl(#1) @ s; i; E {{ Φ }})
       ⊢ lWP hl(if #true then #1 else #2) @ s; i; E {{ Φ }} :=
   lwp_pure_step 1 _ _ _ Φ trivial (by omega)
@@ -153,7 +153,7 @@ example (Φ : Val → IProp GF) :
 example (hi : i ≠ 0) :
     ⊢@{IProp GF} l{{{ threadExpr i C .chooseNat ∗ stepPre i G R }}} Exp.chooseNat @ s; i; E
       l{{{ (n : Nat), RET Val.lit (.int n); threadExpr i C (.val (.lit (.int n))) ∗
-        stepPost i G R o }}} :=
+        stepPost i G R }}} :=
   lwp_chooseNat fun _ h => hi h.symm
 
 example {e : Nat} {k : FairWitId} :
@@ -161,7 +161,7 @@ example {e : Nat} {k : FairWitId} :
           Fair.wit k () e }}}
         Exp.chooseNat @ s; 0; E
       l{{{ (n : Nat), RET Val.lit (.int n); threadExpr 0 C (.val (.lit (.int n))) ∗
-        stepPost 0 G R o ∗
+        stepPost 0 G R ∗
         (⌜n = 0⌝ ∗ Fair.count () (e + 1) ∨ ⌜n ≠ 0⌝ ∗ Fair.count () e ∗ Fair.cred k 1) }}} :=
   lwp_chooseNat_fair rfl fun _ _ => rfl
 
@@ -169,7 +169,7 @@ example {e : Nat} :
     ⊢@{IProp GF} l{{{ threadExpr 0 C .chooseNat ∗ stepPre 0 G R ∗ Fair.count () e }}}
         Exp.chooseNat @ s; 0; E
       l{{{ (n : Nat), RET Val.lit (.int n); threadExpr 0 C (.val (.lit (.int n))) ∗
-        stepPost 0 G R o ∗ (⌜n = 0⌝ ∗ Fair.count () (e + 1) ∨ ⌜n ≠ 0⌝ ∗ Fair.count () e) }}} :=
+        stepPost 0 G R ∗ (⌜n = 0⌝ ∗ Fair.count () (e + 1) ∨ ⌜n ≠ 0⌝ ∗ Fair.count () e) }}} :=
   lwp_chooseNat_count rfl fun _ _ => rfl
 
 end Rules

@@ -121,4 +121,9 @@ example (hnc : ∀ (e : Expr) (σ : State), ¬ Crash.crashed e σ)
 
 end ThreadSystem
 
+example (τ : Trace (EventCfg HeapLang.Exp HeapLang.State Empty)) (h : isBehavior τ)
+    (i : ThreadId) :
+    Fairness.Sched.strongFair i τ ↔ Fairness.Action.weakFair (Fairness.Sched.action i) τ :=
+  Cfg.sched_strongFair_iff_weakFair h i fun _ _ => HeapLang.staysCrashed i _ _
+
 end LantanaTest.Fairness

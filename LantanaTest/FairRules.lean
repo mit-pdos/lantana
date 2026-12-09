@@ -22,7 +22,7 @@ open scoped Lantana.Measure
 
 section Counts
 
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [DecidableEq Idx]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [DecidableEq Idx]
 
 /-- The count of `f` out of the initial counts, and back. -/
 example (f : Idx) :
@@ -47,7 +47,7 @@ end Counts
 
 section Alloc
 
-variable {Expr State Event : Type} {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
+variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
 variable [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [TemporalInterp Expr State Event GF]
 
@@ -70,7 +70,7 @@ end Alloc
 
 section Package
 
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
 
 /-- The handle of a witness gives its package as often as needed. -/
 example (k : FairWitId) (f : Idx) (e : Nat) :
@@ -84,7 +84,7 @@ end Package
 
 section Steps
 
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
 
 /-- The progress round of thread `i` run against the model from `(h, a, Ω₁, W₁)`: for the
 witnesses that the environment chooses, the model at fairness witnesses above `δ₂`, and `Q`. -/
@@ -218,7 +218,11 @@ example (f₁ f₂ : Idx) (e₁ e₂ : Nat) (k₁ k₂ : FairWitId) (hk : k₁ �
   · iapply Obl.fuels_empty
   · iapply Wit.layers_empty
   · iunfold Fair.witnesses
-    iapply (Lantana.HeapLang.Examples.bigSepS_pair hk).mpr
+    rw [show ({k₁, k₂} : FairWitIds) = ({k₂} : FairWitIds).insert k₁ from rfl,
+      insert_eq_singleton_union_extTreeSet]
+    iapply (BigSepS.bigSepS_union fun x ⟨h₁, h₂⟩ =>
+      hk ((LawfulSet.mem_singleton.mp h₁).symm.trans (LawfulSet.mem_singleton.mp h₂))).mpr
+    iapply (sep_congr BigSepS.bigSepS_singleton BigSepS.bigSepS_singleton).mpr
     isplitl
     · iexists f₁, e₁
       iexact Hw₁
