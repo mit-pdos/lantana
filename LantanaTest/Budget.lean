@@ -5,15 +5,22 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana
+public import Lantana.Budget.HeapLang.Examples.FlagFork
+public import Lantana.Budget.HeapLang.Examples.FlagClient
+public import Lantana.Budget.HeapLang.Examples.Coin
+public import Lantana.Budget.HeapLang.Examples.CertDischarge
+public import Lantana.Budget.HeapLang.Examples.FlagStableClient
+public import Lantana.Budget.HeapLang.Examples.Nondet
+public import Lantana.Budget.HeapLang.Examples.ExtendedInt
 public import LantanaTest.Coind
 
 /-! Tests of the budget framework: what the gas tactics refuse, the size of code with a function
 that is a variable, a plain goal that stays plain and a step at coinduction hypotheses, the
-comparisons of layers, and the axioms of the core. -/
+comparisons of layers, and the axioms of the core and of the ported end-to-end corollaries. -/
 
 namespace LantanaTest.Budget
 
-open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language
+open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language Lantana.HeapLang.Examples
 open scoped Lantana.Measure
 
 /-- `rec spin x := spin x`. -/
@@ -287,5 +294,54 @@ info: 'Lantana.Budget.paid_empty' depends on axioms: [propext, Classical.choice,
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms Lantana.Budget.paid_empty
+
+/--
+info: 'Lantana.HeapLang.Examples.FlagFork.Budgeted.main_liveness_safety' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms FlagFork.Budgeted.main_liveness_safety
+
+/--
+info: 'Lantana.HeapLang.Examples.FlagClient.Budgeted.liveness_safety' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms FlagClient.Budgeted.liveness_safety
+
+/--
+info: 'Lantana.HeapLang.Examples.Coin.Budgeted.adequacy' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Coin.Budgeted.adequacy
+
+/--
+info: 'Lantana.HeapLang.Examples.CertDischarge.Budgeted.liveness_safety' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms CertDischarge.Budgeted.liveness_safety
+
+/--
+info: 'Lantana.HeapLang.Examples.FlagStableClient.Budgeted.flagClient_liveness_safety' depends on
+ axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms FlagStableClient.Budgeted.flagClient_liveness_safety
+
+/--
+info: 'Lantana.HeapLang.Examples.Nondet.Budgeted.nondet_spec' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Nondet.Budgeted.nondet_spec
+
+/--
+info: 'Lantana.HeapLang.Examples.ExtendedInt.Budgeted.lwp_lt' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ExtendedInt.Budgeted.lwp_lt
 
 end LantanaTest.Budget
