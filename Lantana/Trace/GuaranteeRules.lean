@@ -14,8 +14,8 @@ the ranks of their parts, the canonical property `TrProp.canon P` and its comple
 atoms of the state and the events (`StateEventsFact`, `StateFact`), implications (also with an
 atom as antecedent) and big separating conjunctions. Guarantees are inferred from the shape of
 `P` (`GuarOf`) and checked against a target (`IntoGuar`), with rank side conditions (`RankLe`).
-The rules for the temporal formulas `alwaysI` and `untilI` are in
-`Lantana.Trace.TemporalFormulaRules`.
+The rules are proved at the full domain, where the records are. The rules for the temporal
+formulas `alwaysI` and `untilI` are in `Lantana.Trace.TemporalFormulaRules`.
 See `docs/trace-without-step-indexing.md`, §3–§4.
 -/
 
@@ -29,9 +29,11 @@ open Lantana.Model
 open scoped Lantana.TrProp
 
 variable {Expr State Event Val : Type} {GF : WorldSig}
-variable [Language Expr State Event Val] [Crash Expr State Event Val] {Idx : Type} [ModelGS Idx GF]
-  [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
+variable [Language Expr State Event Val] [Crash Expr State Event Val] {Idx : Type} [InvGS GF]
+  [ModelGS Idx GF] [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
+
+attribute [local instance] InvDomain.full
 
 /-! ## Records of valid facts -/
 
@@ -267,8 +269,8 @@ theorem guar_imp {s : GF.I} [HasRank P s] (φ : Prop) :
 /-- The guarantee of `P` at the rank `s` is one at any rank `t` above it; both instances are given,
 as inside an instance whose context holds one of them. -/
 theorem guar_mono_rank {s t : GF.I} (hs : HasRank P s) (ht : HasRank P t) (hst : s ≤ t) :
-    @guar Expr State Event Val GF Idx _ _ _ _ _ _ P s hs G ⊢
-      @guar Expr State Event Val GF Idx _ _ _ _ _ _ P t ht G := by
+    @guar Expr State Event Val GF Idx _ _ _ _ _ _ _ P s hs G ⊢
+      @guar Expr State Event Val GF Idx _ _ _ _ _ _ _ P t ht G := by
   unfold guar
   refine intuitionistically_mono ?_
   iterate 11 refine forall_mono fun _ => ?_

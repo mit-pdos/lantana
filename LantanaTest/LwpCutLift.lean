@@ -21,22 +21,23 @@ open Iris.ProgramLogic (Language EvContext)
 
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
 variable [Language Expr State Event Val] [EvContext Expr Ectx] [Crash Expr State Event Val]
-variable {Idx : Type} [M : ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
-  [TemporalInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
+variable {Idx : Type} [InvGS GF] [D : InvDomain GF] [ModelGS Idx GF]
+  [LantanaGS Expr State Event Val GF] [TemporalInterp Expr State Event GF]
+  [Fairness.Assumptions Idx Expr State]
 variable {N : Namespace} {s : Stuckness} {i : ThreadId} {e : Expr} {Φ Q : Val → IProp GF}
 
 /-! ## The bracket -/
 
 /-- An opening and a closing over the cut, with nothing between them. -/
-example {b : GF.I} (hb : NSet.Subset (cut b) M.toInvGS.dom) {E₁ E₂ : CoPset} (hE : E₂ ⊆ E₁)
+example {b : GF.I} (hb : NSet.Subset (cut b) D.dom) {E₁ E₂ : CoPset} (hE : E₂ ⊆ E₁)
     (P : IProp GF) :
-    (letI := M.cut b; iprop(|={E₁,∅}=> |={∅,E₂}=> P)) ⊢ |={E₁,∅}=> |={∅,E₂}=> P :=
-  fupd_lift_cut_bracket M.toInvGS hb hE (A := Unit) (fun Q => Q ()) (fun Q => Q ())
+    (letI := InvDomain.cut b; iprop(|={E₁,∅}=> |={∅,E₂}=> P)) ⊢ |={E₁,∅}=> |={∅,E₂}=> P :=
+  fupd_lift_cut_bracket hb hE (A := Unit) (fun Q => Q ()) (fun Q => Q ())
     (fun _ => .rfl) (fun _ _ => forall_elim ()) (Φ := fun _ => P)
 
 /-- The model update at one mask. -/
-example {b : GF.I} (hb : NSet.Subset (cut b) M.toInvGS.dom) {E : CoPset} (P : IProp GF) :
-    (letI := M.cut b
+example {b : GF.I} (hb : NSet.Subset (cut b) D.dom) {E : CoPset} (P : IProp GF) :
+    (letI := InvDomain.cut b
      letI := TemporalInterp.empty (Expr := Expr) (State := State) (Event := Event) (GF := GF)
      iprop(|={E}=>m P)) ⊢ |={E}=>m P :=
   mupd_lift_cut_temporal hb Std.LawfulSet.subset_refl P
@@ -44,7 +45,7 @@ example {b : GF.I} (hb : NSet.Subset (cut b) M.toInvGS.dom) {E : CoPset} (P : IP
 /-- A judgment over the cut proved by a rule at the instances of the cut, then lifted. -/
 example [FullDomain GF] {b : GF.I} {E : CoPset} {v : Val} :
     Φ v ⊢ lWP (v : Expr) @ s; i; E {{ Φ }} :=
-  (show Φ v ⊢ lwpCut b s i E (v : Expr) Φ from letI := M.cut b
+  (show Φ v ⊢ lwpCut b s i E (v : Expr) Φ from letI : InvDomain GF := InvDomain.cut b
     letI := TemporalInterp.empty (Expr := Expr) (State := State) (Event := Event) (GF := GF)
     lwp_value').trans lwp_lift_cut_full
 
@@ -82,25 +83,26 @@ example [FullDomain GF] {b r : GF.I} {P : IProp GF} {g g' : lwp.Hyp Expr Val GF}
   · iapply lwp_lift_cut_wand (FullDomain.cut_subset_dom b) $$ (Hspec $$ HP₁) HQ
   · iapply lwp_lift_cut_wand (FullDomain.cut_subset_dom b) $$ (Hspec $$ HP₂) HQ
 
-omit [TemporalInterp Expr State Event GF] in
+omit D [TemporalInterp Expr State Event GF] in
 /-- A judgment over the cut at `b` takes a judgment over the cut at `c ≤ b` out of an invariant
 of a rank below `b` and runs it. -/
 theorem run_stored_in_cut {b c r : GF.I} {T : IProp GF} [HasRank (lwpCut c s i ⊤ e Φ) r]
     [HasRank T Rank.zero] (hcb : c ≤ b) (hrb : r < b) (hT : T ∗ T ⊢ False) :
     inv N iprop(lwpCut c s i ⊤ e Φ ∨ T) ∗ T ⊢ lwpCut b s i ⊤ e Φ := by
-  haveI : InDomain (M.cut b).toInvGS r := InDomain.cut_of_lt M.toInvGS hrb
-  refine Entails.trans ?_ (show (letI := M.cut b; iprop(|={⊤}=> lwpCut (M := M) b s i ⊤ e Φ)) ⊢ _
-    from letI := M.cut b
+  refine Entails.trans ?_ (show (letI : InvDomain GF := InvDomain.cut b
+      iprop(|={⊤}=> lwpCut b s i ⊤ e Φ)) ⊢ _
+    from letI : InvDomain GF := InvDomain.cut b
       letI := TemporalInterp.empty (Expr := Expr) (State := State) (Event := Event) (GF := GF)
       fupd_lwp)
-  letI := M.cut b
+  letI : InvDomain GF := InvDomain.cut b
+  haveI : InDomain GF r := InDomain.cut_of_lt hrb
   iintro ⟨#Hinv, HT⟩
   iinv Hinv with (H | HT') Hclose
   · imod Hclose $$ [HT]
     · iright
       iexact HT
     imodintro
-    iapply lwpCut_lift_cut (M := M) hcb
+    iapply lwpCut_lift_cut hcb
     iexact H
   · iexfalso
     iapply hT

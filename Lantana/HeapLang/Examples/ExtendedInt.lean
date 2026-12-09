@@ -100,7 +100,8 @@ def lt : Val :=
     else #false)
 
 section Proof
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+  [FairChoices Idx]
 
 /-- `lt` returns whether `LtRel` holds. -/
 theorem lwp_lt : ∃ μ : Measure, ∀ (x y : ExtInt) (i : ThreadId) (G : OblIds) (C : List ECtxItem),

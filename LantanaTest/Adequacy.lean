@@ -49,8 +49,8 @@ variable (σ : State) (tp : ThreadPool Expr) (τ : Trace (EventCfg Expr State Ev
   (hbeh : isBehavior τ) (hfair : fairScheduling τ)
   (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
 
-/-- The temporal theorem at the closed world: the invariant state, its full domain and the ghost
-state of the temporal layer are found. -/
+/-- The temporal theorem at the closed world: the interpretation is found; the theorem fixes the
+full domain and allocates the ghost state of the temporal layer. -/
 example (hinit : (τ.seq 0).cfg = (tp, σ)) (G R : TrProp (EventCfg Expr State Event))
     (hGR : G ⊆ R) :=
   lwp_adequacy_temporal (Ectx := Ectx) (GF := W) σ tp G R hGR τ hbeh hfair hhold hpos hinit
@@ -66,7 +66,7 @@ example (N : Namespace) (hinit : (τ.seq 0).cfg = ([], σ)) :
     (⌜True⌝ₜ : TrProp (EventCfg Expr State Event)) τ := by
   refine lwp_adequacy_temporal (Ectx := Ectx) (Val := Val) (GF := W) σ [] ⌜True⌝ₜ ⌜True⌝ₜ
     (fun _ h => h) τ hbeh hfair hhold hpos hinit ?_
-  intro M _ _
+  intro _ _ _ _
   iintro
   imod inv_alloc N ⊤ iprop(True) $$ [] with #HI
   · itrivial

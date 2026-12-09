@@ -53,7 +53,7 @@ def alwaysN : Namespace := nroot.@"cert_discharge_always"
 /-! ## The specification -/
 
 section Spec
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 /-- The right formula of the first commitment: the state at the discharge, a trace-visible
 invariant allocated in the same pre-step modality, and the second commitment. -/
@@ -68,13 +68,13 @@ instance cdQ_hasRank (x y : Loc) (kf : OblId) :
 def cdQSpec (x y : Loc) : TrProp (EventCfg Exp State Empty) :=
   pointsToSpec x v1 ∧ₜ □ₜ pointsToSpec y v7 ∧ₜ ◇ₜ pointsToSpec x v2
 
-variable [FullDomain GF]
-
 instance guarOf_cdQ (x y : Loc) (kf : OblId) : GuarOf (cdQ (GF := GF) x y kf) (cdQSpec x y) := by
   unfold cdQ cdQSpec; exact guarOf_sep _ _
 
 theorem guar_cdQ (x y : Loc) (kf : OblId) : ⊢@{IProp GF} cdQ x y kf ⊨ₜ cdQSpec x y :=
   GuarOf.guar_of
+
+variable [InvDomain GF] [FullDomain GF]
 
 /-- The main proof: `kq` is discharged in the pre-step modality of the second store, `kf` after
 it. -/
@@ -250,8 +250,7 @@ def gMain (x y : Loc) : TrProp (EventCfg Exp State Empty) :=
 theorem gMain_external_subset (x y : Loc) : gMain x y ⊆ rMain x y :=
   fun _ ⟨h₁, h₂, _⟩ => ⟨h₁, h₂⟩
 
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
-  [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 theorem guar_mainRes (x y : Loc) (i : ThreadId) (μ : Measure) :
     ⊢@{IProp GF} mainRes x y i μ ⊨ₜ gMain x y := by
@@ -295,7 +294,7 @@ theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
   refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 (gMain x0 y0) (rMain x0 y0)
     (gMain_external_subset x0 y0) τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
-  intro _ _ _
+  intro _ _ _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hh, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro
@@ -327,7 +326,7 @@ theorem safety_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavi
     safetyIris 0 (fun _ v => v = hl_val(#())) τ := by
   refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 0 _ τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit (by decide) ?_
-  intro _ _ _
+  intro _ _ _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hh, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro

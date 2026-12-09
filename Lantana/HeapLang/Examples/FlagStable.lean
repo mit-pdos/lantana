@@ -35,7 +35,7 @@ def valueN : Namespace := flagN.@"value"
 /-! ## The invariant -/
 
 section Invariant
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 /-- The flag is `0` until it is `1` forever (half of the until on `k`), or `k` is discharged
 and the flag is `1` forever. -/
@@ -72,8 +72,6 @@ def flagTrSpec (l : Loc) : TrProp (EventCfg Exp State Empty) :=
   ⌜True⌝ₜ ∧ₜ
     □ₜ ((pointsToSpec l v0 Uₜ □ₜ pointsToSpec l v1) ∨ₜ
       (⌜True⌝ₜ ∧ₜ □ₜ pointsToSpec l v1))
-
-variable [FullDomain GF]
 
 instance guarOf_flagInv (l : Loc) (k : OblId) :
     GuarOf (flagInv (GF := GF) l k)
@@ -117,8 +115,8 @@ theorem isFlag_response (l : Loc) (k : OblId) (ℓ : Layer) :
   (guar_isFlag l k ℓ).trans (guar_weaken (flagTrSpec_flagResponse l))
 
 /-- Initialization: a new obligation below `p` carrying the flag. -/
-theorem isFlag_init (E : CoPset) (l : Loc) (p : Parent) (K B : OblIds) (ℓ : Layer)
-    (μ : Measure) :
+theorem isFlag_init [InvDomain GF] [FullDomain GF] (E : CoPset) (l : Loc) (p : Parent)
+    (K B : OblIds) (ℓ : Layer) (μ : Measure) :
     Par.le (GF := GF) p ℓ ⊢ l ↦ some v0 -∗ Par.kids p K -∗ Par.bill p B -∗
       |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
         oblKids k ∅ ∗ Obl.fuel k ℓ μ ∗ flagTk l k ∗ isFlag l k ℓ := by
@@ -151,7 +149,8 @@ The statements of `Flag`'s, for the stable flag. Setting allocates the invariant
 so it is stated, with initialization, at the registry. -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [M : ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+  [FairChoices Idx]
 
 section Register
 variable [FullDomain GF]
@@ -326,9 +325,9 @@ end Register
 any temporal layer and over any domain with these three ranks. -/
 
 section Use
-variable [TemporalInterp Exp State Empty GF] [InDomain M.toInvGS Rank.zero]
-  [InDomain M.toInvGS (Rank.succ Rank.zero)]
-  [InDomain M.toInvGS (Rank.succ (Rank.succ Rank.zero))]
+variable [TemporalInterp Exp State Empty GF] [InDomain GF Rank.zero]
+  [InDomain GF (Rank.succ Rank.zero)]
+  [InDomain GF (Rank.succ (Rank.succ Rank.zero))]
 
 /-- Waiting is fair: the caller's fuel is at the layer above the flag's witness layer. -/
 theorem wait_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds) (k : OblId)

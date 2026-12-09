@@ -136,7 +136,7 @@ abbrev half : DFrac := .own (1 : Qp).half
 /-! ## The invariant -/
 
 section Invariant
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
   [FairChoices Idx]
 
 /-- The ticket `t`, whose obligation is `κ`: its registration, the witness of `κ` at the layer
@@ -217,12 +217,12 @@ instance isFairLock_persistent (tl : Val) (γ : TicketLockName) (R : IProp GF) {
     [HasRank R r] : Persistent (isFairLock tl γ R) := by
   unfold isFairLock; infer_instance
 
-omit [ModelGS Idx GF] [HeapGS GF] in
+omit [InvGS GF] [ModelGS Idx GF] [HeapGS GF] in
 theorem lock_reconfig (γ : TicketLockName) {ℓ₁ ℓ₂ : Layer} (h : ℓ₁ ≤ ℓ₂) :
     ownFairLockLevel (GF := GF) γ ℓ₁ (.own 1) ⊢ |==> ownFairLockLevel γ ℓ₂ (.own 1) :=
   lockLevel_update γ.γc h
 
-omit [ModelGS Idx GF] [HeapGS GF] in
+omit [InvGS GF] [ModelGS Idx GF] [HeapGS GF] in
 theorem lock_config_persist (γ : TicketLockName) (dq : DFrac) (ℓ : Layer) :
     ownFairLockLevel (GF := GF) γ ℓ dq ⊢ |==> ownFairLockLevel γ ℓ .discard :=
   lockLevel_persist γ.γc dq ℓ
@@ -238,7 +238,7 @@ theorem ticketEntry_iff (γt γc : GName) (curr : Loc) (R : IProp GF) {r : GF.I}
           finallyI eventuallyN κ (1 : Qp).half iprop(curr ↦{half} some (vInt t) ∗ R))) := by
   unfold ticketEntry; exact .rfl
 
-omit [ModelGS Idx GF] [HeapGS GF] in
+omit [InvGS GF] [ModelGS Idx GF] [HeapGS GF] in
 /-- `ackEntry` unfolded. -/
 theorem ackEntry_iff (γa : GName) (c n t : Int) :
     ackEntry (GF := GF) γa c n t ⊣⊢
@@ -265,7 +265,7 @@ theorem ticketEntry_take (γt γc : GName) (curr : Loc) (R : IProp GF) {r : GF.I
       omega
     · iexact H2
 
-omit [ModelGS Idx GF] [HeapGS GF] in
+omit [InvGS GF] [ModelGS Idx GF] [HeapGS GF] in
 /-- An acknowledgement stays when more tickets are taken. -/
 theorem ackEntry_take (γa : GName) {c n n' t : Int} (h : n ≤ n') :
     ackEntry (GF := GF) γa c n t ⊢ ackEntry γa c n' t := by
@@ -306,7 +306,7 @@ theorem ticketEntry_serve (γt γc : GName) (curr : Loc) (R : IProp GF) {r : GF.
       omega
     · iexact H2
 
-omit [ModelGS Idx GF] [HeapGS GF] in
+omit [InvGS GF] [ModelGS Idx GF] [HeapGS GF] in
 /-- When the next ticket `c + 1` has been acknowledged and is served, the acknowledgements of
 the tickets other than `c + 1 + 1` stay. -/
 theorem ackEntry_serve (γa : GName) {c n t : Int} (hc : 0 ≤ c) (ht : t ≠ c + 1 + 1) :
@@ -336,8 +336,8 @@ end Invariant
 /-! ## Specifications -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
-  [FairChoices Idx] [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLock2G GF] [FairChoices Idx] [FullDomain GF]
 
 theorem init_spec : ∃ m : Measure, ∀ (ℓ : Layer) (i : ThreadId) (G : OblIds)
     (C : List ECtxItem),
@@ -975,15 +975,14 @@ def lockTokenTrSpec (tl : Val) : TrProp (EventCfg Exp State Empty) :=
     (TrProp.state (PointsToSat curr half (vInt u)) ∧ₜ ⌜True⌝ₜ ∧ₜ
       ◇ₜ (TrProp.state (PointsToSat curr half (vInt (u + 1))) ∧ₜ ⌜True⌝ₜ))
 
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
-  [FairChoices Idx] [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
+  [FairChoices Idx]
 
 instance guarOf_ticketEntry (γt γc : GName) (curr : Loc) (R : IProp GF) {r : GF.I}
     [HasRank R r] (c n t : Int) (κ : OblId) :
     GuarOf (ticketEntry γt γc curr R c n t κ) (ticketEntryTrSpec curr c n t) := by
   unfold ticketEntry ticketEntryTrSpec; exact guarOf_sep _ _
 
-omit [FullDomain GF] in
 instance guarOf_ackEntry (γa : GName) (c n t : Int) :
     GuarOf (ackEntry (GF := GF) γa c n t) (ackEntryTrSpec c n t) := by
   unfold ackEntry ackEntryTrSpec; exact guarOf_or _ _
@@ -1080,8 +1079,8 @@ end Traces
 /-! ## Starvation freedom as a guarantee -/
 
 section CastGuarantee
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
-  [FairChoices Idx] [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
+  [FairChoices Idx]
 
 /-- The lock's guarantee, weakened to its trace property. -/
 theorem isFairLock_starvationFree (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}

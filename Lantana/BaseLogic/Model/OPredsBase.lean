@@ -98,7 +98,7 @@ def oblFuel (k : OblId) (ℓ : Layer) (μ : Measure) : IProp GF :=
 def oblShare (k : OblId) : IProp GF :=
   iprop(OSat.elem k ∗ OSat.assigned k (Qp.half (Qp.half 1)))
 
-def oblInv [InvGS GF] (N : Namespace) (k : OblId) (P R : IProp GF) {r₁ r₂ : GF.I}
+def oblInv (N : Namespace) (k : OblId) (P R : IProp GF) {r₁ r₂ : GF.I}
     [HasRank P r₁] [HasRank R r₂] : IProp GF :=
   iprop(OSat.elem k ∗ OSat.oinv N k (Qp.half (Qp.half 1)) P R)
 
@@ -150,11 +150,11 @@ instance oblFuel_hasRank (k : OblId) (ℓ : Layer) (μ : Measure) :
 instance oblShare_hasRank (k : OblId) : HasRank (oblShare (GF := GF) k) Rank.zero := by
   unfold oblShare; infer_instance
 
-instance oblInv_persistent [InvGS GF] (N : Namespace) (k : OblId) (P R : IProp GF)
+instance oblInv_persistent (N : Namespace) (k : OblId) (P R : IProp GF)
     {r₁ r₂ : GF.I} [HasRank P r₁] [HasRank R r₂] : Persistent (oblInv N k P R) := by
   unfold oblInv; infer_instance
 
-instance oblInv_hasRank [InvGS GF] (N : Namespace) (k : OblId) (P R : IProp GF)
+instance oblInv_hasRank (N : Namespace) (k : OblId) (P R : IProp GF)
     {r₁ r₂ r t : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r]
     [RankEq (Rank.succ r) t] : HasRank (oblInv (GF := GF) N k P R) t := by
   unfold oblInv; infer_instance
@@ -418,9 +418,9 @@ theorem witFuels_decr [OWitGS GF] (k : OblId) (ℓ : Layer) (α : Fuel)
 
 /-! ### Invariants over obligations -/
 
-theorem oblInv_alloc_assigned [G : InvGS GF] (E : CoPset) (N : Namespace) (k : OblId)
-    (P R : IProp GF) {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r]
-    [InDomain G r] :
+theorem oblInv_alloc_assigned [InvGS GF] [InvDomain GF] (E : CoPset) (N : Namespace)
+    (k : OblId) (P R : IProp GF) {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂]
+    [RankEq (Rank.max r₁ r₂) r] [InDomain GF r] :
     ⊢@{IProp GF} oblAssigned k (Qp.half 1) -∗ P ={E}=∗ oblInv N k P R := by
   unfold oblAssigned oblInv
   iintro ⟨#He, Ha⟩ HP
@@ -429,9 +429,9 @@ theorem oblInv_alloc_assigned [G : InvGS GF] (E : CoPset) (N : Namespace) (k : O
   iframe H
   iexact He
 
-theorem oblInv_alloc_discharged [G : InvGS GF] (E : CoPset) (N : Namespace) (k : OblId)
-    (P R : IProp GF) {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r]
-    [InDomain G r] :
+theorem oblInv_alloc_discharged [InvGS GF] [InvDomain GF] (E : CoPset) (N : Namespace)
+    (k : OblId) (P R : IProp GF) {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂]
+    [RankEq (Rank.max r₁ r₂) r] [InDomain GF r] :
     ⊢@{IProp GF} oblDischarged k -∗ R ={E}=∗ oblInv N k P R := by
   unfold oblDischarged oblInv
   iintro ⟨#He, #Hd⟩ HR
@@ -464,8 +464,9 @@ theorem oblVariant_eq' (k : OblId) (P R : IProp GF) :
     iright
     iframe
 
-theorem oblInv_acc [G : InvGS GF] (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF)
-    {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r] [InDomain G r]
+theorem oblInv_acc [InvGS GF] [InvDomain GF] (E : CoPset) (N : Namespace) (k : OblId)
+    (P R : IProp GF)
+    {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r] [InDomain GF r]
     (hN : ↑N ⊆ E) :
     oblInv N k P R ⊢@{IProp GF} |={E, E \ ↑N}=> oblVariant k P R ∗
       (oblVariant k P R ={E \ ↑N, E}=∗ True) := by

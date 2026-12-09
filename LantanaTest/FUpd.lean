@@ -7,10 +7,10 @@ module
 public import Lantana
 
 /-! Tests for Lantana's fancy update and invariants: a closed world `TestGF` (ranks `Nat`, the
-tokens of cancelable invariants, no application labels) at the full invariant state
-`testInvGS`; then any world with `FullDomain`: `iinv` under `|={⊤}=>`, an invariant inside an
-invariant, and the first test over a cut, lifted; last, the names of the laws inside
-`namespace Lantana`. -/
+tokens of cancelable invariants, no application labels) at the empty interpretation `testInvGS`
+and the full domain `testInvDomain`; then any world with `FullDomain`: `iinv` under `|={⊤}=>`,
+an invariant inside an invariant, and the first test over a cut, lifted; last, the names of the
+laws inside `namespace Lantana`. -/
 
 namespace LantanaTest.FUpd
 
@@ -38,16 +38,20 @@ noncomputable def interp₀ :
 
 instance : Stratified interp₀ := ⟨fun _ u => nomatch u⟩
 
-/-- The full invariant state. -/
-@[reducible] noncomputable instance testInvGS : InvGS TestGF := NoStepIndex.InvGS.full interp₀
+/-- The empty interpretation. -/
+noncomputable instance testInvGS : InvGS TestGF := ⟨interp₀⟩
+
+/-- The full domain. -/
+@[reducible] noncomputable instance testInvDomain : InvDomain TestGF := InvDomain.full
 
 /-! The fancy update of `IProp TestGF` is the tower's, and every rank is in the domain. -/
 
-example (P : IProp TestGF) : iprop(|={⊤}=> P) = testInvGS.fupd ⊤ ⊤ P := rfl
+example (P : IProp TestGF) :
+    iprop(|={⊤}=> P) = (InvDomain.invGS (GF := TestGF)).fupd ⊤ ⊤ P := rfl
 
 example : FullDomain TestGF := inferInstance
 
-example (r : TestGF.I) : InDomain testInvGS r := inferInstance
+example (r : TestGF.I) : InDomain TestGF r := inferInstance
 
 section Invariants
 
@@ -100,7 +104,7 @@ example (P : IProp TestGF) [HasRank P r] (h : ↑N ⊆ (⊤ : CoPset)) : ⊢ P =
 
 /-- Soundness: a pure fact stored in an invariant, read under the update. -/
 example (φ : Prop) (hφ : φ) : φ := by
-  refine fupd_soundness (G := testInvGS) UCMRA.unit_valid ?_
+  refine fupd_soundness (G := InvDomain.invGS (GF := TestGF)) UCMRA.unit_valid ?_
   iintro -
   imod inv_alloc N ⊤ iprop(⌜φ⌝) $$ [] with #Hinv
   · ipureintro; exact hφ
@@ -117,7 +121,7 @@ end Invariants
 
 section Generic
 
-variable {GF : WorldSig} [G : InvGS GF] [FullDomain GF] {N : Namespace}
+variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [FullDomain GF] {N : Namespace}
 
 /-- `iinv` on an invariant under `|={⊤}=>`. -/
 example (P Q : IProp GF) {r : GF.I} [HasRank P r] : inv N P ∗ (P -∗ P ∗ Q) ⊢ |={⊤}=> Q := by
@@ -154,9 +158,9 @@ example (P Q R : IProp GF) {r s : GF.I} [HasRank P r] [HasRank Q s] :
 example (P Q : IProp GF) {r b : GF.I} [HasRank P r] (hrb : r < b) :
     P ∗ (P -∗ P ∗ Q) ⊢ |={⊤}=> Q := by
   refine Entails.trans ?_
-    (fupd_lift_cut G (b := b) (fun k _ => FullDomain.mem k) CoPset.subseteq_top)
-  letI := G.cut b
-  haveI := InDomain.cut_of_lt G hrb
+    (fupd_lift_cut (b := b) (fun k _ => FullDomain.mem k) CoPset.subseteq_top)
+  letI : InvDomain GF := InvDomain.cut b
+  haveI := InDomain.cut_of_lt hrb
   iintro ⟨HP, Huse⟩
   imod inv_alloc N ⊤ P $$ HP with #Hinv
   iinv Hinv with HP Hclose
@@ -167,7 +171,7 @@ example (P Q : IProp GF) {r b : GF.I} [HasRank P r] (hrb : r < b) :
 
 /-- The update over the cut has a rank, found by instance search, so it can be stored. -/
 example (P : IProp GF) {r b : GF.I} [HasRank P r] :
-    HasRank (letI := G.cut b; iprop(|={⊤}=> P)) (Rank.max b r) :=
+    HasRank (letI := InvDomain.cut b; iprop(|={⊤}=> P)) (Rank.max b r) :=
   inferInstance
 
 end Generic
@@ -181,7 +185,7 @@ namespace Lantana
 
 open Iris Iris.BI Iris.ProofMode NoStepIndex
 
-variable {GF : WorldSig} [InvGS GF] {E E₁ E₂ : CoPset} {P Q : IProp GF}
+variable {GF : WorldSig} [InvGS GF] [InvDomain GF] {E E₁ E₂ : CoPset} {P Q : IProp GF}
 
 example (h : P ⊢ Q) : (|={E₁,E₂}=> P) ⊢ |={E₁,E₂}=> Q := fupd_mono h
 

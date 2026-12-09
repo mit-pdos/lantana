@@ -90,8 +90,9 @@ section Lemma
 open Iris.ProgramLogic (Language EvContext)
 
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
-variable [Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [ModelGS Idx GF]
-  [Fairness.Assumptions Idx Expr State]
+variable [Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [InvGS GF]
+  [InvDomain GF]
+  [ModelGS Idx GF] [Fairness.Assumptions Idx Expr State]
 variable [Crash Expr State Event Val] [LantanaGS Expr State Event Val GF]
   [TemporalInterp Expr State Event GF]
 

@@ -21,20 +21,18 @@ See `docs/toymach.md`, §4.1. -/
 namespace Lantana.ToyMach
 
 open Iris
-open scoped Lantana.TrProp Lantana.TrSpec
-
-variable {GF : BundledGFunctors}
+open scoped Lantana.TrProp
 
 /-- Always, the global formula's reading says that the events so far are well formed. -/
 theorem always_toySpec_external_subset_eventsWellFormed :
-    (□ₛ toySpec (GF := GF)).external ⊆ eventsWellFormed :=
+    (□ₜ toySpec) ⊆ eventsWellFormed :=
   TrProp.always_mono TrProp.and_elim_left
 
 /-- Always, the global formula's reading says that the primary does not hold the reservation while
 the power is on: the power is off, or the generation is `g` and the reservation's fact of era
 `g` holds now. -/
 theorem always_toySpec_external_subset_resvSafe :
-    (□ₛ toySpec (GF := GF)).external ⊆ resvSafe := by
+    (□ₜ toySpec) ⊆ resvSafe := by
   refine TrProp.always_mono fun τ h (hp : τ.now.cfg.2.pow = true) => ?_
   rcases h.2 with (h' : τ.now.cfg.2.pow = false) | ⟨g, (hg : τ.now.cfg.2.gen = g), hr, -⟩
   · rw [hp] at h'
