@@ -11,27 +11,27 @@ public import Lantana.ProgramLogic.OblForestRules
 public import Lantana.BaseLogic.Invariants
 public import Lantana.Trace.GuaranteeRules
 public import Lantana.Trace.CrashRegistry.Basic
-public import Iris.Instances.Lib.GhostVar
-public import Iris.Instances.Lib.GhostMap
-public import Iris.BI.Lib.MonoList
-public import Iris.BI.Lib.MonoNat
+public import NoStepIndex.Ghost.Lib.GhostVar
+public import NoStepIndex.Ghost.Lib.GhostMap
+public import NoStepIndex.Ghost.Lib.MonoList
+public import NoStepIndex.Ghost.Lib.MonoNat
 
 /-! # ToyMach: the ghost state and the state interpretation
 
 The ghost state (`ToyGpreS`, `ToyGS`): the mirrors of the state with the names of each era
 (`EraNames`, `isEra`, `eraMirror`), the records of the threads' bills (`billIs`) and the records
-of the halted harts (`hartHalted`).  The state interpretation (`instStateInterp`) holds the pure
-facts (`StateOk`), a half of each mirror (`stateMirrors`), the halted harts (`haltedMirror`) and
-the ledger (`ledger`), which has for every thread its bill and the fuel that pays its steps
-(`ledgerEntry`, `hartFair`, `hartRank_step`, `ledgerEntry_dev_step`, `ledgerEntry_insert`,
-`ledgerEntry_erase`).
+of the halted harts (`hartHalted`), all of rank zero.  The state interpretation
+(`instStateInterp`, of rank zero: `instStateInterpRank`) holds the pure facts (`StateOk`), a
+half of each mirror (`stateMirrors`), the halted harts (`haltedMirror`) and the ledger
+(`ledger`), which has for every thread its bill and the fuel that pays its steps (`ledgerEntry`,
+`hartFair`, `hartRank_step`, `ledgerEntry_dev_step`, `ledgerEntry_insert`, `ledgerEntry_erase`).
 See `docs/toymach.md`, §3.1 and §6. -/
 
 @[expose] public noncomputable section
 
 namespace Lantana.ToyMach
 
-open Iris Iris.BI Iris.ProofMode
+open Iris Iris.BI Iris.ProofMode NoStepIndex
 open scoped Lantana.Measure
 open Iris.ProgramLogic (toVal Language PrimStep)
 open Iris.ProgramLogic.PrimStep (primStep)
@@ -121,23 +121,23 @@ inductive Promise where
   | devPops (m : Nat)
 
 /-- The cameras of the toy's ghost state. -/
-class ToyGpreS (GF : BundledGFunctors) where
-  [powerG : GhostVarG GF (Nat × Bool)]
-  [eventsG : GhostVarG GF (List Event)]
-  [erasG : MonoListG GF EraNames]
-  [storesG : MonoListG GF Nat]
-  [resvG : GhostVarG GF (Option HartId)]
-  [queueG : GhostVarG GF (List Nat)]
-  genG : ElemG GF MonoNatRF
-  [billsG : GhostMapG GF ThreadId BillRecord ThreadMap]
-  [haltedG : MonoListG GF (ThreadId × Nat × HartId)]
+class ToyGpreS (GF : WorldSig) where
+  [powerG : GhostVarG GF.G (Nat × Bool)]
+  [eventsG : GhostVarG GF.G (List Event)]
+  [erasG : MonoListG GF.G EraNames]
+  [storesG : MonoListG GF.G Nat]
+  [resvG : GhostVarG GF.G (Option HartId)]
+  [queueG : GhostVarG GF.G (List Nat)]
+  genG : ElemG GF MonoNat
+  [billsG : GhostMapG GF.G ThreadId BillRecord ThreadMap]
+  [haltedG : MonoListG GF.G (ThreadId × Nat × HartId)]
   [registryG : CrashRegistryG GF Promise]
 
 attribute [reducible, instance] ToyGpreS.powerG ToyGpreS.eventsG ToyGpreS.erasG ToyGpreS.storesG
   ToyGpreS.resvG ToyGpreS.queueG ToyGpreS.billsG ToyGpreS.haltedG ToyGpreS.registryG
 
 /-- The toy's ghost state with its global names. -/
-class ToyGS (GF : BundledGFunctors) extends ToyGpreS GF where
+class ToyGS (GF : WorldSig) extends ToyGpreS GF where
   /-- The name of the generation and the power bit. -/
   powerName : GName
   /-- The name of the lower bound on the generation. -/
@@ -151,13 +151,13 @@ class ToyGS (GF : BundledGFunctors) extends ToyGpreS GF where
   /-- The name of the records of the halted harts. -/
   haltedName : GName
 
-/-- The lower bound on the generation, as Iris-Lean's monotone counter at its name. -/
-@[reducible] instance ToyGS.monoNatG {GF : BundledGFunctors} [ToyGS GF] : MonoNatG GF :=
+/-- The lower bound on the generation, as the model's monotone counter at its name. -/
+@[reducible] instance ToyGS.monoNatG {GF : WorldSig} [ToyGS GF] : MonoNatG GF.G :=
   ⟨ToyGpreS.genG, ToyGS.genName GF⟩
 
 section Mirrors
 
-variable {GF : BundledGFunctors} [ToyGS GF]
+variable {GF : WorldSig} [ToyGS GF]
 
 /-- Half of the generation and the power bit. -/
 def powerVar (g : Nat) (p : Bool) : IProp GF :=
@@ -245,30 +245,81 @@ instance outSnap_persistent (γs : EraNames) (bs : List Nat) :
   unfold outSnap
   infer_instance
 
-instance outSnap_timeless (γs : EraNames) (bs : List Nat) :
-    Timeless (outSnap (GF := GF) γs bs) := by
+instance outSnap_hasRank (γs : EraNames) (bs : List Nat) :
+    HasRank (outSnap (GF := GF) γs bs) Rank.zero := by
   unfold outSnap
   infer_instance
 
-instance outShare_timeless (γs : EraNames) (q : Qp) (bs : List Nat) :
-    Timeless (outShare (GF := GF) γs q bs) := by
+instance outShare_hasRank (γs : EraNames) (q : Qp) (bs : List Nat) :
+    HasRank (outShare (GF := GF) γs q bs) Rank.zero := by
   unfold outShare
   infer_instance
 
-instance outVar_timeless (γs : EraNames) (bs : List Nat) :
-    Timeless (outVar (GF := GF) γs bs) := by
+instance outVar_hasRank (γs : EraNames) (bs : List Nat) :
+    HasRank (outVar (GF := GF) γs bs) Rank.zero := by
   unfold outVar
   infer_instance
 
-instance eraOver_timeless (g : Nat) : Timeless (eraOver (GF := GF) g) := by
+instance eraOver_hasRank (g : Nat) : HasRank (eraOver (GF := GF) g) Rank.zero := by
   unfold eraOver
+  infer_instance
+
+instance powerVar_hasRank (g : Nat) (p : Bool) : HasRank (powerVar (GF := GF) g p) Rank.zero := by
+  unfold powerVar
+  infer_instance
+
+instance genAuth_hasRank (g : Nat) : HasRank (genAuth (GF := GF) g) Rank.zero := by
+  unfold genAuth
+  infer_instance
+
+instance eventsVar_hasRank (es : List Event) : HasRank (eventsVar (GF := GF) es) Rank.zero := by
+  unfold eventsVar
+  infer_instance
+
+instance erasAuth_hasRank (l : List EraNames) : HasRank (erasAuth (GF := GF) l) Rank.zero := by
+  unfold erasAuth
+  infer_instance
+
+instance eraName_hasRank (g : Nat) (γs : EraNames) :
+    HasRank (eraName (GF := GF) g γs) Rank.zero := by
+  unfold eraName
+  infer_instance
+
+instance storesSnap_hasRank (γs : EraNames) (l : List Nat) :
+    HasRank (storesSnap (GF := GF) γs l) Rank.zero := by
+  unfold storesSnap
+  infer_instance
+
+instance resvVar_hasRank (γs : EraNames) (r : Option HartId) :
+    HasRank (resvVar (GF := GF) γs r) Rank.zero := by
+  unfold resvVar
+  infer_instance
+
+instance queueVar_hasRank (γs : EraNames) (q : List Nat) :
+    HasRank (queueVar (GF := GF) γs q) Rank.zero := by
+  unfold queueVar
+  infer_instance
+
+instance eraMirror_hasRank (γs : EraNames) (μ : MState) :
+    HasRank (eraMirror (GF := GF) γs μ) Rank.zero := by
+  unfold eraMirror storesHalf
+  infer_instance
+
+instance curMirror_hasRank (l : List EraNames) (σ : State) (es : List Event) :
+    HasRank (curMirror (GF := GF) l σ es) Rank.zero := by
+  unfold curMirror
+  split <;> infer_instance
+
+instance stateMirrors_hasRank (σ : State) (es : List Event) :
+    HasRank (stateMirrors (GF := GF) σ es) Rank.zero := by
+  unfold stateMirrors
   infer_instance
 
 /-! ### Halves -/
 
 omit [ToyGS GF] in
 /-- Two halves of a ghost variable agree, and update together. -/
-private theorem ghostVar_halves_update {A : Type} [GhostVarG GF A] (γ : GName) (a₁ a₂ b : A) :
+private theorem ghostVar_halves_update {A : Type} [GhostVarG GF.G A] (γ : GName) (a₁ a₂ b : A) :
     (γ ↪VAR{.own (1 : Qp).half} a₁) ⊢@{IProp GF} (γ ↪VAR{.own (1 : Qp).half} a₂) ==∗
       ⌜a₁ = a₂⌝ ∗ (γ ↪VAR{.own (1 : Qp).half} b) ∗ (γ ↪VAR{.own (1 : Qp).half} b) := by
   iintro H₁ H₂
@@ -281,12 +332,12 @@ private theorem ghostVar_halves_update {A : Type} [GhostVarG GF A] (γ : GName) 
 
 omit [ToyGS GF] in
 /-- A new ghost variable, in halves. -/
-theorem ghostVar_halves_alloc {A : Type} [GhostVarG GF A] (a : A) :
+theorem ghostVar_halves_alloc {A : Type} [GhostVarG GF.G A] (a : A) :
     ⊢@{IProp GF} |==> ∃ γ, (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} a) := by
-  imod ghost_var_alloc a with ⟨%γ, H⟩
+  imod ghost_var_alloc (G := GF.G) a with ⟨%γ, H⟩
   imodintro
   iexists γ
-  have h := ghost_var_split (GF := GF) γ a (1 : Qp).half (1 : Qp).half
+  have h := ghost_var_split (I := GF.I) (U := GF.U) (G := GF.G) γ a (1 : Qp).half (1 : Qp).half
   rw [Qp.half_add_half] at h
   iapply h $$ H
 
@@ -372,8 +423,8 @@ theorem storesHalf_snap_prefix (γs : EraNames) (l l' : List Nat) :
   ipureintro
   exact h.2
 
-instance storesHalf_timeless (γs : EraNames) (l : List Nat) :
-    Timeless (storesHalf (GF := GF) γs l) := by
+instance storesHalf_hasRank (γs : EraNames) (l : List Nat) :
+    HasRank (storesHalf (GF := GF) γs l) Rank.zero := by
   unfold storesHalf
   infer_instance
 
@@ -463,10 +514,10 @@ theorem outVar_snap_prefix (γs : EraNames) (bs bs' : List Nat) :
 theorem eraMirror_alloc :
     ⊢@{IProp GF} |==> ∃ γs, (eraMirror γs MState.reset ∗ outVar γs []) ∗
       (eraMirror γs MState.reset ∗ outVar γs []) := by
-  imod MonoList.own_alloc (GF := GF) [0] with ⟨%γ₁, H₁, -⟩
+  imod MonoList.own_alloc (G := GF.G) [0] with ⟨%γ₁, H₁, -⟩
   imod ghostVar_halves_alloc (GF := GF) (none : Option HartId) with ⟨%γ₂, Hr₁, Hr₂⟩
   imod ghostVar_halves_alloc (GF := GF) ([] : List Nat) with ⟨%γ₃, Hq₁, Hq₂⟩
-  imod MonoList.own_alloc (GF := GF) ([] : List Nat) with ⟨%γ₄, Ho, -⟩
+  imod MonoList.own_alloc (G := GF.G) ([] : List Nat) with ⟨%γ₄, Ho, -⟩
   imodintro
   iexists ⟨γ₁, γ₂, γ₃, γ₄⟩
   icases (storesHalf_halves ⟨γ₁, γ₂, γ₃, γ₄⟩ [0]).1 $$ H₁ with ⟨Hs₁, Hs₂⟩
@@ -634,7 +685,7 @@ end Mirrors
 
 section Bills
 
-variable {GF : BundledGFunctors} [ToyGS GF]
+variable {GF : WorldSig} [ToyGS GF]
 
 /-- Half of the record of thread `j`'s bill: its obligations are `B`.  The ledger holds one half
 and the thread's weakest precondition the other. -/
@@ -644,6 +695,16 @@ def billIs (j : ThreadId) (B : OblIds) : IProp GF :=
 /-- The records of the threads' bills, authoritative. -/
 def billsAuth (M : ThreadMap BillRecord) : IProp GF :=
   ghost_map_auth (ToyGS.billsName GF) (.own 1) M
+
+instance billIs_hasRank (j : ThreadId) (B : OblIds) :
+    HasRank (billIs (GF := GF) j B) Rank.zero := by
+  unfold billIs
+  infer_instance
+
+instance billsAuth_hasRank (M : ThreadMap BillRecord) :
+    HasRank (billsAuth (GF := GF) M) Rank.zero := by
+  unfold billsAuth
+  infer_instance
 
 /-- The whole record of a thread's bill is two halves. -/
 private theorem billIs_halves (j : ThreadId) (B : OblIds) :
@@ -709,7 +770,7 @@ end Bills
 
 section Halted
 
-variable {GF : BundledGFunctors} [ToyGS GF]
+variable {GF : WorldSig} [ToyGS GF]
 
 /-- The records of the halted harts, authoritative: triples of a thread id, a generation and a
 hart id. -/
@@ -725,8 +786,8 @@ instance hartHalted_persistent (j : ThreadId) (g : Nat) (h : HartId) :
   unfold hartHalted
   infer_instance
 
-instance hartHalted_timeless (j : ThreadId) (g : Nat) (h : HartId) :
-    Timeless (hartHalted (GF := GF) j g h) := by
+instance hartHalted_hasRank (j : ThreadId) (g : Nat) (h : HartId) :
+    HasRank (hartHalted (GF := GF) j g h) Rank.zero := by
   unfold hartHalted
   infer_instance
 
@@ -756,6 +817,11 @@ theorem HaltedIn.step {tp : ThreadPool Expr} {l : List (ThreadId × Nat × HartI
 /-- The mirror of the halted harts in the pool: the records, each of which holds in the pool. -/
 def haltedMirror (tp : ThreadPool Expr) : IProp GF :=
   iprop(∃ l, haltedAuth l ∗ ⌜HaltedIn tp l⌝)
+
+instance haltedMirror_hasRank (tp : ThreadPool Expr) :
+    HasRank (haltedMirror (GF := GF) tp) Rank.zero := by
+  unfold haltedMirror haltedAuth
+  infer_instance
 
 /-- Every step keeps the mirror of the halted harts. -/
 theorem haltedMirror_step {tp : ThreadPool Expr} {i : ThreadId} {σ σ₂ : State}
@@ -812,7 +878,7 @@ See `docs/toymach.md`, §6. -/
 
 section HartFair
 
-variable {GF : BundledGFunctors} [ModelGS Idx GF]
+variable {GF : WorldSig} [ModelGS Idx GF]
 
 /-- The assumptions whose counts a thread's weakest precondition holds: those the thread owns,
 but its own progress assumption `progress i`, whose count a hart's entry in the ledger holds. -/
@@ -847,6 +913,16 @@ def hartFair (j : ThreadId) (B : OblIds) : IProp GF :=
 /-- The fairness part with a witness at the count, as it is in front of a step. -/
 def hartFresh (j : ThreadId) (B : OblIds) : IProp GF :=
   iprop(∃ e : Nat, Fair.count (.progress j) e ∗ Obl.fuels B 1 ∗ hartWit j e B)
+
+instance hartWit_hasRank (j : ThreadId) (e : Nat) (B : OblIds) :
+    HasRank (hartWit (GF := GF) j e B) Rank.zero := by
+  unfold hartWit
+  infer_instance
+
+instance hartFair_hasRank (j : ThreadId) (B : OblIds) :
+    HasRank (hartFair (GF := GF) j B) Rank.zero := by
+  unfold hartFair
+  infer_instance
 
 /-- The fairness part with a witness at the count is the fairness part. -/
 theorem hartFresh_fair (j : ThreadId) (B : OblIds) : hartFresh (GF := GF) j B ⊢ hartFair j B := by
@@ -1133,7 +1209,7 @@ end HartFair
 
 section LedgerEntry
 
-variable {GF : BundledGFunctors} [ModelGS Idx GF] [ToyGS GF]
+variable {GF : WorldSig} [ModelGS Idx GF] [ToyGS GF]
 
 /-- The entry of thread `j`, running `e`, in the ledger, at the bill `B`: the bill, fuel of each
 of its obligations at the rank of the program, scaled by `hartUnit` for a hart, and a hart's
@@ -1144,6 +1220,10 @@ def ledgerEntry (j : ThreadId) (e : Expr) (B : OblIds) : IProp GF :=
   | .hart _ _ m => iprop(thCarriers j B ∗ Obl.fuels B (hartUnit * ⟪Prog.wellFounded_below, m⟫) ∗
       hartFair j B)
   | .dev _ d => iprop(thCarriers j B ∗ Obl.fuels B ⟪DevProg.wellFounded_below, d⟫)
+
+instance ledgerEntry_hasRank (j : ThreadId) (e : Expr) (B : OblIds) :
+    HasRank (ledgerEntry (GF := GF) j e B) Rank.zero := by
+  cases e <;> (unfold ledgerEntry; infer_instance)
 
 theorem ledgerEntry_power (j : ThreadId) (B : OblIds) :
     ledgerEntry (GF := GF) j .power B = iprop(thCarriers j ∅ ∗ billIs j B) := rfl
@@ -1276,7 +1356,7 @@ end LedgerEntry
 
 section Ledger
 
-variable {GF : BundledGFunctors} [ModelGS Idx GF] [ToyGS GF]
+variable {GF : WorldSig} [ModelGS Idx GF] [ToyGS GF]
 
 /-- The assumptions whose counts the weakest precondition of thread `j`, running `e`, holds:
 `ThOwns j` for a hart, whose entry holds the count of `progress j`, and all those `j` owns
@@ -1294,6 +1374,10 @@ def ledger (tp : ThreadPool Expr) : IProp GF :=
       ⌜∀ j, tp.length ≤ j → PartialMap.get? M j = none⌝) ∗
     ([∗list] j ↦ e ∈ tp, ∃ B, billIs j B ∗ ledgerEntry j e B) ∗
     Fair.countsOn (fun f : Idx => tp.length ≤ f.owner) fun _ => 0)
+
+instance ledger_hasRank (tp : ThreadPool Expr) : HasRank (ledger (GF := GF) tp) Rank.zero := by
+  unfold ledger
+  infer_instance
 
 /-! ### The ledger -/
 
@@ -1472,12 +1556,16 @@ end Ledger
 
 section Interp
 
-variable {GF : BundledGFunctors} [ModelGS Idx GF] [ToyGS GF]
+variable {GF : WorldSig} [ModelGS Idx GF] [ToyGS GF]
 
 /-- The certificate of era `g`: its names are `γs`. -/
 def isEra (g : Nat) (γs : EraNames) : IProp GF := eraName g γs
 
 instance isEra_persistent (g : Nat) (γs : EraNames) : Persistent (isEra (GF := GF) g γs) := by
+  unfold isEra
+  infer_instance
+
+instance isEra_hasRank (g : Nat) (γs : EraNames) : HasRank (isEra (GF := GF) g γs) Rank.zero := by
   unfold isEra
   infer_instance
 
@@ -1491,6 +1579,10 @@ instance instLantanaGS [TemporalGS Expr State Event GF] : LantanaGS Expr State E
   toTemporalGS := inferInstance
   toStateInterp := instStateInterp
   forkPost _ _ := iprop(True)
+
+/-- The state interpretation has rank zero. -/
+instance instStateInterpRank : StateInterpRank Expr State Event GF :=
+  ⟨fun _ _ _ => by unfold stateInterp instStateInterp; infer_instance⟩
 
 theorem stateInterp_eq [TemporalGS Expr State Event GF] (σ : State) (es : List Event)
     (tp : ThreadPool Expr) :
@@ -1507,11 +1599,11 @@ theorem hartHalted_lookup [TemporalGS Expr State Event GF] {σ : State} {es : Li
   iintro ⟨-, -, -, Hh⟩ #Hj
   iapply haltedMirror_lookup $$ Hh Hj
 
-open scoped Lantana.TrSpec in
+open scoped Lantana.TrProp in
 /-- A record of a halted hart guarantees that the pool runs it at `halt`. -/
 theorem guar_hartHalted [TemporalGS Expr State Event GF] {j : ThreadId} {g : Nat} {h : HartId} :
     ⊢@{IProp GF} hartHalted j g h ⊨ₜ
-      TrSpec.state fun _ tp => tp[j]? = some (Expr.hart g h .halt) :=
+      TrProp.state fun _ tp => tp[j]? = some (Expr.hart g h .halt) :=
   guar_state _ _ fun _ _ _ => by
     iintro ⟨Hs, #Hj⟩
     iapply hartHalted_lookup $$ Hs Hj
