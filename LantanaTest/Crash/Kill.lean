@@ -18,8 +18,9 @@ physical round and hands the worker's node in. See `docs/adequacy.md`, §6.
 namespace LantanaTest.Crash
 
 open Iris Iris.BI Iris.ProofMode Iris.Std
-open Ordinals Ordinal Lantana
+open Lantana
 open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
+open NoStepIndex (ghost_var_update_halves)
 
 /-! ## Namespaces -/
 
@@ -79,13 +80,17 @@ theorem HangsBelow.covered {k : OblId} {S : OblIds} {kids : OblId → OblIds}
 /-! ## The shared invariant -/
 
 section Inv
-variable {GF : BundledGFunctors} [ModelGS Empty GF] [CrashGS GF]
+variable {GF : WorldSig} [ModelGS Empty GF] [CrashGS GF]
 
 /-- The worker's obligations while it runs: its node holding `k`, and for each obligation of `S`
 its finally and its children. -/
 def workerObligations (k : OblId) (S : OblIds) (kids : OblId → OblIds) : IProp GF :=
   iprop(thActive 0 ∗ thKids 0 {k} ∗
     [∗set] j ∈ S, finallyI (oblN.@j) j 1 doneOrCrashed ∗ oblKids j (kids j))
+
+instance workerObligations_hasRank (k : OblId) (S : OblIds) (kids : OblId → OblIds) :
+    HasRank (workerObligations (GF := GF) k S kids) (Rank.succ Rank.zero) := by
+  unfold workerObligations; infer_instance
 
 /-- The protocol, by the state `b` and "the worker has finished" `f`. -/
 def crashProto (k : OblId) (S : OblIds) (kids : OblId → OblIds) : Bool → Bool → IProp GF
@@ -94,14 +99,26 @@ def crashProto (k : OblId) (S : OblIds) (kids : OblId → OblIds) : Bool → Boo
   | true, false => iprop(workerObligations k S kids ∨
       (thActive 0 ∗ thKids 0 ∅ ∗ [∗set] j ∈ S, Obl.discharged j))
 
+instance crashProto_hasRank (k : OblId) (S : OblIds) (kids : OblId → OblIds) (b f : Bool) :
+    HasRank (crashProto (GF := GF) k S kids b f) (Rank.succ Rank.zero) := by
+  cases b <;> cases f <;> unfold crashProto
+  · exact HasRank.mono (Rank.zero_le _)
+  · exact HasRank.mono (Rank.zero_le _)
+  · infer_instance
+  · exact HasRank.mono (Rank.zero_le _)
+
 /-- The shared invariant: half of the ghost variable of the state, and the protocol. -/
 def crashInv (k : OblId) (S : OblIds) (kids : OblId → OblIds) : IProp GF :=
   iprop(∃ b f : Bool, stVar (Qp.half 1) b f ∗ crashProto k S kids b f)
 
+instance crashInv_hasRank (k : OblId) (S : OblIds) (kids : OblId → OblIds) :
+    HasRank (crashInv (GF := GF) k S kids) (Rank.succ Rank.zero) := by
+  unfold crashInv; infer_instance
+
 end Inv
 
 section
-variable {GF : BundledGFunctors} [CrashGS GF]
+variable {GF : WorldSig} [CrashGS GF]
 
 /-- A crashed state says `doneOrCrashed`. -/
 theorem stVar_doneOrCrashed (q : Qp) (f : Bool) : stVar q false f ⊢@{IProp GF} doneOrCrashed := by
@@ -127,14 +144,13 @@ end
 /-! ## The killer -/
 
 section Killer
-variable {GF : BundledGFunctors} [ModelGS Empty GF] [CrashGS GF]
+variable {GF : WorldSig} [ModelGS Empty GF] [CrashGS GF]
 
 omit [CrashGS GF] in
 /-- Half of the assignment of `j` closes its invariant as it was. -/
 theorem variant_half (j : OblId) (R : IProp GF) :
-    Obl.assigned j (Qp.half 1) ⊢ ▷ Obl.variant j iprop(True) R := by
+    Obl.assigned j (Qp.half 1) ⊢ Obl.variant j iprop(True) R := by
   iintro Oa
-  inext
   iapply (Obl.variant_unfold j _ _).2
   ileft
   iframe Oa
@@ -158,16 +174,17 @@ theorem ret_done (E : CoPset) (i : ThreadId) :
   iapply (lwp_value_mupd_of_toVal rfl).mpr
   iapply Th.terminate E i $$ Ha Hk
 
+variable [FullDomain GF]
+
 /-- The killer kills or gives up, from any state of the protocol. -/
 theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : HangsBelow {k} S kids) :
-    inv invN (crashInv (GF := GF) k S kids) ⊢ £ₙ 1 -∗ thActive 1 -∗ thKids 1 ∅ -∗
+    inv invN (crashInv (GF := GF) k S kids) ⊢ thActive 1 -∗ thKids 1 ∅ -∗
       thCarriers 1 ∅ -∗ lWP Exp.kill @ 1; ⊤ {{ fun _ => Th.done 1 }} := by
-  iintro #HI Hc Ha1 Hk1 HG
+  iintro #HI Ha1 Hk1 HG
   iapply lwp_step (rfl : toVal Exp.kill = none)
   simp only [stateInterp_eq]
   iintro %σ₁ %es %tp %hi ⟨%hS, Hs⟩
   imod inv_acc invN_subset $$ HI with ⟨HC, Hclose⟩
-  imod lc_fupd_elim_later $$ Hc HC with HC
   iunfold crashInv at HC
   icases HC with ⟨%b, %f, Hv, HC⟩
   icombine Hs Hv gives %⟨-, hbf⟩
@@ -186,7 +203,7 @@ theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
   rw [hf] at hfin
   rw [hf]
   cases f <;> cases σ₁
-  · iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  · iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
     iintro Hcl
     isplitr
     · ipureintro
@@ -205,13 +222,11 @@ theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
       ipureintro
       exact hS'
     iintro HG
-    iapply alc_intro
     imodintro
     iapply Th.nodes_unchanged _ (hkeep false)
     imod Hcl with -
     imod Hclose $$ [Hv HC] with -
-    · inext
-      iunfold crashInv
+    · iunfold crashInv
       iexists false, false
       iframe Hv HC
     iapply ret_done ⊤ 1 $$ Ha1 Hk1
@@ -221,7 +236,7 @@ theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
       icases HW with ⟨Ha0, Hk0, HW⟩
       icases BigSepS.bigSepS_sep.1 $$ HW with ⟨HU, Hkk⟩
       imod finallyI_acc_assigned_set_ndot oblN_subset $$ HU with ⟨Oa, Hcl⟩
-      iapply fupd_mask_intro Std.LawfulSet.empty_subset
+      iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
       iintro Hcl₀
       isplitr
       · ipureintro
@@ -241,9 +256,9 @@ theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
           ipureintro
           exact hS'
         iintro HG
-        iapply alc_intro
         imod finallyI_discharge_opened_forest_threads (Q := fun _ => doneOrCrashed) ∅ [0]
-          (fun _ => {k}) kids hF.roots hF.2.1 hF.covered $$ [Hk0] [Oa Hkk] Hv with ⟨Hv, Hk0, HD⟩
+          (fun _ => {k}) kids hF.roots hF.2.1 hF.covered Rank.le_rfl Rank.le_rfl
+          $$ [Hk0] [Oa Hkk] Hv with ⟨Hv, Hk0, HD⟩
         · iapply BigSepL.bigSepL_singleton.2
           iexact Hk0
         · iapply BigSepS.bigSepS_sep.2
@@ -259,11 +274,9 @@ theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
           iframe Ha0 Hk0
         iintro -
         imod Hcl₀ with -
-        imod Hcl $$ [HV] with -
-        · iapply BigSepS.bigSepS_mono_of_forall (fun _ => later_intro) $$ HV
+        imod Hcl $$ HV with -
         imod Hclose $$ [Hv] with -
-        · inext
-          iunfold crashInv
+        · iunfold crashInv
           iexists false, false
           iframe Hv
           simp only [crashProto]
@@ -277,7 +290,6 @@ theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
           ipureintro
           exact hS'
         iintro HG
-        iapply alc_intro
         imodintro
         iapply Th.nodes_unchanged _ (hkeep true)
         icases BigSepS.bigSepS_sep.1 $$ [Oa] with ⟨Oa, Ob⟩
@@ -287,8 +299,7 @@ theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
         · iapply BigSepS.bigSepS_mono_of_forall (fun j => variant_half j _) $$ Oa
         ihave HU := BigSepS.bigSepS_wand $$ Ob HU
         imod Hclose $$ [Hv Ha0 Hk0 HU Hkk] with -
-        · inext
-          iunfold crashInv
+        · iunfold crashInv
           iexists true, false
           iframe Hv
           simp only [crashProto]
@@ -298,7 +309,7 @@ theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
           iapply BigSepS.bigSepS_sep.2
           iframe HU Hkk
         iapply ret_done ⊤ 1 $$ Ha1 Hk1
-    · iapply fupd_mask_intro Std.LawfulSet.empty_subset
+    · iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
       iintro Hcl
       isplitr
       · ipureintro
@@ -318,7 +329,6 @@ theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
           ipureintro
           exact hS'
         iintro HG
-        iapply alc_intro
         imodintro
         isplitl [Ha0 Hk0]
         · iapply Th.nodes_single _ fun j _ => hφ j
@@ -326,8 +336,7 @@ theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
         iintro -
         imod Hcl with -
         imod Hclose $$ [Hv] with -
-        · inext
-          iunfold crashInv
+        · iunfold crashInv
           iexists false, false
           iframe Hv
           simp only [crashProto]
@@ -341,13 +350,11 @@ theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
           ipureintro
           exact hS'
         iintro HG
-        iapply alc_intro
         imodintro
         iapply Th.nodes_unchanged _ (hkeep true)
         imod Hcl with -
         imod Hclose $$ [Hv Ha0 Hk0] with -
-        · inext
-          iunfold crashInv
+        · iunfold crashInv
           iexists true, false
           iframe Hv
           simp only [crashProto]
@@ -355,7 +362,7 @@ theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
           iframe Ha0 Hk0 HD
         iapply ret_done ⊤ 1 $$ Ha1 Hk1
   all_goals
-    iapply fupd_mask_intro Std.LawfulSet.empty_subset
+    iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
     iintro Hcl
     isplitr
     · ipureintro
@@ -375,15 +382,13 @@ theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
       ipureintro
       exact hS'
     iintro HG
-    iapply alc_intro
     imodintro
     iapply Th.nodes_unchanged _ (Cfg.crashed_eq_of_iff fun j =>
       ⟨fun h => (not_crashed_of_fin hS' hfin _ j h).elim,
         fun h => (not_crashed_of_fin hS hf _ j h).elim⟩)
     imod Hcl with -
     imod Hclose $$ [Hv] with -
-    · inext
-      iunfold crashInv
+    · iunfold crashInv
       iexists σ₂, true
       iframe Hv
       cases σ₂ <;> simp only [crashProto] <;> itrivial

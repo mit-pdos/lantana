@@ -17,7 +17,7 @@ crashes or recovers. See `docs/adequacy.md`, §6.
 namespace LantanaTest.Crash
 
 open Iris Iris.BI Iris.ProofMode Iris.Std
-open Ordinals Ordinal Lantana Lantana.Model
+open Lantana Lantana.Model
 open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
 
 /-! ## The pool -/
@@ -119,11 +119,12 @@ theorem not_crashed_of_fin {tp : ThreadPool Exp} (hS : Shape tp) (hf : fin tp = 
 /-! ## The step rule -/
 
 section Lifting
-variable {GF : BundledGFunctors} [ModelGS Empty GF] [CrashGS GF]
+variable {GF : WorldSig} [ModelGS Empty GF] [CrashGS GF]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Exp} {Φ : Unit → IProp GF}
+  {r g : lwp.Hyp Exp Unit GF}
 
 /-- `lwp_lift_step_gen_si` for this language, which has no context, no fork, no witness and no
-declared fairness assumption. -/
+declared fairness assumption; the thread continues at `⟨g, g⟩`. -/
 theorem lwp_step (he : toVal e₁ = none) :
     (∀ (σ₁ : St) (es : List Empty) (tp : ThreadPool Exp), ⌜tp[i]? = some e₁⌝ →
       stateInterp σ₁ es tp ={E,∅}=∗
@@ -131,13 +132,13 @@ theorem lwp_step (he : toVal e₁ = none) :
         ∃ G G', thCarriers i G ∗ (Obl.fuels G 1 ∗ ⌜G' = G⌝ ∨ ⌜Cfg.Crashed (tp, σ₁) i ∧ G' = ∅⌝) ∗
         ∀ (e₂ : Exp) (σ₂ : St), ⌜Step e₁ σ₁ e₂ σ₂⌝ ={∅}=∗
           stateInterp σ₂ es (tp.set i e₂) ∗
-          (thCarriers i G' -∗ alc (|={∅}=>m
+          (thCarriers i G' -∗ |={∅}=>m
             Th.nodes tp.length (fun j =>
               ¬Cfg.Crashed (tp, σ₁) j ∧ Cfg.Crashed (tp.set i e₂, σ₂) j) ∗
             (Th.nodes tp.length (fun j =>
                 Cfg.Crashed (tp, σ₁) j ∧ ¬Cfg.Crashed (tp.set i e₂, σ₂) j) -∗
-              |={∅,E}=> |={E}=>m lWP e₂ @ s; i; E {{ Φ }}))))
-      ⊢ lWP e₁ @ s; i; E {{ Φ }} := by
+              |={∅,E}=> |={E}=>m lWP⟨g, g⟩ e₂ @ s; i; E {{ Φ }})))
+      ⊢ lWP⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   iintro H
   iapply lwp_lift_step_gen_si he
   iintro %K %σ₁ %es %tp %_ %hi Hs
@@ -170,8 +171,6 @@ theorem lwp_step (he : toVal e₁ = none) :
   iframe Hs
   iintro HG - - - -
   ispecialize H $$ HG
-  iapply alc_wand $$ [] H
-  iintro H
   iapply mupd_wand $$ [] H
   iintro ⟨Hin, Hout⟩
   iframe Hin

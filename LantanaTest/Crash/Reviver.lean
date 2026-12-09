@@ -17,22 +17,22 @@ back in the shared invariant. See `docs/adequacy.md`, §6.
 namespace LantanaTest.Crash
 
 open Iris Iris.BI Iris.ProofMode Iris.Std
-open Ordinals Ordinal Lantana
+open Lantana
 open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
+open NoStepIndex (ghost_var_update_halves)
 
 section Reviver
-variable {GF : BundledGFunctors} [ModelGS Empty GF] [CrashGS GF]
+variable {GF : WorldSig} [ModelGS Empty GF] [CrashGS GF] [FullDomain GF]
 
 /-- The reviver revives, from any state of the protocol. -/
 theorem reviver_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) :
-    inv invN (crashInv (GF := GF) k S kids) ⊢ £ₙ 1 -∗ thActive 2 -∗ thKids 2 ∅ -∗ thCarriers 2 ∅ -∗
+    inv invN (crashInv (GF := GF) k S kids) ⊢ thActive 2 -∗ thKids 2 ∅ -∗ thCarriers 2 ∅ -∗
       lWP Exp.revive @ 2; ⊤ {{ fun _ => Th.done 2 }} := by
-  iintro #HI Hc Ha2 Hk2 HG
+  iintro #HI Ha2 Hk2 HG
   iapply lwp_step (rfl : toVal Exp.revive = none)
   simp only [stateInterp_eq]
   iintro %σ₁ %es %tp %hi ⟨%hS, Hs⟩
   imod inv_acc invN_subset $$ HI with ⟨HC, Hclose⟩
-  imod lc_fupd_elim_later $$ Hc HC with HC
   iunfold crashInv at HC
   icases HC with ⟨%b, %f, Hv, HC⟩
   icombine Hs Hv gives %⟨-, hbf⟩
@@ -48,7 +48,7 @@ theorem reviver_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) :
     rcases hS.2 with ⟨n, h⟩ | h <;> exact (List.getElem?_eq_some_iff.mp h).1
   rw [hf] at hfin
   rw [hf]
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hcl
   isplitr
   · ipureintro
@@ -68,7 +68,6 @@ theorem reviver_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) :
       ipureintro
       exact hS'
     iintro HG
-    iapply alc_intro
     imodintro
     cases f <;> cases σ₁
     · obtain ⟨n, hn⟩ := hS.work_of_fin_eq_false hf
@@ -79,8 +78,7 @@ theorem reviver_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) :
         ⟨crashed_cfg_iff.mpr ⟨⟨n, hn⟩, rfl⟩, not_crashed_true _ 0⟩ $$ Hout with ⟨Ha0, Hk0⟩
       imod Hcl with -
       imod Hclose $$ [Hv Ha0 Hk0 HC] with -
-      · inext
-        iunfold crashInv
+      · iunfold crashInv
         iexists true, false
         iframe Hv
         simp only [crashProto]
@@ -90,8 +88,7 @@ theorem reviver_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) :
     · iapply Th.nodes_unchanged _ (hkeep true)
       imod Hcl with -
       imod Hclose $$ [Hv HC] with -
-      · inext
-        iunfold crashInv
+      · iunfold crashInv
         iexists true, false
         iframe Hv HC
       iapply ret_done ⊤ 2 $$ Ha2 Hk2
@@ -101,8 +98,7 @@ theorem reviver_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) :
           fun h => (not_crashed_of_fin hS hf _ j h).elim⟩)
       imod Hcl with -
       imod Hclose $$ [Hv] with -
-      · inext
-        iunfold crashInv
+      · iunfold crashInv
         iexists true, true
         iframe Hv
         simp only [crashProto]

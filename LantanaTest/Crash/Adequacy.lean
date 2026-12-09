@@ -20,20 +20,20 @@ allocated by `worker_obligations_alloc` and `chain_alloc`. See `docs/adequacy.md
 namespace LantanaTest.Crash
 
 open Iris Iris.BI Iris.ProofMode Iris.Std
-open Ordinals Ordinal Lantana
-open scoped Lantana.TrSpec Lantana.TrProp
+open Lantana
+open scoped Lantana.TrProp
 open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
+open NoStepIndex (ghost_var_split ghost_var_alloc)
 
 /-- Eventually the worker (thread `0`) has finished, or it is crashed. -/
 def finishedOrCrashed : TrProp (EventCfg Exp St Empty) :=
   ◇ₜ TrProp.state fun σ tp => tp[0]? = some .ret ∨ σ = false
 
 /-- What the finally on `k` guarantees: eventually the state fact of `doneOrCrashed`. -/
-def gCrash {GF : BundledGFunctors} : TrSpec Exp St Empty GF :=
-  ◇ₛ TrSpec.state fun σ tp => σ = false ∨ fin tp = true
+def gCrash : TrProp (EventCfg Exp St Empty) :=
+  ◇ₜ TrProp.state fun σ tp => σ = false ∨ fin tp = true
 
-theorem gCrash_external_subset {GF : BundledGFunctors} :
-    (gCrash (GF := GF)).external ⊆ finishedOrCrashed :=
+theorem gCrash_external_subset : gCrash ⊆ finishedOrCrashed :=
   fun τ h => TrProp.eventually_mono (S := TrProp.state fun σ tp => σ = false ∨ fin tp = true)
     (TrProp.state_mono fun σ tp h => by
       rcases h with h | h
@@ -43,14 +43,14 @@ theorem gCrash_external_subset {GF : BundledGFunctors} :
         simpa using h) τ h
 
 section Init
-variable {GF : BundledGFunctors} [ModelGS Empty GF] [CrashGS GF]
+variable {GF : WorldSig} [ModelGS Empty GF] [CrashGS GF] [FullDomain GF]
 
 theorem guar_finallyI (k : OblId) :
     ⊢@{IProp GF} finallyI (oblN.@k) k 1 doneOrCrashed ⊨ₜ gCrash := by
-  unfold gCrash finallyI
+  unfold gCrash
   exact IntoGuar.into_guar
 
-omit [CrashGS GF] in
+omit [CrashGS GF] [FullDomain GF] in
 /-- An obligation whose children predicate is at hand is not one of a set whose children
 predicates are at hand. -/
 theorem kids_fresh (k : OblId) (c T : OblIds) (kids : OblId → OblIds) (Φ : OblId → IProp GF) :
@@ -65,6 +65,7 @@ theorem kids_fresh (k : OblId) (c T : OblIds) (kids : OblId → OblIds) (Φ : Ob
     ipureintro
     exact hk
 
+omit [FullDomain GF] in
 /-- The finally and the children of a new obligation `k`, with those of `T`, make those of
 `{k} ∪ T`. -/
 theorem obligations_insert {k : OblId} {c T : OblIds} {kids : OblId → OblIds} (hk : k ∉ T) :
@@ -98,9 +99,9 @@ theorem chain_alloc (m : Nat) (q : OblId) :
       ⟨%k, -, Hq, -, Hkk, -, #Wk, Ak⟩
     · iapply Par.le_obl q (Std.IsPreorder.le_refl _) $$ W
     · iempintro
-    imod Ak $$ %⊤ %(oblN.@k) %iprop(True) %doneOrCrashed [] with Uk
-    · inext
-      ipureintro
+    imod Ak $$ %⊤ %(oblN.@k) %iprop(True) %doneOrCrashed %_ %_ %_ %inferInstance %inferInstance
+      %inferInstance %inferInstance [] with Uk
+    · ipureintro
       trivial
     imod ih k $$ Wk Hkk with ⟨%c, %T, %kids, %hT, Hkk, HT⟩
     icases kids_fresh k c T kids (fun j => finallyI (oblN.@j) j 1 doneOrCrashed)
@@ -129,9 +130,9 @@ theorem worker_obligations_alloc (N m : Nat) :
   imod untilI_alloc (E := ⊤) (.thread 0) ∅ ∅ 0 ((N + 1 : Nat) : Measure) $$ [] Hk0 HB0 with
     ⟨%k, -, Hk0, HB0, Hkk, Fk, #Wk, Ak⟩
   · iapply Par.le_thread
-  imod Ak $$ %⊤ %(oblN.@k) %iprop(True) %doneOrCrashed [] with Uk
-  · inext
-    ipureintro
+  imod Ak $$ %⊤ %(oblN.@k) %iprop(True) %doneOrCrashed %_ %_ %_ %inferInstance %inferInstance
+    %inferInstance %inferInstance [] with Uk
+  · ipureintro
     trivial
   imod chain_alloc m k $$ Wk Hkk with ⟨%c, %T, %kids, %hT, Hkk, HT⟩
   icases kids_fresh k c T kids (fun j => finallyI (oblN.@j) j 1 doneOrCrashed)
@@ -149,15 +150,16 @@ theorem worker_obligations_alloc (N m : Nat) :
   iapply BigSepS.bigSepS_singleton.mpr
   iexact Fk
 
-omit [ModelGS Empty GF] in
+omit [ModelGS Empty GF] [FullDomain GF] in
 /-- The ghost variable of the state splits in two halves. -/
 theorem stVar_halves (b f : Bool) :
     stVar (GF := GF) 1 b f ⊢ stVar (Qp.half 1) b f ∗ stVar (Qp.half 1) b f := by
-  have h := ghost_var_split (GF := GF) (CrashGS.varName GF) (b, f) (Qp.half 1) (Qp.half 1)
+  have h := ghost_var_split (I := GF.I) (U := GF.U) (G := GF.G) (CrashGS.varName GF) (b, f)
+    (Qp.half 1) (Qp.half 1)
   rw [Qp.half_add_half] at h
   exact wand_entails h
 
-omit [CrashGS GF] in
+omit [CrashGS GF] [FullDomain GF] in
 /-- A terminated thread with the postcondition `True`. -/
 theorem liftTerm_of_done (j : ThreadId) (v : Unit) :
     Th.done j ⊢@{IProp GF} lwp.liftTerm j (fun _ _ => iprop(True)) v := by
@@ -168,7 +170,7 @@ theorem liftTerm_of_done (j : ThreadId) (v : Unit) :
 /-- The pool without the reviver: the worker and the killer. -/
 abbrev tpKill (N : Nat) : ThreadPool Exp := [.work N, .kill]
 
-omit [ModelGS Empty GF] in
+omit [ModelGS Empty GF] [FullDomain GF] in
 /-- The state interpretation of an initial configuration: the worker, then threads that are not
 workers. -/
 theorem crashInterp_init (N : Nat) (rest : List Exp)
@@ -189,24 +191,23 @@ theorem crashInterp_init (N : Nat) (rest : List Exp)
 /-- The worker's side of the initial resources: its obligations, the finally on `k` for
 adequacy, the shared invariant and the worker's `lWP`. -/
 theorem worker_init (N m : Nat) :
-    stVar (GF := GF) (Qp.half 1) true false ⊢ £ₙ 1 -∗ thActive 0 -∗ thKids 0 ∅ -∗
-      thCarriers 0 ∅ -∗ |={⊤}=>m ∃ P : IProp GF, (P ⊨ₜ gCrash) ∗ P ∗
-        (P -∗ |={⊤}=>m ∃ (k : OblId) (S : OblIds) (kids : OblId → OblIds), ⌜HangsBelow {k} S kids⌝ ∗
-          inv invN (crashInv k S kids) ∗
+    stVar (GF := GF) (Qp.half 1) true false ⊢ thActive 0 -∗ thKids 0 ∅ -∗
+      thCarriers 0 ∅ -∗ |={⊤}=>m ∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ gCrash) ∗ P.1 ∗
+        (P.1 -∗ |={⊤}=>m ∃ (k : OblId) (S : OblIds) (kids : OblId → OblIds),
+          ⌜HangsBelow {k} S kids⌝ ∗ inv invN (crashInv k S kids) ∗
           lWP (Exp.work N) @ 0; ⊤ {{ lwp.liftTerm 0 (fun _ _ => iprop(True)) }}) := by
-  iintro Hv Hc0 Ha0 Hk0 HB0
+  iintro Hv Ha0 Hk0 HB0
   imod worker_obligations_alloc N m $$ Hk0 HB0 with
     ⟨%k, %c, %T, %kids, %⟨hk, hT⟩, Hk0, HB0, HF, Uk, Hkk, HT⟩
   imodintro
-  iexists finallyI (oblN.@k) k 1 doneOrCrashed
+  iexists _, ⟨finallyI (oblN.@k) k 1 doneOrCrashed, HasRank.fits⟩
   isplitr
   · iapply guar_finallyI
   iframe Uk
   iintro Uk
   imod inv_alloc invN ⊤ (crashInv k ({k} ∪ T) fun j => if j = k then c else kids j)
     $$ [Hv Ha0 Hk0 Uk Hkk HT] with #HI
-  · inext
-    iunfold crashInv
+  · iunfold crashInv
     iexists true, false
     iframe Hv
     simp only [crashProto]
@@ -222,24 +223,24 @@ theorem worker_init (N m : Nat) :
   · ipureintro
     exact hT.insert hk
   iapply lwp_mono (liftTerm_of_done 0)
-  iapply worker_spec k _ _ (hT.insert hk) $$ HI %N %{k} Hc0 HB0 %(.inr rfl) HF
+  iapply worker_spec k _ _ (hT.insert hk) $$ HI %N %{k} HB0 %(.inr rfl) HF
 
 /-- The initial resources of `[work N, kill]`, the worker owing `m + 1` obligations: the worker's,
 then the killer's `lWP`. -/
 theorem init (N m : Nat) :
-    stVar (GF := GF) (Qp.half 1) true false ⊢ £ₙ 1 -∗ £ₙ 1 -∗
+    stVar (GF := GF) (Qp.half 1) true false ⊢
       ([∗list] j ∈ List.range (tpKill N).length, thActive j ∗ thKids j ∅ ∗ thCarriers j ∅) -∗
-      |={⊤}=>m ∃ P : IProp GF, (P ⊨ₜ gCrash) ∗ P ∗
-        (P -∗ |={⊤}=>m [∗list] j ↦ e ∈ tpKill N,
+      |={⊤}=>m ∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ gCrash) ∗ P.1 ∗
+        (P.1 -∗ |={⊤}=>m [∗list] j ↦ e ∈ tpKill N,
           lWP e @ j; ⊤ {{ lwp.liftTerm j (fun _ _ => iprop(True)) }}) := by
   have hr : List.range (tpKill N).length = [0, 1] := rfl
   rw [hr]
-  iintro Hv Hc0 Hc1 HT
+  iintro Hv HT
   icases BigSepL.bigSepL_cons.mp $$ HT with ⟨⟨Ha0, Hk0, HB0⟩, HT⟩
   icases BigSepL.bigSepL_singleton.mp $$ HT with ⟨Ha1, Hk1, HB1⟩
-  imod worker_init N m $$ Hv Hc0 Ha0 Hk0 HB0 with ⟨%P, #HG, HP, Hwp⟩
+  imod worker_init N m $$ Hv Ha0 Hk0 HB0 with ⟨%s, %P, #HG, HP, Hwp⟩
   imodintro
-  iexists P
+  iexists s, P
   iframe HG HP
   iintro HP
   imod Hwp $$ HP with ⟨%k, %S, %kids, %hF, #HI, Hw⟩
@@ -248,7 +249,7 @@ theorem init (N m : Nat) :
   iframe Hw
   iapply BigSepL.bigSepL_singleton.mpr
   iapply lwp_mono (liftTerm_of_done 1)
-  iapply killer_spec k S kids hF $$ HI Hc1 Ha1 Hk1 HB1
+  iapply killer_spec k S kids hF $$ HI Ha1 Hk1 HB1
 
 /-- The pool with the reviver: the worker, the killer and the reviver. -/
 abbrev tpRevive (N : Nat) : ThreadPool Exp := [.work N, .kill, .revive]
@@ -256,20 +257,20 @@ abbrev tpRevive (N : Nat) : ThreadPool Exp := [.work N, .kill, .revive]
 /-- The initial resources of `[work N, kill, revive]`, the worker owing `m + 1` obligations: the
 worker's, then the killer's and the reviver's `lWP`s. -/
 theorem init_revive (N m : Nat) :
-    stVar (GF := GF) (Qp.half 1) true false ⊢ £ₙ 1 -∗ £ₙ 1 -∗ £ₙ 1 -∗
+    stVar (GF := GF) (Qp.half 1) true false ⊢
       ([∗list] j ∈ List.range (tpRevive N).length, thActive j ∗ thKids j ∅ ∗ thCarriers j ∅) -∗
-      |={⊤}=>m ∃ P : IProp GF, (P ⊨ₜ gCrash) ∗ P ∗
-        (P -∗ |={⊤}=>m [∗list] j ↦ e ∈ tpRevive N,
+      |={⊤}=>m ∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ gCrash) ∗ P.1 ∗
+        (P.1 -∗ |={⊤}=>m [∗list] j ↦ e ∈ tpRevive N,
           lWP e @ j; ⊤ {{ lwp.liftTerm j (fun _ _ => iprop(True)) }}) := by
   have hr : List.range (tpRevive N).length = [0, 1, 2] := rfl
   rw [hr]
-  iintro Hv Hc0 Hc1 Hc2 HT
+  iintro Hv HT
   icases BigSepL.bigSepL_cons.mp $$ HT with ⟨⟨Ha0, Hk0, HB0⟩, HT⟩
   icases BigSepL.bigSepL_cons.mp $$ HT with ⟨⟨Ha1, Hk1, HB1⟩, HT⟩
   icases BigSepL.bigSepL_singleton.mp $$ HT with ⟨Ha2, Hk2, HB2⟩
-  imod worker_init N m $$ Hv Hc0 Ha0 Hk0 HB0 with ⟨%P, #HG, HP, Hwp⟩
+  imod worker_init N m $$ Hv Ha0 Hk0 HB0 with ⟨%s, %P, #HG, HP, Hwp⟩
   imodintro
-  iexists P
+  iexists s, P
   iframe HG HP
   iintro HP
   imod Hwp $$ HP with ⟨%k, %S, %kids, %hF, #HI, Hw⟩
@@ -277,12 +278,12 @@ theorem init_revive (N m : Nat) :
   iapply BigSepL.bigSepL_cons.mpr
   iframe Hw
   iapply BigSepL.bigSepL_cons.mpr
-  isplitl [Hc1 Ha1 Hk1 HB1]
+  isplitl [Ha1 Hk1 HB1]
   · iapply lwp_mono (liftTerm_of_done 1)
-    iapply killer_spec k S kids hF $$ HI Hc1 Ha1 Hk1 HB1
+    iapply killer_spec k S kids hF $$ HI Ha1 Hk1 HB1
   · iapply BigSepL.bigSepL_singleton.mpr
     iapply lwp_mono (liftTerm_of_done 2)
-    iapply reviver_spec k S kids $$ HI Hc2 Ha2 Hk2 HB2
+    iapply reviver_spec k S kids $$ HI Ha2 Hk2 HB2
 
 end Init
 
@@ -295,19 +296,17 @@ theorem adequacy (N : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : isBehavi
   refine lwp_adequacy_temporal (GF := CrashGF) true (tpKill N) gCrash finishedOrCrashed
     gCrash_external_subset τ hbeh hfair (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg))
     hpos hinit ?_
-  intro _ _
-  refine ⟨Ordinal.ofNat (1 + 1), ?_⟩
-  imod ghost_var_alloc (GF := CrashGF) (true, false) with ⟨%γ, Hγ⟩
+  intro _ _ _
+  imod ghost_var_alloc (G := CrashGF.G) (true, false) with ⟨%γ, Hγ⟩
   letI : CrashGS CrashGF := { toTemporalGS := ‹_›, varName := γ }
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), (fun _ _ => iprop(True))
   icases stVar_halves true false $$ Hγ with ⟨Hs, Hv⟩
   isplitl [Hs]
   · iapply crashInterp_init N [.kill] (fun j n h => by rcases j with _ | j <;> simp at h) $$ Hs
-  iintro Hc HT -
-  icases (tlc_split_nat 1 1).mp $$ Hc with ⟨Hc0, Hc1⟩
+  iintro HT -
   ihave HT := init_threads_of_not_crashed (fun j => not_crashed_true _ j) $$ HT
-  iapply init N N $$ Hv Hc0 Hc1 HT
+  iapply init N N $$ Hv HT
 
 /-- **Liveness of `[work N, kill, revive]`.** On every behavior from the initial configuration,
 started alive, on which the active threads are fairly scheduled, eventually the worker has
@@ -318,9 +317,8 @@ theorem revive_adequacy (N : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : i
   refine lwp_adequacy_temporal (GF := CrashGF) true (tpRevive N) gCrash finishedOrCrashed
     gCrash_external_subset τ hbeh hfair (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg))
     hpos hinit ?_
-  intro _ _
-  refine ⟨Ordinal.ofNat (1 + 1 + 1), ?_⟩
-  imod ghost_var_alloc (GF := CrashGF) (true, false) with ⟨%γ, Hγ⟩
+  intro _ _ _
+  imod ghost_var_alloc (G := CrashGF.G) (true, false) with ⟨%γ, Hγ⟩
   letI : CrashGS CrashGF := { toTemporalGS := ‹_›, varName := γ }
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), (fun _ _ => iprop(True))
@@ -328,11 +326,9 @@ theorem revive_adequacy (N : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : i
   isplitl [Hs]
   · iapply crashInterp_init N [.kill, .revive]
       (fun j n h => by rcases j with _ | _ | j <;> simp at h) $$ Hs
-  iintro Hc HT -
-  icases (tlc_split_nat (1 + 1) 1).mp $$ Hc with ⟨Hc, Hc2⟩
-  icases (tlc_split_nat 1 1).mp $$ Hc with ⟨Hc0, Hc1⟩
+  iintro HT -
   ihave HT := init_threads_of_not_crashed (fun j => not_crashed_true _ j) $$ HT
-  iapply init_revive N N $$ Hv Hc0 Hc1 Hc2 HT
+  iapply init_revive N N $$ Hv HT
 
 /-! The theorems depend only on the standard axioms. -/
 
