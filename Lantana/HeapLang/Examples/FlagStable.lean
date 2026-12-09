@@ -27,7 +27,7 @@ namespace Lantana.HeapLang.Examples.FlagStable
 open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language
 open Lantana.HeapLang.Examples.Flag (init set wait v0 v1 flagN alwaysN pointsToN pointsToSpec
   pointsToTr flagRun)
-open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
+open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-- The namespace of the invariant of the set flag. -/
 def valueN : Namespace := flagN.@"value"
@@ -35,7 +35,7 @@ def valueN : Namespace := flagN.@"value"
 /-! ## The invariant -/
 
 section Invariant
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 /-- The flag is `0` until it is `1` forever (half of the until on `k`), or `k` is discharged
 and the flag is `1` forever. -/
@@ -43,37 +43,51 @@ def flagInv (l : Loc) (k : OblId) : IProp GF :=
   iprop(untilI pointsToN k (1 : Qp).half iprop(l ↦ some v0) (alwaysI valueN iprop(l ↦ some v1)) ∨
     (Obl.discharged k ∗ alwaysI valueN iprop(l ↦ some v1)))
 
+instance flagInv_hasRank (l : Loc) (k : OblId) :
+    HasRank (flagInv (GF := GF) l k) (Rank.succ (Rank.succ Rank.zero)) := by
+  unfold flagInv; infer_instance
+
 /-- The flag `l` on the obligation `k` with witness layer `ℓ` (persistent). -/
 def isFlag (l : Loc) (k : OblId) (ℓ : Layer) : IProp GF :=
   iprop(Wit.layer k ℓ ∗ alwaysI alwaysN (flagInv l k))
+
+instance isFlag_hasRank (l : Loc) (k : OblId) (ℓ : Layer) :
+    HasRank (isFlag (GF := GF) l k ℓ) (Rank.succ (Rank.succ (Rank.succ Rank.zero))) := by
+  unfold isFlag; infer_instance
 
 /-- The setter's token: the other half of the until. -/
 def flagTk (l : Loc) (k : OblId) : IProp GF :=
   untilI pointsToN k (1 : Qp).half iprop(l ↦ some v0) (alwaysI valueN iprop(l ↦ some v1))
 
+instance flagTk_hasRank (l : Loc) (k : OblId) :
+    HasRank (flagTk (GF := GF) l k) (Rank.succ (Rank.succ Rank.zero)) := by
+  unfold flagTk; infer_instance
+
 instance isFlag_persistent (l : Loc) (k : OblId) (ℓ : Layer) :
     Persistent (isFlag (GF := GF) l k ℓ) := by
   unfold isFlag; infer_instance
 
-/-- The specification inferred from `isFlag`: always, `0` until always `1`, or always `1`. -/
-def flagTrSpec (l : Loc) : TrSpec Exp State Empty GF :=
-  TrSpec.true ∧ₛ
-    □ₛ ((pointsToSpec l v0 Uₛ □ₛ pointsToSpec l v1) ∨ₛ
-      (TrSpec.true ∧ₛ □ₛ pointsToSpec l v1))
+/-- The property inferred from `isFlag`: always, `0` until always `1`, or always `1`. -/
+def flagTrSpec (l : Loc) : TrProp (EventCfg Exp State Empty) :=
+  ⌜True⌝ₜ ∧ₜ
+    □ₜ ((pointsToSpec l v0 Uₜ □ₜ pointsToSpec l v1) ∨ₜ
+      (⌜True⌝ₜ ∧ₜ □ₜ pointsToSpec l v1))
+
+variable [FullDomain GF]
 
 instance guarOf_flagInv (l : Loc) (k : OblId) :
     GuarOf (flagInv (GF := GF) l k)
-      ((pointsToSpec l v0 Uₛ □ₛ pointsToSpec l v1) ∨ₛ
-        (TrSpec.true ∧ₛ □ₛ pointsToSpec l v1)) := by
-  unfold flagInv; infer_instance
+      ((pointsToSpec l v0 Uₜ □ₜ pointsToSpec l v1) ∨ₜ
+        (⌜True⌝ₜ ∧ₜ □ₜ pointsToSpec l v1)) := by
+  unfold flagInv; exact guarOf_or _ _
 
 theorem guar_isFlag (l : Loc) (k : OblId) (ℓ : Layer) :
     ⊢@{IProp GF} isFlag l k ℓ ⊨ₜ flagTrSpec l := by
-  unfold isFlag flagTrSpec; exact IntoGuar.into_guar
+  unfold isFlag flagTrSpec; exact (guarOf_sep _ _).guar_of
 
 theorem guar_flagTk (l : Loc) (k : OblId) :
-    ⊢@{IProp GF} flagTk l k ⊨ₜ (pointsToSpec l v0 Uₛ □ₛ pointsToSpec l v1) := by
-  unfold flagTk; exact IntoGuar.into_guar
+    ⊢@{IProp GF} flagTk l k ⊨ₜ (pointsToSpec l v0 Uₜ □ₜ pointsToSpec l v1) := by
+  unfold flagTk; exact (guarOf_untilI _ _).guar_of
 
 /-- The flag's guarantee as an instance, for the inference (and checking) of the guarantees of
 formulas containing `isFlag`. -/
@@ -83,27 +97,24 @@ instance guarOf_isFlag (l : Loc) (k : OblId) (ℓ : Layer) :
 
 /-- The setter's token's guarantee as an instance. -/
 instance guarOf_flagTk (l : Loc) (k : OblId) :
-    GuarOf (flagTk (GF := GF) l k) (pointsToSpec l v0 Uₛ □ₛ pointsToSpec l v1) :=
+    GuarOf (flagTk (GF := GF) l k) (pointsToSpec l v0 Uₜ □ₜ pointsToSpec l v1) :=
   ⟨guar_flagTk l k⟩
 
 /-- The response property: whenever the flag is `0`, it is eventually `1` forever. -/
 def flagResponse (l : Loc) : TrProp (EventCfg Exp State Empty) :=
   □ₜ (pointsToTr l v0 →ₜ ◇ₜ □ₜ pointsToTr l v1)
 
-omit [ModelGS Idx GF] [HeapGS GF] in
 /-- The until gives the eventually, and an always holds now: unlike in `Flag`, the antecedent
 is not needed. -/
-theorem flagTrSpec_flagResponse (l : Loc) :
-    (flagTrSpec (GF := GF) l).external ⊆ flagResponse l := by
+theorem flagTrSpec_flagResponse (l : Loc) : flagTrSpec l ⊆ flagResponse l := by
   intro τ ⟨_, h⟩ m hm _
   rcases h m hm with hU | ⟨_, h₁⟩
   · exact TrProp.until_eventually _ hU
   · exact TrProp.eventually_intro _ h₁
 
 theorem isFlag_response (l : Loc) (k : OblId) (ℓ : Layer) :
-    ⊢@{IProp GF} isFlag l k ℓ ⊨ₜ
-      (flagTrSpec l).cast (flagResponse l) (flagTrSpec_flagResponse l) :=
-  (guar_isFlag l k ℓ).trans (guar_cast _ _)
+    ⊢@{IProp GF} isFlag l k ℓ ⊨ₜ flagResponse l :=
+  (guar_isFlag l k ℓ).trans (guar_weaken (flagTrSpec_flagResponse l))
 
 /-- Initialization: a new obligation below `p` carrying the flag. -/
 theorem isFlag_init (E : CoPset) (l : Loc) (p : Parent) (K B : OblIds) (ℓ : Layer)
@@ -113,14 +124,12 @@ theorem isFlag_init (E : CoPset) (l : Loc) (p : Parent) (K B : OblIds) (ℓ : La
         oblKids k ∅ ∗ Obl.fuel k ℓ μ ∗ flagTk l k ∗ isFlag l k ℓ := by
   iintro #Hle Ptr Kp HB
   imod untilI_alloc (E := E) p K B ℓ μ $$ Hle Kp HB with ⟨%k, %hk, Kp, HB, Kk, Fk, #Wk, H⟩
-  imod H $$ %E %pointsToN %iprop(l ↦ some v0) %(alwaysI valueN iprop(l ↦ some v1)) [Ptr] with H
-  · inext
-    iexact Ptr
+  imod H $$ %E %pointsToN %iprop(l ↦ some v0) %(alwaysI valueN iprop(l ↦ some v1)) %_ %_ %_
+    %inferInstance %inferInstance %inferInstance %inferInstance Ptr with H
   icases untilI_frac_split (q₁ := (1 : Qp).half) (q₂ := (1 : Qp).half)
     (Qp.half_add_half 1).symm $$ H with ⟨H1, H2⟩
   imod alwaysI_alloc (E := E) (N := alwaysN) (P := flagInv l k) $$ [H1] with #HA
-  · inext
-    unfold flagInv
+  · unfold flagInv
     ileft
     iexact H1
   imodintro
@@ -141,29 +150,32 @@ end Invariant
 The statements of `Flag`'s, for the stable flag. -/
 
 section Specs
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [M : ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
-theorem init_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : OblIds) (p : Parent)
+section Register
+variable [FullDomain GF]
+
+theorem init_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (p : Parent)
     (K B : OblIds) (ℓ : Layer) (m : Measure) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&init) #()) ∗ thCarriers i G ∗
           ([∗set] g ∈ G, Obl.fuel g 0 μ) ∗ Par.le p ℓ ∗ Par.kids p K ∗ Par.bill p B }}}
         hl(v(&init) #()) @ i
-      l{{{ (x : Loc) (k : OblId), RET hl_val(#x); threadExpr i C hl(#x) ∗ £ₒ lc ∗
+      l{{{ (x : Loc) (k : OblId), RET hl_val(#x); threadExpr i C hl(#x) ∗
         thCarriers i G ∗ ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
         oblKids k ∅ ∗ Obl.fuel k ℓ m ∗
         flagTk x k ∗ isFlag x k ℓ }}} := by
-  refine ⟨10, fun lc i G p K B ℓ m C => ?_⟩
+  refine ⟨10, fun i G p K B ℓ m C => ?_⟩
   iintro %Φ !> ⟨HT, HG, HF, #HB, HK, Hb⟩ HΦ
   ihave HF := Obl.fuels_init G 10 0 $$ HF
   unfold init
-  lwp_step HT HG HF with Hlc : lc
+  lwp_step HT HG HF
   lwp_expr_simp
   iapply lwp_mupd
   icases Obl.fuels_add 1 8 G $$ HF with ⟨HF, -⟩
-  iapply lwp_alloc (o := 0) (C := C) (G := G) (R := ∅) $$ [HT HG HF]
+  iapply lwp_alloc (C := C) (G := G) (R := ∅) $$ [HT HG HF]
   · iframe HT
     iapply stepPre_nil $$ HG HF
-  iintro %x ⟨HT, ⟨-, HG, -⟩, Hx, -⟩
+  iintro %x ⟨HT, ⟨HG, -⟩, Hx, -⟩
   rw [show (hl_val(#0) : Val) = v0 from rfl]
   imod isFlag_init ⊤ x p K B ℓ m $$ HB Hx HK Hb with ⟨%k, %hk, HK, Hb, Hkk, Hf, Htk, #Hflag⟩
   imodintro
@@ -175,30 +187,26 @@ theorem init_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : OblIds
   · iexact Hflag
 
 /-- `set` allocates the invariant of the set flag after its store. -/
-theorem set_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblIds)
+theorem set_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds)
     (p : Parent) (K : OblIds) (k : OblId) (ℓ : Layer) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&set) #l) ∗ thCarriers i G ∗
           ([∗set] g ∈ G, Obl.fuel g 0 μ) ∗ Par.kids p K ∗ ⌜k ∈ K⌝ ∗
           oblKids k ∅ ∗ flagTk l k ∗ isFlag l k ℓ }}}
         hl(v(&set) #l) @ i
-      l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ £ₒ lc ∗ thCarriers i G ∗
+      l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ thCarriers i G ∗
         Par.kids p (K.erase k) ∗ Obl.discharged k }}} := by
-  refine ⟨10, fun lc i l G p K k ℓ C => ?_⟩
+  refine ⟨10, fun i l G p K k ℓ C => ?_⟩
   iintro %Φ !> ⟨HT, HG, HF, HK, %hk, Hkk, HU, #Hflag⟩ HΦ
   ihave HF := Obl.fuels_init G 10 0 $$ HF
   unfold isFlag Flag.set
   icases Hflag with ⟨#Wk, #HA⟩
-  lwp_step HT HG HF with Hlc : lc +ₕ 1 +ₕ 1
-  icases tlc_split.mp $$ Hlc with ⟨Hlc, Hc2⟩
-  icases tlc_split.mp $$ Hlc with ⟨Hlc, Hc1⟩
+  lwp_step HT HG HF
   lwp_expr_simp
   icases Obl.fuels_add 1 8 G $$ HF with ⟨HF, -⟩
   ihave Hacc := alwaysI_acc (E := ⊤) (N := alwaysN) (P := flagInv l k)
     (fun _ _ => CoPset.mem_full) $$ HA
   ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
   imod Hacc with ⟨Hinv, Hclose⟩
-  iapply lwp_credit_later $$ Hc1
-  inext
   unfold flagInv flagTk
   icases Hinv with (Hinv | ⟨#Hd, -⟩)
   rotate_left
@@ -207,25 +215,19 @@ theorem set_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (l : Loc) (G
   ihave HU := untilI_frac_add (q := 1) (Qp.half_add_half 1).symm $$ HU Hinv
   ihave HU := untilI_discharge (E := ⊤ \ ↑alwaysN) Flag.pointsToN_subset $$ HU
   ihave HU := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ HU
-  imod HU
-  iapply lwp_credit_later $$ Hc2
-  inext
-  icases HU with ⟨Hl, Hdis⟩
-  iapply lwp_store (o := 0) (C := C) (G := G) (R := ∅) $$ [HT HG HF Hl]
+  imod HU with ⟨Hl, Hdis⟩
+  iapply lwp_store (C := C) (G := G) (R := ∅) $$ [HT HG HF Hl]
   · iframe HT Hl
     iapply stepPre_nil $$ HG HF
-  iintro ⟨HT, ⟨-, HG, -⟩, Hl⟩
+  iintro ⟨HT, ⟨HG, -⟩, Hl⟩
   rw [show (hl_val(#1) : Val) = v1 from rfl]
   -- The set flag becomes an invariant: the right formula of the until.
-  imod alwaysI_alloc (N := valueN) (P := iprop(l ↦ some v1)) $$ [Hl] with #Av
-  · inext
-    iexact Hl
+  imod alwaysI_alloc (N := valueN) (P := iprop(l ↦ some v1)) $$ Hl with #Av
   imod Hdis $$ %p %K %hk HK Hkk Av %_ with H
   imod H with ⟨-, HK, #Hd⟩
   imodintro
   imod Hclose $$ []
-  · inext
-    iright
+  · iright
     isplitl
     · iexact Hd
     · iexact Av
@@ -235,26 +237,26 @@ theorem set_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (l : Loc) (G
   iexact Hd
 
 /-- The same operations when the flag's obligation is a child of the calling thread itself. -/
-theorem init_thread_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G : OblIds) (ℓ : Layer)
+theorem init_thread_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (ℓ : Layer)
     (m : Measure) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&init) #()) ∗ thKids i G ∗ thCarriers i G ∗
           ([∗set] g ∈ G, Obl.fuel g 0 μ) }}}
         hl(v(&init) #()) @ i
-      l{{{ (x : Loc) (k : OblId), RET hl_val(#x); threadExpr i C hl(#x) ∗ £ₒ lc ∗
+      l{{{ (x : Loc) (k : OblId), RET hl_val(#x); threadExpr i C hl(#x) ∗
         ⌜k ∉ G⌝ ∗ thKids i (G.insert k) ∗ thCarriers i (G.insert k) ∗ oblKids k ∅ ∗
         Obl.fuel k ℓ m ∗ flagTk x k ∗ isFlag x k ℓ }}} := by
-  refine ⟨10, fun lc i G ℓ m C => ?_⟩
+  refine ⟨10, fun i G ℓ m C => ?_⟩
   iintro %Φ !> ⟨HT, HK, HG, HF⟩ HΦ
   ihave HF := Obl.fuels_init G 10 0 $$ HF
   unfold init
-  lwp_step HT HG HF with Hlc : lc
+  lwp_step HT HG HF
   lwp_expr_simp
   iapply lwp_mupd
   icases Obl.fuels_add 1 8 G $$ HF with ⟨HF, -⟩
-  iapply lwp_alloc (o := 0) (C := C) (G := G) (R := ∅) $$ [HT HG HF]
+  iapply lwp_alloc (C := C) (G := G) (R := ∅) $$ [HT HG HF]
   · iframe HT
     iapply stepPre_nil $$ HG HF
-  iintro %x ⟨HT, ⟨-, HG, -⟩, Hx, -⟩
+  iintro %x ⟨HT, ⟨HG, -⟩, Hx, -⟩
   rw [show (hl_val(#0) : Val) = v0 from rfl]
   imod isFlag_init ⊤ x (.thread i) G G ℓ m $$ [] Hx HK HG with
     ⟨%k, %hk, HK, HG, Hkk, Hf, Htk, #Hflag⟩
@@ -267,30 +269,26 @@ theorem init_thread_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (G :
     exact hk
   · iexact Hflag
 
-theorem set_thread_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblIds)
+theorem set_thread_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds)
     (k : OblId) (ℓ : Layer) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&set) #l) ∗ thKids i G ∗ thCarriers i G ∗
           ([∗set] g ∈ G, Obl.fuel g 0 μ) ∗ ⌜k ∈ G⌝ ∗ oblKids k ∅ ∗
           flagTk l k ∗ isFlag l k ℓ }}}
         hl(v(&set) #l) @ i
-      l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ £ₒ lc ∗ thKids i (G.erase k) ∗
+      l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ thKids i (G.erase k) ∗
         thCarriers i (G.erase k) ∗ Obl.discharged k }}} := by
-  refine ⟨10, fun lc i l G k ℓ C => ?_⟩
+  refine ⟨10, fun i l G k ℓ C => ?_⟩
   iintro %Φ !> ⟨HT, HK, HG, HF, %hk, Hkk, HU, #Hflag⟩ HΦ
   ihave HF := Obl.fuels_init G 10 0 $$ HF
   unfold isFlag Flag.set
   icases Hflag with ⟨#Wk, #HA⟩
-  lwp_step HT HG HF with Hlc : lc +ₕ 1 +ₕ 1
-  icases tlc_split.mp $$ Hlc with ⟨Hlc, Hc2⟩
-  icases tlc_split.mp $$ Hlc with ⟨Hlc, Hc1⟩
+  lwp_step HT HG HF
   lwp_expr_simp
   icases Obl.fuels_add 1 8 G $$ HF with ⟨HF, -⟩
   ihave Hacc := alwaysI_acc (E := ⊤) (N := alwaysN) (P := flagInv l k)
     (fun _ _ => CoPset.mem_full) $$ HA
   ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
   imod Hacc with ⟨Hinv, Hclose⟩
-  iapply lwp_credit_later $$ Hc1
-  inext
   unfold flagInv flagTk
   icases Hinv with (Hinv | ⟨#Hd, -⟩)
   rotate_left
@@ -299,26 +297,20 @@ theorem set_thread_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (l : 
   ihave HU := untilI_frac_add (q := 1) (Qp.half_add_half 1).symm $$ HU Hinv
   ihave HU := untilI_discharge (E := ⊤ \ ↑alwaysN) Flag.pointsToN_subset $$ HU
   ihave HU := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ HU
-  imod HU
-  iapply lwp_credit_later $$ Hc2
-  inext
-  icases HU with ⟨Hl, Hdis⟩
-  iapply lwp_store (o := 0) (C := C) (G := G) (R := ∅) $$ [HT HG HF Hl]
+  imod HU with ⟨Hl, Hdis⟩
+  iapply lwp_store (C := C) (G := G) (R := ∅) $$ [HT HG HF Hl]
   · iframe HT Hl
     iapply stepPre_nil $$ HG HF
-  iintro ⟨HT, ⟨-, HG, -⟩, Hl⟩
+  iintro ⟨HT, ⟨HG, -⟩, Hl⟩
   rw [show (hl_val(#1) : Val) = v1 from rfl]
   -- The set flag becomes an invariant: the right formula of the until.
-  imod alwaysI_alloc (N := valueN) (P := iprop(l ↦ some v1)) $$ [Hl] with #Av
-  · inext
-    iexact Hl
+  imod alwaysI_alloc (N := valueN) (P := iprop(l ↦ some v1)) $$ Hl with #Av
   imod Hdis $$ %(.thread i) %G %hk HK Hkk Av %_ with H
   imod H with ⟨-, HK, #Hd⟩
   imod Th.carriers_erase_discharged _ i G k $$ HG Hd with HG
   imodintro
   imod Hclose $$ []
-  · inext
-    iright
+  · iright
     isplitl
     · iexact Hd
     · iexact Av
@@ -327,22 +319,32 @@ theorem set_thread_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (l : 
   iframe
   iexact Hd
 
+end Register
+
+/-! Waiting registers nothing and opens the invariants of ranks zero, one and two: it holds at
+any temporal layer and over any domain with these three ranks. -/
+
+section Use
+variable [TemporalInterp Exp State Empty GF] [InDomain M.toInvGS Rank.zero]
+  [InDomain M.toInvGS (Rank.succ Rank.zero)]
+  [InDomain M.toInvGS (Rank.succ (Rank.succ Rank.zero))]
+
 /-- Waiting is fair: the caller's fuel is at the layer above the flag's witness layer. -/
-theorem wait_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblIds) (k : OblId)
+theorem wait_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds) (k : OblId)
     (ℓ : Layer) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&wait) #l) ∗ thCarriers i G ∗
           ([∗set] g ∈ G, Obl.fuel g ℓ.succ μ) ∗ isFlag l k ℓ }}}
         hl(v(&wait) #l) @ i
-      l{{{ RET v1; threadExpr i C hl(#1) ∗ £ₒ lc ∗ thCarriers i G ∗
+      l{{{ RET v1; threadExpr i C hl(#1) ∗ thCarriers i G ∗
         Obl.discharged k }}} := by
-  refine ⟨5 * ▽ + 5, fun lc i l G k ℓ C => ?_⟩
+  refine ⟨5 * ▽ + 5, fun i l G k ℓ C => ?_⟩
   iintro %Φ !> ⟨HT, HG, HF, #Hflag⟩ HΦ
   unfold isFlag
   icases Hflag with ⟨#Wk, #HA⟩
   icases (Obl.fuel_add_set G ℓ.succ (5 * ▽) 5).mp $$ HF with ⟨HFw, HF⟩
   imod Wit.layer_ind k ℓ G ℓ.succ 5
     iprop(threadExpr i C hl(v(&wait) #l) -∗ thCarriers i G -∗
-      (threadExpr i C hl(#1) ∗ £ₒ lc ∗ thCarriers i G ∗ Obl.discharged k -∗ Φ v1) -∗
+      (threadExpr i C hl(#1) ∗ thCarriers i G ∗ Obl.discharged k -∗ Φ v1) -∗
       ([∗set] g ∈ G, Obl.fuel g ℓ.succ 5) -∗ lWP hl(v(&wait) #l) @ i {{ Φ }})
     (Ordinals.Ordinal.lt_succ ℓ) $$ [HFw] with HP
   · isplitl []
@@ -352,43 +354,32 @@ theorem wait_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (l : Loc) (
       iintro HT HG HΦ HF
       ihave HF := Obl.fuels_init G 5 ℓ.succ $$ HF
       unfold wait
-      lwp_step HT HG HF with Hc : 1 +ₕ 1
-      icases tlc_split.mp $$ Hc with ⟨Hc1, Hc2⟩
+      lwp_step HT HG HF
       lwp_expr_simp
       lwp_bind hl(!#l) HT
       ihave Hacc := alwaysI_acc (E := ⊤) (N := alwaysN) (P := flagInv l k)
         (fun _ _ => CoPset.mem_full) $$ HA
       ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
       imod Hacc with ⟨Hinv, Hclose⟩
-      iapply lwp_credit_later $$ Hc1
-      inext
       unfold flagInv
       icases Hinv with (Hinv | ⟨#Hd, #Av⟩)
       · ihave Hu := untilI_acc (E := ⊤ \ ↑alwaysN) Flag.pointsToN_subset $$ Hinv
         ihave Hu := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hu
-        imod Hu
-        iapply lwp_credit_later $$ Hc2
-        inext
-        icases Hu with ⟨Hl, Hucl⟩
+        imod Hu with ⟨Hl, Hucl⟩
         icases Obl.fuels_add 1 3 G $$ HF with ⟨HF1, HF⟩
-        iapply lwp_load (o := 0) (C := _ ++ C) (G := G) (R := {k}) $$ [HT HG HF1 Hl]
+        iapply lwp_load (C := _ ++ C) (G := G) (R := {k}) $$ [HT HG HF1 Hl]
         · iframe HT Hl
           iapply stepPre_wit $$ HG HF1 Wk
-        iintro ⟨HT, ⟨-, HG, HW⟩, Hl⟩
+        iintro ⟨HT, ⟨HG, HW⟩, Hl⟩
         icases Wit.creds_singleton k $$ HW with (Hwc | #Hd)
         rotate_left
-        · imod Hucl $$ [Hl] with Hu
-          · inext
-            iexact Hl
+        · imod Hucl $$ Hl with Hu
           iexfalso
           iapply untilI_discharged_false $$ Hu Hd
-        imod Hucl $$ [Hl] with Hu
-        · inext
-          iexact Hl
+        imod Hucl $$ Hl with Hu
         imodintro
         imod Hclose $$ [Hu]
-        · inext
-          ileft
+        · ileft
           iexact Hu
         imodintro
         ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
@@ -405,20 +396,15 @@ theorem wait_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (l : Loc) (
           (Flag.ndot_subset_diff flagN (by decide)) $$ Av
         ihave Hvacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hvacc
         imod Hvacc with ⟨Hl, Hvclose⟩
-        iapply lwp_credit_later $$ Hc2
-        inext
         icases Obl.fuels_add 1 3 G $$ HF with ⟨HF1, HF⟩
-        iapply lwp_load (o := 0) (C := _ ++ C) (G := G) (R := ∅) $$ [HT HG HF1 Hl]
+        iapply lwp_load (C := _ ++ C) (G := G) (R := ∅) $$ [HT HG HF1 Hl]
         · iframe HT Hl
           iapply stepPre_nil $$ HG HF1
-        iintro ⟨HT, ⟨-, HG, -⟩, Hl⟩
-        imod Hvclose $$ [Hl]
-        · inext
-          iexact Hl
+        iintro ⟨HT, ⟨HG, -⟩, Hl⟩
+        imod Hvclose $$ Hl
         imodintro
         imod Hclose $$ []
-        · inext
-          iright
+        · iright
           isplitl
           · iexact Hd
           · iexact Av
@@ -429,7 +415,7 @@ theorem wait_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (l : Loc) (
         rw [show (v1 == hl_val(#1)) = true from rfl]
         lwp_step HT HG HF
         simp only [Bool.not_true]
-        lwp_step HT HG HF with Hlc : lc
+        lwp_step HT HG HF
         iapply lwp_value'
         rw [show Φ hl_val(#1) = Φ v1 from rfl]
         iapply HΦ
@@ -440,18 +426,19 @@ theorem wait_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (l : Loc) (
     · iexact HFw
   iapply HP $$ HT HG HΦ HF
 
+end Use
+
 end Specs
 
 /-! ## Traces -/
 
 section Traces
-variable {GF : BundledGFunctors}
 
 /-- The flag at the level of traces: `0` until `1` forever, or `1` forever. -/
 def isFlagTr (l : Loc) : TrProp (EventCfg Exp State Empty) :=
   □ₜ ((pointsToTr l v0 Uₜ □ₜ pointsToTr l v1) ∨ₜ □ₜ pointsToTr l v1)
 
-theorem flagTrSpec_external_subset (l : Loc) : (flagTrSpec (GF := GF) l).external ⊆ isFlagTr l :=
+theorem flagTrSpec_external_subset (l : Loc) : flagTrSpec l ⊆ isFlagTr l :=
   fun _ ⟨_, h⟩ m hm => (h m hm).imp id And.right
 
 /-- Once the flag is `1`, it stays `1`. -/
@@ -469,7 +456,7 @@ theorem isFlagTr_stays (l : Loc) : isFlagTr l ⊆ flagStaysTr l := by
   · exact hA
 
 /-- Unlike in `Flag`, the guarantee says that once the flag is `1`, it stays `1`. -/
-theorem flagTrSpec_stays (l : Loc) : (flagTrSpec (GF := GF) l).external ⊆ flagStaysTr l :=
+theorem flagTrSpec_stays (l : Loc) : flagTrSpec l ⊆ flagStaysTr l :=
   TrProp.subset_trans (flagTrSpec_external_subset l) (isFlagTr_stays l)
 
 /-- The run `0, 1, 0, 1, 1, …` goes back to `0` … -/
@@ -478,8 +465,7 @@ theorem flagRun_goes_back (l : Loc) : ¬ flagStaysTr l ⟨0, flagRun l⟩ :=
 
 /-- … so it satisfies the guarantee of `Flag` (`Flag.flagRun_satisfies_guarantee`), but not
 this one. -/
-theorem flagRun_violates_guarantee (l : Loc) :
-    ¬ (flagTrSpec (GF := GF) l).external ⟨0, flagRun l⟩ :=
+theorem flagRun_violates_guarantee (l : Loc) : ¬ flagTrSpec l ⟨0, flagRun l⟩ :=
   fun h => flagRun_goes_back l (flagTrSpec_stays l _ h)
 
 end Traces
