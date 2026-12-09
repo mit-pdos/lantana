@@ -30,7 +30,7 @@ open scoped Lantana.TrProp
 universe u
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF]
   [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
 
@@ -171,14 +171,14 @@ instance guarOf_alwaysI [HasRank P r] [HasRank (alwaysI (Expr := Expr) (State :=
 instance guarOf_untilIGuar (G₁ G₂ : TrProp (EventCfg Expr State Event)) [HasRank P r]
     [HasRank Q r'] {m : GF.I} [e : RankEq (Rank.max r r') m]
     [HasRank (untilIGuar (Expr := Expr) (State := State) N k q P Q G₁ G₂) t]
-    [hr : RankLe (Rank.succ m) t] [InDomain GF m] :
+    [hr : RankLe (Rank.succ m) t] :
     GuarOf (untilIGuar (Expr := Expr) (State := State) N k q P Q G₁ G₂) (G₁ Uₜ G₂) := by
   obtain ⟨rfl⟩ := e
   exact ⟨guar_untilIGuar (Rank.succ_le_iff.mp hr.le)⟩
 
 instance guarOf_untilI [HasRank P r] [HasRank Q r'] {m : GF.I} [e : RankEq (Rank.max r r') m]
     [HasRank (untilI (Expr := Expr) (State := State) N k q P Q) t]
-    [hr : RankLe (Rank.succ m) t] [InDomain GF m]
+    [hr : RankLe (Rank.succ m) t]
     (G₁ G₂ : TrProp (EventCfg Expr State Event)) [GuarOf P G₁] [GuarOf Q G₂] :
     GuarOf (untilI (Expr := Expr) (State := State) N k q P Q) (G₁ Uₜ G₂) := by
   obtain ⟨rfl⟩ := e
@@ -187,7 +187,7 @@ instance guarOf_untilI [HasRank P r] [HasRank Q r'] {m : GF.I} [e : RankEq (Rank
 /-- A finally is inferred as such (`finallyI` is not unfolded by instance search). -/
 instance guarOf_finallyI [HasRank Q r']
     [HasRank (finallyI (Expr := Expr) (State := State) N k q Q) t] [hr : RankLe (Rank.succ r') t]
-    [InDomain GF r'] (G : TrProp (EventCfg Expr State Event)) [GuarOf Q G] :
+    (G : TrProp (EventCfg Expr State Event)) [GuarOf Q G] :
     GuarOf (finallyI (Expr := Expr) (State := State) N k q Q) (◇ₜ G) :=
   ⟨guar_finallyI_valid (Rank.succ_le_iff.mp hr.le) guar_true GuarOf.guar_of⟩
 
@@ -304,7 +304,7 @@ instance intoGuar_alwaysI (G : TrProp (EventCfg Expr State Event)) [HasRank P s]
 instance intoGuar_untilIGuar (G₁ G₂ : TrProp (EventCfg Expr State Event)) [HasRank P r]
     [HasRank Q r'] {m : GF.I} [e : RankEq (Rank.max r r') m]
     [HasRank (untilIGuar (Expr := Expr) (State := State) N k q P Q G₁ G₂) t]
-    [hr : RankLe (Rank.succ m) t] [InDomain GF m] :
+    [hr : RankLe (Rank.succ m) t] :
     IntoGuar (untilIGuar (Expr := Expr) (State := State) N k q P Q G₁ G₂) (G₁ Uₜ G₂) := by
   obtain ⟨rfl⟩ := e
   exact ⟨guar_untilIGuar (Rank.succ_le_iff.mp hr.le)⟩
@@ -312,14 +312,14 @@ instance intoGuar_untilIGuar (G₁ G₂ : TrProp (EventCfg Expr State Event)) [H
 instance intoGuar_untilI (G₁ G₂ : TrProp (EventCfg Expr State Event)) [HasRank P r]
     [HasRank Q r'] {m : GF.I} [e : RankEq (Rank.max r r') m]
     [HasRank (untilI (Expr := Expr) (State := State) N k q P Q) t]
-    [hr : RankLe (Rank.succ m) t] [InDomain GF m] [IntoGuar P G₁] [IntoGuar Q G₂] :
+    [hr : RankLe (Rank.succ m) t] [IntoGuar P G₁] [IntoGuar Q G₂] :
     IntoGuar (untilI (Expr := Expr) (State := State) N k q P Q) (G₁ Uₜ G₂) := by
   obtain ⟨rfl⟩ := e
   exact ⟨guar_untilI_valid (Rank.succ_le_iff.mp hr.le) IntoGuar.into_guar IntoGuar.into_guar⟩
 
 instance intoGuar_finallyI (G₁ G₂ : TrProp (EventCfg Expr State Event)) [HasRank Q r']
     [HasRank (finallyI (Expr := Expr) (State := State) N k q Q) t]
-    [hr : RankLe (Rank.succ r') t] [InDomain GF r'] [IntoGuar (iprop(True) : IProp GF) G₁]
+    [hr : RankLe (Rank.succ r') t] [IntoGuar (iprop(True) : IProp GF) G₁]
     [IntoGuar Q G₂] : IntoGuar (finallyI (Expr := Expr) (State := State) N k q Q) (G₁ Uₜ G₂) :=
   ⟨guar_finallyI_valid (Rank.succ_le_iff.mp hr.le) IntoGuar.into_guar IntoGuar.into_guar⟩
 
@@ -414,7 +414,7 @@ variable [StateInterpRank Expr State Event GF] {E : CoPset}
   {N N₁ N₂ : Namespace} {k : OblId} {s : GF.I}
 
 /-- Ghost quantification over the propositions of a rank, scoping over two temporal operators. -/
-theorem example_iprop [FullDomain GF] :
+theorem example_iprop :
     ⊢@{IProp GF} iprop(∃ Ψ : IPropAt GF s, alwaysI (Expr := Expr) (State := State) N₁ Ψ.1 ∗
       finallyI (Expr := Expr) (State := State) N₂ k 1 Ψ.1) ⊨ₜ (□ₜ ⌜True⌝ₜ ∧ₜ ◇ₜ ⌜True⌝ₜ) := by
   iapply guar_exists_ghost
@@ -431,7 +431,7 @@ theorem example_dynamic_inv (G : TrProp (EventCfg Expr State Event)) :
   guar_alwaysI_valid (Rank.lt_succ s) (guar_packed s G)
 
 /-- The same guarantee as `example_iprop`, inferred. -/
-theorem example_iprop_inferred [FullDomain GF] :
+theorem example_iprop_inferred :
     ⊢@{IProp GF} iprop(∃ Ψ : IPropAt GF s, alwaysI (Expr := Expr) (State := State) N₁ Ψ.1 ∗
       finallyI (Expr := Expr) (State := State) N₂ k 1 Ψ.1) ⊨ₜ (□ₜ ⌜True⌝ₜ ∧ₜ ◇ₜ ⌜True⌝ₜ) :=
   GuarOf.guar_of
@@ -444,12 +444,12 @@ theorem example_visible_inferred (f : Nat → Prop) :
   GuarOf.guar_of
 
 /-- The inferred trace property as a closed term. -/
-def exampleInferred [FullDomain GF] (N₁ N₂ : Namespace) (k : OblId) (s : GF.I) :
+def exampleInferred (N₁ N₂ : Namespace) (k : OblId) (s : GF.I) :
     TrProp (EventCfg Expr State Event) :=
   TrProp.inferred iprop(∃ Ψ : IPropAt GF s, alwaysI (Expr := Expr) (State := State) N₁ Ψ.1 ∗
     finallyI (Expr := Expr) (State := State) N₂ k 1 Ψ.1)
 
-theorem exampleInferred_eq [FullDomain GF] :
+theorem exampleInferred_eq :
     exampleInferred (Expr := Expr) (State := State) (Event := Event) (GF := GF) N₁ N₂ k s =
       (□ₜ ⌜True⌝ₜ ∧ₜ ◇ₜ ⌜True⌝ₜ) :=
   rfl
@@ -457,8 +457,8 @@ theorem exampleInferred_eq [FullDomain GF] :
 /-- A done until, allocated with its right formula at hand, exports the until of any left
 formula in the form the adequacy takes: a formula of the rank of `Q`, its guarantee, and `Q`
 back. The bill of `p` becomes its children. -/
-theorem example_until_done_export (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure)
-    (Q : IProp GF) {r' : GF.I} [HasRank Q r'] (φ : State → ThreadPool Expr → Prop)
+theorem example_until_done_export [InvDomain GF] (p : Parent) (K B : OblIds) (ℓ : Layer)
+    (μ : Measure) (Q : IProp GF) {r' : GF.I} [HasRank Q r'] (φ : State → ThreadPool Expr → Prop)
     [StateFact Q φ] (G₁ : TrProp (EventCfg Expr State Event)) :
     Par.le (GF := GF) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗ Q -∗
       |={E}=>m Par.kids p K ∗ Par.bill p K ∗
@@ -492,9 +492,9 @@ theorem example_until_done_export (p : Parent) (K B : OblIds) (ℓ : Layer) (μ 
     iexact HQ
 
 /-- A strong until, once discharged, is a done until with the same guarantee. -/
-theorem example_until_discharged [FullDomain GF] (p : Parent) (K : OblIds) (Q : IProp GF)
-    {r r' : GF.I} [HasRank Q r'] (φ : State → ThreadPool Expr → Prop) [StateFact Q φ] (P : IProp GF)
-    [HasRank P r] (hN : ↑N ⊆ E) (hk : k ∈ K) :
+theorem example_until_discharged [InvDomain GF] [FullDomain GF] (p : Parent) (K : OblIds)
+    (Q : IProp GF) {r r' : GF.I} [HasRank Q r'] (φ : State → ThreadPool Expr → Prop)
+    [StateFact Q φ] (P : IProp GF) [HasRank P r] (hN : ↑N ⊆ E) (hk : k ∈ K) :
     untilI (Expr := Expr) (State := State) N k 1 P Q ⊢ Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
       |={E}=>m P ∗ ∃ U : IPropAt GF r',
         (U.1 ⊨ₜ (TrProp.canon (Expr := Expr) (State := State) P Uₜ TrProp.state φ)) ∗ U.1 ∗

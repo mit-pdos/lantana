@@ -27,8 +27,8 @@ open scoped Lantana.TrProp
 namespace CrashRegistry
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [InvDomain GF]
-  [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF]
   [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 variable {Tag : Type} {s : GF.I}
 
@@ -36,7 +36,7 @@ section Crash
 variable {S : Spec Expr State Event Tag s} {γ : Names} {E : CoPset} {tags : OblMap Tag}
   {js : List ThreadId} {R : OblMap (Tag × Parent)} {C : ParentMap OblIds} {l : List (OblId × Tag)}
 
-omit [InvGS GF] [InvDomain GF] [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF] in
+omit [InvGS GF] [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF] in
 /-- A big separating conjunction over the registered promises is one over the registered tags. -/
 theorem bigSepM_tagsOf (Φ : OblId → IProp GF) :
     ([∗map] k ↦ _x ∈ R, Φ k) ⊣⊢ [∗map] k ↦ _t ∈ tagsOf R, Φ k := by
@@ -77,6 +77,8 @@ theorem crash_acc :
   iintro %k %x %hx
   iapply BigSepL.bigSepL_mem (Φ := fun x : OblId × Tag => iprop(∃ P Q, promisePers S x.1 x.2 P Q))
     (hwf.mem_log k x.1 x.2 hx) $$ HB
+
+variable [InvDomain GF]
 
 omit [CrashRegistryG GF Tag] in
 variable [FullDomain GF] in

@@ -52,6 +52,7 @@ some postconditions. -/
 def sysLwp : SysT Expr State GF :=
   sysOf fun _ _ tp => iprop(∃ Ψ : ThreadId → Val → IProp GF, threadsRun (Ectx := Ectx) tp Ψ)
 
+omit [InvDomain GF] in
 /-- The history and temporal interpretation of the registry. -/
 theorem historyTInterp_reg (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
     (tp : ThreadPool Expr) :
@@ -61,11 +62,12 @@ theorem historyTInterp_reg (h : List (HistEntry Expr State Event)) (n : Nat) (σ
 
 /-- **The physical step of `lWP`**: one step of the run, the registry carried inside the history
 and temporal interpretation. -/
-theorem physStep_lwp :
+theorem physStep_lwp [FullDomain GF] :
     ⊢ physStep (sysLwp (Expr := Expr) (State := State) (Event := Event) (Val := Val)
       (Ectx := Ectx) (GF := GF)) := by
   unfold physStep
   iintro !> %h %n %σ %tp %g %v %Ω %W %FW %τf %sched %γ %δ %hr ⟨HI, MI, HS⟩
+  rw [← fupd_eq_full]
   unfold sysLwp sysOf
   icases HS with ⟨HR, %Ψ, HT⟩
   ihave HH := (historyTInterp_reg h n σ tp).mpr $$ [HI HR]
@@ -128,6 +130,7 @@ theorem lwp_adequacy_internal [FullDomain GF] {h : List (HistEntry Expr State Ev
   ihave #Rec := recordAt_elim $$ TF
   have hr₂ : FairRunAt τf sched γ δ h n Ω₂ W₂ FW₂ :=
     ⟨hr.schedule, hr.counters, hr.assumptions, hLb₂, hFLb₂, hr.hist⟩
+  rw [fupd_eq_full]
   iapply record_elim_step Rank.le_rfl hr₂ $$ [Rec ST HI MI HR HT]
   iframe Rec ST HI MI
   unfold sysLwp sysOf

@@ -16,7 +16,9 @@ The guarantee `P ⊨ₜ G` (`guar`, at the rank found for `P`): whenever `P` hol
 execution satisfies the trace property `G`. The certificates and bundles of the checks (`cert`,
 `bundle`), the one-step properties of a running system (`physStep`, and `sysStep` at a rank),
 the records of a fact after a step (`record`) and their floors (`recordAt`), the canonical
-property `TrProp.canon` and the classes of state facts (`StateFact`, `StateEventsFact`).
+property `TrProp.canon` and the classes of state facts (`StateFact`, `StateEventsFact`). The
+updates of the one-step property and of the records are at the full domain `InvDomain.full`, so
+the records and guarantees take only the interpretation (`InvGS`).
 See `docs/trace-without-step-indexing.md`, §3–§4.
 -/
 
@@ -133,9 +135,11 @@ theorem bundle_mono {s t : GF.I} {l : List (Nat × RegEntry GF.I (EventCfg Expr 
 end Bundle
 
 section Records
-variable {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+variable {Idx : Type} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF]
   [Language Expr State Event Val] [Crash Expr State Event Val] [StateInterp Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
+
+attribute [local instance] InvDomain.full
 
 /-- The physical step of `Sys`: from the system at `n` on a fair run, the system at `n + 1`, the
 facts about the obligations across the step and the fairness facts at `n + 1`. -/
@@ -445,7 +449,7 @@ end Records
 /-! ## The canonical trace property -/
 
 section Canon
-variable {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+variable {Idx : Type} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF]
   [Language Expr State Event Val] [Crash Expr State Event Val] [StateInterp Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
 

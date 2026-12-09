@@ -205,14 +205,14 @@ private theorem variant_untilContent {r r' : GF.I} [HasRank P r] {R : IProp GF} 
 
 /-! ### Fractions -/
 
-omit [TemporalInterp Expr State Event GF] in
+omit D [TemporalInterp Expr State Event GF] in
 theorem untilIGuar_frac_split {r r' : GF.I} [HasRank P r] [HasRank Q r']
     {G₁ G₂ : TrProp (EventCfg Expr State Event)} {q₁ q₂ : Qp} (h : q = q₁ + q₂) :
     untilIGuar N k q P Q G₁ G₂ ⊢ untilIGuar N k q₁ P Q G₁ G₂ ∗ untilIGuar N k q₂ P Q G₁ G₂ := by
   subst h
   exact ((untilIGuar_fractional N k P Q G₁ G₂).fractional q₁ q₂).mp
 
-omit [TemporalInterp Expr State Event GF] in
+omit D [TemporalInterp Expr State Event GF] in
 theorem untilIGuar_frac_add {r r' r₁ r₁' : GF.I} [HasRank P r] [HasRank Q r']
     {G₁ G₂ G₁' G₂' : TrProp (EventCfg Expr State Event)} {q₁ q₂ : Qp} {P' Q' : IProp GF}
     [HasRank P' r₁] [HasRank Q' r₁'] (h : q = q₁ + q₂) :
@@ -225,7 +225,7 @@ theorem untilIGuar_frac_add {r r' r₁ r₁' : GF.I} [HasRank P r] [HasRank Q r'
   iframe A₁ A₂
   iexact U
 
-omit [TemporalInterp Expr State Event GF] in
+omit D [TemporalInterp Expr State Event GF] in
 theorem untilI_frac_split {r r' : GF.I} [HasRank P r] [HasRank Q r'] {q₁ q₂ : Qp}
     (h : q = q₁ + q₂) :
     untilI (Expr := Expr) (State := State) N k q P Q ⊢
@@ -233,7 +233,7 @@ theorem untilI_frac_split {r r' : GF.I} [HasRank P r] [HasRank Q r'] {q₁ q₂ 
         untilI (Expr := Expr) (State := State) N k q₂ P Q := by
   simp only [untilI_eq]; exact untilIGuar_frac_split h
 
-omit [TemporalInterp Expr State Event GF] in
+omit D [TemporalInterp Expr State Event GF] in
 theorem untilI_frac_add {r r' r₁ r₁' : GF.I} [HasRank P r] [HasRank Q r'] {q₁ q₂ : Qp}
     {P' Q' : IProp GF} [HasRank P' r₁] [HasRank Q' r₁'] (h : q = q₁ + q₂) :
     untilI (Expr := Expr) (State := State) N k q₁ P Q ⊢
@@ -371,14 +371,14 @@ theorem untilIDone_init {r' : GF.I} [HasRank Q r'] (p : Parent) (K : OblIds) (hk
   iapply untilIDoneGuar_init p K hk $$ Oa Kp Kk [] HQ
   iapply guar_canon
 
-omit [TemporalInterp Expr State Event GF] in
+omit D [TemporalInterp Expr State Event GF] in
 theorem untilIDoneGuar_elim {r' : GF.I} [HasRank Q r'] {G₂ : TrProp (EventCfg Expr State Event)} :
     untilIDoneGuar k Q G₂ ⊢ Q ∗ Obl.discharged k := by
   rw [untilIDoneGuar_unfold]
   iintro ⟨HQ, D, -⟩
   iframe HQ D
 
-omit [TemporalInterp Expr State Event GF] in
+omit D [TemporalInterp Expr State Event GF] in
 theorem untilIDone_elim {r' : GF.I} [HasRank Q r'] :
     untilIDone (Expr := Expr) (State := State) k Q ⊢ Q ∗ Obl.discharged k := by
   rw [untilIDone_eq]; exact untilIDoneGuar_elim
@@ -848,7 +848,7 @@ theorem untilIGuar_discharge_opened_forest_threads {r' s t : GF.I} [∀ k, HasRa
   rw [BigSepL.bigSepL_map, BigSepL.bigSepL_map] at h
   exact h
 
-omit [TemporalInterp Expr State Event GF] in
+omit D [TemporalInterp Expr State Event GF] in
 /-- The guarantees of the canonical readings, for the set `S`. -/
 private theorem bigSepS_guar_canon {r' : GF.I} [∀ k, HasRank (Q k) r'] (Φ : OblId → IProp GF) :
     ([∗set] k ∈ S, Φ k) ⊢
@@ -940,7 +940,7 @@ end Sets
 
 /-! ### Access -/
 
-omit [TemporalInterp Expr State Event GF] in
+omit D [TemporalInterp Expr State Event GF] in
 theorem untilIGuar_discharged_false {r r' : GF.I} [HasRank P r] [HasRank Q r']
     {G₁ G₂ : TrProp (EventCfg Expr State Event)} :
     untilIGuar N k q P Q G₁ G₂ ⊢ Obl.discharged k -∗ False := by
@@ -948,7 +948,7 @@ theorem untilIGuar_discharged_false {r r' : GF.I} [HasRank P r] [HasRank Q r']
   iintro ⟨Oa, -⟩ D
   iapply Obl.assigned_discharged_false k _ $$ Oa D
 
-omit [TemporalInterp Expr State Event GF] in
+omit D [TemporalInterp Expr State Event GF] in
 theorem untilI_discharged_false {r r' : GF.I} [HasRank P r] [HasRank Q r'] :
     untilI (Expr := Expr) (State := State) N k q P Q ⊢ Obl.discharged k -∗ False := by
   rw [untilI_eq]; exact untilIGuar_discharged_false
@@ -1018,13 +1018,13 @@ theorem finallyI_discharge {r' : GF.I} [HasRank Q r'] [InDomain GF r'] (p : Pare
 
 See `docs/adequacy.md`, §4.4. -/
 
-omit [TemporalInterp Expr State Event GF] in
+omit D [TemporalInterp Expr State Event GF] in
 theorem untilIGuar_split {r r' : GF.I} [HasRank P r] [HasRank Q r']
     {G₁ G₂ : TrProp (EventCfg Expr State Event)} :
     untilIGuar N k q P Q G₁ G₂ ⊢ Obl.assigned k q.half ∗ untilIGuarPers N k P Q G₁ G₂ := by
   rw [untilIGuar_unfold]
 
-omit [TemporalInterp Expr State Event GF] in
+omit D [TemporalInterp Expr State Event GF] in
 theorem untilIGuar_join {r r' : GF.I} [HasRank P r] [HasRank Q r']
     {G₁ G₂ : TrProp (EventCfg Expr State Event)} :
     Obl.assigned k q.half ⊢ untilIGuarPers N k P Q G₁ G₂ -∗ untilIGuar N k q P Q G₁ G₂ := by
