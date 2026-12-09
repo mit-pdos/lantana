@@ -15,3 +15,4 @@ public import Lantana.ProgramLogic.OblForestRules
 public import Lantana.ProgramLogic.Notation
 public import Lantana.ProgramLogic.WeakestPre
 public import Lantana.ProgramLogic.Lifting
+public import Lantana.ProgramLogic.EctxLifting
