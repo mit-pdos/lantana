@@ -5,52 +5,45 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.HeapLang.Examples.World
+public import Lantana.ProgramLogic.Coind
 
-/-! # The no-credit rule is unsound
+/-! # The no-fuel rule and two loops
 
-The class `LwpNoLc` assumes, for HeapLang, a rule for one pure step that pays no fuel and gives no
-later credits, yet yields a witness credit for each observed obligation that is not discharged
-(`lwp_pure_step_no_lc`; compare `lwp_pure_step`: no thread token, no bill with its fuel, no
-`alc`/`£`). With it, two threads running
-`rec loop _ := loop ()` prove "eventually `False`" (`loop_paradox`), and a fair run of the loops
-refutes the rule (`no_lc_absurd`).
+The class `LwpNoLc` states, for HeapLang, a rule for one pure step that pays no fuel, yet yields
+a witness credit for each observed obligation that is not discharged (`lwp_pure_step_no_lc`;
+compare `lwp_pure_step`: no thread token, no bill with its fuel, and a plain `lWP` after the
+step, where `lwp_pure_step` has `lWP⟨g, g⟩`). Two threads run `rec loop _ := loop ()`.
 
-Thread `0` holds the commitment `untilI falseN z 1 True False`, which it never keeps, and steps by
-the assumed rule, observing in every step the current obligation `ck` of thread `1` as a
-witness: a witness credit decreases its witness fuel (`Wit.fuels_ind`, well-founded); once `ck`
-is discharged, thread `0` reads the next obligation and ten later credits from the invariant
-`px` and continues by Löb induction (`px_loop1_spec`). Thread `1` pays its steps honestly with
-the fuel of `ck`; in each iteration it allocates the next obligation `ck1`, registers it with
-ten later credits in the invariant at the next index, and discharges `ck` (`px_loop2_spec`).
-The invariant `pxInv` keeps, per index `a`, the obligation `k` registered there, its witness,
-and either the ten credits or a lower bound of thread `0`'s counter past `a` (the credits have
-been taken), and either half of the until on `k` or its discharge with the next entry.
+Thread `1` pays its steps with the fuel of its obligation `ck`; in each iteration it allocates the
+next obligation `ck1`, registers it in the invariant `px` at the next index, and discharges `ck`
+(`px_loop2_spec`, by coinduction). The invariant `pxInv` keeps, per index `a`, the obligation `k`
+registered there and its witness, and either half of the until on `k` or its discharge with the
+next entry. Thread `0` holds the commitment `untilI falseN z 1 True False` (`mainRes`, with its
+guarantee `guar_mainRes`); `loopRun_fairScheduling` is the fair run of the two loops. No theorem
+here assumes the rule: thread `0`'s loop by the rule would need the coinduction hypothesis after
+a step whose continuation is a plain `lWP`.
 
-The assumed rule is a hypothesis of the theorems (the class, assumed for every instance of the
-ghost state of the closed world `ExGF`, whose slots 21–22 hold the counters and the ghost map),
-never an axiom. In the statements, thread ids are list positions, so the threads are `0` and
-`1`; the counters are two mono-nat ghost names; the hypothesis is over `ExGF` only. In the
-proofs, the witness induction of thread `0` is `Wit.fuels_ind` with no fuels; the later credits
-strip the later of the invariant (and of the Löb hypothesis) with
-`lc_fupd_add_later`/`lc_mupd_add_later`; the specs are stated with an arbitrary caller context `C`.
+The counter is a mono-nat ghost name and the ghost map is in slots 21–22 of the closed world
+`ExGF`; thread ids are list positions, so the threads are `0` and `1`; the specs are stated with
+an arbitrary caller context `C`.
 -/
 
 @[expose] public noncomputable section
 
 namespace Lantana.HeapLang.Examples.Paradox
 
-open Iris Iris.BI Lantana Lantana.HeapLang
+open Iris Iris.BI NoStepIndex Lantana Lantana.HeapLang
 open Iris.ProgramLogic (EctxLanguage)
 open Iris.ProgramLogic.Language (PureExec)
 open Iris.ProgramLogic.PrimStep (primStep)
 open Iris.Std (get? insert)
-open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
+open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## The assumed rule -/
 
-/-- The no-credit rule: one pure step that pays no fuel and gives no later credits, yet yields a
-witness credit for each obligation of `R` that is not discharged. -/
-class LwpNoLc (GF : BundledGFunctors) {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
+/-- The no-fuel rule: one pure step that pays no fuel, yet yields a witness credit for each
+obligation of `R` that is not discharged. -/
+class LwpNoLc (GF : WorldSig) {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
     [FairChoices Idx] : Prop where
   lwp_pure_step_no_lc (s : Stuckness) (i : ThreadId) (E E' : CoPset) (e₁ e₂ : Exp) (φ : Prop)
     (Φ : Val → IProp GF) : PureExec φ 1 e₁ e₂ → φ →
@@ -69,16 +62,16 @@ def loop : Val := hl_val(rec loop _ := loop #())
 abbrev IdxMap : Type → Type := OblMap
 
 /-- The cameras of the paradox: mono-nat counters and a ghost map from indices to obligations. -/
-class ParadoxG (GF : BundledGFunctors) where
-  [cntG : MonoNatG GF]
-  [mapG : GhostMapG GF Nat OblId IdxMap]
+class ParadoxG (GF : WorldSig) where
+  [cntG : MonoNatG GF.G]
+  [mapG : GhostMapG GF.G Nat OblId IdxMap]
 
 attribute [reducible, instance] ParadoxG.cntG ParadoxG.mapG
 
 instance : ParadoxG ExGF where
 
 section Counters
-variable {GF : BundledGFunctors} [ParadoxG GF]
+variable {GF : WorldSig} [ParadoxG GF]
 
 /-- The fraction `q` of the authority of the counter `γ`, at `n`. -/
 def cntAuth (γ : GName) (n : Nat) (q : Qp) : IProp GF := MonoNat.auth_own γ (.own q) ⟨n⟩
@@ -89,10 +82,11 @@ def cntLb (γ : GName) (n : Nat) : IProp GF := MonoNat.lb_own γ ⟨n⟩
 instance cntLb_persistent (γ : GName) (n : Nat) : Persistent (cntLb (GF := GF) γ n) := by
   unfold cntLb; infer_instance
 
-instance cntAuth_timeless (γ : GName) (n : Nat) (q : Qp) : Timeless (cntAuth (GF := GF) γ n q) := by
+instance cntAuth_hasRank (γ : GName) (n : Nat) (q : Qp) :
+    HasRank (cntAuth (GF := GF) γ n q) Rank.zero := by
   unfold cntAuth; infer_instance
 
-instance cntLb_timeless (γ : GName) (n : Nat) : Timeless (cntLb (GF := GF) γ n) := by
+instance cntLb_hasRank (γ : GName) (n : Nat) : HasRank (cntLb (GF := GF) γ n) Rank.zero := by
   unfold cntLb; infer_instance
 
 /-- The authority is two halves. -/
@@ -136,7 +130,7 @@ theorem cntAuth_update (γ : GName) {n m : Nat} (h : n ≤ m) :
 theorem cntAuth_alloc (n : Nat) :
     ⊢@{IProp GF} |==> ∃ γ : GName, cntAuth γ n 1 ∗ cntLb γ n := by
   unfold cntAuth cntLb
-  iapply MonoNat.own_alloc (GF := GF) ⟨n⟩
+  iapply MonoNat.own_alloc (G := GF.G) ⟨n⟩
 
 end Counters
 
@@ -155,7 +149,7 @@ theorem untilN_subset : (↑untilN : CoPset) ⊆ ⊤ \ ↑invN := by
   exact ndot_ne_disjoint nroot (by decide) p ⟨hp, h'⟩
 
 section Invariant
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ParadoxG GF]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ParadoxG GF]
   [FairChoices Idx]
 
 /-- The index `a` is registered with the obligation `k`. -/
@@ -169,12 +163,20 @@ def nextQ (rm cj : GName) (a : Nat) : IProp GF :=
 instance nextQ_persistent (rm cj : GName) (a : Nat) : Persistent (nextQ (GF := GF) rm cj a) := by
   unfold nextQ; infer_instance
 
-/-- The entry of index `a`, registered with `k`: ten later credits for thread `0` or its counter
-past `a`, the registration, thread `1`'s counter at `a`, the witness of `k`; and half of the
-until on `k`, or its discharge with the next registration. -/
-def pxEntry (rm ci cj : GName) (a : Nat) (k : OblId) : IProp GF :=
-  iprop(((£ₙ 10 ∨ cntLb ci a) ∗ mapElem rm a k ∗ cntLb cj a ∗ Wit.layer k 0) ∗
+instance nextQ_hasRank (rm cj : GName) (a : Nat) :
+    HasRank (nextQ (GF := GF) rm cj a) Rank.zero := by
+  unfold nextQ; infer_instance
+
+/-- The entry of index `a`, registered with `k`: the registration, thread `1`'s counter at `a`,
+the witness of `k`; and half of the until on `k`, or its discharge with the next
+registration. -/
+def pxEntry (rm cj : GName) (a : Nat) (k : OblId) : IProp GF :=
+  iprop((mapElem rm a k ∗ cntLb cj a ∗ Wit.layer k 0) ∗
     (finallyI untilN k (1 : Qp).half (nextQ rm cj a) ∨ (Obl.discharged k ∗ nextQ rm cj a)))
+
+instance pxEntry_hasRank (rm cj : GName) (a : Nat) (k : OblId) :
+    HasRank (pxEntry (GF := GF) rm cj a k) (Rank.succ Rank.zero) := by
+  unfold pxEntry; infer_instance
 
 omit [ModelGS Idx GF] [HeapGS GF] in
 /-- `nextQ` unfolded (for `icases`, which does not unfold definitions). -/
@@ -184,33 +186,41 @@ theorem nextQ_iff (rm cj : GName) (a : Nat) :
 
 /-- `pxEntry` unfolded: a big separating conjunction over the entries keeps them folded, so that
 an entry taken out with `bigSepM_delete` can be put back. -/
-theorem pxEntry_iff (rm ci cj : GName) (a : Nat) (k : OblId) :
-    pxEntry (GF := GF) rm ci cj a k ⊣⊢
-      ((£ₙ 10 ∨ cntLb ci a) ∗ mapElem rm a k ∗ cntLb cj a ∗ Wit.layer k 0) ∗
+theorem pxEntry_iff (rm cj : GName) (a : Nat) (k : OblId) :
+    pxEntry (GF := GF) rm cj a k ⊣⊢
+      (mapElem rm a k ∗ cntLb cj a ∗ Wit.layer k 0) ∗
         (finallyI untilN k (1 : Qp).half (nextQ rm cj a) ∨ (Obl.discharged k ∗ nextQ rm cj a)) := by
   unfold pxEntry; exact .rfl
 
 /-- The invariant of the paradox. -/
-def pxInv (rm ci cj : GName) : IProp GF :=
+def pxInv (rm cj : GName) : IProp GF :=
   iprop(∃ (n : Nat) (os : IdxMap OblId), (cntAuth cj n (1 : Qp).half ∗ rm ↪●MAP os) ∗
-    bigSepM (M := IdxMap) (fun a k => pxEntry rm ci cj a k) os)
+    bigSepM (M := IdxMap) (fun a k => pxEntry rm cj a k) os)
+
+instance pxInv_hasRank (rm cj : GName) :
+    HasRank (pxInv (GF := GF) rm cj) (Rank.succ Rank.zero) := by
+  unfold pxInv; infer_instance
 
 /-- The invariant `pxInv`, in the namespace `invN`. -/
-def px (rm ci cj : GName) : IProp GF := inv invN (pxInv rm ci cj)
+def px (rm cj : GName) : IProp GF := inv invN (pxInv rm cj)
 
-instance px_persistent (rm ci cj : GName) : Persistent (px (GF := GF) rm ci cj) := by
+instance px_hasRank (rm cj : GName) :
+    HasRank (px (GF := GF) rm cj) (Rank.succ (Rank.succ Rank.zero)) := by
+  unfold px; infer_instance
+
+instance px_persistent (rm cj : GName) : Persistent (px (GF := GF) rm cj) := by
   unfold px; infer_instance
 
 /-- An index past thread `1`'s counter is not registered. -/
-theorem pxInv_fresh (rm ci cj : GName) (n : Nat) (q : Qp) (os : IdxMap OblId) :
-    bigSepM (M := IdxMap) (fun a k => pxEntry (GF := GF) rm ci cj a k) os ⊢
+theorem pxInv_fresh (rm cj : GName) (n : Nat) (q : Qp) (os : IdxMap OblId) :
+    bigSepM (M := IdxMap) (fun a k => pxEntry (GF := GF) rm cj a k) os ⊢
       cntAuth cj n q -∗ ⌜get? os (n + 1) = none⌝ := by
   iintro HM Ca
   rcases h : get? os (n + 1) with _ | k
   · ipureintro
     rfl
   · unfold pxEntry
-    icases (BigSepM.bigSepM_delete h).mp $$ HM with ⟨⟨⟨-, -, #Hlb, -⟩, -⟩, -⟩
+    icases (BigSepM.bigSepM_delete h).mp $$ HM with ⟨⟨⟨-, #Hlb, -⟩, -⟩, -⟩
     ihave %hle := cntAuth_lb_valid cj n (n + 1) q $$ Ca Hlb
     exact absurd hle (by omega)
 
@@ -219,58 +229,51 @@ end Invariant
 /-! ## The two loops -/
 
 section Specs
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ParadoxG GF]
-  [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ParadoxG GF]
+  [FairChoices Idx] [FullDomain GF]
 
 /-- Thread `1` pays its steps with the fuel of its obligation `ck` of index `n`; in each
-iteration it registers the next obligation, with ten later credits, and discharges `ck`. -/
-theorem px_loop2_spec : ∀ (j n : Nat) (rm ci cj : GName) (ck : OblId) (C : List ECtxItem),
+iteration it registers the next obligation and discharges `ck`. -/
+theorem px_loop2_spec : ∀ (j n : Nat) (rm cj : GName) (ck : OblId) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr j C hl(v(&loop) #()) ∗ thKids j {ck} ∗ thCarriers j {ck} ∗
           oblKids ck ∅ ∗ finallyI untilN ck (1 : Qp).half (nextQ rm cj n) ∗ Obl.fuel ck 0 10 ∗
-          px rm ci cj ∗ cntAuth cj n (1 : Qp).half ∗ mapElem rm n ck }}}
+          px rm cj ∗ cntAuth cj n (1 : Qp).half ∗ mapElem rm n ck }}}
         hl(v(&loop) #()) @ j
       l{{{ RET hl_val(#()); threadExpr j C hl(#()) ∗
         lwp.liftTerm j (fun _ _ => iprop(True)) hl_val(#()) }}} := by
-  intro j n rm ci cj ck C
+  intro j n rm cj ck C
   iintro %Φ !> ⟨HT, HK, HG, Kck, Uck, Gf, #Hpx, Caj, #Mn⟩ HΦ
   unfold finallyI
-  iloeb as IH generalizing! %n %ck
+  lwp_coind as IH generalizing! %n %ck
   ihave HF := Obl.fuels_init {ck} 10 0 $$ [Gf]
   · iapply BigSepS.bigSepS_singleton.mpr
     iexact Gf
   unfold loop
-  lwp_step HT HG HF with Hlc : Ordinals.Ordinal.ofNat (1 + (10 + (1 + 1)))
+  lwp_step HT HG HF
   lwp_expr_simp
-  icases (tlc_split_nat 1 _).mp $$ Hlc with ⟨Hc1, Hlc⟩
-  iapply lwp_credit_later_nat $$ Hc1
-  inext
-  icases (tlc_split_nat 10 _).mp $$ Hlc with ⟨Hc10, Hlc⟩
-  icases (tlc_split_nat 1 1).mp $$ Hlc with ⟨Hc2, Hc3⟩
   -- The next obligation `ck1`, with its until, is allocated before the invariant is opened.
   imod untilI_alloc (E := ⊤) (.thread j) {ck} {ck} 0 10 $$ [] HK HG with
     ⟨%ck1, %hck1, HK, HG, Kck1, Of1, #Wl1, A⟩
   · iapply Par.le_thread
-  imod A $$ %⊤ %untilN %iprop(True) %(nextQ rm cj (n + 1)) [] with Unew
-  · inext
-    ipureintro
+  imod A $$ %⊤ %untilN %iprop(True) %(nextQ rm cj (n + 1)) %_ %_ %_ %inferInstance
+    %inferInstance %inferInstance %inferInstance [] with Unew
+  · ipureintro
     trivial
   icases untilI_frac_split (q₁ := (1 : Qp).half) (q₂ := (1 : Qp).half) (Qp.half_add_half 1).symm
     $$ Unew with ⟨Unew, Unew1⟩
   ihave Hupd : |={⊤}=>m (thKids j {ck1} ∗ thCarriers j {ck1} ∗
       cntAuth cj (n + 1) (1 : Qp).half ∗ mapElem rm (n + 1) ck1)
-      $$ [Hc2 Hc3 Hc10 HK HG Kck Uck Caj Unew1]
+      $$ [HK HG Kck Uck Caj Unew1]
   · unfold px
-    ihave Hacc := inv_acc (E := ⊤) (N := invN) (P := pxInv rm ci cj)
+    ihave Hacc := inv_acc (E := ⊤) (N := invN) (P := pxInv rm cj)
       (fun _ _ => CoPset.mem_full) $$ Hpx
     ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
     imod Hacc with ⟨Hi, Hclose⟩
-    iapply lc_mupd_add_later $$ Hc2
-    inext
     unfold pxInv
     icases Hi with ⟨%m, %os, ⟨Ca, GMA⟩, HM⟩
     ihave %hm := cntAuth_agree cj n m _ _ $$ Caj Ca
     subst hm
-    ihave %hfresh := pxInv_fresh rm ci cj n _ os $$ HM Caj
+    ihave %hfresh := pxInv_fresh rm cj n _ os $$ HM Caj
     ihave %hlu := ghost_map_lookup $$ GMA Mn
     icases (BigSepM.bigSepM_delete hlu).mp $$ HM with ⟨Hn, HM⟩
     unfold pxEntry finallyI
@@ -284,12 +287,12 @@ theorem px_loop2_spec : ∀ (j n : Nat) (rm ci cj : GName) (ck : OblId) (C : Lis
     imod cntAuth_update cj (Nat.le_succ n) $$ Caj with ⟨Caj, #Hlb1⟩
     icases (cntAuth_halves cj (n + 1)).mp $$ Caj with ⟨Caj, Ca⟩
     imod ghost_map_insert_persist (n + 1) ck1 hfresh $$ GMA with ⟨GMA, #Mn1⟩
-    have hdis : (£ₙ 1 : IProp GF) ⊢ thKids j (({ck} : OblIds).insert ck1) -∗ oblKids ck ∅ -∗
+    have hdis : (thKids j (({ck} : OblIds).insert ck1) : IProp GF) ⊢ oblKids ck ∅ -∗
         untilI untilN ck 1 iprop(True) (nextQ rm cj n) -∗ nextQ rm cj n -∗
         |={⊤ \ ↑invN}=>m nextQ rm cj n ∗ thKids j ((({ck} : OblIds).insert ck1).erase ck) ∗
           Obl.discharged ck :=
       finallyI_discharge (.thread j) _ untilN_subset (by simp)
-    imod hdis $$ Hc3 HK Kck Uck [] with ⟨#HQ, HK, #Hd⟩
+    imod hdis $$ HK Kck Uck [] with ⟨#HQ, HK, #Hd⟩
     · unfold nextQ
       iframe Hlb1
       iexists ck1
@@ -301,15 +304,14 @@ theorem px_loop2_spec : ∀ (j n : Nat) (rm ci cj : GName) (ck : OblId) (C : Lis
       grind
     ihave HG := Th.carriers_congr hck $$ HG
     ihave HK := Par.kids_congr hck $$ HK
-    imod Hclose $$ [Ca GMA HM Hn Hc10 Unew1] with -
-    · inext
-      iexists n + 1, insert os (n + 1) ck1
+    imod Hclose $$ [Ca GMA HM Hn Unew1] with -
+    · iexists n + 1, insert os (n + 1) ck1
       iframe Ca GMA
       iapply (BigSepM.bigSepM_insert hfresh).mpr
-      isplitl [Hc10 Unew1]
-      · iframe Unew1 Mn1 Hlb1 Wl1
+      isplitl [Unew1]
+      · iframe Mn1 Hlb1 Wl1
         ileft
-        iexact Hc10
+        iexact Unew1
       · iapply (BigSepM.bigSepM_delete hlu).mpr
         iframe HM
         iframe Hn
@@ -320,143 +322,49 @@ theorem px_loop2_spec : ∀ (j n : Nat) (rm ci cj : GName) (ck : OblId) (C : Lis
   imod Hupd with ⟨HK, HG, Caj, #Mn1⟩
   iapply IH $$ %(n + 1) %ck1 HT HK HG Kck1 Unew Of1 Caj HΦ Mn1
 
-/-- Thread `0` steps by the assumed rule, observing thread `1`'s obligation `ck` of index `n`;
-its later credits come from the invariant (`px`). -/
-theorem px_loop1_spec [LwpNoLc GF] : ∀ (i : ThreadId) (z : OblId) (rm ci cj : GName)
-    (C : List ECtxItem),
-    ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&loop) #()) ∗ thCarriers i {z} ∗
-          untilI falseN z 1 iprop(True) iprop(False) ∗ £ₙ 10 ∗ px rm ci cj ∗
-          ∃ n : Nat, cntAuth ci n 1 ∗ cntLb cj n ∗
-            ∃ ck : OblId, Wit.layer ck 0 ∗ mapElem rm n ck }}}
-        hl(v(&loop) #()) @ i
-      l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗
-        lwp.liftTerm i (fun _ _ => iprop(True)) hl_val(#()) }}} := by
-  intro i z rm ci cj C
-  iintro %Φ !> ⟨HT, HG, HU, Hlc, #Hpx, %n, Hca, #Hlb, %ck, #Wck, #Mn⟩ -
-  unfold px
-  iloeb as IH generalizing! %n %ck
-  icases Wit.fuels_init ck 0 $$ Wck with ⟨%α, #Wf⟩
-  imod Wit.fuels_ind ck 0 α ∅ iprop(threadExpr i C hl(v(&loop) #()) -∗ thCarriers i {z} -∗
-      untilI falseN z 1 iprop(True) iprop(False) -∗ £ₙ 10 -∗ cntAuth ci n 1 -∗
-      lWP hl(v(&loop) #()) @ i {{ Φ }}) $$ [] with HP
-  · isplitl []
-    · imodintro
-      iintro HInd
-      imodintro
-      iintro HT HG HU Hlc Hca
-      -- The step pays nothing and observes `ck`.
-      iapply LwpNoLc.lwp_pure_step_no_lc (e₁ := hl(v(&loop) #())) _ i ⊤ ⊤ _ True Φ
-        instPureExecBeta trivial
-      imodintro
-      iexists {ck}
-      isplitl []
-      · unfold Wit.layers
-        iapply BigSepS.bigSepS_singleton.mpr
-        iexists 0
-        iexact Wck
-      iintro Hwc
-      unfold loop
-      lwp_expr_simp
-      icases Wit.creds_singleton ck $$ Hwc with (Hc | #Hd)
-      · -- A credit of `ck`: witness induction.
-        imod HInd $$ Hc with ⟨-, HP⟩
-        imodintro
-        imodintro
-        iapply HP $$ HT HG HU Hlc Hca
-      · -- `ck` is discharged: the next index, and its credits, from the invariant.
-        imod inv_acc (E := ⊤) (N := invN) (P := pxInv rm ci cj) (fun _ _ => CoPset.mem_full)
-          $$ Hpx with ⟨Hi, Hclose⟩
-        icases (tlc_split_nat 1 9).mp $$ Hlc with ⟨Hc1, -⟩
-        iapply lc_fupd_add_later $$ Hc1
-        inext
-        unfold pxInv
-        icases Hi with ⟨%m, %os, ⟨Ca, GMA⟩, HM⟩
-        ihave %hlu := ghost_map_lookup $$ GMA Mn
-        icases (BigSepM.bigSepM_delete hlu).mp $$ HM with ⟨Hn, HM⟩
-        icases (pxEntry_iff rm ci cj n ck).mp $$ Hn with ⟨Hn, (HF | ⟨-, #HQ⟩)⟩
-        · iexfalso
-          unfold finallyI
-          iapply untilI_discharged_false $$ HF Hd
-        icases (nextQ_iff rm cj n).mp $$ HQ with ⟨#Hlbj1, %ck1, #Mn1⟩
-        ihave HM : bigSepM (M := IdxMap) (fun a k => pxEntry rm ci cj a k) os $$ [Hn HM]
-        · iapply (BigSepM.bigSepM_delete hlu).mpr
-          iframe HM
-          iapply (pxEntry_iff rm ci cj n ck).mpr
-          iframe Hn
-          iright
-          iframe Hd HQ
-        ihave %hlu1 := ghost_map_lookup $$ GMA Mn1
-        icases (BigSepM.bigSepM_delete hlu1).mp $$ HM with ⟨Hn1, HM⟩
-        icases (pxEntry_iff rm ci cj (n + 1) ck1).mp $$ Hn1 with
-          ⟨⟨(Hc10 | #Hlbi), -, -, #Wck1⟩, HnU1⟩
-        rotate_left
-        · ihave %hle := cntAuth_lb_valid ci n (n + 1) 1 $$ Hca Hlbi
-          exact absurd hle (by omega)
-        imod cntAuth_update ci (Nat.le_succ n) $$ Hca with ⟨Hca, #Hlbi1⟩
-        imod Hclose $$ [Ca GMA HM HnU1] with -
-        · inext
-          iexists m, os
-          iframe Ca GMA
-          iapply (BigSepM.bigSepM_delete hlu1).mpr
-          iframe HM
-          iapply (pxEntry_iff rm ci cj (n + 1) ck1).mpr
-          iframe HnU1 Mn1 Hlbj1 Wck1
-          iright
-          iexact Hlbi1
-        imodintro
-        imodintro
-        iapply IH $$ %(n + 1) %ck1 HT HG HU Hc10 Hca Hlbj1 Wck1 Mn1
-    · iexact Wf
-  iapply HP $$ HT HG HU Hlc Hca
-
 /-- The ghost state and the invariant, and thread `1`'s first obligation `ck` at index `0`,
 registered with its witness and half of its until. -/
 theorem px_init (E : CoPset) (j : ThreadId) :
     (thKids j ∅ : IProp GF) ⊢ thCarriers j ∅ -∗
-      |={E}=>m ∃ (ck : OblId) (rm ci cj : GName) (n : Nat),
+      |={E}=>m ∃ (ck : OblId) (rm cj : GName) (n : Nat),
         thKids j {ck} ∗ thCarriers j {ck} ∗ oblKids ck ∅ ∗ Obl.fuel ck 0 10 ∗
-        finallyI untilN ck (1 : Qp).half (nextQ rm cj n) ∗ Wit.layer ck 0 ∗ px rm ci cj ∗
-        cntAuth ci n 1 ∗ cntAuth cj n (1 : Qp).half ∗ cntLb cj n ∗ mapElem rm n ck := by
+        finallyI untilN ck (1 : Qp).half (nextQ rm cj n) ∗ Wit.layer ck 0 ∗ px rm cj ∗
+        cntAuth cj n (1 : Qp).half ∗ cntLb cj n ∗ mapElem rm n ck := by
   iintro HG HB
-  imod cntAuth_alloc (GF := GF) 0 with ⟨%ci, Cai, #Cli⟩
   imod cntAuth_alloc (GF := GF) 0 with ⟨%cj, Caj, #Clj⟩
-  imod ghost_map_alloc_empty (GF := GF) (K := Nat) (V := OblId) (H := IdxMap) with ⟨%rm, GM⟩
+  imod ghost_map_alloc_empty (G := GF.G) (K := Nat) (V := OblId) (H := IdxMap) with ⟨%rm, GM⟩
   imod untilI_alloc (E := E) (.thread j) ∅ ∅ 0 10 $$ [] HG HB with
     ⟨%ck, -, HG, HB, Kck, Gf, #Wl, A⟩
   · iapply Par.le_thread
-  imod A $$ %E %untilN %iprop(True) %(nextQ rm cj 0) [] with HF
-  · inext
-    ipureintro
+  imod A $$ %E %untilN %iprop(True) %(nextQ rm cj 0) %_ %_ %_ %inferInstance %inferInstance
+    %inferInstance %inferInstance [] with HF
+  · ipureintro
     trivial
   imod ghost_map_insert_persist 0 ck (Iris.Std.LawfulPartialMap.get?_empty _) $$ GM
     with ⟨GM, #Me⟩
   icases untilI_frac_split (q₁ := (1 : Qp).half) (q₂ := (1 : Qp).half) (Qp.half_add_half 1).symm
     $$ HF with ⟨HF, HF0⟩
   icases (cntAuth_halves cj 0).mp $$ Caj with ⟨Caj, Caj0⟩
-  imod inv_alloc invN E (pxInv rm ci cj) $$ [Caj0 GM HF0] with #Hpx
-  · inext
-    unfold pxInv
+  imod inv_alloc invN E (pxInv rm cj) $$ [Caj0 GM HF0] with #Hpx
+  · unfold pxInv
     iexists 0, insert (∅ : IdxMap OblId) 0 ck
     iframe Caj0 GM
     iapply (BigSepM.bigSepM_insert (Iris.Std.LawfulPartialMap.get?_empty _)).mpr
     isplitl
-    · iapply (pxEntry_iff rm ci cj 0 ck).mpr
+    · iapply (pxEntry_iff rm cj 0 ck).mpr
       iframe Me Clj Wl
-      isplitr
-      · iright
-        iexact Cli
-      · ileft
-        unfold finallyI
-        iexact HF0
+      ileft
+      unfold finallyI
+      iexact HF0
     · iapply BigSepM.bigSepM_empty.mpr
       iempintro
   have hck : ∀ z, z ∈ (∅ : OblIds).insert ck ↔ z ∈ ({ck} : OblIds) := by
     intro z
     simp
   imodintro
-  iexists ck, rm, ci, cj, 0
+  iexists ck, rm, cj, 0
   unfold finallyI
-  iframe Kck Gf HF Wl Cai Caj Clj Me
+  iframe Kck Gf HF Wl Caj Clj Me
   isplitl [HG]
   · iapply Par.kids_congr hck $$ HG
   isplitl [HB]
@@ -467,86 +375,44 @@ theorem px_init (E : CoPset) (j : ThreadId) :
 /-- The resources after the allocations: thread `0`'s commitment to `False`, half of the until on
 thread `1`'s first obligation, and the rest. -/
 def mainRes : IProp GF :=
-  iprop(∃ (z ck : OblId) (rm ci cj : GName) (n : Nat),
+  iprop(∃ (z ck : OblId) (rm cj : GName) (n : Nat),
     untilI falseN z 1 iprop(True) iprop(False) ∗
     finallyI untilN ck (1 : Qp).half (nextQ rm cj n) ∗
-    (£ₙ 10 ∗ px rm ci cj ∗ cntAuth ci n 1 ∗ cntAuth cj n (1 : Qp).half ∗ cntLb cj n ∗
+    (px rm cj ∗ cntAuth cj n (1 : Qp).half ∗ cntLb cj n ∗
       mapElem rm n ck ∗ Wit.layer ck 0 ∗ thCarriers 0 {z} ∗ thKids 1 {ck} ∗
       thCarriers 1 {ck} ∗ oblKids ck ∅ ∗ Obl.fuel ck 0 10))
 
+instance mainRes_hasRank : HasRank (mainRes (GF := GF)) (Rank.succ (Rank.succ Rank.zero)) := by
+  unfold mainRes; infer_instance
+
 /-- The postcondition of both threads. -/
 abbrev post : ThreadId → Val → IProp GF := fun _ _ => iprop(True)
-
-/-- From the tokens of the two threads, ten later credits and their empty children and bills, the
-resources `mainRes` and, from them, the `lWP`s of both threads. -/
-theorem px_loop_pre [LwpNoLc GF] :
-    threadExpr (GF := GF) 0 [] hl(v(&loop) #()) ⊢ threadExpr 1 [] hl(v(&loop) #()) -∗ £ₙ 10 -∗
-      thKids 0 ∅ -∗ thCarriers 0 ∅ -∗ thKids 1 ∅ -∗ thCarriers 1 ∅ -∗
-      |={⊤}=>m mainRes ∗
-        (mainRes -∗ |={⊤}=>m lWP hl(v(&loop) #()) @ 0; ⊤ {{ lwp.liftTerm 0 post }} ∗
-          lWP hl(v(&loop) #()) @ 1; ⊤ {{ lwp.liftTerm 1 post }}) := by
-  iintro HT0 HT1 Hlc HG0 HB0 HG1 HB1
-  imod untilI_alloc (E := ⊤) (.thread 0) ∅ ∅ 1 0 $$ [] HG0 HB0 with
-    ⟨%z, -, -, HB0, -, -, -, A⟩
-  · iapply Par.le_thread
-  imod A $$ %⊤ %falseN %iprop(True) %iprop(False) [] with HFz
-  · inext
-    ipureintro
-    trivial
-  imod px_init ⊤ 1 $$ HG1 HB1 with
-    ⟨%ck, %rm, %ci, %cj, %n, HG1, HB1, Kck, Gf, HFck, #Wl, #Hpx, Cai, Caj, #Clj, #Me⟩
-  imodintro
-  isplitl [HFz HFck Hlc Cai Caj HB0 HG1 HB1 Kck Gf]
-  · unfold mainRes
-    iexists z, ck, rm, ci, cj, n
-    iframe HFz HFck Hlc Hpx Cai Caj Clj Me Wl HG1 HB1 Kck Gf
-    iapply Th.carriers_congr _ $$ HB0
-    intro z
-    simp
-  iintro HP
-  unfold mainRes
-  icases HP with ⟨%z, %ck, %rm, %ci, %cj, %n, HFz, HFck, Hlc, #Hpx, Cai, Caj, #Clj, #Me, #Wl,
-    HB0, HG1, HB1, Kck, Gf⟩
-  imodintro
-  isplitl [HT0 HB0 HFz Hlc Cai]
-  · iapply px_loop1_spec 0 z rm ci cj [] $$ [HT0 HB0 HFz Hlc Cai]
-    · iframe HT0 HB0 HFz Hlc Hpx
-      iexists n
-      iframe Cai Clj
-      iexists ck
-      iframe Wl Me
-    · iintro ⟨-, H⟩
-      unfold lwp.liftTerm
-      iexact H
-  · iapply px_loop2_spec 1 n rm ci cj ck [] $$ [HT1 HG1 HB1 Kck HFck Gf Caj]
-    · iframe HT1 HG1 HB1 Kck HFck Gf Hpx Caj Me
-    · iintro ⟨-, H⟩
-      unfold lwp.liftTerm
-      iexact H
 
 end Specs
 
 /-! ## Adequacy: "eventually `False`" -/
 
 section Guarantee
-variable {GF : BundledGFunctors}
 
 /-- Eventually `False`. -/
 def rMain : TrProp (EventCfg Exp State Empty) := ◇ₜ ⌜False⌝ₜ ∧ₜ ◇ₜ ⌜True⌝ₜ
 
 /-- What the resources guarantee (inferred): thread `0`'s `True U False`, and thread `1`'s first
 until, read with `True` on the right. -/
-def gMain : TrSpec Exp State Empty GF :=
-  (⌜True⌝ₛ Uₛ ⌜False⌝ₛ) ∧ₛ (⌜True⌝ₛ Uₛ TrSpec.true) ∧ₛ TrSpec.true
+def gMain : TrProp (EventCfg Exp State Empty) :=
+  (⌜True⌝ₜ Uₜ ⌜False⌝ₜ) ∧ₜ (⌜True⌝ₜ Uₜ ⌜True⌝ₜ) ∧ₜ ⌜True⌝ₜ
 
-theorem gMain_external_subset : (gMain (GF := GF)).external ⊆ rMain :=
+theorem gMain_external_subset : gMain ⊆ rMain :=
   fun _ ⟨h₁, h₂, _⟩ => ⟨h₁, h₂⟩
 
-variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ParadoxG GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [ParadoxG GF]
+  [FairChoices Idx] [FullDomain GF]
 
 theorem guar_mainRes : ⊢@{IProp GF} mainRes ⊨ₜ gMain := by
   unfold mainRes gMain
-  exact IntoGuar.into_guar
+  -- The instance, with its rank side conditions, is larger than the default bound of 128.
+  set_option synthInstance.maxSize 512 in
+  exact (intoGuar_exists_ghost (hP := mainRes_hasRank) _ _).into_guar
 
 end Guarantee
 
@@ -557,44 +423,6 @@ abbrev tp0 : ThreadPool Exp := [hl(v(&loop) #()), hl(v(&loop) #())]
 
 /-- The initial state: the empty heap. -/
 abbrev σ0 : State := ⟨∅⟩
-
-/-- **The paradox**: with the no-credit rule, in every fair behavior from the initial
-configuration, eventually `False`. -/
-theorem loop_paradox (hnolc : ∀ [ModelGS Empty ExGF] [HeapGS ExGF], LwpNoLc ExGF)
-    (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
-    (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) : rMain τ := by
-  refine lwp_adequacy_temporal
-    (GF := ExGF) σ0 tp0 gMain rMain gMain_external_subset τ hbeh hfair
-    (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
-  intro _ _
-  refine ⟨Ordinals.Ordinal.ofNat 10, ?_⟩
-  imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
-  letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
-  haveI : LwpNoLc ExGF := hnolc
-  imodintro
-  iexists instStateInterp, (fun _ _ => iprop(True)), post
-  isplitl [Hσ]
-  · iexact Hσ
-  iintro Hc HG -
-  ihave HG := init_threads σ0 tp0 $$ HG
-  rw [show List.range (List.length tp0) = [0, 1] from rfl]
-  icases BigSepL.bigSepL_cons.mp $$ HG with ⟨⟨-, HG0, HB0⟩, HG⟩
-  icases BigSepL.bigSepL_singleton.mp $$ HG with ⟨-, HG1, HB1⟩
-  icases BigSepL.bigSepL_cons.mp $$ HT with ⟨HT0, HT⟩
-  ihave HT1 := BigSepL.bigSepL_singleton.mp $$ HT
-  imod px_loop_pre $$ HT0 HT1 Hc HG0 HB0 HG1 HB1 with ⟨HP, Hwp⟩
-  imodintro
-  iexists mainRes
-  isplitr
-  · iapply guar_mainRes
-  iframe HP
-  iintro HP
-  imod Hwp $$ HP with ⟨W0, W1⟩
-  imodintro
-  iapply BigSepL.bigSepL_cons.mpr
-  iframe W0
-  iapply BigSepL.bigSepL_singleton.mpr
-  iexact W1
 
 /-! ## The fair run of the two loops -/
 
@@ -642,13 +470,6 @@ theorem loopRun_fairScheduling : fairScheduling loopRun := by
     have h2 : 2 ≤ j := Nat.le_of_not_lt hj
     rw [List.getElem?_eq_none (by simp [Trace.now]; omega)] at he
     cases he
-
-/-- **The no-credit rule is unsound**: assuming it, `loop_paradox` gives "eventually `False`" on
-the fair run of the loops. -/
-theorem no_lc_absurd (hnolc : ∀ [ModelGS Empty ExGF] [HeapGS ExGF], LwpNoLc ExGF) : False := by
-  obtain ⟨⟨_, _, hF, _⟩, _⟩ :=
-    loop_paradox hnolc loopRun loopRun_isBehavior loopRun_fairScheduling rfl rfl
-  exact hF
 
 end Adequacy
 
