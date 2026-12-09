@@ -11,7 +11,8 @@ public import Lantana.ProgramLogic.OblForest
 
 The witnesses after the progress round of the thread the schedule names (`mprog_exists_step`),
 the drop of the fair-scheduler measures across a step (`obligationsDrop_step`,
-`obligationsDrop_inactive`), and the activity of the owners of obligations
+`obligationsDrop_inactive`) and the facts of a step about the obligations (`OblStep`,
+`OblStep.cases`), and the activity of the owners of obligations
 (`modelInterp_obligationsThreadActive`). See `docs/adequacy.md`, §5.4.
 -/
 
@@ -222,6 +223,23 @@ theorem obligationsDrop_inactive {τf : Nat → EventCfg Expr State Event} {sche
   intro ho
   exact Cfg.not_active_and_inactive o _ ⟨hact k fu o hk, by rw [ho]; exact hna⟩
 
+/-- The facts about the obligations across the step from `n`: the order of the model, and the drop
+of the measures of the assigned obligations. -/
+structure OblStep (γ : Nat → ThreadId → Nat) (n : Nat) (Ω Ω' : Obligations) : Prop where
+  le : Obligations.le Ω Ω'
+  drop : ObligationsDrop (fairMeasure (γ n)) (fairMeasure (γ (n + 1))) Ω Ω'
+
+/-- An obligation assigned before a step is discharged by it or has a smaller measure after it. -/
+theorem OblStep.cases {γ : Nat → ThreadId → Nat} {n : Nat} {Ω Ω' : Obligations} {k : OblId}
+    {fu : Fuel} {o : ThreadId} (hs : OblStep γ n Ω Ω') (hk : get? Ω k = some (.assigned fu o)) :
+    get? Ω' k = some .discharged ∨ ∃ fu' o', get? Ω' k = some (.assigned fu' o') ∧
+      fairMeasure (γ (n + 1)) o' fu' < fairMeasure (γ n) o fu := by
+  obtain ⟨g, hg⟩ : ∃ g, get? Ω' k = some g :=
+    Option.isSome_iff_exists.mp (hs.le.1 k (by rw [hk]; rfl))
+  cases g with
+  | discharged => exact .inl hg
+  | assigned fu' o' => exact .inr ⟨fu', o', hg, hs.drop k fu o fu' o' hk hg⟩
+
 /-! ## A stutter of a finished thread -/
 
 /-- When the thread the schedule names is inactive, the lower bound of the witnesses holds with
@@ -252,7 +270,7 @@ section Ghost
 open Iris Iris.BI Iris.ProofMode
 open Iris.ProgramLogic (toVal)
 
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
 
 /-- The `Th.done` token of a finished thread `j` running `e` (`True` for a running one). -/
 noncomputable def doneToken (j : ThreadId) (e : Expr) : IProp GF :=
