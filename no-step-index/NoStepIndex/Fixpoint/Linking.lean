@@ -87,4 +87,28 @@ theorem mixedFix_link {Ft Ct Jt Fh Ch : (A → PROP) → A → PROP} {R : PROP}
     (fun a => (sep_mono_right (((mixedFix_unfold hFt hCJ a).1).trans (key a))).trans
       wand_elim_right) a
 
+/-! ## An interface as a base hypothesis
+
+An interface need not be built into the step operator. Take a judgment with a *base
+hypothesis*, a family at which a proof may stop, and let the hypothesis be the interface applied
+to a family `W`: `gfp fun V => G V W`, with `V` for the steps and `W` for the continuations of
+the interface operations. Closing it by an outer greatest fixed point in `W` gives the greatest
+fixed point of the diagonal, which is the judgment with the interface built in. -/
+
+/-- Nested greatest fixed points of an operator monotone in both arguments are the greatest
+fixed point of its diagonal. -/
+theorem gfp_gfp_diag {G : (A → PROP) → (A → PROP) → A → PROP}
+    (hG : ∀ {V V' W W'}, (∀ a, V a ⊢ V' a) → (∀ a, W a ⊢ W' a) → ∀ a, G V W a ⊢ G V' W' a)
+    (a : A) : gfp (fun W => gfp fun V => G V W) a ⊣⊢ gfp (fun X => G X X) a := by
+  have hin : ∀ W, Mono (fun V => G V W) := fun W _ _ h a => hG h (fun _ => .rfl) a
+  have hout : Mono (fun W => gfp fun V => G V W) := fun W W' h a =>
+    gfp_mono (F := fun V => G V W) (G := fun V => G V W') (hin W)
+      (fun X a => hG (fun _ => .rfl) h a) a
+  have hdiag : Mono (fun X => G X X) := fun _ _ h a => hG h h a
+  refine ⟨gfp_coind (fun a => ?_) a, gfp_coind (fun a => ?_) a⟩
+  · exact ((gfp_unfold_1 hout a).trans (gfp_unfold_1 (hin _) a)).trans
+      (hG (fun a => gfp_fold hout a) (fun _ => .rfl) a)
+  · exact gfp_coind (F := fun V => G V (gfp fun X => G X X))
+      (fun a => gfp_unfold_1 hdiag a) a
+
 end NoStepIndex
