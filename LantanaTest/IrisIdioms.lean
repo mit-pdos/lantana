@@ -16,7 +16,6 @@ namespace LantanaTest.IrisIdioms
 
 open Iris Iris.BI Iris.ProofMode Iris.Std
 open Lantana
-open NoStepIndex (HasRank Rank Fits iOwn iOwn_alloc)
 
 /-- The closed world. -/
 noncomputable abbrev TestGF : WorldSig := Cameras.modelSig Empty Empty Empty Empty
@@ -77,15 +76,16 @@ example (γ : GName) (f : Fuel) : agreeFuel γ f ={⊤}=∗ inv N (agreeFuel γ 
   iapply inv_alloc N ⊤ _ $$ H
 
 /-- A body that quantifies over all propositions has no rank; quantifying over the propositions
-that fit at a rank given by hand (`{P // Fits r P}`) gives it that rank. Under `inv`, a numeral
-rank in the binder needs its type, `(2 : TestGF.I)`. -/
+that fit at a rank given by hand (`IPropAt TestGF r`, the subtype `{P // Fits r P}`) gives it that
+rank. Under `inv`, a numeral rank in the subtype is elaborated before its type is known and the
+rank of the body is not found; `IPropAt` names the world first. -/
 example : True := by
   fail_if_success have : ∃ r, HasRank (iprop(∃ P : IProp TestGF, P)) r := ⟨_, inferInstance⟩
   fail_if_success have := fun N => inv N iprop(∃ P : {P : IProp TestGF // Fits 2 P}, P.1)
   trivial
 
 example (Q : IProp TestGF) [HasRank Q 2] :
-    Q ={⊤}=∗ inv N iprop(∃ P : {P : IProp TestGF // Fits (2 : TestGF.I) P}, P.1) := by
+    Q ={⊤}=∗ inv N iprop(∃ P : IPropAt TestGF 2, P.1) := by
   iintro HQ
   iapply inv_alloc N ⊤ _ $$ [HQ]
   iexists ⟨Q, HasRank.fits⟩
@@ -96,7 +96,7 @@ inner invariant, found by instance search, and is compared with a numeral by `de
 example (P : IProp TestGF) [HasRank P 2] : HasRank (inv N (inv N P)) (Rank.succ (Rank.succ 2)) :=
   inferInstance
 
-example : (Rank.succ (Rank.succ 2) : TestGF.I) ≤ 4 := by decide
+example : (Rank.succ (Rank.succ 2) : TestGF.I) = 4 := by decide
 
 /-- Both invariants are allocated, and opened with `iinv` one inside the other. -/
 example (P Q : IProp TestGF) [HasRank P 2] : P ∗ (P -∗ P ∗ Q) ⊢ |={⊤}=> Q := by

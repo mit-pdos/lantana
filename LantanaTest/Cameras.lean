@@ -10,9 +10,9 @@ public import Lantana
 
 `modelG Idx Expr State Event` holds every camera of the obligation model, the lock levels, the
 tokens of cancelable invariants and the registry and history of the language `Expr State Event`;
-`modelSig` is the closed world signature over it, at the rank order `ULift.{2} Nat`, with every
-`ElemG`, the ghost-state classes of the model and of the registry, and the full invariant state
-`invGS`. The tests that need a concrete world import this file. -/
+`modelSig` is the closed world over it (`WorldSig.closed`), with every `ElemG` and the
+ghost-state classes of the model and of the registry. The tests that need a concrete world
+import this file. -/
 
 @[expose] public noncomputable section
 
@@ -43,16 +43,13 @@ def modelG (Idx Expr State Event : Type) : GSig.{2} := fun
   | 11 => ⟨ULift.{2} (Idx → MonoNat)⟩
   | 12 => ⟨ULift.{2} LockLevelR⟩
   | 13 => ⟨ULift.{2} Qp⟩
-  | 14 => ⟨MonoList (DiscreteO (Nat × RegEntry (ULift.{2} Nat) (EventCfg Expr State Event)))⟩
+  | 14 => ⟨MonoList (DiscreteO (Nat × RegEntry NatRank.{2} (EventCfg Expr State Event)))⟩
   | 15 => ⟨ULift.{2} (MonoList (DiscreteO (HistEntry Expr State Event)))⟩
   | _ => ⟨ULift.{2} Unit⟩
 
-/-- The closed world signature of the cameras, with the rank order `ULift.{2} Nat` and no
-application labels. -/
-def modelSig (Idx Expr State Event : Type) : WorldSig.{2} where
-  I := ULift.{2} Nat
-  G := modelG Idx Expr State Event
-  U := fun _ => PEmpty
+/-- The closed world of the cameras. -/
+abbrev modelSig (Idx Expr State Event : Type) : WorldSig.{2} :=
+  WorldSig.closed (modelG Idx Expr State Event)
 
 variable {Idx Expr State Event : Type}
 
@@ -98,18 +95,7 @@ instance : ModelGpreS Idx W := {}
 
 instance : RegGpreS Expr State Event W := {}
 
-/-! ## The invariant state -/
-
-/-- No application labels: the empty interpretation. -/
-def interp₀ : (r : (W).I) → (W).U (Carrier (GRes (W).G) (W).U r) → IProp W :=
-  fun _ u => nomatch u
-
-instance : Stratified (interp₀ (Idx := Idx) (Expr := Expr) (State := State) (Event := Event)) :=
-  ⟨fun _ u => nomatch u⟩
-
-/-- The full invariant state. At a low priority, so that the invariant state of a `ModelGS` in
-context is found first. -/
-@[reducible] instance (priority := low) invGS : InvGS W := InvGS.full interp₀
+/-! ## The invariant state is the closed world's -/
 
 example : FullDomain W := inferInstance
 
@@ -193,20 +179,8 @@ example (γ : GName) (l : List MEvent) : Persistent (γ ↪◯MLP l : IProp W) :
 
 /-! ## Ranks at the closed world
 
-The rank order of `modelSig` is `ULift.{2} Nat` behind the definition `modelSig`, so the
-instances of `ULift Nat` for numerals, comparisons and maxima are restated at it. -/
-
-instance (n : Nat) : OfNat (W).I n := instOfNatULiftNat n
-
-instance (a b : (W).I) : Decidable (a < b) := instDecidableLtULiftNat a b
-
-instance (a b : (W).I) : Decidable (a ≤ b) := instDecidableLeULiftNat a b
-
-/-- The maximum computed has the rank type of the world, not `ULift Nat`: instance search does
-not unfold `modelSig` when it assigns the output. -/
-instance (priority := default + 1) (a b : (W).I) :
-    RankEq (Rank.max a b) (OfNat.ofNat (Nat.max (ULift.down a) (ULift.down b)) : (W).I) :=
-  RankEq.max_ulift_nat a b
+The ranks are those of every closed world (`WorldSig.closed`): numerals and comparisons by
+`decide`. -/
 
 example : (Rank.succ 2 : (modelSig Empty Empty Empty Empty).I) < 4 ∧
     ¬(5 : (modelSig Empty Empty Empty Empty).I) ≤ 4 := by

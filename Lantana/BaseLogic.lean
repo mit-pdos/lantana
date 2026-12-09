@@ -6,6 +6,7 @@ module
 
 public import Lantana.BaseLogic.IProp
 public import Lantana.BaseLogic.FUpd
+public import Lantana.BaseLogic.ClosedWorld
 public import Lantana.BaseLogic.Invariants
 public import Lantana.BaseLogic.CInvariants
 public import Lantana.BaseLogic.InvHeap

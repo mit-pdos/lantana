@@ -15,7 +15,6 @@ invariant, and the first test over a cut, lifted; last, the names of the laws in
 namespace LantanaTest.FUpd
 
 open Iris Iris.BI Iris.ProofMode Lantana
-open NoStepIndex (InDomain HasRank Stratified Carrier Rank GRes)
 
 /-- No application labels. -/
 abbrev U₀ : Type → Type := fun _ => PEmpty
@@ -155,9 +154,9 @@ example (P Q R : IProp GF) {r s : GF.I} [HasRank P r] [HasRank Q s] :
 example (P Q : IProp GF) {r b : GF.I} [HasRank P r] (hrb : r < b) :
     P ∗ (P -∗ P ∗ Q) ⊢ |={⊤}=> Q := by
   refine Entails.trans ?_
-    (NoStepIndex.fupd_lift_cut G (b := b) (fun k _ => FullDomain.mem k) CoPset.subseteq_top)
+    (fupd_lift_cut G (b := b) (fun k _ => FullDomain.mem k) CoPset.subseteq_top)
   letI := G.cut b
-  haveI := NoStepIndex.InDomain.cut_of_lt G hrb
+  haveI := InDomain.cut_of_lt G hrb
   iintro ⟨HP, Huse⟩
   imod inv_alloc N ⊤ P $$ HP with #Hinv
   iinv Hinv with HP Hclose

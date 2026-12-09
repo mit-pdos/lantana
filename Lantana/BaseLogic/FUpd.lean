@@ -13,8 +13,10 @@ public import NoStepIndex.Inv.Plain
 `InvGS GF` is the invariant state of the tower at the world signature `GF` (`NoStepIndex.InvGS`:
 the interpretation of the application labels and the domain of world satisfaction, the whole
 domain `InvGS.full D` or a cut `G.cut b`); its fancy update `|={E₁,E₂}=> P` has `CoPset` masks.
-`FullDomain GF`: every rank is in the domain. The laws of `NoStepIndex.Mask` under Iris-Lean's
-names, the pure facts under updates (`fupd_pure_keep`, …) and soundness. -/
+`FullDomain GF`: every rank is in the domain (`InDomain G r`, exported with the lifting of a cut
+`fupd_lift_cut`). The laws of `NoStepIndex.Mask` under Iris-Lean's names, the pure facts under
+updates (`fupd_pure_keep`, …) and soundness (`fupd_soundness`, and from nothing
+`fupd_soundness_emp`). -/
 
 @[expose] public noncomputable section
 
@@ -25,6 +27,14 @@ open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex
 universe u
 
 /-! ## The invariant state -/
+
+export NoStepIndex (Carrier Stratified InDomain fupd_lift_cut)
+
+namespace InDomain
+
+export NoStepIndex.InDomain (mem full cut_of_lt)
+
+end InDomain
 
 section InvG
 
@@ -88,6 +98,12 @@ theorem fupd_pure_forall_keep {α : Sort _} {φ : α → Prop} :
   NoStepIndex.fupd_pure_forall_keep
 
 end FUpd
+
+/-- Soundness from nothing, as for a closed program: a pure fact proved under a fancy update
+from the full mask is true. -/
+theorem fupd_soundness_emp (GF : WorldSig.{u}) [InvGS GF] {φ : Prop}
+    (h : ⊢@{IProp GF} |={⊤}=> ⌜φ⌝) : φ :=
+  fupd_soundness UCMRA.unit_valid (BI.Affine.affine.trans h)
 
 export NoStepIndex (bupd_pure)
 
