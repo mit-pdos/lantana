@@ -10,6 +10,7 @@ public import Lantana.HeapLang.Examples.Lib
 public import Lantana.BaseLogic.ClosedWorld
 public import Lantana.BaseLogic.LockLevel
 public import Lantana.HeapLang.Examples.TicketLock
+public import Lantana.HeapLang.Examples.TicketLock2
 public import Lantana.HeapLang.Examples.TicketLockMono
 public import Lantana.HeapLang.Examples.Queue
 
@@ -163,5 +164,9 @@ of obligation ids of slot 20). -/
 instance : Queue.QueueG (ExFairGF Idx) where
   queueG := { elemG := ElemG.ofEqLift 50 rfl }
   dataG := inferInstance
+
+/-- The cameras of the starvation-free ticket lock: the lock level (slot 40) and the maps from
+tickets to obligations (41) and to acknowledgements (42). -/
+instance : TicketLock2.TicketLock2G (ExFairGF Idx) := {}
 
 end Lantana.HeapLang.Examples

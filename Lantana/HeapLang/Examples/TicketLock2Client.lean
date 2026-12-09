@@ -34,7 +34,7 @@ namespace Lantana.HeapLang.Examples.TicketLock2Client
 open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language
 open Lantana.HeapLang.Examples.TicketLock2 (TicketLock2G TicketLockName isFairLock aleph
   fairLockTrSpec starvationFree fairLock_starvationFree)
-open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
+open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## The program -/
 
@@ -56,8 +56,8 @@ def lockN : Namespace := nroot.@"tl_client_lock"
 /-! ## The specification -/
 
 section Spec
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
-  [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
+  [FairChoices Idx] [FullDomain GF]
 
 /-- What the main thread commits to: a fair lock exists. -/
 abbrev someFairLock : IProp GF :=
@@ -82,22 +82,20 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   icases (Obl.fuel_add_set _ _ _ _).mp $$ HF with ⟨HF, HFini⟩
   ihave HF := Obl.fuels_init _ _ _ $$ HF
   unfold main
-  lwp_step HT HG HF with Hc : Ordinals.Ordinal.ofNat (1 + 1)
-  icases (tlc_split_nat 1 1).mp $$ Hc with ⟨Hc1, Hc2⟩
+  lwp_step HT HG HF
   lwp_expr_simp
   lwp_bind hl(v(&TicketLock2.init) #()) HT
-  iapply hinit 0 0 i {kr, kc} _ $$ [HT HG HFini]
+  iapply hinit 0 i {kr, kc} _ $$ [HT HG HFini]
   · iframe HT HG
     iapply Obl.fuels_init _ _ _ $$ HFini
-  iintro %tl %γ ⟨HT, -, HG, CF, Hmk⟩
+  iintro %tl %γ ⟨HT, HG, CF, Hmk⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
-  imod Hmk $$ %⊤ %iprop(True) [] with #Hfl
+  imod Hmk $$ %⊤ %iprop(True) %_ %inferInstance [] with #Hfl
   · ipureintro
     trivial
-  ihave Hc1 := tlc_one_nat.mpr $$ Hc1
   imod finallyI_discharge (E := ⊤) (.thread i) {kr, kc} (fun _ _ => CoPset.mem_full) (by simp)
-    $$ Hc1 HK Hkc HFc [] with ⟨-, HK, #Dc⟩
+    $$ HK Hkc HFc [] with ⟨-, HK, #Dc⟩
   · iexists tl, γ
     iexact Hfl
   imod Th.carriers_erase_discharged ⊤ i _ kc $$ HG Dc with HG
@@ -116,12 +114,12 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   lwp_step HT HG HF
   lwp_expr_simp
   lwp_bind hl(v(&TicketLock2.acquire) v(&tl)) HT
-  have hacq' := hacq 0 (2 + μr) i {kr} tl γ (.own 1) 0 iprop(True)
+  have hacq' := hacq (2 + μr) i {kr} tl γ (.own 1) 0 iprop(True)
   rw [Ordinals.Ordinal.zero_nadd] at hacq'
   iapply hacq' _ $$ [HT HK HG HFacq CF]
   · iframe HT HK HG HFacq CF
     iexact Hfl
-  iintro %κu ⟨HT, -, %hκu, HK, HG, Kκu, Fκu, -, Htok, -⟩
+  iintro %κu ⟨HT, %hκu, HK, HG, Kκu, Fκu, -, Htok, -⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
   icases (Obl.fuel_add κu _ _ _).mp $$ Fκu with ⟨Fκu, Fκur⟩
@@ -133,7 +131,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   lwp_bind hl(v(&TicketLock2.release) v(&tl)) HT
   ihave HFrel := Obl.fuels_init _ _ _ $$ HFrel
   ihave HFrel := Obl.fuels_insert {kr} κu 0 _ $$ Fκur HFrel
-  iapply hrel 0 i (({kr} : OblIds).insert κu) tl γ iprop(True) κu _ $$ [HT HK HG HFrel Kκu Htok]
+  iapply hrel i (({kr} : OblIds).insert κu) tl γ iprop(True) κu _ $$ [HT HK HG HFrel Kκu Htok]
   · iframe HT HK HG HFrel Kκu Htok
     isplitr
     · ipureintro
@@ -142,7 +140,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
     · ipureintro
       trivial
     · iexact Hfl
-  iintro ⟨HT, -, HK, HG⟩
+  iintro ⟨HT, HK, HG⟩
   have hκ : ∀ z, z ∈ (({kr} : OblIds).insert κu).erase κu ↔ z ∈ ({kr} : OblIds) := by
     intro z
     simp at hκu ⊢
@@ -156,9 +154,8 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   lwp_expr_simp
   rw [show (hl(#42) : Exp) = .val v42 from rfl]
   iapply lwp_value_mupd'.mpr
-  ihave Hc2 := tlc_one_nat.mpr $$ Hc2
   imod threadExpr_terminate_finally i ⊤ v42 kr returnN (fun _ _ => CoPset.mem_full)
-    $$ HT Hc2 HA HK Hkr HFr with ⟨HT, #Hd⟩
+    $$ HT HA HK Hkr HFr with ⟨HT, #Hd⟩
   imodintro
   iapply HΦ
   iframe HT
@@ -177,6 +174,10 @@ def mainRes (i : ThreadId) (μ : Measure) : IProp GF :=
     (thKids i {kr, kc} ∗ thCarriers i {kr, kc} ∗ oblKids kr ∅ ∗ oblKids kc ∅ ∗ ⌜kr ≠ kc⌝ ∗
       [∗set] g ∈ ({kr, kc} : OblIds), Obl.fuel g aleph μ))
 
+instance mainRes_hasRank (i : ThreadId) (μ : Measure) :
+    HasRank (mainRes (GF := GF) i μ) (Rank.succ (Rank.succ (Rank.succ Rank.zero))) := by
+  unfold mainRes; exact HasRank.of_eq (Rank.max_of_lt (Rank.lt_succ_iff.mpr (Rank.le_succ _)))
+
 /-- The postcondition of the main thread. -/
 abbrev mainPost : ThreadId → Val → IProp GF := fun _ w => iprop(⌜w = v42⌝)
 
@@ -191,16 +192,16 @@ theorem main_pre (i : ThreadId) :
   imod untilI_alloc (E := ⊤) (.thread i) ∅ ∅ aleph μ $$ [] HG HB with
     ⟨%kr, -, HG, HB, Hkr, Fkr, -, Akr⟩
   · iapply Par.le_thread
-  imod Akr $$ %⊤ %returnN %iprop(True) %(exits v42 @ i) [] with Ur
-  · inext
-    ipureintro
+  imod Akr $$ %⊤ %returnN %iprop(True) %(exits v42 @ i) %_ %_ %_ %inferInstance %inferInstance
+    %inferInstance %inferInstance [] with Ur
+  · ipureintro
     trivial
   imod untilI_alloc (E := ⊤) (.thread i) _ _ aleph μ $$ [] HG HB with
     ⟨%kc, %hkc, HG, HB, Hkc, Fkc, -, Akc⟩
   · iapply Par.le_thread
-  imod Akc $$ %⊤ %lockN %iprop(True) %(someFairLock (GF := GF)) [] with Uc
-  · inext
-    ipureintro
+  imod Akc $$ %⊤ %lockN %iprop(True) %(someFairLock (GF := GF)) %_ %_ %_ %inferInstance
+    %inferInstance %inferInstance %inferInstance [] with Uc
+  · ipureintro
     trivial
   have hne : kr ≠ kc := by
     rintro rfl
@@ -244,7 +245,6 @@ end Spec
 /-! ## Traces and the guarantee -/
 
 section Guarantee
-variable {GF : BundledGFunctors}
 
 /-- The main thread `i` returns `42`, and a ticket lock gets created that is starvation free. -/
 def clientSpec (i : ThreadId) : TrProp (EventCfg Exp State Empty) :=
@@ -252,39 +252,29 @@ def clientSpec (i : ThreadId) : TrProp (EventCfg Exp State Empty) :=
     ◇ₜ (∃ₜ (next : Loc) (curr : Loc), starvationFree next curr)
 
 /-- What the commitments guarantee. -/
-def gMain (i : ThreadId) : TrSpec Exp State Empty GF :=
-  ◇ₛ TrSpec.state (ThreadExprSat i [] (.val v42)) ∧ₛ ◇ₛ (∃ₛ tl : Val, fairLockTrSpec tl) ∧ₛ
-    TrSpec.true
+def gMain (i : ThreadId) : TrProp (EventCfg Exp State Empty) :=
+  ◇ₜ TrProp.state (ThreadExprSat i [] (.val v42)) ∧ₜ ◇ₜ (∃ₜ tl : Val, fairLockTrSpec tl) ∧ₜ
+    ⌜True⌝ₜ
 
-theorem gMain_external_subset (i : ThreadId) : (gMain (GF := GF) i).external ⊆ clientSpec i := by
+theorem gMain_external_subset (i : ThreadId) : gMain i ⊆ clientSpec i := by
   rintro τ ⟨hr, ⟨m, hm, ⟨tl, htl⟩, hbef⟩, -⟩
-  obtain ⟨next, curr, -, hsf⟩ := fairLock_starvationFree (GF := GF) tl _ htl
+  obtain ⟨next, curr, -, hsf⟩ := fairLock_starvationFree tl _ htl
   exact ⟨hr, m, hm, ⟨next, curr, hsf⟩, hbef⟩
 
-variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
+  [FairChoices Idx] [FullDomain GF]
 
 theorem guar_mainRes (i : ThreadId) (μ : Measure) :
     ⊢@{IProp GF} mainRes i μ ⊨ₜ gMain i := by
-  unfold mainRes gMain finallyI
-  iapply guar_exists_ghost
-  iintro %kr
-  iapply guar_exists_ghost
-  iintro %kc
-  iapply guar_sep
-  · iapply (GuarOf.guar_of (P := untilI (Expr := Exp) (State := State) returnN kr 1 iprop(True)
-      (exits v42 @ i)))
-  iapply guar_sep
-  · iapply (GuarOf.guar_of (P := untilI (Expr := Exp) (State := State) lockN kc 1 iprop(True)
-      (someFairLock (GF := GF))))
-  iapply guar_true
+  unfold mainRes gMain
+  exact (intoGuar_exists_ghost (hP := mainRes_hasRank i μ)
+    (hr := ⟨Rank.le_of_eq (Rank.max_of_lt (Rank.lt_succ_iff.mpr (Rank.le_succ _)))⟩) _ _).into_guar
 
 end Guarantee
 
 /-! ## Adequacy -/
 
 section Adequacy
-
-instance : TicketLock2G ExGF := {}
 
 /-- The initial pool: the main thread `0`. -/
 abbrev tp0 : ThreadPool Exp := [hl(v(&main) #())]
@@ -300,22 +290,21 @@ theorem ticketLockClient_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh 
   refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 (gMain 0) (clientSpec 0)
     (gMain_external_subset 0) τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
-  intro _ _
-  refine ⟨2, ?_⟩
+  intro _ _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), mainPost
   isplitl [Hσ]
   · iexact Hσ
-  iintro Hc HG -
+  iintro HG -
   ihave HG := init_threads σ0 tp0 $$ HG
   rw [show List.range (List.length tp0) = [0] from rfl]
   icases BigSepL.bigSepL_singleton.mp $$ HG with ⟨HA, HG, HB⟩
   ihave HT := BigSepL.bigSepL_singleton.mp $$ HT
   imod main_pre 0 $$ HT HA HG HB with ⟨%μ, HP, Hwp⟩
   imodintro
-  iexists mainRes 0 μ
+  iexists _, ⟨mainRes 0 μ, HasRank.fits⟩
   isplitr
   · iapply guar_mainRes
   iframe HP
@@ -333,8 +322,7 @@ theorem ticketLockClient_safety_adequacy (τ : Trace (EventCfg Exp State Empty))
     safetyIris 0 (fun _ w => w = v42) τ := by
   refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 0 _ τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit (by decide) ?_
-  intro _ _
-  refine ⟨2, ?_⟩
+  intro _ _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro
@@ -344,7 +332,7 @@ theorem ticketLockClient_safety_adequacy (τ : Trace (EventCfg Exp State Empty))
     exact fun _ => .rfl
   isplitl [Hσ]
   · iexact Hσ
-  iintro Hc HG -
+  iintro HG -
   ihave HG := init_threads σ0 tp0 $$ HG
   rw [show List.range (List.length tp0) = [0] from rfl]
   icases BigSepL.bigSepL_singleton.mp $$ HG with ⟨HA, HG, HB⟩
