@@ -22,14 +22,15 @@ namespace Lantana.HeapLang.Examples.FlagFork.Budgeted
 
 open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language
 open Lantana.HeapLang.Examples.Flag (flagTk isFlag v1)
-open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
+open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-- The depth of `main`, which calls `Flag.init` and `Flag.wait` and forks `Flag.set`. -/
 abbrev mainDepth : Depth :=
   Depth.above [Flag.Budgeted.initDepth, Flag.Budgeted.setDepth, Flag.Budgeted.waitDepth]
 
 section Spec
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+  [FullDomain GF]
 
 /-- The main thread, with funds of the layer `L` and the flag at a lower layer `ℓ`.  Besides
 returning, it commits to creating a flag. -/
@@ -44,19 +45,17 @@ theorem main_spec (ℓ L : Layer) (h₀ : 0 < ℓ) (h : ℓ < L) (i : ThreadId) 
   iintro %Φ !> ⟨HT, HA, HK, HG, HB, %hne, Hkr, Hkc, HFr, HFc⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold main
-  gas_step with Hlc : 1 +ₕ 1
-  icases tlc_split.mp $$ Hlc with ⟨Hc1, Hc2⟩
+  gas_step
   lwp_expr_simp
   lwp_bind hl(v(&Flag.init) #()) HT
   gas_unit HB : Flag.Budgeted.initDepth
-  iapply Flag.Budgeted.init_thread_spec L 0 i {kr, kc} ℓ _ $$ [HT HK HG HB]
+  iapply Flag.Budgeted.init_thread_spec L i {kr, kc} ℓ _ $$ [HT HK HG HB]
   · iframe
-  iintro %x %k ⟨HT, -, %hk, HK, HG, Hkk, Hf, Htk, #Hflag⟩
+  iintro %x %k ⟨HT, %hk, HK, HG, Hkk, Hf, Htk, #Hflag⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
-  ihave Hc1 := tlc_one_nat.mpr $$ Hc1
   imod finallyI_discharge (E := ⊤) (.thread i) (({kr, kc} : OblIds).insert k)
-    (fun _ _ => CoPset.mem_full) (by simp) $$ Hc1 HK Hkc HFc [] with ⟨-, HK, #Dc⟩
+    (fun _ _ => CoPset.mem_full) (by simp) $$ HK Hkc HFc [] with ⟨-, HK, #Dc⟩
   · iexists x, k, ℓ
     iexact Hflag
   imod Th.carriers_erase_discharged ⊤ i _ kc $$ HG Dc with HG
@@ -79,18 +78,18 @@ theorem main_spec (ℓ L : Layer) (h₀ : 0 < ℓ) (h : ℓ < L) (i : ThreadId) 
   gas_unit HU at 0
   imod Budget.unit_fork hsub (d' := Flag.Budgeted.setDepth) (by depth_lt) $$ HU with
     ⟨HF, Hmv, HUk⟩
-  iapply lwp_fork (o := 0) (G := ({kr} : OblIds).insert k) (R := ∅) {k}
+  iapply lwp_fork (G := ({kr} : OblIds).insert k) (R := ∅) {k}
     iprop(oblKids k ∅ ∗ Budget.unit {k} 0 Flag.Budgeted.setDepth ∗ flagTk x k)
     hl(v(&Flag.set) #x) hsub $$ [] [HT HK HG HF Hmv Hkk HUk Htk]
   · iintro %j %Φ' !> ⟨HTj, HAj, HKj, HGj, Hkk, HUk, Htk⟩ HΦ'
     iapply lwp_mupd
-    iapply Flag.Budgeted.set_thread_spec 0 0 j x {k} k ℓ [] $$ [HTj HKj HGj Hkk Htk HUk]
+    iapply Flag.Budgeted.set_thread_spec 0 j x {k} k ℓ [] $$ [HTj HKj HGj Hkk Htk HUk]
     · iframe HTj HKj HGj Hkk Htk HUk
       isplitl
       · ipureintro
         exact Iris.Std.LawfulSet.mem_singleton.mpr rfl
       · iexact Hflag
-    iintro ⟨-, -, HKj, -, -⟩
+    iintro ⟨-, HKj, -, -⟩
     imod Th.terminate ⊤ j $$ HAj [HKj] with #Hdone
     · iapply Par.kids_congr _ $$ HKj
       intro z
@@ -106,7 +105,7 @@ theorem main_spec (ℓ L : Layer) (h₀ : 0 < ℓ) (h : ℓ < L) (i : ThreadId) 
       trivial
   · iframe HT HK Hkk HUk Htk Hmv
     iapply stepPre_nil $$ HG HF
-  iintro ⟨HT, ⟨-, HG, -⟩, HK⟩
+  iintro ⟨HT, ⟨HG, -⟩, HK⟩
   have hdiff : ∀ z, z ∈ ({kr} : OblIds).insert k \ {k} ↔ z ∈ ({kr} : OblIds) := by
     intro z
     simp at hk ⊢
@@ -120,10 +119,10 @@ theorem main_spec (ℓ L : Layer) (h₀ : 0 < ℓ) (h : ℓ < L) (i : ThreadId) 
   lwp_expr_simp
   lwp_bind hl(v(&Flag.wait) #x) HT
   gas_unit HW : Flag.Budgeted.waitDepth
-  iapply Flag.Budgeted.wait_spec L 0 i x {kr} k ℓ h _ $$ [HT HG HW]
+  iapply Flag.Budgeted.wait_spec L i x {kr} k ℓ h _ $$ [HT HG HW]
   · iframe
     iexact Hflag
-  iintro ⟨HT, -, HG, -⟩
+  iintro ⟨HT, HG, -⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
   unfold v1
@@ -132,9 +131,8 @@ theorem main_spec (ℓ L : Layer) (h₀ : 0 < ℓ) (h : ℓ < L) (i : ThreadId) 
   lwp_expr_simp
   rw [show (hl(#42) : Exp) = .val v42 from rfl]
   iapply lwp_value_mupd'.mpr
-  ihave Hc2 := tlc_one_nat.mpr $$ Hc2
   imod threadExpr_terminate_finally i ⊤ v42 kr returnN (fun _ _ => CoPset.mem_full)
-    $$ HT Hc2 HA HK Hkr HFr with ⟨HT, #Hd⟩
+    $$ HT HA HK Hkr HFr with ⟨HT, #Hd⟩
   imodintro
   iapply HΦ
   iframe HT
@@ -157,6 +155,10 @@ def mainRes (i : ThreadId) : IProp GF :=
     (thKids i {kr, kc} ∗ thCarriers i {kr, kc} ∗ oblKids kr ∅ ∗ oblKids kc ∅ ∗ ⌜kr ≠ kc⌝ ∗
       Budget.seed {kr, kc} mainLayer))
 
+instance mainRes_hasRank (i : ThreadId) :
+    HasRank (mainRes (GF := GF) i) (Rank.succ (Rank.succ (Rank.succ Rank.zero))) := by
+  unfold mainRes; exact HasRank.of_eq (Rank.max_of_lt (Rank.lt_succ_iff.mpr (Rank.le_succ _)))
+
 /-- From the main thread's token, its running handle, its empty set of children and its empty
 bill: its commitments, and its `lWP` from them. -/
 theorem main_pre (i : ThreadId) :
@@ -167,17 +169,16 @@ theorem main_pre (i : ThreadId) :
   imod untilI_alloc (E := ⊤) (.thread i) ∅ ∅ mainLayer 1 $$ [] HG HB with
     ⟨%kr, -, HG, HB, Hkr, Fkr, -, Akr⟩
   · iapply Par.le_thread
-  imod Akr $$ %⊤ %returnN %iprop(True) %(exits v42 @ i) [] with Ur
-  · inext
-    ipureintro
+  imod Akr $$ %⊤ %returnN %iprop(True) %(exits v42 @ i) %_ %_ %_ %inferInstance %inferInstance
+    %inferInstance %inferInstance [] with Ur
+  · ipureintro
     trivial
   imod untilI_alloc (E := ⊤) (.thread i) _ _ mainLayer 1 $$ [] HG HB with
     ⟨%kc, %hkc, HG, HB, Hkc, Fkc, -, Akc⟩
   · iapply Par.le_thread
-  imod Akc $$ %⊤ %flagN %iprop(True) %iprop(∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) []
-    with Uc
-  · inext
-    ipureintro
+  imod Akc $$ %⊤ %flagN %iprop(True) %iprop(∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ)
+    %_ %_ %_ %inferInstance %inferInstance %inferInstance %inferInstance [] with Uc
+  · ipureintro
     trivial
   have hne : kr ≠ kc := by
     rintro rfl
@@ -221,11 +222,13 @@ end Spec
 /-! ## The guarantee -/
 
 section Guarantee
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+  [FullDomain GF]
 
 theorem guar_mainRes (i : ThreadId) : ⊢@{IProp GF} mainRes i ⊨ₜ gMain i := by
   unfold mainRes gMain
-  exact IntoGuar.into_guar
+  exact (intoGuar_exists_ghost (hP := mainRes_hasRank i)
+    (hr := ⟨Rank.le_of_eq (Rank.max_of_lt (Rank.lt_succ_iff.mpr (Rank.le_succ _)))⟩) _ _).into_guar
 
 end Guarantee
 
@@ -241,22 +244,21 @@ theorem main_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior
   refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 (gMain 0) (rMain 0)
     (gMain_external_subset 0) τ hbeh
     hfair (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
-  intro _ _
-  refine ⟨2, ?_⟩
+  intro _ _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), mainPost
   isplitl [Hσ]
   · iexact Hσ
-  iintro Hc HG -
+  iintro HG -
   ihave HG := init_threads σ0 tp0 $$ HG
   rw [show List.range (List.length tp0) = [0] from rfl]
   icases BigSepL.bigSepL_singleton.mp $$ HG with ⟨HA, HG, HB⟩
   ihave HT := BigSepL.bigSepL_singleton.mp $$ HT
   imod main_pre 0 $$ HT HA HG HB with ⟨HP, Hwp⟩
   imodintro
-  iexists mainRes 0
+  iexists _, ⟨mainRes 0, HasRank.fits⟩
   isplitr
   · iapply guar_mainRes
   iframe HP
@@ -273,8 +275,7 @@ theorem main_safety_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isB
     safetyIris 0 (fun _ v => v = v42) τ := by
   refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 0 _ τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit (by decide) ?_
-  intro _ _
-  refine ⟨2, ?_⟩
+  intro _ _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro
@@ -284,7 +285,7 @@ theorem main_safety_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isB
     exact fun _ => .rfl
   isplitl [Hσ]
   · iexact Hσ
-  iintro Hc HG -
+  iintro HG -
   ihave HG := init_threads σ0 tp0 $$ HG
   rw [show List.range (List.length tp0) = [0] from rfl]
   icases BigSepL.bigSepL_singleton.mp $$ HG with ⟨HA, HG, HB⟩
