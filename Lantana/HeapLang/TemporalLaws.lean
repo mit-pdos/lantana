@@ -10,9 +10,9 @@ public import Lantana.Trace.Guarantee
 /-! # The temporal laws of HeapLang
 
 The heap assertions are state facts (`StateFact`), so that they are the atoms of trace
-specifications: `l ↦{dq} v` says `PointsToSat l dq v`, `threadExpr i C e` says
-`ThreadExprSat i C e`, and a freed location `l ↦{dq} none` says `FreedSat l`.
-See `docs/adequacy.md`, §2.1.
+properties: `l ↦{dq} v` says `PointsToSat l dq v`, `threadExpr i C e` says
+`ThreadExprSat i C e`, and a freed location `l ↦{dq} none` says `FreedSat l`; the state
+interpretation has rank zero (`StateInterpRank`). See `docs/adequacy.md`, §2.1.
 -/
 
 @[expose] public noncomputable section
@@ -21,7 +21,11 @@ namespace Lantana.HeapLang
 
 open Iris Iris.BI Iris.ProofMode Lantana
 
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
+instance instStateInterpRank {GF : WorldSig} [HeapStateGS GF] :
+    StateInterpRank Exp State Empty GF :=
+  ⟨fun σ _ tp => stateInterp_hasRank σ tp⟩
+
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
 
 omit [ModelGS Idx GF] in
 theorem freed_stateInterp (σ : State) (tp : ThreadPool Exp) (l : Loc) (dq : DFrac) :
@@ -50,9 +54,9 @@ instance freed_stateFact (l : Loc) (dq : DFrac) :
 
 open scoped Lantana.TrProp
 
-/-- A freed location as a trace specification. -/
-abbrev freedTrSpec {GF : BundledGFunctors} (l : Loc) : TrSpec Exp State Empty GF :=
-  TrSpec.state (FreedSat l)
+/-- A freed location as a trace property. -/
+abbrev freedTrSpec (l : Loc) : TrProp (EventCfg Exp State Empty) :=
+  TrProp.state (FreedSat l)
 
 /-- A location holds one value at a time. -/
 theorem pointsToTr_agree (l : Loc) (dq₁ dq₂ : DFrac) (v₁ v₂ : Val) :

@@ -18,9 +18,9 @@ open Iris.ProgramLogic (EctxLanguage fill)
 
 section
 
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
   [TemporalInterp Exp State Empty GF] [FairChoices Idx]
-variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : OblIds} {o : Fuel}
+variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : OblIds}
 
 /-! The token and the state interpretation. -/
 
@@ -38,7 +38,7 @@ credit. -/
 example (Φ : Val → IProp GF) :
     threadExpr i C hl(if #true then #1 else #2) ∗ thCarriers i G ∗
       Obl.fuels G ((1 : Nat) : Measure) ∗ Wit.layers R ∗
-      (threadExpr i C hl(#1) -∗ thCarriers i G -∗ Wit.creds R -∗ £ₒ o -∗
+      (threadExpr i C hl(#1) -∗ thCarriers i G -∗ Wit.creds R -∗
         |={E}=>m lWP hl(#1) @ s; i; E {{ Φ }})
       ⊢ lWP hl(if #true then #1 else #2) @ s; i; E {{ Φ }} :=
   lwp_pure_step 1 _ _ _ Φ trivial (by omega)
@@ -47,10 +47,10 @@ example (Φ : Val → IProp GF) :
 
 example (l : Loc) (v : Val) :
     threadExpr i C hl(!#l) ∗ stepPre i G R ∗ l ↦ some v ⊢
-      lWP hl(!#l) @ s; i; E {{ w, ⌜w = v⌝ ∗ threadExpr i C (.val v) ∗ stepPost i G R o ∗
+      lWP hl(!#l) @ s; i; E {{ w, ⌜w = v⌝ ∗ threadExpr i C (.val v) ∗ stepPost i G R ∗
         l ↦ some v }} := by
   iintro ⟨HT, Hpre, Hl⟩
-  iapply lwp_load (o := o) l (DFrac.own 1) v $$ [HT Hpre Hl]
+  iapply lwp_load l (DFrac.own 1) v $$ [HT Hpre Hl]
   · iframe
   · iintro ⟨HT, Hpost, Hl⟩
     iframe
@@ -62,13 +62,13 @@ the expression to the token and back. -/
 
 example (K : List ECtxItem) (l : Loc) (v : Val) (Φ : Val → IProp GF) :
     threadExpr i C (fill K hl(!#l)) ∗ stepPre i G R ∗ l ↦ some v ∗
-      (threadExpr i C (fill K (Exp.val v)) -∗ stepPost i G R o -∗ l ↦ some v -∗
+      (threadExpr i C (fill K (Exp.val v)) -∗ stepPost i G R -∗ l ↦ some v -∗
         lWP (fill K (Exp.val v)) @ s; i; E {{ Φ }})
       ⊢ lWP (fill K hl(!#l)) @ s; i; E {{ Φ }} := by
   iintro ⟨HT, Hpre, Hl, HΦ⟩
   iapply lwp_bind_fill K
   ihave HT := (threadExpr_fill i C K _).mp $$ HT
-  iapply lwp_load (o := o) l (DFrac.own 1) v $$ [HT Hpre Hl]
+  iapply lwp_load l (DFrac.own 1) v $$ [HT Hpre Hl]
   · iframe
   · iintro ⟨HT, Hpost, Hl⟩
     ihave HT := (threadExpr_fill i C K _).mpr $$ HT
@@ -78,9 +78,9 @@ example (K : List ECtxItem) (l : Loc) (v : Val) (Φ : Val → IProp GF) :
 
 example (l : Loc) (v w : Val) :
     threadExpr i C hl(#l ← &w) ∗ stepPre i G R ∗ l ↦ some v ⊢
-      lWP hl(#l ← &w) @ s; i; E {{ _u, stepPost i G R o ∗ l ↦ some w }} := by
+      lWP hl(#l ← &w) @ s; i; E {{ _u, stepPost i G R ∗ l ↦ some w }} := by
   iintro ⟨HT, Hpre, Hl⟩
-  iapply lwp_store (o := o) l v w $$ [HT Hpre Hl]
+  iapply lwp_store l v w $$ [HT Hpre Hl]
   · iframe
   · iintro ⟨-, Hpost, Hl⟩
     iframe
@@ -97,13 +97,13 @@ example (Φ : Val → IProp GF) :
       ⊢ lWP hl((if #true then #1 else #2) + #3) @ s; i; E {{ Φ }} := by
   iintro ⟨HT, HG, HF, H⟩
   lwp_pure HT
-  iexists G, 2, ∅, 0
+  iexists G, 2, ∅
   isplitl [HG HF]
   · iframe
     unfold Wit.layers
     iapply BigSepS.bigSepS_empty.mpr
     iempintro
-  iintro HG HF - - HT
+  iintro HG HF - HT
   iapply H $$ HT HG HF
 
 example (Φ : Val → IProp GF) :
@@ -113,23 +113,23 @@ example (Φ : Val → IProp GF) :
   iintro ⟨HT, HG, HF, H⟩
   lwp_pure HT
   lwp_expr_simp
-  iexists G, 0, ∅, 0
+  iexists G, 0, ∅
   isplitl [HG HF]
   · iframe
     unfold Wit.layers
     iapply BigSepS.bigSepS_empty.mpr
     iempintro
-  iintro - - - - HT
+  iintro - - - HT
   iapply H $$ HT
 
 example (l : Loc) (v : Val) (Φ : Val → IProp GF) :
     threadExpr i C hl(!#l + #1) ∗ stepPre i G R ∗ l ↦ some v ∗
-      (threadExpr i C hl(&v + #1) -∗ stepPost i G R o -∗ l ↦ some v -∗
+      (threadExpr i C hl(&v + #1) -∗ stepPost i G R -∗ l ↦ some v -∗
         lWP hl(&v + #1) @ s; i; E {{ Φ }})
       ⊢ lWP hl(!#l + #1) @ s; i; E {{ Φ }} := by
   iintro ⟨HT, Hpre, Hl, HΦ⟩
   lwp_bind hl(!#l) HT
-  iapply lwp_load (o := o) l (DFrac.own 1) v $$ [HT Hpre Hl]
+  iapply lwp_load l (DFrac.own 1) v $$ [HT Hpre Hl]
   · iframe
   · iintro ⟨HT, Hpost, Hl⟩
     ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
@@ -172,10 +172,10 @@ example (l : Loc) (v : Val) (Φ : Val → IProp GF) :
       (threadExpr i C hl(&v + #1) -∗ lWP hl(&v + #1) @ s; i; E {{ Φ }})
       ⊢ lWP hl(v(λ x, !x + #1) #l) @ s; i; E {{ Φ }} := by
   iintro ⟨HT, HG, HF, Hl, H⟩
-  lwp_step HT HG HF with Hc : 1
+  lwp_step HT HG HF
   lwp_expr_simp
   lwp_bind hl(!#l) HT
-  iapply lwp_load (o := 0) l (DFrac.own 1) v $$ [HT HG HF Hl]
+  iapply lwp_load l (DFrac.own 1) v $$ [HT HG HF Hl]
   · iframe HT Hl
     iapply stepPre_nil $$ HG HF
   iintro ⟨HT, -, -⟩
@@ -192,18 +192,18 @@ example (tp : ThreadPool Exp) (i : ThreadId) (K C : List ECtxItem) (σ : State) 
     (hK : tp[i]? = some (fill K .chooseNat)) (hC : tp[i]? = some (fill C .chooseNat)) : C = K :=
   ctx_eq_of_primStep (EctxLanguage.primStep_of_baseStep (obs := []) (.chooseNatS n σ)) hC hK
 
-example {GF : BundledGFunctors} [HeapStateGS GF] (tp : ThreadPool Exp) (i : ThreadId)
+example {GF : WorldSig} [HeapStateGS GF] (tp : ThreadPool Exp) (i : ThreadId)
     (K C : List ECtxItem) (σ : State) (n : Nat) (hK : tp[i]? = some (fill K .chooseNat)) :
     threadMapAuth (GF := GF) tp ∗ threadExpr i C .chooseNat ⊢ ⌜C = K⌝ :=
   threadExpr_ctx tp i C K _ hK (EctxLanguage.primStep_of_baseStep (obs := []) (.chooseNatS n σ))
 
-/-! The step tactics that find their hypotheses: `lwp_step`, `lwp_step with`,
-`lwp_pure`, `lwp_bind e'` and `lwp_pures`; on a value they fail with an error that `try`,
-`repeat` and `fail_if_success` catch. -/
+/-! The step tactics that find their hypotheses: `lwp_step`, `lwp_pure`, `lwp_bind e'` and
+`lwp_pures`; on a value they fail with an error that `try`, `repeat` and `fail_if_success`
+catch. -/
 
 section AutoStep
 
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
   [TemporalInterp Exp State Empty GF] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G : OblIds}
 
@@ -247,7 +247,7 @@ example (l : Loc) (v : Val) (Φ : Val → IProp GF) :
   iintro ⟨HT, HG, HF, Hl, H⟩
   lwp_pures
   lwp_bind hl(!#l)
-  iapply lwp_load (o := 0) l (DFrac.own 1) v $$ [HT HG HF Hl]
+  iapply lwp_load l (DFrac.own 1) v $$ [HT HG HF Hl]
   · iframe HT Hl
     iapply stepPre_nil $$ HG HF
   iintro ⟨HT, -, -⟩
@@ -266,16 +266,6 @@ example (n : Nat) (Φ : Val → IProp GF) :
   iapply lwp_value'
   iapply H $$ HT HG HF
 
-/-- The later credits of a step. -/
-example (Φ : Val → IProp GF) :
-    threadExpr i C hl(if #true then #1 else #2) ∗ thCarriers i G ∗ Obl.fuels G 1 ∗
-      (£ₒ 3 -∗ threadExpr i C hl(#1) -∗ Φ hl_val(#1))
-      ⊢ lWP hl(if #true then #1 else #2) @ s; i; E {{ Φ }} := by
-  iintro ⟨HT, HG, HF, H⟩
-  lwp_step with Hc : 3
-  iapply lwp_value'
-  iapply H $$ Hc HT
-
 /-- `lwp_pure` finds the token. -/
 example (Φ : Val → IProp GF) :
     threadExpr i C hl((if #true then #1 else #2) + #3) ∗ thCarriers i G ∗
@@ -285,11 +275,11 @@ example (Φ : Val → IProp GF) :
       ⊢ lWP hl((if #true then #1 else #2) + #3) @ s; i; E {{ Φ }} := by
   iintro ⟨HT, HG, HF, H⟩
   lwp_pure
-  iexists G, 2, ∅, 0
+  iexists G, 2, ∅
   isplitl [HG HF]
   · iframe
     iapply Wit.layers_empty
-  iintro HG HF - - HT
+  iintro HG HF - HT
   iapply H $$ HT HG HF
 
 /-- Errors: no fuel left; no token; no redex; a pure condition that `decide` does not prove. -/

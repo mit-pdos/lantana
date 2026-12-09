@@ -6,6 +6,7 @@ module
 
 public import LantanaTest.HeapLang.Language
 public import LantanaTest.HeapLang.Laws
+public import LantanaTest.HeapLang.Coind
 public import LantanaTest.HeapLang.FairnessDecl
 public import LantanaTest.HeapLang.Examples
 public import LantanaTest.HeapLang.ExamplesAdequacy
@@ -15,7 +16,7 @@ public import LantanaTest.HeapLang.ExamplesTicketLock
 public import LantanaTest.HeapLang.ExamplesTicketLock2
 public import LantanaTest.HeapLang.ExamplesTicketLockMono
 
-/-! The tests of HeapLang: the language (`Language`), its program logic (`Laws`), its declared
-fairness assumptions (`FairnessDecl`) and its examples (`Examples`, `ExamplesAdequacy`,
+/-! The tests of HeapLang: the language (`Language`), its program logic (`Laws`, `Coind`), its
+declared fairness assumptions (`FairnessDecl`) and its examples (`Examples`, `ExamplesAdequacy`,
 `ExamplesCoin`, `ExamplesQueue`, `ExamplesTicketLock`, `ExamplesTicketLock2`,
 `ExamplesTicketLockMono`). -/
