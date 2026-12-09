@@ -20,7 +20,7 @@ See `docs/adequacy.md`, §6.1.
 namespace LantanaTest.CrashGroup
 
 open Iris Iris.BI Iris.ProofMode Iris.Std
-open Ordinals Ordinal Lantana Lantana.Model
+open Lantana Lantana.Model
 open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
 
 /-! ## The language -/
@@ -108,111 +108,85 @@ inductive Fact where
 
 /-! ## The closed world -/
 
-/-- The functor of saved trace predicates of the language. -/
-abbrev TrPredF : COFE.OFunctorPre :=
-  DiscreteFunOF fun _ : Trace (EventCfg Exp St Empty) => LaterOF IdOF
+section World
+open NoStepIndex
 
-/-- The contractivity of the functor of the record of the members, as `GhostVarG` expects it. -/
-abbrev memberFContractive : RFunctorContractive (GhostVarF (List CrashRegistry.Member)) :=
-  @instRFunctorContractiveProdOF _ _ OFunctor.constOF_RFunctorContractive
-    instRFunctorContractiveAgreeRFOfOFunctorContractive
+/-- The ghost map from `K` to `V` over the finite maps `H`, as a camera. -/
+abbrev MapR (K V : Type) (H : Type → Type) [Std.LawfulFiniteMap H K] :=
+  HeapView K (Agree (DiscreteO V)) H
 
-/-- The world: the temporal layer (slots 0–16 and 18–19), the facts (17) and the cameras of the
-crash registry (20–22). -/
-def GroupGF : BundledGFunctors.{0} := fun n =>
-  match n with
-  | 0 => ⟨InvMapF⟩
-  | 1 => ⟨ULiftOF (constOF CoPsetDisjL)⟩
-  | 2 => ⟨ULiftOF (constOF (DisjointLeibnizSet PosSet))⟩
-  | 3 => ⟨ULiftOF.{4} (CreditF Ordinal.{1})⟩
-  | 4 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO Bool)) OblMap))⟩
-  | 5 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO OblNames)) OblMap))⟩
-  | 6 => ⟨ULiftOF.{4} (constOFP (Agree (DiscreteO Fuel)))⟩
-  | 7 => ⟨ULiftOF.{4} (constOFP (Bank Fuel))⟩
-  | 8 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO GName)) OblMap))⟩
-  | 9 => ⟨ULiftOF.{4} (constOFP (BCred Fuel))⟩
-  | 10 => ⟨ULiftOF (constOF (HeapView Parent (Agree (DiscreteO OblIds)) ParentMap))⟩
-  | 11 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO ThreadStatus)) ThreadMap))⟩
-  | 12 => ⟨ULiftOF.{4} (constOFP (MonoList (DiscreteO MEvent)))⟩
-  | 13 => ⟨ULiftOF (constOF (MonoList (DiscreteO (Nat × RegEntry))))⟩
-  | 14 => ⟨DFracAgree.DFracAgreeRF TrPredF⟩
-  | 15 => ⟨ULiftOF (constOF (MonoList (DiscreteO (HistEntry Exp St Empty))))⟩
-  | 16 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO OblIds)) ThreadMap))⟩
-  | 17 => ⟨ULiftOF (constOF (MonoList (DiscreteO Fact)))⟩
-  | 18 => ⟨ULiftOF (constOF (HeapView FairWitId (Agree (DiscreteO (Empty × Nat)))
-      FairWitMap))⟩
-  | 19 => ⟨ULiftOF (constOF (Empty → MonoNat))⟩
-  | 20 => { F := ULiftOF (GhostVarF (List CrashRegistry.Member))
-            contractive := @ULiftOF.instRFunctorContractive _ memberFContractive }
-  | 21 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO (Tag × Parent))) OblMap))⟩
-  | 22 => ⟨ULiftOF (constOF (MonoList (DiscreteO (OblId × Tag))))⟩
-  | _ => ⟨constOFU Unit⟩
+/-- The cameras of the world: the temporal layer (slots 0–13), the facts (14) and the cameras of
+the crash registry (15–17). The cameras in `Type` and `Type 1` are lifted to `Type 2`, the
+universe of fuel. -/
+def groupG : GSig.{2} := fun
+  | 0 => ⟨ULift.{2} (MapR OblId Bool OblMap)⟩
+  | 1 => ⟨ULift.{2} (MapR OblId OblNames OblMap)⟩
+  | 2 => ⟨Agree (DiscreteO Fuel)⟩
+  | 3 => ⟨Bank Fuel⟩
+  | 4 => ⟨ULift.{2} (MapR OblId GName OblMap)⟩
+  | 5 => ⟨BCred Fuel⟩
+  | 6 => ⟨ULift.{2} (MapR Parent OblIds ParentMap)⟩
+  | 7 => ⟨ULift.{2} (MapR ThreadId ThreadStatus ThreadMap)⟩
+  | 8 => ⟨ULift.{2} (MapR ThreadId OblIds ThreadMap)⟩
+  | 9 => ⟨MonoList (DiscreteO MEvent)⟩
+  | 10 => ⟨ULift.{2} (MapR FairWitId (Empty × Nat) FairWitMap)⟩
+  | 11 => ⟨ULift.{2} (Empty → MonoNat)⟩
+  | 12 => ⟨MonoList (DiscreteO (Nat × RegEntry NatRank.{2} (EventCfg Exp St Empty)))⟩
+  | 13 => ⟨ULift.{2} (MonoList (DiscreteO (HistEntry Exp St Empty)))⟩
+  | 14 => ⟨ULift.{2} (MonoList (DiscreteO Fact))⟩
+  | 15 => ⟨ULift.{2} (GhostVarR (List CrashRegistry.Member))⟩
+  | 16 => ⟨ULift.{2} (MapR OblId (Tag × Parent) OblMap)⟩
+  | 17 => ⟨ULift.{2} (MonoList (DiscreteO (OblId × Tag)))⟩
+  | _ => ⟨ULift.{2} Unit⟩
 
-instance : WsatGpreS GroupGF where
-  inv := ElemG.ofEq 0 (by unfold GroupGF; rfl)
-  enabled := ElemG.ofEqLift 1 (by unfold GroupGF; rfl)
-  disabled := ElemG.ofEqLift 2 (by unfold GroupGF; rfl)
+/-- The world: the closed world of `groupG`. -/
+abbrev GroupGF : WorldSig.{2} := WorldSig.closed groupG
 
-instance : TlcGpreS GroupGF where
-  elem := (ElemG.ofEq 3 (by unfold GroupGF; rfl)).ofLift
-
-instance : InvGpreS GroupGF where
-  toWsatGpreS := inferInstance
-  toTlcGpreS := inferInstance
+instance : GhostMapG GroupGF.G OblId Bool OblMap := ⟨ElemG.ofEqLift 0 rfl⟩
+instance : GhostMapG GroupGF.G OblId OblNames OblMap := ⟨ElemG.ofEqLift 1 rfl⟩
+instance : ElemG GroupGF (Agree (DiscreteO Fuel)) := ElemG.ofEq 2 rfl
+instance : ElemG GroupGF (Bank Fuel) := ElemG.ofEq 3 rfl
+instance : GhostMapG GroupGF.G OblId GName OblMap := ⟨ElemG.ofEqLift 4 rfl⟩
+instance : ElemG GroupGF (BCred Fuel) := ElemG.ofEq 5 rfl
+instance : GhostMapG GroupGF.G Parent OblIds ParentMap := ⟨ElemG.ofEqLift 6 rfl⟩
+instance : GhostMapG GroupGF.G ThreadId ThreadStatus ThreadMap := ⟨ElemG.ofEqLift 7 rfl⟩
+instance : GhostMapG GroupGF.G ThreadId OblIds ThreadMap := ⟨ElemG.ofEqLift 8 rfl⟩
+instance : MonoListPG GroupGF MEvent := ⟨ElemG.ofEq 9 rfl⟩
+instance : GhostMapG GroupGF.G FairWitId (Empty × Nat) FairWitMap := ⟨ElemG.ofEqLift 10 rfl⟩
+instance : ElemG GroupGF (Empty → MonoNat) := ElemG.ofEqLift 11 rfl
+instance : MonoListG GroupGF.G (Nat × RegEntry GroupGF.I (EventCfg Exp St Empty)) :=
+  ⟨ElemG.ofEq 12 rfl⟩
+instance : MonoListG GroupGF.G (HistEntry Exp St Empty) := ⟨ElemG.ofEqLift 13 rfl⟩
 
 instance : OSatGpreS GroupGF where
-  stateG := ⟨ElemG.ofEqLift 4 (by unfold GroupGF; rfl)⟩
-  namesG := ⟨ElemG.ofEqLift 5 (by unfold GroupGF; rfl)⟩
-  boundG := (ElemG.ofEq 6 (by unfold GroupGF; rfl) :
-    ElemG GroupGF (ULiftOF.{4} (constOFP (Agree (DiscreteO Fuel))))).ofLift
-  bankG := (ElemG.ofEq 7 (by unfold GroupGF; rfl) :
-    ElemG GroupGF (ULiftOF.{4} (constOFP (Bank Fuel)))).ofLift
+  boundG := inferInstance
+  bankG := inferInstance
 
 instance : OWitGpreS GroupGF where
-  namesG := ⟨ElemG.ofEqLift 8 (by unfold GroupGF; rfl)⟩
-  credG := (ElemG.ofEq 9 (by unfold GroupGF; rfl) :
-    ElemG GroupGF (ULiftOF.{4} (constOFP (BCred Fuel)))).ofLift
+  credG := inferInstance
 
-instance : OForestGpreS GroupGF where
-  kidsG := ⟨ElemG.ofEqLift 10 (by unfold GroupGF; rfl)⟩
-  statusG := ⟨ElemG.ofEqLift 11 (by unfold GroupGF; rfl)⟩
-  billG := ⟨ElemG.ofEqLift 16 (by unfold GroupGF; rfl)⟩
-
-instance : MHistGpreS GroupGF where
-  elem := (ElemG.ofEq 12 (by unfold GroupGF; rfl) :
-    ElemG GroupGF (ULiftOF.{4} (constOFP (MonoList (DiscreteO MEvent))))).ofLift
+instance : OForestGpreS GroupGF := {}
 
 instance : OFairGpreS Empty GroupGF where
   witG := inferInstance
-  recordG := ⟨ElemG.ofEqLift 18 (by unfold GroupGF; rfl)⟩
-  countsG := ElemG.ofEqLift 19 (by unfold GroupGF; rfl)
+  recordG := inferInstance
+  countsG := inferInstance
 
-instance : ModelGpreS Empty GroupGF where
+instance : ModelGpreS Empty GroupGF := {}
 
-instance : RegGpreS Exp St Empty GroupGF where
-  listG := ⟨ElemG.ofEqLift 13 (by unfold GroupGF; rfl)⟩
-  predG := { elemG := ElemG.ofEq 14 (by unfold GroupGF; rfl) }
+instance : RegGpreS Exp St Empty GroupGF := {}
 
-instance : MonoListG GroupGF (HistEntry Exp St Empty) :=
-  ⟨ElemG.ofEqLift 15 (by unfold GroupGF; rfl)⟩
+instance : TemporalGpreS Empty Exp St Empty GroupGF := {}
 
-instance : TemporalGpreS Empty Exp St Empty GroupGF where
-
-instance : MonoListG GroupGF Fact :=
-  ⟨ElemG.ofEqLift 17 (by unfold GroupGF; rfl)⟩
-
-instance : GhostVarG GroupGF (List CrashRegistry.Member) where
-  elemG := @ElemG.ofEqLift _ (GhostVarF (List CrashRegistry.Member)) memberFContractive _ 20
-    (by unfold GroupGF; rfl)
-
-instance : GhostMapG GroupGF OblId (Tag × Parent) OblMap :=
-  ⟨ElemG.ofEqLift 21 (by unfold GroupGF; rfl)⟩
-
-instance : MonoListG GroupGF (OblId × Tag) :=
-  ⟨ElemG.ofEqLift 22 (by unfold GroupGF; rfl)⟩
+instance : MonoListG GroupGF.G Fact := ⟨ElemG.ofEqLift 14 rfl⟩
 
 /-- The cameras of the crash registry with the tags `Tag`. -/
 instance : CrashRegistryG GroupGF Tag where
+  memberG := { elemG := ElemG.ofEqLift 15 rfl }
+  recordG := ⟨ElemG.ofEqLift 16 rfl⟩
+  logG := ⟨ElemG.ofEqLift 17 rfl⟩
+
+end World
 
 /-! ## The ghost state and the state interpretation -/
 
@@ -226,15 +200,16 @@ def FactsHold (σ : St) (tp : ThreadPool Exp) (l : List Fact) : Prop :=
   (Fact.dead ∈ l ↔ σ = false) ∧ ∀ j, Fact.ret j ∈ l → tp[j]? = some .ret
 
 /-- The ghost state of the language: the temporal layer and the name of the facts. -/
-class GroupGS (GF : BundledGFunctors) extends TemporalGS Exp St Empty GF where
-  [factsG : MonoListG GF Fact]
+class GroupGS (GF : WorldSig) extends TemporalGS Exp St Empty GF where
+  [factsG : NoStepIndex.MonoListG GF.G Fact]
   /-- The name of the facts. -/
   factsName : GName
 
 attribute [reducible, instance] GroupGS.factsG
 
 section
-variable {GF : BundledGFunctors} [GroupGS GF]
+open NoStepIndex hiding stateInterp
+variable {GF : WorldSig} [GroupGS GF]
 
 /-- The authoritative list of the facts. -/
 def factsAuth (l : List Fact) : IProp GF := MonoList.auth_own (GroupGS.factsName GF) (.own 1) l
@@ -251,18 +226,26 @@ abbrev retRec (j : ThreadId) : IProp GF := factRec (.ret j)
 instance factRec_persistent (f : Fact) : Persistent (factRec (GF := GF) f) := by
   unfold factRec; infer_instance
 
-instance factRec_timeless (f : Fact) : Timeless (factRec (GF := GF) f) := by
+instance factRec_hasRank (f : Fact) : HasRank (factRec (GF := GF) f) Rank.zero := by
   unfold factRec; infer_instance
 
-instance factsAuth_timeless (l : List Fact) : Timeless (factsAuth (GF := GF) l) := by
+instance factsAuth_hasRank (l : List Fact) : HasRank (factsAuth (GF := GF) l) Rank.zero := by
   unfold factsAuth; infer_instance
 
 /-- The state interpretation: the shape of the pool and the facts, which hold. -/
 def groupInterp (σ : St) (tp : ThreadPool Exp) : IProp GF :=
   iprop(⌜Shape tp⌝ ∗ ∃ l, factsAuth l ∗ ⌜FactsHold σ tp l⌝)
 
+instance groupInterp_hasRank (σ : St) (tp : ThreadPool Exp) :
+    HasRank (groupInterp (GF := GF) σ tp) Rank.zero := by
+  unfold groupInterp; infer_instance
+
 /-- The language emits no event: the state interpretation ignores the events so far. -/
 instance instStateInterp : StateInterp Exp St Empty GF := ⟨fun σ _ tp => groupInterp σ tp⟩
+
+/-- The state interpretation has rank zero. -/
+instance instStateInterpRank : StateInterpRank Exp St Empty GF :=
+  ⟨fun σ _ tp => groupInterp_hasRank σ tp⟩
 
 /-- The program logic of the language: forked threads have the postcondition `True`. -/
 instance instLantanaGS : LantanaGS Exp St Empty Unit GF where

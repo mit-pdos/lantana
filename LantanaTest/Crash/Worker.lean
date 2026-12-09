@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import LantanaTest.Crash.Kill
+public import Lantana.ProgramLogic.Coind
 
 /-! # A language whose threads crash: the worker
 
@@ -17,8 +18,9 @@ thread when it finishes, and steps for free while crashed. See `docs/adequacy.md
 namespace LantanaTest.Crash
 
 open Iris Iris.BI Iris.ProofMode Iris.Std
-open Ordinals Ordinal Lantana
+open Lantana
 open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
+open NoStepIndex (ghost_var_update_halves)
 
 /-! ## The worker's entry of the pool -/
 
@@ -47,9 +49,9 @@ theorem fin_set_ret {tp : ThreadPool Exp} {e₁ : Exp} (hi : tp[0]? = some e₁)
 /-! ## The worker -/
 
 section Worker
-variable {GF : BundledGFunctors} [ModelGS Empty GF] [CrashGS GF]
+variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Empty GF] [CrashGS GF]
 
-omit [CrashGS GF] in
+omit [InvGS GF] [InvDomain GF] [CrashGS GF] in
 /-- The worker pays its bill `B` (`∅` or `{k}`) out of the fuel of `k`. -/
 theorem worker_pay (k : OblId) (B : OblIds) (hB : B = ∅ ∨ B = {k}) (tp : ThreadPool Exp) (σ : St)
     (m : Nat) :
@@ -69,15 +71,17 @@ theorem worker_pay (k : OblId) (B : OblIds) (hB : B = ∅ ∨ B = {k}) (tp : Thr
     ipureintro
     rfl
 
+variable [FullDomain GF]
+
 /-- The worker: from `work m`, with its bill `B` and the fuel of `k` for `m + 1` steps, it works
 until it finishes, or loops for ever while crashed. -/
 theorem worker_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : HangsBelow {k} S kids) :
-    inv invN (crashInv (GF := GF) k S kids) ⊢ ∀ (m : Nat) (B : OblIds), £ₙ 1 -∗ thCarriers 0 B -∗
+    inv invN (crashInv (GF := GF) k S kids) ⊢ ∀ (m : Nat) (B : OblIds), thCarriers 0 B -∗
       ⌜B = ∅ ∨ B = {k}⌝ -∗ Obl.fuels {k} ((m + 1 : Nat) : Measure) -∗
       lWP (Exp.work m) @ 0; ⊤ {{ fun _ => Th.done 0 }} := by
-  iintro #HI
-  iloeb as IH
-  iintro %m %B Hc HG %hB HF
+  iintro #HI %m %B HG HB HF
+  lwp_coind as IH generalizing %m %B
+  icases HB with %hB
   iapply lwp_step (rfl : toVal (Exp.work m) = none)
   simp only [stateInterp_eq]
   iintro %σ₁ %es %tp %hi ⟨%hS, Hs⟩
@@ -88,7 +92,7 @@ theorem worker_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
     fun _ _ h => crashed_set_eq_worker hi h
   rw [fin_eq_false_of_work hi]
   cases σ₁
-  · iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  · iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
     iintro Hcl
     isplitr
     · ipureintro
@@ -109,20 +113,15 @@ theorem worker_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
         ipureintro
         exact hS
       iintro HG
-      iapply (alc_credits 1).mpr
-      iapply alc_intro
-      iintro Hc₁
       imodintro
       iapply Th.nodes_unchanged _ (hkeep _ _ (.idle m))
       imod Hcl with -
       imodintro
       imodintro
-      iapply lwp_credit_later $$ Hc₁
-      inext
-      iapply IH $$ %m %∅ Hc HG %(.inl rfl) HF
+      iapply IH $$ %m %∅ HG %(.inl rfl) HF
   · cases m with
     | succ m =>
-      iapply fupd_mask_intro Std.LawfulSet.empty_subset
+      iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
       iintro Hcl
       isplitr
       · ipureintro
@@ -140,20 +139,14 @@ theorem worker_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
           ipureintro
           exact hS' _ (.inl ⟨m, rfl⟩)
         iintro HG
-        iapply (alc_credits 1).mpr
-        iapply alc_intro
-        iintro Hc₁
         imodintro
         iapply Th.nodes_unchanged _ (hkeep _ _ (.work m))
         imod Hcl with -
         imodintro
         imodintro
-        iapply lwp_credit_later $$ Hc₁
-        inext
-        iapply IH $$ %m %B Hc HG %hB HF
+        iapply IH $$ %m %B HG %hB HF
     | zero =>
       imod inv_acc invN_subset $$ HI with ⟨HC, Hclose⟩
-      imod lc_fupd_elim_later $$ Hc HC with HC
       iunfold crashInv at HC
       icases HC with ⟨%b, %f, Hv, HC⟩
       icombine Hs Hv gives %⟨-, hbf⟩
@@ -164,7 +157,7 @@ theorem worker_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
         icases HW with ⟨Ha0, Hk0, HW⟩
         icases BigSepS.bigSepS_sep.1 $$ HW with ⟨HU, Hkk⟩
         imod finallyI_acc_assigned_set_ndot oblN_subset $$ HU with ⟨Oa, Hcl⟩
-        iapply fupd_mask_intro Std.LawfulSet.empty_subset
+        iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
         iintro Hcl₀
         isplitr
         · ipureintro
@@ -183,10 +176,9 @@ theorem worker_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
             ipureintro
             exact hS' _ (.inr rfl)
           iintro HG
-          iapply alc_intro
           imod finallyI_discharge_opened_forest_threads (Q := fun _ => doneOrCrashed) ∅ [0]
-            (fun _ => {k}) kids hF.roots hF.2.1 hF.covered $$ [Hk0] [Oa Hkk] Hv
-            with ⟨Hv, Hk0, HD⟩
+            (fun _ => {k}) kids hF.roots hF.2.1 hF.covered Rank.le_rfl Rank.le_rfl
+            $$ [Hk0] [Oa Hkk] Hv with ⟨Hv, Hk0, HD⟩
           · iapply BigSepL.bigSepL_singleton.2
             iexact Hk0
           · iapply BigSepS.bigSepS_sep.2
@@ -200,20 +192,18 @@ theorem worker_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
           imodintro
           iapply Th.nodes_unchanged _ (hkeep _ _ .finish)
           imod Hcl₀ with -
-          imod Hcl $$ [HV] with -
-          · iapply BigSepS.bigSepS_mono_of_forall (fun _ => later_intro) $$ HV
+          imod Hcl $$ HV with -
           imod Hclose $$ [Hv] with -
-          · inext
-            iunfold crashInv
+          · iunfold crashInv
             iexists true, true
             iframe Hv
             simp only [crashProto]
             itrivial
           imodintro
-          iapply (lwp_value_mupd_of_toVal rfl).mpr
+          iapply lwp_value_mupd_intro_of_toVal rfl
           imodintro
           iexact Hd
-      · iapply fupd_mask_intro Std.LawfulSet.empty_subset
+      · iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
         iintro Hcl
         isplitr
         · ipureintro
@@ -232,20 +222,18 @@ theorem worker_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
             ipureintro
             exact hS' _ (.inr rfl)
           iintro HG
-          iapply alc_intro
           imod Th.terminate ∅ 0 $$ Ha0 Hk0 with #Hd
           imodintro
           iapply Th.nodes_unchanged _ (hkeep _ _ .finish)
           imod Hcl with -
           imod Hclose $$ [Hv] with -
-          · inext
-            iunfold crashInv
+          · iunfold crashInv
             iexists true, true
             iframe Hv
             simp only [crashProto]
             itrivial
           imodintro
-          iapply (lwp_value_mupd_of_toVal rfl).mpr
+          iapply lwp_value_mupd_intro_of_toVal rfl
           imodintro
           iexact Hd
 

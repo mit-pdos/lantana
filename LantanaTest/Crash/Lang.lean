@@ -19,7 +19,7 @@ See `docs/adequacy.md`, §6.
 namespace LantanaTest.Crash
 
 open Iris Iris.BI Iris.ProofMode Iris.Std
-open Ordinals Ordinal Lantana Lantana.Model
+open Lantana Lantana.Model
 open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
 
 /-! ## The language -/
@@ -100,110 +100,90 @@ def Shape (tp : ThreadPool Exp) : Prop :=
 
 /-! ## The closed world -/
 
-/-- The functor of saved trace predicates of the language. -/
-abbrev TrPredF : COFE.OFunctorPre :=
-  DiscreteFunOF fun _ : Trace (EventCfg Exp St Empty) => LaterOF IdOF
+section World
+open NoStepIndex
 
-/-- The contractivity of the ghost variable's functor, as `GhostVarG` expects it. -/
-abbrev ghostVarFContractive : RFunctorContractive (GhostVarF (Bool × Bool)) :=
-  @instRFunctorContractiveProdOF _ _ OFunctor.constOF_RFunctorContractive
-    instRFunctorContractiveAgreeRFOfOFunctorContractive
+/-- The ghost map from `K` to `V` over the finite maps `H`, as a camera. -/
+abbrev MapR (K V : Type) (H : Type → Type) [Std.LawfulFiniteMap H K] :=
+  HeapView K (Agree (DiscreteO V)) H
 
-/-- The world: the temporal layer (slots 0–16 and 18–19) and the ghost variable of the state
-(17). -/
-def CrashGF : BundledGFunctors.{0} := fun n =>
-  match n with
-  | 0 => ⟨InvMapF⟩
-  | 1 => ⟨ULiftOF (constOF CoPsetDisjL)⟩
-  | 2 => ⟨ULiftOF (constOF (DisjointLeibnizSet PosSet))⟩
-  | 3 => ⟨ULiftOF.{4} (CreditF Ordinal.{1})⟩
-  | 4 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO Bool)) OblMap))⟩
-  | 5 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO OblNames)) OblMap))⟩
-  | 6 => ⟨ULiftOF.{4} (constOFP (Agree (DiscreteO Fuel)))⟩
-  | 7 => ⟨ULiftOF.{4} (constOFP (Bank Fuel))⟩
-  | 8 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO GName)) OblMap))⟩
-  | 9 => ⟨ULiftOF.{4} (constOFP (BCred Fuel))⟩
-  | 10 => ⟨ULiftOF (constOF (HeapView Parent (Agree (DiscreteO OblIds)) ParentMap))⟩
-  | 11 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO ThreadStatus)) ThreadMap))⟩
-  | 12 => ⟨ULiftOF.{4} (constOFP (MonoList (DiscreteO MEvent)))⟩
-  | 13 => ⟨ULiftOF (constOF (MonoList (DiscreteO (Nat × RegEntry))))⟩
-  | 14 => ⟨DFracAgree.DFracAgreeRF TrPredF⟩
-  | 15 => ⟨ULiftOF (constOF (MonoList (DiscreteO (HistEntry Exp St Empty))))⟩
-  | 16 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO OblIds)) ThreadMap))⟩
-  | 17 => { F := ULiftOF (GhostVarF (Bool × Bool))
-            contractive := @ULiftOF.instRFunctorContractive _ ghostVarFContractive }
-  | 18 => ⟨ULiftOF (constOF (HeapView FairWitId (Agree (DiscreteO (Empty × Nat)))
-      FairWitMap))⟩
-  | 19 => ⟨ULiftOF (constOF (Empty → MonoNat))⟩
-  | _ => ⟨constOFU Unit⟩
+/-- The cameras of the world: the temporal layer (slots 0–13) and the ghost variable of the
+state (14). The cameras in `Type` and `Type 1` are lifted to `Type 2`, the universe of fuel. -/
+def crashG : GSig.{2} := fun
+  | 0 => ⟨ULift.{2} (MapR OblId Bool OblMap)⟩
+  | 1 => ⟨ULift.{2} (MapR OblId OblNames OblMap)⟩
+  | 2 => ⟨Agree (DiscreteO Fuel)⟩
+  | 3 => ⟨Bank Fuel⟩
+  | 4 => ⟨ULift.{2} (MapR OblId GName OblMap)⟩
+  | 5 => ⟨BCred Fuel⟩
+  | 6 => ⟨ULift.{2} (MapR Parent OblIds ParentMap)⟩
+  | 7 => ⟨ULift.{2} (MapR ThreadId ThreadStatus ThreadMap)⟩
+  | 8 => ⟨ULift.{2} (MapR ThreadId OblIds ThreadMap)⟩
+  | 9 => ⟨MonoList (DiscreteO MEvent)⟩
+  | 10 => ⟨ULift.{2} (MapR FairWitId (Empty × Nat) FairWitMap)⟩
+  | 11 => ⟨ULift.{2} (Empty → MonoNat)⟩
+  | 12 => ⟨MonoList (DiscreteO (Nat × RegEntry NatRank.{2} (EventCfg Exp St Empty)))⟩
+  | 13 => ⟨ULift.{2} (MonoList (DiscreteO (HistEntry Exp St Empty)))⟩
+  | 14 => ⟨ULift.{2} (GhostVarR (Bool × Bool))⟩
+  | _ => ⟨ULift.{2} Unit⟩
 
-instance : WsatGpreS CrashGF where
-  inv := ElemG.ofEq 0 (by unfold CrashGF; rfl)
-  enabled := ElemG.ofEqLift 1 (by unfold CrashGF; rfl)
-  disabled := ElemG.ofEqLift 2 (by unfold CrashGF; rfl)
+/-- The world: the closed world of `crashG`. -/
+abbrev CrashGF : WorldSig.{2} := WorldSig.closed crashG
 
-instance : TlcGpreS CrashGF where
-  elem := (ElemG.ofEq 3 (by unfold CrashGF; rfl)).ofLift
-
-instance : InvGpreS CrashGF where
-  toWsatGpreS := inferInstance
-  toTlcGpreS := inferInstance
+instance : GhostMapG CrashGF.G OblId Bool OblMap := ⟨ElemG.ofEqLift 0 rfl⟩
+instance : GhostMapG CrashGF.G OblId OblNames OblMap := ⟨ElemG.ofEqLift 1 rfl⟩
+instance : ElemG CrashGF (Agree (DiscreteO Fuel)) := ElemG.ofEq 2 rfl
+instance : ElemG CrashGF (Bank Fuel) := ElemG.ofEq 3 rfl
+instance : GhostMapG CrashGF.G OblId GName OblMap := ⟨ElemG.ofEqLift 4 rfl⟩
+instance : ElemG CrashGF (BCred Fuel) := ElemG.ofEq 5 rfl
+instance : GhostMapG CrashGF.G Parent OblIds ParentMap := ⟨ElemG.ofEqLift 6 rfl⟩
+instance : GhostMapG CrashGF.G ThreadId ThreadStatus ThreadMap := ⟨ElemG.ofEqLift 7 rfl⟩
+instance : GhostMapG CrashGF.G ThreadId OblIds ThreadMap := ⟨ElemG.ofEqLift 8 rfl⟩
+instance : MonoListPG CrashGF MEvent := ⟨ElemG.ofEq 9 rfl⟩
+instance : GhostMapG CrashGF.G FairWitId (Empty × Nat) FairWitMap := ⟨ElemG.ofEqLift 10 rfl⟩
+instance : ElemG CrashGF (Empty → MonoNat) := ElemG.ofEqLift 11 rfl
+instance : MonoListG CrashGF.G (Nat × RegEntry CrashGF.I (EventCfg Exp St Empty)) :=
+  ⟨ElemG.ofEq 12 rfl⟩
+instance : MonoListG CrashGF.G (HistEntry Exp St Empty) := ⟨ElemG.ofEqLift 13 rfl⟩
 
 instance : OSatGpreS CrashGF where
-  stateG := ⟨ElemG.ofEqLift 4 (by unfold CrashGF; rfl)⟩
-  namesG := ⟨ElemG.ofEqLift 5 (by unfold CrashGF; rfl)⟩
-  boundG := (ElemG.ofEq 6 (by unfold CrashGF; rfl) :
-    ElemG CrashGF (ULiftOF.{4} (constOFP (Agree (DiscreteO Fuel))))).ofLift
-  bankG := (ElemG.ofEq 7 (by unfold CrashGF; rfl) :
-    ElemG CrashGF (ULiftOF.{4} (constOFP (Bank Fuel)))).ofLift
+  boundG := inferInstance
+  bankG := inferInstance
 
 instance : OWitGpreS CrashGF where
-  namesG := ⟨ElemG.ofEqLift 8 (by unfold CrashGF; rfl)⟩
-  credG := (ElemG.ofEq 9 (by unfold CrashGF; rfl) :
-    ElemG CrashGF (ULiftOF.{4} (constOFP (BCred Fuel)))).ofLift
+  credG := inferInstance
 
-instance : OForestGpreS CrashGF where
-  kidsG := ⟨ElemG.ofEqLift 10 (by unfold CrashGF; rfl)⟩
-  statusG := ⟨ElemG.ofEqLift 11 (by unfold CrashGF; rfl)⟩
-  billG := ⟨ElemG.ofEqLift 16 (by unfold CrashGF; rfl)⟩
-
-instance : MHistGpreS CrashGF where
-  elem := (ElemG.ofEq 12 (by unfold CrashGF; rfl) :
-    ElemG CrashGF (ULiftOF.{4} (constOFP (MonoList (DiscreteO MEvent))))).ofLift
+instance : OForestGpreS CrashGF := {}
 
 instance : OFairGpreS Empty CrashGF where
   witG := inferInstance
-  recordG := ⟨ElemG.ofEqLift 18 (by unfold CrashGF; rfl)⟩
-  countsG := ElemG.ofEqLift 19 (by unfold CrashGF; rfl)
+  recordG := inferInstance
+  countsG := inferInstance
 
-instance : ModelGpreS Empty CrashGF where
+instance : ModelGpreS Empty CrashGF := {}
 
-instance : RegGpreS Exp St Empty CrashGF where
-  listG := ⟨ElemG.ofEqLift 13 (by unfold CrashGF; rfl)⟩
-  predG := { elemG := ElemG.ofEq 14 (by unfold CrashGF; rfl) }
+instance : RegGpreS Exp St Empty CrashGF := {}
 
-instance : MonoListG CrashGF (HistEntry Exp St Empty) :=
-  ⟨ElemG.ofEqLift 15 (by unfold CrashGF; rfl)⟩
+instance : TemporalGpreS Empty Exp St Empty CrashGF := {}
 
-instance : TemporalGpreS Empty Exp St Empty CrashGF where
+instance : GhostVarG CrashGF.G (Bool × Bool) where
+  elemG := ElemG.ofEqLift 14 rfl
 
-instance : GhostVarG CrashGF (Bool × Bool) where
-  elemG := @ElemG.ofEqLift _ (GhostVarF (Bool × Bool)) ghostVarFContractive _ 17
-    (by unfold CrashGF; rfl)
+end World
 
 /-! ## The ghost state and the state interpretation -/
 
 /-- The ghost state of the language: the temporal layer and the name of the ghost variable that
 holds the state and whether the worker has finished. -/
-class CrashGS (GF : BundledGFunctors) extends TemporalGS Exp St Empty GF where
-  [varG : GhostVarG GF (Bool × Bool)]
+class CrashGS (GF : WorldSig) extends TemporalGS Exp St Empty GF where
+  [varG : NoStepIndex.GhostVarG GF.G (Bool × Bool)]
   /-- The name of the ghost variable. -/
   varName : GName
 
 attribute [reducible, instance] CrashGS.varG
 
 section
-variable {GF : BundledGFunctors} [CrashGS GF]
+variable {GF : WorldSig} [CrashGS GF]
 
 /-- A fraction `q` of the ghost variable of the state and of "the worker has finished". -/
 abbrev stVar (q : Qp) (b f : Bool) : IProp GF := CrashGS.varName GF ↪VAR{.own q} (b, f)
@@ -212,8 +192,16 @@ abbrev stVar (q : Qp) (b f : Bool) : IProp GF := CrashGS.varName GF ↪VAR{.own 
 def crashInterp (σ : St) (tp : ThreadPool Exp) : IProp GF :=
   iprop(⌜Shape tp⌝ ∗ stVar (Qp.half 1) σ (fin tp))
 
+instance crashInterp_hasRank (σ : St) (tp : ThreadPool Exp) :
+    HasRank (crashInterp (GF := GF) σ tp) Rank.zero := by
+  unfold crashInterp; infer_instance
+
 /-- The language emits no event: the state interpretation ignores the events so far. -/
 instance instStateInterp : StateInterp Exp St Empty GF := ⟨fun σ _ tp => crashInterp σ tp⟩
+
+/-- The state interpretation has rank zero. -/
+instance instStateInterpRank : StateInterpRank Exp St Empty GF :=
+  ⟨fun σ _ tp => crashInterp_hasRank σ tp⟩
 
 /-- The program logic of the language: forked threads have the postcondition `True`. -/
 instance instLantanaGS : LantanaGS Exp St Empty Unit GF where
@@ -228,6 +216,9 @@ theorem stateInterp_eq (σ : St) (es : List Empty) (tp : ThreadPool Exp) :
 /-- The worker has finished or is crashed: a fraction of the ghost variable that says so. -/
 def doneOrCrashed : IProp GF :=
   iprop(∃ (q : Qp) (b f : Bool), stVar q b f ∗ ⌜b = false ∨ f = true⌝)
+
+instance doneOrCrashed_hasRank : HasRank (doneOrCrashed (GF := GF)) Rank.zero := by
+  unfold doneOrCrashed; infer_instance
 
 /-- `doneOrCrashed` reads the state: it is `false`, or the worker has finished. -/
 instance stateFact_doneOrCrashed :
