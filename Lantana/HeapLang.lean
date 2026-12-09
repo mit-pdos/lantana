@@ -8,7 +8,10 @@ public import Lantana.HeapLang.Syntax
 public import Lantana.HeapLang.Semantics
 public import Lantana.HeapLang.Notation
 public import Lantana.HeapLang.Instances
+public import Lantana.HeapLang.PrimitiveLaws
 public import Lantana.HeapLang.Fairness
+public import Lantana.HeapLang.TemporalLaws
+public import Lantana.HeapLang.ProofMode
 
 /-! # HeapLang
 
