@@ -9,10 +9,11 @@ public import Lantana.BaseLogic.Model.Cut
 
 /-! # The weakest precondition over a cut
 
-`lwpCut b s i E e Φ` is the plain `lWP e @ s; i; E {{ Φ }}` over the invariant domain cut at
-the rank `b` (`G.cut b`), with a temporal layer that registers nothing
-(`TemporalInterp.empty`): it opens only invariants below `b`, so it has a rank and can be stored
-in an invariant, and it is run over the whole domain after lifting. Here: its equations and
+`lwpCut b s i E e Φ` is the plain `lWP e @ s; i; E {{ Φ }}` over the domain cut at the rank
+`b` (`InvDomain.cut b`), with a temporal layer that registers nothing (`TemporalInterp.empty`):
+it opens only invariants below `b`, so it has a rank and can be stored in an invariant, and it
+is run over a domain that contains the cut after lifting. It takes no domain: it is the same
+proposition whatever the domain around it. Here: its equations and
 rules, the tactic `lwp_cut` that enters the cut in a proof, and its rank (`fits_lwpCut`,
 `lwpCut_hasRank`) when the state interpretation and the forked postcondition have rank zero.
 -/
@@ -35,21 +36,21 @@ variable [Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type}
     [StateInterp Expr State Event GF] : TemporalInterp Expr State Event GF :=
   ⟨iprop(emp)⟩
 
-/-- `lWP e @ s; i; E {{ Φ }}` over the invariant domain cut at `b`, registering nothing. -/
-def lwpCut [G : InvGS GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF] (b : GF.I)
+/-- `lWP e @ s; i; E {{ Φ }}` over the domain cut at `b`, registering nothing. -/
+def lwpCut [InvGS GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF] (b : GF.I)
     (s : Stuckness) (i : ThreadId) (E : CoPset) (e : Expr) (Φ : Val → IProp GF) : IProp GF :=
-  letI := G.cut b
+  letI : InvDomain GF := InvDomain.cut b
   letI := TemporalInterp.empty (Expr := Expr) (State := State) (Event := Event) (GF := GF)
   lWP e @ s; i; E {{ Φ }}
 
 section Rules
 
-variable [G : InvGS GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF] {b : GF.I}
+variable [InvGS GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF] {b : GF.I}
   {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr} {Φ Ψ : Val → IProp GF}
 
-/-- `lwpCut` is `lWP` at the cut invariant state and the empty temporal layer. -/
+/-- `lwpCut` is `lWP` at the cut domain and the empty temporal layer. -/
 theorem lwpCut_eq : lwpCut b s i E e Φ =
-    (letI := G.cut b
+    (letI : InvDomain GF := InvDomain.cut b
      letI := TemporalInterp.empty (Expr := Expr) (State := State) (Event := Event) (GF := GF)
      lWP e @ s; i; E {{ Φ }}) :=
   rfl
@@ -57,21 +58,21 @@ theorem lwpCut_eq : lwpCut b s i E e Φ =
 /-- One unfolding of `lwpCut`: `lwp.pre` over the cut, its recursive occurrences over the
 same cut. -/
 theorem lwpCut_unfold : lwpCut b s i E e Φ ⊣⊢
-    (letI := G.cut b
+    (letI : InvDomain GF := InvDomain.cut b
      letI := TemporalInterp.empty (Expr := Expr) (State := State) (Event := Event) (GF := GF)
-     lwp.pre s (fun i E e Φ => lwpCut (G := G) b s i E e Φ) i E e Φ) :=
-  letI := G.cut b
+     lwp.pre s (fun i E e Φ => lwpCut b s i E e Φ) i E e Φ) :=
+  letI : InvDomain GF := InvDomain.cut b
   letI := TemporalInterp.empty (Expr := Expr) (State := State) (Event := Event) (GF := GF)
   lwp_unfold
 
 theorem lwpCut_wand :
     lwpCut b s i E e Φ ⊢ (∀ v, Φ v -∗ Ψ v) -∗ lwpCut b s i E e Ψ :=
-  letI := G.cut b
+  letI : InvDomain GF := InvDomain.cut b
   letI := TemporalInterp.empty (Expr := Expr) (State := State) (Event := Event) (GF := GF)
   lwp_wand
 
 theorem lwpCut_mono (h : ∀ v, Φ v ⊢ Ψ v) : lwpCut b s i E e Φ ⊢ lwpCut b s i E e Ψ :=
-  letI := G.cut b
+  letI : InvDomain GF := InvDomain.cut b
   letI := TemporalInterp.empty (Expr := Expr) (State := State) (Event := Event) (GF := GF)
   lwp_mono h
 
@@ -83,7 +84,7 @@ open Lean Elab Tactic Meta
 
 /-- `lwp_cut` enters the cut of the judgment `lwpCut b s i E e Φ` in the conclusion of the goal:
 it unfolds every judgment over the same cut (in the hypotheses too) to `lWP` and makes the cut
-invariant state `G.cut b` and the temporal layer `TemporalInterp.empty` the local instances, so
+domain `InvDomain.cut b` and the temporal layer `TemporalInterp.empty` the local instances, so
 that the rules and tactics of `lWP` apply. -/
 syntax (name := lwpCutTac) "lwp_cut" : tactic
 
@@ -96,7 +97,7 @@ elab_rules : tactic
       | throwError "lwp_cut: the goal has no judgment `lwpCut`"
     let some body ← unfoldDefinition? j
       | throwError "lwp_cut: cannot unfold{indentExpr j}"
-    let some m := body.find? (·.isAppOfArity ``NoStepIndex.InvGS.cut 7)
+    let some m := body.find? (·.isAppOfArity ``InvDomain.cut 2)
       | throwError "lwp_cut: no cut in{indentExpr body}"
     let some te := body.find? (·.isAppOf ``TemporalInterp.empty)
       | throwError "lwp_cut: no temporal layer in{indentExpr body}"
@@ -110,7 +111,7 @@ elab_rules : tactic
     let step (x : Lean.Expr) : Option Lean.Expr :=
       if x.isAppOfArity ``lwpCut j.getAppNumArgs then
         let y := unfold x
-        if y.find? (·.isAppOfArity ``NoStepIndex.InvGS.cut 7) == some m then some y else none
+        if y.find? (·.isAppOfArity ``InvDomain.cut 2) == some m then some y else none
       else none
     let mut tgt' := tgt
     for _ in [0:64] do
@@ -146,7 +147,8 @@ variable [L : LantanaGS Expr State Event Val GF] [StateInterpRank Expr State Eve
 open lwp.Internal in
 /-- `lWP` fits at `t` at a postcondition that fits there, if the fancy update, the base update,
 the rounds and the temporal layer preserve fitting at `t`. -/
-theorem fits_lwp_of [InvGS GF] [ModelGS Idx GF] [TemporalInterp Expr State Event GF]
+theorem fits_lwp_of [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+    [TemporalInterp Expr State Event GF]
     (hfupd : ∀ (E₁ E₂ : CoPset) (P : IProp GF), Fits t P → Fits t iprop(|={E₁,E₂}=> P))
     (hbase : ∀ (n : Nat) (P : IProp GF), Fits t P → Fits t (mupdBase n P))
     (hprog : ∀ (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove) (i : ThreadId)
@@ -189,16 +191,17 @@ theorem fits_lwp_of [InvGS GF] [ModelGS Idx GF] [TemporalInterp Expr State Event
     Fits.forall fun _ => Fits.forall fun _ => (fits_pure _ _).wand <| hprog _ _ _ _ _ _ <|
     hphys _ _ _ _ _ _ _ <| hbase _ _ <| hfupd _ _ _ <| (hH _ _ _ _).sep <| hν _ _ _
 
-variable [G : InvGS GF] [ModelGS Idx GF]
+variable [InvGS GF] [ModelGS Idx GF]
 
 /-- A judgment over the cut at `b` fits at every rank `t ≥ b` at which its postcondition
 fits. -/
 theorem fits_lwpCut {b : GF.I} (hb : b ≤ t) {s : Stuckness} {i : ThreadId} {E : CoPset}
     {e : Expr} {Φ : Val → IProp GF} (hΦ : ∀ v, Fits t (Φ v)) :
     Fits t (lwpCut b s i E e Φ) :=
-  letI := G.cut b
+  letI : InvDomain GF := InvDomain.cut b
   letI := TemporalInterp.empty (Expr := Expr) (State := State) (Event := Event) (GF := GF)
-  fits_lwp_of (fun _ _ _ hP => Model.fits_fupd_cut hb hP) (fun _ _ hP => fits_mupdBase_cut hb _ hP)
+  fits_lwp_of (fun _ _ _ hP => Model.fits_fupd_cut hb hP)
+    (fun _ _ hP => fits_mupdBase_cut hb _ hP)
     (fun _ _ _ _ _ _ hP => fits_mprog_cut hb _ _ _ _ _ hP)
     (fun _ _ _ _ _ _ _ hP => fits_mphys_cut hb _ _ _ _ _ _ hP) (fits_emp t) hΦ
 

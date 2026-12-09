@@ -108,6 +108,7 @@ open Fairness.OwnedActions (owner action)
 
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
 variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [InvGS GF]
+  [InvDomain GF]
   [ModelGS Idx GF]
 variable [Crash Expr State Event Val] [Fairness.OwnedActions Idx Expr State]
   [L : LantanaGS Expr State Event Val GF] [TemporalInterp Expr State Event GF]
@@ -115,7 +116,8 @@ variable [Crash Expr State Event Val] [Fairness.OwnedActions Idx Expr State]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Expr} {Φ : Val → IProp GF}
   {r g : lwp.Hyp Expr Val GF}
 
-omit [InvGS GF] [Crash Expr State Event Val] [Fairness.OwnedActions Idx Expr State] in
+omit [InvGS GF] [InvDomain GF] [Crash Expr State Event Val]
+  [Fairness.OwnedActions Idx Expr State] in
 open Classical in
 /-- The counts of a part handed in to a step come back with the grants of the step added. -/
 private theorem counts_map_grants (S : Idx → Prop) (c : Idx → Nat) (mv : Idx → CounterMove) :
@@ -129,7 +131,7 @@ private theorem counts_map_grants (S : Idx → Prop) (c : Idx → Nat) (mv : Idx
   · rw [ite_eq_right h, ite_eq_right h]
     rfl
 
-omit [InvGS GF] L [TemporalInterp Expr State Event GF] in
+omit [InvGS GF] [InvDomain GF] L [TemporalInterp Expr State Event GF] in
 /-- The counts of a part that contains every assumption thread `i` owns that is enabled at
 `(tp, σ₁)`, handed in with the layers, the witnesses and the continuation to a step of `i` from
 there, in the form of the general lifting lemmas. -/

@@ -8,9 +8,9 @@ public import Lantana.ProgramLogic.Cut
 
 /-! # Lifting the weakest precondition over a cut
 
-`lwp_lift_cut`: a judgment over the cut at `b` (`lwpCut`) is `lWP` over every domain that contains
-the cut, at every temporal layer; `lwp_lift_cut_wand` runs it with a receiver's postcondition and
-`lwpCut_lift_cut` moves it to a larger cut. A step is lifted as one bracket of masks
+`lwp_lift_cut`: a judgment over the cut at `b` (`lwpCut`) is `lWP` over every domain that
+contains the cut, at every temporal layer; `lwp_lift_cut_wand` runs it with a receiver's
+postcondition and `lwpCut_lift_cut` moves it to a larger cut. A step is lifted as one bracket of masks
 (`fupd_lift_cut_bracket`) with the temporal layer framed, as is the model update
 (`mupdFancy_lift_cut`, `mupd_lift_cut_temporal`).
 -/
@@ -26,25 +26,25 @@ open Iris.ProgramLogic.EvContext (fill)
 
 section MUpd
 
-variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [G : InvGS GF] [ModelGS Idx GF]
-  [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
+variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [InvGS GF] [D : InvDomain GF]
+  [ModelGS Idx GF] [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [TemporalInterp Expr State Event GF] {b : GF.I}
-  (hb : NSet.Subset (NoStepIndex.cut b) G.dom)
+  (hb : NSet.Subset (NoStepIndex.cut b) D.dom)
 include hb
 
 /-- The fancy model update over the cut lifts to the domain if its final mask is in its first. -/
 theorem mupdFancy_lift_cut {E₁ E₂ : CoPset} (hE : E₂ ⊆ E₁) (n : Nat) (P : IProp GF) :
-    (letI := G.cut b; mupdFancy E₁ E₂ n P) ⊢ mupdFancy E₁ E₂ n P := by
+    (letI := InvDomain.cut b; mupdFancy E₁ E₂ n P) ⊢ mupdFancy E₁ E₂ n P := by
   unfold mupdFancy
-  exact fupd_lift_cut_bracket G hb hE (A := Unit)
-    (fun Q => letI := G.cut b; mupdBase n (Q ())) (fun Q => mupdBase n (Q ()))
+  exact fupd_lift_cut_bracket hb hE (A := Unit)
+    (fun Q => letI := InvDomain.cut b; mupdBase n (Q ())) (fun Q => mupdBase n (Q ()))
     (fun Q => mupdBase_lift_cut hb n (Q ())) (fun _ _ => (forall_elim ()).trans mupdBase_wand)
     (Φ := fun _ => P)
 
 /-- The model update over the cut, with the temporal layer that holds nothing, is the model
 update over the domain at every temporal layer, if its final mask is in its first. -/
 theorem mupd_lift_cut_temporal {E₁ E₂ : CoPset} (hE : E₂ ⊆ E₁) (P : IProp GF) :
-    (letI := G.cut b
+    (letI := InvDomain.cut b
      letI := TemporalInterp.empty (Expr := Expr) (State := State) (Event := Event) (GF := GF)
      iprop(|={E₁,E₂}=>m P)) ⊢ |={E₁,E₂}=>m P := by
   unfold mupd historyTInterp
@@ -68,8 +68,9 @@ end MUpd
 section Lwp
 
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
-variable [Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [G : InvGS GF]
-  [ModelGS Idx GF] [Fairness.Assumptions Idx Expr State] [Crash Expr State Event Val]
+variable [Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [InvGS GF]
+  [D : InvDomain GF] [ModelGS Idx GF] [Fairness.Assumptions Idx Expr State]
+  [Crash Expr State Event Val]
   [L : LantanaGS Expr State Event Val GF] [TI : TemporalInterp Expr State Event GF] {b : GF.I}
 
 /-- The part of a step of `lWP` between the opening and the closing of the masks; `Q` closes them
@@ -122,13 +123,14 @@ theorem lwp.stepMid_wand {s : Stuckness} {i : ThreadId} {K : Ectx} {n : Nat} {σ
 
 section Lift
 
-variable (hb : NSet.Subset (NoStepIndex.cut b) G.dom)
+variable (hb : NSet.Subset (NoStepIndex.cut b) D.dom)
 include hb
 
 omit L TI in
 theorem lwp.stepMid_lift_cut {s : Stuckness} {i : ThreadId} {K : Ectx} {n : Nat} {σ₁ : State}
     {tp : ThreadPool Expr} {e₁ : Expr} {Q : List Event × Expr × State × List Expr → IProp GF} :
-    (letI := G.cut b; lwp.stepMid s i K n σ₁ tp e₁ Q) ⊢ lwp.stepMid s i K n σ₁ tp e₁ Q := by
+    (letI := InvDomain.cut b; lwp.stepMid s i K n σ₁ tp e₁ Q) ⊢
+      lwp.stepMid s i K n σ₁ tp e₁ Q := by
   unfold lwp.stepMid
   refine (mupdBase_lift_cut hb n _).trans <| mupdBase_mono <| sep_mono_right <|
     forall_mono fun es => forall_mono fun e₂ => forall_mono fun σ₂ => forall_mono fun efs =>
@@ -141,10 +143,10 @@ theorem lwp.stepMid_lift_cut {s : Stuckness} {i : ThreadId} {K : Ectx} {n : Nat}
 at every temporal layer. -/
 theorem lwp_step_lift_cut {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Expr}
     (ν : Expr → Nat → List Expr → IProp GF) :
-    (letI := G.cut b
+    (letI := InvDomain.cut b
      letI := TemporalInterp.empty (Expr := Expr) (State := State) (Event := Event) (GF := GF)
      lwp.step s i E e₁ ν) ⊢ lwp.step s i E e₁ ν := by
-  rw [lwp.step_eq_stepMid (G := G.cut b)
+  rw [lwp.step_eq_stepMid (D := InvDomain.cut b)
     (TI := TemporalInterp.empty (Expr := Expr) (State := State) (Event := Event) (GF := GF)),
     lwp.step_eq_stepMid]
   unfold historyTInterp
@@ -153,8 +155,8 @@ theorem lwp_step_lift_cut {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Ex
   · isplitl [Hh]
     · iexact Hh
     · iempintro
-  ihave H := fupd_lift_cut_bracket G hb Std.LawfulSet.subset_refl
-    (letI := G.cut b; lwp.stepMid s i K n σ₁ tp e₁) (lwp.stepMid s i K n σ₁ tp e₁)
+  ihave H := fupd_lift_cut_bracket hb Std.LawfulSet.subset_refl
+    (letI := InvDomain.cut b; lwp.stepMid s i K n σ₁ tp e₁) (lwp.stepMid s i K n σ₁ tp e₁)
     (fun _ => lwp.stepMid_lift_cut hb) (fun _ _ => lwp.stepMid_wand) $$ H
   imod H
   imodintro
@@ -199,11 +201,11 @@ theorem lwp_lift_cut_full [FullDomain GF] {s : Stuckness} {i : ThreadId} {E : Co
     {Φ : Val → IProp GF} : lwpCut b s i E e Φ ⊢ lWP e @ s; i; E {{ Φ }} :=
   lwp_lift_cut (FullDomain.cut_subset_dom b)
 
-omit TI in
+omit D TI in
 /-- A judgment over the cut at `c` is one over every larger cut. -/
 theorem lwpCut_lift_cut {c : GF.I} (hcb : c ≤ b) {s : Stuckness} {i : ThreadId} {E : CoPset}
     {e : Expr} {Φ : Val → IProp GF} : lwpCut c s i E e Φ ⊢ lwpCut b s i E e Φ :=
-  lwp_lift_cut (G := G.cut b)
+  lwp_lift_cut (D := InvDomain.cut b)
     (TI := TemporalInterp.empty (Expr := Expr) (State := State) (Event := Event) (GF := GF))
     (NoStepIndex.cut_mono hcb)
 

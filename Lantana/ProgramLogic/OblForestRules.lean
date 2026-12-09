@@ -27,7 +27,8 @@ open scoped Lantana.Measure Ordinals.Ordinal
 
 section Base
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] {n : Nat} {P Q R : IProp GF}
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] {n : Nat}
+  {P Q R : IProp GF}
 
 theorem mupdBase_wand : (P -∗ Q) ⊢ (|=[n]=>m P) -∗ |=[n]=>m Q :=
   (wand_mono_right (mupdBase_intro n Q)).trans (mupdBase_bind n P Q)
@@ -69,7 +70,8 @@ end Base
 
 section Modality
 
-variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF]
+  [ModelGS Idx GF]
   [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [TemporalInterp Expr State Event GF]
 variable {E E₁ E₂ E₃ E₄ : CoPset} {P Q R : IProp GF}
@@ -289,14 +291,14 @@ end Modality
 
 section Preds
 
-variable {GF : WorldSig} {Idx : Type} [G : InvGS GF] [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [D : InvDomain GF] [ModelGS Idx GF]
 
 instance Obl.assigned_asFractional (k : OblId) (q : Qp) {ioΦ ioq} :
     AsFractional (Obl.assigned (GF := GF) k q) ioΦ (Obl.assigned k) ioq q where
   as_fractional := .rfl
   as_fractional_fractional := Obl.assigned_fractional k
 
-omit G in
+omit [InvGS GF] D in
 /-- The assignment of `k` splits in two halves. -/
 theorem Obl.assigned_halves (k : OblId) :
     Obl.assigned (GF := GF) k 1 ⊣⊢ Obl.assigned k (Qp.half 1) ∗ Obl.assigned k (Qp.half 1) := by
@@ -307,7 +309,7 @@ instance Obl.variant_hasRank (k : OblId) (P R : IProp GF) {r₁ r₂ t : GF.I} [
     [HasRank R r₂] [RankEq (Rank.max r₁ r₂) t] : HasRank (Obl.variant k P R) t := by
   unfold Obl.variant; infer_instance
 
-omit G in
+omit [InvGS GF] D in
 theorem Obl.variant_unfold (k : OblId) (P R : IProp GF) :
     Obl.variant k P R ⊣⊢ (Obl.assigned k (Qp.half 1) ∗ P) ∨ (Obl.discharged k ∗ R) :=
   .rfl
@@ -315,7 +317,7 @@ theorem Obl.variant_unfold (k : OblId) (P R : IProp GF) :
 variable (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF) {r₁ r₂ r : GF.I}
   [HasRank P r₁] [HasRank R r₂]
 
-theorem Obl.inv_acc_assigned [RankEq (Rank.max r₁ r₂) r] [InDomain G r] (hN : ↑N ⊆ E) :
+theorem Obl.inv_acc_assigned [RankEq (Rank.max r₁ r₂) r] [InDomain GF r] (hN : ↑N ⊆ E) :
     Obl.inv N k P R ⊢ |={E, E \ ↑N}=> ∀ q, Obl.assigned k q -∗
       (Obl.assigned k q ∗ Obl.assigned k (Qp.half 1) ∗ P) ∗
       (Obl.variant k P R ={E \ ↑N, E}=∗ True) := by
@@ -329,7 +331,7 @@ theorem Obl.inv_acc_assigned [RankEq (Rank.max r₁ r₂) r] [InDomain G r] (hN 
   · iexfalso
     iapply Obl.assigned_discharged_false k q $$ A D
 
-theorem Obl.inv_acc_discharged [RankEq (Rank.max r₁ r₂) r] [InDomain G r]
+theorem Obl.inv_acc_discharged [RankEq (Rank.max r₁ r₂) r] [InDomain GF r]
     (hN : ↑N ⊆ E) :
     Obl.inv N k P R ⊢ |={E, E \ ↑N}=> Obl.discharged k -∗
       R ∗ (Obl.variant k P R ={E \ ↑N, E}=∗ True) := by
@@ -344,7 +346,7 @@ theorem Obl.inv_acc_discharged [RankEq (Rank.max r₁ r₂) r] [InDomain G r]
   · iexact HR
 
 theorem Obl.inv_acc_discharged_persistent [Persistent R] [RankEq (Rank.max r₁ r₂) r]
-    [InDomain G r] (hN : ↑N ⊆ E) :
+    [InDomain GF r] (hN : ↑N ⊆ E) :
     Obl.inv N k P R ⊢ Obl.discharged k ={E}=∗ R := by
   iintro #I #D
   imod Obl.inv_acc_discharged E N k P R hN $$ I with H
@@ -1179,7 +1181,8 @@ end Witness
 
 section ModelUpdates
 
-variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [G : InvGS GF] [ModelGS Idx GF]
+variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [InvGS GF] [D : InvDomain GF]
+  [ModelGS Idx GF]
   [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [TemporalInterp Expr State Event GF]
 
@@ -1253,7 +1256,7 @@ theorem Obl.alloc_assigned (E : CoPset) (p : Parent) (K B : OblIds) (ℓ : Layer
       |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
         oblKids k ∅ ∗ Obl.assigned k (Qp.half 1) ∗ Obl.fuel k ℓ μ ∗ Wit.layer k ℓ ∗
         (∀ (E : CoPset) (N : Namespace) (P R : IProp GF) (r₁ r₂ r : GF.I) (_ : HasRank P r₁)
-          (_ : HasRank R r₂) (_ : RankEq (Rank.max r₁ r₂) r) (_ : InDomain G r),
+          (_ : HasRank R r₂) (_ : RankEq (Rank.max r₁ r₂) r) (_ : InDomain GF r),
           P ={E}=∗ Obl.inv N k P R) := by
   iintro Hl C HB
   imod Obl.new E p K B ℓ μ $$ Hl C HB with ⟨%k, %hk, C, HB, Ck, A, F, W⟩
@@ -1386,7 +1389,7 @@ theorem Obl.move_up_set (E : CoPset) (p : Parent) (K B : OblIds) (k : OblId) (Kk
 theorem Obl.alloc_discharged (E : CoPset) (ℓ : Layer) :
     ⊢ |={E}=>m ∃ k : OblId, Obl.discharged (GF := GF) k ∗ Wit.layer k ℓ ∗
       (∀ (E : CoPset) (N : Namespace) (P R : IProp GF) (r₁ r₂ r : GF.I) (_ : HasRank P r₁)
-        (_ : HasRank R r₂) (_ : RankEq (Rank.max r₁ r₂) r) (_ : InDomain G r),
+        (_ : HasRank R r₂) (_ : RankEq (Rank.max r₁ r₂) r) (_ : InDomain GF r),
         R ={E}=∗ Obl.inv N k P R) := by
   imod Obl.new_discharged E ℓ with ⟨%k, #D, W⟩
   imodintro
@@ -1429,7 +1432,7 @@ theorem Obl.discharge_lift_kids (E : CoPset) (p : Parent) (K B : OblIds) (k : Ob
 established, `k` (a childless child of `p`) is discharged. -/
 theorem Obl.discharge_inv (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF)
     {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r]
-    [InDomain G r] (hN : ↑N ⊆ E) :
+    [InDomain GF r] (hN : ↑N ⊆ E) :
     Obl.inv N k P R ⊢ |={E, E \ ↑N}=> ∀ q, Obl.assigned k q -∗
       (Obl.assigned k q ∗ Obl.assigned k (Qp.half 1) ∗ P) ∗
       (∀ (p : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids p K -∗ oblKids k ∅ -∗
@@ -1456,12 +1459,12 @@ theorem Obl.discharge_inv (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp 
 A forest: the roots `ps` with their children `K p`, and a set `S` closed under the children
 `kids k`, each obligation of `S` a child of a root or of an obligation of `S`. -/
 
-omit G in
+omit [InvGS GF] D in
 private theorem Par.kids_erase_diff (p : Parent) (K : OblIds) (x : OblId) :
     Par.kids (GF := GF) p (K.erase x) ⊢ Par.kids p (K \ {x}) := by
   rw [OblIds.erase_eq_diff]
 
-omit G in
+omit [InvGS GF] D in
 private theorem bigSepL_kids_diff_discharged (ps : List Parent) (K : Parent → OblIds) (x : OblId) :
     ([∗list] p ∈ ps, Par.kids (GF := GF) p (K p)) ⊢ Obl.discharged x -∗
       [∗list] p ∈ ps, Par.kids p (K p \ {x}) := by
@@ -1471,7 +1474,7 @@ private theorem bigSepL_kids_diff_discharged (ps : List Parent) (K : Parent → 
   iintro %_ %p %_ Hp
   iapply Par.kids_diff_discharged p (K p) x $$ Hp D
 
-omit G in
+omit [InvGS GF] D in
 private theorem bigSepS_kids_diff_discharged (T : OblIds) (kids : OblId → OblIds) (x : OblId) :
     ([∗set] k ∈ T, (oblKids k (kids k) ∗ Obl.assigned k 1 : IProp GF)) ⊢ Obl.discharged x -∗
       [∗set] k ∈ T, oblKids k (kids k \ {x}) ∗ Obl.assigned k 1 := by
@@ -1657,7 +1660,7 @@ end ModelUpdates
 
 section Steps
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
 
 /-- A step of thread `i` that grants nothing. -/
 theorem mprog_step (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
