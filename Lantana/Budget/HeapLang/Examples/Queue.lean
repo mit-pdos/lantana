@@ -21,9 +21,9 @@ See `docs/budget.md`, §8. -/
 
 namespace Lantana.HeapLang.Examples.Queue.Budgeted
 
-open Iris Iris.BI Iris.Std Lantana Lantana.HeapLang Lantana.Language
+open Iris Iris.BI Iris.Std NoStepIndex Lantana Lantana.HeapLang Lantana.Language
 open Lantana.HeapLang.Examples.TicketLock (TicketLockG)
-open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
+open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-- The layer of the queue's lock: the lowest one that has a layer below, for the gas of the
 unlock obligation. -/
@@ -31,8 +31,10 @@ abbrev lockLayer : Layer := 1
 
 /-! ## Definitions -/
 
+attribute [local instance high] rankEq_max_one_succ_succ
+
 section Defs
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
   [FairChoices Idx] [QueueG GF]
 
 /-- The invariant: the inbox `g` (at layer `ℓ`) has the obligations of the queued elements as
@@ -43,19 +45,35 @@ def queueInv (ℓ : Layer) (γq γd : GName) : IProp GF :=
     oblKids g (unionList (vs.map Prod.snd)) ∗ Wit.layer g ℓ ∗
     [∗list] n ↦ B ∈ vs.map Prod.snd, Budget.paid B ℓ.succ (.steps (n + 1)))
 
+instance queueInv_hasRank (ℓ : Layer) (γq γd : GName) :
+    HasRank (queueInv (GF := GF) ℓ γq γd) Rank.zero := by
+  unfold queueInv; infer_instance
+
 /-- The queue `ql`: its invariant, and its lock, which is alive and at the layer `lockLayer`. -/
-def isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → IProp GF) : IProp GF :=
+def isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → IProp GF) {s : GF.I}
+    [∀ v B, HasRank (φ v B) s] : IProp GF :=
   iprop(∃ (lhptr ltptr : Loc) (tl : Val), ⌜ql = vQueue lhptr ltptr tl⌝ ∧
     inv invN (queueInv ℓ γ.γq γ.γd) ∗ (γ.tl ↪LOCK_AL{.discard}) ∗
     (γ.tl ↪LOCK_CF{.discard} lockLayer) ∗
     TicketLock.Budgeted.isFairLockAlive tl γ.tl (queueLock φ γ.γq lhptr ltptr))
 
+instance isQueue_hasRank (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → IProp GF)
+    {s : GF.I} [∀ v B, HasRank (φ v B) s] :
+    HasRank (isQueue ql γ ℓ φ) (Rank.succ (Rank.succ s)) := by
+  unfold isQueue; infer_instance
+
 /-- A queue whose invariant is not installed yet. -/
-def isQueueInit (ql : Val) (γ : QueueName) (φ : Val → OblIds → IProp GF) : IProp GF :=
+def isQueueInit (ql : Val) (γ : QueueName) (φ : Val → OblIds → IProp GF) {s : GF.I}
+    [∀ v B, HasRank (φ v B) s] : IProp GF :=
   iprop(∃ (lhptr ltptr : Loc) (tl : Val), ⌜ql = vQueue lhptr ltptr tl⌝ ∧
     qgQueue γ.γq [] (1 : Qp).half ∗ (γ.γd ↪VAR (0 : OblId)) ∗ (γ.tl ↪LOCK_AL{.discard}) ∗
     (γ.tl ↪LOCK_CF{.discard} lockLayer) ∗
     TicketLock.Budgeted.isFairLockAlive tl γ.tl (queueLock φ γ.γq lhptr ltptr))
+
+instance isQueueInit_hasRank (ql : Val) (γ : QueueName) (φ : Val → OblIds → IProp GF)
+    {s : GF.I} [∀ v B, HasRank (φ v B) s] :
+    HasRank (isQueueInit ql γ φ) (Rank.succ (Rank.succ s)) := by
+  unfold isQueueInit; infer_instance
 
 /-- What `dequeue` gives back, by the shape of its result: the new inbox `ng` of the worker and
 the new container `g` of a dequeued element come with a seed and the cost `κ` paid at the layer
@@ -100,13 +118,16 @@ theorem queueFuels_shift (L : List OblIds) (ℓ : Layer) :
     BigSepL.bigSepL_sep_eqv.mp
 
 instance isQueue_persistent (ql : Val) (γ : QueueName) (ℓ : Layer)
-    (φ : Val → OblIds → IProp GF) : Persistent (isQueue ql γ ℓ φ) := by
+    (φ : Val → OblIds → IProp GF) {s : GF.I} [∀ v B, HasRank (φ v B) s] :
+    Persistent (isQueue ql γ ℓ φ) := by
   unfold isQueue; infer_instance
+
+variable [FullDomain GF]
 
 /-- Installing the invariant once the worker's inbox `g` (at layer `ℓ`, without children)
 exists. -/
 theorem isQueue_initialize (E : CoPset) (ql : Val) (γ : QueueName) (ℓ : Layer)
-    (φ : Val → OblIds → IProp GF) (g : OblId) :
+    (φ : Val → OblIds → IProp GF) {s : GF.I} [∀ v B, HasRank (φ v B) s] (g : OblId) :
     isQueueInit ql γ φ ⊢ oblKids g ∅ -∗ Wit.layer g ℓ -∗ Obl.assigned g 1 -∗
       |={E}=> isQueue ql γ ℓ φ ∗ worker γ g := by
   unfold isQueueInit
@@ -114,8 +135,7 @@ theorem isQueue_initialize (E : CoPset) (ql : Val) (γ : QueueName) (ℓ : Layer
   imod ghost_var_update g $$ Gd with Gd
   icases TicketLock.ghostVar_halves _ _ $$ Gd with ⟨Gd, Gd0⟩
   imod inv_alloc invN E (queueInv ℓ γ.γq γ.γd) $$ [Q Gd0 Kg] with #I
-  · inext
-    unfold queueInv
+  · unfold queueInv
     iexists [], g
     simp only [List.map_nil, unionList_nil]
     iframe Q Gd0 Wg Kg
@@ -152,29 +172,29 @@ abbrev dequeueCost : Budget.Cost :=
   .gas (Depth.inner [TicketLock.Budgeted.acquireDepth, TicketLock.Budgeted.releaseDepth])
 
 section Specs
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
-  [FairChoices Idx] [QueueG GF]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+  [FairChoices Idx] [QueueG GF] [FullDomain GF]
 
-theorem init_spec (L : Layer) (lc : Fuel) (φ : Val → OblIds → IProp GF) (i : ThreadId) (G : OblIds)
-    (C : List ECtxItem) :
+theorem init_spec (L : Layer) (φ : Val → OblIds → IProp GF) {s : GF.I} [∀ v B, HasRank (φ v B) s]
+    (i : ThreadId) (G : OblIds) (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&init) #()) ∗ thCarriers i G ∗
           Budget.unit G L initDepth }}}
         hl(v(&init) #()) @ i
-      l{{{ (ql : Val) (γ : QueueName), RET ql; threadExpr i C hl(&ql) ∗ £ₒ lc ∗
+      l{{{ (ql : Val) (γ : QueueName), RET ql; threadExpr i C hl(&ql) ∗
         thCarriers i G ∗ isQueueInit ql γ φ }}} := by
   iintro %Φ !> ⟨HT, HG, HB⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold init
-  gas_step with Hlc : lc
+  gas_step
   lwp_expr_simp
   gas_step
   lwp_expr_simp
   lwp_bind hl(allocn(#1, v(none()))) HT
   gas_fuel HF1
-  iapply lwp_alloc (o := 0) (G := G) (R := ∅) $$ [HT HG HF1]
+  iapply lwp_alloc (G := G) (R := ∅) $$ [HT HG HF1]
   · iframe HT
     iapply stepPre_nil $$ HG HF1
-  iintro %node ⟨HT, ⟨-, HG, -⟩, Hnode, -⟩
+  iintro %node ⟨HT, ⟨HG, -⟩, Hnode, -⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
   lwp_expr_simp
   gas_step
@@ -182,36 +202,37 @@ theorem init_spec (L : Layer) (lc : Fuel) (φ : Val → OblIds → IProp GF) (i 
   lwp_expr_simp
   lwp_bind hl(v(&TicketLock.init) #()) HT
   gas_unit HB : TicketLock.Budgeted.initDepth
-  iapply TicketLock.Budgeted.init_spec L 0 lockLayer i G ⊤ _ $$ [HT HG HB]
+  iapply TicketLock.Budgeted.init_spec L lockLayer i G ⊤ _ $$ [HT HG HB]
   · iframe
-  iintro %tl %γl ⟨HT, -, HG, AL, CF, Hmk⟩
+  iintro %tl %γl ⟨HT, HG, AL, CF, Hmk⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
   lwp_expr_simp
   imod TicketLock.lock_alive_persist γl _ $$ AL with #AL
   imod TicketLock.lock_config_persist γl _ lockLayer $$ CF with #CF
   lwp_bind hl(allocn(#1, #node)) HT
   gas_fuel HF1
-  iapply lwp_alloc (o := 0) (G := G) (R := ∅) $$ [HT HG HF1]
+  iapply lwp_alloc (G := G) (R := ∅) $$ [HT HG HF1]
   · iframe HT
     iapply stepPre_nil $$ HG HF1
-  iintro %ltptr ⟨HT, ⟨-, HG, -⟩, Hlt, -⟩
+  iintro %ltptr ⟨HT, ⟨HG, -⟩, Hlt, -⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
   lwp_expr_simp
   lwp_bind hl(allocn(#1, #node)) HT
   gas_fuel HF1
-  iapply lwp_alloc (o := 0) (G := G) (R := ∅) $$ [HT HG HF1]
+  iapply lwp_alloc (G := G) (R := ∅) $$ [HT HG HF1]
   · iframe HT
     iapply stepPre_nil $$ HG HF1
-  iintro %lhptr ⟨HT, ⟨-, HG, -⟩, Hlh, -⟩
+  iintro %lhptr ⟨HT, ⟨HG, -⟩, Hlh, -⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
   lwp_expr_simp
   gas_step
   gas_step
   lwp_expr_simp
-  imod ghost_var_alloc (GF := GF) ([] : List (Val × OblIds)) with ⟨%γq, Q⟩
+  imod ghost_var_alloc (G := GF.G) ([] : List (Val × OblIds)) with ⟨%γq, Q⟩
   icases TicketLock.ghostVar_halves γq _ $$ Q with ⟨Q, Q0⟩
-  imod ghost_var_alloc (GF := GF) (0 : OblId) with ⟨%γd, Gd⟩
-  imod Hmk $$ %⊤ %(queueLock φ γq lhptr ltptr) [Hlh Hlt Hnode Q0] with #IFL
+  imod ghost_var_alloc (G := GF.G) (0 : OblId) with ⟨%γd, Gd⟩
+  imod Hmk $$ %⊤ %(queueLock φ γq lhptr ltptr) %_ %inferInstance [Hlh Hlt Hnode Q0]
+    with #IFL
   · unfold queueLock qgQueue
     iexists node, node, []
     iframe Hlh Hlt Q0
@@ -223,7 +244,7 @@ theorem init_spec (L : Layer) (lc : Fuel) (φ : Val → OblIds → IProp GF) (i 
     $$ IFL AL with #IFLA
   iapply lwp_value'
   iapply HΦ $$ %(vQueue lhptr ltptr tl) %⟨γl, γq, γd⟩
-  iframe HT Hlc HG
+  iframe HT HG
   unfold isQueueInit qgQueue
   iexists lhptr, ltptr, tl
   isplitr
@@ -233,14 +254,14 @@ theorem init_spec (L : Layer) (lc : Fuel) (φ : Val → OblIds → IProp GF) (i 
 
 /-- Enqueuing `x` with its obligations `B`: they move from their parent `p` into the worker's
 inbox; their seed at layer `ℓ.succ.succ` pays the move and one move per element ahead. -/
-theorem enqueue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (i : ThreadId) (G : OblIds)
-    (p : Parent) (K B : OblIds) (φ : Val → OblIds → IProp GF) (γ : QueueName) (ℓ : Layer)
-    (ql x : Val) (C : List ECtxItem) :
+theorem enqueue_spec (L : Layer) (h : lockLayer < L) (i : ThreadId) (G : OblIds)
+    (p : Parent) (K B : OblIds) (φ : Val → OblIds → IProp GF) {s : GF.I}
+    [∀ v B, HasRank (φ v B) s] (γ : QueueName) (ℓ : Layer) (ql x : Val) (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&enqueue) v(&ql) v(&x)) ∗ thKids i G ∗
           thCarriers i G ∗ Budget.unit G L enqueueDepth ∗ Par.kids p K ∗ ⌜B ⊆ K⌝ ∗
           Budget.seed B ℓ.succ.succ ∗ φ x B ∗ isQueue ql γ ℓ φ }}}
         hl(v(&enqueue) v(&ql) v(&x)) @ i
-      l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ £ₒ lc ∗ thKids i G ∗ thCarriers i G ∗
+      l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ thKids i G ∗ thCarriers i G ∗
         Par.kids p (K \ B) }}} := by
   iintro %Φ !> ⟨HT, HKi, HG, HB, HK, %hBK, HFB, Hφ, #IQ⟩ HΦ
   imod Budget.enter $$ HB with HGas
@@ -249,8 +270,7 @@ theorem enqueue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (i : ThreadId) 
   subst hql
   ihave #IFL := TicketLock.Budgeted.isFairLockAlive_isFairLock _ _ _ $$ IFLA
   unfold enqueue
-  gas_step with Hlc : lc +ₕ 1
-  icases tlc_split.mp $$ Hlc with ⟨Hlc, Hc1⟩
+  gas_step
   lwp_expr_simp
   gas_step
   gas_step
@@ -261,10 +281,10 @@ theorem enqueue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (i : ThreadId) 
   lwp_expr_simp
   lwp_bind hl(v(&TicketLock.acquire) v(&tl)) HT
   gas_unit HU : TicketLock.Budgeted.acquireDepth
-  iapply TicketLock.Budgeted.acquire_spec L 0 i G tl γ.tl .discard .discard lockLayer h
+  iapply TicketLock.Budgeted.acquire_spec L i G tl γ.tl .discard .discard lockLayer h
     (queueLock φ γ.γq lhptr ltptr) ⊤ (fun _ _ => CoPset.mem_full) _ $$ [HT HKi HG HU]
   · iframe HT HKi HG HU AL CF IFL
-  iintro %κu ⟨HT, -, %hκu, HKi, HG, Kκ, Fκ, -, -, LT, HR⟩
+  iintro %κu ⟨HT, %hκu, HKi, HG, Kκ, Fκ, -, -, LT, HR⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
   lwp_expr_simp
   imod Budget.gas_part (L' := 0) (by layer_lt) κu $$ Fκ HGas with ⟨HGas, HGκ⟩
@@ -280,10 +300,10 @@ theorem enqueue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (i : ThreadId) 
   lwp_expr_simp
   lwp_bind hl(!#ltptr) HT
   gas_fuel HF1
-  iapply lwp_load (o := 0) (G := G.insert κu) (R := ∅) $$ [HT HG HF1 Plt]
+  iapply lwp_load (G := G.insert κu) (R := ∅) $$ [HT HG HF1 Plt]
   · iframe HT Plt
     iapply stepPre_nil $$ HG HF1
-  iintro ⟨HT, ⟨-, HG, -⟩, Plt⟩
+  iintro ⟨HT, ⟨HG, -⟩, Plt⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
   lwp_expr_simp
   gas_step
@@ -293,10 +313,10 @@ theorem enqueue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (i : ThreadId) 
   lwp_expr_simp
   lwp_bind hl(allocn(#1, v(none()))) HT
   gas_fuel HF1
-  iapply lwp_alloc (o := 0) (G := G.insert κu) (R := ∅) $$ [HT HG HF1]
+  iapply lwp_alloc (G := G.insert κu) (R := ∅) $$ [HT HG HF1]
   · iframe HT
     iapply stepPre_nil $$ HG HF1
-  iintro %newt ⟨HT, ⟨-, HG, -⟩, Pnewt, -⟩
+  iintro %newt ⟨HT, ⟨HG, -⟩, Pnewt, -⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
   lwp_expr_simp
   gas_step
@@ -308,10 +328,10 @@ theorem enqueue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (i : ThreadId) 
   icases contents_enqueue φ vs lh lt $$ QC with ⟨Plt', QC⟩
   lwp_bind hl(#lt ← v(injr((&x, #newt)))) HT
   gas_fuel HF1
-  iapply lwp_store (o := 0) (G := G.insert κu) (R := ∅) $$ [HT HG HF1 Plt']
+  iapply lwp_store (G := G.insert κu) (R := ∅) $$ [HT HG HF1 Plt']
   · iframe HT Plt'
     iapply stepPre_nil $$ HG HF1
-  iintro ⟨HT, ⟨-, HG, -⟩, Plt'⟩
+  iintro ⟨HT, ⟨HG, -⟩, Plt'⟩
   ihave QC := QC $$ %x %B %newt Plt' Hφ Pnewt
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
   lwp_expr_simp
@@ -320,24 +340,21 @@ theorem enqueue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (i : ThreadId) 
   lwp_expr_simp
   lwp_bind hl(#ltptr ← #newt) HT
   gas_fuel HF1
-  iapply lwp_store (o := 0) (G := G.insert κu) (R := ∅) $$ [HT HG HF1 Plt]
+  iapply lwp_store (G := G.insert κu) (R := ∅) $$ [HT HG HF1 Plt]
   · iframe HT Plt
     iapply stepPre_nil $$ HG HF1
-  iintro ⟨HT, ⟨-, HG, -⟩, Plt⟩
+  iintro ⟨HT, ⟨HG, -⟩, Plt⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
   lwp_expr_simp
   gas_step
   gas_step
   lwp_expr_simp
   ihave Hup : |={⊤}=>m (qgQueue γ.γq (vs ++ [(x, B)]) (1 : Qp).half ∗ Par.kids p (K \ B)) $$
-    [Q HK HFB Hc1]
+    [Q HK HFB]
   · ihave Hacc := inv_acc (E := ⊤) (N := invN) (P := queueInv ℓ γ.γq γ.γd)
       (fun _ _ => CoPset.mem_full) $$ IQ
     ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
     imod Hacc with ⟨Hinv, Hclose⟩
-    ihave Hc1 := tlc_one_nat.mpr $$ Hc1
-    iapply lc_mupd_add_later $$ Hc1
-    inext
     unfold queueInv
     icases Hinv with ⟨%vs0, %g, Q0, Gd, %hdis, Kg, #Wg, Fq⟩
     unfold qgQueue
@@ -358,8 +375,7 @@ theorem enqueue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (i : ThreadId) 
       ipureintro
       layer_lt
     imod Hclose $$ [Q0 Gd Kg Fq HFBq] with -
-    · inext
-      iexists vs ++ [(x, B)], g
+    · iexists vs ++ [(x, B)], g
       iframe Q0 Gd Wg
       rw [List.map_append, unionList_append, List.map_singleton, unionList_singleton]
       isplitr
@@ -378,7 +394,7 @@ theorem enqueue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (i : ThreadId) 
     iframe Q HK
   imod Hup with ⟨Q, HK⟩
   gas_unit HU : TicketLock.Budgeted.releaseDepth at 0
-  iapply TicketLock.Budgeted.release_spec 0 0 i (G.insert κu) tl γ.tl .discard
+  iapply TicketLock.Budgeted.release_spec 0 i (G.insert κu) tl γ.tl .discard
     (queueLock φ γ.γq lhptr ltptr) κu ⊤ (fun _ _ => CoPset.mem_full) C
     $$ [HT HKi HG HU Kκ LT Plh Plt Q QC]
   · unfold queueLock
@@ -388,13 +404,13 @@ theorem enqueue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (i : ThreadId) 
       simp
     iexists lh, newt, vs ++ [(x, B)]
     iframe
-  iintro ⟨HT, -, HKi, HG, -⟩
+  iintro ⟨HT, HKi, HG, -⟩
   have hG : ∀ z, z ∈ (G.insert κu).erase κu ↔ z ∈ G := by
     intro z
     simp only [Std.ExtTreeSet.mem_erase, Std.ExtTreeSet.mem_insert]
     grind
   iapply HΦ
-  iframe HT Hlc HK
+  iframe HT HK
   isplitl [HKi]
   · iapply Par.kids_congr hG $$ HKi
   · iapply Th.carriers_congr hG $$ HG
@@ -402,14 +418,14 @@ theorem enqueue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (i : ThreadId) 
 /-- Dequeuing gives back `dequeueRes`: the worker (`b = true`) gets a fresh inbox, a dequeued
 element's obligations move into a fresh container below the thread, and both come with a seed
 and the cost `κ` paid at the layer `ℓ`. -/
-theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Cost) (b : Bool)
-    (wg : OblId) (i : ThreadId) (G : OblIds) (φ : Val → OblIds → IProp GF) (γ : QueueName)
-    (ℓ : Layer) (ql : Val) (C : List ECtxItem) :
+theorem dequeue_spec (L : Layer) (h : lockLayer < L) (κ : Budget.Cost) (b : Bool)
+    (wg : OblId) (i : ThreadId) (G : OblIds) (φ : Val → OblIds → IProp GF) {s : GF.I}
+    [∀ v B, HasRank (φ v B) s] (γ : QueueName) (ℓ : Layer) (ql : Val) (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&dequeue) v(&ql)) ∗ thKids i G ∗ thCarriers i G ∗
           Budget.unit G L dequeueDepth ∗ (if b then worker γ wg else iprop(True)) ∗
           isQueue ql γ ℓ φ }}}
         hl(v(&dequeue) v(&ql)) @ i
-      l{{{ (x : Val), RET x; threadExpr i C hl(&x) ∗ £ₒ lc ∗
+      l{{{ (x : Val), RET x; threadExpr i C hl(&x) ∗
         dequeueRes κ b wg i G φ γ ℓ x }}} := by
   iintro %Φ !> ⟨HT, HK, HG, HB, HW, #IQ⟩ HΦ
   imod Budget.enter $$ HB with HGas
@@ -418,9 +434,7 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
   subst hql
   ihave #IFL := TicketLock.Budgeted.isFairLockAlive_isFairLock _ _ _ $$ IFLA
   unfold dequeue
-  gas_step with Hlc : lc +ₕ 1 +ₕ 1
-  icases tlc_split.mp $$ Hlc with ⟨Hlc, Hc2⟩
-  icases tlc_split.mp $$ Hlc with ⟨Hlc, Hc1⟩
+  gas_step
   lwp_expr_simp
   gas_step
   gas_step
@@ -428,10 +442,10 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
   lwp_expr_simp
   lwp_bind hl(v(&TicketLock.acquire) v(&tl)) HT
   gas_unit HU : TicketLock.Budgeted.acquireDepth
-  iapply TicketLock.Budgeted.acquire_spec L 0 i G tl γ.tl .discard .discard lockLayer h
+  iapply TicketLock.Budgeted.acquire_spec L i G tl γ.tl .discard .discard lockLayer h
     (queueLock φ γ.γq lhptr ltptr) ⊤ (fun _ _ => CoPset.mem_full) _ $$ [HT HK HG HU]
   · iframe HT HK HG HU AL CF IFL
-  iintro %κu ⟨HT, -, %hκu, HK, HG, Kκ, Fκ, -, -, LT, HR⟩
+  iintro %κu ⟨HT, %hκu, HK, HG, Kκ, Fκ, -, -, LT, HR⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
   lwp_expr_simp
   imod Budget.gas_part (L' := 0) (by layer_lt) κu $$ Fκ HGas with ⟨HGas, HGκ⟩
@@ -447,10 +461,10 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
   lwp_expr_simp
   lwp_bind hl(!#lhptr) HT
   gas_fuel HF1
-  iapply lwp_load (o := 0) (G := G.insert κu) (R := ∅) $$ [HT HG HF1 Plh]
+  iapply lwp_load (G := G.insert κu) (R := ∅) $$ [HT HG HF1 Plh]
   · iframe HT Plh
     iapply stepPre_nil $$ HG HF1
-  iintro ⟨HT, ⟨-, HG, -⟩, Plh⟩
+  iintro ⟨HT, ⟨HG, -⟩, Plh⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
   lwp_expr_simp
   gas_step
@@ -462,10 +476,10 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
     subst hlt
     lwp_bind hl(!#lh) HT
     gas_fuel HF1
-    iapply lwp_load (o := 0) (G := G.insert κu) (R := ∅) $$ [HT HG HF1 Pl]
+    iapply lwp_load (G := G.insert κu) (R := ∅) $$ [HT HG HF1 Pl]
     · iframe HT Pl
       iapply stepPre_nil $$ HG HF1
-    iintro ⟨HT, ⟨-, HG, -⟩, Pl⟩
+    iintro ⟨HT, ⟨HG, -⟩, Pl⟩
     ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
     lwp_expr_simp
     gas_step
@@ -476,7 +490,7 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
     cases b with
     | false =>
       gas_unit HU : TicketLock.Budgeted.releaseDepth at 0
-      iapply TicketLock.Budgeted.release_spec 0 0 i (G.insert κu) tl γ.tl .discard
+      iapply TicketLock.Budgeted.release_spec 0 i (G.insert κu) tl γ.tl .discard
         (queueLock φ γ.γq lhptr ltptr) κu ⊤ (fun _ _ => CoPset.mem_full) _
         $$ [HT HK HG HU Kκ LT Plh Plt Q Pl]
       · unfold queueLock
@@ -490,7 +504,7 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
         iframe Pl
         ipureintro
         rfl
-      iintro ⟨HT, -, HK, HG, -⟩
+      iintro ⟨HT, HK, HG, -⟩
       ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
       lwp_expr_simp
       have hG : ∀ z, z ∈ (G.insert κu).erase κu ↔ z ∈ G := by
@@ -505,7 +519,7 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
       gas_step
       iapply lwp_value'
       iapply HΦ
-      iframe HT Hlc
+      iframe HT
       simp only [dequeueRes, Bool.false_eq_true, ite_false]
       iframe HK HG
     | true =>
@@ -516,14 +530,11 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
           thKids i ((G.insert κu).insert ng) ∗ thCarriers i ((G.insert κu).insert ng) ∗
           oblKids wg ∅ ∗ (γ.γd ↪VAR{.own (1 : Qp).half} ng) ∗ Obl.assigned ng 1 ∗
           Obl.fuel ng ℓ 1 ∗ Budget.paid {ng} ℓ (.seq dequeueCost κ) ∗
-          qgQueue γ.γq [] (1 : Qp).half) $$ [HK HG Gw Q Hc1]
+          qgQueue γ.γq [] (1 : Qp).half) $$ [HK HG Gw Q]
       · ihave Hacc := inv_acc (E := ⊤) (N := invN) (P := queueInv ℓ γ.γq γ.γd)
           (fun _ _ => CoPset.mem_full) $$ IQ
         ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
         imod Hacc with ⟨Hinv, Hclose⟩
-        ihave Hc1 := tlc_one_nat.mpr $$ Hc1
-        iapply lc_mupd_add_later $$ Hc1
-        inext
         unfold queueInv
         icases Hinv with ⟨%vs0, %g, Q0, Gd, %hdis, Kg, #Wg, Fq⟩
         unfold qgQueue
@@ -536,8 +547,7 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
         · iapply Par.le_thread
         imod ghost_var_update_halves ng γ.γd wg wg $$ Gw Gd with ⟨Gw, Gd⟩
         imod Hclose $$ [Q0 Gd Kng Fq] with -
-        · inext
-          iexists [], ng
+        · iexists [], ng
           iframe Q0 Gd Wng Fq
           isplitr
           · ipureintro
@@ -558,7 +568,7 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
       icases (Budget.paid_seq _ _).1 $$ HGng with ⟨HGng, Png⟩
       ihave HGng := (Budget.paid_gas _).1 $$ HGng
       gas_unit HU : TicketLock.Budgeted.releaseDepth at 0
-      iapply TicketLock.Budgeted.release_spec 0 0 i ((G.insert κu).insert ng) tl γ.tl .discard
+      iapply TicketLock.Budgeted.release_spec 0 i ((G.insert κu).insert ng) tl γ.tl .discard
         (queueLock φ γ.γq lhptr ltptr) κu ⊤ (fun _ _ => CoPset.mem_full) _
         $$ [HT HK HG HU Kκ LT Plh Plt Q Pl]
       · unfold queueLock
@@ -572,7 +582,7 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
         iframe Pl
         ipureintro
         rfl
-      iintro ⟨HT, -, HK, HG, -⟩
+      iintro ⟨HT, HK, HG, -⟩
       ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
       lwp_expr_simp
       have hG : ∀ z, z ∈ ((G.insert κu).insert ng).erase κu ↔ z ∈ G.insert ng := by
@@ -587,7 +597,7 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
       gas_step
       iapply lwp_value'
       iapply HΦ
-      iframe HT Hlc
+      iframe HT
       simp only [dequeueRes, ↓reduceIte]
       iexists ng
       unfold worker
@@ -600,10 +610,10 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
     icases (contents_cons φ v B vs lh lt).mp $$ QC with ⟨%ln, Pl, Hφ, QC⟩
     lwp_bind hl(!#lh) HT
     gas_fuel HF1
-    iapply lwp_load (o := 0) (G := G.insert κu) (R := ∅) $$ [HT HG HF1 Pl]
+    iapply lwp_load (G := G.insert κu) (R := ∅) $$ [HT HG HF1 Pl]
     · iframe HT Pl
       iapply stepPre_nil $$ HG HF1
-    iintro ⟨HT, ⟨-, HG, -⟩, Pl⟩
+    iintro ⟨HT, ⟨HG, -⟩, Pl⟩
     ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
     lwp_expr_simp
     gas_step
@@ -614,10 +624,10 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
     lwp_expr_simp
     lwp_bind hl(#lhptr ← #ln) HT
     gas_fuel HF1
-    iapply lwp_store (o := 0) (G := G.insert κu) (R := ∅) $$ [HT HG HF1 Plh]
+    iapply lwp_store (G := G.insert κu) (R := ∅) $$ [HT HG HF1 Plh]
     · iframe HT Plh
       iapply stepPre_nil $$ HG HF1
-    iintro ⟨HT, ⟨-, HG, -⟩, Plh⟩
+    iintro ⟨HT, ⟨HG, -⟩, Plh⟩
     ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
     lwp_expr_simp
     gas_step
@@ -625,10 +635,10 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
     lwp_expr_simp
     lwp_bind hl(free(#lh)) HT
     gas_fuel HF1
-    iapply lwp_free (o := 0) (G := G.insert κu) (R := ∅) $$ [HT HG HF1 Pl]
+    iapply lwp_free (G := G.insert κu) (R := ∅) $$ [HT HG HF1 Pl]
     · iframe HT Pl
       iapply stepPre_nil $$ HG HF1
-    iintro ⟨HT, ⟨-, HG, -⟩, -⟩
+    iintro ⟨HT, ⟨HG, -⟩, -⟩
     ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
     lwp_expr_simp
     gas_step
@@ -638,14 +648,11 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
         thCarriers i ((G.insert κu).insert g) ∗
         oblKids g B ∗ Obl.assigned g 1 ∗ Obl.fuel g ℓ 1 ∗
         Budget.paid {g} ℓ (.seq dequeueCost κ) ∗ qgQueue γ.γq vs (1 : Qp).half ∗
-        ([∗list] B' ∈ vs.map Prod.snd, Budget.seed B' ℓ.succ)) $$ [HK HG Q Hc1]
+        ([∗list] B' ∈ vs.map Prod.snd, Budget.seed B' ℓ.succ)) $$ [HK HG Q]
     · ihave Hacc := inv_acc (E := ⊤) (N := invN) (P := queueInv ℓ γ.γq γ.γd)
         (fun _ _ => CoPset.mem_full) $$ IQ
       ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
       imod Hacc with ⟨Hinv, Hclose⟩
-      ihave Hc1 := tlc_one_nat.mpr $$ Hc1
-      iapply lc_mupd_add_later $$ Hc1
-      inext
       unfold queueInv
       icases Hinv with ⟨%vs0, %g0, Q0, Gd, %hdis, Kg0, #Wg0, Fq⟩
       unfold qgQueue
@@ -672,8 +679,7 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
           layer_lt
         · iexact Hb
       imod Hclose $$ [Q0 Gd Kg0 Fq] with -
-      · inext
-        iexists vs, g0
+      · iexists vs, g0
         iframe Q0 Gd Wg0 Fq
         isplitr
         · ipureintro
@@ -703,7 +709,7 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
     cases b with
     | false =>
       gas_unit HU : TicketLock.Budgeted.releaseDepth at 0
-      iapply TicketLock.Budgeted.release_spec 0 0 i ((G.insert κu).insert g) tl γ.tl .discard
+      iapply TicketLock.Budgeted.release_spec 0 i ((G.insert κu).insert g) tl γ.tl .discard
         (queueLock φ γ.γq lhptr ltptr) κu ⊤ (fun _ _ => CoPset.mem_full) _
         $$ [HT HK HG HU Kκ LT Plh Plt Q QC]
       · unfold queueLock
@@ -713,7 +719,7 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
           simp
         iexists ln, lt, vs
         iframe Plh Plt Q QC
-      iintro ⟨HT, -, HK, HG, -⟩
+      iintro ⟨HT, HK, HG, -⟩
       ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
       lwp_expr_simp
       have hG : ∀ z, z ∈ ((G.insert κu).insert g).erase κu ↔ z ∈ G.insert g := by
@@ -730,7 +736,7 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
       gas_step
       iapply lwp_value'
       iapply HΦ
-      iframe HT Hlc
+      iframe HT
       simp only [dequeueRes, Bool.false_eq_true, ↓reduceIte]
       iexists g, B
       iframe Hφ Kg Ag Fg Pg HK HG
@@ -746,14 +752,11 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
           thCarriers i (((G.insert κu).insert g).insert ng) ∗ oblKids wg ∅ ∗
           (γ.γd ↪VAR{.own (1 : Qp).half} ng) ∗ Obl.assigned ng 1 ∗ Obl.fuel ng ℓ 1 ∗
           Budget.paid {ng} ℓ (.seq dequeueCost κ) ∗ qgQueue γ.γq vs (1 : Qp).half) $$
-          [HK HG Gw Q Hc2 F1]
+          [HK HG Gw Q F1]
       · ihave Hacc := inv_acc (E := ⊤) (N := invN) (P := queueInv ℓ γ.γq γ.γd)
           (fun _ _ => CoPset.mem_full) $$ IQ
         ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
         imod Hacc with ⟨Hinv, Hclose⟩
-        ihave Hc2 := tlc_one_nat.mpr $$ Hc2
-        iapply lc_mupd_add_later $$ Hc2
-        inext
         unfold queueInv
         icases Hinv with ⟨%vs0, %g0, Q0, Gd, %hdis, Kg0, #Wg0, Fq⟩
         unfold qgQueue
@@ -781,8 +784,7 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
           · iexact Hb
         imod ghost_var_update_halves ng γ.γd wg wg $$ Gw Gd with ⟨Gw, Gd⟩
         imod Hclose $$ [Q0 Gd Kng Fq] with -
-        · inext
-          iexists vs, ng
+        · iexists vs, ng
           iframe Q0 Gd Wng Fq
           isplitr
           · ipureintro
@@ -803,7 +805,7 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
       icases (Budget.paid_seq _ _).1 $$ HGng with ⟨HGng, Png⟩
       ihave HGng := (Budget.paid_gas _).1 $$ HGng
       gas_unit HU : TicketLock.Budgeted.releaseDepth at 0
-      iapply TicketLock.Budgeted.release_spec 0 0 i (((G.insert κu).insert g).insert ng) tl γ.tl
+      iapply TicketLock.Budgeted.release_spec 0 i (((G.insert κu).insert g).insert ng) tl γ.tl
         .discard (queueLock φ γ.γq lhptr ltptr) κu ⊤ (fun _ _ => CoPset.mem_full) _
         $$ [HT HK HG HU Kκ LT Plh Plt Q QC]
       · unfold queueLock
@@ -813,7 +815,7 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
           simp
         iexists ln, lt, vs
         iframe Plh Plt Q QC
-      iintro ⟨HT, -, HK, HG, -⟩
+      iintro ⟨HT, HK, HG, -⟩
       ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
       lwp_expr_simp
       have hG : ∀ z, z ∈ (((G.insert κu).insert g).insert ng).erase κu ↔
@@ -831,7 +833,7 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (lc : Fuel) (κ : Budget.Co
       gas_step
       iapply lwp_value'
       iapply HΦ
-      iframe HT Hlc
+      iframe HT
       simp only [dequeueRes, ↓reduceIte]
       iexists g, B
       iframe Hφ Kg Ag Fg Pg
@@ -853,10 +855,11 @@ end Specs
 The queue guarantees what its lock does, as in `Lantana.HeapLang.Examples.Queue`. -/
 
 section Guarantee
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
-  [QueueG GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+  [QueueG GF] [FairChoices Idx] [FullDomain GF]
 
-theorem guar_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → IProp GF) :
+theorem guar_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → IProp GF)
+    {s : GF.I} [∀ v B, HasRank (φ v B) s] :
     ⊢@{IProp GF} isQueue ql γ ℓ φ ⊨ₜ queueTrSpec ql := by
   unfold isQueue queueTrSpec
   iapply guar_exists
@@ -865,19 +868,21 @@ theorem guar_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → Obl
   iintro %ltptr
   iapply guar_exists
   iintro %tl
-  iapply guar_and
+  iapply guar_and (Rank.zero_le _) Rank.le_rfl
   · iapply guar_pure
-  iapply TicketLock.guar_sep_drop
-  iapply TicketLock.guar_sep_drop
-  iapply TicketLock.guar_sep_drop
+  iapply TicketLock.guar_sep_drop Rank.le_rfl
+  iapply TicketLock.guar_sep_drop Rank.le_rfl
+  iapply TicketLock.guar_sep_drop Rank.le_rfl
   iapply TicketLock.Budgeted.guar_isFairLockAlive
 
 /-- Clients see the queue's guarantee, not its invariant. -/
-instance intoGuar_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → IProp GF) :
+instance intoGuar_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → IProp GF)
+    {s : GF.I} [∀ v B, HasRank (φ v B) s] :
     IntoGuar (Expr := Exp) (State := State) (isQueue ql γ ℓ φ) (queueTrSpec ql) :=
   ⟨guar_isQueue ql γ ℓ φ⟩
 
-theorem guar_isQueueInit (ql : Val) (γ : QueueName) (φ : Val → OblIds → IProp GF) :
+theorem guar_isQueueInit (ql : Val) (γ : QueueName) (φ : Val → OblIds → IProp GF) {s : GF.I}
+    [∀ v B, HasRank (φ v B) s] :
     ⊢@{IProp GF} isQueueInit ql γ φ ⊨ₜ queueTrSpec ql := by
   unfold isQueueInit queueTrSpec
   iapply guar_exists
@@ -886,12 +891,12 @@ theorem guar_isQueueInit (ql : Val) (γ : QueueName) (φ : Val → OblIds → IP
   iintro %ltptr
   iapply guar_exists
   iintro %tl
-  iapply guar_and
+  iapply guar_and (Rank.zero_le _) Rank.le_rfl
   · iapply guar_pure
-  iapply TicketLock.guar_sep_drop
-  iapply TicketLock.guar_sep_drop
-  iapply TicketLock.guar_sep_drop
-  iapply TicketLock.guar_sep_drop
+  iapply TicketLock.guar_sep_drop Rank.le_rfl
+  iapply TicketLock.guar_sep_drop Rank.le_rfl
+  iapply TicketLock.guar_sep_drop Rank.le_rfl
+  iapply TicketLock.guar_sep_drop Rank.le_rfl
   iapply TicketLock.Budgeted.guar_isFairLockAlive
 
 end Guarantee
