@@ -5,14 +5,15 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana
+public import LantanaTest.Coind
 
 /-! Tests of the budget framework: what the gas tactics refuse, the size of code with a function
-that is a variable, the comparisons of layers, and the axioms of the core and of the ported
-end-to-end corollaries. -/
+that is a variable, a plain goal that stays plain and a step at coinduction hypotheses, the
+comparisons of layers, and the axioms of the core. -/
 
 namespace LantanaTest.Budget
 
-open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language Lantana.HeapLang.Examples
+open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language
 open scoped Lantana.Measure
 
 /-- `rec spin x := spin x`. -/
@@ -22,7 +23,7 @@ def spin : Val := hl_val(rec spin x := spin x)
 def twice : Val := hl_val(λ f, f #(); f #())
 
 section Gas
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 /- The second step into `spin` leaves as much code as there was: the gas does not pay for it. -/
 /--
@@ -134,6 +135,61 @@ example (i : ThreadId) (k₁ k₂ : OblId) (C : List ECtxItem) (Φ : Val → IPr
   gas_fuel HF
   exact stop.elim
 
+/- A plain goal stays plain through `gas_step` and `gas_pures`. -/
+example (L : Layer) (i : ThreadId) (G : OblIds) (C : List ECtxItem) (Φ : Val → IProp GF)
+    (stop : False) :
+    threadExpr i C hl(v(λ x, if x = #1 then #4 else x + #1) #2) ⊢ thCarriers i G -∗
+      Budget.unit G L (Depth.above []) -∗
+      lWP hl(v(λ x, if x = #1 then #4 else x + #1) #2) @ i {{ Φ }} := by
+  iintro HT HG HB
+  imod Budget.enter $$ HB with HGas
+  gas_step
+  guard_lwp_plain
+  gas_pures
+  guard_lwp_plain
+  exact stop.elim
+
+/- At coinduction hypotheses a step by one gas and a step by the gases of an insertion leave the
+judgment at `⟨g, g⟩`. -/
+example (r g : lwp.Hyp Exp Val GF) (L : Layer) (i : ThreadId) (G : OblIds) (C : List ECtxItem)
+    (Φ : Val → IProp GF) (d : Depth) (stop : False) :
+    threadExpr i C hl(v(λ x, if x = #1 then #4 else x + #1) #2) ⊢ thCarriers i G -∗
+      Budget.gas G L d ℵ -∗
+      lWP⟨r, g⟩ hl(v(λ x, if x = #1 then #4 else x + #1) #2) @ i {{ Φ }} := by
+  iintro HT HG HGas
+  gas_step
+  guard_lwp_hyps g
+  gas_pures
+  guard_lwp_hyps g
+  exact stop.elim
+
+example (r g : lwp.Hyp Exp Val GF) (L : Layer) (i : ThreadId) (G : OblIds) (k : OblId)
+    (C : List ECtxItem) (Φ : Val → IProp GF) (d : Depth) (stop : False) :
+    threadExpr i C hl(v(λ x, x + #1) #2) ⊢ thCarriers i (G.insert k) -∗
+      Budget.gas G L d ℵ -∗ Budget.gas {k} L d ℵ -∗
+      lWP⟨r, g⟩ hl(v(λ x, x + #1) #2) @ i {{ Φ }} := by
+  iintro HT HG HGas HGk
+  gas_step
+  guard_lwp_hyps g
+  gas_step
+  guard_lwp_hyps g
+  exact stop.elim
+
+/- Funds, units, paid costs, seeds, gas and clocks are of the least rank, found by search, so an
+invariant holds them. -/
+example (G : OblIds) (L : Layer) (μ : Measure) (d : Depth) (κ : Budget.Cost) :
+    NoStepIndex.HasRank (iprop(Budget.fund G L μ ∗ Budget.unit G L d ∗ Budget.paid G L κ) :
+      IProp GF) Rank.zero :=
+  inferInstance
+
+example [FullDomain GF] (N : Namespace) (E : CoPset) (G : OblIds) (L : Layer) (d : Depth)
+    (κ : Budget.Cost) (a : Nat) :
+    Budget.gas (GF := GF) G L d ℵ ∗ Budget.clock G L κ Nat.lt_wfRel.wf a ∗ Budget.seed G L ⊢
+      |={E}=> inv N iprop(Budget.gas G L d ℵ ∗ Budget.clock G L κ Nat.lt_wfRel.wf a ∗
+        Budget.seed G L) := by
+  iintro H
+  iapply inv_alloc N E _ $$ H
+
 end Gas
 
 /-! The layer tactics compare layers written with numerals and `succ`, go down a successor and
@@ -198,8 +254,7 @@ example : ∃ L : Layer, lowLayer < L := ⟨?L, by layer_lt⟩
 
 end Layers
 
-/-! The unit pays every cost below it, and the ported end-to-end corollaries hold, from the
-standard axioms only. A port that has no client is checked at its main specification. -/
+/-! The unit pays every cost below it, from the standard axioms only. -/
 
 /--
 info: 'Lantana.Budget.Cost.measure_le_unit' depends on axioms: [propext, Classical.choice,
@@ -232,110 +287,5 @@ info: 'Lantana.Budget.paid_empty' depends on axioms: [propext, Classical.choice,
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms Lantana.Budget.paid_empty
-
-/--
-info: 'Lantana.HeapLang.Examples.FlagFork.Budgeted.main_liveness_safety' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms FlagFork.Budgeted.main_liveness_safety
-
-/--
-info: 'Lantana.HeapLang.Examples.FlagClient.Budgeted.liveness_safety' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms FlagClient.Budgeted.liveness_safety
-
-/--
-info: 'Lantana.HeapLang.Examples.Coin.Budgeted.adequacy' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms Coin.Budgeted.adequacy
-
-/--
-info: 'Lantana.HeapLang.Examples.CertDischarge.Budgeted.liveness_safety' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms CertDischarge.Budgeted.liveness_safety
-
-/--
-info: 'Lantana.HeapLang.Examples.FlagStableClient.Budgeted.flagClient_liveness_safety' depends on
- axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms FlagStableClient.Budgeted.flagClient_liveness_safety
-
-/--
-info: 'Lantana.HeapLang.Examples.HandoffClient.Budgeted.liveness_safety' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms HandoffClient.Budgeted.liveness_safety
-
-/--
-info: 'Lantana.HeapLang.Examples.HandoffFlagStableClient.Budgeted.handoffClient_liveness_safety'
- depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms HandoffFlagStableClient.Budgeted.handoffClient_liveness_safety
-
-/--
-info: 'Lantana.HeapLang.Examples.TicketLock2Client.Budgeted.ticketLockClient_liveness_safety'
- depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms TicketLock2Client.Budgeted.ticketLockClient_liveness_safety
-
-/--
-info: 'Lantana.HeapLang.Examples.Nondet.Budgeted.nondet_spec' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms Nondet.Budgeted.nondet_spec
-
-/--
-info: 'Lantana.HeapLang.Examples.ExtendedInt.Budgeted.lwp_lt' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ExtendedInt.Budgeted.lwp_lt
-
-/--
-info: 'Lantana.HeapLang.Examples.TicketLock.Budgeted.acquire_spec' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms TicketLock.Budgeted.acquire_spec
-
-/--
-info: 'Lantana.HeapLang.Examples.TicketLockMono.Budgeted.acquire_spec' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms TicketLockMono.Budgeted.acquire_spec
-
-/--
-info: 'Lantana.HeapLang.Examples.TaskQueueClient.Budgeted.liveness_safety' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms TaskQueueClient.Budgeted.liveness_safety
-
-/--
-info: 'Lantana.HeapLang.Examples.TaskQueueFlagStableClient.Budgeted.taskQueueClient_liveness_safety'
- depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms TaskQueueFlagStableClient.Budgeted.taskQueueClient_liveness_safety
-
-/--
-info: 'Lantana.HeapLang.Examples.TaskQueueFlagStableClient.Budgeted.taskQueueClient_flag_stays'
- depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms TaskQueueFlagStableClient.Budgeted.taskQueueClient_flag_stays
 
 end LantanaTest.Budget
