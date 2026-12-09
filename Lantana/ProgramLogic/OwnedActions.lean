@@ -13,7 +13,7 @@ by a thread, whose steps alone grant it.  The declared assumptions are the owner
 actions (`toAssumptions`), and they hold where every action is strongly fair
 (`hold_of_strongFair`, `hold_iff_strongFair`).  A step of a thread grants only assumptions that
 it owns (`grantsOnly_move`), so the lifting lemmas with the suffix `_owned` ask for the counts
-of those alone (`lwp_lift_step_gen_si_owned` to `lwp_lift_step_or_crashed_later_owned_mupd`).
+of those alone (`lwp_lift_step_gen_si_owned` to `lwp_lift_step_or_crashed_fupd_owned_mupd`).
 See `docs/fairness.md`, §1 and §4. -/
 
 @[expose] public noncomputable section
@@ -106,12 +106,13 @@ section Lifting
 
 open Fairness.OwnedActions (owner action)
 
-variable {Expr State Event Val Ectx : Type} {GF : BundledGFunctors}
+variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
 variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [ModelGS Idx GF]
 variable [Crash Expr State Event Val] [Fairness.OwnedActions Idx Expr State]
   [L : LantanaGS Expr State Event Val GF] [TemporalInterp Expr State Event GF]
 
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Expr} {Φ : Val → IProp GF}
+  {r g : lwp.Hyp Expr Val GF}
 
 omit [Crash Expr State Event Val] [Fairness.OwnedActions Idx Expr State] in
 open Classical in
@@ -181,16 +182,16 @@ theorem lwp_lift_step_gen_si_owned (he : toVal e₁ = none) :
               ([∗list] j ∈ List.range efs.length,
                 thActive (tp.length + j) ∗ thKids (tp.length + j) ∅ ∗
                   thCarriers (tp.length + j) ∅) -∗
-              alc (|={∅}=>m
+              (|={∅}=>m
                 Th.nodes (tp.length + efs.length) (fun j =>
                   ¬Cfg.Crashed (tp, σ₁) j ∧ Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂) j) ∗
                 (Th.nodes (tp.length + efs.length) (fun j =>
                     Cfg.Crashed (tp, σ₁) j ∧ ¬Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂) j) -∗
-                  |={∅,E}=> |={E}=>m (lWP e₂ @ s; i; E {{ Φ }} ∗
+                  |={∅,E}=> |={E}=>m (lWP⟨g, g⟩ e₂ @ s; i; E {{ Φ }} ∗
                     [∗list] j ↦ ef ∈ efs,
-                      lWP ef @ s; (tp.length + j); ⊤
+                      lWP⟨g, g⟩ ef @ s; (tp.length + j); ⊤
                         {{ lwp.liftTerm (tp.length + j) L.forkPost }})))))
-      ⊢ lWP e₁ @ s; i; E {{ Φ }} := by
+      ⊢ lWP⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   iintro H
   iapply lwp_lift_step_gen_si he
   iintro %K %σ₁ %es %tp %hK %hi Hσ
@@ -240,10 +241,11 @@ theorem lwp_lift_step_or_crashed_si_owned (he : toVal e₁ = none) (hkeep : Keep
               ([∗list] j ∈ List.range efs.length,
                 thActive (tp.length + j) ∗ thKids (tp.length + j) ∅ ∗
                   thCarriers (tp.length + j) ∅) -∗
-              alc iprop(|={∅,E}=> |={E}=>m (lWP e₂ @ s; i; E {{ Φ }} ∗
+              (|={∅,E}=> |={E}=>m (lWP⟨g, g⟩ e₂ @ s; i; E {{ Φ }} ∗
                 [∗list] j ↦ ef ∈ efs,
-                  lWP ef @ s; (tp.length + j); ⊤ {{ lwp.liftTerm (tp.length + j) L.forkPost }}))))
-      ⊢ lWP e₁ @ s; i; E {{ Φ }} := by
+                  lWP⟨g, g⟩ ef @ s; (tp.length + j); ⊤
+                    {{ lwp.liftTerm (tp.length + j) L.forkPost }}))))
+      ⊢ lWP⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   iintro H
   iapply lwp_lift_step_gen_si_owned he
   iintro %K %σ₁ %es %tp %hK %hi Hσ
@@ -266,8 +268,6 @@ theorem lwp_lift_step_or_crashed_si_owned (he : toVal e₁ = none) (hkeep : Keep
   iframe Hs
   iintro HG HW Hc HRf Hforks
   ispecialize H $$ HG HW Hc HRf Hforks
-  iapply alc_wand $$ [] H
-  iintro H
   iapply mupd_intro
   iapply Th.nodes_unchanged _ (hkeep K tp σ₁ es' e₂ σ₂ efs hK hi hstep) $$ H
 
@@ -295,16 +295,16 @@ theorem lwp_lift_step_gen_si_late_owned (he : toVal e₁ = none) :
               ([∗list] j ∈ List.range efs.length,
                 thActive (tp.length + j) ∗ thKids (tp.length + j) ∅ ∗
                   thCarriers (tp.length + j) ∅) -∗
-              alc iprop(|={∅}=> stateInterp σ₂ (es ++ es') (tp.set i (fill K e₂) ++ efs) ∗
+              (|={∅}=> stateInterp σ₂ (es ++ es') (tp.set i (fill K e₂) ++ efs) ∗
                 |={∅}=>m (Th.nodes (tp.length + efs.length) (fun j =>
                     ¬Cfg.Crashed (tp, σ₁) j ∧ Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂) j) ∗
                   (Th.nodes (tp.length + efs.length) (fun j =>
                       Cfg.Crashed (tp, σ₁) j ∧ ¬Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂) j) -∗
-                    |={∅,E}=>m (lWP e₂ @ s; i; E {{ Φ }} ∗
+                    |={∅,E}=>m (lWP⟨g, g⟩ e₂ @ s; i; E {{ Φ }} ∗
                       [∗list] j ↦ ef ∈ efs,
-                        lWP ef @ s; (tp.length + j); ⊤
+                        lWP⟨g, g⟩ ef @ s; (tp.length + j); ⊤
                           {{ lwp.liftTerm (tp.length + j) L.forkPost }}))))))
-      ⊢ lWP e₁ @ s; i; E {{ Φ }} := by
+      ⊢ lWP⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   iintro H
   iapply lwp_lift_step_gen_si_late he
   iintro %K %σ₁ %es %tp %hK %hi Hs
@@ -320,11 +320,11 @@ theorem lwp_lift_step_gen_si_late_owned (he : toVal e₁ = none) :
   iframe HG HF
   iapply hand_in_countsOn (Fairness.OwnedActions.grantsOnly_move tp σ₁ σ₂ i (fill K e₂) efs) $$ H
 
-/-- `lwp_lift_step_gen_later` for a thread that hands in the counts `c` of a part `S` of the
+/-- `lwp_lift_step_gen_fupd` for a thread that hands in the counts `c` of a part `S` of the
 assumptions, which contains every assumption the thread owns that is enabled at the
 configuration: no step owes a fact about its grants, and the counts come back with the grants of
 the step added. -/
-theorem lwp_lift_step_gen_later_owned (he : toVal e₁ = none) :
+theorem lwp_lift_step_gen_fupd_owned (he : toVal e₁ = none) :
     (∀ (K : Ectx) (σ₁ : State) (es : List Event) (tp : ThreadPool Expr),
       ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e₁)⌝ →
       stateInterp σ₁ es tp ={E,∅}=∗
@@ -344,18 +344,18 @@ theorem lwp_lift_step_gen_later_owned (he : toVal e₁ = none) :
               ([∗list] j ∈ List.range efs.length,
                 thActive (tp.length + j) ∗ thKids (tp.length + j) ∅ ∗
                   thCarriers (tp.length + j) ∅) -∗
-              ▷ (£ 1 ={∅,E}=∗ stateInterp σ₂ (es ++ es') (tp.set i (fill K e₂) ++ efs) ∗
+              |={∅,E}=> stateInterp σ₂ (es ++ es') (tp.set i (fill K e₂) ++ efs) ∗
                 Th.nodes (tp.length + efs.length) (fun j =>
                   ¬Cfg.Crashed (tp, σ₁) j ∧ Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂) j) ∗
                 (Th.nodes (tp.length + efs.length) (fun j =>
                     Cfg.Crashed (tp, σ₁) j ∧ ¬Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂) j)
-                  ={E}=∗ lWP e₂ @ s; i; E {{ Φ }} ∗
+                  ={E}=∗ lWP⟨g, g⟩ e₂ @ s; i; E {{ Φ }} ∗
                     [∗list] j ↦ ef ∈ efs,
-                      lWP ef @ s; (tp.length + j); ⊤
-                        {{ lwp.liftTerm (tp.length + j) L.forkPost }}))))
-      ⊢ lWP e₁ @ s; i; E {{ Φ }} := by
+                      lWP⟨g, g⟩ ef @ s; (tp.length + j); ⊤
+                        {{ lwp.liftTerm (tp.length + j) L.forkPost }})))
+      ⊢ lWP⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   iintro H
-  iapply lwp_lift_step_gen_later he
+  iapply lwp_lift_step_gen_fupd he
   iintro %K %σ₁ %es %tp %hK %hi Hs
   imod H $$ %K %σ₁ %es %tp %hK %hi Hs with ⟨%hred, H⟩
   imodintro
@@ -369,9 +369,9 @@ theorem lwp_lift_step_gen_later_owned (he : toVal e₁ = none) :
   iframe HG HF
   iapply hand_in_countsOn (Fairness.OwnedActions.grantsOnly_move tp σ₁ σ₂ i (fill K e₂) efs) $$ H
 
-/-- `lwp_lift_step_or_crashed_later_owned` with a base model update at the step's position `n`
+/-- `lwp_lift_step_or_crashed_fupd_owned` with a base model update at the step's position `n`
 between the opening of the state interpretation and the step. -/
-theorem lwp_lift_step_or_crashed_later_owned_mupd (he : toVal e₁ = none)
+theorem lwp_lift_step_or_crashed_fupd_owned_mupd (he : toVal e₁ = none)
     (hkeep : KeepsCrashed i e₁) :
     (∀ (K : Ectx) (n : Nat) (σ₁ : State) (es : List Event) (tp : ThreadPool Expr),
       ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e₁)⌝ →
@@ -392,13 +392,14 @@ theorem lwp_lift_step_or_crashed_later_owned_mupd (he : toVal e₁ = none)
               ([∗list] j ∈ List.range efs.length,
                 thActive (tp.length + j) ∗ thKids (tp.length + j) ∅ ∗
                   thCarriers (tp.length + j) ∅) -∗
-              ▷ (£ 1 ={∅,E}=∗ stateInterp σ₂ (es ++ es') (tp.set i (fill K e₂) ++ efs) ∗
-                lWP e₂ @ s; i; E {{ Φ }} ∗
+              |={∅,E}=> stateInterp σ₂ (es ++ es') (tp.set i (fill K e₂) ++ efs) ∗
+                lWP⟨g, g⟩ e₂ @ s; i; E {{ Φ }} ∗
                 [∗list] j ↦ ef ∈ efs,
-                  lWP ef @ s; (tp.length + j); ⊤ {{ lwp.liftTerm (tp.length + j) L.forkPost }}))))
-      ⊢ lWP e₁ @ s; i; E {{ Φ }} := by
+                  lWP⟨g, g⟩ ef @ s; (tp.length + j); ⊤
+                    {{ lwp.liftTerm (tp.length + j) L.forkPost }})))
+      ⊢ lWP⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   iintro H
-  iapply lwp_lift_step_or_crashed_later_mupd he hkeep
+  iapply lwp_lift_step_or_crashed_fupd_mupd he hkeep
   iintro %K %n %σ₁ %es %tp %hK %hi Hs
   imod H $$ %K %n %σ₁ %es %tp %hK %hi Hs with H
   imodintro
@@ -414,9 +415,9 @@ theorem lwp_lift_step_or_crashed_later_owned_mupd (he : toVal e₁ = none)
   iframe HG HF
   iapply hand_in_countsOn (Fairness.OwnedActions.grantsOnly_move tp σ₁ σ₂ i (fill K e₂) efs) $$ H
 
-/-- `lwp_lift_step_gen_later_owned` for a step that keeps the statuses: no node goes in or comes
+/-- `lwp_lift_step_gen_fupd_owned` for a step that keeps the statuses: no node goes in or comes
 out, and the thread pays its bill or, crashed, steps for free and gets its bill back empty. -/
-theorem lwp_lift_step_or_crashed_later_owned (he : toVal e₁ = none)
+theorem lwp_lift_step_or_crashed_fupd_owned (he : toVal e₁ = none)
     (hkeep : KeepsCrashed i e₁) :
     (∀ (K : Ectx) (σ₁ : State) (es : List Event) (tp : ThreadPool Expr),
       ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e₁)⌝ →
@@ -437,13 +438,14 @@ theorem lwp_lift_step_or_crashed_later_owned (he : toVal e₁ = none)
               ([∗list] j ∈ List.range efs.length,
                 thActive (tp.length + j) ∗ thKids (tp.length + j) ∅ ∗
                   thCarriers (tp.length + j) ∅) -∗
-              ▷ (£ 1 ={∅,E}=∗ stateInterp σ₂ (es ++ es') (tp.set i (fill K e₂) ++ efs) ∗
-                lWP e₂ @ s; i; E {{ Φ }} ∗
+              |={∅,E}=> stateInterp σ₂ (es ++ es') (tp.set i (fill K e₂) ++ efs) ∗
+                lWP⟨g, g⟩ e₂ @ s; i; E {{ Φ }} ∗
                 [∗list] j ↦ ef ∈ efs,
-                  lWP ef @ s; (tp.length + j); ⊤ {{ lwp.liftTerm (tp.length + j) L.forkPost }})))
-      ⊢ lWP e₁ @ s; i; E {{ Φ }} := by
+                  lWP⟨g, g⟩ ef @ s; (tp.length + j); ⊤
+                    {{ lwp.liftTerm (tp.length + j) L.forkPost }}))
+      ⊢ lWP⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   iintro H
-  iapply lwp_lift_step_or_crashed_later_owned_mupd he hkeep
+  iapply lwp_lift_step_or_crashed_fupd_owned_mupd he hkeep
   iintro %K %n %σ₁ %es %tp %hK %hi Hs
   imod H $$ %K %σ₁ %es %tp %hK %hi Hs with H
   imodintro

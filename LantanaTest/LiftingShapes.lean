@@ -5,12 +5,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ProgramLogic.Lifting
-public import Lantana.Trace.TemporalFormulaRules
+public import Lantana.BaseLogic.Invariants
 
 /-! Tests for the lifting lemmas with the bill presented after the step,
 `lwp_lift_step_gen_si_late`, and in the shape of Iris-Lean's `wp_lift_step`,
-`lwp_lift_step_gen_later` and `lwp_lift_step_later`; and the axioms of their forms
-`lwp_lift_step_gen_si_late_mupd` and `lwp_lift_step_gen_later_mupd`.
+`lwp_lift_step_gen_fupd` and `lwp_lift_step_fupd`; and the axioms of their forms
+`lwp_lift_step_gen_si_late_mupd` and `lwp_lift_step_gen_fupd_mupd`.
 
 The language is a copy of the crash test's (`LantanaTest.Crash.Lang`: a worker, a killer and a
 reviver over the boolean state "the worker is alive") with a thread `spawn` that forks a finished
@@ -25,6 +25,7 @@ namespace LantanaTest.LiftingShapes
 
 open Iris Iris.BI Iris.ProofMode Iris.Std
 open Lantana
+open NoStepIndex (HasRank)
 open Iris.ProgramLogic (toVal Language PrimStep EvContext)
 
 /-! ## The language -/
@@ -159,7 +160,7 @@ theorem keepsCrashed_spawn (i : ThreadId) : KeepsCrashed (Ectx := Unit) i Exp.sp
 /-! ## The ledger -/
 
 section Ledger
-variable {GF : BundledGFunctors} [ModelGS Empty GF]
+variable {GF : WorldSig} [ModelGS Empty GF]
 
 /-- The ledger of a pool: the bill of every thread, empty. -/
 def ledger (tp : ThreadPool Exp) : IProp GF := iprop([∗list] j ↦ _e ∈ tp, thCarriers j ∅)
@@ -200,7 +201,7 @@ end Ledger
 /-! ## The steps -/
 
 section Steps
-variable {GF : BundledGFunctors} [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
+variable {GF : WorldSig} [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
   [TemporalInterp Exp St Unit GF] {i : ThreadId} {E : CoPset}
 
 /-- A step of the reviver, which may recover the worker, by `lwp_lift_step_gen_si_late`: its
@@ -212,7 +213,7 @@ example : ⊢@{IProp GF} lWP Exp.revive @ i; E {{ fun _ => iprop(True) }} := by
   rw [stateInterp_eq]
   icases Hs with ⟨%hes, Hl⟩
   icases ledger_acc hi $$ Hl with ⟨HG, Hl⟩
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
   isplitr
   · ipureintro
@@ -239,7 +240,6 @@ example : ⊢@{IProp GF} lWP Exp.revive @ i; E {{ fun _ => iprop(True) }} := by
   isplitr
   · iapply Fair.witnesses_empty
   iintro HG - - - -
-  iapply alc_intro
   imodintro
   rw [stateInterp_eq]
   simp only [fill_eq, List.append_nil, List.length_nil, Nat.add_zero]
@@ -264,18 +264,18 @@ example : ⊢@{IProp GF} lWP Exp.revive @ i; E {{ fun _ => iprop(True) }} := by
   · iapply BigSepL.bigSepL_nil.mpr
     iempintro
 
-/-- A step of the worker by `lwp_lift_step_gen_later`: alive, it pays its bill from the ledger;
+/-- A step of the worker by `lwp_lift_step_gen_fupd`: alive, it pays its bill from the ledger;
 crashed, it steps for free. -/
 example (n : Nat) :
     (∀ m, lWP (Exp.work m) @ i; E {{ fun _ => iprop(True) }}) ⊢@{IProp GF}
       lWP (Exp.work n) @ i; E {{ fun _ => iprop(True) }} := by
   iintro Hk
-  iapply lwp_lift_step_gen_later rfl
+  iapply lwp_lift_step_gen_fupd rfl
   iintro %K %σ₁ %es %tp %hK %hi Hs
   rw [stateInterp_eq]
   icases Hs with ⟨%hes, Hl⟩
   icases ledger_acc hi $$ Hl with ⟨HG, Hl⟩
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
   isplitr
   · ipureintro
@@ -308,8 +308,6 @@ example (n : Nat) :
   isplitr
   · iapply Fair.witnesses_empty
   iintro HG - - - -
-  inext
-  iintro -
   imod Hclose
   imodintro
   rw [stateInterp_eq]
@@ -330,15 +328,15 @@ example (n : Nat) :
   · iapply BigSepL.bigSepL_nil.mpr
     iempintro
 
-/-- A step of `spawn` by `lwp_lift_step_later`: the ledger receives the forked thread's bill, and
+/-- A step of `spawn` by `lwp_lift_step_fupd`: the ledger receives the forked thread's bill, and
 the forked thread terminates with its running handle and its children. -/
 example : ⊢@{IProp GF} lWP Exp.spawn @ i; E {{ fun _ => iprop(True) }} := by
-  iapply lwp_lift_step_later rfl (keepsCrashed_spawn i)
+  iapply lwp_lift_step_fupd rfl (keepsCrashed_spawn i)
   iintro %K %σ₁ %es %tp %_ %hi Hs
   rw [stateInterp_eq]
   icases Hs with ⟨%hes, Hl⟩
   icases ledger_acc hi $$ Hl with ⟨HG, Hl⟩
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
   isplitr
   · ipureintro
@@ -357,8 +355,6 @@ example : ⊢@{IProp GF} lWP Exp.spawn @ i; E {{ fun _ => iprop(True) }} := by
   isplitr
   · iapply Wit.layers_empty
   iintro HG - Hforks
-  inext
-  iintro -
   imod Hclose
   imodintro
   rw [stateInterp_eq]
@@ -384,18 +380,19 @@ example : ⊢@{IProp GF} lWP Exp.spawn @ i; E {{ fun _ => iprop(True) }} := by
   iframe Hd
 
 /-- A step of the reviver in the shape of Iris-Lean's `wp_lift_step`: an invariant is opened with
-`iinv` before the step; after it, the step's later and its credit `£ 1` strip the two laters of
-its content, and the invariant is closed. -/
-example (N : Namespace) (P : IProp GF) [Persistent P] (hN : ↑N ⊆ E) :
-    inv N iprop(▷ P) ⊢ lWP Exp.revive @ i; E {{ fun _ => P }} := by
+`iinv` before the step and closed after it, in the update that returns the state
+interpretation. -/
+example [FullDomain GF] (N : Namespace) (P : IProp GF) [Persistent P] {t : GF.I} [HasRank P t]
+    (hN : ↑N ⊆ E) :
+    inv N P ⊢ lWP Exp.revive @ i; E {{ fun _ => P }} := by
   iintro #Hinv
-  iapply lwp_lift_step_gen_later rfl
+  iapply lwp_lift_step_gen_fupd rfl
   iintro %K %σ₁ %es %tp %_ %hi Hs
   rw [stateInterp_eq]
   icases Hs with ⟨%hes, Hl⟩
   icases ledger_acc hi $$ Hl with ⟨HG, Hl⟩
-  iinv Hinv with HP Hclose
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iinv Hinv with #HP Hclose
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose'
   isplitr
   · ipureintro
@@ -422,10 +419,7 @@ example (N : Namespace) (P : IProp GF) [Persistent P] (hN : ↑N ⊆ E) :
   isplitr
   · iapply Fair.witnesses_empty
   iintro HG - - - -
-  inext
-  iintro Hcred
   imod Hclose'
-  imod lc_fupd_elim_later $$ Hcred HP with #HP
   imod Hclose $$ [] with -
   · iexact HP
   imodintro
@@ -450,81 +444,6 @@ example (N : Namespace) (P : IProp GF) [Persistent P] (hN : ↑N ⊆ E) :
 
 end Steps
 
-/-! ## A model update across the mask -/
-
-section Always
-variable {GF : BundledGFunctors} [ModelGS Empty GF] [TemporalGS Exp St Unit GF] {i : ThreadId}
-  {E : CoPset}
-
-/-- A step of the reviver by `lwp_lift_step_gen_si_late` with an invariant opened before the
-step: after it, at the empty mask, the model update that restores the mask registers `P` as an
-`alwaysI`, and the record goes into the invariant, which is then closed. -/
-example (N M : Namespace) (P : IProp GF) (hN : ↑N ⊆ E) :
-    inv N iprop(emp ∨ alwaysI M P) ⊢ ▷ P -∗ lWP Exp.revive @ i; E {{ fun _ => iprop(True) }} := by
-  iintro #Hinv HP
-  iapply lwp_lift_step_gen_si_late rfl
-  iintro %K %σ₁ %es %tp %_ %hi Hs
-  rw [stateInterp_eq]
-  icases Hs with ⟨%hes, Hl⟩
-  icases ledger_acc hi $$ Hl with ⟨HG, Hl⟩
-  iinv Hinv with - Hclose
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose'
-  isplitr
-  · ipureintro
-    exact ⟨[], .ret, true, [], .revive σ₁⟩
-  iintro %es' %e₂ %σ₂ %efs %hstep
-  rcases primStep_iff.mp hstep with _ | _ | _ | _ | _ | b | _
-  imod Fair.counts_none (GF := GF) (Idx := Empty) with Hc
-  imodintro
-  iexists ∅, ∅
-  iframe HG
-  isplitr
-  · ileft
-    isplitr
-    · iapply Obl.fuels_empty
-    · ipureintro
-      rfl
-  iexists ∅, ∅, fun _ => none
-  iframe Hc
-  isplitr
-  · ipureintro
-    exact nofun
-  isplitr
-  · iapply Wit.layers_empty
-  isplitr
-  · iapply Fair.witnesses_empty
-  iintro HG - - - -
-  iapply alc_intro
-  imodintro
-  rw [stateInterp_eq]
-  simp only [fill_eq, List.append_nil, List.length_nil, Nat.add_zero]
-  isplitl [Hl HG]
-  · isplitr
-    · ipureintro
-      simpa using hes
-    · iapply Hl $$ HG
-  iapply mupd_intro
-  isplitr
-  · iapply Th.nodes_none
-    exact fun j _ h => not_crashed_true _ j h.2
-  iintro -
-  imod alwaysI_alloc (E := ∅) (N := M) $$ HP with #HA
-  imod Hclose'
-  imod Hclose $$ [] with -
-  · inext
-    iright
-    iexact HA
-  imodintro
-  isplitl
-  · iapply (lwp_value_mupd_of_toVal rfl).mpr
-    iapply mupd_intro
-    itrivial
-  · iapply BigSepL.bigSepL_nil.mpr
-    iempintro
-
-end Always
-
 /-! The lifting lemmas tested here, their forms `_mupd`, and `lwp_lift_step_gen_si` depend only on
 the standard axioms. -/
 
@@ -541,16 +460,16 @@ info: 'Lantana.lwp_lift_step_gen_si' depends on axioms: [propext, Classical.choi
 #print axioms lwp_lift_step_gen_si
 
 /--
-info: 'Lantana.lwp_lift_step_gen_later' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.lwp_lift_step_gen_fupd' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms lwp_lift_step_gen_later
+#print axioms lwp_lift_step_gen_fupd
 
 /--
-info: 'Lantana.lwp_lift_step_later' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.lwp_lift_step_fupd' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms lwp_lift_step_later
+#print axioms lwp_lift_step_fupd
 
 /--
 info: 'Lantana.lwp_lift_step_gen_si_late_mupd' depends on axioms: [propext, Classical.choice,
@@ -560,10 +479,10 @@ info: 'Lantana.lwp_lift_step_gen_si_late_mupd' depends on axioms: [propext, Clas
 #print axioms Lantana.lwp_lift_step_gen_si_late_mupd
 
 /--
-info: 'Lantana.lwp_lift_step_gen_later_mupd' depends on axioms: [propext, Classical.choice,
+info: 'Lantana.lwp_lift_step_gen_fupd_mupd' depends on axioms: [propext, Classical.choice,
  Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms Lantana.lwp_lift_step_gen_later_mupd
+#print axioms Lantana.lwp_lift_step_gen_fupd_mupd
 
 end LantanaTest.LiftingShapes
