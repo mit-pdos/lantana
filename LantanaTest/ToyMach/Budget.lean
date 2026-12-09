@@ -22,7 +22,8 @@ open scoped Lantana.Measure
 
 section Rules
 
-variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF] [ToyGS GF]
   [TemporalInterp Expr State Event GF]
 
 variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat} {B : OblIds}
@@ -30,7 +31,7 @@ variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat
 
 /-- Two boundaries of a block from one unit, by `gas_jump`: the gas falls from `ℵ` to the rank of
 `spin` and then to the rank of `spinLoad`. -/
-example :
+example [FullDomain GF] :
     resvAlways g γs ⊢@{IProp GF} Budget.unit B L (Depth.above []) -∗
       (Budget.gas B L (Depth.inner []) (rank .spinLoad) -∗
         wpHartAt γs g .secondary i c B (code .spinLoad)) -∗
@@ -42,8 +43,6 @@ example :
   imodintro
   gas_jump HG
   iapply wpHartAt_reserve_resvAlways $$ Hres
-  inext
-  iintro -
   gas_jump HG
   iapply K $$ HG
 
@@ -51,7 +50,9 @@ example :
 /--
 error: rank_lt: the rank of the label is not below the rank of the gas:
 a wait or a unit has to pay for this boundary
-GF : BundledGFunctors
+GF : WorldSig
+inst✝⁵ : InvGS GF
+inst✝⁴ : InvDomain GF
 inst✝³ : ModelGS Idx GF
 inst✝² : TemporalGS Expr State Event GF
 inst✝¹ : ToyGS GF
@@ -69,17 +70,16 @@ d : Depth
 #guard_msgs (whitespace := lax) in
 example (d : Depth) :
     Budget.gas B L d (rank .spinLoad) ⊢@{IProp GF}
-      ▷ (£ 1 -∗ wpHartAt γs g h i c B (code .spinAgain)) -∗
+      wpHartAt γs g h i c B (code .spinAgain) -∗
       wpHartAt γs g h i c B (.jump .spinAgain) := by
   iintro HG K
   iapply wpHartAt_jump_gas (by rank_lt) $$ HG
-  inext
-  iintro Hcr -
-  iapply K $$ Hcr
+  iintro -
+  iexact K
 
 /-- A unit of any depth pays a boundary. -/
 example (d : Depth) (l : Label) :
-    Budget.unit B L d ⊢@{IProp GF} ▷ (£ 1 -∗ wpHartAt γs g h i c B (code l)) -∗
+    Budget.unit B L d ⊢@{IProp GF} wpHartAt γs g h i c B (code l) -∗
       wpHartAt γs g h i c B (.jump l) := by
   iintro HU K
   iapply wpHartAt_fupd
@@ -89,7 +89,7 @@ example (d : Depth) (l : Label) :
 
 /-- A boundary at the empty bill costs nothing. -/
 example (l : Label) :
-    ⊢@{IProp GF} ▷ (£ 1 -∗ wpHartAt γs g h i c ∅ (code l)) -∗
+    ⊢@{IProp GF} wpHartAt γs g h i c ∅ (code l) -∗
       wpHartAt γs g h i c ∅ (.jump l) := by
   iintro K
   iapply wpHartAt_jump_paid (L := 0) $$ [] K
@@ -133,7 +133,7 @@ example {kw : FairWitId} {e : Nat} {k : OblId} {ℓ : Layer} (α : Fuel) (he : c
 /-- The secondary that owes `k`, at its program, with the stores frozen at `[0, 1]`: a unit of `k`
 pays the boundary of its entry and the wait, on a witness of `visible i 1` allocated at its
 count.  The caller owes the hart at the exit of the loop. -/
-example (N : Namespace) {k : OblId} {ℓ : Layer} :
+example (N : Namespace) [FullDomain GF] {k : OblId} {ℓ : Layer} :
     inv N (storesHalf γs [0, 1]) ⊢@{IProp GF} resvAlways g γs -∗
       Budget.unit {k} ℓ (Depth.above [spinDepth]) -∗
       (∀ c', wpHartAt γs g .secondary i c' {k} (.jump .spinExit)) -∗
@@ -145,8 +145,6 @@ example (N : Namespace) {k : OblId} {ℓ : Layer} :
   imodintro
   unfold secondaryProg
   iapply wpHartAt_jump_paid $$ Hj
-  inext
-  iintro -
   iapply wpHartAt_wit_alloc (i := i) (f := .visible i 1) ⟨rfl, nofun⟩
   iintro %kw #Hw
   icases Fair.fuels_init kw _ _ $$ Hw with ⟨%α, Hfu⟩
@@ -164,7 +162,8 @@ theorem budgetEventsN_subset : (↑budgetEventsN : CoPset) ⊆ ⊤ := fun _ _ =>
 
 section Device
 
-variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF] [ToyGS GF]
 
 variable {g : Nat}
 
@@ -172,7 +171,7 @@ variable {g : Nat}
 the events in an invariant and the global formula assumed, and the harts' and the power thread's
 weakest preconditions assumed: the invariant on what was sent is allocated after the step, and
 the device runs at its thread id from the counts zero with its promise in its bill. -/
-example (i : ThreadId) (d₁ d₂ : Depth) :
+example [FullDomain GF] (i : ThreadId) (d₁ d₂ : Depth) :
     inv budgetEventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF} toyAlways -∗ powerVar g false -∗
       (∀ γs γr k₁, Budgeted.eraPromise γr g (3 * g + 1) k₁ .flagStored d₁ -∗
         wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k₁} primaryProg) -∗
@@ -186,10 +185,8 @@ example (i : ThreadId) (d₁ d₂ : Depth) :
   iapply Budgeted.wpPower_on_era i g d₁ d₂ deviceDepth $$ Hp
   iintro %es %_ He
   iinv Hinv with HE Hclose₁
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
-  inext
-  iintro -
   icases HE with ⟨%es₀, He'⟩
   imod eventsVar_update _ _ (es ++ [.powerOn]) $$ He He' with ⟨-, He, He'⟩
   imodintro
@@ -199,8 +196,7 @@ example (i : ThreadId) (d₁ d₂ : Depth) :
   icases Hμ with ⟨-, -, Hq⟩
   imod sentVar_alloc with ⟨%γ, Hsent, -⟩
   imod inv_alloc (sendN.@g) ∅ (sendContent γs γ) $$ [Hq Ho Hsent] with #Hs
-  · inext
-    iunfold sendContent
+  · iunfold sendContent
     iexists [], [], []
     iframe Hq Ho Hsent
     ipureintro
@@ -210,8 +206,7 @@ example (i : ThreadId) (d₁ d₂ : Depth) :
     iexact Hs
   imod Hclose
   imod Hclose₁ $$ [He'] with -
-  · inext
-    iexists _
+  · iexists _
     iexact He'
   imodintro
   isplitl [Hw₁ Hp₁]
@@ -228,7 +223,8 @@ end Device
 
 section Harts
 
-variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF] [ToyGS GF]
 
 variable {g : Nat}
 
@@ -238,7 +234,7 @@ formula on the reservation allocated by an assumed model update, and the device'
 thread's weakest preconditions assumed: the invariant on the flag is allocated after the step,
 and the two harts run at their thread ids from the counts zero with their promises in their
 bills. -/
-example (i : ThreadId) (d₃ : Depth) :
+example [FullDomain GF] (i : ThreadId) (d₃ : Depth) :
     inv budgetEventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF} powerVar g false -∗
       (∀ γs, resvVar γs none -∗ queueVar γs [] -∗ outShare γs (1 : Qp).half.half [] -∗
         |={∅}=>m ∃ γ, sendInv g γs γ ∗ sentVar γ [] ∗ resvAlways g γs) -∗
@@ -252,10 +248,8 @@ example (i : ThreadId) (d₃ : Depth) :
   iapply Budgeted.wpPower_on_era i g primaryDepth secondaryDepth d₃ $$ Hp
   iintro %es %_ He
   iinv Hinv with HE Hclose₁
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
-  inext
-  iintro -
   icases HE with ⟨%es₀, He'⟩
   imod eventsVar_update _ _ (es ++ [.powerOn]) $$ He He' with ⟨-, He, He'⟩
   imodintro
@@ -267,8 +261,7 @@ example (i : ThreadId) (d₃ : Depth) :
   imod Budgeted.storeInv_alloc g γs γr k₁ primaryDepth (E := ∅) $$ Hl Hp₁ with ⟨#HI, Hq, Hpp⟩
   imod Hclose
   imod Hclose₁ $$ [He'] with -
-  · inext
-    iexists _
+  · iexists _
     iexact He'
   imodintro
   isplitl [Hsent Hq Hpp]
@@ -279,11 +272,11 @@ example (i : ThreadId) (d₃ : Depth) :
   · iapply Hd $$ Hp₃
   · iapply Hw $$ Hp Hm
 
-/-- A thread that holds its promise with a unit opens the era's registry without a credit, reads
-the promise's layer from the registry, and closes the registry; or finds the era over.  The unit
-stays in the promise. -/
-example (γr : CrashRegistry.Names) (j : ThreadId) (k : OblId) (t : Promise) (d : Depth)
-    (E : CoPset) (hN : ↑(eraRegN.@g) ⊆ E) :
+/-- A thread that holds its promise with a unit opens the era's registry, reads the promise's
+layer from the registry, and closes the registry; or finds the era over.  The unit stays in the
+promise. -/
+example [FullDomain GF] (γr : CrashRegistry.Names) (j : ThreadId) (k : OblId) (t : Promise)
+    (d : Depth) (E : CoPset) (hN : ↑(eraRegN.@g) ⊆ E) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} Budgeted.eraPromise γr g j k t d -∗
       |={E}=> Budgeted.eraPromise γr g j k t d ∗
         (Wit.layer k ((eraSpec (GF := GF) g).layer t) ∨ eraOver g) := by
@@ -317,12 +310,13 @@ end Harts
 
 section Power
 
-variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF] [ToyGS GF]
 
-/-- The power thread's loop on the eras' registries, by Löb induction: the power-on with units of
+/-- The power thread's loop on the eras' registries, by coinduction: the power-on with units of
 any depths in the three promises, then the cut; the forked threads' weakest preconditions are
 assumed, from the era's certificate, the registry and the threads' promises. -/
-example (i : ThreadId) (d₁ d₂ d₃ : Depth) :
+example [FullDomain GF] (i : ThreadId) (d₁ d₂ d₃ : Depth) :
     inv eventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF}
       □ (∀ g γs γr k₁, isEra g γs -∗ Budgeted.eraPromise γr g (3 * g + 1) k₁ .flagStored d₁ -∗
         wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k₁} primaryProg) -∗
@@ -333,16 +327,14 @@ example (i : ThreadId) (d₁ d₂ d₃ : Depth) :
         wpDevAt γs g (3 * g + 3) (fun _ => 0) {k₃} .top) -∗
       ∀ g, powerVar g false -∗ wpPower i := by
   have hN := eventsN_subset
-  iintro #Hinv #Hw₁ #Hw₂ #Hd
-  iloeb as IH
-  iintro %g Hp
+  iintro #Hinv #Hw₁ #Hw₂ #Hd %g Hp
+  iapply (wpPower_coind (i := i) (I := fun g => powerVar g false)) $$ [] %g Hp
+  iintro !> %gh' %hg #IH %g Hp
   iapply Budgeted.wpPower_on_era i g d₁ d₂ d₃ $$ Hp
   iintro %es %_ He
   iinv Hinv with HE Hclose₁
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
-  inext
-  iintro -
   icases HE with ⟨%es₀, He'⟩
   imod eventsVar_update _ _ (es ++ [.powerOn]) $$ He He' with ⟨-, He, He'⟩
   imodintro
@@ -350,8 +342,7 @@ example (i : ThreadId) (d₁ d₂ d₃ : Depth) :
   iintro %γs %γr %k₁ %k₂ %k₃ #Hera - - Hp #R Hm Hp₁ Hp₂ Hp₃
   imod Hclose
   imod Hclose₁ $$ [He'] with -
-  · inext
-    iexists _
+  · iexists _
     iexact He'
   imodintro
   isplitl [Hp₁]
@@ -364,13 +355,10 @@ example (i : ThreadId) (d₁ d₂ d₃ : Depth) :
   iintro %es₁ %_ He₁
   iinv Hinv with HE Hclose₁
   imodintro
-  inext
-  iintro -
   icases HE with ⟨%es₂, He₂⟩
   imod eventsVar_update _ _ (es₁ ++ [.powerOff]) $$ He₁ He₂ with ⟨-, He₁, He₂⟩
   imod Hclose₁ $$ [He₂] with -
-  · inext
-    iexists _
+  · iexists _
     iexact He₂
   imodintro
   iframe He₁

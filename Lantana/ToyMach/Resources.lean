@@ -1022,7 +1022,7 @@ theorem hartPackage_refill (kw : FairWitId) (α : Fuel) (P : OblMap (Layer × Me
 
 /-- **The refresh**, a base model update in front of a hart's step: the fairness part gets a
 witness of `progress j` at its count, whose package the fuel of the next package fills. -/
-theorem hartFair_refresh (n : Nat) (j : ThreadId) (B : OblIds) :
+theorem hartFair_refresh [InvGS GF] [InvDomain GF] (n : Nat) (j : ThreadId) (B : OblIds) :
     hartFair (GF := GF) j B ⊢ |=[n]=>m |==> hartFresh j B := by
   unfold hartFair hartFresh
   iintro ⟨%e, Hc, Hr, (Hw | Hf)⟩
@@ -1601,7 +1601,8 @@ theorem hartHalted_lookup [TemporalGS Expr State Event GF] {σ : State} {es : Li
 
 open scoped Lantana.TrProp in
 /-- A record of a halted hart guarantees that the pool runs it at `halt`. -/
-theorem guar_hartHalted [TemporalGS Expr State Event GF] {j : ThreadId} {g : Nat} {h : HartId} :
+theorem guar_hartHalted [InvGS GF] [TemporalGS Expr State Event GF] {j : ThreadId} {g : Nat}
+    {h : HartId} :
     ⊢@{IProp GF} hartHalted j g h ⊨ₜ
       TrProp.state fun _ tp => tp[j]? = some (Expr.hart g h .halt) :=
   guar_state _ _ fun _ _ _ => by

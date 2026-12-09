@@ -19,7 +19,7 @@ See `docs/budget.md`, §10. -/
 namespace Lantana.ToyMach.Budgeted
 
 open Iris
-open scoped Lantana.TrProp Lantana.TrSpec
+open scoped Lantana.TrProp
 
 /-- **The toy's theorem**, as `ToyMach.toy_theorem`, from the proofs with units. -/
 theorem toy_theorem (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ)
@@ -27,13 +27,13 @@ theorem toy_theorem (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior 
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState)) :
     noStuck τ ∧ eventsWellFormed τ ∧ resvSafe τ ∧ secHaltsLive τ ∧ bytesLive τ := by
-  obtain ⟨⟨h₁, h₂, h₄, h₅⟩, h₃⟩ := toy_adequacy 0 (□ₛ toySpec)
+  obtain ⟨⟨h₁, h₂, h₄, h₅⟩, h₃⟩ := toy_adequacy (□ₜ toySpec)
     (eventsWellFormed ∧ₜ resvSafe ∧ₜ secHaltsOrOver ∧ₜ devPopsLive)
-    (TrProp.and_intro (always_toySpec_external_subset_eventsWellFormed (GF := ToyGF))
-      (TrProp.and_intro (always_toySpec_external_subset_resvSafe (GF := ToyGF))
-        (TrProp.and_intro (always_toySpec_external_subset_secHaltsOrOver (GF := ToyGF))
-          (always_toySpec_external_subset_devPopsLive (GF := ToyGF)))))
-    τ hbeh hfair hhold hpos hinit (toy_start 0)
+    (TrProp.and_intro always_toySpec_external_subset_eventsWellFormed
+      (TrProp.and_intro always_toySpec_external_subset_resvSafe
+        (TrProp.and_intro always_toySpec_external_subset_secHaltsOrOver
+          always_toySpec_external_subset_devPopsLive)))
+    τ hbeh hfair hhold hpos hinit toy_start
   exact ⟨h₃, h₁, h₂, secHaltsLive_of_secHaltsOrOver hbeh h₄, bytesLive_of_devPopsLive hbeh h₅⟩
 
 /-- **The toy's theorem under strong fairness**, as `ToyMach.toy_theorem_of_strongFair`, from the

@@ -25,7 +25,9 @@ theorem hartsEventsN_subset : (↑hartsEventsN : CoPset) ⊆ ⊤ := fun _ _ => C
 
 section Harts
 
-variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF] [ToyGS GF]
+  [FullDomain GF]
 
 variable {g : Nat}
 
@@ -50,10 +52,8 @@ example (i : ThreadId) (μ₃ : Measure) :
   iapply wpPower_on_era i g primaryReserve secondaryReserve μ₃ $$ Hp
   iintro %es %_ He
   iinv Hinv with HE Hclose₁
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
-  inext
-  iintro -
   icases HE with ⟨%es₀, He'⟩
   imod eventsVar_update _ _ (es ++ [.powerOn]) $$ He He' with ⟨-, He, He'⟩
   imodintro
@@ -65,8 +65,7 @@ example (i : ThreadId) (μ₃ : Measure) :
   imod storeInv_alloc g γs γr k₁ primaryReserve (E := ∅) $$ Hl Hp₁ with ⟨#HI, Hq, Hpp⟩
   imod Hclose
   imod Hclose₁ $$ [He'] with -
-  · inext
-    iexists _
+  · iexists _
     iexact He'
   imodintro
   isplitl [Hsent Hq Hpp]

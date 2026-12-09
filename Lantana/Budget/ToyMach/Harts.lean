@@ -24,7 +24,9 @@ namespace Lantana.ToyMach.Budgeted
 open Iris Iris.BI Iris.ProofMode Iris.Std
 open scoped Lantana.Measure
 
-variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF] [ToyGS GF]
+  [FullDomain GF] {rh gh : lwp.Hyp Expr Val GF}
 
 /-! ## The primary -/
 
@@ -52,8 +54,7 @@ theorem storeInv_alloc (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k
   icases Hp with ⟨Hk, Hown, Hkk, HP, #W, HU⟩
   icases (storesHalf_quarters γs [0]).1 $$ Hl with ⟨Hq, Hq'⟩
   imod inv_alloc (storeN.@g) E (storeContent g γs γr k) $$ [Hq' Hown] with #Hinv
-  · inext
-    iunfold storeContent
+  · iunfold storeContent
     ileft
     iframe Hq' Hown
   imodintro
@@ -72,7 +73,7 @@ theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
     (k : OblId) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} storeInv g γs γr k -∗ sendInv g γs γ -∗
       sentVar γ [] -∗ storesQuarter γs [0] -∗ primaryPromise γr g k primaryDepth -∗
-      wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k} primaryProg := by
+      wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k} primaryProg rh gh := by
   have hN := sendN_subset g
   iintro #Hr #HI #Hs Hp Hq Hpp
   iunfold storeInv at HI
@@ -89,18 +90,16 @@ theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
   iinv Hs with HS Hclose₁
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
-  inext
   iunfold sendContent at HS
   icases HS with ⟨%q, %bs, %sent, Hq', Hb, Hsent, %⟨hsent, -⟩⟩
   iexists q
   iframe Hq'
-  iintro - Hq'
+  iintro Hq'
   imod sentVar_update _ _ _ [1] $$ Hsent Hp with ⟨%h, Hsent, Hp⟩
   subst h
   imod Hclose
   imod Hclose₁ $$ [Hq' Hb Hsent] with -
-  · inext
-    iunfold sendContent
+  · iunfold sendContent
     iexists q ++ [1], bs, [1]
     iframe Hq' Hb Hsent
     ipureintro
@@ -112,18 +111,16 @@ theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
   iinv Hs with HS Hclose₁
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
-  inext
   iunfold sendContent at HS
   icases HS with ⟨%q, %bs, %sent, Hq', Hb, Hsent, %⟨hsent, -⟩⟩
   iexists q
   iframe Hq'
-  iintro - Hq'
+  iintro Hq'
   imod sentVar_update _ _ _ [1, 2] $$ Hsent Hp with ⟨%h, Hsent, Hp⟩
   subst h
   imod Hclose
   imod Hclose₁ $$ [Hq' Hb Hsent] with -
-  · inext
-    iunfold sendContent
+  · iunfold sendContent
     iexists q ++ [2], bs, [1, 2]
     iframe Hq' Hb Hsent
     ipureintro
@@ -144,8 +141,6 @@ theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
     iframe Hera Hsn
   iapply wpHartAt_jump_paid (L := 0) $$ []
   · iapply Budget.paid_empty
-  inext
-  iintro -
   simp only [code]
   iapply wpHartAt_halt
 
@@ -167,14 +162,14 @@ theorem spin_wait_flagStored {g : Nat} {γs : EraNames} {γr : CrashRegistry.Nam
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF}
       inv (storeN.@g) (storeContent g γs γr k₁) -∗ Wit.layer k₁ 0 -∗ resvAlways g γs -∗
       Budget.unit B L flagWaitDepth -∗
-      (∀ c', wpHartAt γs g .secondary i c' B (.jump .spinExit)) -∗
-      wpHartAt γs g .secondary i c B (code .spin) := by
+      (∀ c', wpHartAt γs g .secondary i c' B (.jump .spinExit) gh gh) -∗
+      wpHartAt γs g .secondary i c B (code .spin) rh gh := by
   iintro #Hr #HI #Hl #Hres HU Hexit
   iapply wpHartAt_fupd
   imod Budget.enter_wait_gas $$ HU with ⟨HG, HW⟩
   imod Budget.gas_wait_ind k₁ hL
-    iprop(∀ c' : Idx → Nat, (∀ c'', wpHartAt γs g .secondary i c'' B (.jump .spinExit)) -∗
-      wpHartAt γs g .secondary i c' B (code .spinLoad)) $$ HW Hl [] with HQ
+    iprop(∀ c' : Idx → Nat, (∀ c'', wpHartAt γs g .secondary i c'' B (.jump .spinExit) gh gh) -∗
+      wpHartAt γs g .secondary i c' B (code .spinLoad) gh gh) $$ HW Hl [] with HQ
   · imodintro
     iintro IH
     imodintro
@@ -187,8 +182,7 @@ theorem spin_wait_flagStored {g : Nat} {γs : EraNames} {γr : CrashRegistry.Nam
       iexact Hl
     iapply fupd_mask_intro Std.LawfulSet.empty_subset
     iintro Hclose
-    inext
-    iintro %l %t' %v %_ - - HWc
+    iintro %l %t' %v %_ - HWc
     imod Hclose
     imodintro
     by_cases hv1 : v = 1
@@ -197,19 +191,14 @@ theorem spin_wait_flagStored {g : Nat} {γs : EraNames} {γr : CrashRegistry.Nam
     rw [ite_eq_right hv1]
     gas_jump HG
     iapply wpHartAt_release_resvAlways $$ Hres
-    inext
-    iintro -
     iapply wpHartAt_jump_gas (by rank_lt) $$ HG
-    inext
-    iintro - HG
+    iintro HG
     iapply wpHartAt_fupd
     icases Wit.creds_singleton k₁ $$ HWc with (Hcr | #Hd)
     · imod IH $$ Hcr with HQ
       imodintro
       simp only [code]
       iapply wpHartAt_reserve_resvAlways $$ Hres
-      inext
-      iintro -
       gas_jump HG
       iapply HQ $$ %_ Hexit
     · imod storesSnap_of_discharged $$ Hr HI Hd with (#Hsn | #Ho)
@@ -226,8 +215,6 @@ theorem spin_wait_flagStored {g : Nat} {γs : EraNames} {γr : CrashRegistry.Nam
   imodintro
   simp only [code]
   iapply wpHartAt_reserve_resvAlways $$ Hres
-  inext
-  iintro -
   gas_jump HG
   iapply HQ $$ %c Hexit
 
@@ -237,7 +224,7 @@ its promise pays the boundary of its entry, its wait on the primary's promise `k
 theorem secondary_spec (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k₁ k₂ : OblId) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} storeInv g γs γr k₁ -∗
       resvAlways g γs -∗ eraPromise γr g (3 * g + 2) k₂ .secHalts secondaryDepth -∗
-      wpHartAt γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg := by
+      wpHartAt γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg rh gh := by
   iintro #Hr #HI #Hres Hp
   iunfold storeInv at HI
   icases HI with ⟨#HI, #Hl⟩
@@ -252,8 +239,6 @@ theorem secondary_spec (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k
   imodintro
   unfold secondaryProg
   iapply wpHartAt_jump_paid $$ Hj
-  inext
-  iintro -
   iapply spin_wait_flagStored (L := 1) (by layer_lt) $$ Hr HI Hl Hres [Hw]
   · iapply (Budget.paid_call _).1 $$ Hw
   iintro %c'

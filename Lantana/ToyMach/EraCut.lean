@@ -51,7 +51,8 @@ theorem eraRegN_subset_diff_resvN (g g' : Nat) :
   exact ndot_ne_disjoint toyN (by decide : "era_reg" ≠ "resv") p
     ⟨nclose_subseteq eraRegN g p hp, nclose_subseteq resvN g' p h'⟩
 
-variable {GF : WorldSig} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF] [ToyGS GF]
   [FullDomain GF] {rh gh : lwp.Hyp Expr Val GF}
 
 /-! ## The cut -/

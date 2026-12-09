@@ -247,16 +247,15 @@ theorem toy_adequacy (G : TrProp (EventCfg Expr State Event))
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState))
-    (hwp : ∀ [M : ModelGS Idx ToyGF] [FullDomain ToyGF (G := M.toInvGS)]
+    (hwp : ∀ [InvDomain ToyGF] [FullDomain ToyGF] [ModelGS Idx ToyGF]
         [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
-      letI := M.toInvGS; ⊢ powerVar 0 false -∗ eventsVar [] -∗
+      ⊢ powerVar 0 false -∗ eventsVar [] -∗
         |={⊤}=>m ∃ (s : ToyGF.I) (P : IPropAt ToyGF s), (P.1 ⊨ₜ G) ∗ P.1 ∗
           (P.1 -∗ |={⊤}=>m wpPower 0)) :
     R τ ∧ noStuck τ := by
   refine lwp_adequacy_temporal_notStuck_si_late (Ectx := Unit) (GF := ToyGF) (Idx := Idx)
     initState initPool G R hGR τ hbeh hfair hhold hpos hinit (List.cons_ne_nil _ _)
-    fun {M _ _} => ?_
-  letI := M.toInvGS
+    fun {_ _ _ _} => ?_
   iintro HT Hcnt
   imod toyGS_alloc (GF := ToyGF) with ⟨%HG, Hp, Hp', Hg, He, He', Hn, Ha, Hh⟩
   rw [show List.range initPool.length = [0] from rfl]
@@ -289,9 +288,9 @@ theorem toy_adequacy_of_strongFair (G : TrProp (EventCfg Expr State Event))
     (hp : ∀ i, (Idx.action (.progress i)).strongFair (τ.map EventCfg.cfg))
     (ha : ∀ i, (Idx.action (.arm i)).strongFair (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState))
-    (hwp : ∀ [M : ModelGS Idx ToyGF] [FullDomain ToyGF (G := M.toInvGS)]
+    (hwp : ∀ [InvDomain ToyGF] [FullDomain ToyGF] [ModelGS Idx ToyGF]
         [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
-      letI := M.toInvGS; ⊢ powerVar 0 false -∗ eventsVar [] -∗
+      ⊢ powerVar 0 false -∗ eventsVar [] -∗
         |={⊤}=>m ∃ (s : ToyGF.I) (P : IPropAt ToyGF s), (P.1 ⊨ₜ G) ∗ P.1 ∗
           (P.1 -∗ |={⊤}=>m wpPower 0)) :
     R τ ∧ noStuck τ :=

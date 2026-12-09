@@ -9,20 +9,22 @@ public import Lantana.Trace.TemporalFormulaRules
 
 /-! Tests for the toy machine's rules for single instructions: each rule on a two-instruction
 program, the secondary's loop (a jump into a reserve, a load and a release, which halts or jumps
-back) by Löb induction, the device's loop over its two program points by Löb induction, and the
+back) by coinduction, the device's loop over its two program points by coinduction, and the
 axioms of the base lemmas and of the rules.  With the fragments in invariants, through the forms
 `_acc`: the secondary's loop with the reservation in an invariant, the primary's store with the
 stores in one, and the device's loop with the queue and the era's bytes in one invariant and the
-events in another whose content is not timeless. -/
+events in another whose content is at any rank. -/
 
 namespace LantanaTest.ToyMach
 
 open Iris Iris.BI Iris.ProofMode
 open Lantana Lantana.ToyMach
+open NoStepIndex (HasRank)
 
 section Rules
 
-variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF] [ToyGS GF]
   [TemporalInterp Expr State Event GF]
 
 variable {γs : EraNames} {g : Nat} {h : HartId}
@@ -31,97 +33,87 @@ variable {γs : EraNames} {g : Nat} {h : HartId}
 example (q : List Nat) : queueVar γs q ⊢@{IProp GF} wpHart γs g h (.send 1 .halt) := by
   iintro Hq
   iapply wpHart_send $$ Hq
-  inext
-  iintro - -
+  iintro -
   iapply wpHart_halt
 
 /-- A store, then a halt. -/
 example (l : List Nat) : storesHalf γs l ⊢@{IProp GF} wpHart γs g h (.store 1 .halt) := by
   iintro Hl
   iapply wpHart_store $$ Hl
-  inext
-  iintro - -
+  iintro -
   iapply wpHart_halt
 
 /-- A load, then a halt. -/
 example : ⊢@{IProp GF} wpHart γs g h (.load fun _ => .halt) := by
   iapply wpHart_load
-  inext
-  iintro %l %t %v %_ - -
+  iintro %l %t %v %_ -
   iapply wpHart_halt
 
 /-- A reserve, then a halt. -/
 example (r : Option HartId) : resvVar γs r ⊢@{IProp GF} wpHart γs g h (.reserve .halt) := by
   iintro Hr
   iapply wpHart_reserve $$ Hr
-  inext
-  iintro - -
+  iintro -
   iapply wpHart_halt
 
 /-- A release, then a halt. -/
 example (r : Option HartId) : resvVar γs r ⊢@{IProp GF} wpHart γs g h (.release .halt) := by
   iintro Hr
   iapply wpHart_release $$ Hr
-  inext
-  iintro - -
+  iintro -
   iapply wpHart_halt
 
 /-- The secondary's loop, with half of the reservation: it jumps into its code, reserves, loads,
 releases, and halts once it has read `1` or jumps back, with a jump after each instruction. -/
 example : ⊢@{IProp GF} ∀ r, resvVar γs r -∗ wpHart γs g .secondary secondaryProg := by
   unfold secondaryProg
-  iloeb as IH
   iintro %r Hr
+  iapply (wpHart_coind (m := fun _ : Option HartId => Prog.jump .spin)
+    (I := fun r => resvVar γs r)) $$ [] %r Hr
+  iintro !> %gh' %hg #IH %r Hr
   iapply wpHart_jump
-  inext
-  iintro -
   simp only [code]
   iapply wpHart_reserve $$ Hr
-  inext
-  iintro - Hr
+  iintro Hr
   iapply wpHart_jump
-  inext
-  iintro -
   simp only [code]
   iapply wpHart_load
-  inext
-  iintro %l %t %v %_ - -
+  iintro %l %t %v %_ -
   iapply wpHart_jump
-  inext
-  iintro -
   by_cases hv : v = 1
   · rw [ite_eq_left hv]
     simp only [code]
     iapply wpHart_release $$ Hr
-    inext
-    iintro - Hr
+    iintro Hr
     iapply wpHart_jump
-    inext
-    iintro -
     simp only [code]
     iapply wpHart_halt
   · rw [ite_eq_right hv]
     simp only [code]
     iapply wpHart_release $$ Hr
-    inext
-    iintro - Hr
+    iintro Hr
     iapply IH $$ %none Hr
 
 /-- The device's loop over its two program points, with half of the queue, of the bytes the era
 has emitted and of the events so far. -/
 example : ⊢@{IProp GF} ∀ q bs es, queueVar γs q -∗ outVar γs bs -∗ eventsVar es -∗
     wpDev γs g .top := by
-  iloeb as IH
   iintro %q %bs %es Hq Hb He
+  iapply (wpDev_coind (d := fun _ : List Nat × List Nat × List Event => DevProg.top)
+    (I := fun x => iprop(queueVar γs x.1 ∗ outVar γs x.2.1 ∗ eventsVar x.2.2))) $$ []
+    %(q, bs, es) [Hq Hb He]
+  rotate_left
+  · iframe Hq Hb He
+  iintro !> %gh' %hg #IH %⟨q, bs, es⟩ ⟨Hq, Hb, He⟩
   iapply wpDev_top
-  inext
-  iintro %d %hd -
+  iintro %d %hd
   rcases hd with rfl | rfl
-  · iapply IH $$ %q %bs %es Hq Hb He
+  · iapply IH $$ %(q, bs, es)
+    iframe Hq Hb He
   · iapply wpDev_pop $$ Hq Hb He
-    inext
-    iintro %_ - Hq Hb He
-    iapply IH $$ %q.tail %(bs ++ q.take 1) %(es ++ popEvents q) Hq Hb He
+    iintro %_ Hq Hb He
+    iapply IH $$ %(q.tail, bs ++ q.take 1, es ++ popEvents q)
+    iframe Hq Hb He
 
 end Rules
 
@@ -142,7 +134,9 @@ theorem testEventsN_subset : (↑testEventsN : CoPset) ⊆ ⊤ \ ↑queueN := by
 
 section Invariants
 
-variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF] [ToyGS GF]
+  [FullDomain GF]
 
 variable {γs : EraNames} {g : Nat} {h : HartId}
 
@@ -153,44 +147,38 @@ example : inv testResvN iprop(∃ r, resvVar γs r) ⊢@{IProp GF}
   have hN := subset_top testResvN
   iintro #Hinv
   unfold secondaryProg
-  iloeb as IH
+  iapply (wpHart_coind (m := fun _ : Unit => Prog.jump .spin) (I := fun _ => iprop(emp)))
+    $$ [] %() []
+  rotate_left
+  · iempintro
+  iintro !> %gh' %hg #IH %_ -
   iapply wpHart_jump
-  inext
-  iintro -
   simp only [code]
   iapply wpHart_reserve_acc
   iinv Hinv with Hr Hclose
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose'
-  inext
   icases Hr with ⟨%r, Hr⟩
   iexists r
   iframe Hr
-  iintro - Hr
+  iintro Hr
   imod Hclose'
   imod Hclose $$ [Hr] with -
-  · inext
-    iexists _
+  · iexists _
     iexact Hr
   imodintro
   iapply wpHart_jump
-  inext
-  iintro -
   simp only [code]
   iapply wpHart_load_acc
   iinv Hinv with Hr Hclose
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose'
-  inext
-  iintro %l %t %v %_ - -
+  iintro %l %t %v %_ -
   imod Hclose'
   imod Hclose $$ [Hr] with -
-  · inext
-    iexact Hr
+  · iexact Hr
   imodintro
   iapply wpHart_jump
-  inext
-  iintro -
   have hrel : code (if v = 1 then .spinExit else .spinAgain) =
       .release (.jump (if v = 1 then .stop else .spin)) := by
     by_cases hv : v = 1
@@ -201,98 +189,98 @@ example : inv testResvN iprop(∃ r, resvVar γs r) ⊢@{IProp GF}
   rw [hrel]
   iapply wpHart_release_acc
   iinv Hinv with Hr Hclose
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose'
-  inext
   icases Hr with ⟨%r, Hr⟩
   iexists r
   iframe Hr
-  iintro - Hr
+  iintro Hr
   imod Hclose'
   imod Hclose $$ [Hr] with -
-  · inext
-    iexists _
+  · iexists _
     iexact Hr
   imodintro
   by_cases hv : v = 1
   · rw [ite_eq_left hv]
     iapply wpHart_jump
-    inext
-    iintro -
     simp only [code]
     iapply wpHart_halt
   · rw [ite_eq_right hv]
-    iexact IH
+    iapply IH $$ %()
+    iempintro
 
 /-- The primary's store with the stores in an invariant: a blocked store closes the invariant and
-retries, by Löb induction. -/
+retries, by coinduction. -/
 example : inv testResvN iprop(∃ l, storesHalf γs l) ⊢@{IProp GF}
     wpHart γs g .primary (.store 1 .halt) := by
   have hN := subset_top testResvN
   iintro #Hinv
-  iloeb as IH
+  iapply (wpHart_coind (m := fun _ : Unit => Prog.store 1 .halt) (I := fun _ => iprop(emp)))
+    $$ [] %() []
+  rotate_left
+  · iempintro
+  iintro !> %gh' %hg #IH %_ -
   iapply wpHart_store_acc
   iinv Hinv with Hl Hclose
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose'
-  inext
   icases Hl with ⟨%l, Hl⟩
   iexists l
   iframe Hl
   isplit
-  · iintro - Hl
+  · iintro Hl
     imod Hclose'
     imod Hclose $$ [Hl] with -
-    · inext
-      iexists _
+    · iexists _
       iexact Hl
     imodintro
     iapply wpHart_halt
-  · iintro - Hl
+  · iintro Hl
     imod Hclose'
     imod Hclose $$ [Hl] with -
-    · inext
-      iexists _
+    · iexists _
       iexact Hl
     imodintro
-    iexact IH
+    iapply IH $$ %()
+    iempintro
 
 /-- The device's loop with the queue and the era's bytes in one invariant and the events in
-another, whose content `R` need not be timeless: the pop opens both. -/
-example (R : IProp GF) :
+another, whose content `R` is at any rank: the pop opens both. -/
+example (R : IProp GF) {s : GF.I} [HasRank R s] :
     inv queueN iprop(∃ q bs, queueVar γs q ∗ outVar γs bs) ⊢@{IProp GF}
       inv testEventsN iprop(∃ es, eventsVar es ∗ R) -∗ wpDev γs g .top := by
   have hN := subset_top queueN
   have hN' := testEventsN_subset
   iintro #HinvQ #HinvE
-  iloeb as IH
+  iapply (wpDev_coind (d := fun _ : Unit => DevProg.top) (I := fun _ => iprop(emp))) $$ [] %() []
+  rotate_left
+  · iempintro
+  iintro !> %gh' %hg #IH %_ -
   iapply wpDev_top
-  inext
-  iintro %d %hd -
+  iintro %d %hd
   rcases hd with rfl | rfl
-  · iexact IH
+  · iapply IH $$ %()
+    iempintro
   · iapply wpDev_pop_acc
     iinv HinvQ with HQ Hclose₁
     iinv HinvE with HE Hclose₂
-    iapply fupd_mask_intro Std.LawfulSet.empty_subset
+    iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
     iintro Hclose
-    inext
     icases HQ with ⟨%q, %bs, Hq, Hb⟩
     icases HE with ⟨%es, He, HR⟩
     iexists q, bs, es
     iframe Hq Hb He
-    iintro %_ - Hq Hb He
+    iintro %_ Hq Hb He
     imod Hclose
     imod Hclose₂ $$ [He HR] with -
-    · inext
-      iexists _
+    · iexists _
       iframe He HR
     imod Hclose₁ $$ [Hq Hb] with -
-    · inext
-      iexists _, _
+    · iexists _, _
       iframe Hq Hb
     imodintro
-    iexact IH
+    iapply IH $$ %()
+    iempintro
 
 end Invariants
 

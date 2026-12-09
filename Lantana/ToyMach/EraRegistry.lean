@@ -53,9 +53,10 @@ def eraReadings (g : Nat) : CrashRegistry.Readings Expr State Event Promise wher
       (σ.Live g → ∃ k, get? tags k = some (Promise.devPops (openBytes es).length))
   deadSpec := TrProp.state fun σ _ => g < σ.gen
 
-variable {GF : WorldSig} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
   {rh gh : lwp.Hyp Expr Val GF}
 
+omit [InvGS GF] in
 /-- The generation is past an era that is over. -/
 theorem stateInterp_eraOver {g : Nat} {σ : State} {es : List Event} {tp : ThreadPool Expr} :
     stateInterp σ es tp ∗ eraOver g ⊢@{IProp GF} ⌜g < σ.gen⌝ := by
@@ -67,7 +68,7 @@ theorem stateInterp_eraOver {g : Nat} {σ : State} {es : List Event} {tp : Threa
 
 /-! ## The link -/
 
-omit [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
+omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
 /-- Half of the bytes emitted in an era is two quarters. -/
 theorem outVar_quarters (γs : EraNames) (bs : List Nat) :
     outVar γs bs ⊣⊢@{IProp GF}
@@ -96,6 +97,7 @@ instance devLink_hasRank (g : Nat) (tags : OblMap Promise) :
   unfold devLink
   infer_instance
 
+omit [InvGS GF] in
 /-- The secondary's part of the link reads: the secondary has halted or its promise is
 registered. -/
 theorem secLink_fact {g : Nat} {tags : OblMap Promise} {σ : State} {es : List Event}
@@ -110,6 +112,7 @@ theorem secLink_fact {g : Nat} {tags : OblMap Promise} {σ : State} {es : List E
     ipureintro
     exact .inl h
 
+omit [InvGS GF] in
 /-- The device's part of the link reads: while the era is live, a promise `devPops` of the bytes
 it has emitted is registered. -/
 theorem devLink_fact {g : Nat} {tags : OblMap Promise} {σ : State} {es : List Event}
@@ -178,7 +181,7 @@ theorem guar_eraSpec_left (g : Nat) (t : Promise) (P : IProp GF) {r : GF.I} [Has
     ⊢ P ⊨ₜ (eraSpec (GF := GF) g).left t :=
   guar_true
 
-omit [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
+omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
 /-- The secondary's part of the link holds without a promise that is not the secondary's. -/
 theorem secLink_delete {g : Nat} {tags : OblMap Promise} {k : OblId} {t : Promise}
     (hk : get? tags k = some t) (ht : t ≠ .secHalts) :
@@ -192,7 +195,7 @@ theorem secLink_delete {g : Nat} {tags : OblMap Promise} {k : OblId} {t : Promis
     exact ht (Option.some.inj hk')
   exact ⟨k', (get?_delete_ne hne).trans hk'⟩
 
-omit [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
+omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
 /-- The secondary's part of the link holds with a new promise. -/
 theorem secLink_insert {g : Nat} {tags : OblMap Promise} {k : OblId} {t : Promise}
     (hk : get? tags k = none) :
@@ -206,7 +209,7 @@ theorem secLink_insert {g : Nat} {tags : OblMap Promise} {k : OblId} {t : Promis
     cases hk'
   exact ⟨k', (get?_insert_ne hne).trans hk'⟩
 
-omit [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
+omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
 /-- The device's part of the link holds without a promise that is not the device's. -/
 theorem devLink_delete {g : Nat} {tags : OblMap Promise} {k : OblId} {t : Promise}
     (hk : get? tags k = some t) (ht : ∀ m, t ≠ .devPops m) :
@@ -222,7 +225,7 @@ theorem devLink_delete {g : Nat} {tags : OblMap Promise} {k : OblId} {t : Promis
     exact ht _ (Option.some.inj hk')
   exact ⟨k', (get?_delete_ne hne).trans hk'⟩
 
-omit [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
+omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
 /-- The device's part of the link, from the era's names, a quarter of the bytes the era has
 emitted and a registered promise `devPops` of their count. -/
 theorem devLink_intro {g : Nat} {tags : OblMap Promise} {γs : EraNames} {bs : List Nat}
@@ -393,7 +396,7 @@ def eraPromise (γr : CrashRegistry.Names) (g : Nat) (j : ThreadId) (k : OblId) 
 
 /-! ## The start of an era's registry -/
 
-variable [FullDomain GF]
+variable [InvDomain GF] [FullDomain GF]
 
 /-- A promise with tag `t` made under thread `j`, a member of the live registry with no
 children, with the formulas `True` and `eraOver g`: the obligation, not registered before, joins

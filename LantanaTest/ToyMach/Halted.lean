@@ -16,11 +16,13 @@ namespace LantanaTest.ToyMach
 
 open Iris Iris.BI Iris.ProofMode
 open Lantana Lantana.ToyMach
-open scoped Lantana.TrSpec
+open NoStepIndex (HasRank)
+open scoped Lantana.TrProp
 
 section Halted
 
-variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF] [ToyGS GF]
   [TemporalInterp Expr State Event GF]
 
 variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId}
@@ -32,12 +34,11 @@ example {c : Idx → Nat} {b : Nat} {q : List Nat} :
       wpHartAt γs g h i c ∅ (.send b .halt) := by
   iintro Hq K
   iapply wpHartAt_send_acc
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
-  inext
   iexists q
   iframe Hq
-  iintro - Hq
+  iintro Hq
   imod Hclose
   imodintro
   iapply wpHartAt_halted
@@ -61,7 +62,7 @@ example {j : ThreadId} :
     rintro rfl
     rw [hi] at hj
     cases hj
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hback
   imodintro
   imod Hback
@@ -72,12 +73,13 @@ example {j : ThreadId} :
 /-- A hart at `halt` records that it has halted and hands the caller a resource that guarantees,
 as a state atom, that the pool runs the hart at `halt`. -/
 example {c : Idx → Nat} :
-    (∀ P : IProp GF, (P ⊨ₜ TrSpec.state fun _ tp => tp[i]? = some (Expr.hart g h .halt)) -∗ P -∗
+    (∀ (s : GF.I) (P : IPropAt GF s),
+      (P.1 ⊨ₜ TrProp.state fun _ tp => tp[i]? = some (Expr.hart g h .halt)) -∗ P.1 -∗
       wpHartAt γs g h i c ∅ .halt) ⊢@{IProp GF} wpHartAt γs g h i c ∅ .halt := by
   iintro K
   iapply wpHartAt_halted
   iintro #Hh
-  iapply K $$ [] Hh
+  iapply K $$ %_ %⟨hartHalted i g h, HasRank.fits⟩ [] Hh
   iapply guar_hartHalted
 
 end Halted

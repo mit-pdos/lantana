@@ -24,7 +24,8 @@ open Iris Iris.BI Iris.ProofMode
 open NoStepIndex (HasRank)
 open scoped Lantana.Measure
 
-variable {GF : WorldSig} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF] [ToyGS GF]
   [TemporalInterp Expr State Event GF] [FullDomain GF] {rh gh : lwp.Hyp Expr Val GF}
 
 variable {γs : EraNames} {g : Nat} {i : ThreadId} {c : Idx → Nat} {B : OblIds}
@@ -203,8 +204,8 @@ theorem spin_wait (N : Namespace) (α : Fuel) (F : OblMap (Layer × Measure)) {k
   · iapply lapFuels_empty
   iapply wpHartAt_halt
 
-omit [TemporalGS Expr State Event GF] [ToyGS GF] [TemporalInterp Expr State Event GF]
-  [FullDomain GF] in
+omit [InvGS GF] [InvDomain GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+  [TemporalInterp Expr State Event GF] [FullDomain GF] in
 open Iris.Std in
 /-- The package that carries one fuel `μ` of `k` pays `μ` of `k`. -/
 theorem fuels_singleton_of_package {P : OblMap (Layer × Measure)} (k : OblId) (ℓ : Layer)
