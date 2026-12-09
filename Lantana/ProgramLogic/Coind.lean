@@ -116,6 +116,50 @@ theorem tac_lwp_coind {P : IProp GF} {r g : lwp.Hyp Expr Val GF}
     iapply lwp_base
     iapply IH $$ %x HI
 
+open NoStepIndex in
+/-- `lwp_coind_le` over a family with its threads and masks. -/
+theorem lwp_coind_gen_le {A : Type _} {I : A → IProp GF} {s : Stuckness} {i : A → ThreadId}
+    {E : A → CoPset} {e : A → Expr} {Φ : A → Val → IProp GF} {r g : lwp.Hyp Expr Val GF} :
+    □ (∀ g' : lwp.Hyp Expr Val GF, ⌜g ≤ g'⌝ -∗
+        □ (∀ x, I x -∗ g' (i x, E x, e x, Φ x)) -∗
+        ∀ x, I x -∗ lWP⟨r, g'⟩ (e x) @ s; (i x); (E x) {{ Φ x }}) ⊢
+      ∀ x, I x -∗ lWP⟨r, g⟩ (e x) @ s; (i x); (E x) {{ Φ x }} := by
+  suffices h : ∀ P : IProp GF, (P ⊢ ∀ g' : lwp.Hyp Expr Val GF, ⌜g ≤ g'⌝ -∗
+      □ (∀ x, I x -∗ g' (i x, E x, e x, Φ x)) -∗
+        ∀ x, I x -∗ lWP⟨r, g'⟩ (e x) @ s; (i x); (E x) {{ Φ x }}) →
+      □ P ⊢ ∀ x, I x -∗ lWP⟨r, g⟩ (e x) @ s; (i x); (E x) {{ Φ x }} from h _ .rfl
+  intro P hP
+  have key := Lattice.gpaco_cofix (F := lwp.Internal.pre' s) (clo := lwp.clo) (r := r) (g := g)
+    (l := fun a => iprop(∃ y, ⌜a = (i y, E y, e y, Φ y)⌝ ∗ □ P ∗ I y))
+    (lwp.Internal.pre'_mono s) lwp.clo_monotone
+    fun g' hg hl => Lattice.pi_le_iff_entails.2 fun a => by
+      change _ ⊢ lWP⟨r, g'⟩ a.2.2.1 @ s; a.1; a.2.1 {{ a.2.2.2 }}
+      iintro ⟨%y, %ha, #HP, HI⟩
+      subst ha
+      iapply hP $$ HP %g' [] [] %y HI
+      · ipureintro
+        exact hg
+      · iintro !> %z HI
+        iapply (Lattice.pi_le_iff_entails.1 hl (i z, E z, e z, Φ z))
+        iexists z
+        isplitr
+        · ipureintro
+          rfl
+        isplitl []
+        · iexact HP
+        · iexact HI
+  have key' : ∀ x, _ ⊢ lWP⟨r, g⟩ (e x) @ s; (i x); (E x) {{ Φ x }} := fun x =>
+    Lattice.pi_le_iff_entails.1 key (i x, E x, e x, Φ x)
+  iintro #HP %x HI
+  iapply key'
+  iexists x
+  isplitr
+  · ipureintro
+    rfl
+  isplitl []
+  · iexact HP
+  · iexact HI
+
 end Lemma
 
 /-! ## The tactic -/

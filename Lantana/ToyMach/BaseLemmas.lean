@@ -15,9 +15,9 @@ thread owns and half of the record of its bill (`wpHartAt`, `wpDevAt`; `wpHart`,
 empty bill), and the power thread's (`wpPower`), each at the coinduction hypotheses `rh`, `gh`
 of `lWP⟨rh, gh⟩` (plain by default).  A step over the toy's state interpretation
 (`lwp_step_gen_mupd`, `lwp_step_gen`) gives the base lemmas of a live and of a dead thread
-(`wpHartAt_lift_gen`, `wpHartAt_of_eraOver`, `wpDevAt_lift_gen`, `wpDevAt_of_eraOver`).  The
-ledger's operations are model updates (`bill_obl_new`, `bill_erase_discharged`,
-`wpHartAt_bill`, `wpDevAt_bill`).
+(`wpHartAt_lift_gen`, `wpHartAt_of_eraOver`, `wpDevAt_lift_gen`, `wpDevAt_of_eraOver`).
+Coinduction over the threads is `wpHart_coind`, `wpDev_coind`.  The ledger's operations are
+model updates (`bill_obl_new`, `bill_erase_discharged`, `wpHartAt_bill`, `wpDevAt_bill`).
 See `docs/toymach.md`, §3.2 and §6. -/
 
 @[expose] public noncomputable section
@@ -161,6 +161,82 @@ theorem wpPower_hyp_mono {i : ThreadId} :
   lwp_hyp_mono hr hg
 
 end HypMono
+
+/-- Coinduction over a family of harts' weakest preconditions at all thread ids and counts:
+those of `I x` hold at `⟨rh, gh⟩` if they hold at `⟨rh, gh'⟩` for every `gh' ≥ gh` at
+which they hold at `⟨gh', gh'⟩`. -/
+theorem wpHart_coind {A : Type _} {I : A → IProp GF} {γs : EraNames} {g : Nat} {h : HartId}
+    {m : A → Prog} :
+    □ (∀ gh' : lwp.Hyp Expr Val GF, ⌜gh ≤ gh'⌝ -∗
+        □ (∀ x, I x -∗ wpHart γs g h (m x) gh' gh') -∗ ∀ x, I x -∗ wpHart γs g h (m x) rh gh') ⊢
+      ∀ x, I x -∗ wpHart γs g h (m x) rh gh := by
+  have key := lwp_coind_gen_le (r := rh) (g := gh) (s := .NotStuck)
+    (I := fun y : A × ThreadId × (Idx → Nat) => iprop(I y.1 ∗ isEra g γs ∗
+      Fair.countsOn (ThOwns y.2.1) y.2.2 ∗ billIs y.2.1 ∅))
+    (i := fun y => y.2.1) (E := fun _ => ⊤) (e := fun y => Expr.hart g h (m y.1))
+    (Φ := fun _ (w : Val) => nomatch w)
+  iintro #H %x HI
+  iunfold wpHart
+  iintro %i %c
+  iunfold wpHartAt
+  iintro #Hera Hc Hb
+  ihave Hco := key $$ []
+  · iintro !> %gh' %hg #IH %y ⟨HI, #Hera, Hc, Hb⟩
+    ihave Hw := H $$ %gh' %hg [] %y.1 HI
+    · iintro !> %z HI
+      iunfold wpHart
+      iintro %i' %c'
+      iunfold wpHartAt
+      iintro #Hera' Hc' Hb'
+      iapply lwp_mono (fun v => nomatch v)
+      iapply lwp_base
+      iapply IH $$ %(z, i', c')
+      iframe HI Hera' Hc' Hb'
+    iunfold wpHart at Hw
+    ihave Hw := Hw $$ %y.2.1 %y.2.2
+    iunfold wpHartAt at Hw
+    iapply lwp_mono (fun v => nomatch v)
+    iapply Hw $$ Hera Hc Hb
+  ihave Hco := Hco $$ %(x, i, c) [HI Hc Hb]
+  · iframe HI Hera Hc Hb
+  iapply lwp_mono (fun v => nomatch v) $$ Hco
+
+/-- `wpHart_coind` for the device. -/
+theorem wpDev_coind {A : Type _} {I : A → IProp GF} {γs : EraNames} {g : Nat}
+    {d : A → DevProg} :
+    □ (∀ gh' : lwp.Hyp Expr Val GF, ⌜gh ≤ gh'⌝ -∗
+        □ (∀ x, I x -∗ wpDev γs g (d x) gh' gh') -∗ ∀ x, I x -∗ wpDev γs g (d x) rh gh') ⊢
+      ∀ x, I x -∗ wpDev γs g (d x) rh gh := by
+  have key := lwp_coind_gen_le (r := rh) (g := gh) (s := .NotStuck)
+    (I := fun y : A × ThreadId × (Idx → Nat) => iprop(I y.1 ∗ isEra g γs ∗
+      Fair.countsOn (fun f : Idx => f.owner = y.2.1) y.2.2 ∗ billIs y.2.1 ∅))
+    (i := fun y => y.2.1) (E := fun _ => ⊤) (e := fun y => Expr.dev g (d y.1))
+    (Φ := fun _ (w : Val) => nomatch w)
+  iintro #H %x HI
+  iunfold wpDev
+  iintro %i %c
+  iunfold wpDevAt
+  iintro #Hera Hc Hb
+  ihave Hco := key $$ []
+  · iintro !> %gh' %hg #IH %y ⟨HI, #Hera, Hc, Hb⟩
+    ihave Hw := H $$ %gh' %hg [] %y.1 HI
+    · iintro !> %z HI
+      iunfold wpDev
+      iintro %i' %c'
+      iunfold wpDevAt
+      iintro #Hera' Hc' Hb'
+      iapply lwp_mono (fun v => nomatch v)
+      iapply lwp_base
+      iapply IH $$ %(z, i', c')
+      iframe HI Hera' Hc' Hb'
+    iunfold wpDev at Hw
+    ihave Hw := Hw $$ %y.2.1 %y.2.2
+    iunfold wpDevAt at Hw
+    iapply lwp_mono (fun v => nomatch v)
+    iapply Hw $$ Hera Hc Hb
+  ihave Hco := Hco $$ %(x, i, c) [HI Hc Hb]
+  · iframe HI Hera Hc Hb
+  iapply lwp_mono (fun v => nomatch v) $$ Hco
 
 /-! ## A step that forks nothing and keeps the statuses -/
 
