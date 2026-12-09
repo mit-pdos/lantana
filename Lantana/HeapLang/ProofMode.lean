@@ -11,8 +11,8 @@ public import Lantana.HeapLang.PrimitiveLaws
 The instance searches `PureExecCtx` (the pure redex of an expression) and `InCtx` (a
 subexpression in evaluation position), `PureExec` instances with computed results, the lemmas
 `tac_lwp_pure`, `tac_lwp_step` and `tac_lwp_bind`, and the tactics `lwp_pure`, `lwp_step`,
-`lwp_bind`, `lwp_expr_simp`, `lwp_expr_eval` and `lwp_pures`.
-See `docs/program-logic.md`, §5.
+`lwp_bind`, `lwp_expr_simp`, `lwp_expr_eval` and `lwp_pures`, on goals `lWP⟨r, g⟩ e`; a step
+leaves `lWP⟨g, g⟩ e'`, so a plain goal stays plain. See `docs/program-logic.md`, §5.
 -/
 
 @[expose] public noncomputable section
@@ -236,35 +236,36 @@ end InCtx
 
 section Tactic
 
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
   [TemporalInterp Exp State Empty GF] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}
+  {r g : lwp.Hyp Exp Val GF}
 
 /-- The `n` pure steps of the redex of `e`, paid with `n` of the `n + m` units of fuel of the
 bill `G`. -/
 theorem tac_lwp_pure {e e' : Exp} {φ : Prop} {n : Nat} [hpe : PureExecCtx φ n e e'] (hφ : φ)
     (hn : 0 < n) (Φ : Val → IProp GF) :
     threadExpr i C e ⊢
-      (∃ (G : OblIds) (m : Nat) (R : OblIds) (o : Fuel),
+      (∃ (G : OblIds) (m : Nat) (R : OblIds),
         (thCarriers i G ∗ Obl.fuels G ((n + m : Nat) : Measure) ∗ Wit.layers R) ∗
-        (thCarriers i G -∗ Obl.fuels G (m : Measure) -∗ Wit.creds R -∗ £ₒ o -∗
-          threadExpr i C e' -∗ |={E}=>m lWP e' @ s; i; E {{ Φ }})) -∗
-      lWP e @ s; i; E {{ Φ }} := by
+        (thCarriers i G -∗ Obl.fuels G (m : Measure) -∗ Wit.creds R -∗
+          threadExpr i C e' -∗ |={E}=>m lWP⟨g, g⟩ e' @ s; i; E {{ Φ }})) -∗
+      lWP⟨r, g⟩ e @ s; i; E {{ Φ }} := by
   haveI := hpe.pureExecCtx
-  iintro HT ⟨%G, %m, %R, %o, ⟨HG, HF, HR⟩, H⟩
+  iintro HT ⟨%G, %m, %R, ⟨HG, HF, HR⟩, H⟩
   icases Obl.fuels_add n m G $$ HF with ⟨HF, HFm⟩
-  iapply lwp_pure_step (o := o) n e e' φ Φ hφ hn
+  iapply lwp_pure_step n e e' φ Φ hφ hn
   iframe HT HG HF HR
-  iintro HT HG HW Ho
-  iapply H $$ HG HFm HW Ho HT
+  iintro HT HG HW
+  iapply H $$ HG HFm HW HT
 
 /-- Binding the subexpression `e'` of `e = fill K e'`: the token moves `K` into its context. -/
 theorem tac_lwp_bind (e' : Exp) {e : Exp} {K : List ECtxItem} [h : InCtx e' e K]
     (Φ : Val → IProp GF) :
     threadExpr i C e ⊢
       (threadExpr i (K ++ C) e' -∗
-        lWP e' @ s; i; E {{ v, lWP (fill K (Exp.ofVal v : Exp)) @ s; i; E {{ Φ }} }}) -∗
-      lWP e @ s; i; E {{ Φ }} := by
+        lWP⟨r, g⟩ e' @ s; i; E {{ v, lWP⟨r, g⟩ (fill K (Exp.ofVal v : Exp)) @ s; i; E {{ Φ }} }}) -∗
+      lWP⟨r, g⟩ e @ s; i; E {{ Φ }} := by
   iintro HT H
   rw [← h.eq_fill]
   iapply lwp_bind_fill K
@@ -277,7 +278,7 @@ end Tactic
 
 section Steps
 
-variable {GF : BundledGFunctors}
+variable {GF : WorldSig}
 
 /-- The precondition of a step without witnesses. -/
 theorem stepPre_nil {Idx : Type} [ModelGS Idx GF] (i : ThreadId) (G : OblIds) :
@@ -303,30 +304,32 @@ theorem stepPre_wit {Idx : Type} [ModelGS Idx GF] (i : ThreadId) (G : OblIds) (k
 variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TemporalInterp Exp State Empty GF]
   [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}
+  {r g : lwp.Hyp Exp Val GF}
 
 /-- One pure step of the redex of `e` that observes no witness, paid with one of the `m + 1`
 units of fuel of the bill `G`. -/
-theorem tac_lwp_step {e e' : Exp} {φ : Prop} [PureExecCtx φ 1 e e'] (hφ : φ) (o : Fuel)
+theorem tac_lwp_step {e e' : Exp} {φ : Prop} [PureExecCtx φ 1 e e'] (hφ : φ)
     (Φ : Val → IProp GF) {G : OblIds} {m : Nat} :
     threadExpr i C e ⊢ thCarriers i G -∗ Obl.fuels G ((m + 1 : Nat) : Measure) -∗
-      (thCarriers i G -∗ Obl.fuels G (m : Measure) -∗ £ₒ o -∗ threadExpr i C e' -∗
-        |={E}=>m lWP e' @ s; i; E {{ Φ }}) -∗
-      lWP e @ s; i; E {{ Φ }} := by
+      (thCarriers i G -∗ Obl.fuels G (m : Measure) -∗ threadExpr i C e' -∗
+        |={E}=>m lWP⟨g, g⟩ e' @ s; i; E {{ Φ }}) -∗
+      lWP⟨r, g⟩ e @ s; i; E {{ Φ }} := by
   iintro HT HG HF H
   iapply tac_lwp_pure hφ Nat.one_pos Φ $$ HT
-  iexists G, m, ∅, o
+  iexists G, m, ∅
   isplitl [HG HF]
   · rw [Nat.add_comm 1 m]
     iframe HG HF
     iapply Wit.layers_empty
-  iintro HG HF - Ho HT
-  iapply H $$ HG HF Ho HT
+  iintro HG HF - HT
+  iapply H $$ HG HF HT
 
 end Steps
 
-/-- `lwp_pure H`: a pure step of the redex of the goal `lWP e @ s; i; E {{ Φ }}`, with the token
-`H : threadExpr i C e`.  The pure condition is tried with `trivial` and `decide`, else left as
-the first goal; the goal left is the existential premise of `tac_lwp_pure`. -/
+/-- `lwp_pure H`: a pure step of the redex of the goal `lWP⟨r, g⟩ e @ s; i; E {{ Φ }}`, with the
+token `H : threadExpr i C e`.  The pure condition is tried with `trivial` and `decide`, else left
+as the first goal; the goal left is the existential premise of `tac_lwp_pure`, whose judgment is
+at `⟨g, g⟩`. -/
 syntax (name := lwpPure) "lwp_pure " colGt ident : tactic
 
 macro_rules
@@ -335,26 +338,21 @@ macro_rules
                try case hφ => first | trivial | decide))
 
 /-- `lwp_step H HG HF`: one pure step, observing no witness, of the redex of the goal
-`lWP e @ s; i; E {{ Φ }}`, with the token `H : threadExpr i C e`, the bill `HG : thCarriers i G`
-and its fuel `HF : Obl.fuels G ((m + 1 : Nat) : Measure)` (or a numeral), which come back under
-their names, `HF` with `m` units.  `lwp_step H HG HF with Hc : o` also gives `Hc : £ₒ o`. -/
-syntax (name := lwpStep) "lwp_step " colGt ident ppSpace colGt ident ppSpace colGt ident
-  (" with " ident " : " term)? : tactic
+`lWP⟨r, g⟩ e @ s; i; E {{ Φ }}`, with the token `H : threadExpr i C e`, the bill
+`HG : thCarriers i G` and its fuel `HF : Obl.fuels G ((m + 1 : Nat) : Measure)` (or a numeral),
+which come back under their names, `HF` with `m` units; the goal becomes
+`lWP⟨g, g⟩ e' @ s; i; E {{ Φ }}`. -/
+syntax (name := lwpStep) "lwp_step " colGt ident ppSpace colGt ident ppSpace colGt ident : tactic
 
 macro_rules
   | `(tactic| lwp_step $H:ident $HG:ident $HF:ident) =>
-    `(tactic| (iapply tac_lwp_step ?hφ 0 $$ $H:ident $HG:ident $HF:ident
+    `(tactic| (iapply tac_lwp_step ?hφ $$ $H:ident $HG:ident $HF:ident
                try case hφ => first | trivial | decide
-               iintro $HG:ident $HF:ident - $H:ident
-               imodintro))
-  | `(tactic| lwp_step $H:ident $HG:ident $HF:ident with $Hc:ident : $o) =>
-    `(tactic| (iapply tac_lwp_step ?hφ $o $$ $H:ident $HG:ident $HF:ident
-               try case hφ => first | trivial | decide
-               iintro $HG:ident $HF:ident $Hc:ident $H:ident
+               iintro $HG:ident $HF:ident $H:ident
                imodintro))
 
-/-- `lwp_bind e' H`: focus on the subexpression `e'` of the goal `lWP e @ s; i; E {{ Φ }}`; the
-token `H : threadExpr i C e` becomes `H : threadExpr i (K ++ C) e'`. -/
+/-- `lwp_bind e' H`: focus on the subexpression `e'` of the goal `lWP⟨r, g⟩ e @ s; i; E {{ Φ }}`;
+the token `H : threadExpr i C e` becomes `H : threadExpr i (K ++ C) e'`. -/
 syntax (name := lwpBind) "lwp_bind " colGt term:max ppSpace colGt ident : tactic
 
 macro_rules
@@ -400,13 +398,13 @@ section AutoStep
 
 open Lean Elab Tactic Meta
 
-/-- The parsed proof-mode goal `lWP e @ s; i; E {{ Φ }}`, its thread `i` and its expression
+/-- The parsed proof-mode goal `lWP⟨r, g⟩ e @ s; i; E {{ Φ }}`, its thread `i` and its expression
 `e`. -/
 meta def lwpGoal? (goal : Expr) : MetaM (Option (IrisGoal × Expr × Expr)) := do
   let some ig := parseIrisGoal? (← instantiateMVars goal) | return none
   let g := ig.goal.consumeMData
-  unless g.isAppOfArity ``Lwp.lwp 11 do return none
-  return some (ig, g.getArg! 7, g.getArg! 9)
+  unless g.isAppOfArity ``Lwp.lwp 14 do return none
+  return some (ig, g.getArg! 10, g.getArg! 12)
 
 /-- `a` and `b` are equal up to reducible unfolding (no metavariable is assigned). -/
 meta def eqReducible (a b : Expr) : MetaM Bool :=
@@ -521,12 +519,9 @@ meta partial def stepView (tac : String) (eval : Bool := true) : TacticM StepVie
     return .noRedex e
 
 /-- The named `lwp_step` with the hypotheses `h`, raising the errors of its elaboration. -/
-meta def runStep (tac : String) (h : StepHyps) (with? : Option (TSyntax `ident × Term)) :
-    TacticM Unit := do
+meta def runStep (tac : String) (h : StepHyps) : TacticM Unit := do
   let (H, HG, HF) := (mkIdent h.token, mkIdent h.bill, mkIdent h.fuel)
-  let stx ← match with? with
-    | none => `(tactic| lwp_step $H $HG $HF)
-    | some (Hc, o) => `(tactic| lwp_step $H $HG $HF with $Hc : $o)
+  let stx ← `(tactic| lwp_step $H $HG $HF)
   try Term.withoutErrToSorry <| evalTactic stx
   catch ex => throwError "{tac}: the step with {H} {HG} {HF} fails (is there fuel left in \
     {HF}?):{indentD ex.toMessageData}"
@@ -540,9 +535,9 @@ meta def throwNoStep {α} (tac : String) : StepView → TacticM α
       or decide"
 
 /-- `lwp_step` with the hypotheses found. -/
-meta def evalLwpStepAuto (with? : Option (TSyntax `ident × Term)) : TacticM Unit := do
+meta def evalLwpStepAuto : TacticM Unit := do
   match ← stepView "lwp_step" with
-  | .step _ h => runStep "lwp_step" h with?
+  | .step _ h => runStep "lwp_step" h
   | v => throwNoStep "lwp_step" v
 
 /-- The steps of `lwp_pures`, at most `bound`; the number of steps taken. -/
@@ -550,7 +545,7 @@ meta partial def lwpPuresLoop (bound : Nat) (taken : Nat := 0) : TacticM Nat := 
   if taken ≥ bound then return taken
   let .step φ h ← stepView "lwp_pures" | return taken
   unless ← provesPureCond φ do return taken
-  runStep "lwp_pures" h none
+  runStep "lwp_pures" h
   if let some (_, _, e) ← withMainContext do lwpGoal? (← getMainTarget) then
     if needsEval e then
       try evalTactic (← `(tactic| lwp_expr_eval)) catch _ => pure ()
@@ -565,13 +560,12 @@ meta def findGoalToken (tac : String) : TacticM (TSyntax `ident) := withMainCont
 
 /-- `lwp_step`: `lwp_step H HG HF` with the token `H : threadExpr i C e` of the goal's thread and
 expression, the bill `HG : thCarriers i G` and its fuel `HF : Obl.fuels G n` found in the
-context; `lwp_step with Hc : o` also gives `Hc : £ₒ o`.  It fails on a value and on an
-expression without a one-step pure redex, even after `lwp_expr_eval`. -/
-syntax (name := lwpStepAuto) "lwp_step" (" with " ident " : " term)? : tactic
+context.  It fails on a value and on an expression without a one-step pure redex, even after
+`lwp_expr_eval`. -/
+syntax (name := lwpStepAuto) "lwp_step" : tactic
 
 elab_rules : tactic
-  | `(tactic| lwp_step) => evalLwpStepAuto none
-  | `(tactic| lwp_step with $Hc:ident : $o) => evalLwpStepAuto (some (Hc, o))
+  | `(tactic| lwp_step) => evalLwpStepAuto
 
 /-- `lwp_pure`: `lwp_pure H` with the token `H` of the goal's thread and expression. -/
 syntax (name := lwpPureAuto) "lwp_pure" : tactic
