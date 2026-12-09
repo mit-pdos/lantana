@@ -4,45 +4,19 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana
+public import LantanaTest.Cameras
 
-/-! Tests for the obligation forest: a closed world `TestGF : BundledGFunctors.{0}` with the ghost
-state of obligations (slots 0 to 3, as in `LantanaTest.OSat`) and of the forest: the children map
-(slot 4), the status map (slot 5) and the bill map (slot 6), its `OSatGpreS` and `OForestGpreS`
-instances (the universe check), the allocation of `osat` and `oforest`, and the life of a thread
-with one obligation below it: allocation, a step of the thread, discharge, termination.
-
-Universes: the children, status and bill maps hold `Type` values (`OblIds`, `ThreadStatus`), so
-their slots are `ULiftOF` of `constOF` of the camera (`ElemG.ofEqLift`), as for the state map. -/
+/-! Tests for the obligation forest at the closed world of `LantanaTest.Cameras`: the allocation
+of `osat` and `oforest`, and the life of a thread with one obligation below it: allocation, a
+step of the thread, discharge, termination. -/
 
 namespace LantanaTest.OForest
 
 open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap
 open Ordinals Ordinal Lantana Lantana.Model
 
-noncomputable def TestGF : BundledGFunctors.{0} := fun n =>
-  match n with
-  | 0 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO Bool)) OblMap))⟩
-  | 1 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO OblNames)) OblMap))⟩
-  | 2 => ⟨ULiftOF.{4} (constOFP (Agree (DiscreteO Fuel)))⟩
-  | 3 => ⟨ULiftOF.{4} (constOFP (Bank Fuel))⟩
-  | 4 => ⟨ULiftOF (constOF (HeapView Parent (Agree (DiscreteO OblIds)) ParentMap))⟩
-  | 5 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO ThreadStatus)) ThreadMap))⟩
-  | 6 => ⟨ULiftOF (constOF (HeapView ThreadId (Agree (DiscreteO OblIds)) ThreadMap))⟩
-  | _ => ⟨constOFU Unit⟩
-
-noncomputable instance : OSatGpreS TestGF where
-  stateG := ⟨ElemG.ofEqLift 0 (by unfold TestGF; rfl)⟩
-  namesG := ⟨ElemG.ofEqLift 1 (by unfold TestGF; rfl)⟩
-  boundG := (ElemG.ofEq 2 (by unfold TestGF; rfl) :
-    ElemG TestGF (ULiftOF.{4} (constOFP (Agree (DiscreteO Fuel))))).ofLift
-  bankG := (ElemG.ofEq 3 (by unfold TestGF; rfl) :
-    ElemG TestGF (ULiftOF.{4} (constOFP (Bank Fuel)))).ofLift
-
-noncomputable instance : OForestGpreS TestGF where
-  kidsG := ⟨ElemG.ofEqLift 4 (by unfold TestGF; rfl)⟩
-  statusG := ⟨ElemG.ofEqLift 5 (by unfold TestGF; rfl)⟩
-  billG := ⟨ElemG.ofEqLift 6 (by unfold TestGF; rfl)⟩
+/-- The closed world. -/
+noncomputable abbrev TestGF : WorldSig := Cameras.modelSig Empty Empty Empty Empty
 
 /-! Allocation. -/
 

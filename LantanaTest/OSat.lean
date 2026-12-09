@@ -4,40 +4,18 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana
+public import LantanaTest.Cameras
 
-/-! Tests for the ghost state of obligations: a closed world `TestGF : BundledGFunctors.{0}` with
-the ghost maps of states (slot 0) and of names (slot 1) and the per-obligation cameras of the
-bound (slot 2) and of the bank (slot 3), its `OSatGpreS` instance (the universe check), the
-allocation of `osat`, and the life of one obligation.
-
-Universes: the ghost maps hold `Type` values, so their slots are `ULiftOF` of `constOF` of the
-camera (`ElemG.ofEqLift`), as for the history. The bound and bank cameras
-`Agree (DiscreteO Fuel)` and `Bank Fuel` are in `Type 2`: their slots are
-`ULiftOF.{4} (constOFP …)` and the instances `(ElemG.ofEq τ h).ofLift`, as for the credits.
-Inside a structure instance, the level of `ULiftOF` in the type of `ElemG.ofEq τ h` must be
-given by an ascription (Lean cannot solve `4 =?= max 2 ?u`). -/
+/-! Tests for the ghost state of obligations at the closed world of `LantanaTest.Cameras`: the
+allocation of `osat`, and the life of one obligation. -/
 
 namespace LantanaTest.OSat
 
 open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap
 open Ordinals Ordinal Lantana Lantana.Model
 
-noncomputable def TestGF : BundledGFunctors.{0} := fun n =>
-  match n with
-  | 0 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO Bool)) OblMap))⟩
-  | 1 => ⟨ULiftOF (constOF (HeapView OblId (Agree (DiscreteO OblNames)) OblMap))⟩
-  | 2 => ⟨ULiftOF.{4} (constOFP (Agree (DiscreteO Fuel)))⟩
-  | 3 => ⟨ULiftOF.{4} (constOFP (Bank Fuel))⟩
-  | _ => ⟨constOFU Unit⟩
-
-noncomputable instance : OSatGpreS TestGF where
-  stateG := ⟨ElemG.ofEqLift 0 (by unfold TestGF; rfl)⟩
-  namesG := ⟨ElemG.ofEqLift 1 (by unfold TestGF; rfl)⟩
-  boundG := (ElemG.ofEq 2 (by unfold TestGF; rfl) :
-    ElemG TestGF (ULiftOF.{4} (constOFP (Agree (DiscreteO Fuel))))).ofLift
-  bankG := (ElemG.ofEq 3 (by unfold TestGF; rfl) :
-    ElemG TestGF (ULiftOF.{4} (constOFP (Bank Fuel)))).ofLift
+/-- The closed world. -/
+noncomputable abbrev TestGF : WorldSig := Cameras.modelSig Empty Empty Empty Empty
 
 /-! Allocation. -/
 
