@@ -31,7 +31,8 @@ abbrev setDepth : Depth := Depth.above []
 abbrev waitDepth : Depth := Depth.above []
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [M : ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+  [FairChoices Idx]
 
 section Init
 variable [FullDomain GF]
@@ -104,8 +105,8 @@ end Init
 at any temporal layer and over any domain with these two ranks. -/
 
 section Use
-variable [TemporalInterp Exp State Empty GF] [InDomain M.toInvGS Rank.zero]
-  [InDomain M.toInvGS (Rank.succ Rank.zero)]
+variable [TemporalInterp Exp State Empty GF] [InDomain GF Rank.zero]
+  [InDomain GF (Rank.succ Rank.zero)]
 
 theorem set_spec (L : Layer) (i : ThreadId) (l : Loc) (G : OblIds)
     (p : Parent) (K : OblIds) (k : OblId) (ℓ : Layer) (C : List ECtxItem) :

@@ -32,8 +32,8 @@ abbrev nestDepth : Depth :=
 abbrev nondetDepth : Depth := Depth.above [Flag.Budgeted.initDepth, Flag.Budgeted.waitDepth]
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
-  [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+  [FairChoices Idx] [FullDomain GF]
 
 /-- `nest x n` sets the flag `x`, whose obligation `k` is a child of the running thread, with
 funds at the layers from `2 n` up: the nested flags are at the odd layers below `2 n`. -/

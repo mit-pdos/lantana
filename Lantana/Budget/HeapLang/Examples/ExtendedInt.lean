@@ -24,7 +24,8 @@ open Lantana.HeapLang.Examples.ExtendedInt.ExtInt
 abbrev ltDepth : Depth := Depth.above []
 
 section Proof
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+  [FairChoices Idx]
 
 /-- `lt` returns whether `LtRel` holds. -/
 theorem lwp_lt (L : Layer) (x y : ExtInt) (i : ThreadId) (G : OblIds) (C : List ECtxItem) :
