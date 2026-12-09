@@ -22,7 +22,7 @@ open Iris Iris.BI Iris.Std Lantana Lantana.HeapLang Lantana.Language
 open Lantana.HeapLang.Examples.Flag (flagTk isFlag v0 v1)
 open Lantana.HeapLang.Examples.FlagClient (xLoc xVal reader vUnit returnN clientRes clientPost
   rClient gClient σ0)
-open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
+open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## The coin -/
 
@@ -44,18 +44,18 @@ def writer : Val :=
 /-! ## The specifications -/
 
 section Specs
-variable {GF : BundledGFunctors} [ModelGS Unit GF] [HeapGS GF]
+variable {GF : WorldSig} [ModelGS Unit GF] [HeapGS GF]
 
 /-- `waitZero` by thread `0`, with the count `e` of the coin and fuel `μ` of each obligation of
 its bill: it returns with the count `e + 1`. -/
-theorem waitZero_spec : ∃ μ : Measure, ∀ (lc : Fuel) (G : OblIds) (ℓ : Layer) (C : List ECtxItem)
+theorem waitZero_spec : ∃ μ : Measure, ∀ (G : OblIds) (ℓ : Layer) (C : List ECtxItem)
     (e : Nat),
     ⊢@{IProp GF} l{{{ threadExpr 0 C hl(v(&waitZero) #()) ∗ thCarriers 0 G ∗
           ([∗set] g ∈ G, Obl.fuel g ℓ μ) ∗ Fair.count () e }}}
         hl(v(&waitZero) #()) @ 0
-      l{{{ RET hl_val(#()); threadExpr 0 C hl(#()) ∗ £ₒ lc ∗ thCarriers 0 G ∗
+      l{{{ RET hl_val(#()); threadExpr 0 C hl(#()) ∗ thCarriers 0 G ∗
         Fair.count () (e + 1) }}} := by
-  refine ⟨4 * ▽ + 4, fun lc G ℓ C e => ?_⟩
+  refine ⟨4 * ▽ + 4, fun G ℓ C e => ?_⟩
   iintro %Φ !> ⟨HT, HG, HF, Hc⟩ HΦ
   icases (Obl.fuel_add_set G ℓ (4 * ▽) 4).mp $$ HF with ⟨HFw, HF⟩
   imod Fair.wit_alloc_of_count ⊤ () e $$ Hc with ⟨%k, Hc, #Hw⟩
@@ -65,7 +65,7 @@ theorem waitZero_spec : ∃ μ : Measure, ∀ (lc : Fuel) (G : OblIds) (ℓ : La
   imod Fair.fuels_ind k α _
     iprop(Fair.count () e -∗ threadExpr 0 C hl(v(&waitZero) #()) -∗ thCarriers 0 G -∗
       ([∗set] g ∈ G, Obl.fuel g ℓ 4) -∗
-      (threadExpr 0 C hl(#()) ∗ £ₒ lc ∗ thCarriers 0 G ∗ Fair.count () (e + 1) -∗
+      (threadExpr 0 C hl(#()) ∗ thCarriers 0 G ∗ Fair.count () (e + 1) -∗
         Φ hl_val(#())) -∗
       lWP hl(v(&waitZero) #()) @ 0 {{ Φ }}) $$ [HP] with HP
   · isplitl []
@@ -79,18 +79,18 @@ theorem waitZero_spec : ∃ μ : Measure, ∀ (lc : Fuel) (G : OblIds) (ℓ : La
       lwp_expr_simp
       lwp_bind hl(chooseNat()) HT
       icases Obl.fuels_add 1 2 G $$ HF with ⟨HF1, HF⟩
-      iapply lwp_chooseNat_fair (o := 0) (f := ()) (k := k) rfl (fun _ _ => rfl)
+      iapply lwp_chooseNat_fair (f := ()) (k := k) rfl (fun _ _ => rfl)
         $$ [HT HG HF1 Hc]
       · iframe HT Hc Hw
         iapply stepPre_nil $$ HG HF1
-      iintro %n ⟨HT, ⟨-, HG, -⟩, Hn⟩
+      iintro %n ⟨HT, ⟨HG, -⟩, Hn⟩
       ihave HT := (threadExpr_fill 0 C _ _).mpr $$ HT
       lwp_expr_simp
       icases Hn with (⟨%hn, Hc⟩ | ⟨%hn, Hc, Hcr⟩)
       · obtain rfl : n = 0 := hn
         lwp_step HT HG HF
         rw [show (hl_val(#((0 : Nat) : Int)) == hl_val(#0)) = true from rfl]
-        lwp_step HT HG HF with Hlc : lc
+        lwp_step HT HG HF
         iapply lwp_value'
         iapply HΦ
         iframe
@@ -103,6 +103,8 @@ theorem waitZero_spec : ∃ μ : Measure, ∀ (lc : Fuel) (G : OblIds) (ℓ : La
         iapply HP $$ Hc HT HG Fs HΦ
     · iexact HP
   iapply HP $$ Hc HT HG HF HΦ
+
+variable [FullDomain GF]
 
 /-- The writer waits for `0` twice, then sets the flag, discharging its obligation `k`, and
 returns. -/
@@ -127,31 +129,31 @@ theorem writer_spec : ∃ μ : Measure, ∀ (k kl : OblId) (e : Nat),
   lwp_step HT HG HF
   lwp_expr_simp
   lwp_bind hl(v(&waitZero) #()) HT
-  iapply hw 0 {k, kl} 0 _ e $$ [HT HG Hw₁ Hc]
+  iapply hw {k, kl} 0 _ e $$ [HT HG Hw₁ Hc]
   · iframe
-  iintro ⟨HT, -, HG, Hc⟩
+  iintro ⟨HT, HG, Hc⟩
   ihave HT := (threadExpr_fill 0 [] _ _).mpr $$ HT
   lwp_expr_simp
   lwp_step HT HG HF
   lwp_step HT HG HF
   lwp_expr_simp
   lwp_bind hl(v(&waitZero) #()) HT
-  iapply hw 0 {k, kl} 0 _ (e + 1) $$ [HT HG Hw₂ Hc]
+  iapply hw {k, kl} 0 _ (e + 1) $$ [HT HG Hw₂ Hc]
   · iframe
-  iintro ⟨HT, -, HG, -⟩
+  iintro ⟨HT, HG, -⟩
   ihave HT := (threadExpr_fill 0 [] _ _).mpr $$ HT
   lwp_expr_simp
   lwp_step HT HG HF
   lwp_step HT HG HF
   lwp_expr_simp
   lwp_bind hl(v(&Flag.set) #xLoc) HT
-  iapply hfs 1 0 xLoc {k, kl} k 0 _ $$ [HT HK HG Hfs Hk Htk]
+  iapply hfs 0 xLoc {k, kl} k 0 _ $$ [HT HK HG Hfs Hk Htk]
   · iframe
     isplitl
     · ipureintro
       simp
     · iexact Hflag
-  iintro ⟨HT, Hlc, HK, HG, -⟩
+  iintro ⟨HT, HK, HG, -⟩
   ihave HT := (threadExpr_fill 0 [] _ _).mpr $$ HT
   lwp_expr_simp
   have hdiff : ∀ z, z ∈ ({k, kl} : OblIds).erase k ↔ z ∈ ({kl} : OblIds) := by
@@ -166,9 +168,8 @@ theorem writer_spec : ∃ μ : Measure, ∀ (k kl : OblId) (e : Nat),
   lwp_expr_simp
   rw [show (hl(#()) : Exp) = .val vUnit from rfl]
   iapply lwp_value_mupd'.mpr
-  ihave Hlc := tlc_one_nat.mpr $$ Hlc
   imod threadExpr_terminate_finally 0 ⊤ vUnit kl returnN (fun _ _ => CoPset.mem_full)
-    $$ HT Hlc HA HK Hkl HFl with ⟨HT, #Hd⟩
+    $$ HT HA HK Hkl HFl with ⟨HT, #Hd⟩
   imodintro
   iapply HΦ
   iframe HT
@@ -198,16 +199,16 @@ theorem pre :
   imod untilI_alloc (E := ⊤) (.thread 0) _ _ 0 μ₁ $$ [] HG0 HB0 with
     ⟨%kl₁, %hkl₁, HG0, HB0, Hkl₁, Fkl₁, -, A₁⟩
   · iapply Par.le_thread
-  imod A₁ $$ %⊤ %returnN %iprop(True) %(exits vUnit @ 0) [] with U₁
-  · inext
-    ipureintro
+  imod A₁ $$ %⊤ %returnN %iprop(True) %(exits vUnit @ 0) %_ %_ %_ %inferInstance %inferInstance
+    %inferInstance %inferInstance [] with U₁
+  · ipureintro
     trivial
   imod untilI_alloc (E := ⊤) (.thread 1) ∅ ∅ 1 μ₂ $$ [] HG1 HB1 with
     ⟨%kl₂, -, HG1, HB1, Hkl₂, Fkl₂, -, A₂⟩
   · iapply Par.le_thread
-  imod A₂ $$ %⊤ %returnN %iprop(True) %(exits v1 @ 1) [] with U₂
-  · inext
-    ipureintro
+  imod A₂ $$ %⊤ %returnN %iprop(True) %(exits v1 @ 1) %_ %_ %_ %inferInstance %inferInstance
+    %inferInstance %inferInstance [] with U₂
+  · ipureintro
     trivial
   have hne : k ≠ kl₁ := by
     rintro rfl
@@ -285,15 +286,14 @@ theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
   refine lwp_adequacy_temporal (GF := ExFairGF Unit) σ0 tp0 gClient rClient
     FlagClient.gClient_external_subset τ hbeh hfair
     (FairChoices.hold_iff_strongFair.2 fun _ => hcoin) hpos hinit ?_
-  intro _ _
-  refine ⟨4, ?_⟩
+  intro _ _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hl, -, HT⟩
   letI : HeapGS (ExFairGF Unit) := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), clientPost
   isplitl [Hσ]
   · iexact Hσ
-  iintro - HG Hc
+  iintro HG Hc
   ihave HG := init_threads σ0 tp0 $$ HG
   rw [show List.range (List.length tp0) = [0, 1] from rfl]
   icases BigSepL.bigSepL_cons.mp $$ HG with ⟨⟨HA0, HG0, HB0⟩, HG⟩
@@ -304,7 +304,7 @@ theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
   ihave Hc := (Fair.counts_const () 0).1 $$ Hc
   imod pre $$ HT0 HT1 Hl HA0 HG0 HB0 HA1 HG1 HB1 Hc with ⟨%μ₁, %μ₂, HP, Hwp⟩
   imodintro
-  iexists clientRes μ₁ μ₂
+  iexists _, ⟨clientRes μ₁ μ₂, HasRank.fits⟩
   isplitr
   · iapply FlagClient.guar_clientRes
   iframe HP

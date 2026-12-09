@@ -16,7 +16,7 @@ the commitments and the return values are those of `FlagClient`.
 
 The proofs are `FlagClient`'s, with the specifications of `FlagStable` (same statements, same
 measures: `4 + μ_set` for the writer, `10 + μ_wait` for the reader). What changes is the
-guarantee: the until of the flag's token has the right formula `□ₛ (xLoc ↦ 1)`, so the adequacy
+guarantee: the until of the flag's token has the right formula `□ₜ (xLoc ↦ 1)`, so the adequacy
 theorem `flagClient_adequacy` exports `isFlagTr xLoc` of the stable flag (`0` until always `1`,
 or always `1`) and `0` until always `1`; in particular, once the flag is `1`, it stays `1`
 (`flagClient_flag_stays`), which the guarantee of `Flag` does not give.
@@ -37,12 +37,13 @@ open Lantana.HeapLang.Examples.Flag (v0 v1 pointsToSpec pointsToTr)
 open Lantana.HeapLang.Examples.FlagStable (flagTk isFlag isFlagTr flagTrSpec)
 open Lantana.HeapLang.Examples.FlagClient (xLoc xVal writer reader vUnit returnN ClientVal
   clientPost tp0 σ0)
-open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
+open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## The specifications -/
 
 section Specs
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+  [FullDomain GF]
 
 /-- The writer sets the flag, discharging its obligation `k`, and returns. -/
 theorem writer_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : OblId),
@@ -63,13 +64,13 @@ theorem writer_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : OblId),
   lwp_step HT HG HF
   lwp_expr_simp
   lwp_bind hl(v(&Flag.set) #xLoc) HT
-  iapply hfs 1 i xLoc {k, kl} k 0 _ $$ [HT HK HG Hfs Hk Htk]
+  iapply hfs i xLoc {k, kl} k 0 _ $$ [HT HK HG Hfs Hk Htk]
   · iframe
     isplitl
     · ipureintro
       simp
     · iexact Hflag
-  iintro ⟨HT, Hc, HK, HG, -⟩
+  iintro ⟨HT, HK, HG, -⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
   have hdiff : ∀ z, z ∈ ({k, kl} : OblIds).erase k ↔ z ∈ ({kl} : OblIds) := by
@@ -84,9 +85,8 @@ theorem writer_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : OblId),
   lwp_expr_simp
   rw [show (hl(#()) : Exp) = .val vUnit from rfl]
   iapply lwp_value_mupd'.mpr
-  ihave Hc := tlc_one_nat.mpr $$ Hc
   imod threadExpr_terminate_finally i ⊤ vUnit kl returnN (fun _ _ => CoPset.mem_full)
-    $$ HT Hc HA HK Hkl HFl with ⟨HT, #Hd⟩
+    $$ HT HA HK Hkl HFl with ⟨HT, #Hd⟩
   imodintro
   iapply HΦ
   iframe HT
@@ -119,24 +119,22 @@ theorem reader_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : OblId),
   lwp_expr_simp
   lwp_bind hl(v(&Flag.wait) #xLoc) HT
   ihave Hfw := (Obl.fuel_layer_eq kl μw Ordinals.Ordinal.one_eq_succ_zero).mp $$ Hfw
-  iapply hfw 1 i xLoc {kl} k 0 _ $$ [HT HG Hfw]
+  iapply hfw i xLoc {kl} k 0 _ $$ [HT HG Hfw]
   · iframe HT HG
     isplitl [Hfw]
     · iapply BigSepS.bigSepS_singleton.mpr
       iexact Hfw
     · iexact Hflag
-  iintro ⟨HT, Hc, HG, -⟩
+  iintro ⟨HT, HG, -⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
   unfold v1
   lwp_step HT HG HF
   lwp_step HT HG HF
   lwp_expr_simp
-  rw [show (hl(#1) : Exp) = .val hl_val(#1) from rfl]
   iapply lwp_value_mupd'.mpr
-  ihave Hc := tlc_one_nat.mpr $$ Hc
   imod threadExpr_terminate_finally i ⊤ hl_val(#1) kl returnN (fun _ _ => CoPset.mem_full)
-    $$ HT Hc HA HK Hkl HFl with ⟨HT, #Hd⟩
+    $$ HT HA HK Hkl HFl with ⟨HT, #Hd⟩
   imodintro
   iapply HΦ
   iframe HT
@@ -153,6 +151,10 @@ def clientRes (μ₁ μ₂ : Measure) : IProp GF :=
     (thKids 0 {k, kl₁} ∗ thCarriers 0 {k, kl₁} ∗ oblKids k ∅ ∗ oblKids kl₁ ∅ ∗
       thKids 1 {kl₂} ∗ thCarriers 1 {kl₂} ∗ oblKids kl₂ ∅ ∗
       ([∗set] g ∈ ({k, kl₁} : OblIds), Obl.fuel g 0 μ₁) ∗ Obl.fuel kl₂ 1 μ₂))
+
+instance clientRes_hasRank (μ₁ μ₂ : Measure) :
+    HasRank (clientRes (GF := GF) μ₁ μ₂) (Rank.succ (Rank.succ (Rank.succ Rank.zero))) := by
+  unfold clientRes; infer_instance
 
 /-- From the threads' tokens, the flag's location and the threads' running handles, empty sets
 of children and empty bills: the flag, the commitments, and the `lWP`s from them. -/
@@ -173,16 +175,16 @@ theorem flagClient_pre :
   imod untilI_alloc (E := ⊤) (.thread 0) _ _ 0 μ₁ $$ [] HG0 HB0 with
     ⟨%kl₁, %hkl₁, HG0, HB0, Hkl₁, Fkl₁, -, A₁⟩
   · iapply Par.le_thread
-  imod A₁ $$ %⊤ %returnN %iprop(True) %(exits vUnit @ 0) [] with U₁
-  · inext
-    ipureintro
+  imod A₁ $$ %⊤ %returnN %iprop(True) %(exits vUnit @ 0) %_ %_ %_ %inferInstance %inferInstance
+    %inferInstance %inferInstance [] with U₁
+  · ipureintro
     trivial
   imod untilI_alloc (E := ⊤) (.thread 1) ∅ ∅ 1 μ₂ $$ [] HG1 HB1 with
     ⟨%kl₂, -, HG1, HB1, Hkl₂, Fkl₂, -, A₂⟩
   · iapply Par.le_thread
-  imod A₂ $$ %⊤ %returnN %iprop(True) %(exits v1 @ 1) [] with U₂
-  · inext
-    ipureintro
+  imod A₂ $$ %⊤ %returnN %iprop(True) %(exits v1 @ 1) %_ %_ %_ %inferInstance %inferInstance
+    %inferInstance %inferInstance [] with U₂
+  · ipureintro
     trivial
   have hne : k ≠ kl₁ := by
     rintro rfl
@@ -248,7 +250,6 @@ end Specs
 /-! ## Traces and the guarantee -/
 
 section Guarantee
-variable {GF : BundledGFunctors}
 
 /-- The flag is `0` until it is `1` forever, or `1` forever; it is `0` until it is `1` forever;
 the writer returns `()` and the reader returns `1`. -/
@@ -258,21 +259,24 @@ def rClient : TrProp (EventCfg Exp State Empty) :=
     ◇ₜ TrProp.state (ThreadExprSat 1 [] (.val v1))
 
 /-- What the resources guarantee: nothing for the pure and ghost parts; the names do not show. -/
-def gClient : TrSpec Exp State Empty GF :=
-  TrSpec.true ∧ₛ flagTrSpec xLoc ∧ₛ (pointsToSpec xLoc v0 Uₛ □ₛ pointsToSpec xLoc v1) ∧ₛ
-    ◇ₛ TrSpec.state (ThreadExprSat 0 [] (.val vUnit)) ∧ₛ
-    ◇ₛ TrSpec.state (ThreadExprSat 1 [] (.val v1)) ∧ₛ TrSpec.true
+def gClient : TrProp (EventCfg Exp State Empty) :=
+  ⌜True⌝ₜ ∧ₜ flagTrSpec xLoc ∧ₜ (pointsToSpec xLoc v0 Uₜ □ₜ pointsToSpec xLoc v1) ∧ₜ
+    ◇ₜ TrProp.state (ThreadExprSat 0 [] (.val vUnit)) ∧ₜ
+    ◇ₜ TrProp.state (ThreadExprSat 1 [] (.val v1)) ∧ₜ ⌜True⌝ₜ
 
-theorem gClient_external_subset : (gClient (GF := GF)).external ⊆ rClient := by
+theorem gClient_external_subset : gClient ⊆ rClient := by
   intro τ ⟨_, hflag, hu, hf₁, hf₂, _⟩
   exact ⟨FlagStable.flagTrSpec_external_subset xLoc τ hflag, hu, hf₁, hf₂⟩
 
-variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+  [FullDomain GF]
 
 /-- Inferred: the names are ghost existentials, the flag's predicates are unfolded. -/
 theorem guar_clientRes (μ₁ μ₂ : Measure) : ⊢@{IProp GF} clientRes μ₁ μ₂ ⊨ₜ gClient := by
   unfold clientRes gClient
-  exact IntoGuar.into_guar
+  -- The instance, with its rank side conditions, is larger than the default bound of 128.
+  set_option synthInstance.maxSize 512 in
+  exact (intoGuar_exists_ghost (hP := clientRes_hasRank μ₁ μ₂) _ _).into_guar
 
 end Guarantee
 
@@ -282,8 +286,8 @@ section Adequacy
 
 /-- The initial resources of the threads, and their `lWP`s (the common part of the adequacy
 proofs). -/
-theorem flagClient_init {Idx : Type} [ModelGS Idx ExGF] [TemporalGS Exp State Empty ExGF]
-    [FairChoices Idx]
+theorem flagClient_init {Idx : Type} [M : ModelGS Idx ExGF] [FullDomain ExGF (G := M.toInvGS)]
+    [TemporalGS Exp State Empty ExGF] [FairChoices Idx]
     (hs : HeapStateGS ExGF) :
     letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
     bigSepM (M := HeapF) (fun l v => l ↦ v) σ0.heap ∗
@@ -320,20 +324,19 @@ theorem flagClient_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBe
   refine lwp_adequacy_temporal
     (GF := ExGF) σ0 tp0 gClient rClient gClient_external_subset τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
-  intro _ _
-  refine ⟨4, ?_⟩
+  intro _ _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hl, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), clientPost
   isplitl [Hσ]
   · iexact Hσ
-  iintro - HG -
+  iintro HG -
   ihave HG := init_threads σ0 tp0 $$ HG
   imod flagClient_init hs $$ [Hl HT] HG with ⟨%μ₁, %μ₂, HP, Hwp⟩
   · iframe
   imodintro
-  iexists clientRes μ₁ μ₂
+  iexists _, ⟨clientRes μ₁ μ₂, HasRank.fits⟩
   isplitr
   · iapply guar_clientRes
   iframe
@@ -351,8 +354,7 @@ theorem flagClient_safety_of (j : ThreadId) (hj : j < tp0.length) (Φ : ThreadId
     safetyIris j Φ τ := by
   refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 j Φ τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit hj ?_
-  intro _ _
-  refine ⟨4, ?_⟩
+  intro _ _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hl, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro
@@ -362,7 +364,7 @@ theorem flagClient_safety_of (j : ThreadId) (hj : j < tp0.length) (Φ : ThreadId
     exact fun v => pure_mono (hΦ v)
   isplitl [Hσ]
   · iexact Hσ
-  iintro - HG -
+  iintro HG -
   ihave HG := init_threads σ0 tp0 $$ HG
   imod flagClient_init hs $$ [Hl HT] HG with ⟨%μ₁, %μ₂, HP, Hwp⟩
   · iframe
