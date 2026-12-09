@@ -26,7 +26,7 @@ open Iris.ProgramLogic.EvContext (fill)
 
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
 variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] [Crash Expr State Event Val]
-variable {Idx : Type} [InvGS GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
+variable {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
   [TemporalInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr} {Φ Ψ : Val → IProp GF}
 
@@ -388,7 +388,7 @@ section Ectx
 
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
 variable [EctxLanguage Expr Ectx State Event Val] [Crash Expr State Event Val]
-variable {Idx : Type} [InvGS GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
+variable {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
   [TemporalInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr} {Φ : Val → IProp GF}
 
@@ -404,7 +404,8 @@ section Owned
 
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
 variable [Language Expr State Event Val] [EvContext Expr Ectx] [Crash Expr State Event Val]
-variable {Idx : Type} [InvGS GF] [ModelGS Idx GF] [Fairness.OwnedActions Idx Expr State]
+variable {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+  [Fairness.OwnedActions Idx Expr State]
   [LantanaGS Expr State Event Val GF] [TemporalInterp Expr State Event GF]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr} {Φ : Val → IProp GF}
 

@@ -132,7 +132,7 @@ count of its choice and a witness, or with the count alone. -/
 
 section Rules
 
-variable {GF : WorldSig} [InvGS GF]
+variable {GF : WorldSig} [InvGS GF] [InvDomain GF]
   [ModelGS Unit GF] [HeapGS GF] [TemporalInterp Exp State Empty GF]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : OblIds}
 

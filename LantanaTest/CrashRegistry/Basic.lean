@@ -21,7 +21,7 @@ open Lantana.Model
 open scoped Lantana.TrProp
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-  [Crash Expr State Event Val] {Idx : Type} [InvGS GF]
+  [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [InvDomain GF]
   [ModelGS Idx GF] [TemporalGS Expr State Event GF]
   [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 

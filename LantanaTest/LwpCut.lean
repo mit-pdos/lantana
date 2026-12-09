@@ -27,7 +27,7 @@ section Generic
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
 variable [Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type}
   [Fairness.Assumptions Idx Expr State] [Crash Expr State Event Val]
-  [G : InvGS GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
+  [InvGS GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
 variable {b : GF.I} {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr}
   {Φ Ψ : Val → IProp GF}
 
@@ -36,9 +36,9 @@ theorem layer_emp (v : Val) :
     lwpCut b s i E (v : Expr) Φ ⊢
       ∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr),
       historyInterp h n σ tp -∗
-      (letI := G.cut b; mupdFancy E E n iprop((historyInterp h n σ tp ∗ emp) ∗ Φ v)) := by
+      (letI := InvDomain.cut b; mupdFancy E E n iprop((historyInterp h n σ tp ∗ emp) ∗ Φ v)) := by
   refine lwpCut_unfold.1.trans ?_
-  letI := G.cut b
+  letI : InvDomain GF := InvDomain.cut b
   letI := TemporalInterp.empty (Expr := Expr) (State := State) (Event := Event) (GF := GF)
   rw [lwp.pre_of_toVal_some (Iris.ProgramLogic.ToVal.toVal_coe v)]
   unfold mupd historyTInterp
@@ -48,11 +48,11 @@ theorem layer_emp (v : Val) :
   iapply (show iprop(emp) ⊢ temporalInterp Expr State Event from .rfl)
   iempintro
 
-/-- Entering the cut by hand: the equation, then the cut invariant state and the empty layer as
+/-- Entering the cut by hand: the equation, then the cut domain and the empty layer as
 local instances (both are needed: without the second, a rule takes the global registry). -/
 theorem value_by_hand (v : Val) : Φ v ⊢ lwpCut b s i E (v : Expr) Φ := by
   rw [lwpCut_eq]
-  letI := G.cut b
+  letI : InvDomain GF := InvDomain.cut b
   letI := TemporalInterp.empty (Expr := Expr) (State := State) (Event := Event) (GF := GF)
   iintro H
   iapply lwp_value'
@@ -66,7 +66,7 @@ theorem value_tac (v : Val) : Φ v ⊢ lwpCut b s i E (v : Expr) Φ := by
 
 /-- A hypothesis that is the goal's judgment is unfolded with it. -/
 theorem imod_tac (P : IProp GF) :
-    (letI := G.cut b; iprop(|={E}=> P)) ∗ (P -∗ lwpCut b s i E e Φ) ⊢
+    (letI := InvDomain.cut b; iprop(|={E}=> P)) ∗ (P -∗ lwpCut b s i E e Φ) ⊢
       lwpCut b s i E e Φ := by
   iintro ⟨HP, H⟩
   lwp_cut
@@ -109,9 +109,10 @@ section HeapLang
 
 open Lantana.HeapLang
 
-variable {GF : WorldSig} {Idx : Type} [IG : InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
+omit [InvDomain GF] in
 /-- A load from a location that an invariant of rank zero, below the cut, keeps at `0`. -/
 theorem load_cut (b : GF.I) (hb : Rank.zero < b) (N : Namespace) (l : Loc) (i : ThreadId)
     (C : List ECtxItem) (G : OblIds) :
@@ -121,7 +122,7 @@ theorem load_cut (b : GF.I) (hb : Rank.zero < b) (N : Namespace) (l : Loc) (i : 
         (fun v => iprop(⌜v = hl_val(#0)⌝ ∗ threadExpr i C hl(&v))) := by
   iintro ⟨#Hinv, HT, HG, HF⟩
   lwp_cut
-  haveI := InDomain.cut_of_lt IG hb
+  haveI := InDomain.cut_of_lt hb
   iinv Hinv with Hl
   iapply lwp_load l (DFrac.own 1) hl_val(#0) $$ [HT HG HF Hl]
   · iframe HT Hl
@@ -200,7 +201,7 @@ open Lantana.HeapLang.Examples.Flag
 
 /-- The token and the flag over the cut at `b`. -/
 noncomputable def flagAt (b : GF.I) (l : Loc) (k : OblId) (ℓ : Layer) : IProp GF :=
-  letI := IG.cut b
+  letI : InvDomain GF := InvDomain.cut b
   iprop(flagTk l k ∗ isFlag l k ℓ)
 
 instance flagAt_hasRank (b : GF.I) (l : Loc) (k : OblId) (ℓ : Layer) :
@@ -225,12 +226,13 @@ instance setTask_persistent (b : GF.I) (μ : Measure) (l : Loc) (k : OblId) (ℓ
     Persistent (setTask b μ l k ℓ) := by
   unfold setTask; infer_instance
 
+omit [InvDomain GF] in
 theorem set_task (b : GF.I) (h0 : Rank.zero < b) (h1 : Rank.succ Rank.zero < b) :
     ∃ μ : Measure, ∀ (l : Loc) (k : OblId) (ℓ : Layer), ⊢@{IProp GF} setTask b μ l k ℓ := by
-  obtain ⟨μ, hs⟩ := (letI := IG.cut b
+  obtain ⟨μ, hs⟩ := (letI := InvDomain.cut b
     letI := TemporalInterp.empty (Expr := Exp) (State := State) (Event := Empty) (GF := GF)
-    haveI := InDomain.cut_of_lt IG h0
-    haveI := InDomain.cut_of_lt IG h1
+    haveI := InDomain.cut_of_lt h0
+    haveI := InDomain.cut_of_lt h1
     set_spec (GF := GF))
   refine ⟨μ, fun l k ℓ => ?_⟩
   unfold setTask flagAt

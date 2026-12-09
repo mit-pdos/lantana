@@ -56,7 +56,8 @@ coercion. -/
 example (γ : TicketLockMono.TicketLockName) : (γ : TicketLock.TicketLockName).γa = γ.γa := rfl
 
 section Ranks
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [TicketLockMonoG GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLockMonoG GF]
   [FairChoices Idx]
 
 /-- The registration of the mono cell has rank one. -/

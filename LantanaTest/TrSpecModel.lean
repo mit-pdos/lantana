@@ -7,7 +7,7 @@ module
 public import LantanaTest.Cameras
 
 /-! Tests for the model at the closed world of `LantanaTest.Cameras` over HeapLang: the
-allocation of the model at ghost names, over the invariant state of the world. -/
+allocation of the model at ghost names, over the interpretation of the world. -/
 
 namespace LantanaTest.TrSpecModel
 

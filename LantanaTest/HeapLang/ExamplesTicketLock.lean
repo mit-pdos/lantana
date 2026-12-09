@@ -49,7 +49,8 @@ instance : TicketLockG TLGF where
   aliveG := { elemG := ElemG.ofEqLift 4 rfl }
 
 section Ranks
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLockG GF]
   [FairChoices Idx]
 
 /-- A lock protecting a cell has rank two. -/
