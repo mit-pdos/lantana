@@ -65,7 +65,8 @@ theorem pointsToN_subset : (↑pointsToN : CoPset) ⊆ ⊤ \ ↑alwaysN :=
 /-! ## The invariant -/
 
 section Invariant
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+  [FairChoices Idx]
 
 /-- The flag is `0` until it is `1` (half of the until on `k`), after which it stays `1`. -/
 def flagInv (l : Loc) (k : OblId) : IProp GF :=
@@ -200,7 +201,8 @@ end Invariant
 /-! ## Specifications -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [G : InvGS GF] [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+  [FairChoices Idx]
 
 section Init
 variable [FullDomain GF]
@@ -275,8 +277,8 @@ end Init
 at any temporal layer and over any domain with these two ranks. -/
 
 section Use
-variable [TemporalInterp Exp State Empty GF] [InDomain G Rank.zero]
-  [InDomain G (Rank.succ Rank.zero)]
+variable [TemporalInterp Exp State Empty GF] [InDomain GF Rank.zero]
+  [InDomain GF (Rank.succ Rank.zero)]
 
 theorem set_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds)
     (p : Parent) (K : OblIds) (k : OblId) (ℓ : Layer) (C : List ECtxItem),

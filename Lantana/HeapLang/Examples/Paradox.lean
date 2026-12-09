@@ -43,7 +43,7 @@ open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-- The no-fuel rule: one pure step that pays no fuel, yet yields a witness credit for each
 obligation of `R` that is not discharged. -/
-class LwpNoLc (GF : WorldSig) {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+class LwpNoLc (GF : WorldSig) {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
     [FairChoices Idx] : Prop where
   lwp_pure_step_no_lc (s : Stuckness) (i : ThreadId) (E E' : CoPset) (e₁ e₂ : Exp) (φ : Prop)
     (Φ : Val → IProp GF) : PureExec φ 1 e₁ e₂ → φ →
@@ -149,7 +149,8 @@ theorem untilN_subset : (↑untilN : CoPset) ⊆ ⊤ \ ↑invN := by
   exact ndot_ne_disjoint nroot (by decide) p ⟨hp, h'⟩
 
 section Invariant
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [ParadoxG GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+  [ParadoxG GF]
   [FairChoices Idx]
 
 /-- The index `a` is registered with the obligation `k`. -/
@@ -178,7 +179,7 @@ instance pxEntry_hasRank (rm cj : GName) (a : Nat) (k : OblId) :
     HasRank (pxEntry (GF := GF) rm cj a k) (Rank.succ Rank.zero) := by
   unfold pxEntry; infer_instance
 
-omit [InvGS GF] [ModelGS Idx GF] [HeapGS GF] in
+omit [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF] in
 /-- `nextQ` unfolded (for `icases`, which does not unfold definitions). -/
 theorem nextQ_iff (rm cj : GName) (a : Nat) :
     nextQ (GF := GF) rm cj a ⊣⊢ cntLb cj (a + 1) ∗ ∃ k' : OblId, mapElem rm (a + 1) k' := by
@@ -229,7 +230,8 @@ end Invariant
 /-! ## The two loops -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [ParadoxG GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+  [ParadoxG GF]
   [FairChoices Idx] [FullDomain GF]
 
 /-- Thread `1` pays its steps with the fuel of its obligation `ck` of index `n`; in each
@@ -405,7 +407,8 @@ def gMain : TrProp (EventCfg Exp State Empty) :=
 theorem gMain_external_subset : gMain ⊆ rMain :=
   fun _ ⟨h₁, h₂, _⟩ => ⟨h₁, h₂⟩
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [ParadoxG GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+  [ParadoxG GF]
   [FairChoices Idx] [FullDomain GF]
 
 theorem guar_mainRes : ⊢@{IProp GF} mainRes ⊨ₜ gMain := by

@@ -136,7 +136,8 @@ theorem rankEq_max_one_succ_succ {I : Type _} [Rank I] (s : I) :
 attribute [local instance high] rankEq_max_one_succ_succ
 
 section Defs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLockG GF]
   [FairChoices Idx]
   [QueueG GF]
 
@@ -162,7 +163,7 @@ def contents (φ : Val → OblIds → IProp GF) : List (Val × OblIds) → Loc �
   | [], lh, lt => iprop(⌜lh = lt⌝ ∗ lh ↦ some vNone)
   | (v, B) :: vs, lh, lt => iprop(∃ l : Loc, lh ↦ some (vCell v l) ∗ φ v B ∗ contents φ vs l lt)
 
-omit [InvGS GF] [TicketLockG GF] [QueueG GF] in
+omit [InvGS GF] [InvDomain GF] [TicketLockG GF] [QueueG GF] in
 /-- The cells have the rank `s` of the elements' resources. -/
 theorem contents_hasRank (φ : Val → OblIds → IProp GF) {s : GF.I} [∀ v B, HasRank (φ v B) s]
     (vs : List (Val × OblIds)) (lh lt : Loc) : HasRank (contents φ vs lh lt) s := by
@@ -177,13 +178,13 @@ theorem contents_hasRank (φ : Val → OblIds → IProp GF) {s : GF.I} [∀ v B,
 
 attribute [instance] contents_hasRank
 
-omit [InvGS GF] [ModelGS Idx GF] [TicketLockG GF] [QueueG GF] in
+omit [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [TicketLockG GF] [QueueG GF] in
 theorem contents_nil (φ : Val → OblIds → IProp GF) (lh lt : Loc) :
     contents φ [] lh lt ⊣⊢ iprop(⌜lh = lt⌝ ∗ lh ↦ some vNone) := by
   rw [contents]
   exact .rfl
 
-omit [InvGS GF] [ModelGS Idx GF] [TicketLockG GF] [QueueG GF] in
+omit [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [TicketLockG GF] [QueueG GF] in
 theorem contents_cons (φ : Val → OblIds → IProp GF) (v : Val) (B : OblIds)
     (vs : List (Val × OblIds)) (lh lt : Loc) :
     contents φ ((v, B) :: vs) lh lt ⊣⊢
@@ -255,7 +256,7 @@ def dequeueRes (m : Measure) (b : Bool) (wg : OblId) (i : ThreadId) (G : OblIds)
       else iprop(thKids i (G.insert g) ∗ thCarriers i (G.insert g)))
   | _ => iprop(False)
 
-omit [InvGS GF] [HeapGS GF] [TicketLockG GF] [FairChoices Idx] in
+omit [InvGS GF] [InvDomain GF] [HeapGS GF] [TicketLockG GF] [FairChoices Idx] in
 /-- The result of `dequeue` is `none` or `some v`. -/
 theorem dequeueRes_cases (m : Measure) (b : Bool) (wg : OblId) (i : ThreadId) (G : OblIds)
     (φ : Val → OblIds → IProp GF) (γ : QueueName) (ℓ : Layer) (x : Val) :
@@ -267,7 +268,7 @@ theorem dequeueRes_cases (m : Measure) (b : Bool) (wg : OblId) (i : ThreadId) (G
   | .injL (.lit .poison) | .injL (.lit (.loc _)) | .injL (.rec_ _ _ _) | .injL (.pair _ _)
   | .injL (.injL _) | .injL (.injR _) => exact false_elim
 
-omit [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF] [QueueG GF] in
+omit [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF] [QueueG GF] in
 /-- A big separating conjunction over a list of sets gives one over their union. -/
 theorem bigSepL_bigSepS_unionList (L : List OblIds) (P : OblId → IProp GF) :
     ([∗list] B ∈ L, [∗set] b ∈ B, P b) ⊢ [∗set] b ∈ unionList L, P b := by
@@ -284,7 +285,7 @@ theorem bigSepL_bigSepS_unionList (L : List OblIds) (P : OblId → IProp GF) :
     ihave HL := ih $$ HL
     iapply BigSepS.bigSepS_union_elim $$ HB HL
 
-omit [InvGS GF] [HeapGS GF] [TicketLockG GF] [QueueG GF] [FairChoices Idx] in
+omit [InvGS GF] [InvDomain GF] [HeapGS GF] [TicketLockG GF] [QueueG GF] [FairChoices Idx] in
 /-- The fuel of the elements behind the head, which move up one position: one unit each pays
 for their move to a new inbox. -/
 theorem queueFuels_shift (L : List OblIds) (ℓ : Layer) :
@@ -336,7 +337,8 @@ end Defs
 /-! ## Specifications -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLockG GF]
   [FairChoices Idx]
   [QueueG GF]
 variable [FullDomain GF]
@@ -421,7 +423,7 @@ theorem init_spec : ∃ μ : Measure, ∀ (φ : Val → OblIds → IProp GF) {s 
     rfl
   iframe Q Gd AL CF IFLA
 
-omit [InvGS GF] [ModelGS Idx GF] [TicketLockG GF] [QueueG GF] [FullDomain GF] in
+omit [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [TicketLockG GF] [QueueG GF] [FullDomain GF] in
 /-- The last cell of the queue, and the cells with one more element once it is filled. -/
 theorem contents_enqueue (φ : Val → OblIds → IProp GF) (vs : List (Val × OblIds)) (lh lt : Loc) :
     contents φ vs lh lt ⊢ lt ↦ some vNone ∗
@@ -1108,7 +1110,7 @@ def queueTrSpec (ql : Val) : TrProp (EventCfg Exp State Empty) :=
   ∃ₜ (lhptr : Loc) (ltptr : Loc) (tl : Val), ⌜ql = vQueue lhptr ltptr tl⌝ₜ ∧ₜ
     aliveFairLockTrSpec tl
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF]
   [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF] [QueueG GF] [FairChoices Idx] [FullDomain GF]
 
 theorem guar_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → IProp GF)
