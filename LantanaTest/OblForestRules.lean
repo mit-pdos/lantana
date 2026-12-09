@@ -97,6 +97,19 @@ variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
 variable [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [TemporalInterp Expr State Event GF]
 
+/-- Allocating an obligation below a thread and into its bill, and checking its witness. -/
+example (E : CoPset) (i : ThreadId) (K G : OblIds) (ℓ : Layer) (μ : Measure) :
+    (thKids i K ∗ thCarriers i G : IProp GF) ⊢ |={E}=>m ∃ k : OblId, thKids i (K.insert k) ∗
+      thCarriers i (G.insert k) ∗ Obl.assigned k (Qp.half 1) ∗
+      (Wit.cred k 0 ∨ Obl.discharged k) := by
+  iintro ⟨T, HG⟩
+  ihave B := Par.le_thread (GF := GF) i ℓ
+  imod Obl.alloc_assigned E (.thread i) K G ℓ μ $$ B T HG with ⟨%k, %_, T, HG, -, A, -, #W, -⟩
+  imod Obl.check_witness E k ℓ $$ W with C
+  imodintro
+  iexists k
+  iframe T HG A C
+
 /-- Witness-layer induction with an empty set of fuels. -/
 example (k : OblId) (ℓ l : Layer) (hl : ℓ < l) (P : IProp GF)
     (IND : ⊢ (Wit.cred k 1 ==∗ ([∗set] g ∈ (∅ : OblIds), Obl.fuel g l 1) ∗ P) ==∗ P) :

@@ -1238,13 +1238,13 @@ theorem Fair.wit_alloc_of_countsOn (E : CoPset) {S : Idx → Prop} {c : Idx → 
   unfold Fair.countsOn
   exact Fair.wit_alloc_of_counts E (ite_eq_left hf)
 
-theorem Obl.alloc_assigned (E : CoPset) (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure)
-    {r : GF.I} [InDomain M.toInvGS r] :
+theorem Obl.alloc_assigned (E : CoPset) (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
     Par.le (GF := GF) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗
       |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
         oblKids k ∅ ∗ Obl.assigned k (Qp.half 1) ∗ Obl.fuel k ℓ μ ∗ Wit.layer k ℓ ∗
-        (∀ (E : CoPset) (N : Namespace) (P R : IProp GF) (r₁ r₂ : GF.I) (_ : HasRank P r₁)
-          (_ : HasRank R r₂) (_ : RankEq (Rank.max r₁ r₂) r), P ={E}=∗ Obl.inv N k P R) := by
+        (∀ (E : CoPset) (N : Namespace) (P R : IProp GF) (r₁ r₂ r : GF.I) (_ : HasRank P r₁)
+          (_ : HasRank R r₂) (_ : RankEq (Rank.max r₁ r₂) r) (_ : InDomain M.toInvGS r),
+          P ={E}=∗ Obl.inv N k P R) := by
   iintro Hl C HB
   imod Obl.new E p K B ℓ μ $$ Hl C HB with ⟨%k, %hk, C, HB, Ck, A, F, W⟩
   icases (Obl.assigned_halves k).1 $$ A with ⟨A1, A2⟩
@@ -1254,7 +1254,7 @@ theorem Obl.alloc_assigned (E : CoPset) (p : Parent) (K B : OblIds) (ℓ : Layer
   isplitr
   · ipureintro
     exact hk
-  iintro %E' %N %P %R %r₁ %r₂ %_ %_ %_ HP
+  iintro %E' %N %P %R %r₁ %r₂ %r %_ %_ %_ %_ HP
   iapply Obl.inv_alloc_assigned E' N k P R $$ A2 HP
 
 /-- Moving a set `X` of children of `p₁` below `p₂`, into the bill of `p₂`: one unit of fuel
@@ -1373,15 +1373,16 @@ theorem Obl.move_up_set (E : CoPset) (p : Parent) (K B : OblIds) (k : OblId) (Kk
     · exact hx₂ (mem_singleton.mp hy ▸ mem_union.mpr (.inr hy₂))
     · exact hdis y ⟨hy, hy₂⟩
 
-theorem Obl.alloc_discharged (E : CoPset) (ℓ : Layer) {r : GF.I} [InDomain M.toInvGS r] :
+theorem Obl.alloc_discharged (E : CoPset) (ℓ : Layer) :
     ⊢ |={E}=>m ∃ k : OblId, Obl.discharged (GF := GF) k ∗ Wit.layer k ℓ ∗
-      (∀ (E : CoPset) (N : Namespace) (P R : IProp GF) (r₁ r₂ : GF.I) (_ : HasRank P r₁)
-        (_ : HasRank R r₂) (_ : RankEq (Rank.max r₁ r₂) r), R ={E}=∗ Obl.inv N k P R) := by
+      (∀ (E : CoPset) (N : Namespace) (P R : IProp GF) (r₁ r₂ r : GF.I) (_ : HasRank P r₁)
+        (_ : HasRank R r₂) (_ : RankEq (Rank.max r₁ r₂) r) (_ : InDomain M.toInvGS r),
+        R ={E}=∗ Obl.inv N k P R) := by
   imod Obl.new_discharged E ℓ with ⟨%k, #D, W⟩
   imodintro
   iexists k
   iframe D W
-  iintro %E' %N %P %R %r₁ %r₂ %_ %_ %_ HR
+  iintro %E' %N %P %R %r₁ %r₂ %r %_ %_ %_ %_ HR
   iapply Obl.inv_alloc_discharged E' N k P R $$ D HR
 
 theorem Obl.check_witnesses (E : CoPset) (R : OblIds) :
