@@ -548,6 +548,370 @@ theorem untilI_discharge {r r' : GF.I} [HasRank P r] [HasRank Q r']
           (Q ∗ Par.kids p (K.erase k) ∗ Obl.discharged k)) := by
   rw [untilI_eq]; exact untilIGuar_discharge hN
 
+/-! ### Sets of untils
+
+A set of untils opened at once, and a forest of them discharged in one model update. The
+contents of the set share their ranks. -/
+
+section Sets
+open BigSepS LawfulSet
+variable {S : OblIds} {E' : CoPset} {N : OblId → Namespace} {P Q : OblId → IProp GF}
+
+/-- Opening the invariants of a finite set of untils held in full, whose namespaces are pairwise
+disjoint and outside `E'`, with one closing for all. -/
+theorem untilIGuar_acc_assigned_set {r r' : GF.I} [∀ k, HasRank (P k) r] [∀ k, HasRank (Q k) r']
+    [InDomain M.toInvGS (Rank.max r r')] {G₁ G₂ : OblId → TrProp (EventCfg Expr State Event)}
+    (hE' : E' ⊆ E) (hN : ∀ k, k ∈ S → ↑(N k) ⊆ E \ E')
+    (hdisj : ∀ k k', k ∈ S → k' ∈ S → k ≠ k' → (↑(N k) : CoPset) ## ↑(N k')) :
+    ([∗set] k ∈ S, untilIGuar (N k) k 1 (P k) (Q k) (G₁ k) (G₂ k)) ⊢ |={E, E'}=>
+      ([∗set] k ∈ S, (Obl.assigned k 1 ∗ P k) ∗ (Q k ⊨ₜ G₂ k)) ∗
+      (([∗set] k ∈ S, Obl.variant k (P k) (untilDischarged (Rank.max r r') k (G₂ k))) ={E', E}=∗
+        [∗set] k ∈ S, (Obl.assigned k (Qp.half 1) -∗
+          untilIGuar (N k) k 1 (P k) (Q k) (G₁ k) (G₂ k))) := by
+  induction S using FiniteSet.set_ind generalizing E with
+  | hemp =>
+    iintro -
+    iapply fupd_mask_intro hE'
+    iintro Hclose
+    isplitr
+    · iapply bigSepS_empty.2
+      iempintro
+    · iintro -
+      imod Hclose with -
+      imodintro
+      iapply bigSepS_empty.2
+      iempintro
+  | hadd x T hx ih =>
+    have hNx' := hN x (mem_insert.2 (.inl rfl))
+    have hNx : ↑(N x) ⊆ E := fun p hp => (mem_diff.1 (hNx' p hp)).1
+    have hE'x : E' ⊆ E \ ↑(N x) := fun p hp =>
+      mem_diff.2 ⟨hE' p hp, fun hpN => (mem_diff.1 (hNx' p hpN)).2 hp⟩
+    have hNT : ∀ k, k ∈ T → ↑(N k) ⊆ (E \ ↑(N x)) \ E' := fun k hk p hp => by
+      have hkx : k ≠ x := fun h => hx (h ▸ hk)
+      have hp' := mem_diff.1 (hN k (mem_insert_of_mem hk) p hp)
+      exact mem_diff.2 ⟨mem_diff.2 ⟨hp'.1, fun hpN =>
+        hdisj k x (mem_insert_of_mem hk) (mem_insert.2 (.inl rfl)) hkx p ⟨hp, hpN⟩⟩, hp'.2⟩
+    have hdisjT : ∀ k k', k ∈ T → k' ∈ T → k ≠ k' → (↑(N k) : CoPset) ## ↑(N k') :=
+      fun k k' hk hk' => hdisj k k' (mem_insert_of_mem hk) (mem_insert_of_mem hk')
+    iintro Us
+    icases (bigSepS_insert hx).1 $$ Us with ⟨U, Us⟩
+    imod untilIGuar_acc_assigned hNx $$ U with ⟨H₁, #HG₂, ACC⟩
+    imod ih hE'x hNT hdisjT $$ Us with ⟨H, ACCs⟩
+    imodintro
+    isplitl [H₁ H]
+    · iapply (bigSepS_insert hx).2
+      iframe H₁ H
+      iexact HG₂
+    · iintro Vs
+      icases (bigSepS_insert hx).1 $$ Vs with ⟨V, Vs⟩
+      imod ACCs $$ Vs with Ws
+      imod ACC $$ V with W
+      imodintro
+      iapply (bigSepS_insert hx).2
+      iframe W Ws
+
+/-- The masks of the namespaces `N₀.@k` below `N₀`, opened from `E` to `E \ ↑N₀`. -/
+private theorem ndot_masks {N₀ : Namespace} (hN : ↑N₀ ⊆ E) :
+    E \ ↑N₀ ⊆ E ∧ (∀ k : OblId, ↑(N₀.@k) ⊆ E \ (E \ ↑N₀)) ∧
+      ∀ k k' : OblId, k ≠ k' → (↑(N₀.@k) : CoPset) ## ↑(N₀.@k') :=
+  ⟨diff_subset_left, fun k p hp => mem_diff.2 ⟨hN p (nclose_subseteq N₀ k p hp),
+    fun h => (mem_diff.1 h).2 (nclose_subseteq N₀ k p hp)⟩,
+    fun _ _ hkk' => ndot_ne_disjoint N₀ hkk'⟩
+
+/-- The opening of a set of untils whose namespaces `N₀.@k` lie below `N₀`. -/
+theorem untilIGuar_acc_assigned_set_ndot {r r' : GF.I} [∀ k, HasRank (P k) r]
+    [∀ k, HasRank (Q k) r'] [InDomain M.toInvGS (Rank.max r r')]
+    {G₁ G₂ : OblId → TrProp (EventCfg Expr State Event)} {N₀ : Namespace} (hN : ↑N₀ ⊆ E) :
+    ([∗set] k ∈ S, untilIGuar (N₀.@k) k 1 (P k) (Q k) (G₁ k) (G₂ k)) ⊢ |={E, E \ ↑N₀}=>
+      ([∗set] k ∈ S, (Obl.assigned k 1 ∗ P k) ∗ (Q k ⊨ₜ G₂ k)) ∗
+      (([∗set] k ∈ S, Obl.variant k (P k) (untilDischarged (Rank.max r r') k (G₂ k)))
+        ={E \ ↑N₀, E}=∗
+        [∗set] k ∈ S, (Obl.assigned k (Qp.half 1) -∗
+          untilIGuar (N₀.@k) k 1 (P k) (Q k) (G₁ k) (G₂ k))) :=
+  have ⟨hE', hNk, hdisj⟩ := ndot_masks hN
+  untilIGuar_acc_assigned_set hE' (fun k _ => hNk k) fun k k' _ _ => hdisj k k'
+
+/-- The records of the right formulas of a set of discharged obligations, from one resource `X`,
+given back, that implies each of them by its own wand (`OblIds.bigSepS_wand_intro` builds the
+wands from a lemma); the records are taken at a rank `s` above the ranks of the formulas and of
+`X`. -/
+theorem untilIGuar_record_discharged_set {r' s t : GF.I} [∀ k, HasRank (Q k) r']
+    {G₂ : OblId → TrProp (EventCfg Expr State Event)} (E : CoPset) {X : IProp GF} [HasRank X t]
+    (hs : r' ≤ s) (hX : t ≤ s) :
+    ([∗set] k ∈ S, (Q k ⊨ₜ G₂ k) ∗ Obl.discharged k ∗ (X -∗ Q k)) ⊢ X -∗
+      |={E}=>m X ∗ [∗set] k ∈ S, Obl.variant k (P k) (untilDischarged s k (G₂ k)) := by
+  induction S using FiniteSet.set_ind with
+  | hemp =>
+    iintro - HX
+    imodintro
+    iframe HX
+    iapply bigSepS_empty.2
+    iempintro
+  | hadd x T hx ih =>
+    iintro Hs HX
+    icases (bigSepS_insert hx).1 $$ Hs with ⟨⟨#HG₂, #D, HXQ⟩, Hs⟩
+    ihave #HG : (iprop(X ∗ (X -∗ Q x)) ⊨ₜ G₂ x) $$ []
+    · iapply guar_mono (Rank.le_trans (Rank.le_max_right t r') (Rank.le_max_right t _)) $$ []
+        HG₂
+      iintro !> ⟨HX, HXQ⟩
+      iapply HXQ $$ HX
+    imod untilIGuar_record_discharged E (Rank.max_le hX (Rank.max_le hX hs)) $$ HG D [HX HXQ]
+      with ⟨⟨HX, -⟩, #R⟩
+    · iframe HX HXQ
+    imod ih $$ Hs HX with ⟨HX, Vs⟩
+    imodintro
+    iframe HX
+    iapply (bigSepS_insert hx).2
+    iframe Vs
+    iapply (Obl.variant_unfold x (P x) _).2
+    iright
+    iframe D R
+
+theorem untilI_acc_assigned_set {r r' : GF.I} [∀ k, HasRank (P k) r] [∀ k, HasRank (Q k) r']
+    [InDomain M.toInvGS (Rank.max r r')] (hE' : E' ⊆ E) (hN : ∀ k, k ∈ S → ↑(N k) ⊆ E \ E')
+    (hdisj : ∀ k k', k ∈ S → k' ∈ S → k ≠ k' → (↑(N k) : CoPset) ## ↑(N k')) :
+    ([∗set] k ∈ S, untilI (Expr := Expr) (State := State) (N k) k 1 (P k) (Q k)) ⊢ |={E, E'}=>
+      ([∗set] k ∈ S, Obl.assigned k 1 ∗ P k) ∗
+      (([∗set] k ∈ S, Obl.variant k (P k) (untilDischarged (Rank.max r r') k
+          (TrProp.canon (Expr := Expr) (State := State) (Q k)))) ={E', E}=∗
+        [∗set] k ∈ S, (Obl.assigned k (Qp.half 1) -∗
+          untilI (Expr := Expr) (State := State) (N k) k 1 (P k) (Q k))) := by
+  simp only [untilI_eq]
+  iintro Us
+  imod untilIGuar_acc_assigned_set hE' hN hdisj $$ Us with ⟨H, ACC⟩
+  imodintro
+  iframe ACC
+  iapply bigSepS_mono_of_forall (fun _ => sep_elim_left) $$ H
+
+theorem untilI_acc_assigned_set_ndot {r r' : GF.I} [∀ k, HasRank (P k) r]
+    [∀ k, HasRank (Q k) r'] [InDomain M.toInvGS (Rank.max r r')] {N₀ : Namespace}
+    (hN : ↑N₀ ⊆ E) :
+    ([∗set] k ∈ S, untilI (Expr := Expr) (State := State) (N₀.@k) k 1 (P k) (Q k)) ⊢
+      |={E, E \ ↑N₀}=> ([∗set] k ∈ S, Obl.assigned k 1 ∗ P k) ∗
+      (([∗set] k ∈ S, Obl.variant k (P k) (untilDischarged (Rank.max r r') k
+          (TrProp.canon (Expr := Expr) (State := State) (Q k)))) ={E \ ↑N₀, E}=∗
+        [∗set] k ∈ S, (Obl.assigned k (Qp.half 1) -∗
+          untilI (Expr := Expr) (State := State) (N₀.@k) k 1 (P k) (Q k))) :=
+  have ⟨hE', hNk, hdisj⟩ := ndot_masks hN
+  untilI_acc_assigned_set hE' (fun k _ => hNk k) fun k k' _ _ => hdisj k k'
+
+theorem untilI_record_discharged_set {r' s t : GF.I} [∀ k, HasRank (Q k) r'] (E : CoPset)
+    {X : IProp GF} [HasRank X t] (hs : r' ≤ s) (hX : t ≤ s) :
+    ([∗set] k ∈ S, Obl.discharged k ∗ (X -∗ Q k)) ⊢ X -∗ |={E}=>m X ∗ [∗set] k ∈ S,
+      Obl.variant k (P k)
+        (untilDischarged s k (TrProp.canon (Expr := Expr) (State := State) (Q k))) :=
+  (bigSepS_mono_of_forall fun k => emp_sep.2.trans (sep_mono_left (guar_canon (Q k)))).trans
+    (untilIGuar_record_discharged_set E hs hX)
+
+theorem finallyI_acc_assigned_set {r' : GF.I} [∀ k, HasRank (Q k) r'] [InDomain M.toInvGS r']
+    (hE' : E' ⊆ E) (hN : ∀ k, k ∈ S → ↑(N k) ⊆ E \ E')
+    (hdisj : ∀ k k', k ∈ S → k' ∈ S → k ≠ k' → (↑(N k) : CoPset) ## ↑(N k')) :
+    ([∗set] k ∈ S, finallyI (Expr := Expr) (State := State) (N k) k 1 (Q k)) ⊢ |={E, E'}=>
+      ([∗set] k ∈ S, Obl.assigned k 1) ∗
+      (([∗set] k ∈ S, Obl.variant k iprop(True)
+          (untilDischarged r' k (TrProp.canon (Expr := Expr) (State := State) (Q k))))
+        ={E', E}=∗
+        [∗set] k ∈ S, (Obl.assigned k (Qp.half 1) -∗
+          finallyI (Expr := Expr) (State := State) (N k) k 1 (Q k))) := by
+  have := finallyI_inDomain (M := M) (r' := r')
+  have h := untilI_acc_assigned_set (Expr := Expr) (State := State) (P := fun _ => iprop(True))
+    (Q := Q) hE' hN hdisj
+  rw [Rank.max_zero_left] at h
+  unfold finallyI
+  iintro Us
+  imod h $$ Us with ⟨H, ACC⟩
+  ihave H := bigSepS_mono_of_forall (fun _ => sep_elim_left) $$ H
+  imodintro
+  iframe ACC H
+
+theorem finallyI_acc_assigned_set_ndot {r' : GF.I} [∀ k, HasRank (Q k) r']
+    [InDomain M.toInvGS r'] {N₀ : Namespace} (hN : ↑N₀ ⊆ E) :
+    ([∗set] k ∈ S, finallyI (Expr := Expr) (State := State) (N₀.@k) k 1 (Q k)) ⊢
+      |={E, E \ ↑N₀}=> ([∗set] k ∈ S, Obl.assigned k 1) ∗
+      (([∗set] k ∈ S, Obl.variant k iprop(True)
+          (untilDischarged r' k (TrProp.canon (Expr := Expr) (State := State) (Q k))))
+        ={E \ ↑N₀, E}=∗
+        [∗set] k ∈ S, (Obl.assigned k (Qp.half 1) -∗
+          finallyI (Expr := Expr) (State := State) (N₀.@k) k 1 (Q k))) :=
+  have ⟨hE', hNk, hdisj⟩ := ndot_masks hN
+  finallyI_acc_assigned_set hE' (fun k _ => hNk k) fun k k' _ _ => hdisj k k'
+
+theorem finallyI_record_discharged_set {r' s t : GF.I} [∀ k, HasRank (Q k) r'] (E : CoPset)
+    {X : IProp GF} [HasRank X t] (hs : r' ≤ s) (hX : t ≤ s) :
+    ([∗set] k ∈ S, Obl.discharged k ∗ (X -∗ Q k)) ⊢ X -∗ |={E}=>m X ∗ [∗set] k ∈ S,
+      Obl.variant k iprop(True)
+        (untilDischarged s k (TrProp.canon (Expr := Expr) (State := State) (Q k))) :=
+  untilI_record_discharged_set E hs hX
+
+/-- The discharge of a forest of untils whose invariants are open, in one model update at any
+mask, with one resource `X`, given back, that implies each right formula by its own wand; the
+records are taken at a rank `s` above the ranks of the formulas and of `X`. -/
+theorem untilIGuar_discharge_opened_forest {r' s t : GF.I} [∀ k, HasRank (Q k) r']
+    {G₂ : OblId → TrProp (EventCfg Expr State Event)} (E : CoPset)
+    (ps : List Parent) (K : Parent → OblIds) (kids : OblId → OblIds)
+    (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
+    (hcovered : ∀ x, x ∈ S → (∃ p, p ∈ ps ∧ x ∈ K p) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
+    {X : IProp GF} [HasRank X t] (hs : r' ≤ s) (hX : t ≤ s) :
+    ([∗list] p ∈ ps, Par.kids p (K p)) ⊢
+      ([∗set] k ∈ S, (Q k ⊨ₜ G₂ k) ∗ Obl.assigned k 1 ∗ oblKids k (kids k) ∗ (X -∗ Q k)) -∗
+        X -∗
+        |={E}=>m X ∗ ([∗list] p ∈ ps, Par.kids p (K p \ S)) ∗
+          [∗set] k ∈ S, Obl.discharged k ∗ Obl.variant k (P k) (untilDischarged s k (G₂ k)) := by
+  iintro Hps HS HX
+  icases bigSepS_sep.1 $$ HS with ⟨#HG, HS⟩
+  icases (bigSepS_mono_of_forall fun _ => sep_assoc.2).trans bigSepS_sep.1 $$ HS with ⟨HS, HXQ⟩
+  imod Obl.discharge_forest E ps K S kids hclosed hcovered $$ Hps [HS] with ⟨Hps, #HD⟩
+  · iapply bigSepS_mono_of_forall (fun _ => sep_comm.1) $$ HS
+  imod untilIGuar_record_discharged_set (P := P) E hs hX $$ [HXQ] HX with ⟨HX, HV⟩
+  · iapply bigSepS_sep.2
+    isplitr
+    · iexact HG
+    iapply bigSepS_sep.2
+    iframe HD HXQ
+  imodintro
+  iframe HX Hps
+  iapply bigSepS_sep.2
+  iframe HD HV
+
+/-- The discharge of a forest of untils whose invariants are open, where the parents `ps` end
+without children. -/
+theorem untilIGuar_discharge_opened_forest_all {r' s t : GF.I} [∀ k, HasRank (Q k) r']
+    {G₂ : OblId → TrProp (EventCfg Expr State Event)} (E : CoPset)
+    (ps : List Parent) (K : Parent → OblIds) (kids : OblId → OblIds) (hK : ∀ p, p ∈ ps → K p ⊆ S)
+    (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
+    (hcovered : ∀ x, x ∈ S → (∃ p, p ∈ ps ∧ x ∈ K p) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
+    {X : IProp GF} [HasRank X t] (hs : r' ≤ s) (hX : t ≤ s) :
+    ([∗list] p ∈ ps, Par.kids p (K p)) ⊢
+      ([∗set] k ∈ S, (Q k ⊨ₜ G₂ k) ∗ Obl.assigned k 1 ∗ oblKids k (kids k) ∗ (X -∗ Q k)) -∗
+        X -∗
+        |={E}=>m X ∗ ([∗list] p ∈ ps, Par.kids p ∅) ∗
+          [∗set] k ∈ S, Obl.discharged k ∗ Obl.variant k (P k) (untilDischarged s k (G₂ k)) := by
+  iintro Hps HS HX
+  imod untilIGuar_discharge_opened_forest (P := P) E ps K kids hclosed hcovered hs hX
+    $$ Hps HS HX with ⟨HX, Hps, HV⟩
+  imodintro
+  iframe HX HV
+  iapply BigSepL.bigSepL_mono ?_ $$ Hps
+  intro _ p hp
+  have hp' := hK p (List.mem_of_getElem? hp)
+  rw [eq_empty_iff.2 fun y hy => (mem_diff.1 hy).2 (hp' y (mem_diff.1 hy).1)]
+
+/-- The discharge of a forest of untils whose invariants are open, below the threads `js`, which
+end without children. -/
+theorem untilIGuar_discharge_opened_forest_threads {r' s t : GF.I} [∀ k, HasRank (Q k) r']
+    {G₂ : OblId → TrProp (EventCfg Expr State Event)}
+    (E : CoPset) (js : List ThreadId) (K : ThreadId → OblIds) (kids : OblId → OblIds)
+    (hK : ∀ j, j ∈ js → K j ⊆ S) (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
+    (hcovered : ∀ x, x ∈ S → (∃ j, j ∈ js ∧ x ∈ K j) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
+    {X : IProp GF} [HasRank X t] (hs : r' ≤ s) (hX : t ≤ s) :
+    ([∗list] j ∈ js, thKids j (K j)) ⊢
+      ([∗set] k ∈ S, (Q k ⊨ₜ G₂ k) ∗ Obl.assigned k 1 ∗ oblKids k (kids k) ∗ (X -∗ Q k)) -∗
+        X -∗
+        |={E}=>m X ∗ ([∗list] j ∈ js, thKids j ∅) ∗
+          [∗set] k ∈ S, Obl.discharged k ∗ Obl.variant k (P k) (untilDischarged s k (G₂ k)) := by
+  let K' : Parent → OblIds := fun p => match p with
+    | .thread j => K j
+    | .obl _ => ∅
+  have h := untilIGuar_discharge_opened_forest_all (P := P) (Q := Q) (G₂ := G₂) (X := X) E
+    (js.map .thread) K' kids
+    (fun p hp => by
+      obtain ⟨j, hj, rfl⟩ := List.mem_map.1 hp
+      exact hK j hj)
+    hclosed
+    (fun x hx => (hcovered x hx).imp_left fun ⟨j, hj, hxj⟩ =>
+      ⟨.thread j, List.mem_map_of_mem hj, hxj⟩) hs hX
+  rw [BigSepL.bigSepL_map, BigSepL.bigSepL_map] at h
+  exact h
+
+/-- The guarantees of the canonical readings, for the set `S`. -/
+private theorem bigSepS_guar_canon {r' : GF.I} [∀ k, HasRank (Q k) r'] (Φ : OblId → IProp GF) :
+    ([∗set] k ∈ S, Φ k) ⊢
+      [∗set] k ∈ S, (Q k ⊨ₜ TrProp.canon (Expr := Expr) (State := State) (Q k)) ∗ Φ k :=
+  bigSepS_mono_of_forall fun k => emp_sep.2.trans (sep_mono_left (guar_canon (Q k)))
+
+theorem untilI_discharge_opened_forest {r' s t : GF.I} [∀ k, HasRank (Q k) r'] (E : CoPset)
+    (ps : List Parent) (K : Parent → OblIds) (kids : OblId → OblIds)
+    (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
+    (hcovered : ∀ x, x ∈ S → (∃ p, p ∈ ps ∧ x ∈ K p) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
+    {X : IProp GF} [HasRank X t] (hs : r' ≤ s) (hX : t ≤ s) :
+    ([∗list] p ∈ ps, Par.kids p (K p)) ⊢
+      ([∗set] k ∈ S, Obl.assigned k 1 ∗ oblKids k (kids k) ∗ (X -∗ Q k)) -∗ X -∗
+        |={E}=>m X ∗ ([∗list] p ∈ ps, Par.kids p (K p \ S)) ∗
+          [∗set] k ∈ S, Obl.discharged k ∗ Obl.variant k (P k)
+            (untilDischarged s k (TrProp.canon (Expr := Expr) (State := State) (Q k))) := by
+  iintro Hps HS
+  iapply untilIGuar_discharge_opened_forest (P := P) E ps K kids hclosed hcovered hs hX $$ Hps
+  iapply bigSepS_guar_canon $$ HS
+
+theorem untilI_discharge_opened_forest_all {r' s t : GF.I} [∀ k, HasRank (Q k) r'] (E : CoPset)
+    (ps : List Parent) (K : Parent → OblIds) (kids : OblId → OblIds) (hK : ∀ p, p ∈ ps → K p ⊆ S)
+    (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
+    (hcovered : ∀ x, x ∈ S → (∃ p, p ∈ ps ∧ x ∈ K p) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
+    {X : IProp GF} [HasRank X t] (hs : r' ≤ s) (hX : t ≤ s) :
+    ([∗list] p ∈ ps, Par.kids p (K p)) ⊢
+      ([∗set] k ∈ S, Obl.assigned k 1 ∗ oblKids k (kids k) ∗ (X -∗ Q k)) -∗ X -∗
+        |={E}=>m X ∗ ([∗list] p ∈ ps, Par.kids p ∅) ∗
+          [∗set] k ∈ S, Obl.discharged k ∗ Obl.variant k (P k)
+            (untilDischarged s k (TrProp.canon (Expr := Expr) (State := State) (Q k))) := by
+  iintro Hps HS
+  iapply untilIGuar_discharge_opened_forest_all (P := P) E ps K kids hK hclosed hcovered hs hX
+    $$ Hps
+  iapply bigSepS_guar_canon $$ HS
+
+theorem untilI_discharge_opened_forest_threads {r' s t : GF.I} [∀ k, HasRank (Q k) r']
+    (E : CoPset) (js : List ThreadId) (K : ThreadId → OblIds) (kids : OblId → OblIds)
+    (hK : ∀ j, j ∈ js → K j ⊆ S) (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
+    (hcovered : ∀ x, x ∈ S → (∃ j, j ∈ js ∧ x ∈ K j) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
+    {X : IProp GF} [HasRank X t] (hs : r' ≤ s) (hX : t ≤ s) :
+    ([∗list] j ∈ js, thKids j (K j)) ⊢
+      ([∗set] k ∈ S, Obl.assigned k 1 ∗ oblKids k (kids k) ∗ (X -∗ Q k)) -∗ X -∗
+        |={E}=>m X ∗ ([∗list] j ∈ js, thKids j ∅) ∗
+          [∗set] k ∈ S, Obl.discharged k ∗ Obl.variant k (P k)
+            (untilDischarged s k (TrProp.canon (Expr := Expr) (State := State) (Q k))) := by
+  iintro Hjs HS
+  iapply untilIGuar_discharge_opened_forest_threads (P := P) E js K kids hK hclosed hcovered hs
+    hX $$ Hjs
+  iapply bigSepS_guar_canon $$ HS
+
+theorem finallyI_discharge_opened_forest {r' s t : GF.I} [∀ k, HasRank (Q k) r'] (E : CoPset)
+    (ps : List Parent) (K : Parent → OblIds) (kids : OblId → OblIds)
+    (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
+    (hcovered : ∀ x, x ∈ S → (∃ p, p ∈ ps ∧ x ∈ K p) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
+    {X : IProp GF} [HasRank X t] (hs : r' ≤ s) (hX : t ≤ s) :
+    ([∗list] p ∈ ps, Par.kids p (K p)) ⊢
+      ([∗set] k ∈ S, Obl.assigned k 1 ∗ oblKids k (kids k) ∗ (X -∗ Q k)) -∗ X -∗
+        |={E}=>m X ∗ ([∗list] p ∈ ps, Par.kids p (K p \ S)) ∗
+          [∗set] k ∈ S, Obl.discharged k ∗ Obl.variant k iprop(True)
+            (untilDischarged s k (TrProp.canon (Expr := Expr) (State := State) (Q k))) :=
+  untilI_discharge_opened_forest E ps K kids hclosed hcovered hs hX
+
+theorem finallyI_discharge_opened_forest_all {r' s t : GF.I} [∀ k, HasRank (Q k) r']
+    (E : CoPset) (ps : List Parent) (K : Parent → OblIds)
+    (kids : OblId → OblIds) (hK : ∀ p, p ∈ ps → K p ⊆ S) (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
+    (hcovered : ∀ x, x ∈ S → (∃ p, p ∈ ps ∧ x ∈ K p) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
+    {X : IProp GF} [HasRank X t] (hs : r' ≤ s) (hX : t ≤ s) :
+    ([∗list] p ∈ ps, Par.kids p (K p)) ⊢
+      ([∗set] k ∈ S, Obl.assigned k 1 ∗ oblKids k (kids k) ∗ (X -∗ Q k)) -∗ X -∗
+        |={E}=>m X ∗ ([∗list] p ∈ ps, Par.kids p ∅) ∗
+          [∗set] k ∈ S, Obl.discharged k ∗ Obl.variant k iprop(True)
+            (untilDischarged s k (TrProp.canon (Expr := Expr) (State := State) (Q k))) :=
+  untilI_discharge_opened_forest_all E ps K kids hK hclosed hcovered hs hX
+
+theorem finallyI_discharge_opened_forest_threads {r' s t : GF.I} [∀ k, HasRank (Q k) r']
+    (E : CoPset) (js : List ThreadId)
+    (K : ThreadId → OblIds) (kids : OblId → OblIds) (hK : ∀ j, j ∈ js → K j ⊆ S)
+    (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
+    (hcovered : ∀ x, x ∈ S → (∃ j, j ∈ js ∧ x ∈ K j) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
+    {X : IProp GF} [HasRank X t] (hs : r' ≤ s) (hX : t ≤ s) :
+    ([∗list] j ∈ js, thKids j (K j)) ⊢
+      ([∗set] k ∈ S, Obl.assigned k 1 ∗ oblKids k (kids k) ∗ (X -∗ Q k)) -∗ X -∗
+        |={E}=>m X ∗ ([∗list] j ∈ js, thKids j ∅) ∗
+          [∗set] k ∈ S, Obl.discharged k ∗ Obl.variant k iprop(True)
+            (untilDischarged s k (TrProp.canon (Expr := Expr) (State := State) (Q k))) :=
+  untilI_discharge_opened_forest_threads E js K kids hK hclosed hcovered hs hX
+
+end Sets
+
 end Rules
 
 end Lantana
