@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Iris.Instances.Lib.GhostMap
 public import Lantana.HeapLang.ProofMode
 public import Lantana.HeapLang.TemporalLaws
 public import Lantana.Trace
@@ -29,7 +28,7 @@ public import Lantana.Trace
 
 namespace Lantana.HeapLang.Examples
 
-open Iris Iris.BI Iris.ProofMode Lantana Lantana.HeapLang Lantana.Language
+open Iris Iris.BI Iris.ProofMode NoStepIndex Lantana Lantana.HeapLang Lantana.Language
 
 /-! ## Sets of two obligations -/
 
@@ -50,7 +49,7 @@ abbrev IntMap (V : Type _) := Std.ExtTreeMap Int V compare
 /-! ## Halves of a points-to -/
 
 section PointsTo
-variable {GF : BundledGFunctors} [HeapStateGS GF]
+variable {GF : WorldSig} [HeapStateGS GF]
 
 /-- A points-to is two halves. -/
 theorem pointsTo_halves (l : Loc) (v : Option Val) :
@@ -65,14 +64,14 @@ end PointsTo
 /-! ## Halves of a ghost map element -/
 
 section GhostMap
-variable {GF : BundledGFunctors} {K V : Type _} {H : Type _ → Type _}
-  [Iris.Std.LawfulFiniteMap H K] [GhostMapG GF K V H]
+variable {GF : WorldSig} {K V : Type _} {H : Type _ → Type _}
+  [Iris.Std.LawfulFiniteMap H K] [GhostMapG GF.G K V H]
 
 /-- A ghost map element is two halves. -/
 theorem ghostMapElem_halves (γ : GName) (k : K) (v : V) :
     (γ ↪◯MAP[k] v) ⊣⊢@{IProp GF} (γ ↪◯MAP[k]{.own (1 : Qp).half} v) ∗
       (γ ↪◯MAP[k]{.own (1 : Qp).half} v) := by
-  have h := (ghost_map_elem_fractional (GF := GF) (H := H) γ k v).fractional
+  have h := (inferInstance : Fractional (PROP := IProp GF) (γ ↪◯MAP[k]{.own ·} v)).fractional
     (1 : Qp).half (1 : Qp).half
   rw [Qp.half_add_half] at h
   exact h
@@ -82,18 +81,19 @@ end GhostMap
 /-! ## Terminating on a `finallyI` -/
 
 section Terminate
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+  [FullDomain GF]
 
-/-- Discharging a `finallyI` on the thread's final value, with a later credit from an earlier
-step: the thread then has no children and terminates with its running handle. -/
+/-- Discharging a `finallyI` on the thread's final value: the thread then has no children and
+terminates with its running handle. -/
 theorem threadExpr_terminate_finally (i : ThreadId) (E : CoPset) (v : Val) (k : OblId)
     (N : Namespace) (hN : ↑N ⊆ E) :
-    threadExpr (GF := GF) i [] (.val v) ⊢ £ₙ 1 -∗ thActive i -∗ thKids i {k} -∗ oblKids k ∅ -∗
-      finallyI N k 1 (threadExpr i [] (.val v)) -∗
+    threadExpr (GF := GF) i [] (.val v) ⊢ thActive i -∗ thKids i {k} -∗ oblKids k ∅ -∗
+      finallyI (Expr := Exp) (State := State) N k 1 (threadExpr i [] (.val v)) -∗
       |={E}=>m threadExpr i [] (.val v) ∗ Th.done i := by
-  iintro HT Hc Ha HG Hk HF
+  iintro HT Ha HG Hk HF
   imod finallyI_discharge (.thread i) {k} hN (Iris.Std.LawfulSet.mem_singleton.mpr rfl)
-    $$ Hc HG Hk HF HT with ⟨HT, HG, -⟩
+    $$ HG Hk HF HT with ⟨HT, HG, -⟩
   imod Th.terminate E i $$ Ha [HG] with #Hd
   · iapply Par.kids_congr _ $$ HG
     intro z
@@ -110,14 +110,14 @@ end Terminate
 
 /-- The cameras of HeapLang's ghost state, before allocation: the heap (with its meta data)
 and the thread-expression map. -/
-class HeapStateGpreS (GF : BundledGFunctors) where
-  [genHeapPre : genHeapPreS Loc (Option Val) GF HeapF]
-  [threadMapPre : GhostMapG GF ThreadId Exp ThreadMap]
+class HeapStateGpreS (GF : WorldSig) where
+  [genHeapPre : genHeapPreS Loc (Option Val) GF.G HeapF]
+  [threadMapPre : GhostMapG GF.G ThreadId Exp ThreadMap]
 
 attribute [reducible, instance] HeapStateGpreS.genHeapPre HeapStateGpreS.threadMapPre
 
 section Alloc
-variable {GF : BundledGFunctors} [HeapStateGpreS GF]
+variable {GF : WorldSig} [HeapStateGpreS GF]
 
 /-- The ghost state of HeapLang from its names. -/
 abbrev _root_.Lantana.HeapLang.HeapStateGS.ofNames (γh γm γt : GName) : HeapStateGS GF where
@@ -133,9 +133,9 @@ theorem heapState_init (σ : State) (tp : ThreadPool Exp) :
       bigSepM (M := HeapF) (fun l v => l ↦ v) σ.heap ∗
       bigSepM (M := HeapF) (fun l _ => metaToken l ⊤) σ.heap ∗
       ([∗list] j ↦ e ∈ tp, threadExpr j [] e) := by
-  imod genHeap_init_names (L := Loc) (V := Option Val) (GF := GF) (H := HeapF) σ.heap with
+  imod genHeap_init_names (L := Loc) (V := Option Val) (G := GF.G) (H := HeapF) σ.heap with
     ⟨%γh, %γm, Hh, Hpts, Hmeta⟩
-  imod ghost_map_alloc (GF := GF) (K := ThreadId) (V := Exp) (H := ThreadMap)
+  imod ghost_map_alloc (G := GF.G) (K := ThreadId) (V := Exp) (H := ThreadMap)
     (ThreadPool.toMap tp) with ⟨%γt, Ha, Hfr⟩
   imodintro
   iexists Lantana.HeapLang.HeapStateGS.ofNames γh γm γt
@@ -155,7 +155,7 @@ end Alloc
 /-- The pieces of the initial threads that the adequacy theorems hand, for HeapLang: no thread
 is crashed (`init_threads_of_not_crashed`), so every thread gets its running handle, its empty
 children and its empty bill. -/
-theorem init_threads {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] (σ : State)
+theorem init_threads {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] (σ : State)
     (tp : ThreadPool Exp) :
     ([∗list] j ∈ List.range tp.length,
         (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) ⊢@{IProp GF}
