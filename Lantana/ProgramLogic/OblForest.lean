@@ -451,6 +451,25 @@ instance Fair.outcome_hasRank (k : FairWitId) (f : Idx) (e : Nat) (m : CounterMo
 instance Fair.witnesses_persistent (Rf : FairWitIds) :
     Persistent (Fair.witnesses (GF := GF) Rf) := by
   unfold Fair.witnesses; infer_instance
+instance Par.below_hasRank (p : Parent) (ℓ : Layer) :
+    HasRank (Par.below (GF := GF) p ℓ) Rank.zero := by
+  cases p <;> (unfold Par.below; infer_instance)
+instance Par.le_hasRank (p : Parent) (ℓ : Layer) :
+    HasRank (Par.le (GF := GF) p ℓ) Rank.zero := by
+  cases p <;> (unfold Par.le; infer_instance)
+instance Obl.fuels_hasRank (K : OblIds) (n : Measure) :
+    HasRank (Obl.fuels (GF := GF) K n) Rank.zero := by
+  unfold Obl.fuels; infer_instance
+instance Wit.layers_hasRank (R : OblIds) : HasRank (Wit.layers (GF := GF) R) Rank.zero := by
+  unfold Wit.layers; infer_instance
+instance Wit.creds_hasRank (R : OblIds) : HasRank (Wit.creds (GF := GF) R) Rank.zero := by
+  unfold Wit.creds; infer_instance
+instance Fair.witnesses_hasRank (Rf : FairWitIds) :
+    HasRank (Fair.witnesses (GF := GF) Rf) Rank.zero := by
+  unfold Fair.witnesses; infer_instance
+instance Fair.outcomes_hasRank (mv : Idx → CounterMove) (Rf : FairWitIds) :
+    HasRank (Fair.outcomes (GF := GF) mv Rf) Rank.zero := by
+  unfold Fair.outcomes; infer_instance
 
 /-! ## The base model update and the rounds of a step
 

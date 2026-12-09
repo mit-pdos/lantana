@@ -997,6 +997,10 @@ times. -/
 def Fair.countsOn (S : Idx → Prop) (c : Idx → Nat) : IProp GF :=
   Fair.counts fun f => if S f then some (c f) else none
 
+instance Fair.countsOn_hasRank (S : Idx → Prop) (c : Idx → Nat) :
+    HasRank (Fair.countsOn (GF := GF) S c) Rank.zero := by
+  unfold Fair.countsOn; infer_instance
+
 theorem Fair.countsOn_congr {S S' : Idx → Prop} {c c' : Idx → Nat} (hS : ∀ f, S f ↔ S' f)
     (hc : ∀ f, S f → c f = c' f) : Fair.countsOn (GF := GF) S c ⊣⊢ Fair.countsOn S' c' := by
   unfold Fair.countsOn
@@ -1094,6 +1098,10 @@ theorem Fair.countsOn_outcome_drop {S : Idx → Prop} {c : Idx → Nat} {f : Idx
 def embedFuels {A : Type} {r : A → A → Prop} (hwf : WellFounded r) (a : A)
     (F : OblMap (Layer × Measure)) : IProp GF :=
   iprop([∗map] f ↦ lm ∈ F, Obl.fuel f lm.1 (lm.2 * ⟪hwf, a⟫))
+
+instance embedFuels_hasRank {A : Type} {r : A → A → Prop} (hwf : WellFounded r) (a : A)
+    (F : OblMap (Layer × Measure)) : HasRank (embedFuels (GF := GF) hwf a F) Rank.zero := by
+  unfold embedFuels; infer_instance
 
 theorem embedFuels_init {A : Type} {r : A → A → Prop} (hwf : WellFounded r) (a : A) :
     ⊢ embedFuels (GF := GF) hwf a ∅ := by
