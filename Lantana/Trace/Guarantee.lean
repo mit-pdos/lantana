@@ -13,7 +13,7 @@ public import NoStepIndex.Tower.Floor
 /-! # Temporal guarantees `P ⊨ₜ G`: records, bundles and the one-step property
 
 The guarantee `P ⊨ₜ G` (`guar`, at the rank found for `P`): whenever `P` holds, the rest of the
-execution satisfies the trace property `G`. The certificates and bundles of the checks (`Cert`,
+execution satisfies the trace property `G`. The certificates and bundles of the checks (`cert`,
 `bundle`), the one-step properties of a running system (`physStep`, and `sysStep` at a rank),
 the records of a fact after a step (`record`) and their floors (`recordAt`), the canonical
 property `TrProp.canon` and the classes of state facts (`StateFact`, `StateEventsFact`).
@@ -82,46 +82,53 @@ structure FairRunAt [Language Expr State Event Val] [Crash Expr State Event Val]
 abbrev SysT (Expr State : Type) (GF : WorldSig) :=
   Nat → State → ThreadPool Expr → IProp GF
 
-/-- What the check at `n` at rank `s`, with the obligations `Ω`, certifies of an entry of rank
-below `s`: the property of an `always` entry, and the left property of an `until` entry while
-its obligation is not discharged. -/
-def Cert {I : Type _} [Rank I] (s : I) (n : Nat) (τf : Nat → EventCfg Expr State Event)
-    (Ω : Obligations) : RegEntry I (EventCfg Expr State Event) → Prop
-  | .mark => True
-  | .always s' _ G => s' < s → G ⟨n, τf⟩
-  | .until s' _ k G₁ _ => s' < s → get? Ω k ≠ some .discharged → G₁ ⟨n, τf⟩
+section Cert
+variable [MHistGS GF]
 
-theorem Cert.mono {I : Type _} [Rank I] {s t : I} {n : Nat} {τf : Nat → EventCfg Expr State Event}
-    {Ω : Obligations} {e : RegEntry I (EventCfg Expr State Event)} (h : s ≤ t)
-    (hc : Cert t n τf Ω e) : Cert s n τf Ω e := by
+/-- What the check at `n` at rank `s` certifies of an entry of rank below `s`: the property of
+an `always` entry; the left or the right property of an `until` entry, unless its obligation
+was discharged at a position before `n`. -/
+def cert (s : GF.I) (n : Nat) (τf : Nat → EventCfg Expr State Event) :
+    RegEntry GF.I (EventCfg Expr State Event) → IProp GF
+  | .mark => iprop(True)
+  | .always s' _ G => iprop(⌜s' < s → G ⟨n, τf⟩⌝)
+  | .until s' _ k G₁ G₂ => iprop(⌜s' < s → G₁ ⟨n, τf⟩ ∨ G₂ ⟨n, τf⟩⌝ ∨
+      ∃ (n' i' : Nat) (Ω' : Obligations), ⌜n' < n⌝ ∗ eventObl i' (n', Ω') k .discharged)
+
+instance cert_persistent (s : GF.I) (n : Nat) (τf : Nat → EventCfg Expr State Event)
+    (e : RegEntry GF.I (EventCfg Expr State Event)) : Persistent (cert (GF := GF) s n τf e) := by
+  cases e <;> unfold cert <;> infer_instance
+
+theorem cert_mono {s t : GF.I} {n : Nat} {τf : Nat → EventCfg Expr State Event}
+    {e : RegEntry GF.I (EventCfg Expr State Event)} (h : s ≤ t) :
+    cert t n τf e ⊢ cert (GF := GF) s n τf e := by
   cases e with
-  | mark => trivial
-  | always s' N G => exact fun hs => hc (Rank.lt_of_lt_of_le hs h)
-  | «until» s' N k G₁ G₂ => exact fun hs => hc (Rank.lt_of_lt_of_le hs h)
+  | mark => exact .rfl
+  | always s' N G => exact pure_mono fun hc hs => hc (Rank.lt_of_lt_of_le hs h)
+  | «until» s' N k G₁ G₂ =>
+    exact or_mono (pure_mono fun hc hs => hc (Rank.lt_of_lt_of_le hs h)) .rfl
+
+end Cert
 
 section Bundle
-variable [TemporalGS Expr State Event GF]
+variable [MHistGS GF] [TemporalGS Expr State Event GF]
 
-/-- The bundle of the check at `n` at rank `s`, with the obligations `Ω`: a registry prefix
-ending with the marker of `n`, and the certificates of its entries. -/
+/-- The bundle of the check at `n` at rank `s`: a registry prefix ending with the marker of `n`,
+and the certificates of its entries. -/
 def bundle (s : GF.I) (l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))) (n : Nat)
-    (τf : Nat → EventCfg Expr State Event) (Ω : Obligations) : IProp GF :=
-  iprop(regLb l ∗ ⌜l.getLast? = some (n, .mark) ∧ ∀ pe ∈ l, Cert s n τf Ω pe.2⌝)
+    (τf : Nat → EventCfg Expr State Event) : IProp GF :=
+  iprop(regLb l ∗ ⌜l.getLast? = some (n, .mark)⌝ ∗ [∗list] pe ∈ l, cert s n τf pe.2)
 
 instance bundle_persistent (s : GF.I) (l : List (Nat × RegEntry GF.I (EventCfg Expr State Event)))
-    (n : Nat) (τf : Nat → EventCfg Expr State Event) (Ω : Obligations) :
-    Persistent (bundle (GF := GF) s l n τf Ω) := by
+    (n : Nat) (τf : Nat → EventCfg Expr State Event) :
+    Persistent (bundle (GF := GF) s l n τf) := by
   unfold bundle; infer_instance
 
 theorem bundle_mono {s t : GF.I} {l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))}
-    {n : Nat} {τf : Nat → EventCfg Expr State Event} {Ω : Obligations} (h : s ≤ t) :
-    bundle t l n τf Ω ⊢ bundle (GF := GF) s l n τf Ω := by
+    {n : Nat} {τf : Nat → EventCfg Expr State Event} (h : s ≤ t) :
+    bundle t l n τf ⊢ bundle (GF := GF) s l n τf := by
   unfold bundle
-  iintro ⟨#Hl, %⟨hlast, hc⟩⟩
-  isplitl
-  · iexact Hl
-  · ipureintro
-    exact ⟨hlast, fun pe hpe => (hc pe hpe).mono h⟩
+  exact sep_mono_right (sep_mono_right (BigSepL.bigSepL_mono_of_forall (cert_mono h)))
 
 end Bundle
 
@@ -161,7 +168,7 @@ def sysStep (s : GF.I) (Sys : SysT Expr State GF) : IProp GF :=
         (tp' : ThreadPool Expr) (es' : List Event) (g' : List MEvent) (v' : Nat)
         (Ω' : Obligations) (W' : Witnesses) (FW' : FairWitMap (Idx × FairWitness)),
       ⌜OblStep γ n Ω Ω' ∧ FairRunAt τf sched γ δ (h ++ [(σ', tp', es')]) (n + 1) Ω' W' FW'⌝ ∗
-      bundle s l n τf Ω ∗ historyInterp (h ++ [(σ', tp', es')]) (n + 1) σ' tp' ∗
+      bundle s l n τf ∗ historyInterp (h ++ [(σ', tp', es')]) (n + 1) σ' tp' ∗
       modelInterp g' v' Ω' W' FW' (n + 1) tp'.length (Cfg.Crashed (tp', σ')) ∗
       Sys (n + 1) σ' tp')
 
@@ -176,7 +183,7 @@ def record (s : GF.I) (G : TrProp (EventCfg Expr State Event)) (n : Nat) : IProp
       (τf : Nat → EventCfg Expr State Event) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
       (δ : Idx → Nat → Nat) (σ : State) (tp : ThreadPool Expr),
     sysStep s Sys -∗ ⌜OblStep γ n Ω Ω' ∧ FairRunAt τf sched γ δ h (n + 1) Ω' W FW⌝ -∗
-    bundle s l n τf Ω -∗
+    bundle s l n τf -∗
     historyInterp h (n + 1) σ tp ∗
       modelInterp g v Ω' W FW (n + 1) tp.length (Cfg.Crashed (tp, σ)) ∗ Sys (n + 1) σ tp -∗
     |={⊤}=> ⌜G ⟨n, τf⟩⌝)
@@ -220,7 +227,7 @@ theorem sysStep_elim {s : GF.I} {Sys : SysT Expr State GF} {h : List (HistEntry 
         (tp' : ThreadPool Expr) (es' : List Event) (g' : List MEvent) (v' : Nat)
         (Ω' : Obligations) (W' : Witnesses) (FW' : FairWitMap (Idx × FairWitness)),
       ⌜OblStep γ n Ω Ω' ∧ FairRunAt τf sched γ δ (h ++ [(σ', tp', es')]) (n + 1) Ω' W' FW'⌝ ∗
-      bundle s l n τf Ω ∗ historyInterp (h ++ [(σ', tp', es')]) (n + 1) σ' tp' ∗
+      bundle s l n τf ∗ historyInterp (h ++ [(σ', tp', es')]) (n + 1) σ' tp' ∗
       modelInterp g' v' Ω' W' FW' (n + 1) tp'.length (Cfg.Crashed (tp', σ')) ∗
       Sys (n + 1) σ' tp' := by
   unfold sysStep
@@ -251,7 +258,7 @@ theorem record_intro (s : GF.I) (G : TrProp (EventCfg Expr State Event)) (n : Na
       (τf : Nat → EventCfg Expr State Event) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
       (δ : Idx → Nat → Nat) (σ : State) (tp : ThreadPool Expr),
     sysStep s Sys -∗ ⌜OblStep γ n Ω Ω' ∧ FairRunAt τf sched γ δ h (n + 1) Ω' W FW⌝ -∗
-    bundle s l n τf Ω -∗
+    bundle s l n τf -∗
     historyInterp h (n + 1) σ tp ∗
       modelInterp g v Ω' W FW (n + 1) tp.length (Cfg.Crashed (tp, σ)) ∗ Sys (n + 1) σ tp -∗
     |={⊤}=> ⌜G ⟨n, τf⟩⌝) ⊢ record s G n :=
@@ -264,7 +271,7 @@ theorem record_elim {s : GF.I} {G : TrProp (EventCfg Expr State Event)} {n : Nat
     {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat} {δ : Idx → Nat → Nat} {σ : State}
     {tp : ThreadPool Expr} (hr : FairRunAt τf sched γ δ h (n + 1) Ω' W FW)
     (hs : OblStep γ n Ω Ω') :
-    record s G n ∗ sysStep s Sys ∗ bundle s l n τf Ω ∗ historyInterp h (n + 1) σ tp ∗
+    record s G n ∗ sysStep s Sys ∗ bundle s l n τf ∗ historyInterp h (n + 1) σ tp ∗
       modelInterp g v Ω' W FW (n + 1) tp.length (Cfg.Crashed (tp, σ)) ∗ Sys (n + 1) σ tp ⊢
     |={⊤}=> ⌜G ⟨n, τf⟩⌝ := by
   unfold record
@@ -279,7 +286,7 @@ theorem record_elim_le {s t : GF.I} {G : TrProp (EventCfg Expr State Event)} {n 
     {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat} {δ : Idx → Nat → Nat} {σ : State}
     {tp : ThreadPool Expr} (hst : s ≤ t) (hr : FairRunAt τf sched γ δ h (n + 1) Ω' W FW)
     (hs : OblStep γ n Ω Ω') :
-    record s G n ∗ sysStep t Sys ∗ bundle t l n τf Ω ∗ historyInterp h (n + 1) σ tp ∗
+    record s G n ∗ sysStep t Sys ∗ bundle t l n τf ∗ historyInterp h (n + 1) σ tp ∗
       modelInterp g v Ω' W FW (n + 1) tp.length (Cfg.Crashed (tp, σ)) ∗ Sys (n + 1) σ tp ⊢
     |={⊤}=> ⌜G ⟨n, τf⟩⌝ := by
   iintro ⟨#H, #ST, #Hb, HS⟩
