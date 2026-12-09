@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Iris.Instances.Lib.GhostVar
-public import Iris.Instances.Lib.GhostMap
+public import NoStepIndex.Ghost.Lib.GhostVar
+public import NoStepIndex.Ghost.Lib.GhostMap
 public import Lantana.Algebra.AuthMra
 public import Lantana.BaseLogic.GhostMapP
 public import Lantana.HeapLang.Examples.Lib
@@ -22,15 +22,14 @@ allocates the unlock obligation of the next ticket. A lock that cannot be delete
 
 * `γt`: the ticket map `Int → Option (OblId × Layer × Measure)` (a waiting ticket's container,
   its layer and the measure of the unlock obligation it will get; `none` once served). It holds
-  layers and measures (`Type 1`), so it is a `GhostMapPG` (`Lantana.BaseLogic.GhostMapP`,
-  Iris-Lean's ghost map over the universe-polymorphic `constOFP`); the other cameras are upstream
-  ones.
-* `γo`: the map `Int → Option OblId` of unlock obligations (Iris-Lean's `GhostMapG`, persistent
-  elements).
-* `γk`: the lock token's ghost variable (`GhostVarG GF Int`).
+  layers and measures (`Type 1`), so it is a `GhostMapPG` (`Lantana.BaseLogic.GhostMapP`, the
+  ghost map of a world signature with values in any universe); the other cameras are those of
+  `NoStepIndex.Ghost.Lib`.
+* `γo`: the map `Int → Option OblId` of unlock obligations (`GhostMapG`, persistent elements).
+* `γk`: the lock token's ghost variable (`GhostVarG GF.G Int`).
 * `γc`: the layer of the lock, an `AuthMra` on layers (`γ ↪LOCK_CF{dq} ℓ`, lower bounds
   `layerLb`), which synchronizes the layers of the waiting containers.
-* `γa`: the alive token (`GhostVarG GF Unit`): the full one deletes the lock.
+* `γa`: the alive token (`GhostVarG GF.G Unit`): the full one deletes the lock.
 
 ## The invariants
 
@@ -39,7 +38,8 @@ allocates the unlock obligation of the next ticket. A lock that cannot be delete
 map, whose values it ignores) and the holder's part `holderSt`: free (`c = n`, three quarters of
 `curr` and `R`), or ticket `c + 1` is the holder or about to be (`nextOwner`), with half of the
 `finallyI` of its unlock obligation. The lock token's invariant `lockTokenInv` holds the holder's
-part of `curr` and the other half of the `finallyI`.
+part of `curr` and the other half of the `finallyI`. The resource `R` has any rank `r`
+(`HasRank R r`); the invariants have rank `succ r`, `isFairLock` has rank `succ (succ r)`.
 
 ## Specifications
 
@@ -66,8 +66,8 @@ holder has not acquired.
 
 namespace Lantana.HeapLang.Examples.TicketLock
 
-open Iris Iris.BI Iris.Std Lantana Lantana.HeapLang Lantana.Language
-open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal Lantana.AuthMra
+open Iris Iris.BI Iris.Std NoStepIndex Lantana Lantana.HeapLang Lantana.Language
+open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal Lantana.AuthMra
 open scoped Iris.Std.PartialMap
 
 /-! ## The program -/
@@ -124,12 +124,12 @@ abbrev TMap (V : Type _) := Std.ExtTreeMap Int V compare
 /-- The cameras of the ticket lock: the ticket map (with layers and measures, hence `GhostMapPG`),
 the map of unlock obligations, the ghost variable of the lock token, the authoritative layer of the
 lock (`AuthMra` on layers) and the alive token (a ghost variable of `Unit`). -/
-class TicketLockG (GF : BundledGFunctors) where
+class TicketLockG (GF : WorldSig) where
   [ticketG : GhostMapPG GF Int TicketInfo (Std.ExtTreeMap Int · compare)]
-  [oblG : GhostMapG GF Int (Option OblId) (Std.ExtTreeMap Int · compare)]
-  [tokenG : GhostVarG GF Int]
-  configG : ElemG GF (constOFP (AuthMra (α := Layer) (· ≤ ·)))
-  [aliveG : GhostVarG GF Unit]
+  [oblG : GhostMapG GF.G Int (Option OblId) (Std.ExtTreeMap Int · compare)]
+  [tokenG : GhostVarG GF.G Int]
+  configG : ElemG GF (AuthMra (α := Layer) (· ≤ ·))
+  [aliveG : GhostVarG GF.G Unit]
 
 attribute [reducible, instance] TicketLockG.ticketG TicketLockG.oblG TicketLockG.tokenG
   TicketLockG.configG TicketLockG.aliveG
@@ -147,7 +147,7 @@ structure TicketLockName where
   γa : GName
 
 section Ghost
-variable {GF : BundledGFunctors} [TicketLockG GF]
+variable {GF : WorldSig} [TicketLockG GF]
 
 /-- The alive token: the full one deletes the lock. -/
 def ownAlive (γ : TicketLockName) (dq : DFrac) : IProp GF :=
@@ -181,13 +181,13 @@ instance ownLayer_discard_persistent (γ : TicketLockName) (ℓ : Layer) :
 /-! ### Ghost-state lemmas -/
 
 section GhostVarHalves
-variable {A : Type} [GhostVarG GF A]
+variable {A : Type} [GhostVarG GF.G A]
 
 omit [TicketLockG GF] in
 /-- A ghost variable is two halves. -/
 theorem ghostVar_halves (γ : GName) (a : A) :
     (γ ↪VAR a) ⊢@{IProp GF} (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} a) := by
-  have h := ghost_var_split (GF := GF) γ a (1 : Qp).half (1 : Qp).half
+  have h := ghost_var_split (I := GF.I) (U := GF.U) (G := GF.G) γ a (1 : Qp).half (1 : Qp).half
   rw [Qp.half_add_half] at h
   iintro H
   iapply h $$ H
@@ -267,6 +267,7 @@ theorem ownLayer_lb_le (γ : TicketLockName) (dq : DFrac) (ℓ ℓ' : Layer) :
 end Ghost
 
 
+/- PORT-CUT
 /-! ## The invariants -/
 
 section Invariant
@@ -2022,5 +2023,7 @@ theorem releaseProgress_starvationFree (next curr : Loc) (τ : Trace (EventCfg E
   exact ⟨m', hm', ht', fun _ _ _ => trivial⟩
 
 end Trace
+
+PORT-CUT -/
 
 end Lantana.HeapLang.Examples.TicketLock
