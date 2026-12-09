@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.HeapLang.Examples.World
+public import Lantana.ProgramLogic.Coind
 
 /-! # A move below an obligation of the same layer is unsound
 
@@ -14,7 +15,7 @@ equal), each iteration of the loop
 `rec loop _ := loop ()` creates a fresh obligation `r'` at layer `0` below the thread, moves the
 thread's old obligation `r` below `r'`, paying the last unit of `r`'s fuel at layer `0`, and pays
 the step with one of the two units of `r'`, keeping the other for the next iteration
-(`loop_spec`, by Löb induction). The main thread can then commit to `True U False` on an
+(`loop_spec`, by coinduction). The main thread can then commit to `True U False` on an
 obligation it never discharges, and adequacy gives "eventually `False`"
 (`unsound`). The run of the loop, thread `0` stepping from `loop ()` to
 `loop ()` forever, is a fair behavior, so the assumed rule is absurd (`absurd`).
@@ -32,13 +33,13 @@ namespace Lantana.HeapLang.Examples.NonstrictMove
 open Iris Iris.BI Lantana Lantana.HeapLang
 open Iris.ProgramLogic (EctxLanguage)
 open Iris.ProgramLogic.PrimStep (primStep)
-open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
+open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## The assumed rule -/
 
 /-- The non-strict move: `k` may move below `q` when a witness layer `ℓq` of `q` is at most (not
 strictly below) the layer `ℓ` of the unit of fuel paid. -/
-class OblMoveNonstrict (GF : BundledGFunctors) {Idx : Type} [ModelGS Idx GF]
+class OblMoveNonstrict (GF : WorldSig) {Idx : Type} [ModelGS Idx GF]
     [HeapGS GF] [FairChoices Idx] : Prop where
   move_le (E : CoPset) (p₁ : Parent) (q : OblId) (K₁ K₂ : OblIds) (k : OblId) (ℓ ℓq : Layer) :
     k ∈ K₁ → ℓq ≤ ℓ →
@@ -53,7 +54,7 @@ def loop : Val := hl_val(rec loop _ := loop #())
 /-! ## The loop runs forever on one unit of fuel -/
 
 section Spec
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx] [OblMoveNonstrict GF]
 
 /-- Each iteration moves the thread's obligation below a fresh one of the same layer, paying
@@ -63,7 +64,7 @@ theorem loop_spec (i : ThreadId) (r : OblId) (C : List ECtxItem) (Φ : Val → I
     threadExpr i C hl(v(&loop) #()) ⊢ thKids i {r} -∗ thCarriers i {r} -∗ Obl.fuel r 0 1 -∗
       lWP hl(v(&loop) #()) @ i {{ Φ }} := by
   iintro HT HK HG Hr
-  iloeb as IH generalizing %r
+  lwp_coind as IH generalizing %r
   imod Obl.new ⊤ (.thread i) {r} {r} 0 (1 + 1) $$ [] HK HG with
     ⟨%r', %hr', HK, HG, Kr', -, Fr', #Wr'⟩
   · iapply Par.le_thread
@@ -81,11 +82,9 @@ theorem loop_spec (i : ThreadId) (r : OblId) (C : List ECtxItem) (Φ : Val → I
   · iapply BigSepS.bigSepS_singleton.mpr
     iexact HF
   unfold loop
-  lwp_step HT HG HF with Hc : 1
+  lwp_step HT HG HF
   lwp_expr_simp
-  iapply lwp_credit_later $$ Hc
-  inext
-  iapply IH $$ HT HK HG Fr'
+  iapply IH $$ %r' HT HK HG Fr'
 
 end Spec
 
@@ -103,24 +102,28 @@ abbrev σ0 : State := ⟨∅⟩
 def nonstrictN : Namespace := nroot.@"nonstrict"
 
 /-- The commitment of thread `0` to `True U False`, and its obligation with one unit of fuel. -/
-def mainRes {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
+def mainRes {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
     [FairChoices Idx] : IProp GF :=
   iprop(∃ x : OblId, untilI nonstrictN x 1 iprop(True) iprop(False) ∗
     (thKids 0 {x} ∗ thCarriers 0 {x} ∗ Obl.fuel x 0 1))
 
+instance mainRes_hasRank {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
+    [FairChoices Idx] : HasRank (mainRes (GF := GF)) (Rank.succ Rank.zero) := by
+  unfold mainRes; infer_instance
+
 /-- What it guarantees (inferred): `True U False`. -/
-def gMain {GF : BundledGFunctors} : TrSpec Exp State Empty GF :=
-  (⌜True⌝ₛ Uₛ ⌜False⌝ₛ) ∧ₛ TrSpec.true
+def gMain : TrProp (EventCfg Exp State Empty) :=
+  (⌜True⌝ₜ Uₜ ⌜False⌝ₜ) ∧ₜ ⌜True⌝ₜ
 
 /-- `True U False` is false on every trace. -/
-theorem gMain_false {GF : BundledGFunctors} : (gMain (GF := GF)).external ⊆ ⌜False⌝ₜ :=
+theorem gMain_false : gMain ⊆ ⌜False⌝ₜ :=
   fun _ ⟨⟨_, _, h, _⟩, _⟩ => h
 
-theorem guar_mainRes {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
-    [FairChoices Idx] :
+theorem guar_mainRes {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
+    [FairChoices Idx] [FullDomain GF] :
     ⊢@{IProp GF} mainRes ⊨ₜ gMain := by
   unfold mainRes gMain
-  exact IntoGuar.into_guar
+  exact (intoGuar_exists_ghost (hP := mainRes_hasRank) _ _).into_guar
 
 /-- With the non-strict move, the loop is verified with a commitment that is never kept: in
 every fair behavior from the initial configuration, eventually `False`. -/
@@ -129,8 +132,7 @@ theorem unsound (hns : ∀ [ModelGS Empty ExGF] [HeapGS ExGF], OblMoveNonstrict 
     (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) : False := by
   refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 gMain ⌜False⌝ₜ gMain_false τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
-  intro _ _
-  refine ⟨2, ?_⟩
+  intro _ _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   haveI : OblMoveNonstrict ExGF := hns
@@ -138,7 +140,7 @@ theorem unsound (hns : ∀ [ModelGS Empty ExGF] [HeapGS ExGF], OblMoveNonstrict 
   iexists instStateInterp, (fun _ _ => iprop(True)), (fun _ _ => iprop(True))
   isplitl [Hσ]
   · iexact Hσ
-  iintro Hc HG -
+  iintro HG -
   ihave HG := init_threads σ0 tp0 $$ HG
   rw [show List.range (List.length tp0) = [0] from rfl]
   icases BigSepL.bigSepL_singleton.mp $$ HG with ⟨-, HG, HB⟩
@@ -146,12 +148,12 @@ theorem unsound (hns : ∀ [ModelGS Empty ExGF] [HeapGS ExGF], OblMoveNonstrict 
   imod untilI_alloc (E := ⊤) (.thread 0) ∅ ∅ 0 1 $$ [] HG HB with
     ⟨%x, -, HG, HB, -, Fx, -, Ax⟩
   · iapply Par.le_thread
-  imod Ax $$ %⊤ %nonstrictN %iprop(True) %iprop(False) [] with Ux
-  · inext
-    ipureintro
+  imod Ax $$ %⊤ %nonstrictN %iprop(True) %iprop(False) %_ %_ %_ %inferInstance %inferInstance
+    %inferInstance %inferInstance [] with Ux
+  · ipureintro
     trivial
   imodintro
-  iexists mainRes
+  iexists _, ⟨mainRes, HasRank.fits⟩
   isplitr
   · iapply guar_mainRes
   have hx : ∀ z, z ∈ (∅ : OblIds).insert x ↔ z ∈ ({x} : OblIds) := by
