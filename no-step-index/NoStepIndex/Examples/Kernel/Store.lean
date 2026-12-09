@@ -25,6 +25,10 @@ precondition with an interface (`Program/InterfaceWP.lean`), `kwp b D P cs Pay`,
 * `depositSpec`, for code that creates a context (a fork): a ghost-only operation that parks the
   continuation `resume W c a` of a new context `c` with its save cell and `tokB c`, in exchange
   for `tokA c`, followed by an ordinary step.
+* `withdrawSpec`, for code that reuses the slot of a context that will not be resumed (a process
+  that has exited): a ghost-only operation that, for `tokA c`, takes the save cell of the parked
+  context `c` and `tokB c` out of the store and drops its continuation, followed by an ordinary
+  step. What it returns is what a deposit for a new context needs.
 
 **The store** (`store`, at rank `b`, in the namespace `N`, `T := nspace b N`): for each context
 `c` of `cs`, `slot c`: either the parked record of `c` (its save cell holding the address `a` of
@@ -40,14 +44,16 @@ hypothesis of `wp_of_iwp`): the switch is the machine rule of `swtch` with the s
 around the step (`swtch_linked`): the target's record is taken out with `tokA new`, the caller's
 continuation is deposited as the record of `old` in exchange for `tokA old`, the store is closed,
 the payload is built and the target's continuation is resumed, landing in the linked family; the
-deposit swaps the tokens around an ordinary step (`deposit_linked`). The corollary `store_wp`:
+deposit and the withdrawal swap the tokens around an ordinary step (`deposit_linked`,
+`withdraw_linked`). The corollary `store_wp`:
 the store's handle and `kwp` over `S` at the mask `S` give a plain `wp` over `S ∪ T`, for every
 thread (`run h` and `boot`), to which `wp_adequacy` applies unchanged.
 
-**The client rules.** `step_swtch_iface` (the switch) and `step_deposit_iface` (the deposit),
-in the style of `Rules.lean`, for any pair `(V, W)` with `hsw : ∀ a, swtchSpec V a ⊢ W a`
-(resp. `hdep`); the two pairs that matter are `(kwp, kwp)` (`kwp_hstep`, `kwp_hsw`, `kwp_hdep`)
-and `(X ∨ ipwp X, ipwp X)` (`ipwp_hstep`, `ipwp_hsw`, `ipwp_hdep`).
+**The client rules.** `step_swtch_iface` (the switch), `step_deposit_iface` (the deposit) and
+`step_withdraw_iface` (the withdrawal), in the style of `Rules.lean`, for any pair `(V, W)` with
+`hsw : ∀ a, swtchSpec V a ⊢ W a` (resp. `hdep`, `hwd`); the two pairs that matter are
+`(kwp, kwp)` (`kwp_hstep`, `kwp_hsw`, `kwp_hdep`, `kwp_hwd`) and `(X ∨ ipwp X, ipwp X)`
+(`ipwp_hstep`, `ipwp_hsw`, `ipwp_hdep`, `ipwp_hwd`).
 
 Everything is generic in the rank type `I`, the rank `b`, the interpretation `D` of the
 application labels (stratified), the program `P`, the contexts `cs` and the payloads `Pay`. All
@@ -138,9 +144,16 @@ def depositSpec (W : KCfg I U P → KProp I U) (a : KCfg I U P) : KProp I U :=
   iprop(∃ c ad : Nat, ⌜c ∈ cs⌝ ∗ Cell.mem c ↦ₘ ad ∗ tokB c ∗ resume b P Pay W c ad ∗
     (tokA c -∗ wpPre (cut b) (dec D) W a))
 
-/-- The interface of the store (the brief's `J`): a switch or a deposit. -/
+/-- The withdrawal operation: for `tokA c`, the save cell of the parked context `c` of `cs` and
+`tokB c` are taken out of the store, its continuation is dropped, and an ordinary step follows.
+The family occurs only in that step: the continuation taken out is not handed to the caller. -/
+def withdrawSpec (W : KCfg I U P → KProp I U) (a : KCfg I U P) : KProp I U :=
+  iprop(∃ c : Nat, ⌜c ∈ cs⌝ ∗ tokA c ∗
+    ((∃ v, Cell.mem c ↦ₘ v) -∗ tokB c -∗ wpPre (cut b) (dec D) W a))
+
+/-- The interface of the store (the brief's `J`): a switch, a deposit or a withdrawal. -/
 def storeIface (W : KCfg I U P → KProp I U) (a : KCfg I U P) : KProp I U :=
-  iprop(swtchSpec b P cs Pay W a ∨ depositSpec b D P cs Pay W a)
+  iprop(swtchSpec b P cs Pay W a ∨ depositSpec b D P cs Pay W a ∨ withdrawSpec b D P cs W a)
 
 /-- The weakest precondition of thread code: over the cut at `b`, with the store's interface. -/
 abbrev kwp (E : NSet (IName I)) (e : MExpr P) (Φ : Empty → KProp I U) : KProp I U :=
@@ -188,9 +201,14 @@ theorem depositSpec_mono : Mono (depositSpec b D P cs Pay) := fun _ _ h _ =>
   exists_mono fun _ => exists_mono fun _ => sep_mono_right <| sep_mono_right <| sep_mono_right <|
     sep_mono (resume_mono h) (wand_mono_right (wpPre_mono h _))
 
+/-- The withdrawal is monotone in the family. -/
+theorem withdrawSpec_mono : Mono (withdrawSpec b D P cs) := fun _ _ h _ =>
+  exists_mono fun _ => sep_mono_right <| sep_mono_right <| wand_mono_right <|
+    wand_mono_right (wpPre_mono h _)
+
 /-- The interface of the store is monotone. -/
 theorem storeIface_mono : Mono (storeIface b D P cs Pay) := fun _ _ h a =>
-  or_mono (swtchSpec_mono h a) (depositSpec_mono h a)
+  or_mono (swtchSpec_mono h a) (or_mono (depositSpec_mono h a) (withdrawSpec_mono h a))
 
 /-- The payloads fit at the rank `b` of the store. -/
 class PayFits (b : I) (Pay : Nat → Nat → KProp I U) : Prop where
@@ -225,18 +243,21 @@ theorem fits_resume [PayFits b Pay] {X : KCfg I U P → KProp I U}
 theorem fits_storeIface [Stratified D] [PayFits b Pay] (X : KCfg I U P → KProp I U)
     (hX : ∀ a, Adm b a → Fits b (X a)) (a : KCfg I U P) (ha : Adm b a) :
     Fits b (storeIface b D P cs Pay X a) := by
-  refine Fits.or ?_ ?_
+  have hw : Fits b (wpPre (cut b) (dec D) X a) :=
+    fits_wpPre fits_wsat (NSet.Subset.refl _) (fun σ => fits_heapInterp b σ)
+      (fun _ => fits_true b) X hX a ha
+  refine Fits.or ?_ (Fits.or ?_ ?_)
   · unfold swtchSpec
     have hX' : ∀ h', Fits b (X (a.1, .run h', a.2.2)) := fun _ => hX _ ha
     fits_tac
     exact hX' _
   · unfold depositSpec
-    have hw : Fits b (wpPre (cut b) (dec D) X a) :=
-      fits_wpPre fits_wsat (NSet.Subset.refl _) (fun σ => fits_heapInterp b σ)
-        (fun _ => fits_true b) X hX a ha
     exact Fits.exists fun _ => Fits.exists fun _ => (fits_pure _ _).sep <|
       (fits_pointsTo b _ _).sep <| (fits_pointsTo b _ _).sep <|
         (fits_resume hX _ _).sep ((fits_pointsTo b _ _).wand hw)
+  · unfold withdrawSpec
+    exact Fits.exists fun _ => (fits_pure _ _).sep <| (fits_pointsTo b _ _).sep <|
+      (Fits.exists fun _ => fits_pointsTo b _ _).wand ((fits_pointsTo b _ _).wand hw)
 
 /-- `kwp` at a mask below `b` fits at `b`: it can be stored at rank `b`. -/
 theorem fits_kwp [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : MExpr P}
@@ -448,7 +469,42 @@ theorem deposit_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : 
   · iexact HR
   · iapply Hstep $$ HA
 
-/-- Both operations of the store's interface are implemented over `cut b ∪ nspace b N`: the
+/-- The withdrawal is implemented: the store is opened, the record of `c` and `tokB c` are
+swapped for `tokA c`, the store is closed, the continuation is dropped, and the ordinary step
+that follows is linked (`wpPre_linked`). -/
+theorem withdraw_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : MExpr P}
+    {Φ : Empty → KProp I U} (hE : NSet.Disjoint E (nspace b N)) :
+    invP N (store b D P cs Pay) ∗
+      withdrawSpec b D P cs (fun a => kwp b D P cs Pay a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
+        pwp (NSet.union (cut b) (nspace b N)) (dec D) (storeLinked b D P cs Pay N)
+          (NSet.union E (nspace b N)) e Φ := by
+  unfold withdrawSpec
+  iintro ⟨#HR, %c, %hc, HA, Hstep⟩
+  have hTS : NSet.Subset (nspace b N) (NSet.union (cut b) (nspace b N)) :=
+    fun _ hk => Or.inr hk
+  have hTE : NSet.Subset (nspace b N) (NSet.union E (nspace b N)) := fun _ hk => Or.inr hk
+  iapply fupd_pwp
+  imod store_acc hTS hTE $$ HR with ⟨Hst, Hclose⟩
+  icases bigSepL_mem_acc hc $$ Hst with ⟨Hs, Hback⟩
+  icases Hs with (⟨⟨%ad, Hm, -⟩, HB⟩ | HA')
+  · imod Hclose $$ [Hback HA] with -
+    · iapply Hback
+      iright
+      iexact HA
+    imodintro
+    iapply wpPre_linked (cut_disjoint_nspace b N) hE
+    isplitr
+    · iexact HR
+    · iapply Hstep $$ [Hm] HB
+      iexists ad
+      iexact Hm
+  · iexfalso
+    iapply tokA_exclusive c
+    isplitl [HA]
+    · iexact HA
+    · iexact HA'
+
+/-- The operations of the store's interface are implemented over `cut b ∪ nspace b N`: the
 hypothesis `hlink` of `wp_of_iwp`. -/
 theorem storeIface_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : MExpr P}
     {Φ : Empty → KProp I U} (hE : NSet.Disjoint E (nspace b N)) :
@@ -456,7 +512,8 @@ theorem storeIface_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e
       storeIface b D P cs Pay (fun a => kwp b D P cs Pay a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
         pwp (NSet.union (cut b) (nspace b N)) (dec D) (storeLinked b D P cs Pay N)
           (NSet.union E (nspace b N)) e Φ :=
-  sep_or_left.1.trans (or_elim swtch_linked (deposit_linked hE))
+  sep_or_left.1.trans (or_elim swtch_linked
+    (sep_or_left.1.trans (or_elim (deposit_linked hE) (withdraw_linked hE))))
 
 /-- **Linking.** The store's handle and the weakest precondition of thread code over `cut b` at
 the mask `cut b` give a plain weakest precondition over `cut b ∪ nspace b N`, for every thread:
@@ -492,7 +549,13 @@ theorem kwp_hsw (a : KCfg I U P) :
 theorem kwp_hdep (a : KCfg I U P) :
     depositSpec b D P cs Pay (fun a => kwp b D P cs Pay a.1 a.2.1 a.2.2) a ⊢
       kwp b D P cs Pay a.1 a.2.1 a.2.2 :=
-  or_intro_r.trans (iface_iwp storeIface_mono)
+  (or_intro_l.trans or_intro_r).trans (iface_iwp storeIface_mono)
+
+/-- The pair `(kwp, kwp)`: a withdrawal whose continuation is in `kwp` is in `kwp`. -/
+theorem kwp_hwd (a : KCfg I U P) :
+    withdrawSpec b D P cs (fun a => kwp b D P cs Pay a.1 a.2.1 a.2.2) a ⊢
+      kwp b D P cs Pay a.1 a.2.1 a.2.2 :=
+  (or_intro_r.trans or_intro_r).trans (iface_iwp storeIface_mono)
 
 variable {X : KCfg I U P → KProp I U}
 
@@ -521,7 +584,16 @@ theorem ipwp_hdep (a : KCfg I U P) :
         (fun a => iprop(X a ∨ ipwp (cut b) (dec D) (storeIface b D P cs Pay) X a.1 a.2.1 a.2.2))
         a ⊢
       ipwp (cut b) (dec D) (storeIface b D P cs Pay) X a.1 a.2.1 a.2.2 :=
-  or_intro_r.trans (iface_ipwp storeIface_mono)
+  (or_intro_l.trans or_intro_r).trans (iface_ipwp storeIface_mono)
+
+/-- The pair `(X ∨ ipwp X, ipwp X)`: a withdrawal whose continuation is in `X` or `ipwp X` is in
+`ipwp X`. -/
+theorem ipwp_hwd (a : KCfg I U P) :
+    withdrawSpec b D P cs
+        (fun a => iprop(X a ∨ ipwp (cut b) (dec D) (storeIface b D P cs Pay) X a.1 a.2.1 a.2.2))
+        a ⊢
+      ipwp (cut b) (dec D) (storeIface b D P cs Pay) X a.1 a.2.1 a.2.2 :=
+  (or_intro_r.trans or_intro_r).trans (iface_ipwp storeIface_mono)
 
 variable {V W : KCfg I U P → KProp I U} {h asw old new r : Nat} {Φ : Empty → KProp I U}
 
@@ -559,6 +631,21 @@ theorem step_deposit_iface (hdep : ∀ a, depositSpec b D P cs Pay V a ⊢ W a) 
   unfold depositSpec
   iintro H
   iexists c, ad
+  isplitr
+  · ipureintro
+    exact hc
+  · iexact H
+
+/-- The rule of the withdrawal against the interface, for a pair `(V, W)` such that a withdrawal
+whose continuation is in `V` is in `W` (`hwd`): for `tokA c` of a context `c` of `cs`, from the
+save cell of `c` and `tokB c` the configuration takes a step whose continuation is in `V`. -/
+theorem step_withdraw_iface (hwd : ∀ a, withdrawSpec b D P cs V a ⊢ W a) {c : Nat}
+    (hc : c ∈ cs) {a : KCfg I U P} :
+    iprop(tokA c ∗ ((∃ v, Cell.mem c ↦ₘ v) -∗ tokB c -∗ wpPre (cut b) (dec D) V a)) ⊢ W a := by
+  refine Entails.trans ?_ (hwd _)
+  unfold withdrawSpec
+  iintro H
+  iexists c
   isplitr
   · ipureintro
     exact hc
