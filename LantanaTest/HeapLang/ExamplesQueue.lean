@@ -5,15 +5,17 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana
+public import Lantana.HeapLang.Examples.Queue
+public import Lantana.HeapLang.Examples.World
 
-/-! Tests of the queue, the task queue and its two clients: the lists of sets, the programs, the
-trace-level corollaries, the end-to-end statements and the axioms of the specifications and of
-the corollaries. -/
+/-! Tests of the queue: the lists of sets, the programs, the cameras of the closed world, the
+ranks of the queue at elements of any rank, the trace-level corollary and the axioms of the
+specifications. -/
 
 namespace LantanaTest.HeapLang.ExamplesQueue
 
 open Iris.Std Lantana Lantana.HeapLang Lantana.HeapLang.Examples
-open scoped Lantana.TrProp Lantana.TrSpec
+open scoped Lantana.TrProp
 
 /-! ## Lists of sets -/
 
@@ -41,38 +43,42 @@ example (lhptr ltptr : Loc) (tl : Val) :
     Queue.vQueue lhptr ltptr tl = .pair (.pair (.lit (.loc lhptr)) (.lit (.loc ltptr))) tl :=
   rfl
 
-/-- The worker runs `runTask` forever. -/
-example : TaskQueue.worker = hl_val(rec loop q := v(&TaskQueue.runTask) q; loop q) := rfl
+/-! ## The closed world and the ranks -/
 
-/-- The flag-stable client runs the same program. -/
-example : TaskQueueClient.main = hl_val(λ _, let q := v(&TaskQueue.init) #();
-    let x := v(&Flag.init) #(); let n := chooseNat(); v(&TaskQueueClient.decrReentrant) ((q, x), n);
-    let r := v(&Flag.wait) x; r) := rfl
+/-- The world of the examples has the cameras of the queue. -/
+noncomputable example (Idx : Type) : Queue.QueueG (ExFairGF Idx) := inferInstance
+
+section Ranks
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLock.TicketLockG GF]
+  [FairChoices Idx] [Queue.QueueG GF]
+
+/-- A queue whose elements' resources have rank `s` has rank `s + 2`, at a variable `s`. -/
+example (ql : Val) (γ : Queue.QueueName) (ℓ : Layer) (φ : Val → OblIds → IProp GF) {s : GF.I}
+    [∀ v B, HasRank (φ v B) s] :
+    HasRank (Queue.isQueue ql γ ℓ φ) (Rank.succ (Rank.succ s)) :=
+  inferInstance
+
+/-- Elements of the shape of the task queue's (`∃ f a, ⌜v = (f, a)⌝ ∗ P f a B`, with `P` of
+rank `r`) are ranked by instance search, and the queue has rank `r + 2`. -/
+example (ql : Val) (γ : Queue.QueueName) (ℓ : Layer) (P : Val → Val → OblIds → IProp GF)
+    {r : GF.I} [∀ f a B, HasRank (P f a B) r] :
+    HasRank (Queue.isQueue ql γ ℓ
+      (fun v B => iprop(∃ f a : Val, ⌜v = hl_val((&f, &a))⌝ ∗ P f a B)))
+      (Rank.succ (Rank.succ r)) :=
+  inferInstance
+
+end Ranks
 
 /-! ## Traces -/
 
-/-- The lock of a task queue makes release progress. -/
-example {GF : Iris.BundledGFunctors} (ql : Val) (τ : Trace (EventCfg Exp State Empty))
-    (h : (TaskQueue.taskQueueTrSpec (GF := GF) ql).external τ) :
+/-- The lock of a queue makes release progress. -/
+example (ql : Val) (τ : Trace (EventCfg Exp State Empty)) (h : Queue.queueTrSpec ql τ) :
     ∃ lhptr ltptr next curr : Loc,
       ql = Queue.vQueue lhptr ltptr (TicketLock.vLock next curr) ∧
         TicketLock.releaseProgress next curr τ :=
-  TaskQueue.release_progress ql τ h
+  Queue.release_progress ql τ h
 
-/-- The end-to-end statement of `TaskQueueClient`, liveness and safety. -/
-example (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
-    (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (TaskQueueClient.tp0, TaskQueueClient.σ0)) :
-    (TaskQueueClient.rMain 0 τ ∧ TaskQueueClient.rQueue τ) ∧
-      safetyIris 0 (fun _ v => v = Flag.v1) τ :=
-  TaskQueueClient.liveness_safety τ hbeh hfair hpos hinit
-
-/-- Over the stable flag, the flag stays set once set. -/
-example (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
-    (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (TaskQueueClient.tp0, TaskQueueClient.σ0)) :
-    (◇ₜ (∃ₜ x : Loc, FlagStable.flagStaysTr x)) τ :=
-  TaskQueueFlagStableClient.taskQueueClient_flag_stays τ hbeh hfair hpos hinit
-
-/-! The specifications and the end-to-end corollaries depend only on the standard axioms. -/
+/-! The specifications depend only on the standard axioms. -/
 
 /--
 info: 'Lantana.HeapLang.Examples.Queue.enqueue_spec' depends on axioms:
@@ -87,33 +93,5 @@ info: 'Lantana.HeapLang.Examples.Queue.dequeue_spec' depends on axioms:
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms Queue.dequeue_spec
-
-/--
-info: 'Lantana.HeapLang.Examples.TaskQueue.init_spec' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms TaskQueue.init_spec
-
-/--
-info: 'Lantana.HeapLang.Examples.TaskQueueClient.liveness_safety' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms TaskQueueClient.liveness_safety
-
-/--
-info: 'Lantana.HeapLang.Examples.TaskQueueFlagStableClient.taskQueueClient_liveness_safety' depends
- on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms TaskQueueFlagStableClient.taskQueueClient_liveness_safety
-
-/--
-info: 'Lantana.HeapLang.Examples.TaskQueueFlagStableClient.taskQueueClient_flag_stays' depends on
- axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms TaskQueueFlagStableClient.taskQueueClient_flag_stays
 
 end LantanaTest.HeapLang.ExamplesQueue
