@@ -17,12 +17,12 @@ hold in the plain form; and the axioms. -/
 namespace LantanaTest.ToyMach
 
 open Lantana Lantana.ToyMach
-open scoped Lantana.TrProp Lantana.TrSpec
+open scoped Lantana.TrProp
 
 /-- From the global formula's reading, always: where the power is on in generation `g` and the
 secondary of `g` has not halted, the secondary halts later or generation `g` is over. -/
-example {GF : Iris.BundledGFunctors} (τ : Trace (EventCfg Expr State Event))
-    (h : (□ₛ toySpec (GF := GF)).external τ) (g : Nat) (hl : τ.now.cfg.2.Live g) :
+example (τ : Trace (EventCfg Expr State Event)) (h : (□ₜ toySpec) τ) (g : Nat)
+    (hl : τ.now.cfg.2.Live g) :
     ∃ m, τ.pos ≤ m ∧ (SecHalted g (τ.seq m).cfg.1 ∨ g < (τ.seq m).cfg.2.gen) := by
   obtain ⟨m, hm, h'⟩ := TrProp.leadsTo_iff.mp
     (always_toySpec_external_subset_secHaltsOrOver τ h g) τ.pos (Nat.le_refl _) hl
@@ -31,9 +31,8 @@ example {GF : Iris.BundledGFunctors} (τ : Trace (EventCfg Expr State Event))
 /-- From the global formula's reading, always: where era `g` is live with `e` bytes emitted and a
 non-empty queue, later it is live and has emitted more than `e` bytes or its queue is empty, or
 generation `g` is over. -/
-example {GF : Iris.BundledGFunctors} (τ : Trace (EventCfg Expr State Event))
-    (h : (□ₛ toySpec (GF := GF)).external τ) (g : Nat) (hl : τ.now.cfg.2.Live g)
-    (hq : τ.now.cfg.2.m.queue ≠ []) :
+example (τ : Trace (EventCfg Expr State Event)) (h : (□ₜ toySpec) τ) (g : Nat)
+    (hl : τ.now.cfg.2.Live g) (hq : τ.now.cfg.2.m.queue ≠ []) :
     ∃ m, τ.pos ≤ m ∧ (((τ.seq m).cfg.2.Live g ∧
       ((openBytes τ.events).length < (openBytes ({ τ with pos := m } : Trace _).events).length ∨
         (τ.seq m).cfg.2.m.queue = [])) ∨ g < (τ.seq m).cfg.2.gen) := by
