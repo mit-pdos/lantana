@@ -18,7 +18,8 @@ namespace LantanaTest.ToyMach
 
 open Iris Iris.BI Iris.ProofMode Iris.Std
 open Lantana Lantana.ToyMach
-open scoped Lantana.Measure Lantana.TrSpec
+open NoStepIndex (HasRank)
+open scoped Lantana.Measure Lantana.TrProp
 
 /-- The namespace of the invariant of the events in the tests of the device. -/
 def devEventsN : Namespace := nroot.@"toyDevTest"
@@ -27,7 +28,7 @@ theorem devEventsN_subset : (↑devEventsN : CoPset) ⊆ ⊤ := fun _ _ => CoPse
 
 section Device
 
-variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+variable {GF : WorldSig} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
 
 variable {g : Nat}
 
@@ -45,20 +46,23 @@ era's names guarantees the goal of the promise made at the count before the pop.
 example (γs : EraNames) (bs : List Nat) (b : Nat) :
     eraName g γs ⊢@{IProp GF} outShare γs (1 : Qp).half.half (bs ++ [b]) -∗
       outShare γs (1 : Qp).half.half (bs ++ [b]) ∗
-        ∃ R : IProp GF, (R ⊨ₜ (eraSpec g).goal (.devPops bs.length)) ∗ R := by
+        ∃ (s : GF.I) (R : IPropAt GF s),
+          (R.1 ⊨ₜ (eraSpec (GF := GF) g).goal (.devPops bs.length)) ∗ R.1 := by
   iintro #Hn Ho
   ihave #Hs := outShare_snap _ _ _ $$ Ho
   iframe Ho
-  iexists iprop(eraName g γs ∗ outSnap γs (bs ++ [b]))
+  iexists _, ⟨iprop(eraName g γs ∗ outSnap γs (bs ++ [b])), HasRank.fits⟩
   isplitr
   · iapply guar_outSnap_devPops
     simp
-  · iframe Hn Hs
+  · dsimp only
+    iframe Hn Hs
 
 /-- Half of the queue at the empty queue, with the era's names, guarantees the goal of every
 promise of the device. -/
 example (γs : EraNames) (m : Nat) :
-    ⊢@{IProp GF} iprop(eraName g γs ∗ queueVar γs []) ⊨ₜ (eraSpec g).goal (.devPops m) :=
+    ⊢@{IProp GF} iprop(eraName g γs ∗ queueVar γs []) ⊨ₜ
+      (eraSpec (GF := GF) g).goal (.devPops m) :=
   guar_queueVar_devPops
 
 /-! ## The device from the power-on -/
@@ -68,7 +72,7 @@ invariant and the global formula assumed, and the harts' and the power thread's 
 preconditions assumed: after the step, the invariant on what was sent is allocated from the queue
 at the reset machine and the quarter of the bytes emitted that the power-on hands out, and the
 device runs at its thread id from the counts zero with its promise in its bill. -/
-example (i : ThreadId) (μ₁ μ₂ : Measure) :
+example [FullDomain GF] (i : ThreadId) (μ₁ μ₂ : Measure) :
     inv devEventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF} toyAlways -∗ powerVar g false -∗
       (∀ γs γr k₁, eraPromise γr g (3 * g + 1) k₁ .flagStored μ₁ -∗
         wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k₁} primaryProg) -∗
@@ -82,10 +86,8 @@ example (i : ThreadId) (μ₁ μ₂ : Measure) :
   iapply wpPower_on_era i g μ₁ μ₂ deviceReserve $$ Hp
   iintro %es %_ He
   iinv Hinv with HE Hclose₁
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
-  inext
-  iintro -
   icases HE with ⟨%es₀, He'⟩
   imod eventsVar_update _ _ (es ++ [.powerOn]) $$ He He' with ⟨-, He, He'⟩
   imodintro
@@ -95,8 +97,7 @@ example (i : ThreadId) (μ₁ μ₂ : Measure) :
   icases Hμ with ⟨-, -, Hq⟩
   imod sentVar_alloc with ⟨%γ, Hsent, -⟩
   imod inv_alloc (sendN.@g) ∅ (sendContent γs γ) $$ [Hq Ho Hsent] with #Hs
-  · inext
-    iunfold sendContent
+  · iunfold sendContent
     iexists [], [], []
     iframe Hq Ho Hsent
     ipureintro
@@ -106,8 +107,7 @@ example (i : ThreadId) (μ₁ μ₂ : Measure) :
     iexact Hs
   imod Hclose
   imod Hclose₁ $$ [He'] with -
-  · inext
-    iexists _
+  · iexists _
     iexact He'
   imodintro
   isplitl [Hw₁ Hp₁]
