@@ -13,10 +13,11 @@ bill: the instructions that attempt nothing (`wpHartAt_send_acc`, `wpHartAt_rese
 `wpHartAt_release_acc`, `wpHartAt_jump`, `wpHartAt_halt`), the store (`wpHartAt_store_acc`),
 the steps that attempt an assumption, with a fairness witness allocated at its count
 (`wpHartAt_load_wit_acc`, `wpDevAt_top_wit_acc`), a load that observes obligation witnesses
-(`wpHartAt_load_obl_acc`) and the device's pop arm (`wpDevAt_pop_acc`, `wpDevAt_pop_acc_mupd`).
-The structural rules are `wpHartAt_fupd`, `wpHartAt_mupd`, `wpHartAt_isEra` and
-`wpHartAt_wit_alloc`, with the device's.  The fuel of a lap of boundaries is `lapFuels`, in a
-package `lapPackage` that a credit refills (`lapPackage_refill`, `lapPackage_fair_refill`).
+(`wpHartAt_load_obl_acc`) and the device's pop arm (`wpDevAt_pop_acc`, `wpDevAt_pop_acc_mupd`),
+each at `⟨rh, gh⟩` with its continuation at `⟨gh, gh⟩`.  The structural rules are
+`wpHartAt_fupd`, `wpHartAt_mupd`, `wpHartAt_isEra` and `wpHartAt_wit_alloc`, with the device's.
+The fuel of a lap of boundaries is `lapFuels`, in a package `lapPackage` that a credit refills
+(`lapPackage_refill`, `lapPackage_fair_refill`).
 See `docs/toymach.md`, §5 and §6. -/
 
 @[expose] public noncomputable section
@@ -28,8 +29,8 @@ open scoped Lantana.Measure
 open Iris.ProgramLogic (PrimStep)
 open Iris.ProgramLogic.PrimStep (primStep)
 
-variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
-  [TemporalInterp Expr State Event GF]
+variable {GF : WorldSig} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+  [TemporalInterp Expr State Event GF] {rh gh : lwp.Hyp Expr Val GF}
 
 variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat} {B : OblIds}
 
@@ -38,8 +39,8 @@ variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat
 /-- A fairness witness of an assumption `f` whose count the hart's weakest precondition holds,
 allocated at its count. -/
 theorem wpHartAt_wit_alloc {m : Prog} {f : Idx} (hf : ThOwns i f) :
-    (∀ k, Fair.wit k f (c f) -∗ wpHartAt γs g h i c B m) ⊢@{IProp GF}
-      wpHartAt γs g h i c B m := by
+    (∀ k, Fair.wit k f (c f) -∗ wpHartAt γs g h i c B m rh gh) ⊢@{IProp GF}
+      wpHartAt γs g h i c B m rh gh := by
   iintro H
   iunfold wpHartAt
   iintro #Hera Hc Hb
@@ -54,7 +55,8 @@ theorem wpHartAt_wit_alloc {m : Prog} {f : Idx} (hf : ThOwns i f) :
 /-- A fairness witness of an assumption `f` that the device's thread `i` owns, allocated at its
 count. -/
 theorem wpDevAt_wit_alloc {d : DevProg} {f : Idx} (hf : f.owner = i) :
-    (∀ k, Fair.wit k f (c f) -∗ wpDevAt γs g i c B d) ⊢@{IProp GF} wpDevAt γs g i c B d := by
+    (∀ k, Fair.wit k f (c f) -∗ wpDevAt γs g i c B d rh gh) ⊢@{IProp GF}
+      wpDevAt γs g i c B d rh gh := by
   iintro H
   iunfold wpDevAt
   iintro #Hera Hc Hb
@@ -68,7 +70,8 @@ theorem wpDevAt_wit_alloc {d : DevProg} {f : Idx} (hf : f.owner = i) :
 
 /-- The era's certificate, for the weakest precondition of its hart. -/
 theorem wpHartAt_isEra {m : Prog} :
-    (isEra g γs -∗ wpHartAt γs g h i c B m) ⊢@{IProp GF} wpHartAt γs g h i c B m := by
+    (isEra g γs -∗ wpHartAt γs g h i c B m rh gh) ⊢@{IProp GF}
+      wpHartAt γs g h i c B m rh gh := by
   iintro H
   iunfold wpHartAt
   iintro #Hera Hc Hb
@@ -78,7 +81,8 @@ theorem wpHartAt_isEra {m : Prog} :
 
 /-- The era's certificate, for the weakest precondition of its device. -/
 theorem wpDevAt_isEra {d : DevProg} :
-    (isEra g γs -∗ wpDevAt γs g i c B d) ⊢@{IProp GF} wpDevAt γs g i c B d := by
+    (isEra g γs -∗ wpDevAt γs g i c B d rh gh) ⊢@{IProp GF}
+      wpDevAt γs g i c B d rh gh := by
   iintro H
   iunfold wpDevAt
   iintro #Hera Hc Hb
@@ -87,7 +91,8 @@ theorem wpDevAt_isEra {d : DevProg} :
   iapply Hwp $$ Hera Hc Hb
 
 theorem wpHartAt_fupd {m : Prog} :
-    (|={⊤}=> wpHartAt γs g h i c B m) ⊢@{IProp GF} wpHartAt γs g h i c B m := by
+    (|={⊤}=> wpHartAt γs g h i c B m rh gh) ⊢@{IProp GF}
+      wpHartAt γs g h i c B m rh gh := by
   iintro H
   iunfold wpHartAt
   iintro #Hera Hc Hb
@@ -98,7 +103,8 @@ theorem wpHartAt_fupd {m : Prog} :
   iapply H $$ Hera Hc Hb
 
 theorem wpDevAt_fupd {d : DevProg} :
-    (|={⊤}=> wpDevAt γs g i c B d) ⊢@{IProp GF} wpDevAt γs g i c B d := by
+    (|={⊤}=> wpDevAt γs g i c B d rh gh) ⊢@{IProp GF}
+      wpDevAt γs g i c B d rh gh := by
   iintro H
   iunfold wpDevAt
   iintro #Hera Hc Hb
@@ -109,7 +115,8 @@ theorem wpDevAt_fupd {d : DevProg} :
   iapply H $$ Hera Hc Hb
 
 theorem wpHartAt_mupd {m : Prog} :
-    (|={⊤}=>m wpHartAt γs g h i c B m) ⊢@{IProp GF} wpHartAt γs g h i c B m := by
+    (|={⊤}=>m wpHartAt γs g h i c B m rh gh) ⊢@{IProp GF}
+      wpHartAt γs g h i c B m rh gh := by
   iintro H
   iunfold wpHartAt
   iintro #Hera Hc Hb
@@ -120,7 +127,8 @@ theorem wpHartAt_mupd {m : Prog} :
   iapply H $$ Hera Hc Hb
 
 theorem wpDevAt_mupd {d : DevProg} :
-    (|={⊤}=>m wpDevAt γs g i c B d) ⊢@{IProp GF} wpDevAt γs g i c B d := by
+    (|={⊤}=>m wpDevAt γs g i c B d rh gh) ⊢@{IProp GF}
+      wpDevAt γs g i c B d rh gh := by
   iintro H
   iunfold wpDevAt
   iintro #Hera Hc Hb
@@ -138,9 +146,9 @@ the shape of `wpHart_lift`: the step keeps the counts; it is paid by the ledger 
 theorem wpHartAt_lift {m : Prog} (hl : ∀ k, m ≠ .load k) (hs : ∀ v k, m ≠ .store v k) :
     (⌜∀ μ m' μ', HartStep h m μ m' μ' → Prog.Below m' m⌝ ∨ Obl.fuels B hartLarge) ⊢@{IProp GF}
       (∀ μ, eraMirror γs μ ={⊤,∅}=∗
-        ▷ ∀ m' μ', ⌜HartStep h m μ m' μ'⌝ -∗ £ 1 ={∅,⊤}=∗
-          eraMirror γs μ' ∗ wpHartAt γs g h i c B m') -∗
-      wpHartAt γs g h i c B m := by
+        ∀ m' μ', ⌜HartStep h m μ m' μ'⌝ ={∅,⊤}=∗
+          eraMirror γs μ' ∗ wpHartAt γs g h i c B m' gh gh) -∗
+      wpHartAt γs g h i c B m rh gh := by
   iintro Hpay H
   iapply wpHartAt_lift_gen
   iintro %tp %σ %hi %_ Hμ
@@ -168,18 +176,16 @@ theorem wpHartAt_lift {m : Prog} (hl : ∀ k, m ≠ .load k) (hs : ∀ v k, m �
   rw [List.append_nil] at hu
   subst hmv
   rw [counts_eq_of_grantsOnly_false hu c]
-  inext
-  iintro Hcr
-  imod H $$ %m' %μ' %hst Hcr with ⟨Hμ, Hw⟩
+  imod H $$ %m' %μ' %hst with ⟨Hμ, Hw⟩
   imodintro
   iframe Hμ Hc Hw
 
 /-- `send b` at exact counts and any bill, with the queue supplied under an update that may open
 invariants; the ledger pays. -/
 theorem wpHartAt_send_acc {b : Nat} {k : Prog} :
-    (|={⊤,∅}=> ▷ ∃ q, queueVar γs q ∗
-      (£ 1 -∗ queueVar γs (q ++ [b]) ={∅,⊤}=∗ wpHartAt γs g h i c B k))
-      ⊢@{IProp GF} wpHartAt γs g h i c B (.send b k) := by
+    (|={⊤,∅}=> ∃ q, queueVar γs q ∗
+      (queueVar γs (q ++ [b]) ={∅,⊤}=∗ wpHartAt γs g h i c B k gh gh))
+      ⊢@{IProp GF} wpHartAt γs g h i c B (.send b k) rh gh := by
   iintro H
   iapply wpHartAt_lift (m := .send b k) (fun _ => nofun) (fun _ _ => nofun) $$ []
   · ileft
@@ -192,13 +198,12 @@ theorem wpHartAt_send_acc {b : Nat} {k : Prog} :
   icases Hμ with ⟨Hs, Hr, Hq'⟩
   imod H with H
   imodintro
-  inext
   icases H with ⟨%q, Hq, K⟩
-  iintro %m' %μ' %hs Hcr
+  iintro %m' %μ' %hs
   obtain ⟨rfl, rfl⟩ := HartStep.send_iff.1 hs
   imod queueVar_update _ _ _ (q ++ [b]) $$ Hq Hq' with ⟨%hq, Hq, Hq'⟩
   subst hq
-  imod K $$ Hcr Hq with Hw
+  imod K $$ Hq with Hw
   imodintro
   iunfold eraMirror
   iframe Hs Hr Hq' Hw
@@ -206,9 +211,9 @@ theorem wpHartAt_send_acc {b : Nat} {k : Prog} :
 /-- `reserve` at exact counts and any bill, with the reservation supplied under an update that
 may open invariants; the ledger pays. -/
 theorem wpHartAt_reserve_acc {k : Prog} :
-    (|={⊤,∅}=> ▷ ∃ r, resvVar γs r ∗
-      (£ 1 -∗ resvVar γs (some h) ={∅,⊤}=∗ wpHartAt γs g h i c B k))
-      ⊢@{IProp GF} wpHartAt γs g h i c B (.reserve k) := by
+    (|={⊤,∅}=> ∃ r, resvVar γs r ∗
+      (resvVar γs (some h) ={∅,⊤}=∗ wpHartAt γs g h i c B k gh gh))
+      ⊢@{IProp GF} wpHartAt γs g h i c B (.reserve k) rh gh := by
   iintro H
   iapply wpHartAt_lift (m := .reserve k) (fun _ => nofun) (fun _ _ => nofun) $$ []
   · ileft
@@ -221,12 +226,11 @@ theorem wpHartAt_reserve_acc {k : Prog} :
   icases Hμ with ⟨Hs, Hr', Hq⟩
   imod H with H
   imodintro
-  inext
   icases H with ⟨%r, Hr, K⟩
-  iintro %m' %μ' %hs Hcr
+  iintro %m' %μ' %hs
   obtain ⟨rfl, rfl⟩ := HartStep.reserve_iff.1 hs
   imod resvVar_update _ _ _ (some h) $$ Hr Hr' with ⟨-, Hr, Hr'⟩
-  imod K $$ Hcr Hr with Hw
+  imod K $$ Hr with Hw
   imodintro
   iunfold eraMirror
   iframe Hs Hr' Hq Hw
@@ -234,9 +238,9 @@ theorem wpHartAt_reserve_acc {k : Prog} :
 /-- `release` at exact counts and any bill, with the reservation supplied under an update that
 may open invariants; the ledger pays. -/
 theorem wpHartAt_release_acc {k : Prog} :
-    (|={⊤,∅}=> ▷ ∃ r, resvVar γs r ∗
-      (£ 1 -∗ resvVar γs none ={∅,⊤}=∗ wpHartAt γs g h i c B k))
-      ⊢@{IProp GF} wpHartAt γs g h i c B (.release k) := by
+    (|={⊤,∅}=> ∃ r, resvVar γs r ∗
+      (resvVar γs none ={∅,⊤}=∗ wpHartAt γs g h i c B k gh gh))
+      ⊢@{IProp GF} wpHartAt γs g h i c B (.release k) rh gh := by
   iintro H
   iapply wpHartAt_lift (m := .release k) (fun _ => nofun) (fun _ _ => nofun) $$ []
   · ileft
@@ -249,12 +253,11 @@ theorem wpHartAt_release_acc {k : Prog} :
   icases Hμ with ⟨Hs, Hr', Hq⟩
   imod H with H
   imodintro
-  inext
   icases H with ⟨%r, Hr, K⟩
-  iintro %m' %μ' %hs Hcr
+  iintro %m' %μ' %hs
   obtain ⟨rfl, rfl⟩ := HartStep.release_iff.1 hs
   imod resvVar_update _ _ _ none $$ Hr Hr' with ⟨-, Hr, Hr'⟩
-  imod K $$ Hcr Hr with Hw
+  imod K $$ Hr with Hw
   imodintro
   iunfold eraMirror
   iframe Hs Hr' Hq Hw
@@ -262,25 +265,22 @@ theorem wpHartAt_release_acc {k : Prog} :
 /-- `jump l` at exact counts and the bill `B`: the hart continues with the code at `l`, paid by a
 large unit of each obligation of `B`, which also refills the ledger at the rank of that code. -/
 theorem wpHartAt_jump {l : Label} :
-    Obl.fuels B hartLarge ⊢@{IProp GF} ▷ (£ 1 -∗ wpHartAt γs g h i c B (code l)) -∗
-      wpHartAt γs g h i c B (.jump l) := by
+    Obl.fuels B hartLarge ⊢@{IProp GF} wpHartAt γs g h i c B (code l) gh gh -∗
+      wpHartAt γs g h i c B (.jump l) rh gh := by
   iintro Hf K
   iapply wpHartAt_lift (m := .jump l) (fun _ => nofun) (fun _ _ => nofun) $$ [Hf]
   · iright
     iexact Hf
   iintro %μ Hμ
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose
-  inext
-  iintro %m' %μ' %hs Hcr
+  iintro Hclose %m' %μ' %hs
   obtain ⟨rfl, rfl⟩ := HartStep.jump_iff.1 hs
   imod Hclose
   imodintro
-  iframe Hμ
-  iapply K $$ Hcr
+  iframe Hμ K
 
 /-- `halt` at exact counts: a halted hart, with the empty bill, loops in place for ever. -/
-theorem wpHartAt_halt : ⊢@{IProp GF} wpHartAt γs g h i c ∅ .halt :=
+theorem wpHartAt_halt : ⊢@{IProp GF} wpHartAt γs g h i c ∅ .halt rh gh :=
   wpHart_halt.trans (wpHartAt_of_wpHart i c)
 
 /-! ## Steps that attempt an assumption -/
@@ -291,10 +291,10 @@ older store and the witness gets a credit; the counts after it are `loadCounts i
 theorem wpHartAt_load_wit_acc {k : Nat → Prog} {t e : Nat} {l₀ : List Nat} {kw : FairWitId}
     (he : c (.visible i t) = e) (ht : t < l₀.length) :
     storesSnap γs l₀ ⊢@{IProp GF} Fair.wit kw (.visible i t) e -∗
-      (|={⊤,∅}=> ▷ ∀ (l : List Nat) (t' v : Nat), ⌜l[t']? = some v⌝ -∗ storesSnap γs l -∗ £ 1 -∗
+      (|={⊤,∅}=> ∀ (l : List Nat) (t' v : Nat), ⌜l[t']? = some v⌝ -∗ storesSnap γs l -∗
         (⌜t ≤ t'⌝ ∨ ⌜t' < t⌝ ∗ Fair.cred kw 1) ={∅,⊤}=∗
-          wpHartAt γs g h i (loadCounts i t' c) B (k v)) -∗
-      wpHartAt γs g h i c B (.load k) := by
+          wpHartAt γs g h i (loadCounts i t' c) B (k v) gh gh) -∗
+      wpHartAt γs g h i c B (.load k) rh gh := by
   iintro #Hsn #Hw H
   iapply wpHartAt_lift_gen
   iintro %tp %σ %hi %hl Hμ
@@ -329,9 +329,7 @@ theorem wpHartAt_load_wit_acc {k : Nat → Prog} {t e : Nat} {l₀ : List Nat} {
   have hn : t < σ.m.stores.length := Nat.lt_of_lt_of_le ht hpre.length_le
   rw [hmoves.counts_eq ht' c]
   by_cases htt : t ≤ t'
-  · inext
-    iintro Hcr
-    imod H $$ %σ.m.stores %t' %v %hv Hsn' Hcr [] with Hwp
+  · imod H $$ %σ.m.stores %t' %v %hv Hsn' [] with Hwp
     · ileft
       ipureintro
       exact htt
@@ -343,13 +341,11 @@ theorem wpHartAt_load_wit_acc {k : Nat → Prog} {t e : Nat} {l₀ : List Nat} {
     rw [hmoves.visible_eq_drop t hn hlt] at hO
     ihave HO := hO $$ Hw HO
     icases Fair.countsOn_outcome_drop (S := ThOwns i) (f := .visible i t) ⟨rfl, nofun⟩
-      ((loadCounts_visible_of_lt hlt).trans he) kw $$ [Hc HO] with ⟨Hc, Hcr'⟩
+      ((loadCounts_visible_of_lt hlt).trans he) kw $$ [Hc HO] with ⟨Hc, Hcr⟩
     · iframe Hc HO
-    inext
-    iintro Hcr
-    imod H $$ %σ.m.stores %t' %v %hv Hsn' Hcr [Hcr'] with Hwp
+    imod H $$ %σ.m.stores %t' %v %hv Hsn' [Hcr] with Hwp
     · iright
-      iframe Hcr'
+      iframe Hcr
       ipureintro
       exact hlt
     imodintro
@@ -362,9 +358,9 @@ stores that holds it, and each witness of `R` gets a credit or is discharged.  T
 the load are `loadCounts i t' c`.  The ledger pays. -/
 theorem wpHartAt_load_obl_acc {k : Nat → Prog} {R : OblIds} :
     Wit.layers R ⊢@{IProp GF}
-      (|={⊤,∅}=> ▷ ∀ (l : List Nat) (t' v : Nat), ⌜l[t']? = some v⌝ -∗ storesSnap γs l -∗ £ 1 -∗
-        Wit.creds R ={∅,⊤}=∗ wpHartAt γs g h i (loadCounts i t' c) B (k v)) -∗
-      wpHartAt γs g h i c B (.load k) := by
+      (|={⊤,∅}=> ∀ (l : List Nat) (t' v : Nat), ⌜l[t']? = some v⌝ -∗ storesSnap γs l -∗
+        Wit.creds R ={∅,⊤}=∗ wpHartAt γs g h i (loadCounts i t' c) B (k v) gh gh) -∗
+      wpHartAt γs g h i c B (.load k) rh gh := by
   iintro HR H
   iapply wpHartAt_lift_gen
   iintro %tp %σ %hi %hl Hμ
@@ -395,9 +391,7 @@ theorem wpHartAt_load_obl_acc {k : Nat → Prog} {R : OblIds} :
     simpa using loadMoves_move hi hl hps
   have ht' : t' < σ.m.stores.length := (List.getElem?_eq_some_iff.1 hv).1
   rw [hmoves.counts_eq ht' c]
-  inext
-  iintro Hcr
-  imod H $$ %σ.m.stores %t' %v %hv Hsn' Hcr HW with Hwp
+  imod H $$ %σ.m.stores %t' %v %hv Hsn' HW with Hwp
   imodintro
   iunfold eraMirror
   iframe Hs Hr Hq Hc Hwp
@@ -406,10 +400,10 @@ theorem wpHartAt_load_obl_acc {k : Nat → Prog} {R : OblIds} :
 may open invariants: the store appends `v` and the hart moves on; or, while the other hart holds
 the reservation, it is blocked and stays at the store.  The ledger pays either step. -/
 theorem wpHartAt_store_acc {v : Nat} {k : Prog} :
-    (|={⊤,∅}=> ▷ ∃ l, storesHalf γs l ∗
-      ((£ 1 -∗ storesHalf γs (l ++ [v]) ={∅,⊤}=∗ wpHartAt γs g h i c B k) ∧
-        (£ 1 -∗ storesHalf γs l ={∅,⊤}=∗ wpHartAt γs g h i c B (.store v k)))) ⊢@{IProp GF}
-      wpHartAt γs g h i c B (.store v k) := by
+    (|={⊤,∅}=> ∃ l, storesHalf γs l ∗
+      ((storesHalf γs (l ++ [v]) ={∅,⊤}=∗ wpHartAt γs g h i c B k gh gh) ∧
+        (storesHalf γs l ={∅,⊤}=∗ wpHartAt γs g h i c B (.store v k) gh gh))) ⊢@{IProp GF}
+      wpHartAt γs g h i c B (.store v k) rh gh := by
   iintro H
   iapply wpHartAt_lift_gen
   iintro %tp %σ %hi %hl Hμ
@@ -442,20 +436,18 @@ theorem wpHartAt_store_acc {v : Nat} {k : Prog} :
   isplitr
   · iapply Fair.witnesses_empty
   iintro %mv %hmv - - Hc
-  inext
-  iintro Hcr
   icases H with ⟨%l, Hl, K⟩
   rcases HartStep.store_iff.1 hst with ⟨-, rfl, rfl⟩ | ⟨-, rfl, rfl⟩
   · icases K with ⟨K, -⟩
     imod storesHalf_update _ _ _ [v] $$ Hl Hs with ⟨%hl', Hl, Hs⟩
     subst hl'
-    imod K $$ Hcr Hl with Hwp
+    imod K $$ Hl with Hwp
     imodintro
     iunfold eraMirror
     iframe Hs Hr Hq Hc
     iapply wpHartAt_congr (hc mv hmv) $$ Hwp
   · icases K with ⟨-, K⟩
-    imod K $$ Hcr Hl with Hwp
+    imod K $$ Hl with Hwp
     imodintro
     iunfold eraMirror
     iframe Hs Hr Hq Hc
@@ -467,9 +459,9 @@ arm and the payment comes back, or it stays, spends the payment, and the witness
 credit. -/
 theorem wpDevAt_top_wit_acc {e : Nat} {kw : FairWitId} (he : c (.arm i) = e) :
     Fair.wit kw (.arm i) e ⊢@{IProp GF} Obl.fuels B ℵ -∗
-      (|={⊤,∅}=> ▷ ((£ 1 -∗ Obl.fuels B ℵ ={∅,⊤}=∗ wpDevAt γs g i (addGrant (.arm i) c) B .pop) ∧
-        (£ 1 -∗ Fair.cred kw 1 ={∅,⊤}=∗ wpDevAt γs g i c B .top))) -∗
-      wpDevAt γs g i c B .top := by
+      (|={⊤,∅}=> ((Obl.fuels B ℵ ={∅,⊤}=∗ wpDevAt γs g i (addGrant (.arm i) c) B .pop gh gh) ∧
+        (Fair.cred kw 1 ={∅,⊤}=∗ wpDevAt γs g i c B .top gh gh))) -∗
+      wpDevAt γs g i c B .top rh gh := by
   iintro #Hw Hf H
   iapply wpDevAt_lift_gen
   iintro %tp %σ %es %hi %hl %_ ⟨Hμ, He, Ho⟩
@@ -504,12 +496,10 @@ theorem wpDevAt_top_wit_acc {e : Nat} {kw : FairWitId} (he : c (.arm i) = e) :
     rw [hm.arm_eq_drop hp] at hO
     ihave HO := hO $$ Hw HO
     icases Fair.countsOn_outcome_drop (S := fun f : Idx => f.owner = i) (f := .arm i) rfl he
-      kw $$ [Hc HO] with ⟨Hc, Hcr'⟩
+      kw $$ [Hc HO] with ⟨Hc, Hcr⟩
     · iframe Hc HO
-    inext
-    iintro Hcr
     icases H with ⟨-, K⟩
-    imod K $$ Hcr Hcr' with Hwp
+    imod K $$ Hcr with Hwp
     imodintro
     rw [List.append_nil]
     iframe Hμ He Ho Hc Hwp
@@ -525,10 +515,8 @@ theorem wpDevAt_top_wit_acc {e : Nat} {kw : FairWitId} (he : c (.arm i) = e) :
     · iapply Fair.witnesses_singleton $$ Hw
     iintro %mv %hmv - - Hc
     rw [(hmoves mv hmv).counts_eq_addGrant_of rfl c]
-    inext
-    iintro Hcr
     icases H with ⟨K, -⟩
-    imod K $$ Hcr Hf with Hwp
+    imod K $$ Hf with Hwp
     imodintro
     rw [List.append_nil]
     iframe Hμ He Ho Hc Hwp
@@ -538,11 +526,11 @@ obligation of `B`, with the queue, the era's bytes and the events supplied under
 may open invariants, as `wpDev_pop_acc`; the step keeps the counts. -/
 theorem wpDevAt_pop_acc :
     Obl.fuels B ℵ ⊢@{IProp GF}
-      (|={⊤,∅}=> ▷ ∃ q bs es, queueVar γs q ∗ outVar γs bs ∗ eventsVar es ∗
-        (⌜Eras es g true ∧ bs = openBytes es⌝ -∗ £ 1 -∗ queueVar γs q.tail -∗
+      (|={⊤,∅}=> ∃ q bs es, queueVar γs q ∗ outVar γs bs ∗ eventsVar es ∗
+        (⌜Eras es g true ∧ bs = openBytes es⌝ -∗ queueVar γs q.tail -∗
           outVar γs (bs ++ q.take 1) -∗ eventsVar (es ++ popEvents q) ={∅,⊤}=∗
-            wpDevAt γs g i c B .top)) -∗
-      wpDevAt γs g i c B .pop := by
+            wpDevAt γs g i c B .top gh gh)) -∗
+      wpDevAt γs g i c B .pop rh gh := by
   iintro Hf H
   iapply wpDevAt_lift_gen
   iintro %tp %σ %es₀ %hi %hl %heras ⟨Hμ, He', Hb'⟩
@@ -565,8 +553,6 @@ theorem wpDevAt_pop_acc :
   rw [List.append_nil] at hu
   subst hmv
   rw [counts_eq_of_grantsOnly_false hu c]
-  inext
-  iintro Hcr
   icases H with ⟨%q, %bs, %es, Hq, Hb, He, K⟩
   obtain ⟨rfl, hpop⟩ := DevStep.pop_iff.1 hst
   rcases hpop with ⟨b, q₀, hq₀, rfl, rfl⟩ | ⟨hq₀, rfl, rfl⟩
@@ -577,7 +563,7 @@ theorem wpDevAt_pop_acc :
     obtain rfl : q = b :: q₀ := hq.trans hq₀
     simp only [popEvents, List.tail_cons, List.take_succ_cons, List.take_zero,
       openBytes_append_byteOut]
-    imod K $$ %⟨heras, trivial⟩ Hcr Hq Hb He with Hw
+    imod K $$ %⟨heras, trivial⟩ Hq Hb He with Hw
     imodintro
     iunfold eraMirror
     iframe Hs Hr Hq' He' Hb' Hc Hw
@@ -587,7 +573,7 @@ theorem wpDevAt_pop_acc :
     subst he hb
     obtain rfl : q = [] := hq.trans hq₀
     simp only [popEvents, List.tail_nil, List.take_nil, List.append_nil]
-    imod K $$ %⟨heras, trivial⟩ Hcr Hq Hb He with Hw
+    imod K $$ %⟨heras, trivial⟩ Hq Hb He with Hw
     imodintro
     iunfold eraMirror
     rw [hq₀]
@@ -598,11 +584,11 @@ obligation of the bill `B`: after the step the caller, given the half of the rec
 proves the loop head at a bill of its choice in a model update. -/
 theorem wpDevAt_pop_acc_mupd :
     Obl.fuels B ℵ ⊢@{IProp GF}
-      (|={⊤,∅}=> eraOver g ∨ ▷ ∃ q bs es, queueVar γs q ∗ outVar γs bs ∗ eventsVar es ∗
-        (⌜Eras es g true ∧ bs = openBytes es⌝ -∗ £ 1 -∗ queueVar γs q.tail -∗
+      (|={⊤,∅}=> eraOver g ∨ ∃ q bs es, queueVar γs q ∗ outVar γs bs ∗ eventsVar es ∗
+        (⌜Eras es g true ∧ bs = openBytes es⌝ -∗ queueVar γs q.tail -∗
           outVar γs (bs ++ q.take 1) -∗ eventsVar (es ++ popEvents q) -∗ billIs i B -∗
-          |={∅,⊤}=>m ∃ B', billIs i B' ∗ wpDevAt γs g i c B' .top)) -∗
-      wpDevAt γs g i c B .pop := by
+          |={∅,⊤}=>m ∃ B', billIs i B' ∗ wpDevAt γs g i c B' .top gh gh)) -∗
+      wpDevAt γs g i c B .pop rh gh := by
   iintro Hf H
   iunfold wpDevAt
   iintro #Hera Hc Hb
@@ -658,11 +644,6 @@ theorem wpDevAt_pop_acc_mupd :
     have hu := ungranted_dev_pop (σ₁ := σ) hi { σ with m := μ' } (Expr.dev g .top) []
     simp only [fill_eq] at hu ⊢
     rw [counts_eq_of_grantsOnly_false hu c]
-    iapply (alc_credits (Ordinals.Ordinal.ofNat 1)).mpr
-    iapply alc_later.mpr
-    iapply alc_intro
-    inext
-    iintro Hcr
     icases H with ⟨%q, %bs, %es, Hq, Hb, He, K⟩
     ihave HG : ledgerEntry i (Expr.dev g .top) B $$ [Hent HG]
     · iapply Hent $$ HG
@@ -695,7 +676,7 @@ theorem wpDevAt_pop_acc_mupd :
         · iapply hH $$ Hh
       iapply mupd_intro
       iapply Th.nodes_unchanged _ hc
-      imod K $$ %⟨heras, trivial⟩ Hcr Hq Hb He Hb₀ with ⟨%B', Hb, Hw⟩
+      imod K $$ %⟨heras, trivial⟩ Hq Hb He Hb₀ with ⟨%B', Hb, Hw⟩
       imodintro
       iunfold wpDevAt at Hw
       isplitl [Hw Hc Hb]
@@ -723,7 +704,7 @@ theorem wpDevAt_pop_acc_mupd :
         · iapply hH $$ Hh
       iapply mupd_intro
       iapply Th.nodes_unchanged _ hc
-      imod K $$ %⟨heras, trivial⟩ Hcr Hq Hb He Hb₀ with ⟨%B', Hb, Hw⟩
+      imod K $$ %⟨heras, trivial⟩ Hq Hb He Hb₀ with ⟨%B', Hb, Hw⟩
       imodintro
       iunfold wpDevAt at Hw
       isplitl [Hw Hc Hb]
@@ -759,11 +740,6 @@ theorem wpDevAt_pop_acc_mupd :
     isplitr
     · iapply Fair.witnesses_empty
     iintro HG - Hc - -
-    iapply (alc_credits (Ordinals.Ordinal.ofNat 1)).mpr
-    iapply alc_later.mpr
-    iapply alc_intro
-    inext
-    iintro -
     imod Hl $$ %(Expr.dev g .pop) %∅ [HG] with ⟨Hl, Hb⟩
     · iapply ledgerEntry_dev_empty i g .pop $$ HG
     have hH : haltedMirror (GF := GF) tp ⊢ haltedMirror (tp.set i (Expr.dev g .pop)) := by
