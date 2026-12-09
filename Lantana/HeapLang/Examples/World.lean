@@ -10,6 +10,7 @@ public import Lantana.HeapLang.Examples.Lib
 public import Lantana.BaseLogic.ClosedWorld
 public import Lantana.BaseLogic.LockLevel
 public import Lantana.HeapLang.Examples.TicketLock
+public import Lantana.HeapLang.Examples.TicketLockMono
 
 /-! # A closed world for the examples
 
@@ -148,5 +149,11 @@ instance : TicketLock.TicketLockG (ExFairGF Idx) where
   tokenG := { elemG := ElemG.ofEqLift 53 rfl }
   configG := ElemG.ofEqLift 54 rfl
   aliveG := { elemG := ElemG.ofEqLift 55 rfl }
+
+/-- The cameras of the ticket lock with a monotone `next`: those of the ticket lock and the
+monotone naturals of slot 21. -/
+instance : TicketLockMono.TicketLockMonoG (ExFairGF Idx) where
+  toTicketLockG := inferInstance
+  monoG := ⟨inferInstance⟩
 
 end Lantana.HeapLang.Examples
