@@ -15,3 +15,4 @@ public import Lantana.Budget.Core
 public import Lantana.HeapLang
 public import Lantana.Budget.HeapLang
 public import Lantana.ToyMach
+public import Lantana.Budget.ToyMach
