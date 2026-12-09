@@ -264,6 +264,16 @@ theorem guar_imp {s : GF.I} [HasRank P s] (φ : Prop) :
   · refine .trans ?_ (guar_weaken (G := ⌜True⌝ₜ) fun _ _ h => absurd h hφ)
     exact affine.trans guar_true
 
+/-- The guarantee of `P` at the rank `s` is one at any rank `t` above it; both instances are given,
+as inside an instance whose context holds one of them. -/
+theorem guar_mono_rank {s t : GF.I} (hs : HasRank P s) (ht : HasRank P t) (hst : s ≤ t) :
+    @guar Expr State Event Val GF Idx _ _ _ _ _ _ P s hs G ⊢
+      @guar Expr State Event Val GF Idx _ _ _ _ _ _ P t ht G := by
+  unfold guar
+  refine intuitionistically_mono ?_
+  iterate 11 refine forall_mono fun _ => ?_
+  exact wand_mono_right (recordAt_mono_rank hst)
+
 end Rules
 
 /-! ## The canonical trace property -/

@@ -11,8 +11,8 @@ public import Lantana.Trace.TemporalFormula
 The running system `sysOf Rest` has the one-step property at every rank (`sysStep_sysOf`, by
 induction on ranks through the check `reg_check`); a registered `alwaysI` or `untilI` is read off
 a run by an induction on positions (`always_run`) or on the measure of its obligation
-(`until_run`), whence the guarantees of the formulas (`guar_alwaysIGuar`, `guar_untilIGuar`)
-and their `GuarOf` instances. See `docs/trace-without-step-indexing.md`, §4–§6.
+(`until_run`), whence the guarantees of the formulas (`guar_alwaysIGuar`, `guar_untilIGuar`).
+See `docs/trace-without-step-indexing.md`, §4–§6.
 -/
 
 @[expose] public noncomputable section
@@ -726,64 +726,19 @@ theorem guar_untilIDone_valid [HasRank (untilIDone (Expr := Expr) (State := Stat
   (guar_untilIDone h G₁).trans
     (guar_weaken (TrProp.until_mono (fun _ h => h) (TrProp.canon_le hG₂)))
 
+/-- `finallyI` as the until of `True`, at the rank of its right formula. -/
+theorem guar_finallyI_valid
+    [hF : HasRank (finallyI (Expr := Expr) (State := State) N k q Q) t] (hst : r' < t)
+    [InDomain M.toInvGS r'] {G₁ G₂ : TrProp (EventCfg Expr State Event)}
+    (hG₁ : ⊢ (iprop(True) : IProp GF) ⊨ₜ G₁) (hG₂ : ⊢ Q ⊨ₜ G₂) :
+    ⊢ finallyI (Expr := Expr) (State := State) N k q Q ⊨ₜ (G₁ Uₜ G₂) := by
+  haveI : HasRank (untilI (Expr := Expr) (State := State) N k q iprop(True) Q) t := hF
+  haveI : InDomain M.toInvGS (Rank.max Rank.zero r') :=
+    (Rank.max_zero_left r').symm ▸ inferInstance
+  exact guar_untilI_valid ((Rank.max_zero_left r').symm ▸ hst) hG₁ hG₂
+
 end Until
 
 end Loops
-
-/-! ## Inference -/
-
-section Inference
-variable {N : Namespace} {k : OblId} {q : Qp} {P Q : IProp GF} {r r' t : GF.I}
-
-instance guarOf_alwaysI [HasRank P r] [HasRank (alwaysI (Expr := Expr) (State := State) N P) t]
-    [hr : RankLe (Rank.succ r) t] (G : TrProp (EventCfg Expr State Event)) [GuarOf P G] :
-    GuarOf (alwaysI (Expr := Expr) (State := State) N P) (□ₜ G) :=
-  ⟨guar_alwaysI_valid (Rank.succ_le_iff.mp hr.le) GuarOf.guar_of⟩
-
-instance guarOf_untilI [HasRank P r] [HasRank Q r']
-    [HasRank (untilI (Expr := Expr) (State := State) N k q P Q) t] [hr : RankLe (Rank.succ r) t]
-    [hr' : RankLe (Rank.succ r') t] [InDomain M.toInvGS (Rank.max r r')]
-    (G₁ G₂ : TrProp (EventCfg Expr State Event)) [GuarOf P G₁] [GuarOf Q G₂] :
-    GuarOf (untilI (Expr := Expr) (State := State) N k q P Q) (G₁ Uₜ G₂) :=
-  ⟨guar_untilI_valid (Rank.max_lt (Rank.succ_le_iff.mp hr.le) (Rank.succ_le_iff.mp hr'.le))
-    GuarOf.guar_of GuarOf.guar_of⟩
-
-instance guarOf_untilIDone [HasRank Q r']
-    [HasRank (untilIDone (Expr := Expr) (State := State) k Q) t] [hr : RankLe r' t]
-    (G₂ : TrProp (EventCfg Expr State Event)) [GuarOf Q G₂] :
-    GuarOf (untilIDone (Expr := Expr) (State := State) k Q) (◇ₜ G₂) :=
-  ⟨guar_untilIDone_valid hr.le ⌜True⌝ₜ GuarOf.guar_of⟩
-
-instance guarOf_stateFact [HasRank P r] (φ : State → ThreadPool Expr → Prop) [StateFact P φ] :
-    GuarOf P (TrProp.state φ) :=
-  ⟨guar_stateFact P φ⟩
-
-instance guarOf_stateEventsFact [HasRank P r] (φ : State → List Event → ThreadPool Expr → Prop)
-    [StateEventsFact P φ] : GuarOf P (TrProp.stateEvents φ) :=
-  ⟨guar_stateEventsFact P φ⟩
-
-instance guarOf_sep [HasRank P r] [HasRank Q r'] [HasRank iprop(P ∗ Q) t] [hr : RankLe r t]
-    [hr' : RankLe r' t] (G₁ G₂ : TrProp (EventCfg Expr State Event)) [GuarOf P G₁]
-    [GuarOf Q G₂] : GuarOf iprop(P ∗ Q) (G₁ ∧ₜ G₂) :=
-  ⟨(GuarOf.guar_of (P := Q)).trans (wand_entails ((GuarOf.guar_of (P := P)).trans
-    (guar_sep hr.le hr'.le)))⟩
-
-instance guarOf_and [HasRank P r] [HasRank Q r'] [HasRank iprop(P ∧ Q) t] [hr : RankLe r t]
-    [hr' : RankLe r' t] (G₁ G₂ : TrProp (EventCfg Expr State Event)) [GuarOf P G₁]
-    [GuarOf Q G₂] : GuarOf iprop(P ∧ Q) (G₁ ∧ₜ G₂) :=
-  ⟨(GuarOf.guar_of (P := Q)).trans (wand_entails ((GuarOf.guar_of (P := P)).trans
-    (guar_and hr.le hr'.le)))⟩
-
-instance guarOf_or [HasRank P r] [HasRank Q r'] [HasRank iprop(P ∨ Q) t] [hr : RankLe r t]
-    [hr' : RankLe r' t] (G₁ G₂ : TrProp (EventCfg Expr State Event)) [GuarOf P G₁]
-    [GuarOf Q G₂] : GuarOf iprop(P ∨ Q) (G₁ ∨ₜ G₂) :=
-  ⟨(GuarOf.guar_of (P := Q)).trans (wand_entails ((GuarOf.guar_of (P := P)).trans
-    (guar_or hr.le hr'.le)))⟩
-
-instance guarOf_pure (φ : Prop) :
-    GuarOf (iprop(⌜φ⌝) : IProp GF) (⌜φ⌝ₜ : TrProp (EventCfg Expr State Event)) :=
-  ⟨guar_pure φ⟩
-
-end Inference
 
 end Lantana
