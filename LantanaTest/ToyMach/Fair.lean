@@ -8,7 +8,7 @@ public import Lantana.ToyMach.Wait
 
 /-! Tests for the rules at exact counts and the wait on a fairness witness: the counts after a
 load; a load with a witness of the oldest store, which is always granted; the primary's store,
-which retries at the same counts while blocked, by Löb induction; the device's loop head with a
+which retries at the same counts while blocked, by coinduction; the device's loop head with a
 witness of its arm, which reaches the pop arm by induction on the witness's budget; the
 secondary's program from the fork, at the counts zero, with the stores frozen at `[0, 1]`; and
 the axioms of the base lemmas at exact counts, the rules and the wait. -/
@@ -28,7 +28,7 @@ example (i : ThreadId) :
 
 section Rules
 
-variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+variable {GF : WorldSig} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
   [TemporalInterp Expr State Event GF]
 
 variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId}
@@ -40,10 +40,9 @@ example {c : Idx → Nat} {kw : FairWitId} :
       wpHartAt γs g h i c ∅ (.load fun _ => .halt) := by
   iintro #Hsn #Hw
   iapply wpHartAt_load_wit_acc rfl (by decide : 0 < [0].length) $$ Hsn Hw
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
-  inext
-  iintro %l %t' %v %_ - - Hout
+  iintro %l %t' %v %_ - Hout
   icases Hout with (%_ | ⟨%ht, -⟩)
   · imod Hclose
     imodintro
@@ -52,27 +51,28 @@ example {c : Idx → Nat} {kw : FairWitId} :
   · exact absurd ht (Nat.not_lt_zero t')
 
 /-- The primary's store with half of the stores: a blocked store stays at the store at the same
-counts and retries, by Löb induction. -/
+counts and retries, by coinduction. -/
 example {c : Idx → Nat} {l : List Nat} :
     storesHalf γs l ⊢@{IProp GF} wpHartAt γs g .primary i c ∅ (.store 1 .halt) := by
   iintro Hl
-  iloeb as IH
+  iapply (wpHartAt_coind (c := fun _ : Unit => c) (B := fun _ => ∅)
+    (m := fun _ => Prog.store 1 .halt) (I := fun _ => storesHalf γs l)) $$ [] %() Hl
+  iintro !> %gh' %hg #IH %_ Hl
   iapply wpHartAt_store_acc
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
-  inext
   iexists l
   iframe Hl
   isplit
-  · iintro - -
+  · iintro -
     imod Hclose
     imodintro
     iapply wpHartAt_of_wpHart
     iapply wpHart_halt
-  · iintro - Hl
+  · iintro Hl
     imod Hclose
     imodintro
-    iapply IH $$ Hl
+    iapply IH $$ %() Hl
 
 /-- The device's loop head with a witness of its arm: an idle step spends the witness's credit on
 its package, and the device reaches its pop arm, by induction on the budget. -/
@@ -86,15 +86,14 @@ example {kw : FairWitId} {e : Nat} (α : Fuel) :
     iintro Hd #Hw Hfu
     iapply wpDevAt_top_wit_acc he $$ Hw []
     · iapply Obl.fuels_empty
-    iapply fupd_mask_intro Std.LawfulSet.empty_subset
+    iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
     iintro Hclose
-    inext
     isplit
-    · iintro - -
+    · iintro -
       imod Hclose
       imodintro
       iapply wpDevAt_of_wpDev $$ Hd
-    · iintro - Hcr
+    · iintro Hcr
       imod Hclose
       imod Fair.fuels_decr kw α ∅ $$ Hfu Hcr with ⟨%α₀, %hlt, Hfu, -⟩
       imodintro
@@ -103,15 +102,13 @@ example {kw : FairWitId} {e : Nat} (α : Fuel) :
 /-- The secondary's program from the fork, at the counts zero, with the stores of its era frozen
 at `[0, 1]` and the reservation in the era's formula: it jumps into its loop and waits for the
 flag on a witness allocated at its count. -/
-example (N : Namespace) :
+example (N : Namespace) [FullDomain GF] :
     inv N (storesHalf γs [0, 1]) ⊢@{IProp GF} resvAlways g γs -∗
       wpHartAt γs g .secondary i (fun _ => 0) ∅ secondaryProg := by
   iintro #Hst #Hres
   unfold secondaryProg
   iapply wpHartAt_jump $$ []
   · iapply Obl.fuels_empty
-  inext
-  iintro -
   iapply spin_wait_alloc N $$ Hst Hres
 
 end Rules
