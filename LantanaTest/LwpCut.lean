@@ -13,7 +13,7 @@ layer inside `lwpCut` is `emp` although the registry is a global instance; the r
 over a cut, entered by hand and by `lwp_cut`, checked by the kernel; a HeapLang load that opens
 an invariant below the cut; the rank of a stored specification, found by instance search under
 binders, stored in an `inv` and an `alwaysI` and taken out; `Flag.set_spec` as a task over a
-cut, stored in an invariant, taken out and run. -/
+cut on a flag made at the full domain, stored in an invariant, taken out and run. -/
 
 public section
 
@@ -191,29 +191,20 @@ theorem spec_alwaysI [FullDomain GF] (N : Namespace) (i : ThreadId) (C : List EC
 /-! ## A task that sets a flag
 
 `Flag.set_spec` over the cut at `b`, above the ranks zero and one that it opens; the forest
-predicates are written as outside the cut, the flag's temporal formulas (`flagTk`, `isFlag`)
-over the cut, in a definition of their own whose rank is found without binders. Stored in an
-invariant, taken out and run over the whole domain. -/
+predicates and the flag (`flagTk`, `isFlag`) are written as outside the cut, and the rank of the
+task is found under the binders. A flag made by `Flag.init_spec` at the full domain is given to
+the task, which is stored in an invariant, taken out and run over the whole domain. -/
 
 section Flag
 
 open Lantana.HeapLang.Examples.Flag
-
-/-- The token and the flag over the cut at `b`. -/
-noncomputable def flagAt (b : GF.I) (l : Loc) (k : OblId) (ℓ : Layer) : IProp GF :=
-  letI : InvDomain GF := InvDomain.cut b
-  iprop(flagTk l k ∗ isFlag l k ℓ)
-
-instance flagAt_hasRank (b : GF.I) (l : Loc) (k : OblId) (ℓ : Layer) :
-    HasRank (flagAt b l k ℓ) (Rank.succ (Rank.succ Rank.zero)) := by
-  unfold flagAt; infer_instance
 
 /-- `set` on the flag `l` as a task over the cut at `b`. -/
 noncomputable def setTask (b : GF.I) (μ : Measure) (l : Loc) (k : OblId) (ℓ : Layer) :
     IProp GF :=
   iprop(∀ (i : ThreadId) (G : OblIds) (p : Parent) (K : OblIds) (C : List ECtxItem),
     □ (threadExpr i C hl(v(&set) #l) ∗ thCarriers i G ∗ ([∗set] g ∈ G, Obl.fuel g 0 μ) ∗
-        Par.kids p K ∗ ⌜k ∈ K⌝ ∗ oblKids k ∅ ∗ flagAt b l k ℓ -∗
+        Par.kids p K ∗ ⌜k ∈ K⌝ ∗ oblKids k ∅ ∗ flagTk l k ∗ isFlag l k ℓ -∗
       lwpCut b .NotStuck i ⊤ hl(v(&set) #l) fun v => iprop(⌜v = hl_val(#())⌝ ∗
         threadExpr i C hl(#()) ∗ thCarriers i G ∗ Par.kids p (K.erase k) ∗ Obl.discharged k)))
 
@@ -235,7 +226,7 @@ theorem set_task (b : GF.I) (h0 : Rank.zero < b) (h1 : Rank.succ Rank.zero < b) 
     haveI := InDomain.cut_of_lt h1
     set_spec (GF := GF))
   refine ⟨μ, fun l k ℓ => ?_⟩
-  unfold setTask flagAt
+  unfold setTask
   iintro %i %G %p %K %C !> H
   lwp_cut
   iapply hs i l G p K k ℓ C $$ H
@@ -249,16 +240,16 @@ theorem set_task_run [FullDomain GF] (N : Namespace) (b : GF.I) (μ : Measure) (
     (k : OblId) (ℓ : Layer) (i : ThreadId) (G : OblIds) (p : Parent) (K : OblIds)
     (C : List ECtxItem) (Φ : Val → IProp GF) :
     inv N (setTask b μ l k ℓ) ∗ threadExpr i C hl(v(&set) #l) ∗ thCarriers i G ∗
-      ([∗set] g ∈ G, Obl.fuel g 0 μ) ∗ Par.kids p K ∗ ⌜k ∈ K⌝ ∗ oblKids k ∅ ∗ flagAt b l k ℓ ∗
-      (∀ v, ⌜v = hl_val(#())⌝ ∗ threadExpr i C hl(#()) ∗ thCarriers i G ∗
+      ([∗set] g ∈ G, Obl.fuel g 0 μ) ∗ Par.kids p K ∗ ⌜k ∈ K⌝ ∗ oblKids k ∅ ∗ flagTk l k ∗
+      isFlag l k ℓ ∗ (∀ v, ⌜v = hl_val(#())⌝ ∗ threadExpr i C hl(#()) ∗ thCarriers i G ∗
         Par.kids p (K.erase k) ∗ Obl.discharged k -∗ Φ v) ⊢
       |={⊤}=> lWP hl(v(&set) #l) @ i {{ Φ }} := by
-  iintro ⟨#Hinv, HT, HG, HF, HK, %hk, Hkk, Hf, HΦ⟩
+  iintro ⟨#Hinv, HT, HG, HF, HK, %hk, Hkk, Htk, Hf, HΦ⟩
   iinv Hinv with #H Hclose
   imod Hclose $$ H
   imodintro
   iunfold setTask at H
-  iapply lwp_lift_cut_wand (FullDomain.cut_subset_dom b) $$ [HT HG HF HK Hkk Hf] HΦ
+  iapply lwp_lift_cut_wand (FullDomain.cut_subset_dom b) $$ [HT HG HF HK Hkk Htk Hf] HΦ
   iapply H $$ %i %G %p %K %C
   iframe
   ipureintro
@@ -274,6 +265,42 @@ theorem set_task_alloc [FullDomain GF] (N : Namespace) (b : GF.I) (h0 : Rank.zer
   iapply inv_alloc N ⊤ (setTask b μ l k ℓ)
   iapply hs l k ℓ
 
+/-- `set (init ())`: the flag is made by `init` at the full domain, the task is stored in an
+invariant, taken out and run on it. -/
+theorem init_set_task [FullDomain GF] (N : Namespace) (b : GF.I) (h0 : Rank.zero < b)
+    (h1 : Rank.succ Rank.zero < b) :
+    ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (p : Parent) (K B : OblIds) (ℓ : Layer)
+      (m : Measure),
+    ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&set) (v(&init) #())) ∗ thCarriers i G ∗
+          ([∗set] g ∈ G, Obl.fuel g 0 μ) ∗ Par.le p ℓ ∗ Par.kids p K ∗ Par.bill p B }}}
+        hl(v(&set) (v(&init) #())) @ i
+      l{{{ (k : OblId), RET hl_val(#()); threadExpr i [] hl(#()) ∗ thCarriers i G ∗
+        Obl.fuel k ℓ m ∗ Obl.discharged k }}} := by
+  obtain ⟨μi, hi⟩ := init_spec (GF := GF)
+  obtain ⟨μs, hs⟩ := set_task_alloc (GF := GF) N b h0 h1
+  refine ⟨μi + μs, fun i G p K B ℓ m => ?_⟩
+  iintro %Φ !> ⟨HT, HG, HF, #HB, HK, Hb⟩ HΦ
+  icases (Obl.fuel_add_set _ _ _ _).mp $$ HF with ⟨HF, Hfs⟩
+  lwp_bind hl(v(&init) #()) HT
+  iapply hi i G p K B ℓ m _ $$ [HT HG HF HK Hb]
+  · iframe
+    iexact HB
+  iintro %x %k ⟨HT, HG, -, HK, -, Hkk, Hf, Htk, #Hflag⟩
+  ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
+  lwp_expr_simp
+  ihave Hinv := hs x k ℓ
+  imod Hinv with #Hinv
+  iapply fupd_lwp
+  iapply set_task_run N b μs x k ℓ i G p (K.insert k) []
+  iframe Hinv HT HG Hfs HK Hkk Htk Hflag
+  isplitr
+  · ipureintro
+    simp
+  iintro %v ⟨%hv, HT, HG, -, Hd⟩
+  subst hv
+  iapply HΦ $$ %k
+  iframe
+
 /--
 info: 'LantanaTest.LwpCut.set_task' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
@@ -285,6 +312,12 @@ info: 'LantanaTest.LwpCut.set_task_run' depends on axioms: [propext, Classical.c
 -/
 #guard_msgs in
 #print axioms set_task_run
+
+/--
+info: 'LantanaTest.LwpCut.init_set_task' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms init_set_task
 
 end Flag
 
