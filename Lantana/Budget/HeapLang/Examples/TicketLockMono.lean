@@ -31,7 +31,7 @@ attribute [local instance high] rankEq_max_one_succ
 /-! ## The invariants -/
 
 section Invariant
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockMonoG GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [TicketLockMonoG GF]
   [FairChoices Idx]
 
 /-- The alive branch of the lock invariant: `TicketLock.Budgeted.lockInvAlive` with half of
@@ -104,8 +104,8 @@ end Invariant
 /-! ## Specifications -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockMonoG GF]
-  [FairChoices Idx] [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLockMonoG GF] [FairChoices Idx] [FullDomain GF]
 
 theorem init_spec (L : Layer) (ℓ : Layer) (i : ThreadId) (G : OblIds) (E : CoPset)
     (C : List ECtxItem) :
@@ -552,8 +552,8 @@ The pieces of `TicketLock.Budgeted` that do not open the lock invariant are reus
 `TicketLock.Budgeted` with the mono cell. -/
 
 section Acquire
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockMonoG GF]
-  [FairChoices Idx] [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLockMonoG GF] [FairChoices Idx] [FullDomain GF]
 open Lantana.HeapLang.Examples.TicketLock (lockTokenInv layerLb ticketSt ticketSt_obl
   ticketSt_waiting ownAlive_full_false tickets_update tickets_insert dom_insert_same dom_insert_succ
   ownLayer_lb ownLayer_lb_le released invN_subset lockToken)
@@ -1107,8 +1107,8 @@ end Acquire
 The guarantees of `Lantana.HeapLang.Examples.TicketLockMono`, for the invariants of this file. -/
 
 section Guarantee
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockMonoG GF]
-  [FairChoices Idx] [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [TicketLockMonoG GF]
+  [FairChoices Idx]
 
 theorem guar_lockInvAlive (γt γo γc γm : GName) (next curr : Loc) (R : IProp GF) {r : GF.I}
     [HasRank R r] :
@@ -1185,8 +1185,8 @@ instance intoGuar_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF
 
 /-- A persistent alive token (as the queue keeps) rules out deletion, hence the left disjunct
 of `lockInv`: the lock invariant is registered under its alive branch. -/
-theorem isFairLock_register_alive (E : CoPset) (tl : Val) (γ : TicketLockName) (R : IProp GF)
-    {r : GF.I} [HasRank R r] (hE : ↑invN ⊆ E) :
+theorem isFairLock_register_alive [InvDomain GF] [FullDomain GF] (E : CoPset) (tl : Val)
+    (γ : TicketLockName) (R : IProp GF) {r : GF.I} [HasRank R r] (hE : ↑invN ⊆ E) :
     isFairLock tl γ R ⊢ (γ ↪LOCK_AL{.discard}) -∗ |={E}=>m isFairLockAlive tl γ R := by
   iintro #H #AL
   unfold isFairLock

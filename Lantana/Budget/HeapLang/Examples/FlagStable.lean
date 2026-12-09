@@ -24,7 +24,8 @@ open Lantana.HeapLang.Examples.Flag.Budgeted (initDepth setDepth waitDepth)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [M : ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+  [FairChoices Idx]
 
 section Register
 variable [FullDomain GF]
@@ -193,9 +194,8 @@ end Register
 any temporal layer and over any domain with these three ranks. -/
 
 section Use
-variable [TemporalInterp Exp State Empty GF] [InDomain M.toInvGS Rank.zero]
-  [InDomain M.toInvGS (Rank.succ Rank.zero)]
-  [InDomain M.toInvGS (Rank.succ (Rank.succ Rank.zero))]
+variable [TemporalInterp Exp State Empty GF] [InDomain GF Rank.zero]
+  [InDomain GF (Rank.succ Rank.zero)] [InDomain GF (Rank.succ (Rank.succ Rank.zero))]
 
 /-- Waiting is fair at the layers whose funds are above the flag's witness layer. -/
 theorem wait_spec (L : Layer) (i : ThreadId) (l : Loc) (G : OblIds) (k : OblId)

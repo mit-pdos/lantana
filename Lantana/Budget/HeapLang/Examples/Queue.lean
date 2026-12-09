@@ -34,7 +34,7 @@ abbrev lockLayer : Layer := 1
 attribute [local instance high] rankEq_max_one_succ_succ
 
 section Defs
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
   [FairChoices Idx] [QueueG GF]
 
 /-- The invariant: the inbox `g` (at layer `ℓ`) has the obligations of the queued elements as
@@ -94,7 +94,7 @@ def dequeueRes (κ : Budget.Cost) (b : Bool) (wg : OblId) (i : ThreadId) (G : Ob
       else iprop(thKids i (G.insert g) ∗ thCarriers i (G.insert g)))
   | _ => iprop(False)
 
-omit [HeapGS GF] [TicketLockG GF] [FairChoices Idx] in
+omit [InvGS GF] [HeapGS GF] [TicketLockG GF] [FairChoices Idx] in
 /-- The result of `dequeue` is `none` or `some v`. -/
 theorem dequeueRes_cases (κ : Budget.Cost) (b : Bool) (wg : OblId) (i : ThreadId) (G : OblIds)
     (φ : Val → OblIds → IProp GF) (γ : QueueName) (ℓ : Layer) (x : Val) :
@@ -106,7 +106,7 @@ theorem dequeueRes_cases (κ : Budget.Cost) (b : Bool) (wg : OblId) (i : ThreadI
   | .injL (.lit .poison) | .injL (.lit (.loc _)) | .injL (.rec_ _ _ _) | .injL (.pair _ _)
   | .injL (.injL _) | .injL (.injR _) => exact false_elim
 
-omit [HeapGS GF] [TicketLockG GF] [QueueG GF] [FairChoices Idx] in
+omit [InvGS GF] [HeapGS GF] [TicketLockG GF] [QueueG GF] [FairChoices Idx] in
 /-- The paid moves of the elements behind the head, which move up one position: one move each
 is left for their move to a new inbox. -/
 theorem queueFuels_shift (L : List OblIds) (ℓ : Layer) :
@@ -122,7 +122,7 @@ instance isQueue_persistent (ql : Val) (γ : QueueName) (ℓ : Layer)
     Persistent (isQueue ql γ ℓ φ) := by
   unfold isQueue; infer_instance
 
-variable [FullDomain GF]
+variable [InvDomain GF] [FullDomain GF]
 
 /-- Installing the invariant once the worker's inbox `g` (at layer `ℓ`, without children)
 exists. -/
@@ -172,8 +172,8 @@ abbrev dequeueCost : Budget.Cost :=
   .gas (Depth.inner [TicketLock.Budgeted.acquireDepth, TicketLock.Budgeted.releaseDepth])
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
-  [FairChoices Idx] [QueueG GF] [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLockG GF] [FairChoices Idx] [QueueG GF] [FullDomain GF]
 
 theorem init_spec (L : Layer) (φ : Val → OblIds → IProp GF) {s : GF.I} [∀ v B, HasRank (φ v B) s]
     (i : ThreadId) (G : OblIds) (C : List ECtxItem) :
@@ -855,8 +855,8 @@ end Specs
 The queue guarantees what its lock does, as in `Lantana.HeapLang.Examples.Queue`. -/
 
 section Guarantee
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
-  [QueueG GF] [FairChoices Idx] [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+  [QueueG GF] [FairChoices Idx]
 
 theorem guar_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → IProp GF)
     {s : GF.I} [∀ v B, HasRank (φ v B) s] :

@@ -34,7 +34,7 @@ abbrev waitZeroDepth : Depth := Depth.above []
 abbrev writerDepth : Depth := Depth.above [waitZeroDepth, Flag.Budgeted.setDepth]
 
 section Specs
-variable {GF : WorldSig} [ModelGS Unit GF] [HeapGS GF]
+variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Unit GF] [HeapGS GF]
 
 /-- `waitZero` by thread `0`, with the count `e` of the coin: it returns with the count
 `e + 1`, with funds of every layer. -/
@@ -263,7 +263,7 @@ theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
   refine lwp_adequacy_temporal (GF := ExFairGF Unit) σ0 tp0 gClient rClient
     FlagClient.gClient_external_subset τ hbeh hfair
     (FairChoices.hold_iff_strongFair.2 fun _ => hcoin) hpos hinit ?_
-  intro _ _ _
+  intro _ _ _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hl, -, HT⟩
   letI : HeapGS (ExFairGF Unit) := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro
