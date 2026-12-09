@@ -1,6 +1,7 @@
 import NoStepIndex.Tower.Decoder
 import NoStepIndex.Tower.FitsFix
 import NoStepIndex.Program.WeakestPre
+import NoStepIndex.Program.InterfaceWP
 
 /-! # What fits at a cut
 
@@ -18,7 +19,9 @@ invariant machinery over the cut at `b` only observes the world below `b`
 * masked updates over the cut at `b` with masks below `b` (`fits_fupd`);
 * weakest preconditions over the cut at `b` (`fits_wp`, `fits_twp`), by the fixed-point lemmas of
   `NoStepIndex/Tower/FitsFix.lean`, for a state interpretation and a postcondition of forked
-  threads that fit at `b`.
+  threads that fit at `b`; and weakest preconditions with an interface
+  (`NoStepIndex/Program/InterfaceWP.lean`) over the cut at `b`, for an interface that preserves
+  fitting at `b` (`fits_iwp`).
 
 So a masked update or a weakest precondition over a cut can be stored in an invariant at that
 cut or above. It is then reused over any larger domain (`fupd_mono_domain`, `wp_mono_domain`,
@@ -270,6 +273,48 @@ theorem fits_twp [Stratified D]
     (hE : NSet.Subset E (cut b)) (hΦ : ∀ v, Fits b (Φ v)) :
     Fits b (twp (cut b) (dec D) E e Φ) :=
   fits_twp_of fits_wsat (NSet.Subset.refl _) hσ hfork hE hΦ
+
+variable {J : (NSet (IName I) × Expr × (Val → IProp I B U) → IProp I B U) →
+  NSet (IName I) × Expr × (Val → IProp I B U) → IProp I B U}
+
+/-- The step functional of the weakest precondition with an interface preserves fitting at `b`
+on the indices with a mask below `b` and a postcondition that fits at `b`, if the interface
+does. -/
+theorem fits_iwpPre (hw : Fits b (wsat S d)) (hS : NSet.Subset S (cut b))
+    (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B U) σ))
+    (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B U) v))
+    (hJ : ∀ X, (∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (X a)) →
+      ∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (J X a))
+    (X : NSet (IName I) × Expr × (Val → IProp I B U) → IProp I B U)
+    (hX : ∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (X a))
+    (a : NSet (IName I) × Expr × (Val → IProp I B U))
+    (ha : NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) : Fits b (iwpPre S d J X a) := by
+  obtain ⟨E, e, Φ⟩ := a
+  exact fits_fupd_of hw ha.1 ha.1 ((fits_wpPre hw hS hσ hfork X hX _ ha).or (hJ X hX _ ha))
+
+/-- A weakest precondition with an interface whose domain, world satisfaction, program
+parameters, mask and postcondition fit at `b` fits at `b`, if the interface preserves fitting
+at `b`. -/
+theorem fits_iwp_of (hw : Fits b (wsat S d)) (hS : NSet.Subset S (cut b))
+    (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B U) σ))
+    (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B U) v)) (hJm : Mono J)
+    (hJ : ∀ X, (∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (X a)) →
+      ∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (J X a))
+    (hE : NSet.Subset E (cut b)) (hΦ : ∀ v, Fits b (Φ v)) : Fits b (iwp S d J E e Φ) :=
+  fits_gfp_of (fun a => NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) (iwpPre_mono hJm)
+    (fits_iwpPre hw hS hσ hfork hJ) (a := (E, e, Φ)) ⟨hE, hΦ⟩
+
+/-- A weakest precondition with an interface over the cut at `b`, with a mask below `b`, a
+postcondition that fits at `b`, program parameters that fit at `b` and an interface that
+preserves fitting at `b`, fits at `b`: it can be stored in an invariant of rank `b`. -/
+theorem fits_iwp [Stratified D]
+    (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B U) σ))
+    (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B U) v)) (hJm : Mono J)
+    (hJ : ∀ X, (∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (X a)) →
+      ∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (J X a))
+    (hE : NSet.Subset E (cut b)) (hΦ : ∀ v, Fits b (Φ v)) :
+    Fits b (iwp (cut b) (dec D) J E e Φ) :=
+  fits_iwp_of fits_wsat (NSet.Subset.refl _) hσ hfork hJm hJ hE hΦ
 
 end WeakestPre
 
