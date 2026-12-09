@@ -17,7 +17,7 @@ of `lWP⟨rh, gh⟩` (plain by default).  A step over the toy's state interpreta
 (`lwp_step_gen_mupd`, `lwp_step_gen`) gives the base lemmas of a live and of a dead thread
 (`wpHartAt_lift_gen`, `wpHartAt_of_eraOver`, `wpDevAt_lift_gen`, `wpDevAt_of_eraOver`).
 Coinduction over the threads is `wpHart_coind`, `wpDev_coind`; at one thread, over its counts
-and bills, `wpHartAt_coind`, `wpDevAt_coind`.  The ledger's operations are
+and bills, `wpHartAt_coind`, `wpDevAt_coind`; the power thread's is `wpPower_coind`.  The ledger's operations are
 model updates (`bill_obl_new`, `bill_erase_discharged`, `wpHartAt_bill`, `wpDevAt_bill`).
 See `docs/toymach.md`, §3.2 and §6. -/
 
@@ -301,6 +301,29 @@ theorem wpDevAt_coind {A : Type _} {I : A → IProp GF} {γs : EraNames} {g : Na
     iapply Hw $$ Hera Hc Hb
   ihave Hco := Hco $$ %x [HI Hc Hb]
   · iframe HI Hera Hc Hb
+  iapply lwp_mono (fun v => nomatch v) $$ Hco
+
+/-- Coinduction over a family of the power thread's weakest preconditions at one thread. -/
+theorem wpPower_coind {A : Type _} {I : A → IProp GF} {i : ThreadId} :
+    □ (∀ gh' : lwp.Hyp Expr Val GF, ⌜gh ≤ gh'⌝ -∗ □ (∀ x, I x -∗ wpPower i gh' gh') -∗
+        ∀ x, I x -∗ wpPower i rh gh') ⊢
+      ∀ x, I x -∗ wpPower i rh gh := by
+  have key := lwp_coind_gen_le (r := rh) (g := gh) (s := .NotStuck) (I := I)
+    (i := fun _ => i) (E := fun _ => ⊤) (e := fun _ => Expr.power)
+    (Φ := fun _ (w : Val) => nomatch w)
+  iintro #H %x HI
+  iunfold wpPower
+  ihave Hco := key $$ []
+  · iintro !> %gh' %hg #IH %y HI
+    ihave Hw := H $$ %gh' %hg [] %y HI
+    · iintro !> %z HI
+      iunfold wpPower
+      iapply lwp_mono (fun v => nomatch v)
+      iapply lwp_base
+      iapply IH $$ %z HI
+    iunfold wpPower at Hw
+    iapply lwp_mono (fun v => nomatch v) $$ Hw
+  ihave Hco := Hco $$ %x HI
   iapply lwp_mono (fun v => nomatch v) $$ Hco
 
 /-! ## A step that forks nothing and keeps the statuses -/
