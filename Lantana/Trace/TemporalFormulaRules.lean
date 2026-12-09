@@ -912,6 +912,240 @@ theorem finallyI_discharge_opened_forest_threads {r' s t : GF.I} [∀ k, HasRank
 
 end Sets
 
+/-! ### Access -/
+
+theorem untilIGuar_discharged_false {r r' : GF.I} [HasRank P r] [HasRank Q r']
+    {G₁ G₂ : TrProp (EventCfg Expr State Event)} :
+    untilIGuar N k q P Q G₁ G₂ ⊢ Obl.discharged k -∗ False := by
+  rw [untilIGuar_unfold]
+  iintro ⟨Oa, -⟩ D
+  iapply Obl.assigned_discharged_false k _ $$ Oa D
+
+theorem untilI_discharged_false {r r' : GF.I} [HasRank P r] [HasRank Q r'] :
+    untilI (Expr := Expr) (State := State) N k q P Q ⊢ Obl.discharged k -∗ False := by
+  rw [untilI_eq]; exact untilIGuar_discharged_false
+
+theorem untilIGuar_acc {r r' : GF.I} [HasRank P r] [HasRank Q r']
+    [InDomain M.toInvGS (Rank.max r r')] {G₁ G₂ : TrProp (EventCfg Expr State Event)}
+    (hN : ↑N ⊆ E) :
+    untilIGuar N k q P Q G₁ G₂ ⊢
+      |={E, E \ ↑N}=> (P ∗ (P ={E \ ↑N, E}=∗ untilIGuar N k q P Q G₁ G₂)) := by
+  rw [untilIGuar_unfold]
+  iintro ⟨Oa, #U⟩
+  ihave #OI := untilIGuarPers_inv N k P Q G₁ G₂ $$ U
+  imod Obl.inv_acc_assigned E N k (untilContent P r').1 (untilDischarged (Rank.max r r') k G₂) hN
+    $$ OI with H
+  icases H $$ %q.half Oa with ⟨H, ACC⟩
+  imodintro
+  icases H with ⟨Oa, Oa₂, HP⟩
+  isplitl [HP]
+  · iapply untilContent_elim (r' := r') $$ HP
+  iintro HP
+  imod ACC $$ [Oa₂ HP] with -
+  · iapply (Obl.variant_unfold k _ _).2
+    ileft
+    iframe Oa₂
+    iapply untilContent_intro (r' := r') $$ HP
+  imodintro
+  iframe Oa
+  iexact U
+
+theorem untilI_acc {r r' : GF.I} [HasRank P r] [HasRank Q r']
+    [InDomain M.toInvGS (Rank.max r r')] (hN : ↑N ⊆ E) :
+    untilI (Expr := Expr) (State := State) N k q P Q ⊢
+      |={E, E \ ↑N}=> (P ∗
+        (P ={E \ ↑N, E}=∗ untilI (Expr := Expr) (State := State) N k q P Q)) := by
+  rw [untilI_eq]; exact untilIGuar_acc hN
+
+/-- Discharge with the right formula at hand, in one model update; the left formula, which the
+until held, is given back with the right one. -/
+theorem untilIGuar_discharge_mupd {r r' : GF.I} [HasRank P r] [HasRank Q r']
+    [InDomain M.toInvGS (Rank.max r r')] {G₁ G₂ : TrProp (EventCfg Expr State Event)}
+    (p : Parent) (K : OblIds) (hN : ↑N ⊆ E) (hk : k ∈ K) :
+    Par.kids p K ⊢ oblKids k ∅ -∗ untilIGuar N k 1 P Q G₁ G₂ -∗ Q -∗
+      |={E}=>m P ∗ Q ∗ Par.kids p (K.erase k) ∗ Obl.discharged k := by
+  iintro Kp Kk HU HQ
+  imod untilIGuar_discharge hN $$ HU with ⟨HP, HU⟩
+  imod HU $$ %p %K %hk Kp Kk HQ %(E \ ↑N) with HU
+  imod HU with ⟨HQ, Kp, D⟩
+  imodintro
+  iframe HP HQ Kp D
+
+theorem finallyI_discharge {r' : GF.I} [HasRank Q r'] [InDomain M.toInvGS r'] (p : Parent)
+    (K : OblIds) (hN : ↑N ⊆ E) (hk : k ∈ K) :
+    Par.kids p K ⊢ oblKids k ∅ -∗ finallyI (Expr := Expr) (State := State) N k 1 Q -∗ Q -∗
+      |={E}=>m Q ∗ Par.kids p (K.erase k) ∗ Obl.discharged k := by
+  have := finallyI_inDomain (M := M) (r' := r')
+  unfold finallyI
+  rw [untilI_eq]
+  iintro Kp Kk HU HQ
+  imod untilIGuar_discharge_mupd p K hN hk $$ Kp Kk HU HQ with ⟨-, H⟩
+  imodintro
+  iexact H
+
+/-! ### The share and the persistent part
+
+See `docs/adequacy.md`, §4.4. -/
+
+theorem untilIGuar_split {r r' : GF.I} [HasRank P r] [HasRank Q r']
+    {G₁ G₂ : TrProp (EventCfg Expr State Event)} :
+    untilIGuar N k q P Q G₁ G₂ ⊢ Obl.assigned k q.half ∗ untilIGuarPers N k P Q G₁ G₂ := by
+  rw [untilIGuar_unfold]
+
+theorem untilIGuar_join {r r' : GF.I} [HasRank P r] [HasRank Q r']
+    {G₁ G₂ : TrProp (EventCfg Expr State Event)} :
+    Obl.assigned k q.half ⊢ untilIGuarPers N k P Q G₁ G₂ -∗ untilIGuar N k q P Q G₁ G₂ := by
+  rw [untilIGuar_unfold]; exact wand_intro .rfl
+
+/-- Opening the invariant of an until from its persistent part and a share of the assignment,
+which is given back: the invariant is pending, with its half of the assignment and the left
+formula. -/
+theorem untilIGuarPers_acc_assigned {r r' : GF.I} [HasRank P r] [HasRank Q r']
+    [InDomain M.toInvGS (Rank.max r r')] {G₁ G₂ : TrProp (EventCfg Expr State Event)}
+    (hN : ↑N ⊆ E) :
+    untilIGuarPers N k P Q G₁ G₂ ⊢ Obl.assigned k q -∗ |={E, E \ ↑N}=>
+      (Obl.assigned k (Qp.half 1) ∗ P) ∗ Obl.assigned k q ∗
+      (Obl.variant k P (untilDischarged (Rank.max r r') k G₂) ={E \ ↑N, E}=∗ True) := by
+  iintro #U Oa
+  ihave #OI := untilIGuarPers_inv N k P Q G₁ G₂ $$ U
+  imod Obl.inv_acc_assigned E N k (untilContent P r').1 (untilDischarged (Rank.max r r') k G₂) hN
+    $$ OI with H
+  icases H $$ %q Oa with ⟨⟨Oa, Oa₂, HP⟩, Hclose⟩
+  imodintro
+  iframe Oa Oa₂
+  isplitl [HP]
+  · iapply untilContent_elim (r' := r') $$ HP
+  iintro V
+  iapply Hclose
+  iapply variant_untilContent.2 $$ V
+
+/-- Reading the left formula of an until from its persistent part and a share, which is given
+back at once, with the closing. -/
+theorem untilIGuarPers_acc {r r' : GF.I} [HasRank P r] [HasRank Q r']
+    [InDomain M.toInvGS (Rank.max r r')] {G₁ G₂ : TrProp (EventCfg Expr State Event)}
+    (hN : ↑N ⊆ E) :
+    untilIGuarPers N k P Q G₁ G₂ ⊢ Obl.assigned k q -∗
+      |={E, E \ ↑N}=> Obl.assigned k q ∗ (P ∗ (P ={E \ ↑N, E}=∗ True)) := by
+  iintro #U Oa
+  imod untilIGuarPers_acc_assigned hN $$ U Oa with ⟨⟨Oa₂, HP⟩, Oa, Hclose⟩
+  imodintro
+  iframe Oa HP
+  iintro HP
+  iapply Hclose
+  iapply (Obl.variant_unfold k P _).2
+  ileft
+  iframe HP Oa₂
+
+/-- The discharge of an until from its persistent part, the user's half and the children, at
+once, with a resource `R` of a rank below the until's that guarantees the right reading and is
+given back; the left formula is dropped. -/
+theorem untilIGuarPers_discharge_drop {r r' t : GF.I} [HasRank P r] [HasRank Q r']
+    [InDomain M.toInvGS (Rank.max r r')] {G₁ G₂ : TrProp (EventCfg Expr State Event)}
+    {R : IProp GF} [HasRank R t] (p : Parent) (K : OblIds) (hN : ↑N ⊆ E) (hk : k ∈ K)
+    (hR : t ≤ Rank.max r r') :
+    untilIGuarPers N k P Q G₁ G₂ ⊢ Obl.assigned k (Qp.half 1) -∗ Par.kids p K -∗
+      oblKids k ∅ -∗ (R ⊨ₜ G₂) -∗ R -∗
+      |={E}=>m R ∗ Par.kids p (K.erase k) ∗ Obl.discharged k := by
+  iintro #U Oa Kp Kk #HG₂ HR
+  imod untilIGuarPers_acc_assigned hN $$ U Oa with ⟨⟨Oa₂, -⟩, Oa, Hclose⟩
+  ihave Oa := (Obl.assigned_halves k).2 $$ [Oa Oa₂]
+  · iframe Oa Oa₂
+  imod Obl.discharge_leaf (E \ ↑N) p K k hk $$ Kp Kk Oa with ⟨Kp, #D⟩
+  imod untilIGuar_record_discharged (E \ ↑N) hR $$ HG₂ D HR with ⟨HR, #Rd⟩
+  imod Hclose $$ [] with -
+  · iapply (Obl.variant_unfold k P _).2
+    iright
+    iframe D Rd
+  imodintro
+  iframe HR Kp D
+
+/-- The discharge of an until from its persistent part and the user's half, in the shape of a
+step: the left formula is returned, then the obligation is discharged with a resource `R` of a
+rank below the until's that guarantees the right reading, which is given back. -/
+theorem untilIGuarPers_discharge {r r' t : GF.I} [HasRank P r] [HasRank Q r']
+    [InDomain M.toInvGS (Rank.max r r')] {G₁ G₂ : TrProp (EventCfg Expr State Event)}
+    {R : IProp GF} [HasRank R t] (hN : ↑N ⊆ E) (hR : t ≤ Rank.max r r') :
+    untilIGuarPers N k P Q G₁ G₂ ⊢ Obl.assigned k (Qp.half 1) -∗ (R ⊨ₜ G₂) -∗
+      |={E, E \ ↑N}=> (P ∗ ∀ (p : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids p K -∗
+        oblKids k ∅ -∗ R -∗ ∀ E' : CoPset, |={E'}=>m |={E \ ↑N, E}=>
+          (R ∗ Par.kids p (K.erase k) ∗ Obl.discharged k)) := by
+  iintro #U Oa #HG₂
+  imod untilIGuarPers_acc_assigned hN $$ U Oa with ⟨⟨Oa₂, HP⟩, Oa, Hclose⟩
+  imodintro
+  iframe HP
+  iintro %p %K %hk Kp Kk HR %E'
+  ihave Oa := (Obl.assigned_halves k).2 $$ [Oa Oa₂]
+  · iframe Oa Oa₂
+  imod untilIGuar_discharge_opened (P := P) E' p K hk hR $$ HG₂ Oa Kp Kk HR with ⟨HR, Kp, #D, V⟩
+  imodintro
+  imod Hclose $$ V with -
+  imodintro
+  iframe HR Kp D
+
+/-- Opening the invariants of a finite set of untils whose namespaces `N₀.@k` lie below `N₀`,
+from their persistent parts and the users' halves: the whole assignments, the left formulas
+dropped, and one closing for all. -/
+theorem untilIGuarPers_acc_assigned_set_ndot {S : OblIds} {N₀ : Namespace}
+    {P Q : OblId → IProp GF} {r r' : GF.I} [∀ k, HasRank (P k) r] [∀ k, HasRank (Q k) r']
+    [InDomain M.toInvGS (Rank.max r r')] {G₁ G₂ : OblId → TrProp (EventCfg Expr State Event)}
+    (hN : ↑N₀ ⊆ E) :
+    ([∗set] k ∈ S, Obl.assigned k (Qp.half 1) ∗
+      untilIGuarPers (N₀.@k) k (P k) (Q k) (G₁ k) (G₂ k)) ⊢ |={E, E \ ↑N₀}=>
+      ([∗set] k ∈ S, Obl.assigned k 1) ∗
+      (([∗set] k ∈ S, Obl.variant k (P k) (untilDischarged (Rank.max r r') k (G₂ k)))
+        ={E \ ↑N₀, E}=∗ True) := by
+  iintro Us
+  ihave Us : [∗set] k ∈ S, untilIGuar (N₀.@k) k 1 (P k) (Q k) (G₁ k) (G₂ k) $$ [Us]
+  · iapply BigSepS.bigSepS_mono_of_forall ?_ $$ Us
+    intro k
+    iintro ⟨Oa, U⟩
+    iapply untilIGuar_join $$ Oa U
+  imod untilIGuar_acc_assigned_set_ndot hN $$ Us with ⟨H, Hclose⟩
+  ihave H := BigSepS.bigSepS_mono_of_forall
+    (fun _ => sep_elim_left.trans sep_elim_left) $$ H
+  imodintro
+  iframe H
+  iintro V
+  imod Hclose $$ V with -
+  imodintro
+  itrivial
+
+/-- The discharge of a forest of untils below the threads `js`, whose namespaces `N₀.@k` lie
+below `N₀`, from their persistent parts, the users' halves and the children, in one model
+update: one resource `X` of a rank below the untils', given back, guarantees every right
+reading; the left formulas are dropped and the threads end without children. -/
+theorem untilIGuarPers_discharge_forest_threads {S : OblIds} {N₀ : Namespace}
+    {P Q : OblId → IProp GF} {r r' t : GF.I} [∀ k, HasRank (P k) r] [∀ k, HasRank (Q k) r']
+    [InDomain M.toInvGS (Rank.max r r')] {G₁ G₂ : OblId → TrProp (EventCfg Expr State Event)}
+    (hN : ↑N₀ ⊆ E) (js : List ThreadId) (K : ThreadId → OblIds) (kids : OblId → OblIds)
+    (hK : ∀ j, j ∈ js → K j ⊆ S) (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
+    (hcovered : ∀ x, x ∈ S → (∃ j, j ∈ js ∧ x ∈ K j) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
+    {X : IProp GF} [HasRank X t] (hX : t ≤ Rank.max r r') :
+    ([∗list] j ∈ js, thKids j (K j)) ⊢
+      ([∗set] k ∈ S, (X ⊨ₜ G₂ k) ∗ Obl.assigned k (Qp.half 1) ∗ oblKids k (kids k) ∗
+        untilIGuarPers (N₀.@k) k (P k) (Q k) (G₁ k) (G₂ k)) -∗ X -∗
+      |={E}=>m X ∗ ([∗list] j ∈ js, thKids j ∅) ∗ [∗set] k ∈ S, Obl.discharged k := by
+  iintro Hjs HS HX
+  icases BigSepS.bigSepS_sep.1 $$ HS with ⟨#HG, HS⟩
+  icases (BigSepS.bigSepS_mono_of_forall fun _ => sep_assoc.2.trans
+    (sep_mono_left sep_comm.1 |>.trans sep_assoc.1)).trans BigSepS.bigSepS_sep.1 $$ HS
+    with ⟨HK, HU⟩
+  imod untilIGuarPers_acc_assigned_set_ndot hN $$ HU with ⟨HA, Hclose⟩
+  imod Obl.discharge_forest_threads (E \ ↑N₀) js K S kids hK hclosed hcovered $$ Hjs [HK HA]
+    with ⟨Hjs, #HD⟩
+  · iapply BigSepS.bigSepS_sep.2
+    iframe HK HA
+  imod untilIGuar_record_discharged_set (P := P) (Q := fun _ => X) (E \ ↑N₀) hX hX $$ [] HX
+    with ⟨HX, HV⟩
+  · iapply BigSepS.bigSepS_sep.2
+    iframe HG
+    iapply BigSepS.bigSepS_sep.2
+    iframe HD
+    iapply OblIds.bigSepS_wand_intro fun _ _ => .rfl
+  imod Hclose $$ HV with -
+  imodintro
+  iframe HX Hjs HD
+
 end Rules
 
 end Lantana
