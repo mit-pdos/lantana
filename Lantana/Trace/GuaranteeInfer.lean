@@ -186,8 +186,8 @@ instance guarOf_untilI [HasRank P r] [HasRank Q r'] {m : GF.I} [e : RankEq (Rank
 
 /-- A finally is inferred as such (`finallyI` is not unfolded by instance search). -/
 instance guarOf_finallyI [HasRank Q r']
-    [HasRank (finallyI (Expr := Expr) (State := State) N k q Q) t] [hr : RankLe (Rank.succ r') t] [InDomain IG r']
-    (G : TrProp (EventCfg Expr State Event)) [GuarOf Q G] :
+    [HasRank (finallyI (Expr := Expr) (State := State) N k q Q) t] [hr : RankLe (Rank.succ r') t]
+    [InDomain IG r'] (G : TrProp (EventCfg Expr State Event)) [GuarOf Q G] :
     GuarOf (finallyI (Expr := Expr) (State := State) N k q Q) (◇ₜ G) :=
   ⟨guar_finallyI_valid (Rank.succ_le_iff.mp hr.le) guar_true GuarOf.guar_of⟩
 
