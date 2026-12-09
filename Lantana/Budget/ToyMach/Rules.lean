@@ -25,8 +25,8 @@ namespace Lantana.ToyMach.Budgeted
 open Iris Iris.BI Iris.ProofMode Ordinals
 open scoped Lantana.Measure Ordinals.Ordinal
 
-variable {GF : BundledGFunctors} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
-  [TemporalInterp Expr State Event GF]
+variable {GF : WorldSig} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+  [TemporalInterp Expr State Event GF] {rh gh : lwp.Hyp Expr Val GF}
 
 variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat} {B : OblIds}
   {L : Layer} {d : Depth}
@@ -81,8 +81,8 @@ macro "rank_lt" : tactic =>
 /-- **A boundary**, paid: `jump l` takes one paid instruction, and the hart continues with the
 code at `l`. -/
 theorem wpHartAt_jump_paid {l : Label} :
-    Budget.paid B L instr ⊢@{IProp GF} ▷ (£ 1 -∗ wpHartAt γs g h i c B (code l)) -∗
-      wpHartAt γs g h i c B (.jump l) := by
+    Budget.paid B L instr ⊢@{IProp GF} wpHartAt γs g h i c B (code l) gh gh -∗
+      wpHartAt γs g h i c B (.jump l) rh gh := by
   iintro HP K
   iapply wpHartAt_fupd
   imod paid_instr $$ HP with Hf
@@ -93,25 +93,22 @@ theorem wpHartAt_jump_paid {l : Label} :
 stays the gas of the code at `l`. -/
 theorem wpHartAt_jump_gas {l : Label} {μ : Measure} (hl : (rank l : Measure) < μ) :
     Budget.gas B L d μ ⊢@{IProp GF}
-      ▷ (£ 1 -∗ Budget.gas B L d (rank l) -∗ wpHartAt γs g h i c B (code l)) -∗
-      wpHartAt γs g h i c B (.jump l) := by
+      (Budget.gas B L d (rank l) -∗ wpHartAt γs g h i c B (code l) gh gh) -∗
+      wpHartAt γs g h i c B (.jump l) rh gh := by
   iintro HG K
   iapply wpHartAt_fupd
   imod Budget.gas_pay hl instr (instr_below d) $$ HG with ⟨HG, HP⟩
   imodintro
   iapply wpHartAt_jump_paid $$ HP
-  inext
-  iintro Hcr
-  iapply K $$ Hcr HG
+  iapply K $$ HG
 
 /-- `gas_jump HG`: the boundary `jump l` of the goal takes one instruction from the gas `HG`,
-whose rank becomes the rank of `l`; after the later the goal is the code at `l`, unfolded.  It
-fails when the rank of `l` is not below the rank of the gas. -/
+whose rank becomes the rank of `l`; the goal is then the code at `l`, unfolded.  It fails when
+the rank of `l` is not below the rank of the gas. -/
 macro "gas_jump " colGt h:ident : tactic =>
   `(tactic| (
     iapply wpHartAt_jump_gas (by rank_lt) $$ $h:ident
-    inext
-    iintro - $h:ident
+    iintro $h:ident
     simp only [code]))
 
 /-! ## The device -/
@@ -121,19 +118,18 @@ with a paid `.large`: the device takes its pop arm, with one more grant of `arm 
 at its loop head, and the witness gets a credit. -/
 theorem wpDevAt_top_wit_acc {e : Nat} {kw : FairWitId} (he : c (.arm i) = e) :
     Fair.wit kw (.arm i) e ⊢@{IProp GF} Budget.paid B L .large -∗
-      (|={⊤,∅}=> ▷ ((£ 1 ={∅,⊤}=∗ wpDevAt γs g i (addGrant (.arm i) c) B .pop) ∧
-        (£ 1 -∗ Fair.cred kw 1 ={∅,⊤}=∗ wpDevAt γs g i c B .top))) -∗
-      wpDevAt γs g i c B .top := by
+      (|={⊤,∅}=> ((|={∅,⊤}=> wpDevAt γs g i (addGrant (.arm i) c) B .pop gh gh) ∧
+        (Fair.cred kw 1 ={∅,⊤}=∗ wpDevAt γs g i c B .top gh gh))) -∗
+      wpDevAt γs g i c B .top rh gh := by
   iintro #Hw HP H
   iapply ToyMach.wpDevAt_top_wit_acc he $$ Hw [HP]
   · iapply Budget.paid_large $$ HP
   imod H with H
   imodintro
-  inext
   isplit
-  · iintro Hcr -
+  · iintro -
     icases H with ⟨H, -⟩
-    iapply H $$ Hcr
+    iexact H
   · icases H with ⟨-, H⟩
     iexact H
 
@@ -141,11 +137,11 @@ theorem wpDevAt_top_wit_acc {e : Nat} {kw : FairWitId} (he : c (.arm i) = e) :
 supplied under an update that may open invariants; the step keeps the counts. -/
 theorem wpDevAt_pop_acc :
     Budget.paid B L .large ⊢@{IProp GF}
-      (|={⊤,∅}=> ▷ ∃ q bs es, queueVar γs q ∗ outVar γs bs ∗ eventsVar es ∗
-        (⌜Eras es g true ∧ bs = openBytes es⌝ -∗ £ 1 -∗ queueVar γs q.tail -∗
+      (|={⊤,∅}=> ∃ q bs es, queueVar γs q ∗ outVar γs bs ∗ eventsVar es ∗
+        (⌜Eras es g true ∧ bs = openBytes es⌝ -∗ queueVar γs q.tail -∗
           outVar γs (bs ++ q.take 1) -∗ eventsVar (es ++ popEvents q) ={∅,⊤}=∗
-            wpDevAt γs g i c B .top)) -∗
-      wpDevAt γs g i c B .pop := by
+            wpDevAt γs g i c B .top gh gh)) -∗
+      wpDevAt γs g i c B .pop rh gh := by
   iintro HP H
   iapply ToyMach.wpDevAt_pop_acc $$ [HP] H
   iapply Budget.paid_large $$ HP
@@ -155,11 +151,11 @@ the step the caller, given the half of the record of the bill, proves the loop h
 its choice in a model update. -/
 theorem wpDevAt_pop_acc_mupd :
     Budget.paid B L .large ⊢@{IProp GF}
-      (|={⊤,∅}=> eraOver g ∨ ▷ ∃ q bs es, queueVar γs q ∗ outVar γs bs ∗ eventsVar es ∗
-        (⌜Eras es g true ∧ bs = openBytes es⌝ -∗ £ 1 -∗ queueVar γs q.tail -∗
+      (|={⊤,∅}=> eraOver g ∨ ∃ q bs es, queueVar γs q ∗ outVar γs bs ∗ eventsVar es ∗
+        (⌜Eras es g true ∧ bs = openBytes es⌝ -∗ queueVar γs q.tail -∗
           outVar γs (bs ++ q.take 1) -∗ eventsVar (es ++ popEvents q) -∗ billIs i B -∗
-          |={∅,⊤}=>m ∃ B', billIs i B' ∗ wpDevAt γs g i c B' .top)) -∗
-      wpDevAt γs g i c B .pop := by
+          |={∅,⊤}=>m ∃ B', billIs i B' ∗ wpDevAt γs g i c B' .top gh gh)) -∗
+      wpDevAt γs g i c B .pop rh gh := by
   iintro HP H
   iapply ToyMach.wpDevAt_pop_acc_mupd $$ [HP] H
   iapply Budget.paid_large $$ HP
