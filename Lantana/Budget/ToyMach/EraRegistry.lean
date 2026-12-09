@@ -23,7 +23,7 @@ open Iris Iris.BI Iris.ProofMode Iris.Std
 open NoStepIndex (Rank)
 open scoped Lantana.Measure
 
-variable {GF : WorldSig} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
   {rh gh : lwp.Hyp Expr Val GF}
 
 /-- What a thread of era `g` at thread id `j` holds of its promise `k` with tag `t` in the era's
@@ -45,7 +45,7 @@ theorem eraPromise_iff (γr : CrashRegistry.Names) (g : Nat) (j : ThreadId) (k :
   exact sep_congr_right (sep_congr_right (sep_congr_right (sep_congr_right
     (sep_congr_right (Budget.unit_singleton k d)))))
 
-variable [FullDomain GF]
+variable [InvDomain GF] [FullDomain GF]
 
 /-- A promise with tag `t` made under thread `j`, a member of the live registry with no
 children: the obligation, not registered before, joins the thread's bill, with a unit of the

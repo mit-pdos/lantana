@@ -24,7 +24,8 @@ open Iris Iris.BI Iris.ProofMode Iris.Std
 open NoStepIndex (Rank)
 open scoped Lantana.Measure
 
-variable {GF : WorldSig} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF] [ToyGS GF]
   {rh gh : lwp.Hyp Expr Val GF}
 
 /-- The depth of the device's wait at its loop head: it calls nothing. -/
