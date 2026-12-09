@@ -5,14 +5,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ProgramLogic.Lifting
+public import Lantana.ProgramLogic.Coind
 public import LantanaTest.Events.Lang
 
 /-! # A language whose steps emit events: the step rule and the counter
 
 `lwp_step`, the library's `lwp_lift_step_si` for this language: after a step from the state `n`,
 the state interpretation is at the state `n + 1` with the events so far extended by those of the
-step. `counter_spec`: the counter runs for ever, by Löb induction with the later credit of each
-step.
+step. `counter_spec`: the counter runs for ever, by coinduction (`lwp_coind`).
 See `docs/adequacy.md`, §2.1.
 -/
 
@@ -21,7 +21,7 @@ See `docs/adequacy.md`, §2.1.
 namespace LantanaTest.Events
 
 open Iris Iris.BI Iris.ProofMode Iris.Std
-open Ordinals Ordinal Lantana Lantana.Model
+open Lantana Lantana.Model
 open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
 
 theorem fill_eq (K : Unit) (e : Exp) : EvContext.fill K e = e := rfl
@@ -29,20 +29,21 @@ theorem fill_eq (K : Unit) (e : Exp) : EvContext.fill K e = e := rfl
 /-! ## The step rule -/
 
 section Lifting
-variable {GF : BundledGFunctors} [ModelGS Empty GF] [TemporalGS Exp St Nat GF]
+variable {GF : WorldSig} [ModelGS Empty GF] [TemporalGS Exp St Nat GF]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {Φ : Empty → IProp GF}
+  {r g : lwp.Hyp Exp Empty GF}
 
 /-- `lwp_lift_step_si` for this language, which has no context, no fork, no crash, no witness
 and no declared fairness assumption: the counter pays its bill `G`; after the step from the
 state `n`, the state interpretation is at `n + 1` with the events so far `es` extended by the
-events of the step. -/
+events of the step, and the counter continues at `⟨g, g⟩`. -/
 theorem lwp_step :
     (∀ (n : St) (es : List Nat) (tp : ThreadPool Exp), ⌜tp[i]? = some .count⌝ →
       stateInterp n es tp ={E,∅}=∗
         ∃ G, thCarriers i G ∗ Obl.fuels G 1 ∗
-          (thCarriers i G -∗ alc iprop(|={∅,E}=> stateInterp (n + 1) (es ++ stepEvents n) tp ∗
-            |={E}=>m lWP Exp.count @ s; i; E {{ Φ }})))
-      ⊢ lWP Exp.count @ s; i; E {{ Φ }} := by
+          (thCarriers i G -∗ |={∅,E}=> stateInterp (n + 1) (es ++ stepEvents n) tp ∗
+            |={E}=>m lWP⟨g, g⟩ Exp.count @ s; i; E {{ Φ }}))
+      ⊢ lWP⟨r, g⟩ Exp.count @ s; i; E {{ Φ }} := by
   iintro H
   iapply lwp_lift_step_si (rfl : toVal Exp.count = none)
     (KeepsCrashed.of_never (fun _ _ h => h) i Exp.count)
@@ -69,8 +70,6 @@ theorem lwp_step :
   iintro HG - -
   simp only [fill_eq, List.append_nil, List.set_eq_of_getElem? hi]
   ispecialize H $$ HG
-  iapply alc_wand $$ [] H
-  iintro H
   imod H with ⟨Hs, H⟩
   imodintro
   iframe Hs
@@ -84,22 +83,19 @@ theorem lwp_step :
 
 /-- The counter, with an empty bill, runs for ever from any state. -/
 theorem counter_spec : ⊢ thCarriers i ∅ -∗ lWP Exp.count @ s; i; E {{ Φ }} := by
-  iloeb as IH
   iintro HG
+  lwp_coind as IH
   iapply lwp_step
   iintro %n %es %tp %_ Hs
   rw [stateInterp_eq]
   icases Hs with %hes
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hcl
   iexists ∅
   iframe HG
   isplitr
   · iapply Obl.fuels_empty
   iintro HG
-  iapply (alc_credits 1).mpr
-  iapply alc_intro
-  iintro Hc
   imod Hcl with -
   imodintro
   rw [stateInterp_eq]
@@ -107,8 +103,6 @@ theorem counter_spec : ⊢ thCarriers i ∅ -∗ lWP Exp.count @ s; i; E {{ Φ }
   · ipureintro
     rw [hes, eventsUpTo_succ]
   imodintro
-  iapply lwp_credit_later $$ Hc
-  inext
   iapply IH $$ HG
 
 end Lifting
