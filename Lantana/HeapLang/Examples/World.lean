@@ -11,6 +11,7 @@ public import Lantana.BaseLogic.ClosedWorld
 public import Lantana.BaseLogic.LockLevel
 public import Lantana.HeapLang.Examples.TicketLock
 public import Lantana.HeapLang.Examples.TicketLockMono
+public import Lantana.HeapLang.Examples.Queue
 
 /-! # A closed world for the examples
 
@@ -61,6 +62,7 @@ def exG (Idx : Type) : GSig.{2} := fun
   | 40 => ⟨ULift.{2} LockLevelR⟩
   | 41 => ⟨ULift.{2} (MapR Int OblId IntMap)⟩
   | 42 => ⟨ULift.{2} (MapR Int Bool IntMap)⟩
+  | 50 => ⟨ULift.{2} (GhostVarR (List (Val × OblIds)))⟩
   | 51 => ⟨ULift.{2} (HeapView Int (Agree (DiscreteO TicketLock.TicketInfo)) TicketLock.TMap)⟩
   | 52 => ⟨ULift.{2} (MapR Int (Option OblId) TicketLock.TMap)⟩
   | 53 => ⟨ULift.{2} (GhostVarR Int)⟩
@@ -155,5 +157,11 @@ monotone naturals of slot 21. -/
 instance : TicketLockMono.TicketLockMonoG (ExFairGF Idx) where
   toTicketLockG := inferInstance
   monoG := ⟨inferInstance⟩
+
+/-- The cameras of the queue: its list of elements (slot 50) and its inbox (the ghost variable
+of obligation ids of slot 20). -/
+instance : Queue.QueueG (ExFairGF Idx) where
+  queueG := { elemG := ElemG.ofEqLift 50 rfl }
+  dataG := inferInstance
 
 end Lantana.HeapLang.Examples
