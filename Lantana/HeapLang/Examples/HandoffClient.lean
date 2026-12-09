@@ -13,6 +13,9 @@ public import Lantana.HeapLang.Examples.World
 The program `handoffMain` of the paper (§5.2): the main thread allocates a cell `b`, forks a
 receiver on it, creates a flag `x`, sends the task `set x` to the receiver and waits on the flag.
 
+The task `set x` is stored at the rank `taskRank` of `isFlag` (`2`): it opens the flag's
+invariants of ranks `0` and `1`, and is proved over that cut from `Flag.set_spec`.
+
 The layers: `set` runs at `0`, the task is below the handoff's layer `1`, the flag's obligation
 `k` is at `1` (in a container `g0` at `1`, from which `send` moves it into the receiver's
 inbox), and the main thread's commitments `kl` (to return `1`) and `kc` (to create a flag and a
@@ -22,7 +25,7 @@ The measure is `20 + μ_init + μ_send + μ_wait` for `kl` and `kc`; the contain
 `2 + (μ_init + μ_send)` and the inbox `1 + (1 + μ_receive)`.
 
 `HandoffClient.adequacy` is the end-to-end statement, from `lwp_adequacy_temporal` in the
-closed world `ExGF` (with `HandoffG ExGF` from its ghost-variable slot);
+closed world `ExGF`;
 `HandoffClient.safety_adequacy` the safety statement, from `lwp_adequacy_safety`.
 
 The end-to-end corollaries depend only on the standard axioms (checked in
@@ -37,7 +40,7 @@ open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language
 open Lantana.HeapLang.Examples.Flag (flagTk isFlag isFlagTr flagTrSpec v1)
 open Lantana.HeapLang.Examples.Handoff (HandoffG HandoffName isHandoff isTask taskAt
   handoffInvTrSpec handoffTr vNone)
-open scoped Lantana.TrSpec Lantana.TrProp Lantana.Measure Ordinals.Ordinal
+open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## The program -/
 
@@ -57,11 +60,14 @@ handoff. -/
 def returnN : Namespace := nroot.@"return"
 def flagN : Namespace := nroot.@"handoff_client_flag"
 
+/-- The rank of the task `set x`: that of `isFlag`. -/
+abbrev taskRank (GF : WorldSig) : GF.I := Rank.succ (Rank.succ Rank.zero)
+
 /-! ## The specification -/
 
 section Spec
-variable {GF : BundledGFunctors} {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [HandoffG GF]
-  [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+  [HandoffG GF] [FairChoices Idx] [FullDomain GF]
 
 /-- `main` returns `1` and keeps its commitment to create a flag and a handoff cell. -/
 theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
@@ -69,15 +75,20 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
           thCarriers i {kl, kc} ∗ ([∗set] g ∈ ({kl, kc} : OblIds), Obl.fuel g 2 μ) ∗ ⌜kl ≠ kc⌝ ∗
           oblKids kl ∅ ∗ oblKids kc ∅ ∗ finallyI returnN kl 1 (exits v1 @ i) ∗
           finallyI flagN kc 1 iprop((∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) ∗
-            (∃ (b : Loc) (γ : HandoffName) (ℓ : Layer), isHandoff b γ ℓ)) }}}
+            (∃ (b : Loc) (γ : HandoffName) (ℓ : Layer), isHandoff (taskRank GF) b γ ℓ)) }}}
         hl(v(&main) #()) @ i
       l{{{ (v : Val), RET v; threadExpr i [] hl(&v) ∗
         lwp.liftTerm i (fun _ v => iprop(⌜v = v1⌝)) v }}} := by
   obtain ⟨μfi, hfi⟩ := Flag.init_spec (GF := GF)
-  obtain ⟨μfs, hfs⟩ := Flag.set_spec (GF := GF)
+  -- The task's specification, over the cut at its rank.
+  obtain ⟨μfs, hfs⟩ := (letI := InvDomain.cut (taskRank GF)
+    letI := TemporalInterp.empty (Expr := Exp) (State := State) (Event := Empty) (GF := GF)
+    haveI := InDomain.cut_of_lt (b := taskRank GF) (Rank.lt_succ_iff.mpr (Rank.zero_le _))
+    haveI := InDomain.cut_of_lt (b := taskRank GF) (Rank.lt_succ (Rank.succ Rank.zero))
+    Flag.set_spec (GF := GF))
   obtain ⟨μfw, hfw⟩ := Flag.wait_spec (GF := GF)
-  obtain ⟨μhs, hhs⟩ := Handoff.send_spec (GF := GF)
-  obtain ⟨μhr, hhr⟩ := Handoff.receive_spec (GF := GF)
+  obtain ⟨μhs, hhs⟩ := Handoff.send_spec (GF := GF) (taskRank GF)
+  obtain ⟨μhr, hhr⟩ := Handoff.receive_spec (GF := GF) (taskRank GF)
   refine ⟨20 + μfi + μhs + μfw, fun i kl kc => ?_⟩
   iintro %Φ !> ⟨HT, HA, HK, HG, HF, %hne, Hkl, Hkc, HFl, HFc⟩ HΦ
   icases (Obl.fuel_add_set _ _ _ _).mp $$ HF with ⟨HF, Hfw⟩
@@ -85,16 +96,15 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
   icases (Obl.fuel_add_set _ _ _ _).mp $$ HF with ⟨HF, Hfi⟩
   ihave HF := Obl.fuels_init _ _ _ $$ HF
   unfold main
-  lwp_step HT HG HF with Hlc : 1 +ₕ 1
-  icases tlc_split.mp $$ Hlc with ⟨Hc1, Hc2⟩
+  lwp_step HT HG HF
   lwp_expr_simp
   lwp_step HT HG HF
   lwp_bind hl(allocn(#1, v(none()))) HT
   icases Obl.fuels_add 1 17 _ $$ HF with ⟨HF1, HF⟩
-  iapply lwp_alloc (o := 0) (C := _) (G := {kl, kc}) (R := ∅) $$ [HT HG HF1]
+  iapply lwp_alloc (C := _) (G := {kl, kc}) (R := ∅) $$ [HT HG HF1]
   · iframe HT
     iapply stepPre_nil $$ HG HF1
-  iintro %b ⟨HT, ⟨-, HG, -⟩, Hb, -⟩
+  iintro %b ⟨HT, ⟨HG, -⟩, Hb, -⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
   lwp_step HT HG HF
@@ -107,7 +117,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
   · iapply Par.le_thread
   rw [show (hl_val(none()) : Val) = vNone from rfl]
   icases (pointsTo_halves b _).mp $$ Hb with ⟨Hb, Hb0⟩
-  imod Handoff.isHandoff_initialize ⊤ b 1 gj $$ Hb0 Kgj Wgj with ⟨%γ, #Hh, Gv⟩
+  imod Handoff.isHandoff_initialize (taskRank GF) ⊤ b 1 gj $$ Hb0 Kgj Wgj with ⟨%γ, #Hh, Gv⟩
   icases (Obl.fuel_add gj _ _ _).mp $$ Fgj with ⟨F1, Fgj⟩
   icases (Obl.fuel_add gj _ _ _).mp $$ Fgj with ⟨Fmv, Fhr⟩
   icases Obl.fuels_add 1 14 _ $$ HF with ⟨HF1, HF⟩
@@ -117,19 +127,19 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
     rw [Iris.Std.LawfulSet.mem_singleton] at hz
     subst hz
     exact Std.ExtTreeSet.mem_insert_self
-  iapply lwp_fork (o := 0) (G := ({kl, kc} : OblIds).insert gj) (R := ∅) {gj}
+  iapply lwp_fork (G := ({kl, kc} : OblIds).insert gj) (R := ∅) {gj}
     iprop(Obl.assigned gj 1 ∗ Obl.fuel gj 0 μhr ∗ (γ.γd ↪VAR{.own (1 : Qp).half} gj))
     hl(v(&Handoff.receive) #b) hsub $$ [] [HT HK HG HF1 Fmv Agj Fhr Gv]
   · -- The forked thread receives, and terminates when it has run a task.
     iintro %j %Φ' !> ⟨HTj, HAj, HKj, HGj, Agj, Fhr, Gv⟩ HΦ'
     iapply lwp_mupd
-    iapply hhr 0 j b gj γ 1 [] $$ [HTj HKj HGj Fhr Agj Gv]
+    iapply hhr j b gj γ 1 [] $$ [HTj HKj HGj Fhr Agj Gv]
     · iframe HTj HKj HGj Agj Gv
       isplitl [Fhr]
       · iapply BigSepS.bigSepS_singleton.mpr
         iexact Fhr
       · iexact Hh
-    iintro %v ⟨-, -, HKj, -⟩
+    iintro %v ⟨-, HKj, -⟩
     imod Th.terminate ⊤ j $$ HAj HKj with #Hd
     imodintro
     iapply HΦ'
@@ -145,7 +155,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
       iapply BigSepS.bigSepS_singleton.mpr
       iexists _
       iexact Fmv
-  iintro ⟨HT, ⟨-, HG, -⟩, HK⟩
+  iintro ⟨HT, ⟨HG, -⟩, HK⟩
   have hdiff : ∀ z, z ∈ ({kl, kc} : OblIds).insert gj \ {gj} ↔ z ∈ ({kl, kc} : OblIds) := by
     intro z
     simp at hgj ⊢
@@ -167,19 +177,18 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
   icases (Obl.fuel_add g0 _ _ _).mp $$ Fg0 with ⟨F0fi, F0hs⟩
   imod Obl.fuel_layer_mono_set _ (ℓ₁ := 0) μfi (Ordinals.Ordinal.zero_le _) $$ Hfi with Hfi
   imod Obl.fuel_layer_mono g0 (ℓ₁ := 0) μfi (Ordinals.Ordinal.zero_le _) $$ F0fi with F0fi
-  iapply hfi 0 i (({kl, kc} : OblIds).insert g0) (.obl g0) ∅ ∅ 1 1 _ $$ [HT HG Hfi F0fi Kg0]
+  iapply hfi i (({kl, kc} : OblIds).insert g0) (.obl g0) ∅ ∅ 1 1 _ $$ [HT HG Hfi F0fi Kg0]
   · iframe HT HG Kg0
     isplitl [Hfi F0fi]
     · iapply (OblIds.bigSepS_insert hg0).mpr
       iframe
     · iapply Par.le_obl (ℓq := 1) g0 (Ordinals.Ordinal.le_refl _) $$ Wg0
-  iintro %x %k ⟨HT, -, HG, -, Kg0, -, Hkk, Fk, Htk, #Hflag⟩
+  iintro %x %k ⟨HT, HG, -, Kg0, -, Hkk, Fk, Htk, #Hflag⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
   -- Keep the commitment: the flag and the handoff exist.
-  ihave Hc1 := tlc_one_nat.mpr $$ Hc1
   imod finallyI_discharge (E := ⊤) (.thread i) (({kl, kc} : OblIds).insert g0)
-    (fun _ _ => CoPset.mem_full) (by simp) $$ Hc1 HK Hkc HFc [] with ⟨-, HK, #Dc⟩
+    (fun _ _ => CoPset.mem_full) (by simp) $$ HK Hkc HFc [] with ⟨-, HK, #Dc⟩
   · isplitl
     · iexists x, k, 1
       iexact Hflag
@@ -205,7 +214,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
   imod Obl.fuel_layer_mono_set {kl} (ℓ₁ := 0) μhs (Ordinals.Ordinal.zero_le _) $$ Hhs with Hhs
   imod Obl.fuel_layer_mono g0 (ℓ₁ := 0) μhs (Ordinals.Ordinal.zero_le _) $$ F0hs with F0hs
   have hg0' : g0 ∉ ({kl} : OblIds) := fun h => hg0 (by simp at h ⊢; simp [h])
-  iapply hhs 0 i b Flag.set hl_val(#x) (({kl} : OblIds).insert g0) (.obl g0) {k} {k} γ 1 _
+  iapply hhs i b Flag.set hl_val(#x) (({kl} : OblIds).insert g0) (.obl g0) {k} {k} γ 1 _
     $$ [HT HG Hhs F0hs Kg0 Fk Hb Htk Hkk]
   · iframe HT HG Hb
     isplitl [Hhs F0hs]
@@ -224,23 +233,23 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
     isplitl
     · -- The task: `set x` at layer `0`, with the flag's token and the obligation's children.
       unfold isTask
-      iexists 0, iprop(flagTk x k ∗ oblKids k ∅)
+      iexists 0, ⟨iprop(flagTk x k ∗ oblKids k ∅), HasRank.fits_of_le (Rank.le_succ _)⟩
       isplit
       · ipureintro
         exact Ordinals.Ordinal.zero_lt_one
+      dsimp only
       iframe Htk Hkk
       iexists μfs
       unfold taskAt
-      iintro %lc' %i' %G' %p' %K'' %C' %Φ'' !>
-        ⟨HT', HKi', HG', HF', HK', %hK', Htk', Hkk'⟩ HΦ''
-      iapply hfs lc' i' x G' p' K'' k 1 C' $$ [HT' HG' HF' HK' Hkk' Htk']
+      iintro !> %i' %G' %p' %K'' %C' ⟨HT', HKi', HG', HF', HK', %hK', Htk', Hkk'⟩
+      lwp_cut
+      iapply hfs i' x G' p' K'' k 1 C' $$ [HT' HG' HF' HK' Hkk' Htk']
       · iframe
         isplitl
         · ipureintro
           exact hK' _ (Iris.Std.LawfulSet.mem_singleton.mpr rfl)
         · iexact Hflag
-      iintro ⟨HT', Hlc', HG', HK', -⟩
-      iapply HΦ''
+      iintro ⟨HT', HG', HK', -⟩
       iframe
       iapply Par.kids_congr _ $$ HK'
       intro z
@@ -248,7 +257,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
         Iris.Std.LawfulSet.mem_singleton]
       grind
     · iexact Hh
-  iintro ⟨HT, -, HG, Kg0⟩
+  iintro ⟨HT, HG, Kg0⟩
   -- The container is empty: discharge it.
   imod Obl.discharge_leaf ⊤ (.thread i) _ g0 Std.ExtTreeSet.mem_insert_self $$ HK [Kg0] Ag0
     with ⟨HK, #D0⟩
@@ -274,21 +283,19 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
     (fun z hz => by simp at hz ⊢; simp [hz]) $$ Hfw
   imod Obl.fuel_layer_mono_set {kl} (ℓ₁ := Ordinals.Ordinal.succ 1) (ℓ₂ := 2) μfw
     (Ordinals.Ordinal.le_of_eq rfl) $$ Hfw with Hfw
-  iapply hfw 0 i x {kl} k 1 _ $$ [HT HG Hfw]
+  iapply hfw i x {kl} k 1 _ $$ [HT HG Hfw]
   · iframe HT HG Hfw
     iexact Hflag
-  iintro ⟨HT, -, HG, -⟩
+  iintro ⟨HT, HG, -⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
   unfold v1
   lwp_step HT HG HF
   lwp_step HT HG HF
   lwp_expr_simp
-  rw [show (hl(#1) : Exp) = .val hl_val(#1) from rfl]
   iapply lwp_value_mupd'.mpr
-  ihave Hc2 := tlc_one_nat.mpr $$ Hc2
   imod threadExpr_terminate_finally i ⊤ hl_val(#1) kl returnN (fun _ _ => CoPset.mem_full)
-    $$ HT Hc2 HA HK Hkl HFl with ⟨HT, #Hd⟩
+    $$ HT HA HK Hkl HFl with ⟨HT, #Hd⟩
   imodintro
   iapply HΦ
   iframe HT
@@ -301,13 +308,23 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
 /-- What the main thread `i` commits to: a flag and a handoff exist. -/
 abbrev flagAndHandoff : IProp GF :=
   iprop((∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) ∗
-    (∃ (b : Loc) (γ : HandoffName) (ℓ : Layer), isHandoff b γ ℓ))
+    (∃ (b : Loc) (γ : HandoffName) (ℓ : Layer), isHandoff (taskRank GF) b γ ℓ))
+
+instance flagAndHandoff_hasRank :
+    HasRank (flagAndHandoff (GF := GF)) (Rank.succ (Rank.succ (Rank.succ Rank.zero))) := by
+  unfold flagAndHandoff; infer_instance
 
 /-- The commitments of the main thread `i` and its resources. -/
 def mainRes (i : ThreadId) (μ : Measure) : IProp GF :=
   iprop(∃ kl kc : OblId, finallyI returnN kl 1 (exits v1 @ i) ∗ finallyI flagN kc 1 flagAndHandoff ∗
     (thActive i ∗ thKids i {kl, kc} ∗ thCarriers i {kl, kc} ∗ oblKids kl ∅ ∗ oblKids kc ∅ ∗
       ⌜kl ≠ kc⌝ ∗ [∗set] g ∈ ({kl, kc} : OblIds), Obl.fuel g 2 μ))
+
+instance mainRes_hasRank (i : ThreadId) (μ : Measure) :
+    HasRank (mainRes (GF := GF) i μ) (Rank.succ (Rank.succ (Rank.succ (Rank.succ Rank.zero)))) := by
+  unfold mainRes
+  exact HasRank.of_eq (Rank.max_of_lt (Rank.lt_succ_iff.mpr (Rank.succ_le_iff.mpr
+    (Rank.lt_succ_iff.mpr (Rank.zero_le _)))))
 
 /-- The postcondition of the main thread. -/
 abbrev mainPost : ThreadId → Val → IProp GF := fun _ v => iprop(⌜v = v1⌝)
@@ -323,16 +340,16 @@ theorem main_pre (i : ThreadId) :
   imod untilI_alloc (E := ⊤) (.thread i) ∅ ∅ 2 μ $$ [] HK HG with
     ⟨%kl, -, HK, HG, Hkl, Fkl, -, Akl⟩
   · iapply Par.le_thread
-  imod Akl $$ %⊤ %returnN %iprop(True) %(exits v1 @ i) [] with Ul
-  · inext
-    ipureintro
+  imod Akl $$ %⊤ %returnN %iprop(True) %(exits v1 @ i) %_ %_ %_ %inferInstance %inferInstance
+    %inferInstance %inferInstance [] with Ul
+  · ipureintro
     trivial
   imod untilI_alloc (E := ⊤) (.thread i) _ _ 2 μ $$ [] HK HG with
     ⟨%kc, %hkc, HK, HG, Hkc, Fkc, -, Akc⟩
   · iapply Par.le_thread
-  imod Akc $$ %⊤ %flagN %iprop(True) %(flagAndHandoff (GF := GF)) [] with Uc
-  · inext
-    ipureintro
+  imod Akc $$ %⊤ %flagN %iprop(True) %(flagAndHandoff (GF := GF)) %_ %_ %_ %inferInstance
+    %inferInstance %inferInstance %inferInstance [] with Uc
+  · ipureintro
     trivial
   have hne : kl ≠ kc := by
     rintro rfl
@@ -372,7 +389,6 @@ end Spec
 /-! ## Traces and the guarantee -/
 
 section Guarantee
-variable {GF : BundledGFunctors}
 
 /-- The main thread `i` returns `1`, and a flag gets created that is `0` until it is `1`, and
 then `1`; in particular, the receiver thread runs the task `set x`. -/
@@ -383,30 +399,31 @@ def rMain (i : ThreadId) : TrProp (EventCfg Exp State Empty) :=
 def rHandoff : TrProp (EventCfg Exp State Empty) := ◇ₜ (∃ₜ b : Loc, handoffTr b)
 
 /-- What the commitments guarantee. -/
-def gMain (i : ThreadId) : TrSpec Exp State Empty GF :=
-  ◇ₛ TrSpec.state (ThreadExprSat i [] (.val v1)) ∧ₛ
-    ◇ₛ ((∃ₛ x : Loc, flagTrSpec x) ∧ₛ (∃ₛ b : Loc, □ₛ handoffInvTrSpec b)) ∧ₛ TrSpec.true
+def gMain (i : ThreadId) : TrProp (EventCfg Exp State Empty) :=
+  ◇ₜ TrProp.state (ThreadExprSat i [] (.val v1)) ∧ₜ
+    ◇ₜ ((∃ₜ x : Loc, flagTrSpec x) ∧ₜ (∃ₜ b : Loc, □ₜ handoffInvTrSpec b)) ∧ₜ ⌜True⌝ₜ
 
-theorem gMain_external_subset (i : ThreadId) :
-    (gMain (GF := GF) i).external ⊆ (rMain i ∧ₜ rHandoff) := by
+theorem gMain_external_subset (i : ThreadId) : gMain i ⊆ (rMain i ∧ₜ rHandoff) := by
   intro τ ⟨hr, ⟨m, hm, ⟨⟨x, hx⟩, ⟨b, hb⟩⟩, hbef⟩, _⟩
   exact ⟨⟨hr, m, hm, ⟨x, Flag.flagTrSpec_external_subset x _ hx⟩, hbef⟩,
     m, hm, ⟨b, Handoff.handoffInvTrSpec_handoffTr b _ hb⟩, hbef⟩
 
-variable {Idx : Type} [ModelGS Idx GF] [HeapGS GF] [HandoffG GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [HandoffG GF]
+  [FairChoices Idx]
 
 theorem guar_mainRes (i : ThreadId) (μ : Measure) :
     ⊢@{IProp GF} mainRes i μ ⊨ₜ gMain i := by
   unfold mainRes gMain
-  exact IntoGuar.into_guar
+  set_option synthInstance.maxSize 1024 in
+  exact (intoGuar_exists_ghost (hP := mainRes_hasRank i μ) (hr := ⟨Rank.le_of_eq
+    (Rank.max_of_lt (Rank.lt_succ_iff.mpr (Rank.succ_le_iff.mpr
+      (Rank.lt_succ_iff.mpr (Rank.zero_le _)))))⟩) _ _).into_guar
 
 end Guarantee
 
 /-! ## Adequacy -/
 
 section Adequacy
-
-instance : HandoffG ExGF := {}
 
 /-- The initial pool: the main thread `0`. -/
 abbrev tp0 : ThreadPool Exp := [hl(v(&main) #())]
@@ -423,22 +440,21 @@ theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
   refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 (gMain 0) (rMain 0 ∧ₜ rHandoff)
     (gMain_external_subset 0) τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
-  intro _ _
-  refine ⟨2, ?_⟩
+  intro _ _ _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), mainPost
   isplitl [Hσ]
   · iexact Hσ
-  iintro Hc HG -
+  iintro HG -
   ihave HG := init_threads σ0 tp0 $$ HG
   rw [show List.range (List.length tp0) = [0] from rfl]
   icases BigSepL.bigSepL_singleton.mp $$ HG with ⟨HA, HK, HG⟩
   ihave HT := BigSepL.bigSepL_singleton.mp $$ HT
   imod main_pre 0 $$ HT HA HK HG with ⟨%μ, HP, Hwp⟩
   imodintro
-  iexists mainRes 0 μ
+  iexists _, ⟨mainRes 0 μ, HasRank.fits⟩
   isplitr
   · iapply guar_mainRes
   iframe HP
@@ -455,8 +471,7 @@ theorem safety_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavi
     safetyIris 0 (fun _ v => v = v1) τ := by
   refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 0 _ τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit (by decide) ?_
-  intro _ _
-  refine ⟨2, ?_⟩
+  intro _ _ _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro
@@ -466,7 +481,7 @@ theorem safety_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavi
     exact fun _ => .rfl
   isplitl [Hσ]
   · iexact Hσ
-  iintro Hc HG -
+  iintro HG -
   ihave HG := init_threads σ0 tp0 $$ HG
   rw [show List.range (List.length tp0) = [0] from rfl]
   icases BigSepL.bigSepL_singleton.mp $$ HG with ⟨HA, HK, HG⟩
