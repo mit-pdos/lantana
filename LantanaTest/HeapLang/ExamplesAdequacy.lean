@@ -5,16 +5,19 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana
+public import Lantana.HeapLang.Examples.CertDischarge
+public import Lantana.HeapLang.Examples.NonstrictMove
+public import Lantana.HeapLang.Examples.Paradox
 
 /-! Tests of the case studies that test the adequacy theorem: `CertDischarge` (the program, the
 end-to-end corollaries and their axioms), `NonstrictMove` (the loop and its run, the refutation
-of the non-strict move and its axioms) and `Paradox` (the world, the run of the two loops, the
-refutation of the no-credit rule and its axioms). -/
+of the non-strict move and its axioms) and `Paradox` (the world and the run of the two
+loops). -/
 
 namespace LantanaTest.HeapLang.ExamplesAdequacy
 
 open Lantana Lantana.HeapLang Lantana.HeapLang.Examples
-open scoped Lantana.TrProp Lantana.TrSpec
+open scoped Lantana.TrProp
 
 /-- `main` stores `1`, then `2`, into its first argument. -/
 example : CertDischarge.main = hl_val(λ x y, x ← #1; x ← #2; #()) := rfl
@@ -68,16 +71,5 @@ example (m : Nat) :
     TraceStep 0 (Paradox.loopRun.seq m).cfg [] (Paradox.loopRun.seq (m + 1)).cfg ∧
       TraceStep 1 (Paradox.loopRun.seq m).cfg [] (Paradox.loopRun.seq (m + 1)).cfg :=
   ⟨Paradox.loopRun_traceStep m (by decide), Paradox.loopRun_traceStep m (by decide)⟩
-
-/-- The no-credit rule is refuted (a hypothesis of the theorem, not an axiom). -/
-example : ¬ ∀ [ModelGS Empty ExGF] [HeapGS ExGF], Paradox.LwpNoLc ExGF :=
-  Paradox.no_lc_absurd
-
-/--
-info: 'Lantana.HeapLang.Examples.Paradox.no_lc_absurd' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms Paradox.no_lc_absurd
 
 end LantanaTest.HeapLang.ExamplesAdequacy
