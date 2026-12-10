@@ -61,7 +61,7 @@ open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
 open Closures (FBase FProp Cfg FIface fnTok fnIface pwp_fn_call)
-open TaskQueue (putV takeV runTaskV workerV initV listVal listVal_nil listVal_cons)
+open TaskQueue (putV takeV runTaskV workerV initV)
 
 variable {I : Type} [Rank I] {U : Type → Type}
 
