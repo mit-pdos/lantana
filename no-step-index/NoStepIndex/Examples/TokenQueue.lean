@@ -24,7 +24,7 @@ So the queue is a first-order data structure. Its content has the rank `s` of th
 whatever code the tokens name (`hasRank_tqContent`; rank zero for preconditions of rank zero), its
 `put` and `take` are those of the queue on a lock, by its handle (`LockedQueue.put_spec`,
 `LockedQueue.take_spec`: the lock of `Examples/Lock.lean` called by its handle, against every
-interface), its allocation is `LockedQueue.isQueue_alloc`, and it has no interface, no
+interface), its creation is `LockedQueue.init_spec_of_worker`, and it has no interface, no
 implementation statement and no link. Its handle mentions no interface, so it can be created
 before or after anything its tasks call, and a stored task may hold the handle of the queue that
 stores it and take its lock (`Examples/TokenQueueClient.lean`).
@@ -43,8 +43,8 @@ at any decoder `dec D`:
   `hPre` is `fun _ _ => .rfl`.
 * `worker_spec`: the worker loop, by coinduction (`gwp_cofix_indexed`), against the same `J`.
 * `init_spec`: `init #()` allocates the two cells and the lock invariant over the empty list of
-  tokens (`LockedQueue.isQueue_alloc`), forks the worker, and returns `q` with
-  `isTQ s N γ QPre q`.
+  tokens, forks the worker, and returns `q` with `isTQ s N γ QPre q`
+  (`LockedQueue.init_spec_of_worker`).
 * `taskWp_of_tok`: a token with its precondition is a task of the storing queue
   (`TaskQueue.taskWp r J f a`), by the rule of calls, for every postcondition of the table.
 
@@ -233,38 +233,24 @@ theorem worker_spec (hPre : ∀ x a, QPre x a ⊢ Pre x a)
 
 include Post in
 /-- **`init`**: allocate the cell of the list and the lock cell, allocate the lock invariant over
-the empty list of tokens (`LockedQueue.isQueue_alloc`), fork the worker (`worker_spec`, at the mask `S`,
-which contains `cut r` and the names of the lock), and return the queue with its handle. The
-handle mentions no interface, so `init` may come before or after anything the tasks call. -/
+the empty list of tokens, fork the worker, and return the queue with its handle
+(`LockedQueue.init_spec_of_worker` at `taskTok γ QPre`, with the worker by `worker_spec`, at the
+mask `S`, which contains `cut r` and the names of the lock). The handle mentions no interface, so
+`init` may come before or after anything the tasks call. -/
 theorem init_spec (hPre : ∀ x a, QPre x a ⊢ Pre x a)
     (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hNS : NSet.Subset (nspace s N) S)
     (hrS : NSet.Subset (cut r) S) :
     iprop(∀ q, isTQ s N γ QPre q -∗ Φ q) ⊢ gwp S (dec D) J X Y E hl(v(&initV) #()) Φ := by
   refine Entails.trans ?_ (gwp_hyp_mono (fun _ => false_elim) fun _ => false_elim)
   iintro HΦ
-  hl_rec
-  hl_pures
-  hl_bind
-  iapply pwp_alloc
-  iintro %c Hc
-  hl_bind
-  iapply pwp_alloc
-  iintro %l Hl
-  hl_pures
-  imod LockedQueue.isQueue_alloc (D := D) (E := E) (r := s) (N := N) (T := taskTok γ QPre)
-    (l := l) (c := c) hN hNS $$ [Hl Hc] with #Hq
-  · isplitl [Hl]
-    · iexact Hl
-    · rw [listVal_nil]
-      iexact Hc
-  iapply pwp_fork_hyp_reshape
+  iapply LockedQueue.init_spec_of_worker (T := fun _ => taskTok γ QPre) hN hNS
+  iintro %q #Hq
+  isplitl []
   · iright
     iapply pwp_mono (Φ := fun _ => iprop(False)) (fun _ => false_elim)
     iapply worker_spec (γ := γ) (Pre := Pre) (Post := Post) hPre hNS hNS hrS
     iexact Hq
-  · hl_pures
-    hl_value
-    iapply HΦ
+  · iapply HΦ
     iexact Hq
 
 end Run

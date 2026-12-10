@@ -59,10 +59,11 @@ The interface of a queue mentions the queue's value, and the invariant of a queu
 ambient interface, which may mention other components. So the invariant is allocated after the
 two allocations of `init`, which give `q` with the raw resources (`queueRaw q`: the free lock and
 the empty list), by a ghost update, for any ambient interface (`isQueue_alloc`, by
-`Lock.isLock_alloc`); then `init` forks the worker. The ambient interface may depend on `q` and on
-every component created before `init` (`init_spec_of_worker`), not on those created after it: a
-program whose queue has tasks that call a component created after the queue uses the static form
-of the queue (below; two queues whose tasks call each other, `Examples/TaskQueueCompose.lean`).
+`LockedQueue.isQueue_alloc`); then `init` forks the worker (`LockedQueue.init_spec_of_worker`).
+The ambient interface may depend on `q` and on every component created before `init`
+(`init_spec_of_worker`), not on those created after it: a program whose queue has tasks that call
+a component created after the queue uses the static form of the queue (below; two queues whose
+tasks call each other, `Examples/TaskQueueCompose.lean`).
 
 **The operations, proved once, from a callable lock.** `put` and `take` are those of the queue on
 a lock (`LockedQueue.gwp_put`, `LockedQueue.gwp_take`, which call `acquire` and `release` by the
@@ -660,46 +661,28 @@ every mask `E`, against every interface `J₀` (the allocations of `init` are fo
 rule) and at every coinduction hypothesis `X`. `init` allocates the lock (free) and the
 cell (the empty list); then the lock invariant is allocated with tasks against the interface
 `J q`, which may depend on the value `q` of the queue, known after the two allocations, and on
-every component created before (`isQueue_alloc`); then the worker is forked. The premise receives
-the handle of the new queue and gives the judgment of the forked worker, at the mask `cut b` and
-the hypothesis `X`, and the postcondition. The fork is not in tail position
-(`fork (worker q); q`); `pwp_fork_hyp_reshape` keeps the forked thread at `X`, where the bind rule
-would put it at `⊥`. In the examples the worker is client code (`pwp_worker`), linked with the
-implementations into a closed judgment (`J₀ = ∅`, `X = ⊥`); at other `J₀` and `X`, a closed
-judgment is moved by `pwpAt_mono`. -/
+every component created before; then the worker is forked (`LockedQueue.init_spec_of_worker` at
+the element predicates `taskRes r (J q)`). The premise receives the handle of the new queue and
+gives the judgment of the forked worker, at the mask `cut b` and the hypothesis `X`, and the
+postcondition. The fork is not in tail position (`fork (worker q); q`); `pwp_fork_hyp_reshape`
+keeps the forked thread at `X`, where the bind rule would put it at `⊥`. In the examples the
+worker is client code (`pwp_worker`), linked with the implementations into a closed judgment
+(`J₀ = ∅`, `X = ⊥`); at other `J₀` and `X`, a closed judgment is moved by `pwpAt_mono`. -/
 theorem init_spec_of_worker {J : Val → QIface I U} [∀ q, (J q).FitsAt r] {J₀ : QIface I U}
     {X : Cfg I U → QProp I U} {E : NSet (IName I)} {Φ : Val → QProp I U}
     (h : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
     iprop(∀ q, isQueue (U := U) r N q (J q) -∗
         pwpAt b J₀ X (cut b) hl(v(&workerV) v(&q)) (fun _ => iprop(True)) ∗ Φ q) ⊢
       pwpAt b J₀ X E hl(v(&initV) #()) Φ := by
-  have hNS : NSet.Subset (nspace r N) (cut b) := nspace_subset_cut h
   iintro H
-  hl_rec
-  hl_pures
-  hl_bind
-  iapply pwp_alloc
-  iintro %c Hc
-  hl_bind
-  iapply pwp_alloc
-  iintro %l Hl
-  hl_pures
-  imod isQueue_alloc (q := hl_val((#l, #c))) (J := J hl_val((#l, #c))) hN hNS
-    $$ [Hl Hc] with #Hq
-  · iexists l, c
-    isplitr
-    · ipureintro; rfl
-    isplitl [Hl]
-    · iexact Hl
-    · rw [listVal_nil]
-      iexact Hc
-  ihave ⟨Hw, HΦ⟩ := H $$ %hl_val((#l, #c)) Hq
-  iapply pwp_fork_hyp_reshape $$ [Hw]
+  iapply LockedQueue.init_spec_of_worker (T := fun q => taskRes r (J q)) hN
+    (nspace_subset_cut h)
+  iintro %q #Hq
+  ihave ⟨Hw, HΦ⟩ := H $$ %q Hq
+  isplitl [Hw]
   · iright
     iexact Hw
-  · hl_pures
-    hl_value
-    iexact HΦ
+  · iexact HΦ
 
 end Link
 

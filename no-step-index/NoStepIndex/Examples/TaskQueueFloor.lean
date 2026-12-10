@@ -42,7 +42,8 @@ tasks with their stored judgments:
 So the host-side code (`acquire`, `release`, `put`, `take`, of `TaskQueueCode.lean`) is proved
 once, there: `put_specF` and `take_specF` are `LockedQueue.put_spec` and `LockedQueue.take_spec`
 (the lock of `Examples/Lock.lean` called by its handle), `isQueueF_alloc` is
-`LockedQueue.isQueue_alloc`, and this file has no proof about the lock or the list of its own.
+`LockedQueue.isQueue_alloc` and `init_spec_of_workerF` is `LockedQueue.init_spec_of_worker`, and
+this file has no proof about the lock or the list of its own.
 `runTask` runs the task it takes out: the floor is eliminated (`floor_elim`, used by `iexact`
 through `fromAssumption_floor`) and the judgment, at the mask `E₀`, raised to the mask of the
 call.
@@ -373,40 +374,23 @@ theorem worker_specF (hrb : r < b) (hE₀ : NSet.Subset E₀ (cut b)) :
   · iapply pwp_workerF (r := r) hE₀
 
 /-- Creating a queue with its worker in a larger program, at the level `b`: as
-`TaskQueue.init_spec_of_worker`, with the handle of the floor queue. -/
+`TaskQueue.init_spec_of_worker`, with the handle of the floor queue
+(`LockedQueue.init_spec_of_worker` at `taskResF r b E₀ (J q)`). -/
 theorem init_spec_of_workerF {J : Val → QIface I U} {J₀ : QIface I U}
     {X : Cfg I U → QProp I U} {E : NSet (IName I)} {Φ : Val → QProp I U}
     (h : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
     iprop(∀ q, isQueueF (U := U) r b E₀ N q (J q) -∗
         pwpAt b J₀ X (cut b) hl(v(&workerV) v(&q)) (fun _ => iprop(True)) ∗ Φ q) ⊢
       pwpAt b J₀ X E hl(v(&initV) #()) Φ := by
-  have hNS : NSet.Subset (nspace r N) (cut b) := nspace_subset_cut h
   iintro H
-  hl_rec
-  hl_pures
-  hl_bind
-  iapply pwp_alloc
-  iintro %c Hc
-  hl_bind
-  iapply pwp_alloc
-  iintro %l Hl
-  hl_pures
-  imod isQueueF_alloc (q := hl_val((#l, #c))) (E₀ := E₀) (J := J hl_val((#l, #c))) hN hNS
-    $$ [Hl Hc] with #Hq
-  · iexists l, c
-    isplitr
-    · ipureintro; rfl
-    isplitl [Hl]
-    · iexact Hl
-    · rw [listVal_nil]
-      iexact Hc
-  ihave ⟨Hw, HΦ⟩ := H $$ %hl_val((#l, #c)) Hq
-  iapply pwp_fork_hyp_reshape $$ [Hw]
+  iapply LockedQueue.init_spec_of_worker (T := fun q => taskResF r b E₀ (J q)) hN
+    (nspace_subset_cut h)
+  iintro %q #Hq
+  ihave ⟨Hw, HΦ⟩ := H $$ %q Hq
+  isplitl [Hw]
   · iright
     iexact Hw
-  · hl_pures
-    hl_value
-    iexact HΦ
+  · iexact HΦ
 
 /-- Creating one queue linked alone, with the worker linked, at the level `b`. -/
 theorem init_specF (h : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)

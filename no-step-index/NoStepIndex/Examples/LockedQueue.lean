@@ -8,11 +8,11 @@ first-order container. So they are proved here once, for an arbitrary element pr
 `T : Val → QProp I U`, and the queues of the examples are instances, which differ only in what a
 stored element is:
 
-| queue | element predicate |
-|---|---|
-| `Examples/TaskQueue.lean` | a judgment, `TaskQueue.taskRes r J` |
-| `Examples/TaskQueueFloor.lean` | a floor of a judgment, `TaskQueueFloor.taskResF r b E₀ J` |
-| `Examples/TokenQueue.lean` | a token of a code table with its precondition, `TokenQueue.taskTok γ Pre` |
+| queue | an element | element predicate |
+|---|---|---|
+| `Examples/TaskQueue.lean` | a judgment | `TaskQueue.taskRes r J` |
+| `Examples/TaskQueueFloor.lean` | a floor of a judgment | `TaskQueueFloor.taskResF r b E₀ J` |
+| `Examples/TokenQueue.lean` | a token with its precondition | `TokenQueue.taskTok γ Pre` |
 
 **The content** of a queue whose elements satisfy `T`, while its lock is free, is the resource of
 the lock of `Examples/Lock.lean`:
@@ -36,7 +36,14 @@ proof uses no hypothesis.
 With the lock callable by its handle (`Lock.lock_callable`), the operations hold from the handle
 of the queue (`put_spec`, `take_spec`), at every decoder `dec D` and over every domain and at
 every mask that contain the names of the lock. The handle is allocated by a ghost step from the
-free lock and the empty list (`isQueue_alloc`, by `Lock.isLock_alloc`), with no element. -/
+free lock and the empty list (`isQueue_alloc`, by `Lock.isLock_alloc`), with no element.
+
+**Creation.** `init` (`initV`) allocates the two cells, then the handle (`isQueue_alloc`), forks
+the worker and returns the queue (`init_spec_of_worker`). The worker runs the elements as tasks,
+which the queue does not know about, so its judgment is not proved here: the premise gives it from
+the handle. The elements may depend on the value `q` of the new queue (`T q`), which is known
+after the two allocations: the elements of the task queue are against an interface that mentions
+the queue. -/
 
 noncomputable section
 
@@ -47,7 +54,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open TaskQueue (QBase QProp Cfg QIface putV takeV listVal listVal_nil listVal_cons)
+open TaskQueue (QBase QProp Cfg QIface putV takeV workerV initV listVal listVal_nil listVal_cons)
 open Lock (lockCalls isLock gwp_acquire gwp_release lock_callable)
 
 variable {I : Type} [Rank I] {U : Type → Type}
@@ -255,6 +262,52 @@ theorem take_spec (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace 
   · iexact HΦ
 
 end Handle
+
+/-! ## Creating a queue -/
+
+section Init
+
+variable {r : I} {N : Name → Prop} {S E : NSet (IName I)}
+  {D : (r : I) → U (Carrier QBase U r) → QProp I U} {J : QIface I U} {X : Cfg I U → QProp I U}
+  {Φ : Val → QProp I U}
+
+/-- **`init`** with the worker given from the handle, over every domain `S` that contains the
+names of the lock, at every mask, against every interface and at every coinduction hypothesis
+`X`: allocate the cell of the list and the lock cell, allocate the handle of the queue
+(`isQueue_alloc`), fork the worker, return the queue. The elements `T q` may depend on the value
+`q` of the queue, known after the two allocations. The premise receives the handle of the new
+queue and gives the judgment of the forked worker (at the mask `S` and the hypothesis `X`, or in
+`X`) and the postcondition. The fork is not in tail position (`fork (worker q); q`):
+`pwp_fork_hyp_reshape` keeps the forked thread at `X`. -/
+theorem init_spec_of_worker {T : Val → Val → QProp I U} [∀ q t, HasRank (T q t) r]
+    (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hNS : NSet.Subset (nspace r N) S) :
+    iprop(∀ q, isQueue r N q (T q) -∗
+        (X (S, hl(v(&workerV) v(&q)), fun _ => iprop(True)) ∨
+          pwp S (dec D) J X S hl(v(&workerV) v(&q)) (fun _ => iprop(True))) ∗ Φ q) ⊢
+      pwp S (dec D) J X E hl(v(&initV) #()) Φ := by
+  iintro H
+  hl_rec
+  hl_pures
+  hl_bind
+  iapply pwp_alloc
+  iintro %c Hc
+  hl_bind
+  iapply pwp_alloc
+  iintro %l Hl
+  hl_pures
+  imod isQueue_alloc (D := D) (E := E) (T := T hl_val((#l, #c))) (l := l) (c := c) hN hNS
+    $$ [Hl Hc] with #Hq
+  · isplitl [Hl]
+    · iexact Hl
+    · rw [listVal_nil]
+      iexact Hc
+  ihave ⟨Hw, HΦ⟩ := H $$ %hl_val((#l, #c)) Hq
+  iapply pwp_fork_hyp_reshape $$ Hw
+  hl_pures
+  hl_value
+  iexact HΦ
+
+end Init
 
 end LockedQueue
 end NoStepIndex
