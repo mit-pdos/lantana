@@ -4,7 +4,118 @@ import NoStepIndex.Tower.Level
 import NoStepIndex.Tower.InvFam
 import NoStepIndex.Tower.Saved
 
-/-! # Closures (placeholder docstring) -/
+/-! # Closures: function specifications allocated at run time, with no later
+
+In Iris a closure is specified by a nested triple `□ ∀ a, {P a} f a {Q a}`; stored in an
+invariant (Landin's knot: `∃ f, l ↦ f ∗ □ {True} f () {True}`) it is impredicative, and the
+later of the invariant guards it. Here the weakest precondition of a function, `pwpAt r J …`, has
+the rank of its level `r` (`fits_pwpAt`), and an invariant that stores it has rank `r`; a function
+that opens that invariant is verified above it. This file gives the closures the treatment the
+invariants have in Iris: one *static* interface, through which specifications of closures are
+allocated at run time, as invariants are allocated through `wsat`.
+
+**The design: a specification table.** A development fixes a table: two families indexed by
+first-order data (an entry `x : Val`), `Pre x a` (precondition at the argument `a`) and
+`Post x a v` (postcondition at the result `v`), fitting at the level `r` (`TableFits r Pre Post`).
+The interface of the table (`fnCalls r γ Pre Post`, a `CallSpec`; `fnIface`, its interface) has
+two operations, and mentions no run-time handle:
+
+    create  rec f y := body   at any mask              returns fv with fnTok γ fv x
+            from  □ (∀ a, fnTok γ fv x -∗ Pre x a -∗ W (cut r, body[fv/f][a/y], Post x a))
+    call    fv a              at a mask ⊇ cut r         returns v with Post x a v
+            from  fnTok γ fv x ∗ Pre x a
+
+where `fv` is the closure value `rec f y := body` and `body[fv/f][a/y]` is the reduct of `fv a`.
+The token `fnTok γ fv x := tok γ (fv, x)` (the registry `γ`, the pair value as the key,
+`Program/Tokens.lean`) is base ghost state: persistent, of rank zero, storable anywhere. Creation is
+a call specification of its own (`fnCreate`); the calls are a family over the tokens
+(`CallSpec.family`, `fnCall k` for the key `k = (fv, x)`), first order: a call takes no callback.
+
+The body of a function is proved once, persistently, at the level `r`, and may assume the token
+of the function itself: a recursive call is a call of the table, through the token, with no later
+and no Löb induction (`spin_spec`). A first-order invariant of rank zero can hold "the cell `l`
+holds some function registered at the entry `x`" (`∃ f, l ↦ f ∗ fnTok γ f x`): recursion through
+the store (Landin's knot, `knot_spec`) needs no invariant above rank zero.
+
+**The implementation, stated once.** The master invariant `fnFam r M γ Pre Post J` (an invariant
+family, `invFam`, `Tower/InvFam.lean`: names `nspace r M`, a handle of rank `Rank.succ r`) holds,
+for each registered key, the body's judgment at the level `r` against the ambient interface `J`:
+
+    fnBody k := ∃ f y body x, ⌜k = (rec f y := body, x)⌝ ∗
+                  □ (∀ a, tok γ k -∗ Pre x a -∗ pwpAt r J ⊥ (cut r) body[fv/f][a/y] (Post x a))
+
+It fits at `r` (`fits_fnBody`, by `fits_pwpAt`) when `J` preserves fitting at `r`, as the
+interface of the table does (`fnCalls_fitsAt`). Creation takes the step of `rec f y := body` to
+its value for real, registers the body (`invFam_register`) and returns the token
+(`fnCreate_implements`). A call looks the body up (`invFam_lookup`, `fnFam_lookup`), applies it to
+the token and the precondition, takes the β-step of `fv a` for real (`pwp_pure_step_coind`) and
+hands the body's judgment for the reduct, raised to the mask of the call (`pwp_mask_mono`) and
+with the postcondition of the call (`pwp_wand`), to the linked family (`linked_intro`), as the
+queue's `runTask` does with a stored task (`fnCall_implements`). So every call of the table is
+followed by a real step of the implementation before the client code continues. Together:
+`fn_implements` (`Implements.union_shared` of creation and `Implements.family` of the calls), for
+every composable ambient interface that preserves fitting at `r`. Linking at a level `b > r`:
+`fn_link`, and `fn_link_alloc` from the authority of an empty registry; at the ranks `Nat`, from
+the empty heap: `fn_adequacy`.
+
+**Programs** (HeapLang):
+
+    spin      := λ _, (rec f x := f x) #()
+    knot      := λ _, let l := ref (λ x, x); l ← (λ x, (!l) x); (!l) #()
+    mkCounter := λ _, let c := ref #0; λ _, c ← !c + #1
+    counters  := λ _, let c1 := mkCounter #(); let c2 := mkCounter #(); c1 #(); c2 #(); c1 #()
+
+(`spinV`, `knotV`, `mkCounterV`, `countersV`.) Every `λ` that the proofs register is evaluated
+at run time: a creation.
+
+| Iris | here |
+|---|---|
+| an invariant `inv N P`, all bodies in `wsat` | a token `fnTok γ f x`, all bodies in the master invariant `fnFam` |
+| a nested triple `□ ∀ a, {P a} f a {Q a}`, under a later in an invariant | an entry `x` of the table and the token `fnTok γ f x` (rank zero) |
+| Löb induction for a recursive function | the token of the function, given to its body |
+| a saved predicate as the specification chosen at run time | an entry of the table of saved predicates (`savedPre`, `savedPost`) |
+| Landin's knot: `∃ f, l ↦ f ∗ □ {True} f () {True}` | `∃ f, l ↦ f ∗ fnTok γ f #()`, an invariant of rank zero |
+
+## What is shown
+
+* The interface: `fnCalls` (`fnCreate`, `fnCall`), its fitting (`fnCalls_fitsAt_of_le`, the
+  instance `fnCalls_fitsAt`), and the rules for clients against any ambient interface that
+  contains it, over any domain: creation `pwp_fn_create` (the body at the empty hypothesis, at
+  any coinduction hypothesis) and `pwp_fn_create_hyp` (the body's configuration may be in the
+  coinduction hypothesis), and the call `pwp_fn_call`.
+* The master invariant (`fnBody`, `fnFam`, `fits_fnBody`), the implementation
+  (`fnCreate_implements`, `fnCall_implements`, `fn_implements`), linking (`fn_link`,
+  `fn_link_alloc`) and adequacy from the empty heap (`fn_adequacy`).
+* Recursion through the token: `spin_spec`, `spin_safe`.
+* Landin's knot, one client proof at a level `r ≥ 1` against the constant table `True`/`True`,
+  with the invariant `∃ f, l ↦ f ∗ fnTok γ f #()` of rank zero (`knot_spec`); `knot_safe`: from the
+  empty heap no thread of any reachable configuration is stuck (the table at level `1`, the
+  program at level `2`).
+* Entries chosen at run time: counters, each registered at the entry `#c` of its own cell, with
+  `Pre #c _ = Post #c _ _ = ∃ n, c ↦ #n` (`mkCounter_spec`, `counters_spec`, `counters_safe`).
+* The table of saved predicates (`Tower/Saved.lean`, at the ranks `Nat`): an entry is a pair of
+  names encoded as a value (`encodeName`, injective), naming a saved precondition and a saved
+  postcondition of a rank below `r` (`savedPre`, `savedPost`, `tableFits_saved`); creation in the
+  form "allocate the two saved predicates, then create the closure at their entry"
+  (`pwpAt_fn_create_saved`) and the call (`pwp_fn_call_saved`). This one static table carries
+  arbitrary specifications of rank below `r`, chosen at run time.
+
+## What is not shown
+
+* Only persistent function specifications: a body is stored under `□` and may be called any
+  number of times. One-shot functions (continuations whose body consumes a resource) and the
+  revocation of a registration are not covered (a token is never revoked).
+* The table is fixed per development and registry; a table at the level `r` carries bodies that
+  open invariants of rank below `r` only, and the bodies hold no handle of rank `r` or more (in
+  particular not the master invariant): they call the table instead. The table of saved
+  predicates makes the specifications run-time data, still of rank below `r`.
+* A key is a closure *value*: two creations of the same code at the same entry register the same
+  key, harmlessly (the body stored for a key depends on the key only). Closures written as values
+  in the program text are not registered; only the evaluation of a closure expression is a
+  creation.
+* The client rules do not determine the table from the expression: its parameters are given
+  explicitly (`pwp_fn_create (r := r) (γ := γ) (Pre := …) (Post := …)`).
+* Safety only: `pwp` is partial; `spin` and `knot` diverge. -/
 
 noncomputable section
 
@@ -505,9 +616,10 @@ section Spin
 
 variable [InvGS I FBase U] {r : I} {γ : Nat}
 
-/-- The recursive function `rec f x := f x` is created at the entry `#()` of the constant table;
-its body, at the reduct `fv a` of `fv a`, is the call of `fv` itself, through the token the body
-is given (no later, no invariant, no induction). Then it is called. -/
+/-- The recursive function `fv = rec f x := f x` is created at the entry `#()` of the constant
+table; the reduct of `fv a` is `fv a` again, which the body proves by the rule of calls, with the
+token of `fv` that the body is given (no later, no invariant, no induction). Then it is
+called. -/
 theorem spin_spec :
     ⊢ pwpAt r (fnIface (U := U) r γ truePre truePost) ⊥ (cut r) hl(v(&spinV) #())
       (fun _ => iprop(True)) := by
@@ -546,11 +658,20 @@ section Knot
 variable [InvGS I FBase U] {r : I} {γ : Nat} {N : Name → Prop}
 
 variable (γ) in
-/-- The invariant of the knot, first order, of rank zero: the cell `l` holds a function
-registered at the entry `#()`. -/
-abbrev knotInv (N : Name → Prop) (l : Loc) : FProp I U :=
-  invP N iprop(∃ f : Val, l ↦ f ∗ fnTok γ f hl_val(#()))
+/-- The body of the invariant of the knot, first order: the cell `l` holds a function registered
+at the entry `#()`. -/
+abbrev knotBody (l : Loc) : FProp I U := iprop(∃ f : Val, l ↦ f ∗ fnTok γ f hl_val(#()))
 
+/-- The body of the invariant of the knot has rank zero (found by rank inference): its handle has
+the rank `Rank.succ Rank.zero`, and it is opened at every level `r ≥ 1`. -/
+example (l : Loc) : HasRank (knotBody (I := I) (U := U) γ l) Rank.zero := inferInstance
+
+/-- **Landin's knot, as one client** of the constant table at a level `r ≥ 1`. The two `λ` are
+created at the entry `#()`: the identity, and the function that loads `l` and calls what it
+finds, by the rule of calls, with the token read from the invariant `knotBody` of rank zero
+(allocated after the first creation and opened at the level `r`); the store puts that function,
+with its token, into `l`, and the program then loads it and calls it. No later, no Löb
+induction, and no invariant above rank zero. -/
 theorem knot_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
     ⊢ pwpAt r (fnIface (U := U) r γ truePre truePost) ⊥ (cut r) hl(v(&knotV) #())
       (fun _ => iprop(True)) := by
@@ -566,8 +687,7 @@ theorem knot_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l �
   hl_bind
   iapply pwp_alloc
   iintro %l Hl
-  imod invP_alloc_level (E := cut r) (P := iprop(∃ f : Val, l ↦ f ∗ fnTok γ f hl_val(#())))
-    hr hN $$ [Hl] with #Hinv
+  imod invP_alloc_level (E := cut r) (P := knotBody γ l) hr hN $$ [Hl] with #Hinv
   · iexists _
     isplitl
     · iexact Hl
