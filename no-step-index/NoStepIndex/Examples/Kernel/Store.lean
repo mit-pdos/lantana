@@ -42,9 +42,11 @@ does (`fits_pwp_bot`, with the interface preserving fitting, `fits_storeIface`) 
 
 **Composability.** The interface is composable (`composable_storeIface`): every evaluation
 context of the machine is the identity (`context_eq`), there are no values, and each operation
-is monotone in the mask (the switch only asks for a mask that contains `cut b`). So `kwp` has
-bind, the rules of consequence and joint monotonicity: a thread's specification holds at any
-larger mask and over any larger domain (`kwp_mono_world`).
+is monotone in the mask (the switch only asks for a mask that contains `cut b`). Composability
+is what the fitting of `kwp` uses (`fits_pwp_bot`); linking uses only the monotonicity in the
+mask (`pwp_link`). Bind, the rules of consequence and joint monotonicity hold against every
+interface: a thread's specification holds at any larger mask and over any larger domain
+(`kwp_mono_world`).
 
 **Linking.** Every operation at a mask that contains `T` is implemented by real steps over
 `S ∪ T` at that mask (`storeIface_linked`, the hypothesis of `pwp_link`): the switch is the

@@ -1062,8 +1062,8 @@ private def handOver (c : Expr) (hc : toVal c = none) (M : NSet Nm) (f : Expr) (
     exact he ▸ hc
   mask_mono _ _ _ _ _ _ := .rfl
 
-/-- A specification with a callback at the mask `M` shifts, for a composable client interface
-and any names `T`, to the specification with the callback at the mask `M ∪ T`: the callback is
+/-- A specification with a callback at the mask `M` shifts, for every client interface and any
+names `T`, to the specification with the callback at the mask `M ∪ T`: the callback is
 raised to that mask (`pwp_mask_mono`), and with the handles it makes up the linked family there.
 So the handles implement it against the interface of the shifted specification. -/
 example {c : Expr} (hc : toVal c = none) {M : NSet Nm} {f : Expr} {v : Val} :

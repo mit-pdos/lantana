@@ -40,13 +40,16 @@ implementation opens that invariant.
 Bind (`gwp_bind`, `gwp_bind_wand`), consequence and framing (`gwp_strong_mono`, `gwp_wand`,
 `gwp_frame_left`), masked updates (`fupd_gwp`) and the growth of the mask (`gwp_mask_mono`) hold
 against every interface and at all hypotheses: they are the closure `wpClo S d` (`bindClo`,
-`weakenClo`, `fupdClo`) up to which `gpaco` is taken. The closure is sound for a *composable*
-interface (`Iface.Composable`: an operation may be used under any evaluation context and with any
-frame, and an operation at a mask is one at any larger mask, for continuations that are monotone
-in the mask): it is then weakly compatible with the step (`wpClo_wcompatible`), so the weakest
-precondition at the empty hypotheses is the greatest fixed point of the step (`pwp_eq_gfp`), it
-unfolds (`pwp_unfold`, `pwp_unfold_bot`), a value has its postcondition (`pwp_value_inv`), and
-bind holds with a continuation that uses the guarded hypothesis (`gwp_bind_guarded`). The empty
+`weakenClo`, `fupdClo`) up to which `gpaco` is taken. Against a *composable* interface
+(`Iface.Composable`: an operation may be used under any evaluation context and with any frame,
+and the interface is monotone in the mask, `Iface.MaskMono`: an operation at a mask is one at any
+larger mask, for continuations that are monotone in the mask) the closure is weakly compatible
+with the step (`wpClo_wcompatible`), so the weakest precondition at the empty hypotheses is the
+greatest fixed point of the step (`pwp_eq_gfp`), it unfolds (`pwp_unfold`, `pwp_unfold_bot`), a
+value has its postcondition (`pwp_value_inv`), and bind holds with a continuation that uses the
+guarded hypothesis (`gwp_bind_guarded`). This is what composability is for: the unfolding, the
+inversion at a value, guarded bind, and through the unfolding the fitting of the weakest
+precondition in the tower (`fits_pwp_bot`). Simulation and linking do not need it. The empty
 interface is composable, the union of two composable interfaces is composable, and so is the
 interface of a *call specification* (`CallSpec`): a specification of calls in the usual form, a
 predicate on the call and its postcondition, closed under evaluation contexts by
@@ -62,15 +65,23 @@ indexed family, and `gwp_coind` its form in the proof mode. For the parameterize
 precondition: `pwp_pcoind` proves the configurations of a family at the empty hypothesis when
 each of them satisfies `pwp` with the family as its hypothesis, `pwp_acc` adds a loop head to the
 hypothesis inside such a proof, and `pwp_coind` is coinduction on the step. This is the role of
-Löb induction for recursive functions.
+Löb induction for recursive functions. After a step the guarded hypothesis is usable at once, and
+bind is a closure at all hypotheses, so a recursive call is closed by the hypothesis also under an
+evaluation context, once the first step of the body has been taken (`gwp_bind`; in HeapLang,
+`gwp_rec_reshape` and `gwp_bind_reshape`).
 
 ## Simulation
 
-`gwp_sim`: the image of a weakest precondition under a map `ρ` into any complete lattice that is
-a left adjoint (a Galois connection), maps the closure into the closure of the target and one step
-into the target, is below the target. `pwp_sim`: the image of the weakest precondition at the
-empty hypothesis against a composable interface, a greatest fixed point, under any map, is below
-the target if one unfolding is. The corollaries:
+For a map `ρ` into any complete lattice that is a left adjoint (a Galois connection) and maps the
+closure into the closure of the target: `gwp_sim`, the image of a weakest precondition at any
+hypotheses is below the target if the image of one step from every family `x` is below the
+target with the image of `x` as its guarded hypothesis; `pwp_bot_sim`, the image of the weakest
+precondition at the empty hypotheses is below the target if the image of one step from that
+weakest precondition itself is below the target at every guarded hypothesis that contains its
+image. Both hold against every interface: `pwp_bot_sim` needs no compatibility of the closure with
+the step, since the weakest precondition at the empty hypotheses is always below the closure of
+one step from itself (`Lattice.gpaco_bot_sim`, `NoStepIndex/Fixpoint/Simulation.lean`). The
+corollaries:
 
 * *joint monotonicity* (`gwp_mono_world`, `pwp_mono_world`): the domain, the decoder, the
   interface and the hypotheses grow at once, with `pwp_mask_mono`, `pwp_mono_domain` and
@@ -80,22 +91,38 @@ the target if one unfolding is. The corollaries:
   continuations receive `P`, then `P` and a weakest precondition against `J` give one against
   `J'`. This is the bridge from a per-instance interface to a static family over tokens, under
   the token (`pwp_of_instance`, in `NoStepIndex/Program/Compose.lean`);
-* linking (`pwp_link`);
+* linking (`pwp_link_frame`, `pwp_link`, by `pwp_bot_sim`);
 * a hypothesis usable at once is an interface with the constant family of operations
   (`gwp_iff_pwp_const`).
 
 ## Linking
 
-`pwp_link`: a weakest precondition against a composable interface `J` over `S`, with the
-persistent handles `R` of the invariants named in `T`, at a mask `E` that contains `T`, is a
-weakest precondition against any residual interface `J'` over `S ∪ T` at the same mask (against
-the empty interface, when everything is linked), provided every operation of `J` at a mask that
-contains `T` is implemented over `S ∪ T` at that mask by a weakest precondition whose coinduction
-hypothesis is the linked family `linked S d J T R`: client code with the handles, at a mask that
-contains `T`. No condition relates `S` and `T`: the names of the library may be new to the
-client's world or already in its domain. The client's steps move to the larger domain at the same
-mask, and the threads it forks, which run at the mask `S`, move to the mask `S ∪ T`. A client at
-any mask `E` is linked at the mask `E ∪ T` (`pwp_link_mask_union`). After a step, the
+Linking is simulation from the client's weakest precondition at the empty hypotheses
+(`pwp_bot_sim`): the client's steps move to the larger domain at the same mask, the threads it
+forks, which run at the mask `S`, move to the mask `S ∪ T`, and its operations are the
+obligations of the implementation. Since the client's judgment is not unfolded as a greatest
+fixed point, nothing makes its closure compatible with its step, and two forms result.
+
+`pwp_link_frame`: a weakest precondition against **any** interface `J` over `S`, with persistent
+handles `R`, is a weakest precondition against any residual interface `J'` over `S ∪ T` at the
+same mask, provided every operation of `J`, at every mask at which `J` offers it, is implemented
+over `S ∪ T` at that mask by a weakest precondition whose coinduction hypothesis is the client's
+weakest precondition with the handles. An interface whose operations need the names of the
+library in the mask says so in its operations.
+
+`pwp_link`: a weakest precondition against an interface `J` that is monotone in the mask
+(`Iface.MaskMono`; every composable interface is) over `S`, with the persistent handles `R` of the
+invariants named in `T`, at a mask `E` that contains `T`, is a weakest precondition against any
+residual interface `J'` over `S ∪ T` at the same mask (against the empty interface, when
+everything is linked), provided every operation of `J` at a mask that contains `T` is implemented
+over `S ∪ T` at that mask by a weakest precondition whose coinduction hypothesis is the linked
+family `linked S d J T R`: client code with the handles, at a mask that contains `T`. An operation
+that the client uses at a smaller mask is moved to the larger one by the monotonicity of `J`;
+without it the statement is false (the interface whose one operation is `⌜E = ∅⌝` gives a client
+judgment for every expression, and an empty obligation at the masks that contain a nonempty `T`).
+No condition relates `S` and `T`: the names of the library may be new to the client's world or
+already in its domain. A client at any mask `E` is linked at the mask `E ∪ T`
+(`pwp_link_mask_union`). After a step, the
 implementation may continue as client code in tail position (`linked_intro`) or under an
 evaluation context of its own, with a continuation (`linked_intro_ctx`, which is bind); so it may
 open the invariants of `T`, store the continuations it was given there, continue as a weakest
