@@ -258,6 +258,27 @@ theorem main3_spec_seq (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧ Nq i)
 
 end Main
 
+/-! ## The closed world -/
+
+/-- The closed-world statement: from the empty heap, no thread of `main3 #()` is ever stuck, and
+if the main thread returns, it returns an integer (`pwp_adequacy`, at the ranks `Nat`, with no
+application labels, from the sequentially linked `main3_spec_seq`, over the host domain of the
+queue and the lock, both at rank `0`, the queue in the even local names and the lock in the odd
+ones). -/
+theorem main3_safe (es' : List Exp) (σ' : State)
+    (hsteps : ([hl(v(&main3V) #())], (default : State)) -·->ₜₚ* (es', σ')) :
+    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → result3 v) := by
+  refine pwp_adequacy (S := hostDom2 (I := Nat) 0 (fun i => i % 2 = 0) (fun i => i % 2 = 1))
+    (d := dec TaskQueue.noLabelDec) (b := ((HeapCam.auth (heapOf default), unit) : QBase))
+    (φ := result3) ⟨HeapCam.auth_valid _, unit_valid⟩ ?_ es' σ' hsteps
+  iintro Hσ
+  imodintro
+  isplitl [Hσ]
+  · rw [stateInterp_eq, heapInterp_eq]
+    iexact Hσ
+  · iapply main3_spec_seq (r := 0) exists_not_mem_even exists_not_mem_odd
+      fun (i : Nat) (h₀ : i % 2 = 0) (h₁ : i % 2 = 1) => by omega
+
 /-! ## Larger worlds and other decoders -/
 
 section Worlds
@@ -299,24 +320,77 @@ theorem main3_spec_dec {D' : (r : I) → U (Carrier QBase U r) → QProp I U} {b
 
 end Worlds
 
-/-! ## The closed world -/
+/-! ## At a decoder assembled from label libraries -/
 
-/-- The closed-world statement: from the empty heap, no thread of `main3 #()` is ever stuck, and
-if the main thread returns, it returns an integer (`pwp_adequacy`, at the ranks `Nat`, with no
-application labels, over the host domain of the queue and the lock, both at rank `0`, the queue
-in the even local names and the lock in the odd ones). -/
-theorem main3_safe (es' : List Exp) (σ' : State)
+section Labels
+
+open LabelSumExamples (SavedLookupU savedLookupBlock savedLookupGfp savedProp_lookup_alloc)
+open LookupExamples (LookupU)
+
+variable {D : (r : I) → SavedLookupU (Carrier QBase SavedLookupU r) → QProp I SavedLookupU}
+  [savedLookupBlock.Ambient D] [Stratified D] {r₀ r : I} {N₀ N Nq Nl : Name → Prop}
+  {P : QProp I SavedLookupU} [HasRank P r₀]
+
+/-- The decoders assembled by a sum of label libraries in `Examples/LabelSum.lean`, at the base
+camera of the queue, are stratified and solve the sum of the two open blocks. -/
+example : Stratified (savedLookupGfp (I := I) (B := QBase)) ∧
+    savedLookupBlock.Ambient (savedLookupGfp (I := I) (B := QBase)) :=
+  ⟨inferInstance, inferInstance⟩
+
+/-- **One world, the program and two label libraries.** At every stratified solution `D` of the
+sum of the open blocks of saved propositions and lookups (`savedLookupBlock`, at the base camera
+of the queue), one update allocates a saved proposition for `P` at a fresh name `(r₀, i)` and the
+lookup invariant of `(r₀, i)`, whose label names the saved proposition
+(`savedProp_lookup_alloc`); then the program runs (`main3_spec`) in the same world, with its own
+native invariants of rank `r > r₀`; at the end both label resources are still there. -/
+theorem main3_labels (hr : r₀ < r) (hN₀ : ∀ l : List Name, ∃ i, i ∉ l ∧ N₀ i)
+    (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧ Nq i)
+    (hNl : ∀ l : List Name, ∃ i, i ∉ l ∧ Nl i) :
+    ⊢ pwp (hostDom2 r Nq Nl) (dec D) ∅ ⊥ (hostDom2 r Nq Nl) hl(v(&main3V) #())
+      (fun v => iprop(⌜result3 v⌝ ∗ ∃ i, savedProp (r₀, i) P ∗
+        invU N r₀ (LabelIn.inj (LookupU.lookup i)))) := by
+  have hS : ∀ M : Name → Prop, NSet.Subset (nspace r₀ M) (hostDom2 r Nq Nl) := fun _ =>
+    (nspace_subset_cut hr).trans (NSet.subset_union_left _ _)
+  imod savedProp_lookup_alloc (D := D) (P := P) hN₀ hN (hS N₀) (hS N) with ⟨%i, #Hs, #Hinv⟩
+  iapply pwp_wand
+  isplitl []
+  · iapply main3_spec hNq hNl
+  iintro %v %hv
+  isplitl []
+  · ipureintro; exact hv
+  iexists i
+  isplitl []
+  · iexact Hs
+  · iexact Hinv
+
+/-- The closed-world statement at the decoder assembled from the two label libraries: from the
+empty heap, no thread of `main3 #()` is ever stuck, and if the main thread returns, it returns an
+integer (`pwp_adequacy` at the greatest solution `savedLookupGfp` of the sum of the open blocks,
+at the ranks `Nat`, from `main3_labels`: a saved proposition and its lookup invariant of rank `0`,
+the queue and the lock of rank `1`, the queue in the even local names and the lock in the odd
+ones). -/
+theorem main3_safe_labels (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&main3V) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → result3 v) := by
-  refine pwp_adequacy (S := hostDom2 (I := Nat) 0 (fun i => i % 2 = 0) (fun i => i % 2 = 1))
-    (d := dec TaskQueue.noLabelDec) (b := ((HeapCam.auth (heapOf default), unit) : QBase))
-    (φ := result3) ⟨HeapCam.auth_valid _, unit_valid⟩ ?_ es' σ' hsteps
+  refine pwp_adequacy (S := hostDom2 (I := Nat) 1 (fun i => i % 2 = 0) (fun i => i % 2 = 1))
+    (d := dec (savedLookupGfp (I := Nat) (B := QBase)))
+    (b := ((HeapCam.auth (heapOf default), unit) : QBase)) (φ := result3)
+    ⟨HeapCam.auth_valid _, unit_valid⟩ ?_ es' σ' hsteps
   iintro Hσ
   imodintro
   isplitl [Hσ]
   · rw [stateInterp_eq, heapInterp_eq]
     iexact Hσ
-  · iapply main3_spec (r := 0) exists_not_mem_even exists_not_mem_odd
+  · iapply pwp_wand
+    isplitl []
+    · iapply main3_labels (r₀ := 0) (r := 1) (P := iprop(True)) (N₀ := fun _ => True)
+        (N := fun _ => True) Nat.zero_lt_one exists_not_mem exists_not_mem exists_not_mem_even
+        exists_not_mem_odd
+    iintro %v ⟨%hv, -⟩
+    ipureintro
+    exact hv
+
+end Labels
 
 end TaskQueueLock
 end NoStepIndex
