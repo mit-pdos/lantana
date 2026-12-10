@@ -134,9 +134,10 @@ Three facts about this construction matter for the port.
   hypotheses is the plain greatest fixed point of the generator (`pwp_eq_gfp`), so it unfolds
   (`pwp_unfold`, `pwp_value_inv`), fits over a cut (`fits_pwp_bot`, `Tower/Cut.lean`), and has
   the bind whose continuation is in the guarded hypothesis (`gwp_bind_guarded`).  The empty
-  interface, unions, and the interface of every specification of calls are composable.  In
-  the port the interface would be composable for the same reason `clo` is compatible with
-  `pre'` today; nothing in the rules depends on it.
+  interface, unions, and the interface of every specification of calls are composable.  The
+  port has the same fact for its plain step (**[S]** `lwp.clo_wcompatible`, from which
+  `lwp_unfold`); the trial of §4 keeps the unfolding rules at the empty interface and asks
+  no law of an interface.
 
 ### 2.3 Linking is a simulation from the fixed point
 
@@ -160,7 +161,8 @@ Let `ρ` map the families of one judgment to those of another, with a right adjo
   domain, the mask, the interface and the hypotheses at once (`gwp_mono_world`,
   `pwp_mono_world`, `pwp_mono_domain`), and changing the interface under a persistent
   proposition (`gwp_mono_iface_pers`).  None of them asks anything of the interface.  The
-  port's `lwp_lift_cut` is the step premise of this theorem for one `ρ`.
+  port's lifting of a judgment over a cut to the full domain (`lwp_lift_cut`) is a change of
+  this kind.
 - `gpaco_bot_sim` simulates a step *from the source judgment itself*, `P = gpaco F₁ clo₁ ⊥ ⊥`,
   and gives the image of `P` as a guarded hypothesis of the target.  It uses no compatibility
   of the closure with the step: `P ≤ rclo clo₁ (F₁ P)` holds for every closure
@@ -660,7 +662,9 @@ Proposals:
    The internal form (`gwp_coind`, the statement of the port's `lwp_coind_gen`) is
    `gwp_cofix_indexed` at the family `fun x => □ P ∗ I x`; the variant with `⌜g ≤ g'⌝` is the
    same derivation with `hg` used as a fact.  In the port this is one lemma of the size of
-   `gwp_cofix` and three derivations of about fifteen lines.
+   `gwp_cofix` and three derivations.  **[T]** `Interface.lean` does it for `lwpI`:
+   `lwpI_cofix` is `Lattice.gpaco_cofix` (one line), and the internal `lwpI_coind_le` is
+   derived from it in 30 lines.
 
    The Lean-level form is the better primitive for a second reason: it survives the
    introduction of a floor (§3).  An Iris hypothesis about an abstract family `g'` has no
@@ -918,8 +922,8 @@ Independent of the proposals.  All **[S]**.
 - `Rank.max_succ_succ`, `Mask.names_injective`, `disjoint_of_names_rank`,
   `Mask.nspace_disjoint`.
 - In `Fixpoint/GPaco.lean`: `gpaco_uclo`, `gpaco_weaken`, `gpaco_final`, `gpaco_mono_clo`,
-  `gupaco_compatible`.  (`gpaco_gpaco`, unused in the port, is what `gpaco_sim` and the trial's `lwp_lwpI_gen`
-  use.)
+  `gupaco_compatible`.  (`gpaco_gpaco`, unused in the port, is what `gpaco_sim` and the
+  trial's `lwp_lwpI_gen` use.)
 - Used by tests only: `lwp_lift_cut_full`, `lwpCut_lift_cut`, `lwp_lift_cut_wand`,
   `mupd_lift_cut_temporal`, `rank_decide`.
 - `Pilot/*` (seven files, about 3000 lines) is imported by nothing in Lantana, which
