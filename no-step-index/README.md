@@ -63,6 +63,25 @@ the names of rank below `b` is the cut at `b`. A masked update or a weakest prec
 the cut at `b` fits at rank `b`, so it can be stored in an invariant of rank `b` or more, and it
 is reused over any larger domain.
 
+**The floor** (`Tower/Floor.lean`, `Tower/RankLe.lean`, `Tower/Stored.lean`). `floor s P` is the
+greatest proposition below `P` that fits at the rank `s`. In the model it is `P` evaluated at the
+world truncated below `s` (`floor_holds_sect`). It is an interior operator (`floor_elim`,
+`floor_mono`, `floor_idem`), the identity on what fits (`floor_of_fits`), and it commutes with
+`∧`, `∨`, `∀`, `∃`, `∗` and `□`, and with `-∗` in one direction only. Its rule of introduction,
+`floor_intro : Fits s Γ → (Γ ⊢ P) → Γ ⊢ floor s P`, has the shape of the rule for `□` with "fits
+at `s`" in place of "persistent", and in the proof mode `floor s` is a modality: `imodintro`
+succeeds when every hypothesis of the context has a rank at most `s`, found by instance search
+(`FitsBelow`, from `HasRank` and the comparison class `RankLe`), and a hypothesis `floor s P` is
+used as `P`. The floor is the storage operation of the tower: an invariant of rank `s` stores
+`floor s Q` for *any* `Q`, in particular a judgment at the ambient domain, with no condition on
+its interface, mask or postcondition. Where Iris stores `▷ Q` and pays a step to use it, here
+the floor is eliminated for free and the price is paid at the introduction: the proof of the
+stored proposition assumes only what fits at `s`, so not the handle of the invariant that stores
+it. `floor s Q` is `∃ P, ⌜Fits s P ∧ (P ⊢ Q)⌝ ∗ P` (`floor_iff_exists`): a resource that fits,
+with a closed entailment. A judgment over the cut at `s` entails the floor at `s` of the judgment
+over every larger domain (`pwpAt_floor`); the converse fails, since code under a floor may
+allocate and open invariants of rank `s` and above while it runs.
+
 **Saved propositions** (`Tower/Saved.lean`). Since an application label of rank `r` may carry
 predicates of rank `r`, a saved proposition is a registered name whose label carries the
 representative of a proposition and whose decoded body is trivial (`savedProp k P`, persistent,
@@ -261,20 +280,36 @@ removed, and there are three ways, with the same shape `handle ∗ pwp (lockIfac
   form is the handle of an instance of a family presented by a specification
   (`CallSpec.handle`, `CallSpec.pwp_of_handle`).
 
-One combination is not available: a handle created at run time, that fits at the level of its
-users, for a proposition of that level outside every table. A table cannot be made universal
-(`exists_not_entry`, `Tower/NoUniversalTable.lean`: for every table some proposition of rank
-zero is equivalent to none of its entries). Ghost state of a rank refers only to propositions
-of lower ranks, which is what the tower has in place of the later, so a handle that carries
-`P` sits one rank above `P`. In none of the three forms can the resource of an instance contain
-code that uses that instance: with a table or at a link the definition would be circular, and
-code inside a resource of rank `s` is at a level that does not open a lock of rank `s`.
-A proposition of the level that is in no table can still be attached to an instance through a
-parameter of the judgment (creation as an operation whose continuation is verified against the
-interface extended with the new instance). That is not built here: such an operation captures
-the continuation of its thread, so it is not a composable interface (no bind across a creation,
-and linking asks for a composable client interface), and the specification of a function that
-creates an instance would have to be in continuation form.
+One combination is not available in the tower: a handle created at run time, that fits at the
+level of its users, for a proposition of that level outside every table. A table cannot be made
+universal (`exists_not_entry`, `Tower/NoUniversalTable.lean`: for every table some proposition
+of rank zero is equivalent to none of its entries). Ghost state of a rank refers only to
+propositions of lower ranks, which is what the tower has in place of the later, so a handle that
+carries `P` sits one rank above `P`. In none of the three forms can the resource of an instance
+contain code that uses that instance: with a table or at a link the definition would be circular,
+and code inside a resource of rank `s` is at a level that does not open a lock of rank `s`.
+
+**Instances known in a scope** (`Scoped/Instance.lean`, `Examples/LockScoped.lean`). The missing
+handle exists one logic up, with nothing added to the judgment. The judgment is generic in its
+logic, so it is instantiated at the *monotone predicates over scopes* (`MonPred` of Iris-Lean,
+over a preorder `I` of scopes): the registry, the heap and the program interface lift by
+embedding every atom, and world satisfaction, the masked update and the step functional are
+computed pointwise (`wsat_liftDec`, `monPred_at_fupd_liftDec`). A scope is the list of the
+instances created so far, with the proposition each one protects; `knows l P` holds at the
+scopes that contain `(l, P)`. It is persistent, it is not a proposition of the tower, and `P` is
+arbitrary of the rank of the library. One static interface serves every lock:
+
+    ⎡P⎤ ∗ (∀ l, knows l P -∗ Φ l)   ⊢ pwp … (newLock #()) Φ          (Fits s P)
+    knows l P ∗ (⎡P⎤ -∗ Φ #())      ⊢ pwp … (acquire l) Φ
+    knows l P ∗ ⎡P⎤ ∗ Φ #()         ⊢ pwp … (release l) Φ
+
+with the ordinary bind, frame, fork and coinduction, so a function that creates a lock has an
+ordinary specification and is called under an evaluation context. The interpretation in the base
+logic extends the scope at each creation with a real lock invariant (`pwp_scoped_link`); closed
+lifted judgments are closed base judgments (`monPred_at_pwp_closed`). The boundary is
+objectivity: `knows l P` flows to the continuation and to forked threads, and cannot be put in
+an invariant or a stored task (`not_objective_knows`), as in the view-indexed logics for weak
+memory. Knowledge that must cross storage goes through a static interface with tokens.
 
 Adequacy has two halves. The half inside the logic is generic (`Program/Adequacy.lean`: preservation along
 steps, progress, postconditions). The half in the model is in the tower (`Tower/Adequacy.lean`):
@@ -335,6 +370,8 @@ All of the following is proved with no `sorry` and no axiom beyond `propext`,
 | **Handles indexed by propositions: the per-instance client rules, with instances created at run time.** The handle of an instance of a family presented by a specification, and its bridge. For the lock: a persistent handle of rank zero indexed by the protected proposition, with rules for creation, `acquire` and `release` that name no entry of the table; at creation the proposition is an entry up to equivalence, found by instance search over tables built by sums. A lock below the level of its client is used through its invariant handle, created at run time for an arbitrary proposition, which removes the per-instance interface by a link in place; the residual interface must frame persistent propositions and keep the names of the lock at its callbacks. One client lemma (a critical section) is used unchanged with a table handle, with a direct handle and at a link. A lock at the rank of the queue whose resource holds a task of the level of the code that uses it: a task creates a cell and such a lock each time it runs and gives the handle to two tasks it puts into the queue; one proof, generic in the table, safe from the empty heap; the same proof at a sum of two tables, in a program with both kinds of lock | `Program/Compose.lean` (`CallSpec.handle`, `CallSpec.handle_intro`, `CallSpec.pwp_of_handle`, `CallSpec.pwp_call_handle`, `Iface.KeepsNames`, `CallSpec.pwp_link_residual_names`), `Examples/LockStatic.lean` (`isLockAt`, `hasRank_isLockAt`, `InTable`, `pwp_newLock_at`, `pwp_acquire_at`, `pwp_release_at`, `pwp_of_lock_at`, `Table.ofLoc`, `Table.sum`, `inTable_sum_left`, `hasRank_sum`), `Examples/LockHandle.lean` (`pwp_of_isLock`, `keepsNames_queueLib`, `crit_spec`, `crit_at`, `crit_isLock`, `crit_linked`, `newCrit_spec`, `slotRes`, `swap_spec`, `maker_spec`, `mainSlot_spec`, `mainSlot_safe`, `bothTab`, `mainBoth_spec`, `mainBoth_safe`) |
 | **No table of propositions is universal.** For every table indexed by the keys of a registry there is a proposition of rank zero that is equivalent to none of its entries (Cantor's argument: "some key whose token does not entail its own entry is registered"). So the propositions that index the instances of a static library are those of a table chosen by the development; a larger table does not remove the choice | `Tower/NoUniversalTable.lean` (`diagProp`, `pure_of_tok_entails`, `not_entry_diagProp`, `exists_not_entry`) |
 | **A context switch with an opaque caller: an interface and a context store.** Thread code is verified by `pwp` against the interface of the store (not a specification of calls, but composable: an operation is a machine instruction or a ghost exchange, with the caller's continuation as an opaque wand). On a two-hart machine with `swtch`, interrupts and a trap vector, the *context store* is one invariant of rank `b` that holds, for each context, its parked continuation (a wand into that `pwp`) or a token. The switch operation takes the caller's continuation as an opaque wand, a token for the target and a payload, and assumes nothing about the target's code; a second operation parks the continuation of a new context, a third takes the record of a context that will not be resumed back out. A scheduler, `yield` for any caller and the processes are verified separately against the interface, and three kernels are safe from their initial states: a cooperative one, with two processes that migrate between the harts; a preemptive one, where processes run with interrupts on and a timer handler saves the registers, yields and returns (the handler's contract is a lemma, and an interruptible instruction is proved by coinduction); and one where a process creates another at run time by a deposit. No kernel uses the third operation. The interface is composable (the switch is at any mask that contains the cut), so thread code verified over the cut holds over any larger domain and mask | `Program/WeakestPre.lean` (`pwp_link`, `pwp_acc`), `Tower/Cut.lean` (`fits_pwp`), `Examples/Kernel/Machine.lean`, `Rules.lean` (`step_swtch_fupd`, the interruptible rules), `Smoke.lean` (`count_safe`, `trap_safe`), `Store.lean` (`swtchSpec`, `depositSpec`, `fits_storeIface`, `swtch_linked`, `deposit_linked`, `withdraw_linked`, `store_wp`, `composable_storeIface`, `kwp_mono_world`), `Sched.lean` (`yield_spec`, `sched_spec`), `Coop.lean` (`procA_spec`, `procB_spec`, `coop_safe`), `Preempt.lean` (`handler_spec`, `step_user`, `preempt_safe`), `Fork.lean` (`fork_spec`, `child_spec`, `parent_spec`, `fork_safe`) |
+| **The floor as the storage modality.** Evaluation at the truncated world; the laws with the connectives (equivalences for `∧`, `∨`, `∀`, `∃`, `∗`, `□`; one direction for `-∗`, the converse refuted); the floor is "a resource that fits with a closed entailment"; a proof-mode modality whose introduction checks the ranks of the context by instance search. A queue whose invariant stores the floor of the task's judgment at the ambient level: no fitting lemma, no condition on the interface, client and implementation at one level; tasks stored by `imodintro` from contexts with private resources and persistent handles; a task that allocates an invariant of the queue's own rank and opens it; the handle of the queue does not fit and its floor is `False`; safe from the empty heap | `Tower/Floor.lean` (`floor_holds_sect`, `floor_intro`, `floor_elim`, `floor_sep`, `floor_wand`, `floor_wand_converse_fails`, `floor_iff_exists`, `modality_floor`, `fromAssumption_into_floor`), `Tower/RankLe.lean` (`RankLe`, `FitsBelow`), `Tower/Stored.lean` (`pwpAt_floor`), `Examples/TaskQueueFloor.lean` (`queueCallsF`, `storedTask`, `isQueueF`, `queue_implementsF`, `queue_linkF`, `decr_specF`, `incr_spec`, `oneShot_spec`, `main_safeF`, `not_fits_isQueueF`, `floor_isQueueF`) |
+| **Instances known in a scope: the judgment at the logic of monotone predicates.** The registry, the heap and the program interface lifted to `MonPred` over a preorder; world satisfaction and the masked update pointwise; closed judgments agree with the base logic. Locks created at run time for arbitrary propositions of the library's rank, with ordinary specifications: a function that creates a lock called twice under bind, a lock given to forked threads, unboundedly many locks by coinduction; the interpretation in the base logic and closed safety; knowledge is not objective | `Scoped/Instance.lean` (`registryMonPred`, `liftDec`, `wsat_liftDec`, `monPred_at_fupd_liftDec`, `monPred_at_pwp_closed`, `pwp_embed_closed`), `Examples/LockScoped.lean` (`knows`, `not_objective_knows`, `real`, `lockScopedCalls`, `pwp_newLock_scoped`, `pwp_acquire_scoped`, `pwp_release_scoped`, `twoCounters_spec`, `mainFork_spec`, `spawner_spec`, `pwp_scoped_link`, `mainFork_safe`, `mainSpawn_safe`) |
 | Linking through a weakest precondition that is inductive in its steps and coinductive at named points (abstractly, a mixed fixed point), when an interface operation ends at a named point, or when it hands control to a stored inductive segment without interface operations, so that the operation itself stays in the inductive part; such a fixed point over the cut at `b` fits at `b`; Abstract lattice statements: no weakest precondition of this kind, and no adequacy theorem for one, is built | `Fixpoint/Linking.lean` (`mixedFix_link`, `lfp_seg_link`, `mixedFix_link_seg`, `gfp_gfp_diag`), `Tower/FitsFix.lean` (`fits_mixedFix_of`), `Tower/Cut.lean` (`fits_mixedFix_wpPre`) |
 
 ## What the tests showed
@@ -361,6 +398,14 @@ All of the following is proved with no `sorry` and no axiom beyond `propext`,
   operation of a fixed interface. Instances of a library and specifications of closures are
   allocated at run time this way; the libraries, the shape of their specifications and the
   tables that instances are indexed by are fixed per development.
+* A sixth form, by the floor: an invariant of rank `r` holds `floor r Q` for any `Q`, in
+  particular code verified at the ambient level that allocates and opens invariants of rank `r`
+  and above. The restriction is on the proof of the stored proposition (a context of rank at
+  most `r`), not on what the stored code does.
+* A seventh form, by scopes: a handle for an instance created at run time whose resource has
+  the rank of its users is a proposition of the logic of monotone predicates over scopes, not
+  of the tower; it is persistent and not objective, so it is passed to continuations and forked
+  threads and is not stored.
 * What is not available: an invariant whose body is an arbitrary proposition of its own rank or
   above (`nspace_not_subset_cut`), weakening of an invariant's body (`not_inv_covariant`), and a
   uniform variance rule for a decoder that occurs in a world satisfaction (`not_monotone_vspec`).
@@ -397,7 +442,8 @@ All of the following is proved with no `sorry` and no axiom beyond `propext`,
 | `Logic/` | `Pred M`: the `BI` instance, ownership, basic update, soundness |
 | `Algebra/` | the registry cell; the heap algebra; the registry of instances (`RegCam`) |
 | `Fixpoint/` | fixed points in the logic (`BIFix`); lattice fixed points, the envelope, parameterized coinduction (`Lattice`); the calculations of note 2 (`Calculations`); note 3: Theorem 1 and its interface (`Antitone`), the order theory of §1.1–§2.5 (`RelationalTests`), stratification and descent (`Descent`), test reflection and the generic part of the xv6 switch (`Reflection`, `ReflectionRegistry`); linking through a mixed fixed point (`Linking`) |
-| `Inv/` | registry interface, world satisfaction, masked updates, invariants; the order on worlds and the locality of the decoder (`WorldOrder`) |
+| `Inv/` | registry interface, world satisfaction, masked updates, invariants (also allocated open, `inv_alloc_open`); pure facts taken out of updates (`Plain`); the order on worlds and the locality of the decoder (`WorldOrder`) |
 | `Program/` | the weakest precondition `pwp`, its rules, composable interfaces, joint monotonicity, linking and call specifications (`WeakestPre`); the composition layer: the lattice of interfaces, weakening to a larger world, the algebra of call specifications and of implementations (`Compose`); the step functional, `twp` and the internal closed `cwp` (`Core`); the generic half of adequacy (`Adequacy`; for termination, the total weakest precondition of a thread pool, `TotalAdequacy`); the heap interface, HeapLang; the interface of tokens of instances (`Tokens`) |
-| `Tower/` | ranks, carriers, the world and its projections (`Rank`, `World`, `IProp`); the registry model and soundness (`Registry`); `Fits` and rank inference (`Fits`, `HasRank`, `FitsFix`); the tower as an instance of descent (`Descent`); decoders, cuts, invariants (`Decoder`, `Cut`, `Invariants`); the tower's worlds and the tower's forms of the composition rules (`WorldOrder`, `Compose`); the level layer, the form clients use (`Level`); saved propositions (`Saved`); recursive blocks (`Block`); label signatures and open blocks that sum (`Signature`); the heap model and adequacy (`Heap`, `Adequacy`); tokens of instances and invariant families (`Tokens`, `InvFam`); no table of propositions is universal (`NoUniversalTable`) |
-| `Examples/` | `Nested`, `HeapLangBasic`, `Saved`, `SameInvariantWP`, `Lookup`, `NodeInvariants`, `InvNotCovariant`, `WorldUpdate`; note 3: `PositiveCone`, `Continuation`, `ContinuationInvariant`, `SlotContract`, `Switch/` (`Hart`, `Instance`, `FixedHandler`); Lantana's task queue: `TaskQueue`, `TaskQueueClient`, `TaskQueueCompose`; composition of libraries: `Lock`, `TaskQueueLock`, `TaskQueueWorlds`, `WithLock`, `TaskQueueWithLock`, `LabelSum`; static interfaces: `TaskQueueBridge`, `TaskQueueStatic`, `TaskQueueStaticClient`, `Closures`, `LockStatic`, `TaskQueueLockStatic`, `LockHandle`; the context switch: `Kernel/` (`Machine`, `Rules`, `Smoke`, `Store`, `Sched`, `Coop`, `Preempt`, `Fork`) |
+| `Tower/` | ranks, carriers, the world and its projections (`Rank`, `World`, `IProp`); the registry model and soundness (`Registry`); `Fits` and rank inference (`Fits`, `HasRank`, `FitsFix`); the tower as an instance of descent (`Descent`); decoders, cuts, invariants (`Decoder`, `Cut`, `Invariants`); the tower's worlds and the tower's forms of the composition rules (`WorldOrder`, `Compose`); the level layer, the form clients use (`Level`); saved propositions (`Saved`); recursive blocks (`Block`); label signatures and open blocks that sum (`Signature`); the heap model and adequacy (`Heap`, `Adequacy`); tokens of instances and invariant families (`Tokens`, `InvFam`); no table of propositions is universal (`NoUniversalTable`); the floor of a proposition at a rank and its proof-mode modality (`Floor`, `RankLe`), judgments over a cut as floors (`Stored`) |
+| `Scoped/` | the logic of monotone predicates over scopes as an instance of the registry, the heap and the program interface (`Instance`) |
+| `Examples/` | `Nested`, `HeapLangBasic`, `Saved`, `SameInvariantWP`, `Lookup`, `NodeInvariants`, `InvNotCovariant`, `WorldUpdate`; note 3: `PositiveCone`, `Continuation`, `ContinuationInvariant`, `SlotContract`, `Switch/` (`Hart`, `Instance`, `FixedHandler`); Lantana's task queue: `TaskQueue`, `TaskQueueClient`, `TaskQueueCompose`; composition of libraries: `Lock`, `TaskQueueLock`, `TaskQueueWorlds`, `WithLock`, `TaskQueueWithLock`, `LabelSum`; static interfaces: `TaskQueueBridge`, `TaskQueueStatic`, `TaskQueueStaticClient`, `Closures`, `LockStatic`, `TaskQueueLockStatic`, `LockHandle`; stored floors: `TaskQueueFloor`; scopes: `LockScoped`; the context switch: `Kernel/` (`Machine`, `Rules`, `Smoke`, `Store`, `Sched`, `Coop`, `Preempt`, `Fork`) |
