@@ -1118,4 +1118,216 @@ example {H : Type _} {tok : H → PROP} {C : H → CallSpec PROP Nm Expr Val} {R
 
 end CallSpec
 
+/-! ## Handles: an instance of a family, presented by a specification
+
+The bridge `CallSpec.pwp_of_instance` names the instance `h`, and the client's per-instance
+interface must be `(C h).iface` itself. A client knows an instance by what it says: the lock `l`
+protecting the proposition `P` (`lockIface l P`), where the instance of the static library is the
+pair of `l` and an entry `x` of a table whose entry `Res x` is `P` only up to equivalence. An
+instance `h` is *presented* by a call specification `C'` when `C'.iface ≤ (C h).iface`; the
+*handle* `CallSpec.handle tok C C'` is the token of some instance that `C'` presents. It is
+persistent when the tokens are (`CallSpec.persistent_handle`), it is introduced from a token and
+the containment (`CallSpec.handle_intro`), and it removes the interface of `C'` from a weakest
+precondition against an ambient interface that contains the family (`CallSpec.pwp_of_handle`:
+monotonicity in the interface, then `CallSpec.pwp_of_instance`). A call of `C'` given the handle
+is a call of the family (`CallSpec.pwp_call_handle`). So client lemmas are stated against every
+interface that contains `C'.iface`, and the instance is never named. -/
+
+section handle
+
+variable {S : NSet Nm} {d : K → PROP} {J J' : Iface PROP Nm Expr Val}
+  {X : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : Expr} {Φ : Val → PROP}
+  {H : Type _} {tok : H → PROP} {C : H → CallSpec PROP Nm Expr Val}
+  {C' : CallSpec PROP Nm Expr Val}
+
+omit [BIAffine PROP] [BIUpdate PROP] [ProgramG PROP State Val] in
+variable (tok C C') in
+/-- The handle of an instance of the family `C` over the tokens `tok`, presented by the call
+specification `C'`: the token of some instance `h` whose interface contains the interface of
+`C'`. -/
+def CallSpec.handle : PROP :=
+  iprop(∃ h, tok h ∗ ⌜C'.iface ≤ (C h).iface⌝)
+
+omit [BIAffine PROP] [BIUpdate PROP] [ProgramG PROP State Val] in
+/-- The handle, unfolded. -/
+theorem CallSpec.handle_eq :
+    CallSpec.handle tok C C' = iprop(∃ h, tok h ∗ ⌜C'.iface ≤ (C h).iface⌝) :=
+  rfl
+
+omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
+/-- The interface of a call specification is contained in the interface of another whose
+specification holds of every call of the first. With `CallSpec.handle_intro`, a handle is
+presented by every specification whose calls are calls of the instance. -/
+theorem CallSpec.iface_le_of_spec {C₁ C₂ : CallSpec PROP Nm Expr Val}
+    (h : ∀ W E e Q, C₁.spec W E e Q ⊢ C₂.spec W E e Q) : C₁.iface ≤ C₂.iface :=
+  fun _ _ => exists_mono fun _ => exists_mono fun _ => sep_mono_right (h _ _ _ _)
+
+omit [BIAffine PROP] [BIUpdate PROP] [ProgramG PROP State Val] in
+/-- The handle is persistent when the tokens are. -/
+instance CallSpec.persistent_handle [∀ h, Persistent (tok h)] :
+    Persistent (CallSpec.handle tok C C') := by
+  rw [CallSpec.handle_eq]
+  infer_instance
+
+omit [BIAffine PROP] [BIUpdate PROP] [ProgramG PROP State Val] in
+/-- The token of an instance whose interface contains the interface of `C'` gives the handle
+presented by `C'`. -/
+theorem CallSpec.handle_intro {h : H} (hle : C'.iface ≤ (C h).iface) :
+    tok h ⊢ CallSpec.handle tok C C' := by
+  rw [CallSpec.handle_eq]
+  iintro Htok
+  iexists h
+  isplitl [Htok]
+  · iexact Htok
+  · ipureintro; exact hle
+
+/-- **The bridge from a handle.** Given the handle of an instance presented by `C'`, a weakest
+precondition against the interface of `C'` joined with an ambient interface `J'` that contains the
+interface of the family (found by instance search) and frames persistent propositions is one
+against `J'`, at the same hypothesis: the interface of `C'` grows into that of the instance
+(`pwp_mono_iface`), and the token removes it (`CallSpec.pwp_of_instance`). -/
+theorem CallSpec.pwp_of_handle [∀ h, Persistent (tok h)] [∀ h, (C h).PersFrame] [J'.PersFrame]
+    [Iface.Sub (CallSpec.family tok C).iface J'] :
+    CallSpec.handle tok C C' ∗ pwp S d (C'.iface ∪ J') X E e Φ ⊢ pwp S d J' X E e Φ := by
+  rw [CallSpec.handle_eq]
+  iintro ⟨⟨%h, #Htok, %hle⟩, Hwp⟩
+  iapply CallSpec.pwp_of_instance (tok := tok) (C := C) (h := h)
+  isplitl []
+  · iexact Htok
+  · iapply pwp_mono_iface (Iface.union_mono hle (Iface.le_refl J'))
+    iexact Hwp
+
+/-- The rule of a call of `C'` given the handle of an instance presented by `C'`, against an
+ambient interface that contains the interface of the family (found by instance search): the call
+is one of the instance, so one of the family with its token. No framing is needed. -/
+theorem CallSpec.pwp_call_handle [Iface.Sub (CallSpec.family tok C).iface J] :
+    CallSpec.handle tok C C' ∗
+        C'.spec (fun a => iprop(X a ∨ pwp S d J X a.1 a.2.1 a.2.2)) E e Φ ⊢
+      pwp S d J X E e Φ := by
+  rw [CallSpec.handle_eq]
+  iintro ⟨⟨%h, Htok, %hle⟩, Hspec⟩
+  iapply iface_pwp (J := J)
+  iapply (Iface.Sub.le (J := (CallSpec.family tok C).iface) (J' := J) _ _)
+  iapply (CallSpec.family_iface_le (tok := tok) (C := C) _ _)
+  iapply Iface.family_intro (tok := tok) (J := fun h => (C h).iface) (h := h)
+  isplitl [Htok]
+  · iexact Htok
+  iapply (hle _ _)
+  iapply CallSpec.iface_intro
+  iapply CallSpec.mono_post _ (fun _ => pwp_value.trans or_intro_r)
+  iexact Hspec
+
+end handle
+
+/-! ## Residual interfaces that keep the names of a library
+
+`CallSpec.pwp_link_residual` leaves a *first-order call specification* in the residual
+interface. A general residual interface `J` (one with callbacks, or one that is not a call
+specification) passes through the link of a library with the names `T` when its operations at a
+mask that contains `T` continue only at masks that contain `T` (`Iface.KeepsNames J T`): the
+continuations, with the handles, are then in the linked family (`linked_intro`), and the
+operation is issued again against `J` (`CallSpec.pwp_link_residual_names`, which also needs `J` to
+frame the persistent handles into its continuations). The empty interface, unions, the
+interfaces of first-order call specifications and families keep every set of names
+(`Iface.keepsNames_empty`, `Iface.keepsNames_union`, `CallSpec.keepsNames_iface`,
+`Iface.keepsNames_family`); the interface of a call specification keeps `T` when its callbacks at
+a mask that contains `T` are at masks that contain `T` (`CallSpec.keepsNames_iface_of`). An
+interface that hands a callback over at a mask without `T` does not: the callback could call the
+library where its invariants cannot be opened. -/
+
+section keepsNames
+
+/-- The operations of `J` at a mask that contains the names `T` continue only at masks that
+contain `T`. -/
+class Iface.KeepsNames (J : Iface PROP Nm Expr Val) (T : NSet Nm) : Prop where
+  /-- The continuations of an operation at a mask that contains `T` are at masks that contain
+  `T`. -/
+  keeps : ∀ (W : NSet Nm × Expr × (Val → PROP) → PROP) E e Φ, NSet.Subset T E →
+    J W (E, e, Φ) ⊢ J (fun a => iprop(⌜NSet.Subset T a.1⌝ ∗ W a)) (E, e, Φ)
+
+variable {T : NSet Nm}
+
+omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
+/-- The empty interface keeps every set of names: it has no operation. -/
+instance Iface.keepsNames_empty : (∅ : Iface PROP Nm Expr Val).KeepsNames T :=
+  ⟨fun _ _ _ _ _ => .rfl⟩
+
+omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
+/-- The union of two interfaces that keep the names `T` keeps them. -/
+instance Iface.keepsNames_union {J₁ J₂ : Iface PROP Nm Expr Val} [h₁ : J₁.KeepsNames T]
+    [h₂ : J₂.KeepsNames T] : (J₁ ∪ J₂).KeepsNames T :=
+  ⟨fun W E e Φ hE => or_mono (h₁.keeps W E e Φ hE) (h₂.keeps W E e Φ hE)⟩
+
+omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
+/-- The interface of a call specification keeps the names `T` when the callbacks of every call at
+a mask that contains `T` are at masks that contain `T`: the continuation of the caller is at the
+mask of the call. -/
+theorem CallSpec.keepsNames_iface_of {C : CallSpec PROP Nm Expr Val}
+    (h : ∀ W E e Q, NSet.Subset T E →
+      C.spec W E e Q ⊢ C.spec (fun a => iprop(⌜NSet.Subset T a.1⌝ ∗ W a)) E e Q) :
+    C.iface.KeepsNames T :=
+  ⟨fun W E e Φ hE => by
+    rw [CallSpec.iface_eq, CallSpec.iface_eq]
+    refine exists_mono fun ctx => exists_mono fun e' => sep_mono_right ?_
+    refine (h W E e' _ hE).trans (C.mono_post fun v => ?_)
+    exact (sep_emp.2.trans (sep_mono_right (pure_intro hE))).trans sep_comm.1⟩
+
+omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
+/-- The interface of a first-order call specification keeps every set of names: its only
+continuation is the caller's, at the mask of the call. -/
+instance CallSpec.keepsNames_iface {C : CallSpec PROP Nm Expr Val} [hC : C.FirstOrder] :
+    C.iface.KeepsNames T :=
+  CallSpec.keepsNames_iface_of fun W _ _ _ _ => hC.indep W _ _ _ _
+
+omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
+/-- A family of interfaces that keep the names `T` keeps them. -/
+instance Iface.keepsNames_family {H : Type _} {tok : H → PROP} {J : H → Iface PROP Nm Expr Val}
+    [hJ : ∀ h, (J h).KeepsNames T] : (Iface.family tok J).KeepsNames T :=
+  ⟨fun W E e Φ hE => exists_mono fun h => sep_mono_right ((hJ h).keeps W E e Φ hE)⟩
+
+variable {S : NSet Nm} {d : K → PROP} {C : CallSpec PROP Nm Expr Val} {J : Iface PROP Nm Expr Val}
+  {R : PROP} {E : NSet Nm} {e : Expr} {Φ : Val → PROP}
+
+/-- **Partial linking with a general residual interface.** A weakest precondition against the
+interface of `C` joined with an interface `J`, where `R` implements `C` for clients against that
+union with the names `T`, and `J` is composable, frames persistent propositions and keeps the
+names `T`, is one against `J` over `S ∪ T`, at a mask that contains `T`. A call of `C` is
+implemented (as in `CallSpec.pwp_link_call`); an operation of `J` is issued again, with its
+continuations in the linked family. `CallSpec.pwp_link_residual` is the case of a first-order
+call specification, with no condition on framing. -/
+theorem CallSpec.pwp_link_residual_names [J.Composable] [J.PersFrame] [J.KeepsNames T]
+    [Persistent R] (h : C.Impl S d (C.iface ∪ J) T R J) (hE : NSet.Subset T E) :
+    R ∗ pwp S d (C.iface ∪ J) ⊥ E e Φ ⊢ pwp (NSet.union S T) d J ⊥ E e Φ := by
+  refine pwp_link (fun E e Φ hE => ?_) hE
+  rw [Iface.union_apply]
+  refine sep_or_left.1.trans (or_elim ?_ ?_)
+  · rw [CallSpec.iface_eq]
+    iintro ⟨#HR, %ctx, %e₁, %h', H⟩
+    obtain ⟨hctx, rfl⟩ := h'
+    icases persistent_entails_right (C.not_value _ _ _ _) $$ H with ⟨%hnv, H⟩
+    iapply pwp_bind_pwp_frame (J := J) ctx hnv (fun _ => .rfl) (F := R)
+      (X := linked S d (C.iface ∪ J) T R J)
+      (Ψ := fun v => pwp S d (C.iface ∪ J) ⊥ E (ctx (ofVal v)) Φ)
+    · intro e'
+      exact sep_elim_left.trans (linked_bind_client ctx)
+    · intro v
+      exact (sep_comm.1.trans (linked_intro hE)).trans fupd_intro
+    · intro e'
+      exact fupd_linked (a := (E, e', Φ))
+    isplitl [H]
+    · iapply h E e₁ _ hE
+      isplitr
+      · iexact HR
+      · iexact H
+    · iexact HR
+  · refine (sep_mono_right (Iface.KeepsNames.keeps _ E e Φ hE)).trans <|
+      (Iface.PersFrame.pers_frame R _ _).trans <| (J.mono (fun a => ?_) _).trans iface_pwp_coind
+    iintro ⟨#HR, %hT, Hwp⟩
+    iapply linked_intro hT
+    isplitl []
+    · iexact HR
+    · iexact Hwp
+
+end keepsNames
+
 end NoStepIndex
