@@ -36,7 +36,8 @@ lock invariant, against every interface and at all hypotheses:
 for any property `Ψ`: acquire (`Lock.acquire_spec`); then the callback under the evaluation
 context `let r := []; release l; r` (`afterCb`), reached by the last pure step before it
 (`gwp_pure_reshape`), after which the guarded hypothesis `Y` is usable in the callback; then
-release (`Lock.release_spec`) and return.
+release (`Lock.release_spec`) and return. In the form of the rule of a call, `withLock` is
+callable by the handle (`withLock_callable`, `CallSpec.Callable`).
 
 **The implementation** (`withLock_implements`), over any client domain and the names of the lock
 invariant, in every larger linking context (`CallSpec.Implements`): `withLock_spec` at the linked
@@ -256,6 +257,27 @@ theorem withLock_spec (hNS : NSet.Subset (nspace r N) S) {E : NSet (IName I)}
     hl_pures
     hl_value
     iapply HΦ $$ HΨ
+
+/-- **`withLock` is callable by the handle of its lock** (`CallSpec.Callable`), over every domain
+that contains the names of the lock invariant, against every interface, at the masks that contain
+those names: `withLock_spec`, the callback raised from its mask to the mask of the call
+(`gwp_mask_mono`). So a library proved from callable operations of `withLock` takes it by
+handle as well as by interface (`CallSpec.Callable.of_sub`). -/
+theorem withLock_callable (hNS : NSet.Subset (nspace r N) S)
+    {J : Iface (QProp I U) (IName I) Exp Val} :
+    (withLockCalls l P).Callable S (dec D) J (nspace r N) (isLock r N l P) := by
+  intro X Y E e Φ hE
+  rw [withLockCalls_spec]
+  iintro ⟨#Hl, %f, %M, %Ψ, %h, Hf, HΦ⟩
+  obtain ⟨rfl, hM⟩ := h
+  iapply withLock_spec hNS hE (Ψ := fun v => iprop(⌜Ψ v⌝))
+  isplitr
+  · iexact Hl
+  isplitl [Hf]
+  · iintro HP
+    iapply gwp_mask_mono hM
+    iapply Hf $$ HP
+  · iexact HΦ
 
 /-- **The implementation.** For every client interface `J` and every residual interface `J'`,
 the handle of the lock implements the calls of `withLock`, with the names of the lock invariant,

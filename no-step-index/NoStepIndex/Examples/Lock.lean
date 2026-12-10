@@ -25,9 +25,10 @@ It does not read the family of weakest preconditions (`CallSpec.FirstOrder`), so
 persistent propositions (`CallSpec.PersFrame`, by `CallSpec.persFrame_of_firstOrder`, checked
 next to the definition); it is monotone in the mask, and it preserves fitting at every rank at
 which `P` fits (`lockCalls_fitsAt`), so a weakest precondition against it can be stored in an
-invariant (`fits_pwp_lockIface`). A client is
-verified against any interface that contains `lockIface l P` (`pwp_acquire`, `pwp_release`),
-over any domain.
+invariant (`fits_pwp_lockIface`). The rules of `acquire` and `release` hold for a callable lock
+(`gwp_acquire`, `gwp_release`, from `CallSpec.Callable`), at all hypotheses: against any
+interface that contains `lockIface l P` (`pwp_acquire`, `pwp_release`), over any domain, or from
+the handle of the lock (`lock_callable`), with no interface and no link.
 
 **The implementation.** The lock invariant `isLock r N l P`: the value `l` is a cell `#c` with an
 invariant of rank `r` in the namespace `N` whose body is `c ↦ #true ∨ (c ↦ #false ∗ P)` (`P` has
@@ -36,7 +37,8 @@ rank `r`). The cell is allocated by a program (`newLock_spec`) and the invariant
 The closed specifications `acquire_spec`, `release_spec` hold over every domain and at every mask
 that contain the names of the invariant; each call of `lockCalls l P` is then a closed program
 (`lock_call`), and these are an implementation by the layer (`lock_implements`, by
-`CallSpec.Implements.of_closed`).
+`CallSpec.Implements.of_closed`) and the lock's operations, callable by its handle
+(`lock_callable`, by `CallSpec.Callable.of_closed`).
 
 **The tests.**
 
