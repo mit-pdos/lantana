@@ -73,6 +73,8 @@ import NoStepIndex.Examples.TaskQueueStaticClient
 import NoStepIndex.Examples.TaskQueueCompose
 import NoStepIndex.Examples.Lock
 import NoStepIndex.Examples.TaskQueueLock
+import NoStepIndex.Examples.LockStatic
+import NoStepIndex.Examples.TaskQueueLockStatic
 import NoStepIndex.Examples.TaskQueueWorlds
 import NoStepIndex.Examples.Kernel.Machine
 import NoStepIndex.Examples.Kernel.Rules

@@ -26,7 +26,8 @@ rank `b` or handed as a callback to a library of rank `b`. The rules that are sp
   form (`CallSpec.pwpAt_link_names`) takes any names `T` below a level `b ≥ r`: the names of
   several invariants, of different ranks, such as a library and the registry that holds the
   handles of the instances of a family over tokens (`CallSpec.family`,
-  `CallSpec.Implements.family`); `CallSpec.pwpAt_link` is its case `T = nspace r N`, `r < b`;
+  `CallSpec.Implements.family`); `CallSpec.pwpAt_link` is its case `T = nspace r N`, `r < b`.
+  Two libraries at once, with any names below `b`: `CallSpec.pwpAt_link_union_names`;
 * adequacy: a closed judgment at any level gives safety (`pwpAt_adequacy`), also when it is
   established from the initial resources under a masked update, which may allocate ghost state
   and invariants first (`pwpAt_adequacy_init`).
@@ -172,6 +173,23 @@ theorem CallSpec.pwpAt_link_union [J'.Composable] [Persistent R₁] [Persistent 
   rw [← nspace_union] at hE
   exact (pwp_link_union_iface_union h₁ h₂).trans
     (pwp_weaken_host_union h (Iface.le_refl J') hE)
+
+/-- **Linking two libraries at once, for any names.** A client at the level `r` against the union
+of the interfaces of `C₁` and `C₂`, with persistent handles `R₁` and `R₂` that implement them for
+clients against that union with names `T₁` and `T₂` below a level `b ≥ r`, is a judgment at the
+level `b`, against the composable residual interface `J'`, at every mask `E'` that contains the
+client's mask and both sets of names, and at every hypothesis. The names may be those of several
+invariants of different ranks (two static libraries, each with the registry of its instances);
+the two sets need not be disjoint. `CallSpec.pwpAt_link_union` is the case of two namespaces of
+the rank `r < b`; `CallSpec.pwpAt_link_names` is the case of one library. -/
+theorem CallSpec.pwpAt_link_union_names [J'.Composable] [Persistent R₁] [Persistent R₂]
+    {T₁ T₂ : NSet (IName I)} (h : r ≤ b) (hT : NSet.Subset (NSet.union T₁ T₂) (cut b))
+    (h₁ : C₁.Implements (cut r) (dec InvGS.interp) (C₁.iface ∪ C₂.iface) T₁ R₁ J')
+    (h₂ : C₂.Implements (cut r) (dec InvGS.interp) (C₁.iface ∪ C₂.iface) T₂ R₂ J')
+    (hE : NSet.Subset (NSet.union E (NSet.union T₁ T₂)) E') :
+    iprop(R₁ ∗ R₂) ∗ pwpAt r (C₁.iface ∪ C₂.iface) ⊥ E e Φ ⊢ pwpAt b J' X E' e Φ :=
+  (pwp_link_union_iface_union h₁ h₂).trans <| pwp_weaken
+    (.of_subset fun k hk => hk.elim (cut_mono h k) (hT k)) (Iface.le_refl J') hE
 
 /-- **Linking at the same level.** A client at the level `b` against the interface of `C`, with
 persistent handles `R` of invariants of a rank `r` below `b` that implement `C` for clients at
