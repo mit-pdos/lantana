@@ -307,8 +307,9 @@ theorem wpPre_pwp_bot :
   (wpPre_mono (fun _ => or_intro_r) _).trans wpPre_pwp
 
 omit [BIAffine PROP] in
-/-- `pwp` is a pre-fixed point of the step functional. -/
-private theorem wpPre_pwp_fold (a : NSet Nm × Expr × (Val → PROP)) :
+/-- `pwp` is a pre-fixed point of the step functional: the hypothesis of the laws `wpPre_fp_*`
+of `NoStepIndex/Program/Core.lean`. -/
+theorem wpPre_pwp_fold (a : NSet Nm × Expr × (Val → PROP)) :
     wpPre S d (fun a => pwp S d J X a.1 a.2.1 a.2.2) a ⊢ pwp S d J X a.1 a.2.1 a.2.2 := by
   obtain ⟨E, e, Φ⟩ := a
   exact (wpPre_mono (fun _ => or_intro_r) _).trans wpPre_pwp
