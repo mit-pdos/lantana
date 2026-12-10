@@ -86,9 +86,10 @@ same lemma is used however the instance was obtained, through handles in the sty
 * **Instance search gives up on `Iface.Composable` for a union of three call-specification
   interfaces** (`lockIface l (counterRes c) ∪ qlLibIface r γq γl Res`): the instance term exceeds
   `synthInstance.maxSize` (128). It is given by hand (`Iface.composable_union`) in `mainBoth_spec`.
-* **The rank of the table is an output of instance search.** `taskWp` has no `HasRank` instance,
-  so the slot's resource has a manual one (`hasRank_slotRes`), from which `Table.hasRank_ofLoc`
-  gives the table, and so the lock library, the rank `r`; the closed theorems take `rl := r`. -/
+* **The rank of the table is an output of instance search.** The slot's resource is a `def`, so
+  it has its own instance (`hasRank_slotRes`, the rank of its unfolding, with the task ranked by
+  `TaskQueue.hasRank_taskWp`), from which `Table.hasRank_ofLoc` gives the table, and so the lock
+  library, the rank `r`; the closed theorems take `rl := r`. -/
 
 noncomputable section
 
@@ -100,7 +101,7 @@ open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
 open TaskQueue (QBase QProp Cfg QIface acquireV releaseV putV initV queueCalls_spec taskWp
-  fits_taskWp NoLabels noLabelDec)
+  NoLabels noLabelDec)
 open TaskQueueStatic (queueLib_spec queueLibIface pwp_init pwp_put_tok)
 open Lock (newLockV incrV lockCalls lockIface isLock lock_implements newLock_spec isLock_alloc
   pwp_acquire pwp_release counterRes)
@@ -339,9 +340,11 @@ theorem slotRes_intro {c : Loc} {f a : Val} :
   · iexact Hc
   · iexact Hwp
 
-/-- The resource of a slot has the rank `r` of the queue: the task fits at `r` (`fits_taskWp`). -/
+/-- The resource of a slot has the rank `r` of the queue: the rank of its unfolding, found by
+instance search (the task by `hasRank_taskWp`). -/
 instance hasRank_slotRes {c : Loc} : HasRank (slotRes (U := U) r γq c) r :=
-  ⟨Fits.exists fun _ => Fits.exists fun _ => (fits_pointsTo r c _).sep (fits_taskWp _ _)⟩
+  inferInstanceAs
+    (HasRank iprop(∃ f a : Val, c ↦ hl_val((&f, &a)) ∗ taskWp r (queueLibIface r γq) f a) r)
 
 /-- The task `noop` is a task against every interface. -/
 theorem noop_spec {J : QIface I U} {a : Val} : ⊢ taskWp r J noopV a := by

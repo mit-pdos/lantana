@@ -26,13 +26,34 @@ weakest precondition that calls `withLock` can be stored in an invariant (a task
 lemma against it carries over to a static family over tokens (`CallSpec.pwp_of_instance`). A
 client is verified against any interface that contains it (`pwp_withLock`).
 
+**The specification by the handle** (`withLock_spec`), from the handle `isLock r N l P` of the
+lock (`Examples/Lock.lean`), over every domain and at every mask that contain the names of the
+lock invariant, against every interface and at all hypotheses:
+
+    isLock r N l P ∗ (P -∗ gwp … Y Y E (f #()) (λ v, P ∗ Ψ v)) ∗ (∀ v, Ψ v -∗ Φ v)
+      ⊢ gwp … X Y E (withLock l f) Φ
+
+for any property `Ψ`: acquire (`Lock.acquire_spec`); then the callback under the evaluation
+context `let r := []; release l; r` (`afterCb`), reached by the last pure step before it
+(`gwp_pure_reshape`), after which the guarded hypothesis `Y` is usable in the callback; then
+release (`Lock.release_spec`) and return. In the form of the rule of a call, `withLock` is
+callable by the handle (`withLock_callable`, `CallSpec.Callable`).
+
 **The implementation** (`withLock_implements`), over any client domain and the names of the lock
-invariant (`Examples/Lock.lean`), in every larger linking context (`CallSpec.Implements`):
-acquire (`Lock.acquire_spec`); then the callback, run as client code under the evaluation context
-`let r := []; release l; r` of the implementation (`afterCb`, `linked_intro_ctx`), reached by the
-last pure step before it (`gwp_pure_reshape`), with the continuation: release
-(`Lock.release_spec`) and return. `withLock_impl` is the implementation in the linking context of
-the lock alone, the obligation of `CallSpec.pwp_link_call`.
+invariant, in every larger linking context (`CallSpec.Implements`): `withLock_spec` at the linked
+family, whose callback is the client's, raised to the mask of the call. `withLock_impl` is the
+implementation in the linking context of the lock alone, the obligation of
+`CallSpec.pwp_link_call`.
+
+**Which one to use.** Code whose domain contains the names of the lock invariant, given the
+handle, uses `withLock_spec`: code at a level above the rank `r` of the lock, and the
+implementation of a library built on `withLock` (`Examples/ModifyOnWithLock.lean`), which then
+needs no interface for `withLock` and no link of its own; the callback's property `Ψ` is any.
+Code at the level `r` uses the interface (`pwp_withLock`) and is linked with
+`withLock_implements`: its domain, the cut at `r`, does not contain the names of the lock, and a
+judgment of it stored in an invariant of rank `r` (a task of a queue,
+`Examples/TaskQueueWithLock.lean`) cannot hold the handle, of rank `Rank.succ r`; there `Ψ` is
+pure, for fitting.
 
 **The test.** A callback that increments a counter protected by the lock (`incrCbV`,
 `pwp_incrCb`); a client that runs it through `withLock` in a forked thread and twice in sequence
@@ -189,57 +210,104 @@ abbrev afterCb (l : Val) : Exp → Exp :=
 instance context_afterCb : Context (afterCb l) :=
   ((Reshape.base (e := hl(#()))).item (Ki := .appR hl(λ r, v(&releaseV) v(&l); r))).context
 
-/-- **The implementation.** For every client interface `J` and every residual interface `J'`, the handle of the lock implements the calls of `withLock`, with the names of the
-lock invariant, for clients over every domain `S`, in every larger linking context: each call at
-a mask `E` that contains the names `T ⊇ nspace r N`, with handles `R` that give the handle of the
-lock, satisfies its specification over `S ∪ T` at the mask `E` with the linked family as its
-hypothesis. Acquire; then the callback, raised from its mask `M ⊆ E` to `E` (`gwp_mask_mono`),
-under the context `afterCb l` (`linked_intro_ctx`, reached by the pure step before it, after
-which the linked family is usable at once: `gwp_pure_reshape`), whose continuation releases the
-lock and returns the callback's result. The code is closed: it is proved against the empty
-residual interface (`gwp_of_empty`). -/
-theorem withLock_implements {J J' : Iface (QProp I U) (IName I) Exp Val} :
-    (withLockCalls l P).Implements S (dec D) J (nspace r N) (isLock r N l P) J' := by
-  intro T R hR hT hRR E e Q hE
-  refine Entails.trans ?_ gwp_of_empty
-  have hNS : NSet.Subset (nspace r N) (NSet.union S T) := hT.trans (NSet.subset_union_right _ _)
-  have hNE : NSet.Subset (nspace r N) E := hT.trans hE
-  have hRl : R ⊢ iprop(R ∗ isLock r N l P) := persistent_entails_left hRR
-  rw [withLockCalls_spec]
-  refine (sep_mono_left hRl).trans ?_
-  iintro ⟨⟨#HR, #Hl⟩, ⟨%f, %M, %Ψ, %h, Hf, HQ⟩⟩
-  obtain ⟨rfl, hM⟩ := h
-  hl_rec
+/-- **`withLock` by the handle of its lock**, over every domain and at every mask that contain
+the names of the lock invariant, against every interface and at all hypotheses: the callback from
+`P` to `P` and any property `Ψ` of its result, at the guarded hypothesis usable at once, and the
+postcondition from `Ψ`. `withLock` takes a step before it runs the callback, so the guarded
+hypothesis is usable inside it: the callback may be client code of a linking context (the linked
+family, `linked_intro`) or a configuration of a coinduction. The code is that of the
+implementation: acquire (`Lock.acquire_spec`), the callback under the context `afterCb l`
+(`gwp_bind_wand`), reached by the pure step before it (`gwp_pure_reshape`), and release
+(`Lock.release_spec`). -/
+theorem withLock_spec (hNS : NSet.Subset (nspace r N) S) {E : NSet (IName I)}
+    (hNE : NSet.Subset (nspace r N) E) {J : Iface (QProp I U) (IName I) Exp Val}
+    {X Y : Cfg I U → QProp I U} {f : Val} {Ψ Φ : Val → QProp I U} :
+    iprop(isLock r N l P ∗
+        (P -∗ gwp S (dec D) J Y Y E hl(v(&f) #()) (fun v => iprop(P ∗ Ψ v))) ∗
+        (∀ v, Ψ v -∗ Φ v)) ⊢
+      gwp S (dec D) J X Y E hl(v(&withLockV) v(&l) v(&f)) Φ := by
+  iintro ⟨#Hl, Hf, HΦ⟩
+  iapply gwp_rec_reshape (fv := withLockV) rfl
+  iapply gwp_of_pwp
+  hl_norm
   hl_pures
   hl_bind
   iapply pwp_wand
   isplitl []
-  · iapply Lock.acquire_spec hNS hNE $$ Hl
+  · iapply gwp_of_empty
+    iapply Lock.acquire_spec hNS hNE $$ Hl
   iintro %v ⟨%hv, HP⟩
   subst hv
   hl_pure_step
   iapply gwp_pure_reshape trivial
   hl_norm
-  iapply linked_intro_ctx (afterCb l) hE (e₀ := hl(v(&f) #()))
-  isplitl []
-  · iexact HR
+  iapply gwp_bind_wand (afterCb l) (Ψ := fun v => iprop(P ∗ Ψ v))
   isplitl [Hf HP]
-  · iapply gwp_mask_mono hM
-    iapply Hf $$ HP
-  · iintro %v ⟨HP, %HΨ⟩
+  · iapply Hf $$ HP
+  · iintro %v ⟨HP, HΨ⟩
     iapply gwp_of_pwp
     hl_pures
     hl_bind
     iapply pwp_wand
     isplitl [HP]
-    · iapply Lock.release_spec hNS hNE $$ Hl HP
+    · iapply gwp_of_empty
+      iapply Lock.release_spec hNS hNE $$ Hl HP
     iintro %w %hw
     subst hw
     hl_pures
     hl_value
-    iapply HQ
-    ipureintro
-    exact HΨ
+    iapply HΦ $$ HΨ
+
+/-- **`withLock` is callable by the handle of its lock** (`CallSpec.Callable`), over every domain
+that contains the names of the lock invariant, against every interface, at the masks that contain
+those names: `withLock_spec`, the callback raised from its mask to the mask of the call
+(`gwp_mask_mono`). So a library proved from callable operations of `withLock` takes it by
+handle as well as by interface (`CallSpec.Callable.of_sub`). -/
+theorem withLock_callable (hNS : NSet.Subset (nspace r N) S)
+    {J : Iface (QProp I U) (IName I) Exp Val} :
+    (withLockCalls l P).Callable S (dec D) J (nspace r N) (isLock r N l P) := by
+  intro X Y E e Φ hE
+  rw [withLockCalls_spec]
+  iintro ⟨#Hl, %f, %M, %Ψ, %h, Hf, HΦ⟩
+  obtain ⟨rfl, hM⟩ := h
+  iapply withLock_spec hNS hE (Ψ := fun v => iprop(⌜Ψ v⌝))
+  isplitr
+  · iexact Hl
+  isplitl [Hf]
+  · iintro HP
+    iapply gwp_mask_mono hM
+    iapply Hf $$ HP
+  · iexact HΦ
+
+/-- **The implementation.** For every client interface `J` and every residual interface `J'`,
+the handle of the lock implements the calls of `withLock`, with the names of the lock invariant,
+for clients over every domain `S`, in every larger linking context: each call at a mask `E` that
+contains the names `T ⊇ nspace r N`, with handles `R` that give the handle of the lock, satisfies
+its specification over `S ∪ T` at the mask `E` with the linked family as its hypothesis. It is
+`withLock_spec` at the linked family: the callback, raised from its mask `M ⊆ E` to `E`
+(`gwp_mask_mono`), is client code with the handles at a mask that contains `T`
+(`linked_intro`). -/
+theorem withLock_implements {J J' : Iface (QProp I U) (IName I) Exp Val} :
+    (withLockCalls l P).Implements S (dec D) J (nspace r N) (isLock r N l P) J' := by
+  intro T R hR hT hRR E e Q hE
+  have hRl : R ⊢ iprop(R ∗ isLock r N l P) := persistent_entails_left hRR
+  rw [withLockCalls_spec]
+  refine (sep_mono_left hRl).trans ?_
+  iintro ⟨⟨#HR, #Hl⟩, ⟨%f, %M, %Ψ, %h, Hf, HQ⟩⟩
+  obtain ⟨rfl, hM⟩ := h
+  iapply withLock_spec (hT.trans (NSet.subset_union_right _ _)) (hT.trans hE)
+    (Ψ := fun v => iprop(⌜Ψ v⌝))
+  isplitr
+  · iexact Hl
+  isplitl [Hf]
+  · iintro HP
+    iapply gwp_base
+    iapply linked_intro hE
+    isplitl []
+    · iexact HR
+    · iapply gwp_mask_mono hM
+      iapply Hf $$ HP
+  · iexact HQ
 
 /-- The implementation in the linking context of the lock alone, for clients against the
 interface of `withLock`: every call of `withLock` at a mask `E` that contains the names of the

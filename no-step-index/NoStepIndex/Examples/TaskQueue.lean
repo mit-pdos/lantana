@@ -101,7 +101,8 @@ other is `Examples/TaskQueueCompose.lean`.
   `queueCalls_fitsAt`), its rules for clients against any ambient interface that contains it,
   over any domain (`pwp_put`, `pwp_runTask`, at any coinduction hypothesis, which may hold the
   task handed to `put`), the worker as a client (`pwp_worker`, by coinduction), and
-  `fits_taskWp`. Linking with the queue's implementation (`queue_implements`) is for clients at
+  `fits_taskWp`, with its rank instance `hasRank_taskWp`, from which instance search ranks the
+  content of a queue and the body of its invariant. Linking with the queue's implementation (`queue_implements`) is for clients at
   the queue's rank `r`.
 * Creation: `isQueue_alloc` (the invariant, from the raw resources `queueRaw`, for any ambient
   interface).
@@ -338,6 +339,12 @@ theorem fits_taskWp [J.FitsAt r] (f a : Val) : Fits r (taskWp r J f a) :=
   fits_pwpAt (fun σ => fits_heapInterp r (heapOf σ)) (fun _ => fits_true r)
     (NSet.Subset.refl _) (fun _ => fits_true r)
 
+/-- The specification of a task has the rank `r` of the queue, for an ambient interface that
+preserves fitting at `r` (`fits_taskWp`). So instance search ranks what is built from tasks: the
+resource of a queued task, the content of a queue (at `r`) and the body of its lock invariant. -/
+instance hasRank_taskWp [J.FitsAt r] (f a : Val) : HasRank (taskWp r J f a) r :=
+  ⟨fits_taskWp f a⟩
+
 end Task
 
 section Client
@@ -429,21 +436,17 @@ invariant. -/
 def queueBody (J : QIface I U) (l c : Loc) : QProp I U :=
   iprop(l ↦ hl_val(#true) ∨ (l ↦ hl_val(#false) ∗ queueContent r J c))
 
-/-- The resource of a queued task fits at the rank of the queue (`fits_taskWp`). -/
-theorem fits_taskRes (J : QIface I U) [J.FitsAt r] (t : Val) : Fits r (taskRes r J t) :=
-  Fits.exists fun _ => Fits.exists fun _ => (fits_pure _ _).sep (fits_taskWp _ _)
-
-/-- The body of the lock invariant fits at the rank of the queue. -/
-theorem fits_queueBody (J : QIface I U) [J.FitsAt r] (l c : Loc) :
-    Fits r (queueBody r J l c) :=
-  (fits_pointsTo r l _).or ((fits_pointsTo r l _).sep (Fits.exists fun _ =>
-    (fits_pointsTo r c _).sep (Fits.bigSepL fun _ t => fits_taskRes r J t)))
+/-- The content of the queue has the rank `r` of the queue, for an ambient interface that
+preserves fitting at `r`: found by instance search, from `hasRank_taskWp`. -/
+example (J : QIface I U) [J.FitsAt r] (c : Loc) : HasRank (queueContent r J c) r :=
+  inferInstance
 
 /-- The rank of the body of the lock invariant is the rank `r` of the queue, for an ambient
-interface that preserves fitting at `r`. -/
+interface that preserves fitting at `r`: the rank of its unfolding, found by instance search. -/
 instance hasRank_queueBody (J : QIface I U) [J.FitsAt r] (l c : Loc) :
     HasRank (queueBody r J l c) r :=
-  ⟨fits_queueBody r J l c⟩
+  inferInstanceAs
+    (HasRank iprop(l ↦ hl_val(#true) ∨ (l ↦ hl_val(#false) ∗ queueContent r J c)) r)
 
 /-- The queue `q` with tasks against the ambient interface `J`: a lock `l` and a cell `c`, with
 the lock invariant at the rank `r`, in the namespace `N`. Persistent, of rank `Rank.succ r`. -/

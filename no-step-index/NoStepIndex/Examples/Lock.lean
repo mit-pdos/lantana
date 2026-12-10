@@ -25,9 +25,10 @@ It does not read the family of weakest preconditions (`CallSpec.FirstOrder`), so
 persistent propositions (`CallSpec.PersFrame`, by `CallSpec.persFrame_of_firstOrder`, checked
 next to the definition); it is monotone in the mask, and it preserves fitting at every rank at
 which `P` fits (`lockCalls_fitsAt`), so a weakest precondition against it can be stored in an
-invariant (`fits_pwp_lockIface`). A client is
-verified against any interface that contains `lockIface l P` (`pwp_acquire`, `pwp_release`),
-over any domain.
+invariant (`fits_pwp_lockIface`). The rules of `acquire` and `release` hold for a callable lock
+(`gwp_acquire`, `gwp_release`, from `CallSpec.Callable`), at all hypotheses: against any
+interface that contains `lockIface l P` (`pwp_acquire`, `pwp_release`), over any domain, or from
+the handle of the lock (`lock_callable`), with no interface and no link.
 
 **The implementation.** The lock invariant `isLock r N l P`: the value `l` is a cell `#c` with an
 invariant of rank `r` in the namespace `N` whose body is `c ↦ #true ∨ (c ↦ #false ∗ P)` (`P` has
@@ -36,7 +37,8 @@ rank `r`). The cell is allocated by a program (`newLock_spec`) and the invariant
 The closed specifications `acquire_spec`, `release_spec` hold over every domain and at every mask
 that contain the names of the invariant; each call of `lockCalls l P` is then a closed program
 (`lock_call`), and these are an implementation by the layer (`lock_implements`, by
-`CallSpec.Implements.of_closed`).
+`CallSpec.Implements.of_closed`) and the lock's operations, callable by its handle
+(`lock_callable`, by `CallSpec.Callable.of_closed`).
 
 **The tests.**
 
@@ -159,36 +161,55 @@ theorem fits_pwp_lockIface [InvGS I QBase U] {b : I} (hP : Fits b P) {E : NSet (
 section Client
 
 variable {S : NSet (IName I)} {d : Label I QBase U → QProp I U}
-  {J : Iface (QProp I U) (IName I) Exp Val} {X : Cfg I U → QProp I U} {E : NSet (IName I)}
-  {Φ : Val → QProp I U}
+  {J : Iface (QProp I U) (IName I) Exp Val} {X Y : Cfg I U → QProp I U} {E T : NSet (IName I)}
+  {R : QProp I U} {Φ : Val → QProp I U}
 
-/-- The rule of `acquire` for the clients of the lock, against every interface that contains the
-lock's, over every domain, at every mask and every coinduction hypothesis: the call returns
-`#()` with `P`. -/
-theorem pwp_acquire [Iface.Sub (lockIface l P) J] :
-    iprop(P -∗ Φ hl_val(#())) ⊢ pwp S d J X E hl(v(&acquireV) v(&l)) Φ := by
-  refine Entails.trans ?_ (CallSpec.pwp_call_sub (C := lockCalls l P))
+/-- The rule of `acquire` for a callable lock (`CallSpec.Callable`: through an interface that
+contains the lock's, or by the handle of the lock, `lock_callable`), over every domain, against
+every interface, at every mask that contains the names `T` and at all hypotheses: from the handle
+`R`, the call returns `#()` with `P`. -/
+theorem gwp_acquire (h : (lockCalls l P).Callable S d J T R) (hE : NSet.Subset T E) :
+    iprop(R ∗ (P -∗ Φ hl_val(#()))) ⊢ gwp S d J X Y E hl(v(&acquireV) v(&l)) Φ := by
+  refine Entails.trans ?_ (h X Y E _ Φ hE)
   rw [lockCalls_spec]
-  iintro H
+  iintro ⟨HR, H⟩
+  isplitl [HR]
+  · iexact HR
   ileft
   isplitr
   · ipureintro; rfl
   · iexact H
 
-/-- The rule of `release` for the clients of the lock, against every interface that contains the
-lock's, over every domain, at every mask and every coinduction hypothesis: the call takes `P` and
-returns `#()`. -/
-theorem pwp_release [Iface.Sub (lockIface l P) J] :
-    iprop(P ∗ Φ hl_val(#())) ⊢ pwp S d J X E hl(v(&releaseV) v(&l)) Φ := by
-  refine Entails.trans ?_ (CallSpec.pwp_call_sub (C := lockCalls l P))
+/-- The rule of `release` for a callable lock, over every domain, against every interface, at
+every mask that contains the names `T` and at all hypotheses: from the handle `R`, the call takes
+`P` and returns `#()`. -/
+theorem gwp_release (h : (lockCalls l P).Callable S d J T R) (hE : NSet.Subset T E) :
+    iprop(R ∗ P ∗ Φ hl_val(#())) ⊢ gwp S d J X Y E hl(v(&releaseV) v(&l)) Φ := by
+  refine Entails.trans ?_ (h X Y E _ Φ hE)
   rw [lockCalls_spec]
-  iintro ⟨HP, HΦ⟩
+  iintro ⟨HR, HP, HΦ⟩
+  isplitl [HR]
+  · iexact HR
   iright
   isplitr
   · ipureintro; rfl
   isplitl [HP]
   · iexact HP
   · iexact HΦ
+
+/-- The rule of `acquire` for the clients of the lock, against every interface that contains the
+lock's, over every domain, at every mask and every coinduction hypothesis: the call returns
+`#()` with `P` (`gwp_acquire`, by `CallSpec.Callable.of_sub`). -/
+theorem pwp_acquire [Iface.Sub (lockIface l P) J] :
+    iprop(P -∗ Φ hl_val(#())) ⊢ pwp S d J X E hl(v(&acquireV) v(&l)) Φ :=
+  emp_sep.2.trans (gwp_acquire CallSpec.Callable.of_sub (NSet.Subset.refl E))
+
+/-- The rule of `release` for the clients of the lock, against every interface that contains the
+lock's, over every domain, at every mask and every coinduction hypothesis: the call takes `P` and
+returns `#()` (`gwp_release`, by `CallSpec.Callable.of_sub`). -/
+theorem pwp_release [Iface.Sub (lockIface l P) J] :
+    iprop(P ∗ Φ hl_val(#())) ⊢ pwp S d J X E hl(v(&releaseV) v(&l)) Φ :=
+  emp_sep.2.trans (gwp_release CallSpec.Callable.of_sub (NSet.Subset.refl E))
 
 end Client
 
@@ -377,6 +398,15 @@ residual interface `J'`. -/
 theorem lock_implements {J J' : Iface (QProp I U) (IName I) Exp Val} :
     (lockCalls l P).Implements S (dec D) J (nspace r N) (isLock r N l P) J' :=
   CallSpec.Implements.of_closed fun _ _ _ hE => lock_call (NSet.subset_union_right _ _) hE
+
+/-- **The lock, by its handle.** Over every domain that contains the names of the lock invariant,
+the calls of the lock are callable against every interface, at the masks that contain those
+names, from the handle of the lock (`lock_call`): code that holds the handle calls the lock with
+no interface and no link (`gwp_acquire`, `gwp_release`). -/
+theorem lock_callable {J : Iface (QProp I U) (IName I) Exp Val}
+    (hNS : NSet.Subset (nspace r N) S) :
+    (lockCalls l P).Callable S (dec D) J (nspace r N) (isLock r N l P) :=
+  CallSpec.Callable.of_closed fun _ _ _ _ hE => lock_call hNS hE
 
 end Impl
 
