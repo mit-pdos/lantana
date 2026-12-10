@@ -256,8 +256,8 @@ theorem fits_resume [PayFits b Pay] {X : KCfg I U P → KProp I U}
   fits_tac
   exact hX' _
 
-/-- The interface of the store preserves fitting at `b` (the hypothesis `hJ` of `fits_pwp_bot`).
--/
+/-- The interface of the store preserves fitting at `b`: the hypothesis `hJ` of
+`fits_pwp_bot`. -/
 theorem fits_storeIface [Stratified D] [PayFits b Pay] (X : KCfg I U P → KProp I U)
     (hX : ∀ a, Adm b a → Fits b (X a)) (a : KCfg I U P) (ha : Adm b a) :
     Fits b (storeIface b D P cs Pay X a) := by
@@ -534,8 +534,7 @@ theorem storeIface_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e
 
 /-- **Linking.** The store's handle and the weakest precondition of thread code over `cut b` at
 the mask `cut b` give a weakest precondition against the empty interface, at the empty
-hypothesis, over `cut b ∪ nspace b N`, for every thread: `pwp_adequacy` applies to it unchanged.
--/
+hypothesis, over `cut b ∪ nspace b N`, for every thread: `pwp_adequacy` applies to it. -/
 theorem store_wp [Stratified D] [PayFits b Pay] {e : MExpr P} {Φ : Empty → KProp I U} :
     invP N (store b D P cs Pay) ∗ kwp b D P cs Pay (cut b) e Φ ⊢
       pwp (NSet.union (cut b) (nspace b N)) (dec D) ∅ ⊥ (NSet.union (cut b) (nspace b N)) e Φ :=
