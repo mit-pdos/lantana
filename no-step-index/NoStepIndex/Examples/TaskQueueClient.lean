@@ -45,15 +45,15 @@ handle of the queue is used.
   be stored in a queue that is one component of a bigger program, whose invariant stores tasks
   against the program's whole interface (`Examples/TaskQueueCompose.lean`).
 * **`main`**, for every implementation of the queue. The proof of `main` (`main_of_kit`) uses the
-  queue through a `QueueKit`: a persistent handle, the creation of a queue with its worker
-  (`QueueKit.init_spec`, the worker linked by the kit), and the link of a client of the queue's
-  interface. It creates the queue at a level `b` above `r`; the rest of the program is a client
-  of the queue at the level `r`, linked by the kit: it puts `helper` and `forever`, calls `decr`
-  directly, and waits for the flag (`wait_spec`, a closed proof over every domain that contains
-  the flag's names, used against the interface by `gwp_of_empty`). The queue of
-  `Examples/TaskQueue.lean` is a kit (`queueKit`: `init_spec_of_worker` with tasks against the
-  interface of the queue alone, `queue_link`), and so is the same code on a lock of
-  `Examples/Lock.lean` (`Examples/LayeredQueue.lean`). `main_spec`: `main n` returns `1`, the
+  queue through a `QueueKit` of `Examples/TaskQueue.lean`: a persistent handle, the creation of a
+  queue with its worker (`QueueKit.init_spec`, the worker linked by the kit), and the link of a
+  client of the queue's interface. It creates the queue at a level `b` above `r`; the rest of the
+  program is a client of the queue at the level `r`, linked by the kit: it puts `helper` and
+  `forever`, calls `decr` directly, and waits for the flag (`wait_spec`, a closed proof over every
+  domain that contains the flag's names, used against the interface by `gwp_of_empty`). The queue
+  of `Examples/TaskQueue.lean`, on a lock of `Examples/Lock.lean`, is a kit (`queueKit`:
+  `init_spec_of_worker` with tasks against the interface of the queue alone, `queue_link`).
+  `main_spec`: `main n` returns `1`, the
   instance of `main_of_kit` at `queueKit`; `main_safe` (`pwpAt_adequacy`, from the empty heap, at
   the ranks `Nat`, the flag at rank 0, the queue at rank 1, the program at the level 2): no thread
   of any reachable configuration is stuck (the main thread, the worker, and the tasks it runs,
@@ -357,61 +357,14 @@ end Tasks
 
 /-! ## The main program, for every implementation of the queue
 
-The proof of `main` uses the queue through three things: a persistent handle, the creation of a
-queue with its worker, and the link of a client of the queue's interface. A `QueueKit` is these
-three; `main_of_kit` is the proof of `main` from a kit, and never unfolds the handle. The queue of
-`Examples/TaskQueue.lean` is a kit (`queueKit`), and so is the same code on a lock of
-`Examples/Lock.lean` (`LayeredQueue.queueKit`, `Examples/LayeredQueue.lean`). -/
-
-/-- What the proof of a program needs from an implementation of the queue's code, for clients at
-the level `r` and closed programs at the level `b`: a persistent handle of a queue `q` whose tasks
-are against the queue's own interface; the creation of a queue with its worker, whose judgment is
-given from the handle (the shape of `init_spec_of_worker`); and the link of a client of the
-queue's interface, given the handle. -/
-structure QueueKit (I : Type) [Rank I] (U : Type → Type) [InvGS I QBase U] (r b : I) where
-  /-- The handle of the queue `q`. -/
-  handle : Val → QProp I U
-  /-- The handle is persistent. -/
-  persistent : ∀ q, Persistent (handle q)
-  /-- `init` creates a queue and forks its worker, whose judgment is given from the handle. -/
-  init : ∀ Φ : Val → QProp I U,
-    iprop(∀ q, handle q -∗
-        pwpAt b ∅ ⊥ (cut b) hl(v(&workerV) v(&q)) (fun _ => iprop(True)) ∗ Φ q) ⊢
-      pwpAt b ∅ ⊥ (cut b) hl(v(&initV) #()) Φ
-  /-- A client at the level `r` against the interface of `q` is linked, given the handle. -/
-  link : ∀ q e (Φ : Val → QProp I U),
-    handle q ∗ pwpAt r (queueIface r q) ⊥ (cut r) e Φ ⊢ pwpAt b ∅ ⊥ (cut b) e Φ
-
-attribute [instance] QueueKit.persistent
+The proof of `main` uses the queue through a `QueueKit` of `Examples/TaskQueue.lean`: a persistent
+handle, the creation of a queue with its worker, and the link of a client of the queue's
+interface; `main_of_kit` is the proof of `main` from a kit, and never unfolds the handle. The queue
+of `Examples/TaskQueue.lean` is a kit (`queueKit`). -/
 
 section Main
 
 variable [InvGS I QBase U] {r b : I} {N Nx : Name → Prop}
-
-/-- Creating a queue with its worker, linked: the worker is a client of the queue
-(`pwp_worker`), linked by the kit. -/
-theorem QueueKit.init_spec (K : QueueKit I U r b) :
-    ⊢ pwpAt b ∅ ⊥ (cut b) hl(v(&initV) #()) K.handle := by
-  iapply K.init
-  iintro %q #Hq
-  isplitl []
-  · iapply pwp_wand
-    isplitl []
-    · iapply K.link
-      isplitr
-      · iexact Hq
-      · iapply pwp_worker (r := r) (q := q) (NSet.Subset.refl _)
-    · iintro %v -
-      itrivial
-  · iexact Hq
-
-/-- The kit of the queue of `Examples/TaskQueue.lean`, of rank `r`, in the namespace `N`, for
-closed programs at a level `b` above `r`: its handle, `init_spec_of_worker` and `queue_link`. -/
-def queueKit (h : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) : QueueKit I U r b where
-  handle q := isQueue r N q (queueIface r q)
-  persistent _ := inferInstance
-  init _ := init_spec_of_worker (J := queueIface r) h hN
-  link _ _ _ := queue_link h
 
 /-- **The main program, proved once for every queue kit**: `main` returns `1`, at the level `b`
 of the kit. The queue is created with its worker (`QueueKit.init_spec`). The rest of the program

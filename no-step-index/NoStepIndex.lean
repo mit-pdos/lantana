@@ -76,6 +76,7 @@ import NoStepIndex.Examples.Switch.FixedHandler
 import NoStepIndex.Examples.Continuation
 import NoStepIndex.Examples.ContinuationInvariant
 import NoStepIndex.Examples.SlotContract
+import NoStepIndex.Examples.TaskQueueCode
 import NoStepIndex.Examples.TaskQueue
 import NoStepIndex.Examples.TaskQueueClient
 import NoStepIndex.Examples.TaskQueueFloor
@@ -103,7 +104,6 @@ import NoStepIndex.Examples.Kernel.CoopRoutine
 import NoStepIndex.Examples.WithLock
 import NoStepIndex.Examples.TaskQueueWithLock
 import NoStepIndex.Examples.ModifyOnWithLock
-import NoStepIndex.Examples.LayeredQueue
 import NoStepIndex.Examples.Closures
 import NoStepIndex.Examples.TokenQueue
 import NoStepIndex.Examples.TokenQueueClient

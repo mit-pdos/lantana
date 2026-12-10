@@ -700,8 +700,8 @@ have it:
 
 A library whose operation proofs take `Callable` for the operations of another library is proved
 once for both: against an interface that contains the lower library's, and linked with it later,
-or from the lower library's handle, and then the two are one library with one link
-(`Examples/LayeredQueue.lean`). -/
+or from the lower library's handle, and then the two are one library with one link (the task
+queue on the lock, `Examples/TaskQueue.lean`). -/
 
 namespace CallSpec
 

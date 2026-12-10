@@ -19,9 +19,10 @@ in the queue is a *token* of that table with the first-order precondition of the
 
 So the queue is a first-order data structure. Its content has the rank `s` of the preconditions
 whatever code the tokens name (`hasRank_tqContent`; rank zero for preconditions of rank zero), its
-lock is a lock of `Examples/Lock.lean` used through its direct rules (`Lock.acquire_spec`,
-`Lock.release_spec`, `Lock.isLock_alloc`, moved to any interface by `gwp_of_empty`), and it has
-no interface, no implementation statement and no link. Its handle mentions no interface, so it
+lock is a lock of `Examples/Lock.lean` used by its handle (`Lock.gwp_acquire`,
+`Lock.gwp_release` with `Lock.lock_callable`, and `Lock.isLock_alloc`; the closed code is moved to
+any interface by `gwp_of_empty`), and it has no interface, no implementation statement and no
+link. Its handle mentions no interface, so it
 can be created before or after anything its tasks call, and a stored task may hold the handle of
 the queue that stores it and take its lock (`Examples/TokenQueueClient.lean`).
 
@@ -57,7 +58,7 @@ open ToVal (ofVal)
 open HeapLangNotation
 open Closures (FBase FProp Cfg FIface fnTok fnIface pwp_fn_call)
 open TaskQueue (putV takeV runTaskV workerV initV listVal listVal_nil listVal_cons)
-open Lock (isLock)
+open Lock (isLock gwp_acquire gwp_release lock_callable)
 
 variable {I : Type} [Rank I] {U : Type → Type}
 
@@ -104,8 +105,8 @@ example {γ : Nat} {Pre : Val → Val → FProp I U} [∀ x a, HasRank (Pre x a)
 
 The code of `put` and `take` runs no token: it is closed. Each proof is a closed judgment
 (against the empty interface, at the empty hypotheses), which holds against every interface and
-at every pair of hypotheses (`gwp_of_empty`, `gwp_hyp_mono`); the lock is used through its
-closed rules as they are. -/
+at every pair of hypotheses (`gwp_of_empty`, `gwp_hyp_mono`); the lock is called by its handle
+(`Lock.gwp_acquire`, `Lock.gwp_release`, with `Lock.lock_callable`). -/
 
 section Ops
 
@@ -114,8 +115,8 @@ variable {S E : NSet (IName I)} {D : (r : I) → U (Carrier FBase U r) → FProp
   {q : Val} {J : FIface I U} {X Y : Cfg I U → FProp I U} {Φ : Val → FProp I U}
 
 /-- **`put`**, against every interface and at any hypotheses: acquire the queue's lock
-(`Lock.acquire_spec`), push the token of `f` at the entry `x` with the precondition `Pre x a`
-onto the list in the cell, release (`Lock.release_spec`). -/
+(`Lock.gwp_acquire`), push the token of `f` at the entry `x` with the precondition `Pre x a`
+onto the list in the cell, release (`Lock.gwp_release`). -/
 theorem put_spec (hNS : NSet.Subset (nspace s N) S) (hNE : NSet.Subset (nspace s N) E)
     {f a x : Val} :
     iprop(isTQ s N γ Pre q ∗ fnTok γ f x ∗ Pre x a ∗ Φ hl_val(#())) ⊢
@@ -126,12 +127,11 @@ theorem put_spec (hNS : NSet.Subset (nspace s N) S) (hNE : NSet.Subset (nspace s
   subst hq
   hl_rec
   hl_pures
-  hl_bind
-  iapply pwp_wand
+  iapply pwp_seq
+  iapply gwp_acquire (lock_callable hNS) hNE
   isplitl []
-  · iapply Lock.acquire_spec hNS hNE $$ Hl
-  iintro %v ⟨%hv, ⟨%ts, Hc, Hts⟩⟩
-  subst hv
+  · iexact Hl
+  iintro ⟨%ts, Hc, Hts⟩
   hl_pures
   hl_bind
   iapply pwp_load $$ Hc
@@ -141,10 +141,11 @@ theorem put_spec (hNS : NSet.Subset (nspace s N) S) (hNE : NSet.Subset (nspace s
   iapply pwp_store $$ Hc
   iintro Hc
   hl_pures
-  iapply pwp_wand
-  isplitl [Hc Hts HP]
-  · iapply Lock.release_spec hNS hNE $$ Hl
-    iexists hl_val((&f, &a)) :: ts
+  iapply gwp_release (lock_callable hNS) hNE
+  isplitl []
+  · iexact Hl
+  isplitr [HΦ]
+  · iexists hl_val((&f, &a)) :: ts
     isplitl [Hc]
     · rw [listVal_cons]
       iexact Hc
@@ -156,9 +157,7 @@ theorem put_spec (hNS : NSet.Subset (nspace s N) S) (hNE : NSet.Subset (nspace s
       · iexact Htok
       · iexact HP
     · iexact Hts
-  · iintro %v %hv
-    subst hv
-    iexact HΦ
+  · iexact HΦ
 
 variable (γ Pre) in
 /-- The postcondition of `take`: the queue was empty, or a task `t` comes out with its token and
@@ -177,12 +176,11 @@ theorem take_spec (hNS : NSet.Subset (nspace s N) S) (hNE : NSet.Subset (nspace 
   subst hq
   hl_rec
   hl_pures
-  hl_bind
-  iapply pwp_wand
+  iapply pwp_seq
+  iapply gwp_acquire (lock_callable hNS) hNE
   isplitl []
-  · iapply Lock.acquire_spec hNS hNE $$ Hl
-  iintro %v ⟨%hv, ⟨%ts, Hc, Hts⟩⟩
-  subst hv
+  · iexact Hl
+  iintro ⟨%ts, Hc, Hts⟩
   hl_pures
   hl_bind
   iapply pwp_load $$ Hc
@@ -190,17 +188,16 @@ theorem take_spec (hNS : NSet.Subset (nspace s N) S) (hNE : NSet.Subset (nspace 
   rcases ts with _ | ⟨t, ts⟩
   · rw [listVal_nil]
     hl_pures
-    hl_bind
-    iapply pwp_wand
+    iapply pwp_seq
+    iapply gwp_release (lock_callable hNS) hNE
+    isplitl []
+    · iexact Hl
     isplitl [Hc Hts]
-    · iapply Lock.release_spec hNS hNE $$ Hl
-      iexists []
+    · iexists []
       isplitl [Hc]
       · rw [listVal_nil]
         iexact Hc
       · iexact Hts
-    iintro %v %hv
-    subst hv
     hl_pures
     hl_value
     iapply HΦ
@@ -213,16 +210,15 @@ theorem take_spec (hNS : NSet.Subset (nspace s N) S) (hNE : NSet.Subset (nspace 
     iapply pwp_store $$ Hc
     iintro Hc
     hl_pures
-    hl_bind
-    iapply pwp_wand
+    iapply pwp_seq
+    iapply gwp_release (lock_callable hNS) hNE
+    isplitl []
+    · iexact Hl
     isplitl [Hc Hts]
-    · iapply Lock.release_spec hNS hNE $$ Hl
-      iexists ts
+    · iexists ts
       isplitl [Hc]
       · iexact Hc
       · iexact Hts
-    iintro %v %hv
-    subst hv
     hl_pures
     hl_value
     iapply HΦ

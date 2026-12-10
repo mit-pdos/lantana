@@ -66,7 +66,8 @@ open ToVal (ofVal)
 open HeapLangNotation
 open Closures (FBase FProp Cfg FIface fnTok fnIface pwp_fn_create TableFits NoLabels fn_adequacy)
 open TaskQueue (acquireV releaseV putV runTaskV initV waitV flagInv wait_spec)
-open Lock (isLock newLockV newLock_spec isLock_alloc counterRes)
+open Lock (isLock newLockV newLock_spec isLock_alloc counterRes gwp_acquire gwp_release
+  lock_callable)
 open TokenQueue (tqContent isTQ put_spec runTask_spec init_spec)
 
 /-! ## Programs -/
@@ -172,13 +173,11 @@ theorem decr_create (hr : Rank.zero < r) {q : Val} {x lk c : Loc} :
       iapply pwp_store $$ Hp
       iintro Hp
       hl_pures
-      hl_bind
-      iapply pwp_wand
+      iapply pwp_seq
+      iapply gwp_acquire (lock_callable h0) h0
       isplitl []
-      · iapply gwp_of_empty
-        iapply Lock.acquire_spec h0 h0 $$ Hlk
-      iintro %v ⟨%hv, ⟨%j, Hc⟩⟩
-      subst hv
+      · iexact Hlk
+      iintro ⟨%j, Hc⟩
       hl_pures
       hl_bind
       iapply pwp_load $$ Hc
@@ -188,15 +187,13 @@ theorem decr_create (hr : Rank.zero < r) {q : Val} {x lk c : Loc} :
       iapply pwp_store $$ Hc
       iintro Hc
       hl_pures
-      hl_bind
-      iapply pwp_wand
+      iapply pwp_seq
+      iapply gwp_release (lock_callable h0) h0
+      isplitl []
+      · iexact Hlk
       isplitl [Hc]
-      · iapply gwp_of_empty
-        iapply Lock.release_spec h0 h0 $$ Hlk
-        iexists j + 1
+      · iexists j + 1
         iexact Hc
-      iintro %v %hv
-      subst hv
       hl_pures
       iapply put_spec h0 h0
       isplitr
