@@ -38,17 +38,19 @@ interface (`lockIface l (counterRes c)` to `J`) and the mask (`cut r₀` to `cut
 
 **Item 3: use** (`client4_spec`, `main4_spec`). The main program
 
-    main4 := λ _, let c := ref #0; let s := ref #0; let l := newLock #(); let q := newQueue #();
+    main4 := λ _, let c := ref #0; let s := ref #0; let l := newLock #(); let q := init #();
                put q (tick, ((l, c), s)); tick ((l, c), s); runTask q; #()
 
-allocates the counter, the cell `s`, the lock and the queue. Its client part (`client4E`) is
-verified at the level `r` against `qlIface r q l c = queueIface r q ∪ lockIface l
-(counterRes c)` of `Examples/TaskQueueLock.lean`: the task handed to `put` is item 2 at the
-union, and the direct call of `tick`, in non-tail position, is item 2 at the client's own mask,
-focused by the bind rule (`pwp_seq`) and weakened in its postcondition (`pwp_wand`). The client
-is linked with both implementations at once (`TaskQueueLock.link_union`) into a judgment at a
-level `b` above `r`; the invariant of `s` is allocated at the level `b`, next to those of the lock
-and the queue.
+allocates the counter, the cell `s` and the lock, and then creates the queue with its worker. Its
+client part (`client4E`) is verified at the level `r` against `qlIface r q l c = queueIface r q ∪
+lockIface l (counterRes c)` of `Examples/TaskQueueLock.lean`: the task handed to `put` is item 2
+at the union, and the direct call of `tick`, in non-tail position, is item 2 at the client's own
+mask, focused by the bind rule (`pwp_seq`) and weakened in its postcondition (`pwp_wand`). The
+client is linked with both implementations at once (`TaskQueueLock.link_union`) into a judgment
+at a level `b` above `r`; so is the worker, a client against the same union (`pwp_worker`). The
+invariants of `s` and of the lock are allocated at the level `b` before the queue is created;
+the queue's invariant, whose tasks are against the union at the new queue, is allocated by `init`
+(`init_spec_of_worker`).
 
 **Item 4: adequacy** (`main4_safe`). At the ranks `Nat`, with the small world at `r₀ = 1`, the
 queue and the lock at `r = 2` and the main program at the level `3`, so the weakening of item 2
@@ -57,7 +59,8 @@ decoder of the development, assembled from two label libraries in
 `Examples/LabelSum.lean`, and `tick` is verified at its truncation below `1` (`truncDec`: the
 same interpretation at rank `0`, `False` from rank `1` on; the two differ at rank `1`,
 `truncDec_savedLookupGfp_ne`). From the empty heap, no thread of a reachable configuration is
-stuck and a value returned by the main thread is `#()`.
+stuck (the main thread, the worker and the tasks it runs) and a value returned by the main thread
+is `#()`.
 
 ## What is not shown
 
@@ -74,8 +77,8 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open TaskQueue (QBase QProp QIface putV runTaskV newQueueV queueIface taskWp pwp_put
-  pwp_runTask newQueue_spec isQueue_alloc exists_not_mem_even exists_not_mem_odd)
+open TaskQueue (QBase QProp QIface putV runTaskV initV queueIface taskWp pwp_put
+  pwp_runTask pwp_worker init_spec_of_worker exists_not_mem_even exists_not_mem_odd)
 open Lock (newLockV incrV lockIface counterRes fits_counterRes pwp_incr newLock_spec
   isLock_alloc)
 open TaskQueueLock (qlIface link_union)
@@ -89,14 +92,14 @@ def tickV : Val := hl_val(λ p, v(&incrV) (fst(p)); snd(p) ← #1)
 /-- The argument of the task: the lock `l`, the counter `c` and the cell `s`. -/
 abbrev tickArg (l : Val) (c s : Loc) : Val := hl_val(((&l, #c), #s))
 
-/-- The main program: allocate the counter `c`, the cell `s`, the lock `l` and the queue `q`;
-put a task `tick ((l, c), s)` into the queue, call `tick ((l, c), s)` directly, run a task of the
-queue, and return `#()`. -/
+/-- The main program: allocate the counter `c`, the cell `s`, the lock `l` and the queue `q` (with
+its worker); put a task `tick ((l, c), s)` into the queue, call `tick ((l, c), s)` directly, run
+a task of the queue, and return `#()`. -/
 def main4V : Val := hl_val(λ _,
   let c := ref(#0);
   let s := ref(#0);
   let l := v(&newLockV) #();
-  let q := v(&newQueueV) #();
+  let q := v(&initV) #();
   v(&putV) q (v(&tickV), ((l, c), s));
   v(&tickV) ((l, c), s);
   v(&runTaskV) q;
@@ -212,17 +215,17 @@ variable {D₀ : (r : I) → U (Carrier QBase U r) → QProp I U} [InvGS I QBase
   {N₀ Nq Nl : Name → Prop}
 
 /-- **The main program, linked simultaneously.** A closed judgment at every level `b` above the
-rank `r` of the queue and the lock. The counter, the cell, the lock cell and the queue are
-created by programs; then the invariant of the cell (rank zero, `invP_alloc_level`), the lock
-invariant and the queue invariant, with tasks against the union of the two interfaces, are
-allocated; the rest is the client (`client4_spec`), linked with both implementations at once
-(`TaskQueueLock.link_union`). -/
+rank `r` of the queue and the lock. The counter, the cell and the lock cell are created by
+programs, and the invariant of the cell (rank zero, `invP_alloc_level`) and the lock invariant
+are allocated; then `init` creates the queue (`init_spec_of_worker`), with its invariant whose
+tasks are against the union of the two interfaces at the new queue, and forks the worker, a
+client (`pwp_worker`); the worker and the rest of the program (`client4_spec`) are each linked
+with both implementations at once (`TaskQueueLock.link_union`). -/
 theorem main4_spec (h₀ : Rank.zero < r₀) (hr : r₀ ≤ r) (hrb : r < b)
     (hD : ∀ t, t < r₀ → ∀ u, D₀ t u ⊣⊢ InvGS.interp t u) (hN₀ : ∀ l : List Name, ∃ i, i ∉ l ∧ N₀ i)
     (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧ Nq i) (hNl : ∀ l : List Name, ∃ i, i ∉ l ∧ Nl i) :
     ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&main4V) #())
       (fun v => iprop(⌜v = hl_val(#())⌝)) := by
-  have hNqH : NSet.Subset (nspace r Nq) (cut b) := nspace_subset_cut hrb
   have hNlH : NSet.Subset (nspace r Nl) (cut b) := nspace_subset_cut hrb
   hl_rec
   hl_bind
@@ -236,14 +239,6 @@ theorem main4_spec (h₀ : Rank.zero < r₀) (hr : r₀ ≤ r) (hrb : r < b)
   hl_bind
   iapply newLock_spec
   iintro %lc Hl
-  hl_pures
-  hl_bind
-  iapply pwp_wand
-  isplitl []
-  · iapply newQueue_spec
-  iintro %q Hq
-  hl_pure
-  hl_pure
   haveI : HasRank (counterRes (U := U) c) r := ⟨fits_counterRes r c⟩
   imod invP_alloc_level (P := cellRes (U := U) s)
     (Rank.lt_trans (Rank.lt_of_lt_of_le h₀ hr) hrb) hN₀ $$ [Hs] with #Hinv
@@ -255,8 +250,24 @@ theorem main4_spec (h₀ : Rank.zero < r₀) (hr : r₀ ≤ r) (hrb : r < b)
     · iexact Hl
     · iexists 0
       iexact Hc
-  imod isQueue_alloc (r := r) (N := Nq) (q := q) (J := qlIface r q hl_val(#lc) c)
-    hNq hNqH $$ Hq with #HQ
+  hl_pures
+  hl_bind
+  iapply init_spec_of_worker (N := Nq) (J := fun q => qlIface r q hl_val(#lc) c) hrb hNq
+  iintro %q #HQ
+  isplitl []
+  · iapply link_union (q := q) (l := hl_val(#lc)) (c := c) (Nq := Nq) (Nl := Nl) hrb
+    isplitr
+    · isplitl
+      · iexact HQ
+      · iexact Hlock
+    iapply pwp_wand
+    isplitl []
+    · iapply pwp_worker (r := r) (q := q) (NSet.Subset.refl _)
+    · iintro %v H
+      iexfalso
+      iexact H
+  hl_pure
+  hl_pure
   iapply link_union (q := q) (l := hl_val(#lc)) (c := c) (Nq := Nq) (Nl := Nl) hrb
   isplitr
   · isplitl
@@ -295,8 +306,9 @@ theorem truncDec_savedLookupGfp_ne :
   simp only [truncDec, Nat.lt_irrefl, ↓reduceIte]
   exact .rfl
 
-/-- The closed-world statement: from the empty heap, no thread of `main4 #()` is ever stuck, and
-if the main thread returns, it returns `#()` (`pwpAt_adequacy`, at the ranks `Nat`, at the
+/-- The closed-world statement: from the empty heap, no thread of `main4 #()` is ever stuck (the
+main thread, the worker of the queue and the tasks it runs), and if the main thread returns, it
+returns `#()` (`pwpAt_adequacy`, at the ranks `Nat`, at the
 greatest solution `savedLookupGfp` of the sum of the open blocks of `Examples/LabelSum.lean` as
 the decoder of the development, from `main4_spec` at the level `3`: the invariant of the cell at
 rank `0` in all the local names, the task verified over the cut at `1` at the truncation of

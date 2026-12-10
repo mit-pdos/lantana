@@ -11,7 +11,7 @@ and runs them in tail position; `withLock` of `Examples/WithLock.lean` runs a ca
 `l` that protects `counterRes c = ∃ n, c ↦ #n`, a queue `q`, and the callback
 `incrCb c = λ _, c ← !c + #1`:
 
-    main5 := λ _, let c := ref #0; let l := newLock #(); let q := newQueue #();
+    main5 := λ _, let c := ref #0; let l := newLock #(); let q := init #();
                put q (lockedTask, (l, incrCb c)); runTask q; withLock l (incrCb c);
                acquire l; let n := !c; release l; n
 
@@ -44,10 +44,13 @@ where the task `lockedTask (l, f) = withLock l f` runs its callback with the loc
   `nspace r Nq ∪ nspace r Nl`: a closed judgment at every level `b` above `r`. When `runTask` runs
   the stored task at the host, the task calls `withLock`, whose implementation runs the task's
   callback under its own evaluation context.
-* **Allocation after all the components exist** (`main5_spec`): the counter, the lock cell and
-  the queue by programs, then the lock invariant and the queue invariant at the union interface.
+* **The queue created last, with its worker** (`main5_spec`): the counter and the lock cell by
+  programs, and the lock invariant; then the queue by `init` (`init_spec_of_worker`), which
+  allocates the queue invariant at the union interface at the new queue and forks the worker, a
+  client against the union (`pwp_worker`), linked by `link5` as the rest of the program is.
 * **Adequacy** (`main5_safe`): from the empty heap, no thread of a reachable configuration is
-  stuck, and a value returned by the main thread is an integer.
+  stuck (the main thread, the worker and the tasks it runs), and a value returned by the main
+  thread is an integer.
 
 ## What is not shown
 
@@ -63,8 +66,8 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open TaskQueue (QBase QProp QIface acquireV releaseV putV runTaskV newQueueV queueCalls
-  queueIface taskWp isQueue pwp_put pwp_runTask newQueue_spec isQueue_alloc queue_implements
+open TaskQueue (QBase QProp QIface acquireV releaseV putV runTaskV initV queueCalls
+  queueIface taskWp isQueue pwp_put pwp_runTask pwp_worker init_spec_of_worker queue_implements
   exists_not_mem_even exists_not_mem_odd)
 open Lock (newLockV lockCalls lockIface isLock counterRes fits_counterRes pwp_acquire
   pwp_release newLock_spec isLock_alloc lock_implements)
@@ -77,13 +80,14 @@ open TaskQueueLock (result3)
 /-- The task: on `(l, f)`, run the callback `f` with the lock `l` held. -/
 def lockedTaskV : Val := hl_val(λ p, v(&withLockV) (fst(p)) (snd(p)))
 
-/-- The main program: allocate the counter `c`, the lock `l` that protects it and the queue `q`;
-put a task that increments the counter through `withLock`; run a task of the queue; increment the
-counter through `withLock`; then read the counter under the lock and return what it read. -/
+/-- The main program: allocate the counter `c`, the lock `l` that protects it and the queue `q`
+(with its worker); put a task that increments the counter through `withLock`; run a task of the
+queue; increment the counter through `withLock`; then read the counter under the lock and return
+what it read. -/
 def main5V : Val := hl_val(λ _,
   let c := ref(#0);
   let l := v(&newLockV) #();
-  let q := v(&newQueueV) #();
+  let q := v(&initV) #();
   v(&putV) q (v(&lockedTaskV), (l, λ _, c ← !c + #1));
   v(&runTaskV) q;
   v(&withLockV) l (λ _, c ← !c + #1);
@@ -222,14 +226,14 @@ section Main
 variable [InvGS I QBase U] {r b : I} {Nq Nl : Name → Prop}
 
 /-- **The main program, linked simultaneously.** A closed judgment at every level `b` above the
-rank `r` of the queue and the lock. The counter, the lock cell and the queue are created by
-programs; then the lock invariant and the queue invariant, with tasks against the interface of
-the program, are allocated; the rest is the client (`client5_spec`), linked with the three
-implementations at once (`link5`). -/
+rank `r` of the queue and the lock. The counter and the lock cell are created by programs and the
+lock invariant is allocated; then `init` creates the queue (`init_spec_of_worker`), with its
+invariant whose tasks are against the interface of the program at the new queue, and forks the
+worker, a client (`pwp_worker`); the worker and the rest of the program (`client5_spec`) are each
+linked with the three implementations at once (`link5`). -/
 theorem main5_spec (hrb : r < b) (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧ Nq i)
     (hNl : ∀ l : List Name, ∃ i, i ∉ l ∧ Nl i) :
     ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&main5V) #()) (fun v => iprop(⌜result3 v⌝)) := by
-  have hNqH : NSet.Subset (nspace r Nq) (cut b) := nspace_subset_cut hrb
   have hNlH : NSet.Subset (nspace r Nl) (cut b) := nspace_subset_cut hrb
   hl_rec
   hl_bind
@@ -239,14 +243,6 @@ theorem main5_spec (hrb : r < b) (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧ Nq
   hl_bind
   iapply newLock_spec
   iintro %lc Hl
-  hl_pures
-  hl_bind
-  iapply pwp_wand
-  isplitl []
-  · iapply newQueue_spec
-  iintro %q Hq
-  hl_pure
-  hl_pure
   haveI : HasRank (counterRes (U := U) c) r := ⟨fits_counterRes r c⟩
   imod isLock_alloc (D := InvGS.interp) (r := r) (N := Nl) (P := counterRes c) (c := lc) hNl
     hNlH $$ [Hl Hc] with #Hlock
@@ -254,8 +250,24 @@ theorem main5_spec (hrb : r < b) (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧ Nq
     · iexact Hl
     · iexists 0
       iexact Hc
-  imod isQueue_alloc (r := r) (N := Nq) (q := q) (J := qwIface r q hl_val(#lc) c)
-    hNq hNqH $$ Hq with #HQ
+  hl_pures
+  hl_bind
+  iapply init_spec_of_worker (N := Nq) (J := fun q => qwIface r q hl_val(#lc) c) hrb hNq
+  iintro %q #HQ
+  isplitl []
+  · iapply link5 (q := q) (l := hl_val(#lc)) (c := c) (Nq := Nq) (Nl := Nl) hrb
+    isplitr
+    · isplitl
+      · iexact HQ
+      · iexact Hlock
+    iapply pwp_wand
+    isplitl []
+    · iapply pwp_worker (r := r) (q := q) (NSet.Subset.refl _)
+    · iintro %v H
+      iexfalso
+      iexact H
+  hl_pure
+  hl_pure
   iapply link5 (q := q) (l := hl_val(#lc)) (c := c) (Nq := Nq) (Nl := Nl) hrb
   isplitr
   · isplitl
@@ -267,8 +279,9 @@ end Main
 
 /-! ## The closed world -/
 
-/-- The closed-world statement: from the empty heap, no thread of `main5 #()` is ever stuck, and
-if the main thread returns, it returns an integer (`pwpAt_adequacy`, at the ranks `Nat`, with no
+/-- The closed-world statement: from the empty heap, no thread of `main5 #()` is ever stuck (the
+main thread, the worker of the queue and the tasks it runs), and if the main thread returns, it
+returns an integer (`pwpAt_adequacy`, at the ranks `Nat`, with no
 application labels, from `main5_spec` at the level `1`, the queue and the lock both at rank `0`,
 the queue in the even local names and the lock in the odd ones). -/
 theorem main5_safe (es' : List Exp) (σ' : State)
