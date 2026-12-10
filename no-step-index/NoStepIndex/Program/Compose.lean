@@ -46,9 +46,12 @@ Call specifications (`CallSpec`) have an empty specification and unions (`spec�
 interface of the empty specification is the empty interface and the interface of a union is the
 union of the interfaces (`CallSpec.iface_empty`, `CallSpec.iface_union`, so `pwp_iface_empty`,
 `pwp_iface_union`). A call specification is *first order* (`CallSpec.FirstOrder`) when it does
-not read the family of weakest preconditions: it takes no callback. A call of `C` is an
-operation of every interface that contains `C.iface` (`CallSpec.pwp_call_le`,
-`CallSpec.pwp_call_sub`).
+not read the family of weakest preconditions: it takes no callback. It *frames persistent
+propositions* (`CallSpec.PersFrame`) when a persistent proposition may be framed into that
+family; then so does its interface (`CallSpec.persFrame_iface`, `Iface.PersFrame`). The empty
+specification, unions, first-order specifications and families over tokens frame persistent
+propositions. A call of `C` is an operation of every interface that contains `C.iface`
+(`CallSpec.pwp_call_le`, `CallSpec.pwp_call_sub`).
 
 ## Families over tokens
 
@@ -64,6 +67,23 @@ implementations, with persistent per-instance handles, implement the family, giv
 turns the family's handles and a token into the instance's handle under a masked update
 (`CallSpec.Implements.family`). Nothing depends on how tokens are built: `tok` and the lookup are
 hypotheses; two checks without ghost state close the file.
+
+The same for interfaces that are not call specifications: `Iface.family tok J` is the interface
+"an operation of `J h`, for some `h` whose token is given"; for call specifications it agrees with
+the interface of the family (`CallSpec.iface_family`). It is composable and frames persistent
+propositions when every instance does (`Iface.composable_family`, `Iface.persFrame_family`), and
+it is linked by `pwp_link_family`, the analogue of `CallSpec.Implements.family` directly on top of
+`pwp_link`.
+
+**From an instance to its family.** Client lemmas are stated against every interface that
+contains the per-instance interface (`[Iface.Sub (queueIface r q) J]`). They carry over to the
+static interface unchanged: given the persistent token `tok h`, a weakest precondition against
+`J h ∪ J'` is one against `J'` when `J'` contains the family (`pwp_of_instance`; for call
+specifications `CallSpec.pwp_of_instance`, with the containment found by instance search). The
+containment holds only in the presence of the token, which is carried along the coinduction and
+into every callback (`pwp_mono_iface_pers`, `NoStepIndex/Program/WeakestPre.lean`), so the
+instance's interface and `J'` must frame persistent propositions. The bridge iterates, one token
+per instance.
 
 ## The algebra of implementations
 
@@ -214,6 +234,45 @@ example : Sub J₂ (J₁ ∪ (J₂ ∪ J₃)) ∧ Sub (J₃ ∪ J₁) ((J₁ ∪
 
 end Sub
 
+/-! ### Families of interfaces over tokens -/
+
+section family
+
+variable {H : Type _} {tok : H → PROP} {W : NSet Nm × Expr × (Val → PROP) → PROP}
+  {a : NSet Nm × Expr × (Val → PROP)}
+
+/-- The interface of a family of interfaces over tokens: an operation of `J h` for some instance
+`h` whose token `tok h` is given. For a family of call specifications it is the interface of the
+family of the specifications (`CallSpec.iface_family_le`, `CallSpec.family_iface_le`). -/
+def family (tok : H → PROP) (J : H → Iface PROP Nm Expr Val) : Iface PROP Nm Expr Val where
+  op W a := iprop(∃ h, tok h ∗ (J h) W a)
+  mono _ _ hW a := exists_mono fun h => sep_mono_right ((J h).mono hW a)
+
+/-- An operation of the family is an operation of some instance whose token is given. -/
+theorem family_apply {J : H → Iface PROP Nm Expr Val} :
+    family tok J W a = iprop(∃ h, tok h ∗ (J h) W a) :=
+  rfl
+
+/-- An operation of the instance `h`, with its token, is an operation of the family. -/
+theorem family_intro {J : H → Iface PROP Nm Expr Val} {h : H} :
+    tok h ∗ (J h) W a ⊢ family tok J W a :=
+  exists_intro (Ψ := fun h => iprop(tok h ∗ (J h) W a)) h
+
+/-- The interface of a family is contained in an interface that contains every instance under its
+token. -/
+theorem family_le {J : H → Iface PROP Nm Expr Val} (h : ∀ h W a, tok h ∗ (J h) W a ⊢ J' W a) :
+    family tok J ≤ J' :=
+  fun W a => exists_elim fun h' => h h' W a
+
+/-- The interface of a family of interfaces that frame persistent propositions frames them: the
+proposition passes the token and enters the instance. -/
+instance persFrame_family {J : H → Iface PROP Nm Expr Val} [hJ : ∀ h, (J h).PersFrame] :
+    (family tok J).PersFrame :=
+  ⟨fun P _ W a => sep_exists_left.1.trans <| exists_mono fun h =>
+    sep_left_comm.1.trans (sep_mono_right ((hJ h).pers_frame P W a))⟩
+
+end family
+
 end Iface
 
 /-! ## The algebra of call specifications -/
@@ -315,6 +374,41 @@ instance firstOrder_empty : (∅ : CallSpec PROP Nm Expr Val).FirstOrder :=
 instance firstOrder_union [h₁ : C₁.FirstOrder] [h₂ : C₂.FirstOrder] : (C₁ ∪ C₂).FirstOrder :=
   ⟨fun W W' E e Q => or_mono (h₁.indep W W' E e Q) (h₂.indep W W' E e Q)⟩
 
+/-- A call specification *frames persistent propositions* when a persistent proposition may be
+framed into the family of weakest preconditions that it mentions. The postcondition needs no
+clause: `C.wand` weakens it, with a copy of the proposition. Then the interface of the
+specification frames persistent propositions (`persFrame_iface`, `Iface.PersFrame`). The empty
+specification, unions, first-order specifications and families over tokens frame them. -/
+class PersFrame (C : CallSpec PROP Nm Expr Val) : Prop where
+  /-- A persistent proposition is framed into the weakest preconditions of a call. -/
+  pers_frame : ∀ (P : PROP) [Persistent P] (W : NSet Nm × Expr × (Val → PROP) → PROP) E e Q,
+    P ∗ C.spec W E e Q ⊢ C.spec (fun a => iprop(P ∗ W a)) E e Q
+
+/-- The empty call specification frames persistent propositions. -/
+instance persFrame_empty : (∅ : CallSpec PROP Nm Expr Val).PersFrame :=
+  ⟨fun _ _ _ _ _ _ => sep_false.1⟩
+
+/-- The union of two call specifications that frame persistent propositions frames them. -/
+instance persFrame_union [h₁ : C₁.PersFrame] [h₂ : C₂.PersFrame] : (C₁ ∪ C₂).PersFrame :=
+  ⟨fun P _ W E e Q =>
+    sep_or_left.1.trans (or_mono (h₁.pers_frame P W E e Q) (h₂.pers_frame P W E e Q))⟩
+
+/-- A first-order call specification frames persistent propositions (in an affine logic): it
+does not read the family, so the proposition is dropped. -/
+instance (priority := low) persFrame_of_firstOrder [BIAffine PROP] [h : C.FirstOrder] :
+    C.PersFrame :=
+  ⟨fun _ _ W E e Q => sep_elim_right.trans (h.indep W _ E e Q)⟩
+
+/-- The interface of a call specification that frames persistent propositions frames them: the
+proposition is framed into the weakest preconditions of the call by `PersFrame.pers_frame`, and a
+copy of it into the continuation of the caller, in the postcondition, by `C.wand`. -/
+instance persFrame_iface [hC : C.PersFrame] : C.iface.PersFrame :=
+  ⟨fun P _ W a => sep_exists_left.1.trans <| exists_mono fun _ => sep_exists_left.1.trans <|
+    exists_mono fun e => sep_left_comm.1.trans <| sep_mono_right <|
+      (sep_mono_left persistent_sep_dup_mp).trans <| sep_assoc.1.trans <|
+        (sep_mono_right (hC.pers_frame P W a.1 e _)).trans <| sep_comm.1.trans <|
+          (sep_mono_right (forall_intro fun _ => wand_intro .rfl)).trans (C.wand _ _ _ _ _)⟩
+
 /-- Instance search through the interfaces of unions of call specifications, in both
 positions, and through unions of interfaces. -/
 example {C₃ : CallSpec PROP Nm Expr Val} :
@@ -358,11 +452,65 @@ instance firstOrder_family {C : H → CallSpec PROP Nm Expr Val} [hC : ∀ h, (C
     (family tok C).FirstOrder :=
   ⟨fun W W' E e Q => exists_mono fun h => sep_mono_right ((hC h).indep W W' E e Q)⟩
 
+/-- A family of call specifications that frame persistent propositions frames them: the
+proposition passes the token and enters the instance. -/
+instance persFrame_family {C : H → CallSpec PROP Nm Expr Val} [hC : ∀ h, (C h).PersFrame] :
+    (family tok C).PersFrame :=
+  ⟨fun P _ W E e Q => sep_exists_left.1.trans <| exists_mono fun h =>
+    sep_left_comm.1.trans (sep_mono_right ((hC h).pers_frame P W E e Q))⟩
+
+/-- The interface of a family of call specifications and the family of their interfaces agree,
+up to moving the existential over the instance past the evaluation context of the call. -/
+theorem iface_family {C : H → CallSpec PROP Nm Expr Val} {a : NSet Nm × Expr × (Val → PROP)} :
+    (family tok C).iface W a ⊣⊢ Iface.family tok (fun h => (C h).iface) W a := by
+  constructor
+  · refine exists_elim fun ctx => exists_elim fun e => ?_
+    refine sep_exists_left.1.trans (exists_mono fun h => ?_)
+    refine sep_left_comm.1.trans (sep_mono_right ?_)
+    exact (exists_intro (Ψ := fun e' => iprop(⌜Context ctx ∧ a.2.1 = ctx e'⌝ ∗
+      (C h).spec W a.1 e' (fun v => W (a.1, ctx (ofVal v), a.2.2)))) e).trans
+      (exists_intro (Ψ := fun ctx => iprop(∃ e', ⌜Context ctx ∧ a.2.1 = ctx e'⌝ ∗
+        (C h).spec W a.1 e' (fun v => W (a.1, ctx (ofVal v), a.2.2)))) ctx)
+  · refine exists_elim fun h => ?_
+    refine sep_exists_left.1.trans (exists_mono fun ctx => ?_)
+    refine sep_exists_left.1.trans (exists_mono fun e => ?_)
+    exact sep_left_comm.1.trans (sep_mono_right (family_intro (tok := tok) (C := C)))
+
+/-- The interface of a family of call specifications is below the family of their
+interfaces. -/
+theorem iface_family_le {C : H → CallSpec PROP Nm Expr Val} :
+    (family tok C).iface ≤ Iface.family tok (fun h => (C h).iface) :=
+  fun _ _ => iface_family.1
+
+/-- The family of the interfaces of call specifications is below the interface of their
+family. -/
+theorem family_iface_le {C : H → CallSpec PROP Nm Expr Val} :
+    Iface.family tok (fun h => (C h).iface) ≤ (family tok C).iface :=
+  fun _ _ => iface_family.2
+
 end family
 
 end algebra
 
 end CallSpec
+
+section ifaceFamily
+
+variable {PROP : Type _} [BI PROP] {Nm Expr State Obs Val : Type _}
+  [Language Expr State Obs Val] {H : Type _} {tok : H → PROP}
+
+/-- The interface of a family of composable interfaces over tokens is composable: the token is
+carried along, and the instance is composable. -/
+instance Iface.composable_family {J : H → Iface PROP Nm Expr Val} [hJ : ∀ h, (J h).Composable] :
+    (Iface.family tok J).Composable where
+  not_value W E v Φ := exists_elim fun h =>
+    (sep_mono_right ((hJ h).not_value W E v Φ)).trans sep_false.1
+  ctx_frame ctx _ F W E e Ψ Φ := sep_exists_right.1.trans <| exists_mono fun h =>
+    sep_assoc.1.trans (sep_mono_right ((hJ h).ctx_frame ctx F W E e Ψ Φ))
+  mask_mono W hW E E' e Φ hE :=
+    exists_mono fun h => sep_mono_right ((hJ h).mask_mono W hW E E' e Φ hE)
+
+end ifaceFamily
 
 variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
   [Registry PROP Nm K]
@@ -525,6 +673,105 @@ theorem pwp_call_family_sub_bot {C : H → CallSpec PROP Nm Expr Val}
 end family
 
 end CallSpec
+
+/-! ## Instances of families over tokens
+
+A client lemma stated against every interface that contains the interface `J h` of one instance
+(the interface of the one queue `q`) applies to a static interface `J'` that contains the family
+`Iface.family tok J`, given the persistent token `tok h`: under the token, the instance's
+interface is contained in the family (`pwp_of_instance`, and `CallSpec.pwp_of_instance` for
+call specifications, with the containment found by instance search). The token is carried along
+the coinduction by `pwp_mono_iface_pers`, which needs `J h` and `J'` to frame persistent
+propositions (`Iface.PersFrame`). The bridge iterates, one token per instance.
+
+A family of general interfaces, which need not be call specifications (the context store of
+`Examples/Kernel/Store.lean`, whose switch is an instruction with an opaque continuation), is
+linked by `pwp_link_family`, the analogue of `CallSpec.Implements.family` on top of `pwp_link`:
+the handle of the instance called is looked up under a masked update, the instance's obligation
+is applied with it, and the continuations return to the linked family of the shared handles
+(`linked_mono_handle`). -/
+
+section familyInstance
+
+variable {S : NSet Nm} {d : K → PROP} {J' : Iface PROP Nm Expr Val}
+  {X : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : Expr} {Φ : Val → PROP}
+  {H : Type _} {tok : H → PROP} {h : H}
+
+/-- **The bridge from an instance to its family.** Given the persistent token of the instance
+`h`, a weakest precondition against the interface `J h` of the instance joined with an interface
+`J'` that contains the interface of the family is one against `J'`, at the same hypothesis: an
+operation of `J h` is one of the family with the token (`Iface.family_intro`), and the token
+enters the continuations of every step and every operation (`pwp_mono_iface_pers`). -/
+theorem pwp_of_instance [Persistent (tok h)] {J : H → Iface PROP Nm Expr Val}
+    [(J h).PersFrame] [J'.PersFrame] (hJ : Iface.family tok J ≤ J') :
+    tok h ∗ pwp S d (J h ∪ J') X E e Φ ⊢ pwp S d J' X E e Φ := by
+  refine pwp_mono_iface_pers fun W a =>
+    sep_or_left.1.trans (or_elim ?_ (Iface.PersFrame.pers_frame _ W a))
+  exact (sep_mono_left persistent_sep_dup_mp).trans <| sep_assoc.1.trans <|
+    (sep_mono_right (Iface.PersFrame.pers_frame _ W a)).trans <|
+      Iface.family_intro.trans (hJ _ _)
+
+/-- **The bridge for a family of call specifications.** Given the persistent token of the instance
+`h`, a weakest precondition against the interface of the call specification `C h` joined with an
+interface `J'` that contains the interface of the family `CallSpec.family tok C` (found by
+instance search) is one against `J'`. So a client lemma proved against every interface that
+contains `(C h).iface` holds, unchanged, against the static interface. -/
+theorem CallSpec.pwp_of_instance [Persistent (tok h)] {C : H → CallSpec PROP Nm Expr Val}
+    [(C h).PersFrame] [J'.PersFrame] [Iface.Sub (CallSpec.family tok C).iface J'] :
+    tok h ∗ pwp S d ((C h).iface ∪ J') X E e Φ ⊢ pwp S d J' X E e Φ :=
+  NoStepIndex.pwp_of_instance (J := fun h => (C h).iface)
+    (Iface.le_trans CallSpec.family_iface_le Iface.Sub.le)
+
+/-- The bridge iterates: with the tokens of two instances `h₁` and `h₂`, a weakest precondition
+against `(C h₁).iface ∪ ((C h₂).iface ∪ J')` is one against `J'`. The first step finds the
+containment of the family in `(C h₂).iface ∪ J'` and its framing by instance search. -/
+example [∀ h, Persistent (tok h)] {C : H → CallSpec PROP Nm Expr Val} [∀ h, (C h).PersFrame]
+    [J'.PersFrame] [Iface.Sub (CallSpec.family tok C).iface J'] {h₁ h₂ : H} :
+    tok h₁ ∗ tok h₂ ∗ pwp S d ((C h₁).iface ∪ ((C h₂).iface ∪ J')) X E e Φ ⊢
+      pwp S d J' X E e Φ :=
+  sep_left_comm.1.trans <| (sep_mono_right CallSpec.pwp_of_instance).trans
+    CallSpec.pwp_of_instance
+
+/-- **Linking a family of interfaces.** A weakest precondition against the family of the
+interfaces `J h` over the tokens `tok`, over `S`, with the persistent handles `R₀` of the
+invariants named in `T`, at a mask `E` that contains `T`, is one against the composable residual
+interface `J'` over `S ∪ T` at the same mask, if the handles `R₀` and the token of an instance
+give that instance's persistent handle `Rh h` under a masked update (`hlook`), and every
+operation of `J h` at a mask that contains `T` is implemented with the handles `R₀ ∗ Rh h`
+(`hlink`, the obligation of `pwp_link` for the one instance). The continuations of the
+implementation of an instance, in the linked family of `R₀ ∗ Rh h`, return to the linked family
+of `R₀` (`linked_mono_handle`). The interfaces need not be call specifications
+(`CallSpec.Implements.family` is the form for call specifications). -/
+theorem pwp_link_family {T : NSet Nm} {R₀ : PROP} {J : H → Iface PROP Nm Expr Val}
+    {Rh : H → PROP} [(Iface.family tok J).Composable] [J'.Composable] [Persistent R₀]
+    [∀ h, Persistent (Rh h)]
+    (hlook : ∀ h E, NSet.Subset T E → R₀ ∗ tok h ⊢ fupd (NSet.union S T) d E E (Rh h))
+    (hlink : ∀ h E e Φ, NSet.Subset T E →
+      iprop(R₀ ∗ Rh h) ∗
+          (J h) (fun a => pwp S d (Iface.family tok J) ⊥ a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
+        pwp (NSet.union S T) d J' (linked S d (Iface.family tok J) T iprop(R₀ ∗ Rh h) J') E e Φ)
+    (hE : NSet.Subset T E) :
+    R₀ ∗ pwp S d (Iface.family tok J) ⊥ E e Φ ⊢ pwp (NSet.union S T) d J' ⊥ E e Φ := by
+  refine pwp_link (fun E e Φ hE => ?_) hE
+  rw [Iface.family_apply]
+  iintro ⟨#HR, %h, Htok, H⟩
+  ihave Hlook := hlook h E hE $$ [Htok]
+  · isplitl []
+    · iexact HR
+    · iexact Htok
+  iapply fupd_pwp
+  imod Hlook with #HRh
+  imodintro
+  iapply pwp_mono_hyp fun _ =>
+    linked_mono_handle (R := iprop(R₀ ∗ Rh h)) (R' := R₀) sep_elim_left
+  iapply hlink h E e Φ hE
+  isplitl []
+  · isplitl []
+    · iexact HR
+    · iexact HRh
+  · iexact H
+
+end familyInstance
 
 /-! ## Implementations -/
 
