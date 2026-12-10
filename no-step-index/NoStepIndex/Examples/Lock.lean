@@ -4,9 +4,9 @@ import NoStepIndex.Tower.Compose
 /-! # A spin lock as a first-order library
 
 A test of the composition layer (`NoStepIndex/Program/Compose.lean`,
-`NoStepIndex/Tower/Compose.lean`) with a library whose call specification is *first order*: it
-takes no callback, so it passes through the link of any other library untouched
-(`CallSpec.Implements.pass`).
+`NoStepIndex/Tower/Compose.lean`, and its form with levels, `NoStepIndex/Tower/Level.lean`) with a
+library whose call specification is *first order*: it takes no callback, so it passes through the
+link of any other library untouched (`CallSpec.Implements.pass`).
 
 **The library.** A spin lock that protects a resource `P` (HeapLang; the lock is a cell):
 
@@ -41,18 +41,19 @@ that contain the names of the invariant; each call of `lockCalls l P` is then a 
 * A client `incr` (acquire; read the counter cell, write it plus one; release), verified against
   any interface that contains the lock's (`pwp_incr`), and a program `main` that allocates the
   counter and the lock and runs `incr` in two forked threads and twice in sequence. The client part
-  of `main` (`clientE`) is verified over a small cut `cut r₀` against `lockIface l P`
-  (`client_spec`), lifted to the cut at the rank `r` of the lock (`pwp_weaken_cut`) and linked
-  with the lock (`CallSpec.pwp_link_implements`) into a closed weakest precondition over the host
-  domain `cut r ∪ nspace r N` (`client_linked`). `lock_client_safe` (adequacy, from the empty
-  heap, at the ranks `Nat` with `r₀ = 0` and `r = 1`): no thread of a reachable configuration is
+  of `main` (`clientE`) is verified at a small level `r₀` against `lockIface l P`
+  (`client_spec`), lifted to the rank `r` of the lock (`pwpAt_mono`) and linked with the lock
+  (`CallSpec.pwpAt_link`) into a closed program at every level `b` above `r`
+  (`client_linked`). `lock_client_safe` (`pwpAt_adequacy`, from the empty heap, at the ranks
+  `Nat` with `r₀ = 0`, `r = 1` and the level `2`): no thread of a reachable configuration is
   stuck, and a value returned by the main thread is `#()`. The rank `r` of the lock is chosen
   above the rank found for the counter's resource, which is given at `r` by a local instance
   (`main_spec`).
-* Linking in the same world: a lock of rank `r < b` has its names in the cut at `b` already, and a
-  client over `cut b` against the lock's interface is linked with it into a closed program over
-  `cut b` itself (`link_same_world`, `client_same_world`); the main program, which allocates the
-  lock invariant in `cut b`, is a closed program over `cut b` (`main_spec_same_world`).
+* Linking at the same level: a lock of rank `r < b` has its names in the cut at `b` already, and a
+  client at the level `b` against the lock's interface is linked with it into a closed program at
+  the level `b` itself (`link_same_world`, by `CallSpec.pwpAt_link_same_level`;
+  `client_same_world`); the main program, which allocates the lock invariant at the level `b`, is
+  a closed program at `b` (`main_spec_same_world`).
 * The pass-through: for every other call specification `C₁` with an implementation for clients
   against `C₁ ∪ lockCalls l P`, the calls of the lock stay in the residual interface
   (`lock_pass`, `CallSpec.pwp_link_residual`), and the lock is linked afterwards
@@ -69,7 +70,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open TaskQueue (QBase QProp Cfg acquireV releaseV)
+open TaskQueue (QBase QProp Cfg QIface acquireV releaseV)
 
 /-! ## Programs -/
 
@@ -137,15 +138,14 @@ instance fitsAt_lockCalls {b : I} [HasRank P b] : (lockCalls l P).FitsAt b :=
 abbrev lockIface (l : Val) (P : QProp I U) : Iface (QProp I U) (IName I) Exp Val :=
   (lockCalls l P).iface
 
-/-- A weakest precondition over the cut at `b` against the interface of a lock whose resource
-fits at `b`, with a mask below `b` and a postcondition that fits at `b`, fits at `b`: it can be
-stored in an invariant of rank `b` (`fits_pwp_iface`, with `lockCalls_fitsAt`). -/
-theorem fits_pwp_lockIface {D : (r : I) → U (Carrier QBase U r) → QProp I U} [Stratified D]
-    {b : I} (hP : Fits b P) {E : NSet (IName I)} {e : Exp} {Φ : Val → QProp I U}
-    (hE : NSet.Subset E (cut b)) (hΦ : ∀ v, Fits b (Φ v)) :
-    Fits b (pwp (cut b) (dec D) (lockIface l P) ⊥ E e Φ) :=
+/-- A judgment at the level `b` against the interface of a lock whose resource fits at `b`, with a
+mask below `b` and a postcondition that fits at `b`, fits at `b`: it can be stored in an
+invariant of rank `b` (`fits_pwpAt`, with `lockCalls_fitsAt`). -/
+theorem fits_pwp_lockIface [InvGS I QBase U] {b : I} (hP : Fits b P) {E : NSet (IName I)}
+    {e : Exp} {Φ : Val → QProp I U} (hE : NSet.Subset E (cut b)) (hΦ : ∀ v, Fits b (Φ v)) :
+    Fits b (pwpAt b (lockIface l P) ⊥ E e Φ) :=
   haveI := lockCalls_fitsAt (l := l) hP
-  fits_pwp_iface (fun σ => fits_heapInterp b (heapOf σ)) (fun _ => fits_true b) hE hΦ
+  fits_pwpAt (fun σ => fits_heapInterp b (heapOf σ)) (fun _ => fits_true b) hE hΦ
 
 /-! ## The rules for clients -/
 
@@ -460,33 +460,29 @@ end Counter
 
 section Link
 
-variable {D : (r : I) → U (Carrier QBase U r) → QProp I U} {r₀ r : I} {N : Name → Prop}
-  {c : Loc}
+variable [InvGS I QBase U] {r₀ r b : I} {N : Name → Prop} {c : Loc}
 
-/-- The client part of the main program, verified over the small cut at `r₀` against the
-interface of the lock, lifted to the cut at the rank `r ≥ r₀` of the lock (`pwp_weaken_cut`) and
-linked with the lock (`CallSpec.pwp_link_implements`, `lock_implements`): a closed program over
-the host domain of the lock invariant. -/
-theorem client_linked [HasRank (counterRes (U := U) c) r] (hr : r₀ ≤ r) :
-    isLock r N l (counterRes c) ⊢
-      pwp (NSet.union (cut r) (nspace r N)) (dec D) ∅ ⊥ (NSet.union (cut r) (nspace r N))
-        (clientE l c) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
+/-- The client part of the main program, verified at the small level `r₀` against the interface
+of the lock, lifted to the rank `r ≥ r₀` of the lock (`pwpAt_mono`) and linked with the lock
+(`CallSpec.pwpAt_link`, `lock_implements`): a closed program at every level `b` above `r`. -/
+theorem client_linked [HasRank (counterRes (U := U) c) r] (hr : r₀ ≤ r) (hrb : r < b) :
+    isLock r N l (counterRes (U := U) c) ⊢
+      pwpAt b ∅ ⊥ (cut b) (clientE l c) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   iintro #Hl
-  iapply CallSpec.pwp_link_implements lock_implements
+  iapply CallSpec.pwpAt_link hrb lock_implements (union_cut_nspace_subset_cut hrb)
   isplitr
   · iexact Hl
-  iapply pwp_weaken_cut hr (Iface.le_refl _) (cut_mono hr)
+  iapply pwpAt_mono hr (Iface.le_refl _) (cut_mono hr)
   iapply client_spec (S := cut r₀) (J := lockIface l (counterRes c)) (E := cut r₀)
 
-/-- The main program returns `#()`, over the host domain of a lock of rank `r` in the namespace
-`N`: allocate the counter and the lock cell, allocate the lock invariant (its body mentions the
-counter, allocated before it), and run the client part, verified over the cut at `r₀ ≤ r` and
-linked with the lock (`client_linked`). -/
-theorem main_spec (hr : r₀ ≤ r) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
-    ⊢ pwp (NSet.union (cut r) (nspace r N)) (dec D) ∅ ⊥ (NSet.union (cut r) (nspace r N))
-      hl(v(&mainV) #()) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
-  have hNS : NSet.Subset (nspace r N) (NSet.union (cut r) (nspace r N)) :=
-    NSet.subset_union_right _ _
+/-- The main program returns `#()`, at every level `b` above the rank `r` of a lock in the
+namespace `N`: allocate the counter and the lock cell, allocate the lock invariant (its body
+mentions the counter, allocated before it), and run the client part, verified at the level
+`r₀ ≤ r` and linked with the lock (`client_linked`). -/
+theorem main_spec (hr : r₀ ≤ r) (hrb : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+    ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&mainV) #())
+      (fun v => iprop(⌜v = hl_val(#())⌝)) := by
+  have hNS : NSet.Subset (nspace r N) (cut b) := nspace_subset_cut hrb
   hl_rec
   hl_bind
   iapply pwp_alloc
@@ -497,57 +493,56 @@ theorem main_spec (hr : r₀ ≤ r) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ 
   iintro %lc Hl
   hl_pures
   haveI : HasRank (counterRes (U := U) c) r := ⟨fits_counterRes r c⟩
-  imod isLock_alloc (D := D) (r := r) (P := counterRes c) (c := lc) hN hNS $$ [Hl Hc]
+  imod isLock_alloc (D := InvGS.interp) (r := r) (P := counterRes c) (c := lc) hN hNS $$ [Hl Hc]
     with #Hlock
   · isplitl [Hl]
     · iexact Hl
     · iexists 0
       iexact Hc
-  iapply client_linked (r₀ := r₀) (l := hl_val(#lc)) (c := c) hr
+  iapply client_linked (r₀ := r₀) (l := hl_val(#lc)) (c := c) hr hrb
   iexact Hlock
 
 end Link
 
-/-! ## Linking in the same world
+/-! ## Linking at the same level
 
 The names of the lock invariant need not be new to the client's world: a lock of rank `r` below
-`b` has its names in the cut at `b` (`nspace_subset_cut`), and a client over `cut b` against the
-interface of the lock is linked with it into a closed program over `cut b` itself, at every mask
-that contains the names of the lock (`CallSpec.pwp_link_implements_same_world`). The whole main
-program then lives in one world: it allocates the lock invariant in `cut b` and links the client
+`b` has its names in the cut at `b` (`nspace_subset_cut`), and a client at the level `b` against
+the interface of the lock is linked with it into a closed program at the level `b` itself, at
+every mask that contains the names of the lock (`CallSpec.pwpAt_link_same_level`). The whole main
+program then lives at one level: it allocates the lock invariant at `b` and links the client
 there. -/
 
 section SameWorld
 
-variable {D : (r : I) → U (Carrier QBase U r) → QProp I U} {r b : I} {N : Name → Prop}
-  {c : Loc}
+variable [InvGS I QBase U] {r b : I} {N : Name → Prop} {c : Loc}
 
-/-- **Linking in the same world.** A client over the cut at `b` against the interface of a lock of
-rank `r < b`, whose names are in `cut b` already, linked with the lock: a closed program over
-`cut b`, at a mask `E` that contains the names of the lock. -/
+/-- **Linking at the same level.** A client at the level `b` against the interface of a lock of
+rank `r < b`, whose names are in `cut b` already, linked with the lock: a closed program at the
+level `b`, at a mask `E` that contains the names of the lock. -/
 theorem link_same_world [HasRank P r] (hr : r < b) {E : NSet (IName I)}
     (hE : NSet.Subset (nspace r N) E) {e : Exp} {Φ : Val → QProp I U} :
-    isLock r N l P ∗ pwp (cut b) (dec D) (lockIface l P) ⊥ E e Φ ⊢
-      pwp (cut b) (dec D) ∅ ⊥ E e Φ :=
-  CallSpec.pwp_link_implements_same_world lock_implements (nspace_subset_cut hr) hE
+    isLock r N l P ∗ pwpAt b (lockIface l P) ⊥ E e Φ ⊢ pwpAt b ∅ ⊥ E e Φ :=
+  CallSpec.pwpAt_link_same_level hr lock_implements hE
 
-/-- The client part of the main program, verified over the cut at `b` against the interface of
-the lock and linked with a lock of rank `r < b` in the same world: a closed program over
-`cut b` at the mask `cut b`. -/
+/-- The client part of the main program, verified at the level `b` against the interface of the
+lock and linked with a lock of rank `r < b` at the same level: a closed program at the level `b`
+at the mask `cut b`. -/
 theorem client_same_world [HasRank (counterRes (U := U) c) r] (hr : r < b) :
-    isLock r N l (counterRes c) ⊢
-      pwp (cut b) (dec D) ∅ ⊥ (cut b) (clientE l c) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
+    isLock r N l (counterRes (U := U) c) ⊢
+      pwpAt b ∅ ⊥ (cut b) (clientE l c) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   iintro #Hl
   iapply link_same_world hr (nspace_subset_cut hr)
   isplitr
   · iexact Hl
   iapply client_spec (S := cut b) (J := lockIface l (counterRes c)) (E := cut b)
 
-/-- The main program returns `#()`, over the cut at `b`: the lock invariant, of rank `r < b`, is
-allocated in `cut b`, and the client part is linked with the lock in that world
+/-- The main program returns `#()`, at the level `b`: the lock invariant, of rank `r < b`, is
+allocated at `b`, and the client part is linked with the lock at that level
 (`client_same_world`). -/
 theorem main_spec_same_world (hr : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
-    ⊢ pwp (cut b) (dec D) ∅ ⊥ (cut b) hl(v(&mainV) #()) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
+    ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&mainV) #())
+      (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   hl_rec
   hl_bind
   iapply pwp_alloc
@@ -558,8 +553,8 @@ theorem main_spec_same_world (hr : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ 
   iintro %lc Hl
   hl_pures
   haveI : HasRank (counterRes (U := U) c) r := ⟨fits_counterRes r c⟩
-  imod isLock_alloc (D := D) (r := r) (P := counterRes c) (c := lc) hN (nspace_subset_cut hr)
-    $$ [Hl Hc] with #Hlock
+  imod isLock_alloc (D := InvGS.interp) (r := r) (P := counterRes c) (c := lc) hN
+    (nspace_subset_cut hr) $$ [Hl Hc] with #Hlock
   · isplitl [Hl]
     · iexact Hl
     · iexists 0
@@ -578,23 +573,24 @@ abbrev NoLabels : Type → Type := fun _ => Empty
 def noLabelDec : (r : Nat) → NoLabels (Carrier QBase NoLabels r) → QProp Nat NoLabels :=
   fun _ u => nomatch u
 
+/-- With no application labels the interpretation is stratified. -/
+instance noLabelDec_stratified : Stratified noLabelDec := ⟨fun _ u => nomatch u⟩
+
 /-- The closed-world statement: from the empty heap, however the main thread and the two forked
 threads interleave, no thread of `main #()` is ever stuck, and if the main thread returns, it
-returns `#()` (`pwp_adequacy`, at the ranks `Nat`, over the host domain of the lock, with the
-client verified over the cut at `0` and the lock at rank `1`, in the namespace of all the local
-names). -/
+returns `#()` (`pwpAt_adequacy`, at the ranks `Nat` with no application labels, at the level
+`2`, with the client verified at the level `0` and the lock at rank `1`, in the namespace of all
+the local names). -/
 theorem lock_client_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#())) := by
-  refine pwp_adequacy (S := NSet.union (cut (I := Nat) 1) (nspace 1 fun _ => True))
-    (d := dec noLabelDec) (b := ((HeapCam.auth (heapOf default), unit) : QBase))
-    (φ := fun v => v = hl_val(#())) ⟨HeapCam.auth_valid _, unit_valid⟩ ?_ es' σ' hsteps
-  iintro Hσ
-  imodintro
-  isplitl [Hσ]
-  · rw [stateInterp_eq, heapInterp_eq]
-    iexact Hσ
-  · iapply main_spec (r₀ := 0) (r := 1) (N := fun _ => True) (Nat.zero_le 1) exists_not_mem
+  letI : InvGS Nat QBase NoLabels := ⟨noLabelDec⟩
+  have hx : ✓ ((HeapCam.auth (heapOf default), unit) : QBase) :=
+    ⟨HeapCam.auth_valid _, unit_valid⟩
+  refine pwpAt_adequacy (U := NoLabels) (b := 2) (φ := fun v => v = hl_val(#())) hx .rfl ?_
+    es' σ' hsteps
+  iapply main_spec (r₀ := 0) (r := 1) (N := fun _ => True) (Nat.zero_le 1) Nat.one_lt_two
+    exists_not_mem
 
 /-! ## The pass-through: the lock stays in the residual interface of another link -/
 

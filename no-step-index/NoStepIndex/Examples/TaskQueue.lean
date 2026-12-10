@@ -1,8 +1,6 @@
 import NoStepIndex.Program.HeapLang
 import NoStepIndex.Tower.Heap
-import NoStepIndex.Tower.Invariants
-import NoStepIndex.Tower.Adequacy
-import NoStepIndex.Tower.Compose
+import NoStepIndex.Tower.Level
 
 /-! # A task queue whose tasks put tasks into it, with no later
 
@@ -16,9 +14,9 @@ body (rank `r`, `not_fits_isQueue`), and a weakest precondition that may open th
 not fit at `r` either.
 
 **The design: the queue is an interface.** The tasks, and every other client, are verified
-*below* the queue, over the cut at `r`, by the weakest precondition against an interface
-(`Program/WeakestPre.lean`). The queue's operations are given as a call specification
-(`queueCalls r q`, a `CallSpec`), with two calls:
+*below* the queue, at the level `r` (over the cut at `r`), by the weakest precondition against an
+interface (`Program/WeakestPre.lean`, in the form of levels of `Tower/Level.lean`). The queue's
+operations are given as a call specification (`queueCalls r q`, a `CallSpec`), with two calls:
 
     put q (f, a)   at any mask,               from  W (cut r, f a, λ _, True),  returns `#()`
     runTask q      at a mask containing `cut r`,                                returns any value
@@ -30,12 +28,12 @@ precondition against the client's *ambient* interface `J`, any composable interf
 contains the queue's interface `queueIface r q` (`Iface.Sub`, `Program/Compose.lean`). A task
 handed to `put` is specified by
 
-    taskWp J f a  :=  pwp (cut r) (dec D) J ⊥ (cut r) (f a) (λ _, True)
+    taskWp r J f a  :=  pwpAt r J ⊥ (cut r) (f a) (λ _, True)
 
 and that task may itself call `put` and `runTask`, and every other operation of `J` (those of
 another queue, for instance), in any evaluation context. No handle of the queue appears in it,
 and it fits at the rank `r` of the queue as soon as `J` preserves fitting at `r` (`fits_taskWp`,
-by `fits_pwp_iface`; the queue's call specification preserves fitting at every rank from `r` on,
+by `fits_pwpAt`; the queue's call specification preserves fitting at every rank from `r` on,
 `queueCalls_fitsAt_of_le`), so the lock invariant stores it as it is.
 
 **Programs** (HeapLang; the queue is `q = (lock, cell)`, the cell holds a functional list, LIFO):
@@ -55,13 +53,13 @@ by `fits_pwp_iface`; the queue's call specification preserves fitting at every r
 (`acquireV`, `releaseV`, `putV`, `takeV`, `runTaskV`, `workerV`, `newQueueV`, `initV`.)
 
 **The lock invariant**, native, at the rank `r` of the queue (generic: any rank type `I`, any
-`r`), in the namespace `N`, at any stratified interpretation `D` of the application labels, for
-an ambient interface `J` that preserves fitting at `r`:
+`r`), in the namespace `N`, at the decoder of the development (`InvGS`), for an ambient interface
+`J` that preserves fitting at `r`:
 
-    taskRes J t        := ∃ f a, ⌜t = (f, a)⌝ ∗ taskWp J f a
-    queueBody J l c    := l ↦ #true ∨
-                          (l ↦ #false ∗ ∃ ts, c ↦ listVal ts ∗ [∗list] t ∈ ts, taskRes J t)
-    isQueue N q J      := ∃ l c, ⌜q = (#l, #c)⌝ ∗ invP N (queueBody J l c)
+    taskRes r J t        := ∃ f a, ⌜t = (f, a)⌝ ∗ taskWp r J f a
+    queueBody r J l c    := l ↦ #true ∨
+                            (l ↦ #false ∗ ∃ ts, c ↦ listVal ts ∗ [∗list] t ∈ ts, taskRes r J t)
+    isQueue r N q J      := ∃ l c, ⌜q = (#l, #c)⌝ ∗ invP N (queueBody r J l c)
 
 The interface of a queue mentions the queue's value, and the invariant of a queue mentions the
 ambient interface, which may mention other queues. So the invariant is allocated *after* all the
@@ -70,24 +68,25 @@ components of the program exist: the program `newQueue ()` returns `q` with the 
 the invariant for any ambient interface (`isQueue_alloc`).
 
 **The implementation, stated once.** `queue_implements`: for every composable `J` that
-preserves fitting at `r` and every residual interface `J'`, the handle `isQueue D r N q J`
-implements the calls of `queueCalls r q` made by clients over `cut r` against `J`, with the
-names `nspace r N`, in every larger linking context (`CallSpec.Implements`). `put` is its
+preserves fitting at `r` and every residual interface `J'`, the handle `isQueue r N q J`
+implements the calls of `queueCalls r q` made by clients at the level `r` against `J`, with the
+names `nspace r N`, in every larger linking context (`CallSpec.ImplementsAt`). `put` is its
 host-level specification `put_spec` (acquire, push the task with its weakest precondition,
 release); `runTask` runs its code: `take` (`take_spec`), then the call `f a` of the task taken
 out, which is the task's stored weakest precondition, raised from the mask `cut r` to the mask
 of the call (`pwp_mask_mono`) and handed back to the linking theorem in tail position (the
 linked family `linked`, `linked_intro`). The host-side code is closed: it is proved against the
-empty interface and moved to `J'` (`pwp_of_empty`). The host-level specifications hold at every
-mask that contains the names of the lock invariant, since a call may come at any mask. Linking
-one queue alone (`queue_link`, `J := queueIface r q`, residual `∅`) is
-`CallSpec.pwp_link_implements`; linking two queues whose tasks call each other is
-`Examples/TaskQueueCompose.lean`.
+empty interface and moved to `J'` (`pwp_of_empty`). The host-level specifications hold over
+every domain and at every mask that contain the names of the lock invariant, since a call may
+come at any mask and the domain of an implementation is `cut r ∪ T`. Linking one queue alone
+(`queue_link`, `J := queueIface r q`, residual `∅`) is `CallSpec.pwpAt_link`: a client at the
+level `r` is a closed program at every level above `r`; linking two queues whose tasks call each
+other is `Examples/TaskQueueCompose.lean`.
 
 | Lantana (step-indexed) | here |
 |---|---|
 | `isTask ℓ f a K`: a triple `taskAt`, under a later | `taskRes J t`: the task's `pwp`, as it is |
-| `isTaskQueue ql γ ℓ` | `isQueue D r N q J` (persistent, rank `Rank.succ r`) |
+| `isTaskQueue ql γ ℓ` | `isQueue r N q J` (persistent, rank `Rank.succ r`) |
 | `putTask_spec` (handle and `isTask`) | the call `put` of `queueCalls`; `put_spec` at the host |
 | `runTask_spec` | the call `runTask` of `queueCalls`; `runTask_spec` at the host |
 | `worker_spec`, `init_spec` (Löb induction) | `pwp_worker`, `worker_spec`, `init_spec` |
@@ -99,16 +98,16 @@ one queue alone (`queue_link`, `J := queueIface r q`, residual `∅`) is
   `queueCalls_fitsAt`), its rules for clients against any ambient interface that contains it,
   over any domain (`pwp_put`, `pwp_runTask`, at any coinduction hypothesis, which may hold the
   task handed to `put`), the worker as a client (`pwp_worker`, by coinduction), and
-  `fits_taskWp`. Linking with the queue's implementation (`queue_implements`) is for clients
-  over the cut at the queue's rank, `cut r`.
+  `fits_taskWp`. Linking with the queue's implementation (`queue_implements`) is for clients at
+  the queue's rank `r`.
 * Creation: `newQueue_spec` (the raw resources) and `isQueue_alloc` (the invariant, for any
   ambient interface).
 * The implementation over any domain and at any mask that contain the names of the invariant:
   `acquire_spec` (by `pwp_pcoind`), `release_spec`, `put_spec`, `take_spec`; and
   `queue_implements`.
-* One queue: `queue_link`, `runTask_spec` at the host (the client rule `pwp_runTask`, linked),
-  `worker_spec` (`pwp_worker`, linked; postcondition `False`: it never returns) and `init_spec`
-  (the fork included).
+* One queue, at every level above `r`: `queue_link`, `runTask_spec` (the client rule
+  `pwp_runTask`, linked), `worker_spec` (`pwp_worker`, linked; postcondition `False`: it never
+  returns) and `init_spec` (the fork included).
 * The boundary: `not_fits_isQueue` (the handle of a queue `(#l, #c)` in a nonempty namespace does
   not fit at `r`) and `not_fits_of_entails_isQueue`: no satisfiable resource that gives the
   handle fits at `r`.
@@ -117,7 +116,7 @@ one queue alone (`queue_link`, `J := queueIface r q`, residual `∅`) is
 
 * Safety only: `pwp` is partial, the postcondition of a task is `True`, a task returns nothing
   to the worker; nothing about fairness or liveness (Lantana's obligations and fuel).
-* A task is verified over the cut at `r`: what it owns and the invariants it opens are of rank
+* A task is verified at the level `r`: what it owns and the invariants it opens are of rank
   below `r`. It cannot hold the handle of its own queue (the boundary), nor of another queue of
   rank `r` or more; it reaches another queue through the ambient interface instead.
 
@@ -132,7 +131,7 @@ does the work:
   `pwp`; a self-putting task is verified by the ordinary coinduction of `pwp` (`pwp_pcoind`);
 * a task may call `runTask` in any evaluation context (`helper2_spec` in
   `TaskQueueClient.lean`);
-* the rank of a stored task is that of `pwp`, by the general lemma `fits_pwp_iface`.
+* the rank of a stored task is that of `pwpAt`, by the general lemma `fits_pwpAt`.
 
 What it costs: the queue's operations are verified at the host and the clients below, so a
 program that creates the queue and then uses it (`main`) is linked after the creation
@@ -289,17 +288,29 @@ example {r : I} {q₁ q₂ : Val} :
     (queueIface (U := U) r q₁).FitsAt r ∧ (queueIface (U := U) r q₁ ∪ queueIface r q₂).FitsAt r :=
   ⟨inferInstance, inferInstance⟩
 
+section Task
+
+variable [InvGS I QBase U] {r : I} {J : QIface I U}
+
+variable (r) in
+/-- The specification of a task `(f, a)` against the ambient interface `J`: the judgment of `f a`
+at the level `r`, at the mask `cut r`, against `J`. -/
+abbrev taskWp (J : QIface I U) (f a : Val) : QProp I U :=
+  pwpAt r J ⊥ (cut r) hl(v(&f) v(&a)) (fun _ => iprop(True))
+
+/-- The specification of a task against an ambient interface that preserves fitting at the rank
+`r` of the queue fits at `r`: it can be stored in the lock invariant, although the task may call
+`put` and `runTask`, whose implementations open that invariant. -/
+theorem fits_taskWp [J.FitsAt r] (f a : Val) : Fits r (taskWp r J f a) :=
+  fits_pwpAt (fun σ => fits_heapInterp r (heapOf σ)) (fun _ => fits_true r)
+    (NSet.Subset.refl _) (fun _ => fits_true r)
+
+end Task
+
 section Client
 
-variable {D : (r : I) → U (Carrier QBase U r) → QProp I U} {r : I} {q : Val}
-
-variable (D r) in
-/-- The specification of a task `(f, a)` against the ambient interface `J`: the weakest
-precondition of `f a` over the cut at `r`, at the mask `cut r`, against `J`. -/
-abbrev taskWp (J : QIface I U) (f a : Val) : QProp I U :=
-  pwp (cut r) (dec D) J ⊥ (cut r) hl(v(&f) v(&a)) (fun _ => iprop(True))
-
-variable {S : NSet (IName I)} {d : Label I QBase U → QProp I U} {J : QIface I U}
+variable {r : I} {q : Val} {S : NSet (IName I)} {d : Label I QBase U → QProp I U}
+  {J : QIface I U}
 
 /-- The rule of `put` for the clients of the queue, over any domain, against an ambient
 interface that contains the interface of the queue, at any mask and any coinduction hypothesis
@@ -368,63 +379,54 @@ theorem pwp_worker [J.Composable] [Iface.Sub (queueIface r q) J] {E : NSet (INam
   iapply pwp_pcoind (workerHyp_pwp (S := S) (d := d) (J := J) (r := r) (q := q) hE)
   ipureintro; rfl
 
-/-- The specification of a task against an ambient interface that preserves fitting at the rank
-`r` of the queue fits at `r`: it can be stored in the lock invariant, although the task may call
-`put` and `runTask`, whose implementations open that invariant. -/
-theorem fits_taskWp [Stratified D] [J.FitsAt r] (f a : Val) : Fits r (taskWp D r J f a) :=
-  fits_pwp_iface (fun σ => fits_heapInterp r (heapOf σ)) (fun _ => fits_true r)
-    (NSet.Subset.refl _) (fun _ => fits_true r)
-
 end Client
 
 /-! ## The lock invariant -/
 
 section Inv
 
-variable (D : (r : I) → U (Carrier QBase U r) → QProp I U) (r : I)
+variable [InvGS I QBase U] (r : I)
 
 /-- The resource of a queued task `t` against the ambient interface `J`: `t = (f, a)` with the
 specification of the task. -/
 abbrev taskRes (J : QIface I U) (t : Val) : QProp I U :=
-  iprop(∃ f a : Val, ⌜t = hl_val((&f, &a))⌝ ∗ taskWp D r J f a)
+  iprop(∃ f a : Val, ⌜t = hl_val((&f, &a))⌝ ∗ taskWp r J f a)
 
 /-- The content of the queue while the lock is free: the cell `c` holds a list of tasks, each with
 its specification against `J`. -/
 abbrev queueContent (J : QIface I U) (c : Loc) : QProp I U :=
-  iprop(∃ ts : List Val, c ↦ listVal ts ∗ [∗list] t ∈ ts, taskRes D r J t)
+  iprop(∃ ts : List Val, c ↦ listVal ts ∗ [∗list] t ∈ ts, taskRes r J t)
 
 /-- The body of the lock invariant of a queue with the lock `l` and the cell `c`, whose tasks are
 specified against `J`: the lock is taken, or it is free and the queue's content is in the
 invariant. -/
 def queueBody (J : QIface I U) (l c : Loc) : QProp I U :=
-  iprop(l ↦ hl_val(#true) ∨ (l ↦ hl_val(#false) ∗ queueContent D r J c))
-
-variable [Stratified D]
+  iprop(l ↦ hl_val(#true) ∨ (l ↦ hl_val(#false) ∗ queueContent r J c))
 
 /-- The resource of a queued task fits at the rank of the queue (`fits_taskWp`). -/
-theorem fits_taskRes (J : QIface I U) [J.FitsAt r] (t : Val) : Fits r (taskRes D r J t) :=
+theorem fits_taskRes (J : QIface I U) [J.FitsAt r] (t : Val) : Fits r (taskRes r J t) :=
   Fits.exists fun _ => Fits.exists fun _ => (fits_pure _ _).sep (fits_taskWp _ _)
 
 /-- The body of the lock invariant fits at the rank of the queue. -/
 theorem fits_queueBody (J : QIface I U) [J.FitsAt r] (l c : Loc) :
-    Fits r (queueBody D r J l c) :=
+    Fits r (queueBody r J l c) :=
   (fits_pointsTo r l _).or ((fits_pointsTo r l _).sep (Fits.exists fun _ =>
-    (fits_pointsTo r c _).sep (Fits.bigSepL fun _ t => fits_taskRes D r J t)))
+    (fits_pointsTo r c _).sep (Fits.bigSepL fun _ t => fits_taskRes r J t)))
 
 /-- The rank of the body of the lock invariant is the rank `r` of the queue, for an ambient
 interface that preserves fitting at `r`. -/
 instance hasRank_queueBody (J : QIface I U) [J.FitsAt r] (l c : Loc) :
-    HasRank (queueBody D r J l c) r :=
-  ⟨fits_queueBody D r J l c⟩
+    HasRank (queueBody r J l c) r :=
+  ⟨fits_queueBody r J l c⟩
 
 /-- The queue `q` with tasks against the ambient interface `J`: a lock `l` and a cell `c`, with
 the lock invariant at the rank `r`, in the namespace `N`. Persistent, of rank `Rank.succ r`. -/
 abbrev isQueue (N : Name → Prop) (q : Val) (J : QIface I U) [J.FitsAt r] : QProp I U :=
-  iprop(∃ l c : Loc, ⌜q = hl_val((#l, #c))⌝ ∗ invP N (queueBody D r J l c))
+  iprop(∃ l c : Loc, ⌜q = hl_val((#l, #c))⌝ ∗ invP N (queueBody r J l c))
 
 /-- The handle of a queue has the rank `Rank.succ r`. -/
 example (N : Name → Prop) (q : Val) (J : QIface I U) [J.FitsAt r] :
-    HasRank (isQueue D r N q J) (Rank.succ r) := inferInstance
+    HasRank (isQueue r N q J) (Rank.succ r) := inferInstance
 
 end Inv
 
@@ -435,34 +437,35 @@ abbrev queueRaw (q : Val) : QProp I U :=
 
 section Acc
 
-variable {S : NSet (IName I)} {D : (r : I) → U (Carrier QBase U r) → QProp I U} [Stratified D]
-  {r : I} {N : Name → Prop} {J : QIface I U} [J.FitsAt r] {l c : Loc}
+variable {S : NSet (IName I)} [InvGS I QBase U] {r : I} {N : Name → Prop} {J : QIface I U}
+  [J.FitsAt r] {l c : Loc}
 
-/-- Allocation of the lock invariant. -/
+/-- Allocation of the lock invariant, over any domain that contains its names, at the decoder of
+the development. -/
 theorem queueInv_alloc (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
     (hNS : NSet.Subset (nspace r N) S) {E : NSet (IName I)} :
-    iprop(l ↦ hl_val(#true) ∨ (l ↦ hl_val(#false) ∗ queueContent D r J c)) ⊢
-      fupd S (dec D) E E (invP N (queueBody D r J l c)) :=
-  invP_alloc (D := D) (P := queueBody D r J l c) hN hNS
+    iprop(l ↦ hl_val(#true) ∨ (l ↦ hl_val(#false) ∗ queueContent r J c)) ⊢
+      fupd S (dec InvGS.interp) E E (invP N (queueBody r J l c)) :=
+  invP_alloc (P := queueBody r J l c) hN hNS
 
 /-- The accessor of the lock invariant at a mask `E` that contains its names: opening yields the
 body, with no later. -/
 theorem queueInv_acc {E : NSet (IName I)} (hNS : NSet.Subset (nspace r N) S)
     (hNE : NSet.Subset (nspace r N) E) :
-    invP N (queueBody D r J l c) ⊢ fupd S (dec D) E (NSet.diff E (nspace r N))
-      iprop((l ↦ hl_val(#true) ∨ (l ↦ hl_val(#false) ∗ queueContent D r J c)) ∗
-        ((l ↦ hl_val(#true) ∨ (l ↦ hl_val(#false) ∗ queueContent D r J c)) -∗
-          fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) :=
-  invP_acc (D := D) (P := queueBody D r J l c) hNS hNE
+    invP N (queueBody r J l c) ⊢ fupd S (dec InvGS.interp) E (NSet.diff E (nspace r N))
+      iprop((l ↦ hl_val(#true) ∨ (l ↦ hl_val(#false) ∗ queueContent r J c)) ∗
+        ((l ↦ hl_val(#true) ∨ (l ↦ hl_val(#false) ∗ queueContent r J c)) -∗
+          fupd S (dec InvGS.interp) (NSet.diff E (nspace r N)) E emp)) :=
+  invP_acc (P := queueBody r J l c) hNS hNE
 
 /-- The ghost allocation of a queue: the raw resources of `q` give the handle of the queue with
 tasks against any ambient interface `J` that preserves fitting at `r`, over any domain that
 contains the names of the lock invariant. -/
 theorem isQueue_alloc (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
     (hNS : NSet.Subset (nspace r N) S) {E : NSet (IName I)} {q : Val} :
-    queueRaw q ⊢ fupd S (dec D) E E (isQueue D r N q J) := by
+    queueRaw q ⊢ fupd S (dec InvGS.interp) E E (isQueue r N q J) := by
   iintro ⟨%l, %c, %hq, Hl, Hc⟩
-  imod queueInv_alloc (D := D) (r := r) (J := J) (l := l) (c := c) hN hNS $$ [Hl Hc] with #Hinv
+  imod queueInv_alloc (r := r) (J := J) (l := l) (c := c) hN hNS $$ [Hl Hc] with #Hinv
   · iright
     isplitl [Hl]
     · iexact Hl
@@ -511,27 +514,28 @@ end New
 
 /-! ## The implementation: the lock, `put` and `take`
 
-Over any domain `S` and at any mask `E` that contain the names of the lock invariant, against
-the empty interface. -/
+Over any domain `S` and at any mask `E` that contain the names of the lock invariant, at the
+decoder of the development, against the empty interface. -/
 
 section Ops
 
-variable {S E : NSet (IName I)} {D : (r : I) → U (Carrier QBase U r) → QProp I U} [Stratified D]
-  {r : I} {N : Name → Prop} {J : QIface I U} [J.FitsAt r] {l c : Loc} {q : Val}
+variable {S E : NSet (IName I)} [InvGS I QBase U] {r : I} {N : Name → Prop} {J : QIface I U}
+  [J.FitsAt r] {l c : Loc} {q : Val}
 
-variable (E D r N J l c) in
+variable (E r N J l c) in
 /-- The coinduction hypothesis of `acquire`: its call at the mask `E`, with the handle of the
 lock invariant. -/
 abbrev acquireHyp : Cfg I U → QProp I U := fun a =>
   iprop(⌜a = (E, hl(v(&acquireV) #l),
-    fun v => iprop(⌜v = hl_val(#())⌝ ∗ queueContent D r J c))⌝ ∗
-    invP N (queueBody D r J l c))
+    fun v => iprop(⌜v = hl_val(#())⌝ ∗ queueContent r J c))⌝ ∗
+    invP N (queueBody r J l c))
 
 /-- One round of `acquire`: exchange `#true` into the lock; with `#true` out, call `acquire`
 again (the hypothesis, after the step of the `if`); with `#false` out, the content is taken. -/
 theorem acquireHyp_pwp (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r N) E)
     (a : Cfg I U) :
-    acquireHyp E D r N J l c a ⊢ pwp S (dec D) ∅ (acquireHyp E D r N J l c) a.1 a.2.1 a.2.2 := by
+    acquireHyp E r N J l c a ⊢
+      pwp S (dec InvGS.interp) ∅ (acquireHyp E r N J l c) a.1 a.2.1 a.2.2 := by
   iintro ⟨%ha, #Hinv⟩
   subst ha
   hl_rec
@@ -560,8 +564,8 @@ theorem acquireHyp_pwp (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (ns
 /-- `acquire` spins until the lock is free and then holds the content of the queue
 (parameterized coinduction, at its call). -/
 theorem acquire_spec (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r N) E) :
-    invP N (queueBody D r J l c) ⊢ pwp S (dec D) ∅ ⊥ E hl(v(&acquireV) #l)
-      (fun v => iprop(⌜v = hl_val(#())⌝ ∗ queueContent D r J c)) := by
+    invP N (queueBody r J l c) ⊢ pwp S (dec InvGS.interp) ∅ ⊥ E hl(v(&acquireV) #l)
+      (fun v => iprop(⌜v = hl_val(#())⌝ ∗ queueContent r J c)) := by
   iintro #Hinv
   iapply pwp_pcoind (acquireHyp_pwp (J := J) hNS hNE)
   isplitr
@@ -570,8 +574,8 @@ theorem acquire_spec (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspa
 
 /-- `release` puts the content of the queue back and frees the lock. -/
 theorem release_spec (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r N) E) :
-    invP N (queueBody D r J l c) ⊢ queueContent D r J c -∗
-      pwp S (dec D) ∅ ⊥ E hl(v(&releaseV) #l) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
+    invP N (queueBody r J l c) ⊢ queueContent r J c -∗
+      pwp S (dec InvGS.interp) ∅ ⊥ E hl(v(&releaseV) #l) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   iintro #Hinv Hcont
   hl_rec
   imod queueInv_acc hNS hNE $$ Hinv with ⟨(Hl | ⟨Hl, -⟩), Hclose⟩
@@ -598,8 +602,8 @@ theorem release_spec (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspa
 push the task with its specification, release. -/
 theorem put_spec (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r N) E)
     {f a : Val} :
-    isQueue D r N q J ⊢ taskWp D r J f a -∗
-      pwp S (dec D) ∅ ⊥ E hl(v(&putV) v(&q) v((&f, &a))) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
+    isQueue r N q J ⊢ taskWp r J f a -∗ pwp S (dec InvGS.interp) ∅ ⊥ E
+      hl(v(&putV) v(&q) v((&f, &a))) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   iintro ⟨%l, %c, %hq, #Hinv⟩ HP
   subst hq
   hl_rec
@@ -632,15 +636,15 @@ theorem put_spec (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r
     · iexact HP
   · iexact Hts
 
-variable (D r J) in
+variable (r J) in
 /-- The postcondition of `take`: the queue was empty, or a task `t` comes out with its
 specification. -/
 abbrev takePost (v : Val) : QProp I U :=
-  iprop(⌜v = hl_val(injl(#()))⌝ ∨ ∃ t : Val, ⌜v = hl_val(injr(&t))⌝ ∗ taskRes D r J t)
+  iprop(⌜v = hl_val(injl(#()))⌝ ∨ ∃ t : Val, ⌜v = hl_val(injr(&t))⌝ ∗ taskRes r J t)
 
 /-- `take`: acquire, pop the first task if there is one, release. -/
 theorem take_spec (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r N) E) :
-    isQueue D r N q J ⊢ pwp S (dec D) ∅ ⊥ E hl(v(&takeV) v(&q)) (takePost D r J) := by
+    isQueue r N q J ⊢ pwp S (dec InvGS.interp) ∅ ⊥ E hl(v(&takeV) v(&q)) (takePost r J) := by
   iintro ⟨%l, %c, %hq, #Hinv⟩
   subst hq
   hl_rec
@@ -705,12 +709,11 @@ end Ops
 
 section Impl
 
-variable {D : (r : I) → U (Carrier QBase U r) → QProp I U} [Stratified D] {r : I}
-  {N : Name → Prop} {q : Val}
+variable [InvGS I QBase U] {r : I} {N : Name → Prop} {q : Val}
 
 /-- **The implementation of the queue, stated once.** For every composable ambient interface `J`
 that preserves fitting at `r` and every residual interface `J'`, the handle of the queue with
-tasks against `J` implements the calls of the queue made by clients over the cut at `r` against
+tasks against `J` implements the calls of the queue made by clients at the level `r` against
 `J`, with the names of the lock invariant, in every larger linking context: each call satisfies
 its specification over `cut r ∪ T` at the mask `E` of the call, which contains `T`, for all names
 `T ⊇ nspace r N` and all persistent handles `R` that give the handle of the queue. `put` is
@@ -720,13 +723,13 @@ stored specification, at the mask `cut r`, is raised to the mask `E` of the call
 `linked`, reached by the last pure step, `linked_intro`). The code is closed: it is proved
 against the empty interface (`pwp_of_empty`). -/
 theorem queue_implements {J J' : QIface I U} [J.Composable] [J.FitsAt r] :
-    (queueCalls r q).Implements (cut r) (dec D) J (nspace r N) (isQueue D r N q J) J' := by
+    (queueCalls r q).ImplementsAt r J N (isQueue r N q J) J' := by
   intro T R hR hT hRR E e Q hE
   refine Entails.trans ?_ pwp_of_empty
   have hNS : NSet.Subset (nspace r N) (NSet.union (cut r) T) :=
     hT.trans (NSet.subset_union_right _ _)
   have hNE : NSet.Subset (nspace r N) E := hT.trans hE
-  have hRq : R ⊢ iprop(R ∗ isQueue D r N q J) := persistent_entails_left hRR
+  have hRq : R ⊢ iprop(R ∗ isQueue r N q J) := persistent_entails_left hRR
   rw [queueCalls_spec]
   refine (sep_mono_left hRq).trans ?_
   iintro ⟨⟨#HR, #Hq⟩, (⟨%f, %a, %h, Hwp, HQ⟩ | ⟨%h, HQ⟩)⟩
@@ -769,67 +772,61 @@ end Impl
 
 /-! ## One queue, linked alone -/
 
-/-- The domain of the implementation of a queue of rank `r` in the namespace `N`: the cut at `r`,
-where its clients live, and the names of its lock invariant. -/
-abbrev hostDom (r : I) (N : Name → Prop) : NSet (IName I) := NSet.union (cut r) (nspace r N)
-
 section Link
 
-variable {D : (r : I) → U (Carrier QBase U r) → QProp I U} [Stratified D] {r : I}
-  {N : Name → Prop} {q : Val}
+variable [InvGS I QBase U] {r b : I} {N : Name → Prop} {q : Val}
 
-/-- **Linking one queue.** A program verified over the cut at `r` against the interface of the
-queue, with the handle of the queue whose tasks are against that interface, is a closed program
-over the host domain: `CallSpec.pwp_link_implements` with `queue_implements`. -/
-theorem queue_link {e : Exp} {Φ : Val → QProp I U} :
-    isQueue D r N q (queueIface r q) ∗ pwp (cut r) (dec D) (queueIface r q) ⊥ (cut r) e Φ ⊢
-      pwp (hostDom r N) (dec D) ∅ ⊥ (hostDom r N) e Φ :=
-  CallSpec.pwp_link_implements queue_implements
+/-- **Linking one queue.** A program at the level `r` against the interface of the queue, with
+the handle of the queue whose tasks are against that interface, is a closed program at every
+level `b` above `r`: `CallSpec.pwpAt_link` with `queue_implements`. -/
+theorem queue_link (h : r < b) {e : Exp} {Φ : Val → QProp I U} :
+    isQueue r N q (queueIface r q) ∗ pwpAt r (queueIface r q) ⊥ (cut r) e Φ ⊢
+      pwpAt b ∅ ⊥ (cut b) e Φ :=
+  CallSpec.pwpAt_link h queue_implements (union_cut_nspace_subset_cut h)
 
-/-- A task of the queue runs at the host from its specification and the handle of the queue. -/
-theorem task_run {f a : Val} :
-    isQueue D r N q (queueIface r q) ⊢ taskWp D r (queueIface r q) f a -∗
-      pwp (hostDom r N) (dec D) ∅ ⊥ (hostDom r N) hl(v(&f) v(&a)) (fun _ => iprop(True)) := by
+/-- A task of the queue runs at every level above `r` from its specification and the handle of
+the queue. -/
+theorem task_run (h : r < b) {f a : Val} :
+    isQueue (U := U) r N q (queueIface r q) ⊢ taskWp r (queueIface r q) f a -∗
+      pwpAt b ∅ ⊥ (cut b) hl(v(&f) v(&a)) (fun _ => iprop(True)) := by
   iintro #Hq Hwp
-  iapply queue_link
+  iapply queue_link h
   isplitr
   · iexact Hq
   · iexact Hwp
 
-/-- Running a task of the queue is safe at the host, from the handle alone: the client rule
-`pwp_runTask`, linked. -/
-theorem runTask_spec :
-    isQueue D r N q (queueIface r q) ⊢
-      pwp (hostDom r N) (dec D) ∅ ⊥ (hostDom r N) hl(v(&runTaskV) v(&q))
-        (fun _ => iprop(True)) := by
+/-- Running a task of the queue is safe at every level above `r`, from the handle alone: the
+client rule `pwp_runTask`, linked. -/
+theorem runTask_spec (h : r < b) :
+    isQueue (U := U) r N q (queueIface r q) ⊢
+      pwpAt b ∅ ⊥ (cut b) hl(v(&runTaskV) v(&q)) (fun _ => iprop(True)) := by
   iintro #Hq
-  iapply queue_link
+  iapply queue_link h
   isplitr
   · iexact Hq
   · iapply pwp_runTask (NSet.Subset.refl _)
     iintro %v
     itrivial
 
-/-- The worker runs the tasks of the queue for ever at the host: it never returns (postcondition
-`False`) and is never stuck. The worker as a client (`pwp_worker`), linked. -/
-theorem worker_spec :
-    isQueue D r N q (queueIface r q) ⊢
-      pwp (hostDom r N) (dec D) ∅ ⊥ (hostDom r N) hl(v(&workerV) v(&q))
-        (fun _ => iprop(False)) := by
+/-- The worker runs the tasks of the queue for ever at every level above `r`: it never returns
+(postcondition `False`) and is never stuck. The worker as a client (`pwp_worker`), linked. -/
+theorem worker_spec (h : r < b) :
+    isQueue (U := U) r N q (queueIface r q) ⊢
+      pwpAt b ∅ ⊥ (cut b) hl(v(&workerV) v(&q)) (fun _ => iprop(False)) := by
   iintro #Hq
-  iapply queue_link
+  iapply queue_link h
   isplitr
   · iexact Hq
   · iapply pwp_worker (NSet.Subset.refl _)
 
-/-- Creating a queue with its worker, for one queue linked alone: allocate the lock (free) and
-the cell (the empty list), allocate the lock invariant with tasks against the
-interface of the queue (`isQueue_alloc`; the interface depends on the value `q` of the queue,
-known after the two allocations), and fork a worker. -/
-theorem init_spec (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
-    ⊢ pwp (hostDom r N) (dec D) ∅ ⊥ (hostDom r N) hl(v(&initV) #())
-      (fun q => isQueue D r N q (queueIface r q)) := by
-  have hNS : NSet.Subset (nspace r N) (hostDom r N) := NSet.subset_union_right _ _
+/-- Creating a queue with its worker, for one queue linked alone, at every level above `r`:
+allocate the lock (free) and the cell (the empty list), allocate the lock invariant with tasks
+against the interface of the queue (`isQueue_alloc`; the interface depends on the value `q` of
+the queue, known after the two allocations), and fork a worker. -/
+theorem init_spec (h : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+    ⊢ pwpAt b ∅ ⊥ (cut b) hl(v(&initV) #())
+      (fun q => isQueue (U := U) r N q (queueIface r q)) := by
+  have hNS : NSet.Subset (nspace r N) (cut b) := nspace_subset_cut h
   hl_rec
   hl_pures
   hl_bind
@@ -839,7 +836,7 @@ theorem init_spec (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
   iapply pwp_alloc
   iintro %l Hl
   hl_pures
-  imod isQueue_alloc (D := D) (q := hl_val((#l, #c))) (J := queueIface r hl_val((#l, #c))) hN hNS
+  imod isQueue_alloc (q := hl_val((#l, #c))) (J := queueIface r hl_val((#l, #c))) hN hNS
     $$ [Hl Hc] with #Hq
   · iexists l, c
     isplitr
@@ -852,7 +849,7 @@ theorem init_spec (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
   iapply pwp_fork
   · iapply pwp_wand
     isplitl []
-    · iapply worker_spec
+    · iapply worker_spec h
       iexact Hq
     · iintro %v H
       iexfalso
@@ -867,12 +864,11 @@ end Link
 
 section Boundary
 
-variable {D : (r : I) → U (Carrier QBase U r) → QProp I U} [Stratified D] {r : I}
-  {N : Name → Prop} {q : Val} {J : QIface I U} [J.FitsAt r]
+variable [InvGS I QBase U] {r : I} {N : Name → Prop} {q : Val} {J : QIface I U} [J.FitsAt r]
 
 /-- The handle of a queue owns a tag of a name of rank `r`. -/
 theorem isQueue_entails_tag :
-    isQueue D r N q J ⊢ ∃ (k : IName I) (c : Label I QBase U), ⌜k.1 = r⌝ ∧ Registry.tag k c := by
+    isQueue r N q J ⊢ ∃ (k : IName I) (c : Label I QBase U), ⌜k.1 = r⌝ ∧ Registry.tag k c := by
   iintro ⟨%l, %c, -, Hinv⟩
   icases invP_nspace.1 $$ Hinv with ⟨%i, -, #Ht⟩
   iexists (r, i), _
@@ -883,15 +879,15 @@ theorem isQueue_entails_tag :
 /-- A resource that gives the handle of the queue and holds somewhere does not fit at the rank
 `r` of the queue: it is not storable in the lock invariant, and a task is verified without
 it. -/
-theorem not_fits_of_entails_isQueue {P : QProp I U} (hP : P ⊢ isQueue D r N q J)
+theorem not_fits_of_entails_isQueue {P : QProp I U} (hP : P ⊢ isQueue r N q J)
     {w : World I QBase U} (hw : P.holds w) : ¬Fits r P :=
   not_fits_of_entails_exists_tag (hP.trans isQueue_entails_tag) hw
 
 /-- The handle of a queue holds at the point world of its tag, for a name `i ∈ N`. -/
 theorem isQueue_holds_cell {l c : Loc} {i : Name} (hi : N i) :
-    (isQueue D r N hl_val((#l, #c)) J).holds
-      (World.cell r i (Cell.tag (.inl (repr r (queueBody D r J l c))))) := by
-  refine (?_ : invP N (queueBody D r J l c) ⊢ isQueue D r N hl_val((#l, #c)) J)
+    (isQueue r N hl_val((#l, #c)) J).holds
+      (World.cell r i (Cell.tag (.inl (repr r (queueBody r J l c))))) := by
+  refine (?_ : invP N (queueBody r J l c) ⊢ isQueue r N hl_val((#l, #c)) J)
     _ (invP_holds_cell hi)
   iintro #H
   iexists l, c
@@ -902,7 +898,7 @@ theorem isQueue_holds_cell {l c : Loc} {i : Name} (hi : N i) :
 /-- The boundary: the handle of a queue (`q = (#l, #c)`, a nonempty namespace) does not fit at
 the rank `r` of its invariant (it fits at `Rank.succ r`). -/
 theorem not_fits_isQueue {l c : Loc} (hN : ∃ i, N i) :
-    ¬Fits r (isQueue D r N hl_val((#l, #c)) J) :=
+    ¬Fits r (isQueue r N hl_val((#l, #c)) J) :=
   let ⟨_, hi⟩ := hN
   not_fits_of_entails_isQueue .rfl (isQueue_holds_cell hi)
 

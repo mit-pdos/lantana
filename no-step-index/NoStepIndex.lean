@@ -44,6 +44,7 @@ import NoStepIndex.Tower.Saved
 import NoStepIndex.Tower.Block
 import NoStepIndex.Tower.Signature
 import NoStepIndex.Tower.Compose
+import NoStepIndex.Tower.Level
 import NoStepIndex.Examples.WorldUpdate
 import NoStepIndex.Examples.Nested
 import NoStepIndex.Examples.HeapLangBasic

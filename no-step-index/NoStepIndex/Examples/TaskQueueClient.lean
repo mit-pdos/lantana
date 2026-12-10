@@ -14,10 +14,10 @@ queue, and a main program that puts them into one queue and is safe from the emp
     main    := λ n, let q := init #(); let x := ref #0; let c := ref #0;
                  put q (helper, q); put q (forever, q); decr (((q, x), c), n); wait x
 
-Every task is verified in the smallest world: over the cut at the rank `r` of the queue, against
-the interface of the queue alone (`taskWp D r (queueIface r q)`), with the rules of the two
-calls (`pwp_put`, `pwp_runTask`, at any coinduction hypothesis) and the ordinary rules of `pwp`.
-No handle of the queue is used.
+Every task is verified in the smallest world: at the level `r` of the queue, against the
+interface of the queue alone (`taskWp r (queueIface r q)`), with the rules of the two calls
+(`pwp_put`, `pwp_runTask`, at any coinduction hypothesis) and the ordinary rules of `pwp`. No
+handle of the queue is used.
 
 | task | from | proof |
 |---|---|---|
@@ -27,11 +27,12 @@ No handle of the queue is used.
 | `helper2` at `q` | nothing | the call `runTask`, twice |
 
 * **`decr`**, Lantana's reentrant task: it owns its private counter (a spatial resource that
-  travels through the queue) and uses the flag invariant, of rank zero, so the queue is at a
-  rank `r > 0` (`hr`). Its body (`decr_pwp`) puts `decr` at `n - 1` by the rule of `put`, which
-  asks for the weakest precondition of that task: by the induction hypothesis (`decr_spec`,
-  induction on `n`; the role of the Löb induction of Lantana's `decrReentrant_spec`) or by the
-  coinduction hypothesis (`decr_spec_coind`, `pwp_pcoind`).
+  travels through the queue) and uses the flag invariant, of rank zero, opened at the level `r`
+  (`invP_acc_level`), so the queue is at a rank `r > 0` (`hr`). Its body (`decr_pwp`) puts
+  `decr` at `n - 1` by the rule of `put`, which asks for the weakest precondition of that task:
+  by the induction hypothesis (`decr_spec`, induction on `n`; the role of the Löb induction of
+  Lantana's `decrReentrant_spec`) or by the coinduction hypothesis (`decr_spec_coind`,
+  `pwp_pcoind`).
 * **`forever`** puts itself back unconditionally. It has no well-founded justification; it is
   verified by the coinduction of `pwp` (`forever_spec`): the task handed to `put` is the
   coinduction hypothesis.
@@ -43,15 +44,16 @@ No handle of the queue is used.
   `forever_spec_sub`, `helper_spec_sub`, `helper2_spec_sub`, by `pwp_sub_iface`): such a task can
   be stored in a queue that is one component of a bigger program, whose invariant stores tasks
   against the program's whole interface (`Examples/TaskQueueCompose.lean`).
-* **`main`** creates the queue with its worker at the host (`init_spec`, the one-queue case: the
-  invariant stores tasks against the interface of the queue alone); the rest of the
-  program is a client of the queue, linked with it (`queue_link`): it puts `helper` and
-  `forever`, calls `decr` directly, and waits for the flag (`wait_spec`, a closed proof, used
-  against the interface by `pwp_of_empty`). `main_spec`: `main n` returns `1`; `main_safe`
-  (`pwp_adequacy`, from the empty heap, at the ranks `Nat`, the queue at rank 1, the flag at
-  rank 0, over the host domain of the queue): no thread of any reachable configuration is stuck
-  (the main thread, the worker, and the tasks it runs, `decr`'s successors included), and a
-  value returned by the main thread is `1`.
+* **`main`** creates the queue with its worker at a level `b` above `r` (`init_spec`, the
+  one-queue case: the invariant stores tasks against the interface of the queue alone); the rest
+  of the program is a client of the queue at the level `r`, linked with it (`queue_link`): it
+  puts `helper` and `forever`, calls `decr` directly, and waits for the flag (`wait_spec`, a
+  closed proof over every domain that contains the flag's names, used against the interface by
+  `pwp_of_empty`). `main_spec`: `main n` returns `1`; `main_safe` (`pwpAt_adequacy`, from the
+  empty heap, at the ranks `Nat`, the flag at rank 0, the queue at rank 1, the program at the
+  level 2): no thread of any reachable configuration is stuck (the main thread, the worker, and
+  the tasks it runs, `decr`'s successors included), and a value returned by the main thread is
+  `1`.
 
 Safety only (partial `pwp`): `wait` may spin for ever, and nothing says that the worker ever runs
 `decr`'s successors. -/
@@ -170,8 +172,7 @@ end Flag
 
 section Tasks
 
-variable {D : (r : I) → U (Carrier QBase U r) → QProp I U} {r : I}
-  {Nx : Name → Prop} {q : Val} {x c : Loc}
+variable [InvGS I QBase U] {r : I} {Nx : Name → Prop} {q : Val} {x c : Loc}
 
 variable (Nx x c) in
 /-- The resource of `decr`: its private counter, and the handle of the flag invariant (of rank
@@ -181,13 +182,12 @@ abbrev decrRes : QProp I U := iprop((∃ m : Int, c ↦ hl_val(#m)) ∗ flagInv 
 /-- The body of `decr` with the argument `n`, under a coinduction hypothesis `X`: set the flag
 (opening its invariant), or bump the counter and put the successor task `decr` at `n - 1` by
 the rule of `put`, given that task's weakest precondition (`hX`: in `X` or in `pwp`). -/
-theorem decr_pwp {X : Cfg I U → QProp I U} (hNx : NSet.Subset (nspace Rank.zero Nx) (cut r))
-    {n : Int}
+theorem decr_pwp {X : Cfg I U → QProp I U} (hr : Rank.zero < r) {n : Int}
     (hX : ¬n ≤ 0 → decrRes Nx x c ⊢
       iprop(X (cut r, hl(v(&decrV) v(&(decrArg q x c (n - 1)))), fun _ => iprop(True)) ∨
-        pwp (cut r) (dec D) (queueIface r q) X (cut r)
+        pwpAt r (queueIface r q) X (cut r)
           hl(v(&decrV) v(&(decrArg q x c (n - 1)))) (fun _ => iprop(True)))) :
-    decrRes Nx x c ⊢ pwp (cut r) (dec D) (queueIface r q) X (cut r)
+    decrRes Nx x c ⊢ pwpAt r (queueIface r q) X (cut r)
       hl(v(&decrV) v(&(decrArg q x c n))) (fun _ => iprop(True)) := by
   iintro ⟨⟨%m, Hc⟩, #Hx⟩
   hl_rec
@@ -196,7 +196,7 @@ theorem decr_pwp {X : Cfg I U → QProp I U} (hNx : NSet.Subset (nspace Rank.zer
   · isimp only [decide_eq_true hn]
     hl_pures
     iapply pwp_of_bot
-    imod invP_acc (D := D) hNx hNx $$ Hx with ⟨⟨%v, Hv⟩, Hclose⟩
+    imod invP_acc_level hr (nspace_subset_cut hr) $$ Hx with ⟨⟨%v, Hv⟩, Hclose⟩
     iapply pwp_store $$ Hv
     iintro Hv
     imod Hclose $$ [Hv]
@@ -227,14 +227,14 @@ theorem decr_pwp {X : Cfg I U → QProp I U} (hNx : NSet.Subset (nspace Rank.zer
 (through `n.toNat`): `decr` at `n` puts `decr` at `n - 1`, whose weakest precondition is the
 induction hypothesis. No coinduction is needed: the self-reference of `decr` is well
 founded. -/
-theorem decr_spec (hNx : NSet.Subset (nspace Rank.zero Nx) (cut r)) (n : Int) :
-    decrRes Nx x c ⊢ taskWp D r (queueIface r q) decrV (decrArg q x c n) := by
+theorem decr_spec (hr : Rank.zero < r) (n : Int) :
+    decrRes Nx x c ⊢ taskWp (U := U) r (queueIface r q) decrV (decrArg q x c n) := by
   induction h : n.toNat generalizing n with
   | zero =>
-    exact (decr_pwp (X := fun a => pwp (cut r) (dec D) (queueIface r q) ⊥ a.1 a.2.1 a.2.2) hNx
+    exact (decr_pwp (X := fun a => pwpAt r (queueIface r q) ⊥ a.1 a.2.1 a.2.2) hr
       fun hn => absurd (by omega) hn).trans pwp_idem
   | succ k ih =>
-    exact (decr_pwp (X := fun a => pwp (cut r) (dec D) (queueIface r q) ⊥ a.1 a.2.1 a.2.2) hNx
+    exact (decr_pwp (X := fun a => pwpAt r (queueIface r q) ⊥ a.1 a.2.1 a.2.2) hr
       fun _ => (ih (n - 1) (by omega)).trans or_intro_l).trans pwp_idem
 
 variable (r Nx q x c) in
@@ -244,15 +244,14 @@ abbrev decrHyp : Cfg I U → QProp I U := fun a =>
     decrRes Nx x c)
 
 /-- One call of `decr`: the successor task handed to `put` is the coinduction hypothesis. -/
-theorem decrHyp_pwp (hNx : NSet.Subset (nspace Rank.zero Nx) (cut r)) (a : Cfg I U) :
-    decrHyp r Nx q x c a ⊢
-      pwp (cut r) (dec D) (queueIface r q) (decrHyp r Nx q x c) a.1 a.2.1 a.2.2 := by
+theorem decrHyp_pwp (hr : Rank.zero < r) (a : Cfg I U) :
+    decrHyp r Nx q x c a ⊢ pwpAt r (queueIface r q) (decrHyp r Nx q x c) a.1 a.2.1 a.2.2 := by
   iintro ⟨%n, %ha, H⟩
   subst ha
-  have hnext : ¬n ≤ 0 → decrRes Nx x c ⊢
+  have hnext : ¬n ≤ 0 → decrRes (U := U) Nx x c ⊢
       iprop(decrHyp r Nx q x c
           (cut r, hl(v(&decrV) v(&(decrArg q x c (n - 1)))), fun _ => iprop(True)) ∨
-        pwp (cut r) (dec D) (queueIface r q) (decrHyp r Nx q x c) (cut r)
+        pwpAt r (queueIface r q) (decrHyp r Nx q x c) (cut r)
           hl(v(&decrV) v(&(decrArg q x c (n - 1)))) (fun _ => iprop(True))) := fun _ => by
     iintro H
     ileft
@@ -260,14 +259,14 @@ theorem decrHyp_pwp (hNx : NSet.Subset (nspace Rank.zero Nx) (cut r)) (a : Cfg I
     isplitr
     · ipureintro; rfl
     · iexact H
-  iapply decr_pwp hNx hnext $$ H
+  iapply decr_pwp hr hnext $$ H
 
 /-- The same by coinduction (`pwp_pcoind`), with the family of `decr` at every argument and no
 induction on `n`. -/
-theorem decr_spec_coind (hNx : NSet.Subset (nspace Rank.zero Nx) (cut r)) (n : Int) :
-    decrRes Nx x c ⊢ taskWp D r (queueIface r q) decrV (decrArg q x c n) := by
+theorem decr_spec_coind (hr : Rank.zero < r) (n : Int) :
+    decrRes Nx x c ⊢ taskWp (U := U) r (queueIface r q) decrV (decrArg q x c n) := by
   iintro H
-  iapply pwp_pcoind (decrHyp_pwp (D := D) hNx)
+  iapply pwp_pcoind (decrHyp_pwp hr)
   iexists n
   isplitr
   · ipureintro; rfl
@@ -281,7 +280,7 @@ abbrev foreverHyp : Cfg I U → QProp I U := fun a =>
 /-- One call of the self-putting task: the task handed to `put` is the coinduction
 hypothesis. -/
 theorem foreverHyp_pwp (a : Cfg I U) :
-    foreverHyp r q a ⊢ pwp (cut r) (dec D) (queueIface r q) (foreverHyp r q) a.1 a.2.1 a.2.2 := by
+    foreverHyp r q a ⊢ pwpAt r (queueIface r q) (foreverHyp r q) a.1 a.2.1 a.2.2 := by
   iintro %ha
   subst ha
   hl_rec
@@ -294,13 +293,13 @@ theorem foreverHyp_pwp (a : Cfg I U) :
 
 /-- The self-putting task satisfies the specification of a task, by the coinduction of `pwp`. It
 has no well-founded justification: it puts itself back for ever. -/
-theorem forever_spec : ⊢ taskWp D r (queueIface r q) foreverV q := by
-  iapply pwp_pcoind (foreverHyp_pwp (D := D))
+theorem forever_spec : ⊢ taskWp (U := U) r (queueIface r q) foreverV q := by
+  iapply pwp_pcoind (foreverHyp_pwp (U := U))
   ipureintro; rfl
 
 /-- The helper satisfies the specification of a task: after its β-step it is at the call
 `runTask`. -/
-theorem helper_spec : ⊢ taskWp D r (queueIface r q) helperV q := by
+theorem helper_spec : ⊢ taskWp (U := U) r (queueIface r q) helperV q := by
   hl_rec
   iapply pwp_runTask (NSet.Subset.refl _)
   iintro %v
@@ -308,7 +307,7 @@ theorem helper_spec : ⊢ taskWp D r (queueIface r q) helperV q := by
 
 /-- The second helper satisfies the specification of a task: its first call of `runTask` is in
 the evaluation context `□; runTask q`, focused by the bind rule (`pwp_seq`). -/
-theorem helper2_spec : ⊢ taskWp D r (queueIface r q) helper2V q := by
+theorem helper2_spec : ⊢ taskWp (U := U) r (queueIface r q) helper2V q := by
   hl_rec
   iapply pwp_seq
   iapply pwp_runTask (NSet.Subset.refl _)
@@ -319,8 +318,8 @@ theorem helper2_spec : ⊢ taskWp D r (queueIface r q) helper2V q := by
 
 /-! ### The tasks in every larger interface
 
-The specifications above are in the smallest world: over the cut at `r`, against the interface
-of the queue alone. A task stored in a queue whose ambient interface is larger (the queue is a
+The specifications above are in the smallest world: at the level `r`, against the interface of
+the queue alone. A task stored in a queue whose ambient interface is larger (the queue is a
 component of a bigger program, with other components that the task does not call) needs its
 specification against that interface. The composition layer gives it with no new proof: a
 specification against an interface is one against every interface that contains it, in the same
@@ -330,24 +329,24 @@ variable {J : QIface I U} [Iface.Sub (queueIface r q) J]
 
 /-- `decr_spec` against every interface that contains the interface of the queue:
 `pwp_sub_iface` from the specification against the interface of the queue alone. -/
-theorem decr_spec_sub (hNx : NSet.Subset (nspace Rank.zero Nx) (cut r)) (n : Int) :
-    decrRes Nx x c ⊢ taskWp D r J decrV (decrArg q x c n) :=
-  (decr_spec hNx n).trans pwp_sub_iface
+theorem decr_spec_sub (hr : Rank.zero < r) (n : Int) :
+    decrRes Nx x c ⊢ taskWp r J decrV (decrArg q x c n) :=
+  (decr_spec hr n).trans pwp_sub_iface
 
 /-- `forever_spec` against every interface that contains the interface of the queue
 (`pwp_sub_iface`). -/
-theorem forever_spec_sub : ⊢ taskWp D r J foreverV q :=
+theorem forever_spec_sub : ⊢ taskWp r J foreverV q :=
   forever_spec.trans pwp_sub_iface
 
 /-- `helper_spec` against every interface that contains the interface of the queue
 (`pwp_sub_iface`). -/
-theorem helper_spec_sub : ⊢ taskWp D r J helperV q :=
+theorem helper_spec_sub : ⊢ taskWp r J helperV q :=
   helper_spec.trans pwp_sub_iface
 
 /-- `helper2_spec` against every interface that contains the interface of the queue
 (`pwp_sub_iface`): the two calls of `runTask` of the queue, one of them in an evaluation context,
 are calls of the larger interface. -/
-theorem helper2_spec_sub : ⊢ taskWp D r J helper2V q :=
+theorem helper2_spec_sub : ⊢ taskWp r J helper2V q :=
   helper2_spec.trans pwp_sub_iface
 
 end Tasks
@@ -356,26 +355,26 @@ end Tasks
 
 section Main
 
-variable {D : (r : I) → U (Carrier QBase U r) → QProp I U} [Stratified D] {r : I}
-  {N Nx : Name → Prop}
+variable [InvGS I QBase U] {r b : I} {N Nx : Name → Prop}
 
-/-- The main program returns `1`. The queue is created with its worker at the host
-(`init_spec`). The rest of the program is a client of the queue, verified against its interface
-over the cut at `r` and linked with it (`queue_link`): the helper and the self-putting task go
-into the queue by the rule of `put`, `decr` is called directly, and `wait` returns the flag once
-it is `1`. The queue has a rank `r` above zero (`hr`), the flag rank zero. -/
-theorem main_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+/-- The main program returns `1`, at every level `b` above the rank `r` of the queue. The queue
+is created with its worker at the level `b` (`init_spec`). The rest of the program is a client of
+the queue, verified against its interface at the level `r` and linked with it (`queue_link`): the
+helper and the self-putting task go into the queue by the rule of `put`, `decr` is called
+directly, and `wait` returns the flag once it is `1`. The queue has a rank `r` above zero (`hr`),
+the flag rank zero. -/
+theorem main_spec (hr : Rank.zero < r) (hrb : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
     (hNx : ∀ l : List Name, ∃ i, i ∉ l ∧ Nx i) (n : Int) :
-    ⊢ pwp (hostDom r N) (dec D) ∅ ⊥ (hostDom r N) hl(v(&mainV) #n)
+    ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&mainV) #n)
       (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
   have hNxS : NSet.Subset (nspace Rank.zero Nx) (cut r) := nspace_subset_cut hr
   hl_rec
   hl_bind
   iapply pwp_wand
   isplitl []
-  · iapply init_spec (D := D) (r := r) hN
+  · iapply init_spec (r := r) hrb hN
   iintro %q #Hq
-  iapply queue_link
+  iapply queue_link hrb
   isplitr
   · iexact Hq
   hl_pures
@@ -387,7 +386,7 @@ theorem main_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l �
   iapply pwp_alloc
   iintro %c Hc
   hl_pures
-  imod invP_alloc (D := D) (E := cut r) (P := iprop(∃ v : Val, x ↦ v)) hNx hNxS $$ [Hx]
+  imod invP_alloc_level (E := cut r) (P := iprop(∃ v : Val, x ↦ v)) hr hNx $$ [Hx]
     with #Hflag
   · iexists _
     iexact Hx
@@ -406,7 +405,7 @@ theorem main_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l �
   iapply pwp_seq
   iapply pwp_wand
   isplitl [Hc]
-  · iapply decr_spec hNxS n
+  · iapply decr_spec hr n
     isplitl [Hc]
     · iexists 0
       iexact Hc
@@ -432,21 +431,18 @@ instance noLabelDec_stratified : Stratified noLabelDec := ⟨fun _ u => nomatch 
 
 /-- The closed-world statement: from the empty heap, however the main thread, the worker and the
 tasks interleave, no thread of `main n` is ever stuck, and if the main thread returns, it returns
-`1` (`pwp_adequacy`, at the ranks `Nat`, over the host domain of the queue, with the queue at rank
-`1` and the flag at rank `0`, both in the namespace of all the local names). -/
+`1` (`pwpAt_adequacy`, at the ranks `Nat` with no application labels, at the level `2`, with the
+queue at rank `1` and the flag at rank `0`, both in the namespace of all the local names). -/
 theorem main_safe (n : Int) (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainV) #n)], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#1)) := by
-  refine pwp_adequacy (S := hostDom (I := Nat) 1 fun _ => True) (d := dec noLabelDec)
-    (b := ((HeapCam.auth (heapOf default), unit) : QBase)) (φ := fun v => v = hl_val(#1))
-    ⟨HeapCam.auth_valid _, unit_valid⟩ ?_ es' σ' hsteps
-  iintro Hσ
-  imodintro
-  isplitl [Hσ]
-  · rw [stateInterp_eq, heapInterp_eq]
-    iexact Hσ
-  · iapply main_spec (r := 1) (N := fun _ => True) (Nx := fun _ => True) Nat.zero_lt_one
-      exists_not_mem exists_not_mem n
+  letI : InvGS Nat QBase NoLabels := ⟨noLabelDec⟩
+  have hx : ✓ ((HeapCam.auth (heapOf default), unit) : QBase) :=
+    ⟨HeapCam.auth_valid _, unit_valid⟩
+  refine pwpAt_adequacy (U := NoLabels) (b := 2) (φ := fun v => v = hl_val(#1)) hx .rfl ?_
+    es' σ' hsteps
+  iapply main_spec (r := 1) (N := fun _ => True) (Nx := fun _ => True) Nat.zero_lt_one
+    Nat.one_lt_two exists_not_mem exists_not_mem n
 
 end TaskQueue
 end NoStepIndex

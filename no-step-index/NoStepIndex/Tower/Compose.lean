@@ -40,7 +40,16 @@ namespace of rank `r` (`nspace_union`), so this domain is a host domain of one i
 lemmas above apply to it: a cut above `r` extends it (`subWorld_host_union`,
 `subWorld_host_union_dec`, so `pwp_weaken_host_union`, `pwp_weaken_host_union_dec`), and over it
 the weakest precondition reads the interpretation only at the ranks up to `r`
-(`pwp_congr_dec_host_union`). -/
+(`pwp_congr_dec_host_union`).
+
+## The form clients use
+
+The level layer (`NoStepIndex/Tower/Level.lean`) states these rules with the decoder of the
+development fixed (`InvGS`) and the domain a cut: the judgment `pwpAt b J X E e Φ` at a level `b`,
+its monotonicity (`pwpAt_mono`), fitting (`fits_pwpAt`), linking into a level above the
+library's rank (`CallSpec.pwpAt_link`, `CallSpec.pwpAt_link_union`) or at the same level
+(`CallSpec.pwpAt_link_same_level`), and adequacy (`pwpAt_adequacy`). Clients use that form; the
+host domains and decoders of this file are its metatheory. -/
 
 noncomputable section
 

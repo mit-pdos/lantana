@@ -25,7 +25,10 @@ over the union of the domains (`SubWorld.join_left`, `SubWorld.join_right`, at t
 
 The consequences that need no program logic: a masked update with an unchanged mask moves to a
 larger world and a larger mask (`SubWorld.fupd_mask`), and the accessor of an invariant of the
-smaller domain is one of the larger world (`SubWorld.inv_acc`). -/
+smaller domain is one of the larger world (`SubWorld.inv_acc`).
+
+The order on worlds and the locality of the decoder are the metatheory behind the level layer
+(`NoStepIndex/Tower/Level.lean`); a program proof uses levels and interfaces. -/
 
 namespace NoStepIndex
 open Iris BI Registry
