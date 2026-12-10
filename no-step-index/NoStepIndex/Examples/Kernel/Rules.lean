@@ -24,8 +24,8 @@ and writes, other than `pc h` and `ie h`:
 
 The masked updates let a client open an invariant around the instruction and close it after.
 When the content `m` of a memory cell of the footprint is only known once the invariant is open,
-`step_casi_fupd_ex`, `step_store_fupd_ex` and `step_swtch_fupd_ex` take the resources as
-`∃ m, …` after the first masked update (from the core rule `step_instr_fupd_ex`).
+`step_load_fupd_ex`, `step_casi_fupd_ex`, `step_store_fupd_ex` and `step_swtch_fupd_ex` take the
+resources as `∃ m, …` after the first masked update (from the core rule `step_instr_fupd_ex`).
 
 **Interrupts on** (`step_*_trap_fupd` and `step_*_trap`), for the instructions that do not touch
 `epc` (all but `rdepc`, `wrepc`, `iret`): a timer trap may be taken instead of the instruction,
@@ -870,6 +870,19 @@ theorem step_ei (hi : P.instr a = some .ei) :
 /-! The rules of the memory instructions with the content `m` of the memory cell chosen after
 the masked update (`step_instr_fupd_ex`): `m` is a witness of the resources, as when the cell is
 in an invariant opened by the masked update. -/
+
+/-- `load rd rb off` for distinct `rd` and `rb`, interrupts off, with masked updates around it, the
+content of the memory cell chosen after the first masked update. -/
+theorem step_load_fupd_ex {rd rb : Reg} {off v x : Nat}
+    (hi : P.instr a = some (.load rd rb off)) :
+    fupd S d E E' iprop(∃ m, Cell.pc h ↦ₘ a ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h rd ↦ₘ v ∗
+      Cell.reg h rb ↦ₘ x ∗ Cell.mem (x + off) ↦ₘ m ∗
+      (Cell.pc h ↦ₘ a + 1 ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h rd ↦ₘ m ∗ Cell.reg h rb ↦ₘ x ∗
+        Cell.mem (x + off) ↦ₘ m -∗
+        fupd S d E' E (V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
+  step_instr_fupd_ex hstep hi (A := Nat) (a' := fun _ => a + 1) (ie' := none)
+    (rest := fun m => [(.reg h rd, v, some m), (.reg h rb, x, none), (.mem (x + off), m, none)])
+    (fun _ => by exec_tac)
 
 /-- `casi rd rb off exp new` for distinct `rd` and `rb`, interrupts off, with masked updates around
 it, the content of the memory cell chosen after the first masked update. -/
