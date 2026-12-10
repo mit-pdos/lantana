@@ -1,4 +1,4 @@
-import NoStepIndex.Examples.TaskQueue
+import NoStepIndex.Examples.TaskQueueCode
 import NoStepIndex.Tower.Compose
 
 /-! # A spin lock as a first-order library
@@ -14,7 +14,7 @@ link of any other library untouched (`CallSpec.Implements.pass`).
     acquire := rec loop l := if xchg(l, #true) then loop l else #()
     release := λ l, l ← #false
 
-(`newLockV`, and `acquireV`, `releaseV` of `Examples/TaskQueue.lean`.)
+(`newLockV`, and `acquireV`, `releaseV` of `Examples/TaskQueueCode.lean`.)
 
 **The interface.** The call specification `lockCalls l P` of a lock value `l`:
 
