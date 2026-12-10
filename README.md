@@ -129,13 +129,11 @@ All are proved; the clients have end-to-end corollaries through the adequacy the
   freedom with no hypothesis on `next`), `TicketLock2` and `TicketLock2Client`
   (starvation-free), `ExtendedInt`;
 - `Queue` (§7.2: a queue protected by the ticket lock whose elements carry obligations;
-  `release_progress`) and `TaskQueue` (§7.3: a task queue run by a forked worker thread, its
-  tasks stored as in `Handoff`; `release_progress`).
-
-The reentrant client of the task queue (§7.3) is not part of the development: its task puts its
-successor into the queue that stores it, and such a task has no rank, since the queue's
-invariant holds the tasks, so its handle is above their rank, and a task opens only invariants
-below its rank (`docs/port-without-step-indexing.md`, §6).
+  `release_progress`), `TaskQueue` (§7.3: a task queue run by a forked worker thread, which
+  stores each task with its resource and its membership in a class of tasks, `Task`;
+  `release_progress`), `TaskQueueClient` (a reentrant task, in the class by coinduction;
+  `TaskQueueClient.liveness_safety`) and `TaskQueueFlagStableClient` (the same over the stable
+  flag; `taskQueueClient_flag_stays`).
 
 `Lib` and `World` (the closed world `ExFairGF Idx`, with `ExGF` at no fairness assumption) are
 shared infrastructure.

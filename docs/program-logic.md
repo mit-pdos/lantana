@@ -399,6 +399,17 @@ judgment: its own layer is the registry over a cut, not the full layer, so it ca
 judgment that registers, only one that registers nothing (`lwpCut_lwpCutReg`, from
 `lwp_lift_cut` at the registry over the cut).
 
+**Storing a fact in place of a judgment.**  A judgment over a cut cannot open the invariant
+that stores it, so a task that puts its successor into the queue it is taken from cannot be
+stored this way.  The task queue stores no judgment (`HeapLang/Examples/Task.lean`,
+`TaskQueue.lean`): it stores the task's resource and the pure fact that the task is in a class
+of tasks, which fits at every rank.  The class is the greatest fixed point of a contract: the
+resource fits at the queue's rank `r`, and the task's triple, a plain `lWP` triple at the
+ambient domain and temporal layer, is valid from the permission to put tasks of the class.  The
+handoff's tasks are judgments over a cut (`Handoff.taskAt rt`, an `lwpCutReg rt`); the task
+queue's are of the class `queueTasks r ql ℓ`, closed tasks by `Task.taskClass_of_closed` and a
+reentrant family by `Task.taskClass_coind` (`TaskQueueClient.decrReentrant_mem`).
+
 ## 3. The lifting lemmas
 
 The lifting lemmas turn the steps of the language into rules of `lWP`, after Iris-Lean's

@@ -450,6 +450,41 @@ of the goal with `lwp_cut_reg`. A task that itself registers adds one line,
 `alwaysI valueN (x ↦ 1)`). `LantanaTest/LwpCutReg.lean` stores such a task in a plain invariant,
 runs it, and reads the invariant it registered at the full domain.
 
+**Storing a task as membership in a class.** The task queue stores no judgment. It stores the
+task's resource and a pure fact: the task is in a class of tasks
+(`Lantana/HeapLang/Examples/Task.lean`, `TaskQueue.lean`; the design is in
+`docs/task-queue-without-step-indexing.md`). A pure fact fits at every rank, so the task's triple
+is an ordinary triple at the ambient domain and temporal layer, with no cut and no lift:
+
+```lean
+def TaskContract (r : GF.I) (Perm : Measure → TaskPred GF Layer → IProp GF)
+    (J : TaskPred GF Layer) (ℓt : Layer) (P : IProp GF) (f a : Val) (K : OblIds) : Prop :=
+  Fits r P ∧ ∀ μp : Measure, ∃ μ : Measure, ⊢ Perm μp J -∗ taskAt ℓt μ P f a K
+
+abbrev queueTasks (ql : Val) (ℓ : Layer) : TaskPred GF Layer :=
+  TaskClass (TaskContract r (putPerm ql ℓ))
+```
+
+`taskAt` is the Texan triple of a task, as at `e26bde2` without its credit. `TaskClass F` is the
+greatest fixed point of a monotone operator `F` on classes (`TaskClass.contract`,
+`taskClass_of_contract`, `taskClass_coind`). The contract is monotone because the class occurs
+only in the permission `putPerm ql ℓ μp J`: the triple of `putTask` for tasks of `J`, without the
+queue's handle, which is antitone in `J` (`putPerm_anti`). The queue's handle gives the
+permission at the class (`putPerm_of_isTaskQueue`), so `runTask` runs a dequeued task from its
+own handle. The element `taskElem r ql ℓ v B` has rank `r` by a manual instance (a pure guard,
+`fits_isTaskOf`), and `isTaskQueue r ql γ ℓ` has rank `Rank.succ (Rank.succ r)`.
+
+A closed task is in every class. The client proves `∃ μ, ⊢ taskAt ℓt μ P f a K`, with the
+persistent context of the proof moved into the resource `P`, and applies
+`Task.taskClass_of_closed` (`LantanaTest/HeapLang/TaskQueueUse.lean`). A reentrant family is in
+the class by coinduction, which replaces the Löb induction of the original
+(`TaskQueueClient.decrReentrant_mem`). The triple of the family is proved once, from
+`putPerm ql ℓq μp J` for any class `J` that contains the family (`decrReentrant_spec_putPerm`),
+and `Task.taskClass_coind` closes the circle. A task that puts its successor into the queue that
+stores it cannot be a stored judgment over a cut, because the judgment would have to open the
+invariant that stores it. The restriction that remains is that a task's resource fits at `r`
+(`TaskClass.fits`), so a task cannot carry the handle of its own queue.
+
 **Workarounds.**
 - A maximum that search does not simplify: `HasRank.of_eq`, as above.
 - Inferred guarantees with rank side conditions exceed the default instance size. They need
@@ -538,37 +573,6 @@ What a user of the specifications notices, and why:
    and the workers' resources `L` ask for `[HasRank L Rank.zero]`.
 
 ## 6. What was not carried over and why
-
-**`TaskQueueClient`, `TaskQueueFlagStableClient`** (plain and budget). The task
-`decrReentrant (ql, x, n)` captures `isTaskQueue ql γ ℓq`. When run, it puts its successor into
-the same queue, which opens the lock invariant that stores the task. No restatement that keeps
-the programs was found:
-- (a) A rank. The lock invariant holds tasks of rank `b`, so its handle has a rank above `b`, and
-  a task that opens it cannot fit at `b`.
-- (b) Saved propositions. A reference to the task has the rank of its content plus one, which
-  moves the cycle without breaking it.
-- (c) Application labels with a decoder. The lock invariant would be decoded by a fixed point
-  containing `lWP` over a cut that includes its own rank, which needs a monotone functional. A
-  read-modify-write contract is neither monotone nor antitone (`not_monotone_vspec`,
-  `NoStepIndex/Examples/SameInvariantWP.lean`). A greatest fixed point picks the wrong solution
-  for an eventual discharge. There is no liveness argument for this construction.
-- (d) Passing the queue at run time. A wand fits at `b` only if its premise does, and
-  `isTaskQueue rt` has rank `Rank.succ (Rank.succ rt)`.
-- (e) Trampolining. The task returns its successor and the worker enqueues it. The task
-  predicate is then a greatest fixed point over the successor, which fits by `fits_gfp_of`.
-
-Option (e) works on paper and was not attempted, because it changes the programs. In outline:
-`decrReentrant` returns `SOME (f, a')` for its successor or `NONE`; `runTask` enqueues a returned
-successor with `putTask`; the postcondition of `taskAt` becomes a disjunction whose second case
-holds the task predicate of the successor; and `isTask rt ℓ` is the greatest fixed point of that
-body, in which the predicate occurs only positively, so its rank stays `rt`. The greatest fixed
-point is enough, because termination comes from the fuel of the flag's obligation: the client's
-specification is then an induction on `n`. The cost is a variant of `TaskQueue` and both clients
-with their budget versions; the four client files were 2222 lines at `e26bde2`.
-
-The ported `TaskQueue` covers tasks of a fixed rank that do not use their own queue
-(`LantanaTest/HeapLang/TaskQueueUse.lean`). The four files of the two clients are removed from
-the tree, so that every file in it builds; they are at `e26bde2` (Q17, Q26).
 
 **`Paradox.lean`, the two-loop refutation.** Before, the file refuted a rule for a pure step that
 pays no fuel and gives no later credit, yet yields witness credits (`LwpNoLc`). Thread 0 iterated

@@ -58,14 +58,14 @@ without carriers, and temporal formulas are propositions with guarantees `P ⊨�
   and its handle is one rank above, and the fancy update is over a domain of ranks, the full
   domain or a cut (`InvDomain`). `lWP` is a greatest fixpoint, and loops are proved by
   coinduction, with coinduction hypotheses usable after a step (`lwp_coind`).
-- **Stored tasks:** the task specification that the handoff and the task queue store is a
-  judgment over the invariants below the task rank `rt`, with the registry over the cut as its
-  temporal layer, so that a task may register temporal formulas (`lwpCutReg rt`); the thread
-  that runs it lifts it to its domain (`lwp_lift_cut_reg_wand`). The reentrant client of
-  §7.3 is not part of the development: its task puts its successor into the queue that stores
-  it, and such a task has no rank, since the queue's invariant holds the tasks, so its handle is
-  above their rank, and a task opens only invariants below its rank
-  (`docs/port-without-step-indexing.md`, §6).
+- **Stored tasks:** the task specification that the handoff stores is a judgment over the
+  invariants below the task rank `rt`, with the registry over the cut as its temporal layer, so
+  that a task may register temporal formulas (`lwpCutReg rt`); the thread that runs it lifts it
+  to its domain (`lwp_lift_cut_reg_wand`). The task queue stores a task's resource and the pure
+  fact that the task is in a class of tasks, the greatest fixed point of a contract that
+  assumes the permission to put tasks of the class (`Task.TaskClass`, `TaskQueue.putPerm`). The
+  reentrant client of §7.3 puts its successor into the queue that stores it, and is in the
+  class by coinduction, where the paper uses LÖB (`docs/port-without-step-indexing.md`, §4).
 
 Lean adds what neither the paper nor the Rocq development has: crashed threads
 (`docs/activity.md`), and fairness assumptions that a language declares, with fairness witnesses
@@ -159,13 +159,14 @@ All in `HeapLang/Examples/`; each file's names are in `HeapLang.Examples.<File>`
 | Ticket lock (§7.1): `TLInv`; `TLObl`; SPEC-ACQUIRE/SPEC-RELEASE | `isFairLock`; `lockToken`; `init_spec` / `acquire_spec` / `release_spec` | `TicketLock.lean` |
 | Queue (§7.2): `QInv`; SPEC-ENQUEUE/SPEC-DEQUEUE | `isQueue` (with `worker` for the primary); `init_spec` / `enqueue_spec` / `dequeue_spec` | `Queue.lean` |
 | Task queue (§7.3): `TQInv`; SPEC-PUT-TASK/SPEC-WORKER | `isTaskQueue`; `init_spec` / `putTask_spec` / `runTask_spec` / `worker_spec` | `TaskQueue.lean` |
-| Reentrant client `decr` / `clientMain` (§7.3); SPEC-DECR/SPEC-DECR-CLIENTMAIN | none: not part of the development ([§2](#2-differences-from-the-paper)) | — |
+| Reentrant client `decr` / `clientMain` (§7.3); SPEC-DECR/SPEC-DECR-CLIENTMAIN | `decrReentrant` / `main`; `decrReentrant_spec_putPerm` (from the permission to put), `decrReentrant_mem` (in the class), `decrReentrant_spec` / `main_spec`; `adequacy` | `TaskQueueClient.lean` |
 
 **End-to-end theorems.** Each client program has three, over all fair behaviors from its initial
 configuration:
 
 - `*_adequacy` instantiates `lwp_adequacy_temporal`: `FlagFork.main_adequacy`,
-  `FlagClient.adequacy`, `HandoffClient.adequacy`, and beyond the paper
+  `FlagClient.adequacy`, `HandoffClient.adequacy`, `TaskQueueClient.adequacy`, and beyond the
+  paper
   `TicketLock2Client.ticketLockClient_adequacy` and `CertDischarge.adequacy`;
 - `*_safety_adequacy` instantiates `lwp_adequacy_safety` (for example
   `FlagFork.main_safety_adequacy`);

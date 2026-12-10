@@ -451,12 +451,12 @@ The same changes recur in every file:
 Judgment: read `Coin.lean` and one client, for instance `FlagClient.lean`, in full. For the others,
 compare the statements of the end-to-end theorems before and after.
 
-A task is stored in an invariant as a judgment over a cut at the task rank `rt` (`Handoff`,
-`TaskQueue`, `HandoffClient`). The reentrant client of the task queue, in `TaskQueueClient.lean`
-and `TaskQueueFlagStableClient.lean`, is not part of the development: its task puts its successor
-into the queue that stores it, and such a task has no rank, since the queue's invariant holds the
-tasks, so its handle is above their rank, and a task opens only invariants below its rank
-(`docs/port-without-step-indexing.md`, §6).
+A task of the handoff is stored in an invariant as a judgment over a cut at the task rank `rt`
+(`Handoff`, `HandoffClient`). The task queue stores a task's resource and the pure fact that the
+task is in a class of tasks (`Task.lean`, which the ranges do not have, and `TaskQueue.lean`);
+the reentrant client, in `TaskQueueClient.lean` and `TaskQueueFlagStableClient.lean`, puts its
+successor into the queue that stores it and is in the class by coinduction
+(`docs/port-without-step-indexing.md`, §4).
 
 Check: a trace property that end-to-end theorems conclude is weaker than its docstring says,
 `TicketLock2Client.clientSpec`. It is inherited from `main`; the row of its file says why.
@@ -479,7 +479,7 @@ Tests: `LantanaTest/HeapLang/Examples*.lean`.
 | `TicketLock2.lean` | moved +162 −210 |  | +4 −8 | The starvation-free ticket lock. Six renames; `fairLockSf` becomes `fairLockStarvationFree`. |
 | `Queue.lean` | moved +232 −254 |  | +2 −4 | The queue protected by a ticket lock (§7.2). Three renames. |
 | `TicketLockMono.lean` | moved +251 −319 |  | +2 −4 | The ticket lock whose guarantee records that `next` never decreases. Six renames. |
-| `TaskQueue.lean` | moved +142 −148 |  | +5 −12 | The task queue with a forked worker (§7.3), its tasks stored as in `Handoff`; the worker runs a task by `lwp_lift_cut_reg_wand`. `taskQueue_release_progress` becomes `release_progress`, and the helper `oblFuels_empty` is gone. |
+| `TaskQueue.lean` | moved +142 −148 |  | +5 −12 | The task queue with a forked worker (§7.3). It stores each task with its resource and its membership in the class `queueTasks r ql ℓ`, whose contract assumes the permission to put (`putPerm`); the worker gets a task's triple from the queue's handle (`putPerm_of_isTaskQueue`). `taskQueue_release_progress` becomes `release_progress`, and the helper `oblFuels_empty` is gone. |
 | `World.lean` | new +210 |  | +1 −1 | The closed world of the adequacy corollaries, now `ExFairGF Idx` at the index type of the declared assumptions (`ExGF` at `Empty`), with slots for the bill map and the fairness witnesses. |
 | `CertDischarge.lean` | moved +111 −113 |  | +1 −1 | A test of the adequacy proof: a commitment discharged in the pre-step modality of a store. The end-to-end theorems are renamed. |
 | `FlagClient.lean` | moved +147 −142 |  | +10 −10 | One thread sets the flag and another waits for it. The reference client: `pre`, `init`, `adequacy`, `safety_of`, `safety_adequacy`, `liveness_safety`. |
@@ -487,12 +487,12 @@ Tests: `LantanaTest/HeapLang/Examples*.lean`.
 | `HandoffClient.lean` | moved +149 −143 |  | +6 −10 | The program `handoffMain` of §5.2. The end-to-end theorems are renamed. |
 | `NonstrictMove.lean` | new +216 |  | +4 −4 | A move below an obligation of the same layer is unsound: a loop that never pays, and its refutation. `N`, `nonstrictMove_unsound` and `nonstrictMove_absurd` become `nonstrictN`, `unsound` and `absurd`, and `loopRun_traceStep` is new, as in `Paradox`. |
 | `Paradox.lean` | moved +183 −204 |  | +12 −11 | The no-fuel rule `LwpNoLc`, a pure step that pays no fuel, and two loops `rec loop _ := loop ()`. No theorem assumes the rule: thread `0`'s loop by the rule would need the coinduction hypothesis after a step whose continuation is a plain `lWP`. The schedule `sched` is gone and `loopRun_traceStep` is new, since a run carries no thread label. |
-| `TaskQueueClient.lean` | moved +189 −184 |  | +6 −9 | The reentrant task of §7.3; not part of the development (see the introduction of this section). |
+| `TaskQueueClient.lean` | moved +189 −184 |  | +6 −9 | The reentrant task of §7.3: its triple from the permission to put (`decrReentrant_spec_putPerm`), its membership in the class by coinduction (`decrReentrant_mem`). In the ranges: the end-to-end theorems are renamed, and `taskQueueClient_init` becomes `init`. Check: `rQueue` asks release progress of some pair of locations `next`, `curr`. The pair `next = curr` satisfies it on every trace, because its premise `c < n` is then false. So the theorems say nothing about the queue's lock, though the docstring says they do. |
 | `TicketLock2Client.lean` | new +377 |  | +2 −10 | A client that exports the starvation freedom of the lock through a commitment. `Nr`, `Nc` and `gMain_impl` are renamed; the end-to-end theorems keep their names `ticketLockClient_*`. Check: `clientSpec` asks starvation freedom of some pair of locations, and the pair `next = curr` satisfies it on every trace, because `c < t ≤ n` is then false. So the lock's starvation freedom is not in the statement. |
 | `Coin.lean` | new +319 |  | +6 −6 | Thread `0`'s `chooseNat` is the program's one fair choice, granted when it returns `0`. `waitZero` flips until `0`, and the flag client whose writer waits for `0` twice is live under fair scheduling and the coin's strong fairness. It is the worked example of `docs/fairness.md`. |
 | `FlagStableClient.lean` | moved +136 −132 |  | +10 −10 | `FlagClient` over the stable flag. One rename. |
 | `HandoffFlagStableClient.lean` | moved +147 −141 |  | +4 −6 | `HandoffClient` over the stable flag. Its task registers the formula that the flag stays set, so it is proved with the registry over the cut as its temporal layer, at task rank three. One rename. |
-| `TaskQueueFlagStableClient.lean` | moved +177 −175 |  | +6 −7 | `TaskQueueClient` over the stable flag; not part of the development. |
+| `TaskQueueFlagStableClient.lean` | moved +177 −175 |  | +6 −7 | `TaskQueueClient` over the stable flag, at task rank three. Two renames. Its end-to-end theorems conclude the same `rQueue`; see the check on `TaskQueueClient.lean`. |
 | `Lantana/HeapLang/Examples.lean` | new +30 |  |  | Aggregator of the examples. |
 
 ## 13. `ToyMach`

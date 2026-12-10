@@ -28,8 +28,7 @@ the logic without step-indexing of §3.1.  By directory:
 | `Lantana/HeapLang/Examples` | the case studies | `lantana_heap_lang/examples/` |
 
 The case studies are the programs of the Rocq development, with end-to-end theorems of the
-same shape, but for the reentrant client of the task queue, which the Lean development does not
-have (§3.6); `HeapLang/Examples/Coin.lean` exists only in Lean.
+same shape; `HeapLang/Examples/Coin.lean` exists only in Lean.
 
 ## 2. What only Lean has
 
@@ -58,10 +57,12 @@ have (§3.6); `HeapLang/Examples/Coin.lean` exists only in Lean.
   (`InvDomain`).  `lWP` is a greatest fixpoint, and loops are proved by coinduction with
   hypotheses usable after a step (`lwp_coind`), where Rocq proves them by Löb induction with
   the later credit of a step (`docs/program-logic.md`, §2).
-- **Stored tasks.**  A task stored in an invariant is a judgment over the invariants below the
-  task rank (`lwpCutReg`, which may register temporal formulas; `lwpCut` registers none), lifted
-  to the domain of the thread that runs it (`docs/program-logic.md`, §2.3), where Rocq stores
-  the weakest precondition itself.
+- **Stored tasks.**  Rocq stores the weakest precondition of a task in an invariant.  The
+  handoff stores a judgment over the invariants below the task rank (`lwpCutReg`, which may
+  register temporal formulas; `lwpCut` registers none), lifted to the domain of the thread that
+  runs it (`docs/program-logic.md`, §2.3).  The task queue stores the task's resource and the
+  pure fact that the task is in a class of tasks, a greatest fixed point
+  (`HeapLang/Examples/Task.lean`).
 - **One language per world**: languages are Iris-Lean's (`Language Expr State Obs Val`, at
   `Type`), with the evaluation contexts of `lWP` an Iris-Lean `EvContext Expr Ectx`, and the
   temporal ghost state determines the language; thread ids are list positions and pools are
@@ -226,15 +227,15 @@ have (§3.6); `HeapLang/Examples/Coin.lean` exists only in Lean.
   where Rocq has one map camera with fresh keys, and proves no theorem from the rule: its loop
   by the rule would need the coinduction hypothesis after a step whose continuation is a plain
   `lWP`.
-- **Stored tasks.**  The tasks of `Handoff` and `TaskQueue` are judgments over a cut at the
-  task rank `rt` (§3.1).  The reentrant client of the task queue (`TaskQueueClient` and its
-  variant over the stable flag) is not part of the development: its task puts its successor
-  into the queue that stores it, and such a task has no rank, since the queue's invariant holds
-  the tasks, so its handle is above their rank, and a task opens only invariants below its rank
-  (`docs/port-without-step-indexing.md`, §6).
+- **Stored tasks.**  The tasks of `Handoff` are judgments over a cut at the task rank `rt`
+  (§3.1).  The tasks of `TaskQueue` are stored with their membership in the class
+  `queueTasks r ql ℓ`, whose contract assumes the permission to put tasks of the class, not the
+  queue's handle.  The reentrant task of `TaskQueueClient` (and of its variant over the stable
+  flag) is in the class by coinduction (`decrReentrant_mem`), where Rocq strips the later of
+  the induction hypothesis with a later credit carried by the task's resource.
 - **Smaller points.**  `Queue.dequeueRes` names what Rocq writes as a `match` in a
   postcondition; Rocq's `R_queue` has two unused existentials.
-  `HeapLang/Examples/Coin.lean` exists only in Lean.
+  `taskQueueClient_flag_stays` and `HeapLang/Examples/Coin.lean` exist only in Lean.
 
 ### 3.7 Names
 
