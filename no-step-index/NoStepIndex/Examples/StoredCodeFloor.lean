@@ -157,7 +157,7 @@ theorem isFun_le (h : r ≤ r') : isFun r b J f Pre Post ⊢ isFun r' b J f Pre 
 
 /-- **The call**, at the mask `cut b`, at any coinduction hypothesis `X`: the specification, the
 precondition, and what the postcondition gives. -/
-theorem isFun_call [J.Composable] {X : Cfg I U → QProp I U} {a : Val} {Φ : Val → QProp I U} :
+theorem isFun_call {X : Cfg I U → QProp I U} {a : Val} {Φ : Val → QProp I U} :
     isFun r b J f Pre Post ∗ Pre a ∗ (∀ v, Post a v -∗ Φ v) ⊢
       pwpAt b J X (cut b) hl(v(&f) v(&a)) Φ := by
   iintro ⟨#Hf, HP, HΦ⟩
@@ -168,7 +168,7 @@ theorem isFun_call [J.Composable] {X : Cfg I U → QProp I U} {a : Val} {Φ : Va
   · iexact HΦ
 
 /-- The call, with the postcondition of the specification. -/
-theorem isFun_call_post [J.Composable] {X : Cfg I U → QProp I U} {a : Val} :
+theorem isFun_call_post {X : Cfg I U → QProp I U} {a : Val} :
     isFun r b J f Pre Post ∗ Pre a ⊢ pwpAt b J X (cut b) hl(v(&f) v(&a)) (Post a) := by
   iintro ⟨#Hf, HP⟩
   iapply isFun_call
@@ -181,7 +181,7 @@ theorem isFun_call_post [J.Composable] {X : Cfg I U → QProp I U} {a : Val} :
 
 /-- **The consequence rule**: contravariant in the precondition, covariant in the postcondition.
 The specification is introduced again by `imodintro`, with itself (rank `r`) in the context. -/
-theorem isFun_weaken [J.Composable] (hPre : ∀ a, Pre' a ⊢ Pre a)
+theorem isFun_weaken (hPre : ∀ a, Pre' a ⊢ Pre a)
     (hPost : ∀ a v, Post a v ⊢ Post' a v) :
     isFun r b J f Pre Post ⊢ isFun r b J f Pre' Post' := by
   iintro #Hf
@@ -198,7 +198,7 @@ theorem isFun_weaken [J.Composable] (hPre : ∀ a, Pre' a ⊢ Pre a)
     iexact H
 
 /-- The consequence rule with the two entailments given as wands stored at `r`. -/
-theorem isFun_weaken_floor [J.Composable] :
+theorem isFun_weaken_floor :
     isFun r b J f Pre Post ∗ floor r iprop(□ ∀ a, Pre' a -∗ Pre a) ∗
         floor r iprop(□ ∀ a v, Post a v -∗ Post' a v) ⊢
       isFun r b J f Pre' Post' := by
@@ -267,7 +267,7 @@ def twiceV : Val := hl_val(λ f x, f (f x))
 
 section Twice
 
-variable [InvGS I QBase U] {r b : I} {J : QIface I U} [J.Composable] {f : Val}
+variable [InvGS I QBase U] {r b : I} {J : QIface I U} {f : Val}
   {P : Val → QProp I U} {Q : Val → Val → QProp I U}
 
 /-- `twice f` returns a closure whose specification is obtained from that of `f` and a closed
@@ -312,7 +312,7 @@ abbrev repeatClo (g : Val) : Val :=
 
 section Repeat
 
-variable [InvGS I QBase U] {r b : I} {J : QIface I U} [J.Composable] {g : Val}
+variable [InvGS I QBase U] {r b : I} {J : QIface I U} {g : Val}
   {R : QProp I U}
 
 variable (R) in
@@ -381,7 +381,7 @@ abbrev counterState (c : Loc) : QProp I U := iprop(∃ n : Int, c ↦ hl_val(#n)
 
 section Counter
 
-variable [InvGS I QBase U] {r b : I} {J : QIface I U} [J.Composable]
+variable [InvGS I QBase U] {r b : I} {J : QIface I U}
 
 /-- `mkCounter ()` returns a closure whose pre- and postcondition are the state of its cell, and
 the cell. The specification is introduced from the empty context (the points-to is split off
@@ -478,9 +478,8 @@ abbrev isCell (N : Name → Prop) (l : Loc) : QProp I U := invP N (cellBody r b 
 example (N : Name → Prop) (l : Loc) : HasRank (isCell r b J Pre Post N l) (Rank.succ r) :=
   inferInstance
 
-variable {r b J Pre Post} [J.Composable] {N : Name → Prop} {l : Loc}
+variable {r b J Pre Post} {N : Name → Prop} {l : Loc}
 
-omit [J.Composable] in
 /-- `set l g` puts a closure with the specification of the cell into it, at the level `b`, at any
 mask that contains the names of the cell. -/
 theorem set_spec (hrb : r < b) {X : Cfg I U → QProp I U} {E : NSet (IName I)}
@@ -546,7 +545,7 @@ abbrev truePost : Val → Val → QProp I U := fun _ _ => iprop(True)
 
 section MainA
 
-variable [InvGS I QBase U] {r b : I} {J : QIface I U} [J.Composable]
+variable [InvGS I QBase U] {r b : I} {J : QIface I U}
 
 /-- **The main program of part A**, at the level `b`, with the cell at a rank `r` with
 `1 ≤ r < b` (the counters' invariants have rank `0`, their handles rank `1`). The forked thread
@@ -651,7 +650,7 @@ example : FitsBelow (Rank.succ r) (isCell r b J Pre Post N l) := inferInstance
 
 /-- **A closure that captures the cell's handle**, specified at the rank `Rank.succ r` of the
 handle: it calls the cell's content. At the rank `r` of the cell the introduction fails. -/
-theorem mkCaller_spec [J.Composable] (hrb : r < b) {X : Cfg I U → QProp I U}
+theorem mkCaller_spec (hrb : r < b) {X : Cfg I U → QProp I U}
     {E : NSet (IName I)} :
     isCell r b J Pre Post N l ⊢ pwpAt b J X E hl(v(&mkCallerV) #l)
       (fun g => isFun (Rank.succ r) b J g Pre Post) := by
@@ -671,7 +670,7 @@ theorem mkCaller_spec [J.Composable] (hrb : r < b) {X : Cfg I U → QProp I U}
 
 /-- The caller is stored in a cell of the rank `Rank.succ r` (below the level `b`), whose
 content calls the content of the cell of rank `r`. -/
-theorem storeCaller_spec [J.Composable] (hrb : Rank.succ r < b)
+theorem storeCaller_spec (hrb : Rank.succ r < b)
     (hN' : ∀ l : List Name, ∃ i, i ∉ l ∧ N' i) {X : Cfg I U → QProp I U} {E : NSet (IName I)} :
     isCell r b J Pre Post N l ⊢ pwpAt b J X E hl(v(&storeCallerV) #l)
       (fun v => iprop(∃ l' : Loc, ⌜v = hl_val(#l')⌝ ∗
@@ -740,7 +739,7 @@ abbrev isSlot (N : Name → Prop) (Post : Val → QProp I U) (s : Loc) : QProp I
 variable {r b J} {N : Name → Prop} {Post : Val → QProp I U} {s : Loc}
 
 /-- **Running a task**, at the mask `cut b`, at any coinduction hypothesis. -/
-theorem isTask_run [J.Composable] {X : Cfg I U → QProp I U} {f a : Val} {Φ : Val → QProp I U} :
+theorem isTask_run {X : Cfg I U → QProp I U} {f a : Val} {Φ : Val → QProp I U} :
     isTask r b J f a Post ∗ (∀ v, Post v -∗ Φ v) ⊢ pwpAt b J X (cut b) hl(v(&f) v(&a)) Φ := by
   iintro ⟨Ht, HΦ⟩
   iapply pwp_wand
@@ -775,7 +774,7 @@ abbrev recvHyp : Cfg I U → QProp I U := fun c =>
 
 /-- One round of `recv`: an empty slot loops back to the hypothesis (after the β-step of the
 match's branch); a full slot is emptied and its task run in tail position. -/
-theorem recvHyp_pwp [J.Composable] (hrb : r < b) (c : Cfg I U) :
+theorem recvHyp_pwp (hrb : r < b) (c : Cfg I U) :
     recvHyp r b J N Post s c ⊢ pwpAt b J (recvHyp r b J N Post s) c.1 c.2.1 c.2.2 := by
   iintro ⟨%hc, #Hslot⟩
   subst hc
@@ -810,7 +809,7 @@ theorem recvHyp_pwp [J.Composable] (hrb : r < b) (c : Cfg I U) :
       iexact H
 
 /-- **`recv`** returns with the postcondition of the slot's tasks, at the mask `cut b`. -/
-theorem recv_spec [J.Composable] (hrb : r < b) :
+theorem recv_spec (hrb : r < b) :
     isSlot r b J N Post s ⊢ pwpAt b J ⊥ (cut b) hl(v(&recvV) #s) Post := by
   iintro #Hslot
   iapply pwp_pcoind (recvHyp_pwp (r := r) (J := J) (N := N) (Post := Post) (s := s) hrb)
@@ -842,7 +841,7 @@ abbrev taskPost (x : Loc) : Val → QProp I U := fun _ => iprop(x ↦ hl_val(#1)
 
 section Client
 
-variable [InvGS I QBase U] {r b : I} {J : QIface I U} [J.Composable]
+variable [InvGS I QBase U] {r b : I} {J : QIface I U}
 
 /-- **The task's specification**, an ordinary judgment at the level `b`: from the points-to of
 `x` and the handle of `y`'s invariant (rank zero), opened twice at the level `b`. -/

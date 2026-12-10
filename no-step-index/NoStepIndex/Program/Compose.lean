@@ -8,8 +8,10 @@ Besides the mask, the weakest precondition `pwp S d J X E e Φ`
 program: the domain `S` of the invariant names that it may use and the decoder `d` that reads
 their labels (together, the *world*), and the interface `J` of the operations that it uses
 without implementing them. This file gives the composition rules for the three parameters.
-The monotonicity rules hold against every interface; linking asks for a composable client
-interface (the interface of a call specification is one).
+The monotonicity rules hold against every interface; linking (`pwp_link`) asks the client
+interface to be monotone in the mask (`Iface.MaskMono`), and linking a call specification, whose
+obligation does not mention the client's evaluation context (`CallSpec.pwp_link_call`), asks the
+residual interface to be composable.
 
 ## The orders
 
@@ -19,7 +21,9 @@ interface (the interface of a call specification is one).
   `Iface.le_union_right`, `Iface.union_le`). The interface of every call specification is
   composable (`Iface.Composable`, `CallSpec.composable_iface`), so are `∅` and the union of two
   composable interfaces (`Iface.composable_empty`, `Iface.composable_union`), and other
-  interfaces can be (the context store of the kernel, `Examples/Kernel/Store.lean`). That an
+  interfaces can be (the context store of the kernel, `Examples/Kernel/Store.lean`). A composable
+  interface is monotone in the mask (`Iface.MaskMono`), and so are `∅` and the union of two
+  interfaces monotone in the mask (`Iface.maskMono_empty`, `Iface.maskMono_union`). That an
   interface is contained in a tree of unions is found by instance search (`Iface.Sub`).
 * *Worlds* are ordered by extension (`SubWorld`, `NoStepIndex/Inv/WorldOrder.lean`): the domain
   grows and every masked update of the smaller world is one of the larger. Decoders that agree
@@ -69,8 +73,9 @@ hypotheses; two checks without ghost state close the file.
 
 The same for interfaces that are not call specifications: `Iface.family tok J` is the interface
 "an operation of `J h`, for some `h` whose token is given"; for call specifications it agrees with
-the interface of the family (`CallSpec.iface_family`). It is composable and frames persistent
-propositions when every instance does (`Iface.composable_family`, `Iface.persFrame_family`), and
+the interface of the family (`CallSpec.iface_family`). It is monotone in the mask, composable or
+frames persistent propositions when every instance is or does (`Iface.maskMono_family`,
+`Iface.composable_family`, `Iface.persFrame_family`), and
 it is linked by `pwp_link_family`, the analogue of `CallSpec.Implements.family` directly on top of
 `pwp_link`.
 
@@ -497,16 +502,22 @@ section ifaceFamily
 variable {PROP : Type _} [BI PROP] {Nm Expr State Obs Val : Type _}
   [Language Expr State Obs Val] {H : Type _} {tok : H → PROP}
 
+/-- The interface of a family of interfaces over tokens that are monotone in the mask is
+monotone in the mask. -/
+instance Iface.maskMono_family {J : H → Iface PROP Nm Expr Val} [hJ : ∀ h, (J h).MaskMono] :
+    (Iface.family tok J).MaskMono :=
+  ⟨fun W hW E E' e Φ hE =>
+    exists_mono fun h => sep_mono_right ((hJ h).mask_mono W hW E E' e Φ hE)⟩
+
 /-- The interface of a family of composable interfaces over tokens is composable: the token is
 carried along, and the instance is composable. -/
 instance Iface.composable_family {J : H → Iface PROP Nm Expr Val} [hJ : ∀ h, (J h).Composable] :
     (Iface.family tok J).Composable where
+  toMaskMono := Iface.maskMono_family
   not_value W E v Φ := exists_elim fun h =>
     (sep_mono_right ((hJ h).not_value W E v Φ)).trans sep_false.1
   ctx_frame ctx _ F W E e Ψ Φ := sep_exists_right.1.trans <| exists_mono fun h =>
     sep_assoc.1.trans (sep_mono_right ((hJ h).ctx_frame ctx F W E e Ψ Φ))
-  mask_mono W hW E E' e Φ hE :=
-    exists_mono fun h => sep_mono_right ((hJ h).mask_mono W hW E E' e Φ hE)
 
 end ifaceFamily
 
@@ -721,9 +732,10 @@ example [∀ h, Persistent (tok h)] {C : H → CallSpec PROP Nm Expr Val} [∀ h
     CallSpec.pwp_of_instance
 
 /-- **Linking a family of interfaces.** A weakest precondition against the family of the
-interfaces `J h` over the tokens `tok`, over `S`, with the persistent handles `R₀` of the
-invariants named in `T`, at a mask `E` that contains `T`, is one against the composable residual
-interface `J'` over `S ∪ T` at the same mask, if the handles `R₀` and the token of an instance
+interfaces `J h` over the tokens `tok` (monotone in the mask, as `pwp_link` asks), over `S`, with
+the persistent handles `R₀` of the invariants named in `T`, at a mask `E` that contains `T`, is
+one against any residual interface `J'` over `S ∪ T` at the same mask, if the handles `R₀` and
+the token of an instance
 give that instance's persistent handle `Rh h` under a masked update (`hlook`), and every
 operation of `J h` at a mask that contains `T` is implemented with the handles `R₀ ∗ Rh h`
 (`hlink`, the obligation of `pwp_link` for the one instance). The continuations of the
@@ -731,7 +743,7 @@ implementation of an instance, in the linked family of `R₀ ∗ Rh h`, return t
 of `R₀` (`linked_mono_handle`). The interfaces need not be call specifications
 (`CallSpec.Implements.family` is the form for call specifications). -/
 theorem pwp_link_family {T : NSet Nm} {R₀ : PROP} {J : H → Iface PROP Nm Expr Val}
-    {Rh : H → PROP} [(Iface.family tok J).Composable] [Persistent R₀]
+    {Rh : H → PROP} [(Iface.family tok J).MaskMono] [Persistent R₀]
     [∀ h, Persistent (Rh h)]
     (hlook : ∀ h E, NSet.Subset T E → R₀ ∗ tok h ⊢ fupd (NSet.union S T) d E E (Rh h))
     (hlink : ∀ h E e Φ, NSet.Subset T E →

@@ -321,7 +321,7 @@ def twoCountersV : Val := hl_val(λ _,
 section Counter
 
 variable {S : NSet (IName I)} {d : Label I QBase U → SProp I U} {J : SIface I U}
-  [J.Composable] {X : SCfg I U → SProp I U} {E : NSet (IName I)} {Φ : Val → SProp I U}
+  {X : SCfg I U → SProp I U} {E : NSet (IName I)} {Φ : Val → SProp I U}
 
 /-- **The specification of `mkCounter`, in the ordinary form**: from nothing, it returns a pair
 `(l, c)` where `l` is a lock protecting the counter cell `c` (`knows l (counterRes c)`). -/
@@ -443,7 +443,7 @@ def mainSpawnV : Val := hl_val(λ _, v(&spawnerV) #())
 section Fork
 
 variable {S : NSet (IName I)} {d : Label I QBase U → SProp I U} {J : SIface I U}
-  [J.Composable] {X : SCfg I U → SProp I U} {E : NSet (IName I)} {Φ : Val → SProp I U}
+  {X : SCfg I U → SProp I U} {E : NSet (IName I)} {Φ : Val → SProp I U}
 
 /-- **The handle goes to forked threads.** `mainFork` creates a lock and forks two threads that
 use it: the fork rule gives each forked thread propositions of the parent, here the persistent
@@ -600,7 +600,7 @@ theorem noop_taskWp {a : Val} : ⊢ taskWp s (∅ : QIface I U) noopV a := by
   itrivial
 
 variable {S : NSet (IName I)} {d : Label I QBase U → SProp I U} {J : SIface I U}
-  [J.Composable] {X : SCfg I U → SProp I U} {E : NSet (IName I)} {Φ : Val → SProp I U}
+  {X : SCfg I U → SProp I U} {E : NSet (IName I)} {Φ : Val → SProp I U}
 
 /-- **Creating the lock of a slot, at run time, in a function.** `mkSlot (f, a)`, with the base
 judgment of the task embedded, returns `(l, c)` with `knows l (slotRes s c)`: a lock protecting

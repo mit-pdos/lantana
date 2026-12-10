@@ -442,7 +442,7 @@ variable [InvGS I QBase U] {r b : I} {E₀ : NSet (IName I)} {N : Name → Prop}
 the names of the lock invariant: `put` is `put_specF`; `runTask` takes a task out, eliminates the
 floor (`iexact`) and runs the stored judgment, at the mask `E₀`, raised to the mask of the call and
 handed back to the linking theorem in tail position (`linked_intro`). No condition on `J`. -/
-theorem queue_implementsF {J J' : QIface I U} [J.Composable] :
+theorem queue_implementsF {J J' : QIface I U} :
     (queueCallsF r E₀ q).Implements (cut b) (dec InvGS.interp) J (nspace r N)
       (isQueueF r b E₀ N q J) J' := by
   intro T R hR hT hRR E e Q hE
@@ -510,7 +510,7 @@ theorem worker_specF (hrb : r < b) (hE₀ : NSet.Subset E₀ (cut b)) :
 
 /-- Creating a queue with its worker in a larger program, at the level `b`: as
 `TaskQueue.init_spec_of_worker`, with the handle of the floor queue. -/
-theorem init_spec_of_workerF {J : Val → QIface I U} {J₀ : QIface I U} [J₀.Composable]
+theorem init_spec_of_workerF {J : Val → QIface I U} {J₀ : QIface I U}
     {X : Cfg I U → QProp I U} {E : NSet (IName I)} {Φ : Val → QProp I U}
     (h : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
     iprop(∀ q, isQueueF (U := U) r b E₀ N q (J q) -∗
@@ -702,7 +702,7 @@ abbrev counterInv : QProp I U := invP Ny (iprop(∃ n : Int, y ↦ hl_val(#n)))
 
 /-- `incr y` opens the counter's invariant twice (at the load and at the store), at the level
 `b`, against any interface. -/
-theorem incr_spec {J : QIface I U} [J.Composable] (hzb : Rank.zero < b) :
+theorem incr_spec {J : QIface I U} (hzb : Rank.zero < b) :
     counterInv Ny y ⊢ pwpAt b J ⊥ (cut b) hl(v(&incrV) #y) (fun _ => iprop(True)) := by
   iintro #Hy
   hl_rec
