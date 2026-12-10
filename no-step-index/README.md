@@ -150,14 +150,25 @@ at once.
   world, against every larger interface, at every larger mask, with no disjointness condition. A
   library states its specifications once, in the smallest world.
 * *Implementations* compose (`CallSpec.Implements`): the implementations of a union of call
-  specifications are the unions of implementations (`Implements.union`), and a first-order
-  specification (no callback, `CallSpec.FirstOrder`) passes through the link of another library
-  untouched (`Implements.pass`). Hence partial linking (`CallSpec.pwp_link_residual`) and the
-  simultaneous linking of libraries whose callbacks call each other (`CallSpec.pwp_link_union`).
+  specifications are the unions of implementations (`Implements.union`); a library whose
+  operations are closed programs implements its specification against every residual interface
+  (`Implements.of_closed`); a first-order specification (no callback, `CallSpec.FirstOrder`)
+  passes through the link of another library untouched (`Implements.pass`), and one with
+  callbacks passes as its shift (`CallSpec.Shift`). Hence partial linking
+  (`CallSpec.pwp_link_residual`, `pwp_link_residual_shift`) and the simultaneous linking of
+  libraries whose callbacks call each other (`CallSpec.pwp_link_union`). An implementation may
+  run a client's callback under its own evaluation context, between two pieces of its own code
+  (`linkedCtx`, `pwp_link_ctx`).
 * *Decoders of separate libraries* combine by a sum of label signatures, in the style of "data
   types à la carte" (`LabelIn`, `SubBlock`, `SubBlock.sum`, `SubBlock.Solves`): a library is
   stated against any ambient signature that contains its labels and any decoder that solves its
   block, and a program takes a solution of the sum.
+* *What it does not give.* `pwp` is not monotone in the decoder alone (the decoder occurs on
+  both sides of every masked update): the rule is agreement on the labels that the names of the
+  domain admit, for every interface and hypothesis (`pwp_congr_dec_hyp`). An implementation is
+  stated for one client domain; a client over a smaller domain is weakened to it first, and a
+  closed program is lifted after linking. Libraries that store callbacks at the same rank are
+  linked at once, not one after the other. The total `twp` has no interface.
 
 Adequacy has two halves. The half inside the logic is generic (`Program/Adequacy.lean`: preservation along
 steps, progress, postconditions). The half in the model is in the tower (`Tower/Adequacy.lean`):
