@@ -5,7 +5,13 @@ file comes after every listed file that it imports. Each file has a short remark
 what the branches changed, and for some files what to check.
 
 `agent/fuel-study` contains `agent/machine`. One checkout of `agent/fuel-study` at `3bb28fd` shows
-the final state of every file below, and the remarks use the names of that state.
+the state in which the three ranges end.
+
+The remarks describe the files as they are in the development, on the logic without
+step-indexing of `no-step-index/` (`no-step-index/README.md`): propositions on a tower of resource
+worlds indexed by ranks, invariants at ranks and no later modality, and `lWP` a greatest fixpoint
+with coinduction hypotheses. The row of a file that the development does not have says so, and
+the introduction of each section names the files of its layer that the ranges did not change.
 
 ## 1. Scope
 
@@ -157,10 +163,15 @@ decreasing order of what a mistake would cost.
    - `Lantana/ToyMach/Lang.lean` (with its `Crash` instance), `Spec.lean`, `SpecBytes.lean`,
      `SpecNoStuck.lean`, `Fairness.lean`, and the statement of `toy_theorem` in `Liveness.lean`.
    - `Lantana/HeapLang/Fairness.lean`, the statement of `Coin.adequacy`, and the trace properties
-     that the other examples' end-to-end theorems conclude (`rMain`, `rClient`, `rQueue`,
-     `clientSpec`).
+     that the other examples' end-to-end theorems conclude (`rMain`, `rClient`, `clientSpec`).
 2. **The interfaces that proofs are written against.** Read the statements.
-   - `Lantana/ProgramLogic/OblForest.lean`, `WeakestPre.lean` (`lwp.step`) and `Lifting.lean`.
+   - The ranks of propositions in `Lantana/BaseLogic/IProp.lean` (`HasRank`, `Fits`, `IPropAt`),
+     the domain of the fancy update in `FUpd.lean` (`InvDomain`, `FullDomain`, `InDomain`), and the
+     rules of invariants at ranks in `Invariants.lean`.
+   - `Lantana/ProgramLogic/OblForest.lean`, `WeakestPre.lean` (`lwp.step`, and the coinduction
+     hypotheses with `lwp_base`, `lwp_step_intro` and `lwp_coind`) and `Lifting.lean`.
+   - The judgments over a cut, which tasks are stored as: `Lantana/ProgramLogic/Cut.lean`,
+     `CutLift.lean` and `Lantana/Trace/CutReg.lean`.
    - The new rules of `Lantana/Trace/TemporalFormulaRules.lean`, and `Lantana/Trace/CrashRegistry/`.
    - `Lantana/ToyMach/Rules.lean` and `RulesAt.lean`, with the definitions `wpHartAt`, `wpDevAt` and
      `wpPower` of `BaseLemmas.lean` that they are stated in.
@@ -168,7 +179,10 @@ decreasing order of what a mistake would cost.
 3. **The model behind the interface.** `Lantana/BaseLogic/Model/OForest.lean`, `OFair.lean`,
    `MUpd.lean` and `OPreds.lean` hold most of the model's new code. The end-to-end theorems mention
    the model only through the class `ModelGS` in the hypothesis of the adequacy theorems, so a
-   definition there cannot change what a proved theorem says; read them for maintainability.
+   definition there cannot change what a proved theorem says; read them for maintainability. The
+   same holds of the model of the propositions, the tower of `no-step-index/NoStepIndex/Tower/`
+   and the fancy update of `no-step-index/NoStepIndex/Mask/`, which the hypothesis reaches through
+   `IProp GF` and the classes `InvGS`, `InvDomain` and `FullDomain`.
 4. **Renames and moves.** `Algebra`, the first part of `BaseLogic` apart from its three new files,
    the adapted files of `Trace`, and the examples of HeapLang. Skim the diffs.
 
@@ -242,9 +256,13 @@ Judgment: skim the diffs; no file needs a full read. Tests: `LantanaTest/Algebra
 
 All changes but the cleanup's are on `agent/machine`. The layer has two parts.
 
-The first part is the logic library: updates, credits, invariants and ghost state in any universe.
-Its changes are renames, two files moved from the examples, and three new files (`BigOp.lean`,
-`LaterPersistent.lean`, `CInvariants.lean`).
+The first part is the logic library: the fancy update, invariants and ghost state in any universe,
+over the propositions of `NoStepIndex`. The ranges renamed declarations, moved two files from the
+examples and added three (`BigOp.lean`, `LaterPersistent.lean`, `CInvariants.lean`). The layer
+also has `IProp.lean` (the propositions `IProp GF` at a world signature and their ranks),
+`ClosedWorld.lean` (the closed worlds `WorldSig.closed`) and `Model/Cut.lean` (the model updates
+over a cut, with ranks). It has no file on the later, later credits, the relational update or
+satisfiability, so the four rows of such files say "not in the development".
 
 The second part is the obligation model: `Obligation.lean`, `Witness.lean`, `ModelRel.lean`,
 `Forest.lean`, `FairWitness.lean`, `Model/` and `Model.lean`. Three files of the first part
@@ -257,23 +275,24 @@ assumptions.
 Judgment: read `Model/OForest.lean`, `Model/OFair.lean`, `Model/MUpd.lean` and `Model/OPreds.lean`
 in full, and skim the rest. Program proofs see the model only through the interface of section 9.
 
-Tests: `LantanaTest/Credits.lean`, `FUpd.lean`, `IrisIdioms.lean`, `Model.lean`, `OSat.lean`,
-`OWit.lean`, `OForest.lean`, `OFair.lean`, `OPreds.lean`.
+Tests: `LantanaTest/Cameras.lean`, `ClosedWorld.lean`, `FUpd.lean`, `IrisIdioms.lean`,
+`Model.lean`, `OSat.lean`, `OWit.lean`, `OForest.lean`, `OFair.lean`, `OPreds.lean`,
+`MUpdCut.lean`.
 
 | File | `machine` | `fuel-study` | `cleanup` | Remark |
 |---|---|---|---|---|
 | `BigOp.lean` | new +81 |  | +73 −4 | Facts on big separating conjunctions that Iris-Lean does not state: `bigSepM_skolem` chooses the witnesses of an existential as one function, and `bigSepM_insert_acc_2` takes two entries out and puts them back changed. Cleanup: `bigSepM_restrict` and the lemmas on sets of obligations (`OblIds.bigSepS_insert`, `OblIds.bigSepS_erase`, `OblIds.bigSepS_union_2`, `OblIds.bigSepS_wand_intro`) moved here from the layers above. |
-| `LaterPersistent.lean` | new +81 |  | +4 −3 | With transfinite step indices a later commutes with neither `∗` nor `∃`. Two cases hold anyway: `later_sep_persistent_right` and `later_exists_timeless_persistent`. The theorem `later_exists_auth_own` applies the second to the authority of a monotone list, for the crash registry. |
-| `RUpd.lean` | +30 −90 |  |  | Renames to Iris-Lean's suffixes: `_l` and `_r` to `_left` and `_right`, `rupd_idemp` to `rupd_idem`, `except_0_rupd` to `except0_rupd`. Rocq annotations removed. |
-| `LaterCredits.lean` | +77 −122 |  | +1 −1 | `ALC` is renamed `alc`, with its rules and proof-mode instances. New: `uPred_bi_lc`, `lc_eq` and `uPred_bi_bupd_lc`, which give Iris-Lean's credits `£ n` over Lantana's update. |
-| `FUpd.lean` | +51 −98 |  | +2 −2 | `uPred_fupd` is renamed `uPredFUpd` and `ALCb` is renamed `alcIf`. The three lemmas `lc_fupd_*` give way to the instance `uPred_bi_fupd_lc`. Its field is Iris-Lean's `lc_fupd_elim_later`, and Iris-Lean derives `lc_fupd_add_later` and `lc_fupd_add_laterN` from it, with the statements of the removed lemmas (`£` for `£ₙ`). |
+| `LaterPersistent.lean` | new +81 |  | +4 −3 | Not in the development, which has no later. In the ranges: two cases in which a later commutes with `∗` or `∃`, for the crash registry. |
+| `RUpd.lean` | +30 −90 |  |  | Not in the development: the fancy update is the tower's. In the ranges: renames to Iris-Lean's suffixes. |
+| `LaterCredits.lean` | +77 −122 |  | +1 −1 | Not in the development, which has no later credits. In the ranges: renames, and Iris-Lean's credits over Lantana's update. |
+| `FUpd.lean` | +51 −98 |  | +2 −2 | The fancy update `\|={E₁,E₂}=> P` of the tower, with two classes: `InvGS GF`, the interpretation of the application labels, and `InvDomain GF`, the domain of world satisfaction, the full domain `InvDomain.full` or a cut `InvDomain.cut b`; `FullDomain GF` and `InDomain GF r` say which ranks the domain has. In the ranges: renames, and Iris-Lean's credit classes in place of three lemmas on credits. |
 | `GhostMapP.lean` | moved +47 −47 |  | +0 −2 | Moved from `Lantana/Examples/`. Ghost maps with values in any universe. `ghostMapP_auth` and `ghostMapP_elem` are renamed `ghostMapPAuth` and `ghostMapPElem`, with their lemmas. |
 | `LockLevel.lean` | moved +10 −12 |  | +1 −1 | Moved from `Lantana/Examples/`. The ghost state of the levels of the ticket locks. Two renames: `lockLevelLb_of_lockLevel`, `lockLevel_lockLevelLb_valid`. |
 | `MonoListP.lean` | +63 −63 |  |  | Renames: `MonoListGP` to `MonoListPG`, and `auth_own`, `lb_own`, `idx_own` with their lemmas to `authOwn`, `lbOwn`, `idxOwn`. Two lemmas keep the old words, as in Iris-Lean: `idx_agree` and `auth_idx_lookup`. |
-| `Invariants.lean` | +76 −113 |  | +16 −16 | Renames: `own_inv` to `ownInv`, `except_0_inv` to `except0_inv`, `is_except_0_inv` to `isExcept0_inv`, and the suffixes `_l`, `_r` to `_left`, `_right`. Rocq annotations removed. The cleanup carries the first rename to the lemmas: `ownInv_acc`, `ownInv_alloc`, `ownInv_alloc_open`, `inv_of_ownInv`. |
+| `Invariants.lean` | +76 −113 |  | +16 −16 | `inv N P` at the rank found by `HasRank P r`, its handle at `Rank.succ r`; Iris-Lean's rules without the later (`inv_alloc`, `inv_acc`, `inv_open_fupd`), for a rank in the domain (`InDomain GF r`). In the ranges: renames to Iris-Lean's suffixes, and Rocq annotations removed. |
 | `Obligation.lean` | +90 −345 |  | +2 −2 | Twenty-eight declarations move out: the pointwise relations with their lemmas, and the fresh key, to `Prelude/NatMap.lean`, and `option_rel_inv` to `Prelude/List.lean` as `Option.Rel.inv`. `Obl` and `Obls` are renamed `Obligation` and `Obligations`, and their relations are capitalised (`Progress`, `Discharge`, `Step`, `Keep`, `CondOwner`, `Alloc`, `CondStep`, `CondProgress`). New: the `LE` instances of both. |
-| `Satisfiable.lean` | +39 −68 |  | +7 −6 | Renames (`sat_impl` to `sat_imp`, `sat_ALC` to `sat_alc`, and six more) and one new law, `sat_except0`. |
-| `CInvariants.lean` | new +266 |  | +5 −5 | Cancelable invariants: `cinv N γ P` is `inv N (P ∨ own γ 1)`. It is Iris-Lean's `CInvariants` instantiated again over Lantana's `inv`. Check: the statements are the original's. |
+| `Satisfiable.lean` | +39 −68 |  | +7 −6 | Not in the development: the world satisfaction is the tower's. In the ranges: eight renames and one new law. |
+| `CInvariants.lean` | new +266 |  | +5 −5 | Cancelable invariants: `cinv N γ P` is `inv N (P ∨ own γ 1)`. It is Iris-Lean's `CInvariants` instantiated again over Lantana's `inv`. Check: the statements are the original's without the later. |
 | `InvHeap.lean` | +26 −60 |  | +5 −5 | Renames: `invHeapPreS` to `InvHeapGpreS`, `invHeapGS` to `InvHeapGS`. Rocq annotations removed. |
 | `Model/MapBigOp.lean` | +25 −22 |  | +4 −35 | Two lemmas carry a big separating conjunction over a map along a pointwise relation `MapForall2 R m₁ m₂` (`bigSepM_mapForall2`, `bigSepM_mapForall2_bupd`). Follows the rename of `mapForall2` to `MapForall2`. Cleanup: its four lemmas on the relation alone moved to `Prelude/NatMap.lean`. |
 | `Model/ModelHistory.lean` | +84 −134 |  | +1 −0 | The model history: an append-only list of events `(n, Ω)` with persistent snapshots `eventObl`. `eventLe` is renamed `EventLe`. Three lemmas on lists moved to `Prelude/List.lean`. |
@@ -299,13 +318,16 @@ Read `docs/program-logic.md` first.
 On `agent/machine` the layer takes Iris-Lean's language classes in place of its own copies. It adds
 crashed threads, steps that emit events, and fairness assumptions that a language declares, and it
 gains the lifting lemmas in several shapes. `agent/fuel-study` adds four lifting lemmas with a model
-update in front of the step, in `Lifting.lean` and `OwnedActions.lean`.
+update in front of the step, in `Lifting.lean` and `OwnedActions.lean`. The layer also has
+`Coind.lean` (the tactic `lwp_coind`), `Cut.lean` (the judgment over a cut `lwpCut` and its rank)
+and `CutLift.lean` (its lifts to the domain of the thread); see `docs/program-logic.md`, §2.
 
 Judgment: `OblForest.lean` is the interface that every program proof uses, so read each new
 statement there. `WeakestPre.lean` holds the definition of the logic.
 
 Tests: `LantanaTest/Notation.lean`, `OblForestRules.lean`, `FairRules.lean`, `WeakestPre.lean`,
-`Registry.lean`, `OwnedActions.lean`, `LiftingShapes.lean`, `Custody.lean`.
+`Coind.lean`, `Registry.lean`, `OwnedActions.lean`, `LiftingShapes.lean`, `Custody.lean`,
+`LwpCut.lean`, `LwpCutLift.lean`.
 
 | File | `machine` | `fuel-study` | `cleanup` | Remark |
 |---|---|---|---|---|
@@ -317,32 +339,37 @@ Tests: `LantanaTest/Notation.lean`, `OblForestRules.lean`, `FairRules.lean`, `We
 | `Configuration.lean` | new +392 |  | +36 −6 | `Cfg`, the step of a thread `ThreadStep` and the trace step `TraceStep`, indexed by the events they emit. `EventCfg` is a position of a run and `Trace.events` the events so far. Crashed and active threads, the thread-system instances, `Cfg.active_convex`, and fair scheduling as weak fairness (`Cfg.sched_strongFair_iff_weakFair`). Check `Cfg.Active` and `TraceStep`: a stuck thread counts as active and its step is a stutter, while a crashed thread is inactive; fair scheduling reads both. Cleanup: `Cfg.crashed_iff_mem_getElem?` and `Cfg.crashed_set_eq` moved here from ToyMach, stated for any language. |
 | `Fairness.lean` | new +107 |  |  | `Fairness.Assumptions Idx Expr State`: the fairness assumptions that a language declares, with one law, `stutter_ungranted`: a stutter grants nothing. `hold` is their conjunction and `counters` their counters along a run; `move` and `Ungranted` describe a step. `NeverGranted i e₁` says that no step of thread `i` from `e₁` is a granted attempt. |
 | `HistoryInterp.lean` | +151 −99 |  | +2 −3 | The history of configurations as ghost state, the class `StateInterp` and the history interpretation `historyInterp`. Each entry `HistEntry` now holds the events of the step into it, and `histEvents` collects the events of a history. New: the snapshot of a prefix, `histLb`. The state interpretation of a language receives the events so far. |
-| `TemporalRegistry.lean` | +58 −102 |  | +1 −0 | The registry takes the event type: `RegGpreS`, `RegGS`, `regEntries` and `reg_register` gain `Event`, and the saved trace predicates `savedTrI` range over runs with events. Renames: `regWf` to `RegWf`, `regRegister` to `reg_register`. Rocq annotations removed. |
+| `TemporalRegistry.lean` | +58 −102 |  | +1 −0 | The registry takes the event type: `RegGpreS`, `RegGS`, `regEntries` and `reg_register` gain `Event`. An entry `RegEntry` holds the rank of its content and its trace properties over runs with events (`docs/trace-without-step-indexing.md`, §2), and the base `regBase` serves the judgments over a cut. Renames: `regWf` to `RegWf`, `regRegister` to `reg_register`. Rocq annotations removed. |
 | `TemporalClass.lean` | +25 −27 |  | +1 −2 | Follows `ModelGS Idx` and the history with events. No declaration is added or removed. |
 | `OblForest.lean` | +779 −374 |  | +22 −15 | The sealed interface of the model. Ninety-three declaration names are new. Among them: `Th.active`, the bill `Th.carriers` (`Par.bill` for a parent), the counted grants `Fair.count`, `Fair.counts`, `Fair.granted`, the fairness witnesses `Fair.wit`, `Fair.cred`, `Fair.fuels`, and `Th.nodes`. `step_progress` now takes the counts of a step's grants. `parBelow` and `parLe` become `Par.below` and `Par.le`. Read the new statements. |
 | `OblForestRules.lean` | +1051 −421 |  | +9 −51 | The derived rules. New: the discharge of a whole forest `Obl.discharge_forest`, `Fair.countsOn` and the rules of fairness witnesses, the step rules with counts and for crashed threads (`mprog_step_fair`, `mprog_step_crashed`, `mphys_step_crash`), and the rules of `Th.nodes`. About forty names changed (`Obl.fuel_mult` to `Obl.fuel_mul`, `mupd_idemp` to `mupd_idem`). Cleanup: `Obl.fuels_singleton_insert` moved here from `Budget/Core/Fund.lean`. |
-| `WeakestPre.lean` | +226 −269 |  |  | `lwp.step` changes: its progress round takes the move of the step under the declared fairness assumptions and the crashed threads, its later credits move into `mphys`, its base model update loses the thread count, and its history entry holds the step's events. `lwpStep`, `lwpPre` and `get` become `lwp.step`, `lwp.pre` and `lfp`. New: the custody of the state interpretation, `lwp_stateInterp_mupd` and `lwp_stateInterp_mupd_gen`. Check `lwp.step`: it defines the logic. |
-| `Lifting.lean` | +766 −196 | +155 −29 |  | `agent/machine`: `lwp_lift_step_gen` takes the counts of the assumptions that a step grants. Forms for steps that grant nothing, for crashed threads (`lwp_lift_step_crashed`, `lwp_lift_step_or_crashed`), over the state interpretation (`_si`, `_si_late`) and in the shape of Iris's `wp_lift_step` (`_later`). `KeepsCrashed`, defined here, says that every step keeps the crash statuses; the forms without `_gen`, other than the stuck and the pure ones, take it. `agent/fuel-study`: three forms `_mupd` with a base model update in front of the step; the forms without the suffix are now their corollaries. |
+| `WeakestPre.lean` | +226 −269 |  |  | `lWP⟨r, g⟩` is generalized parameterized coinduction over `lwp.pre`, whose step is `lwp.step`, up to a closure (bind, weakening, model updates, custody of the state interpretation): `r` is usable at once (`lwp_base`), `g` after a step (`lwp_step_intro`), and loops are proved by `lwp_coind`; the plain `lWP` is the greatest fixed point of `lwp.pre` (`lwp_unfold`). In the ranges, `lwp.step` changes: its progress round takes the move of the step under the declared fairness assumptions and the crashed threads, its base model update loses the thread count, and its history entry holds the step's events; `lwpStep` becomes `lwp.step`. New: the custody of the state interpretation, `lwp_stateInterp_mupd` and `lwp_stateInterp_mupd_gen`. Check `lwp.step`: it defines the logic. |
+| `Lifting.lean` | +766 −196 | +155 −29 |  | `agent/machine`: `lwp_lift_step_gen` takes the counts of the assumptions that a step grants. Forms for steps that grant nothing, for crashed threads (`lwp_lift_step_crashed`, `lwp_lift_step_or_crashed`), over the state interpretation (`_si`, `_si_late`) and in the shape of Iris's `wp_lift_step` (`_fupd`, here without the later). `KeepsCrashed`, defined here, says that every step keeps the crash statuses; the forms without `_gen`, other than the stuck and the pure ones, take it. `agent/fuel-study`: three forms `_mupd` with a base model update in front of the step; the forms without the suffix are now their corollaries. |
 | `EctxLifting.lean` | +100 −87 |  | +4 −2 | The lifting lemmas with base steps and base reducibility, for an Iris-Lean `EctxLanguage`. Restated after `Lifting.lean`. |
-| `OwnedActions.lean` | new +423 | +50 −11 | +9 −16 | `Fairness.OwnedActions`: actions that a language declares as data, each owned by a thread. `toAssumptions` gives the declared assumptions; `hold_of_strongFair` and `hold_iff_strongFair` relate them to strong fairness. The owned lifting lemmas rest on `grantsOnly_move`. `agent/fuel-study` adds `lwp_lift_step_or_crashed_later_owned_mupd` and derives `lwp_lift_step_or_crashed_later_owned` from it. Check the laws `ownGrant` and `grant_changes`: a language proves them of its actions. |
+| `OwnedActions.lean` | new +423 | +50 −11 | +9 −16 | `Fairness.OwnedActions`: actions that a language declares as data, each owned by a thread. `toAssumptions` gives the declared assumptions; `hold_of_strongFair` and `hold_iff_strongFair` relate them to strong fairness. The owned lifting lemmas rest on `grantsOnly_move`. `agent/fuel-study` adds `lwp_lift_step_or_crashed_fupd_owned_mupd` and derives `lwp_lift_step_or_crashed_fupd_owned` from it. Check the laws `ownGrant` and `grant_changes`: a language proves them of its actions. |
 | `Lantana/ProgramLogic.lean` | +3 −3 |  |  | Aggregator: three imports removed, three added. |
 
 ## 10. `Trace`
 
 All changes but the cleanup's are on `agent/machine`. Read `docs/adequacy.md` first, then
-`docs/crash-registry.md`.
+`docs/crash-registry.md`; `docs/trace-without-step-indexing.md` gives the design of records,
+guarantees and the registry over ranks.
 
 The generic part of the layer moved to `Lantana/Temporal`. What stays is adapted to runs with
 events, crashed threads and declared fairness assumptions. The crash registry is new: four files of
-about 1,850 lines.
+about 1,850 lines. Guarantees conclude trace properties, so the layer has no trace specification:
+the five rows of the files on step-indexed trace predicates, trace specifications and until chains
+say "not in the development". The layer also has `CutReg.lean` and `RegistryCut.lean`, the
+judgment over a cut that registers and the registry over a cut (`docs/program-logic.md`, §2.3).
 
 Judgment: read the statements of `Adequacy/Temporal.lean` and `Adequacy/Safety.lean`, the new rules
 of `TemporalFormulaRules.lean`, and `CrashRegistry/` in full. Skim the files whose remark reports
 renames.
 
 Tests: `LantanaTest/TrSpec.lean`, `TrSpecModel.lean`, `Guarantee.lean`, `GuaranteeInfer.lean`,
-`TemporalFormula.lean`, `StatementForms.lean`, and the end-to-end tests `Events/`, `Crash/`,
-`CrashRegistry/` and `CrashGroup/`.
+`TemporalFormula.lean`, `TraceCore.lean`, `TraceRules.lean`, `TraceRun.lean`, `LwpCutReg.lean`,
+`StatementForms.lean`, and the end-to-end tests `Events/`, `Crash/`, `CrashRegistry/` and
+`CrashGroup/`.
 
 | File | `machine` | `fuel-study` | `cleanup` | Remark |
 |---|---|---|---|---|
@@ -350,23 +377,23 @@ Tests: `LantanaTest/TrSpec.lean`, `TrSpecModel.lean`, `Guarantee.lean`, `Guarant
 | `TracePropRules.lean` | deleted −336 |  |  | `Temporal/TracePropRules.lean` holds the rules, for any type of configurations. |
 | `FairScheduling.lean` | deleted −157 |  |  | `Temporal/Fairness/Scheduling.lean` and `Temporal/Fairness/FairLabel.lean` replace it. |
 | `StateAtom.lean` | new +63 |  | +1 −6 | The atoms of Lantana's trace properties: `TrProp.stateEvents`, a predicate on the state, the events so far and the thread pool, and its case `TrProp.state`, which ignores the events. |
-| `TrIProp.lean` | +55 −67 |  | +4 −5 | Renames: `all` and `ex` to `«forall»` and `«exists»`. The file follows the generic traces. |
+| `TrIProp.lean` | +55 −67 |  | +4 −5 | Not in the development. In the ranges: two renames, and the generic traces followed. |
 | `Adequacy/Alloc.lean` | +27 −30 |  | +1 −1 | `adequacy_alloc_names` now takes the crashed threads and the first events. It hands out each initial thread's bill, its running handle and children only if it is not crashed, and the counts of all fairness assumptions at `0`. No declaration is added or removed. |
 | `Adequacy/Step.lean` | +120 −123 |  | +7 −8 | Six renames: `oblsDrop` to `ObligationsDrop`, `oblsThreadActive` to `ObligationsThreadActive`, and their lemmas. The lemmas now take a schedule and its counters (`schedCounters`) instead of a labelled trace. `modelInterp_obligationsThreadActive` rules out a crashed owner through the model (`Th.crashed_modelInterp_not_owner`). |
-| `TrSpec.lean` | +146 −193 |  | +3 −4 | Renames (`all`, `ex` to `«forall»`, `«exists»`; the suffixes `_l`, `_r` to `_left`, `_right`). New: the atom `stateEvents`, with `stateEvents_complete` and `ext_stateEvents`. `state` is now the case of `stateEvents` that ignores the events, and reads its predicate under `◇`. `state_instant` is removed, so a state atom is no longer `Instant`. |
-| `TrSpecFixpoint.lean` | +187 −240 |  |  | Ten renames to the same suffixes (`mono_forall`, `nu_unfold_left`). |
-| `Guarantee.lean` | +285 −208 |  | +4 −3 | `Guar` is renamed `guar`, and `histTrace` becomes `HistTrace`, which relates a history with events to a run. The one-step property `sysStepPre` now ranges over a schedule, its counters, the counters of the declared assumptions and the fairness witnesses. New classes of state facts: `StateEventsFact`, `StateFactExcept0` and `StateEventsFactExcept0`. |
+| `TrSpec.lean` | +146 −193 |  | +3 −4 | Not in the development: guarantees conclude trace properties (`Temporal/Trace.lean`), whose atoms are in `StateAtom.lean`. In the ranges: renames, and the atom of the state and the events. |
+| `TrSpecFixpoint.lean` | +187 −240 |  |  | Not in the development. In the ranges: ten renames to Iris-Lean's suffixes. |
+| `Guarantee.lean` | +285 −208 |  | +4 −3 | The guarantee `guar` at the rank found for its proposition, `HistTrace`, which relates a history with events to a run, the one-step property `sysStep` at a rank, the records `record` and their floors `recordAt`, and the classes of state facts `StateFact` and `StateEventsFact`. In the ranges: `Guar` and `histTrace` are renamed `guar` and `HistTrace`, and the one-step property ranges over a schedule, its counters, the counters of the declared assumptions and the fairness witnesses. |
 | `Adequacy/RunStep.lean` | +231 −209 |  | +7 −8 | `run_step` simulates one step of a fair behavior with events, with the fairness witnesses above the counters of the declared assumptions; the named thread steps whether it is crashed or not. `TraceState.notStuck`, which asked it of the scheduled thread, becomes `Cfg.NotStuck`, which asks it of every thread of the pool. Read the statement. |
-| `GuaranteeRules.lean` | +239 −160 |  | +6 −4 | New rules: `guar_false`, `histLb_record`, the atoms of the state and the events and their facts, with their forms under `◇` (`guar_stateEvents`, `guar_stateEventsFact`, `guar_state_except0`, `guar_stateFactExcept0`), and implications with an atom as antecedent (`guar_imp_state`, `guar_imp_stateEvents`). Seven renames: `_all`, `_ex` to `_forall`, `_exists`, `trCanon_le` to `trCanon_subset_iff`, `guar_state_fact` to `guar_stateFact`. |
-| `TemporalFormula.lean` | +111 −164 |  |  | Follows the registry and the model. No declaration is added or removed. |
+| `GuaranteeRules.lean` | +239 −160 |  | +6 −4 | New rules: `guar_false`, `histLb_record`, the atoms of the state and the events and their facts (`guar_stateEvents`, `guar_stateEventsFact`), and implications with an atom as antecedent (`guar_imp_state`, `guar_imp_stateEvents`). Renames: `_all`, `_ex` to `_forall`, `_exists`, `guar_state_fact` to `guar_stateFact`. |
+| `TemporalFormula.lean` | +111 −164 |  |  | Follows the registry and the model; in the ranges no declaration is added or removed. The file has the full temporal layer `regStateFull` and the class `TemporalRegister` of the layers that register (`docs/program-logic.md`, §2.3). |
 | `TemporalFormulaRun.lean` | +191 −180 |  | +14 −13 | Eleven renames to snake case: `regCheck` to `reg_check`, `alwaysRun` to `always_run`, `untilRun` to `until_run`. The run lemmas follow the new one-step property: they take the schedule, the counters of the declared assumptions and the fairness witnesses. |
-| `UntilChain.lean` | +52 −78 |  | +39 −39 | Three renames: `uchainLogWf` and two of its four lemmas, `uchainLogWf_lookup_1` and `_lookup_2`. The cleanup spells `Uchain` out in every name of the file, so they are now `UntilChainLogWf`, `untilChainLogWf_fuel_lt_of_lt` and `untilChainLogWf_lt_of_fuel_lt`. |
-| `Adequacy/Temporal.lean` | +169 −102 |  | +9 −16 | Theorem 1, `lwp_adequacy_temporal`, over runs with events and under the declared fairness assumptions. New: `lwp_adequacy_temporal_si_late`, which asks for the state interpretation after it hands out the initial pieces. Read the statements. |
+| `UntilChain.lean` | +52 −78 |  | +39 −39 | Not in the development. In the ranges: three renames, and the cleanup spelled the abbreviation out in every name of the file. |
+| `Adequacy/Temporal.lean` | +169 −102 |  | +9 −16 | Theorem 1, `lwp_adequacy_temporal`, over runs with events and under the declared fairness assumptions; its hypothesis asks the judgments at the full domain and a resource `P : IPropAt GF s` with `P ⊨ₜ G`. New: `lwp_adequacy_temporal_si_late`, which asks for the state interpretation after it hands out the initial pieces. Read the statements. |
 | `TemporalFormulaRules.lean` | +797 −237 |  | +10 −18 | Thirty-five new rules, most in three forms (`untilIGuar`, `untilI`, `finallyI`), and three `GuarOf` instances for the new state facts. Access to an assigned until and the record of a discharged one. Discharge with the invariant open, for one until, a set and a forest (`untilIGuar_discharge_opened_forest`). An until taken apart into its share and its persistent part (`untilIGuar_split`, `untilIGuarPers_*`); the crash registry stands on this group. |
 | `Adequacy/Safety.lean` | +333 −103 |  | +18 −23 | Safety with crashed threads: no thread is ever stuck, and a terminated initial thread satisfies its postcondition (`Cfg.IfTermVal`). New: `lwp_adequacy_temporal_safety`, `lwp_adequacy_temporal_notStuck`, and a form `_si_late` of each theorem. |
 | `CrashRegistry/Basic.lean` | new +1143 |  | +12 −46 | The registry: one always formula for each group of threads that one step can crash together. `Spec` and `Readings`, allocation, registration, opening, and the guarantee. The largest new file of the layer; read with `docs/crash-registry.md`. |
-| `GuaranteeInfer.lean` | +172 −208 |  | +3 −3 | Renames (`SimplEx` to `SimplExists`, `guarOf_exists`, `guarOf_forall`, `intoGuar_exists_*`; the examples `ex_*` become `example_*`). New: `intoGuar_stateEventsFact`, `intoGuar_stateFactExcept0` and `intoGuar_stateEventsFactExcept0`. |
-| `TrSpecModel.lean` | +38 −38 |  | +6 −6 | One rename: `mu_unfold_r_guarded` to `mu_unfold_right_guarded`, which the cleanup names `TrSpec.not_mu_unfold_right_guarded` for what it states. The file follows `ModelGS Idx`. |
+| `GuaranteeInfer.lean` | +172 −208 |  | +3 −3 | Renames (`SimplEx` to `SimplExists`, `guarOf_exists`, `guarOf_forall`, `intoGuar_exists_*`; the examples `ex_*` become `example_*`). New: `intoGuar_stateEventsFact`. |
+| `TrSpecModel.lean` | +38 −38 |  | +6 −6 | Not in the development. In the ranges: one rename, and `ModelGS Idx` followed. |
 | `CrashRegistry/Crash.lean` | new +270 |  | +12 −30 | The crash of a group. The killer holds `members γ js`. `crash_acc` takes the nodes and the promises' shares out of the opened registry, and `crash` discharges the whole forest in one model update. `crash_open`, `crash_close` and `crash_close_si` are the shapes around a step. |
 | `CrashRegistry/Operations.lean` | new +431 |  | +7 −13 | The members' operations on an opened registry: `promise_create`, `promise_create_true`, `promise_discharge`, `promise_discharge_drop`, `promise_discharge_mupd`, `promise_acc`, `promise_move`, `member_add`, `member_end`. |
 | `CrashRegistry/Traces.lean` | new +56 |  | +5 −4 | Response properties from a group's reading, with no ghost state in the statement: `eventually_of_spec` at one position and `leadsTo_of_groups` across the groups of a run. Items 4 and 5 of the ToyMach theorem come from these. |
@@ -423,9 +450,15 @@ The same changes recur in every file:
 Judgment: read `Coin.lean` and one client, for instance `FlagClient.lean`, in full. For the others,
 compare the statements of the end-to-end theorems before and after.
 
-Check: two trace properties that end-to-end theorems conclude are weaker than their docstrings say,
-`TaskQueueClient.rQueue` and `TicketLock2Client.clientSpec`. Both are inherited from `main`; the
-rows of the three files that use them say why.
+A task is stored in an invariant as a judgment over a cut at the task rank `rt` (`Handoff`,
+`TaskQueue`, `HandoffClient`). The reentrant client of the task queue, in `TaskQueueClient.lean`
+and `TaskQueueFlagStableClient.lean`, is not part of the development: its task puts its successor
+into the queue that stores it, and such a task has no rank, since the queue's invariant holds the
+tasks, so its handle is above their rank, and a task opens only invariants below its rank
+(`docs/port-without-step-indexing.md`, §6).
+
+Check: a trace property that end-to-end theorems conclude is weaker than its docstring says,
+`TicketLock2Client.clientSpec`. It is inherited from `main`; the row of its file says why.
 
 Tests: `LantanaTest/HeapLang/Examples*.lean`.
 
@@ -439,26 +472,26 @@ Tests: `LantanaTest/HeapLang/Examples*.lean`.
 | `Flag.lean` | moved +115 −137 |  | +5 −5 | The flag: `0` until it is set to `1`, with `wait` fair by induction on the witness layer. Namespaces renamed; `flagTrSpec_impl` becomes `flagTrSpec_external_subset`. |
 | `Lib.lean` | moved +39 −50 |  | +2 −2 | Lemmas shared by the examples, and HeapLang's ghost state for the adequacy corollaries: `HeapStateGpreS`, `heapState_init`, and `HeapStateGS.ofNames`, now declared in `Lantana.HeapLang` through `_root_`. `init_threads` is new; `oblFuels_subset` and `bigSepS_insert_oids` are gone. |
 | `FlagStable.lean` | moved +112 −141 |  | +4 −4 | The flag whose set state is an invariant of its own, so that the guarantee says it stays `1`. Namespaces renamed. |
-| `Handoff.lean` | moved +103 −106 |  | +6 −10 | A handoff cell with a higher-order specification of tasks. Namespaces renamed; `guar_exHandoff` becomes `guar_exists_isHandoff`. |
+| `Handoff.lean` | moved +103 −106 |  | +6 −10 | A handoff cell with a higher-order specification of tasks, stored in its invariant as judgments over the cut at the task rank `rt` (`lwpCut rt`). Namespaces renamed; `guar_exHandoff` becomes `guar_exists_isHandoff`. |
 | `Nondet.lean` | moved +69 −71 |  | +3 −7 | Waits nested to a depth chosen by `chooseNat`, whose caller's fuel is at layer `ω`. No declaration is added or removed. |
 | `TicketLock.lean` | moved +356 −408 |  | +10 −12 | The ticket lock that can be deleted (§7.1 of the paper), about 2,000 lines. Eleven renames of namespaces and lemmas; the other changed lines follow the interface. |
 | `TicketLock2.lean` | moved +162 −210 |  | +4 −8 | The starvation-free ticket lock. Six renames; `fairLockSf` becomes `fairLockStarvationFree`. |
 | `Queue.lean` | moved +232 −254 |  | +2 −4 | The queue protected by a ticket lock (§7.2). Three renames. |
 | `TicketLockMono.lean` | moved +251 −319 |  | +2 −4 | The ticket lock whose guarantee records that `next` never decreases. Six renames. |
-| `TaskQueue.lean` | moved +142 −148 |  | +5 −12 | The task queue with a forked worker (§7.3). `taskQueue_release_progress` becomes `release_progress`, and the helper `oblFuels_empty` is gone. |
+| `TaskQueue.lean` | moved +142 −148 |  | +5 −12 | The task queue with a forked worker (§7.3), its tasks stored as in `Handoff`; the worker runs a task by `lwp_lift_cut_wand`. `taskQueue_release_progress` becomes `release_progress`, and the helper `oblFuels_empty` is gone. |
 | `World.lean` | new +210 |  | +1 −1 | The closed world of the adequacy corollaries, now `ExFairGF Idx` at the index type of the declared assumptions (`ExGF` at `Empty`), with slots for the bill map and the fairness witnesses. |
 | `CertDischarge.lean` | moved +111 −113 |  | +1 −1 | A test of the adequacy proof: a commitment discharged in the pre-step modality of a store. The end-to-end theorems are renamed. |
 | `FlagClient.lean` | moved +147 −142 |  | +10 −10 | One thread sets the flag and another waits for it. The reference client: `pre`, `init`, `adequacy`, `safety_of`, `safety_adequacy`, `liveness_safety`. |
 | `FlagFork.lean` | moved +115 −110 |  | +5 −5 | The program `main` of §2 of the paper: a flag set by a forked thread. Three renames. |
 | `HandoffClient.lean` | moved +149 −143 |  | +6 −10 | The program `handoffMain` of §5.2. The end-to-end theorems are renamed. |
 | `NonstrictMove.lean` | new +216 |  | +4 −4 | A move below an obligation of the same layer is unsound: a loop that never pays, and its refutation. `N`, `nonstrictMove_unsound` and `nonstrictMove_absurd` become `nonstrictN`, `unsound` and `absurd`, and `loopRun_traceStep` is new, as in `Paradox`. |
-| `Paradox.lean` | moved +183 −204 |  | +12 −11 | The rule without credits is unsound: two loops prove that eventually `False`. The schedule `sched` is gone and `loopRun_traceStep` is new, since a run carries no thread label. |
-| `TaskQueueClient.lean` | moved +189 −184 |  | +6 −9 | The reentrant task of §7.3. The end-to-end theorems are renamed, and `taskQueueClient_init` becomes `init`. Check: `rQueue` asks release progress of some pair of locations `next`, `curr`. The pair `next = curr` satisfies it on every trace, because its premise `c < n` is then false. So the theorems say nothing about the queue's lock, though the docstring says they do. |
+| `Paradox.lean` | moved +183 −204 |  | +12 −11 | The no-fuel rule `LwpNoLc`, a pure step that pays no fuel, and two loops `rec loop _ := loop ()`. No theorem assumes the rule: thread `0`'s loop by the rule would need the coinduction hypothesis after a step whose continuation is a plain `lWP`. The schedule `sched` is gone and `loopRun_traceStep` is new, since a run carries no thread label. |
+| `TaskQueueClient.lean` | moved +189 −184 |  | +6 −9 | The reentrant task of §7.3; not part of the development (see the introduction of this section). |
 | `TicketLock2Client.lean` | new +377 |  | +2 −10 | A client that exports the starvation freedom of the lock through a commitment. `Nr`, `Nc` and `gMain_impl` are renamed; the end-to-end theorems keep their names `ticketLockClient_*`. Check: `clientSpec` asks starvation freedom of some pair of locations, and the pair `next = curr` satisfies it on every trace, because `c < t ≤ n` is then false. So the lock's starvation freedom is not in the statement. |
 | `Coin.lean` | new +319 |  | +6 −6 | Thread `0`'s `chooseNat` is the program's one fair choice, granted when it returns `0`. `waitZero` flips until `0`, and the flag client whose writer waits for `0` twice is live under fair scheduling and the coin's strong fairness. It is the worked example of `docs/fairness.md`. |
 | `FlagStableClient.lean` | moved +136 −132 |  | +10 −10 | `FlagClient` over the stable flag. One rename. |
 | `HandoffFlagStableClient.lean` | moved +147 −141 |  | +4 −6 | `HandoffClient` over the stable flag. One rename. |
-| `TaskQueueFlagStableClient.lean` | moved +177 −175 |  | +6 −7 | `TaskQueueClient` over the stable flag. Two renames. Its end-to-end theorems conclude the same `rQueue`; see the check on `TaskQueueClient.lean`. |
+| `TaskQueueFlagStableClient.lean` | moved +177 −175 |  | +6 −7 | `TaskQueueClient` over the stable flag; not part of the development. |
 | `Lantana/HeapLang/Examples.lean` | new +30 |  |  | Aggregator of the examples. |
 
 ## 13. `ToyMach`
@@ -625,6 +658,13 @@ checks print the axioms that the main theorems depend on. The groups below follo
 above, so that each group can be reviewed with its layer. About half of the test files import the
 whole library; the others import the module they test, or the earlier files of their own test.
 
+The tests also have files that the ranges did not change: the closed world of the tests
+(`Cameras.lean`) and closed worlds (`ClosedWorld.lean`), loops by coinduction (`Coind.lean`,
+`HeapLang/Loops.lean`), the judgments and model updates over a cut (`LwpCut.lean`,
+`LwpCutLift.lean`, `LwpCutReg.lean`, `MUpdCut.lean`, `CutPredicates.lean`), the trace layer
+(`TraceCore.lean`, `TraceRules.lean`, `TraceRun.lean`), and a use of the task queue by a client
+that is not reentrant (`HeapLang/TaskQueueUse.lean`).
+
 `agent/machine` removes the tests of the `RocqLantana` aliases from the eight test files that had
 them, and the Rocq file names from their headers.
 
@@ -640,9 +680,9 @@ Judgment: the tests worth reading as specifications are the end-to-end ones: `Ev
 |---|---|---|---|---|
 | `Basic.lean` | +1 −10 |  |  | Smoke test. The test of the Rocq attribute is removed, with its declaration `testDecl`. |
 | `Algebra.lean` | +8 −8 |  |  | Follows the renames of the cameras' lemmas. |
-| `Credits.lean` | +8 −8 |  |  | The universe check for transfinite later credits. Follows renames. |
+| `Credits.lean` | +8 −8 |  |  | Not in the development, which has no later credits. |
 | `FUpd.lean` | +7 −7 |  |  | The closed world of the fancy update and the invariants. Follows renames. |
-| `IrisIdioms.lean` | new +233 |  | +3 −6 | Proofs written as for Iris-Lean, over Lantana's fancy update: Iris-Lean's later credits `£ n`, invariants and cancelable invariants, with unqualified names, and the instances `uPred_bi_lc` and `uPred_bi_fupd_lc` of Iris-Lean's credit classes. |
+| `IrisIdioms.lean` | new +233 |  | +3 −6 | Proofs written as for Iris-Lean, over Lantana's fancy update, with unqualified names: invariants whose body's rank is found by instance search or needs a hint, an invariant that stores an invariant, big operators, pure facts read under updates, and cancelable invariants. |
 | `Model.lean` | +28 −26 |  |  | The pure model. Follows the renames of its types and relations: `Obl` and `Obls` become `Obligation` and `Obligations`, `Oid` becomes `OblId`, `ndf` and `lef` become `NoDischarge` and `StayOrStep`, and `Par₀` becomes `par₀`. |
 | `OSat.lean` | +7 −6 |  |  | The ghost state of obligations. Follows renames. |
 | `OWit.lean` | +4 −4 |  |  | The ghost state of witnesses. Follows renames. |
@@ -667,7 +707,7 @@ Judgment: the tests worth reading as specifications are the end-to-end ones: `Ev
 | `FairRules.lean` | new +285 |  | +3 −3 | The interface `Fair.*`: a count out of the initial counts and back, the allocation of a witness, the package of a witness, and steps run against the model. |
 | `WeakestPre.lean` | +28 −21 |  |  | The proof-mode instances and the structural rules of `lWP` over an arbitrary language. Follows the new definition. |
 | `Registry.lean` | +23 −19 |  |  | The temporal registry. Follows the event type of the traces (`Empty` here) and the rename of `regRegister` to `reg_register`. |
-| `OwnedActions.lean` | new +548 | +82 −2 | +102 −13 | A language of its own with a picker and a tosser that own fairness assumptions. `agent/fuel-study` adds `lwp_skip_wit`: a skip by `lwp_lift_step_or_crashed_later_owned_mupd` that allocates a fairness witness and hands it on. |
+| `OwnedActions.lean` | new +548 | +82 −2 | +102 −13 | A language of its own with a picker and a tosser that own fairness assumptions. `agent/fuel-study` adds `lwp_skip_wit`: a skip by `lwp_lift_step_or_crashed_fupd_owned_mupd` that allocates a fairness witness and hands it on. |
 | `LiftingShapes.lean` | new +553 | +14 −0 | +10 −8 | The lifting lemmas with the bill after the step and in the shape of Iris's `wp_lift_step`. `agent/fuel-study` adds the axiom checks of two `_mupd` forms. |
 | `Custody.lean` | new +562 |  | +9 −19 | The custody of the state interpretation: a ledger that holds the bill of every thread, with `lwp_stateInterp_mupd`, `lwp_stateInterp_mupd_gen` and `mupd_of_stateInterp`. A child gets a `finallyI` while an invariant is open, and `lwp_adequacy_safety_si_late` gives safety from the ledger. Axiom checks cover the `_si_late` adequacy theorems and the `_mupdBase` base forms. |
 
@@ -676,14 +716,14 @@ Judgment: the tests worth reading as specifications are the end-to-end ones: `Ev
 | File | `machine` | `fuel-study` | `cleanup` | Remark |
 |---|---|---|---|---|
 | `Trace.lean` | deleted −66 |  |  | Renamed `TrSpec.lean`: the same examples at the new parameters of `TrSpec`, with `TrSpec.ex` renamed `TrSpec.exists`, so that only 41% of the lines are the same. |
-| `TrSpec.lean` | new +71 |  |  | Instance resolution of `Complete`, `Instant`, `Ext` and `Mono`, existentials, and the fixpoint characterizations of always and until. A state atom is no longer `Instant`: the disjunction with one is now checked `Complete`, and `Instant` is checked on an implication. |
-| `TrSpecModel.lean` | +80 −56 |  | +1 −1 | The closed world of the temporal layer of HeapLang, extended with the slots of the bill and of the fairness witnesses. |
-| `Guarantee.lean` | +11 −9 |  |  | Temporal guarantees: the opacity of the one-step property, the bundle for `inext`, and small uses of the rules and of the canonical specification. Follows the event, crash and fairness parameters of `TrSpec`, the notation `Uₛ` (was `𝒰ₛ`), and the rename of `trCanon_le` to `trCanon_subset_iff`. |
+| `TrSpec.lean` | new +71 |  |  | Trace properties: existentials elaborate over small types and over larger universes. |
+| `TrSpecModel.lean` | +80 −56 |  | +1 −1 | The model at the closed world of `LantanaTest/Cameras.lean` over HeapLang: its allocation at ghost names, over the interpretation of the world. |
+| `Guarantee.lean` | +11 −9 |  |  | Temporal guarantees: small uses of the rules and of the canonical trace property. |
 | `GuaranteeInfer.lean` | +7 −5 |  |  | Guarantee inference. Follows the event, crash and fairness parameters of `TrSpec` and the rename of `TrSpec.ex` to `TrSpec.exists`. |
 | `TemporalFormula.lean` | +59 −8 |  |  | The temporal formulas: `iinv` on an `alwaysI`, fractions of an until, inferred guarantees, and axiom checks. `agent/machine` adds the opening of a set of untils and of a set of finallys at the namespaces `N₀.@k`, by `untilI_acc_assigned_set_ndot` and `finallyI_acc_assigned_set_ndot`. |
 | `Events/Lang.lean` | new +203 |  | +1 −0 | A language whose steps emit events: one thread, the counter, over a state `n`. A step emits the event `n`, except every third step. No value, no crash, no declared assumption. |
 | `Events/Run.lean` | new +103 |  | +1 −0 | Runs of the counter in the thread system of runs: `run es₀` is a behavior and is fairly scheduled, and a run that records a wrong event is not a behavior. |
-| `Events/Step.lean` | new +119 |  | +3 −6 | `lwp_step`, the library's `lwp_lift_step_si` for this language, and `counter_spec`: the counter runs for ever, by Löb induction with the later credit of each step. |
+| `Events/Step.lean` | new +119 |  | +3 −6 | `lwp_step`, the library's `lwp_lift_step_si` for this language, and `counter_spec`: the counter runs for ever, by coinduction (`lwp_coind`). |
 | `Events/Adequacy.lean` | new +127 |  | +1 −0 | `gEvents`: always, the events so far are those that the state determines. `adequacy` gives it on every fairly scheduled behavior of the counter. |
 | `Events.lean` | new +14 |  |  | Aggregator of the test of events. |
 | `StatementForms.lean` | new +334 |  | +1 −8 | Three statement forms: an implication whose antecedent is a state atom, state facts under `◇`, and the temporal property with safety from one premise, on `FlagFork` and on the counter of `Events`. Cleanup: `main_liveness_safety`, which had the name of the theorem of `FlagFork`, is an `example`. |
@@ -701,7 +741,7 @@ Judgment: the tests worth reading as specifications are the end-to-end ones: `Ev
 | `CrashGroup/Lang.lean` | new +349 |  | +4 −3 | Workers and a killer over a boolean state that says the workers are alive. The tags of the group's promises, the closed world `GroupGF`, and the state interpretation. |
 | `CrashGroup/Step.lean` | new +259 |  | +8 −18 | `lwp_step`, the library's `lwp_lift_step_gen_si_late` for this language; which threads a step crashes; how the steps keep the state interpretation. |
 | `CrashGroup/Group.lean` | new +275 |  | +6 −5 | The group of the two workers as a crash registry `groupS`, on its readings, and the membership invariant `memInv`. |
-| `CrashGroup/Killer.lean` | new +194 |  | +8 −14 | `killer_spec`: the step that sets the state to `false` crashes the group, by `crash_open` before the later and `crash_close` after it. |
+| `CrashGroup/Killer.lean` | new +194 |  | +8 −14 | `killer_spec`: the step that sets the state to `false` crashes the group, by `crash_open` before the step and `crash_close` in the step's update. |
 | `CrashGroup/Worker.lean` | new +396 |  | +15 −22 | `worker_spec`: worker `i` holds the promise `done i`, which pays its steps, and makes a nested promise `mid i` whose left side is a resource of its own. Cleanup: its `insert_empty` and `erase_singleton` give way to the library's `OblIds.insert_empty` and `OblIds.erase_singleton`. |
 | `CrashGroup/Adequacy.lean` | new +212 |  | +6 −11 | `init`, the start of the group inside the premise of the adequacy theorem, and `adequacy`, the liveness of the closed system on every fair run. |
 | `CrashGroup.lean` | new +17 |  |  | Aggregator of the end-to-end test of the crash registry. |
@@ -715,7 +755,7 @@ Judgment: the tests worth reading as specifications are the end-to-end ones: `Ev
 | `HeapLang/Laws.lean` | moved +54 −45 |  | +1 −1 | Moved from `LantanaTest/HeapLangLaws.lean`. The step laws with the bookkeeping of the bill, laws in an evaluation context, and the step tactics. |
 | `HeapLang/FairnessDecl.lean` | new +242 |  | +3 −18 | A declaration with one fair choice: the steps that are never granted, the moves of a `chooseNat` step, the counters along a run, the rules for `chooseNat`, and axiom checks. |
 | `HeapLang/Examples.lean` | moved +23 −47 |  | +8 −6 | Moved from `LantanaTest/Examples.lean`. The trace-level facts of the flags, the programs of `nondet`, of `FlagFork` and of the handoff, the closed world, the end-to-end statements of `FlagFork` and of the flag clients, `ExtendedInt`, and axiom checks. |
-| `HeapLang/ExamplesAdequacy.lean` | new +83 |  |  | `CertDischarge`, `NonstrictMove` and `Paradox`: the programs, the runs, the two refutations and their axioms. |
+| `HeapLang/ExamplesAdequacy.lean` | new +83 |  |  | `CertDischarge`, `NonstrictMove` and `Paradox`: the programs, the runs, the end-to-end corollaries of `CertDischarge`, the refutation of the non-strict move, and their axioms. |
 | `HeapLang/ExamplesCoin.lean` | new +53 |  | +2 −1 | The end-to-end statement of the coin, the world at the index type `Unit`, and axiom checks. |
 | `HeapLang/ExamplesQueue.lean` | moved +27 −35 |  | +4 −4 | Moved from `LantanaTest/ExamplesQueue.lean`. The lists of sets (`DisjointList`, `unionList`), then the queue, the task queue and its two clients: the programs, the trace-level corollaries, the end-to-end statements and axiom checks. |
 | `HeapLang/ExamplesTicketLock.lean` | moved +19 −20 |  | +8 −4 | Moved from `LantanaTest/ExamplesTicketLock.lean`. A world with the lock's cameras, the trace-level corollaries, and axiom checks. |
@@ -745,7 +785,7 @@ Judgment: the tests worth reading as specifications are the end-to-end ones: `Ev
 | `ToyMach/Liveness.lean` | new +160 |  | +0 −6 | Items 4 and 5 and the theorem, read item by item at positions; item 4 in the plain form where the power stays on; the corollary; axiom checks. |
 | `ToyMach/Safety.lean` | new +61 |  | +1 −1 | The safety items of the theorem read at a position, and the axioms of the power thread's program and of the start. |
 | `ToyMach/Lang.lean` | new +254 | +41 −25 | +99 −1 | Concrete steps of each kind of thread, the harts' code, the shape of the pool, the crashed threads around a cut, and the moves of the declared assumptions at a load, a store and the device's loop head. `agent/fuel-study`: the code with one instruction at each label, and `DevProg.Below` with the axiom check of `DevProg.below_or_of_devStep`. |
-| `ToyMach/Rules.lean` | new +289 | +38 −3 | +120 −9 | Each rule on a small program, the secondary's loop and the device's loop by Löb induction, the same loops and the primary's store with the fragments in invariants through the `_acc` forms, and axiom checks. `agent/fuel-study` adds a jump after each instruction of the secondary's loop, in both forms. |
+| `ToyMach/Rules.lean` | new +289 | +38 −3 | +120 −9 | Each rule on a small program, the secondary's loop and the device's loop by coinduction, the same loops and the primary's store with the fragments in invariants through the `_acc` forms, and axiom checks. `agent/fuel-study` adds a jump after each instruction of the secondary's loop, in both forms. |
 | `ToyMach/Budget.lean` |  | new +567 | +13 −14 | ToyMach with units: a block of boundaries paid from the gas of a unit, the boundary that the gas refuses, an obligation made with a unit, the device and the harts from the power-on, the power thread's loop, and the axioms of the port's theorems except three small lemmas. |
 | `ToyMach.lean` | new +35 | +1 −0 | +4 −15 | Aggregator of the ToyMach tests; `agent/fuel-study` adds `Budget`. |
 
@@ -759,7 +799,9 @@ Judgment: the tests worth reading as specifications are the end-to-end ones: `Ev
 
 `scripts/naming/` is the naming lint and the rename tools of `docs/naming.md`. `scripts/fuel-study/`
 holds the experiments and the prototypes behind the two study notes. It is not part of the build,
-and `Lantana/Budget` supersedes its prototypes.
+and `Lantana/Budget` supersedes its prototypes. The checks also cover the library `NoStepIndex`,
+which the ranges did not change: `check-imports.sh` makes it the first layer and `audit.sh` scans
+`no-step-index/`; `scripts/no-step-index/` holds prototypes of that library.
 
 Judgment: review `check-imports.sh` and `naming/lint.py`, which are checks of every change. The
 prototypes need no review beyond their `README.md`.
@@ -821,13 +863,20 @@ Three documents record the study and do not describe the library: `fuel-modulari
 `fuel-clocks.md` and `budget-questions.md`. The last one holds the questions that are open with the
 owner.
 
+The ranges did not change the documents of the logic without step-indexing: the notes
+`ordinal-semantic-levels-for-higher-order-separation-logic.md`,
+`positive-recursion-and-wp-inside-invariants.md`, `fixed-points-of-relational-tests.md` (with the
+example `xv6-switch-poc.md`) and `self-referential-contracts-without-step-indexing.md`, their
+digest `stratified-model-and-anchored-fixed-points-digest.md`, and
+`trace-without-step-indexing.md`, the design that the trace layer follows.
+
 | File | `machine` | `fuel-study` | `cleanup` | Remark |
 |---|---|---|---|---|
 | `temporal.md` | new +214 |  |  | The temporal layer: traces, trace properties, thread systems, and the attempt–grant theory of fairness. |
 | `model.md` | new +221 |  | +48 −5 | The obligation model behind the sealed interface: obligations, witnesses, the forest, the model update, and the interface (§7). The cleanup adds the ghost state of obligations and witnesses (§8), which the headers of `OSat.lean` and `OWit.lean` explained. |
 | `activity.md` | new +78 |  |  | The overview of crashed threads and the thread node; it points into `model.md`, `program-logic.md` and `adequacy.md`. |
 | `fairness.md` | new +392 |  | +1 −1 | Declared fairness assumptions and fairness witnesses, with the coin as the worked example. |
-| `program-logic.md` | new +421 | +12 −3 | +1 −1 | Configurations and runs with events, one step of `lWP`, evaluation contexts, the lifting lemmas, and HeapLang's instance and tactics. `agent/fuel-study` adds the forms `_mupd`. |
+| `program-logic.md` | new +421 | +12 −3 | +1 −1 | Configurations and runs with events, one step of `lWP` and its coinduction hypotheses, the judgments over a cut, evaluation contexts, the lifting lemmas, and HeapLang's instance and tactics. `agent/fuel-study` adds the forms `_mupd`. |
 | `adequacy.md` | new +550 |  | +11 −6 | Temporal formulas, guarantees, the atoms of the state and the events, the adequacy proof, the test of events (§2.1) and the crash test (§6). |
 | `crash-registry.md` | new +345 |  | +3 −2 | The crash registry: groups, promises, the members' operations, the crash, and the readings on traces. |
 | `toymach.md` | new +677 | +207 −78 | +101 −12 | The toy machine, from its language to its theorem. `agent/fuel-study` rewrites the parts on how the machine pays (boundaries, the entries of the ledger, laps) and points to `budget.md`, §10. The cleanup adds what the module headers explained, with the lemmas of each file, and a table of the files (§11). |
@@ -853,17 +902,16 @@ this list does not repeat.
 
 ### Statements
 
-- Two inherited trace properties say less than their docstrings: `rQueue`
-  (`Lantana/HeapLang/Examples/TaskQueueClient.lean:506`) and `clientSpec`
-  (`Lantana/HeapLang/Examples/TicketLock2Client.lean:250`). Each asks a property of some pair of
+- An inherited trace property says less than its docstring: `clientSpec`
+  (`Lantana/HeapLang/Examples/TicketLock2Client.lean:250`). It asks a property of some pair of
   locations, and the pair `next = curr` has it on every trace (section 12). A statement about the
   lock that the program creates would name it, as `fairLockStarvationFree` does for a lock value
-  (`Lantana/HeapLang/Examples/TicketLock2.lean:1042`).
+  (`Lantana/HeapLang/Examples/TicketLock2.lean:1060`).
 
 ### Names
 
 - `Th.carriers` is the bill of a thread and `Par.bill` the bill of a parent
-  (`Lantana/ProgramLogic/OblForest.lean:55`, `Lantana/ProgramLogic/OblForest.lean:237`): two words
+  (`Lantana/ProgramLogic/OblForest.lean:56`, `Lantana/ProgramLogic/OblForest.lean:317`): two words
   for one notion. The notation of the first, `thCarriers`, has about six hundred uses.
 - Six lemmas with the suffix `_mupd` take a base model update, whose rules elsewhere have the suffix
   `_mupdBase`: three in `Lantana/ProgramLogic/Lifting.lean`, one in `OwnedActions.lean`, and
@@ -884,7 +932,6 @@ this list does not repeat.
 - Four adequacy theorems of `Lantana/Trace/Adequacy/Safety.lean` and `Temporal.lean` turn their
   premise into the premise of the form `_si_late` by the same fourteen lines, and the two theorems
   `_si_late` share their setup.
-- `ghostVarFContractive` is declared in two world files of the library and in three test files.
 - The tests of `Crash/` and `CrashGroup/` have the same helpers, and seven ToyMach tests start with
   the same power-on.
 - The gas tactics restate parts of the step tactics of `Lantana/HeapLang/ProofMode.lean`
@@ -897,10 +944,10 @@ this list does not repeat.
   (`Lantana/Trace/Adequacy/Safety.lean`), the nodes of a group
   (`Lantana/Trace/CrashRegistry/Basic.lean`), and the six facts of a run in the one-step property
   (`Lantana/Trace/Guarantee.lean`).
-- Fifty files of `Lantana/` open `@[expose] public section`, without `noncomputable`, and 126 open
+- Fifty files of `Lantana/` open `@[expose] public section`, without `noncomputable`, and 124 open
   `@[expose] public noncomputable section`.
 - The credits of fairness witnesses are stored in the cameras of `OWit`, under keys typed `OblId`
-  (`Lantana/BaseLogic/Model/OFair.lean:92`).
+  (`Lantana/BaseLogic/Model/OFair.lean:91`).
 - General lemmas sit in examples: `Flag.ndot_subset_diff`, with copies in other examples, and the
   lemmas `guar_sep_drop*`, which belong with `Lantana/Trace/GuaranteeRules.lean`.
 - `Lantana/ToyMach/SpecBytes.lean` has 32 lines and could join `Spec.lean`. Lemmas on the mirrors
@@ -911,11 +958,11 @@ this list does not repeat.
 - The inherited proofs of the HeapLang examples keep about a hundred comments that narrate a proof
   step.
 - Long inherited headers hold explanations that no document has: in `Lantana/Algebra/`, the
-  Iris-level part of `Lantana/BaseLogic/`, the guarantee and `TrSpec` files of `Lantana/Trace/`, and
-  the examples.
+  Iris-level part of `Lantana/BaseLogic/`, the guarantee files of `Lantana/Trace/`, and the
+  examples.
 - No document describes `Lantana/Prelude/`, `Lantana/Algebra/` or the Iris-level part of
   `Lantana/BaseLogic/`.
-- Of the 80 test files, 64 have no `# Title` header and 60 have no pointer to a document.
+- Of the 92 test files, 75 have no `# Title` header and 72 have no pointer to a document.
 
 ## 22. What the cleanup renamed, moved or deleted
 
