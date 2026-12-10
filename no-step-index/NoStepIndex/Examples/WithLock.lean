@@ -21,8 +21,10 @@ client's own weakest precondition) at a callback mask `M` below the mask of the 
 specification is monotone in the mask. The property `Ψ` of the result is pure, so the
 specification preserves fitting at every rank at which `P` fits (`withLockCalls_fitsAt`): a
 weakest precondition that calls `withLock` can be stored in an invariant (a task of a queue,
-`Examples/TaskQueueWithLock.lean`). A client is verified against any interface that contains it
-(`pwp_withLock`).
+`Examples/TaskQueueWithLock.lean`). It frames persistent propositions (`persFrame_withLockCalls`,
+`CallSpec.PersFrame`: the callback's weakest precondition receives the proposition), so a client
+lemma against it carries over to a static family over tokens (`CallSpec.pwp_of_instance`). A
+client is verified against any interface that contains it (`pwp_withLock`).
 
 **The implementation** (`withLock_implements`), over any client domain and the names of the lock
 invariant (`Examples/Lock.lean`), in every larger linking context (`CallSpec.Implements`):
@@ -118,6 +120,22 @@ theorem withLockCalls_fitsAt {b : I} (hP : Fits b P) : (withLockCalls l P).FitsA
 /-- The call specification of `withLock` preserves fitting at the rank found for `P`. -/
 instance fitsAt_withLockCalls {b : I} [HasRank P b] : (withLockCalls l P).FitsAt b :=
   withLockCalls_fitsAt HasRank.fits
+
+/-- The call specification of `withLock` frames persistent propositions (`CallSpec.PersFrame`):
+the callback's weakest precondition receives the proposition, under the wand from `P`. -/
+instance persFrame_withLockCalls : (withLockCalls l P).PersFrame := by
+  refine ⟨fun R _ W E e Q => ?_⟩
+  rw [withLockCalls_spec, withLockCalls_spec]
+  iintro ⟨#HR, %f, %M, %Ψ, %h, Hf, HQ⟩
+  iexists f, M, Ψ
+  isplitr
+  · ipureintro; exact h
+  isplitl [Hf]
+  · iintro HP
+    isplitr
+    · iexact HR
+    · iapply Hf $$ HP
+  · iexact HQ
 
 /-- The interface of `withLock` on the lock `l` protecting `P`: its calls, in any evaluation
 context. -/

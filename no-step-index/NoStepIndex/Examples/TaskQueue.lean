@@ -283,6 +283,26 @@ and every union of such interfaces, by instance search (`Iface.FitsAt.callSpec_i
 instance queueCalls_fitsAt {r : I} {q : Val} : (queueCalls (U := U) r q).FitsAt r :=
   queueCalls_fitsAt_of_le Rank.le_rfl
 
+/-- The call specification of the queue frames persistent propositions (`CallSpec.PersFrame`):
+the weakest precondition of the task handed to `put` receives the proposition. So a client lemma
+against the interface of the queue `q` carries over to a static interface of a family of queues,
+given the token of `q` (`CallSpec.pwp_of_instance`, `Examples/TaskQueueBridge.lean`). -/
+instance persFrame_queueCalls {r : I} {q : Val} : (queueCalls (U := U) r q).PersFrame := by
+  refine ⟨fun P _ W E e Q => ?_⟩
+  rw [queueCalls_spec, queueCalls_spec]
+  iintro ⟨#HP, (⟨%f, %a, %h, HW, HQ⟩ | H)⟩
+  · ileft
+    iexists f, a
+    isplitr
+    · ipureintro; exact h
+    isplitl [HW]
+    · isplitr
+      · iexact HP
+      · iexact HW
+    · iexact HQ
+  · iright
+    iexact H
+
 /-- The interfaces of two queues of rank `r`, and their union, preserve fitting at `r`. -/
 example {r : I} {q₁ q₂ : Val} :
     (queueIface (U := U) r q₁).FitsAt r ∧ (queueIface (U := U) r q₁ ∪ queueIface r q₂).FitsAt r :=

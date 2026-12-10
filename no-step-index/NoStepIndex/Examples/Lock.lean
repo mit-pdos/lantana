@@ -21,9 +21,11 @@ link of any other library untouched (`CallSpec.Implements.pass`).
     acquire l   at any mask,                 returns `#()` with `P`
     release l   at any mask, takes `P`,      returns `#()`
 
-It does not read the family of weakest preconditions (`CallSpec.FirstOrder`), it is monotone in
-the mask, and it preserves fitting at every rank at which `P` fits (`lockCalls_fitsAt`), so a
-weakest precondition against it can be stored in an invariant (`fits_pwp_lockIface`). A client is
+It does not read the family of weakest preconditions (`CallSpec.FirstOrder`), so it frames
+persistent propositions (`CallSpec.PersFrame`, by `CallSpec.persFrame_of_firstOrder`, checked
+next to the definition); it is monotone in the mask, and it preserves fitting at every rank at
+which `P` fits (`lockCalls_fitsAt`), so a weakest precondition against it can be stored in an
+invariant (`fits_pwp_lockIface`). A client is
 verified against any interface that contains `lockIface l P` (`pwp_acquire`, `pwp_release`),
 over any domain.
 
@@ -124,6 +126,11 @@ theorem lockCalls_spec {W : Cfg I U → QProp I U} {E : NSet (IName I)} {e : Exp
 /-- The call specification of the lock is first order: it takes no callback. -/
 instance firstOrder_lockCalls : (lockCalls l P).FirstOrder :=
   ⟨fun _ _ _ _ _ => .rfl⟩
+
+/-- The call specification of the lock frames persistent propositions, as every first-order
+specification does (`CallSpec.persFrame_of_firstOrder`), and so does its interface. -/
+example : (lockCalls l P).PersFrame ∧ (lockCalls l P).iface.PersFrame :=
+  ⟨inferInstance, inferInstance⟩
 
 /-- The call specification of the lock preserves fitting at every rank at which `P` fits. -/
 theorem lockCalls_fitsAt {b : I} (hP : Fits b P) : (lockCalls l P).FitsAt b :=

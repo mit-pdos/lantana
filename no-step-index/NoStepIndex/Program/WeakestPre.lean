@@ -47,6 +47,15 @@ functions. The weakest precondition at the empty hypothesis is one at every hypo
   invariants around an atomic expression (`pwp_atomic`), weakening of the interface
   (`pwp_mono_iface`, `pwp_of_empty`) and of the hypothesis (`pwp_mono_hyp`), and total
   correctness (`twp_pwp`).
+* A change of interface under a persistent proposition `P` (`pwp_mono_iface_pers`): when, given
+  `P`, every operation of `J` is one of `J'` whose continuations receive `P`, then `P` and a
+  weakest precondition against `J` give one against `J'`. `P` is carried along the coinduction,
+  into the reduct and the forked threads of every step and into the continuations of every
+  operation; an interface into whose continuations a persistent proposition may be framed
+  *frames persistent propositions* (`Iface.PersFrame`: the empty interface, unions, and the
+  interfaces of call specifications that frame them). This is the bridge from a per-instance
+  interface to a static family over tokens, under the token (`pwp_of_instance`, in
+  `NoStepIndex/Program/Compose.lean`).
 * For a *composable* interface (`Iface.Composable`: no operation at a value; an operation may be
   used under any evaluation context and with any frame; an operation at a mask is one at any
   larger mask, for continuations that are monotone in the mask): bind (`pwp_bind`) and the rules
@@ -157,6 +166,27 @@ instance : LE (Iface PROP Nm Expr Val) := ⟨fun J J' => ∀ W a, J W a ⊢ J' W
 /-- The order on interfaces, unfolded. -/
 theorem le_def {J J' : Iface PROP Nm Expr Val} : J ≤ J' ↔ ∀ W a, J W a ⊢ J' W a :=
   Iff.rfl
+
+/-- An interface *frames persistent propositions* when a persistent proposition may be framed
+into the family of the continuations of every operation: `P ∗ J W a ⊢ J (P ∗ W) a`. The
+continuations of an operation then receive a copy of `P`, as the reduct and the forked threads of
+a step of the program do (`wpPre_sep_persistent`). The empty interface and unions frame
+persistent propositions, and so do the interfaces of call specifications that frame them
+(`CallSpec.PersFrame`, in `NoStepIndex/Program/Compose.lean`). It is what carries a persistent
+resource along a change of interface (`pwp_mono_iface_pers`). -/
+class PersFrame (J : Iface PROP Nm Expr Val) : Prop where
+  /-- A persistent proposition is framed into the continuations of an operation. -/
+  pers_frame : ∀ (P : PROP) [Persistent P] (W : NSet Nm × Expr × (Val → PROP) → PROP) (a),
+    P ∗ J W a ⊢ J (fun a => iprop(P ∗ W a)) a
+
+/-- The empty interface frames persistent propositions: it has no operation. -/
+instance persFrame_empty : (∅ : Iface PROP Nm Expr Val).PersFrame :=
+  ⟨fun _ _ _ _ => sep_false.1⟩
+
+/-- The union of two interfaces that frame persistent propositions frames them. -/
+instance persFrame_union {J₁ J₂ : Iface PROP Nm Expr Val} [h₁ : J₁.PersFrame]
+    [h₂ : J₂.PersFrame] : (J₁ ∪ J₂).PersFrame :=
+  ⟨fun P _ W a => sep_or_left.1.trans (or_mono (h₁.pers_frame P W a) (h₂.pers_frame P W a))⟩
 
 end Iface
 
@@ -1871,6 +1901,39 @@ theorem CallSpec.pwp_link_call_mask_union {C : CallSpec PROP Nm Expr Val} [J'.Co
     (CallSpec.pwp_link_call hcall (NSet.subset_union_right E T))
 
 end linking
+
+/-! ## A change of interface under a persistent proposition
+
+`pwp_mono_iface` changes the interface along a pure containment. A containment may hold only in
+the presence of a persistent resource `P` (the token of an instance of a family, which a static
+interface asks for at each call): then `P` is carried along the coinduction, into the reduct and
+the forked threads of every step of the program (`wpPre_sep_persistent`) and into the
+continuations of every operation, which needs the interface to frame `P` (`Iface.PersFrame`). -/
+
+section persFrame
+
+variable {X : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : Expr} {Φ : Val → PROP}
+
+/-- Monotonicity in the interface under a persistent proposition: if, given `P`, every operation
+of `J` is an operation of `J'` whose continuations receive `P` (`h`), then `P` and a weakest
+precondition against `J` give one against `J'`, at the same hypothesis. `P` enters the reduct and
+the forked threads of every step of the program (`wpPre_sep_persistent`) and the continuations of
+every operation (`h`). The containment of a per-instance interface in a family over tokens, under
+the token, is of this form (`pwp_of_instance`, `NoStepIndex/Program/Compose.lean`). -/
+theorem pwp_mono_iface_pers {P : PROP} [Persistent P] {J' : Iface PROP Nm Expr Val}
+    (h : ∀ W a, P ∗ J W a ⊢ J' (fun a => iprop(P ∗ W a)) a) :
+    P ∗ pwp S d J X E e Φ ⊢ pwp S d J' X E e Φ := by
+  refine pwp_coind (Y := fun a => iprop(P ∗ pwp S d J X a.1 a.2.1 a.2.2))
+    (fun ⟨E, e, Φ⟩ => ?_)
+  have hW : ∀ a, iprop(P ∗ (X a ∨ pwp S d J X a.1 a.2.1 a.2.2)) ⊢
+      iprop(X a ∨ ((P ∗ pwp S d J X a.1 a.2.1 a.2.2) ∨ pwp S d J' X a.1 a.2.1 a.2.2)) :=
+    fun _ => sep_or_left.1.trans (or_mono sep_elim_right or_intro_l)
+  refine (sep_mono_right pwp_unfold.1).trans (fupd_frame_left.trans (fupd_mono ?_))
+  refine sep_or_left.1.trans (or_mono ?_ ?_)
+  · exact wpPre_sep_persistent.trans (wpPre_mono hW _)
+  · exact (h _ _).trans (J'.mono hW _)
+
+end persFrame
 
 /-! ## The interface as a base hypothesis -/
 
