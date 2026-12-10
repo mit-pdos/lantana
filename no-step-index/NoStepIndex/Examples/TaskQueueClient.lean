@@ -36,12 +36,12 @@ empty heap.
   in tail position, as `RunHyp` requires (see `TaskQueue.lean`).
 * **`main`** creates the queue (with its worker), puts `helper` and `forever`, calls `decr`
   directly (by its contract, `task_run`, as Lantana's `main` does), and waits for the flag.
-  `main_spec`: `main n` returns `1`; `main_safe` (`cwp_adequacy`, from the empty heap, at the
+  `main_spec`: `main n` returns `1`; `main_safe` (`wp_adequacy`, from the empty heap, at the
   ranks `Nat`, the queue at rank 1, the flag at rank 0): no thread of any reachable configuration
   is stuck (the main thread, the worker, and the tasks it runs, `decr`'s successors included),
   and a value returned by the main thread is `1`.
 
-Safety only (partial `cwp`): `wait` may spin for ever, and nothing says that the worker ever runs
+Safety only (partial `wp`): `wait` may spin for ever, and nothing says that the worker ever runs
 `decr`'s successors. -/
 
 noncomputable section
@@ -113,23 +113,23 @@ abbrev waitHyp : Cfg I U → QProp I U := fun a =>
   iprop(⌜a = (S, hl(v(&waitV) #x), fun v => iprop(⌜v = hl_val(#1)⌝))⌝ ∗ flagInv Nx x)
 
 /-- One round of `wait`: load the flag; return it if it is `1`, call `wait` again otherwise. -/
-theorem waitHyp_cpwp (hNxS : NSet.Subset (nspace Rank.zero Nx) S) (a : Cfg I U) :
-    waitHyp S Nx x a ⊢ cpwp S (dec D) (waitHyp S Nx x) a.1 a.2.1 a.2.2 := by
+theorem waitHyp_pwp (hNxS : NSet.Subset (nspace Rank.zero Nx) S) (a : Cfg I U) :
+    waitHyp S Nx x a ⊢ pwp S (dec D) ∅ (waitHyp S Nx x) a.1 a.2.1 a.2.2 := by
   iintro ⟨%ha, #Hx⟩
   subst ha
   hl_rec
   hl_bind
   imod invP_acc (D := D) hNxS hNxS $$ Hx with ⟨⟨%v, Hv⟩, Hclose⟩
-  iapply cwp_load $$ Hv
+  iapply wp_load $$ Hv
   iintro Hv
   imod Hclose $$ [Hv]
   · iexists v
     iexact Hv
   imodintro
   hl_pures
-  iapply cpwp_pure_reshape (hp := Iris.HeapLang.instPureExecEqOp) (compareSafe_one v)
+  iapply pwp_pure_reshape (hp := Iris.HeapLang.instPureExecEqOp) (compareSafe_one v)
   cases h : (v == hl_val(#1))
-  · iapply cpwp_pure_reshape_coind trivial
+  · iapply pwp_pure_reshape_coind trivial
     isplitr
     · ipureintro; rfl
     · iexact Hx
@@ -141,9 +141,9 @@ theorem waitHyp_cpwp (hNxS : NSet.Subset (nspace Rank.zero Nx) S) (a : Cfg I U) 
 /-- `wait` returns `1`, from the handle of the flag (parameterized coinduction, at its
 call). -/
 theorem wait_spec (hNxS : NSet.Subset (nspace Rank.zero Nx) S) :
-    flagInv Nx x ⊢ cwp S (dec D) S hl(v(&waitV) #x) (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
+    flagInv Nx x ⊢ wp S (dec D) ∅ S hl(v(&waitV) #x) (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
   iintro #Hx
-  iapply cwp_pcoind (waitHyp_cpwp (D := D) hNxS)
+  iapply wp_pcoind (waitHyp_pwp (D := D) hNxS)
   isplitr
   · ipureintro; rfl
   · iexact Hx
@@ -172,11 +172,11 @@ theorem fits_decrRes (hr : Rank.zero < r) : Fits r (decrRes Nx x c : QProp I U) 
 /-- `decr` with the argument `n`, for a class `J` that contains `decr` with the argument `n - 1`
 when `n > 0`: set the flag (opening its invariant) or bump the counter and put the successor
 task with the put permission for `J`. -/
-theorem decr_cwp {J : Val → Val → QProp I U → Prop}
+theorem decr_wp {J : Val → Val → QProp I U → Prop}
     (hNxS : NSet.Subset (nspace Rank.zero Nx) S) {n : Int}
     (hJ : ¬n ≤ 0 → J decrV (decrArg q x c (n - 1)) (decrRes Nx x c)) :
     ⊢ PutSpec S D q J -∗ decrRes Nx x c -∗
-      cwp S (dec D) S hl(v(&decrV) v(&(decrArg q x c n))) (fun _ => iprop(True)) := by
+      wp S (dec D) ∅ S hl(v(&decrV) v(&(decrArg q x c n))) (fun _ => iprop(True)) := by
   iintro #Hput ⟨⟨%m, Hc⟩, #Hx⟩
   hl_rec
   hl_pures
@@ -184,7 +184,7 @@ theorem decr_cwp {J : Val → Val → QProp I U → Prop}
   · isimp only [decide_eq_true hn]
     hl_pures
     imod invP_acc (D := D) hNxS hNxS $$ Hx with ⟨⟨%v, Hv⟩, Hclose⟩
-    iapply cwp_store $$ Hv
+    iapply wp_store $$ Hv
     iintro Hv
     imod Hclose $$ [Hv]
     · iexists _
@@ -194,11 +194,11 @@ theorem decr_cwp {J : Val → Val → QProp I U → Prop}
   · isimp only [decide_eq_false hn]
     hl_pures
     hl_bind
-    iapply cwp_load $$ Hc
+    iapply wp_load $$ Hc
     iintro Hc
     hl_pures
     hl_bind
-    iapply cwp_store $$ Hc
+    iapply wp_store $$ Hc
     iintro Hc
     hl_pures
     iapply Hput $$ %decrV %(decrArg q x c (n - 1)) %(decrRes Nx x c)
@@ -217,10 +217,10 @@ theorem decr_taskClass (hr : Rank.zero < r) (hNxS : NSet.Subset (nspace Rank.zer
     (n : Int) : TaskClass S D r q decrV (decrArg q x c n) (decrRes Nx x c) := by
   induction h : n.toNat generalizing n with
   | zero =>
-    exact taskClass_of_putSpec (fits_decrRes hr) (decr_cwp hNxS fun hn => absurd (by omega) hn)
+    exact taskClass_of_putSpec (fits_decrRes hr) (decr_wp hNxS fun hn => absurd (by omega) hn)
   | succ k ih =>
     exact taskClass_of_putSpec (fits_decrRes hr)
-      (decr_cwp hNxS fun _ => ih (n - 1) (by omega))
+      (decr_wp hNxS fun _ => ih (n - 1) (by omega))
 
 /-- The same by coinduction (`taskClass_coind`), with the family of `decr` at every argument,
 which is closed under the contract with no induction on `n`. -/
@@ -231,8 +231,8 @@ theorem decr_taskClass_coind (hr : Rank.zero < r) (hNxS : NSet.Subset (nspace Ra
   rintro f a P ⟨n, rfl, rfl, rfl⟩
   refine ⟨fits_decrRes hr, fun X => ?_⟩
   iintro #Hput - HP
-  iapply cwp_cpwp
-  iapply decr_cwp hNxS (fun _ => .inl ⟨n - 1, rfl, rfl, rfl⟩) $$ Hput HP
+  iapply wp_pwp
+  iapply decr_wp hNxS (fun _ => .inl ⟨n - 1, rfl, rfl, rfl⟩) $$ Hput HP
 
 end Decr
 
@@ -253,7 +253,7 @@ theorem forever_taskClass : TaskClass S D r q foreverV q iprop(True) := by
   rw [ha]
   refine ⟨fits_true r, fun X => ?_⟩
   iintro #Hput - -
-  iapply cwp_cpwp
+  iapply wp_pwp
   hl_rec
   hl_pures
   iapply Hput $$ %foreverV %q %iprop(True)
@@ -270,7 +270,7 @@ theorem helper_step : hl(v(&helperV) v(&q)) -ᵖ-> hl(v(&runTaskV) v(&q)) :=
 theorem helper_taskClass : TaskClass S D r q helperV q iprop(True) := by
   refine taskClass_of_contract ⟨fits_true r, fun X => ?_⟩
   iintro - #Hrun -
-  iapply cpwp_pure_step_coind helper_step
+  iapply pwp_pure_step_coind helper_step
   iexact Hrun
 
 end Others
@@ -290,28 +290,28 @@ successors of `decr` by `decr` itself), `decr` is called directly by its contrac
 theorem main_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
     (hNS : NSet.Subset (nspace r N) S) (hNx : ∀ l : List Name, ∃ i, i ∉ l ∧ Nx i)
     (hNxS : NSet.Subset (nspace Rank.zero Nx) S) (n : Int) :
-    ⊢ cwp S (dec D) S hl(v(&mainV) #n) (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
+    ⊢ wp S (dec D) ∅ S hl(v(&mainV) #n) (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
   hl_rec
   hl_bind
-  iapply cwp_wand
+  iapply wp_wand
   isplitl []
   · iapply init_spec (D := D) (r := r) hN hNS
   iintro %q #Hq
   ihave #Hput := put_spec hNS $$ Hq
   hl_pures
   hl_bind
-  iapply cwp_alloc
+  iapply wp_alloc
   iintro %x Hx
   hl_pures
   hl_bind
-  iapply cwp_alloc
+  iapply wp_alloc
   iintro %c Hc
   hl_pures
   imod invP_alloc (D := D) (E := S) (P := iprop(∃ v : Val, x ↦ v)) hNx hNxS $$ [Hx] with #Hflag
   · iexists _
     iexact Hx
-  iapply cwp_seq
-  iapply cwp_wand
+  iapply wp_seq
+  iapply wp_wand
   isplitl []
   · iapply Hput $$ %helperV %q %iprop(True)
     · ipureintro
@@ -319,8 +319,8 @@ theorem main_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l �
     · itrivial
   iintro %v -
   hl_pures
-  iapply cwp_seq
-  iapply cwp_wand
+  iapply wp_seq
+  iapply wp_wand
   isplitl []
   · iapply Hput $$ %foreverV %q %iprop(True)
     · ipureintro
@@ -328,8 +328,8 @@ theorem main_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l �
     · itrivial
   iintro %v -
   hl_pures
-  iapply cwp_seq
-  iapply cwp_wand
+  iapply wp_seq
+  iapply wp_wand
   isplitl [Hc]
   · iapply task_run hNS (decr_taskClass (Nx := Nx) hr hNxS n) $$ Hq
     isplitl [Hc]
@@ -353,12 +353,12 @@ def noLabelDec : (r : Nat) → NoLabels (Carrier QBase NoLabels r) → QProp Nat
 
 /-- The closed-world statement: from the empty heap, however the main thread, the worker and the
 tasks interleave, no thread of `main n` is ever stuck, and if the main thread returns, it returns
-`1` (`cwp_adequacy`, at the ranks `Nat`, over the whole domain, with the queue at rank `1` and the
+`1` (`wp_adequacy`, at the ranks `Nat`, over the whole domain, with the queue at rank `1` and the
 flag at rank `0`, both in the namespace of all the local names). -/
 theorem main_safe (n : Int) (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainV) #n)], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#1)) := by
-  refine cwp_adequacy (S := NSet.univ) (d := dec noLabelDec)
+  refine wp_adequacy (S := NSet.univ) (d := dec noLabelDec)
     (b := ((HeapCam.auth (heapOf default), unit) : QBase)) (φ := fun v => v = hl_val(#1))
     ⟨HeapCam.auth_valid _, unit_valid⟩ ?_ es' σ' hsteps
   iintro Hσ

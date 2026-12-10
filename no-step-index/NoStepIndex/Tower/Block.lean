@@ -3,7 +3,7 @@ import NoStepIndex.Tower.FitsFix
 
 /-! # A positive recursive block of application labels at one rank
 
-`docs/positive-recursion-and-cwp-inside-invariants.md` ("note 2"), §3: at each rank `r` the
+`docs/positive-recursion-and-wp-inside-invariants.md` ("note 2"), §3: at each rank `r` the
 application labels `U (Carrier B U r)` form a predeclared family of names that are interpreted
 together. The world, the registry and its atoms were built before (note 2, §3, item 1: "neither
 the carrier nor its validity test calls the decoder"). A module then supplies, for each rank

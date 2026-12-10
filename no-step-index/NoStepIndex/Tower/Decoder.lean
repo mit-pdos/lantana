@@ -7,7 +7,7 @@ World satisfaction is parameterized by a decoder from labels to propositions
 (`NoStepIndex/Inv/WSat.lean`). In the tower a label `⟨r, x⟩` of rank `r` is either a raw
 predicate on the world below `r` (native storage,
 `docs/ordinal-semantic-levels-for-higher-order-separation-logic.md`, §4) or an application label
-in `U (Carrier B U r)` (`docs/positive-recursion-and-cwp-inside-invariants.md`, §3), which may
+in `U (Carrier B U r)` (`docs/positive-recursion-and-wp-inside-invariants.md`, §3), which may
 carry raw predicates of rank `r` as lower-level semantic parameters. The decoder `dec D` reads a
 native label as the lift of its predicate, and an application label `u` of rank `r` as `D r u`,
 for an interpretation `D : (r : I) → U (Carrier B U r) → IProp I B U` of the application labels

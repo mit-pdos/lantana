@@ -10,7 +10,7 @@ prefix). There is no bound on prefix lengths, no fairness and no termination ass
 scheduler may scan forever and the environment may wake a sleeping process.
 
 * *Prepared states.* On a state authorized for the hart, the upper and lower weakest
-  preconditions agree (`hart_cwp_prepared`): every upper bad prefix projects to a lower one and
+  preconditions agree (`hart_wp_prepared`): every upper bad prefix projects to a lower one and
   every lower one lifts. Unprepared, they differ (`unprepared_service_fails`).
 * *Detection.* The healthy scheduler exposes a broken process, even one that parks a faulty
   continuation while falling asleep (`parked_fault_can_be_exposed`: sleep, an environmental wake,
@@ -36,7 +36,7 @@ scheduler may scan forever and the environment may wake a sleeping process.
 | `low_safe`, `high_safe` | `lowSafe`, `highSafe` |
 | `ordinary_available`, `low_not_stuck`, `high_not_stuck` | same names |
 | `project_step`, `lift_step`, `project_prefix`, `lift_prefix` | same names |
-| `hart_cwp_prepared` | `hart_cwp_prepared` |
+| `hart_wp_prepared` | `hart_wp_prepared` |
 | `prepared_timer_yields`, `healthy`, `healthy_step`, `healthy_safe` | same names (`Healthy`) |
 | `repeated_service_safe`, `unprepared_service_fails` | same names |
 | `parked_fault_can_be_exposed` | `parked_fault_can_be_exposed` |
@@ -248,7 +248,7 @@ theorem lift_prefix (h : Hart) {s : Phase} (hb : FiniteBad LowStep lowBad s) :
     exact .after hxy (ih y hy hya)
 
 /-- On a prepared (authorized) state, the upper and lower weakest preconditions agree. -/
-theorem hart_cwp_prepared {h : Hart} {x : HighState} (ha : x.authorized h) :
+theorem hart_wp_prepared {h : Hart} {x : HighState} (ha : x.authorized h) :
     highSafe h x ↔ lowSafe x.control :=
   ⟨fun hs hb => hs (lift_prefix h hb x rfl ha), fun hs hb => hs (project_prefix hb ha)⟩
 
@@ -283,7 +283,7 @@ theorem healthy_safe {s : Phase} (hs : Healthy s) : lowSafe s := by
 /-- The service against the healthy scheduler is safe. -/
 theorem repeated_service_safe : lowSafe (run .service) := healthy_safe .run
 
-/-- The domain restriction of `hart_cwp_prepared` is material: unprepared, the service faults on
+/-- The domain restriction of `hart_wp_prepared` is material: unprepared, the service faults on
 the first interrupt. -/
 theorem unprepared_service_fails (h : Hart) (n : Nat) :
     ¬ highSafe h ⟨run .service, fun _ => False, n⟩ :=

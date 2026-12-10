@@ -25,7 +25,7 @@ handler frame, and the hart is the upper machine, authorized by the credentials.
 
 * `exact_wand` is `test_reflection` (§2.6): `upperWand A (preimage Prod.fst X)` is the lift of
   `lowerWand A X`. Admissible upper tests project, prepared states have the same weakest
-  precondition (`hart_cwp_prepared`), and every lower test is realized under a fresh credential
+  precondition (`hart_wp_prepared`), and every lower test is realized under a fresh credential
   name (`Registry.nextName`).
 * `exact_record` says that the upper role operators commute with the lift: these are exactly the
   commutation hypotheses of `Anchored.of_descent`.
@@ -348,10 +348,10 @@ theorem highPeerOk_preimage {X : O × Foot → Prop} {p : Option O} {q : Foot} {
   cases p <;> exact .rfl
 
 /-- On an admissible upper test the upper outcome is the lower one: the handler package
-authorizes the hart, so `hart_cwp_prepared` applies. -/
+authorizes the hart, so `hart_wp_prepared` applies. -/
 theorem upperObs_iff {A : Abi C O I} {X : (O × Foot) × Creds → Prop} {x : (C × Foot) × Creds}
     {u : HighTest I} (hu : upperAdm A X x u) : upperObs A x u ↔ lowerObs A x.1 u.test :=
-  and_congr_right fun _ => hart_cwp_prepared <|
+  and_congr_right fun _ => hart_wp_prepared <|
     (handler_iff.1 hu.2.2.2.2).elim fun n hn => ⟨n, List.mem_append_right _ hn⟩
 
 /-- The canonical upper test realizing a lower test at the caller's frame `g`: the same test,

@@ -17,26 +17,26 @@ for a freed cell); `heapOf` reads it as a function.
   (`erasedStep_of_baseStep_reshape`: a base step of the first redex, in its evaluation context,
   is one step of the thread pool).
 * Primitive laws, proved once for any fixed point of the step functional (`wpPre_fp_*`) and
-  stated for `cwp` and `twp`, in the form `⊢ P -∗ (Q -∗ Φ r) -∗ cwp S d E e Φ` (precondition,
-  continuation): `cwp_alloc`, `cwp_load`, `cwp_store`, `cwp_free`, `cwp_xchg`, `cwp_faa`,
-  `cwp_cmpXchg_fail`, `cwp_cmpXchg_suc`, `cwp_fork`, and the `twp_*` counterparts. No law has a
+  stated for `wp` and `twp`, in the form `⊢ P -∗ (Q -∗ Φ r) -∗ wp S d J E e Φ` (precondition,
+  continuation): `wp_alloc`, `wp_load`, `wp_store`, `wp_free`, `wp_xchg`, `wp_faa`,
+  `wp_cmpXchg_fail`, `wp_cmpXchg_suc`, `wp_fork`, and the `twp_*` counterparts. No law has a
   later: the points-to assertion is used as it is.
 * Evaluation contexts by instance search: `Reshape e ctx r` splits `e` as `ctx r`, where `r` is
   the first subexpression to be evaluated that is not a value (HeapLang evaluates right to
-  left). With it, `cwp_bind_reshape` focuses on `r`, `cwp_pure_reshape` takes a pure step of
-  `r` given by a `PureExec` instance, inside the context, and `cwp_rec_reshape` β-reduces a call
+  left). With it, `wp_bind_reshape` focuses on `r`, `wp_pure_reshape` takes a pure step of
+  `r` given by a `PureExec` instance, inside the context, and `wp_rec_reshape` β-reduces a call
   of a function given by name (a definition unfolding to a `rec` value). `pureExec_binop` is a
   `PureExec` instance for binary operations whose result is computed (HeapLang's own has the
   result only as an output and is not found by instance search).
-* For coinduction and induction (`cwp_coind`, `twp_ind`): `wpPre_pure_step` (a pure step in the
+* For coinduction and induction (`wp_coind`, `twp_ind`): `wpPre_pure_step` (a pure step in the
   step functional) and `wpPre_pure_step_elim` (its converse), `wpPre_pure_reshape`.
-* For parameterized coinduction (`cwp_pcoind`): the pure steps of `cpwp` (`cpwp_pure_step`,
-  `cpwp_pure_reshape`, `cpwp_rec_reshape`, `cpwp_bind_reshape`), and `cpwp_rec_reshape_coind` and
-  `cpwp_pure_reshape_coind`, which reach the coinduction hypothesis after the β-step of a
+* For parameterized coinduction (`wp_pcoind`): the pure steps of `pwp` (`pwp_pure_step`,
+  `pwp_pure_reshape`, `pwp_rec_reshape`, `pwp_bind_reshape`), and `pwp_rec_reshape_coind` and
+  `pwp_pure_reshape_coind`, which reach the coinduction hypothesis after the β-step of a
   recursive call or after any one-step pure step.
-* `cwp_seq` (and `twp_seq`): sequencing `e₁; e₂`, by binding the whole first expression (the
+* `wp_seq` (and `twp_seq`): sequencing `e₁; e₂`, by binding the whole first expression (the
   sequence is a call of a closure, and `hl_bind` would focus inside `e₁`).
-* Tactics (proof mode, for `cwp`, `twp` and `cpwp` goals alike): `hl_pure` takes the next pure
+* Tactics (proof mode, for `wp`, `twp` and `pwp` goals alike): `hl_pure` takes the next pure
   step and normalises the expression (substitution, arithmetic) with `hl_norm` (lemmas in
   `HeapLangSimp`); `hl_pures` repeats it; `hl_rec` β-reduces a call of a named function;
   `hl_bind` focuses on the next redex (the innermost one); `hl_value` finishes at a value. Each
@@ -44,7 +44,7 @@ for a freed cell); `heapOf` reads it as a function.
 
 How to step through a program: `hl_pures` until the next redex is not pure (`hl_rec` first at a
 call of a named function); then `hl_bind`, and apply the law of the redex
-(`iapply cwp_load $$ Hl`, …), introducing what its continuation gives; at an atomic redex,
+(`iapply wp_load $$ Hl`, …), introducing what its continuation gives; at an atomic redex,
 invariants are opened with `imod inv_acc …` before the law and closed in its continuation
 (`Inv/Invariants.lean`); at a value, `hl_value`. Notation: `l ↦ v` for
 `HeapG.pointsTo l (some v)` and `l ↦# n` for `HeapG.pointsTo l (some (Val.lit n))`, scoped in
@@ -134,13 +134,14 @@ end HeapLangNotation
 
 variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
   [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
-variable {S : NSet Nm} {d : K → PROP} {E : NSet Nm} {Φ : Val → PROP}
+variable {S : NSet Nm} {d : K → PROP} {J : Iface PROP Nm Exp Val} {E : NSet Nm}
+  {Φ : Val → PROP}
 
-/-! ## Primitive laws for any fixed point of the step functional -/
+/-! ## Primitive laws for any pre-fixed point of the step functional -/
 
 section fixedPoint
 
-variable {W : NSet Nm × Exp × (Val → PROP) → PROP} (hW : ∀ a, W a ⊣⊢ wpPre S d W a)
+variable {W : NSet Nm × Exp × (Val → PROP) → PROP} (hW : ∀ a, wpPre S d W a ⊢ W a)
 include hW
 
 /-- Lifting an atomic step given as a HeapLang base step, for any fixed point of the step
@@ -461,67 +462,67 @@ theorem wpPre_fp_cmpXchg_suc {l : Loc} {v v₁ v₂ : Val} (heq : v = v₁)
 end fixedPoint
 
 
-/-! ## Primitive laws for `cwp` -/
+/-! ## Primitive laws for `wp` -/
 
-section cwp
+section wp
 
 variable {l : Loc} {v w v₁ v₂ : Val} {e : Exp}
 
 /-- Allocation of one cell. -/
-theorem cwp_alloc :
+theorem wp_alloc :
     ⊢ (∀ l : Loc, HeapG.pointsTo l (some v) -∗ Φ hl_val(#l)) -∗
-      cwp S d E hl(ref(v(&v))) Φ :=
-  wpPre_fp_alloc (fun _ => gfp_unfold wpPre_mono _)
+      wp S d J E hl(ref(v(&v))) Φ :=
+  wpPre_fp_alloc (W := fun a => wp S d J a.1 a.2.1 a.2.2) (fun _ => wpPre_wp)
 
 /-- Load. -/
-theorem cwp_load :
+theorem wp_load :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v) -∗ Φ v) -∗
-      cwp S d E hl(!#l) Φ :=
-  wpPre_fp_load (fun _ => gfp_unfold wpPre_mono _)
+      wp S d J E hl(!#l) Φ :=
+  wpPre_fp_load (W := fun a => wp S d J a.1 a.2.1 a.2.2) (fun _ => wpPre_wp)
 
 /-- Store. -/
-theorem cwp_store :
+theorem wp_store :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some w) -∗ Φ hl_val(#())) -∗
-      cwp S d E hl(#l ← v(&w)) Φ :=
-  wpPre_fp_store (fun _ => gfp_unfold wpPre_mono _)
+      wp S d J E hl(#l ← v(&w)) Φ :=
+  wpPre_fp_store (W := fun a => wp S d J a.1 a.2.1 a.2.2) (fun _ => wpPre_wp)
 
 /-- Free: the cell then holds `none`. -/
-theorem cwp_free :
+theorem wp_free :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l none -∗ Φ hl_val(#())) -∗
-      cwp S d E hl(free(#l)) Φ :=
-  wpPre_fp_free (fun _ => gfp_unfold wpPre_mono _)
+      wp S d J E hl(free(#l)) Φ :=
+  wpPre_fp_free (W := fun a => wp S d J a.1 a.2.1 a.2.2) (fun _ => wpPre_wp)
 
 /-- Exchange. -/
-theorem cwp_xchg :
+theorem wp_xchg :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some w) -∗ Φ v) -∗
-      cwp S d E hl(xchg(#l, v(&w))) Φ :=
-  wpPre_fp_xchg (fun _ => gfp_unfold wpPre_mono _)
+      wp S d J E hl(xchg(#l, v(&w))) Φ :=
+  wpPre_fp_xchg (W := fun a => wp S d J a.1 a.2.1 a.2.2) (fun _ => wpPre_wp)
 
 /-- Fetch-and-add. -/
-theorem cwp_faa {i₁ i₂ : Int} :
+theorem wp_faa {i₁ i₂ : Int} :
     ⊢ HeapG.pointsTo l (some hl_val(#i₁)) -∗
       (HeapG.pointsTo l (some hl_val(#(i₁ + i₂))) -∗ Φ hl_val(#i₁)) -∗
-      cwp S d E hl(faa(#l, #i₂)) Φ :=
-  wpPre_fp_faa (fun _ => gfp_unfold wpPre_mono _)
+      wp S d J E hl(faa(#l, #i₂)) Φ :=
+  wpPre_fp_faa (W := fun a => wp S d J a.1 a.2.1 a.2.2) (fun _ => wpPre_wp)
 
 /-- A failing compare-exchange. -/
-theorem cwp_cmpXchg_fail (hne : v ≠ v₁) (hsafe : v.compareSafe v₁) :
+theorem wp_cmpXchg_fail (hne : v ≠ v₁) (hsafe : v.compareSafe v₁) :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v) -∗ Φ hl_val((&v, #false))) -∗
-      cwp S d E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
-  wpPre_fp_cmpXchg_fail (fun _ => gfp_unfold wpPre_mono _) hne hsafe
+      wp S d J E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
+  wpPre_fp_cmpXchg_fail (W := fun a => wp S d J a.1 a.2.1 a.2.2) (fun _ => wpPre_wp) hne hsafe
 
 /-- A succeeding compare-exchange. -/
-theorem cwp_cmpXchg_suc (heq : v = v₁) (hsafe : v.compareSafe v₁) :
+theorem wp_cmpXchg_suc (heq : v = v₁) (hsafe : v.compareSafe v₁) :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v₂) -∗ Φ hl_val((&v, #true))) -∗
-      cwp S d E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
-  wpPre_fp_cmpXchg_suc (fun _ => gfp_unfold wpPre_mono _) heq hsafe
+      wp S d J E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
+  wpPre_fp_cmpXchg_suc (W := fun a => wp S d J a.1 a.2.1 a.2.2) (fun _ => wpPre_wp) heq hsafe
 
 /-- Fork: the forked thread's weakest precondition is at the mask `S`, the whole domain. -/
-theorem cwp_fork :
-    ⊢ cwp S d S e (fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗ cwp S d E hl(fork(&e)) Φ :=
-  wpPre_fp_fork (fun _ => gfp_unfold wpPre_mono _)
+theorem wp_fork :
+    ⊢ wp S d J S e (fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗ wp S d J E hl(fork(&e)) Φ :=
+  wpPre_fp_fork (W := fun a => wp S d J a.1 a.2.1 a.2.2) (fun _ => wpPre_wp)
 
-end cwp
+end wp
 
 /-! ## Primitive laws for `twp` -/
 
@@ -533,70 +534,59 @@ variable {l : Loc} {v w v₁ v₂ : Val} {e : Exp}
 theorem twp_alloc :
     ⊢ (∀ l : Loc, HeapG.pointsTo l (some v) -∗ Φ hl_val(#l)) -∗
       twp S d E hl(ref(v(&v))) Φ :=
-  wpPre_fp_alloc (fun _ => lfp_unfold wpPre_mono _)
+  wpPre_fp_alloc (fun _ => (lfp_unfold wpPre_mono _).2)
 
 /-- Load, for `twp`. -/
 theorem twp_load :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v) -∗ Φ v) -∗
       twp S d E hl(!#l) Φ :=
-  wpPre_fp_load (fun _ => lfp_unfold wpPre_mono _)
+  wpPre_fp_load (fun _ => (lfp_unfold wpPre_mono _).2)
 
 /-- Store, for `twp`. -/
 theorem twp_store :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some w) -∗ Φ hl_val(#())) -∗
       twp S d E hl(#l ← v(&w)) Φ :=
-  wpPre_fp_store (fun _ => lfp_unfold wpPre_mono _)
+  wpPre_fp_store (fun _ => (lfp_unfold wpPre_mono _).2)
 
 /-- Free, for `twp`. -/
 theorem twp_free :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l none -∗ Φ hl_val(#())) -∗
       twp S d E hl(free(#l)) Φ :=
-  wpPre_fp_free (fun _ => lfp_unfold wpPre_mono _)
+  wpPre_fp_free (fun _ => (lfp_unfold wpPre_mono _).2)
 
 /-- Exchange, for `twp`. -/
 theorem twp_xchg :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some w) -∗ Φ v) -∗
       twp S d E hl(xchg(#l, v(&w))) Φ :=
-  wpPre_fp_xchg (fun _ => lfp_unfold wpPre_mono _)
+  wpPre_fp_xchg (fun _ => (lfp_unfold wpPre_mono _).2)
 
 /-- Fetch-and-add, for `twp`. -/
 theorem twp_faa {i₁ i₂ : Int} :
     ⊢ HeapG.pointsTo l (some hl_val(#i₁)) -∗
       (HeapG.pointsTo l (some hl_val(#(i₁ + i₂))) -∗ Φ hl_val(#i₁)) -∗
       twp S d E hl(faa(#l, #i₂)) Φ :=
-  wpPre_fp_faa (fun _ => lfp_unfold wpPre_mono _)
+  wpPre_fp_faa (fun _ => (lfp_unfold wpPre_mono _).2)
 
 /-- A failing compare-exchange, for `twp`. -/
 theorem twp_cmpXchg_fail (hne : v ≠ v₁) (hsafe : v.compareSafe v₁) :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v) -∗ Φ hl_val((&v, #false))) -∗
       twp S d E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
-  wpPre_fp_cmpXchg_fail (fun _ => lfp_unfold wpPre_mono _) hne hsafe
+  wpPre_fp_cmpXchg_fail (fun _ => (lfp_unfold wpPre_mono _).2) hne hsafe
 
 /-- A succeeding compare-exchange, for `twp`. -/
 theorem twp_cmpXchg_suc (heq : v = v₁) (hsafe : v.compareSafe v₁) :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v₂) -∗ Φ hl_val((&v, #true))) -∗
       twp S d E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
-  wpPre_fp_cmpXchg_suc (fun _ => lfp_unfold wpPre_mono _) heq hsafe
+  wpPre_fp_cmpXchg_suc (fun _ => (lfp_unfold wpPre_mono _).2) heq hsafe
 
 /-- Fork, for `twp`: the forked thread's total weakest precondition is at the mask `S`. -/
 theorem twp_fork :
     ⊢ twp S d S e (fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗ twp S d E hl(fork(&e)) Φ :=
-  wpPre_fp_fork (fun _ => lfp_unfold wpPre_mono _)
+  wpPre_fp_fork (fun _ => (lfp_unfold wpPre_mono _).2)
 
 end twp
 
 /-! ## Evaluation contexts by instance search -/
-
-/-- Evaluation contexts compose. -/
-theorem context_comp {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-    {K₁ K₂ : Expr → Expr} (h₁ : Context K₁) (h₂ : Context K₂) :
-    Context (fun e => K₁ (K₂ e)) where
-  toVal_eq_none_fill h := h₁.toVal_eq_none_fill (h₂.toVal_eq_none_fill h)
-  primStep_fill h := h₁.primStep_fill (h₂.primStep_fill h)
-  primStep_fill_inv h hstep := by
-    obtain ⟨e₂, rfl, hstep₂⟩ := h₁.primStep_fill_inv (h₂.toVal_eq_none_fill h) hstep
-    obtain ⟨e₃, rfl, hstep₃⟩ := h₂.primStep_fill_inv h hstep₂
-    exact ⟨e₃, rfl, hstep₃⟩
 
 /-- `e` is `ctx r` for an evaluation context `ctx`, where `r` is the first subexpression of `e`
 to be evaluated that is not a value (the whole of `e` if every subexpression in evaluation
@@ -768,27 +758,27 @@ section reshape
 variable {e r r' : Exp} {ctx : Exp → Exp} {φ : Prop} {n : Nat}
 
 /-- Bind at the first redex of `e`, found by instance search. -/
-theorem cwp_bind_reshape [h : Reshape e ctx r] :
-    cwp S d E r (fun v => cwp S d E (ctx (ofVal v)) Φ) ⊢ cwp S d E e Φ := by
+theorem wp_bind_reshape [J.Contextual] [h : Reshape e ctx r] :
+    wp S d J E r (fun v => wp S d J E (ctx (ofVal v)) Φ) ⊢ wp S d J E e Φ := by
   have := h.context
   rw [← h.fill_eq]
-  exact cwp_bind ctx
+  exact wp_bind ctx
 
 /-- A pure step of the first redex of `e`, given by a `PureExec` instance, in its context. -/
-theorem cwp_pure_reshape [h : Reshape e ctx r] [hp : PureExec φ n r r'] (hφ : φ) :
-    cwp S d E (ctx r') Φ ⊢ cwp S d E e Φ := by
+theorem wp_pure_reshape [h : Reshape e ctx r] [hp : PureExec φ n r r'] (hφ : φ) :
+    wp S d J E (ctx r') Φ ⊢ wp S d J E e Φ := by
   have := h.context
   rw [← h.fill_eq]
-  exact cwp_pure_exec (h := Language.pureExec_fill ctx hp) hφ
+  exact wp_pure_exec (h := Language.pureExec_fill ctx hp) hφ
 
 /-- β-reduction of a named function `fv` (a definition that unfolds to `rec f x := body`, given
 by `hf`, typically `by rfl`) at the first redex of `e`. The recursive occurrences stay folded
 as `fv`. -/
-theorem cwp_rec_reshape {fv v : Val} {f x : Binder} {body : Exp}
+theorem wp_rec_reshape {fv v : Val} {f x : Binder} {body : Exp}
     [h : Reshape e ctx (Exp.app (ofVal fv) (ofVal v))] (hf : fv = .rec_ f x body) :
-    cwp S d E (ctx ((body.subst f fv).subst x v)) Φ ⊢ cwp S d E e Φ := by
+    wp S d J E (ctx ((body.subst f fv).subst x v)) Φ ⊢ wp S d J E e Φ := by
   subst hf
-  exact cwp_pure_reshape (hp := HeapLang.instPureExecBeta) trivial
+  exact wp_pure_reshape (hp := HeapLang.instPureExecBeta) trivial
 
 /-- Bind at the first redex of `e`, for `twp`. -/
 theorem twp_bind_reshape [h : Reshape e ctx r] :
@@ -815,7 +805,7 @@ end reshape
 
 /-! ## One pure step of the step functional, for coinduction and induction
 
-In a proof by coinduction (`cwp_coind`) the candidate `X` must be shown to be a post-fixed point:
+In a proof by coinduction (`wp_coind`) the candidate `X` must be shown to be a post-fixed point:
 `X a ⊢ wpPre S d X a`. The step functional takes exactly one step; `wpPre_pure_step` takes it
 when it is pure. Dually, in a proof by induction (`twp_ind`), `wpPre_pure_step_elim` runs one
 pure step of the step functional. -/
@@ -879,73 +869,73 @@ end stepFunctional
 
 /-! ## Parameterized coinduction: pure steps
 
-The pure steps of the parameterized weakest precondition `cpwp` (`Program/WeakestPre.lean`): a
-pure step continues in `cpwp` (`cpwp_pure_step`, `cpwp_pure_reshape`, `cpwp_rec_reshape`), or ends in
-the coinduction hypothesis `X` (`cpwp_pure_step_coind`, `cpwp_pure_reshape_coind`,
-`cpwp_rec_reshape_coind`): a recursive call, reached after a step, is closed by the hypothesis,
-as Löb's hypothesis closes it in Iris. `cpwp_bind_reshape` focuses on the first redex with a `cwp`
+The pure steps of the parameterized weakest precondition `pwp` (`Program/WeakestPre.lean`): a
+pure step continues in `pwp` (`pwp_pure_step`, `pwp_pure_reshape`, `pwp_rec_reshape`), or ends in
+the coinduction hypothesis `X` (`pwp_pure_step_coind`, `pwp_pure_reshape_coind`,
+`pwp_rec_reshape_coind`): a recursive call, reached after a step, is closed by the hypothesis,
+as Löb's hypothesis closes it in Iris. `pwp_bind_reshape` focuses on the first redex with a `wp`
 inside, for atomic operations. -/
 
-section cpwp
+section pwp
 
 variable {X : NSet Nm × Exp × (Val → PROP) → PROP} {e e₁ e₂ r r' : Exp} {ctx : Exp → Exp}
   {φ : Prop} {n : Nat}
 
-/-- A pure step in `cpwp`. -/
-theorem cpwp_pure_step (hpure : e₁ -ᵖ-> e₂) : cpwp S d X E e₂ Φ ⊢ cpwp S d X E e₁ Φ :=
-  or_intro_r.trans ((wpPre_pure_step hpure).trans cpwp_unfold.2)
+/-- A pure step in `pwp`. -/
+theorem pwp_pure_step (hpure : e₁ -ᵖ-> e₂) : pwp S d J X E e₂ Φ ⊢ pwp S d J X E e₁ Φ :=
+  or_intro_r.trans ((wpPre_pure_step hpure).trans wpPre_pwp)
 
 /-- A pure step into the coinduction hypothesis. -/
-theorem cpwp_pure_step_coind (hpure : e₁ -ᵖ-> e₂) : X (E, e₂, Φ) ⊢ cpwp S d X E e₁ Φ :=
-  or_intro_l.trans ((wpPre_pure_step hpure).trans cpwp_unfold.2)
+theorem pwp_pure_step_coind (hpure : e₁ -ᵖ-> e₂) : X (E, e₂, Φ) ⊢ pwp S d J X E e₁ Φ :=
+  or_intro_l.trans ((wpPre_pure_step hpure).trans wpPre_pwp)
 
-/-- A sequence of pure steps in `cpwp`. -/
-theorem cpwp_pure_steps (hpure : e₁ -ᵖ->^[n] e₂) : cpwp S d X E e₂ Φ ⊢ cpwp S d X E e₁ Φ := by
+/-- A sequence of pure steps in `pwp`. -/
+theorem pwp_pure_steps (hpure : e₁ -ᵖ->^[n] e₂) : pwp S d J X E e₂ Φ ⊢ pwp S d J X E e₁ Φ := by
   induction hpure with
   | rfl => exact .rfl
-  | tail _ _ hlast ih => exact (cpwp_pure_step hlast).trans ih
+  | tail _ _ hlast ih => exact (pwp_pure_step hlast).trans ih
 
-/-- Bind at the first redex of `e`, with a `cwp` inside, for `cpwp`. -/
-theorem cpwp_bind_reshape [h : Reshape e ctx r] :
-    cwp S d E r (fun v => cpwp S d X E (ctx (ofVal v)) Φ) ⊢ cpwp S d X E e Φ := by
+/-- Bind at the first redex of `e`, with a `wp` inside, for `pwp`. -/
+theorem pwp_bind_reshape [J.Contextual] [h : Reshape e ctx r] :
+    wp S d J E r (fun v => pwp S d J X E (ctx (ofVal v)) Φ) ⊢ pwp S d J X E e Φ := by
   have := h.context
   rw [← h.fill_eq]
-  exact cpwp_bind ctx
+  exact pwp_bind ctx
 
-/-- A pure step of the first redex of `e`, in its context, for `cpwp`. -/
-theorem cpwp_pure_reshape [h : Reshape e ctx r] [hp : PureExec φ n r r'] (hφ : φ) :
-    cpwp S d X E (ctx r') Φ ⊢ cpwp S d X E e Φ := by
+/-- A pure step of the first redex of `e`, in its context, for `pwp`. -/
+theorem pwp_pure_reshape [h : Reshape e ctx r] [hp : PureExec φ n r r'] (hφ : φ) :
+    pwp S d J X E (ctx r') Φ ⊢ pwp S d J X E e Φ := by
   have := h.context
   rw [← h.fill_eq]
-  exact cpwp_pure_steps ((Language.pureExec_fill ctx hp).pureExec hφ)
+  exact pwp_pure_steps ((Language.pureExec_fill ctx hp).pureExec hφ)
 
 /-- A one-step pure step of the first redex of `e`, in its context, into the coinduction
 hypothesis (e.g. the step of an `if` back to the call of a loop). -/
-theorem cpwp_pure_reshape_coind [h : Reshape e ctx r] [hp : PureExec φ 1 r r'] (hφ : φ) :
-    X (E, ctx r', Φ) ⊢ cpwp S d X E e Φ := by
+theorem pwp_pure_reshape_coind [h : Reshape e ctx r] [hp : PureExec φ 1 r r'] (hφ : φ) :
+    X (E, ctx r', Φ) ⊢ pwp S d J X E e Φ := by
   have := h.context
   rw [← h.fill_eq]
-  exact cpwp_pure_step_coind (purePrimStep_fill ctx (PureExec.one_step hφ))
+  exact pwp_pure_step_coind (purePrimStep_fill ctx (PureExec.one_step hφ))
 
-/-- β-reduction of a named function at the first redex of `e`, for `cpwp`. -/
-theorem cpwp_rec_reshape {fv v : Val} {f x : Binder} {body : Exp}
+/-- β-reduction of a named function at the first redex of `e`, for `pwp`. -/
+theorem pwp_rec_reshape {fv v : Val} {f x : Binder} {body : Exp}
     [h : Reshape e ctx (Exp.app (ofVal fv) (ofVal v))] (hf : fv = .rec_ f x body) :
-    cpwp S d X E (ctx ((body.subst f fv).subst x v)) Φ ⊢ cpwp S d X E e Φ := by
+    pwp S d J X E (ctx ((body.subst f fv).subst x v)) Φ ⊢ pwp S d J X E e Φ := by
   subst hf
-  exact cpwp_pure_reshape (hp := HeapLang.instPureExecBeta) trivial
+  exact pwp_pure_reshape (hp := HeapLang.instPureExecBeta) trivial
 
 /-- β-reduction of a named function at the first redex of `e`, into the coinduction hypothesis:
 a recursive call is closed by `X` at the body of the function. -/
-theorem cpwp_rec_reshape_coind {fv v : Val} {f x : Binder} {body : Exp}
+theorem pwp_rec_reshape_coind {fv v : Val} {f x : Binder} {body : Exp}
     [h : Reshape e ctx (Exp.app (ofVal fv) (ofVal v))] (hf : fv = .rec_ f x body) :
-    X (E, ctx ((body.subst f fv).subst x v), Φ) ⊢ cpwp S d X E e Φ := by
+    X (E, ctx ((body.subst f fv).subst x v), Φ) ⊢ pwp S d J X E e Φ := by
   subst hf
   have := h.context
   rw [← h.fill_eq]
-  exact cpwp_pure_step_coind (purePrimStep_fill ctx
+  exact pwp_pure_step_coind (purePrimStep_fill ctx
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial))
 
-end cpwp
+end pwp
 
 /-! ## Normalising expressions
 
@@ -1046,42 +1036,42 @@ elab "hl_strict " t:tactic : tactic => do
   evalTactic t
   if (← count) > n then throwError "hl_strict: the tactic reported an error"
 
-/-- Take the next pure step of the expression of a `cwp` or `twp` goal, inside its evaluation
+/-- Take the next pure step of the expression of a `wp` or `twp` goal, inside its evaluation
 context, without normalising. -/
 macro "hl_pure_step" : tactic => `(tactic| first
-  | hl_strict iapply cwp_pure_reshape trivial
-  | hl_strict iapply cwp_pure_reshape rfl
+  | hl_strict iapply wp_pure_reshape trivial
+  | hl_strict iapply wp_pure_reshape rfl
   | hl_strict iapply twp_pure_reshape trivial
   | hl_strict iapply twp_pure_reshape rfl
-  | hl_strict iapply cpwp_pure_reshape trivial
-  | hl_strict iapply cpwp_pure_reshape rfl)
+  | hl_strict iapply pwp_pure_reshape trivial
+  | hl_strict iapply pwp_pure_reshape rfl)
 
 /-- β-reduce a call of a named function (a definition unfolding to a `rec` value) at the first
-redex of a `cwp` or `twp` goal, keeping the recursive occurrences folded, and normalise. The pure
+redex of a `wp` or `twp` goal, keeping the recursive occurrences folded, and normalise. The pure
 tactics do not unfold definitions, so `hl_pures` stops at such a call. -/
 macro "hl_rec" : tactic => `(tactic| ((first
-  | hl_strict iapply cwp_rec_reshape (by rfl)
+  | hl_strict iapply wp_rec_reshape (by rfl)
   | hl_strict iapply twp_rec_reshape (by rfl)
-  | hl_strict iapply cpwp_rec_reshape (by rfl)); try hl_norm))
+  | hl_strict iapply pwp_rec_reshape (by rfl)); try hl_norm))
 
-/-- Take the next pure step of the expression of a `cwp` or `twp` goal, inside its evaluation
+/-- Take the next pure step of the expression of a `wp` or `twp` goal, inside its evaluation
 context, and normalise the result. -/
 macro "hl_pure" : tactic => `(tactic| (hl_pure_step; try hl_norm))
 
 /-- Take pure steps as long as possible. -/
 macro "hl_pures" : tactic => `(tactic| repeat hl_pure)
 
-/-- Focus a `cwp` or `twp` goal on the first redex of its expression. -/
+/-- Focus a `wp` or `twp` goal on the first redex of its expression. -/
 macro "hl_bind" : tactic => `(tactic| first
-  | hl_strict iapply cwp_bind_reshape
+  | hl_strict iapply wp_bind_reshape
   | hl_strict iapply twp_bind_reshape
-  | hl_strict iapply cpwp_bind_reshape)
+  | hl_strict iapply pwp_bind_reshape)
 
-/-- Finish a `cwp` or `twp` goal at a value: prove the postcondition. -/
+/-- Finish a `wp` or `twp` goal at a value: prove the postcondition. -/
 macro "hl_value" : tactic => `(tactic| first
-  | hl_strict iapply cwp_value
+  | hl_strict iapply wp_value
   | hl_strict iapply twp_value
-  | hl_strict iapply cpwp_value)
+  | hl_strict iapply pwp_value)
 
 /-! ## Sequencing
 
@@ -1094,9 +1084,10 @@ section seq
 variable {e₁ e₂ : Exp}
 
 /-- Sequencing: `e₁; e₂` runs `e₁` to a value, which is dropped, then `e₂`. -/
-theorem cwp_seq : cwp S d E e₁ (fun _ => cwp S d E e₂ Φ) ⊢ cwp S d E hl(&e₁; &e₂) Φ := by
+theorem wp_seq [J.Contextual] :
+    wp S d J E e₁ (fun _ => wp S d J E e₂ Φ) ⊢ wp S d J E hl(&e₁; &e₂) Φ := by
   haveI := ((Reshape.base (e := e₁)).item (Ki := .appR hl(λ _, &e₂))).context
-  refine Entails.trans (cwp_mono fun v => ?_) (cwp_bind (fun x => ECtxItem.fill (.appR _) x))
+  refine Entails.trans (wp_mono fun v => ?_) (wp_bind (fun x => ECtxItem.fill (.appR _) x))
   iintro H
   simp only [ECtxItem.fill]
   hl_pures

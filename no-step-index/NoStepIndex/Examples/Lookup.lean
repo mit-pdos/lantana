@@ -3,7 +3,7 @@ import NoStepIndex.Tower.Invariants
 
 /-! # The lookup block: same-level impredicative quantification at one rank
 
-The example of `docs/positive-recursion-and-cwp-inside-invariants.md` ("note 2"), §3, as a
+The example of `docs/positive-recursion-and-wp-inside-invariants.md` ("note 2"), §3, as a
 recursive block (`NoStepIndex/Tower/Block.lean`). The application labels of rank `r` are
 
     LookupU X ::= lookup i | both p i          (i a local name, p : X a raw predicate of rank r)

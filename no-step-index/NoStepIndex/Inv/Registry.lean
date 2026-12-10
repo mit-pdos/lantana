@@ -9,7 +9,7 @@ ghost state that registers invariant names with *labels*. A label is raw data. I
 given by a *decoder* `d : K → PROP`, which is a parameter of world satisfaction and never of the
 registry: neither the registry's atoms nor their laws mention it. That is what lets a decoder be
 defined afterwards, by a fixed point that mentions the atoms
-(`docs/positive-recursion-and-cwp-inside-invariants.md`, §3).
+(`docs/positive-recursion-and-wp-inside-invariants.md`, §3).
 
 World satisfaction is taken over a *domain* `S` of names. In the ordinal tower a domain is a cut
 (`{(r, i) | r < b}`), and domains compose (`pend_union`), which is how a masked update over a

@@ -10,7 +10,7 @@ itself, with no later (`docs/ordinal-semantic-levels-for-higher-order-separation
 * `inv_acc_raw`: the accessor of a raw name.
 * `inv_alloc`: allocate an invariant in a namespace, from its body.
 * `inv_alloc_dep`: allocate a name whose label depends on the name, establishing the body after
-  the name and its tag are known (`docs/positive-recursion-and-cwp-inside-invariants.md`, §3: a
+  the name and its tag are known (`docs/positive-recursion-and-wp-inside-invariants.md`, §3: a
   self-referential label needs the name first).
 * `inv_acc`: the accessor of an invariant in a namespace.
 

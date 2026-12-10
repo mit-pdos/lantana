@@ -22,14 +22,14 @@ replaced by a test frame, so here that hypothesis fails.
 
 *The positive side.* A fixed waking handler realizes exactly the lower transitions
 (`fixed_waker_steps`), so its weakest precondition is the lower one at every control state
-(`fixed_waker_cwp`): realization by a fixed physical service instead of a fresh certificate.
+(`fixed_waker_wp`): realization by a fixed physical service instead of a fresh certificate.
 
 | Rocq (`FixedHandler.v`) | Lean |
 |---|---|
-| `policy`, `installed_step`, `installed_cwp` | `Policy`, `InstalledStep`, `installedWp` |
+| `policy`, `installed_step`, `installed_wp` | `Policy`, `InstalledStep`, `installedWp` |
 | `fixed_waker_steps` | `fixed_waker_steps` |
 | `map_bad` | `FiniteBad.mono` (`Hart.lean`) |
-| `fixed_waker_cwp` | `fixed_waker_cwp` (a set equality) |
+| `fixed_waker_wp` | `fixed_waker_wp` (a set equality) |
 | `dormant`, `dormant_closed`, `dormant_safe` | `Dormant`, `dormant_closed`, `dormant_safe` |
 | `waking_exposes_residual` | `waking_exposes_residual` |
 | `fixed_handler_wand`, `peers_inhabited` | `fixedHandlerWand`, `peers_inhabited` |
@@ -83,7 +83,7 @@ theorem fixed_waker_steps {s t : Phase} : InstalledStep .mayWake s t ↔ LowStep
       | wake sc k => exact .wake sc k rfl
 
 /-- The weakest precondition with the waking handler is the lower one. -/
-theorem fixed_waker_cwp : installedWp .mayWake = lowSafe :=
+theorem fixed_waker_wp : installedWp .mayWake = lowSafe :=
   funext fun _ => propext ⟨fun h hb => h (hb.mono fun _ _ => fixed_waker_steps.2),
     fun h hb => h (hb.mono fun _ _ => fixed_waker_steps.1)⟩
 

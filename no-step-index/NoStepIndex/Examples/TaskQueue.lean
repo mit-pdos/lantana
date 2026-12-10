@@ -11,7 +11,7 @@ queued task `(f, a)`, a resource `P` and the task's specification; a worker thre
 tasks out and runs them; a *reentrant* task, when run, puts a successor into the same queue, so
 its specification mentions the queue whose invariant stores it. In Iris this is the guarded
 fixed point through the later. Here the handle of the queue's invariant (rank `Rank.succ r`) is
-not storable in its body (rank `r`, `not_fits_isQueue`), and a `cwp` that may open the invariant
+not storable in its body (rank `r`, `not_fits_isQueue`), and a `wp` that may open the invariant
 does not fit at `r` either.
 
 **The design.** The body stores, per task, a resource of rank at most `r` and a *pure* fact:
@@ -20,14 +20,14 @@ membership in a class of tasks. A task is not given the handle of the queue but 
 of a wand, so the operator is *monotone* and the class is its greatest fixed point
 (Knaster–Tarski, defined directly as the union of the post-fixed points):
 
-    PutSpec q J        := □ ∀ f a P, ⌜J f a P⌝ -∗ P -∗ cwp S (dec D) S (put q (f, a)) (λ _, True)
+    PutSpec q J        := □ ∀ f a P, ⌜J f a P⌝ -∗ P -∗ wp S (dec D) ∅ S (put q (f, a)) (λ _, True)
     RunHyp q X         := □ X (S, runTask q, λ _, True)
     Contract q J f a P := Fits r P ∧ ∀ X,
-                          ⊢ PutSpec q J -∗ RunHyp q X -∗ P -∗ cpwp S (dec D) X S (f a) (λ _, True)
+                          ⊢ PutSpec q J -∗ RunHyp q X -∗ P -∗ pwp S (dec D) ∅ X S (f a) (λ _, True)
     TaskClass q        := the greatest fixed point of `Contract q`
 
-`RunHyp q X` is the coinduction hypothesis of `runTask` (parameterized coinduction, `cpwp` and
-`cwp_pcoind`), "running a task of this queue is safe", available after a step: a task may itself
+`RunHyp q X` is the coinduction hypothesis of `runTask` (parameterized coinduction, `pwp` and
+`wp_pcoind`), "running a task of this queue is safe", available after a step: a task may itself
 call `runTask`. The full mask is the domain `S`.
 
 **Programs** (HeapLang; the queue is `q = (lock, cell)`, the cell holds a functional list, LIFO):
@@ -63,8 +63,8 @@ two cells are allocated and before the invariant is.
 | `isTask ℓ f a K`: `P` and a triple `taskAt` | `taskRes q t`: `P` and `⌜TaskClass q f a P⌝` |
 | `isTaskQueue ql γ ℓ` | `isQueue S D r N q` (persistent, rank `Rank.succ r`) |
 | `putTask_spec` (handle and `isTask`) | `put_spec : isQueue q ⊢ PutSpec q (TaskClass q)` |
-| `runTask_spec` | `runTask_spec` (`cwp_pcoind`, hypothesis `runHyp`); `task_run` |
-| `worker_spec`, `init_spec` (Löb induction) | `worker_spec`, `init_spec` (`cwp_pcoind`) |
+| `runTask_spec` | `runTask_spec` (`wp_pcoind`, hypothesis `runHyp`); `task_run` |
+| `worker_spec`, `init_spec` (Löb induction) | `worker_spec`, `init_spec` (`wp_pcoind`) |
 | Löb induction of `decrReentrant_spec` | `decr_taskClass` (on `n`), `decr_taskClass_coind` |
 | its task holds `isTaskQueue` (under a later) | its task holds the put permission, no handle |
 
@@ -76,13 +76,13 @@ two cells are allocated and before the invariant is.
 * The class: `contract_mono`, `taskClass_unfold` (`TaskClass q f a P ↔ Contract q (TaskClass q)
   f a P`, exactly, with no later), `taskClass_coind` (strong: the family may fall back on the
   class), `TaskClass.fits`.
-* Deposit: `taskClass_of_cwp` (a task whose `cwp` needs only its resource) and
-  `taskClass_of_putSpec` (a task whose `cwp` may put any task of the class, itself included).
+* Deposit: `taskClass_of_wp` (a task whose `wp` needs only its resource) and
+  `taskClass_of_putSpec` (a task whose `wp` may put any task of the class, itself included).
   Resumption: `TaskClass.contract`, and in plain form `task_run`: a task of the class runs from
-  its resource and the handle (the contract at the hypothesis `cwp` itself, `cpwp_cwp`).
+  its resource and the handle (the contract at the hypothesis `wp` itself, `pwp_wp`).
 * `put_spec`: the put permission from the handle (acquire, push the task with its resource and
   its pure membership, release). `take_spec`, `acquire_spec`, `release_spec`.
-* `runTask_spec : isQueue q ⊢ cwp S (dec D) S (runTask q) (λ _, True)`, by `cwp_pcoind` with the
+* `runTask_spec : isQueue q ⊢ wp S (dec D) ∅ S (runTask q) (λ _, True)`, by `wp_pcoind` with the
   hypothesis `runHyp` (the call of `runTask` with the handle): the dequeued task is run by its
   contract at that very hypothesis, which is persistent, so `RunHyp` is given by the handle.
 * `worker_spec` (postcondition `False`: it never returns) and `init_spec` (the fork included).
@@ -93,18 +93,18 @@ two cells are allocated and before the invariant is.
 
 ## What is not shown
 
-* Safety only: `cwp` is partial, the postconditions are `True`, a task returns nothing to the
+* Safety only: `wp` is partial, the postconditions are `True`, a task returns nothing to the
   worker; nothing about fairness or liveness (Lantana's obligations and fuel).
 * The contracts are closed validities: anything persistent that a task needs must be in its
   resource `P`, so of rank at most `r`, or be the put permission or the run hypothesis. A task
   cannot hold the handle of its own queue (the boundary), nor of another queue of rank `r` or
   more; two queues whose tasks put into each other are not covered.
 * A task may call `runTask` only in *tail position*: `RunHyp` gives `X` at the configuration
-  `(S, runTask q, λ _, True)`, and `cpwp` reaches its hypothesis only at the whole thread (its
-  bind rule `cpwp_bind` has a `cwp` inside, not a `cpwp`). A task `λ q, runTask q; e` would need a
+  `(S, runTask q, λ _, True)`, and `pwp` reaches its hypothesis only at the whole thread (its
+  bind rule `pwp_bind` has a `wp` inside, not a `pwp`). A task `λ q, runTask q; e` would need a
   parameterized coinduction up to evaluation contexts, which the logic does not have; it is not
   shown in or out of the class.
-* Without `RunHyp` (a contract with a plain `cwp`) the helper of `TaskQueueClient.lean` would need
+* Without `RunHyp` (a contract with a plain `wp`) the helper of `TaskQueueClient.lean` would need
   `runTask_spec`, that is the handle, inside a closed validity; we expect it to be outside that
   class (the put permission does not make `take` safe) but do not prove it.
 
@@ -117,13 +117,13 @@ two cells are allocated and before the invariant is.
   has to unfold it.
 * *Coinduction hypotheses at calls.* The hypotheses of `acquire`, `runTask`, the worker (and
   `wait` in the client) are their calls; the loop reaches the call again after the step of an
-  `if` or of the sequencing closure, by `cpwp_pure_reshape_coind` (added in
+  `if` or of the sequencing closure, by `pwp_pure_reshape_coind` (added in
   `Program/HeapLang.lean`). For the worker the sequencing closure first takes its step to a value
   (`hl_pure_step`), then the β-step is the one into the hypothesis.
 * `listVal` (by pattern matching) needs `listVal_nil`, `listVal_cons` before `iexact`; a call of
-  the two-argument `put` is focused by `cwp_seq`, and `put` is applied after the pure step that
+  the two-argument `put` is focused by `wp_seq`, and `put` is applied after the pure step that
   builds the pair `(f, a)`.
-* `cpwp_cwp` (`cpwp` at the hypothesis `cwp` is `cwp`, by strong coinduction) was added in
+* `pwp_wp` (`pwp` at the hypothesis `wp` is `wp`, by strong coinduction) was added in
   `Program/WeakestPre.lean`.
 
 Nothing else needed an annotation: opening the lock invariant gives the stored resources
@@ -207,7 +207,7 @@ variable (S : NSet (IName I)) (D : (r : I) → U (Carrier QBase U r) → QProp I
 resource `P` in `J`, `put q (f, a)` is safe from `P`. -/
 abbrev PutSpec (q : Val) (J : Val → Val → QProp I U → Prop) : QProp I U :=
   iprop(□ ∀ (f a : Val) (P : QProp I U), ⌜J f a P⌝ -∗ P -∗
-    cwp S (dec D) S hl(v(&putV) v(&q) v((&f, &a))) (fun _ => iprop(True)))
+    wp S (dec D) ∅ S hl(v(&putV) v(&q) v((&f, &a))) (fun _ => iprop(True)))
 
 /-- The coinduction hypothesis `X` at "running a task of the queue `q`", persistently. -/
 abbrev RunHyp (q : Val) (X : Cfg I U → QProp I U) : QProp I U :=
@@ -220,7 +220,7 @@ hypothesis `X`. -/
 def Contract (q : Val) (J : Val → Val → QProp I U → Prop) (f a : Val) (P : QProp I U) : Prop :=
   Fits r P ∧ ∀ X : Cfg I U → QProp I U,
     ⊢ PutSpec S D q J -∗ RunHyp S q X -∗ P -∗
-      cpwp S (dec D) X S hl(v(&f) v(&a)) (fun _ => iprop(True))
+      pwp S (dec D) ∅ X S hl(v(&f) v(&a)) (fun _ => iprop(True))
 
 /-- The class of the tasks of the queue `q`: the greatest fixed point of `Contract S D r q`, the
 union of its post-fixed points. -/
@@ -296,22 +296,22 @@ theorem TaskClass.fits {f a : Val} {P : QProp I U} (h : TaskClass S D r q f a P)
   h.contract.1
 
 /-- Deposit of a task whose weakest precondition needs only its resource. -/
-theorem taskClass_of_cwp {f a : Val} {P : QProp I U} (hP : Fits r P)
-    (h : ⊢ P -∗ cwp S (dec D) S hl(v(&f) v(&a)) (fun _ => iprop(True))) :
+theorem taskClass_of_wp {f a : Val} {P : QProp I U} (hP : Fits r P)
+    (h : ⊢ P -∗ wp S (dec D) ∅ S hl(v(&f) v(&a)) (fun _ => iprop(True))) :
     TaskClass S D r q f a P := by
   refine taskClass_of_contract ⟨hP, fun X => ?_⟩
   iintro - - HP
-  iapply cwp_cpwp
+  iapply wp_pwp
   iapply h $$ HP
 
 /-- Deposit of a task whose weakest precondition may put tasks of the class, itself included. -/
 theorem taskClass_of_putSpec {f a : Val} {P : QProp I U} (hP : Fits r P)
     (h : ⊢ PutSpec S D q (TaskClass S D r q) -∗ P -∗
-      cwp S (dec D) S hl(v(&f) v(&a)) (fun _ => iprop(True))) :
+      wp S (dec D) ∅ S hl(v(&f) v(&a)) (fun _ => iprop(True))) :
     TaskClass S D r q f a P := by
   refine taskClass_of_contract ⟨hP, fun X => ?_⟩
   iintro #Hput - HP
-  iapply cwp_cpwp
+  iapply wp_pwp
   iapply h $$ Hput HP
 
 end Class
@@ -404,23 +404,23 @@ abbrev acquireHyp : Cfg I U → QProp I U := fun a =>
 
 /-- One round of `acquire`: exchange `#true` into the lock; with `#true` out, call `acquire`
 again (the hypothesis, after the step of the `if`); with `#false` out, the content is taken. -/
-theorem acquireHyp_cpwp (hNS : NSet.Subset (nspace r N) S) (a : Cfg I U) :
-    acquireHyp S D r N l c q a ⊢ cpwp S (dec D) (acquireHyp S D r N l c q) a.1 a.2.1 a.2.2 := by
+theorem acquireHyp_pwp (hNS : NSet.Subset (nspace r N) S) (a : Cfg I U) :
+    acquireHyp S D r N l c q a ⊢ pwp S (dec D) ∅ (acquireHyp S D r N l c q) a.1 a.2.1 a.2.2 := by
   iintro ⟨%ha, #Hinv⟩
   subst ha
   hl_rec
   hl_bind
   imod queueInv_acc hNS $$ Hinv with ⟨(Hl | ⟨Hl, Hcont⟩), Hclose⟩
-  · iapply cwp_xchg $$ Hl
+  · iapply wp_xchg $$ Hl
     iintro Hl
     imod Hclose $$ [Hl]
     · ileft; iexact Hl
     imodintro
-    iapply cpwp_pure_reshape_coind trivial
+    iapply pwp_pure_reshape_coind trivial
     isplitr
     · ipureintro; rfl
     · iexact Hinv
-  · iapply cwp_xchg $$ Hl
+  · iapply wp_xchg $$ Hl
     iintro Hl
     imod Hclose $$ [Hl]
     · ileft; iexact Hl
@@ -434,10 +434,10 @@ theorem acquireHyp_cpwp (hNS : NSet.Subset (nspace r N) S) (a : Cfg I U) :
 /-- `acquire` spins until the lock is free and then holds the content of the queue
 (parameterized coinduction, at its call). -/
 theorem acquire_spec (hNS : NSet.Subset (nspace r N) S) :
-    invP N (queueBody S D r l c q) ⊢ cwp S (dec D) S hl(v(&acquireV) #l)
+    invP N (queueBody S D r l c q) ⊢ wp S (dec D) ∅ S hl(v(&acquireV) #l)
       (fun v => iprop(⌜v = hl_val(#())⌝ ∗ queueContent S D r c q)) := by
   iintro #Hinv
-  iapply cwp_pcoind (acquireHyp_cpwp hNS)
+  iapply wp_pcoind (acquireHyp_pwp hNS)
   isplitr
   · ipureintro; rfl
   · iexact Hinv
@@ -445,11 +445,11 @@ theorem acquire_spec (hNS : NSet.Subset (nspace r N) S) :
 /-- `release` puts the content of the queue back and frees the lock. -/
 theorem release_spec (hNS : NSet.Subset (nspace r N) S) :
     invP N (queueBody S D r l c q) ⊢ queueContent S D r c q -∗
-      cwp S (dec D) S hl(v(&releaseV) #l) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
+      wp S (dec D) ∅ S hl(v(&releaseV) #l) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   iintro #Hinv Hcont
   hl_rec
   imod queueInv_acc hNS $$ Hinv with ⟨(Hl | ⟨Hl, -⟩), Hclose⟩
-  · iapply cwp_store $$ Hl
+  · iapply wp_store $$ Hl
     iintro Hl
     imod Hclose $$ [Hl Hcont]
     · iright
@@ -458,7 +458,7 @@ theorem release_spec (hNS : NSet.Subset (nspace r N) S) :
       · iexact Hcont
     imodintro
     ipureintro; rfl
-  · iapply cwp_store $$ Hl
+  · iapply wp_store $$ Hl
     iintro Hl
     imod Hclose $$ [Hl Hcont]
     · iright
@@ -479,7 +479,7 @@ theorem put_spec (hNS : NSet.Subset (nspace r N) S) :
   hl_rec
   hl_pures
   hl_bind
-  iapply cwp_wand
+  iapply wp_wand
   isplitl []
   · iapply acquire_spec hNS
     iexact Hinv
@@ -487,14 +487,14 @@ theorem put_spec (hNS : NSet.Subset (nspace r N) S) :
   subst hv
   hl_pures
   hl_bind
-  iapply cwp_load $$ Hc
+  iapply wp_load $$ Hc
   iintro Hc
   hl_pures
   hl_bind
-  iapply cwp_store $$ Hc
+  iapply wp_store $$ Hc
   iintro Hc
   hl_pures
-  iapply cwp_wand
+  iapply wp_wand
   isplitl [Hc Hts HP]
   · iapply release_spec hNS $$ Hinv
     iexists hl_val((&f, &a)) :: ts
@@ -520,13 +520,13 @@ abbrev takePost (v : Val) : QProp I U :=
 
 /-- `take`: acquire, pop the first task if there is one, release. -/
 theorem take_spec (hNS : NSet.Subset (nspace r N) S) :
-    isQueue S D r N q ⊢ cwp S (dec D) S hl(v(&takeV) v(&q)) (takePost S D r q) := by
+    isQueue S D r N q ⊢ wp S (dec D) ∅ S hl(v(&takeV) v(&q)) (takePost S D r q) := by
   iintro ⟨%l, %c, %hq, #Hinv⟩
   subst hq
   hl_rec
   hl_pures
   hl_bind
-  iapply cwp_wand
+  iapply wp_wand
   isplitl []
   · iapply acquire_spec hNS
     iexact Hinv
@@ -534,13 +534,13 @@ theorem take_spec (hNS : NSet.Subset (nspace r N) S) :
   subst hv
   hl_pures
   hl_bind
-  iapply cwp_load $$ Hc
+  iapply wp_load $$ Hc
   iintro Hc
   rcases ts with _ | ⟨t, ts⟩
   · rw [listVal_nil]
     hl_pures
     hl_bind
-    iapply cwp_wand
+    iapply wp_wand
     isplitl [Hc Hts]
     · iapply release_spec hNS $$ Hinv
       iexists []
@@ -558,11 +558,11 @@ theorem take_spec (hNS : NSet.Subset (nspace r N) S) :
     icases Hts with ⟨Ht, Hts⟩
     hl_pures
     hl_bind
-    iapply cwp_store $$ Hc
+    iapply wp_store $$ Hc
     iintro Hc
     hl_pures
     hl_bind
-    iapply cwp_wand
+    iapply wp_wand
     isplitl [Hc Hts]
     · iapply release_spec hNS $$ Hinv
       iexists ts
@@ -595,13 +595,13 @@ abbrev runHyp : Cfg I U → QProp I U := fun a =>
 
 /-- One run: take a task out (closing the invariant), and run it by its contract at the
 hypothesis `runHyp` itself, with the put permission from the handle (`put_spec`). -/
-theorem runHyp_cpwp (hNS : NSet.Subset (nspace r N) S) (a : Cfg I U) :
-    runHyp S D r N q a ⊢ cpwp S (dec D) (runHyp S D r N q) a.1 a.2.1 a.2.2 := by
+theorem runHyp_pwp (hNS : NSet.Subset (nspace r N) S) (a : Cfg I U) :
+    runHyp S D r N q a ⊢ pwp S (dec D) ∅ (runHyp S D r N q) a.1 a.2.1 a.2.2 := by
   iintro ⟨%ha, #Hq⟩
   subst ha
   hl_rec
   hl_bind
-  iapply cwp_wand
+  iapply wp_wand
   isplitl []
   · iapply take_spec hNS
     iexact Hq
@@ -621,24 +621,24 @@ theorem runHyp_cpwp (hNS : NSet.Subset (nspace r N) S) (a : Cfg I U) :
       · iexact Hq
 
 /-- Running a task of the queue is safe, from the handle alone: parameterized coinduction
-(`cwp_pcoind`) with the hypothesis `runHyp`, the call of `runTask` with the handle. -/
+(`wp_pcoind`) with the hypothesis `runHyp`, the call of `runTask` with the handle. -/
 theorem runTask_spec (hNS : NSet.Subset (nspace r N) S) :
-    isQueue S D r N q ⊢ cwp S (dec D) S hl(v(&runTaskV) v(&q)) (fun _ => iprop(True)) := by
+    isQueue S D r N q ⊢ wp S (dec D) ∅ S hl(v(&runTaskV) v(&q)) (fun _ => iprop(True)) := by
   iintro #Hq
-  iapply cwp_pcoind (runHyp_cpwp hNS)
+  iapply wp_pcoind (runHyp_pwp hNS)
   isplitr
   · ipureintro; rfl
   · iexact Hq
 
 /-- Resumption in plain form: a task of the class runs safely from its resource and the handle
-of the queue. The contract is used at the hypothesis "`cwp` itself" (`cpwp_cwp`), whose instance at
+of the queue. The contract is used at the hypothesis "`wp` itself" (`pwp_wp`), whose instance at
 `runTask` is `runTask_spec`. -/
 theorem task_run (hNS : NSet.Subset (nspace r N) S) {f a : Val} {P : QProp I U}
     (h : TaskClass S D r q f a P) :
-    isQueue S D r N q ⊢ P -∗ cwp S (dec D) S hl(v(&f) v(&a)) (fun _ => iprop(True)) := by
+    isQueue S D r N q ⊢ P -∗ wp S (dec D) ∅ S hl(v(&f) v(&a)) (fun _ => iprop(True)) := by
   iintro #Hq HP
-  iapply cpwp_cwp
-  iapply (h.contract.2 (fun a => cwp S (dec D) a.1 a.2.1 a.2.2)) $$ [] [] HP
+  iapply pwp_wp
+  iapply (h.contract.2 (fun a => wp S (dec D) ∅ a.1 a.2.1 a.2.2)) $$ [] [] HP
   · iapply put_spec hNS
     iexact Hq
   · imodintro
@@ -651,19 +651,19 @@ abbrev workerHyp : Cfg I U → QProp I U := fun a =>
   iprop(⌜a = (S, hl(v(&workerV) v(&q)), fun _ => iprop(False))⌝ ∗ isQueue S D r N q)
 
 /-- One round of the worker: run a task (`runTask_spec`), then call the worker again. -/
-theorem workerHyp_cpwp (hNS : NSet.Subset (nspace r N) S) (a : Cfg I U) :
-    workerHyp S D r N q a ⊢ cpwp S (dec D) (workerHyp S D r N q) a.1 a.2.1 a.2.2 := by
+theorem workerHyp_pwp (hNS : NSet.Subset (nspace r N) S) (a : Cfg I U) :
+    workerHyp S D r N q a ⊢ pwp S (dec D) ∅ (workerHyp S D r N q) a.1 a.2.1 a.2.2 := by
   iintro ⟨%ha, #Hq⟩
   subst ha
   hl_rec
   hl_bind
-  iapply cwp_wand
+  iapply wp_wand
   isplitl []
   · iapply runTask_spec hNS
     iexact Hq
   iintro %v -
   hl_pure_step
-  iapply cpwp_pure_reshape_coind trivial
+  iapply pwp_pure_reshape_coind trivial
   isplitr
   · ipureintro; rfl
   · iexact Hq
@@ -671,9 +671,9 @@ theorem workerHyp_cpwp (hNS : NSet.Subset (nspace r N) S) (a : Cfg I U) :
 /-- The worker runs the tasks of the queue for ever: it never returns (postcondition `False`)
 and is never stuck. -/
 theorem worker_spec (hNS : NSet.Subset (nspace r N) S) :
-    isQueue S D r N q ⊢ cwp S (dec D) S hl(v(&workerV) v(&q)) (fun _ => iprop(False)) := by
+    isQueue S D r N q ⊢ wp S (dec D) ∅ S hl(v(&workerV) v(&q)) (fun _ => iprop(False)) := by
   iintro #Hq
-  iapply cwp_pcoind (workerHyp_cpwp hNS)
+  iapply wp_pcoind (workerHyp_pwp hNS)
   isplitr
   · ipureintro; rfl
   · iexact Hq
@@ -686,14 +686,14 @@ and fork a worker. -/
 theorem init_spec {S : NSet (IName I)} {D : (r : I) → U (Carrier QBase U r) → QProp I U} {r : I}
     {N : Name → Prop} (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
     (hNS : NSet.Subset (nspace r N) S) :
-    ⊢ cwp S (dec D) S hl(v(&initV) #()) (fun q => isQueue S D r N q) := by
+    ⊢ wp S (dec D) ∅ S hl(v(&initV) #()) (fun q => isQueue S D r N q) := by
   hl_rec
   hl_pures
   hl_bind
-  iapply cwp_alloc
+  iapply wp_alloc
   iintro %c Hc
   hl_bind
-  iapply cwp_alloc
+  iapply wp_alloc
   iintro %l Hl
   hl_pures
   imod queueInv_alloc (D := D) (r := r) (l := l) (c := c) (q := hl_val((#l, #c))) hN hNS
@@ -707,8 +707,8 @@ theorem init_spec {S : NSet (IName I)} {D : (r : I) → U (Carrier QBase U r) �
         iexact Hc
       · iempintro
   hl_bind
-  iapply cwp_fork
-  · iapply cwp_wand
+  iapply wp_fork
+  · iapply wp_wand
     isplitl []
     · iapply worker_spec hNS
       iexists l, c

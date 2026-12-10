@@ -2,11 +2,19 @@ import NoStepIndex.Inv.FUpd
 import NoStepIndex.Fixpoint.BIFix
 import Iris.ProgramLogic.Language
 
-/-! # Weakest preconditions without a later
+/-! # The step functional and the closed weakest preconditions (implementation layer)
+
+This file is the implementation layer of the program logic. Proofs use `wp S d J E e Φ`, the
+weakest precondition against an interface, of `NoStepIndex/Program/WeakestPre.lean`, and the
+total `twp` defined here. The closed partial weakest precondition `cwp` of this file is `wp`
+against the empty interface (`wp_empty`); it is kept for the proofs of adequacy
+(`NoStepIndex/Program/Adequacy.lean`) and of the rules that change the mask or the domain, and
+is not meant to be used directly. What `WeakestPre.lean` shares with this file is the step
+functional `wpPre` and its laws for any pre-fixed point (`wpPre_fp_*`).
 
 The weakest precondition over a domain `S` of invariant names at a decoder `d`
 (`docs/ordinal-semantic-levels-for-higher-order-separation-logic.md`, §5, and
-`docs/positive-recursion-and-cwp-inside-invariants.md`, §1 and §6). It is a fixed point of the
+`docs/positive-recursion-and-wp-inside-invariants.md`, §1 and §6). It is a fixed point of the
 step functional `wpPre S d`, which is the step functional of Iris's weakest precondition with
 every later modality dropped:
 
@@ -29,8 +37,8 @@ extension" that note 1, §5 asks of a program logic.
 For recursive programs, the parameterized weakest precondition `cpwp S d X` (at the end of the
 file) is the greatest fixed point in which the coinduction hypothesis `X` may be used after a
 step; `cwp_pcoind` proves `cwp` from `X` when every configuration of `X` reaches `X` again after a
-step (`cpwp`), with the rules of `cwp` lifted to `cpwp` (`cpwp_bind`, `cpwp_value`, `cwp_cpwp`). This
-is the role Löb induction plays for a recursive function in Iris. -/
+step (`cpwp`), with the rules of `cwp` lifted to `cpwp` (`cpwp_bind`, `cpwp_value`, `cwp_cpwp`).
+This is the role Löb induction plays for a recursive function in Iris. -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -204,13 +212,41 @@ theorem wpPre_fp_step_inv {σ σ₂ : State} {obs : List Obs} {efs : List Expr}
   ipureintro
   exact hstep
 
-/-- A step into a value, for a fixed point. -/
+end fixedPoint
+
+/-! ### Rules of any pre-fixed point
+
+The rules that only fold the step functional hold of any family `W` with `wpPre S d W a ⊢ W a`:
+of `cwp` and `twp`, and also of the weakest precondition with an interface
+(`NoStepIndex/Program/WeakestPre.lean`), which is not a fixed point of `wpPre`. -/
+
+section preFixedPoint
+
+variable {W : NSet Nm × Expr × (Val → PROP) → PROP} (hW : ∀ a, wpPre S d W a ⊢ W a)
+variable {E E₁ E₂ : NSet Nm} {e e₁ e₂ : Expr} {v : Val} {Φ : Val → PROP}
+include hW
+
+omit [BIAffine PROP] in
+/-- A pre-fixed point at a value. -/
+theorem wpPre_fp_fold_some (h : toVal e = some v) : fupd S d E E (Φ v) ⊢ W (E, e, Φ) :=
+  (BiEntails.of_eq (wpPre_of_toVal_some h)).2.trans (hW _)
+
+omit [BIAffine PROP] in
+/-- A pre-fixed point at a non-value. -/
+theorem wpPre_fp_fold_none (h : toVal e = none) :
+    iprop(∀ σ, stateInterp σ -∗ fupd S d E NSet.empty
+      iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
+        fupd S d NSet.empty E iprop(stateInterp σ₂ ∗ W (E, e₂, Φ) ∗
+          [∗list] ef ∈ efs, W (S, ef, forkPost)))) ⊢ W (E, e, Φ) :=
+  (BiEntails.of_eq (wpPre_of_toVal_none h)).2.trans (hW _)
+
+/-- A step into a value, for a pre-fixed point. -/
 theorem wpPre_fp_lift_atomic_step (h : toVal e = none) :
     (∀ σ, stateInterp σ -∗ fupd S d E E
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
         fupd S d E E iprop(stateInterp σ₂ ∗ (∃ v, ⌜toVal e₂ = some v⌝ ∗ Φ v) ∗
           [∗list] ef ∈ efs, W (S, ef, forkPost)))) ⊢ W (E, e, Φ) := by
-  refine Entails.trans ?_ (wpPre_fp_of_toVal_none hW h).2
+  refine Entails.trans ?_ (wpPre_fp_fold_none hW h)
   iintro H %σ HSI
   imod H $$ HSI with ⟨%hred, H⟩
   imod fupd_mask_subseteq (S := S) (d := d) (NSet.empty_subset E) with Hclose
@@ -224,17 +260,17 @@ theorem wpPre_fp_lift_atomic_step (h : toVal e = none) :
   isplitl [HSI]
   · iexact HSI
   isplitl [HΦ]
-  · iapply (wpPre_fp_of_toVal_some hW hv).2
+  · iapply (wpPre_fp_fold_some hW hv)
     imodintro
     iexact HΦ
   · iexact Hefs
 
-/-- A pure, deterministic step that forks no thread, for a fixed point. -/
+/-- A pure, deterministic step that forks no thread, for a pre-fixed point. -/
 theorem wpPre_fp_lift_pure_det_step [Inhabited State] (hsafe : ∀ σ, Reducible (e₁, σ))
     (hdet : ∀ {σ₁ obs e₂' σ₂ efs}, (e₁, σ₁) -<obs>-> (e₂', σ₂, efs) →
       σ₂ = σ₁ ∧ e₂' = e₂ ∧ efs = []) :
     fupd S d E E (W (E, e₂, Φ)) ⊢ W (E, e₁, Φ) := by
-  refine Entails.trans ?_ (wpPre_fp_of_toVal_none hW (toVal_none_of_reducible (hsafe default))).2
+  refine Entails.trans ?_ (wpPre_fp_fold_none hW (toVal_none_of_reducible (hsafe default)))
   iintro H %σ HSI
   imod H
   imod fupd_mask_subseteq (S := S) (d := d) (NSet.empty_subset E) with Hclose
@@ -251,7 +287,7 @@ theorem wpPre_fp_lift_pure_det_step [Inhabited State] (hsafe : ∀ σ, Reducible
   · iexact H
   · iempintro
 
-/-- A pure step, for a fixed point. -/
+/-- A pure step, for a pre-fixed point. -/
 theorem wpPre_fp_pure_step [Inhabited State] (hpure : e₁ -ᵖ-> e₂) :
     W (E, e₂, Φ) ⊢ W (E, e₁, Φ) :=
   fupd_intro.trans <| wpPre_fp_lift_pure_det_step hW
@@ -260,14 +296,14 @@ theorem wpPre_fp_pure_step [Inhabited State] (hpure : e₁ -ᵖ-> e₂) :
       obtain ⟨-, h₁, h₂, h₃⟩ := hpure.deterministic hstep
       exact ⟨h₁.symm, h₂.symm, h₃⟩)
 
-/-- A sequence of pure steps, for a fixed point. -/
+/-- A sequence of pure steps, for a pre-fixed point. -/
 theorem wpPre_fp_pure_steps [Inhabited State] {n : Nat} (hpure : e₁ -ᵖ->^[n] e₂) :
     W (E, e₂, Φ) ⊢ W (E, e₁, Φ) := by
   induction hpure with
   | rfl => exact .rfl
   | tail _ _ hlast ih => exact (wpPre_fp_pure_step hW hlast).trans ih
 
-end fixedPoint
+end preFixedPoint
 
 /-! ## Partial correctness: the greatest fixed point -/
 
@@ -360,23 +396,23 @@ theorem cwp_lift_atomic_step (h : toVal e = none) :
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
         fupd S d E E iprop(stateInterp σ₂ ∗ (∃ v, ⌜toVal e₂ = some v⌝ ∗ Φ v) ∗
           [∗list] ef ∈ efs, cwp S d S ef forkPost))) ⊢ cwp S d E e Φ :=
-  wpPre_fp_lift_atomic_step (fun _ => gfp_unfold wpPre_mono _) h
+  wpPre_fp_lift_atomic_step (fun _ => (gfp_unfold wpPre_mono _).2) h
 
 /-- A pure, deterministic step that forks no thread. -/
 theorem cwp_lift_pure_det_step [Inhabited State] (hsafe : ∀ σ, Reducible (e₁, σ))
     (hdet : ∀ {σ₁ obs e₂' σ₂ efs}, (e₁, σ₁) -<obs>-> (e₂', σ₂, efs) →
       σ₂ = σ₁ ∧ e₂' = e₂ ∧ efs = []) :
     fupd S d E E (cwp S d E e₂ Φ) ⊢ cwp S d E e₁ Φ :=
-  wpPre_fp_lift_pure_det_step (fun _ => gfp_unfold wpPre_mono _) hsafe hdet
+  wpPre_fp_lift_pure_det_step (fun _ => (gfp_unfold wpPre_mono _).2) hsafe hdet
 
 /-- A pure step. -/
 theorem cwp_pure_step [Inhabited State] (hpure : e₁ -ᵖ-> e₂) : cwp S d E e₂ Φ ⊢ cwp S d E e₁ Φ :=
-  wpPre_fp_pure_step (fun _ => gfp_unfold wpPre_mono _) hpure
+  wpPre_fp_pure_step (fun _ => (gfp_unfold wpPre_mono _).2) hpure
 
 /-- A sequence of pure steps, as given by an instance of `PureExec`. -/
 theorem cwp_pure_exec [Inhabited State] {φ : Prop} {n : Nat} [h : PureExec φ n e₁ e₂] (hφ : φ) :
     cwp S d E e₂ Φ ⊢ cwp S d E e₁ Φ :=
-  wpPre_fp_pure_steps (fun _ => gfp_unfold wpPre_mono _) (h.pureExec hφ)
+  wpPre_fp_pure_steps (fun _ => (gfp_unfold wpPre_mono _).2) (h.pureExec hφ)
 
 /-- Strong monotonicity: the mask may grow, and the postcondition is weakened through a masked
 update at the larger mask. -/
@@ -743,24 +779,24 @@ theorem twp_lift_atomic_step (h : toVal e = none) :
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
         fupd S d E E iprop(stateInterp σ₂ ∗ (∃ v, ⌜toVal e₂ = some v⌝ ∗ Φ v) ∗
           [∗list] ef ∈ efs, twp S d S ef forkPost))) ⊢ twp S d E e Φ :=
-  wpPre_fp_lift_atomic_step (fun _ => lfp_unfold wpPre_mono _) h
+  wpPre_fp_lift_atomic_step (fun _ => (lfp_unfold wpPre_mono _).2) h
 
 /-- A pure, deterministic step that forks no thread. -/
 theorem twp_lift_pure_det_step [Inhabited State] (hsafe : ∀ σ, Reducible (e₁, σ))
     (hdet : ∀ {σ₁ obs e₂' σ₂ efs}, (e₁, σ₁) -<obs>-> (e₂', σ₂, efs) →
       σ₂ = σ₁ ∧ e₂' = e₂ ∧ efs = []) :
     fupd S d E E (twp S d E e₂ Φ) ⊢ twp S d E e₁ Φ :=
-  wpPre_fp_lift_pure_det_step (fun _ => lfp_unfold wpPre_mono _) hsafe hdet
+  wpPre_fp_lift_pure_det_step (fun _ => (lfp_unfold wpPre_mono _).2) hsafe hdet
 
 /-- A pure step. -/
 theorem twp_pure_step [Inhabited State] (hpure : e₁ -ᵖ-> e₂) :
     twp S d E e₂ Φ ⊢ twp S d E e₁ Φ :=
-  wpPre_fp_pure_step (fun _ => lfp_unfold wpPre_mono _) hpure
+  wpPre_fp_pure_step (fun _ => (lfp_unfold wpPre_mono _).2) hpure
 
 /-- A sequence of pure steps, as given by an instance of `PureExec`. -/
 theorem twp_pure_exec [Inhabited State] {φ : Prop} {n : Nat} [h : PureExec φ n e₁ e₂]
     (hφ : φ) : twp S d E e₂ Φ ⊢ twp S d E e₁ Φ :=
-  wpPre_fp_pure_steps (fun _ => lfp_unfold wpPre_mono _) (h.pureExec hφ)
+  wpPre_fp_pure_steps (fun _ => (lfp_unfold wpPre_mono _).2) (h.pureExec hφ)
 
 omit [BIAffine PROP] in
 /-- Total correctness implies partial correctness. -/
@@ -1041,8 +1077,9 @@ hypothesis, available after a step as Löb's hypothesis is available later.
 * `cwp_pcoind` (accumulation): if every configuration of `X` satisfies `cpwp S d X`, every
   configuration of `X` satisfies `cwp`. It is proved by `cwp_coind`.
 * `cpwp` has the rules a proof steps through: values (`cpwp_value`), masked updates (`fupd_cpwp`),
-  `cwp` itself (`cwp_cpwp`; conversely, `cpwp` at the hypothesis `cwp` is `cwp`, `cpwp_cwp`), and bind
-  with a `cwp` inside (`cpwp_bind`), which is how an atomic operation in an evaluation context is
+  `cwp` itself (`cwp_cpwp`; conversely, `cpwp` at the hypothesis `cwp` is `cwp`, `cpwp_cwp`), and
+  bind with a `cwp` inside (`cpwp_bind`), which is how an atomic operation in an evaluation
+  context is
   verified with the rules of `cwp`. Pure steps, into `cpwp` or into the hypothesis `X`, are in
   `NoStepIndex/Program/HeapLang.lean` (`cpwp_pure_reshape`, `cpwp_pure_reshape_coind`,
   `cpwp_rec_reshape_coind`). -/

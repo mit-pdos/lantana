@@ -567,7 +567,7 @@ theorem sched_spec (hP : Contains P schedCode) (hK : KernelCtx cs Pay) {h : Nat}
     iprop(Cell.pc h ↦ₘ aSched ∗ schedRes h ∗ stInv Nst 0 ∗ stInv Nst 1) ⊢
       kwp 1 D P cs Pay (cut 1) (.run h) Φ := by
   iintro ⟨Hpc, Hres, #H0, #H1⟩
-  iapply wp_pcoind storeIface_mono (schedHyp_pwp (Nst := Nst) hP hK)
+  iapply wp_pcoind (schedHyp_pwp (Nst := Nst) hP hK)
   iexists h
   iframe Hpc Hres H0 H1
   ipureintro; exact ⟨rfl, rfl, hh⟩
