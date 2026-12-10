@@ -57,7 +57,10 @@ that give `R₀`. Implementations compose:
   issued again against the residual interface, at the larger mask;
 * the empty specification has every implementation (`Implements.empty`), implementations are
   monotone in the names, the handles and the residual interface (`Implements.mono`), and they
-  only depend on the client interface up to equivalence (`Implements.congr_client`).
+  only depend on the client interface up to equivalence (`Implements.congr_client`);
+* closed programs that implement the calls over `S ∪ T₀` at the mask `E ∪ T₀` are an
+  implementation in every larger linking context, against every residual interface
+  (`Implements.of_closed`).
 
 Linking an implementation is `CallSpec.pwp_link_implements`. With the algebra it gives partial
 linking, in which a first-order part of the interface remains (`CallSpec.pwp_link_residual`), and
@@ -434,6 +437,21 @@ theorem Implements.congr_client (h₁ : J₁ ≤ J₂) (h₂ : J₂ ≤ J₁)
   fun T R hp hT hR E e Q hE =>
     (sep_mono_right (C.mono (fun _ => pwp_mono_iface h₂) E e Q)).trans <|
       (h T R hp hT hR E e Q hE).trans (pwp_mono_hyp fun _ => linked_mono_iface h₁)
+
+/-- An implementation by closed programs: if every call of `C` at a mask `E` disjoint from the
+names `T₀`, with the handles `R₀`, is a closed weakest precondition over `S ∪ T₀` at the mask
+`E ∪ T₀` (against the empty interface, at the empty hypothesis), then `R₀` implements `C` with
+the names `T₀`, against every residual interface. The closed weakest preconditions move to every
+larger linking context by `pwp_weaken`; such an implementation continues into no callback. -/
+theorem Implements.of_closed
+    (h : ∀ E e Q, NSet.Disjoint E T₀ →
+      R₀ ∗ C.spec (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
+        pwp (NSet.union S T₀) d ∅ ⊥ (NSet.union E T₀) e Q) :
+    C.Implements S d J T₀ R₀ J' :=
+  fun _ _ _ hT hR E e Q hE =>
+    (sep_mono_left hR).trans <| (h E e Q fun k hk hk₀ => hE k hk (hT k hk₀)).trans <|
+      pwp_weaken (.of_subset fun k hk => Or.imp id (hT k) hk) (Iface.empty_le J')
+        fun k hk => Or.imp id (hT k) hk
 
 /-- Linking an implementation: a weakest precondition against the interface of `C` over `S`,
 with the persistent handles `R` of the invariants named in a disjoint set `T`, is one against the
