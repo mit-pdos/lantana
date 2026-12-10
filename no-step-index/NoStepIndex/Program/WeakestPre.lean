@@ -191,6 +191,28 @@ instance persFrame_union {J₁ J₂ : Iface PROP Nm Expr Val} [h₁ : J₁.PersF
     [h₂ : J₂.PersFrame] : (J₁ ∪ J₂).PersFrame :=
   ⟨fun P _ W a => sep_or_left.1.trans (or_mono (h₁.pers_frame P W a) (h₂.pers_frame P W a))⟩
 
+/-- An interface is *monotone in the mask* when an operation at a mask is one at every larger
+mask, for a family of continuations that is monotone in the mask. It is what `pwp_link` asks of
+the client's interface: an operation that the client uses at a mask is implemented at a larger
+mask, one that contains the names of the library. The empty interface and unions are monotone in
+the mask, and so is every composable interface (`Iface.Composable` extends this class). -/
+class MaskMono (J : Iface PROP Nm Expr Val) : Prop where
+  /-- An operation at a mask is one at every larger mask, for a family of continuations that is
+  monotone in the mask. -/
+  mask_mono : ∀ (W : NSet Nm × Expr × (Val → PROP) → PROP),
+    (∀ E E' e Φ, NSet.Subset E E' → W (E, e, Φ) ⊢ W (E', e, Φ)) →
+    ∀ E E' e Φ, NSet.Subset E E' → J W (E, e, Φ) ⊢ J W (E', e, Φ)
+
+/-- The empty interface is monotone in the mask: it has no operation. -/
+instance maskMono_empty : (∅ : Iface PROP Nm Expr Val).MaskMono :=
+  ⟨fun _ _ _ _ _ _ _ => .rfl⟩
+
+/-- The union of two interfaces that are monotone in the mask is monotone in the mask. -/
+instance maskMono_union {J₁ J₂ : Iface PROP Nm Expr Val} [h₁ : J₁.MaskMono] [h₂ : J₂.MaskMono] :
+    (J₁ ∪ J₂).MaskMono :=
+  ⟨fun W hW E E' e Φ hE =>
+    or_mono (h₁.mask_mono W hW E E' e Φ hE) (h₂.mask_mono W hW E E' e Φ hE)⟩
+
 end Iface
 
 /-! ## The empty hypothesis -/
@@ -273,13 +295,12 @@ theorem context_comp {K₁ K₂ : Expr → Expr} (h₁ : Context K₁) (h₂ : C
 /-- A *composable* interface: it has no operation at a value; an operation may be used under
 any evaluation context `ctx` and with any frame `F` (the continuations of the operation that are
 continuations of the calling thread, at the mask and with the postcondition of the caller, may
-instead run under `ctx`, with another postcondition, and carry `F`); and an operation at a mask
-is one at any larger mask, for a family of continuations that is monotone in the mask. The last
-two make the closure of the weakest precondition weakly compatible with its step
-(`wpClo_wcompatible`); the first gives the inversion at a value (`pwp_value_inv`). The empty
-interface is composable, so is the union of two composable interfaces, and so is the interface
-of a call specification (`CallSpec.iface`). -/
-class Iface.Composable (J : Iface PROP Nm Expr Val) : Prop where
+instead run under `ctx`, with another postcondition, and carry `F`); and it is monotone in the
+mask (`Iface.MaskMono`). The last two make the closure of the weakest precondition weakly
+compatible with its step (`wpClo_wcompatible`); the first gives the inversion at a value
+(`pwp_value_inv`). The empty interface is composable, so is the union of two composable
+interfaces, and so is the interface of a call specification (`CallSpec.iface`). -/
+class Iface.Composable (J : Iface PROP Nm Expr Val) : Prop extends J.MaskMono where
   /-- No operation at a value. -/
   not_value : ∀ (W : NSet Nm × Expr × (Val → PROP) → PROP) (E : NSet Nm) (v : Val)
     (Φ : Val → PROP), J W (E, ofVal v, Φ) ⊢ False
@@ -288,27 +309,36 @@ class Iface.Composable (J : Iface PROP Nm Expr Val) : Prop where
     (W : NSet Nm × Expr × (Val → PROP) → PROP) (E : NSet Nm) (e : Expr) (Ψ Φ : Val → PROP),
     J W (E, e, Ψ) ∗ F ⊢
       J (fun a => iprop((∃ e', ⌜a = (E, ctx e', Φ)⌝ ∗ W (E, e', Ψ) ∗ F) ∨ W a)) (E, ctx e, Φ)
-  /-- The interface preserves families that are monotone in the mask. -/
-  mask_mono : ∀ (W : NSet Nm × Expr × (Val → PROP) → PROP),
-    (∀ E E' e Φ, NSet.Subset E E' → W (E, e, Φ) ⊢ W (E', e, Φ)) →
-    ∀ E E' e Φ, NSet.Subset E E' → J W (E, e, Φ) ⊢ J W (E', e, Φ)
 
 omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
 /-- The empty interface is composable. -/
 instance Iface.composable_empty : (∅ : Iface PROP Nm Expr Val).Composable where
+  toMaskMono := Iface.maskMono_empty
   not_value _ _ _ _ := .rfl
   ctx_frame _ _ _ _ _ _ _ _ := wand_elim false_elim
-  mask_mono _ _ _ _ _ _ _ := .rfl
 
 omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
 /-- The union of two composable interfaces is composable. -/
 instance Iface.composable_union {J₁ J₂ : Iface PROP Nm Expr Val} [h₁ : J₁.Composable]
     [h₂ : J₂.Composable] : (J₁ ∪ J₂).Composable where
+  toMaskMono := Iface.maskMono_union
   not_value W E v Φ := or_elim (h₁.not_value W E v Φ) (h₂.not_value W E v Φ)
   ctx_frame ctx _ F W E e Ψ Φ := sep_or_right.1.trans
     (or_mono (h₁.ctx_frame ctx F W E e Ψ Φ) (h₂.ctx_frame ctx F W E e Ψ Φ))
-  mask_mono W hW E E' e Φ hE :=
-    or_mono (h₁.mask_mono W hW E E' e Φ hE) (h₂.mask_mono W hW E E' e Φ hE)
+
+section maskMono
+
+variable [J.MaskMono] {E E' : NSet Nm} {e : Expr} {Φ : Val → PROP}
+
+omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
+/-- An operation of an interface that is monotone in the mask, at a mask, is one at any larger
+mask, for a family of continuations that is monotone in the mask. -/
+theorem iface_mask_mono {W : NSet Nm × Expr × (Val → PROP) → PROP}
+    (hW : ∀ E E' e Φ, NSet.Subset E E' → W (E, e, Φ) ⊢ W (E', e, Φ))
+    (hE : NSet.Subset E E') : J W (E, e, Φ) ⊢ J W (E', e, Φ) :=
+  Iface.MaskMono.mask_mono W hW E E' e Φ hE
+
+end maskMono
 
 section composable
 
@@ -336,15 +366,6 @@ theorem iface_post_frame {F : PROP} {W : NSet Nm × Expr × (Val → PROP) → P
     J W (E, e, Ψ) ∗ F ⊢
       J (fun a => iprop((∃ e', ⌜a = (E, e', Φ)⌝ ∗ W (E, e', Ψ) ∗ F) ∨ W a)) (E, e, Φ) :=
   iface_ctx_frame (State := State) (Obs := Obs) (ctx := id)
-
-omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
-include State Obs in
-/-- An operation of a composable interface at a mask is one at any larger mask, for a family of
-continuations that is monotone in the mask. -/
-theorem iface_mask_mono {W : NSet Nm × Expr × (Val → PROP) → PROP} {E' : NSet Nm}
-    (hW : ∀ E E' e Φ, NSet.Subset E E' → W (E, e, Φ) ⊢ W (E', e, Φ))
-    (hE : NSet.Subset E E') : J W (E, e, Φ) ⊢ J W (E', e, Φ) :=
-  Iface.Composable.mask_mono State Obs W hW E E' e Φ hE
 
 end composable
 
@@ -450,6 +471,17 @@ omit [BIAffine PROP] [ProgramG PROP State Val] in
 theorem fupdClo_wpClo (a : NSet Nm × Expr × (Val → PROP)) : fupdClo S d W a ⊢ wpClo S d W a :=
   or_intro_r.trans or_intro_r
 
+omit [BIAffine PROP] [ProgramG PROP State Val] in
+/-- The closure is monotone in the world: the domain and the decoder may change as long as every
+masked update of the first is one of the second. -/
+theorem wpClo_mono_world {S' : NSet Nm} {d' : K → PROP}
+    (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
+    (a : NSet Nm × Expr × (Val → PROP)) : wpClo S d W a ⊢ wpClo S' d' W a := by
+  obtain ⟨E₀, e₀, Φ₀⟩ := a
+  refine or_mono .rfl (or_mono ?_ (hfupd _ _ _))
+  exact exists_mono fun _ => exists_mono fun _ => sep_mono_right (sep_mono_right
+    (forall_mono fun _ => wand_mono_right (hfupd _ _ _)))
+
 end closure
 
 /-! ## The weakest precondition -/
@@ -515,7 +547,7 @@ end gupaco
 
 For a composable interface, the closure commutes with one step up to `gupaco`: bind and weakening
 move under the step of the program (by the evaluation context and the mask of the step) and under
-an operation (by `Iface.Composable.ctx_frame`, and for weakening `Iface.Composable.mask_mono` on
+an operation (by `Iface.Composable.ctx_frame`, and for weakening `Iface.MaskMono.mask_mono` on
 the upward closure in the mask). -/
 
 section compatible
@@ -1581,15 +1613,18 @@ end closedIface
 
 /-! ## Simulation
 
-The image of a weakest precondition under a map `ρ` into another complete lattice is below
-`gpaco` of a step `F₂` up to a closure `clo₂` (for instance a weakest precondition over another
-domain, against another interface, or in another logic):
+The image of a weakest precondition under a left adjoint `ρ` (a Galois connection) into another
+complete lattice that maps the closure `wpClo S d` into a closure `clo₂` is below `gpaco` of a
+step `F₂` up to `clo₂` (for instance a weakest precondition over another domain, against another
+interface, or in another logic):
 
-* `gwp_sim`, at any hypotheses, for a left adjoint `ρ` that maps the closure into `clo₂` and one
-  step into the target;
-* `pwp_sim`, at the empty hypotheses against a composable interface (a greatest fixed point),
-  for any `ρ`, if the image of one unfolding is below the target at every guarded hypothesis that
-  contains the image. -/
+* `gwp_sim`, at any hypotheses, if the image of one step from every family `x` is below the
+  target with the image of `x` as its guarded hypothesis (the step is simulated parametrically);
+* `pwp_bot_sim`, at the empty hypotheses, if the image of one step from the weakest precondition
+  itself is below the target at every guarded hypothesis that contains the image of the weakest
+  precondition. Against every interface: no compatibility of the closure with the step is needed,
+  since the weakest precondition at the empty hypotheses is always below the closure of one step
+  from itself (`Lattice.gpaco_bot_le_rclo_step`). -/
 
 section simulation
 
@@ -1611,17 +1646,31 @@ theorem gwp_sim (hF₂ : Lattice.Monotone F₂) (hclo₂ : Lattice.Monotone clo�
     ρ (fun a => gwp S d J r g a.1 a.2.1 a.2.2) ≤ Lattice.gpaco F₂ clo₂ r₂ g₂ :=
   Lattice.gpaco_sim wpStep_monotone hF₂ hclo₂ hρ hclo hstep hr hg
 
-/-- **Simulation from the greatest fixed point.** Against a composable interface, the image of
-the weakest precondition at the empty hypothesis under any `ρ` is below
-`gpaco F₂ clo₂ r₂ g₂` if the image of its unfolding is below `gpaco F₂ clo₂ r₂ g₂'` for every
-`g₂' ≥ g₂` that contains the image of the weakest precondition. -/
-theorem pwp_sim [J.Composable] (hF₂ : Lattice.Monotone F₂) (hclo₂ : Lattice.Monotone clo₂)
+omit [BIAffine PROP] in
+/-- The weakest precondition at the empty hypotheses, as a family, is `gpaco` at the least
+hypotheses. -/
+theorem pwp_bot_eq_gpaco :
+    (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) =
+      Lattice.gpaco (wpStep S d J) (wpClo S d) Lattice.bot Lattice.bot := by
+  show Lattice.gpaco (wpStep S d J) (wpClo S d) noHyp noHyp = _
+  rw [noHyp_eq_bot]
+
+omit [BIAffine PROP] in
+/-- **Simulation from the weakest precondition at the empty hypotheses.** For a Galois connection
+`ρ x ≤ y ↔ x ≤ ρ' y` whose left adjoint maps the closure of the weakest precondition into `clo₂`
+(`hclo`), the image of the weakest precondition at the empty hypotheses is below
+`gpaco F₂ clo₂ r₂ g₂` if the image of one step from it is below `gpaco F₂ clo₂ r₂ g₂'` for every
+`g₂' ≥ g₂` that contains the image of the weakest precondition (`Lattice.gpaco_bot_sim`).
+Against every interface: the closure need not be compatible with the step. -/
+theorem pwp_bot_sim (hF₂ : Lattice.Monotone F₂) (hclo₂ : Lattice.Monotone clo₂)
+    (hρ : ∀ x y, ρ x ≤ y ↔ x ≤ ρ' y)
+    (hclo : ∀ x, ρ (wpClo S d x) ≤ clo₂ (ρ x))
     (h : ∀ g₂', g₂ ≤ g₂' → ρ (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) ≤ g₂' →
       ρ (wpStep S d J fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) ≤
         Lattice.gpaco F₂ clo₂ r₂ g₂') :
     ρ (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) ≤ Lattice.gpaco F₂ clo₂ r₂ g₂ := by
-  rw [pwp_eq_lattice_gfp] at h ⊢
-  exact Lattice.gfp_sim wpStep_monotone hF₂ hclo₂ h
+  rw [pwp_bot_eq_gpaco] at h ⊢
+  exact Lattice.gpaco_bot_sim wpStep_monotone hF₂ hclo₂ hρ hclo h
 
 end simulation
 
@@ -1653,10 +1702,7 @@ theorem gwp_mono_world (hS : NSet.Subset S S')
     wpClo_monotone (fun _ _ => Iff.rfl) ?_ ?_ (Lattice.pi_le_iff_entails.2 fun a =>
       (hr a).trans (Lattice.pi_le_iff_entails.1 Lattice.gpaco_base a))
     (Lattice.pi_le_iff_entails.2 hg)) (E, e, Φ)
-  · intro x
-    refine Lattice.pi_le_iff_entails.2 fun ⟨E₀, e₀, Φ₀⟩ => or_mono .rfl (or_mono ?_ (hfupd _ _ _))
-    exact exists_mono fun _ => exists_mono fun _ => sep_mono_right (sep_mono_right
-      (forall_mono fun _ => wand_mono_right (hfupd _ _ _)))
+  · exact fun x => Lattice.pi_le_iff_entails.2 (wpClo_mono_world (W := x) hfupd)
   · intro x
     have hfork : ∀ e₁ Φ₁, x (S, e₁, Φ₁) ⊢
         Lattice.gupaco (wpStep S' d' J') (wpClo S' d') x (S', e₁, Φ₁) := by
@@ -1846,6 +1892,15 @@ section persFrame
 
 variable {R : PROP} {E : NSet Nm} {e : Expr} {Φ : Val → PROP}
 
+omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
+/-- Framing a proposition `P` onto a family is a left adjoint, with the wand from `P` as its
+right adjoint: the Galois connection of the simulations along a frame (`gwp_mono_iface_pers`,
+`pwp_link_frame`). -/
+theorem frame_galois {P : PROP} (x y : NSet Nm × Expr × (Val → PROP) → PROP) :
+    (fun a => iprop(P ∗ x a)) ≤ y ↔ x ≤ fun a => iprop(P -∗ y a) := by
+  rw [Lattice.pi_le_iff_entails, Lattice.pi_le_iff_entails]
+  exact ⟨fun h a => wand_intro (sep_comm.1.trans (h a)), fun h a => wand_elim_swap (h a)⟩
+
 omit [BIUpdate PROP] in
 /-- A persistent proposition distributes over a big separating conjunction. -/
 theorem sep_bigSepL_of_persistent [Persistent R] {A : Type _} {l : List A} {Ψ : A → PROP} :
@@ -1927,11 +1982,7 @@ theorem gwp_mono_iface_pers {P : PROP} [Persistent P] {J' : Iface PROP Nm Expr V
     P ∗ gwp S d J r g E e Φ ⊢ gwp S d J' r g E e Φ := by
   refine Lattice.pi_le_iff_entails.1 (gwp_sim (ρ := fun x a => iprop(P ∗ x a))
     (ρ' := fun y a => iprop(P -∗ y a)) (F₂ := wpStep S d J') (clo₂ := wpClo S d) (r₂ := r)
-    (g₂ := g) wpStep_monotone wpClo_monotone ?_ ?_ ?_ ?_ ?_) (E, e, Φ)
-  · intro x y
-    rw [Lattice.pi_le_iff_entails, Lattice.pi_le_iff_entails]
-    exact ⟨fun h a => wand_intro (sep_comm.1.trans (h a)),
-      fun h a => wand_elim_swap (h a)⟩
+    (g₂ := g) wpStep_monotone wpClo_monotone frame_galois ?_ ?_ ?_ ?_) (E, e, Φ)
   · exact fun x => Lattice.pi_le_iff_entails.2 (wpClo_sep_persistent (W := x))
   · intro x
     refine Lattice.pi_le_iff_entails.2 fun ⟨E₀, e₀, Φ₀⟩ => ?_
@@ -1957,22 +2008,42 @@ end persFrame
 
 /-! ## Linking
 
-The coinduction hypothesis of linking is the *linked family* `linked`: client code against `J`
-over `S` with the handles `R`, at a mask that contains `T`. A proof of an operation of `J` by
-the implementation (`hlink` of `pwp_link`) is a weakest precondition over `S ∪ T` whose guarded
-hypothesis is the linked family: after its first step it may return to client code in tail
-position (`linked_intro`, with `gwp_base`), or run client code under an evaluation context of its
-own with a continuation (`linked_intro_ctx`, by the bind closure), and that continuation may run
-client code again in the same way. Nothing else is needed of the family: bind, weakening and
-masked updates are closures of the judgment, so `linked` is a plain family, not a fixed point.
+Linking is simulation from the client's weakest precondition at the empty hypotheses
+(`pwp_bot_sim`): a map `ρ` from the client's families to the linked program's, a left adjoint that
+commutes with the closures, carries the client's judgment into the linked program's if one step
+of the client, under `ρ`, is a weakest precondition of the linked program whose guarded hypothesis
+contains the image of the client's judgment. A step of the program is one over `S ∪ T`, with the
+handles framed into the reduct and the forked threads (which go from the mask `S` to the mask
+`S ∪ T`); an operation of the client's interface is the obligation of the implementation. No
+compatibility of the client's closure with its step is needed, so no law of the client's
+interface is needed for that.
 
-* A step of the client with the handles is a step over `S ∪ T` into `linked`, at the same mask
-  (`wpPre_linked`); forked client threads go from the mask `S` to the mask `S ∪ T`.
-* `pwp_link` is the linking theorem (`pwp_sim`: the client is a greatest fixed point, its
-  interface being composable); `pwp_link_mask_union` its form for a client at any mask;
-  `CallSpec.pwp_link_call` is its form for a call specification, with one obligation per call
-  and no evaluation context of the client (the context is put back by `gwp_bind_guarded`, for a
-  composable residual interface). -/
+* `pwp_link_frame`, along the map `R ∗ ·`: against **any** client interface `J`, if every
+  operation of `J`, at every mask at which `J` offers it, is implemented over `S ∪ T` at that
+  mask, with the client's judgment with the handles as the guarded hypothesis. An interface
+  whose operations need the names of the library in the mask says so in its operations.
+* `pwp_link`, along the map `linkMap T R` (the handles, at the masks that contain `T`, closed
+  upward in the mask), whose image of the client's judgment is the *linked family* `linked`
+  (`linkMap_pwp`): client code against `J` over `S` with the handles `R`, at a mask that contains
+  `T`. The obligation is asked only at the masks that contain `T`, so the client's interface must
+  be monotone in the mask (`Iface.MaskMono`): an operation used at a smaller mask is implemented
+  at the mask of the target. Without it the statement is false: against the interface with the
+  one operation `J W (E, e, Φ) := ⌜E = ∅⌝` the obligation is empty for nonempty `T`, while the
+  client's judgment holds of every expression at every mask (the operation at the mask `∅`, then
+  the growth of the mask). `pwp_link_mask_union` is its form for a client at any mask.
+
+A proof of an operation of `J` by the implementation (`hlink` of `pwp_link`) is a weakest
+precondition over `S ∪ T` whose guarded hypothesis is the linked family: after its first step it
+may return to client code in tail position (`linked_intro`, with `gwp_base`), or run client code
+under an evaluation context of its own with a continuation (`linked_intro_ctx`, by the bind
+closure), and that continuation may run client code again in the same way. Nothing else is needed
+of the family: bind, weakening and masked updates are closures of the judgment, so `linked` is a
+plain family, not a fixed point. A step of the client with the handles is a step over `S ∪ T` into
+`linked`, at the same mask (`wpPre_linked`).
+
+`CallSpec.pwp_link_call` is the form of `pwp_link` for a call specification, with one obligation
+per call and no evaluation context of the client (the context is put back by
+`gwp_bind_guarded`, for a composable residual interface). -/
 
 section linking
 
@@ -2061,48 +2132,232 @@ theorem wpPre_linked [Persistent R] {r : NSet Nm × Expr × (Val → PROP) → P
     (fun _ _ => ((sep_mono_right (pwp_mask_mono (NSet.subset_union_left S T))).trans
       (linked_intro (NSet.subset_union_right S T))).trans gwp_base)).trans wpPre_gwp
 
-/-- **Linking.** A weakest precondition against the composable interface `J` over `S`, with the
-persistent handles `R` of the invariants named in `T`, at a mask `E` that contains `T`, is a
-weakest precondition against any residual interface `J'` over `S ∪ T` at the same mask,
-provided every operation of `J` at a mask that contains `T` is implemented over `S ∪ T` at that
-mask by a weakest precondition against `J'` whose guarded hypothesis is the linked family
-(`hlink`). No condition relates `S` and `T`. The implementation may open the invariants named in
-`T`; it may return to client code in tail position (`linked_intro`), or run it under an
-evaluation context of its own with a continuation (`linked_intro_ctx`), and that continuation
-may run client code again in the same way. With `J' = ∅` the result is a closed program. -/
-theorem pwp_link [J.Composable] [Persistent R]
+/-- **Linking against any interface.** A weakest precondition against any interface `J` over
+`S`, with persistent handles `R`, is a weakest precondition against any residual interface `J'`
+over `S ∪ T` at the same mask, provided every operation of `J`, at every mask at which `J` offers
+it, is implemented over `S ∪ T` at that mask by a weakest precondition against `J'` whose guarded
+hypothesis is the client's weakest precondition with the handles (`hlink`). No law of `J` is
+needed and no condition relates `S`, `T` and the mask. (`pwp_bot_sim` along the frame `R ∗ ·`: a
+step of the client is a step over `S ∪ T`, its forked threads go from the mask `S` to the mask
+`S ∪ T`; an operation is `hlink`.) An interface whose operations need the names `T` in the mask
+says so in its operations; `pwp_link` is the form in which the obligation is asked only at the
+masks that contain `T`. -/
+theorem pwp_link_frame [Persistent R]
+    (hlink : ∀ E e Φ, R ∗ J (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
+      pwp (NSet.union S T) d J' (fun a => iprop(R ∗ pwp S d J ⊥ a.1 a.2.1 a.2.2)) E e Φ) :
+    R ∗ pwp S d J ⊥ E e Φ ⊢ pwp (NSet.union S T) d J' ⊥ E e Φ := by
+  have hST : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd (NSet.union S T) d E₁ E₂ P :=
+    fun _ _ _ => fupd_mono_domain (NSet.subset_union_left S T)
+  refine Lattice.pi_le_iff_entails.1 (pwp_bot_sim (ρ := fun x a => iprop(R ∗ x a))
+    (ρ' := fun y a => iprop(R -∗ y a)) (F₂ := wpStep (NSet.union S T) d J')
+    (clo₂ := wpClo (NSet.union S T) d) (r₂ := ⊥) (g₂ := ⊥) wpStep_monotone wpClo_monotone
+    frame_galois (fun x => Lattice.pi_le_iff_entails.2 fun a =>
+      (wpClo_sep_persistent a).trans (wpClo_mono_world hST a))
+    fun g' _ hl => ?_) (E, e, Φ)
+  have hl' : ∀ a, iprop(R ∗ pwp S d J ⊥ a.1 a.2.1 a.2.2) ⊢ g' a := Lattice.pi_le_iff_entails.1 hl
+  refine Lattice.pi_le_iff_entails.2 fun ⟨E', e', Φ'⟩ => ?_
+  show iprop(R ∗ wpStep S d J (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) (E', e', Φ')) ⊢
+    gwp (NSet.union S T) d J' ⊥ g' E' e' Φ'
+  iintro ⟨#HR, H⟩
+  icases wpStep_elim $$ H with H
+  imod hST _ _ _ $$ H with H
+  icases H with (H | H)
+  · iapply wpPre_gwp
+    iapply wpPre_mono_world hST (NSet.Subset.refl E')
+      (W := fun a => iprop(R ∗ pwp S d J ⊥ a.1 a.2.1 a.2.2))
+      (W' := fun a => gwp (NSet.union S T) d J' g' g' a.1 a.2.1 a.2.2)
+      (fun _ _ => (hl' _).trans gwp_base)
+      (fun _ _ => (hl' _).trans (gwp_base.trans (gwp_mask_mono (NSet.subset_union_left S T))))
+    iapply wpPre_sep_persistent
+    isplitl []
+    · iexact HR
+    · iexact H
+  · iapply gwp_hyp_mono (fun _ => .rfl) hl'
+    iapply hlink
+    isplitl []
+    · iexact HR
+    · iexact H
+
+/-- The linking map: a family `x` of the client with the handles `R`, at the masks that contain
+`T`, closed upward in the mask. `pwp_link` is simulation along it; its image of the client's
+weakest precondition is the linked family (`linkMap_pwp`). -/
+def linkMap (T : NSet Nm) (R : PROP) (x : NSet Nm × Expr × (Val → PROP) → PROP) :
+    NSet Nm × Expr × (Val → PROP) → PROP := fun a =>
+  iprop(⌜NSet.Subset T a.1⌝ ∗ R ∗ ∃ E', ⌜NSet.Subset E' a.1⌝ ∗ x (E', a.2.1, a.2.2))
+
+omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
+/-- A configuration of `x` with the handles is in the linking map at every larger mask that
+contains `T`. -/
+theorem linkMap_intro {x : NSet Nm × Expr × (Val → PROP) → PROP} {E₁ : NSet Nm}
+    (hT : NSet.Subset T E) (hE : NSet.Subset E₁ E) :
+    R ∗ x (E₁, e, Φ) ⊢ linkMap T R x (E, e, Φ) := by
+  dsimp only [linkMap]
+  iintro ⟨HR, Hx⟩
+  isplitr
+  · ipureintro; exact hT
+  isplitl [HR]
+  · iexact HR
+  iexists E₁
+  isplitr
+  · ipureintro; exact hE
+  · iexact Hx
+
+omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
+/-- The linking map is a left adjoint. -/
+theorem linkMap_galois (x y : NSet Nm × Expr × (Val → PROP) → PROP) :
+    linkMap T R x ≤ y ↔ x ≤ fun a => iprop(∀ E, ⌜NSet.Subset a.1 E⌝ -∗ ⌜NSet.Subset T E⌝ -∗
+      R -∗ y (E, a.2.1, a.2.2)) := by
+  rw [Lattice.pi_le_iff_entails, Lattice.pi_le_iff_entails]
+  constructor
+  · rintro h ⟨E₁, e₁, Φ₁⟩
+    iintro Hx %E₂ %hE %hT HR
+    iapply h (E₂, e₁, Φ₁)
+    iapply linkMap_intro hT hE
+    isplitl [HR]
+    · iexact HR
+    · iexact Hx
+  · rintro h ⟨E₂, e₂, Φ₂⟩
+    dsimp only [linkMap]
+    iintro ⟨%hT, HR, %E₁, %hE, Hx⟩
+    iapply (h (E₁, e₂, Φ₂)) $$ Hx %E₂ %hE %hT HR
+
+omit [ProgramG PROP State Val] in
+/-- The linking map carries the closure over `S` into the closure over `S ∪ T`: it is closed
+upward in the mask, so bind and the masked update move to the larger mask, and the smaller mask
+of a weakening is absorbed by the map. -/
+theorem linkMap_wpClo [Persistent R] (x : NSet Nm × Expr × (Val → PROP) → PROP)
+    (a : NSet Nm × Expr × (Val → PROP)) :
+    linkMap T R (wpClo S d x) a ⊢ wpClo (NSet.union S T) d (linkMap T R x) a := by
+  obtain ⟨E, e, Φ⟩ := a
+  have hST : ∀ {E₁ E₂ : NSet Nm} {P : PROP}, fupd S d E₁ E₂ P ⊢ fupd (NSet.union S T) d E₁ E₂ P :=
+    fupd_mono_domain (NSet.subset_union_left S T)
+  show iprop(⌜NSet.Subset T E⌝ ∗ R ∗ ∃ E₁, ⌜NSet.Subset E₁ E⌝ ∗
+      (bindClo x (E₁, e, Φ) ∨ weakenClo S d x (E₁, e, Φ) ∨ fupdClo S d x (E₁, e, Φ))) ⊢
+    iprop(bindClo (linkMap T R x) (E, e, Φ) ∨ weakenClo (NSet.union S T) d (linkMap T R x) (E, e, Φ) ∨
+      fupdClo (NSet.union S T) d (linkMap T R x) (E, e, Φ))
+  iintro ⟨%hT, #HR, %E₁, %hE, (H | H | H)⟩
+  · ileft
+    dsimp only [bindClo]
+    icases H with ⟨%ctx, %e₀, %Ψ, %h, H, HK⟩
+    iexists ctx, e₀, Ψ
+    isplitr
+    · ipureintro; exact h
+    isplitl [H]
+    · iapply linkMap_intro hT hE
+      isplitr
+      · iexact HR
+      · iexact H
+    · iintro %v HΨ
+      iapply linkMap_intro hT hE
+      isplitr
+      · iexact HR
+      · iapply HK
+        iexact HΨ
+  · iright
+    ileft
+    dsimp only [weakenClo]
+    icases H with ⟨%E₂, %Ψ, %h, H, HK⟩
+    iexists E, Ψ
+    isplitr
+    · ipureintro; exact NSet.Subset.refl E
+    isplitl [H]
+    · iapply linkMap_intro hT (h.trans hE)
+      isplitr
+      · iexact HR
+      · iexact H
+    · iintro %v HΨ
+      iapply hST
+      iapply fupd_mask_mono (h.trans hE)
+      iapply HK
+      iexact HΨ
+  · iright
+    iright
+    dsimp only [fupdClo]
+    iapply hST
+    iapply fupd_mask_mono hE
+    iapply fupd_mono (linkMap_intro hT hE)
+    iapply fupd_frame_left
+    isplitr
+    · iexact HR
+    · iexact H
+
+/-- The image of the client's weakest precondition under the linking map is the linked family:
+a configuration of the client at a smaller mask is one at the larger mask (`pwp_mask_mono`). -/
+theorem linkMap_pwp {a : NSet Nm × Expr × (Val → PROP)} :
+    linkMap T R (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) a ⊣⊢ linked S d J T R a := by
+  obtain ⟨E, e, Φ⟩ := a
+  constructor
+  · dsimp only [linkMap]
+    iintro ⟨%hT, HR, %E₁, %hE, H⟩
+    iapply linked_intro hT
+    isplitl [HR]
+    · iexact HR
+    · iapply pwp_mask_mono hE
+      iexact H
+  · rw [linked_eq]
+    iintro ⟨%hT, HR, H⟩
+    iapply linkMap_intro hT (NSet.Subset.refl E)
+    isplitl [HR]
+    · iexact HR
+    · iexact H
+
+/-- **Linking.** A weakest precondition against an interface `J` that is monotone in the mask,
+over `S`, with the persistent handles `R` of the invariants named in `T`, at a mask `E` that
+contains `T`, is a weakest precondition against any residual interface `J'` over `S ∪ T` at the
+same mask, provided every operation of `J` at a mask that contains `T` is implemented over
+`S ∪ T` at that mask by a weakest precondition against `J'` whose guarded hypothesis is the
+linked family (`hlink`). No condition relates `S` and `T`. The implementation may open the
+invariants named in `T`; it may return to client code in tail position (`linked_intro`), or run
+it under an evaluation context of its own with a continuation (`linked_intro_ctx`), and that
+continuation may run client code again in the same way. With `J' = ∅` the result is a closed
+program. (`pwp_bot_sim` along `linkMap T R`: a step of the client at a mask below a mask that
+contains `T` is a step at the larger mask; an operation is moved to the larger mask by
+`Iface.MaskMono` and implemented by `hlink`.) -/
+theorem pwp_link [J.MaskMono] [Persistent R]
     (hlink : ∀ E e Φ, NSet.Subset T E →
       R ∗ J (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
         pwp (NSet.union S T) d J' (linked S d J T R) E e Φ)
     (hE : NSet.Subset T E) :
     R ∗ pwp S d J ⊥ E e Φ ⊢ pwp (NSet.union S T) d J' ⊥ E e Φ := by
-  refine (linked_intro hE).trans (Lattice.pi_le_iff_entails.1
-    (pwp_sim (ρ := fun x a => iprop(⌜NSet.Subset T a.1⌝ ∗ R ∗ x a))
-      (F₂ := wpStep (NSet.union S T) d J') (clo₂ := wpClo (NSet.union S T) d) (r₂ := ⊥)
-      (g₂ := ⊥) wpStep_monotone wpClo_monotone fun g' _ hl => ?_) (E, e, Φ))
-  have hl' : ∀ a, linked S d J T R a ⊢ g' a := Lattice.pi_le_iff_entails.1 hl
-  refine Lattice.pi_le_iff_entails.2 fun ⟨E', e', Φ'⟩ => ?_
-  show iprop(⌜NSet.Subset T E'⌝ ∗ R ∗
-      wpStep S d J (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) (E', e', Φ')) ⊢
-    gwp (NSet.union S T) d J' ⊥ g' E' e' Φ'
-  iintro ⟨%hE', #HR, H⟩
+  have hST : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd (NSet.union S T) d E₁ E₂ P :=
+    fun _ _ _ => fupd_mono_domain (NSet.subset_union_left S T)
+  refine (linkMap_intro hE (NSet.Subset.refl E)).trans (Lattice.pi_le_iff_entails.1
+    (pwp_bot_sim (ρ := linkMap T R) (F₂ := wpStep (NSet.union S T) d J')
+      (clo₂ := wpClo (NSet.union S T) d) (r₂ := ⊥) (g₂ := ⊥) wpStep_monotone wpClo_monotone
+      linkMap_galois (fun x => Lattice.pi_le_iff_entails.2 (linkMap_wpClo x))
+      fun g' _ hl => ?_) (E, e, Φ))
+  have hl' : ∀ a, linkMap T R (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) a ⊢ g' a :=
+    Lattice.pi_le_iff_entails.1 hl
+  refine Lattice.pi_le_iff_entails.2 fun ⟨E₀, e₀, Φ₀⟩ => ?_
+  show iprop(⌜NSet.Subset T E₀⌝ ∗ R ∗ ∃ E₁, ⌜NSet.Subset E₁ E₀⌝ ∗
+      wpStep S d J (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) (E₁, e₀, Φ₀)) ⊢
+    gwp (NSet.union S T) d J' ⊥ g' E₀ e₀ Φ₀
+  iintro ⟨%hT, #HR, %E₁, %hE₁, H⟩
   icases wpStep_elim $$ H with H
-  imod fupd_mono_domain (NSet.subset_union_left S T) $$ H with H
+  ihave H := (fupd_mask_mono hE₁).trans (hST _ _ _) $$ H
+  imod H
   icases H with (H | H)
-  · iapply gwp_hyp_mono (fun _ => .rfl) hl'
-    iapply wpPre_linked (J' := J') hE'
+  · iapply wpPre_gwp
+    iapply wpPre_mono_world hST hE₁ (W := fun a => iprop(R ∗ pwp S d J ⊥ a.1 a.2.1 a.2.2))
+      (W' := fun a => gwp (NSet.union S T) d J' g' g' a.1 a.2.1 a.2.2)
+      (fun _ _ => (linkMap_intro hT hE₁).trans ((hl' _).trans gwp_base))
+      (fun _ _ => (linkMap_intro (NSet.subset_union_right S T)
+        (NSet.subset_union_left S T)).trans ((hl' _).trans gwp_base))
+    iapply wpPre_sep_persistent
     isplitl []
     · iexact HR
     · iexact H
-  · iapply gwp_hyp_mono (fun _ => .rfl) hl'
-    iapply hlink E' e' Φ' hE'
+  · iapply gwp_hyp_mono (fun _ => .rfl) fun a => linkMap_pwp.2.trans (hl' a)
+    iapply hlink E₀ e₀ Φ₀ hT
     isplitl []
     · iexact HR
-    · iexact H
+    · iapply iface_mask_mono (J := J) (W := fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2)
+        (fun _ _ _ _ h => pwp_mask_mono h) hE₁
+      iexact H
 
 /-- `pwp_link` for a client at any mask `E`: the result is at the mask `E ∪ T`, to which the
 client's weakest precondition is raised first (`pwp_mask_mono`). -/
-theorem pwp_link_mask_union [J.Composable] [Persistent R]
+theorem pwp_link_mask_union [J.MaskMono] [Persistent R]
     (hlink : ∀ E e Φ, NSet.Subset T E →
       R ∗ J (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
         pwp (NSet.union S T) d J' (linked S d J T R) E e Φ) :
