@@ -4,13 +4,14 @@ import Iris.ProgramLogic.Language
 
 /-! # The step functional and the closed weakest preconditions (implementation layer)
 
-This file is the implementation layer of the program logic. Proofs use `wp S d J E e Φ`, the
-weakest precondition against an interface, of `NoStepIndex/Program/WeakestPre.lean`, and the
-total `twp` defined here. The closed partial weakest precondition `cwp` of this file is `wp`
-against the empty interface (`wp_empty`); it is kept for the proofs of adequacy
-(`NoStepIndex/Program/Adequacy.lean`) and of the rules that change the mask or the domain, and
-is not meant to be used directly. What `WeakestPre.lean` shares with this file is the step
-functional `wpPre` and its laws for any pre-fixed point (`wpPre_fp_*`).
+This file is the implementation layer of the program logic. Proofs use `pwp S d J X E e Φ`, the
+weakest precondition against an interface with a coinduction hypothesis, of
+`NoStepIndex/Program/WeakestPre.lean`, and the total `twp` defined here. The closed partial
+weakest precondition `cwp` of this file is `pwp` against the empty interface at the empty
+hypothesis (`pwp_empty`); it is kept for the proofs of adequacy
+(`NoStepIndex/Program/Adequacy.lean`) and is not meant to be used directly. What
+`WeakestPre.lean` shares with this file is the step functional `wpPre`, its monotonicity in the
+world (`wpPre_mono_world`) and its laws for any pre-fixed point (`wpPre_fp_*`).
 
 The weakest precondition over a domain `S` of invariant names at a decoder `d`
 (`docs/ordinal-semantic-levels-for-higher-order-separation-logic.md`, §5, and
@@ -120,6 +121,44 @@ theorem fupd_wpPre : fupd S d E E (wpPre S d W (E, e, Φ)) ⊢ wpPre S d W (E, e
     imod H
     iapply H
     iexact HSI
+
+/-- Monotonicity of the step functional in its world: the domain and the decoder may change as
+long as every masked update of the first is one of the second (`hfupd`), the mask may grow
+(`hE`), and the family may change as long as the reduct (`hW`, at the old and the new mask) and
+the forked threads (`hfork`, at the old and the new domain) are carried over. -/
+theorem wpPre_mono_world {S' : NSet Nm} {d' : K → PROP}
+    {W' : NSet Nm × Expr × (Val → PROP) → PROP} {E' : NSet Nm}
+    (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
+    (hE : NSet.Subset E E') (hW : ∀ e Φ, W (E, e, Φ) ⊢ W' (E', e, Φ))
+    (hfork : ∀ e Φ, W (S, e, Φ) ⊢ W' (S', e, Φ)) :
+    wpPre S d W (E, e, Φ) ⊢ wpPre S' d' W' (E', e, Φ) := by
+  cases h : toVal e with
+  | some v =>
+    rw [wpPre_of_toVal_some h, wpPre_of_toVal_some h]
+    exact (hfupd _ _ _).trans (fupd_mask_mono hE)
+  | none =>
+    rw [wpPre_of_toVal_none h, wpPre_of_toVal_none h]
+    iintro H %σ HSI
+    ihave H := H $$ HSI
+    ihave H := hfupd _ _ _ $$ H
+    imod fupd_mask_subseteq (S := S') (d := d') hE with Hclose
+    imod H with ⟨%hred, H⟩
+    imodintro
+    isplitr
+    · ipureintro; exact hred
+    iintro %obs %e₂ %σ₂ %efs %hstep
+    ihave H := H $$ %obs %e₂ %σ₂ %efs %hstep
+    ihave H := hfupd _ _ _ $$ H
+    imod H with ⟨HSI, H, Hefs⟩
+    imod Hclose
+    imodintro
+    isplitl [HSI]
+    · iexact HSI
+    isplitl [H]
+    · iapply hW
+      iexact H
+    · iapply bigSepL_mono fun _ => hfork _ _
+      iexact Hefs
 
 end wpPre
 
