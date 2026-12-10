@@ -18,6 +18,7 @@ public import Lantana.HeapLang.Examples.CertDischarge
 public import Lantana.HeapLang.Examples.NonstrictMove
 public import Lantana.HeapLang.Examples.Paradox
 public import Lantana.HeapLang.Examples.FlagStableClient
+public import Lantana.HeapLang.Examples.HandoffFlagStableClient
 public import Lantana.HeapLang.Examples.ExtendedInt
 public import Lantana.HeapLang.Examples.TicketLock
 public import Lantana.HeapLang.Examples.TicketLock2
