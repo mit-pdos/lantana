@@ -2,7 +2,7 @@ import NoStepIndex.Fixpoint.GPaco
 
 /-! # Simulation into generalized parameterized coinduction
 
-Two ways to show that the image of a fixed point under a map `ρ : L₁ → L₂` between complete
+Three ways to show that the image of a fixed point under a map `ρ : L₁ → L₂` between complete
 lattices is below a judgment `gpaco F₂ clo₂ r g` (`Fixpoint/GPaco.lean`):
 
 * **From a greatest fixed point** (`gfp_sim`): it is enough that the image of one unfolding of
@@ -13,9 +13,19 @@ lattices is below a judgment `gpaco F₂ clo₂ r g` (`Fixpoint/GPaco.lean`):
   `ρ x ≤ y ↔ x ≤ ρ' y`) that maps the closure `clo₁` into `clo₂` and one step of `F₁` into
   `gpaco F₂ clo₂ r₂ (ρ x)`, the image of `gpaco F₁ clo₁ r₁ g₁` is below `gpaco F₂ clo₂ r₂ g₂`
   as soon as the image of `r₁` is below the target and the image of `g₁` below `g₂`.
+* **From a `gpaco` at the empty hypotheses** (`gpaco_bot_sim`): for a left adjoint `ρ` that maps
+  `clo₁` into `clo₂`, the image of `P = gpaco F₁ clo₁ ⊥ ⊥` is below `gpaco F₂ clo₂ r g` if the
+  image of one step from `P` itself is below the judgment at every guarded hypothesis `g'` that
+  contains the image of `P` (and `g`).
 
-The first needs the source to be a plain greatest fixed point and nothing of `ρ`; the second
-works for any hypotheses of the source, but `ρ` must commute with its closure. -/
+The first needs the source to be a plain greatest fixed point and nothing of `ρ`. The second
+works for any hypotheses of the source, but the step is simulated *parametrically*, from every
+`x`. The third is the first for a source that is taken up to a closure: the step is simulated
+from the fixed point only, and **the closure need not be compatible with the step** (the source
+need not be the greatest fixed point of `F₁`): `gpaco F₁ clo₁ ⊥ ⊥` is the closure of one step
+from itself (`gpaco_bot_le_rclo_step`), whatever the closure is. This is the form linking has:
+an operation of an interface is implemented for the continuations that are the client's own
+judgment, not for arbitrary ones. -/
 
 namespace NoStepIndex
 namespace Lattice
@@ -102,6 +112,37 @@ theorem gpaco_sim (hF₁ : Monotone F₁) (hF₂ : Monotone F₂) (hclo₂ : Mon
   exact galois_rclo_le hρ hclo₂ hclo (clo_gpaco_le hclo₂) (galois_sup_le hρ hP hr)
 
 end gpacoSim
+
+/-! ## From a `gpaco` at the empty hypotheses -/
+
+section gpacoBotSim
+
+variable {F₁ clo₁ : L₁ → L₁} {F₂ clo₂ : L₂ → L₂} {ρ : L₁ → L₂} {ρ' : L₂ → L₁} {r₂ g₂ : L₂}
+
+/-- `gpaco F clo ⊥ ⊥` is below the closure of one step from itself, for any closure. (With
+`rclo_gpaco_le` and `gpaco_step` it is equal to it.) -/
+theorem gpaco_bot_le_rclo_step (hF₁ : Monotone F₁) :
+    gpaco F₁ clo₁ ⊥ ⊥ ≤ rclo clo₁ (F₁ (gpaco F₁ clo₁ ⊥ ⊥)) :=
+  le_trans (gpaco_unfold hF₁) <| rclo_monotone <|
+    sup_le (hF₁ (gupaco_monotone hF₁ (sup_le (bot_le _) (bot_le _)))) (bot_le _)
+
+/-- **Simulation from a `gpaco` at the empty hypotheses.** For a Galois connection
+`ρ x ≤ y ↔ x ≤ ρ' y` whose left adjoint maps the closure `clo₁` into `clo₂` (`hclo`), the image
+of `P = gpaco F₁ clo₁ ⊥ ⊥` is below `gpaco F₂ clo₂ r₂ g₂` if the image of one step from `P` is
+below `gpaco F₂ clo₂ r₂ g'` for every `g' ≥ g₂` that contains the image of `P`. No compatibility
+of `clo₁` with `F₁` is asked. (`gpaco_cofix` with the image of `P` as the candidate, `P` below
+the closure of its step, and the target closed under `clo₂`.) -/
+theorem gpaco_bot_sim (hF₁ : Monotone F₁) (hF₂ : Monotone F₂) (hclo₂ : Monotone clo₂)
+    (hρ : ∀ x y, ρ x ≤ y ↔ x ≤ ρ' y)
+    (hclo : ∀ x, ρ (clo₁ x) ≤ clo₂ (ρ x))
+    (h : ∀ g', g₂ ≤ g' → ρ (gpaco F₁ clo₁ ⊥ ⊥) ≤ g' →
+      ρ (F₁ (gpaco F₁ clo₁ ⊥ ⊥)) ≤ gpaco F₂ clo₂ r₂ g') :
+    ρ (gpaco F₁ clo₁ ⊥ ⊥) ≤ gpaco F₂ clo₂ r₂ g₂ :=
+  gpaco_cofix hF₂ hclo₂ fun g' hg hl =>
+    le_trans (monotone_of_galois hρ (gpaco_bot_le_rclo_step hF₁))
+      (galois_rclo_le hρ hclo₂ hclo (clo_gpaco_le hclo₂) (h g' hg hl))
+
+end gpacoBotSim
 
 end Lattice
 end NoStepIndex
