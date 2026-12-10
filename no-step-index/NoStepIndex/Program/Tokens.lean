@@ -21,7 +21,14 @@ registry that is not taken is taken from the free ones (`tokFree_take`). Derived
 that keeps the authority (`TokenG.tokAuth_tok_mem`), a token of an instance outside the
 registered ones contradicts the authority (`TokenG.tokAuth_tok_false`), and a list of instances is
 registered at once (`TokenG.tokAuth_alloc_list`).
-There is no law to remove an instance: a token is never revoked. -/
+There is no law to remove an instance: a token is never revoked.
+
+**Tickets** (`TicketG`, over a token interface): `tkt γ h`, the *ticket* of the instance `h`, is
+exclusive (`tkt_exclusive`) and handed out once, with the token, by the registration of an
+instance that is not registered yet (`tokAuth_alloc_tkt`; a list of fresh instances at once,
+`TicketG.tokAuth_alloc_tkt_list`). A ticket is a right to use something once: a library keeps,
+in an invariant, either a resource of the instance or its ticket, and exchanges them
+(`Examples/Closures.lean`: the one-shot entries of the code table). -/
 
 namespace NoStepIndex
 open Iris BI
@@ -76,5 +83,46 @@ theorem tokAuth_alloc_list {γ : Nat} {hs : List H} (ks : List H) :
       (sep_mono_right (BigSepL.bigSepL_cons (Φ := fun _ k => tok γ k)).2)
 
 end TokenG
+
+/-- Exclusive tickets for the instances of the registries of a token interface.
+
+* `tkt γ h`: the ticket of the instance `h` of the registry `γ`. It is exclusive.
+
+The authority of a registry holds the tickets of the instances not registered yet; registering
+such an instance hands out its token and its ticket. Registering an instance again
+(`TokenG.tokAuth_alloc`) gives no ticket, so each instance has at most one ticket. -/
+class TicketG (PROP : Type _) [BI PROP] [BIUpdate PROP] (H : outParam (Type _))
+    [TokenG PROP H] where
+  tkt : Nat → H → PROP
+  tkt_exclusive {γ : Nat} {h : H} : tkt γ h ∗ tkt γ h ⊢ False
+  tokAuth_alloc_tkt {γ : Nat} {hs : List H} {h : H} :
+    h ∉ hs → tokAuth γ hs ⊢ |==> (tokAuth γ (h :: hs) ∗ tok γ h ∗ tkt γ h)
+
+export TicketG (tkt)
+
+namespace TicketG
+
+variable {PROP : Type _} [BI PROP] [BIUpdate PROP] {H : Type _} [TokenG PROP H]
+  [TicketG PROP H]
+
+/-- Fresh instances registered at once, each with its token and its ticket: the authority of a
+registry gives the authority with the distinct instances `ks`, none registered yet, added. -/
+theorem tokAuth_alloc_tkt_list {γ : Nat} {hs : List H} (ks : List H) (hks : ks.Nodup)
+    (hfresh : ∀ k ∈ ks, k ∉ hs) :
+    tokAuth (PROP := PROP) γ hs ⊢
+      |==> (tokAuth γ (ks ++ hs) ∗ [∗list] k ∈ ks, tok γ k ∗ tkt γ k) := by
+  induction ks generalizing hs with
+  | nil => exact (sep_emp.2.trans (sep_mono_right BigSepL.bigSepL_nil.2)).trans bupd_intro
+  | cons k ks ih =>
+    have hk : k ∉ ks := (List.nodup_cons.mp hks).1
+    have hkf : k ∉ ks ++ hs := fun hm =>
+      (List.mem_append.mp hm).elim hk (hfresh k List.mem_cons_self)
+    refine (ih (List.nodup_cons.mp hks).2 fun k' hk' => hfresh k' (List.mem_cons_of_mem _ hk')).trans
+      ((bupd_mono ?_).trans bupd_trans)
+    refine (sep_mono_left (tokAuth_alloc_tkt hkf)).trans (bupd_frame_right.trans (bupd_mono ?_))
+    exact sep_assoc.1.trans
+      (sep_mono_right (BigSepL.bigSepL_cons (Φ := fun _ k => iprop(tok γ k ∗ tkt γ k))).2)
+
+end TicketG
 
 end NoStepIndex

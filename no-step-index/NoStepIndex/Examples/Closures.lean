@@ -160,6 +160,51 @@ abbrev fnTok (γ : Nat) (fv x : Val) : FProp I U := tok γ hl_val((&fv, &x))
 example (γ : Nat) (fv x : Val) : HasRank (fnTok (I := I) (U := U) γ fv x) Rank.zero :=
   inferInstance
 
+/-- The registry key of a one-shot entry: the function `fv` at the entry `x`, with the ticket
+name `t`, under `injl`, so that it is never the key `(fv, x)` of a persistent entry. -/
+abbrev onceKey (fv x t : Val) : Val := hl_val(injl(((&fv, &x), &t)))
+
+/-- The token of the one-shot entry of the function `fv` at the entry `x` with the ticket name
+`t`, in the registry `γ`: the key `onceKey fv x t` is registered. Persistent, of rank zero. -/
+abbrev fnTokOnce (γ : Nat) (fv x t : Val) : FProp I U := tok γ (onceKey fv x t)
+
+/-- The ticket of the one-shot entry of the function `fv` at the entry `x` with the ticket name
+`t`, in the registry `γ` (`TicketG`): exclusive, of rank zero. A call of the entry consumes it. -/
+abbrev fnTkt (γ : Nat) (fv x t : Val) : FProp I U := tkt γ (onceKey fv x t)
+
+/-- The token and the ticket of a one-shot entry fit at every rank. -/
+example (γ : Nat) (fv x t : Val) :
+    HasRank (iprop(fnTokOnce γ fv x t ∗ fnTkt γ fv x t) : FProp I U) Rank.zero :=
+  inferInstance
+
+/-- **A ticket is used once**: two tickets of the same one-shot entry are contradictory. -/
+theorem fnTkt_exclusive {γ : Nat} {fv x t : Val} :
+    iprop(fnTkt γ fv x t ∗ fnTkt γ fv x t) ⊢ (False : FProp I U) :=
+  TicketG.tkt_exclusive
+
+/-- A one-shot key is not a pair. -/
+theorem onceKey_ne_pair {fv x t a b : Val} : onceKey fv x t ≠ hl_val((&a, &b)) := by simp
+
+/-- One-shot keys are equal only for equal functions, entries and ticket names. -/
+theorem onceKey_inj {fv x t fv' x' t' : Val} (h : onceKey fv x t = onceKey fv' x' t') :
+    fv = fv' ∧ x = x' ∧ t = t' := by
+  simp only [Val.injL.injEq, Val.pair.injEq] at h
+  exact ⟨h.1.1, h.1.2, h.2⟩
+
+/-- The ticket name of a one-shot key whose ticket name is a natural number (`0` for every
+other value). -/
+def onceIndex : Val → Nat
+  | .injL (.pair _ (.lit (.int n))) => n.toNat
+  | _ => 0
+
+/-- **Fresh one-shot keys.** For every function `fv` and entry `x`, every list of keys misses a
+one-shot key of `fv` at `x`: a ticket name `#n` with `n` outside the ticket names of the list. -/
+theorem exists_onceKey_not_mem (fv x : Val) (hs : List Val) :
+    ∃ k, k ∉ hs ∧ ∃ t, k = onceKey fv x t := by
+  obtain ⟨n, hn, -⟩ := exists_not_mem (hs.map onceIndex)
+  refine ⟨onceKey fv x (Val.lit (.int (n : Int))), fun hm => hn ?_, _, rfl⟩
+  exact List.mem_map.2 ⟨_, hm, by simp [onceIndex]⟩
+
 /-! ## The call specification -/
 
 section Spec
@@ -226,11 +271,76 @@ def fnCall (k : Val) : CallSpec (FProp I U) (IName I) Exp Val where
     exact exists_mono fun _ => exists_mono fun _ => exists_mono fun _ =>
       sep_mono_left (pure_mono fun h => ⟨h.1, h.2.1, h.2.2.trans hE⟩)
 
+/-- The creation of a closure at a one-shot entry: the expression `rec f y := body`, at any
+mask, registers the closure value `fv = rec f y := body` at an entry `x` of the table, once, with
+a fresh ticket name `t`. The client gives the body's weakest precondition at every argument `a`
+(at the reduct of `fv a`, at the mask `cut r`, from `Pre x a`), *not* persistently: it may own
+resources, and it is run at most once. The call returns `fv` with the token and the ticket of
+the new entry. -/
+def fnCreateOnce : CallSpec (FProp I U) (IName I) Exp Val where
+  spec W _ e Q := iprop(∃ (f y : Binder) (body : Exp) (x : Val), ⌜e = Exp.rec_ f y body⌝ ∗
+    (∀ a, Pre x a -∗ W (cut r, (body.subst f (Val.rec_ f y body)).subst y a, Post x a)) ∗
+    (∀ t, fnTokOnce γ (Val.rec_ f y body) x t -∗ fnTkt γ (Val.rec_ f y body) x t -∗
+      Q (Val.rec_ f y body)))
+  mono := by
+    intro W W' h _ e Q
+    exact exists_mono fun f => exists_mono fun y => exists_mono fun body => exists_mono fun x =>
+      sep_mono_right (sep_mono_left (forall_mono fun a => wand_mono_right (h _)))
+  wand := by
+    intro W E e Q Q'
+    iintro ⟨⟨%f, %y, %body, %x, %he, HW, HQ⟩, HQQ⟩
+    iexists f, y, body, x
+    isplitr
+    · ipureintro; exact he
+    isplitl [HW]
+    · iexact HW
+    · iintro %t Htok Htkt
+      iapply HQQ
+      iapply HQ $$ %t Htok Htkt
+  not_value := by
+    intro W E e Q
+    iintro ⟨%f, %y, %body, %x, %he, -⟩
+    ipureintro; rw [he]; rfl
+  mask_mono := fun _ _ _ _ _ _ => .rfl
+
+/-- The call of a one-shot entry: the application `fv a`, at a mask that contains `cut r`, from
+the token and the ticket of the entry `x` of `fv` with the ticket name `t` and the precondition
+`Pre x a`, returning a value `v` with `Post x a v`. First order. The ticket is consumed. -/
+def fnCallOnce : CallSpec (FProp I U) (IName I) Exp Val where
+  spec _ E e Q := iprop(∃ fv x t a : Val, ⌜e = hl(v(&fv) v(&a)) ∧ NSet.Subset (cut r) E⌝ ∗
+    fnTokOnce γ fv x t ∗ fnTkt γ fv x t ∗ Pre x a ∗ ∀ v, Post x a v -∗ Q v)
+  mono := fun _ _ _ _ _ _ => .rfl
+  wand := by
+    intro W E e Q Q'
+    iintro ⟨⟨%fv, %x, %t, %a, %h, Htok, Htkt, HP, HQ⟩, HQQ⟩
+    iexists fv, x, t, a
+    isplitr
+    · ipureintro; exact h
+    isplitl [Htok]
+    · iexact Htok
+    isplitl [Htkt]
+    · iexact Htkt
+    isplitl [HP]
+    · iexact HP
+    · iintro %v HPost
+      iapply HQQ
+      iapply HQ $$ HPost
+  not_value := by
+    intro W E e Q
+    iintro ⟨%fv, %x, %t, %a, %h, -⟩
+    ipureintro; rw [h.1]; rfl
+  mask_mono := by
+    intro W E E' e Q hE
+    exact exists_mono fun _ => exists_mono fun _ => exists_mono fun _ => exists_mono fun _ =>
+      sep_mono_left (pure_mono fun h => ⟨h.1, h.2.trans hE⟩)
+
 /-- **The call specification of the table** `(Pre, Post)` with the registry `γ`, for clients over
-the cut at `r`: creation (`fnCreate`) and the calls of the registered functions, a family over the
-tokens (`CallSpec.family`, `fnCall`). No run-time handle occurs in it: it is static. -/
+the cut at `r`: for persistent entries, creation (`fnCreate`) and the calls of the registered
+functions, a family over the tokens (`CallSpec.family`, `fnCall`); for one-shot entries, creation
+(`fnCreateOnce`) and the call (`fnCallOnce`). No run-time handle occurs in it: it is static. -/
 def fnCalls : CallSpec (FProp I U) (IName I) Exp Val :=
-  fnCreate r γ Pre Post ∪ CallSpec.family (fun k => tok γ k) (fnCall r Pre Post)
+  fnCreate r γ Pre Post ∪ CallSpec.family (fun k => tok γ k) (fnCall r Pre Post) ∪
+    (fnCreateOnce r γ Pre Post ∪ fnCallOnce r γ Pre Post)
 
 /-- The interface of the table. -/
 abbrev fnIface : FIface I U := (fnCalls r γ Pre Post).iface
@@ -255,15 +365,38 @@ theorem fnCall_spec {k : Val} {W : Cfg I U → FProp I U} {E : NSet (IName I)} {
       Pre x a ∗ ∀ v, Post x a v -∗ Q v) :=
   rfl
 
+/-- The call specification of a one-shot creation, unfolded. -/
+theorem fnCreateOnce_spec {W : Cfg I U → FProp I U} {E : NSet (IName I)} {e : Exp}
+    {Q : Val → FProp I U} :
+    (fnCreateOnce r γ Pre Post).spec W E e Q = iprop(∃ (f y : Binder) (body : Exp) (x : Val),
+      ⌜e = Exp.rec_ f y body⌝ ∗
+      (∀ a, Pre x a -∗ W (cut r, (body.subst f (Val.rec_ f y body)).subst y a, Post x a)) ∗
+      (∀ t, fnTokOnce γ (Val.rec_ f y body) x t -∗ fnTkt γ (Val.rec_ f y body) x t -∗
+        Q (Val.rec_ f y body))) :=
+  rfl
+
+/-- The call specification of a one-shot call, unfolded. -/
+theorem fnCallOnce_spec {W : Cfg I U → FProp I U} {E : NSet (IName I)} {e : Exp}
+    {Q : Val → FProp I U} :
+    (fnCallOnce r γ Pre Post).spec W E e Q = iprop(∃ fv x t a : Val,
+      ⌜e = hl(v(&fv) v(&a)) ∧ NSet.Subset (cut r) E⌝ ∗
+      fnTokOnce γ fv x t ∗ fnTkt γ fv x t ∗ Pre x a ∗ ∀ v, Post x a v -∗ Q v) :=
+  rfl
+
 /-- The call specification of the table, unfolded. -/
 theorem fnCalls_spec {W : Cfg I U → FProp I U} {E : NSet (IName I)} {e : Exp}
     {Q : Val → FProp I U} :
-    (fnCalls r γ Pre Post).spec W E e Q = iprop((fnCreate r γ Pre Post).spec W E e Q ∨
-      ∃ k, tok γ k ∗ (fnCall r Pre Post k).spec W E e Q) :=
+    (fnCalls r γ Pre Post).spec W E e Q = iprop(((fnCreate r γ Pre Post).spec W E e Q ∨
+      ∃ k, tok γ k ∗ (fnCall r Pre Post k).spec W E e Q) ∨
+      ((fnCreateOnce r γ Pre Post).spec W E e Q ∨ (fnCallOnce r γ Pre Post).spec W E e Q)) :=
   rfl
 
 /-- The calls of the table are first order: a family of first-order specifications. -/
 instance fnCall_firstOrder (k : Val) : (fnCall r Pre Post k).FirstOrder :=
+  ⟨fun _ _ _ _ _ => .rfl⟩
+
+/-- The one-shot call is first order. -/
+instance fnCallOnce_firstOrder : (fnCallOnce r γ Pre Post).FirstOrder :=
   ⟨fun _ _ _ _ _ => .rfl⟩
 
 end Spec
@@ -308,12 +441,36 @@ theorem fnCall_fitsAt_of_le [h : TableFits r Pre Post] (hrb : r ≤ b) (k : Val)
     (((h.fits_pre x a).mono hrb).sep (Fits.forall fun v =>
       ((h.fits_post x a v).mono hrb).wand (hQ v)))
 
+/-- A one-shot creation preserves fitting at every rank `b` from `r` on: the body's weakest
+precondition is at the mask `cut r`, with a postcondition of the table; the token and the ticket
+have rank zero. -/
+theorem fnCreateOnce_fitsAt_of_le [h : TableFits r Pre Post] (hrb : r ≤ b) :
+    (fnCreateOnce r γ Pre Post).FitsAt b := by
+  refine ⟨fun X hX E e Q _ hQ => ?_⟩
+  rw [fnCreateOnce_spec]
+  exact Fits.exists fun _ => Fits.exists fun _ => Fits.exists fun _ => Fits.exists fun x =>
+    (fits_pure _ _).sep ((Fits.forall fun a => ((h.fits_pre x a).mono hrb).wand
+        (hX _ ⟨cut_mono hrb, fun v => (h.fits_post x a v).mono hrb⟩)).sep
+      (Fits.forall fun _ => (fits_tok _ _ _).wand ((fits_tkt _ _ _).wand (hQ _))))
+
+/-- A one-shot call preserves fitting at every rank `b` from `r` on. -/
+theorem fnCallOnce_fitsAt_of_le [h : TableFits r Pre Post] (hrb : r ≤ b) :
+    (fnCallOnce r γ Pre Post).FitsAt b := by
+  refine ⟨fun X hX E e Q _ hQ => ?_⟩
+  rw [fnCallOnce_spec]
+  exact Fits.exists fun _ => Fits.exists fun x => Fits.exists fun _ => Fits.exists fun a =>
+    (fits_pure _ _).sep ((fits_tok _ _ _).sep ((fits_tkt _ _ _).sep
+      (((h.fits_pre x a).mono hrb).sep (Fits.forall fun v =>
+        ((h.fits_post x a v).mono hrb).wand (hQ v)))))
+
 /-- The call specification of a table that fits at `r` preserves fitting at every rank `b` from
 `r` on (the tokens have rank zero, `CallSpec.FitsAt.family_of_hasRank`). -/
 theorem fnCalls_fitsAt_of_le [TableFits r Pre Post] (hrb : r ≤ b) :
     (fnCalls r γ Pre Post).FitsAt b := by
   haveI := fnCreate_fitsAt_of_le (γ := γ) (Pre := Pre) (Post := Post) hrb
   haveI := fnCall_fitsAt_of_le (Pre := Pre) (Post := Post) hrb
+  haveI := fnCreateOnce_fitsAt_of_le (γ := γ) (Pre := Pre) (Post := Post) hrb
+  haveI := fnCallOnce_fitsAt_of_le (γ := γ) (Pre := Pre) (Post := Post) hrb
   unfold fnCalls
   infer_instance
 
@@ -350,6 +507,7 @@ theorem pwp_fn_create_hyp {f y : Binder} {body : Exp} {x : Val} :
   refine Entails.trans ?_ (CallSpec.pwp_call_sub (C := fnCalls r γ Pre Post))
   rw [fnCalls_spec, fnCreate_spec]
   iintro ⟨#Hbody, HΦ⟩
+  ileft
   ileft
   iexists f, y, body, x
   isplitr
@@ -388,6 +546,7 @@ theorem pwp_fn_call {fv x a : Val} (hE : NSet.Subset (cut r) E) :
   refine Entails.trans ?_ (CallSpec.pwp_call_sub (C := fnCalls r γ Pre Post))
   simp only [fnCalls_spec, fnCall_spec]
   iintro ⟨#Htok, HP, HΦ⟩
+  ileft
   iright
   iexists hl_val((&fv, &x))
   isplitr
@@ -395,6 +554,77 @@ theorem pwp_fn_call {fv x a : Val} (hE : NSet.Subset (cut r) E) :
   iexists fv, x, a
   isplitr
   · ipureintro; exact ⟨rfl, rfl, hE⟩
+  isplitl [HP]
+  · iexact HP
+  · iexact HΦ
+
+/-- **Creation of a one-shot entry**, at any coinduction hypothesis: against an ambient interface
+that contains the interface of the table, at any mask, the closure expression `rec f y := body`
+registers its value `fv` at the entry `x`, once, given the body's weakest precondition at every
+argument `a` (at the reduct of `fv a`, at the mask `cut r`, from `Pre x a`), which may own
+resources; the body's configuration may be in the coinduction hypothesis `X`. The value comes
+back with the token and the ticket of the new entry, at some ticket name `t`. -/
+theorem pwp_fn_create_once_hyp {f y : Binder} {body : Exp} {x : Val} :
+    iprop((∀ a, Pre x a -∗
+        (X (cut r, (body.subst f (Val.rec_ f y body)).subst y a, Post x a) ∨
+          pwp S d J X (cut r) ((body.subst f (Val.rec_ f y body)).subst y a) (Post x a))) ∗
+      (∀ t, fnTokOnce γ (Val.rec_ f y body) x t -∗ fnTkt γ (Val.rec_ f y body) x t -∗
+        Φ (Val.rec_ f y body))) ⊢
+      pwp S d J X E (Exp.rec_ f y body) Φ := by
+  refine Entails.trans ?_ (CallSpec.pwp_call_sub (C := fnCalls r γ Pre Post))
+  rw [fnCalls_spec, fnCreateOnce_spec]
+  iintro ⟨Hbody, HΦ⟩
+  iright
+  ileft
+  iexists f, y, body, x
+  isplitr
+  · ipureintro; rfl
+  isplitl [Hbody]
+  · iexact Hbody
+  · iexact HΦ
+
+/-- **Creation of a one-shot entry**: against an ambient interface that contains the interface of
+the table, at any mask and any coinduction hypothesis, the closure expression `rec f y := body`
+registers its value `fv` at the entry `x`, once, given the body's weakest precondition at every
+argument `a` (at the reduct of `fv a`, at the mask `cut r`, from `Pre x a`). The body is not
+asked to be persistent: it may own any resource, which it uses when it runs, at most once. The
+value comes back with the token and the ticket of the new entry, at some ticket name `t`. -/
+theorem pwp_fn_create_once {f y : Binder} {body : Exp} {x : Val} :
+    iprop((∀ a, Pre x a -∗
+        pwp S d J ⊥ (cut r) ((body.subst f (Val.rec_ f y body)).subst y a) (Post x a)) ∗
+      (∀ t, fnTokOnce γ (Val.rec_ f y body) x t -∗ fnTkt γ (Val.rec_ f y body) x t -∗
+        Φ (Val.rec_ f y body))) ⊢
+      pwp S d J X E (Exp.rec_ f y body) Φ := by
+  refine Entails.trans ?_
+    (pwp_fn_create_once_hyp (r := r) (γ := γ) (Pre := Pre) (Post := Post) (x := x))
+  iintro ⟨Hbody, HΦ⟩
+  isplitl [Hbody]
+  · iintro %a HP
+    iright
+    iapply pwp_of_bot
+    iapply Hbody $$ HP
+  · iexact HΦ
+
+/-- **The call of a one-shot entry**: against an ambient interface that contains the interface of
+the table, at a mask that contains `cut r` and any coinduction hypothesis, the application
+`fv a`, from the token and the ticket of the entry `x` of `fv` with the ticket name `t` and the
+precondition `Pre x a`, returns a value `v` with `Post x a v`. The ticket is consumed: the entry
+is not called again (`fnTkt_exclusive`). -/
+theorem pwp_fn_call_once {fv x t a : Val} (hE : NSet.Subset (cut r) E) :
+    iprop(fnTokOnce γ fv x t ∗ fnTkt γ fv x t ∗ Pre x a ∗ (∀ v, Post x a v -∗ Φ v)) ⊢
+      pwp S d J X E hl(v(&fv) v(&a)) Φ := by
+  refine Entails.trans ?_ (CallSpec.pwp_call_sub (C := fnCalls r γ Pre Post))
+  simp only [fnCalls_spec, fnCallOnce_spec]
+  iintro ⟨#Htok, Htkt, HP, HΦ⟩
+  iright
+  iright
+  iexists fv, x, t, a
+  isplitr
+  · ipureintro; exact ⟨rfl, hE⟩
+  isplitr
+  · iexact Htok
+  isplitl [Htkt]
+  · iexact Htkt
   isplitl [HP]
   · iexact HP
   · iexact HΦ
@@ -464,19 +694,89 @@ theorem fnBody_intro {fv : Val} {f y : Binder} {body : Exp} {x : Val}
   · iintro !> %a Htok HP
     iapply H $$ Htok HP
 
+variable (r γ Pre Post J) in
+/-- The body of a one-shot registry key `k` against the ambient interface `J`: `k` is the key
+`onceKey fv x t` of a closure `fv = rec f y := body`, and either the body's judgment at the level
+`r`, at every argument `a`, at the reduct of `fv a`, from `Pre x a` (the entry is armed: the
+judgment may own resources), or the ticket of `k` (the entry has been called). -/
+def fnBodyOnce (k : Val) : FProp I U :=
+  iprop(∃ (f y : Binder) (body : Exp) (x t : Val), ⌜k = onceKey (Val.rec_ f y body) x t⌝ ∗
+    ((∀ a, Pre x a -∗
+        pwpAt r J ⊥ (cut r) ((body.subst f (Val.rec_ f y body)).subst y a) (Post x a)) ∨
+      tkt γ k))
+
+/-- The body of a one-shot registry key, unfolded. -/
+theorem fnBodyOnce_eq {k : Val} :
+    fnBodyOnce r γ Pre Post J k = iprop(∃ (f y : Binder) (body : Exp) (x t : Val),
+      ⌜k = onceKey (Val.rec_ f y body) x t⌝ ∗
+      ((∀ a, Pre x a -∗
+          pwpAt r J ⊥ (cut r) ((body.subst f (Val.rec_ f y body)).subst y a) (Post x a)) ∨
+        tkt γ k)) :=
+  rfl
+
+/-- **The stored one-shot judgment fits** at the level `r`, whatever resources it owns: the
+judgment `pwpAt r J ⊥ (cut r) …` fits at `r` (`fits_pwpAt`), the ticket has rank zero. -/
+theorem fits_fnBodyOnce [J.FitsAt r] [h : TableFits r Pre Post] (k : Val) :
+    Fits r (fnBodyOnce r γ Pre Post J k) := by
+  rw [fnBodyOnce_eq]
+  exact Fits.exists fun _ => Fits.exists fun _ => Fits.exists fun _ => Fits.exists fun x =>
+    Fits.exists fun _ => (fits_pure _ _).sep (Fits.or (Fits.forall fun a =>
+      (h.fits_pre x a).wand (fits_pwpAt (fun σ => fits_heapInterp r (heapOf σ))
+        (fun _ => fits_true r) (NSet.Subset.refl _) (fun v => h.fits_post x a v)))
+      (fits_tkt _ _ _))
+
+/-- The body of the one-shot key of a function value `fv = rec f y := body` at the entry `x` with
+the ticket name `t`, from the judgment of its body at every argument (not persistently): what
+registers a one-shot function that is written as a value in the program text
+(`fn_link_alloc_once_of`). -/
+theorem fnBodyOnce_intro {fv : Val} {f y : Binder} {body : Exp} {x t : Val}
+    (hfv : fv = Val.rec_ f y body) :
+    iprop(∀ a, Pre x a -∗ pwpAt r J ⊥ (cut r) ((body.subst f fv).subst y a) (Post x a)) ⊢
+      fnBodyOnce r γ Pre Post J (onceKey fv x t) := by
+  subst hfv
+  rw [fnBodyOnce_eq]
+  iintro H
+  iexists f, y, body, x, t
+  isplitr
+  · ipureintro; rfl
+  · ileft
+    iexact H
+
+/-- The rank of the body of a one-shot registry key is `r`. -/
+instance hasRank_fnBodyOnce [J.FitsAt r] [TableFits r Pre Post] (k : Val) :
+    HasRank (fnBodyOnce r γ Pre Post J k) r :=
+  ⟨fits_fnBodyOnce k⟩
+
+variable (r γ Pre Post J) in
+/-- The slot of a registry key in the master invariant: the body of a persistent key
+(`fnBody`) or of a one-shot key (`fnBodyOnce`). The two kinds of keys are disjoint (pairs and
+`injl`, `onceKey_ne_pair`), so a slot is one or the other. -/
+abbrev fnSlot (k : Val) : FProp I U :=
+  iprop(fnBody r γ Pre Post J k ∨ fnBodyOnce r γ Pre Post J k)
+
+/-- The slot of a registry key fits at the level `r`. -/
+theorem fits_fnSlot [J.FitsAt r] [TableFits r Pre Post] (k : Val) :
+    Fits r (fnSlot r γ Pre Post J k) :=
+  (fits_fnBody k).or (fits_fnBodyOnce k)
+
+/-- The rank of the slot of a registry key is `r`. -/
+instance hasRank_fnSlot [J.FitsAt r] [TableFits r Pre Post] (k : Val) :
+    HasRank (fnSlot r γ Pre Post J k) r :=
+  ⟨fits_fnSlot k⟩
+
 /-- **The master invariant** of the table, against the ambient interface `J`: the invariant
-family (`invFam`) of the bodies of all the registered keys, in the namespace `M`, at the rank `r`.
-Persistent, of rank `Rank.succ r`. -/
+family (`invFam`) of the slots of all the registered keys, persistent and one-shot, in the
+namespace `M`, at the rank `r`. Persistent, of rank `Rank.succ r`. -/
 def fnFam (r : I) (M : Name → Prop) (γ : Nat) (Pre : Val → Val → FProp I U)
     (Post : Val → Val → Val → FProp I U) (J : FIface I U) [J.FitsAt r] [TableFits r Pre Post] :
     FProp I U :=
-  invFam M γ (fnBody r γ Pre Post J)
+  invFam M γ (fnSlot r γ Pre Post J)
 
 variable {M : Name → Prop}
 
 /-- The master invariant, unfolded. -/
 theorem fnFam_eq [J.FitsAt r] [TableFits r Pre Post] :
-    fnFam r M γ Pre Post J = invFam M γ (fnBody r γ Pre Post J) :=
+    fnFam r M γ Pre Post J = invFam M γ (fnSlot r γ Pre Post J) :=
   rfl
 
 /-- The master invariant is persistent. -/
@@ -498,31 +798,54 @@ section Impl
 variable [InvGS I FBase U] {r : I} {γ : Nat} {Pre : Val → Val → FProp I U}
   {Post : Val → Val → Val → FProp I U} {M : Name → Prop} {J J' : FIface I U}
 
-/-- **The call of one registered key**, implemented by its token and its body, with any names:
-the body is applied to the token and the precondition, the β-step of `fv a` is taken for real
-(into the linked family, `pwp_pure_step_coind`), and the body's judgment for the reduct, raised
-to the mask of the call (`gwp_mask_mono`) and with the postcondition of the call (`pwp_wand`), is
-handed to the linked family (`linked_intro`). -/
-theorem fnCall_implements {T₀ : NSet (IName I)} (k : Val) :
-    (fnCall r Pre Post k).Implements (cut r) (dec InvGS.interp) J T₀
-      iprop(tok γ k ∗ fnBody r γ Pre Post J k) J' := by
-  intro T R hR hT hRR E e Q hE
-  have hRk : R ⊢ iprop(R ∗ (tok γ k ∗ fnBody r γ Pre Post J k)) := persistent_entails_left hRR
-  rw [fnCall_spec]
-  refine (sep_mono_left hRk).trans ?_
-  rw [fnBody_eq]
-  iintro ⟨⟨#HR, #Htok, ⟨%f, %y, %body, %x', %hk, #Hwp⟩⟩, ⟨%fv, %x, %a, %h, HP, HQ⟩⟩
-  obtain ⟨rfl, rfl, hrE⟩ := h
-  obtain ⟨rfl, rfl⟩ := Val.pair.inj hk
+/-- **The β-step of a call, into the linked family**: the step of `fv a`, for the closure
+`fv = rec f y := body`, is taken for real (`pwp_pure_step_coind`), and the body's judgment for the
+reduct, at the level `r`, raised to the mask of the call (`gwp_mask_mono`) and with the
+postcondition of the call (`pwp_wand`), is handed to the linked family (`linked_intro`). The
+calls of persistent and of one-shot entries end with it (`fnCall_implements`,
+`fnCallOnce_implements`). -/
+theorem fn_beta_linked {T E : NSet (IName I)} {R : FProp I U} {f y : Binder} {body : Exp}
+    {a : Val} {Ψ Q : Val → FProp I U} (hrE : NSet.Subset (cut r) E) (hE : NSet.Subset T E) :
+    iprop(R ∗ pwpAt r J ⊥ (cut r) ((body.subst f (Val.rec_ f y body)).subst y a) Ψ ∗
+        (∀ v, Ψ v -∗ Q v)) ⊢
+      pwp (NSet.union (cut r) T) (dec InvGS.interp) J' (linked (cut r) (dec InvGS.interp) J T R) E
+        hl(v(&(Val.rec_ f y body)) v(&a)) Q := by
+  iintro ⟨HR, Hwp, HQ⟩
   iapply pwp_pure_step_coind (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
   iapply linked_intro hE
-  isplitr
+  isplitl [HR]
   · iexact HR
   · iapply gwp_mask_mono hrE
     iapply pwp_wand
+    isplitl [Hwp]
+    · iexact Hwp
+    · iexact HQ
+
+/-- **The call of one registered key**, implemented by its token and what the master invariant
+gives for it, with any names: the body of a persistent key, which is applied to the token and
+the precondition, followed by the β-step (`fn_beta_linked`); or the fact that the key is a
+one-shot key, which the call of a persistent entry, at a pair, never is (`onceKey_ne_pair`). -/
+theorem fnCall_implements {T₀ : NSet (IName I)} (k : Val) :
+    (fnCall r Pre Post k).Implements (cut r) (dec InvGS.interp) J T₀
+      iprop(tok γ k ∗ (fnBody r γ Pre Post J k ∨ ⌜∃ fv x t, k = onceKey fv x t⌝)) J' := by
+  intro T R hR hT hRR E e Q hE
+  have hRk : R ⊢ iprop(R ∗ (tok γ k ∗
+      (fnBody r γ Pre Post J k ∨ ⌜∃ fv x t, k = onceKey fv x t⌝))) :=
+    persistent_entails_left hRR
+  rw [fnCall_spec]
+  refine (sep_mono_left hRk).trans ?_
+  rw [fnBody_eq]
+  iintro ⟨⟨#HR, #Htok, (⟨%f, %y, %body, %x', %hk, #Hwp⟩ | %hk)⟩, ⟨%fv, %x, %a, %h, HP, HQ⟩⟩
+  · obtain ⟨rfl, rfl, hrE⟩ := h
+    obtain ⟨rfl, rfl⟩ := Val.pair.inj hk
+    iapply fn_beta_linked hrE hE
+    isplitl []
+    · iexact HR
     isplitl [HP]
     · iapply Hwp $$ Htok HP
     · iexact HQ
+  · obtain ⟨fv', x', t', rfl⟩ := hk
+    exact (onceKey_ne_pair h.1).elim
 
 /-- **Creation, implemented** by the master invariant: the step of `rec f y := body` to its
 value is taken for real, and the body handed over by the client, at the level `r`, is registered
@@ -544,7 +867,8 @@ theorem fnCreate_implements [J.FitsAt r] [TableFits r Pre Post] :
     $$ [Hfam Hbody] with #Htok
   · isplitr
     · iexact Hfam
-    · rw [fnBody_eq]
+    · ileft
+      rw [fnBody_eq]
       iexists f, y, body, x
       isplitr
       · ipureintro; rfl
@@ -552,36 +876,148 @@ theorem fnCreate_implements [J.FitsAt r] [TableFits r Pre Post] :
   iapply gwp_value
   iapply HQ $$ Htok
 
+/-- **Creation of a one-shot entry, implemented** by the master invariant: the step of
+`rec f y := body` to its value is taken for real, and the body handed over by the client, at the
+level `r`, is registered in the master invariant at a fresh one-shot key `onceKey fv x t`
+(`invFam_register_fresh`, `exists_onceKey_not_mem`), which gives the token and the ticket
+returned to the client. -/
+theorem fnCreateOnce_implements [J.FitsAt r] [TableFits r Pre Post] :
+    (fnCreateOnce r γ Pre Post).ImplementsAt r J M (fnFam r M γ Pre Post J) J' := by
+  intro T R hR hT hRR E e Q hE
+  have hNS : NSet.Subset (nspace r M) (NSet.union (cut r) T) :=
+    hT.trans (NSet.subset_union_right _ _)
+  have hNE : NSet.Subset (nspace r M) E := hT.trans hE
+  have hRF : R ⊢ iprop(R ∗ fnFam r M γ Pre Post J) := persistent_entails_left hRR
+  rw [fnCreateOnce_spec]
+  refine (sep_mono_left hRF).trans ?_
+  rw [fnFam_eq]
+  iintro ⟨⟨-, #Hfam⟩, ⟨%f, %y, %body, %x, %he, Hbody, HQ⟩⟩
+  subst he
+  hl_pure_step
+  imod invFam_register_fresh (D := InvGS.interp) (P := fnSlot r γ Pre Post J)
+    (C := fun k => ∃ t, k = onceKey (Val.rec_ f y body) x t)
+    (exists_onceKey_not_mem _ _) hNS hNE $$ [Hfam Hbody] with ⟨%k, %hk, #Htok, Htkt⟩
+  · isplitr
+    · iexact Hfam
+    · iintro %k %hk
+      obtain ⟨t, rfl⟩ := hk
+      iright
+      iapply fnBodyOnce_intro rfl
+      iexact Hbody
+  obtain ⟨t, rfl⟩ := hk
+  iapply gwp_value
+  iapply HQ $$ %t Htok Htkt
+
 /-- The lookup of the master invariant: with the token of a key `k`, the master invariant gives
-the token and the body of `k` (`invFam_lookup`), at every mask that contains its names. -/
+the token and the body of `k` if `k` is a persistent key, or the fact that `k` is a one-shot key
+(`invFam_acc`: the slot is opened, the persistent body or the shape of the key is read, and the
+slot is closed as it was), at every mask that contains its names. -/
 theorem fnFam_lookup [J.FitsAt r] [TableFits r Pre Post] {T E : NSet (IName I)}
     (hT : NSet.Subset (nspace r M) T) (hE : NSet.Subset T E) (k : Val) :
     iprop(fnFam r M γ Pre Post J ∗ tok γ k) ⊢ fupd (NSet.union (cut r) T) (dec InvGS.interp) E E
-      iprop(tok γ k ∗ fnBody r γ Pre Post J k) := by
+      iprop(tok γ k ∗ (fnBody r γ Pre Post J k ∨ ⌜∃ fv x t, k = onceKey fv x t⌝)) := by
   rw [fnFam_eq]
   iintro ⟨#Hfam, #Htok⟩
-  imod invFam_lookup (D := InvGS.interp) (γ := γ) (P := fnBody r γ Pre Post J) (h := k)
-    (hT.trans (NSet.subset_union_right _ _)) (hT.trans hE) $$ [Hfam Htok] with #Hb
+  imod invFam_acc (D := InvGS.interp) (γ := γ) (P := fnSlot r γ Pre Post J) (h := k)
+    (hT.trans (NSet.subset_union_right _ _)) (hT.trans hE) $$ [Hfam Htok] with ⟨Hslot, Hclose⟩
   · isplitl
     · iexact Hfam
     · iexact Htok
-  imodintro
-  isplitl
-  · iexact Htok
-  · iexact Hb
+  icases Hslot with (#Hb | Hb)
+  · imod Hclose $$ [Hb] with -
+    · ileft
+      iexact Hb
+    imodintro
+    isplitl
+    · iexact Htok
+    · ileft
+      iexact Hb
+  · isimp only [fnBodyOnce_eq] at Hb
+    icases Hb with ⟨%f, %y, %body, %x, %t, %hk, Hb⟩
+    imod Hclose $$ [Hb] with -
+    · iright
+      rw [fnBodyOnce_eq]
+      iexists f, y, body, x, t
+      isplitr
+      · ipureintro; exact hk
+      · iexact Hb
+    imodintro
+    isplitl
+    · iexact Htok
+    · iright
+      ipureintro
+      exact ⟨_, _, _, hk⟩
+
+/-- **The call of a one-shot entry, implemented** by the master invariant: the slot of the key is
+opened with the token; it holds the body's judgment, since the ticket the caller gives is
+exclusive (`fnTkt_exclusive`) and the key is not a pair (`onceKey_ne_pair`); the judgment and the
+ticket are exchanged, the slot is closed with the ticket, and the judgment is applied to the
+precondition and run after the β-step (`fn_beta_linked`). The entry now holds its ticket for
+ever. -/
+theorem fnCallOnce_implements [J.FitsAt r] [TableFits r Pre Post] :
+    (fnCallOnce r γ Pre Post).ImplementsAt r J M (fnFam r M γ Pre Post J) J' := by
+  intro T R hR hT hRR E e Q hE
+  have hNS : NSet.Subset (nspace r M) (NSet.union (cut r) T) :=
+    hT.trans (NSet.subset_union_right _ _)
+  have hNE : NSet.Subset (nspace r M) E := hT.trans hE
+  have hRF : R ⊢ iprop(R ∗ fnFam r M γ Pre Post J) := persistent_entails_left hRR
+  rw [fnCallOnce_spec]
+  refine (sep_mono_left hRF).trans ?_
+  rw [fnFam_eq]
+  iintro ⟨⟨#HR, #Hfam⟩, ⟨%fv, %x, %t, %a, %h, #Htok, Htkt, HP, HQ⟩⟩
+  obtain ⟨rfl, hrE⟩ := h
+  iapply fupd_gwp
+  imod invFam_acc (D := InvGS.interp) (γ := γ) (P := fnSlot r γ Pre Post J)
+    (h := onceKey fv x t) hNS hNE $$ [Hfam Htok] with ⟨Hslot, Hclose⟩
+  · isplitl
+    · iexact Hfam
+    · iexact Htok
+  icases Hslot with (Hb | Hb)
+  · isimp only [fnBody_eq] at Hb
+    icases Hb with ⟨%f, %y, %body, %x', %hk, -⟩
+    exact (onceKey_ne_pair hk).elim
+  isimp only [fnBodyOnce_eq] at Hb
+  icases Hb with ⟨%f, %y, %body, %x', %t', %hk, (Hwp | Htkt')⟩
+  · obtain ⟨rfl, rfl, rfl⟩ := onceKey_inj hk
+    imod Hclose $$ [Htkt] with -
+    · iright
+      rw [fnBodyOnce_eq]
+      iexists f, y, body, x, t
+      isplitr
+      · ipureintro; rfl
+      · iright
+        iexact Htkt
+    imodintro
+    iapply fn_beta_linked hrE hE
+    isplitl []
+    · iexact HR
+    isplitl [Hwp HP]
+    · iapply Hwp $$ HP
+    · iexact HQ
+  · iexfalso
+    iapply fnTkt_exclusive (γ := γ) (fv := fv) (x := x) (t := t)
+    isplitl [Htkt]
+    · iexact Htkt
+    · iexact Htkt'
 
 /-- **The implementation of the table, stated once.** For every composable ambient interface `J`
 that preserves fitting at `r`, every table that fits at `r` and every residual interface `J'`,
 the master invariant implements the calls of the table made by clients at the level `r` against
 `J`, with the names `nspace r M`, in every larger linking context. Creation is
-`fnCreate_implements`; the calls are a family over the tokens (`CallSpec.Implements.family`),
-each implemented by its token and its body (`fnCall_implements`), which the master invariant
-gives (`fnFam_lookup`); the two share the names and the handle (`Implements.union_shared`). -/
+`fnCreate_implements`; the calls of persistent entries are a family over the tokens
+(`CallSpec.Implements.family`), each implemented by its token and what the master invariant gives
+for it (`fnCall_implements`, `fnFam_lookup`); the one-shot entries are created and called by
+`fnCreateOnce_implements` and `fnCallOnce_implements`. All share the names and the handle
+(`Implements.union_shared`). -/
 theorem fn_implements [J.FitsAt r] [TableFits r Pre Post] :
     (fnCalls r γ Pre Post).ImplementsAt r J M (fnFam r M γ Pre Post J) J' :=
-  CallSpec.Implements.union_shared fnCreate_implements
-    (CallSpec.Implements.family (Rh := fun k => iprop(tok γ k ∗ fnBody r γ Pre Post J k))
-      (fun k => fnCall_implements k) fun k _ _ hT hE => fnFam_lookup hT hE k)
+  CallSpec.Implements.union_shared
+    (CallSpec.Implements.union_shared fnCreate_implements
+      (CallSpec.Implements.family
+        (Rh := fun k => iprop(tok γ k ∗
+          (fnBody r γ Pre Post J k ∨ ⌜∃ fv x t, k = onceKey fv x t⌝)))
+        (fun k => fnCall_implements k) fun k _ _ hT hE => fnFam_lookup hT hE k))
+    (CallSpec.Implements.union_shared fnCreateOnce_implements fnCallOnce_implements)
 
 end Impl
 
@@ -610,8 +1046,49 @@ theorem fn_link_alloc [TableFits r Pre Post] (h : r < b)
     iprop(tokAuth γ ([] : List Val) ∗ pwpAt r (fnIface r γ Pre Post) ⊥ (cut r) e Φ) ⊢
       pwpAt b ∅ ⊥ (cut b) e Φ := by
   iintro ⟨Hauth, Hwp⟩
-  imod invFam_alloc_level (P := fnBody r γ Pre Post (fnIface r γ Pre Post)) h hM $$ Hauth
+  imod invFam_alloc_level (P := fnSlot r γ Pre Post (fnIface r γ Pre Post)) h hM $$ Hauth
     with #Hfam
+  iapply fn_link (M := M) (γ := γ) (Pre := Pre) (Post := Post) h
+  isplitr
+  · rw [fnFam_eq (r := r) (M := M) (γ := γ) (Pre := Pre) (Post := Post)]
+    iexact Hfam
+  · iexact Hwp
+
+/-- **Linking the table, with persistent and one-shot functions registered from the start.** A
+function written as a value in the program text has no closure expression whose evaluation would
+register it. The authority of the empty registry gives the tickets and the tokens of a list `os`
+of distinct one-shot keys (`TicketG.tokAuth_alloc_tkt_list`) and the tokens of a list `ks` of
+persistent keys (`TokenG.tokAuth_alloc_list`); under these tokens and tickets the client gives
+the bodies of the keys (`fnBody_intro`, `fnBodyOnce_intro`), each of which may use the tokens of
+all, and its program at the level `r` against the interface of the table, which may keep the
+tickets. The master invariant is allocated with these bodies (`invFam_alloc_of_level`), and the
+result is a closed program at every level `b` above `r`. -/
+theorem fn_link_alloc_once_of [TableFits r Pre Post] (h : r < b)
+    (hM : ∀ l : List Name, ∃ i, i ∉ l ∧ M i) (ks os : List Val) (hos : os.Nodup) :
+    iprop(tokAuth γ ([] : List Val) ∗
+        (([∗list] k ∈ ks, tok γ k) -∗ ([∗list] o ∈ os, tok γ o ∗ tkt γ o) -∗
+          ([∗list] k ∈ ks, fnBody r γ Pre Post (fnIface r γ Pre Post) k) ∗
+            ([∗list] o ∈ os, fnBodyOnce r γ Pre Post (fnIface r γ Pre Post) o) ∗
+            pwpAt r (fnIface r γ Pre Post) ⊥ (cut r) e Φ)) ⊢
+      pwpAt b ∅ ⊥ (cut b) e Φ := by
+  have halloc₁ := TicketG.tokAuth_alloc_tkt_list (PROP := FProp I U) (γ := γ) (hs := []) os hos
+    (fun _ _ hm => nomatch hm)
+  have halloc₂ := TokenG.tokAuth_alloc_list (PROP := FProp I U) (γ := γ) (hs := os ++ []) ks
+  rw [List.append_nil] at halloc₁ halloc₂
+  iintro ⟨Hauth, H⟩
+  imod halloc₁ $$ Hauth with ⟨Hauth, Hos⟩
+  imod halloc₂ $$ Hauth with ⟨Hauth, #Htoks⟩
+  ihave ⟨Hbodies, Hobodies, Hwp⟩ := H $$ Htoks Hos
+  imod invFam_alloc_of_level (P := fnSlot r γ Pre Post (fnIface r γ Pre Post)) (N := M) h hM
+    (ks ++ os) $$ [Hauth Hbodies Hobodies] with #Hfam
+  · isplitl [Hauth]
+    · iexact Hauth
+    · iapply BigSepL.bigSepL_append.2
+      isplitl [Hbodies]
+      · iapply BigSepL.bigSepL_mono (fun _ => or_intro_l)
+        iexact Hbodies
+      · iapply BigSepL.bigSepL_mono (fun _ => or_intro_r)
+        iexact Hobodies
   iapply fn_link (M := M) (γ := γ) (Pre := Pre) (Post := Post) h
   isplitr
   · rw [fnFam_eq (r := r) (M := M) (γ := γ) (Pre := Pre) (Post := Post)]
@@ -624,7 +1101,8 @@ authority of the empty registry gives the tokens of a list `ks` of keys
 (`TokenG.tokAuth_alloc_list`); under these tokens the client gives the bodies of the keys
 (`fnBody_intro`), each of which may use the tokens of all, and its program at the level `r`
 against the interface of the table. The master invariant is allocated with these bodies
-(`invFam_alloc_of_level`), and the result is a closed program at every level `b` above `r`. -/
+(`invFam_alloc_of_level`), and the result is a closed program at every level `b` above `r`:
+`fn_link_alloc_once_of` with no one-shot key. -/
 theorem fn_link_alloc_of [TableFits r Pre Post] (h : r < b)
     (hM : ∀ l : List Name, ∃ i, i ∉ l ∧ M i) (ks : List Val) :
     iprop(tokAuth γ ([] : List Val) ∗
@@ -632,21 +1110,19 @@ theorem fn_link_alloc_of [TableFits r Pre Post] (h : r < b)
           ([∗list] k ∈ ks, fnBody r γ Pre Post (fnIface r γ Pre Post) k) ∗
             pwpAt r (fnIface r γ Pre Post) ⊥ (cut r) e Φ)) ⊢
       pwpAt b ∅ ⊥ (cut b) e Φ := by
-  have halloc := TokenG.tokAuth_alloc_list (PROP := FProp I U) (γ := γ) (hs := []) ks
-  rw [List.append_nil] at halloc
+  refine Entails.trans ?_
+    (fn_link_alloc_once_of (γ := γ) (Pre := Pre) (Post := Post) h hM ks [] List.nodup_nil)
   iintro ⟨Hauth, H⟩
-  imod halloc $$ Hauth with ⟨Hauth, #Htoks⟩
-  ihave ⟨Hbodies, Hwp⟩ := H $$ Htoks
-  imod invFam_alloc_of_level (P := fnBody r γ Pre Post (fnIface r γ Pre Post)) (N := M) h hM ks
-    $$ [Hauth Hbodies] with #Hfam
-  · isplitl [Hauth]
-    · iexact Hauth
+  isplitl [Hauth]
+  · iexact Hauth
+  · iintro Htoks -
+    ihave ⟨Hbodies, Hwp⟩ := H $$ Htoks
+    isplitl [Hbodies]
     · iexact Hbodies
-  iapply fn_link (M := M) (γ := γ) (Pre := Pre) (Post := Post) h
-  isplitr
-  · rw [fnFam_eq (r := r) (M := M) (γ := γ) (Pre := Pre) (Post := Post)]
-    iexact Hfam
-  · iexact Hwp
+    isplitr
+    · iapply BigSepL.bigSepL_nil.2
+      iempintro
+    · iexact Hwp
 
 end Link
 
@@ -1141,20 +1617,23 @@ def noLabelDec : (r : Nat) → NoLabels (Carrier FBase NoLabels r) → FProp Nat
 /-- With no application labels the interpretation is stratified. -/
 instance noLabelDec_stratified : Stratified noLabelDec := ⟨fun _ u => nomatch u⟩
 
-/-- **Adequacy for the clients of a table, with functions registered from the start.** At the
-ranks `Nat`, with any application labels `U` and the stratified decoder of the instance `InvGS`:
-under the tokens of a list `ks` of keys, the bodies of these keys (`fnBody_intro`) and a client
-at a level `r` against the interface of a table that fits at `r` (registry `0`), with a pure
-postcondition `φ`. Run from the empty heap, no thread of any reachable configuration is stuck,
-and a value returned by the main thread satisfies `φ`. The run starts from the base
-`heapInit (heapOf default) [] (RegCam.free [])`, which owns the heap interpretation and the free
-registries (`ownM_heapInit_tokFree`); the registry `0` is taken (`tokFree_take`), the keys are
-registered and the master invariant allocated at the level `r + 1` (`fn_link_alloc_of`). -/
-theorem fn_adequacy_init {U : Type → Type} [InvGS Nat FBase U] {r : Nat}
+/-- **Adequacy for the clients of a table, with persistent and one-shot functions registered from
+the start.** At the ranks `Nat`, with any application labels `U` and the stratified decoder of the
+instance `InvGS`: under the tokens of a list `ks` of persistent keys and the tokens and tickets of
+a list `os` of distinct one-shot keys, the bodies of these keys (`fnBody_intro`,
+`fnBodyOnce_intro`) and a client at a level `r` against the interface of a table that fits at `r`
+(registry `0`), with a pure postcondition `φ`. Run from the empty heap, no thread of any reachable
+configuration is stuck, and a value returned by the main thread satisfies `φ`. The run starts
+from the base `heapInit (heapOf default) [] (RegCam.free [])`, which owns the heap interpretation
+and the free registries (`ownM_heapInit_tokFree`); the registry `0` is taken (`tokFree_take`), the
+keys are registered and the master invariant allocated at the level `r + 1`
+(`fn_link_alloc_once_of`). -/
+theorem fn_adequacy_once_init {U : Type → Type} [InvGS Nat FBase U] {r : Nat}
     (Pre : Val → Val → FProp Nat U) (Post : Val → Val → Val → FProp Nat U) [TableFits r Pre Post]
-    (ks : List Val) {e : Exp} {φ : Val → Prop}
-    (h : ([∗list] k ∈ ks, (tok 0 k : FProp Nat U)) ⊢
+    (ks os : List Val) (hos : os.Nodup) {e : Exp} {φ : Val → Prop}
+    (h : iprop(([∗list] k ∈ ks, (tok 0 k : FProp Nat U)) ∗ [∗list] o ∈ os, tok 0 o ∗ tkt 0 o) ⊢
       ([∗list] k ∈ ks, fnBody r 0 Pre Post (fnIface r 0 Pre Post) k) ∗
+        ([∗list] o ∈ os, fnBodyOnce r 0 Pre Post (fnIface r 0 Pre Post) o) ∗
         pwpAt r (fnIface r 0 Pre Post) ⊥ (cut r) e (fun v => iprop(⌜φ v⌝)))
     (es' : List Exp) (σ' : State) (hsteps : ([e], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) := by
@@ -1168,12 +1647,38 @@ theorem fn_adequacy_init {U : Type → Type} [InvGS Nat FBase U] {r : Nat}
   imodintro
   isplitl [HSI]
   · iexact HSI
-  · iapply fn_link_alloc_of (γ := 0) (Pre := Pre) (Post := Post) (M := fun _ => True)
-      (Nat.lt_succ_self r) exists_not_mem ks
+  · iapply fn_link_alloc_once_of (γ := 0) (Pre := Pre) (Post := Post) (M := fun _ => True)
+      (Nat.lt_succ_self r) exists_not_mem ks os hos
     isplitl
     · iexact Hauth
-    · iintro Htoks
-      iapply h $$ Htoks
+    · iintro Htoks Hos
+      iapply h
+      isplitl [Htoks]
+      · iexact Htoks
+      · iexact Hos
+
+/-- **Adequacy for the clients of a table, with functions registered from the start**:
+`fn_adequacy_once_init` with no one-shot key. Under the tokens of a list `ks` of keys, the bodies
+of these keys (`fnBody_intro`) and a client at a level `r` against the interface of a table that
+fits at `r` (registry `0`), with a pure postcondition `φ`, run from the empty heap: no thread of
+any reachable configuration is stuck, and a value returned by the main thread satisfies `φ`. -/
+theorem fn_adequacy_init {U : Type → Type} [InvGS Nat FBase U] {r : Nat}
+    (Pre : Val → Val → FProp Nat U) (Post : Val → Val → Val → FProp Nat U) [TableFits r Pre Post]
+    (ks : List Val) {e : Exp} {φ : Val → Prop}
+    (h : ([∗list] k ∈ ks, (tok 0 k : FProp Nat U)) ⊢
+      ([∗list] k ∈ ks, fnBody r 0 Pre Post (fnIface r 0 Pre Post) k) ∗
+        pwpAt r (fnIface r 0 Pre Post) ⊥ (cut r) e (fun v => iprop(⌜φ v⌝)))
+    (es' : List Exp) (σ' : State) (hsteps : ([e], (default : State)) -·->ₜₚ* (es', σ')) :
+    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) := by
+  refine fn_adequacy_once_init (r := r) Pre Post ks [] List.nodup_nil ?_ es' σ' hsteps
+  iintro ⟨Htoks, -⟩
+  ihave ⟨Hbodies, Hwp⟩ := h $$ Htoks
+  isplitl [Hbodies]
+  · iexact Hbodies
+  isplitr
+  · iapply BigSepL.bigSepL_nil.2
+    iempintro
+  · iexact Hwp
 
 /-- **Adequacy for the clients of a table, at the decoder of an instance**: `fn_adequacy_init`
 with no function registered from the start. -/

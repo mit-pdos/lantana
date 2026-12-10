@@ -27,13 +27,16 @@ of the application labels (decoder `dec D`), in the style of `invP_alloc` and `i
 * `invFam_alloc_of`: so does the authority of a registry with instances, given their bodies;
 * `invFam_register`: the body of an instance gives its token, at a mask that contains the names
   of the family (an instance may be registered twice: its body is then held twice);
+* `invFam_register_fresh`: with tickets (`TicketG`), the bodies of the instances that satisfy a
+  condition give an instance that satisfies it, registered for the first time, with its token and
+  its ticket (the instance is chosen outside the registered ones);
 * `invFam_acc`: the handle and a token open the body of the instance, with the way back;
 * `invFam_lookup`: for a persistent family, the handle and a token give the body.
 
-The level forms (`invFam_alloc_level`, `invFam_register_level`, `invFam_acc_level`,
-`invFam_lookup_level`) are these over the cut at a level `b` above `r`, at the decoder of the
-development (`InvGS`, `NoStepIndex/Tower/Level.lean`), in the style of `invP_alloc_level` and
-`invP_acc_level`.
+The level forms (`invFam_alloc_level`, `invFam_register_level`, `invFam_register_fresh_level`,
+`invFam_acc_level`, `invFam_lookup_level`) are these over the cut at a level `b` above `r`, at the
+decoder of the development (`InvGS`, `NoStepIndex/Tower/Level.lean`), in the style of
+`invP_alloc_level` and `invP_acc_level`.
 
 Everything is stated over any base `B` with a token interface whose authority has rank zero (the
 instance hypothesis `∀ γ hs, HasRank (tokAuth γ hs) Rank.zero`); the base
@@ -128,6 +131,41 @@ theorem invFam_register (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nsp
   imodintro
   iexact Htok
 
+/-- **Registration of a fresh instance, with its ticket.** For a condition `C` that some
+instance outside every list of instances satisfies (`hC`), the family handle and the bodies of
+all the instances that satisfy `C` give an instance `h` that satisfies `C`, registered for the
+first time, with its token and its ticket (`TicketG.tokAuth_alloc_tkt`), at a mask `E` that
+contains the names of the family. The instance is chosen when the family is opened, outside the
+registered ones; only its body is stored. -/
+theorem invFam_register_fresh [TicketG (IProp I B U) H] {C : H → Prop}
+    (hC : ∀ hs : List H, ∃ h, h ∉ hs ∧ C h) (hS : NSet.Subset (nspace r N) S)
+    (hE : NSet.Subset (nspace r N) E) :
+    invFam N γ P ∗ (∀ h, ⌜C h⌝ -∗ P h) ⊢
+      fupd S (dec D) E E iprop(∃ h, ⌜C h⌝ ∗ tok γ h ∗ tkt γ h) := by
+  rw [invFam_eq]
+  iintro ⟨#Hinv, HP⟩
+  imod invP_acc (D := D) hS hE $$ Hinv with ⟨⟨%hs, Hauth, Hbig⟩, Hclose⟩
+  obtain ⟨h, hh, hCh⟩ := hC hs
+  imod TicketG.tokAuth_alloc_tkt hh $$ Hauth with ⟨Hauth, #Htok, Htkt⟩
+  imod Hclose $$ [Hauth HP Hbig]
+  · iexists (h :: hs)
+    isplitl [Hauth]
+    · iexact Hauth
+    · iapply BigSepL.bigSepL_cons.2
+      isplitl [HP]
+      · iapply HP
+        ipureintro
+        exact hCh
+      · iexact Hbig
+  imodintro
+  iexists h
+  isplitr
+  · ipureintro
+    exact hCh
+  isplitr
+  · iexact Htok
+  · iexact Htkt
+
 /-- **The accessor.** Opening the family handle with the token of `h`, at a mask `E` that contains
 the names of the family, yields the body `P h` itself (no later) and a way to close it with
 `P h`: the shape of `invP_acc` for `invP N (P h)`. -/
@@ -187,6 +225,13 @@ level `b` gives its token, at a mask that contains the names of the family. -/
 theorem invFam_register_level (hb : r < b) (hE : NSet.Subset (nspace r N) E) (h : H) :
     invFam N γ P ∗ P h ⊢ fupd (cut b) (dec InvGS.interp) E E (tok γ h) :=
   invFam_register (nspace_subset_cut hb) hE h
+
+/-- Registration of a fresh instance with its ticket at a level (`invFam_register_fresh`). -/
+theorem invFam_register_fresh_level [TicketG (IProp I B U) H] {C : H → Prop} (hb : r < b)
+    (hC : ∀ hs : List H, ∃ h, h ∉ hs ∧ C h) (hE : NSet.Subset (nspace r N) E) :
+    invFam N γ P ∗ (∀ h, ⌜C h⌝ -∗ P h) ⊢
+      fupd (cut b) (dec InvGS.interp) E E iprop(∃ h, ⌜C h⌝ ∗ tok γ h ∗ tkt γ h) :=
+  invFam_register_fresh hC (nspace_subset_cut hb) hE
 
 /-- The accessor at a level: opening the handle of a family of a rank `r` below the level `b`
 with the token of `h`, at a mask `E` that contains its names, yields the body `P h` and a way to
