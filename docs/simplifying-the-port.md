@@ -548,7 +548,7 @@ Independent of the proposals.  All **[S]**.
 - In `Fixpoint/GPaco.lean`: `gpaco_uclo`, `gpaco_weaken`, `gpaco_final`, `gpaco_mono_clo`,
   `gupaco_compatible`.  (`gpaco_gpaco`, unused in the port, is what `gpaco_sim` uses.)
 - Used by tests only: `lwp_lift_cut_full`, `lwpCut_lift_cut`, `lwp_lift_cut_wand`,
-  `mupd_lift_cut_temporal`, `rank_decide`, `RankValue`, `RankNumeral`, `RankLe.closed`.
+  `mupd_lift_cut_temporal`, `rank_decide`.
 - `Pilot/*` (seven files, about 3000 lines) is imported by nothing in Lantana, which
   reimplements it under the same names in `Lantana/Trace/`.
 
