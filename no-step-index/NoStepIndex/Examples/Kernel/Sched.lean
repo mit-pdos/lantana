@@ -159,13 +159,17 @@ theorem fits_procPay (r p h : Nat) : Fits r (procPay (U := U) p h) := by fits_ta
 /-- The payload of a scheduler fits at every rank. -/
 theorem fits_schedPay (r h' h : Nat) : Fits r (schedPay (U := U) h' h) := by fits_tac
 
-/-- The contexts and payloads of a kernel with this scheduler: the payload is `procPay` at the
-processes' contexts and `schedPay` at the schedulers', and these four contexts are in `cs`. -/
-structure KernelCtx (cs : List Nat) (Pay : Nat → Nat → KProp Nat U) : Prop where
+/-- The contexts and payloads of a kernel with this scheduler: the payload is `procP` at the
+processes' contexts and `schedP` at the schedulers', and these four contexts are in `cs`. The
+payloads are `procPay` and `schedPay` unless given: a kernel whose payloads carry more (the
+lock's resource, in `Examples/Kernel/LockSched.lean`) gives its own. -/
+structure KernelCtx (cs : List Nat) (Pay : Nat → Nat → KProp Nat U)
+    (procP : Nat → Nat → KProp Nat U := procPay) (schedP : Nat → Nat → KProp Nat U := schedPay) :
+    Prop where
   /-- The payload of a process's context. -/
-  pay_proc : ∀ p h, p < 2 → Pay (ctxAddr p) h = procPay p h
+  pay_proc : ∀ p h, p < 2 → Pay (ctxAddr p) h = procP p h
   /-- The payload of a scheduler's context. -/
-  pay_sched : ∀ h' h, h' < 2 → Pay (sctxAddr h') h = schedPay h' h
+  pay_sched : ∀ h' h, h' < 2 → Pay (sctxAddr h') h = schedP h' h
   /-- The processes' contexts are contexts. -/
   mem_proc : ∀ p, p < 2 → ctxAddr p ∈ cs
   /-- The schedulers' contexts are contexts. -/

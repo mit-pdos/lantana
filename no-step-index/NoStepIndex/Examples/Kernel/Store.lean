@@ -71,7 +71,10 @@ another (`Examples/Kernel/SwtchRoutine.lean`).
 (the deposit) and `step_withdraw_iface` (the withdrawal), in the style of `Rules.lean`, for any
 pair `(V, W)` with `hsw : ∀ a, swtchSpec V a ⊢ W a` (resp. `hdep`, `hwd`); the two pairs that
 matter are `(kwp, kwp)` (`kwp_hstep`, `kwp_hsw`, `kwp_hdep`, `kwp_hwd`) and `(X ∨ pwp X, pwp X)`
-(`pwp_hstep` of `Rules.lean`, `pwp_hsw`, `pwp_hdep`, `pwp_hwd`).
+(`pwp_hstep` of `Rules.lean`, `pwp_hsw`, `pwp_hdep`, `pwp_hwd`). Code with a loop of its own, whose
+specification must serve callers at every hypothesis, is stated at the pair `(gwp g g, gwp r g)`
+(`gwp_hstep` of `Rules.lean`, `gwp_hsw`), of which `(kwp, kwp)` is the instance at `⊥`
+(`Examples/Kernel/LockSched.lean`).
 
 Everything is generic in the rank type `I`, the rank `b`, the interpretation `D` of the
 application labels (stratified), the program `P`, the switch points `Sw`, the contexts `cs` and
@@ -698,6 +701,15 @@ theorem pwp_hwd (a : KCfg I U P) :
         a ⊢
       pwp (cut b) (dec D) (storeIface b D P Sw cs Pay) X a.1 a.2.1 a.2.2 :=
   (or_intro_r.trans or_intro_r).trans (iface_pwp (J := storeIface b D P Sw cs Pay))
+
+/-- The pair `(gwp g g, gwp r g)`, at any hypotheses: a switch whose continuation is in the weakest
+precondition at the guarded hypothesis `g`, now usable at once, is in the weakest precondition at
+`(r, g)` (`iface_gwp`). At `r = g = ⊥` it is `kwp_hsw`. -/
+theorem gwp_hsw {r g : KCfg I U P → KProp I U} (a : KCfg I U P) :
+    swtchSpec b P Sw cs Pay
+        (fun a => gwp (cut b) (dec D) (storeIface b D P Sw cs Pay) g g a.1 a.2.1 a.2.2) a ⊢
+      gwp (cut b) (dec D) (storeIface b D P Sw cs Pay) r g a.1 a.2.1 a.2.2 :=
+  or_intro_l.trans (iface_gwp (J := storeIface b D P Sw cs Pay))
 
 variable {V W : KCfg I U P → KProp I U} {h asw old new r : Nat} {Φ : Empty → KProp I U}
 
