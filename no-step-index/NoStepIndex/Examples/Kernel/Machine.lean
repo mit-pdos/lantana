@@ -324,6 +324,42 @@ theorem primStep_boot_iff {σ σ₂ : MState} {obs : List Empty} {e₂ : MExpr P
   · rintro ⟨rfl, rfl, rfl, rfl⟩
     exact MStep.boot _
 
+/-- Every evaluation context of the machine is the identity. The step of `boot` forks a thread,
+which no step of a hart does, so a context maps `boot` to `boot`; a timer trap of hart `h`, in a
+state with the cells of hart `h` only, is a step without forks of `run h` and of no other hart,
+so a context maps `run h` to `run h`. -/
+theorem context_eq (ctx : MExpr P → MExpr P) [Context ctx] (e : MExpr P) : ctx e = e := by
+  cases e with
+  | boot =>
+    have hst := Context.primStep_fill (K := ctx)
+      ((primStep_boot_iff (P := P) (σ := fun _ => none) (obs := []) (e₂ := .run 0)
+        (σ₂ := fun _ => none) (efs := [.run 1])).2 ⟨rfl, rfl, rfl, rfl⟩)
+    cases hc : ctx .boot with
+    | boot => rfl
+    | run h =>
+      rw [hc] at hst
+      exact absurd (primStep_run_iff.1 hst).2.2.1 (by simp)
+  | run h =>
+    let σ : MState := fun c => if c = .pc h ∨ c = .ie h ∨ c = .epc h then some 1 else none
+    have hst := Context.primStep_fill (K := ctx)
+      ((primStep_run_iff (P := P) (h := h) (σ := σ) (obs := []) (e₂ := .run h) (efs := [])
+        (σ₂ := writeAll σ (trapWrites P h 1))).2
+        ⟨rfl, rfl, rfl, .trap (e := 1) (by simp [σ]) (by simp [σ]) (by simp [σ])⟩)
+    cases hc : ctx (.run h) with
+    | boot =>
+      rw [hc] at hst
+      exact absurd (primStep_boot_iff.1 hst).2.2.2 (by simp)
+    | run h' =>
+      rw [hc] at hst
+      obtain ⟨-, -, -, hs⟩ := primStep_run_iff.1 hst
+      by_cases hh : h' = h
+      · rw [hh]
+      · have hpc : σ (.pc h') = none := by simp [σ, hh]
+        generalize writeAll σ (trapWrites P h 1) = σ' at hs
+        cases hs with
+        | exec hp _ _ => rw [hpc] at hp; cases hp
+        | trap hp _ _ => rw [hpc] at hp; cases hp
+
 /-! ## The program interface -/
 
 section programG
