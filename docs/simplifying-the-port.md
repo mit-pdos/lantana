@@ -18,24 +18,27 @@ sources that are independent of the proposals (duplicates, dead code, places whe
 and the sources disagree).  §10 collects what is not established.  §11 suggests an order of
 work.  §12 is a map of the prototype.
 
-Every claim carries one of three marks.
+Every claim carries one of four marks.
 
 - **[P]** proved in the prototype; the file and the theorem are named.  Paths are relative to
   `no-step-index/NoStepIndex/` on `agent/no-step-index-proto`.
 - **[S]** read from the port's sources at `fd52916`; the file is named.  Counts are of text
   occurrences in `Lantana/` and `LantanaTest/`.
+- **[T]** tried on a copy of the port: the branch `agent/no-step-index-port-floor-trial`
+  (`9740d38`), two commits on top of `fd52916`.  It compiles the modules it touches and their
+  tests; it is a trial, not a finished change (§3).
 - **[A]** argued here and not checked in Lean.
 
-Nothing in this document was tried on the port: the port's tree is read-only for the
-prototype's lane.  The proposals that touch fuel, obligations, fairness and the trace layer
-are therefore **[A]** on the port's side even where the corresponding fact about the plain
-judgment is **[P]**.
+The port's branch and worktree were not touched.  One proposal, the first, was tried on the
+copy named above.  The others that touch fuel, obligations, fairness and the trace layer are
+**[A]** on the port's side even where the corresponding fact about the plain judgment is
+**[P]**.
 
 ## 1. The proposals
 
 | # | Proposal | What leaves the port | Evidence | Cost, risk |
 |---|---|---|---|---|
-| 1 | **Store code as a floor**, at the one ambient domain (§3) | the cut judgments `lwpCut`, `lwpCutReg` and their lifts (5 files, 1054 lines, and 886 lines of tests); the classes `InvDomain`, `FullDomain`, `InDomain` (283, 161 and 103 occurrences; 123 `omit` lines; 158 `letI`/`haveI` lines); the `InDomain` forms of the specifications of `Flag` and `FlagStable`; question 25 | `Tower/Floor.lean`, `Examples/TaskQueueFloor.lean`, `Examples/StoredCodeFloor.lean` | `Handoff` and its two clients, twice (plain, budget); low risk |
+| 1 | **Store code as a floor**, at the one ambient domain (§3) | the cut judgments `lwpCut`, `lwpCutReg` and their lifts (5 files, 1054 lines, and 886 lines of tests); the classes `InvDomain`, `FullDomain`, `InDomain` (283, 161 and 103 occurrences; 123 `omit` lines; 158 `letI`/`haveI` lines); the `InDomain` forms of the specifications of `Flag` and `FlagStable`; question 25 | `Tower/Floor.lean`, `Examples/TaskQueueFloor.lean`, `Examples/StoredCodeFloor.lean`; **[T]** for `Handoff` and its two clients (plain tree) | the first step is done on the trial branch; the budget copy and the deletions remain; low risk |
 | 2 | **An interface in `lWP`** (§4) | the class of tasks (`Task.lean`), `putPerm`, the membership proofs of reentrant tasks (about 150 lines per task and client); mutual use of two queues becomes expressible | `Program/WeakestPre.lean`, `Fixpoint/Simulation.lean`, `Examples/TaskQueueFloor.lean` | the generator of `lWP`; medium risk: not validated with fuel and obligations |
 | 3 | **One closure and one coinduction lemma** (§5) | `Program/GWeakestPre.lean` of the library (559 lines, not used by Lantana); two of the three proofs of coinduction | `Fixpoint/GPaco.lean`, `Program/WeakestPre.lean` | low |
 | 4 | **Ranks in statements** (§6): floors instead of subtypes and instance binders; a guarantee at one explicit rank | the subtype literals `⟨X, HasRank.fits…⟩` (90); the instance binders inside propositions behind 240 `%inferInstance`; the rank hypotheses of the structural guarantee rules | `Tower/Floor.lean`, `Tower/RankLe.lean` | medium; **[A]** for the trace layer |
@@ -162,34 +165,58 @@ invariant ask `[InDomain GF r]`, the rules of the trace layer ask `[FullDomain G
 
 ### What changes
 
-Store the floor of the task's judgment *at the ambient domain*:
+Store the floor of the task's judgment *at the ambient domain*.  The code below is that of
+the trial branch (**[T]**); it compiles.
 
-    -- Handoff, now
+    -- Handoff at fd52916
+    def taskAt (ℓt : Layer) (μ : Measure) (P : IProp GF) (f a : Val) (K : OblIds) : IProp GF :=
+      iprop(□ ∀ (i : ThreadId) (G : OblIds) (p : Parent) (K' : OblIds) (C : List ECtxItem),
+        threadExpr i C hl(v(&f) v(&a)) ∗ thKids i G ∗ thCarriers i G ∗
+            ([∗set] g ∈ G, Obl.fuel g ℓt μ) ∗ Par.kids p K' ∗ ⌜K ⊆ K'⌝ ∗ P -∗
+          lwpCutReg rt .NotStuck i ⊤ hl(v(&f) v(&a)) fun (rv : Val) => iprop(threadExpr i C hl(&rv) ∗
+            thKids i G ∗ thCarriers i G ∗ Par.kids p (K' \ K)))
     def isTask (ℓ : Layer) (f a : Val) (K : OblIds) : IProp GF :=
-      iprop(∃ (ℓt : Layer) (P : IPropAt GF rt), ⌜ℓt < ℓ⌝ ∧ (P.1 ∗ ∃ μ : Measure, taskAt rt ℓt μ P.1 f a K))
-    -- proposed (not compiled)
+      iprop(∃ (ℓt : Layer) (P : IPropAt GF rt), ⌜ℓt < ℓ⌝ ∧
+        (P.1 ∗ ∃ μ : Measure, taskAt rt ℓt μ P.1 f a K))
+
+    -- on the trial branch
+    def taskAt (ℓt : Layer) (μ : Measure) (f a : Val) (K : OblIds) : IProp GF :=
+      iprop(∀ (i : ThreadId) (G : OblIds) (p : Parent) (K' : OblIds) (C : List ECtxItem),
+        threadExpr i C hl(v(&f) v(&a)) ∗ thKids i G ∗ thCarriers i G ∗
+            ([∗set] g ∈ G, Obl.fuel g ℓt μ) ∗ Par.kids p K' ∗ ⌜K ⊆ K'⌝ -∗
+          lWP hl(v(&f) v(&a)) @ i; ⊤ {{ rv, threadExpr i C hl(v(&rv)) ∗ thKids i G ∗
+            thCarriers i G ∗ Par.kids p (K' \ K) }})
     def isTask (ℓ : Layer) (f a : Val) (K : OblIds) : IProp GF :=
-      iprop(∃ ℓt : Layer, ⌜ℓt < ℓ⌝ ∧ floor rt (∃ μ : Measure, taskAt ℓt μ f a K))
-    -- with taskAt the one-shot triple at the ambient domain:
-    --   ∀ i G p K' C, threadExpr i C (f a) ∗ thKids i G ∗ thCarriers i G ∗ fuel ∗ Par.kids p K' ∗ ⌜K ⊆ K'⌝
-    --     -∗ lWP (f a) @ i; ⊤ {{ rv, threadExpr i C rv ∗ thKids i G ∗ thCarriers i G ∗ Par.kids p (K' \ K) }}
+      iprop(∃ ℓt : Layer, ⌜ℓt < ℓ⌝ ∧ ∃ μ : Measure, floor rt (taskAt ℓt μ f a K))
+    def handoffTask (g : OblId) (ℓ : Layer) (f a : Val) (K : OblIds) : IProp GF :=
+      iprop(∃ (c : OblId) (ℓt : Layer) (μ : Measure),
+        oblKids g {c} ∗ oblKids c K ∗ Obl.assigned c 1 ∗ Obl.fuel c ℓt (μ + 10) ∗ ⌜ℓt < ℓ⌝ ∗
+          floor rt (taskAt ℓt μ f a K))
 
-The private resource `P` disappears from the definition: it is in the context when the floor
-is introduced.  The rank `rt` of `isTask`, of `handoffInv` and (plus one) of `isHandoff` is
-unchanged, and is found by `HasRank.floor`.
+The task's judgment is the ordinary `lWP`.  It is no longer persistent and no longer takes a
+resource: the private resource `P` and the subtype `IPropAt GF rt` disappear from the
+definitions, because the resource is in the context when the floor is introduced.
+`taskAt_hasRank` and `taskAt_persistent` are deleted.  The ranks of `isTask`, `handoffTask`,
+`handoffInv` (`rt`) and `isHandoff` (`Rank.succ rt`) are unchanged and are still found by
+`unfold …; infer_instance`, through `HasRank.floor`.
 
-The receiver runs the task by eliminating the floor.  Today (**[S]** `Handoff.lean`, near
-line 473):
+The receiver runs the task by eliminating the floor (`receive_spec`):
 
+    -- at fd52916
     iunfold taskAt at Task
     iapply lwp_lift_cut_reg_wand (FullDomain.cut_subset_dom rt) $$ [HT HK HG Fμ Kc HP]
     · iapply Task $$ %i %({c} : OblIds) %(Parent.obl c) %K %C
-      …
+      iframe HT HK HG Kc HP
+    -- on the trial branch
+    imod Task
+    iunfold taskAt at Task
+    iapply (lwp_plain.trans lwp_wand) $$ [HT HK HG Fμ Kc Task]
+    · iapply Task $$ %i %({c} : OblIds) %(Parent.obl c) %K %C
+      iframe HT HK HG Kc
 
-becomes an ordinary `iapply lwp_wand` (or `lwp_strong_mono`) of `Task`, with no lift.
+The client introduces the floor (`HandoffClient.lean`, `isTask_set`):
 
-The client introduces the floor.  Today (**[S]** `HandoffClient.lean`, `isTask_set`):
-
+    -- at fd52916
     obtain ⟨μfs, hfs⟩ := (letI := InvDomain.cut (taskRank GF)
       letI := regTemporalInterpCut (Expr := Exp) (State := State) (Event := Empty) (taskRank GF)
       haveI := InDomain.cut_of_lt (b := taskRank GF) (Rank.lt_succ_iff.mpr (Rank.zero_le _))
@@ -198,21 +225,36 @@ The client introduces the floor.  Today (**[S]** `HandoffClient.lean`, `isTask_s
     iintro Htk Hkk #Hflag
     unfold isTask
     iexists 0, ⟨iprop(flagTk x k ∗ oblKids k ∅), HasRank.fits_of_le (Rank.le_succ _)⟩
-    …
+    isplit
+    · ipureintro
+      exact h
+    dsimp only
+    iframe Htk Hkk
+    iexists μfs
+    unfold taskAt
+    iintro !> %i' %G' %p' %K'' %C' ⟨HT', HKi', HG', HF', HK', %hK', Htk', Hkk'⟩
     lwp_cut_reg
-    iapply hfs …
-
-and would become (not compiled):
-
-    obtain ⟨μfs, hfs⟩ := Flag.set_spec (GF := GF)        -- the ordinary specification
+    iapply hfs i' x G' p' K'' k ℓf C' $$ [HT' HG' HF' HK' Hkk' Htk']
+    -- on the trial branch
+    obtain ⟨μfs, hfs⟩ := Flag.set_spec (GF := GF)
     iintro Htk Hkk #Hflag
     unfold isTask
     iexists 0
-    isplit; · ipureintro; exact h
-    imodintro                                            -- the floor: Htk, Hkk (rank 0), Hflag (rank 2 ≤ taskRank)
+    isplit
+    · ipureintro
+      exact h
     iexists μfs
+    imodintro
+    unfold taskAt
     iintro %i' %G' %p' %K'' %C' ⟨HT', HKi', HG', HF', HK', %hK'⟩
-    iapply hfs …
+    iapply hfs i' x G' p' K'' k ℓf C' $$ [HT' HG' HF' HK' Hkk Htk]
+
+The rest of both proofs is unchanged.  At `imodintro` the context holds the flag's token
+(`flagTk x k`, rank 1; rank 2 with the stable flag), the obligation's node (`oblKids k ∅`,
+rank 0) and the persistent handle `isFlag x k ℓf` (rank `taskRank`, in the intuitionistic
+context, where it stays).  The rank instances existed already; nothing was added and nothing
+was cleared.  The resources of the thread (`threadExpr`, the fuel, `thKids`, `Par.kids`) are
+premises of the wand under the floor, introduced after `imodintro`, so they need no rank.
 
 What the user must know is one rule: *to store code, introduce the floor; what is in the
 context must have a rank at most the rank of the store*.  A hypothesis of higher rank makes
@@ -250,6 +292,30 @@ way; that does not change.
 
 ### Evidence
 
+- **[T]** The trial branch changes `Handoff.lean`, `HandoffClient.lean` and
+  `HandoffFlagStableClient.lean` as shown above (86 lines removed, 75 added in the three
+  files), and adds two files to the library, `Tower/RankLe.lean` and
+  `Tower/FloorModality.lean` (the laws of the floor and the proof-mode instances, ported from
+  the prototype as Lean modules; the port's `Tower/Floor.lean` is not edited).  What it shows:
+  - The statements of `send_spec`, `receive_spec`, `main_spec`, `main_pre`, `adequacy` and
+    `liveness_safety` are textually unchanged.  `HandoffClient.liveness_safety` and
+    `HandoffFlagStableClient.handoffClient_liveness_safety` depend on `propext`,
+    `Classical.choice` and `Quot.sound`, as before.
+  - `Handoff.lean` no longer imports `Lantana.Trace.CutReg`, and the three files mention no
+    `lwpCutReg`, `InvDomain.cut`, `regTemporalInterpCut`, `IPropAt` or `lwp_cut_reg`.
+  - `isTask_set` asks `[InDomain GF Rank.zero] [InDomain GF (Rank.succ Rank.zero)]` (one more
+    for the stable flag), which `Flag.set_spec` asks today; once the domain classes go these
+    disappear.
+  - The modules `Handoff`, `HandoffClient`, `HandoffFlagStableClient`,
+    `LantanaTest.HeapLang.Examples` and `LantanaTest.Budget` build with no warning and no
+    `sorry`.  The `Budget/` tree was not changed (it has its own `taskAt` and `isTask`).
+  - Two details met on the way.  The comparison class of the library is named `RankLeq` on
+    the trial branch, because `Handoff.lean` opens both `NoStepIndex` and `Lantana`, and
+    Lantana has a `RankLe` of its own (§6.3).  In the binder form of the postcondition the
+    returned value is written `hl(v(&rv))`; `hl(&rv)` elaborates the result at the wrong type.
+  - While the domain classes exist, `taskAt` mentions the ambient `[InvDomain GF]`, so
+    `isTask`, `handoffInv`, `isHandoff` and the guarantees about them take that instance.  No
+    `omit` and no `%inferInstance` was needed.
 - **[P]** `Examples/TaskQueueFloor.lean`: the prototype's task queue with the stored task
   `storedTask r b E₀ J f a := floor r (pwpAt b J ⊥ E₀ (f a) True)`.  Client and
   implementation share one domain (`queue_linkF`, linking at one level).  No fitting lemma
@@ -278,13 +344,16 @@ way; that does not change.
 
 ### Not established
 
-- **[A]** That `imodintro` goes through for the port's task proofs.  It needs a `HasRank`
-  instance for every hypothesis in the context.  The resources of the trace layer
-  (`threadExpr`, `thKids`, `thCarriers`, `Obl.fuel`, `Par.kids`) are ghost state of rank
-  zero, and the port has those instances, since its guarantees need them.
+- The trial stops at the first step.  The budget copy of `Handoff` and its clients, the
+  deletion of the cut judgments and their tests, and the removal of the domain classes were
+  not tried.  After the trial the names `lwpCutReg`, `lwpCut`, `InvDomain.cut`,
+  `regTemporalInterpCut` and `InDomain.cut_of_lt` occur, outside `Budget/` and the tests, in
+  `BaseLogic/FUpd.lean`, `BaseLogic/Model/Cut.lean`, `ProgramLogic/Cut.lean`,
+  `ProgramLogic/CutLift.lean`, `ProgramLogic/OblForest.lean`, `Trace/CutReg.lean`,
+  `Trace/RegistryCut.lean`, and in a docstring of `Trace/TemporalFormula.lean` and a comment
+  of `FlagStable.lean`: the cut's own files and no example.
 - **[A]** That nothing else in the port needs a proposition of the form "an update over a
-  cut" to have a rank.  The reading of the sources found no such use outside the files
-  listed above.
+  cut" to have a rank.  The list above supports it.
 - The floor and the model update `mupd`: no law relating them is known or needed here.
 - If a cut judgment is wanted later for a reason of its own, it is a definition on top of the
   full domain plus `pwpAt_floor`; the proposal is to stop making every rule parametric in the
@@ -470,9 +539,15 @@ was not tried.
 - **[P]** `Tower/RankLe.lean` has the class `RankLe` (reflexivity, zero, successor on the
   right, successor on both sides, maximum on the left and on the right; no transitivity, so
   search terminates) and `FitsBelow`.  The port has a `RankLe` of its own in
-  `Trace/GuaranteeRules.lean`; one copy in the library serves both uses.  On `Nat`,
-  `decide` cannot be used inside instance search (**[P]** the note in `RankLe.lean`);
-  structural instances work.
+  `Trace/GuaranteeRules.lean` (reflexivity, zero, successor on the right, the two injections
+  into a maximum; it lacks the instances for a successor on both sides and for a maximum on
+  the left).  **[T]** Two classes of that name
+  are ambiguous in a file that opens both namespaces, so the trial branch names the
+  library's class `RankLeq`.  One class in the library, exported into Lantana as `HasRank` and
+  `RankEq` are, serves both uses and removes the renaming.  On `Nat`, `decide` cannot be used
+  inside instance search (**[P]** the note in `RankLe.lean`); structural instances work, and
+  the ranks that occur in the port's examples are closed `Rank.succ` chains over `Rank.zero`
+  at an abstract `GF.I`, which the structural instances decide.
 - **[A]** 265 instances are `unfold X; infer_instance`.  Where a definition is a plain
   combination of ranked parts, making it an `abbrev` (or reducible) lets instance search see
   through it, as it does for the body of the queue's invariant in
@@ -593,9 +668,10 @@ document.
 
 ## 10. What is not established
 
-1. Nothing was run on the port.  Every "would become" above is a sketch.
-2. The floor in the port's task proofs (§3): the `HasRank` instances of every hypothesis that
-   stays in the context.
+1. On the port only proposal 1 was tried, and only its first step (§3): the plain `Handoff`
+   with its two clients.  Every other "would become" above is a sketch.
+2. The rest of proposal 1: the budget copy, the deletion of the cut judgments, the removal
+   of the domain classes.
 3. The interface with fuel, obligations, layers, measures and thread identifiers (§4), and
    the budget judgment.
 4. The guarantee at an explicit rank (§6.2), and floors in place of `IPropAt` in the trace
@@ -610,13 +686,15 @@ document.
 
 ## 11. A suggested order
 
-1. Add to the port's library the files that are new and independent: `Tower/RankLe.lean`,
-   the additions to `Tower/Floor.lean`, `Fixpoint/Simulation.lean`.  (The prototype's files
-   are not Lean modules; the port's are.  The header forms `module`, `public import`,
-   `@[expose] public section` have to be added.)
-2. Proposal 1 on `Handoff` (plain): restate `isTask` with the floor, the receiver without
-   the lift, `isTask_set` with `imodintro`.  If it goes through, the same on the budget
-   copy, then delete the cut judgments and their tests, then the domain classes.
+1. Take the trial branch (`agent/no-step-index-port-floor-trial`, two commits on `fd52916`):
+   merge it, or apply its diff.  It adds `Tower/RankLe.lean` and `Tower/FloorModality.lean`
+   to the library as Lean modules and changes `Handoff.lean` and its two clients.  Then fold
+   `FloorModality.lean` into `Tower/Floor.lean` and unify the two rank comparison classes
+   (§6.3).  `Fixpoint/Simulation.lean` is independent and can be added at any time (the
+   prototype's files are not Lean modules; the header forms `module`, `public import`,
+   `@[expose] public section` have to be added).
+2. The rest of proposal 1: the same change on the budget copy of `Handoff` and its clients;
+   then delete the cut judgments and their tests; then the domain classes.
 3. §6.1 where it is local (`isTask`, `regEntryInterp`), then `untilI_alloc` and its like.
 4. Proposal 3, item 2 (one coinduction lemma).
 5. Proposal 2, first on the plain judgment with the plain `TaskQueue`; the budget tree after.
