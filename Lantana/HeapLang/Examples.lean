@@ -27,3 +27,4 @@ public import Lantana.HeapLang.Examples.TicketLockMono
 public import Lantana.HeapLang.Examples.Queue
 public import Lantana.HeapLang.Examples.Task
 public import Lantana.HeapLang.Examples.TaskQueue
+public import Lantana.HeapLang.Examples.TaskQueueClient

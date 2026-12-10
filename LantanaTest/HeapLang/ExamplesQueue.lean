@@ -7,11 +7,12 @@ module
 public import Lantana
 public import Lantana.HeapLang.Examples.Queue
 public import Lantana.HeapLang.Examples.TaskQueue
+public import Lantana.HeapLang.Examples.TaskQueueClient
 public import Lantana.HeapLang.Examples.World
 
-/-! Tests of the queue and the task queue: the lists of sets, the programs, the cameras of the
-closed world, the ranks of the queue at elements of any rank, the trace-level corollaries and the
-axioms of the specifications. -/
+/-! Tests of the queue, the task queue and its reentrant client: the lists of sets, the programs,
+the cameras of the closed world, the ranks of the queue at elements of any rank, the trace-level
+corollaries, the end-to-end statement of the client and the axioms. -/
 
 namespace LantanaTest.HeapLang.ExamplesQueue
 
@@ -46,6 +47,11 @@ example (lhptr ltptr : Loc) (tl : Val) :
 
 /-- The worker runs `runTask` forever. -/
 example : TaskQueue.worker = hl_val(rec loop q := v(&TaskQueue.runTask) q; loop q) := rfl
+
+/-- The client creates a task queue and a flag, and runs the reentrant task. -/
+example : TaskQueueClient.main = hl_val(λ _, let q := v(&TaskQueue.init) #();
+    let x := v(&Flag.init) #(); let n := chooseNat(); v(&TaskQueueClient.decrReentrant) ((q, x), n);
+    let r := v(&Flag.wait) x; r) := rfl
 
 /-! ## The closed world and the ranks -/
 
@@ -94,7 +100,14 @@ example (ql : Val) (τ : Trace (EventCfg Exp State Empty)) (h : TaskQueue.taskQu
         TicketLock.releaseProgress next curr τ :=
   TaskQueue.release_progress ql τ h
 
-/-! The specifications depend only on the standard axioms. -/
+/-- The end-to-end statement of `TaskQueueClient`, liveness and safety. -/
+example (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
+    (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (TaskQueueClient.tp0, TaskQueueClient.σ0)) :
+    (TaskQueueClient.rMain 0 τ ∧ TaskQueueClient.rQueue τ) ∧
+      safetyIris 0 (fun _ v => v = Flag.v1) τ :=
+  TaskQueueClient.liveness_safety τ hbeh hfair hpos hinit
+
+/-! The specifications and the end-to-end corollaries depend only on the standard axioms. -/
 
 /--
 info: 'Lantana.HeapLang.Examples.Queue.enqueue_spec' depends on axioms:
@@ -116,5 +129,12 @@ info: 'Lantana.HeapLang.Examples.TaskQueue.init_spec' depends on axioms:
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms TaskQueue.init_spec
+
+/--
+info: 'Lantana.HeapLang.Examples.TaskQueueClient.liveness_safety' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms TaskQueueClient.liveness_safety
 
 end LantanaTest.HeapLang.ExamplesQueue
