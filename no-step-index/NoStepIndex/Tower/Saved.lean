@@ -1,4 +1,5 @@
 import NoStepIndex.Tower.Invariants
+import NoStepIndex.Tower.Signature
 
 /-! # Saved propositions: higher-order ghost state from labels
 
@@ -24,6 +25,15 @@ of labels is agreement of the saved propositions, exactly (Leibniz equality, no 
 * `SavedU A`: a label functor with exactly these two constructors, and its interpretation
   `SavedU.interp` (every label decodes to `emp`), which is stratified and decodes saved labels
   trivially; the examples (`NoStepIndex/Examples/Saved.lean`) use it.
+* Saved data as label signatures (`NoStepIndex/Tower/Signature.lean`), to be combined with the
+  labels of other libraries at one decoder: the signatures `SavedPropU` (saved propositions) and
+  `SavedPredU A` (saved predicates over `A`), each with its trivial open block (`savedPropBlock`,
+  `savedPredBlock`: every label means `emp`). An ambient signature that contains `SavedPropU`
+  has saved labels (`SavedPropU.instSavedLabel`), and an interpretation that solves
+  `savedPropBlock` decodes them trivially (`SavedPropU.savedDec_of_solves`); the same for saved
+  predicates (`SavedPredU.instSavedPredLabel`, `SavedPredU.savedPredDec_of_solves`). So the whole
+  library above applies at any decoder assembled from a sum of signatures that contains these
+  (`NoStepIndex/Examples/LabelSum.lean`).
 
 Nothing here needs a new resource algebra or a later: the cells of the registry
 (`NoStepIndex/Algebra/Cell.lean`) already carry arbitrary labels, and the tower makes the labels
@@ -208,6 +218,69 @@ instance savedPredDec_interp : SavedPredDec A (interp (A := A) (I := I) (B := B)
   ⟨fun _ _ => .rfl⟩
 
 end SavedU
+
+/-! ## Saved data as label signatures
+
+The label functor `SavedU A` fixes the whole signature. To use saved propositions next to the
+labels of other libraries, the two constructors are separate signatures, contained in an ambient
+signature by `LabelIn`, and each comes with its trivial open block. Any interpretation that solves
+these blocks (for instance the least or greatest solution of a sum of open blocks containing
+them, `NoStepIndex/Tower/Signature.lean`) decodes saved labels trivially, so allocation and
+agreement apply at it. -/
+
+/-- The signature of saved propositions: one label saving one datum. -/
+inductive SavedPropU (X : Type u) : Type u where
+  /-- A saved datum. -/
+  | saved (p : X)
+
+/-- The signature of saved predicates over `A`: one label saving a family of data indexed by
+`A`. -/
+inductive SavedPredU (A : Type u) (X : Type u) : Type u where
+  /-- A saved family of data indexed by `A`. -/
+  | savedPred (f : A → X)
+
+section Signature
+variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u} {A : Type u}
+
+/-- The open block of saved propositions: every saved label means `emp`. -/
+def savedPropBlock : SubBlock I B U SavedPropU where
+  op _ _ _ := iprop(emp)
+  mono _ _ _ _ _ := .rfl
+  fits _ _ _ _ := fits_emp _
+
+/-- The open block of saved predicates over `A`: every saved label means `emp`. -/
+def savedPredBlock (A : Type u) : SubBlock I B U (SavedPredU A) where
+  op _ _ _ := iprop(emp)
+  mono _ _ _ _ _ := .rfl
+  fits _ _ _ _ := fits_emp _
+
+/-- An ambient signature containing the saved propositions has saved labels: the injection of
+the saved label. -/
+instance SavedPropU.instSavedLabel [LabelIn SavedPropU U] : SavedLabel U where
+  saved p := LabelIn.inj (SavedPropU.saved p)
+  saved_injective h := SavedPropU.saved.inj (LabelIn.inj_injective h)
+
+/-- An ambient signature containing the saved predicates over `A` has saved families: the
+injection of the saved label. -/
+instance SavedPredU.instSavedPredLabel [LabelIn (SavedPredU A) U] : SavedPredLabel U A where
+  savedPred f := LabelIn.inj (SavedPredU.savedPred f)
+  savedPred_injective h := SavedPredU.savedPred.inj (LabelIn.inj_injective h)
+
+variable {D : (r : I) → U (Carrier B U r) → IProp I B U}
+
+/-- An interpretation that solves the open block of saved propositions decodes a saved label
+trivially. -/
+instance SavedPropU.savedDec_of_solves [LabelIn SavedPropU U]
+    [h : (savedPropBlock (I := I) (B := B) (U := U)).Solves D] : SavedDec D :=
+  ⟨fun r p => (h.unfold r (SavedPropU.saved p)).2⟩
+
+/-- An interpretation that solves the open block of saved predicates over `A` decodes a saved
+family trivially. -/
+instance SavedPredU.savedPredDec_of_solves [LabelIn (SavedPredU A) U]
+    [h : (savedPredBlock (I := I) (B := B) (U := U) A).Solves D] : SavedPredDec A D :=
+  ⟨fun r f => (h.unfold r (SavedPredU.savedPred f)).2⟩
+
+end Signature
 
 end NoStepIndex
 

@@ -39,6 +39,7 @@ import NoStepIndex.Tower.Heap
 import NoStepIndex.Tower.Adequacy
 import NoStepIndex.Tower.Saved
 import NoStepIndex.Tower.Block
+import NoStepIndex.Tower.Signature
 import NoStepIndex.Examples.WorldUpdate
 import NoStepIndex.Examples.Nested
 import NoStepIndex.Examples.HeapLangBasic
@@ -46,6 +47,7 @@ import NoStepIndex.Examples.Saved
 import NoStepIndex.Examples.SameInvariantWP
 import NoStepIndex.Examples.InvNotCovariant
 import NoStepIndex.Examples.Lookup
+import NoStepIndex.Examples.LabelSum
 import NoStepIndex.Examples.NodeInvariants
 import NoStepIndex.Examples.PositiveCone
 import NoStepIndex.Examples.Switch.Hart
