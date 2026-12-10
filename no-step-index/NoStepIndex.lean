@@ -100,4 +100,7 @@ import NoStepIndex.Examples.Kernel.Fork
 import NoStepIndex.Examples.WithLock
 import NoStepIndex.Examples.TaskQueueWithLock
 import NoStepIndex.Examples.Closures
+import NoStepIndex.Examples.TokenQueue
+import NoStepIndex.Examples.TokenQueueClient
+import NoStepIndex.Examples.TokenQueueTwo
 import NoStepIndex.Examples.StoredCodeFloor
