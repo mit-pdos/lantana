@@ -1,6 +1,7 @@
 import NoStepIndex.Program.HeapLang
 import NoStepIndex.Tower.Heap
 import NoStepIndex.Tower.Level
+import NoStepIndex.Algebra.RegCam
 
 /-! # A task queue whose tasks put tasks into it, with no later
 
@@ -196,8 +197,9 @@ theorem listVal_cons (t : Val) (ts : List Val) :
 
 /-! ## The setting -/
 
-/-- The base algebra: the heap, and no further ghost state. -/
-abbrev QBase : Type := HeapCam Loc (Option Val) × Unit
+/-- The base algebra: the heap, and the registry of instances whose data are values
+(`RegCam Val`, the tokens of `Examples/TaskQueueStatic.lean`; unused in this file). -/
+abbrev QBase : Type := HeapCam Loc (Option Val) × RegCam Val
 
 /-- The propositions: the tower at the rank type `I` over the heap, with the application labels
 `U` (any: the invariants of this file are native). -/
