@@ -1,5 +1,6 @@
 import NoStepIndex.Program.Core
 import NoStepIndex.Fixpoint.Simulation
+import NoStepIndex.Fixpoint.LatticeBIFix
 
 /-! # Weakest preconditions
 

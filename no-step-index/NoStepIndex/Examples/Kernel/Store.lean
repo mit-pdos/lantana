@@ -230,6 +230,51 @@ def store : KProp I U := iprop([∗list] c ∈ cs, slot b D P cs Pay c)
 
 end defs
 
+/-! ## Composability -/
+
+section composable
+
+variable {b : I} {D : (r : I) → U (Carrier KBase U r) → KProp I U} {P : Program}
+  {cs : List Nat} {Pay : Nat → Nat → KProp I U}
+
+/-- The interface of the store is composable. It has no operation at a value, since the machine
+has no values. An operation under an evaluation context, with a frame, is the operation itself
+with the frame dropped: every evaluation context of the machine is the identity (`context_eq`)
+and all postconditions are equal (`post_eq`). An operation at a mask is one at any larger mask:
+the switch asks for a mask that contains `cut b` and resumes the caller at `cut b`, and the
+deposit and the withdrawal take an ordinary step (`wpPre_mono_world`). -/
+instance composable_storeIface : (storeIface b D P cs Pay).Composable where
+  not_value _ _ v _ := nomatch v
+  ctx_frame ctx _ F W E e Ψ Φ := by
+    rw [context_eq ctx e]
+    obtain rfl : Ψ = post0 := post_eq Ψ
+    obtain rfl : Φ = post0 := post_eq Φ
+    exact sep_elim_left.trans ((storeIface b D P cs Pay).mono (fun _ => or_intro_r) _)
+  mask_mono W hW E E' e Φ hE := by
+    have hw : wpPre (cut b) (dec D) W (E, e, Φ) ⊢ wpPre (cut b) (dec D) W (E', e, Φ) :=
+      wpPre_mono_world (fun _ _ _ => .rfl) hE (fun _ _ => hW _ _ _ _ hE) (fun _ _ => .rfl)
+    refine or_mono ?_ (or_mono ?_ ?_)
+    · unfold swtchSpec
+      exact exists_mono fun _ => exists_mono fun _ => exists_mono fun _ => exists_mono fun _ =>
+        exists_mono fun _ => sep_mono_left <| pure_mono fun ⟨h₁, h₂, h₃⟩ =>
+          ⟨h₁, NSet.Subset.trans h₂ hE, h₃⟩
+    · unfold depositSpec
+      exact exists_mono fun _ => exists_mono fun _ => sep_mono_right <| sep_mono_right <|
+        sep_mono_right <| sep_mono_right <| wand_mono_right hw
+    · unfold withdrawSpec
+      exact exists_mono fun _ => sep_mono_right <| sep_mono_right <| wand_mono_right <|
+        wand_mono_right hw
+
+/-- The specification of a kernel thread composes: `kwp` at the mask `E` holds over any domain
+`S'` that contains the cut at `b`, at any mask `E'` that contains `E`, against the store's
+interface (`pwp_mask_mono` and `pwp_mono_domain`). -/
+theorem kwp_mono_world {S' E E' : NSet (IName I)} {e : MExpr P} {Φ : Empty → KProp I U}
+    (hS : NSet.Subset (cut b) S') (hE : NSet.Subset E E') :
+    kwp b D P cs Pay E e Φ ⊢ pwp S' (dec D) (storeIface b D P cs Pay) ⊥ E' e Φ :=
+  (pwp_mask_mono hE).trans (pwp_mono_domain hS)
+
+end composable
+
 /-! ## Monotonicity and fitting -/
 
 section props
@@ -311,51 +356,6 @@ instance hasRank_store [Stratified D] [PayFits b Pay] : HasRank (store b D P cs 
 
 end props
 
-/-! ## Composability -/
-
-section composable
-
-variable {b : I} {D : (r : I) → U (Carrier KBase U r) → KProp I U} {P : Program}
-  {cs : List Nat} {Pay : Nat → Nat → KProp I U}
-
-/-- The interface of the store is composable. It has no operation at a value, since the machine
-has no values. An operation under an evaluation context, with a frame, is the operation itself
-with the frame dropped: every evaluation context of the machine is the identity (`context_eq`)
-and all postconditions are equal (`post_eq`). An operation at a mask is one at any larger mask:
-the switch asks for a mask that contains `cut b` and resumes the caller at `cut b`, and the
-deposit and the withdrawal take an ordinary step (`wpPre_mono_world`). -/
-instance composable_storeIface : (storeIface b D P cs Pay).Composable where
-  not_value _ _ v _ := nomatch v
-  ctx_frame ctx _ F W E e Ψ Φ := by
-    rw [context_eq ctx e]
-    obtain rfl : Ψ = post0 := post_eq Ψ
-    obtain rfl : Φ = post0 := post_eq Φ
-    exact sep_elim_left.trans ((storeIface b D P cs Pay).mono (fun _ => or_intro_r) _)
-  mask_mono W hW E E' e Φ hE := by
-    have hw : wpPre (cut b) (dec D) W (E, e, Φ) ⊢ wpPre (cut b) (dec D) W (E', e, Φ) :=
-      wpPre_mono_world (fun _ _ _ => .rfl) hE (fun _ _ => hW _ _ _ _ hE) (fun _ _ => .rfl)
-    refine or_mono ?_ (or_mono ?_ ?_)
-    · unfold swtchSpec
-      exact exists_mono fun _ => exists_mono fun _ => exists_mono fun _ => exists_mono fun _ =>
-        exists_mono fun _ => sep_mono_left <| pure_mono fun ⟨h₁, h₂, h₃⟩ =>
-          ⟨h₁, NSet.Subset.trans h₂ hE, h₃⟩
-    · unfold depositSpec
-      exact exists_mono fun _ => exists_mono fun _ => sep_mono_right <| sep_mono_right <|
-        sep_mono_right <| sep_mono_right <| wand_mono_right hw
-    · unfold withdrawSpec
-      exact exists_mono fun _ => sep_mono_right <| sep_mono_right <| wand_mono_right <|
-        wand_mono_right hw
-
-/-- The specification of a kernel thread composes: `kwp` at the mask `E` holds over any domain
-`S'` that contains the cut at `b`, at any mask `E'` that contains `E`, against the store's
-interface (`pwp_mask_mono` and `pwp_mono_domain`, from `composable_storeIface`). -/
-theorem kwp_mono_world {S' E E' : NSet (IName I)} {e : MExpr P} {Φ : Empty → KProp I U}
-    (hS : NSet.Subset (cut b) S') (hE : NSet.Subset E E') :
-    kwp b D P cs Pay E e Φ ⊢ pwp S' (dec D) (storeIface b D P cs Pay) ⊥ E' e Φ :=
-  (pwp_mask_mono hE).trans (pwp_mono_domain hS)
-
-end composable
-
 /-! ## The store's accessor -/
 
 section acc
@@ -417,7 +417,7 @@ variable (b D P cs Pay N) in
 /-- The linked family of the store: `linked` for the store's interface over `cut b`, the names
 `nspace b N`, the store's handle and the empty residual interface. -/
 abbrev storeLinked [Stratified D] [PayFits b Pay] : KCfg I U P → KProp I U :=
-  linked (cut b) (dec D) (storeIface b D P cs Pay) (nspace b N) (invP N (store b D P cs Pay)) ∅
+  linked (cut b) (dec D) (storeIface b D P cs Pay) (nspace b N) (invP N (store b D P cs Pay))
 
 /-- The switch is implemented: the machine rule of `swtch` at the pair `(linked ∨ pwp, pwp)`, with
 the store opened around the step, at a mask `E` that contains `cut b` and the store's names.

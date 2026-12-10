@@ -1,5 +1,4 @@
 import Iris.BI
-import NoStepIndex.Fixpoint.BIFix
 
 /-! # Complete lattices and their fixed points
 
@@ -22,9 +21,9 @@ on a minimal class of complete lattices (there is no Mathlib here).
 * Parameterized coinduction (§6, after *The Power of Parameterization in Coinductive Proof*):
   `pgfp F r = gfp (fun y => F (r ⊔ y))` and the accumulation theorem `le_pgfp_iff`.
 * On sets and on families of propositions the lattice operations are pointwise
-  (`set_sup_iff`, …; `pi_bot_apply`, `pi_sup_apply` give `False` and `∨`), and the lattice fixed
+  (`set_sup_iff`, …; `pi_bot_apply`, `pi_sup_apply` give `False` and `∨`). The lattice fixed
   points of an operator on families are those of `BIFix.lean` (`lattice_gfp_eq_gfp`,
-  `lattice_lfp_eq_lfp`).
+  `lattice_lfp_eq_lfp`, in `NoStepIndex/Fixpoint/LatticeBIFix.lean`, which imports both).
 
 `NoStepIndex/Fixpoint/BIFix.lean` states the fixed points of operators on families `A → PROP`
 directly in the logic; here the same constructions are carried out on an arbitrary complete
@@ -492,27 +491,4 @@ theorem pi_sup_apply (f g : A → PROP) (a : A) : (f ⊔ g) a ⊣⊢ iprop(f a �
 end Families
 
 end Lattice
-
-/-! ## The lattice fixed points of families are those of the logic -/
-
-section BIFix
-variable {PROP : Type _} [Iris.BI PROP] {A : Type _} {F : (A → PROP) → (A → PROP)}
-
-/-- External monotonicity of an operator on families is monotonicity for the lattice order. -/
-theorem mono_iff_monotone : Mono F ↔ Lattice.Monotone F := .rfl
-
-/-- The lattice greatest fixed point of an operator on families is the greatest fixed point of
-the logic. -/
-theorem lattice_gfp_eq_gfp (hF : Mono F) : Lattice.gfp F = gfp F :=
-  Lattice.le_antisymm (fun a => gfp_coind (X := Lattice.gfp F) (Lattice.gfp_unfold_le hF) a)
-    (Lattice.gfp_coind fun a => gfp_unfold_1 hF a)
-
-/-- The lattice least fixed point of an operator on families is the least fixed point of the
-logic. -/
-theorem lattice_lfp_eq_lfp (hF : Mono F) : Lattice.lfp F = lfp F :=
-  Lattice.le_antisymm (Lattice.lfp_ind fun a => lfp_fold hF a)
-    (fun a => lfp_ind (X := Lattice.lfp F) (Lattice.lfp_fold hF) a)
-
-end BIFix
-
 end NoStepIndex

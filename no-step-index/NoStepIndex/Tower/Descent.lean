@@ -1,5 +1,6 @@
 import NoStepIndex.Tower.FitsFix
 import NoStepIndex.Fixpoint.Descent
+import NoStepIndex.Fixpoint.LatticeBIFix
 
 /-! # Descent in the tower
 
@@ -33,7 +34,7 @@ arbitrary meets and joins (`preservesSInf_liftPred`, `preservesSSup_liftPred`).
   (`fits_lattice_gfp`, `fits_lattice_lfp`, and on families `fits_lattice_gfp_apply`,
   `fits_lattice_lfp_apply`). The lattice fixed points on families are those of
   `NoStepIndex/Fixpoint/BIFix.lean` (`lattice_gfp_eq_gfp`, `lattice_lfp_eq_lfp`, proved in
-  `NoStepIndex/Fixpoint/Lattice.lean`), so `fits_gfp`
+  `NoStepIndex/Fixpoint/LatticeBIFix.lean`), so `fits_gfp`
   and `fits_lfp` (`NoStepIndex/Tower/FitsFix.lean`) are recovered.
 * **The selected-solution principle in the logic.** If Theorem 1 holds in the lattice of
   propositions and the image `C t` of the tests fits at `r`, the selected solution fits at `r`

@@ -189,20 +189,19 @@ abbrev afterCb (l : Val) : Exp → Exp :=
 instance context_afterCb : Context (afterCb l) :=
   ((Reshape.base (e := hl(#()))).item (Ki := .appR hl(λ r, v(&releaseV) v(&l); r))).context
 
-/-- **The implementation.** For every composable client interface `J` and every residual
-interface `J'`, the handle of the lock implements the calls of `withLock`, with the names of the
+/-- **The implementation.** For every client interface `J` and every residual interface `J'`, the handle of the lock implements the calls of `withLock`, with the names of the
 lock invariant, for clients over every domain `S`, in every larger linking context: each call at
 a mask `E` that contains the names `T ⊇ nspace r N`, with handles `R` that give the handle of the
 lock, satisfies its specification over `S ∪ T` at the mask `E` with the linked family as its
 hypothesis. Acquire; then the callback, raised from its mask `M ⊆ E` to `E` (`pwp_mask_mono`),
-under the context `afterCb l` (`linked_intro_ctx`, reached by the pure step before it), whose
-continuation releases the lock and returns the callback's result. The code is closed: it is
-proved against the empty residual interface (`pwp_of_empty`, `linked_mono_residual`). -/
-theorem withLock_implements {J J' : Iface (QProp I U) (IName I) Exp Val} [J.Composable] :
+under the context `afterCb l` (`linked_intro_ctx`, reached by the pure step before it, after
+which the linked family is usable at once: `gwp_pure_reshape`), whose continuation releases the
+lock and returns the callback's result. The code is closed: it is proved against the empty
+residual interface (`pwp_of_empty`). -/
+theorem withLock_implements {J J' : Iface (QProp I U) (IName I) Exp Val} :
     (withLockCalls l P).Implements S (dec D) J (nspace r N) (isLock r N l P) J' := by
   intro T R hR hT hRR E e Q hE
-  refine Entails.trans ?_ (pwp_of_empty.trans
-    (pwp_mono_hyp fun _ => linked_mono_residual (Iface.empty_le J')))
+  refine Entails.trans ?_ pwp_of_empty
   have hNS : NSet.Subset (nspace r N) (NSet.union S T) := hT.trans (NSet.subset_union_right _ _)
   have hNE : NSet.Subset (nspace r N) E := hT.trans hE
   have hRl : R ⊢ iprop(R ∗ isLock r N l P) := persistent_entails_left hRR
@@ -219,15 +218,16 @@ theorem withLock_implements {J J' : Iface (QProp I U) (IName I) Exp Val} [J.Comp
   iintro %v ⟨%hv, HP⟩
   subst hv
   hl_pure_step
-  iapply pwp_pure_reshape_coind trivial
+  iapply gwp_pure_reshape trivial
   hl_norm
-  iapply linked_intro_ctx (afterCb l) (fun _ => rfl) hE (e₀ := hl(v(&f) #()))
+  iapply linked_intro_ctx (afterCb l) hE (e₀ := hl(v(&f) #()))
   isplitl []
   · iexact HR
   isplitl [Hf HP]
   · iapply pwp_mask_mono hM
     iapply Hf $$ HP
   · iintro %v ⟨HP, %HΨ⟩
+    iapply gwp_of_pwp
     hl_pures
     hl_bind
     iapply pwp_wand
@@ -251,7 +251,7 @@ theorem withLock_impl {E : NSet (IName I)} {e : Exp} {Q : Val → QProp I U}
     isLock r N l P ∗ (withLockCalls l P).spec
         (fun a => pwp S (dec D) (withLockIface l P) ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
       pwp (NSet.union S (nspace r N)) (dec D) ∅
-        (linked S (dec D) (withLockIface l P) (nspace r N) (isLock r N l P) ∅) E e Q :=
+        (linked S (dec D) (withLockIface l P) (nspace r N) (isLock r N l P)) E e Q :=
   withLock_implements (J := withLockIface l P) (J' := ∅) _ _ inferInstance
     (NSet.Subset.refl _) .rfl E e Q hE
 
