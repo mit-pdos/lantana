@@ -4,35 +4,20 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.HeapLang.Examples.Handoff
+public import Lantana.ProgramLogic.Coind
 public import Lantana.HeapLang.Examples.Queue
+public import Lantana.HeapLang.Examples.Task
 
 /-! # A task queue, run by a forked worker thread
 
 The task queue of §7.3 of the paper: a queue (`Lantana.HeapLang.Examples.Queue`) of tasks
-`f a` as in the handoff (`Handoff.isTask rt`, over the invariants below the task rank `rt`,
-registering formulas below it), with `putTask q f a` (enqueue the pair `(f, a)`), `runTask q`
-(dequeue and run a task, if any) and a worker thread running `runTask` forever, forked by
-`init`. The task queue has rank `succ (succ rt)`.
-
-The task's obligations are those of the queued element: while the task waits in the queue
-they are children of the worker's inbox, and `runTask` runs the task with the fuel of the
-fresh container they move into (`Queue.dequeue_spec`), lifted to the task's layer
-(`Obl.fuel_extend_set`) and to the full domain (`lwp_lift_cut_reg_wand`), then discharges the
-container.
-
-## Specifications
-
-The specifications (thread `i`, mask `⊤`, `∃ μ` in front): `putTask_spec` (measure
-`100 + μ_enqueue`), `runTask_spec` (`100 + μ_dequeue`; the dequeued container and the new inbox
-get `m + 99 + 1`), `worker_spec` (`10 + (μ_runTask + 1)`; the worker never returns:
-`RET #(); False`, by coinduction; with its inbox it renews it at every iteration, without it it
-pays nothing) and `init_spec` (`100 + μ_init`).
-
-## Guarantees and traces
-
-`taskQueueTrSpec ql := Queue.queueTrSpec ql` (the tasks are judgments with ghost resources;
-that every task runs is expressed by obligations), `guar_isTaskQueue`, and `release_progress`.
+`(f, a)`, with `putTask q f a`, `runTask q` and a worker thread running `runTask` forever, forked
+by `init`. A task queue `isTaskQueue r ql γ ℓ` (rank `succ (succ r)`) stores each task with its
+resource and the pure fact that the task is in the class `queueTasks r ql ℓ` (`Task.TaskClass`):
+its resource fits at `r`, and its triple holds from the permission to put tasks of the class
+(`putPerm`), which the queue's handle gives (`putPerm_of_isTaskQueue`). `runTask` runs a dequeued
+task with the fuel of its container, lifted to the task's layer, then discharges the container.
+Guarantee: `taskQueueTrSpec`, `guar_isTaskQueue`, `release_progress`.
 -/
 
 @[expose] public noncomputable section
@@ -43,7 +28,7 @@ open Iris Iris.BI Iris.Std NoStepIndex Lantana Lantana.HeapLang Lantana.Language
 open Lantana.HeapLang.Examples.TicketLock (TicketLockG vLock releaseProgress)
 open Lantana.HeapLang.Examples.Queue (QueueG QueueName isQueue isQueueInit queueTrSpec dequeueRes
   vQueue)
-open Lantana.HeapLang.Examples.Handoff (isTask taskAt)
+open Lantana.HeapLang.Examples.Task (TaskPred TaskClass TaskContract isTaskOf taskAt)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## The program -/
@@ -64,28 +49,69 @@ def init : Val := hl_val(λ _, let q := v(&Queue.init) #(); fork(v(&worker) q); 
 /-! ## The task queue -/
 
 section Defs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
-  [FairChoices Idx]
-  [QueueG GF] (rt : GF.I)
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+  [FairChoices Idx] (r : GF.I)
 
-/-- The elements of a task queue: tasks `(f, a)` below the layer `ℓ`. -/
-abbrev taskElem (ℓ : Layer) (v : Val) (B : OblIds) : IProp GF :=
-  iprop(∃ f a : Val, ⌜v = hl_val((&f, &a))⌝ ∗ isTask rt ℓ f a B)
+/-- The permission to put tasks of the class `J` into the queue `ql` at layer `ℓ`: the triple of
+`putTask` without the queue's handle, at the measure `μp`. -/
+def putPerm (ql : Val) (ℓ : Layer) (μp : Measure) (J : TaskPred GF Layer) : IProp GF :=
+  iprop(∀ (i : ThreadId) (G : OblIds) (p : Parent) (K B : OblIds) (f a : Val)
+      (C : List ECtxItem),
+    l{{{ threadExpr i C hl(v(&putTask) v(&ql) v(&f) v(&a)) ∗ thKids i G ∗ thCarriers i G ∗
+          ([∗set] g ∈ G, Obl.fuel g 1 μp) ∗ Par.kids p K ∗ ⌜B ⊆ K⌝ ∗
+          ([∗set] b ∈ B, Obl.fuel b ℓ.succ.succ 1) ∗ isTaskOf J ℓ f a B }}}
+      hl(v(&putTask) v(&ql) v(&f) v(&a)) @ i
+    l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ thKids i G ∗ thCarriers i G ∗
+      Par.kids p (K \ B) }}})
 
-instance taskElem_hasRank (ℓ : Layer) (v : Val) (B : OblIds) :
-    HasRank (taskElem rt ℓ v B) rt := by
-  unfold taskElem; infer_instance
+instance putPerm_persistent (ql : Val) (ℓ : Layer) (μp : Measure) (J : TaskPred GF Layer) :
+    Persistent (putPerm ql ℓ μp J) := by
+  unfold putPerm; infer_instance
 
-/-- A task queue: a queue of tasks below its layer `ℓ`. -/
+/-- A permission for a class is one for every smaller class. -/
+theorem putPerm_anti (ql : Val) (ℓ : Layer) (μp : Measure) {J J' : TaskPred GF Layer}
+    (h : TaskPred.Subset J J') : putPerm ql ℓ μp J' ⊢ putPerm ql ℓ μp J := by
+  unfold putPerm
+  iintro #H %i %G %p %K %B %f %a %C %Φ !> ⟨HT, HKi, HG, HF, HK, %hBK, HFB, Htask⟩ HΦ
+  iapply H $$ %i %G %p %K %B %f %a %C %Φ [HT HKi HG HF HK HFB Htask] HΦ
+  iframe HT HKi HG HF HK HFB
+  isplitr
+  · ipureintro
+    exact hBK
+  iapply Task.isTaskOf_mono h $$ Htask
+
+/-- The tasks of the queue `ql` at layer `ℓ`: the class of the contract relative to the
+permission to put them, with resources that fit at `r`. -/
+abbrev queueTasks (ql : Val) (ℓ : Layer) : TaskPred GF Layer :=
+  TaskClass (TaskContract r (putPerm ql ℓ))
+
+theorem taskContract_putPerm_mono (ql : Val) (ℓ : Layer) :
+    TaskPred.Mono (TaskContract r (putPerm (GF := GF) ql ℓ)) :=
+  Task.taskContract_mono fun μp _ _ h => putPerm_anti ql ℓ μp h
+
+/-- The elements of a task queue: tasks `(f, a)` of the class `queueTasks r ql ℓ` below the
+layer `ℓ`, with their resources. -/
+def taskElem (ql : Val) (ℓ : Layer) (v : Val) (B : OblIds) : IProp GF :=
+  iprop(∃ f a : Val, ⌜v = hl_val((&f, &a))⌝ ∗ isTaskOf (queueTasks r ql ℓ) ℓ f a B)
+
+instance taskElem_hasRank (ql : Val) (ℓ : Layer) (v : Val) (B : OblIds) :
+    HasRank (taskElem r ql ℓ v B) r :=
+  ⟨Fits.exists fun _ => Fits.exists fun _ => fits_pure_sep fun _ =>
+    Task.fits_isTaskOf (fun _ _ _ _ _ h => Task.TaskClass.fits (fun _ _ _ _ _ _ h' => h'.1) h)
+      _ _ _ _⟩
+
+variable [TicketLockG GF] [QueueG GF]
+
+/-- A task queue: a queue of tasks of the class `queueTasks r ql ℓ`. -/
 def isTaskQueue (ql : Val) (γ : QueueName) (ℓ : Layer) : IProp GF :=
-  isQueue ql γ ℓ (taskElem rt ℓ)
+  isQueue ql γ ℓ (taskElem r ql ℓ)
 
 instance isTaskQueue_hasRank (ql : Val) (γ : QueueName) (ℓ : Layer) :
-    HasRank (isTaskQueue rt ql γ ℓ) (Rank.succ (Rank.succ rt)) := by
+    HasRank (isTaskQueue r ql γ ℓ) (Rank.succ (Rank.succ r)) := by
   unfold isTaskQueue; infer_instance
 
 instance isTaskQueue_persistent (ql : Val) (γ : QueueName) (ℓ : Layer) :
-    Persistent (isTaskQueue rt ql γ ℓ) := by
+    Persistent (isTaskQueue r ql γ ℓ) := by
   unfold isTaskQueue; infer_instance
 
 end Defs
@@ -94,15 +120,15 @@ end Defs
 
 section Specs
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
-  [TicketLockG GF] [FairChoices Idx] [QueueG GF] [FullDomain GF] (rt : GF.I)
+  [TicketLockG GF] [FairChoices Idx] [QueueG GF] [FullDomain GF] (r : GF.I)
 
 /-- Putting a task: its obligations `B` move into the queue. -/
 theorem putTask_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (p : Parent)
     (K B : OblIds) (γ : QueueName) (ℓ : Layer) (ql f a : Val) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&putTask) v(&ql) v(&f) v(&a)) ∗ thKids i G ∗
           thCarriers i G ∗ ([∗set] g ∈ G, Obl.fuel g 1 μ) ∗ Par.kids p K ∗ ⌜B ⊆ K⌝ ∗
-          ([∗set] b ∈ B, Obl.fuel b ℓ.succ.succ 1) ∗ isTask rt ℓ f a B ∗
-          isTaskQueue rt ql γ ℓ }}}
+          ([∗set] b ∈ B, Obl.fuel b ℓ.succ.succ 1) ∗ isTaskOf (queueTasks r ql ℓ) ℓ f a B ∗
+          isTaskQueue r ql γ ℓ }}}
         hl(v(&putTask) v(&ql) v(&f) v(&a)) @ i
       l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ thKids i G ∗ thCarriers i G ∗
         Par.kids p (K \ B) }}} := by
@@ -122,13 +148,14 @@ theorem putTask_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (p : Pa
   lwp_expr_simp
   lwp_step HT HG HF
   lwp_expr_simp
-  iapply he i G p K B (taskElem rt ℓ) γ ℓ ql hl_val((&f, &a)) C $$ [HT HKi HG Fe HK HFB Htask]
+  iapply he i G p K B (taskElem r ql ℓ) γ ℓ ql hl_val((&f, &a)) C $$ [HT HKi HG Fe HK HFB Htask]
   · iframe HT HKi HG Fe HK HFB
     isplitr
     · ipureintro
       exact hBK
     isplitl [Htask]
-    · iexists f, a
+    · unfold taskElem
+      iexists f, a
       iframe Htask
       ipureintro
       rfl
@@ -138,6 +165,18 @@ theorem putTask_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (p : Pa
   iapply HΦ
   iframe
 
+/-- The handle of a task queue gives the permission to put tasks of its class. -/
+theorem putPerm_of_isTaskQueue : ∃ μ : Measure, ∀ (ql : Val) (γ : QueueName) (ℓ : Layer),
+    isTaskQueue r ql γ ℓ ⊢@{IProp GF} putPerm ql ℓ μ (queueTasks r ql ℓ) := by
+  obtain ⟨μ, hp⟩ := putTask_spec (GF := GF) r
+  refine ⟨μ, fun ql γ ℓ => ?_⟩
+  unfold putPerm
+  iintro #IQ %i %G %p %K %B %f %a %C %Φ !> ⟨HT, HKi, HG, HF, HK, %hBK, HFB, Htask⟩ HΦ
+  iapply hp i G p K B γ ℓ ql f a C $$ %Φ [HT HKi HG HF HK HFB Htask] HΦ
+  iframe HT HKi HG HF HK HFB Htask IQ
+  ipureintro
+  exact hBK
+
 /-- Running a task, if any: the dequeued task runs with one unit of fuel at layer `ℓ` of each
 child of the thread (lifted to the task's layer), then its container is discharged. The worker
 (`b = true`) renews its inbox. -/
@@ -145,13 +184,14 @@ theorem runTask_spec : ∃ μ : Measure, ∀ (m : Measure) (b : Bool) (wg : OblI
     (i : ThreadId) (G : OblIds) (γ : QueueName) (ℓ : Layer) (ql : Val) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&runTask) v(&ql)) ∗ thKids i G ∗ thCarriers i G ∗
           ([∗set] g ∈ G, Obl.fuel g 1 μ) ∗ ([∗set] g ∈ G, Obl.fuel g ℓ 1) ∗
-          (if b then Queue.worker γ wg else iprop(True)) ∗ isTaskQueue rt ql γ ℓ }}}
+          (if b then Queue.worker γ wg else iprop(True)) ∗ isTaskQueue r ql γ ℓ }}}
         hl(v(&runTask) v(&ql)) @ i
       l{{{ (rv : Val), RET rv; threadExpr i C hl(&rv) ∗
         (if b then iprop(∃ ng : OblId, thKids i (G.insert ng) ∗ thCarriers i (G.insert ng) ∗
           ⌜ng ∉ G⌝ ∗ Queue.worker γ ng ∗ oblKids wg ∅ ∗ Obl.assigned wg 1 ∗ Obl.fuel ng ℓ m)
         else iprop(thKids i G ∗ thCarriers i G)) }}} := by
   obtain ⟨μd, hd⟩ := Queue.dequeue_spec (GF := GF)
+  obtain ⟨μp, hput⟩ := putPerm_of_isTaskQueue (GF := GF) r
   refine ⟨100 + μd, fun m b wg i G γ ℓ ql C => ?_⟩
   iintro %Φ !> ⟨HT, HK, HG, HF, Ft, HW, #IQ⟩ HΦ
   icases (Obl.fuel_add_set G _ 100 μd).mp $$ HF with ⟨HF, Fd⟩
@@ -160,7 +200,7 @@ theorem runTask_spec : ∃ μ : Measure, ∀ (m : Measure) (b : Bool) (wg : OblI
   lwp_step HT HG HF
   lwp_expr_simp
   lwp_bind hl(v(&Queue.dequeue) v(&ql)) HT
-  iapply hd (m + ((99 : Nat) : Measure) + 1) b wg i G (taskElem rt ℓ) γ ℓ ql _ $$
+  iapply hd (m + ((99 : Nat) : Measure) + 1) b wg i G (taskElem r ql ℓ) γ ℓ ql _ $$
     [HT HK HG Fd HW]
   · iframe HT HK HG Fd HW
     iunfold isTaskQueue at IQ
@@ -201,13 +241,16 @@ theorem runTask_spec : ∃ μ : Measure, ∀ (m : Measure) (b : Bool) (wg : OblI
       iframe
       ipureintro
       exact hng
-  · -- A task `f a`: it runs with the fuel of the children of the thread, among them its
-    -- container `g`.
+  · -- A task `f a` of the class: its triple comes from the permission that the handle gives,
+    -- and it runs with the fuel of the children of the thread, among them its container `g`.
     simp only [dequeueRes]
-    icases Hx with ⟨%g, %B, ⟨%f, %a, %hv, Htask⟩, Kg, Ag, Fg, %hg, Hb⟩
+    icases Hx with ⟨%g, %B, Htask, Kg, Ag, Fg, %hg, Hb⟩
+    unfold taskElem isTaskOf
+    icases Htask with ⟨%f, %a, %hv, %ℓt, %P, %hlt, %hJ, HP⟩
     subst hv
-    unfold isTask
-    icases Htask with ⟨%ℓt, %P, %hlt, HP, %μt, #Task⟩
+    obtain ⟨μt, hTask⟩ := (TaskClass.contract (taskContract_putPerm_mono r ql ℓ) hJ).2 μp
+    ihave #Hput := hput ql γ ℓ $$ IQ
+    ihave #Task := hTask $$ Hput
     icases (Obl.fuel_add g ℓ _ 1).mp $$ Fg with ⟨Fg, Fg1⟩
     icases (Obl.fuel_add g ℓ m _).mp $$ Fg with ⟨-, Fg99⟩
     ihave HF := Obl.fuels_insert G g ℓ _ $$ Fg99 HF
@@ -229,9 +272,8 @@ theorem runTask_spec : ∃ μ : Measure, ∀ (m : Measure) (b : Bool) (wg : OblI
       lwp_expr_simp
       imod Obl.fuel_extend_set (G.insert g) hlt μt $$ Ft with Ft
       iapply lwp_mupd
-      iapply lwp_lift_cut_reg_wand (FullDomain.cut_subset_dom rt) $$ [HT HK Hb Ft Kg HP]
-      · iapply Task $$ %i %(G.insert g) %(Parent.obl g) %B %C
-        iframe HT HK Hb Ft Kg HP
+      iapply Task $$ %i %(G.insert g) %(Parent.obl g) %B %C [HT HK Hb Ft Kg HP]
+      · iframe HT HK Hb Ft Kg HP
         ipureintro
         exact fun _ h => h
       iintro %rv ⟨HT, HK, HG, Kg⟩
@@ -271,9 +313,8 @@ theorem runTask_spec : ∃ μ : Measure, ∀ (m : Measure) (b : Bool) (wg : OblI
       lwp_expr_simp
       imod Obl.fuel_extend_set ((G.insert g).insert ng) hlt μt $$ Ft with Ft
       iapply lwp_mupd
-      iapply lwp_lift_cut_reg_wand (FullDomain.cut_subset_dom rt) $$ [HT HK HG Ft Kg HP]
-      · iapply Task $$ %i %((G.insert g).insert ng) %(Parent.obl g) %B %C
-        iframe HT HK HG Ft Kg HP
+      iapply Task $$ %i %((G.insert g).insert ng) %(Parent.obl g) %B %C [HT HK HG Ft Kg HP]
+      · iframe HT HK HG Ft Kg HP
         ipureintro
         exact fun _ h => h
       iintro %rv ⟨HT, HK, HG, Kg⟩
@@ -306,10 +347,10 @@ theorem worker_spec : ∃ μ : Measure, ∀ (b : Bool) (i : ThreadId) (G : OblId
     (ℓ : Layer) (ql : Val) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&worker) v(&ql)) ∗ thKids i G ∗ thCarriers i G ∗
           (if b then iprop(∃ g : OblId, ⌜G = {g} ∧ 1 ≤ ℓ⌝ ∧ (Obl.fuel g ℓ μ ∗ Queue.worker γ g))
-           else iprop(⌜G = ∅⌝)) ∗ isTaskQueue rt ql γ ℓ }}}
+           else iprop(⌜G = ∅⌝)) ∗ isTaskQueue r ql γ ℓ }}}
         hl(v(&worker) v(&ql)) @ i
       l{{{ RET hl_val(#()); iprop(False) }}} := by
-  obtain ⟨μr, hr⟩ := runTask_spec (GF := GF) rt
+  obtain ⟨μr, hr⟩ := runTask_spec (GF := GF) r
   refine ⟨((10 : Nat) : Measure) + (μr + 1), fun b i G γ ℓ ql C => ?_⟩
   iintro %Φ !> ⟨HT, HK, HG, HW, #IQ⟩ -
   cases b with
@@ -400,9 +441,9 @@ theorem init_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (ℓ : Lay
           ([∗set] g ∈ G, Obl.fuel g 0 μ) ∗ ⌜1 ≤ ℓ⌝ }}}
         hl(v(&init) #()) @ i
       l{{{ (ql : Val) (γ : QueueName), RET ql; threadExpr i C hl(&ql) ∗ thKids i G ∗
-        thCarriers i G ∗ isTaskQueue rt ql γ ℓ }}} := by
+        thCarriers i G ∗ isTaskQueue r ql γ ℓ }}} := by
   obtain ⟨μi, hi⟩ := Queue.init_spec (GF := GF)
-  obtain ⟨μw, hw⟩ := worker_spec (GF := GF) rt
+  obtain ⟨μw, hw⟩ := worker_spec (GF := GF) r
   refine ⟨100 + μi, fun i G ℓ C => ?_⟩
   iintro %Φ !> ⟨HT, HK, HG, HF, %hℓ⟩ HΦ
   icases (Obl.fuel_add_set G _ 100 μi).mp $$ HF with ⟨HF, Fi⟩
@@ -411,7 +452,7 @@ theorem init_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (ℓ : Lay
   lwp_step HT HG HF
   lwp_expr_simp
   lwp_bind hl(v(&Queue.init) #()) HT
-  iapply hi (taskElem rt ℓ) i G _ $$ [HT HG Fi]
+  iapply hi (fun ql => taskElem r ql ℓ) i G _ $$ [HT HG Fi]
   · iframe
   iintro %ql %γ ⟨HT, HG, IQI⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
@@ -424,7 +465,7 @@ theorem init_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (ℓ : Lay
   imod Obl.new ⊤ (.thread i) G G ℓ (((1 : Nat) : Measure) + (((1 : Nat) : Measure) + μw))
     $$ [] HK HG with ⟨%gj, %hgj, HK, HG, Kgj, Agj, Fgj, #Wgj⟩
   · iapply Par.le_thread
-  imod Queue.isQueue_initialize ⊤ ql γ ℓ (taskElem rt ℓ) gj $$ IQI Kgj Wgj Agj with ⟨#IQ, Wk⟩
+  imod Queue.isQueue_initialize ⊤ ql γ ℓ (taskElem r ql ℓ) gj $$ IQI Kgj Wgj Agj with ⟨#IQ, Wk⟩
   icases (Obl.fuel_add gj _ _ _).mp $$ Fgj with ⟨F1, Fgj⟩
   icases (Obl.fuel_add gj _ _ _).mp $$ Fgj with ⟨Fmv, Fw⟩
   icases Obl.fuels_add 1 96 _ $$ HF with ⟨HF1, HF⟩
@@ -482,24 +523,24 @@ end Specs
 
 /-! ## Temporal guarantees
 
-A task queue guarantees what its queue does: the tasks (`isTask`) are judgments with ghost
-resources. That every task runs is expressed by obligations. -/
+A task queue guarantees what its queue does: the tasks are ghost resources with pure facts. That
+every task runs is expressed by obligations. -/
 
 section Guarantee
 
 /-- The guarantee of a task queue: that of its queue. -/
 def taskQueueTrSpec (ql : Val) : TrProp (EventCfg Exp State Empty) := queueTrSpec ql
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
-  [QueueG GF] [FairChoices Idx] (rt : GF.I)
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLockG GF] [QueueG GF] [FairChoices Idx] (r : GF.I)
 
 theorem guar_isTaskQueue (ql : Val) (γ : QueueName) (ℓ : Layer) :
-    ⊢@{IProp GF} isTaskQueue rt ql γ ℓ ⊨ₜ taskQueueTrSpec ql :=
+    ⊢@{IProp GF} isTaskQueue r ql γ ℓ ⊨ₜ taskQueueTrSpec ql :=
   Queue.guar_isQueue ql γ ℓ _
 
 instance intoGuar_isTaskQueue (ql : Val) (γ : QueueName) (ℓ : Layer) :
-    IntoGuar (Expr := Exp) (State := State) (isTaskQueue rt ql γ ℓ) (taskQueueTrSpec ql) :=
-  ⟨guar_isTaskQueue rt ql γ ℓ⟩
+    IntoGuar (Expr := Exp) (State := State) (isTaskQueue r ql γ ℓ) (taskQueueTrSpec ql) :=
+  ⟨guar_isTaskQueue r ql γ ℓ⟩
 
 end Guarantee
 

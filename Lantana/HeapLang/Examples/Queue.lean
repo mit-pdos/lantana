@@ -42,10 +42,10 @@ that of the lock.
 
 ## Specifications
 
-The specifications (thread `i`, mask `⊤`, `∃ μ` in front): `init_spec` (measure `20 + μ_init`),
-`enqueue_spec` and `dequeue_spec` (`100 + μ_acquire + μ_release`; the callers' fuel is at layer `1`
-since the lock is at layer `0`); `isQueue_initialize` installs the invariant once the worker's inbox
-exists.
+The specifications (thread `i`, mask `⊤`, `∃ μ` in front): `init_spec` (measure `20 + μ_init`;
+the element predicate may depend on the queue), `enqueue_spec` and `dequeue_spec`
+(`100 + μ_acquire + μ_release`; the callers' fuel is at layer `1` since the lock is at layer `0`);
+`isQueue_initialize` installs the invariant once the worker's inbox exists.
 
 ## Guarantees and traces
 
@@ -343,13 +343,14 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
   [QueueG GF]
 variable [FullDomain GF]
 
-theorem init_spec : ∃ μ : Measure, ∀ (φ : Val → OblIds → IProp GF) {s : GF.I}
-    [∀ v B, HasRank (φ v B) s] (i : ThreadId) (G : OblIds) (C : List ECtxItem),
+/-- Creating a queue whose element predicate `φ ql` may depend on the queue `ql`. -/
+theorem init_spec : ∃ μ : Measure, ∀ (φ : Val → Val → OblIds → IProp GF) {s : GF.I}
+    [∀ ql v B, HasRank (φ ql v B) s] (i : ThreadId) (G : OblIds) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&init) #()) ∗ thCarriers i G ∗
           ([∗set] g ∈ G, Obl.fuel g 0 μ) }}}
         hl(v(&init) #()) @ i
       l{{{ (ql : Val) (γ : QueueName), RET ql; threadExpr i C hl(&ql) ∗
-        thCarriers i G ∗ isQueueInit ql γ φ }}} := by
+        thCarriers i G ∗ isQueueInit ql γ (φ ql) }}} := by
   obtain ⟨μi, hi⟩ := TicketLock.init_spec (GF := GF)
   refine ⟨20 + μi, ?_⟩
   intro φ s _ i G C
@@ -402,8 +403,8 @@ theorem init_spec : ∃ μ : Measure, ∀ (φ : Val → OblIds → IProp GF) {s 
   imod ghost_var_alloc (G := GF.G) ([] : List (Val × OblIds)) with ⟨%γq, Q⟩
   icases TicketLock.ghostVar_halves γq _ $$ Q with ⟨Q, Q0⟩
   imod ghost_var_alloc (G := GF.G) (0 : OblId) with ⟨%γd, Gd⟩
-  imod Hmk $$ %⊤ %(queueLock φ γq lhptr ltptr) %_ %inferInstance [Hlh Hlt Hnode Q0]
-    with #IFL
+  imod Hmk $$ %⊤ %(queueLock (φ (vQueue lhptr ltptr tl)) γq lhptr ltptr) %_ %inferInstance
+    [Hlh Hlt Hnode Q0] with #IFL
   · unfold queueLock qgQueue
     iexists node, node, []
     iframe Hlh Hlt Q0
