@@ -152,16 +152,39 @@ its run (**[P]** `oneShot_spec`), which a judgment over the cut at `r` cannot.
 The port's `lWP⟨r, g⟩` is `Lattice.gpaco (pre' s) clo r g`: the greatest fixed point of the
 step functional up to the closure `clo` (bind, consequence, update, access to the state
 interpretation), with a hypothesis `r` usable now and a hypothesis `g` usable after a step.
-The prototype's judgment has one more parameter, an *interface* `J`: a monotone operator on
-families of configurations, the specification of the operations the program calls and does
-not implement.  The generator is the join of the step functional and the interface:
+The prototype's judgment is now built in the same way (it took `Fixpoint/GPaco.lean` from the
+port), with one more parameter, an *interface* `J`: a monotone operator on families of
+configurations, the specification of the operations the program calls and does not
+implement.  The generator is the join of the step functional and the interface.  **[P]**
+`Program/WeakestPre.lean`:
 
-    gwp S d J r g E e Φ := Lattice.gpaco (wpStep S d J) (clo S d) r g (E, e, Φ)
+    gwp S d J r g E e Φ := Lattice.gpaco (wpStep S d J) (wpClo S d) r g (E, e, Φ)
     wpStep S d J W (E, e, Φ) = fupd S d E E (wpPre S d W (E, e, Φ) ∨ J W (E, e, Φ))
+    wpClo S d W = bindClo W ∨ weakenClo S d W ∨ fupdClo S d W
+    pwp S d J X E e Φ := gwp S d J ⊥ X E e Φ          -- an abbreviation
 
-A call of an operation counts as a step: its continuation is at `gwp S d J g g`.  The two
-hypotheses and the interface are three uses of one mechanism: `r` is the interface that is
-constant, and an interface is a hypothesis that may mention the continuation.
+Three facts about this construction matter for the port.
+
+- **The rules need no law on the interface.**  Bind, consequence, framing, masks and updates
+  are in the closure, so they hold at any hypotheses and against any monotone `J`
+  (`gwp_bind`, `gwp_bind_wand`, `gwp_strong_mono`, `gwp_wand`, `gwp_frame_left`,
+  `gwp_mask_mono`, `fupd_gwp`, `gwp_value`, `gwp_lift_step`, `gwp_pure_step`), from the
+  `gpaco` lemmas that ask monotonicity only.  A call of an operation counts as a step: its
+  continuation is at the released hypothesis (`iface_gwp : J (gwp S d J g g) a ⊢
+  gwp S d J r g a`), like a step of the program (`wpPre_gwp`).
+- **Hypotheses and interfaces are one mechanism.**  `gwp_iff_pwp_const : gwp S d J r g E e Φ ⊣⊢
+  pwp S d (J ∪ Iface.const r) g E e Φ`: a hypothesis usable now is the interface that is
+  constant, and an interface is a hypothesis that may mention the continuation.
+- **What a law on the interface buys.**  The closure is weakly compatible with the generator
+  when the interface is *composable* (`Iface.Composable`: no operation at a value, operations
+  usable under an evaluation context with a frame, mask-monotone families preserved;
+  `wpClo_wcompatible`).  Then, and as far as is known only then, the judgment at the empty
+  hypotheses is the plain greatest fixed point of the generator (`pwp_eq_gfp`), so it unfolds
+  (`pwp_unfold`, `pwp_value_inv`), fits over a cut (`fits_pwp_bot`, `Tower/Cut.lean`), and has
+  the bind whose continuation is in the guarded hypothesis (`gwp_bind_guarded`).  The empty
+  interface, unions, and the interface of every specification of calls are composable.  In
+  the port the interface would be composable for the same reason `clo` is compatible with
+  `pre'` today; nothing in the rules depends on it.
 
 ### 2.3 Linking is a simulation between two such fixed points
 
@@ -564,22 +587,95 @@ relate the ranks of its parts:
     theorem guar_sep {r r' t : GF.I} [HasRank P r] [HasRank Q r'] [HasRank iprop(P ∗ Q) t]
         (h₁ : r ≤ t) (h₂ : r' ≤ t) : (P ⊨ₜ G₁) ⊢ (Q ⊨ₜ G₂) -∗ iprop(P ∗ Q) ⊨ₜ (G₁ ∧ₜ G₂)
 
-**[S]** The record is monotone in the rank (`recordAt_mono_rank (hst : s ≤ t) :
-recordAt s G n ⊢ recordAt t G n`).  **[A]** So the guarantee can carry its rank explicitly,
+**[T]** The guarantee can carry its rank instead (`Lantana/Trace/GuaranteeAt.lean` on the
+trial branch; new files only, no existing file is changed):
 
     def guarAt (s : GF.I) (P : IProp GF) (G : TrProp …) : IProp GF :=
-      iprop(□ ∀ …, historyInterp h n σ tp ∗ modelInterp … ∗ P -∗ recordAt s G n)
+      iprop(□ ∀ h n σ tp m i Ω W FW tc crashed,
+        historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗ recordAt s G n)
+    scoped notation:25 P:26 " ⊨ₜ[" s "] " G:26 => guarAt s P G
 
-with a weakening rule `s ≤ t → guarAt s P G ⊢ guarAt t P G`, and the structural rules at one
-rank with no side condition:
+    theorem guar_eq_guarAt (P) {s} [HasRank P s] (G) : (P ⊨ₜ G) = (P ⊨ₜ[s] G) := rfl
+    theorem guarAt_mono_rank (hst : s ≤ t) : (P ⊨ₜ[s] G) ⊢ P ⊨ₜ[t] G
 
-    guarAt s P G₁ ⊢ guarAt s Q G₂ -∗ guarAt s iprop(P ∗ Q) (G₁ ∧ₜ G₂)
+The port's guarantee is this one at the rank found for `P`, by `rfl`.  What the trial
+established:
 
-A rank condition remains only where a record is introduced from `P` (the leaves: there
-`FitsBelow s P`, by instance search).  The inference classes (`GuarOf`, `IntoGuar`), whose
-instances carry `RankLe` hypotheses today, would thread one rank from the root.
-`TrProp.canon` would take the rank as an argument instead of "the rank found for `Q`".  This
-was not tried.
+- **Every structural rule holds at one rank with no side condition and no rank instance**:
+  `guarAt_weaken`, `guarAt_mono`, `guarAt_of_entails`, `guarAt_true`, `guarAt_false`,
+  `guarAt_pure`, `guarAt_and`, `guarAt_sep`, `guarAt_or`, `guarAt_until_now`, `guarAt_forall`,
+  `guarAt_exists`, `guarAt_exists_ghost`, `guarAt_persistently`, `guarAt_or_excl`,
+  `guarAt_imp_weaken`, `guarAt_imp`, the three big operators, and
+
+      theorem guarAt_sep : (P ⊨ₜ[s] G₁) ⊢ (Q ⊨ₜ[s] G₂) -∗ iprop(P ∗ Q) ⊨ₜ[s] (G₁ ∧ₜ G₂)
+      theorem guarAt_packed (s G) : ⊢ iprop(∃ P : IProp GF, P ∗ (P ⊨ₜ[s] G)) ⊨ₜ[s] G
+
+  The second quantifies over all propositions: the port's `guar_packed` needs the subtype
+  `{P // Fits s P}` and `StateInterpRank` only to state the rank of the guarantee.
+- **The state rules need no condition either** (`guarAt_stateEvents`, `guarAt_stateEventsFact`,
+  `guarAt_state`, `guarAt_stateFact`, `guarAt_imp_stateEvents`, `guarAt_imp_state`).  The
+  earlier draft of this document expected a `FitsBelow s P` there; that was wrong.  Their
+  record is introduced from the history's lower bound, which has rank zero, and `P` only
+  supplies a pure fact.
+- **A rank is compared only where a registry entry is read**: `guarAt_alwaysIGuar`,
+  `guarAt_alwaysI_valid`, `guarAt_alwaysIAs_valid` ask that the rank of the stored content be
+  below the rank of the record (`s < t`).  It is a condition on the content, not on the
+  formula, so the rank of `alwaysI …` and `StateInterpRank` are not needed.
+- **The port's rules are corollaries** (namespace `GuarAtCorollary`, with the port's exact
+  statements): `guar_sep`, `guar_and`, `guar_or`, `guar_mono` are one term each,
+  `(guarAt_mono_rank h₁).trans (guarAt_sep.trans (wand_mono (guarAt_mono_rank h₂) .rfl))`;
+  `guar_mono_rank`, with its two explicit instances, is `guarAt_mono_rank hst`;
+  `guar_forall`, `guar_stateEvents`, `guar_canon` are the explicit-rank rules themselves.
+- **The inference classes thread one rank** (`Trace/GuaranteeAtInfer.lean`):
+  `class GuarOfAt (s) (P) (G : outParam _)`, `class IntoGuarAt (s) (P) (G)`.  The structural
+  instances take the instances of their parts and nothing else.  Rank arguments remain on the
+  leaves: `guarOfAt_alwaysIGuar`, `guarOfAt_alwaysI` and their `IntoGuarAt` forms
+  (`[HasRank P r] [RankLe (Rank.succ r) s]`), and `intoGuarAt_canon`
+  (`[HasRank P r] [RankLe r s]`).  By the trial's count the port's `GuaranteeInfer.lean` has
+  45 instances with 94 `HasRank`, 43 `RankLe` and 4 `RankEq` arguments; the new file has 36
+  instances with 5, 5 and 0 (the until, finally and `untilIDone` leaves and the `alwaysIAs`
+  instance were not ported).
+- **The handoff** (`HeapLang/Examples/HandoffGuarAt.lean`).  The port proves the invariant's
+  guarantee with `set_option synthInstance.maxSize 1024`.  At an explicit rank it holds at
+  every rank and is found at the default size:
+
+      theorem guarAt_handoffInv (s : GF.I) (b γd ℓ) :
+          ⊢ handoffInv rt b γd ℓ ⊨ₜ[s] handoffInvTrSpec b := by
+        unfold handoffInv handoffInvTrSpec
+        exact IntoGuarAt.into_guar
+      theorem guarAt_isHandoff {s : GF.I} [RankLe (Rank.succ rt) s] (b γ ℓ) :
+          ⊢ isHandoff rt b γ ℓ ⊨ₜ[s] □ₜ handoffInvTrSpec b
+      theorem guarAt_exists_isHandoff :
+          ⊢ iprop(∃ b γ ℓ, isHandoff rt b γ ℓ) ⊨ₜ[Rank.succ rt] (∃ₜ b, □ₜ handoffInvTrSpec b) :=
+        GuarOfAt.guar_of
+
+  The port's three statements follow (two by `rfl`-level `example`s, and
+  `exact IntoGuarAt.into_guar` also proves the port's statement of the first directly).
+- **Storing a guarantee.**  `guarAt s P G` fits at `s` when `P` does
+  (`guarAt_hasRank … [FitsBelow s P] : HasRank (P ⊨ₜ[s] G) s`); this is the one place where
+  the rank of `P` matters.
+- **Adequacy** (`Trace/Adequacy/TemporalAt.lean`).  `lwp_adequacy_internal_at` and
+  `lwp_adequacy_temporal_si_late_at` are the port's theorems with the premise
+
+      ∃ (s : GF.I) (P : IProp GF), (P ⊨ₜ[s] G) ∗ P ∗ (P -∗ |={⊤}=>m …)
+
+  in place of `∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ G) ∗ P.1 ∗ …`.  The proof never uses
+  that `P` fits; the port's premise implies the new one (`premise_of_premiseAt`).
+- **The canonical property** takes the rank as an argument (`TrProp.canonAt s Q`,
+  `TrProp.canon_eq_canonAt` by `rfl`, `guarAt_canon`, `guarAt_canon_complete`), and is
+  antitone in it (`TrProp.canonAt_anti`).
+
+What stays as it is: `regEntryInterp` and `alwaysIGuar` keep `∃ P : IPropAt GF s, inv N P.1 ∗ …`,
+because `inv` takes `[HasRank P r]` and a registry entry needs a rank.  The subtype is there
+for the storage, not for the guarantee (§6.1 proposes the floor for the storage).
+
+What it costs: statements name a rank (`⊨ₜ[s]`; `P ⊨ₜ G` can remain as the form at the rank
+found); the rank instance of a guarantee needs a `FitsBelow` search; and `guarAt s P G` for a
+`P` above `s` is well-formed but cannot be stored at `s`.
+
+**Recommendation.**  Make `guarAt` the primitive of the trace layer and state the rules at one
+rank; keep `P ⊨ₜ G` as notation for `guarAt` at the rank found; replace `GuarOf`/`IntoGuar` by
+the explicit-rank classes; drop `IPropAt` from the adequacy premise.
 
 ### 6.3 Rank comparison and definitions
 
