@@ -8,11 +8,12 @@ public import Lantana
 public import Lantana.HeapLang.Examples.Queue
 public import Lantana.HeapLang.Examples.TaskQueue
 public import Lantana.HeapLang.Examples.TaskQueueClient
+public import Lantana.HeapLang.Examples.TaskQueueFlagStableClient
 public import Lantana.HeapLang.Examples.World
 
-/-! Tests of the queue, the task queue and its reentrant client: the lists of sets, the programs,
+/-! Tests of the queue, the task queue and its reentrant clients: the lists of sets, the programs,
 the cameras of the closed world, the ranks of the queue at elements of any rank, the trace-level
-corollaries, the end-to-end statement of the client and the axioms. -/
+corollaries, the end-to-end statements of the clients and the axioms. -/
 
 namespace LantanaTest.HeapLang.ExamplesQueue
 
@@ -107,6 +108,12 @@ example (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ) (hfair : 
       safetyIris 0 (fun _ v => v = Flag.v1) τ :=
   TaskQueueClient.liveness_safety τ hbeh hfair hpos hinit
 
+/-- Over the stable flag, the flag stays set once set. -/
+example (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
+    (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (TaskQueueClient.tp0, TaskQueueClient.σ0)) :
+    (◇ₜ (∃ₜ x : Loc, FlagStable.flagStaysTr x)) τ :=
+  TaskQueueFlagStableClient.taskQueueClient_flag_stays τ hbeh hfair hpos hinit
+
 /-! The specifications and the end-to-end corollaries depend only on the standard axioms. -/
 
 /--
@@ -136,5 +143,19 @@ info: 'Lantana.HeapLang.Examples.TaskQueueClient.liveness_safety' depends on axi
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms TaskQueueClient.liveness_safety
+
+/--
+info: 'Lantana.HeapLang.Examples.TaskQueueFlagStableClient.taskQueueClient_liveness_safety' depends
+ on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms TaskQueueFlagStableClient.taskQueueClient_liveness_safety
+
+/--
+info: 'Lantana.HeapLang.Examples.TaskQueueFlagStableClient.taskQueueClient_flag_stays' depends on
+ axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms TaskQueueFlagStableClient.taskQueueClient_flag_stays
 
 end LantanaTest.HeapLang.ExamplesQueue
