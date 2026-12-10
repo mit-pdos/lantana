@@ -36,10 +36,10 @@ this capability to create a parked record is a second guarded recursive predicat
 mixed variance); here it is an operation of the interface, whose continuation for the new context
 is a wand into the family of continuations.
 
-**The parent** (`parent_spec`) is proved by `wp_pcoind`, with the hypothesis `parentHyp`: the
+**The parent** (`parent_spec`) is proved by `pwp_pcoind`, with the hypothesis `parentHyp`: the
 parent's entry, or the loop head of `procA` as process `0`. The entry is `fork_spec` at the pair
-`(X ∨ pwp X, pwp X)` (the deposit through `pwp_hdep`, the child's `kwp` into `pwp` by
-`wp_pwp`), which ends at the loop head; the loop head is `procAHyp_pwp` of `Coop.lean`.
+`(X ∨ pwp X, pwp X)` (the deposit through `pwp_hdep`, the child's `kwp` into `pwp X` by
+`pwp_of_bot`), which ends at the loop head; the loop head is `procAHyp_pwp` of `Coop.lean`.
 
 **The initialisation** (`fork_wp`) and **safety** (`fork_safe`), as in `Coop.lean`: from the
 initial state `forkInit` (process `1`'s state cell `1`, process `0`'s save cell at `PARENT`), the
@@ -47,7 +47,7 @@ state invariants are allocated (process `0` runnable with `tokA` of its context,
 running), then the store: the schedulers' slots and the child's hold `tokA`, the parent's holds
 its initial record (`parent_resume`, which keeps the child's birth resources and the state
 invariant of process `1`) with `tokB`. In the closed world no thread of any configuration
-reachable from `([.boot], forkInit)` is stuck (`wp_adequacy`, unchanged). -/
+reachable from `([.boot], forkInit)` is stuck (`pwp_adequacy`, unchanged). -/
 
 noncomputable section
 
@@ -219,7 +219,7 @@ theorem parentHyp_pwp (hP : Contains P parentCode) (hA : Contains P procACode)
   iintro ⟨%h, %ha, Hpc, Hra, Hrun, Hc, Hbirth, #Hst⟩
   obtain ⟨rfl, rfl⟩ := ha
   iapply fork_spec hP hB hy hK pwp_hstep pwp_hdep (fun _ => or_intro_r)
-    (fun _ => wp_pwp.trans or_intro_r)
+    (fun _ => pwp_of_bot.trans or_intro_r)
   iframe Hpc Hrun Hbirth Hst
   iintro Hpc Hrun
   ileft
@@ -240,7 +240,7 @@ theorem parent_spec (hP : Contains P parentCode) (hA : Contains P procACode)
       (∃ v, Cell.mem (cntAddr 0) ↦ₘ v) ∗ childBirth ∗ stInv Nst 1) ⊢
       kwp 1 D P cs Pay (cut 1) (.run h) Φ := by
   iintro ⟨Hpc, Hra, Hrun, Hc, Hbirth, #Hst⟩
-  iapply wp_pcoind (parentHyp_pwp (D := D) (Nst := Nst) hP hA hB hy hK)
+  iapply pwp_pcoind (parentHyp_pwp (D := D) (Nst := Nst) hP hA hB hy hK)
   ileft
   iexists h
   isplitr
@@ -315,12 +315,12 @@ theorem forkInit_eq {l : Cell} {v : Nat} (h : forkInit l = some v) : v = forkVal
 `coopCells`), allocate the two state invariants (rank `0`: process `0` runnable with `tokA` of its
 context, process `1` running) and the store (rank `1`: the schedulers' slots and the child's hold
 `tokA`; the parent's holds its initial record, from `parent_resume`, which keeps the child's
-birth resources); `boot` is then safe against the interface (`boot_spec`), hence a `wp` against
-the empty interface over `coopDom` (`store_wp`). -/
+birth resources); `boot` is then safe against the interface (`boot_spec`), hence a weakest
+precondition against the empty interface at the empty hypothesis over `coopDom` (`store_wp`). -/
 theorem fork_wp [Stratified D] {Φ : Empty → KProp Nat U} :
     iprop([∗list] l ∈ coopCells, ∃ v, ⌜forkInit l = some v⌝ ∗ l ↦ₘ v) ⊢
       fupd coopDom (dec D) coopDom coopDom
-        (wp coopDom (dec D) ∅ coopDom (.boot : MExpr forkProg) Φ) := by
+        (pwp coopDom (dec D) ∅ ⊥ coopDom (.boot : MExpr forkProg) Φ) := by
   iintro ⟨⟨%v1, %e1, Hpc0⟩, ⟨%v2, %e2, Hie0⟩, ⟨%ve, -, Hepc0⟩, ⟨%v3, -, Ha00⟩, ⟨%v4, -, Ht00⟩,
     ⟨%v5, -, Hk00⟩, ⟨%v6, -, Hra0⟩, ⟨%v7, %e7, Htp0⟩, ⟨%v8, -, Hcur0⟩, ⟨%v9, -, Hsv0⟩,
     ⟨%v10, %e10, HB0⟩, ⟨%v11, %e11, HA0⟩,
@@ -413,7 +413,7 @@ theorem fork_safe (es' : List (MExpr forkProg)) (σ' : MState)
     (hsteps : ([.boot], forkInit) -·->ₜₚ* (es', σ')) : ∀ e' ∈ es', NotStuck (e', σ') := by
   obtain ⟨b, hb, hinit⟩ := exists_heap_init (I := Nat) (G := Unit) (U := CoopLabels) forkInit
     (ls := coopCells) (by decide) (fun _ _ => Option.some_ne_none _) unit_valid
-  refine (wp_adequacy (S := coopDom) (d := dec coopDec) (U := CoopLabels)
+  refine (pwp_adequacy (S := coopDom) (d := dec coopDec) (U := CoopLabels)
     (φ := fun _ => True) hb ?_ es' σ' hsteps).1
   refine hinit.trans ?_
   iintro ⟨HSI, Hls, -⟩

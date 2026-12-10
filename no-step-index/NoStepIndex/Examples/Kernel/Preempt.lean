@@ -63,7 +63,7 @@ back in the family. The corollaries `step_li_user`, `step_addi_user`, `step_load
 
 **The processes** (`procA_spec`, `procB_spec`), each as an arbitrary process `p`: from the
 first-run entry with interrupts off through `ei` (`step_ei_start`), then the loop by
-`wp_pcoind`, the prefix by `pwp_wp`. They are straight-line uses of the interruptible rules and
+`pwp_pcoind`, the prefix by `pwp_idem`. They are straight-line uses of the interruptible rules and
 never mention the handler or the scheduler; of the program they assume that it contains their
 code and has the handler (`HasHandler`).
 
@@ -643,7 +643,7 @@ theorem procAHyp_pwp (hH : HasHandler P) (hP : Contains P procACode) (hK : Kerne
 /-- **`procA`** as process `p`, from its first-run entry on hart `h` with interrupts off: the
 resources of `p` resumed on `h`, its trap frame and its counter. After `ei` it runs with
 interrupts on, by the interruptible rules: nothing about the handler, the scheduler or the other
-process. The loop is by `wp_pcoind`, the prefix by `pwp_wp`. -/
+process. The loop is by `pwp_pcoind`, the prefix by `pwp_idem`. -/
 theorem procA_spec (hH : HasHandler P) (hP : Contains P procACode) (hK : KernelCtx cs Pay)
     {p h r : Nat} (hp : p < 2) {Φ : Empty → KProp Nat U} :
     iprop(Cell.pc h ↦ₘ aEntryA ∗ Cell.reg h .ra ↦ₘ r ∗ procRun p h ∗ trapFrame p ∗
@@ -651,9 +651,9 @@ theorem procA_spec (hH : HasHandler P) (hP : Contains P procACode) (hK : KernelC
   have i41 : P.instr 41 = some .ei := hP.get (by simp [procACode])
   have i42 : P.instr 42 = some (.li .t0 0) := hP.get (by simp [procACode])
   iintro ⟨Hpc, Hra, Hrun, Htf, ⟨%n, Hc⟩⟩
-  iapply pwp_wp
+  iapply pwp_idem
   iapply pwp_mono_hyp
-    (fun c => wp_pcoind (procAHyp_pwp (D := D) hH hP hK hp) (E := c.1)
+    (fun c => pwp_pcoind (procAHyp_pwp (D := D) hH hP hK hp) (E := c.1)
       (e := c.2.1) (Φ := c.2.2))
   iapply step_ei_start pwp_hstep i41
   iframe Hpc Hra Hrun Htf
@@ -728,9 +728,9 @@ theorem procB_spec (hH : HasHandler P) (hP : Contains P procBCode) (hK : KernelC
   have i47 : P.instr 47 = some .ei := hP.get (by simp [procBCode])
   have i48 : P.instr 48 = some (.li .t0 0) := hP.get (by simp [procBCode])
   iintro ⟨Hpc, Hra, Hrun, Htf, ⟨%n, Hc⟩, ⟨%m, Hx⟩⟩
-  iapply pwp_wp
+  iapply pwp_idem
   iapply pwp_mono_hyp
-    (fun c => wp_pcoind (procBHyp_pwp (D := D) hH hP hK hp) (E := c.1)
+    (fun c => pwp_pcoind (procBHyp_pwp (D := D) hH hP hK hp) (E := c.1)
       (e := c.2.1) (Φ := c.2.2))
   iapply step_ei_start pwp_hstep i47
   iframe Hpc Hra Hrun Htf
@@ -844,11 +844,12 @@ abbrev preemptCells : List Cell :=
 both processes runnable) and the store (rank `1`: the processes' slots hold their initial records
 at their first-run entries, from `procA_resume` and `procB_resume`, which keep the trap frames and
 the private cells; the schedulers' slots hold `tokA`); `boot` is then safe against the interface
-(`boot_spec`), hence a `wp` against the empty interface over `coopDom` (`store_wp`). -/
+(`boot_spec`), hence a weakest precondition against the empty interface at the empty hypothesis
+over `coopDom` (`store_wp`). -/
 theorem preempt_wp [Stratified D] {Φ : Empty → KProp Nat U} :
     iprop([∗list] l ∈ preemptCells, ∃ v, ⌜preemptInit l = some v⌝ ∗ l ↦ₘ v) ⊢
       fupd coopDom (dec D) coopDom coopDom
-        (wp coopDom (dec D) ∅ coopDom (.boot : MExpr preemptProg) Φ) := by
+        (pwp coopDom (dec D) ∅ ⊥ coopDom (.boot : MExpr preemptProg) Φ) := by
   iintro ⟨⟨%v1, %e1, Hpc0⟩, ⟨%v2, %e2, Hie0⟩, ⟨%ve, -, Hepc0⟩, ⟨%v3, -, Ha00⟩, ⟨%v4, -, Ht00⟩,
     ⟨%v5, -, Hk00⟩, ⟨%v6, -, Hra0⟩, ⟨%v7, %e7, Htp0⟩, ⟨%v8, -, Hcur0⟩, ⟨%v9, -, Hsv0⟩,
     ⟨%v10, %e10, HB0⟩, ⟨%v11, %e11, HA0⟩,
@@ -942,7 +943,7 @@ theorem preempt_safe (es' : List (MExpr preemptProg)) (σ' : MState)
     (hsteps : ([.boot], preemptInit) -·->ₜₚ* (es', σ')) : ∀ e' ∈ es', NotStuck (e', σ') := by
   obtain ⟨b, hb, hinit⟩ := exists_heap_init (I := Nat) (G := Unit) (U := CoopLabels) preemptInit
     (ls := preemptCells) (by decide) (fun _ _ => Option.some_ne_none _) unit_valid
-  refine (wp_adequacy (S := coopDom) (d := dec coopDec) (U := CoopLabels)
+  refine (pwp_adequacy (S := coopDom) (d := dec coopDec) (U := CoopLabels)
     (φ := fun _ => True) hb ?_ es' σ' hsteps).1
   refine hinit.trans ?_
   iintro ⟨HSI, Hls, -⟩

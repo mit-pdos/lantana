@@ -11,7 +11,7 @@ on; a process may be resumed on either hart.
 ever; `procB` (`33`) adds `2` to a second private cell `[auxAddr p] = [50 + p]`, yields, increments
 its counter, yields, for ever (two call sites of `yield`, after each of which the running process
 is read again from `curAddr h`, as the hart may have changed). Each is verified as an arbitrary
-process `p < 2` (`procA_spec`, `procB_spec`) by `wp_pcoind` with its loop head, using
+process `p < 2` (`procA_spec`, `procB_spec`) by `pwp_pcoind` with its loop head, using
 `yield_spec` at the pair `(X ∨ pwp X, pwp X)` and nothing about the scheduler or the other
 process: the private cells stay in the caller's continuation. `procA_resume` and `procB_resume`
 turn them into the initial continuations of the processes' contexts.
@@ -26,11 +26,12 @@ scheduler.
 cells, the two state invariants are allocated (rank `0`, both processes runnable, each with
 `tokA` of its context), then the store (rank `1`, in the namespace `storeN`): the schedulers'
 slots hold `tokA`, the processes' their initial records with `tokB`. `boot_spec` gives `kwp` for
-`boot`, and `store_wp` a `wp` against the empty interface over `coopDom = cut 1 ∪ nspace 1 storeN`.
+`boot`, and `store_wp` a weakest precondition against the empty interface at the empty hypothesis
+over `coopDom = cut 1 ∪ nspace 1 storeN`.
 
 **Safety** (`coop_safe`): in the closed world (no application labels, `coopDec`), however the
 two harts interleave, no thread of any configuration reachable from `([.boot], coopInit)` is stuck
-(`wp_adequacy`, unchanged). -/
+(`pwp_adequacy`, unchanged). -/
 
 noncomputable section
 
@@ -183,7 +184,7 @@ theorem procA_spec (hP : Contains P procACode) (hy : Contains P yieldCode)
     iprop(Cell.pc h ↦ₘ aProcA ∗ Cell.reg h .ra ↦ₘ r ∗ procRun p h ∗
       (∃ v, Cell.mem (cntAddr p) ↦ₘ v)) ⊢ kwp 1 D P cs Pay (cut 1) (.run h) Φ := by
   iintro ⟨Hpc, Hra, Hrun, Hc⟩
-  iapply wp_pcoind (procAHyp_pwp (D := D) hP hy hK hp)
+  iapply pwp_pcoind (procAHyp_pwp (D := D) hP hy hK hp)
   iexists h
   isplitr
   · ipureintro; exact ⟨rfl, rfl⟩
@@ -304,7 +305,7 @@ theorem procB_spec (hP : Contains P procBCode) (hy : Contains P yieldCode)
       (∃ v, Cell.mem (cntAddr p) ↦ₘ v) ∗ (∃ v, Cell.mem (auxAddr p) ↦ₘ v)) ⊢
       kwp 1 D P cs Pay (cut 1) (.run h) Φ := by
   iintro ⟨Hpc, Hra, Hrun, Hc, Hx⟩
-  iapply wp_pcoind (procBHyp_pwp (D := D) hP hy hK hp)
+  iapply pwp_pcoind (procBHyp_pwp (D := D) hP hy hK hp)
   iexists h
   isplitr
   · ipureintro; exact ⟨rfl, rfl⟩
@@ -488,12 +489,12 @@ theorem schedRes_intro {h ve va vt vk vr vc vs : Nat} :
 /-- **The initialisation.** From the initial cells, allocate the two state invariants (rank `0`,
 with both processes runnable) and the store (rank `1`: the processes' slots hold their initial
 records, from `procA_resume` and `procB_resume`; the schedulers' slots hold `tokA`); `boot` is
-then safe against the interface (`boot_spec`), hence a `wp` against the empty interface over
-`coopDom` (`store_wp`). -/
+then safe against the interface (`boot_spec`), hence a weakest precondition against the empty
+interface at the empty hypothesis over `coopDom` (`store_wp`). -/
 theorem coop_wp [Stratified D] {Φ : Empty → KProp Nat U} :
     iprop([∗list] l ∈ coopCells, ∃ v, ⌜coopInit l = some v⌝ ∗ l ↦ₘ v) ⊢
       fupd coopDom (dec D) coopDom coopDom
-        (wp coopDom (dec D) ∅ coopDom (.boot : MExpr coopProg) Φ) := by
+        (pwp coopDom (dec D) ∅ ⊥ coopDom (.boot : MExpr coopProg) Φ) := by
   iintro ⟨⟨%v1, %e1, Hpc0⟩, ⟨%v2, %e2, Hie0⟩, ⟨%ve, -, Hepc0⟩, ⟨%v3, -, Ha00⟩, ⟨%v4, -, Ht00⟩,
     ⟨%v5, -, Hk00⟩, ⟨%v6, -, Hra0⟩, ⟨%v7, %e7, Htp0⟩, ⟨%v8, -, Hcur0⟩, ⟨%v9, -, Hsv0⟩,
     ⟨%v10, %e10, HB0⟩, ⟨%v11, %e11, HA0⟩,
@@ -593,7 +594,7 @@ theorem coop_safe (es' : List (MExpr coopProg)) (σ' : MState)
     (hsteps : ([.boot], coopInit) -·->ₜₚ* (es', σ')) : ∀ e' ∈ es', NotStuck (e', σ') := by
   obtain ⟨b, hb, hinit⟩ := exists_heap_init (I := Nat) (G := Unit) (U := CoopLabels) coopInit
     (ls := coopCells) (by decide) (fun _ _ => Option.some_ne_none _) unit_valid
-  refine (wp_adequacy (S := coopDom) (d := dec coopDec) (U := CoopLabels)
+  refine (pwp_adequacy (S := coopDom) (d := dec coopDec) (U := CoopLabels)
     (φ := fun _ => True) hb ?_ es' σ' hsteps).1
   refine hinit.trans ?_
   iintro ⟨HSI, Hls, -⟩

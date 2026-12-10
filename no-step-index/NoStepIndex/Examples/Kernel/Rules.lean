@@ -8,9 +8,10 @@ pair of families `V W : NSet Nm × MExpr P × (Empty → PROP) → PROP` with th
 `hstep : ∀ a, wpPre S d V a ⊢ W a` ("a step whose continuation is in `V` is in `W`"), and
 concludes `W (E, .run h, Φ)`. The two common pairs:
 
-* `(wp, wp)`, with `hstep := wp_hstep` (`wpPre_wp`), against any interface `J`;
+* `(pwp S d J ⊥, pwp S d J ⊥)`, with `hstep := pwp_bot_hstep` (`wpPre_pwp_bot`), against any
+  interface `J`, at the empty hypothesis;
 * `(X ∨ pwp S d J X, pwp S d J X)`, with `hstep := pwp_hstep` (`wpPre_pwp`), for parameterized
-  coinduction (`wp_pcoind`): a rule proves `pwp S d J X E (.run h) Φ`, and its continuation
+  coinduction (`pwp_pcoind`): a rule proves `pwp S d J X E (.run h) Φ`, and its continuation
   concludes with the coinduction hypothesis (`ileft`) or with `pwp` (`iright`, then a rule).
 
 **Interrupts off** (`step_*_fupd`; `step_*` is the same with `E' = E` and no masked update).
@@ -546,11 +547,12 @@ theorem step_boot (hstep : ∀ a, wpPre S d V a ⊢ W a) {E : NSet Nm} {Φ : Emp
     iexact H1
 
 omit [BIAffine PROP] in
-/-- The pair `(wp, wp)`, against any interface: a step whose continuation is in `wp` is in `wp`
-(`wpPre_wp`). -/
-theorem wp_hstep {J : Iface PROP Nm (MExpr P) Empty} (a : NSet Nm × MExpr P × (Empty → PROP)) :
-    wpPre S d (fun a => wp S d J a.1 a.2.1 a.2.2) a ⊢ wp S d J a.1 a.2.1 a.2.2 :=
-  wpPre_wp
+/-- The pair `(pwp ⊥, pwp ⊥)`, against any interface: a step whose continuation is in the weakest
+precondition at the empty hypothesis is in it (`wpPre_pwp_bot`). -/
+theorem pwp_bot_hstep {J : Iface PROP Nm (MExpr P) Empty}
+    (a : NSet Nm × MExpr P × (Empty → PROP)) :
+    wpPre S d (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) a ⊢ pwp S d J ⊥ a.1 a.2.1 a.2.2 :=
+  wpPre_pwp_fold a
 
 omit [BIAffine PROP] in
 /-- The pair `(X ∨ pwp S d J X, pwp S d J X)` of parameterized coinduction, against any
