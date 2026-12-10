@@ -35,7 +35,11 @@ for a freed cell); `heapOf` reads it as a function.
   empty hypothesis), `pwp_pure_reshape` takes a pure step of `r` given by a `PureExec` instance,
   inside the context (`gwp_pure_reshape`: after it the guarded hypothesis of `gwp` is usable at
   once), and `pwp_rec_reshape` β-reduces a call of
-  a function given by name (a definition unfolding to a `rec` value); the same for `twp`.
+  a function given by name (a definition unfolding to a `rec` value); the same for `twp`. At any
+  hypotheses, `gwp_bind_reshape` focuses on `r` with the hypotheses kept (bind is a closure of
+  the judgment), and `gwp_rec_reshape` β-reduces, after which the guarded hypothesis is usable at
+  once: so a recursive call under an evaluation context is closed by the coinduction hypothesis
+  (`StoredCodeFloor.sumTo_spec`).
   `pureExec_binop` is a `PureExec` instance for binary operations whose result is computed
   (HeapLang's own has the result only as an output and is not found by instance search).
 * For coinduction and induction (`pwp_coind_bot`, `twp_ind`): `wpPre_pure_step` (a pure step in
@@ -45,11 +49,14 @@ for a freed cell); `heapOf` reads it as a function.
   recursive call or after any one-step pure step.
 * `pwp_seq` (and `twp_seq`): sequencing `e₁; e₂`, by binding the whole first expression (the
   sequence is a call of a closure, and `hl_bind` would focus inside `e₁`).
-* Tactics (proof mode, for `pwp` and `twp` goals alike): `hl_pure` takes the next pure step and
-  normalises the expression (substitution, arithmetic) with `hl_norm` (lemmas in
+* Tactics (proof mode, for `pwp`, `gwp` and `twp` goals alike): `hl_pure` takes the next pure
+  step and normalises the expression (substitution, arithmetic) with `hl_norm` (lemmas in
   `HeapLangSimp`); `hl_pures` repeats it; `hl_rec` β-reduces a call of a named function;
-  `hl_bind` focuses on the next redex (the innermost one); `hl_value` finishes at a value. Each
-  fails cleanly when it does not apply (`hl_strict`).
+  `hl_bind` focuses on the next redex (the innermost one); `hl_value` finishes at a value. A `pwp`
+  goal stays one (its redex focused at the empty hypothesis); a `gwp` goal keeps its hypotheses
+  through `hl_bind`, and after a step its guarded hypothesis is usable at once. `hl_rec_release`
+  is `hl_rec` after which the guarded hypothesis is usable at once (`gwp_rec_reshape`), also from
+  a `pwp` goal. Each fails cleanly when it does not apply (`hl_strict`).
 
 How to step through a program: `hl_pures` until the next redex is not pure (`hl_rec` first at a
 call of a named function); then `hl_bind`, and apply the law of the redex
@@ -927,7 +934,10 @@ a pure step continues in `pwp` (`pwp_pure_step`, `pwp_pure_reshape`, `pwp_rec_re
 in the coinduction hypothesis `X` (`pwp_pure_step_coind`, `pwp_pure_reshape_coind`,
 `pwp_rec_reshape_coind`): a recursive call, reached after a step, is closed by the hypothesis,
 as Löb's hypothesis closes it in Iris. `pwp_bind_reshape` focuses on the first redex, with a
-weakest precondition at the empty hypothesis inside. -/
+weakest precondition at the empty hypothesis inside. For `gwp` at any hypotheses:
+`gwp_pure_reshape` and `gwp_rec_reshape` make the guarded hypothesis usable at once after the
+step, and `gwp_bind_reshape` keeps the hypotheses inside the context, so a recursive call under an
+evaluation context is closed by the hypothesis (`gwp_base`). -/
 
 section pwp
 
@@ -970,6 +980,26 @@ theorem gwp_pure_reshape {Y : NSet Nm × Exp × (Val → PROP) → PROP} [h : Re
   have := h.context
   rw [← h.fill_eq]
   exact gwp_pure_steps ((Language.pureExec_fill ctx hp).pureExec hφ)
+
+/-- Bind at the first redex of `e`, found by instance search, at any hypotheses: the redex at the
+same hypotheses, with the weakest precondition of its context as postcondition (`gwp_bind`). So
+a coinduction hypothesis usable at once stays usable inside an evaluation context (a recursive
+call under a context, after the β-step of the call being proved). -/
+theorem gwp_bind_reshape {Y : NSet Nm × Exp × (Val → PROP) → PROP} [h : Reshape e ctx r] :
+    gwp S d J X Y E r (fun v => gwp S d J X Y E (ctx (ofVal v)) Φ) ⊢ gwp S d J X Y E e Φ := by
+  have := h.context
+  rw [← h.fill_eq]
+  exact gwp_bind ctx
+
+/-- β-reduction of a named function `fv` at the first redex of `e`, at any hypotheses; after it
+the guarded hypothesis `Y` is usable at once (`gwp_pure_reshape`). This is the first step of the
+proof of a recursive function by coinduction: after it, a recursive call is closed by the
+hypothesis (`gwp_base`) also under an evaluation context (`gwp_bind_reshape`). -/
+theorem gwp_rec_reshape {Y : NSet Nm × Exp × (Val → PROP) → PROP} {fv v : Val} {f x : Binder}
+    {body : Exp} [h : Reshape e ctx (Exp.app (ofVal fv) (ofVal v))] (hf : fv = .rec_ f x body) :
+    gwp S d J Y Y E (ctx ((body.subst f fv).subst x v)) Φ ⊢ gwp S d J X Y E e Φ := by
+  subst hf
+  exact gwp_pure_reshape (hp := HeapLang.instPureExecBeta) trivial
 
 /-- A fork at the first redex of `e`, in its context, with the forked thread `ef` in the
 coinduction hypothesis or in `pwp` (`pwp_fork_hyp_ctx`): the context continues with `#()`. -/
@@ -1101,20 +1131,32 @@ elab "hl_strict " t:tactic : tactic => do
   evalTactic t
   if (← count) > n then throwError "hl_strict: the tactic reported an error"
 
-/-- Take the next pure step of the expression of a `pwp` or `twp` goal, inside its evaluation
-context, without normalising. -/
+/-- Take the next pure step of the expression of a `pwp`, `gwp` or `twp` goal, inside its
+evaluation context, without normalising. A `pwp` goal stays one; a `gwp` goal with the guarded
+hypothesis `Y` becomes one at `Y` usable at once (`gwp_pure_reshape`). -/
 macro "hl_pure_step" : tactic => `(tactic| first
   | hl_strict iapply pwp_pure_reshape trivial
   | hl_strict iapply pwp_pure_reshape rfl
+  | hl_strict iapply gwp_pure_reshape trivial
+  | hl_strict iapply gwp_pure_reshape rfl
   | hl_strict iapply twp_pure_reshape trivial
   | hl_strict iapply twp_pure_reshape rfl)
 
 /-- β-reduce a call of a named function (a definition unfolding to a `rec` value) at the first
-redex of a `pwp` or `twp` goal, keeping the recursive occurrences folded, and normalise. The pure
-tactics do not unfold definitions, so `hl_pures` stops at such a call. -/
+redex of a `pwp`, `gwp` or `twp` goal, keeping the recursive occurrences folded, and normalise.
+The pure tactics do not unfold definitions, so `hl_pures` stops at such a call. A `pwp` goal stays
+one (`hl_rec_release` makes its hypothesis usable at once instead). -/
 macro "hl_rec" : tactic => `(tactic| ((first
   | hl_strict iapply pwp_rec_reshape (by rfl)
+  | hl_strict iapply gwp_rec_reshape (by rfl)
   | hl_strict iapply twp_rec_reshape (by rfl)); try hl_norm))
+
+/-- `hl_rec` on a `pwp` or `gwp` goal, after which the guarded hypothesis is usable at once
+(`gwp_rec_reshape`): the first step of the proof of a recursive function by coinduction, after
+which a recursive call is closed by the hypothesis (`gwp_base`), also under an evaluation context
+(`hl_bind`, which keeps the hypotheses of a `gwp` goal). -/
+macro "hl_rec_release" : tactic =>
+  `(tactic| ((hl_strict iapply gwp_rec_reshape (by rfl)); try hl_norm))
 
 /-- Take the next pure step of the expression of a `pwp` or `twp` goal, inside its evaluation
 context, and normalise the result. -/
@@ -1123,14 +1165,18 @@ macro "hl_pure" : tactic => `(tactic| (hl_pure_step; try hl_norm))
 /-- Take pure steps as long as possible. -/
 macro "hl_pures" : tactic => `(tactic| repeat hl_pure)
 
-/-- Focus a `pwp` or `twp` goal on the first redex of its expression. -/
+/-- Focus a `pwp`, `gwp` or `twp` goal on the first redex of its expression. For a `pwp` goal the
+redex is at the empty hypothesis (`pwp_bind_reshape`); for a `gwp` goal it keeps the hypotheses
+(`gwp_bind_reshape`). -/
 macro "hl_bind" : tactic => `(tactic| first
   | hl_strict iapply pwp_bind_reshape
+  | hl_strict iapply gwp_bind_reshape
   | hl_strict iapply twp_bind_reshape)
 
-/-- Finish a `pwp` or `twp` goal at a value: prove the postcondition. -/
+/-- Finish a `pwp`, `gwp` or `twp` goal at a value: prove the postcondition. -/
 macro "hl_value" : tactic => `(tactic| first
   | hl_strict iapply pwp_value
+  | hl_strict iapply gwp_value
   | hl_strict iapply twp_value)
 
 /-! ## Sequencing

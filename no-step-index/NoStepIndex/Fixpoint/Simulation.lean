@@ -25,7 +25,9 @@ from the fixed point only, and **the closure need not be compatible with the ste
 need not be the greatest fixed point of `F₁`): `gpaco F₁ clo₁ ⊥ ⊥` is the closure of one step
 from itself (`gpaco_bot_le_rclo_step`), whatever the closure is. This is the form linking has:
 an operation of an interface is implemented for the continuations that are the client's own
-judgment, not for arbitrary ones. -/
+judgment, not for arbitrary ones (`pwp_bot_sim`, and through it `pwp_link_frame` against every
+interface and `pwp_link` against every interface that is monotone in the mask, in
+`NoStepIndex/Program/WeakestPre.lean`). -/
 
 namespace NoStepIndex
 namespace Lattice

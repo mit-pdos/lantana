@@ -94,7 +94,7 @@ variable {J J' : Iface (IProp I B U) (IName I) Expr Val} {r b : I}
 `fits_pwpAt` (the judgment fits at `r`) and of `pwpAt_mono` (it moves to a higher level, a larger
 interface and a larger mask), a judgment at the level `r` is the floor at `r` of the judgment at
 every level `b ≥ r`, against every interface `J' ≥ J`, at every mask `E' ⊇ E`. -/
-theorem pwpAt_floor [J.Composable] [J.FitsAt r]
+theorem pwpAt_floor [J.FitsAt r]
     (hσ : ∀ σ : State, Fits r (stateInterp (PROP := IProp I B U) σ))
     (hfork : ∀ v : Val, Fits r (forkPost (PROP := IProp I B U) v))
     (hE : NSet.Subset E (cut r)) (hΦ : ∀ v, Fits r (Φ v))

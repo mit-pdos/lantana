@@ -4,7 +4,7 @@ import NoStepIndex.Tower.Stored
 /-! # Stored code as floors: function specifications and one-shot tasks
 
 Two patterns of code stored in the heap, verified at **one ambient level `b`** (`pwpAt b`) against
-an arbitrary composable ambient interface `J`. The specification of the stored code is kept as the
+an arbitrary ambient interface `J`. The specification of the stored code is kept as the
 floor at a rank `r` (`Tower/Floor.lean`) of a judgment at the level `b`, as the queue of
 `Examples/TaskQueueFloor.lean` keeps its tasks. No hand-written fitting lemma and no `HasRank`
 instance is needed: every rank below is found by instance search through the abbreviations.
@@ -30,14 +30,17 @@ there is no rank condition on them, since the floor fits at `r` by construction.
   opens (`twice_spec`, `mkCounter_spec`, `mkCounterInv_spec`).
 * Recursive functions (`isFun_intro_coind`): the proof of `f a` is at the coinduction hypothesis
   `funHyp b f Pre Post Γ`, the Lean-level family of the calls of `f` at the mask `cut b` with `Γ`
-  and the precondition (`pwp_pcoind`). A recursive call reaches the hypothesis after a step
-  (`pwp_pure_reshape_coind`, `pwp_rec_reshape_coind`), so in **tail position** only: the bind rule
-  puts the redex at the empty hypothesis, so a recursive call under an evaluation context would
-  need the specification being proved. Such recursion goes through an interface
-  (`Examples/Closures.lean`).
+  and the precondition (`pwp_pcoind`). The hypothesis is usable after a step. A recursive call in
+  tail position reaches it by the step before the call (`pwp_pure_reshape_coind`,
+  `pwp_rec_reshape_coind`). A recursive call **under an evaluation context** reaches it too: the
+  β-step of the call being proved makes it usable at once (`hl_rec_release`, `gwp_rec_reshape`;
+  the goal becomes a `gwp` with the hypothesis usable at once), bind is a closure of the judgment
+  at all hypotheses, so the hypothesis stays usable inside the context (`hl_bind`, which on a
+  `gwp` goal is `gwp_bind_reshape`), and the call is closed by it (`gwp_base`), with the
+  postcondition of the specification weakened to the continuation (`gwp_wand`).
 * The call (`isFun_call`, `isFun_call_post`): at the mask `cut b` (no invariant of the level is
-  open), against a composable `J`, **at any coinduction hypothesis `X`**: the stored judgment is
-  at `⊥`, and `pwp_wand` moves it to `X`.
+  open), against every `J`, **at any coinduction hypothesis `X`**: the stored judgment is at `⊥`,
+  and `pwp_wand` moves it to `X`.
 
 **Programs** (HeapLang).
 * Higher order. `twice := λ f x, f (f x)`: from `isFun f P Q` and a closed entailment
@@ -46,6 +49,9 @@ there is no rank condition on them, since the floor fits at `r` by construction.
   `isFun g (λ _, R) (λ _ _, R)`, for any `R`, `repeat g` returns a recursive closure with
   `isFun _ (λ a, ⌜a is an integer⌝ ∗ R) (λ _ _, R)` (`repeat_spec`; the closure by
   `isFun_intro_coind` with `Γ = isFun g …`, `repeatClo_spec`).
+* Recursion under an evaluation context. `sumTo := rec f n := if n ≤ 0 then 0 else n + f (n - 1)`
+  computes `1 + ⋯ + n`: `isFun _ (λ a, ⌜a = k⌝) (λ a v, ⌜a = k ∧ v = 1 + ⋯ + k⌝)` (`sumTo_spec`,
+  by `isFun_intro_coind` with the recursive call closed by the hypothesis under `k + □`).
 * Closures that capture. `mkCounter := λ _, let c := ref 0; λ _, c ← !c + 1` returns a closure
   whose pre- and postcondition are the points-to of `c` (`mkCounter_spec`), or, for the same code,
   a closure that captures the handle of the invariant `∃ n, c ↦ n` of rank `0` and needs no
@@ -157,7 +163,7 @@ theorem isFun_le (h : r ≤ r') : isFun r b J f Pre Post ⊢ isFun r' b J f Pre 
 
 /-- **The call**, at the mask `cut b`, at any coinduction hypothesis `X`: the specification, the
 precondition, and what the postcondition gives. -/
-theorem isFun_call [J.Composable] {X : Cfg I U → QProp I U} {a : Val} {Φ : Val → QProp I U} :
+theorem isFun_call {X : Cfg I U → QProp I U} {a : Val} {Φ : Val → QProp I U} :
     isFun r b J f Pre Post ∗ Pre a ∗ (∀ v, Post a v -∗ Φ v) ⊢
       pwpAt b J X (cut b) hl(v(&f) v(&a)) Φ := by
   iintro ⟨#Hf, HP, HΦ⟩
@@ -168,7 +174,7 @@ theorem isFun_call [J.Composable] {X : Cfg I U → QProp I U} {a : Val} {Φ : Va
   · iexact HΦ
 
 /-- The call, with the postcondition of the specification. -/
-theorem isFun_call_post [J.Composable] {X : Cfg I U → QProp I U} {a : Val} :
+theorem isFun_call_post {X : Cfg I U → QProp I U} {a : Val} :
     isFun r b J f Pre Post ∗ Pre a ⊢ pwpAt b J X (cut b) hl(v(&f) v(&a)) (Post a) := by
   iintro ⟨#Hf, HP⟩
   iapply isFun_call
@@ -181,7 +187,7 @@ theorem isFun_call_post [J.Composable] {X : Cfg I U → QProp I U} {a : Val} :
 
 /-- **The consequence rule**: contravariant in the precondition, covariant in the postcondition.
 The specification is introduced again by `imodintro`, with itself (rank `r`) in the context. -/
-theorem isFun_weaken [J.Composable] (hPre : ∀ a, Pre' a ⊢ Pre a)
+theorem isFun_weaken (hPre : ∀ a, Pre' a ⊢ Pre a)
     (hPost : ∀ a v, Post a v ⊢ Post' a v) :
     isFun r b J f Pre Post ⊢ isFun r b J f Pre' Post' := by
   iintro #Hf
@@ -198,7 +204,7 @@ theorem isFun_weaken [J.Composable] (hPre : ∀ a, Pre' a ⊢ Pre a)
     iexact H
 
 /-- The consequence rule with the two entailments given as wands stored at `r`. -/
-theorem isFun_weaken_floor [J.Composable] :
+theorem isFun_weaken_floor :
     isFun r b J f Pre Post ∗ floor r iprop(□ ∀ a, Pre' a -∗ Pre a) ∗
         floor r iprop(□ ∀ a v, Post a v -∗ Post' a v) ⊢
       isFun r b J f Pre' Post' := by
@@ -235,8 +241,9 @@ abbrev funHyp (Γ : QProp I U) : Cfg I U → QProp I U := fun c =>
   iprop(∃ a : Val, ⌜c = (cut b, hl(v(&f) v(&a)), Post a)⌝ ∗ Γ ∗ Pre a)
 
 /-- **The introduction rule for recursive functions**, by parameterized coinduction: the proof
-of every call `f a` may stop at a call of `f` in the family `funHyp b f Pre Post Γ`, after a step
-(a recursive call in tail position). -/
+of every call `f a` may stop at a call of `f` in the family `funHyp b f Pre Post Γ`, after a step:
+a recursive call in tail position (`repeatClo_spec`), or, once the β-step of `f a` has made the
+hypothesis usable at once, a recursive call under an evaluation context (`sumTo_spec`). -/
 theorem isFun_intro_coind {Γ : QProp I U} [Persistent Γ] [FitsBelow r Γ]
     (h : ∀ a, Γ ∗ Pre a ⊢
       pwpAt b J (funHyp b f Pre Post Γ) (cut b) hl(v(&f) v(&a)) (Post a)) :
@@ -267,7 +274,7 @@ def twiceV : Val := hl_val(λ f x, f (f x))
 
 section Twice
 
-variable [InvGS I QBase U] {r b : I} {J : QIface I U} [J.Composable] {f : Val}
+variable [InvGS I QBase U] {r b : I} {J : QIface I U} {f : Val}
   {P : Val → QProp I U} {Q : Val → Val → QProp I U}
 
 /-- `twice f` returns a closure whose specification is obtained from that of `f` and a closed
@@ -312,7 +319,7 @@ abbrev repeatClo (g : Val) : Val :=
 
 section Repeat
 
-variable [InvGS I QBase U] {r b : I} {J : QIface I U} [J.Composable] {g : Val}
+variable [InvGS I QBase U] {r b : I} {J : QIface I U} {g : Val}
   {R : QProp I U}
 
 variable (R) in
@@ -371,6 +378,76 @@ theorem repeat_spec {X : Cfg I U → QProp I U} {E : NSet (IName I)} :
 
 end Repeat
 
+/-! ### Recursion under an evaluation context -/
+
+/-- The sum `1 + ⋯ + n` of the first `n` positive integers. -/
+def sumNat : Nat → Int
+  | 0 => 0
+  | n + 1 => ((n + 1 : Nat) : Int) + sumNat n
+
+/-- One step of the sum, at a positive integer. -/
+theorem sumNat_toNat {k : Int} (hk : ¬ k ≤ 0) : k + sumNat (k - 1).toNat = sumNat k.toNat := by
+  obtain ⟨n, rfl⟩ : ∃ n : Nat, k = (n : Int) + 1 := ⟨(k - 1).toNat, by omega⟩
+  have h₁ : ((n : Int) + 1 - 1).toNat = n := by omega
+  have h₂ : ((n : Int) + 1).toNat = n + 1 := by omega
+  rw [h₁, h₂, sumNat]
+  push_cast
+  rfl
+
+/-- `sumTo n` is `1 + ⋯ + n` (`0` for `n ≤ 0`), by a recursion whose call is **not in tail
+position**: the recursive call `f (n - 1)` runs under the evaluation context `n + □`. -/
+def sumToV : Val := hl_val(rec f n := if n ≤ #0 then #0 else n + f (n - #1))
+
+section SumTo
+
+variable [InvGS I QBase U] {r b : I} {J : QIface I U}
+
+/-- The precondition of `sumTo`: an integer argument. -/
+abbrev intArg : Val → QProp I U := fun a => iprop(⌜∃ k : Int, a = hl_val(#k)⌝)
+
+/-- The postcondition of `sumTo`: at the integer `k`, the sum `1 + ⋯ + k`. -/
+abbrev sumPost : Val → Val → QProp I U := fun a v =>
+  iprop(⌜∃ k : Int, a = hl_val(#k) ∧ v = hl_val(#(sumNat k.toNat))⌝)
+
+/-- **A recursive closure whose recursive call is under an evaluation context**, by
+`isFun_intro_coind`. After the β-step of the call being proved (`hl_rec_release`) the
+coinduction hypothesis is usable at once; `hl_bind` keeps it inside the context `k + □`, and the
+recursive call is closed by it (`gwp_base`) with the postcondition of the specification, weakened
+to the continuation (`gwp_wand`). -/
+theorem sumTo_spec : ⊢ isFun r b J sumToV intArg sumPost := by
+  refine isFun_intro_coind (Γ := iprop(emp)) fun a => ?_
+  iintro ⟨-, %ha⟩
+  obtain ⟨k, rfl⟩ := ha
+  hl_rec_release
+  hl_pures
+  by_cases hk : k ≤ 0
+  · isimp only [decide_eq_true hk]
+    hl_pures
+    hl_value
+    ipureintro
+    exact ⟨k, rfl, by rw [Int.toNat_of_nonpos hk]; rfl⟩
+  · isimp only [decide_eq_false hk]
+    hl_pures
+    hl_bind
+    iapply gwp_wand (Φ := sumPost (Val.lit (.int (k - 1))))
+    isplitl []
+    · iapply gwp_base
+      iexists Val.lit (.int (k - 1))
+      isplitr
+      · ipureintro; rfl
+      isplitr
+      · iempintro
+      · ipureintro; exact ⟨k - 1, rfl⟩
+    · iintro %v %hv
+      obtain ⟨j, hj, rfl⟩ := hv
+      cases hj
+      hl_pures
+      hl_value
+      ipureintro
+      exact ⟨k, rfl, by rw [sumNat_toNat hk]⟩
+
+end SumTo
+
 /-! ### Closures that capture a location -/
 
 /-- Create a counter: a fresh cell `c` holding `0`, and the closure that increments it. -/
@@ -381,7 +458,7 @@ abbrev counterState (c : Loc) : QProp I U := iprop(∃ n : Int, c ↦ hl_val(#n)
 
 section Counter
 
-variable [InvGS I QBase U] {r b : I} {J : QIface I U} [J.Composable]
+variable [InvGS I QBase U] {r b : I} {J : QIface I U}
 
 /-- `mkCounter ()` returns a closure whose pre- and postcondition are the state of its cell, and
 the cell. The specification is introduced from the empty context (the points-to is split off
@@ -478,9 +555,8 @@ abbrev isCell (N : Name → Prop) (l : Loc) : QProp I U := invP N (cellBody r b 
 example (N : Name → Prop) (l : Loc) : HasRank (isCell r b J Pre Post N l) (Rank.succ r) :=
   inferInstance
 
-variable {r b J Pre Post} [J.Composable] {N : Name → Prop} {l : Loc}
+variable {r b J Pre Post} {N : Name → Prop} {l : Loc}
 
-omit [J.Composable] in
 /-- `set l g` puts a closure with the specification of the cell into it, at the level `b`, at any
 mask that contains the names of the cell. -/
 theorem set_spec (hrb : r < b) {X : Cfg I U → QProp I U} {E : NSet (IName I)}
@@ -546,7 +622,7 @@ abbrev truePost : Val → Val → QProp I U := fun _ _ => iprop(True)
 
 section MainA
 
-variable [InvGS I QBase U] {r b : I} {J : QIface I U} [J.Composable]
+variable [InvGS I QBase U] {r b : I} {J : QIface I U}
 
 /-- **The main program of part A**, at the level `b`, with the cell at a rank `r` with
 `1 ≤ r < b` (the counters' invariants have rank `0`, their handles rank `1`). The forked thread
@@ -651,7 +727,7 @@ example : FitsBelow (Rank.succ r) (isCell r b J Pre Post N l) := inferInstance
 
 /-- **A closure that captures the cell's handle**, specified at the rank `Rank.succ r` of the
 handle: it calls the cell's content. At the rank `r` of the cell the introduction fails. -/
-theorem mkCaller_spec [J.Composable] (hrb : r < b) {X : Cfg I U → QProp I U}
+theorem mkCaller_spec (hrb : r < b) {X : Cfg I U → QProp I U}
     {E : NSet (IName I)} :
     isCell r b J Pre Post N l ⊢ pwpAt b J X E hl(v(&mkCallerV) #l)
       (fun g => isFun (Rank.succ r) b J g Pre Post) := by
@@ -671,7 +747,7 @@ theorem mkCaller_spec [J.Composable] (hrb : r < b) {X : Cfg I U → QProp I U}
 
 /-- The caller is stored in a cell of the rank `Rank.succ r` (below the level `b`), whose
 content calls the content of the cell of rank `r`. -/
-theorem storeCaller_spec [J.Composable] (hrb : Rank.succ r < b)
+theorem storeCaller_spec (hrb : Rank.succ r < b)
     (hN' : ∀ l : List Name, ∃ i, i ∉ l ∧ N' i) {X : Cfg I U → QProp I U} {E : NSet (IName I)} :
     isCell r b J Pre Post N l ⊢ pwpAt b J X E hl(v(&storeCallerV) #l)
       (fun v => iprop(∃ l' : Loc, ⌜v = hl_val(#l')⌝ ∗
@@ -740,7 +816,7 @@ abbrev isSlot (N : Name → Prop) (Post : Val → QProp I U) (s : Loc) : QProp I
 variable {r b J} {N : Name → Prop} {Post : Val → QProp I U} {s : Loc}
 
 /-- **Running a task**, at the mask `cut b`, at any coinduction hypothesis. -/
-theorem isTask_run [J.Composable] {X : Cfg I U → QProp I U} {f a : Val} {Φ : Val → QProp I U} :
+theorem isTask_run {X : Cfg I U → QProp I U} {f a : Val} {Φ : Val → QProp I U} :
     isTask r b J f a Post ∗ (∀ v, Post v -∗ Φ v) ⊢ pwpAt b J X (cut b) hl(v(&f) v(&a)) Φ := by
   iintro ⟨Ht, HΦ⟩
   iapply pwp_wand
@@ -775,7 +851,7 @@ abbrev recvHyp : Cfg I U → QProp I U := fun c =>
 
 /-- One round of `recv`: an empty slot loops back to the hypothesis (after the β-step of the
 match's branch); a full slot is emptied and its task run in tail position. -/
-theorem recvHyp_pwp [J.Composable] (hrb : r < b) (c : Cfg I U) :
+theorem recvHyp_pwp (hrb : r < b) (c : Cfg I U) :
     recvHyp r b J N Post s c ⊢ pwpAt b J (recvHyp r b J N Post s) c.1 c.2.1 c.2.2 := by
   iintro ⟨%hc, #Hslot⟩
   subst hc
@@ -810,7 +886,7 @@ theorem recvHyp_pwp [J.Composable] (hrb : r < b) (c : Cfg I U) :
       iexact H
 
 /-- **`recv`** returns with the postcondition of the slot's tasks, at the mask `cut b`. -/
-theorem recv_spec [J.Composable] (hrb : r < b) :
+theorem recv_spec (hrb : r < b) :
     isSlot r b J N Post s ⊢ pwpAt b J ⊥ (cut b) hl(v(&recvV) #s) Post := by
   iintro #Hslot
   iapply pwp_pcoind (recvHyp_pwp (r := r) (J := J) (N := N) (Post := Post) (s := s) hrb)
@@ -842,7 +918,7 @@ abbrev taskPost (x : Loc) : Val → QProp I U := fun _ => iprop(x ↦ hl_val(#1)
 
 section Client
 
-variable [InvGS I QBase U] {r b : I} {J : QIface I U} [J.Composable]
+variable [InvGS I QBase U] {r b : I} {J : QIface I U}
 
 /-- **The task's specification**, an ordinary judgment at the level `b`: from the points-to of
 `x` and the handle of `y`'s invariant (rank zero), opened twice at the level `b`. -/
