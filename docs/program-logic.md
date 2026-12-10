@@ -2,9 +2,11 @@
 
 The program logic of Lantana is a weakest precondition `lWP` for one thread of a language with a
 thread pool, in which every step pays for the obligations of the thread.  This note describes
-the configurations, their steps and the runs with their events, one step of `lWP` and its
-evaluation contexts, the lifting lemmas, HeapLang's laws, and the tactics that take HeapLang's
-steps.  What a step does to the
+the configurations, their steps and the runs with their events, one step of `lWP`, its
+coinduction hypotheses and its evaluation contexts, the ranks of propositions and the domain of
+the invariants that an update may open, the judgment over a cut of that domain for
+specifications stored in invariants, the lifting lemmas, HeapLang's laws, and the tactics that
+take HeapLang's steps.  What a step does to the
 obligation model (the rounds, the nodes of crashed threads) is described in `docs/model.md`,
 §4–§5.
 
@@ -13,7 +15,10 @@ obligation model (the rounds, the nodes of crashed threads) is described in `doc
 | `ProgramLogic/Language.lean` | `Crash`; additions to Iris-Lean's language interface (§1) |
 | `ProgramLogic/Configuration.lean` | configurations, thread steps, runs and their events, activity (§1) |
 | `ProgramLogic/HistoryInterp.lean` | the ghost history, the state interpretation (§2) |
-| `ProgramLogic/WeakestPre.lean` | `lWP`, its step `lwp.step`, its rules (§2) |
+| `ProgramLogic/WeakestPre.lean` | `lWP`, its step `lwp.step`, coinduction, its rules (§2) |
+| `ProgramLogic/Coind.lean` | the tactic `lwp_coind` (§2) |
+| `BaseLogic/IProp.lean`, `BaseLogic/FUpd.lean`, `BaseLogic/Invariants.lean` | propositions and their ranks, the interpretation and the domain of the invariants, invariants (§2.2) |
+| `ProgramLogic/Cut.lean`, `CutLift.lean` | the judgment over a cut, its rank, its lifting (§2.3) |
 | `ProgramLogic/Lifting.lean`, `EctxLifting.lean`, `OwnedActions.lean` | the lifting lemmas (§3) |
 | `HeapLang/Instances.lean` | HeapLang as a language, its class instances (§4) |
 | `HeapLang/PrimitiveLaws.lean` | HeapLang's ghost state, the token, the primitive laws (§4) |
@@ -94,13 +99,14 @@ with one entry per position, the state, the pool and the events of the step into
 interpretation receives the events of the history (`histEvents`), so a proof learns the events
 so far from it and never keeps a list of its own.
 `lWP e @ s; i; E {{ Φ }}` is the weakest precondition of the expression `e` run by thread `i`.
-It is the least fixpoint of `lwp.pre` (`lwp.Internal.lfp`, over the uncurried arguments of
-`lwp.Internal.pre'`), as in Iris-Lean's `TotalWeakestPre`, and it is not sealed: `lwp_unfold`
-unfolds it and `lwp_ne` is its non-expansiveness.  `lwp.pre` gives the postcondition of a value
-under a model update, `|={E}=>m Φ v`; otherwise one step `lwp.step`, after which the thread
-continues with `lWP` and each forked thread `len + j` runs with the postcondition
-`lwp.liftTerm (len + j) forkPost`, that is `Th.done (len + j) ∗ forkPost (len + j) v`: a forked
-thread closes its node before it ends.
+It is the greatest fixed point of `lwp.pre` (over the uncurried arguments of
+`lwp.Internal.pre'`), and it is not sealed: `lwp_unfold` unfolds it.  `lwp.pre` gives the
+postcondition of a value under a model update, `|={E}=>m Φ v`; otherwise one step `lwp.step`,
+after which the thread continues with `lWP` and each forked thread `len + j` runs with the
+postcondition `lwp.liftTerm (len + j) forkPost`, that is `Th.done (len + j) ∗ forkPost (len + j)
+v`: a forked thread closes its node before it ends.  A greatest fixed point lets a thread run
+for ever, as a server loop does; liveness comes from the obligations, whose fuel every step
+pays (§3; `docs/adequacy.md`, §5.4).
 
 `lwp.step s i E e₁ ν` quantifies over every evaluation context `K` (with
 `Language.Context (fill K)`, §2.1) and every pool `tp` in which thread `i` runs `fill K e₁`,
@@ -116,8 +122,8 @@ position `n` and a state `σ₁`, the step runs in phases:
    and the fairness witnesses follow the move of the step under the declared fairness
    assumptions (`Fairness.Assumptions.move`);
 4. the physical round `mphys` from that view to the view of the new configuration: the model
-   moves to position `n + 1`, the forked threads' pieces come out and the later credits of the
-   step are granted, a model update runs, and the crashed threads change;
+   moves to position `n + 1`, the forked threads' pieces come out, a model update runs, and the
+   crashed threads change;
 5. a model update at position `n + 1`;
 6. the invariants are closed with the history extended by the new configuration and the events
    `es`, so that the state interpretation is given back at the events so far with `es`
@@ -129,20 +135,57 @@ weakest preconditions, `lWP` thus has a thread id, sees the history, quantifies 
 of the thread, runs the rounds of the obligation model between model updates, and records the
 events of each step where Iris-Lean's weakest precondition is given the events to come.
 
-Induction on `lWP`, `lwp_ind_strong`, takes any predicate `Ψ`, non-expansive or not.  It applies
-the induction principle of the least fixpoint to the closure `fun x => ∀ y, x ≡ y → Ψ y`, which
-is non-expansive, and a rewriting along the internal equality brings each case back to `Ψ`
-(`lwp.Internal.lfp_ind_strong`).  `lwp_ind` is its form without the fixpoint in the hypothesis.
+**The coinduction hypotheses.**  `lWP⟨r, g⟩ e @ s; i; E {{ Φ }}` is `lWP` with two
+*coinduction hypotheses* `r g : lwp.Hyp Expr Val GF`, families of propositions on the arguments
+`(i, E, e, Φ)` of `lWP` (`lwp.gen`).  It is generalized parameterized coinduction (`gpaco`,
+`no-step-index/NoStepIndex/Fixpoint/GPaco.lean`) over `lwp.pre`, up to the closure `lwp.clo`
+under which `lWP` is closed: bind, weakening of the mask and the postcondition, model updates,
+and custody of the state interpretation (`lwp.bindClo`, `lwp.weakenClo`, `lwp.mupdClo`,
+`lwp.stateInterpClo`).
+`r` may be used at once (`lwp_base : r (i, E, e, Φ) ⊢ lWP⟨r, g⟩ e …`), `g` only after a step
+(`lwp_step_intro`: one `lwp.pre` whose continuations are at `⟨g, g⟩` proves `lWP⟨r, g⟩`).  The
+plain `lWP e …` is the judgment at `⊥` (`Lwp.noHyp`), it holds at any hypotheses
+(`lwp_plain`), and `lwp_hyp_mono` raises them.
 
-The rules are those of a weakest precondition: the updates around `lWP` (`fupd_lwp`, `mupd_lwp`,
-`lwp_fupd`, `lwp_mupd`), monotonicity (`lwp_strong_mono_mupd`, from which the other forms
-follow), `lwp_bind` (§2.1), the atomic rule `lwp_atomic_mupd`, framing and the wands, and the
-later credits (`lwp_credit_later` for a transfinite credit `£ₒ 1`, `lwp_credit_laterN`).  There
-are no `Proper` instances, only a `NonExpansive` instance and dist lemmas.  The proof-mode
-instances, after Iris-Lean's `WeakestPre`, frame into
+A loop is proved by coinduction on a family of judgments, the instances `x` of a resource
+`I x`:
+
+```lean
+theorem lwp_coind {A : Type _} {I : A → IProp GF} {e : A → Expr} {Φ : A → Val → IProp GF} :
+    □ (∀ g' : lwp.Hyp Expr Val GF, □ (∀ a, g a -∗ g' a) -∗
+        □ (∀ x, I x -∗ g' (i, E, e x, Φ x)) -∗
+        ∀ x, I x -∗ lWP⟨r, g'⟩ (e x) @ s; i; E {{ Φ x }}) ⊢
+      ∀ x, I x -∗ lWP⟨r, g⟩ (e x) @ s; i; E {{ Φ x }}
+```
+
+The body proves the family at `⟨r, g'⟩` for a fresh `g'` above `g` that holds of the family
+itself, so the family may be used only after a step, when the goal has come to `⟨g', g'⟩`: a
+loop cannot prove itself without running.  `lwp_coind_le` states `g ≤ g'` as a pure fact, with
+which `lwp_hyp_mono` restates the judgments of the context at `g'` in a nested loop;
+`lwp_coind_gen` and `lwp_coind_gen_le` let the thread and the mask vary along the family.
+`lwp_coind_plain` is the coinduction of the greatest fixed point for the plain `lWP`: a family
+that steps into itself or into `lWP` is below `lWP`.
+
+The tactic `lwp_coind as IH generalizing %x` (`ProgramLogic/Coind.lean`) applies
+`lwp_coind_le` to a goal `lWP⟨r, g₀⟩ e …`: the spatial context and the generalized variables
+are reverted and form the family, at the goal's thread and mask; afterwards the goal is
+`lWP⟨r, g⟩ e …` for a fresh `g` and `IH : ∀ x, H₁ -∗ … -∗ lWP⟨g, g⟩ e …` is intuitionistic.
+After a step the goal is at `⟨g, g⟩`, and `iapply IH $$ %x' H₁ …` closes it.  `with g hg` names
+the hypothesis and keeps `hg : g₀ ≤ g`.  Every rule that a loop uses is therefore stated at
+any `⟨r, g⟩`, and a rule that takes a step asks for what follows the step at `⟨g, g⟩`: the
+lifting lemmas (§3), HeapLang's pure steps, its fork and the step tactics (§4, §5);
+`LantanaTest/HeapLang/Coind.lean` checks that a step takes a goal at `⟨r, g⟩` to `⟨g, g⟩` and a
+plain goal to a plain one.
+
+The rules are those of a weakest precondition, at any coinduction hypotheses: the updates around
+`lWP` (`fupd_lwp`, `mupd_lwp`, `lwp_fupd`, `lwp_mupd`), monotonicity (`lwp_strong_mono_mupd`,
+from which the other forms follow), `lwp_bind` (§2.1), the atomic rule `lwp_atomic_mupd`, whose
+premise is plain, custody of the state interpretation (`lwp_stateInterp_mupd`, §3), framing and
+the wands.  The proof-mode instances, after Iris-Lean's `WeakestPre`, frame into
 the postcondition, eliminate fancy, basic and model updates in front of `lWP` (mask-changing ones
-in front of an atomic expression, with error messages for a wrong mask), and open accessors
-(`ElimAcc`).
+in front of an atomic expression, with error messages for a wrong mask), open accessors
+(`ElimAcc`), and apply a plain judgment or a plain specification to a goal at hypotheses
+(`fromAssumptionLwpPlain`, `intoWandLwpPlain`).
 
 ### 2.1 Evaluation contexts
 
@@ -155,7 +198,8 @@ a value when `e` is not, a step of `e` is a step of `fill K e`, and every step o
 
 ```lean
 theorem lwp_bind (K : Ectx) [Language.Context (fill K)] :
-    lWP e @ s; i; E {{ v, lWP (fill K v) @ s; i; E {{ Φ }} }} ⊢ lWP (fill K e) @ s; i; E {{ Φ }}
+    lWP⟨r, g⟩ e @ s; i; E {{ v, lWP⟨r, g⟩ (fill K v) @ s; i; E {{ Φ }} }} ⊢
+      lWP⟨r, g⟩ (fill K e) @ s; i; E {{ Φ }}
 ```
 
 Iris-Lean's weakest preconditions do not mention contexts in their definition, because their
@@ -203,14 +247,117 @@ cycle of a machine, would then need an argument about the whole language (for `c
 another expression reads the heap), and a language need not have one.  With declared contexts,
 a law is about its own step, and a language chooses the contexts it binds at.
 
+### 2.2 Ranks and the domain of the invariants
+
+The propositions `IProp GF` are those of the model of `no-step-index/` at a world signature
+`GF : WorldSig` (`BaseLogic/IProp.lean`): a rank order `GF.I`, the cameras of the ghost state
+`GF.G` and the application labels `GF.U`.  A proposition is a predicate on a tower of resource
+worlds indexed by ranks (`no-step-index/README.md`); there are no step-indices.
+
+A proposition *fits* at a rank `r` when it observes only the part of the world below `r`
+(`Fits r P`).  `HasRank P r` gives a rank at which `P` fits, found by instance search: for the
+connectives and modalities, for binders whose body has a rank that does not depend on the bound
+variable, for ghost ownership (rank zero), for invariants, and for the definitions that have an
+instance of their own (search does not unfold a `def`).  `IPropAt GF r` is the type of the
+propositions that fit at `r`, `{P : IProp GF // Fits r P}`: a ranked statement quantifies over
+these, not over `IProp GF`.
+
+An invariant `inv N P` holds a proposition of some rank `r` (`[HasRank P r]`), and its handle is
+one rank above, at `Rank.succ r` (`HasRank.inv`), so that no invariant can hold itself.  Opening
+it gives its body (`inv_acc`), and allocating and opening it need the rank `r` in the domain
+(`BaseLogic/Invariants.lean` exports the library's rules, stated at an invariant state `G`, here
+`InvDomain.invGS`, whose `InDomain G r` comes from `InDomain GF r` below):
+
+```lean
+theorem inv_acc {E : CoPset} {N : Namespace} {P : IProp I B U} [HasRank P r] [InDomain G r]
+    (hsub : ↑N ⊆ E) : ⊢ inv N P ={E, E \ ↑N}=∗ P ∗ (P ={E \ ↑N, E}=∗ True)
+```
+
+The invariant state of a world is two classes (`BaseLogic/FUpd.lean`).  `InvGS GF` is the
+interpretation of the application labels, which propositions may depend on.  `InvDomain GF` is
+*the invariant domain*: the names of the invariants that world satisfaction holds, and so that a
+fancy update may open; only updates and judgments take it.  `InvDomain.full` holds every name,
+`InvDomain.cut b` the names of the ranks below `b`.  `FullDomain GF` says that every name is in
+the domain, as for a closed program, and `InDomain GF r` that the names of rank `r` are; the
+first gives the second (`FullDomain.inDomain`), and a rank below `b` is in the cut at `b`
+(`InDomain.cut_of_lt`).  An update over a cut lifts to every domain that contains the cut
+(`fupd_lift_cut`, and `fupd_lift_cut_bracket` for an update that opens to the empty mask, runs
+a middle part and closes again).
+
+So a statement takes `[InvGS GF]` where its propositions contain records or temporal formulas
+(`docs/adequacy.md`), and nothing for forest predicates, points-to and `inv`; `[InvDomain GF]`
+in addition where it states an update, `lWP` or a triple; and `[FullDomain GF]`, or
+`[InDomain GF r]` for the ranks it needs, where it opens or allocates an invariant.  A
+proposition is the same inside a cut and outside it (`LantanaTest/CutPredicates.lean`).
+Adequacy's premise binds a domain with `[FullDomain GF]` (`docs/adequacy.md`, §5.1).
+
+The program logic's own propositions have small ranks: the state interpretation has rank zero,
+since it holds no invariant (`StateInterpRank`), hence so has the history interpretation
+(`historyInterp_hasRank`), and so has the postcondition of forked threads (`ForkPostRank`).  The
+judgment over a cut asks for both classes (§2.3); the temporal formulas and the guarantees ask
+for the first (`docs/adequacy.md`).
+
+### 2.3 Specifications stored in invariants: the judgment over a cut
+
+A specification stored in an invariant, such as a task that one thread leaves for another, must
+have a rank.  The plain `lWP` has none: its updates run over world satisfaction at the whole
+domain, where they may open any invariant, and its temporal layer holds the registry, which
+holds formulas of every rank.  The judgment over a cut has one (`ProgramLogic/Cut.lean`):
+
+```lean
+def lwpCut [InvGS GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF] (b : GF.I)
+    (s : Stuckness) (i : ThreadId) (E : CoPset) (e : Expr) (Φ : Val → IProp GF) : IProp GF :=
+  letI : InvDomain GF := InvDomain.cut b
+  letI := TemporalInterp.empty (Expr := Expr) (State := State) (Event := Event) (GF := GF)
+  lWP e @ s; i; E {{ Φ }}
+```
+
+It is the plain `lWP` over the domain cut at `b`, which opens only invariants of ranks below
+`b`, with the temporal layer that holds nothing (`TemporalInterp.empty`), so that it registers no
+temporal formula.  It takes no domain: it is the same proposition whatever the domain around
+it.  Where the state interpretation and the postcondition of forked threads have rank zero, it
+fits at every rank `t ≥ b` at which its postcondition fits (`fits_lwpCut`), and instance search
+finds its rank, the maximum of `b` and the rank of the postcondition (`lwpCut_hasRank`).  A
+specification `□ (P -∗ lwpCut b s i E e Φ)` thus has the largest of `b` and the ranks of `P`
+and `Φ`, and an invariant holding it is one rank above (`LantanaTest/LwpCut.lean`,
+`spec_hasRank`).
+
+`lwpCut_eq` and `lwpCut_unfold` unfold it, and `lwpCut_wand` and `lwpCut_mono` weaken its
+postcondition.  The tactic `lwp_cut` enters the cut in a proof: it unfolds every judgment over
+the same cut to `lWP` and makes `InvDomain.cut b` and `TemporalInterp.empty` the local
+instances, so that the rules and tactics of `lWP` apply.  A specification stated at any domain
+and any temporal layer, with `InDomain GF r` for the ranks it opens, is used inside the cut at
+`b` for those `r < b` (`InDomain.cut_of_lt`).  `Flag.set_spec` is stated so, with ranks zero and
+one, and `LantanaTest/LwpCut.lean` turns it into a task over a cut, stores the task in an
+invariant, takes it out and runs it (`setTask`, `set_task`, `set_task_run`, `init_set_task`).
+
+A judgment over the cut runs over every domain that contains the cut, at every temporal layer
+(`ProgramLogic/CutLift.lean`):
+
+```lean
+theorem lwp_lift_cut (hb : NSet.Subset (NoStepIndex.cut b) D.dom) {s : Stuckness}
+    {i : ThreadId} {E : CoPset} {e : Expr} {Φ : Val → IProp GF} :
+    lwpCut b s i E e Φ ⊢ lWP e @ s; i; E {{ Φ }}
+```
+
+Each step is lifted as one bracket of masks (`fupd_lift_cut_bracket`, `lwp_step_lift_cut`), with
+the temporal layer framed, and so is the model update of a value (`mupd_lift_cut_temporal`); the
+model updates over a cut have ranks and lift as the fancy update does
+(`BaseLogic/Model/Cut.lean`).  `lwp_lift_cut_full` is the lift under `[FullDomain GF]`,
+`lwp_lift_cut_wand` runs the judgment with the postcondition of its receiver at any coinduction
+hypotheses, and `lwpCut_lift_cut` moves it to a larger cut.  `LantanaTest/LwpCutLift.lean`
+takes a judgment stored beside an exclusive token out once, and runs a persistent one twice.
+
 ## 3. The lifting lemmas
 
 The lifting lemmas turn the steps of the language into rules of `lWP`, after Iris-Lean's
-`Lifting` and `EctxLifting`, and each step carries the obligation interface.  A step of thread `i`
-takes its bill `thCarriers i G` with one unit of fuel of each obligation of the bill,
-`Obl.fuels G 1`, and the layers `Wit.layers R` of a set `R` of witnesses.  It gives back the bill, a
-credit to each witness (`Wit.creds R`), later credits (`alc`), and to each forked thread `j` its
-running handle `thActive j`, no children `thKids j ∅` and an empty bill `thCarriers j ∅`.
+`Lifting` and `EctxLifting`, and each step carries the obligation interface.  Each concludes
+`lWP⟨r, g⟩` and asks for the weakest preconditions of the thread and of the forked threads after
+the step at `⟨g, g⟩`, so that a loop's coinduction hypothesis is usable there (§2).  A step of
+thread `i` takes its bill `thCarriers i G` with one unit of fuel of each obligation of the bill,
+`Obl.fuels G 1`, and the layers `Wit.layers R` of a set `R` of witnesses.  It gives back the bill,
+a credit to each witness (`Wit.creds R`), and to each forked thread `j` its running handle
+`thActive j`, no children `thKids j ∅` and an empty bill `thCarriers j ∅`.
 
 A step also answers for the declared fairness assumptions.  `lwp_lift_step_gen` and
 `lwp_lift_step_gen_si` take the counts `Fair.counts c` of some assumptions and fairness
@@ -223,9 +370,9 @@ nothing (`Fairness.Assumptions.Ungranted`), and the pure ones take `NeverGranted
 Under a declaration of actions owned by threads, the lemmas of `OwnedActions.lean` take the
 thread's counts and ask no fact about the grants of a step (`docs/fairness.md`, §4); each has
 the name of its general form with the suffix `_owned`.  The one a thread of a machine applies
-at every step is `lwp_lift_step_or_crashed_later_owned`: the step keeps the crash statuses, the
+at every step is `lwp_lift_step_or_crashed_fupd_owned`: the step keeps the crash statuses, the
 thread learns at the step whether it is crashed, pays its bill or steps for free, and the
-update after the step has the shape of Iris-Lean's (`lwp_lift_step_or_crashed_later` with
+update after the step has the shape of Iris-Lean's (`lwp_lift_step_or_crashed_fupd` with
 general counts).
 
 The lemmas come at two levels.  `lwp_lift_step_gen`, `lwp_lift_step_or_crashed`,
@@ -268,22 +415,21 @@ Which lemma to use:
   from what the step produced (`alwaysIGuar_alloc`), stores its record in that invariant and
   closes it (`mupd_fupd_acc_gen`).  The form with a fancy update and then a model update at
   `E` follows by `mupd_fupd_left`.  `lwp_lift_step_gen_si` is a corollary.
-- A proof written for Iris-Lean's `wp_lift_step`: `lwp_lift_step_gen_later`, and
-  `lwp_lift_step_later` for a step that keeps the statuses and grants nothing.  After the bill
-  has come back, they ask, under a later and from one credit `£ 1` (Iris-Lean's notation;
-  `£ 1` is `£ₙ 1`), a fancy update from the empty mask that returns the state interpretation
-  and the weakest preconditions.  The bill is presented per step and not under the later: the
-  step's only later comes after the progress round has used the bill, and with transfinite
-  step indices a later does not distribute over `∃` or `∗`.  A premise in Iris-Lean's shape,
-  `▷ ∀ step, …`, still implies this one (`later_forall`).
+- A proof written for Iris-Lean's `wp_lift_step`: `lwp_lift_step_gen_fupd`,
+  `lwp_lift_step_or_crashed_fupd` for a step that keeps the statuses, and `lwp_lift_step_fupd`
+  for a step that keeps the statuses and grants nothing.  After the bill has come back, they ask
+  a fancy update from the empty mask back to `E` that returns the state interpretation and the
+  weakest preconditions (in `lwp_lift_step_gen_fupd`, also the nodes of the threads the step
+  crashes, against those of the threads it recovers).  The bill is presented per step, after
+  the step's update: the progress round of that step uses it.
 - A step with a model update in front of it, at the same opening of the state interpretation,
   such as the allocation of a fairness witness that the step then pays from: the forms with the
   suffix `_mupd`, whose callbacks take the step's position `n` and have a base model update
   `|=[n]=>m` after the opening.  The form without the suffix follows, with the update introduced.
   - `lwp_lift_step_gen_si_late_mupd`, for `lwp_lift_step_gen_si_late`.
-  - `lwp_lift_step_gen_later_mupd`, for `lwp_lift_step_gen_later`.
-  - `lwp_lift_step_or_crashed_later_mupd`, for `lwp_lift_step_or_crashed_later`.
-  - `lwp_lift_step_or_crashed_later_owned_mupd`, for `lwp_lift_step_or_crashed_later_owned`.
+  - `lwp_lift_step_gen_fupd_mupd`, for `lwp_lift_step_gen_fupd`.
+  - `lwp_lift_step_or_crashed_fupd_mupd`, for `lwp_lift_step_or_crashed_fupd`.
+  - `lwp_lift_step_or_crashed_fupd_owned_mupd`, for `lwp_lift_step_or_crashed_fupd_owned`.
 - Between steps, a proof that needs what the state interpretation holds, such as its bill in
   a ledger: `lwp_stateInterp_mupd`.  In front of the `lWP` of an expression that is not a
   value, it hands the state interpretation at the current state, events and pool, with the fact
@@ -312,10 +458,9 @@ interpretation together.  The pure lemmas take the safety condition `Stuckness.P
 reducible for `NotStuck`, not a value for `MaybeStuck`.
 `lwp_lift_pure_step_no_fork` and `lwp_lift_pure_det_step_no_fork` take one step, `lwp_pure_step`
 takes `n` steps paid one by one, and `lwp_pure_step_simple` pays for `n > 0` steps at once with
-`n` units of fuel of each obligation of the bill, and gives back `n` credits to each witness and
-`£ₒ (o ×ⱼ n)`: the paper's STEP-PURE, STEP-PURE-LC and STEP-PURE-WIT in one rule.  Its proof
-splits the fuel one unit per step (`Obl.fuels_succ`) and adds up the credits (`Wit.creds_succ`,
-`credits_succ`).
+`n` units of fuel of each obligation of the bill, and gives back `n` credits to each witness:
+the paper's STEP-PURE and STEP-PURE-WIT in one rule.  Its proof splits the fuel one unit per
+step (`Obl.fuels_succ`) and adds up the credits (`Wit.creds_succ`).
 
 ## 4. HeapLang's laws
 
@@ -352,10 +497,13 @@ to the token's `C` (§2.1): when `e` can step, the token and the pool give `K = 
 `threadExpr_pureExecSI` for pure steps).
 
 Every step law takes the token and `stepPre i G R` (the bill, one unit of fuel of each of its
-obligations, the witness layers) and gives back the token and `stepPost i G R o` (the later
-credits `£ₒ o`, the bill, the witnesses' credits): the paper's STEP rules.  `stepPre_nil` and
-`stepPre_wit` (in `ProofMode.lean`) build `stepPre` for no witness or one, and
-`Wit.creds_singleton` reads back the credit of one witness.
+obligations, the witness layers) and gives back the token and `stepPost i G R` (the bill, the
+witnesses' credits): the paper's STEP rules.  The laws are Texan triples at any coinduction
+hypotheses, `l⟨r, g⟩{{{ P }}} e @ s; i; E l{{{ x, RET v; Q }}}`, that is
+`∀ Φ, P -∗ (∀ x, Q -∗ Φ v) -∗ lWP⟨r, g⟩ e @ s; i; E {{ Φ }}`, under `□` inside `iprop`
+(`ProgramLogic/Notation.lean`); the plain triple `l{{{ P }}} e … l{{{ … }}}` is the same at no
+hypotheses.  `stepPre_nil` and `stepPre_wit` (in `ProofMode.lean`) build `stepPre` for no
+witness or one, and `Wit.creds_singleton` reads back the credit of one witness.
 
 `lwp_heap_step_of_ungranted` is the common part of the laws of a step that forks no thread,
 ends in a value and grants nothing, which supply only the effect on the heap.  The laws are
@@ -367,12 +515,13 @@ nothing: `lwp_heap_step`, for a redex other than `chooseNat`, gives `lwp_alloc`,
 `lwp_chooseNat_count` and `lwp_chooseNat_gen` take the counts of the thread's fair choices
 (`docs/fairness.md`, §4).
 `HeapLang.lwp_pure_step` is `lwp_pure_step_simple` for the token, with the credits of one
-step whatever the number `n` of steps: one credit to each witness (`Wit.creds_of_nat`) and
-`£ₒ o`, the shape that the step tactics hand to their continuation.  A caller that wants the
+step whatever the number `n` of steps: one credit to each witness (`Wit.creds_of_nat`), the
+shape that the step tactics hand to their continuation.  A caller that wants the
 `n` credits of each witness uses `lwp_pure_step_simple`.  In `lwp_fork`, the children
 `K ⊆ G` of the parent move to the new thread with one unit of fuel each and become its children
 and its bill; the parent keeps `G \ K` as both (`Th.carriers_resync`), and the new thread starts
-with its token, its running handle, and the postcondition `lwp.liftTerm j (fun _ _ => True)`.
+with its token, its running handle, and the postcondition `lwp.liftTerm j (fun _ _ => True)`;
+its triple is asked at `⟨g, g⟩`, after the step.
 
 ## 5. The step tactics
 
@@ -395,10 +544,11 @@ The tactics that take the hypotheses by name:
 
 - `lwp_pure H` applies `tac_lwp_pure` with the token `H`, proves `0 < n`,
   tries the pure condition with `trivial` and `decide`, and leaves the premise of `tac_lwp_pure`,
-  `∃ G m R o, (thCarriers i G ∗ Obl.fuels G (n + m) ∗ Wit.layers R) ∗ (thCarriers i G -∗
-  Obl.fuels G m -∗ Wit.creds R -∗ £ₒ o -∗ threadExpr i C e' -∗ |={E}=>m lWP e' …)`.
+  `∃ G m R, (thCarriers i G ∗ Obl.fuels G (n + m) ∗ Wit.layers R) ∗ (thCarriers i G -∗
+  Obl.fuels G m -∗ Wit.creds R -∗ threadExpr i C e' -∗ |={E}=>m lWP⟨g, g⟩ e' …)` for a goal
+  `lWP⟨r, g⟩ e …`.
 - `lwp_step H HG HF` applies `tac_lwp_step` with the token, the bill and its fuel, and
-  introduces them again under their names; `with Hc : o` also introduces the later credits.
+  introduces them again under their names; the goal is then at `⟨g, g⟩`.
 - `lwp_bind e' H` applies `tac_lwp_bind`.
 - `lwp_expr_simp` computes the substitutions, the contexts and the
   negations of the goal, as needed after `lwp_pure` of a `rec` application or of `~#b`, or after
@@ -409,9 +559,9 @@ The tactics that take the hypotheses by name:
   the result of `instPureExecEqOp`), `decide` of decided propositions (the results of `≤` and
   `<`) and the arithmetic of integer literals.
 
-`lwp_step`, `lwp_step with Hc : o`, `lwp_pure` and `lwp_bind e'` without names find their
-hypotheses in the context of the goal `lWP e @ s; i; E {{ Φ }}` by their shape: the token is the
-spatial hypothesis `threadExpr i C e` with the goal's thread and expression, the bill the spatial
+`lwp_step`, `lwp_pure` and `lwp_bind e'` without names find their hypotheses in the context of
+the goal `lWP⟨r, g⟩ e @ s; i; E {{ Φ }}` by their shape: the token is the spatial hypothesis
+`threadExpr i C e` with the goal's thread and expression, the bill the spatial
 hypothesis `thCarriers i G` (also written `Par.bill (.thread i) G`), and the fuel the spatial
 hypothesis `Obl.fuels G n` with the same `G`.  The most recent such hypothesis is taken, and terms
 are compared up to reducible unfolding without assigning metavariables.
