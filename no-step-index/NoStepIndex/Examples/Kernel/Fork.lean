@@ -416,18 +416,8 @@ theorem fork_wp [Stratified D] {Φ : Empty → KProp Nat U} :
 /-- **The fork kernel is safe.** From `forkInit`, however the two harts interleave, before and
 after the child is created, no thread of any reachable configuration is stuck. -/
 theorem fork_safe (es' : List (MExpr forkProg)) (σ' : MState)
-    (hsteps : ([.boot], forkInit) -·->ₜₚ* (es', σ')) : ∀ e' ∈ es', NotStuck (e', σ') := by
-  obtain ⟨b, hb, hinit⟩ := exists_heap_init (I := Nat) (G := Unit) (U := CoopLabels) forkInit
-    (ls := coopCells) (by decide) (fun _ _ => Option.some_ne_none _) unit_valid
-  refine (pwp_adequacy (S := coopDom) (d := dec coopDec) (U := CoopLabels)
-    (φ := fun _ => True) hb ?_ es' σ' hsteps).1
-  refine hinit.trans ?_
-  iintro ⟨HSI, Hls, -⟩
-  imod fork_wp (D := coopDec) (Φ := fun _ => iprop(⌜True⌝)) $$ Hls with Hwp
-  imodintro
-  isplitl [HSI]
-  · iexact HSI
-  · iexact Hwp
+    (hsteps : ([.boot], forkInit) -·->ₜₚ* (es', σ')) : ∀ e' ∈ es', NotStuck (e', σ') :=
+  safe_of_wp (ls := coopCells) (by decide) (fun _ _ => Option.some_ne_none _) fork_wp es' σ' hsteps
 
 end NoStepIndex.Kernel
 

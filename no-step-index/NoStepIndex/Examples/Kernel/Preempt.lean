@@ -949,18 +949,8 @@ theorem preempt_wp [Stratified D] {Φ : Empty → KProp Nat U} :
 /-- **The preemptive kernel is safe.** From `preemptInit`, however the two harts interleave and
 whenever the timer traps are taken, no thread of any reachable configuration is stuck. -/
 theorem preempt_safe (es' : List (MExpr preemptProg)) (σ' : MState)
-    (hsteps : ([.boot], preemptInit) -·->ₜₚ* (es', σ')) : ∀ e' ∈ es', NotStuck (e', σ') := by
-  obtain ⟨b, hb, hinit⟩ := exists_heap_init (I := Nat) (G := Unit) (U := CoopLabels) preemptInit
-    (ls := preemptCells) (by decide) (fun _ _ => Option.some_ne_none _) unit_valid
-  refine (pwp_adequacy (S := coopDom) (d := dec coopDec) (U := CoopLabels)
-    (φ := fun _ => True) hb ?_ es' σ' hsteps).1
-  refine hinit.trans ?_
-  iintro ⟨HSI, Hls, -⟩
-  imod preempt_wp (D := coopDec) (Φ := fun _ => iprop(⌜True⌝)) $$ Hls with Hwp
-  imodintro
-  isplitl [HSI]
-  · iexact HSI
-  · iexact Hwp
+    (hsteps : ([.boot], preemptInit) -·->ₜₚ* (es', σ')) : ∀ e' ∈ es', NotStuck (e', σ') :=
+  safe_of_wp (ls := preemptCells) (by decide) (fun _ _ => Option.some_ne_none _) preempt_wp es' σ' hsteps
 
 end NoStepIndex.Kernel.Preempt
 
