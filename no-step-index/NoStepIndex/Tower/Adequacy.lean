@@ -10,25 +10,24 @@ preconditions of a thread pool along its steps under masked updates; the model h
 ownership of a valid base. Composing the two, for any language, any state interpretation
 (`ProgramG`), any domain `S` of invariant names and any decoder `d`:
 
-* `cwp_adequacy`: a weakest precondition of a pure postcondition `φ`, established (under a masked
-  update, next to the state interpretation of the initial state `σ`) from a valid base, is
-  *adequate*: every thread of every reachable thread pool is a value or reducible, and once the
-  main thread is a value `v`, `φ v` holds;
-* `cwp_strong_adequacy`: the general form, for any postcondition `Φ`. At a reachable
+* `pwp_adequacy`: a weakest precondition against the empty interface at the empty hypothesis
+  (`pwp S d ∅ ⊥`, `NoStepIndex/Program/WeakestPre.lean`) of a pure postcondition `φ`,
+  established (under a masked update, next to the state interpretation of the initial state
+  `σ`) from a valid base, is *adequate*: every thread of every reachable thread pool is a value
+  or reducible, and once the main thread is a value `v`, `φ v` holds;
+* `pwp_strong_adequacy`: the general form, for any postcondition `Φ`. At a reachable
   configuration `(es', σ')`, the state interpretation of `σ'` and the postconditions of the
   threads of `es'` that are values may be combined with the resources kept back at the start
   (a wand delivered next to the weakest precondition) to conclude a pure fact `ψ`, through a
   masked update that may end at any mask (so it may open invariants);
-* `cwp_invariance` (the state interpretation alone) and `cwp_invariance_result` (the main thread's
-  postcondition, once it is a value) are the two common instances of `cwp_strong_adequacy`;
+* `pwp_invariance` (the state interpretation alone), `pwp_invariance_result` (the main thread's
+  postcondition, once it is a value) and `pwp_progress` (progress alone) are the common
+  instances of `pwp_strong_adequacy`;
 * `twp_total`: a total weakest precondition, established in the same way, terminates (the thread
   pool is strongly normalizing, forked threads included), and `twp_adequacy` adds the adequacy
-  of `cwp_adequacy`.
+  of `pwp_adequacy`.
 
-The weakest precondition of proofs, `pwp` (`NoStepIndex/Program/WeakestPre.lean`), against the
-empty interface and at the empty hypothesis, is the closed one (`pwp_empty`): `pwp_adequacy`,
-`pwp_strong_adequacy`, `pwp_invariance`, `pwp_invariance_result` and `pwp_progress` are the
-statements above for it.
+A program verified against an interface is first linked (`pwp_link`, `CallSpec.pwp_link_call`).
 
 Progress ends at the empty mask (`wptp_progress_steps`), so the extraction of a pure fact needs
 `fupd_soundness` for an update that ends at an arbitrary mask: `fupd_soundness_mask` (and its
@@ -58,8 +57,8 @@ variable {S : NSet (IName I)} {d : Label I B U → IProp I B U}
 /-- The weakest precondition of one thread is the weakest preconditions of the singleton thread
 pool. -/
 theorem wptp_singleton {e : Expr} {Φ : Val → IProp I B U} :
-    cwp S d S e Φ ⊣⊢ wptp S d [e] [Φ] :=
-  (bigSepL2_singleton (Φ := fun _ e Φ => cwp S d S e Φ)).symm
+    pwp S d ∅ ⊥ S e Φ ⊣⊢ wptp S d [e] [Φ] :=
+  (bigSepL2_singleton (Φ := fun _ e Φ => pwp S d ∅ ⊥ S e Φ)).symm
 
 /-- Strong adequacy. Start from ownership of a valid base `b` and, under a masked update over the
 domain `S`, establish the state interpretation of the initial state `σ`, the weakest
@@ -68,9 +67,9 @@ precondition of `e` with any postcondition `Φ`, and a wand `R` for the reachabl
 the postconditions of the threads of `es'` that are values (the main thread with `Φ`, the `nt`
 forked threads with `forkPost`) and concludes the pure fact `ψ` by a masked update from `S` to
 any mask `E`. Then `ψ` holds. -/
-theorem cwp_strong_adequacy {b : B} (hb : ✓ b) {e : Expr} {σ : State} {Φ : Val → IProp I B U}
+theorem pwp_strong_adequacy {b : B} (hb : ✓ b) {e : Expr} {σ : State} {Φ : Val → IProp I B U}
     {es' : List Expr} {σ' : State} {E : NSet (IName I)} {ψ : Prop}
-    (h : ownM (World.base b) ⊢ fupd S d S S iprop(stateInterp σ ∗ cwp S d S e Φ ∗
+    (h : ownM (World.base b) ⊢ fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e Φ ∗
       ∀ nt, stateInterp σ' -∗
         ([∗list] e';Ψ ∈ es';Φ :: List.replicate nt forkPost, (toVal e').elim iprop(True) Ψ) -∗
           fupd S d S E iprop(⌜ψ⌝)))
@@ -89,91 +88,15 @@ theorem cwp_strong_adequacy {b : B} (hb : ✓ b) {e : Expr} {σ : State} {Φ : V
 
 /-- Invariance: a pure fact that follows from the state interpretation of a reachable state `σ'`
 (and the resources kept back at the start) holds. -/
-theorem cwp_invariance {b : B} (hb : ✓ b) {e : Expr} {σ : State} {Φ : Val → IProp I B U}
-    {es' : List Expr} {σ' : State} {E : NSet (IName I)} {ψ : Prop}
-    (h : ownM (World.base b) ⊢ fupd S d S S iprop(stateInterp σ ∗ cwp S d S e Φ ∗
-      (stateInterp σ' -∗ fupd S d S E iprop(⌜ψ⌝))))
-    (hsteps : ([e], σ) -·->ₜₚ* (es', σ')) : ψ := by
-  refine cwp_strong_adequacy (E := E) hb
-    (h.trans (fupd_mono (sep_mono_right (sep_mono_right ?_)))) hsteps
-  iintro HR %nt HSI -
-  iapply HR $$ HSI
-
-/-- Invariance at a result: once the main thread is the value `v` in the state `σ'`, a pure fact
-that follows from the state interpretation of `σ'` and the main thread's postcondition at `v`
-(and the resources kept back at the start) holds. -/
-theorem cwp_invariance_result {b : B} (hb : ✓ b) {e : Expr} {σ : State}
-    {Φ : Val → IProp I B U} {v : Val} {es' : List Expr} {σ' : State} {E : NSet (IName I)}
-    {ψ : Prop}
-    (h : ownM (World.base b) ⊢ fupd S d S S iprop(stateInterp σ ∗ cwp S d S e Φ ∗
-      (stateInterp σ' -∗ Φ v -∗ fupd S d S E iprop(⌜ψ⌝))))
-    (hsteps : ([e], σ) -·->ₜₚ* (ofVal v :: es', σ')) : ψ := by
-  refine cwp_strong_adequacy (E := E) hb
-    (h.trans (fupd_mono (sep_mono_right (sep_mono_right ?_)))) hsteps
-  iintro HR %nt HSI Hposts
-  icases bigSepL2_cons.1 $$ Hposts with ⟨HΦ, -⟩
-  rw [toVal_coe, Option.elim_some]
-  iapply HR $$ HSI HΦ
-
-/-- Progress: every thread of every reachable thread pool is a value or reducible. -/
-theorem cwp_progress {b : B} (hb : ✓ b) {e : Expr} {σ : State} {Φ : Val → IProp I B U}
-    (h : ownM (World.base b) ⊢ fupd S d S S iprop(stateInterp σ ∗ cwp S d S e Φ))
-    {es' : List Expr} {σ' : State} (hsteps : ([e], σ) -·->ₜₚ* (es', σ')) :
-    ∀ e' ∈ es', NotStuck (e', σ') := by
-  intro e' he'
-  obtain ⟨_, _, hn⟩ := (erasedStep_nSteps _ _).1 hsteps
-  refine fupd_soundness_mask (E := NSet.empty) hb (h.trans (fupd_elim ?_))
-  exact (sep_mono_right wptp_singleton.1).trans (wptp_progress_steps hn he')
-
-/-- Adequacy of the partial weakest precondition: a weakest precondition with a pure
-postcondition `φ`, established under a masked update over the domain `S`, next to the state
-interpretation of the initial state `σ`, from ownership of a valid base, is adequate. Every
-thread of every thread pool reachable from `([e], σ)` is a value or reducible, and once the main
-thread is a value `v`, `φ v` holds. -/
-theorem cwp_adequacy {b : B} (hb : ✓ b) {e : Expr} {σ : State} {φ : Val → Prop}
-    (h : ownM (World.base b) ⊢
-      fupd S d S S iprop(stateInterp σ ∗ cwp S d S e (fun v => iprop(⌜φ v⌝)))) :
-    ∀ es' σ', ([e], σ) -·->ₜₚ* (es', σ') →
-      (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) := by
-  intro es' σ' hsteps
-  refine ⟨cwp_progress hb h hsteps, fun v hv => ?_⟩
-  obtain ⟨es'', rfl⟩ : ∃ es'', es' = ofVal v :: es'' := by
-    cases es' with
-    | nil => exact nomatch hv
-    | cons e' es'' => exact ⟨es'', by rw [Option.some.inj hv]⟩
-  refine cwp_invariance_result (ψ := φ v) (E := S) hb
-    (h.trans (fupd_mono ((sep_mono_right sep_emp.2).trans
-      (sep_mono_right (sep_mono_right ?_))))) hsteps
-  iintro - - %hφ
-  ipureintro
-  exact hφ
-
-/-! ### Adequacy of `pwp` against the empty interface
-
-A program verified against the empty interface, at the empty hypothesis, is closed: its weakest
-precondition is the closed one (`pwp_empty`), for which the statements above are proved. A
-program verified against an interface is first linked (`pwp_link`, `CallSpec.pwp_link_call`). -/
-
-/-- Strong adequacy of `pwp` against the empty interface (see `cwp_strong_adequacy`). -/
-theorem pwp_strong_adequacy {b : B} (hb : ✓ b) {e : Expr} {σ : State} {Φ : Val → IProp I B U}
-    {es' : List Expr} {σ' : State} {E : NSet (IName I)} {ψ : Prop}
-    (h : ownM (World.base b) ⊢ fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e Φ ∗
-      ∀ nt, stateInterp σ' -∗
-        ([∗list] e';Ψ ∈ es';Φ :: List.replicate nt forkPost, (toVal e').elim iprop(True) Ψ) -∗
-          fupd S d S E iprop(⌜ψ⌝)))
-    (hsteps : ([e], σ) -·->ₜₚ* (es', σ')) : ψ :=
-  cwp_strong_adequacy (E := E) hb
-    (h.trans (fupd_mono (sep_mono_right (sep_mono_left pwp_empty.1)))) hsteps
-
-/-- Invariance: a pure fact that follows from the state interpretation of a reachable state `σ'`
-(and the resources kept back at the start) holds. -/
 theorem pwp_invariance {b : B} (hb : ✓ b) {e : Expr} {σ : State} {Φ : Val → IProp I B U}
     {es' : List Expr} {σ' : State} {E : NSet (IName I)} {ψ : Prop}
     (h : ownM (World.base b) ⊢ fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e Φ ∗
       (stateInterp σ' -∗ fupd S d S E iprop(⌜ψ⌝))))
-    (hsteps : ([e], σ) -·->ₜₚ* (es', σ')) : ψ :=
-  cwp_invariance (E := E) hb
-    (h.trans (fupd_mono (sep_mono_right (sep_mono_left pwp_empty.1)))) hsteps
+    (hsteps : ([e], σ) -·->ₜₚ* (es', σ')) : ψ := by
+  refine pwp_strong_adequacy (E := E) hb
+    (h.trans (fupd_mono (sep_mono_right (sep_mono_right ?_)))) hsteps
+  iintro HR %nt HSI -
+  iapply HR $$ HSI
 
 /-- Invariance at a result: once the main thread is the value `v` in the state `σ'`, a pure fact
 that follows from the state interpretation of `σ'` and the main thread's postcondition at `v`
@@ -183,16 +106,23 @@ theorem pwp_invariance_result {b : B} (hb : ✓ b) {e : Expr} {σ : State}
     {ψ : Prop}
     (h : ownM (World.base b) ⊢ fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e Φ ∗
       (stateInterp σ' -∗ Φ v -∗ fupd S d S E iprop(⌜ψ⌝))))
-    (hsteps : ([e], σ) -·->ₜₚ* (ofVal v :: es', σ')) : ψ :=
-  cwp_invariance_result (E := E) hb
-    (h.trans (fupd_mono (sep_mono_right (sep_mono_left pwp_empty.1)))) hsteps
+    (hsteps : ([e], σ) -·->ₜₚ* (ofVal v :: es', σ')) : ψ := by
+  refine pwp_strong_adequacy (E := E) hb
+    (h.trans (fupd_mono (sep_mono_right (sep_mono_right ?_)))) hsteps
+  iintro HR %nt HSI Hposts
+  icases bigSepL2_cons.1 $$ Hposts with ⟨HΦ, -⟩
+  rw [toVal_coe, Option.elim_some]
+  iapply HR $$ HSI HΦ
 
 /-- Progress: every thread of every reachable thread pool is a value or reducible. -/
 theorem pwp_progress {b : B} (hb : ✓ b) {e : Expr} {σ : State} {Φ : Val → IProp I B U}
     (h : ownM (World.base b) ⊢ fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e Φ))
     {es' : List Expr} {σ' : State} (hsteps : ([e], σ) -·->ₜₚ* (es', σ')) :
-    ∀ e' ∈ es', NotStuck (e', σ') :=
-  cwp_progress hb (h.trans (fupd_mono (sep_mono_right pwp_empty.1))) hsteps
+    ∀ e' ∈ es', NotStuck (e', σ') := by
+  intro e' he'
+  obtain ⟨_, _, hn⟩ := (erasedStep_nSteps _ _).1 hsteps
+  refine fupd_soundness_mask (E := NSet.empty) hb (h.trans (fupd_elim ?_))
+  exact (sep_mono_right wptp_singleton.1).trans (wptp_progress_steps hn he')
 
 /-- Adequacy: a weakest precondition against the empty interface, at the empty hypothesis, with
 a pure postcondition `φ`, established under a masked update over the domain `S`, next to the
@@ -203,8 +133,19 @@ theorem pwp_adequacy {b : B} (hb : ✓ b) {e : Expr} {σ : State} {φ : Val → 
     (h : ownM (World.base b) ⊢
       fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e (fun v => iprop(⌜φ v⌝)))) :
     ∀ es' σ', ([e], σ) -·->ₜₚ* (es', σ') →
-      (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) :=
-  cwp_adequacy hb (h.trans (fupd_mono (sep_mono_right pwp_empty.1)))
+      (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) := by
+  intro es' σ' hsteps
+  refine ⟨pwp_progress hb h hsteps, fun v hv => ?_⟩
+  obtain ⟨es'', rfl⟩ : ∃ es'', es' = ofVal v :: es'' := by
+    cases es' with
+    | nil => exact nomatch hv
+    | cons e' es'' => exact ⟨es'', by rw [Option.some.inj hv]⟩
+  refine pwp_invariance_result (ψ := φ v) (E := S) hb
+    (h.trans (fupd_mono ((sep_mono_right sep_emp.2).trans
+      (sep_mono_right (sep_mono_right ?_))))) hsteps
+  iintro - - %hφ
+  ipureintro
+  exact hφ
 
 end Adequacy
 
@@ -261,14 +202,14 @@ theorem twp_total {b : B} (hb : ✓ b) {e : Expr} {σ : State} {Φ : Val → IPr
   iapply H $$ %σ HSI
 
 /-- Adequacy of the total weakest precondition: a total weakest precondition with a pure
-postcondition `φ`, established as in `cwp_adequacy`, is adequate and terminates. -/
+postcondition `φ`, established as in `pwp_adequacy`, is adequate and terminates. -/
 theorem twp_adequacy {b : B} (hb : ✓ b) {e : Expr} {σ : State} {φ : Val → Prop}
     (h : ownM (World.base b) ⊢
       fupd S d S S iprop(stateInterp σ ∗ twp S d S e (fun v => iprop(⌜φ v⌝)))) :
     (∀ es' σ', ([e], σ) -·->ₜₚ* (es', σ') →
       (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v)) ∧
     Relation.StronglyNormalizing ErasedStep ([e], σ) :=
-  ⟨cwp_adequacy hb (h.trans (fupd_mono (sep_mono_right twp_cwp))), twp_total hb h⟩
+  ⟨pwp_adequacy hb (h.trans (fupd_mono (sep_mono_right twp_gwp))), twp_total hb h⟩
 
 end Termination
 

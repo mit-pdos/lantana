@@ -136,10 +136,11 @@ against a composable residual interface). The algebra of implementations of
 
 ## The closed weakest precondition
 
-`cwp` (in `Core.lean`), the greatest fixed point of the program-step functional alone, is an
-implementation detail: it is `pwp` against the empty interface at the empty hypothesis
-(`pwp_empty`), and adequacy is proved for it. A closed or total weakest precondition is one
-against every interface at all hypotheses (`cwp_gwp`, `twp_gwp`). -/
+Against the empty interface and at the empty hypothesis, `pwp S d ∅ ⊥` is a fixed point of the
+step functional of the program alone (`pwp_empty_fp`), so the laws of a fixed point of
+`NoStepIndex/Program/Core.lean` (`wpPre_fp_*`) hold of it: adequacy is proved from them, and the
+rule of atomic expressions (`gwp_atomic`) is one of them. A total weakest precondition is one
+against every interface at all hypotheses (`twp_gwp`). -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -1270,18 +1271,13 @@ variable {r g : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : E
   {Φ : Val → PROP}
 
 omit [BIAffine PROP] in
-/-- A closed weakest precondition is a weakest precondition against any interface, at any
-hypotheses: by coinduction, with `cwp` itself as the candidate. -/
-theorem cwp_gwp : cwp S d E e Φ ⊢ gwp S d J r g E e Φ :=
-  gwp_cofix (l := fun a => cwp S d a.1 a.2.1 a.2.2) fun _ _ hl ⟨_, _, _⟩ =>
-    cwp_unfold.1.trans <|
-      (wpPre_mono (fun ⟨_, _, _⟩ => (hl _).trans gwp_base) _).trans wpPre_gwp
-
-omit [BIAffine PROP] in
-/-- Total correctness gives the weakest precondition against any interface, at any
-hypotheses. -/
+/-- Total correctness gives the weakest precondition against any interface, at any hypotheses:
+the total weakest precondition is closed under one step of the program (`twp_unfold`), so it is
+below `pwp` at the empty hypothesis (`pwp_coind_bot`). -/
 theorem twp_gwp : twp S d E e Φ ⊢ gwp S d J r g E e Φ :=
-  twp_cwp.trans cwp_gwp
+  (pwp_coind_bot (X := fun a => twp S d a.1 a.2.1 a.2.2) fun ⟨_, _, _⟩ =>
+    twp_unfold.1.trans wpPre_wpStep).trans
+    (gwp_hyp_mono (fun _ => false_elim) fun _ => false_elim)
 
 end closed
 
@@ -1477,23 +1473,26 @@ section closedIface
 variable {r g : NSet Nm × Expr × (Val → PROP) → PROP} {E E₁ E₂ : NSet Nm} {e : Expr}
   {Φ : Val → PROP}
 
-/-- Against the empty interface and at the empty hypothesis, the weakest precondition is the
-closed one. -/
-theorem pwp_empty : pwp S d ∅ ⊥ E e Φ ⊣⊢ cwp S d E e Φ := by
-  refine ⟨?_, cwp_gwp⟩
-  exact cwp_coind (X := fun a => pwp S d ∅ ⊥ a.1 a.2.1 a.2.2)
-    fun ⟨_, _, _⟩ => (pwp_unfold_bot.1.trans wpStep_elim).trans
-      ((fupd_mono (or_elim .rfl false_elim)).trans fupd_wpPre)
+/-- Against the empty interface and at the empty hypothesis, the weakest precondition is a fixed
+point of the step functional of the program: it unfolds to one step (`pwp_unfold_bot`), and the
+empty interface has no operation. So the laws `wpPre_fp_*` of `NoStepIndex/Program/Core.lean`
+hold of it; adequacy is proved from them (`NoStepIndex/Program/Adequacy.lean`). -/
+theorem pwp_empty_fp (a : NSet Nm × Expr × (Val → PROP)) :
+    pwp S d ∅ ⊥ a.1 a.2.1 a.2.2 ⊣⊢ wpPre S d (fun a => pwp S d ∅ ⊥ a.1 a.2.1 a.2.2) a := by
+  obtain ⟨E, e, Φ⟩ := a
+  exact ⟨(pwp_unfold_bot.1.trans wpStep_elim).trans
+    ((fupd_mono (or_elim .rfl false_elim)).trans fupd_wpPre), wpPre_gwp_fold _⟩
 
 /-- For an atomic expression the masks may change around it: the invariants are opened before
 its step and closed after it. The step is a step of the program, so inside the weakest
-precondition is against the empty interface, at the empty hypothesis. (The inner weakest
-precondition cannot be at the guarded hypothesis `g`: a configuration of `g` at the inner mask
-is not one at the outer mask.) -/
+precondition is against the empty interface, at the empty hypothesis, where it is a law of a
+fixed point (`wpPre_fp_atomic`, `pwp_empty_fp`). (The inner weakest precondition cannot be at the
+guarded hypothesis `g`: a configuration of `g` at the inner mask is not one at the outer mask.) -/
 theorem gwp_atomic [Atomic (State := State) .WeaklyAtomic e] :
     fupd S d E₁ E₂ (pwp S d ∅ ⊥ E₂ e (fun v => fupd S d E₂ E₁ (Φ v))) ⊢
       gwp S d J r g E₁ e Φ :=
-  (fupd_mono pwp_empty.1).trans (cwp_atomic.trans cwp_gwp)
+  (wpPre_fp_atomic (W := fun a => pwp S d ∅ ⊥ a.1 a.2.1 a.2.2) pwp_empty_fp).trans <|
+    (gwp_hyp_mono (fun _ => false_elim) fun _ => false_elim).trans gwp_of_empty
 
 /-- `imod` on a mask-changing update in a `gwp` goal at an atomic expression: the goal becomes
 the weakest precondition against the empty interface, at the empty hypothesis, at the inner
