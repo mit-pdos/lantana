@@ -147,8 +147,7 @@ theorem queue_link_union {e : Exp} {Φ : Val → QProp I U} :
         isQueue D r N₂ q₂ (queueIface r q₁ ∪ queueIface r q₂)) ∗
       pwp (cut r) (dec D) (queueIface r q₁ ∪ queueIface r q₂) ⊥ (cut r) e Φ ⊢
       pwp (hostDom2 r N₁ N₂) (dec D) ∅ ⊥ (hostDom2 r N₁ N₂) e Φ :=
-  CallSpec.pwp_link_union_iface_union (cut_disjoint_nspace_union r N₁ N₂) queue_implements
-    queue_implements (cut_disjoint_nspace_union r N₁ N₂)
+  CallSpec.pwp_link_union_iface_union queue_implements queue_implements
 
 /-- The main program over the host domain of its two queues, closed. Both queues are created by
 their physical constructor (`newQueue_spec`); then both invariants are allocated, with tasks

@@ -54,11 +54,6 @@ theorem nspace_subset_univ : NSet.Subset (nspace r N) NSet.univ := fun _ _ => tr
 theorem nspace_disjoint_of_ne (h : r ≠ s) : NSet.Disjoint (nspace r N) (nspace s M) :=
   fun _ hr hs => h (hr.1.symm.trans hs.1)
 
-/-- Namespaces with disjoint local names are disjoint. -/
-theorem nspace_disjoint_of_disjoint (h : ∀ i, N i → M i → False) :
-    NSet.Disjoint (nspace r N) (nspace s M) :=
-  fun _ hr hs => h _ hr.2 hs.2
-
 /-- Every finite list of local names misses some name. -/
 theorem exists_not_mem (l : List Name) : ∃ i, i ∉ l ∧ True := by
   refine ⟨l.foldr (· + ·) 0 + 1, fun h => ?_, trivial⟩
@@ -78,10 +73,6 @@ variable [Rank I] {a b : I}
 /-- The names of rank `r` are below every rank above `r`. -/
 theorem nspace_subset_cut (h : r < b) : NSet.Subset (nspace r N) (cut b) :=
   fun k hk => show k.1 < b from hk.1 ▸ h
-
-/-- The cut at `b` and the names of rank `b` are disjoint. -/
-theorem cut_disjoint_nspace (b : I) (N : Name → Prop) : NSet.Disjoint (cut b) (nspace b N) :=
-  fun _ hk hn => Rank.lt_irrefl b (hn.1 ▸ hk)
 
 /-- The names of rank `r` are in the interval of the names of rank in `[a, b)` when
 `a ≤ r < b`. -/

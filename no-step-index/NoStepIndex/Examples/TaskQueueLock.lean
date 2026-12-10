@@ -46,10 +46,11 @@ one program, verified once, and composed in every way the composition layer offe
     (`CallSpec.pwp_link_implements`). This is `lock_pass_link` of `Examples/Lock.lean`, as it is:
     its client interface is the interface of the union of the call specifications, to which
     `queue_implements` is moved by `CallSpec.Implements.congr_client`, and the client's weakest
-    precondition by `CallSpec.pwp_iface_union`. The namespaces must be disjoint, and the host
-    domain `(cut r ∪ nspace r Nq) ∪ nspace r Nl` is reassociated (`NSet.union_assoc`).
-  - Simultaneously (`link_union`, so `main3_spec`): `CallSpec.pwp_link_union_iface_union`. The
-    namespaces need not be disjoint.
+    precondition by `CallSpec.pwp_iface_union`. The host domain
+    `(cut r ∪ nspace r Nq) ∪ nspace r Nl` is reassociated (`NSet.union_assoc`).
+  - Simultaneously (`link_union`, so `main3_spec`): `CallSpec.pwp_link_union_iface_union`.
+
+  In neither order need the namespaces of the two invariants be disjoint.
 * **Worlds.** The closed result moves to every cut above `r`, against every interface and at
   every hypothesis (`main3_spec_cut`, by `pwp_weaken_host_union`). It does not depend on the
   interpretation of the application labels above `r`: at the decoder of every interpretation
@@ -201,19 +202,16 @@ variable {D : (r : I) → U (Carrier QBase U r) → QProp I U} [Stratified D] {r
 /-- **Sequential linking.** First the queue, whose implementation is for clients against the
 union (`queue_implements`, its client interface rewritten by `CallSpec.Implements.congr_client`),
 with the first-order lock passing through as the residual interface; then the lock: this is
-`lock_pass_link` of `Examples/Lock.lean`. The namespaces of the two invariants must be disjoint
-(`hN`), and the host domain `(cut r ∪ nspace r Nq) ∪ nspace r Nl` is reassociated
-(`NSet.union_assoc`). -/
-theorem link_seq (hN : ∀ i, Nq i → Nl i → False) {e : Exp} {Φ : Val → QProp I U} :
+`lock_pass_link` of `Examples/Lock.lean`. The host domain `(cut r ∪ nspace r Nq) ∪ nspace r Nl`
+is reassociated (`NSet.union_assoc`); the namespaces of the two invariants need not be
+disjoint. -/
+theorem link_seq {e : Exp} {Φ : Val → QProp I U} :
     iprop(isQueue D r Nq q (qlIface r q l c) ∗ isLock r Nl l (counterRes c)) ∗
       pwp (cut r) (dec D) (qlIface r q l c) ⊥ (cut r) e Φ ⊢
       pwp (hostDom2 r Nq Nl) (dec D) ∅ ⊥ (hostDom2 r Nq Nl) e Φ := by
-  have hql : NSet.Disjoint (NSet.union (cut r) (nspace r Nq)) (nspace r Nl) :=
-    NSet.Disjoint.union_left (cut_disjoint_nspace r Nl) (nspace_disjoint_of_disjoint hN)
   have h := lock_pass_link (C₁ := queueCalls r q) (R := isQueue D r Nq q (qlIface r q l c))
-    (e := e) (Φ := Φ) (cut_disjoint_nspace r Nq) hql
+    (e := e) (Φ := Φ) (N := Nl) (E := cut r)
     (queue_implements.congr_client CallSpec.union_iface_le CallSpec.iface_union_le)
-    (cut_disjoint_nspace r Nq) hql
   rw [NSet.union_assoc] at h
   iintro ⟨⟨#HQ, #HL⟩, Hwp⟩
   iapply h
@@ -231,8 +229,7 @@ theorem link_union {e : Exp} {Φ : Val → QProp I U} :
     iprop(isQueue D r Nq q (qlIface r q l c) ∗ isLock r Nl l (counterRes c)) ∗
       pwp (cut r) (dec D) (qlIface r q l c) ⊥ (cut r) e Φ ⊢
       pwp (hostDom2 r Nq Nl) (dec D) ∅ ⊥ (hostDom2 r Nq Nl) e Φ :=
-  CallSpec.pwp_link_union_iface_union (cut_disjoint_nspace_union r Nq Nl) queue_implements
-    lock_implements (cut_disjoint_nspace_union r Nq Nl)
+  CallSpec.pwp_link_union_iface_union queue_implements lock_implements
 
 end Link
 
@@ -299,15 +296,15 @@ theorem main3_spec (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧ Nq i)
     ((NSet.subset_union_right _ _).trans (NSet.subset_union_right _ _))
     fun _ _ _ _ => link_union
 
-/-- **The main program, linked sequentially.** The same closed weakest precondition, for disjoint
-namespaces, from the same client proof: `main3_of_link` with `link_seq`. -/
+/-- **The main program, linked sequentially.** The same closed weakest precondition, from the
+same client proof: `main3_of_link` with `link_seq`. -/
 theorem main3_spec_seq (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧ Nq i)
-    (hNl : ∀ l : List Name, ∃ i, i ∉ l ∧ Nl i) (hN : ∀ i, Nq i → Nl i → False) :
+    (hNl : ∀ l : List Name, ∃ i, i ∉ l ∧ Nl i) :
     ⊢ pwp (hostDom2 r Nq Nl) (dec D) ∅ ⊥ (hostDom2 r Nq Nl) hl(v(&main3V) #())
       (fun v => iprop(⌜result3 v⌝)) :=
   main3_of_link hNq hNl ((NSet.subset_union_left _ _).trans (NSet.subset_union_right _ _))
     ((NSet.subset_union_right _ _).trans (NSet.subset_union_right _ _))
-    fun _ _ _ _ => link_seq hN
+    fun _ _ _ _ => link_seq
 
 end Main
 
@@ -330,7 +327,6 @@ theorem main3_safe (es' : List Exp) (σ' : State)
   · rw [stateInterp_eq, heapInterp_eq]
     iexact Hσ
   · iapply main3_spec_seq (r := 0) exists_not_mem_even exists_not_mem_odd
-      fun (i : Nat) (h₀ : i % 2 = 0) (h₁ : i % 2 = 1) => by omega
 
 /-! ## Larger worlds and other decoders -/
 

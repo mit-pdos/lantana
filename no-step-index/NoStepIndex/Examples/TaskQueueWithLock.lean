@@ -212,8 +212,7 @@ theorem link5 {e : Exp} {Φ : Val → QProp I U} :
     iprop(isQueue D r Nq q (qwIface r q l c) ∗ isLock r Nl l (counterRes c)) ∗
       pwp (cut r) (dec D) (qwIface r q l c) ⊥ (cut r) e Φ ⊢
       pwp (hostDom2 r Nq Nl) (dec D) ∅ ⊥ (hostDom2 r Nq Nl) e Φ :=
-  CallSpec.pwp_link_union_iface_union (cut_disjoint_nspace_union r Nq Nl) queue_implements
-    lockLib_implements (cut_disjoint_nspace_union r Nq Nl)
+  CallSpec.pwp_link_union_iface_union queue_implements lockLib_implements
 
 end Link
 

@@ -37,11 +37,10 @@ Two components of rank `r` linked simultaneously (`CallSpec.pwp_link_union`) add
 two invariants of rank `r` to the cut at `r`: the host domain is
 `cut r ∪ (nspace r N₁ ∪ nspace r N₂)`. The names of two namespaces of rank `r` are those of one
 namespace of rank `r` (`nspace_union`), so this domain is a host domain of one invariant and the
-lemmas above apply to it: the cut is disjoint from the added names
-(`cut_disjoint_nspace_union`, the hypothesis of the simultaneous linking), a cut above `r`
-extends it (`subWorld_host_union`, `subWorld_host_union_dec`, so `pwp_weaken_host_union`,
-`pwp_weaken_host_union_dec`), and over it the weakest precondition reads the interpretation only
-at the ranks up to `r` (`pwp_congr_dec_host_union`). -/
+lemmas above apply to it: a cut above `r` extends it (`subWorld_host_union`,
+`subWorld_host_union_dec`, so `pwp_weaken_host_union`, `pwp_weaken_host_union_dec`), and over it
+the weakest precondition reads the interpretation only at the ranks up to `r`
+(`pwp_congr_dec_host_union`). -/
 
 noncomputable section
 
@@ -237,13 +236,6 @@ theorem nspace_union (r : I) (N₁ N₂ : Name → Prop) :
   funext k
   exact propext ⟨fun h => h.elim (fun h => ⟨h.1, .inl h.2⟩) (fun h => ⟨h.1, .inr h.2⟩),
     fun h => h.2.elim (fun h' => .inl ⟨h.1, h'⟩) (fun h' => .inr ⟨h.1, h'⟩)⟩
-
-/-- The cut at `r` and the names of two namespaces of rank `r` are disjoint: the disjointness
-hypothesis of the simultaneous linking of two components of rank `r`
-(`CallSpec.pwp_link_union`). -/
-theorem cut_disjoint_nspace_union (r : I) (N₁ N₂ : Name → Prop) :
-    NSet.Disjoint (cut r) (NSet.union (nspace r N₁) (nspace r N₂)) :=
-  NSet.Disjoint.union_right (cut_disjoint_nspace r N₁) (cut_disjoint_nspace r N₂)
 
 variable {D D' : (r : I) → U (Carrier B U r) → IProp I B U} {d : Label I B U → IProp I B U}
   {r b : I} {N₁ N₂ : Name → Prop}

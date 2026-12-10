@@ -77,8 +77,7 @@ host-level specification `put_spec` (acquire, push the task with its weakest pre
 release); `runTask` runs its code: `take` (`take_spec`), then the call `f a` of the task taken
 out, which is the task's stored weakest precondition, raised from the mask `cut r` to the mask
 of the call (`pwp_mask_mono`) and handed back to the linking theorem in tail position (the
-linked family `linked`, contained in the coinduction hypothesis `linkedCtx` of the algebra of
-implementations, `linked_linkedCtx`). The host-side code is closed: it is proved against the
+linked family `linked`, `linked_intro`). The host-side code is closed: it is proved against the
 empty interface and moved to `J'` (`pwp_of_empty`). The host-level specifications hold at every
 mask that contains the names of the lock invariant, since a call may come at any mask. Linking
 one queue alone (`queue_link`, `J := queueIface r q`, residual `∅`) is
@@ -713,20 +712,20 @@ variable {D : (r : I) → U (Carrier QBase U r) → QProp I U} [Stratified D] {r
 that preserves fitting at `r` and every residual interface `J'`, the handle of the queue with
 tasks against `J` implements the calls of the queue made by clients over the cut at `r` against
 `J`, with the names of the lock invariant, in every larger linking context: each call satisfies
-its specification over `cut r ∪ T` at the mask `E ∪ T`, for all names `T ⊇ nspace r N` and all
-persistent handles `R` that give the handle of the queue. `put` is `put_spec`. `runTask` runs its
-code: `take`, and then the call of the task taken out, whose stored specification, at the mask
-`cut r`, is raised to the mask `E` of the call (`pwp_mask_mono`) and handed back to the linking
-theorem in tail position (the linked family `linked`, reached by the last pure step, within the
-coinduction hypothesis `linkedCtx` by `linked_linkedCtx`). The code is closed:
-it is proved against the empty interface (`pwp_of_empty`). -/
+its specification over `cut r ∪ T` at the mask `E` of the call, which contains `T`, for all names
+`T ⊇ nspace r N` and all persistent handles `R` that give the handle of the queue. `put` is
+`put_spec`. `runTask` runs its code: `take`, and then the call of the task taken out, whose
+stored specification, at the mask `cut r`, is raised to the mask `E` of the call
+(`pwp_mask_mono`) and handed back to the linking theorem in tail position (the linked family
+`linked`, reached by the last pure step, `linked_intro`). The code is closed: it is proved
+against the empty interface (`pwp_of_empty`). -/
 theorem queue_implements {J J' : QIface I U} [J.Composable] [J.FitsAt r] :
     (queueCalls r q).Implements (cut r) (dec D) J (nspace r N) (isQueue D r N q J) J' := by
   intro T R hR hT hRR E e Q hE
   refine Entails.trans ?_ pwp_of_empty
   have hNS : NSet.Subset (nspace r N) (NSet.union (cut r) T) :=
     hT.trans (NSet.subset_union_right _ _)
-  have hNE : NSet.Subset (nspace r N) (NSet.union E T) := hT.trans (NSet.subset_union_right _ _)
+  have hNE : NSet.Subset (nspace r N) E := hT.trans hE
   have hRq : R ⊢ iprop(R ∗ isQueue D r N q J) := persistent_entails_left hRR
   rw [queueCalls_spec]
   refine (sep_mono_left hRq).trans ?_
@@ -756,7 +755,6 @@ theorem queue_implements {J J' : QIface I U} [J.Composable] [J.FitsAt r] :
       hl_pure
       hl_pure
       iapply pwp_pure_reshape_coind trivial
-      iapply linked_linkedCtx
       iapply linked_intro hE
       isplitr
       · iexact HR
@@ -786,8 +784,7 @@ over the host domain: `CallSpec.pwp_link_implements` with `queue_implements`. -/
 theorem queue_link {e : Exp} {Φ : Val → QProp I U} :
     isQueue D r N q (queueIface r q) ∗ pwp (cut r) (dec D) (queueIface r q) ⊥ (cut r) e Φ ⊢
       pwp (hostDom r N) (dec D) ∅ ⊥ (hostDom r N) e Φ :=
-  CallSpec.pwp_link_implements (cut_disjoint_nspace r N) queue_implements
-    (cut_disjoint_nspace r N)
+  CallSpec.pwp_link_implements queue_implements
 
 /-- A task of the queue runs at the host from its specification and the handle of the queue. -/
 theorem task_run {f a : Val} :
