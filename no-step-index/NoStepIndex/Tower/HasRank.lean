@@ -161,6 +161,15 @@ instance bigSepL {A : Type _} {Φ : Nat → A → IProp I B U} {l : List A}
     [∀ k x, HasRank (Φ k x) r] : HasRank ([∗list] k ↦ x ∈ l, Φ k x) r :=
   ⟨Fits.bigSepL fun _ _ => fits⟩
 
+instance bigSepM {K V : Type _} {M : Type _ → Type _} [Std.LawfulFiniteMap M K]
+    {Φ : K → V → IProp I B U} {m : M V} [∀ k x, HasRank (Φ k x) r] :
+    HasRank ([∗map] k ↦ x ∈ m, Φ k x) r :=
+  ⟨Fits.bigSepM fun _ _ => fits⟩
+
+instance bigSepS {A S : Type _} [Std.FiniteSet S A] {Φ : A → IProp I B U} {X : S}
+    [∀ x, HasRank (Φ x) r] : HasRank ([∗set] x ∈ X, Φ x) r :=
+  ⟨Fits.bigSepS fun _ => fits⟩
+
 /-! ## Instances: modalities, at the rank of the argument -/
 
 instance persistently [HasRank P r] : HasRank iprop(<pers> P) r := ⟨fits.persistently⟩

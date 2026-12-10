@@ -19,6 +19,7 @@ import NoStepIndex.Inv.NSet
 import NoStepIndex.Inv.WSat
 import NoStepIndex.Inv.FUpd
 import NoStepIndex.Inv.Invariants
+import NoStepIndex.Inv.Plain
 import NoStepIndex.Inv.WorldOrder
 import NoStepIndex.Program.Core
 import NoStepIndex.Program.WeakestPre
@@ -34,6 +35,7 @@ import NoStepIndex.Tower.IProp
 import NoStepIndex.Tower.Registry
 import NoStepIndex.Tower.Fits
 import NoStepIndex.Tower.HasRank
+import NoStepIndex.Tower.Floor
 import NoStepIndex.Tower.Decoder
 import NoStepIndex.Tower.FitsFix
 import NoStepIndex.Tower.Descent

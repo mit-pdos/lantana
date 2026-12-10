@@ -1,5 +1,6 @@
 import NoStepIndex.Tower.IProp
 import NoStepIndex.Inv.Invariants
+import NoStepIndex.Inv.Plain
 
 /-! # The registry of the tower
 
@@ -78,6 +79,18 @@ theorem cell_update {r : I} {i : Name} {x y : Cell (LabelAt B U r)} (h : x ~~> y
 theorem base_update {b b' : B} (h : b ~~> b') :
     (World.base b : World I B U) ~~> World.base b' :=
   Update.prod (World.base b) h Update.id
+
+/-- A non-deterministic update of the base is one of its base world. -/
+theorem base_updateP {b : B} {P : B → Prop} (h : b ~~>: P) :
+    (base b : World I B U) ~~>: fun w => ∃ b', w = base b' ∧ P b' :=
+  UpdateP.prod (Q := (· = unit)) h (UpdateP.id rfl) fun b' _ hb' e => ⟨b', by rw [e]; rfl, hb'⟩
+
+theorem base_ord_mono {b₁ b₂ : B} (h : b₁ ≼ₒ b₂) : (base b₁ : World I B U) ≼ₒ base b₂ :=
+  ⟨h, ord_refl _⟩
+
+/-- The base world of a persistent base resource is persistent. -/
+instance base_coreId (b : B) [CoreId b] : CoreId (base b : World I B U) :=
+  ⟨by rw [pcore_eq, base_core, core_eqv_self]⟩
 
 /-- The point world of a persistent cell is persistent. -/
 instance cell_coreId {r : I} {i : Name} (x : Cell (LabelAt B U r)) [CoreId x] :
@@ -450,31 +463,13 @@ theorem fupd_soundness_of_holds_mask {M : Type _} [UCMRA M] {Nm K : Type _}
   exact hx.1
 
 /-- In any logic `Pred M` with a registry, a family of masked updates of pure facts, with an
-unchanged mask, is a masked update of the conjunction of the facts: a masked update of a pure fact
-that holds at all proves the fact, as the update is supplied a valid world. -/
+unchanged mask, is a masked update of the conjunction of the facts: `fupd_pure_forall`
+(`NoStepIndex/Inv/Plain.lean`) at the logic `Pred M`, in which a basic update of a pure fact
+proves the fact (`Pred.bupdPure`). -/
 theorem fupd_forall_pure {M : Type _} [UCMRA M] {Nm K : Type _} [Registry (Pred M) Nm K]
     {S E : NSet Nm} {d : K → Pred M} {α : Sort _} {φ : α → Prop} :
-    (iprop(∀ x, fupd S d E E iprop(⌜φ x⌝)) : Pred M) ⊢ fupd S d E E iprop(⌜∀ x, φ x⌝) := by
-  intro w hw
-  obtain ⟨hwv, hall⟩ := forall_holds.mp hw
-  refine wand_holds.mpr ⟨hwv, fun y hwy hy => ?_⟩
-  have hφ : ∀ x, φ x := fun x => by
-    obtain ⟨hv, hf⟩ := bupd_holds.mp ((wand_holds.mp (hall x)).2 y hwy hy)
-    obtain ⟨z, _, hz⟩ := hf unit (by rw [unit_right_id]; exact hv)
-    have hel : iprop(wsat S d ∗ Registry.ownE E ∗ ⌜φ x⌝) ⊢ (iprop(⌜φ x⌝) : Pred M) :=
-      sep_elim_right.trans sep_elim_right
-    exact (hel z hz).1
-  have H : iprop(wsat S d ∗ Registry.ownE E) ⊢
-      (iprop(|==> (wsat S d ∗ Registry.ownE E ∗ ⌜∀ x, φ x⌝)) : Pred M) := by
-    iintro ⟨Hw, HE⟩
-    imodintro
-    isplitl [Hw]
-    · iexact Hw
-    isplitl [HE]
-    · iexact HE
-    · ipureintro
-      exact hφ
-  exact Pred.mono _ (H y hy) (IncOrd.inc_ord (inc_op_right w y)) hwy
+    (iprop(∀ x, fupd S d E E iprop(⌜φ x⌝)) : Pred M) ⊢ fupd S d E E iprop(⌜∀ x, φ x⌝) :=
+  fupd_pure_forall
 
 variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
 

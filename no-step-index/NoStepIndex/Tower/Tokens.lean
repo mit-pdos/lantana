@@ -37,11 +37,6 @@ section Instance
 
 variable {I : Type u} [Rank I] {Loc Val H : Type u} {U : Type u → Type u}
 
-/-- The base world of a persistent base resource is persistent (for the tokens). -/
-instance World.base_coreId {B : Type u} [UCMRA B] (b : B) [CoreId b] :
-    CoreId (World.base b : World I B U) :=
-  Prod.instCoreIdPair
-
 /-- The tokens of the tower: the registry algebra as the further ghost state of the heap. -/
 instance instTokenG : TokenG (IProp I (HeapCam Loc Val × RegCam H) U) H where
   tokAuth γ hs := ownG (RegCam.auth γ hs)

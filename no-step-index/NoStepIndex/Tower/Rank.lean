@@ -91,6 +91,10 @@ theorem lt_succ_iff : a < succ b ↔ a ≤ b :=
 theorem succ_le_iff : succ a ≤ b ↔ a < b :=
   ⟨fun h => lt_of_lt_of_le (lt_succ a) h, succ_le_of_lt⟩
 
+theorem succ_lt_succ_iff : succ a < succ b ↔ a < b := lt_succ_iff.trans succ_le_iff
+
+theorem succ_le_succ_iff : succ a ≤ succ b ↔ a ≤ b := succ_le_iff.trans lt_succ_iff
+
 /-! ## The binary maximum -/
 
 open Classical in
@@ -151,6 +155,12 @@ theorem max_zero_right (a : I) : Rank.max a Rank.zero = a := max_of_le (zero_le 
 
 /-- The maximum is idempotent. -/
 theorem max_self (a : I) : Rank.max a a = a := max_of_le le_rfl
+
+/-- The successor commutes with the maximum. -/
+theorem max_succ_succ (a b : I) : Rank.max (succ a) (succ b) = succ (Rank.max a b) := by
+  by_cases h : a < b
+  · rw [max_of_lt h, max_of_lt (succ_lt_succ_iff.mpr h)]
+  · rw [max_of_not_lt h, max_of_not_lt (fun h' => h (succ_lt_succ_iff.mp h'))]
 
 end Rank
 
