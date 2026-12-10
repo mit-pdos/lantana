@@ -11,8 +11,10 @@ public import Lantana.ProgramLogic.Cut
 `lwp_lift_cut`: a judgment over the cut at `b` (`lwpCut`) is `lWP` over every domain that
 contains the cut, at every temporal layer; `lwp_lift_cut_wand` runs it with a receiver's
 postcondition and `lwpCut_lift_cut` moves it to a larger cut. A step is lifted as one bracket
-of masks (`fupd_lift_cut_bracket`) with the temporal layer framed, as is the model update
-(`mupdFancy_lift_cut`, `mupd_lift_cut_temporal`).
+of masks (`fupd_lift_cut_bracket`), as is the model update (`mupdFancy_lift_cut`), with the
+temporal layer of the domain opened to the layer of the cut and a frame before and closed after
+(`lwp_lift_cut_layer`, `lwp_step_lift_cut_layer`, `mupd_lift_cut_layer`); for `lwpCut` the
+frame is the whole layer.
 -/
 
 @[expose] public noncomputable section
@@ -41,27 +43,48 @@ theorem mupdFancy_lift_cut {E₁ E₂ : CoPset} (hE : E₂ ⊆ E₁) (n : Nat) (
     (fun Q => mupdBase_lift_cut hb n (Q ())) (fun _ _ => (forall_elim ()).trans mupdBase_wand)
     (Φ := fun _ => P)
 
+/-- The model update over the cut at the temporal layer `Tc` is the model update over the domain,
+if its final mask is in its first and the layer of the domain opens to `Tc` and a frame `F` by a
+basic update and closes back from them. -/
+theorem mupd_lift_cut_layer (Tc F : IProp GF)
+    (hopen : temporalInterp Expr State Event ⊢ |==> (Tc ∗ F))
+    (hclose : Tc ∗ F ⊢ temporalInterp Expr State Event) {E₁ E₂ : CoPset} (hE : E₂ ⊆ E₁)
+    (P : IProp GF) :
+    (letI := InvDomain.cut b; letI : TemporalInterp Expr State Event GF := ⟨Tc⟩
+     iprop(|={E₁,E₂}=>m P)) ⊢ |={E₁,E₂}=>m P := by
+  have hupd : ∀ n (Q : IProp GF), iprop(|==> mupdFancy E₁ E₂ n Q) ⊢ mupdFancy E₁ E₂ n Q :=
+    fun _ _ => by
+      unfold mupdFancy
+      iintro H
+      imod H
+      iexact H
+  unfold mupd historyTInterp
+  iintro H %h %n %σ %tp ⟨Hh, HT⟩
+  iapply hupd
+  imod hopen $$ HT with ⟨HT, HF⟩
+  imodintro
+  ihave H := H $$ %h %n %σ %tp [Hh HT]
+  · iframe Hh HT
+  ihave H := mupdFancy_lift_cut hb hE n _ $$ H
+  unfold mupdFancy
+  imod H
+  imodintro
+  iapply mupdBase_wand $$ [HF] H
+  iintro H
+  imod H with ⟨⟨Hh, HT⟩, HP⟩
+  imodintro
+  iframe Hh HP
+  iapply hclose
+  iframe HT HF
+
 /-- The model update over the cut, with the temporal layer that holds nothing, is the model
 update over the domain at every temporal layer, if its final mask is in its first. -/
 theorem mupd_lift_cut_temporal {E₁ E₂ : CoPset} (hE : E₂ ⊆ E₁) (P : IProp GF) :
     (letI := InvDomain.cut b
      letI := TemporalInterp.empty (Expr := Expr) (State := State) (Event := Event) (GF := GF)
-     iprop(|={E₁,E₂}=>m P)) ⊢ |={E₁,E₂}=>m P := by
-  unfold mupd historyTInterp
-  iintro H %h %n %σ %tp ⟨Hh, HT⟩
-  ihave H := H $$ %h %n %σ %tp [Hh]
-  · isplitl [Hh]
-    · iexact Hh
-    · iempintro
-  ihave H := mupdFancy_lift_cut hb hE n _ $$ H
-  unfold mupdFancy
-  imod H
-  imodintro
-  iapply mupdBase_wand $$ [HT] H
-  iintro H
-  imod H with ⟨⟨Hh, -⟩, HP⟩
-  imodintro
-  iframe
+     iprop(|={E₁,E₂}=>m P)) ⊢ |={E₁,E₂}=>m P :=
+  mupd_lift_cut_layer hb iprop(emp) (temporalInterp Expr State Event)
+    (emp_sep.2.trans bupd_intro) emp_sep.1 hE P
 
 end MUpd
 
@@ -139,46 +162,64 @@ theorem lwp.stepMid_lift_cut {s : Stuckness} {i : ThreadId} {K : Ectx} {n : Nat}
   exact (mphys_lift_cut hb _ _ _ _ _ _ _).trans <| wand_entails <|
     (entails_wand (mupdBase_lift_cut hb _ _)).trans (mphys_wand _ _ _ _ _ _ _ _)
 
+/-- A step over the cut at the temporal layer `Tc` is a step over the domain, if the layer of the
+domain opens to `Tc` and a frame `F` by a basic update and closes back from them. -/
+theorem lwp_step_lift_cut_layer (Tc F : IProp GF)
+    (hopen : temporalInterp Expr State Event ⊢ |==> (Tc ∗ F))
+    (hclose : Tc ∗ F ⊢ temporalInterp Expr State Event) {s : Stuckness} {i : ThreadId}
+    {E : CoPset} {e₁ : Expr} (ν : Expr → Nat → List Expr → IProp GF) :
+    (letI := InvDomain.cut b; letI : TemporalInterp Expr State Event GF := ⟨Tc⟩
+     lwp.step s i E e₁ ν) ⊢ lwp.step s i E e₁ ν := by
+  rw [lwp.step_eq_stepMid (D := InvDomain.cut b) (TI := ⟨Tc⟩), lwp.step_eq_stepMid]
+  unfold historyTInterp
+  iintro H %K %h %n %σ₁ %tp %hK %hi ⟨Hh, HT⟩
+  imod hopen $$ HT with ⟨HT, HF⟩
+  ihave H := H $$ %K %h %n %σ₁ %tp %hK %hi [Hh HT]
+  · iframe Hh HT
+  ihave H := fupd_lift_cut_bracket hb Std.LawfulSet.subset_refl
+    (letI := InvDomain.cut b; lwp.stepMid s i K n σ₁ tp e₁) (lwp.stepMid s i K n σ₁ tp e₁)
+    (fun _ => lwp.stepMid_lift_cut hb) (fun _ _ => lwp.stepMid_wand) $$ H
+  imod H
+  imodintro
+  iapply lwp.stepMid_wand $$ [HF] H
+  iintro %a H
+  imod H with ⟨⟨Hh, HT⟩, Hν⟩
+  imodintro
+  iframe Hh Hν
+  iapply hclose
+  iframe HT HF
+
 /-- A step over the cut, with the temporal layer that holds nothing, is a step over the domain
 at every temporal layer. -/
 theorem lwp_step_lift_cut {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Expr}
     (ν : Expr → Nat → List Expr → IProp GF) :
     (letI := InvDomain.cut b
      letI := TemporalInterp.empty (Expr := Expr) (State := State) (Event := Event) (GF := GF)
-     lwp.step s i E e₁ ν) ⊢ lwp.step s i E e₁ ν := by
-  rw [lwp.step_eq_stepMid (D := InvDomain.cut b)
-    (TI := TemporalInterp.empty (Expr := Expr) (State := State) (Event := Event) (GF := GF)),
-    lwp.step_eq_stepMid]
-  unfold historyTInterp
-  iintro H %K %h %n %σ₁ %tp %hK %hi ⟨Hh, HT⟩
-  ihave H := H $$ %K %h %n %σ₁ %tp %hK %hi [Hh]
-  · isplitl [Hh]
-    · iexact Hh
-    · iempintro
-  ihave H := fupd_lift_cut_bracket hb Std.LawfulSet.subset_refl
-    (letI := InvDomain.cut b; lwp.stepMid s i K n σ₁ tp e₁) (lwp.stepMid s i K n σ₁ tp e₁)
-    (fun _ => lwp.stepMid_lift_cut hb) (fun _ _ => lwp.stepMid_wand) $$ H
-  imod H
-  imodintro
-  iapply lwp.stepMid_wand $$ [HT] H
-  iintro %a H
-  imod H with ⟨⟨Hh, -⟩, Hν⟩
-  imodintro
-  iframe
+     lwp.step s i E e₁ ν) ⊢ lwp.step s i E e₁ ν :=
+  lwp_step_lift_cut_layer hb iprop(emp) (temporalInterp Expr State Event)
+    (emp_sep.2.trans bupd_intro) emp_sep.1 ν
 
-/-- A judgment over the cut is `lWP` over every domain that contains the cut, at every temporal
-layer. -/
-theorem lwp_lift_cut {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr}
-    {Φ : Val → IProp GF} : lwpCut b s i E e Φ ⊢ lWP e @ s; i; E {{ Φ }} := by
-  refine lwp_coind_plain (fun i E e Φ => lwpCut b s i E e Φ) (fun i E e Φ => ?_)
-  refine lwpCut_unfold.1.trans ?_
+/-- `lWP` over the cut at the temporal layer `Tc` is `lWP` over the domain, if the layer of the
+domain opens to `Tc` and a frame `F` by a basic update and closes back from them. -/
+theorem lwp_lift_cut_layer (Tc F : IProp GF)
+    (hopen : temporalInterp Expr State Event ⊢ |==> (Tc ∗ F))
+    (hclose : Tc ∗ F ⊢ temporalInterp Expr State Event) {s : Stuckness} {i : ThreadId}
+    {E : CoPset} {e : Expr} {Φ : Val → IProp GF} :
+    (letI := InvDomain.cut b; letI : TemporalInterp Expr State Event GF := ⟨Tc⟩
+     lWP e @ s; i; E {{ Φ }}) ⊢ lWP e @ s; i; E {{ Φ }} := by
+  refine lwp_coind_plain (i := i) (E := E) (e := e) (Φ := Φ) (fun i E e Φ =>
+    letI := InvDomain.cut b; letI : TemporalInterp Expr State Event GF := ⟨Tc⟩
+    lWP e @ s; i; E {{ Φ }}) (fun i E e Φ => ?_)
+  refine (letI := InvDomain.cut b; letI : TemporalInterp Expr State Event GF := ⟨Tc⟩
+    lwp_unfold (s := s) (i := i) (E := E) (e := e) (Φ := Φ)).1.trans ?_
   cases he : toVal e with
   | some v =>
     simp only [lwp.pre, he]
-    exact mupd_lift_cut_temporal hb Std.LawfulSet.subset_refl _
+    exact mupd_lift_cut_layer hb Tc F hopen hclose Std.LawfulSet.subset_refl _
   | none =>
     simp only [lwp.pre, he]
-    refine (lwp_step_lift_cut hb _).trans <| wand_entails <| Entails.trans ?_ lwp.step_mono
+    refine (lwp_step_lift_cut_layer hb Tc F hopen hclose _).trans <| wand_entails <|
+      Entails.trans ?_ lwp.step_mono
     iintro - %e₂ %len %efs ⟨H, Hefs⟩
     isplitl [H]
     · ileft
@@ -187,6 +228,13 @@ theorem lwp_lift_cut {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr}
       iintro !> %j %ef %_ Hef
       ileft
       iexact Hef
+
+/-- A judgment over the cut is `lWP` over every domain that contains the cut, at every temporal
+layer. -/
+theorem lwp_lift_cut {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr}
+    {Φ : Val → IProp GF} : lwpCut b s i E e Φ ⊢ lWP e @ s; i; E {{ Φ }} :=
+  lwp_lift_cut_layer hb iprop(emp) (temporalInterp Expr State Event)
+    (emp_sep.2.trans bupd_intro) emp_sep.1
 
 /-- A judgment over the cut run with the postcondition of its receiver, at any coinduction
 hypotheses. -/
