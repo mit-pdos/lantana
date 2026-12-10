@@ -1085,10 +1085,10 @@ document.
    domain classes are not.  Proposal 2: the judgment, linking, a first-order client, the
    handoff and the task queue with a reentrant task are done, as new files next to the
    port's; the replacement of `Task.lean` in place, the frame rules of `lwpI`, an indexed
-   coinduction lemma and the budget tactics at `lWP⟨X, X⟩` are not.  Proposal 4: the guarantee rules, the
-   inference classes without the until, finally and `untilIDone` leaves, the handoff's
-   guarantees and adequacy are done as new files; nothing of the port was switched over to
-   them.
+   coinduction lemma and the budget tactics at `lWP⟨X, X⟩` are not.  Proposal 4: the
+   guarantee rules, the inference classes without the until, finally and `untilIDone` leaves,
+   the handoff's guarantees and adequacy are done as new files; nothing of the port was
+   switched over to them.
 2. No trial touched the budget tree, `ToyMach`, or the trace layer beyond the files named.
 3. Floors in place of `IPropAt` where a proposition is stored in the registry (§6.1), and the
    merging of the two rank comparison classes (§6.3).
@@ -1131,7 +1131,9 @@ the second, third and fourth add files and change none.
    users of `GuarOf`/`IntoGuar` over; then drop the rank arguments of the old rules.
 5. §6.1 where it is local (`regEntryInterp`, `untilI_alloc` and its like).
 
-Steps 1, 3 and 4 do not depend on each other.
+Steps 1, 3 and 4 do not depend on each other, except that step 3 uses the two library files
+of step 1 (the floor as a modality of the proof mode): the stored tasks of the interface
+trials are floors.
 
 ## 12. Where to look
 
