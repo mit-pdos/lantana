@@ -4,6 +4,7 @@ import NoStepIndex.Logic.Own
 import NoStepIndex.Logic.Test
 import NoStepIndex.Algebra.Cell
 import NoStepIndex.Algebra.HeapCam
+import NoStepIndex.Algebra.RegCam
 import NoStepIndex.Fixpoint.BIFix
 import NoStepIndex.Fixpoint.Lattice
 import NoStepIndex.Fixpoint.Calculations
@@ -24,6 +25,7 @@ import NoStepIndex.Program.WeakestPre
 import NoStepIndex.Program.Adequacy
 import NoStepIndex.Program.TotalAdequacy
 import NoStepIndex.Program.Heap
+import NoStepIndex.Program.Tokens
 import NoStepIndex.Program.HeapLang
 import NoStepIndex.Program.Compose
 import NoStepIndex.Tower.Rank
@@ -45,6 +47,8 @@ import NoStepIndex.Tower.Block
 import NoStepIndex.Tower.Signature
 import NoStepIndex.Tower.Compose
 import NoStepIndex.Tower.Level
+import NoStepIndex.Tower.Tokens
+import NoStepIndex.Tower.InvFam
 import NoStepIndex.Examples.WorldUpdate
 import NoStepIndex.Examples.Nested
 import NoStepIndex.Examples.HeapLangBasic
