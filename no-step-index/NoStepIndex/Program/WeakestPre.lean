@@ -135,6 +135,14 @@ theorem union_apply {J₁ J₂ : Iface PROP Nm Expr Val} {W : NSet Nm × Expr ×
     {a : NSet Nm × Expr × (Val → PROP)} : (J₁ ∪ J₂) W a = iprop(J₁ W a ∨ J₂ W a) :=
   rfl
 
+/-- The order on interfaces: `J ≤ J'` when every operation of `J` is one of `J'`, for every
+family of continuations. The lattice laws are in `NoStepIndex/Program/Compose.lean`. -/
+instance : LE (Iface PROP Nm Expr Val) := ⟨fun J J' => ∀ W a, J W a ⊢ J' W a⟩
+
+/-- The order on interfaces, unfolded. -/
+theorem le_def {J J' : Iface PROP Nm Expr Val} : J ≤ J' ↔ ∀ W a, J W a ⊢ J' W a :=
+  Iff.rfl
+
 end Iface
 
 /-! ## The empty hypothesis -/
@@ -397,9 +405,9 @@ theorem pwp_pure_exec [Inhabited State] {φ : Prop} {n : Nat} [h : PureExec φ n
   pwp_pure_steps (h.pureExec hφ)
 
 omit [BIAffine PROP] in
-/-- Monotonicity in the interface: an interface that entails another, pointwise, gives a
-weaker weakest precondition. -/
-theorem pwp_mono_iface {J' : Iface PROP Nm Expr Val} (h : ∀ W a, J W a ⊢ J' W a) :
+/-- Monotonicity in the interface: a larger interface (one that includes the operations of the
+other, pointwise) gives a weaker weakest precondition. -/
+theorem pwp_mono_iface {J' : Iface PROP Nm Expr Val} (h : J ≤ J') :
     pwp S d J X E e Φ ⊢ pwp S d J' X E e Φ :=
   gfp_mono pwpStep_mono (fun _ ⟨_, _, _⟩ => fupd_mono (or_mono .rfl (h _ _))) _
 

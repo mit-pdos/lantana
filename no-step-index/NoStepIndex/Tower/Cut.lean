@@ -455,7 +455,9 @@ theorem fits_twp_max [Stratified D] [ProgramRank I B U State Val s] [∀ v, HasR
 /-- A weakest precondition against the empty interface at the empty hypothesis over the cut at
 `a` with a mask below `a` has the rank of the maximum of `a`, the rank of the program parameters
 and the rank of the postcondition. (Against another interface or at another hypothesis, use
-`fits_pwp` with the fact that the interface and the hypothesis preserve fitting.) -/
+`fits_pwp` with the fact that the interface and the hypothesis preserve fitting; against an
+interface with an instance of `Iface.FitsAt`, `HasRank.pwp_iface` in
+`NoStepIndex/Tower/Compose.lean`.) -/
 instance pwp [Stratified D] [ProgramRank I B U State Val s] [∀ v, HasRank (Φ v) r]
     [MaskBelow E a] [e₁ : RankEq (Rank.max s r) t'] [e₂ : RankEq (Rank.max a t') t] :
     HasRank (NoStepIndex.pwp (cut a) (dec D) ∅ ⊥ E e Φ) t :=
