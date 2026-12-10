@@ -4,7 +4,7 @@ This document proposes simplifications of the port of Lantana to the model witho
 step-indexing (branch `agent/no-step-index-port`, head `fd52916`, described there in
 `docs/port-without-step-indexing.md`).  It is written for whoever maintains the port.  The
 proposals come from a redesign of the prototype (`no-step-index/` on
-`agent/no-step-index-proto`), from a reading of the port's sources, and from three trials on
+`agent/no-step-index-proto`), from a reading of the port's sources, and from four trials on
 a copy of the port.
 
 How to read it.  §1 is the list of proposals with what each removes.  §2 states the four
@@ -22,12 +22,12 @@ Every claim carries one of four marks.
 - **[S]** read from the port's sources at `fd52916`; the file is named.  Counts are of text
   occurrences in `Lantana/` and `LantanaTest/`.
 - **[T]** compiled on a copy of the port: the branch `agent/no-step-index-port-trials`
-  (`5aa86d9`, twelve commits on top of `fd52916`).  The branch holds three trials: the floor
-  (§3; its first two commits, which change `Handoff.lean` and its two clients), the
-  guarantee at an explicit rank (§6.2; new files only) and the interface (§4; new files
-  only).  The modules of the three trials build together with no warning and no `sorry`, and
-  were rebuilt by the author of this document.  They are trials, not finished changes: each
-  section says where it stops.
+  (`19a56f3`, fourteen commits on top of `fd52916`).  The branch holds four trials: the
+  floor (§3; its first two commits, which change `Handoff.lean` and its two clients), the
+  guarantee at an explicit rank (§6.2; new files only), the interface (§4; new files only)
+  and the task queue against an interface (§4; new files only).  The modules of the four
+  trials build together with no warning and no `sorry`, and were rebuilt by the author of
+  this document.  They are trials, not finished changes: each section says where it stops.
 - **[A]** argued here and not checked in Lean.
 
 The port's branch and worktree were not touched.
@@ -37,7 +37,7 @@ The port's branch and worktree were not touched.
 | # | Proposal | What leaves the port | Evidence | Cost, risk |
 |---|---|---|---|---|
 | 1 | **Store code as a floor**, at the one ambient domain (§3) | the cut judgments `lwpCut`, `lwpCutReg` and their lifts (5 files, 1054 lines, and 886 lines of tests); the classes `InvDomain`, `FullDomain`, `InDomain` (283, 161 and 103 occurrences; 123 `omit` lines; 158 `letI`/`haveI` lines); the `InDomain` forms of the specifications of `Flag` and `FlagStable`; question 25 | **[P]** `Tower/Floor.lean`, `Examples/TaskQueueFloor.lean`, `Examples/StoredCodeFloor.lean`; **[T]** `Handoff` and its two clients (plain tree) | the first step is done on the trial branch; the budget copy and the deletions remain; low risk |
-| 2 | **An interface for `lWP`**, as a second judgment `lwpI` with a linking theorem (§4) | the class of tasks (`Task.lean`), `putPerm`, the membership proofs of reentrant tasks (about 150 lines per task and client); mutual use of two queues becomes expressible | **[P]** `Program/WeakestPre.lean`, `Fixpoint/Simulation.lean`, `Examples/TaskQueueFloor.lean`; **[T]** `ProgramLogic/Interface.lean`, a client of `Flag.set`, the handoff with `send` and `receive` as operations | one new file of 578 lines, no existing file changes; the queue itself was not redone; medium risk |
+| 2 | **An interface for `lWP`**, as a second judgment `lwpI` with a linking theorem (§4) | the class of tasks (`Task.lean`, 165 lines), `putPerm` and its lemmas, the contract and membership proofs of reentrant tasks, the fitting lemmas of stored tasks; mutual use of two queues becomes expressible | **[P]** `Program/WeakestPre.lean`, `Fixpoint/Simulation.lean`, `Examples/TaskQueueFloor.lean`; **[T]** `ProgramLogic/Interface.lean`, a client of `Flag.set`, the handoff with `send` and `receive` as operations, the task queue with its reentrant client up to `adequacy` and `liveness_safety` | new files only (578 lines for the judgment); the redone queue is as long as the port's and its client longer (559 lines against 492); a reentrant task's specification names the measure of `putTask`; the budget tree is not done; medium risk |
 | 3 | **One closure and one coinduction lemma** (§5) | `Program/GWeakestPre.lean` of the library (559 lines, not used by Lantana); two of the three proofs of coinduction | **[P]** `Fixpoint/GPaco.lean`, `Program/WeakestPre.lean` | low |
 | 4 | **Ranks in statements** (§6): a guarantee at one explicit rank; floors instead of subtypes and instance binders | the rank hypotheses of the structural guarantee rules and of the inference instances (94 `HasRank` and 43 `RankLe` arguments in `GuaranteeInfer.lean`); `IPropAt` in the adequacy premise; the subtype literals `⟨X, HasRank.fits…⟩` (90); the instance binders inside propositions behind 240 `%inferInstance` | **[T]** `Trace/GuaranteeAt.lean`, `Trace/GuaranteeAtInfer.lean`, `Trace/Adequacy/TemporalAt.lean`; **[P]** `Tower/Floor.lean`, `Tower/RankLe.lean` | the guarantee: new files exist, the old rules are corollaries; floors for subtypes are **[A]**; medium |
 | 5 | **Instances known in a scope** (§7): an index of the logic, not of the judgment | nothing; it adds what the port cannot state today (a handle for an instance whose resource has the rank of its users) | **[P]** `Scoped/Instance.lean`, `Examples/LockScoped.lean` | a direction: it needs a program logic that is generic in its logic, which the port's is not |
@@ -46,7 +46,8 @@ The port's branch and worktree were not touched.
 Proposals 1 and 2 are independent.  Proposal 1 alone removes the cut judgments and the
 domain classes.  Proposal 2 alone removes the class of tasks.  Together they leave one notion
 of stored code: *the floor, at the rank of the storing invariant, of client code against the
-interface of the library that stores it* (§4, `HandoffIface.lean` on the trial branch).
+interface of the library that stores it* (§4, `HandoffIface.lean` and `TaskQueueIface.lean`
+on the trial branch).
 
 ## 2. Four facts
 
@@ -452,7 +453,7 @@ handle removed) and closes the circle at the meta level:
 A client proves, per reentrant task, a specification against the permission, the contract,
 and membership by `taskClass_coind` (**[S]** `TaskQueueClient.lean`:
 `decrReentrant_spec_putPerm`, `decrReentrant_taskAt`, `decrReentrant_mem` and
-`decrReentrant_spec`, 86 + 15 + 17 + 31 lines, copied in `TaskQueueFlagStableClient.lean`,
+`decrReentrant_spec`, 87 + 15 + 16 + 30 lines, copied in `TaskQueueFlagStableClient.lean`,
 and twice more in the budget tree).  Two queues whose tasks put into each other are not
 expressible by handles (the ranks would have to satisfy `r₁ ≥ r₂ + 2` and `r₂ ≥ r₁ + 2`).
 
@@ -491,7 +492,9 @@ existing file is changed):
 
   (`gpaco_gupaco` and `pre' ≤ preI`).  So client code against `J` is proved with the port's
   rules and tactics as they are, at `lWP⟨X, X⟩` with `X = lwpI s J ⊥ ⊥`, and an operation is
-  called by `lwp_base` followed by `lwpI_op`.  No tactic and no notation changes.
+  called by `lwp_base` followed by `lwpI_op`.  No tactic and no notation changes.  (A client
+  that stores code which calls the interface again needs the coinduction of `lwpI` itself,
+  `lwpI_cofix` with `lwp_lwpI_gen_apply`: the task queue below.)
 - **Linking** discharges the interface, with no law on it:
 
       theorem lwpI_link {J J' : LIface Expr Val GF} [Persistent R]
@@ -579,29 +582,138 @@ existing file is changed):
   queue whose stored tasks put tasks into the same queue, with no class), two queues whose
   tasks call each other (`Examples/TaskQueueCompose.lean`), and the algebra of
   implementations (`Program/Compose.lean`).  Linking: `pwp_link_frame`, `pwp_link`.
+- **[T]** A reentrant library: the port's task queue and its reentrant client, up to
+  `adequacy` and `liveness_safety` with the port's statements
+  (`HeapLang/Examples/TaskQueueIface.lean`, `TaskQueueIfaceClient.lean`).  It has its own
+  subsection below.
 - **[T]** All modules of the trial branch build together, with no warning and no `sorry`;
-  `lwpI_link`, `client_spec`, `taskJ_link`, `receive_specI`, `link_recv` and `taskH_link`
-  depend on `propext`, `Classical.choice` and `Quot.sound`.
+  `lwpI_link`, `client_spec`, `taskJ_link`, `receive_specI`, `link_recv`, `taskH_link`,
+  `putTask_specX`, `worker_specX`, `taskQ_link`, `decrReentrant_specI`, `main_spec`,
+  `adequacy` and `liveness_safety` of the queue's client depend on `propext`,
+  `Classical.choice` and `Quot.sound`.
 
-### What the port would do for `TaskQueue`
+### The task queue, redone
 
-**[A]**, by the pattern above; not tried on the port.
+**[T]** `Lantana/HeapLang/Examples/TaskQueueIface.lean` (629 lines) and
+`TaskQueueIfaceClient.lean` (631) on the trial branch: the port's task queue and its
+reentrant client, without `Task.lean` and without `putPerm`, up to `adequacy` and
+`liveness_safety`.  Both are new files; they import the port's `TaskQueue.lean` and
+`TaskQueueClient.lean` for the programs, the layers and the trace specifications only.
 
-1. State the queue's invariant over a family `X`, storing `floor r (taskAtX X …)`.
-2. Interface `Jq` with one operation per library function a task may call (`putTask`,
-   whose precondition carries `isTaskX X`).  `putPerm`, `TaskContract`, `TaskClass`,
-   `taskClass_coind` and `putPerm_anti` go.
-3. A reentrant task is one proof at `lWP⟨X, X⟩` with `lwp_coind`, calling `putTask` by
-   `lwp_base` and `lwpI_op`; it is stored by `imodintro` (§3).  The four declarations per
-   task of today become one.
-4. The library's own functions stay plain specifications over the handle
-   `isTaskQueueX (lwpI Jq ⊥ ⊥) …`, proved once for every `X` and used at this one.  The
-   worker holds the handle, so it links each task it takes out on the spot (as
-   `receive_specI` does with `taskJ_link`) and runs it as a plain `lWP`; the main program
-   stays plain, and no link of the whole program is needed.  (Or `runTask` is an operation
-   implemented at linking, as `link_recv`.)
-5. Two queues whose tasks put into each other: the union of the two interfaces, with no
-   condition between their ranks beyond those of the stored resources.
+1. *The queue over a family.*
+
+       def isTaskX (X) ℓ f a K := ∃ ℓt, ⌜ℓt < ℓ⌝ ∗ ∃ μ, floor r (taskAtX X ℓt μ f a K)
+       def taskElemX (X) ℓ v B := ∃ f a, ⌜v = (f, a)⌝ ∗ isTaskX r X ℓ f a B
+       def isTaskQueueX (X) ql γ ℓ := isQueue ql γ ℓ (taskElemX r X ℓ)
+
+   The rank and persistence instances are `unfold …; infer_instance`; `Task.fits_isTaskOf`
+   and `TaskClass.fits` have no counterpart.  The generic queue (`isQueue` and the
+   specifications of `enqueue`, `dequeue`, `init`) is used as it is.
+2. *The library, once for every `X`.*  `putTask_specX : ∃ μ, PutSpec r μ` is the port's
+   proof, where `PutSpec μ` is the triple of `putTask` for every `X` with the handle
+   `isTaskQueueX r X ql γ ℓ`.  The functions that run stored tasks take one hypothesis at the
+   Lean level, that a stored judgment runs given the handle:
+
+       def Runs (X) ql γ ℓ : Prop := ∀ i E e Φ,
+         isTaskQueueX r X ql γ ℓ ∗ X (i, E, e, Φ) ⊢ lWP e @ Stuckness.NotStuck; i; E {{ Φ }}
+       theorem runTask_specX : ∃ μ, ∀ X …, Runs r X ql γ ℓ →
+           ⊢ l{{{ … ∗ isTaskQueueX r X ql γ ℓ }}} runTask ql @ i l{{{ … }}}
+
+   and likewise `worker_specX` and `init_specX` (the latter for a family `X ql` that may
+   depend on the queue).  Their proofs are the port's.  Where the port obtains the task's
+   judgment from the class (`TaskClass.contract`, `putPerm_of_isTaskQueue`), the trial
+   eliminates the floor (`imod`) and applies `Runs`: four more lines in each of the two
+   branches of `runTask`.
+3. *The interface and linking.*  `putIface μp ql ℓ` has one operation, the call
+   `putTask ql f a` at `⊤` with the precondition of `putTask` minus the handle, the task
+   given as `isTaskX r X ℓ f a B` at the family `X` of the continuations.  Client code is
+   `taskQ μp ql ℓ := lwpI .NotStuck (putIface μp ql ℓ) ⊥ ⊥`, and
+
+       theorem taskQ_link (hput : PutSpec r μp) :
+           isTaskQueueX r (taskQ r μp ql ℓ) ql γ ℓ ∗ taskQ r μp ql ℓ (i, E, e, Φ) ⊢
+             lWP e @ Stuckness.NotStuck; i; E {{ Φ }}
+       theorem runs_taskQ (hput : PutSpec r μp) : Runs r (taskQ r μp ql ℓ) ql γ ℓ
+
+   (`lwpI_link_closed` with `link_put`, which is `hput` at `X := taskQ` through
+   `lwpI_of_lwp_guarded`; about 85 lines for the interface and its linking together.)  The
+   main program stays a plain `lWP`: it calls `init_specX` at `X ql := taskQ μp ql ℓq` with
+   `runs_taskQ` and holds the handle; the worker links each task it takes out.  No link of
+   the whole program is made.
+4. *The reentrant task is one proof*, client code against the interface:
+
+       theorem decrReentrant_specI (μp) : ∃ μ, ∀ ql i G p K k x n C Φ,
+           threadExpr i C … ∗ thKids i G ∗ thCarriers i G ∗ ([∗set] g ∈ G, Obl.fuel g 1 μ) ∗
+             Par.kids p K ∗ ⌜{k} ⊆ K⌝ ∗ decrRes k x n ∗ (… -∗ Φ #()) ⊢
+           taskQ (taskRank GF) μp ql ℓq (i, ⊤, hl(v(&decrReentrant) v(&(vArg ql x n))), Φ)
+
+   It needs neither the handle of the queue nor the queue's ghost state.  The recursive
+   `putTask` is the operation (`lwp_base`, then `lwpI_op_apply`), and the task at `n - 1` is
+   stored by `imodintro` with nothing cleared: the context holds the obligation's fuel and
+   node, the flag's token and the flag's persistent handle, all of rank at most the task
+   rank.  The port's `decrReentrant_spec` follows by `taskQ_link`.
+
+   **The coinduction is not the port's.**  An earlier version of this document proposed the
+   port's `lwp_coind` at `lWP⟨X, X⟩`.  That fails where the task is stored:
+
+       imodintro: hypothesis IH: iprop(∀ G p K k x n C Φ, … -∗ lWP⟨g, g⟩ … @ i {{ Φ }})
+         does not satisfy FitsBelow (taskRank GF)
+
+   and not for want of an instance.  The hypothesis is an Iris proposition about an abstract
+   family `g`, so it has no rank; it is at the current thread, while the stored task runs in
+   the worker's thread; and it concludes `lWP⟨g, g⟩`, while the operation asks for the task
+   over the family of its continuations.  What works is coinduction on `lwpI` itself with the
+   hypothesis at the Lean level (`lwpI_cofix`, which is `Lattice.gpaco_cofix`): the
+   hypothesis `hl : decrCfgs μ ql ≤ g'` is a fact and not a resource, and it is used under
+   the floor (`lwpI_base`, then `hl`).  Each configuration is then proved with the port's
+   tactics at `lWP⟨lwpI s J ⊥ g', lwpI s J (g' ⊔ ⊥) (g' ⊔ ⊥)⟩` (`lwp_lwpI_gen_apply`).  This is
+   §5, item 2, met in practice.
+5. *The measure.*  The port's contract has `∀ μp, ∃ μ`: the task's measure depends on that of
+   `putTask`.  Here `μp` is a parameter of the interface, as in `InterfaceTrial.lean`; the
+   task is proved for every `μp` with `μ = 100 + (μs + μp)`; the stored task's own measure is
+   the `∃ μ` inside `isTaskX`; and `main_spec` instantiates `μp` with the measure it opens
+   from `putTask_specX`.
+6. *The closing theorems.*  `main_spec` is the port's statement and proof with
+   `flagAndQueueX` for `flagAndQueue`.  `main_pre`, `guar_mainRes`, `init`, `adequacy`,
+   `safety_adequacy` and `liveness_safety` have textually the port's statements (compared by
+   the author).
+
+What would leave the port if these files replaced the present ones: `Task.lean` whole (165
+lines: `TaskPred`, `TaskClass`, `taskClass_coind`, `TaskContract`, `isTaskOf`,
+`fits_isTaskOf` and the rest); from `TaskQueue.lean`, `putPerm`, `putPerm_anti`,
+`queueTasks`, `taskContract_putPerm_mono` and `putPerm_of_isTaskQueue`; from the client,
+`decrReentrant_taskAt` and `decrReentrant_mem`.
+
+What it costs, measured (lines of declarations with their docstrings):
+
+- *The size is about equal, not smaller.*  Library: 550 lines against 575 for `Task.lean`
+  and the corresponding declarations of `TaskQueue.lean`, the interface and linking
+  included.  Client: 559 against 492.  The reentrant task: `decrCfgs` and
+  `decrReentrant_specI` take 149 lines against 118 for `decrReentrant_spec_putPerm`,
+  `decrReentrant_taskAt` and `decrReentrant_mem`, and `decrReentrant_spec` 35 against 30.
+  About 25 of the extra lines pack and unpack the family of configurations `decrCfgs`.  An
+  indexed form of the coinduction lemma, as the prototype's `gwp_cofix_indexed` (§5), takes
+  the index and the precondition directly and would remove them (**[A]**; not ported).
+- *Statements that changed.*  `decrReentrant_spec` takes `(μp) (hput : PutSpec … μp)`.  The
+  handle is `isTaskQueueX r (taskQ r μp ql ℓ) ql γ ℓ`, which names the queue twice and
+  mentions the measure of `putTask`.  `flagAndQueueX` has one more `∃ μp`, hence one more
+  `guar_exists_ghost` in its guarantee.  `runTask_specX`, `worker_specX` and `init_specX`
+  carry the premise `Runs`.
+- *Friction.*  `dsimp only [putIface, putOp]` also unfolds the interface inside the family
+  of the continuations, so a `rfl` lemma (`putIface_op`) rewrites the outer `.op` only.
+  `imod` on a floor needs `NoStepIndex.Tower.FloorModality` imported; `Interface.lean` does
+  not re-export it.  Twice an `unfold` is needed before `iframe` or `iexact`, where a
+  program constant is compared with its unfolding.
+
+So on this example the gain of the proposal is not in lines.  It is in what is no longer
+there: the class of tasks, a greatest fixed point of predicates at the meta level with its
+own monotonicity, fitting and membership lemmas, is replaced by the judgment's own
+coinduction and one linking theorem; the queue's stored task and the handoff's (§3) are the
+same notion; and the rank of a stored task is found by instance search.  And it is in what
+becomes expressible:
+
+- **[A]** Two queues whose tasks put into each other: the union of the two interfaces, with
+  no condition between their ranks beyond those of the stored resources.  **[P]**
+  `Examples/TaskQueueCompose.lean` does it in the prototype; it was not tried on the port.
 
 ### Should `lWP` itself take the parameter?
 
@@ -617,13 +729,13 @@ same `lWP⟨r, g⟩`), so the construction is not repeated there.
 
 ### Not established
 
-- A reentrant library on the port (the queue).  The handoff is one-shot (`send` consumes
-  half of the cell), so no stored task of the trial calls `send` on the same cell again; what
-  is shown is that the task's judgment needs no handle and that both operations link.
-- The frame rules of `lwpI` (same proofs as the port's; not written), and the budget tactics
-  at `lWP⟨X, X⟩`.
-- The trial's operations are stated at the mask `⊤`, and their measures are fixed (20 for
-  `send`, 10 for `receive`, a parameter for `set`).  The form of linking in which the
+- The replacement in place.  The trial's queue stands next to the port's and imports it for
+  the programs; `Task.lean` is still in the tree.  `TaskQueueFlagStableClient.lean`, the
+  budget copies, and two queues whose tasks put into each other were not done.
+- The frame rules of `lwpI` (same proofs as the port's; not written), an indexed form of
+  `lwpI_cofix`, and the budget tactics at `lWP⟨X, X⟩`.
+- The trial's operations are stated at the mask `⊤`, and their measures are fixed or
+  parameters (20 for `send`, 10 for `receive`, a parameter for `set` and for `putTask`).  The form of linking in which the
   implementation is asked only at masks that contain the library's namespace (`pwp_link` of
   the prototype, with monotonicity of the interface in the mask) was not ported; an
   operation that states its mask does not need it.
@@ -678,7 +790,9 @@ Proposals:
    rank, so `imodintro` on a floor would refuse it; a Lean hypothesis is not in the context.
    **[P]** `Examples/TaskQueueFloor.lean`, `pwp_workerF`: the worker loop is proved by
    `gwp_cofix_indexed` in 20 lines, where the earlier version needed a named hypothesis
-   family and a separate lemma about it.
+   family and a separate lemma about it.  **[T]** The task queue of §4 met this on the port:
+   under the port's internal `lwp_coind` the reentrant task cannot be stored (`imodintro`
+   refuses the coinduction hypothesis), and under `lwpI_cofix` it is.
 3. **Recursion under an evaluation context needs nothing more.**  Bind is in the closure, so
    it holds at any hypotheses, and after a step the guarded hypothesis is usable under any
    context (`gwp_bind` at `gwp g g`, then `gwp_base`).  **[P]**
@@ -968,9 +1082,10 @@ document.
 
 1. Each trial stops short of a finished change.  Proposal 1: the plain `Handoff` with its two
    clients is done; the budget copy, the deletion of the cut judgments and the removal of the
-   domain classes are not.  Proposal 2: the judgment, linking, a first-order client and the
-   handoff are done; the task queue (a reentrant library) is not, nor are the frame rules of
-   `lwpI` and the budget tactics at `lWP⟨X, X⟩`.  Proposal 4: the guarantee rules, the
+   domain classes are not.  Proposal 2: the judgment, linking, a first-order client, the
+   handoff and the task queue with a reentrant task are done, as new files next to the
+   port's; the replacement of `Task.lean` in place, the frame rules of `lwpI`, an indexed
+   coinduction lemma and the budget tactics at `lWP⟨X, X⟩` are not.  Proposal 4: the guarantee rules, the
    inference classes without the until, finally and `untilIDone` leaves, the handoff's
    guarantees and adequacy are done as new files; nothing of the port was switched over to
    them.
@@ -993,8 +1108,9 @@ document.
 
 ## 11. A suggested order
 
-The three trials are stacked on one branch, `agent/no-step-index-port-trials`, and are
-independent of each other in content: the second and third add files and change none.
+The four trials are stacked on one branch, `agent/no-step-index-port-trials`, and are
+independent of each other in content, except that the fourth uses the files of the third:
+the second, third and fourth add files and change none.
 
 1. **The floor** (§3).  Take the first two commits of the trial branch (`6f93e86`,
    `9740d38`): they add `Tower/RankLe.lean` and `Tower/FloorModality.lean` to the library as
@@ -1003,11 +1119,12 @@ independent of each other in content: the second and third add files and change 
    change on the budget copy of `Handoff` and its clients; then delete the cut judgments and
    their tests; then the domain classes.
 2. **One coinduction lemma** (§5, item 2).  Small, local, and it prepares the next step.
-3. **The interface** (§4).  Take `Fixpoint/Simulation.lean` (library) and
-   `ProgramLogic/Interface.lean` from the trial branch; add the frame rules.  Redo
-   `TaskQueue` on the pattern of `HandoffIface.lean`: the invariant over a family, the
-   interface of `putTask`, reentrant tasks as client code, each linked by the worker.  Then
-   `Task.lean` and the membership proofs go.  The budget tree after.
+3. **The interface** (§4).  Take `Fixpoint/Simulation.lean` (library),
+   `ProgramLogic/Interface.lean`, `TaskQueueIface.lean` and `TaskQueueIfaceClient.lean` from
+   the trial branch; add the frame rules and an indexed coinduction lemma.  Put the trial's
+   queue and client in place of `TaskQueue.lean` and `TaskQueueClient.lean` (moving the
+   programs), and redo `TaskQueueFlagStableClient.lean` the same way.  Then `Task.lean`
+   goes.  The budget tree after.
 4. **The guarantee at an explicit rank** (§6.2).  Take `Trace/GuaranteeAt.lean`,
    `GuaranteeAtInfer.lean` and `Adequacy/TemporalAt.lean`; add the until, finally and
    `untilIDone` leaves; make `P ⊨ₜ G` notation for the guarantee at the rank found; move the
@@ -1036,7 +1153,7 @@ has the design and a table from claims to theorems):
 | the logic of scopes | `Scoped/Instance.lean`, `Examples/LockScoped.lean` | §7 |
 | pure facts under updates, invariants allocated open | `Inv/Plain.lean`, `Inv/Invariants.lean` | from the port |
 
-On the trial branch (`agent/no-step-index-port-trials`, `5aa86d9`; paths from the root of the
+On the trial branch (`agent/no-step-index-port-trials`, `19a56f3`; paths from the root of the
 port):
 
 | What | File | Statements |
@@ -1051,3 +1168,4 @@ port):
 | the judgment against an interface, linking | `Lantana/ProgramLogic/Interface.lean` | `LIface`, `preI`, `lwpI`, `lwpI_empty`, `lwpI_op`, `lwp_lwpI_self_apply`, `lwp_lwpI_gen_apply`, `sep_stateInterpClo`, `lwpI_link`, `lwpI_link_closed`, `lwpI_of_lwp_guarded`, `lwp_run_client` |
 | a first-order operation | `Lantana/HeapLang/Examples/InterfaceTrial.lean` | `setIface`, `client_iface`, `link_set`, `client_spec` |
 | a higher-order operation; `receive` as an operation | `Lantana/HeapLang/Examples/HandoffIface.lean`, `HandoffIfaceRecv.lean` | `taskAtX`, `isTaskX`, `handoffInvX`, `send_specX`, `sendIface`, `taskJ`, `link_sendX`, `taskJ_link`, `receive_specI`; `recvIface`, `hoIface`, `link_recv`, `taskH_link` |
+| a reentrant library: the task queue and its client | `Lantana/HeapLang/Examples/TaskQueueIface.lean`, `TaskQueueIfaceClient.lean` | `taskAtX`, `isTaskX`, `isTaskQueueX`, `PutSpec`, `Runs`, `putTask_specX`, `runTask_specX`, `worker_specX`, `init_specX`, `putIface`, `taskQ`, `link_put`, `taskQ_link`, `runs_taskQ`; `decrCfgs`, `decrReentrant_specI`, `decrReentrant_spec`, `main_spec`, `adequacy`, `liveness_safety` |
