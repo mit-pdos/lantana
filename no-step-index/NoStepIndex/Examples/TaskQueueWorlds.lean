@@ -27,7 +27,7 @@ This is the only proof about `tick`.
 
 **Item 2: the same specification in a larger world, by the layer alone** (`tick_taskWp`). For
 `r₀ ≤ r`, a decoder of the development that agrees with `D₀` at the ranks below `r₀` and any
-composable interface `J` that contains the lock's, the specification of a task of a queue of rank
+interface `J` that contains the lock's, the specification of a task of a queue of rank
 `r`:
 
     invP N₀ (cellRes s) ⊢ taskWp r J tick ((l, c), s)
@@ -154,14 +154,14 @@ theorem tick_spec (h₀ : Rank.zero < r₀) :
 /-! ## Item 2: the same specification, in a larger world -/
 
 /-- **The task in a larger world, by the layer alone.** For a rank `r ≥ r₀`, a decoder of the
-development that agrees with `D₀` at the ranks below `r₀` and every composable interface `J`
-that contains the lock's: the specification of a task of a queue of rank `r`. It is `tick_spec`
+development that agrees with `D₀` at the ranks below `r₀` and every interface `J` that
+contains the lock's: the specification of a task of a queue of rank `r`. It is `tick_spec`
 moved by one application of `pwp_weaken_cut_dec`, which changes the domain (`cut r₀` to
 `cut r`), the decoder (`dec D₀` to the development's), the interface (the lock's to `J`) and the
 mask (`cut r₀` to `cut r`) at once. -/
 theorem tick_taskWp [InvGS I QBase U] {r : I} (h₀ : Rank.zero < r₀) (hr : r₀ ≤ r)
     (hD : ∀ t, t < r₀ → ∀ u, D₀ t u ⊣⊢ InvGS.interp t u)
-    {J : QIface I U} [J.Composable] [Iface.Sub (lockIface l (counterRes c)) J] :
+    {J : QIface I U} [Iface.Sub (lockIface l (counterRes c)) J] :
     invP N₀ (cellRes (U := U) s) ⊢ taskWp r J tickV (tickArg l c s) :=
   (tick_spec (D₀ := D₀) h₀).trans (pwp_weaken_cut_dec hr hD Iface.Sub.le (cut_mono hr))
 

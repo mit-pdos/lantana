@@ -89,14 +89,14 @@ variable {J J' : Iface (IProp I B U) (IName I) Expr Val}
 
 /-! ## Monotonicity and fitting -/
 
-/-- **The rule for levels.** Against a composable interface, a judgment at a level is one at every
-higher level, against every larger interface, at every larger mask and at every hypothesis. -/
-theorem pwpAt_mono [J.Composable] (h : b ≤ b') (hJ : J ≤ J') (hE : NSet.Subset E E') :
+/-- **The rule for levels.** A judgment at a level is one at every higher level, against every
+larger interface, at every larger mask and at every hypothesis. -/
+theorem pwpAt_mono (h : b ≤ b') (hJ : J ≤ J') (hE : NSet.Subset E E') :
     pwpAt b J ⊥ E e Φ ⊢ pwpAt b' J' X E' e Φ :=
   pwp_weaken_cut h hJ hE
 
 /-- `pwpAt_mono` for an interface contained in the other, found by instance search. -/
-theorem pwpAt_sub [J.Composable] [Iface.Sub J J'] (h : b ≤ b') (hE : NSet.Subset E E') :
+theorem pwpAt_sub [Iface.Sub J J'] (h : b ≤ b') (hE : NSet.Subset E E') :
     pwpAt b J ⊥ E e Φ ⊢ pwpAt b' J' X E' e Φ :=
   pwpAt_mono h Iface.Sub.le hE
 

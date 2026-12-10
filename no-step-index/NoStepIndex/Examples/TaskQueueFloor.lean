@@ -162,13 +162,17 @@ theorem pwp_runTaskF [Iface.Sub (queueIfaceF r E₀ q) J] {X : Cfg I U → QProp
   · ipureintro; exact ⟨rfl, hE⟩
   · iexact HΦ
 
-/-- One round of the worker as a client (the coinduction hypothesis `workerHyp` of
-`TaskQueue.lean`). -/
-theorem workerHypF_pwp [J.Composable] [Iface.Sub (queueIfaceF r E₀ q) J] {E : NSet (IName I)}
-    (hE : NSet.Subset E₀ E) (a : Cfg I U) :
-    workerHyp q E a ⊢ pwp S d J (workerHyp q E) a.1 a.2.1 a.2.2 := by
-  iintro %ha
-  subst ha
+/-- The worker as a client, at a mask that contains `E₀`: it calls `runTask` for ever. By
+coinduction (`gwp_cofix_indexed`): one round, the call `runTask` and the β-step back to the call
+of the worker, ends in the guarded hypothesis. -/
+theorem pwp_workerF [Iface.Sub (queueIfaceF r E₀ q) J] {E : NSet (IName I)}
+    (hE : NSet.Subset E₀ E) :
+    ⊢ pwp S d J ⊥ E hl(v(&workerV) v(&q)) (fun _ => iprop(False)) := by
+  refine gwp_cofix_indexed (A := Unit) (I := fun _ => iprop(emp)) (E := fun _ => E)
+    (e := fun _ => hl(v(&workerV) v(&q))) (Φ := fun _ _ => iprop(False))
+    (fun g' _ hg _ => ?_) ()
+  show emp ⊢ pwp S d J g' E hl(v(&workerV) v(&q)) (fun _ => iprop(False))
+  iintro -
   hl_rec
   hl_bind
   iapply pwp_wand (Φ := fun _ => iprop(True))
@@ -179,14 +183,9 @@ theorem workerHypF_pwp [J.Composable] [Iface.Sub (queueIfaceF r E₀ q) J] {E : 
   iintro %v -
   hl_pure_step
   iapply pwp_pure_reshape_coind trivial
-  ipureintro; rfl
-
-/-- The worker as a client, at a mask that contains `E₀`: it calls `runTask` for ever. -/
-theorem pwp_workerF [J.Composable] [Iface.Sub (queueIfaceF r E₀ q) J] {E : NSet (IName I)}
-    (hE : NSet.Subset E₀ E) :
-    ⊢ pwp S d J ⊥ E hl(v(&workerV) v(&q)) (fun _ => iprop(False)) := by
-  iapply pwp_pcoind (workerHypF_pwp (S := S) (d := d) (J := J) (r := r) (q := q) hE)
-  ipureintro; rfl
+  hl_norm
+  iapply hg ()
+  itrivial
 
 end Client
 

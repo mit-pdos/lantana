@@ -480,7 +480,7 @@ the body is applied to the token and the precondition, the β-step of `fv a` is 
 (into the linked family, `pwp_pure_step_coind`), and the body's judgment for the reduct, raised
 to the mask of the call (`pwp_mask_mono`) and with the postcondition of the call (`pwp_wand`), is
 handed to the linked family (`linked_intro`). -/
-theorem fnCall_implements [J.Composable] {T₀ : NSet (IName I)} (k : Val) :
+theorem fnCall_implements {T₀ : NSet (IName I)} (k : Val) :
     (fnCall r Pre Post k).Implements (cut r) (dec InvGS.interp) J T₀
       iprop(tok γ k ∗ fnBody r γ Pre Post J k) J' := by
   intro T R hR hT hRR E e Q hE
@@ -554,7 +554,7 @@ the master invariant implements the calls of the table made by clients at the le
 `fnCreate_implements`; the calls are a family over the tokens (`CallSpec.Implements.family`),
 each implemented by its token and its body (`fnCall_implements`), which the master invariant
 gives (`fnFam_lookup`); the two share the names and the handle (`Implements.union_shared`). -/
-theorem fn_implements [J.Composable] [J.FitsAt r] [TableFits r Pre Post] :
+theorem fn_implements [J.FitsAt r] [TableFits r Pre Post] :
     (fnCalls r γ Pre Post).ImplementsAt r J M (fnFam r M γ Pre Post J) J' :=
   CallSpec.Implements.union_shared fnCreate_implements
     (CallSpec.Implements.family (Rh := fun k => iprop(tok γ k ∗ fnBody r γ Pre Post J k))
@@ -782,10 +782,10 @@ variable [InvGS I FBase U] {r : I} {γ : Nat}
 
 omit [InvGS I FBase U] in
 /-- `mkCounter ()` returns a closure `f` registered at the entry `#c` of its own cell `c`, which
-holds `0`; the entry is known only at run time. Against any composable interface that contains
+holds `0`; the entry is known only at run time. Against any interface that contains
 the interface of the table of counters, over any domain, at any mask. -/
 theorem mkCounter_spec {S : NSet (IName I)} {d : Label I FBase U → FProp I U} {J : FIface I U}
-    [J.Composable] [Iface.Sub (fnIface r γ counterPre counterPost) J] {X : Cfg I U → FProp I U}
+    [Iface.Sub (fnIface r γ counterPre counterPost) J] {X : Cfg I U → FProp I U}
     {E : NSet (IName I)} :
     ⊢ pwp S d J X E hl(v(&mkCounterV) #())
       (fun f => iprop(∃ c : Loc, fnTok γ f hl_val(#c) ∗ c ↦ hl_val(#0))) := by
@@ -966,8 +966,8 @@ theorem pwp_fn_call_saved {S : NSet (IName Nat)} {d : Label Nat FBase U → FPro
     rw [he']
     iexact HQ
 
-/-- **Creation with a specification chosen at run time**: at the level `r`, against a composable
-ambient interface that contains the interface of the table, at any mask, allocate two saved
+/-- **Creation with a specification chosen at run time**: at the level `r`, against an ambient
+interface that contains the interface of the table, at any mask, allocate two saved
 predicates of a rank `s` below `r` (`savedPred_alloc`, in a namespace `N` of rank `s` with
 infinitely many names): `Φ`, the precondition, at a name `k₁`, and `Ψ`, the postcondition, at a
 name `k₂`; then create the closure `rec f y := body` at the entry `(k₁, k₂)`. The client gives
@@ -975,7 +975,7 @@ the body for `Φ` and `Ψ`, persistently, and continues with the token and the t
 predicates. -/
 theorem pwpAt_fn_create_saved [InvGS Nat FBase U]
     [SavedPredDec Val (InvGS.interp (I := Nat) (B := FBase) (U := U))] {J : FIface Nat U}
-    [J.Composable] [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J]
+    [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J]
     {X : Cfg Nat U → FProp Nat U} {E : NSet (IName Nat)} {N : Name → Prop}
     {f y : Binder} {body : Exp} {Φ' : Val → FProp Nat U}
     (hs : s < r) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :

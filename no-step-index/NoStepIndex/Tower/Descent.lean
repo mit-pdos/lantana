@@ -1,5 +1,6 @@
 import NoStepIndex.Tower.FitsFix
 import NoStepIndex.Fixpoint.Descent
+import NoStepIndex.Fixpoint.LatticeBIFix
 
 /-! # Descent in the tower
 
@@ -32,7 +33,8 @@ arbitrary meets and joins (`preservesSInf_liftPred`, `preservesSSup_liftPred`).
   the lattice fixed points of a monotone operator that preserves `Fits r` fit at `r`
   (`fits_lattice_gfp`, `fits_lattice_lfp`, and on families `fits_lattice_gfp_apply`,
   `fits_lattice_lfp_apply`). The lattice fixed points on families are those of
-  `NoStepIndex/Fixpoint/BIFix.lean` (`lattice_gfp_eq_gfp`, `lattice_lfp_eq_lfp`), so `fits_gfp`
+  `NoStepIndex/Fixpoint/BIFix.lean` (`lattice_gfp_eq_gfp`, `lattice_lfp_eq_lfp`, proved in
+  `NoStepIndex/Fixpoint/LatticeBIFix.lean`), so `fits_gfp`
   and `fits_lfp` (`NoStepIndex/Tower/FitsFix.lean`) are recovered.
 * **The selected-solution principle in the logic.** If Theorem 1 holds in the lattice of
   propositions and the image `C t` of the tests fits at `r`, the selected solution fits at `r`
@@ -51,28 +53,6 @@ namespace NoStepIndex
 open Iris Iris.BI ORA
 
 universe u
-
-/-! ## The lattice fixed points of families are those of the logic -/
-
-section BIFix
-variable {PROP : Type _} [BI PROP] {A : Type _} {F : (A → PROP) → (A → PROP)}
-
-/-- External monotonicity of an operator on families is monotonicity for the lattice order. -/
-theorem mono_iff_monotone : Mono F ↔ Lattice.Monotone F := .rfl
-
-/-- The lattice greatest fixed point of an operator on families is the greatest fixed point of
-the logic. -/
-theorem lattice_gfp_eq_gfp (hF : Mono F) : Lattice.gfp F = gfp F :=
-  Lattice.le_antisymm (fun a => gfp_coind (X := Lattice.gfp F) (Lattice.gfp_unfold_le hF) a)
-    (Lattice.gfp_coind fun a => gfp_unfold_1 hF a)
-
-/-- The lattice least fixed point of an operator on families is the least fixed point of the
-logic. -/
-theorem lattice_lfp_eq_lfp (hF : Mono F) : Lattice.lfp F = lfp F :=
-  Lattice.le_antisymm (Lattice.lfp_ind fun a => lfp_fold hF a)
-    (fun a => lfp_ind (X := Lattice.lfp F) (Lattice.lfp_fold hF) a)
-
-end BIFix
 
 section
 variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u} {r : I}

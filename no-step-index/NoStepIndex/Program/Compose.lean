@@ -7,8 +7,9 @@ Besides the mask, the weakest precondition `pwp S d J X E e Φ`
 (`NoStepIndex/Program/WeakestPre.lean`) has three parameters that describe the context of the
 program: the domain `S` of the invariant names that it may use and the decoder `d` that reads
 their labels (together, the *world*), and the interface `J` of the operations that it uses
-without implementing them. This file gives the composition rules for the three parameters. A
-client that verifies its program against a composable interface gets them all.
+without implementing them. This file gives the composition rules for the three parameters.
+The monotonicity rules hold against every interface; linking asks for a composable client
+interface (the interface of a call specification is one).
 
 ## The orders
 
@@ -27,9 +28,8 @@ client that verifies its program against a composable interface gets them all.
 
 ## The one monotonicity theorem
 
-Against a composable interface, a specification proved in a world, against an interface, at a
-mask and at a coinduction hypothesis, is one in every larger world, against every larger
-interface, at every larger mask and at every hypothesis that contains the first at every larger
+Against every interface, a specification proved in a world, against an interface, at a mask
+and at a coinduction hypothesis, is one in every larger world, against every larger interface, at every larger mask and at every hypothesis that contains the first at every larger
 mask (`pwp_weaken_hyp`, the joint monotonicity `pwp_mono_world` for extensions of worlds); from
 the empty hypothesis, at every hypothesis (`pwp_weaken`). Its forms: with containment found by
 instance search (`pwp_sub`) and with a postcondition weakened by a wand (`pwp_weaken_wand`).
@@ -37,8 +37,7 @@ Between decoders that agree on the labels admitted by the names of the domain th
 precondition is the same, against every interface and at every hypothesis
 (`pwp_congr_dec_hyp`, by a coinduction that changes the decoder alone; `pwp_congr_dec` at the
 empty hypothesis).
-The interface alone grows in the same world, at every hypothesis and for every interface,
-composable or not (`pwp_sub_iface`).
+The interface alone grows in the same world, at every hypothesis (`pwp_sub_iface`).
 
 ## Call specifications
 
@@ -115,8 +114,7 @@ condition relates the client's domain `S` and the names `T`. Implementations com
   monotone in the names, the handles and the residual interface (`Implements.mono`), and they
   only depend on the client interface up to equivalence (`Implements.congr_client`, and in one
   linking context `Impl.congr_client`, `Shift.congr_client`); the linked family is monotone in
-  both interfaces and in the handles (`linked_mono_iface`, `linked_mono_residual`,
-  `linked_mono_handle`);
+  the client interface and in the handles (`linked_mono_iface`, `linked_mono_handle`);
 * closed programs that implement the calls over `S ∪ T₀` at every mask that contains `T₀` are an
   implementation in every larger linking context, against every residual interface
   (`Implements.of_closed`);
@@ -520,15 +518,15 @@ variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG P
 
 section world
 
-variable {S S' : NSet Nm} {d d' : K → PROP} {J J' : Iface PROP Nm Expr Val} [J.Composable]
+variable {S S' : NSet Nm} {d d' : K → PROP} {J J' : Iface PROP Nm Expr Val}
   {X : NSet Nm × Expr × (Val → PROP) → PROP} {E E' : NSet Nm} {e : Expr} {Φ Ψ : Val → PROP}
 
-/-- A specification proved in a world is one in every larger world: against a composable
-interface, a weakest precondition at the empty hypothesis is one in every extension of the
-world, against every larger interface, at every larger mask and at every hypothesis. -/
+/-- A specification proved in a world is one in every larger world: a weakest precondition at
+the empty hypothesis is one in every extension of the world, against every larger interface, at
+every larger mask and at every hypothesis. -/
 theorem pwp_weaken (hw : SubWorld S d S' d') (hJ : J ≤ J') (hE : NSet.Subset E E') :
     pwp S d J ⊥ E e Φ ⊢ pwp S' d' J' X E' e Φ :=
-  pwp_mono_world hw.subset hw.fupd_le hJ (fun _ _ _ _ _ => false_elim) hE
+  pwp_mono_world hw.subset hw.fupd_le hJ (fun _ => false_elim) hE
 
 /-- `pwp_weaken` with the postcondition weakened by a wand. -/
 theorem pwp_weaken_wand (hw : SubWorld S d S' d') (hJ : J ≤ J') (hE : NSet.Subset E E') :
@@ -540,43 +538,33 @@ theorem pwp_sub [Iface.Sub J J'] (hw : SubWorld S d S' d') (hE : NSet.Subset E E
     pwp S d J ⊥ E e Φ ⊢ pwp S' d' J' X E' e Φ :=
   pwp_weaken hw Iface.Sub.le hE
 
-omit [BIAffine PROP] [J.Composable] in
+omit [BIAffine PROP] in
 /-- Weakening of the interface alone, to an interface that contains it, found by instance
-search: in the same world, at the same mask and at every hypothesis, for every interface, with no
-composability needed (`pwp_mono_iface`). -/
+search: in the same world, at the same mask and at every hypothesis (`pwp_mono_iface`). -/
 theorem pwp_sub_iface [Iface.Sub J J'] : pwp S d J X E e Φ ⊢ pwp S d J' X E e Φ :=
   pwp_mono_iface Iface.Sub.le
 
-/-- Against a composable interface, the weakest precondition over `S` depends on the decoder
-only at the labels admitted by the names of `S`. `pwp_congr_dec_hyp` states this for every
-interface and every hypothesis. -/
-theorem pwp_congr_dec (h : DecAgree S d d') : pwp S d J ⊥ E e Φ ⊣⊢ pwp S d' J ⊥ E e Φ :=
-  ⟨pwp_weaken (.of_decAgree h) (Iface.le_refl J) (NSet.Subset.refl E),
-    pwp_weaken (.of_decAgree h.symm) (Iface.le_refl J) (NSet.Subset.refl E)⟩
-
-/-- `pwp_weaken` at any hypothesis: against a composable interface, a weakest precondition with
-the hypothesis `X` is one in every extension of the world, against every larger interface, at
-every larger mask, with every hypothesis `X'` that contains `X` at every larger mask. -/
+/-- `pwp_weaken` at any hypothesis: a weakest precondition with the hypothesis `X` is one in
+every extension of the world, against every larger interface, at every larger mask, with every
+hypothesis `X'` that contains `X` (at every larger mask; `pwp_mono_world` needs it only at the
+same mask). -/
 theorem pwp_weaken_hyp {X' : NSet Nm × Expr × (Val → PROP) → PROP} (hw : SubWorld S d S' d')
     (hJ : J ≤ J') (hX : ∀ E E' e Φ, NSet.Subset E E' → X (E, e, Φ) ⊢ X' (E', e, Φ))
     (hE : NSet.Subset E E') : pwp S d J X E e Φ ⊢ pwp S' d' J' X' E' e Φ :=
-  pwp_mono_world hw.subset hw.fupd_le hJ hX hE
+  pwp_mono_world hw.subset hw.fupd_le hJ (fun ⟨E, e, Φ⟩ => hX E E e Φ (NSet.Subset.refl E)) hE
 
-omit [J.Composable] in
 /-- The weakest precondition over `S` depends on the decoder only at the labels admitted by the
 names of `S`, against every interface and at every hypothesis: the decoder occurs only in the
-masked updates over `S`, which decoders that agree there make equivalent (`fupd_congr_on`).
-`pwp_congr_dec` is the case of a composable interface at the empty hypothesis. -/
-theorem pwp_congr_dec_hyp (h : DecAgree S d d') : pwp S d J X E e Φ ⊣⊢ pwp S d' J X E e Φ := by
-  have key : ∀ {d₁ d₂ : K → PROP}, DecAgree S d₁ d₂ → ∀ E e Φ,
-      pwp S d₁ J X E e Φ ⊢ pwp S d₂ J X E e Φ := by
-    intro d₁ d₂ h E e Φ
-    refine pwp_coind (Y := fun a => pwp S d₁ J X a.1 a.2.1 a.2.2) fun ⟨E, e, Φ⟩ => ?_
-    refine pwp_unfold.1.trans ((fupd_congr_on h).1.trans (fupd_mono (or_mono ?_ ?_)))
-    · exact wpPre_mono_world (fun _ _ _ => (fupd_congr_on h).1) (NSet.Subset.refl E)
-        (fun _ _ => or_mono .rfl or_intro_l) (fun _ _ => or_mono .rfl or_intro_l)
-    · exact J.mono (fun _ => or_mono .rfl or_intro_l) _
-  exact ⟨key h E e Φ, key h.symm E e Φ⟩
+masked updates over `S`, which decoders that agree there make equivalent. -/
+theorem pwp_congr_dec_hyp (h : DecAgree S d d') : pwp S d J X E e Φ ⊣⊢ pwp S d' J X E e Φ :=
+  ⟨pwp_mono_world (NSet.Subset.refl S) (SubWorld.of_decAgree h).fupd_le (Iface.le_refl J)
+      (fun _ => .rfl) (NSet.Subset.refl E),
+    pwp_mono_world (NSet.Subset.refl S) (SubWorld.of_decAgree h.symm).fupd_le (Iface.le_refl J)
+      (fun _ => .rfl) (NSet.Subset.refl E)⟩
+
+/-- `pwp_congr_dec_hyp` at the empty hypothesis. -/
+theorem pwp_congr_dec (h : DecAgree S d d') : pwp S d J ⊥ E e Φ ⊣⊢ pwp S d' J ⊥ E e Φ :=
+  pwp_congr_dec_hyp h
 
 end world
 
@@ -743,13 +731,13 @@ implementation of an instance, in the linked family of `R₀ ∗ Rh h`, return t
 of `R₀` (`linked_mono_handle`). The interfaces need not be call specifications
 (`CallSpec.Implements.family` is the form for call specifications). -/
 theorem pwp_link_family {T : NSet Nm} {R₀ : PROP} {J : H → Iface PROP Nm Expr Val}
-    {Rh : H → PROP} [(Iface.family tok J).Composable] [J'.Composable] [Persistent R₀]
+    {Rh : H → PROP} [(Iface.family tok J).Composable] [Persistent R₀]
     [∀ h, Persistent (Rh h)]
     (hlook : ∀ h E, NSet.Subset T E → R₀ ∗ tok h ⊢ fupd (NSet.union S T) d E E (Rh h))
     (hlink : ∀ h E e Φ, NSet.Subset T E →
       iprop(R₀ ∗ Rh h) ∗
           (J h) (fun a => pwp S d (Iface.family tok J) ⊥ a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
-        pwp (NSet.union S T) d J' (linked S d (Iface.family tok J) T iprop(R₀ ∗ Rh h) J') E e Φ)
+        pwp (NSet.union S T) d J' (linked S d (Iface.family tok J) T iprop(R₀ ∗ Rh h)) E e Φ)
     (hE : NSet.Subset T E) :
     R₀ ∗ pwp S d (Iface.family tok J) ⊥ E e Φ ⊢ pwp (NSet.union S T) d J' ⊥ E e Φ := by
   refine pwp_link (fun E e Φ hE => ?_) hE
@@ -787,7 +775,7 @@ def Impl (C : CallSpec PROP Nm Expr Val) (S : NSet Nm) (d : K → PROP)
     Prop :=
   ∀ E e Q, NSet.Subset T E →
     R ∗ C.spec (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
-      pwp (NSet.union S T) d J' (linked S d J T R J') E e Q
+      pwp (NSet.union S T) d J' (linked S d J T R) E e Q
 
 /-- An implementation of the calls of `C` with its own names `T₀` and its own handles `R₀`,
 usable in every larger linking context: for every set of names `T ⊇ T₀` and all persistent
@@ -840,8 +828,7 @@ larger residual interface. -/
 theorem Implements.mono (h : C.Implements S d J T₀ R₀ J') (hT : NSet.Subset T₀ T₁)
     (hR : R₁ ⊢ R₀) (hJ : J' ≤ J'') : C.Implements S d J T₁ R₁ J'' :=
   fun T R hp hT' hR' E e Q hE =>
-    (h T R hp (hT.trans hT') (hR'.trans hR) E e Q hE).trans <|
-      (pwp_mono_iface hJ).trans (pwp_mono_hyp fun _ => linked_mono_residual hJ)
+    (h T R hp (hT.trans hT') (hR'.trans hR) E e Q hE).trans (pwp_mono_iface hJ)
 
 omit [BIAffine PROP] in
 /-- An implementation depends on the client interface only up to equivalence. -/
@@ -980,8 +967,8 @@ def Shift (C C' : CallSpec PROP Nm Expr Val) (S : NSet Nm) (d : K → PROP)
     (J : Iface PROP Nm Expr Val) (T : NSet Nm) (R : PROP) (J' : Iface PROP Nm Expr Val) : Prop :=
   ∀ E e Q, NSet.Subset T E →
     R ∗ C.spec (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
-      C'.spec (fun a => iprop(linked S d J T R J' a ∨
-        pwp (NSet.union S T) d J' (linked S d J T R J') a.1 a.2.1 a.2.2)) E e Q
+      C'.spec (fun a => iprop(linked S d J T R a ∨
+        pwp (NSet.union S T) d J' (linked S d J T R) a.1 a.2.1 a.2.2)) E e Q
 
 variable {C' C₁' C₂' : CallSpec PROP Nm Expr Val}
 
@@ -1067,7 +1054,7 @@ private def handOver (c : Expr) (hc : toVal c = none) (M : NSet Nm) (f : Expr) (
 and any names `T`, to the specification with the callback at the mask `M ∪ T`: the callback is
 raised to that mask (`pwp_mask_mono`), and with the handles it makes up the linked family there.
 So the handles implement it against the interface of the shifted specification. -/
-example [J.Composable] {c : Expr} (hc : toVal c = none) {M : NSet Nm} {f : Expr} {v : Val} :
+example {c : Expr} (hc : toVal c = none) {M : NSet Nm} {f : Expr} {v : Val} :
     (handOver c hc M f v).Shift (handOver c hc (NSet.union M T) f v) S d J T R J' ∧
       (handOver c hc M f v).Impl S d J T R (handOver c hc (NSet.union M T) f v).iface := by
   have hs : ∀ J', (handOver c hc M f v).Shift (handOver c hc (NSet.union M T) f v)
@@ -1305,21 +1292,19 @@ theorem CallSpec.pwp_link_residual_names [J.Composable] [J.PersFrame] [J.KeepsNa
     iintro ⟨#HR, %ctx, %e₁, %h', H⟩
     obtain ⟨hctx, rfl⟩ := h'
     icases persistent_entails_right (C.not_value _ _ _ _) $$ H with ⟨%hnv, H⟩
-    iapply pwp_bind_pwp_frame (J := J) ctx hnv (fun _ => .rfl) (F := R)
-      (X := linked S d (C.iface ∪ J) T R J)
+    iapply gwp_bind_guarded (J := J) ctx hnv
       (Ψ := fun v => pwp S d (C.iface ∪ J) ⊥ E (ctx (ofVal v)) Φ)
-    · intro e'
-      exact sep_elim_left.trans (linked_bind_client ctx)
-    · intro v
-      exact (sep_comm.1.trans (linked_intro hE)).trans fupd_intro
-    · intro e'
-      exact fupd_linked (a := (E, e', Φ))
     isplitl [H]
     · iapply h E e₁ _ hE
       isplitr
       · iexact HR
       · iexact H
-    · iexact HR
+    · iintro %v Hv
+      iapply gwp_base
+      iapply linked_intro hE
+      isplitl []
+      · iexact HR
+      · iexact Hv
   · refine (sep_mono_right (Iface.KeepsNames.keeps _ E e Φ hE)).trans <|
       (Iface.PersFrame.pers_frame R _ _).trans <| (J.mono (fun a => ?_) _).trans iface_pwp_coind
     iintro ⟨#HR, %hT, Hwp⟩

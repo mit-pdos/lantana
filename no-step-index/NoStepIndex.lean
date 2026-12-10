@@ -7,6 +7,9 @@ import NoStepIndex.Algebra.HeapCam
 import NoStepIndex.Algebra.RegCam
 import NoStepIndex.Fixpoint.BIFix
 import NoStepIndex.Fixpoint.Lattice
+import NoStepIndex.Fixpoint.GPaco
+import NoStepIndex.Fixpoint.Simulation
+import NoStepIndex.Fixpoint.LatticeBIFix
 import NoStepIndex.Fixpoint.Calculations
 import NoStepIndex.Fixpoint.Antitone
 import NoStepIndex.Fixpoint.Descent

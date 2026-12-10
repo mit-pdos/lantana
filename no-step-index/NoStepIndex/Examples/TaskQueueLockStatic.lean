@@ -163,11 +163,11 @@ section Client
 
 variable [InvGS I QBase U] {r : I} {γq γl : Nat}
 
-/-- The task `incr (l, c)` against every composable interface `J` that contains the interface of
+/-- The task `incr (l, c)` against every interface `J` that contains the interface of
 the lock library over the table and frames persistent propositions, from the token of `(l, #c)`:
 `incr_taskWp` of `Examples/TaskQueueLock.lean` at `lockIface l (counterRes c) ∪ J`, moved to `J`
 by the bridge of the lock library. -/
-theorem incr_taskWp_tok {J : QIface I U} [J.Composable] [J.PersFrame]
+theorem incr_taskWp_tok {J : QIface I U} [J.PersFrame]
     [Iface.Sub (lockLibIface γl counterTab) J] {l : Val} {c : Loc} :
     tok γl hl_val((&l, #c)) ⊢ taskWp r J incrV hl_val((&l, #c)) := by
   iintro #Htok

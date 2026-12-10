@@ -31,9 +31,10 @@ for a freed cell); `heapOf` reads it as a function.
   context found by instance search.
 * Evaluation contexts by instance search: `Reshape e ctx r` splits `e` as `ctx r`, where `r` is
   the first subexpression to be evaluated that is not a value (HeapLang evaluates right to
-  left). With it, `pwp_bind_reshape` focuses on `r` (for a composable interface; the focused
-  weakest precondition is at the empty hypothesis), `pwp_pure_reshape` takes a pure step of `r`
-  given by a `PureExec` instance, inside the context, and `pwp_rec_reshape` β-reduces a call of
+  left). With it, `pwp_bind_reshape` focuses on `r` (the focused weakest precondition is at the
+  empty hypothesis), `pwp_pure_reshape` takes a pure step of `r` given by a `PureExec` instance,
+  inside the context (`gwp_pure_reshape`: after it the guarded hypothesis of `gwp` is usable at
+  once), and `pwp_rec_reshape` β-reduces a call of
   a function given by name (a definition unfolding to a `rec` value); the same for `twp`.
   `pureExec_binop` is a `PureExec` instance for binary operations whose result is computed
   (HeapLang's own has the result only as an output and is not found by instance search).
@@ -937,9 +938,9 @@ variable {X : NSet Nm × Exp × (Val → PROP) → PROP} {e e₁ e₂ r r' : Exp
 theorem pwp_pure_step_coind (hpure : e₁ -ᵖ-> e₂) : X (E, e₂, Φ) ⊢ pwp S d J X E e₁ Φ :=
   or_intro_l.trans ((wpPre_pure_step hpure).trans wpPre_pwp)
 
-/-- Bind at the first redex of `e`, found by instance search, for a composable interface: the
-redex at the empty hypothesis, with the weakest precondition of its context as postcondition. -/
-theorem pwp_bind_reshape [J.Composable] [h : Reshape e ctx r] :
+/-- Bind at the first redex of `e`, found by instance search: the redex at the empty
+hypothesis, with the weakest precondition of its context as postcondition. -/
+theorem pwp_bind_reshape [h : Reshape e ctx r] :
     pwp S d J ⊥ E r (fun v => pwp S d J X E (ctx (ofVal v)) Φ) ⊢ pwp S d J X E e Φ := by
   have := h.context
   rw [← h.fill_eq]
@@ -959,6 +960,16 @@ theorem pwp_pure_reshape_coind [h : Reshape e ctx r] [hp : PureExec φ 1 r r'] (
   have := h.context
   rw [← h.fill_eq]
   exact pwp_pure_step_coind (purePrimStep_fill ctx (PureExec.one_step hφ))
+
+/-- A nonempty sequence of pure steps of the first redex of `e`, given by a `PureExec` instance,
+in its context; after it the guarded hypothesis `Y` of `gwp` is usable at once (e.g. to return
+to the linked family by `linked_intro_ctx`). -/
+theorem gwp_pure_reshape {Y : NSet Nm × Exp × (Val → PROP) → PROP} [h : Reshape e ctx r]
+    [hp : PureExec φ (n + 1) r r'] (hφ : φ) :
+    gwp S d J Y Y E (ctx r') Φ ⊢ gwp S d J X Y E e Φ := by
+  have := h.context
+  rw [← h.fill_eq]
+  exact gwp_pure_steps ((Language.pureExec_fill ctx hp).pureExec hφ)
 
 /-- A fork at the first redex of `e`, in its context, with the forked thread `ef` in the
 coinduction hypothesis or in `pwp` (`pwp_fork_hyp_ctx`): the context continues with `#()`. -/
@@ -1112,8 +1123,7 @@ macro "hl_pure" : tactic => `(tactic| (hl_pure_step; try hl_norm))
 /-- Take pure steps as long as possible. -/
 macro "hl_pures" : tactic => `(tactic| repeat hl_pure)
 
-/-- Focus a `pwp` or `twp` goal on the first redex of its expression (for `pwp`, against a
-composable interface). -/
+/-- Focus a `pwp` or `twp` goal on the first redex of its expression. -/
 macro "hl_bind" : tactic => `(tactic| first
   | hl_strict iapply pwp_bind_reshape
   | hl_strict iapply twp_bind_reshape)
@@ -1135,7 +1145,7 @@ variable {e₁ e₂ : Exp}
 
 /-- Sequencing: `e₁; e₂` runs `e₁` to a value, which is dropped, then `e₂`. The first
 expression is at the empty hypothesis. -/
-theorem pwp_seq [J.Composable] {X : NSet Nm × Exp × (Val → PROP) → PROP} :
+theorem pwp_seq {X : NSet Nm × Exp × (Val → PROP) → PROP} :
     pwp S d J ⊥ E e₁ (fun _ => pwp S d J X E e₂ Φ) ⊢ pwp S d J X E hl(&e₁; &e₂) Φ := by
   haveI := ((Reshape.base (e := e₁)).item (Ki := .appR hl(λ _, &e₂))).context
   refine Entails.trans (pwp_mono fun v => ?_) (pwp_bind (fun x => ECtxItem.fill (.appR _) x))

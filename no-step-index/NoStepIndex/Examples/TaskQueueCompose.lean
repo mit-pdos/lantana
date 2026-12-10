@@ -41,13 +41,13 @@ queue, to the interface `queueIface r q₂ ∪ (queueIface r q₁ ∪ queueLibIf
 
 * **Callbacks across the libraries.** `ping`, a task stored in `q₁`, calls `put` of `q₂`, and
   `pong`, a task stored in `q₂`, calls `runTask` and `put` of `q₁` (`ping_spec`, `pong_spec`).
-  Each is specified against any composable `J` that contains both interfaces; the rule of each
+  Each is specified against any `J` that contains both interfaces; the rule of each
   call is the client rule of its queue against the ambient interface (`pwp_put`, `pwp_runTask`,
   through `CallSpec.pwp_call_sub`), the containment found by instance search (`Iface.Sub`).
 * **Calls in non-tail position.** In `main2` the calls `put q₁ …` and `runTask q₁` (of the first
   queue) and `runTask q₂` (of the second) are followed by more code; so is `runTask (fst p)`, a
   call of `q₁`, in `pong`. Each is focused by the bind rule against the ambient interface
-  (`pwp_seq`; the union of composable interfaces is composable).
+  (`pwp_seq`).
 * **Reuse from the one-queue world.** `helper2`'s specification is proved once, against the
   interface of one queue (`helper2_spec`); `pong` hands it to `put` of `q₁` against `J` by
   `helper2_spec_sub`, which is `pwp_sub_iface` applied to it: no new proof.
@@ -106,9 +106,9 @@ variable {I : Type} [Rank I] {U : Type → Type}
 
 section Tasks
 
-variable [InvGS I QBase U] {r : I} {q₁ q₂ : Val} {J : QIface I U} [J.Composable]
+variable [InvGS I QBase U] {r : I} {q₁ q₂ : Val} {J : QIface I U}
 
-/-- `pong` satisfies the specification of a task against every composable interface that
+/-- `pong` satisfies the specification of a task against every interface that
 contains the interface of the first queue: the call `runTask` of the first queue in non-tail
 position, then the call `put` of the first queue with `helper2`, whose specification against
 `J` is the one-queue specification moved by `pwp_sub_iface` (`helper2_spec_sub`). -/
@@ -126,7 +126,7 @@ theorem pong_spec [Iface.Sub (queueIface r q₁) J] :
     iapply helper2_spec_sub
   · itrivial
 
-/-- `ping` satisfies the specification of a task against every composable interface that
+/-- `ping` satisfies the specification of a task against every interface that
 contains the interfaces of both queues: the call `put` of the second queue, with `pong`, whose
 specification calls the first queue (`pong_spec`). -/
 theorem ping_spec [Iface.Sub (queueIface r q₁) J] [Iface.Sub (queueIface r q₂) J] :
@@ -176,9 +176,7 @@ interface `queueIface r q₂ ∪ (queueIface r q₁ ∪ queueLibIface r γ)`, wh
 `queueIface r q₁ ∪ queueIface r q₂` of the interfaces of the two queues (`pwp_sub_iface`). Against
 that union the rest is the per-instance client part: it puts `ping` into the first queue
 (`ping_spec`, a task that calls both queues) and runs a task of each queue, every call in
-non-tail position. (The bind rule asks for a composable interface; instance search does not find
-the composability of the three-fold union within its default size bound, hence the step to the
-union of the two queues.) -/
+non-tail position. -/
 theorem main2_spec :
     ⊢ pwpAt r (queueLibIface (U := U) r γ) ⊥ (cut r) hl(v(&main2V) #())
       (fun v => iprop(⌜v = hl_val(#())⌝)) := by

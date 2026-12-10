@@ -20,6 +20,10 @@ on a minimal class of complete lattices (there is no Mathlib here).
   equality fails for Boolean negation (`exists_gfp_env_ne`).
 * Parameterized coinduction (§6, after *The Power of Parameterization in Coinductive Proof*):
   `pgfp F r = gfp (fun y => F (r ⊔ y))` and the accumulation theorem `le_pgfp_iff`.
+* On sets and on families of propositions the lattice operations are pointwise
+  (`set_sup_iff`, …; `pi_bot_apply`, `pi_sup_apply` give `False` and `∨`). The lattice fixed
+  points of an operator on families are those of `BIFix.lean` (`lattice_gfp_eq_gfp`,
+  `lattice_lfp_eq_lfp`, in `NoStepIndex/Fixpoint/LatticeBIFix.lean`, which imports both).
 
 `NoStepIndex/Fixpoint/BIFix.lean` states the fixed points of operators on families `A → PROP`
 directly in the logic; here the same constructions are carried out on an arbitrary complete
@@ -119,6 +123,11 @@ theorem bot_sup_eq (x : L) : ⊥ ⊔ x = x :=
 
 theorem sup_eq_left {x y : L} (h : y ≤ x) : x ⊔ y = x :=
   le_antisymm (sup_le (le_refl x) h) le_sup_left
+
+theorem sup_idem (x : L) : x ⊔ x = x := sup_eq_left (le_refl x)
+
+theorem sup_comm (x y : L) : x ⊔ y = y ⊔ x :=
+  le_antisymm (sup_le le_sup_right le_sup_left) (sup_le le_sup_right le_sup_left)
 
 theorem inf_le_left {x y : L} : x ⊓ y ≤ x := sInf_le (.inl rfl)
 
@@ -402,6 +411,10 @@ theorem pgfp_unfold (hF : Monotone F) (r : L) : pgfp F r = F (r ⊔ pgfp F r) :=
 theorem pgfp_monotone (hF : Monotone F) : Monotone (pgfp F) :=
   fun _ _ h => gfp_mono (monotone_apply_sup hF _) fun _ => hF (sup_le_sup_right h)
 
+/-- The parameterized fixed point is monotone in the generator. -/
+theorem pgfp_mono {G : L → L} {r : L} (h : ∀ x, F x ≤ G x) : pgfp F r ≤ pgfp G r :=
+  sSup_le fun _ hx => le_sSup (le_trans hx (h _))
+
 /-- Accumulation: a candidate `y` may be added to the parameter while proving `y` itself. -/
 theorem le_pgfp_iff (hF : Monotone F) {r y : L} : y ≤ pgfp F r ↔ y ≤ pgfp F (r ⊔ y) := by
   refine ⟨fun h => le_trans h (pgfp_monotone hF le_sup_left), fun h => le_trans h ?_⟩
@@ -452,6 +465,30 @@ theorem set_top_iff {a : α} : (⊤ : α → Prop) a ↔ True :=
   ⟨fun _ => trivial, fun _ => set_sInf_iff.2 fun _ h => h.elim⟩
 
 end Sets
+
+/-! ## The lattice operations on families of propositions, pointwise -/
+
+section Families
+open Iris BI
+variable {A PROP : Type _} [BI PROP]
+
+/-- The order on families of propositions is pointwise entailment. -/
+theorem pi_le_iff_entails {f g : A → PROP} : f ≤ g ↔ ∀ a, f a ⊢ g a := .rfl
+
+/-- The least family of propositions is `False` at every argument. -/
+theorem pi_bot_apply (a : A) : (⊥ : A → PROP) a ⊣⊢ iprop(False) :=
+  ⟨sExists_elim fun _ ⟨_, h, _⟩ => h.elim, false_elim⟩
+
+/-- The least family of propositions is the constant `False`. -/
+theorem pi_bot_eq : (⊥ : A → PROP) = fun _ => iprop(False) :=
+  le_antisymm (bot_le _) fun _ => false_elim
+
+/-- The join of two families of propositions is their disjunction at every argument. -/
+theorem pi_sup_apply (f g : A → PROP) (a : A) : (f ⊔ g) a ⊣⊢ iprop(f a ∨ g a) :=
+  ⟨sExists_elim fun _ ⟨_, e, he⟩ => he ▸ e.elim (· ▸ or_intro_l) (· ▸ or_intro_r),
+    or_elim (sExists_intro ⟨f, .inl rfl, rfl⟩) (sExists_intro ⟨g, .inr rfl, rfl⟩)⟩
+
+end Families
 
 end Lattice
 end NoStepIndex

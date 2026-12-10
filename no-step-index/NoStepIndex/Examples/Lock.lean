@@ -412,10 +412,10 @@ theorem fits_counterRes (r : I) (c : Loc) : Fits r (counterRes (U := U) c) :=
 section Counter
 
 variable {S : NSet (IName I)} {d : Label I QBase U → QProp I U}
-  {J : Iface (QProp I U) (IName I) Exp Val} [J.Composable] {X : Cfg I U → QProp I U}
+  {J : Iface (QProp I U) (IName I) Exp Val} {X : Cfg I U → QProp I U}
   {E : NSet (IName I)} {Φ : Val → QProp I U} {c : Loc}
 
-/-- The counter returns `#()`, against every composable interface that contains the lock's, over
+/-- The counter returns `#()`, against every interface that contains the lock's, over
 every domain, at every mask and every coinduction hypothesis. -/
 theorem pwp_incr [Iface.Sub (lockIface l (counterRes c)) J] :
     Φ hl_val(#()) ⊢ pwp S d J X E hl(v(&incrV) v((&l, #c))) Φ := by
@@ -440,8 +440,8 @@ theorem pwp_incr [Iface.Sub (lockIface l (counterRes c)) J] :
     iexact Hc
   · iexact HΦ
 
-/-- The client part of the main program returns `#()`, against every composable interface that
-contains the lock's, over every domain, at every mask and every coinduction hypothesis. -/
+/-- The client part of the main program returns `#()`, against every interface that contains
+the lock's, over every domain, at every mask and every coinduction hypothesis. -/
 theorem client_spec [Iface.Sub (lockIface l (counterRes c)) J] :
     ⊢ pwp S d J X E (clientE l c) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   iapply pwp_seq
