@@ -85,6 +85,7 @@ import NoStepIndex.Examples.TaskQueueStatic
 import NoStepIndex.Examples.TaskQueueStaticClient
 import NoStepIndex.Examples.TaskQueueCompose
 import NoStepIndex.Examples.Lock
+import NoStepIndex.Examples.LockedQueue
 import NoStepIndex.Examples.TaskQueueLock
 import NoStepIndex.Examples.LockStatic
 import NoStepIndex.Examples.TaskQueueLockStatic

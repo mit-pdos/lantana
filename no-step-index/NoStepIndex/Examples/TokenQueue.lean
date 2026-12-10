@@ -1,5 +1,5 @@
 import NoStepIndex.Examples.Closures
-import NoStepIndex.Examples.Lock
+import NoStepIndex.Examples.LockedQueue
 
 /-! # A queue of code tokens: no judgment in a resource
 
@@ -11,20 +11,23 @@ called by the code they describe (its resource would occur to the left of a wand
 definition). Here the programs are the same (`putV`, `takeV`, `runTaskV`, `workerV`, `initV`), and
 no resource holds a judgment. The one place that stores judgments is the closures table of
 `Examples/Closures.lean` (`fnCalls r γ Pre Post`, whose master invariant holds the bodies); a task
-in the queue is a *token* of that table with the first-order precondition of the call:
+in the queue is a *token* of that table with the first-order precondition of the call, and the
+queue is the queue on a lock of `Examples/LockedQueue.lean` at that element predicate:
 
     taskTok γ Pre t    := ∃ f a x, ⌜t = (f, a)⌝ ∗ fnTok γ f x ∗ Pre x a
-    tqContent γ Pre c  := ∃ ts, c ↦ listVal ts ∗ [∗list] t ∈ ts, taskTok γ Pre t
-    isTQ s N γ Pre q   := ∃ l c, ⌜q = (#l, #c)⌝ ∗ isLock s N #l (tqContent γ Pre c)
+    tqContent γ Pre c  := LockedQueue.content (taskTok γ Pre) c
+                        = ∃ ts, c ↦ listVal ts ∗ [∗list] t ∈ ts, taskTok γ Pre t
+    isTQ s N γ Pre q   := LockedQueue.isQueue s N q (taskTok γ Pre)
+                        = ∃ l c, ⌜q = (#l, #c)⌝ ∗ isLock s N #l (tqContent γ Pre c)
 
 So the queue is a first-order data structure. Its content has the rank `s` of the preconditions
 whatever code the tokens name (`hasRank_tqContent`; rank zero for preconditions of rank zero), its
-lock is a lock of `Examples/Lock.lean` used by its handle (`Lock.gwp_acquire`,
-`Lock.gwp_release` with `Lock.lock_callable`, and `Lock.isLock_alloc`; the closed code is moved to
-any interface by `gwp_of_empty`), and it has no interface, no implementation statement and no
-link. Its handle mentions no interface, so it
-can be created before or after anything its tasks call, and a stored task may hold the handle of
-the queue that stores it and take its lock (`Examples/TokenQueueClient.lean`).
+`put` and `take` are those of the queue on a lock, by its handle (`LockedQueue.put_spec`,
+`LockedQueue.take_spec`: the lock of `Examples/Lock.lean` called by its handle, against every
+interface), its allocation is `LockedQueue.isQueue_alloc`, and it has no interface, no
+implementation statement and no link. Its handle mentions no interface, so it can be created
+before or after anything its tasks call, and a stored task may hold the handle of the queue that
+stores it and take its lock (`Examples/TokenQueueClient.lean`).
 
 ## What is shown
 
@@ -32,7 +35,7 @@ Over any domain `S` and at any mask `E` that contain the names `nspace s N` of t
 at any decoder `dec D`:
 
 * `put_spec`, `take_spec`: against **every** interface `J`, at any hypotheses (`gwp … J X Y`),
-  with no condition on `J`.
+  with no condition on `J` (`LockedQueue.put_spec`, `LockedQueue.take_spec` at `taskTok γ Pre`).
 * `runTask_spec`: take a token out and call it (`pwp_fn_call`), at a mask that contains `cut r`,
   against every `J` that contains the table's interface `fnIface r γ Pre Post`. The queue's
   preconditions `QPre` need only entail the table's (`hPre`): a queue may hold some of the tasks
@@ -40,7 +43,8 @@ at any decoder `dec D`:
   `hPre` is `fun _ _ => .rfl`.
 * `worker_spec`: the worker loop, by coinduction (`gwp_cofix_indexed`), against the same `J`.
 * `init_spec`: `init #()` allocates the two cells and the lock invariant over the empty list of
-  tokens, forks the worker, and returns `q` with `isTQ s N γ QPre q`.
+  tokens (`LockedQueue.isQueue_alloc`), forks the worker, and returns `q` with
+  `isTQ s N γ QPre q`.
 * `taskWp_of_tok`: a token with its precondition is a task of the storing queue
   (`TaskQueue.taskWp r J f a`), by the rule of calls, for every postcondition of the table.
 
@@ -58,7 +62,6 @@ open ToVal (ofVal)
 open HeapLangNotation
 open Closures (FBase FProp Cfg FIface fnTok fnIface pwp_fn_call)
 open TaskQueue (putV takeV runTaskV workerV initV listVal listVal_nil listVal_cons)
-open Lock (isLock gwp_acquire gwp_release lock_callable)
 
 variable {I : Type} [Rank I] {U : Type → Type}
 
@@ -74,9 +77,9 @@ abbrev taskTok (t : Val) : FProp I U :=
   iprop(∃ f a x : Val, ⌜t = hl_val((&f, &a))⌝ ∗ fnTok γ f x ∗ Pre x a)
 
 /-- The content of the queue while its lock is free: the cell `c` holds a list of tasks, each a
-token with its precondition. -/
+token with its precondition (`LockedQueue.content` at the element predicate `taskTok γ Pre`). -/
 abbrev tqContent (c : Loc) : FProp I U :=
-  iprop(∃ ts : List Val, c ↦ listVal ts ∗ [∗list] t ∈ ts, taskTok γ Pre t)
+  LockedQueue.content (taskTok γ Pre) c
 
 variable {γ Pre} {s : I}
 
@@ -88,11 +91,11 @@ instance hasRank_tqContent [∀ x a, HasRank (Pre x a) s] (c : Loc) :
 end Defs
 
 /-- The queue `q` of tokens of the registry `γ` with the preconditions `Pre`: a lock `l` of rank
-`s` in the namespace `N` that protects the content in the cell `c`. Persistent, of rank
-`Rank.succ s`. -/
+`s` in the namespace `N` that protects the content in the cell `c` (`LockedQueue.isQueue` at the
+element predicate `taskTok γ Pre`). Persistent, of rank `Rank.succ s`. -/
 abbrev isTQ (s : I) (N : Name → Prop) (γ : Nat) (Pre : Val → Val → FProp I U)
     [∀ x a, HasRank (Pre x a) s] (q : Val) : FProp I U :=
-  iprop(∃ l c : Loc, ⌜q = hl_val((#l, #c))⌝ ∗ isLock s N hl_val(#l) (tqContent γ Pre c))
+  LockedQueue.isQueue s N q (taskTok γ Pre)
 
 /-- With preconditions of rank zero, the content has rank zero and the handle rank one. -/
 example {γ : Nat} {Pre : Val → Val → FProp I U} [∀ x a, HasRank (Pre x a) Rank.zero]
@@ -103,10 +106,10 @@ example {γ : Nat} {Pre : Val → Val → FProp I U} [∀ x a, HasRank (Pre x a)
 
 /-! ## `put` and `take`
 
-The code of `put` and `take` runs no token: it is closed. Each proof is a closed judgment
-(against the empty interface, at the empty hypotheses), which holds against every interface and
-at every pair of hypotheses (`gwp_of_empty`, `gwp_hyp_mono`); the lock is called by its handle
-(`Lock.gwp_acquire`, `Lock.gwp_release`, with `Lock.lock_callable`). -/
+The code of `put` and `take` runs no token: it calls the lock alone, by its handle. So each is the
+operation of the queue on a lock by its handle (`LockedQueue.put_spec`, `LockedQueue.take_spec`,
+from `Lock.lock_callable`), at the element predicate `taskTok γ Pre`, against every interface and at
+every pair of hypotheses. -/
 
 section Ops
 
@@ -114,119 +117,39 @@ variable {S E : NSet (IName I)} {D : (r : I) → U (Carrier FBase U r) → FProp
   {N : Name → Prop} {γ : Nat} {Pre : Val → Val → FProp I U} [∀ x a, HasRank (Pre x a) s]
   {q : Val} {J : FIface I U} {X Y : Cfg I U → FProp I U} {Φ : Val → FProp I U}
 
-/-- **`put`**, against every interface and at any hypotheses: acquire the queue's lock
-(`Lock.gwp_acquire`), push the token of `f` at the entry `x` with the precondition `Pre x a`
-onto the list in the cell, release (`Lock.gwp_release`). -/
+/-- **`put`**, against every interface and at any hypotheses: the token of `f` at the entry `x`
+with the precondition `Pre x a` is a task `(f, a)` (`taskTok`), pushed by `LockedQueue.put_spec`
+(acquire the queue's lock, push, release). -/
 theorem put_spec (hNS : NSet.Subset (nspace s N) S) (hNE : NSet.Subset (nspace s N) E)
     {f a x : Val} :
     iprop(isTQ s N γ Pre q ∗ fnTok γ f x ∗ Pre x a ∗ Φ hl_val(#())) ⊢
       gwp S (dec D) J X Y E hl(v(&putV) v(&q) v((&f, &a))) Φ := by
-  refine Entails.trans ?_ ((gwp_hyp_mono (fun _ => false_elim) fun _ => false_elim).trans
-    gwp_of_empty)
-  iintro ⟨⟨%l, %c, %hq, #Hl⟩, #Htok, HP, HΦ⟩
-  subst hq
-  hl_rec
-  hl_pures
-  iapply pwp_seq
-  iapply gwp_acquire (lock_callable hNS) hNE
+  iintro ⟨#Hq, #Htok, HP, HΦ⟩
+  iapply LockedQueue.put_spec hNS hNE
   isplitl []
-  · iexact Hl
-  iintro ⟨%ts, Hc, Hts⟩
-  hl_pures
-  hl_bind
-  iapply pwp_load $$ Hc
-  iintro Hc
-  hl_pures
-  hl_bind
-  iapply pwp_store $$ Hc
-  iintro Hc
-  hl_pures
-  iapply gwp_release (lock_callable hNS) hNE
-  isplitl []
-  · iexact Hl
-  isplitr [HΦ]
-  · iexists hl_val((&f, &a)) :: ts
-    isplitl [Hc]
-    · rw [listVal_cons]
-      iexact Hc
-    isplitl [HP]
-    · iexists f, a, x
-      isplitr
-      · ipureintro; rfl
-      isplitr
-      · iexact Htok
-      · iexact HP
-    · iexact Hts
+  · iexact Hq
+  isplitl [HP]
+  · iexists f, a, x
+    isplitr
+    · ipureintro; rfl
+    isplitr
+    · iexact Htok
+    · iexact HP
   · iexact HΦ
 
 variable (γ Pre) in
 /-- The postcondition of `take`: the queue was empty, or a task `t` comes out with its token and
-precondition. -/
+precondition (`LockedQueue.takePost` at `taskTok γ Pre`). -/
 abbrev takePost (v : Val) : FProp I U :=
-  iprop(⌜v = hl_val(injl(#()))⌝ ∨ ∃ t : Val, ⌜v = hl_val(injr(&t))⌝ ∗ taskTok γ Pre t)
+  LockedQueue.takePost (taskTok γ Pre) v
 
 /-- **`take`**, against every interface and at any hypotheses: acquire the queue's lock, pop the
-first token with its precondition if there is one, release. -/
+first token with its precondition if there is one, release (`LockedQueue.take_spec` at
+`taskTok γ Pre`). -/
 theorem take_spec (hNS : NSet.Subset (nspace s N) S) (hNE : NSet.Subset (nspace s N) E) :
     iprop(isTQ s N γ Pre q ∗ ∀ v, takePost γ Pre v -∗ Φ v) ⊢
-      gwp S (dec D) J X Y E hl(v(&takeV) v(&q)) Φ := by
-  refine Entails.trans ?_ ((gwp_hyp_mono (fun _ => false_elim) fun _ => false_elim).trans
-    gwp_of_empty)
-  iintro ⟨⟨%l, %c, %hq, #Hl⟩, HΦ⟩
-  subst hq
-  hl_rec
-  hl_pures
-  iapply pwp_seq
-  iapply gwp_acquire (lock_callable hNS) hNE
-  isplitl []
-  · iexact Hl
-  iintro ⟨%ts, Hc, Hts⟩
-  hl_pures
-  hl_bind
-  iapply pwp_load $$ Hc
-  iintro Hc
-  rcases ts with _ | ⟨t, ts⟩
-  · rw [listVal_nil]
-    hl_pures
-    iapply pwp_seq
-    iapply gwp_release (lock_callable hNS) hNE
-    isplitl []
-    · iexact Hl
-    isplitl [Hc Hts]
-    · iexists []
-      isplitl [Hc]
-      · rw [listVal_nil]
-        iexact Hc
-      · iexact Hts
-    hl_pures
-    hl_value
-    iapply HΦ
-    ileft
-    ipureintro; rfl
-  · rw [listVal_cons]
-    icases Hts with ⟨Ht, Hts⟩
-    hl_pures
-    hl_bind
-    iapply pwp_store $$ Hc
-    iintro Hc
-    hl_pures
-    iapply pwp_seq
-    iapply gwp_release (lock_callable hNS) hNE
-    isplitl []
-    · iexact Hl
-    isplitl [Hc Hts]
-    · iexists ts
-      isplitl [Hc]
-      · iexact Hc
-      · iexact Hts
-    hl_pures
-    hl_value
-    iapply HΦ
-    iright
-    iexists t
-    isplitr
-    · ipureintro; rfl
-    · iexact Ht
+      gwp S (dec D) J X Y E hl(v(&takeV) v(&q)) Φ :=
+  LockedQueue.take_spec hNS hNE
 
 end Ops
 
@@ -310,7 +233,7 @@ theorem worker_spec (hPre : ∀ x a, QPre x a ⊢ Pre x a)
 
 include Post in
 /-- **`init`**: allocate the cell of the list and the lock cell, allocate the lock invariant over
-the empty list of tokens (`Lock.isLock_alloc`), fork the worker (`worker_spec`, at the mask `S`,
+the empty list of tokens (`LockedQueue.isQueue_alloc`), fork the worker (`worker_spec`, at the mask `S`,
 which contains `cut r` and the names of the lock), and return the queue with its handle. The
 handle mentions no interface, so `init` may come before or after anything the tasks call. -/
 theorem init_spec (hPre : ∀ x a, QPre x a ⊢ Pre x a)
@@ -328,30 +251,21 @@ theorem init_spec (hPre : ∀ x a, QPre x a ⊢ Pre x a)
   iapply pwp_alloc
   iintro %l Hl
   hl_pures
-  imod Lock.isLock_alloc (D := D) (E := E) (r := s) (N := N) (P := tqContent γ QPre c) (c := l)
-    hN hNS $$ [Hl Hc] with #Hlock
+  imod LockedQueue.isQueue_alloc (D := D) (E := E) (r := s) (N := N) (T := taskTok γ QPre)
+    (l := l) (c := c) hN hNS $$ [Hl Hc] with #Hq
   · isplitl [Hl]
     · iexact Hl
-    · iexists []
-      isplitl [Hc]
-      · rw [listVal_nil]
-        iexact Hc
-      · iempintro
+    · rw [listVal_nil]
+      iexact Hc
   iapply pwp_fork_hyp_reshape
   · iright
     iapply pwp_mono (Φ := fun _ => iprop(False)) (fun _ => false_elim)
     iapply worker_spec (γ := γ) (Pre := Pre) (Post := Post) hPre hNS hNS hrS
-    iexists l, c
-    isplitr
-    · ipureintro; rfl
-    · iexact Hlock
+    iexact Hq
   · hl_pures
     hl_value
     iapply HΦ
-    iexists l, c
-    isplitr
-    · ipureintro; rfl
-    · iexact Hlock
+    iexact Hq
 
 end Run
 
