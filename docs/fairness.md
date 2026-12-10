@@ -367,7 +367,8 @@ is strongly fair (`coin.strongFair`).
 
 **A grant that is another thread's step.**  The count sits in an ordinary invariant of the
 user, `inv N (∃ e, Fair.count f e ∗ R e)`, as the assignment of an obligation sits in an
-`untilI`.  A thread that takes a possibly granting step opens it, hands in the count, and
+`untilI`; `R e` has a rank that does not depend on `e`, since an invariant holds a proposition
+of a rank (`docs/program-logic.md`, §2.2).  A thread that takes a possibly granting step opens it, hands in the count, and
 restores `R` at the count that comes back; a waiter that learns `Fair.granted f (e + 1)` opens
 it and reads `R` at a count above `e`.  `R` is the user's: persistent knowledge
 (`R e := ⌜e = 0⌝ ∨ Q` for "once granted, `Q` for ever") or resources handed over at a grant.
