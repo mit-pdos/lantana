@@ -31,10 +31,10 @@ implementation (`SwtchLinked`).
 
 **Safety** (`LockCode.safe`): in the closed world (`coopDec`), however the two harts interleave, no
 thread of any configuration reachable from `([.boot], lockInit)` is stuck (`safe_of_wp` of
-`Coop.lean`). Its
-instances: `lock_safe`, with the `swtch` instruction at `33` (`lockProg`, `swtch_linked`), and
-`lockRoutine_safe`, with the switch as the routine of `Examples/Kernel/SwtchRoutine.lean` at `57`
-(`lockRoutineProg`, `routine_linked`). -/
+`Coop.lean`). Its instances: `lock_safe`, with the `swtch` instruction at `33` (`lockProg`,
+`swtch_linked`), and `lockRoutine_safe`, with the switch as the routine of
+`Examples/Kernel/SwtchRoutine.lean` at `57` (`lockRoutineProg`, `routine_linked`). Nothing about
+the kernel is proved again for the routine. -/
 
 noncomputable section
 

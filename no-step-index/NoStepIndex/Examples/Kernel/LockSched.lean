@@ -52,8 +52,8 @@ switch in the payloads:
 (`gwp_hstep`, `gwp_hsw`), for all hypotheses `r` (usable at once) and `g` (usable after a step):
 from its resources and a continuation in `gwp … g g`, the code is in `gwp … r g`. The spin loop of
 `acquire` is closed by coinduction (`gwp_cofix`) whatever `r` and `g` are, so one specification
-serves every caller: a process at its loop head (`g` the loop head, `r = ⊥`, under `pwp_pcoind`),
-the scheduler at its loop head, and code with no hypothesis (`r = g = ⊥`, which is `kwp`). A pair
+serves every caller: a process at its loop head (`g` its loop head, under `pwp_pcoind`), the
+scheduler at its loop head, and code with no hypothesis (`r = g = ⊥`, which is `kwp`). A pair
 `(V, W)` as in `Sched.lean` cannot hold the loop, as an arbitrary pair has no coinduction
 principle; both pairs used there are covered by this one (`Rules.lean`).
 
