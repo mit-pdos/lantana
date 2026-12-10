@@ -6,7 +6,7 @@ module
 
 public import LantanaTest.HeapLang.Language
 public import LantanaTest.HeapLang.Laws
-public import LantanaTest.HeapLang.Coind
+public import LantanaTest.HeapLang.Loops
 public import LantanaTest.HeapLang.FairnessDecl
 public import LantanaTest.HeapLang.Examples
 public import LantanaTest.HeapLang.ExamplesAdequacy

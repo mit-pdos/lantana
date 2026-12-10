@@ -13,7 +13,7 @@ step tactic and law leaves plain judgments (`guard_lwp_plain`), at `lWP‚ü®r, g‚ü
 specification: the loop of a thread that regenerates its fuel by an assumed rule (the loop of the
 example `NonstrictMove`), and a reader that spins on an invariant with an empty bill. -/
 
-namespace LantanaTest.HeapLang.Coind
+namespace LantanaTest.HeapLang.Loops
 
 open Iris Iris.BI Iris.ProofMode Lantana Lantana.HeapLang
 open NoStepIndex (HasRank)
@@ -305,4 +305,4 @@ theorem spin_spec_by_lemma [FullDomain GF] (N : Namespace) (i : ThreadId) (l : L
 
 end Loops
 
-end LantanaTest.HeapLang.Coind
+end LantanaTest.HeapLang.Loops
