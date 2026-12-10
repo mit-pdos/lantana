@@ -38,7 +38,7 @@ The `epc` of a hart travels with it in both directions: unused here, it is what 
 interrupts on needs to own (a trap writes it).
 
 **The specifications**, all against the store's interface, at the pair `(V, W)` of the client
-rules (`hstep`, `hsw`) where there is no loop, and by `wp_pcoind` where there is one:
+rules (`hstep`, `hsw`) where there is no loop, and by `pwp_pcoind` where there is one:
 
 * `yield_spec`, in continuation-passing style: at `yield` on hart `h` with the return address
   `r` in `ra` and `procRun p h` (the process's payload, its save cell and `tokB (ctxAddr p)`),
@@ -567,7 +567,7 @@ theorem sched_spec (hP : Contains P schedCode) (hK : KernelCtx cs Pay) {h : Nat}
     iprop(Cell.pc h ↦ₘ aSched ∗ schedRes h ∗ stInv Nst 0 ∗ stInv Nst 1) ⊢
       kwp 1 D P cs Pay (cut 1) (.run h) Φ := by
   iintro ⟨Hpc, Hres, #H0, #H1⟩
-  iapply wp_pcoind (schedHyp_pwp (Nst := Nst) hP hK)
+  iapply pwp_pcoind (schedHyp_pwp (Nst := Nst) hP hK)
   iexists h
   iframe Hpc Hres H0 H1
   ipureintro; exact ⟨rfl, rfl, hh⟩

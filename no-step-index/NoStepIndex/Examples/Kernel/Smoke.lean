@@ -5,10 +5,11 @@ import NoStepIndex.Tower.Decoder
 
 /-! # Smoke tests of the machine
 
-Two programs, each verified by parameterized coinduction (`wp_pcoind`) with the rules of
-`Examples/Kernel/Rules.lean` at the pair `(X ∨ pwp S d ∅ X, pwp S d ∅ X)` (`pwp_hstep`) for the loop
-and at `(wp, wp)` (`wp_hstep`) for the code before it, and each safe in the closed world
-(`wp_adequacy`, from an explicit initial state, at the ranks `Nat` with no application labels):
+Two programs, each verified by parameterized coinduction (`pwp_pcoind`) with the rules of
+`Examples/Kernel/Rules.lean` at the pair `(X ∨ pwp S d ∅ X, pwp S d ∅ X)` (`pwp_hstep`) for the
+loop and at `(pwp S d ∅ ⊥, pwp S d ∅ ⊥)` (`pwp_bot_hstep`) for the code before it, and each safe
+in the closed world (`pwp_adequacy`, from an explicit initial state, at the ranks `Nat` with no
+application labels):
 in every reachable configuration, no thread is stuck. This checks the instance of `Language`,
 the state interpretation and the initialisation of the heap (`exists_heap_init`).
 
@@ -93,9 +94,9 @@ theorem countHyp_pwp (a : NSet Nm × MExpr countProg × (Empty → PROP)) :
 /-- Hart `h` of the counter, from `pc = 0` and `ie = 0`: `li a0 5`, then the loop for ever. -/
 theorem count_run (h v : Nat) {E : NSet Nm} {Φ : Empty → PROP} :
     iprop(Cell.pc h ↦ₘ 0 ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h .a0 ↦ₘ v) ⊢
-      wp S d ∅ E (.run h : MExpr countProg) Φ := by
+      pwp S d ∅ ⊥ E (.run h : MExpr countProg) Φ := by
   iintro ⟨Hpc, Hie, Ha0⟩
-  iapply step_li wp_hstep (a := 0) (v := v) rfl
+  iapply step_li pwp_bot_hstep (a := 0) (v := v) rfl
   isplitl [Hpc]
   · iexact Hpc
   isplitl [Hie]
@@ -103,7 +104,7 @@ theorem count_run (h v : Nat) {E : NSet Nm} {Φ : Empty → PROP} :
   isplitl [Ha0]
   · iexact Ha0
   iintro ⟨Hpc, Hie, Ha0⟩
-  iapply wp_pcoind countHyp_pwp
+  iapply pwp_pcoind countHyp_pwp
   iexists h
   isplitr
   · ipureintro
@@ -119,9 +120,9 @@ theorem count_run (h v : Nat) {E : NSet Nm} {Φ : Empty → PROP} :
 theorem count_wp {E : NSet Nm} {Φ : Empty → PROP} :
     iprop(Cell.pc 0 ↦ₘ 0 ∗ Cell.ie 0 ↦ₘ 0 ∗ Cell.reg 0 .a0 ↦ₘ 0 ∗
       Cell.pc 1 ↦ₘ 0 ∗ Cell.ie 1 ↦ₘ 0 ∗ Cell.reg 1 .a0 ↦ₘ 0) ⊢
-        wp S d ∅ E (.boot : MExpr countProg) Φ := by
+        pwp S d ∅ ⊥ E (.boot : MExpr countProg) Φ := by
   iintro ⟨Hpc0, Hie0, Ha0, Hpc1, Hie1, Ha1⟩
-  iapply step_boot wp_hstep
+  iapply step_boot pwp_bot_hstep
   isplitl [Hpc0 Hie0 Ha0]
   · iapply count_run 0 0
     isplitl [Hpc0]
@@ -191,15 +192,15 @@ theorem trapHyp_pwp (a : NSet Nm × MExpr trapProg × (Empty → PROP)) :
 /-- Hart `h` of the trap program, from `pc = 0` and `ie = 0`: `ei`, then the loop for ever. -/
 theorem trap_run (h e : Nat) {E : NSet Nm} {Φ : Empty → PROP} :
     iprop(Cell.pc h ↦ₘ 0 ∗ Cell.ie h ↦ₘ 0 ∗ Cell.epc h ↦ₘ e) ⊢
-      wp S d ∅ E (.run h : MExpr trapProg) Φ := by
+      pwp S d ∅ ⊥ E (.run h : MExpr trapProg) Φ := by
   iintro ⟨Hpc, Hie, Hepc⟩
-  iapply step_ei wp_hstep (a := 0) rfl
+  iapply step_ei pwp_bot_hstep (a := 0) rfl
   isplitl [Hpc]
   · iexact Hpc
   isplitl [Hie]
   · iexact Hie
   iintro ⟨Hpc, Hie⟩
-  iapply wp_pcoind trapHyp_pwp
+  iapply pwp_pcoind trapHyp_pwp
   iexists h
   isplitr
   · ipureintro
@@ -215,9 +216,9 @@ theorem trap_run (h e : Nat) {E : NSet Nm} {Φ : Empty → PROP} :
 theorem trap_wp {E : NSet Nm} {Φ : Empty → PROP} :
     iprop(Cell.pc 0 ↦ₘ 0 ∗ Cell.ie 0 ↦ₘ 0 ∗ Cell.epc 0 ↦ₘ 0 ∗
       Cell.pc 1 ↦ₘ 0 ∗ Cell.ie 1 ↦ₘ 0 ∗ Cell.epc 1 ↦ₘ 0) ⊢
-        wp S d ∅ E (.boot : MExpr trapProg) Φ := by
+        pwp S d ∅ ⊥ E (.boot : MExpr trapProg) Φ := by
   iintro ⟨Hpc0, Hie0, He0, Hpc1, Hie1, He1⟩
-  iapply step_boot wp_hstep
+  iapply step_boot pwp_bot_hstep
   isplitl [Hpc0 Hie0 He0]
   · iapply trap_run 0 0
     isplitl [Hpc0]
@@ -272,7 +273,7 @@ theorem count_safe (es' : List (MExpr countProg)) (σ' : MState)
   obtain ⟨b, hb, hinit⟩ := exists_heap_init (I := Nat) (G := Unit) (U := NoLabels) countInit
     (ls := [.pc 0, .ie 0, .reg 0 .a0, .pc 1, .ie 1, .reg 1 .a0]) (by decide) (by decide)
     unit_valid
-  refine (wp_adequacy (S := NSet.univ) (d := dec noLabelDec) (φ := fun _ => True) hb ?_ es' σ'
+  refine (pwp_adequacy (S := NSet.univ) (d := dec noLabelDec) (φ := fun _ => True) hb ?_ es' σ'
     hsteps).1
   refine hinit.trans ?_
   iintro ⟨HSI, Hls, -⟩
@@ -305,7 +306,7 @@ theorem trap_safe (es' : List (MExpr trapProg)) (σ' : MState)
     (hsteps : ([.boot], trapInit) -·->ₜₚ* (es', σ')) : ∀ e' ∈ es', NotStuck (e', σ') := by
   obtain ⟨b, hb, hinit⟩ := exists_heap_init (I := Nat) (G := Unit) (U := NoLabels) trapInit
     (ls := [.pc 0, .ie 0, .epc 0, .pc 1, .ie 1, .epc 1]) (by decide) (by decide) unit_valid
-  refine (wp_adequacy (S := NSet.univ) (d := dec noLabelDec) (φ := fun _ => True) hb ?_ es' σ'
+  refine (pwp_adequacy (S := NSet.univ) (d := dec noLabelDec) (φ := fun _ => True) hb ?_ es' σ'
     hsteps).1
   refine hinit.trans ?_
   iintro ⟨HSI, Hls, -⟩
