@@ -79,14 +79,21 @@ on), except after `di` (`0`), `ei` and `iret` (`1`).
 `casi` writes `rd := if m = exp then 1 else 0` and `[x + o] := if m = exp then new else m`.
 `boot` (`step_boot`): `iprop(V (E, .run 0, Φ) ∗ V (S, .run 1, forkPost)) ⊢ W (E, .boot, Φ)`.
 
+**Fractions.** A cell that an instruction only reads may be owned in part: `c ↦ₘ{q} v` is enough
+to read it, and it is returned at the same fraction. The rules of the table take every cell whole;
+`step_load_frac`, `step_load_frac_fupd`, `step_load_frac_trap` and `step_load_frac_trap_fupd` are
+those of `load rd rb o` with the memory cell at any fraction (`[x + o] ↦{q} m` before and after),
+and the core rules give the same for any cell that an instruction reads without writing it.
+
 **How they are proved.** `step_run` is a step of a hart for any resources `Q` from which the
 state interpretation gives the possible steps and their effect. The core rules
 `step_instr_fupd` (interrupts off) and `step_instr_trap_fupd` (on) take the instruction's
-footprint as a list of `Slot`s (a cell, its value before, its value after if written); their
-hypothesis `hexec`, that the instruction's writes (`Instr.exec`) in any state holding the
-footprint are the footprint's, is discharged by `exec_tac`. The heap is updated generically
-(`cells_lookup`, `cells_update`), and the trap by three updates. The points-to assertions of a
-list of cells (`cells`, `cellsK`, `cellsT`) unfold, on the concrete lists of each corollary, to the
+footprint as a list of `Slot`s (a cell, its value before, and its `Access`: read from a fraction
+of the cell, or written with a value, which needs the whole cell); their hypothesis `hexec`, that
+the instruction's writes (`Instr.exec`) in any state holding the footprint are the footprint's,
+is discharged by `exec_tac`. The heap is updated generically (`cells_lookup`, `cells_update`),
+and the trap by three updates. The points-to assertions of a list of cells, each with its
+fraction (`cells`, `cellsK`, `cellsT`), unfold, on the concrete lists of each corollary, to the
 separating conjunctions of its statement, so that each corollary is the core rule applied to its
 footprint, with no proof of its own. -/
 
@@ -103,49 +110,53 @@ variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type 
 
 section cells
 
-/-- The points-to assertions of a list of cells, separated (with no trailing `emp`). -/
-def cells : List (Cell × Nat) → PROP
+/-- The points-to assertions of a list of cells, each given as the cell, the fraction of it that
+is owned and its value, separated (with no trailing `emp`). -/
+def cells : List (Cell × Qp × Nat) → PROP
   | [] => emp
-  | [c] => c.1 ↦ₘ c.2
-  | c :: d :: l => iprop(c.1 ↦ₘ c.2 ∗ cells (d :: l))
+  | [c] => c.1 ↦ₘ{c.2.1} c.2.2
+  | c :: d :: l => iprop(c.1 ↦ₘ{c.2.1} c.2.2 ∗ cells (d :: l))
 
-/-- The points-to assertions of a list of cells, then `Q`. -/
-def cellsK : List (Cell × Nat) → PROP → PROP
+/-- The points-to assertions of a list of cells (each with a fraction), then `Q`. -/
+def cellsK : List (Cell × Qp × Nat) → PROP → PROP
   | [], Q => Q
-  | c :: l, Q => iprop(c.1 ↦ₘ c.2 ∗ cellsK l Q)
+  | c :: l, Q => iprop(c.1 ↦ₘ{c.2.1} c.2.2 ∗ cellsK l Q)
 
-/-- `Q`, then the points-to assertions of a list of cells (with no trailing `emp`). -/
-def cellsT (Q : PROP) : List (Cell × Nat) → PROP
+/-- `Q`, then the points-to assertions of a list of cells (each with a fraction; with no trailing
+`emp`). -/
+def cellsT (Q : PROP) : List (Cell × Qp × Nat) → PROP
   | [] => Q
   | c :: l => iprop(Q ∗ cells (c :: l))
 
 omit [BIAffine PROP] in
 /-- A list of cells, by its first cell. -/
-theorem cells_cons (c : Cell) (v : Nat) (l : List (Cell × Nat)) :
-    cells (PROP := PROP) ((c, v) :: l) ⊣⊢ iprop(c ↦ₘ v ∗ cells l) := by
+theorem cells_cons (c : Cell) (q : Qp) (v : Nat) (l : List (Cell × Qp × Nat)) :
+    cells (PROP := PROP) ((c, q, v) :: l) ⊣⊢ iprop(c ↦ₘ{q} v ∗ cells l) := by
   cases l with
   | nil => exact sep_emp.symm
   | cons d l => exact .rfl
 
 omit [BIAffine PROP] in
 /-- `cellsK` is the separating conjunction of the cells and `Q`. -/
-theorem cellsK_iff (l : List (Cell × Nat)) (Q : PROP) : cellsK l Q ⊣⊢ iprop(cells l ∗ Q) := by
+theorem cellsK_iff (l : List (Cell × Qp × Nat)) (Q : PROP) :
+    cellsK l Q ⊣⊢ iprop(cells l ∗ Q) := by
   induction l with
   | nil => exact emp_sep.symm
   | cons c l ih =>
     exact (sep_congr_right ih).trans <|
-      sep_assoc.symm.trans (sep_congr_left (cells_cons c.1 c.2 l).symm)
+      sep_assoc.symm.trans (sep_congr_left (cells_cons c.1 c.2.1 c.2.2 l).symm)
 
 omit [BIAffine PROP] in
 /-- `cellsT` is the separating conjunction of `Q` and the cells. -/
-theorem cellsT_iff (Q : PROP) (l : List (Cell × Nat)) : cellsT Q l ⊣⊢ iprop(Q ∗ cells l) := by
+theorem cellsT_iff (Q : PROP) (l : List (Cell × Qp × Nat)) :
+    cellsT Q l ⊣⊢ iprop(Q ∗ cells l) := by
   cases l with
   | nil => exact sep_emp.symm
   | cons c l => exact .rfl
 
 omit [BIAffine PROP] in
 /-- `cellsK` is monotone in what follows the cells. -/
-theorem cellsK_mono {l : List (Cell × Nat)} {Q Q' : PROP} (h : Q ⊢ Q') :
+theorem cellsK_mono {l : List (Cell × Qp × Nat)} {Q Q' : PROP} (h : Q ⊢ Q') :
     cellsK l Q ⊢ cellsK l Q' := by
   induction l with
   | nil => exact h
@@ -153,15 +164,15 @@ theorem cellsK_mono {l : List (Cell × Nat)} {Q Q' : PROP} (h : Q ⊢ Q') :
 
 variable {σ : MState}
 
-/-- The heap holds the cells that are owned. -/
-theorem cells_lookup (l : List (Cell × Nat)) :
-    HeapG.heapInterp σ ∗ cells (PROP := PROP) l ⊢ ⌜∀ c ∈ l, σ c.1 = some c.2⌝ := by
+/-- The heap holds the cells of which a fraction is owned. -/
+theorem cells_lookup (l : List (Cell × Qp × Nat)) :
+    HeapG.heapInterp σ ∗ cells (PROP := PROP) l ⊢ ⌜∀ c ∈ l, σ c.1 = some c.2.2⌝ := by
   induction l with
   | nil => exact pure_intro (by simp)
   | cons c l ih =>
-    refine (sep_mono_right (cells_cons c.1 c.2 l).1).trans ?_
+    refine (sep_mono_right (cells_cons c.1 c.2.1 c.2.2 l).1).trans ?_
     iintro ⟨HSI, Hc, Hl⟩
-    ihave %h₁ := HeapG.pointsTo_lookup $$ [HSI Hc]
+    ihave %h₁ := HeapG.pointsToFrac_lookup $$ [HSI Hc]
     · isplitl [HSI]
       · iexact HSI
       · iexact Hc
@@ -179,21 +190,58 @@ end cells
 
 /-! ## Footprints -/
 
+/-- How an instruction uses a cell of its footprint: it only reads it, for which any fraction `q`
+of the cell is enough, or it writes `w` to it, for which the whole cell is needed. -/
+inductive Access where
+  /-- The cell is only read, from the fraction `q` of it. -/
+  | read (q : Qp)
+  /-- The value `w` is written to the cell. -/
+  | write (w : Nat)
+
+namespace Access
+
+/-- The fraction of the cell that an access needs: `q` for a read from `q`, the whole cell for a
+write. -/
+def frac : Access → Qp
+  | read q => q
+  | write _ => 1
+
+/-- The value written by an access, if it writes. -/
+def written : Access → Option Nat
+  | read _ => none
+  | write w => some w
+
+/-- The access of a whole cell that is written if a value is given and only read otherwise. -/
+def ofOption : Option Nat → Access
+  | none => read 1
+  | some w => write w
+
+/-- The access of `ofOption` needs the whole cell. -/
+@[simp] theorem frac_ofOption (o : Option Nat) : (ofOption o).frac = 1 := by
+  cases o <;> rfl
+
+/-- The access of `ofOption o` writes `o`. -/
+@[simp] theorem written_ofOption (o : Option Nat) : (ofOption o).written = o := by
+  cases o <;> rfl
+
+end Access
+
 /-- A cell of the footprint of an instruction: the cell, its value before the instruction, and
-its value after it if the instruction writes it (`none` if it only reads it). -/
-abbrev Slot : Type := Cell × Nat × Option Nat
+how the instruction uses it (`Access`: a read from a fraction of it, or a write of a value). -/
+abbrev Slot : Type := Cell × Nat × Access
 
-/-- A cell of a footprint, before the instruction. -/
-def Slot.pre (s : Slot) : Cell × Nat := (s.1, s.2.1)
+/-- A cell of a footprint before the instruction, with the fraction of it that is needed. -/
+def Slot.pre (s : Slot) : Cell × Qp × Nat := (s.1, s.2.2.frac, s.2.1)
 
-/-- A cell of a footprint, after the instruction. -/
-def Slot.post (s : Slot) : Cell × Nat := (s.1, s.2.2.getD s.2.1)
+/-- A cell of a footprint after the instruction, with the same fraction of it. -/
+def Slot.post (s : Slot) : Cell × Qp × Nat := (s.1, s.2.2.frac, s.2.2.written.getD s.2.1)
 
 /-- The write of a cell of a footprint, if it is written. -/
-def Slot.write (s : Slot) : Option (Cell × Nat) := s.2.2.map fun v => (s.1, v)
+def Slot.write (s : Slot) : Option (Cell × Nat) := s.2.2.written.map fun v => (s.1, v)
 
-/-- Owning the cells of a footprint before an instruction, the heap is updated by its writes, and
-the cells are owned after it. -/
+/-- Owning the cells of a footprint before an instruction (a fraction of each cell that is only
+read, the whole of each cell that is written), the heap is updated by its writes, and the cells
+are owned after it. -/
 theorem cells_update {σ : MState} (sl : List Slot) :
     HeapG.heapInterp σ ∗ cells (PROP := PROP) (sl.map Slot.pre) ⊢
       |==> (HeapG.heapInterp (writeAll σ (sl.filterMap Slot.write)) ∗
@@ -205,12 +253,12 @@ theorem cells_update {σ : MState} (sl : List Slot) :
   | cons s sl ih =>
     obtain ⟨c, v, o⟩ := s
     cases o with
-    | none =>
-      show HeapG.heapInterp σ ∗ cells ((c, v) :: sl.map Slot.pre) ⊢
+    | read q =>
+      show HeapG.heapInterp σ ∗ cells ((c, q, v) :: sl.map Slot.pre) ⊢
         |==> (HeapG.heapInterp (writeAll σ (sl.filterMap Slot.write)) ∗
-          cells ((c, v) :: sl.map Slot.post))
-      refine (sep_mono_right (cells_cons _ _ _).1).trans ?_
-      refine Entails.trans ?_ (bupd_mono (sep_mono_right (cells_cons _ _ _).2))
+          cells ((c, q, v) :: sl.map Slot.post))
+      refine (sep_mono_right (cells_cons _ _ _ _).1).trans ?_
+      refine Entails.trans ?_ (bupd_mono (sep_mono_right (cells_cons _ _ _ _).2))
       iintro ⟨HSI, Hc, Hl⟩
       imod ih $$ [HSI Hl] with ⟨HSI, Hl⟩
       · isplitl [HSI]
@@ -222,12 +270,12 @@ theorem cells_update {σ : MState} (sl : List Slot) :
       isplitl [Hc]
       · iexact Hc
       · iexact Hl
-    | some w =>
-      show HeapG.heapInterp σ ∗ cells ((c, v) :: sl.map Slot.pre) ⊢
+    | write w =>
+      show HeapG.heapInterp σ ∗ cells ((c, 1, v) :: sl.map Slot.pre) ⊢
         |==> (HeapG.heapInterp (writeAll (σ.set c (some w)) (sl.filterMap Slot.write)) ∗
-          cells ((c, w) :: sl.map Slot.post))
-      refine (sep_mono_right (cells_cons _ _ _).1).trans ?_
-      refine Entails.trans ?_ (bupd_mono (sep_mono_right (cells_cons _ _ _).2))
+          cells ((c, 1, w) :: sl.map Slot.post))
+      refine (sep_mono_right (cells_cons _ _ _ _).1).trans ?_
+      refine Entails.trans ?_ (bupd_mono (sep_mono_right (cells_cons _ _ _ _).2))
       iintro ⟨HSI, Hc, Hl⟩
       imod HeapG.heap_update w $$ [HSI Hc] with ⟨HSI, Hc⟩
       · isplitl [HSI]
@@ -245,18 +293,22 @@ theorem cells_update {σ : MState} (sl : List Slot) :
       · iexact Hl
 
 omit [BIAffine PROP] in
-/-- The cells of a footprint before an instruction, by its first two cells. -/
-theorem cells_slots_pre {c₁ c₂ : Cell} {v₁ v₂ : Nat} {o₁ o₂ : Option Nat} {rest : List Slot} :
-    cells (PROP := PROP) (List.map Slot.pre ((c₁, v₁, o₁) :: (c₂, v₂, o₂) :: rest)) ⊣⊢
-      iprop(c₁ ↦ₘ v₁ ∗ c₂ ↦ₘ v₂ ∗ cells (rest.map Slot.pre)) :=
-  (cells_cons _ _ _).trans (sep_congr_right (cells_cons _ _ _))
+/-- The cells of a footprint before an instruction, by its first two cells: the first written, the
+second written or read as a whole (`Access.ofOption`). -/
+theorem cells_slots_pre {c₁ c₂ : Cell} {v₁ w₁ v₂ : Nat} {o₂ : Option Nat} {rest : List Slot} :
+    cells (PROP := PROP)
+        (List.map Slot.pre ((c₁, v₁, .write w₁) :: (c₂, v₂, .ofOption o₂) :: rest)) ⊣⊢
+      iprop(c₁ ↦ₘ v₁ ∗ c₂ ↦ₘ v₂ ∗ cells (rest.map Slot.pre)) := by
+  cases o₂ <;> exact (cells_cons _ _ _ _).trans (sep_congr_right (cells_cons _ _ _ _))
 
 omit [BIAffine PROP] in
-/-- The cells of a footprint after an instruction, by its first two cells, the first written. -/
+/-- The cells of a footprint after an instruction, by its first two cells: the first written, the
+second written or read as a whole (`Access.ofOption`). -/
 theorem cells_slots_post {c₁ c₂ : Cell} {v₁ w₁ v₂ : Nat} {o₂ : Option Nat} {rest : List Slot} :
-    cells (PROP := PROP) (List.map Slot.post ((c₁, v₁, some w₁) :: (c₂, v₂, o₂) :: rest)) ⊣⊢
-      iprop(c₁ ↦ₘ w₁ ∗ c₂ ↦ₘ o₂.getD v₂ ∗ cells (rest.map Slot.post)) :=
-  (cells_cons _ _ _).trans (sep_congr_right (cells_cons _ _ _))
+    cells (PROP := PROP)
+        (List.map Slot.post ((c₁, v₁, .write w₁) :: (c₂, v₂, .ofOption o₂) :: rest)) ⊣⊢
+      iprop(c₁ ↦ₘ w₁ ∗ c₂ ↦ₘ o₂.getD v₂ ∗ cells (rest.map Slot.post)) := by
+  cases o₂ <;> exact (cells_cons _ _ _ _).trans (sep_congr_right (cells_cons _ _ _ _))
 
 /-- A trap writes the program counter, the interrupt flag and `epc`, in this order. -/
 theorem writeAll_trapWrites (σ : MState) (P : Program) (h a : Nat) :
@@ -310,12 +362,12 @@ theorem step_run (hstep : ∀ a, wpPre S d V a ⊢ W a) {h : Nat} {E E' : NSet N
 program counter (from `a` to `a'`), the interrupt flag (`0`, written to `ie'` if `ie'` is a
 value), and the instruction's own cells `rest`. -/
 abbrev offSlots (h a a' : Nat) (ie' : Option Nat) (rest : List Slot) : List Slot :=
-  (.pc h, a, some a') :: (.ie h, 0, ie') :: rest
+  (.pc h, a, .write a') :: (.ie h, 0, .ofOption ie') :: rest
 
 /-- The footprint of an instruction at address `a` of hart `h` run with interrupts on: as
 `offSlots`, with the interrupt flag at `1`. -/
 abbrev onSlots (h a a' : Nat) (ie' : Option Nat) (rest : List Slot) : List Slot :=
-  (.pc h, a, some a') :: (.ie h, 1, ie') :: rest
+  (.pc h, a, .write a') :: (.ie h, 1, .ofOption ie') :: rest
 
 /-- The hypothesis of `step_run` for an instruction run with interrupts off: the instruction `i`
 at address `a` of hart `h`, whose writes in any state that holds the cells of the footprint
@@ -337,8 +389,8 @@ theorem instr_off_step {h a a' : Nat} {i : Instr}
   · isplitl [HSI]
     · iexact HSI
     · iexact Hc
-  have hpc : σ (.pc h) = some a := hσ (.pc h, a) (by simp [Slot.pre])
-  have hie : σ (.ie h) = some 0 := hσ (.ie h, 0) (by simp [Slot.pre])
+  have hpc : σ (.pc h) = some a := hσ (.pc h, 1, a) (by simp [Slot.pre, Access.frac])
+  have hie : σ (.ie h) = some 0 := hσ (.ie h, 1, 0) (by simp [Slot.pre])
   have hrest : ∀ s ∈ rest, σ s.1 = some s.2.1 := fun s hs =>
     hσ (Slot.pre s) (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_map_of_mem hs)))
   have hex := hexec σ hpc hie hrest
@@ -401,12 +453,13 @@ theorem step_instr_trap_fupd (hstep : ∀ a, wpPre S d V a ⊢ W a) {h a a' : Na
       (∀ s ∈ rest, σ s.1 = some s.2.1) →
         i.exec h a σ = some ((onSlots h a a' ie' rest).filterMap Slot.write))
     {E E' : NSet Nm} {Φ : Empty → PROP} :
-    fupd S d E E' (cellsK [(.pc h, a), (.ie h, 1)] iprop((∃ v, Cell.epc h ↦ₘ v) ∗
+    fupd S d E E' (cellsK [(.pc h, 1, a), (.ie h, 1, 1)] iprop((∃ v, Cell.epc h ↦ₘ v) ∗
       cellsK (rest.map Slot.pre) iprop(
-        (cellsK [(.pc h, a'), (.ie h, ie'.getD 1)]
+        (cellsK [(.pc h, 1, a'), (.ie h, 1, ie'.getD 1)]
             (cellsT iprop(∃ v, Cell.epc h ↦ₘ v) (rest.map Slot.post)) -∗
           fupd S d E' E (V (E, .run h, Φ))) ∧
-        (cellsK [(.pc h, P.tvec), (.ie h, 0)] (cellsT (Cell.epc h ↦ₘ a) (rest.map Slot.pre)) -∗
+        (cellsK [(.pc h, 1, P.tvec), (.ie h, 1, 0)]
+          (cellsT (Cell.epc h ↦ₘ a) (rest.map Slot.pre)) -∗
           fupd S d E' E (V (E, .run h, Φ)))))) ⊢ W (E, .run h, Φ) := by
   refine step_run hstep fun σ => ?_
   simp only [cellsK]
@@ -509,11 +562,12 @@ theorem step_instr_trap (hstep : ∀ a, wpPre S d V a ⊢ W a) {h a a' : Nat} {i
       (∀ s ∈ rest, σ s.1 = some s.2.1) →
         i.exec h a σ = some ((onSlots h a a' ie' rest).filterMap Slot.write))
     {E : NSet Nm} {Φ : Empty → PROP} :
-    cellsK [(.pc h, a), (.ie h, 1)] iprop((∃ v, Cell.epc h ↦ₘ v) ∗
+    cellsK [(.pc h, 1, a), (.ie h, 1, 1)] iprop((∃ v, Cell.epc h ↦ₘ v) ∗
       cellsK (rest.map Slot.pre) iprop(
-        (cellsK [(.pc h, a'), (.ie h, ie'.getD 1)]
+        (cellsK [(.pc h, 1, a'), (.ie h, 1, ie'.getD 1)]
             (cellsT iprop(∃ v, Cell.epc h ↦ₘ v) (rest.map Slot.post)) -∗ V (E, .run h, Φ)) ∧
-        (cellsK [(.pc h, P.tvec), (.ie h, 0)] (cellsT (Cell.epc h ↦ₘ a) (rest.map Slot.pre)) -∗
+        (cellsK [(.pc h, 1, P.tvec), (.ie h, 1, 0)]
+          (cellsT (Cell.epc h ↦ₘ a) (rest.map Slot.pre)) -∗
           V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
   fupd_intro.trans <| (fupd_mono (cellsK_mono (sep_mono_right (cellsK_mono
     (and_mono (wand_mono_right fupd_intro) (wand_mono_right fupd_intro)))))).trans
@@ -595,14 +649,14 @@ theorem step_li_fupd {rd : Reg} {n v : Nat} (hi : P.instr a = some (.li rd n)) :
       (Cell.pc h ↦ₘ a + 1 ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h rd ↦ₘ n -∗
         fupd S d E' E (V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
   step_instr_fupd hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rd, v, some n)]) (by exec_tac)
+    (rest := [(.reg h rd, v, .write n)]) (by exec_tac)
 
 /-- `li rd n`, interrupts off, masks unchanged. -/
 theorem step_li {rd : Reg} {n v : Nat} (hi : P.instr a = some (.li rd n)) :
     iprop(Cell.pc h ↦ₘ a ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h rd ↦ₘ v ∗
       (Cell.pc h ↦ₘ a + 1 ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h rd ↦ₘ n -∗
         V (E, .run h, Φ))) ⊢ W (E, .run h, Φ) :=
-  step_instr hstep hi (a' := a + 1) (ie' := none) (rest := [(.reg h rd, v, some n)]) (by exec_tac)
+  step_instr hstep hi (a' := a + 1) (ie' := none) (rest := [(.reg h rd, v, .write n)]) (by exec_tac)
 
 /-- `addi rd rs n` for distinct `rd` and `rs`, interrupts off, with masked updates around it. -/
 theorem step_addi_fupd {rd rs : Reg} {n v x : Nat} (hi : P.instr a = some (.addi rd rs n)) :
@@ -610,7 +664,7 @@ theorem step_addi_fupd {rd rs : Reg} {n v x : Nat} (hi : P.instr a = some (.addi
       (Cell.pc h ↦ₘ a + 1 ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h rd ↦ₘ x + n ∗ Cell.reg h rs ↦ₘ x -∗
         fupd S d E' E (V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
   step_instr_fupd hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rd, v, some (x + n)), (.reg h rs, x, none)]) (by exec_tac)
+    (rest := [(.reg h rd, v, .write (x + n)), (.reg h rs, x, .read 1)]) (by exec_tac)
 
 /-- `addi rd rs n` for distinct `rd` and `rs`, interrupts off, masks unchanged. -/
 theorem step_addi {rd rs : Reg} {n v x : Nat} (hi : P.instr a = some (.addi rd rs n)) :
@@ -618,7 +672,7 @@ theorem step_addi {rd rs : Reg} {n v x : Nat} (hi : P.instr a = some (.addi rd r
       (Cell.pc h ↦ₘ a + 1 ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h rd ↦ₘ x + n ∗ Cell.reg h rs ↦ₘ x -∗
         V (E, .run h, Φ))) ⊢ W (E, .run h, Φ) :=
   step_instr hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rd, v, some (x + n)), (.reg h rs, x, none)]) (by exec_tac)
+    (rest := [(.reg h rd, v, .write (x + n)), (.reg h rs, x, .read 1)]) (by exec_tac)
 
 /-- `addi rd rd n`, interrupts off, with masked updates around it. -/
 theorem step_addi_self_fupd {rd : Reg} {n x : Nat} (hi : P.instr a = some (.addi rd rd n)) :
@@ -626,7 +680,7 @@ theorem step_addi_self_fupd {rd : Reg} {n x : Nat} (hi : P.instr a = some (.addi
       (Cell.pc h ↦ₘ a + 1 ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h rd ↦ₘ x + n -∗
         fupd S d E' E (V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
   step_instr_fupd hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rd, x, some (x + n))]) (by exec_tac)
+    (rest := [(.reg h rd, x, .write (x + n))]) (by exec_tac)
 
 /-- `addi rd rd n`, interrupts off, masks unchanged. -/
 theorem step_addi_self {rd : Reg} {n x : Nat} (hi : P.instr a = some (.addi rd rd n)) :
@@ -634,7 +688,7 @@ theorem step_addi_self {rd : Reg} {n x : Nat} (hi : P.instr a = some (.addi rd r
       (Cell.pc h ↦ₘ a + 1 ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h rd ↦ₘ x + n -∗
         V (E, .run h, Φ))) ⊢ W (E, .run h, Φ) :=
   step_instr hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rd, x, some (x + n))]) (by exec_tac)
+    (rest := [(.reg h rd, x, .write (x + n))]) (by exec_tac)
 
 /-- `load rd rb off` for distinct `rd` and `rb`, interrupts off, with masked updates around it. -/
 theorem step_load_fupd {rd rb : Reg} {off v x m : Nat} (hi : P.instr a = some (.load rd rb off)) :
@@ -644,7 +698,7 @@ theorem step_load_fupd {rd rb : Reg} {off v x m : Nat} (hi : P.instr a = some (.
         Cell.mem (x + off) ↦ₘ m -∗
         fupd S d E' E (V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
   step_instr_fupd hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rd, v, some m), (.reg h rb, x, none), (.mem (x + off), m, none)])
+    (rest := [(.reg h rd, v, .write m), (.reg h rb, x, .read 1), (.mem (x + off), m, .read 1)])
     (by exec_tac)
 
 /-- `load rd rb off` for distinct `rd` and `rb`, interrupts off, masks unchanged. -/
@@ -655,7 +709,7 @@ theorem step_load {rd rb : Reg} {off v x m : Nat} (hi : P.instr a = some (.load 
         Cell.mem (x + off) ↦ₘ m -∗
         V (E, .run h, Φ))) ⊢ W (E, .run h, Φ) :=
   step_instr hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rd, v, some m), (.reg h rb, x, none), (.mem (x + off), m, none)])
+    (rest := [(.reg h rd, v, .write m), (.reg h rb, x, .read 1), (.mem (x + off), m, .read 1)])
     (by exec_tac)
 
 /-- `load rd rd off`, interrupts off, with masked updates around it. -/
@@ -665,7 +719,7 @@ theorem step_load_self_fupd {rd : Reg} {off x m : Nat} (hi : P.instr a = some (.
       (Cell.pc h ↦ₘ a + 1 ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h rd ↦ₘ m ∗ Cell.mem (x + off) ↦ₘ m -∗
         fupd S d E' E (V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
   step_instr_fupd hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rd, x, some m), (.mem (x + off), m, none)]) (by exec_tac)
+    (rest := [(.reg h rd, x, .write m), (.mem (x + off), m, .read 1)]) (by exec_tac)
 
 /-- `load rd rd off`, interrupts off, masks unchanged. -/
 theorem step_load_self {rd : Reg} {off x m : Nat} (hi : P.instr a = some (.load rd rd off)) :
@@ -673,7 +727,33 @@ theorem step_load_self {rd : Reg} {off x m : Nat} (hi : P.instr a = some (.load 
       (Cell.pc h ↦ₘ a + 1 ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h rd ↦ₘ m ∗ Cell.mem (x + off) ↦ₘ m -∗
         V (E, .run h, Φ))) ⊢ W (E, .run h, Φ) :=
   step_instr hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rd, x, some m), (.mem (x + off), m, none)]) (by exec_tac)
+    (rest := [(.reg h rd, x, .write m), (.mem (x + off), m, .read 1)]) (by exec_tac)
+
+/-- `load rd rb off` for distinct `rd` and `rb`, interrupts off, from the fraction `q` of the
+memory cell (the instruction only reads it), with masked updates around it. -/
+theorem step_load_frac_fupd {rd rb : Reg} {off v x m : Nat} {q : Qp}
+    (hi : P.instr a = some (.load rd rb off)) :
+    fupd S d E E' iprop(Cell.pc h ↦ₘ a ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h rd ↦ₘ v ∗ Cell.reg h rb ↦ₘ x ∗
+      Cell.mem (x + off) ↦ₘ{q} m ∗
+      (Cell.pc h ↦ₘ a + 1 ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h rd ↦ₘ m ∗ Cell.reg h rb ↦ₘ x ∗
+        Cell.mem (x + off) ↦ₘ{q} m -∗
+        fupd S d E' E (V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
+  step_instr_fupd hstep hi (a' := a + 1) (ie' := none)
+    (rest := [(.reg h rd, v, .write m), (.reg h rb, x, .read 1), (.mem (x + off), m, .read q)])
+    (by exec_tac)
+
+/-- `load rd rb off` for distinct `rd` and `rb`, interrupts off, from the fraction `q` of the
+memory cell (the instruction only reads it), masks unchanged. -/
+theorem step_load_frac {rd rb : Reg} {off v x m : Nat} {q : Qp}
+    (hi : P.instr a = some (.load rd rb off)) :
+    iprop(Cell.pc h ↦ₘ a ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h rd ↦ₘ v ∗ Cell.reg h rb ↦ₘ x ∗
+      Cell.mem (x + off) ↦ₘ{q} m ∗
+      (Cell.pc h ↦ₘ a + 1 ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h rd ↦ₘ m ∗ Cell.reg h rb ↦ₘ x ∗
+        Cell.mem (x + off) ↦ₘ{q} m -∗
+        V (E, .run h, Φ))) ⊢ W (E, .run h, Φ) :=
+  step_instr hstep hi (a' := a + 1) (ie' := none)
+    (rest := [(.reg h rd, v, .write m), (.reg h rb, x, .read 1), (.mem (x + off), m, .read q)])
+    (by exec_tac)
 
 /-- `store rs rb off` for distinct `rs` and `rb`, interrupts off, with masked updates around it. -/
 theorem step_store_fupd {rs rb : Reg} {off v x m : Nat} (hi : P.instr a = some (.store rs rb off)) :
@@ -683,7 +763,7 @@ theorem step_store_fupd {rs rb : Reg} {off v x m : Nat} (hi : P.instr a = some (
         Cell.mem (x + off) ↦ₘ v -∗
         fupd S d E' E (V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
   step_instr_fupd hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rs, v, none), (.reg h rb, x, none), (.mem (x + off), m, some v)])
+    (rest := [(.reg h rs, v, .read 1), (.reg h rb, x, .read 1), (.mem (x + off), m, .write v)])
     (by exec_tac)
 
 /-- `store rs rb off` for distinct `rs` and `rb`, interrupts off, masks unchanged. -/
@@ -694,7 +774,7 @@ theorem step_store {rs rb : Reg} {off v x m : Nat} (hi : P.instr a = some (.stor
         Cell.mem (x + off) ↦ₘ v -∗
         V (E, .run h, Φ))) ⊢ W (E, .run h, Φ) :=
   step_instr hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rs, v, none), (.reg h rb, x, none), (.mem (x + off), m, some v)])
+    (rest := [(.reg h rs, v, .read 1), (.reg h rb, x, .read 1), (.mem (x + off), m, .write v)])
     (by exec_tac)
 
 /-- `casi rd rb off exp new` for distinct `rd` and `rb`, interrupts off, with masked updates around
@@ -707,8 +787,8 @@ theorem step_casi_fupd {rd rb : Reg} {off exp new v x m : Nat}
         Cell.reg h rb ↦ₘ x ∗ Cell.mem (x + off) ↦ₘ (if m = exp then new else m) -∗
         fupd S d E' E (V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
   step_instr_fupd hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rd, v, some (if m = exp then 1 else 0)), (.reg h rb, x, none),
-      (.mem (x + off), m, some (if m = exp then new else m))])
+    (rest := [(.reg h rd, v, .write (if m = exp then 1 else 0)), (.reg h rb, x, .read 1),
+      (.mem (x + off), m, .write (if m = exp then new else m))])
     (by exec_tac)
 
 /-- `casi rd rb off exp new` for distinct `rd` and `rb`, interrupts off, masks unchanged. -/
@@ -720,8 +800,8 @@ theorem step_casi {rd rb : Reg} {off exp new v x m : Nat}
         Cell.reg h rb ↦ₘ x ∗ Cell.mem (x + off) ↦ₘ (if m = exp then new else m) -∗
         V (E, .run h, Φ))) ⊢ W (E, .run h, Φ) :=
   step_instr hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rd, v, some (if m = exp then 1 else 0)), (.reg h rb, x, none),
-      (.mem (x + off), m, some (if m = exp then new else m))])
+    (rest := [(.reg h rd, v, .write (if m = exp then 1 else 0)), (.reg h rb, x, .read 1),
+      (.mem (x + off), m, .write (if m = exp then new else m))])
     (by exec_tac)
 
 /-- `beqz r t`, interrupts off, with masked updates around it. -/
@@ -730,7 +810,7 @@ theorem step_beqz_fupd {r : Reg} {t v : Nat} (hi : P.instr a = some (.beqz r t))
       (Cell.pc h ↦ₘ (if v = 0 then t else a + 1) ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h r ↦ₘ v -∗
         fupd S d E' E (V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
   step_instr_fupd hstep hi (a' := (if v = 0 then t else a + 1)) (ie' := none)
-    (rest := [(.reg h r, v, none)]) (by exec_tac)
+    (rest := [(.reg h r, v, .read 1)]) (by exec_tac)
 
 /-- `beqz r t`, interrupts off, masks unchanged. -/
 theorem step_beqz {r : Reg} {t v : Nat} (hi : P.instr a = some (.beqz r t)) :
@@ -738,7 +818,7 @@ theorem step_beqz {r : Reg} {t v : Nat} (hi : P.instr a = some (.beqz r t)) :
       (Cell.pc h ↦ₘ (if v = 0 then t else a + 1) ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h r ↦ₘ v -∗
         V (E, .run h, Φ))) ⊢ W (E, .run h, Φ) :=
   step_instr hstep hi (a' := (if v = 0 then t else a + 1)) (ie' := none)
-    (rest := [(.reg h r, v, none)]) (by exec_tac)
+    (rest := [(.reg h r, v, .read 1)]) (by exec_tac)
 
 /-- `j t`, interrupts off, with masked updates around it. -/
 theorem step_j_fupd {t : Nat} (hi : P.instr a = some (.j t)) :
@@ -760,7 +840,7 @@ theorem step_jal_fupd {t r : Nat} (hi : P.instr a = some (.jal t)) :
       (Cell.pc h ↦ₘ t ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h .ra ↦ₘ a + 1 -∗
         fupd S d E' E (V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
   step_instr_fupd hstep hi (a' := t) (ie' := none)
-    (rest := [(.reg h .ra, r, some (a + 1))]) (by exec_tac)
+    (rest := [(.reg h .ra, r, .write (a + 1))]) (by exec_tac)
 
 /-- `jal t`, interrupts off, masks unchanged. -/
 theorem step_jal {t r : Nat} (hi : P.instr a = some (.jal t)) :
@@ -768,21 +848,22 @@ theorem step_jal {t r : Nat} (hi : P.instr a = some (.jal t)) :
       (Cell.pc h ↦ₘ t ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h .ra ↦ₘ a + 1 -∗
         V (E, .run h, Φ))) ⊢ W (E, .run h, Φ) :=
   step_instr hstep hi (a' := t) (ie' := none)
-    (rest := [(.reg h .ra, r, some (a + 1))]) (by exec_tac)
+    (rest := [(.reg h .ra, r, .write (a + 1))]) (by exec_tac)
 
 /-- `ret`, interrupts off, with masked updates around it. -/
 theorem step_ret_fupd {r : Nat} (hi : P.instr a = some .ret) :
     fupd S d E E' iprop(Cell.pc h ↦ₘ a ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h .ra ↦ₘ r ∗
       (Cell.pc h ↦ₘ r ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h .ra ↦ₘ r -∗
         fupd S d E' E (V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
-  step_instr_fupd hstep hi (a' := r) (ie' := none) (rest := [(.reg h .ra, r, none)]) (by exec_tac)
+  step_instr_fupd hstep hi (a' := r) (ie' := none) (rest := [(.reg h .ra, r, .read 1)])
+    (by exec_tac)
 
 /-- `ret`, interrupts off, masks unchanged. -/
 theorem step_ret {r : Nat} (hi : P.instr a = some .ret) :
     iprop(Cell.pc h ↦ₘ a ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h .ra ↦ₘ r ∗
       (Cell.pc h ↦ₘ r ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h .ra ↦ₘ r -∗
         V (E, .run h, Φ))) ⊢ W (E, .run h, Φ) :=
-  step_instr hstep hi (a' := r) (ie' := none) (rest := [(.reg h .ra, r, none)]) (by exec_tac)
+  step_instr hstep hi (a' := r) (ie' := none) (rest := [(.reg h .ra, r, .read 1)]) (by exec_tac)
 
 /-- `swtch`, with `a0` and `t0` pointing to separate cells, interrupts off, with masked updates
 around it. -/
@@ -793,8 +874,8 @@ theorem step_swtch_fupd {r x y m₁ m : Nat} (hi : P.instr a = some .swtch) :
         Cell.reg h .t0 ↦ₘ y ∗ Cell.mem x ↦ₘ r ∗ Cell.mem y ↦ₘ m -∗
         fupd S d E' E (V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
   step_instr_fupd hstep hi (a' := m) (ie' := none)
-    (rest := [(.reg h .ra, r, some m), (.reg h .a0, x, none), (.reg h .t0, y, none),
-      (.mem x, m₁, some r), (.mem y, m, none)])
+    (rest := [(.reg h .ra, r, .write m), (.reg h .a0, x, .read 1), (.reg h .t0, y, .read 1),
+      (.mem x, m₁, .write r), (.mem y, m, .read 1)])
     (by exec_tac)
 
 /-- `swtch`, with `a0` and `t0` pointing to separate cells, interrupts off, masks unchanged. -/
@@ -805,8 +886,8 @@ theorem step_swtch {r x y m₁ m : Nat} (hi : P.instr a = some .swtch) :
         Cell.reg h .t0 ↦ₘ y ∗ Cell.mem x ↦ₘ r ∗ Cell.mem y ↦ₘ m -∗
         V (E, .run h, Φ))) ⊢ W (E, .run h, Φ) :=
   step_instr hstep hi (a' := m) (ie' := none)
-    (rest := [(.reg h .ra, r, some m), (.reg h .a0, x, none), (.reg h .t0, y, none),
-      (.mem x, m₁, some r), (.mem y, m, none)])
+    (rest := [(.reg h .ra, r, .write m), (.reg h .a0, x, .read 1), (.reg h .t0, y, .read 1),
+      (.mem x, m₁, .write r), (.mem y, m, .read 1)])
     (by exec_tac)
 
 /-- `rdepc rd`, interrupts off, with masked updates around it. -/
@@ -815,7 +896,7 @@ theorem step_rdepc_fupd {rd : Reg} {v e : Nat} (hi : P.instr a = some (.rdepc rd
       (Cell.pc h ↦ₘ a + 1 ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h rd ↦ₘ e ∗ Cell.epc h ↦ₘ e -∗
         fupd S d E' E (V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
   step_instr_fupd hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rd, v, some e), (.epc h, e, none)]) (by exec_tac)
+    (rest := [(.reg h rd, v, .write e), (.epc h, e, .read 1)]) (by exec_tac)
 
 /-- `rdepc rd`, interrupts off, masks unchanged. -/
 theorem step_rdepc {rd : Reg} {v e : Nat} (hi : P.instr a = some (.rdepc rd)) :
@@ -823,7 +904,7 @@ theorem step_rdepc {rd : Reg} {v e : Nat} (hi : P.instr a = some (.rdepc rd)) :
       (Cell.pc h ↦ₘ a + 1 ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h rd ↦ₘ e ∗ Cell.epc h ↦ₘ e -∗
         V (E, .run h, Φ))) ⊢ W (E, .run h, Φ) :=
   step_instr hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rd, v, some e), (.epc h, e, none)]) (by exec_tac)
+    (rest := [(.reg h rd, v, .write e), (.epc h, e, .read 1)]) (by exec_tac)
 
 /-- `wrepc rs`, interrupts off, with masked updates around it. -/
 theorem step_wrepc_fupd {rs : Reg} {v e : Nat} (hi : P.instr a = some (.wrepc rs)) :
@@ -831,7 +912,7 @@ theorem step_wrepc_fupd {rs : Reg} {v e : Nat} (hi : P.instr a = some (.wrepc rs
       (Cell.pc h ↦ₘ a + 1 ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h rs ↦ₘ v ∗ Cell.epc h ↦ₘ v -∗
         fupd S d E' E (V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
   step_instr_fupd hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rs, v, none), (.epc h, e, some v)]) (by exec_tac)
+    (rest := [(.reg h rs, v, .read 1), (.epc h, e, .write v)]) (by exec_tac)
 
 /-- `wrepc rs`, interrupts off, masks unchanged. -/
 theorem step_wrepc {rs : Reg} {v e : Nat} (hi : P.instr a = some (.wrepc rs)) :
@@ -839,21 +920,21 @@ theorem step_wrepc {rs : Reg} {v e : Nat} (hi : P.instr a = some (.wrepc rs)) :
       (Cell.pc h ↦ₘ a + 1 ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h rs ↦ₘ v ∗ Cell.epc h ↦ₘ v -∗
         V (E, .run h, Φ))) ⊢ W (E, .run h, Φ) :=
   step_instr hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rs, v, none), (.epc h, e, some v)]) (by exec_tac)
+    (rest := [(.reg h rs, v, .read 1), (.epc h, e, .write v)]) (by exec_tac)
 
 /-- `iret`, interrupts off, with masked updates around it. -/
 theorem step_iret_fupd {e : Nat} (hi : P.instr a = some .iret) :
     fupd S d E E' iprop(Cell.pc h ↦ₘ a ∗ Cell.ie h ↦ₘ 0 ∗ Cell.epc h ↦ₘ e ∗
       (Cell.pc h ↦ₘ e ∗ Cell.ie h ↦ₘ 1 ∗ Cell.epc h ↦ₘ e -∗
         fupd S d E' E (V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
-  step_instr_fupd hstep hi (a' := e) (ie' := some 1) (rest := [(.epc h, e, none)]) (by exec_tac)
+  step_instr_fupd hstep hi (a' := e) (ie' := some 1) (rest := [(.epc h, e, .read 1)]) (by exec_tac)
 
 /-- `iret`, interrupts off, masks unchanged. -/
 theorem step_iret {e : Nat} (hi : P.instr a = some .iret) :
     iprop(Cell.pc h ↦ₘ a ∗ Cell.ie h ↦ₘ 0 ∗ Cell.epc h ↦ₘ e ∗
       (Cell.pc h ↦ₘ e ∗ Cell.ie h ↦ₘ 1 ∗ Cell.epc h ↦ₘ e -∗
         V (E, .run h, Φ))) ⊢ W (E, .run h, Φ) :=
-  step_instr hstep hi (a' := e) (ie' := some 1) (rest := [(.epc h, e, none)]) (by exec_tac)
+  step_instr hstep hi (a' := e) (ie' := some 1) (rest := [(.epc h, e, .read 1)]) (by exec_tac)
 
 /-- `di`, interrupts off, with masked updates around it. -/
 theorem step_di_fupd (hi : P.instr a = some .di) :
@@ -897,7 +978,8 @@ theorem step_load_fupd_ex {rd rb : Reg} {off v x : Nat}
         Cell.mem (x + off) ↦ₘ m -∗
         fupd S d E' E (V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
   step_instr_fupd_ex hstep hi (A := Nat) (a' := fun _ => a + 1) (ie' := none)
-    (rest := fun m => [(.reg h rd, v, some m), (.reg h rb, x, none), (.mem (x + off), m, none)])
+    (rest := fun m => [(.reg h rd, v, .write m), (.reg h rb, x, .read 1),
+      (.mem (x + off), m, .read 1)])
     (fun _ => by exec_tac)
 
 /-- `casi rd rb off exp new` for distinct `rd` and `rb`, interrupts off, with masked updates around
@@ -910,8 +992,8 @@ theorem step_casi_fupd_ex {rd rb : Reg} {off exp new v x : Nat}
         Cell.reg h rb ↦ₘ x ∗ Cell.mem (x + off) ↦ₘ (if m = exp then new else m) -∗
         fupd S d E' E (V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
   step_instr_fupd_ex hstep hi (A := Nat) (a' := fun _ => a + 1) (ie' := none)
-    (rest := fun m => [(.reg h rd, v, some (if m = exp then 1 else 0)), (.reg h rb, x, none),
-      (.mem (x + off), m, some (if m = exp then new else m))])
+    (rest := fun m => [(.reg h rd, v, .write (if m = exp then 1 else 0)), (.reg h rb, x, .read 1),
+      (.mem (x + off), m, .write (if m = exp then new else m))])
     (fun _ => by exec_tac)
 
 /-- `store rs rb off` for distinct `rs` and `rb`, interrupts off, with masked updates around it, the
@@ -924,7 +1006,8 @@ theorem step_store_fupd_ex {rs rb : Reg} {off v x : Nat}
         Cell.mem (x + off) ↦ₘ v -∗
         fupd S d E' E (V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
   step_instr_fupd_ex hstep hi (A := Nat) (a' := fun _ => a + 1) (ie' := none)
-    (rest := fun m => [(.reg h rs, v, none), (.reg h rb, x, none), (.mem (x + off), m, some v)])
+    (rest := fun m => [(.reg h rs, v, .read 1), (.reg h rb, x, .read 1),
+      (.mem (x + off), m, .write v)])
     (fun _ => by exec_tac)
 
 /-- `swtch`, with `a0` and `t0` pointing to separate cells, interrupts off, with masked updates
@@ -937,8 +1020,8 @@ theorem step_swtch_fupd_ex {r x y m₁ : Nat} (hi : P.instr a = some .swtch) :
         Cell.reg h .t0 ↦ₘ y ∗ Cell.mem x ↦ₘ r ∗ Cell.mem y ↦ₘ m -∗
         fupd S d E' E (V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
   step_instr_fupd_ex hstep hi (A := Nat) (a' := fun m => m) (ie' := none)
-    (rest := fun m => [(.reg h .ra, r, some m), (.reg h .a0, x, none), (.reg h .t0, y, none),
-      (.mem x, m₁, some r), (.mem y, m, none)])
+    (rest := fun m => [(.reg h .ra, r, .write m), (.reg h .a0, x, .read 1),
+      (.reg h .t0, y, .read 1), (.mem x, m₁, .write r), (.mem y, m, .read 1)])
     (fun _ => by exec_tac)
 
 end off
@@ -962,7 +1045,7 @@ theorem step_li_trap_fupd {rd : Reg} {n v : Nat} (hi : P.instr a = some (.li rd 
         (Cell.pc h ↦ₘ P.tvec ∗ Cell.ie h ↦ₘ 0 ∗ Cell.epc h ↦ₘ a ∗ Cell.reg h rd ↦ₘ v -∗
           fupd S d E' E (V (E, .run h, Φ))))) ⊢ W (E, .run h, Φ) :=
   step_instr_trap_fupd hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rd, v, some n)]) (by exec_tac)
+    (rest := [(.reg h rd, v, .write n)]) (by exec_tac)
 
 /-- `li rd n`, interrupts on: the instruction or a timer trap, masks unchanged. -/
 theorem step_li_trap {rd : Reg} {n v : Nat} (hi : P.instr a = some (.li rd n)) :
@@ -972,7 +1055,7 @@ theorem step_li_trap {rd : Reg} {n v : Nat} (hi : P.instr a = some (.li rd n)) :
         (Cell.pc h ↦ₘ P.tvec ∗ Cell.ie h ↦ₘ 0 ∗ Cell.epc h ↦ₘ a ∗ Cell.reg h rd ↦ₘ v -∗
           V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
   step_instr_trap hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rd, v, some n)]) (by exec_tac)
+    (rest := [(.reg h rd, v, .write n)]) (by exec_tac)
 
 /-- `addi rd rs n` for distinct `rd` and `rs`, interrupts on: the instruction or a timer trap, with
 masked updates around it. -/
@@ -986,7 +1069,7 @@ theorem step_addi_trap_fupd {rd rs : Reg} {n v x : Nat} (hi : P.instr a = some (
           Cell.reg h rs ↦ₘ x -∗
           fupd S d E' E (V (E, .run h, Φ))))) ⊢ W (E, .run h, Φ) :=
   step_instr_trap_fupd hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rd, v, some (x + n)), (.reg h rs, x, none)]) (by exec_tac)
+    (rest := [(.reg h rd, v, .write (x + n)), (.reg h rs, x, .read 1)]) (by exec_tac)
 
 /-- `addi rd rs n` for distinct `rd` and `rs`, interrupts on: the instruction or a timer trap, masks
 unchanged. -/
@@ -1000,7 +1083,7 @@ theorem step_addi_trap {rd rs : Reg} {n v x : Nat} (hi : P.instr a = some (.addi
           Cell.reg h rs ↦ₘ x -∗
           V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
   step_instr_trap hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rd, v, some (x + n)), (.reg h rs, x, none)]) (by exec_tac)
+    (rest := [(.reg h rd, v, .write (x + n)), (.reg h rs, x, .read 1)]) (by exec_tac)
 
 /-- `addi rd rd n`, interrupts on: the instruction or a timer trap, with masked updates around it.
 -/
@@ -1012,7 +1095,7 @@ theorem step_addi_self_trap_fupd {rd : Reg} {n x : Nat} (hi : P.instr a = some (
         (Cell.pc h ↦ₘ P.tvec ∗ Cell.ie h ↦ₘ 0 ∗ Cell.epc h ↦ₘ a ∗ Cell.reg h rd ↦ₘ x -∗
           fupd S d E' E (V (E, .run h, Φ))))) ⊢ W (E, .run h, Φ) :=
   step_instr_trap_fupd hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rd, x, some (x + n))]) (by exec_tac)
+    (rest := [(.reg h rd, x, .write (x + n))]) (by exec_tac)
 
 /-- `addi rd rd n`, interrupts on: the instruction or a timer trap, masks unchanged. -/
 theorem step_addi_self_trap {rd : Reg} {n x : Nat} (hi : P.instr a = some (.addi rd rd n)) :
@@ -1022,7 +1105,7 @@ theorem step_addi_self_trap {rd : Reg} {n x : Nat} (hi : P.instr a = some (.addi
         (Cell.pc h ↦ₘ P.tvec ∗ Cell.ie h ↦ₘ 0 ∗ Cell.epc h ↦ₘ a ∗ Cell.reg h rd ↦ₘ x -∗
           V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
   step_instr_trap hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rd, x, some (x + n))]) (by exec_tac)
+    (rest := [(.reg h rd, x, .write (x + n))]) (by exec_tac)
 
 /-- `load rd rb off` for distinct `rd` and `rb`, interrupts on: the instruction or a timer trap,
 with masked updates around it. -/
@@ -1037,7 +1120,7 @@ theorem step_load_trap_fupd {rd rb : Reg} {off v x m : Nat}
           Cell.reg h rb ↦ₘ x ∗ Cell.mem (x + off) ↦ₘ m -∗
           fupd S d E' E (V (E, .run h, Φ))))) ⊢ W (E, .run h, Φ) :=
   step_instr_trap_fupd hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rd, v, some m), (.reg h rb, x, none), (.mem (x + off), m, none)])
+    (rest := [(.reg h rd, v, .write m), (.reg h rb, x, .read 1), (.mem (x + off), m, .read 1)])
     (by exec_tac)
 
 /-- `load rd rb off` for distinct `rd` and `rb`, interrupts on: the instruction or a timer trap,
@@ -1052,7 +1135,7 @@ theorem step_load_trap {rd rb : Reg} {off v x m : Nat} (hi : P.instr a = some (.
           Cell.reg h rb ↦ₘ x ∗ Cell.mem (x + off) ↦ₘ m -∗
           V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
   step_instr_trap hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rd, v, some m), (.reg h rb, x, none), (.mem (x + off), m, none)])
+    (rest := [(.reg h rd, v, .write m), (.reg h rb, x, .read 1), (.mem (x + off), m, .read 1)])
     (by exec_tac)
 
 /-- `load rd rd off`, interrupts on: the instruction or a timer trap, with masked updates around it.
@@ -1068,7 +1151,7 @@ theorem step_load_self_trap_fupd {rd : Reg} {off x m : Nat}
           Cell.mem (x + off) ↦ₘ m -∗
           fupd S d E' E (V (E, .run h, Φ))))) ⊢ W (E, .run h, Φ) :=
   step_instr_trap_fupd hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rd, x, some m), (.mem (x + off), m, none)]) (by exec_tac)
+    (rest := [(.reg h rd, x, .write m), (.mem (x + off), m, .read 1)]) (by exec_tac)
 
 /-- `load rd rd off`, interrupts on: the instruction or a timer trap, masks unchanged. -/
 theorem step_load_self_trap {rd : Reg} {off x m : Nat} (hi : P.instr a = some (.load rd rd off)) :
@@ -1081,7 +1164,40 @@ theorem step_load_self_trap {rd : Reg} {off x m : Nat} (hi : P.instr a = some (.
           Cell.mem (x + off) ↦ₘ m -∗
           V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
   step_instr_trap hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rd, x, some m), (.mem (x + off), m, none)]) (by exec_tac)
+    (rest := [(.reg h rd, x, .write m), (.mem (x + off), m, .read 1)]) (by exec_tac)
+
+/-- `load rd rb off` for distinct `rd` and `rb`, interrupts on, from the fraction `q` of the
+memory cell (the instruction only reads it): the instruction or a timer trap, with masked updates
+around it. -/
+theorem step_load_frac_trap_fupd {rd rb : Reg} {off v x m : Nat} {q : Qp}
+    (hi : P.instr a = some (.load rd rb off)) :
+    fupd S d E E' iprop(Cell.pc h ↦ₘ a ∗ Cell.ie h ↦ₘ 1 ∗ (∃ e, Cell.epc h ↦ₘ e) ∗
+      Cell.reg h rd ↦ₘ v ∗ Cell.reg h rb ↦ₘ x ∗ Cell.mem (x + off) ↦ₘ{q} m ∗
+      ((Cell.pc h ↦ₘ a + 1 ∗ Cell.ie h ↦ₘ 1 ∗ (∃ e, Cell.epc h ↦ₘ e) ∗ Cell.reg h rd ↦ₘ m ∗
+          Cell.reg h rb ↦ₘ x ∗ Cell.mem (x + off) ↦ₘ{q} m -∗
+          fupd S d E' E (V (E, .run h, Φ))) ∧
+        (Cell.pc h ↦ₘ P.tvec ∗ Cell.ie h ↦ₘ 0 ∗ Cell.epc h ↦ₘ a ∗ Cell.reg h rd ↦ₘ v ∗
+          Cell.reg h rb ↦ₘ x ∗ Cell.mem (x + off) ↦ₘ{q} m -∗
+          fupd S d E' E (V (E, .run h, Φ))))) ⊢ W (E, .run h, Φ) :=
+  step_instr_trap_fupd hstep hi (a' := a + 1) (ie' := none)
+    (rest := [(.reg h rd, v, .write m), (.reg h rb, x, .read 1), (.mem (x + off), m, .read q)])
+    (by exec_tac)
+
+/-- `load rd rb off` for distinct `rd` and `rb`, interrupts on, from the fraction `q` of the
+memory cell (the instruction only reads it): the instruction or a timer trap, masks unchanged. -/
+theorem step_load_frac_trap {rd rb : Reg} {off v x m : Nat} {q : Qp}
+    (hi : P.instr a = some (.load rd rb off)) :
+    iprop(Cell.pc h ↦ₘ a ∗ Cell.ie h ↦ₘ 1 ∗ (∃ e, Cell.epc h ↦ₘ e) ∗ Cell.reg h rd ↦ₘ v ∗
+      Cell.reg h rb ↦ₘ x ∗ Cell.mem (x + off) ↦ₘ{q} m ∗
+      ((Cell.pc h ↦ₘ a + 1 ∗ Cell.ie h ↦ₘ 1 ∗ (∃ e, Cell.epc h ↦ₘ e) ∗ Cell.reg h rd ↦ₘ m ∗
+          Cell.reg h rb ↦ₘ x ∗ Cell.mem (x + off) ↦ₘ{q} m -∗
+          V (E, .run h, Φ)) ∧
+        (Cell.pc h ↦ₘ P.tvec ∗ Cell.ie h ↦ₘ 0 ∗ Cell.epc h ↦ₘ a ∗ Cell.reg h rd ↦ₘ v ∗
+          Cell.reg h rb ↦ₘ x ∗ Cell.mem (x + off) ↦ₘ{q} m -∗
+          V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
+  step_instr_trap hstep hi (a' := a + 1) (ie' := none)
+    (rest := [(.reg h rd, v, .write m), (.reg h rb, x, .read 1), (.mem (x + off), m, .read q)])
+    (by exec_tac)
 
 /-- `store rs rb off` for distinct `rs` and `rb`, interrupts on: the instruction or a timer trap,
 with masked updates around it. -/
@@ -1096,7 +1212,7 @@ theorem step_store_trap_fupd {rs rb : Reg} {off v x m : Nat}
           Cell.reg h rb ↦ₘ x ∗ Cell.mem (x + off) ↦ₘ m -∗
           fupd S d E' E (V (E, .run h, Φ))))) ⊢ W (E, .run h, Φ) :=
   step_instr_trap_fupd hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rs, v, none), (.reg h rb, x, none), (.mem (x + off), m, some v)])
+    (rest := [(.reg h rs, v, .read 1), (.reg h rb, x, .read 1), (.mem (x + off), m, .write v)])
     (by exec_tac)
 
 /-- `store rs rb off` for distinct `rs` and `rb`, interrupts on: the instruction or a timer trap,
@@ -1111,7 +1227,7 @@ theorem step_store_trap {rs rb : Reg} {off v x m : Nat} (hi : P.instr a = some (
           Cell.reg h rb ↦ₘ x ∗ Cell.mem (x + off) ↦ₘ m -∗
           V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
   step_instr_trap hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rs, v, none), (.reg h rb, x, none), (.mem (x + off), m, some v)])
+    (rest := [(.reg h rs, v, .read 1), (.reg h rb, x, .read 1), (.mem (x + off), m, .write v)])
     (by exec_tac)
 
 /-- `casi rd rb off exp new` for distinct `rd` and `rb`, interrupts on: the instruction or a timer
@@ -1128,8 +1244,8 @@ theorem step_casi_trap_fupd {rd rb : Reg} {off exp new v x m : Nat}
           Cell.reg h rb ↦ₘ x ∗ Cell.mem (x + off) ↦ₘ m -∗
           fupd S d E' E (V (E, .run h, Φ))))) ⊢ W (E, .run h, Φ) :=
   step_instr_trap_fupd hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rd, v, some (if m = exp then 1 else 0)), (.reg h rb, x, none),
-      (.mem (x + off), m, some (if m = exp then new else m))])
+    (rest := [(.reg h rd, v, .write (if m = exp then 1 else 0)), (.reg h rb, x, .read 1),
+      (.mem (x + off), m, .write (if m = exp then new else m))])
     (by exec_tac)
 
 /-- `casi rd rb off exp new` for distinct `rd` and `rb`, interrupts on: the instruction or a timer
@@ -1146,8 +1262,8 @@ theorem step_casi_trap {rd rb : Reg} {off exp new v x m : Nat}
           Cell.reg h rb ↦ₘ x ∗ Cell.mem (x + off) ↦ₘ m -∗
           V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
   step_instr_trap hstep hi (a' := a + 1) (ie' := none)
-    (rest := [(.reg h rd, v, some (if m = exp then 1 else 0)), (.reg h rb, x, none),
-      (.mem (x + off), m, some (if m = exp then new else m))])
+    (rest := [(.reg h rd, v, .write (if m = exp then 1 else 0)), (.reg h rb, x, .read 1),
+      (.mem (x + off), m, .write (if m = exp then new else m))])
     (by exec_tac)
 
 /-- `beqz r t`, interrupts on: the instruction or a timer trap, with masked updates around it. -/
@@ -1160,7 +1276,7 @@ theorem step_beqz_trap_fupd {r : Reg} {t v : Nat} (hi : P.instr a = some (.beqz 
         (Cell.pc h ↦ₘ P.tvec ∗ Cell.ie h ↦ₘ 0 ∗ Cell.epc h ↦ₘ a ∗ Cell.reg h r ↦ₘ v -∗
           fupd S d E' E (V (E, .run h, Φ))))) ⊢ W (E, .run h, Φ) :=
   step_instr_trap_fupd hstep hi (a' := (if v = 0 then t else a + 1)) (ie' := none)
-    (rest := [(.reg h r, v, none)]) (by exec_tac)
+    (rest := [(.reg h r, v, .read 1)]) (by exec_tac)
 
 /-- `beqz r t`, interrupts on: the instruction or a timer trap, masks unchanged. -/
 theorem step_beqz_trap {r : Reg} {t v : Nat} (hi : P.instr a = some (.beqz r t)) :
@@ -1171,7 +1287,7 @@ theorem step_beqz_trap {r : Reg} {t v : Nat} (hi : P.instr a = some (.beqz r t))
         (Cell.pc h ↦ₘ P.tvec ∗ Cell.ie h ↦ₘ 0 ∗ Cell.epc h ↦ₘ a ∗ Cell.reg h r ↦ₘ v -∗
           V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
   step_instr_trap hstep hi (a' := (if v = 0 then t else a + 1)) (ie' := none)
-    (rest := [(.reg h r, v, none)]) (by exec_tac)
+    (rest := [(.reg h r, v, .read 1)]) (by exec_tac)
 
 /-- `j t`, interrupts on: the instruction or a timer trap, with masked updates around it. -/
 theorem step_j_trap_fupd {t : Nat} (hi : P.instr a = some (.j t)) :
@@ -1200,7 +1316,7 @@ theorem step_jal_trap_fupd {t r : Nat} (hi : P.instr a = some (.jal t)) :
         (Cell.pc h ↦ₘ P.tvec ∗ Cell.ie h ↦ₘ 0 ∗ Cell.epc h ↦ₘ a ∗ Cell.reg h .ra ↦ₘ r -∗
           fupd S d E' E (V (E, .run h, Φ))))) ⊢ W (E, .run h, Φ) :=
   step_instr_trap_fupd hstep hi (a' := t) (ie' := none)
-    (rest := [(.reg h .ra, r, some (a + 1))]) (by exec_tac)
+    (rest := [(.reg h .ra, r, .write (a + 1))]) (by exec_tac)
 
 /-- `jal t`, interrupts on: the instruction or a timer trap, masks unchanged. -/
 theorem step_jal_trap {t r : Nat} (hi : P.instr a = some (.jal t)) :
@@ -1210,7 +1326,7 @@ theorem step_jal_trap {t r : Nat} (hi : P.instr a = some (.jal t)) :
         (Cell.pc h ↦ₘ P.tvec ∗ Cell.ie h ↦ₘ 0 ∗ Cell.epc h ↦ₘ a ∗ Cell.reg h .ra ↦ₘ r -∗
           V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
   step_instr_trap hstep hi (a' := t) (ie' := none)
-    (rest := [(.reg h .ra, r, some (a + 1))]) (by exec_tac)
+    (rest := [(.reg h .ra, r, .write (a + 1))]) (by exec_tac)
 
 /-- `ret`, interrupts on: the instruction or a timer trap, with masked updates around it. -/
 theorem step_ret_trap_fupd {r : Nat} (hi : P.instr a = some .ret) :
@@ -1221,7 +1337,7 @@ theorem step_ret_trap_fupd {r : Nat} (hi : P.instr a = some .ret) :
         (Cell.pc h ↦ₘ P.tvec ∗ Cell.ie h ↦ₘ 0 ∗ Cell.epc h ↦ₘ a ∗ Cell.reg h .ra ↦ₘ r -∗
           fupd S d E' E (V (E, .run h, Φ))))) ⊢ W (E, .run h, Φ) :=
   step_instr_trap_fupd hstep hi (a' := r) (ie' := none)
-    (rest := [(.reg h .ra, r, none)]) (by exec_tac)
+    (rest := [(.reg h .ra, r, .read 1)]) (by exec_tac)
 
 /-- `ret`, interrupts on: the instruction or a timer trap, masks unchanged. -/
 theorem step_ret_trap {r : Nat} (hi : P.instr a = some .ret) :
@@ -1230,7 +1346,8 @@ theorem step_ret_trap {r : Nat} (hi : P.instr a = some .ret) :
           V (E, .run h, Φ)) ∧
         (Cell.pc h ↦ₘ P.tvec ∗ Cell.ie h ↦ₘ 0 ∗ Cell.epc h ↦ₘ a ∗ Cell.reg h .ra ↦ₘ r -∗
           V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
-  step_instr_trap hstep hi (a' := r) (ie' := none) (rest := [(.reg h .ra, r, none)]) (by exec_tac)
+  step_instr_trap hstep hi (a' := r) (ie' := none) (rest := [(.reg h .ra, r, .read 1)])
+    (by exec_tac)
 
 /-- `swtch`, with `a0` and `t0` pointing to separate cells, interrupts on: the instruction or a
 timer trap, with masked updates around it. -/
@@ -1245,8 +1362,8 @@ theorem step_swtch_trap_fupd {r x y m₁ m : Nat} (hi : P.instr a = some .swtch)
           Cell.reg h .a0 ↦ₘ x ∗ Cell.reg h .t0 ↦ₘ y ∗ Cell.mem x ↦ₘ m₁ ∗ Cell.mem y ↦ₘ m -∗
           fupd S d E' E (V (E, .run h, Φ))))) ⊢ W (E, .run h, Φ) :=
   step_instr_trap_fupd hstep hi (a' := m) (ie' := none)
-    (rest := [(.reg h .ra, r, some m), (.reg h .a0, x, none), (.reg h .t0, y, none),
-      (.mem x, m₁, some r), (.mem y, m, none)])
+    (rest := [(.reg h .ra, r, .write m), (.reg h .a0, x, .read 1), (.reg h .t0, y, .read 1),
+      (.mem x, m₁, .write r), (.mem y, m, .read 1)])
     (by exec_tac)
 
 /-- `swtch`, with `a0` and `t0` pointing to separate cells, interrupts on: the instruction or a
@@ -1261,8 +1378,8 @@ theorem step_swtch_trap {r x y m₁ m : Nat} (hi : P.instr a = some .swtch) :
           Cell.reg h .a0 ↦ₘ x ∗ Cell.reg h .t0 ↦ₘ y ∗ Cell.mem x ↦ₘ m₁ ∗ Cell.mem y ↦ₘ m -∗
           V (E, .run h, Φ)))) ⊢ W (E, .run h, Φ) :=
   step_instr_trap hstep hi (a' := m) (ie' := none)
-    (rest := [(.reg h .ra, r, some m), (.reg h .a0, x, none), (.reg h .t0, y, none),
-      (.mem x, m₁, some r), (.mem y, m, none)])
+    (rest := [(.reg h .ra, r, .write m), (.reg h .a0, x, .read 1), (.reg h .t0, y, .read 1),
+      (.mem x, m₁, .write r), (.mem y, m, .read 1)])
     (by exec_tac)
 
 /-- `di`, interrupts on: the instruction or a timer trap, with masked updates around it. -/

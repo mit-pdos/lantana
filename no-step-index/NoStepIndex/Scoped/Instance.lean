@@ -97,11 +97,20 @@ variable {I : BiIndex} {PROP : Type _} [BI PROP] [BIUpdate PROP] {Loc Val : Type
 /-- The heap interface of the logic of monotone predicates: both atoms are embedded. -/
 instance heapGMonPred : HeapG (MonPred I PROP) Loc Val where
   heapInterp σ := iprop(⎡HeapG.heapInterp (PROP := PROP) σ⎤)
-  pointsTo l v := iprop(⎡HeapG.pointsTo (PROP := PROP) l v⎤)
-  pointsTo_lookup := entails_at.mpr fun _ => HeapG.pointsTo_lookup
-  pointsTo_exclusive := entails_at.mpr fun _ => HeapG.pointsTo_exclusive
+  pointsToFrac l q v := iprop(⎡HeapG.pointsToFrac (PROP := PROP) l q v⎤)
+  pointsToFrac_lookup := entails_at.mpr fun _ => HeapG.pointsToFrac_lookup
+  pointsToFrac_valid := entails_at.mpr fun _ => HeapG.pointsToFrac_valid
+  pointsToFrac_agree := entails_at.mpr fun _ => HeapG.pointsToFrac_agree
+  pointsToFrac_add := ⟨entails_at.mpr fun _ => HeapG.pointsToFrac_add.1,
+    entails_at.mpr fun _ => HeapG.pointsToFrac_add.2⟩
   heap_update w := entails_at.mpr fun _ => HeapG.heap_update w
   heap_alloc v h := entails_at.mpr fun _ => HeapG.heap_alloc v h
+
+/-- A fractional points-to assertion of the lifted heap is the embedded one. -/
+theorem pointsToFrac_monPred (l : Loc) (q : Qp) (v : Val) :
+    HeapG.pointsToFrac (PROP := MonPred I PROP) l q v =
+      iprop(⎡HeapG.pointsToFrac (PROP := PROP) l q v⎤) :=
+  rfl
 
 /-- A points-to assertion of the lifted heap is the embedded one. -/
 theorem pointsTo_monPred (l : Loc) (v : Val) :

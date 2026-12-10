@@ -21,7 +21,9 @@ for a freed cell); `heapOf` reads it as a function.
   `⊢ P -∗ (Q -∗ Φ r) -∗ pwp S d J X E e Φ` (precondition, continuation): `pwp_alloc`,
   `pwp_load`, `pwp_store`, `pwp_free`, `pwp_xchg`, `pwp_faa`, `pwp_cmpXchg_fail`,
   `pwp_cmpXchg_suc`, `pwp_fork`, and the `twp_*` counterparts. No law has a later: the points-to
-  assertion is used as it is.
+  assertion is used as it is. The laws that only read the cell (`pwp_load`, `pwp_cmpXchg_fail`
+  and their `twp_*` counterparts) take any fraction of it (`HeapG.pointsToFrac l q`); the others
+  take the whole points-to assertion.
 * A fork whose thread is in the coinduction hypothesis (`pwp_fork_hyp`): the forked thread's
   configuration may be in `X` instead of a weakest precondition. An implementation that forks
   client code (a thread it was handed) puts the thread into the linked family (`linked_intro`)
@@ -65,8 +67,8 @@ call of a named function); then `hl_bind`, and apply the law of the redex
 (`iapply pwp_load $$ Hl`, …), introducing what its continuation gives; at an atomic redex,
 invariants are opened with `imod inv_acc …` before the law and closed in its continuation
 (`Inv/Invariants.lean`); at a value, `hl_value`. Notation: `l ↦ v` for
-`HeapG.pointsTo l (some v)` and `l ↦# n` for `HeapG.pointsTo l (some (Val.lit n))`, scoped in
-`NoStepIndex.HeapLangNotation`. -/
+`HeapG.pointsTo l (some v)`, `l ↦{q} v` for `HeapG.pointsToFrac l q (some v)` and `l ↦# n` for
+`HeapG.pointsTo l (some (Val.lit n))`, scoped in `NoStepIndex.HeapLangNotation`. -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -145,6 +147,8 @@ namespace HeapLangNotation
 
 /-- `l ↦ v`: the cell `l` holds the value `v`. -/
 scoped notation:50 l:50 " ↦ " v:50 => HeapG.pointsTo l (some v)
+/-- `l ↦{q} v`: the fraction `q` of the cell `l`, which holds the value `v`. -/
+scoped notation:50 l:50 " ↦{" q "} " v:50 => HeapG.pointsToFrac l q (some v)
 /-- `l ↦# n`: the cell `l` holds the literal `n` (an integer, a boolean, a location, …). -/
 scoped notation:50 l:50 " ↦# " n:50 => HeapG.pointsTo l (some (HeapLang.Val.lit n))
 
@@ -181,14 +185,14 @@ theorem wpPre_fp_lift_atomic_base_step {e : Exp} (h : toVal e = none) :
   ipureintro
   exact baseStep_of_primStep_of_baseStep_reducible hred hstep
 
-/-- Load, for any fixed point. -/
-theorem wpPre_fp_load {l : Loc} {v : Val} :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v) -∗ Φ v) -∗
+/-- Load, for any fixed point, from any fraction of the cell. -/
+theorem wpPre_fp_load {l : Loc} {q : Qp} {v : Val} :
+    ⊢ HeapG.pointsToFrac l q (some v) -∗ (HeapG.pointsToFrac l q (some v) -∗ Φ v) -∗
       W (E, hl(!#l), Φ) := by
   iintro Hl HΦ
   iapply wpPre_fp_lift_atomic_base_step hW rfl
   iintro %σ HSI
-  ihave %hl := HeapG.pointsTo_lookup $$ [HSI Hl]
+  ihave %hl := HeapG.pointsToFrac_lookup $$ [HSI Hl]
   · isplitl [HSI]
     · iexact HSI
     · iexact Hl
@@ -402,15 +406,17 @@ theorem wpPre_fp_faa {l : Loc} {i₁ i₂ : Int} :
       iexact Hl
   · iempintro
 
-/-- A failing compare-exchange, for any fixed point. -/
-theorem wpPre_fp_cmpXchg_fail {l : Loc} {v v₁ v₂ : Val} (hne : v ≠ v₁)
+/-- A failing compare-exchange, for any fixed point, from any fraction of the cell (it only reads
+it). -/
+theorem wpPre_fp_cmpXchg_fail {l : Loc} {q : Qp} {v v₁ v₂ : Val} (hne : v ≠ v₁)
     (hsafe : v.compareSafe v₁) :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v) -∗ Φ hl_val((&v, #false))) -∗
+    ⊢ HeapG.pointsToFrac l q (some v) -∗
+      (HeapG.pointsToFrac l q (some v) -∗ Φ hl_val((&v, #false))) -∗
       W (E, hl(cmpXchg(#l, v(&v₁), v(&v₂))), Φ) := by
   iintro Hl HΦ
   iapply wpPre_fp_lift_atomic_base_step hW rfl
   iintro %σ HSI
-  ihave %hl := HeapG.pointsTo_lookup $$ [HSI Hl]
+  ihave %hl := HeapG.pointsToFrac_lookup $$ [HSI Hl]
   · isplitl [HSI]
     · iexact HSI
     · iexact Hl
@@ -492,9 +498,9 @@ theorem pwp_alloc :
       pwp S d J X E hl(ref(v(&v))) Φ :=
   wpPre_fp_alloc (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_gwp_fold
 
-/-- Load. -/
-theorem pwp_load :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v) -∗ Φ v) -∗
+/-- Load, from any fraction of the cell. -/
+theorem pwp_load {q : Qp} :
+    ⊢ HeapG.pointsToFrac l q (some v) -∗ (HeapG.pointsToFrac l q (some v) -∗ Φ v) -∗
       pwp S d J X E hl(!#l) Φ :=
   wpPre_fp_load (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_gwp_fold
 
@@ -523,9 +529,10 @@ theorem pwp_faa {i₁ i₂ : Int} :
       pwp S d J X E hl(faa(#l, #i₂)) Φ :=
   wpPre_fp_faa (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_gwp_fold
 
-/-- A failing compare-exchange. -/
-theorem pwp_cmpXchg_fail (hne : v ≠ v₁) (hsafe : v.compareSafe v₁) :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v) -∗ Φ hl_val((&v, #false))) -∗
+/-- A failing compare-exchange, from any fraction of the cell (it only reads it). -/
+theorem pwp_cmpXchg_fail {q : Qp} (hne : v ≠ v₁) (hsafe : v.compareSafe v₁) :
+    ⊢ HeapG.pointsToFrac l q (some v) -∗
+      (HeapG.pointsToFrac l q (some v) -∗ Φ hl_val((&v, #false))) -∗
       pwp S d J X E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
   wpPre_fp_cmpXchg_fail (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_gwp_fold hne hsafe
 
@@ -620,9 +627,9 @@ theorem twp_alloc :
       twp S d E hl(ref(v(&v))) Φ :=
   wpPre_fp_alloc (fun _ => (lfp_unfold wpPre_mono _).2)
 
-/-- Load, for `twp`. -/
-theorem twp_load :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v) -∗ Φ v) -∗
+/-- Load, for `twp`, from any fraction of the cell. -/
+theorem twp_load {q : Qp} :
+    ⊢ HeapG.pointsToFrac l q (some v) -∗ (HeapG.pointsToFrac l q (some v) -∗ Φ v) -∗
       twp S d E hl(!#l) Φ :=
   wpPre_fp_load (fun _ => (lfp_unfold wpPre_mono _).2)
 
@@ -651,9 +658,10 @@ theorem twp_faa {i₁ i₂ : Int} :
       twp S d E hl(faa(#l, #i₂)) Φ :=
   wpPre_fp_faa (fun _ => (lfp_unfold wpPre_mono _).2)
 
-/-- A failing compare-exchange, for `twp`. -/
-theorem twp_cmpXchg_fail (hne : v ≠ v₁) (hsafe : v.compareSafe v₁) :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v) -∗ Φ hl_val((&v, #false))) -∗
+/-- A failing compare-exchange, for `twp`, from any fraction of the cell (it only reads it). -/
+theorem twp_cmpXchg_fail {q : Qp} (hne : v ≠ v₁) (hsafe : v.compareSafe v₁) :
+    ⊢ HeapG.pointsToFrac l q (some v) -∗
+      (HeapG.pointsToFrac l q (some v) -∗ Φ hl_val((&v, #false))) -∗
       twp S d E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
   wpPre_fp_cmpXchg_fail (fun _ => (lfp_unfold wpPre_mono _).2) hne hsafe
 

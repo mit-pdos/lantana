@@ -161,8 +161,9 @@ theorem fits_schedPay (r h' h : Nat) : Fits r (schedPay (U := U) h' h) := by fit
 
 /-- The contexts and payloads of a kernel with this scheduler: the payload is `procP` at the
 processes' contexts and `schedP` at the schedulers', and these four contexts are in `cs`. The
-payloads are `procPay` and `schedPay` unless given: a kernel whose payloads carry more (the
-lock's resource, in `Examples/Kernel/LockSched.lean`) gives its own. -/
+payloads are `procPay` and `schedPay` unless given: a kernel whose payloads carry other resources
+(the lock's resource and half of `curAddr h`, in `Examples/Kernel/LockSched.lean`) gives its
+own. -/
 structure KernelCtx (cs : List Nat) (Pay : Nat → Nat → KProp Nat U)
     (procP : Nat → Nat → KProp Nat U := procPay) (schedP : Nat → Nat → KProp Nat U := schedPay) :
     Prop where
