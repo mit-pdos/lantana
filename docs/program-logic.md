@@ -19,6 +19,7 @@ obligation model (the rounds, the nodes of crashed threads) is described in `doc
 | `ProgramLogic/Coind.lean` | the tactic `lwp_coind` (§2) |
 | `BaseLogic/IProp.lean`, `BaseLogic/FUpd.lean`, `BaseLogic/Invariants.lean` | propositions and their ranks, the interpretation and the domain of the invariants, invariants (§2.2) |
 | `ProgramLogic/Cut.lean`, `CutLift.lean` | the judgment over a cut, its rank, its lifting (§2.3) |
+| `Trace/CutReg.lean`, `Trace/RegistryCut.lean` | the judgment over a cut that registers, the registry over a cut (§2.3) |
 | `ProgramLogic/Lifting.lean`, `EctxLifting.lean`, `OwnedActions.lean` | the lifting lemmas (§3) |
 | `HeapLang/Instances.lean` | HeapLang as a language, its class instances (§4) |
 | `HeapLang/PrimitiveLaws.lean` | HeapLang's ghost state, the token, the primitive laws (§4) |
@@ -174,7 +175,7 @@ After a step the goal is at `⟨g, g⟩`, and `iapply IH $$ %x' H₁ …` closes
 the hypothesis and keeps `hg : g₀ ≤ g`.  Every rule that a loop uses is therefore stated at
 any `⟨r, g⟩`, and a rule that takes a step asks for what follows the step at `⟨g, g⟩`: the
 lifting lemmas (§3), HeapLang's pure steps, its fork and the step tactics (§4, §5);
-`LantanaTest/HeapLang/Coind.lean` checks that a step takes a goal at `⟨r, g⟩` to `⟨g, g⟩` and a
+`LantanaTest/HeapLang/Loops.lean` checks that a step takes a goal at `⟨r, g⟩` to `⟨g, g⟩` and a
 plain goal to a plain one.
 
 The rules are those of a weakest precondition, at any coinduction hypotheses: the updates around
@@ -340,13 +341,63 @@ theorem lwp_lift_cut (hb : NSet.Subset (NoStepIndex.cut b) D.dom) {s : Stuckness
     lwpCut b s i E e Φ ⊢ lWP e @ s; i; E {{ Φ }}
 ```
 
-Each step is lifted as one bracket of masks (`fupd_lift_cut_bracket`, `lwp_step_lift_cut`), with
-the temporal layer framed, and so is the model update of a value (`mupd_lift_cut_temporal`); the
-model updates over a cut have ranks and lift as the fancy update does
-(`BaseLogic/Model/Cut.lean`).  `lwp_lift_cut_full` is the lift under `[FullDomain GF]`,
-`lwp_lift_cut_wand` runs the judgment with the postcondition of its receiver at any coinduction
-hypotheses, and `lwpCut_lift_cut` moves it to a larger cut.  `LantanaTest/LwpCutLift.lean`
-takes a judgment stored beside an exclusive token out once, and runs a persistent one twice.
+Each step is lifted as one bracket of masks (`fupd_lift_cut_bracket`, `lwp_step_lift_cut_layer`),
+and so is the model update of a value (`mupd_lift_cut_layer`); the model updates over a cut have
+ranks and lift as the fancy update does (`BaseLogic/Model/Cut.lean`).  The general lift,
+`lwp_lift_cut_layer`, takes a judgment over the cut at a temporal layer `Tc` to the domain's
+layer when that layer opens by a basic update to `Tc` and a frame and closes back from them;
+`lwp_lift_cut` is its instance with the empty layer and the whole layer as the frame.
+`lwp_lift_cut_full` is the lift under `[FullDomain GF]`, `lwp_lift_cut_wand` runs the judgment
+with the postcondition of its receiver at any coinduction hypotheses, and `lwpCut_lift_cut`
+moves it to a larger cut.  `LantanaTest/LwpCutLift.lean` takes a judgment stored beside an
+exclusive token out once, and runs a persistent one twice.
+
+**A stored task that registers.**  A task that registers temporal formulas is a judgment over
+a cut with the registry over the cut as its temporal layer (`Trace/CutReg.lean`):
+
+```lean
+def lwpCutReg [InvGS GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF] (b : GF.I)
+    (s : Stuckness) (i : ThreadId) (E : CoPset) (e : Expr) (Φ : Val → IProp GF) : IProp GF :=
+  letI : InvDomain GF := InvDomain.cut b
+  letI := regTemporalInterpCut (Expr := Expr) (State := State) (Event := Event) (GF := GF) b
+  lWP e @ s; i; E {{ Φ }}
+```
+
+The registry over the cut, `regStateCut b` (`Trace/RegistryCut.lean`), holds the registry's
+list with the interpretations of its entries of rank below `b`, and half of a base: a position
+of the list after which every entry has a rank below `b`.  So it has rank `b`
+(`regStateCut_hasRank`), and it registers the entries below `b`.  Before a step of a lifted
+judgment the full layer moves the base to the end of the list and hands out the registry over
+the cut (`regStateFull_open`), keeping the other half of the base and the interpretations of the
+existing entries as the frame (`regCutFrame`); after the step the two halves of the base agree,
+every new entry is below `b`, and the full layer is restored (`regStateFull_close`).  Instance
+search finds the rank of `lwpCutReg`, the maximum of `b` and the rank of the postcondition
+(`lwpCutReg_hasRank`), as for `lwpCut`.
+
+The class `TemporalRegister` (`Trace/TemporalFormula.lean`) says that a temporal layer registers
+the entries of every rank in the domain: the full layer does at every domain
+(`regTemporalInterp_register`), the registry over a cut at its cut
+(`regTemporalInterpCut_register`).  A specification stated at any temporal layer with
+`[TemporalRegister …]` and `InDomain GF r` for its ranks is so used inside the cut; the tactic
+`lwp_cut_reg` enters `lwpCutReg` with these instances.  `FlagStable.set_spec` is stated so, and
+`LantanaTest/LwpCutReg.lean` stores it as a task (`setTask`, `set_task`), runs it at the full
+domain (`set_task_run`) and uses the guarantee of the invariant it registered there
+(`guar_set_flag`).
+
+```lean
+theorem lwp_lift_cut_reg (hb : NSet.Subset (NoStepIndex.cut b) D.dom) {Φ : Val → IProp GF} :
+    lwpCutReg b s i E e Φ ⊢ lWP e @ s; i; E {{ Φ }}
+
+theorem lwpCut_lwpCutReg {c : GF.I} (hcb : c ≤ b) {Φ : Val → IProp GF} :
+    lwpCut c s i E e Φ ⊢ lwpCutReg b s i E e Φ
+```
+
+`lwp_lift_cut_reg` is the instance of `lwp_lift_cut_layer` that opens the full layer as above,
+so it runs the task at the full temporal layer; `lwp_lift_cut_reg_wand` and
+`lwp_lift_cut_reg_full` are its forms as for `lwpCut`.  This is the limit of the registering
+judgment: its own layer is the registry over a cut, not the full layer, so it cannot lift a
+judgment that registers, only one that registers nothing (`lwpCut_lwpCutReg`, from
+`lwp_lift_cut` at the registry over the cut).
 
 ## 3. The lifting lemmas
 
