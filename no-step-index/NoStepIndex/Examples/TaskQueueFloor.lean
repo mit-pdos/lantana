@@ -1,5 +1,5 @@
 import NoStepIndex.Examples.TaskQueueClient
-import NoStepIndex.Tower.Floor
+import NoStepIndex.Tower.Stored
 
 /-! # A task queue that stores floors
 
@@ -933,20 +933,8 @@ theorem not_fits_isQueueF {l c : Loc} (hN : ∃ i, N i) :
 
 /-- Storing the handle as a floor is possible but useless: the floor of the handle at `r` is
 `False` (the truncation below `r` erases the tag of rank `r`). -/
-theorem floor_isQueueF : floor r (isQueueF r b E₀ N q J) ⊢ iprop(False) := fun w hw => by
-  obtain ⟨-, hP⟩ := floor_holds_sect.mp hw
-  obtain ⟨k, hk⟩ := Pred.exists_holds.mp (isQueueF_entails_tag _ hP)
-  obtain ⟨⟨s, x⟩, hc⟩ := Pred.exists_holds.mp hk
-  obtain ⟨hkr, ht⟩ := Pred.and_holds.mp hc
-  obtain ⟨hkr, -⟩ := Pred.pure_holds.mp hkr
-  subst hkr
-  obtain ⟨he, ho⟩ := Pred.and_holds.mp ht
-  obtain ⟨e, -⟩ := Pred.pure_holds.mp he
-  change s = k.1 at e
-  subst e
-  have h := (World.ord_iff.mp (Pred.ownM_holds.mp ho).2).2 k.1 k.2
-  rw [World.cell_apply_self, sect_eq_glue, glue_snd_of_not_lt _ _ (Rank.lt_irrefl k.1)] at h
-  exact (Cell.not_tag_ord_unit x h).elim
+theorem floor_isQueueF : floor r (isQueueF r b E₀ N q J) ⊢ iprop(False) :=
+  floor_of_entails_exists_tag isQueueF_entails_tag
 
 /-- Instance search finds the rank `Rank.succ r` for the handle, so `FitsBelow r` fails for it:
 this is why `imodintro` fails. -/

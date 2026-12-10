@@ -1,5 +1,5 @@
 import NoStepIndex.Examples.TaskQueueClient
-import NoStepIndex.Tower.Floor
+import NoStepIndex.Tower.Stored
 
 /-! # Stored code as floors: function specifications and one-shot tasks
 
@@ -61,7 +61,7 @@ there is no rank condition on them, since the floor fits at `r` by construction.
   `1`, the level `2`).
 
 **The boundary.** The handle of an invariant whose body has rank `r` has the rank
-`Rank.succ r`. It does not fit at `r` (`not_fits_invP`, for a nonempty namespace), and its floor at
+`Rank.succ r`. It does not fit at `r` (`not_fits_invP`, `Tower/Stored.lean`), and its floor at
 `r` is `False` (`floor_invP`: the truncation below `r` erases the tag of rank `r`); for the cell,
 `not_fits_isCell` and `floor_isCell`, and instance search finds no `FitsBelow r` for its handle.
 So the specification of a closure whose body opens the cell, Landin's knot
@@ -619,48 +619,6 @@ theorem mainA_safe (es' : List Exp) (σ' : State)
     Nat.one_lt_two exists_not_mem exists_not_mem
 
 /-! ### The boundary -/
-
-section Boundary
-
-variable {N : Name → Prop} {P : QProp I U} {r : I} [HasRank P r]
-
-/-- The handle of an invariant whose body has the rank `r` owns a tag of a name of rank `r`. -/
-theorem invP_entails_tag :
-    invP N P ⊢ ∃ (k : IName I) (c : Label I QBase U), ⌜k.1 = r⌝ ∧ Registry.tag k c := by
-  iintro Hinv
-  icases invP_nspace.1 $$ Hinv with ⟨%i, -, #Ht⟩
-  iexists (r, i), _
-  isplit
-  · ipureintro; rfl
-  · iexact Ht
-
-/-- **The floor at `r` of the handle of an invariant of rank `r` is `False`**: the truncation
-below `r` erases the tag of rank `r`. Storing a handle as its floor at the rank of its body is
-possible but useless. -/
-theorem floor_invP : floor r (invP N P) ⊢ iprop(False) := fun w hw => by
-  obtain ⟨-, hP⟩ := floor_holds_sect.mp hw
-  obtain ⟨k, hk⟩ := Pred.exists_holds.mp (invP_entails_tag _ hP)
-  obtain ⟨⟨s, x⟩, hc⟩ := Pred.exists_holds.mp hk
-  obtain ⟨hkr, ht⟩ := Pred.and_holds.mp hc
-  obtain ⟨hkr, -⟩ := Pred.pure_holds.mp hkr
-  subst hkr
-  obtain ⟨he, ho⟩ := Pred.and_holds.mp ht
-  obtain ⟨e, -⟩ := Pred.pure_holds.mp he
-  change s = k.1 at e
-  subst e
-  have h := (World.ord_iff.mp (Pred.ownM_holds.mp ho).2).2 k.1 k.2
-  rw [World.cell_apply_self, sect_eq_glue, glue_snd_of_not_lt _ _ (Rank.lt_irrefl k.1)] at h
-  exact (Cell.not_tag_ord_unit x h).elim
-
-/-- **The handle of an invariant of rank `r` does not fit at `r`** (for a nonempty namespace): it
-would be its own floor, which is `False`, while it holds at the point world of its tag. -/
-theorem not_fits_invP (hN : ∃ i, N i) : ¬Fits r (invP N P) := fun hF => by
-  obtain ⟨i, hi⟩ := hN
-  have h := floor_invP (N := N) (P := P)
-  rw [floor_of_fits hF] at h
-  exact Pred.false_holds (h _ (invP_holds_cell hi))
-
-end Boundary
 
 /-- Make a closure that calls the content of the cell `l`: `λ a, call l a`. -/
 def mkCallerV : Val := hl_val(λ l, λ a, v(&callV) l a)
