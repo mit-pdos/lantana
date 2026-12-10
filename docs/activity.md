@@ -13,7 +13,7 @@ below are constant for it (`HeapLang.keepsCrashed`, `HeapLang.not_crashed`,
 A language declares its crashed threads, from a thread's expression and the state:
 
 ```lean
-class Crash (Expr State : Type) (Obs Val : outParam Type) [Language Expr State Obs Val] where
+class Crash (Expr State : Type) (Event Val : outParam Type) [Language Expr State Event Val] where
   crashed : Expr → State → Prop
   crashed_not_val {e : Expr} {σ : State} : crashed e σ → toVal e = none
 ```

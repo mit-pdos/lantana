@@ -2,6 +2,11 @@
 
 Written 2026-12-03 on branch `agent/fuel-study`. It studies Lantana at `agent/machine` (`d5b9b18`)
 and the toy kernel and liveness plan of xv6iris-lean at `agent/mach-toy-next` (`e7b53f7cf`).
+The measurements, the prototypes and the timing tests are of that library, which is also the
+library of the commit of this note, `db43651`. Its logic is step-indexed: the parameter
+`lc : Fuel` of `set_spec_class` below is the count of later credits `£ₒ lc` that a spec of that
+logic returns. The present library has no such parameter, and the statement of `set_spec` quoted
+below is its present form.
 
 Keeping callee specs in a proof's context is slow only when the hypotheses are the specs' unfolded
 statements. Lantana's case studies hold them that way, and there the cost is real: each extra spec
@@ -18,7 +23,7 @@ hand, in named definitions.
 This note describes four ways to state the amount a spec asks for. Two of them remove the callee's
 measure and the instruction count from statements altogether: a spec that asks for one unit of a
 class, and code whose forward instructions are paid by a rank on the address. Both are checked as
-Lean prototypes against this library. Neither is built into the machine logic.
+Lean prototypes against that library. Neither is built into the machine logic.
 
 ## What the measure in a spec is for
 
@@ -32,7 +37,7 @@ steps. A literal amount ties every caller to the callee's step count. The case s
 amount instead. Under `Lantana/HeapLang/Examples`, 55 specs have this form:
 
 ```lean
-theorem set_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblIds) …,
+theorem set_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds) …,
     ⊢ l{{{ … ∗ thCarriers i G ∗ ([∗set] g ∈ G, Obl.fuel g 0 μ) ∗ … }}} hl(v(&set) #l) @ i l{{{ … }}}
 ```
 
@@ -207,7 +212,7 @@ The spec becomes a structure, and the theorem says that some measure satisfies i
 
 ```lean
 structure SET_SPEC (μ : Measure) : Prop where
-  spec : ∀ (lc : Fuel) (i : ThreadId) (l : Loc) …, ⊢ l{{{ … Obl.fuel g 0 μ … }}} … l{{{ … }}}
+  spec : ∀ (i : ThreadId) (l : Loc) …, ⊢ l{{{ … Obl.fuel g 0 μ … }}} … l{{{ … }}}
 
 theorem set_spec : ∃ μ, SET_SPEC μ
 ```
@@ -392,7 +397,7 @@ The times were taken on a shared machine. Repeated runs differ by a few percent.
 
 ## Reproducing
 
-After `lake build`, from the repository root:
+After `lake build` at commit `db43651`, from the repository root:
 
 ```
 scripts/fuel-study/all.sh
