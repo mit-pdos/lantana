@@ -8,8 +8,10 @@ public import Lantana.Trace.GuaranteeRules
 
 /-! # Temporal formulas: `alwaysI`, `untilI`, `finallyI`, `untilIDone`
 
-The registry state as the interpretation of the temporal layer (`regTemporalInterp`), whose
-entries hold the trace properties and the rank of their contents (`regEntryInterp`); the
+The registry state and its whole base as the interpretation of the temporal layer
+(`regStateFull`, `regTemporalInterp`), whose entries hold the trace properties and the rank of
+their contents (`regEntryInterp`); the layers that register the entries of the ranks of their
+domain (`TemporalRegister`: the full layer, and the registry over a cut); the
 temporal formulas as `IProp`s, with explicit trace properties (`alwaysIGuar`, `untilIGuar`,
 `untilIDoneGuar`) and with the canonical ones, and their ranks, all of which take only the
 interpretation (`InvGS`); `mupd_read`, a model update that reads the model. See
@@ -59,10 +61,17 @@ def regEntryInterp : RegEntry GF.I (EventCfg Expr State Event) → IProp GF
 /-- The registry state, whose entries are interpreted by `regEntryInterp`. -/
 def regState : IProp GF := regStateWith (regEntryInterp (Expr := Expr) (State := State))
 
-/-- The temporal layer is interpreted by the registry state. -/
-instance regTemporalInterp : TemporalInterp Expr State Event GF := ⟨regState⟩
+/-- The registry state and the whole of its base. -/
+def regStateFull : IProp GF :=
+  iprop(regState (Expr := Expr) (State := State) ∗
+    ∃ m, regBase (Expr := Expr) (State := State) (Event := Event) 1 m)
 
-theorem temporalInterp_reg : temporalInterp Expr State Event (GF := GF) = regState := rfl
+/-- The temporal layer is interpreted by the registry state and the whole of its base. -/
+instance regTemporalInterp : TemporalInterp Expr State Event GF := ⟨regStateFull⟩
+
+theorem temporalInterp_reg :
+    temporalInterp Expr State Event (GF := GF) = regStateFull (Expr := Expr) (State := State) :=
+  rfl
 
 instance regEntryInterp_persistent (e : RegEntry GF.I (EventCfg Expr State Event)) :
     Persistent (regEntryInterp (Expr := Expr) (State := State) (Event := Event) (GF := GF) e) := by
@@ -72,6 +81,44 @@ instance regEntries_persistent (l : List (Nat × RegEntry GF.I (EventCfg Expr St
     Persistent (regEntries
       (regEntryInterp (Expr := Expr) (State := State) (Event := Event) (GF := GF)) l) := by
   unfold regEntries; infer_instance
+
+/-- The temporal layer registers the entries of every rank in the domain. Instances: the full
+layer at every domain (`regTemporalInterp_register`) and the layer of a cut at the cut
+(`regTemporalInterpCut_register`). -/
+class TemporalRegister (Expr State Event : outParam Type) (GF : WorldSig) {Val Idx : Type}
+    [Language Expr State Event Val] [Crash Expr State Event Val] [InvGS GF] [ModelGS Idx GF]
+    [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
+    [Fairness.Assumptions Idx Expr State] [InvDomain GF] [TemporalInterp Expr State Event GF] :
+    Prop where
+  /-- Registering the entry `e` at the current position `n`, given its interpretation. -/
+  register : ∀ (e : RegEntry GF.I (EventCfg Expr State Event)), InDomain GF e.rank →
+    ∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr),
+      temporalInterp Expr State Event ⊢
+        (∀ st : HistEntry Expr State Event, histEvent n st -∗
+          regEntryInterp (Expr := Expr) (State := State) e) -∗
+        historyInterp h n σ tp ==∗
+        historyInterp h n σ tp ∗ temporalInterp Expr State Event ∗ ∃ j, regIdx j n e
+
+/-- `TemporalRegister.register` with the layer and the domain found by instance search. -/
+theorem temporalInterp_register [InvDomain GF] [TemporalInterp Expr State Event GF]
+    [TemporalRegister Expr State Event GF] (e : RegEntry GF.I (EventCfg Expr State Event))
+    (he : InDomain GF e.rank) (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
+    (tp : ThreadPool Expr) :
+    temporalInterp Expr State Event ⊢
+      (∀ st : HistEntry Expr State Event, histEvent n st -∗
+        regEntryInterp (Expr := Expr) (State := State) e) -∗
+      historyInterp h n σ tp ==∗
+      historyInterp h n σ tp ∗ temporalInterp Expr State Event ∗ ∃ j, regIdx j n e :=
+  TemporalRegister.register e he h n σ tp
+
+instance regTemporalInterp_register [InvDomain GF] : TemporalRegister Expr State Event GF where
+  register e _ h n σ tp := by
+    rw [temporalInterp_reg]
+    unfold regStateFull regState
+    iintro ⟨TI, HB⟩ He HI
+    imod reg_register _ e h n σ tp $$ TI He HI with ⟨HI, TI, Hj⟩
+    imodintro
+    iframe HI TI HB Hj
 
 /-! ### `alwaysI` -/
 
@@ -270,7 +317,17 @@ theorem mupd_read_reg_fupd :
   have h := mupd_read_fupd (Expr := Expr) (State := State) (Event := Event) (GF := GF) (E := E)
     (P := P)
   rw [temporalInterp_reg] at h
-  exact h
+  refine Entails.trans ?_ h
+  unfold regStateFull
+  iintro H %h %n %σ %tp HI ⟨TI, HB⟩
+  imod H $$ %h %n %σ %tp HI TI with H
+  imodintro
+  iintro %g %i %Ω %W %FW %tc %crashed MI
+  icases H $$ %g %i %Ω %W %FW %tc %crashed MI with ⟨MI, H⟩
+  iframe MI
+  imod H with ⟨HI, TI, HP⟩
+  imodintro
+  iframe HI TI HB HP
 
 /-- `mupd_read` at the registry state. -/
 theorem mupd_read_reg :
@@ -283,7 +340,14 @@ theorem mupd_read_reg :
   have h := mupd_read (Expr := Expr) (State := State) (Event := Event) (GF := GF) (E := E)
     (P := P)
   rw [temporalInterp_reg] at h
-  exact h
+  refine Entails.trans ?_ h
+  unfold regStateFull
+  iintro H %h %n %σ %tp %g %i %Ω %W %FW %tc %crashed HI ⟨TI, HB⟩ MI
+  icases H $$ %h %n %σ %tp %g %i %Ω %W %FW %tc %crashed HI TI MI with ⟨MI, H⟩
+  iframe MI
+  imod H with ⟨HI, TI, HP⟩
+  imodintro
+  iframe HI TI HB HP
 
 end Read
 

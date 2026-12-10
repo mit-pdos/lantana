@@ -47,17 +47,19 @@ variable {Expr State Event Val Ectx : Type} [Language Expr State Event Val] [EvC
   [ModelGS Idx GF]
   [L : LantanaGS Expr State Event Val GF] [Fairness.Assumptions Idx Expr State]
 
-/-- The running system of `lWP`: the registry state and the running threads of the pool, for
-some postconditions. -/
+/-- The running system of `lWP`: the registry state, the whole of its base and the running
+threads of the pool, for some postconditions. -/
 def sysLwp : SysT Expr State GF :=
-  sysOf fun _ _ tp => iprop(∃ Ψ : ThreadId → Val → IProp GF, threadsRun (Ectx := Ectx) tp Ψ)
+  sysOf fun _ _ tp => iprop((∃ m, regBase (Expr := Expr) (State := State) (Event := Event) 1 m) ∗
+    ∃ Ψ : ThreadId → Val → IProp GF, threadsRun (Ectx := Ectx) tp Ψ)
 
 omit [InvDomain GF] in
 /-- The history and temporal interpretation of the registry. -/
 theorem historyTInterp_reg (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
     (tp : ThreadPool Expr) :
     historyTInterp (GF := GF) h n σ tp ⊣⊢
-      historyInterp h n σ tp ∗ regState (Expr := Expr) (State := State) :=
+      historyInterp h n σ tp ∗ regState (Expr := Expr) (State := State) ∗
+        ∃ m, regBase (Expr := Expr) (State := State) (Event := Event) 1 m :=
   .rfl
 
 /-- **The physical step of `lWP`**: one step of the run, the registry carried inside the history
@@ -69,20 +71,21 @@ theorem physStep_lwp [FullDomain GF] :
   iintro !> %h %n %σ %tp %g %v %Ω %W %FW %τf %sched %γ %δ %hr ⟨HI, MI, HS⟩
   rw [← fupd_eq_full]
   unfold sysLwp sysOf
-  icases HS with ⟨HR, %Ψ, HT⟩
-  ihave HH := (historyTInterp_reg h n σ tp).mpr $$ [HI HR]
-  · iframe HI HR
+  icases HS with ⟨HR, HB, %Ψ, HT⟩
+  ihave HH := (historyTInterp_reg h n σ tp).mpr $$ [HI HR HB]
+  · iframe HI HR HB
   imod run_step hr $$ [HH MI HT] with H
   · iframe HH MI HT
   unfold runStepPost
   icases H with ⟨%σ', %tp', %es', %Ψ', %g', %v', %Ω', %W', %FW', %⟨hs, hr', -⟩, HH, MI, HT⟩
-  icases (historyTInterp_reg _ _ _ _).mp $$ HH with ⟨HI, HR⟩
+  icases (historyTInterp_reg _ _ _ _).mp $$ HH with ⟨HI, HR, HB⟩
   imodintro
   iexists σ', tp', es', g', v', Ω', W', FW'
   isplitr
   · ipureintro
     exact ⟨hs, hr'⟩
-  iframe HI MI HR
+  dsimp only
+  iframe HI MI HR HB
   iexists Ψ'
   iexact HT
 
@@ -124,17 +127,18 @@ theorem lwp_adequacy_internal [FullDomain GF] {h : List (HistEntry Expr State Ev
   imod mupd_modelInterp_run (fairMeasure (γ n)) hγ (fun f => δ f n) ⊤ ⊤ h n σ tp _ _ Ω₁ W₁ FW₁
     tp.length _ _ hLb₁ hFLb₁ $$ HW HH MI
     with ⟨HT, HH, %g₂, %v₂, %Ω₂, %W₂, %FW₂, %⟨-, hLb₂, hFLb₂⟩, MI⟩
-  icases (historyTInterp_reg _ _ _ _).mp $$ HH with ⟨HI, HR⟩
+  icases (historyTInterp_reg _ _ _ _).mp $$ HH with ⟨HI, HR, HB⟩
   ihave #ST := sysStep_lwp (Expr := Expr) (State := State) (Event := Event) (Val := Val)
     (Ectx := Ectx) (GF := GF) s
   ihave #Rec := recordAt_elim $$ TF
   have hr₂ : FairRunAt τf sched γ δ h n Ω₂ W₂ FW₂ :=
     ⟨hr.schedule, hr.counters, hr.assumptions, hLb₂, hFLb₂, hr.hist⟩
   rw [fupd_eq_full]
-  iapply record_elim_step Rank.le_rfl hr₂ $$ [Rec ST HI MI HR HT]
+  iapply record_elim_step Rank.le_rfl hr₂ $$ [Rec ST HI MI HR HB HT]
   iframe Rec ST HI MI
   unfold sysLwp sysOf
-  iframe HR
+  dsimp only
+  iframe HR HB
   iexists Ψ
   iexact HT
 
@@ -197,7 +201,7 @@ theorem lwp_adequacy_temporal_si_late {Expr State Event Val Ectx : Type}
   letI : InvDomain GF := InvDomain.full
   refine fupd_soundness_emp GF ?_
   imod adequacy_alloc_names (GF := GF) (Idx := Idx) σ tp (τf 0).events (Cfg.Crashed (tp, σ))
-    with ⟨%γ, HM, Hk, Hcnt, Hhist, HR⟩
+    with ⟨%γ, HM, Hk, Hcnt, Hhist, HR, HB⟩
   letI : ModelGS Idx GF := ModelGS.ofNames γ.1
   letI : TemporalGS Expr State Event GF := TemporalGS.ofNames γ.2
   ihave H := hwp $$ Hk Hcnt
@@ -210,8 +214,10 @@ theorem lwp_adequacy_temporal_si_late {Expr State Event Val Ectx : Type}
       regState (Expr := Expr) (State := State) (GF := GF) :=
     regStateWith_init _
   ihave HTI := hTI $$ HR
-  ihave HHT := (historyTInterp_reg [(σ, tp, (τf 0).events)] 0 σ tp).mpr $$ [HH HTI]
+  ihave HHT := (historyTInterp_reg [(σ, tp, (τf 0).events)] 0 σ tp).mpr $$ [HH HTI HB]
   · iframe HH HTI
+    iexists 0
+    iexact HB
   iapply lwp_adequacy_internal (Ectx := Ectx) Ψ G ⟨hsch, hγc, hδ, hLb₀, hFLb₀, hh₀⟩
   iframe HHT HM Hwp
 

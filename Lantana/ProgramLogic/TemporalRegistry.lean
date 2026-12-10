@@ -18,7 +18,9 @@ before the check at `n` (then the check certified it) or during step `n`. The li
 The registry state `regStateWith Hd` holds the list and, for each entry, a history event at
 its position and its interpretation `Hd` (given by the temporal layer). The program logic
 threads this state, so registering an entry (`reg_register`) is a plain ghost update.
-See `docs/adequacy.md`, §1.
+See `docs/adequacy.md`, §1. The base `regBase q m` owns in fractions a prefix of length `m` of
+the list (a second name of the same camera): a judgment over a cut keeps half of it while the
+entries it registers come after it.
 -/
 
 @[expose] public noncomputable section
@@ -44,6 +46,12 @@ inductive RegEntry (I : Type u) (C : Type) where
 section Entries
 
 variable {I : Type u} {C : Type}
+
+/-- The rank of the content of an entry; zero for a marker. -/
+def RegEntry.rank [Rank I] : RegEntry I C → I
+  | .mark => Rank.zero
+  | .always s _ _ => s
+  | .until s _ _ _ _ => s
 
 /-- The registry is well formed: positions are non-decreasing along the list. -/
 def RegWf (l : List (Nat × RegEntry I C)) : Prop :=
@@ -90,11 +98,14 @@ class RegGpreS (Expr State Event : outParam Type) (GF : WorldSig) where
 
 attribute [reducible, instance] RegGpreS.listG
 
-/-- The ghost state of the registry: the world's ghost state and the ghost name of the list. -/
+/-- The ghost state of the registry: the world's ghost state, the ghost name of the list and that
+of its base. -/
 class RegGS (Expr State Event : outParam Type) (GF : WorldSig)
     extends RegGpreS Expr State Event GF where
   /-- The ghost name of the registry list. -/
   regName : GName
+  /-- The ghost name of the base of the registry: a prefix of the list, owned in fractions. -/
+  regBaseName : GName
 
 section
 variable {Expr State Event : Type} {GF : WorldSig} [RegGS Expr State Event GF]
@@ -245,35 +256,115 @@ theorem regAuth_append (l : List (Nat × RegEntry GF.I (EventCfg Expr State Even
     ipureintro
     exact ⟨by simp, hwf'⟩
 
+/-! ### The base
+
+A prefix of the list, owned in fractions at a ghost name of its own. A judgment over a cut holds
+a fraction of it, which fixes the position from which it registers only entries below the cut. -/
+
+/-- The fraction `q` of the base of the registry at the position `m`: a prefix of length `m` of
+the list. -/
+def regBase (q : Qp) (m : Nat) : IProp GF :=
+  iprop(∃ lb : List (Nat × RegEntry GF.I (EventCfg Expr State Event)),
+    ⌜lb.length = m⌝ ∗ regLb lb ∗ (RegGS.regBaseName (GF := GF) ↪●ML{DFrac.own q} lb))
+
+instance regBase_hasRank (q : Qp) (m : Nat) :
+    HasRank (regBase (GF := GF) (Expr := Expr) (State := State) (Event := Event) q m)
+      Rank.zero := by
+  unfold regBase; infer_instance
+
+theorem regBase_agree (q₁ q₂ : Qp) (m₁ m₂ : Nat) :
+    regBase (GF := GF) (Expr := Expr) (State := State) (Event := Event) q₁ m₁ ⊢
+      regBase (Expr := Expr) (State := State) (Event := Event) q₂ m₂ -∗ ⌜m₁ = m₂⌝ := by
+  unfold regBase
+  iintro ⟨%lb₁, %h₁, -, H₁⟩ ⟨%lb₂, %h₂, -, H₂⟩
+  icases auth_own_agree _ _ _ _ _ $$ H₁ H₂ with %⟨-, rfl⟩
+  ipureintro
+  omega
+
+instance regBase_fractional (m : Nat) :
+    Fractional (fun q => regBase (GF := GF) (Expr := Expr) (State := State) (Event := Event) q m)
+    where
+  fractional p q := by
+    unfold regBase
+    constructor
+    · iintro ⟨%lb, %h, #Hlb, H⟩
+      icases H with ⟨H₁, H₂⟩
+      isplitl [H₁]
+      · iexists lb
+        iframe Hlb H₁ %h
+      · iexists lb
+        iframe Hlb H₂ %h
+    · iintro ⟨⟨%lb, %h, #Hlb, H₁⟩, ⟨%lb₂, %-, -, H₂⟩⟩
+      icases auth_own_agree _ _ _ _ _ $$ H₁ H₂ with %⟨-, rfl⟩
+      iexists lb
+      iframe Hlb %h
+      isplitl [H₁]
+      · iexact H₁
+      · iexact H₂
+
+theorem regBase_halves (m : Nat) :
+    regBase (GF := GF) (Expr := Expr) (State := State) (Event := Event) 1 m ⊣⊢
+      regBase (Expr := Expr) (State := State) (Event := Event) (1 : Qp).half m ∗
+        regBase (Expr := Expr) (State := State) (Event := Event) (1 : Qp).half m := by
+  have h := (regBase_fractional (GF := GF) (Expr := Expr) (State := State) (Event := Event)
+    m).fractional (1 : Qp).half (1 : Qp).half
+  rwa [Qp.half_add_half] at h
+
+/-- The whole base moves to the end of the list. -/
+theorem regBase_update (l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))) (m : Nat) :
+    regAuth (GF := GF) l ⊢ regBase 1 m ==∗ regAuth l ∗ regBase 1 l.length := by
+  unfold regBase
+  iintro Ha ⟨%lb, -, #Hlb, H⟩
+  ihave %hpre := regAuth_lb_prefix l lb $$ Ha Hlb
+  imod auth_own_update _ l hpre $$ H with ⟨H, -⟩
+  ihave #Hl := regAuth_lb l $$ Ha
+  imodintro
+  iframe Ha
+  iexists l
+  iframe Hl H
+  ipureintro
+  rfl
+
 end
 
-/-- The ghost state of the registry at the name `γ` of the list, over the world's cameras. -/
+/-- The ghost state of the registry at the names `γ` of the list and `γb` of its base, over the
+world's cameras. -/
 @[reducible] def RegGS.ofName {Expr State Event : Type} {GF : WorldSig}
-    [RegGpreS Expr State Event GF] (γ : GName) : RegGS Expr State Event GF where
+    [RegGpreS Expr State Event GF] (γ γb : GName) : RegGS Expr State Event GF where
   regName := γ
+  regBaseName := γb
 
-/-- Allocating the registry with an empty list, at the name `γ`. -/
+/-- Allocating the registry with an empty list and the whole base at its start, at the names
+`γ` and `γb`. -/
 theorem regGS_alloc_names {Expr State Event : Type} {GF : WorldSig}
     [RegGpreS Expr State Event GF] :
-    ⊢@{IProp GF} |==> ∃ γ : GName,
-      letI := RegGS.ofName (Expr := Expr) (State := State) (Event := Event) (GF := GF) γ;
-      regAuth [] := by
+    ⊢@{IProp GF} |==> ∃ γ γb : GName,
+      letI := RegGS.ofName (Expr := Expr) (State := State) (Event := Event) (GF := GF) γ γb;
+      iprop(regAuth [] ∗ regBase 1 0) := by
   imod MonoList.own_alloc ([] : List (Nat × RegEntry GF.I (EventCfg Expr State Event)))
-    with ⟨%γ, Ha, -⟩
+    with ⟨%γ, Ha, Hl⟩
+  imod MonoList.own_alloc ([] : List (Nat × RegEntry GF.I (EventCfg Expr State Event)))
+    with ⟨%γb, Hb, -⟩
   imodintro
-  iexists γ
-  unfold regAuth
+  iexists γ, γb
+  unfold regAuth regBase regLb
   iframe Ha
+  isplitr
+  · ipureintro
+    exact regWf_nil
+  iexists []
+  iframe Hl Hb
   ipureintro
-  exact regWf_nil
+  exact ⟨rfl, regWf_nil⟩
 
 /-- Allocating the registry with an empty list. -/
 theorem regGS_alloc {Expr State Event : Type} {GF : WorldSig}
     [RegGpreS Expr State Event GF] :
     ⊢@{IProp GF} |==> ∃ _ : RegGS Expr State Event GF, regAuth [] := by
-  imod regGS_alloc_names (Expr := Expr) (State := State) (Event := Event) (GF := GF) with ⟨%γ, H⟩
+  imod regGS_alloc_names (Expr := Expr) (State := State) (Event := Event) (GF := GF)
+    with ⟨%γ, %γb, H, -⟩
   imodintro
-  iexists RegGS.ofName γ
+  iexists RegGS.ofName γ γb
   iexact H
 
 /-! ## The registry state

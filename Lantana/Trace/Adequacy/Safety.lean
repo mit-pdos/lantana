@@ -149,7 +149,7 @@ theorem lwp_adequacy_safety_si_late [Crash Expr State Event Val] {GF : WorldSig}
   letI : InvDomain GF := InvDomain.full
   refine hsafe (fupd_soundness_emp GF ?_)
   imod adequacy_alloc_names (GF := GF) (Idx := Idx) σ tp (τf 0).events (Cfg.Crashed (tp, σ))
-    with ⟨%γ, HM, Hk, Hcnt, Hhist, HR⟩
+    with ⟨%γ, HM, Hk, Hcnt, Hhist, HR, HB⟩
   letI : ModelGS Idx GF := ModelGS.ofNames γ.1
   letI : TemporalGS Expr State Event GF := TemporalGS.ofNames γ.2
   ihave H := hwp $$ Hk Hcnt
@@ -158,11 +158,14 @@ theorem lwp_adequacy_safety_si_late [Crash Expr State Event Val] {GF : WorldSig}
     { toTemporalGS := inferInstance, toStateInterp := SI, forkPost := fp }
   icases H with ⟨%hΨ, Hs, Hwp⟩
   imod Hhist $$ %SI Hs with HH
-  have hTI : regAuth (Expr := Expr) (State := State) (GF := GF) [] ⊢
+  have hTI : regAuth (Expr := Expr) (State := State) (GF := GF) [] ∗
+      regBase (Expr := Expr) (State := State) (Event := Event) 1 0 ⊢
       temporalInterp Expr State Event (GF := GF) := by
     rw [temporalInterp_reg]
-    exact regStateWith_init _
-  ihave HTI := hTI $$ HR
+    unfold regStateFull
+    exact sep_mono (regStateWith_init _) (exists_intro 0)
+  ihave HTI := hTI $$ [HR HB]
+  · iframe HR HB
   have hrun : (|={⊤}=>m [∗list] j ↦ e ∈ tp, lWP e @ j; ⊤ {{ lwp.liftTerm j Ψ }}) ⊢
       |={⊤}=>m threadsRun (Ectx := Ectx) (GF := GF) tp Ψ :=
     (mupd_mono (lwps_threadsRun tp Ψ)).trans mupd_trans

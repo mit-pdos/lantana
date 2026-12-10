@@ -145,8 +145,9 @@ end Invariant
 
 /-! ## Specifications
 
-The statements of `Flag`'s, for the stable flag. Setting allocates the invariant of the set flag,
-so it is stated, with initialization, at the registry. -/
+The statements of `Flag`'s, for the stable flag. Initialization allocates the invariant of the
+flag and is stated at the registry over the full domain; setting allocates the invariant of the
+set flag and is stated at every temporal layer that registers. -/
 
 section Specs
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
@@ -185,56 +186,6 @@ theorem init_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (p : Paren
   · ipureintro
     exact hk
   · iexact Hflag
-
-/-- `set` allocates the invariant of the set flag after its store. -/
-theorem set_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds)
-    (p : Parent) (K : OblIds) (k : OblId) (ℓ : Layer) (C : List ECtxItem),
-    ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&set) #l) ∗ thCarriers i G ∗
-          ([∗set] g ∈ G, Obl.fuel g 0 μ) ∗ Par.kids p K ∗ ⌜k ∈ K⌝ ∗
-          oblKids k ∅ ∗ flagTk l k ∗ isFlag l k ℓ }}}
-        hl(v(&set) #l) @ i
-      l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ thCarriers i G ∗
-        Par.kids p (K.erase k) ∗ Obl.discharged k }}} := by
-  refine ⟨10, fun i l G p K k ℓ C => ?_⟩
-  iintro %Φ !> ⟨HT, HG, HF, HK, %hk, Hkk, HU, #Hflag⟩ HΦ
-  ihave HF := Obl.fuels_init G 10 0 $$ HF
-  unfold isFlag Flag.set
-  icases Hflag with ⟨#Wk, #HA⟩
-  lwp_step HT HG HF
-  lwp_expr_simp
-  icases Obl.fuels_add 1 8 G $$ HF with ⟨HF, -⟩
-  ihave Hacc := alwaysI_acc (E := ⊤) (N := alwaysN) (P := flagInv l k)
-    (fun _ _ => CoPset.mem_full) $$ HA
-  ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
-  imod Hacc with ⟨Hinv, Hclose⟩
-  unfold flagInv flagTk
-  icases Hinv with (Hinv | ⟨#Hd, -⟩)
-  rotate_left
-  · iexfalso
-    iapply untilI_discharged_false $$ HU Hd
-  ihave HU := untilI_frac_add (q := 1) (Qp.half_add_half 1).symm $$ HU Hinv
-  ihave HU := untilI_discharge (E := ⊤ \ ↑alwaysN) Flag.pointsToN_subset $$ HU
-  ihave HU := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ HU
-  imod HU with ⟨Hl, Hdis⟩
-  iapply lwp_store (C := C) (G := G) (R := ∅) $$ [HT HG HF Hl]
-  · iframe HT Hl
-    iapply stepPre_nil $$ HG HF
-  iintro ⟨HT, ⟨HG, -⟩, Hl⟩
-  rw [show (hl_val(#1) : Val) = v1 from rfl]
-  -- The set flag becomes an invariant: the right formula of the until.
-  imod alwaysI_alloc (N := valueN) (P := iprop(l ↦ some v1)) $$ Hl with #Av
-  imod Hdis $$ %p %K %hk HK Hkk Av %_ with H
-  imod H with ⟨-, HK, #Hd⟩
-  imodintro
-  imod Hclose $$ []
-  · iright
-    isplitl
-    · iexact Hd
-    · iexact Av
-  imodintro
-  iapply HΦ
-  iframe
-  iexact Hd
 
 /-- The same operations when the flag's obligation is a child of the calling thread itself. -/
 theorem init_thread_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (ℓ : Layer)
@@ -320,6 +271,68 @@ theorem set_thread_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : Ob
   iexact Hd
 
 end Register
+
+/-! Setting registers the invariant of the set flag, of rank zero, and opens invariants of ranks
+zero, one and two: it holds at every temporal layer that registers (`TemporalRegister`) and over
+every domain with these three ranks, so also over a cut above them, with the registry over the
+cut (`lwpCutReg`). -/
+
+section RegisterAt
+variable [TemporalInterp Exp State Empty GF] [TemporalRegister Exp State Empty GF]
+  [InDomain GF Rank.zero] [InDomain GF (Rank.succ Rank.zero)]
+  [InDomain GF (Rank.succ (Rank.succ Rank.zero))]
+
+/-- `set` allocates the invariant of the set flag after its store. -/
+theorem set_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds)
+    (p : Parent) (K : OblIds) (k : OblId) (ℓ : Layer) (C : List ECtxItem),
+    ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&set) #l) ∗ thCarriers i G ∗
+          ([∗set] g ∈ G, Obl.fuel g 0 μ) ∗ Par.kids p K ∗ ⌜k ∈ K⌝ ∗
+          oblKids k ∅ ∗ flagTk l k ∗ isFlag l k ℓ }}}
+        hl(v(&set) #l) @ i
+      l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ thCarriers i G ∗
+        Par.kids p (K.erase k) ∗ Obl.discharged k }}} := by
+  refine ⟨10, fun i l G p K k ℓ C => ?_⟩
+  iintro %Φ !> ⟨HT, HG, HF, HK, %hk, Hkk, HU, #Hflag⟩ HΦ
+  ihave HF := Obl.fuels_init G 10 0 $$ HF
+  unfold isFlag Flag.set
+  icases Hflag with ⟨#Wk, #HA⟩
+  lwp_step HT HG HF
+  lwp_expr_simp
+  icases Obl.fuels_add 1 8 G $$ HF with ⟨HF, -⟩
+  ihave Hacc := alwaysI_acc (E := ⊤) (N := alwaysN) (P := flagInv l k)
+    (fun _ _ => CoPset.mem_full) $$ HA
+  ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
+  imod Hacc with ⟨Hinv, Hclose⟩
+  unfold flagInv flagTk
+  icases Hinv with (Hinv | ⟨#Hd, -⟩)
+  rotate_left
+  · iexfalso
+    iapply untilI_discharged_false $$ HU Hd
+  ihave HU := untilI_frac_add (q := 1) (Qp.half_add_half 1).symm $$ HU Hinv
+  ihave HU := untilI_discharge (E := ⊤ \ ↑alwaysN) Flag.pointsToN_subset $$ HU
+  ihave HU := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ HU
+  imod HU with ⟨Hl, Hdis⟩
+  iapply lwp_store (C := C) (G := G) (R := ∅) $$ [HT HG HF Hl]
+  · iframe HT Hl
+    iapply stepPre_nil $$ HG HF
+  iintro ⟨HT, ⟨HG, -⟩, Hl⟩
+  rw [show (hl_val(#1) : Val) = v1 from rfl]
+  -- The set flag becomes an invariant: the right formula of the until.
+  imod alwaysI_alloc (N := valueN) (P := iprop(l ↦ some v1)) $$ Hl with #Av
+  imod Hdis $$ %p %K %hk HK Hkk Av %_ with H
+  imod H with ⟨-, HK, #Hd⟩
+  imodintro
+  imod Hclose $$ []
+  · iright
+    isplitl
+    · iexact Hd
+    · iexact Av
+  imodintro
+  iapply HΦ
+  iframe
+  iexact Hd
+
+end RegisterAt
 
 /-! Waiting registers nothing and opens the invariants of ranks zero, one and two: it holds at
 any temporal layer and over any domain with these three ranks. -/
