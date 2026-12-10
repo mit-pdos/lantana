@@ -28,6 +28,7 @@ public import LantanaTest.LeadsTo
 public import LantanaTest.LiftingShapes
 public import LantanaTest.LwpCut
 public import LantanaTest.LwpCutLift
+public import LantanaTest.LwpCutReg
 public import LantanaTest.Measure
 public import LantanaTest.Model
 public import LantanaTest.MUpdCut
