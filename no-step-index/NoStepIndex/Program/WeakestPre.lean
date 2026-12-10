@@ -12,7 +12,9 @@ postcondition `Φ`. It is generalized parameterized coinduction (`Lattice.gpaco`
 `wpClo S d`, with no step index and no later. The weakest precondition with the coinduction
 hypothesis `X` is `pwp S d J X = gwp S d J ⊥ X`, and a plain specification is at the empty
 hypothesis `⊥` (`noHyp`): `pwp S d J ⊥ E e Φ`. Every rule is stated for `gwp`, and `pwp` is
-`gwp`, so the rules apply to both.
+`gwp`, so the rules apply to both; a `pwp_*` rule with a `gwp_*` counterpart is a form that
+differs from that rule at `r = ⊥` (an inner weakest precondition at the empty hypothesis, a step
+into `X` or `pwp`).
 
 ## Interfaces
 
