@@ -155,7 +155,7 @@ does the work:
 
 What it costs: the queue's operations are verified at the host and the clients below, so a
 program that creates the queue and then uses it (`main`) is linked after the creation
-(`queue_link` applied to the rest of the program, in `main_of_kit`).
+(the link of the kit, `queue_link`, applied to the rest of the program, in `main_of_kit`).
 
 ## The static form
 
@@ -579,7 +579,7 @@ end Host
 
 section Impl
 
-variable [InvGS I QBase U] {r : I} {N : Name → Prop}
+variable [InvGS I QBase U] {r : I} {N : Name → Prop} {q : Val}
 
 /-- **The implementation from a callable lock.** If, in every linking context with names
 `T ⊇ T₀`, the lock's operations are callable over `cut r ∪ T` against the residual interface `J'`
@@ -644,7 +644,7 @@ its specification over `cut r ∪ T` at the mask `E` of the call, which contains
 `queue_implements_of_callable` with the lock callable **by its handle** (`Lock.lock_callable`),
 at the components `l`, `c` of the queue (`CallSpec.Implements.exists_handle`,
 `CallSpec.Implements.pure_handle`): the queue on its lock is one library. -/
-theorem queue_implements {q : Val} {J J' : QIface I U} [J.FitsAt r] :
+theorem queue_implements {J J' : QIface I U} [J.FitsAt r] :
     (queueCalls r q).ImplementsAt r J N (isQueue r N q J) J' :=
   CallSpec.Implements.exists_handle fun _ => CallSpec.Implements.exists_handle fun _ =>
     CallSpec.Implements.pure_handle fun hq => hq ▸
