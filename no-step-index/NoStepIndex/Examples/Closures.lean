@@ -485,6 +485,165 @@ theorem fn_link_alloc [TableFits r Pre Post] (h : r < b)
 
 end Link
 
+/-! ## Landin's knot -/
+
+/-- Landin's knot: a cell `l` holds a function; the function stored last reads `l` and calls what
+it finds, which is itself. The two `λ` are evaluated at run time: two creations. -/
+def knotV : Val := hl_val(λ _, let l := ref(λ x, x); l ← (λ x, (!l) x); (!l) #())
+
+/-- The constant precondition `True`. -/
+abbrev truePre : Val → Val → FProp I U := fun _ _ => iprop(True)
+
+/-- The constant postcondition `True`. -/
+abbrev truePost : Val → Val → Val → FProp I U := fun _ _ _ => iprop(True)
+
+/-- The constant table fits at every rank. -/
+instance tableFits_true (r : I) : TableFits r (truePre (I := I) (U := U)) truePost :=
+  ⟨fun _ _ => fits_true r, fun _ _ _ => fits_true r⟩
+
+section Knot
+
+variable [InvGS I FBase U] {r : I} {γ : Nat} {N : Name → Prop}
+
+variable (γ) in
+/-- The invariant of the knot, first order, of rank zero: the cell `l` holds a function
+registered at the entry `#()`. -/
+abbrev knotInv (N : Name → Prop) (l : Loc) : FProp I U :=
+  invP N iprop(∃ f : Val, l ↦ f ∗ fnTok γ f hl_val(#()))
+
+theorem knot_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+    ⊢ pwpAt r (fnIface (U := U) r γ truePre truePost) ⊥ (cut r) hl(v(&knotV) #())
+      (fun _ => iprop(True)) := by
+  hl_rec
+  hl_bind
+  iapply pwp_fn_create (r := r) (γ := γ) (Pre := truePre) (Post := truePost) (x := hl_val(#()))
+  isplitr
+  · iintro !> %a - -
+    hl_norm
+    hl_value
+    itrivial
+  iintro #Htok1
+  hl_bind
+  iapply pwp_alloc
+  iintro %l Hl
+  imod invP_alloc_level (E := cut r) (P := iprop(∃ f : Val, l ↦ f ∗ fnTok γ f hl_val(#())))
+    hr hN $$ [Hl] with #Hinv
+  · iexists _
+    isplitl
+    · iexact Hl
+    · iexact Htok1
+  hl_pure
+  hl_pure
+  hl_bind
+  iapply pwp_fn_create (r := r) (γ := γ) (Pre := truePre) (Post := truePost) (x := hl_val(#()))
+  isplitr
+  · iintro !> %a - -
+    hl_norm
+    hl_bind
+    imod invP_acc_level hr (nspace_subset_cut hr) $$ Hinv with ⟨⟨%f, Hl, #Htok⟩, Hclose⟩
+    iapply pwp_load $$ Hl
+    iintro Hl
+    imod Hclose $$ [Hl]
+    · iexists f
+      isplitl
+      · iexact Hl
+      · iexact Htok
+    imodintro
+    iapply pwp_fn_call (r := r) (γ := γ) (Pre := truePre) (Post := truePost) (NSet.Subset.refl _)
+    isplitr
+    · iexact Htok
+    isplitr
+    · itrivial
+    · iintro %v -
+      itrivial
+  iintro #Htok2
+  hl_bind
+  imod invP_acc_level hr (nspace_subset_cut hr) $$ Hinv with ⟨⟨%f, Hl, -⟩, Hclose⟩
+  iapply pwp_store $$ Hl
+  iintro Hl
+  imod Hclose $$ [Hl]
+  · iexists _
+    isplitl
+    · iexact Hl
+    · iexact Htok2
+  imodintro
+  hl_pures
+  hl_bind
+  imod invP_acc_level hr (nspace_subset_cut hr) $$ Hinv with ⟨⟨%g, Hl, #Htok⟩, Hclose⟩
+  iapply pwp_load $$ Hl
+  iintro Hl
+  imod Hclose $$ [Hl]
+  · iexists g
+    isplitl
+    · iexact Hl
+    · iexact Htok
+  imodintro
+  iapply pwp_fn_call (r := r) (γ := γ) (Pre := truePre) (Post := truePost) (NSet.Subset.refl _)
+  isplitr
+  · iexact Htok
+  isplitr
+  · itrivial
+  · iintro %v -
+    itrivial
+
+end Knot
+
+/-! ## The closed world -/
+
+section Closed
+
+/-- No application labels (the closed instance uses native invariants only). -/
+abbrev NoLabels : Type → Type := fun _ => Empty
+
+/-- The decoder of the closed instance: there is no application label to interpret. -/
+def noLabelDec : (r : Nat) → NoLabels (Carrier FBase NoLabels r) → FProp Nat NoLabels :=
+  fun _ u => nomatch u
+
+/-- With no application labels the interpretation is stratified. -/
+instance noLabelDec_stratified : Stratified noLabelDec := ⟨fun _ u => nomatch u⟩
+
+/-- **Adequacy for the clients of a table.** At the ranks `Nat` with no application labels, a
+client at a level `r` against the interface of a table that fits at `r` (registry `0`), with a
+pure postcondition `φ`, run from the empty heap: no thread of any reachable configuration is
+stuck, and a value returned by the main thread satisfies `φ`. The run starts from the base
+`heapInit (heapOf default) [] (RegCam.free [])`, which owns the heap interpretation and the free
+registries (`ownM_heapInit_tokFree`); the registry `0` is taken (`tokFree_take`) and the master
+invariant allocated at the level `r + 1` (`fn_link_alloc`). -/
+theorem fn_adequacy {r : Nat} (Pre : Val → Val → FProp Nat NoLabels)
+    (Post : Val → Val → Val → FProp Nat NoLabels) [TableFits r Pre Post] {e : Exp}
+    {φ : Val → Prop}
+    (h : ∀ [InvGS Nat FBase NoLabels],
+      ⊢ pwpAt r (fnIface r 0 Pre Post) ⊥ (cut r) e (fun v => iprop(⌜φ v⌝)))
+    (es' : List Exp) (σ' : State) (hsteps : ([e], (default : State)) -·->ₜₚ* (es', σ')) :
+    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) := by
+  letI : InvGS Nat FBase NoLabels := ⟨noLabelDec⟩
+  have hx : ✓ heapInit (heapOf default) [] (RegCam.free [] : RegCam Val) :=
+    heapInit_tokFree_valid _ _
+  refine pwpAt_adequacy_init (U := NoLabels) (b := r + 1) hx ?_ es' σ' hsteps
+  refine (ownM_heapInit_tokFree (I := Nat) (U := NoLabels) List.nodup_nil
+    (fun _ h => nomatch h)).trans ?_
+  iintro ⟨HSI, -, Hfree⟩
+  ihave ⟨-, Hauth⟩ := TokenG.tokFree_take (γ := 0) List.not_mem_nil $$ Hfree
+  imodintro
+  isplitl [HSI]
+  · iexact HSI
+  · iapply fn_link_alloc (γ := 0) (Pre := Pre) (Post := Post) (M := fun _ => True)
+      (Nat.lt_succ_self r) exists_not_mem
+    isplitl
+    · iexact Hauth
+    · iapply h
+
+/-- **Landin's knot is safe**: from the empty heap, no thread of any reachable configuration of
+`knot ()` is stuck (`fn_adequacy`, at the level `1` of the table, with the knot's invariant at
+rank `0`). The program diverges; safety is all that is claimed. -/
+theorem knot_safe (es' : List Exp) (σ' : State)
+    (hsteps : ([hl(v(&knotV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
+    ∀ e' ∈ es', NotStuck (e', σ') :=
+  (fn_adequacy (r := 1) truePre truePost (φ := fun _ => True)
+    (knot_spec (N := fun _ => True) Nat.zero_lt_one exists_not_mem) es' σ' hsteps).1
+
+end Closed
+
 end Closures
 end NoStepIndex
 
