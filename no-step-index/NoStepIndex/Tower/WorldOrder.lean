@@ -16,7 +16,10 @@ domains built from cuts (`cut b`, the names of rank below `b`) and namespaces of
   on the application labels of the ranks below `b` (`decAgree_dec_of_subset`, `decAgree_dec`).
 * The resulting extensions of worlds: a larger cut (`subWorld_cut`), a larger cut with an
   interpretation that agrees below the smaller one (`subWorld_cut_dec`), and a cut above the host
-  domain of an invariant (`subWorld_host`, `subWorld_host_dec`). -/
+  domain of an invariant (`subWorld_host`, `subWorld_host_dec`).
+
+The order on worlds and the locality of the decoder are the metatheory behind the level layer
+(`NoStepIndex/Tower/Level.lean`); a program proof uses levels and interfaces. -/
 
 noncomputable section
 
