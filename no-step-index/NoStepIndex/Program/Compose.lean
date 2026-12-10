@@ -551,9 +551,9 @@ theorem pwp_sub [Iface.Sub J J'] (hw : SubWorld S d S' d') (hE : NSet.Subset E E
 
 omit [BIAffine PROP] in
 /-- Weakening of the interface alone, to an interface that contains it, found by instance
-search: in the same world, at the same mask and at every hypothesis (`pwp_mono_iface`). -/
+search: in the same world, at the same mask and at every hypothesis (`gwp_mono_iface`). -/
 theorem pwp_sub_iface [Iface.Sub J J'] : pwp S d J X E e Φ ⊢ pwp S d J' X E e Φ :=
-  pwp_mono_iface Iface.Sub.le
+  gwp_mono_iface Iface.Sub.le
 
 /-- `pwp_weaken` at any hypothesis: a weakest precondition with the hypothesis `X` is one in
 every extension of the world, against every larger interface, at every larger mask, with every
@@ -592,14 +592,14 @@ omit [BIAffine PROP] in
 precondition. -/
 theorem pwp_iface_empty :
     pwp S d (∅ : CallSpec PROP Nm Expr Val).iface X E e Φ ⊣⊢ pwp S d ∅ X E e Φ :=
-  ⟨pwp_mono_iface iface_empty_le, pwp_of_empty⟩
+  ⟨gwp_mono_iface iface_empty_le, gwp_of_empty⟩
 
 omit [BIAffine PROP] in
 /-- The interface of a union of call specifications and the union of their interfaces give the
 same weakest precondition. -/
 theorem pwp_iface_union :
     pwp S d (C₁ ∪ C₂).iface X E e Φ ⊣⊢ pwp S d (C₁.iface ∪ C₂.iface) X E e Φ :=
-  ⟨pwp_mono_iface iface_union_le, pwp_mono_iface union_iface_le⟩
+  ⟨gwp_mono_iface iface_union_le, gwp_mono_iface union_iface_le⟩
 
 omit [BIAffine PROP] in
 /-- The rule of a call against an interface that contains the interface of the call
@@ -608,7 +608,7 @@ specification: a call that satisfies the specification with the postcondition `�
 hypothesis. -/
 theorem pwp_call_le (h : C.iface ≤ J) :
     C.spec (fun a => iprop(X a ∨ pwp S d J X a.1 a.2.1 a.2.2)) E e Φ ⊢ pwp S d J X E e Φ :=
-  (C.mono_post fun _ => pwp_value.trans or_intro_r).trans <|
+  (C.mono_post fun _ => gwp_value.trans or_intro_r).trans <|
     (iface_intro (W := fun a => iprop(X a ∨ pwp S d J X a.1 a.2.1 a.2.2))).trans <|
       (h _ _).trans iface_pwp
 
@@ -661,13 +661,6 @@ theorem pwp_call_family_sub {C : H → CallSpec PROP Nm Expr Val}
     tok h ∗ (C h).spec (fun a => iprop(X a ∨ pwp S d J X a.1 a.2.1 a.2.2)) E e Φ ⊢
       pwp S d J X E e Φ :=
   pwp_call_family_le Iface.Sub.le
-
-omit [BIAffine PROP] in
-/-- `pwp_call_family_sub` at the empty hypothesis. -/
-theorem pwp_call_family_sub_bot {C : H → CallSpec PROP Nm Expr Val}
-    [Iface.Sub (family tok C).iface J] :
-    tok h ∗ (C h).spec (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) E e Φ ⊢ pwp S d J ⊥ E e Φ :=
-  family_intro.trans (pwp_call_le_bot Iface.Sub.le)
 
 end family
 
@@ -759,7 +752,7 @@ theorem pwp_link_family {T : NSet Nm} {R₀ : PROP} {J : H → Iface PROP Nm Exp
   · isplitl []
     · iexact HR
     · iexact Htok
-  iapply fupd_pwp
+  iapply fupd_gwp
   imod Hlook with #HRh
   imodintro
   iapply pwp_mono_hyp fun _ =>
@@ -840,14 +833,14 @@ larger residual interface. -/
 theorem Implements.mono (h : C.Implements S d J T₀ R₀ J') (hT : NSet.Subset T₀ T₁)
     (hR : R₁ ⊢ R₀) (hJ : J' ≤ J'') : C.Implements S d J T₁ R₁ J'' :=
   fun T R hp hT' hR' E e Q hE =>
-    (h T R hp (hT.trans hT') (hR'.trans hR) E e Q hE).trans (pwp_mono_iface hJ)
+    (h T R hp (hT.trans hT') (hR'.trans hR) E e Q hE).trans (gwp_mono_iface hJ)
 
 omit [BIAffine PROP] in
 /-- An implementation depends on the client interface only up to equivalence. -/
 theorem Implements.congr_client (h₁ : J₁ ≤ J₂) (h₂ : J₂ ≤ J₁)
     (h : C.Implements S d J₁ T₀ R₀ J') : C.Implements S d J₂ T₀ R₀ J' :=
   fun T R hp hT hR E e Q hE =>
-    (sep_mono_right (C.mono (fun _ => pwp_mono_iface h₂) E e Q)).trans <|
+    (sep_mono_right (C.mono (fun _ => gwp_mono_iface h₂) E e Q)).trans <|
       (h T R hp hT hR E e Q hE).trans (pwp_mono_hyp fun _ => linked_mono_iface h₁)
 
 /-- An implementation by closed programs: if every call of `C` at a mask `E` that contains the
@@ -890,7 +883,7 @@ theorem Implements.family {H : Type _} {tok : H → PROP} {C : H → CallSpec PR
   · isplitl [HR₀]
     · iexact HR₀
     · iexact Htok
-  iapply fupd_pwp
+  iapply fupd_gwp
   imod Hlook with #HRh
   imodintro
   iapply pwp_mono_hyp fun _ => linked_mono_handle (R := iprop(R ∗ Rh h)) (R' := R) sep_elim_left
@@ -967,7 +960,7 @@ equivalence. -/
 theorem Impl.congr_client (h₁ : J₁ ≤ J₂) (h₂ : J₂ ≤ J₁) (h : C.Impl S d J₁ T R J') :
     C.Impl S d J₂ T R J' :=
   fun E e Q hE =>
-    (sep_mono_right (C.mono (fun _ => pwp_mono_iface h₂) E e Q)).trans <|
+    (sep_mono_right (C.mono (fun _ => gwp_mono_iface h₂) E e Q)).trans <|
       (h E e Q hE).trans (pwp_mono_hyp fun _ => linked_mono_iface h₁)
 
 /-- The calls of `C` by clients over `S` against `J` are calls of `C'` in the world linked with
@@ -1016,7 +1009,7 @@ omit [BIAffine PROP] in
 theorem Shift.congr_client (h₁ : J₁ ≤ J₂) (h₂ : J₂ ≤ J₁) (h : C.Shift C' S d J₁ T R J') :
     C.Shift C' S d J₂ T R J' :=
   fun E e Q hE =>
-    (sep_mono_right (C.mono (fun _ => pwp_mono_iface h₂) E e Q)).trans <|
+    (sep_mono_right (C.mono (fun _ => gwp_mono_iface h₂) E e Q)).trans <|
       (h E e Q hE).trans (C'.mono (fun _ => or_mono (linked_mono_iface h₁)
         (pwp_mono_hyp fun _ => linked_mono_iface h₁)) _ _ _)
 
@@ -1064,7 +1057,7 @@ private def handOver (c : Expr) (hc : toVal c = none) (M : NSet Nm) (f : Expr) (
 
 /-- A specification with a callback at the mask `M` shifts, for every client interface and any
 names `T`, to the specification with the callback at the mask `M ∪ T`: the callback is
-raised to that mask (`pwp_mask_mono`), and with the handles it makes up the linked family there.
+raised to that mask (`gwp_mask_mono`), and with the handles it makes up the linked family there.
 So the handles implement it against the interface of the shifted specification. -/
 example {c : Expr} (hc : toVal c = none) {M : NSet Nm} {f : Expr} {v : Val} :
     (handOver c hc M f v).Shift (handOver c hc (NSet.union M T) f v) S d J T R J' ∧
@@ -1081,7 +1074,7 @@ example {c : Expr} (hc : toVal c = none) {M : NSet Nm} {f : Expr} {v : Val} :
       iapply linked_intro (NSet.subset_union_right M T)
       isplitl [HR]
       · iexact HR
-      · iapply pwp_mask_mono (NSet.subset_union_left M T)
+      · iapply gwp_mask_mono (NSet.subset_union_left M T)
         iexact H
     · iexact HQ
   exact ⟨hs J', Impl.of_shift (hs _) (Iface.le_refl _)⟩
@@ -1184,7 +1177,7 @@ theorem CallSpec.handle_intro {h : H} (hle : C'.iface ≤ (C h).iface) :
 precondition against the interface of `C'` joined with an ambient interface `J'` that contains the
 interface of the family (found by instance search) and frames persistent propositions is one
 against `J'`, at the same hypothesis: the interface of `C'` grows into that of the instance
-(`pwp_mono_iface`), and the token removes it (`CallSpec.pwp_of_instance`). -/
+(`gwp_mono_iface`), and the token removes it (`CallSpec.pwp_of_instance`). -/
 theorem CallSpec.pwp_of_handle [∀ h, Persistent (tok h)] [∀ h, (C h).PersFrame] [J'.PersFrame]
     [Iface.Sub (CallSpec.family tok C).iface J'] :
     CallSpec.handle tok C C' ∗ pwp S d (C'.iface ∪ J') X E e Φ ⊢ pwp S d J' X E e Φ := by
@@ -1193,7 +1186,7 @@ theorem CallSpec.pwp_of_handle [∀ h, Persistent (tok h)] [∀ h, (C h).PersFra
   iapply CallSpec.pwp_of_instance (tok := tok) (C := C) (h := h)
   isplitl []
   · iexact Htok
-  · iapply pwp_mono_iface (Iface.union_mono hle (Iface.le_refl J'))
+  · iapply gwp_mono_iface (Iface.union_mono hle (Iface.le_refl J'))
     iexact Hwp
 
 /-- The rule of a call of `C'` given the handle of an instance presented by `C'`, against an
@@ -1213,7 +1206,7 @@ theorem CallSpec.pwp_call_handle [Iface.Sub (CallSpec.family tok C).iface J] :
   · iexact Htok
   iapply (hle _ _)
   iapply CallSpec.iface_intro
-  iapply CallSpec.mono_post _ (fun _ => pwp_value.trans or_intro_r)
+  iapply CallSpec.mono_post _ (fun _ => gwp_value.trans or_intro_r)
   iexact Hspec
 
 end handle

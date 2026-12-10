@@ -261,7 +261,7 @@ a `P` that fits at `s`, and returns a lock `l` with `knows l P`. -/
 theorem pwp_newLock_scoped [Iface.Sub (lockScopedIface s) J] (hP : Fits s P) :
     iprop(⎡P⎤ ∗ ∀ l, knows l P -∗ Φ l) ⊢ pwp S d J X E hl(v(&newLockV) #()) Φ := by
   refine Entails.trans ?_ ((CallSpec.pwp_call (C := lockScopedCalls s)).trans
-    (pwp_mono_iface Iface.Sub.le))
+    (gwp_mono_iface Iface.Sub.le))
   rw [lockScopedCalls_spec]
   iintro ⟨HP, HΦ⟩
   ileft
@@ -276,7 +276,7 @@ theorem pwp_newLock_scoped [Iface.Sub (lockScopedIface s) J] (hP : Fits s P) :
 theorem pwp_acquire_scoped [Iface.Sub (lockScopedIface s) J] :
     iprop(knows l P ∗ (⎡P⎤ -∗ Φ hl_val(#()))) ⊢ pwp S d J X E hl(v(&acquireV) v(&l)) Φ := by
   refine Entails.trans ?_ ((CallSpec.pwp_call (C := lockScopedCalls s)).trans
-    (pwp_mono_iface Iface.Sub.le))
+    (gwp_mono_iface Iface.Sub.le))
   rw [lockScopedCalls_spec]
   iintro ⟨#Hk, HΦ⟩
   iright; ileft
@@ -291,7 +291,7 @@ theorem pwp_acquire_scoped [Iface.Sub (lockScopedIface s) J] :
 theorem pwp_release_scoped [Iface.Sub (lockScopedIface s) J] :
     iprop(knows l P ∗ ⎡P⎤ ∗ Φ hl_val(#())) ⊢ pwp S d J X E hl(v(&releaseV) v(&l)) Φ := by
   refine Entails.trans ?_ ((CallSpec.pwp_call (C := lockScopedCalls s)).trans
-    (pwp_mono_iface Iface.Sub.le))
+    (gwp_mono_iface Iface.Sub.le))
   rw [lockScopedCalls_spec]
   iintro ⟨#Hk, HP, HΦ⟩
   iright; iright
@@ -670,7 +670,7 @@ theorem runSlot_spec [Iface.Sub (lockScopedIface s) J] {l : Val} {c : Loc} :
   hl_pures
   iapply pwp_wand
   isplitl [Hwp]
-  · iapply pwp_of_empty
+  · iapply gwp_of_empty
     iapply pwp_embed_closed (Φ := fun _ => iprop(True))
     iexact Hwp
   · iintro %v -

@@ -49,7 +49,7 @@ handle of the queue is used.
   of the program is a client of the queue at the level `r`, linked with it (`queue_link`): it
   puts `helper` and `forever`, calls `decr` directly, and waits for the flag (`wait_spec`, a
   closed proof over every domain that contains the flag's names, used against the interface by
-  `pwp_of_empty`). `main_spec`: `main n` returns `1`; `main_safe` (`pwpAt_adequacy`, from the
+  `gwp_of_empty`). `main_spec`: `main n` returns `1`; `main_safe` (`pwpAt_adequacy`, from the
   empty heap, at the ranks `Nat`, the flag at rank 0, the queue at rank 1, the program at the
   level 2): no thread of any reachable configuration is stuck (the main thread, the worker, and
   the tasks it runs, `decr`'s successors included), and a value returned by the main thread is
@@ -412,7 +412,7 @@ theorem main_spec (hr : Rank.zero < r) (hrb : r < b) (hN : ∀ l : List Name, �
     · iexact Hflag
   iintro %v -
   hl_pures
-  iapply pwp_of_empty
+  iapply gwp_of_empty
   iapply wait_spec hNxS $$ Hflag
 
 end Main

@@ -552,7 +552,7 @@ precondition at the empty hypothesis is in it (`wpPre_pwp_bot`). -/
 theorem pwp_bot_hstep {J : Iface PROP Nm (MExpr P) Empty}
     (a : NSet Nm × MExpr P × (Empty → PROP)) :
     wpPre S d (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) a ⊢ pwp S d J ⊥ a.1 a.2.1 a.2.2 :=
-  wpPre_pwp_fold a
+  wpPre_gwp_fold a
 
 omit [BIAffine PROP] in
 /-- The pair `(X ∨ pwp S d J X, pwp S d J X)` of parameterized coinduction, against any

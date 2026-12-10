@@ -446,7 +446,7 @@ theorem queue_implementsF {J J' : QIface I U} :
     (queueCallsF r E₀ q).Implements (cut b) (dec InvGS.interp) J (nspace r N)
       (isQueueF r b E₀ N q J) J' := by
   intro T R hR hT hRR E e Q hE
-  refine Entails.trans ?_ pwp_of_empty
+  refine Entails.trans ?_ gwp_of_empty
   have hNS : NSet.Subset (nspace r N) (NSet.union (cut b) T) :=
     hT.trans (NSet.subset_union_right _ _)
   have hNE : NSet.Subset (nspace r N) E := hT.trans hE
@@ -482,7 +482,7 @@ theorem queue_implementsF {J J' : QIface I U} :
       iapply linked_intro hE
       isplitr
       · iexact HR
-      · iapply pwp_mask_mono hE₀E
+      · iapply gwp_mask_mono hE₀E
         iapply pwp_wand
         isplitl [Hwp]
         · iexact Hwp
@@ -870,7 +870,7 @@ theorem main_specF [RankLe (Rank.succ Rank.zero) r] (hrb : r < b)
     iright
     iapply forever_specF
   hl_pures
-  iapply pwp_of_empty
+  iapply gwp_of_empty
   iapply wait_spec (nspace_subset_cut hzb) $$ Hflag
 
 end Main

@@ -84,7 +84,7 @@ one step from itself (`Lattice.gpaco_bot_sim`, `NoStepIndex/Fixpoint/Simulation.
 corollaries:
 
 * *joint monotonicity* (`gwp_mono_world`, `pwp_mono_world`): the domain, the decoder, the
-  interface and the hypotheses grow at once, with `pwp_mask_mono`, `pwp_mono_domain` and
+  interface and the hypotheses grow at once, with `gwp_mask_mono`, `pwp_mono_domain` and
   `pwp_lift_domain`;
 * a change of interface under a persistent proposition `P` (`gwp_mono_iface_pers`,
   `pwp_mono_iface_pers`): when, given `P`, every operation of `J` is one of `J'` whose
@@ -1267,18 +1267,11 @@ variable {r g : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : E
   {Φ : Val → PROP}
 
 omit [BIAffine PROP] in
-/-- The closed parameterized weakest precondition is one with its hypothesis guarded, against
-any interface. -/
-theorem cpwp_gwp : cpwp S d g E e Φ ⊢ gwp S d J r g E e Φ :=
-  gwp_cofix (l := fun a => cpwp S d g a.1 a.2.1 a.2.2) fun _ hg hl ⟨_, _, _⟩ =>
-    cpwp_unfold.1.trans <| (wpPre_mono (fun ⟨_, _, _⟩ =>
-      or_elim ((hg _).trans gwp_base) ((hl _).trans gwp_base)) _).trans wpPre_gwp
-
-omit [BIAffine PROP] in
 /-- A closed weakest precondition is a weakest precondition against any interface, at any
-hypotheses. -/
+hypotheses: by coinduction, with `cwp` itself as the candidate. -/
 theorem cwp_gwp : cwp S d E e Φ ⊢ gwp S d J r g E e Φ :=
-  cwp_cpwp.trans cpwp_gwp
+  gwp_cofix (l := fun a => cwp S d a.1 a.2.1 a.2.2) fun _ _ hl ⟨_, _, _⟩ =>
+    cwp_unfold.1.trans <| (wpPre_mono (fun ⟨_, _, _⟩ => (hl _).trans gwp_base) _).trans wpPre_gwp
 
 omit [BIAffine PROP] in
 /-- Total correctness gives the weakest precondition against any interface, at any
@@ -1308,19 +1301,6 @@ theorem wpPre_pwp :
     or_elim gwp_base (gwp_hyp_mono (fun _ => false_elim) fun _ => .rfl)) _).trans wpPre_gwp
 
 omit [BIAffine PROP] in
-/-- At the empty hypothesis, a step of the program into `pwp` is in `pwp`. -/
-theorem wpPre_pwp_bot :
-    wpPre S d (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) (E, e, Φ) ⊢ pwp S d J ⊥ E e Φ :=
-  wpPre_gwp
-
-omit [BIAffine PROP] in
-/-- `pwp` is a pre-fixed point of the step functional: the hypothesis of the laws `wpPre_fp_*`
-of `NoStepIndex/Program/Core.lean`. -/
-theorem wpPre_pwp_fold (a : NSet Nm × Expr × (Val → PROP)) :
-    wpPre S d (fun a => pwp S d J X a.1 a.2.1 a.2.2) a ⊢ pwp S d J X a.1 a.2.1 a.2.2 :=
-  wpPre_gwp_fold a
-
-omit [BIAffine PROP] in
 /-- An operation of the interface whose continuations are in `X` or `pwp` is in `pwp`. -/
 theorem iface_pwp :
     J (fun a => iprop(X a ∨ pwp S d J X a.1 a.2.1 a.2.2)) (E, e, Φ) ⊢ pwp S d J X E e Φ :=
@@ -1328,115 +1308,20 @@ theorem iface_pwp :
     or_elim gwp_base (gwp_hyp_mono (fun _ => false_elim) fun _ => .rfl)) _).trans iface_gwp
 
 omit [BIAffine PROP] in
-/-- At the empty hypothesis, an operation of the interface whose continuations are in `pwp` is
-in `pwp`. -/
-theorem iface_pwp_bot :
-    J (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) (E, e, Φ) ⊢ pwp S d J ⊥ E e Φ :=
-  iface_gwp
-
-omit [BIAffine PROP] in
-/-- A step of the program into the coinduction hypothesis `X` is in `pwp`. -/
-theorem wpPre_pwp_coind : wpPre S d X (E, e, Φ) ⊢ pwp S d J X E e Φ :=
-  (wpPre_mono (fun ⟨_, _, _⟩ => gwp_base) _).trans wpPre_gwp
-
-omit [BIAffine PROP] in
 /-- An operation of the interface whose continuations are in the coinduction hypothesis `X` is
 in `pwp`. -/
 theorem iface_pwp_coind : J X (E, e, Φ) ⊢ pwp S d J X E e Φ :=
   (J.mono (fun ⟨_, _, _⟩ => gwp_base) _).trans iface_gwp
 
-omit [BIAffine PROP] in
-/-- A masked update with an unchanged mask is absorbed by `pwp`. -/
-theorem fupd_pwp : fupd S d E E (pwp S d J X E e Φ) ⊢ pwp S d J X E e Φ :=
-  fupd_gwp
-
-omit [BIAffine PROP] in
-/-- A value whose postcondition holds after a masked update satisfies `pwp`. -/
-theorem pwp_value_fupd : fupd S d E E (Φ v) ⊢ pwp S d J X E (ofVal v : Expr) Φ :=
-  gwp_value_fupd
-
-omit [BIAffine PROP] in
-/-- A value satisfies `pwp` of a postcondition that holds of it. -/
-theorem pwp_value : Φ v ⊢ pwp S d J X E (ofVal v : Expr) Φ :=
-  gwp_value
-
-omit [BIAffine PROP] in
-/-- The non-value case of a step of the program, as an introduction rule. -/
-theorem pwp_lift_step (h : toVal e = none) :
-    (∀ σ, stateInterp σ -∗ fupd S d E NSet.empty
-      iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
-        fupd S d NSet.empty E iprop(stateInterp σ₂ ∗ pwp S d J X E e₂ Φ ∗
-          [∗list] ef ∈ efs, pwp S d J X S ef forkPost))) ⊢ pwp S d J X E e Φ :=
-  wpPre_fp_fold_none (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_pwp_fold h
-
-/-- A step into a value, with the masks unchanged. -/
-theorem pwp_lift_atomic_step (h : toVal e = none) :
-    (∀ σ, stateInterp σ -∗ fupd S d E E
-      iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
-        fupd S d E E iprop(stateInterp σ₂ ∗ (∃ v, ⌜toVal e₂ = some v⌝ ∗ Φ v) ∗
-          [∗list] ef ∈ efs, pwp S d J X S ef forkPost))) ⊢ pwp S d J X E e Φ :=
-  wpPre_fp_lift_atomic_step (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_pwp_fold h
-
-/-- A pure, deterministic step that forks no thread. -/
-theorem pwp_lift_pure_det_step [Inhabited State] (hsafe : ∀ σ, Reducible (e₁, σ))
-    (hdet : ∀ {σ₁ obs e₂' σ₂ efs}, (e₁, σ₁) -<obs>-> (e₂', σ₂, efs) →
-      σ₂ = σ₁ ∧ e₂' = e₂ ∧ efs = []) :
-    fupd S d E E (pwp S d J X E e₂ Φ) ⊢ pwp S d J X E e₁ Φ :=
-  wpPre_fp_lift_pure_det_step (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_pwp_fold
-    hsafe hdet
-
 /-- A pure step. -/
 theorem pwp_pure_step [Inhabited State] (hpure : e₁ -ᵖ-> e₂) :
     pwp S d J X E e₂ Φ ⊢ pwp S d J X E e₁ Φ :=
-  wpPre_fp_pure_step (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_pwp_fold hpure
+  wpPre_fp_pure_step (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_gwp_fold hpure
 
 /-- A sequence of pure steps. -/
 theorem pwp_pure_steps [Inhabited State] {n : Nat} (hpure : e₁ -ᵖ->^[n] e₂) :
     pwp S d J X E e₂ Φ ⊢ pwp S d J X E e₁ Φ :=
-  wpPre_fp_pure_steps (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_pwp_fold hpure
-
-/-- A sequence of pure steps, as given by an instance of `PureExec`. -/
-theorem pwp_pure_exec [Inhabited State] {φ : Prop} {n : Nat} [h : PureExec φ n e₁ e₂]
-    (hφ : φ) : pwp S d J X E e₂ Φ ⊢ pwp S d J X E e₁ Φ :=
-  pwp_pure_steps (h.pureExec hφ)
-
-omit [BIAffine PROP] in
-/-- Monotonicity in the interface: a larger interface (one that includes the operations of the
-other, pointwise) gives a weaker weakest precondition. -/
-theorem pwp_mono_iface {J' : Iface PROP Nm Expr Val} (h : J ≤ J') :
-    pwp S d J X E e Φ ⊢ pwp S d J' X E e Φ :=
-  gwp_mono_iface h
-
-omit [BIAffine PROP] in
-/-- A weakest precondition against the empty interface is one against any interface. -/
-theorem pwp_of_empty : pwp S d ∅ X E e Φ ⊢ pwp S d J X E e Φ :=
-  gwp_of_empty
-
-omit [BIAffine PROP] in
-/-- A closed parameterized weakest precondition is one against any interface. -/
-theorem cpwp_pwp : cpwp S d X E e Φ ⊢ pwp S d J X E e Φ :=
-  cpwp_gwp
-
-omit [BIAffine PROP] in
-/-- A closed weakest precondition is a weakest precondition against any interface, at any
-hypothesis. -/
-theorem cwp_pwp : cwp S d E e Φ ⊢ pwp S d J X E e Φ :=
-  cwp_gwp
-
-omit [BIAffine PROP] in
-/-- Total correctness gives the weakest precondition against any interface, at any
-hypothesis. -/
-theorem twp_pwp : twp S d E e Φ ⊢ pwp S d J X E e Φ :=
-  twp_gwp
-
-omit [BIAffine PROP] in
-/-- Bind, with the continuation as a frame: an expression in an evaluation context satisfies
-`pwp` if the expression satisfies `pwp` at the empty hypothesis with a postcondition from which
-the context continues in `pwp`. -/
-theorem pwp_bind_wand (ctx : Expr → Expr) [Context ctx] :
-    pwp S d J ⊥ E e Ψ ∗ (∀ v, Ψ v -∗ pwp S d J X E (ctx (ofVal v)) Φ) ⊢
-      pwp S d J X E (ctx e) Φ :=
-  (sep_mono_left pwp_of_bot).trans (gwp_bind_wand ctx)
+  wpPre_fp_pure_steps (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_gwp_fold hpure
 
 /-- Bind: the weakest precondition of an expression in an evaluation context, from that of the
 expression at the empty hypothesis with the context's weakest precondition as its
@@ -1444,11 +1329,6 @@ postcondition. -/
 theorem pwp_bind (ctx : Expr → Expr) [Context ctx] :
     pwp S d J ⊥ E e (fun v => pwp S d J X E (ctx (ofVal v)) Φ) ⊢ pwp S d J X E (ctx e) Φ :=
   pwp_of_bot.trans (gwp_bind ctx)
-
-/-- Consequence: the postcondition is weakened through a masked update. -/
-theorem pwp_strong_mono :
-    pwp S d J ⊥ E e Φ ∗ (∀ v, Φ v -∗ fupd S d E E (Ψ v)) ⊢ pwp S d J X E e Ψ :=
-  (sep_mono_left pwp_of_bot).trans (gwp_strong_mono (NSet.Subset.refl E))
 
 /-- Monotonicity in the postcondition. -/
 theorem pwp_mono (h : ∀ v, Φ v ⊢ Ψ v) : pwp S d J ⊥ E e Φ ⊢ pwp S d J X E e Ψ :=
@@ -1461,18 +1341,6 @@ theorem pwp_fupd : pwp S d J ⊥ E e (fun v => fupd S d E E (Φ v)) ⊢ pwp S d 
 /-- The wand rule. -/
 theorem pwp_wand : pwp S d J ⊥ E e Φ ∗ (∀ v, Φ v -∗ Ψ v) ⊢ pwp S d J X E e Ψ :=
   (sep_mono_left pwp_of_bot).trans gwp_wand
-
-/-- Framing on the left. -/
-theorem pwp_frame_left : R ∗ pwp S d J ⊥ E e Φ ⊢ pwp S d J X E e fun v => iprop(R ∗ Φ v) :=
-  (sep_mono_right pwp_of_bot).trans gwp_frame_left
-
-/-- Framing on the right. -/
-theorem pwp_frame_right : pwp S d J ⊥ E e Φ ∗ R ⊢ pwp S d J X E e fun v => iprop(Φ v ∗ R) :=
-  (sep_mono_left pwp_of_bot).trans gwp_frame_right
-
-/-- The mask may grow. -/
-theorem pwp_mask_mono (hE : NSet.Subset E₁ E₂) : pwp S d J X E₁ e Φ ⊢ pwp S d J X E₂ e Φ :=
-  gwp_mask_mono hE
 
 end pwp
 
@@ -1620,12 +1488,6 @@ theorem gwp_atomic [Atomic (State := State) .WeaklyAtomic e] :
       gwp S d J r g E₁ e Φ :=
   (fupd_mono pwp_empty.1).trans (cwp_atomic.trans cwp_gwp)
 
-/-- `gwp_atomic` at the empty hypothesis usable at once. -/
-theorem pwp_atomic {X : NSet Nm × Expr × (Val → PROP) → PROP}
-    [Atomic (State := State) .WeaklyAtomic e] :
-    fupd S d E₁ E₂ (pwp S d ∅ ⊥ E₂ e (fun v => fupd S d E₂ E₁ (Φ v))) ⊢ pwp S d J X E₁ e Φ :=
-  gwp_atomic
-
 /-- `imod` on a mask-changing update in a `gwp` goal at an atomic expression: the goal becomes
 the weakest precondition against the empty interface, at the empty hypothesis, at the inner
 mask. -/
@@ -1767,7 +1629,7 @@ over any enlargement `S ∪ T`, at any enlargement `E ∪ F` of the mask. Forked
 the mask `S` to the mask `S ∪ T`. -/
 theorem pwp_lift_domain {T F : NSet Nm} :
     pwp S d J X E e Φ ⊢ pwp (NSet.union S T) d J X (NSet.union E F) e Φ :=
-  pwp_mono_domain (fun _ hk => Or.inl hk) |>.trans (pwp_mask_mono fun _ hk => Or.inl hk)
+  pwp_mono_domain (fun _ hk => Or.inl hk) |>.trans (gwp_mask_mono fun _ hk => Or.inl hk)
 
 end world
 /-! ## Call specifications -/
@@ -1886,15 +1748,8 @@ specification mentions may be the coinduction hypothesis. -/
 theorem pwp_call {X : NSet Nm × Expr × (Val → PROP) → PROP} :
     C.spec (fun a => iprop(X a ∨ pwp S d C.iface X a.1 a.2.1 a.2.2)) E e Φ ⊢
       pwp S d C.iface X E e Φ :=
-  (C.mono_post fun _ => pwp_value.trans or_intro_r).trans <|
+  (C.mono_post fun _ => gwp_value.trans or_intro_r).trans <|
     (iface_intro (W := fun a => iprop(X a ∨ pwp S d C.iface X a.1 a.2.1 a.2.2))).trans iface_pwp
-
-omit [BIAffine PROP] in
-/-- The rule of a call at the empty hypothesis: the weakest preconditions that the specification
-mentions are at the empty hypothesis. -/
-theorem pwp_call_bot :
-    C.spec (fun a => pwp S d C.iface ⊥ a.1 a.2.1 a.2.2) E e Φ ⊢ pwp S d C.iface ⊥ E e Φ :=
-  (C.mono (fun _ => or_intro_r) _ _ _).trans pwp_call
 
 end CallSpec
 
@@ -2128,7 +1983,7 @@ omit [BIAffine PROP] in
 theorem linked_mono_iface {J₂ : Iface PROP Nm Expr Val} (h : J ≤ J₂)
     {a : NSet Nm × Expr × (Val → PROP)} :
     linked S d J T R a ⊢ linked S d J₂ T R a :=
-  sep_mono_right (sep_mono_right (pwp_mono_iface h))
+  sep_mono_right (sep_mono_right (gwp_mono_iface h))
 
 omit [BIAffine PROP] in
 /-- The linked family is monotone in the handles. -/
@@ -2136,19 +1991,11 @@ theorem linked_mono_handle {R' : PROP} (h : R ⊢ R') {a : NSet Nm × Expr × (V
     linked S d J T R a ⊢ linked S d J T R' a :=
   sep_mono_right (sep_mono_left h)
 
-/-- The linked family is closed under an evaluation context `ctx` of the client: a configuration
-whose postcondition is the client's weakest precondition of `ctx` at the returned value is one
-at `ctx e`. -/
-theorem linked_bind_client (ctx : Expr → Expr) [Context ctx] :
-    linked S d J T R (E, e, fun v => pwp S d J ⊥ E (ctx (ofVal v)) Φ) ⊢
-      linked S d J T R (E, ctx e, Φ) :=
-  sep_mono_right (sep_mono_right (pwp_bind ctx))
-
 /-- The step case of linking: a step of the program over `S` into weakest preconditions against
 `J` at the empty hypothesis, with the handles, is a weakest precondition over `S ∪ T`, against
 any interface, with the linked family as its guarded hypothesis, at the same mask `E`, which
 contains `T`. The reduct and every forked thread receive the handles; forked threads go from
-the mask `S` to the mask `S ∪ T` (`pwp_mask_mono`). -/
+the mask `S` to the mask `S ∪ T` (`gwp_mask_mono`). -/
 theorem wpPre_linked [Persistent R] {r : NSet Nm × Expr × (Val → PROP) → PROP}
     (hE : NSet.Subset T E) :
     R ∗ wpPre S d (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
@@ -2156,7 +2003,7 @@ theorem wpPre_linked [Persistent R] {r : NSet Nm × Expr × (Val → PROP) → P
   wpPre_sep_persistent.trans <| (wpPre_mono_world
     (fun _ _ _ => fupd_mono_domain (NSet.subset_union_left S T)) (NSet.Subset.refl E)
     (fun _ _ => (linked_intro hE).trans gwp_base)
-    (fun _ _ => ((sep_mono_right (pwp_mask_mono (NSet.subset_union_left S T))).trans
+    (fun _ _ => ((sep_mono_right (gwp_mask_mono (NSet.subset_union_left S T))).trans
       (linked_intro (NSet.subset_union_right S T))).trans gwp_base)).trans wpPre_gwp
 
 /-- **Linking against any interface.** A weakest precondition against any interface `J` over
@@ -2309,7 +2156,7 @@ theorem linkMap_wpClo [Persistent R] (x : NSet Nm × Expr × (Val → PROP) → 
     · iexact H
 
 /-- The image of the client's weakest precondition under the linking map is the linked family:
-a configuration of the client at a smaller mask is one at the larger mask (`pwp_mask_mono`). -/
+a configuration of the client at a smaller mask is one at the larger mask (`gwp_mask_mono`). -/
 theorem linkMap_pwp {a : NSet Nm × Expr × (Val → PROP)} :
     linkMap T R (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) a ⊣⊢ linked S d J T R a := by
   obtain ⟨E, e, Φ⟩ := a
@@ -2319,7 +2166,7 @@ theorem linkMap_pwp {a : NSet Nm × Expr × (Val → PROP)} :
     iapply linked_intro hT
     isplitl [HR]
     · iexact HR
-    · iapply pwp_mask_mono hE
+    · iapply gwp_mask_mono hE
       iexact H
   · rw [linked_eq]
     iintro ⟨%hT, HR, H⟩
@@ -2379,17 +2226,17 @@ theorem pwp_link [J.MaskMono] [Persistent R]
     isplitl []
     · iexact HR
     · iapply iface_mask_mono (J := J) (W := fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2)
-        (fun _ _ _ _ h => pwp_mask_mono h) hE₁
+        (fun _ _ _ _ h => gwp_mask_mono h) hE₁
       iexact H
 
 /-- `pwp_link` for a client at any mask `E`: the result is at the mask `E ∪ T`, to which the
-client's weakest precondition is raised first (`pwp_mask_mono`). -/
+client's weakest precondition is raised first (`gwp_mask_mono`). -/
 theorem pwp_link_mask_union [J.MaskMono] [Persistent R]
     (hlink : ∀ E e Φ, NSet.Subset T E →
       R ∗ J (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
         pwp (NSet.union S T) d J' (linked S d J T R) E e Φ) :
     R ∗ pwp S d J ⊥ E e Φ ⊢ pwp (NSet.union S T) d J' ⊥ (NSet.union E T) e Φ :=
-  (sep_mono_right (pwp_mask_mono (NSet.subset_union_left E T))).trans
+  (sep_mono_right (gwp_mask_mono (NSet.subset_union_left E T))).trans
     (pwp_link hlink (NSet.subset_union_right E T))
 
 /-- **Linking a call specification**: a weakest precondition against the interface of the call
@@ -2432,7 +2279,7 @@ theorem CallSpec.pwp_link_call_mask_union {C : CallSpec PROP Nm Expr Val} [J'.Co
       R ∗ C.spec (fun a => pwp S d C.iface ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
         pwp (NSet.union S T) d J' (linked S d C.iface T R) E e Q) :
     R ∗ pwp S d C.iface ⊥ E e Φ ⊢ pwp (NSet.union S T) d J' ⊥ (NSet.union E T) e Φ :=
-  (sep_mono_right (pwp_mask_mono (NSet.subset_union_left E T))).trans
+  (sep_mono_right (gwp_mask_mono (NSet.subset_union_left E T))).trans
     (CallSpec.pwp_link_call hcall (NSet.subset_union_right E T))
 
 end linking

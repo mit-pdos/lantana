@@ -41,7 +41,7 @@ The examples of `docs/ordinal-semantic-levels-for-higher-order-separation-logic.
   postcondition of forked threads fit at a common rank) and the mask in the cut at `a`
   (`MaskBelow`, found for `cut a`, differences and unions).
 * *A mask-changing update in a `pwp` goal* needs an atomic expression, so the weakest
-  precondition is taken out of the invariant under `fupd_pwp` (a masked update with the mask
+  precondition is taken out of the invariant under `fupd_gwp` (a masked update with the mask
   unchanged around the opening), not inside the `pwp` goal.
 
 Nothing else needed an annotation: the persistent handles, the opening, the use of the body
@@ -230,7 +230,7 @@ example (e : Expr) (Φ : Val → IProp Nat B U) [∀ v, HasRank (Φ v) 1] (N : N
     invP N (iprop(pwp (cut 3) (dec D) ∅ ⊥ (cut 3) e Φ ∨ tok t)) ∗ tok t ⊢
       pwp (cut 6) (dec D) ∅ ⊥ (cut 6) e Φ := by
   iintro ⟨#Hinv, Htok⟩
-  iapply fupd_pwp
+  iapply fupd_gwp
   imod invP_acc (D := D) (nspace_subset_cut (by decide)) (nspace_subset_cut (by decide))
     $$ Hinv with ⟨Hbody, Hclose⟩
   icases Hbody with (Hwp | Htok')
@@ -238,7 +238,7 @@ example (e : Expr) (Φ : Val → IProp Nat B U) [∀ v, HasRank (Φ v) 1] (N : N
     · iright
       iexact Htok
     imodintro
-    iapply pwp_mask_mono (cut_mono (by decide : (3 : Nat) ≤ 6))
+    iapply gwp_mask_mono (cut_mono (by decide : (3 : Nat) ≤ 6))
     iapply pwp_cut_mono (by decide : (3 : Nat) ≤ 6)
     iexact Hwp
   · iexfalso
@@ -253,14 +253,14 @@ example (e : Expr) (Φ : Val → IProp Nat B U) [∀ v, HasRank (Φ v) 1] (N : N
     invP N (iprop(pwp (cut 3) (dec D) ∅ ⊥ (cut 3) e Φ ∨ tok t)) ∗ tok t ⊢
       pwp NSet.univ (dec D) ∅ ⊥ NSet.univ e Φ := by
   iintro ⟨#Hinv, Htok⟩
-  iapply fupd_pwp
+  iapply fupd_gwp
   imod invP_acc (D := D) nspace_subset_univ nspace_subset_univ $$ Hinv with ⟨Hbody, Hclose⟩
   icases Hbody with (Hwp | Htok')
   · imod Hclose $$ [Htok]
     · iright
       iexact Htok
     imodintro
-    iapply pwp_mask_mono (cut_subset_univ 3)
+    iapply gwp_mask_mono (cut_subset_univ 3)
     iapply pwp_cut_univ
     iexact Hwp
   · iexfalso

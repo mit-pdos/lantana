@@ -53,7 +53,7 @@ interface: a thread's specification holds at any larger mask and over any larger
 machine rule of `swtch` with the store opened around the step (`swtch_linked`): the target's
 record is taken out with `tokA new`, the caller's continuation is deposited as the record of
 `old` in exchange for `tokA old`, the store is closed, the payload is built and the target's
-continuation, at `cut b`, is resumed at the caller's mask (`pwp_mask_mono`), landing in the
+continuation, at `cut b`, is resumed at the caller's mask (`gwp_mask_mono`), landing in the
 linked family; the deposit and the withdrawal swap the tokens around an ordinary step
 (`deposit_linked`, `withdraw_linked`). The corollary `store_wp`: the store's handle and `kwp`
 over `S` at the mask `S` give a weakest precondition against the empty interface at the empty
@@ -269,11 +269,11 @@ instance composable_storeIface : (storeIface b D P cs Pay).Composable where
 
 /-- The specification of a kernel thread composes: `kwp` at the mask `E` holds over any domain
 `S'` that contains the cut at `b`, at any mask `E'` that contains `E`, against the store's
-interface (`pwp_mask_mono` and `pwp_mono_domain`). -/
+interface (`gwp_mask_mono` and `pwp_mono_domain`). -/
 theorem kwp_mono_world {S' E E' : NSet (IName I)} {e : MExpr P} {Φ : Empty → KProp I U}
     (hS : NSet.Subset (cut b) S') (hE : NSet.Subset E E') :
     kwp b D P cs Pay E e Φ ⊢ pwp S' (dec D) (storeIface b D P cs Pay) ⊥ E' e Φ :=
-  (pwp_mask_mono hE).trans (pwp_mono_domain hS)
+  (gwp_mask_mono hE).trans (pwp_mono_domain hS)
 
 end composable
 
@@ -426,7 +426,7 @@ the store opened around the step, at a mask `E` that contains `cut b` and the st
 The target's record and `tokB new` are taken out with `tokA new`, the caller's continuation is
 deposited as the record of `old` with `tokB old` in exchange for `tokA old`, the store is closed,
 the target's payload is built and its continuation, at `cut b`, is resumed at the mask `E`
-(`pwp_mask_mono`), which lands in the linked family. -/
+(`gwp_mask_mono`), which lands in the linked family. -/
 theorem swtch_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : MExpr P}
     {Φ : Empty → KProp I U} (hE : NSet.Subset (nspace b N) E) :
     invP N (store b D P cs Pay) ∗
@@ -498,7 +498,7 @@ theorem swtch_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : ME
     iapply linked_intro hE
     isplitr
     · iexact HR
-    iapply pwp_mask_mono hbE
+    iapply gwp_mask_mono hbE
     iapply Hresn $$ %h Hpc Hra Hmn HBn [Hpay Hie Ha0 Ht0 HAo]
     iapply Hpay $$ Hie Ha0 Ht0 HAo
   · iexfalso
@@ -519,7 +519,7 @@ theorem deposit_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : 
   iintro ⟨#HR, %c, %ad, %hc, Hm, HB, Hres, Hstep⟩
   have hTS : NSet.Subset (nspace b N) (NSet.union (cut b) (nspace b N)) :=
     fun _ hk => Or.inr hk
-  iapply fupd_pwp
+  iapply fupd_gwp
   imod store_acc hTS hE $$ HR with ⟨Hst, Hclose⟩
   icases bigSepL_mem_acc hc $$ Hst with ⟨Hs, Hback⟩
   icases Hs with (⟨-, HB'⟩ | HA)
@@ -555,7 +555,7 @@ theorem withdraw_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e :
   iintro ⟨#HR, %c, %hc, HA, Hstep⟩
   have hTS : NSet.Subset (nspace b N) (NSet.union (cut b) (nspace b N)) :=
     fun _ hk => Or.inr hk
-  iapply fupd_pwp
+  iapply fupd_gwp
   imod store_acc hTS hE $$ HR with ⟨Hst, Hclose⟩
   icases bigSepL_mem_acc hc $$ Hst with ⟨Hs, Hback⟩
   icases Hs with (⟨⟨%ad, Hm, -⟩, HB⟩ | HA')
@@ -608,25 +608,25 @@ variable {b : I} {D : (r : I) → U (Carrier KBase U r) → KProp I U} {P : Prog
 theorem kwp_hstep (a : KCfg I U P) :
     wpPre (cut b) (dec D) (fun a => kwp b D P cs Pay a.1 a.2.1 a.2.2) a ⊢
       kwp b D P cs Pay a.1 a.2.1 a.2.2 :=
-  wpPre_pwp_fold a
+  wpPre_gwp_fold a
 
 /-- The pair `(kwp, kwp)`: a switch whose continuation is in `kwp` is in `kwp`. -/
 theorem kwp_hsw (a : KCfg I U P) :
     swtchSpec b P cs Pay (fun a => kwp b D P cs Pay a.1 a.2.1 a.2.2) a ⊢
       kwp b D P cs Pay a.1 a.2.1 a.2.2 :=
-  or_intro_l.trans (iface_pwp_bot (J := storeIface b D P cs Pay))
+  or_intro_l.trans (iface_gwp (J := storeIface b D P cs Pay))
 
 /-- The pair `(kwp, kwp)`: a deposit whose continuation is in `kwp` is in `kwp`. -/
 theorem kwp_hdep (a : KCfg I U P) :
     depositSpec b D P cs Pay (fun a => kwp b D P cs Pay a.1 a.2.1 a.2.2) a ⊢
       kwp b D P cs Pay a.1 a.2.1 a.2.2 :=
-  (or_intro_l.trans or_intro_r).trans (iface_pwp_bot (J := storeIface b D P cs Pay))
+  (or_intro_l.trans or_intro_r).trans (iface_gwp (J := storeIface b D P cs Pay))
 
 /-- The pair `(kwp, kwp)`: a withdrawal whose continuation is in `kwp` is in `kwp`. -/
 theorem kwp_hwd (a : KCfg I U P) :
     withdrawSpec b D P cs (fun a => kwp b D P cs Pay a.1 a.2.1 a.2.2) a ⊢
       kwp b D P cs Pay a.1 a.2.1 a.2.2 :=
-  (or_intro_r.trans or_intro_r).trans (iface_pwp_bot (J := storeIface b D P cs Pay))
+  (or_intro_r.trans or_intro_r).trans (iface_gwp (J := storeIface b D P cs Pay))
 
 variable {X : KCfg I U P → KProp I U}
 

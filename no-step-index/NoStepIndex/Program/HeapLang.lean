@@ -488,56 +488,56 @@ variable {X : NSet Nm × Exp × (Val → PROP) → PROP} {l : Loc} {v w v₁ v�
 theorem pwp_alloc :
     ⊢ (∀ l : Loc, HeapG.pointsTo l (some v) -∗ Φ hl_val(#l)) -∗
       pwp S d J X E hl(ref(v(&v))) Φ :=
-  wpPre_fp_alloc (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_pwp_fold
+  wpPre_fp_alloc (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_gwp_fold
 
 /-- Load. -/
 theorem pwp_load :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v) -∗ Φ v) -∗
       pwp S d J X E hl(!#l) Φ :=
-  wpPre_fp_load (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_pwp_fold
+  wpPre_fp_load (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_gwp_fold
 
 /-- Store. -/
 theorem pwp_store :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some w) -∗ Φ hl_val(#())) -∗
       pwp S d J X E hl(#l ← v(&w)) Φ :=
-  wpPre_fp_store (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_pwp_fold
+  wpPre_fp_store (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_gwp_fold
 
 /-- Free: the cell then holds `none`. -/
 theorem pwp_free :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l none -∗ Φ hl_val(#())) -∗
       pwp S d J X E hl(free(#l)) Φ :=
-  wpPre_fp_free (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_pwp_fold
+  wpPre_fp_free (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_gwp_fold
 
 /-- Exchange. -/
 theorem pwp_xchg :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some w) -∗ Φ v) -∗
       pwp S d J X E hl(xchg(#l, v(&w))) Φ :=
-  wpPre_fp_xchg (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_pwp_fold
+  wpPre_fp_xchg (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_gwp_fold
 
 /-- Fetch-and-add. -/
 theorem pwp_faa {i₁ i₂ : Int} :
     ⊢ HeapG.pointsTo l (some hl_val(#i₁)) -∗
       (HeapG.pointsTo l (some hl_val(#(i₁ + i₂))) -∗ Φ hl_val(#i₁)) -∗
       pwp S d J X E hl(faa(#l, #i₂)) Φ :=
-  wpPre_fp_faa (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_pwp_fold
+  wpPre_fp_faa (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_gwp_fold
 
 /-- A failing compare-exchange. -/
 theorem pwp_cmpXchg_fail (hne : v ≠ v₁) (hsafe : v.compareSafe v₁) :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v) -∗ Φ hl_val((&v, #false))) -∗
       pwp S d J X E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
-  wpPre_fp_cmpXchg_fail (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_pwp_fold hne hsafe
+  wpPre_fp_cmpXchg_fail (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_gwp_fold hne hsafe
 
 /-- A succeeding compare-exchange. -/
 theorem pwp_cmpXchg_suc (heq : v = v₁) (hsafe : v.compareSafe v₁) :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v₂) -∗ Φ hl_val((&v, #true))) -∗
       pwp S d J X E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
-  wpPre_fp_cmpXchg_suc (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_pwp_fold heq hsafe
+  wpPre_fp_cmpXchg_suc (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_gwp_fold heq hsafe
 
 /-- Fork: the forked thread's weakest precondition is at the mask `S`, the whole domain. -/
 theorem pwp_fork :
     ⊢ pwp S d J X S e (fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗
       pwp S d J X E hl(fork(&e)) Φ :=
-  wpPre_fp_fork (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_pwp_fold
+  wpPre_fp_fork (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_gwp_fold
 
 omit [BIAffine PROP] [HeapG PROP Loc (Option Val)] in
 /-- A forking expression is not the expression it forks. -/
@@ -1175,7 +1175,7 @@ macro "hl_bind" : tactic => `(tactic| first
 
 /-- Finish a `pwp`, `gwp` or `twp` goal at a value: prove the postcondition. -/
 macro "hl_value" : tactic => `(tactic| first
-  | hl_strict iapply pwp_value
+  | hl_strict iapply gwp_value
   | hl_strict iapply gwp_value
   | hl_strict iapply twp_value)
 
