@@ -9,7 +9,7 @@ operation that runs a callback in the middle of its own code:
 
     withLock := λ l f, acquire l; let r := f #(); release l; r
 
-(`withLockV`, with `acquireV`, `releaseV` of `Examples/TaskQueue.lean`.)
+(`withLockV`, with `acquireV`, `releaseV` of `Examples/TaskQueueCode.lean`.)
 
 **The interface.** The call specification `withLockCalls l P` of a lock value `l` protecting `P`:
 
@@ -33,10 +33,11 @@ lock invariant, against every interface and at all hypotheses:
     isLock r N l P ∗ (P -∗ gwp … Y Y E (f #()) (λ v, P ∗ Ψ v)) ∗ (∀ v, Ψ v -∗ Φ v)
       ⊢ gwp … X Y E (withLock l f) Φ
 
-for any property `Ψ`: acquire (`Lock.acquire_spec`); then the callback under the evaluation
-context `let r := []; release l; r` (`afterCb`), reached by the last pure step before it
+for any property `Ψ`: acquire (`Lock.gwp_acquire`, the lock by its handle,
+`Lock.lock_callable`); then the callback under the evaluation context
+`let r := []; release l; r` (`afterCb`), reached by the last pure step before it
 (`gwp_pure_reshape`), after which the guarded hypothesis `Y` is usable in the callback; then
-release (`Lock.release_spec`) and return. In the form of the rule of a call, `withLock` is
+release (`Lock.gwp_release`) and return. In the form of the rule of a call, `withLock` is
 callable by the handle (`withLock_callable`, `CallSpec.Callable`).
 
 **The implementation** (`withLock_implements`), over any client domain and the names of the lock
@@ -216,9 +217,9 @@ the names of the lock invariant, against every interface and at all hypotheses: 
 postcondition from `Ψ`. `withLock` takes a step before it runs the callback, so the guarded
 hypothesis is usable inside it: the callback may be client code of a linking context (the linked
 family, `linked_intro`) or a configuration of a coinduction. The code is that of the
-implementation: acquire (`Lock.acquire_spec`), the callback under the context `afterCb l`
-(`gwp_bind_wand`), reached by the pure step before it (`gwp_pure_reshape`), and release
-(`Lock.release_spec`). -/
+implementation: acquire (`Lock.gwp_acquire`, by `Lock.lock_callable`), the callback under the
+context `afterCb l` (`gwp_bind_wand`), reached by the pure step before it (`gwp_pure_reshape`),
+and release (`Lock.gwp_release`). -/
 theorem withLock_spec (hNS : NSet.Subset (nspace r N) S) {E : NSet (IName I)}
     (hNE : NSet.Subset (nspace r N) E) {J : Iface (QProp I U) (IName I) Exp Val}
     {X Y : Cfg I U → QProp I U} {f : Val} {Ψ Φ : Val → QProp I U} :
@@ -232,12 +233,10 @@ theorem withLock_spec (hNS : NSet.Subset (nspace r N) S) {E : NSet (IName I)}
   hl_norm
   hl_pures
   hl_bind
-  iapply pwp_wand
+  iapply Lock.gwp_acquire (Lock.lock_callable hNS) hNE
   isplitl []
-  · iapply gwp_of_empty
-    iapply Lock.acquire_spec hNS hNE $$ Hl
-  iintro %v ⟨%hv, HP⟩
-  subst hv
+  · iexact Hl
+  iintro HP
   hl_pure_step
   iapply gwp_pure_reshape trivial
   hl_norm
@@ -248,12 +247,11 @@ theorem withLock_spec (hNS : NSet.Subset (nspace r N) S) {E : NSet (IName I)}
     iapply gwp_of_pwp
     hl_pures
     hl_bind
-    iapply pwp_wand
+    iapply Lock.gwp_release (Lock.lock_callable hNS) hNE
+    isplitl []
+    · iexact Hl
     isplitl [HP]
-    · iapply gwp_of_empty
-      iapply Lock.release_spec hNS hNE $$ Hl HP
-    iintro %w %hw
-    subst hw
+    · iexact HP
     hl_pures
     hl_value
     iapply HΦ $$ HΨ

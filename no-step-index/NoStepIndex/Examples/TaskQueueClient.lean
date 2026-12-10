@@ -45,15 +45,15 @@ handle of the queue is used.
   be stored in a queue that is one component of a bigger program, whose invariant stores tasks
   against the program's whole interface (`Examples/TaskQueueCompose.lean`).
 * **`main`**, for every implementation of the queue. The proof of `main` (`main_of_kit`) uses the
-  queue through a `QueueKit`: a persistent handle, the creation of a queue with its worker
-  (`QueueKit.init_spec`, the worker linked by the kit), and the link of a client of the queue's
-  interface. It creates the queue at a level `b` above `r`; the rest of the program is a client
-  of the queue at the level `r`, linked by the kit: it puts `helper` and `forever`, calls `decr`
-  directly, and waits for the flag (`wait_spec`, a closed proof over every domain that contains
-  the flag's names, used against the interface by `gwp_of_empty`). The queue of
-  `Examples/TaskQueue.lean` is a kit (`queueKit`: `init_spec_of_worker` with tasks against the
-  interface of the queue alone, `queue_link`), and so is the same code on a lock of
-  `Examples/Lock.lean` (`Examples/LayeredQueue.lean`). `main_spec`: `main n` returns `1`, the
+  queue through a `QueueKit` of `Examples/TaskQueue.lean`: a persistent handle, the creation of a
+  queue with its worker (`QueueKit.init_spec`, the worker linked by the kit), and the link of a
+  client of the queue's interface. It creates the queue at a level `b` above `r`; the rest of the
+  program is a client of the queue at the level `r`, linked by the kit: it puts `helper` and
+  `forever`, calls `decr` directly, and waits for the flag (`wait_spec`, a closed proof over every
+  domain that contains the flag's names, used against the interface by `gwp_of_empty`). The queue
+  of `Examples/TaskQueue.lean`, on a lock of `Examples/Lock.lean`, is a kit (`queueKit`:
+  `init_spec_of_worker` with tasks against the interface of the queue alone, `queue_link`).
+  `main_spec`: `main n` returns `1`, the
   instance of `main_of_kit` at `queueKit`; `main_safe` (`pwpAt_adequacy`, from the empty heap, at
   the ranks `Nat`, the flag at rank 0, the queue at rank 1, the program at the level 2): no thread
   of any reachable configuration is stuck (the main thread, the worker, and the tasks it runs,

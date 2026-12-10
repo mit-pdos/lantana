@@ -32,8 +32,10 @@ Reentrant calls go through the interface.
 of the ambient level, so a task may open every invariant of the level. The worker runs at the mask
 `cut b`.
 
-**Proofs.** The host-side code (`acquire`, `release`, `put`, `take`) is that of `TaskQueue.lean`,
-reproved for the new body (the content of the invariant changed; the proofs did not). `runTask`
+**Proofs.** The host-side code (`acquire`, `release`, `put`, `take`) is that of
+`TaskQueueCode.lean`, proved here directly on the queue's own invariant with the new body
+(`acquire_specF` and `release_specF` repeat the proofs of `Lock.acquire_spec` and
+`Lock.release_spec` at that body). `runTask`
 runs the task it takes out: the floor is eliminated (`floor_elim`, used by `iexact` through
 `fromAssumption_floor`) and the judgment, at the mask `E₀`, raised to the mask of the call.
 

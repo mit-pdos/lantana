@@ -38,7 +38,9 @@ The closed specifications `acquire_spec`, `release_spec` hold over every domain 
 that contain the names of the invariant; each call of `lockCalls l P` is then a closed program
 (`lock_call`), and these are an implementation by the layer (`lock_implements`, by
 `CallSpec.Implements.of_closed`) and the lock's operations, callable by its handle
-(`lock_callable`, by `CallSpec.Callable.of_closed`).
+(`lock_callable`, by `CallSpec.Callable.of_closed`). The task queue of `Examples/TaskQueue.lean`
+is built on this library: its content is the resource of a lock, and its operations are proved
+once from a callable lock.
 
 **The tests.**
 
