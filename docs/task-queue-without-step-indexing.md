@@ -392,8 +392,8 @@ These are proposals; the plan is the port lane's.
 * Two queues whose tasks put into each other are not covered by the class-based design.
   With the programs as they are, the worker of the first queue is forked before the second
   exists, so it cannot supply a permission for it. Lantana has no such example. The
-  interface version covers the case (§11.2): the two queues are at the same rank, and both
-  invariants are allocated after both queues exist.
+  static interface covers the case (§11.2, §11.4): the two queues are at the same rank, and
+  both are created by `init`.
 * In the class-based prototype a helper may call `runTask` only in tail position, because
   its bind rule takes a judgment without hypotheses inside. The port's `gwp` has a bind rule at any hypotheses, so
   the restriction should disappear there; this is untested. In the interface version (§11)
@@ -472,9 +472,13 @@ interface alone holds against every larger one (`pwp_sub_iface`; `decr_spec_sub`
 * **Two queues whose tasks call each other** (`TaskQueueCompose.lean`), the case that §10
   lists as not covered by the class-based design. A task of the first queue puts into the
   second a task that runs a task of the first, outside tail position, and puts a helper back.
-  The program is verified once against the union of the two interfaces; both invariants are
-  allocated at that union; both implementations are linked at once, each by
-  `queue_implements` (`queue_link_union`); `main2_safe` is the closed statement.
+  The tasks are specified per instance, against the union of the two interfaces (`ping_spec`,
+  `pong_spec`), and the two implementations link at once, each by `queue_implements`
+  (`queue_link_union`). `init` does not create two such queues per instance: it forks the
+  worker of the first, whose tasks are stored against an interface that mentions the second,
+  before the second exists. So the closed program is one proof against the static library
+  (§11.4), to which the per-instance part is moved by the bridge (`main2_spec`); `main2_safe`
+  is the closed statement.
 * **A queue whose tasks take a lock of another library** (`TaskQueueLock.lean`,
   `Lock.lean`). The lock is a first-order specification of calls, with its own
   implementation (`lock_implements`). The tasks are specified by the lock library's own
@@ -508,11 +512,11 @@ time. Two costs follow from that, and §11.4 removes both:
 * A program that creates the queue and then uses it is verified in two parts: the creation at
   the host, the rest against the interface, linked (`main_spec`).
 * The invariant of a queue mentions the interface of its tasks, and that interface mentions
-  the handles of the libraries the tasks call. So the invariants are allocated after the
-  physical state of all the libraries exists: creation is split into a program that only
-  allocates (`newQueue_spec`, which returns `queueRaw q`) and a ghost step (`isQueue_alloc`).
-  `init`, which forks its worker at creation, is therefore tied to the interface of one queue;
-  with several libraries the worker is forked afterwards, as client code (`pwp_worker`).
+  the handles of the libraries the tasks call. `init` allocates the invariant and forks the
+  worker at once, so it creates a queue only when all those libraries exist already
+  (`init_spec_of_worker`: the worker is linked at the creation; the tests with a lock create
+  the lock first). The order of creation follows the dependencies, and two queues whose tasks
+  call each other have no such order.
 
 Two more do not depend on the form of the interface:
 
