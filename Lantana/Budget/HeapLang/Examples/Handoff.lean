@@ -11,7 +11,7 @@ public import Lantana.Budget.HeapLang.ProofMode
 
 The handoff of `Lantana.HeapLang.Examples.Handoff` at a layer `ℓ`, for tasks of a depth `d`: a
 task asks a unit of the depth `d` at a layer below `ℓ` (`taskAt`, `isTask`, over the invariants
-below the task rank `rt` as in the plain file), and the receiver's inboxes and the containers of
+below the task rank `rt`, registering below it, as in the plain file), and the receiver's inboxes and the containers of
 the tasks are obligations of the layer `ℓ` created with one unit of fuel.  The invariant and its
 resources are restated with this fuel; `receive` has the depth above `d`.
 See `docs/budget.md`, §8. -/
@@ -42,7 +42,7 @@ def taskAt (Lt : Layer) (d : Depth) (P : IProp GF) (f a : Val) (K : OblIds) : IP
   iprop(□ ∀ (i : ThreadId) (G : OblIds) (p : Parent) (K' : OblIds) (C : List ECtxItem),
     threadExpr i C hl(v(&f) v(&a)) ∗ thKids i G ∗ thCarriers i G ∗
         Budget.unit G Lt d ∗ Par.kids p K' ∗ ⌜K ⊆ K'⌝ ∗ P -∗
-      lwpCut rt .NotStuck i ⊤ hl(v(&f) v(&a)) fun (rv : Val) => iprop(threadExpr i C hl(&rv) ∗
+      lwpCutReg rt .NotStuck i ⊤ hl(v(&f) v(&a)) fun (rv : Val) => iprop(threadExpr i C hl(&rv) ∗
         thKids i G ∗ thCarriers i G ∗ Par.kids p (K' \ K)))
 
 instance taskAt_hasRank (Lt : Layer) (d : Depth) (P : IPropAt GF rt) (f a : Val) (K : OblIds) :
@@ -365,7 +365,7 @@ theorem receive_spec (L : Layer) (i : ThreadId) (b : Loc) (g : OblId)
     iapply lwp_mupd
     gas_unit HB : d
     iunfold taskAt at Task
-    iapply lwp_lift_cut_wand (FullDomain.cut_subset_dom rt) $$ [HT HK HG HB Kc HP]
+    iapply lwp_lift_cut_reg_wand (FullDomain.cut_subset_dom rt) $$ [HT HK HG HB Kc HP]
     · iapply Task $$ %i %({c} : OblIds) %(Parent.obl c) %K %C
       iframe HT HK HG HB Kc HP
       ipureintro

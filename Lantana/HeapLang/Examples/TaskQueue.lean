@@ -10,15 +10,15 @@ public import Lantana.HeapLang.Examples.Queue
 /-! # A task queue, run by a forked worker thread
 
 The task queue of §7.3 of the paper: a queue (`Lantana.HeapLang.Examples.Queue`) of tasks
-`f a` as in the handoff (`Handoff.isTask rt`, over the invariants below the task rank `rt`), with
-`putTask q f a` (enqueue the pair `(f, a)`), `runTask q` (dequeue and run a task, if any) and a
-worker thread running `runTask` forever, forked by `init`. The task queue has rank
-`succ (succ rt)`.
+`f a` as in the handoff (`Handoff.isTask rt`, over the invariants below the task rank `rt`,
+registering formulas below it), with `putTask q f a` (enqueue the pair `(f, a)`), `runTask q`
+(dequeue and run a task, if any) and a worker thread running `runTask` forever, forked by
+`init`. The task queue has rank `succ (succ rt)`.
 
 The task's obligations are those of the queued element: while the task waits in the queue
 they are children of the worker's inbox, and `runTask` runs the task with the fuel of the
 fresh container they move into (`Queue.dequeue_spec`), lifted to the task's layer
-(`Obl.fuel_extend_set`) and to the full domain (`lwp_lift_cut_wand`), then discharges the
+(`Obl.fuel_extend_set`) and to the full domain (`lwp_lift_cut_reg_wand`), then discharges the
 container.
 
 ## Specifications
@@ -229,7 +229,7 @@ theorem runTask_spec : ∃ μ : Measure, ∀ (m : Measure) (b : Bool) (wg : OblI
       lwp_expr_simp
       imod Obl.fuel_extend_set (G.insert g) hlt μt $$ Ft with Ft
       iapply lwp_mupd
-      iapply lwp_lift_cut_wand (FullDomain.cut_subset_dom rt) $$ [HT HK Hb Ft Kg HP]
+      iapply lwp_lift_cut_reg_wand (FullDomain.cut_subset_dom rt) $$ [HT HK Hb Ft Kg HP]
       · iapply Task $$ %i %(G.insert g) %(Parent.obl g) %B %C
         iframe HT HK Hb Ft Kg HP
         ipureintro
@@ -271,7 +271,7 @@ theorem runTask_spec : ∃ μ : Measure, ∀ (m : Measure) (b : Bool) (wg : OblI
       lwp_expr_simp
       imod Obl.fuel_extend_set ((G.insert g).insert ng) hlt μt $$ Ft with Ft
       iapply lwp_mupd
-      iapply lwp_lift_cut_wand (FullDomain.cut_subset_dom rt) $$ [HT HK HG Ft Kg HP]
+      iapply lwp_lift_cut_reg_wand (FullDomain.cut_subset_dom rt) $$ [HT HK HG Ft Kg HP]
       · iapply Task $$ %i %((G.insert g).insert ng) %(Parent.obl g) %B %C
         iframe HT HK HG Ft Kg HP
         ipureintro

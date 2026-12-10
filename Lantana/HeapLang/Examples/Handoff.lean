@@ -6,7 +6,7 @@ module
 
 public import NoStepIndex.Ghost.Lib.GhostVar
 public import Lantana.ProgramLogic.Coind
-public import Lantana.ProgramLogic.CutLift
+public import Lantana.Trace.CutReg
 public import Lantana.HeapLang.Examples.Lib
 
 /-! # A handoff cell
@@ -14,8 +14,9 @@ public import Lantana.HeapLang.Examples.Lib
 `send b f a` puts a task `f a` into the cell `b`, and `receive b`
 waits for a task and runs it. A task comes with the obligations `K` it discharges, and its
 specification `taskAt rt ℓt μ P f a K` is a higher-order one, stored in the invariant: a judgment
-over the invariants below the task rank `rt` (`lwpCut rt`) with a fixed postcondition;
-`isTask rt ℓ f a K` hides the layer `ℓt < ℓ` of its fuel and its resource `P : IPropAt GF rt`.
+over the invariants below the task rank `rt` that registers formulas below it (`lwpCutReg rt`),
+with a fixed postcondition; `isTask rt ℓ f a K` hides the layer `ℓt < ℓ` of its fuel and its
+resource `P : IPropAt GF rt`.
 
 The receiver's thread owns an inbox obligation `g` (layer `0`, no children). The invariant
 `handoffInv` holds the cell's state and the current inbox (a ghost variable, half of it with the
@@ -29,7 +30,7 @@ receiver): empty, or a task waiting in a container `c` below the inbox, or taken
   discharged, a new one is created with fresh fuel, `Obl.new` below the thread), so each inbox
   sees finitely many steps; with a task, the container moves up to the thread (`Obl.move_up`),
   the inbox is discharged, and the task runs with the container's fuel (`taskAt`, lifted to the
-  full domain by `lwp_lift_cut_wand`), after which the container is discharged. Measure `10` (a
+  full domain by `lwp_lift_cut_reg_wand`), after which the container is discharged. Measure `10` (a
   task brings its own fuel). The handoff has rank `succ rt`.
 
 The guarantee `guar_isHandoff`: always, the cell holds `NONE` or a task (`handoffTr`, through
@@ -126,7 +127,7 @@ def taskAt (ℓt : Layer) (μ : Measure) (P : IProp GF) (f a : Val) (K : OblIds)
   iprop(□ ∀ (i : ThreadId) (G : OblIds) (p : Parent) (K' : OblIds) (C : List ECtxItem),
     threadExpr i C hl(v(&f) v(&a)) ∗ thKids i G ∗ thCarriers i G ∗
         ([∗set] g ∈ G, Obl.fuel g ℓt μ) ∗ Par.kids p K' ∗ ⌜K ⊆ K'⌝ ∗ P -∗
-      lwpCut rt .NotStuck i ⊤ hl(v(&f) v(&a)) fun (rv : Val) => iprop(threadExpr i C hl(&rv) ∗
+      lwpCutReg rt .NotStuck i ⊤ hl(v(&f) v(&a)) fun (rv : Val) => iprop(threadExpr i C hl(&rv) ∗
         thKids i G ∗ thCarriers i G ∗ Par.kids p (K' \ K)))
 
 instance taskAt_hasRank (ℓt : Layer) (μ : Measure) (P : IPropAt GF rt) (f a : Val)
@@ -469,7 +470,7 @@ theorem receive_spec : ∃ μ : Measure, ∀ (i : ThreadId) (b : Loc) (g : OblId
     lwp_expr_simp
     iapply lwp_mupd
     iunfold taskAt at Task
-    iapply lwp_lift_cut_wand (FullDomain.cut_subset_dom rt) $$ [HT HK HG Fμ Kc HP]
+    iapply lwp_lift_cut_reg_wand (FullDomain.cut_subset_dom rt) $$ [HT HK HG Fμ Kc HP]
     · iapply Task $$ %i %({c} : OblIds) %(Parent.obl c) %K %C
       iframe HT HK HG Kc HP
       isplitl [Fμ]
