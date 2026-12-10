@@ -1,0 +1,349 @@
+import NoStepIndex.Examples.Lock
+import NoStepIndex.Tower.InvFam
+
+/-! # The lock as a static library (draft) -/
+
+noncomputable section
+
+namespace NoStepIndex
+namespace LockStatic
+open Iris Iris.BI Iris.ProofMode ORA
+open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
+open Iris.HeapLang (Loc Exp Val State BaseLit)
+open ToVal (ofVal)
+open HeapLangNotation
+open TaskQueue (QBase QProp Cfg QIface acquireV releaseV)
+open Lock
+
+variable {I : Type} [Rank I] {U : Type → Type}
+
+/-! ## The static call specification -/
+
+/-- The token of the lock instance `p = (l, x)`, the lock `l` created at the entry `x` of the
+table: the pair value `(l, x)` registered in `γ`. -/
+abbrev lockTok (γ : Nat) (p : Val × Val) : QProp I U := tok γ hl_val((&p.1, &p.2))
+
+/-- The token of a lock instance has the least rank: it is ownership of the base. -/
+example (γ : Nat) (p : Val × Val) : HasRank (lockTok γ p : QProp I U) Rank.zero ∧
+    Persistent (lockTok γ p : QProp I U) :=
+  ⟨inferInstance, inferInstance⟩
+
+/-- Creation as a call: `newLock #()` takes the resource `Res x` of an entry `x` of the table,
+chosen by the caller, and returns a lock `l` with the token of `(l, x)`. -/
+def newLockCalls (γ : Nat) (Res : Val → QProp I U) : CallSpec (QProp I U) (IName I) Exp Val where
+  spec _ _ e Q := iprop(⌜e = hl(v(&newLockV) #())⌝ ∗
+    ∃ x, Res x ∗ ∀ l, tok γ hl_val((&l, &x)) -∗ Q l)
+  mono _ _ _ _ _ _ := .rfl
+  wand := by
+    intro W E e Q Q'
+    iintro ⟨⟨%h, %x, HR, HQ⟩, HQQ⟩
+    isplitr
+    · ipureintro; exact h
+    · iexists x
+      isplitl [HR]
+      · iexact HR
+      · iintro %l #Htok
+        iapply HQQ
+        iapply HQ
+        iexact Htok
+  not_value := by
+    intro W E e Q
+    iintro ⟨%h, -⟩
+    ipureintro; rw [h]; rfl
+  mask_mono _ _ _ _ _ _ := .rfl
+
+variable {γ : Nat} {Res : Val → QProp I U}
+
+/-- The creation call, unfolded. -/
+theorem newLockCalls_spec {W : Cfg I U → QProp I U} {E : NSet (IName I)} {e : Exp}
+    {Q : Val → QProp I U} :
+    (newLockCalls γ Res).spec W E e Q = iprop(⌜e = hl(v(&newLockV) #())⌝ ∗
+      ∃ x, Res x ∗ ∀ l, tok γ hl_val((&l, &x)) -∗ Q l) :=
+  rfl
+
+/-- The creation call is first order. -/
+instance firstOrder_newLockCalls : (newLockCalls γ Res).FirstOrder :=
+  ⟨fun _ _ _ _ _ => .rfl⟩
+
+/-- The calls of every registered lock: the family, over the instances `(l, x)`, of the calls of
+the lock `l` protecting the entry `Res x`, each under the token of `(l, x)`. -/
+abbrev lockFamily (γ : Nat) (Res : Val → QProp I U) : CallSpec (QProp I U) (IName I) Exp Val :=
+  CallSpec.family (lockTok γ) fun p => lockCalls p.1 (Res p.2)
+
+/-- The lock library over the table `Res`: creation, and the calls of every registered lock. -/
+def lockLib (γ : Nat) (Res : Val → QProp I U) : CallSpec (QProp I U) (IName I) Exp Val :=
+  newLockCalls γ Res ∪ lockFamily γ Res
+
+/-- The lock library, unfolded: a creation call, or a call of a lock whose token is given. -/
+theorem lockLib_spec {W : Cfg I U → QProp I U} {E : NSet (IName I)} {e : Exp}
+    {Q : Val → QProp I U} :
+    (lockLib γ Res).spec W E e Q =
+      iprop((newLockCalls γ Res).spec W E e Q ∨
+        ∃ p : Val × Val, lockTok γ p ∗ (lockCalls p.1 (Res p.2)).spec W E e Q) :=
+  rfl
+
+/-- The interface of the lock library: its calls, in any evaluation context. -/
+abbrev lockLibIface (γ : Nat) (Res : Val → QProp I U) : QIface I U := (lockLib γ Res).iface
+
+/-- The lock library is first order: no call takes a callback. -/
+instance firstOrder_lockLib : (lockLib γ Res).FirstOrder :=
+  CallSpec.firstOrder_union
+
+/-- The lock library frames persistent propositions, as every first-order specification does, and
+so does its interface. -/
+example : (lockLib γ Res).PersFrame ∧ (lockLibIface γ Res).PersFrame :=
+  ⟨inferInstance, inferInstance⟩
+
+/-- The creation call preserves fitting at every rank at which every entry of the table fits. -/
+theorem newLockCalls_fitsAt {b : I} (hRes : ∀ x, Fits b (Res x)) :
+    (newLockCalls γ Res).FitsAt b :=
+  ⟨fun _ _ _ _ _ _ hQ => (fits_pure _ _).sep
+    (Fits.exists fun x => (hRes x).sep (Fits.forall fun l => (fits_tok b γ _).wand (hQ l)))⟩
+
+/-- The lock library preserves fitting at every rank at which every entry of the table fits. -/
+theorem lockLib_fitsAt_of_fits {b : I} (hRes : ∀ x, Fits b (Res x)) :
+    (lockLib γ Res).FitsAt b :=
+  haveI := newLockCalls_fitsAt (γ := γ) hRes
+  haveI : ∀ p : Val × Val, (lockCalls (U := U) p.1 (Res p.2)).FitsAt b :=
+    fun p => lockCalls_fitsAt (hRes p.2)
+  CallSpec.FitsAt.union (h₂ := CallSpec.FitsAt.family fun _ => fits_tok b γ _)
+
+/-- The lock library over a table of rank `r` preserves fitting at every rank from `r` on. -/
+theorem lockLib_fitsAt_of_le {r b : I} [∀ x, HasRank (Res x) r] (h : r ≤ b) :
+    (lockLib γ Res).FitsAt b :=
+  lockLib_fitsAt_of_fits fun _ => HasRank.fits_of_le h
+
+/-- The lock library over a table of rank `r` preserves fitting at `r`; so does its interface, by
+instance search. -/
+instance lockLib_fitsAt {r : I} [∀ x, HasRank (Res x) r] : (lockLib γ Res).FitsAt r :=
+  lockLib_fitsAt_of_le Rank.le_rfl
+
+/-! ## The rules of the clients -/
+
+section Client
+
+variable {S : NSet (IName I)} {d : Label I QBase U → QProp I U} {J : QIface I U}
+  {X : Cfg I U → QProp I U} {E : NSet (IName I)} {e : Exp} {Φ : Val → QProp I U}
+
+variable (Res) in
+/-- The rule of `newLock` for the clients of the library, over any domain, against an ambient
+interface that contains the interface of the library, at any mask and any coinduction
+hypothesis: the call takes the resource of an entry `x` and returns a lock `l` with the token of
+`(l, x)`. -/
+theorem pwp_newLock [Iface.Sub (lockLibIface γ Res) J] (x : Val) :
+    Res x ∗ (∀ l, tok γ hl_val((&l, &x)) -∗ Φ l) ⊢ pwp S d J X E hl(v(&newLockV) #()) Φ := by
+  refine Entails.trans ?_ (CallSpec.pwp_call_sub (C := lockLib γ Res))
+  rw [lockLib_spec, newLockCalls_spec]
+  iintro ⟨HR, HΦ⟩
+  ileft
+  isplitr
+  · ipureintro; rfl
+  iexists x
+  isplitl [HR]
+  · iexact HR
+  · iexact HΦ
+
+variable (Res) in
+/-- The rule of `acquire` for the clients of the library: the token of the lock `l` created at
+the entry `x`; the call returns `#()` with `Res x`. -/
+theorem pwp_acquire_tok [Iface.Sub (lockLibIface γ Res) J] {l x : Val} :
+    tok γ hl_val((&l, &x)) ∗ (Res x -∗ Φ hl_val(#())) ⊢ pwp S d J X E hl(v(&acquireV) v(&l)) Φ := by
+  refine Entails.trans ?_ (CallSpec.pwp_call_sub (C := lockLib γ Res))
+  rw [lockLib_spec]
+  refine Entails.trans ?_ or_intro_r
+  refine Entails.trans ?_ (exists_intro (l, x))
+  rw [lockCalls_spec]
+  iintro ⟨#Htok, HΦ⟩
+  isplitr
+  · iexact Htok
+  ileft
+  isplitr
+  · ipureintro; rfl
+  · iexact HΦ
+
+variable (Res) in
+/-- The rule of `release` for the clients of the library: the token of the lock `l` created at
+the entry `x`; the call takes `Res x` and returns `#()`. -/
+theorem pwp_release_tok [Iface.Sub (lockLibIface γ Res) J] {l x : Val} :
+    tok γ hl_val((&l, &x)) ∗ Res x ∗ Φ hl_val(#()) ⊢ pwp S d J X E hl(v(&releaseV) v(&l)) Φ := by
+  refine Entails.trans ?_ (CallSpec.pwp_call_sub (C := lockLib γ Res))
+  rw [lockLib_spec]
+  refine Entails.trans ?_ or_intro_r
+  refine Entails.trans ?_ (exists_intro (l, x))
+  rw [lockCalls_spec]
+  iintro ⟨#Htok, HR, HΦ⟩
+  isplitr
+  · iexact Htok
+  iright
+  isplitr
+  · ipureintro; rfl
+  isplitl [HR]
+  · iexact HR
+  · iexact HΦ
+
+/-- The family of the locks' calls is contained in every interface that contains the interface
+of the library. -/
+instance sub_lockFamily [h : Iface.Sub (lockLibIface γ Res) J] :
+    Iface.Sub (lockFamily γ Res).iface J :=
+  ⟨Iface.le_trans CallSpec.iface_le_union_right h.le⟩
+
+variable (Res) in
+/-- **The bridge of the library.** Given the token of the lock `l` created at the entry `x`, a
+weakest precondition against the per-instance interface `lockIface l (Res x)` joined with an
+ambient interface `J` that contains the interface of the library and frames persistent
+propositions is one against `J` (`CallSpec.pwp_of_instance`). So the per-instance rules
+(`pwp_acquire`, `pwp_release`) and every client lemma proved against every interface that
+contains `lockIface l P` apply to the static interface. -/
+theorem pwp_of_lock [Iface.Sub (lockLibIface γ Res) J] [J.PersFrame] {l x : Val} :
+    tok γ hl_val((&l, &x)) ∗ pwp S d (lockIface l (Res x) ∪ J) X E e Φ ⊢ pwp S d J X E e Φ :=
+  CallSpec.pwp_of_instance (tok := lockTok γ) (C := fun p => lockCalls p.1 (Res p.2)) (h := (l, x))
+
+end Client
+
+/-! ## The handle: one master invariant -/
+
+section Handle
+
+/-- The handle of the library: one master invariant, in the namespace `M` at the rank
+`Rank.succ r`, that holds, for every registered pair `(l, x)`, the handle `isLock r N l (Res x)`
+of the lock `l` protecting the entry `Res x` (an invariant family over the tokens of the
+registry `γ`, `invFam`). -/
+abbrev lockFam (r : I) (N M : Name → Prop) (γ : Nat) (Res : Val → QProp I U)
+    [∀ x, HasRank (Res x) r] : QProp I U :=
+  invFam M γ (fun k => iprop(∃ l x, ⌜k = hl_val((&l, &x))⌝ ∗ isLock r N l (Res x)))
+    (r := Rank.succ r)
+
+/-- The handle of the library is persistent, of rank `Rank.succ (Rank.succ r)`. -/
+example {r : I} {N M : Name → Prop} [∀ x, HasRank (Res x) r] :
+    Persistent (lockFam r N M γ Res) ∧ HasRank (lockFam r N M γ Res) (Rank.succ (Rank.succ r)) :=
+  ⟨inferInstance, inferInstance⟩
+
+end Handle
+
+/-! ## The implementation, stated once -/
+
+section Impl
+
+variable {r : I} {N M : Name → Prop} [∀ x, HasRank (Res x) r] {S : NSet (IName I)}
+  {D : (r : I) → U (Carrier QBase U r) → QProp I U}
+
+/-- **The implementation of creation.** For every client domain `S`, every client interface `J`
+and every residual interface `J'`, the master invariant implements the creation call, with the
+names of the locks' invariants and of the master invariant: run `newLock`, allocate the lock
+invariant over the new cell with the resource `Res x` handed over by the caller
+(`isLock_alloc`), register `(l, x)` in the master invariant (`invFam_register`, which gives the
+token) and return the lock with its token. It runs no client code: it is closed
+(`Implements.of_closed`). -/
+theorem newLockCalls_implements {J J' : QIface I U} (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+    (newLockCalls γ Res).Implements S (dec D) J
+      (NSet.union (nspace r N) (nspace (Rank.succ r) M)) (lockFam r N M γ Res) J' := by
+  refine CallSpec.Implements.of_closed fun E e Q hE => ?_
+  have hNS : NSet.Subset (nspace r N)
+      (NSet.union S (NSet.union (nspace r N) (nspace (Rank.succ r) M))) :=
+    fun k hk => Or.inr (Or.inl hk)
+  have hMS : NSet.Subset (nspace (Rank.succ r) M)
+      (NSet.union S (NSet.union (nspace r N) (nspace (Rank.succ r) M))) :=
+    fun k hk => Or.inr (Or.inr hk)
+  have hME : NSet.Subset (nspace (Rank.succ r) M) E := fun k hk => hE k (Or.inr hk)
+  rw [newLockCalls_spec]
+  iintro ⟨#Hfam, %he, %x, HR, HQ⟩
+  subst he
+  iapply pwp_fupd
+  iapply newLock_spec
+  iintro %c Hc
+  imod isLock_alloc (D := D) (r := r) (N := N) (P := Res x) (c := c) hN hNS $$ [Hc HR]
+    with #Hlock
+  · isplitl [Hc]
+    · iexact Hc
+    · iexact HR
+  imod invFam_register (D := D) hMS hME hl_val((#c, &x)) $$ [Hfam Hlock] with #Htok
+  · isplitl []
+    · iexact Hfam
+    · iexists hl_val(#c), x
+      isplitr
+      · ipureintro; rfl
+      · iexact Hlock
+  imodintro
+  iapply HQ
+  iexact Htok
+
+/-- **The implementation of the locks' calls.** The family of the calls of the registered locks
+is implemented by the master invariant (`Implements.family`): the per-instance `lock_implements`,
+raised to the common names, with the lookup of the lock's handle from the master invariant and
+the token of `(l, x)` (`invFam_lookup`, then the injectivity of pairing). -/
+theorem lockFamily_implements {J J' : QIface I U} :
+    (lockFamily γ Res).Implements S (dec D) J
+      (NSet.union (nspace r N) (nspace (Rank.succ r) M)) (lockFam r N M γ Res) J' := by
+  refine CallSpec.Implements.family (Rh := fun p => isLock r N p.1 (Res p.2))
+    (fun p => (lock_implements (l := p.1) (P := Res p.2)).mono (fun _ hk => Or.inl hk) .rfl
+      (Iface.le_refl J')) ?_
+  rintro ⟨l, x⟩ T E hT hE
+  iintro H
+  imod invFam_lookup (D := D) (NSet.Subset.trans (fun k hk => hT k (Or.inr hk))
+      (NSet.subset_union_right _ _)) (fun k hk => hE k (hT k (Or.inr hk))) $$ H
+    with ⟨%l', %x', %hk, #Hl⟩
+  cases hk
+  imodintro
+  iexact Hl
+
+/-- **The implementation of the library, stated once.** For every client domain `S`, every client
+interface `J` and every residual interface `J'`, the master invariant implements the calls of the
+library, with the names of the locks' invariants (`nspace r N`) and of the master invariant
+(`nspace (Rank.succ r) M`): the union (`Implements.union_shared`) of creation
+(`newLockCalls_implements`) and of the family of the locks' calls (`lockFamily_implements`). -/
+theorem lockLib_implements {J J' : QIface I U} (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+    (lockLib γ Res).Implements S (dec D) J
+      (NSet.union (nspace r N) (nspace (Rank.succ r) M)) (lockFam r N M γ Res) J' :=
+  CallSpec.Implements.union_shared (newLockCalls_implements hN) lockFamily_implements
+
+end Impl
+
+/-! ## Linking, and the master invariant -/
+
+section Link
+
+variable [InvGS I QBase U] {a r b : I} {N M : Name → Prop} [∀ x, HasRank (Res x) r]
+
+/-- Allocation of the master invariant, at a level `b` above its rank `Rank.succ r`: from the
+authority of the empty registry `γ`. -/
+theorem lockFam_alloc (hb : Rank.succ r < b) (hM : ∀ l : List Name, ∃ i, i ∉ l ∧ M i)
+    {E : NSet (IName I)} :
+    tokAuth γ [] ⊢ fupd (cut b) (dec InvGS.interp) E E (lockFam r N M γ Res) :=
+  invFam_alloc_level hb hM
+
+/-- **Linking the library.** A client at any level `a` against the interface of the library,
+with the master invariant, is a closed program at every level `b ≥ a` above the rank
+`Rank.succ r` of the master invariant (`CallSpec.pwpAt_link_names`). -/
+theorem lockLib_link (ha : a ≤ b) (hb : Rank.succ r < b)
+    (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) {e : Exp} {Φ : Val → QProp I U} :
+    lockFam r N M γ Res ∗ pwpAt a (lockLibIface γ Res) ⊥ (cut a) e Φ ⊢
+      pwpAt b ∅ ⊥ (cut b) e Φ :=
+  have hrb : r < b := Rank.lt_trans (Rank.lt_succ r) hb
+  have hT : NSet.Subset (NSet.union (nspace r N) (nspace (Rank.succ r) M)) (cut b) :=
+    fun k hk => hk.elim (nspace_subset_cut hrb k) (nspace_subset_cut hb k)
+  CallSpec.pwpAt_link_names ha hT (lockLib_implements hN)
+    fun k hk => hk.elim (cut_mono ha k) (hT k)
+
+/-- **A closed program from a client of the library.** From the authority of the empty registry
+`γ`, a client at any level `a` against the interface of the library is a closed program at every
+level `b ≥ a` above `Rank.succ r`: allocate the master invariant (`lockFam_alloc`) and link
+(`lockLib_link`). -/
+theorem lockLib_closed (ha : a ≤ b) (hb : Rank.succ r < b)
+    (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hM : ∀ l : List Name, ∃ i, i ∉ l ∧ M i)
+    {e : Exp} {Φ : Val → QProp I U} :
+    tokAuth γ [] ∗ pwpAt a (lockLibIface γ Res) ⊥ (cut a) e Φ ⊢ pwpAt b ∅ ⊥ (cut b) e Φ := by
+  iintro ⟨Hauth, Hwp⟩
+  iapply fupd_pwp
+  imod lockFam_alloc (N := N) (Res := Res) hb hM $$ Hauth with #Hfam
+  imodintro
+  iapply lockLib_link ha hb hN
+  isplitr
+  · iexact Hfam
+  · iexact Hwp
+
+end Link
+
+end LockStatic
+end NoStepIndex
+
+end
