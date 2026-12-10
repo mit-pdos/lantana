@@ -14,6 +14,12 @@ concludes `W (E, .run h, Φ)`. The two common pairs:
   coinduction (`pwp_pcoind`): a rule proves `pwp S d J X E (.run h) Φ`, and its continuation
   concludes with the coinduction hypothesis (`ileft`) or with `pwp` (`iright`, then a rule).
 
+Both are covered by the pair `(gwp S d J g g, gwp S d J r g)` at any hypotheses `r` (usable at
+once) and `g` (usable after a step), with `hstep := gwp_hstep` (`wpPre_gwp`): at `r = g = ⊥` it
+is the first; at `r = ⊥`, `g = X` it concludes `pwp S d J X`, from a continuation in
+`gwp S d J X X`, which `X` and `pwp S d J X` both give (`gwp_base`, `gwp_of_guard`) and which goes
+on by a rule at `(X, X)`.
+
 **Interrupts off** (`step_*_fupd`; `step_*` is the same with `E' = E` and no masked update).
 With `pre` and `post` the points-to assertions of exactly the cells that the instruction reads
 and writes, other than `pc h` and `ie h`:
@@ -562,6 +568,16 @@ theorem pwp_hstep {J : Iface PROP Nm (MExpr P) Empty}
     {X : NSet Nm × MExpr P × (Empty → PROP) → PROP} (a : NSet Nm × MExpr P × (Empty → PROP)) :
     wpPre S d (fun a => iprop(X a ∨ pwp S d J X a.1 a.2.1 a.2.2)) a ⊢ pwp S d J X a.1 a.2.1 a.2.2 :=
   wpPre_pwp
+
+omit [BIAffine PROP] in
+/-- The pair `(gwp S d J g g, gwp S d J r g)`, against any interface and at any hypotheses: a step
+whose continuation is in the weakest precondition at the guarded hypothesis `g`, now usable at
+once, is in the weakest precondition at `(r, g)` (`wpPre_gwp`). At `r = g = ⊥` it is
+`pwp_bot_hstep`. -/
+theorem gwp_hstep {J : Iface PROP Nm (MExpr P) Empty}
+    {r g : NSet Nm × MExpr P × (Empty → PROP) → PROP} (a : NSet Nm × MExpr P × (Empty → PROP)) :
+    wpPre S d (fun a => gwp S d J g g a.1 a.2.1 a.2.2) a ⊢ gwp S d J r g a.1 a.2.1 a.2.2 :=
+  wpPre_gwp
 
 /-! ## Interrupts off
 
