@@ -10,12 +10,13 @@ one program, verified once, and composed in every way the composition layer offe
 (`Program/Compose.lean`, `Tower/Compose.lean`). A counter cell `c`, a lock `l` that protects
 `counterRes c = ∃ n, c ↦ #n`, and a queue `q`:
 
-    main3 := λ _, let c := ref #0; let l := newLock #(); let q := newQueue #();
+    main3 := λ _, let c := ref #0; let l := newLock #(); let q := init #();
                put q (incr, (l, c)); put q (incr, (l, c)); runTask q; runTask q;
                acquire l; let n := !c; release l; n
 
 (`main3V`; `incr` is the counter of `Examples/Lock.lean`: acquire `l`, add one to `c`, release
-`l`.) The client part, once the three components exist, is `client3E q l c`; its interface is
+`l`; `init` creates the queue and forks its worker.) The client part, once the three components
+exist, is `client3E q l c`; its interface is
 
     qlIface r q l c  :=  queueIface r q ∪ lockIface l (counterRes c).
 
@@ -31,15 +32,17 @@ one program, verified once, and composed in every way the composition layer offe
   (`pwp_incr`). At the union it is the specification of a task of the queue,
   `taskWp r (qlIface r q l c) incr (l, c)` (`incr_taskWp`), with no new proof about `incr`: the
   queue's invariant stores tasks that call the lock through the ambient interface.
-* **Allocation after all the components exist.** The queue's invariant stores tasks against
-  `qlIface r q l c`, which mentions the lock and the counter. So the counter, the lock cell and
-  the queue are created by programs (`pwp_alloc`, `newLock_spec`, `newQueue_spec`), and then the
-  lock invariant (`isLock_alloc`) and the queue invariant at the union interface
-  (`isQueue_alloc`) are allocated by ghost steps. `main3_of_link` does this once, for any way of
-  linking the client with the two handles.
-* **Linking in both orders**, from the same client proof and the two implementations
-  (`queue_implements`, `lock_implements`), with no new proof about either library's code. Both
-  give a closed judgment at every level `b` above the rank `r` of the two invariants.
+* **The queue created last, with its worker.** The queue's invariant stores tasks against
+  `qlIface r q l c`, which mentions the lock and the counter. So the counter and the lock are
+  created first (`pwp_alloc`, `newLock_spec`, and the lock invariant by a ghost step,
+  `isLock_alloc`), and then the queue by `init` (`init_spec_of_worker`), which allocates the queue
+  invariant at the union interface at `q` and forks the worker. The worker is client code
+  against the union (`pwp_worker`), linked with the two handles as the rest of the program is.
+  `main3_of_link` does this once, for any way of linking clients with the two handles.
+* **Linking in both orders**, from the same client proofs (the worker and the client part) and
+  the two implementations (`queue_implements`, `lock_implements`), with no new proof about either
+  library's code. Both give a closed judgment at every level `b` above the rank `r` of the two
+  invariants.
   - Sequentially (`link_seq`, so `main3_spec_seq`): the queue first, with the first-order lock
     passing through as the residual interface (`CallSpec.pwp_link_residual`), then the lock
     (`CallSpec.pwp_link_implements`). This is `lock_pass_link` of `Examples/Lock.lean`, as it is:
@@ -64,8 +67,9 @@ one program, verified once, and composed in every way the composition layer offe
   invariant of the second library whose label names the first (`savedProp_lookup_alloc`); then
   the program runs, with its native invariants of rank `r` above them, and both label resources
   are still there at the end (`main3_labels`).
-* **Adequacy.** From the empty heap, no thread of a reachable configuration is stuck, and a value
-  returned by the main thread is an integer: `main3_safe` (no application labels, the queue and
+* **Adequacy.** From the empty heap, no thread of a reachable configuration is stuck (the main
+  thread, the worker and the tasks it runs), and a value returned by the main thread is an
+  integer: `main3_safe` (no application labels, the queue and
   the lock at rank `0`, the level `1`, through the sequential link) and `main3_safe_labels` (at
   the greatest solution `savedLookupGfp` of the sum of the two open blocks, through
   `main3_labels` and the simultaneous link: the label resources at rank `0`, the queue and the
@@ -87,21 +91,21 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open TaskQueue (QBase QProp Cfg QIface acquireV releaseV putV runTaskV newQueueV queueCalls
-  queueIface taskWp isQueue pwp_put pwp_runTask newQueue_spec isQueue_alloc queue_implements
+open TaskQueue (QBase QProp Cfg QIface acquireV releaseV putV runTaskV initV queueCalls
+  queueIface taskWp isQueue pwp_put pwp_runTask pwp_worker init_spec_of_worker queue_implements
   exists_not_mem_even exists_not_mem_odd)
 open Lock (newLockV incrV lockIface isLock counterRes fits_counterRes pwp_incr pwp_acquire
   pwp_release newLock_spec isLock_alloc lock_implements lock_pass_link)
 
 /-! ## The program -/
 
-/-- The main program: allocate the counter `c`, the lock `l` that protects it and the queue `q`;
-put two tasks that increment the counter under the lock; run two tasks of the queue; then read
-the counter under the lock and return what it read. -/
+/-- The main program: allocate the counter `c`, the lock `l` that protects it and the queue `q`
+(with its worker); put two tasks that increment the counter under the lock; run two tasks of the
+queue; then read the counter under the lock and return what it read. -/
 def main3V : Val := hl_val(λ _,
   let c := ref(#0);
   let l := v(&newLockV) #();
-  let q := v(&newQueueV) #();
+  let q := v(&initV) #();
   v(&putV) q (v(&incrV), (l, c));
   v(&putV) q (v(&incrV), (l, c));
   v(&runTaskV) q;
@@ -242,19 +246,20 @@ section Main
 
 variable [InvGS I QBase U] {r b : I} {Nq Nl : Name → Prop}
 
-/-- The main program at every level `b` above `r`, from any way `link` of linking the client, at
-the level `r`, with the handles of the queue and the lock, both of rank `r`. The counter, the
-lock cell and the queue are created by programs (`newLock_spec`, `newQueue_spec`); then the lock
-invariant (`isLock_alloc`) and the queue invariant, with tasks against the union of the two
-interfaces (`isQueue_alloc`), are allocated; the rest is the client (`client3_spec`), linked. -/
+/-- The main program at every level `b` above `r`, from any way `link` of linking clients (every
+expression, every postcondition), at the level `r`, with the handles of the queue and the lock,
+both of rank `r`. The counter and the lock cell are created by programs (`newLock_spec`) and the
+lock invariant is allocated (`isLock_alloc`); then `init` creates the queue
+(`init_spec_of_worker`), with its invariant whose tasks are against the union of the two
+interfaces at the new queue, and forks the worker, a client (`pwp_worker`), linked; the rest is
+the client (`client3_spec`), linked. -/
 theorem main3_of_link (hrb : r < b) (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧ Nq i)
     (hNl : ∀ l : List Name, ∃ i, i ∉ l ∧ Nl i)
-    (link : ∀ (q l : Val) (c : Loc) [HasRank (counterRes (U := U) c) r],
+    (link : ∀ (q l : Val) (c : Loc) [HasRank (counterRes (U := U) c) r] (e : Exp)
+      (Φ : Val → QProp I U),
       iprop(isQueue r Nq q (qlIface r q l c) ∗ isLock r Nl l (counterRes (U := U) c)) ∗
-        pwpAt r (qlIface r q l c) ⊥ (cut r) (client3E q l c) (fun v => iprop(⌜result3 v⌝)) ⊢
-        pwpAt b ∅ ⊥ (cut b) (client3E q l c) (fun v => iprop(⌜result3 v⌝))) :
+        pwpAt r (qlIface r q l c) ⊥ (cut r) e Φ ⊢ pwpAt b ∅ ⊥ (cut b) e Φ) :
     ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&main3V) #()) (fun v => iprop(⌜result3 v⌝)) := by
-  have hNqH : NSet.Subset (nspace r Nq) (cut b) := nspace_subset_cut hrb
   have hNlH : NSet.Subset (nspace r Nl) (cut b) := nspace_subset_cut hrb
   hl_rec
   hl_bind
@@ -264,14 +269,6 @@ theorem main3_of_link (hrb : r < b) (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧
   hl_bind
   iapply newLock_spec
   iintro %lc Hl
-  hl_pures
-  hl_bind
-  iapply pwp_wand
-  isplitl []
-  · iapply newQueue_spec
-  iintro %q Hq
-  hl_pure
-  hl_pure
   haveI : HasRank (counterRes (U := U) c) r := ⟨fits_counterRes r c⟩
   imod isLock_alloc (D := InvGS.interp) (r := r) (N := Nl) (P := counterRes c) (c := lc) hNl
     hNlH $$ [Hl Hc] with #Hlock
@@ -279,8 +276,24 @@ theorem main3_of_link (hrb : r < b) (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧
     · iexact Hl
     · iexists 0
       iexact Hc
-  imod isQueue_alloc (r := r) (N := Nq) (q := q) (J := qlIface r q hl_val(#lc) c)
-    hNq hNqH $$ Hq with #HQ
+  hl_pures
+  hl_bind
+  iapply init_spec_of_worker (N := Nq) (J := fun q => qlIface r q hl_val(#lc) c) hrb hNq
+  iintro %q #HQ
+  isplitl []
+  · iapply link q hl_val(#lc) c
+    isplitr
+    · isplitl
+      · iexact HQ
+      · iexact Hlock
+    iapply pwp_wand
+    isplitl []
+    · iapply pwp_worker (r := r) (q := q) (NSet.Subset.refl _)
+    · iintro %v H
+      iexfalso
+      iexact H
+  hl_pure
+  hl_pure
   iapply link q hl_val(#lc) c
   isplitr
   · isplitl
@@ -289,25 +302,27 @@ theorem main3_of_link (hrb : r < b) (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧
   iapply client3_spec
 
 /-- **The main program, linked simultaneously.** A closed judgment at every level `b` above the
-rank `r` of the queue and the lock: `main3_of_link` with `link_union`. -/
+rank `r` of the queue and the lock: `main3_of_link` with `link_union` (for the worker and for the
+rest of the program). -/
 theorem main3_spec (hrb : r < b) (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧ Nq i)
     (hNl : ∀ l : List Name, ∃ i, i ∉ l ∧ Nl i) :
     ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&main3V) #()) (fun v => iprop(⌜result3 v⌝)) :=
-  main3_of_link hrb hNq hNl fun _ _ _ _ => link_union hrb
+  main3_of_link hrb hNq hNl fun _ _ _ _ _ _ => link_union hrb
 
 /-- **The main program, linked sequentially.** The same closed judgment, from the same client
-proof: `main3_of_link` with `link_seq`. -/
+proofs: `main3_of_link` with `link_seq`. -/
 theorem main3_spec_seq (hrb : r < b) (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧ Nq i)
     (hNl : ∀ l : List Name, ∃ i, i ∉ l ∧ Nl i) :
     ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&main3V) #()) (fun v => iprop(⌜result3 v⌝)) :=
-  main3_of_link hrb hNq hNl fun _ _ _ _ => link_seq hrb
+  main3_of_link hrb hNq hNl fun _ _ _ _ _ _ => link_seq hrb
 
 end Main
 
 /-! ## The closed world -/
 
-/-- The closed-world statement: from the empty heap, no thread of `main3 #()` is ever stuck, and
-if the main thread returns, it returns an integer (`pwpAt_adequacy`, at the ranks `Nat`, with no
+/-- The closed-world statement: from the empty heap, no thread of `main3 #()` is ever stuck (the
+main thread, the worker of the queue and the tasks it runs), and if the main thread returns, it
+returns an integer (`pwpAt_adequacy`, at the ranks `Nat`, with no
 application labels, from the sequentially linked `main3_spec_seq`, at the level `1`, the queue
 and the lock both at rank `0`, the queue in the even local names and the lock in the odd
 ones). -/

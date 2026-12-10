@@ -4,18 +4,18 @@ import NoStepIndex.Examples.LockStatic
 
 /-! # Two static libraries in one program: the task queue and the lock
 
-The program of `Examples/TaskQueueLock.lean`, a counter `c`, a lock `l` that protects it and a
-queue `q`, with the two libraries in *static* form: the queue library of
-`Examples/TaskQueueStatic.lean` (`queueLib r γq`) and the lock library of
-`Examples/LockStatic.lean` (`lockLib γl Res`). Both are created by calls of their libraries, so
-the program uses only the libraries' own operations (`init` in place of `newQueue`):
+The program `main3` of `Examples/TaskQueueLock.lean` (`main3V`, the same program), a counter `c`,
+a lock `l` that protects it and a queue `q`, with the two libraries in *static* form: the queue
+library of `Examples/TaskQueueStatic.lean` (`queueLib r γq`) and the lock library of
+`Examples/LockStatic.lean` (`lockLib γl Res`). The program uses only the libraries' own
+operations, and both creations are calls of their libraries:
 
-    main3S := λ _, let c := ref #0; let l := newLock #(); let q := init #();
-                put q (incr, (l, c)); put q (incr, (l, c)); runTask q; runTask q;
-                acquire l; let n := !c; release l; n
+    main3 := λ _, let c := ref #0; let l := newLock #(); let q := init #();
+               put q (incr, (l, c)); put q (incr, (l, c)); runTask q; runTask q;
+               acquire l; let n := !c; release l; n
 
-(`main3SV`; `incr` is the counter of `Examples/Lock.lean`.) Its interface is the union of the two
-static interfaces, over two registries (the queues in `γq`, the locks in `γl`):
+(`incr` is the counter of `Examples/Lock.lean`.) Its interface is the union of the two static
+interfaces, over two registries (the queues in `γq`, the locks in `γl`):
 
     qlLibIface r γq γl Res  :=  queueLibIface r γq ∪ lockLibIface γl Res
 
@@ -47,13 +47,13 @@ two master invariants: `qlLib_closed`, from the authorities of the two empty reg
 
 **The closed world** (`main3S_safe`, `pwpAt_adequacy_init` at the ranks `Nat`, no application
 labels, the level `3`): from the empty heap, no thread of any reachable configuration of
-`main3S #()` is stuck (the main thread, the worker of the queue and the tasks it runs), and if the
+`main3 #()` is stuck (the main thread, the worker of the queue and the tasks it runs), and if the
 main thread returns, it returns an integer. The free registries of the initial base give the
 authorities of the registries `0` (queues) and `1` (locks), by two `tokFree_take`.
 
 ## What is shown
 
-* The program `main3SV`; the table `counterTab` (`counterTab_loc`, `fits_counterTab`, rank zero,
+* The table `counterTab` (`counterTab_loc`, `fits_counterTab`, rank zero,
   `lockLib_counterTab_fitsAt`); the interface `qlLibIface` (composable, framing, fitting).
 * The client: `pwp_of_counterLock` (the bridge of the lock library at an entry of the table),
   `incr_taskWp_tok`, `main3S_spec`, `client3_static`.
@@ -94,33 +94,13 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open TaskQueue (QBase QProp Cfg QIface acquireV releaseV putV runTaskV initV queueCalls
-  queueIface taskWp NoLabels noLabelDec)
+open TaskQueue (QBase QProp Cfg QIface queueIface taskWp NoLabels noLabelDec)
 open TaskQueueStatic (initCalls queueLib queueLibIface queueFam pwp_init pwp_put_tok
   pwp_runTask_tok queueLib_implements queueFam_alloc pwp_of_queue)
-open Lock (newLockV incrV lockIface counterRes fits_counterRes)
+open Lock (incrV lockIface counterRes fits_counterRes)
 open LockStatic (lockLib lockLibIface lockFam pwp_newLock pwp_acquire_tok pwp_release_tok
   pwp_of_lock lockLib_fitsAt_of_fits lockLib_implements lockFam_alloc)
-open TaskQueueLock (client3E result3 qlIface incr_taskWp client3_spec)
-
-/-! ## The program -/
-
-/-- The main program of `Examples/TaskQueueLock.lean` with the creation operation `init` of the
-queue library in place of `newQueue`: allocate the counter `c`, create the lock `l` that protects
-it and the queue `q` (with its worker); put two tasks that increment the counter under the lock;
-run two tasks of the queue; then read the counter under the lock and return what it read. -/
-def main3SV : Val := hl_val(λ _,
-  let c := ref(#0);
-  let l := v(&newLockV) #();
-  let q := v(&initV) #();
-  v(&putV) q (v(&incrV), (l, c));
-  v(&putV) q (v(&incrV), (l, c));
-  v(&runTaskV) q;
-  v(&runTaskV) q;
-  v(&acquireV) l;
-  let n := !c;
-  v(&releaseV) l;
-  n)
+open TaskQueueLock (main3V client3E result3 qlIface incr_taskWp client3_spec)
 
 variable {I : Type} [Rank I] {U : Type → Type}
 
@@ -196,12 +176,12 @@ theorem incr_taskWp_tok {J : QIface I U} [J.Composable] [J.PersFrame]
   · iexact Htok
   iapply incr_taskWp
 
-/-- **The client, one proof.** `main3S` at the level `r` against the union of the interfaces of the
+/-- **The client, one proof.** `main3` at the level `r` against the union of the interfaces of the
 two libraries: `newLock` and `init` are calls of the libraries, `put`, `runTask`, `acquire` and
 `release` are calls with the tokens, and the tasks are `incr_taskWp`, moved by the bridge of the
 lock library (`incr_taskWp_tok`). -/
 theorem main3S_spec :
-    ⊢ pwpAt r (qlLibIface (U := U) r γq γl counterTab) ⊥ (cut r) hl(v(&main3SV) #())
+    ⊢ pwpAt r (qlLibIface (U := U) r γq γl counterTab) ⊥ (cut r) hl(v(&main3V) #())
       (fun v => iprop(⌜result3 v⌝)) := by
   hl_rec
   hl_bind
@@ -356,15 +336,16 @@ end Link
 
 /-! ## The closed world -/
 
-/-- `main3S` is safe: from the empty heap, however the main thread, the worker of the queue and
-the tasks it runs interleave, no thread of any reachable configuration is stuck, and if the main
-thread returns, it returns an integer (`pwpAt_adequacy_init` at the ranks `Nat`, with no
+/-- `main3` is safe, as a client of the two static libraries: from the empty heap, however the
+main thread, the worker of the queue and the tasks it runs interleave, no thread of any reachable
+configuration is stuck, and if the main thread returns, it returns an integer (the statement of
+`TaskQueueLock.main3_safe`; `pwpAt_adequacy_init` at the ranks `Nat`, with no
 application labels, at the level `3`: the locks at rank `0` and their master invariant at rank
 `1`, the queues at rank `1` and their master invariant at rank `2`; the registries `0` (queues)
 and `1` (locks) taken from the free registries of the initial base; both master invariants
 allocated and both libraries linked at once by `qlLib_closed`). -/
 theorem main3S_safe (es' : List Exp) (σ' : State)
-    (hsteps : ([hl(v(&main3SV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
+    (hsteps : ([hl(v(&main3V) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → result3 v) := by
   letI : InvGS Nat QBase NoLabels := ⟨noLabelDec⟩
   refine pwpAt_adequacy_init (I := Nat) (B := QBase) (U := NoLabels) (b := 3)

@@ -48,10 +48,9 @@ by `fits_pwpAt`; the queue's call specification preserves fitting at every rank 
                   | injr p => snd q ← snd p; release (fst q); injr (fst p)
     runTask  := λ q, match take q with injl _ => #() | injr t => (fst t) (snd t)
     worker   := rec loop q := runTask q; loop q
-    newQueue := λ _, (ref #false, ref (injl #()))
     init     := λ _, let q := (ref #false, ref (injl #())); fork (worker q); q
 
-(`acquireV`, `releaseV`, `putV`, `takeV`, `runTaskV`, `workerV`, `newQueueV`, `initV`.)
+(`acquireV`, `releaseV`, `putV`, `takeV`, `runTaskV`, `workerV`, `initV`.)
 
 **The lock invariant**, native, at the rank `r` of the queue (generic: any rank type `I`, any
 `r`), in the namespace `N`, at the decoder of the development (`InvGS`), for an ambient interface
@@ -63,10 +62,13 @@ by `fits_pwpAt`; the queue's call specification preserves fitting at every rank 
     isQueue r N q J      := ∃ l c, ⌜q = (#l, #c)⌝ ∗ invP N (queueBody r J l c)
 
 The interface of a queue mentions the queue's value, and the invariant of a queue mentions the
-ambient interface, which may mention other queues. So the invariant is allocated *after* all the
-components of the program exist: the program `newQueue ()` returns `q` with the raw resources
-(`newQueue_spec`, `queueRaw q`: the free lock and the empty list), and a ghost update allocates
-the invariant for any ambient interface (`isQueue_alloc`).
+ambient interface, which may mention other components. So the invariant is allocated after the
+two allocations of `init`, which give `q` with the raw resources (`queueRaw q`: the free lock and
+the empty list), by a ghost update, for any ambient interface (`isQueue_alloc`); then `init` forks
+the worker. The ambient interface may depend on `q` and on every component created before `init`
+(`init_spec_of_worker`), not on those created after it: a program whose queue has tasks that call
+a component created after the queue uses the static form of the queue (below; two queues whose
+tasks call each other, `Examples/TaskQueueCompose.lean`).
 
 **The implementation, stated once.** `queue_implements`: for every composable `J` that
 preserves fitting at `r` and every residual interface `J'`, the handle `isQueue r N q J`
@@ -101,14 +103,17 @@ other is `Examples/TaskQueueCompose.lean`.
   task handed to `put`), the worker as a client (`pwp_worker`, by coinduction), and
   `fits_taskWp`. Linking with the queue's implementation (`queue_implements`) is for clients at
   the queue's rank `r`.
-* Creation: `newQueue_spec` (the raw resources) and `isQueue_alloc` (the invariant, for any
-  ambient interface).
+* Creation: `isQueue_alloc` (the invariant, from the raw resources `queueRaw`, for any ambient
+  interface).
 * The implementation over any domain and at any mask that contain the names of the invariant:
   `acquire_spec` (by `pwp_pcoind`), `release_spec`, `put_spec`, `take_spec`; and
   `queue_implements`.
+* `init` in a larger program, at every level above `r`: `init_spec_of_worker` (the invariant at
+  an ambient interface that may depend on the new queue, the fork of the worker, whose judgment
+  the premise gives from the handle of the queue).
 * One queue, at every level above `r`: `queue_link`, `runTask_spec` (the client rule
   `pwp_runTask`, linked), `worker_spec` (`pwp_worker`, linked; postcondition `False`: it never
-  returns) and `init_spec` (the fork included).
+  returns) and `init_spec` (`init_spec_of_worker` with the worker linked alone).
 * The boundary: `not_fits_isQueue` (the handle of a queue `(#l, #c)` in a nonempty namespace does
   not fit at `r`) and `not_fits_of_entails_isQueue`: no satisfiable resource that gives the
   handle fits at `r`.
@@ -184,9 +189,6 @@ def runTaskV : Val :=
 
 /-- The worker: run the tasks of the queue, for ever. -/
 def workerV : Val := hl_val(rec loop q := v(&runTaskV) q; loop q)
-
-/-- Create a queue, an unlocked lock and an empty list, with no worker. -/
-def newQueueV : Val := hl_val(λ _, (ref(#false), ref(injl(#()))))
 
 /-- Create a queue (an unlocked lock and an empty list) and fork a worker on it. -/
 def initV : Val :=
@@ -462,7 +464,7 @@ example (N : Name → Prop) (q : Val) (J : QIface I U) [J.FitsAt r] :
 end Inv
 
 /-- The raw resources of a new queue `q = (#l, #c)`: the free lock `l` and the cell `c` with the
-empty list, with no invariant yet. -/
+empty list, with no invariant yet (what the two allocations of `init` give). -/
 abbrev queueRaw (q : Val) : QProp I U :=
   iprop(∃ l c : Loc, ⌜q = hl_val((#l, #c))⌝ ∗ l ↦ hl_val(#false) ∗ c ↦ listVal [])
 
@@ -511,37 +513,6 @@ theorem isQueue_alloc (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
   · iexact Hinv
 
 end Acc
-
-/-! ## Creating a queue -/
-
-section New
-
-variable {S : NSet (IName I)} {d : Label I QBase U → QProp I U} {J : QIface I U}
-  {X : Cfg I U → QProp I U} {E : NSet (IName I)}
-
-/-- `newQueue ()` returns a queue `q` with its raw resources, over any domain, against any
-interface: the code is closed. -/
-theorem newQueue_spec : ⊢ pwp S d J X E hl(v(&newQueueV) #()) (fun q => queueRaw q) := by
-  iapply pwp_of_empty
-  hl_rec
-  hl_pures
-  hl_bind
-  iapply pwp_alloc
-  iintro %c Hc
-  hl_bind
-  iapply pwp_alloc
-  iintro %l Hl
-  hl_pures
-  hl_value
-  iexists l, c
-  isplitr
-  · ipureintro; rfl
-  isplitl [Hl]
-  · iexact Hl
-  · rw [listVal_nil]
-    iexact Hc
-
-end New
 
 /-! ## The implementation: the lock, `put` and `take`
 
@@ -850,14 +821,26 @@ theorem worker_spec (h : r < b) :
   · iexact Hq
   · iapply pwp_worker (NSet.Subset.refl _)
 
-/-- Creating a queue with its worker, for one queue linked alone, at every level above `r`:
-allocate the lock (free) and the cell (the empty list), allocate the lock invariant with tasks
-against the interface of the queue (`isQueue_alloc`; the interface depends on the value `q` of
-the queue, known after the two allocations), and fork a worker. -/
-theorem init_spec (h : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
-    ⊢ pwpAt b ∅ ⊥ (cut b) hl(v(&initV) #())
-      (fun q => isQueue (U := U) r N q (queueIface r q)) := by
+/-- **Creating a queue with its worker, in a larger program**, at every level `b` above `r`, at
+every mask `E`, against every composable interface `J₀` (the allocations of `init` are focused by
+the bind rule) and at every coinduction hypothesis `X`. `init` allocates the lock (free) and the
+cell (the empty list); then the lock invariant is allocated with tasks against the interface
+`J q`, which may depend on the value `q` of the queue, known after the two allocations, and on
+every component created before (`isQueue_alloc`); then the worker is forked. The premise receives
+the handle of the new queue and gives the judgment of the forked worker, at the mask `cut b` and
+the hypothesis `X`, and the postcondition. The fork is not in tail position
+(`fork (worker q); q`); `pwp_fork_hyp_reshape` keeps the forked thread at `X`, where the bind rule
+would put it at `⊥`. In the examples the worker is client code (`pwp_worker`), linked with the
+implementations into a closed judgment (`J₀ = ∅`, `X = ⊥`); at other `J₀` and `X`, a closed
+judgment is moved by `pwpAt_mono`. -/
+theorem init_spec_of_worker {J : Val → QIface I U} [∀ q, (J q).FitsAt r] {J₀ : QIface I U}
+    [J₀.Composable] {X : Cfg I U → QProp I U} {E : NSet (IName I)} {Φ : Val → QProp I U}
+    (h : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+    iprop(∀ q, isQueue (U := U) r N q (J q) -∗
+        pwpAt b J₀ X (cut b) hl(v(&workerV) v(&q)) (fun _ => iprop(True)) ∗ Φ q) ⊢
+      pwpAt b J₀ X E hl(v(&initV) #()) Φ := by
   have hNS : NSet.Subset (nspace r N) (cut b) := nspace_subset_cut h
+  iintro H
   hl_rec
   hl_pures
   hl_bind
@@ -867,7 +850,7 @@ theorem init_spec (h : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
   iapply pwp_alloc
   iintro %l Hl
   hl_pures
-  imod isQueue_alloc (q := hl_val((#l, #c))) (J := queueIface r hl_val((#l, #c))) hN hNS
+  imod isQueue_alloc (q := hl_val((#l, #c))) (J := J hl_val((#l, #c))) hN hNS
     $$ [Hl Hc] with #Hq
   · iexists l, c
     isplitr
@@ -876,8 +859,23 @@ theorem init_spec (h : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
     · iexact Hl
     · rw [listVal_nil]
       iexact Hc
-  hl_bind
-  iapply pwp_fork
+  ihave ⟨Hw, HΦ⟩ := H $$ %hl_val((#l, #c)) Hq
+  iapply pwp_fork_hyp_reshape $$ [Hw]
+  · iright
+    iexact Hw
+  · hl_pures
+    hl_value
+    iexact HΦ
+
+/-- Creating a queue with its worker, for one queue linked alone, at every level above `r`:
+`init_spec_of_worker` with tasks against the interface of the queue, the worker linked alone
+(`worker_spec`). -/
+theorem init_spec (h : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+    ⊢ pwpAt b ∅ ⊥ (cut b) hl(v(&initV) #())
+      (fun q => isQueue (U := U) r N q (queueIface r q)) := by
+  iapply init_spec_of_worker (J := queueIface r) h hN
+  iintro %q #Hq
+  isplitl []
   · iapply pwp_wand
     isplitl []
     · iapply worker_spec h
@@ -885,9 +883,7 @@ theorem init_spec (h : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
     · iintro %v H
       iexfalso
       iexact H
-  · hl_pures
-    hl_value
-    iexact Hq
+  · iexact Hq
 
 end Link
 
