@@ -70,6 +70,18 @@ continuations it was given there, and continue as a weakest precondition it took
 For a call specification the obligation is the usual one, without evaluation contexts: every
 call satisfies its specification, for an arbitrary postcondition (`CallSpec.pwp_link_call`).
 
+## Linking under evaluation contexts
+
+The coinduction hypothesis of `pwp_link_ctx` is the linked family under evaluation contexts
+`linkedCtx`, a greatest fixed point that contains `linked` (`linked_linkedCtx`): client code with
+the handles, under an evaluation context of the implementation, with a continuation of the
+implementation whose hypothesis is `linkedCtx` again (`linkedCtx_intro`). So an implementation
+may run a callback in the middle of its own code and continue afterwards, against a composable
+residual interface; `CallSpec.pwp_link_call_ctx` is the form for a call specification, with one
+obligation per call, and the algebra of implementations of `NoStepIndex/Program/Compose.lean` is
+stated over it. `pwp_link` is the special case for implementations that hand over control to
+client code only in tail position, and it needs no composability of the residual interface.
+
 ## The closed weakest precondition
 
 `cwp` (in `Core.lean`), the greatest fixed point of the program-step functional alone, is an
@@ -1309,7 +1321,9 @@ again, in a loop as well.
   `pwp_bind_pwp_frame` (it continues in the hypothesis, after a step).
 * `linkedCtx` is closed under the evaluation contexts of the implementation, with a
   continuation (`linkedCtx_ctx`), and under those of a composable client, for a postcondition
-  that is the client's weakest precondition of the context (`linkedCtx_bind_client`).
+  that is the client's weakest precondition of the context (`linkedCtx_bind_client`). It is
+  monotone in the client interface and in the residual interface (`linkedCtx_mono_iface`,
+  `linkedCtx_mono_residual`).
 * `pwp_link_ctx` is the linking theorem; `CallSpec.pwp_link_call_ctx` is its form for a call
   specification, with one obligation per call and no evaluation context of the client.
 
@@ -1660,6 +1674,29 @@ configuration. -/
 theorem fupd_linkedCtx {a : NSet Nm × Expr × (Val → PROP)} :
     fupd (NSet.union S T) d a.1 a.1 (linkedCtx S d J T R J' a) ⊢ linkedCtx S d J T R J' a :=
   (fupd_mono (linkedCtx_unfold a).1).trans (fupd_trans.trans (linkedCtx_unfold a).2)
+
+omit [BIAffine PROP] in
+/-- The linked family under evaluation contexts is monotone in the client interface: the client
+code that it holds is against a larger interface (coinduction on the greatest fixed point). -/
+theorem linkedCtx_mono_iface {J₂ : Iface PROP Nm Expr Val} (h : J ≤ J₂)
+    {a : NSet Nm × Expr × (Val → PROP)} :
+    linkedCtx S d J T R J' a ⊢ linkedCtx S d J₂ T R J' a :=
+  gfp_coind (X := linkedCtx S d J T R J') (fun a => (linkedCtx_unfold a).1.trans
+    (fupd_mono (or_mono (exists_mono fun _ => sep_mono_right (sep_mono_right (pwp_mono_iface h)))
+      (exists_mono fun _ => exists_mono fun _ => exists_mono fun _ => exists_mono fun _ =>
+        sep_mono_right (sep_mono_right (sep_mono_left (pwp_mono_iface h))))))) a
+
+omit [BIAffine PROP] in
+/-- The linked family under evaluation contexts is monotone in the residual interface: the
+continuations of the implementation that it holds are against a larger interface (coinduction on
+the greatest fixed point). -/
+theorem linkedCtx_mono_residual {J'' : Iface PROP Nm Expr Val} (h : J' ≤ J'')
+    {a : NSet Nm × Expr × (Val → PROP)} :
+    linkedCtx S d J T R J' a ⊢ linkedCtx S d J T R J'' a :=
+  gfp_coind (X := linkedCtx S d J T R J') (fun a => (linkedCtx_unfold a).1.trans
+    (fupd_mono (or_mono .rfl (exists_mono fun _ => exists_mono fun _ => exists_mono fun _ =>
+      exists_mono fun _ => sep_mono_right (sep_mono_right (sep_mono_right
+        (forall_mono fun _ => wand_mono_right (pwp_mono_iface h)))))))) a
 
 omit [BIAffine PROP] in
 /-- Running client code under an evaluation context of the implementation: the handles, the
