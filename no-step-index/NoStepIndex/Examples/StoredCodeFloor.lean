@@ -442,6 +442,281 @@ theorem mainA_safe (es' : List Exp) (σ' : State)
   iapply mainA_spec (r := 1) (J := ∅) (N := fun _ => True) (Nc := fun _ => True)
     Nat.one_lt_two exists_not_mem exists_not_mem
 
+/-! ### The boundary -/
+
+section Boundary
+
+variable {N : Name → Prop} {P : QProp I U} {r : I} [HasRank P r]
+
+theorem invP_entails_tag :
+    invP N P ⊢ ∃ (k : IName I) (c : Label I QBase U), ⌜k.1 = r⌝ ∧ Registry.tag k c := by
+  iintro Hinv
+  icases invP_nspace.1 $$ Hinv with ⟨%i, -, #Ht⟩
+  iexists (r, i), _
+  isplit
+  · ipureintro; rfl
+  · iexact Ht
+
+theorem floor_invP : floor r (invP N P) ⊢ iprop(False) := fun w hw => by
+  obtain ⟨-, hP⟩ := floor_holds_sect.mp hw
+  obtain ⟨k, hk⟩ := Pred.exists_holds.mp (invP_entails_tag _ hP)
+  obtain ⟨⟨s, x⟩, hc⟩ := Pred.exists_holds.mp hk
+  obtain ⟨hkr, ht⟩ := Pred.and_holds.mp hc
+  obtain ⟨hkr, -⟩ := Pred.pure_holds.mp hkr
+  subst hkr
+  obtain ⟨he, ho⟩ := Pred.and_holds.mp ht
+  obtain ⟨e, -⟩ := Pred.pure_holds.mp he
+  change s = k.1 at e
+  subst e
+  have h := (World.ord_iff.mp (Pred.ownM_holds.mp ho).2).2 k.1 k.2
+  rw [World.cell_apply_self, sect_eq_glue, glue_snd_of_not_lt _ _ (Rank.lt_irrefl k.1)] at h
+  exact (Cell.not_tag_ord_unit x h).elim
+
+theorem not_fits_invP (hN : ∃ i, N i) : ¬Fits r (invP N P) := fun hF => by
+  obtain ⟨i, hi⟩ := hN
+  have h := floor_invP (N := N) (P := P)
+  rw [floor_of_fits hF] at h
+  exact Pred.false_holds (h _ (invP_holds_cell hi))
+
+end Boundary
+
+def mkCallerV : Val := hl_val(λ l, λ a, v(&callV) l a)
+
+section CellBoundary
+
+variable [InvGS I QBase U] {r b : I} {J : QIface I U} {Pre : Val → QProp I U}
+  {Post : Val → Val → QProp I U} {N : Name → Prop} {l : Loc}
+
+theorem floor_isCell : floor r (isCell r b J Pre Post N l) ⊢ iprop(False) := floor_invP
+
+theorem not_fits_isCell (hN : ∃ i, N i) : ¬Fits r (isCell r b J Pre Post N l) :=
+  not_fits_invP hN
+
+example : True := by
+  fail_if_success have : FitsBelow r (isCell r b J Pre Post N l) := inferInstance
+  trivial
+
+example : FitsBelow (Rank.succ r) (isCell r b J Pre Post N l) := inferInstance
+
+theorem mkCaller_spec [J.Composable] (hrb : r < b) {X : Cfg I U → QProp I U}
+    {E : NSet (IName I)} :
+    isCell r b J Pre Post N l ⊢ pwpAt b J X E hl(v(&mkCallerV) #l)
+      (fun g => isFun (Rank.succ r) b J g Pre Post) := by
+  iintro #Hcell
+  hl_rec
+  hl_pures
+  hl_value
+  -- at the rank `r` of the cell the introduction fails: the handle has the rank `Rank.succ r`
+  fail_if_success (iapply isFun_le (Rank.le_succ r); imodintro)
+  imodintro
+  iintro !> %a HP
+  hl_pures
+  iapply call_spec hrb
+  isplitr
+  · iexact Hcell
+  · iexact HP
+
+end CellBoundary
+
+/-! ## B. A one-shot handoff -/
+
+def sendV : Val := hl_val(λ s p, s ← injr(p))
+
+def recvV : Val := hl_val(rec loop s :=
+  match xchg(s, injl(#())) with
+  | injl(_) => loop s
+  | injr(p) => (fst(p)) (snd(p)))
+
+section Slot
+
+variable [InvGS I QBase U] (r b : I) (J : QIface I U)
+
+abbrev isTask (f a : Val) (Post : Val → QProp I U) : QProp I U :=
+  floor r (pwpAt b J ⊥ (cut b) hl(v(&f) v(&a)) Post)
+
+abbrev slotBody (Post : Val → QProp I U) (s : Loc) : QProp I U :=
+  iprop(s ↦ hl_val(injl(#())) ∨ ∃ f a : Val, s ↦ hl_val(injr((&f, &a))) ∗ isTask r b J f a Post)
+
+example (Post : Val → QProp I U) (s : Loc) : HasRank (slotBody r b J Post s) r := inferInstance
+
+abbrev isSlot (N : Name → Prop) (Post : Val → QProp I U) (s : Loc) : QProp I U :=
+  invP N (slotBody r b J Post s)
+
+variable {r b J} {N : Name → Prop} {Post : Val → QProp I U} {s : Loc}
+
+theorem send_spec (hrb : r < b) {X : Cfg I U → QProp I U} {E : NSet (IName I)}
+    (hE : NSet.Subset (nspace r N) E) {f a : Val} {Φ : Val → QProp I U} :
+    isSlot r b J N Post s ∗ isTask r b J f a Post ∗ Φ hl_val(#()) ⊢
+      pwpAt b J X E hl(v(&sendV) #s v((&f, &a))) Φ := by
+  iintro ⟨#Hslot, Ht, HΦ⟩
+  hl_rec
+  hl_pures
+  imod invP_acc_level hrb hE $$ Hslot with ⟨(Hs | ⟨%f', %a', Hs, -⟩), Hclose⟩ <;>
+  · iapply pwp_store $$ Hs
+    iintro Hs
+    imod Hclose $$ [Hs Ht]
+    · iright
+      iexists f, a
+      isplitl [Hs]
+      · iexact Hs
+      · iexact Ht
+    imodintro
+    iexact HΦ
+
+variable (r b J N Post s) in
+abbrev recvHyp : Cfg I U → QProp I U := fun c =>
+  iprop(⌜c = (cut b, hl(v(&recvV) #s), Post)⌝ ∗ isSlot r b J N Post s)
+
+theorem recvHyp_pwp [J.Composable] (hrb : r < b) (c : Cfg I U) :
+    recvHyp r b J N Post s c ⊢ pwpAt b J (recvHyp r b J N Post s) c.1 c.2.1 c.2.2 := by
+  iintro ⟨%hc, #Hslot⟩
+  subst hc
+  hl_rec
+  hl_pures
+  hl_bind
+  imod invP_acc_level hrb (nspace_subset_cut hrb) $$ Hslot
+    with ⟨(Hs | ⟨%f, %a, Hs, Ht⟩), Hclose⟩
+  · iapply pwp_xchg $$ Hs
+    iintro Hs
+    imod Hclose $$ [Hs]
+    · ileft
+      iexact Hs
+    imodintro
+    hl_pure
+    hl_pure
+    iapply pwp_pure_reshape_coind trivial
+    isplitr
+    · ipureintro; rfl
+    · iexact Hslot
+  · iapply pwp_xchg $$ Hs
+    iintro Hs
+    imod Hclose $$ [Hs]
+    · ileft
+      iexact Hs
+    imodintro
+    hl_pures
+    iapply pwp_wand
+    isplitl [Ht]
+    · iexact Ht
+    · iintro %v H
+      iexact H
+
+theorem recv_spec [J.Composable] (hrb : r < b) :
+    isSlot r b J N Post s ⊢ pwpAt b J ⊥ (cut b) hl(v(&recvV) #s) Post := by
+  iintro #Hslot
+  iapply pwp_pcoind (recvHyp_pwp (r := r) (J := J) (N := N) (Post := Post) (s := s) hrb)
+  isplitr
+  · ipureintro; rfl
+  · iexact Hslot
+
+end Slot
+
+/-! ### The client -/
+
+def taskV : Val := hl_val(λ p, fst(p) ← #1; snd(p) ← !snd(p) + #1)
+
+def mainBV : Val := hl_val(λ _,
+  let x := ref(#0);
+  let y := ref(#0);
+  let s := ref(injl(#()));
+  fork(v(&recvV) s);
+  v(&sendV) s (v(&taskV), (x, y)))
+
+abbrev taskArg (x y : Loc) : Val := hl_val((#x, #y))
+
+abbrev taskPost (x : Loc) : Val → QProp I U := fun _ => iprop(x ↦ hl_val(#1))
+
+section Client
+
+variable [InvGS I QBase U] {r b : I} {J : QIface I U} [J.Composable]
+
+theorem task_spec (hzb : Rank.zero < b) {Ny : Name → Prop} {x y : Loc} :
+    invP Ny (counterState (I := I) (U := U) y) ⊢ x ↦ hl_val(#0) -∗
+      pwpAt b J ⊥ (cut b) hl(v(&taskV) v(&(taskArg x y))) (taskPost x) := by
+  iintro #Hy Hx
+  hl_rec
+  hl_pures
+  hl_bind
+  iapply pwp_store $$ Hx
+  iintro Hx
+  hl_pures
+  hl_bind
+  imod invP_acc_level hzb (nspace_subset_cut hzb) $$ Hy with ⟨⟨%n, Hn⟩, Hclose⟩
+  iapply pwp_load $$ Hn
+  iintro Hn
+  imod Hclose $$ [Hn]
+  · iexists n
+    iexact Hn
+  imodintro
+  hl_pures
+  imod invP_acc_level hzb (nspace_subset_cut hzb) $$ Hy with ⟨⟨%m, Hm⟩, Hclose⟩
+  iapply pwp_store $$ Hm
+  iintro Hm
+  imod Hclose $$ [Hm]
+  · iexists n + 1
+    iexact Hm
+  imodintro
+  iexact Hx
+
+theorem mainB_spec [RankLe (Rank.succ Rank.zero) r] (hrb : r < b)
+    {Ny Ns : Name → Prop} (hNy : ∀ l : List Name, ∃ i, i ∉ l ∧ Ny i)
+    (hNs : ∀ l : List Name, ∃ i, i ∉ l ∧ Ns i) :
+    ⊢ pwpAt b J ⊥ (cut b) hl(v(&mainBV) #()) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
+  have hzb : Rank.zero < b := Rank.lt_of_le_of_lt (Rank.zero_le r) hrb
+  hl_rec
+  hl_bind
+  iapply pwp_alloc
+  iintro %x Hx
+  hl_pures
+  hl_bind
+  iapply pwp_alloc
+  iintro %y Hy
+  hl_pures
+  imod invP_alloc_level (E := cut b) (P := counterState y) (N := Ny) hzb hNy $$ [Hy] with #Hy
+  · iexists 0
+    iexact Hy
+  hl_bind
+  iapply pwp_alloc
+  iintro %s Hs
+  hl_pures
+  imod invP_alloc_level (E := cut b) (P := slotBody r b J (taskPost x) s) (N := Ns) hrb hNs
+    $$ [Hs] with #Hslot
+  · ileft
+    iexact Hs
+  hl_bind
+  iapply pwp_fork
+  · iapply pwp_wand
+    isplitl []
+    · iapply recv_spec hrb
+      iexact Hslot
+    · iintro %v -
+      itrivial
+  hl_pures
+  iapply send_spec hrb (nspace_subset_cut hrb)
+  isplitr
+  · iexact Hslot
+  isplitl [Hx]
+  · fail_if_success imodintro
+    iclear Hslot
+    imodintro
+    iapply task_spec hzb
+    · iexact Hy
+    · iexact Hx
+  · ipureintro; rfl
+
+end Client
+
+theorem mainB_safe (es' : List Exp) (σ' : State)
+    (hsteps : ([hl(v(&mainBV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
+    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#())) := by
+  letI : InvGS Nat QBase NoLabels := ⟨noLabelDec⟩
+  have hx : ✓ ((HeapCam.auth (heapOf default), unit) : QBase) :=
+    ⟨HeapCam.auth_valid _, unit_valid⟩
+  refine pwpAt_adequacy (U := NoLabels) (b := 2) (φ := fun v => v = hl_val(#())) hx .rfl ?_
+    es' σ' hsteps
+  iapply mainB_spec (r := 1) (J := ∅) (Ny := fun _ => True) (Ns := fun _ => True)
+    Nat.one_lt_two exists_not_mem exists_not_mem
+
 end StoredCodeFloor
 end NoStepIndex
 
