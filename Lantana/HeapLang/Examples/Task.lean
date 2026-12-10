@@ -41,8 +41,9 @@ def TaskPred.Mono (F : TaskPred GF ι → TaskPred GF ι) : Prop :=
   ∀ J J', TaskPred.Subset J J' → TaskPred.Subset (F J) (F J')
 
 /-- The greatest fixed point of `F`: the union of its post-fixed points. -/
-def TaskClass (F : TaskPred GF ι → TaskPred GF ι) : TaskPred GF ι :=
-  fun x P f a K => ∃ J : TaskPred GF ι, TaskPred.Subset J (F J) ∧ J x P f a K
+def TaskClass (F : TaskPred GF ι → TaskPred GF ι) (x : ι) (P : IProp GF) (f a : Val)
+    (K : OblIds) : Prop :=
+  ∃ J : TaskPred GF ι, TaskPred.Subset J (F J) ∧ J x P f a K
 
 variable {F : TaskPred GF ι → TaskPred GF ι}
 
@@ -125,8 +126,8 @@ instance taskAt_persistent (ℓt : Layer) (μ : Measure) (P : IProp GF) (f a : V
 measure `μp`: the resource fits at `r`, and for every `μp` the triple holds from the permission
 at some measure. -/
 def TaskContract (r : GF.I) (Perm : Measure → TaskPred GF Layer → IProp GF)
-    (J : TaskPred GF Layer) : TaskPred GF Layer :=
-  fun ℓt P f a K => Fits r P ∧ ∀ μp : Measure, ∃ μ : Measure, ⊢ Perm μp J -∗ taskAt ℓt μ P f a K
+    (J : TaskPred GF Layer) (ℓt : Layer) (P : IProp GF) (f a : Val) (K : OblIds) : Prop :=
+  Fits r P ∧ ∀ μp : Measure, ∃ μ : Measure, ⊢ Perm μp J -∗ taskAt ℓt μ P f a K
 
 /-- The contract is monotone in the class if the permission is antitone. -/
 theorem taskContract_mono {r : GF.I} {Perm : Measure → TaskPred GF Layer → IProp GF}
