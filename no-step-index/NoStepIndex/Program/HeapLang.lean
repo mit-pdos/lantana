@@ -56,7 +56,9 @@ for a freed cell); `heapOf` reads it as a function.
   goal stays one (its redex focused at the empty hypothesis); a `gwp` goal keeps its hypotheses
   through `hl_bind`, and after a step its guarded hypothesis is usable at once. `hl_rec_release`
   is `hl_rec` after which the guarded hypothesis is usable at once (`gwp_rec_reshape`), also from
-  a `pwp` goal. Each fails cleanly when it does not apply (`hl_strict`).
+  a `pwp` goal. Each fails cleanly when it does not apply (`hl_strict`). `hl_pures_to_closure`
+  is `hl_pures` that stops before a closure expression that is not applied at once
+  (`hl_closure_guard`), where a table of closures registers the closure.
 
 How to step through a program: `hl_pures` until the next redex is not pure (`hl_rec` first at a
 call of a named function); then `hl_bind`, and apply the law of the redex
@@ -1164,6 +1166,32 @@ macro "hl_pure" : tactic => `(tactic| (hl_pure_step; try hl_norm))
 
 /-- Take pure steps as long as possible. -/
 macro "hl_pures" : tactic => `(tactic| repeat hl_pure)
+
+open Lean Meta Elab Tactic in
+/-- Fail when the first redex of the expression of a `pwp`, `gwp` or `twp` goal (`Reshape`) is a
+closure expression `rec f x := e` that is not applied at once, that is, not the function of an
+application (the `λ` of a `let` or of a sequence is applied at once). Such a closure expression
+is where a table of closures registers the closure (`Closures.pwp_fn_create`): its pure step
+makes the closure value with no registration. Succeeds, doing nothing, on any other goal. -/
+elab "hl_closure_guard" : tactic => withMainContext do
+  let some Q := (← instantiateMVars (← getMainTarget)).consumeMData.getAppArgs.back? | return
+  let exp := mkConst ``Iris.HeapLang.Exp
+  let some e ← Q.getAppArgs.findM? fun a =>
+    return (← whnfR (← inferType a)).isConstOf ``Iris.HeapLang.Exp | return
+  let ctx ← mkFreshExprMVar (← mkArrow exp exp)
+  let r ← mkFreshExprMVar exp
+  let some _ ← synthInstance? (mkApp3 (mkConst ``NoStepIndex.Reshape) e ctx r) | return
+  unless (← instantiateMVars r).isAppOf ``Iris.HeapLang.Exp.rec_ do return
+  let applied ← lambdaTelescope (← instantiateMVars ctx) fun xs b => do
+    return ((← Core.betaReduce b).find? fun t =>
+      t.isAppOfArity ``Iris.HeapLang.Exp.app 2 && t.appFn!.appArg! == xs[0]!).isSome
+  unless applied do
+    throwError "hl_closure_guard: the first redex is a closure expression that is not applied"
+
+/-- `hl_pures`, stopping before a closure expression that is not applied at once
+(`hl_closure_guard`): the steps up to a creation of a closure, which a pure step would pass
+without registering it. -/
+macro "hl_pures_to_closure" : tactic => `(tactic| repeat (hl_closure_guard; hl_pure))
 
 /-- Focus a `pwp`, `gwp` or `twp` goal on the first redex of its expression. For a `pwp` goal the
 redex is at the empty hypothesis (`pwp_bind_reshape`); for a `gwp` goal it keeps the hypotheses

@@ -166,20 +166,19 @@ theorem mainTwo_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ 
   iapply init_spec (r := r) (s := Rank.zero) (N := N) (γ := γ) (Pre := pPre) (Post := pPost)
     (fun _ _ => .rfl) hN h0 (NSet.Subset.refl _)
   iintro %q1 #Hq1
-  hl_pures
+  hl_pures_to_closure
   hl_bind
   iapply init_spec (r := r) (s := Rank.zero) (N := N) (γ := γ) (Pre := pPre) (Post := pPost)
     (fun _ _ => .rfl) hN h0 (NSet.Subset.refl _)
   iintro %q2 #Hq2
-  hl_pures
+  hl_pures_to_closure
   hl_bind
   iapply pwp_alloc
   iintro %x Hx
   imod invP_alloc_level (E := cut r) (P := iprop(∃ v : Val, x ↦ v)) hr hN $$ [Hx] with #Hflag
   · iexists _
     iexact Hx
-  hl_pure
-  hl_pure
+  hl_pures_to_closure
   hl_bind
   iapply ping_create (γ := γ) (q1 := q1) (q2 := q2) (x := x) hr
   isplitr
@@ -189,7 +188,7 @@ theorem mainTwo_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ 
   isplitr
   · iexact Hflag
   iintro %f #Htok
-  hl_pures
+  hl_pures_to_closure
   iapply pwp_seq
   iapply put_spec h0 h0
   isplitr
@@ -199,7 +198,7 @@ theorem mainTwo_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ 
   isplitr
   · ipureintro
     exact ⟨n, true, rfl⟩
-  hl_pures
+  hl_pures_to_closure
   iapply gwp_of_empty
   iapply wait_spec h0 $$ Hflag
 

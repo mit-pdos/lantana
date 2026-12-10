@@ -250,18 +250,18 @@ theorem mainT_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l 
   iapply init_spec (r := r) (s := Rank.zero) (N := N) (γ := γ) (Pre := tPre) (Post := tPost)
     (fun _ _ => .rfl) hN h0 (NSet.Subset.refl _)
   iintro %q #Hq
-  hl_pures
+  hl_pures_to_closure
   hl_bind
   iapply pwp_alloc
   iintro %x Hx
   imod invP_alloc_level (E := cut r) (P := iprop(∃ v : Val, x ↦ v)) hr hN $$ [Hx] with #Hflag
   · iexists _
     iexact Hx
-  hl_pures
+  hl_pures_to_closure
   hl_bind
   iapply newLock_spec
   iintro %lc Hlc
-  hl_pures
+  hl_pures_to_closure
   hl_bind
   iapply pwp_alloc
   iintro %c Hc
@@ -271,12 +271,11 @@ theorem mainT_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l 
     · iexact Hlc
     · iexists 0
       iexact Hc
-  hl_pures
+  hl_pures_to_closure
   hl_bind
   iapply pwp_alloc
   iintro %p Hp
-  hl_pure
-  hl_pure
+  hl_pures_to_closure
   hl_bind
   iapply decr_create (γ := γ) (q := q) (x := x) (lk := lc) (c := c) hr
   isplitr
@@ -286,14 +285,13 @@ theorem mainT_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l 
   isplitr
   · iexact Hflag
   iintro %fd #Htd
-  hl_pure
-  hl_pure
+  hl_pures_to_closure
   hl_bind
   iapply helper_create (γ := γ) (q := q) hr
   isplitr
   · iexact Hq
   iintro %fh #Hth
-  hl_pures
+  hl_pures_to_closure
   iapply pwp_seq
   iapply put_spec h0 h0
   isplitr
@@ -303,7 +301,7 @@ theorem mainT_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l 
   isplitr
   · ileft
     ipureintro; rfl
-  hl_pures
+  hl_pures_to_closure
   iapply pwp_seq
   iapply put_spec h0 h0
   isplitr
@@ -316,7 +314,7 @@ theorem mainT_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l 
     isplitr
     · ipureintro; rfl
     · iexact Hp
-  hl_pures
+  hl_pures_to_closure
   iapply gwp_of_empty
   iapply wait_spec h0 $$ Hflag
 
