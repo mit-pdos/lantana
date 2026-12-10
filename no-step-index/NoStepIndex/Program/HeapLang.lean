@@ -22,6 +22,11 @@ for a freed cell); `heapOf` reads it as a function.
   `pwp_load`, `pwp_store`, `pwp_free`, `pwp_xchg`, `pwp_faa`, `pwp_cmpXchg_fail`,
   `pwp_cmpXchg_suc`, `pwp_fork`, and the `twp_*` counterparts. No law has a later: the points-to
   assertion is used as it is.
+* A fork whose thread is in the coinduction hypothesis (`pwp_fork_hyp`): the forked thread's
+  configuration may be in `X` instead of a weakest precondition. An implementation that forks
+  client code (a thread it was handed) puts the thread into the linked family (`linked_intro`)
+  this way; `pwp_fork` alone would need the thread as a weakest precondition with the linked
+  family as its hypothesis.
 * Evaluation contexts by instance search: `Reshape e ctx r` splits `e` as `ctx r`, where `r` is
   the first subexpression to be evaluated that is not a value (HeapLang evaluates right to
   left). With it, `pwp_bind_reshape` focuses on `r` (for a composable interface; the focused
@@ -523,6 +528,37 @@ theorem pwp_fork :
     ⊢ pwp S d J X S e (fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗
       pwp S d J X E hl(fork(&e)) Φ :=
   wpPre_fp_fork (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_pwp_fold
+
+omit [BIAffine PROP] [HeapG PROP Loc (Option Val)] in
+/-- A forking expression is not the expression it forks. -/
+private theorem fork_ne_self : hl(fork(&e)) ≠ e := fun h => by
+  have := congrArg sizeOf h
+  simp at this
+
+/-- Fork with the forked thread in the coinduction hypothesis: the thread's configuration, at
+the mask `S` with the postcondition `True`, may be in `X` instead of a weakest precondition. An
+implementation that forks client code hands the forked thread to the linked family
+(`linked_intro`) this way. The family of `wpPre_fp_fork` is `pwp` or the forked thread `e` in
+`X`; the latter is not at the expression `fork e`, so the forking thread is in `pwp`. -/
+theorem pwp_fork_hyp :
+    ⊢ (X (S, e, fun _ => iprop(True)) ∨ pwp S d J X S e (fun _ => iprop(True))) -∗
+      Φ hl_val(#()) -∗ pwp S d J X E hl(fork(&e)) Φ := by
+  have hW : ∀ a, wpPre S d (fun a => iprop(pwp S d J X a.1 a.2.1 a.2.2 ∨ (⌜a.2.1 = e⌝ ∗ X a))) a ⊢
+      iprop(pwp S d J X a.1 a.2.1 a.2.2 ∨ (⌜a.2.1 = e⌝ ∗ X a)) := fun ⟨_, _, _⟩ =>
+    (wpPre_mono (fun _ => or_elim or_intro_r (sep_elim_right.trans or_intro_l)) _).trans
+      (wpPre_pwp.trans or_intro_l)
+  iintro H HΦ
+  ihave H := wpPre_fp_fork hW (e := e) (E := E) (Φ := Φ) $$ [H] HΦ
+  · icases H with (H | H)
+    · iright
+      isplitr
+      · ipureintro; rfl
+      · iexact H
+    · ileft
+      iexact H
+  icases H with (H | ⟨%h, -⟩)
+  · iexact H
+  · exact absurd h fork_ne_self
 
 end pwpLaws
 
