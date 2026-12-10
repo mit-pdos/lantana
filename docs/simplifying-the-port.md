@@ -1,61 +1,11 @@
 # Simplifying the port without step-indexing
 
-> **Status: unfinished draft.**  The work stopped before the final pass.  What is checked and
-> what is not:
->
-> - §3 (the floor) is checked: in the prototype, and on a copy of the port (**[T]**, the first
->   two commits of the trial branch, rebuilt by the author of this document).
-> - §6.2 (the guarantee at an explicit rank) was tried on the same branch (its last five
->   commits, tip `a46c0a5`): four new files, `Lantana/Trace/GuaranteeAt.lean`,
->   `Trace/GuaranteeAtInfer.lean`, `Trace/Adequacy/TemporalAt.lean`,
->   `HeapLang/Examples/HandoffGuarAt.lean`.  The trial's report says: every structural rule
->   and every state rule holds at one explicit rank with no side condition; only the leaves
->   that read a registry entry compare ranks; the port's rules are corollaries of one to
->   three lines; the instance file needs 5 `HasRank` and 5 `RankLe` arguments where the
->   port's needs 94 and 43; the handoff's guarantee is found at the default
->   `synthInstance.maxSize`; the adequacy premise loses `IPropAt`, while `regEntryInterp`
->   keeps its subtype.  **This report was not re-verified by the author** (the builds were not
->   re-run), and the text of §6.2 below still describes the idea as untried.
-> - §2.2, §2.3, §4 and §5 were written before the rewrite of the prototype's judgment was
->   merged, and **two of their claims are wrong as written**:
->   1. *Linking is not an instance of `gpaco_sim`.*  `gpaco_sim` simulates a step from every
->      family; the obligation of linking is at the client's own judgment only.  The theorem
->      linking should rest on is `gpaco_bot_sim` (`Fixpoint/Simulation.lean`, proved): for a
->      left adjoint `ρ` that maps the closure into the closure, the image of
->      `P = gpaco F₁ clo₁ ⊥ ⊥` is below the target if the image of one step from `P` is, with
->      **no compatibility of the closure with the step**.  The prototype's `pwp_link` is not
->      yet proved from it: it still asks `[J.Composable]` and goes through the unfolding of
->      the client's judgment (`pwp_sim`).
->   2. *"No law is asked of the interface" is false for the present `pwp_link`.*  With the
->      obligation restricted to masks that contain the library's names, linking against an
->      arbitrary interface is false (an operation offered only at the empty mask).  **[A]**
->      With `gpaco_bot_sim` and `ρ W a := R ∗ W a` linking should hold for every monotone
->      interface when each operation is implemented at every mask at which the interface
->      offers it (the mask requirement is then part of the interface); with the obligation
->      restricted to masks that contain the names, monotonicity of the interface in the mask
->      should suffice.  Neither is proved.  For the port this would mean that linking needs
->      only that framing a persistent handle commutes with the four closures and with
->      `lwp.pre`; no weak compatibility of the closures with the interface, so the question
->      about `stateInterpClo` in §4 would not arise.  Not tried on the port.
->   What does hold in the prototype after the rewrite (**[P]**, `Program/WeakestPre.lean`):
->   the judgment is `gwp S d J r g = gpaco (wpStep S d J) (wpClo S d) r g`; bind,
->   consequence, frame, mask and update rules at any hypotheses and any interface; the
->   Lean-level coinduction principles `gwp_cofix`, `gwp_cofix_indexed`; joint monotonicity
->   (`pwp_mono_world`) and the change of interface under a persistent proposition
->   (`pwp_mono_iface_pers`) with no condition on the interface, as instances of `gpaco_sim`.
->   Composability of the interface is still needed for unfolding (`pwp_unfold`,
->   `pwp_value_inv`), for fitting over a cut (`fits_pwp_bot`), for a bind whose continuation
->   is in the guarded hypothesis (`gwp_bind_guarded`), and for linking.  Making the interface
->   of a call specification the bare specification (no closure under evaluation contexts)
->   breaks unfolding and fitting.
-> - The trial branch is `agent/no-step-index-port-floor-trial` at `a46c0a5` (seven commits on
->   `fd52916`); where the text says `9740d38` it means its first two commits.
-
 This document proposes simplifications of the port of Lantana to the model without
 step-indexing (branch `agent/no-step-index-port`, head `fd52916`, described there in
 `docs/port-without-step-indexing.md`).  It is written for whoever maintains the port.  The
 proposals come from a redesign of the prototype (`no-step-index/` on
-`agent/no-step-index-proto`) and from a reading of the port's sources.
+`agent/no-step-index-proto`), from a reading of the port's sources, and from three trials on
+a copy of the port.
 
 How to read it.  §1 is the list of proposals with what each removes.  §2 states the four
 mathematical facts the proposals rest on; each is a theorem of the prototype.  §3 to §8 are
@@ -63,7 +13,7 @@ the proposals, most valuable first, each with: what the port has now, what chang
 evidence, what leaves the port, and what is not established.  §9 lists findings in the port's
 sources that are independent of the proposals (duplicates, dead code, places where a document
 and the sources disagree).  §10 collects what is not established.  §11 suggests an order of
-work.  §12 is a map of the prototype.
+work.  §12 is a map of the prototype and of the trial branch.
 
 Every claim carries one of four marks.
 
@@ -71,31 +21,32 @@ Every claim carries one of four marks.
   `no-step-index/NoStepIndex/` on `agent/no-step-index-proto`.
 - **[S]** read from the port's sources at `fd52916`; the file is named.  Counts are of text
   occurrences in `Lantana/` and `LantanaTest/`.
-- **[T]** tried on a copy of the port: the branch `agent/no-step-index-port-floor-trial`
-  (`9740d38`), two commits on top of `fd52916`.  It compiles the modules it touches and their
-  tests; it is a trial, not a finished change (§3).
+- **[T]** compiled on a copy of the port: the branch `agent/no-step-index-port-trials`
+  (`5aa86d9`, twelve commits on top of `fd52916`).  The branch holds three trials: the floor
+  (§3; its first two commits, which change `Handoff.lean` and its two clients), the
+  guarantee at an explicit rank (§6.2; new files only) and the interface (§4; new files
+  only).  The modules of the three trials build together with no warning and no `sorry`, and
+  were rebuilt by the author of this document.  They are trials, not finished changes: each
+  section says where it stops.
 - **[A]** argued here and not checked in Lean.
 
-The port's branch and worktree were not touched.  One proposal, the first, was tried on the
-copy named above.  The others that touch fuel, obligations, fairness and the trace layer are
-**[A]** on the port's side even where the corresponding fact about the plain judgment is
-**[P]**.
+The port's branch and worktree were not touched.
 
 ## 1. The proposals
 
 | # | Proposal | What leaves the port | Evidence | Cost, risk |
 |---|---|---|---|---|
-| 1 | **Store code as a floor**, at the one ambient domain (§3) | the cut judgments `lwpCut`, `lwpCutReg` and their lifts (5 files, 1054 lines, and 886 lines of tests); the classes `InvDomain`, `FullDomain`, `InDomain` (283, 161 and 103 occurrences; 123 `omit` lines; 158 `letI`/`haveI` lines); the `InDomain` forms of the specifications of `Flag` and `FlagStable`; question 25 | `Tower/Floor.lean`, `Examples/TaskQueueFloor.lean`, `Examples/StoredCodeFloor.lean`; **[T]** for `Handoff` and its two clients (plain tree) | the first step is done on the trial branch; the budget copy and the deletions remain; low risk |
-| 2 | **An interface in `lWP`** (§4) | the class of tasks (`Task.lean`), `putPerm`, the membership proofs of reentrant tasks (about 150 lines per task and client); mutual use of two queues becomes expressible | `Program/WeakestPre.lean`, `Fixpoint/Simulation.lean`, `Examples/TaskQueueFloor.lean` | the generator of `lWP`; medium risk: not validated with fuel and obligations |
-| 3 | **One closure and one coinduction lemma** (§5) | `Program/GWeakestPre.lean` of the library (559 lines, not used by Lantana); two of the three proofs of coinduction | `Fixpoint/GPaco.lean`, `Program/WeakestPre.lean` | low |
-| 4 | **Ranks in statements** (§6): floors instead of subtypes and instance binders; a guarantee at one explicit rank | the subtype literals `⟨X, HasRank.fits…⟩` (90); the instance binders inside propositions behind 240 `%inferInstance`; the rank hypotheses of the structural guarantee rules | `Tower/Floor.lean`, `Tower/RankLe.lean` | medium; **[A]** for the trace layer |
-| 5 | **Instances known in a scope** (§7): an index of the logic, not of the judgment | nothing; it adds what the port cannot state today (a handle for an instance whose resource has the rank of its users) | `Scoped/Instance.lean`, `Examples/LockScoped.lean` | optional |
+| 1 | **Store code as a floor**, at the one ambient domain (§3) | the cut judgments `lwpCut`, `lwpCutReg` and their lifts (5 files, 1054 lines, and 886 lines of tests); the classes `InvDomain`, `FullDomain`, `InDomain` (283, 161 and 103 occurrences; 123 `omit` lines; 158 `letI`/`haveI` lines); the `InDomain` forms of the specifications of `Flag` and `FlagStable`; question 25 | **[P]** `Tower/Floor.lean`, `Examples/TaskQueueFloor.lean`, `Examples/StoredCodeFloor.lean`; **[T]** `Handoff` and its two clients (plain tree) | the first step is done on the trial branch; the budget copy and the deletions remain; low risk |
+| 2 | **An interface for `lWP`**, as a second judgment `lwpI` with a linking theorem (§4) | the class of tasks (`Task.lean`), `putPerm`, the membership proofs of reentrant tasks (about 150 lines per task and client); mutual use of two queues becomes expressible | **[P]** `Program/WeakestPre.lean`, `Fixpoint/Simulation.lean`, `Examples/TaskQueueFloor.lean`; **[T]** `ProgramLogic/Interface.lean`, a client of `Flag.set`, the handoff with `send` and `receive` as operations | one new file of 578 lines, no existing file changes; the queue itself was not redone; medium risk |
+| 3 | **One closure and one coinduction lemma** (§5) | `Program/GWeakestPre.lean` of the library (559 lines, not used by Lantana); two of the three proofs of coinduction | **[P]** `Fixpoint/GPaco.lean`, `Program/WeakestPre.lean` | low |
+| 4 | **Ranks in statements** (§6): a guarantee at one explicit rank; floors instead of subtypes and instance binders | the rank hypotheses of the structural guarantee rules and of the inference instances (94 `HasRank` and 43 `RankLe` arguments in `GuaranteeInfer.lean`); `IPropAt` in the adequacy premise; the subtype literals `⟨X, HasRank.fits…⟩` (90); the instance binders inside propositions behind 240 `%inferInstance` | **[T]** `Trace/GuaranteeAt.lean`, `Trace/GuaranteeAtInfer.lean`, `Trace/Adequacy/TemporalAt.lean`; **[P]** `Tower/Floor.lean`, `Tower/RankLe.lean` | the guarantee: new files exist, the old rules are corollaries; floors for subtypes are **[A]**; medium |
+| 5 | **Instances known in a scope** (§7): an index of the logic, not of the judgment | nothing; it adds what the port cannot state today (a handle for an instance whose resource has the rank of its users) | **[P]** `Scoped/Instance.lean`, `Examples/LockScoped.lean` | optional |
 | 6 | **Ranks in their own universe** (§8) | `ULift.{2} Nat` ranks and their arithmetic | none: not tried | low value, mechanical |
 
 Proposals 1 and 2 are independent.  Proposal 1 alone removes the cut judgments and the
 domain classes.  Proposal 2 alone removes the class of tasks.  Together they leave one notion
-of stored code: *the floor, at the rank of the storing invariant, of a judgment at the
-ambient domain against an interface*.
+of stored code: *the floor, at the rank of the storing invariant, of client code against the
+interface of the library that stores it* (§4, `HandoffIface.lean` on the trial branch).
 
 ## 2. Four facts
 
@@ -186,20 +137,65 @@ Three facts about this construction matter for the port.
   the port the interface would be composable for the same reason `clo` is compatible with
   `pre'` today; nothing in the rules depends on it.
 
-### 2.3 Linking is a simulation between two such fixed points
+### 2.3 Linking is a simulation from the fixed point
 
-Let `ρ` map families of the client's logic to families of the implementation's logic, with a
-right adjoint.  If `ρ` commutes with the closures, and every step and every operation of the
-client is simulated by the implementation's judgment with the image of the continuation as
-its guarded hypothesis, then `ρ` maps the client's judgment into the implementation's
-(`gpaco_sim`, `Fixpoint/Simulation.lean`).  Instances of this one theorem:
+Let `ρ` map the families of one judgment to those of another, with a right adjoint
+(`ρ x ≤ y ↔ x ≤ ρ' y`), and send the closure of the first into the closure of the second
+(`ρ (clo₁ x) ≤ clo₂ (ρ x)`).  **[P]** `Fixpoint/Simulation.lean` has two theorems about such a
+`ρ`, and they are not the same theorem.
 
-- linking a client against `J` with an implementation (`ρ W := handles ∗ W`): `pwp_link`;
-- growing the domain, the mask and the interface (`pwp_mono_world`);
-- changing the interface under a persistent proposition (`pwp_mono_iface_pers`);
-- lifting a judgment over a cut to a larger domain (the port's `lwp_lift_cut` is the step
-  half of this theorem);
-- interpreting a judgment of the logic of scopes (§2.4) in the base logic.
+    theorem gpaco_sim …
+        (hstep : ∀ x, ρ (F₁ x) ≤ gpaco F₂ clo₂ r₂ (ρ x))
+        (hr : ρ r₁ ≤ gpaco F₂ clo₂ r₂ g₂) (hg : ρ g₁ ≤ g₂) :
+        ρ (gpaco F₁ clo₁ r₁ g₁) ≤ gpaco F₂ clo₂ r₂ g₂
+
+    theorem gpaco_bot_sim …
+        (h : ∀ g', g₂ ≤ g' → ρ (gpaco F₁ clo₁ ⊥ ⊥) ≤ g' →
+          ρ (F₁ (gpaco F₁ clo₁ ⊥ ⊥)) ≤ gpaco F₂ clo₂ r₂ g') :
+        ρ (gpaco F₁ clo₁ ⊥ ⊥) ≤ gpaco F₂ clo₂ r₂ g₂
+
+- `gpaco_sim` simulates a step *from every family* `x`.  It applies at any hypotheses of the
+  source.  Its instances are the changes that are uniform in the continuation: growing the
+  domain, the mask, the interface and the hypotheses at once (`gwp_mono_world`,
+  `pwp_mono_world`, `pwp_mono_domain`), and changing the interface under a persistent
+  proposition (`gwp_mono_iface_pers`).  None of them asks anything of the interface.  The
+  port's `lwp_lift_cut` is the step premise of this theorem for one `ρ`.
+- `gpaco_bot_sim` simulates a step *from the source judgment itself*, `P = gpaco F₁ clo₁ ⊥ ⊥`,
+  and gives the image of `P` as a guarded hypothesis of the target.  It uses no compatibility
+  of the closure with the step: `P ≤ rclo clo₁ (F₁ P)` holds for every closure
+  (`gpaco_bot_le_rclo_step`), so the source need not be the plain greatest fixed point of
+  `F₁` and is never unfolded.
+
+Linking is an instance of the second and not of the first.  The obligation of an
+implementation is "an operation whose continuations are *client judgments* is implemented";
+for continuations in an arbitrary family there is nothing to run.  **[P]**
+`Program/WeakestPre.lean`:
+
+    theorem pwp_link_frame [Persistent R]
+        (hlink : ∀ E e Φ, R ∗ J (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
+          pwp (S ∪ T) d J' (fun a => R ∗ pwp S d J ⊥ a.1 a.2.1 a.2.2) E e Φ) :
+        R ∗ pwp S d J ⊥ E e Φ ⊢ pwp (S ∪ T) d J' ⊥ E e Φ
+
+It is `gpaco_bot_sim` with `ρ x a := R ∗ x a`, whose right adjoint is `y ↦ fun a => R -∗ y a`.
+`ρ` sends the closure into the closure because `R` is persistent (it is framed into both
+halves of a bind) and the domain only grows; a step of the client with `R` framed is a step
+over the larger domain whose continuation and forked threads carry `R`; an operation is
+`hlink`.  **No law is asked of `J`**, and nothing relates `S`, `T` and the mask.
+
+One refinement is worth knowing, because the port's library specifications are stated at
+masks that contain a namespace.  If the implementation is asked only at the masks that
+contain the library's names `T` (`pwp_link`), linking against an arbitrary interface is
+false: the interface `J W (E, e, Φ) := ⌜E = ∅⌝` gives a client judgment for every expression
+and an empty obligation.  It holds for interfaces that are monotone in the mask
+(`Iface.MaskMono`: an operation at a mask is one at any larger mask, for continuations that
+are monotone in the mask), with the map `linkMap T R x a := ⌜T ⊆ a.1⌝ ∗ R ∗ ∃ E' ⊆ a.1,
+x (E', a.2.1, a.2.2)`, which is closed upward in the mask.  Composability of the interface
+(§2.2) is not used by either form.
+
+The interpretation of the logic of scopes (§2.4) in the base logic has the same shape, a
+coinduction over "the lifted client judgment at a scope whose instances are real"; in the
+prototype it is proved directly (`pwp_scoped_link`, `Examples/LockScoped.lean`) and was not
+derived from the theorem.
 
 ### 2.4 What a thread knows is an index of the logic
 
@@ -362,8 +358,8 @@ way; that does not change.
 
 ### Evidence
 
-- **[T]** The trial branch changes `Handoff.lean`, `HandoffClient.lean` and
-  `HandoffFlagStableClient.lean` as shown above (86 lines removed, 75 added in the three
+- **[T]** The first two commits of the trial branch change `Handoff.lean`,
+  `HandoffClient.lean` and `HandoffFlagStableClient.lean` as shown above (86 lines removed, 75 added in the three
   files), and adds two files to the library, `Tower/RankLe.lean` and
   `Tower/FloorModality.lean` (the laws of the floor and the proof-mode instances, ported from
   the prototype as Lean modules; the port's `Tower/Floor.lean` is not edited).  What it shows:
@@ -406,7 +402,8 @@ way; that does not change.
 - **[P]** The same file, part A: function specifications as propositions (nested triples),
   `isFun r b J f Pre Post := floor r (□ ∀ a, Pre a -∗ pwpAt b J ⊥ (cut b) (f a) (Post a))`, for
   arbitrary `Pre` and `Post`, with introduction (`isFun_intro`, and `isFun_intro_coind` for a
-  recursive function), call, consequence, and closures stored in cells (`mainA_safe`).
+  recursive function, tail recursive or not: `repeat_spec`, `sumTo_spec`), call, consequence,
+  and closures stored in cells (`mainA_safe`).
 - **[P]** `Tower/Stored.lean`: `floor_of_entails_exists_tag`, `floor_invP`, `not_fits_invP`:
   the floor at `r` of the handle of an invariant of rank `r` is `False`.
 - **[P]** `Tower/Stored.lean`, `pwpAt_floor`: everything proved as a judgment over a cut is a
@@ -429,7 +426,7 @@ way; that does not change.
   full domain plus `pwpAt_floor`; the proposal is to stop making every rule parametric in the
   domain for its sake.
 
-## 4. Proposal 2: an interface in `lWP`
+## 4. Proposal 2: an interface for `lWP`
 
 ### What the port has
 
@@ -451,73 +448,178 @@ and membership by `taskClass_coind` (**[S]** `TaskQueueClient.lean`: `decrReentr
 
 ### What changes
 
-Give the generator of `lWP` an interface, as in §2.2:
+A second judgment next to `lWP`, with the interface as a summand of the generator (§2.2).
+**[T]** `Lantana/ProgramLogic/Interface.lean` on the trial branch (578 lines, a new file; no
+existing file is changed):
 
-    pre'' s J X := pre' s X ⊔ J X                -- J : Hyp → Hyp, monotone
-    lWP⟨J; r, g⟩ := Lattice.gpaco (pre'' s J) clo r g
+    structure LIface (Expr Val : Type) (GF : WorldSig) where
+      op : lwp.Hyp Expr Val GF → lwp.Hyp Expr Val GF
+      mono : Lattice.Monotone op
+    def preI (s) (J : LIface Expr Val GF) (X) := pre' s X ⊔ J.op X
+    def lwpI (s) (J : LIface Expr Val GF) (r g) := Lattice.gpaco (preI s J) lwp.clo r g
 
-with `J = ∅` (the constant `⊥`) the present judgment, definitionally up to `x ⊔ ⊥ = x`.
+    theorem lwpI_empty : lwpI s ∅ r g = Lattice.gpaco (pre' s) lwp.clo r g      -- the port's lWP⟨r, g⟩
+    theorem lwp_lwpI   : lWP⟨r, g⟩ e @ s; i; E {{ Φ }} ⊢ lwpI s J r g (i, E, e, Φ)
 
-- **Rules.**  Every rule that the port derives from the `gpaco` lemmas that need only
-  monotonicity (`gpaco_base`, `gpaco_step`, `gpaco_cofix`, `clo_gpaco_le`, `gpaco_gupaco`)
-  holds verbatim at any `J`: bind, consequence, update, access to the state interpretation,
-  the lifting rules, coinduction.  No law is asked of `J` beyond monotonicity.  The rules
-  that unfold the plain judgment (`lwp_unfold` and what depends on it) hold at `J = ∅`, where
-  they are used (adequacy).  One new rule, the operation:
+- **Rules.**  Base, step, closure and coinduction are the `gpaco` lemmas (`lwpI_base`,
+  `lwpI_step`, `lwpI_clo`, `lwpI_cofix`), and one rule is new, the operation:
 
-      J (fun a => lWP⟨J; g, g⟩ a) a ⊢ lWP⟨J; r, g⟩ a
+      theorem lwpI_op : J.op (lwpI s J g g) ≤ lwpI s J r g
 
-- **The queue's interface** has one operation per library function.  For `putTask`:
+  The trial proved for `lwpI` the rules it needed, with the port's proofs unchanged:
+  `mupd_lwpI`, `fupd_lwpI`, `lwpI_bind`, `lwpI_bind_wand`, `lwpI_strong_mono_mupd`,
+  `lwpI_wand`, `lwpI_mupd`, `lwpI_mask_mono`, `lwpI_stateInterp_mupd_gen`, `lwpI_value'`,
+  `lwpI_coind_le`.  The frame rules have the same proof shape and were not written out.  The
+  rules that unfold the plain judgment (`lwp_unfold`, the value inversions `lwp_value_mupd*`,
+  `lwp_atomic_mupd`, `lwp_coind_plain`, and their users in `Cut`, `CutLift`, `CutReg`,
+  `Adequacy/RunStep`) are for the empty interface, where they are used.
+- **A client needs none of these.**  The port's judgment with the interface judgment as its
+  two hypotheses is below the interface judgment:
 
-      Jq ql ℓ X (i, E, e, Φ) :=
-        ∃ f a B …, ⌜e = putTask ql f a⌝ ∗ (resources of the call) ∗
-          (∃ ℓt, ⌜ℓt < ℓ⌝ ∗ floor r (the task's triple, with X in place of lWP)) ∗
-          (∀ v, (resources returned) -∗ Φ v)
+      theorem lwp_lwpI_self_apply :
+          lWP⟨lwpI s J r g, lwpI s J r g⟩ e @ s; i; E {{ Φ }} ⊢ lwpI s J r g (i, E, e, Φ)
 
-  The stored task refers to `X`, the judgment's own continuation family; the greatest fixed
-  point of the judgment is the one the class took by hand.  `putPerm`, `TaskContract`,
-  `TaskClass`, `taskClass_coind` and `putPerm_anti` go.  A reentrant task is one ordinary
-  proof by `lwp_coind` against `Jq`, calling `putTask` by the operation rule.
-- **Linking** is the theorem that discharges the interface:
+  (`gpaco_gupaco` and `pre' ≤ preI`).  So client code against `J` is proved with the port's
+  rules and tactics as they are, at `lWP⟨X, X⟩` with `X = lwpI s J ⊥ ⊥`, and an operation is
+  called by `lwp_base` followed by `lwpI_op`.  No tactic and no notation changes.
+- **Linking** discharges the interface, with no law on it:
 
-      isTaskQueue r ql γ ℓ ∗ lWP⟨Jq ql ℓ; ⊥, ⊥⟩ e … ⊢ lWP⟨J'; ⊥, ⊥⟩ e …
+      theorem lwpI_link {J J' : LIface Expr Val GF} [Persistent R]
+          (hlink : ∀ a, R ∗ J.op (lwpI s J ⊥ ⊥) a ⊢
+            lwpI s J' ⊥ (fun a => iprop(R ∗ lwpI s J ⊥ ⊥ a)) a) :
+          ∀ a, R ∗ lwpI s J ⊥ ⊥ a ⊢ lwpI s J' ⊥ ⊥ a
+      theorem lwpI_link_closed … : R ∗ lwpI s J ⊥ ⊥ (i, E, e, Φ) ⊢ lWP e @ s; i; E {{ Φ }}
 
-  It is an entailment, so it applies in the middle of a proof, after the queue has been
-  created.  Its proof is `gpaco_sim` (§2.3) with `ρ W a := isTaskQueue … ∗ W a`: `ρ` commutes
-  with each closure because the handle is persistent; a step of the client is a step of the
-  result with the handle framed into the continuation and the forked threads; and an
-  operation of `Jq` is discharged by the proof the port has today for `putTask_spec`.
-  `runTask` takes a stored floor out, eliminates it, and continues in the coinduction
-  hypothesis of the linking, as the prototype's `queue_implementsF` does.
-- **Several components** are a union of interfaces; a task of one queue that puts into
-  another is a call of an operation, with no condition on ranks beyond those of the stored
-  resources.
+  It is an entailment, so it applies in the middle of a proof, after the library's instance
+  has been created.  The proof is `gpaco_bot_sim` (§2.3) with `ρ = R ∗ ·`, in ten lines once
+  the map is known to commute with the closures.  Each of the port's four does:
+  `bindClo` because `R` is persistent (it goes to the inner expression and to the
+  continuation); `weakenClo` and `mupdClo` by framing; and `stateInterpClo`, the one that
+  was in doubt, because `R` goes under its quantifiers and wand and is framed through the
+  three updates.  The step needs one lemma about `lwp.pre` (`lwp.pre_sep_persistent`: `R` is
+  copied into the continuation and into every forked thread).  No compatibility of the
+  closures with the generator is used, so nothing is asked of the interface.
+- **An existing specification implements a first-order operation**:
+
+      theorem lwpI_of_lwp_guarded (he : toVal e = none) :
+          lWP e @ s; i; E {{ Q }} ∗ (∀ w, Q w -∗ g (i, E, (w : Expr), Φ)) ⊢ lwpI s J r g (i, E, e, Φ)
+
+  One step of the plain judgment, after which the caller's continuation is available from
+  the guarded hypothesis.  With it the obligation of `lwpI_link` for an operation is the
+  port's present specification of the function.
 
 ### Evidence
 
-- **[P]** The judgment with an interface and its rules at any hypotheses:
-  `Program/WeakestPre.lean`.  Linking: `pwp_link`.  The algebra of call specifications and
-  implementations: `Program/Compose.lean`.
-- **[P]** The queue as a client of its own interface, with reentrant tasks and no class:
-  `Examples/TaskQueue.lean` (stored judgments over a cut), `Examples/TaskQueueFloor.lean`
-  (stored floors).  Two queues whose tasks call each other: `Examples/TaskQueueCompose.lean`.
-- **[P]** `gpaco_sim`: `Fixpoint/Simulation.lean`.  It is a lattice theorem and can be added
-  to the port's library as it is.
+- **[T]** A first-order operation with the port's bookkeeping,
+  `HeapLang/Examples/InterfaceTrial.lean` (179 lines).  The interface of `Flag.set` has one
+  operation, the call at `⊤` with the precondition of `Flag.set_spec` (thread expression,
+  carriers, fuel, parent's children, the flag's token and handle) and a continuation from its
+  postcondition:
+
+      def setOp (μ : Measure) (X : lwp.Hyp Exp Val GF) : lwp.Hyp Exp Val GF
+        | (i, E, e, Φ) => iprop(∃ l G p K k ℓ C,
+            ⌜e = hl(v(&Flag.set) #l) ∧ E = ⊤⌝ ∗ setPre μ i l G p K k ℓ C ∗
+              (setPost i G p K k C -∗ X (i, E, ((hl_val(#()) : Val) : Exp), Φ)))
+
+  A client `λ x, let v := set x; v` is verified against it with `lwp_step`, `lwp_bind` and
+  the other tactics of the port (`client_iface`), linked with `Flag.set_spec` (`link_set`,
+  20 lines through `lwpI_of_lwp_guarded`), and gets the plain triple the port would state
+  (`client_spec`).  The measure that the port's specifications quantify existentially is a
+  parameter of the interface: the client is proved for every `μ`, and linking opens the
+  `∃ μ` of `Flag.set_spec` and returns `∃ μ'` with `μ' = 4 + μ`.
+- **[T]** A higher-order operation, `HeapLang/Examples/HandoffIface.lean` (461 lines) and
+  `HandoffIfaceRecv.lean` (253).  The handoff of §3, with the judgment of the stored task a
+  parameter:
+
+      def taskAtX (X : lwp.Hyp Exp Val GF) ℓt μ f a K : IProp GF :=
+        iprop(∀ i G p K' C, threadExpr i C hl(v(&f) v(&a)) ∗ … ∗ ⌜K ⊆ K'⌝ -∗
+          X (i, ⊤, hl(v(&f) v(&a)), fun rv => …))
+      def isTaskX (X) ℓ f a K := ∃ ℓt, ⌜ℓt < ℓ⌝ ∧ ∃ μ, floor rt (taskAtX X ℓt μ f a K)
+
+  1. *The library is proved once, for every family `X`* (`send_specX`: the proof of
+     `send_spec`).  Its invariant `handoffInvX X` stores `floor rt (taskAtX X …)` and has rank
+     `rt` for every `X`, by instance search.
+  2. *The interface carries the task, not the handle.*  `sendIface`'s operation is the call
+     `send #b f a` with the precondition of `send_spec` minus `isHandoff`, the task given as
+     `isTaskX X` at the family `X` of the continuations.  It is monotone because the floor is
+     (`floor_mono`).  It mentions no invariant, so there is no circularity and no rank
+     condition.
+  3. *The knot is tied at linking*, by taking `X` to be client code:
+     `taskJ := lwpI .NotStuck (sendIface rt 20 b ℓ) ⊥ ⊥`, the handle
+     `R := isHandoffX rt taskJ b γ ℓ`, and
+
+         theorem taskJ_link : isHandoffX rt (taskJ rt b ℓ) b γ ℓ ∗ taskJ rt b ℓ (i, E, e, Φ) ⊢
+             lWP e @ Stuckness.NotStuck; i; E {{ Φ }}
+
+     (`lwpI_link_closed` with `link_sendX`, which is `send_specX` at `X := taskJ`).
+  4. *The receiver* either stays a plain specification that links each task it takes out on
+     the spot with the handle it holds (`receive_specI`), or is itself an operation
+     implemented at linking (`recvIface`, `link_recv`): there the proof of `receive_spec` runs
+     at `lWP⟨lwpI ∅ ⊥ g, lwpI ∅ g' g'⟩` with `lwp_coind` unchanged, and the stored task, which
+     is client code, is run from the guarded hypothesis under the receiver's context
+     (`lwp_run_client_tail`).  The union `sendIface ∪ recvIface` links by `or_elim` of the two
+     obligations (`taskH_link`).
+
+  This is the whole mechanism that replaces the class of tasks: *a stored task is the floor
+  of client code against the library's interface; it needs no handle, because it calls the
+  library through an operation; the library is generic in what "client code" is; linking
+  instantiates it.*  A task that must not assume the handle (it does not fit below the rank
+  of the invariant that stores the task) never needs to.
+- **[P]** The same mechanism with a reentrant library: `Examples/TaskQueueFloor.lean` (a
+  queue whose stored tasks put tasks into the same queue, with no class), two queues whose
+  tasks call each other (`Examples/TaskQueueCompose.lean`), and the algebra of
+  implementations (`Program/Compose.lean`).  Linking: `pwp_link_frame`, `pwp_link`.
+- **[T]** All modules of the trial branch build together, with no warning and no `sorry`;
+  `lwpI_link`, `client_spec`, `taskJ_link`, `receive_specI`, `link_recv` and `taskH_link`
+  depend on `propext`, `Classical.choice` and `Quot.sound`.
+
+### What the port would do for `TaskQueue`
+
+**[A]**, by the pattern above; not tried on the port.
+
+1. State the queue's invariant over a family `X`, storing `floor r (taskAtX X …)`.
+2. Interface `Jq` with one operation per library function a task may call (`putTask`,
+   whose precondition carries `isTaskX X`).  `putPerm`, `TaskContract`, `TaskClass`,
+   `taskClass_coind` and `putPerm_anti` go.
+3. A reentrant task is one proof at `lWP⟨X, X⟩` with `lwp_coind`, calling `putTask` by
+   `lwp_base` and `lwpI_op`; it is stored by `imodintro` (§3).  The four declarations per
+   task of today become one.
+4. The library's own functions stay plain specifications over the handle
+   `isTaskQueueX (lwpI Jq ⊥ ⊥) …`, proved once for every `X` and used at this one.  The
+   worker holds the handle, so it links each task it takes out on the spot (as
+   `receive_specI` does with `taskJ_link`) and runs it as a plain `lWP`; the main program
+   stays plain, and no link of the whole program is needed.  (Or `runTask` is an operation
+   implemented at linking, as `link_recv`.)
+5. Two queues whose tasks put into each other: the union of the two interfaces, with no
+   condition between their ranks beyond those of the stored resources.
+
+### Should `lWP` itself take the parameter?
+
+The trial recommends the second judgment, and so does this document.  With `lwpI` next to
+`lWP` nothing existing changes: `lWP` is `lwpI` at `∅` (`lwpI_empty`), clients use the
+existing tactics, and only code that calls an operation or implements one sees the new
+name.  Putting the parameter into `lWP` changes its definition, the statement of every rule,
+the notation, and the goal recognizers of the two proof-mode files, and the rules that
+unfold would have to be restricted to `∅` or be given a law on the interface (weak
+compatibility of the closures with it, §2.2), which the trial did not examine.  The budget
+tree has no generator or closure of its own (**[S]**: it is resources and tactics over the
+same `lWP⟨r, g⟩`), so the construction is not repeated there.
 
 ### Not established
 
-- **[A]** The form of an operation that carries the port's bookkeeping: thread identifiers,
-  `threadExpr i C e`, fuel at layers, children of obligations, and the measure that the
-  port's specifications quantify existentially (`∃ μ, ∀ …`).  The triple of `putTask` that
-  `putPerm` states today is the candidate; nothing was checked.
-- **[A]** That `ρ` commutes with the port's fourth closure, `stateInterpClo`.  It should: the
-  closure frames.
-- **[A]** The budget tree: the same construction, on the budget judgment.
-- An alternative that leaves `lwp.pre` and `clo` untouched is to put the interface around the
-  judgment, `gfp (fun W => lWP⟨J W, ⊥⟩)`.  It gives the same judgment at the empty
-  hypothesis (**[P]** for the prototype's earlier form, `pwp_iff_gfp_bwp` at commit
-  `87b7f9e`), but a call of an operation then does not release the inner hypothesis `g`, and
-  the rules have to be lifted through the outer fixed point.  The summand is cleaner.
+- A reentrant library on the port (the queue).  The handoff is one-shot (`send` consumes
+  half of the cell), so no stored task of the trial calls `send` on the same cell again; what
+  is shown is that the task's judgment needs no handle and that both operations link.
+- The frame rules of `lwpI` (same proofs as the port's; not written), and the budget tactics
+  at `lWP⟨X, X⟩`.
+- The trial's operations are stated at the mask `⊤`, and their measures are fixed (20 for
+  `send`, 10 for `receive`, a parameter for `set`).  The form of linking in which the
+  implementation is asked only at masks that contain the library's namespace (`pwp_link` of
+  the prototype, with monotonicity of the interface in the mask) was not ported; an
+  operation that states its mask does not need it.
+- An implementation must take a step before it uses the client's continuation (the guarded
+  hypothesis); a library function that returns without a step cannot be an operation.  None
+  was met.
 
 ## 5. Proposal 3: one closure, one coinduction lemma
 
@@ -529,25 +631,51 @@ HeapLang tactics of the library try the `gwp` lemmas before the `wp` lemmas beca
 `IntoWand` instance from the plain judgment would otherwise apply to a `gwp` goal and drop
 its hypotheses.
 
-**[S]** Coinduction is proved three times with the same `gpaco_cofix` argument:
-`lwp_coind_gen` (45 lines) and `lwp_coind_le` (43) in `ProgramLogic/WeakestPre.lean`,
-`lwp_coind_gen_le` in `ProgramLogic/Coind.lean`.
+**[S]** Coinduction is proved three times with the same `gpaco_cofix` argument, each time as
+an internal statement `□ (∀ g', … -∗ …) ⊢ ∀ x, I x -∗ lWP⟨r, g⟩ …` whose proof starts by
+abstracting the persistent context: `lwp_coind_gen` (45 lines) and `lwp_coind_le` (43) in
+`ProgramLogic/WeakestPre.lean`, `lwp_coind_gen_le` in `ProgramLogic/Coind.lean`.  They differ
+in whether `g ≤ g'` is given as `□ (∀ a, g a -∗ g' a)` or as the pure fact `⌜g ≤ g'⌝`, and in
+whether the thread and the mask vary with the index.
 
 Proposals:
 
-1. Replace the pilot by the prototype's `Program/WeakestPre.lean`, in which the plain
-   judgment *is* the judgment up to the closure (`pwp S d J X := gwp S d J ⊥ X`), so there is
-   one set of rules and no ordering between two.
-2. State coinduction once, in the form whose hypothesis is a Lean-level entailment, and
-   derive the internal forms from it:
+1. **One judgment in the library.**  Replace the pilot by the prototype's
+   `Program/WeakestPre.lean`, in which the plain judgment *is* the judgment up to the closure
+   (`pwp S d J X := gwp S d J ⊥ X`, an abbreviation), so there is one set of rules and no
+   ordering between two.  **[P]** The whole prototype (102 files, the examples included)
+   builds on it.
+2. **State coinduction once, as a Lean-level rule**, and derive the internal forms from it.
+   **[P]** `Program/WeakestPre.lean`:
 
-       theorem lwp_cofix {l : Hyp} (h : ∀ g', g ≤ g' → l ≤ g' → ∀ a, l a ⊢ lWP⟨r, g'⟩ a) :
-           ∀ a, l a ⊢ lWP⟨r, g⟩ a
+       theorem gwp_cofix {l : Config → PROP}
+           (h : ∀ g', (∀ a, g a ⊢ g' a) → (∀ a, l a ⊢ g' a) → ∀ a, l a ⊢ gwp S d J r g' a.1 a.2.1 a.2.2) :
+           l (E, e, Φ) ⊢ gwp S d J r g E e Φ                    -- Lattice.gpaco_cofix, 3 lines
+       theorem gwp_cofix_indexed {A} {I : A → PROP} {E e Φ}
+           (h : ∀ g', (∀ a, g a ⊢ g' a) → (∀ x, I x ⊢ g' (E x, e x, Φ x)) →
+             ∀ x, I x ⊢ gwp S d J r g' (E x) (e x) (Φ x))
+           (x : A) : I x ⊢ gwp S d J r g (E x) (e x) (Φ x)       -- from gwp_cofix, 10 lines
 
-   The Lean-level form is also the one that survives the introduction of a floor (§3): an
-   Iris hypothesis about an abstract family `g'` has no rank, a Lean hypothesis is not in the
-   context.
-3. `lwpCut` and `lwpCutReg` duplicate rules, tactics, rank lemmas and lifts; proposal 1
+   The internal form (`gwp_coind`, the statement of the port's `lwp_coind_gen`) is
+   `gwp_cofix_indexed` at the family `fun x => □ P ∗ I x`; the variant with `⌜g ≤ g'⌝` is the
+   same derivation with `hg` used as a fact.  In the port this is one lemma of the size of
+   `gwp_cofix` and three derivations of about fifteen lines.
+
+   The Lean-level form is the better primitive for a second reason: it survives the
+   introduction of a floor (§3).  An Iris hypothesis about an abstract family `g'` has no
+   rank, so `imodintro` on a floor would refuse it; a Lean hypothesis is not in the context.
+   **[P]** `Examples/TaskQueueFloor.lean`, `pwp_workerF`: the worker loop is proved by
+   `gwp_cofix_indexed` in 20 lines, where the earlier version needed a named hypothesis
+   family and a separate lemma about it.
+3. **Recursion under an evaluation context needs nothing more.**  Bind is in the closure, so
+   it holds at any hypotheses, and after a step the guarded hypothesis is usable under any
+   context (`gwp_bind` at `gwp g g`, then `gwp_base`).  **[P]**
+   `Examples/StoredCodeFloor.lean`, `sumTo_spec`: the specification of
+   `rec f n := if n ≤ 0 then 0 else n + f (n - 1)`, stored as a floor, in 30 lines; the
+   recursive call under `n + □` is closed by the hypothesis.  The port has this already
+   (`lwp_bind` at `lWP⟨r, g⟩`); it is recorded here because the prototype's earlier judgment
+   did not, and the examples that worked around it are a measure of what the closure buys.
+4. `lwpCut` and `lwpCutReg` duplicate rules, tactics, rank lemmas and lifts; proposal 1
    removes both.
 
 ## 6. Proposal 4: ranks in statements
@@ -567,11 +695,18 @@ instead: `floor s P` fits at `s` whatever `P` is, and equals `P` when `P` fits
 (**[P]** `fromAssumption_into_floor`: a hypothesis that fits below `s` proves its own floor,
 by instance search) and no pair `⟨P, proof⟩` is written.
 
-Candidates in the port (**[A]**, by reading):
+Where the subtype is there only to give a *guarantee* its rank, no floor is needed: the
+guarantee takes the rank as an argument (§6.2), and the quantifier ranges over all
+propositions.  **[T]** the adequacy premise (`lwp_adequacy_temporal_si_late_at`) and
+`guarAt_packed`.
 
-- `isTask` (§3): the subtype disappears altogether.
-- `regEntryInterp (.always s N G) := ∃ P : {P // Fits s P}, inv N P.1 ∗ (P.1 ⊨ₜ G)`.
-- the adequacy premise `∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ G) ∗ P.1 ∗ (P.1 -∗ …)`.
+Where the subtype is there because the proposition is *stored* (`inv N P.1` asks
+`[HasRank P r]`), the floor is the candidate.  **[A]**, by reading:
+
+- `isTask` (§3): done on the trial branch, **[T]**; the subtype disappears altogether.
+- `regEntryInterp (.always s N G) := ∃ P : {P // Fits s P}, inv N P.1 ∗ (P.1 ⊨ₜ G)` and
+  `alwaysIGuar`: `∃ P, inv N (floor s P) ∗ (floor s P ⊨ₜ[s] G)`.  The second trial left these
+  as they are.
 - the rules whose statement quantifies instances inside a proposition, such as
   `untilI_alloc` with `(r r' m : GF.I) (_ : HasRank P r) (_ : HasRank Q r')
   (_ : RankEq (Rank.max r r') m) (_ : InDomain GF m)`: stated for `floor r P` and
@@ -775,7 +910,8 @@ Independent of the proposals.  All **[S]**.
 - `Rank.max_succ_succ`, `Mask.names_injective`, `disjoint_of_names_rank`,
   `Mask.nspace_disjoint`.
 - In `Fixpoint/GPaco.lean`: `gpaco_uclo`, `gpaco_weaken`, `gpaco_final`, `gpaco_mono_clo`,
-  `gupaco_compatible`.  (`gpaco_gpaco`, unused in the port, is what `gpaco_sim` uses.)
+  `gupaco_compatible`.  (`gpaco_gpaco`, unused in the port, is what `gpaco_sim` and the trial's `lwp_lwpI_gen`
+  use.)
 - Used by tests only: `lwp_lift_cut_full`, `lwpCut_lift_cut`, `lwp_lift_cut_wand`,
   `mupd_lift_cut_temporal`, `rank_decide`.
 - `Pilot/*` (seven files, about 3000 lines) is imported by nothing in Lantana, which
@@ -811,50 +947,88 @@ document.
 
 ## 10. What is not established
 
-1. On the port only proposal 1 was tried, and only its first step (§3): the plain `Handoff`
-   with its two clients.  Every other "would become" above is a sketch.
-2. The rest of proposal 1: the budget copy, the deletion of the cut judgments, the removal
-   of the domain classes.
-3. The interface with fuel, obligations, layers, measures and thread identifiers (§4), and
-   the budget judgment.
-4. The guarantee at an explicit rank (§6.2), and floors in place of `IPropAt` in the trace
-   layer (§6.1).
-5. Universes (§8).
-6. Whether `mupd` must be a least fixed point was not examined; the port's argument (a
+1. Each trial stops short of a finished change.  Proposal 1: the plain `Handoff` with its two
+   clients is done; the budget copy, the deletion of the cut judgments and the removal of the
+   domain classes are not.  Proposal 2: the judgment, linking, a first-order client and the
+   handoff are done; the task queue (a reentrant library) is not, nor are the frame rules of
+   `lwpI` and the budget tactics at `lWP⟨X, X⟩`.  Proposal 4: the guarantee rules, the
+   inference classes without the until, finally and `untilIDone` leaves, the handoff's
+   guarantees and adequacy are done as new files; nothing of the port was switched over to
+   them.
+2. No trial touched the budget tree, `ToyMach`, or the trace layer beyond the files named.
+3. Floors in place of `IPropAt` where a proposition is stored in the registry (§6.1), and the
+   merging of the two rank comparison classes (§6.3).
+4. Universes (§8).
+5. Whether `mupd` must be a least fixed point was not examined; the port's argument (a
    greatest fixed point would allow a round that never changes anything) is plausible and
    unchecked.
-7. In the prototype, the older examples still store judgments over a cut
+6. In the prototype, the older examples still store judgments over a cut
    (`Examples/TaskQueue.lean` and its family, `Closures.lean`, `Kernel/Store.lean`).  They
-   are instances of the floor by `pwpAt_floor`; they were not rewritten.
+   are instances of the floor by `pwpAt_floor`; they were not rewritten.  The interpretation
+   of the logic of scopes is proved by a direct coinduction, not from the simulation theorem
+   (§2.3).
+7. In the prototype an interface that is not composable has no unfolding, no fitting over a
+   cut and no guarded bind (§2.2).  Whether a weaker law gives them was not examined; a
+   specification of calls taken as an interface without its closure under evaluation contexts
+   loses all three.
 
 ## 11. A suggested order
 
-1. Take the trial branch (`agent/no-step-index-port-floor-trial`, two commits on `fd52916`):
-   merge it, or apply its diff.  It adds `Tower/RankLe.lean` and `Tower/FloorModality.lean`
-   to the library as Lean modules and changes `Handoff.lean` and its two clients.  Then fold
-   `FloorModality.lean` into `Tower/Floor.lean` and unify the two rank comparison classes
-   (§6.3).  `Fixpoint/Simulation.lean` is independent and can be added at any time (the
-   prototype's files are not Lean modules; the header forms `module`, `public import`,
-   `@[expose] public section` have to be added).
-2. The rest of proposal 1: the same change on the budget copy of `Handoff` and its clients;
-   then delete the cut judgments and their tests; then the domain classes.
-3. §6.1 where it is local (`isTask`, `regEntryInterp`), then `untilI_alloc` and its like.
-4. Proposal 3, item 2 (one coinduction lemma).
-5. Proposal 2, first on the plain judgment with the plain `TaskQueue`; the budget tree after.
-6. §6.2 on one file of guarantee rules, to see whether the inference classes follow.
+The three trials are stacked on one branch, `agent/no-step-index-port-trials`, and are
+independent of each other in content: the second and third add files and change none.
 
-## 12. Where to look in the prototype
+1. **The floor** (§3).  Take the first two commits of the trial branch (`6f93e86`,
+   `9740d38`): they add `Tower/RankLe.lean` and `Tower/FloorModality.lean` to the library as
+   Lean modules and change `Handoff.lean` and its two clients.  Fold `FloorModality.lean`
+   into `Tower/Floor.lean`, and unify the two rank comparison classes (§6.3).  Then the same
+   change on the budget copy of `Handoff` and its clients; then delete the cut judgments and
+   their tests; then the domain classes.
+2. **One coinduction lemma** (§5, item 2).  Small, local, and it prepares the next step.
+3. **The interface** (§4).  Take `Fixpoint/Simulation.lean` (library) and
+   `ProgramLogic/Interface.lean` from the trial branch; add the frame rules.  Redo
+   `TaskQueue` on the pattern of `HandoffIface.lean`: the invariant over a family, the
+   interface of `putTask`, reentrant tasks as client code, each linked by the worker.  Then
+   `Task.lean` and the membership proofs go.  The budget tree after.
+4. **The guarantee at an explicit rank** (§6.2).  Take `Trace/GuaranteeAt.lean`,
+   `GuaranteeAtInfer.lean` and `Adequacy/TemporalAt.lean`; add the until, finally and
+   `untilIDone` leaves; make `P ⊨ₜ G` notation for the guarantee at the rank found; move the
+   users of `GuarOf`/`IntoGuar` over; then drop the rank arguments of the old rules.
+5. §6.1 where it is local (`regEntryInterp`, `untilI_alloc` and its like).
+
+Steps 1, 3 and 4 do not depend on each other.
+
+## 12. Where to look
+
+In the prototype (`no-step-index/NoStepIndex/` on `agent/no-step-index-proto`; its `README.md`
+has the design and a table from claims to theorems):
 
 | What | File | Statements |
 |---|---|---|
 | the floor | `Tower/Floor.lean` | `floor_holds_sect`, `floor_intro`, `floor_elim`, `floor_iff_exists`, the laws, `modality_floor` and the instances, the tests at the end |
 | rank comparison | `Tower/RankLe.lean` | `RankLe`, `FitsBelow` |
 | cut judgments as floors; what a floor cannot hold | `Tower/Stored.lean` | `pwpAt_floor`, `floor_invP`, `not_fits_invP` |
-| a queue that stores floors | `Examples/TaskQueueFloor.lean` | `queueCallsF`, `storedTask`, `isQueueF`, `queue_implementsF`, `queue_linkF`, `decr_specF`, `incr_spec`, `oneShot_spec`, `main_safeF`, `not_fits_isQueueF` |
-| function specifications and a handoff with floors | `Examples/StoredCodeFloor.lean` | `isFun`, `isFun_intro`, `isFun_intro_coind`, `isFun_call`, `mainA_safe`; `isTask`, `isTask_run`, `send_spec`, `recv_spec`, `task_spec`, `mainB_safe` |
-| parameterized coinduction | `Fixpoint/GPaco.lean` | from the port, unchanged |
-| simulation | `Fixpoint/Simulation.lean` | `gfp_sim`, `gpaco_sim` |
-| the judgment | `Program/WeakestPre.lean` | `gwp`, `pwp`, the rules, `pwp_link` |
+| a queue that stores floors | `Examples/TaskQueueFloor.lean` | `queueCallsF`, `storedTask`, `isQueueF`, `queue_implementsF`, `queue_linkF`, `decr_specF`, `incr_spec`, `oneShot_spec`, `pwp_workerF`, `main_safeF`, `not_fits_isQueueF` |
+| function specifications and a handoff with floors | `Examples/StoredCodeFloor.lean` | `isFun`, `isFun_intro`, `isFun_intro_coind`, `isFun_call`, `sumTo_spec`, `mainA_safe`; `isTask`, `isTask_run`, `send_spec`, `recv_spec`, `task_spec`, `mainB_safe` |
+| parameterized coinduction up to a closure | `Fixpoint/GPaco.lean` | from the port, with `gpaco_bot_eq_step` added |
+| simulation | `Fixpoint/Simulation.lean` | `gfp_sim`, `gpaco_sim`, `gpaco_bot_le_rclo_step`, `gpaco_bot_sim` |
+| the judgment | `Program/WeakestPre.lean` | `Iface`, `gwp`, `pwp`, `wpClo`; the rules (`gwp_bind`, `gwp_strong_mono`, `iface_gwp`, …); `gwp_cofix`, `gwp_cofix_indexed`, `gwp_coind`; `gwp_iff_pwp_const`; `Iface.Composable`, `wpClo_wcompatible`, `pwp_eq_gfp`, `pwp_unfold`, `gwp_bind_guarded` |
+| simulation and linking for the judgment | `Program/WeakestPre.lean` | `gwp_sim`, `pwp_bot_sim`, `gwp_mono_world`, `gwp_mono_iface_pers`, `pwp_link_frame`, `Iface.MaskMono`, `linkMap`, `pwp_link`, `CallSpec.pwp_link_call` |
 | call specifications, implementations | `Program/Compose.lean` | `CallSpec`, `Implements` |
 | the logic of scopes | `Scoped/Instance.lean`, `Examples/LockScoped.lean` | §7 |
 | pure facts under updates, invariants allocated open | `Inv/Plain.lean`, `Inv/Invariants.lean` | from the port |
+
+On the trial branch (`agent/no-step-index-port-trials`, `5aa86d9`; paths from the root of the
+port):
+
+| What | File | Statements |
+|---|---|---|
+| the floor's laws and proof-mode instances, as Lean modules | `no-step-index/NoStepIndex/Tower/FloorModality.lean`, `Tower/RankLe.lean` | as in the prototype; the comparison class is `RankLeq` |
+| the handoff with a stored floor | `Lantana/HeapLang/Examples/Handoff.lean`, `HandoffClient.lean`, `HandoffFlagStableClient.lean` | `taskAt`, `isTask`, `handoffTask`, `receive_spec`, `isTask_set` |
+| the guarantee at an explicit rank | `Lantana/Trace/GuaranteeAt.lean` | `guarAt`, `guar_eq_guarAt`, `guarAt_mono_rank`, the rules, `guarAt_hasRank`, `TrProp.canonAt`, namespace `GuarAtCorollary` |
+| its inference classes | `Lantana/Trace/GuaranteeAtInfer.lean` | `GuarOfAt`, `IntoGuarAt`, `guarAt_alwaysIGuar`, the instances |
+| adequacy with the premise over any proposition | `Lantana/Trace/Adequacy/TemporalAt.lean` | `lwp_adequacy_internal_at`, `lwp_adequacy_temporal_si_late_at`, `premise_of_premiseAt` |
+| the handoff's guarantees | `Lantana/HeapLang/Examples/HandoffGuarAt.lean` | `guarAt_handoffInv`, `guarAt_isHandoff`, `guarAt_exists_isHandoff` |
+| simulation, as a Lean module | `no-step-index/NoStepIndex/Fixpoint/Simulation.lean` | as in the prototype |
+| the judgment against an interface, linking | `Lantana/ProgramLogic/Interface.lean` | `LIface`, `preI`, `lwpI`, `lwpI_empty`, `lwpI_op`, `lwp_lwpI_self_apply`, `lwp_lwpI_gen_apply`, `sep_stateInterpClo`, `lwpI_link`, `lwpI_link_closed`, `lwpI_of_lwp_guarded`, `lwp_run_client` |
+| a first-order operation | `Lantana/HeapLang/Examples/InterfaceTrial.lean` | `setIface`, `client_iface`, `link_set`, `client_spec` |
+| a higher-order operation; `receive` as an operation | `Lantana/HeapLang/Examples/HandoffIface.lean`, `HandoffIfaceRecv.lean` | `taskAtX`, `isTaskX`, `handoffInvX`, `send_specX`, `sendIface`, `taskJ`, `link_sendX`, `taskJ_link`, `receive_specI`; `recvIface`, `hoIface`, `link_recv`, `taskH_link` |
