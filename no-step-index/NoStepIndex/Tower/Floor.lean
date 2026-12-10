@@ -32,7 +32,11 @@ argument cannot see (`floor_wand_converse_fails`: for the enabled token of a cel
 hypothesis, spatial or intuitionistic, has a rank `≤ s` found by instance search (`HasRank` and
 `RankLe`, `Tower/RankLe.lean`), and fails otherwise; the user clears the others first. A
 hypothesis `floor s P` is used as `P` (`imod H`, `iexact H`, `iapply H`), and it is destructed
-under the floor (`icases H with ⟨H₁, H₂⟩` on a floor of `∗`, `∃`, `∨`). -/
+under the floor (`icases H with ⟨H₁, H₂⟩` on a floor of `∗`, `∃`, `∨`). A goal `floor s P` is
+built under the floor whatever the context (`iexists`, `isplitl`, `isplit`, `ileft`, `iright`,
+`ipureintro`, `itrivial` on a floor of `∃`, `∗`, `∧`, `∨` or a pure proposition: the laws
+above), and a hypothesis that fits below `s` closes it by `iexact`. So a floor of a proposition
+built from hypotheses that fit is proved as the proposition is, with no `imodintro`. -/
 
 noncomputable section
 
@@ -312,6 +316,35 @@ instance intoPure_floor (s : I) (P : IProp I B U) (φ : Prop) [h : IntoPure P φ
     IntoPure (floor s P) φ where
   into_pure := floor_elim.trans h.1
 
+/-- A goal `floor s P` is proved from the pure content of `P` (`ipureintro`, `itrivial`): a pure
+proposition fits at every rank. -/
+instance fromPure_floor (a : Bool) (io : InOut) (s : I) (P : IProp I B U) (φ : Prop)
+    [h : FromPure a P io φ] : FromPure a (floor s P) io φ where
+  from_pure := by
+    cases a
+    · exact floor_intro (fits_pure s φ) h.1
+    · exact floor_intro (fits_pure s φ).affinely h.1
+
+/-- A goal `floor s P` for an existential `P` is built under the floor (`iexists`). -/
+instance fromExists_floor (s : I) (P : IProp I B U) {α : Sort _} (Φ : α → IProp I B U)
+    [h : FromExists P Φ] : FromExists (floor s P) (fun a => floor s (Φ a)) where
+  from_exists := floor_exists.2.trans (floor_mono h.1)
+
+/-- A goal `floor s P` for a `∗` is split under the floor (`isplitl`, `isplitr`). -/
+instance fromSep_floor (s : I) (P Q₁ Q₂ : IProp I B U) [h : FromSep P Q₁ Q₂] :
+    FromSep (floor s P) (floor s Q₁) (floor s Q₂) where
+  from_sep := floor_sep_intro.trans (floor_mono h.1)
+
+/-- A goal `floor s P` for a `∧` is split under the floor (`isplit`). -/
+instance fromAnd_floor (s : I) (P Q₁ Q₂ : IProp I B U) [h : FromAnd P Q₁ Q₂] :
+    FromAnd (floor s P) (floor s Q₁) (floor s Q₂) where
+  from_and := floor_and.2.trans (floor_mono h.1)
+
+/-- A goal `floor s P` for a `∨` chooses under the floor (`ileft`, `iright`). -/
+instance fromOr_floor (s : I) (P Q₁ Q₂ : IProp I B U) [h : FromOr P Q₁ Q₂] :
+    FromOr (floor s P) (floor s Q₁) (floor s Q₂) where
+  from_or := floor_or.2.trans (floor_mono h.1)
+
 /-- A proposition that fits below `s` entails its floor at `s`. -/
 theorem floor_of_fitsBelow [h : FitsBelow s P] : P ⊢ floor s P := floor_intro h.fits .rfl
 
@@ -414,6 +447,23 @@ example (i : Name) (x : Cell (LabelAt B U 1)) (z : Cell (LabelAt B U 3)) :
       floor 3 (Pred.ownM (World.cell (I := Nat) (B := B) (U := U) 1 i x)) := by
   iintro ⟨Hx, -⟩
   iexact Hx
+
+/-- A goal that is a floor of an existential, a `∗`, a `∨` and a pure fact is built under the
+floor, from a hypothesis that fits, with a hypothesis of rank `4` in the context (so that
+`imodintro` is not available). -/
+example (i : Name) (x : Cell (LabelAt B U 1)) (z : Cell (LabelAt B U 3)) :
+    Pred.ownM (World.cell (I := Nat) (B := B) (U := U) 1 i x) ∗
+        Pred.ownM (World.cell (I := Nat) (B := B) (U := U) 3 i z) ⊢
+      floor 3 iprop(∃ n : Nat, ⌜n = 1⌝ ∗ (iprop(False) ∨
+        Pred.ownM (World.cell (I := Nat) (B := B) (U := U) 1 i x))) ∗ floor 0 iprop(True) := by
+  iintro ⟨Hx, Hz⟩
+  isplitl [Hx]
+  · iexists 1
+    isplitr
+    · ipureintro; rfl
+    · iright
+      iexact Hx
+  · itrivial
 
 end FloorTest
 

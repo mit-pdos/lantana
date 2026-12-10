@@ -3,6 +3,7 @@ import NoStepIndex.Tower.Heap
 import NoStepIndex.Tower.Level
 import NoStepIndex.Tower.InvFam
 import NoStepIndex.Tower.Saved
+import NoStepIndex.Tower.Floor
 
 /-! # Closures: function specifications allocated at run time, with no later
 
@@ -85,7 +86,8 @@ at run time: a creation.
   coinduction hypothesis), and the call `pwp_fn_call`.
 * The master invariant (`fnBody`, `fnFam`, `fits_fnBody`), the implementation
   (`fnCreate_implements`, `fnCall_implements`, `fn_implements`), linking (`fn_link`,
-  `fn_link_alloc`) and adequacy from the empty heap (`fn_adequacy`).
+  `fn_link_alloc`) and adequacy from the empty heap, at the decoder of any instance
+  (`fn_adequacy_of_invGS`) and with no application labels (`fn_adequacy`).
 * Recursion through the token: `spin_spec`, `spin_safe`.
 * Landin's knot, one client proof at a level `r ≥ 1` against the constant table `True`/`True`,
   with the invariant `∃ f, l ↦ f ∗ fnTok γ f #()` of rank zero (`knot_spec`); `knot_safe`: from the
@@ -95,10 +97,11 @@ at run time: a creation.
   `Pre #c _ = Post #c _ _ = ∃ n, c ↦ #n` (`mkCounter_spec`, `counters_spec`, `counters_safe`).
 * The table of saved predicates (`Tower/Saved.lean`, at the ranks `Nat`): an entry is a pair of
   names encoded as a value (`encodeName`, injective), naming a saved precondition and a saved
-  postcondition of a rank below `r` (`savedPre`, `savedPost`, `tableFits_saved`); creation in the
-  form "allocate the two saved predicates, then create the closure at their entry"
-  (`pwpAt_fn_create_saved`) and the call (`pwp_fn_call_saved`). This one static table carries
-  arbitrary specifications of rank below `r`, chosen at run time.
+  postcondition, each the floor at a rank below `r` of an arbitrary predicate (`savedPre`,
+  `savedPost`, `tableFits_saved`); creation in the form "allocate the two saved predicates, then
+  create the closure at their entry" (`pwpAt_fn_create_saved`) and the call
+  (`pwp_fn_call_saved`). This one static table carries arbitrary specifications, stored at a rank
+  below `r`, chosen at run time; `Examples/SavedFn.lean` packs an entry as a persistent triple.
 
 ## What is not shown
 
@@ -879,8 +882,9 @@ end Counters
 At the ranks `Nat`, with application labels that save predicates over values (`SavedPredLabel U
 Val`, `NoStepIndex/Tower/Saved.lean`). An entry is a pair of names `(k₁, k₂)`, encoded as a value
 (`encodeName`, injective); the name `k₁` saves the precondition, `k₂` the postcondition (over the
-pairs `(a, v)`), both of a rank `s` below the level `r` of the table. So the entries of this one
-static table are arbitrary specifications of rank below `r`, allocated at run time. -/
+pairs `(a, v)`), each the floor (`Tower/Floor.lean`) at a rank `s` below the level `r` of the
+table of an arbitrary predicate. So the entries of this one static table are arbitrary
+specifications, stored at a rank below `r`, allocated at run time. -/
 
 section SavedTable
 
@@ -905,20 +909,20 @@ theorem savedEntry_inj {k₁ k₂ k₁' k₂' : IName Nat} (h : savedEntry k₁ 
   exact ⟨encodeName_injective h.1, encodeName_injective h.2⟩
 
 /-- The precondition of the table of saved predicates: the entry `x = (k₁, k₂)` names, at `k₁`,
-a saved predicate `Φ` of a rank `s` below `r`, and `Φ a` holds. -/
+the floor at a rank `s` below `r` of a predicate `Φ`, and the floor of `Φ a` holds. -/
 def savedPre (r : Nat) (x a : Val) : FProp Nat U :=
-  iprop(∃ (s : Nat) (k₁ k₂ : IName Nat) (Φ : Val → Carrier FBase U s),
-    ⌜s < r ∧ x = savedEntry k₁ k₂⌝ ∗ savedPred k₁ (fun b => lift s (Φ b)) ∗ lift s (Φ a))
+  iprop(∃ (s : Nat) (k₁ k₂ : IName Nat) (Φ : Val → FProp Nat U),
+    ⌜s < r ∧ x = savedEntry k₁ k₂⌝ ∗ savedPred k₁ (fun b => floor s (Φ b)) ∗ floor s (Φ a))
 
 /-- The postcondition of the table of saved predicates: the entry `x = (k₁, k₂)` names, at `k₂`,
-a saved predicate `Ψ` of a rank `s` below `r`, and `Ψ (a, v)` holds. -/
+the floor at a rank `s` below `r` of a predicate `Ψ`, and the floor of `Ψ (a, v)` holds. -/
 def savedPost (r : Nat) (x a v : Val) : FProp Nat U :=
-  iprop(∃ (s : Nat) (k₁ k₂ : IName Nat) (Ψ : Val → Carrier FBase U s),
-    ⌜s < r ∧ x = savedEntry k₁ k₂⌝ ∗ savedPred k₂ (fun b => lift s (Ψ b)) ∗
-      lift s (Ψ hl_val((&a, &v))))
+  iprop(∃ (s : Nat) (k₁ k₂ : IName Nat) (Ψ : Val → FProp Nat U),
+    ⌜s < r ∧ x = savedEntry k₁ k₂⌝ ∗ savedPred k₂ (fun b => floor s (Ψ b)) ∗
+      floor s (Ψ hl_val((&a, &v))))
 
-/-- **The table of saved predicates fits at its level `r`**: a saved predicate of rank `s < r`
-has rank `s + 1 ≤ r`, its values rank `s`. -/
+/-- **The table of saved predicates fits at its level `r`**: a saved predicate whose values are
+floors at `s < r` has rank `s + 1 ≤ r`, a floor at `s` rank `s`. -/
 instance tableFits_saved (r : Nat) : TableFits r (savedPre (U := U) r) (savedPost r) :=
   ⟨fun _ _ => Fits.exists fun _ => Fits.exists fun _ => Fits.exists fun _ => Fits.exists fun _ =>
       fits_pure_sep fun h => (HasRank.fits_of_le (Rank.succ_le_of_lt h.1)).sep
@@ -927,19 +931,19 @@ instance tableFits_saved (r : Nat) : TableFits r (savedPre (U := U) r) (savedPos
       fits_pure_sep fun h => (HasRank.fits_of_le (Rank.succ_le_of_lt h.1)).sep
         (HasRank.fits_of_le (Rank.le_of_lt h.1))⟩
 
-variable {r s : Nat} {γ : Nat} {Φ Ψ : Val → Carrier FBase U s}
+variable {r s : Nat} {γ : Nat} {Φ Ψ : Val → FProp Nat U}
 
 /-- **The call, with saved predicates**: against an ambient interface that contains the
 interface of the table, at a mask that contains `cut r`, the application `fv a`, from the token of
-`fv` at the entry `(k₁, k₂)`, the saved predicates `Φ` at `k₁` and `Ψ` at `k₂` of a rank `s`
-below `r`, and `Φ a`, returns a value `v` with `Ψ (a, v)`. -/
+`fv` at the entry `(k₁, k₂)`, the saved floors at a rank `s` below `r` of `Φ` at `k₁` and of `Ψ`
+at `k₂`, and the floor of `Φ a`, returns a value `v` with the floor of `Ψ (a, v)`. -/
 theorem pwp_fn_call_saved {S : NSet (IName Nat)} {d : Label Nat FBase U → FProp Nat U}
     {J : FIface Nat U} [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J]
     {X : Cfg Nat U → FProp Nat U} {E : NSet (IName Nat)} {Φ' : Val → FProp Nat U}
     {k₁ k₂ : IName Nat} {fv a : Val} (hs : s < r) (hE : NSet.Subset (cut r) E) :
-    iprop(fnTok γ fv (savedEntry k₁ k₂) ∗ savedPred k₁ (fun b => lift s (Φ b)) ∗
-        savedPred k₂ (fun b => lift s (Ψ b)) ∗ lift s (Φ a) ∗
-        (∀ v, lift s (Ψ hl_val((&a, &v))) -∗ Φ' v)) ⊢
+    iprop(fnTok γ fv (savedEntry k₁ k₂) ∗ savedPred k₁ (fun b => floor s (Φ b)) ∗
+        savedPred k₂ (fun b => floor s (Ψ b)) ∗ floor s (Φ a) ∗
+        (∀ v, floor s (Ψ hl_val((&a, &v))) -∗ Φ' v)) ⊢
       pwp S d J X E hl(v(&fv) v(&a)) Φ' := by
   iintro ⟨#Htok, #H1, #H2, HP, HΦ'⟩
   iapply pwp_fn_call (r := r) (γ := γ) (Pre := savedPre r) (Post := savedPost r) hE
@@ -961,7 +965,7 @@ theorem pwp_fn_call_saved {S : NSet (IName Nat)} {d : Label Nat FBase U → FPro
     · isplitl
       · iexact H2
       · iexact H2'
-    have he' : lift s (Ψ hl_val((&a, &v))) = lift s' (Ψ' hl_val((&a, &v))) := congrFun he _
+    have he' : floor s (Ψ hl_val((&a, &v))) = floor s' (Ψ' hl_val((&a, &v))) := congrFun he _
     iapply HΦ'
     rw [he']
     iexact HQ
@@ -969,27 +973,27 @@ theorem pwp_fn_call_saved {S : NSet (IName Nat)} {d : Label Nat FBase U → FPro
 /-- **Creation with a specification chosen at run time**: at the level `r`, against an ambient
 interface that contains the interface of the table, at any mask, allocate two saved
 predicates of a rank `s` below `r` (`savedPred_alloc`, in a namespace `N` of rank `s` with
-infinitely many names): `Φ`, the precondition, at a name `k₁`, and `Ψ`, the postcondition, at a
-name `k₂`; then create the closure `rec f y := body` at the entry `(k₁, k₂)`. The client gives
-the body for `Φ` and `Ψ`, persistently, and continues with the token and the two saved
-predicates. -/
+infinitely many names): the floor at `s` of `Φ`, the precondition, at a name `k₁`, and that of
+`Ψ`, the postcondition, at a name `k₂`; then create the closure `rec f y := body` at the entry
+`(k₁, k₂)`. The client gives the body from the floor of `Φ a` to that of `Ψ (a, v)`,
+persistently, and continues with the token and the two saved predicates. -/
 theorem pwpAt_fn_create_saved [InvGS Nat FBase U]
     [SavedPredDec Val (InvGS.interp (I := Nat) (B := FBase) (U := U))] {J : FIface Nat U}
     [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J]
     {X : Cfg Nat U → FProp Nat U} {E : NSet (IName Nat)} {N : Name → Prop}
     {f y : Binder} {body : Exp} {Φ' : Val → FProp Nat U}
     (hs : s < r) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
-    iprop(∀ k₁ k₂, savedPred k₁ (fun b => lift s (Φ b)) -∗
-        savedPred k₂ (fun b => lift s (Ψ b)) -∗
-        (□ (∀ a, fnTok γ (Val.rec_ f y body) (savedEntry k₁ k₂) -∗ lift s (Φ a) -∗
+    iprop(∀ k₁ k₂, savedPred k₁ (fun b => floor s (Φ b)) -∗
+        savedPred k₂ (fun b => floor s (Ψ b)) -∗
+        (□ (∀ a, fnTok γ (Val.rec_ f y body) (savedEntry k₁ k₂) -∗ floor s (Φ a) -∗
             pwpAt r J ⊥ (cut r) ((body.subst f (Val.rec_ f y body)).subst y a)
-              (fun v => lift s (Ψ hl_val((&a, &v)))))) ∗
+              (fun v => floor s (Ψ hl_val((&a, &v)))))) ∗
           (fnTok γ (Val.rec_ f y body) (savedEntry k₁ k₂) -∗ Φ' (Val.rec_ f y body))) ⊢
       pwpAt r J X E (Exp.rec_ f y body) Φ' := by
   iintro H
-  imod savedPred_alloc (D := InvGS.interp) (E := E) (Φ := fun b => lift s (Φ b)) hN
+  imod savedPred_alloc (D := InvGS.interp) (E := E) (Φ := fun b => floor s (Φ b)) hN
     (nspace_subset_cut hs) with ⟨%k₁, -, #H1⟩
-  imod savedPred_alloc (D := InvGS.interp) (E := E) (Φ := fun b => lift s (Ψ b)) hN
+  imod savedPred_alloc (D := InvGS.interp) (E := E) (Φ := fun b => floor s (Ψ b)) hN
     (nspace_subset_cut hs) with ⟨%k₂, -, #H2⟩
   ihave ⟨#Hbody, HΦ'⟩ := H $$ %k₁ %k₂ H1 H2
   iapply pwp_fn_create (r := r) (γ := γ) (Pre := savedPre r) (Post := savedPost r)
@@ -1003,7 +1007,7 @@ theorem pwpAt_fn_create_saved [InvGS Nat FBase U]
     · isplitl
       · iexact H1
       · iexact H1'
-    have he' : lift s (Φ a) = lift s' (Φ'' a) := congrFun he _
+    have he' : floor s (Φ a) = floor s' (Φ'' a) := congrFun he _
     iapply pwp_wand
     isplitl [HP]
     · iapply Hbody $$ Htok
@@ -1035,25 +1039,24 @@ def noLabelDec : (r : Nat) → NoLabels (Carrier FBase NoLabels r) → FProp Nat
 /-- With no application labels the interpretation is stratified. -/
 instance noLabelDec_stratified : Stratified noLabelDec := ⟨fun _ u => nomatch u⟩
 
-/-- **Adequacy for the clients of a table.** At the ranks `Nat` with no application labels, a
-client at a level `r` against the interface of a table that fits at `r` (registry `0`), with a
-pure postcondition `φ`, run from the empty heap: no thread of any reachable configuration is
-stuck, and a value returned by the main thread satisfies `φ`. The run starts from the base
+/-- **Adequacy for the clients of a table, at the decoder of an instance.** At the ranks `Nat`,
+with any application labels `U` and the stratified decoder of the instance `InvGS`, a client at a
+level `r` against the interface of a table that fits at `r` (registry `0`), with a pure
+postcondition `φ`, run from the empty heap: no thread of any reachable configuration is stuck,
+and a value returned by the main thread satisfies `φ`. The run starts from the base
 `heapInit (heapOf default) [] (RegCam.free [])`, which owns the heap interpretation and the free
 registries (`ownM_heapInit_tokFree`); the registry `0` is taken (`tokFree_take`) and the master
 invariant allocated at the level `r + 1` (`fn_link_alloc`). -/
-theorem fn_adequacy {r : Nat} (Pre : Val → Val → FProp Nat NoLabels)
-    (Post : Val → Val → Val → FProp Nat NoLabels) [TableFits r Pre Post] {e : Exp}
-    {φ : Val → Prop}
-    (h : ∀ [InvGS Nat FBase NoLabels],
-      ⊢ pwpAt r (fnIface r 0 Pre Post) ⊥ (cut r) e (fun v => iprop(⌜φ v⌝)))
+theorem fn_adequacy_of_invGS {U : Type → Type} [InvGS Nat FBase U] {r : Nat}
+    (Pre : Val → Val → FProp Nat U) (Post : Val → Val → Val → FProp Nat U) [TableFits r Pre Post]
+    {e : Exp} {φ : Val → Prop}
+    (h : ⊢ pwpAt r (fnIface r 0 Pre Post) ⊥ (cut r) e (fun v => iprop(⌜φ v⌝)))
     (es' : List Exp) (σ' : State) (hsteps : ([e], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) := by
-  letI : InvGS Nat FBase NoLabels := ⟨noLabelDec⟩
   have hx : ✓ heapInit (heapOf default) [] (RegCam.free [] : RegCam Val) :=
     heapInit_tokFree_valid _ _
-  refine pwpAt_adequacy_init (U := NoLabels) (b := r + 1) hx ?_ es' σ' hsteps
-  refine (ownM_heapInit_tokFree (I := Nat) (U := NoLabels) List.nodup_nil
+  refine pwpAt_adequacy_init (U := U) (b := r + 1) hx ?_ es' σ' hsteps
+  refine (ownM_heapInit_tokFree (I := Nat) (U := U) List.nodup_nil
     (fun _ h => nomatch h)).trans ?_
   iintro ⟨HSI, -, Hfree⟩
   ihave ⟨-, Hauth⟩ := TokenG.tokFree_take (γ := 0) List.not_mem_nil $$ Hfree
@@ -1065,6 +1068,21 @@ theorem fn_adequacy {r : Nat} (Pre : Val → Val → FProp Nat NoLabels)
     isplitl
     · iexact Hauth
     · iapply h
+
+/-- **Adequacy for the clients of a table.** At the ranks `Nat` with no application labels, a
+client at a level `r` against the interface of a table that fits at `r` (registry `0`), proved
+for every instance `InvGS`, with a pure postcondition `φ`, run from the empty heap: no thread of
+any reachable configuration is stuck, and a value returned by the main thread satisfies `φ`
+(`fn_adequacy_of_invGS` at the decoder `noLabelDec`). -/
+theorem fn_adequacy {r : Nat} (Pre : Val → Val → FProp Nat NoLabels)
+    (Post : Val → Val → Val → FProp Nat NoLabels) [TableFits r Pre Post] {e : Exp}
+    {φ : Val → Prop}
+    (h : ∀ [InvGS Nat FBase NoLabels],
+      ⊢ pwpAt r (fnIface r 0 Pre Post) ⊥ (cut r) e (fun v => iprop(⌜φ v⌝)))
+    (es' : List Exp) (σ' : State) (hsteps : ([e], (default : State)) -·->ₜₚ* (es', σ')) :
+    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) :=
+  letI : InvGS Nat FBase NoLabels := ⟨noLabelDec⟩
+  fn_adequacy_of_invGS Pre Post h es' σ' hsteps
 
 /-- **Landin's knot is safe**: from the empty heap, no thread of any reachable configuration of
 `knot ()` is stuck (`fn_adequacy`, at the level `1` of the table, with the knot's invariant at
