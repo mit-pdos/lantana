@@ -4,24 +4,77 @@ import NoStepIndex.Examples.LabelSum
 
 /-! # A program that uses a task queue and a lock
 
-One program that uses both libraries verified as interfaces, the task queue of
-`Examples/TaskQueue.lean` and the lock of `Examples/Lock.lean`, verified once as a client of the
-union of their interfaces and linked with their implementations in both orders the composition
-layer allows (`Program/Compose.lean`, `Tower/Compose.lean`):
+The two libraries verified as interfaces, the task queue of `Examples/TaskQueue.lean` (whose
+call specification takes callbacks) and the lock of `Examples/Lock.lean` (first order), used by
+one program, verified once, and composed in every way the composition layer offers
+(`Program/Compose.lean`, `Tower/Compose.lean`). A counter cell `c`, a lock `l` that protects
+`counterRes c = ∃ n, c ↦ #n`, and a queue `q`:
 
     main3 := λ _, let c := ref #0; let l := newLock #(); let q := newQueue #();
                put q (incr, (l, c)); put q (incr, (l, c)); runTask q; runTask q;
                acquire l; let n := !c; release l; n
 
-(`main3V`; `incr` is the counter of `Examples/Lock.lean`.)
+(`main3V`; `incr` is the counter of `Examples/Lock.lean`: acquire `l`, add one to `c`, release
+`l`.) The client part, once the three components exist, is `client3E q l c`; its interface is
 
-* **The client** (`client3_spec`), over the cut at `r` against
-  `qlIface r q l c := queueIface r q ∪ lockIface l (counterRes c)`. The stored task is specified
-  by reuse (`incr_taskWp`, which is `pwp_incr`).
-* **Linking** sequentially (`link_seq`, from `lock_pass_link`) and simultaneously (`link_union`,
-  from `CallSpec.pwp_link_union_iface_union`); `main3_of_link` does the allocations once, and
-  `main3_spec_seq`, `main3_spec` are the two closed results.
-* **Adequacy**: `main3_safe`. -/
+    qlIface r q l c  :=  queueIface r q ∪ lockIface l (counterRes c).
+
+## What each part tests
+
+* **Two libraries, one ambient interface.** The client (`client3_spec`) is verified over the cut
+  at `r` against `qlIface r q l c`. Every call is in non-tail position and is focused by the bind
+  rule against the union (`pwp_seq`; the union of composable interfaces is composable); each is
+  the client rule of its library against the ambient interface (`pwp_put`, `pwp_runTask`,
+  `pwp_acquire`, `pwp_release`), the containment found by instance search (`Iface.Sub`).
+* **A client of one library as a task of the other.** `incr` is verified once in
+  `Examples/Lock.lean`, against every composable interface that contains the lock's
+  (`pwp_incr`). At the union it is the specification of a task of the queue,
+  `taskWp D r (qlIface r q l c) incr (l, c)` (`incr_taskWp`), with no new proof about `incr`: the
+  queue's invariant stores tasks that call the lock through the ambient interface.
+* **Allocation after all the components exist.** The queue's invariant stores tasks against
+  `qlIface r q l c`, which mentions the lock and the counter. So the counter, the lock cell and
+  the queue are created by programs (`pwp_alloc`, `newLock_spec`, `newQueue_spec`), and then the
+  lock invariant (`isLock_alloc`) and the queue invariant at the union interface
+  (`isQueue_alloc`) are allocated by ghost steps. `main3_of_link` does this once, for any way of
+  linking the client with the two handles.
+* **Linking in both orders**, from the same client proof and the two implementations
+  (`queue_implements`, `lock_implements`), with no new proof about either library's code. Both
+  give a closed weakest precondition over the host domain `hostDom2 r Nq Nl` of the two
+  invariants, both of rank `r`.
+  - Sequentially (`link_seq`, so `main3_spec_seq`): the queue first, with the first-order lock
+    passing through as the residual interface (`CallSpec.pwp_link_residual`), then the lock
+    (`CallSpec.pwp_link_implements`). This is `lock_pass_link` of `Examples/Lock.lean`, as it is:
+    its client interface is the interface of the union of the call specifications, to which
+    `queue_implements` is moved by `CallSpec.Implements.congr_client`, and the client's weakest
+    precondition by `CallSpec.pwp_iface_union`. The namespaces must be disjoint, and the host
+    domain `(cut r ∪ nspace r Nq) ∪ nspace r Nl` is reassociated (`NSet.union_assoc`).
+  - Simultaneously (`link_union`, so `main3_spec`): `CallSpec.pwp_link_union_iface_union`. The
+    namespaces need not be disjoint.
+* **Worlds.** The closed result moves to every cut above `r`, against every interface and at
+  every hypothesis (`main3_spec_cut`, by `pwp_weaken_host_union`). It does not depend on the
+  interpretation of the application labels above `r`: at the decoder of every interpretation
+  `D'`, stratified or not, that agrees with `D` up to the rank `r`, it holds over the host domain
+  (`main3_spec_host_dec`, by `pwp_congr_dec_host_union`) and over every cut above `r`
+  (`main3_spec_dec`, by `pwp_weaken_host_union_dec`).
+* **Decoders.** Everything above is generic in the stratified interpretation `D`. At the
+  decoders assembled from two label libraries by a sum in `Examples/LabelSum.lean` (saved
+  propositions and lookups, `savedLookupBlock`, generic in the base camera, here `QBase`), in
+  one world, one update allocates a saved proposition and the lookup invariant of its name, an
+  invariant of the second library whose label names the first (`savedProp_lookup_alloc`); then
+  the program runs, with its native invariants of rank `r` above them, and both label resources
+  are still there at the end (`main3_labels`).
+* **Adequacy.** From the empty heap, no thread of a reachable configuration is stuck, and a value
+  returned by the main thread is an integer: `main3_safe` (no application labels, the queue and
+  the lock at rank `0`, through the sequential link) and `main3_safe_labels` (at the greatest
+  solution `savedLookupGfp` of the sum of the two open blocks, through `main3_labels` and the
+  simultaneous link: the label resources at rank `0`, the queue and the lock at rank `1`).
+
+## What is not shown
+
+The value read is not shown to be `2`. The queue's interface says nothing of which task, if any,
+`runTask` runs (the call returns any value, and the postcondition of a stored task is `True`), so
+the client does not learn that the two increments happened; that needs a queue interface that
+tracks the content of the queue. Safety only (partial `pwp`): `acquire` may spin for ever. -/
 
 noncomputable section
 
@@ -35,8 +88,8 @@ open HeapLangNotation
 open TaskQueue (QBase QProp Cfg QIface acquireV releaseV putV runTaskV newQueueV queueCalls
   queueIface taskWp isQueue hostDom2 pwp_put pwp_runTask newQueue_spec isQueue_alloc
   queue_implements exists_not_mem_even exists_not_mem_odd)
-open Lock (newLockV incrV lockCalls lockIface isLock counterRes fits_counterRes pwp_incr
-  pwp_acquire pwp_release newLock_spec isLock_alloc lock_implements lock_pass_link)
+open Lock (newLockV incrV lockIface isLock counterRes fits_counterRes pwp_incr pwp_acquire
+  pwp_release newLock_spec isLock_alloc lock_implements lock_pass_link)
 
 /-! ## The program -/
 
@@ -93,8 +146,7 @@ theorem incr_taskWp {J : QIface I U} [J.Composable] [Iface.Sub (lockIface l (cou
 
 /-- The client part of the main program, over the cut at `r` against the union of the interfaces
 of the queue and the lock: it puts two tasks `incr (l, c)` (`incr_taskWp`, at the union), runs
-two tasks of the queue and reads the counter under the lock; every call is in non-tail position.
--/
+two tasks of the queue and reads the counter under the lock, every call in non-tail position. -/
 theorem client3_spec :
     ⊢ pwp (cut r) (dec D) (qlIface r q l c) ⊥ (cut r) (client3E q l c)
       (fun v => iprop(⌜result3 v⌝)) := by
@@ -149,8 +201,9 @@ variable {D : (r : I) → U (Carrier QBase U r) → QProp I U} [Stratified D] {r
 /-- **Sequential linking.** First the queue, whose implementation is for clients against the
 union (`queue_implements`, its client interface rewritten by `CallSpec.Implements.congr_client`),
 with the first-order lock passing through as the residual interface; then the lock: this is
-`lock_pass_link` of `Examples/Lock.lean`. The namespaces of the two invariants are disjoint, and
-the host domain `(cut r ∪ nspace r Nq) ∪ nspace r Nl` is reassociated (`NSet.union_assoc`). -/
+`lock_pass_link` of `Examples/Lock.lean`. The namespaces of the two invariants must be disjoint
+(`hN`), and the host domain `(cut r ∪ nspace r Nq) ∪ nspace r Nl` is reassociated
+(`NSet.union_assoc`). -/
 theorem link_seq (hN : ∀ i, Nq i → Nl i → False) {e : Exp} {Φ : Val → QProp I U} :
     iprop(isQueue D r Nq q (qlIface r q l c) ∗ isLock r Nl l (counterRes c)) ∗
       pwp (cut r) (dec D) (qlIface r q l c) ⊥ (cut r) e Φ ⊢
