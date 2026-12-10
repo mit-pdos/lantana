@@ -305,6 +305,21 @@ theorem fits_iface_empty
     Fits b ((∅ : Iface (IProp I B U) (IName I) Expr Val) X a) :=
   fits_false b
 
+omit [ProgramG (IProp I B U) State Val] in
+/-- The interface of a call specification preserves fitting at `b` if the specification
+does: for a family that fits at `b`, a mask below `b` and a postcondition that fits at `b`. -/
+theorem fits_callSpec_iface (C : CallSpec (IProp I B U) (IName I) Expr Val)
+    (hC : ∀ X, (∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (X a)) →
+      ∀ E e Q, NSet.Subset E (cut b) → (∀ v, Fits b (Q v)) → Fits b (C.spec X E e Q))
+    (X : NSet (IName I) × Expr × (Val → IProp I B U) → IProp I B U)
+    (hX : ∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (X a))
+    (a : NSet (IName I) × Expr × (Val → IProp I B U))
+    (ha : NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) : Fits b (C.iface X a) := by
+  obtain ⟨E, e, Φ⟩ := a
+  rw [CallSpec.iface_eq]
+  exact Fits.exists fun ctx => Fits.exists fun e' => (fits_pure _ _).sep
+    (hC X hX E e' _ ha.1 fun v => hX _ ⟨ha.1, ha.2⟩)
+
 /-- A weakest precondition against the empty interface over the cut at `b`, with a mask below
 `b`, a postcondition that fits at `b`, and program parameters that fit at `b`, fits at `b`. -/
 theorem fits_wp_empty [Stratified D]

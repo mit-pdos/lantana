@@ -79,6 +79,10 @@ variable [Rank I] {a b : I}
 theorem nspace_subset_cut (h : r < b) : NSet.Subset (nspace r N) (cut b) :=
   fun k hk => show k.1 < b from hk.1 ▸ h
 
+/-- The cut at `b` and the names of rank `b` are disjoint. -/
+theorem cut_disjoint_nspace (b : I) (N : Name → Prop) : NSet.Disjoint (cut b) (nspace b N) :=
+  fun _ hk hn => Rank.lt_irrefl b (hn.1 ▸ hk)
+
 /-- The names of rank `r` are in the interval of the names of rank in `[a, b)` when
 `a ≤ r < b`. -/
 theorem nspace_subset_diff_cut (h₁ : a ≤ r) (h₂ : r < b) :

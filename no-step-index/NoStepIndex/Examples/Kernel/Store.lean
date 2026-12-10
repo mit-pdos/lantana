@@ -88,10 +88,6 @@ abbrev post0 : Empty → KProp I U := fun _ => iprop(True)
 /-- There are no values, so every postcondition is `post0`. -/
 theorem post_eq (Φ : Empty → KProp I U) : Φ = post0 := funext fun v => nomatch v
 
-/-- The cut at `b` and the namespace of rank `b` are disjoint. -/
-theorem cut_disjoint_nspace (b : I) (N : Name → Prop) : NSet.Disjoint (cut b) (nspace b N) :=
-  fun _ hk hn => Rank.lt_irrefl b (hn.1 ▸ hk)
-
 /-! ## Tokens -/
 
 /-- `tokA c`: the right to resume the context `c` (the ghost cell `2 c`). -/
