@@ -24,7 +24,9 @@ not exist yet. §10 lists what is unchecked.
 
 **Update (2026-12-10).** The prototype's two example files have since been redone with the
 weakest precondition against an interface, which removes the class of tasks from the example
-(§11). The class-based files that §2 to §10 describe are in the history of
+(§11), and the queue has become a library that composes with other libraries (§11.2): two
+queues whose tasks call each other, and a queue whose tasks take a lock of another library.
+The class-based files that §2 to §10 describe are in the history of
 `agent/no-step-index-proto`: commit `f560c86` is the last one that contains them. This note
 is otherwise unchanged; the design of §2 to §7 stands as written.
 
@@ -387,13 +389,13 @@ These are proposals; the plan is the port lane's.
   depend on the port's temporal layer.
 * The guarantee of the new `handoffTask` is assumed to be the trivial one, as today: the
   stored fact is pure and has no trace content.
-* Two queues whose tasks put into each other are not covered. With the programs as they
-  are, the worker of the first queue is forked before the second exists, so it cannot supply
-  a permission for it. I expect an extension to work (the later queue at the lower rank,
-  taking the earlier one's handle as a fixed persistent parameter of its contract), but it
-  is untested. Lantana has no such example.
+* Two queues whose tasks put into each other are not covered by the class-based design.
+  With the programs as they are, the worker of the first queue is forked before the second
+  exists, so it cannot supply a permission for it. Lantana has no such example. The
+  interface version covers the case (§11.2): the two queues are at the same rank, and both
+  invariants are allocated after both queues exist.
 * In the class-based prototype a helper may call `runTask` only in tail position, because
-  `pwp_bind` takes a plain `wp` inside. The port's `gwp` has a bind rule at any hypotheses, so
+  its bind rule takes a judgment without hypotheses inside. The port's `gwp` has a bind rule at any hypotheses, so
   the restriction should disappear there; this is untested. In the interface version (§11)
   the restriction is gone (`helper2_spec`).
 * A task that must open the queue's invariant itself is outside this design. Its contract
@@ -403,50 +405,117 @@ These are proposals; the plan is the port lane's.
 ## 11. The same example by an interface
 
 The class of tasks is a fixed point built for this example. The prototype now has a general
-mechanism that makes it unnecessary: the weakest precondition is taken *against an interface*
-(`wp S d J E e Φ`, `no-step-index/NoStepIndex/Program/WeakestPre.lean`), the specification of
-the operations that a program uses and does not implement. The queue is such an interface,
-given as a specification of two calls:
+mechanism that makes it unnecessary: the weakest precondition is taken *against an interface*,
+the specification of the operations that a program uses and does not implement. The judgment
+is `pwp S d J X E e Φ` (`no-step-index/NoStepIndex/Program/WeakestPre.lean`): over the domain
+`S` with the decoder `d`, against the interface `J`, with a coinduction hypothesis `X`, which
+is `⊥` in a plain specification. The queue is such an interface, given as a specification of
+two calls:
 
-    put q (f, a)   from  W (cut r, f a, λ _, True),   returns #()
-    runTask q                                           returns any value
+    put q (f, a)   from  W (cut r, f a, λ _, True),   returns #()         at any mask
+    runTask q                                           returns any value    at a mask ⊇ cut r
 
-`W` is the family of weakest preconditions of the specification; in a client's proof it is
-the `wp` against this same interface. So a task is specified by
+`W` is the family of weakest preconditions of the specification. In a client's proof it is
+the `pwp` against the client's own interface `J`, which contains the queue's and may contain
+the interfaces of other libraries. So a task is specified by
 
-    taskWp q f a  :=  wp (cut r) (dec D) (queueIface r q) (cut r) (f a) (λ _, True)
+    taskWp J f a  :=  pwp (cut r) (dec D) J ⊥ (cut r) (f a) (λ _, True)
 
 It is a weakest precondition *over the cut at `r`*, below the queue, and it fits at `r`
-(`fits_taskWp`) although the task may call `put` and `runTask`, whose implementations open the
-queue's invariant: those calls are operations of the interface, not steps of the task. The
-lock invariant stores `taskWp` as it is.
+whenever `J` preserves fitting at `r` (`fits_taskWp`), although the task may call `put` and
+`runTask`, whose implementations open the queue's invariant: those calls are operations of the
+interface, not steps of the task. The lock invariant stores `taskWp J` as it is.
 
 | Class-based version (§2) | Interface version |
 |---|---|
-| `taskRes`: `P` and `⌜TaskClass q f a P⌝` | `taskRes`: `taskWp q f a` |
-| `PutSpec q J`, a persistent permission | the call `put` of `queueCalls` (`wp_put`) |
-| `RunHyp q X`, a hypothesis of the contract | the call `runTask` of `queueCalls` (`wp_runTask`) |
+| `taskRes`: `P` and `⌜TaskClass q f a P⌝` | `taskRes`: `taskWp J f a` |
+| `PutSpec q J`, a persistent permission | the call `put` of `queueCalls` (`pwp_put`) |
+| `RunHyp q X`, a hypothesis of the contract | the call `runTask` of `queueCalls` (`pwp_runTask`) |
 | `Contract`, `TaskClass`, `taskClass_unfold`, `taskClass_coind` | none |
-| `decr_taskClass` (induction), `decr_taskClass_coind` | `decr_spec`, `decr_spec_coind`: proofs of a `wp` |
-| `forever_taskClass` by `taskClass_coind` | `forever_spec` by the coinduction of `wp` |
+| `decr_taskClass` (induction), `decr_taskClass_coind` | `decr_spec`, `decr_spec_coind`: proofs of a `pwp` |
+| `forever_taskClass` by `taskClass_coind` | `forever_spec` by the coinduction of `pwp` |
 | `helper_taskClass`, call in tail position only | `helper_spec`; `helper2_spec`, any position |
-| `Fits r P` asked of each task's resource | `fits_wp`, once, for every task |
-| `put_spec`, `runTask_spec` from the handle | the same at the host, and `queue_link` |
+| `Fits r P` asked of each task's resource | `fits_taskWp`, once, for every task |
+| `put_spec`, `runTask_spec` from the handle | the same at the host, and `queue_implements` |
 
-**Linking.** The implementation is verified over the host domain `cut r ∪ nspace r N`
-against the empty interface. `queue_link` turns a `wp` against the queue's interface over
-`cut r`, with the handle, into a closed `wp` over the host domain. It is an instance of the
-general theorem for specifications of calls (`CallSpec.wp_link_call`), whose obligation is
-one statement per call, with an arbitrary postcondition and no evaluation context
-(`queue_hcall`): `put` by `put_spec`; `runTask` by running its code, where the call `f a` of
-the task taken out is discharged by handing the stored `taskWp` back to the linking theorem.
+### 11.1 Linking
 
-**The cost.** A program that creates the queue and then uses it is verified in two parts:
-`init` at the host, the rest against the interface, linked by `queue_link` (`main_spec`).
-`main_safe` is unchanged.
+The implementation is verified once, over the host domain `cut r ∪ nspace r N`, for every
+interface `J` of the tasks that is composable and preserves fitting at `r`, and for every
+residual interface `J'`:
 
-**For the port.** This is a statement about the prototype. Lantana's `lwp` has no interface
-parameter, and the lane's files follow §2 to §7. Whether the port should take the interface
-is a separate question, not answered here; what the prototype shows is that the interface
-handles this example and the context switch of the kernels with the same definitions and
-theorems.
+    queue_implements :
+      (queueCalls r q).Implements (cut r) (dec D) J (nspace r N) (isQueue D r N q J) J'
+
+An implementation of a specification of calls is one statement per call, with an arbitrary
+postcondition and no evaluation context: `put` by `put_spec`; `runTask` by running its code,
+where the call `f a` of the task taken out is discharged by handing the stored `taskWp` back
+to the linking theorem. The general theorem (`CallSpec.pwp_link_implements`,
+`Program/Compose.lean`) turns a `pwp` against the interface over `cut r`, with the handle,
+into a `pwp` over the host domain against the residual interface. For one queue and nothing
+else it is `queue_link`, with the empty residual interface.
+
+### 11.2 The queue as a library
+
+The client rules `pwp_put` and `pwp_runTask` hold against every interface that contains the
+queue's; the containment is found by instance search, so a proof against a union of
+interfaces calls each library's rules directly. A specification proved against the queue's
+interface alone holds against every larger one (`pwp_sub_iface`; `decr_spec_sub`,
+`helper2_spec_sub`, …). Four programs test the composition
+(`no-step-index/NoStepIndex/Examples/`):
+
+* **Two queues whose tasks call each other** (`TaskQueueCompose.lean`), the case that §10
+  lists as not covered by the class-based design. A task of the first queue puts into the
+  second a task that runs a task of the first, outside tail position, and puts a helper back.
+  The program is verified once against the union of the two interfaces; both invariants are
+  allocated at that union; both implementations are linked at once, each by
+  `queue_implements` (`queue_link_union`); `main2_safe` is the closed statement.
+* **A queue whose tasks take a lock of another library** (`TaskQueueLock.lean`,
+  `Lock.lean`). The lock is a first-order specification of calls, with its own
+  implementation (`lock_implements`). The tasks are specified by the lock library's own
+  theorem about its client (`pwp_incr`), with no new proof. The same client proof is linked
+  in two ways: the queue first, with the lock passing through as the residual interface, then
+  the lock (`link_seq`); or both at once (`link_union`). The closed program is lifted to every
+  larger cut (`main3_spec_cut`), does not depend on the decoder above the ranks it uses
+  (`main3_spec_dec`), and runs in the same world as a saved proposition, at a decoder assembled
+  from two label libraries by a sum (`main3_labels`, `main3_safe_labels`).
+
+* **A specification moved between worlds** (`TaskQueueWorlds.lean`). A component is verified
+  once, in a small world: over the cut at a rank below the queue's, at one decoder, against
+  the lock's interface alone, with an invariant of rank zero of its own (`tick_spec`). One
+  application of the monotonicity theorem makes it a task of the queue (`tick_taskWp`, by
+  `pwp_weaken_cut_dec`): the domain, the decoder, the interface and the mask all change. In
+  the closed program (`main4_safe`) the cuts are at 1 and 2 and the two decoders differ at
+  rank 1 (`truncDec_savedLookupGfp_ne`).
+* **A queue whose tasks run callbacks under a lock** (`TaskQueueWithLock.lean`,
+  `WithLock.lean`). `withLock l f` acquires, runs the callback `f`, releases, and returns the
+  callback's result: its implementation runs client code between two pieces of its own. The
+  linking theorem for such implementations (`pwp_link_ctx`) has a linked family closed under
+  the implementation's evaluation contexts, and the algebra of implementations is stated over
+  it. The queue, which stores callbacks, and `withLock`, which runs them under its own
+  context, are linked at once from their existing implementations (`link5`, `main5_safe`).
+
+### 11.3 The cost
+
+* A program that creates the queue and then uses it is verified in two parts: the creation at
+  the host, the rest against the interface, linked (`main_spec`). `main_safe` is unchanged.
+* The invariant of a queue mentions the interface of its tasks, and that interface mentions
+  the handles of the libraries the tasks call. So the invariants are allocated after the
+  physical state of all the libraries exists: creation is split into a program that only
+  allocates (`newQueue_spec`, which returns `queueRaw q`) and a ghost step (`isQueue_alloc`).
+  `init`, which forks its worker at creation, is therefore tied to the interface of one queue;
+  with several libraries the worker is forked afterwards, as client code (`pwp_worker`).
+* The implementation serves clients over the cut at the queue's rank. A client verified over
+  a smaller cut is first weakened to it (`pwp_weaken_cut`); a closed program is lifted to a
+  larger one after linking. This order is forced: the stored tasks must fit at the rank of
+  the queue.
+* The queue's interface says nothing about which task `runTask` runs, so a client cannot
+  conclude that a task it put has run.
+
+### 11.4 For the port
+
+This is a statement about the prototype. Lantana's `lwp` has no interface parameter, and the
+lane's files follow §2 to §7. Whether the port should take the interface is a separate
+question, not answered here; what the prototype shows is that the interface handles this
+example, its composition with other libraries, and the context switch of the kernels with
+the same definitions and theorems.
