@@ -21,14 +21,14 @@ relative to the namespace `Lantana`, and files to `Lantana/`.
 | The logic: the predicates and the rules the paper displays, as lemmas about `lWP` and the model update `\|={E}=>m`; the carrier rules become rules of the obligation forest | §1–§5, Figs. 1, 3–6 | `Lantana/` |
 | Adequacy: `lwp_adequacy_temporal` (Theorem 1), and Iris-style safety `lwp_adequacy_safety` | §6 | `Trace/Adequacy/Temporal.lean`, `Trace/Adequacy/Safety.lean` |
 | The case studies, with end-to-end liveness and safety theorems for the client programs | §2, §4.3, §5, §7 | `HeapLang/Examples/` |
-| A pure-step rule that burns no fuel is unsound: `HeapLang.Examples.Paradox.no_lc_absurd` | end of §6.2 | `HeapLang/Examples/Paradox.lean` |
+| The pure-step rule that burns no fuel of the counterexample, as the class `LwpNoLc`, with its two loops; no theorem assumes it ([§6](#6-case-studies-27)) | end of §6.2 | `HeapLang/Examples/Paradox.lean` |
 | Nothing is admitted, and the results assume only Lean's standard axioms | — | [§7](#7-checking-the-results) |
 
 ## 2. Differences from the paper
 
-The differences that PAPER.md describes hold for Lean as well: the weakest precondition `lWP`
-replaces the fuel-burning triple, obligations form a forest without carriers, temporal formulas
-are `iProp`s with guarantees `P ⊨ₜ G`, and trace specifications have two entailments. In Lean:
+The differences that PAPER.md describes hold for Lean as well, but for its trace specifications:
+the weakest precondition `lWP` replaces the fuel-burning triple, obligations form a forest
+without carriers, and temporal formulas are propositions with guarantees `P ⊨ₜ G`. In Lean:
 
 - **The triple** is a texan `lWP` triple whose superscripts are assertions `thCarriers i G`,
   the bill of the thread: what a step pays for.
@@ -46,14 +46,26 @@ are `iProp`s with guarantees `P ⊨ₜ G`, and trace specifications have two ent
   `ProgramLogic/OblForest.lean`, sealed: its predicates are irreducible definitions over the
   model `Model.OPreds` with unfolding lemmas, rather than a class with one instance. Derived rules
   are in `ProgramLogic/OblForestRules.lean`.
-- **Temporal formulas** `alwaysI`, `untilI`, `finallyI` are `iProp`s; a guarantee `P ⊨ₜ G`
-  (`guar P G`) is inferred by `IntoGuar` instances, and adequacy concludes the trace reading
-  `G.external` (`Trace/Guarantee.lean`, `Trace/GuaranteeInfer.lean`).
-- **Two entailments of trace specifications:** in-logic entailment `G ⊑ₛ H` (`TrSpec.le`)
-  transports guarantees (`guar_weaken`) but is too weak for temporal reasoning
-  (`TrSpec.always_elim_not_le`); trace entailment `G.external ⊆ R` is LTL on traces
-  (`Temporal/TracePropRules.lean`), and `TrSpec.cast` transports it along a guarantee
-  (`guar_cast`). `IntoTrace P R` infers the trace property that `P` guarantees.
+- **Temporal formulas** `alwaysI`, `untilI`, `finallyI` are propositions with ranks; a guarantee
+  `P ⊨ₜ G` (`guar P G`, at the rank of `P`) concludes a trace property `G`, inferred by `GuarOf`
+  and checked by `IntoGuar` instances, and adequacy concludes `G` (`Trace/Guarantee.lean`,
+  `Trace/GuaranteeInfer.lean`).
+- **Trace properties, no trace specifications:** the entailment of trace properties `G ⊆ H` is
+  LTL on traces (`Temporal/TracePropRules.lean`), and it transports guarantees (`guar_weaken`).
+- **No step-indexing:** the propositions are predicates on a tower of resource worlds indexed
+  by ranks (`no-step-index/`, `BaseLogic/IProp.lean`), with no later modality and no later
+  credits, so `£ α`, LC-SPEND and LÖB have no counterpart. An invariant has the rank of its body
+  and its handle is one rank above, and the fancy update is over a domain of ranks, the full
+  domain or a cut (`InvDomain`). `lWP` is a greatest fixpoint, and loops are proved by
+  coinduction, with coinduction hypotheses usable after a step (`lwp_coind`).
+- **Stored tasks:** the task specification that the handoff and the task queue store is a
+  judgment over the invariants below the task rank `rt` (`lwpCut rt`), lifted to the domain of
+  the thread that runs it (`lwp_lift_cut`); a task that registers temporal formulas is a
+  judgment over a cut with the registry over the cut (`lwpCutReg`). The reentrant client of
+  §7.3 is not part of the development: its task puts its successor into the queue that stores
+  it, and such a task has no rank, since the queue's invariant holds the tasks, so its handle is
+  above their rank, and a task opens only invariants below its rank
+  (`docs/port-without-step-indexing.md`, §6).
 
 Lean adds what neither the paper nor the Rocq development has: crashed threads
 (`docs/activity.md`), and fairness assumptions that a language declares, with fairness witnesses
@@ -79,7 +91,7 @@ fixed fair-scheduler bound and fuel type, and ghost names exposed by allocation.
 | `wit€ k` (witness credit, §4.1) | `Wit.cred k a` (`a` an ordinal amount; a step gives `Wit.cred k 1`) | `ProgramLogic/OblForest.lean` |
 | `∎ i` (thread finished, Thm 1) | `Th.done i` | `ProgramLogic/OblForest.lean` |
 | `always I` | `alwaysI N I` (variants `alwaysIAs`, `alwaysIGuar`); guarantee `guar_alwaysI` | `Trace/TemporalFormula.lean`, `Trace/TemporalFormulaRules.lean` |
-| `£ α` (transfinite later credits) | `£ₒ α` (`credit`) and the `tlc_*` lemmas | `BaseLogic/LaterCredits.lean` |
+| `£ α` (transfinite later credits) | none: the logic has no later and no later credits ([§2](#2-differences-from-the-paper)) | — |
 | `Measure` (with extension measure `∇`, §3.2) | inductive `Measure`; `∇` is `Measure.extend`; the interpretation into ordinals is `Measure.rep` | `Algebra/Measure.lean` |
 | layers `ℓ` (ordinals) | `Layer := Ordinal.{0}`, from the `Ordinals` package of Iris-Lean (one copy of the ordinals) | `Prelude/Ordinal.lean` |
 
@@ -87,7 +99,7 @@ fixed fair-scheduler bound and fuel type, and ghost names exposed by allocation.
 
 | Paper rule | Lean | File |
 |---|---|---|
-| STEP-PURE, STEP-PURE-LC, STEP-PURE-WIT | `lwp_pure_step`; HeapLang instance `HeapLang.lwp_pure_step` | `ProgramLogic/Lifting.lean`, `HeapLang/PrimitiveLaws.lean` |
+| STEP-PURE, STEP-PURE-LC, STEP-PURE-WIT | `lwp_pure_step`, with no later credit; HeapLang instance `HeapLang.lwp_pure_step` | `ProgramLogic/Lifting.lean`, `HeapLang/PrimitiveLaws.lean` |
 | STEP-REF / STEP-STORE / STEP-LOAD | `HeapLang.lwp_alloc` / `HeapLang.lwp_store` / `HeapLang.lwp_load` | `HeapLang/PrimitiveLaws.lean` |
 | FORK* | `HeapLang.lwp_fork` (the children `K ⊆ G` given to the new thread move with one unit of fuel each; the new thread starts with `thActive j ∗ thKids j K ∗ thCarriers j K`) | `HeapLang/PrimitiveLaws.lean` |
 | EXIT | `lwp_value`; `Th.terminate` turns `thActive i` and `thKids i ∅` into `Th.done i`, which forked threads owe in their postcondition (`lwp.liftTerm`) | `ProgramLogic/WeakestPre.lean`, `ProgramLogic/OblForest.lean` |
@@ -100,8 +112,8 @@ fixed fair-scheduler bound and fuel type, and ghost names exposed by allocation.
 | FUELS-ADD / FUELS-UNION / FUELS-EMPTY | `Obl.fuel_add`, `Obl.fuels_union` / `Obl.fuels_diff`; FUELS-EMPTY is the empty big-op | `ProgramLogic/OblForest.lean`, `ProgramLogic/OblForestRules.lean` |
 | FUELS-LAYER | `Obl.fuel_extend` (and `Obl.fuel_extend_set`) | `ProgramLogic/OblForest.lean`, `ProgramLogic/OblForestRules.lean` |
 | ALWAYS-ALLOC / ALWAYS-ACC | `alwaysI_alloc` / `alwaysI_acc`; guarantee `guar_alwaysI` | `Trace/TemporalFormulaRules.lean` |
-| LÖB | Löb induction over the transfinite step index of Iris-Lean (`iloeb`) | (Iris-Lean) |
-| LC-SPEND | `tlc_later`, `tlc_later_strong` | `BaseLogic/LaterCredits.lean` |
+| LÖB | none; loops are proved by coinduction: `lwp_coind` and the tactic `lwp_coind`, with coinduction hypotheses usable after a step | `ProgramLogic/WeakestPre.lean`, `ProgramLogic/Coind.lean` |
+| LC-SPEND | none ([§2](#2-differences-from-the-paper)) | — |
 | UNTIL-ALLOC | `untilI_alloc` (or `Obl.new`, then `untilI_init`) | `Trace/TemporalFormulaRules.lean` |
 | UNTIL-ACC | `untilI_acc` | `Trace/TemporalFormulaRules.lean` |
 | UNTIL-DISCHARGE | `untilI_discharge`, `finallyI_discharge` (`untilI_discharge_done` gives the done until) | `Trace/TemporalFormulaRules.lean` |
@@ -115,22 +127,23 @@ fixed fair-scheduler bound and fuel type, and ghost names exposed by allocation.
 | Paper | Lean | File |
 |---|---|---|
 | `Cfg`, `TPool`, THREAD-STEP/THREAD-DONE, `Trace`, `Behavior` | `Cfg`, `ThreadPool` (a list; thread ids are positions), `ThreadStep` / `ThreadDone`, `Trace (Cfg Expr State)` (traces of any configuration type), `isBehavior` over the thread system `ThreadSystem (Cfg Expr State)`; no observations. Additionally `ThreadStuck`: a stuck thread stutters, so stuck executions are behaviors too. Traces carry no scheduled-thread label: a behavior is a run in which some thread takes a trace step (`TraceStep i`) at every position, and the adequacy proof chooses the schedule | `Temporal/Trace.lean`, `Temporal/ThreadSystem.lean`, `ProgramLogic/Configuration.lean` |
-| temporal properties `Φ, Ψ` and `⟦·⟧_t` | trace specifications `TrSpec`, trace reading `TrSpec.external` (step-indexed reading `TrSpec.internal`); `Always` = `TrSpec.always`, `Until` = `TrSpec.strongUntil`, `Finally` = `TrSpec.eventually`; trace properties `TrProp` with `□ₜ`, `Uₜ`, `◇ₜ` (`TrProp.always`, `TrProp.strongUntil`, `TrProp.eventually`) | `Trace/TrSpec.lean`, `Temporal/Trace.lean`, `Trace/StateAtom.lean` (rules: `Trace/TrSpec.lean`, `Temporal/TracePropRules.lean`, `Trace/StateAtom.lean`) |
+| temporal properties `Φ, Ψ` and `⟦·⟧_t` | trace properties `TrProp` with `□ₜ`, `Uₜ`, `◇ₜ`: `Always` = `TrProp.always`, `Until` = `TrProp.strongUntil`, `Finally` = `TrProp.eventually`; a guarantee concludes one, with no internal reading | `Temporal/Trace.lean`, `Trace/StateAtom.lean` (rules: `Temporal/TracePropRules.lean`, `Trace/StateAtom.lean`) |
 | `Fair` (fair scheduling) | `fairScheduling`: the strong fairness `Fairness.Sched.strongFair` of every thread's scheduling action (enabled where the thread is active, granted at its trace step); equal to weak fairness where activity is convex, for a thread that stays crashed once crashed (`Cfg.sched_strongFair_iff_weakFair`) | `Temporal/Fairness/Scheduling.lean`, `ProgramLogic/Configuration.lean` |
-| logical assertions `φ` and `⟦·⟧_l` | no syntax: temporal formulas are `iProp`s; guarantee `P ⊨ₜ G` (`guar P G`), inferred by `IntoGuar` | `Trace/Guarantee.lean`, `Trace/GuaranteeInfer.lean` |
-| `lift` | `TrSpec.canon P`, the canonical trace specification guaranteed by `P` (`guar_canon`); `trSpecOf P`, the one inferred by `IntoGuar` | `Trace/Guarantee.lean`, `Trace/GuaranteeInfer.lean` |
-| `Label s e`, `ChooseNat`, atomic property `label_i "s" v` | `HeapLang.Exp.label`, `HeapLang.Exp.chooseNat`; atomic properties are state predicates `HeapLang.PointsToSat` / `HeapLang.ThreadExprSat`, read as `TrSpec.state`; `l ↦ some v` and `threadExpr i C e` (`exits v @ i`) determine them through the state interpretation (`StateFact` instances, `HeapLang/TemporalLaws.lean`), so they guarantee them (`guar_stateFact`) | `HeapLang/Syntax.lean`, `HeapLang/Semantics.lean`, `Trace/GuaranteeRules.lean` |
-| `lwp` | `Lwp.lwp`, notation `lWP e @ s; i; E {{ Φ }}`; one step `lwp.step` | `ProgramLogic/Notation.lean`, `ProgramLogic/WeakestPre.lean` |
+| logical assertions `φ` and `⟦·⟧_l` | no syntax: temporal formulas are propositions; guarantee `P ⊨ₜ G` (`guar P G`, at the rank of `P`), inferred by `GuarOf` and checked by `IntoGuar` | `Trace/Guarantee.lean`, `Trace/GuaranteeRules.lean`, `Trace/GuaranteeInfer.lean` |
+| `lift` | `TrProp.canon P`, the canonical trace property guaranteed by `P` (`guar_canon`); the one inferred from the shape of `P` is the output of `GuarOf` | `Trace/Guarantee.lean`, `Trace/GuaranteeRules.lean`, `Trace/GuaranteeInfer.lean` |
+| `Label s e`, `ChooseNat`, atomic property `label_i "s" v` | `HeapLang.Exp.label`, `HeapLang.Exp.chooseNat`; atomic properties are state predicates `HeapLang.PointsToSat` / `HeapLang.ThreadExprSat`, read as `TrProp.state`; `l ↦ some v` and `threadExpr i C e` (`exits v @ i`) determine them through the state interpretation (`StateFact` instances, `HeapLang/TemporalLaws.lean`), so they guarantee them (`guar_stateFact`) | `HeapLang/Syntax.lean`, `HeapLang/Semantics.lean`, `Trace/GuaranteeRules.lean` |
+| `lwp` | `Lwp.lwp`, notation `lWP e @ s; i; E {{ Φ }}`, with coinduction hypotheses `lWP⟨r, g⟩ e @ s; i; E {{ Φ }}`; one step `lwp.step` | `ProgramLogic/Notation.lean`, `ProgramLogic/WeakestPre.lean` |
 | obligation state `Ω`, witness state `W` | `Model.Obligations`, `Model.Witnesses`; the forest is kept by `Model.oforest` | `BaseLogic/Obligation.lean`, `BaseLogic/Witness.lean`, `BaseLogic/Model/OForest.lean` |
 | model interpretation `M` | `Model.modelInterp` (with the forest invariant and the model history `Model.modelHistoryInterp`) | `BaseLogic/Model/MUpd.lean`, `BaseLogic/Model/ModelHistory.lean` |
 | model update modality | `mupdBase` / `mupdFancy`; the `lWP`-facing form is `mupd` (`\|={E}=>m`), and the step modalities are `mprog` / `mphys` | `ProgramLogic/OblForest.lean`, `BaseLogic/Model/MUpd.lean` |
 | fair-scheduler invariant `H` | `Model.OWitInv` | `BaseLogic/ModelRel.lean` |
 | state interpretation `S` | `HeapLang.stateInterp` (HeapLang) and `historyInterp` (its wrapper for the adequacy proof) | `HeapLang/PrimitiveLaws.lean`, `ProgramLogic/HistoryInterp.lean` |
-| Theorem 1 (Adequacy) | `lwp_adequacy_temporal`: from a guarantee `P ⊨ₜ G` of the initial resources, every fair behavior satisfies `G.external`; the weakest preconditions are `NotStuck`, which refutes the stuck behaviors. Iris-style safety `lwp_adequacy_safety`: on the same fair behaviors no thread of the pool is ever stuck, and whenever the chosen initial thread is a value, its postcondition holds | `Trace/Adequacy/Temporal.lean`, `Trace/Adequacy/Safety.lean` |
+| Theorem 1 (Adequacy) | `lwp_adequacy_temporal`: from a guarantee `P ⊨ₜ G` of initial resources `P` of some rank, with the weakest preconditions at the full domain, every fair behavior satisfies `G`; the weakest preconditions are `NotStuck`, which refutes the stuck behaviors. Iris-style safety `lwp_adequacy_safety`: on the same fair behaviors no thread of the pool is ever stuck, and whenever the chosen initial thread is a value, its postcondition holds | `Trace/Adequacy/Temporal.lean`, `Trace/Adequacy/Safety.lean` |
 
 A guarantee turns its formula into a *record* (`record`) of what the formula holds
 at each position, and before every step the proof of Theorem 1 certifies every registered
-temporal formula (`reg_check`, `Trace/TemporalFormulaRun.lean`).
+temporal formula, by induction on the ranks of the registered formulas (`reg_check`,
+`Trace/TemporalFormulaRun.lean`).
 
 ## 6. Case studies (§2–§7)
 
@@ -141,34 +154,34 @@ All in `HeapLang/Examples/`; each file's names are in `HeapLang.Examples.<File>`
 | Flag module: `init`/`set`/`wait`; `isFlag`; `FlagObl`; SPEC-INIT/SPEC-SET/SPEC-WAIT | `init`/`set`/`wait`; `isFlag` (guarantee `guar_isFlag`, trace specification `flagTrSpec`); `flagTk`; `init_spec` / `set_spec` / `wait_spec` | `Flag.lean` |
 | `main` (§2) and its trace property | `main`, `main_spec`, end-to-end `main_adequacy` | `FlagFork.lean` |
 | `nest` / `nondet` (§4.3); SPEC-NEST/SPEC-NONDET | `nest` / `nondet`; `Nondet.nest_spec` / `Nondet.nondet_spec` | `Nondet.lean` |
-| Handoff: `send`/`receive`; `HandoffBuf`; `isHandoff`; `TaskSpec`; SPEC-SEND/SPEC-RECEIVE | `send`/`receive`; `handoffInv`; `isHandoff`; `isTask`; `send_spec` / `receive_spec` | `Handoff.lean` |
+| Handoff: `send`/`receive`; `HandoffBuf`; `isHandoff`; `TaskSpec`; SPEC-SEND/SPEC-RECEIVE | `send`/`receive`; `handoffInv`; `isHandoff`; `isTask`, hiding `taskAt`, a judgment over the cut at the task rank `rt` ([§2](#2-differences-from-the-paper)); `send_spec` / `receive_spec` | `Handoff.lean` |
 | `handoffMain` (§5.2); SPEC-HANDOFF-MAIN | `main`, `main_spec`, `adequacy` | `HandoffClient.lean` |
 | Ticket lock (§7.1): `TLInv`; `TLObl`; SPEC-ACQUIRE/SPEC-RELEASE | `isFairLock`; `lockToken`; `init_spec` / `acquire_spec` / `release_spec` | `TicketLock.lean` |
 | Queue (§7.2): `QInv`; SPEC-ENQUEUE/SPEC-DEQUEUE | `isQueue` (with `worker` for the primary); `init_spec` / `enqueue_spec` / `dequeue_spec` | `Queue.lean` |
 | Task queue (§7.3): `TQInv`; SPEC-PUT-TASK/SPEC-WORKER | `isTaskQueue`; `init_spec` / `putTask_spec` / `runTask_spec` / `worker_spec` | `TaskQueue.lean` |
-| Reentrant client `decr` / `clientMain` (§7.3); SPEC-DECR/SPEC-DECR-CLIENTMAIN | `decrReentrant` / `main`; `decrReentrant_spec` / `main_spec`; `adequacy` | `TaskQueueClient.lean` |
+| Reentrant client `decr` / `clientMain` (§7.3); SPEC-DECR/SPEC-DECR-CLIENTMAIN | none: not part of the development ([§2](#2-differences-from-the-paper)) | — |
 
 **End-to-end theorems.** Each client program has three, over all fair behaviors from its initial
 configuration:
 
 - `*_adequacy` instantiates `lwp_adequacy_temporal`: `FlagFork.main_adequacy`,
-  `FlagClient.adequacy`, `HandoffClient.adequacy`,
-  `TaskQueueClient.adequacy`, and beyond the paper
+  `FlagClient.adequacy`, `HandoffClient.adequacy`, and beyond the paper
   `TicketLock2Client.ticketLockClient_adequacy` and `CertDischarge.adequacy`;
 - `*_safety_adequacy` instantiates `lwp_adequacy_safety` (for example
   `FlagFork.main_safety_adequacy`);
 - `*_liveness_safety` states both (for example `FlagFork.main_liveness_safety`).
 
-**Unsound rules.** `Paradox.no_lc_absurd` proves the counterexample at the end of §6.2: a
-HeapLang rule for one pure step without fuel would be unsound. In Lean the unsound rule is a
-class hypothesis.
+**The counterexample of §6.2.** `Paradox` states the HeapLang rule for one pure step without
+fuel as the class `LwpNoLc`, with the two loops of the counterexample. No theorem assumes the
+rule: thread `0`'s loop by the rule would need the coinduction hypothesis after a step whose
+continuation is a plain `lWP`.
 
 **Beyond the paper.** `NonstrictMove.absurd` (moving an obligation below one of
 the same layer is unsound); `TicketLock2.fairLock_starvationFree` and
 `TicketLock2Client.ticketLockClient_adequacy` (a starvation-free ticket lock);
 `CertDischarge.adequacy` (a discharge in the pre-step model update);
-`FlagStable.flagTrSpec_stays` (a flag that stays set, with its clients `FlagStableClient`,
-`HandoffFlagStableClient` and `TaskQueueFlagStableClient`);
+`FlagStable.flagTrSpec_stays` (a flag that stays set, with its clients `FlagStableClient` and
+`HandoffFlagStableClient`);
 `TicketLockMono.aliveFairLock_starvationFree` (`next` never decreases, so a lock that is not
 deleted is starvation free).
 
@@ -177,7 +190,7 @@ deleted is starvation free).
 `lake build` checks every proof. `lake test` builds `LantanaTest/`, which prints the axioms of
 the adequacy theorems and of the end-to-end theorems and checks them against the expected
 output. `scripts/audit.sh` checks that no `sorry`, `admit`, `axiom` or `native_decide` occurs in
-`Lantana/` and `LantanaTest/`. To read a statement, open a file with the Lean language server, or
+`Lantana/` and `no-step-index/`. To read a statement, open a file with the Lean language server, or
 run, after `lake build`:
 
 ```
