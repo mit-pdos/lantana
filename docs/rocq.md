@@ -12,23 +12,24 @@ still be found (§4).
 ## 1. What is shared
 
 The logic of the paper: obligations in a forest with layers and ordinal fuel, witnesses and
-their credits, the model update, the thread-local weakest precondition, trace specifications,
-guarantees and the temporal formulas, the two adequacy theorems, HeapLang, and the case studies
-of the paper.  By directory:
+their credits, the model update, the thread-local weakest precondition, guarantees and the
+temporal formulas, the two adequacy theorems, HeapLang, and the case studies of the paper, in
+the logic without step-indexing of §3.1.  By directory:
 
 | Lean | Contents | Rocq |
 |---|---|---|
 | `Lantana/Prelude` | ids, parents, layers and fuel | `prelude/` |
 | `Lantana/Temporal` | traces, trace properties and their rules, fair scheduling | the trace part of `program_logic/language.v`, `trace/trace_prop*.v`, `trace/fair_scheduling.v` |
 | `Lantana/Algebra` | measures, ordered commutative monoids, the bank and bounded-credit cameras | `algebra/` |
-| `Lantana/BaseLogic` | updates, later credits, invariants, the obligation model | `base_logic/` |
+| `Lantana/BaseLogic` | the fancy update, invariants, the obligation model | `base_logic/` |
 | `Lantana/ProgramLogic` | languages, the obligation-forest interface, `lWP` and the lifting lemmas | `program_logic/` |
-| `Lantana/Trace` | trace specifications, guarantees, temporal formulas, adequacy | `trace/` |
+| `Lantana/Trace` | guarantees, temporal formulas, adequacy | `trace/` |
 | `Lantana/HeapLang` | the language, its laws and tactics | `lantana_heap_lang/` |
 | `Lantana/HeapLang/Examples` | the case studies | `lantana_heap_lang/examples/` |
 
 The case studies are the programs of the Rocq development, with end-to-end theorems of the
-same shape; `HeapLang/Examples/Coin.lean` exists only in Lean.
+same shape, but for the reentrant client of the task queue, which the Lean development does not
+have (§3.6); `HeapLang/Examples/Coin.lean` exists only in Lean.
 
 ## 2. What only Lean has
 
@@ -49,6 +50,18 @@ same shape; `HeapLang/Examples/Coin.lean` exists only in Lean.
 
 ### 3.1 Design
 
+- **No step-indexing.**  The propositions are predicates on a tower of resource worlds
+  indexed by ranks (`no-step-index/`, `Lantana/BaseLogic/IProp.lean`), with no later modality
+  and no later credits, where Rocq's are Transfinite Iris's step-indexed propositions with later
+  credits.  An invariant has the rank of its body and its handle is one rank above
+  (`HasRank.inv`), and the fancy update is over a domain of ranks, the full domain or a cut
+  (`InvDomain`).  `lWP` is a greatest fixpoint, and loops are proved by coinduction with
+  hypotheses usable after a step (`lwp_coind`), where Rocq proves them by Löb induction with
+  the later credit of a step (`docs/program-logic.md`, §2).
+- **Stored tasks.**  A task stored in an invariant is a judgment over the invariants below the
+  task rank (`lwpCut`, and `lwpCutReg` for one that registers temporal formulas), lifted to the
+  domain of the thread that runs it (`docs/program-logic.md`, §2.3), where Rocq stores the
+  weakest precondition itself.
 - **One language per world**: languages are Iris-Lean's (`Language Expr State Obs Val`, at
   `Type`), with the evaluation contexts of `lWP` an Iris-Lean `EvContext Expr Ectx`, and the
   temporal ghost state determines the language; thread ids are list positions and pools are
@@ -67,9 +80,9 @@ same shape; `HeapLang/Examples/Coin.lean` exists only in Lean.
   Rocq needs two; fairness counters are an explicit sequence instead of a coinductive
   predicate, read under a schedule the adequacy proof chooses; `always` reads a single formula
   and safety is derived from the generalised single step `run_step`.
-- **Allocation exposes ghost names**: the ghost-state classes are too large for the existential
-  property of the step index, so allocation lemmas return records of names from which the
-  instances are rebuilt (used by both adequacy theorems).
+- **Allocation exposes ghost names**: allocation lemmas return records of names from which the
+  instances are rebuilt inside the derivation (`adequacy_alloc_names`, used by both adequacy
+  theorems).
 - **Guarantee inference** is split into inference (`GuarOf`, an output parameter) and checking
   (`IntoGuar`) by instance search; existentials are ghost or trace-visible by their type.
 - **Axioms**: the results depend only on `propext`, `Classical.choice` and `Quot.sound`; the
@@ -91,7 +104,7 @@ same shape; `HeapLang/Examples/Coin.lean` exists only in Lean.
   `disjointList_iff_lookup` here; its lemmas about lists updated at an index are not
   reimplemented.
 - **Measures.**  The encoding unfolds by `WellFounded.fix_eq`, which makes Rocq's
-  proof-irrelevance lemmas unnecessary (also for the chains of untils, `Trace/UntilChain.lean`).
+  proof-irrelevance lemmas unnecessary.
 - **Finite maps.**  Rocq states the pointwise relations on maps once for obligations and once
   for witnesses, and transfers big conjunctions along them by an induction in each proof; here
   they are stated once (`Prelude/NatMap.lean`), with one transfer lemma
@@ -137,8 +150,8 @@ same shape; `HeapLang/Examples/Coin.lean` exists only in Lean.
   right argument, so Rocq's `G ∪ F` is `F ∪ G` here (`Wit.fuels_add_map_gen`,
   `embedFuels_add_map`).  Rocq's `{[k]} ∪ K` and `K ∖ {[k]}` are `K.insert k` and `K.erase k`;
   sets moved at once use `∪` and `\`.
-- **Except-0.**  The model update absorbs `◇` unconditionally (`isExcept0_mupd`), as the fancy
-  update does; Rocq requires `IsExcept0 P`.
+- **Except-0.**  The logic has no later, so the model update has no `◇` to absorb; Rocq's
+  requires `IsExcept0 P`.
 - **The layer of collected fuels.**  Rocq's `wit_fuels_witP_layer` gives the layer under an
   update, `wit_fuels k ℓ α F ==∗ witP_layer k ℓ`, which consumes the package.  `Wit.fuels_layer`
   has no update: the layer is persistent, so the package of collected fuels is kept.
@@ -148,8 +161,7 @@ same shape; `HeapLang/Examples/Coin.lean` exists only in Lean.
 - The step of `lWP` passes the crash map and the moves of the declared fairness assumptions to
   the rounds, and the lifting lemmas ask that a step keep the crashed threads and say what it
   grants (`docs/program-logic.md`, §2 and §3; `docs/fairness.md`, §4).
-- `lWP` has no `Proper` instances, only a `NonExpansive` instance and dist lemmas; Rocq's
-  `sfmupd` is `mupd`.
+- `lWP` has no `Proper` or `NonExpansive` instance; Rocq's `sfmupd` is `mupd`.
 - The pure lifting lemmas take the safety condition as `Stuckness.PureSafe`, which Rocq writes
   inline.
 - HeapLang's language instance has as fields what Rocq states as separate lemmas and packages
@@ -173,26 +185,30 @@ same shape; `HeapLang/Examples/Coin.lean` exists only in Lean.
   thread of the pool, which is stronger.
 - The theorems assume that the declared fairness assumptions hold, beside fair scheduling, and
   a thread is active when it is in the pool, not finished and not crashed.
-- `run_step` also gives the pure facts of the step that safety needs, so safety is a Löb
-  induction over it, not a second copy of the simulation.
-- `safetyIrisTrI` uses the one-formula `TrIProp.always`: Rocq's second formula is only used
-  with `True`.
+- `run_step` also gives the pure facts of the step that safety needs, so safety is an
+  induction on the number of steps over it (`threadsRun_safety`), not a second copy of the
+  simulation.
+- `safetyIris` is an always of one formula: Rocq's second formula is only used with `True`.
+- Guarantees conclude trace properties: the logic has no trace specification, the internal,
+  step-indexed reading of Rocq's `trSpec`.  A guarantee has the rank of its proposition, and the
+  one-step property is proved by induction on the ranks of the registered formulas
+  (`docs/adequacy.md`, `docs/trace-without-step-indexing.md`).
 - The postconditions are a function of the thread id.  Where Rocq requires the postcondition of
   `j` to be given (`Ψs !! j = Some Q`), `lwp_adequacy_safety` takes `j < tp.length`; a thread
   forked later gets `forkPost`, about which nothing is assumed.
-- `untilIGuar_discharge_lc` gives the left formula `P` back with `Q`.  Rocq's
+- `untilIGuar_discharge` gives the left formula `P` out with the discharge.  Rocq's
   `untilI_guar_discharge_lc` gives only `Q`, and the `P` that the until held is lost.
-- The specification that a formula guarantees is computed by terms (`trSpecOf`, `trOf`), where
-  Rocq has the tactics `trSpec_of` and `tr_of`; the instances that Rocq gives priority 5 are
-  `priority := high`.
+- The trace property that a proposition guarantees is found by instance search (`GuarOf`),
+  where Rocq has the tactics `trSpec_of` and `tr_of`; the instances that Rocq gives priority 5
+  are `priority := high`.
 
 ### 3.6 The case studies
 
 - **Thread ids** are positions in the pool, so Rocq's threads `i`, `j` are `0`, `1`.
 - **Inductions.**  Where Rocq uses Löb induction on a whole statement or `iInduction` on an
   ordinal, the Lean proofs use the rules of the logic: `Wit.fuels_ind`, `embedFuels`, the
-  witness-layer induction, or an induction on a layer (`Nondet.nest_spec`).  The spin loop of
-  `TicketLock2` is a separate lemma.
+  witness-layer induction, or an induction on a layer (`Nondet.nest_spec`); a loop is proved by
+  coinduction (`lwp_coind`).  The spin loop of `TicketLock2` is a separate lemma.
 - **Forks.**  Rocq forks with `lwp_fork_step` and creates the inbox of the forked thread in
   that thread (`HandoffClient`, `TaskQueue`); here the inbox is created below the main thread
   just before the fork and moved by `lwp_fork`.
@@ -204,14 +220,21 @@ same shape; `HeapLang/Examples/Coin.lean` exists only in Lean.
   `dom`, and the big conjunctions range over the map, where Rocq's range over its domain.
 - **Guarantees.**  Rocq writes the guarantees of the ticket lock with a `trSpec_true` for each
   ghost conjunct, to match its inference syntactically; here the ghost conjuncts are dropped.
-- **The unsoundness examples** (`NonstrictMove`, `Paradox`) assume their rule over the closed
-  world `ExGF` only, where Rocq assumes it over every `Σ` with `heapGS Σ`, which makes the Lean
-  theorems stronger.  `Paradox` has two mono-nat ghost names where Rocq has one map camera with
-  fresh keys, and applies the assumed rule directly, without Rocq's derived forms and tactics.
+- **The unsoundness examples.**  `NonstrictMove` assumes its rule over the closed world `ExGF`
+  only, where Rocq assumes it over every `Σ` with `heapGS Σ`, which makes the Lean theorem
+  stronger.  `Paradox` states its rule as the class `LwpNoLc`, has two mono-nat ghost names
+  where Rocq has one map camera with fresh keys, and proves no theorem from the rule: its loop
+  by the rule would need the coinduction hypothesis after a step whose continuation is a plain
+  `lWP`.
+- **Stored tasks.**  The tasks of `Handoff` and `TaskQueue` are judgments over a cut at the
+  task rank `rt` (§3.1).  The reentrant client of the task queue (`TaskQueueClient` and its
+  variant over the stable flag) is not part of the development: its task puts its successor
+  into the queue that stores it, and such a task has no rank, since the queue's invariant holds
+  the tasks, so its handle is above their rank, and a task opens only invariants below its rank
+  (`docs/port-without-step-indexing.md`, §6).
 - **Smaller points.**  `Queue.dequeueRes` names what Rocq writes as a `match` in a
-  postcondition; Rocq's `R_queue` has two unused existentials; in `TaskQueueClient` the later of
-  the induction hypothesis is stripped with a later credit carried by the task's resource.
-  `taskQueueClient_flag_stays` and `HeapLang/Examples/Coin.lean` exist only in Lean.
+  postcondition; Rocq's `R_queue` has two unused existentials.
+  `HeapLang/Examples/Coin.lean` exists only in Lean.
 
 ### 3.7 Names
 
@@ -224,8 +247,8 @@ patterns:
 - Definitions are lowerCamelCase, and types and Prop-valued definitions UpperCamelCase
   (`untilI_done` is `untilIDone`, `obl_step` is `Model.Obligation.Step`); lemmas are snake_case
   over the Lean names (`guar_untilI_done` is `guar_untilIDone`).
-- Rocq's `trSpec_*`, `trI_*` and `tr_*` are in the namespaces `TrSpec`, `TrIProp` and `TrProp`
-  (`trSpec_always` is `TrSpec.always`, `tr_exist` is `TrProp.exists`).
+- Rocq's `tr_*` are in the namespace `TrProp` (`tr_exist` is `TrProp.exists`); its `trSpec_*`
+  and `trI_*` have no counterpart (§3.5).
 - A case study's names are in `Lantana.HeapLang.Examples.<File>`, without Rocq's module prefix
   (`Flag_set_spec` is `HeapLang.Examples.Flag.set_spec`, `flag_client_adequacy` is
   `HeapLang.Examples.FlagClient.adequacy`).
