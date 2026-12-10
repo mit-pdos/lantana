@@ -53,45 +53,47 @@ operation of every interface that contains `C.iface` (`CallSpec.pwp_call_le`,
 ## The algebra of implementations
 
 `C.Impl S d J T R J'` says that the persistent handles `R` of the invariants named in `T`
-implement the calls of `C` that clients over `S` against `J` make: each call runs over `S ∪ T`
-at the mask `E ∪ T`, against the residual interface `J'`, with the linked family under
-evaluation contexts (`linkedCtx`) as its coinduction hypothesis (the obligation of
-`CallSpec.pwp_link_call_ctx`). An implementation may run client code, a callback it was given
-or one it took out of an invariant, under an evaluation context of its own and continue
-afterwards; an obligation proved with the linked family `linked`, which runs client code in tail
-position, is an implementation (`Impl.of_linked`). `C.Implements S d J T₀ R₀ J'` says the same
-in every larger linking context: for every set of names `T ⊇ T₀` and all persistent handles `R`
-that give `R₀`. Implementations compose:
+implement the calls of `C` that clients over `S` against `J` make: each call at a mask `E` that
+contains `T` runs over `S ∪ T` at the same mask, against the residual interface `J'`, with the
+linked family (`linked`) as its coinduction hypothesis (the obligation of
+`CallSpec.pwp_link_call`). An implementation may run client code, a callback it was given or one
+it took out of an invariant, in tail position or under an evaluation context of its own, and
+continue afterwards. `C.Implements S d J T₀ R₀ J'` says the same in every larger linking
+context: for every set of names `T ⊇ T₀` and all persistent handles `R` that give `R₀`. No
+condition relates the client's domain `S` and the names `T`. Implementations compose:
 
 * the implementations of a union are the unions of implementations (`Implements.union`), with
   the union of the names and the conjunction of the handles; implementations of two
   specifications with the same names and the same handles are one of their union, with those
   names and handles (`Implements.union_shared`);
 * a first-order specification passes through a link untouched (`Implements.pass`): its calls are
-  issued again against the residual interface, at the larger mask;
+  issued again against the residual interface, at the same mask;
 * a specification with callbacks passes through a link as its *shift* (`CallSpec.Shift`): the
   calls of `C` by clients over `S` are calls of a specification `C'` in the linked world, at the
-  mask `E ∪ T`, with the callbacks in the linked family under evaluation contexts; `R`
-  implements `C` by issuing the calls of `C'` again, against a residual interface that contains
-  `C'.iface` (`Impl.of_shift`). A first-order specification shifts to itself
-  (`Shift.of_firstOrder`), the shifts of two specifications give a shift of their union
-  (`Shift.union`), and in one linking context the implementations of a union are the unions of
-  implementations (`Impl.union`);
+  same mask, with the callbacks in the linked family; `R` implements `C` by issuing the calls of
+  `C'` again, against a residual interface that contains `C'.iface` (`Impl.of_shift`). A
+  first-order specification shifts to itself (`Shift.of_firstOrder`), the shifts of two
+  specifications give a shift of their union (`Shift.union`), and in one linking context the
+  implementations of a union are the unions of implementations (`Impl.union`);
 * the empty specification has every implementation (`Implements.empty`), implementations are
   monotone in the names, the handles and the residual interface (`Implements.mono`), and they
   only depend on the client interface up to equivalence (`Implements.congr_client`, and in one
-  linking context `Impl.congr_client`, `Shift.congr_client`); the linked family under evaluation
-  contexts is monotone in both interfaces (`linkedCtx_mono_iface`, `linkedCtx_mono_residual`);
-* closed programs that implement the calls over `S ∪ T₀` at the mask `E ∪ T₀` are an
+  linking context `Impl.congr_client`, `Shift.congr_client`); the linked family is monotone in
+  both interfaces (`linked_mono_iface`, `linked_mono_residual`);
+* closed programs that implement the calls over `S ∪ T₀` at every mask that contains `T₀` are an
   implementation in every larger linking context, against every residual interface
   (`Implements.of_closed`).
 
-Linking an implementation is `CallSpec.pwp_link_implements`, through
-`CallSpec.pwp_link_call_ctx`. With the algebra it gives partial linking, in which a first-order
-part of the interface remains (`CallSpec.pwp_link_residual`) or a part with callbacks remains
-shifted (`CallSpec.pwp_link_residual_shift`), and the simultaneous linking of two
-implementations whose callbacks may use both (`CallSpec.pwp_link_union`); all also for a client
-interface written as the union of the two interfaces (`CallSpec.pwp_link_residual_iface_union`,
+Linking an implementation is `CallSpec.pwp_link_implements`, through `CallSpec.pwp_link_call`:
+a client over `S` at any mask `E` gives a program over `S ∪ T` at the mask `E ∪ T`, with no
+hypothesis on `S`, `E` and `T` (at a mask `E` that contains `T`, a program at the mask `E`:
+`CallSpec.pwp_link_implements_of_subset`). When the names `T` are already in the client's domain
+the linked program is in the client's own world (`CallSpec.pwp_link_implements_same_world`). With
+the algebra linking gives partial linking, in which a first-order part of the interface remains
+(`CallSpec.pwp_link_residual`) or a part with callbacks remains shifted
+(`CallSpec.pwp_link_residual_shift`), and the simultaneous linking of two implementations whose
+callbacks may use both (`CallSpec.pwp_link_union`); all also for a client interface written as
+the union of the two interfaces (`CallSpec.pwp_link_residual_iface_union`,
 `CallSpec.pwp_link_residual_shift_iface_union`, `CallSpec.pwp_link_union_iface_union`). A library
 that stores callbacks (the task queue) and one that runs callbacks under its own evaluation
 context (`withLock`) are linked together in this way in `Examples/TaskQueueWithLock.lean`.
@@ -439,26 +441,19 @@ end CallSpec
 
 /-! ## Implementations -/
 
-omit [BIAffine PROP] in
-/-- The linked family is monotone in the client interface. -/
-theorem linked_mono_iface {S T : NSet Nm} {d : K → PROP} {J J' : Iface PROP Nm Expr Val}
-    {R : PROP} {a : NSet Nm × Expr × (Val → PROP)} (h : J ≤ J') :
-    linked S d J T R a ⊢ linked S d J' T R a :=
-  exists_mono fun _ => sep_mono_right (sep_mono_right (pwp_mono_iface h))
-
 namespace CallSpec
 
 /-- The handles `R` of the invariants named in `T` implement the calls of `C` made by clients
-over `S` against `J`: each call runs over `S ∪ T` at the mask `E ∪ T`, against `J'`, with the
-linked family under evaluation contexts as its coinduction hypothesis (the obligation of
-`CallSpec.pwp_link_call_ctx`). The implementation may run client code (a callback) in tail
-position or under an evaluation context of its own, with a continuation. -/
+over `S` against `J`: each call at a mask `E` that contains `T` runs over `S ∪ T` at the mask
+`E`, against `J'`, with the linked family as its coinduction hypothesis (the obligation of
+`CallSpec.pwp_link_call`). The implementation may run client code (a callback) in tail position
+or under an evaluation context of its own, with a continuation. -/
 def Impl (C : CallSpec PROP Nm Expr Val) (S : NSet Nm) (d : K → PROP)
     (J : Iface PROP Nm Expr Val) (T : NSet Nm) (R : PROP) (J' : Iface PROP Nm Expr Val) :
     Prop :=
-  ∀ E e Q, NSet.Disjoint E T →
+  ∀ E e Q, NSet.Subset T E →
     R ∗ C.spec (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
-      pwp (NSet.union S T) d J' (linkedCtx S d J T R J') (NSet.union E T) e Q
+      pwp (NSet.union S T) d J' (linked S d J T R J') E e Q
 
 /-- An implementation of the calls of `C` with its own names `T₀` and its own handles `R₀`,
 usable in every larger linking context: for every set of names `T ⊇ T₀` and all persistent
@@ -471,16 +466,6 @@ def Implements (C : CallSpec PROP Nm Expr Val) (S : NSet Nm) (d : K → PROP)
 variable {S : NSet Nm} {d : K → PROP} {C C₁ C₂ : CallSpec PROP Nm Expr Val}
   {J J₁ J₂ J' J'' : Iface PROP Nm Expr Val} {T T₀ T₁ T₂ : NSet Nm} {R R₀ R₁ R₂ : PROP}
   {E : NSet Nm} {e : Expr} {Φ : Val → PROP}
-
-omit [BIAffine PROP] in
-/-- An obligation proved with the linked family `linked` as the coinduction hypothesis (the
-implementation runs client code only in tail position) is an implementation. -/
-theorem Impl.of_linked
-    (h : ∀ E e Q, NSet.Disjoint E T →
-      R ∗ C.spec (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
-        pwp (NSet.union S T) d J' (linked S d J T R) (NSet.union E T) e Q) :
-    C.Impl S d J T R J' :=
-  fun E e Q hE => (h E e Q hE).trans (pwp_mono_hyp fun _ => linked_linkedCtx)
 
 /-- The implementations of a union are the unions of implementations: the names are joined and
 the handles conjoined. -/
@@ -501,14 +486,14 @@ theorem Implements.union_shared (h₁ : C₁.Implements S d J T₀ R₀ J')
     (or_elim (h₁ T R hR hT hRR E e Q hE) (h₂ T R hR hT hRR E e Q hE))
 
 omit [BIAffine PROP] in
-/-- A first-order call specification passes through a link untouched: a call is issued again
-against the residual interface, which contains the interface of the specification, at the
-larger mask. -/
+/-- A first-order call specification passes through a link untouched: a call is issued again,
+at the same mask, against the residual interface, which contains the interface of the
+specification. -/
 theorem Implements.pass [C.FirstOrder] (h : C.iface ≤ J') :
     C.Implements S d J NSet.empty iprop(emp) J' :=
-  fun T _ _ _ hR E e Q _ =>
+  fun _ _ _ _ hR E e Q _ =>
     (sep_mono_left hR).trans <| emp_sep.1.trans <| (FirstOrder.indep _ _ E e Q).trans <|
-      (C.mask_mono _ E (NSet.union E T) e Q (NSet.subset_union_left E T)).trans (pwp_call_le h)
+      pwp_call_le h
 
 omit [BIAffine PROP] in
 /-- The empty call specification has every implementation. -/
@@ -522,7 +507,7 @@ theorem Implements.mono (h : C.Implements S d J T₀ R₀ J') (hT : NSet.Subset 
     (hR : R₁ ⊢ R₀) (hJ : J' ≤ J'') : C.Implements S d J T₁ R₁ J'' :=
   fun T R hp hT' hR' E e Q hE =>
     (h T R hp (hT.trans hT') (hR'.trans hR) E e Q hE).trans <|
-      (pwp_mono_iface hJ).trans (pwp_mono_hyp fun _ => linkedCtx_mono_residual hJ)
+      (pwp_mono_iface hJ).trans (pwp_mono_hyp fun _ => linked_mono_residual hJ)
 
 omit [BIAffine PROP] in
 /-- An implementation depends on the client interface only up to equivalence. -/
@@ -530,73 +515,74 @@ theorem Implements.congr_client (h₁ : J₁ ≤ J₂) (h₂ : J₂ ≤ J₁)
     (h : C.Implements S d J₁ T₀ R₀ J') : C.Implements S d J₂ T₀ R₀ J' :=
   fun T R hp hT hR E e Q hE =>
     (sep_mono_right (C.mono (fun _ => pwp_mono_iface h₂) E e Q)).trans <|
-      (h T R hp hT hR E e Q hE).trans (pwp_mono_hyp fun _ => linkedCtx_mono_iface h₁)
+      (h T R hp hT hR E e Q hE).trans (pwp_mono_hyp fun _ => linked_mono_iface h₁)
 
-/-- An implementation by closed programs: if every call of `C` at a mask `E` disjoint from the
-names `T₀`, with the handles `R₀`, is a closed weakest precondition over `S ∪ T₀` at the mask
-`E ∪ T₀` (against the empty interface, at the empty hypothesis), then `R₀` implements `C` with
-the names `T₀`, against every residual interface. The closed weakest preconditions move to every
-larger linking context by `pwp_weaken`; such an implementation continues into no callback. -/
+/-- An implementation by closed programs: if every call of `C` at a mask `E` that contains the
+names `T₀`, with the handles `R₀`, is a closed weakest precondition over `S ∪ T₀` at the mask `E`
+(against the empty interface, at the empty hypothesis), then `R₀` implements `C` with the names
+`T₀`, against every residual interface. The closed weakest preconditions move to every larger
+linking context by `pwp_weaken`; such an implementation continues into no callback. -/
 theorem Implements.of_closed
-    (h : ∀ E e Q, NSet.Disjoint E T₀ →
+    (h : ∀ E e Q, NSet.Subset T₀ E →
       R₀ ∗ C.spec (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
-        pwp (NSet.union S T₀) d ∅ ⊥ (NSet.union E T₀) e Q) :
+        pwp (NSet.union S T₀) d ∅ ⊥ E e Q) :
     C.Implements S d J T₀ R₀ J' :=
   fun _ _ _ hT hR E e Q hE =>
-    (sep_mono_left hR).trans <| (h E e Q fun k hk hk₀ => hE k hk (hT k hk₀)).trans <|
+    (sep_mono_left hR).trans <| (h E e Q (hT.trans hE)).trans <|
       pwp_weaken (.of_subset fun k hk => Or.imp id (hT k) hk) (Iface.empty_le J')
-        fun k hk => Or.imp id (hT k) hk
+        (NSet.Subset.refl E)
 
 /-- Linking an implementation: a weakest precondition against the interface of `C` over `S`,
-with the persistent handles `R` of the invariants named in a disjoint set `T`, is one against the
-composable residual interface `J'` over `S ∪ T` at the mask `E ∪ T`, if `R` implements `C`. -/
-theorem pwp_link_implements [J'.Composable] [Persistent R] (hST : NSet.Disjoint S T)
-    (h : C.Implements S d C.iface T R J') (hE : NSet.Disjoint E T) :
+with the persistent handles `R` of the invariants named in `T`, at any mask `E`, is one against
+the composable residual interface `J'` over `S ∪ T` at the mask `E ∪ T`, if `R` implements `C`.
+No condition relates `S`, `E` and `T`. -/
+theorem pwp_link_implements [J'.Composable] [Persistent R]
+    (h : C.Implements S d C.iface T R J') :
     R ∗ pwp S d C.iface ⊥ E e Φ ⊢ pwp (NSet.union S T) d J' ⊥ (NSet.union E T) e Φ :=
-  pwp_link_call_ctx hST (h T R inferInstance (NSet.Subset.refl T) .rfl) hE
+  pwp_link_call_mask_union (h T R inferInstance (NSet.Subset.refl T) .rfl)
+
+/-- `pwp_link_implements` at a mask `E` that contains `T`: the result is at the mask `E`. -/
+theorem pwp_link_implements_of_subset [J'.Composable] [Persistent R]
+    (h : C.Implements S d C.iface T R J') (hE : NSet.Subset T E) :
+    R ∗ pwp S d C.iface ⊥ E e Φ ⊢ pwp (NSet.union S T) d J' ⊥ E e Φ :=
+  pwp_link_call (h T R inferInstance (NSet.Subset.refl T) .rfl) hE
 
 /-- Partial linking: a weakest precondition against the interface of `C₁ ∪ C₂`, where `R`
 implements `C₁` and the first-order `C₂` is contained in the residual interface `J'`, is one
 against `J'`. The calls of `C₂` pass through the link. -/
 theorem pwp_link_residual [J'.Composable] [Persistent R] [C₂.FirstOrder]
-    (hST : NSet.Disjoint S T) (h₁ : C₁.Implements S d (C₁ ∪ C₂).iface T R J')
-    (h₂ : C₂.iface ≤ J') (hE : NSet.Disjoint E T) :
+    (h₁ : C₁.Implements S d (C₁ ∪ C₂).iface T R J') (h₂ : C₂.iface ≤ J') :
     R ∗ pwp S d (C₁ ∪ C₂).iface ⊥ E e Φ ⊢ pwp (NSet.union S T) d J' ⊥ (NSet.union E T) e Φ :=
-  pwp_link_implements hST ((h₁.union (Implements.pass h₂)).mono
-    (fun _ hk => hk.elim id False.elim) sep_emp.2 (Iface.le_refl J')) hE
+  pwp_link_implements ((h₁.union (Implements.pass h₂)).mono
+    (fun _ hk => hk.elim id False.elim) sep_emp.2 (Iface.le_refl J'))
 
 /-- Simultaneous linking: a weakest precondition against the interface of `C₁ ∪ C₂`, where
 `R₁` implements `C₁` and `R₂` implements `C₂`, both for clients against `C₁ ∪ C₂` (so a callback
 may call both), is one against the residual interface `J'` over `S ∪ (T₁ ∪ T₂)`. -/
 theorem pwp_link_union [J'.Composable] [Persistent R₁] [Persistent R₂]
-    (hST : NSet.Disjoint S (NSet.union T₁ T₂))
     (h₁ : C₁.Implements S d (C₁ ∪ C₂).iface T₁ R₁ J')
-    (h₂ : C₂.Implements S d (C₁ ∪ C₂).iface T₂ R₂ J')
-    (hE : NSet.Disjoint E (NSet.union T₁ T₂)) :
+    (h₂ : C₂.Implements S d (C₁ ∪ C₂).iface T₂ R₂ J') :
     iprop(R₁ ∗ R₂) ∗ pwp S d (C₁ ∪ C₂).iface ⊥ E e Φ ⊢
       pwp (NSet.union S (NSet.union T₁ T₂)) d J' ⊥ (NSet.union E (NSet.union T₁ T₂)) e Φ :=
-  pwp_link_implements hST (h₁.union h₂) hE
+  pwp_link_implements (h₁.union h₂)
 
 /-- `pwp_link_residual` for a client interface written as the union of the two interfaces. -/
 theorem pwp_link_residual_iface_union [J'.Composable] [Persistent R] [C₂.FirstOrder]
-    (hST : NSet.Disjoint S T) (h₁ : C₁.Implements S d (C₁.iface ∪ C₂.iface) T R J')
-    (h₂ : C₂.iface ≤ J') (hE : NSet.Disjoint E T) :
+    (h₁ : C₁.Implements S d (C₁.iface ∪ C₂.iface) T R J') (h₂ : C₂.iface ≤ J') :
     R ∗ pwp S d (C₁.iface ∪ C₂.iface) ⊥ E e Φ ⊢
       pwp (NSet.union S T) d J' ⊥ (NSet.union E T) e Φ :=
-  (sep_mono_right pwp_iface_union.2).trans <| pwp_link_residual hST
-    (h₁.congr_client union_iface_le iface_union_le) h₂ hE
+  (sep_mono_right pwp_iface_union.2).trans <| pwp_link_residual
+    (h₁.congr_client union_iface_le iface_union_le) h₂
 
 /-- `pwp_link_union` for a client interface written as the union of the two interfaces. -/
 theorem pwp_link_union_iface_union [J'.Composable] [Persistent R₁] [Persistent R₂]
-    (hST : NSet.Disjoint S (NSet.union T₁ T₂))
     (h₁ : C₁.Implements S d (C₁.iface ∪ C₂.iface) T₁ R₁ J')
-    (h₂ : C₂.Implements S d (C₁.iface ∪ C₂.iface) T₂ R₂ J')
-    (hE : NSet.Disjoint E (NSet.union T₁ T₂)) :
+    (h₂ : C₂.Implements S d (C₁.iface ∪ C₂.iface) T₂ R₂ J') :
     iprop(R₁ ∗ R₂) ∗ pwp S d (C₁.iface ∪ C₂.iface) ⊥ E e Φ ⊢
       pwp (NSet.union S (NSet.union T₁ T₂)) d J' ⊥ (NSet.union E (NSet.union T₁ T₂)) e Φ :=
-  (sep_mono_right pwp_iface_union.2).trans <| pwp_link_union hST
+  (sep_mono_right pwp_iface_union.2).trans <| pwp_link_union
     (h₁.congr_client union_iface_le iface_union_le)
-    (h₂.congr_client union_iface_le iface_union_le) hE
+    (h₂.congr_client union_iface_le iface_union_le)
 
 /-! ### Shifted call specifications -/
 
@@ -613,19 +599,19 @@ theorem Impl.congr_client (h₁ : J₁ ≤ J₂) (h₂ : J₂ ≤ J₁) (h : C.I
     C.Impl S d J₂ T R J' :=
   fun E e Q hE =>
     (sep_mono_right (C.mono (fun _ => pwp_mono_iface h₂) E e Q)).trans <|
-      (h E e Q hE).trans (pwp_mono_hyp fun _ => linkedCtx_mono_iface h₁)
+      (h E e Q hE).trans (pwp_mono_hyp fun _ => linked_mono_iface h₁)
 
 /-- The calls of `C` by clients over `S` against `J` are calls of `C'` in the world linked with
-the names `T` and the handles `R`: the call moves to the mask `E ∪ T` and its callbacks move to
-the linked family under evaluation contexts, or to weakest preconditions against the residual
-interface `J'` with that family as their hypothesis. A specification with callbacks passes
-through a link as its shift (`Impl.of_shift`). -/
+the names `T` and the handles `R`: a call at a mask `E` that contains `T` is one of `C'` at the
+same mask, with its callbacks moved to the linked family or to weakest preconditions against the
+residual interface `J'` with that family as their hypothesis. A specification with callbacks
+passes through a link as its shift (`Impl.of_shift`). -/
 def Shift (C C' : CallSpec PROP Nm Expr Val) (S : NSet Nm) (d : K → PROP)
     (J : Iface PROP Nm Expr Val) (T : NSet Nm) (R : PROP) (J' : Iface PROP Nm Expr Val) : Prop :=
-  ∀ E e Q, NSet.Disjoint E T →
+  ∀ E e Q, NSet.Subset T E →
     R ∗ C.spec (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
-      C'.spec (fun a => iprop(linkedCtx S d J T R J' a ∨
-        pwp (NSet.union S T) d J' (linkedCtx S d J T R J') a.1 a.2.1 a.2.2)) (NSet.union E T) e Q
+      C'.spec (fun a => iprop(linked S d J T R J' a ∨
+        pwp (NSet.union S T) d J' (linked S d J T R J') a.1 a.2.1 a.2.2)) E e Q
 
 variable {C' C₁' C₂' : CallSpec PROP Nm Expr Val}
 
@@ -637,11 +623,9 @@ theorem Impl.of_shift (hs : C.Shift C' S d J T R J') (h : C'.iface ≤ J') :
     C.Impl S d J T R J' :=
   fun E e Q hE => (hs E e Q hE).trans (pwp_call_le h)
 
-/-- A first-order call specification shifts to itself: its calls take no callback, and a call at
-the mask `E` is one at the mask `E ∪ T`. -/
+/-- A first-order call specification shifts to itself: its calls take no callback. -/
 theorem Shift.of_firstOrder [C.FirstOrder] : C.Shift C S d J T R J' :=
-  fun E e Q _ => sep_elim_right.trans <| (FirstOrder.indep _ _ E e Q).trans <|
-    C.mask_mono _ E (NSet.union E T) e Q (NSet.subset_union_left E T)
+  fun E e Q _ => sep_elim_right.trans (FirstOrder.indep _ _ E e Q)
 
 omit [BIAffine PROP] in
 /-- The shifts of two call specifications give a shift of their union. -/
@@ -655,30 +639,29 @@ theorem Shift.congr_client (h₁ : J₁ ≤ J₂) (h₂ : J₂ ≤ J₁) (h : C.
     C.Shift C' S d J₂ T R J' :=
   fun E e Q hE =>
     (sep_mono_right (C.mono (fun _ => pwp_mono_iface h₂) E e Q)).trans <|
-      (h E e Q hE).trans (C'.mono (fun _ => or_mono (linkedCtx_mono_iface h₁)
-        (pwp_mono_hyp fun _ => linkedCtx_mono_iface h₁)) _ _ _)
+      (h E e Q hE).trans (C'.mono (fun _ => or_mono (linked_mono_iface h₁)
+        (pwp_mono_hyp fun _ => linked_mono_iface h₁)) _ _ _)
 
 /-- Partial linking with a shifted residual: a weakest precondition against the interface of
 `C₁ ∪ C₂`, where `R` implements `C₁` and the calls of `C₂` shift to calls of `C₂'`, whose
 interface the residual interface `J'` contains, is one against `J'`. The calls of `C₂`, callbacks
 included, pass through the link as calls of `C₂'`. -/
-theorem pwp_link_residual_shift [J'.Composable] [Persistent R] (hST : NSet.Disjoint S T)
+theorem pwp_link_residual_shift [J'.Composable] [Persistent R]
     (h₁ : C₁.Impl S d (C₁ ∪ C₂).iface T R J') (hs : C₂.Shift C₂' S d (C₁ ∪ C₂).iface T R J')
-    (h₂ : C₂'.iface ≤ J') (hE : NSet.Disjoint E T) :
+    (h₂ : C₂'.iface ≤ J') :
     R ∗ pwp S d (C₁ ∪ C₂).iface ⊥ E e Φ ⊢ pwp (NSet.union S T) d J' ⊥ (NSet.union E T) e Φ :=
-  pwp_link_call_ctx hST (h₁.union (Impl.of_shift hs h₂)) hE
+  pwp_link_call_mask_union (h₁.union (Impl.of_shift hs h₂))
 
 /-- `pwp_link_residual_shift` for a client interface written as the union of the two
 interfaces. -/
 theorem pwp_link_residual_shift_iface_union [J'.Composable] [Persistent R]
-    (hST : NSet.Disjoint S T) (h₁ : C₁.Impl S d (C₁.iface ∪ C₂.iface) T R J')
-    (hs : C₂.Shift C₂' S d (C₁.iface ∪ C₂.iface) T R J') (h₂ : C₂'.iface ≤ J')
-    (hE : NSet.Disjoint E T) :
+    (h₁ : C₁.Impl S d (C₁.iface ∪ C₂.iface) T R J')
+    (hs : C₂.Shift C₂' S d (C₁.iface ∪ C₂.iface) T R J') (h₂ : C₂'.iface ≤ J') :
     R ∗ pwp S d (C₁.iface ∪ C₂.iface) ⊥ E e Φ ⊢
       pwp (NSet.union S T) d J' ⊥ (NSet.union E T) e Φ :=
-  (sep_mono_right pwp_iface_union.2).trans <| pwp_link_residual_shift hST
+  (sep_mono_right pwp_iface_union.2).trans <| pwp_link_residual_shift
     (h₁.congr_client union_iface_le iface_union_le)
-    (hs.congr_client union_iface_le iface_union_le) h₂ hE
+    (hs.congr_client union_iface_le iface_union_le) h₂
 
 /-- A call specification with one callback at a fixed mask, for the check that `Shift` holds of
 a specification with a callback: the call `c` hands over the callback `f`, a weakest
@@ -701,13 +684,11 @@ private def handOver (c : Expr) (hc : toVal c = none) (M : NSet Nm) (f : Expr) (
     exact he ▸ hc
   mask_mono _ _ _ _ _ _ := .rfl
 
-omit [BIAffine PROP] in
-/-- A specification with a callback at the mask `M` shifts, for names `T` disjoint from `M`, to
-the specification with the callback at the mask `M ∪ T`: the handles and the callback make up
-the linked family at `M ∪ T`. So the handles implement it against the interface of the shifted
-specification. -/
-example {c : Expr} (hc : toVal c = none) {M : NSet Nm} {f : Expr} {v : Val}
-    (hM : NSet.Disjoint M T) :
+/-- A specification with a callback at the mask `M` shifts, for a composable client interface
+and any names `T`, to the specification with the callback at the mask `M ∪ T`: the callback is
+raised to that mask (`pwp_mask_mono`), and with the handles it makes up the linked family there.
+So the handles implement it against the interface of the shifted specification. -/
+example [J.Composable] {c : Expr} (hc : toVal c = none) {M : NSet Nm} {f : Expr} {v : Val} :
     (handOver c hc M f v).Shift (handOver c hc (NSet.union M T) f v) S d J T R J' ∧
       (handOver c hc M f v).Impl S d J T R (handOver c hc (NSet.union M T) f v).iface := by
   have hs : ∀ J', (handOver c hc M f v).Shift (handOver c hc (NSet.union M T) f v)
@@ -719,13 +700,22 @@ example {c : Expr} (hc : toVal c = none) {M : NSet Nm} {f : Expr} {v : Val}
     · ipureintro; exact he
     isplitl [HR H]
     · ileft
-      iapply linked_linkedCtx
-      iapply linked_intro hM
+      iapply linked_intro (NSet.subset_union_right M T)
       isplitl [HR]
       · iexact HR
-      · iexact H
+      · iapply pwp_mask_mono (NSet.subset_union_left M T)
+        iexact H
     · iexact HQ
   exact ⟨hs J', Impl.of_shift (hs _) (Iface.le_refl _)⟩
+
+/-- Linking in the same world: when the names `T` of the library are already in the client's
+domain `S`, the linked program is over `S` itself (`S ∪ T = S`), at the client's mask, if that
+mask contains `T`. -/
+theorem pwp_link_implements_same_world [J'.Composable] [Persistent R]
+    (h : C.Implements S d C.iface T R J') (hTS : NSet.Subset T S) (hE : NSet.Subset T E) :
+    R ∗ pwp S d C.iface ⊥ E e Φ ⊢ pwp S d J' ⊥ E e Φ := by
+  have hS : NSet.union S T = S := NSet.ext fun k => ⟨fun hk => hk.elim id (hTS k), Or.inl⟩
+  exact (pwp_link_implements_of_subset h hE).trans (by rw [hS])
 
 end CallSpec
 

@@ -61,26 +61,26 @@ functions. The weakest precondition at the empty hypothesis is one at every hypo
 
 ## Linking
 
-`pwp_link`: a weakest precondition against `J` over `S`, with the persistent handles `R` of the
-invariants named in a disjoint set `T`, is a weakest precondition against a residual interface
-`J'` over `S ∪ T` (the empty interface, when everything is linked), provided every operation of
-`J` is implemented over `S ∪ T` by a weakest precondition whose coinduction hypothesis is the
-linked family (`linked`): the implementation may open the invariants of `T`, store the
-continuations it was given there, and continue as a weakest precondition it took out of them.
-For a call specification the obligation is the usual one, without evaluation contexts: every
-call satisfies its specification, for an arbitrary postcondition (`CallSpec.pwp_link_call`).
+`pwp_link`: a weakest precondition against a composable interface `J` over `S`, with the
+persistent handles `R` of the invariants named in `T`, at a mask `E` that contains `T`, is a
+weakest precondition against a composable residual interface `J'` over `S ∪ T` at the same mask
+(against the empty interface, when everything is linked), provided every operation of `J` at a
+mask that contains `T` is implemented over `S ∪ T` at that mask by a weakest precondition whose
+coinduction hypothesis is the linked family (`linked`). No condition relates `S` and `T`: the
+names of the library may be new to the client's world or already in its domain. The client's
+steps move to the larger domain at the same mask, and the threads it forks, which run at the mask
+`S`, move to the mask `S ∪ T` by mask monotonicity. A client at any mask `E` is linked at the
+mask `E ∪ T` (`pwp_link_mask_union`).
 
-## Linking under evaluation contexts
-
-The coinduction hypothesis of `pwp_link_ctx` is the linked family under evaluation contexts
-`linkedCtx`, a greatest fixed point that contains `linked` (`linked_linkedCtx`): client code with
-the handles, under an evaluation context of the implementation, with a continuation of the
-implementation whose hypothesis is `linkedCtx` again (`linkedCtx_intro`). So an implementation
-may run a callback in the middle of its own code and continue afterwards, against a composable
-residual interface; `CallSpec.pwp_link_call_ctx` is the form for a call specification, with one
-obligation per call, and the algebra of implementations of `NoStepIndex/Program/Compose.lean` is
-stated over it. `pwp_link` is the special case for implementations that hand over control to
-client code only in tail position, and it needs no composability of the residual interface.
+The linked family is a greatest fixed point: client code with the handles, at the mask of the
+configuration, either in tail position of the implementation (`linked_intro`) or under an
+evaluation context of the implementation with a continuation of the implementation whose
+hypothesis is `linked` again (`linked_intro_ctx`). So the implementation may open the invariants
+of `T`, store the continuations it was given there, continue as a weakest precondition it took
+out of them, and run a callback in the middle of its own code and continue afterwards. For a call
+specification the obligation is the usual one, without evaluation contexts: every call satisfies
+its specification, for an arbitrary postcondition (`CallSpec.pwp_link_call`). The algebra of
+implementations of `NoStepIndex/Program/Compose.lean` is stated over it.
 
 ## The closed weakest precondition
 
@@ -994,157 +994,6 @@ theorem pwp_lift_domain {T F : NSet Nm} :
 
 end world
 
-/-! ## Linking an interface to its implementation over a larger domain -/
-
-/-- Two sets disjoint from `T` with the same union with `T` are equal. -/
-theorem NSet.union_right_cancel {E₁ E₂ T : NSet Nm} (h₁ : NSet.Disjoint E₁ T)
-    (h₂ : NSet.Disjoint E₂ T) (h : NSet.union E₁ T = NSet.union E₂ T) : E₁ = E₂ := by
-  funext k
-  refine propext ⟨fun hk => ?_, fun hk => ?_⟩
-  · have : NSet.union E₂ T k := h ▸ (Or.inl hk : NSet.union E₁ T k)
-    exact this.elim id fun ht => (h₁ k hk ht).elim
-  · have : NSet.union E₁ T k := h ▸ (Or.inl hk : NSet.union E₂ T k)
-    exact this.elim id fun ht => (h₂ k hk ht).elim
-
-section linking
-
-variable {J' : Iface PROP Nm Expr Val} {T : NSet Nm} {R : PROP} {E E' : NSet Nm} {e : Expr}
-  {Φ : Val → PROP}
-
-/-- The linked family, the coinduction hypothesis of linking: a configuration whose mask is
-`E ∪ T`, for a mask `E` disjoint from the added names `T`, with the handles `R` of the
-invariants named in `T` and the weakest precondition against the interface `J` over `S` at the
-mask `E`, at the empty hypothesis. -/
-def linked (S : NSet Nm) (d : K → PROP) (J : Iface PROP Nm Expr Val) (T : NSet Nm) (R : PROP) :
-    NSet Nm × Expr × (Val → PROP) → PROP := fun a =>
-  iprop(∃ E, ⌜a.1 = NSet.union E T ∧ NSet.Disjoint E T⌝ ∗ R ∗ pwp S d J ⊥ E a.2.1 a.2.2)
-
-omit [BIAffine PROP] in
-/-- The linked family at a configuration. -/
-theorem linked_eq : linked S d J T R (E', e, Φ) =
-    iprop(∃ E, ⌜E' = NSet.union E T ∧ NSet.Disjoint E T⌝ ∗ R ∗ pwp S d J ⊥ E e Φ) :=
-  rfl
-
-omit [BIAffine PROP] in
-/-- The handles and a weakest precondition against the interface at a mask `E` disjoint from
-`T` are in the linked family at the mask `E ∪ T`. -/
-theorem linked_intro (hE : NSet.Disjoint E T) :
-    R ∗ pwp S d J ⊥ E e Φ ⊢ linked S d J T R (NSet.union E T, e, Φ) := by
-  rw [linked_eq]
-  iintro ⟨HR, H⟩
-  iexists E
-  isplitr
-  · ipureintro; exact ⟨rfl, hE⟩
-  isplitl [HR]
-  · iexact HR
-  · iexact H
-
-/-- The linked family at the mask `E ∪ T`, for `E` disjoint from `T`, is the handles and the
-weakest precondition at the mask `E`. -/
-theorem linked_elim (hE : NSet.Disjoint E T) :
-    linked S d J T R (NSet.union E T, e, Φ) ⊢ R ∗ pwp S d J ⊥ E e Φ := by
-  rw [linked_eq]
-  iintro ⟨%E₁, %hE₁, H⟩
-  obtain rfl := NSet.union_right_cancel hE hE₁.2 hE₁.1
-  iexact H
-
-omit [BIUpdate PROP] in
-/-- A persistent proposition distributes over a big separating conjunction. -/
-theorem sep_bigSepL_of_persistent [Persistent R] {A : Type _} {l : List A} {Ψ : A → PROP} :
-    R ∗ ([∗list] x ∈ l, Ψ x) ⊢ [∗list] x ∈ l, iprop(R ∗ Ψ x) :=
-  (sep_mono_left (intuitionistically_of_intuitionistic.2.trans
-    (bigSepL_intro fun _ _ _ => intuitionistically_elim))).trans bigSepL_sep_eqv.2
-
-/-- The step case of linking: a step of the program over `S` into weakest preconditions against
-`J`, with the handles, is a weakest precondition over `S ∪ T`, against any interface, with the
-linked family as its hypothesis, at the mask `E ∪ T`. The reduct and every forked thread receive
-the handles; forked threads go from the mask `S` to the mask `S ∪ T`. -/
-theorem wpPre_linked [Persistent R] (hST : NSet.Disjoint S T) (hE : NSet.Disjoint E T) :
-    R ∗ wpPre S d (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
-      pwp (NSet.union S T) d J' (linked S d J T R) (NSet.union E T) e Φ := by
-  refine Entails.trans ?_ (wpPre_pwp_coind (S := NSet.union S T) (X := linked S d J T R))
-  have hforks : ∀ efs : List Expr, R ∗ ([∗list] ef ∈ efs, pwp S d J ⊥ S ef forkPost) ⊢
-      [∗list] ef ∈ efs, linked S d J T R (NSet.union S T, ef, forkPost) := fun _ =>
-    sep_bigSepL_of_persistent.trans (bigSepL_mono fun _ => linked_intro hST)
-  cases h : toVal e with
-  | some v =>
-    rw [wpPre_of_toVal_some h, wpPre_of_toVal_some h]
-    iintro ⟨-, H⟩
-    iapply fupd_lift (T := T) hST hE
-    iexact H
-  | none =>
-    rw [wpPre_of_toVal_none h, wpPre_of_toVal_none h]
-    iintro ⟨#HR, H⟩ %σ HSI
-    ihave H := H $$ HSI
-    imod fupd_lift_eq (T := T) hST hE rfl (NSet.empty_union T) $$ H with ⟨%hred, H⟩
-    imod fupd_mask_subseteq (S := NSet.union S T) (d := d) (NSet.empty_subset T) with Hclose
-    imodintro
-    isplitr
-    · ipureintro; exact hred
-    iintro %obs %e₂ %σ₂ %efs %hstep
-    imod Hclose
-    ihave H := H $$ %obs %e₂ %σ₂ %efs %hstep
-    imod fupd_lift_eq (T := T) hST (NSet.disjoint_empty_left T) (NSet.empty_union T) rfl $$ H
-      with ⟨HSI, H, Hefs⟩
-    imodintro
-    isplitl [HSI]
-    · iexact HSI
-    isplitl [H]
-    · iapply linked_intro hE
-      isplitr
-      · iexact HR
-      · iexact H
-    · iapply hforks
-      isplitr
-      · iexact HR
-      · iexact Hefs
-
-/-- Linking, with the coinduction hypothesis under a masked update: as `pwp_link`, where the
-implementation of an operation may stop at the linked family after a masked update. -/
-theorem pwp_link_fupd [Persistent R] (hST : NSet.Disjoint S T)
-    (hlink : ∀ E e Φ, NSet.Disjoint E T →
-      R ∗ J (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
-        pwp (NSet.union S T) d J'
-          (fun a => fupd (NSet.union S T) d a.1 a.1 (linked S d J T R a)) (NSet.union E T) e Φ)
-    (hE : NSet.Disjoint E T) :
-    R ∗ pwp S d J ⊥ E e Φ ⊢ pwp (NSet.union S T) d J' ⊥ (NSet.union E T) e Φ := by
-  have key : ∀ E e Φ, NSet.Disjoint E T → R ∗ pwp S d J ⊥ E e Φ ⊢
-      pwp (NSet.union S T) d J'
-        (fun a => fupd (NSet.union S T) d a.1 a.1 (linked S d J T R a)) (NSet.union E T) e Φ :=
-    fun E e Φ hE =>
-      (sep_mono_right (pwp_bot_elim.trans (fupd_lift (T := T) hST hE))).trans <|
-        fupd_frame_left.trans <| (fupd_mono <| sep_or_left.1.trans <|
-          or_elim ((wpPre_linked hST hE).trans (pwp_mono_hyp fun _ => fupd_intro))
-            (hlink E e Φ hE)).trans fupd_pwp
-  refine (linked_intro hE).trans (fupd_intro.trans
-    (pwp_pcoind (X := fun a => fupd (NSet.union S T) d a.1 a.1 (linked S d J T R a)) ?_))
-  rintro ⟨E', e, Φ⟩
-  refine Entails.trans ?_ fupd_pwp
-  refine fupd_mono ?_
-  rw [linked_eq]
-  iintro ⟨%E, %hE', H⟩
-  obtain ⟨rfl, hE⟩ := hE'
-  iapply key E e Φ hE
-  iexact H
-
-/-- Linking: a weakest precondition against the interface `J` over the domain `S`, with the
-handles `R` of the invariants named in a disjoint set `T`, is a weakest precondition against the
-residual interface `J'` over `S ∪ T` at the mask `E ∪ T`, provided every operation of `J` is
-implemented over `S ∪ T` by a weakest precondition against `J'` whose coinduction hypothesis is
-the linked family (`hlink`). The implementation may open the invariants named in `T`, for
-instance to store a continuation in `W` and to resume a stored one. With `J' = ∅` the result is
-a closed program. -/
-theorem pwp_link [Persistent R] (hST : NSet.Disjoint S T)
-    (hlink : ∀ E e Φ, NSet.Disjoint E T →
-      R ∗ J (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
-        pwp (NSet.union S T) d J' (linked S d J T R) (NSet.union E T) e Φ)
-    (hE : NSet.Disjoint E T) :
-    R ∗ pwp S d J ⊥ E e Φ ⊢ pwp (NSet.union S T) d J' ⊥ (NSet.union E T) e Φ :=
-  pwp_link_fupd hST
-    (fun E e Φ hE => (hlink E e Φ hE).trans (pwp_mono_hyp fun _ => fupd_intro)) hE
-
-end linking
-
 /-! ## Call specifications -/
 
 /-- A *call specification*: the specification of the operations of a component in the usual
@@ -1260,81 +1109,42 @@ theorem pwp_call_bot :
     C.spec (fun a => pwp S d C.iface ⊥ a.1 a.2.1 a.2.2) E e Φ ⊢ pwp S d C.iface ⊥ E e Φ :=
   (C.mono (fun _ => or_intro_r) _ _ _).trans pwp_call
 
-/-- Linking a call specification: a weakest precondition against the interface of the call
-specification `C` over `S`, with the handles `R` of the invariants named in a disjoint set `T`,
-is a weakest precondition against a composable residual interface `J'` over `S ∪ T`, provided
-every call satisfies its specification over `S ∪ T`, for an arbitrary postcondition `Q`
-(`hcall`): as a weakest precondition whose coinduction hypothesis is the linked family, so that
-the implementation may continue as a weakest precondition against `C.iface` that it holds (a
-callback), in tail position. The evaluation context of the call does not appear. -/
-theorem pwp_link_call {J' : Iface PROP Nm Expr Val} [J'.Composable] {T : NSet Nm} {R : PROP}
-    [Persistent R] (hST : NSet.Disjoint S T)
-    (hcall : ∀ E e Q, NSet.Disjoint E T →
-      R ∗ C.spec (fun a => pwp S d C.iface ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
-        pwp (NSet.union S T) d J' (linked S d C.iface T R) (NSet.union E T) e Q)
-    (hE : NSet.Disjoint E T) :
-    R ∗ pwp S d C.iface ⊥ E e Φ ⊢ pwp (NSet.union S T) d J' ⊥ (NSet.union E T) e Φ := by
-  refine pwp_link_fupd hST (fun E e Φ hE => ?_) hE
-  rw [iface_eq]
-  iintro ⟨#HR, %ctx, %e₁, %h, H⟩
-  obtain ⟨hctx, rfl⟩ := h
-  icases persistent_entails_right (C.not_value _ _ _ _) $$ H with ⟨%hnv, H⟩
-  have hX : ∀ e', fupd (NSet.union S T) d (NSet.union E T) (NSet.union E T)
-        (linked S d C.iface T R
-          (NSet.union E T, e', fun v => pwp S d C.iface ⊥ E (ctx (ofVal v)) Φ)) ⊢
-      fupd (NSet.union S T) d (NSet.union E T) (NSet.union E T)
-        (linked S d C.iface T R (NSet.union E T, ctx e', Φ)) := fun e' =>
-    fupd_mono ((linked_elim hE).trans ((sep_mono_right (pwp_bind ctx)).trans (linked_intro hE)))
-  iapply pwp_bind_pwp (J := J') (E := NSet.union E T)
-    (X := fun a => fupd (NSet.union S T) d a.1 a.1 (linked S d C.iface T R a))
-    (Ψ := fun v => pwp S d C.iface ⊥ E (ctx (ofVal v)) Φ) ctx hnv hX (fun _ => fupd_trans)
-  isplitl [H]
-  · iapply pwp_mono_hyp (fun _ => fupd_intro)
-    iapply hcall E e₁ _ hE
-    isplitr
-    · iexact HR
-    · iexact H
-  · iintro %v Hv
-    imodintro
-    iapply linked_intro hE
-    isplitr
-    · iexact HR
-    · iexact Hv
-
 end CallSpec
 
-/-! ## Linking under evaluation contexts
+/-! ## Linking
 
-In `pwp_link` the implementation of an operation runs client code only by stopping at the
-linked family `linked`, whose configurations are client code with the client's own
-postcondition: client code runs in the tail position of the implementation. `pwp_link_ctx`
-removes this restriction. Its coinduction hypothesis is the *linked family under evaluation
-contexts* `linkedCtx`, a greatest fixed point: after a masked update, a configuration of
-`linked`, or client code under an evaluation context of the implementation together with a
-continuation of the implementation for the values that the client code returns. The
-continuation is a weakest precondition whose hypothesis is `linkedCtx` again, so the
-implementation may run a callback in the middle of its code, continue, and run client code
-again, in a loop as well.
+The coinduction hypothesis of linking is the *linked family* `linked`, a greatest fixed point.
+Its configurations are client code in the world linked with the names `T` and the handles `R`:
+the mask of the configuration contains `T`, and the client code runs at that mask. After a masked
+update, a configuration of `linked` is client code against `J` over `S` with the handles, in
+tail position of the implementation (`linked_intro`), or client code with the handles under an
+evaluation context of the implementation, together with a continuation of the implementation for
+the values that the client code returns (`linked_intro_ctx`). The continuation is a weakest
+precondition whose hypothesis is `linked` again, so the implementation may run a callback in the
+middle of its code, continue, and run client code again, in a loop as well.
 
 * The bind rules from one coinduction hypothesis to another, with a frame: `pwp_bind_frame`
   (the return of the inner expression continues as a weakest precondition) and
   `pwp_bind_pwp_frame` (it continues in the hypothesis, after a step).
-* `linkedCtx` is closed under the evaluation contexts of the implementation, with a
-  continuation (`linkedCtx_ctx`), and under those of a composable client, for a postcondition
-  that is the client's weakest precondition of the context (`linkedCtx_bind_client`). It is
-  monotone in the client interface and in the residual interface (`linkedCtx_mono_iface`,
-  `linkedCtx_mono_residual`).
-* `pwp_link_ctx` is the linking theorem; `CallSpec.pwp_link_call_ctx` is its form for a call
-  specification, with one obligation per call and no evaluation context of the client.
+* `linked` is closed under the evaluation contexts of the implementation, with a continuation
+  (`linked_ctx`), and under those of a composable client, for a postcondition that is the
+  client's weakest precondition of the context (`linked_bind_client`). It absorbs masked updates
+  (`fupd_linked`) and is monotone in the client interface and in the residual interface
+  (`linked_mono_iface`, `linked_mono_residual`).
+* A step of the client with the handles is a step over `S ∪ T` into `linked`, at the same mask
+  (`wpPre_linked`); forked client threads go from the mask `S` to the mask `S ∪ T`.
+* `pwp_link` is the linking theorem, `pwp_link_mask_union` its form for a client at any mask;
+  `CallSpec.pwp_link_call` is its form for a call specification, with one obligation per call and
+  no evaluation context of the client.
 
 Three features of the definition are forced by the client's context of a call. Putting a
 configuration under that context composes its continuation with client code, which is a
-weakest precondition only at a hypothesis that contains `linked`: a continuation at the empty
-hypothesis would not do. A continuation that is a value would return into client code with no
-step of the implementation in between, so the evaluation contexts of the implementation are not
-values at values (the return of client code in tail position is `linked`). And the masked
-update in front lets the family absorb the masked update that a returned value carries
-(`pwp_value_inv`). -/
+weakest precondition only at a hypothesis that contains client code in tail position: a
+continuation at the empty hypothesis would not do. A continuation that is a value would return
+into client code with no step of the implementation in between, so the evaluation contexts of the
+implementation are not values at values (the return of client code in tail position is the first
+disjunct). And the masked update in front lets the family absorb the masked update that a
+returned value carries (`pwp_value_inv`). -/
 
 section bindFrame
 
@@ -1596,164 +1406,170 @@ theorem pwp_bind_pwp_frame (ctx : Expr → Expr) [Context ctx] (he : toVal e = n
 
 end bindFrame
 
-section linkingCtx
+section linking
 
-variable {J' : Iface PROP Nm Expr Val} {T : NSet Nm} {R : PROP} {E E' : NSet Nm} {e : Expr}
+variable {J' : Iface PROP Nm Expr Val} {T : NSet Nm} {R : PROP} {E : NSet Nm} {e : Expr}
   {Φ Ψ : Val → PROP}
 
-/-- The operator of the linked family under evaluation contexts (`linkedCtx`), on the family `Z`
-at which the continuations of the implementation may stop. -/
-def linkedCtxPre (S : NSet Nm) (d : K → PROP) (J : Iface PROP Nm Expr Val) (T : NSet Nm)
+/-- The operator of the linked family (`linked`), on the family `Z` at which the continuations of
+the implementation may stop. -/
+def linkedPre (S : NSet Nm) (d : K → PROP) (J : Iface PROP Nm Expr Val) (T : NSet Nm)
     (R : PROP) (J' : Iface PROP Nm Expr Val) (Z : NSet Nm × Expr × (Val → PROP) → PROP) :
     NSet Nm × Expr × (Val → PROP) → PROP := fun a =>
-  fupd (NSet.union S T) d a.1 a.1 iprop(linked S d J T R a ∨
-    ∃ (ctx : Expr → Expr) (e₀ : Expr) (Ψ : Val → PROP) (E : NSet Nm),
-      ⌜Context ctx ∧ (∀ v : Val, toVal (ctx (ofVal v)) = none) ∧ a.1 = NSet.union E T ∧
-        NSet.Disjoint E T ∧ a.2.1 = ctx e₀⌝ ∗
-      R ∗ pwp S d J ⊥ E e₀ Ψ ∗
+  fupd (NSet.union S T) d a.1 a.1 iprop((⌜NSet.Subset T a.1⌝ ∗ R ∗ pwp S d J ⊥ a.1 a.2.1 a.2.2) ∨
+    ∃ (ctx : Expr → Expr) (e₀ : Expr) (Ψ : Val → PROP),
+      ⌜Context ctx ∧ (∀ v : Val, toVal (ctx (ofVal v)) = none) ∧ NSet.Subset T a.1 ∧
+        a.2.1 = ctx e₀⌝ ∗
+      R ∗ pwp S d J ⊥ a.1 e₀ Ψ ∗
         ∀ v, Ψ v -∗ pwp (NSet.union S T) d J' Z a.1 (ctx (ofVal v)) a.2.2)
 
-/-- The linked family under evaluation contexts, the coinduction hypothesis of
-`pwp_link_ctx`: after a masked update, a configuration of the linked family (`linked`), or
-client code `e₀` against `J` over `S`, with the handles `R`, under an evaluation context `ctx`
-of the implementation that is not a value at any value, with a continuation for the values that
-`e₀` returns: a weakest precondition of the implementation over `S ∪ T` against `J'` whose
-coinduction hypothesis is this family again. It is the greatest fixed point of
-`linkedCtxPre`. -/
-def linkedCtx (S : NSet Nm) (d : K → PROP) (J : Iface PROP Nm Expr Val) (T : NSet Nm)
+/-- The linked family, the coinduction hypothesis of linking (`pwp_link`): client code in the
+world linked with the names `T` and the handles `R`. The mask of a configuration contains `T`,
+and the client code runs at that mask. After a masked update over `S ∪ T`, a configuration is
+client code against `J` over `S` with the handles, or client code `e₀` against `J` over `S` with
+the handles under an evaluation context `ctx` of the implementation that is not a value at any
+value, with a continuation for the values that `e₀` returns: a weakest precondition of the
+implementation over `S ∪ T` against the residual interface `J'` whose coinduction hypothesis is
+this family again. It is the greatest fixed point of `linkedPre`. -/
+def linked (S : NSet Nm) (d : K → PROP) (J : Iface PROP Nm Expr Val) (T : NSet Nm)
     (R : PROP) (J' : Iface PROP Nm Expr Val) : NSet Nm × Expr × (Val → PROP) → PROP :=
-  gfp (linkedCtxPre S d J T R J')
+  gfp (linkedPre S d J T R J')
 
 omit [BIAffine PROP] in
-/-- The operator of the linked family under evaluation contexts, at a configuration. -/
-theorem linkedCtxPre_eq {Z : NSet Nm × Expr × (Val → PROP) → PROP} :
-    linkedCtxPre S d J T R J' Z (E', e, Φ) = fupd (NSet.union S T) d E' E'
-      iprop(linked S d J T R (E', e, Φ) ∨
-        ∃ (ctx : Expr → Expr) (e₀ : Expr) (Ψ : Val → PROP) (E : NSet Nm),
-          ⌜Context ctx ∧ (∀ v : Val, toVal (ctx (ofVal v)) = none) ∧ E' = NSet.union E T ∧
-            NSet.Disjoint E T ∧ e = ctx e₀⌝ ∗
+/-- The operator of the linked family, at a configuration. -/
+theorem linkedPre_eq {Z : NSet Nm × Expr × (Val → PROP) → PROP} :
+    linkedPre S d J T R J' Z (E, e, Φ) = fupd (NSet.union S T) d E E
+      iprop((⌜NSet.Subset T E⌝ ∗ R ∗ pwp S d J ⊥ E e Φ) ∨
+        ∃ (ctx : Expr → Expr) (e₀ : Expr) (Ψ : Val → PROP),
+          ⌜Context ctx ∧ (∀ v : Val, toVal (ctx (ofVal v)) = none) ∧ NSet.Subset T E ∧
+            e = ctx e₀⌝ ∗
           R ∗ pwp S d J ⊥ E e₀ Ψ ∗
-            ∀ v, Ψ v -∗ pwp (NSet.union S T) d J' Z E' (ctx (ofVal v)) Φ) :=
+            ∀ v, Ψ v -∗ pwp (NSet.union S T) d J' Z E (ctx (ofVal v)) Φ) :=
   rfl
 
 omit [BIAffine PROP] in
-/-- The operator of the linked family under evaluation contexts is monotone. -/
-theorem linkedCtxPre_mono : Mono (linkedCtxPre S d J T R J') := fun _ _ h _ =>
+/-- The operator of the linked family is monotone. -/
+theorem linkedPre_mono : Mono (linkedPre S d J T R J') := fun _ _ h _ =>
   fupd_mono (or_mono .rfl (exists_mono fun _ => exists_mono fun _ => exists_mono fun _ =>
-    exists_mono fun _ => sep_mono_right (sep_mono_right (sep_mono_right
+    sep_mono_right (sep_mono_right (sep_mono_right
       (forall_mono fun _ => wand_mono_right (pwp_mono_hyp h))))))
 
 omit [BIAffine PROP] in
-/-- The linked family under evaluation contexts unfolds to one application of its operator. -/
-theorem linkedCtx_unfold (a : NSet Nm × Expr × (Val → PROP)) :
-    linkedCtx S d J T R J' a ⊣⊢ linkedCtxPre S d J T R J' (linkedCtx S d J T R J') a :=
-  gfp_unfold linkedCtxPre_mono a
+/-- The linked family unfolds to one application of its operator. -/
+theorem linked_unfold (a : NSet Nm × Expr × (Val → PROP)) :
+    linked S d J T R J' a ⊣⊢ linkedPre S d J T R J' (linked S d J T R J') a :=
+  gfp_unfold linkedPre_mono a
 
 omit [BIAffine PROP] in
-/-- A configuration of the linked family under evaluation contexts, unfolded. -/
-theorem linkedCtx_elim :
-    linkedCtx S d J T R J' (E', e, Φ) ⊢ fupd (NSet.union S T) d E' E'
-      iprop(linked S d J T R (E', e, Φ) ∨
-        ∃ (ctx : Expr → Expr) (e₀ : Expr) (Ψ : Val → PROP) (E : NSet Nm),
-          ⌜Context ctx ∧ (∀ v : Val, toVal (ctx (ofVal v)) = none) ∧ E' = NSet.union E T ∧
-            NSet.Disjoint E T ∧ e = ctx e₀⌝ ∗
+/-- A configuration of the linked family, unfolded. -/
+theorem linked_elim :
+    linked S d J T R J' (E, e, Φ) ⊢ fupd (NSet.union S T) d E E
+      iprop((⌜NSet.Subset T E⌝ ∗ R ∗ pwp S d J ⊥ E e Φ) ∨
+        ∃ (ctx : Expr → Expr) (e₀ : Expr) (Ψ : Val → PROP),
+          ⌜Context ctx ∧ (∀ v : Val, toVal (ctx (ofVal v)) = none) ∧ NSet.Subset T E ∧
+            e = ctx e₀⌝ ∗
           R ∗ pwp S d J ⊥ E e₀ Ψ ∗
-            ∀ v, Ψ v -∗ pwp (NSet.union S T) d J' (linkedCtx S d J T R J') E'
-              (ctx (ofVal v)) Φ) :=
-  (linkedCtx_unfold _).1
+            ∀ v, Ψ v -∗ pwp (NSet.union S T) d J' (linked S d J T R J') E (ctx (ofVal v)) Φ) :=
+  (linked_unfold _).1
 
 omit [BIAffine PROP] in
-/-- The linked family is contained in the linked family under evaluation contexts. -/
-theorem linked_linkedCtx {a : NSet Nm × Expr × (Val → PROP)} :
-    linked S d J T R a ⊢ linkedCtx S d J T R J' a :=
-  (or_intro_l.trans fupd_intro).trans (gfp_fold linkedCtxPre_mono a)
-
-omit [BIAffine PROP] in
-/-- The linked family under evaluation contexts absorbs masked updates at the mask of the
-configuration. -/
-theorem fupd_linkedCtx {a : NSet Nm × Expr × (Val → PROP)} :
-    fupd (NSet.union S T) d a.1 a.1 (linkedCtx S d J T R J' a) ⊢ linkedCtx S d J T R J' a :=
-  (fupd_mono (linkedCtx_unfold a).1).trans (fupd_trans.trans (linkedCtx_unfold a).2)
-
-omit [BIAffine PROP] in
-/-- The linked family under evaluation contexts is monotone in the client interface: the client
-code that it holds is against a larger interface (coinduction on the greatest fixed point). -/
-theorem linkedCtx_mono_iface {J₂ : Iface PROP Nm Expr Val} (h : J ≤ J₂)
-    {a : NSet Nm × Expr × (Val → PROP)} :
-    linkedCtx S d J T R J' a ⊢ linkedCtx S d J₂ T R J' a :=
-  gfp_coind (X := linkedCtx S d J T R J') (fun a => (linkedCtx_unfold a).1.trans
-    (fupd_mono (or_mono (exists_mono fun _ => sep_mono_right (sep_mono_right (pwp_mono_iface h)))
-      (exists_mono fun _ => exists_mono fun _ => exists_mono fun _ => exists_mono fun _ =>
-        sep_mono_right (sep_mono_right (sep_mono_left (pwp_mono_iface h))))))) a
-
-omit [BIAffine PROP] in
-/-- The linked family under evaluation contexts is monotone in the residual interface: the
-continuations of the implementation that it holds are against a larger interface (coinduction on
-the greatest fixed point). -/
-theorem linkedCtx_mono_residual {J'' : Iface PROP Nm Expr Val} (h : J' ≤ J'')
-    {a : NSet Nm × Expr × (Val → PROP)} :
-    linkedCtx S d J T R J' a ⊢ linkedCtx S d J T R J'' a :=
-  gfp_coind (X := linkedCtx S d J T R J') (fun a => (linkedCtx_unfold a).1.trans
-    (fupd_mono (or_mono .rfl (exists_mono fun _ => exists_mono fun _ => exists_mono fun _ =>
-      exists_mono fun _ => sep_mono_right (sep_mono_right (sep_mono_right
-        (forall_mono fun _ => wand_mono_right (pwp_mono_iface h)))))))) a
+/-- The handles and client code against `J` over `S`, at a mask `E` that contains `T`, are in the
+linked family at the mask `E`. -/
+theorem linked_intro (hE : NSet.Subset T E) :
+    R ∗ pwp S d J ⊥ E e Φ ⊢ linked S d J T R J' (E, e, Φ) := by
+  refine Entails.trans ?_ (linked_unfold _).2
+  rw [linkedPre_eq]
+  iintro ⟨HR, Hwp⟩
+  imodintro
+  ileft
+  isplitr
+  · ipureintro; exact hE
+  isplitl [HR]
+  · iexact HR
+  · iexact Hwp
 
 omit [BIAffine PROP] in
 /-- Running client code under an evaluation context of the implementation: the handles, the
-weakest precondition of the client code `e₀` against `J` over `S` at a mask `E` disjoint from
+weakest precondition of the client code `e₀` against `J` over `S` at a mask `E` that contains
 `T`, and a continuation of the implementation for the values it returns give a configuration of
-the linked family under evaluation contexts at `ctx e₀`, for a context `ctx` that is not a value
-at any value. -/
-theorem linkedCtx_intro (ctx : Expr → Expr) [hctx : Context ctx]
-    (hv : ∀ v : Val, toVal (ctx (ofVal v)) = none) (hE : NSet.Disjoint E T) {e₀ : Expr} :
+the linked family at `ctx e₀`, for a context `ctx` that is not a value at any value. -/
+theorem linked_intro_ctx (ctx : Expr → Expr) [hctx : Context ctx]
+    (hv : ∀ v : Val, toVal (ctx (ofVal v)) = none) (hE : NSet.Subset T E) {e₀ : Expr} :
     R ∗ pwp S d J ⊥ E e₀ Ψ ∗
-      (∀ v, Ψ v -∗ pwp (NSet.union S T) d J' (linkedCtx S d J T R J') (NSet.union E T)
-        (ctx (ofVal v)) Φ) ⊢
-      linkedCtx S d J T R J' (NSet.union E T, ctx e₀, Φ) := by
-  refine Entails.trans ?_ (linkedCtx_unfold _).2
-  rw [linkedCtxPre_eq]
+      (∀ v, Ψ v -∗ pwp (NSet.union S T) d J' (linked S d J T R J') E (ctx (ofVal v)) Φ) ⊢
+      linked S d J T R J' (E, ctx e₀, Φ) := by
+  refine Entails.trans ?_ (linked_unfold _).2
+  rw [linkedPre_eq]
   iintro ⟨HR, Hwp, HK⟩
   imodintro
   iright
-  iexists ctx, e₀, Ψ, E
+  iexists ctx, e₀, Ψ
   isplitr
-  · ipureintro; exact ⟨hctx, hv, rfl, hE, rfl⟩
+  · ipureintro; exact ⟨hctx, hv, hE, rfl⟩
   isplitl [HR]
   · iexact HR
   isplitl [Hwp]
   · iexact Hwp
   · iexact HK
 
-/-- The linked family under evaluation contexts is closed under an evaluation context `ctx` of
-the implementation that is not a value at any value, with a continuation of the implementation
-for the values returned under it. -/
-theorem linkedCtx_ctx [J'.Composable] (ctx : Expr → Expr) [hctx : Context ctx]
+omit [BIAffine PROP] in
+/-- The linked family absorbs masked updates at the mask of the configuration. -/
+theorem fupd_linked {a : NSet Nm × Expr × (Val → PROP)} :
+    fupd (NSet.union S T) d a.1 a.1 (linked S d J T R J' a) ⊢ linked S d J T R J' a :=
+  (fupd_mono (linked_unfold a).1).trans (fupd_trans.trans (linked_unfold a).2)
+
+omit [BIAffine PROP] in
+/-- The linked family is monotone in the client interface: the client code that it holds is
+against a larger interface (coinduction on the greatest fixed point). -/
+theorem linked_mono_iface {J₂ : Iface PROP Nm Expr Val} (h : J ≤ J₂)
+    {a : NSet Nm × Expr × (Val → PROP)} :
+    linked S d J T R J' a ⊢ linked S d J₂ T R J' a :=
+  gfp_coind (X := linked S d J T R J') (fun a => (linked_unfold a).1.trans
+    (fupd_mono (or_mono (sep_mono_right (sep_mono_right (pwp_mono_iface h)))
+      (exists_mono fun _ => exists_mono fun _ => exists_mono fun _ =>
+        sep_mono_right (sep_mono_right (sep_mono_left (pwp_mono_iface h))))))) a
+
+omit [BIAffine PROP] in
+/-- The linked family is monotone in the residual interface: the continuations of the
+implementation that it holds are against a larger interface (coinduction on the greatest fixed
+point). -/
+theorem linked_mono_residual {J'' : Iface PROP Nm Expr Val} (h : J' ≤ J'')
+    {a : NSet Nm × Expr × (Val → PROP)} :
+    linked S d J T R J' a ⊢ linked S d J T R J'' a :=
+  gfp_coind (X := linked S d J T R J') (fun a => (linked_unfold a).1.trans
+    (fupd_mono (or_mono .rfl (exists_mono fun _ => exists_mono fun _ => exists_mono fun _ =>
+      sep_mono_right (sep_mono_right (sep_mono_right
+        (forall_mono fun _ => wand_mono_right (pwp_mono_iface h)))))))) a
+
+/-- The linked family is closed under an evaluation context `ctx` of the implementation that is
+not a value at any value, with a continuation of the implementation for the values returned
+under it. -/
+theorem linked_ctx [J'.Composable] (ctx : Expr → Expr) [hctx : Context ctx]
     (hv : ∀ v : Val, toVal (ctx (ofVal v)) = none) :
-    linkedCtx S d J T R J' (E', e, Ψ) ∗
-      (∀ v, Ψ v -∗ pwp (NSet.union S T) d J' (linkedCtx S d J T R J') E' (ctx (ofVal v)) Φ) ⊢
-      linkedCtx S d J T R J' (E', ctx e, Φ) := by
+    linked S d J T R J' (E, e, Ψ) ∗
+      (∀ v, Ψ v -∗ pwp (NSet.union S T) d J' (linked S d J T R J') E (ctx (ofVal v)) Φ) ⊢
+      linked S d J T R J' (E, ctx e, Φ) := by
   -- The candidate: the family, and its configurations put under `ctx` with the continuation.
-  have hC : ∀ a, iprop(linkedCtx S d J T R J' a ∨ ∃ e', ⌜a = (E', ctx e', Φ)⌝ ∗
-      linkedCtx S d J T R J' (E', e', Ψ) ∗
-      (∀ v, Ψ v -∗ pwp (NSet.union S T) d J' (linkedCtx S d J T R J') E' (ctx (ofVal v)) Φ)) ⊢
-      linkedCtxPre S d J T R J' (fun a => iprop(linkedCtx S d J T R J' a ∨ ∃ e',
-        ⌜a = (E', ctx e', Φ)⌝ ∗ linkedCtx S d J T R J' (E', e', Ψ) ∗
-        (∀ v, Ψ v -∗ pwp (NSet.union S T) d J' (linkedCtx S d J T R J') E'
+  have hC : ∀ a, iprop(linked S d J T R J' a ∨ ∃ e', ⌜a = (E, ctx e', Φ)⌝ ∗
+      linked S d J T R J' (E, e', Ψ) ∗
+      (∀ v, Ψ v -∗ pwp (NSet.union S T) d J' (linked S d J T R J') E (ctx (ofVal v)) Φ)) ⊢
+      linkedPre S d J T R J' (fun a => iprop(linked S d J T R J' a ∨ ∃ e',
+        ⌜a = (E, ctx e', Φ)⌝ ∗ linked S d J T R J' (E, e', Ψ) ∗
+        (∀ v, Ψ v -∗ pwp (NSet.union S T) d J' (linked S d J T R J') E
           (ctx (ofVal v)) Φ))) a := by
     intro a
-    refine or_elim ((linkedCtx_unfold a).1.trans (linkedCtxPre_mono (fun _ => or_intro_l) a)) ?_
+    refine or_elim ((linked_unfold a).1.trans (linkedPre_mono (fun _ => or_intro_l) a)) ?_
     iintro ⟨%e', %ha, HL, HK⟩
     subst ha
-    rw [linkedCtxPre_eq]
-    icases linkedCtx_elim $$ HL with HL
+    rw [linkedPre_eq]
+    icases linked_elim $$ HL with HL
     imod HL
     imodintro
-    icases HL with (HL | ⟨%ctx₁, %e₀, %Ψ₀, %E₀, %h, HR, Hwp, Hcont⟩)
-    · icases (BiEntails.of_eq linked_eq).1 $$ HL with ⟨%E₀, %hE₀, HR, Hwp⟩
-      iright
-      iexists ctx, e', Ψ, E₀
+    icases HL with (⟨%hE, HR, Hwp⟩ | ⟨%ctx₁, %e₀, %Ψ₀, %h, HR, Hwp, Hcont⟩)
+    · iright
+      iexists ctx, e', Ψ
       isplitr
-      · ipureintro; exact ⟨hctx, hv, hE₀.1, hE₀.2, rfl⟩
+      · ipureintro; exact ⟨hctx, hv, hE, rfl⟩
       isplitl [HR]
       · iexact HR
       isplitl [Hwp]
@@ -1761,12 +1577,12 @@ theorem linkedCtx_ctx [J'.Composable] (ctx : Expr → Expr) [hctx : Context ctx]
       · iintro %v HΨ
         iapply pwp_mono_hyp (fun _ => or_intro_l)
         iapply HK $$ %v HΨ
-    · obtain ⟨hctx₁, hv₁, hE', hE₀, rfl⟩ := h
+    · obtain ⟨hctx₁, hv₁, hE, rfl⟩ := h
       iright
-      iexists (fun x => ctx (ctx₁ x)), e₀, Ψ₀, E₀
+      iexists (fun x => ctx (ctx₁ x)), e₀, Ψ₀
       isplitr
       · ipureintro
-        exact ⟨context_comp hctx hctx₁, fun v => hctx.toVal_eq_none_fill (hv₁ v), hE', hE₀, rfl⟩
+        exact ⟨context_comp hctx hctx₁, fun v => hctx.toVal_eq_none_fill (hv₁ v), hE, rfl⟩
       isplitl [HR]
       · iexact HR
       isplitl [Hwp]
@@ -1774,7 +1590,7 @@ theorem linkedCtx_ctx [J'.Composable] (ctx : Expr → Expr) [hctx : Context ctx]
       · iintro %w HΨ
         ihave H := Hcont $$ %w HΨ
         iapply pwp_bind_frame (J := J') ctx (fun _ => or_intro_l) (Ψ := Ψ)
-          (F := iprop(∀ v, Ψ v -∗ pwp (NSet.union S T) d J' (linkedCtx S d J T R J') E'
+          (F := iprop(∀ v, Ψ v -∗ pwp (NSet.union S T) d J' (linked S d J T R J') E
             (ctx (ofVal v)) Φ))
         · intro e''
           iintro ⟨HL, HK⟩
@@ -1792,7 +1608,7 @@ theorem linkedCtx_ctx [J'.Composable] (ctx : Expr → Expr) [hctx : Context ctx]
         isplitl [H]
         · iexact H
         · iexact HK
-  refine Entails.trans ?_ (gfp_coind hC (E', ctx e, Φ))
+  refine Entails.trans ?_ (gfp_coind hC (E, ctx e, Φ))
   iintro ⟨HL, HK⟩
   iright
   iexists e
@@ -1802,106 +1618,165 @@ theorem linkedCtx_ctx [J'.Composable] (ctx : Expr → Expr) [hctx : Context ctx]
   · iexact HL
   · iexact HK
 
-/-- Client code at a mask `E` disjoint from `T`, with the handles, is implementation code with
-the linked family under evaluation contexts as its hypothesis, provided every operation of `J`
-is implemented with that hypothesis (`hlink`). -/
-theorem pwp_linkedCtx_of_link [Persistent R] (hST : NSet.Disjoint S T)
-    (hlink : ∀ E e Φ, NSet.Disjoint E T →
-      R ∗ J (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
-        pwp (NSet.union S T) d J' (linkedCtx S d J T R J') (NSet.union E T) e Φ)
-    (hE : NSet.Disjoint E T) :
-    R ∗ pwp S d J ⊥ E e Φ ⊢
-      pwp (NSet.union S T) d J' (linkedCtx S d J T R J') (NSet.union E T) e Φ :=
-  (sep_mono_right ((pwp_unfold_bot.1.trans (BiEntails.of_eq wpStep_eq).1).trans
-    (fupd_lift (T := T) hST hE))).trans <|
-    fupd_frame_left.trans <| (fupd_mono <| sep_or_left.1.trans <|
-      or_elim ((wpPre_linked hST hE).trans (pwp_mono_hyp fun _ => linked_linkedCtx))
-        (hlink E e Φ hE)).trans fupd_pwp
+omit [BIUpdate PROP] in
+/-- A persistent proposition distributes over a big separating conjunction. -/
+theorem sep_bigSepL_of_persistent [Persistent R] {A : Type _} {l : List A} {Ψ : A → PROP} :
+    R ∗ ([∗list] x ∈ l, Ψ x) ⊢ [∗list] x ∈ l, iprop(R ∗ Ψ x) :=
+  (sep_mono_left (intuitionistically_of_intuitionistic.2.trans
+    (bigSepL_intro fun _ _ _ => intuitionistically_elim))).trans bigSepL_sep_eqv.2
 
-/-- Linking with the implementation under evaluation contexts: a weakest precondition against
-the interface `J` over `S`, with the persistent handles `R` of the invariants named in a
-disjoint set `T`, is a weakest precondition against the composable residual interface `J'` over
-`S ∪ T` at the mask `E ∪ T`, provided every operation of `J` is implemented over `S ∪ T` by a
-weakest precondition against `J'` whose coinduction hypothesis is the linked family under
-evaluation contexts (`hlink`). The implementation may run client code in tail position (the
-linked family), or under an evaluation context of its own with a continuation (`linkedCtx_intro`),
-and that continuation may run client code again in the same way. -/
-theorem pwp_link_ctx [J'.Composable] [Persistent R] (hST : NSet.Disjoint S T)
-    (hlink : ∀ E e Φ, NSet.Disjoint E T →
+/-- A persistent proposition enters the continuations of a step of the program: the reduct and
+every forked thread receive it. -/
+theorem wpPre_sep_persistent [Persistent R] {W : NSet Nm × Expr × (Val → PROP) → PROP} :
+    R ∗ wpPre S d W (E, e, Φ) ⊢ wpPre S d (fun a => iprop(R ∗ W a)) (E, e, Φ) := by
+  cases h : toVal e with
+  | some v =>
+    rw [wpPre_of_toVal_some h, wpPre_of_toVal_some h]
+    exact sep_elim_right
+  | none =>
+    rw [wpPre_of_toVal_none h, wpPre_of_toVal_none h]
+    iintro ⟨#HR, H⟩ %σ HSI
+    ihave H := H $$ HSI
+    imod H with ⟨%hred, H⟩
+    imodintro
+    isplitr
+    · ipureintro; exact hred
+    iintro %obs %e₂ %σ₂ %efs %hstep
+    ihave H := H $$ %obs %e₂ %σ₂ %efs %hstep
+    imod H with ⟨HSI, H, Hefs⟩
+    imodintro
+    isplitl [HSI]
+    · iexact HSI
+    isplitl [H]
+    · isplitr
+      · iexact HR
+      · iexact H
+    · iapply sep_bigSepL_of_persistent
+      isplitr
+      · iexact HR
+      · iexact Hefs
+
+/-- The step case of linking: a step of the program over `S` into weakest preconditions against
+the composable interface `J`, with the handles, is a weakest precondition over `S ∪ T`, against
+any interface, with the linked family as its hypothesis, at the same mask `E`, which contains
+`T`. The reduct and every forked thread receive the handles; forked threads go from the mask `S`
+to the mask `S ∪ T` (`pwp_mask_mono`). -/
+theorem wpPre_linked [J.Composable] [Persistent R] (hE : NSet.Subset T E) :
+    R ∗ wpPre S d (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
+      pwp (NSet.union S T) d J' (linked S d J T R J') E e Φ :=
+  wpPre_sep_persistent.trans <| (wpPre_mono_world
+    (fun _ _ _ => fupd_mono_domain (NSet.subset_union_left S T)) (NSet.Subset.refl E)
+    (fun _ _ => linked_intro hE)
+    (fun _ _ => (sep_mono_right (pwp_mask_mono (NSet.subset_union_left S T))).trans
+      (linked_intro (NSet.subset_union_right S T)))).trans wpPre_pwp_coind
+
+/-- Client code at a mask `E` that contains `T`, with the handles, is implementation code with
+the linked family as its hypothesis, at the same mask, provided every operation of `J` is
+implemented with that hypothesis (`hlink`). -/
+theorem pwp_linked_of_link [J.Composable] [Persistent R]
+    (hlink : ∀ E e Φ, NSet.Subset T E →
       R ∗ J (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
-        pwp (NSet.union S T) d J' (linkedCtx S d J T R J') (NSet.union E T) e Φ)
-    (hE : NSet.Disjoint E T) :
-    R ∗ pwp S d J ⊥ E e Φ ⊢ pwp (NSet.union S T) d J' ⊥ (NSet.union E T) e Φ := by
-  refine (linked_intro hE).trans ((linked_linkedCtx (J' := J')).trans (pwp_pcoind ?_))
+        pwp (NSet.union S T) d J' (linked S d J T R J') E e Φ)
+    (hE : NSet.Subset T E) :
+    R ∗ pwp S d J ⊥ E e Φ ⊢ pwp (NSet.union S T) d J' (linked S d J T R J') E e Φ :=
+  (sep_mono_right ((pwp_unfold_bot.1.trans (BiEntails.of_eq wpStep_eq).1).trans
+    (fupd_mono_domain (NSet.subset_union_left S T)))).trans <|
+    fupd_frame_left.trans <| (fupd_mono <| sep_or_left.1.trans <|
+      or_elim (wpPre_linked hE) (hlink E e Φ hE)).trans fupd_pwp
+
+/-- **Linking.** A weakest precondition against the composable interface `J` over `S`, with the
+persistent handles `R` of the invariants named in `T`, at a mask `E` that contains `T`, is a
+weakest precondition against the composable residual interface `J'` over `S ∪ T` at the same
+mask, provided every operation of `J` at a mask that contains `T` is implemented over `S ∪ T`
+at that mask by a weakest precondition against `J'` whose coinduction hypothesis is the linked
+family (`hlink`). No condition relates `S` and `T`. The implementation may open the invariants
+named in `T`, for instance to store a continuation in `W` and to resume a stored one; it may run
+client code in tail position (`linked_intro`), or under an evaluation context of its own with a
+continuation (`linked_intro_ctx`), and that continuation may run client code again in the same
+way. With `J' = ∅` the result is a closed program. -/
+theorem pwp_link [J.Composable] [J'.Composable] [Persistent R]
+    (hlink : ∀ E e Φ, NSet.Subset T E →
+      R ∗ J (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
+        pwp (NSet.union S T) d J' (linked S d J T R J') E e Φ)
+    (hE : NSet.Subset T E) :
+    R ∗ pwp S d J ⊥ E e Φ ⊢ pwp (NSet.union S T) d J' ⊥ E e Φ := by
+  refine (linked_intro (J' := J') hE).trans (pwp_pcoind ?_)
   rintro ⟨E', e', Φ'⟩
-  refine linkedCtx_elim.trans ((fupd_mono (or_elim ?_ ?_)).trans fupd_pwp)
-  · rw [linked_eq]
-    iintro ⟨%E₀, %hE₀, H⟩
-    obtain ⟨rfl, hE₀⟩ := hE₀
-    iapply pwp_linkedCtx_of_link hST hlink hE₀
+  refine linked_elim.trans ((fupd_mono (or_elim ?_ ?_)).trans fupd_pwp)
+  · iintro ⟨%hE', H⟩
+    iapply pwp_linked_of_link hlink hE'
     iexact H
-  · iintro ⟨%ctx, %e₀, %Ψ, %E₀, %h, HR, Hwp, HK⟩
-    obtain ⟨hctx, hv, rfl, hE₀, rfl⟩ := h
+  · iintro ⟨%ctx, %e₀, %Ψ, %h, HR, Hwp, HK⟩
+    obtain ⟨hctx, hv, hE', rfl⟩ := h
     iapply pwp_bind_frame (J := J') ctx (fun _ => .rfl) (Ψ := Ψ)
-      (F := iprop(∀ v, Ψ v -∗ pwp (NSet.union S T) d J' (linkedCtx S d J T R J')
-        (NSet.union E₀ T) (ctx (ofVal v)) Φ'))
+      (F := iprop(∀ v, Ψ v -∗ pwp (NSet.union S T) d J' (linked S d J T R J') E'
+        (ctx (ofVal v)) Φ'))
     · intro e''
-      exact linkedCtx_ctx ctx hv
+      exact linked_ctx ctx hv
     · intro v
       iintro ⟨HΨ, HK⟩
       iapply HK $$ %v HΨ
     isplitl [HR Hwp]
-    · iapply pwp_linkedCtx_of_link hST hlink hE₀
+    · iapply pwp_linked_of_link hlink hE'
       isplitl [HR]
       · iexact HR
       · iexact Hwp
     · iexact HK
 
-/-- The linked family under evaluation contexts is closed under an evaluation context `ctx` of
-the client, for a composable client interface: a configuration whose postcondition is the
-client's weakest precondition of `ctx` at the returned value is one at `ctx e`. -/
-theorem linkedCtx_bind_client [J.Composable] [J'.Composable] [Persistent R]
-    (ctx : Expr → Expr) [hctx : Context ctx] (hE : NSet.Disjoint E T) :
-    linkedCtx S d J T R J' (NSet.union E T, e, fun v => pwp S d J ⊥ E (ctx (ofVal v)) Φ) ⊢
-      linkedCtx S d J T R J' (NSet.union E T, ctx e, Φ) := by
+/-- `pwp_link` for a client at any mask `E`: the result is at the mask `E ∪ T`, to which the
+client's weakest precondition is raised first (`pwp_mask_mono`). -/
+theorem pwp_link_mask_union [J.Composable] [J'.Composable] [Persistent R]
+    (hlink : ∀ E e Φ, NSet.Subset T E →
+      R ∗ J (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
+        pwp (NSet.union S T) d J' (linked S d J T R J') E e Φ) :
+    R ∗ pwp S d J ⊥ E e Φ ⊢ pwp (NSet.union S T) d J' ⊥ (NSet.union E T) e Φ :=
+  (sep_mono_right (pwp_mask_mono (NSet.subset_union_left E T))).trans
+    (pwp_link hlink (NSet.subset_union_right E T))
+
+/-- The linked family is closed under an evaluation context `ctx` of the client, for a
+composable client interface: a configuration whose postcondition is the client's weakest
+precondition of `ctx` at the returned value is one at `ctx e`. -/
+theorem linked_bind_client [J.Composable] [J'.Composable] [Persistent R]
+    (ctx : Expr → Expr) [hctx : Context ctx] :
+    linked S d J T R J' (E, e, fun v => pwp S d J ⊥ E (ctx (ofVal v)) Φ) ⊢
+      linked S d J T R J' (E, ctx e, Φ) := by
   -- The candidate: the family, and its configurations with the postcondition of the client's
   -- context put under that context, after a masked update.
-  have hXX : ∀ a, linkedCtx S d J T R J' a ⊢
-      fupd (NSet.union S T) d a.1 a.1 iprop(linkedCtx S d J T R J' a ∨ ∃ e',
-        ⌜a = (NSet.union E T, ctx e', Φ)⌝ ∗ linkedCtx S d J T R J'
-          (NSet.union E T, e', fun v => pwp S d J ⊥ E (ctx (ofVal v)) Φ)) :=
+  have hXX : ∀ a, linked S d J T R J' a ⊢
+      fupd (NSet.union S T) d a.1 a.1 iprop(linked S d J T R J' a ∨ ∃ e',
+        ⌜a = (E, ctx e', Φ)⌝ ∗ linked S d J T R J'
+          (E, e', fun v => pwp S d J ⊥ E (ctx (ofVal v)) Φ)) :=
     fun _ => or_intro_l.trans fupd_intro
-  have hC : ∀ a, fupd (NSet.union S T) d a.1 a.1 iprop(linkedCtx S d J T R J' a ∨ ∃ e',
-        ⌜a = (NSet.union E T, ctx e', Φ)⌝ ∗ linkedCtx S d J T R J'
-          (NSet.union E T, e', fun v => pwp S d J ⊥ E (ctx (ofVal v)) Φ)) ⊢
-      linkedCtxPre S d J T R J' (fun a => fupd (NSet.union S T) d a.1 a.1
-        iprop(linkedCtx S d J T R J' a ∨ ∃ e', ⌜a = (NSet.union E T, ctx e', Φ)⌝ ∗
-          linkedCtx S d J T R J'
-            (NSet.union E T, e', fun v => pwp S d J ⊥ E (ctx (ofVal v)) Φ))) a := by
+  have hC : ∀ a, fupd (NSet.union S T) d a.1 a.1 iprop(linked S d J T R J' a ∨ ∃ e',
+        ⌜a = (E, ctx e', Φ)⌝ ∗ linked S d J T R J'
+          (E, e', fun v => pwp S d J ⊥ E (ctx (ofVal v)) Φ)) ⊢
+      linkedPre S d J T R J' (fun a => fupd (NSet.union S T) d a.1 a.1
+        iprop(linked S d J T R J' a ∨ ∃ e', ⌜a = (E, ctx e', Φ)⌝ ∗
+          linked S d J T R J'
+            (E, e', fun v => pwp S d J ⊥ E (ctx (ofVal v)) Φ))) a := by
     intro a
-    refine (fupd_mono (or_elim ((linkedCtx_unfold a).1.trans (linkedCtxPre_mono hXX a)) ?_)).trans
+    refine (fupd_mono (or_elim ((linked_unfold a).1.trans (linkedPre_mono hXX a)) ?_)).trans
       fupd_trans
     iintro ⟨%e', %ha, HL⟩
     subst ha
-    rw [linkedCtxPre_eq]
-    icases linkedCtx_elim $$ HL with HL
+    rw [linkedPre_eq]
+    icases linked_elim $$ HL with HL
     imod HL
     imodintro
-    icases HL with (HL | ⟨%ctx₁, %e₀, %Ψ₀, %E₀, %h, #HR, Hwp, Hcont⟩)
-    · icases (BiEntails.of_eq linked_eq).1 $$ HL with ⟨%E₀, %hE₀, HR, Hwp⟩
-      obtain rfl := NSet.union_right_cancel hE hE₀.2 hE₀.1
-      ileft
-      iapply linked_intro hE
+    icases HL with (⟨%hE, HR, Hwp⟩ | ⟨%ctx₁, %e₀, %Ψ₀, %h, #HR, Hwp, Hcont⟩)
+    · ileft
+      isplitr
+      · ipureintro; exact hE
       isplitl [HR]
       · iexact HR
       · iapply pwp_bind (J := J) ctx
         iexact Hwp
-    · obtain ⟨hctx₁, hv₁, hE', hE₀, rfl⟩ := h
+    · obtain ⟨hctx₁, hv₁, hE, rfl⟩ := h
       iright
-      iexists (fun x => ctx (ctx₁ x)), e₀, Ψ₀, E₀
+      iexists (fun x => ctx (ctx₁ x)), e₀, Ψ₀
       isplitr
       · ipureintro
-        exact ⟨context_comp hctx hctx₁, fun v => hctx.toVal_eq_none_fill (hv₁ v), hE', hE₀, rfl⟩
+        exact ⟨context_comp hctx hctx₁, fun v => hctx.toVal_eq_none_fill (hv₁ v), hE, rfl⟩
       isplitl []
       · iexact HR
       isplitl [Hwp]
@@ -1919,14 +1794,13 @@ theorem linkedCtx_bind_client [J.Composable] [J'.Composable] [Persistent R]
           · ipureintro; rfl
           · iexact HL
         · intro v
-          exact (sep_comm.1.trans (linked_intro hE)).trans
-            ((linked_linkedCtx.trans (hXX _)).trans fupd_intro)
+          exact (sep_comm.1.trans (linked_intro hE)).trans ((hXX _).trans fupd_intro)
         · intro e''
           exact fupd_trans
         isplitl [H]
         · iexact H
         · iexact HR
-  refine Entails.trans ?_ (gfp_coind hC (NSet.union E T, ctx e, Φ))
+  refine Entails.trans ?_ (gfp_coind hC (E, ctx e, Φ))
   iintro HL
   imodintro
   iright
@@ -1935,34 +1809,34 @@ theorem linkedCtx_bind_client [J.Composable] [J'.Composable] [Persistent R]
   · ipureintro; rfl
   · iexact HL
 
-/-- Linking a call specification with the implementation under evaluation contexts: a weakest
-precondition against the interface of the call specification `C` over `S`, with the handles
-`R` of the invariants named in a disjoint set `T`, is a weakest precondition against a
-composable residual interface `J'` over `S ∪ T`, provided every call satisfies its specification
-over `S ∪ T`, for an arbitrary postcondition `Q`, as a weakest precondition whose coinduction
-hypothesis is the linked family under evaluation contexts (`hcall`). The evaluation context of
-the call does not appear: the implementation may run a callback that the specification holds
-under an evaluation context of its own (`linkedCtx_intro`), and continue afterwards. -/
-theorem CallSpec.pwp_link_call_ctx {C : CallSpec PROP Nm Expr Val} [J'.Composable] [Persistent R]
-    (hST : NSet.Disjoint S T)
-    (hcall : ∀ E e Q, NSet.Disjoint E T →
+/-- **Linking a call specification**: a weakest precondition against the interface of the call
+specification `C` over `S`, with the persistent handles `R` of the invariants named in `T`, at a
+mask `E` that contains `T`, is a weakest precondition against a composable residual interface
+`J'` over `S ∪ T` at the same mask, provided every call at a mask that contains `T` satisfies its
+specification over `S ∪ T` at that mask, for an arbitrary postcondition `Q`, as a weakest
+precondition whose coinduction hypothesis is the linked family (`hcall`). The evaluation context
+of the call does not appear: the implementation may continue as a callback that the
+specification holds, in tail position (`linked_intro`) or under an evaluation context of its own
+(`linked_intro_ctx`), and continue afterwards. -/
+theorem CallSpec.pwp_link_call {C : CallSpec PROP Nm Expr Val} [J'.Composable] [Persistent R]
+    (hcall : ∀ E e Q, NSet.Subset T E →
       R ∗ C.spec (fun a => pwp S d C.iface ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
-        pwp (NSet.union S T) d J' (linkedCtx S d C.iface T R J') (NSet.union E T) e Q)
-    (hE : NSet.Disjoint E T) :
-    R ∗ pwp S d C.iface ⊥ E e Φ ⊢ pwp (NSet.union S T) d J' ⊥ (NSet.union E T) e Φ := by
-  refine pwp_link_ctx hST (fun E e Φ hE => ?_) hE
+        pwp (NSet.union S T) d J' (linked S d C.iface T R J') E e Q)
+    (hE : NSet.Subset T E) :
+    R ∗ pwp S d C.iface ⊥ E e Φ ⊢ pwp (NSet.union S T) d J' ⊥ E e Φ := by
+  refine pwp_link (fun E e Φ hE => ?_) hE
   rw [CallSpec.iface_eq]
   iintro ⟨#HR, %ctx, %e₁, %h, H⟩
   obtain ⟨hctx, rfl⟩ := h
   icases persistent_entails_right (C.not_value _ _ _ _) $$ H with ⟨%hnv, H⟩
   iapply pwp_bind_pwp_frame (J := J') ctx hnv (fun _ => .rfl) (F := R)
-    (X := linkedCtx S d C.iface T R J') (Ψ := fun v => pwp S d C.iface ⊥ E (ctx (ofVal v)) Φ)
+    (X := linked S d C.iface T R J') (Ψ := fun v => pwp S d C.iface ⊥ E (ctx (ofVal v)) Φ)
   · intro e'
-    exact sep_elim_left.trans (linkedCtx_bind_client ctx hE)
+    exact sep_elim_left.trans (linked_bind_client ctx)
   · intro v
-    exact (sep_comm.1.trans (linked_intro hE)).trans (linked_linkedCtx.trans fupd_intro)
+    exact (sep_comm.1.trans (linked_intro hE)).trans fupd_intro
   · intro e'
-    exact fupd_linkedCtx (a := (NSet.union E T, e', Φ))
+    exact fupd_linked (a := (E, e', Φ))
   isplitl [H]
   · iapply hcall E e₁ _ hE
     isplitr
@@ -1970,7 +1844,17 @@ theorem CallSpec.pwp_link_call_ctx {C : CallSpec PROP Nm Expr Val} [J'.Composabl
     · iexact H
   · iexact HR
 
-end linkingCtx
+/-- `CallSpec.pwp_link_call` for a client at any mask `E`: the result is at the mask `E ∪ T`. -/
+theorem CallSpec.pwp_link_call_mask_union {C : CallSpec PROP Nm Expr Val} [J'.Composable]
+    [Persistent R]
+    (hcall : ∀ E e Q, NSet.Subset T E →
+      R ∗ C.spec (fun a => pwp S d C.iface ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
+        pwp (NSet.union S T) d J' (linked S d C.iface T R J') E e Q) :
+    R ∗ pwp S d C.iface ⊥ E e Φ ⊢ pwp (NSet.union S T) d J' ⊥ (NSet.union E T) e Φ :=
+  (sep_mono_right (pwp_mask_mono (NSet.subset_union_left E T))).trans
+    (CallSpec.pwp_link_call hcall (NSet.subset_union_right E T))
+
+end linking
 
 /-! ## The interface as a base hypothesis -/
 
