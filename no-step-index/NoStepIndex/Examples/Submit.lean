@@ -36,10 +36,10 @@ namespace NoStepIndex
 namespace Submit
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State BaseLit Binder)
+open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
-open Closures (FBase FProp Cfg FIface fnTok fnIface savedPre savedPost)
+open Closures (FBase FProp Cfg FIface fnIface savedPre savedPost)
 open TaskQueue (putV initV waitV flagInv wait_spec)
 open TokenQueue (isTQ init_spec)
 open SavedFn (isFn isFn_create isFn_call savedPre_mono fn_adequacy_saved)

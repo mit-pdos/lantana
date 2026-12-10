@@ -8,21 +8,25 @@ floor at a rank `s` below the level `r` of an arbitrary predicate, chosen when t
 created. Through it a function carries its own specification:
 
     isFn s γ f Φ Ψ := ∃ k₁ k₂, fnTok γ f (savedEntry k₁ k₂) ∗
-                        savedPred k₁ (fun b => floor s (Φ b)) ∗ savedPred k₂ (fun b => floor s (Ψ b))
+                        savedPred k₁ (fun b => floor s (Φ b)) ∗
+                        savedPred k₂ (fun b => floor s (Ψ b))
 
 for arbitrary predicates `Φ Ψ : Val → FProp Nat U`: no rank is asked of them, since what is saved
 is their floor at `s`, which fits at `s` whatever they are (`Tower/Floor.lean`). It is the
 persistent triple `{floor s (Φ a)} f a {v. floor s (Ψ (a, v))}`: persistent, of the rank `s + 1`
 whatever the code of `f` and whatever `Φ` and `Ψ` (`hasRank_isFn`). The table is fixed once
 (`fnIface r γ (savedPre r) (savedPost r)`); no rule below names another function's
-specification.
+specification. The floors are on both sides of the body's judgment as well: a body that is
+given only `Φ a` could not pass it on to a function whose precondition is the floor of `Φ a`
+(the wrapper of `Examples/Submit.lean`, generic in `Φ`).
 
-**The floor costs nothing in a client.** A hypothesis `floor s P` is used as `P` (destructed by
-`icases`, stripped by `>`, closed by `iexact`), and a hypothesis that fits at `s` proves its own
-floor by `iexact` (`fromAssumption_into_floor`), whatever else is in the context. A goal
-`floor s P` is built as `P` is (`iexists`, `isplit`, `ileft`, `iright`, `ipureintro` work under
-the floor: `Tower/Floor.lean`, `fromExists_floor` and the instances next to it). So a client with
-a precondition that fits at `s` writes no rank and no rewriting.
+**The floor costs nothing in a client.** A hypothesis `floor s P` is used as `P`: destructed by
+`icases`, given to a rule that takes `P` (`pwp_load $$ H`), closed by `iexact`. A hypothesis that
+fits at `s` proves its own floor by `iexact` (`fromAssumption_into_floor`), whatever else is in
+the context, and a goal `floor s P` is built as `P` is (`iexists`, `isplit`, `ileft`, `iright`,
+`ipureintro`, `itrivial` work under the floor: `fromExists_floor` and the instances next to it in
+`Tower/Floor.lean`). So a client with a precondition that fits at `s` writes no rank and no
+rewriting (the example after `savedPre_intro`; `Examples/TokenQueueSaved.lean`).
 
 ## What is shown
 
@@ -45,7 +49,7 @@ namespace NoStepIndex
 namespace SavedFn
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State BaseLit Binder)
+open Iris.HeapLang (Loc Exp Val State Binder)
 open ToVal (ofVal)
 open HeapLangNotation
 open Closures (FBase FProp Cfg FIface fnTok fnIface savedEntry savedPre savedPost tableFits_saved
@@ -181,6 +185,27 @@ theorem savedPre_intro {s₀ : Nat} {f a : Val} (hs : s < s₀) :
   isplitr
   · iexact H1
   · iexact HP
+
+/-- **The floor costs nothing in a client.** A call of a function whose specification is the
+cell `l`, holding `0` before and `1` after: the precondition `floor 0 (l ↦ #0)` is given by
+`iexact` from the points-to, with a handle of rank `1` in the context, and the returned
+`floor 0 (l ↦ #1)` is loaded from as the points-to it is. -/
+example {S : NSet (IName Nat)} {d : Label Nat FBase U → FProp Nat U} {J : FIface Nat U}
+    [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J] {X : Cfg Nat U → FProp Nat U}
+    {E : NSet (IName Nat)} (hr : 0 < r) (hE : NSet.Subset (cut r) E) {fv : Val} {l : Loc} :
+    iprop(isFn 0 γ fv (fun _ => l ↦ hl_val(#0)) (fun _ => l ↦ hl_val(#1)) ∗ l ↦ hl_val(#0)) ⊢
+      pwp S d J X E hl(v(&fv) #(); !#l) (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
+  iintro ⟨#Hf, Hl⟩
+  iapply pwp_seq
+  iapply isFn_call (γ := γ) hr hE
+  isplitr
+  · iexact Hf
+  isplitl [Hl]
+  · iexact Hl
+  iintro %v Hl
+  iapply pwp_load $$ Hl
+  iintro -
+  ipureintro; rfl
 
 end Rules
 

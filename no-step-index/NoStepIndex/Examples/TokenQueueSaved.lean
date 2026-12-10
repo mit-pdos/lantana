@@ -14,10 +14,11 @@ declared where the function is created; the queue, the table and the other tasks
 * `put_fn`: `put` of a function with its own specification, from `isFn` and the floor of its
   precondition (`TokenQueue.put_spec`, `SavedFn.savedPre_intro`), against every interface and at
   any hypotheses.
-* The operations that call a token are those of `Examples/TokenQueue.lean` at the universal table:
-  the queue's preconditions `savedPre s₀` entail the table's `savedPre r` (`SavedFn.savedPre_mono`),
-  which is their condition `hPre`. `helper_create` calls `TokenQueue.runTask_spec` so, and
-  `mainS_spec` calls `TokenQueue.init_spec` (whose forked worker is `TokenQueue.worker_spec`).
+* The operations that call a token are those of `Examples/TokenQueue.lean`, used as they are at
+  the universal table: their condition `hPre`, that the queue's preconditions entail the table's,
+  is `fun _ _ => savedPre_mono h` (`SavedFn.savedPre_mono`: `savedPre s₀` entails `savedPre r`
+  for `s₀ ≤ r`). `helper_create` calls `TokenQueue.runTask_spec` so, and `mainS_spec` calls
+  `TokenQueue.init_spec` (whose forked worker is `TokenQueue.worker_spec`).
 * The program `mainTV` of `Examples/TokenQueueClient.lean`, unchanged, proved again with **no
   table written**: `decr_create` declares the precondition of `decr` where `decr` is created (a
   private cell, `decrPre`), `helper_create` that of `helper` (`True`), each as an `isFn`; neither
@@ -27,8 +28,11 @@ declared where the function is created; the queue, the table and the other tasks
   table at the level `2`; the program at the level `3`.
 
 Since the tasks' specifications are stored as floors, the bodies use the precondition as the
-predicate it is (`icases` destructs it under the floor) and the client gives the floor of a
-precondition that fits as it would give the precondition (`iexists`, `iexact`). -/
+predicate it is (`icases` destructs it under the floor, `pwp_load` takes the points-to under it)
+and the client gives the floor of a precondition that fits as it would give the precondition
+(`iexists`, `iexact`, `itrivial`): no rank is written and nothing is rewritten. The main program
+is stepped with `hl_pures_to_closure`, which stops before the creations of `decr` and
+`helper`. -/
 
 noncomputable section
 
@@ -36,11 +40,11 @@ namespace NoStepIndex
 namespace TokenQueueSaved
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State BaseLit Binder)
+open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
-open Closures (FBase FProp Cfg FIface fnTok fnIface savedPre savedPost TableFits)
-open TaskQueue (acquireV releaseV putV runTaskV initV waitV flagInv wait_spec)
+open Closures (FBase FProp Cfg FIface fnIface savedPre savedPost TableFits)
+open TaskQueue (putV runTaskV flagInv wait_spec)
 open Lock (isLock newLock_spec isLock_alloc counterRes)
 open TokenQueue (tqContent isTQ put_spec runTask_spec init_spec)
 open TokenQueueClient (decrE mainTV)
