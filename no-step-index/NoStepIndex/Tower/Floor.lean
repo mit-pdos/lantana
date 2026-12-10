@@ -312,6 +312,15 @@ instance intoPure_floor (s : I) (P : IProp I B U) (φ : Prop) [h : IntoPure P φ
     IntoPure (floor s P) φ where
   into_pure := floor_elim.trans h.1
 
+/-- A proposition that fits below `s` entails its floor at `s`. -/
+theorem floor_of_fitsBelow [h : FitsBelow s P] : P ⊢ floor s P := floor_intro h.fits .rfl
+
+/-- A hypothesis that fits below `s` proves its own floor (`iexact`, `iassumption`). The rest of
+the context is not involved, so it need not fit. -/
+instance fromAssumption_into_floor (p : Bool) (s : I) (P : IProp I B U) [h : FitsBelow s P] :
+    FromAssumption p .in P (floor s P) where
+  from_assumption := intuitionisticallyIf_elim.trans floor_of_fitsBelow
+
 end
 
 /-! ## Tests -/
@@ -396,6 +405,15 @@ example {I : Type} [Rank I] {s : I} (Ψ : Nat → IProp I B U) (R : IProp I B U)
   icases H with ⟨%n, HΨ⟩
   iapply Hw
   iexact HΨ
+
+/-- A hypothesis that fits proves its own floor by `iexact`, whatever else is in the context
+(here a hypothesis of rank `4`, above the floor's rank). -/
+example (i : Name) (x : Cell (LabelAt B U 1)) (z : Cell (LabelAt B U 3)) :
+    Pred.ownM (World.cell (I := Nat) (B := B) (U := U) 1 i x) ∗
+        Pred.ownM (World.cell (I := Nat) (B := B) (U := U) 3 i z) ⊢
+      floor 3 (Pred.ownM (World.cell (I := Nat) (B := B) (U := U) 1 i x)) := by
+  iintro ⟨Hx, -⟩
+  iexact Hx
 
 end FloorTest
 
