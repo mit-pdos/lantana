@@ -46,15 +46,16 @@ is monotone in the mask (the switch only asks for a mask that contains `cut b`).
 bind, the rules of consequence and joint monotonicity: a thread's specification holds at any
 larger mask and over any larger domain (`kwp_mono_world`).
 
-**Linking.** Every operation is implemented by real steps over `S ∪ T` (`storeIface_linked`, the
-hypothesis of `pwp_link`): the switch is the machine rule of `swtch` with the store opened
-around the step (`swtch_linked`): the target's record is taken out with `tokA new`, the caller's
-continuation is deposited as the record of `old` in exchange for `tokA old`, the store is closed,
-the payload is built and the target's continuation, at `cut b`, is resumed at the caller's mask
-(`pwp_mask_mono`), landing in the linked family; the deposit and the withdrawal swap the tokens
-around an ordinary step (`deposit_linked`, `withdraw_linked`). The corollary `store_wp`: the
-store's handle and `kwp` over `S` at the mask `S` give a weakest precondition against the empty
-interface at the empty hypothesis over `S ∪ T`, for every thread (`run h` and `boot`), to which
+**Linking.** Every operation at a mask that contains `T` is implemented by real steps over
+`S ∪ T` at that mask (`storeIface_linked`, the hypothesis of `pwp_link`): the switch is the
+machine rule of `swtch` with the store opened around the step (`swtch_linked`): the target's
+record is taken out with `tokA new`, the caller's continuation is deposited as the record of
+`old` in exchange for `tokA old`, the store is closed, the payload is built and the target's
+continuation, at `cut b`, is resumed at the caller's mask (`pwp_mask_mono`), landing in the
+linked family; the deposit and the withdrawal swap the tokens around an ordinary step
+(`deposit_linked`, `withdraw_linked`). The corollary `store_wp`: the store's handle and `kwp`
+over `S` at the mask `S` give a weakest precondition against the empty interface at the empty
+hypothesis over `S ∪ T` at the mask `S ∪ T`, for every thread (`run h` and `boot`), to which
 `pwp_adequacy` applies.
 
 **The client rules.** `step_swtch_iface` (the switch), `step_deposit_iface` (the deposit) and
@@ -414,22 +415,21 @@ variable {b : I} {D : (r : I) → U (Carrier KBase U r) → KProp I U} {P : Prog
 
 variable (b D P cs Pay N) in
 /-- The linked family of the store: `linked` for the store's interface over `cut b`, the names
-`nspace b N` and the store's handle. -/
+`nspace b N`, the store's handle and the empty residual interface. -/
 abbrev storeLinked [Stratified D] [PayFits b Pay] : KCfg I U P → KProp I U :=
-  linked (cut b) (dec D) (storeIface b D P cs Pay) (nspace b N) (invP N (store b D P cs Pay))
+  linked (cut b) (dec D) (storeIface b D P cs Pay) (nspace b N) (invP N (store b D P cs Pay)) ∅
 
 /-- The switch is implemented: the machine rule of `swtch` at the pair `(linked ∨ pwp, pwp)`, with
-the store opened around the step, at a mask `E` that contains `cut b` and is disjoint from the
-store's names. The target's record and `tokB new` are taken out with `tokA new`, the caller's
-continuation is deposited as the record of `old` with `tokB old` in exchange for `tokA old`, the
-store is closed, the target's payload is built and its continuation, at `cut b`, is resumed at
-the mask `E` (`pwp_mask_mono`), which lands in the linked family. -/
+the store opened around the step, at a mask `E` that contains `cut b` and the store's names.
+The target's record and `tokB new` are taken out with `tokA new`, the caller's continuation is
+deposited as the record of `old` with `tokB old` in exchange for `tokA old`, the store is closed,
+the target's payload is built and its continuation, at `cut b`, is resumed at the mask `E`
+(`pwp_mask_mono`), which lands in the linked family. -/
 theorem swtch_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : MExpr P}
-    {Φ : Empty → KProp I U} (hE : NSet.Disjoint E (nspace b N)) :
+    {Φ : Empty → KProp I U} (hE : NSet.Subset (nspace b N) E) :
     invP N (store b D P cs Pay) ∗
       swtchSpec b P cs Pay (fun a => kwp b D P cs Pay a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
-        pwp (NSet.union (cut b) (nspace b N)) (dec D) ∅ (storeLinked b D P cs Pay N)
-          (NSet.union E (nspace b N)) e Φ := by
+        pwp (NSet.union (cut b) (nspace b N)) (dec D) ∅ (storeLinked b D P cs Pay N) E e Φ := by
   unfold swtchSpec
   iintro ⟨#HR, %h, %asw, %old, %new, %aret, %hp, Hpc, Hie, Ha0, Ht0, Hra, ⟨%v, Hold⟩, HB, HA,
     Hpay, Hk⟩
@@ -438,10 +438,9 @@ theorem swtch_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : ME
   obtain rfl : Φ = post0 := post_eq Φ
   have hTS : NSet.Subset (nspace b N) (NSet.union (cut b) (nspace b N)) :=
     fun _ hk => Or.inr hk
-  have hTE : NSet.Subset (nspace b N) (NSet.union E (nspace b N)) := fun _ hk => Or.inr hk
   iapply step_swtch_fupd_ex pwp_hstep (r := aret) (x := old) (y := new) (m₁ := v)
-    (E' := NSet.diff (NSet.union E (nspace b N)) (nspace b N)) hi
-  imod store_acc hTS hTE $$ HR with ⟨Hst, Hclose⟩
+    (E' := NSet.diff E (nspace b N)) hi
+  imod store_acc hTS hE $$ HR with ⟨Hst, Hclose⟩
   by_cases hon : old = new
   · subst hon
     icases bigSepL_mem_acc hold $$ Hst with ⟨Hs, -⟩
@@ -510,18 +509,16 @@ theorem swtch_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : ME
 and `tokB c`, the store is closed, and the ordinary step that follows is linked
 (`wpPre_linked`). -/
 theorem deposit_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : MExpr P}
-    {Φ : Empty → KProp I U} (hE : NSet.Disjoint E (nspace b N)) :
+    {Φ : Empty → KProp I U} (hE : NSet.Subset (nspace b N) E) :
     invP N (store b D P cs Pay) ∗
       depositSpec b D P cs Pay (fun a => kwp b D P cs Pay a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
-        pwp (NSet.union (cut b) (nspace b N)) (dec D) ∅ (storeLinked b D P cs Pay N)
-          (NSet.union E (nspace b N)) e Φ := by
+        pwp (NSet.union (cut b) (nspace b N)) (dec D) ∅ (storeLinked b D P cs Pay N) E e Φ := by
   unfold depositSpec
   iintro ⟨#HR, %c, %ad, %hc, Hm, HB, Hres, Hstep⟩
   have hTS : NSet.Subset (nspace b N) (NSet.union (cut b) (nspace b N)) :=
     fun _ hk => Or.inr hk
-  have hTE : NSet.Subset (nspace b N) (NSet.union E (nspace b N)) := fun _ hk => Or.inr hk
   iapply fupd_pwp
-  imod store_acc hTS hTE $$ HR with ⟨Hst, Hclose⟩
+  imod store_acc hTS hE $$ HR with ⟨Hst, Hclose⟩
   icases bigSepL_mem_acc hc $$ Hst with ⟨Hs, Hback⟩
   icases Hs with (⟨-, HB'⟩ | HA)
   · iexfalso
@@ -539,7 +536,7 @@ theorem deposit_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : 
       · iexact Hres
     · iexact HB
   imodintro
-  iapply wpPre_linked (cut_disjoint_nspace b N) hE
+  iapply wpPre_linked hE
   isplitr
   · iexact HR
   · iapply Hstep $$ HA
@@ -548,18 +545,16 @@ theorem deposit_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : 
 swapped for `tokA c`, the store is closed, the continuation is dropped, and the ordinary step
 that follows is linked (`wpPre_linked`). -/
 theorem withdraw_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : MExpr P}
-    {Φ : Empty → KProp I U} (hE : NSet.Disjoint E (nspace b N)) :
+    {Φ : Empty → KProp I U} (hE : NSet.Subset (nspace b N) E) :
     invP N (store b D P cs Pay) ∗
       withdrawSpec b D P cs (fun a => kwp b D P cs Pay a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
-        pwp (NSet.union (cut b) (nspace b N)) (dec D) ∅ (storeLinked b D P cs Pay N)
-          (NSet.union E (nspace b N)) e Φ := by
+        pwp (NSet.union (cut b) (nspace b N)) (dec D) ∅ (storeLinked b D P cs Pay N) E e Φ := by
   unfold withdrawSpec
   iintro ⟨#HR, %c, %hc, HA, Hstep⟩
   have hTS : NSet.Subset (nspace b N) (NSet.union (cut b) (nspace b N)) :=
     fun _ hk => Or.inr hk
-  have hTE : NSet.Subset (nspace b N) (NSet.union E (nspace b N)) := fun _ hk => Or.inr hk
   iapply fupd_pwp
-  imod store_acc hTS hTE $$ HR with ⟨Hst, Hclose⟩
+  imod store_acc hTS hE $$ HR with ⟨Hst, Hclose⟩
   icases bigSepL_mem_acc hc $$ Hst with ⟨Hs, Hback⟩
   icases Hs with (⟨⟨%ad, Hm, -⟩, HB⟩ | HA')
   · imod Hclose $$ [Hback HA] with -
@@ -567,7 +562,7 @@ theorem withdraw_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e :
       iright
       iexact HA
     imodintro
-    iapply wpPre_linked (cut_disjoint_nspace b N) hE
+    iapply wpPre_linked hE
     isplitr
     · iexact HR
     · iapply Hstep $$ [Hm] HB
@@ -579,25 +574,24 @@ theorem withdraw_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e :
     · iexact HA
     · iexact HA'
 
-/-- The operations of the store's interface are implemented over `cut b ∪ nspace b N`: the
-hypothesis `hlink` of `pwp_link`. -/
+/-- The operations of the store's interface are implemented over `cut b ∪ nspace b N`, at every
+mask that contains the store's names: the hypothesis `hlink` of `pwp_link`. -/
 theorem storeIface_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : MExpr P}
-    {Φ : Empty → KProp I U} (hE : NSet.Disjoint E (nspace b N)) :
+    {Φ : Empty → KProp I U} (hE : NSet.Subset (nspace b N) E) :
     invP N (store b D P cs Pay) ∗
       storeIface b D P cs Pay (fun a => kwp b D P cs Pay a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
-        pwp (NSet.union (cut b) (nspace b N)) (dec D) ∅ (storeLinked b D P cs Pay N)
-          (NSet.union E (nspace b N)) e Φ :=
+        pwp (NSet.union (cut b) (nspace b N)) (dec D) ∅ (storeLinked b D P cs Pay N) E e Φ :=
   sep_or_left.1.trans (or_elim (swtch_linked hE)
     (sep_or_left.1.trans (or_elim (deposit_linked hE) (withdraw_linked hE))))
 
 /-- **Linking.** The store's handle and the weakest precondition of thread code over `cut b` at
 the mask `cut b` give a weakest precondition against the empty interface, at the empty
-hypothesis, over `cut b ∪ nspace b N`, for every thread: `pwp_adequacy` applies to it. -/
+hypothesis, over `cut b ∪ nspace b N` at the mask `cut b ∪ nspace b N`, for every thread
+(`pwp_link_mask_union`): `pwp_adequacy` applies to it. -/
 theorem store_wp [Stratified D] [PayFits b Pay] {e : MExpr P} {Φ : Empty → KProp I U} :
     invP N (store b D P cs Pay) ∗ kwp b D P cs Pay (cut b) e Φ ⊢
       pwp (NSet.union (cut b) (nspace b N)) (dec D) ∅ ⊥ (NSet.union (cut b) (nspace b N)) e Φ :=
-  pwp_link (cut_disjoint_nspace b N)
-    (fun _ _ _ hE => storeIface_linked hE) (cut_disjoint_nspace b N)
+  pwp_link_mask_union fun _ _ _ hE => storeIface_linked hE
 
 end linking
 

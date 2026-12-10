@@ -49,6 +49,10 @@ that contain the names of the invariant; each call of `lockCalls l P` is then a 
   stuck, and a value returned by the main thread is `#()`. The rank `r` of the lock is chosen
   above the rank found for the counter's resource, which is given at `r` by a local instance
   (`main_spec`).
+* Linking in the same world: a lock of rank `r < b` has its names in the cut at `b` already, and a
+  client over `cut b` against the lock's interface is linked with it into a closed program over
+  `cut b` itself (`link_same_world`, `client_same_world`); the main program, which allocates the
+  lock invariant in `cut b`, is a closed program over `cut b` (`main_spec_same_world`).
 * The pass-through: for every other call specification `C₁` with an implementation for clients
   against `C₁ ∪ lockCalls l P`, the calls of the lock stay in the residual interface
   (`lock_pass`, `CallSpec.pwp_link_residual`), and the lock is linked afterwards
@@ -365,8 +369,7 @@ lock invariant, for clients over every domain `S` against every interface `J`, a
 residual interface `J'`. -/
 theorem lock_implements {J J' : Iface (QProp I U) (IName I) Exp Val} :
     (lockCalls l P).Implements S (dec D) J (nspace r N) (isLock r N l P) J' :=
-  CallSpec.Implements.of_closed fun _ _ _ _ =>
-    lock_call (NSet.subset_union_right _ _) (NSet.subset_union_right _ _)
+  CallSpec.Implements.of_closed fun _ _ _ hE => lock_call (NSet.subset_union_right _ _) hE
 
 end Impl
 
@@ -469,8 +472,7 @@ theorem client_linked [HasRank (counterRes (U := U) c) r] (hr : r₀ ≤ r) :
       pwp (NSet.union (cut r) (nspace r N)) (dec D) ∅ ⊥ (NSet.union (cut r) (nspace r N))
         (clientE l c) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   iintro #Hl
-  iapply CallSpec.pwp_link_implements (cut_disjoint_nspace r N) lock_implements
-    (cut_disjoint_nspace r N)
+  iapply CallSpec.pwp_link_implements lock_implements
   isplitr
   · iexact Hl
   iapply pwp_weaken_cut hr (Iface.le_refl _) (cut_mono hr)
@@ -505,6 +507,67 @@ theorem main_spec (hr : r₀ ≤ r) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ 
   iexact Hlock
 
 end Link
+
+/-! ## Linking in the same world
+
+The names of the lock invariant need not be new to the client's world: a lock of rank `r` below
+`b` has its names in the cut at `b` (`nspace_subset_cut`), and a client over `cut b` against the
+interface of the lock is linked with it into a closed program over `cut b` itself, at every mask
+that contains the names of the lock (`CallSpec.pwp_link_implements_same_world`). The whole main
+program then lives in one world: it allocates the lock invariant in `cut b` and links the client
+there. -/
+
+section SameWorld
+
+variable {D : (r : I) → U (Carrier QBase U r) → QProp I U} {r b : I} {N : Name → Prop}
+  {c : Loc}
+
+/-- **Linking in the same world.** A client over the cut at `b` against the interface of a lock of
+rank `r < b`, whose names are in `cut b` already, linked with the lock: a closed program over
+`cut b`, at a mask `E` that contains the names of the lock. -/
+theorem link_same_world [HasRank P r] (hr : r < b) {E : NSet (IName I)}
+    (hE : NSet.Subset (nspace r N) E) {e : Exp} {Φ : Val → QProp I U} :
+    isLock r N l P ∗ pwp (cut b) (dec D) (lockIface l P) ⊥ E e Φ ⊢
+      pwp (cut b) (dec D) ∅ ⊥ E e Φ :=
+  CallSpec.pwp_link_implements_same_world lock_implements (nspace_subset_cut hr) hE
+
+/-- The client part of the main program, verified over the cut at `b` against the interface of
+the lock and linked with a lock of rank `r < b` in the same world: a closed program over
+`cut b` at the mask `cut b`. -/
+theorem client_same_world [HasRank (counterRes (U := U) c) r] (hr : r < b) :
+    isLock r N l (counterRes c) ⊢
+      pwp (cut b) (dec D) ∅ ⊥ (cut b) (clientE l c) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
+  iintro #Hl
+  iapply link_same_world hr (nspace_subset_cut hr)
+  isplitr
+  · iexact Hl
+  iapply client_spec (S := cut b) (J := lockIface l (counterRes c)) (E := cut b)
+
+/-- The main program returns `#()`, over the cut at `b`: the lock invariant, of rank `r < b`, is
+allocated in `cut b`, and the client part is linked with the lock in that world
+(`client_same_world`). -/
+theorem main_spec_same_world (hr : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+    ⊢ pwp (cut b) (dec D) ∅ ⊥ (cut b) hl(v(&mainV) #()) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
+  hl_rec
+  hl_bind
+  iapply pwp_alloc
+  iintro %c Hc
+  hl_pures
+  hl_bind
+  iapply newLock_spec
+  iintro %lc Hl
+  hl_pures
+  haveI : HasRank (counterRes (U := U) c) r := ⟨fits_counterRes r c⟩
+  imod isLock_alloc (D := D) (r := r) (P := counterRes c) (c := lc) hN (nspace_subset_cut hr)
+    $$ [Hl Hc] with #Hlock
+  · isplitl [Hl]
+    · iexact Hl
+    · iexists 0
+      iexact Hc
+  iapply client_same_world (N := N) (l := hl_val(#lc)) (c := c) hr
+  iexact Hlock
+
+end SameWorld
 
 /-! ## The closed world -/
 
@@ -546,25 +609,20 @@ clients against the interface of `C₁ ∪ lockCalls l P` (so a callback of `C�
 by programs against the interface of the lock (so the implementation of `C₁` may use it too),
 leaves the calls of the lock in the residual interface: they pass through the link untouched,
 because the call specification of the lock is first order (`CallSpec.pwp_link_residual`). -/
-theorem lock_pass (hST : NSet.Disjoint S T)
-    (h₁ : C₁.Implements S d (C₁ ∪ lockCalls l P).iface T R (lockIface l P))
-    (hE : NSet.Disjoint E T) :
+theorem lock_pass (h₁ : C₁.Implements S d (C₁ ∪ lockCalls l P).iface T R (lockIface l P)) :
     R ∗ pwp S d (C₁ ∪ lockCalls l P).iface ⊥ E e Φ ⊢
       pwp (NSet.union S T) d (lockIface l P) ⊥ (NSet.union E T) e Φ :=
-  CallSpec.pwp_link_residual hST h₁ (Iface.le_refl _) hE
+  CallSpec.pwp_link_residual h₁ (Iface.le_refl _)
 
 /-- Linking in two stages: first another library `C₁` (the lock passes through, `lock_pass`), then
 the lock (`lock_implements`), into a closed program over the union of the domains. -/
 theorem lock_pass_link {D : (r : I) → U (Carrier QBase U r) → QProp I U} {r : I}
-    {N : Name → Prop} [HasRank P r] (hST : NSet.Disjoint S T)
-    (hN : NSet.Disjoint (NSet.union S T) (nspace r N))
-    (h₁ : C₁.Implements S (dec D) (C₁ ∪ lockCalls l P).iface T R (lockIface l P))
-    (hE : NSet.Disjoint E T) (hEN : NSet.Disjoint (NSet.union E T) (nspace r N)) :
+    {N : Name → Prop} [HasRank P r]
+    (h₁ : C₁.Implements S (dec D) (C₁ ∪ lockCalls l P).iface T R (lockIface l P)) :
     isLock r N l P ∗ R ∗ pwp S (dec D) (C₁ ∪ lockCalls l P).iface ⊥ E e Φ ⊢
       pwp (NSet.union (NSet.union S T) (nspace r N)) (dec D) ∅ ⊥
         (NSet.union (NSet.union E T) (nspace r N)) e Φ :=
-  (sep_mono_right (lock_pass hST h₁ hE)).trans
-    (CallSpec.pwp_link_implements hN lock_implements hEN)
+  (sep_mono_right (lock_pass h₁)).trans (CallSpec.pwp_link_implements lock_implements)
 
 end Pass
 
