@@ -85,7 +85,7 @@ static interface unchanged: given the persistent token `tok h`, a weakest precon
 `J h ∪ J'` is one against `J'` when `J'` contains the family (`pwp_of_instance`; for call
 specifications `CallSpec.pwp_of_instance`, with the containment found by instance search). The
 containment holds only in the presence of the token, which is carried along the coinduction and
-into every callback (`pwp_mono_iface_pers`, `NoStepIndex/Program/WeakestPre.lean`), so the
+into every callback (`gwp_mono_iface_pers`, `NoStepIndex/Program/WeakestPre.lean`), so the
 instance's interface and `J'` must frame persistent propositions. The bridge iterates, one token
 per instance.
 
@@ -673,7 +673,7 @@ A client lemma stated against every interface that contains the interface `J h` 
 `Iface.family tok J`, given the persistent token `tok h`: under the token, the instance's
 interface is contained in the family (`pwp_of_instance`, and `CallSpec.pwp_of_instance` for
 call specifications, with the containment found by instance search). The token is carried along
-the coinduction by `pwp_mono_iface_pers`, which needs `J h` and `J'` to frame persistent
+the coinduction by `gwp_mono_iface_pers`, which needs `J h` and `J'` to frame persistent
 propositions (`Iface.PersFrame`). The bridge iterates, one token per instance.
 
 A family of general interfaces, which need not be call specifications (the context store of
@@ -693,11 +693,11 @@ variable {S : NSet Nm} {d : K → PROP} {J' : Iface PROP Nm Expr Val}
 `h`, a weakest precondition against the interface `J h` of the instance joined with an interface
 `J'` that contains the interface of the family is one against `J'`, at the same hypothesis: an
 operation of `J h` is one of the family with the token (`Iface.family_intro`), and the token
-enters the continuations of every step and every operation (`pwp_mono_iface_pers`). -/
+enters the continuations of every step and every operation (`gwp_mono_iface_pers`). -/
 theorem pwp_of_instance [Persistent (tok h)] {J : H → Iface PROP Nm Expr Val}
     [(J h).PersFrame] [J'.PersFrame] (hJ : Iface.family tok J ≤ J') :
     tok h ∗ pwp S d (J h ∪ J') X E e Φ ⊢ pwp S d J' X E e Φ := by
-  refine pwp_mono_iface_pers fun W a =>
+  refine gwp_mono_iface_pers fun W a =>
     sep_or_left.1.trans (or_elim ?_ (Iface.PersFrame.pers_frame _ W a))
   exact (sep_mono_left persistent_sep_dup_mp).trans <| sep_assoc.1.trans <|
     (sep_mono_right (Iface.PersFrame.pers_frame _ W a)).trans <|

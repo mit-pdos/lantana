@@ -112,7 +112,7 @@ with a task that holds both tokens, and the original `main` of `Examples/TaskQue
   `queueIface r q`) *are* moved to the interface of the library, with no new proof. The interface
   of the library contains the calls of `q` only under the token `tok γ q`, which is not a
   containment of interfaces (`Iface.Sub`); the bridge carries the persistent token through the
-  judgment (`pwp_mono_iface_pers`, `Program/WeakestPre.lean`) into every step, every forked
+  judgment (`gwp_mono_iface_pers`, `Program/WeakestPre.lean`) into every step, every forked
   thread and every task handed to `put` (`Examples/TaskQueueStaticClient.lean`: `decr_spec_tok`,
   `forever_spec_tok`, …, and the original `main` as one client, `main_static_spec`).
 * As in `Examples/TaskQueue.lean`: safety only, the postcondition of a task is `True`, nothing

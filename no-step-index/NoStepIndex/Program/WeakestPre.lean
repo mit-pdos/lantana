@@ -86,8 +86,8 @@ corollaries:
 * *joint monotonicity* (`gwp_mono_world`, `pwp_mono_world`): the domain, the decoder, the
   interface and the hypotheses grow at once, with `gwp_mask_mono`, `pwp_mono_domain` and
   `pwp_lift_domain`;
-* a change of interface under a persistent proposition `P` (`gwp_mono_iface_pers`,
-  `pwp_mono_iface_pers`): when, given `P`, every operation of `J` is one of `J'` whose
+* a change of interface under a persistent proposition `P` (`gwp_mono_iface_pers`): when,
+  given `P`, every operation of `J` is one of `J'` whose
   continuations receive `P`, then `P` and a weakest precondition against `J` give one against
   `J'`. This is the bridge from a per-instance interface to a static family over tokens, under
   the token (`pwp_of_instance`, in `NoStepIndex/Program/Compose.lean`);
@@ -204,7 +204,7 @@ continuations of an operation then receive a copy of `P`, as the reduct and the 
 a step of the program do (`wpPre_sep_persistent`). The empty interface and unions frame
 persistent propositions, and so do the interfaces of call specifications that frame them
 (`CallSpec.PersFrame`, in `NoStepIndex/Program/Compose.lean`). It is what carries a persistent
-resource along a change of interface (`pwp_mono_iface_pers`). -/
+resource along a change of interface (`gwp_mono_iface_pers`). -/
 class PersFrame (J : Iface PROP Nm Expr Val) : Prop where
   /-- A persistent proposition is framed into the continuations of an operation. -/
   pers_frame : ∀ (P : PROP) [Persistent P] (W : NSet Nm × Expr × (Val → PROP) → PROP) (a),
@@ -1883,13 +1883,6 @@ theorem gwp_mono_iface_pers {P : PROP} [Persistent P] {J' : Iface PROP Nm Expr V
     · exact (h _ _).trans (J'.mono (fun ⟨_, _, _⟩ => gwp_base (r := fun a => iprop(P ∗ x a))) _)
   · exact Lattice.pi_le_iff_entails.2 fun ⟨_, _, _⟩ => sep_elim_right.trans gwp_base
   · exact Lattice.pi_le_iff_entails.2 fun _ => sep_elim_right
-
-/-- `gwp_mono_iface_pers` at the empty hypothesis usable at once. -/
-theorem pwp_mono_iface_pers {P : PROP} [Persistent P] {J' : Iface PROP Nm Expr Val}
-    {X : NSet Nm × Expr × (Val → PROP) → PROP}
-    (h : ∀ W a, P ∗ J W a ⊢ J' (fun a => iprop(P ∗ W a)) a) :
-    P ∗ pwp S d J X E e Φ ⊢ pwp S d J' X E e Φ :=
-  gwp_mono_iface_pers h
 
 end persFrame
 
