@@ -15,6 +15,7 @@ public import LantanaTest.Crash
 public import LantanaTest.CrashGroup
 public import LantanaTest.CrashRegistry
 public import LantanaTest.Custody
+public import LantanaTest.CutPredicates
 public import LantanaTest.Events
 public import LantanaTest.Fairness
 public import LantanaTest.FairRules
@@ -25,6 +26,8 @@ public import LantanaTest.HeapLang
 public import LantanaTest.IrisIdioms
 public import LantanaTest.LeadsTo
 public import LantanaTest.LiftingShapes
+public import LantanaTest.LwpCut
+public import LantanaTest.LwpCutLift
 public import LantanaTest.Measure
 public import LantanaTest.Model
 public import LantanaTest.MUpdCut
@@ -41,6 +44,9 @@ public import LantanaTest.StatementForms
 public import LantanaTest.Temporal
 public import LantanaTest.TemporalFormula
 public import LantanaTest.ToyMach
+public import LantanaTest.TraceCore
+public import LantanaTest.TraceRules
+public import LantanaTest.TraceRun
 public import LantanaTest.TrSpec
 public import LantanaTest.TrSpecModel
 public import LantanaTest.WeakestPre
