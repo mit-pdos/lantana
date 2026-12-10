@@ -26,7 +26,9 @@ for a freed cell); `heapOf` reads it as a function.
   configuration may be in `X` instead of a weakest precondition. An implementation that forks
   client code (a thread it was handed) puts the thread into the linked family (`linked_intro`)
   this way; `pwp_fork` alone would need the thread as a weakest precondition with the linked
-  family as its hypothesis.
+  family as its hypothesis. In an evaluation context (`fork e; e'`), where the bind rule would
+  put the fork at the empty hypothesis: `pwp_fork_hyp_ctx`, and `pwp_fork_hyp_reshape` with the
+  context found by instance search.
 * Evaluation contexts by instance search: `Reshape e ctx r` splits `e` as `ctx r`, where `r` is
   the first subexpression to be evaluated that is not a value (HeapLang evaluates right to
   left). With it, `pwp_bind_reshape` focuses on `r` (for a composable interface; the focused
@@ -560,6 +562,40 @@ theorem pwp_fork_hyp :
   · iexact H
   · exact absurd h fork_ne_self
 
+/-- `pwp_fork_hyp` in an evaluation context `ctx`: the forked thread's configuration, at the mask
+`S` with the postcondition `True`, may be in `X`, and the context continues with `#()` in `pwp`.
+A fork that is not in tail position (`fork e; e'`, in the code of an implementation) hands the
+forked thread to the linked family this way; the bind rule would put the fork at the empty
+hypothesis. -/
+theorem pwp_fork_hyp_ctx (ctx : Exp → Exp) [hctx : Context ctx] :
+    ⊢ (X (S, e, fun _ => iprop(True)) ∨ pwp S d J X S e (fun _ => iprop(True))) -∗
+      pwp S d J X E (ctx hl_val(#())) Φ -∗ pwp S d J X E (ctx hl(fork(&e))) Φ := by
+  have hf : toVal hl(fork(&e)) = none := rfl
+  iintro He Hk
+  iapply wpPre_pwp
+  rw [wpPre_of_toVal_none (hctx.toVal_eq_none_fill hf)]
+  iintro %σ HSI
+  imod fupd_mask_subseteq (S := S) (d := d) (NSet.empty_subset E) with Hclose
+  imodintro
+  isplitr
+  · ipureintro
+    exact Context.reducible_fill ctx
+      (primStep_reducible_of_baseStep_reducible ⟨[], _, _, _, HeapLang.BaseStep.forkS e σ⟩)
+  iintro %obs %e₂ %σ₂ %efs %hstep
+  obtain ⟨e₂', rfl, hstep'⟩ := Context.primStep_fill_inv hf hstep
+  cases baseStep_of_primStep_of_baseStep_reducible
+    ⟨[], _, _, _, HeapLang.BaseStep.forkS e σ⟩ hstep' with
+  | forkS _ _ =>
+  imod Hclose
+  imodintro
+  isplitl [HSI]
+  · iexact HSI
+  isplitl [Hk]
+  · iright
+    iexact Hk
+  · iapply BigSepL.bigSepL_singleton.2
+    iexact He
+
 end pwpLaws
 
 /-! ## Primitive laws for `twp` -/
@@ -923,6 +959,15 @@ theorem pwp_pure_reshape_coind [h : Reshape e ctx r] [hp : PureExec φ 1 r r'] (
   have := h.context
   rw [← h.fill_eq]
   exact pwp_pure_step_coind (purePrimStep_fill ctx (PureExec.one_step hφ))
+
+/-- A fork at the first redex of `e`, in its context, with the forked thread `ef` in the
+coinduction hypothesis or in `pwp` (`pwp_fork_hyp_ctx`): the context continues with `#()`. -/
+theorem pwp_fork_hyp_reshape {ef : Exp} [h : Reshape e ctx hl(fork(&ef))] :
+    ⊢ (X (S, ef, fun _ => iprop(True)) ∨ pwp S d J X S ef (fun _ => iprop(True))) -∗
+      pwp S d J X E (ctx hl_val(#())) Φ -∗ pwp S d J X E e Φ := by
+  have := h.context
+  rw [← h.fill_eq]
+  exact pwp_fork_hyp_ctx ctx
 
 /-- β-reduction of a named function `fv` (a definition that unfolds to `rec f x := body`, given
 by `hf`, typically `by rfl`) at the first redex of `e`. The recursive occurrences stay folded
