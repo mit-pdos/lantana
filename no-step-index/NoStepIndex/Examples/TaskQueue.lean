@@ -1,6 +1,7 @@
 import NoStepIndex.Program.HeapLang
 import NoStepIndex.Tower.Heap
 import NoStepIndex.Tower.Level
+import NoStepIndex.Algebra.RegCam
 
 /-! # A task queue whose tasks put tasks into it, with no later
 
@@ -135,7 +136,16 @@ does the work:
 
 What it costs: the queue's operations are verified at the host and the clients below, so a
 program that creates the queue and then uses it (`main`) is linked after the creation
-(`queue_link` applied to the rest of the program, in `main_spec`). -/
+(`queue_link` applied to the rest of the program, in `main_spec`).
+
+## The static form
+
+`Examples/TaskQueueStatic.lean` gives the queue as a static library: one interface, fixed before
+the program runs, in which creation (`init`) is a call that returns a persistent token `tok γ q`,
+and the calls of a queue are given its token; one master invariant (an invariant family) holds
+the handles `isQueue` of all registered queues. A program that creates queues and uses them is
+then one proof, linked once (`Examples/TaskQueueStaticClient.lean`). The ghost slot `RegCam Val`
+of `QBase` is the registry of those tokens; it is unused in this file. -/
 
 noncomputable section
 
@@ -196,8 +206,9 @@ theorem listVal_cons (t : Val) (ts : List Val) :
 
 /-! ## The setting -/
 
-/-- The base algebra: the heap, and no further ghost state. -/
-abbrev QBase : Type := HeapCam Loc (Option Val) × Unit
+/-- The base algebra: the heap, and the registry of instances whose data are values
+(`RegCam Val`, the tokens of `Examples/TaskQueueStatic.lean`; unused in this file). -/
+abbrev QBase : Type := HeapCam Loc (Option Val) × RegCam Val
 
 /-- The propositions: the tower at the rank type `I` over the heap, with the application labels
 `U` (any: the invariants of this file are native). -/
