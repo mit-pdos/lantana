@@ -3,7 +3,33 @@ import NoStepIndex.Examples.Lock
 
 /-! # Locks created at run time, in the logic of scopes
 
-TODO docstring. -/
+The judgment at the logic of monotone predicates (`NoStepIndex/Scoped/Instance.lean`), indexed
+by *scopes*: lists of pairs `(l, P)` of a lock value and the proposition it protects, ordered by
+inclusion of their members. One static interface serves every lock of a program, however many
+are created at run time and whatever they protect.
+
+* **Knowing a lock.** `knows l P` holds at a scope that contains `(l, P)`. It is persistent and
+  monotone, and it is *not* objective (`not_objective_knows`): it cannot be put in an invariant or
+  handed to a component that must hold at every scope. Embedded propositions `⎡Q⎤` are objective.
+* **The locks of a scope.** `real s N σ` (base logic): every member of `σ` is a lock of rank `s`
+  in the namespace `N` (`isLock`) protecting a proposition that fits at `s`. Persistent,
+  antitone in the scope (`real_mono`), extended by a new lock (`real_cons`).
+* **The static call specification** `lockScopedCalls s`: `newLock #()` takes `⎡P⎤` for a `P` that
+  fits at `s` and returns `l` with `knows l P` (at a larger scope); `acquire l`, with
+  `knows l P`, returns `⎡P⎤`; `release l`, with `knows l P` and `⎡P⎤`, returns. Its interface is
+  `lockScopedIface s`; the client rules (`pwp_newLock_scoped`, `pwp_acquire_scoped`,
+  `pwp_release_scoped`) hold against every interface that contains it.
+* **Clients**, verified with the ordinary rules of the judgment only: a function `mkCounter` that
+  creates a lock, called twice under bind (`twoCounters_spec`); a slot holding a task whose
+  resource is a judgment of the level `s`, created by a function (`mkSlot_spec`, `runSlot_spec`,
+  `mainSlot_spec`); a lock handed to two forked threads (`mainFork_spec`); and a spawner that
+  creates unboundedly many locks, by parameterized coinduction (`spawner_spec`).
+* **Linking, directly.** `pwp_scoped_link`: the lifted judgment of a client at a scope `σ` whose
+  locks exist (`real s N σ`) is the closed base judgment of the client at the level `b > s`. It is
+  proved by coinduction in the base logic, over the configurations of the client at some scope
+  whose locks exist and the configurations inside a call of the lock (bind, by hand); a call of
+  `newLock` allocates the lock invariant and continues at the extended scope. Closed safety of the
+  forking client and of the spawner follows by adequacy (`mainFork_safe`, `mainSpawn_safe`). -/
 
 noncomputable section
 
@@ -675,6 +701,351 @@ theorem mainSlot_spec [Iface.Sub (lockScopedIface s) J] {f a : Val} :
   iexact Hk
 
 end Slot
+
+/-! ## Linking: the scopes are real
+
+The lifted judgment of a client of the scoped lock, at a scope `σ` whose locks exist (`real σ`),
+gives the base judgment of the client as a closed program. It is proved directly, by coinduction
+in the base logic (`pwp_coind_bot_strong`), over two families: the configurations of the client at
+some scope whose locks exist (`scopedCfg`), and the configurations in which the client is inside a
+call of the lock, running the code of the lock, with the rest of the client waiting in an
+evaluation context (`callCfg`). A call returns at a larger scope (a new lock) or at the same scope
+(acquire, release), whose locks exist. -/
+
+section Link
+
+variable [InvGS I QBase U] {s b : I} {N : Name → Prop}
+
+omit [InvGS I QBase U] in
+/-- The interface of the scoped lock at a configuration, unfolded. -/
+theorem lockScopedIface_eq {W : SCfg I U → SProp I U} {E : NSet (IName I)} {e : Exp}
+    {Φ : Val → SProp I U} :
+    (lockScopedIface s) W (E, e, Φ) = iprop(∃ (ctx : Exp → Exp) (e' : Exp),
+      ⌜Context ctx ∧ e = ctx e'⌝ ∗
+      ((∃ P : QProp I U, ⌜e' = hl(v(&newLockV) #()) ∧ Fits s P⌝ ∗ ⎡P⎤ ∗
+          ∀ l, knows l P -∗ W (E, ctx (ofVal l), Φ)) ∨
+        (∃ (l : Val) (P : QProp I U), ⌜e' = hl(v(&acquireV) v(&l))⌝ ∗ knows l P ∗
+          (⎡P⎤ -∗ W (E, ctx (ofVal hl_val(#())), Φ))) ∨
+        (∃ (l : Val) (P : QProp I U), ⌜e' = hl(v(&releaseV) v(&l))⌝ ∗ knows l P ∗ ⎡P⎤ ∗
+          W (E, ctx (ofVal hl_val(#())), Φ)))) :=
+  rfl
+
+omit [InvGS I QBase U] in
+/-- A wand out of `knows l P`, at a scope, is used at a larger scope that knows `l`. -/
+theorem wand_knows_at {l : Val} {P : QProp I U} {Q : SProp I U} {σ σ' : (scopeIndex I U).car}
+    (hle : (scopeIndex I U).rel.le σ σ') (hm : (l, P) ∈ σ') :
+    (iprop(knows l P -∗ Q)).monPred_at σ ⊢ Q.monPred_at σ' := by
+  refine (MonPred.monPred_at_wand (I := scopeIndex I U) σ _ _).1.trans ?_
+  refine (forall_elim (PROP := QProp I U) σ').trans ?_
+  refine (pure_imp_elim hle).trans ?_
+  exact (sep_emp.2.trans (sep_mono_right (pure_intro hm))).trans wand_elim_left
+
+variable (s b N) in
+/-- The configurations of a client of the scoped lock, at the level `b`, at some scope whose locks
+exist, at a mask that contains the names of the locks. -/
+def scopedCfg (a : Cfg I U) : QProp I U :=
+  iprop(∃ σ : (scopeIndex I U).car, ⌜NSet.Subset (nspace s N) a.1⌝ ∗ real s N σ ∗
+    (pwp (cut b) (liftDec (dec InvGS.interp)) (lockScopedIface s) ⊥ a.1 a.2.1
+      (fun v => iprop(⎡a.2.2 v⎤))).monPred_at σ)
+
+variable (s b N) in
+/-- The configurations of a client inside a call of the scoped lock: the code of the lock runs
+(a base judgment of the level `b`), and the client waits in the evaluation context `ctx`; the call
+returns, after a masked update, into a configuration of `scopedCfg`. -/
+def callCfg (a : Cfg I U) : QProp I U :=
+  iprop(∃ (ctx : Exp → Exp) (e₀ : Exp) (Ψ : Val → QProp I U),
+    ⌜Context ctx ∧ a.2.1 = ctx e₀ ∧ toVal e₀ = none⌝ ∗ pwpAt b (∅ : QIface I U) ⊥ a.1 e₀ Ψ ∗
+    ∀ v, Ψ v -∗ fupd (cut b) (dec InvGS.interp) a.1 a.1
+      (scopedCfg s b N (a.1, ctx (ofVal v), a.2.2)))
+
+variable (s b N) in
+/-- The continuations of the proof of linking: a configuration of either family, or a closed
+base judgment. -/
+abbrev linkCont (a : Cfg I U) : QProp I U :=
+  iprop((scopedCfg s b N a ∨ callCfg s b N a) ∨ pwpAt b (∅ : QIface I U) ⊥ a.1 a.2.1 a.2.2)
+
+/-- A configuration of the client at a scope whose locks exist. -/
+theorem scopedCfg_intro {σ : (scopeIndex I U).car} {E : NSet (IName I)} {e : Exp}
+    {Φ : Val → QProp I U} (hE : NSet.Subset (nspace s N) E) :
+    real s N σ ∗ (pwp (cut b) (liftDec (dec InvGS.interp)) (lockScopedIface s) ⊥ E e
+      (fun v => iprop(⎡Φ v⎤))).monPred_at σ ⊢ scopedCfg s b N (E, e, Φ) := by
+  unfold scopedCfg
+  iintro ⟨Hr, H⟩
+  iexists σ
+  isplitr
+  · ipureintro; exact hE
+  isplitl [Hr]
+  · iexact Hr
+  · iexact H
+
+/-- A call of the lock under an evaluation context, running in the base logic, returning into
+`scopedCfg`. -/
+theorem callCfg_intro {ctx : Exp → Exp} (hctx : Context ctx) {e₀ : Exp} (he : toVal e₀ = none)
+    {E : NSet (IName I)} {Φ Ψ : Val → QProp I U} :
+    pwpAt b (∅ : QIface I U) ⊥ E e₀ Ψ ∗
+      (∀ v, Ψ v -∗ fupd (cut b) (dec InvGS.interp) E E (scopedCfg s b N (E, ctx (ofVal v), Φ))) ⊢
+      callCfg s b N (E, ctx e₀, Φ) := by
+  unfold callCfg
+  iintro ⟨Hwp, HK⟩
+  iexists ctx, e₀, Ψ
+  isplitr
+  · ipureintro; exact ⟨hctx, rfl, he⟩
+  isplitl [Hwp]
+  · iexact Hwp
+  · iexact HK
+
+/-- **The step of a call.** The code of the lock takes a step under the evaluation context of
+the client; when it returns, the client continues in `scopedCfg`. (Bind, by hand.) -/
+theorem callCfg_step (a : Cfg I U) :
+    callCfg s b N a ⊢
+      wpStep (cut b) (dec InvGS.interp) (∅ : QIface I U) (linkCont s b N) a := by
+  obtain ⟨E, e', Φ⟩ := a
+  have hunf : ∀ (e₀ : Exp) (Ψ : Val → QProp I U), pwpAt b (∅ : QIface I U) ⊥ E e₀ Ψ ⊢
+      fupd (cut b) (dec InvGS.interp) E E iprop(wpPre (cut b) (dec InvGS.interp)
+        (fun a => pwpAt b (∅ : QIface I U) ⊥ a.1 a.2.1 a.2.2) (E, e₀, Ψ) ∨ False) :=
+    fun _ _ => pwp_unfold_bot.1
+  rw [wpStep_eq, callCfg]
+  iintro ⟨%ctx, %e₀, %Ψ, %h, Hwp, HK⟩
+  obtain ⟨hctx, rfl, he⟩ := h
+  haveI := hctx
+  imod hunf e₀ Ψ $$ Hwp with (Hwp | %hf)
+  · imodintro
+    ileft
+    rw [wpPre_of_toVal_none (hctx.toVal_eq_none_fill he), wpPre_of_toVal_none he]
+    iintro %σ HSI
+    imod Hwp $$ HSI with ⟨%hred, Hwp⟩
+    imodintro
+    isplitr
+    · ipureintro; exact Context.reducible_fill ctx hred
+    iintro %obs %e₂' %σ₂ %efs %hstep
+    obtain ⟨e₂, rfl, hstep'⟩ := hctx.primStep_fill_inv he hstep
+    imod Hwp $$ %obs %e₂ %σ₂ %efs %hstep' with ⟨HSI, Hwp, Hefs⟩
+    cases h₂ : toVal e₂ with
+    | none =>
+      imodintro
+      isplitl [HSI]
+      · iexact HSI
+      isplitl [Hwp HK]
+      · ileft
+        iright
+        iapply callCfg_intro hctx h₂
+        isplitl [Hwp]
+        · iexact Hwp
+        · iexact HK
+      · iapply BigSepL.bigSepL_mono fun _ => or_intro_r
+        iexact Hefs
+    | some v =>
+      obtain rfl := coe_of_toVal_eq_some h₂
+      imod pwp_value_inv $$ Hwp with Hv
+      imod HK $$ %v Hv with HA
+      imodintro
+      isplitl [HSI]
+      · iexact HSI
+      isplitl [HA]
+      · ileft
+        ileft
+        iexact HA
+      · iapply BigSepL.bigSepL_mono fun _ => or_intro_r
+        iexact Hefs
+  · exact hf.elim
+
+omit [InvGS I QBase U] in
+/-- `knows l P` at a scope: the scope contains `(l, P)`. -/
+theorem knows_at_elim {l : Val} {P : QProp I U} {σ : (scopeIndex I U).car} :
+    (knows l P).monPred_at σ ⊢ iprop(⌜(l, P) ∈ σ⌝) :=
+  .rfl
+
+variable (s b) in
+/-- The lifted judgment of a client of the scoped lock at the level `b`, at the empty hypothesis,
+at a configuration. -/
+abbrev liftedWp (a : SCfg I U) : SProp I U :=
+  pwp (cut b) (liftDec (dec InvGS.interp)) (lockScopedIface s) ⊥ a.1 a.2.1 a.2.2
+
+/-- **The step of a client.** A step of the lifted judgment, at a scope whose locks exist, is a
+step of the base judgment into `scopedCfg` (at the same scope: `real σ` is persistent and goes to
+the reduct and to every forked thread); a call of the scoped lock runs the code of the lock
+(`callCfg`): `newLock` allocates the lock invariant from the resource, and returns at the scope
+extended by the new lock; `acquire` and `release` use the lock that the scope knows. -/
+theorem scopedCfg_step (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hsb : s < b) (a : Cfg I U) :
+    scopedCfg s b N a ⊢
+      wpStep (cut b) (dec InvGS.interp) (∅ : QIface I U) (linkCont s b N) a := by
+  obtain ⟨E, e, Φ⟩ := a
+  have hS : NSet.Subset (nspace s N) (cut b) := nspace_subset_cut hsb
+  have hcall : ∀ e', callCfg s b N (E, e', Φ) ⊢ fupd (cut b) (dec InvGS.interp) E E
+      iprop(wpPre (cut b) (dec InvGS.interp) (linkCont s b N) (E, e', Φ) ∨
+        (∅ : QIface I U) (linkCont s b N) (E, e', Φ)) :=
+    fun e' => callCfg_step (E, e', Φ)
+  rw [wpStep_eq, scopedCfg]
+  iintro ⟨%σ, %hE, #Hr, H⟩
+  have hunf : (liftedWp s b (E, e, fun v => iprop(⎡Φ v⎤))).monPred_at σ ⊢
+      fupd (cut b) (dec InvGS.interp) E E iprop(
+        (wpPre (cut b) (liftDec (dec InvGS.interp)) (liftedWp s b)
+          (E, e, fun v => iprop(⎡Φ v⎤))).monPred_at σ ∨
+        ((lockScopedIface s) (liftedWp s b) (E, e, fun v => iprop(⎡Φ v⎤))).monPred_at σ) := by
+    have h₁ := entails_at.mp (pwp_unfold_bot (S := cut b) (d := liftDec (dec InvGS.interp))
+      (J := lockScopedIface s) (E := E) (e := e) (Φ := fun v => iprop(⎡Φ v⎤))).1 σ
+    exact h₁.trans (monPred_at_fupd_liftDec (I := scopeIndex I U) (S := cut b)
+      (d := dec InvGS.interp) σ).1
+  have hWE : ∀ e' (Φ' : Val → QProp I U), real s N σ ∗
+      (liftedWp s b (E, e', fun v => iprop(⎡Φ' v⎤))).monPred_at σ ⊢ linkCont s b N (E, e', Φ') :=
+    fun _ _ => (scopedCfg_intro hE).trans (or_intro_l.trans or_intro_l)
+  have hWS : ∀ e' (Φ' : Val → QProp I U), real s N σ ∗
+      (liftedWp s b (cut b, e', fun v => iprop(⎡Φ' v⎤))).monPred_at σ ⊢
+        linkCont s b N (cut b, e', Φ') :=
+    fun _ _ => (scopedCfg_intro hS).trans (or_intro_l.trans or_intro_l)
+  ihave H := hunf $$ H
+  imod H
+  icases H with (H | H)
+  · -- A step of the program.
+    imodintro
+    ileft
+    iapply monPred_at_wpPre_liftDec_elim_frame (R := real s N σ) hWE hWS
+    isplitl []
+    · iexact Hr
+    · iexact H
+  · -- A call of the scoped lock.
+    rw [lockScopedIface_eq]
+    icases H with ⟨%ctx, %e₀, %h, H⟩
+    obtain ⟨hctx, rfl⟩ := h
+    icases H with (⟨%P, %hP, HP, HK⟩ | ⟨%l, %P, %hl, Hk, HK⟩ | ⟨%l, %P, %hl, Hk, HP, HK⟩)
+    · -- `newLock`: allocate the lock invariant, and extend the scope.
+      obtain ⟨rfl, hfits⟩ := hP
+      iapply hcall
+      iapply callCfg_intro (Ψ := fun v => iprop(∃ c : Loc, ⌜v = hl_val(#c)⌝ ∗ c ↦ hl_val(#false)))
+        hctx rfl
+      isplitl []
+      · iapply newLock_spec
+        iintro %c Hc
+        iexists c
+        isplitr
+        · ipureintro; rfl
+        · iexact Hc
+      · iintro %v ⟨%c, %hv, Hc⟩
+        subst hv
+        haveI : HasRank P s := ⟨hfits⟩
+        imod isLock_alloc (D := InvGS.interp) (r := s) (N := N) (P := P) (c := c) (E := E) hN hS
+          $$ [Hc HP] with #Hl
+        · isplitl [Hc]
+          · iexact Hc
+          · iexact HP
+        imodintro
+        iapply scopedCfg_intro (σ := (hl_val(#c), P) :: σ) hE
+        isplitl []
+        · iapply real_cons hfits
+          isplitl []
+          · iexact Hr
+          · iexact Hl
+        · ispecialize HK $$ %(hl_val(#c))
+          iapply wand_knows_at (scope_le_cons σ _) (List.mem_cons_self ..)
+          iexact HK
+    · -- `acquire`: the scope knows the lock.
+      subst hl
+      icases knows_at_elim $$ Hk with %hm
+      icases real_lookup hm $$ Hr with ⟨%hfits, #Hl⟩
+      haveI : HasRank P s := ⟨hfits⟩
+      iapply hcall
+      iapply callCfg_intro (Ψ := fun v => iprop(⌜v = hl_val(#())⌝ ∗ P)) hctx rfl
+      isplitl []
+      · iapply acquire_spec (D := InvGS.interp) hS hE
+        iexact Hl
+      · iintro %v ⟨%hv, HP⟩
+        subst hv
+        imodintro
+        iapply scopedCfg_intro (σ := σ) hE
+        isplitl []
+        · iexact Hr
+        · ihave HK := MonPred.monPred_wand_force σ _ _ $$ HK
+          iapply HK
+          iexact HP
+    · -- `release`: the scope knows the lock.
+      subst hl
+      icases knows_at_elim $$ Hk with %hm
+      icases real_lookup hm $$ Hr with ⟨%hfits, #Hl⟩
+      haveI : HasRank P s := ⟨hfits⟩
+      iapply hcall
+      iapply callCfg_intro (Ψ := fun v => iprop(⌜v = hl_val(#())⌝)) hctx rfl
+      isplitl [HP]
+      · ihave Hrel := release_spec (D := InvGS.interp) (N := N) (l := l) (P := P) hS hE $$ Hl
+        iapply Hrel
+        iexact HP
+      · iintro %v %hv
+        subst hv
+        imodintro
+        iapply scopedCfg_intro (σ := σ) hE
+        isplitl []
+        · iexact Hr
+        · iexact HK
+
+/-- **Linking the scoped locks.** The lifted judgment of a client of the scoped lock at the level
+`b`, at a scope `σ` whose locks (of rank `s < b`, in the namespace `N`) exist, at a mask that
+contains the names of the locks, gives the base judgment of the client as a closed program at the
+level `b`. By coinduction in the base logic (`pwp_coind_bot_strong`), over `scopedCfg` and
+`callCfg`; no linking theorem is used. -/
+theorem pwp_scoped_link (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hsb : s < b)
+    {σ : (scopeIndex I U).car} {E : NSet (IName I)} (hE : NSet.Subset (nspace s N) E) {e : Exp}
+    {Φ : Val → QProp I U} :
+    real s N σ ∗ (pwp (cut b) (liftDec (dec InvGS.interp)) (lockScopedIface s) ⊥ E e
+      (fun v => iprop(⎡Φ v⎤))).monPred_at σ ⊢ pwpAt b (∅ : QIface I U) ⊥ E e Φ := by
+  refine (scopedCfg_intro hE).trans ((or_intro_l (Q := callCfg s b N (E, e, Φ))).trans ?_)
+  refine pwp_coind_bot_strong (X := fun a => iprop(scopedCfg s b N a ∨ callCfg s b N a)) ?_
+  intro a
+  exact or_elim (scopedCfg_step hN hsb a) (callCfg_step a)
+
+/-- **Client 3, closed.** The main program of client 3, as a closed program at the level `b`: its
+lifted judgment at the empty scope (`mainFork_spec`, against the static interface of the scoped
+lock), linked (`pwp_scoped_link`), for locks of rank `s < b`. -/
+theorem mainFork_closed (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hsb : s < b) :
+    ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&mainForkV) #())
+      (fun v => iprop(⌜v = hl_val(#())⌝)) := by
+  have h : ⊢ (pwp (cut b) (liftDec (dec InvGS.interp)) (lockScopedIface s) ⊥ (cut b)
+      hl(v(&mainForkV) #()) (fun v => iprop(⎡(iprop(⌜v = hl_val(#())⌝) : QProp I U)⎤)) :
+        SProp I U) :=
+    mainFork_spec (s := s)
+  exact (emp_sep.2.trans (sep_mono real_nil (entails_at.mp h []))).trans
+    (pwp_scoped_link (N := N) hN hsb (nspace_subset_cut hsb))
+
+/-- **Client 4, closed.** The spawner, which creates unboundedly many locks, as a closed program at
+the level `b`. -/
+theorem mainSpawn_closed (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hsb : s < b)
+    {Φ : Val → QProp I U} :
+    ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&mainSpawnV) #()) Φ := by
+  have h : ⊢ (pwp (cut b) (liftDec (dec InvGS.interp)) (lockScopedIface s) ⊥ (cut b)
+      hl(v(&mainSpawnV) #()) (fun v => iprop(⎡Φ v⎤)) : SProp I U) :=
+    mainSpawn_spec (s := s)
+  exact (emp_sep.2.trans (sep_mono real_nil (entails_at.mp h []))).trans
+    (pwp_scoped_link (N := N) hN hsb (nspace_subset_cut hsb))
+
+end Link
+
+/-! ## The closed world -/
+
+open Lock (NoLabels noLabelDec) in
+/-- **Client 3 is safe.** From the empty heap, however the main thread and the two forked threads
+interleave, no thread of `mainFork #()` is ever stuck, and if the main thread returns, it returns
+`#()` (`pwpAt_adequacy` at the ranks `Nat` with no application labels, at the level `1`, with the
+locks at rank `0`, in the namespace of all the local names). -/
+theorem mainFork_safe (es' : List Exp) (σ' : State)
+    (hsteps : ([hl(v(&mainForkV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
+    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#())) := by
+  letI : InvGS Nat QBase NoLabels := ⟨noLabelDec⟩
+  have hx : ✓ ((HeapCam.auth (heapOf default), unit) : QBase) :=
+    ⟨HeapCam.auth_valid _, unit_valid⟩
+  refine pwpAt_adequacy (U := NoLabels) (b := 1) (φ := fun v => v = hl_val(#())) hx .rfl ?_
+    es' σ' hsteps
+  exact mainFork_closed (s := 0) (N := fun _ => True) exists_not_mem Nat.zero_lt_one
+
+open Lock (NoLabels noLabelDec) in
+/-- **Client 4 is safe.** From the empty heap, no thread of `mainSpawn #()` (which creates a lock
+at every round and forks a user of it) is ever stuck. -/
+theorem mainSpawn_safe (es' : List Exp) (σ' : State)
+    (hsteps : ([hl(v(&mainSpawnV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
+    ∀ e' ∈ es', NotStuck (e', σ') := by
+  letI : InvGS Nat QBase NoLabels := ⟨noLabelDec⟩
+  have hx : ✓ ((HeapCam.auth (heapOf default), unit) : QBase) :=
+    ⟨HeapCam.auth_valid _, unit_valid⟩
+  refine (pwpAt_adequacy (U := NoLabels) (b := 1) (φ := fun _ => True) hx .rfl ?_
+    es' σ' hsteps).1
+  exact mainSpawn_closed (s := 0) (N := fun _ => True) exists_not_mem Nat.zero_lt_one
 
 end LockScoped
 end NoStepIndex

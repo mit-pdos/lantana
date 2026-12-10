@@ -27,7 +27,8 @@ same `pwp`, at another logic.
   that index (`monPred_at_fupd_liftDec`). The step functional at an index, for embedded
   postconditions, is the base step functional at the family of the continuations taken at that
   index (`monPred_at_wpPre_liftDec_elim`), and conversely at every larger index
-  (`monPred_at_wpPre_liftDec_intro`).
+  (`monPred_at_wpPre_liftDec_intro`); `monPred_at_wpPre_liftDec_elim_frame` carries a persistent
+  base resource along (the step case of an interpretation of a lifted judgment at an index).
 * **Sanity: closed judgments agree.** A closed base judgment embeds into a closed lifted one
   (`pwp_embed_closed`), and a closed lifted judgment with an embedded postcondition is, at every
   index, a closed base one (`monPred_at_pwp_closed`). Both are direct coinductions (`pwp_coind`).
@@ -129,7 +130,8 @@ variable {I : BiIndex} {PROP : Type _} [BI PROP] {State Val : Type _}
 
 /-- The program interface of the logic of monotone predicates: the state interpretation and the
 postcondition of forked threads are embedded. Low priority: for HeapLang, the instance derived
-from the lifted heap (`heapLangProgramG`) is found first; it is the same (`liftsProgramG_heapLang`). -/
+from the lifted heap (`heapLangProgramG`) is found first; it is the same
+(`liftsProgramG_heapLang`). -/
 instance (priority := low) programGMonPred [ProgramG PROP State Val] :
     ProgramG (MonPred I PROP) State Val where
   stateInterp σ := iprop(⎡stateInterp (PROP := PROP) σ⎤)
@@ -274,6 +276,58 @@ theorem monPred_at_wpPre_liftDec_elim
     · ihave Hefs := (MonPred.monPred_at_big_sepL i _ efs).1 $$ Hefs
       iapply bigSepL_mono fun _ => hW _ _ _
       iexact Hefs
+
+/-- `monPred_at_wpPre_liftDec_elim` with a persistent frame `R` of the base logic, which every
+continuation receives, and with the family carried over only at the two masks at which the
+continuations of a step are: the mask `E` of the reduct and the domain `S` of the forked threads.
+This is the step case of a proof by coinduction that interprets a lifted judgment at an index
+with resources (`R`) that hold at that index. -/
+theorem monPred_at_wpPre_liftDec_elim_frame {R : PROP} [Persistent R]
+    {W : NSet Nm × Expr × (Val → MonPred I PROP) → MonPred I PROP}
+    {W₀ : NSet Nm × Expr × (Val → PROP) → PROP} {i : I.car} {E : NSet Nm} {e : Expr}
+    {Φ : Val → PROP}
+    (hWE : ∀ e' (Φ' : Val → PROP),
+      R ∗ (W (E, e', fun v => iprop(⎡Φ' v⎤))).monPred_at i ⊢ W₀ (E, e', Φ'))
+    (hWS : ∀ e' (Φ' : Val → PROP),
+      R ∗ (W (S, e', fun v => iprop(⎡Φ' v⎤))).monPred_at i ⊢ W₀ (S, e', Φ')) :
+    R ∗ (wpPre S (liftDec d) W (E, e, fun v => iprop(⎡Φ v⎤))).monPred_at i ⊢
+      wpPre S d W₀ (E, e, Φ) := by
+  cases h : toVal e with
+  | some v =>
+    rw [wpPre_of_toVal_some h, wpPre_of_toVal_some h]
+    exact sep_elim_right.trans (monPred_at_fupd_liftDec i).1
+  | none =>
+    rw [wpPre_of_toVal_none h, wpPre_of_toVal_none h, LiftsProgramG.forkPost_eq (I := I)]
+    simp only [LiftsProgramG.stateInterp_eq (I := I) (PROP := PROP)]
+    iintro ⟨#HR, H⟩ %σ HSI
+    ispecialize H $$ %σ
+    ihave H := MonPred.monPred_wand_force i _ _ $$ H
+    ispecialize H $$ HSI
+    ihave H := (monPred_at_fupd_liftDec i).1 $$ H
+    imod H with ⟨%hred, H⟩
+    imodintro
+    isplitr
+    · ipureintro; exact hred
+    iintro %obs %e₂ %σ₂ %efs %hstep
+    ispecialize H $$ %obs %e₂ %σ₂ %efs %hstep
+    ihave H := (monPred_at_fupd_liftDec i).1 $$ H
+    imod H with ⟨HSI, H, Hefs⟩
+    imodintro
+    isplitl [HSI]
+    · iexact HSI
+    isplitl [H]
+    · iapply hWE
+      isplitr
+      · iexact HR
+      · iexact H
+    · ihave Hefs := (MonPred.monPred_at_big_sepL i _ efs).1 $$ Hefs
+      iapply bigSepL_impl $$ Hefs
+      imodintro
+      iintro %k %x %_ Hx
+      iapply hWS
+      isplitr
+      · iexact HR
+      · iexact Hx
 
 /-- The base step functional at a family `W₀` whose configurations give those of the lifted
 family at every index above `i` (with embedded postconditions) gives the step functional at the
