@@ -485,11 +485,10 @@ theorem fn_link_alloc [TableFits r Pre Post] (h : r < b)
 
 end Link
 
-/-! ## Landin's knot -/
+/-! ## Recursion through the token -/
 
-/-- Landin's knot: a cell `l` holds a function; the function stored last reads `l` and calls what
-it finds, which is itself. The two `λ` are evaluated at run time: two creations. -/
-def knotV : Val := hl_val(λ _, let l := ref(λ x, x); l ← (λ x, (!l) x); (!l) #())
+/-- A recursive function that calls itself for ever, created at run time and called. -/
+def spinV : Val := hl_val(λ _, (rec f x := f x) #())
 
 /-- The constant precondition `True`. -/
 abbrev truePre : Val → Val → FProp I U := fun _ _ => iprop(True)
@@ -500,6 +499,46 @@ abbrev truePost : Val → Val → Val → FProp I U := fun _ _ _ => iprop(True)
 /-- The constant table fits at every rank. -/
 instance tableFits_true (r : I) : TableFits r (truePre (I := I) (U := U)) truePost :=
   ⟨fun _ _ => fits_true r, fun _ _ _ => fits_true r⟩
+
+section Spin
+
+variable [InvGS I FBase U] {r : I} {γ : Nat}
+
+/-- The recursive function `rec f x := f x` is created at the entry `#()` of the constant table;
+its body, at the reduct `fv a` of `fv a`, is the call of `fv` itself, through the token the body
+is given (no later, no invariant, no induction). Then it is called. -/
+theorem spin_spec :
+    ⊢ pwpAt r (fnIface (U := U) r γ truePre truePost) ⊥ (cut r) hl(v(&spinV) #())
+      (fun _ => iprop(True)) := by
+  hl_rec
+  hl_bind
+  iapply pwp_fn_create (r := r) (γ := γ) (Pre := truePre) (Post := truePost) (x := hl_val(#()))
+  isplitr
+  · iintro !> %a #Htok -
+    hl_norm
+    iapply pwp_fn_call (r := r) (γ := γ) (Pre := truePre) (Post := truePost) (NSet.Subset.refl _)
+    isplitr
+    · iexact Htok
+    isplitr
+    · itrivial
+    · iintro %v -
+      itrivial
+  iintro #Htok
+  iapply pwp_fn_call (r := r) (γ := γ) (Pre := truePre) (Post := truePost) (NSet.Subset.refl _)
+  isplitr
+  · iexact Htok
+  isplitr
+  · itrivial
+  · iintro %v -
+    itrivial
+
+end Spin
+
+/-! ## Landin's knot -/
+
+/-- Landin's knot: a cell `l` holds a function; the function stored last reads `l` and calls what
+it finds, which is itself. The two `λ` are evaluated at run time: two creations. -/
+def knotV : Val := hl_val(λ _, let l := ref(λ x, x); l ← (λ x, (!l) x); (!l) #())
 
 section Knot
 
@@ -776,6 +815,13 @@ theorem counters_safe (es' : List Exp) (σ' : State)
     ∀ e' ∈ es', NotStuck (e', σ') :=
   (fn_adequacy (r := 0) counterPre counterPost (φ := fun _ => True) counters_spec es' σ'
     hsteps).1
+
+/-- **The recursive function is safe**: from the empty heap, no thread of any reachable
+configuration of `spin ()` is stuck (`fn_adequacy`, at the level `0`). -/
+theorem spin_safe (es' : List Exp) (σ' : State)
+    (hsteps : ([hl(v(&spinV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
+    ∀ e' ∈ es', NotStuck (e', σ') :=
+  (fn_adequacy (r := 0) truePre truePost (φ := fun _ => True) spin_spec es' σ' hsteps).1
 
 end Closed
 
