@@ -620,8 +620,8 @@ instance stratified_coopDec : Stratified coopDec := ⟨fun _ u => nomatch u⟩
 /-- **Safety** of every program of the cooperative kernel (`CoopCode P sw`) whose switch at `sw`
 is a switch point of `Sw` with an implementation (`hlink`): from `coopInit`, however the two harts
 interleave, no thread of any reachable configuration is stuck (`CoopCode.wp`, `pwp_adequacy`). -/
-theorem CoopCode.safe {P : Program} {Sw : Nat → Prop} {sw : Nat} (hP : CoopCode P sw)
-    (hSw : Sw sw) (hlink : SwtchLinked 1 coopDec P Sw coopCs coopPay storeN)
+theorem CoopCode.safe (hP : CoopCode P sw) (hSw : Sw sw)
+    (hlink : SwtchLinked 1 coopDec P Sw coopCs coopPay storeN)
     (es' : List (MExpr P)) (σ' : MState) (hsteps : ([.boot], coopInit) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') := by
   obtain ⟨b, hb, hinit⟩ := exists_heap_init (I := Nat) (G := Unit) (U := CoopLabels) coopInit

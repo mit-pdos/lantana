@@ -410,8 +410,9 @@ theorem bigSepL_mem_acc₂ {PROP : Type _} [BI PROP] {A : Type _} [DecidableEq A
 (both in `cs`): for `tokB old` and `tokA new`, the slots give `tokA old`, `tokB new` and the record
 of `new`, and take the record of `old` back. The slot of `old` holds `tokA old`, since the caller
 holds `tokB old`, and the slot of `new` holds the record of `new` with `tokB new`, since the caller
-holds `tokA new`; so the two contexts differ. Every implementation of the switch makes this
-exchange while the store is open. -/
+holds `tokA new`; so the two contexts differ. An implementation of the switch makes this exchange
+while the store is open, around the step that reads the target's save cell (`swtch_linked`,
+`routine_linked`). -/
 theorem slots_exchange {old new : Nat} (hold : old ∈ cs) (hnew : new ∈ cs) :
     iprop(([∗list] c ∈ cs, slot b D P Sw cs Pay c) ∗ tokB old ∗ tokA new) ⊢
       iprop(tokA old ∗ tokB new ∗ record b D P Sw cs Pay new ∗
@@ -473,7 +474,8 @@ the store's names, the store's handle and a switch whose caller's continuation i
 weakest precondition over `cut b ∪ nspace b N` at the mask `E` into the linked family. It is the
 part of the hypothesis `hlink` of `pwp_link` that depends on the code at the switch points; the
 deposit and the withdrawal are implemented for every `Sw` (`deposit_linked`, `withdraw_linked`).
-The `swtch` instruction is one (`swtch_linked`, at `IsSwtch P`). -/
+The `swtch` instruction is one implementation (`swtch_linked`, at `IsSwtch P`), a routine of three
+instructions another (`routine_linked` in `Examples/Kernel/SwtchRoutine.lean`). -/
 def SwtchLinked [Stratified D] [PayFits b Pay] : Prop :=
   ∀ {E : NSet (IName I)} {e : MExpr P} {Φ : Empty → KProp I U}, NSet.Subset (nspace b N) E →
     invP N (store b D P Sw cs Pay) ∗
