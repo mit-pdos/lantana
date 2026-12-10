@@ -52,7 +52,8 @@ abbrev aForkret : Nat := 47
 abbrev aBody : Nat := 51
 
 /-- `forkret`: release the lock of the process named by `curAddr h`, then run the body. -/
-def forkretCode : List (Nat × Instr) := [(47, .load .k0 .tp 1)] ++ releaseCode 48 ++ [(50, .j aBody)]
+def forkretCode : List (Nat × Instr) :=
+  [(47, .load .k0 .tp 1)] ++ releaseCode 48 ++ [(50, .j aBody)]
 
 /-- The body: increment the counter of the running process, yield, for ever. -/
 def bodyCode : List (Nat × Instr) :=
