@@ -15,14 +15,14 @@ precondition (`Program/WeakestPre.lean`) against the interface of the store, at 
 hypothesis, `kwp b D P cs Pay := pwp (cut b) (dec D) (storeIface b D P cs Pay) ⊥`. The interface
 `storeIface` has three operations:
 
-* `swtchSpec`, the `swtch` instruction of hart `h`, switching from the context `old` to the
-  context `new` (both in the list `cs` of contexts; a context `c` is the address of its save cell
-  `Cell.mem c`). The caller gives its registers, its own save cell, the token `tokB old` ("the
-  running code is `old`"), the token `tokA new` (the right to resume `new`), a wand that builds the
-  *payload* `Pay new h` for the target from what the caller still has and the token `tokA old` it
-  gets back, and its own continuation, an *opaque* wand into the family of continuations `W`, to
-  be resumed at its return address `aret` on any hart `h'` with the payload `Pay old h'`. Nothing
-  is assumed about the target's code.
+* `swtchSpec`, the `swtch` instruction of hart `h`, at any mask that contains `cut b`, switching
+  from the context `old` to the context `new` (both in the list `cs` of contexts; a context `c` is
+  the address of its save cell `Cell.mem c`). The caller gives its registers, its own save cell,
+  the token `tokB old` ("the running code is `old`"), the token `tokA new` (the right to resume
+  `new`), a wand that builds the *payload* `Pay new h` for the target from what the caller still
+  has and the token `tokA old` it gets back, and its own continuation, an *opaque* wand into the
+  family of continuations `W` at the mask `cut b`, to be resumed at its return address `aret` on
+  any hart `h'` with the payload `Pay old h'`. Nothing is assumed about the target's code.
 * `depositSpec`, for code that creates a context (a fork): a ghost-only operation that parks the
   continuation `resume W c a` of a new context `c` with its save cell and `tokB c`, in exchange
   for `tokA c`, followed by an ordinary step.
@@ -40,15 +40,22 @@ resuming `c` with `tokA c` finds the record and `tokB c` and leaves `tokA c`; de
 does (`fits_pwp_bot`, with the interface preserving fitting, `fits_storeIface`) and the payloads do
 (`PayFits`); so the store has rank `b` (`hasRank_store`).
 
+**Composability.** The interface is composable (`composable_storeIface`): every evaluation
+context of the machine is the identity (`context_eq`), there are no values, and each operation
+is monotone in the mask (the switch only asks for a mask that contains `cut b`). So `kwp` has
+bind, the rules of consequence and joint monotonicity: a thread's specification holds at any
+larger mask and over any larger domain (`kwp_mono_world`).
+
 **Linking.** Every operation is implemented by real steps over `S ∪ T` (`storeIface_linked`, the
 hypothesis of `pwp_link`): the switch is the machine rule of `swtch` with the store opened
 around the step (`swtch_linked`): the target's record is taken out with `tokA new`, the caller's
 continuation is deposited as the record of `old` in exchange for `tokA old`, the store is closed,
-the payload is built and the target's continuation is resumed, landing in the linked family; the
-deposit and the withdrawal swap the tokens around an ordinary step (`deposit_linked`,
-`withdraw_linked`). The corollary `store_wp`: the store's handle and `kwp` over `S` at the mask
-`S` give a weakest precondition against the empty interface at the empty hypothesis over `S ∪ T`,
-for every thread (`run h` and `boot`), to which `pwp_adequacy` applies.
+the payload is built and the target's continuation, at `cut b`, is resumed at the caller's mask
+(`pwp_mask_mono`), landing in the linked family; the deposit and the withdrawal swap the tokens
+around an ordinary step (`deposit_linked`, `withdraw_linked`). The corollary `store_wp`: the
+store's handle and `kwp` over `S` at the mask `S` give a weakest precondition against the empty
+interface at the empty hypothesis over `S ∪ T`, for every thread (`run h` and `boot`), to which
+`pwp_adequacy` applies.
 
 **The client rules.** `step_swtch_iface` (the switch), `step_deposit_iface` (the deposit) and
 `step_withdraw_iface` (the withdrawal), in the style of `Rules.lean`, for any pair `(V, W)` with
@@ -119,20 +126,22 @@ abbrev resume (W : KCfg I U P → KProp I U) (c a : Nat) : KProp I U :=
   iprop(∀ h, Cell.pc h ↦ₘ a -∗ Cell.reg h .ra ↦ₘ a -∗ Cell.mem c ↦ₘ a -∗ tokB c -∗ Pay c h -∗
     W (cut b, .run h, post0))
 
-/-- The `swtch` operation (the brief's `Jsw`): hart `h` at the mask `cut b` is at a `swtch`
-instruction (address `asw`), from the context `old` (in `a0`) to the context `new` (in `t0`),
-both in `cs`, with the return address `aret` in `ra`; it holds its save cell, `tokB old` and
-`tokA new`, a wand that builds the target's payload `Pay new h` from what it still has and
-`tokA old`, and its own continuation, opaque, in `W`. -/
+/-- The `swtch` operation (the brief's `Jsw`): hart `h`, at a mask that contains `cut b`, is at a
+`swtch` instruction (address `asw`), from the context `old` (in `a0`) to the context `new` (in
+`t0`), both in `cs`, with the return address `aret` in `ra`; it holds its save cell, `tokB old`
+and `tokA new`, a wand that builds the target's payload `Pay new h` from what it still has and
+`tokA old`, and its own continuation, opaque, in `W` at the mask `cut b` (the mask of a parked
+continuation). -/
 def swtchSpec (W : KCfg I U P → KProp I U) (a : KCfg I U P) : KProp I U :=
   iprop(∃ h asw old new aret : Nat,
-    ⌜a.2.1 = .run h ∧ a.1 = cut b ∧ P.instr asw = some .swtch ∧ old ∈ cs ∧ new ∈ cs⌝ ∗
+    ⌜a.2.1 = .run h ∧ NSet.Subset (cut b) a.1 ∧ P.instr asw = some .swtch ∧ old ∈ cs ∧
+      new ∈ cs⌝ ∗
     Cell.pc h ↦ₘ asw ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h .a0 ↦ₘ old ∗ Cell.reg h .t0 ↦ₘ new ∗
     Cell.reg h .ra ↦ₘ aret ∗ (∃ v, Cell.mem old ↦ₘ v) ∗ tokB old ∗ tokA new ∗
     (Cell.ie h ↦ₘ 0 -∗ Cell.reg h .a0 ↦ₘ old -∗ Cell.reg h .t0 ↦ₘ new -∗ tokA old -∗
       Pay new h) ∗
     ∀ h', Cell.pc h' ↦ₘ aret -∗ Cell.reg h' .ra ↦ₘ aret -∗ Cell.mem old ↦ₘ aret -∗ tokB old -∗
-      Pay old h' -∗ W (a.1, .run h', a.2.2))
+      Pay old h' -∗ W (cut b, .run h', a.2.2))
 
 /-- The deposit operation (the brief's `Jdep`): the continuation `resume W c ad` of a context `c`
 of `cs`, with its save cell holding `ad` and `tokB c`, is parked in exchange for `tokA c`, and an
@@ -266,7 +275,8 @@ theorem fits_storeIface [Stratified D] [PayFits b Pay] (X : KCfg I U P → KProp
       (fun _ => fits_true b) X hX a ha
   refine Fits.or ?_ (Fits.or ?_ ?_)
   · unfold swtchSpec
-    have hX' : ∀ h', Fits b (X (a.1, .run h', a.2.2)) := fun _ => hX _ ha
+    have hX' : ∀ h', Fits b (X (cut b, .run h', a.2.2)) := fun _ =>
+      hX _ ⟨NSet.Subset.refl _, ha.2⟩
     fits_tac
     exact hX' _
   · unfold depositSpec
@@ -299,6 +309,51 @@ instance hasRank_store [Stratified D] [PayFits b Pay] : HasRank (store b D P cs 
   ⟨fits_store⟩
 
 end props
+
+/-! ## Composability -/
+
+section composable
+
+variable {b : I} {D : (r : I) → U (Carrier KBase U r) → KProp I U} {P : Program}
+  {cs : List Nat} {Pay : Nat → Nat → KProp I U}
+
+/-- The interface of the store is composable. It has no operation at a value, since the machine
+has no values. An operation under an evaluation context, with a frame, is the operation itself
+with the frame dropped: every evaluation context of the machine is the identity (`context_eq`)
+and all postconditions are equal (`post_eq`). An operation at a mask is one at any larger mask:
+the switch asks for a mask that contains `cut b` and resumes the caller at `cut b`, and the
+deposit and the withdrawal take an ordinary step (`wpPre_mono_world`). -/
+instance composable_storeIface : (storeIface b D P cs Pay).Composable where
+  not_value _ _ v _ := nomatch v
+  ctx_frame ctx _ F W E e Ψ Φ := by
+    rw [context_eq ctx e]
+    obtain rfl : Ψ = post0 := post_eq Ψ
+    obtain rfl : Φ = post0 := post_eq Φ
+    exact sep_elim_left.trans ((storeIface b D P cs Pay).mono (fun _ => or_intro_r) _)
+  mask_mono W hW E E' e Φ hE := by
+    have hw : wpPre (cut b) (dec D) W (E, e, Φ) ⊢ wpPre (cut b) (dec D) W (E', e, Φ) :=
+      wpPre_mono_world (fun _ _ _ => .rfl) hE (fun _ _ => hW _ _ _ _ hE) (fun _ _ => .rfl)
+    refine or_mono ?_ (or_mono ?_ ?_)
+    · unfold swtchSpec
+      exact exists_mono fun _ => exists_mono fun _ => exists_mono fun _ => exists_mono fun _ =>
+        exists_mono fun _ => sep_mono_left <| pure_mono fun ⟨h₁, h₂, h₃⟩ =>
+          ⟨h₁, NSet.Subset.trans h₂ hE, h₃⟩
+    · unfold depositSpec
+      exact exists_mono fun _ => exists_mono fun _ => sep_mono_right <| sep_mono_right <|
+        sep_mono_right <| sep_mono_right <| wand_mono_right hw
+    · unfold withdrawSpec
+      exact exists_mono fun _ => sep_mono_right <| sep_mono_right <| wand_mono_right <|
+        wand_mono_right hw
+
+/-- The specification of a kernel thread composes: `kwp` at the mask `E` holds over any domain
+`S'` that contains the cut at `b`, at any mask `E'` that contains `E`, against the store's
+interface (`pwp_mask_mono` and `pwp_mono_domain`, from `composable_storeIface`). -/
+theorem kwp_mono_world {S' E E' : NSet (IName I)} {e : MExpr P} {Φ : Empty → KProp I U}
+    (hS : NSet.Subset (cut b) S') (hE : NSet.Subset E E') :
+    kwp b D P cs Pay E e Φ ⊢ pwp S' (dec D) (storeIface b D P cs Pay) ⊥ E' e Φ :=
+  (pwp_mask_mono hE).trans (pwp_mono_domain hS)
+
+end composable
 
 /-! ## The store's accessor -/
 
@@ -364,12 +419,13 @@ abbrev storeLinked [Stratified D] [PayFits b Pay] : KCfg I U P → KProp I U :=
   linked (cut b) (dec D) (storeIface b D P cs Pay) (nspace b N) (invP N (store b D P cs Pay))
 
 /-- The switch is implemented: the machine rule of `swtch` at the pair `(linked ∨ pwp, pwp)`, with
-the store opened around the step. The target's record and `tokB new` are taken out with
-`tokA new`, the caller's continuation is deposited as the record of `old` with `tokB old` in
-exchange for `tokA old`, the store is closed, the target's payload is built and its continuation
-resumed, which lands in the linked family. -/
+the store opened around the step, at a mask `E` that contains `cut b` and is disjoint from the
+store's names. The target's record and `tokB new` are taken out with `tokA new`, the caller's
+continuation is deposited as the record of `old` with `tokB old` in exchange for `tokA old`, the
+store is closed, the target's payload is built and its continuation, at `cut b`, is resumed at
+the mask `E` (`pwp_mask_mono`), which lands in the linked family. -/
 theorem swtch_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : MExpr P}
-    {Φ : Empty → KProp I U} :
+    {Φ : Empty → KProp I U} (hE : NSet.Disjoint E (nspace b N)) :
     invP N (store b D P cs Pay) ∗
       swtchSpec b P cs Pay (fun a => kwp b D P cs Pay a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
         pwp (NSet.union (cut b) (nspace b N)) (dec D) ∅ (storeLinked b D P cs Pay N)
@@ -377,14 +433,15 @@ theorem swtch_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : ME
   unfold swtchSpec
   iintro ⟨#HR, %h, %asw, %old, %new, %aret, %hp, Hpc, Hie, Ha0, Ht0, Hra, ⟨%v, Hold⟩, HB, HA,
     Hpay, Hk⟩
-  obtain ⟨he, hE, hi, hold, hnew⟩ := hp
+  obtain ⟨he, hbE, hi, hold, hnew⟩ := hp
   obtain rfl : e = .run h := he
-  obtain rfl : E = cut b := hE
   obtain rfl : Φ = post0 := post_eq Φ
-  have hT : NSet.Subset (nspace b N) (NSet.union (cut b) (nspace b N)) := fun _ hk => Or.inr hk
+  have hTS : NSet.Subset (nspace b N) (NSet.union (cut b) (nspace b N)) :=
+    fun _ hk => Or.inr hk
+  have hTE : NSet.Subset (nspace b N) (NSet.union E (nspace b N)) := fun _ hk => Or.inr hk
   iapply step_swtch_fupd_ex pwp_hstep (r := aret) (x := old) (y := new) (m₁ := v)
-    (E' := NSet.diff (NSet.union (cut b) (nspace b N)) (nspace b N)) hi
-  imod store_acc hT hT $$ HR with ⟨Hst, Hclose⟩
+    (E' := NSet.diff (NSet.union E (nspace b N)) (nspace b N)) hi
+  imod store_acc hTS hTE $$ HR with ⟨Hst, Hclose⟩
   by_cases hon : old = new
   · subst hon
     icases bigSepL_mem_acc hold $$ Hst with ⟨Hs, -⟩
@@ -437,9 +494,10 @@ theorem swtch_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : ME
         iexact HA
     imodintro
     ileft
-    iapply linked_intro (cut_disjoint_nspace b N)
+    iapply linked_intro hE
     isplitr
     · iexact HR
+    iapply pwp_mask_mono hbE
     iapply Hresn $$ %h Hpc Hra Hmn HBn [Hpay Hie Ha0 Ht0 HAo]
     iapply Hpay $$ Hie Ha0 Ht0 HAo
   · iexfalso
@@ -529,7 +587,7 @@ theorem storeIface_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e
       storeIface b D P cs Pay (fun a => kwp b D P cs Pay a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
         pwp (NSet.union (cut b) (nspace b N)) (dec D) ∅ (storeLinked b D P cs Pay N)
           (NSet.union E (nspace b N)) e Φ :=
-  sep_or_left.1.trans (or_elim swtch_linked
+  sep_or_left.1.trans (or_elim (swtch_linked hE)
     (sep_or_left.1.trans (or_elim (deposit_linked hE) (withdraw_linked hE))))
 
 /-- **Linking.** The store's handle and the weakest precondition of thread code over `cut b` at
@@ -624,7 +682,7 @@ theorem step_swtch_iface (hsw : ∀ a, swtchSpec b P cs Pay V a ⊢ W a)
   iexists h, asw, old, new, r
   isplitr
   · ipureintro
-    exact ⟨rfl, rfl, hi, hold, hnew⟩
+    exact ⟨rfl, NSet.Subset.refl _, hi, hold, hnew⟩
   · iexact H
 
 /-- The rule of the deposit against the interface, for a pair `(V, W)` such that a deposit whose
