@@ -218,7 +218,7 @@ theorem runTask_spec (L : Layer) (h : Queue.Budgeted.lockLayer < L)
       gas_step
       lwp_expr_simp
       iapply lwp_mupd
-      iapply lwp_lift_cut_wand (FullDomain.cut_subset_dom rt) $$ [HT HK HG Ht Kg HP]
+      iapply lwp_lift_cut_reg_wand (FullDomain.cut_subset_dom rt) $$ [HT HK HG Ht Kg HP]
       · iapply Task $$ %i %(G.insert g) %(Parent.obl g) %B %C
         iframe HT HK HG Ht Kg HP
         ipureintro
@@ -257,7 +257,7 @@ theorem runTask_spec (L : Layer) (h : Queue.Budgeted.lockLayer < L)
       gas_step
       lwp_expr_simp
       iapply lwp_mupd
-      iapply lwp_lift_cut_wand (FullDomain.cut_subset_dom rt) $$ [HT HK HG Ht Kg HP]
+      iapply lwp_lift_cut_reg_wand (FullDomain.cut_subset_dom rt) $$ [HT HK HG Ht Kg HP]
       · iapply Task $$ %i %((G.insert g).insert ng) %(Parent.obl g) %B %C
         iframe HT HK HG Ht Kg HP
         ipureintro
