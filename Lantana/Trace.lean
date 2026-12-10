@@ -14,5 +14,6 @@ public import Lantana.Trace.RegistryCut
 public import Lantana.Trace.CutReg
 public import Lantana.Trace.GuaranteeInfer
 public import Lantana.Trace.GuaranteeRec
+public import Lantana.Trace.GuaranteeSaved
 public import Lantana.Trace.CrashRegistry
 public import Lantana.Trace.Adequacy
