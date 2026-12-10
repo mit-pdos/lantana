@@ -4,7 +4,7 @@ import NoStepIndex.Tower.Stored
 /-! # Stored code as floors: function specifications and one-shot tasks
 
 Two patterns of code stored in the heap, verified at **one ambient level `b`** (`pwpAt b`) against
-an arbitrary composable ambient interface `J`. The specification of the stored code is kept as the
+an arbitrary ambient interface `J`. The specification of the stored code is kept as the
 floor at a rank `r` (`Tower/Floor.lean`) of a judgment at the level `b`, as the queue of
 `Examples/TaskQueueFloor.lean` keeps its tasks. No hand-written fitting lemma and no `HasRank`
 instance is needed: every rank below is found by instance search through the abbreviations.
@@ -30,14 +30,17 @@ there is no rank condition on them, since the floor fits at `r` by construction.
   opens (`twice_spec`, `mkCounter_spec`, `mkCounterInv_spec`).
 * Recursive functions (`isFun_intro_coind`): the proof of `f a` is at the coinduction hypothesis
   `funHyp b f Pre Post Γ`, the Lean-level family of the calls of `f` at the mask `cut b` with `Γ`
-  and the precondition (`pwp_pcoind`). A recursive call reaches the hypothesis after a step
-  (`pwp_pure_reshape_coind`, `pwp_rec_reshape_coind`), so in **tail position** only: the bind rule
-  puts the redex at the empty hypothesis, so a recursive call under an evaluation context would
-  need the specification being proved. Such recursion goes through an interface
-  (`Examples/Closures.lean`).
+  and the precondition (`pwp_pcoind`). The hypothesis is usable after a step. A recursive call in
+  tail position reaches it by the step before the call (`pwp_pure_reshape_coind`,
+  `pwp_rec_reshape_coind`). A recursive call **under an evaluation context** reaches it too: the
+  β-step of the call being proved makes it usable at once (`hl_rec_release`, `gwp_rec_reshape`;
+  the goal becomes a `gwp` with the hypothesis usable at once), bind is a closure of the judgment
+  at all hypotheses, so the hypothesis stays usable inside the context (`hl_bind`, which on a
+  `gwp` goal is `gwp_bind_reshape`), and the call is closed by it (`gwp_base`), with the
+  postcondition of the specification weakened to the continuation (`gwp_wand`).
 * The call (`isFun_call`, `isFun_call_post`): at the mask `cut b` (no invariant of the level is
-  open), against a composable `J`, **at any coinduction hypothesis `X`**: the stored judgment is
-  at `⊥`, and `pwp_wand` moves it to `X`.
+  open), against every `J`, **at any coinduction hypothesis `X`**: the stored judgment is at `⊥`,
+  and `pwp_wand` moves it to `X`.
 
 **Programs** (HeapLang).
 * Higher order. `twice := λ f x, f (f x)`: from `isFun f P Q` and a closed entailment
@@ -46,6 +49,9 @@ there is no rank condition on them, since the floor fits at `r` by construction.
   `isFun g (λ _, R) (λ _ _, R)`, for any `R`, `repeat g` returns a recursive closure with
   `isFun _ (λ a, ⌜a is an integer⌝ ∗ R) (λ _ _, R)` (`repeat_spec`; the closure by
   `isFun_intro_coind` with `Γ = isFun g …`, `repeatClo_spec`).
+* Recursion under an evaluation context. `sumTo := rec f n := if n ≤ 0 then 0 else n + f (n - 1)`
+  computes `1 + ⋯ + n`: `isFun _ (λ a, ⌜a = k⌝) (λ a v, ⌜a = k ∧ v = 1 + ⋯ + k⌝)` (`sumTo_spec`,
+  by `isFun_intro_coind` with the recursive call closed by the hypothesis under `k + □`).
 * Closures that capture. `mkCounter := λ _, let c := ref 0; λ _, c ← !c + 1` returns a closure
   whose pre- and postcondition are the points-to of `c` (`mkCounter_spec`), or, for the same code,
   a closure that captures the handle of the invariant `∃ n, c ↦ n` of rank `0` and needs no
@@ -235,8 +241,9 @@ abbrev funHyp (Γ : QProp I U) : Cfg I U → QProp I U := fun c =>
   iprop(∃ a : Val, ⌜c = (cut b, hl(v(&f) v(&a)), Post a)⌝ ∗ Γ ∗ Pre a)
 
 /-- **The introduction rule for recursive functions**, by parameterized coinduction: the proof
-of every call `f a` may stop at a call of `f` in the family `funHyp b f Pre Post Γ`, after a step
-(a recursive call in tail position). -/
+of every call `f a` may stop at a call of `f` in the family `funHyp b f Pre Post Γ`, after a step:
+a recursive call in tail position (`repeatClo_spec`), or, once the β-step of `f a` has made the
+hypothesis usable at once, a recursive call under an evaluation context (`sumTo_spec`). -/
 theorem isFun_intro_coind {Γ : QProp I U} [Persistent Γ] [FitsBelow r Γ]
     (h : ∀ a, Γ ∗ Pre a ⊢
       pwpAt b J (funHyp b f Pre Post Γ) (cut b) hl(v(&f) v(&a)) (Post a)) :
@@ -370,6 +377,76 @@ theorem repeat_spec {X : Cfg I U → QProp I U} {E : NSet (IName I)} :
   iexact Hg
 
 end Repeat
+
+/-! ### Recursion under an evaluation context -/
+
+/-- The sum `1 + ⋯ + n` of the first `n` positive integers. -/
+def sumNat : Nat → Int
+  | 0 => 0
+  | n + 1 => ((n + 1 : Nat) : Int) + sumNat n
+
+/-- One step of the sum, at a positive integer. -/
+theorem sumNat_toNat {k : Int} (hk : ¬ k ≤ 0) : k + sumNat (k - 1).toNat = sumNat k.toNat := by
+  obtain ⟨n, rfl⟩ : ∃ n : Nat, k = (n : Int) + 1 := ⟨(k - 1).toNat, by omega⟩
+  have h₁ : ((n : Int) + 1 - 1).toNat = n := by omega
+  have h₂ : ((n : Int) + 1).toNat = n + 1 := by omega
+  rw [h₁, h₂, sumNat]
+  push_cast
+  rfl
+
+/-- `sumTo n` is `1 + ⋯ + n` (`0` for `n ≤ 0`), by a recursion whose call is **not in tail
+position**: the recursive call `f (n - 1)` runs under the evaluation context `n + □`. -/
+def sumToV : Val := hl_val(rec f n := if n ≤ #0 then #0 else n + f (n - #1))
+
+section SumTo
+
+variable [InvGS I QBase U] {r b : I} {J : QIface I U}
+
+/-- The precondition of `sumTo`: an integer argument. -/
+abbrev intArg : Val → QProp I U := fun a => iprop(⌜∃ k : Int, a = hl_val(#k)⌝)
+
+/-- The postcondition of `sumTo`: at the integer `k`, the sum `1 + ⋯ + k`. -/
+abbrev sumPost : Val → Val → QProp I U := fun a v =>
+  iprop(⌜∃ k : Int, a = hl_val(#k) ∧ v = hl_val(#(sumNat k.toNat))⌝)
+
+/-- **A recursive closure whose recursive call is under an evaluation context**, by
+`isFun_intro_coind`. After the β-step of the call being proved (`hl_rec_release`) the
+coinduction hypothesis is usable at once; `hl_bind` keeps it inside the context `k + □`, and the
+recursive call is closed by it (`gwp_base`) with the postcondition of the specification, weakened
+to the continuation (`gwp_wand`). -/
+theorem sumTo_spec : ⊢ isFun r b J sumToV intArg sumPost := by
+  refine isFun_intro_coind (Γ := iprop(emp)) fun a => ?_
+  iintro ⟨-, %ha⟩
+  obtain ⟨k, rfl⟩ := ha
+  hl_rec_release
+  hl_pures
+  by_cases hk : k ≤ 0
+  · isimp only [decide_eq_true hk]
+    hl_pures
+    hl_value
+    ipureintro
+    exact ⟨k, rfl, by rw [Int.toNat_of_nonpos hk]; rfl⟩
+  · isimp only [decide_eq_false hk]
+    hl_pures
+    hl_bind
+    iapply gwp_wand (Φ := sumPost (Val.lit (.int (k - 1))))
+    isplitl []
+    · iapply gwp_base
+      iexists Val.lit (.int (k - 1))
+      isplitr
+      · ipureintro; rfl
+      isplitr
+      · iempintro
+      · ipureintro; exact ⟨k - 1, rfl⟩
+    · iintro %v %hv
+      obtain ⟨j, hj, rfl⟩ := hv
+      cases hj
+      hl_pures
+      hl_value
+      ipureintro
+      exact ⟨k, rfl, by rw [sumNat_toNat hk]⟩
+
+end SumTo
 
 /-! ### Closures that capture a location -/
 
