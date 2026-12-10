@@ -37,7 +37,8 @@ implementation (`SwtchLinked`); `coop_wp` is the instance at `coopProg` with `sw
 
 **Safety** (`CoopCode.safe`, and its instance `coop_safe`): in the closed world (no application
 labels, `coopDec`), however the two harts interleave, no thread of any configuration reachable
-from `([.boot], coopInit)` is stuck (`pwp_adequacy`, unchanged). -/
+from `([.boot], coopInit)` is stuck (`pwp_adequacy`, unchanged). The step from the initialisation
+to safety, for any initial state and cells, is `safe_of_wp`. -/
 
 noncomputable section
 
@@ -617,24 +618,37 @@ def coopDec : (r : Nat) → CoopLabels (Carrier KBase CoopLabels r) → KProp Na
 /-- The decoder of the closed kernel is stratified: there is nothing to check. -/
 instance stratified_coopDec : Stratified coopDec := ⟨fun _ u => nomatch u⟩
 
-/-- **Safety** of every program of the cooperative kernel (`CoopCode P sw`) whose switch at `sw`
-is a switch point of `Sw` with an implementation (`hlink`): from `coopInit`, however the two harts
-interleave, no thread of any reachable configuration is stuck (`CoopCode.wp`, `pwp_adequacy`). -/
-theorem CoopCode.safe (hP : CoopCode P sw) (hSw : Sw sw)
-    (hlink : SwtchLinked 1 coopDec P Sw coopCs coopPay storeN)
-    (es' : List (MExpr P)) (σ' : MState) (hsteps : ([.boot], coopInit) -·->ₜₚ* (es', σ')) :
+/-- **Adequacy in the closed world**, for a kernel booted from the state `σ`: if the points-to
+assertions of the distinct cells `ls`, all present in `σ`, give `boot` a weakest precondition
+against the empty interface at the empty hypothesis over `coopDom`, then however the two harts
+interleave, no thread of any configuration reachable from `([.boot], σ)` is stuck
+(`exists_heap_init`, `pwp_adequacy`). -/
+theorem safe_of_wp {σ : MState} {ls : List Cell} (hnd : ls.Nodup) (hls : ∀ l ∈ ls, σ l ≠ none)
+    (hwp : iprop([∗list] l ∈ ls, ∃ v, ⌜σ l = some v⌝ ∗ l ↦ₘ v) ⊢
+      fupd coopDom (dec coopDec) coopDom coopDom
+        (pwp coopDom (dec coopDec) ∅ ⊥ coopDom (.boot : MExpr P) fun _ => iprop(⌜True⌝)))
+    (es' : List (MExpr P)) (σ' : MState) (hsteps : ([.boot], σ) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') := by
-  obtain ⟨b, hb, hinit⟩ := exists_heap_init (I := Nat) (G := Unit) (U := CoopLabels) coopInit
-    (ls := coopCells) (by decide) (fun _ _ => Option.some_ne_none _) unit_valid
+  obtain ⟨b, hb, hinit⟩ := exists_heap_init (I := Nat) (G := Unit) (U := CoopLabels) σ hnd hls
+    unit_valid
   refine (pwp_adequacy (S := coopDom) (d := dec coopDec) (U := CoopLabels)
     (φ := fun _ => True) hb ?_ es' σ' hsteps).1
   refine hinit.trans ?_
   iintro ⟨HSI, Hls, -⟩
-  imod hP.wp hSw hlink (Φ := fun _ => iprop(⌜True⌝)) $$ Hls with Hwp
+  imod hwp $$ Hls with Hwp
   imodintro
   isplitl [HSI]
   · iexact HSI
   · iexact Hwp
+
+/-- **Safety** of every program of the cooperative kernel (`CoopCode P sw`) whose switch at `sw`
+is a switch point of `Sw` with an implementation (`hlink`): from `coopInit`, however the two harts
+interleave, no thread of any reachable configuration is stuck (`CoopCode.wp`, `safe_of_wp`). -/
+theorem CoopCode.safe (hP : CoopCode P sw) (hSw : Sw sw)
+    (hlink : SwtchLinked 1 coopDec P Sw coopCs coopPay storeN)
+    (es' : List (MExpr P)) (σ' : MState) (hsteps : ([.boot], coopInit) -·->ₜₚ* (es', σ')) :
+    ∀ e' ∈ es', NotStuck (e', σ') :=
+  safe_of_wp (by decide) (fun _ _ => Option.some_ne_none _) (hP.wp hSw hlink) es' σ' hsteps
 
 /-- **The cooperative kernel is safe.** From `coopInit`, however the two harts interleave, no
 thread of any reachable configuration is stuck. -/

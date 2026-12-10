@@ -330,8 +330,12 @@ abbrev lockSchedPay (h' h : Nat) : KProp Nat U :=
     (∃ v, Cell.reg h .t0 ↦ₘ v) ∗ (∃ v, Cell.reg h .k0 ↦ₘ v) ∗ Cell.reg h .tp ↦ₘ sctxAddr h ∗
     ∃ p, ⌜p < 2⌝ ∗ Cell.mem (curAddr h) ↦ₘ p ∗ stBody p)
 
-/-- The state invariant's body is an atom of `fits_tac`: it fits at every rank. -/
-local macro_rules | `(tactic| fits_atom) => `(tactic| (unfold stBody; fits_tac))
+/-- The state invariant's body fits at every rank. -/
+theorem fits_stBody (r p : Nat) : Fits r (stBody (U := U) p) :=
+  (hasRank_stBody p).fits.mono (Nat.zero_le r)
+
+/-- The state invariant's body is an atom of `fits_tac`: it fits by `fits_stBody`. -/
+local macro_rules | `(tactic| fits_atom) => `(tactic| exact fits_stBody _ _)
 
 /-- The payload of a process fits at every rank. -/
 theorem fits_lockProcPay (r p h : Nat) : Fits r (lockProcPay (U := U) p h) := by fits_tac

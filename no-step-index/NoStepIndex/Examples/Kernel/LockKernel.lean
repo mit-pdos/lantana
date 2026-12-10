@@ -30,7 +30,8 @@ hypothesis over `coopDom`. This holds for every program of the kernel whose swit
 implementation (`SwtchLinked`).
 
 **Safety** (`LockCode.safe`): in the closed world (`coopDec`), however the two harts interleave, no
-thread of any configuration reachable from `([.boot], lockInit)` is stuck (`pwp_adequacy`). Its
+thread of any configuration reachable from `([.boot], lockInit)` is stuck (`safe_of_wp` of
+`Coop.lean`). Its
 instances: `lock_safe`, with the `swtch` instruction at `33` (`lockProg`, `swtch_linked`), and
 `lockRoutine_safe`, with the switch as the routine of `Examples/Kernel/SwtchRoutine.lean` at `57`
 (`lockRoutineProg`, `routine_linked`). -/
@@ -384,22 +385,12 @@ theorem LockCode.wp [Stratified D] (hP : LockCode P sw) (hSw : Sw sw)
 
 /-- **Safety** of every program of the kernel (`LockCode P sw`) whose switch at `sw` is a switch
 point of `Sw` with an implementation (`hlink`): from `lockInit`, however the two harts interleave,
-no thread of any reachable configuration is stuck (`LockCode.wp`, `pwp_adequacy`). -/
+no thread of any reachable configuration is stuck (`LockCode.wp`, `safe_of_wp`). -/
 theorem LockCode.safe (hP : LockCode P sw) (hSw : Sw sw)
     (hlink : SwtchLinked 1 coopDec P Sw coopCs lockPay storeN)
     (es' : List (MExpr P)) (σ' : MState) (hsteps : ([.boot], lockInit) -·->ₜₚ* (es', σ')) :
-    ∀ e' ∈ es', NotStuck (e', σ') := by
-  obtain ⟨b, hb, hinit⟩ := exists_heap_init (I := Nat) (G := Unit) (U := CoopLabels) lockInit
-    (ls := lockCells) (by decide) (fun _ _ => Option.some_ne_none _) unit_valid
-  refine (pwp_adequacy (S := coopDom) (d := dec coopDec) (U := CoopLabels)
-    (φ := fun _ => True) hb ?_ es' σ' hsteps).1
-  refine hinit.trans ?_
-  iintro ⟨HSI, Hls, -⟩
-  imod hP.wp hSw hlink (Φ := fun _ => iprop(⌜True⌝)) $$ Hls with Hwp
-  imodintro
-  isplitl [HSI]
-  · iexact HSI
-  · iexact Hwp
+    ∀ e' ∈ es', NotStuck (e', σ') :=
+  safe_of_wp (by decide) (fun _ _ => Option.some_ne_none _) (hP.wp hSw hlink) es' σ' hsteps
 
 /-! ## The switch as the `swtch` instruction -/
 
