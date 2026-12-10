@@ -80,6 +80,44 @@ instance regEntries_persistent (l : List (Nat × RegEntry GF.I (EventCfg Expr St
       (regEntryInterp (Expr := Expr) (State := State) (Event := Event) (GF := GF)) l) := by
   unfold regEntries; infer_instance
 
+/-- The temporal layer registers the entries of every rank in the domain. Instances: the full
+layer at every domain (`regTemporalInterp_register`) and the layer of a cut at the cut
+(`regTemporalInterpCut_register`). -/
+class TemporalRegister (Expr State Event : outParam Type) (GF : WorldSig) {Val Idx : Type}
+    [Language Expr State Event Val] [Crash Expr State Event Val] [InvGS GF] [ModelGS Idx GF]
+    [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
+    [Fairness.Assumptions Idx Expr State] [InvDomain GF] [TemporalInterp Expr State Event GF] :
+    Prop where
+  /-- Registering the entry `e` at the current position `n`, given its interpretation. -/
+  register : ∀ (e : RegEntry GF.I (EventCfg Expr State Event)), InDomain GF e.rank →
+    ∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr),
+      temporalInterp Expr State Event ⊢
+        (∀ st : HistEntry Expr State Event, histEvent n st -∗
+          regEntryInterp (Expr := Expr) (State := State) e) -∗
+        historyInterp h n σ tp ==∗
+        historyInterp h n σ tp ∗ temporalInterp Expr State Event ∗ ∃ j, regIdx j n e
+
+/-- `TemporalRegister.register` with the layer and the domain found by instance search. -/
+theorem temporalInterp_register [InvDomain GF] [TemporalInterp Expr State Event GF]
+    [TemporalRegister Expr State Event GF] (e : RegEntry GF.I (EventCfg Expr State Event))
+    (he : InDomain GF e.rank) (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
+    (tp : ThreadPool Expr) :
+    temporalInterp Expr State Event ⊢
+      (∀ st : HistEntry Expr State Event, histEvent n st -∗
+        regEntryInterp (Expr := Expr) (State := State) e) -∗
+      historyInterp h n σ tp ==∗
+      historyInterp h n σ tp ∗ temporalInterp Expr State Event ∗ ∃ j, regIdx j n e :=
+  TemporalRegister.register e he h n σ tp
+
+instance regTemporalInterp_register [InvDomain GF] : TemporalRegister Expr State Event GF where
+  register e _ h n σ tp := by
+    rw [temporalInterp_reg]
+    unfold regStateFull regState
+    iintro ⟨TI, HB⟩ He HI
+    imod reg_register _ e h n σ tp $$ TI He HI with ⟨HI, TI, Hj⟩
+    imodintro
+    iframe HI TI HB Hj
+
 /-! ### `alwaysI` -/
 
 /-- The invariant `P` of rank `s`, registered with the trace property `G` of its content and

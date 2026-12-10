@@ -110,7 +110,13 @@ instance intoAcc_alwaysI (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
 
 end
 
-/-! ### Registration and allocation -/
+/-! ### Registration and allocation
+
+At a temporal layer that registers the entries of the ranks in the domain (`TemporalRegister`):
+the full layer, and the layer of a cut. -/
+
+section Register
+variable [TemporalInterp Expr State Event GF] [TemporalRegister Expr State Event GF]
 
 /-- Registering an existing invariant, with the guarantee of its content. -/
 theorem alwaysIGuar_register {s : GF.I} [HasRank P s] [InDomain GF s]
@@ -118,7 +124,7 @@ theorem alwaysIGuar_register {s : GF.I} [HasRank P s] [InDomain GF s]
     inv N P ⊢ (P ⊨ₜ G) -∗ |={E}=>m alwaysIGuar N P G := by
   rw [alwaysIGuar_unfold]
   iintro #Hinv #HG
-  iapply mupd_read_reg_fupd
+  iapply mupd_read_fupd
   iintro %h %n %σ %tp HI TI
   imod inv_acc hN $$ Hinv with ⟨HP, Hclose⟩
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
@@ -129,8 +135,8 @@ theorem alwaysIGuar_register {s : GF.I} [HasRank P s] [InDomain GF s]
   iframe MI
   imod Hcl with -
   imod Hclose $$ HP with -
-  iunfold regState at TI
-  imod reg_register regEntryInterp (.always s N G) h n σ tp $$ TI [] HI with ⟨HI, TI, %j, #Hj⟩
+  imod temporalInterp_register (.always s N G) (inferInstance : InDomain GF s) h n σ tp
+    $$ TI [] HI with ⟨HI, TI, %j, #Hj⟩
   · iintro %st -
     simp only [regEntryInterp]
     iexists ⟨P, HasRank.fits⟩
@@ -138,10 +144,7 @@ theorem alwaysIGuar_register {s : GF.I} [HasRank P s] [InDomain GF s]
     · iexact Hinv
     · iexact HG
   imodintro
-  iframe HI
-  isplitl [TI]
-  · iunfold regState
-    iexact TI
+  iframe HI TI
   iexists j, n, (σ, tp, es)
   iframe Hj HE Hinv HG
   iexact C
@@ -161,15 +164,15 @@ theorem alwaysIGuar_alloc {s : GF.I} [HasRank P s] [InDomain GF s]
     (P ⊨ₜ G) ⊢ P -∗ |={E}=>m alwaysIGuar N P G := by
   rw [alwaysIGuar_unfold]
   iintro #HG HP
-  iapply mupd_read_reg
+  iapply mupd_read
   iintro %h %n %σ %tp %g %i %Ω %W %FW %tc %crashed HI TI MI
   ihave #C := guar_elim P G h n σ tp g i Ω W FW tc crashed $$ HG [HP HI MI]
   · iframe HP HI MI
   ihave ⟨%es, #HE⟩ := historyInterp_histEvent_now h n σ tp $$ HI
   iframe MI
   imod inv_alloc N E P $$ HP with #Hinv
-  iunfold regState at TI
-  imod reg_register regEntryInterp (.always s N G) h n σ tp $$ TI [] HI with ⟨HI, TI, %j, #Hj⟩
+  imod temporalInterp_register (.always s N G) (inferInstance : InDomain GF s) h n σ tp
+    $$ TI [] HI with ⟨HI, TI, %j, #Hj⟩
   · iintro %st -
     simp only [regEntryInterp]
     iexists ⟨P, HasRank.fits⟩
@@ -177,10 +180,7 @@ theorem alwaysIGuar_alloc {s : GF.I} [HasRank P s] [InDomain GF s]
     · iexact Hinv
     · iexact HG
   imodintro
-  iframe HI
-  isplitl [TI]
-  · iunfold regState
-    iexact TI
+  iframe HI TI
   iexists j, n, (σ, tp, es)
   iframe Hj HE Hinv HG
   iexact C
@@ -191,6 +191,8 @@ theorem alwaysI_alloc {s : GF.I} [HasRank P s] [InDomain GF s] :
   iintro HP
   iapply alwaysIGuar_alloc $$ [] HP
   iapply guar_canon
+
+end Register
 
 /-! ## Until -/
 
@@ -245,6 +247,9 @@ end
 
 /-! ### Allocation -/
 
+section Register
+variable [TemporalInterp Expr State Event GF] [TemporalRegister Expr State Event GF]
+
 /-- An until on the obligation `k`, held in full, registered with the guarantees of its
 formulas. -/
 theorem untilIGuar_init {r r' m : GF.I} [HasRank P r] [HasRank Q r']
@@ -257,7 +262,7 @@ theorem untilIGuar_init {r r' m : GF.I} [HasRank P r] [HasRank Q r']
   unfold untilIGuarPers
   iintro Oa #HG₁ #HG₂ HP
   icases (Obl.assigned_halves k).mp $$ Oa with ⟨Oa, Oa'⟩
-  iapply mupd_read_reg
+  iapply mupd_read
   iintro %h %n %σ %tp %g %i %Ω %W %FW %tc %crashed HI TI MI
   ihave #C := guar_elim P G₁ h n σ tp g i Ω W FW tc crashed $$ HG₁ [HP HI MI]
   · iframe HP HI MI
@@ -270,8 +275,8 @@ theorem untilIGuar_init {r r' m : GF.I} [HasRank P r] [HasRank Q r']
   ihave HP := untilContent_intro (r' := r') $$ HP
   imod Obl.inv_alloc_assigned E N k (untilContent P r').1 (untilDischarged (Rank.max r r') k G₂)
     $$ Oa' HP with #OI
-  iunfold regState at TI
-  imod reg_register regEntryInterp (.until (Rank.max r r') N k G₁ G₂) h n σ tp $$ TI [] HI
+  imod temporalInterp_register (.until (Rank.max r r') N k G₁ G₂)
+    (inferInstance : InDomain GF (Rank.max r r')) h n σ tp $$ TI [] HI
     with ⟨HI, TI, %j, #Hj⟩
   · iintro %st -
     simp only [regEntryInterp]
@@ -280,10 +285,7 @@ theorem untilIGuar_init {r r' m : GF.I} [HasRank P r] [HasRank Q r']
     · iexact OI
     · iapply guar_val (P := P) (untilContent P r') rfl (Rank.le_max_left r r') $$ HG₁
   imodintro
-  iframe HI
-  isplitl [TI]
-  · iunfold regState
-    iexact TI
+  iframe HI TI
   iframe Oa
   iexists j, n, (σ, tp, es), i, Ω, fu, o
   iframe Hj HE OI HG₁ HG₂ EA
@@ -342,6 +344,8 @@ theorem untilI_alloc (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
   · iexact W
   iintro %E' %N' %P' %Q' %r %r' %m %_ %_ %_ %_ HP
   iapply untilI_init $$ Oa HP
+
+end Register
 
 /-! ### Done untils -/
 

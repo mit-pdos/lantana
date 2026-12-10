@@ -143,6 +143,56 @@ theorem regStateFull_open (b : GF.I) :
   · iexists l
     iframe HB₂ Hlb Hl
 
+/-- Registering an entry below `b` in the registry over the cut at `b`. -/
+theorem regStateCut_register (b : GF.I) (e : RegEntry GF.I (EventCfg Expr State Event))
+    (he : e.rank < b) (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
+    (tp : ThreadPool Expr) :
+    regStateCut (Expr := Expr) (State := State) b ⊢
+      (∀ st : HistEntry Expr State Event, histEvent n st -∗
+        regEntryInterp (Expr := Expr) (State := State) e) -∗
+      historyInterp h n σ tp ==∗
+      historyInterp h n σ tp ∗ regStateCut (Expr := Expr) (State := State) b ∗
+        ∃ j, regIdx j n e := by
+  unfold regStateCut
+  iintro ⟨%l, %m, Ha, HB, %⟨hm, hlow⟩, #Hl⟩ He HI
+  ihave %hb := regEntries_bound _ l h n σ tp $$ Hl HI
+  ihave ⟨%es, #Hnow⟩ := historyInterp_histEvent_now h n σ tp $$ HI
+  imod regAuth_append l n e hb $$ Ha with ⟨Ha, #Hj⟩
+  imodintro
+  iframe HI
+  isplitl [Ha HB He]
+  · iexists l ++ [(n, e)], m
+    iframe Ha HB
+    isplitr
+    · ipureintro
+      refine ⟨by simp; omega, fun j pe hj hpe => ?_⟩
+      by_cases hjl : j < l.length
+      · rw [List.getElem?_append_left hjl] at hpe
+        exact hlow j pe hj hpe
+      · rw [List.getElem?_append_right (Nat.le_of_not_lt hjl), List.getElem?_singleton] at hpe
+        split at hpe
+        · cases hpe
+          exact he
+        · cases hpe
+    · unfold regEntries regEntryInterpBelow
+      iapply BigSepL.bigSepL_snoc.mpr
+      iframe Hl
+      isplitr
+      · iexists (σ, tp, es)
+        iexact Hnow
+      · iintro %_
+        iapply He $$ Hnow
+  · iexists l.length
+    iexact Hj
+
+/-- The registry over the cut at `b` registers the entries of every rank in the cut domain. -/
+instance regTemporalInterpCut_register (b : GF.I) :
+    @TemporalRegister Expr State Event GF Val Idx _ _ _ _ _ _ _ (InvDomain.cut b)
+      (regTemporalInterpCut (Expr := Expr) (State := State) b) :=
+  @TemporalRegister.mk Expr State Event GF Val Idx _ _ _ _ _ _ _ (InvDomain.cut b)
+    (regTemporalInterpCut (Expr := Expr) (State := State) b)
+    fun e he => regStateCut_register b e (@InDomain.mem GF (InvDomain.cut b) _ he 0)
+
 /-- After a step over the cut at `b`: the halves of the base agree, so the list of the frame is a
 prefix of the new list whose later entries are below `b`, and the full layer is restored. -/
 theorem regStateFull_close (b : GF.I) :
