@@ -25,7 +25,7 @@ thread whose step crashes the group.
 A group is described in two parts.  The type `Tag` names the kinds of promise the group's
 members make.
 
-Its *readings*, `Readings Expr State Event Tag`, are trace formulas and mention no resource:
+Its *readings*, `Readings Expr State Event Tag`, are trace properties and mention no resource:
 
 | field | what it is |
 |---|---|
@@ -33,23 +33,31 @@ Its *readings*, `Readings Expr State Event Tag`, are trace formulas and mention 
 | `linkSpec tags` | the reading of the link at the registered tags |
 | `deadSpec` | the reading of the dead state |
 
-Its `Spec Expr State Event Tag` extends the readings with the resources:
+Its `Spec Expr State Event Tag s` extends the readings with the resources, for promises whose
+formulas fit at the rank `s`:
 
 | field | what it is |
 |---|---|
 | `N` | the namespace of the group: the registry's invariant is at `S.regN = N.@"reg"`, the invariant of promise `k` at `S.oblN.@k`, with `S.oblN = N.@"obl"` |
 | `layer t` | the layer of a promise with tag `t` |
-| `link tags`, `guar_link` | a resource that ties the registered tags to the state, and the proof that it guarantees `linkSpec tags` |
-| `dead`, `guar_dead` | what is left once the group has crashed (persistent and timeless), and the proof that it guarantees `deadSpec` |
+| `link tags`, `link_hasRank`, `guar_link` | a resource of rank zero that ties the registered tags to the state, and the proof that it guarantees `linkSpec tags` |
+| `dead`, `dead_hasRank`, `guar_dead` | what is left once the group has crashed (persistent, of rank zero), and the proof that it guarantees `deadSpec` |
+
+The registry stores the formulas of its promises under an existential (§3), so they range over
+the propositions of one rank, `s`: the registry is stored in an invariant and must have a rank,
+which an existential over propositions of every rank would not have.  The link and the dead
+state have rank zero, so that the registry's content has the rank `Rank.succ s` of the live
+registry (§3).  ToyMach's eras take `s = Rank.zero`.
 
 The readings are separate because they are needed where no ghost state exists: the adequacy
 theorem asks for the formula a run satisfies, and for what follows from it on traces, before
 any resource is allocated.  A client defines its readings first, free of its ghost state
 (`eraReadings g` in ToyMach), and builds its `Spec` on them.
 
-The formulas `P` and `Q` of a promise are chosen by the member that makes it and are hidden
-in the registry.  The tag fixes how both are read: the maker proves `P ⊨ₜ S.left t` and
-`Q ⊨ₜ S.goal t`.  The readings are what the group's response properties are stated with.
+The formulas `P` and `Q` of a promise are chosen by the member that makes it, of ranks at most
+`s`, and are hidden in the registry.  The tag fixes how both are read: the maker proves
+`P ⊨ₜ S.left t` and `Q ⊨ₜ S.goal t`.  The readings are what the group's response properties are
+stated with.
 
 The link is how a property of the form "whenever `T` holds, a promise is pending" enters the
 guarantee.  A typical link says: either a promise with tag `t` is registered, or a persistent
@@ -65,7 +73,7 @@ members, and the killer for the last one.
 |---|---|---|
 | `own γ k t p` | promise `k` has tag `t` and parent `p` | the member that may discharge or move `k` |
 | `kids γ p K` | the children of node `p` are `K` | for a thread node, the member thread; for a promise, the member that may make promises below it or discharge it |
-| `promisePers S k t P Q` | the persistent part of the until of `k` (`docs/adequacy.md`, §4.4), with the formulas `P`, `Q` and the readings of `t` | the member that made `k`; it is persistent |
+| `promisePers S k t P Q` | the persistent part of the until of `k` (`docs/adequacy.md`, §4.4), with the formulas `P Q : IPropAt GF s` and the readings of `t` | the member that made `k`; it is persistent |
 | `members γ js` | half of the record of the members: the threads with a node are exactly those of `js` | whoever may change the membership or crash the group |
 
 The record `kids γ p K` is not the model's predicate `Par.kids p K`.  The registry holds the
@@ -84,8 +92,13 @@ own, so that it cannot clash with a client's ghost variable over lists of number
 ## 3. What the registry holds, and opening it
 
 ```lean
-def content (S) (γ) : IProp GF := iprop((∃ tags, live S γ tags ∗ S.link tags) ∨ S.dead)
-def registry (S) (γ) : IProp GF := alwaysIGuar S.regN (content S γ) (spec S)
+def live (S : Spec Expr State Event Tag s) (γ : Names) (tags : OblMap Tag) : IProp GF :=
+  iprop(∃ l, logAuth γ l ∗ core S γ tags l ∗
+    [∗list] x ∈ l, ∃ P Q : IPropAt GF s, promisePers S x.1 x.2 P Q)
+def content (S : Spec Expr State Event Tag s) (γ : Names) : IProp GF :=
+  iprop((∃ tags, live S γ tags ∗ S.link tags) ∨ S.dead)
+def registry (S : Spec Expr State Event Tag s) (γ : Names) : IProp GF :=
+  alwaysIGuar S.regN (content S γ) (spec S)
 ```
 
 While the group is live, `live S γ tags` holds, for the registered tags `tags`:
@@ -94,24 +107,26 @@ While the group is live, `live S γ tags` holds, for the registered tags `tags`:
 - for each node, the model's children predicate, and for a member thread its running handle
   `thActive j`;
 - for each registered promise, half of its assignment (the share of its until) and its layer;
-- the persistent parts of the untils of every promise ever registered.
+- the persistent parts of the untils of every promise ever registered, indexed by a monotone
+  log of them (`logAuth`).
 
-After the crash it holds `S.dead`.
+After the crash it holds `S.dead`.  The first three items have rank zero (`core`), and a
+persistent part over formulas of rank `s` has rank `Rank.succ s`, the rank of the handle of the
+until's invariant; so `live` and `content` have rank `Rank.succ s`, and the registry, the handle
+of an invariant holding the content, has rank `Rank.succ (Rank.succ s)` (`registry_hasRank`).
 
-The registry opens without a later credit:
+The registry opens to its content:
 
 ```lean
-theorem registry_acc (hN : ↑S.regN ⊆ E) : registry S γ ⊢ |={E, E \ ↑S.regN}=>
-    ((∃ tags, opened S γ tags ∗ S.link tags) ∨ S.dead) ∗
-    (((∃ tags, opened S γ tags ∗ S.link tags) ∨ S.dead) ={E \ ↑S.regN, E}=∗ True)
+theorem registry_acc (hN : ↑S.regN ⊆ E) :
+    registry S γ ⊢ |={E, E \ ↑S.regN}=>
+      ((∃ tags, live S γ tags ∗ S.link tags) ∨ S.dead) ∗
+      (((∃ tags, live S γ tags ∗ S.link tags) ∨ S.dead) ={E \ ↑S.regN, E}=∗ True)
 ```
 
-`opened S γ tags` is `live S γ tags` with the persistent parts still under the later.
-Everything else is timeless and comes out.  The persistent parts are indexed by a monotone log
-of every promise ever registered, not by the current records, so that the later commutes with
-the existential over the registry's state (`later_exists_auth_own`,
-`Lantana/BaseLogic/LaterPersistent.lean`).  A member that needs the persistent part of its own
-promise holds it itself.
+It is stated at a full domain of the invariants (`[InvDomain GF] [FullDomain GF]`;
+`docs/program-logic.md`, §2.2), which contains the rank of the content, whatever `s` is.  A
+member that needs the persistent part of its own promise holds it itself.
 
 A member that finds `S.dead` has learnt that its group has crashed.  What follows is the
 machine's business: in ToyMach its thread is dead for ever, and its proof ends by the rule for
@@ -121,16 +136,18 @@ a dead thread.
 
 ```lean
 theorem alloc (js : List ThreadId) :
-    ([∗list] j ∈ js, thActive j ∗ thKids j ∅) ⊢ |==> ∃ γ, opened S γ ∅ ∗ members γ js ∗
+    ([∗list] j ∈ js, thActive j ∗ thKids j ∅) ⊢ |==> ∃ γ, live S γ ∅ ∗ members γ js ∗
       [∗list] j ∈ js, kids γ (.thread j) ∅
-theorem register : opened S γ tags ⊢ S.link tags -∗ |={E}=>m registry S γ
+theorem register {tags : OblMap Tag} :
+    live S γ tags ⊢ S.link tags -∗ |={E}=>m registry S γ
 ```
 
-`alloc` takes the nodes of the first members and hands out an opened registry without
-promises, the outer half of the record of the members, and each member's children's record.
-`register` stores it as an "always" formula.  The thread that starts the group makes the
-group's first promises between the two.  This order matters when the link says that a promise
-is pending: the link must hold at `register`, and nothing is registered right after `alloc`.
+`alloc` takes the nodes of the first members and hands out a live registry without promises,
+the outer half of the record of the members, and each member's children's record.
+`register` stores it as an "always" formula, at a full domain of the invariants, like
+`registry_acc`.  The thread that starts the group makes the group's first promises between
+the two.  This order matters when the link says that a promise is pending: the link must hold
+at `register`, and nothing is registered right after `alloc`.
 
 A group that starts at a step gets its registry in the model update after the step
 (`lwp_lift_step_gen_si_late`, `docs/program-logic.md`, §3).
@@ -138,39 +155,39 @@ A group that starts at a step gets its registry in the model update after the st
 ## 5. The guarantee
 
 ```lean
-def Readings.spec (G : Readings Expr State Event Tag) : TrSpec Expr State Event GF :=
-  (TrSpec.exists fun tags : OblMap Tag => G.linkSpec tags ∧ₛ
-     TrSpec.forall fun k => TrSpec.forall fun t =>
-       ⌜get? tags k = some t⌝ₛ →ₛ (G.left t Uₛ G.goal t)) ∨ₛ G.deadSpec
+def Readings.spec (G : Readings Expr State Event Tag) : TrProp (EventCfg Expr State Event) :=
+  (∃ₜ tags : OblMap Tag, G.linkSpec tags ∧ₜ
+     ∀ₜ (k : OblId) (t : Tag), ⌜get? tags k = some t⌝ₜ →ₜ (G.left t Uₜ G.goal t)) ∨ₜ G.deadSpec
 
-def spec (S : Spec Expr State Event Tag) : TrSpec Expr State Event GF := S.toReadings.spec
+def spec (S : Spec Expr State Event Tag s) : TrProp (EventCfg Expr State Event) :=
+  S.toReadings.spec
 
 theorem guar_content : ⊢ content S γ ⊨ₜ spec S
 ```
 
 At every position of the run, either the group is dead, or there are tags such that the link's
 reading holds and every registered promise's until holds with the readings of its tag.  With
-`guar_alwaysIGuar`, `registry S γ` guarantees `□ₛ spec S`.
+`guar_alwaysIGuar (Rank.lt_succ _)`, `registry S γ` guarantees `□ₜ spec S`: the registry's rank
+is one above its content's.
 
 ## 6. The members' operations
 
-Each operation is a lemma on `opened S γ tags`, used between `registry_acc` and its closing
-(`Lantana/Trace/CrashRegistry/Operations.lean`; the last two rows are in `Basic.lean`).  None
-needs a later credit.
+Each operation is a lemma on `live S γ tags`, used between `registry_acc` and its closing
+(`Lantana/Trace/CrashRegistry/Operations.lean`; the last two rows are in `Basic.lean`).
 
 | operation | takes | gives |
 |---|---|---|
-| `promise_create t P Q` | `kids γ p K` | the model's `Par.kids p K`; then, for the new obligation `k`: from the changed children of `p`, `oblKids k ∅`, the whole assignment of `k`, its layer `S.layer t`, the two guarantees `▷ (P ⊨ₜ S.left t)`, `▷ (Q ⊨ₜ S.goal t)` and `▷ P`, a model update to `opened` at `insert tags k t` with the fact `get? tags k = none`, `kids γ p (K.insert k)`, `own γ k t p`, `kids γ (.obl k) ∅` and `promisePers S k t P Q`.  `promise_create_true` is the form for the left side `True`, which asks only the goal's guarantee |
-| `promise_discharge_drop` | `own γ k t p`, `kids γ (.obl k) ∅`, `kids γ p K`, `promisePers S k t P Q`, a resource `R` with `▷ (R ⊨ₜ S.goal t)` | in one model update: `opened` at `delete tags k`, `kids γ p (K.erase k)`, `R`, `Obl.discharged k`.  The left formula `P` is dropped |
-| `promise_discharge` | the same, without `R` | in the shape of a step: `P` under the later, and after it, from `R`, the same as above.  `promise_discharge_mupd` is the form whose closing is one model update from `E \ ↑(S.oblN.@k)` to `E`, which `imod` eliminates |
-| `promise_acc` | `own γ k t p`, `promisePers S k t P Q` | in the shape of a step: `opened` and the record at once, `P` and the closing under the later |
+| `promise_create t P Q hr hr'` | `kids γ p K` | the model's `Par.kids p K`; then, for the new obligation `k`: from the changed children of `p`, `oblKids k ∅`, the whole assignment of `k`, its layer `S.layer t`, the two guarantees `P ⊨ₜ S.left t`, `Q ⊨ₜ S.goal t` and `P`, a model update to `live` at `insert tags k t` with the fact `get? tags k = none`, `kids γ p (K.insert k)`, `own γ k t p`, `kids γ (.obl k) ∅` and `promisePers S k t` of `P` and `Q` as propositions of rank `s`.  The ranks of `P` and `Q` are at most `s` (`hr : r ≤ s`, `hr' : r' ≤ s`), the rank of the registry's formulas.  `promise_create_true` is the form for the left side `True`, which asks only the goal's guarantee |
+| `promise_discharge_drop hN hR` | `own γ k t p`, `kids γ (.obl k) ∅`, `kids γ p K`, `promisePers S k t P Q`, a resource `R` with `R ⊨ₜ S.goal t` | in one model update: `live` at `delete tags k`, `kids γ p (K.erase k)`, `R`, `Obl.discharged k`.  The left formula `P` is dropped.  The rank of `R` is at most `s` (`hR : r ≤ s`), since its record is stored at the rank of the promise's content |
+| `promise_discharge` | the same, with `R` given after the opening | `P` at the opening of the promise's invariant, and then, from `R`, a model update at any mask to the same as above, then the closing.  `promise_discharge_mupd` is the form whose closing is one model update from `E \ ↑(S.oblN.@k)` to `E`, which `imod` eliminates |
+| `promise_acc` | `own γ k t p`, `promisePers S k t P Q` | `live` and the record at once, with `P` and its closing |
 | `promise_move` | `own γ k t p₁`, `kids γ p₁ K₁`, `kids γ p₂ K₂` | `k ∈ K₁` and the model's children of both nodes; from the changed ones, `own γ k t p₂` and the two changed records |
 | `member_add` | `members γ js`, `thActive j`, `thKids j ∅` | `members γ (js ++ [j])`, `kids γ (.thread j) ∅` |
 | `member_end` | `members γ js`, `kids γ (.thread j) ∅` | `members γ (js.filter (· ≠ j))` and the node `thActive j ∗ thKids j ∅`, for `Th.terminate` |
 | `layer_lookup` | `get? tags k = some t` | `Wit.layer k (S.layer t)`: a thread that waits on another member's promise needs the layer for its obligation witness |
 | `kids_lend` | `kids γ p K` | the model's `Par.kids p K` and the wand that takes it back unchanged: a machine that keeps bills in its state interpretation resynchronises a thread's bill with its children (`Th.carriers_resync`) |
 
-Facts that follow from a record and `opened`: `own γ k t p` shows `get? tags k = some t`
+Facts that follow from a record and `live`: `own γ k t p` shows `get? tags k = some t`
 (`get?_of_own`); `kids γ (.thread j) K` with `members γ js` shows `j ∈ js`
 (`mem_of_kids_thread`); `own γ k t p` with `kids γ p K` shows `k ∈ K` (`mem_kids_of_own`);
 `own γ k t p` contradicts `Obl.discharged k` (`own_discharged_false`): a recorded promise is
@@ -185,10 +202,9 @@ parent's bill, wherever the machine keeps it.  The second half of a creation all
 until, so the registry never holds an obligation without its until.  Both halves run in one
 update in front of one step, so no crash can fall between them.
 
-**The left side and the later.**  A promise's invariant holds `P` together with half of the
-assignment, and the two come out under one later (`docs/adequacy.md`, §4.4).
-`promise_discharge_drop` completes at once and leaves `P` behind.  `promise_discharge` and
-`promise_acc` return `P` under the later, which a step or a credit removes.
+**The left side.**  A promise's invariant holds `P` together with half of the assignment
+(`docs/adequacy.md`, §4.4).  `promise_discharge_drop` is one model update and drops `P`.
+`promise_discharge` and `promise_acc` open the promise's invariant and return `P` there.
 
 **The discharging resource.**  A discharge records the goal's reading from any resource `R`
 that guarantees it, and hands `R` back.  The formula `Q` given at creation is one such
@@ -200,8 +216,8 @@ resource; a member may discharge with another.
   dead.  In the live case work at the mask `E \ ↑S.regN`; `S.oblN_ndot_subset_diff hN k` gives
   the mask hypothesis of the discharges and of the read there.  Close with the link at the new
   tags: `insert tags k t` after a creation, `delete tags k` after a discharge.
-- Around a step: call `promise_discharge` or `promise_acc` before the step; the step's later
-  removes the `▷`; after the step apply what was under it, close the promise's namespace, then
+- Around a step: call `promise_discharge` or `promise_acc` before the step, which opens the
+  promise's namespace; after the step apply the rest, close the promise's namespace, then
   close the registry.
 - After a discharge or a move away, the parent's bill keeps a stale entry, which the thread
   pays for until it is cleaned: `Th.carriers_erase_discharged` with the `Obl.discharged k`
@@ -216,8 +232,8 @@ The killer holds `registry S γ` and `members γ js`.  Its crashing step empties
 
 | lemma | what it does |
 |---|---|
-| `crash_acc` | from `opened S γ tags` and `members γ js`: the nodes of the members with their children, the registry's halves of the promises' assignments with the promises' children, and the persistent parts of the promises under the opening's later |
-| `crash` | in one model update, with no credit: the whole forest is discharged with the killer's fact `X`, given back, where `hX : ∀ t, ⊢ X ⊨ₜ S.goal t`; the members' nodes end without children |
+| `crash_acc` | from `live S γ tags` and `members γ js`: the nodes of the members with their children, the registry's halves of the promises' assignments with the promises' children, and the persistent parts of the promises |
+| `crash` | in one model update: the whole forest is discharged with the killer's fact `X`, given back, where `hX : ∀ t, ⊢ X ⊨ₜ S.goal t` and the rank of `X` is at most `s` (`hr : r ≤ s`), since its records are stored at the rank of the promises' contents; the members' nodes end without children |
 | `crash_nodes` | the members' emptied nodes are the nodes `Th.nodes tc φ` that the lifting lemma asks for, given `hφ : ∀ j, j < tc → φ j → j ∈ js`: every thread the step crashes is a member |
 
 The killer's fact `X` serves as the discharging resource of every promise.  In ToyMach it is
@@ -229,10 +245,11 @@ return a left formula `P` (§6).  A resource that must survive a crash does not 
 left side of a promise of the group.  It belongs in an invariant that outlives the group.
 
 **On a step.**  The step is lifted with `lwp_lift_step_gen_si_late_owned`
-(`docs/program-logic.md`, §3), whose tail, after the step's later, is
+(`docs/program-logic.md`, §3), whose tail, after the step, is
 
 ```lean
-|={∅}=> stateInterp σ₂ … ∗ |={∅}=>m (Th.nodes tc φ ∗ (Th.nodes tc φ' -∗ |={∅,E}=>m (lWP … ∗ forks)))
+|={∅}=> stateInterp σ₂ … ∗
+  |={∅}=>m (Th.nodes tc φ ∗ (Th.nodes tc φ' -∗ |={∅,E}=>m (lWP⟨g, g⟩ … ∗ forks)))
 ```
 
 Two lemmas handle the masks, so that the machine opens nothing by hand:
@@ -240,9 +257,9 @@ Two lemmas handle the masks, so that the machine opens nothing by hand:
 ```lean
 theorem crash_open (hN : ↑S.N ⊆ E) :
     registry S γ ⊢ members γ js -∗ |={E, ∅}=>
-      (S.dead ∗ |={∅, E}=> True) ∨ ∃ tags, S.link tags ∗ ▷ crashing S E js tags
+      (S.dead ∗ |={∅, E}=> True) ∨ ∃ tags, S.link tags ∗ crashing S E js tags
 
-theorem crash_close_si (hE₁ : ↑S.oblN ⊆ E₁) (hX : ∀ t, ⊢ X ⊨ₜ S.goal t)
+theorem crash_close_si (hE₁ : ↑S.oblN ⊆ E₁) (hr : r ≤ s) (hX : ∀ t, ⊢ X ⊨ₜ S.goal t)
     (hφ : ∀ j, j < tc → φ j → j ∈ js) :
     crashing S E js tags ⊢ X -∗ S.dead -∗
       (|={E, E₁}=> P ∗
@@ -251,15 +268,14 @@ theorem crash_close_si (hE₁ : ↑S.oblN ⊆ E₁) (hX : ∀ t, ⊢ X ⊨ₜ S.
 ```
 
 `crash_open` opens the registry, takes what the crash needs, and brings the mask down to
-empty.  What it hands out, `crashing S E js tags`, is under a later that the step's later
-removes.  The dead case is left to the caller, who refutes it with its own state: a group is
-not crashed twice.
+empty.  It hands out `crashing S E js tags`, which the closing lemmas take after the step.  The
+dead case is left to the caller, who refutes it with its own state: a group is not crashed
+twice.
 
 `crash_open` commits to the crash: after it, the registry can only be closed dead.  A killer
 whose step always crashes the group applies it before the step (ToyMach's power cut).  A
 killer whose step may also do something else applies it once the step is known, in the update
-that follows the step's choice and precedes its later (the killer of
-`LantanaTest/CrashGroup/`, which may give up).
+that follows the step's choice (the killer of `LantanaTest/CrashGroup/`, which may give up).
 
 The crash consumes the outer half `members γ js`.  A client that keeps this half in an
 invariant gives the invariant a branch for the dead group, to close it after the crash.
@@ -279,16 +295,18 @@ The guarantee of §5 gives the response properties of a group by two lemmas on t
 properties, in practice predicates on the state, the events so far and the pool at a position.
 
 ```lean
-theorem eventually_of_spec {G : Readings Expr State Event Tag} (R : Tag → Prop)
-    (hlink : ∀ tags, ((G.linkSpec tags).external ∧ₜ T) ⊆ ⌜∃ k t, get? tags k = some t ∧ R t⌝ₜ)
-    (hgoal : ∀ t, R t → (G.goal t).external ⊆ B)
-    (hdead : (G.deadSpec.external ∧ₜ T) ⊆ ◇ₜ B) :
-    (G.spec.external ∧ₜ T) ⊆ ◇ₜ B
+theorem eventually_of_spec {G : Readings Expr State Event Tag}
+    {T B : TrProp (EventCfg Expr State Event)} (R : Tag → Prop)
+    (hlink : ∀ tags, (G.linkSpec tags ∧ₜ T) ⊆ ⌜∃ k t, get? tags k = some t ∧ R t⌝ₜ)
+    (hgoal : ∀ t, R t → G.goal t ⊆ B)
+    (hdead : (G.deadSpec ∧ₜ T) ⊆ ◇ₜ B) :
+    (G.spec ∧ₜ T) ⊆ ◇ₜ B
 
-theorem leadsTo_of_groups (G : ι → Readings Expr State Event Tag) (C : ι → TrProp …)
+theorem leadsTo_of_groups {ι : Type} (G : ι → Readings Expr State Event Tag)
+    {T B D : TrProp (EventCfg Expr State Event)} (C : ι → TrProp (EventCfg Expr State Event))
     (hD : (D ∧ₜ T) ⊆ ◇ₜ B)
-    (hC : ∀ i, ((G i).spec.external ∧ₜ C i ∧ₜ T) ⊆ ◇ₜ B) :
-    (□ₜ (D ∨ₜ ∃ₜ i, C i ∧ₜ (G i).spec.external)) ⊆ (T ⇝ₜ B)
+    (hC : ∀ i, ((G i).spec ∧ₜ C i ∧ₜ T) ⊆ ◇ₜ B) :
+    (□ₜ (D ∨ₜ ∃ₜ i, C i ∧ₜ (G i).spec)) ⊆ (T ⇝ₜ B)
 ```
 
 Both are stated on readings, so they apply where the adequacy theorem needs them, outside any
@@ -322,9 +340,9 @@ whenever the trigger can hold, the link says so, and the until of that promise g
   against the projection `(eraReadings g).linkSpec tags` exhausts the elaborator's budget.
   Unfold the readings first (`dsimp only [eraReadings]`) or give `guar_state` its predicate
   explicitly.
-- The registry's model updates are stated at the global temporal interpretation, because
-  registering an "always" formula needs it.  A client lemma that uses the registry must not
-  be generic in the interpretation (`docs/toymach.md`, §7).
+- The registry's model updates are stated at the global temporal interpretation,
+  `regTemporalInterp`, because registering an "always" formula needs it.  A client lemma that
+  uses the registry must not be generic in the interpretation (`docs/toymach.md`, §7).
 - `alloc` takes the `Spec` before the registry's names exist.  So a link cannot mention the
   registry's own records; it can mention the client's ghost state.
 - A discharging resource must guarantee the goal wherever it is owned.  A persistent
