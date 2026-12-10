@@ -14,7 +14,8 @@ The program `handoffMain` of the paper (§5.2): the main thread allocates a cell
 receiver on it, creates a flag `x`, sends the task `set x` to the receiver and waits on the flag.
 
 The task `set x` is stored at the rank `taskRank` of `isFlag` (`2`): it opens the flag's
-invariants of ranks `0` and `1`, and is proved over that cut from `Flag.set_spec`.
+invariants of ranks `0` and `1`, and is proved over that cut from `Flag.set_spec`
+(`isTask_set`).
 
 The layers: `set` runs at `0`, the task is below the handoff's layer `1`, the flag's obligation
 `k` is at `1` (in a container `g0` at `1`, from which `send` moves it into the receiver's
@@ -63,6 +64,50 @@ def flagN : Namespace := nroot.@"handoff_client_flag"
 /-- The rank of the task `set x`: that of `isFlag`. -/
 abbrev taskRank (GF : WorldSig) : GF.I := Rank.succ (Rank.succ Rank.zero)
 
+/-! ## The task -/
+
+section Task
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+
+/-- The task `set x` at layer `0`, proved over the cut at `taskRank` from `Flag.set_spec`: with
+the flag's token, the flag and its obligation `k` without children, a task below any layer
+`ℓ > 0` that discharges `k`. -/
+theorem isTask_set (x : Loc) (k : OblId) (ℓf ℓ : Layer) (h : 0 < ℓ) :
+    ⊢@{IProp GF} flagTk x k -∗ oblKids k ∅ -∗ isFlag x k ℓf -∗
+      isTask (taskRank GF) ℓ Flag.set hl_val(#x) {k} := by
+  obtain ⟨μfs, hfs⟩ := (letI := InvDomain.cut (taskRank GF)
+    letI := TemporalInterp.empty (Expr := Exp) (State := State) (Event := Empty) (GF := GF)
+    haveI := InDomain.cut_of_lt (b := taskRank GF) (Rank.lt_succ_iff.mpr (Rank.zero_le _))
+    haveI := InDomain.cut_of_lt (b := taskRank GF) (Rank.lt_succ (Rank.succ Rank.zero))
+    Flag.set_spec (GF := GF))
+  iintro Htk Hkk #Hflag
+  unfold isTask
+  iexists 0, ⟨iprop(flagTk x k ∗ oblKids k ∅), HasRank.fits_of_le (Rank.le_succ _)⟩
+  isplit
+  · ipureintro
+    exact h
+  dsimp only
+  iframe Htk Hkk
+  iexists μfs
+  unfold taskAt
+  iintro !> %i' %G' %p' %K'' %C' ⟨HT', HKi', HG', HF', HK', %hK', Htk', Hkk'⟩
+  lwp_cut
+  iapply hfs i' x G' p' K'' k ℓf C' $$ [HT' HG' HF' HK' Hkk' Htk']
+  · iframe
+    isplitl
+    · ipureintro
+      exact hK' _ (Iris.Std.LawfulSet.mem_singleton.mpr rfl)
+    · iexact Hflag
+  iintro ⟨HT', HG', HK', -⟩
+  iframe
+  iapply Par.kids_congr _ $$ HK'
+  intro z
+  simp only [Std.ExtTreeSet.mem_erase, Std.ExtTreeSet.mem_diff_iff,
+    Iris.Std.LawfulSet.mem_singleton]
+  grind
+
+end Task
+
 /-! ## The specification -/
 
 section Spec
@@ -80,12 +125,6 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
       l{{{ (v : Val), RET v; threadExpr i [] hl(&v) ∗
         lwp.liftTerm i (fun _ v => iprop(⌜v = v1⌝)) v }}} := by
   obtain ⟨μfi, hfi⟩ := Flag.init_spec (GF := GF)
-  -- The task's specification, over the cut at its rank.
-  obtain ⟨μfs, hfs⟩ := (letI := InvDomain.cut (taskRank GF)
-    letI := TemporalInterp.empty (Expr := Exp) (State := State) (Event := Empty) (GF := GF)
-    haveI := InDomain.cut_of_lt (b := taskRank GF) (Rank.lt_succ_iff.mpr (Rank.zero_le _))
-    haveI := InDomain.cut_of_lt (b := taskRank GF) (Rank.lt_succ (Rank.succ Rank.zero))
-    Flag.set_spec (GF := GF))
   obtain ⟨μfw, hfw⟩ := Flag.wait_spec (GF := GF)
   obtain ⟨μhs, hhs⟩ := Handoff.send_spec (GF := GF) (taskRank GF)
   obtain ⟨μhr, hhr⟩ := Handoff.receive_spec (GF := GF) (taskRank GF)
@@ -231,31 +270,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
     · iapply BigSepS.bigSepS_singleton.mpr
       iexact Fk
     isplitl
-    · -- The task: `set x` at layer `0`, with the flag's token and the obligation's children.
-      unfold isTask
-      iexists 0, ⟨iprop(flagTk x k ∗ oblKids k ∅), HasRank.fits_of_le (Rank.le_succ _)⟩
-      isplit
-      · ipureintro
-        exact Ordinals.Ordinal.zero_lt_one
-      dsimp only
-      iframe Htk Hkk
-      iexists μfs
-      unfold taskAt
-      iintro !> %i' %G' %p' %K'' %C' ⟨HT', HKi', HG', HF', HK', %hK', Htk', Hkk'⟩
-      lwp_cut
-      iapply hfs i' x G' p' K'' k 1 C' $$ [HT' HG' HF' HK' Hkk' Htk']
-      · iframe
-        isplitl
-        · ipureintro
-          exact hK' _ (Iris.Std.LawfulSet.mem_singleton.mpr rfl)
-        · iexact Hflag
-      iintro ⟨HT', HG', HK', -⟩
-      iframe
-      iapply Par.kids_congr _ $$ HK'
-      intro z
-      simp only [Std.ExtTreeSet.mem_erase, Std.ExtTreeSet.mem_diff_iff,
-        Iris.Std.LawfulSet.mem_singleton]
-      grind
+    · iapply isTask_set x k 1 1 Ordinals.Ordinal.zero_lt_one $$ Htk Hkk Hflag
     · iexact Hh
   iintro ⟨HT, HG, Kg0⟩
   -- The container is empty: discharge it.

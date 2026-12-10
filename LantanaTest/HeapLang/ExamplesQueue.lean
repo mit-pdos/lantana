@@ -6,11 +6,12 @@ module
 
 public import Lantana
 public import Lantana.HeapLang.Examples.Queue
+public import Lantana.HeapLang.Examples.TaskQueue
 public import Lantana.HeapLang.Examples.World
 
-/-! Tests of the queue: the lists of sets, the programs, the cameras of the closed world, the
-ranks of the queue at elements of any rank, the trace-level corollary and the axioms of the
-specifications. -/
+/-! Tests of the queue and the task queue: the lists of sets, the programs, the cameras of the
+closed world, the ranks of the queue at elements of any rank, the trace-level corollaries and the
+axioms of the specifications. -/
 
 namespace LantanaTest.HeapLang.ExamplesQueue
 
@@ -43,6 +44,9 @@ example (lhptr ltptr : Loc) (tl : Val) :
     Queue.vQueue lhptr ltptr tl = .pair (.pair (.lit (.loc lhptr)) (.lit (.loc ltptr))) tl :=
   rfl
 
+/-- The worker runs `runTask` forever. -/
+example : TaskQueue.worker = hl_val(rec loop q := v(&TaskQueue.runTask) q; loop q) := rfl
+
 /-! ## The closed world and the ranks -/
 
 /-- The world of the examples has the cameras of the queue. -/
@@ -67,6 +71,11 @@ example (ql : Val) (γ : Queue.QueueName) (ℓ : Layer) (P : Val → Val → Obl
       (Rank.succ (Rank.succ r)) :=
   inferInstance
 
+/-- A task queue of tasks of rank `rt` has rank `rt + 2`. -/
+example (rt : GF.I) (ql : Val) (γ : Queue.QueueName) (ℓ : Layer) :
+    HasRank (TaskQueue.isTaskQueue rt ql γ ℓ) (Rank.succ (Rank.succ rt)) :=
+  inferInstance
+
 end Ranks
 
 /-! ## Traces -/
@@ -77,6 +86,13 @@ example (ql : Val) (τ : Trace (EventCfg Exp State Empty)) (h : Queue.queueTrSpe
       ql = Queue.vQueue lhptr ltptr (TicketLock.vLock next curr) ∧
         TicketLock.releaseProgress next curr τ :=
   Queue.release_progress ql τ h
+
+/-- The lock of a task queue makes release progress. -/
+example (ql : Val) (τ : Trace (EventCfg Exp State Empty)) (h : TaskQueue.taskQueueTrSpec ql τ) :
+    ∃ lhptr ltptr next curr : Loc,
+      ql = Queue.vQueue lhptr ltptr (TicketLock.vLock next curr) ∧
+        TicketLock.releaseProgress next curr τ :=
+  TaskQueue.release_progress ql τ h
 
 /-! The specifications depend only on the standard axioms. -/
 
@@ -93,5 +109,12 @@ info: 'Lantana.HeapLang.Examples.Queue.dequeue_spec' depends on axioms:
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms Queue.dequeue_spec
+
+/--
+info: 'Lantana.HeapLang.Examples.TaskQueue.init_spec' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms TaskQueue.init_spec
 
 end LantanaTest.HeapLang.ExamplesQueue
