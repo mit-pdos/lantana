@@ -84,3 +84,4 @@ import NoStepIndex.Examples.Kernel.Preempt
 import NoStepIndex.Examples.Kernel.Fork
 import NoStepIndex.Examples.WithLock
 import NoStepIndex.Examples.TaskQueueWithLock
+import NoStepIndex.Examples.Closures
