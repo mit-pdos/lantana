@@ -30,7 +30,9 @@ Against a composable interface, a specification proved in a world, against an in
 mask, is one in every larger world, against every larger interface, at every larger mask and at
 every coinduction hypothesis (`pwp_weaken`, from the joint monotonicity `pwp_mono_world`). Its
 forms: with containment found by instance search (`pwp_sub`), with a postcondition weakened by a
-wand (`pwp_weaken_wand`), and between decoders that agree on the domain (`pwp_congr_dec`).
+wand (`pwp_weaken_wand`), and between decoders that agree on the domain (`pwp_congr_dec`). The
+interface alone grows in the same world, at every hypothesis and for every interface, composable
+or not (`pwp_sub_iface`).
 
 ## Call specifications
 
@@ -291,6 +293,13 @@ theorem pwp_weaken_wand (hw : SubWorld S d S' d') (hJ : J ≤ J') (hE : NSet.Sub
 theorem pwp_sub [Iface.Sub J J'] (hw : SubWorld S d S' d') (hE : NSet.Subset E E') :
     pwp S d J ⊥ E e Φ ⊢ pwp S' d' J' X E' e Φ :=
   pwp_weaken hw Iface.Sub.le hE
+
+omit [BIAffine PROP] [J.Composable] in
+/-- Weakening of the interface alone, to an interface that contains it, found by instance
+search: in the same world, at the same mask and at every hypothesis, for every interface, with no
+composability needed (`pwp_mono_iface`). -/
+theorem pwp_sub_iface [Iface.Sub J J'] : pwp S d J X E e Φ ⊢ pwp S d J' X E e Φ :=
+  pwp_mono_iface Iface.Sub.le
 
 /-- Against a composable interface, the weakest precondition over `S` depends on the decoder
 only at the labels admitted by the names of `S`. -/
