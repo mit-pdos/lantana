@@ -753,9 +753,9 @@ receives its queue as an argument (the port's `decr`) is not a token task with i
 unchanged: with tokens it is a closure created after the queue, whose body is proved with the
 handle in the context; with an interface it stays a value.
 
-This follows an independent evaluation of the interface technique
-(`docs/interface-proposals.md` on the branch `agent/interface-eval`, §1 to §3), whose probes
-were brought onto the prototype's present judgment.  It was not tried on the port.  There the
+This follows an independent evaluation of the interface technique, whose probes were
+brought onto the prototype's present judgment (the evaluation's branch has been removed; what
+it showed is in the prototype's files named above and in its `README.md`).  It was not tried on the port.  There the
 code table would be one more interface for `lwpI`.  What speaks for it: the precondition of a
 task in the port (its thread expression, fuel and obligations) is first-order already.  What
 is open: the table stores bodies persistently, so a task that owns resources carries them in

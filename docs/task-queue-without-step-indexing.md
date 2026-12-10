@@ -30,6 +30,18 @@ The class-based files that §2 to §10 describe are in the history of
 `agent/no-step-index-proto`: commit `f560c86` is the last one that contains them. This note
 is otherwise unchanged; the design of §2 to §7 stands as written.
 
+**Reading the names.** The prototype's names cited in §2 to §10 are those of `f560c86`
+(`TaskClass`, `taskClass_unfold`, `taskClass_coind`, `taskClass_of_wp`, `contract_mono`,
+`PutSpec`, `RunHyp`, `decr_taskClass`, `decr_taskClass_coind`, `decr_wp`, `forever_taskClass`,
+`helper_taskClass`, `fits_taskRes`, `hasRank_queueBody`, `not_taskClass_of_entails_isQueue`,
+`pwp_wp`, `lwp_credit_later`): they exist at that commit and not at the tip.
+`lwp_lift_domain` is the name the port's plan used for the lift of a judgment over a cut; the
+port has it as `lwp_lift_cut`. The names cited in §11 are those of the tip.
+
+**Update (2026-12-10, later).** After §11 was written the prototype gained three more ways
+to do what this note is about, and the port was finished and examined; §11.7 lists them with
+where to read.
+
 ## 1. What Lantana stores, and what blocks it
 
 In `Lantana/HeapLang/Examples/Handoff.lean` a task `f a` has a specification that is an `lWP`
@@ -444,8 +456,8 @@ it is.
 ### 11.1 Linking
 
 The implementation is verified once, over the host domain `cut r ∪ nspace r N`, for every
-interface `J` of the tasks that is composable and preserves fitting at `r`, and for every
-residual interface `J'`:
+interface `J` of the tasks that preserves fitting at `r`, and for every residual interface
+`J'`:
 
     queue_implements :
       (queueCalls r q).ImplementsAt r J N (isQueue r N q J) J'
@@ -672,6 +684,11 @@ composable client interface), and a function that creates an instance would need
 specification in continuation form. It would take an index of the judgment for the instances
 in scope.
 
+That form was examined afterwards. No index on the judgment is needed: the instances known
+in a scope are a parameter of the *propositions*, and the same judgment is taken in the logic
+of propositions that are monotone in the scope (`Scoped/Instance.lean`; the lock with
+instances created in a scope, `Examples/LockScoped.lean`).
+
 ### 11.6 For the port
 
 This is a statement about the prototype. Lantana's `lwp` has no interface parameter, and the
@@ -684,4 +701,31 @@ level form, in which the decoder is the development's and the domain is a cut, w
 the port's `InvGS` and `InvDomain.cut` (`Tower/Level.lean`); the static form of §11.4; and the
 handles of §11.5. The
 prototype is for safety only: nothing here says how obligations, fuel and fairness pass through
-an interface.
+an interface. That was tried on a copy of the port, where the interface is a second judgment
+next to `lWP` (`docs/simplifying-the-port.md`, §4).
+
+### 11.7 After this note
+
+The queue of §11 stores the judgment of a task against an interface. The prototype now has
+the queue's operations proved once for any element (`Examples/LockedQueue.lean`: `put` and
+`take` from a callable lock, over an element predicate), and three queues that are its
+instances, which differ in what a stored task is:
+
+| a stored task is | file | what must exist before the queue | the task may use |
+|---|---|---|---|
+| a judgment against an interface (§11) | `Examples/TaskQueue.lean` | everything the tasks call | the operations of the interface |
+| a floor of a judgment | `Examples/TaskQueueFloor.lean` | nothing | what has a rank at most the queue's |
+| a token of a code table, with a first-order precondition | `Examples/TokenQueue.lean` | nothing (the table is linked before the program runs) | what the proof of the task's body holds when the task is created |
+
+The reason there is a choice at all, and no fourth way that removes the order of creation, is
+that a resource cannot hold a judgment that assumes that resource
+(`Examples/NegativeFixpoint.lean`). Two other things changed for the queue. A library that
+uses another one is proved from the lower library being *callable*, which a handle or an
+interface gives (`CallSpec.Callable`, `Program/Compose.lean`); the queue is the lock library's
+client in this way, so the lock is proved once. And the judgment is now up to a closure with
+two hypotheses (`gwp`), so the rules of §11 hold at all hypotheses and bind needs no
+condition on the interface.
+
+Where to read: the prototype's `README.md` ("How a resource refers to code", "Functions with
+their own specification", the bullet "By interface or by handle"), and for the port
+`docs/simplifying-the-port.md`.
