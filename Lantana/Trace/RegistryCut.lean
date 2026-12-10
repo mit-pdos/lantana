@@ -12,7 +12,8 @@ public import Lantana.Trace.TemporalFormula
 its base, the interpretations of its entries below `b`, and only such entries after the base. It
 has rank `b` (`regStateCut_hasRank`). A step over the cut runs between `regStateFull_open`, which
 moves the base to the end of the list and leaves the frame `regCutFrame` (the other half and the
-interpretations of the entries), and `regStateFull_close`, which restores the full layer.
+interpretations of the entries), and `regStateFull_close`, which restores the full layer. It
+registers entries below `b` (`regTemporalInterpCut_register`).
 -/
 
 @[expose] public noncomputable section

@@ -18,7 +18,9 @@ before the check at `n` (then the check certified it) or during step `n`. The li
 The registry state `regStateWith Hd` holds the list and, for each entry, a history event at
 its position and its interpretation `Hd` (given by the temporal layer). The program logic
 threads this state, so registering an entry (`reg_register`) is a plain ghost update.
-See `docs/adequacy.md`, §1.
+See `docs/adequacy.md`, §1. The base `regBase q m` owns in fractions a prefix of length `m` of
+the list (a second name of the same camera): a judgment over a cut keeps half of it while the
+entries it registers come after it.
 -/
 
 @[expose] public noncomputable section

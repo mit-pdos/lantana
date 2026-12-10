@@ -8,8 +8,10 @@ public import Lantana.Trace.GuaranteeRules
 
 /-! # Temporal formulas: `alwaysI`, `untilI`, `finallyI`, `untilIDone`
 
-The registry state as the interpretation of the temporal layer (`regTemporalInterp`), whose
-entries hold the trace properties and the rank of their contents (`regEntryInterp`); the
+The registry state and its whole base as the interpretation of the temporal layer
+(`regStateFull`, `regTemporalInterp`), whose entries hold the trace properties and the rank of
+their contents (`regEntryInterp`); the layers that register the entries of the ranks of their
+domain (`TemporalRegister`: the full layer, and the registry over a cut); the
 temporal formulas as `IProp`s, with explicit trace properties (`alwaysIGuar`, `untilIGuar`,
 `untilIDoneGuar`) and with the canonical ones, and their ranks, all of which take only the
 interpretation (`InvGS`); `mupd_read`, a model update that reads the model. See
