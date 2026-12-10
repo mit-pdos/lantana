@@ -9,6 +9,7 @@ public import Lantana.HeapLang.Examples.Nondet
 public import Lantana.HeapLang.Examples.FlagFork
 public import Lantana.HeapLang.Examples.FlagStableClient
 public import Lantana.HeapLang.Examples.HandoffClient
+public import Lantana.HeapLang.Examples.HandoffFlagStableClient
 public import Lantana.HeapLang.Examples.ExtendedInt
 
 /-! Tests of the examples: the trace-level facts of the flags, the programs of `nondet`, of
@@ -83,6 +84,11 @@ example (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ) (hfair : 
     FlagStable.flagStaysTr FlagClient.xLoc τ :=
   FlagStable.isFlagTr_stays _ τ (FlagStableClient.flagClient_adequacy τ hbeh hfair hpos hinit).1
 
+example (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
+    (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (HandoffClient.tp0, HandoffClient.σ0)) :
+    (◇ₜ (∃ₜ x : Loc, FlagStable.flagStaysTr x)) τ :=
+  HandoffFlagStableClient.handoffClient_flag_stays τ hbeh hfair hpos hinit
+
 section ExtendedInt
 open ExtendedInt ExtendedInt.ExtInt
 open scoped ExtendedInt
@@ -134,6 +140,13 @@ info: 'Lantana.HeapLang.Examples.FlagStableClient.flagClient_liveness_safety' de
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms FlagStableClient.flagClient_liveness_safety
+
+/--
+info: 'Lantana.HeapLang.Examples.HandoffFlagStableClient.handoffClient_liveness_safety' depends on
+ axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms HandoffFlagStableClient.handoffClient_liveness_safety
 
 /--
 info: 'Lantana.HeapLang.Examples.ExtendedInt.lwp_lt' depends on axioms:
