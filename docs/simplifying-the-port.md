@@ -40,7 +40,7 @@ The port's branch and worktree were not touched.
 | 2 | **An interface for `lWP`**, as a second judgment `lwpI` with a linking theorem (§4) | the class of tasks (`Task.lean`), `putPerm`, the membership proofs of reentrant tasks (about 150 lines per task and client); mutual use of two queues becomes expressible | **[P]** `Program/WeakestPre.lean`, `Fixpoint/Simulation.lean`, `Examples/TaskQueueFloor.lean`; **[T]** `ProgramLogic/Interface.lean`, a client of `Flag.set`, the handoff with `send` and `receive` as operations | one new file of 578 lines, no existing file changes; the queue itself was not redone; medium risk |
 | 3 | **One closure and one coinduction lemma** (§5) | `Program/GWeakestPre.lean` of the library (559 lines, not used by Lantana); two of the three proofs of coinduction | **[P]** `Fixpoint/GPaco.lean`, `Program/WeakestPre.lean` | low |
 | 4 | **Ranks in statements** (§6): a guarantee at one explicit rank; floors instead of subtypes and instance binders | the rank hypotheses of the structural guarantee rules and of the inference instances (94 `HasRank` and 43 `RankLe` arguments in `GuaranteeInfer.lean`); `IPropAt` in the adequacy premise; the subtype literals `⟨X, HasRank.fits…⟩` (90); the instance binders inside propositions behind 240 `%inferInstance` | **[T]** `Trace/GuaranteeAt.lean`, `Trace/GuaranteeAtInfer.lean`, `Trace/Adequacy/TemporalAt.lean`; **[P]** `Tower/Floor.lean`, `Tower/RankLe.lean` | the guarantee: new files exist, the old rules are corollaries; floors for subtypes are **[A]**; medium |
-| 5 | **Instances known in a scope** (§7): an index of the logic, not of the judgment | nothing; it adds what the port cannot state today (a handle for an instance whose resource has the rank of its users) | **[P]** `Scoped/Instance.lean`, `Examples/LockScoped.lean` | optional |
+| 5 | **Instances known in a scope** (§7): an index of the logic, not of the judgment | nothing; it adds what the port cannot state today (a handle for an instance whose resource has the rank of its users) | **[P]** `Scoped/Instance.lean`, `Examples/LockScoped.lean` | a direction: it needs a program logic that is generic in its logic, which the port's is not |
 | 6 | **Ranks in their own universe** (§8) | `ULift.{2} Nat` ranks and their arithmetic | none: not tried | low value, mechanical |
 
 Proposals 1 and 2 are independent.  Proposal 1 alone removes the cut judgments and the
@@ -90,7 +90,8 @@ the proof of the stored proposition may assume only what fits at `r`.  In partic
 not assume the handle of the invariant that stores it, whose rank is `Rank.succ r`
 (**[P]** `not_fits_isQueueF`, `floor_isQueueF : floor r (handle) ⊢ False`,
 `Examples/TaskQueueFloor.lean`).  That is the whole restriction that keeps storage
-well-founded.
+well-founded.  Stored code that calls the library that stores it does so through an
+interface (§2.2, §4), which needs no handle.
 
 A judgment over a cut is one way to obtain a floor, not the only one: **[P]** `pwpAt_floor`
 (`Tower/Stored.lean`): the judgment over the cut at `r` entails the floor at `r` of the
@@ -865,8 +866,15 @@ to the judgment:
   logics for weak memory, for the same reason.  Knowledge that must cross storage goes
   through a static interface with tokens, as before.
 
-For the port this is optional.  If it adopts an interface (§4), the scoped logic is the same
-judgment at another logic, and costs the lifted instances of its ghost-state classes.
+For the port this is a direction, not a change.  It works in the prototype because the
+judgment there is generic in its logic (any `BI` with the registry, heap and program
+interfaces), so it can be instantiated at monotone predicates.  The port's `lWP` is defined
+over `IProp GF` (**[S]**), with its model update, fuel and obligations; to follow, the
+program logic would first have to be stated over an abstract logic with those as
+interfaces.  That was not examined.  What the port can take from it today is the negative
+result and its boundary: a handle for an instance whose resource has the rank of its users
+is not a proposition of the tower, an interface (§4) gives the calls without the handle, and
+what a scope adds is only the handle as a first-class proposition outside storage.
 
 ## 8. Proposal 6: ranks in their own universe
 
