@@ -102,6 +102,8 @@ import NoStepIndex.Examples.Kernel.SwtchRoutine
 import NoStepIndex.Examples.Kernel.CoopRoutine
 import NoStepIndex.Examples.WithLock
 import NoStepIndex.Examples.TaskQueueWithLock
+import NoStepIndex.Examples.ModifyOnWithLock
+import NoStepIndex.Examples.LayeredQueue
 import NoStepIndex.Examples.Closures
 import NoStepIndex.Examples.TokenQueue
 import NoStepIndex.Examples.TokenQueueClient
