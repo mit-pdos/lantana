@@ -17,6 +17,7 @@ public import Lantana.Budget.HeapLang.Examples.Nondet
 public import Lantana.Budget.HeapLang.Examples.ExtendedInt
 public import Lantana.Budget.HeapLang.Examples.TicketLock
 public import Lantana.Budget.HeapLang.Examples.TicketLockMono
+public import Lantana.Budget.HeapLang.Examples.TaskQueueClient
 public import LantanaTest.Coind
 
 /-! Tests of the budget framework: what the gas tactics refuse, the size of code with a function
@@ -384,5 +385,12 @@ info: 'Lantana.HeapLang.Examples.TicketLockMono.Budgeted.acquire_spec' depends o
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms TicketLockMono.Budgeted.acquire_spec
+
+/--
+info: 'Lantana.HeapLang.Examples.TaskQueueClient.Budgeted.liveness_safety' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms TaskQueueClient.Budgeted.liveness_safety
 
 end LantanaTest.Budget
