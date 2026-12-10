@@ -5,12 +5,18 @@
 `NoStepIndex/Inv/Plain.lean`, with an instance of its ghost state. Every statement cited by a
 Lean name is proved there.*
 
-In Lantana a record concludes an internal reading of a trace, a bundle holds later-guarded
-records, and `sysStep` and records refer to each other: the record is a guarded fixed point and
-`always` is read off the run by a Löb loop. Here trace properties are pure (`TrProp C := Trace C
-→ Prop`), records are not fixed points, the circularity between records and the one-step
-property is resolved by a well-founded induction on the ranks of the registered entries, and
-`until` is read off one run by a well-founded induction on the measure of its obligation.
+Lantana's trace layer follows this design over its runs with events: the records, their floors
+and the guarantees in `Lantana/Trace/Guarantee.lean` (`record`, `recordAt`, `sysStep`, `guar`,
+`record_elim_le`, `record_elim_step`, `recordAt_elim`, `guar_elim_keep`) and their rules in
+`Lantana/Trace/GuaranteeRules.lean` (`guar_mono`, `guar_weaken`, `guar_sep`, `guar_canon`), the
+registry's entries in `Lantana/ProgramLogic/TemporalRegistry.lean` (`RegEntry`, `regIdx`), the
+formulas in `Lantana/Trace/TemporalFormula.lean` (`untilContent`), and the one-step property and
+the loops in `Lantana/Trace/TemporalFormulaRun.lean` (`reg_check`, `sysStep_sysOf`,
+`bundle_always_cert`, `always_record`, `until_record`, `always_run`, `until_run`).  Trace
+properties are pure (`TrProp C := Trace C → Prop`), records are not fixed points, records and
+the one-step property are related by a well-founded induction on the ranks of the registered
+entries, and `until` is read off one run by a well-founded induction on the measure of its
+obligation.
 
 ## 1. Pure facts under updates
 
@@ -144,7 +150,7 @@ by `Rank.lt_wf.induction` on `s`, with the hypothesis `∀ s' < s, ⊢ sysStep s
 2. Append the marker of `n` to the registry, take the physical step, and return the bundle with
    the model step.
 
-The circularity of the step-indexed version (a bundle needs records, a record needs `sysStep`)
+The mutual dependency of bundles and records (a bundle needs records, a record needs `sysStep`)
 is here between `sysStep s` and records of rank `s' < s`, and the hypothesis is a closed
 entailment, used in any context because `sysStep` is persistent. A record of rank `s` assumes
 `sysStep s`, hence the certificates of the entries of rank below `s`; a formula at rank
@@ -236,26 +242,25 @@ order of the measures.
 
 ## 8. Open points
 
-- **Lantana's obligation model** must provide, for the interface of §2: the model state at
-  every position, exposed by the system beside the history; the positions of the discharges;
-  and the pure fact `OblStep` of each step. Its `drop` asks every obligation undischarged before
-  a step to be discharged by it or to have a smaller measure after it, as a fact of the model
-  states alone; with fairness, the counters of the scheduler must then be folded into the
-  measure stored in the model state, so that the measure at a position is determined by the
-  model state there.
+- **Lantana's obligation model** provides, for the interface of §2, the model state at every
+  position and the pure fact `OblStep` of each step (`Lantana/Trace/Adequacy/Step.lean`). Its
+  `drop` asks every obligation undischarged before a step to be discharged by it or to have a
+  smaller measure after it; the measure is `fairMeasure` at the counters of the scheduler, which
+  are a parameter of `OblStep` beside the model states.
 - **Ghost names are fixed** in the instance, and the start of a run is the initial resource
   `traceStart c` rather than an allocation inside the logic; an interface parameterised by
   allocated names would need the statements of the user to quantify over them.
 - **A formula registered inside the invariant of another and discharged through it** (an
   `alwaysI` whose content is `untilI … ∨ (dischargedAt k n' ∗ …)`, as Lantana's examples nest
-  them) is not piloted; it needs a guarantee of a disjunction.
-- **Formulas that contain themselves** (`GuaranteeRec.nest`, `renew`) fit at no rank as fixed
-  points of `alwaysI`: the body of an invariant is stored strictly below the rank at which its
-  handle fits, so such a formula would fit strictly below every rank at which it fits, which
-  `Rank.lt_wf` excludes. What it would need is a reference to its own entry or to its successor
-  through rank-zero registry data instead of the formula: the body of the link holds `Q` and a
-  `regIdx` of the next link (or the obligation to register it), so every link has the rank
-  `succ q` of `Q`'s handle. The readings `G ∧ ν X. □ (G ∧ X)` and `G ∧ ν X. ◇ (G ∧ X)` are then
-  greatest fixed points in `Prop`, proved by a coinduction on positions over the chain of
-  entries, each certified by `sysStep` at the common rank. An entry kind for links (`.nest`,
-  `.renew`) and the matching certificate would be added to `RegEntry` and `Cert`.
+  them) is not piloted; it needs a guarantee of a disjunction, which Lantana has (`guar_or`,
+  and the test `LantanaTest/TraceRules.lean`).
+- **Formulas that contain themselves** fit at no rank as fixed points of `alwaysI`: the body of an
+  invariant is stored strictly below the rank at which its handle fits, so such a formula would
+  fit strictly below every rank at which it fits, which `Rank.lt_wf` excludes. What it would need
+  is a reference to its own entry or to its successor through rank-zero registry data instead of
+  the formula: the body of the link holds `Q` and a `regIdx` of the next link (or the obligation
+  to register it), so every link has the rank `succ q` of `Q`'s handle. The readings `G ∧ ν X. □
+  (G ∧ X)` and `G ∧ ν X. ◇ (G ∧ X)` are then greatest fixed points in `Prop`, proved by a
+  coinduction on positions over the chain of entries, each certified by `sysStep` at the common
+  rank. An entry kind for links (`.nest`, `.renew`) and the matching certificate would be added to
+  `RegEntry` and `Cert`.
