@@ -753,6 +753,7 @@ theorem queue_implements {J J' : QIface I U} [J.Composable] [J.FitsAt r] :
       hl_pure
       hl_pure
       iapply pwp_pure_reshape_coind trivial
+      iapply linked_linkedCtx
       iapply linked_intro hE
       isplitr
       · iexact HR

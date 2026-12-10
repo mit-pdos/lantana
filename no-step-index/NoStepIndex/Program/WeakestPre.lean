@@ -1662,6 +1662,29 @@ theorem fupd_linkedCtx {a : NSet Nm × Expr × (Val → PROP)} :
   (fupd_mono (linkedCtx_unfold a).1).trans (fupd_trans.trans (linkedCtx_unfold a).2)
 
 omit [BIAffine PROP] in
+/-- The linked family under evaluation contexts is monotone in the client interface: the client
+code that it holds is against a larger interface (coinduction on the greatest fixed point). -/
+theorem linkedCtx_mono_iface {J₂ : Iface PROP Nm Expr Val} (h : J ≤ J₂)
+    {a : NSet Nm × Expr × (Val → PROP)} :
+    linkedCtx S d J T R J' a ⊢ linkedCtx S d J₂ T R J' a :=
+  gfp_coind (X := linkedCtx S d J T R J') (fun a => (linkedCtx_unfold a).1.trans
+    (fupd_mono (or_mono (exists_mono fun _ => sep_mono_right (sep_mono_right (pwp_mono_iface h)))
+      (exists_mono fun _ => exists_mono fun _ => exists_mono fun _ => exists_mono fun _ =>
+        sep_mono_right (sep_mono_right (sep_mono_left (pwp_mono_iface h))))))) a
+
+omit [BIAffine PROP] in
+/-- The linked family under evaluation contexts is monotone in the residual interface: the
+continuations of the implementation that it holds are against a larger interface (coinduction on
+the greatest fixed point). -/
+theorem linkedCtx_mono_residual {J'' : Iface PROP Nm Expr Val} (h : J' ≤ J'')
+    {a : NSet Nm × Expr × (Val → PROP)} :
+    linkedCtx S d J T R J' a ⊢ linkedCtx S d J T R J'' a :=
+  gfp_coind (X := linkedCtx S d J T R J') (fun a => (linkedCtx_unfold a).1.trans
+    (fupd_mono (or_mono .rfl (exists_mono fun _ => exists_mono fun _ => exists_mono fun _ =>
+      exists_mono fun _ => sep_mono_right (sep_mono_right (sep_mono_right
+        (forall_mono fun _ => wand_mono_right (pwp_mono_iface h)))))))) a
+
+omit [BIAffine PROP] in
 /-- Running client code under an evaluation context of the implementation: the handles, the
 weakest precondition of the client code `e₀` against `J` over `S` at a mask `E` disjoint from
 `T`, and a continuation of the implementation for the values it returns give a configuration of
