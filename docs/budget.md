@@ -14,20 +14,20 @@ questions for the owner are in `docs/budget-questions.md`. The study that led he
 ## 1. What changes in a specification
 
 The original specification of `Flag.wait` quantifies a measure in front and asks fuel of that
-measure at the layer above the flag's (`Lantana/HeapLang/Examples/Flag.lean:364`).
+measure at the layer above the flag's (`Lantana/HeapLang/Examples/Flag.lean:375`).
 
 ```lean
-theorem wait_spec : ∃ μ : Measure, ∀ (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblIds) (k : OblId)
+theorem wait_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds) (k : OblId)
     (ℓ : Layer) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&wait) #l) ∗ thCarriers i G ∗
           ([∗set] g ∈ G, Obl.fuel g ℓ.succ μ) ∗ isFlag l k ℓ }}} …
 ```
 
 The budgeted specification has no measure. It takes the layer `L` of the caller's funds and asks
-one unit of the depth of `wait` (`Lantana/Budget/HeapLang/Examples/Flag.lean:206`).
+one unit of the depth of `wait` (`Lantana/Budget/HeapLang/Examples/Flag.lean:204`).
 
 ```lean
-theorem wait_spec (L : Layer) (lc : Fuel) (i : ThreadId) (l : Loc) (G : OblIds) (k : OblId)
+theorem wait_spec (L : Layer) (i : ThreadId) (l : Loc) (G : OblIds) (k : OblId)
     (ℓ : Layer) (h : ℓ < L) (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&wait) #l) ∗ thCarriers i G ∗
           Budget.unit G L waitDepth ∗ isFlag l k ℓ }}} …
@@ -57,16 +57,17 @@ carries below that obligation, so it waits only for obligations below the ones i
 
 A specification takes `L` as a parameter, as the originals take the layers of obligations. A
 client picks numerals. In `FlagClient` the writer's funds are at `0`, the flag and the writer's
-obligations at `1`, the reader's funds at `2` and the reader's obligation at `3`. A client with
-more layers names them: `TaskQueueClient` has `taskLayer := 2`, `ℓq := 3` and
-`ℓf := ℓq.succ.succ.succ`.
+obligations at `1`, the reader's funds at `2` and the reader's obligation at `3`; it names the
+flag's layer `flagLayer := 1`. `HandoffClient` puts the handoff at `1`, the flag at `2` and the
+main thread's funds at `3`, and names the layer of the main thread's obligations
+`mainLayer := 4`.
 
 The tactics `layer_lt` and `layer_le` (`Lantana/Budget/Core/Layer.lean`) prove the comparisons of
 layers that the rules ask. Two layers that are written with numerals, `succ` and abbreviations
 are compared as numbers, and a numeral is below `ω`. Under a successor the tactics go down, as in
-`ℓ < ℓ.succ.succ`. They also go through the hypotheses on the larger layer, as in
-`taskLayer < L` from `h : ℓf < L`. A comparison of two numbers that does not hold is refused
-with the numbers: "layer_lt: the layer 6 is not below the layer 2". `layer_lt` also refuses a
+`ℓ < ℓ.succ.succ`. They also go through the hypotheses on the larger layer, as in `ℓh < L`
+from `h₁ : ℓh < ℓf` and `h₂ : ℓf < L`. A comparison of two numbers that does not hold is
+refused with the numbers: "layer_lt: the layer 6 is not below the layer 2". `layer_lt` also refuses a
 layer that is not known yet, so a rule that is applied before its layer is fixed takes the layer
 as an argument, as in `spin_wait_flagStored (L := 1) (by layer_lt)`.
 
@@ -131,6 +132,11 @@ def seed (G : OblIds) (ℓ : Layer) : IProp GF := iprop([∗set] g ∈ G, Obl.fu
 `seed` is what new obligations carry. `fund` is the common form, and a proof uses it directly
 only for a shape that the other three do not cover.
 
+The four are ghost state with no invariant inside, so they are at rank zero, found by instance
+search (`fund_hasRank`, `unit_hasRank`, `paid_hasRank`, `seed_hasRank`): an invariant or a
+resource that holds them is at the rank of the rest of its content
+(`LantanaTest/Budget.lean`).
+
 The proof mode does not unfold `unit`, `paid` or `gas` to `fund`. A conversion is a lemma:
 `paid_call`, `paid_seq`, `paid_gas`, `seed_singleton`, `seed_pair`, `fund_singleton`,
 `unit_singleton`, `paid_singleton`.
@@ -178,6 +184,8 @@ def gas (G : OblIds) (L : Layer) (d : Depth) (μ : Measure) : IProp GF := fund G
 def clock (G : OblIds) (L : Layer) (κ : Cost) (hwf : WellFounded r) (a : A) : IProp GF :=
   fund G L (κ.measure * ⟪hwf, a⟫)
 ```
+
+Both are at rank zero, as the funds are (`gas_hasRank`, `clock_hasRank`).
 
 `gas G L d μ` holds one unit of the depth `d` for each step of code of a size below `μ`. A proof
 holds one gas hypothesis in place of a fuel hypothesis that it splits by hand. A function enters
@@ -237,16 +245,21 @@ They compute the size when they run and record it as a numeral. The only fact th
 comparison of two measures, so no rule depends on `Exp.size`. If the size cannot be computed, the
 tactic leaves a comparison for `size_lt_open` to prove.
 
-Each tactic finds, for the thread `i` of the goal `lWP e @ i {{ Φ }}`, the token
+Each tactic finds, for the thread `i` of the goal `lWP⟨r, g⟩ e @ i {{ Φ }}`, the token
 `threadExpr i C e`, the bill `thCarriers i G` and the gases that pay the bill. One gas
 `Budget.gas G L d μ` of the same `G` pays it. So does one gas for each part of a bill that is
 written as an insertion or a union: `S.insert k` is paid by the gases of `S` and a gas of `{k}`,
 and `S ∪ T` by the gases of `S` and of `T`. A bill `S.erase k` or `S \ K` is paid by the gases of
 `S`. The gases of the parts may differ in layer, depth and size.
 
+The goal may be at coinduction hypotheses `⟨r, g⟩` (`docs/program-logic.md`, §2), and a plain
+goal is the one at `⊥`. A step of `gas_step` or `gas_pures` leaves the goal at `⟨g, g⟩`, as
+HeapLang's step laws do, and a plain goal plain (`tac_gas_step`, `LantanaTest/Budget.lean`). So
+in a loop proved by `lwp_coind as IH`, the hypothesis `IH` closes the goal after a step.
+
 | Tactic | Effect |
 | --- | --- |
-| `gas_step` | One pure step of the redex of the goal. `gas_step with Hc : o` also gives `Hc : £ₒ o`. |
+| `gas_step` | One pure step of the redex of the goal. |
 | `gas_pures` | All the pure steps whose conditions `trivial` or `decide` proves. |
 | `gas_fuel HF` | `HF : Obl.fuels G 1`, for a step rule applied by hand (`lwp_alloc`, `lwp_load`, `lwp_store`, …). |
 | `gas_unit HB : d'` | `HB : Budget.unit G L d'`, for a call of a function of the depth `d'`; `depth_le` proves `d' ≤ d`. |
@@ -280,7 +293,9 @@ programs, invariants, ghost state, trace properties, guarantees, the initial poo
 restates and proves again each declaration that names a measure, under the same name.
 
 A resource definition that holds fuel, such as `clientRes`, is defined again in the port with a
-seed or a unit in place of the fuel.
+seed or a unit in place of the fuel. Its guarantee is stated at its rank, so it gets a rank
+instance of its own (`FlagClient.Budgeted.clientRes_hasRank`), at the rank of the original,
+since a seed and a unit are at rank zero (§5).
 
 ### The statement
 
@@ -313,7 +328,6 @@ applied. Only the fuel bookkeeping changes.
 | --- | --- |
 | `refine ⟨10, fun … => ?_⟩` and `ihave HF := Obl.fuels_init G 10 0 $$ HF` | `imod Budget.enter $$ HB with HGas` |
 | `lwp_step HT HG HF` | `gas_step` |
-| `lwp_step HT HG HF with Hlc : o` | `gas_step with Hlc : o` |
 | `icases Obl.fuels_add 1 8 G $$ HF with ⟨HF1, HF⟩` before a step rule | `gas_fuel HF1` |
 | `obtain ⟨μ, h⟩ := callee_spec`, a split of the fuel and `iapply h …` | `gas_unit HB : calleeDepth` and `iapply Callee.Budgeted.callee_spec L … $$ [… HB …]` |
 | `Wit.layer_ind k ℓ G ℓ.succ n` with `n * ▽ + n` | `Budget.enter_wait` and `Budget.gas_wait_ind k h Q` |
@@ -429,8 +443,8 @@ lock: the caller funds it below its layer while it holds it.
 
 A pass that receives a new obligation `k` with `Obl.fuel k ℓ 1` at a layer above the funds has
 all the fuel it needs: `Budget.gas_adopt` gives the gas of `{k}` of size `ℵ`, and
-`Budget.seed_unit` or `Budget.fund_adopt` gives a unit. The loop is then a Löb induction, as in
-the original.
+`Budget.seed_unit` or `Budget.fund_adopt` gives a unit. The loop is then a coinduction
+(`lwp_coind`), as in the original.
 
 A thread whose only obligation is renewed on each pass has its funds at the layer of that
 obligation. `TaskQueue.Budgeted.worker_spec` is the model: the worker holds
@@ -446,8 +460,10 @@ that call from its gas: `gas_unit` gives the depths below the gas's own, and `d`
 Its specification asks a second unit, `Budget.unit G ℓ d`, at the layer where the code is known
 to run or above it. An obligation that joins the bill before the call brings `.call d` in its
 cost, and `Budget.unit_mono` and `Budget.unit_insert` make the unit of the whole bill.
-`TaskQueue.Budgeted.runTask_spec` is the model; the queue `isTaskQueue ql γ ℓ d` carries the
-depth of its tasks.
+`TaskQueue.Budgeted.runTask_spec` is the model; the queue `isTaskQueue rt ql γ ℓ d` carries the
+depth `d` of its tasks and their rank `rt`. A task is stored in the queue's invariant, so it is a
+judgment over the cut of the invariant domain at `rt` (`Handoff.Budgeted.taskAt`,
+`docs/program-logic.md`, §2.3), and it asks the unit of its depth with the thread's bill.
 
 ### Fuel that is stored for later
 
@@ -466,9 +482,8 @@ position `n` hold `.steps (n + 1)`, one move for each element ahead and one out 
 
 ### What is not ported
 
-`Lib` and `World` have no fuel. `NonstrictMove` and `Paradox` are negative results about raw
-fuel; they stay as they are. The numbers in `refine ⟨2, ?_⟩` of the adequacy theorems are
-credits, not measures, and stay.
+`Lib` and `World` have no fuel. `NonstrictMove` is a negative result about raw fuel, and
+`Paradox` states a rule for a step that pays no fuel; they stay as they are.
 
 ### When the framework lacks a rule
 
@@ -503,13 +518,14 @@ four threads (§10).
 | `ToyMach/Device.lean` | the device |
 | `ToyMach/Programs.lean`, `ToyMach/Liveness.lean` | the power thread, the start and the toy's theorem |
 
-All twenty examples that name a measure are ported, and
-`Lantana/Budget/HeapLang/Examples.lean` imports them. The libraries are `Flag`, `FlagStable`,
-`Handoff`, `ExtendedInt`, `Nondet`, `TicketLock`, `TicketLockMono`, `TicketLock2`, `Queue` and
-`TaskQueue`. The clients are `FlagClient`, `FlagFork`, `Coin`, `CertDischarge`,
-`FlagStableClient`, `HandoffClient`, `HandoffFlagStableClient`, `TicketLock2Client`,
-`TaskQueueClient` and `TaskQueueFlagStableClient`; each proves the adequacy theorems of its
-original again.
+The examples that name a measure are ported, and `Lantana/Budget/HeapLang/Examples.lean`
+imports them. The libraries are `Flag`, `FlagStable`, `Handoff`, `ExtendedInt`, `Nondet`,
+`TicketLock`, `TicketLockMono`, `TicketLock2`, `Queue` and `TaskQueue`. The clients are
+`FlagClient`, `FlagFork`, `Coin`, `CertDischarge`, `FlagStableClient`, `HandoffClient`,
+`HandoffFlagStableClient` and `TicketLock2Client`; each proves the adequacy theorems of its
+original again. `TaskQueueClient` and `TaskQueueFlagStableClient` are not part of the
+development: their task puts its successor into the queue that stores it, and such a task has no
+rank (`docs/port-without-step-indexing.md`, §6).
 
 Proved: no port has a `sorry` or an axiom, and no specification of a port names a measure.
 `LantanaTest/Budget.lean` checks the axioms of the end-to-end theorem of each client, and of a
@@ -538,7 +554,7 @@ declaration of MachCSL that it would replace.
 
 A hart's instruction ends at a `jump`, its boundary, and the caller pays the boundary with a
 large unit `hartLarge` of each obligation of the bill (`docs/toymach.md`, §6). The port writes
-that payment as a cost (`Lantana/Budget/ToyMach/Rules.lean:38`).
+that payment as a cost (`Lantana/Budget/ToyMach/Rules.lean:39`).
 
 ```lean
 def instr : Budget.Cost := .seq (.loop (.wait (.steps 1))) (.wait (.steps 1))
@@ -548,27 +564,31 @@ theorem paid_instr : Budget.paid B L instr ⊢ |==> Obl.fuels B hartLarge
 
 Proved: `hartLarge ≤ instr.measure` (`hartLarge_le_instr`); the two measures differ in the order
 of one sum. `instr` has no call, so a unit of any depth pays it, and so does the gas of any
-block. The boundary has two forms (`Lantana/Budget/ToyMach/Rules.lean:83`,
-`:94`).
+block. The boundary has two forms (`Lantana/Budget/ToyMach/Rules.lean:85`,
+`:96`).
 
 ```lean
 theorem wpHartAt_jump_paid :
-    Budget.paid B L instr ⊢ ▷ (£ 1 -∗ wpHartAt γs g h i c B (code l)) -∗
-      wpHartAt γs g h i c B (.jump l)
+    Budget.paid B L instr ⊢ wpHartAt γs g h i c B (code l) gh gh -∗
+      wpHartAt γs g h i c B (.jump l) rh gh
 theorem wpHartAt_jump_gas (hl : (rank l : Measure) < μ) :
     Budget.gas B L d μ ⊢
-      ▷ (£ 1 -∗ Budget.gas B L d (rank l) -∗ wpHartAt γs g h i c B (code l)) -∗
-      wpHartAt γs g h i c B (.jump l)
+      (Budget.gas B L d (rank l) -∗ wpHartAt γs g h i c B (code l) gh gh) -∗
+      wpHartAt γs g h i c B (.jump l) rh gh
 ```
+
+Both conclude at the coinduction hypotheses `⟨rh, gh⟩` and ask for the code at `l` at
+`⟨gh, gh⟩`, as ToyMach's own rules do (`docs/toymach.md`, §3.2), so that a loop of a hart may
+use its coinduction hypothesis after a boundary.
 
 A step of the device that does not land below costs `ℵ`. The device's three rules take
 `Budget.paid B L .large` for it (`wpDevAt_top_wit_acc`, `wpDevAt_pop_acc`, `wpDevAt_pop_acc_mupd`,
-`Lantana/Budget/ToyMach/Rules.lean:122`).
+`Lantana/Budget/ToyMach/Rules.lean:121`).
 
 ### The rank of a label
 
 The rank of a label counts the boundaries from its code to the end of its block
-(`Lantana/Budget/ToyMach/Rules.lean:61`).
+(`Lantana/Budget/ToyMach/Rules.lean:63`).
 
 ```lean
 def rank : Label → Nat
@@ -584,8 +604,8 @@ def rank : Label → Nat
 
 A jump inside a block lowers the rank, so the gas of the block pays it. `rank_lt` proves the
 comparison that `wpHartAt_jump_gas` asks. The tactic `gas_jump HG` applies the rule to the gas
-`HG`, removes the later and unfolds the code at the label. The primary's three boundaries are
-three lines `gas_jump HG` (`Lantana/Budget/ToyMach/Harts.lean:71`).
+`HG` and unfolds the code at the label. The primary's three boundaries are
+three lines `gas_jump HG` (`Lantana/Budget/ToyMach/Harts.lean:72`).
 
 The jump back of the spin loop raises the rank from 2 to 4. `rank_lt` refuses it with "rank_lt:
 the rank of the label is not below the rank of the gas: a wait or a unit has to pay for this
@@ -611,7 +631,7 @@ A lemma about a block names a depth, and a lemma that uses another one calls it.
 ToyMach has no call and no return. The code after a block is a hypothesis of the block's lemma:
 the hart at the exit, at any counts. So a caller pays the unit of the callee and, apart from it,
 what the code after the callee needs. `secondary_spec` pays one instruction and two calls from
-the unit of its promise (`Lantana/Budget/ToyMach/Harts.lean:237`).
+the unit of its promise (`Lantana/Budget/ToyMach/Harts.lean:224`).
 
 ```lean
 imod Budget.pay (.seq instr (.seq (.call flagWaitDepth) (.call exitDepth)))
@@ -633,16 +653,22 @@ statement `Q` of the wait is the hart at `code .spinLoad`
 imod Budget.enter_wait_gas $$ HU with ⟨HG, HW⟩
 imod Budget.gas_fair_ind kw α
   iprop(∀ c' : Idx → Nat, ⌜c' (.visible i 1) = e⌝ -∗
-    (∀ c'', wpHartAt γs g .secondary i c'' B (.jump .spinExit)) -∗
-    wpHartAt γs g .secondary i c' B (code .spinLoad)) $$ HW Hfu [] with HQ
+    (∀ c'', wpHartAt γs g .secondary i c'' B (.jump .spinExit) gh gh) -∗
+    wpHartAt γs g .secondary i c' B (code .spinLoad) gh gh) $$ HW Hfu [] with HQ
 ```
 
 The step of the induction is persistent, so what a pass changes or uses up is an argument of
 `Q`. A load changes the thread's counts: `Q` quantifies them and keeps the equation on the
-witness's count. The hart at the exit of the loop is not persistent: `Q` takes it.
+witness's count. The hart at the exit of the loop is not persistent: `Q` takes it. `Q` is at
+`⟨gh, gh⟩`, since a pass comes to the load after the steps of the reserve and the boundary.
+
+`spin_wait_inv` opens the invariant `inv N I` that bounds the stores at each load, so it takes
+the rank of its content, `{s : GF.I} [HasRank I s]`, which the section's `[FullDomain GF]` puts
+in the invariant domain; for the content `storeContent` of `spin_wait_flagStored`, instance
+search finds it.
 
 `spin_wait_flagStored` waits on the primary's promise with `Budget.gas_wait_ind k₁ (h : 0 < L)`
-(`Lantana/Budget/ToyMach/Harts.lean:165`). The pass that finds the promise
+(`Lantana/Budget/ToyMach/Harts.lean:160`). The pass that finds the promise
 discharged pays the way back to `spin` and then takes the unit of `spinDepth` from its gas, for
 the wait `spin_wait_inv`. That call is the last use of the gas, and it names the size that is
 left: `Budget.gas_call (μ' := ((0 : Nat) : Measure)) (d' := spinDepth) (by rank_lt) …`. This `0`
@@ -650,32 +676,35 @@ is the one measure that a proof of the port writes.
 
 The device waits at its loop head for a grant of `arm i`. Each attempt costs `ℵ`, so its wait is
 `Budget.paid_fair_ind` on the cost `.wait .large`, and `Q` needs no counts, because a refused
-attempt keeps them (`Lantana/Budget/ToyMach/Device.lean:42`).
+attempt keeps them (`Lantana/Budget/ToyMach/Device.lean:45`). `Q` takes the first coinduction
+hypothesis as an argument, `∀ rh', … -∗ wpDevAt γs g i c B .top rh' gh`: the first attempt
+concludes at `rh`, and each later one, after the step of a refused attempt, at `gh`.
 
 ### A promise carries a unit
 
 A thread of an era holds a promise in the era's crash registry, and the promise is the one
 obligation of its bill. `Budgeted.eraPromise γr g j k t d` holds what the original holds, with
 `Budget.unit {k} ℓ d` at the promise's layer `ℓ` in place of `Obl.fuel k ℓ μ`
-(`Lantana/Budget/ToyMach/EraRegistry.lean:30`). The thread is funded at the layer of
+(`Lantana/Budget/ToyMach/EraRegistry.lean:32`). The thread is funded at the layer of
 its own promise, as in §8, "An obligation that is funded at its own layer". The secondary's
 funds are at the layer 1, and it waits on the primary's promise at the layer 0.
 
 `eraPromise_create t d` makes a promise with a unit of any depth. The device discharges its
 promise at each pop and makes the next one with a unit of `deviceDepth`, as the worker of
-`TaskQueue` does in §8 (`Lantana/Budget/ToyMach/Device.lean:77`). The power-on hands
-the three threads their first promises with the depths `primaryDepth`, `secondaryDepth` and
-`deviceDepth` (`wpPower_on_era`, `Lantana/Budget/ToyMach/Programs.lean:32`).
+`TaskQueue` does in §8; its rounds are a coinduction (`wpDevAt_coind`,
+`Lantana/Budget/ToyMach/Device.lean:81`). The power-on hands the three threads their first
+promises with the depths `primaryDepth`, `secondaryDepth` and `deviceDepth` (`wpPower_on_era`,
+in `power_spec`, a coinduction by `wpPower_coind`, `Lantana/Budget/ToyMach/Programs.lean:35`).
 
 The statement of the secondary changes in one word.
 
 ```lean
 -- Lantana/ToyMach/Harts.lean
 eraPromise γr g (3 * g + 2) k₂ .secHalts secondaryReserve -∗
-  wpHartAt γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg
+  wpHartAt γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg rh gh
 -- Lantana/Budget/ToyMach/Harts.lean
 eraPromise γr g (3 * g + 2) k₂ .secHalts secondaryDepth -∗
-  wpHartAt γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg
+  wpHartAt γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg rh gh
 ```
 
 `secondaryReserve` is `lapMeasure 2 + lapMeasure 3 * ▽ + (lapMeasure 3 + lapMeasure 3 * ▽) +
@@ -691,26 +720,35 @@ counterpart, because the port does not need what they state.
 
 | Original, in `Lantana/ToyMach/` | What it names | Counterpart, in `Lantana/Budget/ToyMach/` |
 | --- | --- | --- |
-| `wpHartAt_jump` (`RulesAt.lean:264`) | `Obl.fuels B hartLarge` | `wpHartAt_jump_paid`, `wpHartAt_jump_gas` (`Rules.lean:83`, `:94`) |
-| `wpDevAt_top_wit_acc`, `wpDevAt_pop_acc`, `wpDevAt_pop_acc_mupd` (`RulesAt.lean:468`, `:539`, `:599`) | `Obl.fuels B ℵ` | the same names (`Rules.lean:122`, `:142`, `:156`) |
-| `bill_obl_new ℓ μ` (`BaseLemmas.lean:769`) | the reserve `μ` of a new obligation | `bill_obl_new_paid ℓ κ` (`Rules.lean:172`) |
-| `eraPromise`, `eraPromise_create`, `eraRegistry_start`, `wpPower_on_era` (`EraRegistry.lean:383`, `:396`, `:426`, `:460`) | the reserves `μ` and `μ₁ μ₂ μ₃` | the same names, with depths (`EraRegistry.lean:30`, `:49`, `:81`, `:105`) |
-| `spin_exit` (`Wait.lean:103`) | `lapFuels B 2` | `spin_exit`, with a unit of `exitDepth` (`Wait.lean:36`) |
-| `spin_wait_inv`, `spin_wait_gen`, `spin_wait` (`Wait.lean:126`, `:190`, `:212`) | a package `P : OblMap (Layer × Measure)`, a premise that `P` pays `lapFuels B 3`, and `Obl.fuels B hartLarge` | the same names, with a unit of `spinDepth` and the empty package (`Wait.lean:58`, `:120`, `:140`) |
-| `spin_wait_obl` (`Wait.lean:245`) | `lapPackage {k} ℓ 3`, `Obl.fuels {k} hartLarge` | `spin_wait_gen` at the bill `{k}`; the rule is general in the bill |
-| `fuels_singleton_of_package` (`Wait.lean:231`) | a package | none; no package is left |
-| `primaryReserve`, `primaryPromise`, `storeInv_alloc`, `primary_spec` (`Harts.lean:185`, `:190`, `:197`, `:272`) | the reserve `lapMeasure 3` | `primaryDepth` and the same names (`Harts.lean:32`, `:37`, `:45`, `:71`) |
-| `secondaryReserve`, `spin_wait_flagStored`, `secondary_spec` (`Harts.lean:370`, `:412`, `:500`) | a reserve of four terms; `Wit.fuels k₁ 0 α (lapPackage {k₂} 1 3)`, `lapFuels {k₂} 3`, `Obl.fuel k₂ 1 (lapMeasure 3 * ▽)` | `secondaryDepth`, `flagWaitDepth` and the same names (`Harts.lean:159`, `:156`, `:165`, `:237`) |
-| `deviceReserve`, `dev_top_wit`, `dev_loop`, `dev_spec_era` (`Device.lean:55`, `:66`, `:97`, `:235`) | the reserve `ℵ + ℵ * ▽`, a package `(0, ℵ)`, `Obl.fuels {k} ℵ` | `deviceDepth`, `topDepth` and the same names (`Device.lean:32`, `:29`, `:42`, `:77`, `:213`) |
-| `fuel_deviceReserve` (`Device.lean:59`) | a split of the reserve | none; `Budget.pay` splits a unit |
-| `power_spec`, `toy_start` (`Programs.lean:34`, `:147`) | no measure in the statements; the proof of `power_spec` passes the three reserves | the same names (`Programs.lean:32`, `:144`) |
-| `lapFuels`, `lapMeasure`, `lapPackage` and their nine lemmas (`RulesAt.lean:801`-899) | the fuel of a lap, counted by hand | none; the gas of the core takes their place (`Budget.enter_wait_gas`, `Budget.gas_wait_ind`, `Budget.gas_fair_ind`) |
-| `wpHartAt_lift_gen`, `wpDevAt_lift_gen`, `wpHartAt_lift` (`BaseLemmas.lean:289`, `:604`, `RulesAt.lean:138`) | the payment of a step, `Obl.fuels B hartLarge` or `Obl.fuels B ℵ` unless the step lands below | none; the rules of `RulesAt.lean` are proved from them, and no proof about a thread applies them |
-| `hartUnit`, `hartLarge`, `Covers`, `hartPackage_fill`, `hartPackage_release`, `hartPackage_refill`, `hartRank_below`, `hartRank_large`, `hartRank_step` (`Resources.lean:823`-1035) | the ledger's entry of a hart | none; they are the ledger's side, and `paid_instr` is where the port meets `hartLarge` (`Rules.lean:54`) |
+| `wpHartAt_jump` (`RulesAt.lean:268`) | `Obl.fuels B hartLarge` | `wpHartAt_jump_paid`, `wpHartAt_jump_gas` (`Rules.lean:85`, `:96`) |
+| `wpDevAt_top_wit_acc`, `wpDevAt_pop_acc`, `wpDevAt_pop_acc_mupd` (`RulesAt.lean:461`, `:528`, `:586`) | `Obl.fuels B ℵ` | the same names (`Rules.lean:121`, `:140`, `:154`) |
+| `bill_obl_new ℓ μ` (`BaseLemmas.lean:962`) | the reserve `μ` of a new obligation | `bill_obl_new_paid ℓ κ` (`Rules.lean:170`) |
+| `eraPromise`, `eraPromise_create`, `eraRegistry_start`, `wpPower_on_era` (`EraRegistry.lean:389`, `:404`, `:433`, `:467`) | the reserves `μ` and `μ₁ μ₂ μ₃` | the same names, with depths (`EraRegistry.lean:32`, `:53`, `:84`, `:108`) |
+| `spin_exit` (`Wait.lean:101`) | `lapFuels B 2` | `spin_exit`, with a unit of `exitDepth` (`Wait.lean:38`) |
+| `spin_wait_inv`, `spin_wait_gen`, `spin_wait` (`Wait.lean:118`, `:169`, `:191`) | a package `P : OblMap (Layer × Measure)`, a premise that `P` pays `lapFuels B 3`, and `Obl.fuels B hartLarge` | the same names, with a unit of `spinDepth` and the empty package (`Wait.lean:58`, `:111`, `:131`) |
+| `spin_wait_obl` (`Wait.lean:225`) | `lapPackage {k} ℓ 3`, `Obl.fuels {k} hartLarge` | `spin_wait_gen` at the bill `{k}`; the rule is general in the bill |
+| `fuels_singleton_of_package` (`Wait.lean:211`) | a package | none; no package is left |
+| `primaryReserve`, `primaryPromise`, `storeInv_alloc`, `primary_spec` (`Harts.lean:187`, `:192`, `:199`, `:279`) | the reserve `lapMeasure 3` | `primaryDepth` and the same names (`Harts.lean:34`, `:39`, `:47`, `:72`) |
+| `secondaryReserve`, `spin_wait_flagStored`, `secondary_spec` (`Harts.lean:365`, `:407`, `:478`) | a reserve of four terms; `Wit.fuels k₁ 0 α (lapPackage {k₂} 1 3)`, `lapFuels {k₂} 3`, `Obl.fuel k₂ 1 (lapMeasure 3 * ▽)` | `secondaryDepth`, `flagWaitDepth` and the same names (`Harts.lean:154`, `:151`, `:160`, `:224`) |
+| `deviceReserve`, `dev_top_wit`, `dev_loop`, `dev_spec_era` (`Device.lean:59`, `:71`, `:104`, `:246`) | the reserve `ℵ + ℵ * ▽`, a package `(0, ℵ)`, `Obl.fuels {k} ℵ` | `deviceDepth`, `topDepth` and the same names (`Device.lean:35`, `:32`, `:45`, `:81`, `:221`) |
+| `fuel_deviceReserve` (`Device.lean:64`) | a split of the reserve | none; `Budget.pay` splits a unit |
+| `power_spec`, `toy_start` (`Programs.lean:37`, `:143`) | no measure in the statements; the proof of `power_spec` passes the three reserves | the same names (`Programs.lean:35`, `:140`) |
+| `lapFuels`, `lapMeasure`, `lapPackage` and their nine lemmas (`RulesAt.lean:778`-877) | the fuel of a lap, counted by hand | none; the gas of the core takes their place (`Budget.enter_wait_gas`, `Budget.gas_wait_ind`, `Budget.gas_fair_ind`) |
+| `wpHartAt_lift_gen`, `wpDevAt_lift_gen`, `wpHartAt_lift` (`BaseLemmas.lean:502`, `:805`, `RulesAt.lean:147`) | the payment of a step, `Obl.fuels B hartLarge` or `Obl.fuels B ℵ` unless the step lands below | none; the rules of `RulesAt.lean` are proved from them, and no proof about a thread applies them |
+| `hartUnit`, `hartLarge`, `Covers`, `hartPackage_fill`, `hartPackage_release`, `hartPackage_refill`, `hartRank_below`, `hartRank_large`, `hartRank_step` (`Resources.lean:889`-1111) | the ledger's entry of a hart | none; they are the ledger's side, and `paid_instr` is where the port meets `hartLarge` (`Rules.lean:56`) |
 
 `toy_theorem`, `toy_theorem_of_strongFair` and `toy_corollary` name no measure. They are proved
 again from the start of the proofs with units (`Budgeted.toy_start`), with the statements of the
-originals.
+originals. `Budgeted.toy_start` is adequacy's premise as `ToyMach.toy_start` is
+(`docs/toymach.md`, §4.2): it allocates the global formula and hands it over as a resource with
+its rank, since a guarantee is stated of a formula with a rank, and it hands over no fuel.
+
+```lean
+theorem toy_start :
+    ⊢ powerVar 0 false -∗ eventsVar [] -∗
+      |={⊤}=>m ∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ □ₜ toySpec) ∗ P.1 ∗
+        (P.1 -∗ |={⊤}=>m wpPower 0)
+```
 
 Proved: the port has no `sorry` and no axiom. `LantanaTest/ToyMach/Budget.lean` checks the axioms
 of every theorem of the port, the three end-to-end theorems among them. It also has the
@@ -728,8 +766,7 @@ measure for that reason: `paid_instr` and `hartLarge_le_instr` name `hartLarge`,
 `wpHartAt_jump_gas` takes the size of a gas, as `Budget.gas_pay` does.
 
 A wait on a fairness witness holds `Fair.fuels kw α ∅`: the witness's budget `α` and the empty
-package, as the core's `Budget.paid_fair_ind` asks. `toy_start` takes the ordinal credits `£ₒ c`
-of the adequacy theorem, which are not fuel of an obligation.
+package, as the core's `Budget.paid_fair_ind` asks.
 
 One proof writes a measure: the `0` of the last call of a gas, in `spin_wait_flagStored`
 (`docs/budget-questions.md`, question 24).
