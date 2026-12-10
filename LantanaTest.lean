@@ -32,6 +32,7 @@ public import LantanaTest.LwpCutLift
 public import LantanaTest.LwpCutReg
 public import LantanaTest.Measure
 public import LantanaTest.Model
+public import LantanaTest.ModelAlloc
 public import LantanaTest.MUpdCut
 public import LantanaTest.Notation
 public import LantanaTest.OblForestRules
@@ -49,6 +50,5 @@ public import LantanaTest.ToyMach
 public import LantanaTest.TraceCore
 public import LantanaTest.TraceRules
 public import LantanaTest.TraceRun
-public import LantanaTest.TrSpec
-public import LantanaTest.TrSpecModel
+public import LantanaTest.TrProp
 public import LantanaTest.WeakestPre

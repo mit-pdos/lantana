@@ -14,7 +14,7 @@ The layers live one universe below the fuel ordinals. The ordinals of the `Ordin
 are universe-polymorphic, so one library serves both:
 
 * `Layer := Ordinal.{0}` (`: Type 1`), the layers of obligations;
-* `Fuel := Ordinal.{1}` (`: Type 2`), fuel, witness credits, later credits and ranks;
+* `Fuel := Ordinal.{1}` (`: Type 2`), fuel, witness credits and ranks;
 * the well-founded relations embedded in measures are on types in `Type 0`.
 
 This file also proves the small ordinal facts used by measures and the model (for every

@@ -9,7 +9,7 @@ public import LantanaTest.Cameras
 /-! Tests for the model at the closed world of `LantanaTest.Cameras` over HeapLang: the
 allocation of the model at ghost names, over the interpretation of the world. -/
 
-namespace LantanaTest.TrSpecModel
+namespace LantanaTest.ModelAlloc
 
 open Iris Iris.BI Lantana Lantana.Model Lantana.HeapLang
 
@@ -21,4 +21,4 @@ example (crashed : ThreadId → Prop) :
       iprop(modelInterp [(0, ∅)] 0 ∅ ∅ ∅ 0 0 crashed ∗ OFair.counts fun _ => some 0) :=
   modelInterp_alloc_names 0 crashed
 
-end LantanaTest.TrSpecModel
+end LantanaTest.ModelAlloc

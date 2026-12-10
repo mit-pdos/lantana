@@ -228,7 +228,7 @@ meta def iLwpCoindCore {u : Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {e : Q(
   return q($(pf).trans $lem)
 
 /-- `lwp_coind as IH generalizing %x %y` proves a loop by coinduction on a goal
-`lWP⟨r, g₀⟩ e @ s; i; E {{ Φ }}`, as `iloeb` did by Löb induction:
+`lWP⟨r, g₀⟩ e @ s; i; E {{ Φ }}`:
 ```
 iintro HT HK HG Hr
 lwp_coind as IH generalizing %r   -- the goal is lWP⟨r₀, g⟩ e …, for a fresh g

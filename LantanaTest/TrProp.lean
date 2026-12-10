@@ -9,7 +9,7 @@ public import Lantana
 /-! Tests for trace properties: existentials elaborate over small types and over larger
 universes. -/
 
-namespace LantanaTest.TrSpec
+namespace LantanaTest.TrProp
 
 open Lantana
 open scoped Lantana.TrProp
@@ -24,4 +24,4 @@ example (G : Nat → TrProp (EventCfg Expr State Event)) : TrProp (EventCfg Expr
 example (G : Fuel → TrProp (EventCfg Expr State Event)) : TrProp (EventCfg Expr State Event) :=
   ∃ₜ a, G a
 
-end LantanaTest.TrSpec
+end LantanaTest.TrProp
