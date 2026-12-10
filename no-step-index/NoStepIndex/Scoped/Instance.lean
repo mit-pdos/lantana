@@ -107,6 +107,13 @@ theorem pointsTo_monPred (l : Loc) (v : Val) :
     HeapG.pointsTo (PROP := MonPred I PROP) l v = iprop(⎡HeapG.pointsTo (PROP := PROP) l v⎤) :=
   rfl
 
+/-- An embedded points-to assertion is a points-to assertion of the lifted heap, as an
+entailment for the proof mode (which does not unfold the instance: a hypothesis `⎡l ↦ v⎤`, as
+obtained from an embedded resource, is converted with `ihave H := embed_pointsTo.1 $$ H`). -/
+theorem embed_pointsTo {l : Loc} {v : Val} :
+    iprop(⎡HeapG.pointsTo (PROP := PROP) l v⎤) ⊣⊢ HeapG.pointsTo (PROP := MonPred I PROP) l v :=
+  .rfl
+
 /-- The heap interpretation of the lifted heap is the embedded one. -/
 theorem heapInterp_monPred (σ : Heap Loc Val) :
     HeapG.heapInterp (PROP := MonPred I PROP) σ = iprop(⎡HeapG.heapInterp (PROP := PROP) σ⎤) :=
