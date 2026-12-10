@@ -13,7 +13,9 @@ loop head, using `yield_spec` at that hypothesis and nothing about the scheduler
 or the code of the switch. `forkret_resume`: the initial continuation of process `p` (its record
 in the store), from its lock invariant, its return cell and its counter; it uses `release_spec` at
 the empty hypothesis. Both hold for every program that contains their code, `acquire` and `yield`,
-and all switch points `Sw` such that `yield` calls the switch at one of them.
+and all switch points `Sw` such that `yield` calls the switch at one of them. A running process
+holds half of the cell `curAddr h` naming it (`lockProcRun`), the scheduler of its hart the other;
+`forkret` and the body read it from that half (`step_load_frac`).
 
 **The kernel.** A program of the kernel (`LockCode P sw`) holds the scheduler and `yield`, both
 calling the switch at `sw`, `acquire`, `forkret` and the body. The contexts are `coopCs` of
@@ -65,11 +67,11 @@ variable {U : Type → Type} {D : (r : Nat) → U (Carrier KBase U r) → KProp 
   {Nlk : Name → Prop}
 
 /-- The loop head of the body as process `p`: on some hart `h`, at the body, with any return
-address, the resources of `p` running on `h`, its return cell, its counter and its lock
-invariant. -/
+address, the resources of `p` running on `h` (`lockProcRun`, with its half of `curAddr h`), its
+return cell, its counter and its lock invariant. -/
 abbrev bodyHyp (Nlk : Name → Prop) (p : Nat) : KCfg Nat U P → KProp Nat U := fun a =>
   iprop(∃ h, ⌜a.1 = cut 1 ∧ a.2.1 = .run h⌝ ∗ Cell.pc h ↦ₘ aBody ∗
-    (∃ r, Cell.reg h .ra ↦ₘ r) ∗ procRun p h ∗ (∃ v, Cell.mem (retAddr p) ↦ₘ v) ∗
+    (∃ r, Cell.reg h .ra ↦ₘ r) ∗ lockProcRun p h ∗ (∃ v, Cell.mem (retAddr p) ↦ₘ v) ∗
     (∃ v, Cell.mem (cntAddr p) ↦ₘ v) ∗ lockInv Nlk p)
 
 /-- One round of the body: the loop head comes back after `yield`, possibly on another hart. The
@@ -91,7 +93,8 @@ theorem bodyHyp_pwp (hP : Contains P bodyCode) (hy : Contains P (yieldCode sw))
     ⟨⟨%hh, Hie, Hepc, ⟨%va, Ha0⟩, Ht0, ⟨%vk, Hk0⟩, Htp, Hcur, HAs⟩, Hctx, HB⟩, Hret,
     ⟨%v, Hc⟩, #HL⟩
   obtain ⟨rfl, rfl⟩ := ha
-  iapply step_load gwp_hstep (v := vk) (x := sctxAddr h) (off := 1) (m := p) i51
+  iapply step_load_frac gwp_hstep (v := vk) (x := sctxAddr h) (off := 1) (m := p)
+    (q := (1 : Qp).half) i51
   iframe Hpc Hie Hk0 Htp Hcur
   iintro ⟨Hpc, Hie, Hk0, Htp, Hcur⟩
   iapply step_load gwp_hstep (v := va) (x := p) (off := 40) (m := v) i52
@@ -109,10 +112,10 @@ theorem bodyHyp_pwp (hP : Contains P bodyCode) (hy : Contains P (yieldCode sw))
   iapply yield_spec hy hacq hSw hK hp (ret := 55 + 1)
   iframe Hpc Hra Hret HL
   isplitl [Hie Hepc Ha0 Hk0 Htp Hcur Ht0 HAs Hctx HB]
-  · iapply procRun_intro (va := v + 1) (vk := p) hh
+  · iapply lockProcRun_intro (va := v + 1) (vk := p) hh
     iframe Hie Hepc Ha0 Hk0 Htp Hcur Ht0 HAs Hctx HB
   iintro %h' Hpc Hra Hrun Hret
-  icases procRun_ie $$ Hrun with ⟨Hie, Hrun⟩
+  icases lockProcRun_ie $$ Hrun with ⟨Hie, Hrun⟩
   iapply step_j gwp_hstep i56
   iframe Hpc Hie
   iintro ⟨Hpc, Hie⟩
@@ -128,13 +131,13 @@ theorem bodyHyp_pwp (hP : Contains P bodyCode) (hy : Contains P (yieldCode sw))
   · iexists _; iexact Hc
 
 /-- **The body** as process `p`: from the body on hart `h`, with any return address, the
-resources of `p` running on `h`, its return cell, its counter and its lock invariant, the thread is
-safe against the store's interface. Only `yield_spec` is used: nothing about the scheduler or the
-other process. -/
+resources of `p` running on `h` (`lockProcRun`, with its half of `curAddr h`), its return cell, its
+counter and its lock invariant, the thread is safe against the store's interface. Only
+`yield_spec` is used: nothing about the scheduler or the other process. -/
 theorem body_spec (hP : Contains P bodyCode) (hy : Contains P (yieldCode sw))
     (hacq : Contains P acquireCode) (hSw : Sw sw) (hK : LockCtx cs Pay) {p h r : Nat} (hp : p < 2)
     {Φ : Empty → KProp Nat U} :
-    iprop(Cell.pc h ↦ₘ aBody ∗ Cell.reg h .ra ↦ₘ r ∗ procRun p h ∗
+    iprop(Cell.pc h ↦ₘ aBody ∗ Cell.reg h .ra ↦ₘ r ∗ lockProcRun p h ∗
       (∃ v, Cell.mem (retAddr p) ↦ₘ v) ∗ (∃ v, Cell.mem (cntAddr p) ↦ₘ v) ∗ lockInv Nlk p) ⊢
       kwp 1 D P Sw cs Pay (cut 1) (.run h) Φ := by
   iintro ⟨Hpc, Hra, Hrun, Hret, Hc, #HL⟩
@@ -147,8 +150,9 @@ theorem body_spec (hP : Contains P bodyCode) (hy : Contains P (yieldCode sw))
   iexact Hra
 
 /-- **`forkret`**: the initial continuation of process `p`. Resumed at `forkret` on any hart with
-its payload, which holds the lock's resource (the scheduler holds the lock), it releases the lock
-(`release_spec` at the empty hypothesis) and runs the body (`body_spec`). -/
+its payload, which holds half of `curAddr h` naming `p` and the lock's resource (the scheduler
+holds the lock), it reads `curAddr h` from the half, releases the lock (`release_spec` at the
+empty hypothesis) and runs the body (`body_spec`). -/
 theorem forkret_resume (hF : Contains P forkretCode) (hB : Contains P bodyCode)
     (hy : Contains P (yieldCode sw)) (hacq : Contains P acquireCode) (hSw : Sw sw)
     (hK : LockCtx cs Pay) {p : Nat} (hp : p < 2) :
@@ -160,7 +164,8 @@ theorem forkret_resume (hF : Contains P forkretCode) (hB : Contains P bodyCode)
   iintro ⟨#HL, Hret, Hc⟩ %h Hpc Hra Hctx HB Hpay
   rw [hK.pay_proc p h hp]
   icases Hpay with ⟨⟨%hh, Hie, Hepc, ⟨%va, Ha0⟩, Ht0, ⟨%vk, Hk0⟩, Htp, Hcur, HAs⟩, Hres⟩
-  iapply step_load kwp_hstep (v := vk) (x := sctxAddr h) (off := 1) (m := p) i47
+  iapply step_load_frac kwp_hstep (v := vk) (x := sctxAddr h) (off := 1) (m := p)
+    (q := (1 : Qp).half) i47
   iframe Hpc Hie Hk0 Htp Hcur
   iintro ⟨Hpc, Hie, Hk0, Htp, Hcur⟩
   iapply release_spec hrel (p := p)
@@ -173,7 +178,7 @@ theorem forkret_resume (hF : Contains P forkretCode) (hB : Contains P bodyCode)
   iintro ⟨Hpc, Hie⟩
   iapply body_spec hB hy hacq hSw hK hp (r := aForkret)
   iframe Hpc Hra Hret Hc HL
-  iapply procRun_intro (va := 0) (vk := p) hh
+  iapply lockProcRun_intro (va := 0) (vk := p) hh
   iframe Hie Hepc Ha0 Hk0 Htp Hcur Ht0 HAs HB
   iexists _; iexact Hctx
 

@@ -2,12 +2,13 @@ import NoStepIndex.Examples.Kernel.Coop
 
 /-! # xv6's `p->lock`, held across the context switch
 
-On the layout and the payloads of `Examples/Kernel/Sched.lean`, at the ranks `I := Nat` with the
-context store of `Examples/Kernel/Store.lean` unchanged at rank `b := 1`; every other invariant
-has rank `0`, and interrupts stay off. As there, every specification holds for every program `P`
-that contains its code (`Contains P code`), all switch points `Sw` with the address `sw` of the
-switch that the code calls (`Sw sw`), all contexts and payloads that agree with the lock's
-(`LockCtx cs Pay`), and all labels `U` and decoders `D`. Nothing names the code at `sw`.
+On the layout of `Examples/Kernel/Sched.lean`, with payloads built from its own, at the ranks
+`I := Nat` with the context store of `Examples/Kernel/Store.lean` unchanged at rank `b := 1`;
+every other invariant has rank `0`, and interrupts stay off. As there, every specification holds
+for every program `P` that contains its code (`Contains P code`), all switch points `Sw` with the
+address `sw` of the switch that the code calls (`Sw sw`), all contexts and payloads that agree
+with the lock's (`LockCtx cs Pay`), and all labels `U` and decoders `D`. Nothing names the code at
+`sw`.
 
 The lock of a process is acquired on one side of a switch and released on the other, as in xv6:
 
@@ -15,8 +16,8 @@ The lock of a process is acquired on one side of a switch and released on the ot
   scheduler of its hart; resumed (by a scheduler that holds the lock), it releases the lock and
   returns.
 * the scheduler, for each process, acquires its lock; if the process is runnable, it marks it
-  running, names it in `curAddr h` and switches to it; resumed (by a process that holds its own
-  lock), it releases the lock of the process named by `curAddr h`. Otherwise it releases the lock.
+  running, names it in `curAddr h` and switches to it; resumed (by that process, which holds its
+  own lock), it releases that process's lock. Otherwise it releases the lock.
 * a process's first run starts at `forkret` (`Examples/Kernel/LockKernel.lean`), which releases the
   lock that the scheduler took before switching to it.
 
@@ -30,7 +31,9 @@ call it with `jal`. The release is the segment `li a0 0; store a0 k0 60` (`relea
 three places. `yield` (`yieldCode sw`, at `34`) keeps `ra` in `retAddr p`, calls `acquire`, marks
 the process runnable, and calls the switch from the process's context to the scheduler's; resumed,
 it releases the lock and returns. The scheduler (`schedCode sw`) is `tryCode 0 0 15 sw` and
-`tryCode 1 15 0 sw`, for ever.
+`tryCode 1 15 0 sw`, for ever. `yield`, `forkret` and the body find the running process by loading
+`curAddr h` (as xv6's `myproc()` reads `c->proc`), and the scheduler, resumed, loads it back into
+`k0` (which the switch does not keep) before the release.
 
 **The protocol.** The lock invariant of `p` (`lockInv`, rank `0`):
 `∃ v, [lockAddr p] ↦ v ∗ (⌜v = 0⌝ ∗ stBody p ∨ ⌜v = 1⌝)`. A free lock holds the body of the state
@@ -39,14 +42,31 @@ right to resume `p`) while `p` is runnable. It holds the token of `p`'s context,
 which is in the store. Whoever holds the lock holds `stBody p`, and so the held lock crosses the
 switch in the payloads:
 
-* `lockProcPay p h`, the payload of process `p` resumed on hart `h` (by a scheduler): `procPay p h`
-  and `stBody p`, which the scheduler builds from the state set to running;
+* `lockProcPay p h`, the payload of process `p` resumed on hart `h` (by a scheduler): the cells and
+  tokens of `procPay p h` with only half of the cell `curAddr h` naming `p` (`curHalf h p`, in
+  `lockProcBase p h`), and `stBody p`, which the scheduler builds from the state set to running.
+  While it runs, `p` holds `lockProcRun p h` (the same, with its save cell and `tokB`, as
+  `procRun`, without the lock's resource); a half is enough to read `curAddr h`
+  (`step_load_frac` of `Rules.lean`).
 * `lockSchedPay h' h`, the payload of the scheduler of `h'` resumed on `h` (by a yielding process):
-  as `schedPay`, but the process `p` named by `curAddr h` comes with `stBody p` instead of the token
-  alone. The yielding process builds it in the payload wand of `swtchSpec`, from the state set to
-  runnable and the token `tokA (ctxAddr p)` that the switch hands back.
+  as `schedPay`, but a process `p` comes with its half of `curAddr h` and `stBody p` instead of
+  the whole cell and the token alone. The yielding process builds it in the payload wand of
+  `swtchSpec`, from its half, the state set to runnable and the token `tokA (ctxAddr p)` that the
+  switch hands back.
 
 `LockCtx cs Pay` is `KernelCtx cs Pay lockProcPay lockSchedPay`.
+
+**Why the released lock is the dispatched process's.** A payload `Pay c h` depends on the resumed
+context and the hart, not on who resumes it, so the scheduler's payload cannot name the process
+`p₀` that the scheduler dispatched; the resumer chooses the `p` of `lockSchedPay`. The cell
+`curAddr h` ties the two: before the switch to `p₀`, the scheduler writes `p₀` to it and splits it
+in two halves (`HeapG.pointsTo_split`), one in `p₀`'s payload and one in the frame of its own
+parked continuation, which the switch keeps whatever the resumer is. Resumed with `∃ p, curHalf h p
+∗ stBody p`, the scheduler combines the half it kept with the half it receives
+(`HeapG.pointsTo_combine`): their values agree, so `p = p₀`, and the two halves make the whole
+cell again. It releases the lock of `p₀` with the resource of `p₀`: which process that is comes
+from what the scheduler kept across the switch, not from a value the resumer chose, and no
+resumer can give a half of `curAddr h` that names another process.
 
 **The specifications** are stated at the pair `(gwp g g, gwp r g)` of the client rules
 (`gwp_hstep`, `gwp_hsw`), for all hypotheses `r` (usable at once) and `g` (usable after a step):
@@ -59,14 +79,10 @@ principle; both pairs used there are covered by this one (`Rules.lean`).
 
 * `acquire_spec` and `release_spec`, against any interface;
 * `yield_spec`, in continuation-passing style: at `yield` on hart `h` with the return address in
-  `ra`, the resources of process `p` running on `h` (`procRun p h`), its return cell and its lock
-  invariant, and a continuation that resumes at the return address with the same resources on any
-  hart `h'`;
-* `try_spec` and `sched_spec`, the scheduler.
-
-The scheduler, resumed, releases the lock of the process named by `curAddr h`, not of the one it
-dispatched: the payload `Pay c h` depends on the resumed context and the hart, not on who resumes
-it. -/
+  `ra`, the resources of process `p` running on `h` (`lockProcRun p h`), its return cell and its
+  lock invariant, and a continuation that resumes at the return address with the same resources
+  on any hart `h'`;
+* `try_spec` and `sched_spec`, the scheduler. -/
 
 noncomputable section
 
@@ -318,17 +334,84 @@ theorem release_spec {a : Nat} (hP : Contains P (releaseCode a)) {p h : Nat}
 
 /-! ## The payloads -/
 
-/-- The payload of process `p` resumed on hart `h`, by a scheduler that holds its lock: the
-payload of `Sched.lean` and the lock's resource. -/
-abbrev lockProcPay (p h : Nat) : KProp Nat U := iprop(procPay p h ∗ stBody p)
+/-- Half of the cell `curAddr h`, naming the process `p`: the scheduler of hart `h` keeps one half
+in the frame of its parked continuation while `p` runs on `h`, and `p` holds the other. -/
+abbrev curHalf (h p : Nat) : KProp Nat U := Cell.mem (curAddr h) ↦ₘ{(1 : Qp).half} p
+
+/-- The cells and tokens of process `p` on hart `h`: as `procPay` of `Sched.lean` (the hart's
+interrupt flag, `epc`, scratch registers, `tp`, and the right to switch back to the hart's
+scheduler), with half of the cell `curAddr h` naming `p` (`curHalf h p`) instead of the whole. -/
+abbrev lockProcBase (p h : Nat) : KProp Nat U :=
+  iprop(⌜h < 2⌝ ∗ Cell.ie h ↦ₘ 0 ∗ (∃ e, Cell.epc h ↦ₘ e) ∗ (∃ v, Cell.reg h .a0 ↦ₘ v) ∗
+    (∃ v, Cell.reg h .t0 ↦ₘ v) ∗ (∃ v, Cell.reg h .k0 ↦ₘ v) ∗ Cell.reg h .tp ↦ₘ sctxAddr h ∗
+    curHalf h p ∗ tokA (sctxAddr h))
+
+/-- The payload of process `p` resumed on hart `h`, by the scheduler that dispatched it and holds
+its lock: its cells and tokens with half of `curAddr h` (`lockProcBase`), and the lock's
+resource. -/
+abbrev lockProcPay (p h : Nat) : KProp Nat U := iprop(lockProcBase p h ∗ stBody p)
+
+/-- The resources of process `p` running on hart `h`: its cells and tokens with half of
+`curAddr h` (`lockProcBase`), its save cell, and `tokB` (as `procRun` of `Sched.lean`, with the
+half). -/
+abbrev lockProcRun (p h : Nat) : KProp Nat U :=
+  iprop(lockProcBase p h ∗ (∃ v, Cell.mem (ctxAddr p) ↦ₘ v) ∗ tokB (ctxAddr p))
 
 /-- The payload of the scheduler of hart `h'` resumed on hart `h`, by a process that holds its own
-lock: `h = h'`, the hart's interrupt flag, `epc`, scratch registers and `tp`, and the process that
-yielded, named by `curAddr h`, with the lock's resource (which holds the right to resume it). -/
+lock: `h = h'`, the hart's interrupt flag, `epc`, scratch registers and `tp`, and a process `p`
+with its half of `curAddr h` and the lock's resource (which holds the right to resume it). The
+scheduler kept the other half of `curAddr h`, which names the process it dispatched: by agreement,
+`p` is that process. -/
 abbrev lockSchedPay (h' h : Nat) : KProp Nat U :=
   iprop(⌜h = h'⌝ ∗ Cell.ie h ↦ₘ 0 ∗ (∃ e, Cell.epc h ↦ₘ e) ∗ (∃ v, Cell.reg h .a0 ↦ₘ v) ∗
     (∃ v, Cell.reg h .t0 ↦ₘ v) ∗ (∃ v, Cell.reg h .k0 ↦ₘ v) ∗ Cell.reg h .tp ↦ₘ sctxAddr h ∗
-    ∃ p, ⌜p < 2⌝ ∗ Cell.mem (curAddr h) ↦ₘ p ∗ stBody p)
+    ∃ p, curHalf h p ∗ stBody p)
+
+/-- The interrupt flag of a running process: taken out of its resources and put back. -/
+theorem lockProcRun_ie {p h : Nat} :
+    lockProcRun (U := U) p h ⊢ iprop(Cell.ie h ↦ₘ 0 ∗ (Cell.ie h ↦ₘ 0 -∗ lockProcRun p h)) := by
+  iintro ⟨⟨%hh, Hie, Hrest⟩, Hctx, HB⟩
+  iframe Hie
+  iintro Hie
+  isplitl [Hie Hrest]
+  · isplitr
+    · ipureintro; exact hh
+    isplitl [Hie]
+    · iexact Hie
+    · iexact Hrest
+  isplitl [Hctx]
+  · iexact Hctx
+  · iexact HB
+
+/-- The resources of a running process, from its cells, its half of `curAddr h` and its
+tokens. -/
+theorem lockProcRun_intro {p h va vk : Nat} (hh : h < 2) :
+    iprop(Cell.ie h ↦ₘ 0 ∗ (∃ e, Cell.epc h ↦ₘ e) ∗ Cell.reg h .a0 ↦ₘ va ∗
+      Cell.reg h .k0 ↦ₘ vk ∗ Cell.reg h .tp ↦ₘ sctxAddr h ∗ curHalf h p ∗
+      (∃ v, Cell.reg h .t0 ↦ₘ v) ∗ tokA (sctxAddr h) ∗ (∃ v, Cell.mem (ctxAddr p) ↦ₘ v) ∗
+      tokB (ctxAddr p)) ⊢ lockProcRun (U := U) p h := by
+  iintro ⟨Hie, Hepc, Ha0, Hk0, Htp, Hcur, Ht0, HAs, Hctx, HB⟩
+  isplitl [Hie Hepc Ha0 Hk0 Htp Hcur Ht0 HAs]
+  · isplitr
+    · ipureintro; exact hh
+    isplitl [Hie]
+    · iexact Hie
+    isplitl [Hepc]
+    · iexact Hepc
+    isplitl [Ha0]
+    · iexists va; iexact Ha0
+    isplitl [Ht0]
+    · iexact Ht0
+    isplitl [Hk0]
+    · iexists vk; iexact Hk0
+    isplitl [Htp]
+    · iexact Htp
+    isplitl [Hcur]
+    · iexact Hcur
+    · iexact HAs
+  isplitl [Hctx]
+  · iexact Hctx
+  · iexact HB
 
 /-- The state invariant's body fits at every rank. -/
 theorem fits_stBody (r p : Nat) : Fits r (stBody (U := U) p) :=
@@ -351,17 +434,19 @@ abbrev LockCtx (cs : List Nat) (Pay : Nat → Nat → KProp Nat U) : Prop :=
 /-! ## `yield` -/
 
 /-- **`yield`**, in continuation-passing style, at all hypotheses `r` and `g`: at `yield` on hart
-`h` with the return address `ret` in `ra`, the resources of process `p` running on `h`, its return
-cell and its lock invariant, and a continuation at `g` that resumes at `ret` on any hart `h'` with
-the same resources, the configuration is in `gwp … r g`. In between: `acquire`, the state set to
-runnable, the switch to the scheduler of `h` with the lock's resource (the state and the token that
-the switch hands back) in its payload; resumed with the lock's resource in its own payload, the
-release. Of the switch, only that `yield` calls a switch point (`hSw`) is used. -/
+`h` with the return address `ret` in `ra`, the resources of process `p` running on `h` (with its
+half of `curAddr h`), its return cell and its lock invariant, and a continuation at `g` that
+resumes at `ret` on any hart `h'` with the same resources, the configuration is in `gwp … r g`.
+In between: `curAddr h` read from the half (`step_load_frac`), `acquire`, the state set to
+runnable, the switch to the scheduler of `h` with the half of `curAddr h` and the lock's resource
+(the state and the token that the switch hands back) in its payload; resumed with a half of the
+new hart's `curAddr` and the lock's resource in its own payload, the release. Of the switch, only
+that `yield` calls a switch point (`hSw`) is used. -/
 theorem yield_spec (hP : Contains P (yieldCode sw)) (hacq : Contains P acquireCode) (hSw : Sw sw)
     (hK : LockCtx cs Pay) {p h ret : Nat} (hp : p < 2) {Φ : Empty → KProp Nat U} :
-    iprop(Cell.pc h ↦ₘ aYield ∗ Cell.reg h .ra ↦ₘ ret ∗ procRun p h ∗
+    iprop(Cell.pc h ↦ₘ aYield ∗ Cell.reg h .ra ↦ₘ ret ∗ lockProcRun p h ∗
       (∃ v, Cell.mem (retAddr p) ↦ₘ v) ∗ lockInv Nlk p ∗
-      ∀ h', Cell.pc h' ↦ₘ ret -∗ Cell.reg h' .ra ↦ₘ ret -∗ procRun p h' -∗
+      ∀ h', Cell.pc h' ↦ₘ ret -∗ Cell.reg h' .ra ↦ₘ ret -∗ lockProcRun p h' -∗
         (∃ v, Cell.mem (retAddr p) ↦ₘ v) -∗
         gwp (cut 1) (dec D) (storeIface 1 D P Sw cs Pay) g g (cut 1) (.run h') Φ) ⊢
       gwp (cut 1) (dec D) (storeIface 1 D P Sw cs Pay) r g (cut 1) (.run h) Φ := by
@@ -380,8 +465,9 @@ theorem yield_spec (hP : Contains P (yieldCode sw)) (hacq : Contains P acquireCo
   iintro ⟨Hpc, Hra,
     ⟨⟨%hh, Hie, Hepc, ⟨%va, Ha0⟩, ⟨%vt, Ht0⟩, ⟨%vk, Hk0⟩, Htp, Hcur, HAs⟩, Hctx, HB⟩,
     ⟨%w, Hret⟩, #HL, HK⟩
-  -- `load k0 tp 1`: the running process
-  iapply step_load gwp_hstep (v := vk) (x := sctxAddr h) (off := 1) (m := p) i34
+  -- `load k0 tp 1`: the running process, from its half of `curAddr h`
+  iapply step_load_frac gwp_hstep (v := vk) (x := sctxAddr h) (off := 1) (m := p)
+    (q := (1 : Qp).half) i34
   iframe Hpc Hie Hk0 Htp Hcur
   iintro ⟨Hpc, Hie, Hk0, Htp, Hcur⟩
   -- `store ra k0 70`: keep the return address
@@ -432,16 +518,15 @@ theorem yield_spec (hP : Contains P (yieldCode sw)) (hacq : Contains P acquireCo
     isplitl [Hk0]
     · iexists _; iexact Hk0
     iexists p
-    isplitr
-    · ipureintro; exact hp
     iframe Hcur
     iapply stBody_runnable
     iframe Hs HAp
-  -- resumed on hart `h'`, with the held lock in the process's payload
+  -- resumed on hart `h'`, with a half of `curAddr h'` and the held lock in the process's payload
   iintro %h' Hpc Hra Hctx HB Hpay
   rw [hK.pay_proc p h' hp]
   icases Hpay with ⟨⟨%hh', Hie, Hepc, ⟨%va, Ha0⟩, Ht0, ⟨%vk, Hk0⟩, Htp, Hcur, HAs⟩, Hres⟩
-  iapply step_load gwp_hstep (v := vk) (x := sctxAddr h') (off := 1) (m := p) i42
+  iapply step_load_frac gwp_hstep (v := vk) (x := sctxAddr h') (off := 1) (m := p)
+    (q := (1 : Qp).half) i42
   iframe Hpc Hie Hk0 Htp Hcur
   iintro ⟨Hpc, Hie, Hk0, Htp, Hcur⟩
   iapply release_spec hrel (p := p)
@@ -457,7 +542,7 @@ theorem yield_spec (hP : Contains P (yieldCode sw)) (hacq : Contains P acquireCo
   iframe Hpc Hie Hra
   iintro ⟨Hpc, Hie, Hra⟩
   iapply HK $$ %h' Hpc Hra [Hie Hepc Ha0 Hk0 Htp Hcur Ht0 HAs Hctx HB] [Hret]
-  · iapply procRun_intro (va := 0) (vk := p) hh'
+  · iapply lockProcRun_intro (va := 0) (vk := p) hh'
     iframe Hie Hepc Ha0 Hk0 Htp Hcur Ht0 HAs HB
     iexists _; iexact Hctx
   · iexists _; iexact Hret
@@ -466,9 +551,12 @@ theorem yield_spec (hP : Contains P (yieldCode sw)) (hacq : Contains P acquireCo
 
 /-- **One attempt of the scheduler** of hart `h` at process `p` (at the address `base`), at all
 hypotheses `r` and `g`: `acquire`; if `p` is runnable, the state set to running, `p` named in
-`curAddr h`, the switch to `p` with the lock's resource in its payload; resumed (on `h`) with the
-lock's resource of the process `q` named by `curAddr h`, the release of `q`'s lock; if `p` is
-running, the release of its lock. Both paths go on at `next` with the scheduler's resources. -/
+`curAddr h`, the switch to `p` with half of `curAddr h` and the lock's resource in its payload,
+the other half kept in the frame of the continuation; resumed (on `h`) with a half of
+`curAddr h` naming some `q` and the lock's resource of `q`, the two halves agree (`q = p`,
+`HeapG.pointsTo_combine`) and make the whole cell, and `p`'s lock is released with `p`'s
+resource; if `p` is running, the release of its lock. Both paths go on at `next` with the
+scheduler's resources. -/
 theorem try_spec {p base next : Nat} (hP : Contains P (tryCode p base next sw))
     (hacq : Contains P acquireCode) (hSw : Sw sw) (hK : LockCtx cs Pay) {h : Nat} (hp : p < 2)
     (hh : h < 2) {Φ : Empty → KProp Nat U} :
@@ -529,6 +617,8 @@ theorem try_spec {p base next : Nat} (hP : Contains P (tryCode p base next sw))
     iapply step_store gwp_hstep (v := p) (x := sctxAddr h) (off := 1) (m := c) i7
     iframe Hpc Hie Hk0 Htp Hcur
     iintro ⟨Hpc, Hie, Hk0, Htp, Hcur⟩
+    -- `curAddr h` names `p`: one half for `p`, the other kept across the switch
+    icases HeapG.pointsTo_split.1 $$ Hcur with ⟨Hcur, Hkeep⟩
     iapply step_addi gwp_hstep (v := vt) (x := p) i8
     iframe Hpc Hie Ht0 Hk0
     iintro ⟨Hpc, Hie, Ht0, Hk0⟩
@@ -560,21 +650,23 @@ theorem try_spec {p base next : Nat} (hP : Contains P (tryCode p base next sw))
         · iexists _; iexact Hk0
       · iapply stBody_running
         iexact Hs
-    -- resumed on `h`, with the lock's resource of the process that yielded
+    -- resumed on `h`, with a half of `curAddr h` and the lock's resource of a process `q`
     iintro %h' Hpc Hra Hsave HB Hpay
     rw [hK.pay_sched h h' hh]
     icases Hpay with ⟨%e, Hie, ⟨%ve, Hepc⟩, ⟨%va, Ha0⟩, ⟨%vt, Ht0⟩, ⟨%vk, Hk0⟩, Htp,
-      ⟨%q, %hq, Hcur, Hresq⟩⟩
+      ⟨%q, Hcurq, Hresq⟩⟩
     subst e
-    iapply step_load gwp_hstep (v := vk) (x := sctxAddr h') (off := 1) (m := q) i11
+    -- the kept half names `p`: by agreement `q = p`, and the halves make the whole cell
+    icases HeapG.pointsTo_combine (Iris.Qp.half_add_half 1) $$ [Hkeep Hcurq] with ⟨Hcur, %hq⟩
+    · isplitl [Hkeep]
+      · iexact Hkeep
+      · iexact Hcurq
+    subst hq
+    iapply step_load gwp_hstep (v := vk) (x := sctxAddr h') (off := 1) (m := p) i11
     iframe Hpc Hie Hk0 Htp Hcur
     iintro ⟨Hpc, Hie, Hk0, Htp, Hcur⟩
-    ihave #HLq : lockInv (U := U) Nlk q $$ []
-    · obtain rfl | rfl : q = 0 ∨ q = 1 := by omega
-      · iexact H0
-      · iexact H1
-    iapply release_spec hrel (p := q)
-    iframe Hpc Hie Hk0 Hresq HLq
+    iapply release_spec hrel (p := p)
+    iframe Hpc Hie Hk0 Hresq HL
     isplitl [Ha0]
     · iexists _; iexact Ha0
     iintro Hpc Hie Ha0 Hk0

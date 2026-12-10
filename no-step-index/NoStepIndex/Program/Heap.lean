@@ -23,7 +23,8 @@ assertion writes the location (`HeapG.heap_update`) and is obtained by allocatio
 (`HeapG.pointsTo_lookup`, `HeapG.pointsTo_exclusive`, and `HeapG.pointsTo_exclusive_frac` against
 any fraction), separately held points-to assertions are at different locations
 (`HeapG.pointsTo_ne`), the combination of two fractions with the equality of their values
-(`HeapG.pointsToFrac_combine`), and the whole as two halves (`HeapG.pointsTo_split`). -/
+(`HeapG.pointsToFrac_combine`, and `HeapG.pointsTo_combine` when they add up to `1`), and the
+whole as two halves (`HeapG.pointsTo_split`). -/
 
 namespace NoStepIndex
 open Iris BI
@@ -53,17 +54,25 @@ theorem Heap.set_of_ne {Loc Val : Type _} (σ : Heap Loc Val) {l l' : Loc} (o : 
 Any fraction reads the location; fractions agree on the value, split and combine, and are at most
 `1`; the update and the allocation are at the fraction `1`. -/
 class HeapG (PROP : Type _) [BI PROP] [BIUpdate PROP] (Loc Val : outParam (Type _)) where
+  /-- The physical heap is `σ`. -/
   heapInterp : Heap Loc Val → PROP
+  /-- The fraction `q` of location `l`, which holds `v`. -/
   pointsToFrac : Loc → Qp → Val → PROP
+  /-- Lookup: any fraction of a location reads its content in the heap. -/
   pointsToFrac_lookup {σ : Heap Loc Val} {l : Loc} {q : Qp} {v : Val} :
     heapInterp σ ∗ pointsToFrac l q v ⊢ ⌜σ l = some v⌝
+  /-- A fraction of a location is valid (at most `1`). -/
   pointsToFrac_valid {l : Loc} {q : Qp} {v : Val} : pointsToFrac l q v ⊢ ⌜✓ q⌝
+  /-- Two fractions of one location agree on its content. -/
   pointsToFrac_agree {l : Loc} {q₁ q₂ : Qp} {v w : Val} :
     pointsToFrac l q₁ v ∗ pointsToFrac l q₂ w ⊢ ⌜v = w⌝
+  /-- Fractions of one location with one content split and combine. -/
   pointsToFrac_add {l : Loc} {q₁ q₂ : Qp} {v : Val} :
     pointsToFrac l (q₁ + q₂) v ⊣⊢ pointsToFrac l q₁ v ∗ pointsToFrac l q₂ v
+  /-- Update: the whole of a location writes it. -/
   heap_update {σ : Heap Loc Val} {l : Loc} {v : Val} (w : Val) :
     heapInterp σ ∗ pointsToFrac l 1 v ⊢ |==> (heapInterp (σ.set l (some w)) ∗ pointsToFrac l 1 w)
+  /-- Allocation: an unallocated location is allocated, with the whole of it. -/
   heap_alloc {σ : Heap Loc Val} {l : Loc} (v : Val) : σ l = none →
     heapInterp σ ⊢ |==> (heapInterp (σ.set l (some v)) ∗ pointsToFrac l 1 v)
 
@@ -109,11 +118,19 @@ theorem pointsTo_exclusive : pointsTo (PROP := PROP) l v ∗ pointsTo l w ⊢ Fa
 
 /-- The whole points-to assertion as two halves. -/
 theorem pointsTo_split :
-    pointsTo (PROP := PROP) l v ⊣⊢ pointsToFrac l (1 : Qp).half v ∗ pointsToFrac l (1 : Qp).half v
-    := by
+    pointsTo (PROP := PROP) l v ⊣⊢
+      pointsToFrac l (1 : Qp).half v ∗ pointsToFrac l (1 : Qp).half v := by
   have h := pointsToFrac_add (PROP := PROP) (l := l) (q₁ := (1 : Qp).half) (q₂ := (1 : Qp).half)
     (v := v)
   rwa [Iris.Qp.half_add_half] at h
+
+/-- Two fractions of one location that add up to `1` combine into the whole points-to assertion,
+with the equality of their values (for instance the two halves of `pointsTo_split`, by
+`Qp.half_add_half 1`). -/
+theorem pointsTo_combine (h : q₁ + q₂ = 1) :
+    pointsToFrac (PROP := PROP) l q₁ v ∗ pointsToFrac l q₂ w ⊢ pointsTo l v ∗ ⌜v = w⌝ := by
+  have e := pointsToFrac_combine (PROP := PROP) (l := l) (q₁ := q₁) (q₂ := q₂) (v := v) (w := w)
+  rwa [h] at e
 
 /-- Points-to assertions held separately are at different locations (from exclusivity). -/
 theorem pointsTo_ne : pointsTo (PROP := PROP) l v ∗ pointsTo l' w ⊢ ⌜l ≠ l'⌝ :=
