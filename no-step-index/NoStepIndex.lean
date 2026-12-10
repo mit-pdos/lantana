@@ -68,6 +68,7 @@ import NoStepIndex.Examples.Lookup
 import NoStepIndex.Examples.LabelSum
 import NoStepIndex.Examples.NodeInvariants
 import NoStepIndex.Examples.PositiveCone
+import NoStepIndex.Examples.NegativeFixpoint
 import NoStepIndex.Examples.Switch.Hart
 import NoStepIndex.Examples.Switch.Instance
 import NoStepIndex.Examples.Switch.FixedHandler
