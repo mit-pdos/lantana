@@ -1,8 +1,8 @@
 # Simplifying the port without step-indexing
 
 > Draft.  §2.2, §2.3, §4, §5 and §12 cite `Program/WeakestPre.lean`, `Fixpoint/GPaco.lean` and
-> `Fixpoint/Simulation.lean` as they will be after a rewrite that is in progress; §3 cites
-> `Examples/StoredCodeFloor.lean`, also in progress.  This notice goes when they are merged.
+> `Fixpoint/Simulation.lean` as they will be after a rewrite that is in progress.  This notice
+> goes when it is merged.
 
 This document proposes simplifications of the port of Lantana to the model without
 step-indexing (branch `agent/no-step-index-port`, head `fd52916`, described there in
@@ -259,9 +259,20 @@ way; that does not change.
   handle in the context (`incr_spec`); a task that allocates an invariant of the queue's own
   rank and opens it (`oneShot_spec`).  Closed safety: `main_safeF`.  The file is 962 lines
   against 1387 for the two files it replaces, with three more programs.
-- **[P]** `Examples/StoredCodeFloor.lean`: function specifications as propositions,
-  `floor r (□ ∀ a, Pre a -∗ judgment of f a)`, with arbitrary `Pre` and `Post`; and a one-shot
-  handoff with the shape of the port's `Handoff`.
+- **[P]** `Examples/StoredCodeFloor.lean`, part B: a one-shot handoff with the shape of the
+  port's `Handoff`.  `isTask r b J f a Post := floor r (pwpAt b J ⊥ (cut b) (f a) Post)` is not
+  persistent and is run once (`isTask_run`); the slot's invariant has rank `r` by instance
+  search; `send_spec` takes the task, `recv_spec` returns with its postcondition.  The
+  client's task owns a private points-to and uses a persistent invariant handle that stays in
+  the context; its proof is an ordinary lemma at the ambient level (`task_spec`), applied
+  under the floor as it is.  In `mainB_spec` the handle of the slot (rank `Rank.succ r`) is in
+  the context: `imodintro` fails until it is cleared.  Closed safety: `mainB_safe`.
+- **[P]** The same file, part A: function specifications as propositions (nested triples),
+  `isFun r b J f Pre Post := floor r (□ ∀ a, Pre a -∗ pwpAt b J ⊥ (cut b) (f a) (Post a))`, for
+  arbitrary `Pre` and `Post`, with introduction (`isFun_intro`, and `isFun_intro_coind` for a
+  recursive function), call, consequence, and closures stored in cells (`mainA_safe`).
+- **[P]** `Tower/Stored.lean`: `floor_of_entails_exists_tag`, `floor_invP`, `not_fits_invP`:
+  the floor at `r` of the handle of an invariant of rank `r` is `False`.
 - **[P]** `Tower/Stored.lean`, `pwpAt_floor`: everything proved as a judgment over a cut is a
   floor, so nothing proved with the cut judgments is lost.
 
@@ -617,9 +628,9 @@ document.
 |---|---|---|
 | the floor | `Tower/Floor.lean` | `floor_holds_sect`, `floor_intro`, `floor_elim`, `floor_iff_exists`, the laws, `modality_floor` and the instances, the tests at the end |
 | rank comparison | `Tower/RankLe.lean` | `RankLe`, `FitsBelow` |
-| cut judgments as floors | `Tower/Stored.lean` | `pwpAt_floor` |
+| cut judgments as floors; what a floor cannot hold | `Tower/Stored.lean` | `pwpAt_floor`, `floor_invP`, `not_fits_invP` |
 | a queue that stores floors | `Examples/TaskQueueFloor.lean` | `queueCallsF`, `storedTask`, `isQueueF`, `queue_implementsF`, `queue_linkF`, `decr_specF`, `incr_spec`, `oneShot_spec`, `main_safeF`, `not_fits_isQueueF` |
-| function specifications and a handoff with floors | `Examples/StoredCodeFloor.lean` | |
+| function specifications and a handoff with floors | `Examples/StoredCodeFloor.lean` | `isFun`, `isFun_intro`, `isFun_intro_coind`, `isFun_call`, `mainA_safe`; `isTask`, `isTask_run`, `send_spec`, `recv_spec`, `task_spec`, `mainB_safe` |
 | parameterized coinduction | `Fixpoint/GPaco.lean` | from the port, unchanged |
 | simulation | `Fixpoint/Simulation.lean` | `gfp_sim`, `gpaco_sim` |
 | the judgment | `Program/WeakestPre.lean` | `gwp`, `pwp`, the rules, `pwp_link` |
