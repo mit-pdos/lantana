@@ -741,6 +741,17 @@ tokens name, and a stored task may hold the handle of the queue that stores it.
   protects its queue, and a lock created after the queue and its running worker.
 - **[P]** `Examples/TokenQueueTwo.lean`, `mainTwo_safe`: two queues from `init`, one after the
   other, whose tasks put into each other.
+- **[P]** `Examples/SavedFn.lean`, `TokenQueueSaved.lean`, `Submit.lean`: with the table of
+  saved predicates each task declares its own specification where it is created
+  (`isFn s γ f Φ Ψ`, a persistent triple over the floors of arbitrary predicates, of rank
+  `s + 1` whatever the code), so a program writes no table of preconditions, and a library
+  above the queue is generic in its client's specification (`submit_spec`).
+
+A task registered before the program runs holds no handle that the program creates, and the
+queue's handle does not fit in a stored precondition.  So a task written as a value that
+receives its queue as an argument (the port's `decr`) is not a token task with its text
+unchanged: with tokens it is a closure created after the queue, whose body is proved with the
+handle in the context; with an interface it stays a value.
 
 This follows an independent evaluation of the interface technique
 (`docs/interface-proposals.md` on the branch `agent/interface-eval`, §1 to §3), whose probes
@@ -749,6 +760,19 @@ code table would be one more interface for `lwpI`.  What speaks for it: the prec
 task in the port (its thread expression, fuel and obligations) is first-order already.  What
 is open: the table stores bodies persistently, so a task that owns resources carries them in
 its precondition, of a rank below the queue's.
+
+**Call by handle.**  The trial's Lean-level hypotheses `PutSpec` and `Runs` say that an
+operation is callable given a handle.  The prototype now has this notion once:
+`CallSpec.Callable C S d J T R` is the rule of a call of `C` from a persistent handle `R` at
+the masks that contain the names `T`, and an interface that contains `C` gives it as well
+(`Program/Compose.lean`: `Callable.of_sub`, `Callable.of_closed`).  A library built on another
+states its operations once from it.  **[P]** `Examples/TaskQueue.lean`: the queue is the lock
+library's client; `put` and `take` are proved once from a callable lock
+(`put_spec_of_callable`, `take_spec_of_callable`), and the queue is linked with the lock in
+one step by the lock's handle (`queue_implements`, `queue_link`) or in two with the lock in
+the residual interface (`queue_implements_iface`, `queue_link_two`).  For the port this is a
+way to state `putTask` and the functions that run tasks once, for the plain and the
+interface-carrying handle alike (**[A]**; not tried).
 
 Floors and tokens do not exclude each other.  Code that uses only what has a rank at most
 that of its store is stored as a floor, with no table (§3); a token is for code that
