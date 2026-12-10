@@ -533,6 +533,14 @@ All of the following is proved with no `sorry` and no axiom beyond `propext`,
   the rank of its users is a proposition of the logic of monotone predicates over scopes, not
   of the tower; it is persistent and not objective, so it is passed to continuations and forked
   threads and is not stored.
+* Where the judgment of stored code sits decides what must exist first. Stored as a judgment
+  against an interface, everything the code calls is fixed when the store is created (two
+  storing queues whose tasks put into each other link, and do not both come from `init`).
+  Stored as a token of a code table, the store is a first-order structure created at any time,
+  and the code is a closure created after what the proof of its body holds. Stored as a floor,
+  the code uses what has a rank at most that of the store. No fourth way closes the circle
+  directly: a resource cannot hold a judgment that assumes that resource (`curry`,
+  `no_negative_fixpoint`).
 * What is not available: an invariant whose body is an arbitrary proposition of its own rank or
   above (`nspace_not_subset_cut`), weakening of an invariant's body (`not_inv_covariant`), and a
   uniform variance rule for a decoder that occurs in a world satisfaction (`not_monotone_vspec`).
@@ -560,6 +568,19 @@ All of the following is proved with no `sorry` and no axiom beyond `propext`,
 * Instance search does not find that a union of three interfaces of call specifications is
   composable within its default size bound; the proofs step to a smaller union or give the
   instance by hand.
+* What is stated over what it does not depend on is what gets reused. The kernel's store over
+  a predicate of switch points serves two implementations of the switch, and a kernel proved
+  for every program that contains its code is closed on each in a few lines; operations proved
+  from a callable lower library serve the link by handle and the link by interface; a program
+  proved over a kit of a queue is not proved again for another queue.
+* A specification with its continuation at the guarded hypothesis usable at once and its
+  conclusion at all hypotheses (`gwp … g g` to `gwp … r g`) may contain a loop and serves every
+  caller: a loop head under coinduction, a caller with no hypothesis, an implementation in a
+  linking context. The pair of families of the machine rules has it as an instance
+  (`gwp_hstep`, `gwp_hsw`), and cannot itself hold a loop.
+* `hl_pures` takes the pure step of a closure expression, so a creation of a code table is
+  passed without an error; `hl_pures_to_closure` stops there. A call into a guarded hypothesis
+  needs the last pure step before it taken by `gwp_pure_reshape`, not by `hl_pures`.
 * The proof mode does not see through definitions: a decoder defined by pattern matching should
   be an `abbrev`, or be unfolded by a rewriting lemma before `icases`.
 
