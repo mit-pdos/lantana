@@ -159,7 +159,7 @@ The registry is arbitrary. The invariant of the cell `l` has the label `c l`, an
 interprets it as "the cell holds `0` or `1`" (`hc`). Its namespace `N` lies in the domain `S` (the
 forked thread runs at the mask `S`) and in the mask `E` of the main thread. `hfresh` is the
 freshness hypothesis of `inv_alloc`. Each thread opens the invariant around its atomic access
-(`imod` with `elimModal_fupd_pwp_atomic`) and closes it in the postcondition of that access. -/
+(`imod` with `elimModal_fupd_gwp_atomic`) and closes it in the postcondition of that access. -/
 
 /-- Allocate a cell holding `0`, fork a thread that stores `1` into it, load it. -/
 def parProg : Exp := hl(let x := ref(#0); fork(x ← #1); !x)

@@ -32,7 +32,8 @@ rank `b` or handed as a callback to a library of rank `b`. The rules that are sp
   established from the initial resources under a masked update, which may allocate ghost state
   and invariants first (`pwpAt_adequacy_init`).
 
-`pwpAt` is an abbreviation of `pwp (cut b) (dec InvGS.interp)`, so every rule of `pwp` (`pwp_bind`,
+`pwpAt` is an abbreviation of `pwp (cut b) (dec InvGS.interp)`, which abbreviates `gwp` at the
+empty hypothesis usable at once, so every rule of `gwp` and `pwp` (`gwp_wand`, `pwp_bind`,
 `pwp_seq`, the rules of calls, the tactics of `Program/HeapLang.lean`) applies to it as it is.
 
 The generic `pwp S d J X` of `Program/WeakestPre.lean` is the raw layer underneath. It serves the

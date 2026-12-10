@@ -136,7 +136,8 @@ against a composable residual interface). The algebra of implementations of
 
 `cwp` (in `Core.lean`), the greatest fixed point of the program-step functional alone, is an
 implementation detail: it is `pwp` against the empty interface at the empty hypothesis
-(`pwp_empty`), and adequacy is proved for it. -/
+(`pwp_empty`), and adequacy is proved for it. A closed or total weakest precondition is one
+against every interface at all hypotheses (`cwp_gwp`, `twp_gwp`). -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -1271,7 +1272,8 @@ omit [BIAffine PROP] in
 hypotheses: by coinduction, with `cwp` itself as the candidate. -/
 theorem cwp_gwp : cwp S d E e Φ ⊢ gwp S d J r g E e Φ :=
   gwp_cofix (l := fun a => cwp S d a.1 a.2.1 a.2.2) fun _ _ hl ⟨_, _, _⟩ =>
-    cwp_unfold.1.trans <| (wpPre_mono (fun ⟨_, _, _⟩ => (hl _).trans gwp_base) _).trans wpPre_gwp
+    cwp_unfold.1.trans <|
+      (wpPre_mono (fun ⟨_, _, _⟩ => (hl _).trans gwp_base) _).trans wpPre_gwp
 
 omit [BIAffine PROP] in
 /-- Total correctness gives the weakest precondition against any interface, at any
@@ -1283,14 +1285,17 @@ end closed
 
 /-! ## The weakest precondition with a coinduction hypothesis
 
-The rules of `gwp` at `r = ⊥`, in the forms in which the hypothesis is used after a step of the
-program or an operation of the interface, and in which an inner weakest precondition is at the
-empty hypothesis. -/
+`pwp S d J X` is `gwp S d J ⊥ X`, so every rule of `gwp` applies to it at `r = ⊥`. The rules
+here are the forms that differ from those: a step of the program or an operation of the interface
+into `X` or `pwp` (`wpPre_pwp`, `iface_pwp`, `iface_pwp_coind`); pure steps into `pwp` at the
+same hypothesis (`pwp_pure_step`, and `pwp_pure_steps` for any number of steps, none included);
+and bind, consequence and the wand rule from an inner weakest precondition at the empty
+hypothesis to one at any hypothesis (`pwp_bind`, `pwp_mono`, `pwp_fupd`, `pwp_wand`). -/
 
 section pwp
 
-variable {X : NSet Nm × Expr × (Val → PROP) → PROP} {E E₁ E₂ : NSet Nm} {e e₁ e₂ : Expr}
-  {v : Val} {Φ Ψ : Val → PROP} {R : PROP}
+variable {X : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e e₁ e₂ : Expr}
+  {Φ Ψ : Val → PROP}
 
 omit [BIAffine PROP] in
 /-- A step of the program into `X` or `pwp` is in `pwp`. -/

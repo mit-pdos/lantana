@@ -129,7 +129,7 @@ abbrev resume (W : KCfg I U P → KProp I U) (c a : Nat) : KProp I U :=
   iprop(∀ h, Cell.pc h ↦ₘ a -∗ Cell.reg h .ra ↦ₘ a -∗ Cell.mem c ↦ₘ a -∗ tokB c -∗ Pay c h -∗
     W (cut b, .run h, post0))
 
-/-- The `swtch` operation (the brief's `Jsw`): hart `h`, at a mask that contains `cut b`, is at a
+/-- The `swtch` operation: hart `h`, at a mask that contains `cut b`, is at a
 `swtch` instruction (address `asw`), from the context `old` (in `a0`) to the context `new` (in
 `t0`), both in `cs`, with the return address `aret` in `ra`; it holds its save cell, `tokB old`
 and `tokA new`, a wand that builds the target's payload `Pay new h` from what it still has and
@@ -146,7 +146,7 @@ def swtchSpec (W : KCfg I U P → KProp I U) (a : KCfg I U P) : KProp I U :=
     ∀ h', Cell.pc h' ↦ₘ aret -∗ Cell.reg h' .ra ↦ₘ aret -∗ Cell.mem old ↦ₘ aret -∗ tokB old -∗
       Pay old h' -∗ W (cut b, .run h', a.2.2))
 
-/-- The deposit operation (the brief's `Jdep`): the continuation `resume W c ad` of a context `c`
+/-- The deposit operation: the continuation `resume W c ad` of a context `c`
 of `cs`, with its save cell holding `ad` and `tokB c`, is parked in exchange for `tokA c`, and an
 ordinary step follows. -/
 def depositSpec (W : KCfg I U P → KProp I U) (a : KCfg I U P) : KProp I U :=
@@ -201,7 +201,7 @@ section defs
 variable (b : I) (D : (r : I) → U (Carrier KBase U r) → KProp I U) (P : Program)
   (cs : List Nat) (Pay : Nat → Nat → KProp I U)
 
-/-- The interface of the store (the brief's `J`): a switch, a deposit or a withdrawal. -/
+/-- The interface of the store: a switch, a deposit or a withdrawal. -/
 def storeIface : Iface (KProp I U) (IName I) (MExpr P) Empty where
   op W a :=
     iprop(swtchSpec b P cs Pay W a ∨ depositSpec b D P cs Pay W a ∨ withdrawSpec b D P cs W a)

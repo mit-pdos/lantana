@@ -24,7 +24,7 @@ allocated by the program. Resuming the parked closure is a call in tail position
 | `parkBad` | `λ s, (xchg(s, bad)) s` | deposits `bad`, resumes the parked closure |
 | `bad` | `λ s, #() #()` | stuck at once |
 
-The intended class is `Good = {ret, relay n, spin}` (the note's `W`, the brief's `D`); the tests
+The intended class is `Good = {ret, relay n, spin}` (the note's `W`); the tests
 are `Tests = {ret}` (the note's `T = {b}`: the returning peer).
 
 **The contextual contract** (antitone). Over a domain `S` and an interpretation `D` of the
