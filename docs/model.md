@@ -110,8 +110,9 @@ cell (`oblAssigned_shares`).  Hence:
   empty children predicate of `k` and the user's whole assignment `oblAssigned k 1`
   (`obl_discharge_mupd`, `Obl.discharge_leaf`).  This is the only round that discharges, and the
   only forest operation built on `Obligations.StayOrStep` rather than `Obligations.NoDischarge`;
-- an obligation invariant `Obl.inv N k P R` keeps half of the user's assignment while `k` is
-  live (`Obl.variant`), so a discharge under the invariant opens it to get the other half
+- an obligation invariant `Obl.inv N k P R`, an invariant and so stated for `P` and `R` with
+  ranks (`HasRank`; `docs/program-logic.md`, §2.2), keeps half of the user's assignment while
+  `k` is live (`Obl.variant`), so a discharge under the invariant opens it to get the other half
   (`Obl.inv_acc_assigned`, `Obl.discharge_inv`).
 
 ## 4. The view of the pool and the nodes of crashed threads
@@ -175,8 +176,8 @@ The two rounds of a physical step alone read or change the view:
   its outcome;
 - the physical round `mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P`, in three stages: the model moves
   to the position `n₂` and the thread count `tc₂` at the crash map `crashed₁`, the forked
-  threads getting their pieces (`mphys_forks`); under the step's later credits, a model update
-  at `n₂`; the crash map changes from `crashed₁` to `crashed₂` (`mcrash`, `mcrash_kids`).
+  threads getting their pieces (`mphys_forks`); a model update at `n₂`; the crash map changes
+  from `crashed₁` to `crashed₂` (`mcrash`, `mcrash_kids`).
   `mphys_run` runs it against the model.
 
 The update of the second stage runs after the step, at the new position and with the old crash
@@ -190,7 +191,8 @@ third stage (`docs/activity.md`, §3).
 children `K p`, and a finite set `S` of obligations closed under the children `kids k`, each a
 child of a root or of an obligation of `S`.  The obligations must go leaves first, but the user
 supplies no order: it is read from the model.  In the forest a child has more fuel than its
-parent, so the fuel ranks `S` from parent to child (`oforest_kids_rank`); `kids_rank_mupd` reads
+parent, so the fuel ranks `S` from parent to child (`oforest_kids_rank`; a rank of obligations,
+not the rank of a proposition); `kids_rank_mupd` reads
 it in a ghost round, and the interface gives it as an existential rank (`Obl.kids_rank`).
 
 Given a rank, `Obl.discharge_forest_of_rank` proceeds by well-founded induction on `S`.  A
@@ -214,8 +216,8 @@ they do not depend on the ghost layout of the model, which can change below the 
 
 The model update of the interface, `|={E₁,E₂}=>m P` (`mupd`), takes the history interpretation
 and runs a base model update at the history's position between two fancy updates
-(`mupdFancy`), keeping the history interpretation.  Its three core rules are `mupd_ne`,
-`fupd_mupd` and `mupd_bind`; `OblForestRules.lean` derives the others from them.  The forest
+(`mupdFancy`), keeping the history interpretation.  Its two core rules are `fupd_mupd` and
+`mupd_bind`; `OblForestRules.lean` derives the others from them.  The forest
 operations are proved as base model updates at every position and lifted by `mupd_of_base`.
 
 The last sections of the interface state what adequacy reads of the model, in terms of
@@ -248,10 +250,11 @@ progress round of a thread, which keeps the owners.
 is discharged.  Its authoritative part is in `osat`, which holds no fraction of the elements.
 
 **The names.**  The cells that hold fuel are in `Type 2`: the bound is `Agree (DiscreteO Fuel)`
-and the bank is `Bank Fuel`.  Iris-Lean's ghost maps cannot store them.  So each obligation
-gets ghost names of its own for them (`OblNames`, allocated with the obligation), and a
-persistent ghost map from `OblId` to `OblNames` records the names (`OSat.names`).  The cameras
-enter the world through the constant functor `constOFP`, which is universe polymorphic.
+and the bank is `Bank Fuel`.  A ghost map holds agreed values, not such cameras
+(`no-step-index/NoStepIndex/Ghost/Lib/GhostMap.lean`).  So each obligation gets ghost names of
+its own for them (`OblNames`, allocated with the obligation), and a persistent ghost map from
+`OblId` to `OblNames` records the names (`OSat.names`).  The cameras are in the world `GF` by
+the instances `ElemG GF (Agree (DiscreteO Fuel))` and `ElemG GF (Bank Fuel)` of `OSatGpreS`.
 
 The authoritative maps of `osat` are existentially quantified and related to `Ω` pointwise
 (`OSatWf`).
