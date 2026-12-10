@@ -66,12 +66,11 @@ and one concept is gone. The cost is that a client picks numerals with gaps (`Fl
 at `0` and `2`, obligations at `1` and `3`), and that a recursion through a fork uses two layers
 for each pass (`Nondet`).
 
-The cost is largest where a seed pays seeds: `enqueue` asks a seed of the obligations that move
-with the element two layers above the queue (`Queue.Budgeted.enqueue_spec`), so an obligation
-whose seed pays one such seed for each task sits three layers above the queue. The clients of
-`TaskQueue` whose flag is placed so, `TaskQueueClient` and `TaskQueueFlagStableClient`, are not
-part of the development: their task puts its successor into the queue that stores it, and such a
-task has no rank (`docs/port-without-step-indexing.md`, §6).
+`TaskQueueClient` shows the cost at its largest. The queue's lock is at `1`, the funds of a task
+at `2`, the queue at `3`, the flag at `6` and the funds of `main` at `7`. The flag is three
+layers above the queue for this reason: `enqueue` asks a seed of the obligations that move with
+the element two layers above the queue (`Queue.Budgeted.enqueue_spec`), and the flag's own seed,
+one layer higher, pays one such seed for each task.
 
 ### 5. Is a bill paid in parts the right answer to an obligation below the funds?
 

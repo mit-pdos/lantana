@@ -22,6 +22,27 @@ This note is for the lane that ports Lantana to the step-index-free model on
 design. They are not compiled, because the port's `lWP`, `Flag`, `TicketLock` and `Queue` do
 not exist yet. §10 lists what is unchecked.
 
+**Update (2026-12-10).** The prototype's two example files have since been redone with the
+weakest precondition against an interface, which removes the class of tasks from the example
+(§11). The class-based files that §2 to §10 describe are in the history of
+`agent/no-step-index-proto`: commit `f560c86` is the last one that contains them. This note
+is otherwise unchanged; the design of §2 to §7 stands as written.
+
+**In the port.** The design of §2 to §7 is compiled on `agent/no-step-index-port` for
+`TaskQueue`, `TaskQueueClient` and `TaskQueueFlagStableClient`, plain and budget, with the
+end-to-end statements of the originals (`docs/port-without-step-indexing.md`, §4 and §5). It
+differs from §3 to §5 in these points:
+
+* The class is in `Lantana/HeapLang/Examples/Task.lean`, over any operator on classes
+  (`TaskClass F`), and `TaskContract` is one such operator. `Handoff` and its clients are not
+  changed: they store a judgment over a cut.
+* The triple of the reentrant task is proved with the postcondition `RET #()`
+  (`decrReentrant_spec_putPerm`), which the direct call in `main` needs. The triple of the
+  contract, whose postcondition is at any value, follows by weakening
+  (`decrReentrant_taskAt`).
+* `putPerm_of_isTaskQueue` takes the rank before the measure.
+* The budget contract quantifies no measure: `Fits r P ∧ (⊢ Perm J -∗ taskAt Lt d P f a K)`.
+
 ## 1. What Lantana stores, and what blocks it
 
 In `Lantana/HeapLang/Examples/Handoff.lean` a task `f a` has a specification that is an `lWP`
@@ -386,9 +407,61 @@ These are proposals; the plan is the port lane's.
   a permission for it. I expect an extension to work (the later queue at the lower rank,
   taking the earlier one's handle as a fixed persistent parameter of its contract), but it
   is untested. Lantana has no such example.
-* In the prototype a helper may call `runTask` only in tail position, because `pwp_bind`
-  takes a plain `wp` inside. The port's `gwp` has a bind rule at any hypotheses, so the
-  restriction should disappear there; this is untested.
+* In the class-based prototype a helper may call `runTask` only in tail position, because
+  `pwp_bind` takes a plain `wp` inside. The port's `gwp` has a bind rule at any hypotheses, so
+  the restriction should disappear there; this is untested. In the interface version (§11)
+  the restriction is gone (`helper2_spec`).
 * A task that must open the queue's invariant itself is outside this design. Its contract
   would mention the handle, the operator would have mixed variance, and the tool would be
   the sandwich of note 3, family by family.
+
+## 11. The same example by an interface
+
+The class of tasks is a fixed point built for this example. The prototype now has a general
+mechanism that makes it unnecessary: the weakest precondition is taken *against an interface*
+(`wp S d J E e Φ`, `no-step-index/NoStepIndex/Program/WeakestPre.lean`), the specification of
+the operations that a program uses and does not implement. The queue is such an interface,
+given as a specification of two calls:
+
+    put q (f, a)   from  W (cut r, f a, λ _, True),   returns #()
+    runTask q                                           returns any value
+
+`W` is the family of weakest preconditions of the specification; in a client's proof it is
+the `wp` against this same interface. So a task is specified by
+
+    taskWp q f a  :=  wp (cut r) (dec D) (queueIface r q) (cut r) (f a) (λ _, True)
+
+It is a weakest precondition *over the cut at `r`*, below the queue, and it fits at `r`
+(`fits_taskWp`) although the task may call `put` and `runTask`, whose implementations open the
+queue's invariant: those calls are operations of the interface, not steps of the task. The
+lock invariant stores `taskWp` as it is.
+
+| Class-based version (§2) | Interface version |
+|---|---|
+| `taskRes`: `P` and `⌜TaskClass q f a P⌝` | `taskRes`: `taskWp q f a` |
+| `PutSpec q J`, a persistent permission | the call `put` of `queueCalls` (`wp_put`) |
+| `RunHyp q X`, a hypothesis of the contract | the call `runTask` of `queueCalls` (`wp_runTask`) |
+| `Contract`, `TaskClass`, `taskClass_unfold`, `taskClass_coind` | none |
+| `decr_taskClass` (induction), `decr_taskClass_coind` | `decr_spec`, `decr_spec_coind`: proofs of a `wp` |
+| `forever_taskClass` by `taskClass_coind` | `forever_spec` by the coinduction of `wp` |
+| `helper_taskClass`, call in tail position only | `helper_spec`; `helper2_spec`, any position |
+| `Fits r P` asked of each task's resource | `fits_wp`, once, for every task |
+| `put_spec`, `runTask_spec` from the handle | the same at the host, and `queue_link` |
+
+**Linking.** The implementation is verified over the host domain `cut r ∪ nspace r N`
+against the empty interface. `queue_link` turns a `wp` against the queue's interface over
+`cut r`, with the handle, into a closed `wp` over the host domain. It is an instance of the
+general theorem for specifications of calls (`CallSpec.wp_link_call`), whose obligation is
+one statement per call, with an arbitrary postcondition and no evaluation context
+(`queue_hcall`): `put` by `put_spec`; `runTask` by running its code, where the call `f a` of
+the task taken out is discharged by handing the stored `taskWp` back to the linking theorem.
+
+**The cost.** A program that creates the queue and then uses it is verified in two parts:
+`init` at the host, the rest against the interface, linked by `queue_link` (`main_spec`).
+`main_safe` is unchanged.
+
+**For the port.** This is a statement about the prototype. Lantana's `lwp` has no interface
+parameter, and the lane's files follow §2 to §7. Whether the port should take the interface
+is a separate question, not answered here; what the prototype shows is that the interface
+handles this example and the context switch of the kernels with the same definitions and
+theorems.

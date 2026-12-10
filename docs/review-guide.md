@@ -604,18 +604,18 @@ Test: `LantanaTest/Budget.lean`, which checks the axioms of every ported end-to-
 | `Examples/TicketLock2.lean` |  | new +623 | +4 −2 | The starvation-free lock. `acquire` has its funds at a layer at or above `ℓ + ω` for a lock of the level `ℓ`, and runs the spin as a call at the layer of its ticket. |
 | `Examples/Queue.lean` |  | new +898 | +14 −13 | The queue against `TicketLock.Budgeted`, with the lock at `lockLayer`. The invariant stores a paid cost of one step for each move of an element, and `dequeue` returns the new obligations with a seed and a cost that the caller chooses. |
 | `Examples/TicketLockMono.lean` |  | new +1238 | +2 −7 | The lock with a monotone `next`. The invariant holds the holder's part of `TicketLock.Budgeted`, so it and `isFairLock` are restated; `acquire` is that of `TicketLock.Budgeted` with the mono cell. Cleanup: the four depths that abbreviated those of `TicketLock.Budgeted` are deleted, and the port opens the originals. |
-| `Examples/TaskQueue.lean` |  | new +461 |  | The task queue against `Queue.Budgeted`, for tasks of a depth `d`, a parameter of the queue. `worker_spec` renews the worker's inbox on each pass. |
+| `Examples/TaskQueue.lean` |  | new +461 |  | The task queue against `Queue.Budgeted`, for tasks of a depth `d`, a parameter of the queue. It stores each task with its membership in the class `queueTasks r ql ℓ d`; the contract (`Task.Budgeted.TaskContract`, in `Examples/Task.lean`, which the ranges do not have) names no measure. `worker_spec` renews the worker's inbox on each pass. |
 | `Examples/CertDischarge.lean` |  | new +269 | +0 −1 | The main thread with a unit. Its two obligations are created with their seeds, so `mainRes` and `main_pre` name no measure. |
 | `Examples/FlagClient.lean` |  | new +343 | +10 −11 | The writer has its funds at the layer `0` and the reader at `2`, and the flag's obligation is at `flagLayer`, which is `1`. The obligations are created with `Budget.seed`, so `clientRes` and `pre` name no measure. |
 | `Examples/FlagFork.lean` |  | new +306 | +1 −1 | The main thread's funds are at a layer above the flag's. While it carries the flag's obligation, that obligation has its own gas (`Budget.gas_part`), from which the fork takes the unit of the new thread (`Budget.unit_fork`). |
 | `Examples/HandoffClient.lean` |  | new +399 |  | The handoff at a layer `ℓh`, the flag at a layer above it, and the thread's funds above the flag. The inbox and the container have their own gas while the thread carries them. |
-| `Examples/TaskQueueClient.lean` |  | new +514 | +1 −1 | Not part of the development (the reentrant task, §12). In the ranges: the reentrant task with funds at `taskLayer`, between the queue's lock and the queue. The flag's obligation holds one paid move into the queue for each re-enqueue. |
+| `Examples/TaskQueueClient.lean` |  | new +514 | +1 −1 | The reentrant task with funds at `taskLayer`, between the queue's lock and the queue, in the class of its queue by coinduction (`decrReentrant_mem`). The flag's obligation holds one paid move into the queue for each re-enqueue. |
 | `Examples/TicketLock2Client.lean` |  | new +302 |  | The lock at the level `1`, and the main thread's funds at `1 + ω`. The unlock obligation has its own gas for the critical section. |
 | `Examples/Coin.lean` |  | new +296 | +5 −5 | `waitZero` and the writer with units. The wait for the coin is `Budget.gas_fair_ind`: each pass has the gas of the body. The only port that waits on a fairness witness. |
 | `Examples/FlagStableClient.lean` |  | new +345 | +8 −8 | `FlagClient.Budgeted` over the stable flag, with the same depths and layers. |
 | `Examples/HandoffFlagStableClient.lean` |  | new +401 |  | `HandoffClient.Budgeted` over the stable flag; the proof of `main_spec` is its proof. |
-| `Examples/TaskQueueFlagStableClient.lean` |  | new +503 |  | Not part of the development. In the ranges: `TaskQueueClient.Budgeted` over the stable flag. The flag's obligation pays its moves into the queue with a paid cost of `n` steps. |
-| `Examples.lean` |  | new +26 |  | Aggregator of the twenty ports. |
+| `Examples/TaskQueueFlagStableClient.lean` |  | new +503 |  | `TaskQueueClient.Budgeted` over the stable flag. The flag's obligation pays its moves into the queue with a paid cost of `n` steps. |
+| `Examples.lean` |  | new +26 |  | Aggregator of the twenty ports, and of `Examples/Task.lean`. |
 
 ## 16. `Budget/ToyMach`
 

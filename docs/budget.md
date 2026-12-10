@@ -460,10 +460,14 @@ that call from its gas: `gas_unit` gives the depths below the gas's own, and `d`
 Its specification asks a second unit, `Budget.unit G ℓ d`, at the layer where the code is known
 to run or above it. An obligation that joins the bill before the call brings `.call d` in its
 cost, and `Budget.unit_mono` and `Budget.unit_insert` make the unit of the whole bill.
-`TaskQueue.Budgeted.runTask_spec` is the model; the queue `isTaskQueue rt ql γ ℓ d` carries the
-depth `d` of its tasks and their rank `rt`. A task is stored in the queue's invariant, so it is a
-judgment over the cut of the invariant domain at `rt` (`Handoff.Budgeted.taskAt`,
-`docs/program-logic.md`, §2.3), and it asks the unit of its depth with the thread's bill.
+`TaskQueue.Budgeted.runTask_spec` is the model; the queue `isTaskQueue r ql γ ℓ d` carries the
+depth `d` of its tasks and the rank `r` of their resources. The queue stores a task with its
+resource and the pure fact that the task is in the class `queueTasks r ql ℓ d`
+(`docs/program-logic.md`, §2.3). The contract of the class, `Task.Budgeted.TaskContract`, names
+no measure: the task's triple `Task.Budgeted.taskAt Lt d P f a K`, which asks the unit of its
+depth with the thread's bill, is valid from the permission to put tasks of the class
+(`TaskQueue.Budgeted.putPerm`). The handoff stores its task as a judgment over the cut of the
+invariant domain at `rt` (`Handoff.Budgeted.taskAt`), with the same unit.
 
 ### Fuel that is stored for later
 
@@ -520,12 +524,10 @@ four threads (§10).
 
 The examples that name a measure are ported, and `Lantana/Budget/HeapLang/Examples.lean`
 imports them. The libraries are `Flag`, `FlagStable`, `Handoff`, `ExtendedInt`, `Nondet`,
-`TicketLock`, `TicketLockMono`, `TicketLock2`, `Queue` and `TaskQueue`. The clients are
+`TicketLock`, `TicketLockMono`, `TicketLock2`, `Queue`, `Task` and `TaskQueue`. The clients are
 `FlagClient`, `FlagFork`, `Coin`, `CertDischarge`, `FlagStableClient`, `HandoffClient`,
-`HandoffFlagStableClient` and `TicketLock2Client`; each proves the adequacy theorems of its
-original again. `TaskQueueClient` and `TaskQueueFlagStableClient` are not part of the
-development: their task puts its successor into the queue that stores it, and such a task has no
-rank (`docs/port-without-step-indexing.md`, §6).
+`HandoffFlagStableClient`, `TicketLock2Client`, `TaskQueueClient` and
+`TaskQueueFlagStableClient`; each proves the adequacy theorems of its original again.
 
 Proved: no port has a `sorry` or an axiom, and no specification of a port names a measure.
 `LantanaTest/Budget.lean` checks the axioms of the end-to-end theorem of each client, and of a

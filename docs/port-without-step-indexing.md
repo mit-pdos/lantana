@@ -515,8 +515,8 @@ through their hypotheses. "Same" means the same text as at `e26bde2`; the proofs
 | `NonstrictMove` | `unsound`, `absurd` | changed (below) | none |
 | `Paradox` | `loop_paradox`, `no_lc_absurd` | gone (§6) | none |
 | `HandoffFlagStableClient` | four `handoffClient_*` theorems | same | same |
-| `TaskQueueClient` | `adequacy`, `safety_adequacy`, `liveness_safety` | removed (§6) | removed |
-| `TaskQueueFlagStableClient` | four `taskQueueClient_*` theorems | removed (§6) | removed |
+| `TaskQueueClient` | `adequacy`, `safety_adequacy`, `liveness_safety` | same | same |
+| `TaskQueueFlagStableClient` | four `taskQueueClient_*` theorems | same | same |
 | test language `Events` | `adequacy` | same | none |
 | test language `Crash` | `adequacy`, `revive_adequacy` | same | none |
 | test language `CrashGroup` | `adequacy` | same | none |
@@ -526,14 +526,21 @@ The `flagClient_*` theorems are `flagClient_adequacy`, `flagClient_flag_stays`,
 `flagClient_safety_of`, `flagClient_safety_adequacy` and `flagClient_liveness_safety`. The
 `ticketLockClient_*` theorems are `ticketLockClient_adequacy`, `ticketLockClient_safety_adequacy`
 and `ticketLockClient_liveness_safety`. `Nondet`, `ExtendedInt`, `TicketLock`, `TicketLockMono`,
-`TicketLock2`, `Queue`, `Handoff`, `TaskQueue`, `Flag` and `FlagStable` are libraries without an
-end-to-end theorem. In `NonstrictMove`, the hypothesis `hns` now also binds the domain:
+`TicketLock2`, `Queue`, `Handoff`, `Task`, `TaskQueue`, `Flag` and `FlagStable` are libraries
+without an end-to-end theorem. In `NonstrictMove`, the hypothesis `hns` now also binds the domain:
 `(hns : ∀ [InvDomain ExGF] [ModelGS Empty ExGF] [HeapGS ExGF], OblMoveNonstrict ExGF)`.
 
 The `handoffClient_*` theorems are `handoffClient_adequacy`, `handoffClient_flag_stays`,
 `handoffClient_safety_adequacy` and `handoffClient_liveness_safety`. The task of
 `HandoffFlagStableClient`, `FlagStable.set`, registers a formula, so it needs the registering
 judgment of §4; its task rank is three, the rank of the stable flag's `isFlag`.
+
+The `taskQueueClient_*` theorems are `taskQueueClient_adequacy`, `taskQueueClient_flag_stays`,
+`taskQueueClient_safety_adequacy` and `taskQueueClient_liveness_safety`. The reentrant task
+`decrReentrant` of the two clients is in the class of its queue by coinduction (§4), at rank
+two, the rank of `isFlag`, and at rank three over the stable flag. The specifications
+`decrReentrant_spec` and `main_spec` differ from `e26bde2` only by the credit and by the rank
+argument of `isTaskQueue`.
 
 What a user of the specifications notices, and why:
 
@@ -547,15 +554,21 @@ What a user of the specifications notices, and why:
    `P : IPropAt GF rt`. The adequacy premises and the `init` lemmas of the test languages
    conclude `∃ (s : GF.I) (P : IPropAt GF s)`. `CrashRegistry.promise_create` takes
    `[HasRank P r] [HasRank Q r'] (hr : r ≤ s) (hr' : r' ≤ s)`.
-4. The task rank `rt` is a parameter, and stored tasks change form:
-   - `Handoff.isHandoff rt` has rank `Rank.succ rt`.
-   - `TaskQueue.isTaskQueue rt` has rank `Rank.succ (Rank.succ rt)`.
-   - `HandoffClient.taskRank GF` is `Rank.succ (Rank.succ Rank.zero)`, the rank of `isFlag`,
-     and `HandoffFlagStableClient.taskRank GF` is one more.
-   - `Queue.isQueue` takes `[∀ v B, HasRank (φ v B) s]` and has rank `Rank.succ (Rank.succ s)`.
-   - A stored task is a persistent `lwpCutReg` judgment with a fixed postcondition, not a Texan
-     triple.
-5. Specifications that a stored task calls hold at any domain containing the ranks they open:
+4. The rank of what a library stores is a parameter, and stored tasks change form:
+   - `Handoff.isHandoff rt` has rank `Rank.succ rt`. Its stored task is a persistent
+     `lwpCutReg rt` judgment with a fixed postcondition, not a Texan triple.
+   - `TaskQueue.isTaskQueue r` has rank `Rank.succ (Rank.succ r)`. `putTask_spec` takes
+     `isTaskOf (queueTasks r ql ℓ) ℓ f a B` where it took `isTask ℓ f a B`: the task's
+     resource, which fits at `r`, and its membership in the class of the queue, in place of
+     the resource and a triple (§4).
+   - `HandoffClient.taskRank GF` and `TaskQueueClient.taskRank GF` are
+     `Rank.succ (Rank.succ Rank.zero)`, the rank of `isFlag`, and the task ranks of the two
+     variants over the stable flag are one more.
+   - `Queue.isQueue` takes `[∀ v B, HasRank (φ v B) s]` and has rank `Rank.succ (Rank.succ s)`,
+     and the element predicate of `Queue.init_spec` may depend on the queue:
+     `φ : Val → Val → OblIds → IProp GF`, with `isQueueInit ql γ (φ ql)` in the postcondition.
+5. Specifications that a task of the handoff calls hold at any domain containing the ranks
+   they open:
    - `Flag.set_spec` and `Flag.wait_spec` assume `[InDomain GF Rank.zero]` and
      `[InDomain GF (Rank.succ Rank.zero)]`, at any temporal layer.
    - `FlagStable.set_spec` assumes `[TemporalRegister Exp State Empty GF]` and `InDomain` for the
@@ -629,7 +642,7 @@ recommendation.
 - Q4. The rank order of the closed worlds is `ULift.{2} Nat`, because the tower has one universe.
   Plain `Nat` needs the universes of `NoStepIndex/Tower/` separated, a mechanical change to every
   signature there. Recommended: keep.
-- Q5. An example without a solution in the model is reported first, then decided (Q17, Q22).
+- Q5. An example without a solution in the model is reported first, then decided (Q22).
 
 **Statements.**
 - Q3. Credit conjuncts are removed everywhere (D5). Recommended: keep.
@@ -657,23 +670,34 @@ recommendation.
   field for a later cleanup.
 
 **Stored specifications.**
-- Q13. A stored specification has no `Φ`: it is `□ (P -∗ lwpCutReg b s i E e Q)`, lifted and
-  weakened by the receiver. The cut judgments have no notation (`lWP↓b` was proposed); statements
-  and documents write `lwpCut b …` and `lwpCutReg b …`. Recommended: no notation while the uses
-  are this few.
+- Q13. A specification stored as a judgment has no `Φ`: it is
+  `□ (P -∗ lwpCutReg b s i E e Q)`, lifted and weakened by the receiver. The cut judgments
+  have no notation (`lWP↓b` was proposed); statements and documents write `lwpCut b …` and
+  `lwpCutReg b …`. Recommended: no notation while the uses are this few.
 - Q14. There are two cut judgments, with an empty temporal layer (`lwpCut`) and with the registry
-  over the cut (`lwpCutReg`). The tasks of `Handoff` and `TaskQueue` are the second, because the
-  type of tasks cannot say whether a task registers; `lwpCut` is used by the tests only, and
+  over the cut (`lwpCutReg`). The tasks of `Handoff` are the second, because the type of
+  tasks cannot say whether a task registers; `lwpCut` is used by the tests only, and
   converts (`lwpCut_lwpCutReg`). One registry per rank was rejected: it breaks the single list
   ordered by time, with its markers, that the bundle of certificates reads. Recommended: keep
   both, or drop `lwpCut` if a specification that provably registers nothing is of no use.
 - Q25. A registering judgment cannot lift a registering judgment (§4): the registry over a cut
   holds half of one base, and an inner cut would have to move it. No example nests. The fix is
   one base per nesting level. Recommended: leave it until an example needs it.
-- Q15, Q16, Q18. The task rank is a parameter of `Handoff` and `TaskQueue` and a numeral in
-  clients. Fork postconditions in a stored judgment have rank zero (`ForkPostRank`). `Queue`'s
-  element resource uses the instance form `[∀ v B, HasRank (φ v B) s]`, not `IPropAt`.
-  Recommended: keep.
+- Q17, Q26. `TaskQueueClient` and `TaskQueueFlagStableClient`, plain and budget, are ported on
+  the class of tasks (§4), by the design of `docs/task-queue-without-step-indexing.md`. The
+  programs and the end-to-end statements are those of `e26bde2`. The restriction is that a
+  task's resource fits at the queue's rank. Answered.
+- Q27. There are two notions of stored task: `TaskQueue` stores membership in a class, and
+  `Handoff` stores a judgment over a cut. The design note proposes the class for `Handoff`
+  too, with a permission that is `True`. The task of a handoff would then be an ordinary
+  triple, `Flag.set_spec` and `FlagStable.set_spec` would need no `InDomain` form (Q20), and
+  the cut judgments would have no user among the examples (Q13, Q14, Q25). Default: `Handoff`
+  as ported. Recommended: move `Handoff` to the class, and keep the cut judgments in the
+  library with their tests.
+- Q15, Q16, Q18. The task rank is a parameter of `Handoff`, the rank of the tasks' resources
+  a parameter of `TaskQueue`, and both are numerals in clients. Fork postconditions in a
+  stored judgment have rank zero (`ForkPostRank`). `Queue`'s element resource uses the
+  instance form `[∀ v B, HasRank (φ v B) s]`, not `IPropAt`. Recommended: keep.
 
 **Boundaries.**
 - Q10. `UntilChain` is deleted, and `GuaranteeSaved` is ported over ranked saved propositions
@@ -683,10 +707,6 @@ recommendation.
   `RankValue`, `rank_decide`) is stated only for `WorldSig.closed G`. The option is a signature
   `WorldSig.labelled G U` in `ClosedWorld.lean`, with `closed G` its case without labels.
   Recommended: add it when an example stores saved propositions.
-- Q17, Q26. `TaskQueueClient` and `TaskQueueFlagStableClient` are a boundary of the model: they
-  are not ported, and their four files are removed (§6). The trampolined variant is the way to
-  have a reentrant client here. Recommended: keep the boundary, and write the variant only if a
-  reentrant client is wanted as an example.
 - Q22. `Paradox.lean` (§6) has four options:
   - (a) leave it partial;
   - (b) replace it by the one-thread refutation of the step law without fuel;
@@ -694,10 +714,18 @@ recommendation.
   - (d) remove it and explain in the documentation why the paradox does not arise.
 
   Recommended: (b), with a paragraph on why later credits made the original subtle.
+- Q28. The library under `no-step-index/` is that of `agent/no-step-index-proto` at `e26bde2`
+  with the port's additions (§8). That branch has moved on since, and a merge conflicts in
+  five files of the library: `Program/HeapLang.lean`, `Program/WeakestPre.lean`,
+  `Tower/Cut.lean`, `Tower/FitsFix.lean` and its `README.md`. Its weakest precondition now
+  takes an interface, the specification of the operations that a program calls and does not
+  implement, and its task queue is a client of that interface with no class of tasks
+  (`docs/task-queue-without-step-indexing.md`, §11). `lWP` has no interface parameter.
+  Default: not merged, and no interface in `lWP`.
 
 **Smaller findings.**
 - Specialisation does not synthesise instance arguments of a hypothesis, so they are passed by
-  hand: 92 times as `%inferInstance` (e.g. `Lantana/Budget/HeapLang/Examples/HandoffClient.lean`).
+  hand: 108 times as `%inferInstance` (e.g. `Lantana/Budget/HeapLang/Examples/HandoffClient.lean`).
   Continuations at `IPropAt`, or a specialisation pattern that synthesises them, would remove
   these.
 - The proof mode accepts `imodintro` under a cut written in a statement, at the ambient domain,
@@ -719,8 +747,7 @@ recommendation.
     `HasRank.inv`);
   - `GhostMapP.lean` and `MonoListP.lean` duplicate the library's `Ghost/Lib/`;
   - `ClosedWorld.lean` declares global instances on `ULift Nat`.
-- Outside the build: `scripts/fuel-study/proto/SizeBench.lean` imports the removed
-  `TaskQueueClient`, and the prototypes under `scripts/fuel-study/` and `scripts/no-step-index/`
+- Outside the build: the prototypes under `scripts/fuel-study/` and `scripts/no-step-index/`
   were written against the step-indexed library. `docs/performance.md` is a measurement of the
   step-indexed development and was not redone.
 
@@ -730,26 +757,25 @@ Measured at the head of the port against `e26bde2`, from the repository root.
 
 | | `e26bde2` | port |
 |---|---|---|
-| Lean files, lines in `Lantana/`, `LantanaTest/` | 276, 87637 | 284, 86048 |
+| Lean files, lines in `Lantana/`, `LantanaTest/` | 276, 87637 | 290, 88875 |
 | Lean files, lines in `no-step-index/NoStepIndex/` | 54, 19552 | 80, 27735 |
-| `omit` lines in `Lantana/`, `LantanaTest/` | 112 | 204 |
-| `set_option synthInstance.maxSize` | 1 | 14 |
+| `omit` lines in `Lantana/`, `LantanaTest/` | 112 | 206 |
+| `set_option synthInstance.maxSize` | 1 | 18 |
 | `iloeb` | 44 | 0 |
 | `lwp_coind as` | 0 | 24 |
 | `sorry`, `admit`, `axiom`, `native_decide` (port: with the library) | 0 | 0 |
 
 Every file under `Lantana/` is imported by the root, and `lake test` builds every file under
-`LantanaTest/`. The port has fewer lines than the original because the four files of the
-reentrant clients, 2222 lines at `e26bde2`, are removed (§6). ToyMach's loops use `wpHart_coind`
-and its siblings rather than `lwp_coind as`.
+`LantanaTest/`. ToyMach's loops use `wpHart_coind` and its siblings rather than
+`lwp_coind as`.
 
 `git diff --shortstat e26bde2 HEAD`, by path:
 
 | Paths | Files | Lines |
 |---|---|---|
-| `Lantana`, `LantanaTest` and their root files | 223 | +16503/−18081 |
+| `Lantana`, `LantanaTest` and their root files | 225 | +17689/−16440 |
 | `no-step-index` | 82 | +8470/−244 |
-| `docs`, `README.md` | 23 | +2733/−753 |
+| `docs`, `README.md` | 24 | +3234/−745 |
 | `scripts` | 3 | +27/−13 |
 
 Line counts are of the `*.lean` files. The commands for the other rows of the first table:
@@ -763,6 +789,6 @@ grep -rEn --include=*.lean '\bsorry\b|\badmit\b|^\s*axiom\b|\bnative_decide\b' L
   Lantana.lean LantanaTest no-step-index/NoStepIndex | wc -l
 ```
 
-At the head of the port, `lake build --wfail` (530 jobs), the build of the library alone (337
+At the head of the port, `lake build --wfail` (536 jobs), the build of the library alone (337
 jobs), `lake test`, `scripts/audit.sh`, `scripts/check-imports.sh` and `scripts/naming/lint.sh`
 pass.
