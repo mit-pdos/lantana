@@ -446,6 +446,256 @@ theorem lockLib_closed (ha : a ≤ b) (hb : Rank.succ r < b)
 
 end Link
 
+/-! ## Handles indexed by the protected proposition
+
+The rules above name an entry `x` of the table, and the resource they move is `Res x`, equal to
+the proposition the client has in mind only after unfolding the table (`counterTab #c` and
+`counterRes c` in `Examples/TaskQueueLockStatic.lean`). Here a lock is used, as in Iris's
+`is_lock γ l P`, through a persistent handle indexed by the proposition `P` itself:
+
+    isLockAt γ Res l P  :=  ∃ x, tok γ (l, x) ∗ ⌜Res x ⊣⊢ P⌝
+
+It is persistent and of rank zero (`hasRank_isLockAt`: a token and a pure fact), so it fits at
+every rank: it can be given to tasks and stored in invariants of any rank. The rules
+(`pwp_newLock_at`, `pwp_acquire_at`, `pwp_release_at`, against every interface that contains the
+interface of the library, over every domain, at every hypothesis) never mention an entry: the only
+static condition is, at creation, that `P` is (equivalent to) an entry of the table, a class
+(`InTable Res P`) found by instance search. The bridge `pwp_of_lock_at` removes the per-instance
+interface `lockIface l P`, for any `P` with a handle, so the per-instance rules and client lemmas
+stated against every interface that contains `lockIface l P` apply as they are: the handle is the
+generic handle of the family (`isLockAt_handle`, `CallSpec.handle`, `Program/Compose.lean`), since
+the calls of `lockCalls l P` are those of `lockCalls l (Res x)` when `Res x ⊣⊢ P`
+(`lockIface_le_of_equiv`).
+
+Tables are built from combinators whose entries are found by instance search: `Table.ofLoc F`
+(the entry at `#c` is `F c`), `Table.sum R₁ R₂` (the entries of `R₁` at `injl x`, those of `R₂`
+at `injr x`) and `Table.const P` (every entry is `P`). Every other entry is `True`, which fits at
+every rank; the tables fit where their parts do (`Table.fits_ofLoc`, `Table.fits_sum`, and the
+instances `Table.hasRank_ofLoc`, `Table.hasRank_sum`, `Table.hasRank_const`, which give the
+library its rank, `lockLib_fitsAt`). -/
+
+section AtHandle
+
+/-- The handle of a lock of the library over the table `Res`, indexed by the proposition `P` that
+it protects: the token of the lock `l` created at some entry `x` of the table that is `P` up to
+equivalence. -/
+def isLockAt (γ : Nat) (Res : Val → QProp I U) (l : Val) (P : QProp I U) : QProp I U :=
+  iprop(∃ x, tok γ hl_val((&l, &x)) ∗ ⌜Res x ⊣⊢ P⌝)
+
+variable {l : Val} {P P' : QProp I U}
+
+/-- The handle, unfolded. -/
+theorem isLockAt_eq :
+    isLockAt γ Res l P = iprop(∃ x, tok γ hl_val((&l, &x)) ∗ ⌜Res x ⊣⊢ P⌝) :=
+  rfl
+
+/-- The handle is persistent. -/
+instance persistent_isLockAt : Persistent (isLockAt γ Res l P) := by
+  rw [isLockAt_eq]
+  infer_instance
+
+/-- The handle has the least rank: a token and a pure fact. It fits at every rank. -/
+instance hasRank_isLockAt : HasRank (isLockAt γ Res l P) Rank.zero :=
+  ⟨Fits.exists fun _ => (fits_tok _ γ _).sep (fits_pure _ _)⟩
+
+/-- The token of the lock `l` created at the entry `x` gives the handle indexed by every
+proposition equivalent to the entry. -/
+theorem isLockAt_intro {x : Val} (h : Res x ⊣⊢ P) :
+    tok γ hl_val((&l, &x)) ⊢ isLockAt γ Res l P := by
+  rw [isLockAt_eq]
+  iintro #Htok
+  iexists x
+  isplitl []
+  · iexact Htok
+  · ipureintro; exact h
+
+/-- The handle indexed by `P` is one indexed by every proposition equivalent to `P`. -/
+theorem isLockAt_congr (h : P ⊣⊢ P') : isLockAt γ Res l P ⊢ isLockAt γ Res l P' := by
+  rw [isLockAt_eq, isLockAt_eq]
+  iintro ⟨%x, #Htok, %hx⟩
+  iexists x
+  isplitl []
+  · iexact Htok
+  · ipureintro; exact hx.trans h
+
+/-- The calls of the lock `l` protecting `P` are those of the lock `l` protecting an equivalent
+proposition. -/
+theorem lockCalls_spec_of_equiv (h : P ⊣⊢ P') {W : Cfg I U → QProp I U} {E : NSet (IName I)}
+    {e : Exp} {Q : Val → QProp I U} :
+    (lockCalls l P).spec W E e Q ⊢ (lockCalls l P').spec W E e Q := by
+  rw [lockCalls_spec, lockCalls_spec]
+  iintro (⟨%he, HQ⟩ | ⟨%he, HP, HQ⟩)
+  · ileft
+    isplitr
+    · ipureintro; exact he
+    · iintro HP'
+      iapply HQ
+      iapply h.2 $$ HP'
+  · iright
+    isplitr
+    · ipureintro; exact he
+    isplitl [HP]
+    · iapply h.1 $$ HP
+    · iexact HQ
+
+/-- The interface of the lock `l` protecting `P` is contained in that of the lock `l` protecting
+an equivalent proposition. -/
+theorem lockIface_le_of_equiv (h : P ⊣⊢ P') : lockIface l P ≤ lockIface (U := U) l P' :=
+  CallSpec.iface_le_of_spec fun _ _ _ _ => lockCalls_spec_of_equiv h
+
+/-- The handle indexed by `P` is the generic handle (`CallSpec.handle`) of an instance of the
+family of the locks' calls presented by `lockCalls l P`. -/
+theorem isLockAt_handle :
+    isLockAt γ Res l P ⊢
+      CallSpec.handle (lockTok γ) (fun p => lockCalls p.1 (Res p.2)) (lockCalls l P) := by
+  rw [isLockAt_eq]
+  iintro ⟨%x, #Htok, %hx⟩
+  iapply CallSpec.handle_intro (h := (l, x)) (lockIface_le_of_equiv hx.symm)
+  iexact Htok
+
+/-- The proposition `P` is (equivalent to) an entry of the table `Res`: the static condition of
+the creation of a lock protecting `P` (`pwp_newLock_at`). Found by instance search for the tables
+built from `Table.ofLoc`, `Table.sum` and `Table.const`. -/
+class InTable (Res : Val → QProp I U) (P : QProp I U) : Prop where
+  /-- An entry of the table is equivalent to `P`. -/
+  mem : ∃ x, Res x ⊣⊢ P
+
+/-- A proposition equivalent to an entry of the table is an entry of the table. -/
+theorem InTable.of_equiv [h : InTable Res P] (hP : P ⊣⊢ P') : InTable Res P' :=
+  ⟨let ⟨x, hx⟩ := h.mem; ⟨x, hx.trans hP⟩⟩
+
+section Client
+
+variable {S : NSet (IName I)} {d : Label I QBase U → QProp I U} {J : QIface I U}
+  {X : Cfg I U → QProp I U} {E : NSet (IName I)} {e : Exp} {Φ : Val → QProp I U}
+
+variable (P) in
+/-- The rule of `newLock` with a handle indexed by the proposition: the call takes `P`, an entry
+of the table up to equivalence (found by instance search), and returns a lock `l` with the handle
+`isLockAt γ Res l P`. -/
+theorem pwp_newLock_at [Iface.Sub (lockLibIface γ Res) J] [hP : InTable Res P] :
+    P ∗ (∀ l, isLockAt γ Res l P -∗ Φ l) ⊢ pwp S d J X E hl(v(&newLockV) #()) Φ := by
+  obtain ⟨x, hx⟩ := hP.mem
+  iintro ⟨HP, HΦ⟩
+  iapply pwp_newLock Res (γ := γ) x
+  isplitl [HP]
+  · iapply hx.2 $$ HP
+  · iintro %l #Htok
+    iapply HΦ
+    iapply isLockAt_intro hx $$ Htok
+
+/-- The rule of `acquire` with a handle indexed by the proposition: the call returns `#()` with
+`P`. -/
+theorem pwp_acquire_at [Iface.Sub (lockLibIface γ Res) J] :
+    isLockAt γ Res l P ∗ (P -∗ Φ hl_val(#())) ⊢ pwp S d J X E hl(v(&acquireV) v(&l)) Φ := by
+  rw [isLockAt_eq]
+  iintro ⟨⟨%x, #Htok, %hx⟩, HΦ⟩
+  iapply pwp_acquire_tok Res (γ := γ) (l := l) (x := x)
+  isplitl []
+  · iexact Htok
+  · iintro HR
+    iapply HΦ
+    iapply hx.1 $$ HR
+
+/-- The rule of `release` with a handle indexed by the proposition: the call takes `P` and returns
+`#()`. -/
+theorem pwp_release_at [Iface.Sub (lockLibIface γ Res) J] :
+    isLockAt γ Res l P ∗ P ∗ Φ hl_val(#()) ⊢ pwp S d J X E hl(v(&releaseV) v(&l)) Φ := by
+  rw [isLockAt_eq]
+  iintro ⟨⟨%x, #Htok, %hx⟩, HP, HΦ⟩
+  iapply pwp_release_tok Res (γ := γ) (l := l) (x := x)
+  isplitl []
+  · iexact Htok
+  isplitl [HP]
+  · iapply hx.2 $$ HP
+  · iexact HΦ
+
+/-- **The bridge from a handle indexed by the proposition.** Given the handle `isLockAt γ Res l P`,
+a weakest precondition against the per-instance interface `lockIface l P` joined with an ambient
+interface `J` that contains the interface of the library and frames persistent propositions is
+one against `J` (`isLockAt_handle`, then `CallSpec.pwp_of_handle`). So every client lemma stated
+against every interface that contains `lockIface l P` applies, for any `P` with a handle. -/
+theorem pwp_of_lock_at [Iface.Sub (lockLibIface γ Res) J] [J.PersFrame] :
+    isLockAt γ Res l P ∗ pwp S d (lockIface l P ∪ J) X E e Φ ⊢ pwp S d J X E e Φ :=
+  (sep_mono_left isLockAt_handle).trans CallSpec.pwp_of_handle
+
+end Client
+
+/-! ### Tables -/
+
+namespace Table
+
+/-- The table whose entry at a location value `#c` is `F c`; every other entry is `True`. -/
+def ofLoc (F : Loc → QProp I U) : Val → QProp I U
+  | .lit (.loc c) => F c
+  | _ => iprop(True)
+
+/-- The table whose entry at `injl x` is the entry of `R₁` at `x` and whose entry at `injr x` is
+the entry of `R₂` at `x`; every other entry is `True`. -/
+def sum (R₁ R₂ : Val → QProp I U) : Val → QProp I U
+  | .injL x => R₁ x
+  | .injR x => R₂ x
+  | _ => iprop(True)
+
+/-- The table whose every entry is `P`. -/
+def const (P : QProp I U) : Val → QProp I U := fun _ => P
+
+variable {F : Loc → QProp I U} {R₁ R₂ : Val → QProp I U}
+
+/-- The entry of `ofLoc F` at a location value, by definition. -/
+theorem ofLoc_loc (c : Loc) : ofLoc F hl_val(#c) = F c :=
+  rfl
+
+/-- `F c` is an entry of `ofLoc F`, at `#c`. -/
+instance inTable_ofLoc {c : Loc} : InTable (ofLoc F) (F c) :=
+  ⟨⟨hl_val(#c), .rfl⟩⟩
+
+/-- An entry of `R₁` is an entry of `sum R₁ R₂`. -/
+instance inTable_sum_left [h : InTable R₁ P] : InTable (sum R₁ R₂) P :=
+  ⟨let ⟨x, hx⟩ := h.mem; ⟨.injL x, hx⟩⟩
+
+/-- An entry of `R₂` is an entry of `sum R₁ R₂`. -/
+instance inTable_sum_right [h : InTable R₂ P] : InTable (sum R₁ R₂) P :=
+  ⟨let ⟨x, hx⟩ := h.mem; ⟨.injR x, hx⟩⟩
+
+/-- `P` is an entry of `const P`. -/
+instance inTable_const : InTable (const P) P :=
+  ⟨⟨hl_val(#()), .rfl⟩⟩
+
+/-- The table `ofLoc F` fits at every rank at which every `F c` fits. -/
+theorem fits_ofLoc {b : I} (hF : ∀ c, Fits b (F c)) (x : Val) : Fits b (ofLoc F x) := by
+  unfold ofLoc
+  split
+  · exact hF _
+  · exact fits_true b
+
+/-- The table `sum R₁ R₂` fits at every rank at which both tables fit. -/
+theorem fits_sum {b : I} (h₁ : ∀ x, Fits b (R₁ x)) (h₂ : ∀ x, Fits b (R₂ x)) (x : Val) :
+    Fits b (sum R₁ R₂ x) := by
+  unfold sum
+  split
+  · exact h₁ _
+  · exact h₂ _
+  · exact fits_true b
+
+/-- The rank of `ofLoc F` is the rank found for the `F c`. -/
+instance hasRank_ofLoc {s : I} [∀ c, HasRank (F c) s] (x : Val) : HasRank (ofLoc F x) s :=
+  ⟨fits_ofLoc (fun _ => HasRank.fits) x⟩
+
+/-- The rank of `sum R₁ R₂` is the maximum of the ranks found for the two tables. -/
+instance hasRank_sum {s₁ s₂ t : I} [∀ x, HasRank (R₁ x) s₁] [∀ x, HasRank (R₂ x) s₂]
+    [e : RankEq (Rank.max s₁ s₂) t] (x : Val) : HasRank (sum R₁ R₂ x) t :=
+  ⟨e.eq ▸ fits_sum (fun _ => HasRank.fits_of_le (Rank.le_max_left s₁ s₂))
+    (fun _ => HasRank.fits_of_le (Rank.le_max_right s₁ s₂)) x⟩
+
+/-- The rank of `const P` is the rank found for `P`. -/
+instance hasRank_const {s : I} [HasRank P s] (x : Val) : HasRank (const P x) s :=
+  ⟨HasRank.fits (P := P)⟩
+
+end Table
+
+end AtHandle
+
 end LockStatic
 end NoStepIndex
 
