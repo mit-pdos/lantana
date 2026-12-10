@@ -122,8 +122,9 @@ All are proved; the clients have end-to-end corollaries through the adequacy the
   task rank `rt`), `HandoffClient`, `HandoffFlagStableClient`;
 - `Coin` (a writer that waits twice for a fair coin before it sets the flag: `Coin.adequacy`,
   under fair scheduling and the coin's strong fairness; see `docs/fairness.md`);
-- `CertDischarge` (a commitment discharged in a pre-step modality), `NonstrictMove` and
-  `Paradox` (two rule variants shown unsound through adequacy, as class hypotheses);
+- `CertDischarge` (a commitment discharged in a pre-step modality), `NonstrictMove` (a rule
+  variant shown unsound through adequacy, as a class hypothesis) and `Paradox` (a rule that pays
+  no fuel, as a class, and two loops; no theorem assumes the rule);
 - `TicketLock` (deletable, §7.1; release progress at trace level), `TicketLockMono` (starvation
   freedom with no hypothesis on `next`), `TicketLock2` and `TicketLock2Client`
   (starvation-free), `ExtendedInt`;
