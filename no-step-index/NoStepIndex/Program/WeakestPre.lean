@@ -106,6 +106,7 @@ namespace Iface
 
 variable {PROP : Type _} [BI PROP] {Nm Expr Val : Type _}
 
+/-- An interface applies as its predicate transformer. -/
 instance : CoeFun (Iface PROP Nm Expr Val)
     (fun _ => (NSet Nm × Expr × (Val → PROP) → PROP) → NSet Nm × Expr × (Val → PROP) → PROP) :=
   ⟨Iface.op⟩
@@ -124,10 +125,12 @@ continuations. -/
 def const (r : NSet Nm × Expr × (Val → PROP) → PROP) : Iface PROP Nm Expr Val :=
   ⟨fun _ => r, fun _ _ _ _ => .rfl⟩
 
+/-- The empty interface holds at no configuration. -/
 theorem empty_apply {W : NSet Nm × Expr × (Val → PROP) → PROP} {a : NSet Nm × Expr × (Val → PROP)} :
     (∅ : Iface PROP Nm Expr Val) W a = iprop(False) :=
   rfl
 
+/-- An operation of the union of two interfaces is an operation of one of them. -/
 theorem union_apply {J₁ J₂ : Iface PROP Nm Expr Val} {W : NSet Nm × Expr × (Val → PROP) → PROP}
     {a : NSet Nm × Expr × (Val → PROP)} : (J₁ ∪ J₂) W a = iprop(J₁ W a ∨ J₂ W a) :=
   rfl

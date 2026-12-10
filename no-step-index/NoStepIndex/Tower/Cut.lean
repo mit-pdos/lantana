@@ -380,13 +380,17 @@ class MaskBelow (E : NSet (IName I)) (a : I) : Prop where
 
 namespace MaskBelow
 
+/-- The cut at `a` is below `a`. -/
 instance cut (a : I) : MaskBelow (NoStepIndex.cut a) a := ⟨NSet.Subset.refl _⟩
 
+/-- The empty mask is below every rank. -/
 instance empty (a : I) : MaskBelow (NSet.empty : NSet (IName I)) a := ⟨NSet.empty_subset _⟩
 
+/-- A difference of a mask below `a` is below `a`. -/
 instance diff {E F : NSet (IName I)} {a : I} [h : MaskBelow E a] : MaskBelow (NSet.diff E F) a :=
   ⟨(NSet.diff_subset E F).trans h.subset⟩
 
+/-- The union of two masks below `a` is below `a`. -/
 instance union {E F : NSet (IName I)} {a : I} [hE : MaskBelow E a] [hF : MaskBelow F a] :
     MaskBelow (NSet.union E F) a :=
   ⟨fun k hk => hk.elim (hE.subset k) (hF.subset k)⟩
