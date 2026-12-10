@@ -18,8 +18,9 @@ instances are the data `h : H`.
 The laws: a token is registered at the authority (`tokAuth_tok`); the authority registers any
 instance and gives its token (`tokAuth_alloc`, also for an instance registered already); and a
 registry that is not taken is taken from the free ones (`tokFree_take`). Derived laws: the lookup
-that keeps the authority (`TokenG.tokAuth_tok_mem`), and a token of an instance outside the
-registered ones contradicts the authority (`TokenG.tokAuth_tok_false`).
+that keeps the authority (`TokenG.tokAuth_tok_mem`), a token of an instance outside the
+registered ones contradicts the authority (`TokenG.tokAuth_tok_false`), and a list of instances is
+registered at once (`TokenG.tokAuth_alloc_list`).
 There is no law to remove an instance: a token is never revoked. -/
 
 namespace NoStepIndex
@@ -59,6 +60,20 @@ theorem tokAuth_tok_mem {γ : Nat} {hs : List H} {h : H} :
 theorem tokAuth_tok_false {γ : Nat} {hs : List H} {h : H} (hh : h ∉ hs) :
     tokAuth (PROP := PROP) γ hs ∗ tok γ h ⊢ False :=
   tokAuth_tok.trans (pure_elim' fun hm => (hh hm).elim)
+
+/-- Instances registered at once: the authority of a registry gives the authority with the
+instances `ks` added and a token of each (`tokAuth_alloc`, once per instance). The tokens exist
+before anything is proved about the instances, so what is proved of one may use the tokens of
+all. -/
+theorem tokAuth_alloc_list {γ : Nat} {hs : List H} (ks : List H) :
+    tokAuth (PROP := PROP) γ hs ⊢ |==> (tokAuth γ (ks ++ hs) ∗ [∗list] k ∈ ks, tok γ k) := by
+  induction ks with
+  | nil => exact (sep_emp.2.trans (sep_mono_right BigSepL.bigSepL_nil.2)).trans bupd_intro
+  | cons k ks ih =>
+    refine ih.trans ((bupd_mono ?_).trans bupd_trans)
+    refine (sep_mono_left (tokAuth_alloc k)).trans (bupd_frame_right.trans (bupd_mono ?_))
+    exact sep_assoc.1.trans
+      (sep_mono_right (BigSepL.bigSepL_cons (Φ := fun _ k => tok γ k)).2)
 
 end TokenG
 

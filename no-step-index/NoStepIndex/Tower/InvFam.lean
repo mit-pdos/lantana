@@ -24,6 +24,7 @@ What is shown, for any domain `S` that contains the names `nspace r N` and any i
 of the application labels (decoder `dec D`), in the style of `invP_alloc` and `invP_acc`:
 
 * `invFam_alloc`: the authority of an empty registry gives the family handle (no instance yet);
+* `invFam_alloc_of`: so does the authority of a registry with instances, given their bodies;
 * `invFam_register`: the body of an instance gives its token, at a mask that contains the names
   of the family (an instance may be registered twice: its body is then held twice);
 * `invFam_acc`: the handle and a token open the body of the instance, with the way back;
@@ -95,6 +96,19 @@ theorem invFam_alloc (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
   · iapply BigSepL.bigSepL_nil.2
     iempintro
 
+/-- Allocation with initial instances: the authority of a registry whose instances are `hs`,
+with their bodies, gives the handle of the family. With `TokenG.tokAuth_alloc_list` the bodies
+of the initial instances are proved under the tokens of all of them. -/
+theorem invFam_alloc_of (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+    (hS : NSet.Subset (nspace r N) S) (hs : List H) :
+    iprop(TokenG.tokAuth γ hs ∗ [∗list] h ∈ hs, P h) ⊢ fupd S (dec D) E E (invFam N γ P) := by
+  refine Entails.trans ?_ (invP_alloc hN hS)
+  iintro ⟨Hauth, Hbig⟩
+  iexists hs
+  isplitl [Hauth]
+  · iexact Hauth
+  · iexact Hbig
+
 /-- Registration: the body of the instance `h` gives its token, at a mask `E` that contains the
 names of the family. -/
 theorem invFam_register (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E)
@@ -160,6 +174,13 @@ rank `r` below the level `b`, for a namespace with infinitely many names. -/
 theorem invFam_alloc_level (hb : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
     tokAuth γ [] ⊢ fupd (cut b) (dec InvGS.interp) E E (invFam N γ P) :=
   invFam_alloc hN (nspace_subset_cut hb)
+
+/-- Allocation with initial instances at a level (`invFam_alloc_of`). -/
+theorem invFam_alloc_of_level (hb : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+    (hs : List H) :
+    iprop(tokAuth γ hs ∗ [∗list] h ∈ hs, P h) ⊢
+      fupd (cut b) (dec InvGS.interp) E E (invFam N γ P) :=
+  invFam_alloc_of hN (nspace_subset_cut hb) hs
 
 /-- Registration at a level: the body of the instance `h` of a family of a rank `r` below the
 level `b` gives its token, at a mask that contains the names of the family. -/
