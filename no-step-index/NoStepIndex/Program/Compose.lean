@@ -54,37 +54,47 @@ operation of every interface that contains `C.iface` (`CallSpec.pwp_call_le`,
 
 `C.Impl S d J T R J'` says that the persistent handles `R` of the invariants named in `T`
 implement the calls of `C` that clients over `S` against `J` make: each call runs over `S ∪ T`
-at the mask `E ∪ T`, against the residual interface `J'`, and may continue into the linked
-family (the obligation of `CallSpec.pwp_link_call`). `C.Implements S d J T₀ R₀ J'` says the same
+at the mask `E ∪ T`, against the residual interface `J'`, with the linked family under
+evaluation contexts (`linkedCtx`) as its coinduction hypothesis (the obligation of
+`CallSpec.pwp_link_call_ctx`). An implementation may run client code, a callback it was given
+or one it took out of an invariant, under an evaluation context of its own and continue
+afterwards; an obligation proved with the linked family `linked`, which runs client code in tail
+position, is an implementation (`Impl.of_linked`). `C.Implements S d J T₀ R₀ J'` says the same
 in every larger linking context: for every set of names `T ⊇ T₀` and all persistent handles `R`
 that give `R₀`. Implementations compose:
 
 * the implementations of a union are the unions of implementations (`Implements.union`), with
-  the union of the names and the conjunction of the handles;
+  the union of the names and the conjunction of the handles; implementations of two
+  specifications with the same names and the same handles are one of their union, with those
+  names and handles (`Implements.union_shared`);
 * a first-order specification passes through a link untouched (`Implements.pass`): its calls are
   issued again against the residual interface, at the larger mask;
 * a specification with callbacks passes through a link as its *shift* (`CallSpec.Shift`): the
   calls of `C` by clients over `S` are calls of a specification `C'` in the linked world, at the
-  mask `E ∪ T`, with the callbacks in the linked family; `R` implements `C` by issuing the calls
-  of `C'` again, against a residual interface that contains `C'.iface` (`Impl.of_shift`). A
-  first-order specification shifts to itself (`Shift.of_firstOrder`), the shifts of two
-  specifications give a shift of their union (`Shift.union`), and in one linking context the
-  implementations of a union are the unions of implementations (`Impl.union`);
+  mask `E ∪ T`, with the callbacks in the linked family under evaluation contexts; `R`
+  implements `C` by issuing the calls of `C'` again, against a residual interface that contains
+  `C'.iface` (`Impl.of_shift`). A first-order specification shifts to itself
+  (`Shift.of_firstOrder`), the shifts of two specifications give a shift of their union
+  (`Shift.union`), and in one linking context the implementations of a union are the unions of
+  implementations (`Impl.union`);
 * the empty specification has every implementation (`Implements.empty`), implementations are
   monotone in the names, the handles and the residual interface (`Implements.mono`), and they
   only depend on the client interface up to equivalence (`Implements.congr_client`, and in one
-  linking context `Impl.congr_client`, `Shift.congr_client`);
+  linking context `Impl.congr_client`, `Shift.congr_client`); the linked family under evaluation
+  contexts is monotone in both interfaces (`linkedCtx_mono_iface`, `linkedCtx_mono_residual`);
 * closed programs that implement the calls over `S ∪ T₀` at the mask `E ∪ T₀` are an
   implementation in every larger linking context, against every residual interface
   (`Implements.of_closed`).
 
-Linking an implementation is `CallSpec.pwp_link_implements`. With the algebra it gives partial
-linking, in which a first-order part of the interface remains (`CallSpec.pwp_link_residual`) or
-a part with callbacks remains shifted (`CallSpec.pwp_link_residual_shift`), and the
-simultaneous linking of two implementations whose callbacks may use both
-(`CallSpec.pwp_link_union`); all also for a client interface written as the union of the two
-interfaces (`CallSpec.pwp_link_residual_iface_union`,
-`CallSpec.pwp_link_residual_shift_iface_union`, `CallSpec.pwp_link_union_iface_union`).
+Linking an implementation is `CallSpec.pwp_link_implements`, through
+`CallSpec.pwp_link_call_ctx`. With the algebra it gives partial linking, in which a first-order
+part of the interface remains (`CallSpec.pwp_link_residual`) or a part with callbacks remains
+shifted (`CallSpec.pwp_link_residual_shift`), and the simultaneous linking of two
+implementations whose callbacks may use both (`CallSpec.pwp_link_union`); all also for a client
+interface written as the union of the two interfaces (`CallSpec.pwp_link_residual_iface_union`,
+`CallSpec.pwp_link_residual_shift_iface_union`, `CallSpec.pwp_link_union_iface_union`). A library
+that stores callbacks (the task queue) and one that runs callbacks under its own evaluation
+context (`withLock`) are linked together in this way in `Examples/TaskQueueWithLock.lean`.
 
 ## What the layer does not give
 

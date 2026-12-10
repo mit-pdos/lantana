@@ -70,6 +70,18 @@ continuations it was given there, and continue as a weakest precondition it took
 For a call specification the obligation is the usual one, without evaluation contexts: every
 call satisfies its specification, for an arbitrary postcondition (`CallSpec.pwp_link_call`).
 
+## Linking under evaluation contexts
+
+The coinduction hypothesis of `pwp_link_ctx` is the linked family under evaluation contexts
+`linkedCtx`, a greatest fixed point that contains `linked` (`linked_linkedCtx`): client code with
+the handles, under an evaluation context of the implementation, with a continuation of the
+implementation whose hypothesis is `linkedCtx` again (`linkedCtx_intro`). So an implementation
+may run a callback in the middle of its own code and continue afterwards, against a composable
+residual interface; `CallSpec.pwp_link_call_ctx` is the form for a call specification, with one
+obligation per call, and the algebra of implementations of `NoStepIndex/Program/Compose.lean` is
+stated over it. `pwp_link` is the special case for implementations that hand over control to
+client code only in tail position, and it needs no composability of the residual interface.
+
 ## The closed weakest precondition
 
 `cwp` (in `Core.lean`), the greatest fixed point of the program-step functional alone, is an
@@ -1309,7 +1321,9 @@ again, in a loop as well.
   `pwp_bind_pwp_frame` (it continues in the hypothesis, after a step).
 * `linkedCtx` is closed under the evaluation contexts of the implementation, with a
   continuation (`linkedCtx_ctx`), and under those of a composable client, for a postcondition
-  that is the client's weakest precondition of the context (`linkedCtx_bind_client`).
+  that is the client's weakest precondition of the context (`linkedCtx_bind_client`). It is
+  monotone in the client interface and in the residual interface (`linkedCtx_mono_iface`,
+  `linkedCtx_mono_residual`).
 * `pwp_link_ctx` is the linking theorem; `CallSpec.pwp_link_call_ctx` is its form for a call
   specification, with one obligation per call and no evaluation context of the client.
 

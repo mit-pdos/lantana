@@ -76,12 +76,14 @@ names `nspace r N`, in every larger linking context (`CallSpec.Implements`). `pu
 host-level specification `put_spec` (acquire, push the task with its weakest precondition,
 release); `runTask` runs its code: `take` (`take_spec`), then the call `f a` of the task taken
 out, which is the task's stored weakest precondition, raised from the mask `cut r` to the mask
-of the call (`pwp_mask_mono`) and handed back to the linking theorem (the coinduction hypothesis
-`linked`). The host-side code is closed: it is proved against the empty interface and moved to
-`J'` (`pwp_of_empty`). The host-level specifications hold at every mask that contains the names
-of the lock invariant, since a call may come at any mask. Linking one queue alone
-(`queue_link`, `J := queueIface r q`, residual `∅`) is `CallSpec.pwp_link_implements`; linking
-two queues whose tasks call each other is `Examples/TaskQueueCompose.lean`.
+of the call (`pwp_mask_mono`) and handed back to the linking theorem in tail position (the
+linked family `linked`, contained in the coinduction hypothesis `linkedCtx` of the algebra of
+implementations, `linked_linkedCtx`). The host-side code is closed: it is proved against the
+empty interface and moved to `J'` (`pwp_of_empty`). The host-level specifications hold at every
+mask that contains the names of the lock invariant, since a call may come at any mask. Linking
+one queue alone (`queue_link`, `J := queueIface r q`, residual `∅`) is
+`CallSpec.pwp_link_implements`; linking two queues whose tasks call each other is
+`Examples/TaskQueueCompose.lean`.
 
 | Lantana (step-indexed) | here |
 |---|---|
@@ -715,7 +717,8 @@ its specification over `cut r ∪ T` at the mask `E ∪ T`, for all names `T ⊇
 persistent handles `R` that give the handle of the queue. `put` is `put_spec`. `runTask` runs its
 code: `take`, and then the call of the task taken out, whose stored specification, at the mask
 `cut r`, is raised to the mask `E` of the call (`pwp_mask_mono`) and handed back to the linking
-theorem (the coinduction hypothesis `linked`, reached by the last pure step). The code is closed:
+theorem in tail position (the linked family `linked`, reached by the last pure step, within the
+coinduction hypothesis `linkedCtx` by `linked_linkedCtx`). The code is closed:
 it is proved against the empty interface (`pwp_of_empty`). -/
 theorem queue_implements {J J' : QIface I U} [J.Composable] [J.FitsAt r] :
     (queueCalls r q).Implements (cut r) (dec D) J (nspace r N) (isQueue D r N q J) J' := by
