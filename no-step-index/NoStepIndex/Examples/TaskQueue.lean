@@ -19,17 +19,19 @@ not fit at `r` either.
 queue (`Program/WeakestPre.lean`). The interface is given as a call specification
 (`queueCalls r q`, a `CallSpec`), with two calls:
 
-    put q (f, a)   at the mask `cut r`,  from  W (cut r, f a, λ _, True),  returns `#()`
-    runTask q      at the mask `cut r`,                                     returns any value
+    put q (f, a)   at any mask,               from  W (cut r, f a, λ _, True),  returns `#()`
+    runTask q      at a mask containing `cut r`,                                returns any value
 
-where `W` is the family of weakest preconditions of the specification: in a client's proof it is
-the weakest precondition against this very interface, so a task handed to `put` is specified by
+Both are monotone in the mask, as a call specification is (`CallSpec.mask_mono`); `runTask`
+runs a stored task, whose weakest precondition is at the mask `cut r`. Here `W` is the family
+of weakest preconditions of the specification: in a client's proof it is the weakest
+precondition against this very interface, so a task handed to `put` is specified by
 
-    taskWp q f a  :=  wp (cut r) (dec D) (queueIface r q) (cut r) (f a) (λ _, True)
+    taskWp q f a  :=  pwp (cut r) (dec D) (queueIface r q) ⊥ (cut r) (f a) (λ _, True)
 
 and that task may itself call `put` and `runTask`, in any evaluation context. No handle of the
-queue appears in it, and it fits at the rank `r` of the queue (`fits_taskWp`, by `fits_wp`: the
-interface preserves fitting), so the lock invariant stores it as it is.
+queue appears in it, and it fits at the rank `r` of the queue (`fits_taskWp`, by `fits_pwp_bot`:
+the interface preserves fitting), so the lock invariant stores it as it is.
 
 **Programs** (HeapLang; the queue is `q = (lock, cell)`, the cell holds a functional list, LIFO):
 
@@ -60,34 +62,35 @@ invariant is.
 **Linking.** The implementation runs over the *host* domain `hostDom r N = cut r ∪ nspace r N`,
 against the empty interface, with the handle `isQueue N q`. `queue_link`:
 
-    isQueue N q ∗ wp (cut r) (dec D) (queueIface r q) (cut r) e Φ
-      ⊢ wp (hostDom r N) (dec D) ∅ (hostDom r N) e Φ
+    isQueue N q ∗ pwp (cut r) (dec D) (queueIface r q) ⊥ (cut r) e Φ
+      ⊢ pwp (hostDom r N) (dec D) ∅ ⊥ (hostDom r N) e Φ
 
-by `CallSpec.wp_link_call`, whose obligation is that each call satisfies its specification
+by `CallSpec.pwp_link_call`, whose obligation is that each call satisfies its specification
 (`queue_hcall`): `put` by its host-level specification `put_spec` (acquire, push the task with
 its weakest precondition, release), and `runTask` by running its code: `take` (`take_spec`),
-then the call `f a` of the task taken out, which is the task's stored weakest precondition and
-is handed back to the linking theorem (the coinduction hypothesis `linked`). The evaluation
-context of the client's call does not appear in the obligation.
+then the call `f a` of the task taken out, which is the task's stored weakest precondition,
+raised from the mask `cut r` to the mask of the call (`pwp_mask_mono`), and is handed back to the
+linking theorem (the coinduction hypothesis `linked`). The evaluation context of the client's
+call does not appear in the obligation. The host-level specifications hold at every mask that
+contains the names of the lock invariant, since a call may come at any mask.
 
 | Lantana (step-indexed) | here |
 |---|---|
-| `isTask ℓ f a K`: a triple `taskAt`, under a later | `taskRes q t`: the task's `wp`, as it is |
+| `isTask ℓ f a K`: a triple `taskAt`, under a later | `taskRes q t`: the task's `pwp`, as it is |
 | `isTaskQueue ql γ ℓ` | `isQueue D r N q` (persistent, rank `Rank.succ r`) |
 | `putTask_spec` (handle and `isTask`) | the call `put` of `queueCalls`; `put_spec` at the host |
 | `runTask_spec` | the call `runTask` of `queueCalls`; `runTask_spec` at the host |
-| `worker_spec`, `init_spec` (Löb induction) | `worker_spec`, `init_spec` (`wp_pcoind`) |
+| `worker_spec`, `init_spec` (Löb induction) | `worker_spec`, `init_spec` (`pwp_pcoind`) |
 | a task holds `isTaskQueue` (under a later) | a task is verified against the interface, no handle |
 
 ## What is shown
 
-* The interface: `queueCalls`, its rules for clients `wp_put`, `wp_runTask` (and `pwp_put`,
-  `pwp_runTask` under a coinduction hypothesis, which may be the task handed to `put`), and
-  `fits_taskWp`.
-* The implementation over any domain that contains the names of the invariant: `acquire_spec`
-  (by `wp_pcoind`), `release_spec`, `put_spec`, `take_spec`.
+* The interface: `queueCalls`, its rules for clients `pwp_put`, `pwp_runTask` (at any
+  coinduction hypothesis, which may hold the task handed to `put`), and `fits_taskWp`.
+* The implementation over any domain and at any mask that contain the names of the invariant:
+  `acquire_spec` (by `pwp_pcoind`), `release_spec`, `put_spec`, `take_spec`.
 * Linking: `queue_hcall`, `queue_link`. Hence `runTask_spec` at the host (the client rule
-  `wp_runTask`, linked), `worker_spec` (postcondition `False`: it never returns) and `init_spec`
+  `pwp_runTask`, linked), `worker_spec` (postcondition `False`: it never returns) and `init_spec`
   (the fork included).
 * The boundary: `not_fits_isQueue` (the handle of a queue `(#l, #c)` in a nonempty namespace does
   not fit at `r`) and `not_fits_of_entails_isQueue`: no satisfiable resource that gives the
@@ -95,7 +98,7 @@ context of the client's call does not appear in the obligation.
 
 ## What is not shown
 
-* Safety only: `wp` is partial, the postcondition of a task is `True`, a task returns nothing
+* Safety only: `pwp` is partial, the postcondition of a task is `True`, a task returns nothing
   to the worker; nothing about fairness or liveness (Lantana's obligations and fuel).
 * A task is verified over the cut at `r`: what it owns and the invariants it opens are of rank
   below `r`. It cannot hold the handle of its own queue (the boundary), nor of another queue of
@@ -109,10 +112,10 @@ resource `P` and a *pure* fact, membership in a class of tasks defined as a grea
 construction was specific to this example. Here the general mechanism does the work:
 
 * no class of tasks, no contract, no fixed point in the example: a task is specified by its
-  `wp`; a self-putting task is verified by the ordinary coinduction of `wp` (`wp_pcoind`);
+  `pwp`; a self-putting task is verified by the ordinary coinduction of `pwp` (`pwp_pcoind`);
 * a task may call `runTask` in any evaluation context (`helper2_spec` in
   `TaskQueueClient.lean`); the earlier version needed the call in tail position;
-* the rank of a stored task is that of `wp`, by the general lemma `fits_wp`; the earlier
+* the rank of a stored task is that of `pwp`, by the general lemma `fits_pwp_bot`; the earlier
   version asked for `Fits r P` of each task's resource.
 
 What it costs: the queue's operations are verified at the host and the clients below, so a
@@ -190,14 +193,14 @@ abbrev Cfg (I : Type) [Rank I] (U : Type → Type) : Type :=
 
 /-! ## The call specification of the queue -/
 
-/-- The call specification of the queue `q`, for clients over the cut at `r` (at the mask
-`cut r`): `put q (f, a)` takes the weakest precondition of the task `f a`, in the family `W`,
-and returns `#()`; `runTask q` returns any value. -/
+/-- The call specification of the queue `q`, for clients over the cut at `r`: `put q (f, a)`, at
+any mask, takes the weakest precondition of the task `f a` at the mask `cut r`, in the family
+`W`, and returns `#()`; `runTask q`, at a mask that contains `cut r`, returns any value. -/
 def queueCalls (r : I) (q : Val) : CallSpec (QProp I U) (IName I) Exp Val where
   spec W E e Q := iprop(
-    (∃ f a : Val, ⌜e = hl(v(&putV) v(&q) v((&f, &a))) ∧ E = cut r⌝ ∗
+    (∃ f a : Val, ⌜e = hl(v(&putV) v(&q) v((&f, &a)))⌝ ∗
       W (cut r, hl(v(&f) v(&a)), fun _ => iprop(True)) ∗ Q hl_val(#())) ∨
-    (⌜e = hl(v(&runTaskV) v(&q)) ∧ E = cut r⌝ ∗ ∀ v, Q v))
+    (⌜e = hl(v(&runTaskV) v(&q)) ∧ NSet.Subset (cut r) E⌝ ∗ ∀ v, Q v))
   mono := by
     intro W W' h E e Q
     exact or_mono (exists_mono fun f => exists_mono fun a =>
@@ -221,16 +224,19 @@ def queueCalls (r : I) (q : Val) : CallSpec (QProp I U) (IName I) Exp Val where
   not_value := by
     intro W E e Q
     iintro (⟨%f, %a, %h, -⟩ | ⟨%h, -⟩)
+    · ipureintro; rw [h]; rfl
     · ipureintro; rw [h.1]; rfl
-    · ipureintro; rw [h.1]; rfl
+  mask_mono := by
+    intro W E E' e Q hE
+    exact or_mono .rfl (sep_mono_left (pure_mono fun h => ⟨h.1, h.2.trans hE⟩))
 
 /-- The call specification of the queue, unfolded. -/
 theorem queueCalls_spec {r : I} {q : Val} {W : Cfg I U → QProp I U} {E : NSet (IName I)}
     {e : Exp} {Q : Val → QProp I U} :
     (queueCalls r q).spec W E e Q = iprop(
-      (∃ f a : Val, ⌜e = hl(v(&putV) v(&q) v((&f, &a))) ∧ E = cut r⌝ ∗
+      (∃ f a : Val, ⌜e = hl(v(&putV) v(&q) v((&f, &a)))⌝ ∗
         W (cut r, hl(v(&f) v(&a)), fun _ => iprop(True)) ∗ Q hl_val(#())) ∨
-      (⌜e = hl(v(&runTaskV) v(&q)) ∧ E = cut r⌝ ∗ ∀ v, Q v)) :=
+      (⌜e = hl(v(&runTaskV) v(&q)) ∧ NSet.Subset (cut r) E⌝ ∗ ∀ v, Q v)) :=
   rfl
 
 /-- The interface of the queue `q`: its calls, in any evaluation context. -/
@@ -245,66 +251,43 @@ variable (D r) in
 /-- The specification of a task `(f, a)` of the queue `q`: the weakest precondition of `f a`
 over the cut at `r`, against the interface of the queue. -/
 abbrev taskWp (q f a : Val) : QProp I U :=
-  wp (cut r) (dec D) (queueIface r q) (cut r) hl(v(&f) v(&a)) (fun _ => iprop(True))
+  pwp (cut r) (dec D) (queueIface r q) ⊥ (cut r) hl(v(&f) v(&a)) (fun _ => iprop(True))
 
-/-- The rule of `put` for the clients of the queue: the task is handed over with its weakest
-precondition. -/
-theorem wp_put {f a : Val} {Φ : Val → QProp I U} :
-    taskWp D r q f a ∗ Φ hl_val(#()) ⊢
-      wp (cut r) (dec D) (queueIface r q) (cut r) hl(v(&putV) v(&q) v((&f, &a))) Φ := by
-  refine Entails.trans ?_ (CallSpec.wp_call (C := queueCalls r q))
-  rw [queueCalls_spec]
-  iintro ⟨Hwp, HΦ⟩
-  ileft
-  iexists f, a
-  isplitr
-  · ipureintro; exact ⟨rfl, rfl⟩
-  isplitl [Hwp]
-  · iexact Hwp
-  · iexact HΦ
-
-/-- The rule of `runTask` for the clients of the queue. -/
-theorem wp_runTask {Φ : Val → QProp I U} :
-    iprop(∀ v, Φ v) ⊢ wp (cut r) (dec D) (queueIface r q) (cut r) hl(v(&runTaskV) v(&q)) Φ := by
-  refine Entails.trans ?_ (CallSpec.wp_call (C := queueCalls r q))
-  rw [queueCalls_spec]
-  iintro HΦ
-  iright
-  isplitr
-  · ipureintro; exact ⟨rfl, rfl⟩
-  · iexact HΦ
-
-/-- The rule of `put` under a coinduction hypothesis `X`: the task handed over may be in `X`. -/
-theorem pwp_put {X : Cfg I U → QProp I U} {f a : Val} {Φ : Val → QProp I U} :
+/-- The rule of `put` for the clients of the queue, at any mask and any coinduction hypothesis
+`X`: the task is handed over with its weakest precondition at the mask `cut r`, which may be in
+`X`. -/
+theorem pwp_put {X : Cfg I U → QProp I U} {E : NSet (IName I)} {f a : Val}
+    {Φ : Val → QProp I U} :
     iprop(X (cut r, hl(v(&f) v(&a)), fun _ => iprop(True)) ∨
         pwp (cut r) (dec D) (queueIface r q) X (cut r) hl(v(&f) v(&a)) (fun _ => iprop(True))) ∗
       Φ hl_val(#()) ⊢
-      pwp (cut r) (dec D) (queueIface r q) X (cut r) hl(v(&putV) v(&q) v((&f, &a))) Φ := by
+      pwp (cut r) (dec D) (queueIface r q) X E hl(v(&putV) v(&q) v((&f, &a))) Φ := by
   refine Entails.trans ?_ (CallSpec.pwp_call (C := queueCalls r q))
   rw [queueCalls_spec]
   iintro ⟨Hwp, HΦ⟩
   ileft
   iexists f, a
   isplitr
-  · ipureintro; exact ⟨rfl, rfl⟩
+  · ipureintro; rfl
   isplitl [Hwp]
   · iexact Hwp
   · iexact HΦ
 
-/-- The rule of `runTask` under a coinduction hypothesis. -/
-theorem pwp_runTask {X : Cfg I U → QProp I U} {Φ : Val → QProp I U} :
-    iprop(∀ v, Φ v) ⊢
-      pwp (cut r) (dec D) (queueIface r q) X (cut r) hl(v(&runTaskV) v(&q)) Φ := by
+/-- The rule of `runTask` for the clients of the queue, at a mask that contains `cut r` and any
+coinduction hypothesis. -/
+theorem pwp_runTask {X : Cfg I U → QProp I U} {E : NSet (IName I)} {Φ : Val → QProp I U}
+    (hE : NSet.Subset (cut r) E) :
+    iprop(∀ v, Φ v) ⊢ pwp (cut r) (dec D) (queueIface r q) X E hl(v(&runTaskV) v(&q)) Φ := by
   refine Entails.trans ?_ (CallSpec.pwp_call (C := queueCalls r q))
   rw [queueCalls_spec]
   iintro HΦ
   iright
   isplitr
-  · ipureintro; exact ⟨rfl, rfl⟩
+  · ipureintro; exact ⟨rfl, hE⟩
   · iexact HΦ
 
 /-- The interface of the queue preserves fitting at the rank `r` (the hypothesis of
-`fits_wp`). -/
+`fits_pwp_bot`). -/
 theorem fits_queueIface (X : Cfg I U → QProp I U)
     (hX : ∀ a, (NSet.Subset a.1 (cut r) ∧ ∀ v, Fits r (a.2.2 v)) → Fits r (X a))
     (a : Cfg I U) (ha : NSet.Subset a.1 (cut r) ∧ ∀ v, Fits r (a.2.2 v)) :
@@ -319,7 +302,7 @@ theorem fits_queueIface (X : Cfg I U → QProp I U)
 invariant, although the task may call `put` and `runTask`, whose implementations open that
 invariant. -/
 theorem fits_taskWp [Stratified D] (q f a : Val) : Fits r (taskWp D r q f a) :=
-  fits_wp (fun σ => fits_heapInterp r (heapOf σ)) (fun _ => fits_true r) fits_queueIface
+  fits_pwp_bot (fun σ => fits_heapInterp r (heapOf σ)) (fun _ => fits_true r) fits_queueIface
     (NSet.Subset.refl _) (fun _ => fits_true r)
 
 end Client
@@ -380,45 +363,48 @@ theorem queueInv_alloc (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
       fupd S (dec D) E E (invP N (queueBody D r l c q)) :=
   invP_alloc (D := D) (P := queueBody D r l c q) hN hNS
 
-/-- The accessor of the lock invariant at the full mask `S`: opening yields the body, with no
-later. -/
-theorem queueInv_acc (hNS : NSet.Subset (nspace r N) S) :
-    invP N (queueBody D r l c q) ⊢ fupd S (dec D) S (NSet.diff S (nspace r N))
+/-- The accessor of the lock invariant at a mask `E` that contains its names: opening yields the
+body, with no later. -/
+theorem queueInv_acc {E : NSet (IName I)} (hNS : NSet.Subset (nspace r N) S)
+    (hNE : NSet.Subset (nspace r N) E) :
+    invP N (queueBody D r l c q) ⊢ fupd S (dec D) E (NSet.diff E (nspace r N))
       iprop((l ↦ hl_val(#true) ∨ (l ↦ hl_val(#false) ∗ queueContent D r c q)) ∗
         ((l ↦ hl_val(#true) ∨ (l ↦ hl_val(#false) ∗ queueContent D r c q)) -∗
-          fupd S (dec D) (NSet.diff S (nspace r N)) S emp)) :=
-  invP_acc (D := D) (P := queueBody D r l c q) hNS hNS
+          fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) :=
+  invP_acc (D := D) (P := queueBody D r l c q) hNS hNE
 
 end Acc
 
 
 /-! ## The implementation: the lock, `put` and `take`
 
-Over any domain `S` that contains the names of the lock invariant, against the empty
-interface. -/
+Over any domain `S` and at any mask `E` that contain the names of the lock invariant, against
+the empty interface. -/
 
 section Ops
 
-variable {S : NSet (IName I)} {D : (r : I) → U (Carrier QBase U r) → QProp I U} [Stratified D]
+variable {S E : NSet (IName I)} {D : (r : I) → U (Carrier QBase U r) → QProp I U} [Stratified D]
   {r : I} {N : Name → Prop} {l c : Loc} {q : Val}
 
-variable (S D r N l c q) in
-/-- The coinduction hypothesis of `acquire`: its call, with the handle of the lock invariant. -/
+variable (E D r N l c q) in
+/-- The coinduction hypothesis of `acquire`: its call at the mask `E`, with the handle of the
+lock invariant. -/
 abbrev acquireHyp : Cfg I U → QProp I U := fun a =>
-  iprop(⌜a = (S, hl(v(&acquireV) #l),
+  iprop(⌜a = (E, hl(v(&acquireV) #l),
     fun v => iprop(⌜v = hl_val(#())⌝ ∗ queueContent D r c q))⌝ ∗
     invP N (queueBody D r l c q))
 
 /-- One round of `acquire`: exchange `#true` into the lock; with `#true` out, call `acquire`
 again (the hypothesis, after the step of the `if`); with `#false` out, the content is taken. -/
-theorem acquireHyp_pwp (hNS : NSet.Subset (nspace r N) S) (a : Cfg I U) :
-    acquireHyp S D r N l c q a ⊢ pwp S (dec D) ∅ (acquireHyp S D r N l c q) a.1 a.2.1 a.2.2 := by
+theorem acquireHyp_pwp (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r N) E)
+    (a : Cfg I U) :
+    acquireHyp E D r N l c q a ⊢ pwp S (dec D) ∅ (acquireHyp E D r N l c q) a.1 a.2.1 a.2.2 := by
   iintro ⟨%ha, #Hinv⟩
   subst ha
   hl_rec
   hl_bind
-  imod queueInv_acc hNS $$ Hinv with ⟨(Hl | ⟨Hl, Hcont⟩), Hclose⟩
-  · iapply wp_xchg $$ Hl
+  imod queueInv_acc hNS hNE $$ Hinv with ⟨(Hl | ⟨Hl, Hcont⟩), Hclose⟩
+  · iapply pwp_xchg $$ Hl
     iintro Hl
     imod Hclose $$ [Hl]
     · ileft; iexact Hl
@@ -427,7 +413,7 @@ theorem acquireHyp_pwp (hNS : NSet.Subset (nspace r N) S) (a : Cfg I U) :
     isplitr
     · ipureintro; rfl
     · iexact Hinv
-  · iapply wp_xchg $$ Hl
+  · iapply pwp_xchg $$ Hl
     iintro Hl
     imod Hclose $$ [Hl]
     · ileft; iexact Hl
@@ -440,23 +426,23 @@ theorem acquireHyp_pwp (hNS : NSet.Subset (nspace r N) S) (a : Cfg I U) :
 
 /-- `acquire` spins until the lock is free and then holds the content of the queue
 (parameterized coinduction, at its call). -/
-theorem acquire_spec (hNS : NSet.Subset (nspace r N) S) :
-    invP N (queueBody D r l c q) ⊢ wp S (dec D) ∅ S hl(v(&acquireV) #l)
+theorem acquire_spec (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r N) E) :
+    invP N (queueBody D r l c q) ⊢ pwp S (dec D) ∅ ⊥ E hl(v(&acquireV) #l)
       (fun v => iprop(⌜v = hl_val(#())⌝ ∗ queueContent D r c q)) := by
   iintro #Hinv
-  iapply wp_pcoind (acquireHyp_pwp hNS)
+  iapply pwp_pcoind (acquireHyp_pwp hNS hNE)
   isplitr
   · ipureintro; rfl
   · iexact Hinv
 
 /-- `release` puts the content of the queue back and frees the lock. -/
-theorem release_spec (hNS : NSet.Subset (nspace r N) S) :
+theorem release_spec (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r N) E) :
     invP N (queueBody D r l c q) ⊢ queueContent D r c q -∗
-      wp S (dec D) ∅ S hl(v(&releaseV) #l) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
+      pwp S (dec D) ∅ ⊥ E hl(v(&releaseV) #l) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   iintro #Hinv Hcont
   hl_rec
-  imod queueInv_acc hNS $$ Hinv with ⟨(Hl | ⟨Hl, -⟩), Hclose⟩
-  · iapply wp_store $$ Hl
+  imod queueInv_acc hNS hNE $$ Hinv with ⟨(Hl | ⟨Hl, -⟩), Hclose⟩
+  · iapply pwp_store $$ Hl
     iintro Hl
     imod Hclose $$ [Hl Hcont]
     · iright
@@ -465,7 +451,7 @@ theorem release_spec (hNS : NSet.Subset (nspace r N) S) :
       · iexact Hcont
     imodintro
     ipureintro; rfl
-  · iapply wp_store $$ Hl
+  · iapply pwp_store $$ Hl
     iintro Hl
     imod Hclose $$ [Hl Hcont]
     · iright
@@ -477,30 +463,31 @@ theorem release_spec (hNS : NSet.Subset (nspace r N) S) :
 
 /-- `put` at the host, from the handle of the queue and the specification of the task: acquire,
 push the task with its specification, release. -/
-theorem put_spec (hNS : NSet.Subset (nspace r N) S) {f a : Val} :
+theorem put_spec (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r N) E)
+    {f a : Val} :
     isQueue D r N q ⊢ taskWp D r q f a -∗
-      wp S (dec D) ∅ S hl(v(&putV) v(&q) v((&f, &a))) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
+      pwp S (dec D) ∅ ⊥ E hl(v(&putV) v(&q) v((&f, &a))) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   iintro ⟨%l, %c, %hq, #Hinv⟩ HP
   subst hq
   hl_rec
   hl_pures
   hl_bind
-  iapply wp_wand
+  iapply pwp_wand
   isplitl []
-  · iapply acquire_spec hNS
+  · iapply acquire_spec hNS hNE
     iexact Hinv
   iintro %v ⟨%hv, ⟨%ts, Hc, Hts⟩⟩
   subst hv
   hl_pures
   hl_bind
-  iapply wp_load $$ Hc
+  iapply pwp_load $$ Hc
   iintro Hc
   hl_pures
   hl_bind
-  iapply wp_store $$ Hc
+  iapply pwp_store $$ Hc
   iintro Hc
   hl_pures
-  iapply release_spec hNS $$ Hinv
+  iapply release_spec hNS hNE $$ Hinv
   iexists hl_val((&f, &a)) :: ts
   isplitl [Hc]
   · rw [listVal_cons]
@@ -519,30 +506,30 @@ abbrev takePost (v : Val) : QProp I U :=
   iprop(⌜v = hl_val(injl(#()))⌝ ∨ ∃ t : Val, ⌜v = hl_val(injr(&t))⌝ ∗ taskRes D r q t)
 
 /-- `take`: acquire, pop the first task if there is one, release. -/
-theorem take_spec (hNS : NSet.Subset (nspace r N) S) :
-    isQueue D r N q ⊢ wp S (dec D) ∅ S hl(v(&takeV) v(&q)) (takePost D r q) := by
+theorem take_spec (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r N) E) :
+    isQueue D r N q ⊢ pwp S (dec D) ∅ ⊥ E hl(v(&takeV) v(&q)) (takePost D r q) := by
   iintro ⟨%l, %c, %hq, #Hinv⟩
   subst hq
   hl_rec
   hl_pures
   hl_bind
-  iapply wp_wand
+  iapply pwp_wand
   isplitl []
-  · iapply acquire_spec hNS
+  · iapply acquire_spec hNS hNE
     iexact Hinv
   iintro %v ⟨%hv, ⟨%ts, Hc, Hts⟩⟩
   subst hv
   hl_pures
   hl_bind
-  iapply wp_load $$ Hc
+  iapply pwp_load $$ Hc
   iintro Hc
   rcases ts with _ | ⟨t, ts⟩
   · rw [listVal_nil]
     hl_pures
     hl_bind
-    iapply wp_wand
+    iapply pwp_wand
     isplitl [Hc Hts]
-    · iapply release_spec hNS $$ Hinv
+    · iapply release_spec hNS hNE $$ Hinv
       iexists []
       isplitl [Hc]
       · rw [listVal_nil]
@@ -558,13 +545,13 @@ theorem take_spec (hNS : NSet.Subset (nspace r N) S) :
     icases Hts with ⟨Ht, Hts⟩
     hl_pures
     hl_bind
-    iapply wp_store $$ Hc
+    iapply pwp_store $$ Hc
     iintro Hc
     hl_pures
     hl_bind
-    iapply wp_wand
+    iapply pwp_wand
     isplitl [Hc Hts]
-    · iapply release_spec hNS $$ Hinv
+    · iapply release_spec hNS hNE $$ Hinv
       iexists ts
       isplitl [Hc]
       · iexact Hc
@@ -592,34 +579,37 @@ section Link
 variable {D : (r : I) → U (Carrier QBase U r) → QProp I U} [Stratified D] {r : I}
   {N : Name → Prop} {q : Val}
 
-/-- Every call of the queue satisfies its specification at the host: the obligation of
-`CallSpec.wp_link_call`. `put` is `put_spec`. `runTask` runs its code: `take`, and then the call
-of the task taken out, whose stored specification is handed back to the linking theorem (the
-coinduction hypothesis `linked`, reached by the last pure step). -/
+/-- Every call of the queue satisfies its specification at the host, at the mask `E ∪ nspace r N`
+of the call: the obligation of `CallSpec.pwp_link_call`. `put` is `put_spec`. `runTask` runs its
+code: `take`, and then the call of the task taken out, whose stored specification, at the mask
+`cut r`, is raised to the mask `E` of the call (`pwp_mask_mono`) and handed back to the linking
+theorem (the coinduction hypothesis `linked`, reached by the last pure step). -/
 theorem queue_hcall (E : NSet (IName I)) (e : Exp) (Q : Val → QProp I U)
-    (_ : NSet.Disjoint E (nspace r N)) :
+    (hE : NSet.Disjoint E (nspace r N)) :
     isQueue D r N q ∗
-      (queueCalls r q).spec (fun a => wp (cut r) (dec D) (queueIface r q) a.1 a.2.1 a.2.2) E e Q ⊢
+      (queueCalls r q).spec (fun a => pwp (cut r) (dec D) (queueIface r q) ⊥ a.1 a.2.1 a.2.2)
+        E e Q ⊢
       pwp (hostDom r N) (dec D) ∅
         (linked (cut r) (dec D) (queueIface r q) (nspace r N) (isQueue D r N q))
         (NSet.union E (nspace r N)) e Q := by
   have hNS : NSet.Subset (nspace r N) (hostDom r N) := NSet.subset_union_right _ _
+  have hNE : NSet.Subset (nspace r N) (NSet.union E (nspace r N)) :=
+    NSet.subset_union_right _ _
   rw [queueCalls_spec]
   iintro ⟨#Hq, (⟨%f, %a, %h, Hwp, HQ⟩ | ⟨%h, HQ⟩)⟩
-  · obtain ⟨rfl, rfl⟩ := h
-    iapply wp_pwp
-    iapply wp_wand
+  · subst h
+    iapply pwp_wand
     isplitl [Hwp]
-    · iapply put_spec hNS $$ Hq Hwp
+    · iapply put_spec hNS hNE $$ Hq Hwp
     · iintro %v %hv
       subst hv
       iexact HQ
-  · obtain ⟨rfl, rfl⟩ := h
+  · obtain ⟨rfl, hrE⟩ := h
     hl_rec
     hl_bind
-    iapply wp_wand
+    iapply pwp_wand
     isplitl []
-    · iapply take_spec hNS
+    · iapply take_spec hNS hNE
       iexact Hq
     iintro %v (%hv | ⟨%t, %hv, ⟨%f, %x, %ht, Hwp⟩⟩)
     · subst hv
@@ -632,10 +622,11 @@ theorem queue_hcall (E : NSet (IName I)) (e : Exp) (Q : Val → QProp I U)
       hl_pure
       hl_pure
       iapply pwp_pure_reshape_coind trivial
-      iapply linked_intro (cut_disjoint_nspace r N)
+      iapply linked_intro hE
       isplitr
       · iexact Hq
-      · iapply wp_wand
+      · iapply pwp_mask_mono hrE
+        iapply pwp_wand
         isplitl [Hwp]
         · iexact Hwp
         · iintro %v -
@@ -644,15 +635,15 @@ theorem queue_hcall (E : NSet (IName I)) (e : Exp) (Q : Val → QProp I U)
 /-- **Linking.** A program verified over the cut at `r` against the interface of the queue,
 with the handle of the queue, is a closed program over the host domain. -/
 theorem queue_link {e : Exp} {Φ : Val → QProp I U} :
-    isQueue D r N q ∗ wp (cut r) (dec D) (queueIface r q) (cut r) e Φ ⊢
-      wp (hostDom r N) (dec D) ∅ (hostDom r N) e Φ :=
-  CallSpec.wp_link_call (C := queueCalls r q) (cut_disjoint_nspace r N) queue_hcall
+    isQueue D r N q ∗ pwp (cut r) (dec D) (queueIface r q) ⊥ (cut r) e Φ ⊢
+      pwp (hostDom r N) (dec D) ∅ ⊥ (hostDom r N) e Φ :=
+  CallSpec.pwp_link_call (C := queueCalls r q) (cut_disjoint_nspace r N) queue_hcall
     (cut_disjoint_nspace r N)
 
 /-- A task of the queue runs at the host from its specification and the handle of the queue. -/
 theorem task_run {f a : Val} :
     isQueue D r N q ⊢ taskWp D r q f a -∗
-      wp (hostDom r N) (dec D) ∅ (hostDom r N) hl(v(&f) v(&a)) (fun _ => iprop(True)) := by
+      pwp (hostDom r N) (dec D) ∅ ⊥ (hostDom r N) hl(v(&f) v(&a)) (fun _ => iprop(True)) := by
   iintro #Hq Hwp
   iapply queue_link
   isplitr
@@ -660,15 +651,16 @@ theorem task_run {f a : Val} :
   · iexact Hwp
 
 /-- Running a task of the queue is safe at the host, from the handle alone: the client rule
-`wp_runTask`, linked. -/
+`pwp_runTask`, linked. -/
 theorem runTask_spec :
     isQueue D r N q ⊢
-      wp (hostDom r N) (dec D) ∅ (hostDom r N) hl(v(&runTaskV) v(&q)) (fun _ => iprop(True)) := by
+      pwp (hostDom r N) (dec D) ∅ ⊥ (hostDom r N) hl(v(&runTaskV) v(&q))
+        (fun _ => iprop(True)) := by
   iintro #Hq
   iapply queue_link
   isplitr
   · iexact Hq
-  · iapply wp_runTask
+  · iapply pwp_runTask (NSet.Subset.refl _)
     iintro %v
     itrivial
 
@@ -684,7 +676,7 @@ theorem workerHyp_pwp (a : Cfg I U) :
   subst ha
   hl_rec
   hl_bind
-  iapply wp_wand
+  iapply pwp_wand
   isplitl []
   · iapply runTask_spec
     iexact Hq
@@ -699,9 +691,10 @@ theorem workerHyp_pwp (a : Cfg I U) :
 and is never stuck. -/
 theorem worker_spec :
     isQueue D r N q ⊢
-      wp (hostDom r N) (dec D) ∅ (hostDom r N) hl(v(&workerV) v(&q)) (fun _ => iprop(False)) := by
+      pwp (hostDom r N) (dec D) ∅ ⊥ (hostDom r N) hl(v(&workerV) v(&q))
+        (fun _ => iprop(False)) := by
   iintro #Hq
-  iapply wp_pcoind workerHyp_pwp
+  iapply pwp_pcoind workerHyp_pwp
   isplitr
   · ipureintro; rfl
   · iexact Hq
@@ -710,15 +703,15 @@ theorem worker_spec :
 invariant (the body depends on the value `q` of the queue, known after the two allocations),
 and fork a worker. -/
 theorem init_spec (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
-    ⊢ wp (hostDom r N) (dec D) ∅ (hostDom r N) hl(v(&initV) #()) (fun q => isQueue D r N q) := by
+    ⊢ pwp (hostDom r N) (dec D) ∅ ⊥ (hostDom r N) hl(v(&initV) #()) (fun q => isQueue D r N q) := by
   have hNS : NSet.Subset (nspace r N) (hostDom r N) := NSet.subset_union_right _ _
   hl_rec
   hl_pures
   hl_bind
-  iapply wp_alloc
+  iapply pwp_alloc
   iintro %c Hc
   hl_bind
-  iapply wp_alloc
+  iapply pwp_alloc
   iintro %l Hl
   hl_pures
   imod queueInv_alloc (D := D) (r := r) (l := l) (c := c) (q := hl_val((#l, #c))) hN hNS
@@ -732,8 +725,8 @@ theorem init_spec (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
         iexact Hc
       · iempintro
   hl_bind
-  iapply wp_fork
-  · iapply wp_wand
+  iapply pwp_fork
+  · iapply pwp_wand
     isplitl []
     · iapply worker_spec
       iexists l, c
