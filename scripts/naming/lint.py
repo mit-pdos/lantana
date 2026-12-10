@@ -54,7 +54,7 @@ def noise(n, k):
         return True
     if last in ('noConfusionType', 'ctorElimType', 'mk') or re.match(r'(repr|decEq|default|match|proof)_\d', last):
         return True
-    if re.search(r'\.(eq_\d+|eq_def|congr_eq_\d+)$', n):
+    if re.search(r'\.(eq_\d+|eq_def|congr_eq_\d+|congr_simp)$', n):
         return True
     return False
 
