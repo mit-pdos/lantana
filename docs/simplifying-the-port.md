@@ -37,7 +37,7 @@ The port's branch and worktree were not touched.
 | # | Proposal | What leaves the port | Evidence | Cost, risk |
 |---|---|---|---|---|
 | 1 | **Store code as a floor**, at the one ambient domain (§3) | the cut judgments `lwpCut`, `lwpCutReg` and their lifts (5 files, 1054 lines, and 886 lines of tests); the classes `InvDomain`, `FullDomain`, `InDomain` (283, 161 and 103 occurrences; 123 `omit` lines; 158 `letI`/`haveI` lines); the `InDomain` forms of the specifications of `Flag` and `FlagStable`; question 25 | **[P]** `Tower/Floor.lean`, `Examples/TaskQueueFloor.lean`, `Examples/StoredCodeFloor.lean`; **[T]** `Handoff` and its two clients (plain tree) | the first step is done on the trial branch; the budget copy and the deletions remain; low risk |
-| 2 | **An interface for `lWP`**, as a second judgment `lwpI` with a linking theorem (§4) | the class of tasks (`Task.lean`, 165 lines), `putPerm` and its lemmas, the contract and membership proofs of reentrant tasks, the fitting lemmas of stored tasks; mutual use of two queues becomes expressible | **[P]** `Program/WeakestPre.lean`, `Fixpoint/Simulation.lean`, `Examples/TaskQueueFloor.lean`; **[T]** `ProgramLogic/Interface.lean`, a client of `Flag.set`, the handoff with `send` and `receive` as operations, the task queue with its reentrant client up to `adequacy` and `liveness_safety` | new files only (578 lines for the judgment); the redone queue is as long as the port's and its client longer (559 lines against 492); a reentrant task's specification names the measure of `putTask`; the budget tree is not done; medium risk |
+| 2 | **An interface for `lWP`**, as a second judgment `lwpI` with a linking theorem (§4) | the class of tasks (`Task.lean`, 165 lines), `putPerm` and its lemmas, the contract and membership proofs of reentrant tasks, the fitting lemmas of stored tasks; two queues whose tasks put into each other link (creating both at run time takes code tokens, §4) | **[P]** `Program/WeakestPre.lean`, `Fixpoint/Simulation.lean`, `Examples/TaskQueueFloor.lean`; **[T]** `ProgramLogic/Interface.lean`, a client of `Flag.set`, the handoff with `send` and `receive` as operations, the task queue with its reentrant client up to `adequacy` and `liveness_safety` | new files only (578 lines for the judgment); the redone queue is as long as the port's and its client longer (559 lines against 492); a reentrant task's specification names the measure of `putTask`; the budget tree is not done; medium risk |
 | 3 | **One closure and one coinduction lemma** (§5) | `Program/GWeakestPre.lean` of the library (559 lines, not used by Lantana); two of the three proofs of coinduction | **[P]** `Fixpoint/GPaco.lean`, `Program/WeakestPre.lean` | low |
 | 4 | **Ranks in statements** (§6): a guarantee at one explicit rank; floors instead of subtypes and instance binders | the rank hypotheses of the structural guarantee rules and of the inference instances (94 `HasRank` and 43 `RankLe` arguments in `GuaranteeInfer.lean`); `IPropAt` in the adequacy premise; the subtype literals `⟨X, HasRank.fits…⟩` (90); the instance binders inside propositions behind 240 `%inferInstance` | **[T]** `Trace/GuaranteeAt.lean`, `Trace/GuaranteeAtInfer.lean`, `Trace/Adequacy/TemporalAt.lean`; **[P]** `Tower/Floor.lean`, `Tower/RankLe.lean` | the guarantee: new files exist, the old rules are corollaries; floors for subtypes are **[A]**; medium |
 | 5 | **Instances known in a scope** (§7): an index of the logic, not of the judgment | nothing; it adds what the port cannot state today (a handle for an instance whose resource has the rank of its users) | **[P]** `Scoped/Instance.lean`, `Examples/LockScoped.lean` | a direction: it needs a program logic that is generic in its logic, which the port's is not |
@@ -711,9 +711,48 @@ coinduction and one linking theorem; the queue's stored task and the handoff's (
 same notion; and the rank of a stored task is found by instance search.  And it is in what
 becomes expressible:
 
-- **[A]** Two queues whose tasks put into each other: the union of the two interfaces, with
-  no condition between their ranks beyond those of the stored resources.  **[P]**
-  `Examples/TaskQueueCompose.lean` does it in the prototype; it was not tried on the port.
+- **[A]** Two queues whose tasks put into each other *link*: the union of the two interfaces,
+  with no condition between their ranks beyond those of the stored resources.  **[P]**
+  `Examples/TaskQueueCompose.lean` (`queue_link_union`); not tried on the port.
+
+### What an interface does not remove: the order of creation
+
+A queue that stores judgments fixes the family of its stored tasks when its invariant is
+allocated (`init_specX` takes `X ql`), and the body of an invariant never changes.  So
+everything a stored task may call through an interface must be nameable when the queue is
+created.  Two queues whose tasks put into each other link, but they cannot both come from
+`init`: the first would be allocated at a family that names the second.  The prototype's
+`Examples/TaskQueueCompose.lean` says this of its own queues, and it holds for the trial's.
+The same cause forbids a stored task to take the lock that protects it through that lock's
+interface: the lock's resource would occur to the left of a wand in its own definition, and
+no definition closes that circle (**[P]** `Examples/NegativeFixpoint.lean`, `curry`,
+`no_negative_fixpoint`).
+
+The remedy keeps the judgment out of the resource.  The queue stores a *token* of a code
+table with the first-order precondition of the call; the table, a static interface, holds the
+judgments.  Then the queue is a first-order data structure used by its handle: it has no
+interface of its own and no link, its rank is that of the preconditions whatever code the
+tokens name, and a stored task may hold the handle of the queue that stores it.
+
+- **[P]** `Examples/TokenQueue.lean`: `put_spec` and `take_spec` hold against every
+  interface; `runTask_spec`, `worker_spec` and `init_spec` ask only that the interface contain
+  the table's.
+- **[P]** `Examples/TokenQueueClient.lean`, `mainT_safe`: a stored task takes the lock that
+  protects its queue, and a lock created after the queue and its running worker.
+- **[P]** `Examples/TokenQueueTwo.lean`, `mainTwo_safe`: two queues from `init`, one after the
+  other, whose tasks put into each other.
+
+This follows an independent evaluation of the interface technique
+(`docs/interface-proposals.md` on the branch `agent/interface-eval`, §1 to §3), whose probes
+were brought onto the prototype's present judgment.  It was not tried on the port.  There the
+code table would be one more interface for `lwpI`.  What speaks for it: the precondition of a
+task in the port (its thread expression, fuel and obligations) is first-order already.  What
+is open: the table stores bodies persistently, so a task that owns resources carries them in
+its precondition, of a rank below the queue's.
+
+Floors and tokens do not exclude each other.  Code that uses only what has a rank at most
+that of its store is stored as a floor, with no table (§3); a token is for code that
+re-enters a structure of its own rank or above.
 
 ### Should `lWP` itself take the parameter?
 
@@ -742,6 +781,13 @@ same `lWP⟨r, g⟩`), so the construction is not repeated there.
 - An implementation must take a step before it uses the client's continuation (the guarded
   hypothesis); a library function that returns without a step cannot be an operation.  None
   was met.
+- Liveness across an interface, beyond what the trials show.  Fuel crosses in the
+  precondition of the operation, at a measure that is a parameter of the interface, so the
+  interface shows the cost of the implementation; the budget tree, which hides measures, was
+  not tried.  A blocking operation was linked (`receive` of the handoff, `link_recv`: its
+  precondition carries the obligation and the fuel its loop spends), but the one closed
+  liveness theorem (`liveness_safety` of the queue's client) goes through `putTask`, which
+  does not block its caller on another thread's progress.
 
 ## 5. Proposal 3: one closure, one coinduction lemma
 
@@ -1101,7 +1147,9 @@ document.
    are instances of the floor by `pwpAt_floor`; they were not rewritten.  The interpretation
    of the logic of scopes is proved by a direct coinduction, not from the simulation theorem;
    the map that would do it is described in §2.3 and was not written.
-7. In the prototype an interface that is not composable has no unfolding, no fitting over a
+7. The order of creation with stored judgments, and code tokens as its remedy (§4), were
+   examined in the prototype only.
+8. In the prototype an interface that is not composable has no unfolding, no fitting over a
    cut and no guarded bind (§2.2).  Whether a weaker law gives them was not examined; a
    specification of calls taken as an interface without its closure under evaluation contexts
    loses all three.
