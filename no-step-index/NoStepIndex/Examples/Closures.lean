@@ -588,6 +588,132 @@ theorem knot_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l �
 
 end Knot
 
+/-! ## Counters: entries chosen at run time -/
+
+/-- Create a counter: a fresh cell `c` holding `0`, and the closure that increments it. -/
+def mkCounterV : Val := hl_val(λ _, let c := ref(#0); λ _, c ← !c + #1)
+
+/-- Create two counters and call each of them (the first one twice). -/
+def countersV : Val := hl_val(λ _,
+  let c1 := v(&mkCounterV) #();
+  let c2 := v(&mkCounterV) #();
+  c1 #(); c2 #(); c1 #())
+
+/-- The state of the counter of the entry `x`: `x` is a location `c` that holds an integer (and
+`False` at an entry that is not a location). -/
+abbrev counterState (x : Val) : FProp I U :=
+  iprop(∃ c : Loc, ⌜x = hl_val(#c)⌝ ∗ ∃ n : Int, c ↦ hl_val(#n))
+
+/-- The precondition of the table of counters: the counter's state. -/
+abbrev counterPre : Val → Val → FProp I U := fun x _ => counterState x
+
+/-- The postcondition of the table of counters: the counter's state. -/
+abbrev counterPost : Val → Val → Val → FProp I U := fun x _ _ => counterState x
+
+/-- The table of counters fits at every rank: it owns heap cells only. -/
+instance tableFits_counter (r : I) : TableFits r (counterPre (I := I) (U := U)) counterPost :=
+  ⟨fun _ _ => Fits.exists fun _ => (fits_pure _ _).sep (Fits.exists fun _ => fits_pointsTo _ _ _),
+    fun _ _ _ => Fits.exists fun _ => (fits_pure _ _).sep
+      (Fits.exists fun _ => fits_pointsTo _ _ _)⟩
+
+section Counters
+
+variable [InvGS I FBase U] {r : I} {γ : Nat}
+
+omit [InvGS I FBase U] in
+/-- `mkCounter ()` returns a closure `f` registered at the entry `#c` of its own cell `c`, which
+holds `0`; the entry is known only at run time. Against any composable interface that contains
+the interface of the table of counters, over any domain, at any mask. -/
+theorem mkCounter_spec {S : NSet (IName I)} {d : Label I FBase U → FProp I U} {J : FIface I U}
+    [J.Composable] [Iface.Sub (fnIface r γ counterPre counterPost) J] {X : Cfg I U → FProp I U}
+    {E : NSet (IName I)} :
+    ⊢ pwp S d J X E hl(v(&mkCounterV) #())
+      (fun f => iprop(∃ c : Loc, fnTok γ f hl_val(#c) ∗ c ↦ hl_val(#0))) := by
+  hl_rec
+  hl_bind
+  iapply pwp_alloc
+  iintro %c Hc
+  hl_pure
+  hl_pure
+  iapply pwp_fn_create (r := r) (γ := γ) (Pre := counterPre) (Post := counterPost)
+    (x := hl_val(#c))
+  isplitr [Hc]
+  · iintro !> %a #Htok ⟨%c', %hc, %n, Hc'⟩
+    cases hc
+    hl_norm
+    hl_bind
+    iapply pwp_load $$ Hc'
+    iintro Hc'
+    hl_pures
+    iapply pwp_store $$ Hc'
+    iintro Hc'
+    iexists c
+    isplitr
+    · ipureintro; rfl
+    · iexists n + 1
+      iexact Hc'
+  · iintro #Htok
+    iexists c
+    isplitr
+    · iexact Htok
+    · iexact Hc
+
+/-- The main program of the counters, as a client at the level `r` against the interface of the
+table of counters: it creates two counters (two entries chosen at run time) and calls them with
+their own cells as preconditions. -/
+theorem counters_spec :
+    ⊢ pwpAt r (fnIface (U := U) r γ counterPre counterPost) ⊥ (cut r) hl(v(&countersV) #())
+      (fun _ => iprop(True)) := by
+  hl_rec
+  hl_bind
+  iapply pwp_wand
+  isplitl []
+  · iapply mkCounter_spec (r := r) (γ := γ)
+  iintro %f1 ⟨%c1, #Htok1, Hc1⟩
+  hl_pures
+  hl_bind
+  iapply pwp_wand
+  isplitl []
+  · iapply mkCounter_spec (r := r) (γ := γ)
+  iintro %f2 ⟨%c2, #Htok2, Hc2⟩
+  hl_pures
+  iapply pwp_seq
+  iapply pwp_fn_call (r := r) (γ := γ) (Pre := counterPre) (Post := counterPost)
+    (NSet.Subset.refl _)
+  isplitr
+  · iexact Htok1
+  isplitl [Hc1]
+  · iexists c1
+    isplitr
+    · ipureintro; rfl
+    · iexists 0
+      iexact Hc1
+  iintro %v1 Hc1
+  hl_pures
+  iapply pwp_seq
+  iapply pwp_fn_call (r := r) (γ := γ) (Pre := counterPre) (Post := counterPost)
+    (NSet.Subset.refl _)
+  isplitr
+  · iexact Htok2
+  isplitl [Hc2]
+  · iexists c2
+    isplitr
+    · ipureintro; rfl
+    · iexists 0
+      iexact Hc2
+  iintro %v2 -
+  hl_pures
+  iapply pwp_fn_call (r := r) (γ := γ) (Pre := counterPre) (Post := counterPost)
+    (NSet.Subset.refl _)
+  isplitr
+  · iexact Htok1
+  isplitl [Hc1]
+  · iexact Hc1
+  iintro %v3 -
+  itrivial
+
+end Counters
+
 /-! ## The closed world -/
 
 section Closed
@@ -641,6 +767,15 @@ theorem knot_safe (es' : List Exp) (σ' : State)
     ∀ e' ∈ es', NotStuck (e', σ') :=
   (fn_adequacy (r := 1) truePre truePost (φ := fun _ => True)
     (knot_spec (N := fun _ => True) Nat.zero_lt_one exists_not_mem) es' σ' hsteps).1
+
+/-- **The counters are safe**: from the empty heap, no thread of any reachable configuration of
+the main program of the counters is stuck (`fn_adequacy`, with the table at the level `0`: the
+bodies open no invariant). -/
+theorem counters_safe (es' : List Exp) (σ' : State)
+    (hsteps : ([hl(v(&countersV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
+    ∀ e' ∈ es', NotStuck (e', σ') :=
+  (fn_adequacy (r := 0) counterPre counterPost (φ := fun _ => True) counters_spec es' σ'
+    hsteps).1
 
 end Closed
 
