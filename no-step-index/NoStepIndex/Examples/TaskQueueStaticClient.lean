@@ -2,14 +2,15 @@ import NoStepIndex.Examples.TaskQueueStatic
 
 /-! # Clients of the static queue library: queues created at run time
 
-Two programs that create queues and use them, each verified as one client of the static library
-of `Examples/TaskQueueStatic.lean` (one proof against `queueLibIface r γ`, linked once), and safe
-from the empty heap.
+Programs that create queues and use them, each verified as one client of the static library of
+`Examples/TaskQueueStatic.lean` (one proof against `queueLibIface r γ`, linked once), and safe
+from the empty heap: two new ones, and the original `main` of `Examples/TaskQueueClient.lean`.
 
     spawn     := rec spawn x := let q := init #(); put q (spawn, x)
     mainSpawn := λ _, let q := init #(); put q (spawn, #())
     ping      := rec ping p := put (snd p) (ping, (snd p, fst p))
     mainPing  := λ _, let q1 := init #(); let q2 := init #(); put q1 (ping, (q1, q2))
+    main      := λ n, let q := init #(); …        (`mainV`, `Examples/TaskQueueClient.lean`)
 
 * **`spawn`** creates a queue each time it runs and puts itself into the new queue, whose worker
   runs it again: the number of queues and of workers is unbounded and not known when the program
@@ -24,13 +25,25 @@ from the empty heap.
   them); nothing about tokens appears in what the queue stores, the task's `pwp`.
   `mainPing_spec` is one client proof: two creations, then the rule of `put` with the token of
   `q1`.
-* **The closed world**: `mainSpawn_safe` and `mainPing_safe` (`pwpAt_adequacy_init`, from the
-  empty heap, at the ranks `Nat` with no application labels; the queues at rank `1`, the master
-  invariant at rank `2`, the program at the level `3`). The initial base is
-  `heapInit (heapOf default) [] (RegCam.free [])`; its free registries give the authority of the
-  registry `0` (`tokFree_take`), from which `queueLib_closed` allocates the master invariant and
-  links the library. No thread of any reachable configuration is stuck: the main thread, the
-  workers of all the queues created, and the tasks they run.
+* **The per-instance client, moved** (`Examples/TaskQueueClient.lean`): its tasks, proved against
+  every interface that contains the interface `queueIface r q` of their queue, hold against every
+  interface that contains the interface of the library and frames persistent propositions, from
+  the token of the queue (`decr_spec_tok`, `forever_spec_tok`, `helper_spec_tok`,
+  `helper2_spec_tok`: the `_sub` lemma at `queueIface r q ∪ J`, then the bridge `pwp_of_queue`).
+  Its program `mainV`, unchanged, is one client of the library (`main_static_spec`): the call
+  `init #()` is the creation call (`pwp_init`), which gives the token of `q`; the bridge moves,
+  once, to the interface `queueIface r q ∪ queueLibIface r γ`, and the rest is the client part of
+  `main_spec`, script for script, with the task lemmas in their `_sub` forms. No task is proved
+  again, and the token is used once.
+* **The closed world**: `mainSpawn_safe`, `mainPing_safe` and `main_static_safe`
+  (`pwpAt_adequacy_init`, from the empty heap, at the ranks `Nat` with no application labels; the
+  queues at rank `1`, the master invariant at rank `2`, the program at the level `3`; the flag of
+  `main` at rank `0`). The initial base is `heapInit (heapOf default) [] (RegCam.free [])`; its
+  free registries give the authority of the registry `0` (`tokFree_take`), from which
+  `queueLib_closed` allocates the master invariant and links the library. No thread of any
+  reachable configuration is stuck: the main thread, the workers of all the queues created, and
+  the tasks they run; and `main_static_safe` has the statement of `main_safe`: if the main thread
+  of `main n` returns, it returns `1`.
 
 Safety only (partial `pwp`): nothing says that a worker ever runs a task. -/
 
@@ -197,6 +210,108 @@ theorem mainPing_spec :
 
 end Ping
 
+/-! ## The per-instance client, against the library
+
+The tasks of `Examples/TaskQueueClient.lean` are proved against every interface that contains the
+interface `queueIface r q` of their queue (`decr_spec_sub`, `forever_spec_sub`, `helper_spec_sub`,
+`helper2_spec_sub`). Through the bridge `pwp_of_queue` they hold, with no new proof, against every
+interface that contains the interface of the library and frames persistent propositions, given
+the token of the queue. -/
+
+section PerInstance
+
+variable [InvGS I QBase U] {r : I} {γ : Nat} {J : QIface I U} [J.PersFrame]
+  [Iface.Sub (queueLibIface r γ) J] {q : Val}
+
+/-- `decr` against the library, from the token of its queue: `decr_spec_sub` at the interface
+`queueIface r q ∪ J`, then the bridge. -/
+theorem decr_spec_tok {Nx : Name → Prop} {x c : Loc} (hr : Rank.zero < r) (n : Int) :
+    tok γ q ∗ decrRes Nx x c ⊢ taskWp r J decrV (decrArg q x c n) :=
+  (sep_mono_right (decr_spec_sub (J := queueIface r q ∪ J) hr n)).trans (pwp_of_queue r)
+
+/-- The self-putting task against the library, from the token of its queue: `forever_spec_sub`,
+then the bridge. -/
+theorem forever_spec_tok : tok γ q ⊢ taskWp r J foreverV q :=
+  (sep_emp.2.trans (sep_mono_right (forever_spec_sub (J := queueIface r q ∪ J)))).trans
+    (pwp_of_queue r)
+
+/-- The helper against the library, from the token of its queue: `helper_spec_sub`, then the
+bridge. -/
+theorem helper_spec_tok : tok γ q ⊢ taskWp r J helperV q :=
+  (sep_emp.2.trans (sep_mono_right (helper_spec_sub (J := queueIface r q ∪ J)))).trans
+    (pwp_of_queue r)
+
+/-- The second helper against the library, from the token of its queue: `helper2_spec_sub`, then
+the bridge. -/
+theorem helper2_spec_tok : tok γ q ⊢ taskWp r J helper2V q :=
+  (sep_emp.2.trans (sep_mono_right (helper2_spec_sub (J := queueIface r q ∪ J)))).trans
+    (pwp_of_queue r)
+
+end PerInstance
+
+section MainStatic
+
+variable [InvGS I QBase U] {r : I} {γ : Nat} {Nx : Name → Prop}
+
+/-- **The original `main`, one client of the library.** The program `mainV` of
+`Examples/TaskQueueClient.lean`, unchanged, returns `1`, as one client proof against the interface
+of the library at the level `r`. The creation `init #()` is the call of the library (`pwp_init`),
+which returns `q` with its token; the bridge `pwp_of_queue` moves, once, to the interface
+`queueIface r q ∪ queueLibIface r γ`, where the rest is the client part of `main_spec`: the
+helper and the self-putting task go into the queue by the per-instance rule `pwp_put`, `decr` is
+called directly, and `wait` returns the flag (the task lemmas in their `_sub` forms). -/
+theorem main_static_spec (hr : Rank.zero < r) (hNx : ∀ l : List Name, ∃ i, i ∉ l ∧ Nx i)
+    (n : Int) :
+    ⊢ pwpAt r (queueLibIface (U := U) r γ) ⊥ (cut r) hl(v(&mainV) #n)
+      (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
+  have hNxS : NSet.Subset (nspace Rank.zero Nx) (cut r) := nspace_subset_cut hr
+  hl_rec
+  hl_bind
+  iapply pwp_init r (γ := γ)
+  iintro %q #Htok
+  iapply pwp_of_queue r (γ := γ) (q := q)
+  isplitr
+  · iexact Htok
+  hl_pures
+  hl_bind
+  iapply pwp_alloc
+  iintro %x Hx
+  hl_pures
+  hl_bind
+  iapply pwp_alloc
+  iintro %c Hc
+  hl_pures
+  imod invP_alloc_level (E := cut r) (P := iprop(∃ v : Val, x ↦ v)) hr hNx $$ [Hx]
+    with #Hflag
+  · iexists _
+    iexact Hx
+  iapply pwp_seq
+  iapply pwp_put (r := r)
+  isplitl []
+  · iright
+    iapply helper_spec_sub
+  hl_pures
+  iapply pwp_seq
+  iapply pwp_put (r := r)
+  isplitl []
+  · iright
+    iapply forever_spec_sub
+  hl_pures
+  iapply pwp_seq
+  iapply pwp_wand
+  isplitl [Hc]
+  · iapply decr_spec_sub hr n
+    isplitl [Hc]
+    · iexists 0
+      iexact Hc
+    · iexact Hflag
+  iintro %v -
+  hl_pures
+  iapply pwp_of_empty
+  iapply wait_spec hNxS $$ Hflag
+
+end MainStatic
+
 /-! ## The closed world -/
 
 /-- `mainSpawn` is safe: from the empty heap, however the main thread, the workers of the queues
@@ -242,6 +357,29 @@ theorem mainPing_safe (es' : List Exp) (σ' : State)
     isplitl [Hauth]
     · iexact Hauth
     · iapply mainPing_spec
+
+/-- The original `main` of `Examples/TaskQueueClient.lean`, as a client of the library, is safe:
+from the empty heap, no thread of any reachable configuration of `main n` is stuck, and if the
+main thread returns, it returns `1` (the statement of `main_safe`; as `mainSpawn_safe`, with the
+flag at rank `0`, the queue at rank `1`, the master invariant at rank `2`, the program at the
+level `3`). -/
+theorem main_static_safe (n : Int) (es' : List Exp) (σ' : State)
+    (hsteps : ([hl(v(&mainV) #n)], (default : State)) -·->ₜₚ* (es', σ')) :
+    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#1)) := by
+  letI : InvGS Nat QBase NoLabels := ⟨noLabelDec⟩
+  refine pwpAt_adequacy_init (I := Nat) (B := QBase) (U := NoLabels) (b := 3)
+    (φ := fun v => v = hl_val(#1)) (heapInit_tokFree_valid (heapOf default) []) ?_ es' σ' hsteps
+  refine (ownM_heapInit_tokFree List.nodup_nil (fun _ h => nomatch h)).trans ?_
+  iintro ⟨Hσ, -, Hfree⟩
+  ihave ⟨-, Hauth⟩ := TokenG.tokFree_take (γ := 0) List.not_mem_nil $$ Hfree
+  imodintro
+  isplitl [Hσ]
+  · iexact Hσ
+  · iapply queueLib_closed (r := 1) (N := fun _ => True) (M := fun _ => True)
+      (Nat.lt_succ_self 2) exists_not_mem exists_not_mem
+    isplitl [Hauth]
+    · iexact Hauth
+    · iapply main_static_spec (Nx := fun _ => True) Nat.zero_lt_one exists_not_mem n
 
 end TaskQueueStatic
 end NoStepIndex
