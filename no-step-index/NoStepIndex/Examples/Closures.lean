@@ -2,6 +2,7 @@ import NoStepIndex.Program.HeapLang
 import NoStepIndex.Tower.Heap
 import NoStepIndex.Tower.Level
 import NoStepIndex.Tower.InvFam
+import NoStepIndex.Tower.Saved
 
 /-! # Closures (placeholder docstring) -/
 
@@ -752,6 +753,153 @@ theorem counters_spec :
   itrivial
 
 end Counters
+
+/-! ## A table of saved predicates: specifications chosen at run time
+
+At the ranks `Nat`, with application labels that save predicates over values (`SavedPredLabel U
+Val`, `NoStepIndex/Tower/Saved.lean`). An entry is a pair of names `(k₁, k₂)`, encoded as a value
+(`encodeName`, injective); the name `k₁` saves the precondition, `k₂` the postcondition (over the
+pairs `(a, v)`), both of a rank `s` below the level `r` of the table. So the entries of this one
+static table are arbitrary specifications of rank below `r`, allocated at run time. -/
+
+section SavedTable
+
+variable {U : Type → Type} [SavedPredLabel U Val]
+
+/-- An injective encoding of the names of invariants at the ranks `Nat` as values. -/
+def encodeName (k : IName Nat) : Val := hl_val((&(Val.lit (.int k.1)), &(Val.lit (.int k.2))))
+
+/-- The encoding of names is injective. -/
+theorem encodeName_injective : Function.Injective encodeName := by
+  intro k k' h
+  simp only [encodeName, Val.pair.injEq, Val.lit.injEq, BaseLit.int.injEq, Int.ofNat_inj] at h
+  exact Prod.ext h.1 h.2
+
+/-- The entry of the pair of names `(k₁, k₂)`. -/
+abbrev savedEntry (k₁ k₂ : IName Nat) : Val := hl_val((&(encodeName k₁), &(encodeName k₂)))
+
+/-- Two entries are equal only for equal names. -/
+theorem savedEntry_inj {k₁ k₂ k₁' k₂' : IName Nat} (h : savedEntry k₁ k₂ = savedEntry k₁' k₂') :
+    k₁ = k₁' ∧ k₂ = k₂' := by
+  simp only [savedEntry, Val.pair.injEq] at h
+  exact ⟨encodeName_injective h.1, encodeName_injective h.2⟩
+
+/-- The precondition of the table of saved predicates: the entry `x = (k₁, k₂)` names, at `k₁`,
+a saved predicate `Φ` of a rank `s` below `r`, and `Φ a` holds. -/
+def savedPre (r : Nat) (x a : Val) : FProp Nat U :=
+  iprop(∃ (s : Nat) (k₁ k₂ : IName Nat) (Φ : Val → Carrier FBase U s),
+    ⌜s < r ∧ x = savedEntry k₁ k₂⌝ ∗ savedPred k₁ (fun b => lift s (Φ b)) ∗ lift s (Φ a))
+
+/-- The postcondition of the table of saved predicates: the entry `x = (k₁, k₂)` names, at `k₂`,
+a saved predicate `Ψ` of a rank `s` below `r`, and `Ψ (a, v)` holds. -/
+def savedPost (r : Nat) (x a v : Val) : FProp Nat U :=
+  iprop(∃ (s : Nat) (k₁ k₂ : IName Nat) (Ψ : Val → Carrier FBase U s),
+    ⌜s < r ∧ x = savedEntry k₁ k₂⌝ ∗ savedPred k₂ (fun b => lift s (Ψ b)) ∗
+      lift s (Ψ hl_val((&a, &v))))
+
+/-- **The table of saved predicates fits at its level `r`**: a saved predicate of rank `s < r`
+has rank `s + 1 ≤ r`, its values rank `s`. -/
+instance tableFits_saved (r : Nat) : TableFits r (savedPre (U := U) r) (savedPost r) :=
+  ⟨fun _ _ => Fits.exists fun _ => Fits.exists fun _ => Fits.exists fun _ => Fits.exists fun _ =>
+      fits_pure_sep fun h => (HasRank.fits_of_le (Rank.succ_le_of_lt h.1)).sep
+        (HasRank.fits_of_le (Rank.le_of_lt h.1)),
+    fun _ _ _ => Fits.exists fun _ => Fits.exists fun _ => Fits.exists fun _ => Fits.exists fun _ =>
+      fits_pure_sep fun h => (HasRank.fits_of_le (Rank.succ_le_of_lt h.1)).sep
+        (HasRank.fits_of_le (Rank.le_of_lt h.1))⟩
+
+variable {r s : Nat} {γ : Nat} {Φ Ψ : Val → Carrier FBase U s}
+
+/-- **The call, with saved predicates**: against an ambient interface that contains the
+interface of the table, at a mask that contains `cut r`, the application `fv a`, from the token of
+`fv` at the entry `(k₁, k₂)`, the saved predicates `Φ` at `k₁` and `Ψ` at `k₂` of a rank `s`
+below `r`, and `Φ a`, returns a value `v` with `Ψ (a, v)`. -/
+theorem pwp_fn_call_saved {S : NSet (IName Nat)} {d : Label Nat FBase U → FProp Nat U}
+    {J : FIface Nat U} [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J]
+    {X : Cfg Nat U → FProp Nat U} {E : NSet (IName Nat)} {Φ' : Val → FProp Nat U}
+    {k₁ k₂ : IName Nat} {fv a : Val} (hs : s < r) (hE : NSet.Subset (cut r) E) :
+    iprop(fnTok γ fv (savedEntry k₁ k₂) ∗ savedPred k₁ (fun b => lift s (Φ b)) ∗
+        savedPred k₂ (fun b => lift s (Ψ b)) ∗ lift s (Φ a) ∗
+        (∀ v, lift s (Ψ hl_val((&a, &v))) -∗ Φ' v)) ⊢
+      pwp S d J X E hl(v(&fv) v(&a)) Φ' := by
+  iintro ⟨#Htok, #H1, #H2, HP, HΦ'⟩
+  iapply pwp_fn_call (r := r) (γ := γ) (Pre := savedPre r) (Post := savedPost r) hE
+  isplitr
+  · iexact Htok
+  isplitl [HP]
+  · rw [savedPre]
+    iexists s, k₁, k₂, Φ
+    isplitr
+    · ipureintro; exact ⟨hs, rfl⟩
+    isplitr
+    · iexact H1
+    · iexact HP
+  · iintro %v HQ
+    rw [savedPost]
+    icases HQ with ⟨%s', %k₁', %k₂', %Ψ', %h, #H2', HQ⟩
+    obtain ⟨rfl, rfl⟩ := savedEntry_inj h.2
+    ihave %he := savedPred_agree $$ [H2 H2']
+    · isplitl
+      · iexact H2
+      · iexact H2'
+    have he' : lift s (Ψ hl_val((&a, &v))) = lift s' (Ψ' hl_val((&a, &v))) := congrFun he _
+    iapply HΦ'
+    rw [he']
+    iexact HQ
+
+/-- **Creation with a specification chosen at run time**: at the level `r`, against a composable
+ambient interface that contains the interface of the table, at any mask, allocate two saved
+predicates of a rank `s` below `r` (`savedPred_alloc`, in a namespace `N` of rank `s` with
+infinitely many names): `Φ`, the precondition, at a name `k₁`, and `Ψ`, the postcondition, at a
+name `k₂`; then create the closure `rec f y := body` at the entry `(k₁, k₂)`. The client gives
+the body for `Φ` and `Ψ`, persistently, and continues with the token and the two saved
+predicates. -/
+theorem pwpAt_fn_create_saved [InvGS Nat FBase U]
+    [SavedPredDec Val (InvGS.interp (I := Nat) (B := FBase) (U := U))] {J : FIface Nat U}
+    [J.Composable] [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J]
+    {X : Cfg Nat U → FProp Nat U} {E : NSet (IName Nat)} {N : Name → Prop}
+    {f y : Binder} {body : Exp} {Φ' : Val → FProp Nat U}
+    (hs : s < r) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+    iprop(∀ k₁ k₂, savedPred k₁ (fun b => lift s (Φ b)) -∗
+        savedPred k₂ (fun b => lift s (Ψ b)) -∗
+        (□ (∀ a, fnTok γ (Val.rec_ f y body) (savedEntry k₁ k₂) -∗ lift s (Φ a) -∗
+            pwpAt r J ⊥ (cut r) ((body.subst f (Val.rec_ f y body)).subst y a)
+              (fun v => lift s (Ψ hl_val((&a, &v)))))) ∗
+          (fnTok γ (Val.rec_ f y body) (savedEntry k₁ k₂) -∗ Φ' (Val.rec_ f y body))) ⊢
+      pwpAt r J X E (Exp.rec_ f y body) Φ' := by
+  iintro H
+  imod savedPred_alloc (D := InvGS.interp) (E := E) (Φ := fun b => lift s (Φ b)) hN
+    (nspace_subset_cut hs) with ⟨%k₁, -, #H1⟩
+  imod savedPred_alloc (D := InvGS.interp) (E := E) (Φ := fun b => lift s (Ψ b)) hN
+    (nspace_subset_cut hs) with ⟨%k₂, -, #H2⟩
+  ihave ⟨#Hbody, HΦ'⟩ := H $$ %k₁ %k₂ H1 H2
+  iapply pwp_fn_create (r := r) (γ := γ) (Pre := savedPre r) (Post := savedPost r)
+    (x := savedEntry k₁ k₂)
+  isplitr [HΦ']
+  · iintro !> %a #Htok HP
+    rw [savedPre]
+    icases HP with ⟨%s', %k₁', %k₂', %Φ'', %h, #H1', HP⟩
+    obtain ⟨rfl, rfl⟩ := savedEntry_inj h.2
+    ihave %he := savedPred_agree $$ [H1 H1']
+    · isplitl
+      · iexact H1
+      · iexact H1'
+    have he' : lift s (Φ a) = lift s' (Φ'' a) := congrFun he _
+    iapply pwp_wand
+    isplitl [HP]
+    · iapply Hbody $$ Htok
+      rw [he']
+      iexact HP
+    · iintro %v HQ
+      rw [savedPost]
+      iexists s, k₁, k₂, Ψ
+      isplitr
+      · ipureintro; exact ⟨hs, rfl⟩
+      isplitr
+      · iexact H2
+      · iexact HQ
+  · iexact HΦ'
+
+end SavedTable
 
 /-! ## The closed world -/
 
