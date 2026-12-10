@@ -55,9 +55,6 @@ authorities of the registries `0` (queues) and `1` (locks), by two `tokFree_take
 
 * The program `main3SV`; the table `counterTab` (`counterTab_loc`, `fits_counterTab`, rank zero,
   `lockLib_counterTab_fitsAt`); the interface `qlLibIface` (composable, framing, fitting).
-* Framing for the queue library, stated here since `Examples/TaskQueueStatic.lean` does not have
-  it: `firstOrder_initCalls`, `persFrame_queueLib`, `sub_queueFamily`, and the bridge of the queue
-  library `pwp_of_queue`.
 * The client: `pwp_of_counterLock` (the bridge of the lock library at an entry of the table),
   `incr_taskWp_tok`, `main3S_spec`, `client3_static`.
 * Linking: `qlLib_link`, `qlLib_closed`; the closed theorem `main3S_safe`.
@@ -81,8 +78,8 @@ authorities of the registries `0` (queues) and `1` (locks), by two `tokFree_take
   table, `rl ≤ r`, and its fitting at `r` is a separate hypothesis of the linking theorems
   (`[(lockLib γl Res).FitsAt r]`), here an instance for every rank.
 * The bridge of one library needs the whole ambient interface to frame persistent propositions,
-  hence also the other library: the queue library needs a framing instance (creation is first order)
-  that its own development did not need.
+  hence also the other library (`persFrame_queueLib` of `Examples/TaskQueueStatic.lean` for the
+  queue library, whose creation is first order; the bridge of the queue is `pwp_of_queue` there).
 * The rules of the clients do not determine the registry, the rank or the table from the expression
   of the call, so they are given (`pwp_init r (γ := γq)`, `pwp_newLock counterTab (γ := γl)`, …).
 * The two registries need not be distinct as a hypothesis: two authorities of one registry cannot
@@ -100,7 +97,7 @@ open HeapLangNotation
 open TaskQueue (QBase QProp Cfg QIface acquireV releaseV putV runTaskV initV queueCalls
   queueIface taskWp NoLabels noLabelDec)
 open TaskQueueStatic (initCalls queueLib queueLibIface queueFam pwp_init pwp_put_tok
-  pwp_runTask_tok queueLib_implements queueFam_alloc)
+  pwp_runTask_tok queueLib_implements queueFam_alloc pwp_of_queue)
 open Lock (newLockV incrV lockIface counterRes fits_counterRes)
 open LockStatic (lockLib lockLibIface lockFam pwp_newLock pwp_acquire_tok pwp_release_tok
   pwp_of_lock lockLib_fitsAt_of_fits lockLib_implements lockFam_alloc)
@@ -154,35 +151,6 @@ instance hasRank_counterTab (x : Val) : HasRank (counterTab (I := I) (U := U) x)
 instance lockLib_counterTab_fitsAt {γ : Nat} {b : I} :
     (lockLib γ (counterTab (I := I) (U := U))).FitsAt b :=
   lockLib_fitsAt_of_fits (fits_counterTab b)
-
-/-! ## Framing for the queue library -/
-
-/-- The creation call of the queue library is first order. (Stated here: not in
-`Examples/TaskQueueStatic.lean`.) -/
-instance firstOrder_initCalls {γ : Nat} : (initCalls (I := I) (U := U) γ).FirstOrder :=
-  ⟨fun _ _ _ _ _ => .rfl⟩
-
-/-- The queue library frames persistent propositions: creation is first order, and the calls of
-the queues frame them (`persFrame_queueCalls`). (Stated here: not in
-`Examples/TaskQueueStatic.lean`.) -/
-instance persFrame_queueLib {r : I} {γ : Nat} : (queueLib (U := U) r γ).PersFrame :=
-  CallSpec.persFrame_union
-
-/-- The family of the queues' calls is contained in every interface that contains the interface of
-the queue library. (Stated here: not in `Examples/TaskQueueStatic.lean`.) -/
-instance sub_queueFamily {r : I} {γ : Nat} {J : QIface I U} [h : Iface.Sub (queueLibIface r γ) J] :
-    Iface.Sub (CallSpec.family (tok γ) (queueCalls r)).iface J :=
-  ⟨Iface.le_trans CallSpec.iface_le_union_right h.le⟩
-
-/-- **The bridge of the queue library.** Given the token of the queue `q`, a weakest precondition
-against the per-instance interface `queueIface r q` joined with an ambient interface `J` that
-contains the interface of the library and frames persistent propositions is one against `J`
-(`CallSpec.pwp_of_instance`). (Stated here: not in `Examples/TaskQueueStatic.lean`.) -/
-theorem pwp_of_queue {r : I} {γ : Nat} {S : NSet (IName I)} {d : Label I QBase U → QProp I U}
-    {J : QIface I U} [Iface.Sub (queueLibIface r γ) J] [J.PersFrame] {X : Cfg I U → QProp I U}
-    {E : NSet (IName I)} {e : Exp} {Φ : Val → QProp I U} {q : Val} :
-    tok γ q ∗ pwp S d (queueIface r q ∪ J) X E e Φ ⊢ pwp S d J X E e Φ :=
-  CallSpec.pwp_of_instance (tok := tok γ) (C := queueCalls r) (h := q)
 
 /-! ## The interface of the program -/
 
