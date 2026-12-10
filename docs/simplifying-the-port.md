@@ -1,8 +1,55 @@
 # Simplifying the port without step-indexing
 
-> Draft.  §2.2, §2.3, §4, §5 and §12 cite `Program/WeakestPre.lean`, `Fixpoint/GPaco.lean` and
-> `Fixpoint/Simulation.lean` as they will be after a rewrite that is in progress.  This notice
-> goes when it is merged.
+> **Status: unfinished draft.**  The work stopped before the final pass.  What is checked and
+> what is not:
+>
+> - §3 (the floor) is checked: in the prototype, and on a copy of the port (**[T]**, the first
+>   two commits of the trial branch, rebuilt by the author of this document).
+> - §6.2 (the guarantee at an explicit rank) was tried on the same branch (its last five
+>   commits, tip `a46c0a5`): four new files, `Lantana/Trace/GuaranteeAt.lean`,
+>   `Trace/GuaranteeAtInfer.lean`, `Trace/Adequacy/TemporalAt.lean`,
+>   `HeapLang/Examples/HandoffGuarAt.lean`.  The trial's report says: every structural rule
+>   and every state rule holds at one explicit rank with no side condition; only the leaves
+>   that read a registry entry compare ranks; the port's rules are corollaries of one to
+>   three lines; the instance file needs 5 `HasRank` and 5 `RankLe` arguments where the
+>   port's needs 94 and 43; the handoff's guarantee is found at the default
+>   `synthInstance.maxSize`; the adequacy premise loses `IPropAt`, while `regEntryInterp`
+>   keeps its subtype.  **This report was not re-verified by the author** (the builds were not
+>   re-run), and the text of §6.2 below still describes the idea as untried.
+> - §2.2, §2.3, §4 and §5 were written before the rewrite of the prototype's judgment was
+>   merged, and **two of their claims are wrong as written**:
+>   1. *Linking is not an instance of `gpaco_sim`.*  `gpaco_sim` simulates a step from every
+>      family; the obligation of linking is at the client's own judgment only.  The theorem
+>      linking should rest on is `gpaco_bot_sim` (`Fixpoint/Simulation.lean`, proved): for a
+>      left adjoint `ρ` that maps the closure into the closure, the image of
+>      `P = gpaco F₁ clo₁ ⊥ ⊥` is below the target if the image of one step from `P` is, with
+>      **no compatibility of the closure with the step**.  The prototype's `pwp_link` is not
+>      yet proved from it: it still asks `[J.Composable]` and goes through the unfolding of
+>      the client's judgment (`pwp_sim`).
+>   2. *"No law is asked of the interface" is false for the present `pwp_link`.*  With the
+>      obligation restricted to masks that contain the library's names, linking against an
+>      arbitrary interface is false (an operation offered only at the empty mask).  **[A]**
+>      With `gpaco_bot_sim` and `ρ W a := R ∗ W a` linking should hold for every monotone
+>      interface when each operation is implemented at every mask at which the interface
+>      offers it (the mask requirement is then part of the interface); with the obligation
+>      restricted to masks that contain the names, monotonicity of the interface in the mask
+>      should suffice.  Neither is proved.  For the port this would mean that linking needs
+>      only that framing a persistent handle commutes with the four closures and with
+>      `lwp.pre`; no weak compatibility of the closures with the interface, so the question
+>      about `stateInterpClo` in §4 would not arise.  Not tried on the port.
+>   What does hold in the prototype after the rewrite (**[P]**, `Program/WeakestPre.lean`):
+>   the judgment is `gwp S d J r g = gpaco (wpStep S d J) (wpClo S d) r g`; bind,
+>   consequence, frame, mask and update rules at any hypotheses and any interface; the
+>   Lean-level coinduction principles `gwp_cofix`, `gwp_cofix_indexed`; joint monotonicity
+>   (`pwp_mono_world`) and the change of interface under a persistent proposition
+>   (`pwp_mono_iface_pers`) with no condition on the interface, as instances of `gpaco_sim`.
+>   Composability of the interface is still needed for unfolding (`pwp_unfold`,
+>   `pwp_value_inv`), for fitting over a cut (`fits_pwp_bot`), for a bind whose continuation
+>   is in the guarded hypothesis (`gwp_bind_guarded`), and for linking.  Making the interface
+>   of a call specification the bare specification (no closure under evaluation contexts)
+>   breaks unfolding and fitting.
+> - The trial branch is `agent/no-step-index-port-floor-trial` at `a46c0a5` (seven commits on
+>   `fd52916`); where the text says `9740d38` it means its first two commits.
 
 This document proposes simplifications of the port of Lantana to the model without
 step-indexing (branch `agent/no-step-index-port`, head `fd52916`, described there in
