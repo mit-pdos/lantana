@@ -207,7 +207,7 @@ theorem decr_pwp {X : Cfg I U → QProp I U} (hNx : NSet.Subset (nspace Rank.zer
     iapply pwp_store $$ Hc
     iintro Hc
     hl_pures
-    iapply pwp_put (f := decrV) (a := decrArg q x c (n - 1))
+    iapply pwp_put (r := r) (f := decrV) (a := decrArg q x c (n - 1))
     isplitl [Hc]
     · iapply hX hn
       isplitl [Hc]
@@ -221,7 +221,7 @@ theorem decr_pwp {X : Cfg I U → QProp I U} (hNx : NSet.Subset (nspace Rank.zer
 induction hypothesis. No coinduction is needed: the self-reference of `decr` is well
 founded. -/
 theorem decr_spec (hNx : NSet.Subset (nspace Rank.zero Nx) (cut r)) (n : Int) :
-    decrRes Nx x c ⊢ taskWp D r q decrV (decrArg q x c n) := by
+    decrRes Nx x c ⊢ taskWp D r (queueIface r q) decrV (decrArg q x c n) := by
   induction h : n.toNat generalizing n with
   | zero =>
     exact (decr_pwp (X := fun a => pwp (cut r) (dec D) (queueIface r q) ⊥ a.1 a.2.1 a.2.2) hNx
@@ -258,7 +258,7 @@ theorem decrHyp_pwp (hNx : NSet.Subset (nspace Rank.zero Nx) (cut r)) (a : Cfg I
 /-- The same by coinduction (`pwp_pcoind`), with the family of `decr` at every argument and no
 induction on `n`. -/
 theorem decr_spec_coind (hNx : NSet.Subset (nspace Rank.zero Nx) (cut r)) (n : Int) :
-    decrRes Nx x c ⊢ taskWp D r q decrV (decrArg q x c n) := by
+    decrRes Nx x c ⊢ taskWp D r (queueIface r q) decrV (decrArg q x c n) := by
   iintro H
   iapply pwp_pcoind (decrHyp_pwp (D := D) hNx)
   iexists n
@@ -279,7 +279,7 @@ theorem foreverHyp_pwp (a : Cfg I U) :
   subst ha
   hl_rec
   hl_pures
-  iapply pwp_put (f := foreverV) (a := q)
+  iapply pwp_put (r := r) (f := foreverV) (a := q)
   isplitl []
   · ileft
     ipureintro; rfl
@@ -287,13 +287,13 @@ theorem foreverHyp_pwp (a : Cfg I U) :
 
 /-- The self-putting task satisfies the specification of a task, by the coinduction of `pwp`. It
 has no well-founded justification: it puts itself back for ever. -/
-theorem forever_spec : ⊢ taskWp D r q foreverV q := by
+theorem forever_spec : ⊢ taskWp D r (queueIface r q) foreverV q := by
   iapply pwp_pcoind (foreverHyp_pwp (D := D))
   ipureintro; rfl
 
 /-- The helper satisfies the specification of a task: after its β-step it is at the call
 `runTask`. -/
-theorem helper_spec : ⊢ taskWp D r q helperV q := by
+theorem helper_spec : ⊢ taskWp D r (queueIface r q) helperV q := by
   hl_rec
   iapply pwp_runTask (NSet.Subset.refl _)
   iintro %v
@@ -301,7 +301,7 @@ theorem helper_spec : ⊢ taskWp D r q helperV q := by
 
 /-- The second helper satisfies the specification of a task: its first call of `runTask` is in
 the evaluation context `□; runTask q`, focused by the bind rule (`pwp_seq`). -/
-theorem helper2_spec : ⊢ taskWp D r q helper2V q := by
+theorem helper2_spec : ⊢ taskWp D r (queueIface r q) helper2V q := by
   hl_rec
   iapply pwp_seq
   iapply pwp_runTask (NSet.Subset.refl _)
@@ -352,13 +352,13 @@ theorem main_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l �
   · iexists _
     iexact Hx
   iapply pwp_seq
-  iapply pwp_put
+  iapply pwp_put (r := r)
   isplitl []
   · iright
     iapply helper_spec
   hl_pures
   iapply pwp_seq
-  iapply pwp_put
+  iapply pwp_put (r := r)
   isplitl []
   · iright
     iapply forever_spec
