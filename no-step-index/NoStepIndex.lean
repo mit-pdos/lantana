@@ -29,6 +29,7 @@ import NoStepIndex.Program.Heap
 import NoStepIndex.Program.Tokens
 import NoStepIndex.Program.HeapLang
 import NoStepIndex.Program.Compose
+import NoStepIndex.Scoped.Instance
 import NoStepIndex.Tower.Rank
 import NoStepIndex.Tower.World
 import NoStepIndex.Tower.IProp
@@ -79,6 +80,7 @@ import NoStepIndex.Examples.TaskQueueLock
 import NoStepIndex.Examples.LockStatic
 import NoStepIndex.Examples.TaskQueueLockStatic
 import NoStepIndex.Examples.LockHandle
+import NoStepIndex.Examples.LockScoped
 import NoStepIndex.Examples.TaskQueueWorlds
 import NoStepIndex.Examples.Kernel.Machine
 import NoStepIndex.Examples.Kernel.Rules
