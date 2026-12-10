@@ -766,9 +766,12 @@ operation is callable given a handle.  The prototype now has this notion once:
 `CallSpec.Callable C S d J T R` is the rule of a call of `C` from a persistent handle `R` at
 the masks that contain the names `T`, and an interface that contains `C` gives it as well
 (`Program/Compose.lean`: `Callable.of_sub`, `Callable.of_closed`).  A library built on another
-states its operations once from it.  **[P]** `Examples/TaskQueue.lean`: the queue is the lock
-library's client; `put` and `take` are proved once from a callable lock
-(`put_spec_of_callable`, `take_spec_of_callable`), and the queue is linked with the lock in
+states its operations once from it.  **[P]** `Examples/LockedQueue.lean`,
+`Examples/TaskQueue.lean`: the queue is the lock library's client; `put` and `take` are proved
+once from a callable lock, for any element predicate (`LockedQueue.gwp_put`, `gwp_take`; the
+shape of the port's generic `isQueue ql γ ℓ` over an element predicate), and the storing
+queue, the floor queue and the token queue are that queue at a judgment, a floor and a token
+(`put_spec_of_callable`, `take_spec_of_callable` for the first).  The queue is linked with the lock in
 one step by the lock's handle (`queue_implements`, `queue_link`) or in two with the lock in
 the residual interface (`queue_implements_iface`, `queue_link_two`).  For the port this is a
 way to state `putTask` and the functions that run tasks once, for the plain and the
