@@ -1,9 +1,119 @@
 import NoStepIndex.Examples.TaskQueueClient
 import NoStepIndex.Tower.InvFam
 
-/-! # The task queue as a static library
+/-! # The task queue as a static library: creation is a call, instances are tokens
 
-(docstring to come) -/
+The interface of the queue of `Examples/TaskQueue.lean` is *per instance*: `queueIface r q`
+mentions the run-time value `q` of one queue, and the lock invariant of a queue mentions the
+ambient interface. A program that creates a queue is verified in two parts (the creation at the
+host, the rest against the interface of that queue), linked after the creation; the number of
+queues is fixed by the proof. Here the queue is a *static library*: one interface, fixed before
+the program runs, in which creation is itself an operation and each queue is used through a
+persistent ghost token. The code of the queue does not change (`initV`, `putV`, `runTaskV`,
+`workerV`); `init`, the fork of the worker included, is the creation operation.
+
+**The interface** (`queueLib r γ`, at the rank `r` of the queues, over the registry `γ` of the
+token interface `TokenG`, `Program/Tokens.lean`; the base algebra `QBase` carries the registry of
+values `RegCam Val`):
+
+    init #()       at any mask,  returns some `q` with `tok γ q`             (`initCalls γ`)
+    put q (f, a)   given `tok γ q`: the call `put` of `queueCalls r q`
+    runTask q      given `tok γ q`: the call `runTask` of `queueCalls r q`
+
+The second and third lines are the family over tokens `CallSpec.family (tok γ) (queueCalls r)`
+(`Program/Compose.lean`). No run-time value occurs in the interface: a queue is named by its
+token, which is ownership of the base, of rank zero (`HasRank.tok`), so it fits at every rank:
+the interface preserves fitting at `r` (`queueLib_fitsAt`, by `CallSpec.FitsAt.family_of_hasRank`
+for the family), a task specified against it is stored in a queue as it is (`fits_taskWp`), and
+a task may hold the tokens of queues in its specification.
+
+**The rules of the clients**, against any composable ambient interface `J` that contains the
+interface of the library, over any domain, at any coinduction hypothesis: `pwp_init` (the call
+returns a queue with its token), `pwp_put_tok` and `pwp_runTask_tok` (the rules `pwp_put` and
+`pwp_runTask` of the per-instance interface, with the token), `pwp_worker_tok` (the worker as a
+client, from the token, by coinduction).
+
+**The handle** of the library is one *master invariant* that holds the handles of all registered
+queues, an invariant family over the tokens of `γ` (`Tower/InvFam.lean`):
+
+    queueFam r N M γ J  :=  invFam M γ (λ q, isQueue r N q J)
+
+The handle `isQueue r N q J` of a queue has the rank `Rank.succ r`; the master invariant is in
+the namespace `M` at that rank, so its names are `nspace (Rank.succ r) M` and the handle
+`queueFam` has the rank `Rank.succ (Rank.succ r)`.
+
+| Iris | here |
+|---|---|
+| `inv N P`, the handle of one invariant | `tok γ q`: a persistent token, of rank zero |
+| `wsat`: the bodies of all allocated invariants | `queueFam`: one invariant that holds the handles `isQueue r N q J` of the registered queues, of rank `Rank.succ r` |
+| allocation of `inv N P`, at any time | the implementation of `init`: `isQueue_alloc`, then `invFam_register` (which gives the token) |
+| opening `inv N P` with its handle | `invFam_lookup`: the master invariant and the token give the queue's handle, whose lock invariant is then opened (`queue_implements`) |
+| `wsat`, owned from the start | the master invariant, allocated before the program starts (`queueFam_alloc`, from `tokAuth γ []`, from the free registries `tokFree []` of the initial base) |
+| `newQueue` returning the handle | the creation call `init #()` (`initCalls γ`): returns `q` and `tok γ q` |
+| `put`, `runTask` with the handle | the calls of the family: `put q`, `runTask q` with `tok γ q` |
+
+**The implementation, stated once** (`queueLib_implements`): for every composable ambient
+interface `J` that preserves fitting at `r` and contains the interface of the library, and every
+residual interface `J'`, the master invariant implements the calls of the library made by clients
+at the level `r` against `J`, with the names `nspace r N ∪ nspace (Rank.succ r) M`, in every
+larger linking context. It is the union (`Implements.union_shared`, the same names and handle)
+of the family part, `Implements.family` from the per-instance `queue_implements` (raised to the
+common names by `Implements.mono`) with the lookup `invFam_lookup`, and of the creation part,
+`initCalls_implements`: the code of `init` runs at the host (two allocations), the queue's
+invariant is allocated for the ambient interface `J` (`isQueue_alloc`) and registered
+(`invFam_register`), the worker is forked, and `q` is returned with its token. The forked worker
+is a *client* thread: it is verified against `J` at the level `r` by `pwp_worker_tok` (from the
+token), handed to the linked family by `linked_intro`, and the fork, which is not in tail position
+(`fork (worker q); q`), puts it into the coinduction hypothesis of the implementation, the linked
+family (`pwp_fork_hyp_reshape`, `Program/HeapLang.lean`).
+
+**Linking** (`queueLib_link`, by `CallSpec.pwpAt_link_names` with the names of the queues and of
+the master invariant): a client at the level `r` against the interface of the library, with the
+master invariant whose queues store tasks against that interface, is a closed program at every
+level `b` above `Rank.succ r`. With the allocation of the master invariant (`queueFam_alloc`):
+`queueLib_closed`, from `tokAuth γ []` and one client proof at the level `r`. A program that
+creates queues and uses them is one proof against one interface, linked once, with one master
+invariant allocated before it starts; the number of queues it creates need not be known
+(`Examples/TaskQueueStaticClient.lean`: a task that creates a queue each time it runs, and two
+queues with a task that holds both tokens).
+
+## What is shown
+
+* The interface: `initCalls`, `queueLib`, `queueLibIface`; fitting (`initCalls_fitsAt` at every
+  rank, `queueLib_fitsAt_of_le`, the instance `queueLib_fitsAt`).
+* The rules of the clients: `pwp_init`, `pwp_put_tok`, `pwp_runTask_tok`, `pwp_worker_tok`.
+* The handle `queueFam` (persistent, of rank `Rank.succ (Rank.succ r)`) and its allocation
+  `queueFam_alloc`.
+* The implementation: `initCalls_implements`, `queueLib_implements`.
+* Linking: `queueLib_link`, `queueLib_closed`.
+
+## What is not shown
+
+* One library has one rank `r` and one namespace `N` for all its queues; queues of another rank
+  are another library (another registry name `γ`).
+* A token is never revoked and a queue is never deallocated (`invFam` has no removal).
+* The tasks of the per-instance examples (`Examples/TaskQueueClient.lean`), proved against
+  `queueIface r q`, are not moved to the interface of the library: that interface contains the
+  calls of `q` only under the token `tok γ q`, which is not a containment of interfaces
+  (`Iface.Sub`); it would take a rule that frames a persistent resource through `pwp`. The tasks
+  here are proved against the interface of the library directly.
+* As in `Examples/TaskQueue.lean`: safety only, the postcondition of a task is `True`, nothing
+  about fairness or liveness.
+
+## Compared with the per-instance interface
+
+A program that creates queues is one proof against one interface, linked once, and the number of
+queues need not be known when it is linked. What it costs:
+
+* the rules of the clients do not determine the rank `r` and the registry `γ` of the library from
+  the expression of the call, so they are given (`pwp_init r (γ := γ)`, …);
+* a call of a queue needs the queue's token in the client's context; the token is persistent and
+  of rank zero, but every specification that calls a queue carries it (`ping_spec`);
+* the master invariant is one rank above the queues, so the library is linked at a level above
+  `Rank.succ r`, one level higher than a queue linked alone (`queue_link`, above `r`);
+* the implementation of creation runs client code (the forked worker calls the library), so it
+  asks the ambient interface to contain the interface of the library, and the fork, in the middle
+  of `init`, needed the rule `pwp_fork_hyp_ctx` (`Program/HeapLang.lean`). -/
 
 noncomputable section
 
@@ -77,7 +187,18 @@ search. -/
 instance queueLib_fitsAt {r : I} {γ : Nat} : (queueLib (U := U) r γ).FitsAt r :=
   queueLib_fitsAt_of_le Rank.le_rfl
 
-example {r : I} {γ : Nat} : (queueLibIface (U := U) r γ).FitsAt r := inferInstance
+/-- The interface of the library preserves fitting at `r` (by instance search, through
+`Iface.FitsAt.callSpec_iface`), and so does the family of the queues' calls alone
+(`CallSpec.FitsAt.family_of_hasRank`: the tokens have rank zero). -/
+example {r : I} {γ : Nat} : (queueLibIface (U := U) r γ).FitsAt r ∧
+    (CallSpec.family (tok γ) (queueCalls (U := U) r)).FitsAt r :=
+  ⟨inferInstance, inferInstance⟩
+
+/-- A task specified against the interface of the library fits at the rank `r` of the queues: it
+is stored in a queue of the library as it is (`fits_taskWp`). -/
+example [InvGS I QBase U] {r : I} {γ : Nat} (f a : Val) :
+    Fits r (taskWp r (queueLibIface (U := U) r γ) f a) :=
+  fits_taskWp f a
 
 /-! ## The rules of the clients -/
 

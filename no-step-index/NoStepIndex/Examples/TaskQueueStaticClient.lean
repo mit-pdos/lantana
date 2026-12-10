@@ -1,8 +1,38 @@
 import NoStepIndex.Examples.TaskQueueStatic
 
-/-! # Clients of the static queue library
+/-! # Clients of the static queue library: queues created at run time
 
-(docstring to come) -/
+Two programs that create queues and use them, each verified as one client of the static library
+of `Examples/TaskQueueStatic.lean` (one proof against `queueLibIface r γ`, linked once), and safe
+from the empty heap.
+
+    spawn     := rec spawn x := let q := init #(); put q (spawn, x)
+    mainSpawn := λ _, let q := init #(); put q (spawn, #())
+    ping      := rec ping p := put (snd p) (ping, (snd p, fst p))
+    mainPing  := λ _, let q1 := init #(); let q2 := init #(); put q1 (ping, (q1, q2))
+
+* **`spawn`** creates a queue each time it runs and puts itself into the new queue, whose worker
+  runs it again: the number of queues and of workers is unbounded and not known when the program
+  is linked, so the program has no statement against the per-instance interface. Its
+  specification as a task (`spawn_spec`, at every argument, against every composable ambient
+  interface that contains the interface of the library) is by the coinduction of `pwp`: the rule
+  of `init` gives the token of the new queue, and the task put into it is the coinduction
+  hypothesis (`spawnHyp_pwp`). `mainSpawn_spec` is one client proof.
+* **`ping`** on two queues `(x, y)` puts `ping` on `(y, x)` into `y`, so the task bounces between
+  the two queues for ever. Its specification (`ping_spec`) is proved from the two tokens, which are
+  persistent and stay in the context of the proof (the coinduction hypothesis `pingHyp` carries
+  them); nothing about tokens appears in what the queue stores, the task's `pwp`.
+  `mainPing_spec` is one client proof: two creations, then the rule of `put` with the token of
+  `q1`.
+* **The closed world**: `mainSpawn_safe` and `mainPing_safe` (`pwpAt_adequacy_init`, from the
+  empty heap, at the ranks `Nat` with no application labels; the queues at rank `1`, the master
+  invariant at rank `2`, the program at the level `3`). The initial base is
+  `heapInit (heapOf default) [] (RegCam.free [])`; its free registries give the authority of the
+  registry `0` (`tokFree_take`), from which `queueLib_closed` allocates the master invariant and
+  links the library. No thread of any reachable configuration is stuck: the main thread, the
+  workers of all the queues created, and the tasks they run.
+
+Safety only (partial `pwp`): nothing says that a worker ever runs a task. -/
 
 noncomputable section
 

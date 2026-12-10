@@ -136,7 +136,16 @@ does the work:
 
 What it costs: the queue's operations are verified at the host and the clients below, so a
 program that creates the queue and then uses it (`main`) is linked after the creation
-(`queue_link` applied to the rest of the program, in `main_spec`). -/
+(`queue_link` applied to the rest of the program, in `main_spec`).
+
+## The static form
+
+`Examples/TaskQueueStatic.lean` gives the queue as a static library: one interface, fixed before
+the program runs, in which creation (`init`) is a call that returns a persistent token `tok γ q`,
+and the calls of a queue are given its token; one master invariant (an invariant family) holds
+the handles `isQueue` of all registered queues. A program that creates queues and uses them is
+then one proof, linked once (`Examples/TaskQueueStaticClient.lean`). The ghost slot `RegCam Val`
+of `QBase` is the registry of those tokens; it is unused in this file. -/
 
 noncomputable section
 
