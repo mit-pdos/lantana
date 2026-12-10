@@ -2,27 +2,30 @@ import NoStepIndex.Examples.Kernel.Rules
 import NoStepIndex.Tower.FitsTac
 import NoStepIndex.Tower.Invariants
 
-/-! # A context store for the machine's `swtch`
+/-! # A context store for the machine's context switch
 
-A thread of the machine of `Examples/Kernel/Machine.lean` that executes `swtch`
-(`mem[a0] := ra; ra := mem[t0]; pc := mem[t0]`) parks its own continuation in the save cell
-`mem[a0]` and resumes the context whose save cell is `mem[t0]`. With step-indexing the parked
-continuation is a guarded recursive predicate holding a weakest precondition. Here it is stored
-natively, in one invariant of rank `b`: the *store*.
+A thread of the machine of `Examples/Kernel/Machine.lean` that switches contexts (by the `swtch`
+instruction, `mem[a0] := ra; ra := mem[t0]; pc := mem[t0]`, or by a routine of several
+instructions with the same effect) parks its own continuation in the save cell `mem[a0]` and
+resumes the context whose save cell is `mem[t0]`. With step-indexing the parked continuation is a
+guarded recursive predicate holding a weakest precondition. Here it is stored natively, in one
+invariant of rank `b`: the *store*.
 
 **The interface.** Thread code is verified over the cut at `b` (`S := cut b`) by the weakest
 precondition (`Program/WeakestPre.lean`) against the interface of the store, at the empty
-hypothesis, `kwp b D P Sw cs Pay := pwp (cut b) (dec D) (storeIface b D P Sw cs Pay) ⊥`. The interface
-`storeIface` has three operations:
+hypothesis, `kwp b D P Sw cs Pay := pwp (cut b) (dec D) (storeIface b D P Sw cs Pay) ⊥`. The
+interface is parameterized by the *switch points* `Sw : Nat → Prop`, the addresses where a thread
+switches; what code is there is not part of it. `storeIface` has three operations:
 
-* `swtchSpec`, the `swtch` instruction of hart `h`, at any mask that contains `cut b`, switching
-  from the context `old` to the context `new` (both in the list `cs` of contexts; a context `c` is
-  the address of its save cell `Cell.mem c`). The caller gives its registers, its own save cell,
-  the token `tokB old` ("the running code is `old`"), the token `tokA new` (the right to resume
-  `new`), a wand that builds the *payload* `Pay new h` for the target from what the caller still
-  has and the token `tokA old` it gets back, and its own continuation, an *opaque* wand into the
-  family of continuations `W` at the mask `cut b`, to be resumed at its return address `aret` on
-  any hart `h'` with the payload `Pay old h'`. Nothing is assumed about the target's code.
+* `swtchSpec`, the switch of hart `h` at a switch point `asw` (`Sw asw`), at any mask that
+  contains `cut b`, from the context `old` to the context `new` (both in the list `cs` of
+  contexts; a context `c` is the address of its save cell `Cell.mem c`). The caller gives its
+  registers, its own save cell, the token `tokB old` ("the running code is `old`"), the token
+  `tokA new` (the right to resume `new`), a wand that builds the *payload* `Pay new h` for the
+  target from what the caller still has and the token `tokA old` it gets back, and its own
+  continuation, an *opaque* wand into the family of continuations `W` at the mask `cut b`, to be
+  resumed at its return address `aret` on any hart `h'` with the payload `Pay old h'`. Nothing is
+  assumed about the target's code.
 * `depositSpec`, for code that creates a context (a fork): a ghost-only operation that parks the
   continuation `resume W c a` of a new context `c` with its save cell and `tokB c`, in exchange
   for `tokA c`, followed by an ordinary step.
@@ -36,9 +39,10 @@ hypothesis, `kwp b D P Sw cs Pay := pwp (cut b) (dec D) (storeIface b D P Sw cs 
 its continuation, `resume` at `a` into `kwp`) with `tokB c`, or `tokA c`. The two tokens are
 exclusive ghost cells (`Cell.ghost (2 c)`, `Cell.ghost (2 c + 1)`, which no instruction touches):
 resuming `c` with `tokA c` finds the record and `tokB c` and leaves `tokA c`; depositing with
-`tokB c` finds `tokA c` and leaves the record and `tokB c`. The record fits at `b` because `kwp`
-does (`fits_pwp_bot`, with the interface preserving fitting, `fits_storeIface`) and the payloads do
-(`PayFits`); so the store has rank `b` (`hasRank_store`).
+`tokB c` finds `tokA c` and leaves the record and `tokB c`. A switch does both at once
+(`slots_exchange`). The record fits at `b` because `kwp` does (`fits_pwp_bot`, with the interface
+preserving fitting, `fits_storeIface`) and the payloads do (`PayFits`); so the store has rank `b`
+(`hasRank_store`).
 
 **Composability.** The interface is composable (`composable_storeIface`): every evaluation
 context of the machine is the identity (`context_eq`), there are no values, and each operation
@@ -49,26 +53,30 @@ interface: a thread's specification holds at any larger mask and over any larger
 (`kwp_mono_world`).
 
 **Linking.** Every operation at a mask that contains `T` is implemented by real steps over
-`S ∪ T` at that mask (`storeIface_linked`, the hypothesis of `pwp_link`): the switch is the
-machine rule of `swtch` with the store opened around the step (`swtch_linked`): the target's
-record is taken out with `tokA new`, the caller's continuation is deposited as the record of
-`old` in exchange for `tokA old`, the store is closed, the payload is built and the target's
-continuation, at `cut b`, is resumed at the caller's mask (`gwp_mask_mono`), landing in the
-linked family; the deposit and the withdrawal swap the tokens around an ordinary step
-(`deposit_linked`, `withdraw_linked`). The corollary `store_wp`: the store's handle and `kwp`
-over `S` at the mask `S` give a weakest precondition against the empty interface at the empty
-hypothesis over `S ∪ T` at the mask `S ∪ T`, for every thread (`run h` and `boot`), to which
-`pwp_adequacy` applies.
+`S ∪ T` at that mask (`storeIface_linked`, the hypothesis of `pwp_link`). The deposit and the
+withdrawal swap the tokens around an ordinary step (`deposit_linked`, `withdraw_linked`), for
+every `Sw`. The switch depends on the code at the switch points, so its implementation is a
+hypothesis (`SwtchLinked`); `store_wp` takes it: the store's handle and `kwp` over `S` at the
+mask `S` give a weakest precondition against the empty interface at the empty hypothesis over
+`S ∪ T` at the mask `S ∪ T`, for every thread (`run h` and `boot`), to which `pwp_adequacy`
+applies. The `swtch` instruction is one implementation, at the switch points `IsSwtch P`
+(`swtch_linked`, `store_wp_swtch`): the machine rule of `swtch` with the store opened around the
+step, in which the target's record is taken out with `tokA new` and the caller's continuation is
+deposited as the record of `old` in exchange for `tokA old` (`slots_exchange`); the store is
+closed, the payload is built and the target's continuation, at `cut b`, is resumed at the
+caller's mask (`gwp_mask_mono`), landing in the linked family. A routine of three instructions is
+another (`Examples/Kernel/SwtchRoutine.lean`).
 
-**The client rules.** `step_swtch_iface` (the switch), `step_deposit_iface` (the deposit) and
-`step_withdraw_iface` (the withdrawal), in the style of `Rules.lean`, for any pair `(V, W)` with
-`hsw : ∀ a, swtchSpec V a ⊢ W a` (resp. `hdep`, `hwd`); the two pairs that matter are
-`(kwp, kwp)` (`kwp_hstep`, `kwp_hsw`, `kwp_hdep`, `kwp_hwd`) and `(X ∨ pwp X, pwp X)`
+**The client rules.** `step_swtch_iface` (the switch, at a switch point), `step_deposit_iface`
+(the deposit) and `step_withdraw_iface` (the withdrawal), in the style of `Rules.lean`, for any
+pair `(V, W)` with `hsw : ∀ a, swtchSpec V a ⊢ W a` (resp. `hdep`, `hwd`); the two pairs that
+matter are `(kwp, kwp)` (`kwp_hstep`, `kwp_hsw`, `kwp_hdep`, `kwp_hwd`) and `(X ∨ pwp X, pwp X)`
 (`pwp_hstep` of `Rules.lean`, `pwp_hsw`, `pwp_hdep`, `pwp_hwd`).
 
 Everything is generic in the rank type `I`, the rank `b`, the interpretation `D` of the
-application labels (stratified), the program `P`, the contexts `cs` and the payloads `Pay`. All
-postconditions are equal, since there are no values (`post_eq`); the record uses `post0`. -/
+application labels (stratified), the program `P`, the switch points `Sw`, the contexts `cs` and
+the payloads `Pay`. All postconditions are equal, since there are no values (`post_eq`); the
+record uses `post0`. -/
 
 noncomputable section
 
@@ -201,7 +209,7 @@ section defs
 variable (b : I) (D : (r : I) → U (Carrier KBase U r) → KProp I U) (P : Program)
   (Sw : Nat → Prop) (cs : List Nat) (Pay : Nat → Nat → KProp I U)
 
-/-- The interface of the store: a switch, a deposit or a withdrawal. -/
+/-- The interface of the store at the switch points `Sw`: a switch, a deposit or a withdrawal. -/
 def storeIface : Iface (KProp I U) (IName I) (MExpr P) Empty where
   op W a :=
     iprop(swtchSpec b P Sw cs Pay W a ∨ depositSpec b D P cs Pay W a ∨ withdrawSpec b D P cs W a)
@@ -211,7 +219,8 @@ def storeIface : Iface (KProp I U) (IName I) (MExpr P) Empty where
 /-- The interface of the store at a family and a configuration. -/
 theorem storeIface_eq (W : KCfg I U P → KProp I U) (a : KCfg I U P) :
     storeIface b D P Sw cs Pay W a =
-      iprop(swtchSpec b P Sw cs Pay W a ∨ depositSpec b D P cs Pay W a ∨ withdrawSpec b D P cs W a) :=
+      iprop(swtchSpec b P Sw cs Pay W a ∨ depositSpec b D P cs Pay W a ∨
+        withdrawSpec b D P cs W a) :=
   rfl
 
 /-- The weakest precondition of thread code: over the cut at `b`, with the store's interface, at

@@ -10,8 +10,9 @@ record in the store from the start. Here process `1` does not exist at boot: its
 its context. Process `0` owns what is needed to create it, its *birth resources* (`childBirth`):
 `tokB` of its context, its save cell and its private cells.
 
-**The program** (`forkProg`): the scheduler, `yield` and the two processes of `Coop.lean`
-(`procA` at `27`, `procB` at `33`), and the parent's prologue `PARENT` (`44`):
+**The program** (`forkProg`): the scheduler, the switch as the `swtch` instruction, `yield` and
+the two processes of `Coop.lean` (`procA` at `27`, `procB` at `33`), and the parent's prologue
+`PARENT` (`44`):
 
     44  li    k0, 1
     45  li    a0, CHILD             ; CHILD = procB (33)
@@ -22,7 +23,8 @@ its context. Process `0` owns what is needed to create it, its *birth resources*
 
 so the parent, once it has created the child, is `procA` as process `0`, and the child is `procB`
 as process `1`: each process's code is verified once, against the interface, whether its record
-is in the store from the start or deposited at run time.
+is in the store from the start or deposited at run time. As in `Coop.lean`, everything up to the
+program holds for all switch points `Sw` at which `yield` calls the switch.
 
 **The fork** (`fork_spec`, in continuation-passing style at a pair `(V, W)` of the client rules).
 The parent writes the child's entry address into the child's save cell; then, just before the
@@ -371,8 +373,8 @@ theorem fork_wp [Stratified D] {Φ : Empty → KProp Nat U} :
   -- the store: the schedulers' slots and the child's hold `tokA`; the parent's its initial
   -- record, which keeps the child's birth resources
   imod store_alloc (D := D) (P := forkProg) (Sw := IsSwtch forkProg) (cs := coopCs)
-    (Pay := coopPay) (E := coopDom) (fun l => exists_not_mem l) hstore $$ [HA0 HA1 Hctx0 HBp0 Hc0 Hctx1 HBp1 Hc1 Hx1 HAp1]
-    with #HS
+    (Pay := coopPay) (E := coopDom) (fun l => exists_not_mem l) hstore
+    $$ [HA0 HA1 Hctx0 HBp0 Hc0 Hctx1 HBp1 Hc1 Hx1 HAp1] with #HS
   · isplitl [HA0]
     · iright; iexact HA0
     isplitl [HA1]

@@ -5,21 +5,26 @@ import NoStepIndex.Examples.Kernel.Store
 The shared part of the kernels built on the context store of `Examples/Kernel/Store.lean`, at
 the ranks `I := Nat` with the store at rank `b := 1`; every other invariant has a first-order
 body and rank `0`. Interrupts stay off (`ie = 0`). Every specification is stated for an arbitrary
-program `P` that contains the code fragment it is about (`Contains P code`), arbitrary contexts
-`cs` and payloads `Pay` that agree with the scheduler's (`KernelCtx cs Pay`), and arbitrary
-labels `U` and decoder `D`, so that other kernels on other programs reuse it unchanged.
+program `P` that contains the code fragment it is about (`Contains P code`), arbitrary switch
+points `Sw` of the store's interface with the address `sw` of the switch that the code calls
+(`Sw sw`), arbitrary contexts `cs` and payloads `Pay` that agree with the scheduler's
+(`KernelCtx cs Pay`), and arbitrary labels `U` and decoder `D`, so that other kernels on other
+programs, with the switch as an instruction or as a routine, reuse it unchanged.
 
 **The layout.** Hart `h` has the scheduler's save cell `sctxAddr h = 10 + 2h`, held in its `tp`,
 and the cell `curAddr h = tp + 1` naming the process it runs. Process `p` has the state cell
 `stateAddr p = 20 + p` (`0` runnable, `1` running) and the save cell `ctxAddr p = 30 + p`.
 
-**The code** (`schedCode`, `yieldCode`). The scheduler (`0`) tries process `0` (`tryCode 0 0 9`),
-then process `1` (`tryCode 1 9 0`), for ever: an attempt takes `p` by a `casi` of its state cell
-from `0` to `1`, writes `p` to `curAddr h`, and runs `jal SWTCH` from its own context to `p`'s;
-resumed at the next instruction, it jumps to the release (`18`), which sets the state cell of the
-process named by `curAddr h` back to `0`. `SWTCH` (`22`) is the `swtch` instruction. `yield`
-(`23`) loads `curAddr h`, points `a0` at the process's save cell and `t0` at the scheduler's,
-and jumps to `SWTCH` (a tail call: `swtch` saves the caller's `ra`).
+**The code** (`schedCode sw`, `yieldCode sw`), calling the switch at `sw`. The scheduler (`0`)
+tries process `0` (`tryCode 0 0 9 sw`), then process `1` (`tryCode 1 9 0 sw`), for ever: an
+attempt takes `p` by a `casi` of its state cell from `0` to `1`, writes `p` to `curAddr h`, and
+runs `jal sw` from its own context to `p`'s; resumed at the next instruction, it jumps to the
+release (`18`), which sets the state cell of the process named by `curAddr h` back to `0`.
+`yield` (`23`) loads `curAddr h`, points `a0` at the process's save cell and `t0` at the
+scheduler's, and jumps to `sw` (a tail call: the switch saves the caller's `ra`). The code at `sw`
+is not part of these fragments: the proofs use only that `sw` is a switch point (`Sw sw`), at
+which the store's interface offers the switch (`step_swtch_iface`). In the kernels with the
+`swtch` instruction, the switch is `swtchCode`, at `aSwtch = 22`.
 
 **The protocol.**
 
@@ -78,7 +83,7 @@ abbrev aSched : Nat := 0
 /-- The address of the scheduler's release of the process that yielded. -/
 abbrev aRelease : Nat := 18
 
-/-- The address of the `swtch` instruction. -/
+/-- The address of the `swtch` instruction, in the kernels whose switch is the instruction. -/
 abbrev aSwtch : Nat := 22
 
 /-- The address of `yield`. -/
@@ -173,7 +178,9 @@ variable {V W : KCfg Nat U P → KProp Nat U}
 /-- `yield`, in continuation-passing style, for any pair `(V, W)`: at `yield` on hart `h` with
 the return address `r` in `ra` and the resources of process `p` running on `h`, and a
 continuation in `V` that resumes at `r` with the resources of `p` running on any hart `h'`, the
-configuration is in `W`. The caller's other resources stay in its continuation. -/
+configuration is in `W`. The caller's other resources stay in its continuation. Of the switch,
+only that `yield` jumps to a switch point (`hSw`) is used: the switch is the store's operation
+(`step_swtch_iface`), whatever code implements it. -/
 theorem yield_spec (hP : Contains P (yieldCode sw)) (hSw : Sw sw) (hK : KernelCtx cs Pay)
     (hstep : ∀ a, wpPre (cut 1) (dec D) V a ⊢ W a)
     (hsw : ∀ a, swtchSpec 1 P Sw cs Pay V a ⊢ W a) (hWV : ∀ a, W a ⊢ V a)
@@ -336,10 +343,10 @@ theorem release_spec (hP : Contains P releaseCode)
 
 /-- One attempt of the scheduler of hart `h`, at process `p` and the address `base`, for any pair
 `(V, W)`. If `p` is runnable, the scheduler takes it (its state invariant gives the right to
-resume it), names it in `curAddr h`, and switches to it, parking its own continuation at
-`base + 8`; resumed there (on its own hart, by its payload), it releases the process that
-yielded (`release_spec`) and continues at the loop. Otherwise it goes on at `next`. Both
-continuations get the scheduler's resources back. -/
+resume it), names it in `curAddr h`, and switches to it by a call of the switch at a switch point
+(`hSw`), parking its own continuation at `base + 8`; resumed there (on its own hart, by its
+payload), it releases the process that yielded (`release_spec`) and continues at the loop.
+Otherwise it goes on at `next`. Both continuations get the scheduler's resources back. -/
 theorem try_spec {p base next : Nat} (hP : Contains P (tryCode p base next sw))
     (hrel : Contains P releaseCode) (hSw : Sw sw) (hK : KernelCtx cs Pay)
     (hstep : ∀ a, wpPre (cut 1) (dec D) V a ⊢ W a)
@@ -549,7 +556,8 @@ theorem schedHyp_pwp (hP : Contains P (schedCode sw)) (hSw : Sw sw) (hK : Kernel
     ipureintro; exact ⟨rfl, rfl, hh⟩
 
 /-- **The scheduler.** On hart `h` (one of the two) at the loop, from the scheduler's resources
-and the two state invariants, the thread is safe against the store's interface. -/
+and the two state invariants, the thread is safe against the store's interface, for every
+program whose scheduler calls the switch at a switch point (`hSw`). -/
 theorem sched_spec (hP : Contains P (schedCode sw)) (hSw : Sw sw) (hK : KernelCtx cs Pay)
     {h : Nat} (hh : h < 2) {Φ : Empty → KProp Nat U} :
     iprop(Cell.pc h ↦ₘ aSched ∗ schedRes h ∗ stInv Nst 0 ∗ stInv Nst 1) ⊢

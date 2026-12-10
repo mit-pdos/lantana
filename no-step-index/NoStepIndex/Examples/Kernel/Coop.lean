@@ -12,26 +12,32 @@ ever; `procB` (`33`) adds `2` to a second private cell `[auxAddr p] = [50 + p]`,
 its counter, yields, for ever (two call sites of `yield`, after each of which the running process
 is read again from `curAddr h`, as the hart may have changed). Each is verified as an arbitrary
 process `p < 2` (`procA_spec`, `procB_spec`) by `pwp_pcoind` with its loop head, using
-`yield_spec` at the pair `(X ∨ pwp X, pwp X)` and nothing about the scheduler or the other
-process: the private cells stay in the caller's continuation. `procA_resume` and `procB_resume`
-turn them into the initial continuations of the processes' contexts.
+`yield_spec` at the pair `(X ∨ pwp X, pwp X)` and nothing about the scheduler, the other process
+or the code of the switch: the private cells stay in the caller's continuation. `procA_resume`
+and `procB_resume` turn them into the initial continuations of the processes' contexts. Like the
+scheduler, they hold for every program that contains their code and `yield`, and for all switch
+points `Sw` such that `yield` calls the switch at one of them.
 
-**The kernel.** `coopProg` holds `coopCode` (the scheduler, `yield`, `procA`, `procB`); process
-`0` runs `procA` and process `1` runs `procB`. The contexts are `coopCs` (the schedulers' of the
-two harts and the processes'), with the payloads `coopPay`. `boot_spec`: both harts run the
-scheduler.
+**The kernel.** A program of the cooperative kernel (`CoopCode P sw`) holds the scheduler and
+`yield`, both calling the switch at `sw`, `procA` and `procB`; process `0` runs `procA` and
+process `1` runs `procB`. The contexts are `coopCs` (the schedulers' of the two harts and the
+processes'), with the payloads `coopPay`. `boot_spec`: both harts run the scheduler.
+`coopProg` is the one with the `swtch` instruction at `aSwtch` (`coopCode`); the one with the
+switch as a routine is in `Examples/Kernel/CoopRoutine.lean`.
 
-**The initialisation** (`coop_wp`). The initial state `coopInit` has every cell, all `0` except
-`tp` of hart `h` (`sctxAddr h`) and the save cells of the processes (`procA`, `procB`). From its
-cells, the two state invariants are allocated (rank `0`, both processes runnable, each with
-`tokA` of its context), then the store (rank `1`, in the namespace `storeN`): the schedulers'
-slots hold `tokA`, the processes' their initial records with `tokB`. `boot_spec` gives `kwp` for
-`boot`, and `store_wp` a weakest precondition against the empty interface at the empty hypothesis
-over `coopDom = cut 1 ∪ nspace 1 storeN`.
+**The initialisation** (`CoopCode.wp`). The initial state `coopInit` has every cell, all `0`
+except `tp` of hart `h` (`sctxAddr h`) and the save cells of the processes (`procA`, `procB`).
+From its cells, the two state invariants are allocated (rank `0`, both processes runnable, each
+with `tokA` of its context), then the store (rank `1`, in the namespace `storeN`): the
+schedulers' slots hold `tokA`, the processes' their initial records with `tokB`. `boot_spec` gives
+`kwp` for `boot`, and `store_wp`, with an implementation of the switch, a weakest precondition
+against the empty interface at the empty hypothesis over `coopDom = cut 1 ∪ nspace 1 storeN`.
+This holds for every program of the cooperative kernel whose switch points `Sw` have an
+implementation (`SwtchLinked`); `coop_wp` is the instance at `coopProg` with `swtch_linked`.
 
-**Safety** (`coop_safe`): in the closed world (no application labels, `coopDec`), however the
-two harts interleave, no thread of any configuration reachable from `([.boot], coopInit)` is stuck
-(`pwp_adequacy`, unchanged). -/
+**Safety** (`CoopCode.safe`, and its instance `coop_safe`): in the closed world (no application
+labels, `coopDec`), however the two harts interleave, no thread of any configuration reachable
+from `([.boot], coopInit)` is stuck (`pwp_adequacy`, unchanged). -/
 
 noncomputable section
 

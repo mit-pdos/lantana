@@ -6,15 +6,18 @@ The second kernel on the context store of `Examples/Kernel/Store.lean` and the s
 `Examples/Kernel/Sched.lean` (both reused unchanged): the processes run with interrupts on and are
 preempted. Before any instruction of a process a timer trap may fire (`epc := pc; pc := tvec;
 ie := 0`). The trap handler saves the process's registers in its trap frame and yields to the
-scheduler of its hart through `swtch`; when the scheduler of some hart, possibly the other one,
-resumes the process, the handler restores the registers and returns to the interrupted
+scheduler of its hart through the switch; when the scheduler of some hart, possibly the other
+one, resumes the process, the handler restores the registers and returns to the interrupted
 instruction (`iret`: `pc := epc; ie := 1`).
 
-**The program** (`preemptProg`): the scheduler (`0`–`22`) and `yield` (`23`–`26`) of
-`Sched.lean`, the handler at the trap vector `aTvec = 27`, `procA` at `41`, `procB` at `47`. The
-register `k0` is the kernel's (process code never uses it) and `tp` is never written; a process
-uses `ra`, `a0`, `t0` (`UserRegs`). The trap frame of process `p` is four cells: `tfRA p`,
-`tfA0 p`, `tfT0 p`, `tfEpc p` at `60 + p`, `62 + p`, `64 + p`, `66 + p`.
+**The program** (`preemptProg`): the scheduler (`0`–`21`), the switch as the `swtch` instruction
+(`22`) and `yield` (`23`–`26`) of `Sched.lean`, the handler at the trap vector `aTvec = 27`,
+`procA` at `41`, `procB` at `47`. The register `k0` is the kernel's (process code never uses it)
+and `tp` is never written; a process uses `ra`, `a0`, `t0` (`UserRegs`). The trap frame of
+process `p` is four cells: `tfRA p`, `tfA0 p`, `tfT0 p`, `tfEpc p` at `60 + p`, `62 + p`,
+`64 + p`, `66 + p`. Everything up to the program is stated for every program with the handler
+(`HasHandler P Sw sw`: its trap vector, the handler's code, and `yield`, which calls the switch at
+`sw`, a switch point of `Sw`), whatever code implements the switch.
 
     27 TVEC:  load  k0, tp, 1     ; k0 := [curAddr h], the interrupted process p
     28        store ra, k0, 60    ; save ra, a0, t0 in the trap frame of p
