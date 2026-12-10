@@ -17,7 +17,7 @@ again.
 
 **What this is and is not.** The contract is the safety observation of the exchange machine of
 `Continuation.lean` (`ExchangeMachine.Safe`), a pure fact about raw packets, carried next to the
-ownership of the packet's private footprint. It is not the logic's own `wp` of HeapLang code: the
+ownership of the packet's private footprint. It is not the logic's own `pwp` of HeapLang code: the
 packets' instructions are abstract relations, and HeapLang only moves their encodings through
 the slot. As the note says, an arbitrary masked weakest precondition (or the xv6 switch
 contract) needs its own composition, testing and lower-level representation proofs; what is
@@ -32,7 +32,7 @@ packets `K × Foot` whose compatibility is `disj` (`compat_iff`). What is used, 
 
 * deposit and resumption use no property of `own` at all;
 * `own_disj` is used only to conclude that the machine state a switch leaves is safe
-  (`wp_switch`, `safe_of_own`);
+  (`pwp_switch`, `safe_of_own`);
 * a rank `a` at which every `own h` fits (`[∀ h, HasRank (P.own h) a]`) is what stores the body
   natively;
 * the returning peer `(kb, fb)` must have a footprint owned by nothing (`⊢ own fb`) for the
@@ -50,21 +50,21 @@ packets `K × Foot` whose compatibility is `disj` (`compat_iff`). What is used, 
 * `hasRank_slotBody`, `fits_slotBody`: the body fits at the rank `a` of the footprints (found by
   instance search), so it is stored natively, `slotInv P N s = invP N (slotBody P s)` at rank
   `a`, and the handle has rank `Rank.succ a` (`hasRank_slotInv`).
-* `wp_switch`: the atomic switch is the HeapLang exchange `xchg(#s, enc k_out)`. From the handle,
+* `pwp_switch`: the atomic switch is the HeapLang exchange `xchg(#s, enc k_out)`. From the handle,
   `own h_out` and the caller's opaque `⌜(k_out, h_out) ∈ C(W)⌝`, at any mask containing the
   invariant's names, it returns `enc k_in` with `own h_in` and `⌜(k_in, h_in) ∈ C(W)⌝`, and the
   machine state `((k_in, h_in), (k_out, h_out))` it leaves is safe; the mask is restored.
-  `wp_switch_full` is the direct form at the full mask, returning the handle as well (it is
+  `pwp_switch_full` is the direct form at the full mask, returning the handle as well (it is
   persistent).
 * `relay_spec`: a relay loop exchanges through the slot for ever, each time depositing the
   packet it holds and resuming the one it receives, so it reopens the same invariant at every
-  round. By parameterized coinduction (`wp_pcoind`): no measure, no Löb induction, no later.
+  round. By parameterized coinduction (`pwp_pcoind`): no measure, no Löb induction, no later.
   `relayPar_spec`: two relay loops on one slot (`fork`).
 * The closed world, from the heap holding the slot with the returning peer in it, where the
   invariant is allocated (`slotInv_init`), two relay loops started with valid packets whose
-  footprints are owned by nothing: no thread is ever stuck (`relayPar_safe`, by `wp_adequacy`),
+  footprints are owned by nothing: no thread is ever stuck (`relayPar_safe`, by `pwp_adequacy`),
   and in every reachable state the slot holds the encoding of a valid packet
-  (`relayPar_slot_valid`, by `wp_invariance`, reopening the invariant at the final state).
+  (`relayPar_slot_valid`, by `pwp_invariance`, reopening the invariant at the final state).
 * What a holder of the contract can do besides depositing it: take a private step of a
   non-terminal packet (`cwp_priv_pure`, by `W = F(W)`), run with a valid compatible peer
   (`safe_of_cwp_pure`), or with a valid peer whose footprint is owned separately
@@ -91,7 +91,7 @@ packets `K × Foot` whose compatibility is `disj` (`compat_iff`). What is used, 
 | `Q_k` uses only lower-level data | `fits_slotBody` (rank `a` of the footprints) |
 | `Q_k(h)` is exactly `∃ h₀ ⪯ h. (k, h₀) ∈ C(W)` | `parked_iff_cwp`, `slotBody_iff_cwp` |
 | deposit uses `C(W) ⊆ W`, resumption `W ⊆ C(W)` | `parked_deposit`, `parked_resume` |
-| the atomic switch, the mask restored | `wp_switch`, `wp_switch_full` |
+| the atomic switch, the mask restored | `pwp_switch`, `pwp_switch_full` |
 | the resumed code opens the same invariant again | `relay_spec`, `relayPar_spec` |
 | the empty-footprint packet `b` in the slot | `slotInv_init` |
 | closed world | `relayPar_safe`, `relayPar_slot_valid`, `toy_relayPar_safe` |
@@ -115,7 +115,7 @@ packets `K × Foot` whose compatibility is `disj` (`compat_iff`). What is used, 
   `((relayBody s).subst "f" (relayV s)).subst "x" (enc k)`, normalised by `hl_norm` at the start
   of the step proof.
 * *The closed world* needs the domain, the decoder and the postcondition written out at
-  `wp_adequacy` and `wp_invariance`, and a decoder for the application labels, unused here
+  `pwp_adequacy` and `pwp_invariance`, and a decoder for the application labels, unused here
   (`fun _ _ => True` works for any label functor). At the concrete instance, the footprints of
   the two initial packets had to be given (`(f₁ := [])`): unifying `toySlotModel.own ?f` with
   `fragOwn []` fails while `?f` is unknown.
@@ -280,20 +280,20 @@ caller's opaque contract `(k, h) ∈ C(W)`, the exchange `xchg(#s, enc k)` retur
 resumed packet `(k', h')` with its footprint and its contract `(k', h') ∈ C(W)`, and the machine
 state it leaves, `((k', h'), (k, h))`, is safe. Open the invariant, deposit (`C(W) ⊆ W`),
 exchange, close, resume (`W ⊆ C(W)`). The mask `E` is restored. -/
-theorem wp_switch (hb : P.machine.ReturningPeer (kb, fb)) (hS : NSet.Subset (nspace a N) S)
+theorem pwp_switch (hb : P.machine.ReturningPeer (kb, fb)) (hS : NSet.Subset (nspace a N) S)
     (hE : NSet.Subset (nspace a N) E) {s : Loc} {k : K} {h : Foot}
     {Φ : Val → SProp I G U} :
     ⊢ slotInv P N s -∗ P.own h -∗ ⌜P.machine.cwp P.machine.valid (k, h)⌝ -∗
       (∀ k' h', ⌜P.machine.cwp P.machine.valid (k', h')⌝ -∗
         ⌜P.machine.Safe ((k', h'), (k, h))⌝ -∗ P.own h' -∗ Φ (P.enc k')) -∗
-      wp S (dec D) ∅ E hl(xchg(#s, v(&(P.enc k)))) Φ := by
+      pwp S (dec D) ∅ ⊥ E hl(xchg(#s, v(&(P.enc k)))) Φ := by
   iintro #Hinv Hown %hc HΦ
   imod invP_acc (D := D) hS hE $$ Hinv with ⟨⟨%k', Hs, %h', %hv, Hown'⟩, Hclose⟩
   ihave %hd := P.own_disj h' h $$ [Hown' Hown]
   · isplitl [Hown']
     · iexact Hown'
     · iexact Hown
-  iapply wp_xchg $$ Hs
+  iapply pwp_xchg $$ Hs
   iintro Hs
   imod Hclose $$ [Hs Hown]
   · iexists k
@@ -309,13 +309,13 @@ theorem wp_switch (hb : P.machine.ReturningPeer (kb, fb)) (hS : NSet.Subset (nsp
 
 /-- The atomic switch at the full mask, in the direct form: the value returned encodes the
 resumed control state, whose footprint and contract are returned with the slot handle. -/
-theorem wp_switch_full (hb : P.machine.ReturningPeer (kb, fb))
+theorem pwp_switch_full (hb : P.machine.ReturningPeer (kb, fb))
     (hS : NSet.Subset (nspace a N) S) {s : Loc} {k : K} {h : Foot} :
     slotInv P N s ∗ P.own h ∗ ⌜P.machine.cwp P.machine.valid (k, h)⌝ ⊢
-      wp S (dec D) ∅ S hl(xchg(#s, v(&(P.enc k)))) (fun v => iprop(∃ k' h', ⌜v = P.enc k'⌝ ∗
+      pwp S (dec D) ∅ ⊥ S hl(xchg(#s, v(&(P.enc k)))) (fun v => iprop(∃ k' h', ⌜v = P.enc k'⌝ ∗
         P.own h' ∗ ⌜P.machine.cwp P.machine.valid (k', h')⌝ ∗ slotInv P N s)) := by
   iintro ⟨#Hinv, Hown, %hc⟩
-  iapply wp_switch hb hS hS $$ Hinv Hown %hc
+  iapply pwp_switch hb hS hS $$ Hinv Hown %hc
   iintro %k' %h' %hc' %- Hown'
   iexists k', h'
   isplitr
@@ -367,7 +367,7 @@ theorem relayHyp_pwp (hb : P.machine.ReturningPeer (kb, fb)) (hS : NSet.Subset (
   dsimp only [relayBody]
   hl_norm
   hl_bind
-  iapply wp_switch hb hS hE $$ Hinv Hown %hk
+  iapply pwp_switch hb hS hE $$ Hinv Hown %hk
   iintro %k' %h' %hk' %- Hown'
   iapply pwp_rec_reshape_coind (by rfl)
   iexists k', h'
@@ -381,14 +381,14 @@ theorem relayHyp_pwp (hb : P.machine.ReturningPeer (kb, fb)) (hS : NSet.Subset (
 
 /-- The relay loop is safe from the handle and a packet held with its contract: it exchanges
 through the slot for ever, reopening the invariant at every round. By parameterized coinduction
-(`wp_pcoind`). -/
+(`pwp_pcoind`). -/
 theorem relay_spec (hb : P.machine.ReturningPeer (kb, fb)) (hS : NSet.Subset (nspace a N) S)
     (hE : NSet.Subset (nspace a N) E) {s : Loc} {k : K} {h : Foot} :
     slotInv P N s ∗ P.own h ∗ ⌜P.machine.cwp P.machine.valid (k, h)⌝ ⊢
-      wp S (dec D) ∅ E hl(v(&(relayV s)) v(&(P.enc k))) (fun _ => iprop(True)) := by
+      pwp S (dec D) ∅ ⊥ E hl(v(&(relayV s)) v(&(P.enc k))) (fun _ => iprop(True)) := by
   iintro ⟨#Hinv, Hown, %hk⟩
-  iapply wp_rec_reshape (by rfl)
-  iapply wp_pcoind (relayHyp_pwp hb hS hE)
+  iapply pwp_rec_reshape (by rfl)
+  iapply pwp_pcoind (relayHyp_pwp hb hS hE)
   iexists k, h
   isplitr
   · ipureintro; rfl
@@ -408,11 +408,11 @@ theorem relayPar_spec (hb : P.machine.ReturningPeer (kb, fb)) (hS : NSet.Subset 
     (hE : NSet.Subset (nspace a N) E) {s : Loc} {k₁ k₂ : K} {h₁ h₂ : Foot} :
     slotInv P N s ∗ P.own h₁ ∗ ⌜P.machine.cwp P.machine.valid (k₁, h₁)⌝ ∗
       P.own h₂ ∗ ⌜P.machine.cwp P.machine.valid (k₂, h₂)⌝ ⊢
-      wp S (dec D) ∅ E (relayPar s (P.enc k₁) (P.enc k₂)) (fun _ => iprop(True)) := by
+      pwp S (dec D) ∅ ⊥ E (relayPar s (P.enc k₁) (P.enc k₂)) (fun _ => iprop(True)) := by
   iintro ⟨#Hinv, H₁, %hk₁, H₂, %hk₂⟩
   unfold relayPar
   hl_bind
-  iapply wp_fork $$ [H₁]
+  iapply pwp_fork $$ [H₁]
   · iapply relay_spec hb hS hS
     isplitr
     · iexact Hinv
@@ -461,7 +461,7 @@ theorem relayPar_init (hb : P.machine.ReturningPeer (kb, fb))
     (h₁ : P.machine.valid (k₁, f₁)) (hf₁ : ⊢ P.own f₁) (h₂ : P.machine.valid (k₂, f₂))
     (hf₂ : ⊢ P.own f₂) (s : Loc) {D : (r : I) → U (Carrier (SBase G) U r) → SProp I G U} :
     slotInv P (fun _ => True) s ⊢
-      wp NSet.univ (dec D) ∅ NSet.univ (relayPar s (P.enc k₁) (P.enc k₂))
+      pwp NSet.univ (dec D) ∅ ⊥ NSet.univ (relayPar s (P.enc k₁) (P.enc k₂))
         (fun _ => iprop(True)) := by
   iintro #Hinv
   iapply relayPar_spec hb nspace_subset_univ nspace_subset_univ
@@ -478,7 +478,7 @@ theorem relayPar_init (hb : P.machine.ReturningPeer (kb, fb))
 include hown in
 /-- **The closed world.** From the heap holding the slot `s` with the returning peer in it, two
 relay loops started with valid packets whose footprints are owned by nothing never get stuck,
-however the threads are interleaved (`wp_adequacy`). The invariant is allocated from the
+however the threads are interleaved (`pwp_adequacy`). The invariant is allocated from the
 initial slot. -/
 theorem relayPar_safe (hb : P.machine.ReturningPeer (kb, fb)) (hfb : ⊢ P.own fb)
     (h₁ : P.machine.valid (k₁, f₁)) (hf₁ : ⊢ P.own f₁) (h₂ : P.machine.valid (k₂, f₂))
@@ -487,7 +487,7 @@ theorem relayPar_safe (hb : P.machine.ReturningPeer (kb, fb)) (hfb : ⊢ P.own f
     ∀ e' ∈ es', NotStuck (e', σ') := by
   obtain ⟨b₀, hb₀, hinit⟩ := exists_heap_init_one (I := I) (G := G) (U := U)
     (heapOf_cellState_self s (P.enc kb))
-  refine (wp_adequacy (S := NSet.univ)
+  refine (pwp_adequacy (S := NSet.univ)
     (d := dec (B := SBase G) (U := U) fun _ _ => iprop(True)) (b := b₀) (φ := fun _ => True)
     hb₀ (hinit.trans ?_) es' σ' hsteps).1
   iintro ⟨HSI, Hs⟩
@@ -500,7 +500,7 @@ theorem relayPar_safe (hb : P.machine.ReturningPeer (kb, fb)) (hfb : ⊢ P.own f
 include hown in
 /-- **The closed world, read in the model.** In every state reached by the two relay loops, the
 slot holds the encoding of a control state `k` with a valid packet `(k, h₀)`: the invariant is
-reopened at the final state and its body compared with the heap (`wp_invariance`). -/
+reopened at the final state and its body compared with the heap (`pwp_invariance`). -/
 theorem relayPar_slot_valid (hb : P.machine.ReturningPeer (kb, fb)) (hfb : ⊢ P.own fb)
     (h₁ : P.machine.valid (k₁, f₁)) (hf₁ : ⊢ P.own f₁) (h₂ : P.machine.valid (k₂, f₂))
     (hf₂ : ⊢ P.own f₂) (s : Loc) {es' : List Exp} {σ' : State}
@@ -508,7 +508,7 @@ theorem relayPar_slot_valid (hb : P.machine.ReturningPeer (kb, fb)) (hfb : ⊢ P
     ∃ k, heapOf σ' s = some (some (P.enc k)) ∧ ∃ h₀, P.machine.valid (k, h₀) := by
   obtain ⟨b₀, hb₀, hinit⟩ := exists_heap_init_one (I := I) (G := G) (U := U)
     (heapOf_cellState_self s (P.enc kb))
-  refine wp_invariance (S := NSet.univ)
+  refine pwp_invariance (S := NSet.univ)
     (d := dec (B := SBase G) (U := U) fun _ _ => iprop(True)) (Φ := fun _ => iprop(True))
     (E := NSet.diff NSet.univ (nspace a fun _ => True)) hb₀ (hinit.trans ?_) hsteps
   iintro ⟨HSI, Hs⟩
