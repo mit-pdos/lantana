@@ -1291,6 +1291,650 @@ theorem pwp_link_call {J' : Iface PROP Nm Expr Val} [J'.Composable] {T : NSet Nm
 
 end CallSpec
 
+/-! ## Linking under evaluation contexts
+
+In `pwp_link` the implementation of an operation runs client code only by stopping at the
+linked family `linked`, whose configurations are client code with the client's own
+postcondition: client code runs in the tail position of the implementation. `pwp_link_ctx`
+removes this restriction. Its coinduction hypothesis is the *linked family under evaluation
+contexts* `linkedCtx`, a greatest fixed point: after a masked update, a configuration of
+`linked`, or client code under an evaluation context of the implementation together with a
+continuation of the implementation for the values that the client code returns. The
+continuation is a weakest precondition whose hypothesis is `linkedCtx` again, so the
+implementation may run a callback in the middle of its code, continue, and run client code
+again, in a loop as well.
+
+* The bind rules from one coinduction hypothesis to another, with a frame: `pwp_bind_frame`
+  (the return of the inner expression continues as a weakest precondition) and
+  `pwp_bind_pwp_frame` (it continues in the hypothesis, after a step).
+* `linkedCtx` is closed under the evaluation contexts of the implementation, with a
+  continuation (`linkedCtx_ctx`), and under those of a composable client, for a postcondition
+  that is the client's weakest precondition of the context (`linkedCtx_bind_client`).
+* `pwp_link_ctx` is the linking theorem; `CallSpec.pwp_link_call_ctx` is its form for a call
+  specification, with one obligation per call and no evaluation context of the client.
+
+Three features of the definition are forced by the client's context of a call. Putting a
+configuration under that context composes its continuation with client code, which is a
+weakest precondition only at a hypothesis that contains `linked`: a continuation at the empty
+hypothesis would not do. A continuation that is a value would return into client code with no
+step of the implementation in between, so the evaluation contexts of the implementation are not
+values at values (the return of client code in tail position is `linked`). And the masked
+update in front lets the family absorb the masked update that a returned value carries
+(`pwp_value_inv`). -/
+
+section bindFrame
+
+variable [J.Composable] {X X' : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : Expr}
+  {Φ Ψ : Val → PROP} {F : PROP}
+
+/-- Bind with a frame, from one coinduction hypothesis to another: an expression in an
+evaluation context satisfies `pwp` with the hypothesis `X'` if the expression satisfies `pwp`
+with the hypothesis `X`, below `X'` (`hXX`), and the frame `F` turns a configuration of `X` with
+the postcondition `Ψ` into one of `X'` under the context (`hX`) and a returned value into the
+weakest precondition of the context (`hv`). -/
+theorem pwp_bind_frame (ctx : Expr → Expr) [Context ctx] (hXX : ∀ a, X a ⊢ X' a)
+    (hX : ∀ e', iprop(X (E, e', Ψ) ∗ F) ⊢ X' (E, ctx e', Φ))
+    (hv : ∀ v, iprop(Ψ v ∗ F) ⊢ pwp S d J X' E (ctx (ofVal v)) Φ) :
+    pwp S d J X E e Ψ ∗ F ⊢ pwp S d J X' E (ctx e) Φ := by
+  refine Entails.trans ?_ (pwp_coind (Y := fun a => iprop(∃ e,
+    ⌜a = (E, ctx e, Φ)⌝ ∗ pwp S d J X E e Ψ ∗ F)) ?_)
+  · iintro ⟨Hwp, HF⟩
+    iexists e
+    isplitr
+    · ipureintro; rfl
+    isplitl [Hwp]
+    · iexact Hwp
+    · iexact HF
+  have hforks : ∀ efs : List Expr,
+      ([∗list] ef ∈ efs, iprop(X (S, ef, forkPost) ∨ pwp S d J X S ef forkPost)) ⊢
+      [∗list] ef ∈ efs, iprop(X' (S, ef, forkPost) ∨
+        ((∃ e, ⌜(S, ef, (forkPost : Val → PROP)) = (E, ctx e, Φ)⌝ ∗
+          pwp S d J X E e Ψ ∗ F) ∨ pwp S d J X' S ef forkPost)) := fun _ =>
+    bigSepL_mono fun _ => or_mono (hXX _) ((pwp_mono_hyp hXX).trans or_intro_r)
+  rintro ⟨E', e', Φ'⟩
+  iintro ⟨%e, %ha, Hwp, HF⟩
+  cases ha
+  rw [wpStep_eq]
+  icases pwp_unfold.1 $$ Hwp with Hwp
+  imod Hwp
+  icases Hwp with (Hwp | HJ)
+  · cases h : toVal e with
+    | some v =>
+      obtain rfl := coe_of_toVal_eq_some h
+      rw [wpPre_of_toVal_some h]
+      imod Hwp
+      ihave Hwp := hv v $$ [Hwp HF]
+      · isplitl [Hwp]
+        · iexact Hwp
+        · iexact HF
+      icases pwp_unfold.1 $$ Hwp with Hwp
+      imod Hwp
+      imodintro
+      icases Hwp with (Hwp | HJ)
+      · ileft
+        iapply wpPre_mono (fun _ => or_mono .rfl or_intro_r)
+        iexact Hwp
+      · iright
+        iapply J.mono (fun _ => or_mono .rfl or_intro_r)
+        iexact HJ
+    | none =>
+      imodintro
+      ileft
+      rw [wpPre_of_toVal_none (Context.toVal_eq_none_fill h), wpPre_of_toVal_none h]
+      iintro %σ HSI
+      imod Hwp $$ HSI with ⟨%hred, Hwp⟩
+      imodintro
+      isplitr
+      · ipureintro; exact Context.reducible_fill ctx hred
+      iintro %obs %e₂' %σ₂ %efs %hstep
+      obtain ⟨e₂, rfl, hstep'⟩ := Context.primStep_fill_inv h hstep
+      imod Hwp $$ %obs %e₂ %σ₂ %efs %hstep' with ⟨HSI, Hwp, Hefs⟩
+      imodintro
+      isplitl [HSI]
+      · iexact HSI
+      isplitl [Hwp HF]
+      · icases Hwp with (HX | Hwp)
+        · ileft
+          iapply hX
+          isplitl [HX]
+          · iexact HX
+          · iexact HF
+        · iright
+          ileft
+          iexists e₂
+          isplitr
+          · ipureintro; rfl
+          isplitl [Hwp]
+          · iexact Hwp
+          · iexact HF
+      · iapply hforks efs
+        iexact Hefs
+  · imodintro
+    iright
+    have hW : ∀ a : NSet Nm × Expr × (Val → PROP),
+        iprop((∃ e', ⌜a = (E, ctx e', Φ)⌝ ∗
+          (X (E, e', Ψ) ∨ pwp S d J X E e' Ψ) ∗ F) ∨
+          (X a ∨ pwp S d J X a.1 a.2.1 a.2.2)) ⊢
+        iprop(X' a ∨ ((∃ e, ⌜a = (E, ctx e, Φ)⌝ ∗ pwp S d J X E e Ψ ∗ F) ∨
+          pwp S d J X' a.1 a.2.1 a.2.2)) := by
+      intro a
+      refine or_elim ?_ (or_mono (hXX a) ((pwp_mono_hyp hXX).trans or_intro_r))
+      iintro ⟨%e', %ha, Hwp, HF⟩
+      subst ha
+      icases Hwp with (HX | Hwp)
+      · ileft
+        iapply hX
+        isplitl [HX]
+        · iexact HX
+        · iexact HF
+      · iright
+        ileft
+        iexists e'
+        isplitr
+        · ipureintro; rfl
+        isplitl [Hwp]
+        · iexact Hwp
+        · iexact HF
+    iapply J.mono hW
+    iapply iface_ctx_frame (J := J) ctx
+      (W := fun a => iprop(X a ∨ pwp S d J X a.1 a.2.1 a.2.2)) (Ψ := Ψ) (F := F)
+    isplitl [HJ]
+    · iexact HJ
+    · iexact HF
+
+/-- Bind with a frame, from one coinduction hypothesis to another, for a return into the
+hypothesis: the expression `e`, which is not a value, satisfies `pwp` with the hypothesis `X`,
+below `X'` (`hXX`); with the frame `F`, a configuration of `X` with the postcondition `Ψ` gives
+one of `X'` under the context (`hX`), a returned value gives a configuration of `X'` under the
+context after a masked update (`hval`), and `X'` absorbs masked updates (`hXf`). The return of
+`e` is reached by a step, which the configuration of `X'` follows. -/
+theorem pwp_bind_pwp_frame (ctx : Expr → Expr) [Context ctx] (he : toVal e = none)
+    (hXX : ∀ a, X a ⊢ X' a)
+    (hX : ∀ e', iprop(X (E, e', Ψ) ∗ F) ⊢ X' (E, ctx e', Φ))
+    (hval : ∀ v, iprop(Ψ v ∗ F) ⊢ fupd S d E E (X' (E, ctx (ofVal v), Φ)))
+    (hXf : ∀ e', fupd S d E E (X' (E, e', Φ)) ⊢ X' (E, e', Φ)) :
+    pwp S d J X E e Ψ ∗ F ⊢ pwp S d J X' E (ctx e) Φ := by
+  refine Entails.trans ?_ (pwp_coind (Y := fun a => iprop(∃ e,
+    ⌜a = (E, ctx e, Φ) ∧ toVal e = none⌝ ∗ pwp S d J X E e Ψ ∗ F)) ?_)
+  · iintro ⟨Hwp, HF⟩
+    iexists e
+    isplitr
+    · ipureintro; exact ⟨rfl, he⟩
+    isplitl [Hwp]
+    · iexact Hwp
+    · iexact HF
+  -- A value in the context: its postcondition gives `X'` after a masked update.
+  have hvalue : ∀ v : Val, iprop(pwp S d J X E (ofVal v : Expr) Ψ ∗ F) ⊢
+      fupd S d E E (X' (E, ctx (ofVal v), Φ)) := by
+    intro v
+    iintro ⟨Hwp, HF⟩
+    imod pwp_value_inv $$ Hwp with Hwp
+    iapply hval v
+    isplitl [Hwp]
+    · iexact Hwp
+    · iexact HF
+  have hforks : ∀ efs : List Expr,
+      ([∗list] ef ∈ efs, iprop(X (S, ef, forkPost) ∨ pwp S d J X S ef forkPost)) ⊢
+      [∗list] ef ∈ efs, iprop(X' (S, ef, forkPost) ∨
+        ((∃ e, ⌜(S, ef, (forkPost : Val → PROP)) = (E, ctx e, Φ) ∧ toVal e = none⌝ ∗
+          pwp S d J X E e Ψ ∗ F) ∨ pwp S d J X' S ef forkPost)) := fun _ =>
+    bigSepL_mono fun _ => or_mono (hXX _) ((pwp_mono_hyp hXX).trans or_intro_r)
+  rintro ⟨E', e', Φ'⟩
+  iintro ⟨%e, %ha, Hwp, HF⟩
+  obtain ⟨ha, he⟩ := ha
+  cases ha
+  rw [wpStep_eq]
+  icases pwp_unfold.1 $$ Hwp with Hwp
+  imod Hwp
+  imodintro
+  icases Hwp with (Hwp | HJ)
+  · ileft
+    rw [wpPre_of_toVal_none (Context.toVal_eq_none_fill he), wpPre_of_toVal_none he]
+    iintro %σ HSI
+    imod Hwp $$ HSI with ⟨%hred, Hwp⟩
+    imodintro
+    isplitr
+    · ipureintro; exact Context.reducible_fill ctx hred
+    iintro %obs %e₂' %σ₂ %efs %hstep
+    obtain ⟨e₂, rfl, hstep'⟩ := Context.primStep_fill_inv he hstep
+    imod Hwp $$ %obs %e₂ %σ₂ %efs %hstep' with ⟨HSI, Hwp, Hefs⟩
+    ihave Hefs := hforks efs $$ Hefs
+    icases Hwp with (HX | Hwp)
+    · imodintro
+      isplitl [HSI]
+      · iexact HSI
+      isplitl [HX HF]
+      · ileft
+        iapply hX
+        isplitl [HX]
+        · iexact HX
+        · iexact HF
+      · iexact Hefs
+    · cases h₂ : toVal e₂ with
+      | none =>
+        imodintro
+        isplitl [HSI]
+        · iexact HSI
+        isplitl [Hwp HF]
+        · iright
+          ileft
+          iexists e₂
+          isplitr
+          · ipureintro; exact ⟨rfl, h₂⟩
+          isplitl [Hwp]
+          · iexact Hwp
+          · iexact HF
+        · iexact Hefs
+      | some v =>
+        obtain rfl := coe_of_toVal_eq_some h₂
+        imod hvalue v $$ [Hwp HF] with HX
+        · isplitl [Hwp]
+          · iexact Hwp
+          · iexact HF
+        imodintro
+        isplitl [HSI]
+        · iexact HSI
+        isplitl [HX]
+        · ileft
+          iexact HX
+        · iexact Hefs
+  · iright
+    have hW : ∀ a : NSet Nm × Expr × (Val → PROP),
+        iprop((∃ e', ⌜a = (E, ctx e', Φ)⌝ ∗
+          (X (E, e', Ψ) ∨ pwp S d J X E e' Ψ) ∗ F) ∨
+          (X a ∨ pwp S d J X a.1 a.2.1 a.2.2)) ⊢
+        iprop(X' a ∨ ((∃ e, ⌜a = (E, ctx e, Φ) ∧ toVal e = none⌝ ∗ pwp S d J X E e Ψ ∗ F) ∨
+          pwp S d J X' a.1 a.2.1 a.2.2)) := by
+      intro a
+      refine or_elim ?_ (or_mono (hXX a) ((pwp_mono_hyp hXX).trans or_intro_r))
+      iintro ⟨%e', %ha, Hwp, HF⟩
+      subst ha
+      icases Hwp with (HX | Hwp)
+      · ileft
+        iapply hX
+        isplitl [HX]
+        · iexact HX
+        · iexact HF
+      · cases h₂ : toVal e' with
+        | none =>
+          iright
+          ileft
+          iexists e'
+          isplitr
+          · ipureintro; exact ⟨rfl, h₂⟩
+          isplitl [Hwp]
+          · iexact Hwp
+          · iexact HF
+        | some v =>
+          obtain rfl := coe_of_toVal_eq_some h₂
+          ileft
+          iapply hXf
+          iapply hvalue v
+          isplitl [Hwp]
+          · iexact Hwp
+          · iexact HF
+    iapply J.mono hW
+    iapply iface_ctx_frame (J := J) ctx
+      (W := fun a => iprop(X a ∨ pwp S d J X a.1 a.2.1 a.2.2)) (Ψ := Ψ) (F := F)
+    isplitl [HJ]
+    · iexact HJ
+    · iexact HF
+
+end bindFrame
+
+section linkingCtx
+
+variable {J' : Iface PROP Nm Expr Val} {T : NSet Nm} {R : PROP} {E E' : NSet Nm} {e : Expr}
+  {Φ Ψ : Val → PROP}
+
+/-- The operator of the linked family under evaluation contexts (`linkedCtx`), on the family `Z`
+at which the continuations of the implementation may stop. -/
+def linkedCtxPre (S : NSet Nm) (d : K → PROP) (J : Iface PROP Nm Expr Val) (T : NSet Nm)
+    (R : PROP) (J' : Iface PROP Nm Expr Val) (Z : NSet Nm × Expr × (Val → PROP) → PROP) :
+    NSet Nm × Expr × (Val → PROP) → PROP := fun a =>
+  fupd (NSet.union S T) d a.1 a.1 iprop(linked S d J T R a ∨
+    ∃ (ctx : Expr → Expr) (e₀ : Expr) (Ψ : Val → PROP) (E : NSet Nm),
+      ⌜Context ctx ∧ (∀ v : Val, toVal (ctx (ofVal v)) = none) ∧ a.1 = NSet.union E T ∧
+        NSet.Disjoint E T ∧ a.2.1 = ctx e₀⌝ ∗
+      R ∗ pwp S d J ⊥ E e₀ Ψ ∗
+        ∀ v, Ψ v -∗ pwp (NSet.union S T) d J' Z a.1 (ctx (ofVal v)) a.2.2)
+
+/-- The linked family under evaluation contexts, the coinduction hypothesis of
+`pwp_link_ctx`: after a masked update, a configuration of the linked family (`linked`), or
+client code `e₀` against `J` over `S`, with the handles `R`, under an evaluation context `ctx`
+of the implementation that is not a value at any value, with a continuation for the values that
+`e₀` returns: a weakest precondition of the implementation over `S ∪ T` against `J'` whose
+coinduction hypothesis is this family again. It is the greatest fixed point of
+`linkedCtxPre`. -/
+def linkedCtx (S : NSet Nm) (d : K → PROP) (J : Iface PROP Nm Expr Val) (T : NSet Nm)
+    (R : PROP) (J' : Iface PROP Nm Expr Val) : NSet Nm × Expr × (Val → PROP) → PROP :=
+  gfp (linkedCtxPre S d J T R J')
+
+omit [BIAffine PROP] in
+/-- The operator of the linked family under evaluation contexts, at a configuration. -/
+theorem linkedCtxPre_eq {Z : NSet Nm × Expr × (Val → PROP) → PROP} :
+    linkedCtxPre S d J T R J' Z (E', e, Φ) = fupd (NSet.union S T) d E' E'
+      iprop(linked S d J T R (E', e, Φ) ∨
+        ∃ (ctx : Expr → Expr) (e₀ : Expr) (Ψ : Val → PROP) (E : NSet Nm),
+          ⌜Context ctx ∧ (∀ v : Val, toVal (ctx (ofVal v)) = none) ∧ E' = NSet.union E T ∧
+            NSet.Disjoint E T ∧ e = ctx e₀⌝ ∗
+          R ∗ pwp S d J ⊥ E e₀ Ψ ∗
+            ∀ v, Ψ v -∗ pwp (NSet.union S T) d J' Z E' (ctx (ofVal v)) Φ) :=
+  rfl
+
+omit [BIAffine PROP] in
+/-- The operator of the linked family under evaluation contexts is monotone. -/
+theorem linkedCtxPre_mono : Mono (linkedCtxPre S d J T R J') := fun _ _ h _ =>
+  fupd_mono (or_mono .rfl (exists_mono fun _ => exists_mono fun _ => exists_mono fun _ =>
+    exists_mono fun _ => sep_mono_right (sep_mono_right (sep_mono_right
+      (forall_mono fun _ => wand_mono_right (pwp_mono_hyp h))))))
+
+omit [BIAffine PROP] in
+/-- The linked family under evaluation contexts unfolds to one application of its operator. -/
+theorem linkedCtx_unfold (a : NSet Nm × Expr × (Val → PROP)) :
+    linkedCtx S d J T R J' a ⊣⊢ linkedCtxPre S d J T R J' (linkedCtx S d J T R J') a :=
+  gfp_unfold linkedCtxPre_mono a
+
+omit [BIAffine PROP] in
+/-- A configuration of the linked family under evaluation contexts, unfolded. -/
+theorem linkedCtx_elim :
+    linkedCtx S d J T R J' (E', e, Φ) ⊢ fupd (NSet.union S T) d E' E'
+      iprop(linked S d J T R (E', e, Φ) ∨
+        ∃ (ctx : Expr → Expr) (e₀ : Expr) (Ψ : Val → PROP) (E : NSet Nm),
+          ⌜Context ctx ∧ (∀ v : Val, toVal (ctx (ofVal v)) = none) ∧ E' = NSet.union E T ∧
+            NSet.Disjoint E T ∧ e = ctx e₀⌝ ∗
+          R ∗ pwp S d J ⊥ E e₀ Ψ ∗
+            ∀ v, Ψ v -∗ pwp (NSet.union S T) d J' (linkedCtx S d J T R J') E'
+              (ctx (ofVal v)) Φ) :=
+  (linkedCtx_unfold _).1
+
+omit [BIAffine PROP] in
+/-- The linked family is contained in the linked family under evaluation contexts. -/
+theorem linked_linkedCtx {a : NSet Nm × Expr × (Val → PROP)} :
+    linked S d J T R a ⊢ linkedCtx S d J T R J' a :=
+  (or_intro_l.trans fupd_intro).trans (gfp_fold linkedCtxPre_mono a)
+
+omit [BIAffine PROP] in
+/-- The linked family under evaluation contexts absorbs masked updates at the mask of the
+configuration. -/
+theorem fupd_linkedCtx {a : NSet Nm × Expr × (Val → PROP)} :
+    fupd (NSet.union S T) d a.1 a.1 (linkedCtx S d J T R J' a) ⊢ linkedCtx S d J T R J' a :=
+  (fupd_mono (linkedCtx_unfold a).1).trans (fupd_trans.trans (linkedCtx_unfold a).2)
+
+omit [BIAffine PROP] in
+/-- Running client code under an evaluation context of the implementation: the handles, the
+weakest precondition of the client code `e₀` against `J` over `S` at a mask `E` disjoint from
+`T`, and a continuation of the implementation for the values it returns give a configuration of
+the linked family under evaluation contexts at `ctx e₀`, for a context `ctx` that is not a value
+at any value. -/
+theorem linkedCtx_intro (ctx : Expr → Expr) [hctx : Context ctx]
+    (hv : ∀ v : Val, toVal (ctx (ofVal v)) = none) (hE : NSet.Disjoint E T) {e₀ : Expr} :
+    R ∗ pwp S d J ⊥ E e₀ Ψ ∗
+      (∀ v, Ψ v -∗ pwp (NSet.union S T) d J' (linkedCtx S d J T R J') (NSet.union E T)
+        (ctx (ofVal v)) Φ) ⊢
+      linkedCtx S d J T R J' (NSet.union E T, ctx e₀, Φ) := by
+  refine Entails.trans ?_ (linkedCtx_unfold _).2
+  rw [linkedCtxPre_eq]
+  iintro ⟨HR, Hwp, HK⟩
+  imodintro
+  iright
+  iexists ctx, e₀, Ψ, E
+  isplitr
+  · ipureintro; exact ⟨hctx, hv, rfl, hE, rfl⟩
+  isplitl [HR]
+  · iexact HR
+  isplitl [Hwp]
+  · iexact Hwp
+  · iexact HK
+
+/-- The linked family under evaluation contexts is closed under an evaluation context `ctx` of
+the implementation that is not a value at any value, with a continuation of the implementation
+for the values returned under it. -/
+theorem linkedCtx_ctx [J'.Composable] (ctx : Expr → Expr) [hctx : Context ctx]
+    (hv : ∀ v : Val, toVal (ctx (ofVal v)) = none) :
+    linkedCtx S d J T R J' (E', e, Ψ) ∗
+      (∀ v, Ψ v -∗ pwp (NSet.union S T) d J' (linkedCtx S d J T R J') E' (ctx (ofVal v)) Φ) ⊢
+      linkedCtx S d J T R J' (E', ctx e, Φ) := by
+  -- The candidate: the family, and its configurations put under `ctx` with the continuation.
+  have hC : ∀ a, iprop(linkedCtx S d J T R J' a ∨ ∃ e', ⌜a = (E', ctx e', Φ)⌝ ∗
+      linkedCtx S d J T R J' (E', e', Ψ) ∗
+      (∀ v, Ψ v -∗ pwp (NSet.union S T) d J' (linkedCtx S d J T R J') E' (ctx (ofVal v)) Φ)) ⊢
+      linkedCtxPre S d J T R J' (fun a => iprop(linkedCtx S d J T R J' a ∨ ∃ e',
+        ⌜a = (E', ctx e', Φ)⌝ ∗ linkedCtx S d J T R J' (E', e', Ψ) ∗
+        (∀ v, Ψ v -∗ pwp (NSet.union S T) d J' (linkedCtx S d J T R J') E'
+          (ctx (ofVal v)) Φ))) a := by
+    intro a
+    refine or_elim ((linkedCtx_unfold a).1.trans (linkedCtxPre_mono (fun _ => or_intro_l) a)) ?_
+    iintro ⟨%e', %ha, HL, HK⟩
+    subst ha
+    rw [linkedCtxPre_eq]
+    icases linkedCtx_elim $$ HL with HL
+    imod HL
+    imodintro
+    icases HL with (HL | ⟨%ctx₁, %e₀, %Ψ₀, %E₀, %h, HR, Hwp, Hcont⟩)
+    · icases (BiEntails.of_eq linked_eq).1 $$ HL with ⟨%E₀, %hE₀, HR, Hwp⟩
+      iright
+      iexists ctx, e', Ψ, E₀
+      isplitr
+      · ipureintro; exact ⟨hctx, hv, hE₀.1, hE₀.2, rfl⟩
+      isplitl [HR]
+      · iexact HR
+      isplitl [Hwp]
+      · iexact Hwp
+      · iintro %v HΨ
+        iapply pwp_mono_hyp (fun _ => or_intro_l)
+        iapply HK $$ %v HΨ
+    · obtain ⟨hctx₁, hv₁, hE', hE₀, rfl⟩ := h
+      iright
+      iexists (fun x => ctx (ctx₁ x)), e₀, Ψ₀, E₀
+      isplitr
+      · ipureintro
+        exact ⟨context_comp hctx hctx₁, fun v => hctx.toVal_eq_none_fill (hv₁ v), hE', hE₀, rfl⟩
+      isplitl [HR]
+      · iexact HR
+      isplitl [Hwp]
+      · iexact Hwp
+      · iintro %w HΨ
+        ihave H := Hcont $$ %w HΨ
+        iapply pwp_bind_frame (J := J') ctx (fun _ => or_intro_l) (Ψ := Ψ)
+          (F := iprop(∀ v, Ψ v -∗ pwp (NSet.union S T) d J' (linkedCtx S d J T R J') E'
+            (ctx (ofVal v)) Φ))
+        · intro e''
+          iintro ⟨HL, HK⟩
+          iright
+          iexists e''
+          isplitr
+          · ipureintro; rfl
+          isplitl [HL]
+          · iexact HL
+          · iexact HK
+        · intro v
+          iintro ⟨HΨ, HK⟩
+          iapply pwp_mono_hyp (fun _ => or_intro_l)
+          iapply HK $$ %v HΨ
+        isplitl [H]
+        · iexact H
+        · iexact HK
+  refine Entails.trans ?_ (gfp_coind hC (E', ctx e, Φ))
+  iintro ⟨HL, HK⟩
+  iright
+  iexists e
+  isplitr
+  · ipureintro; rfl
+  isplitl [HL]
+  · iexact HL
+  · iexact HK
+
+/-- Client code at a mask `E` disjoint from `T`, with the handles, is implementation code with
+the linked family under evaluation contexts as its hypothesis, provided every operation of `J`
+is implemented with that hypothesis (`hlink`). -/
+theorem pwp_linkedCtx_of_link [Persistent R] (hST : NSet.Disjoint S T)
+    (hlink : ∀ E e Φ, NSet.Disjoint E T →
+      R ∗ J (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
+        pwp (NSet.union S T) d J' (linkedCtx S d J T R J') (NSet.union E T) e Φ)
+    (hE : NSet.Disjoint E T) :
+    R ∗ pwp S d J ⊥ E e Φ ⊢
+      pwp (NSet.union S T) d J' (linkedCtx S d J T R J') (NSet.union E T) e Φ :=
+  (sep_mono_right ((pwp_unfold_bot.1.trans (BiEntails.of_eq wpStep_eq).1).trans
+    (fupd_lift (T := T) hST hE))).trans <|
+    fupd_frame_left.trans <| (fupd_mono <| sep_or_left.1.trans <|
+      or_elim ((wpPre_linked hST hE).trans (pwp_mono_hyp fun _ => linked_linkedCtx))
+        (hlink E e Φ hE)).trans fupd_pwp
+
+/-- Linking with the implementation under evaluation contexts: a weakest precondition against
+the interface `J` over `S`, with the persistent handles `R` of the invariants named in a
+disjoint set `T`, is a weakest precondition against the composable residual interface `J'` over
+`S ∪ T` at the mask `E ∪ T`, provided every operation of `J` is implemented over `S ∪ T` by a
+weakest precondition against `J'` whose coinduction hypothesis is the linked family under
+evaluation contexts (`hlink`). The implementation may run client code in tail position (the
+linked family), or under an evaluation context of its own with a continuation (`linkedCtx_intro`),
+and that continuation may run client code again in the same way. -/
+theorem pwp_link_ctx [J'.Composable] [Persistent R] (hST : NSet.Disjoint S T)
+    (hlink : ∀ E e Φ, NSet.Disjoint E T →
+      R ∗ J (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
+        pwp (NSet.union S T) d J' (linkedCtx S d J T R J') (NSet.union E T) e Φ)
+    (hE : NSet.Disjoint E T) :
+    R ∗ pwp S d J ⊥ E e Φ ⊢ pwp (NSet.union S T) d J' ⊥ (NSet.union E T) e Φ := by
+  refine (linked_intro hE).trans ((linked_linkedCtx (J' := J')).trans (pwp_pcoind ?_))
+  rintro ⟨E', e', Φ'⟩
+  refine linkedCtx_elim.trans ((fupd_mono (or_elim ?_ ?_)).trans fupd_pwp)
+  · rw [linked_eq]
+    iintro ⟨%E₀, %hE₀, H⟩
+    obtain ⟨rfl, hE₀⟩ := hE₀
+    iapply pwp_linkedCtx_of_link hST hlink hE₀
+    iexact H
+  · iintro ⟨%ctx, %e₀, %Ψ, %E₀, %h, HR, Hwp, HK⟩
+    obtain ⟨hctx, hv, rfl, hE₀, rfl⟩ := h
+    iapply pwp_bind_frame (J := J') ctx (fun _ => .rfl) (Ψ := Ψ)
+      (F := iprop(∀ v, Ψ v -∗ pwp (NSet.union S T) d J' (linkedCtx S d J T R J')
+        (NSet.union E₀ T) (ctx (ofVal v)) Φ'))
+    · intro e''
+      exact linkedCtx_ctx ctx hv
+    · intro v
+      iintro ⟨HΨ, HK⟩
+      iapply HK $$ %v HΨ
+    isplitl [HR Hwp]
+    · iapply pwp_linkedCtx_of_link hST hlink hE₀
+      isplitl [HR]
+      · iexact HR
+      · iexact Hwp
+    · iexact HK
+
+/-- The linked family under evaluation contexts is closed under an evaluation context `ctx` of
+the client, for a composable client interface: a configuration whose postcondition is the
+client's weakest precondition of `ctx` at the returned value is one at `ctx e`. -/
+theorem linkedCtx_bind_client [J.Composable] [J'.Composable] [Persistent R]
+    (ctx : Expr → Expr) [hctx : Context ctx] (hE : NSet.Disjoint E T) :
+    linkedCtx S d J T R J' (NSet.union E T, e, fun v => pwp S d J ⊥ E (ctx (ofVal v)) Φ) ⊢
+      linkedCtx S d J T R J' (NSet.union E T, ctx e, Φ) := by
+  -- The candidate: the family, and its configurations with the postcondition of the client's
+  -- context put under that context, after a masked update.
+  have hXX : ∀ a, linkedCtx S d J T R J' a ⊢
+      fupd (NSet.union S T) d a.1 a.1 iprop(linkedCtx S d J T R J' a ∨ ∃ e',
+        ⌜a = (NSet.union E T, ctx e', Φ)⌝ ∗ linkedCtx S d J T R J'
+          (NSet.union E T, e', fun v => pwp S d J ⊥ E (ctx (ofVal v)) Φ)) :=
+    fun _ => or_intro_l.trans fupd_intro
+  have hC : ∀ a, fupd (NSet.union S T) d a.1 a.1 iprop(linkedCtx S d J T R J' a ∨ ∃ e',
+        ⌜a = (NSet.union E T, ctx e', Φ)⌝ ∗ linkedCtx S d J T R J'
+          (NSet.union E T, e', fun v => pwp S d J ⊥ E (ctx (ofVal v)) Φ)) ⊢
+      linkedCtxPre S d J T R J' (fun a => fupd (NSet.union S T) d a.1 a.1
+        iprop(linkedCtx S d J T R J' a ∨ ∃ e', ⌜a = (NSet.union E T, ctx e', Φ)⌝ ∗
+          linkedCtx S d J T R J'
+            (NSet.union E T, e', fun v => pwp S d J ⊥ E (ctx (ofVal v)) Φ))) a := by
+    intro a
+    refine (fupd_mono (or_elim ((linkedCtx_unfold a).1.trans (linkedCtxPre_mono hXX a)) ?_)).trans
+      fupd_trans
+    iintro ⟨%e', %ha, HL⟩
+    subst ha
+    rw [linkedCtxPre_eq]
+    icases linkedCtx_elim $$ HL with HL
+    imod HL
+    imodintro
+    icases HL with (HL | ⟨%ctx₁, %e₀, %Ψ₀, %E₀, %h, #HR, Hwp, Hcont⟩)
+    · icases (BiEntails.of_eq linked_eq).1 $$ HL with ⟨%E₀, %hE₀, HR, Hwp⟩
+      obtain rfl := NSet.union_right_cancel hE hE₀.2 hE₀.1
+      ileft
+      iapply linked_intro hE
+      isplitl [HR]
+      · iexact HR
+      · iapply pwp_bind (J := J) ctx
+        iexact Hwp
+    · obtain ⟨hctx₁, hv₁, hE', hE₀, rfl⟩ := h
+      iright
+      iexists (fun x => ctx (ctx₁ x)), e₀, Ψ₀, E₀
+      isplitr
+      · ipureintro
+        exact ⟨context_comp hctx hctx₁, fun v => hctx.toVal_eq_none_fill (hv₁ v), hE', hE₀, rfl⟩
+      isplitl []
+      · iexact HR
+      isplitl [Hwp]
+      · iexact Hwp
+      · iintro %w HΨ
+        ihave H := Hcont $$ %w HΨ
+        iapply pwp_bind_pwp_frame (J := J') ctx (hv₁ w) hXX (F := R)
+          (Ψ := fun v => pwp S d J ⊥ E (ctx (ofVal v)) Φ)
+        · intro e''
+          refine sep_elim_left.trans (Entails.trans ?_ fupd_intro)
+          iintro HL
+          iright
+          iexists e''
+          isplitr
+          · ipureintro; rfl
+          · iexact HL
+        · intro v
+          exact (sep_comm.1.trans (linked_intro hE)).trans
+            ((linked_linkedCtx.trans (hXX _)).trans fupd_intro)
+        · intro e''
+          exact fupd_trans
+        isplitl [H]
+        · iexact H
+        · iexact HR
+  refine Entails.trans ?_ (gfp_coind hC (NSet.union E T, ctx e, Φ))
+  iintro HL
+  imodintro
+  iright
+  iexists e
+  isplitr
+  · ipureintro; rfl
+  · iexact HL
+
+/-- Linking a call specification with the implementation under evaluation contexts: a weakest
+precondition against the interface of the call specification `C` over `S`, with the handles
+`R` of the invariants named in a disjoint set `T`, is a weakest precondition against a
+composable residual interface `J'` over `S ∪ T`, provided every call satisfies its specification
+over `S ∪ T`, for an arbitrary postcondition `Q`, as a weakest precondition whose coinduction
+hypothesis is the linked family under evaluation contexts (`hcall`). The evaluation context of
+the call does not appear: the implementation may run a callback that the specification holds
+under an evaluation context of its own (`linkedCtx_intro`), and continue afterwards. -/
+theorem CallSpec.pwp_link_call_ctx {C : CallSpec PROP Nm Expr Val} [J'.Composable] [Persistent R]
+    (hST : NSet.Disjoint S T)
+    (hcall : ∀ E e Q, NSet.Disjoint E T →
+      R ∗ C.spec (fun a => pwp S d C.iface ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
+        pwp (NSet.union S T) d J' (linkedCtx S d C.iface T R J') (NSet.union E T) e Q)
+    (hE : NSet.Disjoint E T) :
+    R ∗ pwp S d C.iface ⊥ E e Φ ⊢ pwp (NSet.union S T) d J' ⊥ (NSet.union E T) e Φ := by
+  refine pwp_link_ctx hST (fun E e Φ hE => ?_) hE
+  rw [CallSpec.iface_eq]
+  iintro ⟨#HR, %ctx, %e₁, %h, H⟩
+  obtain ⟨hctx, rfl⟩ := h
+  icases persistent_entails_right (C.not_value _ _ _ _) $$ H with ⟨%hnv, H⟩
+  iapply pwp_bind_pwp_frame (J := J') ctx hnv (fun _ => .rfl) (F := R)
+    (X := linkedCtx S d C.iface T R J') (Ψ := fun v => pwp S d C.iface ⊥ E (ctx (ofVal v)) Φ)
+  · intro e'
+    exact sep_elim_left.trans (linkedCtx_bind_client ctx hE)
+  · intro v
+    exact (sep_comm.1.trans (linked_intro hE)).trans (linked_linkedCtx.trans fupd_intro)
+  · intro e'
+    exact fupd_linkedCtx (a := (NSet.union E T, e', Φ))
+  isplitl [H]
+  · iapply hcall E e₁ _ hE
+    isplitr
+    · iexact HR
+    · iexact H
+  · iexact HR
+
+end linkingCtx
+
 /-! ## The interface as a base hypothesis -/
 
 section base
