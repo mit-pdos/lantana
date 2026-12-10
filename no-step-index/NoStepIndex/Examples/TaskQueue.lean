@@ -379,18 +379,18 @@ theorem pwp_runTask [Iface.Sub (queueIface r q) J] {X : Cfg I U → QProp I U}
   · ipureintro; exact ⟨rfl, hE⟩
   · iexact HΦ
 
-variable (q) in
-/-- The coinduction hypothesis of the worker as a client: its call at the mask `E`. -/
-abbrev workerHyp (E : NSet (IName I)) : Cfg I U → QProp I U := fun a =>
-  iprop(⌜a = (E, hl(v(&workerV) v(&q)), fun _ => iprop(False))⌝)
-
-/-- One round of the worker as a client: the call `runTask`, then the call of the worker again,
-into the coinduction hypothesis. -/
-theorem workerHyp_pwp [Iface.Sub (queueIface r q) J] {E : NSet (IName I)}
-    (hE : NSet.Subset (cut r) E) (a : Cfg I U) :
-    workerHyp q E a ⊢ pwp S d J (workerHyp q E) a.1 a.2.1 a.2.2 := by
-  iintro %ha
-  subst ha
+/-- The worker is a client of the queue: against an ambient interface that contains the
+interface of the queue, at a mask that contains `cut r`, it calls `runTask` for ever and never
+returns (postcondition `False`). By coinduction (`gwp_cofix_indexed`): one round, the call
+`runTask` and the β-step back to the call of the worker, ends in the guarded hypothesis. -/
+theorem pwp_worker [Iface.Sub (queueIface r q) J] {E : NSet (IName I)}
+    (hE : NSet.Subset (cut r) E) :
+    ⊢ pwp S d J ⊥ E hl(v(&workerV) v(&q)) (fun _ => iprop(False)) := by
+  refine gwp_cofix_indexed (A := Unit) (I := fun _ => iprop(emp)) (E := fun _ => E)
+    (e := fun _ => hl(v(&workerV) v(&q))) (Φ := fun _ _ => iprop(False))
+    (fun g' _ hg _ => ?_) ()
+  show emp ⊢ pwp S d J g' E hl(v(&workerV) v(&q)) (fun _ => iprop(False))
+  iintro -
   hl_rec
   hl_bind
   iapply pwp_wand (Φ := fun _ => iprop(True))
@@ -401,16 +401,9 @@ theorem workerHyp_pwp [Iface.Sub (queueIface r q) J] {E : NSet (IName I)}
   iintro %v -
   hl_pure_step
   iapply pwp_pure_reshape_coind trivial
-  ipureintro; rfl
-
-/-- The worker is a client of the queue: against an ambient interface that contains the
-interface of the queue, at a mask that contains `cut r`, it calls `runTask` for ever (by the
-coinduction of `pwp`) and never returns (postcondition `False`). -/
-theorem pwp_worker [Iface.Sub (queueIface r q) J] {E : NSet (IName I)}
-    (hE : NSet.Subset (cut r) E) :
-    ⊢ pwp S d J ⊥ E hl(v(&workerV) v(&q)) (fun _ => iprop(False)) := by
-  iapply pwp_pcoind (workerHyp_pwp (S := S) (d := d) (J := J) (r := r) (q := q) hE)
-  ipureintro; rfl
+  hl_norm
+  iapply hg ()
+  itrivial
 
 end Client
 
