@@ -1,7 +1,110 @@
 import NoStepIndex.Examples.Lock
 import NoStepIndex.Tower.InvFam
 
-/-! # The lock as a static library (draft) -/
+/-! # The lock as a static library: creation is a call, the resources come from a table
+
+The interface of the lock of `Examples/Lock.lean` is *per instance*, and an instance of a lock is
+not first-order data: `lockCalls l P` mentions the run-time value `l` of the lock and the
+resource `P` that it protects, a proposition. Here the lock is a *static library*, in the form of
+the queue of `Examples/TaskQueueStatic.lean`: one interface, fixed before the program runs, in
+which creation is an operation and each lock is used through a persistent ghost token. The
+resource of a lock is an entry of a *table* fixed by the development,
+
+    Res : Val → QProp I U        -- Res x: the resource of a lock created at the entry `x`
+
+(every entry of one rank `r`, `[∀ x, HasRank (Res x) r]`), and an instance is the pair of the
+lock's value `l` and the entry `x`: its token is `tok γ (l, x)`, the pair as a value (the registry
+of the base `QBase` holds values). So a lock may protect any resource of the table, chosen at run
+time. The code of the lock does not change (`newLockV`, `acquireV`, `releaseV`).
+
+**The interface** (`lockLib γ Res`, over the registry `γ` of the token interface `TokenG`):
+
+    newLock #()    at any mask, takes `Res x` (an entry `x` chosen by the caller),
+                   returns some `l` with `tok γ (l, x)`                     (`newLockCalls γ Res`)
+    acquire l      given `tok γ (l, x)`: the call `acquire` of `lockCalls l (Res x)`
+    release l      given `tok γ (l, x)`: the call `release` of `lockCalls l (Res x)`
+
+The second and third lines are the family over the instances `p = (l, x) : Val × Val`, with the
+token `lockTok γ p = tok γ (p.1, p.2)`, of `λ p, lockCalls p.1 (Res p.2)` (`lockFamily`,
+`CallSpec.family`, which is generic in the index type and the token). Every call is first order
+(`firstOrder_lockLib`), so the interface frames persistent propositions, and it preserves fitting
+at every rank at which every entry of the table fits (`lockLib_fitsAt_of_fits`; at the rank of the
+table and above, `lockLib_fitsAt_of_le`, the instance `lockLib_fitsAt`). The rank is not a
+parameter of the interface: nothing in the calls of a lock depends on it.
+
+**The rules of the clients**, against any ambient interface `J` that contains the interface of the
+library, over any domain, at any coinduction hypothesis: `pwp_newLock` (the call takes the entry
+and returns a lock with its token), `pwp_acquire_tok` and `pwp_release_tok` (the rules of the
+per-instance interface, with the token); and the bridge `pwp_of_lock`, for an ambient interface
+that frames persistent propositions:
+
+    tok γ (l, x) ∗ pwp S d (lockIface l (Res x) ∪ J) X E e Φ  ⊢  pwp S d J X E e Φ
+
+(`CallSpec.pwp_of_instance`), after which the per-instance rules (`pwp_acquire`, `pwp_release`)
+and every client lemma stated against every interface that contains `lockIface l P` apply as they
+are.
+
+**The handle** of the library is one *master invariant* that holds the handles of all registered
+locks, an invariant family over the tokens of `γ` (`Tower/InvFam.lean`):
+
+    lockFam r N M γ Res  :=  invFam M γ (λ k, ∃ l x, ⌜k = (l, x)⌝ ∗ isLock r N l (Res x))
+
+The handle `isLock r N l (Res x)` of a lock has the rank `Rank.succ r`; the master invariant is in
+the namespace `M` at that rank, and `lockFam` has the rank `Rank.succ (Rank.succ r)`.
+
+**The implementation, stated once** (`lockLib_implements`): for every client domain `S`, every
+decoder, every client interface `J` and every residual interface `J'`, the master invariant
+implements the calls of the library with the names `nspace r N ∪ nspace (Rank.succ r) M`, in every
+larger linking context. It is the union (`Implements.union_shared`) of
+
+* the family part (`lockFamily_implements`): `Implements.family` from the per-instance
+  `lock_implements` (raised to the common names by `Implements.mono`), with the lookup that opens
+  the master invariant with the token of `(l, x)` (`invFam_lookup`) and finds the handle of the
+  lock by the injectivity of pairing;
+* creation (`newLockCalls_implements`), proved directly: run `newLock` (`newLock_spec`), allocate
+  the lock invariant over the new cell with the resource `Res x` handed over by the caller
+  (`isLock_alloc`), register `(l, x)` (`invFam_register`, which gives the token) and return the
+  lock with its token. It runs no client code, so it is closed (`Implements.of_closed`), and,
+  unlike the creation of a queue, it asks nothing of the ambient interface.
+
+**Linking** (`lockLib_link`, by `CallSpec.pwpAt_link_names`): a client at any level `a` against the
+interface of the library, with the master invariant, is a closed program at every level `b ≥ a`
+above `Rank.succ r`. With the allocation of the master invariant (`lockFam_alloc`):
+`lockLib_closed`, from `tokAuth γ []`. Two static libraries in one program, the queue and this
+lock, are `Examples/TaskQueueLockStatic.lean`.
+
+## What is shown
+
+* The interface: `lockTok`, `newLockCalls`, `lockFamily`, `lockLib`, `lockLibIface`; first order
+  (`firstOrder_newLockCalls`, `firstOrder_lockLib`), framing, fitting (`newLockCalls_fitsAt`,
+  `lockLib_fitsAt_of_fits`, `lockLib_fitsAt_of_le`, the instance `lockLib_fitsAt`).
+* The rules of the clients: `pwp_newLock`, `pwp_acquire_tok`, `pwp_release_tok`; the bridge
+  `pwp_of_lock` (with `sub_lockFamily`, the containment of the family in the ambient interface).
+* The handle `lockFam` (persistent, of rank `Rank.succ (Rank.succ r)`) and its allocation
+  `lockFam_alloc`.
+* The implementation: `newLockCalls_implements`, `lockFamily_implements`, `lockLib_implements`.
+* Linking: `lockLib_link`, `lockLib_closed`.
+
+## What is not shown
+
+* **The resources of the locks come from a table fixed per development.** The entry is chosen at
+  run time (in `Examples/TaskQueueLockStatic.lean` it is the location of a counter allocated at
+  run time, so that every counter has its lock), but every resource a lock protects is `Res x`
+  for a value `x`, and the map `Res` is fixed before the program runs, as a definition of the
+  development. A resource built at run time that is not an entry of the table (a proposition
+  handed over by a higher-order client, say) cannot be protected. A table of *saved* propositions
+  (`Tower/Saved.lean`) would lift this: an entry that names a saved proposition,
+  `Res x := ∃ k P, ⌜x names k⌝ ∗ savedProp k P ∗ P` with `P` ranging over the propositions of a
+  rank `s`, lets the client choose the resource at run time (allocate `savedProp k P`, create the
+  lock at the entry of `k`) and recover exactly `P` from the entry by agreement
+  (`savedProp_agree`, no later), since it keeps the persistent `savedProp k P` next to the token.
+  The cost: the entries then have the rank `Rank.succ s` of `savedProp` (a lock is one rank above
+  the resources it protects), the decoder must have saved labels (not the closed instance with no
+  labels), and names must be encoded into the values that index the table.
+* One library has one rank `r` and one namespace `N` for all its locks; tables of another rank
+  are another library (another registry name `γ`).
+* A token is never revoked and a lock is never deallocated (`invFam` has no removal).
+* Safety only (partial `pwp`): `acquire` may spin for ever. -/
 
 noncomputable section
 

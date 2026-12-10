@@ -2,7 +2,91 @@ import NoStepIndex.Examples.TaskQueueStatic
 import NoStepIndex.Examples.TaskQueueLock
 import NoStepIndex.Examples.LockStatic
 
-/-! # Two static libraries in one program (draft) -/
+/-! # Two static libraries in one program: the task queue and the lock
+
+The program of `Examples/TaskQueueLock.lean`, a counter `c`, a lock `l` that protects it and a
+queue `q`, with the two libraries in *static* form: the queue library of
+`Examples/TaskQueueStatic.lean` (`queueLib r γq`) and the lock library of
+`Examples/LockStatic.lean` (`lockLib γl Res`). Both are created by calls of their libraries, so
+the program uses only the libraries' own operations (`init` in place of `newQueue`):
+
+    main3S := λ _, let c := ref #0; let l := newLock #(); let q := init #();
+                put q (incr, (l, c)); put q (incr, (l, c)); runTask q; runTask q;
+                acquire l; let n := !c; release l; n
+
+(`main3SV`; `incr` is the counter of `Examples/Lock.lean`.) Its interface is the union of the two
+static interfaces, over two registries (the queues in `γq`, the locks in `γl`):
+
+    qlLibIface r γq γl Res  :=  queueLibIface r γq ∪ lockLibIface γl Res
+
+**The table** of the lock library is `counterTab`: the entry at a location value `#c` is the
+counter resource `counterRes c`, every other entry is `True`. It has rank zero (every entry fits at
+every rank), so the lock library over it preserves fitting at every rank
+(`lockLib_counterTab_fitsAt`), in particular at the rank `r` of the queues, whose tasks are stored
+against the union. The entry `#c` is chosen at run time: `newLock` is called with the counter just
+allocated.
+
+**One client proof** (`main3S_spec`, at the level `r` against the union): `ref`, then `newLock`
+at the entry `#c` (`pwp_newLock`, giving the token of `(l, #c)`) and `init` (`pwp_init`, giving the
+token of `q`), calls of the two libraries; then `put` and `runTask` with the token of `q`
+(`pwp_put_tok`, `pwp_runTask_tok`) and `acquire`, `release` with the token of `(l, #c)`
+(`pwp_acquire_tok`, `pwp_release_tok`). The tasks are not proved again: `incr_taskWp` of
+`Examples/TaskQueueLock.lean`, at `lockIface l (counterRes c) ∪ J`, is moved to the static
+interface `J` by the bridge of the lock library (`incr_taskWp_tok`, by `pwp_of_lock`). The whole
+per-instance client part `client3_spec` of `Examples/TaskQueueLock.lean` is moved in the same way,
+by the bridges of both libraries, from the two tokens (`client3_static`).
+
+**Linking** (`qlLib_link`): the implementations of the two libraries are each stated once for
+every ambient interface (`queueLib_implements`, `lockLib_implements`); at the union they have
+different names (`nspace r Nq ∪ nspace (Rank.succ r) Mq` and `nspace rl Nl ∪ nspace (Rank.succ rl)
+Ml`) and different handles (the two master invariants `queueFam`, `lockFam`), and they are
+combined by `Implements.union` and linked at once at every level `b` above `Rank.succ r`, the rank
+of the higher master invariant (`CallSpec.pwpAt_link_union_names`, `Tower/Level.lean`). The lock
+library may be of a rank `rl ≤ r` (here the rank zero of its table). With the allocation of the
+two master invariants: `qlLib_closed`, from the authorities of the two empty registries.
+
+**The closed world** (`main3S_safe`, `pwpAt_adequacy_init` at the ranks `Nat`, no application
+labels, the level `3`): from the empty heap, no thread of any reachable configuration of
+`main3S #()` is stuck (the main thread, the worker of the queue and the tasks it runs), and if the
+main thread returns, it returns an integer. The free registries of the initial base give the
+authorities of the registries `0` (queues) and `1` (locks), by two `tokFree_take`.
+
+## What is shown
+
+* The program `main3SV`; the table `counterTab` (`counterTab_loc`, `fits_counterTab`, rank zero,
+  `lockLib_counterTab_fitsAt`); the interface `qlLibIface` (composable, framing, fitting).
+* Framing for the queue library, stated here since `Examples/TaskQueueStatic.lean` does not have
+  it: `firstOrder_initCalls`, `persFrame_queueLib`, `sub_queueFamily`, and the bridge of the queue
+  library `pwp_of_queue`.
+* The client: `pwp_of_counterLock` (the bridge of the lock library at an entry of the table),
+  `incr_taskWp_tok`, `main3S_spec`, `client3_static`.
+* Linking: `qlLib_link`, `qlLib_closed`; the closed theorem `main3S_safe`.
+
+## What is not shown
+
+* As in `Examples/TaskQueueLock.lean`, the value read is not shown to be `2`: the queue's interface
+  says nothing of which task `runTask` runs. Safety only (partial `pwp`).
+* The resources of the locks are the entries of a table fixed when the development is written
+  (`counterTab`); see `Examples/LockStatic.lean` for what a table of saved propositions would add.
+
+## Composing two static libraries: what it costs
+
+* The entry `counterTab #c` is `counterRes c` by definition (a `match` on the value), not
+  syntactically, so instance search does not see `lockIface l (counterRes c)` in
+  `lockIface l (counterTab #c) ∪ J`: the bridge is restated at the entries of the table
+  (`pwp_of_counterLock`, by unfolding), and the resources taken and given by `newLock`, `acquire`
+  and `release` are rewritten by `counterTab_loc` in the proof.
+* The rank found for a proposition is an output of instance search (`HasRank`), so the table has
+  its own rank (zero), not the rank `r` of the queues: the lock library is of the rank `rl` of its
+  table, `rl ≤ r`, and its fitting at `r` is a separate hypothesis of the linking theorems
+  (`[(lockLib γl Res).FitsAt r]`), here an instance for every rank.
+* The bridge of one library needs the whole ambient interface to frame persistent propositions,
+  hence also the other library: the queue library needs a framing instance (creation is first order)
+  that its own development did not need.
+* The rules of the clients do not determine the registry, the rank or the table from the expression
+  of the call, so they are given (`pwp_init r (γ := γq)`, `pwp_newLock counterTab (γ := γl)`, …).
+* The two registries need not be distinct as a hypothesis: two authorities of one registry cannot
+  be owned together; the initial resources give two different ones. -/
 
 noncomputable section
 
@@ -14,10 +98,10 @@ open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
 open TaskQueue (QBase QProp Cfg QIface acquireV releaseV putV runTaskV initV queueCalls
-  queueIface taskWp persFrame_queueCalls NoLabels noLabelDec)
+  queueIface taskWp NoLabels noLabelDec)
 open TaskQueueStatic (initCalls queueLib queueLibIface queueFam pwp_init pwp_put_tok
   pwp_runTask_tok queueLib_implements queueFam_alloc)
-open Lock (newLockV incrV lockCalls lockIface counterRes fits_counterRes pwp_acquire pwp_release)
+open Lock (newLockV incrV lockIface counterRes fits_counterRes)
 open LockStatic (lockLib lockLibIface lockFam pwp_newLock pwp_acquire_tok pwp_release_tok
   pwp_of_lock lockLib_fitsAt_of_fits lockLib_implements lockFam_alloc)
 open TaskQueueLock (client3E result3 qlIface incr_taskWp client3_spec)
@@ -115,7 +199,8 @@ example {r : I} {γq γl : Nat} : (qlLibIface (U := U) r γq γl counterTab).Com
   ⟨inferInstance, inferInstance, inferInstance⟩
 
 /-- The bridge of the lock library at an entry `#c` of the table: the per-instance interface is
-that of the lock `l` protecting `counterRes c`. -/
+that of the lock `l` protecting `counterRes c` (`pwp_of_lock`, with the entry `counterTab #c`
+unfolded to `counterRes c`, which instance search does not do). -/
 theorem pwp_of_counterLock {γl : Nat} {S : NSet (IName I)} {d : Label I QBase U → QProp I U}
     {J : QIface I U} [Iface.Sub (lockLibIface γl counterTab) J] [J.PersFrame]
     {X : Cfg I U → QProp I U} {E : NSet (IName I)} {e : Exp} {Φ : Val → QProp I U} {l : Val}
