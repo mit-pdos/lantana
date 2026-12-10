@@ -22,8 +22,14 @@ rank `b` or handed as a callback to a library of rank `b`. The rules that are sp
   clients at the level `r` (`CallSpec.ImplementsAt`); a client at the level `r` linked with them
   is a judgment at every level above `r` (`CallSpec.pwpAt_link`; two libraries of rank `r` at
   once, `CallSpec.pwpAt_link_union`); a library implemented for clients at a level `b` above the
-  rank of its invariants is linked at `b` itself (`CallSpec.pwpAt_link_same_level`);
-* adequacy: a closed judgment at any level gives safety (`pwpAt_adequacy`).
+  rank of its invariants is linked at `b` itself (`CallSpec.pwpAt_link_same_level`). The general
+  form (`CallSpec.pwpAt_link_names`) takes any names `T` below a level `b ≥ r`: the names of
+  several invariants, of different ranks, such as a library and the registry that holds the
+  handles of the instances of a family over tokens (`CallSpec.family`,
+  `CallSpec.Implements.family`); `CallSpec.pwpAt_link` is its case `T = nspace r N`, `r < b`;
+* adequacy: a closed judgment at any level gives safety (`pwpAt_adequacy`), also when it is
+  established from the initial resources under a masked update, which may allocate ghost state
+  and invariants first (`pwpAt_adequacy_init`).
 
 `pwpAt` is an abbreviation of `pwp (cut b) (dec InvGS.interp)`, so every rule of `pwp` (`pwp_bind`,
 `pwp_seq`, the rules of calls, the tactics of `Program/HeapLang.lean`) applies to it as it is.
@@ -123,17 +129,34 @@ theorem invP_acc_level [HasRank P r] (h : r < b) (hE : NSet.Subset (nspace r N) 
 /-! ## Linking at levels -/
 
 variable {C C₁ C₂ : CallSpec (IProp I B U) (IName I) Expr Val} {R R₁ R₂ : IProp I B U}
+  {T : NSet (IName I)}
+
+/-- **Linking at levels, for any names.** A client at the level `r` against the interface of
+`C`, with persistent handles `R` that implement `C` for clients at the level `r` with names `T`
+below a level `b ≥ r`, is a judgment at the level `b`, against the composable residual interface
+`J'`, at every mask `E'` that contains the client's mask and the names `T`, and at every
+hypothesis. The linked domain `cut r ∪ T` is inside `cut b`. The names may be those of several
+invariants of different ranks below `b` (a library together with the registry of its
+instances), and with `r = b` the library is linked at the client's own level. -/
+theorem CallSpec.pwpAt_link_names [J'.Composable] [Persistent R] (h : r ≤ b)
+    (hT : NSet.Subset T (cut b))
+    (himpl : C.Implements (cut r) (dec InvGS.interp) C.iface T R J')
+    (hE : NSet.Subset (NSet.union E T) E') :
+    R ∗ pwpAt r C.iface ⊥ E e Φ ⊢ pwpAt b J' X E' e Φ :=
+  (pwp_link_implements himpl).trans <| pwp_weaken
+    (.of_subset fun k hk => hk.elim (cut_mono h k) (hT k)) (Iface.le_refl J') hE
 
 /-- **Linking at levels.** A client at the level `r` against the interface of `C`, with persistent
 handles `R` that implement `C` for clients at the level `r`, is a judgment at every level `b`
 above `r`, against the composable residual interface `J'`, at every mask `E'` that contains the
 client's mask and the names of the library, and at every hypothesis. For the client's mask
-`cut r` and the mask `cut b`, the condition on the masks is `union_cut_nspace_subset_cut h`. -/
+`cut r` and the mask `cut b`, the condition on the masks is `union_cut_nspace_subset_cut h`. The
+case `T = nspace r N`, `r < b` of `CallSpec.pwpAt_link_names`. -/
 theorem CallSpec.pwpAt_link [J'.Composable] [Persistent R] (h : r < b)
     (himpl : C.ImplementsAt r C.iface N R J')
     (hE : NSet.Subset (NSet.union E (nspace r N)) E') :
     R ∗ pwpAt r C.iface ⊥ E e Φ ⊢ pwpAt b J' X E' e Φ :=
-  (pwp_link_implements himpl).trans (pwp_weaken_host h (Iface.le_refl J') hE)
+  pwpAt_link_names (Rank.le_of_lt h) (nspace_subset_cut h) himpl hE
 
 /-- **Linking two libraries of the same rank at once.** A client at the level `r` against the
 union of the interfaces of `C₁` and `C₂`, with persistent handles `R₁` and `R₂` that implement
@@ -162,6 +185,20 @@ theorem CallSpec.pwpAt_link_same_level [J'.Composable] [Persistent R] (h : r < b
 
 /-! ## Adequacy -/
 
+/-- **Adequacy at a level, from initial resources.** A closed judgment at any level `b` (against
+the empty interface, at the empty hypothesis, at the mask `cut b`) with a pure postcondition `φ`,
+established next to the state interpretation of the initial state `σ` under a masked update over
+the cut at `b`, from ownership of a valid base `x`, is adequate: every thread of every thread pool
+reachable from `([e], σ)` is a value or reducible, and once the main thread is a value `v`, `φ v`
+holds. The masked update may allocate the ghost state and the invariants that the program's
+specification needs. -/
+theorem pwpAt_adequacy_init {x : B} (hx : ✓ x) {σ : State} {φ : Val → Prop}
+    (h : ownM (World.base x : World I B U) ⊢ fupd (cut b) (dec InvGS.interp) (cut b) (cut b)
+      iprop(stateInterp σ ∗ pwpAt b ∅ ⊥ (cut b) e fun v => iprop(⌜φ v⌝))) :
+    ∀ es' σ', ([e], σ) -·->ₜₚ* (es', σ') →
+      (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) :=
+  pwp_adequacy hx h
+
 /-- **Adequacy at a level.** A closed judgment at any level `b` (against the empty interface, at
 the empty hypothesis, at the mask `cut b`) with a pure postcondition `φ`, from ownership of a
 valid base `x` that gives the state interpretation of the initial state `σ`, is adequate: every
@@ -173,7 +210,7 @@ theorem pwpAt_adequacy {x : B} (hx : ✓ x) {σ : State} {φ : Val → Prop}
     ∀ es' σ', ([e], σ) -·->ₜₚ* (es', σ') →
       (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) := by
   have h' : iprop(emp) ⊢ (pwpAt b ∅ ⊥ (cut b) e fun v => iprop(⌜φ v⌝) : IProp I B U) := h
-  exact pwp_adequacy hx ((hσ.trans (sep_emp.2.trans (sep_mono_right h'))).trans fupd_intro)
+  exact pwpAt_adequacy_init hx ((hσ.trans (sep_emp.2.trans (sep_mono_right h'))).trans fupd_intro)
 
 end
 

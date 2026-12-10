@@ -21,6 +21,14 @@ search then finds that an interface built from call specifications by `∅` and 
 fitting, and the weakest precondition against it fits (`fits_pwp_iface`) and has a rank found by
 rank inference (`HasRank.pwp_iface`).
 
+The call specification of a family over tokens (`CallSpec.family tok C`,
+`NoStepIndex/Program/Compose.lean`) preserves fitting at `b` when every token fits at `b` and
+the specification of every instance preserves fitting at `b` (`CallSpec.FitsAt.family`). For
+tokens of rank zero (ownership of the base, pure facts) this is an instance
+(`CallSpec.FitsAt.family_of_hasRank`), so the interface of a family is found to preserve fitting
+like that of a single call specification, and a weakest precondition against a static interface
+built from families and unions, which mentions no run-time handle, fits.
+
 ## Monotonicity in the tower
 
 The one monotonicity theorem (`pwp_weaken`) at the extensions of worlds of the tower
@@ -120,6 +128,32 @@ instance Iface.FitsAt.callSpec_iface [h : C.FitsAt b] : C.iface.FitsAt b :=
 example [C₁.FitsAt b] [C₂.FitsAt b] :
     (C₁ ∪ C₂).iface.FitsAt b ∧ (C₁.iface ∪ (∅ ∪ C₂.iface)).FitsAt b :=
   ⟨inferInstance, inferInstance⟩
+
+section family
+
+variable {H : Type _} {tok : H → IProp I B U}
+
+/-- The call specification of a family over tokens preserves fitting at `b` when every token
+fits at `b` and the call specification of every instance preserves fitting at `b`. -/
+theorem CallSpec.FitsAt.family {C : H → CallSpec (IProp I B U) (IName I) Expr Val}
+    (htok : ∀ h, Fits b (tok h)) [hC : ∀ h, (C h).FitsAt b] : (CallSpec.family tok C).FitsAt b :=
+  ⟨fun X hX E e Q hE hQ => Fits.exists fun h => (htok h).sep ((hC h).fits X hX E e Q hE hQ)⟩
+
+/-- `CallSpec.FitsAt.family` for tokens of rank zero (found by rank inference), the rank of
+tokens that are ownership of the base: the family preserves fitting at every rank at which every
+instance does. -/
+instance CallSpec.FitsAt.family_of_hasRank {C : H → CallSpec (IProp I B U) (IName I) Expr Val}
+    [htok : ∀ h, HasRank (tok h) Rank.zero] [∀ h, (C h).FitsAt b] :
+    (CallSpec.family tok C).FitsAt b :=
+  CallSpec.FitsAt.family fun h => (htok h).fits.mono (Rank.zero_le b)
+
+/-- Instance search for the interface of a family whose tokens are pure. -/
+example {P : H → Prop} {C : H → CallSpec (IProp I B U) (IName I) Expr Val}
+    [∀ h, (C h).FitsAt b] :
+    (CallSpec.family (fun h => iprop(⌜P h⌝)) C).iface.FitsAt b :=
+  inferInstance
+
+end family
 
 end fitsAt
 

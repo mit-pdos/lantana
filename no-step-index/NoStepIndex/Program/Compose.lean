@@ -50,6 +50,21 @@ not read the family of weakest preconditions: it takes no callback. A call of `C
 operation of every interface that contains `C.iface` (`CallSpec.pwp_call_le`,
 `CallSpec.pwp_call_sub`).
 
+## Families over tokens
+
+An interface that mentions a run-time handle (the interface of the one queue `q`) is replaced by
+a *static* one. For a family `C : H → CallSpec` of per-instance call specifications over
+first-order instance data `H`, and a token `tok : H → PROP` ("`h` is a registered instance"),
+`CallSpec.family tok C` is the call specification "a call of `C h`, for some `h` whose token is
+given" (`CallSpec.family_spec`, `CallSpec.family_intro`). A client calls the instance `h` given
+its token (`CallSpec.pwp_call_family_le`, `CallSpec.pwp_call_family_sub`), a family of
+first-order specifications is first order (`CallSpec.firstOrder_family`), and the shifts of the
+instances give a shift of the family (`CallSpec.Shift.family`). Per-instance
+implementations, with persistent per-instance handles, implement the family, given a lookup that
+turns the family's handles and a token into the instance's handle under a masked update
+(`CallSpec.Implements.family`). Nothing depends on how tokens are built: `tok` and the lookup are
+hypotheses; two checks without ghost state close the file.
+
 ## The algebra of implementations
 
 `C.Impl S d J T R J'` says that the persistent handles `R` of the invariants named in `T`
@@ -73,16 +88,22 @@ condition relates the client's domain `S` and the names `T`. Implementations com
   same mask, with the callbacks in the linked family; `R` implements `C` by issuing the calls of
   `C'` again, against a residual interface that contains `C'.iface` (`Impl.of_shift`). A
   first-order specification shifts to itself (`Shift.of_firstOrder`), the shifts of two
-  specifications give a shift of their union (`Shift.union`), and in one linking context the
+  specifications give a shift of their union (`Shift.union`), the shifts of the instances of a
+  family over tokens give a shift of the family (`Shift.family`), and in one linking context the
   implementations of a union are the unions of implementations (`Impl.union`);
 * the empty specification has every implementation (`Implements.empty`), implementations are
   monotone in the names, the handles and the residual interface (`Implements.mono`), and they
   only depend on the client interface up to equivalence (`Implements.congr_client`, and in one
   linking context `Impl.congr_client`, `Shift.congr_client`); the linked family is monotone in
-  both interfaces (`linked_mono_iface`, `linked_mono_residual`);
+  both interfaces and in the handles (`linked_mono_iface`, `linked_mono_residual`,
+  `linked_mono_handle`);
 * closed programs that implement the calls over `S ∪ T₀` at every mask that contains `T₀` are an
   implementation in every larger linking context, against every residual interface
-  (`Implements.of_closed`).
+  (`Implements.of_closed`);
+* per-instance implementations with the same names implement a family over tokens, with handles
+  `R₀` from which the handle of each registered instance is looked up (`Implements.family`): a
+  call of the instance `h` looks its handle up, runs the instance's implementation with the
+  handles `R ∗ Rh h`, and returns to the linked family of `R` (`linked_mono_handle`).
 
 Linking an implementation is `CallSpec.pwp_link_implements`, through `CallSpec.pwp_link_call`:
 a client over `S` at any mask `E` gives a program over `S ∪ T` at the mask `E ∪ T`, with no
@@ -303,6 +324,42 @@ example {C₃ : CallSpec PROP Nm Expr Val} :
       Iface.Sub (C₁.iface ∪ C₂.iface) (C₁ ∪ C₂).iface :=
   ⟨inferInstance, inferInstance, inferInstance, inferInstance⟩
 
+/-! ### Families over tokens -/
+
+section family
+
+variable {H : Type _} {tok : H → PROP}
+
+/-- The call specification of a family over tokens: a call of `C h` for some instance `h` whose
+token `tok h` is given. The instances `h : H` are first-order data (no run-time handle occurs in
+the specification); the token says that `h` is a registered instance. -/
+def family (tok : H → PROP) (C : H → CallSpec PROP Nm Expr Val) : CallSpec PROP Nm Expr Val where
+  spec W E e Q := iprop(∃ h, tok h ∗ (C h).spec W E e Q)
+  mono _ _ hW E e Q := exists_mono fun h => sep_mono_right ((C h).mono hW E e Q)
+  wand W E e Q Q' := sep_exists_right.1.trans <| exists_mono fun h =>
+    sep_assoc.1.trans (sep_mono_right ((C h).wand W E e Q Q'))
+  not_value W E e Q := exists_elim fun h =>
+    (sep_mono_right ((C h).not_value W E e Q)).trans sep_elim_right
+  mask_mono W E E' e Q hE := exists_mono fun h => sep_mono_right ((C h).mask_mono W E E' e Q hE)
+
+/-- A call of the family satisfies the call specification of some instance whose token is
+given. -/
+theorem family_spec {C : H → CallSpec PROP Nm Expr Val} :
+    (family tok C).spec W E e Q = iprop(∃ h, tok h ∗ (C h).spec W E e Q) :=
+  rfl
+
+/-- A call of the instance `h`, with its token, is a call of the family. -/
+theorem family_intro {C : H → CallSpec PROP Nm Expr Val} {h : H} :
+    tok h ∗ (C h).spec W E e Q ⊢ (family tok C).spec W E e Q :=
+  exists_intro (Ψ := fun h => iprop(tok h ∗ (C h).spec W E e Q)) h
+
+/-- A family of first-order call specifications is first order. -/
+instance firstOrder_family {C : H → CallSpec PROP Nm Expr Val} [hC : ∀ h, (C h).FirstOrder] :
+    (family tok C).FirstOrder :=
+  ⟨fun W W' E e Q => exists_mono fun h => sep_mono_right ((hC h).indep W W' E e Q)⟩
+
+end family
+
 end algebra
 
 end CallSpec
@@ -437,6 +494,36 @@ example {C₃ : CallSpec PROP Nm Expr Val} :
       pwp S d (C₁.iface ∪ C₂.iface) ⊥ E e Φ) :=
   ⟨pwp_call_sub_bot, pwp_call_sub_bot⟩
 
+section family
+
+variable {H : Type _} {tok : H → PROP} {h : H}
+
+omit [BIAffine PROP] in
+/-- The rule of a call of an instance of a family, against an interface that contains the
+interface of the family: a call that satisfies the call specification of the instance `h` with
+the postcondition `Φ`, given the token of `h`, satisfies `pwp`. -/
+theorem pwp_call_family_le {C : H → CallSpec PROP Nm Expr Val} (hJ : (family tok C).iface ≤ J) :
+    tok h ∗ (C h).spec (fun a => iprop(X a ∨ pwp S d J X a.1 a.2.1 a.2.2)) E e Φ ⊢
+      pwp S d J X E e Φ :=
+  family_intro.trans (pwp_call_le hJ)
+
+omit [BIAffine PROP] in
+/-- `pwp_call_family_le` with the containment found by instance search. -/
+theorem pwp_call_family_sub {C : H → CallSpec PROP Nm Expr Val}
+    [Iface.Sub (family tok C).iface J] :
+    tok h ∗ (C h).spec (fun a => iprop(X a ∨ pwp S d J X a.1 a.2.1 a.2.2)) E e Φ ⊢
+      pwp S d J X E e Φ :=
+  pwp_call_family_le Iface.Sub.le
+
+omit [BIAffine PROP] in
+/-- `pwp_call_family_sub` at the empty hypothesis. -/
+theorem pwp_call_family_sub_bot {C : H → CallSpec PROP Nm Expr Val}
+    [Iface.Sub (family tok C).iface J] :
+    tok h ∗ (C h).spec (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) E e Φ ⊢ pwp S d J ⊥ E e Φ :=
+  family_intro.trans (pwp_call_le_bot Iface.Sub.le)
+
+end family
+
 end CallSpec
 
 /-! ## Implementations -/
@@ -531,6 +618,42 @@ theorem Implements.of_closed
     (sep_mono_left hR).trans <| (h E e Q (hT.trans hE)).trans <|
       pwp_weaken (.of_subset fun k hk => Or.imp id (hT k) hk) (Iface.empty_le J')
         (NSet.Subset.refl E)
+
+/-- **The implementation of a family.** Per-instance implementations, with the names `T₀` and
+the persistent handles `Rh h`, implement the family over the tokens `tok` with the names `T₀`
+and the handles `R₀`, if the handles `R₀` and the token of an instance give that instance's
+handle (`hlook`), under a masked update over the linked domain `S ∪ T` at the mask `E` of the
+call, for all names `T ⊇ T₀` and masks `E ⊇ T`. The intended `R₀` is an invariant named in `T₀`
+that holds the handles of all registered instances; the lookup opens it, copies the persistent
+handle out and closes it. A call of the instance `h` looks the handle up and runs the
+implementation of `h` with the handles `R ∗ Rh h`; its continuations, in the linked family of
+those handles, are in the linked family of `R` (`linked_mono_handle`). Instances with names of
+their own are first given common names `T₀` that contain them all (`Implements.mono`). -/
+theorem Implements.family {H : Type _} {tok : H → PROP} {C : H → CallSpec PROP Nm Expr Val}
+    {Rh : H → PROP} [∀ h, Persistent (Rh h)]
+    (himpl : ∀ h, (C h).Implements S d J T₀ (Rh h) J')
+    (hlook : ∀ h T E, NSet.Subset T₀ T → NSet.Subset T E →
+      R₀ ∗ tok h ⊢ fupd (NSet.union S T) d E E (Rh h)) :
+    (CallSpec.family tok C).Implements S d J T₀ R₀ J' := by
+  intro T R hR hT hRR E e Q hE
+  haveI := hR
+  rw [family_spec]
+  iintro ⟨#HR, %h, Htok, H⟩
+  ihave HR₀ := hRR $$ HR
+  ihave Hlook := hlook h T E hT hE $$ [HR₀ Htok]
+  · isplitl [HR₀]
+    · iexact HR₀
+    · iexact Htok
+  iapply fupd_pwp
+  imod Hlook with #HRh
+  imodintro
+  iapply pwp_mono_hyp fun _ => linked_mono_handle (R := iprop(R ∗ Rh h)) (R' := R) sep_elim_left
+  iapply himpl h T iprop(R ∗ Rh h) inferInstance hT sep_elim_right E e Q hE
+  isplitl []
+  · isplitl []
+    · iexact HR
+    · iexact HRh
+  · iexact H
 
 /-- Linking an implementation: a weakest precondition against the interface of `C` over `S`,
 with the persistent handles `R` of the invariants named in `T`, at any mask `E`, is one against
@@ -634,6 +757,15 @@ theorem Shift.union (h₁ : C₁.Shift C₁' S d J T R J') (h₂ : C₂.Shift C�
   fun E e Q hE => sep_or_left.1.trans (or_mono (h₁ E e Q hE) (h₂ E e Q hE))
 
 omit [BIAffine PROP] in
+/-- The shifts of the instances of a family give a shift of the family, over the same tokens:
+the token of the instance called passes through. -/
+theorem Shift.family {H : Type _} {tok : H → PROP} {C C' : H → CallSpec PROP Nm Expr Val}
+    (hs : ∀ h, (C h).Shift (C' h) S d J T R J') :
+    (CallSpec.family tok C).Shift (CallSpec.family tok C') S d J T R J' :=
+  fun E e Q hE => sep_exists_left.1.trans <| exists_mono fun h =>
+    sep_left_comm.1.trans (sep_mono_right (hs h E e Q hE))
+
+omit [BIAffine PROP] in
 /-- A shift depends on the client interface only up to equivalence. -/
 theorem Shift.congr_client (h₁ : J₁ ≤ J₂) (h₂ : J₂ ≤ J₁) (h : C.Shift C' S d J₁ T R J') :
     C.Shift C' S d J₂ T R J' :=
@@ -716,6 +848,26 @@ theorem pwp_link_implements_same_world [J'.Composable] [Persistent R]
     R ∗ pwp S d C.iface ⊥ E e Φ ⊢ pwp S d J' ⊥ E e Φ := by
   have hS : NSet.union S T = S := NSet.ext fun k => ⟨fun hk => hk.elim id (hTS k), Or.inl⟩
   exact (pwp_link_implements_of_subset h hE).trans (by rw [hS])
+
+/-! ### Families without ghost state
+
+Two checks that `Implements.family` is usable, with tokens and lookups that need no ghost
+state. -/
+
+/-- A family over `Unit` with the trivial token implements what its one instance implements, with
+persistent handles: the lookup returns the handles themselves. -/
+example [Persistent R₀] (h : C.Implements S d J T₀ R₀ J') :
+    (family (fun _ : Unit => iprop(True)) fun _ => C).Implements S d J T₀ R₀ J' :=
+  Implements.family (Rh := fun _ => R₀) (fun _ => h) fun _ _ _ _ _ =>
+    sep_elim_left.trans fupd_intro
+
+/-- A family whose handles are all given at once, as the conjunction `∀ h, Rh h` of persistent
+handles, for any tokens: the lookup projects the handle of the instance out of the
+conjunction. -/
+example {H : Type _} {tok : H → PROP} {C : H → CallSpec PROP Nm Expr Val} {Rh : H → PROP}
+    [∀ h, Persistent (Rh h)] (himpl : ∀ h, (C h).Implements S d J T₀ (Rh h) J') :
+    (family tok C).Implements S d J T₀ iprop(∀ h, Rh h) J' :=
+  Implements.family himpl fun h _ _ _ _ => sep_elim_left.trans ((forall_elim h).trans fupd_intro)
 
 end CallSpec
 

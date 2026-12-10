@@ -80,7 +80,10 @@ of `T`, store the continuations it was given there, continue as a weakest precon
 out of them, and run a callback in the middle of its own code and continue afterwards. For a call
 specification the obligation is the usual one, without evaluation contexts: every call satisfies
 its specification, for an arbitrary postcondition (`CallSpec.pwp_link_call`). The algebra of
-implementations of `NoStepIndex/Program/Compose.lean` is stated over it.
+implementations of `NoStepIndex/Program/Compose.lean` is stated over it. The linked family is
+monotone in its handles (`linked_mono_handle`): an implementation may gain a persistent handle in
+the middle of a call (the handle of one instance of a family over tokens, looked up in a
+registry, `CallSpec.Implements.family`) and return to the family of the handles it started with.
 
 ## The closed weakest precondition
 
@@ -1129,8 +1132,10 @@ middle of its code, continue, and run client code again, in a loop as well.
 * `linked` is closed under the evaluation contexts of the implementation, with a continuation
   (`linked_ctx`), and under those of a composable client, for a postcondition that is the
   client's weakest precondition of the context (`linked_bind_client`). It absorbs masked updates
-  (`fupd_linked`) and is monotone in the client interface and in the residual interface
-  (`linked_mono_iface`, `linked_mono_residual`).
+  (`fupd_linked`) and is monotone in the client interface, in the residual interface and in the
+  handles (`linked_mono_iface`, `linked_mono_residual`, `linked_mono_handle`). The last lets an
+  implementation that gained a persistent handle in the middle of a call (looked up under a
+  masked update) return to the family of the handles it started with.
 * A step of the client with the handles is a step over `S ∪ T` into `linked`, at the same mask
   (`wpPre_linked`); forked client threads go from the mask `S` to the mask `S ∪ T`.
 * `pwp_link` is the linking theorem, `pwp_link_mask_union` its form for a client at any mask;
@@ -1540,6 +1545,17 @@ theorem linked_mono_residual {J'' : Iface PROP Nm Expr Val} (h : J' ≤ J'')
     (fupd_mono (or_mono .rfl (exists_mono fun _ => exists_mono fun _ => exists_mono fun _ =>
       sep_mono_right (sep_mono_right (sep_mono_right
         (forall_mono fun _ => wand_mono_right (pwp_mono_iface h)))))))) a
+
+omit [BIAffine PROP] in
+/-- The linked family is monotone in the handles: the handles that each of its configurations
+holds are weakened (coinduction on the greatest fixed point; the continuations of the
+implementation are at the family itself, so the candidate covers them). -/
+theorem linked_mono_handle {R' : PROP} (h : R ⊢ R') {a : NSet Nm × Expr × (Val → PROP)} :
+    linked S d J T R J' a ⊢ linked S d J T R' J' a :=
+  gfp_coind (X := linked S d J T R J') (fun a => (linked_unfold a).1.trans
+    (fupd_mono (or_mono (sep_mono_right (sep_mono_left h))
+      (exists_mono fun _ => exists_mono fun _ => exists_mono fun _ =>
+        sep_mono_right (sep_mono_left h))))) a
 
 /-- The linked family is closed under an evaluation context `ctx` of the implementation that is
 not a value at any value, with a continuation of the implementation for the values returned
