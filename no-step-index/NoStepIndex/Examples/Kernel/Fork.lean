@@ -70,7 +70,7 @@ def parentCode : List (Nat × Instr) :=
     (48, .store .a0 .k0 20), (49, .j aProcA)]
 
 variable {U : Type → Type} {D : (r : Nat) → U (Carrier KBase U r) → KProp Nat U}
-  {P : Program} {cs : List Nat} {Pay : Nat → Nat → KProp Nat U}
+  {P : Program} {Sw : Nat → Prop} {sw : Nat} {cs : List Nat} {Pay : Nat → Nat → KProp Nat U}
 
 /-! ## The child -/
 
@@ -86,23 +86,23 @@ abbrev childBirth : KProp Nat U :=
 /-- **The child**: from its code on hart `h`, with any return address, the resources of process
 `1` running on `h` and its private cells, the thread is safe against the store's interface
 (`procB_spec` as process `1`). -/
-theorem child_spec (hB : Contains P procBCode) (hy : Contains P yieldCode)
+theorem child_spec (hB : Contains P procBCode) (hy : Contains P (yieldCode sw)) (hSw : Sw sw)
     (hK : KernelCtx cs Pay) {h r : Nat} {Φ : Empty → KProp Nat U} :
     iprop(Cell.pc h ↦ₘ aChild ∗ Cell.reg h .ra ↦ₘ r ∗ procRun 1 h ∗ childCells) ⊢
-      kwp 1 D P cs Pay (cut 1) (.run h) Φ := by
+      kwp 1 D P Sw cs Pay (cut 1) (.run h) Φ := by
   iintro ⟨Hpc, Hra, Hrun, Hc, Hx⟩
-  iapply procB_spec hB hy hK Nat.one_lt_two
+  iapply procB_spec hB hy hSw hK Nat.one_lt_two
   iframe Hpc Hra Hrun Hc Hx
 
 /-- The continuation of the child's context resumed at its entry, built from `child_spec`: on any
 hart, with its payload, from its private cells. It is the record the parent deposits. -/
-theorem child_resume (hB : Contains P procBCode) (hy : Contains P yieldCode)
+theorem child_resume (hB : Contains P procBCode) (hy : Contains P (yieldCode sw)) (hSw : Sw sw)
     (hK : KernelCtx cs Pay) :
     childCells (U := U) ⊢
-      resume 1 P Pay (fun a => kwp 1 D P cs Pay a.1 a.2.1 a.2.2) (ctxAddr 1) aChild := by
+      resume 1 P Pay (fun a => kwp 1 D P Sw cs Pay a.1 a.2.1 a.2.2) (ctxAddr 1) aChild := by
   iintro Hcells %h Hpc Hra Hctx HB Hpay
   rw [hK.pay_proc 1 h Nat.one_lt_two]
-  iapply child_spec hB hy hK (r := aChild)
+  iapply child_spec hB hy hSw hK (r := aChild)
   iframe Hpc Hra Hcells
   isplitl [Hpay]
   · iexact Hpay
@@ -122,10 +122,10 @@ configuration is in `W`. The child's record is deposited just before the `store`
 runnable, and that `store` puts the token returned by the deposit into the child's state
 invariant. -/
 theorem fork_spec (hP : Contains P parentCode) (hB : Contains P procBCode)
-    (hy : Contains P yieldCode) (hK : KernelCtx cs Pay)
+    (hy : Contains P (yieldCode sw)) (hSw : Sw sw) (hK : KernelCtx cs Pay)
     (hstep : ∀ a, wpPre (cut 1) (dec D) V a ⊢ W a)
     (hdep : ∀ a, depositSpec 1 D P cs Pay V a ⊢ W a) (hWV : ∀ a, W a ⊢ V a)
-    (hkV : ∀ a, kwp 1 D P cs Pay a.1 a.2.1 a.2.2 ⊢ V a) {h : Nat} {Φ : Empty → KProp Nat U} :
+    (hkV : ∀ a, kwp 1 D P Sw cs Pay a.1 a.2.1 a.2.2 ⊢ V a) {h : Nat} {Φ : Empty → KProp Nat U} :
     iprop(Cell.pc h ↦ₘ aParent ∗ procRun 0 h ∗ childBirth ∗ stInv Nst 1 ∗
       (Cell.pc h ↦ₘ aProcA -∗ procRun 0 h -∗ V (cut 1, .run h, Φ))) ⊢
       W (cut 1, .run h, Φ) := by
@@ -162,7 +162,7 @@ theorem fork_spec (hP : Contains P parentCode) (hB : Contains P procBCode)
   iframe Hsv HB1
   isplitl [Hcells]
   · iapply resume_mono hkV
-    iapply child_resume hB hy hK
+    iapply child_resume hB hy hSw hK
     iexact Hcells
   iintro HA1
   -- `store a0 k0 20`, the ordinary step after the deposit: the child is runnable, and its state
@@ -209,16 +209,16 @@ abbrev parentHyp (Nst : Name → Prop) : KCfg Nat U P → KProp Nat U := fun a =
 (`fork_spec` at the pair `(X ∨ pwp X, pwp X)`, with the deposit inside), ending at the loop
 head; the loop head by one round of `procA`. -/
 theorem parentHyp_pwp (hP : Contains P parentCode) (hA : Contains P procACode)
-    (hB : Contains P procBCode) (hy : Contains P yieldCode) (hK : KernelCtx cs Pay)
-    (a : KCfg Nat U P) :
+    (hB : Contains P procBCode) (hy : Contains P (yieldCode sw)) (hSw : Sw sw)
+    (hK : KernelCtx cs Pay) (a : KCfg Nat U P) :
     parentHyp Nst a ⊢
-      pwp (cut 1) (dec D) (storeIface 1 D P cs Pay) (parentHyp Nst) a.1 a.2.1 a.2.2 := by
+      pwp (cut 1) (dec D) (storeIface 1 D P Sw cs Pay) (parentHyp Nst) a.1 a.2.1 a.2.2 := by
   obtain ⟨E, e, Φ⟩ := a
-  refine or_elim ?_ ((procAHyp_pwp (D := D) hA hy hK Nat.zero_lt_two _).trans
+  refine or_elim ?_ ((procAHyp_pwp (D := D) hA hy hSw hK Nat.zero_lt_two _).trans
     (pwp_mono_hyp fun _ => or_intro_r))
   iintro ⟨%h, %ha, Hpc, Hra, Hrun, Hc, Hbirth, #Hst⟩
   obtain ⟨rfl, rfl⟩ := ha
-  iapply fork_spec hP hB hy hK pwp_hstep pwp_hdep (fun _ => or_intro_r)
+  iapply fork_spec hP hB hy hSw hK pwp_hstep pwp_hdep (fun _ => or_intro_r)
     (fun _ => pwp_of_bot.trans or_intro_r)
   iframe Hpc Hrun Hbirth Hst
   iintro Hpc Hrun
@@ -234,13 +234,13 @@ process `0` running on `h`, its counter, the child's birth resources and the sta
 process `1`, the thread is safe against the store's interface. It creates the child (`fork_spec`)
 and then runs `procA` as process `0` for ever. -/
 theorem parent_spec (hP : Contains P parentCode) (hA : Contains P procACode)
-    (hB : Contains P procBCode) (hy : Contains P yieldCode) (hK : KernelCtx cs Pay) {h r : Nat}
-    {Φ : Empty → KProp Nat U} :
+    (hB : Contains P procBCode) (hy : Contains P (yieldCode sw)) (hSw : Sw sw)
+    (hK : KernelCtx cs Pay) {h r : Nat} {Φ : Empty → KProp Nat U} :
     iprop(Cell.pc h ↦ₘ aParent ∗ Cell.reg h .ra ↦ₘ r ∗ procRun 0 h ∗
       (∃ v, Cell.mem (cntAddr 0) ↦ₘ v) ∗ childBirth ∗ stInv Nst 1) ⊢
-      kwp 1 D P cs Pay (cut 1) (.run h) Φ := by
+      kwp 1 D P Sw cs Pay (cut 1) (.run h) Φ := by
   iintro ⟨Hpc, Hra, Hrun, Hc, Hbirth, #Hst⟩
-  iapply pwp_pcoind (parentHyp_pwp (D := D) (Nst := Nst) hP hA hB hy hK)
+  iapply pwp_pcoind (parentHyp_pwp (D := D) (Nst := Nst) hP hA hB hy hSw hK)
   ileft
   iexists h
   isplitr
@@ -252,12 +252,13 @@ theorem parent_spec (hP : Contains P parentCode) (hA : Contains P procACode)
 /-- The initial continuation of process `0`: resumed at the prologue on any hart with its
 payload, from its counter, the child's birth resources and the state invariant of process `1`. -/
 theorem parent_resume (hP : Contains P parentCode) (hA : Contains P procACode)
-    (hB : Contains P procBCode) (hy : Contains P yieldCode) (hK : KernelCtx cs Pay) :
+    (hB : Contains P procBCode) (hy : Contains P (yieldCode sw)) (hSw : Sw sw)
+    (hK : KernelCtx cs Pay) :
     iprop((∃ v, Cell.mem (cntAddr 0) ↦ₘ v) ∗ childBirth ∗ stInv Nst 1) ⊢
-      resume 1 P Pay (fun a => kwp 1 D P cs Pay a.1 a.2.1 a.2.2) (ctxAddr 0) aParent := by
+      resume 1 P Pay (fun a => kwp 1 D P Sw cs Pay a.1 a.2.1 a.2.2) (ctxAddr 0) aParent := by
   iintro ⟨Hc, Hbirth, #Hst⟩ %h Hpc Hra Hctx HB Hpay
   rw [hK.pay_proc 0 h Nat.zero_lt_two]
-  iapply parent_spec hP hA hB hy hK (r := aParent)
+  iapply parent_spec hP hA hB hy hSw hK (r := aParent)
   iframe Hpc Hra Hc Hbirth Hst
   isplitl [Hpay]
   · iexact Hpay
@@ -267,10 +268,10 @@ theorem parent_resume (hP : Contains P parentCode) (hA : Contains P procACode)
 
 /-! ## The program -/
 
-/-- The code of the fork kernel: the scheduler, `yield`, `procA`, `procB` and the parent's
-prologue. -/
+/-- The code of the fork kernel: the scheduler, the switch as the `swtch` instruction (at
+`aSwtch`), `yield`, `procA`, `procB` and the parent's prologue. -/
 def forkCode : List (Nat × Instr) :=
-  schedCode ++ yieldCode ++ procACode ++ procBCode ++ parentCode
+  schedCode aSwtch ++ swtchCode ++ yieldCode aSwtch ++ procACode ++ procBCode ++ parentCode
 
 /-- The program of the fork kernel. Interrupts stay off, so the trap handler is never used. -/
 def forkProg : Program where
@@ -278,10 +279,13 @@ def forkProg : Program where
   tvec := 0
 
 /-- The program contains the scheduler. -/
-theorem forkProg_sched : Contains forkProg schedCode := by unfold Contains; decide
+theorem forkProg_sched : Contains forkProg (schedCode aSwtch) := by unfold Contains; decide
+
+/-- The switch of the program is the `swtch` instruction at `aSwtch`. -/
+theorem forkProg_swtch : IsSwtch forkProg aSwtch := by decide
 
 /-- The program contains `yield`. -/
-theorem forkProg_yield : Contains forkProg yieldCode := by unfold Contains; decide
+theorem forkProg_yield : Contains forkProg (yieldCode aSwtch) := by unfold Contains; decide
 
 /-- The program contains `procA`. -/
 theorem forkProg_procA : Contains forkProg procACode := by unfold Contains; decide
@@ -366,8 +370,8 @@ theorem fork_wp [Stratified D] {Φ : Empty → KProp Nat U} :
     ipureintro; rfl
   -- the store: the schedulers' slots and the child's hold `tokA`; the parent's its initial
   -- record, which keeps the child's birth resources
-  imod store_alloc (D := D) (P := forkProg) (cs := coopCs) (Pay := coopPay) (E := coopDom)
-    (fun l => exists_not_mem l) hstore $$ [HA0 HA1 Hctx0 HBp0 Hc0 Hctx1 HBp1 Hc1 Hx1 HAp1]
+  imod store_alloc (D := D) (P := forkProg) (Sw := IsSwtch forkProg) (cs := coopCs)
+    (Pay := coopPay) (E := coopDom) (fun l => exists_not_mem l) hstore $$ [HA0 HA1 Hctx0 HBp0 Hc0 Hctx1 HBp1 Hc1 Hx1 HAp1]
     with #HS
   · isplitl [HA0]
     · iright; iexact HA0
@@ -379,7 +383,7 @@ theorem fork_wp [Stratified D] {Φ : Empty → KProp Nat U} :
       iexists aParent
       iframe Hctx0
       iapply parent_resume forkProg_parent forkProg_procA forkProg_procB forkProg_yield
-        kernelCtx_coop
+        forkProg_swtch kernelCtx_coop
       isplitl [Hc0]
       · iexists _; iexact Hc0
       isplitl [Hctx1 HBp1 Hc1 Hx1]
@@ -394,10 +398,10 @@ theorem fork_wp [Stratified D] {Φ : Empty → KProp Nat U} :
     · iright; iexact HAp1
     iempintro
   imodintro
-  iapply store_wp (cs := coopCs) (Pay := coopPay)
+  iapply store_wp_swtch (cs := coopCs) (Pay := coopPay)
   isplitr
   · iexact HS
-  iapply boot_spec forkProg_sched kernelCtx_coop (Nst := stateN)
+  iapply boot_spec forkProg_sched forkProg_swtch kernelCtx_coop (Nst := stateN)
   iframe Hpc0 Hpc1 HI0 HI1
   isplitl [Hie0 Hepc0 Ha00 Ht00 Hk00 Hra0 Htp0 Hcur0 Hsv0 HB0]
   · iapply schedRes_intro
