@@ -197,8 +197,13 @@ x (E', a.2.1, a.2.2)`, which is closed upward in the mask.  Composability of the
 
 The interpretation of the logic of scopes (§2.4) in the base logic has the same shape, a
 coinduction over "the lifted client judgment at a scope whose instances are real"; in the
-prototype it is proved directly (`pwp_scoped_link`, `Examples/LockScoped.lean`) and was not
-derived from the theorem.
+prototype it is proved directly (`pwp_scoped_link`, `Examples/LockScoped.lean`, about 290
+lines) and was not derived from the theorem.  The obvious map, "the lifted judgment at a real
+scope, at the embedding of the postcondition", does not send the closure into the closure:
+the inner postcondition of a bind is arbitrary and may mention `knows`, so it is not an
+embedding, and the map does not read the family there.  A map that works has to carry a
+weakening of the postcondition over the larger real scopes (and be closed upward in the
+mask, as `linkMap` is); it was judged longer than the direct proof and was not written.
 
 ### 2.4 What a thread knows is an index of the logic
 
@@ -977,8 +982,8 @@ document.
 6. In the prototype, the older examples still store judgments over a cut
    (`Examples/TaskQueue.lean` and its family, `Closures.lean`, `Kernel/Store.lean`).  They
    are instances of the floor by `pwpAt_floor`; they were not rewritten.  The interpretation
-   of the logic of scopes is proved by a direct coinduction, not from the simulation theorem
-   (§2.3).
+   of the logic of scopes is proved by a direct coinduction, not from the simulation theorem;
+   the map that would do it is described in §2.3 and was not written.
 7. In the prototype an interface that is not composable has no unfolding, no fitting over a
    cut and no guarded bind (§2.2).  Whether a weaker law gives them was not examined; a
    specification of calls taken as an interface without its closure under evaluation contexts
