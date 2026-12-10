@@ -101,6 +101,8 @@ import NoStepIndex.Examples.Kernel.Preempt
 import NoStepIndex.Examples.Kernel.Fork
 import NoStepIndex.Examples.Kernel.SwtchRoutine
 import NoStepIndex.Examples.Kernel.CoopRoutine
+import NoStepIndex.Examples.Kernel.LockSched
+import NoStepIndex.Examples.Kernel.LockKernel
 import NoStepIndex.Examples.WithLock
 import NoStepIndex.Examples.TaskQueueWithLock
 import NoStepIndex.Examples.ModifyOnWithLock
