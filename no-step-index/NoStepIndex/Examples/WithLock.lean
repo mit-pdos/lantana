@@ -30,7 +30,7 @@ client is verified against any interface that contains it (`pwp_withLock`).
 invariant (`Examples/Lock.lean`), in every larger linking context (`CallSpec.Implements`):
 acquire (`Lock.acquire_spec`); then the callback, run as client code under the evaluation context
 `let r := []; release l; r` of the implementation (`afterCb`, `linked_intro_ctx`), reached by the
-last pure step before it (`pwp_pure_reshape_coind`), with the continuation: release
+last pure step before it (`gwp_pure_reshape`), with the continuation: release
 (`Lock.release_spec`) and return. `withLock_impl` is the implementation in the linking context of
 the lock alone, the obligation of `CallSpec.pwp_link_call`.
 
@@ -281,11 +281,11 @@ def mainV : Val := hl_val(λ _,
 section Counter
 
 variable {S : NSet (IName I)} {d : Label I QBase U → QProp I U}
-  {J : Iface (QProp I U) (IName I) Exp Val} [J.Composable] {X : Cfg I U → QProp I U}
+  {J : Iface (QProp I U) (IName I) Exp Val} {X : Cfg I U → QProp I U}
   {E : NSet (IName I)} {c : Loc}
 
-/-- The callback increments the counter and returns `#()`, against every composable interface,
-over every domain and at every mask. -/
+/-- The callback increments the counter and returns `#()`, against every interface, over
+every domain and at every mask. -/
 theorem pwp_incrCb :
     counterRes c ⊢ pwp S d J ⊥ E hl(v(&(incrCbV c)) #())
       (fun v => iprop(counterRes c ∗ ⌜v = hl_val(#())⌝)) := by
@@ -302,8 +302,8 @@ theorem pwp_incrCb :
     iexact Hc
   · ipureintro; rfl
 
-/-- The client part of the main program returns `#()`, against every composable interface that
-contains the interface of `withLock` on the counter's lock, over every domain, at every mask and
+/-- The client part of the main program returns `#()`, against every interface that contains
+the interface of `withLock` on the counter's lock, over every domain, at every mask and
 every coinduction hypothesis. -/
 theorem client_spec [Iface.Sub (withLockIface l (counterRes c)) J] :
     ⊢ pwp S d J X E (clientE l c) (fun v => iprop(⌜v = hl_val(#())⌝)) := by

@@ -24,11 +24,11 @@ exist, is `client3E q l c`; its interface is
 
 * **Two libraries, one ambient interface.** The client (`client3_spec`) is verified at the level
   `r` against `qlIface r q l c`. Every call is in non-tail position and is focused by the bind
-  rule against the union (`pwp_seq`; the union of composable interfaces is composable); each is
+  rule against the union (`pwp_seq`); each is
   the client rule of its library against the ambient interface (`pwp_put`, `pwp_runTask`,
   `pwp_acquire`, `pwp_release`), the containment found by instance search (`Iface.Sub`).
 * **A client of one library as a task of the other.** `incr` is verified once in
-  `Examples/Lock.lean`, against every composable interface that contains the lock's
+  `Examples/Lock.lean`, against every interface that contains the lock's
   (`pwp_incr`). At the union it is the specification of a task of the queue,
   `taskWp r (qlIface r q l c) incr (l, c)` (`incr_taskWp`), with no new proof about `incr`: the
   queue's invariant stores tasks that call the lock through the ambient interface.
@@ -143,9 +143,9 @@ section Client
 
 variable [InvGS I QBase U] {r : I} {q l : Val} {c : Loc}
 
-/-- The task `incr (l, c)` against every composable interface that contains the lock's: the
+/-- The task `incr (l, c)` against every interface that contains the lock's: the
 rule `pwp_incr` of `Examples/Lock.lean`, with no new proof about `incr`. -/
-theorem incr_taskWp {J : QIface I U} [J.Composable] [Iface.Sub (lockIface l (counterRes c)) J] :
+theorem incr_taskWp {J : QIface I U} [Iface.Sub (lockIface l (counterRes c)) J] :
     ⊢ taskWp r J incrV hl_val((&l, #c)) := by
   iapply pwp_incr
   itrivial

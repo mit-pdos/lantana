@@ -161,10 +161,10 @@ section Crit
 variable {S : NSet (IName I)} {d : Label I QBase U → QProp I U} {J : QIface I U}
   {X : Cfg I U → QProp I U} {E : NSet (IName I)} {l f : Val} {P : QProp I U}
 
-/-- **The client lemma, per instance.** Against every composable interface that contains the
+/-- **The client lemma, per instance.** Against every interface that contains the
 interface of the lock `l` protecting `P`, over every domain, at every mask and every hypothesis:
 a critical section whose body, given `P`, gives `P` back. -/
-theorem crit_spec [J.Composable] [Iface.Sub (lockIface l P) J] :
+theorem crit_spec [Iface.Sub (lockIface l P) J] :
     (P -∗ pwp S d J ⊥ E hl(v(&f) #()) (fun _ => P)) ⊢
       pwp S d J X E hl(v(&critV) v((&l, &f))) (fun _ => iprop(True)) := by
   iintro Hf
@@ -188,7 +188,7 @@ theorem crit_spec [J.Composable] [Iface.Sub (lockIface l P) J] :
 /-- **(i) With a table handle.** The lock was created by the static library over a table, and the
 client holds the handle `isLockAt γ Res l P`: the bridge `pwp_of_lock_at` removes the
 per-instance interface, after which `crit_spec` applies as it is (at `lockIface l P ∪ J`). -/
-theorem crit_at {γ : Nat} {Res : Val → QProp I U} [J.Composable] [J.PersFrame]
+theorem crit_at {γ : Nat} {Res : Val → QProp I U} [J.PersFrame]
     [Iface.Sub (lockLibIface γ Res) J] :
     isLockAt γ Res l P ∗ (P -∗ pwp S d J ⊥ E hl(v(&f) #()) (fun _ => P)) ⊢
       pwp S d J X E hl(v(&critV) v((&l, &f))) (fun _ => iprop(True)) := by
@@ -343,8 +343,8 @@ theorem slotRes_intro {c : Loc} {f a : Val} :
 instance hasRank_slotRes {c : Loc} : HasRank (slotRes (U := U) r γq c) r :=
   ⟨Fits.exists fun _ => Fits.exists fun _ => (fits_pointsTo r c _).sep (fits_taskWp _ _)⟩
 
-/-- The task `noop` is a task against every composable interface. -/
-theorem noop_spec {J : QIface I U} [J.Composable] {a : Val} : ⊢ taskWp r J noopV a := by
+/-- The task `noop` is a task against every interface. -/
+theorem noop_spec {J : QIface I U} {a : Val} : ⊢ taskWp r J noopV a := by
   hl_rec
   hl_value
   itrivial
@@ -352,11 +352,11 @@ theorem noop_spec {J : QIface I U} [J.Composable] {a : Val} : ⊢ taskWp r J noo
 variable {Res : Val → QProp I U} {J : QIface I U}
 
 /-- The task `swap` on `(l, (c, q))`, from the handle of the lock `l` protecting the slot `c` and
-the token of the queue `q`, against every composable interface that contains the interfaces of
+the token of the queue `q`, against every interface that contains the interfaces of
 the two libraries, over any table: the rules of the handle (`pwp_acquire_at`, `pwp_release_at`)
 move the slot's resource, and the task taken out, specified against the queue library, is raised
 to `J` (`pwp_sub_iface`) before `put`. -/
-theorem swap_spec [J.Composable] [Iface.Sub (queueLibIface r γq) J]
+theorem swap_spec [Iface.Sub (queueLibIface r γq) J]
     [Iface.Sub (lockLibIface γl Res) J] {l q : Val} {c : Loc} :
     isLockAt γl Res l (slotRes r γq c) ∗ tok γq q ⊢ taskWp r J swapV hl_val((&l, (#c, &q))) := by
   iintro ⟨#Hl, #Hq⟩
@@ -405,7 +405,7 @@ abbrev makerHyp (q : Val) : Cfg I U → QProp I U := fun a =>
 (`pwp_newLock_at`: the slot's resource is an entry of the table, found by instance search), put the
 two tasks `swap` (`swap_spec`, from the lock's handle and the queue's token), and put `maker`
 again, as the coinduction hypothesis. -/
-theorem makerHyp_pwp [J.Composable] [Iface.Sub (queueLibIface r γq) J]
+theorem makerHyp_pwp [Iface.Sub (queueLibIface r γq) J]
     [Iface.Sub (lockLibIface γl Res) J] [∀ c, InTable Res (slotRes r γq c)] (q : Val)
     (a : Cfg I U) :
     makerHyp r γq q a ⊢ pwpAt r J (makerHyp r γq q) a.1 a.2.1 a.2.2 := by
@@ -460,11 +460,11 @@ theorem makerHyp_pwp [J.Composable] [Iface.Sub (queueLibIface r γq) J]
     · iexact Hq
   · itrivial
 
-/-- The task `maker`, from the token of its queue, against every composable interface that
+/-- The task `maker`, from the token of its queue, against every interface that
 contains the interfaces of the two libraries, over every table that has the slots among its
 entries: by the coinduction of `pwp`. Each time it runs it creates a lock, at run time, whose
 resource holds a judgment at the level `r` of the code that uses the lock. -/
-theorem maker_spec [J.Composable] [Iface.Sub (queueLibIface r γq) J]
+theorem maker_spec [Iface.Sub (queueLibIface r γq) J]
     [Iface.Sub (lockLibIface γl Res) J] [∀ c, InTable Res (slotRes r γq c)] {q : Val} :
     tok γq q ⊢ taskWp r J makerV q := by
   iintro #Hq

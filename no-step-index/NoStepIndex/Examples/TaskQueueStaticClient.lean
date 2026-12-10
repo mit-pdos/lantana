@@ -15,8 +15,8 @@ from the empty heap: two new ones, and the original `main` of `Examples/TaskQueu
 * **`spawn`** creates a queue each time it runs and puts itself into the new queue, whose worker
   runs it again: the number of queues and of workers is unbounded and not known when the program
   is linked, so the program has no statement against the per-instance interface. Its
-  specification as a task (`spawn_spec`, at every argument, against every composable ambient
-  interface that contains the interface of the library) is by the coinduction of `pwp`: the rule
+  specification as a task (`spawn_spec`, at every argument, against every ambient interface
+  that contains the interface of the library) is by the coinduction of `pwp`: the rule
   of `init` gives the token of the new queue, and the task put into it is the coinduction
   hypothesis (`spawnHyp_pwp`). `mainSpawn_spec` is one client proof.
 * **`ping`** on two queues `(x, y)` puts `ping` on `(y, x)` into `y`, so the task bounces between
@@ -90,7 +90,7 @@ abbrev spawnHyp (a : Val) : Cfg I U → QProp I U := fun c =>
 
 /-- One call of `spawn`: create a queue (the rule of `init` gives its token), and put `spawn` at
 the same argument into it, as the coinduction hypothesis. -/
-theorem spawnHyp_pwp [J.Composable] [Iface.Sub (queueLibIface r γ) J] (a : Val) (c : Cfg I U) :
+theorem spawnHyp_pwp [Iface.Sub (queueLibIface r γ) J] (a : Val) (c : Cfg I U) :
     spawnHyp r a c ⊢ pwpAt r J (spawnHyp r a) c.1 c.2.1 c.2.2 := by
   iintro %hc
   subst hc
@@ -108,9 +108,9 @@ theorem spawnHyp_pwp [J.Composable] [Iface.Sub (queueLibIface r γ) J] (a : Val)
   · itrivial
 
 /-- The task `spawn`, at every argument, satisfies the specification of a task against every
-composable ambient interface that contains the interface of the library: by the coinduction of
+ambient interface that contains the interface of the library: by the coinduction of
 `pwp`, the task put into the new queue is the hypothesis. -/
-theorem spawn_spec [J.Composable] [Iface.Sub (queueLibIface r γ) J] (a : Val) :
+theorem spawn_spec [Iface.Sub (queueLibIface r γ) J] (a : Val) :
     ⊢ taskWp r J spawnV a := by
   iapply pwp_pcoind (spawnHyp_pwp (r := r) (γ := γ) (J := J) a)
   ipureintro; rfl
@@ -150,7 +150,7 @@ abbrev pingHyp : Cfg I U → QProp I U := fun c =>
 
 /-- One call of `ping` on `(x, y)`: put `ping` on `(y, x)` into `y`, with the token of `y`; the
 task put is the coinduction hypothesis, with both tokens. -/
-theorem pingHyp_pwp [J.Composable] [Iface.Sub (queueLibIface r γ) J] (c : Cfg I U) :
+theorem pingHyp_pwp [Iface.Sub (queueLibIface r γ) J] (c : Cfg I U) :
     pingHyp r γ c ⊢ pwpAt r J (pingHyp r γ) c.1 c.2.1 c.2.2 := by
   iintro ⟨%x, %y, %hc, #Hx, #Hy⟩
   subst hc
@@ -170,9 +170,9 @@ theorem pingHyp_pwp [J.Composable] [Iface.Sub (queueLibIface r γ) J] (c : Cfg I
   · itrivial
 
 /-- The task `ping` on two registered queues satisfies the specification of a task against every
-composable ambient interface that contains the interface of the library, from the two tokens
+ambient interface that contains the interface of the library, from the two tokens
 (persistent: they are in the context of the proof, not stored in the queue). -/
-theorem ping_spec [J.Composable] [Iface.Sub (queueLibIface r γ) J] {x y : Val} :
+theorem ping_spec [Iface.Sub (queueLibIface r γ) J] {x y : Val} :
     tok γ x ∗ tok γ y ⊢ taskWp r J pingV hl_val((&x, &y)) := by
   iintro ⟨#Hx, #Hy⟩
   iapply pwp_pcoind (pingHyp_pwp (r := r) (γ := γ) (J := J))

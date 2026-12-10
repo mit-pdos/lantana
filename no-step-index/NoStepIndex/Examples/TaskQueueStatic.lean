@@ -27,7 +27,7 @@ the interface preserves fitting at `r` (`queueLib_fitsAt`, by `CallSpec.FitsAt.f
 for the family), a task specified against it is stored in a queue as it is (`fits_taskWp`), and
 a task may hold the tokens of queues in its specification.
 
-**The rules of the clients**, against any composable ambient interface `J` that contains the
+**The rules of the clients**, against any ambient interface `J` that contains the
 interface of the library, over any domain, at any coinduction hypothesis: `pwp_init` (the call
 returns a queue with its token), `pwp_put_tok` and `pwp_runTask_tok` (the rules `pwp_put` and
 `pwp_runTask` of the per-instance interface, with the token), `pwp_worker_tok` (the worker as a
@@ -106,8 +106,8 @@ with a task that holds both tokens, and the original `main` of `Examples/TaskQue
   are another library (another registry name `γ`).
 * A token is never revoked and a queue is never deallocated (`invFam` has no removal).
 * The bridge `pwp_of_queue` is for ambient interfaces that frame persistent propositions; the
-  rules of the clients (`pwp_put_tok`, …) and the implementation are stated for every composable
-  ambient interface. With the bridge, the tasks of the per-instance examples
+  rules of the clients (`pwp_put_tok`, …) are stated for every ambient interface, and the
+  implementation for every composable one that preserves fitting. With the bridge, the tasks of the per-instance examples
   (`Examples/TaskQueueClient.lean`, proved against every interface that contains
   `queueIface r q`) *are* moved to the interface of the library, with no new proof. The interface
   of the library contains the calls of `q` only under the token `tok γ q`, which is not a
@@ -321,7 +321,7 @@ abbrev workerTokHyp (q : Val) (E : NSet (IName I)) : Cfg I U → QProp I U := fu
 
 /-- One round of the worker as a client of the library: the call `runTask` with the token, then
 the call of the worker again, into the coinduction hypothesis. -/
-theorem workerTokHyp_pwp [J.Composable] [Iface.Sub (queueLibIface r γ) J] {q : Val}
+theorem workerTokHyp_pwp [Iface.Sub (queueLibIface r γ) J] {q : Val}
     (hE : NSet.Subset (cut r) E) (a : Cfg I U) :
     workerTokHyp γ q E a ⊢ pwp S d J (workerTokHyp γ q E) a.1 a.2.1 a.2.2 := by
   iintro ⟨%ha, #Htok⟩
@@ -346,7 +346,7 @@ variable (r) in
 /-- The worker is a client of the library: from the token of its queue, against an ambient
 interface that contains the interface of the library, at a mask that contains `cut r`, it calls
 `runTask` for ever (by the coinduction of `pwp`) and never returns. -/
-theorem pwp_worker_tok [J.Composable] [Iface.Sub (queueLibIface r γ) J] {q : Val}
+theorem pwp_worker_tok [Iface.Sub (queueLibIface r γ) J] {q : Val}
     (hE : NSet.Subset (cut r) E) :
     tok γ q ⊢ pwp S d J ⊥ E hl(v(&workerV) v(&q)) (fun _ => iprop(False)) := by
   iintro #Htok
@@ -427,7 +427,7 @@ token), the fork of the worker, and the return of `q` with its token. The forked
 code: it is verified against `J` at the level `r` (`pwp_worker_tok`, from the token), handed to
 the linked family (`linked_intro`), and forked into the coinduction hypothesis
 (`pwp_fork_hyp`). The rest is closed code, against the empty interface (`pwp_of_empty`). -/
-theorem initCalls_implements {J J' : QIface I U} [J.Composable] [J.FitsAt r]
+theorem initCalls_implements {J J' : QIface I U} [J.FitsAt r]
     [Iface.Sub (queueLibIface r γ) J] (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
     (initCalls γ).Implements (cut r) (dec InvGS.interp) J
       (NSet.union (nspace r N) (nspace (Rank.succ r) M)) (queueFam r N M γ J) J' := by
@@ -491,7 +491,7 @@ invariant (`nspace (Rank.succ r) M`): the union (`Implements.union_shared`) of c
 (`initCalls_implements`) and of the family of the queues' calls (`Implements.family`, from the
 per-instance `queue_implements` raised to the common names, with the lookup `invFam_lookup` of a
 queue's handle from the master invariant and the queue's token). -/
-theorem queueLib_implements {J J' : QIface I U} [J.Composable] [J.FitsAt r]
+theorem queueLib_implements {J J' : QIface I U} [J.FitsAt r]
     [Iface.Sub (queueLibIface r γ) J] (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
     (queueLib r γ).Implements (cut r) (dec InvGS.interp) J
       (NSet.union (nspace r N) (nspace (Rank.succ r) M)) (queueFam r N M γ J) J' :=

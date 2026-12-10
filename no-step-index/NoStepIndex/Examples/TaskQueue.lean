@@ -25,7 +25,7 @@ operations are given as a call specification (`queueCalls r q`, a `CallSpec`), w
 Both are monotone in the mask, as a call specification is (`CallSpec.mask_mono`); `runTask`
 runs a stored task, whose weakest precondition is at the mask `cut r`. Here `W` is the family
 of weakest preconditions of the specification: in a client's proof it is the weakest
-precondition against the client's *ambient* interface `J`, any composable interface that
+precondition against the client's *ambient* interface `J`, any interface that
 contains the queue's interface `queueIface r q` (`Iface.Sub`, `Program/Compose.lean`). A task
 handed to `put` is specified by
 
@@ -386,7 +386,7 @@ abbrev workerHyp (E : NSet (IName I)) : Cfg I U → QProp I U := fun a =>
 
 /-- One round of the worker as a client: the call `runTask`, then the call of the worker again,
 into the coinduction hypothesis. -/
-theorem workerHyp_pwp [J.Composable] [Iface.Sub (queueIface r q) J] {E : NSet (IName I)}
+theorem workerHyp_pwp [Iface.Sub (queueIface r q) J] {E : NSet (IName I)}
     (hE : NSet.Subset (cut r) E) (a : Cfg I U) :
     workerHyp q E a ⊢ pwp S d J (workerHyp q E) a.1 a.2.1 a.2.2 := by
   iintro %ha
@@ -406,7 +406,7 @@ theorem workerHyp_pwp [J.Composable] [Iface.Sub (queueIface r q) J] {E : NSet (I
 /-- The worker is a client of the queue: against an ambient interface that contains the
 interface of the queue, at a mask that contains `cut r`, it calls `runTask` for ever (by the
 coinduction of `pwp`) and never returns (postcondition `False`). -/
-theorem pwp_worker [J.Composable] [Iface.Sub (queueIface r q) J] {E : NSet (IName I)}
+theorem pwp_worker [Iface.Sub (queueIface r q) J] {E : NSet (IName I)}
     (hE : NSet.Subset (cut r) E) :
     ⊢ pwp S d J ⊥ E hl(v(&workerV) v(&q)) (fun _ => iprop(False)) := by
   iapply pwp_pcoind (workerHyp_pwp (S := S) (d := d) (J := J) (r := r) (q := q) hE)
@@ -724,7 +724,7 @@ stored specification, at the mask `cut r`, is raised to the mask `E` of the call
 (`pwp_mask_mono`) and handed back to the linking theorem in tail position (the linked family
 `linked`, reached by the last pure step, `linked_intro`). The code is closed: it is proved
 against the empty interface (`pwp_of_empty`). -/
-theorem queue_implements {J J' : QIface I U} [J.Composable] [J.FitsAt r] :
+theorem queue_implements {J J' : QIface I U} [J.FitsAt r] :
     (queueCalls r q).ImplementsAt r J N (isQueue r N q J) J' := by
   intro T R hR hT hRR E e Q hE
   refine Entails.trans ?_ pwp_of_empty
@@ -822,8 +822,8 @@ theorem worker_spec (h : r < b) :
   · iapply pwp_worker (NSet.Subset.refl _)
 
 /-- **Creating a queue with its worker, in a larger program**, at every level `b` above `r`, at
-every mask `E`, against every composable interface `J₀` (the allocations of `init` are focused by
-the bind rule) and at every coinduction hypothesis `X`. `init` allocates the lock (free) and the
+every mask `E`, against every interface `J₀` (the allocations of `init` are focused by the bind
+rule) and at every coinduction hypothesis `X`. `init` allocates the lock (free) and the
 cell (the empty list); then the lock invariant is allocated with tasks against the interface
 `J q`, which may depend on the value `q` of the queue, known after the two allocations, and on
 every component created before (`isQueue_alloc`); then the worker is forked. The premise receives
@@ -834,7 +834,7 @@ would put it at `⊥`. In the examples the worker is client code (`pwp_worker`),
 implementations into a closed judgment (`J₀ = ∅`, `X = ⊥`); at other `J₀` and `X`, a closed
 judgment is moved by `pwpAt_mono`. -/
 theorem init_spec_of_worker {J : Val → QIface I U} [∀ q, (J q).FitsAt r] {J₀ : QIface I U}
-    [J₀.Composable] {X : Cfg I U → QProp I U} {E : NSet (IName I)} {Φ : Val → QProp I U}
+    {X : Cfg I U → QProp I U} {E : NSet (IName I)} {Φ : Val → QProp I U}
     (h : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
     iprop(∀ q, isQueue (U := U) r N q (J q) -∗
         pwpAt b J₀ X (cut b) hl(v(&workerV) v(&q)) (fun _ => iprop(True)) ∗ Φ q) ⊢

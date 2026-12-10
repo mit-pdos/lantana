@@ -27,7 +27,7 @@ where the task `lockedTask (l, f) = withLock l f` runs its callback with the loc
 * **A stored task that calls `withLock`.** The task's weakest precondition
   `taskWp r J lockedTask (l, incrCb c)` (`lockedTask_taskWp`) is the client rule of `withLock`
   (`pwp_withLock`) with the callback of `Examples/WithLock.lean` (`pwp_incrCb`), against every
-  composable interface that contains the interface of `withLock`. It is stored in the queue's
+  interface that contains the interface of `withLock`. It is stored in the queue's
   invariant at the union interface, which preserves fitting at the rank `r` of the queue because
   the call specification of `withLock` does (`withLockCalls_fitsAt`, the property of the result
   of a callback being pure).
@@ -131,10 +131,10 @@ section Client
 
 variable [InvGS I QBase U] {r : I} {q l : Val} {c : Loc}
 
-/-- The task `lockedTask (l, incrCb c)` against every composable interface that contains the
+/-- The task `lockedTask (l, incrCb c)` against every interface that contains the
 interface of `withLock`: the client rule `pwp_withLock` with the callback `pwp_incrCb` of
 `Examples/WithLock.lean`, with no new proof about the callback. -/
-theorem lockedTask_taskWp {J : QIface I U} [J.Composable]
+theorem lockedTask_taskWp {J : QIface I U}
     [Iface.Sub (withLockIface l (counterRes c)) J] :
     ⊢ taskWp r J lockedTaskV hl_val((&l, &(incrCbV c))) := by
   hl_rec

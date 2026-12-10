@@ -7,8 +7,9 @@ Besides the mask, the weakest precondition `pwp S d J X E e Φ`
 (`NoStepIndex/Program/WeakestPre.lean`) has three parameters that describe the context of the
 program: the domain `S` of the invariant names that it may use and the decoder `d` that reads
 their labels (together, the *world*), and the interface `J` of the operations that it uses
-without implementing them. This file gives the composition rules for the three parameters. A
-client that verifies its program against a composable interface gets them all.
+without implementing them. This file gives the composition rules for the three parameters.
+The monotonicity rules hold against every interface; linking asks for a composable client
+interface (the interface of a call specification is one).
 
 ## The orders
 
@@ -27,9 +28,8 @@ client that verifies its program against a composable interface gets them all.
 
 ## The one monotonicity theorem
 
-Against a composable interface, a specification proved in a world, against an interface, at a
-mask and at a coinduction hypothesis, is one in every larger world, against every larger
-interface, at every larger mask and at every hypothesis that contains the first at every larger
+Against every interface, a specification proved in a world, against an interface, at a mask
+and at a coinduction hypothesis, is one in every larger world, against every larger interface, at every larger mask and at every hypothesis that contains the first at every larger
 mask (`pwp_weaken_hyp`, the joint monotonicity `pwp_mono_world` for extensions of worlds); from
 the empty hypothesis, at every hypothesis (`pwp_weaken`). Its forms: with containment found by
 instance search (`pwp_sub`) and with a postcondition weakened by a wand (`pwp_weaken_wand`).
@@ -37,8 +37,7 @@ Between decoders that agree on the labels admitted by the names of the domain th
 precondition is the same, against every interface and at every hypothesis
 (`pwp_congr_dec_hyp`, by a coinduction that changes the decoder alone; `pwp_congr_dec` at the
 empty hypothesis).
-The interface alone grows in the same world, at every hypothesis and for every interface,
-composable or not (`pwp_sub_iface`).
+The interface alone grows in the same world, at every hypothesis (`pwp_sub_iface`).
 
 ## Call specifications
 
@@ -115,8 +114,7 @@ condition relates the client's domain `S` and the names `T`. Implementations com
   monotone in the names, the handles and the residual interface (`Implements.mono`), and they
   only depend on the client interface up to equivalence (`Implements.congr_client`, and in one
   linking context `Impl.congr_client`, `Shift.congr_client`); the linked family is monotone in
-  both interfaces and in the handles (`linked_mono_iface`, `linked_mono_residual`,
-  `linked_mono_handle`);
+  the client interface and in the handles (`linked_mono_iface`, `linked_mono_handle`);
 * closed programs that implement the calls over `S ∪ T₀` at every mask that contains `T₀` are an
   implementation in every larger linking context, against every residual interface
   (`Implements.of_closed`);
@@ -1056,7 +1054,7 @@ private def handOver (c : Expr) (hc : toVal c = none) (M : NSet Nm) (f : Expr) (
 and any names `T`, to the specification with the callback at the mask `M ∪ T`: the callback is
 raised to that mask (`pwp_mask_mono`), and with the handles it makes up the linked family there.
 So the handles implement it against the interface of the shifted specification. -/
-example [J.Composable] {c : Expr} (hc : toVal c = none) {M : NSet Nm} {f : Expr} {v : Val} :
+example {c : Expr} (hc : toVal c = none) {M : NSet Nm} {f : Expr} {v : Val} :
     (handOver c hc M f v).Shift (handOver c hc (NSet.union M T) f v) S d J T R J' ∧
       (handOver c hc M f v).Impl S d J T R (handOver c hc (NSet.union M T) f v).iface := by
   have hs : ∀ J', (handOver c hc M f v).Shift (handOver c hc (NSet.union M T) f v)
