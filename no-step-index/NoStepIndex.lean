@@ -25,6 +25,7 @@ import NoStepIndex.Program.Adequacy
 import NoStepIndex.Program.TotalAdequacy
 import NoStepIndex.Program.Heap
 import NoStepIndex.Program.HeapLang
+import NoStepIndex.Program.Compose
 import NoStepIndex.Tower.Rank
 import NoStepIndex.Tower.World
 import NoStepIndex.Tower.IProp
@@ -42,6 +43,7 @@ import NoStepIndex.Tower.Adequacy
 import NoStepIndex.Tower.Saved
 import NoStepIndex.Tower.Block
 import NoStepIndex.Tower.Signature
+import NoStepIndex.Tower.Compose
 import NoStepIndex.Examples.WorldUpdate
 import NoStepIndex.Examples.Nested
 import NoStepIndex.Examples.HeapLangBasic
