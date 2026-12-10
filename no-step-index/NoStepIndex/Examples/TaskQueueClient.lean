@@ -15,8 +15,8 @@ queue, and a main program that puts them into one queue and is safe from the emp
                  put q (helper, q); put q (forever, q); decr (((q, x), c), n); wait x
 
 Every task is verified over the cut at the rank `r` of the queue against the interface of the
-queue (`taskWp`), with the rules of the two calls (`wp_put`, `wp_runTask`, and `pwp_put` under a
-coinduction hypothesis) and the ordinary rules of `wp`. No handle of the queue is used.
+queue (`taskWp`), with the rules of the two calls (`pwp_put`, `pwp_runTask`, at any coinduction
+hypothesis) and the ordinary rules of `pwp`. No handle of the queue is used.
 
 | task | from | proof |
 |---|---|---|
@@ -30,9 +30,9 @@ coinduction hypothesis) and the ordinary rules of `wp`. No handle of the queue i
   rank `r > 0` (`hr`). Its body (`decr_pwp`) puts `decr` at `n - 1` by the rule of `put`, which
   asks for the weakest precondition of that task: by the induction hypothesis (`decr_spec`,
   induction on `n`; the role of the Löb induction of Lantana's `decrReentrant_spec`) or by the
-  coinduction hypothesis (`decr_spec_coind`, `wp_pcoind`).
+  coinduction hypothesis (`decr_spec_coind`, `pwp_pcoind`).
 * **`forever`** puts itself back unconditionally. It has no well-founded justification; it is
-  verified by the coinduction of `wp` (`forever_spec`): the task handed to `put` is the
+  verified by the coinduction of `pwp` (`forever_spec`): the task handed to `put` is the
   coinduction hypothesis.
 * **`helper`** runs another task of the queue (`helper_spec`). **`helper2`** runs two, the first
   in the evaluation context `□; runTask q` (`helper2_spec`): a call of the interface may occur
@@ -40,13 +40,13 @@ coinduction hypothesis) and the ordinary rules of `wp`. No handle of the queue i
 * **`main`** creates the queue with its worker at the host (`init_spec`); the rest of the
   program is a client of the queue, linked with it (`queue_link`): it puts `helper` and
   `forever`, calls `decr` directly, and waits for the flag (`wait_spec`, a closed proof, used
-  against the interface by `wp_of_empty`). `main_spec`: `main n` returns `1`; `main_safe`
-  (`wp_adequacy`, from the empty heap, at the ranks `Nat`, the queue at rank 1, the flag at
+  against the interface by `pwp_of_empty`). `main_spec`: `main n` returns `1`; `main_safe`
+  (`pwp_adequacy`, from the empty heap, at the ranks `Nat`, the queue at rank 1, the flag at
   rank 0, over the host domain of the queue): no thread of any reachable configuration is stuck
   (the main thread, the worker, and the tasks it runs, `decr`'s successors included), and a
   value returned by the main thread is `1`.
 
-Safety only (partial `wp`): `wait` may spin for ever, and nothing says that the worker ever runs
+Safety only (partial `pwp`): `wait` may spin for ever, and nothing says that the worker ever runs
 `decr`'s successors. -/
 
 noncomputable section
@@ -129,7 +129,7 @@ theorem waitHyp_pwp (hNxS : NSet.Subset (nspace Rank.zero Nx) S) (a : Cfg I U) :
   hl_rec
   hl_bind
   imod invP_acc (D := D) hNxS hNxS $$ Hx with ⟨⟨%v, Hv⟩, Hclose⟩
-  iapply wp_load $$ Hv
+  iapply pwp_load $$ Hv
   iintro Hv
   imod Hclose $$ [Hv]
   · iexists v
@@ -150,9 +150,9 @@ theorem waitHyp_pwp (hNxS : NSet.Subset (nspace Rank.zero Nx) S) (a : Cfg I U) :
 /-- `wait` returns `1`, from the handle of the flag (parameterized coinduction, at its
 call). -/
 theorem wait_spec (hNxS : NSet.Subset (nspace Rank.zero Nx) S) :
-    flagInv Nx x ⊢ wp S (dec D) ∅ S hl(v(&waitV) #x) (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
+    flagInv Nx x ⊢ pwp S (dec D) ∅ ⊥ S hl(v(&waitV) #x) (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
   iintro #Hx
-  iapply wp_pcoind (waitHyp_pwp (D := D) hNxS)
+  iapply pwp_pcoind (waitHyp_pwp (D := D) hNxS)
   isplitr
   · ipureintro; rfl
   · iexact Hx
@@ -188,9 +188,9 @@ theorem decr_pwp {X : Cfg I U → QProp I U} (hNx : NSet.Subset (nspace Rank.zer
   by_cases hn : n ≤ 0
   · isimp only [decide_eq_true hn]
     hl_pures
-    iapply wp_pwp
+    iapply pwp_of_bot
     imod invP_acc (D := D) hNx hNx $$ Hx with ⟨⟨%v, Hv⟩, Hclose⟩
-    iapply wp_store $$ Hv
+    iapply pwp_store $$ Hv
     iintro Hv
     imod Hclose $$ [Hv]
     · iexists _
@@ -200,11 +200,11 @@ theorem decr_pwp {X : Cfg I U → QProp I U} (hNx : NSet.Subset (nspace Rank.zer
   · isimp only [decide_eq_false hn]
     hl_pures
     hl_bind
-    iapply wp_load $$ Hc
+    iapply pwp_load $$ Hc
     iintro Hc
     hl_pures
     hl_bind
-    iapply wp_store $$ Hc
+    iapply pwp_store $$ Hc
     iintro Hc
     hl_pures
     iapply pwp_put (f := decrV) (a := decrArg q x c (n - 1))
@@ -224,11 +224,11 @@ theorem decr_spec (hNx : NSet.Subset (nspace Rank.zero Nx) (cut r)) (n : Int) :
     decrRes Nx x c ⊢ taskWp D r q decrV (decrArg q x c n) := by
   induction h : n.toNat generalizing n with
   | zero =>
-    exact (decr_pwp (X := fun a => wp (cut r) (dec D) (queueIface r q) a.1 a.2.1 a.2.2) hNx
-      fun hn => absurd (by omega) hn).trans pwp_wp
+    exact (decr_pwp (X := fun a => pwp (cut r) (dec D) (queueIface r q) ⊥ a.1 a.2.1 a.2.2) hNx
+      fun hn => absurd (by omega) hn).trans pwp_idem
   | succ k ih =>
-    exact (decr_pwp (X := fun a => wp (cut r) (dec D) (queueIface r q) a.1 a.2.1 a.2.2) hNx
-      fun _ => (ih (n - 1) (by omega)).trans or_intro_l).trans pwp_wp
+    exact (decr_pwp (X := fun a => pwp (cut r) (dec D) (queueIface r q) ⊥ a.1 a.2.1 a.2.2) hNx
+      fun _ => (ih (n - 1) (by omega)).trans or_intro_l).trans pwp_idem
 
 variable (r Nx q x c) in
 /-- The coinduction hypothesis of `decr`: its call at any argument `n`, with its resource. -/
@@ -255,12 +255,12 @@ theorem decrHyp_pwp (hNx : NSet.Subset (nspace Rank.zero Nx) (cut r)) (a : Cfg I
     · iexact H
   iapply decr_pwp hNx hnext $$ H
 
-/-- The same by coinduction (`wp_pcoind`), with the family of `decr` at every argument and no
+/-- The same by coinduction (`pwp_pcoind`), with the family of `decr` at every argument and no
 induction on `n`. -/
 theorem decr_spec_coind (hNx : NSet.Subset (nspace Rank.zero Nx) (cut r)) (n : Int) :
     decrRes Nx x c ⊢ taskWp D r q decrV (decrArg q x c n) := by
   iintro H
-  iapply wp_pcoind (decrHyp_pwp (D := D) hNx)
+  iapply pwp_pcoind (decrHyp_pwp (D := D) hNx)
   iexists n
   isplitr
   · ipureintro; rfl
@@ -285,28 +285,28 @@ theorem foreverHyp_pwp (a : Cfg I U) :
     ipureintro; rfl
   · itrivial
 
-/-- The self-putting task satisfies the specification of a task, by the coinduction of `wp`. It
+/-- The self-putting task satisfies the specification of a task, by the coinduction of `pwp`. It
 has no well-founded justification: it puts itself back for ever. -/
 theorem forever_spec : ⊢ taskWp D r q foreverV q := by
-  iapply wp_pcoind (foreverHyp_pwp (D := D))
+  iapply pwp_pcoind (foreverHyp_pwp (D := D))
   ipureintro; rfl
 
 /-- The helper satisfies the specification of a task: after its β-step it is at the call
 `runTask`. -/
 theorem helper_spec : ⊢ taskWp D r q helperV q := by
   hl_rec
-  iapply wp_runTask
+  iapply pwp_runTask (NSet.Subset.refl _)
   iintro %v
   itrivial
 
 /-- The second helper satisfies the specification of a task: its first call of `runTask` is in
-the evaluation context `□; runTask q`, focused by the bind rule (`wp_seq`). -/
+the evaluation context `□; runTask q`, focused by the bind rule (`pwp_seq`). -/
 theorem helper2_spec : ⊢ taskWp D r q helper2V q := by
   hl_rec
-  iapply wp_seq
-  iapply wp_runTask
+  iapply pwp_seq
+  iapply pwp_runTask (NSet.Subset.refl _)
   iintro %v
-  iapply wp_runTask
+  iapply pwp_runTask (NSet.Subset.refl _)
   iintro %v
   itrivial
 
@@ -326,12 +326,12 @@ into the queue by the rule of `put`, `decr` is called directly, and `wait` retur
 it is `1`. The queue has a rank `r` above zero (`hr`), the flag rank zero. -/
 theorem main_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
     (hNx : ∀ l : List Name, ∃ i, i ∉ l ∧ Nx i) (n : Int) :
-    ⊢ wp (hostDom r N) (dec D) ∅ (hostDom r N) hl(v(&mainV) #n)
+    ⊢ pwp (hostDom r N) (dec D) ∅ ⊥ (hostDom r N) hl(v(&mainV) #n)
       (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
   have hNxS : NSet.Subset (nspace Rank.zero Nx) (cut r) := nspace_subset_cut hr
   hl_rec
   hl_bind
-  iapply wp_wand
+  iapply pwp_wand
   isplitl []
   · iapply init_spec (D := D) (r := r) hN
   iintro %q #Hq
@@ -340,29 +340,31 @@ theorem main_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l �
   · iexact Hq
   hl_pures
   hl_bind
-  iapply wp_alloc
+  iapply pwp_alloc
   iintro %x Hx
   hl_pures
   hl_bind
-  iapply wp_alloc
+  iapply pwp_alloc
   iintro %c Hc
   hl_pures
   imod invP_alloc (D := D) (E := cut r) (P := iprop(∃ v : Val, x ↦ v)) hNx hNxS $$ [Hx]
     with #Hflag
   · iexists _
     iexact Hx
-  iapply wp_seq
-  iapply wp_put
+  iapply pwp_seq
+  iapply pwp_put
   isplitl []
-  · iapply helper_spec
+  · iright
+    iapply helper_spec
   hl_pures
-  iapply wp_seq
-  iapply wp_put
+  iapply pwp_seq
+  iapply pwp_put
   isplitl []
-  · iapply forever_spec
+  · iright
+    iapply forever_spec
   hl_pures
-  iapply wp_seq
-  iapply wp_wand
+  iapply pwp_seq
+  iapply pwp_wand
   isplitl [Hc]
   · iapply decr_spec hNxS n
     isplitl [Hc]
@@ -371,7 +373,7 @@ theorem main_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l �
     · iexact Hflag
   iintro %v -
   hl_pures
-  iapply wp_of_empty
+  iapply pwp_of_empty
   iapply wait_spec hNxS $$ Hflag
 
 end Main
@@ -390,12 +392,12 @@ instance noLabelDec_stratified : Stratified noLabelDec := ⟨fun _ u => nomatch 
 
 /-- The closed-world statement: from the empty heap, however the main thread, the worker and the
 tasks interleave, no thread of `main n` is ever stuck, and if the main thread returns, it returns
-`1` (`wp_adequacy`, at the ranks `Nat`, over the host domain of the queue, with the queue at rank
+`1` (`pwp_adequacy`, at the ranks `Nat`, over the host domain of the queue, with the queue at rank
 `1` and the flag at rank `0`, both in the namespace of all the local names). -/
 theorem main_safe (n : Int) (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainV) #n)], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#1)) := by
-  refine wp_adequacy (S := hostDom (I := Nat) 1 fun _ => True) (d := dec noLabelDec)
+  refine pwp_adequacy (S := hostDom (I := Nat) 1 fun _ => True) (d := dec noLabelDec)
     (b := ((HeapCam.auth (heapOf default), unit) : QBase)) (φ := fun v => v = hl_val(#1))
     ⟨HeapCam.auth_valid _, unit_valid⟩ ?_ es' σ' hsteps
   iintro Hσ

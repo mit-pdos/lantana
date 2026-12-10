@@ -18,17 +18,17 @@ cycles.
 * The client form is `isNode N l Φ`, for any payload predicate `Φ : Val → NProp I G` of rank `r`
   (`HasRank (Φ v) r`): it is persistent, has rank `Rank.succ r`, and its accessor `isNode_acc`
   yields the body `nodeBody N l Φ`, with `Φ v` itself (`lift_repr`), and no later.
-* The operations hold for every such `Φ`: loading a node (`wp_node_load`, `wp_getNext`,
-  `wp_getPayload`), storing into it (`wp_node_store`, `wp_setPayload`). Each opens the
+* The operations hold for every such `Φ`: loading a node (`pwp_node_load`, `pwp_getNext`,
+  `pwp_getPayload`), storing into it (`pwp_node_store`, `pwp_setPayload`). Each opens the
   invariant around one atomic heap access.
 * `traverse_spec`: `traverse` walks the successors until `NONE`; its partial correctness is
-  proved by parameterized coinduction (`wp_pcoind`, `pwp` of `NoStepIndex/Program/WeakestPre.lean`),
+  proved by parameterized coinduction (`pwp_pcoind`, in `NoStepIndex/Program/WeakestPre.lean`),
   with no measure and no Löb induction: the coinduction hypothesis is the body of `traverse` at
   any node, and is reached again after the recursive call.
 * `knot_spec`: tying the knot. Two nodes `a` and `b` are allocated, `b` pointing to `a`; the two
   invariants are allocated (`chain_alloc`), then storing `SOME b` into `a` makes the two
   invariants of rank `r` refer to each other, and `traverse` from `a` runs for ever.
-  `knot_safe` is the closed-world statement (`wp_adequacy`): from the empty heap, no thread is
+  `knot_safe` is the closed-world statement (`pwp_adequacy`): from the empty heap, no thread is
   ever stuck.
 * `knotPar_spec` and `knotPar_safe`: the same with two threads (`fork`), each replacing the
   payload of one node and traversing the cycle.
@@ -192,14 +192,14 @@ abbrev nodeDec : Label I (NBase G) NodeLabel → NProp I G := dec (NodeLabel.int
 
 /-- Load a node: the payload `v`, through a client-supplied view `Q v` of `Φ v` (the node keeps
 `Φ v`), and the successor `nxt` with its persistent handle. -/
-theorem wp_node_load {Q Ψ : Val → NProp I G} (hS : NSet.Subset (nspace r N) S)
+theorem pwp_node_load {Q Ψ : Val → NProp I G} (hS : NSet.Subset (nspace r N) S)
     (hE : NSet.Subset (nspace r N) E) :
     ⊢ isNode N l Φ -∗ (∀ v, Φ v -∗ Φ v ∗ Q v) -∗
       (∀ v nxt, Q v -∗ isNext N nxt Φ -∗ Ψ hl_val((&v, &nxt))) -∗
-      wp S (nodeDec N) ∅ E hl(!#l) Ψ := by
+      pwp S (nodeDec N) ∅ ⊥ E hl(!#l) Ψ := by
   iintro #H Hview HΨ
   imod isNode_acc hS hE $$ H with ⟨⟨%v, %nxt, Hl, HΦ, #Hn⟩, Hclose⟩
-  iapply wp_load $$ Hl
+  iapply pwp_load $$ Hl
   iintro Hl
   icases Hview $$ HΦ with ⟨HΦ, HQ⟩
   imod Hclose $$ [Hl HΦ]
@@ -213,14 +213,14 @@ theorem wp_node_load {Q Ψ : Val → NProp I G} (hS : NSet.Subset (nspace r N) S
   iapply HΨ $$ HQ Hn
 
 /-- Read the successor of a node: it comes with its persistent handle. -/
-theorem wp_getNext {Ψ : Val → NProp I G} (hS : NSet.Subset (nspace r N) S)
+theorem pwp_getNext {Ψ : Val → NProp I G} (hS : NSet.Subset (nspace r N) S)
     (hE : NSet.Subset (nspace r N) E) :
     ⊢ isNode N l Φ -∗ (∀ nxt, isNext N nxt Φ -∗ Ψ nxt) -∗
-      wp S (nodeDec N) ∅ E hl(v(&getNextV) #l) Ψ := by
+      pwp S (nodeDec N) ∅ ⊥ E hl(v(&getNextV) #l) Ψ := by
   iintro #H HΨ
   hl_rec
   hl_bind
-  iapply wp_node_load (Q := fun _ => iprop(emp)) hS hE $$ H
+  iapply pwp_node_load (Q := fun _ => iprop(emp)) hS hE $$ H
   · iintro %v HΦ
     isplitl [HΦ]
     · iexact HΦ
@@ -231,13 +231,13 @@ theorem wp_getNext {Ψ : Val → NProp I G} (hS : NSet.Subset (nspace r N) S)
     iapply HΨ $$ Hn
 
 /-- Read the payload of a node, for persistent payloads: the payload comes with `Φ v`. -/
-theorem wp_getPayload {Ψ : Val → NProp I G} [∀ v, Persistent (Φ v)]
+theorem pwp_getPayload {Ψ : Val → NProp I G} [∀ v, Persistent (Φ v)]
     (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
-    ⊢ isNode N l Φ -∗ (∀ v, Φ v -∗ Ψ v) -∗ wp S (nodeDec N) ∅ E hl(v(&getPayloadV) #l) Ψ := by
+    ⊢ isNode N l Φ -∗ (∀ v, Φ v -∗ Ψ v) -∗ pwp S (nodeDec N) ∅ ⊥ E hl(v(&getPayloadV) #l) Ψ := by
   iintro #H HΨ
   hl_rec
   hl_bind
-  iapply wp_node_load (Q := Φ) hS hE $$ H
+  iapply pwp_node_load (Q := Φ) hS hE $$ H
   · iintro %v #HΦ
     isplitl []
     · iexact HΦ
@@ -249,13 +249,13 @@ theorem wp_getPayload {Ψ : Val → NProp I G} [∀ v, Persistent (Φ v)]
 
 /-- Store a payload `w` and a successor `nxt` into a node, given `Φ w` and the successor's
 handle. The payload that was in the node is returned, with its `Φ`. -/
-theorem wp_node_store {w nxt : Val} {Ψ : Val → NProp I G} (hS : NSet.Subset (nspace r N) S)
+theorem pwp_node_store {w nxt : Val} {Ψ : Val → NProp I G} (hS : NSet.Subset (nspace r N) S)
     (hE : NSet.Subset (nspace r N) E) :
     ⊢ isNode N l Φ -∗ Φ w -∗ isNext N nxt Φ -∗ (∀ v, Φ v -∗ Ψ hl_val(#())) -∗
-      wp S (nodeDec N) ∅ E hl(#l ← v((&w, &nxt))) Ψ := by
+      pwp S (nodeDec N) ∅ ⊥ E hl(#l ← v((&w, &nxt))) Ψ := by
   iintro #H HΦw #Hn HΨ
   imod isNode_acc hS hE $$ H with ⟨⟨%v, %nxt', Hl, HΦ, -⟩, Hclose⟩
-  iapply wp_store $$ Hl
+  iapply pwp_store $$ Hl
   iintro Hl
   imod Hclose $$ [Hl HΦw]
   · iexists w, nxt
@@ -269,22 +269,22 @@ theorem wp_node_store {w nxt : Val} {Ψ : Val → NProp I G} (hS : NSet.Subset (
 
 /-- Replace the payload of a node by `w`, given `Φ w`; the successor read is written back with
 its handle. The payload replaced is returned, with its `Φ`. -/
-theorem wp_setPayload {w : Val} {Ψ : Val → NProp I G} (hS : NSet.Subset (nspace r N) S)
+theorem pwp_setPayload {w : Val} {Ψ : Val → NProp I G} (hS : NSet.Subset (nspace r N) S)
     (hE : NSet.Subset (nspace r N) E) :
     ⊢ isNode N l Φ -∗ Φ w -∗ (∀ v, Φ v -∗ Ψ hl_val(#())) -∗
-      wp S (nodeDec N) ∅ E hl(v(&setPayloadV) #l v(&w)) Ψ := by
+      pwp S (nodeDec N) ∅ ⊥ E hl(v(&setPayloadV) #l v(&w)) Ψ := by
   iintro #H HΦw HΨ
   hl_rec
   hl_pures
   hl_bind
-  iapply wp_node_load (Q := fun _ => iprop(emp)) hS hE $$ H
+  iapply pwp_node_load (Q := fun _ => iprop(emp)) hS hE $$ H
   · iintro %v HΦ
     isplitl [HΦ]
     · iexact HΦ
     · iempintro
   · iintro %v %nxt - #Hn
     hl_pures
-    iapply wp_node_store hS hE $$ H HΦw Hn HΨ
+    iapply pwp_node_store hS hE $$ H HΦw Hn HΨ
 
 end Operations
 
@@ -312,7 +312,7 @@ theorem traverseHyp_pwp (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nsp
   dsimp only [traverseBody]
   hl_norm
   hl_bind
-  iapply wp_node_load (Q := fun _ => iprop(emp)) hS hE $$ H
+  iapply pwp_node_load (Q := fun _ => iprop(emp)) hS hE $$ H
   · iintro %v HΦ
     isplitl [HΦ]
     · iexact HΦ
@@ -332,13 +332,13 @@ theorem traverseHyp_pwp (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nsp
       · iexact H'
 
 /-- `traverse` from a node is safe: it walks the successors until `NONE`, and may run for ever
-on a cyclic or unbounded list. Partial correctness by coinduction (`wp_pcoind`), with no
+on a cyclic or unbounded list. Partial correctness by coinduction (`pwp_pcoind`), with no
 measure and no later. -/
 theorem traverse_spec (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
-    isNode N l Φ ⊢ wp S (nodeDec N) ∅ E hl(v(&traverseV) #l) (fun _ => iprop(True)) := by
+    isNode N l Φ ⊢ pwp S (nodeDec N) ∅ ⊥ E hl(v(&traverseV) #l) (fun _ => iprop(True)) := by
   iintro #H
-  iapply wp_rec_reshape (by rfl)
-  iapply wp_pcoind (traverseHyp_pwp hS hE)
+  iapply pwp_rec_reshape (by rfl)
+  iapply pwp_pcoind (traverseHyp_pwp hS hE)
   iexists l
   isplitr
   · ipureintro; rfl
@@ -397,16 +397,16 @@ successor is `a`, whose handle it holds); the store into `a`, of `SOME b` with t
 `b`, then makes the two invariants, of the same rank `r`, refer to each other. -/
 theorem knot_spec {w₁ w₂ w₃ : Val} (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
     (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
-    Φ w₁ ∗ Φ w₂ ∗ Φ w₃ ⊢ wp S (nodeDec N) ∅ E (knot w₁ w₂ w₃) (fun _ => iprop(True)) := by
+    Φ w₁ ∗ Φ w₂ ∗ Φ w₃ ⊢ pwp S (nodeDec N) ∅ ⊥ E (knot w₁ w₂ w₃) (fun _ => iprop(True)) := by
   iintro ⟨H₁, H₂, H₃⟩
   unfold knot
   hl_pures
   hl_bind
-  iapply wp_alloc
+  iapply pwp_alloc
   iintro %a Ha
   hl_pures
   hl_bind
-  iapply wp_alloc
+  iapply pwp_alloc
   iintro %b Hb
   imod chain_alloc hN hS $$ [Ha H₁ Hb H₂] with ⟨#Ha, #Hb⟩
   · isplitl [Ha]
@@ -418,7 +418,7 @@ theorem knot_spec {w₁ w₂ w₃ : Val} (hN : ∀ l : List Name, ∃ i, i ∉ l
     · iexact H₂
   hl_pures
   hl_bind
-  iapply wp_node_store hS hE $$ Ha H₃
+  iapply pwp_node_store hS hE $$ Ha H₃
   · iright
     iexists b
     isplitr
@@ -451,16 +451,16 @@ at the mask `S`, which contains the names of the nodes. -/
 theorem knotPar_spec {w₁ w₂ w₃ w₄ w₅ : Val} (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
     (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
     Φ w₁ ∗ Φ w₂ ∗ Φ w₃ ∗ Φ w₄ ∗ Φ w₅ ⊢
-      wp S (nodeDec N) ∅ E (knotPar w₁ w₂ w₃ w₄ w₅) (fun _ => iprop(True)) := by
+      pwp S (nodeDec N) ∅ ⊥ E (knotPar w₁ w₂ w₃ w₄ w₅) (fun _ => iprop(True)) := by
   iintro ⟨H₁, H₂, H₃, H₄, H₅⟩
   unfold knotPar
   hl_pures
   hl_bind
-  iapply wp_alloc
+  iapply pwp_alloc
   iintro %a Ha
   hl_pures
   hl_bind
-  iapply wp_alloc
+  iapply pwp_alloc
   iintro %b Hb
   imod chain_alloc hN hS $$ [Ha H₁ Hb H₂] with ⟨#Ha, #Hb⟩
   · isplitl [Ha]
@@ -472,7 +472,7 @@ theorem knotPar_spec {w₁ w₂ w₃ w₄ w₅ : Val} (hN : ∀ l : List Name, �
     · iexact H₂
   hl_pures
   hl_bind
-  iapply wp_node_store hS hE $$ Ha H₃
+  iapply pwp_node_store hS hE $$ Ha H₃
   · iright
     iexists b
     isplitr
@@ -481,16 +481,16 @@ theorem knotPar_spec {w₁ w₂ w₃ w₄ w₅ : Val} (hN : ∀ l : List Name, �
   iintro %v -
   hl_pures
   hl_bind
-  iapply wp_fork $$ [H₄]
+  iapply pwp_fork $$ [H₄]
   · -- the forked thread, at the mask `S`
-    iapply wp_seq
-    iapply wp_setPayload hS hS $$ Ha H₄
+    iapply pwp_seq
+    iapply pwp_setPayload hS hS $$ Ha H₄
     iintro %v -
     iapply traverse_spec hS hS $$ Ha
   · -- the main thread
     hl_pures
-    iapply wp_seq
-    iapply wp_setPayload hS hE $$ Hb H₅
+    iapply pwp_seq
+    iapply pwp_setPayload hS hE $$ Hb H₅
     iintro %v -
     iapply traverse_spec hS hE $$ Hb
 
@@ -546,12 +546,12 @@ abbrev intPayload (v : Val) : NProp Nat Unit := iprop(⌜∃ n : Int, v = hl_val
 abbrev emptyBase : NBase Unit := (HeapCam.auth (heapOf default), unit)
 
 /-- The closed-world statement: from the empty heap, no thread of the knot ever gets stuck
-(`wp_adequacy`). The domain is the whole domain `NSet.univ`, the namespace all the local names,
+(`pwp_adequacy`). The domain is the whole domain `NSet.univ`, the namespace all the local names,
 and the nodes have the rank `0` found for `intPayload`. -/
 theorem knot_safe (es' : List Exp) (σ' : State)
     (hsteps : ([knot hl_val(#1) hl_val(#2) hl_val(#3)], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') := by
-  refine (wp_adequacy (S := NSet.univ) (d := nodeDec (I := Nat) (G := Unit) fun _ => True)
+  refine (pwp_adequacy (S := NSet.univ) (d := nodeDec (I := Nat) (G := Unit) fun _ => True)
     (b := emptyBase) (φ := fun _ => True) ⟨HeapCam.auth_valid _, unit_valid⟩ ?_ es' σ'
     hsteps).1
   iintro Hσ
@@ -572,7 +572,7 @@ theorem knotPar_safe (es' : List Exp) (σ' : State)
     (hsteps : ([knotPar hl_val(#1) hl_val(#2) hl_val(#3) hl_val(#4) hl_val(#5)],
       (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') := by
-  refine (wp_adequacy (S := NSet.univ) (d := nodeDec (I := Nat) (G := Unit) fun _ => True)
+  refine (pwp_adequacy (S := NSet.univ) (d := nodeDec (I := Nat) (G := Unit) fun _ => True)
     (b := emptyBase) (φ := fun _ => True) ⟨HeapCam.auth_valid _, unit_valid⟩ ?_ es' σ'
     hsteps).1
   iintro Hσ
