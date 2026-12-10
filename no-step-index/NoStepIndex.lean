@@ -35,6 +35,7 @@ import NoStepIndex.Tower.IProp
 import NoStepIndex.Tower.Registry
 import NoStepIndex.Tower.Fits
 import NoStepIndex.Tower.HasRank
+import NoStepIndex.Tower.RankLe
 import NoStepIndex.Tower.Floor
 import NoStepIndex.Tower.Decoder
 import NoStepIndex.Tower.FitsFix
@@ -49,6 +50,7 @@ import NoStepIndex.Tower.Block
 import NoStepIndex.Tower.Signature
 import NoStepIndex.Tower.Compose
 import NoStepIndex.Tower.Level
+import NoStepIndex.Tower.Stored
 import NoStepIndex.Tower.Tokens
 import NoStepIndex.Tower.NoUniversalTable
 import NoStepIndex.Tower.InvFam
