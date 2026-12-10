@@ -72,6 +72,7 @@ import NoStepIndex.Examples.ContinuationInvariant
 import NoStepIndex.Examples.SlotContract
 import NoStepIndex.Examples.TaskQueue
 import NoStepIndex.Examples.TaskQueueClient
+import NoStepIndex.Examples.TaskQueueFloor
 import NoStepIndex.Examples.TaskQueueBridge
 import NoStepIndex.Examples.TaskQueueStatic
 import NoStepIndex.Examples.TaskQueueStaticClient
