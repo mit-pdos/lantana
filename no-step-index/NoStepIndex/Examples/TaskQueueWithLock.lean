@@ -25,13 +25,13 @@ where the task `lockedTask (l, f) = withLock l f` runs its callback with the loc
 ## What each part tests
 
 * **A stored task that calls `withLock`.** The task's weakest precondition
-  `taskWp D r J lockedTask (l, incrCb c)` (`lockedTask_taskWp`) is the client rule of `withLock`
+  `taskWp r J lockedTask (l, incrCb c)` (`lockedTask_taskWp`) is the client rule of `withLock`
   (`pwp_withLock`) with the callback of `Examples/WithLock.lean` (`pwp_incrCb`), against every
   composable interface that contains the interface of `withLock`. It is stored in the queue's
   invariant at the union interface, which preserves fitting at the rank `r` of the queue because
   the call specification of `withLock` does (`withLockCalls_fitsAt`, the property of the result
   of a callback being pure).
-* **One client, three libraries.** The client (`client5_spec`) is verified once, over the cut at
+* **One client, three libraries.** The client (`client5_spec`) is verified once, at the level
   `r` against `qwIface r q l c`: it puts the task, runs a task of the queue (`runTask`, in
   non-tail position), calls `withLock` itself, and reads the counter between `acquire` and
   `release`. Every call is focused by the bind rule against the union.
@@ -40,10 +40,10 @@ where the task `lockedTask (l, f) = withLock l f` runs its callback with the loc
   `withLock` share the handle `isLock r Nl l (counterRes c)` and the names `nspace r Nl`: their
   implementations are one implementation of the union of the two call specifications with that
   handle and those names (`CallSpec.Implements.union_shared`). That one and the queue's are joined
-  by `CallSpec.pwp_link_union_iface_union`, with the handles `isQueue … ∗ isLock …` and the names
-  `nspace r Nq ∪ nspace r Nl`: a closed weakest precondition over the host domain
-  `hostDom2 r Nq Nl`. When `runTask` runs the stored task at the host, the task calls `withLock`,
-  whose implementation runs the task's callback under its own evaluation context.
+  by `CallSpec.pwpAt_link_union`, with the handles `isQueue … ∗ isLock …` and the names
+  `nspace r Nq ∪ nspace r Nl`: a closed judgment at every level `b` above `r`. When `runTask` runs
+  the stored task at the host, the task calls `withLock`, whose implementation runs the task's
+  callback under its own evaluation context.
 * **Allocation after all the components exist** (`main5_spec`): the counter, the lock cell and
   the queue by programs, then the lock invariant and the queue invariant at the union interface.
 * **Adequacy** (`main5_safe`): from the empty heap, no thread of a reachable configuration is
@@ -64,8 +64,8 @@ open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
 open TaskQueue (QBase QProp QIface acquireV releaseV putV runTaskV newQueueV queueCalls
-  queueIface taskWp isQueue hostDom2 pwp_put pwp_runTask newQueue_spec isQueue_alloc
-  queue_implements exists_not_mem_even exists_not_mem_odd)
+  queueIface taskWp isQueue pwp_put pwp_runTask newQueue_spec isQueue_alloc queue_implements
+  exists_not_mem_even exists_not_mem_odd)
 open Lock (newLockV lockCalls lockIface isLock counterRes fits_counterRes pwp_acquire
   pwp_release newLock_spec isLock_alloc lock_implements)
 open WithLock (withLockV withLockCalls withLockIface incrCbV pwp_withLock pwp_incrCb
@@ -125,14 +125,14 @@ example {r : I} {q l : Val} {c : Loc} [HasRank (counterRes (U := U) c) r] :
 
 section Client
 
-variable {D : (r : I) → U (Carrier QBase U r) → QProp I U} {r : I} {q l : Val} {c : Loc}
+variable [InvGS I QBase U] {r : I} {q l : Val} {c : Loc}
 
 /-- The task `lockedTask (l, incrCb c)` against every composable interface that contains the
 interface of `withLock`: the client rule `pwp_withLock` with the callback `pwp_incrCb` of
 `Examples/WithLock.lean`, with no new proof about the callback. -/
 theorem lockedTask_taskWp {J : QIface I U} [J.Composable]
     [Iface.Sub (withLockIface l (counterRes c)) J] :
-    ⊢ taskWp D r J lockedTaskV hl_val((&l, &(incrCbV c))) := by
+    ⊢ taskWp r J lockedTaskV hl_val((&l, &(incrCbV c))) := by
   hl_rec
   hl_pures
   iapply pwp_withLock (P := counterRes c) (NSet.Subset.refl _) (Ψ := fun v => v = hl_val(#()))
@@ -142,13 +142,13 @@ theorem lockedTask_taskWp {J : QIface I U} [J.Composable]
   · iintro %v -
     itrivial
 
-/-- The client part of the main program, over the cut at `r` against the union of the interfaces
-of the queue and the library of the lock: it puts the task `lockedTask (l, incrCb c)`
+/-- The client part of the main program, at the level `r` against the union of the interfaces of
+the queue and the library of the lock: it puts the task `lockedTask (l, incrCb c)`
 (`lockedTask_taskWp`, at the union), runs a task of the queue, increments the counter through
 `withLock`, and reads the counter between `acquire` and `release`, every call in non-tail
 position. -/
 theorem client5_spec :
-    ⊢ pwp (cut r) (dec D) (qwIface r q l c) ⊥ (cut r) (client5E q l c)
+    ⊢ pwpAt r (qwIface (U := U) r q l c) ⊥ (cut r) (client5E q l c)
       (fun v => iprop(⌜result3 v⌝)) := by
   hl_pures
   iapply pwp_seq
@@ -192,27 +192,26 @@ end Client
 
 section Link
 
-variable {D : (r : I) → U (Carrier QBase U r) → QProp I U} [Stratified D] {r : I}
-  {Nq Nl : Name → Prop} {q l : Val} {c : Loc} [HasRank (counterRes (U := U) c) r]
+variable [InvGS I QBase U] {r b : I} {Nq Nl : Name → Prop} {q l : Val} {c : Loc}
+  [HasRank (counterRes (U := U) c) r]
 
-omit [Stratified D] in
-/-- The implementation of the library of the lock: the lock (`lock_implements`) and `withLock`
-(`withLock_implements`), with the same handle and the same names
+/-- The implementation of the library of the lock at the level `r`: the lock (`lock_implements`)
+and `withLock` (`withLock_implements`), with the same handle and the same names
 (`CallSpec.Implements.union_shared`), for clients against the interface of the program. -/
 theorem lockLib_implements :
-    (lockLib (U := U) l c).Implements (cut r) (dec D) (qwIface r q l c) (nspace r Nl)
+    (lockLib (U := U) l c).ImplementsAt r (qwIface r q l c) Nl
       (isLock r Nl l (counterRes c)) ∅ :=
   lock_implements.union_shared withLock_implements
 
 /-- **Simultaneous linking.** The queue (`queue_implements`) and the library of the lock
 (`lockLib_implements`) at once, both for clients against the interface of the program:
-`CallSpec.pwp_link_union_iface_union`, with the handles of the queue and the lock and the names
-of both invariants. -/
-theorem link5 {e : Exp} {Φ : Val → QProp I U} :
-    iprop(isQueue D r Nq q (qwIface r q l c) ∗ isLock r Nl l (counterRes c)) ∗
-      pwp (cut r) (dec D) (qwIface r q l c) ⊥ (cut r) e Φ ⊢
-      pwp (hostDom2 r Nq Nl) (dec D) ∅ ⊥ (hostDom2 r Nq Nl) e Φ :=
-  CallSpec.pwp_link_union_iface_union queue_implements lockLib_implements
+`CallSpec.pwpAt_link_union`, with the handles of the queue and the lock and the names of both
+invariants, into a judgment at every level `b` above `r`. -/
+theorem link5 (h : r < b) {e : Exp} {Φ : Val → QProp I U} :
+    iprop(isQueue r Nq q (qwIface r q l c) ∗ isLock r Nl l (counterRes c)) ∗
+      pwpAt r (qwIface r q l c) ⊥ (cut r) e Φ ⊢ pwpAt b ∅ ⊥ (cut b) e Φ :=
+  CallSpec.pwpAt_link_union h queue_implements lockLib_implements
+    (union_cut_nspace_subset_cut h)
 
 end Link
 
@@ -220,22 +219,18 @@ end Link
 
 section Main
 
-variable {D : (r : I) → U (Carrier QBase U r) → QProp I U} [Stratified D] {r : I}
-  {Nq Nl : Name → Prop}
+variable [InvGS I QBase U] {r b : I} {Nq Nl : Name → Prop}
 
-/-- **The main program, linked simultaneously.** A closed weakest precondition over the host
-domain of the queue and the lock, both of rank `r`. The counter, the lock cell and the queue are
-created by programs; then the lock invariant and the queue invariant, with tasks against the
-interface of the program, are allocated; the rest is the client (`client5_spec`), linked with the
-three implementations at once (`link5`). -/
-theorem main5_spec (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧ Nq i)
+/-- **The main program, linked simultaneously.** A closed judgment at every level `b` above the
+rank `r` of the queue and the lock. The counter, the lock cell and the queue are created by
+programs; then the lock invariant and the queue invariant, with tasks against the interface of
+the program, are allocated; the rest is the client (`client5_spec`), linked with the three
+implementations at once (`link5`). -/
+theorem main5_spec (hrb : r < b) (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧ Nq i)
     (hNl : ∀ l : List Name, ∃ i, i ∉ l ∧ Nl i) :
-    ⊢ pwp (hostDom2 r Nq Nl) (dec D) ∅ ⊥ (hostDom2 r Nq Nl) hl(v(&main5V) #())
-      (fun v => iprop(⌜result3 v⌝)) := by
-  have hNqH : NSet.Subset (nspace r Nq) (hostDom2 r Nq Nl) :=
-    (NSet.subset_union_left _ _).trans (NSet.subset_union_right _ _)
-  have hNlH : NSet.Subset (nspace r Nl) (hostDom2 r Nq Nl) :=
-    (NSet.subset_union_right _ _).trans (NSet.subset_union_right _ _)
+    ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&main5V) #()) (fun v => iprop(⌜result3 v⌝)) := by
+  have hNqH : NSet.Subset (nspace r Nq) (cut b) := nspace_subset_cut hrb
+  have hNlH : NSet.Subset (nspace r Nl) (cut b) := nspace_subset_cut hrb
   hl_rec
   hl_bind
   iapply pwp_alloc
@@ -253,15 +248,15 @@ theorem main5_spec (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧ Nq i)
   hl_pure
   hl_pure
   haveI : HasRank (counterRes (U := U) c) r := ⟨fits_counterRes r c⟩
-  imod isLock_alloc (D := D) (r := r) (N := Nl) (P := counterRes c) (c := lc) hNl hNlH
-    $$ [Hl Hc] with #Hlock
+  imod isLock_alloc (D := InvGS.interp) (r := r) (N := Nl) (P := counterRes c) (c := lc) hNl
+    hNlH $$ [Hl Hc] with #Hlock
   · isplitl [Hl]
     · iexact Hl
     · iexists 0
       iexact Hc
-  imod isQueue_alloc (D := D) (r := r) (N := Nq) (q := q) (J := qwIface r q hl_val(#lc) c)
+  imod isQueue_alloc (r := r) (N := Nq) (q := q) (J := qwIface r q hl_val(#lc) c)
     hNq hNqH $$ Hq with #HQ
-  iapply link5 (q := q) (l := hl_val(#lc)) (c := c) (Nq := Nq) (Nl := Nl)
+  iapply link5 (q := q) (l := hl_val(#lc)) (c := c) (Nq := Nq) (Nl := Nl) hrb
   isplitr
   · isplitl
     · iexact HQ
@@ -273,21 +268,18 @@ end Main
 /-! ## The closed world -/
 
 /-- The closed-world statement: from the empty heap, no thread of `main5 #()` is ever stuck, and
-if the main thread returns, it returns an integer (`pwp_adequacy`, at the ranks `Nat`, with no
-application labels, from `main5_spec`, over the host domain of the queue and the lock, both at
-rank `0`, the queue in the even local names and the lock in the odd ones). -/
+if the main thread returns, it returns an integer (`pwpAt_adequacy`, at the ranks `Nat`, with no
+application labels, from `main5_spec` at the level `1`, the queue and the lock both at rank `0`,
+the queue in the even local names and the lock in the odd ones). -/
 theorem main5_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&main5V) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → result3 v) := by
-  refine pwp_adequacy (S := hostDom2 (I := Nat) 0 (fun i => i % 2 = 0) (fun i => i % 2 = 1))
-    (d := dec TaskQueue.noLabelDec) (b := ((HeapCam.auth (heapOf default), unit) : QBase))
-    (φ := result3) ⟨HeapCam.auth_valid _, unit_valid⟩ ?_ es' σ' hsteps
-  iintro Hσ
-  imodintro
-  isplitl [Hσ]
-  · rw [stateInterp_eq, heapInterp_eq]
-    iexact Hσ
-  · iapply main5_spec (r := 0) exists_not_mem_even exists_not_mem_odd
+  letI : InvGS Nat QBase TaskQueue.NoLabels := ⟨TaskQueue.noLabelDec⟩
+  have hx : ✓ ((HeapCam.auth (heapOf default), unit) : QBase) :=
+    ⟨HeapCam.auth_valid _, unit_valid⟩
+  refine pwpAt_adequacy (U := TaskQueue.NoLabels) (b := 1) (φ := result3) hx .rfl ?_
+    es' σ' hsteps
+  iapply main5_spec (r := 0) Nat.zero_lt_one exists_not_mem_even exists_not_mem_odd
 
 end TaskQueueWithLock
 end NoStepIndex

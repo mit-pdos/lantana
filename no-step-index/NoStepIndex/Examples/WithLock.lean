@@ -34,10 +34,11 @@ the lock alone, the obligation of `CallSpec.pwp_link_call`.
 
 **The test.** A callback that increments a counter protected by the lock (`incrCbV`,
 `pwp_incrCb`); a client that runs it through `withLock` in a forked thread and twice in sequence
-(`client_spec`), linked with the implementation into a closed program
-(`CallSpec.pwp_link_implements`, `client_linked`); a main program that allocates the counter and
-the lock first (`main_spec`); and `withLock_safe` (adequacy, from the empty heap): no thread of a
-reachable configuration is stuck, and a value returned by the main thread is `#()`.
+(`client_spec`), linked at the rank `r` of the lock with the implementation into a closed program
+at every level above `r` (`CallSpec.pwpAt_link`, `client_linked`); a main program that allocates
+the counter and the lock first (`main_spec`); and `withLock_safe` (adequacy, from the empty heap):
+no thread of a reachable configuration is stuck, and a value returned by the main thread is
+`#()`.
 
 Safety only (partial `pwp`): `acquire` may spin for ever. -/
 
@@ -50,7 +51,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open TaskQueue (QBase QProp Cfg acquireV releaseV)
+open TaskQueue (QBase QProp Cfg QIface acquireV releaseV)
 open Lock (newLockV isLock counterRes)
 
 /-! ## Programs -/
@@ -321,31 +322,27 @@ end Counter
 
 section Link
 
-variable {D : (r : I) → U (Carrier QBase U r) → QProp I U} {r : I} {N : Name → Prop}
-  {c : Loc}
+variable [InvGS I QBase U] {r b : I} {N : Name → Prop} {c : Loc}
 
-/-- The client part of the main program, verified over the cut at the rank `r` of the lock
-against the interface of `withLock`, linked with the implementation of `withLock`
-(`CallSpec.pwp_link_implements`, `withLock_implements`): a closed program over the host domain
-of the lock invariant. -/
-theorem client_linked [HasRank (counterRes (U := U) c) r] :
-    isLock r N l (counterRes c) ⊢
-      pwp (NSet.union (cut r) (nspace r N)) (dec D) ∅ ⊥ (NSet.union (cut r) (nspace r N))
-        (clientE l c) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
+/-- The client part of the main program, verified at the rank `r` of the lock against the
+interface of `withLock`, linked with the implementation of `withLock` (`CallSpec.pwpAt_link`,
+`withLock_implements`): a closed program at every level `b` above `r`. -/
+theorem client_linked [HasRank (counterRes (U := U) c) r] (hrb : r < b) :
+    isLock r N l (counterRes (U := U) c) ⊢
+      pwpAt b ∅ ⊥ (cut b) (clientE l c) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   iintro #Hl
-  iapply CallSpec.pwp_link_implements withLock_implements
+  iapply CallSpec.pwpAt_link hrb withLock_implements (union_cut_nspace_subset_cut hrb)
   isplitr
   · iexact Hl
   iapply client_spec (S := cut r) (J := withLockIface l (counterRes c)) (E := cut r)
 
-/-- The main program returns `#()`, over the host domain of a lock of rank `r` in the namespace
-`N`: allocate the counter and the lock cell, allocate the lock invariant, and run the client
-part, linked with the implementation of `withLock` (`client_linked`). -/
-theorem main_spec (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
-    ⊢ pwp (NSet.union (cut r) (nspace r N)) (dec D) ∅ ⊥ (NSet.union (cut r) (nspace r N))
-      hl(v(&mainV) #()) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
-  have hNS : NSet.Subset (nspace r N) (NSet.union (cut r) (nspace r N)) :=
-    NSet.subset_union_right _ _
+/-- The main program returns `#()`, at every level `b` above the rank `r` of a lock in the
+namespace `N`: allocate the counter and the lock cell, allocate the lock invariant, and run the
+client part, linked with the implementation of `withLock` (`client_linked`). -/
+theorem main_spec (hrb : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+    ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&mainV) #())
+      (fun v => iprop(⌜v = hl_val(#())⌝)) := by
+  have hNS : NSet.Subset (nspace r N) (cut b) := nspace_subset_cut hrb
   hl_rec
   hl_bind
   iapply pwp_alloc
@@ -356,13 +353,13 @@ theorem main_spec (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
   iintro %lc Hl
   hl_pures
   haveI : HasRank (counterRes (U := U) c) r := ⟨Lock.fits_counterRes r c⟩
-  imod Lock.isLock_alloc (D := D) (r := r) (P := counterRes c) (c := lc) hN hNS $$ [Hl Hc]
-    with #Hlock
+  imod Lock.isLock_alloc (D := InvGS.interp) (r := r) (P := counterRes c) (c := lc) hN hNS
+    $$ [Hl Hc] with #Hlock
   · isplitl [Hl]
     · iexact Hl
     · iexists 0
       iexact Hc
-  iapply client_linked (l := hl_val(#lc)) (c := c)
+  iapply client_linked (l := hl_val(#lc)) (c := c) hrb
   iexact Hlock
 
 end Link
@@ -371,20 +368,17 @@ end Link
 
 /-- The closed-world statement: from the empty heap, however the main thread and the forked
 thread interleave, no thread of `main #()` is ever stuck, and if the main thread returns, it
-returns `#()` (`pwp_adequacy`, at the ranks `Nat`, over the host domain of the lock at rank `1`,
-in the namespace of all the local names). -/
+returns `#()` (`pwpAt_adequacy`, at the ranks `Nat` with no application labels, at the level `2`,
+with the lock at rank `1`, in the namespace of all the local names). -/
 theorem withLock_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#())) := by
-  refine pwp_adequacy (S := NSet.union (cut (I := Nat) 1) (nspace 1 fun _ => True))
-    (d := dec Lock.noLabelDec) (b := ((HeapCam.auth (heapOf default), unit) : QBase))
-    (φ := fun v => v = hl_val(#())) ⟨HeapCam.auth_valid _, unit_valid⟩ ?_ es' σ' hsteps
-  iintro Hσ
-  imodintro
-  isplitl [Hσ]
-  · rw [stateInterp_eq, heapInterp_eq]
-    iexact Hσ
-  · iapply main_spec (r := 1) (N := fun _ => True) exists_not_mem
+  letI : InvGS Nat QBase Lock.NoLabels := ⟨Lock.noLabelDec⟩
+  have hx : ✓ ((HeapCam.auth (heapOf default), unit) : QBase) :=
+    ⟨HeapCam.auth_valid _, unit_valid⟩
+  refine pwpAt_adequacy (U := Lock.NoLabels) (b := 2) (φ := fun v => v = hl_val(#())) hx .rfl ?_
+    es' σ' hsteps
+  iapply main_spec (r := 1) (N := fun _ => True) Nat.one_lt_two exists_not_mem
 
 end WithLock
 end NoStepIndex

@@ -10,9 +10,10 @@ interfaces
 
     J  :=  queueIface r q₁ ∪ queueIface r q₂
 
-over the cut at `r`, and linked with both implementations at once. A task of one queue calls the
+at the level `r`, and linked with both implementations at once. A task of one queue calls the
 other: the callbacks cross the libraries. The program is the smallest one that exercises the
-composition layer (`Program/Compose.lean`, `Tower/Compose.lean`) on the queue:
+composition layer (`Program/Compose.lean`, `Tower/Compose.lean`, `Tower/Level.lean`) on the
+queue:
 
     ping  := λ p, put (snd p) (pong, p)                          -- p = (q₁, q₂), stored in q₁
     pong  := λ p, runTask (fst p); put (fst p) (helper2, fst p)  -- stored in q₂
@@ -42,15 +43,14 @@ two tasks of its queue.) `main2` puts `ping` into `q₁` and runs it: `ping` put
   (`newQueue_spec`, `queueRaw`), and both invariants are then allocated at `J`
   (`isQueue_alloc`, twice).
 * **Simultaneous linking.** The two implementations are linked at once by
-  `CallSpec.pwp_link_union_iface_union` from `queue_implements` used twice (`queue_link_union`):
-  a callback of either queue may call both. No new proof about the queue's code.
-* **The closed program and its lifts.** `main2_spec` is a closed `pwp … ∅ ⊥ …` over the host
-  domain `cut r ∪ (nspace r N₁ ∪ nspace r N₂)` (`hostDom2`); `main2_spec_cut` moves it to every
-  cut `cut b` with `r < b`, against every interface and at every hypothesis, by `pwp_weaken` with
-  the extension of worlds `subWorld_host_union` (`Tower/Compose.lean`); `main2_safe` feeds it to
-  adequacy (`pwp_adequacy`, from the empty heap, at the ranks `Nat`, both queues at rank 0, in the
-  even and the odd local names): no thread of any reachable configuration is stuck, and a value
-  returned by the main thread is `#()`.
+  `CallSpec.pwpAt_link_union` from `queue_implements` used twice (`queue_link_union`): a callback
+  of either queue may call both. No new proof about the queue's code.
+* **The closed program and its lifts.** `main2_spec` is a closed `pwpAt b ∅ ⊥ (cut b)` at every
+  level `b` above `r`; `main2_spec_cut` is the same against every interface and at every
+  hypothesis, by the rule for levels (`pwpAt_mono`); `main2_safe` feeds it to adequacy
+  (`pwpAt_adequacy`, from the empty heap, at the ranks `Nat`, both queues at rank 0, in the even
+  and the odd local names, at the level 1): no thread of any reachable configuration is stuck, and
+  a value returned by the main thread is `#()`.
 
 Safety only (partial `pwp`); no worker is forked: `main2` runs the tasks itself. -/
 
@@ -90,15 +90,14 @@ variable {I : Type} [Rank I] {U : Type → Type}
 
 section Tasks
 
-variable {D : (r : I) → U (Carrier QBase U r) → QProp I U} {r : I} {q₁ q₂ : Val}
-  {J : QIface I U} [J.Composable]
+variable [InvGS I QBase U] {r : I} {q₁ q₂ : Val} {J : QIface I U} [J.Composable]
 
 /-- `pong` satisfies the specification of a task against every composable interface that
 contains the interface of the first queue: the call `runTask` of the first queue in non-tail
 position, then the call `put` of the first queue with `helper2`, whose specification against
 `J` is the one-queue specification moved by `pwp_sub_iface` (`helper2_spec_sub`). -/
 theorem pong_spec [Iface.Sub (queueIface r q₁) J] :
-    ⊢ taskWp D r J pongV hl_val((&q₁, &q₂)) := by
+    ⊢ taskWp r J pongV hl_val((&q₁, &q₂)) := by
   hl_rec
   hl_pures
   iapply pwp_seq
@@ -115,7 +114,7 @@ theorem pong_spec [Iface.Sub (queueIface r q₁) J] :
 contains the interfaces of both queues: the call `put` of the second queue, with `pong`, whose
 specification calls the first queue (`pong_spec`). -/
 theorem ping_spec [Iface.Sub (queueIface r q₁) J] [Iface.Sub (queueIface r q₂) J] :
-    ⊢ taskWp D r J pingV hl_val((&q₁, &q₂)) := by
+    ⊢ taskWp r J pingV hl_val((&q₁, &q₂)) := by
   hl_rec
   hl_pures
   iapply pwp_put (r := r) (q := q₂) (f := pongV) (a := hl_val((&q₁, &q₂)))
@@ -128,41 +127,33 @@ end Tasks
 
 /-! ## Linking the two queues simultaneously -/
 
-/-- The host domain of two queues of rank `r` in the namespaces `N₁` and `N₂`: the cut at `r`,
-where their clients live, and the names of both lock invariants. -/
-abbrev hostDom2 (r : I) (N₁ N₂ : Name → Prop) : NSet (IName I) :=
-  NSet.union (cut r) (NSet.union (nspace r N₁) (nspace r N₂))
-
 section Link
 
-variable {D : (r : I) → U (Carrier QBase U r) → QProp I U} [Stratified D] {r : I}
-  {N₁ N₂ : Name → Prop} {q₁ q₂ : Val}
+variable [InvGS I QBase U] {r b : I} {N₁ N₂ : Name → Prop} {q₁ q₂ : Val}
 
-/-- **Linking two queues simultaneously.** A program verified over the cut at `r` against the
-union of the interfaces of two queues, with the handles of both queues whose tasks are against
-that union, is a closed program over the host domain of both: `CallSpec.pwp_link_union_iface_union`
-with `queue_implements` used twice. A task of either queue may call both. -/
-theorem queue_link_union {e : Exp} {Φ : Val → QProp I U} :
-    iprop(isQueue D r N₁ q₁ (queueIface r q₁ ∪ queueIface r q₂) ∗
-        isQueue D r N₂ q₂ (queueIface r q₁ ∪ queueIface r q₂)) ∗
-      pwp (cut r) (dec D) (queueIface r q₁ ∪ queueIface r q₂) ⊥ (cut r) e Φ ⊢
-      pwp (hostDom2 r N₁ N₂) (dec D) ∅ ⊥ (hostDom2 r N₁ N₂) e Φ :=
-  CallSpec.pwp_link_union_iface_union queue_implements queue_implements
+/-- **Linking two queues simultaneously.** A program at the level `r` against the union of the
+interfaces of two queues, with the handles of both queues whose tasks are against that union, is
+a closed program at every level `b` above `r`: `CallSpec.pwpAt_link_union` with
+`queue_implements` used twice. A task of either queue may call both. -/
+theorem queue_link_union (h : r < b) {e : Exp} {Φ : Val → QProp I U} :
+    iprop(isQueue r N₁ q₁ (queueIface r q₁ ∪ queueIface r q₂) ∗
+        isQueue r N₂ q₂ (queueIface r q₁ ∪ queueIface r q₂)) ∗
+      pwpAt r (queueIface r q₁ ∪ queueIface r q₂) ⊥ (cut r) e Φ ⊢
+      pwpAt b ∅ ⊥ (cut b) e Φ :=
+  CallSpec.pwpAt_link_union h queue_implements queue_implements (union_cut_nspace_subset_cut h)
 
-/-- The main program over the host domain of its two queues, closed. Both queues are created by
-their physical constructor (`newQueue_spec`); then both invariants are allocated, with tasks
-against the union of the two interfaces (`isQueue_alloc`); the rest of the program is a client
-of both queues, verified against the union and linked with both implementations at once
-(`queue_link_union`): it puts `ping` into the first queue (`ping_spec`) and runs a task of each
-queue, every call in non-tail position. -/
-theorem main2_spec (hN₁ : ∀ l : List Name, ∃ i, i ∉ l ∧ N₁ i)
+/-- The main program at every level `b` above the rank `r` of its two queues, closed. Both queues
+are created by their physical constructor (`newQueue_spec`); then both invariants are allocated,
+with tasks against the union of the two interfaces (`isQueue_alloc`); the rest of the program is
+a client of both queues at the level `r`, verified against the union and linked with both
+implementations at once (`queue_link_union`): it puts `ping` into the first queue (`ping_spec`)
+and runs a task of each queue, every call in non-tail position. -/
+theorem main2_spec (h : r < b) (hN₁ : ∀ l : List Name, ∃ i, i ∉ l ∧ N₁ i)
     (hN₂ : ∀ l : List Name, ∃ i, i ∉ l ∧ N₂ i) :
-    ⊢ pwp (hostDom2 r N₁ N₂) (dec D) ∅ ⊥ (hostDom2 r N₁ N₂) hl(v(&main2V) #())
+    ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&main2V) #())
       (fun v => iprop(⌜v = hl_val(#())⌝)) := by
-  have hN₁S : NSet.Subset (nspace r N₁) (hostDom2 r N₁ N₂) :=
-    (NSet.subset_union_left _ _).trans (NSet.subset_union_right _ _)
-  have hN₂S : NSet.Subset (nspace r N₂) (hostDom2 r N₁ N₂) :=
-    (NSet.subset_union_right _ _).trans (NSet.subset_union_right _ _)
+  have hN₁S : NSet.Subset (nspace r N₁) (cut b) := nspace_subset_cut h
+  have hN₂S : NSet.Subset (nspace r N₂) (cut b) := nspace_subset_cut h
   hl_rec
   hl_bind
   iapply pwp_wand
@@ -176,11 +167,11 @@ theorem main2_spec (hN₁ : ∀ l : List Name, ∃ i, i ∉ l ∧ N₁ i)
   · iapply newQueue_spec
   iintro %q₂ Hq₂
   hl_pures
-  imod isQueue_alloc (D := D) (r := r) (N := N₁) (q := q₁)
+  imod isQueue_alloc (r := r) (N := N₁) (q := q₁)
     (J := queueIface r q₁ ∪ queueIface r q₂) hN₁ hN₁S $$ Hq₁ with #HQ₁
-  imod isQueue_alloc (D := D) (r := r) (N := N₂) (q := q₂)
+  imod isQueue_alloc (r := r) (N := N₂) (q := q₂)
     (J := queueIface r q₁ ∪ queueIface r q₂) hN₂ hN₂S $$ Hq₂ with #HQ₂
-  iapply queue_link_union
+  iapply queue_link_union h
   isplitr
   · isplitl
     · iexact HQ₁
@@ -202,15 +193,12 @@ theorem main2_spec (hN₁ : ∀ l : List Name, ∃ i, i ∉ l ∧ N₁ i)
   hl_value
   ipureintro; rfl
 
-/-- The main program over every cut above the rank of its queues, against every interface and at
-every hypothesis: `main2_spec`, moved by the one monotonicity theorem (`pwp_weaken`) along the
-extension of worlds from the host domain of two invariants of rank `r` to the cut at `b`
-(`subWorld_host_union`). -/
-theorem main2_spec_cut {b : I} (hrb : r < b) (hN₁ : ∀ l : List Name, ∃ i, i ∉ l ∧ N₁ i)
+/-- The main program at every level above the rank of its queues, against every interface and at
+every hypothesis: `main2_spec`, moved by the rule for levels (`pwpAt_mono`). -/
+theorem main2_spec_cut (hrb : r < b) (hN₁ : ∀ l : List Name, ∃ i, i ∉ l ∧ N₁ i)
     (hN₂ : ∀ l : List Name, ∃ i, i ∉ l ∧ N₂ i) {J : QIface I U} {X : Cfg I U → QProp I U} :
-    ⊢ pwp (cut b) (dec D) J X (cut b) hl(v(&main2V) #()) (fun v => iprop(⌜v = hl_val(#())⌝)) :=
-  have hw : SubWorld (hostDom2 r N₁ N₂) (dec D) (cut b) (dec D) := subWorld_host_union hrb
-  (main2_spec hN₁ hN₂).trans (pwp_weaken hw (Iface.empty_le J) hw.subset)
+    ⊢ pwpAt b J X (cut b) hl(v(&main2V) #()) (fun v => iprop(⌜v = hl_val(#())⌝)) :=
+  (main2_spec hrb hN₁ hN₂).trans (pwpAt_mono Rank.le_rfl (Iface.empty_le J) (NSet.Subset.refl _))
 
 end Link
 
@@ -236,20 +224,18 @@ theorem exists_not_mem_odd (l : List Name) : ∃ i, i ∉ l ∧ i % 2 = 1 := by
 
 /-- The closed-world statement for two queues: from the empty heap, however the main thread runs
 the tasks of the two queues, no thread of `main2 ()` is ever stuck, and if the main thread
-returns, it returns `#()` (`pwp_adequacy`, at the ranks `Nat`, over the host domain of the two
-queues, both at rank `0`, the first in the even local names and the second in the odd ones). -/
+returns, it returns `#()` (`pwpAt_adequacy`, at the ranks `Nat` with no application labels, at
+the level `1`, both queues at rank `0`, the first in the even local names and the second in the
+odd ones). -/
 theorem main2_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&main2V) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#())) := by
-  refine pwp_adequacy (S := hostDom2 (I := Nat) 0 (fun i => i % 2 = 0) (fun i => i % 2 = 1))
-    (d := dec noLabelDec) (b := ((HeapCam.auth (heapOf default), unit) : QBase))
-    (φ := fun v => v = hl_val(#())) ⟨HeapCam.auth_valid _, unit_valid⟩ ?_ es' σ' hsteps
-  iintro Hσ
-  imodintro
-  isplitl [Hσ]
-  · rw [stateInterp_eq, heapInterp_eq]
-    iexact Hσ
-  · iapply main2_spec (r := 0) exists_not_mem_even exists_not_mem_odd
+  letI : InvGS Nat QBase NoLabels := ⟨noLabelDec⟩
+  have hx : ✓ ((HeapCam.auth (heapOf default), unit) : QBase) :=
+    ⟨HeapCam.auth_valid _, unit_valid⟩
+  refine pwpAt_adequacy (U := NoLabels) (b := 1) (φ := fun v => v = hl_val(#())) hx .rfl ?_
+    es' σ' hsteps
+  iapply main2_spec (r := 0) Nat.zero_lt_one exists_not_mem_even exists_not_mem_odd
 
 end TaskQueue
 end NoStepIndex
