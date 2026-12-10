@@ -19,7 +19,7 @@ Every atom is ownership of a resource of the world, and every resource is built 
   names of `S` outside `A`;
 * `admits (r, i) ⟨s, c⟩` is `s = r`.
 
-All ten laws hold unconditionally; no law needs a side condition beyond those of the interface.
+All eleven laws hold unconditionally; no law needs a side condition beyond those of the interface.
 Nothing here needs the base algebra to be discrete. In the model, the point world of the label of
 one name owns that label (`tagAt_holds_cell`) and no other label of its rank
 (`eq_of_tagAt_holds_cell`).
@@ -260,6 +260,7 @@ instance instRegistry : Registry (IProp I B U) (IName I) (Label I B U) where
       · iexact H'
     ipureintro
     exact Sigma.ext rfl (heq_of_eq h)
+  tag_admits := and_elim_l
   ownE_empty := by
     rw [enW_empty]
     exact emp_entails_iff.mpr ⟨unit_valid, ord_refl _⟩

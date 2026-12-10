@@ -11,8 +11,11 @@ yields its body itself; there is no later modality anywhere
 
 The laws: opening and closing (`ownI_open`, `ownI_close`), allocation (`ownI_alloc`,
 `ownI_alloc_open`, and `ownI_alloc_dep`, whose label depends on the fresh name), the splitting
-of a domain into disjoint parts (`wsat_union`, note 1's `W_b ≡ ↑W_a ∗ T_{a,b}`), and
-independence from the decoder up to equivalence (`wsat_congr`). -/
+of a domain into disjoint parts (`wsat_union`, note 1's `W_b ≡ ↑W_a ∗ T_{a,b}`),
+independence from the decoder up to equivalence (`wsat_congr`), and the locality of the decoder:
+world satisfaction over `S` reads the decoder only at the labels admitted by the names of `S`,
+so decoders that agree there (`DecAgree`) give equivalent world satisfaction
+(`wsat_congr_on`). -/
 
 namespace NoStepIndex
 open Iris BI BigSepL
@@ -235,6 +238,61 @@ omit [BIAffine PROP] in
 theorem wsat_congr {S : NSet Nm} {d d' : K → PROP} (h : ∀ c, d c ⊣⊢ d' c) :
     wsat S d ⊣⊢ wsat S d' :=
   ⟨wsat_mono fun c => (h c).1, wsat_mono fun c => (h c).2⟩
+
+/-! ## Locality of the decoder
+
+A registered name carries only a label it admits (`Registry.tag_admits`), so world satisfaction
+over the domain `S` reads the decoder only at the labels admitted by the names of `S`: decoders
+that agree there give the same world satisfaction (`wsat_congr_on`). -/
+
+section DecAgree
+
+omit [BIAffine PROP]
+
+/-- The decoders agree on the labels admitted by the names of `S`. -/
+def DecAgree (S : NSet Nm) (d d' : K → PROP) : Prop :=
+  ∀ k c, S k → Registry.admits (PROP := PROP) k c → (d c ⊣⊢ d' c)
+
+variable {S S' : NSet Nm} {d d' d'' : K → PROP}
+
+/-- Every decoder agrees with itself. -/
+theorem DecAgree.refl (S : NSet Nm) (d : K → PROP) : DecAgree S d d :=
+  fun _ _ _ _ => .rfl
+
+/-- Agreement is symmetric. -/
+theorem DecAgree.symm (h : DecAgree S d d') : DecAgree S d' d :=
+  fun k c hk ha => (h k c hk ha).symm
+
+/-- Agreement is transitive. -/
+theorem DecAgree.trans (h₁ : DecAgree S d d') (h₂ : DecAgree S d' d'') : DecAgree S d d'' :=
+  fun k c hk ha => (h₁ k c hk ha).trans (h₂ k c hk ha)
+
+/-- Agreement on a domain is agreement on any smaller domain. -/
+theorem DecAgree.mono (hS : NSet.Subset S' S) (h : DecAgree S d d') : DecAgree S' d d' :=
+  fun k c hk ha => h k c (hS k hk) ha
+
+/-- Decoders that agree everywhere agree on every domain. -/
+theorem DecAgree.of_forall (h : ∀ c, d c ⊣⊢ d' c) : DecAgree S d d' :=
+  fun _ c _ _ => h c
+
+/-- World satisfaction is monotone in the decoder at the labels admitted by the names of the
+domain. -/
+theorem wsat_mono_on (h : ∀ k c, S k → Registry.admits (PROP := PROP) k c → d c ⊢ d' c) :
+    wsat S d ⊢ wsat S d' := by
+  rw [wsat_eq, wsat_eq]
+  refine exists_mono fun l => pure_elim _ sep_elim_left fun hl => ?_
+  refine sep_mono_right <| sep_mono_right <| bigSepL_mono fun {_ k} hi => ?_
+  have hk : S k := hl.2 k (List.mem_of_getElem? hi)
+  refine exists_mono fun c => pure_elim _ ((sep_mono_left tag_admits).trans sep_elim_left)
+    fun ha => ?_
+  exact sep_mono_right (or_mono (sep_mono_left (h k c hk ha)) .rfl)
+
+/-- World satisfaction over `S` depends on the decoder only at the labels admitted by the names
+of `S`, up to equivalence. -/
+theorem wsat_congr_on (h : DecAgree S d d') : wsat S d ⊣⊢ wsat S d' :=
+  ⟨wsat_mono_on fun k c hk ha => (h k c hk ha).1, wsat_mono_on fun k c hk ha => (h k c hk ha).2⟩
+
+end DecAgree
 
 omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] in
 /-- Split a big separating conjunction over a list along a Boolean predicate. -/

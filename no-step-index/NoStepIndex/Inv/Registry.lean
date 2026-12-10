@@ -52,7 +52,9 @@ end NSet
 * `pend S A`: every name of the domain `S` outside `A` is still unregistered. World satisfaction
   holds it with `A` the names registered so far, so a tag in `S` must be one of them
   (`pend_tag`), and registering a new name is an update of `pend` alone (`pend_alloc`).
-* `admits k c`: `k` may be registered with `c` (in the tower: the ranks match). -/
+* `admits k c`: `k` may be registered with `c` (in the tower: the ranks match). A registered
+  name carries only a label it admits (`tag_admits`), so world satisfaction over a domain `S`
+  reads its decoder only at the labels admitted by the names of `S`. -/
 class Registry (PROP : Type _) [BI PROP] [BIUpdate PROP]
     (Nm : outParam (Type _)) (K : outParam (Type _)) where
   tag : Nm → K → PROP
@@ -62,6 +64,7 @@ class Registry (PROP : Type _) [BI PROP] [BIUpdate PROP]
   pend : NSet Nm → NSet Nm → PROP
   tag_persistent (k : Nm) (c : K) : Persistent (tag k c)
   tag_agree {k : Nm} {c c' : K} : tag k c ∗ tag k c' ⊢ ⌜c = c'⌝
+  tag_admits {k : Nm} {c : K} : tag k c ⊢ ⌜admits k c⌝
   ownE_empty : ⊢ ownE NSet.empty
   ownE_union {E₁ E₂ : NSet Nm} :
     NSet.Disjoint E₁ E₂ → ownE (NSet.union E₁ E₂) ⊣⊢ ownE E₁ ∗ ownE E₂
