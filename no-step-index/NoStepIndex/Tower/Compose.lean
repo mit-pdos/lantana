@@ -28,7 +28,18 @@ interface, at any larger mask and at any hypothesis: from a cut to a larger cut
 (`pwp_weaken_cut`), from the host domain `cut r ∪ nspace r N` of an invariant of rank `r` to a
 cut above `r` (`pwp_weaken_host`), and in both cases to the decoder of an interpretation that
 agrees on the application labels below the smaller domain (`pwp_weaken_cut_dec`,
-`pwp_weaken_host_dec`, and the equivalence `pwp_congr_dec_cut`). -/
+`pwp_weaken_host_dec`, and the equivalence `pwp_congr_dec_cut`).
+
+## Host domains of two invariants
+
+Two components of rank `r` linked simultaneously (`CallSpec.pwp_link_union`) add the names of
+two invariants of rank `r` to the cut at `r`: the host domain is
+`cut r ∪ (nspace r N₁ ∪ nspace r N₂)`. The names of two namespaces of rank `r` are those of one
+namespace of rank `r` (`nspace_union`), so this domain is a host domain of one invariant and the
+lemmas above apply to it: the cut is disjoint from the added names
+(`cut_disjoint_nspace_union`, the hypothesis of the simultaneous linking), and a cut above `r`
+extends it (`subWorld_host_union`, `subWorld_host_union_dec`, so `pwp_weaken_host_union`,
+`pwp_weaken_host_union_dec`). -/
 
 noncomputable section
 
@@ -109,7 +120,8 @@ section fitsPwp
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
   [ProgramG (IProp I B U) State Val]
 variable {D : (r : I) → U (Carrier B U r) → IProp I B U}
-  {J : Iface (IProp I B U) (IName I) Expr Val} {a b r s t t' : I} {E : NSet (IName I)} {e : Expr} {Φ : Val → IProp I B U}
+  {J : Iface (IProp I B U) (IName I) Expr Val} {a b r s t t' : I} {E : NSet (IName I)}
+  {e : Expr} {Φ : Val → IProp I B U}
 
 /-- A weakest precondition at the empty hypothesis over the cut at `b`, against an interface
 that preserves fitting at `b`, with a mask below `b`, a postcondition that fits at `b` and
@@ -202,6 +214,67 @@ theorem pwp_weaken_host_dec (h : r < b) (hD : ∀ s, s ≤ r → ∀ u, D s u �
   pwp_weaken (subWorld_host_dec h hD) hJ hE
 
 end weaken
+
+/-! ## Host domains of two invariants -/
+
+section hostUnion
+
+omit [Rank I] in
+/-- The names of two namespaces of rank `r` are the names of one namespace of rank `r`, whose
+local names are those of either. -/
+theorem nspace_union (r : I) (N₁ N₂ : Name → Prop) :
+    NSet.union (nspace r N₁) (nspace r N₂) = nspace r (fun i => N₁ i ∨ N₂ i) := by
+  funext k
+  exact propext ⟨fun h => h.elim (fun h => ⟨h.1, .inl h.2⟩) (fun h => ⟨h.1, .inr h.2⟩),
+    fun h => h.2.elim (fun h' => .inl ⟨h.1, h'⟩) (fun h' => .inr ⟨h.1, h'⟩)⟩
+
+/-- The cut at `r` and the names of two namespaces of rank `r` are disjoint: the disjointness
+hypothesis of the simultaneous linking of two components of rank `r`
+(`CallSpec.pwp_link_union`). -/
+theorem cut_disjoint_nspace_union (r : I) (N₁ N₂ : Name → Prop) :
+    NSet.Disjoint (cut r) (NSet.union (nspace r N₁) (nspace r N₂)) :=
+  NSet.Disjoint.union_right (cut_disjoint_nspace r N₁) (cut_disjoint_nspace r N₂)
+
+variable {D D' : (r : I) → U (Carrier B U r) → IProp I B U} {d : Label I B U → IProp I B U}
+  {r b : I} {N₁ N₂ : Name → Prop}
+
+/-- A cut above `r`, at the same decoder, extends the host domain of two invariants of rank
+`r`. -/
+theorem subWorld_host_union (h : r < b) :
+    SubWorld (NSet.union (cut r) (NSet.union (nspace r N₁) (nspace r N₂))) d (cut b) d := by
+  rw [nspace_union]
+  exact subWorld_host h
+
+/-- A cut above `r`, at the decoder of an interpretation that agrees on the application labels
+of the ranks up to `r`, extends the host domain of two invariants of rank `r`. -/
+theorem subWorld_host_union_dec (h : r < b) (hD : ∀ s, s ≤ r → ∀ u, D s u ⊣⊢ D' s u) :
+    SubWorld (NSet.union (cut r) (NSet.union (nspace r N₁) (nspace r N₂))) (dec D) (cut b)
+      (dec D') := by
+  rw [nspace_union]
+  exact subWorld_host_dec h hD
+
+variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
+  [ProgramG (IProp I B U) State Val]
+  {J J' : Iface (IProp I B U) (IName I) Expr Val} [J.Composable]
+  {X : NSet (IName I) × Expr × (Val → IProp I B U) → IProp I B U}
+  {E E' : NSet (IName I)} {e : Expr} {Φ : Val → IProp I B U}
+
+/-- A weakest precondition over the host domain of two invariants of rank `r` is one over any
+cut above `r`, against any larger interface, at any larger mask and at any hypothesis. -/
+theorem pwp_weaken_host_union (h : r < b) (hJ : J ≤ J') (hE : NSet.Subset E E') :
+    pwp (NSet.union (cut r) (NSet.union (nspace r N₁) (nspace r N₂))) d J ⊥ E e Φ ⊢
+      pwp (cut b) d J' X E' e Φ :=
+  pwp_weaken (subWorld_host_union h) hJ hE
+
+/-- `pwp_weaken_host_union` with the decoder of an interpretation that agrees on the application
+labels of the ranks up to `r`. -/
+theorem pwp_weaken_host_union_dec (h : r < b) (hD : ∀ s, s ≤ r → ∀ u, D s u ⊣⊢ D' s u)
+    (hJ : J ≤ J') (hE : NSet.Subset E E') :
+    pwp (NSet.union (cut r) (NSet.union (nspace r N₁) (nspace r N₂))) (dec D) J ⊥ E e Φ ⊢
+      pwp (cut b) (dec D') J' X E' e Φ :=
+  pwp_weaken (subWorld_host_union_dec h hD) hJ hE
+
+end hostUnion
 
 end
 

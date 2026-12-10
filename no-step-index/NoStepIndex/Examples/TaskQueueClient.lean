@@ -14,9 +14,10 @@ queue, and a main program that puts them into one queue and is safe from the emp
     main    := λ n, let q := init #(); let x := ref #0; let c := ref #0;
                  put q (helper, q); put q (forever, q); decr (((q, x), c), n); wait x
 
-Every task is verified over the cut at the rank `r` of the queue against the interface of the
-queue (`taskWp`), with the rules of the two calls (`pwp_put`, `pwp_runTask`, at any coinduction
-hypothesis) and the ordinary rules of `pwp`. No handle of the queue is used.
+Every task is verified in the smallest world: over the cut at the rank `r` of the queue, against
+the interface of the queue alone (`taskWp D r (queueIface r q)`), with the rules of the two
+calls (`pwp_put`, `pwp_runTask`, at any coinduction hypothesis) and the ordinary rules of `pwp`.
+No handle of the queue is used.
 
 | task | from | proof |
 |---|---|---|
@@ -37,7 +38,13 @@ hypothesis) and the ordinary rules of `pwp`. No handle of the queue is used.
 * **`helper`** runs another task of the queue (`helper_spec`). **`helper2`** runs two, the first
   in the evaluation context `□; runTask q` (`helper2_spec`): a call of the interface may occur
   anywhere.
-* **`main`** creates the queue with its worker at the host (`init_spec`); the rest of the
+* **In every larger interface.** The composition layer moves each specification, with no new
+  proof, to every interface that contains the interface of the queue (`decr_spec_sub`,
+  `forever_spec_sub`, `helper_spec_sub`, `helper2_spec_sub`, by `pwp_sub`): such a task can be
+  stored in a queue that is one component of a bigger program, whose invariant stores tasks
+  against the program's whole interface (`Examples/TaskQueueCompose.lean`).
+* **`main`** creates the queue with its worker at the host (`init_spec`, the one-queue case: the
+  invariant stores tasks against the interface of the queue alone); the rest of the
   program is a client of the queue, linked with it (`queue_link`): it puts `helper` and
   `forever`, calls `decr` directly, and waits for the flag (`wait_spec`, a closed proof, used
   against the interface by `pwp_of_empty`). `main_spec`: `main n` returns `1`; `main_safe`
@@ -207,7 +214,7 @@ theorem decr_pwp {X : Cfg I U → QProp I U} (hNx : NSet.Subset (nspace Rank.zer
     iapply pwp_store $$ Hc
     iintro Hc
     hl_pures
-    iapply pwp_put (f := decrV) (a := decrArg q x c (n - 1))
+    iapply pwp_put (r := r) (f := decrV) (a := decrArg q x c (n - 1))
     isplitl [Hc]
     · iapply hX hn
       isplitl [Hc]
@@ -221,7 +228,7 @@ theorem decr_pwp {X : Cfg I U → QProp I U} (hNx : NSet.Subset (nspace Rank.zer
 induction hypothesis. No coinduction is needed: the self-reference of `decr` is well
 founded. -/
 theorem decr_spec (hNx : NSet.Subset (nspace Rank.zero Nx) (cut r)) (n : Int) :
-    decrRes Nx x c ⊢ taskWp D r q decrV (decrArg q x c n) := by
+    decrRes Nx x c ⊢ taskWp D r (queueIface r q) decrV (decrArg q x c n) := by
   induction h : n.toNat generalizing n with
   | zero =>
     exact (decr_pwp (X := fun a => pwp (cut r) (dec D) (queueIface r q) ⊥ a.1 a.2.1 a.2.2) hNx
@@ -258,7 +265,7 @@ theorem decrHyp_pwp (hNx : NSet.Subset (nspace Rank.zero Nx) (cut r)) (a : Cfg I
 /-- The same by coinduction (`pwp_pcoind`), with the family of `decr` at every argument and no
 induction on `n`. -/
 theorem decr_spec_coind (hNx : NSet.Subset (nspace Rank.zero Nx) (cut r)) (n : Int) :
-    decrRes Nx x c ⊢ taskWp D r q decrV (decrArg q x c n) := by
+    decrRes Nx x c ⊢ taskWp D r (queueIface r q) decrV (decrArg q x c n) := by
   iintro H
   iapply pwp_pcoind (decrHyp_pwp (D := D) hNx)
   iexists n
@@ -279,7 +286,7 @@ theorem foreverHyp_pwp (a : Cfg I U) :
   subst ha
   hl_rec
   hl_pures
-  iapply pwp_put (f := foreverV) (a := q)
+  iapply pwp_put (r := r) (f := foreverV) (a := q)
   isplitl []
   · ileft
     ipureintro; rfl
@@ -287,13 +294,13 @@ theorem foreverHyp_pwp (a : Cfg I U) :
 
 /-- The self-putting task satisfies the specification of a task, by the coinduction of `pwp`. It
 has no well-founded justification: it puts itself back for ever. -/
-theorem forever_spec : ⊢ taskWp D r q foreverV q := by
+theorem forever_spec : ⊢ taskWp D r (queueIface r q) foreverV q := by
   iapply pwp_pcoind (foreverHyp_pwp (D := D))
   ipureintro; rfl
 
 /-- The helper satisfies the specification of a task: after its β-step it is at the call
 `runTask`. -/
-theorem helper_spec : ⊢ taskWp D r q helperV q := by
+theorem helper_spec : ⊢ taskWp D r (queueIface r q) helperV q := by
   hl_rec
   iapply pwp_runTask (NSet.Subset.refl _)
   iintro %v
@@ -301,7 +308,7 @@ theorem helper_spec : ⊢ taskWp D r q helperV q := by
 
 /-- The second helper satisfies the specification of a task: its first call of `runTask` is in
 the evaluation context `□; runTask q`, focused by the bind rule (`pwp_seq`). -/
-theorem helper2_spec : ⊢ taskWp D r q helper2V q := by
+theorem helper2_spec : ⊢ taskWp D r (queueIface r q) helper2V q := by
   hl_rec
   iapply pwp_seq
   iapply pwp_runTask (NSet.Subset.refl _)
@@ -309,6 +316,39 @@ theorem helper2_spec : ⊢ taskWp D r q helper2V q := by
   iapply pwp_runTask (NSet.Subset.refl _)
   iintro %v
   itrivial
+
+/-! ### The tasks in every larger interface
+
+The specifications above are in the smallest world: over the cut at `r`, against the interface
+of the queue alone. A task stored in a queue whose ambient interface is larger (the queue is a
+component of a bigger program, with other components that the task does not call) needs its
+specification against that interface. The composition layer gives it with no new proof: a
+specification against a composable interface is one against every interface that contains it
+(`pwp_sub`, with the trivial extension of the world). -/
+
+variable {J : QIface I U} [Iface.Sub (queueIface r q) J]
+
+/-- `decr_spec` against every interface that contains the interface of the queue: `pwp_sub`
+from the specification against the interface of the queue alone. -/
+theorem decr_spec_sub (hNx : NSet.Subset (nspace Rank.zero Nx) (cut r)) (n : Int) :
+    decrRes Nx x c ⊢ taskWp D r J decrV (decrArg q x c n) :=
+  (decr_spec hNx n).trans (pwp_sub (.refl _ _) (NSet.Subset.refl _))
+
+/-- `forever_spec` against every interface that contains the interface of the queue
+(`pwp_sub`). -/
+theorem forever_spec_sub : ⊢ taskWp D r J foreverV q :=
+  forever_spec.trans (pwp_sub (.refl _ _) (NSet.Subset.refl _))
+
+/-- `helper_spec` against every interface that contains the interface of the queue
+(`pwp_sub`). -/
+theorem helper_spec_sub : ⊢ taskWp D r J helperV q :=
+  helper_spec.trans (pwp_sub (.refl _ _) (NSet.Subset.refl _))
+
+/-- `helper2_spec` against every interface that contains the interface of the queue
+(`pwp_sub`): the two calls of `runTask` of the queue, one of them in an evaluation context, are
+calls of the larger interface. -/
+theorem helper2_spec_sub : ⊢ taskWp D r J helper2V q :=
+  helper2_spec.trans (pwp_sub (.refl _ _) (NSet.Subset.refl _))
 
 end Tasks
 
@@ -352,13 +392,13 @@ theorem main_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l �
   · iexists _
     iexact Hx
   iapply pwp_seq
-  iapply pwp_put
+  iapply pwp_put (r := r)
   isplitl []
   · iright
     iapply helper_spec
   hl_pures
   iapply pwp_seq
-  iapply pwp_put
+  iapply pwp_put (r := r)
   isplitl []
   · iright
     iapply forever_spec
