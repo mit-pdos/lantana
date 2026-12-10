@@ -48,6 +48,7 @@ import NoStepIndex.Tower.Cut
 import NoStepIndex.Tower.Invariants
 import NoStepIndex.Tower.WorldOrder
 import NoStepIndex.Tower.Heap
+import NoStepIndex.Tower.FitsTac
 import NoStepIndex.Tower.Adequacy
 import NoStepIndex.Tower.Saved
 import NoStepIndex.Tower.Block
@@ -97,6 +98,8 @@ import NoStepIndex.Examples.Kernel.Sched
 import NoStepIndex.Examples.Kernel.Coop
 import NoStepIndex.Examples.Kernel.Preempt
 import NoStepIndex.Examples.Kernel.Fork
+import NoStepIndex.Examples.Kernel.SwtchRoutine
+import NoStepIndex.Examples.Kernel.CoopRoutine
 import NoStepIndex.Examples.WithLock
 import NoStepIndex.Examples.TaskQueueWithLock
 import NoStepIndex.Examples.Closures
