@@ -38,8 +38,7 @@ configuration), `TrProp.step R` (the relation `R` between the current configurat
 one), and `TrProp.atPos f` (a fact about the current position).  The connectives are `⌜p⌝ₜ`,
 `∧ₜ`, `∨ₜ`, `→ₜ`, `¬ₜ`, `∀ₜ`, `∃ₜ`, `□ₜ` (always), `◇ₜ` (eventually), `○ₜ` (next) and `Uₜ`
 (strong until), scoped in `Lantana.TrProp`.  The subscript keeps them apart from Iris's `□`
-(persistently) and `◇` (except-0), which Lantana's `iProp`s use, and from Lean's own
-connectives.  Entailment `R ⊆ S` is validity of `R →ₜ S`.
+(persistently), which Lantana's propositions use, and from Lean's own connectives.  Entailment `R ⊆ S` is validity of `R →ₜ S`.
 
 `Lantana.Temporal.TracePropRules` has the rules of entailment for every connective, coinduction
 for `□ₜ` and induction for `Uₜ`, the classical dualities, the position-level readings
