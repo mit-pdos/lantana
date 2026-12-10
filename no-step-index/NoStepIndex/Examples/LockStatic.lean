@@ -436,7 +436,7 @@ theorem lockLib_closed (ha : a ≤ b) (hb : Rank.succ r < b)
     {e : Exp} {Φ : Val → QProp I U} :
     tokAuth γ [] ∗ pwpAt a (lockLibIface γ Res) ⊥ (cut a) e Φ ⊢ pwpAt b ∅ ⊥ (cut b) e Φ := by
   iintro ⟨Hauth, Hwp⟩
-  iapply fupd_pwp
+  iapply fupd_gwp
   imod lockFam_alloc (N := N) (Res := Res) hb hM $$ Hauth with #Hfam
   imodintro
   iapply lockLib_link ha hb hN

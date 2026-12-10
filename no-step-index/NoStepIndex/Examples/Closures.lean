@@ -49,7 +49,7 @@ interface of the table does (`fnCalls_fitsAt`). Creation takes the step of `rec 
 its value for real, registers the body (`invFam_register`) and returns the token
 (`fnCreate_implements`). A call looks the body up (`invFam_lookup`, `fnFam_lookup`), applies it to
 the token and the precondition, takes the β-step of `fv a` for real (`pwp_pure_step_coind`) and
-hands the body's judgment for the reduct, raised to the mask of the call (`pwp_mask_mono`) and
+hands the body's judgment for the reduct, raised to the mask of the call (`gwp_mask_mono`) and
 with the postcondition of the call (`pwp_wand`), to the linked family (`linked_intro`), as the
 queue's `runTask` does with a stored task (`fnCall_implements`). So every call of the table is
 followed by a real step of the implementation before the client code continues. Together:
@@ -478,7 +478,7 @@ variable [InvGS I FBase U] {r : I} {γ : Nat} {Pre : Val → Val → FProp I U}
 /-- **The call of one registered key**, implemented by its token and its body, with any names:
 the body is applied to the token and the precondition, the β-step of `fv a` is taken for real
 (into the linked family, `pwp_pure_step_coind`), and the body's judgment for the reduct, raised
-to the mask of the call (`pwp_mask_mono`) and with the postcondition of the call (`pwp_wand`), is
+to the mask of the call (`gwp_mask_mono`) and with the postcondition of the call (`pwp_wand`), is
 handed to the linked family (`linked_intro`). -/
 theorem fnCall_implements {T₀ : NSet (IName I)} (k : Val) :
     (fnCall r Pre Post k).Implements (cut r) (dec InvGS.interp) J T₀
@@ -495,7 +495,7 @@ theorem fnCall_implements {T₀ : NSet (IName I)} (k : Val) :
   iapply linked_intro hE
   isplitr
   · iexact HR
-  · iapply pwp_mask_mono hrE
+  · iapply gwp_mask_mono hrE
     iapply pwp_wand
     isplitl [HP]
     · iapply Hwp $$ Htok HP
@@ -526,7 +526,7 @@ theorem fnCreate_implements [J.FitsAt r] [TableFits r Pre Post] :
       isplitr
       · ipureintro; rfl
       · iexact Hbody
-  iapply pwp_value
+  iapply gwp_value
   iapply HQ $$ Htok
 
 /-- The lookup of the master invariant: with the token of a key `k`, the master invariant gives

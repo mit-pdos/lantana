@@ -321,7 +321,7 @@ theorem qlLib_closed (hl : rl ≤ r) (hb : Rank.succ r < b)
   have hslb : Rank.succ rl < b :=
     Rank.lt_of_le_of_lt (Rank.succ_le_iff.2 (Rank.lt_succ_iff.2 hl)) hb
   iintro ⟨Hq, Hl, Hwp⟩
-  iapply fupd_pwp
+  iapply fupd_gwp
   imod queueFam_alloc (N := Nq) (J := qlLibIface r γq γl Res) hb hMq $$ Hq with #HQ
   imod lockFam_alloc (N := Nl) (Res := Res) hslb hMl $$ Hl with #HL
   imodintro

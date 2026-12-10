@@ -24,7 +24,7 @@ allocated by the program. Resuming the parked closure is a call in tail position
 | `parkBad` | `λ s, (xchg(s, bad)) s` | deposits `bad`, resumes the parked closure |
 | `bad` | `λ s, #() #()` | stuck at once |
 
-The intended class is `Good = {ret, relay n, spin}` (the note's `W`, the brief's `D`); the tests
+The intended class is `Good = {ret, relay n, spin}` (the note's `W`); the tests
 are `Tests = {ret}` (the note's `T = {b}`: the returning peer).
 
 **The contextual contract** (antitone). Over a domain `S` and an interpretation `D` of the
@@ -326,7 +326,7 @@ theorem composeHyp_pwp (a : NSet (IName I) × Exp × (Val → SProp I U)) :
   rcases p with _ | (_ | n) | _ | _ | _ <;> dsimp only [Pkt.enter]
   · iapply composeHyp_xchg (w := .ret) trivial hpv.2
     iexact Hs
-  · iapply pwp_value
+  · iapply gwp_value
     itrivial
   · iapply composeHyp_xchg (w := .relay n) trivial hpv.2
     iexact Hs
@@ -513,7 +513,7 @@ theorem relHyp_pwp (hNS : NSet.Subset (nspace Rank.zero N) S)
   rcases p with _ | (_ | n) | _ | _ | _ <;> dsimp only [Pkt.enter]
   · iapply relHyp_xchg hNS (w := .ret) trivial
     iexact Hinv
-  · iapply pwp_value
+  · iapply gwp_value
     itrivial
   · iapply relHyp_xchg hNS (w := .relay n) trivial
     iexact Hinv
@@ -597,7 +597,7 @@ theorem rel_relay_zero (J : Pkt → Prop) : Rel S D N s J (.relay 0) := by
   iintro -
   iapply pwp_pure_step (Pkt.code_step (.relay 0) s)
   dsimp only [Pkt.enter]
-  iapply pwp_value
+  iapply gwp_value
   itrivial
 
 /-- A relay runs under the invariant for `J` when its residual is in `J` (to close the invariant

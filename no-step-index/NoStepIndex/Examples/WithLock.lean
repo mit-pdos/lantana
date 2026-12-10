@@ -193,15 +193,15 @@ instance context_afterCb : Context (afterCb l) :=
 lock invariant, for clients over every domain `S`, in every larger linking context: each call at
 a mask `E` that contains the names `T ⊇ nspace r N`, with handles `R` that give the handle of the
 lock, satisfies its specification over `S ∪ T` at the mask `E` with the linked family as its
-hypothesis. Acquire; then the callback, raised from its mask `M ⊆ E` to `E` (`pwp_mask_mono`),
+hypothesis. Acquire; then the callback, raised from its mask `M ⊆ E` to `E` (`gwp_mask_mono`),
 under the context `afterCb l` (`linked_intro_ctx`, reached by the pure step before it, after
 which the linked family is usable at once: `gwp_pure_reshape`), whose continuation releases the
 lock and returns the callback's result. The code is closed: it is proved against the empty
-residual interface (`pwp_of_empty`). -/
+residual interface (`gwp_of_empty`). -/
 theorem withLock_implements {J J' : Iface (QProp I U) (IName I) Exp Val} :
     (withLockCalls l P).Implements S (dec D) J (nspace r N) (isLock r N l P) J' := by
   intro T R hR hT hRR E e Q hE
-  refine Entails.trans ?_ pwp_of_empty
+  refine Entails.trans ?_ gwp_of_empty
   have hNS : NSet.Subset (nspace r N) (NSet.union S T) := hT.trans (NSet.subset_union_right _ _)
   have hNE : NSet.Subset (nspace r N) E := hT.trans hE
   have hRl : R ⊢ iprop(R ∗ isLock r N l P) := persistent_entails_left hRR
@@ -224,7 +224,7 @@ theorem withLock_implements {J J' : Iface (QProp I U) (IName I) Exp Val} :
   isplitl []
   · iexact HR
   isplitl [Hf HP]
-  · iapply pwp_mask_mono hM
+  · iapply gwp_mask_mono hM
     iapply Hf $$ HP
   · iintro %v ⟨HP, %HΨ⟩
     iapply gwp_of_pwp

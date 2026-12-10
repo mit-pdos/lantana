@@ -2,25 +2,27 @@ import NoStepIndex.Inv.FUpd
 import NoStepIndex.Fixpoint.BIFix
 import Iris.ProgramLogic.Language
 
-/-! # The step functional and the closed weakest preconditions (implementation layer)
+/-! # The step functional, the closed weakest precondition and total correctness
 
-This file is the implementation layer of the program logic. Proofs use `pwp S d J X E e Φ`, the
-weakest precondition against an interface with a coinduction hypothesis, of
-`NoStepIndex/Program/WeakestPre.lean`, and the total `twp` defined here. The closed partial
-weakest precondition `cwp` of this file is `pwp` against the empty interface at the empty
-hypothesis (`pwp_empty`); it is kept for the proofs of adequacy
-(`NoStepIndex/Program/Adequacy.lean`) and is not meant to be used directly. What
-`WeakestPre.lean` shares with this file is the step functional `wpPre`, its monotonicity in the
-world (`wpPre_mono_world`) and its laws for any pre-fixed point (`wpPre_fp_*`).
+This file is the layer below the weakest precondition of the development, `gwp` and its
+abbreviation `pwp` (`NoStepIndex/Program/WeakestPre.lean`), which proofs use. It contains:
 
-The weakest precondition over a domain `S` of invariant names at a decoder `d`
-(`docs/ordinal-semantic-levels-for-higher-order-separation-logic.md`, §5, and
-`docs/positive-recursion-and-wp-inside-invariants.md`, §1 and §6). It is a fixed point of the
-step functional `wpPre S d`, which is the step functional of Iris's weakest precondition with
-every later modality dropped:
-
-* `cwp S d E e Φ`, partial correctness, is the *greatest* fixed point (a coinductive definition);
-* `twp S d E e Φ`, total correctness, is the *least* fixed point (an inductive definition).
+* the step functional `wpPre S d` over a domain `S` of invariant names at a decoder `d`
+  (`docs/ordinal-semantic-levels-for-higher-order-separation-logic.md`, §5, and
+  `docs/positive-recursion-and-wp-inside-invariants.md`, §1 and §6): the step functional of
+  Iris's weakest precondition with every later modality dropped. `WeakestPre.lean` uses it for
+  the steps of the program, with its monotonicity in the world (`wpPre_mono_world`) and its laws
+  for any fixed point and any pre-fixed point (`wpPre_fp_*`);
+* `cwp S d E e Φ`, its *greatest* fixed point: the internal closed weakest precondition for
+  which adequacy is proved (`NoStepIndex/Program/Adequacy.lean`,
+  `NoStepIndex/Tower/Adequacy.lean`). It is `pwp` against the empty interface at the empty
+  hypothesis (`pwp_empty`), and only the rules that adequacy and that identification need are
+  stated for it, among them one-step preservation (`cwp_step_inv`);
+* `twp S d E e Φ`, its *least* fixed point: the weakest precondition for total correctness,
+  with its rules (including reuse over a larger domain, `twp_lift_domain` and
+  `twp_mono_domain`, the "theorem of reuse under extension" that note 1, §5 asks of a program
+  logic), and it gives `cwp` (`twp_cwp`); its adequacy is in
+  `NoStepIndex/Program/TotalAdequacy.lean` and `NoStepIndex/Tower/Adequacy.lean`.
 
 Iris's guarded recursion and Löb induction are replaced by the Knaster–Tarski principles of
 `Fixpoint/BIFix.lean`: coinduction for `cwp` and induction for `twp`. Masks are relative to the
@@ -28,18 +30,7 @@ domain: forked threads run at the mask `S`, the whole domain.
 
 The languages are Iris-Lean's (`Iris.ProgramLogic.Language`), with its evaluation contexts
 (`Language.Context`), atomicity (`Language.Atomic`) and pure steps. The state interpretation
-and the postcondition of forked threads are the fields of the class `ProgramG`.
-
-Besides the rules of Iris's weakest precondition, two rules are specific to this development:
-one-step preservation (`cwp_step_inv`) and reuse over a larger domain (`cwp_lift_domain`, and
-`cwp_mono_domain`, `twp_mono_domain` for any larger domain), the "theorem of reuse under
-extension" that note 1, §5 asks of a program logic.
-
-For recursive programs, the parameterized weakest precondition `cpwp S d X` (at the end of the
-file) is the greatest fixed point in which the coinduction hypothesis `X` may be used after a
-step; `cwp_pcoind` proves `cwp` from `X` when every configuration of `X` reaches `X` again after a
-step (`cpwp`), with the rules of `cwp` lifted to `cpwp` (`cpwp_bind`, `cpwp_value`, `cwp_cpwp`).
-This is the role Löb induction plays for a recursive function in Iris. -/
+and the postcondition of forked threads are the fields of the class `ProgramG`. -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -256,8 +247,8 @@ end fixedPoint
 /-! ### Rules of any pre-fixed point
 
 The rules that only fold the step functional hold of any family `W` with `wpPre S d W a ⊢ W a`:
-of `cwp` and `twp`, and also of the weakest precondition with an interface
-(`NoStepIndex/Program/WeakestPre.lean`), which is not a fixed point of `wpPre`. -/
+of `twp`, and also of the weakest precondition with an interface
+(`gwp`, `NoStepIndex/Program/WeakestPre.lean`), which is not a fixed point of `wpPre`. -/
 
 section preFixedPoint
 
@@ -344,16 +335,21 @@ theorem wpPre_fp_pure_steps [Inhabited State] {n : Nat} (hpure : e₁ -ᵖ->^[n]
 
 end preFixedPoint
 
-/-! ## Partial correctness: the greatest fixed point -/
+/-! ## The closed weakest precondition: the greatest fixed point
 
-/-- The weakest precondition for partial correctness over the domain `S` at the decoder `d`: the
-greatest fixed point of the step functional. -/
+`cwp` is the plain greatest fixed point of the step functional: the closed weakest precondition
+for which adequacy is proved (`NoStepIndex/Program/Adequacy.lean`). It is `pwp` against the empty
+interface at the empty hypothesis (`pwp_empty`, in `NoStepIndex/Program/WeakestPre.lean`), and
+proofs use `pwp`; only the rules that adequacy and that identification need are stated here. -/
+
+/-- The closed weakest precondition over the domain `S` at the decoder `d`: the greatest fixed
+point of the step functional. -/
 def cwp (S : NSet Nm) (d : K → PROP) (E : NSet Nm) (e : Expr) (Φ : Val → PROP) : PROP :=
   gfp (wpPre S d) (E, e, Φ)
 
 section cwp
 
-variable {E E₁ E₂ : NSet Nm} {e e₁ e₂ : Expr} {v : Val} {Φ Ψ : Val → PROP} {P R : PROP}
+variable {E E₁ E₂ : NSet Nm} {e e₂ : Expr} {v : Val} {Φ : Val → PROP}
 
 omit [BIAffine PROP] in
 /-- `cwp` is a fixed point of the step functional. -/
@@ -368,44 +364,18 @@ theorem cwp_coind {X : NSet Nm × Expr × (Val → PROP) → PROP}
   gfp_coind h _
 
 omit [BIAffine PROP] in
-/-- Strong coinduction: the candidate may fall back on `cwp` itself. -/
-theorem cwp_coind_strong {X : NSet Nm × Expr × (Val → PROP) → PROP}
-    (h : ∀ a, X a ⊢ wpPre S d (fun a => iprop(X a ∨ cwp S d a.1 a.2.1 a.2.2)) a) :
-    X (E, e, Φ) ⊢ cwp S d E e Φ :=
-  gfp_coind_strong wpPre_mono h _
-
-omit [BIAffine PROP] in
-/-- Unfolding `cwp` at a value. -/
-theorem cwp_of_toVal_some (h : toVal e = some v) : cwp S d E e Φ ⊣⊢ fupd S d E E (Φ v) :=
-  wpPre_fp_of_toVal_some (fun _ => gfp_unfold wpPre_mono _) h
-
-omit [BIAffine PROP] in
 /-- Unfolding `cwp` at a non-value. -/
 theorem cwp_of_toVal_none (h : toVal e = none) :
     cwp S d E e Φ ⊣⊢ iprop(∀ σ, stateInterp σ -∗ fupd S d E NSet.empty
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
         fupd S d NSet.empty E iprop(stateInterp σ₂ ∗ cwp S d E e₂ Φ ∗
           [∗list] ef ∈ efs, cwp S d S ef forkPost))) :=
-  wpPre_fp_of_toVal_none (fun _ => gfp_unfold wpPre_mono _) h
+  cwp_unfold.trans (.of_eq (wpPre_of_toVal_none h))
 
 omit [BIAffine PROP] in
-/-- A value: `cwp` is the masked update into the postcondition. -/
-theorem cwp_value_fupd : cwp S d E (ofVal v : Expr) Φ ⊣⊢ fupd S d E E (Φ v) :=
-  wpPre_fp_value (fun _ => gfp_unfold wpPre_mono _)
-
-omit [BIAffine PROP] in
-/-- A value satisfies `cwp` of a postcondition that holds of it. -/
-theorem cwp_value : Φ v ⊢ cwp S d E (ofVal v : Expr) Φ :=
-  fupd_intro.trans cwp_value_fupd.2
-
-omit [BIAffine PROP] in
-/-- The converse of `cwp_value`. -/
+/-- At a value, `cwp` gives the postcondition after a masked update. -/
 theorem cwp_value_inv : cwp S d E (ofVal v : Expr) Φ ⊢ fupd S d E E (Φ v) :=
-  cwp_value_fupd.1
-
-/-- A masked update with an unchanged mask is absorbed by `cwp`. -/
-theorem fupd_cwp : fupd S d E E (cwp S d E e Φ) ⊢ cwp S d E e Φ :=
-  wpPre_fp_fupd (fun _ => gfp_unfold wpPre_mono _)
+  cwp_unfold.1.trans (BiEntails.of_eq (wpPre_of_toVal_some (toVal_coe v))).1
 
 /-- For an atomic expression, the masks may change around it. -/
 theorem cwp_atomic [Atomic (State := State) .WeaklyAtomic e] :
@@ -420,313 +390,7 @@ theorem cwp_step_inv {σ σ₂ : State} {obs : List Obs} {efs : List Expr}
       [∗list] ef ∈ efs, cwp S d S ef forkPost) :=
   wpPre_fp_step_inv (fun _ => gfp_unfold wpPre_mono _) hstep
 
-omit [BIAffine PROP] in
-/-- The non-value case of the weakest precondition as an introduction rule. -/
-theorem cwp_lift_step (h : toVal e = none) :
-    (∀ σ, stateInterp σ -∗ fupd S d E NSet.empty
-      iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
-        fupd S d NSet.empty E iprop(stateInterp σ₂ ∗ cwp S d E e₂ Φ ∗
-          [∗list] ef ∈ efs, cwp S d S ef forkPost))) ⊢ cwp S d E e Φ :=
-  (cwp_of_toVal_none h).2
-
-/-- A step into a value, with the masks unchanged. -/
-theorem cwp_lift_atomic_step (h : toVal e = none) :
-    (∀ σ, stateInterp σ -∗ fupd S d E E
-      iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
-        fupd S d E E iprop(stateInterp σ₂ ∗ (∃ v, ⌜toVal e₂ = some v⌝ ∗ Φ v) ∗
-          [∗list] ef ∈ efs, cwp S d S ef forkPost))) ⊢ cwp S d E e Φ :=
-  wpPre_fp_lift_atomic_step (fun _ => (gfp_unfold wpPre_mono _).2) h
-
-/-- A pure, deterministic step that forks no thread. -/
-theorem cwp_lift_pure_det_step [Inhabited State] (hsafe : ∀ σ, Reducible (e₁, σ))
-    (hdet : ∀ {σ₁ obs e₂' σ₂ efs}, (e₁, σ₁) -<obs>-> (e₂', σ₂, efs) →
-      σ₂ = σ₁ ∧ e₂' = e₂ ∧ efs = []) :
-    fupd S d E E (cwp S d E e₂ Φ) ⊢ cwp S d E e₁ Φ :=
-  wpPre_fp_lift_pure_det_step (fun _ => (gfp_unfold wpPre_mono _).2) hsafe hdet
-
-/-- A pure step. -/
-theorem cwp_pure_step [Inhabited State] (hpure : e₁ -ᵖ-> e₂) : cwp S d E e₂ Φ ⊢ cwp S d E e₁ Φ :=
-  wpPre_fp_pure_step (fun _ => (gfp_unfold wpPre_mono _).2) hpure
-
-/-- A sequence of pure steps, as given by an instance of `PureExec`. -/
-theorem cwp_pure_exec [Inhabited State] {φ : Prop} {n : Nat} [h : PureExec φ n e₁ e₂] (hφ : φ) :
-    cwp S d E e₂ Φ ⊢ cwp S d E e₁ Φ :=
-  wpPre_fp_pure_steps (fun _ => (gfp_unfold wpPre_mono _).2) (h.pureExec hφ)
-
-/-- Strong monotonicity: the mask may grow, and the postcondition is weakened through a masked
-update at the larger mask. -/
-theorem cwp_strong_mono (hE : NSet.Subset E₁ E₂) :
-    cwp S d E₁ e Φ ∗ (∀ v, Φ v -∗ fupd S d E₂ E₂ (Ψ v)) ⊢ cwp S d E₂ e Ψ := by
-  refine Entails.trans ?_ (cwp_coind_strong (X := fun a => iprop(∃ E₁ Φ, ⌜NSet.Subset E₁ a.1⌝ ∗
-    cwp S d E₁ a.2.1 Φ ∗ ∀ v, Φ v -∗ fupd S d a.1 a.1 (a.2.2 v))) ?_)
-  · iintro ⟨Hwp, HΦ⟩
-    iexists E₁, Φ
-    isplitr
-    · ipureintro; exact hE
-    isplitl [Hwp]
-    · iexact Hwp
-    · iexact HΦ
-  rintro ⟨E₂, e, Ψ⟩
-  cases h : toVal e with
-  | some v =>
-    rw [wpPre_of_toVal_some h]
-    iintro ⟨%E₁, %Φ, %hE, Hwp, HΦ⟩
-    icases (cwp_of_toVal_some h).1 $$ Hwp with Hwp
-    imod fupd_mask_mono hE $$ Hwp with Hwp
-    iapply HΦ
-    iexact Hwp
-  | none =>
-    rw [wpPre_of_toVal_none h]
-    iintro ⟨%E₁, %Φ, %hE, Hwp, HΦ⟩ %σ HSI
-    icases (cwp_of_toVal_none h).1 $$ Hwp with Hwp
-    imod fupd_mask_subseteq (S := S) (d := d) hE with Hclose
-    imod Hwp $$ HSI with ⟨%hred, Hwp⟩
-    imodintro
-    isplitr
-    · ipureintro; exact hred
-    iintro %obs %e₂ %σ₂ %efs %hstep
-    imod Hwp $$ %obs %e₂ %σ₂ %efs %hstep with ⟨HSI, Hwp, Hefs⟩
-    imod Hclose
-    imodintro
-    isplitl [HSI]
-    · iexact HSI
-    isplitl [Hwp HΦ]
-    · ileft
-      iexists E₁, Φ
-      isplitr
-      · ipureintro; exact hE
-      isplitl [Hwp]
-      · iexact Hwp
-      · iexact HΦ
-    · iapply bigSepL_or_intro_r
-      iexact Hefs
-
-/-- Monotonicity in the postcondition. -/
-theorem cwp_mono (h : ∀ v, Φ v ⊢ Ψ v) : cwp S d E e Φ ⊢ cwp S d E e Ψ := by
-  iintro Hwp
-  iapply cwp_strong_mono (NSet.Subset.refl E)
-  isplitl [Hwp]
-  · iexact Hwp
-  iintro %v HΦ
-  imodintro
-  iapply h
-  iexact HΦ
-
-/-- Monotonicity in the mask. -/
-theorem cwp_mask_mono (hE : NSet.Subset E₁ E₂) : cwp S d E₁ e Φ ⊢ cwp S d E₂ e Φ := by
-  iintro Hwp
-  iapply cwp_strong_mono hE
-  isplitl [Hwp]
-  · iexact Hwp
-  iintro %v HΦ
-  imodintro
-  iexact HΦ
-
-/-- A masked update in the postcondition is absorbed. -/
-theorem cwp_fupd : cwp S d E e (fun v => fupd S d E E (Φ v)) ⊢ cwp S d E e Φ := by
-  iintro Hwp
-  iapply cwp_strong_mono (NSet.Subset.refl E)
-  isplitl [Hwp]
-  · iexact Hwp
-  iintro %v HΦ
-  iexact HΦ
-
-/-- Weakening the postcondition by a wand. -/
-theorem cwp_wand : cwp S d E e Φ ∗ (∀ v, Φ v -∗ Ψ v) ⊢ cwp S d E e Ψ := by
-  iintro ⟨Hwp, H⟩
-  iapply cwp_strong_mono (NSet.Subset.refl E)
-  isplitl [Hwp]
-  · iexact Hwp
-  iintro %v HΦ
-  imodintro
-  iapply H
-  iexact HΦ
-
-/-- Framing a resource into the postcondition (on the left). -/
-theorem cwp_frame_left : R ∗ cwp S d E e Φ ⊢ cwp S d E e fun v => iprop(R ∗ Φ v) := by
-  iintro ⟨HR, Hwp⟩
-  iapply cwp_wand
-  isplitl [Hwp]
-  · iexact Hwp
-  iintro %v HΦ
-  isplitl [HR]
-  · iexact HR
-  · iexact HΦ
-
-/-- Framing a resource into the postcondition (on the right). -/
-theorem cwp_frame_right : cwp S d E e Φ ∗ R ⊢ cwp S d E e fun v => iprop(Φ v ∗ R) := by
-  iintro ⟨Hwp, HR⟩
-  iapply cwp_wand
-  isplitl [Hwp]
-  · iexact Hwp
-  iintro %v HΦ
-  isplitl [HΦ]
-  · iexact HΦ
-  · iexact HR
-
-/-- Bind: the weakest precondition of an expression in an evaluation context, from that of the
-expression with the context's weakest precondition as its postcondition. -/
-theorem cwp_bind (ctx : Expr → Expr) [Context ctx] :
-    cwp S d E e (fun v => cwp S d E (ctx (ofVal v)) Φ) ⊢ cwp S d E (ctx e) Φ := by
-  refine Entails.trans ?_ (cwp_coind_strong (X := fun a => iprop(∃ e Ψ, ⌜a.2.1 = ctx e⌝ ∗
-    cwp S d a.1 e Ψ ∗ ∀ v, Ψ v -∗ cwp S d a.1 (ctx (ofVal v)) a.2.2)) ?_)
-  · iintro Hwp
-    iexists e, _
-    isplitr
-    · ipureintro; rfl
-    isplitl [Hwp]
-    · iexact Hwp
-    iintro %v H
-    iexact H
-  rintro ⟨E, e', Φ⟩
-  iintro ⟨%e, %Ψ, %he, Hwp, HK⟩
-  subst he
-  cases h : toVal e with
-  | some v =>
-    obtain rfl := coe_of_toVal_eq_some h
-    iapply fupd_wpPre
-    icases cwp_value_inv $$ Hwp with Hwp
-    imod Hwp
-    imodintro
-    iapply wpPre_mono (fun _ => or_intro_r)
-    iapply cwp_unfold.1
-    iapply HK
-    iexact Hwp
-  | none =>
-    rw [wpPre_of_toVal_none (Context.toVal_eq_none_fill h)]
-    iintro %σ HSI
-    icases (cwp_of_toVal_none h).1 $$ Hwp with Hwp
-    imod Hwp $$ HSI with ⟨%hred, Hwp⟩
-    imodintro
-    isplitr
-    · ipureintro; exact Context.reducible_fill ctx hred
-    iintro %obs %e₂' %σ₂ %efs %hstep
-    obtain ⟨e₂, rfl, hstep'⟩ := Context.primStep_fill_inv h hstep
-    imod Hwp $$ %obs %e₂ %σ₂ %efs %hstep' with ⟨HSI, Hwp, Hefs⟩
-    imodintro
-    isplitl [HSI]
-    · iexact HSI
-    isplitl [Hwp HK]
-    · ileft
-      iexists e₂, Ψ
-      isplitr
-      · ipureintro; rfl
-      isplitl [Hwp]
-      · iexact Hwp
-      · iexact HK
-    · iapply bigSepL_or_intro_r
-      iexact Hefs
-
-/-- Reuse over a larger domain (note 1, §5): a weakest precondition over the domain `S` is one
-over any disjoint enlargement `S ∪ T`, with any mask `F` disjoint from `E` framed. Forked threads
-go from the mask `S` to the mask `S ∪ T`. -/
-theorem cwp_lift_domain {T F : NSet Nm} (hST : NSet.Disjoint S T) (hEF : NSet.Disjoint E F) :
-    cwp S d E e Φ ⊢ cwp (NSet.union S T) d (NSet.union E F) e Φ := by
-  refine Entails.trans ?_ (cwp_coind (S := NSet.union S T) (X := fun a => iprop(∃ E F,
-    ⌜a.1 = NSet.union E F ∧ NSet.Disjoint E F⌝ ∗ cwp S d E a.2.1 a.2.2)) ?_)
-  · iintro Hwp
-    iexists E, F
-    isplitr
-    · ipureintro; exact ⟨rfl, hEF⟩
-    · iexact Hwp
-  have hforks : ∀ efs : List Expr, ([∗list] ef ∈ efs, cwp S d S ef forkPost) ⊢
-      [∗list] ef ∈ efs, iprop(∃ E F, ⌜NSet.union S T = NSet.union E F ∧ NSet.Disjoint E F⌝ ∗
-        cwp S d E ef forkPost) := fun _ => bigSepL_mono fun _ => by
-    iintro H
-    iexists S, T
-    isplitr
-    · ipureintro; exact ⟨rfl, hST⟩
-    · iexact H
-  rintro ⟨E', e, Φ⟩
-  cases h : toVal e with
-  | some v =>
-    rw [wpPre_of_toVal_some h]
-    iintro ⟨%E, %F, %hE, Hwp⟩
-    obtain ⟨rfl, hEF⟩ := hE
-    iapply fupd_lift (T := T) hST hEF
-    iapply (cwp_of_toVal_some h).1
-    iexact Hwp
-  | none =>
-    rw [wpPre_of_toVal_none h]
-    iintro ⟨%E, %F, %hE, Hwp⟩ %σ HSI
-    obtain ⟨rfl, hEF⟩ := hE
-    icases (cwp_of_toVal_none h).1 $$ Hwp with Hwp
-    ihave Hwp := Hwp $$ HSI
-    imod fupd_lift_eq (T := T) hST hEF rfl (NSet.empty_union F) $$ Hwp with ⟨%hred, Hwp⟩
-    imod fupd_mask_subseteq (S := NSet.union S T) (d := d) (NSet.empty_subset F) with Hclose
-    imodintro
-    isplitr
-    · ipureintro; exact hred
-    iintro %obs %e₂ %σ₂ %efs %hstep
-    imod Hclose
-    ihave Hwp := Hwp $$ %obs %e₂ %σ₂ %efs %hstep
-    imod fupd_lift_eq (T := T) hST (NSet.disjoint_empty_left F) (NSet.empty_union F) rfl $$ Hwp
-      with ⟨HSI, Hwp, Hefs⟩
-    imodintro
-    isplitl [HSI]
-    · iexact HSI
-    isplitl [Hwp]
-    · iexists E, F
-      isplitr
-      · ipureintro; exact ⟨rfl, hEF⟩
-      · iexact Hwp
-    · iapply hforks
-      iexact Hefs
-
-/-- Reuse over a larger domain, with the framed mask `F` in the added part `T` of the domain and
-the mask `E` in `S`. -/
-theorem cwp_lift_domain_of_subset {T F : NSet Nm} (hST : NSet.Disjoint S T)
-    (hES : NSet.Subset E S) (hFT : NSet.Subset F T) :
-    cwp S d E e Φ ⊢ cwp (NSet.union S T) d (NSet.union E F) e Φ :=
-  cwp_lift_domain hST ((hST.mono_left hES).mono_right hFT)
-
-/-- Reuse over a larger domain with the mask unchanged. -/
-theorem cwp_lift_domain_mask {T : NSet Nm} (hST : NSet.Disjoint S T) :
-    cwp S d E e Φ ⊢ cwp (NSet.union S T) d E e Φ := by
-  have h := cwp_lift_domain (d := d) (E := E) (e := e) (Φ := Φ) hST (NSet.disjoint_empty E)
-  rwa [NSet.union_empty] at h
-
-variable {S' : NSet Nm} in
-/-- A weakest precondition over a domain is one over any larger domain. -/
-theorem cwp_mono_domain {E : NSet Nm} {e : Expr} {Φ : Val → PROP} (h : NSet.Subset S S') :
-    cwp S d E e Φ ⊢ cwp S' d E e Φ := by
-  have := cwp_lift_domain_mask (d := d) (E := E) (e := e) (Φ := Φ) (T := NSet.diff S' S)
-    (S := S) NSet.disjoint_diff_right
-  rwa [NSet.union_diff_of_subset h] at this
-
 end cwp
-
-/-! ### Proof-mode instances for `cwp` -/
-
-section wpProofMode
-
-variable {E E₁ E₂ : NSet Nm} {e : Expr} {Φ : Val → PROP}
-
-/-- `imod` on a masked update with an unchanged mask in a `cwp` goal at that mask. -/
-instance (priority := high) elimModal_fupd_cwp (p : Bool) (io : InOut) (P : PROP) :
-    ElimModal True p io false (fupd S d E E P) P (cwp S d E e Φ) (cwp S d E e Φ) where
-  elim_modal _ := (sep_mono_left intuitionisticallyIf_elim).trans <|
-    fupd_frame_right.trans <| (fupd_mono wand_elim_right).trans fupd_cwp
-
-/-- `imod` on a basic update in a `cwp` goal. -/
-instance elimModal_bupd_cwp (p : Bool) (io : InOut) (P : PROP) :
-    ElimModal True p io false iprop(|==> P) P (cwp S d E e Φ) (cwp S d E e Φ) where
-  elim_modal _ := (sep_mono_left (intuitionisticallyIf_elim.trans bupd_fupd)).trans <|
-    fupd_frame_right.trans <| (fupd_mono wand_elim_right).trans fupd_cwp
-
-/-- `imod` on a mask-changing masked update in a `cwp` goal of an atomic expression: the goal's
-mask becomes the update's final mask, and the postcondition restores the original mask. -/
-instance elimModal_fupd_cwp_atomic (p : Bool) (io : InOut) (P : PROP) :
-    ElimModal (Atomic (State := State) .WeaklyAtomic e) p io false (fupd S d E₁ E₂ P) P
-      (cwp S d E₁ e Φ) (cwp S d E₂ e fun v => fupd S d E₂ E₁ (Φ v)) where
-  elim_modal h := (sep_mono_left intuitionisticallyIf_elim).trans <|
-    fupd_frame_right.trans <| (fupd_mono wand_elim_right).trans (by haveI := h; exact cwp_atomic)
-
-/-- `ihave`/`ispecialize` with a `>` pattern in a `cwp` goal. -/
-instance addModal_fupd_cwp (P : PROP) : AddModal (fupd S d E E P) P (cwp S d E e Φ) where
-  add_modal := fupd_frame_right.trans <| (fupd_mono wand_elim_right).trans fupd_cwp
-
-end wpProofMode
 
 /-! ## Total correctness: the least fixed point -/
 
@@ -1101,162 +765,5 @@ theorem twp_mono_domain {E : NSet Nm} {e : Expr} {Φ : Val → PROP} (h : NSet.S
   rwa [NSet.union_diff_of_subset h] at this
 
 end twpInd
-
-/-! ## Parameterized coinduction: the coinduction hypothesis after a step
-
-Iris proves the specification of a recursive function by Löb induction: the specification of a
-recursive call may be assumed *later*, after the function has taken a step. Without a later,
-plain coinduction (`cwp_coind`) asks for a family closed under single steps, so that every
-intermediate configuration of the function's body must be listed in it. The parameterized
-weakest precondition `cpwp S d X` (parameterized coinduction, after Hur, Neis, Dreyer and
-Vafeiadis; `pgfp` in `NoStepIndex/Fixpoint/Lattice.lean`) is a weakest precondition that, after
-any step, may conclude with the family `X` instead of continuing: `X` is the coinduction
-hypothesis, available after a step as Löb's hypothesis is available later.
-
-* `cwp_pcoind` (accumulation): if every configuration of `X` satisfies `cpwp S d X`, every
-  configuration of `X` satisfies `cwp`. It is proved by `cwp_coind`.
-* `cpwp` has the rules a proof steps through: values (`cpwp_value`), masked updates (`fupd_cpwp`),
-  `cwp` itself (`cwp_cpwp`; conversely, `cpwp` at the hypothesis `cwp` is `cwp`, `cpwp_cwp`), and
-  bind with a `cwp` inside (`cpwp_bind`), which is how an atomic operation in an evaluation
-  context is
-  verified with the rules of `cwp`. Pure steps, into `cpwp` or into the hypothesis `X`, are in
-  `NoStepIndex/Program/HeapLang.lean` (`cpwp_pure_reshape`, `cpwp_pure_reshape_coind`,
-  `cpwp_rec_reshape_coind`). -/
-
-section cpwp
-
-/-- The parameterized weakest precondition over the domain `S` at the decoder `d`, with the
-coinduction hypothesis `X`: the greatest fixed point of the step functional in which every step
-may end in `X` instead of continuing. -/
-def cpwp (S : NSet Nm) (d : K → PROP) (X : NSet Nm × Expr × (Val → PROP) → PROP)
-    (E : NSet Nm) (e : Expr) (Φ : Val → PROP) : PROP :=
-  gfp (fun W => wpPre S d fun a => iprop(X a ∨ W a)) (E, e, Φ)
-
-variable {X : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : Expr} {v : Val}
-  {Φ : Val → PROP}
-
-omit [BIAffine PROP] in
-/-- The operator of `cpwp` is monotone. -/
-theorem cpwpPre_mono : Mono (fun W => wpPre (Expr := Expr) S d fun a => iprop(X a ∨ W a)) :=
-  fun _ _ h => wpPre_mono fun a => or_mono .rfl (h a)
-
-omit [BIAffine PROP] in
-/-- `cpwp` is a fixed point of its operator: one step of the step functional, into `X` or into
-`cpwp`. -/
-theorem cpwp_unfold :
-    cpwp S d X E e Φ ⊣⊢ wpPre S d (fun a => iprop(X a ∨ cpwp S d X a.1 a.2.1 a.2.2)) (E, e, Φ) :=
-  gfp_unfold cpwpPre_mono _
-
-omit [BIAffine PROP] in
-/-- Accumulation, the principle of parameterized coinduction: if every configuration of `X`
-satisfies `cpwp S d X`, that is, reaches `X` again after at least one step, then every
-configuration of `X` satisfies `cwp`. -/
-theorem cwp_pcoind (h : ∀ a, X a ⊢ cpwp S d X a.1 a.2.1 a.2.2) : X (E, e, Φ) ⊢ cwp S d E e Φ :=
-  or_intro_l.trans <| cwp_coind (X := fun a => iprop(X a ∨ cpwp S d X a.1 a.2.1 a.2.2))
-    fun a => or_elim ((h a).trans cpwp_unfold.1) cpwp_unfold.1
-
-omit [BIAffine PROP] in
-/-- `cwp` is a parameterized weakest precondition for every hypothesis `X`. -/
-theorem cwp_cpwp : cwp S d E e Φ ⊢ cpwp S d X E e Φ :=
-  gfp_mono wpPre_mono (fun _ a => wpPre_mono (fun _ => or_intro_r) a) _
-
-omit [BIAffine PROP] in
-/-- `cpwp` with `cwp` itself as the coinduction hypothesis is `cwp` (strong coinduction): a contract
-stated with `cpwp` for every hypothesis is used as a plain `cwp` by taking the hypothesis to be
-`cwp`. -/
-theorem cpwp_cwp : cpwp S d (fun a => cwp S d a.1 a.2.1 a.2.2) E e Φ ⊢ cwp S d E e Φ :=
-  cwp_coind_strong (X := fun a => cpwp S d (fun a => cwp S d a.1 a.2.1 a.2.2) a.1 a.2.1 a.2.2)
-    (fun ⟨_, _, _⟩ => cpwp_unfold.1.trans (wpPre_mono (fun _ => or_symm) _))
-
-omit [BIAffine PROP] in
-/-- A value: `cpwp` is the masked update into the postcondition. -/
-theorem cpwp_value_fupd : cpwp S d X E (ofVal v : Expr) Φ ⊣⊢ fupd S d E E (Φ v) :=
-  cpwp_unfold.trans (.of_eq (wpPre_of_toVal_some (toVal_coe v)))
-
-omit [BIAffine PROP] in
-/-- A value satisfies `cpwp` of a postcondition that holds of it. -/
-theorem cpwp_value : Φ v ⊢ cpwp S d X E (ofVal v : Expr) Φ :=
-  fupd_intro.trans cpwp_value_fupd.2
-
-/-- A masked update with an unchanged mask is absorbed by `cpwp`. -/
-theorem fupd_cpwp : fupd S d E E (cpwp S d X E e Φ) ⊢ cpwp S d X E e Φ :=
-  ((fupd_mono cpwp_unfold.1).trans fupd_wpPre).trans cpwp_unfold.2
-
-omit [BIAffine PROP] in
-/-- A step of the step functional into `cpwp` is in `cpwp`. -/
-theorem wpPre_cpwp :
-    wpPre S d (fun a => cpwp S d X a.1 a.2.1 a.2.2) (E, e, Φ) ⊢ cpwp S d X E e Φ :=
-  (wpPre_mono (fun _ => or_intro_r) _).trans cpwp_unfold.2
-
-omit [BIAffine PROP] in
-/-- A step of the step functional into the coinduction hypothesis `X` is in `cpwp`. -/
-theorem wpPre_cpwp_coind : wpPre S d X (E, e, Φ) ⊢ cpwp S d X E e Φ :=
-  (wpPre_mono (fun _ => or_intro_l) _).trans cpwp_unfold.2
-
-omit [BIAffine PROP] in
-/-- Coinduction for `cpwp`, in the strong form: a family `Y` whose configurations take a step
-into `X`, `Y` or `cpwp` is below `cpwp`. -/
-theorem cpwp_coind {Y : NSet Nm × Expr × (Val → PROP) → PROP}
-    (h : ∀ a, Y a ⊢
-      wpPre S d (fun a => iprop(X a ∨ (Y a ∨ cpwp S d X a.1 a.2.1 a.2.2))) a) :
-    Y (E, e, Φ) ⊢ cpwp S d X E e Φ :=
-  gfp_coind_strong cpwpPre_mono h _
-
-/-- Bind with a weakest precondition inside: an expression in an evaluation context satisfies
-`cpwp` if the expression satisfies `cwp` with the context's `cpwp` as its postcondition. (The
-hypothesis `X` is reached in the context, once the inner expression is a value.) -/
-theorem cpwp_bind (ctx : Expr → Expr) [Context ctx] :
-    cwp S d E e (fun v => cpwp S d X E (ctx (ofVal v)) Φ) ⊢ cpwp S d X E (ctx e) Φ := by
-  refine Entails.trans ?_ (cpwp_coind (Y := fun a => iprop(∃ e Ψ, ⌜a.2.1 = ctx e⌝ ∗
-    cwp S d a.1 e Ψ ∗ ∀ v, Ψ v -∗ cpwp S d X a.1 (ctx (ofVal v)) a.2.2)) ?_)
-  · iintro Hwp
-    iexists e, _
-    isplitr
-    · ipureintro; rfl
-    isplitl [Hwp]
-    · iexact Hwp
-    iintro %v H
-    iexact H
-  rintro ⟨E, e', Φ⟩
-  iintro ⟨%e, %Ψ, %he, Hwp, HK⟩
-  subst he
-  cases h : toVal e with
-  | some v =>
-    obtain rfl := coe_of_toVal_eq_some h
-    iapply fupd_wpPre
-    icases cwp_value_inv $$ Hwp with Hwp
-    imod Hwp
-    imodintro
-    iapply wpPre_mono (fun _ => or_mono .rfl or_intro_r)
-    iapply cpwp_unfold.1
-    iapply HK
-    iexact Hwp
-  | none =>
-    rw [wpPre_of_toVal_none (Context.toVal_eq_none_fill h)]
-    iintro %σ HSI
-    icases (cwp_of_toVal_none h).1 $$ Hwp with Hwp
-    imod Hwp $$ HSI with ⟨%hred, Hwp⟩
-    imodintro
-    isplitr
-    · ipureintro; exact Context.reducible_fill ctx hred
-    iintro %obs %e₂' %σ₂ %efs %hstep
-    obtain ⟨e₂, rfl, hstep'⟩ := Context.primStep_fill_inv h hstep
-    imod Hwp $$ %obs %e₂ %σ₂ %efs %hstep' with ⟨HSI, Hwp, Hefs⟩
-    imodintro
-    isplitl [HSI]
-    · iexact HSI
-    isplitl [Hwp HK]
-    · iright
-      ileft
-      iexists e₂, Ψ
-      isplitr
-      · ipureintro; rfl
-      isplitl [Hwp]
-      · iexact Hwp
-      · iexact HK
-    · iapply BigSepL.bigSepL_mono fun _ => (cwp_cpwp (X := X)).trans (or_intro_r.trans or_intro_r)
-      iexact Hefs
-
-end cpwp
 
 end NoStepIndex

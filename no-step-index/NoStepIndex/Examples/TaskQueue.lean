@@ -77,9 +77,9 @@ names `nspace r N`, in every larger linking context (`CallSpec.ImplementsAt`). `
 host-level specification `put_spec` (acquire, push the task with its weakest precondition,
 release); `runTask` runs its code: `take` (`take_spec`), then the call `f a` of the task taken
 out, which is the task's stored weakest precondition, raised from the mask `cut r` to the mask
-of the call (`pwp_mask_mono`) and handed back to the linking theorem in tail position (the
+of the call (`gwp_mask_mono`) and handed back to the linking theorem in tail position (the
 linked family `linked`, `linked_intro`). The host-side code is closed: it is proved against the
-empty interface and moved to `J'` (`pwp_of_empty`). The host-level specifications hold over
+empty interface and moved to `J'` (`gwp_of_empty`). The host-level specifications hold over
 every domain and at every mask that contain the names of the lock invariant, since a call may
 come at any mask and the domain of an implementation is `cut r ∪ T`. Linking one queue alone
 (`queue_link`, `J := queueIface r q`, residual `∅`) is `CallSpec.pwpAt_link`: a client at the
@@ -714,13 +714,13 @@ its specification over `cut r ∪ T` at the mask `E` of the call, which contains
 `T ⊇ nspace r N` and all persistent handles `R` that give the handle of the queue. `put` is
 `put_spec`. `runTask` runs its code: `take`, and then the call of the task taken out, whose
 stored specification, at the mask `cut r`, is raised to the mask `E` of the call
-(`pwp_mask_mono`) and handed back to the linking theorem in tail position (the linked family
+(`gwp_mask_mono`) and handed back to the linking theorem in tail position (the linked family
 `linked`, reached by the last pure step, `linked_intro`). The code is closed: it is proved
-against the empty interface (`pwp_of_empty`). -/
+against the empty interface (`gwp_of_empty`). -/
 theorem queue_implements {J J' : QIface I U} [J.FitsAt r] :
     (queueCalls r q).ImplementsAt r J N (isQueue r N q J) J' := by
   intro T R hR hT hRR E e Q hE
-  refine Entails.trans ?_ pwp_of_empty
+  refine Entails.trans ?_ gwp_of_empty
   have hNS : NSet.Subset (nspace r N) (NSet.union (cut r) T) :=
     hT.trans (NSet.subset_union_right _ _)
   have hNE : NSet.Subset (nspace r N) E := hT.trans hE
@@ -756,7 +756,7 @@ theorem queue_implements {J J' : QIface I U} [J.FitsAt r] :
       iapply linked_intro hE
       isplitr
       · iexact HR
-      · iapply pwp_mask_mono hrE
+      · iapply gwp_mask_mono hrE
         iapply pwp_wand
         isplitl [Hwp]
         · iexact Hwp

@@ -112,7 +112,7 @@ with a task that holds both tokens, and the original `main` of `Examples/TaskQue
   `queueIface r q`) *are* moved to the interface of the library, with no new proof. The interface
   of the library contains the calls of `q` only under the token `tok γ q`, which is not a
   containment of interfaces (`Iface.Sub`); the bridge carries the persistent token through the
-  judgment (`pwp_mono_iface_pers`, `Program/WeakestPre.lean`) into every step, every forked
+  judgment (`gwp_mono_iface_pers`, `Program/WeakestPre.lean`) into every step, every forked
   thread and every task handed to `put` (`Examples/TaskQueueStaticClient.lean`: `decr_spec_tok`,
   `forever_spec_tok`, …, and the original `main` as one client, `main_static_spec`).
 * As in `Examples/TaskQueue.lean`: safety only, the postcondition of a task is `True`, nothing
@@ -426,7 +426,7 @@ at the host: two allocations, the allocation of the queue's invariant with tasks
 token), the fork of the worker, and the return of `q` with its token. The forked worker is client
 code: it is verified against `J` at the level `r` (`pwp_worker_tok`, from the token), handed to
 the linked family (`linked_intro`), and forked into the coinduction hypothesis
-(`pwp_fork_hyp`). The rest is closed code, against the empty interface (`pwp_of_empty`). -/
+(`pwp_fork_hyp`). The rest is closed code, against the empty interface (`gwp_of_empty`). -/
 theorem initCalls_implements {J J' : QIface I U} [J.FitsAt r]
     [Iface.Sub (queueLibIface r γ) J] (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
     (initCalls γ).Implements (cut r) (dec InvGS.interp) J
@@ -440,7 +440,7 @@ theorem initCalls_implements {J J' : QIface I U} [J.FitsAt r]
   have hMS : NSet.Subset (nspace (Rank.succ r) M) (NSet.union (cut r) T) :=
     NSet.Subset.trans (fun k hk => hT k (Or.inr hk)) hTS
   have hME : NSet.Subset (nspace (Rank.succ r) M) E := fun k hk => hE k (hT k (Or.inr hk))
-  refine Entails.trans ?_ pwp_of_empty
+  refine Entails.trans ?_ gwp_of_empty
   rw [initCalls_spec]
   iintro ⟨#HR, %he, HQ⟩
   subst he
@@ -540,7 +540,7 @@ theorem queueLib_closed (hb : Rank.succ r < b) (hN : ∀ l : List Name, ∃ i, i
     (hM : ∀ l : List Name, ∃ i, i ∉ l ∧ M i) {e : Exp} {Φ : Val → QProp I U} :
     tokAuth γ [] ∗ pwpAt r (queueLibIface r γ) ⊥ (cut r) e Φ ⊢ pwpAt b ∅ ⊥ (cut b) e Φ := by
   iintro ⟨Hauth, Hwp⟩
-  iapply fupd_pwp
+  iapply fupd_gwp
   imod queueFam_alloc (N := N) (J := queueLibIface r γ) hb hM $$ Hauth with #Hfam
   imodintro
   iapply queueLib_link hb hN

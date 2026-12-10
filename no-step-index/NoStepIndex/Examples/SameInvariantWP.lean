@@ -228,7 +228,7 @@ the cell holding an admissible `x`, after the one step of the store. -/
 theorem wspec_iff_imp (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
     (hNS : NSet.Subset (nspace r N) S) {k : Nat} :
     Wspec S N r l J k ↔ ((∃ x, J x) → J k) :=
-  ⟨fun h ⟨x, hx⟩ => cellInv_adequacy (x := x) hN hNS (h.trans (wand_mono_right twp_pwp)) hx
+  ⟨fun h ⟨x, hx⟩ => cellInv_adequacy (x := x) hN hNS (h.trans (wand_mono_right twp_gwp)) hx
     (erasedSteps_of_baseStep (.storeS _ _ _ _ (heapOf_initHeap_one_self _ _ _)))
     (heapOf_initHeap_one_self _ _ _),
    wspec_of_imp hNS⟩
@@ -336,7 +336,7 @@ theorem client_pwp (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hNS : NSet.
     obtain rfl : k = 6 := by omega
     isimp only [show decide (((8 : Nat) : Int) = 8) = true from rfl]
     hl_pures
-    iapply twp_pwp
+    iapply twp_gwp
     iapply hW
     iexact Hinv
   · isimp only [show decide ((x : Int) = 8) = false from decide_eq_false (by omega)]
@@ -371,7 +371,7 @@ theorem vspec_iff (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hNS : NSet.S
   have hcast : ∀ x : Nat, ((x + 2 : Nat) : Int) = (x : Int) + 2 := fun x => by omega
   constructor
   · intro h x hx
-    refine cellInv_adequacy (x := x) hN hNS (h.trans (wand_mono_right twp_pwp)) hx
+    refine cellInv_adequacy (x := x) hN hNS (h.trans (wand_mono_right twp_gwp)) hx
       (erasedSteps_of_baseStep (.faaS _ _ 2 _ (heapOf_initHeap_one_self _ _ _))) ?_
     rw [heapOf_initHeap_one_self, hcast]
   · intro h

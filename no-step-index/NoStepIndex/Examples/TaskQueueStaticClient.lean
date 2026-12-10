@@ -307,7 +307,7 @@ theorem main_static_spec (hr : Rank.zero < r) (hNx : ∀ l : List Name, ∃ i, i
     · iexact Hflag
   iintro %v -
   hl_pures
-  iapply pwp_of_empty
+  iapply gwp_of_empty
   iapply wait_spec hNxS $$ Hflag
 
 end MainStatic
