@@ -56,6 +56,18 @@ specification, unions, first-order specifications and families over tokens frame
 propositions. A call of `C` is an operation of every interface that contains `C.iface`
 (`CallSpec.pwp_call_le`, `CallSpec.pwp_call_sub`).
 
+## Calling a library by interface or by handle
+
+`C.Callable S d J T R` is the rule of a call of `C` (`CallSpec.gwp_call`: the callbacks at the
+guarded hypothesis usable at once, at all hypotheses) over `S` against `J`, from a persistent
+handle `R`, at the masks that contain the names `T`. An interface that contains `C.iface` gives it
+with any names and handle (`CallSpec.Callable.of_le`, `CallSpec.Callable.of_sub`); so does the
+handle of a library whose calls are closed programs (`CallSpec.Callable.of_closed`). It is
+monotone in the names and the handle and closed under unions (`CallSpec.Callable.mono`,
+`CallSpec.Callable.union`). The operations of a library built on another are proved once from
+`Callable`: through the lower library's interface, which is linked later, or from its handle,
+and then the two are one library, linked in one step.
+
 ## Families over tokens
 
 An interface that mentions a run-time handle (the interface of the one queue `q`) is replaced by
@@ -126,7 +138,11 @@ condition relates the client's domain `S` and the names `T`. Implementations com
 * per-instance implementations with the same names implement a family over tokens, with handles
   `R₀` from which the handle of each registered instance is looked up (`Implements.family`): a
   call of the instance `h` looks its handle up, runs the instance's implementation with the
-  handles `R ∗ Rh h`, and returns to the linked family of `R` (`linked_mono_handle`).
+  handles `R ∗ Rh h`, and returns to the linked family of `R` (`linked_mono_handle`);
+* a handle that is an existential implements what each of its witnesses implements, and a
+  handle with a pure fact what the rest implements under that fact (`Implements.exists_handle`,
+  `Implements.pure_handle`): an implementation is proved for the components of a value
+  (`(#l, #c)`) and holds for the handle `∃ l c, ⌜q = (#l, #c)⌝ ∗ …` of the value.
 
 Linking an implementation is `CallSpec.pwp_link_implements`, through `CallSpec.pwp_link_call`:
 a client over `S` at any mask `E` gives a program over `S ∪ T` at the mask `E ∪ T`, with no
@@ -666,6 +682,77 @@ end family
 
 end CallSpec
 
+/-! ## Operations callable by interface or by handle
+
+A proof of code that calls the operations of `C` needs one rule, the rule of a call: a call that
+satisfies `C.spec`, with its callbacks at the guarded hypothesis usable at once, satisfies `gwp`
+at all hypotheses (`CallSpec.gwp_call`). `C.Callable S d J T R` is that rule over `S` against
+`J`, from a persistent handle `R`, at the masks that contain the names `T`. There are two ways to
+have it:
+
+* *by interface*: the operations of `C` are operations of `J` (`Callable.of_le`,
+  `Callable.of_sub`), with any names and any handle;
+* *by handle*: every call is a closed program from `R` at the masks that contain `T`
+  (`Callable.of_closed`), or the library has its own rule of a call from `R` (a higher-order
+  operation that runs its callback, `WithLock.withLock_spec` of `Examples/WithLock.lean`).
+
+A library whose operation proofs take `Callable` for the operations of another library is proved
+once for both: against an interface that contains the lower library's, and linked with it later,
+or from the lower library's handle, and then the two are one library with one link
+(`Examples/LayeredQueue.lean`). -/
+
+namespace CallSpec
+
+variable {S : NSet Nm} {d : K → PROP} {C C₁ C₂ : CallSpec PROP Nm Expr Val}
+  {J : Iface PROP Nm Expr Val} {T T' : NSet Nm} {R R' : PROP}
+
+omit [BIAffine PROP] in
+/-- The operations of `C` are callable over `S` at the decoder `d` against `J`, from `R`, at the
+masks that contain `T`: at all hypotheses `r` and `g`, a call that satisfies `C.spec`, with the
+weakest preconditions it mentions at the guarded hypothesis usable at once, satisfies `gwp`. It is
+the rule of a call (`CallSpec.gwp_call`), with a handle and names. -/
+def Callable (C : CallSpec PROP Nm Expr Val) (S : NSet Nm) (d : K → PROP)
+    (J : Iface PROP Nm Expr Val) (T : NSet Nm) (R : PROP) : Prop :=
+  ∀ (r g : NSet Nm × Expr × (Val → PROP) → PROP) (E : NSet Nm) (e : Expr) (Φ : Val → PROP),
+    NSet.Subset T E →
+      R ∗ C.spec (fun a => gwp S d J g g a.1 a.2.1 a.2.2) E e Φ ⊢ gwp S d J r g E e Φ
+
+/-- **By interface.** The operations of `C` are callable against every interface that contains
+`C.iface`, with any names and any handle: the call is an operation of the interface
+(`iface_gwp`). -/
+theorem Callable.of_le (h : C.iface ≤ J) : C.Callable S d J T R :=
+  fun _ _ _ _ _ _ => sep_elim_right.trans <| (C.mono_post fun _ => gwp_value).trans <|
+    iface_intro.trans <| (h _ _).trans iface_gwp
+
+/-- `Callable.of_le` with the containment found by instance search. -/
+theorem Callable.of_sub [Iface.Sub C.iface J] : C.Callable S d J T R :=
+  Callable.of_le Iface.Sub.le
+
+omit [BIAffine PROP] in
+/-- **By handle.** A closed call lemma (from `R`, every call at a mask that contains `T`, whatever
+its callbacks, is a weakest precondition against the empty interface at the empty hypothesis)
+makes the operations of `C` callable against every interface. -/
+theorem Callable.of_closed
+    (h : ∀ W E e Q, NSet.Subset T E → R ∗ C.spec W E e Q ⊢ pwp S d ∅ ⊥ E e Q) :
+    C.Callable S d J T R :=
+  fun _ _ _ _ _ hE => (h _ _ _ _ hE).trans <|
+    (gwp_hyp_mono (fun _ => false_elim) fun _ => false_elim).trans gwp_of_empty
+
+omit [BIAffine PROP] in
+/-- Callability is monotone in the names and the handle. -/
+theorem Callable.mono (h : C.Callable S d J T R) (hT : NSet.Subset T T') (hR : R' ⊢ R) :
+    C.Callable S d J T' R' :=
+  fun r g E e Φ hE => (sep_mono_left hR).trans (h r g E e Φ (hT.trans hE))
+
+omit [BIAffine PROP] in
+/-- The operations of a union are callable when those of both parts are, with the same names and
+handle. -/
+theorem Callable.union (h₁ : C₁.Callable S d J T R) (h₂ : C₂.Callable S d J T R) :
+    (C₁ ∪ C₂).Callable S d J T R :=
+  fun r g E e Φ hE => sep_or_left.1.trans (or_elim (h₁ r g E e Φ hE) (h₂ r g E e Φ hE))
+
+end CallSpec
+
 /-! ## Instances of families over tokens
 
 A client lemma stated against every interface that contains the interface `J h` of one instance
@@ -892,6 +979,35 @@ theorem Implements.family {H : Type _} {tok : H → PROP} {C : H → CallSpec PR
   · isplitl []
     · iexact HR
     · iexact HRh
+  · iexact H
+
+/-- A handle that is an existential over persistent handles implements what each of them
+implements: the witness is taken from the handle of the linking context, and the implementation
+runs with that handle added (`linked_mono_handle`). -/
+theorem Implements.exists_handle {A : Type _} {Rh : A → PROP} [∀ a, Persistent (Rh a)]
+    (h : ∀ a, C.Implements S d J T₀ (Rh a) J') :
+    C.Implements S d J T₀ iprop(∃ a, Rh a) J' := by
+  intro T R hR hT hRR E e Q hE
+  iintro ⟨#HR, H⟩
+  ihave ⟨%a, #Ha⟩ := hRR $$ HR
+  iapply pwp_mono_hyp fun _ => linked_mono_handle (R := iprop(R ∗ Rh a)) (R' := R) sep_elim_left
+  iapply h a T _ inferInstance hT sep_elim_right E e Q hE
+  isplitl []
+  · isplitl []
+    · iexact HR
+    · iexact Ha
+  · iexact H
+
+/-- A handle that carries a pure fact implements what the rest of it implements under that
+fact. -/
+theorem Implements.pure_handle {φ : Prop} (h : φ → C.Implements S d J T₀ R₀ J') :
+    C.Implements S d J T₀ iprop(⌜φ⌝ ∗ R₀) J' := by
+  intro T R hR hT hRR E e Q hE
+  iintro ⟨#HR, H⟩
+  ihave ⟨%hφ, -⟩ := hRR $$ HR
+  iapply h hφ T R hR hT (hRR.trans sep_elim_right) E e Q hE
+  isplitl []
+  · iexact HR
   · iexact H
 
 /-- Linking an implementation: a weakest precondition against the interface of `C` over `S`,

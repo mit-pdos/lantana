@@ -40,7 +40,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
-open TaskQueue (QBase QProp Cfg QIface acquireV releaseV taskWp fits_taskWp)
+open TaskQueue (QBase QProp Cfg QIface acquireV releaseV taskWp)
 open Lock (newLockV incrV isLock newLock_spec isLock_alloc acquire_spec release_spec counterRes
   fits_counterRes)
 
@@ -573,9 +573,10 @@ uses the lock, and it is in no table. -/
 def slotRes (c : Loc) : QProp I U :=
   iprop(∃ f a : Val, c ↦ hl_val((&f, &a)) ∗ taskWp s (∅ : QIface I U) f a)
 
-/-- The resource of a slot fits at `s`. -/
+/-- The resource of a slot fits at `s`: the rank of its unfolding, found by instance search (the
+task by `TaskQueue.hasRank_taskWp`). -/
 theorem fits_slotRes {c : Loc} : Fits s (slotRes (U := U) s c) :=
-  Fits.exists fun _ => Fits.exists fun _ => (fits_pointsTo s c _).sep (fits_taskWp _ _)
+  HasRank.fits (P := iprop(∃ f a : Val, c ↦ hl_val((&f, &a)) ∗ taskWp s (∅ : QIface I U) f a))
 
 /-- The resource of a slot gives a task in the cell. -/
 theorem slotRes_elim {c : Loc} :
