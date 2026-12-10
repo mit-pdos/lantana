@@ -98,7 +98,8 @@ two queues whose tasks call each other is `Examples/TaskQueueCompose.lean`.
   `queueCalls_fitsAt`), its rules for clients against any ambient interface that contains it,
   over any domain (`pwp_put`, `pwp_runTask`, at any coinduction hypothesis, which may hold the
   task handed to `put`), the worker as a client (`pwp_worker`, by coinduction), and
-  `fits_taskWp`.
+  `fits_taskWp`. Linking with the queue's implementation (`queue_implements`) is for clients
+  over the cut at the queue's rank, `cut r`.
 * Creation: `newQueue_spec` (the raw resources) and `isQueue_alloc` (the invariant, for any
   ambient interface).
 * The implementation over any domain and at any mask that contain the names of the invariant:
