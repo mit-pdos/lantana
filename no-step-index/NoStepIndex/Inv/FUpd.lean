@@ -12,7 +12,8 @@ The laws are those of Iris's fancy update (`fupd_intro`, `fupd_mono`, `fupd_tran
 `fupd_frame_right`, `fupd_mask_subseteq`, `fupd_mask_frame_right`, …), and in addition
 `fupd_lift`: an update over a domain `S` is an update over any disjoint enlargement `S ∪ T`, with
 any disjoint mask `F` framed (note 1, §4, "Lifting a lower masked update"); so an update over a
-domain is one over any larger domain (`fupd_mono_domain`).
+domain is one over any larger domain (`fupd_mono_domain`). An update over `S` reads its decoder
+only at the labels admitted by the names of `S` (`fupd_congr_on`).
 
 Proof-mode support: `imod` eliminates a masked update (or a basic update) in a masked-update goal
 of the same domain and decoder, and `imodintro` introduces a non-mask-changing masked update. -/
@@ -237,6 +238,20 @@ theorem fupd_mono_domain {E₁ E₂ : NSet Nm} {P : PROP} (h : NSet.Subset S S')
   rwa [NSet.union_diff_of_subset h] at this
 
 end lift
+
+section locality
+
+omit [BIAffine PROP]
+
+variable {d' : K → PROP} {E₁ E₂ : NSet Nm} {P : PROP}
+
+/-- A masked update over `S` depends on the decoder only at the labels admitted by the names of
+`S` (the locality of the decoder, `wsat_congr_on`). -/
+theorem fupd_congr_on (h : DecAgree S d d') : fupd S d E₁ E₂ P ⊣⊢ fupd S d' E₁ E₂ P :=
+  wand_congr (sep_congr_left (wsat_congr_on h))
+    ⟨bupd_mono (sep_mono_left (wsat_congr_on h).1), bupd_mono (sep_mono_left (wsat_congr_on h).2)⟩
+
+end locality
 
 /-! ## Proof-mode instances -/
 

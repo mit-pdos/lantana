@@ -18,6 +18,7 @@ import NoStepIndex.Inv.NSet
 import NoStepIndex.Inv.WSat
 import NoStepIndex.Inv.FUpd
 import NoStepIndex.Inv.Invariants
+import NoStepIndex.Inv.WorldOrder
 import NoStepIndex.Program.Core
 import NoStepIndex.Program.WeakestPre
 import NoStepIndex.Program.Adequacy
@@ -35,6 +36,7 @@ import NoStepIndex.Tower.FitsFix
 import NoStepIndex.Tower.Descent
 import NoStepIndex.Tower.Cut
 import NoStepIndex.Tower.Invariants
+import NoStepIndex.Tower.WorldOrder
 import NoStepIndex.Tower.Heap
 import NoStepIndex.Tower.Adequacy
 import NoStepIndex.Tower.Saved
