@@ -28,7 +28,7 @@ interface, at any larger mask and at any hypothesis: from a cut to a larger cut
 (`pwp_weaken_cut`), from the host domain `cut r ∪ nspace r N` of an invariant of rank `r` to a
 cut above `r` (`pwp_weaken_host`), and in both cases to the decoder of an interpretation that
 agrees on the application labels below the smaller domain (`pwp_weaken_cut_dec`,
-`pwp_weaken_host_dec`, and the equivalence `pwp_congr_dec_cut`).
+`pwp_weaken_host_dec`, and the equivalences `pwp_congr_dec_cut`, `pwp_congr_dec_host`).
 
 ## Host domains of two invariants
 
@@ -37,9 +37,10 @@ two invariants of rank `r` to the cut at `r`: the host domain is
 `cut r ∪ (nspace r N₁ ∪ nspace r N₂)`. The names of two namespaces of rank `r` are those of one
 namespace of rank `r` (`nspace_union`), so this domain is a host domain of one invariant and the
 lemmas above apply to it: the cut is disjoint from the added names
-(`cut_disjoint_nspace_union`, the hypothesis of the simultaneous linking), and a cut above `r`
+(`cut_disjoint_nspace_union`, the hypothesis of the simultaneous linking), a cut above `r`
 extends it (`subWorld_host_union`, `subWorld_host_union_dec`, so `pwp_weaken_host_union`,
-`pwp_weaken_host_union_dec`). -/
+`pwp_weaken_host_union_dec`), and over it the weakest precondition reads the interpretation only
+at the ranks up to `r` (`pwp_congr_dec_host_union`). -/
 
 noncomputable section
 
@@ -213,6 +214,14 @@ theorem pwp_weaken_host_dec (h : r < b) (hD : ∀ s, s ≤ r → ∀ u, D s u �
     pwp (NSet.union (cut r) (nspace r N)) (dec D) J ⊥ E e Φ ⊢ pwp (cut b) (dec D') J' X E' e Φ :=
   pwp_weaken (subWorld_host_dec h hD) hJ hE
 
+/-- Over the host domain of an invariant of rank `r`, the weakest precondition depends on the
+interpretation only at the application labels of the ranks up to `r`. -/
+theorem pwp_congr_dec_host (hD : ∀ s, s ≤ r → ∀ u, D s u ⊣⊢ D' s u) :
+    pwp (NSet.union (cut r) (nspace r N)) (dec D) J ⊥ E e Φ ⊣⊢
+      pwp (NSet.union (cut r) (nspace r N)) (dec D') J ⊥ E e Φ :=
+  pwp_congr_dec (decAgree_dec_of_subset (union_cut_nspace_subset_cut (Rank.lt_succ r))
+    fun s hs => hD s (Rank.lt_succ_iff.mp hs))
+
 end weaken
 
 /-! ## Host domains of two invariants -/
@@ -273,6 +282,14 @@ theorem pwp_weaken_host_union_dec (h : r < b) (hD : ∀ s, s ≤ r → ∀ u, D 
     pwp (NSet.union (cut r) (NSet.union (nspace r N₁) (nspace r N₂))) (dec D) J ⊥ E e Φ ⊢
       pwp (cut b) (dec D') J' X E' e Φ :=
   pwp_weaken (subWorld_host_union_dec h hD) hJ hE
+
+/-- Over the host domain of two invariants of rank `r`, the weakest precondition depends on the
+interpretation only at the application labels of the ranks up to `r`. -/
+theorem pwp_congr_dec_host_union (hD : ∀ s, s ≤ r → ∀ u, D s u ⊣⊢ D' s u) :
+    pwp (NSet.union (cut r) (NSet.union (nspace r N₁) (nspace r N₂))) (dec D) J ⊥ E e Φ ⊣⊢
+      pwp (NSet.union (cut r) (NSet.union (nspace r N₁) (nspace r N₂))) (dec D') J ⊥ E e Φ := by
+  rw [nspace_union]
+  exact pwp_congr_dec_host hD
 
 end hostUnion
 

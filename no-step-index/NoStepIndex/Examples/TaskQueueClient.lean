@@ -40,8 +40,8 @@ No handle of the queue is used.
   anywhere.
 * **In every larger interface.** The composition layer moves each specification, with no new
   proof, to every interface that contains the interface of the queue (`decr_spec_sub`,
-  `forever_spec_sub`, `helper_spec_sub`, `helper2_spec_sub`, by `pwp_sub`): such a task can be
-  stored in a queue that is one component of a bigger program, whose invariant stores tasks
+  `forever_spec_sub`, `helper_spec_sub`, `helper2_spec_sub`, by `pwp_sub_iface`): such a task can
+  be stored in a queue that is one component of a bigger program, whose invariant stores tasks
   against the program's whole interface (`Examples/TaskQueueCompose.lean`).
 * **`main`** creates the queue with its worker at the host (`init_spec`, the one-queue case: the
   invariant stores tasks against the interface of the queue alone); the rest of the
@@ -323,32 +323,32 @@ The specifications above are in the smallest world: over the cut at `r`, against
 of the queue alone. A task stored in a queue whose ambient interface is larger (the queue is a
 component of a bigger program, with other components that the task does not call) needs its
 specification against that interface. The composition layer gives it with no new proof: a
-specification against a composable interface is one against every interface that contains it
-(`pwp_sub`, with the trivial extension of the world). -/
+specification against an interface is one against every interface that contains it, in the same
+world (`pwp_sub_iface`). -/
 
 variable {J : QIface I U} [Iface.Sub (queueIface r q) J]
 
-/-- `decr_spec` against every interface that contains the interface of the queue: `pwp_sub`
-from the specification against the interface of the queue alone. -/
+/-- `decr_spec` against every interface that contains the interface of the queue:
+`pwp_sub_iface` from the specification against the interface of the queue alone. -/
 theorem decr_spec_sub (hNx : NSet.Subset (nspace Rank.zero Nx) (cut r)) (n : Int) :
     decrRes Nx x c ⊢ taskWp D r J decrV (decrArg q x c n) :=
-  (decr_spec hNx n).trans (pwp_sub (.refl _ _) (NSet.Subset.refl _))
+  (decr_spec hNx n).trans pwp_sub_iface
 
 /-- `forever_spec` against every interface that contains the interface of the queue
-(`pwp_sub`). -/
+(`pwp_sub_iface`). -/
 theorem forever_spec_sub : ⊢ taskWp D r J foreverV q :=
-  forever_spec.trans (pwp_sub (.refl _ _) (NSet.Subset.refl _))
+  forever_spec.trans pwp_sub_iface
 
 /-- `helper_spec` against every interface that contains the interface of the queue
-(`pwp_sub`). -/
+(`pwp_sub_iface`). -/
 theorem helper_spec_sub : ⊢ taskWp D r J helperV q :=
-  helper_spec.trans (pwp_sub (.refl _ _) (NSet.Subset.refl _))
+  helper_spec.trans pwp_sub_iface
 
 /-- `helper2_spec` against every interface that contains the interface of the queue
-(`pwp_sub`): the two calls of `runTask` of the queue, one of them in an evaluation context, are
-calls of the larger interface. -/
+(`pwp_sub_iface`): the two calls of `runTask` of the queue, one of them in an evaluation context,
+are calls of the larger interface. -/
 theorem helper2_spec_sub : ⊢ taskWp D r J helper2V q :=
-  helper2_spec.trans (pwp_sub (.refl _ _) (NSet.Subset.refl _))
+  helper2_spec.trans pwp_sub_iface
 
 end Tasks
 

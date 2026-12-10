@@ -36,7 +36,7 @@ two tasks of its queue.) `main2` puts `ping` into `q₁` and runs it: `ping` put
   (`pwp_seq`; the union of composable interfaces is composable).
 * **Reuse from the one-queue world.** `helper2`'s specification is proved once, against the
   interface of one queue (`helper2_spec`); `pong` hands it to `put` of `q₁` against `J` by
-  `helper2_spec_sub`, which is `pwp_sub` applied to it: no new proof.
+  `helper2_spec_sub`, which is `pwp_sub_iface` applied to it: no new proof.
 * **Allocation after both components exist.** The invariant of `q₁` stores tasks against `J`,
   which mentions `q₂`. So both queues are created first by their physical constructor
   (`newQueue_spec`, `queueRaw`), and both invariants are then allocated at `J`
@@ -96,7 +96,7 @@ variable {D : (r : I) → U (Carrier QBase U r) → QProp I U} {r : I} {q₁ q�
 /-- `pong` satisfies the specification of a task against every composable interface that
 contains the interface of the first queue: the call `runTask` of the first queue in non-tail
 position, then the call `put` of the first queue with `helper2`, whose specification against
-`J` is the one-queue specification moved by `pwp_sub` (`helper2_spec_sub`). -/
+`J` is the one-queue specification moved by `pwp_sub_iface` (`helper2_spec_sub`). -/
 theorem pong_spec [Iface.Sub (queueIface r q₁) J] :
     ⊢ taskWp D r J pongV hl_val((&q₁, &q₂)) := by
   hl_rec
