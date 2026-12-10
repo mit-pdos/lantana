@@ -115,3 +115,4 @@ import NoStepIndex.Examples.SavedFn
 import NoStepIndex.Examples.TokenQueueSaved
 import NoStepIndex.Examples.Submit
 import NoStepIndex.Examples.StoredCodeFloor
+import NoStepIndex.Examples.OneShot

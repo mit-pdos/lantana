@@ -117,8 +117,8 @@ theorem tokAuth_alloc_tkt_list {γ : Nat} {hs : List H} (ks : List H) (hks : ks.
     have hk : k ∉ ks := (List.nodup_cons.mp hks).1
     have hkf : k ∉ ks ++ hs := fun hm =>
       (List.mem_append.mp hm).elim hk (hfresh k List.mem_cons_self)
-    refine (ih (List.nodup_cons.mp hks).2 fun k' hk' => hfresh k' (List.mem_cons_of_mem _ hk')).trans
-      ((bupd_mono ?_).trans bupd_trans)
+    refine (ih (List.nodup_cons.mp hks).2
+      fun k' hk' => hfresh k' (List.mem_cons_of_mem _ hk')).trans ((bupd_mono ?_).trans bupd_trans)
     refine (sep_mono_left (tokAuth_alloc_tkt hkf)).trans (bupd_frame_right.trans (bupd_mono ?_))
     exact sep_assoc.1.trans
       (sep_mono_right (BigSepL.bigSepL_cons (Φ := fun _ k => iprop(tok γ k ∗ tkt γ k))).2)

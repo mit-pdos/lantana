@@ -38,12 +38,37 @@ and no Löb induction (`spin_spec`). A first-order invariant of rank zero can ho
 holds some function registered at the entry `x`" (`∃ f, l ↦ f ∗ fnTok γ f x`): recursion through
 the store (Landin's knot, `knot_spec`) needs no invariant above rank zero.
 
+**One-shot entries.** The same table has two more operations, for bodies that own resources and
+run once:
+
+    createOnce  rec f y := body   at any mask    returns fv with fnTokOnce γ fv x t ∗ fnTkt γ fv x t
+                from  ∀ a, Pre x a -∗ W (cut r, body[fv/f][a/y], Post x a)    (not under □)
+    callOnce    fv a              at a mask ⊇ cut r   returns v with Post x a v
+                from  fnTokOnce γ fv x t ∗ fnTkt γ fv x t ∗ Pre x a
+
+The key of a one-shot entry is `onceKey fv x t = injl ((fv, x), t)`, never a pair, so never the
+key of a persistent entry; its ticket name `t` is chosen fresh at creation
+(`exists_onceKey_not_mem`). The token `fnTokOnce γ fv x t` is persistent, the ticket
+`fnTkt γ fv x t := tkt γ (onceKey fv x t)` exclusive (`fnTkt_exclusive`, `TicketG`), both of rank
+zero. The slot of a one-shot key holds the body's judgment or the ticket (`fnBodyOnce`); a call
+exchanges them (`fnCallOnce_implements`): the caller's ticket goes into the slot, the judgment
+comes out and runs. This is the kernel's store (`Kernel/Store.lean`: a slot holds a record or a
+token, exchanged by exclusivity) with the master invariant as its memory. The judgment fits at `r`
+whatever it owns (`fits_fnBodyOnce`): token and ticket of rank zero stand for a body that closes
+over anything of the table's level (`Examples/OneShot.lean`).
+
 **The implementation, stated once.** The master invariant `fnFam r M γ Pre Post J` (an invariant
 family, `invFam`, `Tower/InvFam.lean`: names `nspace r M`, a handle of rank `Rank.succ r`) holds,
-for each registered key, the body's judgment at the level `r` against the ambient interface `J`:
+for each registered key, its slot `fnSlot k := fnBody k ∨ fnBodyOnce k`: for a persistent key the
+body's judgment at the level `r` against the ambient interface `J`,
 
     fnBody k := ∃ f y body x, ⌜k = (rec f y := body, x)⌝ ∗
                   □ (∀ a, tok γ k -∗ Pre x a -∗ pwpAt r J ⊥ (cut r) body[fv/f][a/y] (Post x a))
+
+and for a one-shot key the judgment, not under `□`, or the ticket:
+
+    fnBodyOnce k := ∃ f y body x t, ⌜k = onceKey (rec f y := body) x t⌝ ∗
+                  ((∀ a, Pre x a -∗ pwpAt r J ⊥ (cut r) body[fv/f][a/y] (Post x a)) ∨ tkt γ k)
 
 It fits at `r` (`fits_fnBody`, by `fits_pwpAt`) when `J` preserves fitting at `r`, as the
 interface of the table does (`fnCalls_fitsAt`). Creation takes the step of `rec f y := body` to
@@ -52,12 +77,15 @@ its value for real, registers the body (`invFam_register`) and returns the token
 the token and the precondition, takes the β-step of `fv a` for real (`pwp_pure_step_coind`) and
 hands the body's judgment for the reduct, raised to the mask of the call (`gwp_mask_mono`) and
 with the postcondition of the call (`pwp_wand`), to the linked family (`linked_intro`), as the
-queue's `runTask` does with a stored task (`fnCall_implements`). So every call of the table is
-followed by a real step of the implementation before the client code continues. Together:
-`fn_implements` (`Implements.union_shared` of creation and `Implements.family` of the calls), for
-every composable ambient interface that preserves fitting at `r`. Linking at a level `b > r`:
-`fn_link`, and `fn_link_alloc` from the authority of an empty registry; at the ranks `Nat`, from
-the empty heap: `fn_adequacy`.
+queue's `runTask` does with a stored task (`fn_beta_linked`, `fnCall_implements`). So every call
+of the table is followed by a real step of the implementation before the client code continues.
+One-shot creation registers at a fresh key (`invFam_register_fresh`, which also hands out the
+ticket); a one-shot call opens the slot, exchanges the ticket for the judgment and ends with the
+same β-step (`fnCreateOnce_implements`, `fnCallOnce_implements`). Together: `fn_implements`
+(`Implements.union_shared` of creation, `Implements.family` of the calls and the two one-shot
+operations), for every composable ambient interface that preserves fitting at `r`. Linking at a
+level `b > r`: `fn_link`, and `fn_link_alloc` from the authority of an empty registry; at the
+ranks `Nat`, from the empty heap: `fn_adequacy`.
 
 **Programs** (HeapLang):
 
@@ -76,21 +104,27 @@ at run time: a creation.
 | Löb induction for a recursive function | the token of the function, given to its body |
 | a saved predicate as the specification chosen at run time | an entry of the table of saved predicates (`savedPre`, `savedPost`) |
 | Landin's knot: `∃ f, l ↦ f ∗ □ {True} f () {True}` | `∃ f, l ↦ f ∗ fnTok γ f #()`, an invariant of rank zero |
+| a one-shot triple `{P a} f a {Q a}` that owns resources | a one-shot entry: `fnTokOnce γ f x t ∗ fnTkt γ f x t` (rank zero) |
 
 ## What is shown
 
-* The interface: `fnCalls` (`fnCreate`, `fnCall`), its fitting (`fnCalls_fitsAt_of_le`, the
-  instance `fnCalls_fitsAt`), and the rules for clients against any ambient interface that
-  contains it, over any domain: creation `pwp_fn_create` (the body at the empty hypothesis, at
-  any coinduction hypothesis) and `pwp_fn_create_hyp` (the body's configuration may be in the
-  coinduction hypothesis), and the call `pwp_fn_call`.
-* The master invariant (`fnBody`, `fnFam`, `fits_fnBody`), the implementation
-  (`fnCreate_implements`, `fnCall_implements`, `fn_implements`), linking (`fn_link`,
+* The interface: `fnCalls` (`fnCreate`, `fnCall`, `fnCreateOnce`, `fnCallOnce`), its fitting
+  (`fnCalls_fitsAt_of_le`, the instance `fnCalls_fitsAt`), and the rules for clients against any
+  ambient interface that contains it, over any domain: creation `pwp_fn_create` (the body at the
+  empty hypothesis, at any coinduction hypothesis) and `pwp_fn_create_hyp` (the body's
+  configuration may be in the coinduction hypothesis), the call `pwp_fn_call`; for one-shot
+  entries `pwp_fn_create_once`, `pwp_fn_create_once_hyp` and `pwp_fn_call_once`.
+* The master invariant (`fnBody`, `fnBodyOnce`, `fnSlot`, `fnFam`, `fits_fnBody`,
+  `fits_fnBodyOnce`), the implementation (`fnCreate_implements`, `fnCall_implements`,
+  `fnCreateOnce_implements`, `fnCallOnce_implements`, `fn_implements`), linking (`fn_link`,
   `fn_link_alloc`) and adequacy from the empty heap, at the decoder of any instance
   (`fn_adequacy_of_invGS`) and with no application labels (`fn_adequacy`).
 * A table that does not start empty: functions written as values in the program text are
   registered when the table is linked, their bodies proved under the tokens of all of them
-  (`fnBody_intro`, `fn_link_alloc_of`, `fn_adequacy_init`; `staticSpin_spec`, `staticSpin_safe`).
+  (`fnBody_intro`, `fn_link_alloc_of`, `fn_adequacy_init`; `staticSpin_spec`, `staticSpin_safe`);
+  one-shot entries too, with their tokens and tickets (`fnBodyOnce_intro`,
+  `fn_link_alloc_once_of`, `fn_adequacy_once_init`), at no extra cost: the persistent versions are
+  their instances with no one-shot key.
 * Recursion through the token: `spin_spec`, `spin_safe`.
 * Landin's knot, one client proof at a level `r ≥ 1` against the constant table `True`/`True`,
   with the invariant `∃ f, l ↦ f ∗ fnTok γ f #()` of rank zero (`knot_spec`); `knot_safe`: from the
@@ -108,9 +142,9 @@ at run time: a creation.
 
 ## What is not shown
 
-* Only persistent function specifications: a body is stored under `□` and may be called any
-  number of times. One-shot functions (continuations whose body consumes a resource) and the
-  revocation of a registration are not covered (a token is never revoked).
+* A persistent body is stored under `□` and may be called any number of times; a one-shot body
+  is called at most once, and a used slot is never re-armed (a new closure is a new entry). No
+  registration is revoked (a token is never revoked, a key never reclaimed).
 * The table is fixed per development and registry; a table at the level `r` carries bodies that
   open invariants of rank below `r` only, and the bodies hold no handle of rank `r` or more (in
   particular not the master invariant): they call the table instead. The table of saved
