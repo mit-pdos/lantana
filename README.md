@@ -166,6 +166,10 @@ All documents live in `docs/`:
 - [`docs/adequacy.md`](docs/adequacy.md): the registry and the temporal formulas, guarantees
   and records, the rules that discharge untils (one, a set, a forest), the structure of the
   adequacy proof, and the crash test.
+- [`docs/port-without-step-indexing.md`](docs/port-without-step-indexing.md): the port from the
+  step-indexed development: the model as a user meets it, the decisions, the changes layer by
+  layer, how proofs and the statements of the examples changed, what was not carried over, and
+  the open decisions.
 - [`docs/trace-without-step-indexing.md`](docs/trace-without-step-indexing.md): the design of
   records, guarantees and registered temporal formulas over ranks, as piloted in
   `no-step-index/NoStepIndex/Pilot/`, which the trace layer follows.

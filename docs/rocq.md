@@ -59,9 +59,9 @@ have (§3.6); `HeapLang/Examples/Coin.lean` exists only in Lean.
   hypotheses usable after a step (`lwp_coind`), where Rocq proves them by Löb induction with
   the later credit of a step (`docs/program-logic.md`, §2).
 - **Stored tasks.**  A task stored in an invariant is a judgment over the invariants below the
-  task rank (`lwpCut`, and `lwpCutReg` for one that registers temporal formulas), lifted to the
-  domain of the thread that runs it (`docs/program-logic.md`, §2.3), where Rocq stores the
-  weakest precondition itself.
+  task rank (`lwpCutReg`, which may register temporal formulas; `lwpCut` registers none), lifted
+  to the domain of the thread that runs it (`docs/program-logic.md`, §2.3), where Rocq stores
+  the weakest precondition itself.
 - **One language per world**: languages are Iris-Lean's (`Language Expr State Obs Val`, at
   `Type`), with the evaluation contexts of `lWP` an Iris-Lean `EvContext Expr Ectx`, and the
   temporal ghost state determines the language; thread ids are list positions and pools are

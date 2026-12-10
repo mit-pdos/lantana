@@ -8,6 +8,10 @@ go. Nothing here is required: Lantana builds and is complete against the pinned 
 items are independent; (1)–(3) and (6) are mechanical, (4) is the substantial one. (6) is a
 ten-line change that made Lantana's build a quarter faster.
 
+The note is about the step-indexed development. Lantana's logic is now the one without
+step-indexing (`docs/port-without-step-indexing.md`), which has no later credits and no
+relational update, so the files that item (4) names are not in the development.
+
 ## 1. Universe-polymorphic constant functor (`constOF`)
 
 - **Now:** `Iris.constOF (B : Type)`. Lantana's ordinal-valued cameras (`Auth Ordinal.{1}` credits,

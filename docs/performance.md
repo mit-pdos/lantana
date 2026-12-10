@@ -2,7 +2,8 @@
 
 Where the build time of Lantana-Lean goes, by layer, module and declaration; how it is measured;
 what has been done about it; and what is left. Measured on 2026-10-16 at commit `f281253`; the
-numbers are of that commit.
+numbers are of that commit, which is the step-indexed development. The development without
+step-indexing (`docs/port-without-step-indexing.md`) has not been measured.
 
 | Measure | Value |
 |---|--:|

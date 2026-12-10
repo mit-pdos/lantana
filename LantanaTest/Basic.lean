@@ -7,6 +7,6 @@ module
 public import Lantana
 public import Iris.Algebra.StepIndexChoice
 
-/-! Smoke tests: the package imports Iris and the ordinal step index is in force. -/
+/-! Smoke tests: the package imports Iris, whose step index is the ordinals. -/
 
 example : Iris.SI = Ordinals.Ordinal.{3} := rfl

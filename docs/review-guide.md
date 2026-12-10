@@ -366,8 +366,9 @@ Judgment: read the statements of `Adequacy/Temporal.lean` and `Adequacy/Safety.l
 of `TemporalFormulaRules.lean`, and `CrashRegistry/` in full. Skim the files whose remark reports
 renames.
 
-Tests: `LantanaTest/TrSpec.lean`, `TrSpecModel.lean`, `Guarantee.lean`, `GuaranteeInfer.lean`,
-`TemporalFormula.lean`, `TraceCore.lean`, `TraceRules.lean`, `TraceRun.lean`, `LwpCutReg.lean`,
+Tests: `LantanaTest/TrProp.lean`, `ModelAlloc.lean`, `Guarantee.lean`, `GuaranteeInfer.lean`,
+`GuaranteeSaved.lean`, `TemporalFormula.lean`, `TraceCore.lean`, `TraceRules.lean`,
+`TraceRun.lean`, `LwpCutReg.lean`,
 `StatementForms.lean`, and the end-to-end tests `Events/`, `Crash/`, `CrashRegistry/` and
 `CrashGroup/`.
 
@@ -398,7 +399,7 @@ Tests: `LantanaTest/TrSpec.lean`, `TrSpecModel.lean`, `Guarantee.lean`, `Guarant
 | `CrashRegistry/Operations.lean` | new +431 |  | +7 −13 | The members' operations on an opened registry: `promise_create`, `promise_create_true`, `promise_discharge`, `promise_discharge_drop`, `promise_discharge_mupd`, `promise_acc`, `promise_move`, `member_add`, `member_end`. |
 | `CrashRegistry/Traces.lean` | new +56 |  | +5 −4 | Response properties from a group's reading, with no ghost state in the statement: `eventually_of_spec` at one position and `leadsTo_of_groups` across the groups of a run. Items 4 and 5 of the ToyMach theorem come from these. |
 | `GuaranteeRec.lean` | +70 −98 |  |  | Follows renames. No declaration is added or removed. |
-| `GuaranteeSaved.lean` | +26 −34 |  |  | Follows renames. No declaration is added or removed. |
+| `GuaranteeSaved.lean` | +26 −34 |  |  | Now over ranked saved propositions, for a world with saved labels: `savedGuar k P G` is one rank above `P`, `savedGuar_alloc` is a fancy update, `savedGuar_agree` concludes an equation, and `requestMapInv s γm G` takes the rank bound `s` of its formulas. In the ranges: renames. |
 | `CrashRegistry.lean` | new +10 |  |  | Aggregator of the crash registry. |
 | `Lantana/Trace.lean` | +2 −3 |  |  | Aggregator: three imports removed; `StateAtom` and `CrashRegistry` added. |
 
@@ -472,13 +473,13 @@ Tests: `LantanaTest/HeapLang/Examples*.lean`.
 | `Flag.lean` | moved +115 −137 |  | +5 −5 | The flag: `0` until it is set to `1`, with `wait` fair by induction on the witness layer. Namespaces renamed; `flagTrSpec_impl` becomes `flagTrSpec_external_subset`. |
 | `Lib.lean` | moved +39 −50 |  | +2 −2 | Lemmas shared by the examples, and HeapLang's ghost state for the adequacy corollaries: `HeapStateGpreS`, `heapState_init`, and `HeapStateGS.ofNames`, now declared in `Lantana.HeapLang` through `_root_`. `init_threads` is new; `oblFuels_subset` and `bigSepS_insert_oids` are gone. |
 | `FlagStable.lean` | moved +112 −141 |  | +4 −4 | The flag whose set state is an invariant of its own, so that the guarantee says it stays `1`. Namespaces renamed. |
-| `Handoff.lean` | moved +103 −106 |  | +6 −10 | A handoff cell with a higher-order specification of tasks, stored in its invariant as judgments over the cut at the task rank `rt` (`lwpCut rt`). Namespaces renamed; `guar_exHandoff` becomes `guar_exists_isHandoff`. |
+| `Handoff.lean` | moved +103 −106 |  | +6 −10 | A handoff cell with a higher-order specification of tasks, stored in its invariant as judgments over the cut at the task rank `rt` that may register temporal formulas (`lwpCutReg rt`). Namespaces renamed; `guar_exHandoff` becomes `guar_exists_isHandoff`. |
 | `Nondet.lean` | moved +69 −71 |  | +3 −7 | Waits nested to a depth chosen by `chooseNat`, whose caller's fuel is at layer `ω`. No declaration is added or removed. |
 | `TicketLock.lean` | moved +356 −408 |  | +10 −12 | The ticket lock that can be deleted (§7.1 of the paper), about 2,000 lines. Eleven renames of namespaces and lemmas; the other changed lines follow the interface. |
 | `TicketLock2.lean` | moved +162 −210 |  | +4 −8 | The starvation-free ticket lock. Six renames; `fairLockSf` becomes `fairLockStarvationFree`. |
 | `Queue.lean` | moved +232 −254 |  | +2 −4 | The queue protected by a ticket lock (§7.2). Three renames. |
 | `TicketLockMono.lean` | moved +251 −319 |  | +2 −4 | The ticket lock whose guarantee records that `next` never decreases. Six renames. |
-| `TaskQueue.lean` | moved +142 −148 |  | +5 −12 | The task queue with a forked worker (§7.3), its tasks stored as in `Handoff`; the worker runs a task by `lwp_lift_cut_wand`. `taskQueue_release_progress` becomes `release_progress`, and the helper `oblFuels_empty` is gone. |
+| `TaskQueue.lean` | moved +142 −148 |  | +5 −12 | The task queue with a forked worker (§7.3), its tasks stored as in `Handoff`; the worker runs a task by `lwp_lift_cut_reg_wand`. `taskQueue_release_progress` becomes `release_progress`, and the helper `oblFuels_empty` is gone. |
 | `World.lean` | new +210 |  | +1 −1 | The closed world of the adequacy corollaries, now `ExFairGF Idx` at the index type of the declared assumptions (`ExGF` at `Empty`), with slots for the bill map and the fairness witnesses. |
 | `CertDischarge.lean` | moved +111 −113 |  | +1 −1 | A test of the adequacy proof: a commitment discharged in the pre-step modality of a store. The end-to-end theorems are renamed. |
 | `FlagClient.lean` | moved +147 −142 |  | +10 −10 | One thread sets the flag and another waits for it. The reference client: `pre`, `init`, `adequacy`, `safety_of`, `safety_adequacy`, `liveness_safety`. |
@@ -490,7 +491,7 @@ Tests: `LantanaTest/HeapLang/Examples*.lean`.
 | `TicketLock2Client.lean` | new +377 |  | +2 −10 | A client that exports the starvation freedom of the lock through a commitment. `Nr`, `Nc` and `gMain_impl` are renamed; the end-to-end theorems keep their names `ticketLockClient_*`. Check: `clientSpec` asks starvation freedom of some pair of locations, and the pair `next = curr` satisfies it on every trace, because `c < t ≤ n` is then false. So the lock's starvation freedom is not in the statement. |
 | `Coin.lean` | new +319 |  | +6 −6 | Thread `0`'s `chooseNat` is the program's one fair choice, granted when it returns `0`. `waitZero` flips until `0`, and the flag client whose writer waits for `0` twice is live under fair scheduling and the coin's strong fairness. It is the worked example of `docs/fairness.md`. |
 | `FlagStableClient.lean` | moved +136 −132 |  | +10 −10 | `FlagClient` over the stable flag. One rename. |
-| `HandoffFlagStableClient.lean` | moved +147 −141 |  | +4 −6 | `HandoffClient` over the stable flag. One rename. |
+| `HandoffFlagStableClient.lean` | moved +147 −141 |  | +4 −6 | `HandoffClient` over the stable flag. Its task registers the formula that the flag stays set, so it is proved with the registry over the cut as its temporal layer, at task rank three. One rename. |
 | `TaskQueueFlagStableClient.lean` | moved +177 −175 |  | +6 −7 | `TaskQueueClient` over the stable flag; not part of the development. |
 | `Lantana/HeapLang/Examples.lean` | new +30 |  |  | Aggregator of the examples. |
 
@@ -608,12 +609,12 @@ Test: `LantanaTest/Budget.lean`, which checks the axioms of every ported end-to-
 | `Examples/FlagClient.lean` |  | new +343 | +10 −11 | The writer has its funds at the layer `0` and the reader at `2`, and the flag's obligation is at `flagLayer`, which is `1`. The obligations are created with `Budget.seed`, so `clientRes` and `pre` name no measure. |
 | `Examples/FlagFork.lean` |  | new +306 | +1 −1 | The main thread's funds are at a layer above the flag's. While it carries the flag's obligation, that obligation has its own gas (`Budget.gas_part`), from which the fork takes the unit of the new thread (`Budget.unit_fork`). |
 | `Examples/HandoffClient.lean` |  | new +399 |  | The handoff at a layer `ℓh`, the flag at a layer above it, and the thread's funds above the flag. The inbox and the container have their own gas while the thread carries them. |
-| `Examples/TaskQueueClient.lean` |  | new +514 | +1 −1 | The reentrant task with funds at `taskLayer`, between the queue's lock and the queue. The flag's obligation holds one paid move into the queue for each re-enqueue. |
+| `Examples/TaskQueueClient.lean` |  | new +514 | +1 −1 | Not part of the development (the reentrant task, §12). In the ranges: the reentrant task with funds at `taskLayer`, between the queue's lock and the queue. The flag's obligation holds one paid move into the queue for each re-enqueue. |
 | `Examples/TicketLock2Client.lean` |  | new +302 |  | The lock at the level `1`, and the main thread's funds at `1 + ω`. The unlock obligation has its own gas for the critical section. |
 | `Examples/Coin.lean` |  | new +296 | +5 −5 | `waitZero` and the writer with units. The wait for the coin is `Budget.gas_fair_ind`: each pass has the gas of the body. The only port that waits on a fairness witness. |
 | `Examples/FlagStableClient.lean` |  | new +345 | +8 −8 | `FlagClient.Budgeted` over the stable flag, with the same depths and layers. |
 | `Examples/HandoffFlagStableClient.lean` |  | new +401 |  | `HandoffClient.Budgeted` over the stable flag; the proof of `main_spec` is its proof. |
-| `Examples/TaskQueueFlagStableClient.lean` |  | new +503 |  | `TaskQueueClient.Budgeted` over the stable flag. The flag's obligation pays its moves into the queue with a paid cost of `n` steps. |
+| `Examples/TaskQueueFlagStableClient.lean` |  | new +503 |  | Not part of the development. In the ranges: `TaskQueueClient.Budgeted` over the stable flag. The flag's obligation pays its moves into the queue with a paid cost of `n` steps. |
 | `Examples.lean` |  | new +26 |  | Aggregator of the twenty ports. |
 
 ## 16. `Budget/ToyMach`
@@ -662,8 +663,9 @@ The tests also have files that the ranges did not change: the closed world of th
 (`Cameras.lean`) and closed worlds (`ClosedWorld.lean`), loops by coinduction (`Coind.lean`,
 `HeapLang/Loops.lean`), the judgments and model updates over a cut (`LwpCut.lean`,
 `LwpCutLift.lean`, `LwpCutReg.lean`, `MUpdCut.lean`, `CutPredicates.lean`), the trace layer
-(`TraceCore.lean`, `TraceRules.lean`, `TraceRun.lean`), and a use of the task queue by a client
-that is not reentrant (`HeapLang/TaskQueueUse.lean`).
+(`TraceCore.lean`, `TraceRules.lean`, `TraceRun.lean`), saved guarantees at a world with saved
+labels (`GuaranteeSaved.lean`), and a use of the task queue by a client that is not reentrant
+(`HeapLang/TaskQueueUse.lean`).
 
 `agent/machine` removes the tests of the `RocqLantana` aliases from the eight test files that had
 them, and the Rocq file names from their headers.
@@ -716,8 +718,8 @@ Judgment: the tests worth reading as specifications are the end-to-end ones: `Ev
 | File | `machine` | `fuel-study` | `cleanup` | Remark |
 |---|---|---|---|---|
 | `Trace.lean` | deleted −66 |  |  | Renamed `TrSpec.lean`: the same examples at the new parameters of `TrSpec`, with `TrSpec.ex` renamed `TrSpec.exists`, so that only 41% of the lines are the same. |
-| `TrSpec.lean` | new +71 |  |  | Trace properties: existentials elaborate over small types and over larger universes. |
-| `TrSpecModel.lean` | +80 −56 |  | +1 −1 | The model at the closed world of `LantanaTest/Cameras.lean` over HeapLang: its allocation at ghost names, over the interpretation of the world. |
+| `TrSpec.lean` | new +71 |  |  | Now `TrProp.lean`. Trace properties: existentials elaborate over small types and over larger universes. |
+| `TrSpecModel.lean` | +80 −56 |  | +1 −1 | Now `ModelAlloc.lean`. The model at the closed world of `LantanaTest/Cameras.lean` over HeapLang: its allocation at ghost names, over the interpretation of the world. |
 | `Guarantee.lean` | +11 −9 |  |  | Temporal guarantees: small uses of the rules and of the canonical trace property. |
 | `GuaranteeInfer.lean` | +7 −5 |  |  | Guarantee inference. Follows the event, crash and fairness parameters of `TrSpec` and the rename of `TrSpec.ex` to `TrSpec.exists`. |
 | `TemporalFormula.lean` | +59 −8 |  |  | The temporal formulas: `iinv` on an `alwaysI`, fractions of an until, inferred guarantees, and axiom checks. `agent/machine` adds the opening of a set of untils and of a set of finallys at the namespaces `N₀.@k`, by `untilI_acc_assigned_set_ndot` and `finallyI_acc_assigned_set_ndot`. |

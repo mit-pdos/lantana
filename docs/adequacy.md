@@ -15,6 +15,7 @@ schedules and fairness counters in `docs/temporal.md`.
 | `Trace/Guarantee.lean` | guarantees, records, bundles, the one-step property (§2) |
 | `Trace/GuaranteeRules.lean`, `StateAtom.lean` | the rules of guarantees, the state atoms (§2.1) |
 | `Trace/GuaranteeRec.lean` | the guarantees of fixpoints of trace properties (§1) |
+| `Trace/GuaranteeSaved.lean` | guarantees stored by name, at a world with saved propositions (§1) |
 | `Trace/TemporalFormulaRun.lean` | the check `reg_check`, the loops, the guarantees of the formulas (§3) |
 | `Trace/TemporalFormulaRules.lean` | the rules of the formulas (§4) |
 | `Trace/Adequacy/Temporal.lean`, `Safety.lean` | the adequacy theorems (§5.1, §5.5) |
@@ -32,8 +33,9 @@ tagged with a position of the history: a marker for each check of the adequacy p
 (`RegEntry.mark`), a registered `alwaysI` (`.always s N G`) or a registered `untilI`
 (`.until s N k G₁ G₂`).  An entry is first-order: it holds the rank `s` of the formula's content,
 its namespace, its obligation and the trace properties that read its contents, so that every
-use of the entry agrees on them.  The temporal layer is interpreted by the registry state
-(`regTemporalInterp`, `regState`), which interprets each entry by `regEntryInterp`: some content
+use of the entry agrees on them.  The temporal layer is interpreted by the registry state with
+the base of the registry (`regTemporalInterp`, `regStateFull`); the registry state `regState`
+interprets each entry by `regEntryInterp`: some content
 that fits at `s`, the invariant of the formula and the guarantee of the content.  The program
 logic threads this state, so registering a formula is a ghost update (`reg_register`).
 
@@ -64,6 +66,14 @@ lemmas (`alwaysIGuar_unfold`, `untilI_eq`, …).  A reading that is a fixpoint o
 properties, `TrProp.gfp` or `TrProp.lfp`, is guaranteed through its body
 (`Trace/GuaranteeRec.lean`): `guar_gfp_coind` and `guar_gfp_canon` by coinduction,
 `guar_lfp_rank` by a ranking indexed by `Fuel`, and `guar_lfp_fold` by one unfolding.
+
+Where the world has saved propositions (`[SavedLabel GF.U]`), a formula can be stored by name
+with its guarantee (`Trace/GuaranteeSaved.lean`): `savedGuar k P G` is the saved proposition `P`
+at the name `k` with `P ⊨ₜ G`, one rank above `P`; `savedGuar_alloc` allocates it by a fancy
+update, and two at one name agree on `P` (`savedGuar_agree`).  `requestMapInv s γm G` is a ghost
+map of such names, one per request, for formulas of rank `s` chosen at run time
+(`guar_requestMap`, `requestMap_alloc`).  The closed worlds of the examples have no labels, so
+the test is at a world with saved labels (`LantanaTest/GuaranteeSaved.lean`).
 
 Allocation records the content at the current position, so it reads the history and the model:
 `mupd_read` is a model update that reads both, at any view, and updates the registry state

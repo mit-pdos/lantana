@@ -59,9 +59,9 @@ without carriers, and temporal formulas are propositions with guarantees `P ⊨�
   domain or a cut (`InvDomain`). `lWP` is a greatest fixpoint, and loops are proved by
   coinduction, with coinduction hypotheses usable after a step (`lwp_coind`).
 - **Stored tasks:** the task specification that the handoff and the task queue store is a
-  judgment over the invariants below the task rank `rt` (`lwpCut rt`), lifted to the domain of
-  the thread that runs it (`lwp_lift_cut`); a task that registers temporal formulas is a
-  judgment over a cut with the registry over the cut (`lwpCutReg`). The reentrant client of
+  judgment over the invariants below the task rank `rt`, with the registry over the cut as its
+  temporal layer, so that a task may register temporal formulas (`lwpCutReg rt`); the thread
+  that runs it lifts it to its domain (`lwp_lift_cut_reg_wand`). The reentrant client of
   §7.3 is not part of the development: its task puts its successor into the queue that stores
   it, and such a task has no rank, since the queue's invariant holds the tasks, so its handle is
   above their rank, and a task opens only invariants below its rank
@@ -83,7 +83,7 @@ fixed fair-scheduler bound and fuel type, and ghost names exposed by allocation.
 | carrier superscripts / `carriers_i G` (Thm 1) | no carriers: `thCarriers i G`, the bill of thread `i`, an upper bound of its children `thKids i K`; every initial thread starts with `thActive i ∗ thKids i ∅ ∗ thCarriers i ∅` | `ProgramLogic/OblForest.lean` |
 | `Fuel^ℓ_G μ` | no carrier fuel: `Obl.fuel k ℓ μ` of each obligation `k` of the bill; for a set, `Obl.fuels K μ` | `ProgramLogic/OblForest.lean` |
 | `obls^ℓ_g K` | `Par.kids p K` (`thKids i K` at a thread, `oblKids k K` at an obligation); below an obligation the layer bound is its witness layer (`Par.below`, `Par.le`) | `ProgramLogic/OblForest.lean` |
-| `Φ until^k_q Ψ` | `untilI N k q P Q` (variant `untilIGuar` with given readings, e.g. for recursion, `renew` in `Trace/GuaranteeRec.lean`); guarantee `guar_untilI`. A discharged until is `untilIDone k Q` (`untilI_discharge_done`, or `untilIDone_init` for an until fulfilled at its allocation); guarantee `guar_untilIDone` | `Trace/TemporalFormula.lean`, `Trace/TemporalFormulaRules.lean` |
+| `Φ until^k_q Ψ` | `untilI N k q P Q` (variant `untilIGuar` with given readings); guarantee `guar_untilI`. A discharged until is `untilIDone k Q` (`untilI_discharge_done`, or `untilIDone_init` for an until fulfilled at its allocation); guarantee `guar_untilIDone` | `Trace/TemporalFormula.lean`, `Trace/TemporalFormulaRules.lean` |
 | `finally^k Φ` | `finallyI N k q Q` | `Trace/TemporalFormula.lean` |
 | `obl∎ k` (discharged) | `Obl.discharged k` | `ProgramLogic/OblForest.lean` |
 | `tr$^ℓ_k m` (transfer credit) | `Obl.fuel k ℓ m` (the only kind of fuel) | `ProgramLogic/OblForest.lean` |
