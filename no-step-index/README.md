@@ -111,25 +111,57 @@ of `d = C d` are *deposit* (the invariant accepts a caller's opaque contract) an
 (the contract is recovered from the stored body), and the body is returned with no later.
 
 **The program logic** (`Program/`). Over any language of Iris-Lean (`Language`), any registry and
-any decoder. The step functional `wpPre S d` is that of Iris with the laters removed. The partial
-weakest precondition `wp S d J E e Φ` is taken *against an interface* `J` (`Iface`): the
-specification of the operations that the program uses and does not implement, those of the
-components it is linked with later. It is the greatest fixed point of "a step of the program, or
-an operation of `J`, whose continuations are again in `wp`" (proofs of loops are by coinduction,
-`wp_coind`, or by parameterized coinduction, `pwp` and `wp_pcoind`, whose hypothesis names only
-the loop heads). The empty interface `∅` gives the closed weakest precondition, the only one
-adequacy speaks of. For a *contextual* interface (`Iface.Contextual`; the empty one, and the
-interface `CallSpec.iface` of a specification of calls) `wp` has the bind rule and with it
-consequence and framing. *Linking* (`wp_link`, and `CallSpec.wp_link_call` for calls) turns a
-`wp` against `J` over `S`, with the handles of invariants named in a disjoint set `T`, into a
-`wp` against a residual interface over `S ∪ T`, once every operation is implemented there. The
-total `twp` is the least fixed point of the step functional (induction, `twp_ind`); `twp ⊢ wp`.
-All are relative to a domain `S` of names and a decoder `d`; a forked thread runs at the mask
-`S`; a closed weakest precondition over a domain is one over any larger domain
-(`wp_lift_domain`). The closed greatest fixed point `cwp` of `Program/Core.lean` is an
-implementation detail (`wp_empty`). Adequacy has two halves. The half inside the logic is generic (`Program/Adequacy.lean`: preservation along
+any decoder. The step functional `wpPre S d` is that of Iris with the laters removed. There is one
+partial weakest precondition, `pwp S d J X E e Φ`. Besides the mask, the expression and the
+postcondition it has a *world* (a domain `S` of invariant names and a decoder `d` from labels to
+propositions), an *interface* `J` (`Iface`: the specification of the operations that the program
+uses and does not implement, those of the components it is linked with later), and a *coinduction
+hypothesis* `X` (a family of configurations that may be assumed after a step). It is the greatest
+fixed point of "a step of the program, or an operation of `J`, whose continuations are in `X` or
+again in `pwp`". A plain specification is `pwp S d J ⊥ E e Φ`, with the empty hypothesis; it is
+usable under every hypothesis (`pwp_of_bot`). A loop is verified by `pwp_pcoind`, whose hypothesis
+names only the loop heads. The empty interface `∅` gives the closed weakest precondition, the
+only one adequacy speaks of. *Linking* (`pwp_link`, and `CallSpec.pwp_link_call` for calls) turns
+a `pwp` against `J` over `S`, with the handles of invariants named in a disjoint set `T`, into one
+against a residual interface over `S ∪ T`, once every operation is implemented there. The total
+`twp` is the least fixed point of the step functional (induction, `twp_ind`); `twp ⊢ pwp`. A
+forked thread runs at the mask `S`. The closed greatest fixed point `cwp` of `Program/Core.lean`
+is an implementation detail (`pwp_empty`).
+
+**Composition** (`Program/Compose.lean`, `Inv/WorldOrder.lean`, `Tower/Signature.lean`). Each
+parameter of `pwp` has an order, and for one class of interfaces `pwp` is monotone in all of them
+at once.
+
+* *Interfaces* form a lattice (`∅`, `∪`, `≤`; containment in a union is found by instance search,
+  `Iface.Sub`). An interface is *composable* (`Iface.Composable`) when it has no operation at a
+  value, its operations may be issued under an evaluation context with a frame, and it preserves
+  the families that are monotone in the mask. The empty interface is composable, a union of
+  composable interfaces is, and so is the interface `CallSpec.iface` of a specification of calls;
+  specifications of calls have `∅` and `∪` too. Against a composable interface `pwp` has bind,
+  consequence and framing.
+* *Worlds* are ordered by extension (`SubWorld S d S' d'`): the domain grows and every masked
+  update of the smaller world is one of the larger. Two facts generate the order: inclusion of
+  domains, and *locality of the decoder* (world satisfaction over `S` reads the decoder only at
+  the labels that names of `S` admit, `Registry.tag_admits`; so decoders that agree there,
+  `DecAgree`, give the same world). Worlds with compatible decoders have a common extension over
+  the union of their domains (`SubWorld.exists_join`).
+* *One theorem* (`pwp_mono_world`; `pwp_weaken`, `pwp_sub` in the form clients use): against a
+  composable interface, a specification proved in a world, at a mask, holds in every larger
+  world, against every larger interface, at every larger mask, with no disjointness condition. A
+  library states its specifications once, in the smallest world.
+* *Implementations* compose (`CallSpec.Implements`): the implementations of a union of call
+  specifications are the unions of implementations (`Implements.union`), and a first-order
+  specification (no callback, `CallSpec.FirstOrder`) passes through the link of another library
+  untouched (`Implements.pass`). Hence partial linking (`CallSpec.pwp_link_residual`) and the
+  simultaneous linking of libraries whose callbacks call each other (`CallSpec.pwp_link_union`).
+* *Decoders of separate libraries* combine by a sum of label signatures, in the style of "data
+  types à la carte" (`LabelIn`, `SubBlock`, `SubBlock.sum`, `SubBlock.Solves`): a library is
+  stated against any ambient signature that contains its labels and any decoder that solves its
+  block, and a program takes a solution of the sum.
+
+Adequacy has two halves. The half inside the logic is generic (`Program/Adequacy.lean`: preservation along
 steps, progress, postconditions). The half in the model is in the tower (`Tower/Adequacy.lean`):
-from ownership of a valid base, `wp_adequacy` gives that no reachable thread is stuck and that the
+from ownership of a valid base, `pwp_adequacy` gives that no reachable thread is stuck and that the
 result satisfies the postcondition, the invariance corollaries give facts about reachable states,
 and `twp_total` gives that the thread pool is strongly normalizing (every execution is finite,
 forked threads included). No step counting, credits or laters occur.
