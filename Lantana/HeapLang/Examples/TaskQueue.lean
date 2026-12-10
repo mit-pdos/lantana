@@ -411,7 +411,7 @@ theorem init_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (ℓ : Lay
   lwp_step HT HG HF
   lwp_expr_simp
   lwp_bind hl(v(&Queue.init) #()) HT
-  iapply hi (taskElem rt ℓ) i G _ $$ [HT HG Fi]
+  iapply hi (fun _ => taskElem rt ℓ) i G _ $$ [HT HG Fi]
   · iframe
   iintro %ql %γ ⟨HT, HG, IQI⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
