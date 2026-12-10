@@ -564,7 +564,7 @@ holds the task predicate of the successor; and `isTask rt ℓ` is the greatest f
 body, in which the predicate occurs only positively, so its rank stays `rt`. The greatest fixed
 point is enough, because termination comes from the fuel of the flag's obligation: the client's
 specification is then an induction on `n`. The cost is a variant of `TaskQueue` and both clients
-with their budget versions, about 1700 lines of proofs.
+with their budget versions; the four client files were 2222 lines at `e26bde2`.
 
 The ported `TaskQueue` covers tasks of a fixed rank that do not use their own queue
 (`LantanaTest/HeapLang/TaskQueueUse.lean`). The four files of the two clients are removed from
@@ -706,15 +706,15 @@ recommendation.
   lemmas still say `external`: `gMain_external_subset`, `gClient_external_subset`,
   `gCrash_external_subset`, `gEvents_external_subset`, `FlagStable.flagTrSpec_external_subset`
   and the four `always_toySpec_external_subset_*`. About twenty trace properties are still named
-  `…TrSpec` (`flagTrSpec`, `lockInvTrSpec`, `handoffInvTrSpec`, `taskQueueTrSpec`, …). Renaming
-  them is one pass with `docs/naming.md`.
+  `…TrSpec` (`flagTrSpec`, `lockInvTrSpec`, `handoffInvTrSpec`, `taskQueueTrSpec`, …), and
+  `Paradox.LwpNoLc` with `lwp_pure_step_no_lc` still says `lc`. Renaming them is one pass with
+  `docs/naming.md`.
 - Clean-ups:
   - the `omit` lines (§8) were inserted mechanically;
   - rank instances are named in several styles (`flagInv_hasRank`, `HasRank.fupd_cut`,
     `HasRank.inv`);
   - `GhostMapP.lean` and `MonoListP.lean` duplicate the library's `Ghost/Lib/`;
-  - `ClosedWorld.lean` declares global instances on `ULift Nat`;
-  - `docs/rocq.md` still names `UntilChain`.
+  - `ClosedWorld.lean` declares global instances on `ULift Nat`.
 - Outside the build: `scripts/fuel-study/proto/SizeBench.lean` imports the removed
   `TaskQueueClient`, and the prototypes under `scripts/fuel-study/` and `scripts/no-step-index/`
   were written against the step-indexed library. `docs/performance.md` is a measurement of the
@@ -722,34 +722,33 @@ recommendation.
 
 ## 8. Numbers
 
-Measured at `787e58b` against `e26bde2`, from the repository root. The `grep` counts at `e26bde2`
-were taken in a checkout whose `Lantana/` and `LantanaTest/` equal `e26bde2`.
+Measured at the head of the port against `e26bde2`, from the repository root.
 
 | | `e26bde2` | port |
 |---|---|---|
-| Lean files, lines in `Lantana/`, `LantanaTest/` | 276, 87637 | 287, 88077 |
+| Lean files, lines in `Lantana/`, `LantanaTest/` | 276, 87637 | 284, 86048 |
 | Lean files, lines in `no-step-index/NoStepIndex/` | 54, 19552 | 80, 27735 |
-| `omit` lines in `Lantana/`, `LantanaTest/` | 112 | 203 |
-| `set_option synthInstance.maxSize` | 1 | 12 |
-| `iloeb` | 44 | 4 |
+| `omit` lines in `Lantana/`, `LantanaTest/` | 112 | 204 |
+| `set_option synthInstance.maxSize` | 1 | 14 |
+| `iloeb` | 44 | 0 |
 | `lwp_coind as` | 0 | 24 |
 | `sorry`, `admit`, `axiom`, `native_decide` (port: with the library) | 0 | 0 |
 
-The port's `Lantana/` still includes seven files in the step-indexed form:
-`Trace/GuaranteeSaved.lean`, and both versions of `HandoffFlagStableClient`, `TaskQueueClient`
-and `TaskQueueFlagStableClient`. The four remaining `iloeb` are in the last two. ToyMach's loops
-use `wpHart_coind` and its siblings rather than `lwp_coind as`.
+Every file under `Lantana/` is imported by the root, and `lake test` builds every file under
+`LantanaTest/`. The port has fewer lines than the original because the four files of the
+reentrant clients, 2222 lines at `e26bde2`, are removed (§6). ToyMach's loops use `wpHart_coind`
+and its siblings rather than `lwp_coind as`.
 
-`git diff --shortstat e26bde2 HEAD -- Lantana LantanaTest no-step-index docs` gives 293 files,
-+25359/−15922:
+`git diff --shortstat e26bde2 HEAD`, by path:
 
 | Paths | Files | Lines |
 |---|---|---|
-| `Lantana`, `LantanaTest` | 208 | +16042/−15602 |
+| `Lantana`, `LantanaTest` and their root files | 223 | +16503/−18081 |
 | `no-step-index` | 82 | +8470/−244 |
-| `docs` | 3 | +847/−76 |
+| `docs`, `README.md` | 23 | +2733/−753 |
+| `scripts` | 3 | +27/−13 |
 
-Line counts are `git diff --shortstat` from the empty tree, restricted to `*.lean`. The commands:
+Line counts are of the `*.lean` files. The commands for the other rows of the first table:
 
 ```
 grep -rEn "^\s*omit\b" Lantana LantanaTest --include=*.lean | wc -l
@@ -760,4 +759,6 @@ grep -rEn --include=*.lean '\bsorry\b|\badmit\b|^\s*axiom\b|\bnative_decide\b' L
   Lantana.lean LantanaTest no-step-index/NoStepIndex | wc -l
 ```
 
-`lake test` passed at `1ecf19f`, before the last merges.
+At the head of the port, `lake build --wfail` (530 jobs), the build of the library alone (337
+jobs), `lake test`, `scripts/audit.sh`, `scripts/check-imports.sh` and `scripts/naming/lint.sh`
+pass.
