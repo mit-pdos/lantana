@@ -32,12 +32,21 @@ Reentrant calls go through the interface.
 of the ambient level, so a task may open every invariant of the level. The worker runs at the mask
 `cut b`.
 
-**Proofs.** The host-side code (`acquire`, `release`, `put`, `take`) is that of
-`TaskQueueCode.lean`, proved here directly on the queue's own invariant with the new body
-(`acquire_specF` and `release_specF` repeat the proofs of `Lock.acquire_spec` and
-`Lock.release_spec` at that body). `runTask`
-runs the task it takes out: the floor is eliminated (`floor_elim`, used by `iexact` through
-`fromAssumption_floor`) and the judgment, at the mask `E₀`, raised to the mask of the call.
+**Proofs.** The queue is the queue on a lock of `Examples/LockedQueue.lean` whose elements are
+tasks with their stored judgments:
+
+    taskResF r b E₀ J t        := ∃ f a, ⌜t = (f, a)⌝ ∗ storedTask r b E₀ J f a
+    queueContentF r b E₀ J c   := LockedQueue.content (taskResF r b E₀ J) c
+    isQueueF r b E₀ N q J      := LockedQueue.isQueue r N q (taskResF r b E₀ J)
+
+So the host-side code (`acquire`, `release`, `put`, `take`, of `TaskQueueCode.lean`) is proved
+once, there: `put_specF` and `take_specF` are `LockedQueue.put_spec` and `LockedQueue.take_spec`
+(the lock of `Examples/Lock.lean` called by its handle), `isQueueF_alloc` is
+`LockedQueue.isQueue_alloc` and `init_spec_of_workerF` is `LockedQueue.init_spec_of_worker`, and
+this file has no proof about the lock or the list of its own.
+`runTask` runs the task it takes out: the floor is eliminated (`floor_elim`, used by `iexact`
+through `fromAssumption_floor`) and the judgment, at the mask `E₀`, raised to the mask of the
+call.
 
 **Clients** (`mainFV`), each stored by `imodintro` for the floor:
 
@@ -70,6 +79,7 @@ open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
 open TaskQueue
+open Lock (lockBody)
 
 variable {I : Type} [Rank I] {U : Type → Type}
 
@@ -206,231 +216,84 @@ abbrev storedTask (J : QIface I U) (f a : Val) : QProp I U :=
 abbrev taskResF (J : QIface I U) (t : Val) : QProp I U :=
   iprop(∃ f a : Val, ⌜t = hl_val((&f, &a))⌝ ∗ storedTask r b E₀ J f a)
 
-/-- The content of the queue: the cell `c` holds a list of tasks, each with its stored
-judgment. -/
+/-- The content of the queue: the cell `c` holds a list of tasks, each with its stored judgment
+(`LockedQueue.content` at the element predicate `taskResF r b E₀ J`). It is the resource of the
+queue's lock. -/
 abbrev queueContentF (J : QIface I U) (c : Loc) : QProp I U :=
-  iprop(∃ ts : List Val, c ↦ listVal ts ∗ [∗list] t ∈ ts, taskResF r b E₀ J t)
+  LockedQueue.content (taskResF r b E₀ J) c
 
-/-- The body of the lock invariant. -/
+/-- The body of the lock invariant: the body of the invariant of the lock `l` of
+`Examples/Lock.lean` over the content of the queue. -/
 abbrev queueBodyF (J : QIface I U) (l c : Loc) : QProp I U :=
-  iprop(l ↦ hl_val(#true) ∨ (l ↦ hl_val(#false) ∗ queueContentF r b E₀ J c))
+  lockBody l (queueContentF r b E₀ J c)
 
 /-- The rank of the body is `r`, found by instance search, for every interface. -/
 example (J : QIface I U) (l c : Loc) : HasRank (queueBodyF r b E₀ J l c) r := inferInstance
 
-/-- The handle of the queue `q`: the lock invariant at the rank `r`, in the namespace `N`.
-Persistent, of rank `Rank.succ r`. -/
+/-- The handle of the queue `q`: a lock of `Examples/Lock.lean` of rank `r` in the namespace `N`
+that protects the content of the queue (`LockedQueue.isQueue` at the element predicate
+`taskResF r b E₀ J`). Persistent, of rank `Rank.succ r`. -/
 abbrev isQueueF (N : Name → Prop) (q : Val) (J : QIface I U) : QProp I U :=
-  iprop(∃ l c : Loc, ⌜q = hl_val((#l, #c))⌝ ∗ invP N (queueBodyF r b E₀ J l c))
+  LockedQueue.isQueue r N q (taskResF r b E₀ J)
 
 example (N : Name → Prop) (q : Val) (J : QIface I U) :
     HasRank (isQueueF r b E₀ N q J) (Rank.succ r) := inferInstance
 
 end Inv
 
-/-! ## The implementation: the lock, `put` and `take`
+/-! ## The operations: `put` and `take`
 
-The proofs of `TaskQueue.lean` for the new body, over any domain `S` and at any mask `E` that
-contain the names of the lock invariant. -/
+The queue on a lock by its handle (`LockedQueue.put_spec`, `LockedQueue.take_spec`: the lock of
+`Examples/Lock.lean` called by its handle), at the element predicate `taskResF r b E₀ J`, over any
+domain `S` and at any mask `E` that contain the names of the lock invariant. -/
 
 section Ops
 
 variable {S E : NSet (IName I)} [InvGS I QBase U] {r b : I} {E₀ : NSet (IName I)}
-  {N : Name → Prop} {J : QIface I U} {l c : Loc} {q : Val}
+  {N : Name → Prop} {J : QIface I U} {q : Val}
 
-/-- The accessor of the lock invariant. -/
-theorem queueInvF_acc (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r N) E) :
-    invP N (queueBodyF r b E₀ J l c) ⊢ fupd S (dec InvGS.interp) E (NSet.diff E (nspace r N))
-      iprop(queueBodyF r b E₀ J l c ∗
-        (queueBodyF r b E₀ J l c -∗ fupd S (dec InvGS.interp) (NSet.diff E (nspace r N)) E emp)) :=
-  invP_acc hNS hNE
-
-/-- The ghost allocation of a queue from its raw resources, for any ambient interface. -/
+/-- The ghost allocation of a queue from its raw resources, for any ambient interface
+(`LockedQueue.isQueue_alloc`). -/
 theorem isQueueF_alloc (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
     (hNS : NSet.Subset (nspace r N) S) :
     queueRaw q ⊢ fupd S (dec InvGS.interp) E E (isQueueF r b E₀ N q J) := by
-  iintro ⟨%l, %c, %hq, Hl, Hc⟩
-  imod invP_alloc (P := queueBodyF r b E₀ J l c) hN hNS $$ [Hl Hc] with #Hinv
-  · iright
-    isplitl [Hl]
-    · iexact Hl
-    · iexists []
-      isplitl [Hc]
-      · iexact Hc
-      · iempintro
-  imodintro
-  iexists l, c
-  isplitr
-  · ipureintro; exact hq
-  · iexact Hinv
+  iintro ⟨%l, %c, %hq, H⟩
+  subst hq
+  iapply LockedQueue.isQueue_alloc hN hNS $$ H
 
-variable (E r b E₀ N J l c) in
-/-- The coinduction hypothesis of `acquire`. -/
-abbrev acquireHypF : Cfg I U → QProp I U := fun a =>
-  iprop(⌜a = (E, hl(v(&acquireV) #l),
-    fun v => iprop(⌜v = hl_val(#())⌝ ∗ queueContentF r b E₀ J c))⌝ ∗
-    invP N (queueBodyF r b E₀ J l c))
-
-/-- One round of `acquire`. -/
-theorem acquireHypF_pwp (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r N) E)
-    (a : Cfg I U) :
-    acquireHypF E r b E₀ N J l c a ⊢
-      pwp S (dec InvGS.interp) ∅ (acquireHypF E r b E₀ N J l c) a.1 a.2.1 a.2.2 := by
-  iintro ⟨%ha, #Hinv⟩
-  subst ha
-  hl_rec
-  hl_bind
-  imod queueInvF_acc hNS hNE $$ Hinv with ⟨(Hl | ⟨Hl, Hcont⟩), Hclose⟩
-  · iapply pwp_xchg $$ Hl
-    iintro Hl
-    imod Hclose $$ [Hl]
-    · ileft; iexact Hl
-    imodintro
-    iapply pwp_pure_reshape_coind trivial
-    isplitr
-    · ipureintro; rfl
-    · iexact Hinv
-  · iapply pwp_xchg $$ Hl
-    iintro Hl
-    imod Hclose $$ [Hl]
-    · ileft; iexact Hl
-    imodintro
-    hl_pures
-    hl_value
-    isplitr
-    · ipureintro; rfl
-    · iexact Hcont
-
-/-- `acquire` spins until the lock is free and then holds the content of the queue. -/
-theorem acquire_specF (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r N) E) :
-    invP N (queueBodyF r b E₀ J l c) ⊢ pwp S (dec InvGS.interp) ∅ ⊥ E hl(v(&acquireV) #l)
-      (fun v => iprop(⌜v = hl_val(#())⌝ ∗ queueContentF r b E₀ J c)) := by
-  iintro #Hinv
-  iapply pwp_pcoind (acquireHypF_pwp (J := J) hNS hNE)
-  isplitr
-  · ipureintro; rfl
-  · iexact Hinv
-
-/-- `release` puts the content back and frees the lock. -/
-theorem release_specF (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r N) E) :
-    invP N (queueBodyF r b E₀ J l c) ⊢ queueContentF r b E₀ J c -∗
-      pwp S (dec InvGS.interp) ∅ ⊥ E hl(v(&releaseV) #l) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
-  iintro #Hinv Hcont
-  hl_rec
-  imod queueInvF_acc hNS hNE $$ Hinv with ⟨(Hl | ⟨Hl, -⟩), Hclose⟩ <;>
-  · iapply pwp_store $$ Hl
-    iintro Hl
-    imod Hclose $$ [Hl Hcont]
-    · iright
-      isplitl [Hl]
-      · iexact Hl
-      · iexact Hcont
-    imodintro
-    ipureintro; rfl
-
-/-- `put` at the host: acquire, push the task with its stored judgment, release. -/
+/-- `put` at the host: acquire, push the task with its stored judgment, release
+(`LockedQueue.put_spec`). -/
 theorem put_specF (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r N) E)
     {f a : Val} :
     isQueueF r b E₀ N q J ⊢ storedTask r b E₀ J f a -∗ pwp S (dec InvGS.interp) ∅ ⊥ E
       hl(v(&putV) v(&q) v((&f, &a))) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
-  iintro ⟨%l, %c, %hq, #Hinv⟩ HP
-  subst hq
-  hl_rec
-  hl_pures
-  hl_bind
-  iapply pwp_wand
+  iintro #Hq HP
+  iapply LockedQueue.put_spec hNS hNE
   isplitl []
-  · iapply acquire_specF hNS hNE
-    iexact Hinv
-  iintro %v ⟨%hv, ⟨%ts, Hc, Hts⟩⟩
-  subst hv
-  hl_pures
-  hl_bind
-  iapply pwp_load $$ Hc
-  iintro Hc
-  hl_pures
-  hl_bind
-  iapply pwp_store $$ Hc
-  iintro Hc
-  hl_pures
-  iapply release_specF hNS hNE $$ Hinv
-  iexists hl_val((&f, &a)) :: ts
-  isplitl [Hc]
-  · rw [listVal_cons]
-    iexact Hc
+  · iexact Hq
   isplitl [HP]
   · iexists f, a
     isplitr
     · ipureintro; rfl
     · iexact HP
-  · iexact Hts
+  · ipureintro; rfl
 
 variable (r b E₀ J) in
-/-- The postcondition of `take`. -/
+/-- The postcondition of `take`: the queue was empty, or a task comes out with its stored
+judgment (`LockedQueue.takePost` at `taskResF r b E₀ J`). -/
 abbrev takePostF (v : Val) : QProp I U :=
-  iprop(⌜v = hl_val(injl(#()))⌝ ∨ ∃ t : Val, ⌜v = hl_val(injr(&t))⌝ ∗ taskResF r b E₀ J t)
+  LockedQueue.takePost (taskResF r b E₀ J) v
 
-/-- `take`: acquire, pop the first task if there is one, release. -/
+/-- `take`: acquire, pop the first task if there is one, release (`LockedQueue.take_spec`). -/
 theorem take_specF (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r N) E) :
     isQueueF r b E₀ N q J ⊢
       pwp S (dec InvGS.interp) ∅ ⊥ E hl(v(&takeV) v(&q)) (takePostF r b E₀ J) := by
-  iintro ⟨%l, %c, %hq, #Hinv⟩
-  subst hq
-  hl_rec
-  hl_pures
-  hl_bind
-  iapply pwp_wand
+  iintro #Hq
+  iapply LockedQueue.take_spec hNS hNE
   isplitl []
-  · iapply acquire_specF hNS hNE
-    iexact Hinv
-  iintro %v ⟨%hv, ⟨%ts, Hc, Hts⟩⟩
-  subst hv
-  hl_pures
-  hl_bind
-  iapply pwp_load $$ Hc
-  iintro Hc
-  rcases ts with _ | ⟨t, ts⟩
-  · rw [listVal_nil]
-    hl_pures
-    hl_bind
-    iapply pwp_wand
-    isplitl [Hc Hts]
-    · iapply release_specF hNS hNE $$ Hinv
-      iexists []
-      isplitl [Hc]
-      · rw [listVal_nil]
-        iexact Hc
-      · iexact Hts
-    · iintro %v %hv
-      subst hv
-      hl_pures
-      hl_value
-      ileft
-      ipureintro; rfl
-  · rw [listVal_cons]
-    icases Hts with ⟨Ht, Hts⟩
-    hl_pures
-    hl_bind
-    iapply pwp_store $$ Hc
-    iintro Hc
-    hl_pures
-    hl_bind
-    iapply pwp_wand
-    isplitl [Hc Hts]
-    · iapply release_specF hNS hNE $$ Hinv
-      iexists ts
-      isplitl [Hc]
-      · iexact Hc
-      · iexact Hts
-    · iintro %v %hv
-      subst hv
-      hl_pures
-      hl_value
-      iright
-      iexists t
-      isplitr
-      · ipureintro; rfl
-      · iexact Ht
+  · iexact Hq
+  · iintro %v H
+    iexact H
 
 end Ops
 
@@ -511,40 +374,23 @@ theorem worker_specF (hrb : r < b) (hE₀ : NSet.Subset E₀ (cut b)) :
   · iapply pwp_workerF (r := r) hE₀
 
 /-- Creating a queue with its worker in a larger program, at the level `b`: as
-`TaskQueue.init_spec_of_worker`, with the handle of the floor queue. -/
+`TaskQueue.init_spec_of_worker`, with the handle of the floor queue
+(`LockedQueue.init_spec_of_worker` at `taskResF r b E₀ (J q)`). -/
 theorem init_spec_of_workerF {J : Val → QIface I U} {J₀ : QIface I U}
     {X : Cfg I U → QProp I U} {E : NSet (IName I)} {Φ : Val → QProp I U}
     (h : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
     iprop(∀ q, isQueueF (U := U) r b E₀ N q (J q) -∗
         pwpAt b J₀ X (cut b) hl(v(&workerV) v(&q)) (fun _ => iprop(True)) ∗ Φ q) ⊢
       pwpAt b J₀ X E hl(v(&initV) #()) Φ := by
-  have hNS : NSet.Subset (nspace r N) (cut b) := nspace_subset_cut h
   iintro H
-  hl_rec
-  hl_pures
-  hl_bind
-  iapply pwp_alloc
-  iintro %c Hc
-  hl_bind
-  iapply pwp_alloc
-  iintro %l Hl
-  hl_pures
-  imod isQueueF_alloc (q := hl_val((#l, #c))) (E₀ := E₀) (J := J hl_val((#l, #c))) hN hNS
-    $$ [Hl Hc] with #Hq
-  · iexists l, c
-    isplitr
-    · ipureintro; rfl
-    isplitl [Hl]
-    · iexact Hl
-    · rw [listVal_nil]
-      iexact Hc
-  ihave ⟨Hw, HΦ⟩ := H $$ %hl_val((#l, #c)) Hq
-  iapply pwp_fork_hyp_reshape $$ [Hw]
+  iapply LockedQueue.init_spec_of_worker (T := fun q => taskResF r b E₀ (J q)) hN
+    (nspace_subset_cut h)
+  iintro %q #Hq
+  ihave ⟨Hw, HΦ⟩ := H $$ %q Hq
+  isplitl [Hw]
   · iright
     iexact Hw
-  · hl_pures
-    hl_value
-    iexact HΦ
+  · iexact HΦ
 
 /-- Creating one queue linked alone, with the worker linked, at the level `b`. -/
 theorem init_specF (h : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
@@ -905,7 +751,7 @@ variable [InvGS I QBase U] {r b : I} {E₀ : NSet (IName I)} {N : Name → Prop}
 theorem isQueueF_entails_tag :
     isQueueF r b E₀ N q J ⊢
       ∃ (k : IName I) (c : Label I QBase U), ⌜k.1 = r⌝ ∧ Registry.tag k c := by
-  iintro ⟨%l, %c, -, Hinv⟩
+  iintro ⟨%l, %c, -, %l', -, Hinv⟩
   icases invP_nspace.1 $$ Hinv with ⟨%i, -, #Ht⟩
   iexists (r, i), _
   isplit
@@ -920,6 +766,9 @@ theorem isQueueF_holds_cell {l c : Loc} {i : Name} (hi : N i) :
     _ (invP_holds_cell hi)
   iintro #H
   iexists l, c
+  isplitr
+  · ipureintro; rfl
+  iexists l
   isplitr
   · ipureintro; rfl
   · iexact H
