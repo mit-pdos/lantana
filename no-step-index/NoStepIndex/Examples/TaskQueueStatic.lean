@@ -44,13 +44,13 @@ the namespace `M` at that rank, so its names are `nspace (Rank.succ r) M` and th
 
 | Iris | here |
 |---|---|
-| `inv N P`, the handle of one invariant | `tok γ q`: a persistent token, of rank zero |
-| `wsat`: the bodies of all allocated invariants | `queueFam`: one invariant that holds the handles `isQueue r N q J` of the registered queues, of rank `Rank.succ r` |
-| allocation of `inv N P`, at any time | the implementation of `init`: `isQueue_alloc`, then `invFam_register` (which gives the token) |
-| opening `inv N P` with its handle | `invFam_lookup`: the master invariant and the token give the queue's handle, whose lock invariant is then opened (`queue_implements`) |
-| `wsat`, owned from the start | the master invariant, allocated before the program starts (`queueFam_alloc`, from `tokAuth γ []`, from the free registries `tokFree []` of the initial base) |
-| `newQueue` returning the handle | the creation call `init #()` (`initCalls γ`): returns `q` and `tok γ q` |
-| `put`, `runTask` with the handle | the calls of the family: `put q`, `runTask q` with `tok γ q` |
+| `inv N P` (one queue's handle) | `tok γ q`: a persistent token, of rank zero |
+| `wsat` (all invariants' bodies) | the master invariant `queueFam`: the queues' handles `isQueue` |
+| allocation of `inv N P` | in the call `init`: `isQueue_alloc`, then `invFam_register` |
+| opening `inv N P` | `invFam_lookup` (master invariant and token), then `queue_implements` |
+| `wsat` at the start of a run | `queueFam_alloc` from `tokAuth γ []`, from `tokFree []` |
+| creation, returning the handle | the call `init #()` (`initCalls γ`): returns `q` and `tok γ q` |
+| a call with the handle | a call of the family: `put q`, `runTask q` with `tok γ q` |
 
 **The implementation, stated once** (`queueLib_implements`): for every composable ambient
 interface `J` that preserves fitting at `r` and contains the interface of the library, and every
