@@ -611,7 +611,68 @@ Not done: registering at run time a specification together with the proof of its
 level, which fit at the rank of the master invariant (`fits_pwpAt`); a judgment over the linked
 world, which contains the master invariant, is outside that lemma.
 
-### 11.5 For the port
+### 11.5 Instances indexed by propositions
+
+The interface of one lock, `lockIface l P`, is indexed by the proposition `P` it protects, and
+`P` is arbitrary. The static form of §11.4 indexes instances by first-order data, and `P`
+comes from a table. Which of the two a client lemma is written against does not have to be
+chosen: a lemma is stated per instance, against every interface that contains `lockIface l P`,
+and a *handle* removes that interface, whatever way the instance was obtained
+(`Examples/LockHandle.lean`):
+
+    handle ∗ pwp S d (lockIface l P ∪ J) X E e Φ  ⊢  pwp S d J X E e Φ
+
+| the rank of `P` | handle | created | condition |
+|---|---|---|---|
+| below the level of the code that uses the lock | the invariant `isLock s N l P` | at run time, by any code of that level, for any `P` | none on `P`; `J` keeps the names of the lock (`pwp_of_isLock`) |
+| the level of the code that uses the lock | `isLockAt γ Res l P`, of rank zero | at run time, by a call of the static library | `P` is an entry of the table `Res`, up to equivalence (`InTable`, by instance search) |
+| the level of the code that uses the lock | none: the instance is in the interface | before the link | none on `P` |
+
+The first line is Iris's `is_lock`: when the resource is below the code that uses the lock, no
+interface is involved. The second is the case that needs a library: the resource holds
+judgments of the level of its users (the slot of the test below holds a task of the queue the
+users are in). `isLockAt γ Res l P := ∃ x, tok γ (l, x) ∗ ⌜Res x ⊣⊢ P⌝` hides the entry: the
+rules for creation, `acquire` and `release` mention `P` only (`pwp_newLock_at`,
+`pwp_acquire_at`, `pwp_release_at`), the handle is persistent and fits everywhere, and tables
+are composed by sums, with the membership of an entry found by instance search
+(`Table.ofLoc`, `Table.sum`). The general form, for any family of call specifications, is
+`CallSpec.handle` with `CallSpec.pwp_of_handle` (`Program/Compose.lean`).
+
+The tests: one critical section, specified once per instance, is used with a table handle,
+with a direct handle and at a link (`crit_spec`, `crit_at`, `crit_isLock`, `crit_linked`). A
+task `maker` of the queue creates, each time it runs, a cell and a lock that protects "the
+cell holds a runnable task of the queue's level", and gives the handle to two tasks that it
+puts into the queue; they take the stored task out under the lock and put it into the queue.
+This is one proof, generic in the table, safe from the empty heap (`mainSlot_safe`), and it
+holds as it is at the sum of two tables, in a program that also has a counter with a lock
+(`mainBoth_safe`).
+
+**What cannot be combined.** A handle created at run time, that fits at the level of its
+users, for a proposition of that level that is in no table.
+
+* The table cannot be made large enough: for every table there is a proposition of rank zero
+  that is equivalent to none of its entries (`exists_not_entry`,
+  `Tower/NoUniversalTable.lean`; Cantor's argument on the tokens).
+* A handle that carries `P` as data is ghost state that holds `P`, and ghost state of a rank
+  holds propositions of lower ranks only. That restriction is what the tower has in place of
+  the later. So such a handle sits one rank above `P`, which is the first line of the table.
+* In no form may the resource of a lock contain code that uses that lock: with a table or at a
+  link the definition would be circular (the table would mention the interface of the library
+  over itself). A resource that could do so, with handles created at run time, is the setting
+  of the known paradox of invariants without a later. This paradox has not been replayed
+  against these interfaces.
+
+A proposition of the level that is in no table can be attached to an instance through a
+parameter of the judgment only. The interface of one instance at a link is that. A dynamic
+form is conceivable: creation as an operation whose continuation is verified against the
+interface extended with the new instance. It is not built, and it would not have modular
+rules as the judgment stands: the operation captures the continuation of its thread, so the
+interface is not composable (no bind across a creation, and the linking theorem asks for a
+composable client interface), and a function that creates an instance would need a
+specification in continuation form. It would take an index of the judgment for the instances
+in scope.
+
+### 11.6 For the port
 
 This is a statement about the prototype. Lantana's `lwp` has no interface parameter, and the
 lane's files follow §2 to §7.
@@ -620,6 +681,7 @@ Decided on 2026-12-10: the port takes the interface. What the prototype offers i
 order in which the pieces depend on each other: the judgment against an interface with its
 linking theorem (`Program/WeakestPre.lean`); the composition layer (`Program/Compose.lean`); the
 level form, in which the decoder is the development's and the domain is a cut, which matches
-the port's `InvGS` and `InvDomain.cut` (`Tower/Level.lean`); and the static form of §11.4. The
+the port's `InvGS` and `InvDomain.cut` (`Tower/Level.lean`); the static form of §11.4; and the
+handles of §11.5. The
 prototype is for safety only: nothing here says how obligations, fuel and fairness pass through
 an interface.

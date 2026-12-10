@@ -57,8 +57,8 @@ same lemma is used however the instance was obtained, through handles in the sty
 
 ## What is not shown
 
-* **`pwp_of_isLock` for every composable `J`.** The brief's statement asks only `[J.Composable]`;
-  it is not derivable in general: an operation of `J` may hand a callback over at a mask without
+* **`pwp_of_isLock` for every composable `J`.** With `[J.Composable]` alone the statement is not
+  derivable in general: an operation of `J` may hand a callback over at a mask without
   the lock's names, and the callback may call `acquire` there, where the lock invariant cannot be
   opened. The statement here adds `[J.PersFrame]` and `[J.KeepsNames (nspace s N)]`.
 * **Resources that are not entries of a table.** `isLockAt` hides the entry, not the table: the
