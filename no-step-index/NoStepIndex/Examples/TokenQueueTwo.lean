@@ -31,7 +31,8 @@ boolean, the postcondition `True`.
 
 `mainTwo_spec` is one client of the table's interface, `mainTwo_safe` its closed safety by
 `Closures.fn_adequacy` (the locks of the two queues and the flag at rank `0`, the table at the
-level `1`, the program at the level `2`). -/
+level `1`, the program at the level `2`). The main program is stepped with `hl_pures_to_closure`,
+which stops before the closure expression of `ping`, where `ping_create` applies. -/
 
 noncomputable section
 

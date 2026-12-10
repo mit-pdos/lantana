@@ -48,7 +48,12 @@ every other entry (the entry `#1` of `decr`) it is a private cell that travels w
    the table fits at the level `1` (`tableFits_t`); the bodies open invariants of rank `0`, so
    the table's level is above `0` (`hr`); the closed program is at the level `2`
    (`fn_adequacy` links at `r + 1`). The rank of the queue's lock is that of the preconditions,
-   whatever code the tokens name. -/
+   whatever code the tokens name.
+
+The main program is stepped with `hl_pures_to_closure`, which stops before each closure
+expression that is not applied at once: there the creation rule (`decr_create`,
+`helper_create`) applies. `hl_pures` would step the closure expression to its value, with no
+token made. -/
 
 noncomputable section
 

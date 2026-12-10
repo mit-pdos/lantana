@@ -100,7 +100,12 @@ example {γ : Nat} {Pre : Val → Val → FProp I U} [∀ x a, HasRank (Pre x a)
       HasRank (isTQ Rank.zero N γ Pre q) (Rank.succ Rank.zero) :=
   ⟨inferInstance, inferInstance⟩
 
-/-! ## `put` and `take` -/
+/-! ## `put` and `take`
+
+The code of `put` and `take` runs no token: it is closed. Each proof is a closed judgment
+(against the empty interface, at the empty hypotheses), which holds against every interface and
+at every pair of hypotheses (`gwp_of_empty`, `gwp_hyp_mono`); the lock is used through its
+closed rules as they are. -/
 
 section Ops
 
@@ -108,13 +113,15 @@ variable {S E : NSet (IName I)} {D : (r : I) → U (Carrier FBase U r) → FProp
   {N : Name → Prop} {γ : Nat} {Pre : Val → Val → FProp I U} [∀ x a, HasRank (Pre x a) s]
   {q : Val} {J : FIface I U} {X Y : Cfg I U → FProp I U} {Φ : Val → FProp I U}
 
-/-- **`put`**: acquire the queue's lock, push the token of `f` at the entry `x` with the
-precondition `Pre x a`, release. -/
+/-- **`put`**, against every interface and at any hypotheses: acquire the queue's lock
+(`Lock.acquire_spec`), push the token of `f` at the entry `x` with the precondition `Pre x a`
+onto the list in the cell, release (`Lock.release_spec`). -/
 theorem put_spec (hNS : NSet.Subset (nspace s N) S) (hNE : NSet.Subset (nspace s N) E)
     {f a x : Val} :
     iprop(isTQ s N γ Pre q ∗ fnTok γ f x ∗ Pre x a ∗ Φ hl_val(#())) ⊢
       gwp S (dec D) J X Y E hl(v(&putV) v(&q) v((&f, &a))) Φ := by
-  refine Entails.trans ?_ (gwp_hyp_mono (fun _ => false_elim) fun _ => .rfl)
+  refine Entails.trans ?_ ((gwp_hyp_mono (fun _ => false_elim) fun _ => false_elim).trans
+    gwp_of_empty)
   iintro ⟨⟨%l, %c, %hq, #Hl⟩, #Htok, HP, HΦ⟩
   subst hq
   hl_rec
@@ -122,8 +129,7 @@ theorem put_spec (hNS : NSet.Subset (nspace s N) S) (hNE : NSet.Subset (nspace s
   hl_bind
   iapply pwp_wand
   isplitl []
-  · iapply gwp_of_empty
-    iapply Lock.acquire_spec hNS hNE $$ Hl
+  · iapply Lock.acquire_spec hNS hNE $$ Hl
   iintro %v ⟨%hv, ⟨%ts, Hc, Hts⟩⟩
   subst hv
   hl_pures
@@ -137,8 +143,7 @@ theorem put_spec (hNS : NSet.Subset (nspace s N) S) (hNE : NSet.Subset (nspace s
   hl_pures
   iapply pwp_wand
   isplitl [Hc Hts HP]
-  · iapply gwp_of_empty
-    iapply Lock.release_spec hNS hNE $$ Hl
+  · iapply Lock.release_spec hNS hNE $$ Hl
     iexists hl_val((&f, &a)) :: ts
     isplitl [Hc]
     · rw [listVal_cons]
@@ -161,11 +166,13 @@ precondition. -/
 abbrev takePost (v : Val) : FProp I U :=
   iprop(⌜v = hl_val(injl(#()))⌝ ∨ ∃ t : Val, ⌜v = hl_val(injr(&t))⌝ ∗ taskTok γ Pre t)
 
-/-- **`take`**: acquire the queue's lock, pop the first token if there is one, release. -/
+/-- **`take`**, against every interface and at any hypotheses: acquire the queue's lock, pop the
+first token with its precondition if there is one, release. -/
 theorem take_spec (hNS : NSet.Subset (nspace s N) S) (hNE : NSet.Subset (nspace s N) E) :
     iprop(isTQ s N γ Pre q ∗ ∀ v, takePost γ Pre v -∗ Φ v) ⊢
       gwp S (dec D) J X Y E hl(v(&takeV) v(&q)) Φ := by
-  refine Entails.trans ?_ (gwp_hyp_mono (fun _ => false_elim) fun _ => .rfl)
+  refine Entails.trans ?_ ((gwp_hyp_mono (fun _ => false_elim) fun _ => false_elim).trans
+    gwp_of_empty)
   iintro ⟨⟨%l, %c, %hq, #Hl⟩, HΦ⟩
   subst hq
   hl_rec
@@ -173,8 +180,7 @@ theorem take_spec (hNS : NSet.Subset (nspace s N) S) (hNE : NSet.Subset (nspace 
   hl_bind
   iapply pwp_wand
   isplitl []
-  · iapply gwp_of_empty
-    iapply Lock.acquire_spec hNS hNE $$ Hl
+  · iapply Lock.acquire_spec hNS hNE $$ Hl
   iintro %v ⟨%hv, ⟨%ts, Hc, Hts⟩⟩
   subst hv
   hl_pures
@@ -187,8 +193,7 @@ theorem take_spec (hNS : NSet.Subset (nspace s N) S) (hNE : NSet.Subset (nspace 
     hl_bind
     iapply pwp_wand
     isplitl [Hc Hts]
-    · iapply gwp_of_empty
-      iapply Lock.release_spec hNS hNE $$ Hl
+    · iapply Lock.release_spec hNS hNE $$ Hl
       iexists []
       isplitl [Hc]
       · rw [listVal_nil]
@@ -211,8 +216,7 @@ theorem take_spec (hNS : NSet.Subset (nspace s N) S) (hNE : NSet.Subset (nspace 
     hl_bind
     iapply pwp_wand
     isplitl [Hc Hts]
-    · iapply gwp_of_empty
-      iapply Lock.release_spec hNS hNE $$ Hl
+    · iapply Lock.release_spec hNS hNE $$ Hl
       iexists ts
       isplitl [Hc]
       · iexact Hc
@@ -230,7 +234,13 @@ theorem take_spec (hNS : NSet.Subset (nspace s N) S) (hNE : NSet.Subset (nspace 
 
 end Ops
 
-/-! ## `runTask`, the worker, `init` -/
+/-! ## `runTask`, the worker, `init`
+
+These call a token, so the interface contains the table's (`Iface.Sub (fnIface r γ Pre Post) J`);
+nothing else is asked of it. The queue's preconditions `QPre` need only entail the table's `Pre`
+(`hPre`; `fun _ _ => .rfl` for a queue of the table's own preconditions). The judgments hold at
+any hypotheses: their proofs use none (`gwp_hyp_mono`), except the worker's, which is its own
+coinduction. -/
 
 section Run
 
@@ -239,15 +249,15 @@ variable {S E : NSet (IName I)} {D : (r : I) → U (Carrier FBase U r) → FProp
   {Post : Val → Val → Val → FProp I U} {J : FIface I U} [Iface.Sub (fnIface r γ Pre Post) J]
   {q : Val} {X Y : Cfg I U → FProp I U} {Φ : Val → FProp I U}
 
-/-- **`runTask`**: take a token out (`take_spec`) and call it (`pwp_fn_call`), at a mask that
-contains `cut r`. The result is `#()` (the queue was empty) or a value of the postcondition of the
-call. -/
+/-- **`runTask`**: take a token out (`take_spec`) and call it (`pwp_fn_call`, with the table's
+precondition from the queue's by `hPre`), at a mask that contains `cut r`. The result is `#()`
+(the queue was empty) or a value of the postcondition of the call. -/
 theorem runTask_spec (hPre : ∀ x a, QPre x a ⊢ Pre x a)
     (hNS : NSet.Subset (nspace s N) S) (hNE : NSet.Subset (nspace s N) E)
     (hrE : NSet.Subset (cut r) E) :
     iprop(isTQ s N γ QPre q ∗ (Φ hl_val(#()) ∧ ∀ x a v, Post x a v -∗ Φ v)) ⊢
       gwp S (dec D) J X Y E hl(v(&runTaskV) v(&q)) Φ := by
-  refine Entails.trans ?_ (gwp_hyp_mono (fun _ => false_elim) fun _ => .rfl)
+  refine Entails.trans ?_ (gwp_hyp_mono (fun _ => false_elim) fun _ => false_elim)
   iintro ⟨#Hq, HΦ⟩
   hl_rec
   hl_bind
@@ -273,9 +283,10 @@ theorem runTask_spec (hPre : ∀ x a, QPre x a ⊢ Pre x a)
 
 include Post in
 /-- **The worker** runs the tokens of the queue for ever (postcondition `False`), at a mask that
-contains `cut r` and the names of the queue's lock. By coinduction (`gwp_cofix_indexed`): one
-round, `runTask` and the β-step back to the call of the worker, ends in the guarded
-hypothesis. -/
+contains `cut r` and the names of the queue's lock. By coinduction (`gwp_cofix_indexed`, at the
+guarded hypothesis of the statement): one round, `runTask` and the β-steps back to the call of
+the worker, ends in the guarded hypothesis, which the β-step of the call has made usable at
+once (`hl_rec`, `gwp_base`). -/
 theorem worker_spec (hPre : ∀ x a, QPre x a ⊢ Pre x a)
     (hNS : NSet.Subset (nspace s N) S) (hNE : NSet.Subset (nspace s N) E)
     (hrE : NSet.Subset (cut r) E) :
@@ -303,13 +314,14 @@ theorem worker_spec (hPre : ∀ x a, QPre x a ⊢ Pre x a)
 
 include Post in
 /-- **`init`**: allocate the cell of the list and the lock cell, allocate the lock invariant over
-the empty list of tokens (`Lock.isLock_alloc`), fork the worker (at the mask `S`, which contains
-`cut r` and the names of the lock), and return the queue with its handle. -/
+the empty list of tokens (`Lock.isLock_alloc`), fork the worker (`worker_spec`, at the mask `S`,
+which contains `cut r` and the names of the lock), and return the queue with its handle. The
+handle mentions no interface, so `init` may come before or after anything the tasks call. -/
 theorem init_spec (hPre : ∀ x a, QPre x a ⊢ Pre x a)
     (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hNS : NSet.Subset (nspace s N) S)
     (hrS : NSet.Subset (cut r) S) :
     iprop(∀ q, isTQ s N γ QPre q -∗ Φ q) ⊢ gwp S (dec D) J X Y E hl(v(&initV) #()) Φ := by
-  refine Entails.trans ?_ (gwp_hyp_mono (fun _ => false_elim) fun _ => .rfl)
+  refine Entails.trans ?_ (gwp_hyp_mono (fun _ => false_elim) fun _ => false_elim)
   iintro HΦ
   hl_rec
   hl_pures
@@ -351,7 +363,8 @@ end Run
 
 /-- **A token is a task.** A token of the table with its precondition gives the weakest
 precondition of the call that the storing queue of `Examples/TaskQueue.lean` stores
-(`TaskQueue.taskWp`), against any interface that contains the table's: the rule of calls. -/
+(`TaskQueue.taskWp`), against any interface that contains the table's, for every postcondition
+of the table: the rule of calls (`pwp_fn_call`). So the two kinds of queue can be mixed. -/
 theorem taskWp_of_tok [InvGS I FBase U] {r : I} {γ : Nat} {Pre : Val → Val → FProp I U}
     {Post : Val → Val → Val → FProp I U} {J : FIface I U} [Iface.Sub (fnIface r γ Pre Post) J]
     {f a x : Val} :
