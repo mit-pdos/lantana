@@ -6,7 +6,7 @@ import NoStepIndex.Fixpoint.Calculations
 
 /-! # An exact same-invariant weakest precondition, on the real logic
 
-The calculation of `docs/positive-recursion-and-wp-inside-invariants.md` ("note 2"), §2, with
+The calculation of `docs/positive-recursion-and-cwp-inside-invariants.md` ("note 2"), §2, with
 the real total weakest precondition of HeapLang in the tower, where
 `NoStepIndex/Fixpoint/Calculations.lean` has an abstract contract.
 
@@ -30,7 +30,7 @@ closed-region calling convention: the handle is the premise, the mask is the who
 | monotone on the sets containing `0` | `cellF_mono` (`not_monotone_cellF` on all sets) |
 | its unique fixed point is the evens | `cellF_fixed_iff` |
 | the spatial form of the body | `cellDec_even_unfold` |
-| opening on `8` gives the write of `6` | `client_wp` |
+| opening on `8` gives the write of `6` | `client_cwp` |
 | under `I = {0, 8}` the write of `6` fails | `not_wspec_zero_eight_six` |
 | the read–modify–write counterexample | `vspec_iff`, `not_monotone_vspec`, `not_antitone_vspec` |
 
@@ -38,7 +38,7 @@ closed-region calling convention: the handle is the premise, the mask is the who
   invariant around the atomic store, write, close with `k`. (⟹) adequacy, `cellInv_adequacy`:
   from a heap with the one cell `l` holding some `x ∈ J`, allocate the invariant, apply the
   contract, run the one store step (`erasedSteps_of_baseStep`), and at the final state reopen
-  the invariant and compare its content with the heap authority (`wp_invariance`): `k ∈ J`.
+  the invariant and compare its content with the heap authority (`cwp_invariance`): `k ∈ J`.
 * The decoder equation (`cellDec_even_unfold`): for `D := cellDec Even`,
   `D r (.cell l) ⊣⊢ ∃ x, l ↦# x ∗ ⌜x = 0 ∨ ∃ k, x = k + 2 ∧
     (⊢ cellInv N r l -∗ twp S (dec D) S (#l ← #k) (fun _ => True))⌝`:
@@ -46,7 +46,7 @@ closed-region calling convention: the handle is the premise, the mask is the who
   same invariant at this same decoder. As in the note, the decoder is the familiar "the cell is
   even", fixed first; the equation is a theorem, and it is what gives the self-relative
   specification its meaning.
-* The client `if !#l = #8 then #l ← #6 else #()` (`client_wp`) is proved from that equation
+* The client `if !#l = #8 then #l ← #6 else #()` (`client_cwp`) is proved from that equation
   alone: it opens the invariant for the load, takes out the contract for `6` as a pure fact when
   it reads `8`, closes, and runs the retained contract for the store. The contract reopens the
   invariant itself, so it stays valid if other threads change the cell in between.
@@ -65,7 +65,7 @@ the decoder, the handle and its two laws).
   quantifier"); `abbrev` fixes it.
 * *A contract stated as a validity* (`def Wspec … := ⊢ …`) needs `unfold Wspec` before `iintro`
   ("not an emp valid"); applying one is `h.trans …` or `iapply h`.
-* *Adequacy statements do not infer the logic's parameters.* `wp_invariance` applied to
+* *Adequacy statements do not infer the logic's parameters.* `cwp_invariance` applied to
   `hinit.trans ?_` needs the domain, the decoder and the postcondition written out
   (`(S := S) (d := dec (cellDec J)) (Φ := Φ)`), and its premise must have no metavariables left
   ("istart does not support creating mvars").
@@ -175,12 +175,12 @@ cell, run the program, reopen the invariant at the final state and compare its c
 heap.) -/
 theorem cellInv_adequacy {e : Exp} {Φ : Val → CProp I} {x y : Nat} {es' : List Exp}
     {σ' : State} (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hNS : NSet.Subset (nspace r N) S)
-    (he : ⊢ cellInv N r l -∗ wp S (dec (cellDec J)) S e Φ) (hx : J x)
+    (he : ⊢ cellInv N r l -∗ cwp S (dec (cellDec J)) S e Φ) (hx : J x)
     (hsteps : ([e], initState l x) -·->ₜₚ* (es', σ'))
     (hy : heapOf σ' l = some (some hl_val(#y))) : J y := by
   have hσ : heapOf (initState l x) l = some (some hl_val(#x)) := heapOf_cellState_self _ _
   obtain ⟨b, hb, hinit⟩ := exists_heap_init_one (I := I) (G := Unit) (U := CellU) hσ
-  refine wp_invariance (S := S) (d := dec (cellDec J)) (Φ := Φ) (E := NSet.diff S (nspace r N))
+  refine cwp_invariance (S := S) (d := dec (cellDec J)) (Φ := Φ) (E := NSet.diff S (nspace r N))
     hb (hinit.trans ?_) hsteps
   iintro ⟨HSI, Hl⟩
   imod cellInv_alloc (J := J) hN hNS $$ [Hl] with #Hinv
@@ -228,7 +228,7 @@ the cell holding an admissible `x`, after the one step of the store. -/
 theorem wspec_iff_imp (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
     (hNS : NSet.Subset (nspace r N) S) {k : Nat} :
     Wspec S N r l J k ↔ ((∃ x, J x) → J k) :=
-  ⟨fun h ⟨x, hx⟩ => cellInv_adequacy (x := x) hN hNS (h.trans (wand_mono_right twp_wp)) hx
+  ⟨fun h ⟨x, hx⟩ => cellInv_adequacy (x := x) hN hNS (h.trans (wand_mono_right twp_cwp)) hx
     (erasedSteps_of_baseStep (.storeS _ _ _ _ (heapOf_initHeap_one_self _ _ _)))
     (heapOf_initHeap_one_self _ _ _),
    wspec_of_imp hNS⟩
@@ -309,8 +309,8 @@ def client (l : Loc) : Exp := hl(if !#l = #8 then #l ← #6 else #())
 /-- The client is safe, by the decoder equation alone: opening the invariant for the load on `8`
 yields the contract of the write of `6`, a pure fact retained after closing; the store then runs
 that contract, which reopens the invariant itself. -/
-theorem client_wp (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hNS : NSet.Subset (nspace r N) S) :
-    cellInv N r l ⊢ wp S (dec (cellDec Even)) S (client l) (fun _ => iprop(True)) := by
+theorem client_cwp (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hNS : NSet.Subset (nspace r N) S) :
+    cellInv N r l ⊢ cwp S (dec (cellDec Even)) S (client l) (fun _ => iprop(True)) := by
   have hD := cellDec_even_unfold (S := S) (N := N) (r := r) (l := l) hN hNS
   iintro #Hinv
   unfold client
@@ -318,7 +318,7 @@ theorem client_wp (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hNS : NSet.S
   -- open the invariant around the load, and unfold its body by the decoder equation
   imod cellInv_acc (J := Even) hNS hNS $$ Hinv with ⟨Hd, Hclose⟩
   icases hD.1 $$ Hd with ⟨%x, Hl, %hx⟩
-  iapply wp_load $$ Hl
+  iapply cwp_load $$ Hl
   iintro Hl
   -- close it with the same content; the pure fact `hx` stays with us
   imod Hclose $$ [Hl]
@@ -336,7 +336,7 @@ theorem client_wp (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hNS : NSet.S
     obtain rfl : k = 6 := by omega
     isimp only [show decide (((8 : Nat) : Int) = 8) = true from rfl]
     hl_pures
-    iapply twp_wp
+    iapply twp_cwp
     iapply hW
     iexact Hinv
   · isimp only [show decide ((x : Int) = 8) = false from decide_eq_false (by omega)]
@@ -371,7 +371,7 @@ theorem vspec_iff (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hNS : NSet.S
   have hcast : ∀ x : Nat, ((x + 2 : Nat) : Int) = (x : Int) + 2 := fun x => by omega
   constructor
   · intro h x hx
-    refine cellInv_adequacy (x := x) hN hNS (h.trans (wand_mono_right twp_wp)) hx
+    refine cellInv_adequacy (x := x) hN hNS (h.trans (wand_mono_right twp_cwp)) hx
       (erasedSteps_of_baseStep (.faaS _ _ 2 _ (heapOf_initHeap_one_self _ _ _))) ?_
     rw [heapOf_initHeap_one_self, hcast]
   · intro h

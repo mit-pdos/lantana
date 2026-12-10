@@ -49,11 +49,11 @@ on any hart `h'` into `V`, the configuration is in `W`. It is `yield_spec` betwe
 the restores. In xv6's proof the contract is a guarded recursive predicate stored next to the trap
 vector, since the code it returns to is verified against it; here it is not stored at all.
 
-**Interruptible instructions** (`step_user`), at the pair `(X ∨ ipwp X, ipwp X)`: from
+**Interruptible instructions** (`step_user`), at the pair `(X ∨ pwp X, pwp X)`: from
 `userRun p h a ρ`, the instruction's own cells, and a continuation that takes `userRun p h' a' ρ'`
-and the cells after the instruction, on any hart `h'`, into `X ∨ ipwp X`, the configuration is in
-`ipwp X`. The trap may fire again and again before the instruction executes, each time moving the
-process to the hart the scheduler picks. The proof is by coinduction (`ipwp_acc`) with the family
+and the cells after the instruction, on any hart `h'`, into `X ∨ pwp X`, the configuration is in
+`pwp X`. The trap may fire again and again before the instruction executes, each time moving the
+process to the hart the scheduler picks. The proof is by coinduction (`pwp_acc`) with the family
 `userAt` ("the process at `a` with `ρ`, the instruction's cells and the continuation, on some
 hart"): the machine rule with interrupts on (`step_instr_user_trap`, from `step_instr_trap`) gives
 the instruction's case, which is the continuation, and the trap's, in which `handler_spec` lands
@@ -63,14 +63,14 @@ back in the family. The corollaries `step_li_user`, `step_addi_user`, `step_load
 
 **The processes** (`procA_spec`, `procB_spec`), each as an arbitrary process `p`: from the
 first-run entry with interrupts off through `ei` (`step_ei_start`), then the loop by
-`iwp_pcoind`, the prefix by `ipwp_iwp`. They are straight-line uses of the interruptible rules and
+`wp_pcoind`, the prefix by `pwp_wp`. They are straight-line uses of the interruptible rules and
 never mention the handler or the scheduler; of the program they assume that it contains their
 code and has the handler (`HasHandler`).
 
 **The initialisation and safety** follow `Examples/Kernel/Coop.lean`, with its contexts and
 payloads (`coopCs`, `coopPay`, `kernelCtx_coop`) and `boot_spec`: both processes are parked at
 their first-run entries, and their initial records keep their trap frames and private cells
-(`preempt_wp`). `preempt_safe`: in the closed world, however the harts interleave and whenever the
+(`preempt_cwp`). `preempt_safe`: in the closed world, however the harts interleave and whenever the
 traps fire, no thread of a configuration reachable from `([.boot], preemptInit)` is stuck. -/
 
 noncomputable section
@@ -397,10 +397,10 @@ abbrev userAt (p a : Nat) (ρ : UserRegs) (Q : KProp Nat U) (Φ : Empty → KPro
 interrupts on, its registers `ρ` (of which `i` writes `wr`) and its other cells `rest` (`hexec`,
 on every hart, as in `step_instr_trap`): if for every hart `h'` the instruction's result
 (`userRun` at `a'` with the registers `ρ.upd wr`, the cells of `rest` after it) is in the
-coinduction hypothesis `X` or in `ipwp X`, the configuration is in `ipwp X`.
+coinduction hypothesis `X` or in `pwp X`, the configuration is in `pwp X`.
 
 The timer trap may fire before the instruction, again and again, each time moving the process to
-a hart chosen by the scheduler. The proof is by coinduction (`ipwp_acc`) with the family
+a hart chosen by the scheduler. The proof is by coinduction (`pwp_acc`) with the family
 `userAt` of "the process at `a` with `ρ`, the cells and the continuation, on some hart": the
 machine rule with interrupts on (`step_instr_user_trap`) gives the instruction's case, which is
 the continuation, and the trap's, in which the handler (`handler_spec`) brings the process back
@@ -414,12 +414,12 @@ theorem step_user (hH : HasHandler P) (hK : KernelCtx cs Pay) {p : Nat} (hp : p 
     {X : KCfg Nat U P → KProp Nat U} {h : Nat} {Φ : Empty → KProp Nat U} :
     iprop(userRun p h a ρ ∗ cellsK (rest.map Slot.pre) iprop(∀ h',
       userRun p h' a' (ρ.upd wr) -∗ cellsW (rest.map Slot.post) iprop(X (cut 1, .run h', Φ) ∨
-        ipwp (cut 1) (dec D) (storeIface 1 D P cs Pay) X (cut 1) (.run h') Φ))) ⊢
-      ipwp (cut 1) (dec D) (storeIface 1 D P cs Pay) X (cut 1) (.run h) Φ := by
-  refine Entails.trans ?_ (ipwp_acc storeIface_mono (Y := userAt p a ρ
+        pwp (cut 1) (dec D) (storeIface 1 D P cs Pay) X (cut 1) (.run h') Φ))) ⊢
+      pwp (cut 1) (dec D) (storeIface 1 D P cs Pay) X (cut 1) (.run h) Φ := by
+  refine Entails.trans ?_ (pwp_acc storeIface_mono (Y := userAt p a ρ
     (cellsK (rest.map Slot.pre) iprop(∀ h', userRun p h' a' (ρ.upd wr) -∗
       cellsW (rest.map Slot.post) iprop(X (cut 1, .run h', Φ) ∨
-        ipwp (cut 1) (dec D) (storeIface 1 D P cs Pay) X (cut 1) (.run h') Φ))) Φ) ?_)
+        pwp (cut 1) (dec D) (storeIface 1 D P cs Pay) X (cut 1) (.run h') Φ))) Φ) ?_)
   · iintro ⟨Hrun, HQ⟩
     iexists h
     isplitr
@@ -431,7 +431,7 @@ theorem step_user (hH : HasHandler P) (hK : KernelCtx cs Pay) {p : Nat} (hp : p 
   iintro ⟨%h, %hc, ⟨Hpc, Hie, Hepc, Hra, Ha0, Ht0, Hks⟩, HQ⟩
   obtain ⟨rfl, rfl, rfl⟩ := hc
   icases (cellsK_iff _ _).1 $$ HQ with ⟨Hc, HK⟩
-  iapply step_instr_user_trap ipwp_hstep hi (hexec h)
+  iapply step_instr_user_trap pwp_hstep hi (hexec h)
   iframe Hpc Hie Hepc Hra Ha0 Ht0 Hc
   isplit
   · -- the instruction: its continuation
@@ -446,13 +446,13 @@ theorem step_user (hH : HasHandler P) (hK : KernelCtx cs Pay) {p : Nat} (hp : p 
     icases H with (H | H)
     · ileft; ileft; iexact H
     · iright
-      iapply ipwp_mono_hyp storeIface_mono (fun _ => or_intro_l)
+      iapply pwp_mono_hyp storeIface_mono (fun _ => or_intro_l)
       iexact H
   · -- the timer trap: the handler, back in the family on the hart that resumes the process
     rw [hH.tvec_eq]
     iintro Hpc Hie Hepc Hra Ha0 Ht0 Hc
     iright
-    iapply handler_spec hH hK ipwp_hstep ipwp_hsw (fun _ => or_intro_r) hp
+    iapply handler_spec hH hK pwp_hstep pwp_hsw (fun _ => or_intro_r) hp
     iframe Hpc Hie Hepc Hra Ha0 Ht0 Hks
     iintro %h' Hrun
     ileft; iright
@@ -476,7 +476,7 @@ local macro "uexec_tac" : tactic => `(tactic| (
   simp_all [Instr.exec, UserRegs.get, UserRegs.writeOf] <;> rfl))
 
 /-! The rules of the instructions a process uses, with interrupts on, at the pair
-`(X ∨ ipwp X, ipwp X)`: each is `step_user` at the instruction's footprint. The registers are
+`(X ∨ pwp X, pwp X)`: each is `step_user` at the instruction's footprint. The registers are
 any of the process's (`UserReg`), equal or not. -/
 
 section user
@@ -490,8 +490,8 @@ theorem step_li_user {rd : Reg} {n : Nat} (hrd : UserReg rd)
     (hi : P.instr a = some (.li rd n)) :
     iprop(userRun p h a ρ ∗ ∀ h', userRun p h' (a + 1) (ρ.set rd n) -∗
       (X (cut 1, .run h', Φ) ∨
-        ipwp (cut 1) (dec D) (storeIface 1 D P cs Pay) X (cut 1) (.run h') Φ)) ⊢
-      ipwp (cut 1) (dec D) (storeIface 1 D P cs Pay) X (cut 1) (.run h) Φ :=
+        pwp (cut 1) (dec D) (storeIface 1 D P cs Pay) X (cut 1) (.run h') Φ)) ⊢
+      pwp (cut 1) (dec D) (storeIface 1 D P cs Pay) X (cut 1) (.run h) Φ :=
   step_user hH hK hp hi (wr := some (rd, n)) (rest := [])
     (by rcases hrd with rfl | rfl | rfl <;> uexec_tac)
 
@@ -500,8 +500,8 @@ theorem step_addi_user {rd rs : Reg} {n : Nat} (hrd : UserReg rd) (hrs : UserReg
     (hi : P.instr a = some (.addi rd rs n)) :
     iprop(userRun p h a ρ ∗ ∀ h', userRun p h' (a + 1) (ρ.set rd (ρ.get rs + n)) -∗
       (X (cut 1, .run h', Φ) ∨
-        ipwp (cut 1) (dec D) (storeIface 1 D P cs Pay) X (cut 1) (.run h') Φ)) ⊢
-      ipwp (cut 1) (dec D) (storeIface 1 D P cs Pay) X (cut 1) (.run h) Φ :=
+        pwp (cut 1) (dec D) (storeIface 1 D P cs Pay) X (cut 1) (.run h') Φ)) ⊢
+      pwp (cut 1) (dec D) (storeIface 1 D P cs Pay) X (cut 1) (.run h) Φ :=
   step_user hH hK hp hi (wr := some (rd, ρ.get rs + n)) (rest := [])
     (by rcases hrd with rfl | rfl | rfl <;> rcases hrs with rfl | rfl | rfl <;> uexec_tac)
 
@@ -511,8 +511,8 @@ theorem step_load_user {rd rb : Reg} {off m : Nat} (hrd : UserReg rd) (hrb : Use
     iprop(userRun p h a ρ ∗ Cell.mem (ρ.get rb + off) ↦ₘ m ∗
       ∀ h', userRun p h' (a + 1) (ρ.set rd m) -∗ Cell.mem (ρ.get rb + off) ↦ₘ m -∗
         (X (cut 1, .run h', Φ) ∨
-          ipwp (cut 1) (dec D) (storeIface 1 D P cs Pay) X (cut 1) (.run h') Φ)) ⊢
-      ipwp (cut 1) (dec D) (storeIface 1 D P cs Pay) X (cut 1) (.run h) Φ :=
+          pwp (cut 1) (dec D) (storeIface 1 D P cs Pay) X (cut 1) (.run h') Φ)) ⊢
+      pwp (cut 1) (dec D) (storeIface 1 D P cs Pay) X (cut 1) (.run h) Φ :=
   step_user hH hK hp hi (wr := some (rd, m)) (rest := [(.mem (ρ.get rb + off), m, none)])
     (by rcases hrd with rfl | rfl | rfl <;> rcases hrb with rfl | rfl | rfl <;> uexec_tac)
 
@@ -522,8 +522,8 @@ theorem step_store_user {rs rb : Reg} {off m : Nat} (hrs : UserReg rs) (hrb : Us
     iprop(userRun p h a ρ ∗ Cell.mem (ρ.get rb + off) ↦ₘ m ∗
       ∀ h', userRun p h' (a + 1) ρ -∗ Cell.mem (ρ.get rb + off) ↦ₘ ρ.get rs -∗
         (X (cut 1, .run h', Φ) ∨
-          ipwp (cut 1) (dec D) (storeIface 1 D P cs Pay) X (cut 1) (.run h') Φ)) ⊢
-      ipwp (cut 1) (dec D) (storeIface 1 D P cs Pay) X (cut 1) (.run h) Φ :=
+          pwp (cut 1) (dec D) (storeIface 1 D P cs Pay) X (cut 1) (.run h') Φ)) ⊢
+      pwp (cut 1) (dec D) (storeIface 1 D P cs Pay) X (cut 1) (.run h) Φ :=
   step_user hH hK hp hi (wr := none) (rest := [(.mem (ρ.get rb + off), m, some (ρ.get rs))])
     (by rcases hrs with rfl | rfl | rfl <;> rcases hrb with rfl | rfl | rfl <;> uexec_tac)
 
@@ -532,8 +532,8 @@ theorem step_beqz_user {r : Reg} {t : Nat} (hr : UserReg r)
     (hi : P.instr a = some (.beqz r t)) :
     iprop(userRun p h a ρ ∗ ∀ h', userRun p h' (if ρ.get r = 0 then t else a + 1) ρ -∗
       (X (cut 1, .run h', Φ) ∨
-        ipwp (cut 1) (dec D) (storeIface 1 D P cs Pay) X (cut 1) (.run h') Φ)) ⊢
-      ipwp (cut 1) (dec D) (storeIface 1 D P cs Pay) X (cut 1) (.run h) Φ :=
+        pwp (cut 1) (dec D) (storeIface 1 D P cs Pay) X (cut 1) (.run h') Φ)) ⊢
+      pwp (cut 1) (dec D) (storeIface 1 D P cs Pay) X (cut 1) (.run h) Φ :=
   step_user hH hK hp hi (wr := none) (rest := [])
     (by rcases hr with rfl | rfl | rfl <;> uexec_tac)
 
@@ -541,8 +541,8 @@ theorem step_beqz_user {r : Reg} {t : Nat} (hr : UserReg r)
 theorem step_j_user {t : Nat} (hi : P.instr a = some (.j t)) :
     iprop(userRun p h a ρ ∗ ∀ h', userRun p h' t ρ -∗
       (X (cut 1, .run h', Φ) ∨
-        ipwp (cut 1) (dec D) (storeIface 1 D P cs Pay) X (cut 1) (.run h') Φ)) ⊢
-      ipwp (cut 1) (dec D) (storeIface 1 D P cs Pay) X (cut 1) (.run h) Φ :=
+        pwp (cut 1) (dec D) (storeIface 1 D P cs Pay) X (cut 1) (.run h') Φ)) ⊢
+      pwp (cut 1) (dec D) (storeIface 1 D P cs Pay) X (cut 1) (.run h) Φ :=
   step_user hH hK hp hi (wr := none) (rest := []) (by uexec_tac)
 
 end user
@@ -608,10 +608,10 @@ abbrev procAHyp (p : Nat) : KCfg Nat U P → KProp Nat U := fun c =>
     Cell.mem cntA ↦ₘ n)
 
 /-- One round of `procA`, by the interruptible rules alone. -/
-theorem procAHyp_ipwp (hH : HasHandler P) (hP : Contains P procACode) (hK : KernelCtx cs Pay)
+theorem procAHyp_pwp (hH : HasHandler P) (hP : Contains P procACode) (hK : KernelCtx cs Pay)
     {p : Nat} (hp : p < 2) (c : KCfg Nat U P) :
     procAHyp p c ⊢
-      ipwp (cut 1) (dec D) (storeIface 1 D P cs Pay) (procAHyp p) c.1 c.2.1 c.2.2 := by
+      pwp (cut 1) (dec D) (storeIface 1 D P cs Pay) (procAHyp p) c.1 c.2.1 c.2.2 := by
   obtain ⟨E, e, Φ⟩ := c
   have i43 : P.instr 43 = some (.load .a0 .t0 70) := hP.get (by simp [procACode])
   have i44 : P.instr 44 = some (.addi .a0 .a0 1) := hP.get (by simp [procACode])
@@ -643,7 +643,7 @@ theorem procAHyp_ipwp (hH : HasHandler P) (hP : Contains P procACode) (hK : Kern
 /-- **`procA`** as process `p`, from its first-run entry on hart `h` with interrupts off: the
 resources of `p` resumed on `h`, its trap frame and its counter. After `ei` it runs with
 interrupts on, by the interruptible rules: nothing about the handler, the scheduler or the other
-process. The loop is by `iwp_pcoind`, the prefix by `ipwp_iwp`. -/
+process. The loop is by `wp_pcoind`, the prefix by `pwp_wp`. -/
 theorem procA_spec (hH : HasHandler P) (hP : Contains P procACode) (hK : KernelCtx cs Pay)
     {p h r : Nat} (hp : p < 2) {Φ : Empty → KProp Nat U} :
     iprop(Cell.pc h ↦ₘ aEntryA ∗ Cell.reg h .ra ↦ₘ r ∗ procRun p h ∗ trapFrame p ∗
@@ -651,11 +651,11 @@ theorem procA_spec (hH : HasHandler P) (hP : Contains P procACode) (hK : KernelC
   have i41 : P.instr 41 = some .ei := hP.get (by simp [procACode])
   have i42 : P.instr 42 = some (.li .t0 0) := hP.get (by simp [procACode])
   iintro ⟨Hpc, Hra, Hrun, Htf, ⟨%n, Hc⟩⟩
-  iapply ipwp_iwp storeIface_mono
-  iapply ipwp_mono_hyp storeIface_mono
-    (fun c => iwp_pcoind storeIface_mono (procAHyp_ipwp (D := D) hH hP hK hp) (E := c.1)
+  iapply pwp_wp storeIface_mono
+  iapply pwp_mono_hyp storeIface_mono
+    (fun c => wp_pcoind storeIface_mono (procAHyp_pwp (D := D) hH hP hK hp) (E := c.1)
       (e := c.2.1) (Φ := c.2.2))
-  iapply step_ei_start ipwp_hstep i41
+  iapply step_ei_start pwp_hstep i41
   iframe Hpc Hra Hrun Htf
   iintro %v₂ %v₃ Hrun
   iright
@@ -675,10 +675,10 @@ abbrev procBHyp (p : Nat) : KCfg Nat U P → KProp Nat U := fun c =>
     Cell.mem cntB ↦ₘ n ∗ Cell.mem auxB ↦ₘ m)
 
 /-- One round of `procB`, by the interruptible rules alone. -/
-theorem procBHyp_ipwp (hH : HasHandler P) (hP : Contains P procBCode) (hK : KernelCtx cs Pay)
+theorem procBHyp_pwp (hH : HasHandler P) (hP : Contains P procBCode) (hK : KernelCtx cs Pay)
     {p : Nat} (hp : p < 2) (c : KCfg Nat U P) :
     procBHyp p c ⊢
-      ipwp (cut 1) (dec D) (storeIface 1 D P cs Pay) (procBHyp p) c.1 c.2.1 c.2.2 := by
+      pwp (cut 1) (dec D) (storeIface 1 D P cs Pay) (procBHyp p) c.1 c.2.1 c.2.2 := by
   obtain ⟨E, e, Φ⟩ := c
   have i49 : P.instr 49 = some (.load .a0 .t0 71) := hP.get (by simp [procBCode])
   have i50 : P.instr 50 = some (.addi .ra .a0 3) := hP.get (by simp [procBCode])
@@ -728,11 +728,11 @@ theorem procB_spec (hH : HasHandler P) (hP : Contains P procBCode) (hK : KernelC
   have i47 : P.instr 47 = some .ei := hP.get (by simp [procBCode])
   have i48 : P.instr 48 = some (.li .t0 0) := hP.get (by simp [procBCode])
   iintro ⟨Hpc, Hra, Hrun, Htf, ⟨%n, Hc⟩, ⟨%m, Hx⟩⟩
-  iapply ipwp_iwp storeIface_mono
-  iapply ipwp_mono_hyp storeIface_mono
-    (fun c => iwp_pcoind storeIface_mono (procBHyp_ipwp (D := D) hH hP hK hp) (E := c.1)
+  iapply pwp_wp storeIface_mono
+  iapply pwp_mono_hyp storeIface_mono
+    (fun c => wp_pcoind storeIface_mono (procBHyp_pwp (D := D) hH hP hK hp) (E := c.1)
       (e := c.2.1) (Φ := c.2.2))
-  iapply step_ei_start ipwp_hstep i47
+  iapply step_ei_start pwp_hstep i47
   iframe Hpc Hra Hrun Htf
   iintro %v₂ %v₃ Hrun
   iright
@@ -844,11 +844,11 @@ abbrev preemptCells : List Cell :=
 both processes runnable) and the store (rank `1`: the processes' slots hold their initial records
 at their first-run entries, from `procA_resume` and `procB_resume`, which keep the trap frames and
 the private cells; the schedulers' slots hold `tokA`); `boot` is then safe against the interface
-(`boot_spec`), hence a plain `wp` over `coopDom` (`store_wp`). -/
-theorem preempt_wp [Stratified D] {Φ : Empty → KProp Nat U} :
+(`boot_spec`), hence a plain `cwp` over `coopDom` (`store_cwp`). -/
+theorem preempt_cwp [Stratified D] {Φ : Empty → KProp Nat U} :
     iprop([∗list] l ∈ preemptCells, ∃ v, ⌜preemptInit l = some v⌝ ∗ l ↦ₘ v) ⊢
       fupd coopDom (dec D) coopDom coopDom
-        (wp coopDom (dec D) coopDom (.boot : MExpr preemptProg) Φ) := by
+        (cwp coopDom (dec D) coopDom (.boot : MExpr preemptProg) Φ) := by
   iintro ⟨⟨%v1, %e1, Hpc0⟩, ⟨%v2, %e2, Hie0⟩, ⟨%ve, -, Hepc0⟩, ⟨%v3, -, Ha00⟩, ⟨%v4, -, Ht00⟩,
     ⟨%v5, -, Hk00⟩, ⟨%v6, -, Hra0⟩, ⟨%v7, %e7, Htp0⟩, ⟨%v8, -, Hcur0⟩, ⟨%v9, -, Hsv0⟩,
     ⟨%v10, %e10, HB0⟩, ⟨%v11, %e11, HA0⟩,
@@ -923,7 +923,7 @@ theorem preempt_wp [Stratified D] {Φ : Empty → KProp Nat U} :
       iframe Hf10 Hf11 Hf12 Hf13 Hc1 Hx1
     iempintro
   imodintro
-  iapply store_wp (cs := coopCs) (Pay := coopPay)
+  iapply store_cwp (cs := coopCs) (Pay := coopPay)
   isplitr
   · iexact HS
   iapply boot_spec preemptProg_sched kernelCtx_coop (Nst := stateN)
@@ -942,11 +942,11 @@ theorem preempt_safe (es' : List (MExpr preemptProg)) (σ' : MState)
     (hsteps : ([.boot], preemptInit) -·->ₜₚ* (es', σ')) : ∀ e' ∈ es', NotStuck (e', σ') := by
   obtain ⟨b, hb, hinit⟩ := exists_heap_init (I := Nat) (G := Unit) (U := CoopLabels) preemptInit
     (ls := preemptCells) (by decide) (fun _ _ => Option.some_ne_none _) unit_valid
-  refine (wp_adequacy (S := coopDom) (d := dec coopDec) (U := CoopLabels)
+  refine (cwp_adequacy (S := coopDom) (d := dec coopDec) (U := CoopLabels)
     (φ := fun _ => True) hb ?_ es' σ' hsteps).1
   refine hinit.trans ?_
   iintro ⟨HSI, Hls, -⟩
-  imod preempt_wp (D := coopDec) (Φ := fun _ => iprop(⌜True⌝)) $$ Hls with Hwp
+  imod preempt_cwp (D := coopDec) (Φ := fun _ => iprop(⌜True⌝)) $$ Hls with Hwp
   imodintro
   isplitl [HSI]
   · iexact HSI

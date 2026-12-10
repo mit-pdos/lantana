@@ -6,14 +6,14 @@ import NoStepIndex.Inv.Invariants
 Worked proofs in the proof mode, generic over the logic `PROP`, the registry, the domain `S`, the
 decoder `d` and the heap interface (no model is needed):
 
-1. `seq_wp`, `seq_twp`: a sequential program (allocate, store, load) under `wp` and `twp`;
-2. `loop_wp`: a program that loops forever satisfies every postcondition under the partial
-   `wp`, by coinduction (`wp_coind`); `loop_twp_false`: under the total `twp` it has no
+1. `seq_cwp`, `seq_twp`: a sequential program (allocate, store, load) under `cwp` and `twp`;
+2. `loop_cwp`: a program that loops forever satisfies every postcondition under the partial
+   `cwp`, by coinduction (`cwp_coind`); `loop_twp_false`: under the total `twp` it has no
    weakest precondition at all (from any state interpretation, `twp` gives `False`), by
    induction (`twp_ind`);
 3. `countdown_twp`: a loop that counts a cell down to zero, under `twp`, by induction on the
    initial value;
-4. `par_wp`: a cell shared with a forked thread through an invariant (`Inv/Invariants.lean`),
+4. `par_cwp`: a cell shared with a forked thread through an invariant (`Inv/Invariants.lean`),
    opened around atomic steps; the value the main thread reads is one of the two written. -/
 
 namespace NoStepIndex
@@ -33,18 +33,18 @@ variable {S : NSet Nm} {d : K → PROP} {E : NSet Nm}
 /-- Allocate a cell, store into it, load it back. -/
 def seqProg : Exp := hl(let x := ref(#0); x ← #42; !x)
 
-/-- The sequential program returns `42`, under `wp`. -/
-theorem seq_wp : ⊢ wp S d E seqProg (fun v => iprop(⌜v = hl_val(#42)⌝)) := by
+/-- The sequential program returns `42`, under `cwp`. -/
+theorem seq_cwp : ⊢ cwp S d E seqProg (fun v => iprop(⌜v = hl_val(#42)⌝)) := by
   unfold seqProg
   hl_bind
-  iapply wp_alloc
+  iapply cwp_alloc
   iintro %l Hl
   hl_pures
   hl_bind
-  iapply wp_store $$ Hl
+  iapply cwp_store $$ Hl
   iintro Hl
   hl_pures
-  iapply wp_load $$ Hl
+  iapply cwp_load $$ Hl
   iintro Hl
   ipureintro
   rfl
@@ -78,11 +78,11 @@ theorem loopProg_step : loopProg -ᵖ-> loopProg :=
   PureExec.one_step (hp := HeapLang.instPureExecBeta (f := .named "f") (x := .named "x")
     (e := .app (.var "f") (.var "x")) (v := hl_val(#()))) trivial
 
-/-- Under the partial `wp`, the diverging program satisfies every postcondition. By
+/-- Under the partial `cwp`, the diverging program satisfies every postcondition. By
 coinduction, with the candidate "the expression is `loopProg`": its one step returns to it. -/
-theorem loop_wp {Φ : Val → PROP} : ⊢ wp S d E loopProg Φ := by
+theorem loop_cwp {Φ : Val → PROP} : ⊢ cwp S d E loopProg Φ := by
   refine Entails.trans (pure_intro (P := iprop(emp)) (rfl : loopProg = loopProg))
-    (wp_coind (X := fun a => iprop(⌜a.2.1 = loopProg⌝)) ?_)
+    (cwp_coind (X := fun a => iprop(⌜a.2.1 = loopProg⌝)) ?_)
   rintro ⟨E, e, Φ⟩
   iintro %he
   subst he
@@ -155,19 +155,19 @@ The registry is arbitrary. The invariant of the cell `l` has the label `c l`, an
 interprets it as "the cell holds `0` or `1`" (`hc`). Its namespace `N` lies in the domain `S` (the
 forked thread runs at the mask `S`) and in the mask `E` of the main thread. `hfresh` is the
 freshness hypothesis of `inv_alloc`. Each thread opens the invariant around its atomic access
-(`imod` with `elimModal_fupd_wp_atomic`) and closes it in the postcondition of that access. -/
+(`imod` with `elimModal_fupd_cwp_atomic`) and closes it in the postcondition of that access. -/
 
 /-- Allocate a cell holding `0`, fork a thread that stores `1` into it, load it. -/
 def parProg : Exp := hl(let x := ref(#0); fork(x ← #1); !x)
 
 /-- The main thread reads `0` or `1`. -/
-theorem par_wp {N : NSet Nm} {c : Loc → K} (hNS : NSet.Subset N S) (hNE : NSet.Subset N E)
+theorem par_cwp {N : NSet Nm} {c : Loc → K} (hNS : NSet.Subset N S) (hNE : NSet.Subset N E)
     (hc : ∀ l, d (c l) ⊣⊢ iprop(∃ n : Int, l ↦# n ∗ ⌜n = 0 ∨ n = 1⌝))
     (hfresh : ∀ l (ls : List Nm), ∃ k, k ∉ ls ∧ S k ∧ N k ∧ admits (PROP := PROP) k (c l)) :
-    ⊢ wp S d E parProg (fun v => iprop(⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝)) := by
+    ⊢ cwp S d E parProg (fun v => iprop(⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝)) := by
   unfold parProg
   hl_bind
-  iapply wp_alloc
+  iapply cwp_alloc
   iintro %l Hl
   hl_pures
   imod inv_alloc (hfresh l) $$ [Hl] with #Hinv
@@ -177,11 +177,11 @@ theorem par_wp {N : NSet Nm} {c : Loc → K} (hNS : NSet.Subset N S) (hNE : NSet
     · iexact Hl
     · ipureintro; exact Or.inl rfl
   hl_bind
-  iapply wp_fork
+  iapply cwp_fork
   · -- The forked thread, at the mask `S`: open, store `1`, close.
     imod inv_acc (d := d) hNS hNS $$ Hinv with ⟨Hd, Hclose⟩
     icases (hc l).1 $$ Hd with ⟨%n, Hl, %_⟩
-    iapply wp_store $$ Hl
+    iapply cwp_store $$ Hl
     iintro Hl
     imod Hclose $$ [Hl]
     · iapply (hc l).2
@@ -195,7 +195,7 @@ theorem par_wp {N : NSet Nm} {c : Loc → K} (hNS : NSet.Subset N S) (hNE : NSet
     hl_pures
     imod inv_acc (d := d) hNS hNE $$ Hinv with ⟨Hd, Hclose⟩
     icases (hc l).1 $$ Hd with ⟨%n, Hl, %hn⟩
-    iapply wp_load $$ Hl
+    iapply cwp_load $$ Hl
     iintro Hl
     imod Hclose $$ [Hl]
     · iapply (hc l).2

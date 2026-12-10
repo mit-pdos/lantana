@@ -7,9 +7,9 @@ import NoStepIndex.Fixpoint.Antitone
 /-! # The weakest precondition of a continuation, stored in the slot it resumes through
 
 The worked example of `docs/fixed-points-of-relational-tests.md` ("note 3"), §2.7, with the real
-partial weakest precondition `wp` of HeapLang in the tower, for a five-constructor family of
+partial weakest precondition `cwp` of HeapLang in the tower, for a five-constructor family of
 continuation closures. (`Examples/Continuation*.lean` treat the note's abstract exchange machine,
-where the contract is a safety property of that machine; here it is the logic's own `wp`.)
+where the contract is a safety property of that machine; here it is the logic's own `cwp`.)
 
 **Programs.** A slot is a heap cell `s` holding a continuation closure. A packet `p : Pkt` is a
 closure `p.code` that takes the slot as its argument, so its code is closed and the slot may be
@@ -30,7 +30,7 @@ are `Tests = {ret}` (the note's `T = {b}`: the returning peer).
 **The contextual contract** (antitone). Over a domain `S` and an interpretation `D` of the
 application labels of the tower (both arbitrary, and fixed), for the slot `s`:
 
-    Runs S D s p v := ⊢ s ↦ v.code -∗ wp S (dec D) S (p.code #s) (fun _ => True)
+    Runs S D s p v := ⊢ s ↦ v.code -∗ cwp S (dec D) S (p.code #s) (fun _ => True)
     Ctx S D s X    := passes (Runs S D s) X
 
 `Runs p v` is the note's `R(p, v)`: `p` runs with `v` parked and the slot owned. The candidate `X`
@@ -40,7 +40,7 @@ occurs only in the quantifier over peers.
 stores a native body of rank zero, and the contract is the weakest precondition from its handle:
 
     slotInv N s J   := invP N (∃ q, s ↦ q.code ∗ ⌜J q⌝)
-    Rel S D N s J p := ⊢ slotInv N s J -∗ wp S (dec D) S (p.code #s) (fun _ => True)
+    Rel S D N s J p := ⊢ slotInv N s J -∗ cwp S (dec D) S (p.code #s) (fun _ => True)
 
 It is the contract a thread actually uses: it opens the invariant around each exchange, so it holds
 with other threads exchanging through the same slot. The namespace `N` has infinitely many names
@@ -51,25 +51,25 @@ with other threads exchanging through the same slot. The namespace `N` has infin
 | `C_R(X)` (§1.2), the contextual WP `C(X)` (§2.7) | `Ctx S D s X`, `antitone_ctx` |
 | Theorem 1 with `T = {b}` | `anchored_good : Anchored (Ctx S D s) Tests Good` |
 | admissibility `T ⊆ W` | `tests_le_good` |
-| composition `W ⊆ C(W)`, by coinduction | `good_le_ctx_good` (`composeHyp_pwp`, `runs_of_good`) |
+| composition `W ⊆ C(W)`, by coinduction | `good_le_ctx_good` (`composeHyp_cpwp`, `runs_of_good`) |
 | testing `C(T) ⊆ W`, the two-step exchange | `ctx_tests_le_good` (`not_runs_parkBad_ret`) |
 | `W = C(W) = C({b})`, unique | `good_eq_ctx_good`, `good_eq_ctx_tests`, `eq_good_of_eq_ctx` |
 | a peer stepping privately does not expose a fault | `ctx_spin_parkBad`, `not_ctx_spin_le_good` |
 | the body `B_s = ∃ k, s ↦ k ∗ Q_k` | `slotBody`, `slotInv` |
-| resumption uses `W ⊆ C(W)` (here: under the invariant) | `good_le_rel_good` (`relHyp_pwp`) |
+| resumption uses `W ⊆ C(W)` (here: under the invariant) | `good_le_rel_good` (`relHyp_cpwp`) |
 | deposit uses `C(W) ⊆ W` | `rel_le_ctx`, with `ctx_tests_le_good` |
 | the sandwich `Anchored.eq_of_le_of_le_apply` | `rel_good_eq_good : Rel S D N s Good = Good` |
 | the body states the WP under its own invariant | `slotBody_good_unfold` |
-| the switch: deposit and resumption | `wp_switch`, `wp_switch_ctx` |
-| a client, closed-world safety | `client_wp`, `client_safe` |
+| the switch: deposit and resumption | `cwp_switch`, `cwp_switch_ctx` |
+| a client, closed-world safety | `client_cwp`, `client_safe` |
 
 ## What is shown
 
-* Theorem 1 for `Ctx` (`anchored_good`). *Composition* is coinduction in the logic (`wp_pcoind`):
+* Theorem 1 for `Ctx` (`anchored_good`). *Composition* is coinduction in the logic (`cwp_pcoind`):
   the hypothesis is "a member at its entry, a member parked, the slot owned"; an exchange keeps
   both members (the residual deposited is a member, the closure resumed was parked), and the call
   of the resumed closure is the β-step that reaches the hypothesis. *Testing* is adequacy
-  (`notStuck_of_wp_pointsTo`, from `wp_progress`) against an explicit execution to the stuck
+  (`notStuck_of_cwp_pointsTo`, from `cwp_progress`) against an explicit execution to the stuck
   `#() #()`: one step for `bad`; five for `parkBad` with `ret` parked (β, exchange, β of `ret`,
   exchange back, β of `bad`): the two-step exchange of the note. Hence `Good = Ctx Good =
   Ctx Tests`, and `Good` is the only fixed point of `Ctx` containing `ret`.
@@ -80,7 +80,7 @@ with other threads exchanging through the same slot. The namespace `N` has infin
   slot), so `Rel Good = Good` by the sandwich. The body of the invariant then unfolds to the
   weakest precondition of the stored continuation under that very invariant, with no later
   (`slotBody_good_unfold`). The switch is specified from the handle and the caller's opaque
-  contract alone (`wp_switch`), and a client of two threads exchanging through one slot is safe
+  contract alone (`cwp_switch`), and a client of two threads exchanging through one slot is safe
   from the empty heap (`client_safe`).
 * `Rel` is neither monotone nor antitone (`not_monotone_rel`, `not_antitone_rel`). A larger
   candidate admits more peers: with every packet admissible, `bad` may be parked and `ret` resumes
@@ -107,25 +107,25 @@ with other threads exchanging through the same slot. The namespace `N` has infin
   `nonTailCode = λ s, (xchg(s, ret)) s; #() #()` deposits a member and resumes its peer exactly
   as `ret` does, but the resumption is a call that may return: with `relay 0` parked, `relay 0`
   terminates, control returns to the pending `#() #()`, and the thread is stuck
-  (`not_wp_nonTail_relay_zero`). It still passes the test (`wp_nonTail_ret`: `ret` never
+  (`not_cwp_nonTail_relay_zero`). It still passes the test (`cwp_nonTail_ret`: `ret` never
   returns). So in a family containing it, a class described by "deposits a member and resumes the
   peer" is not composable, and any class containing `Ctx {ret}` contains `nonTailCode` and
   `relay 0`, which do not compose: no candidate meets the hypotheses of Theorem 1 with these
   tests. A HeapLang call is not the jump of the note's exchange machine; the description of the
   class has to include the tail position.
 * No positive operator (the note's `W = νF`, Corollary 2): the class is given by its members.
-* Safety only: the postconditions are `True` and `wp` is partial (`ret` and `spin` run for ever).
+* Safety only: the postconditions are `True` and `cwp` is partial (`ret` and `spin` run for ever).
 * The slot is a fixed location in the contracts (a parameter of every statement); the client
   allocates it and uses the statements at the allocated location. Ranks play no role: the body is
   a points-to and a pure fact, of rank zero.
 
 ## What was awkward
 
-* *Coinduction at the entry, not at the call.* `pwp` reaches its hypothesis only after a step,
+* *Coinduction at the entry, not at the call.* `cpwp` reaches its hypothesis only after a step,
   and the step from a call `c #s` is its β-step, so the hypotheses are stated at the β-reduct
   (`Pkt.enter`), with `Pkt.code_step` as the step; `hl_rec` does not apply to the call of a
   packet that is a variable.
-* *Reducibility.* `Pkt.code` must be an `abbrev`: `wp_xchg` returns the points-to of `retCode`,
+* *Reducibility.* `Pkt.code` must be an `abbrev`: `cwp_xchg` returns the points-to of `retCode`,
   and `iexact` does not identify it with that of `Pkt.ret.code`. `Pkt.enter` (a `def` by pattern
   matching) is unfolded by `dsimp only [Pkt.enter]` after the case split (which also reduces the
   projections `(S, e, Φ).1` of the hypothesis); `iapply` does not see through it.
@@ -252,7 +252,7 @@ variable (S : NSet (IName I)) (D : (r : I) → U (Carrier SlotBase U r) → SPro
 /-- The contract `R(p, v)`: the packet `p` runs safely with `v` parked and the slot `s` owned. The
 weakest precondition is over the domain `S`, at the decoder of `D` and the full mask. -/
 def Runs (p v : Pkt) : Prop :=
-  ⊢ s ↦ v.code -∗ wp S (dec D) S hl(v(&p.code) #s) (fun _ => iprop(True))
+  ⊢ s ↦ v.code -∗ cwp S (dec D) S hl(v(&p.code) #s) (fun _ => iprop(True))
 
 /-- The contextual contract `C(X)`: the packets that run safely with every member of `X` parked.
 The candidate occurs only in the quantifier over peers. -/
@@ -268,7 +268,7 @@ abbrev slotInv (J : Pkt → Prop) : SProp I U := invP N (slotBody s J)
 /-- The contract under the invariant: from the handle of the slot invariant for `J` (and nothing
 else), the packet `p` runs safely. -/
 def Rel (J : Pkt → Prop) (p : Pkt) : Prop :=
-  ⊢ slotInv N s J -∗ wp S (dec D) S hl(v(&p.code) #s) (fun _ => iprop(True))
+  ⊢ slotInv N s J -∗ cwp S (dec D) S hl(v(&p.code) #s) (fun _ => iprop(True))
 
 end Defs
 
@@ -304,13 +304,13 @@ abbrev composeHyp : NSet (IName I) × Exp × (Val → SProp I U) → SProp I U :
 /-- One exchange of composition: the member `w` is deposited, the member `v` that was parked is
 resumed, and its call reaches the hypothesis. -/
 theorem composeHyp_xchg {w v : Pkt} (hw : Good w) (hv : Good v) :
-    s ↦ v.code ⊢ pwp S (dec D) (composeHyp S s) S hl((xchg(#s, v(&w.code))) #s)
+    s ↦ v.code ⊢ cpwp S (dec D) (composeHyp S s) S hl((xchg(#s, v(&w.code))) #s)
       (fun _ => iprop(True)) := by
   iintro Hs
   hl_bind
-  iapply wp_xchg $$ Hs
+  iapply cwp_xchg $$ Hs
   iintro Hs
-  iapply pwp_pure_step_coind (Pkt.code_step v s)
+  iapply cpwp_pure_step_coind (Pkt.code_step v s)
   iexists v, w
   isplitr
   · ipureintro; exact ⟨hv, hw⟩
@@ -319,18 +319,18 @@ theorem composeHyp_xchg {w v : Pkt} (hw : Good w) (hv : Good v) :
   · iexact Hs
 
 /-- The hypothesis of composition is reached again after a step, or the packet terminates. -/
-theorem composeHyp_pwp (a : NSet (IName I) × Exp × (Val → SProp I U)) :
-    composeHyp S s a ⊢ pwp S (dec D) (composeHyp S s) a.1 a.2.1 a.2.2 := by
+theorem composeHyp_cpwp (a : NSet (IName I) × Exp × (Val → SProp I U)) :
+    composeHyp S s a ⊢ cpwp S (dec D) (composeHyp S s) a.1 a.2.1 a.2.2 := by
   iintro ⟨%p, %v, %hpv, %ha, Hs⟩
   subst ha
   rcases p with _ | (_ | n) | _ | _ | _ <;> dsimp only [Pkt.enter]
   · iapply composeHyp_xchg (w := .ret) trivial hpv.2
     iexact Hs
-  · iapply pwp_value
+  · iapply cpwp_value
     itrivial
   · iapply composeHyp_xchg (w := .relay n) trivial hpv.2
     iexact Hs
-  · iapply pwp_pure_step_coind (Pkt.code_step .spin s)
+  · iapply cpwp_pure_step_coind (Pkt.code_step .spin s)
     iexists .spin, v
     isplitr
     · ipureintro; exact ⟨trivial, hpv.2⟩
@@ -344,8 +344,8 @@ theorem composeHyp_pwp (a : NSet (IName I) × Exp × (Val → SProp I U)) :
 theorem runs_of_good {p v : Pkt} (hp : Good p) (hv : Good v) : Runs S D s p v := by
   unfold Runs
   iintro Hs
-  iapply wp_pure_step (Pkt.code_step p s)
-  iapply wp_pcoind (X := composeHyp S s) composeHyp_pwp
+  iapply cwp_pure_step (Pkt.code_step p s)
+  iapply cwp_pcoind (X := composeHyp S s) composeHyp_cpwp
   iexists p, v
   isplitr
   · ipureintro; exact ⟨hp, hv⟩
@@ -360,12 +360,12 @@ theorem good_le_ctx_good : Good ≤ Ctx S D s Good := fun _ hp _ hv => runs_of_g
 
 /-- Adequacy from the slot alone: if `e` has a weakest precondition from the slot holding `w`,
 then no thread reachable from `e`, in the heap whose one cell `s` holds `w`, is stuck. -/
-theorem notStuck_of_wp_pointsTo {e : Exp} {w : Val} {Φ : Val → SProp I U}
-    (he : ⊢ s ↦ w -∗ wp S (dec D) S e Φ) {es' : List Exp} {σ' : State}
+theorem notStuck_of_cwp_pointsTo {e : Exp} {w : Val} {Φ : Val → SProp I U}
+    (he : ⊢ s ↦ w -∗ cwp S (dec D) S e Φ) {es' : List Exp} {σ' : State}
     (hsteps : ([e], cellState s w) -·->ₜₚ* (es', σ')) : ∀ e' ∈ es', NotStuck (e', σ') := by
   obtain ⟨b, hb, hinit⟩ := exists_heap_init_one (I := I) (G := Unit) (U := U)
     (heapOf_cellState_self s w)
-  refine wp_progress (S := S) (d := dec D) (Φ := Φ) hb (hinit.trans ?_) hsteps
+  refine cwp_progress (S := S) (d := dec D) (Φ := Φ) hb (hinit.trans ?_) hsteps
   iintro ⟨HSI, Hs⟩
   imodintro
   isplitl [HSI]
@@ -390,13 +390,13 @@ theorem erasedSteps_xchg {e₀ : Exp} {σ₀ σ : State} {w v : Val}
 
 /-- `bad` fails every peer: it is stuck after its β-step. -/
 theorem not_runs_bad (v : Pkt) : ¬Runs S D s .bad v := fun h =>
-  not_notStuck_app_lit (notStuck_of_wp_pointsTo h (erasedSteps_call (p := .bad) .refl) _
+  not_notStuck_app_lit (notStuck_of_cwp_pointsTo h (erasedSteps_call (p := .bad) .refl) _
     List.mem_cons_self)
 
 /-- `parkBad` fails the returning peer, by the two-step exchange: it deposits `bad` and resumes
 `ret`, which deposits itself and resumes `bad`, which is stuck. -/
 theorem not_runs_parkBad_ret : ¬Runs S D s .parkBad .ret := fun h =>
-  not_notStuck_app_lit (notStuck_of_wp_pointsTo h
+  not_notStuck_app_lit (notStuck_of_cwp_pointsTo h
     (erasedSteps_call (p := .bad) (erasedSteps_xchg (erasedSteps_call (p := .ret)
       (erasedSteps_xchg (erasedSteps_call (p := .parkBad) .refl)
         (heapOf_cellState_self s retCode))) (heapOf_initHeap_one_self _ _ _))) _
@@ -404,7 +404,7 @@ theorem not_runs_parkBad_ret : ¬Runs S D s .parkBad .ret := fun h =>
 
 /-- The returning peer fails with `bad` parked: it resumes it. -/
 theorem not_runs_ret_bad : ¬Runs S D s .ret .bad := fun h =>
-  not_notStuck_app_lit (notStuck_of_wp_pointsTo h
+  not_notStuck_app_lit (notStuck_of_cwp_pointsTo h
     (erasedSteps_call (p := .bad) (erasedSteps_xchg (erasedSteps_call (p := .ret) .refl)
       (heapOf_cellState_self s badCode))) _ List.mem_cons_self)
 
@@ -436,11 +436,11 @@ theorem eq_good_of_eq_ctx {X : Pkt → Prop} (hret : X .ret) (hX : X = Ctx S D s
 /-! ## The spinner is admissible as a test, but not sufficient -/
 
 /-- The spinner runs for ever, from any resources, at any mask (coinduction). -/
-theorem wp_spin {E : NSet (IName I)} {Φ : Val → SProp I U} :
-    ⊢ wp S (dec D) E hl(v(&spinCode) #s) Φ := by
+theorem cwp_spin {E : NSet (IName I)} {Φ : Val → SProp I U} :
+    ⊢ cwp S (dec D) E hl(v(&spinCode) #s) Φ := by
   refine Entails.trans (pure_intro (P := iprop(emp))
     (rfl : hl(v(&spinCode) #s) = hl(v(&spinCode) #s)))
-    (wp_coind (X := fun a => iprop(⌜a.2.1 = hl(v(&spinCode) #s)⌝)) ?_)
+    (cwp_coind (X := fun a => iprop(⌜a.2.1 = hl(v(&spinCode) #s)⌝)) ?_)
   rintro ⟨E, e, Φ⟩
   iintro %he
   subst he
@@ -456,12 +456,12 @@ never returns, so the fault is never exposed. -/
 theorem runs_parkBad_spin : Runs S D s .parkBad .spin := by
   unfold Runs
   iintro Hs
-  iapply wp_pure_step (Pkt.code_step .parkBad s)
+  iapply cwp_pure_step (Pkt.code_step .parkBad s)
   dsimp only [Pkt.enter]
   hl_bind
-  iapply wp_xchg $$ Hs
+  iapply cwp_xchg $$ Hs
   iintro -
-  iapply wp_spin
+  iapply cwp_spin
 
 /-- `parkBad` passes the spinner. -/
 theorem ctx_spin_parkBad : Ctx S D s (· = .spin) .parkBad := fun _ hv => hv ▸ runs_parkBad_spin
@@ -481,12 +481,12 @@ abbrev relHyp : NSet (IName I) × Exp × (Val → SProp I U) → SProp I U := fu
 /-- One exchange under the invariant: open it, deposit the member `w`, close it with `w`, and the
 call of the member resumed reaches the hypothesis. -/
 theorem relHyp_xchg (hNS : NSet.Subset (nspace Rank.zero N) S) {w : Pkt} (hw : Good w) :
-    slotInv N s Good ⊢ pwp S (dec D) (relHyp S N s) S hl((xchg(#s, v(&w.code))) #s)
+    slotInv N s Good ⊢ cpwp S (dec D) (relHyp S N s) S hl((xchg(#s, v(&w.code))) #s)
       (fun _ => iprop(True)) := by
   iintro #Hinv
   hl_bind
   imod slotInv_acc (D := D) hNS hNS $$ Hinv with ⟨⟨%q, Hs, %hq⟩, Hclose⟩
-  iapply wp_xchg $$ Hs
+  iapply cwp_xchg $$ Hs
   iintro Hs
   imod Hclose $$ [Hs]
   · iexists w
@@ -494,7 +494,7 @@ theorem relHyp_xchg (hNS : NSet.Subset (nspace Rank.zero N) S) {w : Pkt} (hw : G
     · iexact Hs
     · ipureintro; exact hw
   imodintro
-  iapply pwp_pure_step_coind (Pkt.code_step q s)
+  iapply cpwp_pure_step_coind (Pkt.code_step q s)
   iexists q
   isplitr
   · ipureintro; exact hq
@@ -504,19 +504,19 @@ theorem relHyp_xchg (hNS : NSet.Subset (nspace Rank.zero N) S) {w : Pkt} (hw : G
 
 /-- The hypothesis under the invariant is reached again after a step, or the packet
 terminates. -/
-theorem relHyp_pwp (hNS : NSet.Subset (nspace Rank.zero N) S)
+theorem relHyp_cpwp (hNS : NSet.Subset (nspace Rank.zero N) S)
     (a : NSet (IName I) × Exp × (Val → SProp I U)) :
-    relHyp S N s a ⊢ pwp S (dec D) (relHyp S N s) a.1 a.2.1 a.2.2 := by
+    relHyp S N s a ⊢ cpwp S (dec D) (relHyp S N s) a.1 a.2.1 a.2.2 := by
   iintro ⟨%p, %hp, %ha, #Hinv⟩
   subst ha
   rcases p with _ | (_ | n) | _ | _ | _ <;> dsimp only [Pkt.enter]
   · iapply relHyp_xchg hNS (w := .ret) trivial
     iexact Hinv
-  · iapply pwp_value
+  · iapply cpwp_value
     itrivial
   · iapply relHyp_xchg hNS (w := .relay n) trivial
     iexact Hinv
-  · iapply pwp_pure_step_coind (Pkt.code_step .spin s)
+  · iapply cpwp_pure_step_coind (Pkt.code_step .spin s)
     iexists .spin
     isplitr
     · ipureintro; trivial
@@ -531,8 +531,8 @@ theorem rel_of_good (hNS : NSet.Subset (nspace Rank.zero N) S) {p : Pkt} (hp : G
     Rel S D N s Good p := by
   unfold Rel
   iintro #Hinv
-  iapply wp_pure_step (Pkt.code_step p s)
-  iapply wp_pcoind (X := relHyp S N s) (relHyp_pwp hNS)
+  iapply cwp_pure_step (Pkt.code_step p s)
+  iapply cwp_pcoind (X := relHyp S N s) (relHyp_cpwp hNS)
   iexists p
   isplitr
   · ipureintro; exact hp
@@ -577,7 +577,7 @@ weakest precondition under that very invariant, with no later. -/
 theorem slotBody_good_unfold (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
     (hNS : NSet.Subset (nspace Rank.zero N) S) :
     slotBody s Good ⊣⊢ (iprop(∃ q : Pkt, s ↦ q.code ∗ ⌜⊢ slotInv N s Good -∗
-      wp S (dec D) S hl(v(&q.code) #s) (fun _ => iprop(True))⌝) : SProp I U) := by
+      cwp S (dec D) S hl(v(&q.code) #s) (fun _ => iprop(True))⌝) : SProp I U) := by
   have h : ∀ q, Good q ↔ Rel S D N s Good q := fun q => by rw [rel_good_eq_good hN hNS]
   exact ⟨exists_mono fun q => sep_mono_right (pure_mono (h q).1),
     exists_mono fun q => sep_mono_right (pure_mono (h q).2)⟩
@@ -588,15 +588,15 @@ theorem slotBody_good_unfold (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
 theorem rel_spin (J : Pkt → Prop) : Rel S D N s J .spin := by
   unfold Rel
   iintro -
-  iapply wp_spin
+  iapply cwp_spin
 
 /-- The terminating relay runs from any handle. -/
 theorem rel_relay_zero (J : Pkt → Prop) : Rel S D N s J (.relay 0) := by
   unfold Rel
   iintro -
-  iapply wp_pure_step (Pkt.code_step (.relay 0) s)
+  iapply cwp_pure_step (Pkt.code_step (.relay 0) s)
   dsimp only [Pkt.enter]
-  iapply wp_value
+  iapply cwp_value
   itrivial
 
 /-- A relay runs under the invariant for `J` when its residual is in `J` (to close the invariant
@@ -605,11 +605,11 @@ theorem rel_relay_succ (hNS : NSet.Subset (nspace Rank.zero N) S) {J : Pkt → P
     (hJ : J ≤ Rel S D N s J) {n : Nat} (hn : J (.relay n)) : Rel S D N s J (.relay (n + 1)) := by
   unfold Rel
   iintro #Hinv
-  iapply wp_pure_step (Pkt.code_step (.relay (n + 1)) s)
+  iapply cwp_pure_step (Pkt.code_step (.relay (n + 1)) s)
   dsimp only [Pkt.enter]
   hl_bind
   imod slotInv_acc (D := D) hNS hNS $$ Hinv with ⟨⟨%q, Hs, %hq⟩, Hclose⟩
-  iapply wp_xchg $$ Hs
+  iapply cwp_xchg $$ Hs
   iintro Hs
   imod Hclose $$ [Hs]
   · iexists .relay n
@@ -650,12 +650,12 @@ compare its content with the heap.) -/
 theorem slotInv_adequacy (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
     (hNS : NSet.Subset (nspace Rank.zero N) S) {J : Pkt → Prop} {e : Exp}
     {Φ : Val → SProp I U} {x : Pkt} {w : Val} {es' : List Exp} {σ' : State}
-    (he : ⊢ slotInv N s J -∗ wp S (dec D) S e Φ) (hx : J x)
+    (he : ⊢ slotInv N s J -∗ cwp S (dec D) S e Φ) (hx : J x)
     (hsteps : ([e], cellState s x.code) -·->ₜₚ* (es', σ'))
     (hw : heapOf σ' s = some (some w)) : ∃ q, J q ∧ q.code = w := by
   obtain ⟨b, hb, hinit⟩ := exists_heap_init_one (I := I) (G := Unit) (U := U)
     (heapOf_cellState_self s x.code)
-  refine wp_invariance (S := S) (d := dec D) (Φ := Φ) (E := NSet.diff S (nspace Rank.zero N))
+  refine cwp_invariance (S := S) (d := dec D) (Φ := Φ) (E := NSet.diff S (nspace Rank.zero N))
     hb (hinit.trans ?_) hsteps
   iintro ⟨HSI, Hs⟩
   imod slotInv_alloc (D := D) (J := J) hN hNS $$ [Hs] with #Hinv
@@ -715,16 +715,16 @@ theorem not_antitone_rel (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
 /-- The switch, from the handle of the slot invariant and the caller's opaque contract alone:
 exchanging the code of `p` returns the code of some `q` with the same contract. Deposit uses
 `Rel Good ≤ Good`, resumption `Good ≤ Rel Good`. -/
-theorem wp_switch (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem cwp_switch (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
     (hNS : NSet.Subset (nspace Rank.zero N) S) {E : NSet (IName I)}
     (hNE : NSet.Subset (nspace Rank.zero N) E) {p : Pkt} {Φ : Val → SProp I U} :
     ⊢ slotInv N s Good -∗ ⌜Rel S D N s Good p⌝ -∗
       (∀ q : Pkt, ⌜Rel S D N s Good q⌝ -∗ Φ q.code) -∗
-        wp S (dec D) E hl(xchg(#s, v(&p.code))) Φ := by
+        cwp S (dec D) E hl(xchg(#s, v(&p.code))) Φ := by
   have hRel := rel_good_eq_good (S := S) (D := D) (N := N) (s := s) hN hNS
   iintro #Hinv %hp HΦ
   imod slotInv_acc (D := D) hNS hNE $$ Hinv with ⟨⟨%q, Hs, %hq⟩, Hclose⟩
-  iapply wp_xchg $$ Hs
+  iapply cwp_xchg $$ Hs
   iintro Hs
   imod Hclose $$ [Hs]
   · iexists p
@@ -737,14 +737,14 @@ theorem wp_switch (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
   exact (congrFun hRel q).mpr hq
 
 /-- The switch, with the contextual contract as the caller's opaque contract. -/
-theorem wp_switch_ctx (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem cwp_switch_ctx (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
     (hNS : NSet.Subset (nspace Rank.zero N) S) {E : NSet (IName I)}
     (hNE : NSet.Subset (nspace Rank.zero N) E) {p : Pkt} {Φ : Val → SProp I U} :
     ⊢ slotInv N s Good -∗ ⌜Ctx S D s Good p⌝ -∗
       (∀ q : Pkt, ⌜Ctx S D s Good q⌝ -∗ Φ q.code) -∗
-        wp S (dec D) E hl(xchg(#s, v(&p.code))) Φ := by
+        cwp S (dec D) E hl(xchg(#s, v(&p.code))) Φ := by
   rw [← rel_good_eq_ctx_good hN hNS]
-  exact wp_switch hN hNS hNE
+  exact cwp_switch hN hNS hNE
 
 /-! ## A client: two threads exchanging through one slot -/
 
@@ -755,15 +755,15 @@ def client : Exp :=
     (xchg(s, v(&Pkt.ret.code))) s)
 
 /-- The client is safe, from the handle and the contracts of the members alone: the forked thread
-runs `relay 3` by its contract, the main thread switches (`wp_switch`) and runs what it resumes by
+runs `relay 3` by its contract, the main thread switches (`cwp_switch`) and runs what it resumes by
 the contract returned. -/
-theorem client_wp (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem client_cwp (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
     (hNS : NSet.Subset (nspace Rank.zero N) S) :
-    ⊢ wp S (dec D) S client (fun _ => iprop(True)) := by
+    ⊢ cwp S (dec D) S client (fun _ => iprop(True)) := by
   unfold client
   hl_pures
   hl_bind
-  iapply wp_alloc
+  iapply cwp_alloc
   iintro %l Hl
   hl_pures
   imod slotInv_alloc (D := D) (s := l) (J := Good) hN hNS $$ [Hl] with #Hinv
@@ -772,14 +772,14 @@ theorem client_wp (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
     · iexact Hl
     · ipureintro; trivial
   hl_bind
-  iapply wp_fork
+  iapply cwp_fork
   · have h3 := rel_of_good (S := S) (D := D) (N := N) (s := l) hNS (p := .relay 3) trivial
     unfold Rel at h3
     iapply h3
     iexact Hinv
   · hl_pures
     hl_bind
-    iapply wp_switch (p := .ret) hN hNS hNS $$ Hinv
+    iapply cwp_switch (p := .ret) hN hNS hNS $$ Hinv
     · ipureintro; exact rel_of_good hNS trivial
     · iintro %q %hq
       unfold Rel at hq
@@ -794,12 +794,12 @@ def noLabelDec : (r : Nat) → NoLabels (Carrier SlotBase NoLabels r) → SProp 
   fun _ u => nomatch u
 
 /-- The closed-world statement: from the empty heap, however the two threads interleave, no
-thread of the client is ever stuck (`wp_adequacy`, at the ranks `Nat`, over the whole domain, in
+thread of the client is ever stuck (`cwp_adequacy`, at the ranks `Nat`, over the whole domain, in
 the namespace of all the local names). -/
 theorem client_safe (es' : List Exp) (σ' : State)
     (hsteps : ([client], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') := by
-  refine (wp_adequacy (S := NSet.univ) (d := dec noLabelDec)
+  refine (cwp_adequacy (S := NSet.univ) (d := dec noLabelDec)
     (b := ((HeapCam.auth (heapOf default), unit) : SlotBase)) (φ := fun _ => True)
     ⟨HeapCam.auth_valid _, unit_valid⟩ ?_ es' σ' hsteps).1
   iintro Hσ
@@ -807,7 +807,7 @@ theorem client_safe (es' : List Exp) (σ' : State)
   isplitl [Hσ]
   · rw [stateInterp_eq, heapInterp_eq]
     iexact Hσ
-  · iapply client_wp (N := fun _ => True) exists_not_mem nspace_subset_univ
+  · iapply client_cwp (N := fun _ => True) exists_not_mem nspace_subset_univ
 
 /-! ## Why the family is restricted: a resumption in non-tail position -/
 
@@ -818,8 +818,8 @@ def nonTailCode : Val := hl_val(λ s, (xchg(s, v(&retCode))) s; #() #())
 /-- With `relay 0` parked, the non-tail closure gets stuck: `relay 0` terminates and returns to
 the pending frame (five steps: β, exchange, β of `relay 0`, the closure of the frame, β). So a
 class described by "deposits a member and resumes the peer" is not composable. -/
-theorem not_wp_nonTail_relay_zero :
-    ¬(⊢ s ↦ relayCode 0 -∗ wp S (dec D) S hl(v(&nonTailCode) #s) (fun _ => iprop(True))) := by
+theorem not_cwp_nonTail_relay_zero :
+    ¬(⊢ s ↦ relayCode 0 -∗ cwp S (dec D) S hl(v(&nonTailCode) #s) (fun _ => iprop(True))) := by
   intro h
   have h₁ := erasedSteps_tail_baseStep_reshape (e := hl(v(&nonTailCode) #s))
     (σ₀ := cellState s (relayCode 0)) .refl
@@ -832,44 +832,44 @@ theorem not_wp_nonTail_relay_zero :
   have h₄ := erasedSteps_tail_baseStep_reshape (e := hl((λ _, #() #()) #())) h₃ (.recS _ _ _ _)
   have h₅ := erasedSteps_tail_baseStep_reshape (e := hl(v(λ _, #() #()) #())) h₄
     (.betaS _ _ _ _ _ _ rfl)
-  exact not_notStuck_app_lit (notStuck_of_wp_pointsTo h h₅ _ List.mem_cons_self)
+  exact not_notStuck_app_lit (notStuck_of_cwp_pointsTo h h₅ _ List.mem_cons_self)
 
 /-- The returning peer with itself parked runs for ever, for any postcondition and mask
 (parameterized coinduction). -/
-theorem wp_ret_ret {E : NSet (IName I)} {Φ : Val → SProp I U} :
-    s ↦ retCode ⊢ wp S (dec D) E hl(v(&retCode) #s) Φ := by
+theorem cwp_ret_ret {E : NSet (IName I)} {Φ : Val → SProp I U} :
+    s ↦ retCode ⊢ cwp S (dec D) E hl(v(&retCode) #s) Φ := by
   have hX : ∀ a, iprop(⌜a = (E, Pkt.ret.enter s, Φ)⌝ ∗ s ↦ retCode) ⊢
-      pwp S (dec D) (fun a => iprop(⌜a = (E, Pkt.ret.enter s, Φ)⌝ ∗ s ↦ retCode))
+      cpwp S (dec D) (fun a => iprop(⌜a = (E, Pkt.ret.enter s, Φ)⌝ ∗ s ↦ retCode))
         a.1 a.2.1 a.2.2 := by
     intro a
     iintro ⟨%ha, Hs⟩
     subst ha
     dsimp only [Pkt.enter]
     hl_bind
-    iapply wp_xchg $$ Hs
+    iapply cwp_xchg $$ Hs
     iintro Hs
-    iapply pwp_pure_step_coind (Pkt.code_step .ret s)
+    iapply cpwp_pure_step_coind (Pkt.code_step .ret s)
     isplitr
     · ipureintro; rfl
     · iexact Hs
   iintro Hs
-  iapply wp_pure_step (Pkt.code_step .ret s)
-  iapply wp_pcoind hX
+  iapply cwp_pure_step (Pkt.code_step .ret s)
+  iapply cwp_pcoind hX
   isplitr
   · ipureintro; rfl
   · iexact Hs
 
 /-- The non-tail closure passes the test: with `ret` parked it runs for ever, as `ret` never
 returns to the pending frame. The test `{ret}` does not see the difference. -/
-theorem wp_nonTail_ret :
-    ⊢ s ↦ retCode -∗ wp S (dec D) S hl(v(&nonTailCode) #s) (fun _ => iprop(True)) := by
+theorem cwp_nonTail_ret :
+    ⊢ s ↦ retCode -∗ cwp S (dec D) S hl(v(&nonTailCode) #s) (fun _ => iprop(True)) := by
   iintro Hs
   hl_rec
   hl_bind
-  iapply wp_xchg $$ Hs
+  iapply cwp_xchg $$ Hs
   iintro Hs
   hl_bind
-  iapply wp_ret_ret
+  iapply cwp_ret_ret
   iexact Hs
 
 end SlotContract

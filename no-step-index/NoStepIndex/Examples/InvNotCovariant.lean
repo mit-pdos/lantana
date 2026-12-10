@@ -5,7 +5,7 @@ import NoStepIndex.Tower.Adequacy
 
 /-! # Invariants are not covariant in their body ("read and restore"), on the real logic
 
-The first paragraph of §4 of `docs/positive-recursion-and-wp-inside-invariants.md` ("note 2"):
+The first paragraph of §4 of `docs/positive-recursion-and-cwp-inside-invariants.md` ("note 2"):
 one cannot convert `Inv(P)` into `Inv(Q)` whenever `P ⊢ Q`. Here with native invariants
 `invP N P` of the tower (`NoStepIndex/Tower/Invariants.lean`), HeapLang (`Program/HeapLang.lean`)
 and the heap model (`Tower/Heap.lean`), for `P = (l ↦ 0)` (`holdsZero l`) and
@@ -18,7 +18,7 @@ namespaces are parameters.
 | `P ⊢ Q`, and `Q ⊬ P` | `holdsZero_entails`, `not_holdsZeroOrOne_entails` |
 | exact raw agreement distinguishes unequal payloads | `holdsZero_ne`, `invP_single_false` |
 | … even when one entails the other: no `Inv(P) ⊢ Inv(Q)` | `not_invP_entails_invP` |
-| keep `P`, write `1` through `Q`, close with `Q`, load through `P` | `prog_wp` |
+| keep `P`, write `1` through `Q`, close with `Q`, load through `P` | `prog_cwp` |
 | "the real load returns `1`" | `prog_steps` (the execution), `prog_result` (adequacy) |
 | no conversion, even under an update | `not_inv_covariant`; for all bodies: `not_invCovariant` |
 | a sound conversion must restore the original body | `not_invP_acc_weaker`, `invP_acc_weaken` |
@@ -34,9 +34,9 @@ namespaces are parameters.
    `conv : invP N P ⊢ fupd S (dec D) E E (invP N' Q)` at one mask `E ⊆ S` (the empty mask is the
    weakest), with the names of rank zero of `N` and `N'` in `S` (any `N'`: disjoint from `N`,
    overlapping, equal). Opening the converted handle gives the accessor "open as `Q`, close with
-   `Q`", which `prog_wp` uses on the program `l ← 1; !l`: open `Q` around the store, write `1`,
+   `Q`", which `prog_cwp` uses on the program `l ← 1; !l`: open `Q` around the store, write `1`,
    close with the right disjunct; open the retained `P` around the load, read `0`. Each invariant
-   is opened around its own atomic step, so nothing is nested. By `wp_adequacy` from the heap
+   is opened around its own atomic step, so nothing is nested. By `cwp_adequacy` from the heap
    `{l ↦ 0}` (allocating `invP N P` from the cell), the program returns `0` (`prog_result`); its
    real execution returns `1` (`prog_steps`, four steps: the store, the closure of the
    continuation, the β-step, the load). Hence `not_invP_acc_weaker` (no such accessor) and
@@ -67,7 +67,7 @@ namespaces are parameters.
 * *A rewrite of an equation of propositions into an entailment* (`h ▸ .rfl` for `Q ⊢ P` from
   `P = Q`) needs the implicit arguments of the target lemma (`(I := I) (U := U) (l := l)`).
 * *Adequacy statements do not infer the logic's parameters* (as in
-  `Examples/SameInvariantWP.lean`): `wp_adequacy (S := S) (d := dec D) (φ := …)`.
+  `Examples/SameInvariantWP.lean`): `cwp_adequacy (S := S) (d := dec D) (φ := …)`.
 
 Nothing else needed an annotation. The ranks of both bodies are `Rank.zero` by instance search
 (the `RankEq` simplification of `Rank.max Rank.zero Rank.zero`), so the side conditions are
@@ -148,16 +148,16 @@ variable {S E M : NSet (IName I)} {D : (r : I) → U (Carrier HeapBase U r) → 
 mask of the domain `S`, minus any names `M`), the program returns `0`: open it around the store,
 write `1` and close with the right disjunct; then open the retained handle of `P` around the
 load, which reads `0`. -/
-theorem prog_wp (acc : invP N (holdsZero l) ⊢ fupd S (dec D) S (NSet.diff S M)
+theorem prog_cwp (acc : invP N (holdsZero l) ⊢ fupd S (dec D) S (NSet.diff S M)
       iprop(holdsZeroOrOne l ∗ (holdsZeroOrOne l -∗ fupd S (dec D) (NSet.diff S M) S emp)))
     (hNS : NSet.Subset (nspace Rank.zero N) S) :
-    invP N (holdsZero l) ⊢ wp S (dec D) S (prog l) (fun v => iprop(⌜v = hl_val(#0)⌝)) := by
+    invP N (holdsZero l) ⊢ cwp S (dec D) S (prog l) (fun v => iprop(⌜v = hl_val(#0)⌝)) := by
   iintro #HP
   unfold prog
   hl_bind
   imod acc $$ HP with ⟨HQ, Hclose⟩
   icases HQ with (Hl | Hl) <;>
-  · iapply wp_store $$ Hl
+  · iapply cwp_store $$ Hl
     iintro Hl
     imod Hclose $$ [Hl]
     · iright
@@ -165,7 +165,7 @@ theorem prog_wp (acc : invP N (holdsZero l) ⊢ fupd S (dec D) S (NSet.diff S M)
     imodintro
     hl_pures
     imod invP_acc (D := D) hNS hNS $$ HP with ⟨Hl, Hclose⟩
-    iapply wp_load $$ Hl
+    iapply cwp_load $$ Hl
     iintro Hl
     imod Hclose $$ Hl
     imodintro
@@ -192,9 +192,9 @@ theorem prog_steps : ([prog l], initState l) -·->ₜₚ* ([ofVal hl_val(#1)], f
     (.loadS _ _ _ (heapOf_initHeap_one_self _ _ _))
   exact .head h₁ (.head h₂ (.head h₃ (.single h₄)))
 
-/-- Adequacy: under the accessor of `prog_wp`, every execution of the program from the cell `l`
+/-- Adequacy: under the accessor of `prog_cwp`, every execution of the program from the cell `l`
 holding `0` that reaches a value returns `0`. (Allocate `invP N P` from the initial cell and run
-`prog_wp`, by `wp_adequacy`.) -/
+`prog_cwp`, by `cwp_adequacy`.) -/
 theorem prog_result (acc : invP N (holdsZero l) ⊢ fupd S (dec D) S (NSet.diff S M)
       iprop(holdsZeroOrOne l ∗ (holdsZeroOrOne l -∗ fupd S (dec D) (NSet.diff S M) S emp)))
     (hN : ∀ ls : List Name, ∃ i, i ∉ ls ∧ N i) (hNS : NSet.Subset (nspace Rank.zero N) S)
@@ -202,14 +202,14 @@ theorem prog_result (acc : invP N (holdsZero l) ⊢ fupd S (dec D) S (NSet.diff 
     (hsteps : ([prog l], initState l) -·->ₜₚ* (ofVal v :: es', σ')) : v = hl_val(#0) := by
   obtain ⟨b, hb, hinit⟩ := exists_heap_init_one (I := I) (G := Unit) (U := U)
     (heapOf_cellState_self l hl_val(#0))
-  refine (wp_adequacy (S := S) (d := dec D) (φ := fun v => v = hl_val(#0)) hb (hinit.trans ?_)
+  refine (cwp_adequacy (S := S) (d := dec D) (φ := fun v => v = hl_val(#0)) hb (hinit.trans ?_)
     _ _ hsteps).2 v rfl
   iintro ⟨HSI, Hl⟩
   imod invP_alloc (D := D) hN hNS $$ Hl with #HP
   imodintro
   isplitl [HSI]
   · iexact HSI
-  · iapply prog_wp acc hNS
+  · iapply prog_cwp acc hNS
     iexact HP
 
 /-- No accessor opens the handle of `P = (l ↦ 0)` as `Q = (l ↦ 0 ∨ l ↦ 1)` and closes it with

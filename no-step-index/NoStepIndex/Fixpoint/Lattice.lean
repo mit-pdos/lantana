@@ -2,7 +2,7 @@ import Iris.BI
 
 /-! # Complete lattices and their fixed points
 
-The order-theoretic content of `docs/positive-recursion-and-wp-inside-invariants.md` ("note 2"),
+The order-theoretic content of `docs/positive-recursion-and-cwp-inside-invariants.md` ("note 2"),
 on a minimal class of complete lattices (there is no Mathlib here).
 
 * `PartialOrder`, and `CompleteLattice`: a partial order with arbitrary meets `sInf` and joins

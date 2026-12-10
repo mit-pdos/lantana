@@ -11,8 +11,8 @@ on; a process may be resumed on either hart.
 ever; `procB` (`33`) adds `2` to a second private cell `[auxAddr p] = [50 + p]`, yields, increments
 its counter, yields, for ever (two call sites of `yield`, after each of which the running process
 is read again from `curAddr h`, as the hart may have changed). Each is verified as an arbitrary
-process `p < 2` (`procA_spec`, `procB_spec`) by `iwp_pcoind` with its loop head, using
-`yield_spec` at the pair `(X ∨ ipwp X, ipwp X)` and nothing about the scheduler or the other
+process `p < 2` (`procA_spec`, `procB_spec`) by `wp_pcoind` with its loop head, using
+`yield_spec` at the pair `(X ∨ pwp X, pwp X)` and nothing about the scheduler or the other
 process: the private cells stay in the caller's continuation. `procA_resume` and `procB_resume`
 turn them into the initial continuations of the processes' contexts.
 
@@ -21,16 +21,16 @@ turn them into the initial continuations of the processes' contexts.
 two harts and the processes'), with the payloads `coopPay`. `boot_spec`: both harts run the
 scheduler.
 
-**The initialisation** (`coop_wp`). The initial state `coopInit` has every cell, all `0` except
+**The initialisation** (`coop_cwp`). The initial state `coopInit` has every cell, all `0` except
 `tp` of hart `h` (`sctxAddr h`) and the save cells of the processes (`procA`, `procB`). From its
 cells, the two state invariants are allocated (rank `0`, both processes runnable, each with
 `tokA` of its context), then the store (rank `1`, in the namespace `storeN`): the schedulers'
 slots hold `tokA`, the processes' their initial records with `tokB`. `boot_spec` gives `kwp` for
-`boot`, and `store_wp` a plain `wp` over `coopDom = cut 1 ∪ nspace 1 storeN`.
+`boot`, and `store_cwp` a plain `cwp` over `coopDom = cut 1 ∪ nspace 1 storeN`.
 
 **Safety** (`coop_safe`): in the closed world (no application labels, `coopDec`), however the
 two harts interleave, no thread of any configuration reachable from `([.boot], coopInit)` is stuck
-(`wp_adequacy`, unchanged). -/
+(`cwp_adequacy`, unchanged). -/
 
 noncomputable section
 
@@ -119,10 +119,10 @@ abbrev procAHyp (p : Nat) : KCfg Nat U P → KProp Nat U := fun a =>
     (∃ r, Cell.reg h .ra ↦ₘ r) ∗ procRun p h ∗ ∃ v, Cell.mem (cntAddr p) ↦ₘ v)
 
 /-- One round of `procA`: the loop head comes back after `yield`, possibly on another hart. -/
-theorem procAHyp_ipwp (hP : Contains P procACode) (hy : Contains P yieldCode)
+theorem procAHyp_pwp (hP : Contains P procACode) (hy : Contains P yieldCode)
     (hK : KernelCtx cs Pay) {p : Nat} (hp : p < 2) (a : KCfg Nat U P) :
     procAHyp p a ⊢
-      ipwp (cut 1) (dec D) (storeIface 1 D P cs Pay) (procAHyp p) a.1 a.2.1 a.2.2 := by
+      pwp (cut 1) (dec D) (storeIface 1 D P cs Pay) (procAHyp p) a.1 a.2.1 a.2.2 := by
   obtain ⟨E, e, Φ⟩ := a
   have i27 : P.instr 27 = some (.load .k0 .tp 1) := hP.get (by simp [procACode])
   have i28 : P.instr 28 = some (.load .a0 .k0 40) := hP.get (by simp [procACode])
@@ -133,27 +133,27 @@ theorem procAHyp_ipwp (hP : Contains P procACode) (hy : Contains P yieldCode)
   iintro ⟨%h, %ha, Hpc, ⟨%r, Hra⟩,
     ⟨⟨%hh, Hie, Hepc, ⟨%va, Ha0⟩, Ht0, ⟨%vk, Hk0⟩, Htp, Hcur, HAs⟩, Hctx, HB⟩, ⟨%v, Hc⟩⟩
   obtain ⟨rfl, rfl⟩ := ha
-  iapply step_load ipwp_hstep (v := vk) (x := sctxAddr h) (off := 1) (m := p) i27
+  iapply step_load pwp_hstep (v := vk) (x := sctxAddr h) (off := 1) (m := p) i27
   iframe Hpc Hie Hk0 Htp Hcur
   iintro ⟨Hpc, Hie, Hk0, Htp, Hcur⟩
   iright
-  iapply step_load ipwp_hstep (v := va) (x := p) (off := 40) (m := v) i28
+  iapply step_load pwp_hstep (v := va) (x := p) (off := 40) (m := v) i28
   iframe Hpc Hie Ha0 Hk0 Hc
   iintro ⟨Hpc, Hie, Ha0, Hk0, Hc⟩
   iright
-  iapply step_addi_self ipwp_hstep (x := v) i29
+  iapply step_addi_self pwp_hstep (x := v) i29
   iframe Hpc Hie Ha0
   iintro ⟨Hpc, Hie, Ha0⟩
   iright
-  iapply step_store ipwp_hstep (v := v + 1) (x := p) (m := v) i30
+  iapply step_store pwp_hstep (v := v + 1) (x := p) (m := v) i30
   iframe Hpc Hie Ha0 Hk0 Hc
   iintro ⟨Hpc, Hie, Ha0, Hk0, Hc⟩
   iright
-  iapply step_jal ipwp_hstep (r := r) i31
+  iapply step_jal pwp_hstep (r := r) i31
   iframe Hpc Hie Hra
   iintro ⟨Hpc, Hie, Hra⟩
   iright
-  iapply yield_spec hy hK ipwp_hstep ipwp_hsw (fun _ => or_intro_r) hp (r := 31 + 1)
+  iapply yield_spec hy hK pwp_hstep pwp_hsw (fun _ => or_intro_r) hp (r := 31 + 1)
   iframe Hpc Hra
   isplitl [Hie Hepc Ha0 Hk0 Htp Hcur Ht0 HAs Hctx HB]
   · iapply procRun_intro (va := v + 1) (vk := p) hh
@@ -161,7 +161,7 @@ theorem procAHyp_ipwp (hP : Contains P procACode) (hy : Contains P yieldCode)
   iintro %h' Hpc Hra Hrun
   icases procRun_ie $$ Hrun with ⟨Hie, Hrun⟩
   iright
-  iapply step_j ipwp_hstep i32
+  iapply step_j pwp_hstep i32
   iframe Hpc Hie
   iintro ⟨Hpc, Hie⟩
   ileft
@@ -183,7 +183,7 @@ theorem procA_spec (hP : Contains P procACode) (hy : Contains P yieldCode)
     iprop(Cell.pc h ↦ₘ aProcA ∗ Cell.reg h .ra ↦ₘ r ∗ procRun p h ∗
       (∃ v, Cell.mem (cntAddr p) ↦ₘ v)) ⊢ kwp 1 D P cs Pay (cut 1) (.run h) Φ := by
   iintro ⟨Hpc, Hra, Hrun, Hc⟩
-  iapply iwp_pcoind storeIface_mono (procAHyp_ipwp (D := D) hP hy hK hp)
+  iapply wp_pcoind storeIface_mono (procAHyp_pwp (D := D) hP hy hK hp)
   iexists h
   isplitr
   · ipureintro; exact ⟨rfl, rfl⟩
@@ -200,10 +200,10 @@ abbrev procBHyp (p : Nat) : KCfg Nat U P → KProp Nat U := fun a =>
 
 /-- One round of `procB`: two calls of `yield`, each resumed possibly on another hart; the loop
 head comes back after the second. -/
-theorem procBHyp_ipwp (hP : Contains P procBCode) (hy : Contains P yieldCode)
+theorem procBHyp_pwp (hP : Contains P procBCode) (hy : Contains P yieldCode)
     (hK : KernelCtx cs Pay) {p : Nat} (hp : p < 2) (a : KCfg Nat U P) :
     procBHyp p a ⊢
-      ipwp (cut 1) (dec D) (storeIface 1 D P cs Pay) (procBHyp p) a.1 a.2.1 a.2.2 := by
+      pwp (cut 1) (dec D) (storeIface 1 D P cs Pay) (procBHyp p) a.1 a.2.1 a.2.2 := by
   obtain ⟨E, e, Φ⟩ := a
   have i33 : P.instr 33 = some (.load .k0 .tp 1) := hP.get (by simp [procBCode])
   have i34 : P.instr 34 = some (.load .a0 .k0 50) := hP.get (by simp [procBCode])
@@ -220,27 +220,27 @@ theorem procBHyp_ipwp (hP : Contains P procBCode) (hy : Contains P yieldCode)
     ⟨⟨%hh, Hie, Hepc, ⟨%va, Ha0⟩, Ht0, ⟨%vk, Hk0⟩, Htp, Hcur, HAs⟩, Hctx, HB⟩, Hc, ⟨%w, Hx⟩⟩
   obtain ⟨rfl, rfl⟩ := ha
   -- the first half: the second private cell
-  iapply step_load ipwp_hstep (v := vk) (x := sctxAddr h) (off := 1) (m := p) i33
+  iapply step_load pwp_hstep (v := vk) (x := sctxAddr h) (off := 1) (m := p) i33
   iframe Hpc Hie Hk0 Htp Hcur
   iintro ⟨Hpc, Hie, Hk0, Htp, Hcur⟩
   iright
-  iapply step_load ipwp_hstep (v := va) (x := p) (off := 50) (m := w) i34
+  iapply step_load pwp_hstep (v := va) (x := p) (off := 50) (m := w) i34
   iframe Hpc Hie Ha0 Hk0 Hx
   iintro ⟨Hpc, Hie, Ha0, Hk0, Hx⟩
   iright
-  iapply step_addi_self ipwp_hstep (x := w) i35
+  iapply step_addi_self pwp_hstep (x := w) i35
   iframe Hpc Hie Ha0
   iintro ⟨Hpc, Hie, Ha0⟩
   iright
-  iapply step_store ipwp_hstep (v := w + 2) (x := p) (m := w) i36
+  iapply step_store pwp_hstep (v := w + 2) (x := p) (m := w) i36
   iframe Hpc Hie Ha0 Hk0 Hx
   iintro ⟨Hpc, Hie, Ha0, Hk0, Hx⟩
   iright
-  iapply step_jal ipwp_hstep (r := r) i37
+  iapply step_jal pwp_hstep (r := r) i37
   iframe Hpc Hie Hra
   iintro ⟨Hpc, Hie, Hra⟩
   iright
-  iapply yield_spec hy hK ipwp_hstep ipwp_hsw (fun _ => or_intro_r) hp (r := 37 + 1)
+  iapply yield_spec hy hK pwp_hstep pwp_hsw (fun _ => or_intro_r) hp (r := 37 + 1)
   iframe Hpc Hra
   isplitl [Hie Hepc Ha0 Hk0 Htp Hcur Ht0 HAs Hctx HB]
   · iapply procRun_intro (va := w + 2) (vk := p) hh
@@ -250,27 +250,27 @@ theorem procBHyp_ipwp (hP : Contains P procBCode) (hy : Contains P yieldCode)
     ⟨⟨%hh', Hie, Hepc, ⟨%va, Ha0⟩, Ht0, ⟨%vk, Hk0⟩, Htp, Hcur, HAs⟩, Hctx, HB⟩
   icases Hc with ⟨%v, Hc⟩
   iright
-  iapply step_load ipwp_hstep (v := vk) (x := sctxAddr h') (off := 1) (m := p) i38
+  iapply step_load pwp_hstep (v := vk) (x := sctxAddr h') (off := 1) (m := p) i38
   iframe Hpc Hie Hk0 Htp Hcur
   iintro ⟨Hpc, Hie, Hk0, Htp, Hcur⟩
   iright
-  iapply step_load ipwp_hstep (v := va) (x := p) (off := 40) (m := v) i39
+  iapply step_load pwp_hstep (v := va) (x := p) (off := 40) (m := v) i39
   iframe Hpc Hie Ha0 Hk0 Hc
   iintro ⟨Hpc, Hie, Ha0, Hk0, Hc⟩
   iright
-  iapply step_addi_self ipwp_hstep (x := v) i40
+  iapply step_addi_self pwp_hstep (x := v) i40
   iframe Hpc Hie Ha0
   iintro ⟨Hpc, Hie, Ha0⟩
   iright
-  iapply step_store ipwp_hstep (v := v + 1) (x := p) (m := v) i41
+  iapply step_store pwp_hstep (v := v + 1) (x := p) (m := v) i41
   iframe Hpc Hie Ha0 Hk0 Hc
   iintro ⟨Hpc, Hie, Ha0, Hk0, Hc⟩
   iright
-  iapply step_jal ipwp_hstep (r := 37 + 1) i42
+  iapply step_jal pwp_hstep (r := 37 + 1) i42
   iframe Hpc Hie Hra
   iintro ⟨Hpc, Hie, Hra⟩
   iright
-  iapply yield_spec hy hK ipwp_hstep ipwp_hsw (fun _ => or_intro_r) hp (r := 42 + 1)
+  iapply yield_spec hy hK pwp_hstep pwp_hsw (fun _ => or_intro_r) hp (r := 42 + 1)
   iframe Hpc Hra
   isplitl [Hie Hepc Ha0 Hk0 Htp Hcur Ht0 HAs Hctx HB]
   · iapply procRun_intro (va := v + 1) (vk := p) hh'
@@ -279,7 +279,7 @@ theorem procBHyp_ipwp (hP : Contains P procBCode) (hy : Contains P yieldCode)
   iintro %h'' Hpc Hra Hrun
   icases procRun_ie $$ Hrun with ⟨Hie, Hrun⟩
   iright
-  iapply step_j ipwp_hstep i43
+  iapply step_j pwp_hstep i43
   iframe Hpc Hie
   iintro ⟨Hpc, Hie⟩
   ileft
@@ -304,7 +304,7 @@ theorem procB_spec (hP : Contains P procBCode) (hy : Contains P yieldCode)
       (∃ v, Cell.mem (cntAddr p) ↦ₘ v) ∗ (∃ v, Cell.mem (auxAddr p) ↦ₘ v)) ⊢
       kwp 1 D P cs Pay (cut 1) (.run h) Φ := by
   iintro ⟨Hpc, Hra, Hrun, Hc, Hx⟩
-  iapply iwp_pcoind storeIface_mono (procBHyp_ipwp (D := D) hP hy hK hp)
+  iapply wp_pcoind storeIface_mono (procBHyp_pwp (D := D) hP hy hK hp)
   iexists h
   isplitr
   · ipureintro; exact ⟨rfl, rfl⟩
@@ -488,11 +488,11 @@ theorem schedRes_intro {h ve va vt vk vr vc vs : Nat} :
 /-- **The initialisation.** From the initial cells, allocate the two state invariants (rank `0`,
 with both processes runnable) and the store (rank `1`: the processes' slots hold their initial
 records, from `procA_resume` and `procB_resume`; the schedulers' slots hold `tokA`); `boot` is
-then safe against the interface (`boot_spec`), hence a plain `wp` over `coopDom` (`store_wp`). -/
-theorem coop_wp [Stratified D] {Φ : Empty → KProp Nat U} :
+then safe against the interface (`boot_spec`), hence a plain `cwp` over `coopDom` (`store_cwp`). -/
+theorem coop_cwp [Stratified D] {Φ : Empty → KProp Nat U} :
     iprop([∗list] l ∈ coopCells, ∃ v, ⌜coopInit l = some v⌝ ∗ l ↦ₘ v) ⊢
       fupd coopDom (dec D) coopDom coopDom
-        (wp coopDom (dec D) coopDom (.boot : MExpr coopProg) Φ) := by
+        (cwp coopDom (dec D) coopDom (.boot : MExpr coopProg) Φ) := by
   iintro ⟨⟨%v1, %e1, Hpc0⟩, ⟨%v2, %e2, Hie0⟩, ⟨%ve, -, Hepc0⟩, ⟨%v3, -, Ha00⟩, ⟨%v4, -, Ht00⟩,
     ⟨%v5, -, Hk00⟩, ⟨%v6, -, Hra0⟩, ⟨%v7, %e7, Htp0⟩, ⟨%v8, -, Hcur0⟩, ⟨%v9, -, Hsv0⟩,
     ⟨%v10, %e10, HB0⟩, ⟨%v11, %e11, HA0⟩,
@@ -563,7 +563,7 @@ theorem coop_wp [Stratified D] {Φ : Empty → KProp Nat U} :
       · iexists _; iexact Hx1
     iempintro
   imodintro
-  iapply store_wp (cs := coopCs) (Pay := coopPay)
+  iapply store_cwp (cs := coopCs) (Pay := coopPay)
   isplitr
   · iexact HS
   iapply boot_spec coopProg_sched kernelCtx_coop (Nst := stateN)
@@ -592,11 +592,11 @@ theorem coop_safe (es' : List (MExpr coopProg)) (σ' : MState)
     (hsteps : ([.boot], coopInit) -·->ₜₚ* (es', σ')) : ∀ e' ∈ es', NotStuck (e', σ') := by
   obtain ⟨b, hb, hinit⟩ := exists_heap_init (I := Nat) (G := Unit) (U := CoopLabels) coopInit
     (ls := coopCells) (by decide) (fun _ _ => Option.some_ne_none _) unit_valid
-  refine (wp_adequacy (S := coopDom) (d := dec coopDec) (U := CoopLabels)
+  refine (cwp_adequacy (S := coopDom) (d := dec coopDec) (U := CoopLabels)
     (φ := fun _ => True) hb ?_ es' σ' hsteps).1
   refine hinit.trans ?_
   iintro ⟨HSI, Hls, -⟩
-  imod coop_wp (D := coopDec) (Φ := fun _ => iprop(⌜True⌝)) $$ Hls with Hwp
+  imod coop_cwp (D := coopDec) (Φ := fun _ => iprop(⌜True⌝)) $$ Hls with Hwp
   imodintro
   isplitl [HSI]
   · iexact HSI

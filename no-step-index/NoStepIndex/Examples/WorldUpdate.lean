@@ -2,7 +2,7 @@ import NoStepIndex.Logic.Own
 
 /-! # A world-relative update is neither monotone nor antitone in the world
 
-The "implicit world argument" of `docs/positive-recursion-and-wp-inside-invariants.md`
+The "implicit world argument" of `docs/positive-recursion-and-cwp-inside-invariants.md`
 ("note 2"), §4, checked in the logic `Pred M` of `NoStepIndex/Logic/`.
 
 A same-mask world-relative update is `U_W(Q) = W -∗ |==> (W ∗ Q)` (`worldUpd W Q`): `Q` occurs

@@ -1,7 +1,7 @@
 import NoStepIndex.Tower.Decoder
 import NoStepIndex.Tower.FitsFix
 import NoStepIndex.Program.WeakestPre
-import NoStepIndex.Program.InterfaceWP
+import NoStepIndex.Program.WeakestPre
 
 /-! # What fits at a cut
 
@@ -17,17 +17,17 @@ invariant machinery over the cut at `b` only observes the world below `b`
   (`fits_wsat`): each registered name has a rank `r < b` and its decoded label fits at
   `Rank.succ r ≤ b`;
 * masked updates over the cut at `b` with masks below `b` (`fits_fupd`);
-* weakest preconditions over the cut at `b` (`fits_wp`, `fits_twp`), by the fixed-point lemmas of
+* weakest preconditions over the cut at `b` (`fits_cwp`, `fits_twp`), by the fixed-point lemmas of
   `NoStepIndex/Tower/FitsFix.lean`, for a state interpretation and a postcondition of forked
   threads that fit at `b`; and weakest preconditions with an interface
   (`NoStepIndex/Program/InterfaceWP.lean`) over the cut at `b`, for an interface that preserves
-  fitting at `b` (`fits_iwp`).
+  fitting at `b` (`fits_wp`).
 
 So a masked update or a weakest precondition over a cut can be stored in an invariant at that
-cut or above. It is then reused over any larger domain (`fupd_mono_domain`, `wp_mono_domain`,
+cut or above. It is then reused over any larger domain (`fupd_mono_domain`, `cwp_mono_domain`,
 `twp_mono_domain`, in `NoStepIndex/Inv/FUpd.lean` and `NoStepIndex/Program/WeakestPre.lean`), in
 particular over a larger cut and over the whole domain `NSet.univ` (`fupd_cut_mono`,
-`wp_cut_mono`, `twp_cut_mono`, `fupd_cut_univ`, ...).
+`cwp_cut_mono`, `twp_cut_mono`, `fupd_cut_univ`, ...).
 
 Finally rank inference (`HasRank`, `NoStepIndex/Tower/HasRank.lean`) is extended to masked updates
 and weakest preconditions over a cut `cut a`: the rank found is the maximum of `a` and the ranks
@@ -68,12 +68,12 @@ variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
   [ProgramG (IProp I B U) State Val] {e : Expr} {Φ : Val → IProp I B U}
 
 /-- A weakest precondition over a cut is one over any larger cut. -/
-theorem wp_cut_mono (h : a ≤ b) : wp (cut a) d E e Φ ⊢ wp (cut b) d E e Φ :=
-  wp_mono_domain (cut_mono h)
+theorem cwp_cut_mono (h : a ≤ b) : cwp (cut a) d E e Φ ⊢ cwp (cut b) d E e Φ :=
+  cwp_mono_domain (cut_mono h)
 
 /-- A weakest precondition over a cut is one over the whole domain. -/
-theorem wp_cut_univ : wp (cut a) d E e Φ ⊢ wp NSet.univ d E e Φ :=
-  wp_mono_domain (cut_subset_univ a)
+theorem cwp_cut_univ : cwp (cut a) d E e Φ ⊢ cwp NSet.univ d E e Φ :=
+  cwp_mono_domain (cut_subset_univ a)
 
 /-- A total weakest precondition over a cut is one over any larger cut. -/
 theorem twp_cut_mono (h : a ≤ b) : twp (cut a) d E e Φ ⊢ twp (cut b) d E e Φ :=
@@ -240,10 +240,10 @@ theorem fits_wpPre (hw : Fits b (wsat S d)) (hS : NSet.Subset S (cut b))
 
 /-- A weakest precondition whose domain, world satisfaction, program parameters, mask and
 postcondition fit at `b` fits at `b`. -/
-theorem fits_wp_of (hw : Fits b (wsat S d)) (hS : NSet.Subset S (cut b))
+theorem fits_cwp_of (hw : Fits b (wsat S d)) (hS : NSet.Subset S (cut b))
     (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B U) σ))
     (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B U) v))
-    (hE : NSet.Subset E (cut b)) (hΦ : ∀ v, Fits b (Φ v)) : Fits b (wp S d E e Φ) :=
+    (hE : NSet.Subset E (cut b)) (hΦ : ∀ v, Fits b (Φ v)) : Fits b (cwp S d E e Φ) :=
   fits_gfp_of (fun a => NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) wpPre_mono
     (fits_wpPre hw hS hσ hfork) (a := (E, e, Φ)) ⟨hE, hΦ⟩
 
@@ -258,12 +258,12 @@ theorem fits_twp_of (hw : Fits b (wsat S d)) (hS : NSet.Subset S (cut b))
 
 /-- A weakest precondition over the cut at `b`, with a mask below `b`, a postcondition that fits
 at `b`, and program parameters that fit at `b`, fits at `b`. -/
-theorem fits_wp [Stratified D]
+theorem fits_cwp [Stratified D]
     (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B U) σ))
     (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B U) v))
     (hE : NSet.Subset E (cut b)) (hΦ : ∀ v, Fits b (Φ v)) :
-    Fits b (wp (cut b) (dec D) E e Φ) :=
-  fits_wp_of fits_wsat (NSet.Subset.refl _) hσ hfork hE hΦ
+    Fits b (cwp (cut b) (dec D) E e Φ) :=
+  fits_cwp_of fits_wsat (NSet.Subset.refl _) hσ hfork hE hΦ
 
 /-- A total weakest precondition over the cut at `b`, with a mask below `b`, a postcondition that
 fits at `b`, and program parameters that fit at `b`, fits at `b`. -/
@@ -280,7 +280,7 @@ variable {J : (NSet (IName I) × Expr × (Val → IProp I B U) → IProp I B U) 
 /-- The step functional of the weakest precondition with an interface preserves fitting at `b`
 on the indices with a mask below `b` and a postcondition that fits at `b`, if the interface
 does. -/
-theorem fits_iwpPre (hw : Fits b (wsat S d)) (hS : NSet.Subset S (cut b))
+theorem fits_wpStep (hw : Fits b (wsat S d)) (hS : NSet.Subset S (cut b))
     (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B U) σ))
     (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B U) v))
     (hJ : ∀ X, (∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (X a)) →
@@ -288,33 +288,33 @@ theorem fits_iwpPre (hw : Fits b (wsat S d)) (hS : NSet.Subset S (cut b))
     (X : NSet (IName I) × Expr × (Val → IProp I B U) → IProp I B U)
     (hX : ∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (X a))
     (a : NSet (IName I) × Expr × (Val → IProp I B U))
-    (ha : NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) : Fits b (iwpPre S d J X a) := by
+    (ha : NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) : Fits b (wpStep S d J X a) := by
   obtain ⟨E, e, Φ⟩ := a
   exact fits_fupd_of hw ha.1 ha.1 ((fits_wpPre hw hS hσ hfork X hX _ ha).or (hJ X hX _ ha))
 
 /-- A weakest precondition with an interface whose domain, world satisfaction, program
 parameters, mask and postcondition fit at `b` fits at `b`, if the interface preserves fitting
 at `b`. -/
-theorem fits_iwp_of (hw : Fits b (wsat S d)) (hS : NSet.Subset S (cut b))
+theorem fits_wp_of (hw : Fits b (wsat S d)) (hS : NSet.Subset S (cut b))
     (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B U) σ))
     (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B U) v)) (hJm : Mono J)
     (hJ : ∀ X, (∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (X a)) →
       ∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (J X a))
-    (hE : NSet.Subset E (cut b)) (hΦ : ∀ v, Fits b (Φ v)) : Fits b (iwp S d J E e Φ) :=
-  fits_gfp_of (fun a => NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) (iwpPre_mono hJm)
-    (fits_iwpPre hw hS hσ hfork hJ) (a := (E, e, Φ)) ⟨hE, hΦ⟩
+    (hE : NSet.Subset E (cut b)) (hΦ : ∀ v, Fits b (Φ v)) : Fits b (wp S d J E e Φ) :=
+  fits_gfp_of (fun a => NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) (wpStep_mono hJm)
+    (fits_wpStep hw hS hσ hfork hJ) (a := (E, e, Φ)) ⟨hE, hΦ⟩
 
 /-- A weakest precondition with an interface over the cut at `b`, with a mask below `b`, a
 postcondition that fits at `b`, program parameters that fit at `b` and an interface that
 preserves fitting at `b`, fits at `b`: it can be stored in an invariant of rank `b`. -/
-theorem fits_iwp [Stratified D]
+theorem fits_wp [Stratified D]
     (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B U) σ))
     (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B U) v)) (hJm : Mono J)
     (hJ : ∀ X, (∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (X a)) →
       ∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (J X a))
     (hE : NSet.Subset E (cut b)) (hΦ : ∀ v, Fits b (Φ v)) :
-    Fits b (iwp (cut b) (dec D) J E e Φ) :=
-  fits_iwp_of fits_wsat (NSet.Subset.refl _) hσ hfork hJm hJ hE hΦ
+    Fits b (wp (cut b) (dec D) J E e Φ) :=
+  fits_wp_of fits_wsat (NSet.Subset.refl _) hσ hfork hJm hJ hE hΦ
 
 /-- A weakest precondition that is inductive in its steps and coinductive at named points (the
 mixed fixed point of `Fixpoint/Linking.lean` with the step functional `wpPre` as its step
@@ -390,12 +390,12 @@ variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
 
 /-- The rank of a weakest precondition over the cut at `a`, as a fitting statement: the maximum
 of `a`, the rank of the program parameters and the rank of the postcondition. -/
-theorem fits_wp_max [Stratified D] [ProgramRank I B U State Val s] [∀ v, HasRank (Φ v) r]
-    [MaskBelow E a] : Fits (Rank.max a (Rank.max s r)) (wp (cut a) (dec D) E e Φ) := by
+theorem fits_cwp_max [Stratified D] [ProgramRank I B U State Val s] [∀ v, HasRank (Φ v) r]
+    [MaskBelow E a] : Fits (Rank.max a (Rank.max s r)) (cwp (cut a) (dec D) E e Φ) := by
   have ha := Rank.le_max_left a (Rank.max s r)
   have hs := Rank.le_trans (Rank.le_max_left s r) (Rank.le_max_right a (Rank.max s r))
   have hr := Rank.le_trans (Rank.le_max_right s r) (Rank.le_max_right a (Rank.max s r))
-  exact fits_wp_of (fits_wsat_of (cut_mono ha)) (cut_mono ha)
+  exact fits_cwp_of (fits_wsat_of (cut_mono ha)) (cut_mono ha)
     (fun σ => (ProgramRank.fits_stateInterp σ).mono hs)
     (fun v => (ProgramRank.fits_forkPost v).mono hs) (MaskBelow.mono ha)
     (fun v => fits_of_le hr)
@@ -413,10 +413,10 @@ theorem fits_twp_max [Stratified D] [ProgramRank I B U State Val s] [∀ v, HasR
 
 /-- A weakest precondition over the cut at `a` with a mask below `a` has the rank of the maximum
 of `a`, the rank of the program parameters and the rank of the postcondition. -/
-instance wp [Stratified D] [ProgramRank I B U State Val s] [∀ v, HasRank (Φ v) r]
+instance cwp [Stratified D] [ProgramRank I B U State Val s] [∀ v, HasRank (Φ v) r]
     [MaskBelow E a] [e₁ : RankEq (Rank.max s r) t'] [e₂ : RankEq (Rank.max a t') t] :
-    HasRank (NoStepIndex.wp (cut a) (dec D) E e Φ) t :=
-  ⟨e₂.eq ▸ e₁.eq ▸ fits_wp_max⟩
+    HasRank (NoStepIndex.cwp (cut a) (dec D) E e Φ) t :=
+  ⟨e₂.eq ▸ e₁.eq ▸ fits_cwp_max⟩
 
 /-- A total weakest precondition over the cut at `a` with a mask below `a` has the rank of the
 maximum of `a`, the rank of the program parameters and the rank of the postcondition. -/

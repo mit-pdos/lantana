@@ -8,10 +8,10 @@ pair of families `V W : NSet Nm × MExpr P × (Empty → PROP) → PROP` with th
 `hstep : ∀ a, wpPre S d V a ⊢ W a` ("a step whose continuation is in `V` is in `W`"), and
 concludes `W (E, .run h, Φ)`. The two common pairs:
 
-* `(wp, wp)`, with `hstep := wp_hstep` (`wp_unfold`);
-* `(X ∨ pwp S d X, pwp S d X)`, with `hstep := pwp_hstep` (`pwp_unfold`), for parameterized
-  coinduction (`wp_pcoind`): a rule proves `pwp S d X E (.run h) Φ`, and its continuation
-  concludes with the coinduction hypothesis (`ileft`) or with `pwp` (`iright`, then a rule).
+* `(cwp, cwp)`, with `hstep := cwp_hstep` (`cwp_unfold`);
+* `(X ∨ cpwp S d X, cpwp S d X)`, with `hstep := cpwp_hstep` (`cpwp_unfold`), for parameterized
+  coinduction (`cwp_pcoind`): a rule proves `cpwp S d X E (.run h) Φ`, and its continuation
+  concludes with the coinduction hypothesis (`ileft`) or with `cpwp` (`iright`, then a rule).
 
 **Interrupts off** (`step_*_fupd`; `step_*` is the same with `E' = E` and no masked update).
 With `pre` and `post` the points-to assertions of exactly the cells that the instruction reads
@@ -546,18 +546,18 @@ theorem step_boot (hstep : ∀ a, wpPre S d V a ⊢ W a) {E : NSet Nm} {Φ : Emp
     iexact H1
 
 omit [BIAffine PROP] in
-/-- The pair `(wp, wp)`: a step whose continuation is in `wp` is in `wp` (`wp_unfold`). -/
-theorem wp_hstep (a : NSet Nm × MExpr P × (Empty → PROP)) :
-    wpPre S d (fun a => wp S d a.1 a.2.1 a.2.2) a ⊢ wp S d a.1 a.2.1 a.2.2 :=
-  wp_unfold.2
+/-- The pair `(cwp, cwp)`: a step whose continuation is in `cwp` is in `cwp` (`cwp_unfold`). -/
+theorem cwp_hstep (a : NSet Nm × MExpr P × (Empty → PROP)) :
+    wpPre S d (fun a => cwp S d a.1 a.2.1 a.2.2) a ⊢ cwp S d a.1 a.2.1 a.2.2 :=
+  cwp_unfold.2
 
 omit [BIAffine PROP] in
-/-- The pair `(X ∨ pwp S d X, pwp S d X)` of parameterized coinduction: a step whose
-continuation is in the coinduction hypothesis `X` or in `pwp` is in `pwp` (`pwp_unfold`). -/
-theorem pwp_hstep {X : NSet Nm × MExpr P × (Empty → PROP) → PROP}
+/-- The pair `(X ∨ cpwp S d X, cpwp S d X)` of parameterized coinduction: a step whose
+continuation is in the coinduction hypothesis `X` or in `cpwp` is in `cpwp` (`cpwp_unfold`). -/
+theorem cpwp_hstep {X : NSet Nm × MExpr P × (Empty → PROP) → PROP}
     (a : NSet Nm × MExpr P × (Empty → PROP)) :
-    wpPre S d (fun a => iprop(X a ∨ pwp S d X a.1 a.2.1 a.2.2)) a ⊢ pwp S d X a.1 a.2.1 a.2.2 :=
-  pwp_unfold.2
+    wpPre S d (fun a => iprop(X a ∨ cpwp S d X a.1 a.2.1 a.2.2)) a ⊢ cpwp S d X a.1 a.2.1 a.2.2 :=
+  cpwp_unfold.2
 
 /-! ## Interrupts off
 

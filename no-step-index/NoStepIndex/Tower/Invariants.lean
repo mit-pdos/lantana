@@ -26,7 +26,7 @@ decoder `dec D` (`NoStepIndex/Tower/Decoder.lean`), in the form a client uses
 * `inv_nspace`: an invariant in a namespace of rank `r` is a tag at some name `(r, i)`.
 * `invU_alloc_dep`: a fresh name `(r, i)` registered with an application label `u i` that
   mentions the name itself, the body being established after the tag is known
-  (`docs/positive-recursion-and-wp-inside-invariants.md`, §3; used for self-referential lookups
+  (`docs/positive-recursion-and-cwp-inside-invariants.md`, §3; used for self-referential lookups
   in `NoStepIndex/Examples/Lookup.lean`). -/
 
 noncomputable section

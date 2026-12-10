@@ -38,7 +38,7 @@ The `epc` of a hart travels with it in both directions: unused here, it is what 
 interrupts on needs to own (a trap writes it).
 
 **The specifications**, all against the store's interface, at the pair `(V, W)` of the client
-rules (`hstep`, `hsw`) where there is no loop, and by `iwp_pcoind` where there is one:
+rules (`hstep`, `hsw`) where there is no loop, and by `wp_pcoind` where there is one:
 
 * `yield_spec`, in continuation-passing style: at `yield` on hart `h` with the return address
   `r` in `ra` and `procRun p h` (the process's payload, its save cell and `tokB (ctxAddr p)`),
@@ -50,7 +50,7 @@ rules (`hstep`, `hsw`) where there is no loop, and by `iwp_pcoind` where there i
   state invariants, `kwp` over `cut 1`.
 
 A multi-instruction segment at a pair `(V, W)` needs `hWV : ∀ a, W a ⊢ V a` to chain its steps
-(it holds for both pairs of the client rules: `(kwp, kwp)` and `(X ∨ ipwp X, ipwp X)`). -/
+(it holds for both pairs of the client rules: `(kwp, kwp)` and `(X ∨ pwp X, pwp X)`). -/
 
 noncomputable section
 
@@ -525,10 +525,10 @@ abbrev schedHyp (Nst : Name → Prop) : KCfg Nat U P → KProp Nat U := fun a =>
 
 /-- One round of the scheduler: try process `0`, then process `1`; each attempt comes back to the
 loop. -/
-theorem schedHyp_ipwp (hP : Contains P schedCode) (hK : KernelCtx cs Pay)
+theorem schedHyp_pwp (hP : Contains P schedCode) (hK : KernelCtx cs Pay)
     (a : KCfg Nat U P) :
     schedHyp Nst a ⊢
-      ipwp (cut 1) (dec D) (storeIface 1 D P cs Pay) (schedHyp Nst) a.1 a.2.1 a.2.2 := by
+      pwp (cut 1) (dec D) (storeIface 1 D P cs Pay) (schedHyp Nst) a.1 a.2.1 a.2.2 := by
   obtain ⟨E, e, Φ⟩ := a
   have h0 : Contains P (tryCode 0 aSched 9) := fun x hx => hP x (by simp [schedCode, hx])
   have h1 : Contains P (tryCode 1 9 aSched) := fun x hx => hP x (by simp [schedCode, hx])
@@ -536,12 +536,12 @@ theorem schedHyp_ipwp (hP : Contains P schedCode) (hK : KernelCtx cs Pay)
   have hs : Contains P swtchCode := fun x hx => hP x (by simp [schedCode, hx])
   iintro ⟨%h, %ha, Hpc, Hres, #H0, #H1⟩
   obtain ⟨rfl, rfl, hh⟩ := ha
-  iapply try_spec h0 hr hs hK ipwp_hstep ipwp_hsw (fun _ => or_intro_r) Nat.zero_lt_two hh
+  iapply try_spec h0 hr hs hK pwp_hstep pwp_hsw (fun _ => or_intro_r) Nat.zero_lt_two hh
   iframe Hpc Hres H0 H1
   isplit
   · iintro Hpc Hres
     iright
-    iapply try_spec h1 hr hs hK ipwp_hstep ipwp_hsw (fun _ => or_intro_r) Nat.one_lt_two hh
+    iapply try_spec h1 hr hs hK pwp_hstep pwp_hsw (fun _ => or_intro_r) Nat.one_lt_two hh
     iframe Hpc Hres H0 H1
     isplit
     · iintro Hpc Hres
@@ -567,7 +567,7 @@ theorem sched_spec (hP : Contains P schedCode) (hK : KernelCtx cs Pay) {h : Nat}
     iprop(Cell.pc h ↦ₘ aSched ∗ schedRes h ∗ stInv Nst 0 ∗ stInv Nst 1) ⊢
       kwp 1 D P cs Pay (cut 1) (.run h) Φ := by
   iintro ⟨Hpc, Hres, #H0, #H1⟩
-  iapply iwp_pcoind storeIface_mono (schedHyp_ipwp (Nst := Nst) hP hK)
+  iapply wp_pcoind storeIface_mono (schedHyp_pwp (Nst := Nst) hP hK)
   iexists h
   iframe Hpc Hres H0 H1
   ipureintro; exact ⟨rfl, rfl, hh⟩

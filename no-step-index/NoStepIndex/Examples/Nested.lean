@@ -12,7 +12,7 @@ The examples of `docs/ordinal-semantic-levels-for-higher-order-separation-logic.
   `I := Nat`, and at `I := Ordinals.Ordinal.{0}` with an inner body of the limit rank `ω` (an
   existential over a family of unbounded finite ranks, ranked by one manual instance).
 * **A weakest precondition inside an invariant** (§5), generic over the language. The body
-  `wp (cut a) (dec D) (cut a) e Φ ∨ tok`, with an exclusive token `tok` of the base algebra, is a
+  `cwp (cut a) (dec D) (cut a) e Φ ∨ tok`, with an exclusive token `tok` of the base algebra, is a
   one-shot store of a weakest precondition over the lower cut `a`; its rank is found
   automatically. At a higher cut `b`, give the token, open the invariant, take the weakest
   precondition out, close, and reuse it over the cut `b`. The same for a stored masked update
@@ -37,12 +37,12 @@ The examples of `docs/ordinal-semantic-levels-for-higher-order-separation-logic.
 * *Ranks are terms.* The rank found at `Nat` is a term such as `Nat.max (Rank.succ 2) 3`, equal
   to `3` by evaluation, so it is checked by `decide` or stated as `3` by unfolding.
 * *Weakest preconditions need the rank of the program parameters.* Ranking
-  `wp (cut a) (dec D) E e Φ` needs a `ProgramRank` instance (the state interpretation and the
+  `cwp (cut a) (dec D) E e Φ` needs a `ProgramRank` instance (the state interpretation and the
   postcondition of forked threads fit at a common rank) and the mask in the cut at `a`
   (`MaskBelow`, found for `cut a`, differences and unions).
-* *A mask-changing update in a `wp` goal* needs an atomic expression, so the weakest
-  precondition is taken out of the invariant under `fupd_wp` (a masked update with the mask
-  unchanged around the opening), not inside the `wp` goal.
+* *A mask-changing update in a `cwp` goal* needs an atomic expression, so the weakest
+  precondition is taken out of the invariant under `fupd_cwp` (a masked update with the mask
+  unchanged around the opening), not inside the `cwp` goal.
 
 Nothing else needed an annotation: the persistent handles, the opening, the use of the body
 `P` itself (there is no later to strip), and the closing are as in Iris. -/
@@ -219,7 +219,7 @@ theorem tok_exclusive {t : B} (ht : ¬✓ (t • t)) : tok (U := U) t ∗ tok t 
 /-- The rank found for the body: `Nat.max 3 1`, that is `3` (the lower cut `3`, the rank `1` of
 the postcondition, the rank `0` of the program parameters and of the token). -/
 example (e : Expr) (Φ : Val → IProp Nat B U) [∀ v, HasRank (Φ v) 1] (t : B) :
-    HasRank (iprop(wp (cut 3) (dec D) (cut 3) e Φ ∨ tok t)) 3 := inferInstance
+    HasRank (iprop(cwp (cut 3) (dec D) (cut 3) e Φ ∨ tok t)) 3 := inferInstance
 
 /-- A weakest precondition over the cut at `3`, stored in an invariant (one-shot, guarded by an
 exclusive token, with the rank found automatically), is used at the cut at `6`: give the token,
@@ -227,10 +227,10 @@ open the invariant, take the weakest precondition out, close it, and reuse the w
 precondition over the cut at `6` with the mask `cut 6`. -/
 example (e : Expr) (Φ : Val → IProp Nat B U) [∀ v, HasRank (Φ v) 1] (N : Name → Prop)
     (t : B) (ht : ¬✓ (t • t)) :
-    invP N (iprop(wp (cut 3) (dec D) (cut 3) e Φ ∨ tok t)) ∗ tok t ⊢
-      wp (cut 6) (dec D) (cut 6) e Φ := by
+    invP N (iprop(cwp (cut 3) (dec D) (cut 3) e Φ ∨ tok t)) ∗ tok t ⊢
+      cwp (cut 6) (dec D) (cut 6) e Φ := by
   iintro ⟨#Hinv, Htok⟩
-  iapply fupd_wp
+  iapply fupd_cwp
   imod invP_acc (D := D) (nspace_subset_cut (by decide)) (nspace_subset_cut (by decide))
     $$ Hinv with ⟨Hbody, Hclose⟩
   icases Hbody with (Hwp | Htok')
@@ -238,8 +238,8 @@ example (e : Expr) (Φ : Val → IProp Nat B U) [∀ v, HasRank (Φ v) 1] (N : N
     · iright
       iexact Htok
     imodintro
-    iapply wp_mask_mono (cut_mono (by decide : (3 : Nat) ≤ 6))
-    iapply wp_cut_mono (by decide : (3 : Nat) ≤ 6)
+    iapply cwp_mask_mono (cut_mono (by decide : (3 : Nat) ≤ 6))
+    iapply cwp_cut_mono (by decide : (3 : Nat) ≤ 6)
     iexact Hwp
   · iexfalso
     iapply tok_exclusive ht
@@ -250,18 +250,18 @@ example (e : Expr) (Φ : Val → IProp Nat B U) [∀ v, HasRank (Φ v) 1] (N : N
 /-- The same over the whole domain `NSet.univ`. -/
 example (e : Expr) (Φ : Val → IProp Nat B U) [∀ v, HasRank (Φ v) 1] (N : Name → Prop)
     (t : B) (ht : ¬✓ (t • t)) :
-    invP N (iprop(wp (cut 3) (dec D) (cut 3) e Φ ∨ tok t)) ∗ tok t ⊢
-      wp NSet.univ (dec D) NSet.univ e Φ := by
+    invP N (iprop(cwp (cut 3) (dec D) (cut 3) e Φ ∨ tok t)) ∗ tok t ⊢
+      cwp NSet.univ (dec D) NSet.univ e Φ := by
   iintro ⟨#Hinv, Htok⟩
-  iapply fupd_wp
+  iapply fupd_cwp
   imod invP_acc (D := D) nspace_subset_univ nspace_subset_univ $$ Hinv with ⟨Hbody, Hclose⟩
   icases Hbody with (Hwp | Htok')
   · imod Hclose $$ [Htok]
     · iright
       iexact Htok
     imodintro
-    iapply wp_mask_mono (cut_subset_univ 3)
-    iapply wp_cut_univ
+    iapply cwp_mask_mono (cut_subset_univ 3)
+    iapply cwp_cut_univ
     iexact Hwp
   · iexfalso
     iapply tok_exclusive ht
@@ -274,7 +274,7 @@ example (e : Expr) (Φ : Val → IProp Nat B U) [∀ v, HasRank (Φ v) 1] (N : N
 /-- The rank found for a weakest precondition over the cut at `6` is `Nat.max 6 1`, that is `6`:
 an invariant storing it has its names at rank `6`. -/
 example (e : Expr) (Φ : Val → IProp Nat B U) [∀ v, HasRank (Φ v) 1] :
-    HasRank (wp (cut 6) (dec D) (cut 6) e Φ) (Nat.max 6 1) := inferInstance
+    HasRank (cwp (cut 6) (dec D) (cut 6) e Φ) (Nat.max 6 1) := inferInstance
 
 /-- The boundary: an invariant storing a weakest precondition over the cut at `6` has its names
 at the rank found, `Nat.max 6 1`, outside the cut at `6`. So the accessor `invP_acc` over the
@@ -285,7 +285,7 @@ example (N : Name → Prop) (hN : ∃ i, N i) :
   nspace_not_subset_cut hN (by decide)
 
 /-- In general the rank found for a weakest precondition over the cut at `b` is a maximum with
-`b` as its first argument (`HasRank.wp`), hence at least `b`, and the names of an invariant
+`b` as its first argument (`HasRank.cwp`), hence at least `b`, and the names of an invariant
 storing it are never below `b`. -/
 example {I : Type} [Rank I] {b r : I} {N : Name → Prop} (hN : ∃ i, N i) :
     ¬NSet.Subset (nspace (Rank.max b r) N) (cut b) :=

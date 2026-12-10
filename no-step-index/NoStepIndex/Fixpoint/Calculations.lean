@@ -2,7 +2,7 @@ import NoStepIndex.Fixpoint.Lattice
 
 /-! # The calculations of note 2 on lattices of sets
 
-The exact calculations of `docs/positive-recursion-and-wp-inside-invariants.md` ("note 2"),
+The exact calculations of `docs/positive-recursion-and-cwp-inside-invariants.md` ("note 2"),
 carried out on sets, which are predicates `α → Prop` ordered by inclusion
 (`NoStepIndex/Fixpoint/Lattice.lean`).
 

@@ -5,7 +5,7 @@ import Iris.BI
 For a separation logic `PROP` and an index type `A`, the families `A → PROP` form a complete
 lattice under pointwise entailment. An operator `F` on them that is monotone *externally* (as a
 function between lattices; `Mono F`) has a least and a greatest fixed point, by Knaster–Tarski
-(`docs/positive-recursion-and-wp-inside-invariants.md`, §1):
+(`docs/positive-recursion-and-cwp-inside-invariants.md`, §1):
 
     lfp F = the meet of the pre-fixed points      gfp F = the join of the post-fixed points
 
