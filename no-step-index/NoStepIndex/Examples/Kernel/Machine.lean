@@ -56,7 +56,8 @@ the postcondition of forked threads is `True`. (HeapLang's `heapLangProgramG` as
 and values of `HeapG` are determined by `PROP`.)
 
 **Notation** (scoped in `NoStepIndex.Kernel`): `c ↦ₘ v` is `HeapG.pointsTo c v`, as in
-`Cell.pc h ↦ₘ a` or `Cell.reg h .a0 ↦ₘ 5`. -/
+`Cell.pc h ↦ₘ a` or `Cell.reg h .a0 ↦ₘ 5`; `c ↦ₘ{q} v` is the fraction `q` of it,
+`HeapG.pointsToFrac c q v` (`c ↦ₘ v` is `c ↦ₘ{1} v`). -/
 
 noncomputable section
 
@@ -382,6 +383,8 @@ end programG
 
 /-- `c ↦ₘ v`: the cell `c` holds `v`. -/
 scoped notation:50 c:50 " ↦ₘ " v:50 => HeapG.pointsTo c v
+/-- `c ↦ₘ{q} v`: the fraction `q` of the cell `c`, which holds `v`. -/
+scoped notation:50 c:50 " ↦ₘ{" q "} " v:50 => HeapG.pointsToFrac c q v
 
 end NoStepIndex.Kernel
 

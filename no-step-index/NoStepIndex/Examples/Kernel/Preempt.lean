@@ -310,39 +310,41 @@ theorem handler_spec (hH : HasHandler P Sw sw) (hK : KernelCtx cs Pay)
 /-- The footprint of the registers of a process on hart `h`, at the values `ρ`, for an
 instruction that writes `wr`: all three are read, at most one is written. -/
 abbrev uSlots (h : Nat) (ρ : UserRegs) (wr : Option (Reg × Nat)) : List Slot :=
-  [(.reg h .ra, ρ.ra, UserRegs.writeOf .ra wr), (.reg h .a0, ρ.a0, UserRegs.writeOf .a0 wr),
-    (.reg h .t0, ρ.t0, UserRegs.writeOf .t0 wr)]
+  [(.reg h .ra, ρ.ra, .ofOption (UserRegs.writeOf .ra wr)),
+    (.reg h .a0, ρ.a0, .ofOption (UserRegs.writeOf .a0 wr)),
+    (.reg h .t0, ρ.t0, .ofOption (UserRegs.writeOf .t0 wr))]
 
-/-- The cells of the registers and of `rest`, before the instruction. -/
+/-- The cells of the registers (whole) and of `rest`, before the instruction. -/
 theorem uSlots_pre {h : Nat} {ρ : UserRegs} {wr : Option (Reg × Nat)} {rest : List Slot} :
     (uSlots h ρ wr ++ rest).map Slot.pre =
-      (.reg h .ra, ρ.ra) :: (.reg h .a0, ρ.a0) :: (.reg h .t0, ρ.t0) :: rest.map Slot.pre :=
-  rfl
+      (.reg h .ra, 1, ρ.ra) :: (.reg h .a0, 1, ρ.a0) :: (.reg h .t0, 1, ρ.t0) ::
+        rest.map Slot.pre := by
+  simp [Slot.pre]
 
-/-- The cells of the registers and of `rest`, after the instruction: the registers are
+/-- The cells of the registers (whole) and of `rest`, after the instruction: the registers are
 `ρ.upd wr`. -/
 theorem uSlots_post {h : Nat} {ρ : UserRegs} {wr : Option (Reg × Nat)} {rest : List Slot} :
     (uSlots h ρ wr ++ rest).map Slot.post =
-      (.reg h .ra, (ρ.upd wr).ra) :: (.reg h .a0, (ρ.upd wr).a0) ::
-        (.reg h .t0, (ρ.upd wr).t0) :: rest.map Slot.post := by
+      (.reg h .ra, 1, (ρ.upd wr).ra) :: (.reg h .a0, 1, (ρ.upd wr).a0) ::
+        (.reg h .t0, 1, (ρ.upd wr).t0) :: rest.map Slot.post := by
   rcases wr with _ | ⟨r, v⟩
   · rfl
   · cases r <;> rfl
 
-/-- The wands of the points-to assertions of a list of cells, then `Q`:
-`c₁ ↦ v₁ -∗ … -∗ cₙ ↦ vₙ -∗ Q`. -/
-def cellsW : List (Cell × Nat) → KProp Nat U → KProp Nat U
+/-- The wands of the points-to assertions of a list of cells (each with a fraction), then `Q`:
+`c₁ ↦{q₁} v₁ -∗ … -∗ cₙ ↦{qₙ} vₙ -∗ Q`. -/
+def cellsW : List (Cell × Qp × Nat) → KProp Nat U → KProp Nat U
   | [], Q => Q
-  | c :: l, Q => iprop(c.1 ↦ₘ c.2 -∗ cellsW l Q)
+  | c :: l, Q => iprop(c.1 ↦ₘ{c.2.1} c.2.2 -∗ cellsW l Q)
 
 /-- The wands of a list of cells, applied to the cells. -/
-theorem cellsW_elim (l : List (Cell × Nat)) (Q : KProp Nat U) :
+theorem cellsW_elim (l : List (Cell × Qp × Nat)) (Q : KProp Nat U) :
     iprop(cellsW l Q ∗ cells l) ⊢ Q := by
   induction l with
   | nil => exact sep_emp.1
   | cons c l ih =>
-    obtain ⟨c, v⟩ := c
-    refine (sep_mono_right (cells_cons c v l).1).trans ?_
+    obtain ⟨c, q, v⟩ := c
+    refine (sep_mono_right (cells_cons c q v l).1).trans ?_
     simp only [cellsW]
     iintro ⟨HW, Hc, Hl⟩
     iapply ih
@@ -379,15 +381,15 @@ theorem step_instr_user_trap (hstep : ∀ a, wpPre (cut 1) (dec D) V a ⊢ W a) 
   iframe Hc
   isplit
   · iintro ⟨Hpc, Hie, Hepc, Hc⟩
-    icases (cells_cons _ _ _).1 $$ Hc with ⟨Hra, Hc⟩
-    icases (cells_cons _ _ _).1 $$ Hc with ⟨Ha0, Hc⟩
-    icases (cells_cons _ _ _).1 $$ Hc with ⟨Ht0, Hc⟩
+    icases (cells_cons _ _ _ _).1 $$ Hc with ⟨Hra, Hc⟩
+    icases (cells_cons _ _ _ _).1 $$ Hc with ⟨Ha0, Hc⟩
+    icases (cells_cons _ _ _ _).1 $$ Hc with ⟨Ht0, Hc⟩
     icases HK with ⟨HK, -⟩
     iapply HK $$ Hpc Hie Hepc Hra Ha0 Ht0 Hc
   · iintro ⟨Hpc, Hie, Hepc, Hc⟩
-    icases (cells_cons _ _ _).1 $$ Hc with ⟨Hra, Hc⟩
-    icases (cells_cons _ _ _).1 $$ Hc with ⟨Ha0, Hc⟩
-    icases (cells_cons _ _ _).1 $$ Hc with ⟨Ht0, Hc⟩
+    icases (cells_cons _ _ _ _).1 $$ Hc with ⟨Hra, Hc⟩
+    icases (cells_cons _ _ _ _).1 $$ Hc with ⟨Ha0, Hc⟩
+    icases (cells_cons _ _ _ _).1 $$ Hc with ⟨Ht0, Hc⟩
     icases HK with ⟨-, HK⟩
     iapply HK $$ Hpc Hie Hepc Hra Ha0 Ht0 Hc
 
@@ -518,7 +520,7 @@ theorem step_load_user {rd rb : Reg} {off m : Nat} (hrd : UserReg rd) (hrb : Use
         (X (cut 1, .run h', Φ) ∨
           pwp (cut 1) (dec D) (storeIface 1 D P Sw cs Pay) X (cut 1) (.run h') Φ)) ⊢
       pwp (cut 1) (dec D) (storeIface 1 D P Sw cs Pay) X (cut 1) (.run h) Φ :=
-  step_user hH hK hp hi (wr := some (rd, m)) (rest := [(.mem (ρ.get rb + off), m, none)])
+  step_user hH hK hp hi (wr := some (rd, m)) (rest := [(.mem (ρ.get rb + off), m, .read 1)])
     (by rcases hrd with rfl | rfl | rfl <;> rcases hrb with rfl | rfl | rfl <;> uexec_tac)
 
 /-- `store rs rb off`, interruptible (`rs` and `rb` may be equal). -/
@@ -529,7 +531,7 @@ theorem step_store_user {rs rb : Reg} {off m : Nat} (hrs : UserReg rs) (hrb : Us
         (X (cut 1, .run h', Φ) ∨
           pwp (cut 1) (dec D) (storeIface 1 D P Sw cs Pay) X (cut 1) (.run h') Φ)) ⊢
       pwp (cut 1) (dec D) (storeIface 1 D P Sw cs Pay) X (cut 1) (.run h) Φ :=
-  step_user hH hK hp hi (wr := none) (rest := [(.mem (ρ.get rb + off), m, some (ρ.get rs))])
+  step_user hH hK hp hi (wr := none) (rest := [(.mem (ρ.get rb + off), m, .write (ρ.get rs))])
     (by rcases hrs with rfl | rfl | rfl <;> rcases hrb with rfl | rfl | rfl <;> uexec_tac)
 
 /-- `beqz r t`, interruptible. -/

@@ -8,10 +8,11 @@ the logic: it splits `∗`, `-∗`, `∧`, `∨`, `→`, `∃`, `∀`, `□` and
 close are left to the caller, typically `Fits r (X a)` for a family `X` given by a hypothesis.
 
 `fits_atom` knows the atoms that fit at every rank: pure facts and `emp` (`fits_pure`,
-`fits_emp`), and the heap's points-to assertions, interpretation and further ghost state
-(`fits_pointsTo`, `fits_heapInterp`, `fits_ownG`). It is extensible: a file that defines a new
-kind of atom adds a case for it with a `macro_rules` for `fits_atom`, and every later use of
-`fits_tac` tries it (the cases are tried in turn until one succeeds). -/
+`fits_emp`), and the heap's points-to assertions (whole or fractional), interpretation and
+further ghost state (`fits_pointsTo`, `fits_pointsToFrac`, `fits_heapInterp`, `fits_ownG`). It is
+extensible: a file that defines a new kind of atom adds a case for it with a `macro_rules` for
+`fits_atom`, and every later use of `fits_tac` tries it (the cases are tried in turn until one
+succeeds). -/
 
 namespace NoStepIndex
 
@@ -21,6 +22,7 @@ syntax "fits_atom" : tactic
 macro_rules | `(tactic| fits_atom) => `(tactic| exact fits_pure _ _)
 macro_rules | `(tactic| fits_atom) => `(tactic| exact fits_emp _)
 macro_rules | `(tactic| fits_atom) => `(tactic| exact fits_pointsTo _ _ _)
+macro_rules | `(tactic| fits_atom) => `(tactic| exact fits_pointsToFrac _ _ _ _)
 macro_rules | `(tactic| fits_atom) => `(tactic| exact fits_heapInterp _ _)
 macro_rules | `(tactic| fits_atom) => `(tactic| exact fits_ownG _ _)
 
