@@ -258,6 +258,47 @@ theorem main3_spec_seq (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧ Nq i)
 
 end Main
 
+/-! ## Larger worlds and other decoders -/
+
+section Worlds
+
+variable {D : (r : I) → U (Carrier QBase U r) → QProp I U} [Stratified D] {r : I}
+  {Nq Nl : Name → Prop}
+
+/-- The main program over every cut above the rank of its two components, against every
+interface and at every hypothesis: `main3_spec`, moved by the one monotonicity theorem along the
+extension of worlds from the host domain of two invariants of rank `r` to the cut at `b`
+(`pwp_weaken_host_union`). -/
+theorem main3_spec_cut {b : I} (hrb : r < b) (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧ Nq i)
+    (hNl : ∀ l : List Name, ∃ i, i ∉ l ∧ Nl i) {J : QIface I U} {X : Cfg I U → QProp I U} :
+    ⊢ pwp (cut b) (dec D) J X (cut b) hl(v(&main3V) #()) (fun v => iprop(⌜result3 v⌝)) :=
+  (main3_spec hNq hNl).trans
+    (pwp_weaken_host_union hrb (Iface.empty_le J)
+      (subWorld_host_union (d := dec D) hrb).subset)
+
+/-- The closed main program does not depend on the interpretation of the application labels
+above the rank `r` of its components: at the decoder of every interpretation `D'`, stratified or
+not, that agrees with `D` on the labels of the ranks up to `r`, it holds over the same host
+domain (`pwp_congr_dec_host_union`). -/
+theorem main3_spec_host_dec {D' : (r : I) → U (Carrier QBase U r) → QProp I U}
+    (hD : ∀ s, s ≤ r → ∀ u, D s u ⊣⊢ D' s u) (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧ Nq i)
+    (hNl : ∀ l : List Name, ∃ i, i ∉ l ∧ Nl i) :
+    ⊢ pwp (hostDom2 r Nq Nl) (dec D') ∅ ⊥ (hostDom2 r Nq Nl) hl(v(&main3V) #())
+      (fun v => iprop(⌜result3 v⌝)) :=
+  (main3_spec (D := D) hNq hNl).trans (pwp_congr_dec_host_union hD).1
+
+/-- `main3_spec_cut` at the decoder of every interpretation `D'`, stratified or not, that agrees
+with `D` on the labels of the ranks up to `r` (`pwp_weaken_host_union_dec`). -/
+theorem main3_spec_dec {D' : (r : I) → U (Carrier QBase U r) → QProp I U} {b : I} (hrb : r < b)
+    (hD : ∀ s, s ≤ r → ∀ u, D s u ⊣⊢ D' s u) (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧ Nq i)
+    (hNl : ∀ l : List Name, ∃ i, i ∉ l ∧ Nl i) {J : QIface I U} {X : Cfg I U → QProp I U} :
+    ⊢ pwp (cut b) (dec D') J X (cut b) hl(v(&main3V) #()) (fun v => iprop(⌜result3 v⌝)) :=
+  (main3_spec (D := D) hNq hNl).trans
+    (pwp_weaken_host_union_dec hrb hD (Iface.empty_le J)
+      (subWorld_host_union (d := dec D) hrb).subset)
+
+end Worlds
+
 /-! ## The closed world -/
 
 /-- The closed-world statement: from the empty heap, no thread of `main3 #()` is ever stuck, and
