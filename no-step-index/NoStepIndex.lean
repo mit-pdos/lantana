@@ -48,6 +48,7 @@ import NoStepIndex.Tower.Signature
 import NoStepIndex.Tower.Compose
 import NoStepIndex.Tower.Level
 import NoStepIndex.Tower.Tokens
+import NoStepIndex.Tower.NoUniversalTable
 import NoStepIndex.Tower.InvFam
 import NoStepIndex.Examples.WorldUpdate
 import NoStepIndex.Examples.Nested
