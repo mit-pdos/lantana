@@ -53,7 +53,7 @@ theorem main_spec (ℓh ℓf L : Layer) (h₀ : 0 < ℓh) (h₁ : ℓh < ℓf) (
         lwp.liftTerm i (fun _ v => iprop(⌜v = v1⌝)) r }}} := by
   -- The task's specification, over the cut at its rank.
   have hfs := (letI := InvDomain.cut (taskRank GF)
-    letI := TemporalInterp.empty (Expr := Exp) (State := State) (Event := Empty) (GF := GF)
+    letI := regTemporalInterpCut (Expr := Exp) (State := State) (Event := Empty) (taskRank GF)
     haveI := InDomain.cut_of_lt (b := taskRank GF) (Rank.lt_succ_iff.mpr (Rank.zero_le _))
     haveI := InDomain.cut_of_lt (b := taskRank GF) (Rank.lt_succ (Rank.succ Rank.zero))
     Flag.Budgeted.set_spec (GF := GF))
@@ -183,7 +183,7 @@ theorem main_spec (ℓh ℓf L : Layer) (h₀ : 0 < ℓh) (h₁ : ℓh < ℓf) (
       iframe Htk Hkk
       unfold taskAt
       iintro !> %i' %G' %p' %K'' %C' ⟨HT', HKi', HG', HB', HK', %hK', Htk', Hkk'⟩
-      lwp_cut
+      lwp_cut_reg
       iapply hfs 0 i' x G' p' K'' k ℓf C' $$ [HT' HG' HB' HK' Hkk' Htk']
       · iframe
         isplitl
