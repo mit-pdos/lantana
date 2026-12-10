@@ -175,13 +175,14 @@ section Specs
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLockG GF] [FairChoices Idx] [QueueG GF] [FullDomain GF]
 
-theorem init_spec (L : Layer) (φ : Val → OblIds → IProp GF) {s : GF.I} [∀ v B, HasRank (φ v B) s]
-    (i : ThreadId) (G : OblIds) (C : List ECtxItem) :
+/-- Creating a queue whose element predicate `φ ql` may depend on the queue `ql`. -/
+theorem init_spec (L : Layer) (φ : Val → Val → OblIds → IProp GF) {s : GF.I}
+    [∀ ql v B, HasRank (φ ql v B) s] (i : ThreadId) (G : OblIds) (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&init) #()) ∗ thCarriers i G ∗
           Budget.unit G L initDepth }}}
         hl(v(&init) #()) @ i
       l{{{ (ql : Val) (γ : QueueName), RET ql; threadExpr i C hl(&ql) ∗
-        thCarriers i G ∗ isQueueInit ql γ φ }}} := by
+        thCarriers i G ∗ isQueueInit ql γ (φ ql) }}} := by
   iintro %Φ !> ⟨HT, HG, HB⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold init
@@ -231,8 +232,8 @@ theorem init_spec (L : Layer) (φ : Val → OblIds → IProp GF) {s : GF.I} [∀
   imod ghost_var_alloc (G := GF.G) ([] : List (Val × OblIds)) with ⟨%γq, Q⟩
   icases TicketLock.ghostVar_halves γq _ $$ Q with ⟨Q, Q0⟩
   imod ghost_var_alloc (G := GF.G) (0 : OblId) with ⟨%γd, Gd⟩
-  imod Hmk $$ %⊤ %(queueLock φ γq lhptr ltptr) %_ %inferInstance [Hlh Hlt Hnode Q0]
-    with #IFL
+  imod Hmk $$ %⊤ %(queueLock (φ (vQueue lhptr ltptr tl)) γq lhptr ltptr) %_ %inferInstance
+    [Hlh Hlt Hnode Q0] with #IFL
   · unfold queueLock qgQueue
     iexists node, node, []
     iframe Hlh Hlt Q0
