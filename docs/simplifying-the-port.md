@@ -397,8 +397,9 @@ way; that does not change.
   instance search.  The clients store by `imodintro`: a reentrant task from a context with a
   points-to and a handle of rank 1 (`decr_specF`); a task whose proof keeps a persistent
   handle in the context (`incr_spec`); a task that allocates an invariant of the queue's own
-  rank and opens it (`oneShot_spec`).  Closed safety: `main_safeF`.  The file is 962 lines
-  against 1387 for the two files it replaces, with three more programs.
+  rank and opens it (`oneShot_spec`).  Closed safety: `main_safeF`.  The file is 949 lines
+  against 1380 for the two files it replaces (`Examples/TaskQueue.lean`,
+  `Examples/TaskQueueClient.lean`), with three more programs.
 - **[P]** `Examples/StoredCodeFloor.lean`, part B: a one-shot handoff with the shape of the
   port's `Handoff`.  `isTask r b J f a Post := floor r (pwpAt b J ⊥ (cut b) (f a) Post)` is not
   persistent and is run once (`isTask_run`); the slot's invariant has rank `r` by instance
@@ -438,21 +439,22 @@ way; that does not change.
 
 ### What the port has
 
-`lWP⟨r, g⟩` has two hypothesis slots.  **[S]** In the whole port the first slot is never anything
-but `⊥`, a variable passed through, or `g` (183 occurrences of `lWP⟨r, g⟩`, 73 of
-`lWP⟨g, g⟩`, the rest renamings of these).  A reentrant
-stored task needs to assume the specification of the operation it calls (`putTask`), and
-`lWP` has no place for that, so the port assumes it as an Iris hypothesis (`putPerm ql ℓ μp J`,
-the triple of `putTask` with the handle removed) and closes the circle at the meta level:
+`lWP⟨r, g⟩` has two hypothesis slots.  **[S]** In the whole port the first slot is never
+anything but `⊥`, a variable passed through, or `g` (183 occurrences of `lWP⟨r, g⟩`, 73 of
+`lWP⟨g, g⟩`, the rest renamings of these).  A reentrant stored task needs to assume the
+specification of the operation it calls (`putTask`), and `lWP` has no place for that, so the
+port assumes it as an Iris hypothesis (`putPerm ql ℓ μp J`, the triple of `putTask` with the
+handle removed) and closes the circle at the meta level:
 
     TaskContract r Perm J ℓt P f a K : Prop := Fits r P ∧ ∀ μp, ∃ μ, ⊢ Perm μp J -∗ taskAt ℓt μ P f a K
     queueTasks ql ℓ := TaskClass (TaskContract r (putPerm ql ℓ))        -- a greatest fixed point of classes
 
 A client proves, per reentrant task, a specification against the permission, the contract,
-and membership by `taskClass_coind` (**[S]** `TaskQueueClient.lean`: `decrReentrant_spec_putPerm`, `decrReentrant_taskAt`,
-`decrReentrant_mem` and `decrReentrant_spec`, 86 + 15 + 17 + 31 lines, copied in
-`TaskQueueFlagStableClient.lean`, and twice more in the budget tree).  Two queues whose tasks put into each other are not expressible by handles
-(the ranks would have to satisfy `r₁ ≥ r₂ + 2` and `r₂ ≥ r₁ + 2`).
+and membership by `taskClass_coind` (**[S]** `TaskQueueClient.lean`:
+`decrReentrant_spec_putPerm`, `decrReentrant_taskAt`, `decrReentrant_mem` and
+`decrReentrant_spec`, 86 + 15 + 17 + 31 lines, copied in `TaskQueueFlagStableClient.lean`,
+and twice more in the budget tree).  Two queues whose tasks put into each other are not
+expressible by handles (the ranks would have to satisfy `r₁ ≥ r₂ + 2` and `r₂ ≥ r₁ + 2`).
 
 ### What changes
 
