@@ -108,4 +108,7 @@ import NoStepIndex.Examples.Closures
 import NoStepIndex.Examples.TokenQueue
 import NoStepIndex.Examples.TokenQueueClient
 import NoStepIndex.Examples.TokenQueueTwo
+import NoStepIndex.Examples.SavedFn
+import NoStepIndex.Examples.TokenQueueSaved
+import NoStepIndex.Examples.Submit
 import NoStepIndex.Examples.StoredCodeFloor

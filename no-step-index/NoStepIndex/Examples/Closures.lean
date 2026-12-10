@@ -88,6 +88,9 @@ at run time: a creation.
   (`fnCreate_implements`, `fnCall_implements`, `fn_implements`), linking (`fn_link`,
   `fn_link_alloc`) and adequacy from the empty heap, at the decoder of any instance
   (`fn_adequacy_of_invGS`) and with no application labels (`fn_adequacy`).
+* A table that does not start empty: functions written as values in the program text are
+  registered when the table is linked, their bodies proved under the tokens of all of them
+  (`fnBody_intro`, `fn_link_alloc_of`, `fn_adequacy_init`; `staticSpin_spec`, `staticSpin_safe`).
 * Recursion through the token: `spin_spec`, `spin_safe`.
 * Landin's knot, one client proof at a level `r ≥ 1` against the constant table `True`/`True`,
   with the invariant `∃ f, l ↦ f ∗ fnTok γ f #()` of rank zero (`knot_spec`); `knot_safe`: from the
@@ -113,9 +116,9 @@ at run time: a creation.
   particular not the master invariant): they call the table instead. The table of saved
   predicates makes the specifications run-time data, still of rank below `r`.
 * A key is a closure *value*: two creations of the same code at the same entry register the same
-  key, harmlessly (the body stored for a key depends on the key only). Closures written as values
-  in the program text are not registered; only the evaluation of a closure expression is a
-  creation.
+  key, harmlessly (the body stored for a key depends on the key only). Inside a program only the
+  evaluation of a closure expression is a creation; a closure written as a value is registered
+  when the table is linked (`fn_link_alloc_of`), not later.
 * The client rules do not determine the table from the expression: its parameters are given
   explicitly (`pwp_fn_create (r := r) (γ := γ) (Pre := …) (Post := …)`).
 * Safety only: `pwp` is partial; `spin` and `knot` diverge. -/
@@ -444,6 +447,23 @@ instance hasRank_fnBody [J.FitsAt r] [TableFits r Pre Post] (k : Val) :
     HasRank (fnBody r γ Pre Post J k) r :=
   ⟨fits_fnBody k⟩
 
+/-- The body of the key of a function value `fv = rec f y := body` at the entry `x`, from the
+judgment of its body at every argument, persistently: what registers a function that is written
+as a value in the program text (`fn_link_alloc_of`). -/
+theorem fnBody_intro {fv : Val} {f y : Binder} {body : Exp} {x : Val}
+    (hfv : fv = Val.rec_ f y body) :
+    iprop(□ ∀ a, fnTok γ fv x -∗ Pre x a -∗
+        pwpAt r J ⊥ (cut r) ((body.subst f fv).subst y a) (Post x a)) ⊢
+      fnBody r γ Pre Post J hl_val((&fv, &x)) := by
+  subst hfv
+  rw [fnBody_eq]
+  iintro #H
+  iexists f, y, body, x
+  isplitr
+  · ipureintro; rfl
+  · iintro !> %a Htok HP
+    iapply H $$ Htok HP
+
 /-- **The master invariant** of the table, against the ambient interface `J`: the invariant
 family (`invFam`) of the bodies of all the registered keys, in the namespace `M`, at the rank `r`.
 Persistent, of rank `Rank.succ r`. -/
@@ -598,6 +618,36 @@ theorem fn_link_alloc [TableFits r Pre Post] (h : r < b)
     iexact Hfam
   · iexact Hwp
 
+/-- **Linking the table, with functions registered from the start.** A function written as a
+value in the program text has no closure expression whose evaluation would register it. The
+authority of the empty registry gives the tokens of a list `ks` of keys
+(`TokenG.tokAuth_alloc_list`); under these tokens the client gives the bodies of the keys
+(`fnBody_intro`), each of which may use the tokens of all, and its program at the level `r`
+against the interface of the table. The master invariant is allocated with these bodies
+(`invFam_alloc_of_level`), and the result is a closed program at every level `b` above `r`. -/
+theorem fn_link_alloc_of [TableFits r Pre Post] (h : r < b)
+    (hM : ∀ l : List Name, ∃ i, i ∉ l ∧ M i) (ks : List Val) :
+    iprop(tokAuth γ ([] : List Val) ∗
+        (([∗list] k ∈ ks, tok γ k) -∗
+          ([∗list] k ∈ ks, fnBody r γ Pre Post (fnIface r γ Pre Post) k) ∗
+            pwpAt r (fnIface r γ Pre Post) ⊥ (cut r) e Φ)) ⊢
+      pwpAt b ∅ ⊥ (cut b) e Φ := by
+  have halloc := TokenG.tokAuth_alloc_list (PROP := FProp I U) (γ := γ) (hs := []) ks
+  rw [List.append_nil] at halloc
+  iintro ⟨Hauth, H⟩
+  imod halloc $$ Hauth with ⟨Hauth, #Htoks⟩
+  ihave ⟨Hbodies, Hwp⟩ := H $$ Htoks
+  imod invFam_alloc_of_level (P := fnBody r γ Pre Post (fnIface r γ Pre Post)) (N := M) h hM ks
+    $$ [Hauth Hbodies] with #Hfam
+  · isplitl [Hauth]
+    · iexact Hauth
+    · iexact Hbodies
+  iapply fn_link (M := M) (γ := γ) (Pre := Pre) (Post := Post) h
+  isplitr
+  · rw [fnFam_eq (r := r) (M := M) (γ := γ) (Pre := Pre) (Post := Post)]
+    iexact Hfam
+  · iexact Hwp
+
 end Link
 
 /-! ## Recursion through the token -/
@@ -649,6 +699,58 @@ theorem spin_spec :
     itrivial
 
 end Spin
+
+/-! ## A function written as a value -/
+
+/-- A function written as a value in the program text, which calls itself for ever: no closure
+expression is evaluated, so no creation registers it. -/
+def loopV : Val := hl_val(rec loop x := loop x)
+
+/-- A program that calls the function value `loopV`. -/
+def staticSpinV : Val := hl_val(λ _, v(&loopV) #())
+
+section StaticSpin
+
+variable [InvGS I FBase U] {r : I} {γ : Nat}
+
+/-- The function value `loopV`, registered from the start at the entry `#()` of the constant
+table: under its token, its body (the reduct of `loopV a` is `loopV a` again, a call through the
+token) and the program, which calls it through the token. -/
+theorem staticSpin_spec :
+    ([∗list] k ∈ [hl_val((&loopV, #()))], (tok γ k : FProp I U)) ⊢
+      ([∗list] k ∈ [hl_val((&loopV, #()))],
+          fnBody r γ truePre truePost (fnIface r γ truePre truePost) k) ∗
+        pwpAt r (fnIface (U := U) r γ truePre truePost) ⊥ (cut r) hl(v(&staticSpinV) #())
+          (fun _ => iprop(True)) := by
+  iintro #Htoks
+  ihave ⟨#Htok, -⟩ := BigSepL.bigSepL_cons.1 $$ Htoks
+  isplitr
+  · iapply BigSepL.bigSepL_cons.2
+    isplitl
+    · iapply fnBody_intro (fv := loopV) rfl
+      iintro !> %a #Hk -
+      hl_norm
+      iapply pwp_fn_call (r := r) (γ := γ) (Pre := truePre) (Post := truePost)
+        (NSet.Subset.refl _)
+      isplitr
+      · iexact Hk
+      isplitr
+      · itrivial
+      · iintro %v -
+        itrivial
+    · iapply BigSepL.bigSepL_nil.2
+      iempintro
+  · hl_rec
+    iapply pwp_fn_call (r := r) (γ := γ) (Pre := truePre) (Post := truePost)
+      (NSet.Subset.refl _)
+    isplitr
+    · iexact Htok
+    isplitr
+    · itrivial
+    · iintro %v -
+      itrivial
+
+end StaticSpin
 
 /-! ## Landin's knot -/
 
@@ -1039,18 +1141,21 @@ def noLabelDec : (r : Nat) → NoLabels (Carrier FBase NoLabels r) → FProp Nat
 /-- With no application labels the interpretation is stratified. -/
 instance noLabelDec_stratified : Stratified noLabelDec := ⟨fun _ u => nomatch u⟩
 
-/-- **Adequacy for the clients of a table, at the decoder of an instance.** At the ranks `Nat`,
-with any application labels `U` and the stratified decoder of the instance `InvGS`, a client at a
-level `r` against the interface of a table that fits at `r` (registry `0`), with a pure
-postcondition `φ`, run from the empty heap: no thread of any reachable configuration is stuck,
+/-- **Adequacy for the clients of a table, with functions registered from the start.** At the
+ranks `Nat`, with any application labels `U` and the stratified decoder of the instance `InvGS`:
+under the tokens of a list `ks` of keys, the bodies of these keys (`fnBody_intro`) and a client
+at a level `r` against the interface of a table that fits at `r` (registry `0`), with a pure
+postcondition `φ`. Run from the empty heap, no thread of any reachable configuration is stuck,
 and a value returned by the main thread satisfies `φ`. The run starts from the base
 `heapInit (heapOf default) [] (RegCam.free [])`, which owns the heap interpretation and the free
-registries (`ownM_heapInit_tokFree`); the registry `0` is taken (`tokFree_take`) and the master
-invariant allocated at the level `r + 1` (`fn_link_alloc`). -/
-theorem fn_adequacy_of_invGS {U : Type → Type} [InvGS Nat FBase U] {r : Nat}
+registries (`ownM_heapInit_tokFree`); the registry `0` is taken (`tokFree_take`), the keys are
+registered and the master invariant allocated at the level `r + 1` (`fn_link_alloc_of`). -/
+theorem fn_adequacy_init {U : Type → Type} [InvGS Nat FBase U] {r : Nat}
     (Pre : Val → Val → FProp Nat U) (Post : Val → Val → Val → FProp Nat U) [TableFits r Pre Post]
-    {e : Exp} {φ : Val → Prop}
-    (h : ⊢ pwpAt r (fnIface r 0 Pre Post) ⊥ (cut r) e (fun v => iprop(⌜φ v⌝)))
+    (ks : List Val) {e : Exp} {φ : Val → Prop}
+    (h : ([∗list] k ∈ ks, (tok 0 k : FProp Nat U)) ⊢
+      ([∗list] k ∈ ks, fnBody r 0 Pre Post (fnIface r 0 Pre Post) k) ∗
+        pwpAt r (fnIface r 0 Pre Post) ⊥ (cut r) e (fun v => iprop(⌜φ v⌝)))
     (es' : List Exp) (σ' : State) (hsteps : ([e], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) := by
   have hx : ✓ heapInit (heapOf default) [] (RegCam.free [] : RegCam Val) :=
@@ -1063,11 +1168,23 @@ theorem fn_adequacy_of_invGS {U : Type → Type} [InvGS Nat FBase U] {r : Nat}
   imodintro
   isplitl [HSI]
   · iexact HSI
-  · iapply fn_link_alloc (γ := 0) (Pre := Pre) (Post := Post) (M := fun _ => True)
-      (Nat.lt_succ_self r) exists_not_mem
+  · iapply fn_link_alloc_of (γ := 0) (Pre := Pre) (Post := Post) (M := fun _ => True)
+      (Nat.lt_succ_self r) exists_not_mem ks
     isplitl
     · iexact Hauth
-    · iapply h
+    · iintro Htoks
+      iapply h $$ Htoks
+
+/-- **Adequacy for the clients of a table, at the decoder of an instance**: `fn_adequacy_init`
+with no function registered from the start. -/
+theorem fn_adequacy_of_invGS {U : Type → Type} [InvGS Nat FBase U] {r : Nat}
+    (Pre : Val → Val → FProp Nat U) (Post : Val → Val → Val → FProp Nat U) [TableFits r Pre Post]
+    {e : Exp} {φ : Val → Prop}
+    (h : ⊢ pwpAt r (fnIface r 0 Pre Post) ⊥ (cut r) e (fun v => iprop(⌜φ v⌝)))
+    (es' : List Exp) (σ' : State) (hsteps : ([e], (default : State)) -·->ₜₚ* (es', σ')) :
+    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) :=
+  fn_adequacy_init Pre Post [] (BigSepL.bigSepL_nil.1.trans
+    (h.trans (emp_sep.2.trans (sep_mono_left BigSepL.bigSepL_nil.2)))) es' σ' hsteps
 
 /-- **Adequacy for the clients of a table.** At the ranks `Nat` with no application labels, a
 client at a level `r` against the interface of a table that fits at `r` (registry `0`), proved
@@ -1108,6 +1225,16 @@ theorem spin_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&spinV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') :=
   (fn_adequacy (r := 0) truePre truePost (φ := fun _ => True) spin_spec es' σ' hsteps).1
+
+/-- **A function written as a value is safe**: from the empty heap, no thread of any reachable
+configuration of `staticSpin ()` is stuck (`fn_adequacy_init`, with `loopV` registered from the
+start at the level `0`). -/
+theorem staticSpin_safe (es' : List Exp) (σ' : State)
+    (hsteps : ([hl(v(&staticSpinV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
+    ∀ e' ∈ es', NotStuck (e', σ') :=
+  letI : InvGS Nat FBase NoLabels := ⟨noLabelDec⟩
+  (fn_adequacy_init (U := NoLabels) (r := 0) truePre truePost [hl_val((&loopV, #()))]
+    (φ := fun _ => True) staticSpin_spec es' σ' hsteps).1
 
 end Closed
 
