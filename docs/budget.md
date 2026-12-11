@@ -461,13 +461,12 @@ Its specification asks a second unit, `Budget.unit G ℓ d`, at the layer where 
 to run or above it. An obligation that joins the bill before the call brings `.call d` in its
 cost, and `Budget.unit_mono` and `Budget.unit_insert` make the unit of the whole bill.
 `TaskQueue.Budgeted.runTask_spec` is the model; the queue `isTaskQueue r ql γ ℓ d` carries the
-depth `d` of its tasks and the rank `r` of their resources. The queue stores a task with its
-resource and the pure fact that the task is in the class `queueTasks r ql ℓ d`
-(`docs/program-logic.md`, §2.3). The contract of the class, `Task.Budgeted.TaskContract`, names
-no measure: the task's triple `Task.Budgeted.taskAt Lt d P f a K`, which asks the unit of its
-depth with the thread's bill, is valid from the permission to put tasks of the class
-(`TaskQueue.Budgeted.putPerm`). The handoff stores its task as a judgment over the cut of the
-invariant domain at `rt` (`Handoff.Budgeted.taskAt`), with the same unit.
+depth `d` of its tasks and the rank `r` at which it stores them. It stores a task as the floor at
+`r` of its judgment in a family `X`, `Task.Budgeted.taskAt X Lt d f a K`, which asks the unit of
+its depth with the thread's bill and names no measure (`docs/program-logic.md`, §2.3), and its
+tasks are client code against the interface of its `putTask` (`TaskQueue.Budgeted.putCall`,
+`TaskQueue.Budgeted.taskQ`). The handoff stores its task as the floor at `rt` of its judgment
+(`Handoff.Budgeted.taskAt`), with the same unit.
 
 ### Fuel that is stored for later
 
@@ -524,9 +523,10 @@ four threads (§10).
 
 The examples that name a measure are ported, and `Lantana/Budget/HeapLang/Examples.lean`
 imports them. The libraries are `Flag`, `FlagStable`, `Handoff`, `ExtendedInt`, `Nondet`,
-`TicketLock`, `TicketLockMono`, `TicketLock2`, `Queue`, `Task` and `TaskQueue`. The clients are
-`FlagClient`, `FlagFork`, `Coin`, `CertDischarge`, `FlagStableClient`, `HandoffClient`,
-`HandoffFlagStableClient`, `TicketLock2Client`, `TaskQueueClient` and
+`TicketLock`, `TicketLockMono`, `TicketLock2`, `TicketLock2Iface`, `Queue`, `Task` and
+`TaskQueue`. The clients are `FlagClient`, `FlagFork`, `Coin`, `CertDischarge`,
+`FlagStableClient`, `HandoffClient`, `HandoffFlagStableClient`, `TicketLock2Client`,
+`TicketLock2IfaceClient`, `TicketLock2IfaceContended`, `TaskQueueClient` and
 `TaskQueueFlagStableClient`; each proves the adequacy theorems of its original again.
 
 Proved: no port has a `sorry` or an axiom, and no specification of a port names a measure.
@@ -665,9 +665,8 @@ witness's count. The hart at the exit of the loop is not persistent: `Q` takes i
 `⟨gh, gh⟩`, since a pass comes to the load after the steps of the reserve and the boundary.
 
 `spin_wait_inv` opens the invariant `inv N I` that bounds the stores at each load, so it takes
-the rank of its content, `{s : GF.I} [HasRank I s]`, which the section's `[FullDomain GF]` puts
-in the invariant domain; for the content `storeContent` of `spin_wait_flagStored`, instance
-search finds it.
+the rank of its content, `{s : GF.I} [HasRank I s]`; for the content `storeContent` of
+`spin_wait_flagStored`, instance search finds it.
 
 `spin_wait_flagStored` waits on the primary's promise with `Budget.gas_wait_ind k₁ (h : 0 < L)`
 (`Lantana/Budget/ToyMach/Harts.lean:160`). The pass that finds the promise

@@ -10,7 +10,8 @@ ten-line change that made Lantana's build a quarter faster.
 
 The note is about the step-indexed development. Lantana's logic is now the one without
 step-indexing (`docs/port-without-step-indexing.md`), which has no later credits and no
-relational update, so the files that item (4) names are not in the development.
+relational update, so the files of later credits, of the relational update and of
+satisfiability that items (1) and (4) name are not in the development.
 
 ## 1. Universe-polymorphic constant functor (`constOF`)
 

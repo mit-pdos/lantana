@@ -219,10 +219,8 @@ blocked store's retry (`wpHart_store`), the primary's store (§8), the device's 
 the power thread (§4.2) are proved by coinduction.
 
 The weakest preconditions and the lemmas are stated in a world `GF : WorldSig`, with the
-interpretation of its invariants (`[InvGS GF]`) and the domain of the invariants that updates
-may open (`[InvDomain GF]`).  A lemma that opens or allocates an invariant also asks that every
-invariant be in the domain (`[FullDomain GF]`), as for a closed program; adequacy's premise
-grants it (§4).
+interpretation of its invariants (`[InvGS GF]`); an update may open every invariant whose name
+is in its mask.
 
 | base lemma | what it says | lifting lemma |
 |---|---|---|
@@ -325,22 +323,21 @@ The five items come from one application of adequacy (`toy_adequacy`, `ToyMach/W
 which allocates the toy's ghost state and builds the state interpretation of the initial
 configuration from the bill and the counts that `lwp_adequacy_temporal_notStuck_si_late` hands
 over) to one proof of the four threads (`toy_start`, `ToyMach/Programs.lean`).  Adequacy's
-premise asks, for any domain that holds every invariant and any names of the ghost state in
-`ToyGF`, for a resource that guarantees a trace property `G`, and for the power thread's
-weakest precondition from that resource:
+premise asks, for any names of the ghost state in `ToyGF`, for a resource that guarantees a
+trace property `G`, and for the power thread's weakest precondition from that resource:
 
 ```lean
-    (hwp : ∀ [InvDomain ToyGF] [FullDomain ToyGF] [ModelGS Idx ToyGF]
-        [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
+    (hwp : ∀ [ModelGS Idx ToyGF] [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
       ⊢ powerVar 0 false -∗ eventsVar [] -∗
         |={⊤}=>m ∃ (s : ToyGF.I) (P : IPropAt ToyGF s), (P.1 ⊨ₜ G) ∗ P.1 ∗
           (P.1 -∗ |={⊤}=>m wpPower 0))
 ```
 
-A guarantee is stated of a formula with a rank, so the resource comes with its rank `s`
-(`IPropAt ToyGF s`).  Adequacy concludes `R` for any `R` with `G ⊆ R`, and `noStuck`.  The proof
-of the threads gives one formula, `toyAlways`, that guarantees `□ₜ toySpec`, and each item
-follows from the reading of `□ₜ toySpec` on traces (§4.1, §10).
+A guarantee is stated at a rank, so the resource comes with its rank `s` (`IPropAt ToyGF s`);
+`toy_adequacy_at` takes `∃ (s : ToyGF.I) (P : IProp ToyGF), (P ⊨ₜ[s] G) ∗ P ∗ …` instead, and
+`toy_adequacy` is its corollary.  Adequacy concludes `R` for any `R` with `G ⊆ R`, and
+`noStuck`.  The proof of the threads gives one formula, `toyAlways`, that guarantees
+`□ₜ toySpec`, and each item follows from the reading of `□ₜ toySpec` on traces (§4.1, §10).
 
 The closed world `ToyGF` (`WorldSig.closed toyG`) has 31 slots.  Slots 0 to 11 are the ghost
 state of the obligation model with the toy's assumptions, with the records of the fairness

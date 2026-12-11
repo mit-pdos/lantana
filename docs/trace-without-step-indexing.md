@@ -1,8 +1,8 @@
 # The trace layer without step-indexing
 
 *The design of records, guarantees and registered temporal formulas in the logic of
-`no-step-index/`, as piloted on an abstract running system in `NoStepIndex/Pilot/` and
-`NoStepIndex/Inv/Plain.lean`, with an instance of its ghost state. Every statement cited by a
+`no-step-index/`, as piloted on an abstract running system in `NoStepIndex/Pilot/` (in the tree
+of commit `7ac9ebc^`) and `NoStepIndex/Inv/Plain.lean`, with an instance of its ghost state. Every statement cited by a
 Lean name is proved there.*
 
 Lantana's trace layer follows this design over its runs with events: the records, their floors

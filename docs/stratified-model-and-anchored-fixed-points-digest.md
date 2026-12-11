@@ -424,6 +424,6 @@ Two further instances are mechanized.
 | `docs/self-referential-contracts-without-step-indexing.md` | a report on Part 3, with the corrections that the mechanization made to the notes |
 | `no-step-index/README.md` | the Lean development: design, what is confirmed, layout |
 
-The development is a prototype on the branch `agent/no-step-index-proto`. It is separate from
-Lantana proper: nothing in `Lantana/` depends on it. Build it with
+The development is a prototype on the branch `agent/no-step-index-proto`. Lantana builds its
+logic on it (`no-step-index/README.md`); it imports nothing from Lantana. Build it with
 `cd no-step-index && lake build`.
