@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Trace.GuaranteeInfer
+public import Lantana.Trace.GuaranteeAtInfer
 public import NoStepIndex.Tower.Saved
 public import NoStepIndex.Ghost.Lib.GhostMap
 
@@ -107,15 +108,39 @@ instance (priority := high) guarOf_savedGuar (k : IName GF.I) (P : IProp GF) {s 
     GuarOf iprop(savedGuar k P G ∗ P) G :=
   ⟨guar_savedGuar_sep k P G⟩
 
-/-- Checked before the guarantee of a separating conjunction. -/
-instance (priority := high) intoGuar_packed (P : IProp GF) {s : GF.I} [HasRank P s]
-    (G : TrProp (EventCfg Expr State Event)) : IntoGuar iprop((P ⊨ₜ G) ∗ P) G :=
-  ⟨guar_packed_sep P G⟩
+omit [StateInterpRank Expr State Event GF] [SavedLabel GF.U] in
+/-- A formula beside its own guarantee at a rank below `s`: inferred and checked at `s` before the
+guarantee of a separating conjunction. -/
+instance (priority := high) guarOfAt_packed (P : IProp GF) {r s : GF.I} [hr : RankLe r s]
+    (G : TrProp (EventCfg Expr State Event)) : GuarOfAt s iprop((P ⊨ₜ[r] G) ∗ P) G :=
+  ⟨(guarAt_packed_sep r P G).trans (guarAt_mono_rank hr.le)⟩
 
-instance (priority := high) intoGuar_savedGuar (k : IName GF.I) (P : IProp GF) {s : GF.I}
-    [HasRank P s] (G : TrProp (EventCfg Expr State Event)) :
-    IntoGuar iprop(savedGuar k P G ∗ P) G :=
-  ⟨guar_savedGuar_sep k P G⟩
+omit [StateInterpRank Expr State Event GF] [SavedLabel GF.U] in
+instance (priority := high) intoGuarAt_packed (P : IProp GF) {r s : GF.I} [RankLe r s]
+    (G : TrProp (EventCfg Expr State Event)) : IntoGuarAt s iprop((P ⊨ₜ[r] G) ∗ P) G :=
+  ⟨GuarOfAt.guar_of⟩
+
+omit [StateInterpRank Expr State Event GF] in
+theorem guarAt_savedGuar_sep (k : IName GF.I) (P : IProp GF) {r s : GF.I} [HasRank P r]
+    (hrs : r ≤ s) (G : TrProp (EventCfg Expr State Event)) :
+    ⊢ iprop(savedGuar k P G ∗ P) ⊨ₜ[s] G := by
+  have h : iprop(savedGuar k P G ∗ P) ⊢ iprop((P ⊨ₜ G) ∗ P) := by
+    unfold savedGuar
+    iintro ⟨⟨-, #HG⟩, HP⟩
+    iframe HP HG
+  exact ((guarAt_packed_sep r P G).trans (guarAt_of_entails h)).trans (guarAt_mono_rank hrs)
+
+omit [StateInterpRank Expr State Event GF] in
+instance (priority := high) guarOfAt_savedGuar (k : IName GF.I) (P : IProp GF) {r s : GF.I}
+    [HasRank P r] [hr : RankLe r s] (G : TrProp (EventCfg Expr State Event)) :
+    GuarOfAt s iprop(savedGuar k P G ∗ P) G :=
+  ⟨guarAt_savedGuar_sep k P hr.le G⟩
+
+omit [StateInterpRank Expr State Event GF] in
+instance (priority := high) intoGuarAt_savedGuar (k : IName GF.I) (P : IProp GF) {r s : GF.I}
+    [HasRank P r] [RankLe r s] (G : TrProp (EventCfg Expr State Event)) :
+    IntoGuarAt s iprop(savedGuar k P G ∗ P) G :=
+  ⟨GuarOfAt.guar_of⟩
 
 end Saved
 

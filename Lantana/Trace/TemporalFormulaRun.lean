@@ -11,7 +11,8 @@ public import Lantana.Trace.TemporalFormula
 The running system `sysOf Rest` has the one-step property at every rank (`sysStep_sysOf`, by
 induction on ranks through the check `reg_check`); a registered `alwaysI` or `untilI` is read off
 a run by an induction on positions (`always_run`) or on the measure of its obligation
-(`until_run`), whence the guarantees of the formulas (`guar_alwaysIGuar`, `guar_untilIGuar`).
+(`until_run`), whence the guarantees of the formulas at every rank above the rank of their
+content (`guarAt_alwaysIGuar`, `guarAt_untilIGuar`), and at the rank found (`guar_alwaysIGuar`).
 The run is at the full domain `InvDomain.full`, where the records are. See
 `docs/trace-without-step-indexing.md`, §4–§6.
 -/
@@ -374,16 +375,15 @@ theorem always_record {s t : GF.I} (hst : s < t) {j p n : Nat} (hpn : p ≤ n) {
 section Always
 variable {N : Namespace} {P : IProp GF} {s t : GF.I} [HasRank P s]
 
-/-- A registered always guarantees the always of its property, at any rank found for it above
-the rank of `P`. -/
-theorem guar_alwaysIGuar {G : TrProp (EventCfg Expr State Event)}
-    [HasRank (alwaysIGuar (Expr := Expr) (State := State) N P G) t] (hst : s < t) :
-    ⊢ alwaysIGuar (Expr := Expr) (State := State) N P G ⊨ₜ □ₜ G := by
+/-- A registered always guarantees the always of its property at every rank above the rank of
+its content. -/
+theorem guarAt_alwaysIGuar {G : TrProp (EventCfg Expr State Event)} (hst : s < t) :
+    ⊢ alwaysIGuar (Expr := Expr) (State := State) N P G ⊨ₜ[t] □ₜ G := by
   have hA : alwaysIGuar (Expr := Expr) (State := State) N P G ⊢
       iprop(∃ (j r : Nat) (st : HistEntry Expr State Event), regIdx j r (.always s N G) ∗
         histEvent r st ∗ inv N P ∗ (P ⊨ₜ G) ∗ recordAt s G r) := by
     rw [alwaysIGuar_unfold]
-  iapply guar_intro
+  iapply guarAt_intro
   imodintro
   iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, -, A⟩
   icases hA $$ A with ⟨%j, %r, %st, #Hj, #HE, -, -, #Hrec⟩
@@ -398,43 +398,51 @@ theorem guar_alwaysIGuar {G : TrProp (EventCfg Expr State Event)}
     (always_record hst hrn)
   iframe Hj Hrec
 
+theorem guarAt_alwaysIAs {V : IProp GF} {r : GF.I} [HasRank V r] (hst : s < t) :
+    ⊢ alwaysIAs (Expr := Expr) (State := State) N P V ⊨ₜ[t] □ₜ TrProp.canon V := by
+  rw [alwaysIAs_eq]
+  exact guarAt_alwaysIGuar hst
+
+theorem guarAt_alwaysI (hst : s < t) :
+    ⊢ alwaysI (Expr := Expr) (State := State) N P ⊨ₜ[t] □ₜ TrProp.canon P := by
+  rw [alwaysI_eq]
+  exact guarAt_alwaysIGuar hst
+
+theorem guarAt_alwaysIAs_valid {V : IProp GF} {r : GF.I} [HasRank V r]
+    {G : TrProp (EventCfg Expr State Event)} (hst : s < t) (hG : ⊢ V ⊨ₜ[r] G) :
+    ⊢ alwaysIAs (Expr := Expr) (State := State) N P V ⊨ₜ[t] □ₜ G :=
+  (guarAt_alwaysIAs hst).trans (guarAt_weaken (TrProp.always_mono (TrProp.canon_le hG)))
+
+theorem guarAt_alwaysI_valid {G : TrProp (EventCfg Expr State Event)} (hst : s < t)
+    (hG : ⊢ P ⊨ₜ[s] G) : ⊢ alwaysI (Expr := Expr) (State := State) N P ⊨ₜ[t] □ₜ G :=
+  (guarAt_alwaysI hst).trans (guarAt_weaken (TrProp.always_mono (TrProp.canon_le hG)))
+
+/-! The same at the rank found for the formula. -/
+
+theorem guar_alwaysIGuar {G : TrProp (EventCfg Expr State Event)}
+    [HasRank (alwaysIGuar (Expr := Expr) (State := State) N P G) t] (hst : s < t) :
+    ⊢ alwaysIGuar (Expr := Expr) (State := State) N P G ⊨ₜ □ₜ G :=
+  guarAt_alwaysIGuar hst
+
 theorem guar_alwaysIAs {V : IProp GF} {r : GF.I} [HasRank V r]
     [HasRank (alwaysIAs (Expr := Expr) (State := State) N P V) t] (hst : s < t) :
-    ⊢ alwaysIAs (Expr := Expr) (State := State) N P V ⊨ₜ □ₜ TrProp.canon V := by
-  have hA : alwaysIAs (Expr := Expr) (State := State) N P V ⊢
-      alwaysIGuar (Expr := Expr) (State := State) N P (TrProp.canon V) := by
-    rw [alwaysIAs_eq]
-  haveI : HasRank (alwaysIGuar (Expr := Expr) (State := State) N P (TrProp.canon V)) t :=
-    alwaysIAs_eq N P V ▸ inferInstance
-  ihave #H := guar_alwaysIGuar (Expr := Expr) (State := State) (N := N) (P := P)
-    (G := TrProp.canon V) hst
-  iapply guar_mono Rank.le_rfl $$ [] H
-  iintro !> A
-  iapply hA $$ A
+    ⊢ alwaysIAs (Expr := Expr) (State := State) N P V ⊨ₜ □ₜ TrProp.canon V :=
+  guarAt_alwaysIAs hst
 
 theorem guar_alwaysI [HasRank (alwaysI (Expr := Expr) (State := State) N P) t] (hst : s < t) :
-    ⊢ alwaysI (Expr := Expr) (State := State) N P ⊨ₜ □ₜ TrProp.canon P := by
-  have hA : alwaysI (Expr := Expr) (State := State) N P ⊢
-      alwaysIGuar (Expr := Expr) (State := State) N P (TrProp.canon P) := by
-    rw [alwaysI_eq]
-  haveI : HasRank (alwaysIGuar (Expr := Expr) (State := State) N P (TrProp.canon P)) t :=
-    alwaysI_eq N P ▸ inferInstance
-  ihave #H := guar_alwaysIGuar (Expr := Expr) (State := State) (N := N) (P := P)
-    (G := TrProp.canon P) hst
-  iapply guar_mono Rank.le_rfl $$ [] H
-  iintro !> A
-  iapply hA $$ A
+    ⊢ alwaysI (Expr := Expr) (State := State) N P ⊨ₜ □ₜ TrProp.canon P :=
+  guarAt_alwaysI hst
 
 theorem guar_alwaysIAs_valid {V : IProp GF} {r : GF.I} [HasRank V r]
     [HasRank (alwaysIAs (Expr := Expr) (State := State) N P V) t]
     {G : TrProp (EventCfg Expr State Event)} (hst : s < t) (hG : ⊢ V ⊨ₜ G) :
     ⊢ alwaysIAs (Expr := Expr) (State := State) N P V ⊨ₜ □ₜ G :=
-  (guar_alwaysIAs hst).trans (guar_weaken (TrProp.always_mono (TrProp.canon_le hG)))
+  guarAt_alwaysIAs_valid hst hG
 
 theorem guar_alwaysI_valid [HasRank (alwaysI (Expr := Expr) (State := State) N P) t]
     {G : TrProp (EventCfg Expr State Event)} (hst : s < t) (hG : ⊢ P ⊨ₜ G) :
     ⊢ alwaysI (Expr := Expr) (State := State) N P ⊨ₜ □ₜ G :=
-  (guar_alwaysI hst).trans (guar_weaken (TrProp.always_mono (TrProp.canon_le hG)))
+  guarAt_alwaysI_valid hst hG
 
 end Always
 
@@ -623,16 +631,15 @@ section Until
 variable {N : Namespace} {k : OblId} {q : Qp} {P Q : IProp GF} {r r' t : GF.I} [HasRank P r]
   [HasRank Q r']
 
-/-- A registered until guarantees the until of its properties, at any rank found for it above
-the rank of its content. -/
-theorem guar_untilIGuar {G₁ G₂ : TrProp (EventCfg Expr State Event)}
-    [HasRank (untilIGuar (Expr := Expr) (State := State) N k q P Q G₁ G₂) t]
+/-- A registered until guarantees the until of its properties at every rank above the rank of
+its content. -/
+theorem guarAt_untilIGuar {G₁ G₂ : TrProp (EventCfg Expr State Event)}
     (hst : Rank.max r r' < t) :
-    ⊢ untilIGuar (Expr := Expr) (State := State) N k q P Q G₁ G₂ ⊨ₜ (G₁ Uₜ G₂) := by
+    ⊢ untilIGuar (Expr := Expr) (State := State) N k q P Q G₁ G₂ ⊨ₜ[t] (G₁ Uₜ G₂) := by
   have hU : untilIGuar (Expr := Expr) (State := State) N k q P Q G₁ G₂ ⊢
       iprop(Obl.assigned k q.half ∗ untilIGuarPers N k P Q G₁ G₂) := by
     rw [untilIGuar_unfold]
-  iapply guar_intro
+  iapply guarAt_intro
   imodintro
   iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, MI, U⟩
   icases hU $$ U with ⟨Oa, U⟩
@@ -659,40 +666,27 @@ theorem guar_untilIGuar {G₁ G₂ : TrProp (EventCfg Expr State Event)}
     (until_record hst hpn (P := untilContent P r'))
   iframe Hj OI Hrec' EA
 
-theorem guar_untilI [HasRank (untilI (Expr := Expr) (State := State) N k q P Q) t]
-    (hst : Rank.max r r' < t) :
-    ⊢ untilI (Expr := Expr) (State := State) N k q P Q ⊨ₜ
+theorem guarAt_untilI (hst : Rank.max r r' < t) :
+    ⊢ untilI (Expr := Expr) (State := State) N k q P Q ⊨ₜ[t]
       (TrProp.canon P Uₜ TrProp.canon Q) := by
-  have hU : untilI (Expr := Expr) (State := State) N k q P Q ⊢
-      untilIGuar (Expr := Expr) (State := State) N k q P Q (TrProp.canon P)
-        (TrProp.canon Q) := by
-    rw [untilI_eq]
-  haveI : HasRank (untilIGuar (Expr := Expr) (State := State) N k q P Q (TrProp.canon P)
-      (TrProp.canon Q)) t :=
-    untilI_eq N k q P Q ▸ inferInstance
-  ihave #H := guar_untilIGuar (Expr := Expr) (State := State) (N := N) (k := k) (q := q) (P := P)
-    (Q := Q) (G₁ := TrProp.canon P) (G₂ := TrProp.canon Q) hst
-  iapply guar_mono Rank.le_rfl $$ [] H
-  iintro !> U
-  iapply hU $$ U
+  rw [untilI_eq]
+  exact guarAt_untilIGuar hst
 
-theorem guar_untilI_valid [HasRank (untilI (Expr := Expr) (State := State) N k q P Q) t]
-    {G₁ G₂ : TrProp (EventCfg Expr State Event)} (hst : Rank.max r r' < t)
-    (hG₁ : ⊢ P ⊨ₜ G₁) (hG₂ : ⊢ Q ⊨ₜ G₂) :
-    ⊢ untilI (Expr := Expr) (State := State) N k q P Q ⊨ₜ (G₁ Uₜ G₂) :=
-  (guar_untilI hst).trans
-    (guar_weaken (TrProp.until_mono (TrProp.canon_le hG₁) (TrProp.canon_le hG₂)))
+theorem guarAt_untilI_valid {G₁ G₂ : TrProp (EventCfg Expr State Event)}
+    (hst : Rank.max r r' < t) (hG₁ : ⊢ P ⊨ₜ[r] G₁) (hG₂ : ⊢ Q ⊨ₜ[r'] G₂) :
+    ⊢ untilI (Expr := Expr) (State := State) N k q P Q ⊨ₜ[t] (G₁ Uₜ G₂) :=
+  (guarAt_untilI hst).trans
+    (guarAt_weaken (TrProp.until_mono (TrProp.canon_le hG₁) (TrProp.canon_le hG₂)))
 
-/-- A done until guarantees the until of any left property, at any rank of it above the rank
-of `Q`. -/
-theorem guar_untilIDoneGuar {G₂ : TrProp (EventCfg Expr State Event)}
-    [HasRank (untilIDoneGuar (Expr := Expr) (State := State) k Q G₂) t] (hrt : r' ≤ t)
+/-- A done until guarantees the until of any left property at every rank above the rank of
+`Q`. -/
+theorem guarAt_untilIDoneGuar {G₂ : TrProp (EventCfg Expr State Event)} (hrt : r' ≤ t)
     (G₁ : TrProp (EventCfg Expr State Event)) :
-    ⊢ untilIDoneGuar (Expr := Expr) (State := State) k Q G₂ ⊨ₜ (G₁ Uₜ G₂) := by
+    ⊢ untilIDoneGuar (Expr := Expr) (State := State) k Q G₂ ⊨ₜ[t] (G₁ Uₜ G₂) := by
   have hU : untilIDoneGuar (Expr := Expr) (State := State) k Q G₂ ⊢
       iprop(Q ∗ Obl.discharged k ∗ (Q ⊨ₜ G₂)) := by
     rw [untilIDoneGuar_unfold]
-  iapply guar_intro
+  iapply guarAt_intro
   imodintro
   iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, MI, U⟩
   icases hU $$ U with ⟨HQ, -, #HG₂⟩
@@ -701,41 +695,78 @@ theorem guar_untilIDoneGuar {G₂ : TrProp (EventCfg Expr State Event)}
   iapply guar_elim Q G₂ h n σ tp m i Ω W FW tc crashed $$ HG₂ [HI MI HQ]
   iframe HI MI HQ
 
+theorem guarAt_untilIDone (h : r' ≤ t) (G₁ : TrProp (EventCfg Expr State Event)) :
+    ⊢ untilIDone (Expr := Expr) (State := State) k Q ⊨ₜ[t] (G₁ Uₜ TrProp.canon Q) := by
+  rw [untilIDone_eq]
+  exact guarAt_untilIDoneGuar h G₁
+
+theorem guarAt_untilIDone_finally (h : r' ≤ t) :
+    ⊢ untilIDone (Expr := Expr) (State := State) k Q ⊨ₜ[t]
+      ◇ₜ (TrProp.canon (Expr := Expr) (State := State) Q) :=
+  guarAt_untilIDone h ⌜True⌝ₜ
+
+theorem guarAt_untilIDone_valid (h : r' ≤ t) (G₁ : TrProp (EventCfg Expr State Event))
+    {G₂ : TrProp (EventCfg Expr State Event)} (hG₂ : ⊢ Q ⊨ₜ[r'] G₂) :
+    ⊢ untilIDone (Expr := Expr) (State := State) k Q ⊨ₜ[t] (G₁ Uₜ G₂) :=
+  (guarAt_untilIDone h G₁).trans
+    (guarAt_weaken (TrProp.until_mono (fun _ h => h) (TrProp.canon_le hG₂)))
+
+/-- `finallyI` as the until of `True`, whose rank is `Rank.zero`. -/
+theorem guarAt_finallyI_valid (hst : r' < t) {G₁ G₂ : TrProp (EventCfg Expr State Event)}
+    (hG₁ : ⊢ (iprop(True) : IProp GF) ⊨ₜ[Rank.zero] G₁) (hG₂ : ⊢ Q ⊨ₜ[r'] G₂) :
+    ⊢ finallyI (Expr := Expr) (State := State) N k q Q ⊨ₜ[t] (G₁ Uₜ G₂) :=
+  guarAt_untilI_valid ((Rank.max_zero_left r').symm ▸ hst) hG₁ hG₂
+
+/-! The same at the rank found for the formula. -/
+
+theorem guar_untilIGuar {G₁ G₂ : TrProp (EventCfg Expr State Event)}
+    [HasRank (untilIGuar (Expr := Expr) (State := State) N k q P Q G₁ G₂) t]
+    (hst : Rank.max r r' < t) :
+    ⊢ untilIGuar (Expr := Expr) (State := State) N k q P Q G₁ G₂ ⊨ₜ (G₁ Uₜ G₂) :=
+  guarAt_untilIGuar hst
+
+theorem guar_untilI [HasRank (untilI (Expr := Expr) (State := State) N k q P Q) t]
+    (hst : Rank.max r r' < t) :
+    ⊢ untilI (Expr := Expr) (State := State) N k q P Q ⊨ₜ
+      (TrProp.canon P Uₜ TrProp.canon Q) :=
+  guarAt_untilI hst
+
+theorem guar_untilI_valid [HasRank (untilI (Expr := Expr) (State := State) N k q P Q) t]
+    {G₁ G₂ : TrProp (EventCfg Expr State Event)} (hst : Rank.max r r' < t)
+    (hG₁ : ⊢ P ⊨ₜ G₁) (hG₂ : ⊢ Q ⊨ₜ G₂) :
+    ⊢ untilI (Expr := Expr) (State := State) N k q P Q ⊨ₜ (G₁ Uₜ G₂) :=
+  guarAt_untilI_valid hst hG₁ hG₂
+
+theorem guar_untilIDoneGuar {G₂ : TrProp (EventCfg Expr State Event)}
+    [HasRank (untilIDoneGuar (Expr := Expr) (State := State) k Q G₂) t] (hrt : r' ≤ t)
+    (G₁ : TrProp (EventCfg Expr State Event)) :
+    ⊢ untilIDoneGuar (Expr := Expr) (State := State) k Q G₂ ⊨ₜ (G₁ Uₜ G₂) :=
+  guarAt_untilIDoneGuar hrt G₁
+
 theorem guar_untilIDone [HasRank (untilIDone (Expr := Expr) (State := State) k Q) t]
     (h : r' ≤ t) (G₁ : TrProp (EventCfg Expr State Event)) :
-    ⊢ untilIDone (Expr := Expr) (State := State) k Q ⊨ₜ (G₁ Uₜ TrProp.canon Q) := by
-  have hU : untilIDone (Expr := Expr) (State := State) k Q ⊢
-      untilIDoneGuar (Expr := Expr) (State := State) k Q (TrProp.canon Q) := by
-    rw [untilIDone_eq]
-  haveI : HasRank (untilIDoneGuar (Expr := Expr) (State := State) k Q (TrProp.canon Q)) t :=
-    untilIDone_eq k Q ▸ inferInstance
-  ihave #H := guar_untilIDoneGuar (Expr := Expr) (State := State) (k := k) (Q := Q)
-    (G₂ := TrProp.canon Q) h G₁
-  iapply guar_mono Rank.le_rfl $$ [] H
-  iintro !> U
-  iapply hU $$ U
+    ⊢ untilIDone (Expr := Expr) (State := State) k Q ⊨ₜ (G₁ Uₜ TrProp.canon Q) :=
+  guarAt_untilIDone h G₁
 
 theorem guar_untilIDone_finally [HasRank (untilIDone (Expr := Expr) (State := State) k Q) t]
     (h : r' ≤ t) :
     ⊢ untilIDone (Expr := Expr) (State := State) k Q ⊨ₜ
       ◇ₜ (TrProp.canon (Expr := Expr) (State := State) Q) :=
-  guar_untilIDone h ⌜True⌝ₜ
+  guarAt_untilIDone_finally h
 
 theorem guar_untilIDone_valid [HasRank (untilIDone (Expr := Expr) (State := State) k Q) t]
     (h : r' ≤ t) (G₁ : TrProp (EventCfg Expr State Event))
     {G₂ : TrProp (EventCfg Expr State Event)} (hG₂ : ⊢ Q ⊨ₜ G₂) :
     ⊢ untilIDone (Expr := Expr) (State := State) k Q ⊨ₜ (G₁ Uₜ G₂) :=
-  (guar_untilIDone h G₁).trans
-    (guar_weaken (TrProp.until_mono (fun _ h => h) (TrProp.canon_le hG₂)))
+  guarAt_untilIDone_valid h G₁ hG₂
 
 /-- `finallyI` as the until of `True`, at the rank of its right formula. -/
 theorem guar_finallyI_valid
-    [hF : HasRank (finallyI (Expr := Expr) (State := State) N k q Q) t] (hst : r' < t)
+    [HasRank (finallyI (Expr := Expr) (State := State) N k q Q) t] (hst : r' < t)
     {G₁ G₂ : TrProp (EventCfg Expr State Event)}
     (hG₁ : ⊢ (iprop(True) : IProp GF) ⊨ₜ G₁) (hG₂ : ⊢ Q ⊨ₜ G₂) :
-    ⊢ finallyI (Expr := Expr) (State := State) N k q Q ⊨ₜ (G₁ Uₜ G₂) := by
-  haveI : HasRank (untilI (Expr := Expr) (State := State) N k q iprop(True) Q) t := hF
-  exact guar_untilI_valid ((Rank.max_zero_left r').symm ▸ hst) hG₁ hG₂
+    ⊢ finallyI (Expr := Expr) (State := State) N k q Q ⊨ₜ (G₁ Uₜ G₂) :=
+  guarAt_finallyI_valid hst hG₁ hG₂
 
 end Until
 

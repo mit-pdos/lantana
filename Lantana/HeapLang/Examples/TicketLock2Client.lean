@@ -264,13 +264,15 @@ theorem gMain_external_subset (i : ThreadId) : gMain i ⊆ clientSpec i := by
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
   [FairChoices Idx]
 
--- With `RankLe.max_left`, `GuarOf` enumerates the guarantees of every part of `mainRes`.
-attribute [-instance] NoStepIndex.RankLe.max_left in
+/-- Checked at the rank of `mainRes` (`IntoGuarAt`), with the guarantee of the lock at its own
+rank. -/
 theorem guar_mainRes (i : ThreadId) (μ : Measure) :
     ⊢@{IProp GF} mainRes i μ ⊨ₜ gMain i := by
+  have (tl : Val) (γ : TicketLockName) :
+      IntoGuarAt _ (isFairLock (GF := GF) tl γ iprop(True)) (TicketLock2.fairLockTrSpec tl) :=
+    ⟨TicketLock2.guar_isFairLock tl γ iprop(True)⟩
   unfold mainRes gMain
-  exact (intoGuar_exists_ghost (hP := mainRes_hasRank i μ)
-    (hr := ⟨Rank.le_of_eq (Rank.max_of_lt (Rank.lt_succ_iff.mpr (Rank.le_succ _)))⟩) _ _).into_guar
+  exact IntoGuarAt.into_guar
 
 end Guarantee
 
