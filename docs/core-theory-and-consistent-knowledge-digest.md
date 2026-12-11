@@ -73,15 +73,15 @@ the model when neither it nor anything it imports mentions a language.
 | §2 propositions, invariants | `Core/Logic/`, `Core/Algebra/`, `Core/Inv/` | yes |
 | §3 stratified storage | `Core/Tower/` | yes |
 | §4 to §7 self-reference | `Core/Fixpoint/Lattice.lean`, `Core/Fixpoint/BIFix.lean`, `Lib/Labels/`, `Lib/Contracts/`, `Lib/Knowledge/Knowledge.lean`, `Lib/Knowledge/BIKnowledge.lean`, the first section of `Lib/Knowledge/ClaimsTower.lean` | yes, but for the last, which is in a file of the program logic |
-| §7 names at run time | `Lib/Tokens/RegCam.lean`, `Lib/Tokens/Tokens.lean`, `Lib/Tokens/InvFam.lean` | yes |
+| §7 names at run time, the heap | `Lib/Tokens/` but for `Table.lean` and `Adequacy.lean`; `Lang/Heap.lean`, `Lang/HeapCam.lean`, `Lang/HeapTower.lean` | yes |
 | §8, §9 the judgment | `Core/Fixpoint/GPaco.lean`, `Core/Fixpoint/Simulation.lean`, `Core/Program/` | the two files of order theory only |
 | §10 the judgment in the model | `Core/Level/`, `Lib/Stored/` | no |
 | §11, §12 claims, tables, scopes | the rest of `Lib/Knowledge/`, `Lib/Tokens/Table.lean`, `Lib/Scoped/` | no |
-| the object language, not part of the theory | `Lang/`, with the heap; the two files of `Lib/Tokens/` that are about the heap | some of it |
+| HeapLang, an instance and not part of the theory | the rest of `Lang/`, `Lib/Tokens/Adequacy.lean` | no |
 
-By this table, outside the examples, the model is 40 files and about 10,400 lines, the program
-logic is 28 files and about 8,200 lines, and the object language is 13 files and about 2,700
-lines.
+By this table, outside the examples, the model is 44 files and about 11,500 lines, the program
+logic is 28 files and about 8,200 lines, and HeapLang is 9 files and about 1,500 lines. The
+theory is general in the object language: no file of it mentions HeapLang.
 
 # Part I. The model
 
@@ -255,11 +255,12 @@ All of them fit: the propositions that fit are a complete sublattice (`fits_gfp`
 their laws as entailments, because the logic is a complete lattice and a proposition may
 quantify over all propositions (`Core/Fixpoint/BIFix.lean`).
 
-**One construction.** The regimes are one construction with one parameter. This paragraph is
-not in the package; its statements were checked in Lean against the package's definitions for
-this digest (the source is the appendix of
-`docs/prototype-redesign-model-and-program-logic.md`). Close the world at a knowledge `u`:
-knowledge is read below `u`, and only what is below `u` is valid.
+**One construction.** The regimes are one construction with one parameter. It is not in the
+package yet: the owner decided on 2026-12-11 to add it, as `knownAt`
+(`docs/prototype-redesign-model-and-program-logic.md`, §7). Its statements on lattices were
+checked in Lean against the package's definitions, and the source is the appendix of that
+document. Close the world at a knowledge `u`: knowledge is read below `u`, and only what is
+below `u` is valid.
 
     V_u y = V (y ⊓ u) ⊓ u            K_u = what is known for V_u
 
@@ -305,23 +306,53 @@ claim of the knowledge being proved.
   This is order theory and belongs to the model.
 - *A guard.* A step of a program. This is what the program logic adds (§9, §11).
 
-A stored view shift has neither a step nor, in general, a measure. A parametric proof cannot
-apply it. The paradoxes of invariants that are opened without a later are of this kind.
+**The example without a program: a fancy update stored at its own rank.** Let `b` be the
+successor of `r`. Take a claim `c` whose validity is a masked update over the world of rank
+`r`, with the labels of rank `r` read by the knowledge.
 
-**World satisfaction as an example.** None of this needs a program, and the regime depends on
-what is stored.
+    V G c = fupd (cut b) (dec G) E₁ E₂ (Q c)
 
-- *World satisfaction itself.* `wsat S d` uses the decoder only positively (`wsat_mono`). So an
-  invariant of rank `r` whose body is world satisfaction over names of rank `r` is a monotone
-  equation on the decoder, and it fits at the successor of `r` (`fits_wsat_of`). So it is in
-  the regime with an exact solution (§6). World satisfaction splits over disjoint domains
-  (`wsat_union`), so the stored part is for a domain disjoint from the one the invariant lives
-  in. The package has these lemmas and no example; the construction was not carried out for
-  this digest.
-- *An update relative to the world.* It takes world satisfaction and gives it back, so it is
-  neither monotone nor antitone in the decoder (`Examples/Labels/WorldUpdate.lean`). This is
-  the mixed regime: what is known exists, is consistent, and is stored at its rank, with the
-  limit above on its use.
+The update takes world satisfaction and gives it back, so the decoder occurs on both sides.
+Such an update is neither monotone nor antitone in its world
+(`Examples/Labels/WorldUpdate.lean`). This is the mixed regime, and the answer has three parts.
+
+1. *It can be stored.* For masks and a postcondition that fit at `b`, `V` preserves fitting at
+   `b` (`fits_fupd`), so `known V c` fits at `b` (`fits_known`). It is the meaning of a label
+   of rank `r`, and an invariant of rank `r` may hold it, though the update opens the
+   invariants of rank `r`, that one included.
+2. *Whoever takes it out can run it.* Outside the proofs of claims the decoder is the one of
+   `known V`. There `known_elim` turns the stored `known V c` into the update itself, in the
+   world that the client is in. There is no condition on the client.
+3. *The condition is on the proof that puts it in.* By `known_intro` the update is proved for
+   every global `G`. The proof receives world satisfaction at `dec G` and returns it, and it
+   may open any invariant of rank `r`. What it finds under a native label has a fixed meaning
+   and is used freely. What it finds under a label of rank `r` is some `G c'`, which it
+   cannot unfold: it may keep it, move it and put it back, and it may not run it.
+
+So one thing cannot be had: an update stored at rank `r` whose own proof runs a stored update
+of rank `r` that it finds in an invariant. The update that runs itself is the first case.
+
+- *With a measure it can.* Order the claims by a well-founded relation and take
+  `Lattice.measured` of `V` as the validity. Then the proof at `c` may assume `G c' ⊢ V G c'`
+  for every `c'` below `c`, so it may run the stored updates below `c`. Induction closes
+  (`Lattice.le_of_le_measured`).
+- *Without a measure it is refused, and it has to be.* An update has no step. A stored update
+  that runs itself is a circular proof with nothing between the assumption and its use. The
+  paradoxes of invariants that are opened without a later are of this kind.
+
+An update that opens only invariants of lower rank needs none of this. It fits at `r` and is
+stored natively (§3).
+
+The package has the lemmas named here. It has no example whose validity is built from updates
+alone; the proposal lists the two that are missing, and they are not written.
+
+**World satisfaction itself** is easier. `wsat S d` uses the decoder only positively
+(`wsat_mono`). So an invariant of rank `r` whose body is world satisfaction over names of rank
+`r` is a monotone equation on the decoder, and it fits at the successor of `r`
+(`fits_wsat_of`). It is in the regime with an exact solution (§6). World satisfaction splits
+over disjoint domains (`wsat_union`), so the stored part is for a domain disjoint from the one
+the invariant lives in. The package has these lemmas and no example, and the construction was
+not carried out for this digest.
 
 **Names at run time.** What is known is one proposition, fixed before the program runs. A
 knowledge can also grow at run time, and then ghost state names its members.

@@ -13,11 +13,12 @@ checked and how.
 **Decided by the owner.**
 
 1. `GPaco.lean` and `Simulation.lean` go to the base of the program logic (§4).
-2. HeapLang gets a directory of its own, `HeapLang/`, outside the two parts. It holds the
-   object language together with its heap. (This is how the decision was read; §5 follows from
-   it.)
+2. The directory `Lang/` is split into the general theory and HeapLang as an instance. The
+   general theory, which is the heap, goes to the two parts by the rule; all of it is in the
+   model. HeapLang gets a directory of its own, `HeapLang/`.
 3. The directories are moved. The lighter variant that only checks the division is not taken.
 4. Another agent carries the work out.
+5. Knowledge at a cut, `knownAt`, is added to the package (§7).
 
 ## 1. Summary
 
@@ -25,16 +26,16 @@ checked and how.
    the theory of self-reference at one rank, which is consistent knowledge with its exact
    regimes. Part II, the program logic, is the judgment, interfaces with the closing theorem,
    and the use of Part I for stored code.
-2. The package gets three top-level directories: `Model/`, `ProgramLogic/` and `HeapLang/`. The
-   first two are the theory. The third is the object language of the examples, an instance of
-   both. The examples are divided as the theory is.
+2. The package gets three top-level directories. `Model/` and `ProgramLogic/` are the theory,
+   and it is general in the object language. `HeapLang/` is the instance. The examples are
+   divided as the theory is.
 3. The rule: the model imports nothing of the program logic or of a language, and the theory
-   imports nothing of `HeapLang/`.
-4. The package is close to this already. Of 152 files, 145 move as they are. Four files are
+   imports nothing of HeapLang.
+4. The package is close to this already. Of 152 files, 146 move as they are. Three files are
    divided, and three single declarations move: one theorem up and two lemmas down (§5.2).
-5. No definition and no statement changes. Two examples are added, as tests of the model with
-   no program (§6). One addition to the theory is proposed and not decided: a single
-   construction that covers the exact solutions (§7).
+5. No definition and no statement changes. One file is added to the model: knowledge at a
+   cut, the single construction that covers the exact solutions (§7). Two examples are added,
+   as tests of the model with no program (§6).
 
 ## 2. Why
 
@@ -91,10 +92,11 @@ is a least fixed point with no `gpaco`, and claims work for it by the measure.
   Every module of `ProgramLogic/` reaches `Iris.ProgramLogic.Language` through its imports,
   except the modules of `ProgramLogic/Coinduction/`. So nothing that could be in the model is
   left in the program logic.
-- **R3.** `HeapLang/` may import both parts. The division into two parts is not applied inside
-  it: it is an instance, and it holds ghost state and a language together.
+- **R3.** Every module of `HeapLang/` reaches `Iris.HeapLang` through its imports. With R1 and
+  R2 this says that a file of the library mentions HeapLang exactly when it is in `HeapLang/`:
+  the theory is general in the language, and nothing general is left in the instance.
 - **R4.** A file of `Examples/Model/` does not reach a language through its imports, and a file
-  of `Examples/ProgramLogic/` does. Both may import `HeapLang/`.
+  of `Examples/ProgramLogic/` does.
 
 **The exception of R2.** `Core/Fixpoint/GPaco.lean` and `Core/Fixpoint/Simulation.lean` are
 order theory and import no language. They are placed in the program logic, because their
@@ -119,7 +121,8 @@ whole directory.
 | `Lib/Knowledge/` | `BIKnowledge`, `Knowledge` | `Model/Knowledge/` | 2 | 697 |
 | `Lib/Labels/` | all 4 files | `Model/Labels/` | 4 | 752 |
 | `Lib/Contracts/` | all 5 files | `Model/Contracts/` | 5 | 1209 |
-| `Lib/Tokens/` | `InvFam`, `RegCam`, `Tokens` | `Model/Tokens/` | 3 | 802 |
+| `Lang/` | `Heap`, `HeapCam`, `HeapTower` | `Model/Heap/` | 3 | 890 |
+| `Lib/Tokens/` | `InvFam`, `RegCam`, `Tokens`, `TokensTower` | `Model/Tokens/` | 4 | 1059 |
 | `Core/Fixpoint/` | `GPaco`, `Simulation` | `ProgramLogic/Coinduction/` | 2 | 413 |
 | `Core/Program/` | all 12 files | `ProgramLogic/Judgment/` | 12 | 4235 |
 | `Core/Program/Total/` | `Adequacy`, `Judgment` | `ProgramLogic/Judgment/Total/` | 2 | 598 |
@@ -128,9 +131,9 @@ whole directory.
 | `Lib/Knowledge/` | `Claims`, `ClaimsTotal`, `ClaimsTower`, `Licence`, `LicenceTower` | `ProgramLogic/Knowledge/` | 5 | 1358 |
 | `Lib/Tokens/` | `Table` | `ProgramLogic/Tokens/` | 1 | 62 |
 | `Lib/Scoped/` | `Instance` | `ProgramLogic/Scoped/` | 1 | 423 |
-| `Lang/` | all 5 files | `HeapLang/`; `HeapAdequacy` as `Adequacy` | 5 | 1037 |
+| `Lang/` | `HeapAdequacy`, `HeapLang` | `HeapLang/`; `HeapAdequacy` as `Adequacy` | 2 | 147 |
 | `Lang/HeapLang/` | all 6 files | `HeapLang/` | 6 | 1282 |
-| `Lib/Tokens/` | `TokensTower`, `Adequacy` | `HeapLang/`; `Adequacy` as `TokensAdequacy` | 2 | 352 |
+| `Lib/Tokens/` | `Adequacy` | `HeapLang/`, as `TokensAdequacy` | 1 | 95 |
 | `Examples/Basics/` | `NegativeFixpoint`, `ProofMode` | `Examples/Model/Basics/` | 2 | 151 |
 | `Examples/Labels/` | `Calculations`, `LabelSum`, `Lookup`, `Saved`, `WorldUpdate` | `Examples/Model/Labels/` | 5 | 1978 |
 | `Examples/Contracts/` | `Continuation`, `PositiveCone`, `RelationalTests` | `Examples/Model/Contracts/` | 3 | 1817 |
@@ -152,30 +155,27 @@ Before the divisions of §5.2, the totals are:
 
 | | Files | Lines |
 |---|---|---|
-| `Model/` | 40 | 10,368 |
+| `Model/` | 44 | 11,515 |
 | `ProgramLogic/` | 28 | 8,160 |
-| `HeapLang/` | 13 | 2,671 |
+| `HeapLang/` | 9 | 1,524 |
 | `Examples/Model/` | 15 | 5,661 |
 | `Examples/ProgramLogic/` | 56 | 26,212 |
 
-Why two files of `Lib/Tokens/` go to `HeapLang/`: `TokensTower.lean` models the token interface
-in the base algebra of the heap, `HeapCam Loc Val × G`, and `Adequacy.lean` is adequacy of
-HeapLang programs. The interface, the registry algebra and the family of invariants are
-stated over any base and stay in the model.
-
-Four files of `HeapLang/` import no language: `Heap`, `HeapCam`, `HeapTower` and `TokensTower`
-are ghost state. By imports alone they would be in the model. They are kept with the language
-that they exist for, and R3 is what allows it. Under the other reading of the decision, with
-only the language in the new directory, these four go to `Model/Heap/` and `Model/Tokens/`, and
-`InvFam.lean` is not divided.
+**How `Lang/` is split.** Three of its files are general: the interface of a heap
+(`Heap.lean`), its algebra (`HeapCam.lean`) and the heap in the tower (`HeapTower.lean`). They
+are stated over any types of locations and values and import no language, so they are in the
+model. `Lib/Tokens/TokensTower.lean`, which models the token interface on a base with that
+heap, is general in the same way. The other eight files of `Lang/` are about HeapLang: the
+instance of the judgment, its laws, tactics and adequacy. `Lib/Tokens/Adequacy.lean` is
+adequacy of HeapLang programs with tokens. These nine are `HeapLang/`. No file of `Lang/` is
+general and about programs, so nothing of it goes to `ProgramLogic/`.
 
 ### 5.2 The files that are divided
 
 | File | To the model | Stays, or goes elsewhere |
 |---|---|---|
 | `Lib/Knowledge/ClaimsTower.lean` | `FitsAll`, `FitsAll.sInf`, `fits_generated`, `fits_known`, `fits_guard`, as `Model/Knowledge/Tower.lean`. It imports `Core/Tower/FitsFix.lean` and `Lib/Knowledge/BIKnowledge.lean` | `Claims.AtLevel` and its theorems stay |
-| `Lib/Scoped/Instance.lean` | the sections on the registry and on the decoder with world satisfaction and updates (`registryMonPred`, `liftDec`, `wsat_liftDec`, `inv_liftDec` and their lemmas), as `Model/Scoped/Instance.lean`. It imports `Core/Inv/Invariants.lean` | the program parameters, the step at an index and the closed judgments stay (`programGMonPred`, `LiftsProgramG`, `monPred_at_pwp_closed`, `pwp_embed_closed`). The sections on the heap and on HeapLang (`heapGMonPred` and its lemmas, `liftsProgramG_heapLang`) go to `HeapLang/Scoped.lean` |
-| `Lib/Tokens/InvFam.lean` | everything up to the last section stays. The file then imports `Lib/Tokens/Tokens.lean` in place of `Lib/Tokens/TokensTower.lean` | the last section, a test on the base of the heap (`InvFamTest`), goes to `Examples/Model/Tokens/InvFamTest.lean` |
+| `Lib/Scoped/Instance.lean` | the sections on the registry, on the heap, and on the decoder with world satisfaction and updates (`registryMonPred`, `heapGMonPred`, `liftDec`, `wsat_liftDec`, `inv_liftDec` and their lemmas), as `Model/Scoped/Instance.lean`. It imports `Core/Inv/Invariants.lean` and `Lang/Heap.lean` | the program parameters, the step at an index and the closed judgments stay (`programGMonPred`, `LiftsProgramG`, `monPred_at_pwp_closed`, `pwp_embed_closed`). The one declaration about HeapLang, the instance `liftsProgramG_heapLang`, goes to `HeapLang/Scoped.lean` |
 | `Lib/Knowledge/Knowledge.lean` | everything but one theorem. The file then imports `Core/Fixpoint/Lattice.lean` in place of `Core/Fixpoint/Simulation.lean` | `Lattice.Consistent.sound`, the only user of `gpaco` in the file, goes to `ProgramLogic/Coinduction/Closing.lean` |
 | `Examples/Compose/MixedFixpoint.lean` | the lattice statements and `fits_mixedFix_of`, as `Examples/Model/Order/MixedFixpoint.lean` | `fits_mixedFix_wpPre` stays |
 | `Core/Level/Compose.lean` | `nspace_union`, a fact about sets of names, to `Core/Tower/Invariants.lean`, where `nspace` is defined | the rest stays |
@@ -197,19 +197,22 @@ The second column is what each imports directly, once the files of §5.2 are div
 | `Model/Knowledge/` | `Model/Order/`; `Model/Tower/` in `Tower.lean` only |
 | `Model/Labels/` | `Model/Tower/`, `Model/Knowledge/` |
 | `Model/Contracts/` | `Model/Order/`, `Model/Tower/`, `Model/Knowledge/` |
-| `Model/Tokens/` | `Model/Tower/` |
-| `Model/Scoped/` | `Model/Inv/` |
+| `Model/Heap/` | `Model/Tower/` |
+| `Model/Tokens/` | `Model/Tower/`, `Model/Heap/` |
+| `Model/Scoped/` | `Model/Inv/`, `Model/Heap/` |
 | `ProgramLogic/Coinduction/` | `Model/Order/`; `Model/Knowledge/` in `Closing.lean` only |
 | `ProgramLogic/Judgment/` | `ProgramLogic/Coinduction/`, `Model/Order/`, `Model/Inv/` |
 | `ProgramLogic/Level/` | `ProgramLogic/Judgment/`, `Model/Tower/`, `Model/Knowledge/` |
 | `ProgramLogic/Knowledge/` | `ProgramLogic/Judgment/`, `ProgramLogic/Level/`, `Model/Knowledge/` |
 | `ProgramLogic/Tokens/` | `ProgramLogic/Knowledge/`, `Model/Tokens/` |
 | `ProgramLogic/Scoped/` | `ProgramLogic/Judgment/`, `Model/Scoped/`, `Model/Inv/` |
-| `HeapLang/` | `Model/Tower/`, `Model/Tokens/`, `ProgramLogic/Judgment/`, `ProgramLogic/Level/`, `ProgramLogic/Scoped/` |
+| `HeapLang/` | `Model/Heap/`, `Model/Tokens/`, `ProgramLogic/Judgment/`, `ProgramLogic/Level/`, `ProgramLogic/Scoped/` |
 
 Two properties of the present layout are kept. The judgment does not know the tower:
 `ProgramLogic/Judgment/` imports nothing of `Model/Tower/`. And the former libraries do not
-import each other, apart from the model directory of the same name. `Core/` as a directory
+import each other, apart from the model directory of the same name. A third appears: no
+directory of the program logic imports the heap. The heap and the judgment meet in `HeapLang/`
+only. `Core/` as a directory
 disappears. What it meant, the files that every library is built from, is the upper rows of
 each half of this table.
 
@@ -250,10 +253,10 @@ the note already supports the reading and does not change.
 **The check.** `scripts/check-layers.py` checks R1 to R4 and the table of §5.3. R2 and R4 need
 the transitive imports, which the present script does not compute; it is a few lines.
 
-## 7. One theory of self-reference (proposed, not decided)
+## 7. One theory of self-reference: knowledge at a cut
 
-The owner asked whether the exact solutions can be unified with consistent knowledge. The
-relation is this.
+The owner asked whether the exact solutions can be unified with consistent knowledge, and
+decided that the construction of this section is added to the package. The relation is this.
 
 - **Every exact solution is a consistent knowledge**, and consistency is all that soundness
   asks. So there is one notion already. What differs is how a consistent knowledge is obtained.
@@ -281,23 +284,35 @@ relation is this.
 
 These were compiled against `Core/Fixpoint/Lattice.lean`, `Lib/Knowledge/Knowledge.lean` and
 `Lib/Contracts/Antitone.lean` of `f1673f4`, in a scratch directory. The source is the appendix.
-They are statements on lattices; the forms in the logic and in the tower (that `knownAt` fits
-when the cut and the validity do) are not written.
+They are statements on lattices.
 
 The second row is close to a tautology: a consistent knowledge is the top of the world closed
 at itself. The content is the first row, that any cut gives a consistent knowledge, and the
 reading: what is known is knowledge in an open world, and an exact solution is knowledge in a
 world closed at a chosen cut.
 
-**What is proposed.**
+**What is added.**
 
-1. Consistent knowledge is the one theory of self-reference in the documents. The exact
-   solutions are presented as its regimes, after it. The digest is already written so.
-2. The appendix becomes a file of the model, `Model/Knowledge/Cut.lean`, with its forms in the
-   logic.
-3. `Model/Labels/` and `Model/Contracts/` stay as they are. They hold more than a construction:
-   label signatures, saved propositions, descent, reflection. Their files `Knowledge.lean`
-   state them as regimes of `known`, and gain the statements at a cut.
+1. A file of the model, `Model/Knowledge/Cut.lean`, with the first block of the appendix. It
+   imports `Knowledge.lean` only.
+2. `Anchored.knownAt_eq`, the second block of the appendix, in `Model/Contracts/Knowledge.lean`.
+   It cannot be in `Model/Knowledge/`, which does not import `Model/Contracts/`.
+3. The forms in the logic, beside `known` in `BIKnowledge.lean`, and in the tower, in
+   `Model/Knowledge/Tower.lean`. They are not written. The statements expected are these.
+
+        knownAt u V c ⊢ u c
+        knownAt u V c ⊢ V (knownAt u V) c
+        FitsAll b u → (∀ G, FitsAll b G → FitsAll b (V G)) → FitsAll b (knownAt u V)
+
+   The last should follow from `fits_known` at `cutAt u V`, since meets preserve fitting
+   (`FitsAll.sInf`).
+4. In `Model/Labels/Knowledge.lean`, the least interpretation of a block as knowledge at a cut
+   (`blockLfp`, by `knownAt_lfp`). It is not written.
+5. In the documents, consistent knowledge is the one theory of self-reference, and the exact
+   solutions are presented after it as its regimes. The digest is already written so.
+
+`Model/Labels/` and `Model/Contracts/` stay as they are otherwise. They hold more than a
+construction: label signatures, saved propositions, descent, reflection.
 
 **What the unification does not remove.** The choice of the cut and the proof that the result
 is a fixed point are the content of the exact techniques, and they stay. So do the proof
@@ -318,7 +333,7 @@ builds the lattice of propositions.
 
 Each step leaves the package building.
 
-1. Divide the seven files of §5.2 in place, in the present directories. After this step the
+1. Divide the six files of §5.2 in place, in the present directories. After this step the
    division by imports is the table of §5.1.
 2. Move the directories and rewrite the imports. This is mechanical: one map from old module
    names to new ones, applied to the sources, the root module and the scripts. It touches 439
@@ -326,8 +341,9 @@ Each step leaves the package building.
 3. Replace the rules of `scripts/check-layers.py`.
 4. Rewrite the three documents and the paths that the other documents cite, about 900 in 19
    documents (`scripts/check-citations.py` and `scripts/check-guide.py` find them).
-5. Write the two examples of §6.
-6. If §7 is accepted, add `Model/Knowledge/Cut.lean`.
+5. Add knowledge at a cut (§7): the two blocks of the appendix, then the forms in the logic
+   and in the tower.
+6. Write the two examples of §6.
 
 ## 10. What was checked, and what was not
 
@@ -336,37 +352,37 @@ Each step leaves the package building.
   the model imports a file assigned to the program logic or to `HeapLang/`, nor
   `Iris.ProgramLogic` or `Iris.HeapLang`. No file assigned to the program logic imports a file
   assigned to `HeapLang/`, and each reaches `Iris.ProgramLogic.Language`, except `GPaco.lean`
-  and `Simulation.lean`. The examples satisfy R4. The order of §5.3 holds.
+  and `Simulation.lean`. A file of the library reaches `Iris.HeapLang` exactly when it is
+  assigned to `HeapLang/`. The examples satisfy R4. The order of §5.3 holds.
 - **Checked by a search of the sources.** The library files of the program logic were scanned
   for declarations that mention no program vocabulary, and the candidates were read. That is
   how §5.2 was found. No declaration of `Knowledge.lean` other than `Lattice.Consistent.sound`
   uses a name declared in `GPaco.lean` or `Simulation.lean`. The search is textual, so a
   declaration that depends on a program only through a section variable could be missed in
   either direction; compiling the divided files settles it.
-- **Checked in Lean.** The statements of §7, against five files of the package compiled alone.
+- **Checked in Lean.** The two blocks of the appendix, as printed, against five files of the
+  package compiled alone.
 - **Not done.** The package was not built, and no file of that branch was edited. The divided
-  files, the two examples and the forms of §7 in the logic are not written.
+  files, the two examples, and the statements of §7 in the logic, in the tower and for blocks
+  are not written.
 
 ## 11. Still open
 
-1. **§7.** Whether `knownAt` enters the package, or the unification stays a matter of
-   presentation.
-2. **Names.** `Model/` and `ProgramLogic/` follow the port (`Lantana/BaseLogic/`,
+1. **Names.** `Model/` and `ProgramLogic/` follow the port (`Lantana/BaseLogic/`,
    `Lantana/ProgramLogic/`). `ProgramLogic/Judgment/Judgment.lean` repeats a word, and
    `ProgramLogic/Knowledge/` could be `ProgramLogic/Claims/`.
-3. **The examples of contracts.** `Examples/Contracts/Switch/` and three more files define
+2. **The examples of contracts.** `Examples/Contracts/Switch/` and three more files define
    their machines themselves and import no language, so they are examples of the model. That
    is the rule applied. It also shows that the antitone regime is worked out with no judgment.
-4. **The port.** Nothing changes for it now. If consistent knowledge is ported later, the same
+3. **The port.** Nothing changes for it now. If consistent knowledge is ported later, the same
    division applies: knowledge to `Lantana/BaseLogic/`, the licence and claims to
    `Lantana/ProgramLogic/`.
 
 ## Appendix: the Lean source of §7
 
-It imports two files of the package and compiles with them.
+The first block is the new file. Before the move its path is `Lib/Knowledge/Cut.lean`.
 
     import NoStepIndex.Lib.Knowledge.Knowledge
-    import NoStepIndex.Lib.Contracts.Antitone
 
     namespace NoStepIndex
     namespace Lattice
@@ -444,14 +460,28 @@ It imports two files of the package and compiles with them.
       show V (⊤ ⊓ u) ⊓ u = V u ⊓ u
       rw [inf_eq_right' (le_top u)]
 
-    theorem Anchored.knownAt_eq {C : L → L} {t d : L} (h : Anchored C t d) :
-        knownAt d C = d :=
-      knownAt_self h.compatible
-
     theorem knownAt_tests {C : L → L} {t : L} (hC : Antitone C) (hc : C t ≤ C (C t)) :
         knownAt (C t) C = C t := by
       rw [knownAt_of_antitone hC]
       exact inf_eq_right' hc
+
+    end Lattice
+    end NoStepIndex
+
+The second block is the statement for anchored fixed points, for `Lib/Contracts/Knowledge.lean`.
+It is printed with the imports that it needs.
+
+    import NoStepIndex.Lib.Knowledge.Cut
+    import NoStepIndex.Lib.Contracts.Antitone
+
+    namespace NoStepIndex
+    namespace Lattice
+
+    variable {L : Type _} [CompleteLattice L]
+
+    theorem Anchored.knownAt_eq {C : L → L} {t d : L} (h : Anchored C t d) :
+        knownAt d C = d :=
+      knownAt_self h.compatible
 
     end Lattice
     end NoStepIndex
