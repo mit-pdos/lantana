@@ -2275,27 +2275,30 @@ theorem pwp_link_mask_union [J.MaskMono] [Persistent R]
   (sep_mono_right (gwp_mask_mono (NSet.subset_union_left E T))).trans
     (pwp_link hlink (NSet.subset_union_right E T))
 
-/-- **Linking a call specification**: a weakest precondition against the interface of the call
-specification `C` over `S`, with the persistent handles `R` of the invariants named in `T`, at a
-mask `E` that contains `T`, is a weakest precondition against a composable residual interface
-`J'` over `S ∪ T` at the same mask, provided every call at a mask that contains `T` satisfies its
-specification over `S ∪ T` at that mask, for an arbitrary postcondition `Q`, as a weakest
-precondition whose guarded hypothesis is the linked family (`hcall`). The evaluation context of
-the call does not appear: the client's continuation is put back around the implementation after
-its first step (`gwp_bind_guarded`, which needs `J'` composable). -/
-theorem CallSpec.pwp_link_call {C : CallSpec PROP Nm Expr Val} [J'.Composable] [Persistent R]
+/-- **The obligation of a call of a linked library**, for any client interface `J`: an operation
+of the interface of the call specification `C` (a call under an evaluation context of the
+client) at a mask `E` that contains `T`, with the persistent handles `R`, is a weakest
+precondition over `S ∪ T` against a composable residual interface `J'` with the linked family as
+its hypothesis, provided every call at a mask that contains `T` satisfies its specification over
+`S ∪ T` at that mask, for an arbitrary postcondition `Q`, as a weakest precondition whose guarded
+hypothesis is the linked family (`hcall`). The evaluation context of the call does not appear in
+`hcall`: the client's continuation is put back around the implementation after its first step
+(`gwp_bind_guarded`, which needs `J'` composable), and returns to the linked family
+(`linked_intro`). It is the part of the obligation `hlink` of `pwp_link` that a call
+specification contributes (`CallSpec.pwp_link_call`, `CallSpec.pwp_link_residual_names_le`). -/
+theorem CallSpec.iface_pwp_linked {C : CallSpec PROP Nm Expr Val} [J'.Composable] [Persistent R]
     (hcall : ∀ E e Q, NSet.Subset T E →
-      R ∗ C.spec (fun a => pwp S d C.iface ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
-        pwp (NSet.union S T) d J' (linked S d C.iface T R) E e Q)
+      R ∗ C.spec (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
+        pwp (NSet.union S T) d J' (linked S d J T R) E e Q)
     (hE : NSet.Subset T E) :
-    R ∗ pwp S d C.iface ⊥ E e Φ ⊢ pwp (NSet.union S T) d J' ⊥ E e Φ := by
-  refine pwp_link (fun E e Φ hE => ?_) hE
+    R ∗ C.iface (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
+      pwp (NSet.union S T) d J' (linked S d J T R) E e Φ := by
   rw [CallSpec.iface_eq]
   iintro ⟨#HR, %ctx, %e₁, %h, H⟩
   obtain ⟨hctx, rfl⟩ := h
   icases persistent_entails_right (C.not_value _ _ _ _) $$ H with ⟨%hnv, H⟩
   iapply gwp_bind_guarded (J := J') ctx hnv
-    (Ψ := fun v => pwp S d C.iface ⊥ E (ctx (ofVal v)) Φ)
+    (Ψ := fun v => pwp S d J ⊥ E (ctx (ofVal v)) Φ)
   isplitl [H]
   · iapply hcall E e₁ _ hE
     isplitr
@@ -2307,6 +2310,21 @@ theorem CallSpec.pwp_link_call {C : CallSpec PROP Nm Expr Val} [J'.Composable] [
     isplitl []
     · iexact HR
     · iexact Hv
+
+/-- **Linking a call specification**: a weakest precondition against the interface of the call
+specification `C` over `S`, with the persistent handles `R` of the invariants named in `T`, at a
+mask `E` that contains `T`, is a weakest precondition against a composable residual interface
+`J'` over `S ∪ T` at the same mask, provided every call at a mask that contains `T` satisfies its
+specification over `S ∪ T` at that mask, for an arbitrary postcondition `Q`, as a weakest
+precondition whose guarded hypothesis is the linked family (`hcall`). The evaluation context of
+the call does not appear (`CallSpec.iface_pwp_linked`). -/
+theorem CallSpec.pwp_link_call {C : CallSpec PROP Nm Expr Val} [J'.Composable] [Persistent R]
+    (hcall : ∀ E e Q, NSet.Subset T E →
+      R ∗ C.spec (fun a => pwp S d C.iface ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
+        pwp (NSet.union S T) d J' (linked S d C.iface T R) E e Q)
+    (hE : NSet.Subset T E) :
+    R ∗ pwp S d C.iface ⊥ E e Φ ⊢ pwp (NSet.union S T) d J' ⊥ E e Φ :=
+  pwp_link (fun _ _ _ hE => CallSpec.iface_pwp_linked hcall hE) hE
 
 /-- `CallSpec.pwp_link_call` for a client at any mask `E`: the result is at the mask `E ∪ T`. -/
 theorem CallSpec.pwp_link_call_mask_union {C : CallSpec PROP Nm Expr Val} [J'.Composable]

@@ -14,9 +14,8 @@ domains built from cuts (`cut b`, the names of rank below `b`) and namespaces of
   native label decodes the same way under every interpretation `D` of the application labels. So
   over a domain below `b`, the decoders `dec D` and `dec D'` agree as soon as `D` and `D'` agree
   on the application labels of the ranks below `b` (`decAgree_dec_of_subset`, `decAgree_dec`).
-* The resulting extensions of worlds: a larger cut (`subWorld_cut`), a larger cut with an
-  interpretation that agrees below the smaller one (`subWorld_cut_dec`), and a cut above the host
-  domain of an invariant (`subWorld_host`, `subWorld_host_dec`).
+* The resulting extensions of worlds: a larger cut (`subWorld_cut`) and a larger cut with an
+  interpretation that agrees below the smaller one (`subWorld_cut_dec`).
 
 The order on worlds and the locality of the decoder are the metatheory behind the level layer
 (`NoStepIndex/Tower/Level.lean`); a program proof uses levels and interfaces. -/
@@ -88,20 +87,6 @@ the ranks below the smaller cut, extends a cut. -/
 theorem subWorld_cut_dec (h : b ≤ b') (hD : ∀ r, r < b → ∀ u, D r u ⊣⊢ D' r u) :
     SubWorld (cut b) (dec D) (cut b') (dec D') :=
   .of_subset_decAgree (cut_mono h) (decAgree_dec hD)
-
-/-- A cut above `r`, at the same decoder, extends the host domain of an invariant of rank
-`r`. -/
-theorem subWorld_host (h : r < b) :
-    SubWorld (NSet.union (cut r) (nspace r N)) d (cut b) d :=
-  .of_subset (union_cut_nspace_subset_cut h)
-
-/-- A cut above `r`, at the decoder of an interpretation that agrees on the application labels
-of the ranks up to `r`, extends the host domain of an invariant of rank `r`. -/
-theorem subWorld_host_dec (h : r < b) (hD : ∀ s, s ≤ r → ∀ u, D s u ⊣⊢ D' s u) :
-    SubWorld (NSet.union (cut r) (nspace r N)) (dec D) (cut b) (dec D') :=
-  .of_subset_decAgree (union_cut_nspace_subset_cut h)
-    (decAgree_dec_of_subset (union_cut_nspace_subset_cut (Rank.lt_succ r))
-      fun s hs => hD s (Rank.lt_succ_iff.mp hs))
 
 end subWorld
 

@@ -160,21 +160,6 @@ theorem CallSpec.pwpAt_link [J'.Composable] [Persistent R] (h : r < b)
     R ∗ pwpAt r C.iface ⊥ E e Φ ⊢ pwpAt b J' X E' e Φ :=
   pwpAt_link_names (Rank.le_of_lt h) (nspace_subset_cut h) himpl hE
 
-/-- **Linking two libraries of the same rank at once.** A client at the level `r` against the
-union of the interfaces of `C₁` and `C₂`, with persistent handles `R₁` and `R₂` that implement
-them for clients against that union (so a callback may call both), is a judgment at every level
-`b` above `r`. The names of the two libraries are those of one namespace of rank `r`
-(`nspace_union`); for the client's mask `cut r` and the mask `cut b`, the condition on the masks
-is `union_cut_nspace_subset_cut h`. -/
-theorem CallSpec.pwpAt_link_union [J'.Composable] [Persistent R₁] [Persistent R₂] (h : r < b)
-    (h₁ : C₁.ImplementsAt r (C₁.iface ∪ C₂.iface) N₁ R₁ J')
-    (h₂ : C₂.ImplementsAt r (C₁.iface ∪ C₂.iface) N₂ R₂ J')
-    (hE : NSet.Subset (NSet.union E (nspace r fun i => N₁ i ∨ N₂ i)) E') :
-    iprop(R₁ ∗ R₂) ∗ pwpAt r (C₁.iface ∪ C₂.iface) ⊥ E e Φ ⊢ pwpAt b J' X E' e Φ := by
-  rw [← nspace_union] at hE
-  exact (pwp_link_union_iface_union h₁ h₂).trans
-    (pwp_weaken_host_union h (Iface.le_refl J') hE)
-
 /-- **Linking two libraries at once, for any names.** A client at the level `r` against the union
 of the interfaces of `C₁` and `C₂`, with persistent handles `R₁` and `R₂` that implement them for
 clients against that union with names `T₁` and `T₂` below a level `b ≥ r`, is a judgment at the
@@ -192,15 +177,31 @@ theorem CallSpec.pwpAt_link_union_names [J'.Composable] [Persistent R₁] [Persi
   (pwp_link_union_iface_union h₁ h₂).trans <| pwp_weaken
     (.of_subset fun k hk => hk.elim (cut_mono h k) (hT k)) (Iface.le_refl J') hE
 
+/-- **Linking two libraries of the same rank at once.** A client at the level `r` against the
+union of the interfaces of `C₁` and `C₂`, with persistent handles `R₁` and `R₂` that implement
+them for clients against that union (so a callback may call both), is a judgment at every level
+`b` above `r`. The names of the two libraries are those of one namespace of rank `r`
+(`nspace_union`); for the client's mask `cut r` and the mask `cut b`, the condition on the masks
+is `union_cut_nspace_subset_cut h`. The case of two namespaces of rank `r` of
+`CallSpec.pwpAt_link_union_names`. -/
+theorem CallSpec.pwpAt_link_union [J'.Composable] [Persistent R₁] [Persistent R₂] (h : r < b)
+    (h₁ : C₁.ImplementsAt r (C₁.iface ∪ C₂.iface) N₁ R₁ J')
+    (h₂ : C₂.ImplementsAt r (C₁.iface ∪ C₂.iface) N₂ R₂ J')
+    (hE : NSet.Subset (NSet.union E (nspace r fun i => N₁ i ∨ N₂ i)) E') :
+    iprop(R₁ ∗ R₂) ∗ pwpAt r (C₁.iface ∪ C₂.iface) ⊥ E e Φ ⊢ pwpAt b J' X E' e Φ := by
+  rw [← nspace_union] at hE
+  exact pwpAt_link_union_names (Rank.le_of_lt h)
+    (fun k hk => hk.elim (nspace_subset_cut h k) (nspace_subset_cut h k)) h₁ h₂ hE
+
 /-- **Linking at the same level.** A client at the level `b` against the interface of `C`, with
 persistent handles `R` of invariants of a rank `r` below `b` that implement `C` for clients at
 the level `b`, is a judgment at the level `b` itself, at the client's mask, if that mask contains
-the names of the library. -/
+the names of the library: `CallSpec.pwpAt_link_names` with `r = b` and the names `nspace r N`. -/
 theorem CallSpec.pwpAt_link_same_level [J'.Composable] [Persistent R] (h : r < b)
     (himpl : C.Implements (cut b) (dec InvGS.interp) C.iface (nspace r N) R J')
     (hE : NSet.Subset (nspace r N) E) :
     R ∗ pwpAt b C.iface ⊥ E e Φ ⊢ pwpAt b J' ⊥ E e Φ :=
-  pwp_link_implements_same_world himpl (nspace_subset_cut h) hE
+  pwpAt_link_names (Rank.le_refl b) (nspace_subset_cut h) himpl fun k hk => hk.elim id (hE k)
 
 /-! ## Adequacy -/
 

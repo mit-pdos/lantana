@@ -86,9 +86,8 @@ The same for interfaces that are not call specifications: `Iface.family tok J` i
 "an operation of `J h`, for some `h` whose token is given"; for call specifications it agrees with
 the interface of the family (`CallSpec.iface_family`). It is monotone in the mask, composable or
 frames persistent propositions when every instance is or does (`Iface.maskMono_family`,
-`Iface.composable_family`, `Iface.persFrame_family`), and
-it is linked by `pwp_link_family`, the analogue of `CallSpec.Implements.family` directly on top of
-`pwp_link`.
+`Iface.composable_family`, `Iface.persFrame_family`); such an interface is linked by `pwp_link`
+itself, with an obligation per operation.
 
 **From an instance to its family.** Client lemmas are stated against every interface that
 contains the per-instance interface (`[Iface.Sub (queueIface r q) J]`). They carry over to the
@@ -149,11 +148,10 @@ hypothesis on `S`, `E` and `T` (at a mask `E` that contains `T`, a program at th
 `CallSpec.pwp_link_implements_of_subset`). When the names `T` are already in the client's domain
 the linked program is in the client's own world (`CallSpec.pwp_link_implements_same_world`). With
 the algebra linking gives partial linking, in which a first-order part of the interface remains
-(`CallSpec.pwp_link_residual`) or a part with callbacks remains shifted
-(`CallSpec.pwp_link_residual_shift`), and the simultaneous linking of two implementations whose
-callbacks may use both (`CallSpec.pwp_link_union`); all also for a client interface written as
-the union of the two interfaces (`CallSpec.pwp_link_residual_iface_union`,
-`CallSpec.pwp_link_residual_shift_iface_union`, `CallSpec.pwp_link_union_iface_union`). A library
+(`CallSpec.pwp_link_residual`) or a general part that keeps the names of the library remains
+(`CallSpec.pwp_link_residual_names_le`), and the simultaneous linking of two implementations
+whose callbacks may use both (`CallSpec.pwp_link_union`, and `CallSpec.pwp_link_union_iface_union`
+for a client interface written as the union of the two interfaces). A library
 that stores callbacks (the task queue) and one that runs callbacks under its own evaluation
 context (`withLock`) are linked together in this way in `Examples/TaskQueueWithLock.lean`.
 
@@ -167,7 +165,8 @@ context (`withLock`) are linked together in this way in `Examples/TaskQueueWithL
   weakened to `S` (`pwp_weaken`).
 * Libraries that take callbacks and store them at the same rank are linked simultaneously
   (`CallSpec.pwp_link_union`). One after the other is possible when the callbacks shift
-  (`CallSpec.Shift`, `CallSpec.pwp_link_residual_shift`).
+  (`CallSpec.Shift`, `CallSpec.Impl.of_shift`) or keep the names of the library
+  (`CallSpec.pwp_link_residual_names_le`).
 * The total weakest precondition `twp` has no interface. -/
 
 namespace NoStepIndex
@@ -714,12 +713,10 @@ call specifications, with the containment found by instance search). The token i
 the coinduction by `gwp_mono_iface_pers`, which needs `J h` and `J'` to frame persistent
 propositions (`Iface.PersFrame`). The bridge iterates, one token per instance.
 
-A family of general interfaces, which need not be call specifications (the context store of
-`Examples/Kernel/Store.lean`, whose switch is an instruction with an opaque continuation), is
-linked by `pwp_link_family`, the analogue of `CallSpec.Implements.family` on top of `pwp_link`:
-the handle of the instance called is looked up under a masked update, the instance's obligation
-is applied with it, and the continuations return to the linked family of the shared handles
-(`linked_mono_handle`). -/
+A family of call specifications is linked through its implementation
+(`CallSpec.Implements.family`). An interface that is not a call specification (the context
+store of `Examples/Kernel/Store.lean`, whose switch is an instruction with an opaque
+continuation) is linked by `pwp_link` itself (there `pwp_link_mask_union`). -/
 
 section familyInstance
 
@@ -761,46 +758,6 @@ example [∀ h, Persistent (tok h)] {C : H → CallSpec PROP Nm Expr Val} [∀ h
       pwp S d J' X E e Φ :=
   sep_left_comm.1.trans <| (sep_mono_right CallSpec.gwp_of_instance).trans
     CallSpec.gwp_of_instance
-
-/-- **Linking a family of interfaces.** A weakest precondition against the family of the
-interfaces `J h` over the tokens `tok` (monotone in the mask, as `pwp_link` asks), over `S`, with
-the persistent handles `R₀` of the invariants named in `T`, at a mask `E` that contains `T`, is
-one against any residual interface `J'` over `S ∪ T` at the same mask, if the handles `R₀` and
-the token of an instance
-give that instance's persistent handle `Rh h` under a masked update (`hlook`), and every
-operation of `J h` at a mask that contains `T` is implemented with the handles `R₀ ∗ Rh h`
-(`hlink`, the obligation of `pwp_link` for the one instance). The continuations of the
-implementation of an instance, in the linked family of `R₀ ∗ Rh h`, return to the linked family
-of `R₀` (`linked_mono_handle`). The interfaces need not be call specifications
-(`CallSpec.Implements.family` is the form for call specifications). -/
-theorem pwp_link_family {T : NSet Nm} {R₀ : PROP} {J : H → Iface PROP Nm Expr Val}
-    {Rh : H → PROP} [(Iface.family tok J).MaskMono] [Persistent R₀]
-    [∀ h, Persistent (Rh h)]
-    (hlook : ∀ h E, NSet.Subset T E → R₀ ∗ tok h ⊢ fupd (NSet.union S T) d E E (Rh h))
-    (hlink : ∀ h E e Φ, NSet.Subset T E →
-      iprop(R₀ ∗ Rh h) ∗
-          (J h) (fun a => pwp S d (Iface.family tok J) ⊥ a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
-        pwp (NSet.union S T) d J' (linked S d (Iface.family tok J) T iprop(R₀ ∗ Rh h)) E e Φ)
-    (hE : NSet.Subset T E) :
-    R₀ ∗ pwp S d (Iface.family tok J) ⊥ E e Φ ⊢ pwp (NSet.union S T) d J' ⊥ E e Φ := by
-  refine pwp_link (fun E e Φ hE => ?_) hE
-  rw [Iface.family_apply]
-  iintro ⟨#HR, %h, Htok, H⟩
-  ihave Hlook := hlook h E hE $$ [Htok]
-  · isplitl []
-    · iexact HR
-    · iexact Htok
-  iapply fupd_gwp
-  imod Hlook with #HRh
-  imodintro
-  iapply pwp_mono_hyp fun _ =>
-    linked_mono_handle (R := iprop(R₀ ∗ Rh h)) (R' := R₀) sep_elim_left
-  iapply hlink h E e Φ hE
-  isplitl []
-  · isplitl []
-    · iexact HR
-    · iexact HRh
-  · iexact H
 
 end familyInstance
 
@@ -995,14 +952,6 @@ theorem pwp_link_union [J'.Composable] [Persistent R₁] [Persistent R₂]
       pwp (NSet.union S (NSet.union T₁ T₂)) d J' ⊥ (NSet.union E (NSet.union T₁ T₂)) e Φ :=
   pwp_link_implements (h₁.union h₂)
 
-/-- `pwp_link_residual` for a client interface written as the union of the two interfaces. -/
-theorem pwp_link_residual_iface_union [J'.Composable] [Persistent R] [C₂.FirstOrder]
-    (h₁ : C₁.Implements S d (C₁.iface ∪ C₂.iface) T R J') (h₂ : C₂.iface ≤ J') :
-    R ∗ pwp S d (C₁.iface ∪ C₂.iface) ⊥ E e Φ ⊢
-      pwp (NSet.union S T) d J' ⊥ (NSet.union E T) e Φ :=
-  (sep_mono_right gwp_iface_union.2).trans <| pwp_link_residual
-    (h₁.congr_client union_iface_le iface_union_le) h₂
-
 /-- `pwp_link_union` for a client interface written as the union of the two interfaces. -/
 theorem pwp_link_union_iface_union [J'.Composable] [Persistent R₁] [Persistent R₂]
     (h₁ : C₁.Implements S d (C₁.iface ∪ C₂.iface) T₁ R₁ J')
@@ -1034,7 +983,9 @@ theorem Impl.congr_client (h₁ : J₁ ≤ J₂) (h₂ : J₂ ≤ J₁) (h : C.I
 the names `T` and the handles `R`: a call at a mask `E` that contains `T` is one of `C'` at the
 same mask, with its callbacks moved to the linked family or to weakest preconditions against the
 residual interface `J'` with that family as their hypothesis. A specification with callbacks
-passes through a link as its shift (`Impl.of_shift`). -/
+passes through a link as its shift (`Impl.of_shift`). No library or example of the development
+links through a shift; the check below (a specification with a callback, `handOver`) is what
+tests it. -/
 def Shift (C C' : CallSpec PROP Nm Expr Val) (S : NSet Nm) (d : K → PROP)
     (J : Iface PROP Nm Expr Val) (T : NSet Nm) (R : PROP) (J' : Iface PROP Nm Expr Val) : Prop :=
   ∀ E e Q, NSet.Subset T E →
@@ -1079,27 +1030,6 @@ theorem Shift.congr_client (h₁ : J₁ ≤ J₂) (h₂ : J₂ ≤ J₁) (h : C.
     (sep_mono_right (C.mono (fun _ => gwp_mono_iface h₂) E e Q)).trans <|
       (h E e Q hE).trans (C'.mono (fun _ => or_mono (linked_mono_iface h₁)
         (pwp_mono_hyp fun _ => linked_mono_iface h₁)) _ _ _)
-
-/-- Partial linking with a shifted residual: a weakest precondition against the interface of
-`C₁ ∪ C₂`, where `R` implements `C₁` and the calls of `C₂` shift to calls of `C₂'`, whose
-interface the residual interface `J'` contains, is one against `J'`. The calls of `C₂`, callbacks
-included, pass through the link as calls of `C₂'`. -/
-theorem pwp_link_residual_shift [J'.Composable] [Persistent R]
-    (h₁ : C₁.Impl S d (C₁ ∪ C₂).iface T R J') (hs : C₂.Shift C₂' S d (C₁ ∪ C₂).iface T R J')
-    (h₂ : C₂'.iface ≤ J') :
-    R ∗ pwp S d (C₁ ∪ C₂).iface ⊥ E e Φ ⊢ pwp (NSet.union S T) d J' ⊥ (NSet.union E T) e Φ :=
-  pwp_link_call_mask_union (h₁.union (Impl.of_shift hs h₂))
-
-/-- `pwp_link_residual_shift` for a client interface written as the union of the two
-interfaces. -/
-theorem pwp_link_residual_shift_iface_union [J'.Composable] [Persistent R]
-    (h₁ : C₁.Impl S d (C₁.iface ∪ C₂.iface) T R J')
-    (hs : C₂.Shift C₂' S d (C₁.iface ∪ C₂.iface) T R J') (h₂ : C₂'.iface ≤ J') :
-    R ∗ pwp S d (C₁.iface ∪ C₂.iface) ⊥ E e Φ ⊢
-      pwp (NSet.union S T) d J' ⊥ (NSet.union E T) e Φ :=
-  (sep_mono_right gwp_iface_union.2).trans <| pwp_link_residual_shift
-    (h₁.congr_client union_iface_le iface_union_le)
-    (hs.congr_client union_iface_le iface_union_le) h₂
 
 /-- A call specification with one callback at a fixed mask, for the check that `Shift` holds of
 a specification with a callback: the call `c` hands over the callback `f`, a weakest
@@ -1286,8 +1216,9 @@ interface. A general residual interface `J` (one with callbacks, or one that is 
 specification) passes through the link of a library with the names `T` when its operations at a
 mask that contains `T` continue only at masks that contain `T` (`Iface.KeepsNames J T`): the
 continuations, with the handles, are then in the linked family (`linked_intro`), and the
-operation is issued again against `J` (`CallSpec.pwp_link_residual_names`, which also needs `J` to
-frame the persistent handles into its continuations). The empty interface, unions, the
+operation is issued again against `J`, or against any composable interface that contains `J`
+(`CallSpec.pwp_link_residual_names_le`, which also needs `J` to frame the persistent handles into
+its continuations; `CallSpec.pwp_link_residual_names` with `J` itself). The empty interface, unions, the
 interfaces of first-order call specifications and families keep every set of names
 (`Iface.keepsNames_empty`, `Iface.keepsNames_union`, `CallSpec.keepsNames_iface`,
 `Iface.keepsNames_family`); the interface of a call specification keeps `T` when its callbacks at
@@ -1350,41 +1281,34 @@ variable {S : NSet Nm} {d : K → PROP} {C : CallSpec PROP Nm Expr Val} {J : Ifa
 
 /-- **Partial linking with a general residual interface.** A weakest precondition against the
 interface of `C` joined with an interface `J`, where `R` implements `C` for clients against that
-union with the names `T`, and `J` is composable, frames persistent propositions and keeps the
-names `T`, is one against `J` over `S ∪ T`, at a mask that contains `T`. A call of `C` is
-implemented (as in `CallSpec.pwp_link_call`); an operation of `J` is issued again, with its
+union with the names `T`, and `J` is monotone in the mask, frames persistent propositions and
+keeps the names `T`, is one against every composable interface `J'` that contains `J`, over
+`S ∪ T`, at a mask that contains `T`. A call of `C` is implemented (`CallSpec.iface_pwp_linked`,
+as in `CallSpec.pwp_link_call`); an operation of `J` is issued again, as one of `J'`, with its
 continuations in the linked family. `CallSpec.pwp_link_residual` is the case of a first-order
 call specification, with no condition on framing. -/
-theorem CallSpec.pwp_link_residual_names [J.Composable] [J.PersFrame] [J.KeepsNames T]
-    [Persistent R] (h : C.Impl S d (C.iface ∪ J) T R J) (hE : NSet.Subset T E) :
-    R ∗ pwp S d (C.iface ∪ J) ⊥ E e Φ ⊢ pwp (NSet.union S T) d J ⊥ E e Φ := by
+theorem CallSpec.pwp_link_residual_names_le {J' : Iface PROP Nm Expr Val} [J.MaskMono]
+    [J.PersFrame] [J.KeepsNames T] [J'.Composable] [Persistent R] (hJ : J ≤ J')
+    (h : C.Impl S d (C.iface ∪ J) T R J') (hE : NSet.Subset T E) :
+    R ∗ pwp S d (C.iface ∪ J) ⊥ E e Φ ⊢ pwp (NSet.union S T) d J' ⊥ E e Φ := by
   refine pwp_link (fun E e Φ hE => ?_) hE
   rw [Iface.union_apply]
-  refine sep_or_left.1.trans (or_elim ?_ ?_)
-  · rw [CallSpec.iface_eq]
-    iintro ⟨#HR, %ctx, %e₁, %h', H⟩
-    obtain ⟨hctx, rfl⟩ := h'
-    icases persistent_entails_right (C.not_value _ _ _ _) $$ H with ⟨%hnv, H⟩
-    iapply gwp_bind_guarded (J := J) ctx hnv
-      (Ψ := fun v => pwp S d (C.iface ∪ J) ⊥ E (ctx (ofVal v)) Φ)
-    isplitl [H]
-    · iapply h E e₁ _ hE
-      isplitr
-      · iexact HR
-      · iexact H
-    · iintro %v Hv
-      iapply gwp_base
-      iapply linked_intro hE
-      isplitl []
-      · iexact HR
-      · iexact Hv
-  · refine (sep_mono_right (Iface.KeepsNames.keeps _ E e Φ hE)).trans <|
-      (Iface.PersFrame.pers_frame R _ _).trans <| (J.mono (fun a => ?_) _).trans iface_pwp_coind
-    iintro ⟨#HR, %hT, Hwp⟩
-    iapply linked_intro hT
-    isplitl []
-    · iexact HR
-    · iexact Hwp
+  refine sep_or_left.1.trans (or_elim (CallSpec.iface_pwp_linked h hE) ?_)
+  refine (sep_mono_right (Iface.KeepsNames.keeps _ E e Φ hE)).trans <|
+    (Iface.PersFrame.pers_frame R _ _).trans <|
+      (J.mono (fun a => ?_) _).trans <| (hJ _ _).trans iface_pwp_coind
+  iintro ⟨#HR, %hT, Hwp⟩
+  iapply linked_intro hT
+  isplitl []
+  · iexact HR
+  · iexact Hwp
+
+/-- `CallSpec.pwp_link_residual_names_le` with the residual interface `J` itself, which is then
+asked to be composable. -/
+theorem CallSpec.pwp_link_residual_names [J.Composable] [J.PersFrame] [J.KeepsNames T]
+    [Persistent R] (h : C.Impl S d (C.iface ∪ J) T R J) (hE : NSet.Subset T E) :
+    R ∗ pwp S d (C.iface ∪ J) ⊥ E e Φ ⊢ pwp (NSet.union S T) d J ⊥ E e Φ :=
+  CallSpec.pwp_link_residual_names_le (Iface.le_refl J) h hE
 
 end keepsNames
 
