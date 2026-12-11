@@ -340,6 +340,9 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
 /-- Inferred, with the guarantees of the flag and of the handoff as instances: the flag's
 location and the handoff's cell are trace-visible, the names, layers and depths ghost. -/
 theorem guar_mainRes (i : ThreadId) : ⊢@{IProp GF} mainRes i ⊨ₜ gMain i := by
+  have : IntoGuarAt (Rank.succ (Rank.succ (Rank.succ (Rank.succ Rank.zero))))
+      (flagAndHandoff (GF := GF)) ((∃ₜ x : Loc, FlagStable.flagTrSpec x) ∧ₜ
+        (∃ₜ b : Loc, □ₜ Handoff.handoffInvTrSpec b)) := inferInstance
   unfold mainRes gMain
   exact IntoGuarAt.into_guar
 

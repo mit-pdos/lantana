@@ -424,6 +424,9 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
 
 theorem guar_mainRes (i : ThreadId) (μ : Measure) :
     ⊢@{IProp GF} mainRes i μ ⊨ₜ gMain i := by
+  have : IntoGuarAt (Rank.succ (Rank.succ (Rank.succ Rank.zero))) (flagAndHandoff (GF := GF))
+      ((∃ₜ x : Loc, flagTrSpec x) ∧ₜ
+        (∃ₜ b : Loc, □ₜ Handoff.handoffInvTrSpec b)) := inferInstance
   unfold mainRes gMain
   exact IntoGuarAt.into_guar
 
