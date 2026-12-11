@@ -573,10 +573,10 @@ theorem guar_exists_isTaskQueue :
 the flag's location and the queue are trace-visible, the names and layers ghost. -/
 theorem guar_mainRes (i : ThreadId) (μ : Measure) :
     ⊢@{IProp GF} mainRes i μ ⊨ₜ gMain i := by
+  have : IntoGuarAt (Rank.succ (Rank.succ (Rank.succ (Rank.succ Rank.zero))))
+      (flagAndQueue (GF := GF)) ((∃ₜ x : Loc, flagTrSpec x) ∧ₜ
+        (∃ₜ ql : Val, taskQueueTrSpec ql)) := inferInstance
   unfold mainRes gMain
-  -- The answer has 163 instance nodes, above the default bound of instance search (128): each
-  -- `finallyI` leaf re-solves the ~16 instance arguments of the program logic (40 nodes).
-  set_option synthInstance.maxSize 256 in
   exact IntoGuarAt.into_guar
 
 end Guarantee

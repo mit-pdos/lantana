@@ -224,12 +224,9 @@ end Spec
 section Guarantee
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
-/-- Checked at the rank of `mainRes` (`IntoGuarAt`), with the guarantee of the flag at its own
-rank. -/
+/-- Checked at the rank of `mainRes` (`IntoGuarAt`), with the guarantee of the flag at the rank
+of the content of its finally. -/
 theorem guar_mainRes (i : ThreadId) : ⊢@{IProp GF} mainRes i ⊨ₜ gMain i := by
-  have (x : Loc) (k : OblId) (ℓ : Layer) :
-      IntoGuarAt _ (isFlag (GF := GF) x k ℓ) (Flag.flagTrSpec x) :=
-    ⟨Flag.guar_isFlag x k ℓ⟩
   unfold mainRes gMain
   exact IntoGuarAt.into_guar
 

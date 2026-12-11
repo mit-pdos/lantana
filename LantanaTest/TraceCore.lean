@@ -7,10 +7,10 @@ module
 public import Lantana.Trace
 
 /-! Tests for the core of the trace layer, over any world with the instances of the layer: the
-invariant terms of the formulas are those of their registry entries (E3); the inference classes
-resolve with rank side conditions found by `RankLe`, also at a symbolic rank and at a goal rank
-that is not normalised (E1); and `guar_or` at the common rank of a state fact of rank zero and a
-proposition of rank `succ zero`. -/
+invariant terms of the formulas are those of their registry entries (E3); inference at the rank
+found for a formula, from instances of its parts with rank side conditions (`RankLe`), also at a
+symbolic rank and at a goal rank that is not normalised (E1); and `guar_or` at the common rank
+of a state fact of rank zero and a proposition of rank `succ zero`. -/
 
 namespace LantanaTest.TraceCore
 
@@ -57,7 +57,10 @@ example {s : GF.I} [HasRank P s] :
 
 end E3
 
-/-! ## E1: inference with rank side conditions -/
+/-! ## E1: inference at the rank found, with rank side conditions
+
+The instances of the parts `B`, `C x` and `R` hold at every rank above their own (`RankLe`), as
+the instances of the examples' definitions do. -/
 
 section E1
 
@@ -65,36 +68,41 @@ variable {A A' B R : IProp GF} {φ φ' : State → ThreadPool Expr → Prop}
   {G G₁ G₂ : TrProp (EventCfg Expr State Event)}
 
 /-- Ranks zero and `succ zero`: the conjunction is at `succ zero`. -/
-example [HasRank A Rank.zero] [StateFact A φ] [HasRank B (Rank.succ Rank.zero)] [IntoGuar B G] :
+example [HasRank A Rank.zero] [StateFact A φ] [HasRank B (Rank.succ Rank.zero)]
+    [∀ s, [RankLe (Rank.succ Rank.zero) s] → IntoGuarAt s B G] :
     ⊢@{IProp GF} iprop(A ∗ B) ⊨ₜ (TrProp.state φ ∧ₜ G) :=
-  IntoGuar.into_guar
+  IntoGuarAt.into_guar
 
 /-- A disjunction. -/
-example [HasRank A Rank.zero] [StateFact A φ] [HasRank B (Rank.succ Rank.zero)] [IntoGuar B G] :
+example [HasRank A Rank.zero] [StateFact A φ] [HasRank B (Rank.succ Rank.zero)]
+    [∀ s, [RankLe (Rank.succ Rank.zero) s] → IntoGuarAt s B G] :
     ⊢@{IProp GF} iprop(A ∨ B) ⊨ₜ (TrProp.state φ ∨ₜ G) :=
-  IntoGuar.into_guar
+  IntoGuarAt.into_guar
 
 /-- Under an existential, a conjunction of a family. -/
 example {X : Type} {C : X → IProp GF} [∀ x, HasRank (C x) (Rank.succ Rank.zero)]
-    {H : X → TrProp (EventCfg Expr State Event)} [∀ x, IntoGuar (C x) (H x)]
+    {H : X → TrProp (EventCfg Expr State Event)}
+    [∀ x s, [RankLe (Rank.succ Rank.zero) s] → IntoGuarAt s (C x) (H x)]
     [HasRank A Rank.zero] [StateFact A φ] :
     ⊢@{IProp GF} iprop(∃ x, A ∗ C x) ⊨ₜ (∃ₜ x, TrProp.state φ ∧ₜ H x) :=
-  IntoGuar.into_guar
+  IntoGuarAt.into_guar
 
 /-- A symbolic rank beside a rank-zero conjunct, and beside one of rank `succ zero`. -/
-example {r : GF.I} [HasRank R r] [IntoGuar R G] [HasRank A Rank.zero] [StateFact A φ] :
+example {r : GF.I} [HasRank R r] [∀ s, [RankLe r s] → IntoGuarAt s R G] [HasRank A Rank.zero]
+    [StateFact A φ] :
     ⊢@{IProp GF} iprop(A ∗ R) ⊨ₜ (TrProp.state φ ∧ₜ G) :=
-  IntoGuar.into_guar
+  IntoGuarAt.into_guar
 
-example {r : GF.I} [HasRank R r] [IntoGuar R G₁] [HasRank B (Rank.succ Rank.zero)]
-    [IntoGuar B G₂] : ⊢@{IProp GF} iprop(R ∗ B) ⊨ₜ (G₁ ∧ₜ G₂) :=
-  IntoGuar.into_guar
+example {r : GF.I} [HasRank R r] [∀ s, [RankLe r s] → IntoGuarAt s R G₁]
+    [HasRank B (Rank.succ Rank.zero)] [∀ s, [RankLe (Rank.succ Rank.zero) s] → IntoGuarAt s B G₂] :
+    ⊢@{IProp GF} iprop(R ∗ B) ⊨ₜ (G₁ ∧ₜ G₂) :=
+  IntoGuarAt.into_guar
 
-/-- Nested: the rank of the inner conjunction is found and compared with the outer one. -/
-example {r : GF.I} [HasRank R r] [IntoGuar R G₁] [HasRank A Rank.zero] [StateFact A φ]
-    [HasRank A' Rank.zero] [StateFact A' φ'] :
+/-- Nested: the inner conjunction is checked at the rank of the whole. -/
+example {r : GF.I} [HasRank R r] [∀ s, [RankLe r s] → IntoGuarAt s R G₁] [HasRank A Rank.zero]
+    [StateFact A φ] [HasRank A' Rank.zero] [StateFact A' φ'] :
     ⊢@{IProp GF} iprop((A ∨ A') ∗ R) ⊨ₜ ((TrProp.state φ ∨ₜ TrProp.state φ') ∧ₜ G₁) :=
-  IntoGuar.into_guar
+  IntoGuarAt.into_guar
 
 omit [InvGS GF] in
 /-- `A ∗ A'` at the rank `Rank.max Rank.zero Rank.zero`, which is not normalised. -/
@@ -106,7 +114,7 @@ theorem sep_max_zero (A A' : IProp GF) [HasRank A Rank.zero] [HasRank A' Rank.ze
 example [HasRank A Rank.zero] [StateFact A φ] [HasRank A' Rank.zero] [StateFact A' φ'] :
     ⊢ @guar Expr State Event Val GF Idx _ _ _ _ _ _ _ iprop(A ∗ A') _ (sep_max_zero A A')
       (TrProp.state φ ∧ₜ TrProp.state φ') :=
-  IntoGuar.into_guar
+  IntoGuarAt.into_guar
 
 end E1
 

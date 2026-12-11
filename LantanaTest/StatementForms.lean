@@ -52,7 +52,7 @@ theorem guar_owes_flag :
     ⊢@{IProp GF} iprop(∃ b, flagged b ∗ (⌜b = false⌝ → finallyI N k q (flagged true))) ⊨ₜ
       (TrProp.state (fun σ _ => flag σ = false) →ₜ
         ◇ₜ TrProp.state (Expr := Expr) (Event := Event) fun σ _ => flag σ = true) := by
-  refine (IntoGuar.into_guar :
+  refine (IntoGuarAt.into_guar :
     ⊢@{IProp GF} finallyI N k q (flagged true) ⊨ₜ
       ◇ₜ TrProp.state (Expr := Expr) (Event := Event) fun σ _ => flag σ = true).trans
     (guar_imp_state _ _ _ Rank.le_rfl fun σ es tp hσ => ?_)
@@ -73,7 +73,7 @@ theorem guar_triggerContent :
     ⊢@{IProp GF} triggerContent flagged triggered N k q ⊨ₜ
       (TrProp.state (fun σ _ => trig σ = true) →ₜ
         ◇ₜ TrProp.state (Expr := Expr) (Event := Event) fun σ _ => flag σ = true) := by
-  refine (IntoGuar.into_guar :
+  refine (IntoGuarAt.into_guar :
     ⊢@{IProp GF} finallyI N k q (flagged true) ⊨ₜ
       ◇ₜ TrProp.state (Expr := Expr) (Event := Event) fun σ _ => flag σ = true).trans
     (guar_imp_state _ _ _ Rank.le_rfl fun σ es tp hσ => ?_)

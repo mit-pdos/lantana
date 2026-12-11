@@ -1215,7 +1215,7 @@ theorem guar_holderSt (γt γo γc : GName) (curr : Loc) (R : IProp GF) {r : GF.
   · iapply guar_sep (Rank.zero_le _) Rank.le_rfl
     · iapply guar_pure
     iapply guar_sep (Rank.zero_le _) Rank.le_rfl
-    · iapply (GuarOf.guar_of (P := curr ↦{.own q34} some (vz c)))
+    · iapply guar_stateFact
     · iapply guar_true
   · iapply guar_sep (Rank.zero_le _) Rank.le_rfl
     · iapply guar_pure
@@ -1242,9 +1242,9 @@ theorem guar_lockInvAlive (γt γo γc : GName) (next curr : Loc) (R : IProp GF)
   iapply guar_exists_ghost
   iintro %obls
   iapply guar_sep (Rank.zero_le _) Rank.le_rfl
-  · iapply (GuarOf.guar_of (P := next ↦ some (vz n)))
+  · iapply guar_stateFact
   iapply guar_sep (Rank.zero_le _) Rank.le_rfl
-  · iapply (GuarOf.guar_of (P := curr ↦{.own q14} some (vz c)))
+  · iapply guar_stateFact
   iapply guar_sep_drop Rank.le_rfl
   iapply guar_sep_drop Rank.le_rfl
   iapply guar_sep (Rank.zero_le _) Rank.le_rfl
@@ -1274,10 +1274,10 @@ theorem guar_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.
   · iapply guar_alwaysI_valid (Rank.lt_succ _) (guar_lockTokenInv γ.γo γ.γk curr R)
 
 /-- Clients see the lock's guarantee, not its invariant. -/
-instance intoGuar_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}
-    [HasRank R r] :
-    IntoGuar (Expr := Exp) (State := State) (isFairLock tl γ R) (fairLockTrSpec tl) :=
-  ⟨guar_isFairLock tl γ R⟩
+instance intoGuarAt_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}
+    [HasRank R r] {s : GF.I} [RankLe (Rank.succ (Rank.succ r)) s] :
+    IntoGuarAt (Expr := Exp) (State := State) s (isFairLock tl γ R) (fairLockTrSpec tl) :=
+  .mono_rank (r := Rank.succ (Rank.succ r)) ⟨guar_isFairLock tl γ R⟩
 
 theorem guar_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}
     [HasRank R r] : ⊢@{IProp GF} isFairLockAlive tl γ R ⊨ₜ aliveFairLockTrSpec tl := by
@@ -1292,10 +1292,11 @@ theorem guar_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF) {r 
   · iapply guar_pure
   · iapply guar_alwaysIAs_valid (Rank.lt_succ _) (guar_lockInvAlive γ.γt γ.γo γ.γc next curr R)
 
-instance intoGuar_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}
-    [HasRank R r] :
-    IntoGuar (Expr := Exp) (State := State) (isFairLockAlive tl γ R) (aliveFairLockTrSpec tl) :=
-  ⟨guar_isFairLockAlive tl γ R⟩
+instance intoGuarAt_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}
+    [HasRank R r] {s : GF.I} [RankLe (Rank.succ (Rank.succ r)) s] :
+    IntoGuarAt (Expr := Exp) (State := State) s (isFairLockAlive tl γ R)
+      (aliveFairLockTrSpec tl) :=
+  .mono_rank (r := Rank.succ (Rank.succ r)) ⟨guar_isFairLockAlive tl γ R⟩
 
 /-- A persistent alive token (as the queue keeps) rules out deletion, hence the left disjunct
 of `lockInv`: the lock invariant is registered under its alive branch. -/

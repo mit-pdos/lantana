@@ -8,7 +8,8 @@ public import Lantana.Trace
 
 /-! Tests for the run of the trace layer: the guarantee of the Flag shape, an always of an until
 or a discharge, with the ranks found by instance search (the until at `succ zero`, the always at
-`succ (succ zero)`), once by the guarantee rules and once by `GuarOf` inference. -/
+`succ (succ zero)`), once by the guarantee rules and once by inference at the rank found
+(`GuarOfAt`). -/
 
 namespace LantanaTest.TraceRun
 
@@ -56,6 +57,6 @@ example [HasRank A Rank.zero] [StateFact A φ] [HasRank B Rank.zero] [StateFact 
     ⊢ alwaysI (Expr := Expr) (State := State) N
         iprop(untilI (Expr := Expr) (State := State) N' k q A B ∨ (Obl.discharged k ∗ B)) ⊨ₜ
       □ₜ ((TrProp.state φ Uₜ TrProp.state ψ) ∨ₜ (⌜True⌝ₜ ∧ₜ TrProp.state ψ)) :=
-  GuarOf.guar_of
+  GuarOfAt.guar_of
 
 end LantanaTest.TraceRun

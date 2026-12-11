@@ -92,26 +92,24 @@ instance isHandoff_persistent (b : Loc) (γ : HandoffName) (ℓ : Layer) (d : De
     Persistent (isHandoff rt b γ ℓ d) := by
   unfold isHandoff; infer_instance
 
-theorem guar_handoffInv (b : Loc) (γd : GName) (ℓ : Layer) (d : Depth) :
-    ⊢@{IProp GF} handoffInv rt b γd ℓ d ⊨ₜ handoffInvTrSpec b := by
-  unfold handoffInv handoffInvTrSpec
-  set_option synthInstance.maxSize 1024 in exact (intoGuar_exists_ghost _ _).into_guar
-
-/-- The invariant's guarantee as an instance. -/
-instance guarOf_handoffInv (b : Loc) (γd : GName) (ℓ : Layer) (d : Depth) :
-    GuarOf (handoffInv rt b γd ℓ d) (handoffInvTrSpec b) :=
-  ⟨guar_handoffInv rt b γd ℓ d⟩
-
-theorem guar_isHandoff (b : Loc) (γ : HandoffName) (ℓ : Layer) (d : Depth) :
-    ⊢@{IProp GF} isHandoff rt b γ ℓ d ⊨ₜ □ₜ handoffInvTrSpec b := by
-  unfold isHandoff
-  exact (intoGuar_alwaysI _).into_guar
+/-- The invariant's guarantee as an instance, at every rank: it has no temporal formula. -/
+instance guarOfAt_handoffInv (b : Loc) (γd : GName) (ℓ : Layer) (d : Depth) {s : GF.I} :
+    GuarOfAt s (handoffInv rt b γd ℓ d) (handoffInvTrSpec b) := by
+  unfold handoffInv handoffInvTrSpec; exact ⟨IntoGuarAt.into_guar⟩
 
 /-- The handoff's guarantee as an instance, for the inference (and checking) of the guarantees
 of formulas containing `isHandoff`. -/
-instance guarOf_isHandoff (b : Loc) (γ : HandoffName) (ℓ : Layer) (d : Depth) :
-    GuarOf (isHandoff rt b γ ℓ d) (□ₜ handoffInvTrSpec b) :=
-  ⟨guar_isHandoff rt b γ ℓ d⟩
+instance guarOfAt_isHandoff (b : Loc) (γ : HandoffName) (ℓ : Layer) (d : Depth) {s : GF.I}
+    [RankLe (Rank.succ rt) s] : GuarOfAt s (isHandoff rt b γ ℓ d) (□ₜ handoffInvTrSpec b) := by
+  unfold isHandoff; infer_instance
+
+theorem guar_handoffInv (b : Loc) (γd : GName) (ℓ : Layer) (d : Depth) :
+    ⊢@{IProp GF} handoffInv rt b γd ℓ d ⊨ₜ handoffInvTrSpec b :=
+  GuarOfAt.guar_of
+
+theorem guar_isHandoff (b : Loc) (γ : HandoffName) (ℓ : Layer) (d : Depth) :
+    ⊢@{IProp GF} isHandoff rt b γ ℓ d ⊨ₜ □ₜ handoffInvTrSpec b :=
+  GuarOfAt.guar_of
 
 /-- A handoff exists: its cell is trace-visible, its ghost name, layer and depth are not. -/
 theorem guar_exists_isHandoff :

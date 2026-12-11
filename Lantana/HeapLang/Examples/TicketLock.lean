@@ -1819,7 +1819,7 @@ theorem guar_released (curr : Loc) (c : Int) (R : IProp GF) {r : GF.I} [HasRank 
     ⊢@{IProp GF} released curr c R ⊨ₜ (ptsSpec curr q34 (vz (c + 1)) ∧ₜ ⌜True⌝ₜ) := by
   unfold released
   iapply guar_sep (Rank.zero_le _) Rank.le_rfl
-  · iapply (GuarOf.guar_of (P := curr ↦{.own q34} some (vz (c + 1))))
+  · iapply guar_stateFact
   · iapply guar_true
 
 omit [TicketLockG GF] in
@@ -1838,7 +1838,7 @@ theorem guar_holderSt (γt γo γc : GName) (curr : Loc) (R : IProp GF) {r : GF.
   · iapply guar_sep (Rank.zero_le _) Rank.le_rfl
     · iapply guar_pure
     iapply guar_sep (Rank.zero_le _) Rank.le_rfl
-    · iapply (GuarOf.guar_of (P := curr ↦{.own q34} some (vz c)))
+    · iapply guar_stateFact
     · iapply guar_true
   · iapply guar_sep (Rank.zero_le _) Rank.le_rfl
     · iapply guar_pure
@@ -1865,9 +1865,9 @@ theorem guar_lockInvAlive (γt γo γc : GName) (next curr : Loc) (R : IProp GF)
   iapply guar_exists_ghost
   iintro %obls
   iapply guar_sep (Rank.zero_le _) Rank.le_rfl
-  · iapply (GuarOf.guar_of (P := next ↦ some (vz n)))
+  · iapply guar_stateFact
   iapply guar_sep (Rank.zero_le _) Rank.le_rfl
-  · iapply (GuarOf.guar_of (P := curr ↦{.own q14} some (vz c)))
+  · iapply guar_stateFact
   iapply guar_sep_drop Rank.le_rfl
   iapply guar_sep_drop Rank.le_rfl
   iapply guar_sep (Rank.zero_le _) Rank.le_rfl
@@ -1894,7 +1894,7 @@ theorem guar_lockTokenInv (γo γk : GName) (curr : Loc) (R : IProp GF) {r : GF.
   iintro %κ
   iapply guar_sep_drop Rank.le_rfl
   iapply guar_sep (Rank.zero_le _) Rank.le_rfl
-  · iapply (GuarOf.guar_of (P := curr ↦{.own q34} some (vz c)))
+  · iapply guar_stateFact
   iapply guar_sep_drop Rank.le_rfl
   iapply guar_finally_released
 

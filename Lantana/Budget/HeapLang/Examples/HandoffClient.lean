@@ -342,11 +342,11 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [HandoffG GF] [FairChoices Idx]
 
 theorem guar_mainRes (i : ThreadId) : ⊢@{IProp GF} mainRes i ⊨ₜ gMain i := by
+  have : IntoGuarAt (Rank.succ (Rank.succ (Rank.succ Rank.zero))) (flagAndHandoff (GF := GF))
+      ((∃ₜ x : Loc, Flag.flagTrSpec x) ∧ₜ
+        (∃ₜ b : Loc, □ₜ Handoff.handoffInvTrSpec b)) := inferInstance
   unfold mainRes gMain
-  set_option synthInstance.maxSize 1024 in
-  exact (intoGuar_exists_ghost (hP := mainRes_hasRank i) (hr := ⟨Rank.le_of_eq
-    (Rank.max_of_lt (Rank.lt_succ_iff.mpr (Rank.succ_le_iff.mpr
-      (Rank.lt_succ_iff.mpr (Rank.zero_le _)))))⟩) _ _).into_guar
+  exact IntoGuarAt.into_guar
 
 end Guarantee
 

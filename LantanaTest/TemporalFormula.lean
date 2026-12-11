@@ -46,13 +46,13 @@ example (N : Namespace) (k : OblId) (q : Qp) (φ ψ : Prop) :
     ⊢@{IProp GF} iprop(alwaysI (Expr := Expr) (State := State) N iprop(⌜φ⌝) ∗
       untilI (Expr := Expr) (State := State) N k q iprop(⌜φ⌝) iprop(⌜ψ⌝)) ⊨ₜ
       ((□ₜ ⌜φ⌝ₜ) ∧ₜ (⌜φ⌝ₜ Uₜ ⌜ψ⌝ₜ) : TrProp (EventCfg Expr State Event)) :=
-  IntoGuar.into_guar
+  IntoGuarAt.into_guar
 
 /-- A done until guarantees a finally. -/
 example (k : OblId) (ψ : Prop) :
     ⊢@{IProp GF} untilIDone (Expr := Expr) (State := State) k iprop(⌜ψ⌝) ⊨ₜ
       (◇ₜ ⌜ψ⌝ₜ : TrProp (EventCfg Expr State Event)) :=
-  IntoGuar.into_guar
+  IntoGuarAt.into_guar
 
 section Sets
 open Iris.ProofMode BigSepS

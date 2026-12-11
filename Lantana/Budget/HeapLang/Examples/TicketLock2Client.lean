@@ -206,13 +206,9 @@ section Guarantee
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
   [FairChoices Idx]
 
-/-- Checked at the rank of `mainRes` (`IntoGuarAt`), with the guarantee of the lock at its own
-rank. -/
+/-- Checked at the rank of `mainRes` (`IntoGuarAt`), with the guarantee of the lock at the rank
+of the content of its finally. -/
 theorem guar_mainRes (i : ThreadId) : ⊢@{IProp GF} mainRes i ⊨ₜ gMain i := by
-  have (tl : Val) (γ : TicketLock2.TicketLockName) :
-      IntoGuarAt _ (TicketLock2.isFairLock (GF := GF) tl γ iprop(True))
-        (TicketLock2.fairLockTrSpec tl) :=
-    ⟨TicketLock2.guar_isFairLock tl γ iprop(True)⟩
   unfold mainRes gMain
   exact IntoGuarAt.into_guar
 
