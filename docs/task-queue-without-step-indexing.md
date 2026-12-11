@@ -19,8 +19,8 @@ This note is for the lane that ports Lantana to the step-index-free model on
 
 **Status.** The design is mechanized for safety in the prototype package, on branch
 `agent/no-step-index-proto` (§8). The Lantana-level definitions and proof steps below are a
-design. They are not compiled, because the port's `lWP`, `Flag`, `TicketLock` and `Queue` do
-not exist yet. §10 lists what is unchecked.
+design, not compiled; the port compiles the interface version of §11 (**In the port**, below).
+§10 lists what is unchecked.
 
 **Update (2026-12-10).** The prototype's two example files have since been redone with the
 weakest precondition against an interface, which removes the class of tasks from the example
@@ -28,20 +28,17 @@ weakest precondition against an interface, which removes the class of tasks from
 `agent/no-step-index-proto`: commit `f560c86` is the last one that contains them. This note
 is otherwise unchanged; the design of §2 to §7 stands as written.
 
-**In the port.** The design of §2 to §7 is compiled on `agent/no-step-index-port` for
-`TaskQueue`, `TaskQueueClient` and `TaskQueueFlagStableClient`, plain and budget, with the
-end-to-end statements of the originals (`docs/port-without-step-indexing.md`, §4 and §5). It
-differs from §3 to §5 in these points:
+**In the port.** `TaskQueue`, `TaskQueueClient` and `TaskQueueFlagStableClient`, plain and
+budget, are compiled on `agent/no-step-index-port` with the end-to-end statements of the
+originals, by the interface version of §11 rather than the class of §2 to §7
+(`docs/port-without-step-indexing.md`, §4 and §5):
 
-* The class is in `Lantana/HeapLang/Examples/Task.lean`, over any operator on classes
-  (`TaskClass F`), and `TaskContract` is one such operator. `Handoff` and its clients are not
-  changed: they store a judgment over a cut.
-* The triple of the reentrant task is proved with the postcondition `RET #()`
-  (`decrReentrant_spec_putPerm`), which the direct call in `main` needs. The triple of the
-  contract, whose postcondition is at any value, follows by weakening
-  (`decrReentrant_taskAt`).
-* `putPerm_of_isTaskQueue` takes the rank before the measure.
-* The budget contract quantifies no measure: `Fits r P ∧ (⊢ Perm J -∗ taskAt Lt d P f a K)`.
+* The queue stores a task as the floor at its rank `r` of the task's judgment in a family of
+  judgments (`Lantana/HeapLang/Examples/Task.lean`), where §11 has a judgment over the cut at
+  `r`. The handoff stores the floor of its task's judgment at the task rank.
+* A task is client code against the interface of the queue's `putTask` (`TaskQueue.putCall`,
+  `TaskQueue.taskQ`), linked with the implementation by `TaskQueue.taskQ_link`.
+* The reentrant task is client code by coinduction (`decrReentrant_taskQ`).
 
 ## 1. What Lantana stores, and what blocks it
 
@@ -376,8 +373,8 @@ The prototype differs from Lantana in what it does not model.
   the queue is at a rank above zero (`decr_taskClass (hr : Rank.zero < r)`).
 
 The files are a reference, not something to merge. The port's nested package is now built
-from Lean modules, so they would need `module` headers there, and three small lemmas they
-use: `pwp_wp`, `pwp_pure_reshape_coind`, `not_fits_of_entails_exists_tag`.
+from Lean modules, so they would need `module` headers there, and two small lemmas they use:
+`pwp_wp`, `pwp_pure_reshape_coind`.
 
 ## 9. Consequences for the plan
 
@@ -408,9 +405,9 @@ These are proposals; the plan is the port lane's.
   taking the earlier one's handle as a fixed persistent parameter of its contract), but it
   is untested. Lantana has no such example.
 * In the class-based prototype a helper may call `runTask` only in tail position, because
-  `pwp_bind` takes a plain `wp` inside. The port's `gwp` has a bind rule at any hypotheses, so
-  the restriction should disappear there; this is untested. In the interface version (§11)
-  the restriction is gone (`helper2_spec`).
+  `pwp_bind` takes a plain `wp` inside. In the interface version (§11) the restriction is gone
+  (`helper2_spec`), and the port's judgment against an interface has a bind rule at any
+  hypotheses (`lwpI_bind`).
 * A task that must open the queue's invariant itself is outside this design. Its contract
   would mention the handle, the operator would have mixed variance, and the tool would be
   the sandwich of note 3, family by family.
@@ -460,8 +457,6 @@ the task taken out is discharged by handing the stored `taskWp` back to the link
 `init` at the host, the rest against the interface, linked by `queue_link` (`main_spec`).
 `main_safe` is unchanged.
 
-**For the port.** This is a statement about the prototype. Lantana's `lwp` has no interface
-parameter, and the lane's files follow §2 to §7. Whether the port should take the interface
-is a separate question, not answered here; what the prototype shows is that the interface
-handles this example and the context switch of the kernels with the same definitions and
-theorems.
+**For the port.** This is a statement about the prototype; the port takes the interface
+(`lwpI`, **In the port**, above). What the prototype shows besides is that the interface
+handles the context switch of the kernels with the same definitions and theorems.
