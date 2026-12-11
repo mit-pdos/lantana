@@ -33,7 +33,7 @@ namespace Lattice
 /-! ## Theorem 1 (§1.1) -/
 
 section Poset
-variable {L : Type _} [PartialOrder L] {C : L → L} {t d x : L}
+variable {L : Type _} [LE L] [Std.IsPartialOrder L] {C : L → L} {t d x : L}
 
 /-- The hypotheses of Theorem 1 for the equation `d = C d` with the chosen lower bound `t`. -/
 structure Anchored (C : L → L) (t d : L) : Prop where
@@ -127,7 +127,7 @@ theorem eq_cross_iff {p : L × M} : p = cross A B p ↔ p.1 = A p.2 ∧ p.2 = B 
 theorem eq_cross_of_eq {x : L} (hx : x = A (B x)) : (x, B x) = cross A B (x, B x) :=
   eq_cross_iff.2 ⟨hx, rfl⟩
 
-variable [PartialOrder L] [PartialOrder M]
+variable [LE L] [LE M]
 
 theorem antitone_cross (hA : Antitone A) (hB : Antitone B) : Antitone (cross A B) :=
   fun _ _ h => ⟨hA h.2, hB h.1⟩
@@ -142,6 +142,8 @@ theorem anchored_cross_iff {t d : L} {s e : M} :
     Anchored (cross A B) (t, s) (d, e) ↔
       (t ≤ d ∧ s ≤ e) ∧ (d ≤ A e ∧ e ≤ B d) ∧ (A s ≤ d ∧ B t ≤ e) :=
   ⟨fun h => ⟨h.admissible, h.compatible, h.sufficient⟩, fun h => ⟨h.1, h.2.1, h.2.2⟩⟩
+
+variable [Std.IsPartialOrder L] [Std.IsPartialOrder M]
 
 /-- Theorem 1 for two roles: an anchored pair is exact. -/
 theorem Anchored.pair_eq (hA : Antitone A) (hB : Antitone B) {t d : L} {s e : M}

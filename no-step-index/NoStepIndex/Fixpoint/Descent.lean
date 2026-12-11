@@ -291,7 +291,7 @@ end Criterion
 /-! ## Theorem 1 along an order embedding -/
 
 section Embedding
-variable {L₀ L : Type _} [PartialOrder L₀] [PartialOrder L]
+variable {L₀ L : Type _} [LE L₀] [LE L]
 
 /-- Theorem 1 transfers along an order embedding that commutes with the operators: the lifted
 pair is anchored iff the lower pair is. -/

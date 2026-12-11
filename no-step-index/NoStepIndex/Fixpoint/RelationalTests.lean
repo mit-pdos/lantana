@@ -145,19 +145,11 @@ to decide membership in the two-cycle, and for `¬¬p = p`. Each such theorem sa
 namespace NoStepIndex
 namespace Lattice
 
-/-! ## The three-element chain -/
+/-! ## The three-element chain
+
+`Fin 3` with core's order (`Fin.le_def`), a partial order by core's `Fin.instIsLinearOrder`. -/
 
 section Chain
-
-/-- `Fin n`, ordered as natural numbers: the chain `0 < 1 < ⋯ < n - 1`. -/
-instance instPartialOrderFin (n : Nat) : PartialOrder (Fin n) where
-  le a b := a.val ≤ b.val
-  le_refl a := Nat.le_refl a.val
-  le_trans h₁ h₂ := Nat.le_trans h₁ h₂
-  le_antisymm h₁ h₂ := Fin.ext (Nat.le_antisymm h₁ h₂)
-
-/-- The order of `Fin n` is the order of the values. -/
-theorem fin_le_iff {n : Nat} {a b : Fin n} : a ≤ b ↔ a.val ≤ b.val := .rfl
 
 /-- The order-reversing involution `x ↦ 2 - x` of the chain `0 < 1 < 2`, the stand-in for the
 note's `C x = 1 - x` on `[0, 1]` (there are no reals here). -/
@@ -775,7 +767,8 @@ theorem eq_cross_iff_comp {p : L × M} : p = cross A B p ↔ p.1 = A (B p.1) ∧
 end Pairs
 
 section Galois
-variable {L M : Type _} [PartialOrder L] [PartialOrder M] {A : M → L} {B : L → M}
+variable {L M : Type _} [LE L] [Std.IsPartialOrder L] [LE M] [Std.IsPartialOrder M]
+  {A : M → L} {B : L → M}
 
 /-- §2.5, the concepts: the exact pairs of an antitone Galois connection are the pairs
 `(A y, B (A y))`; the closed elements of `A ∘ B` give them all. -/
@@ -838,11 +831,13 @@ theorem eq_apply_apply_of_eq_cross_self {p : L × L} (hp : p = cross C C p) :
   have h := eq_cross_iff.1 hp
   ⟨by rw [← h.2]; exact h.1, by rw [← h.1]; exact h.2⟩
 
-variable [PartialOrder L] {t d : L}
+variable [LE L] {t d : L}
 
 /-- §2.5: the hypotheses of Theorem 1 for `C` give those of the squared system at `(t, t)`. -/
 theorem Anchored.cross_self (h : Anchored C t d) : Anchored (cross C C) (t, t) (d, d) :=
   ⟨⟨h.admissible, h.admissible⟩, ⟨h.compatible, h.compatible⟩, ⟨h.sufficient, h.sufficient⟩⟩
+
+variable [Std.IsPartialOrder L]
 
 /-- §2.5: under the hypotheses of Theorem 1 the diagonal pair `(d, d)` solves the squared
 system. -/

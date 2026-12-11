@@ -119,13 +119,14 @@ theorem gfp_apply_iff {α : Type _} {F : (α → Prop) → α → Prop} {a : α}
 /-! ## Paired roles (§2.5) -/
 
 section Pair
-variable {L M : Type _} [CompleteLattice L] [PartialOrder M] {A : M → L} {B : L → M}
+variable {L M : Type _} [CompleteLattice L] [LE M] [Std.IsPartialOrder M] {A : M → L} {B : L → M}
 
 /-- The exact pair of two roles selected by the greatest fixed point of the round trip (§2.5):
 the first role is `gfp (A ∘ B)`, the second its image under `B`. -/
 def gfpPair (A : M → L) (B : L → M) : L × M :=
   (gfp fun x => A (B x), B (gfp fun x => A (B x)))
 
+omit [Std.IsPartialOrder M] in
 /-- For antitone roles, `gfpPair` is an exact pair: a fixed point of the joint operator. -/
 theorem gfpPair_eq_cross (hA : Antitone A) (hB : Antitone B) :
     gfpPair A B = cross A B (gfpPair A B) :=
@@ -156,6 +157,7 @@ counterpart of `gfpPair`. -/
 def lfpPair (A : M → L) (B : L → M) : L × M :=
   (lfp fun x => A (B x), B (lfp fun x => A (B x)))
 
+omit [Std.IsPartialOrder M] in
 /-- For antitone roles, `lfpPair` is an exact pair. -/
 theorem lfpPair_eq_cross (hA : Antitone A) (hB : Antitone B) :
     lfpPair A B = cross A B (lfpPair A B) :=

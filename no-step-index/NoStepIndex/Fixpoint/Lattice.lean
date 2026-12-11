@@ -5,13 +5,14 @@ import Iris.BI
 The order-theoretic content of `docs/positive-recursion-and-wp-inside-invariants.md` ("note 2"),
 on a minimal class of complete lattices (there is no Mathlib here).
 
-* `PartialOrder`, and `CompleteLattice`: a partial order with arbitrary meets `sInf` and joins
-  `sSup` of sets `L → Prop`, with the derived `⊥`, `⊤`, binary join `⊔` and binary meet `⊓`.
+* `CompleteLattice`: a partial order (core's `Std.IsPartialOrder`) with arbitrary meets `sInf`
+  and joins `sSup` of sets `L → Prop`, with the derived `⊥`, `⊤`, binary join `⊔` and binary
+  meet `⊓`. The laws of a partial order are `le_refl`, `le_trans` and `le_antisymm`.
   Instances: `Prop` ordered by implication, pointwise functions `A → L` (hence sets `α → Prop`
   and families of propositions `A → PROP`), and every separation logic `PROP` ordered by
   entailment (antisymmetry is `BI.equiv_iff`, as the OFEs of Iris-Lean are Leibniz).
-* Products of partial orders and of complete lattices, componentwise (`instPartialOrderProd`,
-  `instCompleteLatticeProd`).
+* Products of partial orders and of complete lattices, componentwise (`instLEProd`,
+  `instIsPartialOrderProd`, `instCompleteLatticeProd`).
 * Knaster–Tarski (§1): `lfp F` is the meet of the pre-fixed points and `gfp F` the join of the
   post-fixed points; for monotone `F` both unfold exactly (`lfp_unfold`, `gfp_unfold`). The
   closure form: the greatest fixed point lies in every set closed under meets that `F`
@@ -43,19 +44,8 @@ directly in the logic, as quantifiers; they are the lattice fixed points of this
 namespace NoStepIndex
 namespace Lattice
 
-/-- A partial order. -/
-class PartialOrder (L : Type _) extends LE L where
-  /-- The order is reflexive. -/
-  le_refl (x : L) : x ≤ x
-  /-- The order is transitive. -/
-  le_trans {x y z : L} : x ≤ y → y ≤ z → x ≤ z
-  /-- The order is antisymmetric. -/
-  le_antisymm {x y : L} : x ≤ y → y ≤ x → x = y
-
-export PartialOrder (le_refl le_trans le_antisymm)
-
 /-- A complete lattice: a partial order in which every set has a meet and a join. -/
-class CompleteLattice (L : Type _) extends PartialOrder L where
+class CompleteLattice (L : Type _) extends LE L, Std.IsPartialOrder L where
   /-- The meet (greatest lower bound) of a set. -/
   sInf : (L → Prop) → L
   /-- The meet is a lower bound. -/
@@ -80,7 +70,18 @@ def Antitone {α β : Type _} [LE α] [LE β] (f : α → β) : Prop :=
   ∀ ⦃x y⦄, x ≤ y → f y ≤ f x
 
 section Order
-variable {L : Type _} [PartialOrder L]
+variable {L : Type _} [LE L] [Std.IsPartialOrder L]
+
+/-- The order of a partial order is reflexive. -/
+theorem le_refl (x : L) : x ≤ x := Std.IsPreorder.le_refl x
+
+/-- The order of a partial order is transitive. -/
+theorem le_trans {x y z : L} (h₁ : x ≤ y) (h₂ : y ≤ z) : x ≤ z :=
+  Std.IsPreorder.le_trans x y z h₁ h₂
+
+/-- The order of a partial order is antisymmetric. -/
+theorem le_antisymm {x y : L} (h₁ : x ≤ y) (h₂ : y ≤ x) : x = y :=
+  Std.IsPartialOrder.le_antisymm x y h₁ h₂
 
 theorem le_of_eq {x y : L} (h : x = y) : x ≤ y := h ▸ le_refl x
 
@@ -171,8 +172,8 @@ end Basic
 instance instProp : CompleteLattice Prop where
   le p q := p → q
   le_refl _ := id
-  le_trans h1 h2 := h2 ∘ h1
-  le_antisymm h1 h2 := propext ⟨h1, h2⟩
+  le_trans _ _ _ h1 h2 := h2 ∘ h1
+  le_antisymm _ _ h1 h2 := propext ⟨h1, h2⟩
   sInf s := ∀ p, s p → p
   sInf_le hs h := h _ hs
   le_sInf h hx p hp := h p hp hx
@@ -191,8 +192,8 @@ by inclusion. -/
 instance instPi {A L : Type _} [CompleteLattice L] : CompleteLattice (A → L) where
   le f g := ∀ a, f a ≤ g a
   le_refl _ _ := le_refl _
-  le_trans h1 h2 a := le_trans (h1 a) (h2 a)
-  le_antisymm h1 h2 := funext fun a => le_antisymm (h1 a) (h2 a)
+  le_trans _ _ _ h1 h2 a := le_trans (h1 a) (h2 a)
+  le_antisymm _ _ h1 h2 := funext fun a => le_antisymm (h1 a) (h2 a)
   sInf s a := sInf fun x => ∃ f, s f ∧ f a = x
   sInf_le hs _ := sInf_le ⟨_, hs, rfl⟩
   le_sInf h a := le_sInf fun _ ⟨f, hf, he⟩ => he ▸ h f hf a
@@ -211,8 +212,8 @@ theorem set_le_iff {α : Type _} {X Y : α → Prop} : X ≤ Y ↔ ∀ a, X a �
 instance (priority := low) instBI {PROP : Type _} [Iris.BI PROP] : CompleteLattice PROP where
   le P Q := Iris.BI.BIBase.Entails P Q
   le_refl _ := Iris.BI.entails_refl
-  le_trans := Iris.BI.entails_trans
-  le_antisymm h1 h2 := Iris.BI.equiv_iff.2 ⟨h1, h2⟩
+  le_trans _ _ _ := Iris.BI.entails_trans
+  le_antisymm _ _ h1 h2 := Iris.BI.equiv_iff.2 ⟨h1, h2⟩
   sInf := Iris.BI.BIBase.sForall
   sInf_le := Iris.BI.sForall_elim
   le_sInf := Iris.BI.sForall_intro
@@ -223,20 +224,22 @@ instance (priority := low) instBI {PROP : Type _} [Iris.BI PROP] : CompleteLatti
 section Prod
 variable {L M : Type _}
 
-/-- The product of two partial orders, ordered componentwise. -/
-instance instPartialOrderProd [PartialOrder L] [PartialOrder M] : PartialOrder (L × M) where
-  le p q := p.1 ≤ q.1 ∧ p.2 ≤ q.2
-  le_refl p := ⟨le_refl p.1, le_refl p.2⟩
-  le_trans h₁ h₂ := ⟨le_trans h₁.1 h₂.1, le_trans h₁.2 h₂.2⟩
-  le_antisymm h₁ h₂ := Prod.ext (le_antisymm h₁.1 h₂.1) (le_antisymm h₁.2 h₂.2)
+/-- The product of two orders, ordered componentwise. -/
+instance instLEProd [LE L] [LE M] : LE (L × M) := ⟨fun p q => p.1 ≤ q.1 ∧ p.2 ≤ q.2⟩
 
-theorem prod_le_iff [PartialOrder L] [PartialOrder M] {p q : L × M} :
-    p ≤ q ↔ p.1 ≤ q.1 ∧ p.2 ≤ q.2 := .rfl
+/-- The product of two partial orders is a partial order. -/
+instance instIsPartialOrderProd [LE L] [Std.IsPartialOrder L] [LE M] [Std.IsPartialOrder M] :
+    Std.IsPartialOrder (L × M) where
+  le_refl p := ⟨le_refl p.1, le_refl p.2⟩
+  le_trans _ _ _ h₁ h₂ := ⟨le_trans h₁.1 h₂.1, le_trans h₁.2 h₂.2⟩
+  le_antisymm _ _ h₁ h₂ := Prod.ext (le_antisymm h₁.1 h₂.1) (le_antisymm h₁.2 h₂.2)
+
+theorem prod_le_iff [LE L] [LE M] {p q : L × M} : p ≤ q ↔ p.1 ≤ q.1 ∧ p.2 ≤ q.2 := .rfl
 
 /-- The product of two complete lattices. -/
 instance instCompleteLatticeProd [CompleteLattice L] [CompleteLattice M] :
     CompleteLattice (L × M) where
-  toPartialOrder := instPartialOrderProd
+  toIsPartialOrder := instIsPartialOrderProd
   sInf s := (sInf fun x => ∃ p, s p ∧ p.1 = x, sInf fun y => ∃ p, s p ∧ p.2 = y)
   sInf_le hs := ⟨sInf_le ⟨_, hs, rfl⟩, sInf_le ⟨_, hs, rfl⟩⟩
   le_sInf h := ⟨le_sInf fun _ ⟨p, hp, e⟩ => e ▸ (h p hp).1,
@@ -412,7 +415,7 @@ end Transfer
 /-! ## Galois connections and closure operators -/
 
 section Galois
-variable {L M : Type _} [PartialOrder L] [PartialOrder M]
+variable {L M : Type _} [LE L] [Std.IsPartialOrder L] [LE M] [Std.IsPartialOrder M]
 
 /-- A Galois connection: `l x ≤ y ↔ x ≤ u y`; `l` is the left adjoint, `u` the right one. -/
 def GaloisConnection (l : L → M) (u : M → L) : Prop := ∀ x y, l x ≤ y ↔ x ≤ u y
@@ -447,12 +450,15 @@ namespace GaloisAnti
 
 variable {A : M → L} {B : L → M}
 
+omit [Std.IsPartialOrder L] [Std.IsPartialOrder M] in
 /-- An antitone Galois connection is symmetric. -/
 theorem symm (h : GaloisAnti A B) : GaloisAnti B A := fun y x => (h x y).symm
 
+omit [Std.IsPartialOrder L] in
 /-- The double application `A ∘ B` is extensive. -/
 theorem le_left_right (h : GaloisAnti A B) (x : L) : x ≤ A (B x) := (h x (B x)).2 (le_refl _)
 
+omit [Std.IsPartialOrder M] in
 /-- The double application `B ∘ A` is extensive. -/
 theorem le_right_left (h : GaloisAnti A B) (y : M) : y ≤ B (A y) := (h (A y) y).1 (le_refl _)
 
