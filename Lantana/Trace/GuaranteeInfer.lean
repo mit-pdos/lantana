@@ -286,7 +286,7 @@ open WorldSig.closed
 instance (priority := low) RankLe.closed {G : GSig.{u + 1}} {n m : Nat}
     (a b : (WorldSig.closed G).I) [RankValue a n] [RankValue b m] [h : RankEq (n - m) 0] :
     RankLe a b :=
-  ⟨rankValue_le_iff.mpr (Nat.sub_eq_zero_iff_le.mp h.eq)⟩
+  ⟨RankValue.le_iff.mpr (Nat.sub_eq_zero_iff_le.mp h.eq)⟩
 
 end Closed
 

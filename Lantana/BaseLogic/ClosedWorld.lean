@@ -116,17 +116,17 @@ instance RankValue.rankMax (a b : (closed G).I) [RankValue a n] [RankValue b m] 
     RankValue (Rank.max a b) (n + (m - n)) :=
   rank_max a b ▸ RankValue.max a b
 
-theorem rankValue_le_iff {a b : (closed G).I} [h : RankValue a n] [h' : RankValue b m] :
+theorem RankValue.le_iff {a b : (closed G).I} [h : RankValue a n] [h' : RankValue b m] :
     a ≤ b ↔ n ≤ m := by
   rw [h.eq, h'.eq]
   exact Ordinals.Ordinal.ofNat_le_ofNat_iff
 
-theorem rankValue_lt_iff {a b : (closed G).I} [h : RankValue a n] [h' : RankValue b m] :
+theorem RankValue.lt_iff {a b : (closed G).I} [h : RankValue a n] [h' : RankValue b m] :
     a < b ↔ n < m := by
   rw [h.eq, h'.eq]
   exact Ordinals.Ordinal.ofNat_lt_ofNat_iff
 
-theorem rankValue_eq_iff {a b : (closed G).I} [h : RankValue a n] [h' : RankValue b m] :
+theorem RankValue.eq_iff {a b : (closed G).I} [h : RankValue a n] [h' : RankValue b m] :
     a = b ↔ n = m := by
   rw [h.eq, h'.eq]
   exact Ordinals.Ordinal.ofNat_inj
@@ -141,7 +141,7 @@ end WorldSig.closed
 /-- Decide a comparison of finite closed ranks: `≤`, `<` and `=` become comparisons of their
 numbers (`WorldSig.closed.RankValue`), then `decide`. -/
 macro "rank_decide" : tactic =>
-  `(tactic| ((simp only [WorldSig.closed.rankValue_le_iff, WorldSig.closed.rankValue_lt_iff,
-    WorldSig.closed.rankValue_eq_iff, ne_eq]) <;> decide))
+  `(tactic| ((simp only [WorldSig.closed.RankValue.le_iff, WorldSig.closed.RankValue.lt_iff,
+    WorldSig.closed.RankValue.eq_iff, ne_eq]) <;> decide))
 
 end Lantana
