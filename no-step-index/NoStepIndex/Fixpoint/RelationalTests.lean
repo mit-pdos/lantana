@@ -5,7 +5,9 @@ import NoStepIndex.Fixpoint.Reflection
 
 The remaining order theory of `docs/fixed-points-of-relational-tests.md` ("note 3"), §1.1–§2.5,
 on the vocabulary of the seed `NoStepIndex/Fixpoint/Antitone.lean` (`Anchored`, `passes`,
-`cross`). One section per section of the note.
+`cross`). One section per section of the note. The general notions it uses are in the library:
+`MapsSSupToSInf`, `GaloisAnti` and `IsClosureOperator` in `NoStepIndex/Fixpoint/Lattice.lean`,
+`gfpPair`, `lfpPair` and `eq_cross_between` in `NoStepIndex/Fixpoint/Reflection.lean`.
 
 * §1.1, the limit of Theorem 1. Uniqueness above `t` alone does not give `C t = d`. The note's
   `C x = 1 - x` on `[0, 1]` is replaced (there are no reals here) by the three-element chain
@@ -115,10 +117,10 @@ on the vocabulary of the seed `NoStepIndex/Fixpoint/Antitone.lean` (`Anchored`, 
 | `y = F(r ∨ s ∨ y) = F(r ∨ y)` | `pgfp_sup_eq_of_le` |
 | mutual pieces | `sup_le_pgfp_of_le_pgfp`, `anchored_gfp_of_mutual` |
 | §2.5 exact pairs from `A ∘ B` | `eq_cross_of_eq` (seed), `eq_cross_iff_comp` |
-| exact pairs exist | `gfpPair` (`Reflection.lean`), `lfpPair` |
-| every exact pair between the two | `le_gfpPair_of_eq_cross`, `eq_cross_between` |
-| Galois connection of `R` | `GaloisAnti`, `galoisAnti_passes` |
-| closure operators | `GaloisAnti.isClosureOperator_left`, `passes_passes_passes` |
+| exact pairs exist | `gfpPair`, `lfpPair` (`Reflection.lean`) |
+| every exact pair between the two | `le_gfpPair_of_eq_cross`, `eq_cross_between` (`Reflection`) |
+| Galois connection of `R` | `GaloisAnti` (`Lattice.lean`), `galoisAnti_passes` |
+| closure operators | `GaloisAnti.isClosureOperator_left` (`Lattice.lean`), `passes_passes_passes` |
 | closed sets give the concepts | `GaloisAnti.eq_left_right_iff`, `GaloisAnti.eq_cross_iff_exists` |
 | an antitone pair that is not Galois | `not_galoisAnti_const_false` |
 | squaring: the diagonal | `eq_cross_self_diag_iff`, `eq_apply_iff_of_eq_cross_self` |
@@ -243,10 +245,6 @@ end UnionToInter
 
 section Converse
 variable {U V : Type _}
-
-/-- `C` sends arbitrary joins to meets; the empty join included, so `C ⊥ = ⊤`. -/
-def MapsSSupToSInf {L K : Type _} [CompleteLattice L] [CompleteLattice K] (C : L → K) : Prop :=
-  ∀ s : L → Prop, C (sSup s) = sInf fun y => ∃ x, s x ∧ C x = y
 
 /-- `passes R` sends arbitrary unions to intersections. -/
 theorem mapsSSupToSInf_passes (R : U → V → Prop) : MapsSSupToSInf (passes R) :=
@@ -774,108 +772,17 @@ theorem eq_cross_iff_comp {p : L × M} : p = cross A B p ↔ p.1 = A (B p.1) ∧
   eq_cross_iff.trans ⟨fun ⟨h₁, h₂⟩ => ⟨by rw [← h₂]; exact h₁, h₂⟩,
     fun ⟨h₁, h₂⟩ => ⟨by rw [h₂]; exact h₁, h₂⟩⟩
 
-variable [CompleteLattice L] [PartialOrder M]
-
-/-- The exact pair of two roles selected by the least fixed point of the round trip, the
-counterpart of `gfpPair`. -/
-def lfpPair (A : M → L) (B : L → M) : L × M :=
-  (lfp fun x => A (B x), B (lfp fun x => A (B x)))
-
-/-- For antitone roles, `lfpPair` is an exact pair. -/
-theorem lfpPair_eq_cross (hA : Antitone A) (hB : Antitone B) :
-    lfpPair A B = cross A B (lfpPair A B) :=
-  eq_cross_of_eq (lfp_unfold (monotone_comp_of_antitone hA hB))
-
-/-- `lfpPair` is the least exact pair in the first role and the greatest in the second. -/
-theorem lfpPair_le_of_eq_cross (hB : Antitone B) {p : L × M} (hp : p = cross A B p) :
-    (lfpPair A B).1 ≤ p.1 ∧ p.2 ≤ (lfpPair A B).2 :=
-  have h := eq_cross_iff_comp.1 hp
-  have h1 : (lfp fun x => A (B x)) ≤ p.1 := lfp_le_of_eq h.1.symm
-  ⟨h1, le_trans (le_of_eq h.2) (hB h1)⟩
-
-/-- §2.5: every exact pair lies between `lfpPair` and `gfpPair` in the first role, and between
-`gfpPair` and `lfpPair` in the second. -/
-theorem eq_cross_between (hB : Antitone B) {p : L × M} (hp : p = cross A B p) :
-    ((lfpPair A B).1 ≤ p.1 ∧ p.1 ≤ (gfpPair A B).1) ∧
-      ((gfpPair A B).2 ≤ p.2 ∧ p.2 ≤ (lfpPair A B).2) :=
-  ⟨⟨(lfpPair_le_of_eq_cross hB hp).1, (le_gfpPair_of_eq_cross hB hp).1⟩,
-    ⟨(le_gfpPair_of_eq_cross hB hp).2, (lfpPair_le_of_eq_cross hB hp).2⟩⟩
-
 end Pairs
 
 section Galois
 variable {L M : Type _} [PartialOrder L] [PartialOrder M] {A : M → L} {B : L → M}
 
-/-- An antitone Galois connection: `x ≤ A y ↔ y ≤ B x`. -/
-def GaloisAnti (A : M → L) (B : L → M) : Prop := ∀ x y, x ≤ A y ↔ y ≤ B x
-
-/-- A closure operator: monotone, extensive and idempotent. -/
-structure IsClosureOperator (c : L → L) : Prop where
-  /-- A closure operator is monotone. -/
-  monotone : Monotone c
-  /-- A closure operator is extensive. -/
-  le_apply : ∀ x, x ≤ c x
-  /-- A closure operator is idempotent. -/
-  apply_apply : ∀ x, c (c x) = c x
-
-namespace GaloisAnti
-
-/-- An antitone Galois connection is symmetric. -/
-theorem symm (h : GaloisAnti A B) : GaloisAnti B A := fun y x => (h x y).symm
-
-/-- The double application `A ∘ B` is extensive. -/
-theorem le_left_right (h : GaloisAnti A B) (x : L) : x ≤ A (B x) := (h x (B x)).2 (le_refl _)
-
-/-- The double application `B ∘ A` is extensive. -/
-theorem le_right_left (h : GaloisAnti A B) (y : M) : y ≤ B (A y) := (h (A y) y).1 (le_refl _)
-
-/-- The first map of an antitone Galois connection is antitone. -/
-theorem antitone_left (h : GaloisAnti A B) : Antitone A :=
-  fun y _ hy => (h _ y).2 (le_trans hy (h.le_right_left _))
-
-/-- The second map of an antitone Galois connection is antitone. -/
-theorem antitone_right (h : GaloisAnti A B) : Antitone B := h.symm.antitone_left
-
-/-- `A (B (A y)) = A y`. -/
-theorem left_right_left (h : GaloisAnti A B) (y : M) : A (B (A y)) = A y :=
-  le_antisymm (h.antitone_left (h.le_right_left y)) (h.le_left_right (A y))
-
-/-- `B (A (B x)) = B x`. -/
-theorem right_left_right (h : GaloisAnti A B) (x : L) : B (A (B x)) = B x :=
-  h.symm.left_right_left x
-
-/-- The double application `A ∘ B` is a closure operator. -/
-theorem isClosureOperator_left (h : GaloisAnti A B) : IsClosureOperator fun x => A (B x) :=
-  ⟨monotone_comp_of_antitone h.antitone_left h.antitone_right, h.le_left_right,
-    fun x => congrArg A (h.right_left_right x)⟩
-
-/-- The double application `B ∘ A` is a closure operator. -/
-theorem isClosureOperator_right (h : GaloisAnti A B) : IsClosureOperator fun y => B (A y) :=
-  h.symm.isClosureOperator_left
-
-/-- The closed elements of `A ∘ B` are the images of `A`. -/
-theorem eq_left_right_iff (h : GaloisAnti A B) {x : L} : x = A (B x) ↔ ∃ y, x = A y :=
-  ⟨fun hx => ⟨_, hx⟩, fun ⟨y, hy⟩ => by subst hy; exact (h.left_right_left y).symm⟩
-
 /-- §2.5, the concepts: the exact pairs of an antitone Galois connection are the pairs
 `(A y, B (A y))`; the closed elements of `A ∘ B` give them all. -/
-theorem eq_cross_iff_exists (h : GaloisAnti A B) {p : L × M} :
+theorem GaloisAnti.eq_cross_iff_exists (h : GaloisAnti A B) {p : L × M} :
     p = cross A B p ↔ ∃ y, p.1 = A y ∧ p.2 = B p.1 :=
   eq_cross_iff_comp.trans ⟨fun ⟨h₁, h₂⟩ => ⟨_, h₁, h₂⟩,
     fun ⟨_, h₁, h₂⟩ => ⟨h.eq_left_right_iff.2 ⟨_, h₁⟩, h₂⟩⟩
-
-end GaloisAnti
-
-/-- A closure operator on a complete lattice has `⊤` as its greatest fixed point. -/
-theorem IsClosureOperator.gfp_eq_top {L : Type _} [CompleteLattice L] {c : L → L}
-    (hc : IsClosureOperator c) : gfp c = ⊤ :=
-  le_antisymm (le_top _) (gfp_coind (hc.le_apply ⊤))
-
-/-- A closure operator on a complete lattice has `c ⊥` as its least fixed point. -/
-theorem IsClosureOperator.lfp_eq_apply_bot {L : Type _} [CompleteLattice L] {c : L → L}
-    (hc : IsClosureOperator c) : lfp c = c ⊥ :=
-  le_antisymm (lfp_ind (le_of_eq (hc.apply_apply ⊥)))
-    (le_trans (hc.monotone (bot_le _)) (lfp_fold hc.monotone))
 
 /-- For an antitone Galois connection the pair `gfpPair` is the trivial `(⊤, B ⊤)`. -/
 theorem GaloisAnti.gfpPair_eq {L : Type _} [CompleteLattice L] {A : M → L} {B : L → M}

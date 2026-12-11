@@ -202,7 +202,7 @@ theorem slotBody_iff_cwp [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
     exists_mono fun _ => sep_mono_right (parked_deposit hb)⟩
 
 /-- Separately owned packets that are valid are safe together (composition). -/
-theorem safe_of_own [BIAffine PROP] {u v : K × Foot} (hu : P.machine.valid u)
+theorem safe_of_own {u v : K × Foot} (hu : P.machine.valid u)
     (hv : P.machine.valid v) : P.own u.2 ∗ P.own v.2 ⊢ ⌜P.machine.Safe (u, v)⌝ :=
   (P.own_disj u.2 v.2).trans <| pure_mono fun hd =>
     safe_of_valid hu hv ((P.compat_iff u v).2 hd)

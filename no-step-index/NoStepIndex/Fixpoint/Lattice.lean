@@ -10,8 +10,18 @@ on a minimal class of complete lattices (there is no Mathlib here).
   Instances: `Prop` ordered by implication, pointwise functions `A → L` (hence sets `α → Prop`
   and families of propositions `A → PROP`), and every separation logic `PROP` ordered by
   entailment (antisymmetry is `BI.equiv_iff`, as the OFEs of Iris-Lean are Leibniz).
+* Products of partial orders and of complete lattices, componentwise (`instPartialOrderProd`,
+  `instCompleteLatticeProd`).
 * Knaster–Tarski (§1): `lfp F` is the meet of the pre-fixed points and `gfp F` the join of the
-  post-fixed points; for monotone `F` both unfold exactly (`lfp_unfold`, `gfp_unfold`).
+  post-fixed points; for monotone `F` both unfold exactly (`lfp_unfold`, `gfp_unfold`). The
+  closure form: the greatest fixed point lies in every set closed under meets that `F`
+  preserves (`gfp_mem_of_sInf_closed`, dually `lfp_mem_of_sSup_closed`). The map form: a map
+  that preserves meets (`PreservesSInf`) and commutes with the generators transfers the greatest
+  fixed point (`gfp_eq_map`, dually `lfp_eq_map` with `PreservesSSup`).
+* Galois connections (`GaloisConnection`; a left adjoint is monotone, `monotone_of_galois`, and
+  bounds binary joins, `galois_sup_le`), antitone Galois connections (`GaloisAnti`), closure and
+  interior operators (`IsClosureOperator`, `IsInteriorOperator`), and maps that send joins to
+  meets (`MapsSSupToSInf`).
 * The sharp simplification (§1): for monotone `G` the meet of the values of `G` is `G ⊥` and the
   join is `G ⊤` (`Monotone.iInf_eq_apply_bot`, `Monotone.iSup_eq_apply_top`); in a separation
   logic, `(∀ X, G X) ⊣⊢ G False` and `(∃ X, G X) ⊣⊢ G True`.
@@ -210,6 +220,34 @@ instance (priority := low) instBI {PROP : Type _} [Iris.BI PROP] : CompleteLatti
   le_sSup := Iris.BI.sExists_intro
   sSup_le := Iris.BI.sExists_elim
 
+section Prod
+variable {L M : Type _}
+
+/-- The product of two partial orders, ordered componentwise. -/
+instance instPartialOrderProd [PartialOrder L] [PartialOrder M] : PartialOrder (L × M) where
+  le p q := p.1 ≤ q.1 ∧ p.2 ≤ q.2
+  le_refl p := ⟨le_refl p.1, le_refl p.2⟩
+  le_trans h₁ h₂ := ⟨le_trans h₁.1 h₂.1, le_trans h₁.2 h₂.2⟩
+  le_antisymm h₁ h₂ := Prod.ext (le_antisymm h₁.1 h₂.1) (le_antisymm h₁.2 h₂.2)
+
+theorem prod_le_iff [PartialOrder L] [PartialOrder M] {p q : L × M} :
+    p ≤ q ↔ p.1 ≤ q.1 ∧ p.2 ≤ q.2 := .rfl
+
+/-- The product of two complete lattices. -/
+instance instCompleteLatticeProd [CompleteLattice L] [CompleteLattice M] :
+    CompleteLattice (L × M) where
+  toPartialOrder := instPartialOrderProd
+  sInf s := (sInf fun x => ∃ p, s p ∧ p.1 = x, sInf fun y => ∃ p, s p ∧ p.2 = y)
+  sInf_le hs := ⟨sInf_le ⟨_, hs, rfl⟩, sInf_le ⟨_, hs, rfl⟩⟩
+  le_sInf h := ⟨le_sInf fun _ ⟨p, hp, e⟩ => e ▸ (h p hp).1,
+    le_sInf fun _ ⟨p, hp, e⟩ => e ▸ (h p hp).2⟩
+  sSup s := (sSup fun x => ∃ p, s p ∧ p.1 = x, sSup fun y => ∃ p, s p ∧ p.2 = y)
+  le_sSup hs := ⟨le_sSup ⟨_, hs, rfl⟩, le_sSup ⟨_, hs, rfl⟩⟩
+  sSup_le h := ⟨sSup_le fun _ ⟨p, hp, e⟩ => e ▸ (h p hp).1,
+    sSup_le fun _ ⟨p, hp, e⟩ => e ▸ (h p hp).2⟩
+
+end Prod
+
 /-! ## Knaster–Tarski (§1) -/
 
 section FixedPoints
@@ -279,6 +317,200 @@ theorem gfp_const (x : L) : gfp (fun _ => x) = x :=
   le_antisymm (sSup_le fun _ h => h) (gfp_coind (le_refl x))
 
 end FixedPoints
+
+/-! ## Knaster–Tarski: the closure form and the map form
+
+(a) The closure form: the greatest fixed point of a monotone operator lies in every set closed
+under arbitrary meets that the operator preserves, and dually the least one. (b) The map form: a
+map that preserves arbitrary meets and commutes with the generators transfers the greatest fixed
+point, and dually the least one. -/
+
+section Transfer
+variable {L L₀ : Type _} [CompleteLattice L] [CompleteLattice L₀] {F : L → L} {F₀ : L₀ → L₀}
+
+/-- (a) The closure form: the greatest fixed point of a monotone operator lies in every set
+closed under arbitrary meets that the operator preserves. The meet of the members of the set
+above `gfp F` is in the set and is a post-fixed point, hence is `gfp F`. -/
+theorem gfp_mem_of_sInf_closed {S : L → Prop} (hF : Monotone F)
+    (hS : ∀ s : L → Prop, (∀ x, s x → S x) → S (sInf s)) (hFS : ∀ x, S x → S (F x)) :
+    S (gfp F) := by
+  have hc : S (sInf fun y => S y ∧ gfp F ≤ y) := hS _ fun _ h => h.1
+  have hle : gfp F ≤ sInf fun y => S y ∧ gfp F ≤ y := le_sInf fun _ h => h.2
+  have hpost : (sInf fun y => S y ∧ gfp F ≤ y) ≤ F (sInf fun y => S y ∧ gfp F ≤ y) :=
+    sInf_le ⟨hFS _ hc, le_trans (gfp_unfold_le hF) (hF hle)⟩
+  exact le_antisymm (gfp_coind hpost) hle ▸ hc
+
+/-- (a) The closure form, dually: the least fixed point of a monotone operator lies in every set
+closed under arbitrary joins that the operator preserves. -/
+theorem lfp_mem_of_sSup_closed {S : L → Prop} (hF : Monotone F)
+    (hS : ∀ s : L → Prop, (∀ x, s x → S x) → S (sSup s)) (hFS : ∀ x, S x → S (F x)) :
+    S (lfp F) := by
+  have hc : S (sSup fun y => S y ∧ y ≤ lfp F) := hS _ fun _ h => h.1
+  have hle : (sSup fun y => S y ∧ y ≤ lfp F) ≤ lfp F := sSup_le fun _ h => h.2
+  have hpre : F (sSup fun y => S y ∧ y ≤ lfp F) ≤ sSup fun y => S y ∧ y ≤ lfp F :=
+    le_sSup ⟨hFS _ hc, le_trans (hF hle) (lfp_fold hF)⟩
+  exact le_antisymm hle (lfp_ind hpre) ▸ hc
+
+/-- `j` preserves arbitrary meets. -/
+def PreservesSInf (j : L₀ → L) : Prop :=
+  ∀ s : L₀ → Prop, j (sInf s) = sInf fun y => ∃ x, s x ∧ j x = y
+
+/-- `j` preserves arbitrary joins. -/
+def PreservesSSup (j : L₀ → L) : Prop :=
+  ∀ s : L₀ → Prop, j (sSup s) = sSup fun y => ∃ x, s x ∧ j x = y
+
+/-- A map that preserves meets is monotone. -/
+theorem PreservesSInf.monotone {j : L₀ → L} (hj : PreservesSInf j) : Monotone j := by
+  intro x y h
+  have e : x ⊓ y = x := le_antisymm inf_le_left (le_inf (le_refl x) h)
+  calc j x = j (x ⊓ y) := by rw [e]
+    _ = _ := hj _
+    _ ≤ j y := sInf_le ⟨y, .inr rfl, rfl⟩
+
+/-- A map that preserves joins is monotone. -/
+theorem PreservesSSup.monotone {j : L₀ → L} (hj : PreservesSSup j) : Monotone j := by
+  intro x y h
+  have e : x ⊔ y = y := le_antisymm (sup_le h (le_refl y)) le_sup_right
+  calc j x ≤ _ := le_sSup ⟨x, .inl rfl, rfl⟩
+    _ = j (x ⊔ y) := (hj _).symm
+    _ = j y := by rw [e]
+
+/-- (b) The map form: if `j` preserves arbitrary meets and `F (j x) = j (F₀ x)` for all `x`, then
+`gfp F = j (gfp F₀)`. The meet of the `y` with `gfp F ≤ j y` is a post-fixed point of `F₀`. -/
+theorem gfp_eq_map {j : L₀ → L} (hj : PreservesSInf j) (hF : Monotone F) (hF₀ : Monotone F₀)
+    (h : ∀ x, F (j x) = j (F₀ x)) : gfp F = j (gfp F₀) := by
+  refine le_antisymm ?_ (gfp_coind ?_)
+  · have hl : gfp F ≤ j (sInf fun y => gfp F ≤ j y) := by
+      rw [hj]; exact le_sInf fun _ ⟨_, hy, e⟩ => e ▸ hy
+    have hpost : (sInf fun y => gfp F ≤ j y) ≤ F₀ (sInf fun y => gfp F ≤ j y) := by
+      refine sInf_le ?_
+      show gfp F ≤ j (F₀ _)
+      rw [← h]
+      exact le_trans (gfp_unfold_le hF) (hF hl)
+    exact le_trans hl (hj.monotone (gfp_coind hpost))
+  · rw [h, ← gfp_unfold hF₀]
+    exact le_refl _
+
+/-- (b) The map form, dually: if `j` preserves arbitrary joins and `F (j x) = j (F₀ x)` for all
+`x`, then `lfp F = j (lfp F₀)`. -/
+theorem lfp_eq_map {j : L₀ → L} (hj : PreservesSSup j) (hF : Monotone F) (hF₀ : Monotone F₀)
+    (h : ∀ x, F (j x) = j (F₀ x)) : lfp F = j (lfp F₀) := by
+  refine le_antisymm (lfp_ind ?_) ?_
+  · rw [h, ← lfp_unfold hF₀]
+    exact le_refl _
+  · have hl : j (sSup fun y => j y ≤ lfp F) ≤ lfp F := by
+      rw [hj]; exact sSup_le fun _ ⟨_, hy, e⟩ => e ▸ hy
+    have hpre : F₀ (sSup fun y => j y ≤ lfp F) ≤ sSup fun y => j y ≤ lfp F := by
+      refine le_sSup ?_
+      show j (F₀ _) ≤ lfp F
+      rw [← h]
+      exact le_trans (hF hl) (lfp_fold hF)
+    exact le_trans (hj.monotone (lfp_ind hpre)) hl
+
+end Transfer
+
+/-! ## Galois connections and closure operators -/
+
+section Galois
+variable {L M : Type _} [PartialOrder L] [PartialOrder M]
+
+/-- A Galois connection: `l x ≤ y ↔ x ≤ u y`; `l` is the left adjoint, `u` the right one. -/
+def GaloisConnection (l : L → M) (u : M → L) : Prop := ∀ x y, l x ≤ y ↔ x ≤ u y
+
+/-- A left adjoint is monotone. -/
+theorem monotone_of_galois {l : L → M} {u : M → L} (h : GaloisConnection l u) : Monotone l :=
+  fun x y hxy => (h x (l y)).2 (le_trans hxy ((h y (l y)).1 (le_refl _)))
+
+/-- An antitone Galois connection: `x ≤ A y ↔ y ≤ B x`. -/
+def GaloisAnti (A : M → L) (B : L → M) : Prop := ∀ x y, x ≤ A y ↔ y ≤ B x
+
+/-- A closure operator: monotone, extensive and idempotent. -/
+structure IsClosureOperator (c : L → L) : Prop where
+  /-- A closure operator is monotone. -/
+  monotone : Monotone c
+  /-- A closure operator is extensive. -/
+  le_apply : ∀ x, x ≤ c x
+  /-- A closure operator is idempotent. -/
+  apply_apply : ∀ x, c (c x) = c x
+
+/-- An interior operator: monotone, deflationary and idempotent (the order dual of a closure
+operator). -/
+structure IsInteriorOperator (c : L → L) : Prop where
+  /-- An interior operator is monotone. -/
+  monotone : Monotone c
+  /-- An interior operator is deflationary. -/
+  apply_le : ∀ x, c x ≤ x
+  /-- An interior operator is idempotent. -/
+  apply_apply : ∀ x, c (c x) = c x
+
+namespace GaloisAnti
+
+variable {A : M → L} {B : L → M}
+
+/-- An antitone Galois connection is symmetric. -/
+theorem symm (h : GaloisAnti A B) : GaloisAnti B A := fun y x => (h x y).symm
+
+/-- The double application `A ∘ B` is extensive. -/
+theorem le_left_right (h : GaloisAnti A B) (x : L) : x ≤ A (B x) := (h x (B x)).2 (le_refl _)
+
+/-- The double application `B ∘ A` is extensive. -/
+theorem le_right_left (h : GaloisAnti A B) (y : M) : y ≤ B (A y) := (h (A y) y).1 (le_refl _)
+
+/-- The first map of an antitone Galois connection is antitone. -/
+theorem antitone_left (h : GaloisAnti A B) : Antitone A :=
+  fun y _ hy => (h _ y).2 (le_trans hy (h.le_right_left _))
+
+/-- The second map of an antitone Galois connection is antitone. -/
+theorem antitone_right (h : GaloisAnti A B) : Antitone B := h.symm.antitone_left
+
+/-- `A (B (A y)) = A y`. -/
+theorem left_right_left (h : GaloisAnti A B) (y : M) : A (B (A y)) = A y :=
+  le_antisymm (h.antitone_left (h.le_right_left y)) (h.le_left_right (A y))
+
+/-- `B (A (B x)) = B x`. -/
+theorem right_left_right (h : GaloisAnti A B) (x : L) : B (A (B x)) = B x :=
+  h.symm.left_right_left x
+
+/-- The double application `A ∘ B` is a closure operator. -/
+theorem isClosureOperator_left (h : GaloisAnti A B) : IsClosureOperator fun x => A (B x) :=
+  ⟨fun _ _ hxy => h.antitone_left (h.antitone_right hxy), h.le_left_right,
+    fun x => congrArg A (h.right_left_right x)⟩
+
+/-- The double application `B ∘ A` is a closure operator. -/
+theorem isClosureOperator_right (h : GaloisAnti A B) : IsClosureOperator fun y => B (A y) :=
+  h.symm.isClosureOperator_left
+
+/-- The closed elements of `A ∘ B` are the images of `A`. -/
+theorem eq_left_right_iff (h : GaloisAnti A B) {x : L} : x = A (B x) ↔ ∃ y, x = A y :=
+  ⟨fun hx => ⟨_, hx⟩, fun ⟨y, hy⟩ => by subst hy; exact (h.left_right_left y).symm⟩
+
+end GaloisAnti
+
+end Galois
+
+section GaloisLattice
+variable {L M : Type _} [CompleteLattice L] [CompleteLattice M]
+
+/-- A left adjoint preserves binary joins, as an upper bound. -/
+theorem galois_sup_le {l : L → M} {u : M → L} (h : GaloisConnection l u) {x y : L} {z : M}
+    (hx : l x ≤ z) (hy : l y ≤ z) : l (x ⊔ y) ≤ z :=
+  (h _ z).2 (sup_le ((h x z).1 hx) ((h y z).1 hy))
+
+/-- A closure operator on a complete lattice has `⊤` as its greatest fixed point. -/
+theorem IsClosureOperator.gfp_eq_top {c : L → L} (hc : IsClosureOperator c) : gfp c = ⊤ :=
+  le_antisymm (le_top _) (gfp_coind (hc.le_apply ⊤))
+
+/-- A closure operator on a complete lattice has `c ⊥` as its least fixed point. -/
+theorem IsClosureOperator.lfp_eq_apply_bot {c : L → L} (hc : IsClosureOperator c) :
+    lfp c = c ⊥ :=
+  le_antisymm (lfp_ind (le_of_eq (hc.apply_apply ⊥)))
+    (le_trans (hc.monotone (bot_le _)) (lfp_fold hc.monotone))
+
+/-- `C` sends arbitrary joins to meets; the empty join included, so `C ⊥ = ⊤`. -/
+def MapsSSupToSInf (C : L → M) : Prop :=
+  ∀ s : L → Prop, C (sSup s) = sInf fun y => ∃ x, s x ∧ C x = y
+
+end GaloisLattice
 
 /-! ## The sharp simplification (§1)
 
