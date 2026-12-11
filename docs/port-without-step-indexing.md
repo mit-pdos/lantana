@@ -66,8 +66,10 @@ are compared by `rank_decide`, by `WorldSig.closed.RankValue` and, in guarantee 
 The library is described in `no-step-index/README.md` and, briefly, in
 `docs/stratified-model-and-anchored-fixed-points-digest.md`. The trace layer's design is in
 `docs/trace-without-step-indexing.md`. The later redesign of the prototype on the branch
-`agent/no-step-index-theory` (its core, consistent knowledge and claims), which is not part of
-the port, is summarized in `docs/core-theory-and-consistent-knowledge-digest.md`.
+`agent/no-step-index-theory` (consistent knowledge and claims), which is not part of the port,
+is summarized in `docs/core-theory-and-consistent-knowledge-digest.md` as a model and a program
+logic. `docs/prototype-redesign-model-and-program-logic.md` proposes to divide that package in
+the same two parts.
 
 | Step-indexed (`e26bde2`) | Now |
 |---|---|
