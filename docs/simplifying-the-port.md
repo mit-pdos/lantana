@@ -13,7 +13,9 @@ the proposals, most valuable first, each with: what the port has now, what chang
 evidence, what leaves the port, and what is not established.  §9 lists findings in the port's
 sources that are independent of the proposals (duplicates, dead code, places where a document
 and the sources disagree).  §10 collects what is not established.  §11 suggests an order of
-work.  §12 is a map of the prototype and of the trial branch.
+work.  §12 is a map of the prototype and of the trial branch.  How to study the prototype
+itself (setup, an order of reading, the correspondence of its notions with the port's) is in
+`docs/studying-the-prototype.md`.
 
 Every claim carries one of four marks.
 

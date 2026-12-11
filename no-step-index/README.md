@@ -785,7 +785,9 @@ All of the following is proved with no `sorry` and no axiom beyond `propext`,
 This package is safety only: it has no obligations, fuel, measures, layers or trace
 guarantees. `docs/simplifying-the-port.md` is the proposal for the port and reports five
 trials on a copy of it, liveness through an interface among them. This section says what to
-take as the model for each part.
+take as the model for each part. `docs/studying-the-prototype.md` is the handoff for the
+agent of that revision: the setup, an order of study with what to check at each step, and the
+correspondence between this package's notions and the port's.
 
 **What to copy, in dependency order.**
 
