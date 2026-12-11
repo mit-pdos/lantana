@@ -11,8 +11,8 @@ coinduction hypothesis.
 
 1. `seq_pwp`, `seq_twp`: a sequential program (allocate, store, load) under `pwp` and `twp`;
 2. `loop_pwp`: a program that loops forever satisfies every postcondition under the partial
-   `pwp`, by coinduction (`gwp_of_pure_step_self`); `loop_twp_false`: under the total `twp` it has no
-   weakest precondition at all (from any state interpretation, `twp` gives `False`), by
+   `pwp`, by coinduction (`gwp_of_pure_step_self`); `loop_twp_false`: under the total `twp` it
+   has no weakest precondition at all (from any state interpretation, `twp` gives `False`), by
    induction (`twp_ind`);
 3. `countdown_twp`: a loop that counts a cell down to zero, under `twp`, by induction on the
    initial value;

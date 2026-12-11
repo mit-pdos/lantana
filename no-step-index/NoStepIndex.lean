@@ -39,6 +39,12 @@ import NoStepIndex.Program.WeakestPre
 import NoStepIndex.Program.Adequacy
 import NoStepIndex.Program.Heap
 import NoStepIndex.Program.Tokens
+import NoStepIndex.Program.HeapLang.Basic
+import NoStepIndex.Program.HeapLang.Laws
+import NoStepIndex.Program.HeapLang.Reshape
+import NoStepIndex.Program.Total.HeapLang
+import NoStepIndex.Program.HeapLang.Tactics
+import NoStepIndex.Program.HeapLang.Exec
 import NoStepIndex.Program.HeapLang
 import NoStepIndex.Program.Compose
 import NoStepIndex.Scoped.Instance

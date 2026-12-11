@@ -75,7 +75,7 @@ invariant is allocated for the ambient interface `J` (`isQueue_alloc`) and regis
 is a *client* thread: it is verified against `J` at the level `r` by `pwp_worker_tok` (from the
 token), handed to the linked family by `linked_intro`, and the fork, which is not in tail position
 (`fork (worker q); q`), puts it into the coinduction hypothesis of the implementation, the linked
-family (`pwp_fork_hyp_reshape`, `Program/HeapLang.lean`).
+family (`pwp_fork_hyp_reshape`, `Program/HeapLang/Reshape.lean`).
 
 **Linking** (`queueLib_link`, by `CallSpec.pwpAt_link_names` with the names of the queues and of
 the master invariant): a client at the level `r` against the interface of the library, with the
@@ -138,7 +138,7 @@ queues need not be known when it is linked. What it costs:
 * the implementation of creation runs client code (the forked worker calls the library), so it
   asks the ambient interface to contain the interface of the library, and the fork, in the middle
   of `init`, needed a fork that keeps the hypothesis of the implementation in its context
-  (`pwp_fork_hyp_reshape`, from `gwp_fork_ctx`, `Program/HeapLang.lean`). -/
+  (`pwp_fork_hyp_reshape`, from `gwp_fork_ctx`, `Program/HeapLang/Laws.lean`). -/
 
 noncomputable section
 
