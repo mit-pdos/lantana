@@ -22,6 +22,92 @@ algebras, the `BI` interface and the proof mode, and uses none of its step-index
 
 Build: `cd no-step-index && lake build` (the dependencies are read from `../.lake/packages`).
 
+## How to read this
+
+**What is here.** A model of a higher-order concurrent separation logic with no later modality
+and no step index; an invariant library over it; the fixed-point theory that takes the place
+of step-indexing where a definition refers to itself; a program logic with one judgment; and
+examples that take each mechanism to a closed theorem. Everything is proved in Lean with no
+`sorry` and no axiom beyond `propext`, `Classical.choice` and `Quot.sound`. The package is
+about safety (and termination, for `twp`): it has no fairness and no liveness.
+
+**Layers.** The directories are layers. A file imports only files of its own row and of the
+rows above it; `python3 scripts/check-layers.py` (from the package directory) checks it.
+
+| Directory | What it holds | Builds on |
+|---|---|---|
+| `Logic/` | `Pred M`, the separation logic of upward-closed predicates on a resource algebra, and its soundness | Iris-Lean (algebras, `BI`, proof mode) |
+| `Algebra/` | the resource algebras: the cell of an invariant name, the fractional heap, the registry of tokens and tickets | Iris-Lean |
+| `Fixpoint/` | fixed points on a complete lattice and in a `BI`; coinduction up to a closure (`GPaco`); simulation between such fixed points; anchored fixed points of antitone maps and descent (note 3) | Iris-Lean (`BI` only) |
+| `Inv/` | world satisfaction, the masked update and invariants over an abstract registry and any decoder; the order on worlds | `Logic/` |
+| `Program/` | the judgment `gwp`/`pwp` over any language, registry and decoder: the step, interfaces, specifications of calls, the closure, the rules, coinduction, simulation, calls, linking, the algebra of implementations, adequacy; `twp`; the heap and token interfaces; HeapLang with its tactics | `Fixpoint/`, `Inv/` |
+| `Tower/`, the model | ranks, the world, `Fits` and rank inference, the registry and its soundness, the floor, cuts, invariants, saved propositions, recursive blocks, the models of the heap and of tokens, families of invariants | `Logic/`, `Algebra/`, `Fixpoint/`, `Inv/`, and the two resource interfaces `Program/Heap.lean`, `Program/Tokens.lean` |
+| `Tower/`, the judgment over the model | `WeakestPre` (a judgment over a cut fits at the cut), `Compose`, `Level` (the form `pwpAt` that clients write), `Stored`, `Adequacy`, `HeapAdequacy` | all of the above |
+| `Scoped/` | the logic of scopes: a second model of the interfaces of `Inv/` and `Program/` | `Inv/`, `Program/` |
+| `Examples/` | the tests, grouped by mechanism (see the table below) | everything |
+
+The program logic does not know the tower: `Program/` is stated over a registry interface
+(`Inv/Registry.lean`) and an arbitrary decoder, the tower is one model of it and `Scoped/` is
+another. What depends on ranks is in `Tower/`. Each file starts with a module docstring that
+says what it holds and what it builds on; `Program/WeakestPre.lean` and `Program/Compose.lean`
+only import the parts of the program logic and give the overview.
+
+**The statements that carry the development**, in the order in which to check them.
+
+1. *The model is sound.* `fupd_soundness` (`Tower/Registry.lean`): a pure fact under a masked
+   update from a valid base holds. `Fits` is preserved by every connective (`Tower/Fits.lean`).
+2. *Invariants have no later.* `invP_alloc`, `invP_acc` (`Tower/Invariants.lean`): an invariant
+   of rank `r` stores any proposition that fits at `r` and opens to the proposition itself.
+   `floor_intro`, `floor_elim` (`Tower/Floor.lean`): any proposition is stored as its floor.
+   `savedProp_agree` (`Tower/Saved.lean`): agreement of saved propositions is exact.
+3. *The judgment.* `gwp_cofix` (coinduction), `wpClo_wcompatible` and `pwp_eq_gfp` (against a
+   composable interface the judgment is a plain greatest fixed point), `gwp_mono_world`
+   (monotone in every parameter at once), `pwp_link` and `CallSpec.pwp_link_call` (linking),
+   in `Program/`.
+4. *Adequacy.* `pwp_adequacy` and `twp_total` (`Tower/Adequacy.lean`), `pwpAt_adequacy`
+   (`Tower/Level.lean`): a judgment against the empty interface gives a safe program.
+5. *Closed programs.* `TaskQueue.main_safe` (Lantana's task queue and its reentrant client),
+   `Closures.knot_safe`, `OneShot.mainO_safe`, `OrdinalHeap.counterProg_safe`,
+   `Kernel.coop_safe`, `Kernel.preempt_safe`, `Kernel.fork_safe`, `Kernel.LockSched.lock_safe`.
+
+**An hour's reading.**
+
+1. `Examples/TaskQueueCode.lean`: the module docstring and `taskWp` (5 minutes).
+2. `Examples/Lock.lean`: `lockCalls`, `lock_implements`, `lock_callable`, `lock_client_safe` (10).
+3. `Examples/LockedQueue.lean`: `put_spec`, `take_spec`, `not_fits_isQueue` (5).
+4. `Examples/TaskQueue.lean`: the module docstring, `queueCalls`, `queue_implements`,
+   `queue_link` (15).
+5. `Examples/TaskQueueClient.lean`: `decr_spec`, `main_of_kit`, `main_safe` (10).
+6. `Examples/StoredCodeFloor.lean`: the module docstring, `isFun`, `isFun_intro`, `isTask`,
+   `recv_spec` (10).
+7. `Examples/TokenQueue.lean`: the module docstring (5).
+
+**Where each mechanism is shown**, first file first.
+
+| Mechanism | Read |
+|---|---|
+| native storage at ranks | `Examples/Nested.lean`, `Examples/OrdinalHeap.lean`, `Examples/InvNotCovariant.lean` |
+| a judgment over a cut, stored with `Fits` | `Examples/TaskQueueCode.lean`, `Examples/TaskQueue.lean`, `Examples/TaskQueueWorlds.lean` |
+| the floor | `Examples/StoredCodeFloor.lean`, `Examples/TaskQueueFloor.lean`, `Examples/SavedFn.lean` |
+| code tokens | `Examples/TokenQueue.lean` (`Examples/Closures.lean` for the table), `Examples/TokenQueueClient.lean`, `Examples/TokenQueueTwo.lean`; one-shot entries: `Examples/OneShot.lean` |
+| an interface per instance | `Examples/Lock.lean`, `Examples/TaskQueue.lean`, `Examples/TaskQueueLock.lean`, `Examples/WithLock.lean`, `Examples/ModifyOnWithLock.lean` |
+| a static interface | `Examples/TaskQueueStatic.lean`, `Examples/TaskQueueStaticClient.lean`, `Examples/LockStatic.lean`, `Examples/TaskQueueLockStatic.lean` |
+| handles | `Examples/LockedQueue.lean`, `Examples/LockStatic.lean` (section `AtHandle`), `Examples/LockHandle.lean` |
+| the logic of scopes | `Examples/LockScoped.lean` |
+| a kernel's context store | `Examples/Kernel/Store.lean` (the module docstring, `swtchSpec`, `slots_exchange`, `swtch_linked`), `Examples/Kernel/Sched.lean` (`yield_spec`), `Examples/Kernel/Boot.lean`, `Examples/Kernel/Coop.lean`, then `Preempt`, `Fork`, `LockSched`, `LockKernel` |
+| recursive blocks (note 2) | `Examples/SameInvariantWP.lean` (`wspec_iff`), `Examples/WorldUpdate.lean`, `Examples/Lookup.lean` (`lookupGfp_not_entails_lookupLfp`), `Examples/NodeInvariants.lean` (`knot_spec`) |
+| relational tests (note 3) | `Examples/PositiveCone.lean` (`anchored_nonneg`), `Examples/Continuation.lean` (`valid_eq_cwp`), `Examples/ContinuationInvariant.lean`, `Examples/SlotContract.lean` (`anchored_good`), `Examples/Switch/Hart.lean` (`code_pair_unique`), `Examples/Switch/Instance.lean`, `Examples/Switch/FixedHandler.lean` |
+
+**Conventions.** Names follow Iris-Lean and Mathlib (`docs/naming.md`). A rule of the program
+logic is stated once, for `gwp` at any hypotheses and against any interface; `pwp` is its
+instance at the empty hypothesis and has no rules of its own. Two closed theorems with the
+same statement in different files are two routes to it, kept on purpose: `main_safe` and
+`main_static_safe` (the queue linked per instance, and as a static library); `main3_safe`,
+`main3_safe_labels` and `main3S_safe`; `decr_spec` and `decr_spec_coind` (induction and
+coinduction); `mainT_safe` and `mainS_safe` (a table written out, and the table of saved
+predicates). Sets, relations and tests of the lattice theory are definitions into `Prop`
+with lower-case names (`passes`, `preimage`, `goodProc`), as Mathlib names sets.
+
 ## Design
 
 ### The model
@@ -693,6 +779,77 @@ All of the following is proved with no `sorry` and no axiom beyond `propext`,
   needs the last pure step before it taken by `gwp_pure_reshape`, not by `hl_pures`.
 * The proof mode does not see through definitions: a decoder defined by pattern matching should
   be an `abbrev`, or be unfolded by a rewriting lemma before `icases`.
+
+## For the port revision
+
+This package is safety only: it has no obligations, fuel, measures, layers or trace
+guarantees. `docs/simplifying-the-port.md` is the proposal for the port and reports five
+trials on a copy of it, liveness through an interface among them. This section says what to
+take as the model for each part.
+
+**What to copy, in dependency order.**
+
+1. The step functional with its laws stated for any fixed point or pre-fixed point
+   (`Program/Core.lean`: `wpPre`, the `wpPre_fp_*` lemmas), so that every rule is proved once
+   and holds for each judgment built on it (`gwp`, `twp`).
+2. Interfaces as a lattice (`Program/Iface.lean`: `∅`, `∪`, `≤`, `Iface.Sub`, families) with
+   laws asked only where they are used: `Iface.MaskMono` for linking at masks,
+   `Iface.PersFrame` for a change of interface under a persistent proposition,
+   `Iface.Composable` for unfolding and fitting, `Iface.NotValue` for inversion at a value.
+3. Specifications of calls (`Program/CallSpec.lean`) and their algebra: an operation is a call
+   with a precondition and a continuation from its postcondition.
+4. The judgment as a greatest fixed point up to a closure (`Program/Closure.lean`,
+   `Program/Judgment.lean`: `wpStep`, `wpClo`, `gwp`): the rules of bind, consequence, frame
+   and update hold at all hypotheses because the three constructions are in the closure.
+   State every rule for `gwp … r g`.
+5. Simulation (`Fixpoint/Simulation.lean`: `gpaco_sim`, `gpaco_bot_sim`), which gives the
+   monotonicity of the judgment in all its parameters (`gwp_mono_world`) and linking
+   (`pwp_bot_sim`) from one argument each (`Program/World.lean`).
+6. The call rule and what makes a library usable (`Program/Call.lean`): `CallSpec.Callable`
+   (from the interface, or from a closed implementation), handles, `gwp_of_instance`.
+7. Linking and implementations (`Program/Link.lean`, `Program/Implements.lean`): `linked`,
+   `pwp_link`, the obligation of one call (`CallSpec.pwp_link_call`), `CallSpec.Implements`
+   with its algebra (`union`, `pass`, `mono`, `of_closed`, `family`).
+8. Adequacy over the judgment against the empty interface (`pwp_empty_fp`,
+   `Program/Adequacy.lean`); there is no separate closed judgment.
+9. The rank layer (`Tower/`): `Fits` and rank inference (`HasRank`), cuts, the fitting of a
+   judgment over a cut (`fits_pwp_bot`, `Tower/WeakestPre.lean`), the level form `pwpAt` with
+   `pwpAt_mono`, `fits_pwpAt`, `pwpAt_link_names`, `pwpAt_adequacy` (`Tower/Level.lean`);
+   floors (`Tower/Floor.lean`, `Tower/Stored.lean`); families of invariants and tokens
+   (`Tower/InvFam.lean`, `Program/Tokens.lean`, `Tower/Tokens.lean`).
+10. The HeapLang instance (`Program/HeapLang/`): heap rules at all hypotheses (`Laws`), the
+    reshaping class (`Reshape`) and the `hl_*` tactics (`Tactics`); the closed-world setup
+    once (`Tower/HeapAdequacy.lean`).
+
+**What depends on the judgment being a greatest fixed point.** A liveness judgment mixes least
+and greatest fixed points, so these need a second look in the port: the unfolding
+`pwp_eq_gfp`/`pwp_unfold` and the guarded bind `gwp_bind_guarded`; fitting over a cut
+(`fits_pwp_bot`, from `fits_gfp_of`; the least-fixed-point analogue is `fits_twp_of`);
+linking (`pwp_link`, `pwp_link_frame`, `CallSpec.pwp_link_call`, all from `pwp_bot_sim`); and
+the two hypotheses `r`/`g` in `Callable` and `Implements`. The trials on the port
+(`Lantana/ProgramLogic/Interface.lean` on `agent/no-step-index-port-trials`) carry linking
+over to `lWP` as a second judgment `lwpI`.
+
+**The model for each of Lantana's examples.**
+
+| Lantana | Closest file here | What this file does not cover |
+|---|---|---|
+| Handoff (a receiver that spins on an inbox) | `Examples/StoredCodeFloor.lean`, part B: `isTask` (the floor of a judgment, not persistent), `send_spec`, `recv_spec` (a spin on `xchg` by `pwp_pcoind`), `mainB_safe` | the inbox obligations, the moves of fuel, the guarantee; `send` overwrites (the client sends once) |
+| Task queue with its reentrant client | `Examples/TaskQueue.lean`, `Examples/LockedQueue.lean`, `Examples/TaskQueueClient.lean` (`decr_spec`, `main_safe`); variants: `Examples/TaskQueueFloor.lean` (floors), `Examples/TokenQueue.lean` (closures created after the queue), `Examples/TaskQueueStatic.lean` (queues created at run time) | "every task runs", the worker's inbox, Lantana's queue library (here a list in one cell behind a spin lock) |
+| Flag | `Examples/TaskQueueClient.lean`: `flagInv`, `wait_spec` (an invariant of rank zero; the wait by coinduction); used by `Examples/Submit.lean` | the protocol `0 until 1` and its obligation, fair termination of `wait`, "stays 1" |
+| Ticket lock | no file; closest `Examples/Lock.lean` (a spin lock on `xchg`: `lockCalls`, `isLock`, `lock_implements`, `lock_callable`); for locks created at run time `Examples/LockStatic.lean` (`isLockAt`) and `Examples/LockScoped.lean` | tickets by `FAA`, ghost maps and variables, deallocation, fairness |
+| The toy machine with harts and a scheduler | `Examples/Kernel/`: `Machine`, `Rules`, `Store`, `Sched`, `Boot`, `Coop`, then `Preempt`, `Fork`, `LockSched`, `LockKernel` | two harts and two processes, fixed; no sleep and wakeup, no exit, no process table, no devices, no crash, no privilege modes; `Preempt` and `Fork` are closed on the `swtch` instruction only; judgments are stored over a cut with `Fits`, not as floors |
+
+**Known restrictions of the prototype.**
+
+* The kernels are written for two harts and two processes.
+* A used one-shot entry of the closures table is not armed again, and a stored body opens
+  only invariants below the table's level (`Examples/OneShot.lean`, "What one-shot entries
+  cannot do").
+* A static library indexes its instances by first-order data, and what an instance is
+  specified with is an entry of a table fixed by the development; no table contains every
+  proposition (`Tower/NoUniversalTable.lean`). The sections "Functions with their own
+  specification" and "Instances known in a scope" above say what is done about it.
 
 ## Layout
 
