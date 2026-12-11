@@ -43,7 +43,7 @@ def modelG (Idx Expr State Event : Type) : GSig.{2} := fun
   | 11 => ⟨ULift.{2} (Idx → MonoNat)⟩
   | 12 => ⟨ULift.{2} LockLevelR⟩
   | 13 => ⟨ULift.{2} Qp⟩
-  | 14 => ⟨MonoList (DiscreteO (Nat × RegEntry NatRank.{2} (EventCfg Expr State Event)))⟩
+  | 14 => ⟨MonoList (DiscreteO (Nat × RegEntry Ordinals.Ordinal.{1} (EventCfg Expr State Event)))⟩
   | 15 => ⟨ULift.{2} (MonoList (DiscreteO (HistEntry Expr State Event)))⟩
   | _ => ⟨ULift.{2} Unit⟩
 
@@ -181,20 +181,20 @@ example (γ : GName) (l : List MEvent) : Persistent (γ ↪◯MLP l : IProp W) :
 
 /-! ## Ranks at the closed world
 
-The ranks are those of every closed world (`WorldSig.closed`): numerals and comparisons by
-`decide`. -/
+The ranks are those of every closed world (`WorldSig.closed`): the ordinals, with numerals
+compared by `rank_decide`. -/
 
 example : (Rank.succ 2 : (modelSig Empty Empty Empty Empty).I) < 4 ∧
     ¬(5 : (modelSig Empty Empty Empty Empty).I) ≤ 4 := by
-  decide
+  rank_decide
 
-/-- A maximum of ranks is computed and compared by `decide`. -/
+/-- A maximum of numerals is computed by instance search, and compared by `rank_decide`. -/
 example (P Q : IProp W) [HasRank P 1] [HasRank Q 3] : HasRank iprop(P ∗ Q) 3 :=
   inferInstance
 
 example (P Q : IProp (modelSig Empty Empty Empty Empty)) [HasRank P 1] [HasRank Q 3] :
     Fits 5 iprop(P ∗ Q) :=
-  HasRank.fits_of_le (by decide)
+  HasRank.fits_of_le (by rank_decide)
 
 end LantanaTest.Cameras
 

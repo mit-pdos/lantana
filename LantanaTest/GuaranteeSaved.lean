@@ -34,10 +34,10 @@ info: 'Lantana.savedGuar_agree' depends on axioms: [propext, Classical.choice, Q
 
 universe u
 
-/-- The world of the cameras `C` at the ranks `NatRank`, whose application labels are saved
+/-- The world of the cameras `C` at the ranks `ULift Nat`, whose application labels are saved
 data. -/
 noncomputable def savedSig (C : GSig.{u}) : WorldSig.{u} where
-  I := NatRank.{u}
+  I := ULift.{u} Nat
   G := C
   U := SavedU PUnit.{u + 1}
 

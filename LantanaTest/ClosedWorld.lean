@@ -8,24 +8,24 @@ public import LantanaTest.Cameras
 
 /-! Tests for closed worlds (`Lantana/BaseLogic/ClosedWorld.lean`), with `Iris` and `Lantana`
 open, the full domain declared once per world and no other instance or rank written: at a
-closed world of one camera, numerals in binders, comparisons of ranks by `decide` and
-`rank_decide`, invariants nested three deep, soundness; at the closed world of
-`LantanaTest.Cameras`, the interpretation and domain in context, and the model allocated with a
-model update that opens an invariant, run against the model. -/
+closed world of one camera, numerals in binders, comparisons of ranks by `rank_decide`,
+invariants nested three deep, soundness; at the closed world of `LantanaTest.Cameras`, the
+interpretation and domain in context, and the model allocated with a model update that opens an
+invariant, run against the model. -/
 
 namespace LantanaTest.ClosedWorld
 
 open Iris Iris.BI Iris.ProofMode Lantana
 
-/-- One camera, the tokens of cancelable invariants. -/
-noncomputable def oneCamera : GSig.{0} := fun
-  | 0 => ⟨Qp⟩
-  | _ => ⟨Unit⟩
+/-- One camera, the tokens of cancelable invariants, lifted to `Type 1`. -/
+noncomputable def oneCamera : GSig.{1} := fun
+  | 0 => ⟨ULift.{1} Qp⟩
+  | _ => ⟨ULift.{1} Unit⟩
 
-/-- The closed world of `oneCamera`. -/
-noncomputable abbrev OneGF : WorldSig := WorldSig.closed oneCamera
+/-- The closed world of `oneCamera`, at the ranks `Ordinal.{0}`. -/
+noncomputable abbrev OneGF : WorldSig.{1} := WorldSig.closed oneCamera
 
-noncomputable instance : CInvG OneGF := ⟨NoStepIndex.ElemG.ofEq 0 rfl⟩
+noncomputable instance : CInvG OneGF := ⟨NoStepIndex.ElemG.ofEqLift 0 rfl⟩
 
 noncomputable local instance : InvDomain OneGF := InvDomain.full
 
@@ -33,27 +33,26 @@ variable {N : Namespace}
 
 /-! ## Ranks -/
 
-example : (Rank.succ (Rank.succ 2) : OneGF.I) = 4 := by decide
-
-example : (Rank.succ 2 : OneGF.I) < 4 ∧ ¬(5 : OneGF.I) ≤ 4 ∧ (Rank.zero : OneGF.I) ≠ 1 := by decide
-
-/-- `decide` does not evaluate the classical `Rank.max`; `rank_decide` rewrites it into `max`
-first. -/
-example : Rank.max Rank.zero Rank.zero < (Rank.succ (Rank.succ Rank.zero) : OneGF.I) := by
+/-- `decide` does not compare ordinals; `rank_decide` compares the numbers of finite ranks. -/
+example : (Rank.succ (Rank.succ 2) : OneGF.I) = 4 := by
   fail_if_success decide
   rank_decide
 
-example : (Rank.max 3 (Rank.succ 2) : OneGF.I) = 3 := by rank_decide
+example : (Rank.succ 2 : OneGF.I) < 4 ∧ ¬(5 : OneGF.I) ≤ 4 ∧ (Rank.zero : OneGF.I) ≠ 1 := by
+  rank_decide
 
-example : (Rank.succ (Rank.succ 2) : NatRank) = 4 ∧ Rank.max (2 : NatRank) 3 = 3 := by rank_decide
+example : Rank.max Rank.zero Rank.zero < (Rank.succ (Rank.succ Rank.zero) : OneGF.I) := by
+  rank_decide
 
-/-- The `simp` lemmas give numerals, `+ 1` and `max`. -/
-example (r : OneGF.I) : Rank.max (Rank.succ r) Rank.zero = max (r + 1) 0 := by simp
+example : (Rank.max 3 (Rank.succ 2) : OneGF.I) = 3 ∧ (1 + 2 : OneGF.I) = max 3 0 := by
+  rank_decide
 
-/-- The ranks found by instance search are compared by `decide`. -/
+/-- A maximum of numerals is computed by instance search; the ranks found are compared by
+`rank_decide`. -/
 example (P Q : IProp OneGF) [HasRank P 1] [HasRank Q 3] : HasRank iprop(P ∗ Q) 3 := inferInstance
 
-example (P : IProp OneGF) [HasRank P 2] : Fits 5 (inv N (inv N P)) := HasRank.fits_of_le (by decide)
+example (P : IProp OneGF) [HasRank P 2] : Fits 5 (inv N (inv N P)) :=
+  HasRank.fits_of_le (by rank_decide)
 
 /-- A numeral in a binder: the propositions of rank `2`, `IPropAt OneGF 2`. -/
 example (Q : IProp OneGF) [HasRank Q 2] : Q ={⊤}=∗ inv N iprop(∃ P : IPropAt OneGF 2, P.1) := by

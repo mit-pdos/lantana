@@ -8,12 +8,11 @@ public import Lantana.BaseLogic.FUpd
 
 /-! # Closed worlds
 
-`NatRank`, the rank order of closed programs, with numerals, `+`, `max`, decidable comparisons
-and the `simp` lemmas `rank_zero`, `rank_succ`, `rank_max`; `WorldSig.closed G`, the world
-signature of the cameras `G` at the ranks `NatRank` with no application labels, with the same
-structure at its ranks and the empty interpretation `WorldSig.closed.invGS` (no domain: a
-statement at the full domain says so); `rank_decide` for comparisons of ranks, and
-`WorldSig.closed.RankValue`, the number of a closed rank found by instance search. -/
+`WorldSig.closed G`, the world signature of the cameras `G` at the ranks `Ordinals.Ordinal` with
+no application labels, with numerals, `+` and `max` at its ranks and the empty interpretation
+`WorldSig.closed.invGS` (no domain: a statement at the full domain says so);
+`WorldSig.closed.RankValue`, the number of a finite closed rank found by instance search, which
+computes a maximum of numerals (`rankEq_max`) and compares finite ranks (`rank_decide`). -/
 
 @[expose] public noncomputable section
 
@@ -23,69 +22,34 @@ open Iris NoStepIndex
 
 universe u
 
-/-! ## The rank order -/
-
-/-- The rank order of closed programs: the natural numbers, in the universe of the cameras. -/
-abbrev NatRank : Type u := ULift.{u} Nat
-
-instance : Add NatRank.{u} := ⟨fun a b => ⟨a.down + b.down⟩⟩
-
-instance : Max NatRank.{u} := ⟨fun a b => ⟨Nat.max a.down b.down⟩⟩
-
-namespace NatRank
-
-/-- Equality of ranks is equality of numbers, which `decide` evaluates (the derived instance of
-`ULift` does not reduce). -/
-instance decidableEq : DecidableEq NatRank.{u} := fun a b =>
-  decidable_of_iff (a.down = b.down) ⟨congrArg ULift.up, congrArg ULift.down⟩
-
-@[simp] theorem rank_zero : (Rank.zero : NatRank.{u}) = 0 := rfl
-
-@[simp] theorem rank_succ (a : NatRank.{u}) : Rank.succ a = a + 1 := rfl
-
-@[simp] theorem rank_max (a b : NatRank.{u}) : Rank.max a b = max a b :=
-  Rank.max_eq_ulift_nat_max a b
-
-end NatRank
-
 /-! ## The world signature -/
 
-/-- The closed world signature of the cameras `G`: the ranks `NatRank`, no application labels.
-A `def`, so that the instances stated over a world signature are found at it. -/
-def WorldSig.closed (G : GSig.{u}) : WorldSig.{u} where
-  I := NatRank.{u}
+/-- The closed world signature of the cameras `G`: the ranks `Ordinals.Ordinal`, one universe
+below the cameras, and no application labels. A `def`, so that the instances stated over a world
+signature are found at it. -/
+def WorldSig.closed (G : GSig.{u + 1}) : WorldSig.{u + 1} where
+  I := Ordinals.Ordinal.{u}
   G := G
   U := fun _ => PEmpty
 
 namespace WorldSig.closed
 
-variable {G : GSig.{u}}
+variable {G : GSig.{u + 1}}
 
-/-! The structure of `NatRank`, at the rank order of a closed world. -/
+/-! The numerals, `+` and `max` of the ordinals, at the rank order of a closed world. -/
 
-instance (n : Nat) : OfNat (closed G).I n := inferInstanceAs (OfNat NatRank n)
+instance (n : Nat) : OfNat (closed G).I n := inferInstanceAs (OfNat Ordinals.Ordinal n)
 
-instance : DecidableEq (closed G).I := NatRank.decidableEq
+instance : Add (closed G).I := inferInstanceAs (Add Ordinals.Ordinal)
 
-instance (a b : (closed G).I) : Decidable (a < b) := instDecidableLtULiftNat a b
+instance : Max (closed G).I := inferInstanceAs (Max Ordinals.Ordinal)
 
-instance (a b : (closed G).I) : Decidable (a ≤ b) := instDecidableLeULiftNat a b
-
-instance : Add (closed G).I := inferInstanceAs (Add NatRank)
-
-instance : Max (closed G).I := inferInstanceAs (Max NatRank)
-
-@[simp] theorem rank_zero : (Rank.zero : (closed G).I) = 0 := rfl
-
-@[simp] theorem rank_succ (a : (closed G).I) : Rank.succ a = a + 1 := rfl
-
-@[simp] theorem rank_max (a b : (closed G).I) : Rank.max a b = max a b :=
-  NatRank.rank_max a b
-
-/-- Instance search computes a maximum of ranks by `max`, which reduces. -/
-instance (priority := default + 1) rankEq_max (a b : (closed G).I) :
-    RankEq (Rank.max a b) (max a b) :=
-  ⟨rank_max a b⟩
+theorem rank_max (a b : (closed G).I) : Rank.max a b = max a b := by
+  by_cases h : a < b
+  · rw [Rank.max_of_lt h]
+    exact (Ordinals.Ordinal.max_eq_right (Ordinals.Ordinal.le_of_lt h)).symm
+  · rw [Rank.max_of_not_lt h]
+    exact (Ordinals.Ordinal.max_eq_left (Ordinals.Ordinal.not_lt.mp h)).symm
 
 /-! ## The interpretation -/
 
@@ -101,31 +65,24 @@ instance invGS : InvGS (closed G) := ⟨interp⟩
 
 end WorldSig.closed
 
-/-- Decide a comparison of closed ranks: `Rank.zero`, `Rank.succ` and `Rank.max` become `0`,
-`+ 1` and `max`, then `decide`. -/
-macro "rank_decide" : tactic =>
-  `(tactic| ((try simp only [WorldSig.closed.rank_zero, WorldSig.closed.rank_succ,
-    WorldSig.closed.rank_max, NatRank.rank_zero, NatRank.rank_succ, NatRank.rank_max]) <;>
-    decide))
+/-! ## The value of a finite closed rank, by instance search
 
-/-! ## The value of a closed rank, by instance search
-
-The operations of `NatRank` at a closed world do not reduce at the transparency of instance
-search, so `RankValue a n` computes the number `n` of a rank `a` built from numerals, `Rank.zero`,
+The operations of the ordinals do not reduce at the transparency of instance search, so
+`RankValue a n` computes the number `n` of a rank `a` built from numerals, `Rank.zero`,
 `Rank.succ`, `+`, `max` and `Rank.max`, as a term of `Nat` that unification evaluates. -/
 
 namespace WorldSig.closed
 
-variable {G : GSig.{u}} {n m : Nat}
+variable {G : GSig.{u + 1}} {n m : Nat}
 
 /-- The closed rank `a` is the number `n`. -/
 class RankValue (a : (closed G).I) (n : outParam Nat) : Prop where
-  eq : a.down = n
+  eq : a = Ordinals.Ordinal.ofNat n
 
 /-- The thunk `a` returns the numeral `n`. A numeral is read under a binder: instance search
 indexes a numeral by its value, so it never tries an instance stated for `OfNat.ofNat n`. -/
 class RankNumeral (a : Unit → (closed G).I) (n : outParam Nat) : Prop where
-  eq : (a ()).down = n
+  eq : a () = Ordinals.Ordinal.ofNat n
 
 instance RankNumeral.ofNat (n : Nat) : RankNumeral (fun _ => (OfNat.ofNat n : (closed G).I)) n :=
   ⟨rfl⟩
@@ -137,25 +94,54 @@ instance (priority := low) RankValue.numeral (a : (closed G).I) [h : RankNumeral
 instance RankValue.zero : RankValue (Rank.zero : (closed G).I) 0 := ⟨rfl⟩
 
 instance RankValue.succ (a : (closed G).I) [h : RankValue a n] : RankValue (Rank.succ a) (n + 1) :=
-  ⟨by rw [← h.eq]; rfl⟩
+  ⟨by rw [h.eq]; rfl⟩
 
 instance RankValue.add (a b : (closed G).I) [h : RankValue a n] [h' : RankValue b m] :
     RankValue (a + b) (n + m) :=
-  ⟨by rw [← h.eq, ← h'.eq]; rfl⟩
+  ⟨by rw [h.eq, h'.eq]; exact (Ordinals.Ordinal.ofNat_add n m).symm⟩
 
 /-- The maximum is computed as `n + (m - n)`, which reduces on numerals. -/
 instance RankValue.max (a b : (closed G).I) [h : RankValue a n] [h' : RankValue b m] :
     RankValue (max a b) (n + (m - n)) := by
   refine ⟨?_⟩
-  change Nat.max a.down b.down = _
   rw [h.eq, h'.eq]
-  unfold Nat.max
-  omega
+  by_cases hnm : n ≤ m
+  · rw [Nat.add_sub_cancel' hnm]
+    exact Ordinals.Ordinal.max_eq_right (Ordinals.Ordinal.ofNat_le_ofNat_iff.mpr hnm)
+  · rw [Nat.sub_eq_zero_of_le (Nat.le_of_not_le hnm), Nat.add_zero]
+    exact Ordinals.Ordinal.max_eq_left
+      (Ordinals.Ordinal.ofNat_le_ofNat_iff.mpr (Nat.le_of_not_le hnm))
 
 instance RankValue.rankMax (a b : (closed G).I) [RankValue a n] [RankValue b m] :
     RankValue (Rank.max a b) (n + (m - n)) :=
   rank_max a b ▸ RankValue.max a b
 
+theorem rankValue_le_iff {a b : (closed G).I} [h : RankValue a n] [h' : RankValue b m] :
+    a ≤ b ↔ n ≤ m := by
+  rw [h.eq, h'.eq]
+  exact Ordinals.Ordinal.ofNat_le_ofNat_iff
+
+theorem rankValue_lt_iff {a b : (closed G).I} [h : RankValue a n] [h' : RankValue b m] :
+    a < b ↔ n < m := by
+  rw [h.eq, h'.eq]
+  exact Ordinals.Ordinal.ofNat_lt_ofNat_iff
+
+theorem rankValue_eq_iff {a b : (closed G).I} [h : RankValue a n] [h' : RankValue b m] :
+    a = b ↔ n = m := by
+  rw [h.eq, h'.eq]
+  exact Ordinals.Ordinal.ofNat_inj
+
+/-- Instance search computes a maximum of finite ranks as a numeral. -/
+instance (priority := default + 1) rankEq_max (a b : (closed G).I) [RankValue a n]
+    [RankValue b m] : RankEq (Rank.max a b) (OfNat.ofNat (n + (m - n))) :=
+  ⟨(RankValue.rankMax a b).eq⟩
+
 end WorldSig.closed
+
+/-- Decide a comparison of finite closed ranks: `≤`, `<` and `=` become comparisons of their
+numbers (`WorldSig.closed.RankValue`), then `decide`. -/
+macro "rank_decide" : tactic =>
+  `(tactic| ((simp only [WorldSig.closed.rankValue_le_iff, WorldSig.closed.rankValue_lt_iff,
+    WorldSig.closed.rankValue_eq_iff, ne_eq]) <;> decide))
 
 end Lantana

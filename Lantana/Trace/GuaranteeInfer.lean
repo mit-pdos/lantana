@@ -274,20 +274,19 @@ end Check
 
 /-! ## Rank side conditions at closed worlds
 
-At `WorldSig.closed G` the ranks are numbers, computed by `WorldSig.closed.RankValue`; a side
-condition `RankLe a b` between closed ranks is decided on them, after the structural instances
-of `RankLe` fail. -/
+At `WorldSig.closed G` the finite ranks are numbers, computed by `WorldSig.closed.RankValue`; a
+side condition `RankLe a b` between finite closed ranks is decided on them, after the structural
+instances of `RankLe` fail. -/
 
 section Closed
 open WorldSig.closed
 
-/-- `a ≤ b` between closed ranks: `n - m` reduces to `0` for the numbers `n`, `m` of `a`, `b`. -/
-instance (priority := low) RankLe.closed {G : GSig.{u}} {n m : Nat} (a b : (WorldSig.closed G).I)
-    [ha : RankValue a n] [hb : RankValue b m] [h : RankEq (n - m) 0] : RankLe a b := by
-  refine ⟨?_⟩
-  change a.down ≤ b.down
-  rw [ha.eq, hb.eq]
-  exact Nat.sub_eq_zero_iff_le.mp h.eq
+/-- `a ≤ b` between finite closed ranks: `n - m` reduces to `0` for the numbers `n`, `m` of `a`,
+`b`. -/
+instance (priority := low) RankLe.closed {G : GSig.{u + 1}} {n m : Nat}
+    (a b : (WorldSig.closed G).I) [RankValue a n] [RankValue b m] [h : RankEq (n - m) 0] :
+    RankLe a b :=
+  ⟨rankValue_le_iff.mpr (Nat.sub_eq_zero_iff_le.mp h.eq)⟩
 
 end Closed
 

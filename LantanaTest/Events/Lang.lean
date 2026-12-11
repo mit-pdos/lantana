@@ -112,7 +112,7 @@ def eventsG : GSig.{2} := fun
   | 9 => ⟨MonoList (DiscreteO MEvent)⟩
   | 10 => ⟨ULift.{2} (MapR FairWitId (Empty × Nat) FairWitMap)⟩
   | 11 => ⟨ULift.{2} (Empty → MonoNat)⟩
-  | 12 => ⟨MonoList (DiscreteO (Nat × RegEntry NatRank.{2} (EventCfg Exp St Nat)))⟩
+  | 12 => ⟨MonoList (DiscreteO (Nat × RegEntry Ordinals.Ordinal.{1} (EventCfg Exp St Nat)))⟩
   | 13 => ⟨ULift.{2} (MonoList (DiscreteO (HistEntry Exp St Nat)))⟩
   | _ => ⟨ULift.{2} Unit⟩
 
