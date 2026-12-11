@@ -3,9 +3,9 @@ import NoStepIndex.Examples.Closures
 /-! # Functions with their own specification: the table of saved predicates as triples
 
 The closures table of `Examples/Closures.lean` at its universal table of saved predicates
-(`savedPre r`, `savedPost r`, at the ranks `Nat`): an entry names two saved predicates, each the
-floor at a rank `s` below the level `r` of an arbitrary predicate, chosen when the closure is
-created. Through it a function carries its own specification:
+(`savedPre r`, `savedPost r`, `Examples/ClosuresSpec.lean`, at the ranks `Nat`): an entry names
+two saved predicates, each the floor at a rank `s` below the level `r` of an arbitrary predicate,
+chosen when the closure is created. Through it a function carries its own specification:
 
     isFn s γ f Φ Ψ := ∃ k₁ k₂, fnTok γ f (savedEntry k₁ k₂) ∗
                         savedPred k₁ (fun b => floor s (Φ b)) ∗
