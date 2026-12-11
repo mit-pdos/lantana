@@ -17,7 +17,8 @@ ghost state (`toyGS_alloc`) and the state interpretation at the initial configur
 (`stateInterp_init`).  `toy_adequacy` turns a proof of the power thread's weakest precondition
 into the trace reading of its guarantee and the fact that no thread is ever stuck, on every fair
 behavior on which the declared assumptions hold; `toy_adequacy_of_strongFair` asks for strong
-fairness instead.
+fairness instead. Their forms `…_at` take a resource of any rank with its guarantee at an explicit
+rank (`P ⊨ₜ[s] G`).
 See `docs/toymach.md`, §4. -/
 
 @[expose] public noncomputable section
@@ -238,11 +239,11 @@ end Start
 
 /-! ## Adequacy -/
 
-/-- **Adequacy for the toy.**  If the initial resources give a resource `P` that guarantees `G`
-and the power thread's weakest precondition, then every fair behavior from the initial
-configuration on which the declared assumptions hold satisfies `G`, hence `R`, and no thread is
-ever stuck on it. -/
-theorem toy_adequacy (G : TrProp (EventCfg Expr State Event))
+/-- **Adequacy for the toy.**  If the initial resources give a resource `P` of any rank that
+guarantees `G` at some rank and the power thread's weakest precondition, then every fair behavior
+from the initial configuration on which the declared assumptions hold satisfies `G`, hence `R`,
+and no thread is ever stuck on it. -/
+theorem toy_adequacy_at (G : TrProp (EventCfg Expr State Event))
     (R : TrProp (EventCfg Expr State Event)) (hGR : G ⊆ R)
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
@@ -250,10 +251,10 @@ theorem toy_adequacy (G : TrProp (EventCfg Expr State Event))
     (hwp : ∀ [InvDomain ToyGF] [FullDomain ToyGF] [ModelGS Idx ToyGF]
         [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
       ⊢ powerVar 0 false -∗ eventsVar [] -∗
-        |={⊤}=>m ∃ (s : ToyGF.I) (P : IPropAt ToyGF s), (P.1 ⊨ₜ G) ∗ P.1 ∗
-          (P.1 -∗ |={⊤}=>m wpPower 0)) :
+        |={⊤}=>m ∃ (s : ToyGF.I) (P : IProp ToyGF), (P ⊨ₜ[s] G) ∗ P ∗
+          (P -∗ |={⊤}=>m wpPower 0)) :
     R τ ∧ noStuck τ := by
-  refine lwp_adequacy_temporal_notStuck_si_late (Ectx := Unit) (GF := ToyGF) (Idx := Idx)
+  refine lwp_adequacy_temporal_notStuck_si_late_at (Ectx := Unit) (GF := ToyGF) (Idx := Idx)
     initState initPool G R hGR τ hbeh hfair hhold hpos hinit (List.cons_ne_nil _ _)
     fun {_ _ _ _} => ?_
   iintro HT Hcnt
@@ -277,6 +278,44 @@ theorem toy_adequacy (G : TrProp (EventCfg Expr State Event))
   iapply BigSepL.bigSepL_singleton.mpr
   iunfold wpPower at Hwp
   iapply lwp_mono (fun v => nomatch v) $$ Hwp
+
+/-- **Adequacy for the toy.**  If the initial resources give a resource `P` that guarantees `G`
+and the power thread's weakest precondition, then every fair behavior from the initial
+configuration on which the declared assumptions hold satisfies `G`, hence `R`, and no thread is
+ever stuck on it. -/
+theorem toy_adequacy (G : TrProp (EventCfg Expr State Event))
+    (R : TrProp (EventCfg Expr State Event)) (hGR : G ⊆ R)
+    (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
+    (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
+    (hinit : (τ.seq 0).cfg = (initPool, initState))
+    (hwp : ∀ [InvDomain ToyGF] [FullDomain ToyGF] [ModelGS Idx ToyGF]
+        [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
+      ⊢ powerVar 0 false -∗ eventsVar [] -∗
+        |={⊤}=>m ∃ (s : ToyGF.I) (P : IPropAt ToyGF s), (P.1 ⊨ₜ G) ∗ P.1 ∗
+          (P.1 -∗ |={⊤}=>m wpPower 0)) :
+    R τ ∧ noStuck τ :=
+  toy_adequacy_at G R hGR τ hbeh hfair hhold hpos hinit fun {_ _ _ _ _} => by
+    iintro Hp He
+    iapply mupd_mono (premise_of_premiseAt G fun P => iprop(P -∗ |={⊤}=>m wpPower 0))
+    iapply hwp $$ Hp He
+
+/-- **Adequacy for the toy, under strong fairness.** The premise of `toy_adequacy_at` gives the
+trace reading of `G` and that no thread is ever stuck on every fairly scheduled behavior from the
+initial configuration on which every action of the three families is strongly fair. -/
+theorem toy_adequacy_of_strongFair_at (G : TrProp (EventCfg Expr State Event))
+    (R : TrProp (EventCfg Expr State Event)) (hGR : G ⊆ R)
+    (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
+    (hv : ∀ i t, (Idx.action (.visible i t)).strongFair (τ.map EventCfg.cfg))
+    (hp : ∀ i, (Idx.action (.progress i)).strongFair (τ.map EventCfg.cfg))
+    (ha : ∀ i, (Idx.action (.arm i)).strongFair (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
+    (hinit : (τ.seq 0).cfg = (initPool, initState))
+    (hwp : ∀ [InvDomain ToyGF] [FullDomain ToyGF] [ModelGS Idx ToyGF]
+        [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
+      ⊢ powerVar 0 false -∗ eventsVar [] -∗
+        |={⊤}=>m ∃ (s : ToyGF.I) (P : IProp ToyGF), (P ⊨ₜ[s] G) ∗ P ∗
+          (P -∗ |={⊤}=>m wpPower 0)) :
+    R τ ∧ noStuck τ :=
+  toy_adequacy_at G R hGR τ hbeh hfair (hold_of_strongFair hv hp ha) hpos hinit hwp
 
 /-- **Adequacy for the toy, under strong fairness.** The premise of `toy_adequacy` gives the trace
 reading of `G` and that no thread is ever stuck on every fairly scheduled behavior from the

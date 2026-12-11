@@ -6,15 +6,17 @@ module
 
 public import Lantana.Trace.TemporalFormulaRules
 public import Lantana.Trace.TemporalFormulaRun
+public import Lantana.Trace.GuaranteeAtInfer
 public import Lantana.BaseLogic.ClosedWorld
 
 /-! # Inferring guarantees
 
 The instances of `GuarOf` (inference) and `IntoGuar` (checking against a target) of
-`Lantana.Trace.GuaranteeRules` for the connectives and the temporal formulas: each takes the rank
-of its proposition from the goal and its rank side conditions as `RankLe`, which closed worlds
-decide by evaluation (`RankLe.closed`). Existentials are ghost or trace-visible (`SimplExists`);
-`TrProp.inferred P` is the property inferred for `P`. Examples close the file.
+`Lantana.Trace.GuaranteeRules` for the connectives and the temporal formulas with a content: each
+takes the rank of its proposition from the goal and its rank side conditions as `RankLe`, which
+closed worlds decide by evaluation (`RankLe.closed`). The leaves come from the instances at a rank
+through the bridge of `Lantana.Trace.GuaranteeAtInfer`. Existentials are ghost or trace-visible
+(`SimplExistsAt`); `TrProp.inferred P` is the property inferred for `P`. Examples close the file.
 -/
 
 @[expose] public noncomputable section
@@ -45,37 +47,14 @@ theorem guar_exists_ghost_sort {X : Sort u} (P : X → IProp GF) [∀ x, HasRank
     (∀ x, P x ⊨ₜ G) ⊢ iprop(∃ x, P x) ⊨ₜ G :=
   guarAt_exists_ghost P
 
-/-- How an existential over a family of guarantees is guaranteed, when inferring. -/
-class SimplExists {X : Sort u} (G : X → TrProp (EventCfg Expr State Event))
-    (G' : outParam (TrProp (EventCfg Expr State Event))) : Prop where
-  simpl_exists {r : GF.I} (P : X → IProp GF) [∀ x, HasRank (P x) r] :
-    (∀ x, P x ⊨ₜ G x) ⊢ iprop(∃ x, P x) ⊨ₜ G'
-
-/-- The guarantee of the body does not depend on the witness: a ghost existential. -/
-instance (priority := high) simplExists_ghost {X : Sort u}
-    (G : TrProp (EventCfg Expr State Event)) :
-    SimplExists (GF := GF) (Idx := Idx) (fun _ : X => G) G :=
-  ⟨fun P => guar_exists_ghost_sort P G⟩
-
-/-- It does, over a type: a trace-visible existential. -/
-instance simplExists_visible {X : Type u} (G : X → TrProp (EventCfg Expr State Event)) :
-    SimplExists (GF := GF) (Idx := Idx) G (TrProp.exists G) :=
-  ⟨fun P => guar_exists P G⟩
-
-/-- Total, so that inference never backtracks into the body. -/
-instance (priority := low) simplExists_true {X : Sort u}
-    (G : X → TrProp (EventCfg Expr State Event)) :
-    SimplExists (GF := GF) (Idx := Idx) G ⌜True⌝ₜ :=
-  ⟨fun _ => affine.trans guar_true⟩
-
-/-- Inference: the body's guarantee for a generic witness, collapsed by `SimplExists`. -/
+/-- Inference: the body's guarantee for a generic witness, collapsed by `SimplExistsAt`. -/
 instance guarOf_exists {X : Sort u} (P : X → IProp GF) [∀ x, HasRank (P x) r]
     [hP : HasRank iprop(∃ x, P x) t] [hr : RankLe r t]
     (Gx : X → TrProp (EventCfg Expr State Event)) (G : TrProp (EventCfg Expr State Event))
-    [h : ∀ x, GuarOf (P x) (Gx x)] [SimplExists (GF := GF) (Idx := Idx) Gx G] :
+    [h : ∀ x, GuarOf (P x) (Gx x)] [SimplExistsAt (GF := GF) (Idx := Idx) Gx G] :
     GuarOf iprop(∃ x, P x) G :=
-  ⟨((forall_intro fun x => (h x).guar_of).trans (SimplExists.simpl_exists P)).trans
-    (guar_mono_rank _ hP hr.le)⟩
+  ⟨((forall_intro fun x => (h x).guar_of).trans (SimplExistsAt.simpl_exists P)).trans
+    (guarAt_mono_rank hr.le)⟩
 
 /-- Checking against an existential over the same type: trace-visible. -/
 instance intoGuar_exists_visible {X : Type u} (P : X → IProp GF) [∀ x, HasRank (P x) r]
@@ -99,18 +78,6 @@ end Exist
 
 section Infer
 variable {N : Namespace} {k : OblId} {q : Qp} {P Q : IProp GF} {r r' s t : GF.I}
-
-instance guarOf_pure (φ : Prop) [hP : HasRank (iprop(⌜φ⌝) : IProp GF) t] :
-    GuarOf (iprop(⌜φ⌝) : IProp GF) (⌜φ⌝ₜ : TrProp (EventCfg Expr State Event)) :=
-  ⟨(guar_pure φ).trans (guar_mono_rank _ hP (Rank.zero_le t))⟩
-
-instance guarOf_stateFact [HasRank P r] (φ : State → ThreadPool Expr → Prop) [StateFact P φ] :
-    GuarOf P (TrProp.state φ) :=
-  ⟨guar_stateFact P φ⟩
-
-instance guarOf_stateEventsFact [HasRank P r] (φ : State → List Event → ThreadPool Expr → Prop)
-    [StateEventsFact P φ] : GuarOf P (TrProp.stateEvents φ) :=
-  ⟨guar_stateEventsFact P φ⟩
 
 instance guarOf_sep [HasRank P r] [HasRank Q r'] [HasRank iprop(P ∗ Q) t] [hr : RankLe r t]
     [hr' : RankLe r' t] (G₁ G₂ : TrProp (EventCfg Expr State Event)) [GuarOf P G₁]
@@ -146,12 +113,6 @@ instance guarOf_persistently [HasRank P r] [hP : HasRank iprop(□ P) t] [hr : R
     (G : TrProp (EventCfg Expr State Event)) [GuarOf P G] : GuarOf iprop(□ P) G :=
   ⟨(GuarOf.guar_of.trans guar_persistently).trans (guar_mono_rank _ hP hr.le)⟩
 
-instance guarOf_alwaysIGuar (G : TrProp (EventCfg Expr State Event)) [HasRank P s]
-    [HasRank (alwaysIGuar (Expr := Expr) (State := State) N P G) t]
-    [hr : RankLe (Rank.succ s) t] :
-    GuarOf (alwaysIGuar (Expr := Expr) (State := State) N P G) (□ₜ G) :=
-  ⟨guar_alwaysIGuar (Rank.succ_le_iff.mp hr.le)⟩
-
 instance guarOf_alwaysIAs (V : IProp GF) [HasRank P s] [HasRank V r]
     [HasRank (alwaysIAs (Expr := Expr) (State := State) N P V) t] [hr : RankLe (Rank.succ s) t]
     (G : TrProp (EventCfg Expr State Event)) [GuarOf V G] :
@@ -162,14 +123,6 @@ instance guarOf_alwaysI [HasRank P r] [HasRank (alwaysI (Expr := Expr) (State :=
     [hr : RankLe (Rank.succ r) t] (G : TrProp (EventCfg Expr State Event)) [GuarOf P G] :
     GuarOf (alwaysI (Expr := Expr) (State := State) N P) (□ₜ G) :=
   ⟨guar_alwaysI_valid (Rank.succ_le_iff.mp hr.le) GuarOf.guar_of⟩
-
-instance guarOf_untilIGuar (G₁ G₂ : TrProp (EventCfg Expr State Event)) [HasRank P r]
-    [HasRank Q r'] {m : GF.I} [e : RankEq (Rank.max r r') m]
-    [HasRank (untilIGuar (Expr := Expr) (State := State) N k q P Q G₁ G₂) t]
-    [hr : RankLe (Rank.succ m) t] :
-    GuarOf (untilIGuar (Expr := Expr) (State := State) N k q P Q G₁ G₂) (G₁ Uₜ G₂) := by
-  obtain ⟨rfl⟩ := e
-  exact ⟨guar_untilIGuar (Rank.succ_le_iff.mp hr.le)⟩
 
 instance guarOf_untilI [HasRank P r] [HasRank Q r'] {m : GF.I} [e : RankEq (Rank.max r r') m]
     [HasRank (untilI (Expr := Expr) (State := State) N k q P Q) t]
@@ -185,12 +138,6 @@ instance guarOf_finallyI [HasRank Q r']
     (G : TrProp (EventCfg Expr State Event)) [GuarOf Q G] :
     GuarOf (finallyI (Expr := Expr) (State := State) N k q Q) (◇ₜ G) :=
   ⟨guar_finallyI_valid (Rank.succ_le_iff.mp hr.le) guar_true GuarOf.guar_of⟩
-
-/-- A done until has no left formula: it is inferred as a finally. -/
-instance guarOf_untilIDoneGuar (G₂ : TrProp (EventCfg Expr State Event)) [HasRank Q r']
-    [HasRank (untilIDoneGuar (Expr := Expr) (State := State) k Q G₂) t] [hr : RankLe r' t] :
-    GuarOf (untilIDoneGuar (Expr := Expr) (State := State) k Q G₂) (◇ₜ G₂) :=
-  ⟨guar_untilIDoneGuar hr.le ⌜True⌝ₜ⟩
 
 instance guarOf_untilIDone [HasRank Q r']
     [HasRank (untilIDone (Expr := Expr) (State := State) k Q) t] [hr : RankLe r' t]
@@ -231,15 +178,6 @@ The instances follow the shape of the target; the fallback is inference
 section Check
 variable {N : Namespace} {k : OblId} {q : Qp} {P Q : IProp GF} {r r' s t : GF.I}
 
-/-- The canonical trace property is always guaranteed. -/
-instance intoGuar_canon [HasRank P s] :
-    IntoGuar P (TrProp.canon (Expr := Expr) (State := State) P) :=
-  ⟨guar_canon P⟩
-
-instance intoGuar_pure (φ : Prop) [hP : HasRank (iprop(⌜φ⌝) : IProp GF) t] :
-    IntoGuar (iprop(⌜φ⌝) : IProp GF) (⌜φ⌝ₜ : TrProp (EventCfg Expr State Event)) :=
-  ⟨(guar_pure φ).trans (guar_mono_rank _ hP (Rank.zero_le t))⟩
-
 instance intoGuar_sep (G₁ G₂ : TrProp (EventCfg Expr State Event)) [HasRank P r] [HasRank Q r']
     [HasRank iprop(P ∗ Q) t] [hr : RankLe r t] [hr' : RankLe r' t] [IntoGuar P G₁]
     [IntoGuar Q G₂] : IntoGuar iprop(P ∗ Q) (G₁ ∧ₜ G₂) :=
@@ -279,12 +217,6 @@ instance intoGuar_eventually (G : TrProp (EventCfg Expr State Event)) [HasRank P
     [IntoGuar P (⌜True⌝ₜ Uₜ G)] : IntoGuar P (◇ₜ G) :=
   ⟨IntoGuar.into_guar (G := ⌜True⌝ₜ Uₜ G)⟩
 
-instance intoGuar_alwaysIGuar (G : TrProp (EventCfg Expr State Event)) [HasRank P s]
-    [HasRank (alwaysIGuar (Expr := Expr) (State := State) N P G) t]
-    [hr : RankLe (Rank.succ s) t] :
-    IntoGuar (alwaysIGuar (Expr := Expr) (State := State) N P G) (□ₜ G) :=
-  ⟨guar_alwaysIGuar (Rank.succ_le_iff.mp hr.le)⟩
-
 instance intoGuar_alwaysIAs (V : IProp GF) (G : TrProp (EventCfg Expr State Event)) [HasRank P s]
     [HasRank V r] [HasRank (alwaysIAs (Expr := Expr) (State := State) N P V) t]
     [hr : RankLe (Rank.succ s) t] [IntoGuar V G] :
@@ -295,14 +227,6 @@ instance intoGuar_alwaysI (G : TrProp (EventCfg Expr State Event)) [HasRank P s]
     [HasRank (alwaysI (Expr := Expr) (State := State) N P) t] [hr : RankLe (Rank.succ s) t]
     [IntoGuar P G] : IntoGuar (alwaysI (Expr := Expr) (State := State) N P) (□ₜ G) :=
   ⟨guar_alwaysI_valid (Rank.succ_le_iff.mp hr.le) IntoGuar.into_guar⟩
-
-instance intoGuar_untilIGuar (G₁ G₂ : TrProp (EventCfg Expr State Event)) [HasRank P r]
-    [HasRank Q r'] {m : GF.I} [e : RankEq (Rank.max r r') m]
-    [HasRank (untilIGuar (Expr := Expr) (State := State) N k q P Q G₁ G₂) t]
-    [hr : RankLe (Rank.succ m) t] :
-    IntoGuar (untilIGuar (Expr := Expr) (State := State) N k q P Q G₁ G₂) (G₁ Uₜ G₂) := by
-  obtain ⟨rfl⟩ := e
-  exact ⟨guar_untilIGuar (Rank.succ_le_iff.mp hr.le)⟩
 
 instance intoGuar_untilI (G₁ G₂ : TrProp (EventCfg Expr State Event)) [HasRank P r]
     [HasRank Q r'] {m : GF.I} [e : RankEq (Rank.max r r') m]
@@ -318,26 +242,10 @@ instance intoGuar_finallyI (G₁ G₂ : TrProp (EventCfg Expr State Event)) [Has
     [IntoGuar Q G₂] : IntoGuar (finallyI (Expr := Expr) (State := State) N k q Q) (G₁ Uₜ G₂) :=
   ⟨guar_finallyI_valid (Rank.succ_le_iff.mp hr.le) IntoGuar.into_guar IntoGuar.into_guar⟩
 
-/-- A done until, against an until with any left formula. -/
-instance intoGuar_untilIDoneGuar (G₁ G₂ : TrProp (EventCfg Expr State Event)) [HasRank Q r']
-    [HasRank (untilIDoneGuar (Expr := Expr) (State := State) k Q G₂) t] [hr : RankLe r' t] :
-    IntoGuar (untilIDoneGuar (Expr := Expr) (State := State) k Q G₂) (G₁ Uₜ G₂) :=
-  ⟨guar_untilIDoneGuar hr.le G₁⟩
-
 instance intoGuar_untilIDone (G₁ G₂ : TrProp (EventCfg Expr State Event)) [HasRank Q r']
     [HasRank (untilIDone (Expr := Expr) (State := State) k Q) t] [hr : RankLe r' t]
     [IntoGuar Q G₂] : IntoGuar (untilIDone (Expr := Expr) (State := State) k Q) (G₁ Uₜ G₂) :=
   ⟨guar_untilIDone_valid hr.le G₁ IntoGuar.into_guar⟩
-
-/-- A state fact guarantees its state atom. -/
-instance intoGuar_stateFact (φ : State → ThreadPool Expr → Prop) [HasRank P s] [StateFact P φ] :
-    IntoGuar P (TrProp.state φ) :=
-  ⟨guar_stateFact P φ⟩
-
-/-- A fact about the state and the events so far guarantees its atom. -/
-instance intoGuar_stateEventsFact (φ : State → List Event → ThreadPool Expr → Prop)
-    [HasRank P s] [StateEventsFact P φ] : IntoGuar P (TrProp.stateEvents φ) :=
-  ⟨guar_stateEventsFact P φ⟩
 
 instance intoGuar_bigSepL {A : Type _} (l : List A) (Φ : Nat → A → IProp GF)
     [∀ k x, HasRank (Φ k x) r] [hP : HasRank iprop([∗list] k ↦ x ∈ l, Φ k x) t]
