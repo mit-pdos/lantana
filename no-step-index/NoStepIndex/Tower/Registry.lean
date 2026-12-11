@@ -441,23 +441,6 @@ theorem fupd_soundness {S : NSet (IName I)} {d : Label I B U → IProp I B U} {b
     {φ : Prop} (h : ownM (World.base b) ⊢ fupd S d S S iprop(⌜φ⌝)) : φ :=
   fupd_soundness_mask hb h
 
-/-! ### Former names, kept for their callers -/
-
-/-- `fupd_soundness_of_holds` (`NoStepIndex/Inv/Plain.lean`), under its former name for an update
-that ends at any mask. -/
-theorem fupd_soundness_of_holds_mask {M : Type _} [UCMRA M] {Nm K : Type _}
-    [Registry (Pred M) Nm K] {S E : NSet Nm} {d : K → Pred M} {P : Pred M} {φ : Prop}
-    (hP : ∃ w, (iprop(P ∗ Registry.pend S NSet.empty ∗ Registry.ownE S) : Pred M).holds w)
-    (h : P ⊢ fupd S d S E iprop(⌜φ⌝)) : φ :=
-  fupd_soundness_of_holds hP h
-
-/-- `fupd_pure_forall` (`NoStepIndex/Inv/Plain.lean`) at a logic `Pred M`, under its former
-name. -/
-theorem fupd_forall_pure {M : Type _} [UCMRA M] {Nm K : Type _} [Registry (Pred M) Nm K]
-    {S E : NSet Nm} {d : K → Pred M} {α : Sort _} {φ : α → Prop} :
-    (iprop(∀ x, fupd S d E E iprop(⌜φ x⌝)) : Pred M) ⊢ fupd S d E E iprop(⌜∀ x, φ x⌝) :=
-  fupd_pure_forall
-
 end Adequacy
 
 /-! ## Non-vacuity
