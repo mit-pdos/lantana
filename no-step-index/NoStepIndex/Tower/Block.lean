@@ -1,5 +1,6 @@
 import NoStepIndex.Tower.Decoder
 import NoStepIndex.Tower.FitsFix
+import NoStepIndex.Fixpoint.BIKnowledge
 
 /-! # A positive recursive block of application labels at one rank
 
@@ -115,6 +116,13 @@ theorem blockLfp_unfold (r : I) (u : U (Carrier B U r)) :
 theorem blockGfp_unfold (r : I) (u : U (Carrier B U r)) :
     blockGfp F r u ⊣⊢ F.op r (blockGfp F r) u :=
   gfp_unfold (F.mono r) u
+
+/-- **A block is the positive case of consistent knowledge.** The greatest interpretation of a
+block at a rank is what is known for the operator of that rank (`known`,
+`NoStepIndex/Fixpoint/BIKnowledge.lean`): the operator is monotone, so the knowledge is exact
+and unfolds (`blockGfp_unfold`). -/
+theorem blockGfp_eq_known (r : I) : blockGfp F r = known (F.op r) :=
+  (known_eq_gfp (F.mono r)).symm
 
 /-- The least interpretation solves the block. -/
 instance isFixedPoint_blockLfp : F.IsFixedPoint (blockLfp F) := ⟨blockLfp_unfold F⟩

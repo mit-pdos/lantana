@@ -48,7 +48,10 @@ A complete lattice `L` of *knowledges*, an operator `V : L → L` with no law (`
   the first component is closed first and the second is taken at it:
   `(known A₁ V₁, known A₂ (V₂ (known A₁ V₁)))` is consistent (`tri_consistent`) and contains
   the greatest robust knowledge of the product (`known_tri_fst`, `known_tri_snd_le`), strictly
-  in general (`exists_known_tri_snd_ne`): a lower stratum is known exactly, not robustly. Along
+  in general (`exists_known_tri_snd_ne`): a lower stratum is known exactly, not robustly. (This
+  comparison is for componentwise classes of admissible knowledges. With the generated classes
+  both knowledges are consistent and neither contains the other in general,
+  `exists_known_generated_tri_snd_not_le`, `exists_known_generated_tri_snd_not_ge`.) Along
   a well-founded order this is `knownStrat` (`knownStrat_eq`, `knownStrat_consistent`,
   `knownStrat_generated_consistent`). If no
   stratum mentions itself the stratified knowledge is the unique solution
@@ -394,6 +397,50 @@ theorem exists_known_tri_snd_ne :
     (V := tri (fun _ : Prop => False) fun y₁ _ => ¬y₁) (True, True) ⟨trivial, trivial⟩
     (prod_le_iff.2 ⟨fun _ => trivial, fun _ => trivial⟩)).2
   exact hk (h ▸ not_false) trivial
+
+/-- With the generated knowledges the comparison `known_tri_snd_le` fails: what is known for the
+product is found through approximations of the first component, where the stratified knowledge
+sees the first component only as it is in the end, and the product may know more. Both are
+consistent. On `Prop × (Bool → Prop)` let `V₁` be `False` and let `V₂ y₁ z` hold of `true` when
+`y₁` holds or `false` is not in `z`. The knowledges that the product generates are `(True, ⊤)`
+and `(False, {true})`, so `true` is known in the second component. Stratified, the first
+component is `False` and `V₂ False ⊤` is empty. -/
+theorem exists_known_generated_tri_snd_not_le :
+    ∃ (V₁ : Prop → Prop) (V₂ : Prop → (Bool → Prop) → Bool → Prop),
+      ¬(known (Generated (tri V₁ V₂)) (tri V₁ V₂)).2 ≤
+        known (Generated (V₂ (known (Generated V₁) V₁))) (V₂ (known (Generated V₁) V₁)) := by
+  refine ⟨fun _ => False, fun y₁ z b => b = true ∧ (y₁ ∨ ¬z false), fun h => ?_⟩
+  have hflat := (generated_known
+    (V := tri (fun _ : Prop => False) fun y₁ (z : Bool → Prop) b => b = true ∧ (y₁ ∨ ¬z false))).mem
+    (A := fun p => p.2 true ∧ (p.2 false → p.1))
+    (fun s hs => ⟨set_sInf_iff.2 fun _ ⟨p, hp, e⟩ => e ▸ (hs p hp).1,
+      fun hf _ ⟨p, hp, e⟩ => e ▸ (hs p hp).2 (set_sInf_iff.1 hf p.2 ⟨p, hp, rfl⟩)⟩)
+    (fun y hy => ⟨⟨rfl, (Classical.em (y.2 false)).imp hy.2 id⟩,
+      fun hf => Bool.noConfusion hf.1⟩)
+  have h₁ : ¬known (Generated fun _ : Prop => False) (fun _ => False) :=
+    known_generated_consistent (V := fun _ : Prop => False)
+  have htop : Generated (fun (z : Bool → Prop) b => b = true ∧
+      (known (Generated fun _ : Prop => False) (fun _ => False) ∨ ¬z false)) ⊤ :=
+    .sInf (s := fun _ => False) fun _ h => h.elim
+  exact (htop.known_le_apply true (h true hflat.1)).2.elim h₁
+    fun hn => hn (set_top_iff.2 trivial)
+
+/-- With the generated knowledges the stratified knowledge may also know more than the product
+(the example of `exists_known_tri_snd_ne`): the two are not comparable in general. -/
+theorem exists_known_generated_tri_snd_not_ge :
+    ∃ (V₁ : Prop → Prop) (V₂ : Prop → Prop → Prop),
+      ¬known (Generated (V₂ (known (Generated V₁) V₁))) (V₂ (known (Generated V₁) V₁)) ≤
+        (known (Generated (tri V₁ V₂)) (tri V₁ V₂)).2 := by
+  refine ⟨fun _ => False, fun y₁ _ => ¬y₁, fun h => ?_⟩
+  have h₁ : ¬known (Generated fun _ : Prop => False) (fun _ => False) :=
+    known_generated_consistent (V := fun _ : Prop => False)
+  have h₂ : known
+      (Generated fun _ : Prop => ¬known (Generated fun _ : Prop => False) (fun _ => False))
+      (fun _ : Prop => ¬known (Generated fun _ : Prop => False) (fun _ => False)) :=
+    le_known (z := True) (fun _ _ _ => h₁) trivial
+  have htop : Generated (tri (fun _ : Prop => False) fun y₁ (_ : Prop) => ¬y₁) ⊤ :=
+    .sInf (s := fun _ => False) fun _ h => h.elim
+  exact htop.known_le_apply.2 (h h₂) fun _ ⟨_, hf, _⟩ => hf.elim
 
 end Triangular
 
