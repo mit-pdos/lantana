@@ -32,7 +32,7 @@ open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
 theorem registryN_subset_top : (↑registryN : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
 
 section Worker
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Empty GF] [GroupGS GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [GroupGS GF]
 variable {i : ThreadId} {Φ : Unit → IProp GF} {g : lwp.Hyp Exp Unit GF}
 
 /-! ## The steps -/
@@ -127,7 +127,7 @@ theorem work_step {m : Nat} {G : OblIds} {es : List Empty} {tp : ThreadPool Exp}
 
 /-! ## The worker -/
 
-variable [CrashRegistryG GF Tag] [FullDomain GF]
+variable [CrashRegistryG GF Tag]
 
 /-- The last step of a worker whose promise `mid i` is pending: it records that it has returned,
 discharges both promises, ends its membership and terminates. -/

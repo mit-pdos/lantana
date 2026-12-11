@@ -16,7 +16,7 @@ open scoped Lantana.Measure
 
 section
 
-variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF]
+variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [InvGS GF]
   [ModelGS Idx GF]
 variable [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [TemporalInterp Expr State Event GF]
@@ -94,7 +94,7 @@ end
 
 section
 
-variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF]
+variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [InvGS GF]
   [ModelGS Idx GF]
 variable [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [TemporalInterp Expr State Event GF]

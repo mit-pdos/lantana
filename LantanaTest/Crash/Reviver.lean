@@ -22,8 +22,7 @@ open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
 open NoStepIndex (ghost_var_update_halves)
 
 section Reviver
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Empty GF] [CrashGS GF]
-  [FullDomain GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [CrashGS GF]
 
 /-- The reviver revives, from any state of the protocol. -/
 theorem reviver_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) :

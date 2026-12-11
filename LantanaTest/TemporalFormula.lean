@@ -13,7 +13,7 @@ of the guarantees. -/
 namespace LantanaTest.TemporalFormula
 
 open Iris Iris.BI Lantana
-open NoStepIndex (HasRank InDomain)
+open NoStepIndex (HasRank)
 open Iris.ProgramLogic (Language)
 open scoped Lantana.TrProp
 
@@ -24,8 +24,8 @@ variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Even
   [Fairness.Assumptions Idx Expr State]
 
 /-- `iinv` opens an `alwaysI` like an invariant. -/
-example [InvDomain GF] (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
-    [InDomain GF s] [Persistent P] : alwaysI (Expr := Expr) (State := State) N P ⊢ |={⊤}=> P := by
+example (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
+    [Persistent P] : alwaysI (Expr := Expr) (State := State) N P ⊢ |={⊤}=> P := by
   iintro #H
   iinv H with #HP Hclose
   imod Hclose $$ [] with -
@@ -56,7 +56,6 @@ example (k : OblId) (ψ : Prop) :
 
 section Sets
 open Iris.ProofMode BigSepS
-variable [InvDomain GF] [FullDomain GF]
 
 /-- Two untils with the namespaces `N₀.@k` open at once; the contents go back and the halves
 of the assignments kept rebuild the untils. -/

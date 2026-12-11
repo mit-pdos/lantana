@@ -131,7 +131,7 @@ end Ledger
 /-! ## Custody and the step -/
 
 section Steps
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
   [TemporalInterp Exp St Unit GF] {i : ThreadId} {E : CoPset} {Φ : Unit → IProp GF}
 
 /-- A thread running `work m` creates an obligation below itself by `lwp_stateInterp_mupd`: its
@@ -307,7 +307,7 @@ end Steps
 /-! ## Custody with an invariant open -/
 
 section Finally
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
   {i : ThreadId} {E : CoPset} {Φ : Unit → IProp GF}
 
 /-- The state interpretation of the language holds no invariant. -/
@@ -334,7 +334,7 @@ instance kidsInv_hasRank (i : ThreadId) (Q : IProp GF) {r' : GF.I} [HasRank Q r'
 
 /-- A thread running `work m` creates a child with a `finallyI` of `Q` on it while the invariant
 of its children is open, by `lwp_stateInterp_mupd_gen`. -/
-theorem create_finallyI [FullDomain GF] (m : Nat) (ℓ : Layer) (Q : IProp GF) {r' : GF.I}
+theorem create_finallyI (m : Nat) (ℓ : Layer) (Q : IProp GF) {r' : GF.I}
     [HasRank Q r'] (hN : ↑kidsN ⊆ E) :
     inv kidsN (kidsInv i Q) ⊢
       (∀ k, oblKids k ∅ -∗ Wit.layer k ℓ -∗ lWP (Exp.work m) @ i; E {{ Φ }}) -∗
@@ -376,7 +376,7 @@ theorem create_finallyI [FullDomain GF] (m : Nat) (ℓ : Layer) (Q : IProp GF) {
 
 /-- A thread creates a child with a `finallyI` while the invariant of its children is open, then
 steps, paying one unit of fuel of each obligation of its bill, the new one among them. -/
-example [FullDomain GF] (m : Nat) (ℓ : Layer) (Q : IProp GF) {r' : GF.I} [HasRank Q r']
+example (m : Nat) (ℓ : Layer) (Q : IProp GF) {r' : GF.I} [HasRank Q r']
     (hN : ↑kidsN ⊆ E) :
     inv kidsN (kidsInv i Q) ⊢
       (∀ k, oblKids k ∅ -∗ Wit.layer k ℓ -∗ lWP (Exp.work m) @ i; E {{ Φ }}) -∗

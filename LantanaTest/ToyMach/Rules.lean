@@ -23,7 +23,7 @@ open NoStepIndex (HasRank)
 
 section Rules
 
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
   [TemporalGS Expr State Event GF] [ToyGS GF]
   [TemporalInterp Expr State Event GF]
 
@@ -134,9 +134,8 @@ theorem testEventsN_subset : (↑testEventsN : CoPset) ⊆ ⊤ \ ↑queueN := by
 
 section Invariants
 
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
   [TemporalGS Expr State Event GF] [ToyGS GF]
-  [FullDomain GF]
 
 variable {γs : EraNames} {g : Nat} {h : HartId}
 

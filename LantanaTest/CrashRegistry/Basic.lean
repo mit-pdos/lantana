@@ -21,7 +21,7 @@ open Lantana.Model
 open scoped Lantana.TrProp
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-  [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [InvDomain GF]
+  [Crash Expr State Event Val] {Idx : Type} [InvGS GF]
   [ModelGS Idx GF] [TemporalGS Expr State Event GF]
   [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 
@@ -39,7 +39,7 @@ noncomputable def smallSpec (N : Namespace) (s : GF.I) : Spec Expr State Event B
   deadSpec := ⌜True⌝ₜ
   guar_dead := guar_true
 
-variable [CrashRegistryG GF Bool] [StateInterpRank Expr State Event GF] [FullDomain GF]
+variable [CrashRegistryG GF Bool] [StateInterpRank Expr State Event GF]
 
 /-- A group allocated and registered, its registry opened and closed again. -/
 example (N : Namespace) (s : GF.I) (E : CoPset) (hN : ↑N ⊆ E) (js : List ThreadId) :

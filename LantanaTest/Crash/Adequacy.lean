@@ -43,16 +43,14 @@ theorem gCrash_external_subset : gCrash ⊆ finishedOrCrashed :=
         simpa using h) τ h
 
 section Init
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Empty GF] [CrashGS GF]
-  [FullDomain GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [CrashGS GF]
 
-omit [InvDomain GF] [FullDomain GF] in
 theorem guar_finallyI (k : OblId) :
     ⊢@{IProp GF} finallyI (oblN.@k) k 1 doneOrCrashed ⊨ₜ gCrash := by
   unfold gCrash
   exact IntoGuar.into_guar
 
-omit [InvGS GF] [InvDomain GF] [CrashGS GF] [FullDomain GF] in
+omit [InvGS GF] [CrashGS GF] in
 /-- An obligation whose children predicate is at hand is not one of a set whose children
 predicates are at hand. -/
 theorem kids_fresh (k : OblId) (c T : OblIds) (kids : OblId → OblIds) (Φ : OblId → IProp GF) :
@@ -67,7 +65,6 @@ theorem kids_fresh (k : OblId) (c T : OblIds) (kids : OblId → OblIds) (Φ : Ob
     ipureintro
     exact hk
 
-omit [InvDomain GF] [FullDomain GF] in
 /-- The finally and the children of a new obligation `k`, with those of `T`, make those of
 `{k} ∪ T`. -/
 theorem obligations_insert {k : OblId} {c T : OblIds} {kids : OblId → OblIds} (hk : k ∉ T) :
@@ -78,7 +75,6 @@ theorem obligations_insert {k : OblId} {c T : OblIds} {kids : OblId → OblIds} 
   sep_assoc.2.trans (BigSepS.bigSepS_fn_insert (Ψ := fun j K =>
     iprop(finallyI (oblN.@j) j 1 doneOrCrashed ∗ oblKids j K)) hk).2
 
-omit [FullDomain GF] in
 /-- A chain of `m` obligations below `q`, each a finally of `doneOrCrashed` in the namespace of
 its obligation: the new children `c` of `q`, and the chain `T` hanging below `c`. -/
 theorem chain_alloc (m : Nat) (q : OblId) :
@@ -121,7 +117,6 @@ theorem chain_alloc (m : Nat) (q : OblId) :
     unfold finallyI
     iexact Uk
 
-omit [FullDomain GF] in
 /-- The worker's obligations, from its initial pieces: `k` under thread `0` with the fuel of
 `N + 1` steps, and a chain of `m` obligations below it, all finallies of `doneOrCrashed`. -/
 theorem worker_obligations_alloc (N m : Nat) :
@@ -154,7 +149,7 @@ theorem worker_obligations_alloc (N m : Nat) :
   iapply BigSepS.bigSepS_singleton.mpr
   iexact Fk
 
-omit [InvGS GF] [InvDomain GF] [ModelGS Empty GF] [FullDomain GF] in
+omit [InvGS GF] [ModelGS Empty GF] in
 /-- The ghost variable of the state splits in two halves. -/
 theorem stVar_halves (b f : Bool) :
     stVar (GF := GF) 1 b f ⊢ stVar (Qp.half 1) b f ∗ stVar (Qp.half 1) b f := by
@@ -163,7 +158,7 @@ theorem stVar_halves (b f : Bool) :
   rw [Qp.half_add_half] at h
   exact wand_entails h
 
-omit [InvGS GF] [InvDomain GF] [CrashGS GF] [FullDomain GF] in
+omit [InvGS GF] [CrashGS GF] in
 /-- A terminated thread with the postcondition `True`. -/
 theorem liftTerm_of_done (j : ThreadId) (v : Unit) :
     Th.done j ⊢@{IProp GF} lwp.liftTerm j (fun _ _ => iprop(True)) v := by
@@ -174,7 +169,7 @@ theorem liftTerm_of_done (j : ThreadId) (v : Unit) :
 /-- The pool without the reviver: the worker and the killer. -/
 abbrev tpKill (N : Nat) : ThreadPool Exp := [.work N, .kill]
 
-omit [InvGS GF] [InvDomain GF] [ModelGS Empty GF] [FullDomain GF] in
+omit [InvGS GF] [ModelGS Empty GF] in
 /-- The state interpretation of an initial configuration: the worker, then threads that are not
 workers. -/
 theorem crashInterp_init (N : Nat) (rest : List Exp)

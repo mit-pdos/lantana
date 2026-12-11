@@ -21,7 +21,7 @@ open Iris.ProgramLogic (EctxLanguage fill)
 
 section Plain
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TemporalInterp Exp State Empty GF] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : OblIds}
 
@@ -154,11 +154,11 @@ end Plain
 
 section Loops
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
 /-- The non-strict move of the example `NonstrictMove` (unsound there; assumed here). -/
-class OblMoveNonstrict (GF : WorldSig) {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+class OblMoveNonstrict (GF : WorldSig) {Idx : Type} [InvGS GF] [ModelGS Idx GF]
     [HeapGS GF]
     [FairChoices Idx] : Prop where
   move_le (E : CoPset) (p₁ : Parent) (q : OblId) (K₁ K₂ : OblIds) (k : OblId) (ℓ ℓq : Layer) :
@@ -239,7 +239,7 @@ def spin : Val := hl_val(rec spin x := if !x = #0 then spin x else #())
 
 /-- A reader that spins forever on a location that an invariant keeps at `0`; its bill is
 empty, so the fuel of each step is regenerated from nothing. -/
-theorem spin_spec [FullDomain GF] (N : Namespace) (i : ThreadId) (l : Loc) (C : List ECtxItem)
+theorem spin_spec (N : Namespace) (i : ThreadId) (l : Loc) (C : List ECtxItem)
     (Φ : Val → IProp GF) :
     inv N (l ↦ some hl_val(#0)) ⊢ threadExpr i C hl(v(&spin) #l) -∗ thCarriers i ∅ -∗
       lWP hl(v(&spin) #l) @ i {{ Φ }} := by
@@ -267,7 +267,7 @@ theorem spin_spec [FullDomain GF] (N : Namespace) (i : ThreadId) (l : Loc) (C : 
   iapply IH $$ HT HG
 
 /-- `spin_spec` by the lemma `lwp_coind`. -/
-theorem spin_spec_by_lemma [FullDomain GF] (N : Namespace) (i : ThreadId) (l : Loc)
+theorem spin_spec_by_lemma (N : Namespace) (i : ThreadId) (l : Loc)
     (C : List ECtxItem) (Φ : Val → IProp GF) :
     inv N (l ↦ some hl_val(#0)) ⊢ threadExpr i C hl(v(&spin) #l) -∗ thCarriers i ∅ -∗
       lWP hl(v(&spin) #l) @ i {{ Φ }} := by

@@ -49,9 +49,9 @@ theorem fin_set_ret {tp : ThreadPool Exp} {e₁ : Exp} (hi : tp[0]? = some e₁)
 /-! ## The worker -/
 
 section Worker
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Empty GF] [CrashGS GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [CrashGS GF]
 
-omit [InvGS GF] [InvDomain GF] [CrashGS GF] in
+omit [InvGS GF] [CrashGS GF] in
 /-- The worker pays its bill `B` (`∅` or `{k}`) out of the fuel of `k`. -/
 theorem worker_pay (k : OblId) (B : OblIds) (hB : B = ∅ ∨ B = {k}) (tp : ThreadPool Exp) (σ : St)
     (m : Nat) :
@@ -70,8 +70,6 @@ theorem worker_pay (k : OblId) (B : OblIds) (hB : B = ∅ ∨ B = {k}) (tp : Thr
   · iframe HF1
     ipureintro
     rfl
-
-variable [FullDomain GF]
 
 /-- The worker: from `work m`, with its bill `B` and the fuel of `k` for `m + 1` steps, it works
 until it finishes, or loops for ever while crashed. -/

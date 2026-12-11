@@ -7,11 +7,10 @@ module
 public import LantanaTest.Cameras
 
 /-! Tests for closed worlds (`Lantana/BaseLogic/ClosedWorld.lean`), with `Iris` and `Lantana`
-open, the full domain declared once per world and no other instance or rank written: at a
-closed world of one camera, numerals in binders, comparisons of ranks by `rank_decide`,
-invariants nested three deep, soundness; at the closed world of `LantanaTest.Cameras`, the
-interpretation and domain in context, and the model allocated with a model update that opens an
-invariant, run against the model. -/
+open and no instance or rank written: at a closed world of one camera, numerals in binders,
+comparisons of ranks by `rank_decide`, invariants nested three deep, soundness; at the closed
+world of `LantanaTest.Cameras`, the interpretation in context, and the model allocated with a
+model update that opens an invariant, run against the model. -/
 
 namespace LantanaTest.ClosedWorld
 
@@ -26,8 +25,6 @@ noncomputable def oneCamera : GSig.{1} := fun
 noncomputable abbrev OneGF : WorldSig.{1} := WorldSig.closed oneCamera
 
 noncomputable instance : CInvG OneGF := ⟨NoStepIndex.ElemG.ofEqLift 0 rfl⟩
-
-noncomputable local instance : InvDomain OneGF := InvDomain.full
 
 variable {N : Namespace}
 
@@ -113,12 +110,9 @@ open Lantana.Model
 /-- The closed world of the tests. -/
 noncomputable abbrev TestGF : WorldSig := Cameras.modelSig Empty Empty Empty Empty
 
-noncomputable local instance : InvDomain TestGF := InvDomain.full
-
-/-- With an interpretation and a domain in context, the fancy update is at them, not at the
-world's and the file's. -/
-example [G : InvGS TestGF] [D : InvDomain TestGF] (P : IProp TestGF) :
-    iprop(|={⊤}=> P) = (@InvDomain.invGS TestGF G D).fupd ⊤ ⊤ P :=
+/-- With an interpretation in context, the fancy update is at it, not at the world's. -/
+example [G : InvGS TestGF] (P : IProp TestGF) :
+    iprop(|={⊤}=> P) = (InvDomain.invGS (G := G)).fupd ⊤ ⊤ P :=
   rfl
 
 /-- The model is allocated at ghost names; over them, a fancy model update opens an invariant of

@@ -51,8 +51,6 @@ instance : SavedLabel (savedSig C).U := SavedU.instSavedLabel
 
 instance : SavedDec (InvGS.interp (GF := savedSig C)) := SavedU.savedDec_interp
 
-noncomputable local instance : InvDomain (savedSig C) := InvDomain.full
-
 variable {Expr State Event Val : Type} [Language Expr State Event Val]
   [Crash Expr State Event Val] {Idx : Type} [ModelGS Idx (savedSig C)]
   [TemporalGS Expr State Event (savedSig C)] [StateInterp Expr State Event (savedSig C)]

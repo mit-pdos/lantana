@@ -201,7 +201,7 @@ end Ledger
 /-! ## The steps -/
 
 section Steps
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
   [TemporalInterp Exp St Unit GF] {i : ThreadId} {E : CoPset}
 
 /-- A step of the reviver, which may recover the worker, by `lwp_lift_step_gen_si_late`: its
@@ -382,7 +382,7 @@ example : ⊢@{IProp GF} lWP Exp.spawn @ i; E {{ fun _ => iprop(True) }} := by
 /-- A step of the reviver in the shape of Iris-Lean's `wp_lift_step`: an invariant is opened with
 `iinv` before the step and closed after it, in the update that returns the state
 interpretation. -/
-example [FullDomain GF] (N : Namespace) (P : IProp GF) [Persistent P] {t : GF.I} [HasRank P t]
+example (N : Namespace) (P : IProp GF) [Persistent P] {t : GF.I} [HasRank P t]
     (hN : ↑N ⊆ E) :
     inv N P ⊢ lWP Exp.revive @ i; E {{ fun _ => P }} := by
   iintro #Hinv
@@ -447,7 +447,7 @@ end Steps
 /-! ## A model update across the mask -/
 
 section Always
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
   {i : ThreadId}
   {E : CoPset}
 
@@ -461,7 +461,7 @@ instance instStateInterpRank : StateInterpRank Exp St Unit GF :=
 /-- A step of the reviver by `lwp_lift_step_gen_si_late` with an invariant opened before the
 step: after it, at the empty mask, the model update that restores the mask registers `P` as an
 `alwaysI`, and the record goes into the invariant, which is then closed. -/
-example [FullDomain GF] (N M : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
+example (N M : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
     (hN : ↑N ⊆ E) :
     inv N iprop(emp ∨ alwaysI (Expr := Exp) (State := St) M P) ⊢
       P -∗ lWP Exp.revive @ i; E {{ fun _ => iprop(True) }} := by

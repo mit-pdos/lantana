@@ -240,7 +240,7 @@ end Counts
 
 section Lifting
 
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Choice GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Choice GF]
   [TemporalGS Exp Unit Empty GF]
 
 /-- The program logic of the language: a state interpretation that says nothing. -/
