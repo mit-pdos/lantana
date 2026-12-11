@@ -15,7 +15,8 @@ The main thread of `Lantana.HeapLang.Examples.HandoffClient` against `Flag.Budge
 above it, and the thread's funds at a layer `L` above the flag, so it waits for the flag.  The
 receiver's inbox and the flag's container have their own gas at the layer `0` while the thread
 carries them (`Budget.gas_part`), and the receiver and the task `set x` have funds there; the
-task is stored at the rank `taskRank` of the plain file.
+task is stored as the floor of its judgment at the rank `taskRank` of the plain file
+(`isTask_set`).
 `mainRes` and `main_pre` name no measure.  See `docs/budget.md`, §8. -/
 
 @[expose] public noncomputable section
@@ -34,6 +35,48 @@ abbrev mainDepth : Depth :=
   Depth.above [Handoff.Budgeted.receiveDepth Flag.Budgeted.setDepth, Flag.Budgeted.initDepth,
     Handoff.Budgeted.sendDepth, Flag.Budgeted.waitDepth]
 
+/-! ## The task -/
+
+section Task
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+  [FairChoices Idx]
+
+/-- The task `set x` at layer `0`, stored as the floor at `taskRank` of its judgment, which is
+`Flag.Budgeted.set_spec` at the ambient domain: with the flag's token, the flag and its
+obligation `k` without children, a task of the depth of `set` below any layer `ℓ > 0` that
+discharges `k`. -/
+theorem isTask_set [InDomain GF Rank.zero] [InDomain GF (Rank.succ Rank.zero)] (x : Loc)
+    (k : OblId) (ℓf ℓ : Layer) (h : 0 < ℓ) :
+    ⊢@{IProp GF} flagTk x k -∗ oblKids k ∅ -∗ isFlag x k ℓf -∗
+      isTask (taskRank GF) ℓ Flag.Budgeted.setDepth Flag.set hl_val(#x) {k} := by
+  have hfs := Flag.Budgeted.set_spec (GF := GF)
+  iintro Htk Hkk #Hflag
+  unfold isTask
+  iexists 0
+  isplit
+  · ipureintro
+    exact h
+  imodintro
+  unfold taskAt
+  iintro %i' %G' %p' %K'' %C' ⟨HT', HKi', HG', HB', HK', %hK'⟩
+  iapply hfs 0 i' x G' p' K'' k ℓf C' $$ [HT' HG' HB' HK' Hkk Htk]
+  · iframe
+    isplitl
+    · ipureintro
+      exact hK' _ (Iris.Std.LawfulSet.mem_singleton.mpr rfl)
+    · iexact Hflag
+  iintro ⟨HT', HG', HK', -⟩
+  iframe
+  iapply Par.kids_congr _ $$ HK'
+  intro z
+  simp only [Std.ExtTreeSet.mem_erase, Std.ExtTreeSet.mem_diff_iff,
+    Iris.Std.LawfulSet.mem_singleton]
+  grind
+
+end Task
+
+/-! ## The specification -/
+
 section Spec
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
   [HandoffG GF] [FairChoices Idx] [FullDomain GF]
@@ -51,12 +94,6 @@ theorem main_spec (ℓh ℓf L : Layer) (h₀ : 0 < ℓh) (h₁ : ℓh < ℓf) (
         hl(v(&main) #()) @ i
       l{{{ (r : Val), RET r; threadExpr i [] hl(&r) ∗
         lwp.liftTerm i (fun _ v => iprop(⌜v = v1⌝)) r }}} := by
-  -- The task's specification, over the cut at its rank.
-  have hfs := (letI := InvDomain.cut (taskRank GF)
-    letI := regTemporalInterpCut (Expr := Exp) (State := State) (Event := Empty) (taskRank GF)
-    haveI := InDomain.cut_of_lt (b := taskRank GF) (Rank.lt_succ_iff.mpr (Rank.zero_le _))
-    haveI := InDomain.cut_of_lt (b := taskRank GF) (Rank.lt_succ (Rank.succ Rank.zero))
-    Flag.Budgeted.set_spec (GF := GF))
   iintro %Φ !> ⟨HT, HA, HK, HG, HB, %hne, Hkl, Hkc, HFl, HFc⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold main
@@ -174,29 +211,7 @@ theorem main_spec (ℓh ℓf L : Layer) (h₀ : 0 < ℓh) (h₁ : ℓh < ℓf) (
     isplitl [Fk]
     · iapply (Budget.seed_singleton k ℓf).mpr $$ Fk
     isplitl
-    · unfold isTask
-      iexists 0, ⟨iprop(flagTk x k ∗ oblKids k ∅), HasRank.fits_of_le (Rank.le_succ _)⟩
-      isplit
-      · ipureintro
-        exact h₀
-      dsimp only
-      iframe Htk Hkk
-      unfold taskAt
-      iintro !> %i' %G' %p' %K'' %C' ⟨HT', HKi', HG', HB', HK', %hK', Htk', Hkk'⟩
-      lwp_cut_reg
-      iapply hfs 0 i' x G' p' K'' k ℓf C' $$ [HT' HG' HB' HK' Hkk' Htk']
-      · iframe
-        isplitl
-        · ipureintro
-          exact hK' _ (Iris.Std.LawfulSet.mem_singleton.mpr rfl)
-        · iexact Hflag
-      iintro ⟨HT', HG', HK', -⟩
-      iframe
-      iapply Par.kids_congr _ $$ HK'
-      intro z
-      simp only [Std.ExtTreeSet.mem_erase, Std.ExtTreeSet.mem_diff_iff,
-        Iris.Std.LawfulSet.mem_singleton]
-      grind
+    · iapply isTask_set x k ℓf ℓh h₀ $$ Htk Hkk Hflag
     · iexact Hh
   iintro ⟨HT, HG, Kg0⟩
   imod Obl.discharge_leaf ⊤ (.thread i) _ g0 Std.ExtTreeSet.mem_insert_self $$ HK [Kg0] Ag0
@@ -325,8 +340,8 @@ end Spec
 /-! ## The guarantee -/
 
 section Guarantee
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [HandoffG GF]
-  [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+  [HandoffG GF] [FairChoices Idx]
 
 theorem guar_mainRes (i : ThreadId) : ⊢@{IProp GF} mainRes i ⊨ₜ gMain i := by
   unfold mainRes gMain
