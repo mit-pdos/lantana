@@ -1,4 +1,5 @@
-import NoStepIndex.Fixpoint.Lattice
+import NoStepIndex.Fixpoint.Simulation
+import NoStepIndex.Fixpoint.Antitone
 
 /-! # Consistent knowledge
 
@@ -38,7 +39,9 @@ A complete lattice `L` of *knowledges*, an operator `V : L → L` with no law (`
   point (`known_eq_gfp`); `known` is a fixed point of `V` as soon as `V` is monotone on the
   global knowledges (`known_eq_apply`). If `V` is antitone, `known` is `V ⊤`, what is valid at
   every knowledge (`known_of_antitone`): for negative self-reference alone the tool is the
-  anchored fixed point of `NoStepIndex/Fixpoint/Antitone.lean`. For an operator of mixed
+  anchored fixed point of `NoStepIndex/Fixpoint/Antitone.lean`, which is a consistent knowledge
+  (`Anchored.consistent`: its internal compatibility) that is exact and contains what is known
+  (`Anchored.known_le`). For an operator of mixed
   variance `fun x => W x x`, `known` contains the greatest fixed point of the polarized
   approximation `fun x => W x ⊤` (`gfp_le_known_of_mixed`), strictly in general
   (`exists_gfp_ne_known_of_mixed`): replacing every occurrence of the knowledge by the parameter
@@ -56,13 +59,18 @@ A complete lattice `L` of *knowledges*, an operator `V : L → L` with no law (`
   `knownStrat_generated_consistent`). If no
   stratum mentions itself the stratified knowledge is the unique solution
   (`knownStrat_eq_of_const`, `eq_knownStrat_of_const`): recursion on the rank.
-* Closing. A judgment relative to a knowledge has moves that the knowledge licenses; it is a
-  greatest fixed point `gfp (St x)`. If a consistent knowledge turns every licensed move into a
-  plain step (the *licence law*), the relative judgment is the plain one
-  (`gfp_le_gfp_of_apply_le`, `Consistent.sound`): coinduction, and the step is the guard. For a
-  judgment that is a least fixed point there is no such closing; a well-founded order on the
-  claims replaces it (`measured`, `le_of_le_measured`): a claim is valid under the hypothesis
-  that the claims below it are, and induction on the order closes. -/
+* Closing. A judgment relative to a knowledge has moves that the knowledge licenses. It is a
+  greatest fixed point, in general up to a closure (`gpaco`, `NoStepIndex/Fixpoint/GPaco.lean`).
+  If one step of the relative judgment from itself is a plain judgment that may assume the
+  relative judgment as a guarded hypothesis (the *licence law*), the relative judgment is a
+  plain one (`gpaco_bot_le_gpaco_bot_of_apply_le`, which is simulation at the identity,
+  `gpaco_bot_sim`; `Consistent.sound`): coinduction, and the step is the guard. The linking
+  theorem of the program logic is this theorem under a change of world (`pwp_bot_sim`,
+  `pwp_link`), and an implementation of an interface is its licence law. The plain case, where
+  a licensed move is one plain step, is `gfp_le_gfp_of_apply_le`. For a judgment that is a
+  least fixed point there is no such closing; a well-founded order on the claims replaces it
+  (`measured`, `le_of_le_measured`): a claim is valid under the hypothesis that the claims
+  below it are, and induction on the order closes. -/
 
 namespace NoStepIndex
 namespace Lattice
@@ -282,6 +290,23 @@ knowledge. -/
 theorem known_of_antitone (hV : Antitone V) : known (fun _ => True) V = V ⊤ := by
   rw [known, show robust (fun _ => True) V = fun _ => V ⊤ from funext (robust_of_antitone hV)]
   exact gfp_const _
+
+/-- The greatest knowledge is generated: the empty meet. -/
+theorem generated_top : Generated V ⊤ := .sInf (s := fun _ => False) fun _ h => h.elim
+
+/-- **An anchored knowledge is consistent.** The internal compatibility of an anchored fixed
+point (`NoStepIndex/Fixpoint/Antitone.lean`, note 3) is consistency: the exact solutions of an
+antitone validity above a set of tests are consistent knowledges obtained without the robust
+quantifier. -/
+theorem Anchored.consistent {t d : L} (h : Anchored V t d) : Consistent V d := h.compatible
+
+/-- **An anchored knowledge contains what is known.** For an antitone validity what is known
+is below `V ⊤`, what is valid at every knowledge, and an anchored knowledge contains everything
+that passes its tests. So the robust construction is of no use for negative self-reference,
+and an anchored fixed point is not robust in general: it is consistent because it is exact. -/
+theorem Anchored.known_le {t d : L} (hV : Antitone V) (hA : A ⊤) (h : Anchored V t d) :
+    known A V ≤ d :=
+  le_trans (robust_known ⊤ hA (le_top _)) (le_trans (hV (le_top t)) h.sufficient)
 
 /-- A constant validity is what is known. -/
 theorem known_const (c : L) : known (fun _ => True) (fun _ => c) = c := by
@@ -504,30 +529,51 @@ end Stratified
 section Closing
 variable {L P : Type _} [CompleteLattice L] [CompleteLattice P]
 
-/-- Coinductive closing. `F` is a step with extra moves and `F₀` the plain step. If at the
-judgment `gfp F` every step of `F` is a step of `F₀`, the judgment is a judgment of `F₀`. -/
+/-- **Coinductive closing.** `F` is the step of a judgment with extra moves and `F₀` the plain
+step, and both judgments are taken up to a closure `clo` (`gpaco`,
+`NoStepIndex/Fixpoint/GPaco.lean`). If one step of `F` from the judgment of `F` is a judgment of
+`F₀` under every guarded hypothesis that contains the judgment of `F`, then the judgment of `F`
+is a judgment of `F₀`. It is simulation at the identity (`gpaco_bot_sim`). Under a change of
+world, a left adjoint in place of the identity, it is the linking theorem of the program logic
+(`pwp_bot_sim`, `pwp_link`), where the hypothesis is what an implementation of an interface
+proves. -/
+theorem gpaco_bot_le_gpaco_bot_of_apply_le {F F₀ clo : P → P} (hF : Monotone F)
+    (hF₀ : Monotone F₀) (hclo : Monotone clo)
+    (h : ∀ g, gpaco F clo ⊥ ⊥ ≤ g → F (gpaco F clo ⊥ ⊥) ≤ gpaco F₀ clo ⊥ g) :
+    gpaco F clo ⊥ ⊥ ≤ gpaco F₀ clo ⊥ ⊥ :=
+  gpaco_bot_sim (ρ := id) (ρ' := id) hF hF₀ hclo (fun _ _ => Iff.rfl) (fun _ => le_refl _)
+    fun g _ hg => h g hg
+
+/-- The plain case of the coinductive closing: no closure, and at the judgment `gfp F` every
+step of `F` is one step of `F₀`. -/
 theorem gfp_le_gfp_of_apply_le {F F₀ : P → P} (hF : Monotone F)
     (h : F (gfp F) ≤ F₀ (gfp F)) : gfp F ≤ gfp F₀ :=
   gfp_coind (le_trans (gfp_unfold_le hF) h)
 
-/-- A consistent knowledge is sound. For a knowledge `x` let `St x` be the step of the judgment
-relative to `x` (the plain step and the moves that `x` licenses), `St₀ x` the plain step, and
-`val x w` the knowledge of the claims whose bodies take a plain step into the family `w`; the
-validity is `val y (gfp (St y))`. The *licence law* says that if every claim of `x` takes a plain
-step into the relative judgment, then every step of the relative judgment is a plain step. Then
-the relative judgment of a consistent `x` is a plain judgment, and every claim of `x` takes a
-plain step into the plain judgment. -/
-theorem Consistent.sound {St St₀ : L → P → P} {val : L → P → L} {x : L}
-    (hSt : Monotone (St x)) (hval : Monotone (val x))
-    (hlic : x ≤ val x (gfp (St x)) → St x (gfp (St x)) ≤ St₀ x (gfp (St x)))
-    (hx : Consistent (fun y => val y (gfp (St y))) x) :
-    gfp (St x) ≤ gfp (St₀ x) ∧ x ≤ val x (gfp (St₀ x)) :=
-  have h := gfp_le_gfp_of_apply_le hSt (hlic hx)
+/-- **A consistent knowledge is sound.** For a knowledge `x` let `St x` be the step of the
+judgment relative to `x` (the plain step and the moves that `x` licenses), `St₀ x` the plain
+step, `clo x` their closure, and `val x w` the knowledge of the claims whose bodies take a plain
+step into the family `w`; the validity is `val y` at the judgment relative to `y`. The *licence
+law* says that if every claim of `x` takes a plain step into the relative judgment, then one
+step of the relative judgment from itself is a plain judgment under every guarded hypothesis
+that contains the relative judgment. Then the relative judgment of a consistent `x` is a plain
+judgment, and every claim of `x` takes a plain step into the plain judgment. (In the program
+logic the licence law of a knowledge of claims is `Claims.Consistent.impl`, and the conclusion
+is `Claims.Consistent.pwp_close`, by linking.) -/
+theorem Consistent.sound {St St₀ clo : L → P → P} {val : L → P → L} {x : L}
+    (hSt : Monotone (St x)) (hSt₀ : Monotone (St₀ x)) (hclo : Monotone (clo x))
+    (hval : Monotone (val x))
+    (hlic : x ≤ val x (gpaco (St x) (clo x) ⊥ ⊥) → ∀ g, gpaco (St x) (clo x) ⊥ ⊥ ≤ g →
+      St x (gpaco (St x) (clo x) ⊥ ⊥) ≤ gpaco (St₀ x) (clo x) ⊥ g)
+    (hx : Consistent (fun y => val y (gpaco (St y) (clo y) ⊥ ⊥)) x) :
+    gpaco (St x) (clo x) ⊥ ⊥ ≤ gpaco (St₀ x) (clo x) ⊥ ⊥ ∧
+      x ≤ val x (gpaco (St₀ x) (clo x) ⊥ ⊥) :=
+  have h := gpaco_bot_le_gpaco_bot_of_apply_le hSt hSt₀ hclo (hlic hx)
   ⟨h, le_trans hx (hval h)⟩
 
 variable {C M : Type _} [CompleteLattice M]
 
-/-- `x` under the hypothesis `φ`: `x` if `φ` holds, and `⊤` otherwise. -/
+/-- `x` under the hypothesis `φ`:`x` if `φ` holds, and `⊤` otherwise. -/
 def guard (φ : Prop) (x : M) : M := sInf fun z => φ ∧ z = x
 
 theorem guard_le {φ : Prop} (h : φ) (x : M) : guard φ x ≤ x := sInf_le ⟨h, rfl⟩
