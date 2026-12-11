@@ -50,10 +50,10 @@ noncomputable section
 namespace NoStepIndex
 open Iris Iris.BI ORA
 
-universe u
+universe u v
 
 section
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u} {r : I}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)} {r : I}
   {P : IProp I B U}
 
 /-! ## `Fits` is constancy on fibres, and a complete sublattice -/

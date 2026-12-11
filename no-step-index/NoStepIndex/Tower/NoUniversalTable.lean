@@ -31,9 +31,9 @@ noncomputable section
 namespace NoStepIndex
 open Iris Iris.BI ORA Pred
 
-universe u
+universe u v
 
-variable {I : Type u} [Rank I] {Loc Val H : Type u} {U : Type u → Type u}
+variable {I : Type u} [Rank I] {Loc Val H : Type v} {U : Type (max u v) → Type (max u v)}
 
 /-- The diagonal proposition of a table: some key whose token does not entail its own entry is
 registered (in the registry `0`). -/

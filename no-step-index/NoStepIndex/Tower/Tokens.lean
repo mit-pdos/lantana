@@ -36,7 +36,7 @@ noncomputable section
 namespace NoStepIndex
 open Iris Iris.BI ORA Pred
 
-universe u
+universe u v
 
 /-! ## The registry algebra in the ghost state -/
 
@@ -81,8 +81,8 @@ end RegCamIn
 
 section Instance
 
-variable {I : Type u} [Rank I] {Loc Val H G : Type u} [UCMRA G] [RegCamIn H G]
-  {U : Type u → Type u}
+variable {I : Type u} [Rank I] {Loc Val H G : Type v} [UCMRA G] [RegCamIn H G]
+  {U : Type (max u v) → Type (max u v)}
 
 /-- Ownership of the injection of a composition of the registry algebra is the separating
 conjunction of the ownerships. -/
@@ -157,8 +157,8 @@ end Instance
 
 section Rank
 
-variable {I : Type u} [Rank I] {Loc Val H G : Type u} [UCMRA G] [RegCamIn H G]
-  {U : Type u → Type u}
+variable {I : Type u} [Rank I] {Loc Val H G : Type v} [UCMRA G] [RegCamIn H G]
+  {U : Type (max u v) → Type (max u v)}
 
 /-- The authority of a registry fits at every rank. -/
 theorem fits_tokAuth (r : I) (γ : Nat) (hs : List H) :
@@ -210,7 +210,7 @@ example (γ : Nat) (hs : List H) (h : H) (l : Loc) (v : Val) :
       IProp I (HeapCam Loc Val × G) U) Rank.zero := inferInstance
 
 /-- Tokens next to further ghost state `G'`: the registry algebra as a component of a product. -/
-example {G' : Type u} [UCMRA G'] (γ : Nat) (h : H) :
+example {G' : Type v} [UCMRA G'] (γ : Nat) (h : H) :
     HasRank (iprop(tok γ h ∗ tokFree [γ]) :
       IProp I (HeapCam Loc Val × (RegCam H × G')) U) Rank.zero := inferInstance
 
@@ -220,8 +220,8 @@ end Rank
 
 section Init
 
-variable {I : Type u} [Rank I] {Loc Val H G : Type u} [UCMRA G] [RegCamIn H G]
-  {U : Type u → Type u}
+variable {I : Type u} [Rank I] {Loc Val H G : Type v} [UCMRA G] [RegCamIn H G]
+  {U : Type (max u v) → Type (max u v)}
   {σ : Heap Loc Val} {ls : List Loc}
 
 /-- The initial base resource with tokens is valid. -/

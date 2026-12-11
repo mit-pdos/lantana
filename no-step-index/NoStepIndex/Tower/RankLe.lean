@@ -28,7 +28,7 @@ noncomputable section
 namespace NoStepIndex
 open Iris Iris.BI ORA
 
-universe u
+universe u v
 
 section
 variable {I : Type u} [Rank I]
@@ -85,7 +85,7 @@ end RankLe
 /-! ## Fitting below a rank -/
 
 section
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
 
 /-- `P` fits at `s`, found by instance search: the condition of the introduction rule of the
 floor modality on the hypotheses of the context. -/

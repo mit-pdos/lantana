@@ -44,7 +44,7 @@ noncomputable section
 namespace NoStepIndex
 open Iris Iris.BI ORA Registry
 
-universe u
+universe u v
 
 /-! ## The classes -/
 
@@ -64,7 +64,7 @@ class SavedPredLabel (U : Type u → Type u) (A : Type u) where
   savedPred_injective : ∀ {X : Type u}, Function.Injective (@savedPred X)
 
 section
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
 
 /-- The interpretation `D` decodes a saved label to a proposition that holds trivially. -/
 class SavedDec [SavedLabel U] (D : (r : I) → U (Carrier B U r) → IProp I B U) : Prop where
@@ -72,7 +72,7 @@ class SavedDec [SavedLabel U] (D : (r : I) → U (Carrier B U r) → IProp I B U
   dec_saved : ∀ r (p : Carrier B U r), ⊢ D r (SavedLabel.saved p)
 
 /-- The interpretation `D` decodes a saved family to a proposition that holds trivially. -/
-class SavedPredDec (A : Type u) [SavedPredLabel U A]
+class SavedPredDec (A : Type (max u v)) [SavedPredLabel U A]
     (D : (r : I) → U (Carrier B U r) → IProp I B U) : Prop where
   /-- A saved family decodes to a proposition that holds trivially. -/
   dec_savedPred : ∀ r (f : A → Carrier B U r), ⊢ D r (SavedPredLabel.savedPred f)
@@ -129,7 +129,7 @@ end SavedProp
 
 section SavedPred
 
-variable {A : Type u} [SavedPredLabel U A]
+variable {A : Type (max u v)} [SavedPredLabel U A]
 
 /-- The saved predicate `Φ` at the name `k`: `k` is registered with the saved label of the
 family of representatives of `Φ`, at the common rank `r` found for the `Φ a`. -/
@@ -199,7 +199,8 @@ instance instSavedPredLabel : SavedPredLabel (SavedU A) A where
   savedPred := SavedU.savedPred
   savedPred_injective h := SavedU.savedPred.inj h
 
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B]
+variable {A : Type (max u v)}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B]
 
 /-- The interpretation of the saved labels: every label decodes to `emp`. -/
 def interp : (r : I) → SavedU A (Carrier B (SavedU A) r) → IProp I B (SavedU A) :=
@@ -240,7 +241,8 @@ inductive SavedPredU (A : Type u) (X : Type u) : Type u where
   | savedPred (f : A → X)
 
 section Signature
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u} {A : Type u}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
+  {A : Type (max u v)}
 
 /-- The open block of saved propositions: every saved label means `emp`. -/
 def savedPropBlock : SubBlock I B U SavedPropU where
@@ -249,20 +251,22 @@ def savedPropBlock : SubBlock I B U SavedPropU where
   fits _ _ _ _ := fits_emp _
 
 /-- The open block of saved predicates over `A`: every saved label means `emp`. -/
-def savedPredBlock (A : Type u) : SubBlock I B U (SavedPredU A) where
+def savedPredBlock (A : Type (max u v)) : SubBlock I B U (SavedPredU A) where
   op _ _ _ := iprop(emp)
   mono _ _ _ _ _ := .rfl
   fits _ _ _ _ := fits_emp _
 
 /-- An ambient signature containing the saved propositions has saved labels: the injection of
 the saved label. -/
-instance SavedPropU.instSavedLabel [LabelIn SavedPropU U] : SavedLabel U where
+instance SavedPropU.instSavedLabel {U : Type u → Type u} [LabelIn SavedPropU U] :
+    SavedLabel U where
   saved p := LabelIn.inj (SavedPropU.saved p)
   saved_injective h := SavedPropU.saved.inj (LabelIn.inj_injective h)
 
 /-- An ambient signature containing the saved predicates over `A` has saved families: the
 injection of the saved label. -/
-instance SavedPredU.instSavedPredLabel [LabelIn (SavedPredU A) U] : SavedPredLabel U A where
+instance SavedPredU.instSavedPredLabel {U : Type u → Type u} {A : Type u}
+    [LabelIn (SavedPredU A) U] : SavedPredLabel U A where
   savedPred f := LabelIn.inj (SavedPredU.savedPred f)
   savedPred_injective h := SavedPredU.savedPred.inj (LabelIn.inj_injective h)
 

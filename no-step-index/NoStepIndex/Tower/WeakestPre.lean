@@ -36,10 +36,10 @@ namespace NoStepIndex
 open Iris Iris.BI ORA Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 
-universe u
+universe u v
 
 section
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
 
 /-! ## Reuse over a larger cut -/
 
@@ -240,7 +240,7 @@ end fitsPwp
 
 /-- The program parameters (the state interpretation and the postcondition of forked threads)
 fit at rank `s`, found by instance search. -/
-class ProgramRank (I : Type u) [Rank I] (B : Type u) [UCMRA B] (U : Type u → Type u)
+class ProgramRank (I : Type u) [Rank I] (B : Type v) [UCMRA B] (U : Type (max u v) → Type (max u v))
     (State Val : Type _)
     [ProgramG (IProp I B U) State Val] (s : outParam I) : Prop where
   /-- The state interpretation fits at `s`. -/

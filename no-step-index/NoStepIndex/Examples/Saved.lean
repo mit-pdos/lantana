@@ -305,7 +305,7 @@ instance hasRank_mprop [HasRank P r] [e : RankEq (Rank.succ r) t] :
 namespace `N` of its rank `r`. -/
 theorem mprop_alloc [HasRank P r] (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
     (hS : NSet.Subset (nspace r N) S) :
-    ptrNone ⊢ fupd S (dec SavedU.interp) E E iprop(mpropAuth P ∗ mprop P) := by
+    ptrNone ⊢ fupd S (dec SavedU.interp.{u, u}) E E iprop(mpropAuth P ∗ mprop P) := by
   unfold mpropAuth mprop
   iintro Hn
   imod savedProp_alloc (D := SavedU.interp) (E := E) (P := P) hN hS with ⟨%k, %_, #H⟩

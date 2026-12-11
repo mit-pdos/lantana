@@ -2,14 +2,14 @@ import NoStepIndex.Tower.Block
 
 /-! # Label signatures and open blocks: decoders à la carte
 
-The application labels of the tower form one functor `U : Type u → Type u`, and the decoder
+The application labels of the tower form one functor `U` on `Type (max u v)`, and the decoder
 `dec D` reads them by one interpretation `D` (`NoStepIndex/Tower/Decoder.lean`), which a recursive
 block defines at each rank (`NoStepIndex/Tower/Block.lean`). Both are global: a library that fixes
 its own `U` and `D` cannot be used next to another one. This file makes a library parametric in
 the ambient `U` and `D`, in the style of "data types à la carte" (Swierstra, JFP 2008), so that
 the labels and the blocks of several libraries combine by a sum.
 
-* **Signatures.** A *label signature* is a functor `V : Type u → Type u`; at rank `r` its labels
+* **Signatures.** A *label signature* is a functor `V : Type w → Type w`; at rank `r` its labels
   carry data of type `Carrier B U r` (the raw predicates of rank `r` of the *ambient* signature
   `U`). Signatures combine by a sum, `LabelSum V W X = V X ⊕ W X`, with the empty signature
   `LabelEmpty` as its unit.
@@ -58,7 +58,7 @@ noncomputable section
 namespace NoStepIndex
 open Iris Iris.BI
 
-universe u
+universe u v
 
 /-! ## Signatures and containment -/
 
@@ -118,7 +118,7 @@ end LabelIn
 /-! ## Open blocks -/
 
 section
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U V W W' : Type u → Type u}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U V W W' : Type (max u v) → Type (max u v)}
 
 namespace SubBlock
 
@@ -263,7 +263,7 @@ theorem solves_empty : (empty : SubBlock I B U LabelEmpty).Solves D := inferInst
 
 /-- Instance search in a sum of three signatures, nested to the right: each of the three open
 blocks is solved by the least and by the greatest solution of their sum. -/
-example {V₁ V₂ V₃ : Type u → Type u}
+example {V₁ V₂ V₃ : Type (max u v) → Type (max u v)}
     (F₁ : SubBlock I B (LabelSum V₁ (LabelSum V₂ V₃)) V₁)
     (F₂ : SubBlock I B (LabelSum V₁ (LabelSum V₂ V₃)) V₂)
     (F₃ : SubBlock I B (LabelSum V₁ (LabelSum V₂ V₃)) V₃) :
@@ -274,7 +274,7 @@ example {V₁ V₂ V₃ : Type u → Type u}
   ⟨inferInstance, inferInstance, inferInstance, inferInstance⟩
 
 /-- Instance search in a sum of three signatures, nested to the left, at any solution. -/
-example {V₁ V₂ V₃ : Type u → Type u}
+example {V₁ V₂ V₃ : Type (max u v) → Type (max u v)}
     (F₁ : SubBlock I B (LabelSum (LabelSum V₁ V₂) V₃) V₁)
     (F₂ : SubBlock I B (LabelSum (LabelSum V₁ V₂) V₃) V₂)
     (F₃ : SubBlock I B (LabelSum (LabelSum V₁ V₂) V₃) V₃)

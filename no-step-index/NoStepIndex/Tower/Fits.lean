@@ -26,10 +26,10 @@ noncomputable section
 namespace NoStepIndex
 open Iris Iris.BI ORA
 
-universe u
+universe u v
 
 section
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
 
 /-! ## The test, the representative and the lift -/
 

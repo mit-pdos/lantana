@@ -3,9 +3,9 @@ import NoStepIndex.Algebra.Cell
 
 /-! # The tower of worlds
 
-Fix a rank order `I`, a base algebra `B` (first-order ghost state and the physical state) and a
-type constructor `U : Type u → Type u` of application labels. By well-founded recursion on the
-rank `r`,
+Fix a rank order `I : Type u`, a base algebra `B : Type v` (first-order ghost state and the
+physical state) and a type constructor `U : Type (max u v) → Type (max u v)` of application labels.
+By well-founded recursion on the rank `r`,
 
     Hlt r     = B × ((s : {s // s < r}) → Name → Cell (Carrier s ⊕ U (Carrier s)))
     Carrier r = Hlt r → Prop                                  predicates on the world below r
@@ -24,6 +24,10 @@ algebra of Iris-Lean wants a domain in `Type`, not a function over a proof of `s
 In Lean the names are `Carrier B U r`, `LabelAt B U r`, `Hlt B U r` and `World I B U`: the rank
 type is implicit where a rank determines it, explicit in `World`, where nothing else does.
 
+The ranks and the base need not share a universe: the carriers, the labels and the worlds live in
+`Type (max u v)`, and so do the arguments of `U`. The ordinals `Ordinals.Ordinal.{0} : Type 1`
+are thus ranks over a base in `Type`, such as the HeapLang heap of `Tower/Heap.lean`.
+
 `Hlt B U r` and `World I B U` are reducible products, so they are discrete unital resource
 algebras by instance search (the instance for discrete functions, `instORADiscreteFun`, is given
 here). The maps between them:
@@ -41,7 +45,7 @@ namespace NoStepIndex
 open Iris
 open ORA (core pcore unit)
 
-universe u
+universe u v
 
 /-! ## Discrete functions -/
 
@@ -72,20 +76,20 @@ abbrev Name := Nat
 
 section Carrier
 
-variable {I : Type u} [Rank I] (B : Type u) (U : Type u → Type u)
+variable {I : Type u} [Rank I] (B : Type v) (U : Type (max u v) → Type (max u v))
 
 /-- The world strictly below `r`, given the carriers `A s` of the ranks `s < r`: the base, and
 for every rank below `r` a registry of cells whose labels are `A s ⊕ U (A s)`. -/
-abbrev Below (r : I) (A : (s : I) → s < r → Type u) : Type u :=
+abbrev Below (r : I) (A : (s : I) → s < r → Type (max u v)) : Type (max u v) :=
   B × ((s : {s : I // s < r}) → Name → Cell (A s.1 s.2 ⊕ U (A s.1 s.2)))
 
 /-- The carrier of rank `r`: the predicates on the world below `r`. This is the only definition
 by recursion on ranks; nothing outside this section unfolds it. -/
-def Carrier : I → Type u :=
-  Rank.lt_wf.fix (C := fun _ => Type u) fun r A => Below B U r A → Prop
+def Carrier : I → Type (max u v) :=
+  Rank.lt_wf.fix (C := fun _ => Type (max u v)) fun r A => Below B U r A → Prop
 
 /-- The world below `r`. -/
-abbrev Hlt (r : I) : Type u := Below B U r fun s _ => Carrier B U s
+abbrev Hlt (r : I) : Type (max u v) := Below B U r fun s _ => Carrier B U s
 
 /-- The unfolding of a carrier. -/
 theorem Carrier_eq (r : I) : Carrier B U r = (Hlt B U r → Prop) :=
@@ -93,7 +97,7 @@ theorem Carrier_eq (r : I) : Carrier B U r = (Hlt B U r → Prop) :=
 
 /-- The labels of rank `r`: a native label (a raw predicate on the world below `r`) or an
 application label, which may carry raw predicates on the world below `r`. -/
-abbrev LabelAt (r : I) : Type u := Carrier B U r ⊕ U (Carrier B U r)
+abbrev LabelAt (r : I) : Type (max u v) := Carrier B U r ⊕ U (Carrier B U r)
 
 variable {B U}
 
@@ -118,7 +122,7 @@ theorem ofPred_injective {r : I} {p p' : Hlt B U r → Prop} (h : ofPred p = ofP
 
 variable (I B U) in
 /-- The full world: the base, and a registry at every rank. -/
-abbrev World : Type u := B × ((r : I) → Name → Cell (LabelAt B U r))
+abbrev World : Type (max u v) := B × ((r : I) → Name → Cell (LabelAt B U r))
 
 end Carrier
 
@@ -126,7 +130,7 @@ end Carrier
 
 section Maps
 
-variable {I : Type u} [Rank I] {B : Type u} {U : Type u → Type u}
+variable {I : Type u} [Rank I] {B : Type v} {U : Type (max u v) → Type (max u v)}
 
 /-- The world below `r` of a world: forget the registries of the ranks not below `r`. -/
 def proj (r : I) (w : World I B U) : Hlt B U r := (w.1, fun s => w.2 s.1)
@@ -194,7 +198,7 @@ end Maps
 
 section Algebra
 
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
 
 example (r : I) : UCMRA (Hlt B U r) := inferInstance
 example : UCMRA (World I B U) := inferInstance

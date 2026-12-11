@@ -26,10 +26,10 @@ noncomputable section
 namespace NoStepIndex
 open Iris Iris.BI
 
-universe u
+universe u v
 
 section
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
 
 /-- The decoder of the tower: a native label is the lift of its predicate; an application label
 is interpreted by `D`. -/
@@ -102,8 +102,8 @@ theorem fits_decAt {X : U (Carrier B U r) → IProp I B U} (h : ∀ u, Fits (Ran
 
 /-- With no application labels, every interpretation is stratified. -/
 instance stratified_pEmpty
-    (D : (r : I) → PEmpty.{u + 1} → IProp I B fun _ => PEmpty.{u + 1}) :
-    Stratified (U := fun _ => PEmpty.{u + 1}) D :=
+    (D : (r : I) → PEmpty.{max u v + 1} → IProp I B fun _ => PEmpty.{max u v + 1}) :
+    Stratified (U := fun _ => PEmpty.{max u v + 1}) D :=
   ⟨fun _ u => u.elim⟩
 
 end

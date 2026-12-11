@@ -46,10 +46,10 @@ noncomputable section
 namespace NoStepIndex
 open Iris Iris.BI ORA Iris.ProofMode
 
-universe u
+universe u v
 
 section
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
 
 /-- The floor of `P` at `s`: the lift of its representative at `s`. -/
 def floor (s : I) (P : IProp I B U) : IProp I B U := lift s (repr s P)

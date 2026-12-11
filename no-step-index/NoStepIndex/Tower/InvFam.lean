@@ -54,13 +54,14 @@ noncomputable section
 namespace NoStepIndex
 open Iris Iris.BI Pred Registry
 
-universe u v
+universe u v w
 
 section
 /- The authority is written `TokenG.tokAuth` here: the binder is elaborated again in every
 declaration, and inside `HasRank.invFam` the bare `tokAuth` would also name the instance
 `HasRank.tokAuth` of `NoStepIndex/Tower/Tokens.lean`. -/
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u} {H : Type v}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
+  {H : Type w}
   [TokenG (IProp I B U) H]
   [∀ γ (hs : List H), HasRank (TokenG.tokAuth γ hs : IProp I B U) Rank.zero]
 
@@ -252,7 +253,7 @@ On the base `HeapCam Loc Val × RegCam Loc` of `NoStepIndex/Tower/Tokens.lean`, 
 
 namespace InvFamTest
 
-variable {I : Type u} [Rank I] {Loc Val : Type u} {U : Type u → Type u}
+variable {I : Type u} [Rank I] {Loc Val : Type v} {U : Type (max u v) → Type (max u v)}
 
 /-- The base of the test: the heap, with a registry of locations. -/
 abbrev Base (Loc Val : Type u) : Type u := HeapCam Loc Val × RegCam Loc

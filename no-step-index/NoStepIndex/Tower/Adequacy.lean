@@ -43,13 +43,13 @@ open Iris Iris.BI Iris.ProofMode ORA Pred BigSepL2
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
 
-universe u
+universe u v
 
 /-! ## Adequacy of the weakest precondition -/
 
 section Adequacy
 
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
   [ProgramG (IProp I B U) State Val]
 variable {S : NSet (IName I)} {d : Label I B U → IProp I B U}
@@ -164,7 +164,7 @@ of masked updates in any logic with a registry (`NoStepIndex/Inv/Plain.lean`). -
 
 section Termination
 
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
   [ProgramG (IProp I B U) State Val]
 variable {S : NSet (IName I)} {d : Label I B U → IProp I B U}

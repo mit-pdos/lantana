@@ -176,10 +176,10 @@ namespace NoStepIndex
 open Iris Iris.BI
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 
-universe u
+universe u v
 
 section
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u} {r : I}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)} {r : I}
   {A : Type _}
 
 /-- The mixed fixed point (inductive in the step operator `Fs`, coinductive in the operator `Cn`
@@ -198,7 +198,7 @@ theorem fits_mixedFix_of {Fs Cn : (A → IProp I B U) → (A → IProp I B U)} (
 end
 
 section
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
   [ProgramG (IProp I B U) State Val]
 variable {D : (r : I) → U (Carrier B U r) → IProp I B U} {b : I} {E : NSet (IName I)}
