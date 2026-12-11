@@ -4,7 +4,8 @@ import NoStepIndex.Examples.Kernel.Coop
 
 The third kernel on the context store of `Examples/Kernel/Store.lean` and the scheduler of
 `Examples/Kernel/Sched.lean` (both unchanged), with the contexts and payloads of
-`Examples/Kernel/Coop.lean` (`coopCs`, `coopPay`). In the cooperative kernel every process has a
+`Examples/Kernel/Boot.lean` (`coopCs`, `coopPay`) and the processes of `Examples/Kernel/Coop.lean`.
+In the cooperative kernel every process has a
 record in the store from the start. Here process `1` does not exist at boot: its state cell says
 "running" (so no scheduler takes it), nobody runs it, and its slot in the store holds `tokA` of
 its context. Process `0` owns what is needed to create it, its *birth resources* (`childBirth`):
@@ -78,39 +79,32 @@ variable {U : Type → Type} {D : (r : Nat) → U (Carrier KBase U r) → KProp 
 
 /-- The child's private cells: the two cells of process `1` that `procB` uses. -/
 abbrev childCells : KProp Nat U :=
-  iprop((∃ v, Cell.mem (cntAddr 1) ↦ₘ v) ∗ ∃ v, Cell.mem (auxAddr 1) ↦ₘ v)
+  iprop((∃ v, MCell.mem (cntAddr 1) ↦ₘ v) ∗ ∃ v, MCell.mem (auxAddr 1) ↦ₘ v)
 
 /-- The child's birth resources, owned by the parent until the fork: the child's save cell,
 `tokB` of its context, and its private cells. -/
 abbrev childBirth : KProp Nat U :=
-  iprop((∃ v, Cell.mem (ctxAddr 1) ↦ₘ v) ∗ tokB (ctxAddr 1) ∗ childCells (U := U))
+  iprop((∃ v, MCell.mem (ctxAddr 1) ↦ₘ v) ∗ tokB (ctxAddr 1) ∗ childCells (U := U))
 
 /-- **The child**: from its code on hart `h`, with any return address, the resources of process
 `1` running on `h` and its private cells, the thread is safe against the store's interface
 (`procB_spec` as process `1`). -/
 theorem child_spec (hB : Contains P procBCode) (hy : Contains P (yieldCode sw)) (hSw : Sw sw)
     (hK : KernelCtx cs Pay) {h r : Nat} {Φ : Empty → KProp Nat U} :
-    iprop(Cell.pc h ↦ₘ aChild ∗ Cell.reg h .ra ↦ₘ r ∗ procRun 1 h ∗ childCells) ⊢
+    iprop(MCell.pc h ↦ₘ aChild ∗ MCell.reg h .ra ↦ₘ r ∗ procRun 1 h ∗ childCells) ⊢
       kwp 1 D P Sw cs Pay (cut 1) (.run h) Φ := by
   iintro ⟨Hpc, Hra, Hrun, Hc, Hx⟩
   iapply procB_spec hB hy hSw hK Nat.one_lt_two
   iframe Hpc Hra Hrun Hc Hx
 
-/-- The continuation of the child's context resumed at its entry, built from `child_spec`: on any
-hart, with its payload, from its private cells. It is the record the parent deposits. -/
+/-- The continuation of the child's context resumed at its entry, built from `child_spec`
+(`resume_of_kwp`): on any hart, with its payload, from its private cells. It is the record the
+parent deposits. -/
 theorem child_resume (hB : Contains P procBCode) (hy : Contains P (yieldCode sw)) (hSw : Sw sw)
     (hK : KernelCtx cs Pay) :
     childCells (U := U) ⊢
-      resume 1 P Pay (fun a => kwp 1 D P Sw cs Pay a.1 a.2.1 a.2.2) (ctxAddr 1) aChild := by
-  iintro Hcells %h Hpc Hra Hctx HB Hpay
-  rw [hK.pay_proc 1 h Nat.one_lt_two]
-  iapply child_spec hB hy hSw hK (r := aChild)
-  iframe Hpc Hra Hcells
-  isplitl [Hpay]
-  · iexact Hpay
-  isplitl [Hctx]
-  · iexists _; iexact Hctx
-  · iexact HB
+      resume 1 P Pay (fun a => kwp 1 D P Sw cs Pay a.1 a.2.1 a.2.2) (ctxAddr 1) aChild :=
+  resume_of_kwp hK Nat.one_lt_two fun _ => child_spec hB hy hSw hK
 
 /-! ## The fork -/
 
@@ -128,8 +122,8 @@ theorem fork_spec (hP : Contains P parentCode) (hB : Contains P procBCode)
     (hstep : ∀ a, wpPre (cut 1) (dec D) V a ⊢ W a)
     (hdep : ∀ a, depositSpec 1 D P cs Pay V a ⊢ W a) (hWV : ∀ a, W a ⊢ V a)
     (hkV : ∀ a, kwp 1 D P Sw cs Pay a.1 a.2.1 a.2.2 ⊢ V a) {h : Nat} {Φ : Empty → KProp Nat U} :
-    iprop(Cell.pc h ↦ₘ aParent ∗ procRun 0 h ∗ childBirth ∗ stInv Nst 1 ∗
-      (Cell.pc h ↦ₘ aProcA -∗ procRun 0 h -∗ V (cut 1, .run h, Φ))) ⊢
+    iprop(MCell.pc h ↦ₘ aParent ∗ procRun 0 h ∗ childBirth ∗ stInv Nst 1 ∗
+      (MCell.pc h ↦ₘ aProcA -∗ procRun 0 h -∗ V (cut 1, .run h, Φ))) ⊢
       W (cut 1, .run h, Φ) := by
   have i44 : P.instr 44 = some (.li .k0 1) := hP.get (by simp [parentCode])
   have i45 : P.instr 45 = some (.li .a0 aChild) := hP.get (by simp [parentCode])
@@ -169,7 +163,7 @@ theorem fork_spec (hP : Contains P parentCode) (hB : Contains P procBCode)
   iintro HA1
   -- `store a0 k0 20`, the ordinary step after the deposit: the child is runnable, and its state
   -- invariant holds the token
-  iapply step_store_fupd_ex (V := V) (W := wpPre (cut 1) (dec D) V) (fun _ => .rfl) (v := 0)
+  iapply step_store_fupd_exists (V := V) (W := wpPre (cut 1) (dec D) V) (fun _ => .rfl) (v := 0)
     (x := 1) (E' := NSet.diff (cut 1) (nspace 0 Nst)) i48
   imod stInv_acc $$ Hst with ⟨⟨%s, Hs, -⟩, Hclose⟩
   imodintro
@@ -198,8 +192,8 @@ theorem fork_spec (hP : Contains P parentCode) (hB : Contains P procBCode)
 resources of process `0` running on `h`, its counter, the child's birth resources and the state
 invariant of process `1`. -/
 abbrev parentEntry (Nst : Name → Prop) : KCfg Nat U P → KProp Nat U := fun a =>
-  iprop(∃ h, ⌜a.1 = cut 1 ∧ a.2.1 = .run h⌝ ∗ Cell.pc h ↦ₘ aParent ∗
-    (∃ r, Cell.reg h .ra ↦ₘ r) ∗ procRun 0 h ∗ (∃ v, Cell.mem (cntAddr 0) ↦ₘ v) ∗
+  iprop(∃ h, ⌜a.1 = cut 1 ∧ a.2.1 = .run h⌝ ∗ MCell.pc h ↦ₘ aParent ∗
+    (∃ r, MCell.reg h .ra ↦ₘ r) ∗ procRun 0 h ∗ (∃ v, MCell.mem (cntAddr 0) ↦ₘ v) ∗
     childBirth ∗ stInv Nst 1)
 
 /-- The coinduction hypothesis of the parent: its entry, or the loop head of `procA` as process
@@ -238,8 +232,8 @@ and then runs `procA` as process `0` for ever. -/
 theorem parent_spec (hP : Contains P parentCode) (hA : Contains P procACode)
     (hB : Contains P procBCode) (hy : Contains P (yieldCode sw)) (hSw : Sw sw)
     (hK : KernelCtx cs Pay) {h r : Nat} {Φ : Empty → KProp Nat U} :
-    iprop(Cell.pc h ↦ₘ aParent ∗ Cell.reg h .ra ↦ₘ r ∗ procRun 0 h ∗
-      (∃ v, Cell.mem (cntAddr 0) ↦ₘ v) ∗ childBirth ∗ stInv Nst 1) ⊢
+    iprop(MCell.pc h ↦ₘ aParent ∗ MCell.reg h .ra ↦ₘ r ∗ procRun 0 h ∗
+      (∃ v, MCell.mem (cntAddr 0) ↦ₘ v) ∗ childBirth ∗ stInv Nst 1) ⊢
       kwp 1 D P Sw cs Pay (cut 1) (.run h) Φ := by
   iintro ⟨Hpc, Hra, Hrun, Hc, Hbirth, #Hst⟩
   iapply pwp_pcoind (parentHyp_pwp (D := D) (Nst := Nst) hP hA hB hy hSw hK)
@@ -252,21 +246,14 @@ theorem parent_spec (hP : Contains P parentCode) (hA : Contains P procACode)
   iexact Hra
 
 /-- The initial continuation of process `0`: resumed at the prologue on any hart with its
-payload, from its counter, the child's birth resources and the state invariant of process `1`. -/
+payload, from its counter, the child's birth resources and the state invariant of process `1`
+(`parent_spec`, by `resume_of_kwp`). -/
 theorem parent_resume (hP : Contains P parentCode) (hA : Contains P procACode)
     (hB : Contains P procBCode) (hy : Contains P (yieldCode sw)) (hSw : Sw sw)
     (hK : KernelCtx cs Pay) :
-    iprop((∃ v, Cell.mem (cntAddr 0) ↦ₘ v) ∗ childBirth ∗ stInv Nst 1) ⊢
-      resume 1 P Pay (fun a => kwp 1 D P Sw cs Pay a.1 a.2.1 a.2.2) (ctxAddr 0) aParent := by
-  iintro ⟨Hc, Hbirth, #Hst⟩ %h Hpc Hra Hctx HB Hpay
-  rw [hK.pay_proc 0 h Nat.zero_lt_two]
-  iapply parent_spec hP hA hB hy hSw hK (r := aParent)
-  iframe Hpc Hra Hc Hbirth Hst
-  isplitl [Hpay]
-  · iexact Hpay
-  isplitl [Hctx]
-  · iexists _; iexact Hctx
-  · iexact HB
+    iprop((∃ v, MCell.mem (cntAddr 0) ↦ₘ v) ∗ childBirth ∗ stInv Nst 1) ⊢
+      resume 1 P Pay (fun a => kwp 1 D P Sw cs Pay a.1 a.2.1 a.2.2) (ctxAddr 0) aParent :=
+  resume_of_kwp hK Nat.zero_lt_two fun _ => parent_spec hP hA hB hy hSw hK
 
 /-! ## The program -/
 
@@ -304,7 +291,7 @@ theorem forkProg_parent : Contains forkProg parentCode := by unfold Contains; de
 `1`'s state cell at `1` (running: not runnable, and nobody runs it), process `0`'s save cell at the
 parent's prologue, every other cell `0` (both harts at the scheduler, interrupts off, process `0`
 runnable, the ghost tokens present). -/
-def forkVal : Cell → Nat
+def forkVal : MCell → Nat
   | .reg h .tp => sctxAddr h
   | .mem 21 => 1
   | .mem 30 => aParent
@@ -314,38 +301,22 @@ def forkVal : Cell → Nat
 def forkInit : MState := fun c => some (forkVal c)
 
 /-- The content of a cell of the initial state. -/
-theorem forkInit_eq {l : Cell} {v : Nat} (h : forkInit l = some v) : v = forkVal l :=
+theorem forkInit_eq {l : MCell} {v : Nat} (h : forkInit l = some v) : v = forkVal l :=
   (Option.some.inj h).symm
 
-/-- **The initialisation.** From the initial cells (those of the cooperative kernel,
-`coopCells`), allocate the two state invariants (rank `0`: process `0` runnable with `tokA` of its
-context, process `1` running) and the store (rank `1`: the schedulers' slots and the child's hold
-`tokA`; the parent's holds its initial record, from `parent_resume`, which keeps the child's
-birth resources); `boot` is then safe against the interface (`boot_spec`), hence a weakest
-precondition against the empty interface at the empty hypothesis over `coopDom` (`store_wp`). -/
+/-- **The initialisation**, from the initial cells (those of the cooperative kernel,
+`coopCells`): `boot_wp`, with process `0` runnable with `tokA` of its context and process `1`
+running; the slot of process `0` holds its initial record, from `parent_resume`, which keeps the
+child's birth resources and the state invariant of process `1`, and the child's holds `tokA` of
+its context. -/
 theorem fork_wp [Stratified D] {Φ : Empty → KProp Nat U} :
     iprop([∗list] l ∈ coopCells, ∃ v, ⌜forkInit l = some v⌝ ∗ l ↦ₘ v) ⊢
       fupd coopDom (dec D) coopDom coopDom
         (pwp coopDom (dec D) ∅ ⊥ coopDom (.boot : MExpr forkProg) Φ) := by
-  iintro ⟨⟨%v1, %e1, Hpc0⟩, ⟨%v2, %e2, Hie0⟩, ⟨%ve, -, Hepc0⟩, ⟨%v3, -, Ha00⟩, ⟨%v4, -, Ht00⟩,
-    ⟨%v5, -, Hk00⟩, ⟨%v6, -, Hra0⟩, ⟨%v7, %e7, Htp0⟩, ⟨%v8, -, Hcur0⟩, ⟨%v9, -, Hsv0⟩,
-    ⟨%v10, %e10, HB0⟩, ⟨%v11, %e11, HA0⟩,
-    ⟨%w1, %f1, Hpc1⟩, ⟨%w2, %f2, Hie1⟩, ⟨%we, -, Hepc1⟩, ⟨%w3, -, Ha01⟩, ⟨%w4, -, Ht01⟩,
-    ⟨%w5, -, Hk01⟩, ⟨%w6, -, Hra1⟩, ⟨%w7, %f7, Htp1⟩, ⟨%w8, -, Hcur1⟩, ⟨%w9, -, Hsv1⟩,
-    ⟨%w10, %f10, HB1⟩, ⟨%w11, %f11, HA1⟩,
-    ⟨%s0, %g0, Hst0⟩, ⟨%t0, %k0, HAp0⟩, ⟨%s1, %g1, Hst1⟩, ⟨%t1, %k1, HAp1⟩,
+  refine bigSepL_append.1.trans ?_
+  iintro ⟨Hsched, ⟨%s0, %g0, Hst0⟩, ⟨%t0, %k0, HAp0⟩, ⟨%s1, %g1, Hst1⟩, ⟨%t1, %k1, HAp1⟩,
     ⟨%c0, %d0, Hctx0⟩, ⟨%u0, %j0, HBp0⟩, ⟨%c1, -, Hctx1⟩, ⟨%u1, %j1, HBp1⟩,
     ⟨%n0, -, Hc0⟩, ⟨%n1, -, Hc1⟩, ⟨%x1, -, Hx1⟩, -⟩
-  obtain rfl : v1 = aSched := forkInit_eq e1
-  obtain rfl : v2 = 0 := forkInit_eq e2
-  obtain rfl : v7 = sctxAddr 0 := forkInit_eq e7
-  obtain rfl : v10 = 0 := forkInit_eq e10
-  obtain rfl : v11 = 0 := forkInit_eq e11
-  obtain rfl : w1 = aSched := forkInit_eq f1
-  obtain rfl : w2 = 0 := forkInit_eq f2
-  obtain rfl : w7 = sctxAddr 1 := forkInit_eq f7
-  obtain rfl : w10 = 0 := forkInit_eq f10
-  obtain rfl : w11 = 0 := forkInit_eq f11
   obtain rfl : s0 = 0 := forkInit_eq g0
   obtain rfl : t0 = 0 := forkInit_eq k0
   obtain rfl : s1 = 1 := forkInit_eq g1
@@ -353,63 +324,32 @@ theorem fork_wp [Stratified D] {Φ : Empty → KProp Nat U} :
   obtain rfl : c0 = aParent := forkInit_eq d0
   obtain rfl : u0 = 0 := forkInit_eq j0
   obtain rfl : u1 = 0 := forkInit_eq j1
-  have hst : NSet.Subset (nspace (0 : Nat) stateN) coopDom := fun k hk =>
-    Or.inl (nspace_subset_cut Nat.zero_lt_one k hk)
-  have hstore : NSet.Subset (nspace (1 : Nat) storeN) coopDom := fun _ hk => Or.inr hk
-  -- the state invariants: process `0` runnable, process `1` running (it does not exist yet)
-  imod stInv_alloc (D := D) (E := coopDom) (fun l => exists_not_mem l) hst 0 $$ [Hst0 HAp0]
-    with #HI0
-  · iexists 0
-    iframe Hst0
-    ileft
-    iframe HAp0
-    ipureintro; rfl
-  imod stInv_alloc (D := D) (E := coopDom) (fun l => exists_not_mem l) hst 1 $$ [Hst1]
-    with #HI1
-  · iexists 1
-    iframe Hst1
-    iright
-    ipureintro; rfl
-  -- the store: the schedulers' slots and the child's hold `tokA`; the parent's its initial
-  -- record, which keeps the child's birth resources
-  imod store_alloc (D := D) (P := forkProg) (Sw := IsSwtch forkProg) (cs := coopCs)
-    (Pay := coopPay) (E := coopDom) (fun l => exists_not_mem l) hstore
-    $$ [HA0 HA1 Hctx0 HBp0 Hc0 Hctx1 HBp1 Hc1 Hx1 HAp1] with #HS
-  · isplitl [HA0]
-    · iright; iexact HA0
-    isplitl [HA1]
-    · iright; iexact HA1
-    isplitl [Hctx0 HBp0 Hc0 Hctx1 HBp1 Hc1 Hx1]
-    · ileft
-      iframe HBp0
-      iexists aParent
-      iframe Hctx0
-      iapply parent_resume forkProg_parent forkProg_procA forkProg_procB forkProg_yield
-        forkProg_swtch kernelCtx_coop
-      isplitl [Hc0]
-      · iexists _; iexact Hc0
-      isplitl [Hctx1 HBp1 Hc1 Hx1]
-      · isplitl [Hctx1]
-        · iexists _; iexact Hctx1
-        iframe HBp1
-        isplitl [Hc1]
-        · iexists _; iexact Hc1
-        · iexists _; iexact Hx1
-      · iexact HI1
-    isplitl [HAp1]
-    · iright; iexact HAp1
-    iempintro
-  imodintro
-  iapply store_wp_swtch (cs := coopCs) (Pay := coopPay)
-  isplitr
-  · iexact HS
-  iapply boot_spec forkProg_sched forkProg_swtch kernelCtx_coop (Nst := stateN)
-  iframe Hpc0 Hpc1 HI0 HI1
-  isplitl [Hie0 Hepc0 Ha00 Ht00 Hk00 Hra0 Htp0 Hcur0 Hsv0 HB0]
-  · iapply schedRes_intro
-    iframe Hie0 Hepc0 Ha00 Ht00 Hk00 Hra0 Htp0 Hcur0 Hsv0 HB0
-  · iapply schedRes_intro
-    iframe Hie1 Hepc1 Ha01 Ht01 Hk01 Hra1 Htp1 Hcur1 Hsv1 HB1
+  iapply boot_wp (σ := forkInit) forkProg_sched forkProg_swtch kernelCtx_coop swtch_linked
+    (by decide)
+  iframe Hsched
+  isplitl [Hst0 HAp0]
+  · iapply stBody_runnable; iframe Hst0 HAp0
+  isplitl [Hst1]
+  · iapply stBody_running; iexact Hst1
+  iintro - #HI1
+  isplitl [Hctx0 HBp0 Hc0 Hctx1 HBp1 Hc1 Hx1]
+  · ileft
+    iframe HBp0
+    iexists aParent
+    iframe Hctx0
+    iapply parent_resume forkProg_parent forkProg_procA forkProg_procB forkProg_yield
+      forkProg_swtch kernelCtx_coop
+    isplitl [Hc0]
+    · iexists _; iexact Hc0
+    isplitl [Hctx1 HBp1 Hc1 Hx1]
+    · isplitl [Hctx1]
+      · iexists _; iexact Hctx1
+      iframe HBp1
+      isplitl [Hc1]
+      · iexists _; iexact Hc1
+      · iexists _; iexact Hx1
+    · iexact HI1
+  · iright; iexact HAp1
 
 /-! ## The closed world -/
 
@@ -417,7 +357,8 @@ theorem fork_wp [Stratified D] {Φ : Empty → KProp Nat U} :
 after the child is created, no thread of any reachable configuration is stuck. -/
 theorem fork_safe (es' : List (MExpr forkProg)) (σ' : MState)
     (hsteps : ([.boot], forkInit) -·->ₜₚ* (es', σ')) : ∀ e' ∈ es', NotStuck (e', σ') :=
-  safe_of_wp (ls := coopCells) (by decide) (fun _ _ => Option.some_ne_none _) fork_wp es' σ' hsteps
+  safe_of_wp (ls := coopCells) (by decide) (fun _ _ => Option.some_ne_none _)
+    (fork_wp (D := coopDec)) es' σ' hsteps
 
 end NoStepIndex.Kernel
 

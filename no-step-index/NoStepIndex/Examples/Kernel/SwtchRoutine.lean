@@ -11,9 +11,10 @@ switch is the routine
     asw + 2:  ret               ; pc := ra
 
 (`routineCode asw`), with the same net effect. Its switch points are the entries of the routine
-(`RoutineAt P`): the interface is `storeIface` at `Sw := RoutineAt P`, and every client lemma of
-the store, which takes the switch points as a parameter (`Sched.lean`, `Coop.lean`, ...), holds
-for it as it is.
+(`RoutineAt P`; a program that contains `routineCode asw` has one at `asw`,
+`RoutineAt.of_contains`): the interface is `storeIface` at `Sw := RoutineAt P`, and every client
+lemma of the store, which takes the switch points as a parameter (`Sched.lean`, `Coop.lean`,
+...), holds for it as it is.
 
 **Linking** (`routine_linked`): the switch is implemented over `cut b ∪ nspace b N` by the three
 real steps of the routine, at the pair `(linked ∨ pwp, pwp)` of the machine rules (`pwp_hstep`):
@@ -26,7 +27,7 @@ The exchange cannot happen before the `store`: the record of `old` says that its
 the return address, which is true only after the `store`. It cannot happen after the `load`,
 which reads the target's save cell, held by the target's record in the store. So it is at the
 `store`, after its write, or at the `load`, before its read. Here it is at the `load`, whose rule
-`step_load_fupd_ex` chooses the content of the target's save cell once the store is open.
+`step_load_fupd_exists` chooses the content of the target's save cell once the store is open.
 
 `store_wp_routine` is `store_wp` for the routine. -/
 
@@ -52,6 +53,11 @@ structure RoutineAt (P : Program) (asw : Nat) : Prop where
   load : P.instr (asw + 1) = some (.load .ra .t0 0)
   /-- `ret` last. -/
   ret : P.instr (asw + 2) = some .ret
+
+/-- A program that contains the routine at `asw` has the entry of the routine at `asw`. -/
+theorem RoutineAt.of_contains {P : Program} {asw : Nat} (h : Contains P (routineCode asw)) :
+    RoutineAt P asw :=
+  ⟨h.get (by simp [routineCode]), h.get (by simp [routineCode]), h.get (by simp [routineCode])⟩
 
 /-! ## Linking -/
 
@@ -81,8 +87,6 @@ theorem routine_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : 
   obtain rfl : e = .run h := he
   obtain rfl : Φ = post0 := post_eq Φ
   have hret : P.instr (asw + 1 + 1) = some .ret := hr.ret
-  have hTS : NSet.Subset (nspace b N) (NSet.union (cut b) (nspace b N)) :=
-    fun _ hk => Or.inr hk
   -- `store ra a0 0`: the return address into the caller's own save cell
   iapply step_store pwp_hstep (rs := .ra) (rb := .a0) (off := 0) (v := aret) (x := old) (m := v)
     hr.store
@@ -90,9 +94,9 @@ theorem routine_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : 
   iintro ⟨Hpc, Hie, Hra, Ha0, Hold⟩
   iright
   -- `load ra t0 0`, with the store opened: the logical switch
-  iapply step_load_fupd_ex pwp_hstep (rd := .ra) (rb := .t0) (off := 0) (v := aret) (x := new)
+  iapply step_load_fupd_exists pwp_hstep (rd := .ra) (rb := .t0) (off := 0) (v := aret) (x := new)
     (E' := NSet.diff E (nspace b N)) hr.load
-  imod store_acc hTS hE $$ HR with ⟨Hst, Hclose⟩
+  imod store_acc (NSet.subset_union_right _ _) hE $$ HR with ⟨Hst, Hclose⟩
   icases slots_exchange hold hnew $$ [Hst HB HA] with ⟨HAo, HBn, ⟨%m, Hmn, Hresn⟩, Hback⟩
   · iframe Hst HB HA
   imodintro

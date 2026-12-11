@@ -57,7 +57,6 @@ import NoStepIndex.Tower.Cut
 import NoStepIndex.Tower.Invariants
 import NoStepIndex.Tower.WorldOrder
 import NoStepIndex.Tower.Heap
-import NoStepIndex.Tower.FitsTac
 import NoStepIndex.Tower.Adequacy
 import NoStepIndex.Tower.Saved
 import NoStepIndex.Tower.Block
@@ -106,6 +105,7 @@ import NoStepIndex.Examples.Kernel.Rules
 import NoStepIndex.Examples.Kernel.Smoke
 import NoStepIndex.Examples.Kernel.Store
 import NoStepIndex.Examples.Kernel.Sched
+import NoStepIndex.Examples.Kernel.Boot
 import NoStepIndex.Examples.Kernel.Coop
 import NoStepIndex.Examples.Kernel.Preempt
 import NoStepIndex.Examples.Kernel.Fork
