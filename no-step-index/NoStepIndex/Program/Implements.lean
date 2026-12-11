@@ -379,8 +379,8 @@ mask that contains `T` continue only at masks that contain `T` (`Iface.KeepsName
 continuations, with the handles, are then in the linked family (`linked_intro`), and the
 operation is issued again against `J`, or against any composable interface that contains `J`
 (`CallSpec.pwp_link_residual_names_le`, which also needs `J` to frame the persistent handles into
-its continuations; `CallSpec.pwp_link_residual_names` with `J` itself). The empty interface, unions, the
-interfaces of first-order call specifications and families keep every set of names
+its continuations; `CallSpec.pwp_link_residual_names` with `J` itself). The empty interface,
+unions, the interfaces of first-order call specifications and families keep every set of names
 (`Iface.keepsNames_empty`, `Iface.keepsNames_union`, `CallSpec.keepsNames_iface`,
 `Iface.keepsNames_family`); the interface of a call specification keeps `T` when its callbacks at
 a mask that contains `T` are at masks that contain `T` (`CallSpec.keepsNames_iface_of`). An

@@ -25,10 +25,10 @@ them (`generated_known`). There are two rules and they are converse to each othe
 
 Coinduction proves a family of claims together, each of them at the global knowledges that
 contain the family (`known_coind`; for one claim, `known_fix`; along a map of claims,
-`known_coind_map`, which is how a library proves its claims inside a larger type of claims). Only the inclusion
-`known ≤ V known` holds in general (`Lattice.exists_gfp_env_ne`); it is an equivalence where
-`V` is monotone on the global knowledges (`known_exact`), and `known` is the greatest fixed
-point of a monotone `V` (`known_eq_gfp`).
+`known_coind_map`, which is how a library proves its claims inside a larger type of claims).
+Only the inclusion `known ≤ V known` holds in general (`Lattice.exists_gfp_env_ne`); it is an
+equivalence where `V` is monotone on the global knowledges (`known_exact`), and `known` is the
+greatest fixed point of a monotone `V` (`known_eq_gfp`).
 
 What a proof of a claim knows of the knowledge `G` it is proved against is that it is generated:
 it contains what is known, and it has every property that `V` and meets preserve

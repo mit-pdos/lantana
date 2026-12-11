@@ -49,7 +49,8 @@ A complete lattice `L` of *knowledges*, an operator `V : L → L` with no law (`
   `(known A₁ V₁, known A₂ (V₂ (known A₁ V₁)))` is consistent (`tri_consistent`) and contains
   the greatest robust knowledge of the product (`known_tri_fst`, `known_tri_snd_le`), strictly
   in general (`exists_known_tri_snd_ne`): a lower stratum is known exactly, not robustly. Along
-  a well-founded order this is `knownStrat` (`knownStrat_eq`, `knownStrat_consistent`). If no
+  a well-founded order this is `knownStrat` (`knownStrat_eq`, `knownStrat_consistent`,
+  `knownStrat_generated_consistent`). If no
   stratum mentions itself the stratified knowledge is the unique solution
   (`knownStrat_eq_of_const`, `eq_knownStrat_of_const`): recursion on the rank.
 * Closing. A judgment relative to a knowledge has moves that the knowledge licenses; it is a
@@ -424,6 +425,14 @@ theorem knownStrat_consistent (r : I)
   have e := knownStrat_eq (hwf := hwf) (A := A) (V := V) r
   rw [e] at h ⊢
   exact known_consistent h
+
+/-- With the generated knowledges at every rank, the stratified knowledge is consistent at every
+rank, with no hypothesis. -/
+theorem knownStrat_generated_consistent (r : I) :
+    knownStrat hwf (fun r below => Generated (V r below)) V r ≤
+      V r (fun s _ => knownStrat hwf (fun r below => Generated (V r below)) V s)
+        (knownStrat hwf (fun r below => Generated (V r below)) V r) :=
+  knownStrat_consistent r (by rw [knownStrat_eq]; exact generated_known)
 
 /-- If no rank mentions itself, the stratified knowledge solves the recursion on the rank. -/
 theorem knownStrat_eq_of_const {V₀ : ∀ r, (∀ s, lt s r → C s) → C r} (r : I) :
