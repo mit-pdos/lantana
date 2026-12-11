@@ -40,6 +40,10 @@ systems (Hur, Dreyer, Neis, Vafeiadis, POPL 2012).
   and meets preserve (induction on `Lattice.Generated`). What is known is consistent with no
   hypothesis (`Claims.known_consistent`), so its claims are weakest preconditions
   (`Claims.known_pwp`, `Claims.known_gwp_run`).
+* **Larger worlds.** A claim that is known runs in every larger world, with no licence
+  (`Claims.known_gwp_weaken`), and is known for another family of claims over a larger world
+  whose postcondition is weaker (`Claims.known_le_known`). A level of the tower uses the claims
+  of a lower level in these two ways (`NoStepIndex/Examples/Claims/TwoLevels.lean`).
 
 Total correctness is outside this file: closing is a coinduction on the calls of claims, and a
 claim that runs itself through an invariant (Landin's knot) is consistent. The claims of total
@@ -326,21 +330,70 @@ theorem known_pwp [J.Composable] [J.PersFrame] :
       (A.post (A.known S J) c) :=
   known_consistent.pwp c
 
+/-- **A claim that is known runs in every larger world**: over a domain and at a decoder that
+extend those at what is known (`SubWorld`), at all hypotheses, against any interface that
+contains the ambient one, at any mask that contains the mask of the claim. No licence: a level of
+the tower runs the claims of a lower level in this way (`known_pwp`, then `pwp_weaken_wand`). -/
+theorem known_gwp_weaken [J.Composable] [J.PersFrame] {S' : NSet Nm} {d' : K → PROP}
+    {J' : Iface PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm}
+    {Φ : Val → PROP} (hw : SubWorld S (A.dec (A.known S J)) S' d') (hJ : J ≤ J')
+    (hE : NSet.Subset (A.mask c) E) :
+    A.known S J c ∗ (∀ v, A.post (A.known S J) c v -∗ Φ v) ⊢ gwp S' d' J' r g E (A.expr c) Φ :=
+  (sep_mono_left known_pwp).trans <|
+    (pwp_weaken_wand (X := g) hw hJ hE).trans (gwp_hyp_mono (fun _ => false_elim) fun _ => .rfl)
+
+/-- A claim that is known runs in every larger world at its own postcondition. -/
+theorem known_gwp_weaken_post [J.Composable] [J.PersFrame] {S' : NSet Nm} {d' : K → PROP}
+    {J' : Iface PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm}
+    (hw : SubWorld S (A.dec (A.known S J)) S' d') (hJ : J ≤ J')
+    (hE : NSet.Subset (A.mask c) E) :
+    A.known S J c ⊢ gwp S' d' J' r g E (A.expr c) (A.post (A.known S J) c) :=
+  (sep_emp.2.trans (sep_mono_right (forall_intro fun _ => wand_intro emp_sep.1))).trans
+    (known_gwp_weaken hw hJ hE)
+
 /-- **Use, in a proof.** A claim that is known is run at all hypotheses, against any interface
-that contains the ambient one. -/
+that contains the ambient one (`known_gwp_weaken` in the same world). -/
 theorem known_gwp_run [J.Composable] [J.PersFrame]
     {J' : Iface PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm}
     {Φ : Val → PROP} (hJ : J ≤ J') (hE : NSet.Subset (A.mask c) E) :
     A.known S J c ∗ (∀ v, A.post (A.known S J) c v -∗ Φ v) ⊢
       gwp S (A.dec (A.known S J)) J' r g E (A.expr c) Φ :=
-  known_consistent.gwp_run hJ hE
+  known_gwp_weaken (SubWorld.refl _ _) hJ hE
 
 /-- Running a claim that is known at its own postcondition. -/
 theorem known_gwp_run_post [J.Composable] [J.PersFrame]
     {J' : Iface PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm}
     (hJ : J ≤ J') (hE : NSet.Subset (A.mask c) E) :
     A.known S J c ⊢ gwp S (A.dec (A.known S J)) J' r g E (A.expr c) (A.post (A.known S J) c) :=
-  known_consistent.gwp_run_post hJ hE
+  known_gwp_weaken_post (SubWorld.refl _ _) hJ hE
+
+/-- **A claim that is known for one family is known for another**, over a larger world: if the
+other family `A'` has the claim `c'` about the same expression at a larger mask, and at each of
+its global knowledges `G'` its world extends the world at what is known for `A`, its interface
+contains the ambient interface of `A`, and its postcondition is weaker. The validity of `c` at
+what is known for `A` (`known_consistent`) is moved to the validity of `c'` at `G'`: the step to
+the larger world (`wpPre_mono_world_post`), and the judgment after the step, whose licence is
+closed first (`Consistent.pwp_close`), to the larger world (`pwp_weaken`). A level of the tower
+takes the claims of a lower level in this way. -/
+theorem known_le_known [J.Composable] [J.PersFrame] {C' : Type _}
+    {A' : Claims PROP Nm K Expr Val C'} {S' : NSet Nm} {J' : Iface PROP Nm Expr Val} {c' : C'}
+    (he : A'.expr c' = A.expr c) (hE : NSet.Subset (A.mask c) (A'.mask c'))
+    (hw : ∀ G', A'.Global S' J' G' → SubWorld S (A.dec (A.known S J)) S' (A'.dec G'))
+    (hJ : ∀ G', A'.Global S' J' G' → J ≤ A'.iface J' G')
+    (hpost : ∀ G', A'.Global S' J' G' → ∀ v, A.post (A.known S J) c v ⊢ A'.post G' c' v) :
+    A.known S J c ⊢ A'.known S' J' c' := by
+  refine known_intro fun G' hG' => (known_consistent c).trans ?_
+  have hW : ∀ (E₁ E₂ : NSet Nm) (e : Expr) (Φ₁ Φ₂ : Val → PROP), NSet.Subset E₁ E₂ →
+      (∀ v, Φ₁ v ⊢ Φ₂ v) →
+      pwp S (A.dec (A.known S J)) (A.iface J (A.known S J)) ⊥ E₁ e Φ₁ ⊢
+        pwp S' (A'.dec G') (A'.iface J' G') ⊥ E₂ e Φ₂ := fun _ _ _ _ _ h hΦ =>
+    known_consistent.pwp_close.trans <| (gwp_mono hΦ).trans (pwp_weaken (hw G' hG') (hJ G' hG') h)
+  unfold valid
+  rw [he]
+  refine fupd_wpPre.trans (Entails.trans ?_ fupd_intro)
+  exact wpPre_mono_world_post (hw G' hG').fupd_le hE (hpost G' hG')
+    (fun e => hW _ _ e _ _ hE (hpost G' hG'))
+    (fun e _ => hW _ _ e _ _ (hw G' hG').subset fun _ => .rfl)
 
 end Claims
 

@@ -12,8 +12,9 @@ precondition `twp` (`NoStepIndex/Program/Total/Judgment.lean`). It contains the 
 `docs/positive-recursion-and-wp-inside-invariants.md`, §1 and §6): the step functional of
 Iris's weakest precondition with every later modality dropped. With it:
 
-* its monotonicity in the family (`wpPre_mono`) and in the world (`wpPre_mono_world`), and the
-  absorption of a masked update (`fupd_wpPre`);
+* its monotonicity in the family (`wpPre_mono`), in the world (`wpPre_mono_world`) and in the
+  world and the postcondition at once (`wpPre_mono_world_post`), and the absorption of a masked
+  update (`fupd_wpPre`);
 * one pure step into any family (`wpPre_lift_pure_det_step`, and `wpPre_pure_step` for a step
   given as a pure step, with its converse `wpPre_pure_step_elim`), for proofs by coinduction and
   by induction; the step of a one-step `PureExec` instance (`PureExec.one_step`);
@@ -113,20 +114,21 @@ theorem fupd_wpPre : fupd S d E E (wpPre S d W (E, e, Φ)) ⊢ wpPre S d W (E, e
     iapply H
     iexact HSI
 
-/-- Monotonicity of the step functional in its world: the domain and the decoder may change as
-long as every masked update of the first is one of the second (`hfupd`), the mask may grow
-(`hE`), and the family may change as long as the reduct (`hW`, at the old and the new mask) and
-the forked threads (`hfork`, at the old and the new domain) are carried over. -/
-theorem wpPre_mono_world {S' : NSet Nm} {d' : K → PROP}
-    {W' : NSet Nm × Expr × (Val → PROP) → PROP} {E' : NSet Nm}
+/-- Monotonicity of the step functional in its world and its postcondition: the domain and the
+decoder may change as long as every masked update of the first is one of the second (`hfupd`),
+the mask may grow (`hE`), the postcondition may be weakened (`hΦ`), and the family may change as
+long as the reduct (`hW`, at the old and the new mask and postcondition) and the forked threads
+(`hfork`, at the old and the new domain) are carried over. -/
+theorem wpPre_mono_world_post {S' : NSet Nm} {d' : K → PROP}
+    {W' : NSet Nm × Expr × (Val → PROP) → PROP} {E' : NSet Nm} {Φ' : Val → PROP}
     (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
-    (hE : NSet.Subset E E') (hW : ∀ e Φ, W (E, e, Φ) ⊢ W' (E', e, Φ))
+    (hE : NSet.Subset E E') (hΦ : ∀ v, Φ v ⊢ Φ' v) (hW : ∀ e, W (E, e, Φ) ⊢ W' (E', e, Φ'))
     (hfork : ∀ e Φ, W (S, e, Φ) ⊢ W' (S', e, Φ)) :
-    wpPre S d W (E, e, Φ) ⊢ wpPre S' d' W' (E', e, Φ) := by
+    wpPre S d W (E, e, Φ) ⊢ wpPre S' d' W' (E', e, Φ') := by
   cases h : toVal e with
   | some v =>
     rw [wpPre_of_toVal_some h, wpPre_of_toVal_some h]
-    exact (hfupd _ _ _).trans (fupd_mask_mono hE)
+    exact ((hfupd _ _ _).trans (fupd_mask_mono hE)).trans (fupd_mono (hΦ v))
   | none =>
     rw [wpPre_of_toVal_none h, wpPre_of_toVal_none h]
     iintro H %σ HSI
@@ -150,6 +152,19 @@ theorem wpPre_mono_world {S' : NSet Nm} {d' : K → PROP}
       iexact H
     · iapply bigSepL_mono fun _ => hfork _ _
       iexact Hefs
+
+/-- Monotonicity of the step functional in its world (`wpPre_mono_world_post` at the same
+postcondition): the domain and the decoder may change as long as every masked update of the
+first is one of the second (`hfupd`), the mask may grow (`hE`), and the family may change as long
+as the reduct (`hW`, at the old and the new mask) and the forked threads (`hfork`, at the old and
+the new domain) are carried over. -/
+theorem wpPre_mono_world {S' : NSet Nm} {d' : K → PROP}
+    {W' : NSet Nm × Expr × (Val → PROP) → PROP} {E' : NSet Nm}
+    (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
+    (hE : NSet.Subset E E') (hW : ∀ e Φ, W (E, e, Φ) ⊢ W' (E', e, Φ))
+    (hfork : ∀ e Φ, W (S, e, Φ) ⊢ W' (S', e, Φ)) :
+    wpPre S d W (E, e, Φ) ⊢ wpPre S' d' W' (E', e, Φ) :=
+  wpPre_mono_world_post hfupd hE (fun _ => .rfl) (fun e => hW e Φ) hfork
 
 /-- A pure, deterministic step that forks no thread, into any family: the reduct, after a masked
 update, at the same mask. The rule of a pure step of a fixed point or a pre-fixed point
