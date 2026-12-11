@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Trace
+public import Lantana.BaseLogic.ClosedWorld
 
 /-! # A language whose steps emit events: the language, its world, its state interpretation
 
