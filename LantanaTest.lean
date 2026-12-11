@@ -15,7 +15,6 @@ public import LantanaTest.Crash
 public import LantanaTest.CrashGroup
 public import LantanaTest.CrashRegistry
 public import LantanaTest.Custody
-public import LantanaTest.CutPredicates
 public import LantanaTest.Events
 public import LantanaTest.Fairness
 public import LantanaTest.FairRules
@@ -28,13 +27,9 @@ public import LantanaTest.Interface
 public import LantanaTest.IrisIdioms
 public import LantanaTest.LeadsTo
 public import LantanaTest.LiftingShapes
-public import LantanaTest.LwpCut
-public import LantanaTest.LwpCutLift
-public import LantanaTest.LwpCutReg
 public import LantanaTest.Measure
 public import LantanaTest.Model
 public import LantanaTest.ModelAlloc
-public import LantanaTest.MUpdCut
 public import LantanaTest.Notation
 public import LantanaTest.OblForestRules
 public import LantanaTest.OFair

@@ -15,7 +15,6 @@ public import Lantana.Prelude.Ids
 public import Lantana.Algebra.Measure
 public import Lantana.ProgramLogic.TemporalClass
 public import Lantana.BaseLogic.Model.OPreds
-public import Lantana.BaseLogic.Model.Cut
 
 /-! # The obligation-forest interface
 
@@ -189,74 +188,6 @@ private theorem mphys_unfold : mphys (GF := GF) = Model.mphys := by
   funext n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P; exact mphys.eq_1 n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P
 
 end Updates
-
-/-! ## Over a cut
-
-The base update and the rounds over the domain cut at `b` (`InvDomain.cut b`) have a rank and
-lift to a domain that contains the cut. -/
-
-section Cut
-
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] {b t : GF.I}
-
-theorem fits_mupdBase_cut (hb : b ≤ t) (n : Nat) {P : IProp GF} (hP : Fits t P) :
-    Fits t (letI := InvDomain.cut b; mupdBase n P) := by
-  rw [@mupdBase_unfold GF Idx _ (InvDomain.cut b) _]; exact Model.fits_mupd_cut hb n hP
-
-theorem fits_mprog_cut (hb : b ≤ t) (n tc : Nat) (crashed : ThreadId → Prop)
-    (mv : Idx → CounterMove) (i : ThreadId) {P : IProp GF} (hP : Fits t P) :
-    Fits t (letI := InvDomain.cut b; mprog n tc crashed mv i P) := by
-  rw [@mprog_unfold GF Idx _ (InvDomain.cut b) _]
-  exact Model.fits_mprog_cut hb n tc crashed mv i hP
-
-theorem fits_mphys_cut (hb : b ≤ t) (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop)
-    {P : IProp GF} (hP : Fits t P) :
-    Fits t (letI := InvDomain.cut b; mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P) := by
-  rw [@mphys_unfold GF Idx _ (InvDomain.cut b) _]
-  exact Model.fits_mphys_cut hb n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ hP
-
-section HasRank
-
-variable {r : GF.I} {P : IProp GF} [HasRank P r] [e : RankEq (Rank.max b r) t]
-
-instance mupdBase_cut_hasRank {n : Nat} : HasRank (letI := InvDomain.cut b; mupdBase n P) t :=
-  ⟨fits_mupdBase_cut (e.eq ▸ Rank.le_max_left b r) n
-    (HasRank.fits_of_le (e.eq ▸ Rank.le_max_right b r))⟩
-
-instance mprog_cut_hasRank {n tc : Nat} {crashed : ThreadId → Prop} {mv : Idx → CounterMove}
-    {i : ThreadId} : HasRank (letI := InvDomain.cut b; mprog n tc crashed mv i P) t :=
-  ⟨fits_mprog_cut (e.eq ▸ Rank.le_max_left b r) n tc crashed mv i
-    (HasRank.fits_of_le (e.eq ▸ Rank.le_max_right b r))⟩
-
-instance mphys_cut_hasRank {n₁ n₂ tc₁ tc₂ : Nat} {crashed₁ crashed₂ : ThreadId → Prop} :
-    HasRank (letI := InvDomain.cut b; mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P) t :=
-  ⟨fits_mphys_cut (e.eq ▸ Rank.le_max_left b r) n₁ n₂ tc₁ tc₂ crashed₁ crashed₂
-    (HasRank.fits_of_le (e.eq ▸ Rank.le_max_right b r))⟩
-
-end HasRank
-
-variable [D : InvDomain GF] (hb : NSet.Subset (NoStepIndex.cut b) D.dom)
-include hb
-
-theorem mupdBase_lift_cut (n : Nat) (P : IProp GF) :
-    (letI := InvDomain.cut b; mupdBase n P) ⊢ mupdBase n P := by
-  rw [@mupdBase_unfold GF Idx _ (InvDomain.cut b) _, @mupdBase_unfold GF Idx _ D _]
-  exact Model.mupd_lift_cut hb n P
-
-theorem mprog_lift_cut (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
-    (i : ThreadId) (P : IProp GF) :
-    (letI := InvDomain.cut b; mprog n tc crashed mv i P) ⊢ mprog n tc crashed mv i P := by
-  rw [@mprog_unfold GF Idx _ (InvDomain.cut b) _, @mprog_unfold GF Idx _ D _]
-  exact Model.mprog_lift_cut hb n tc crashed mv i P
-
-theorem mphys_lift_cut (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop)
-    (P : IProp GF) :
-    (letI := InvDomain.cut b; mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P) ⊢
-      mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P := by
-  rw [@mphys_unfold GF Idx _ (InvDomain.cut b) _, @mphys_unfold GF Idx _ D _]
-  exact Model.mphys_lift_cut hb n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P
-
-end Cut
 
 /-! ## Notations -/
 

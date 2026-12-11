@@ -142,13 +142,12 @@ theorem set_thread_spec (L : Layer) (i : ThreadId) (l : Loc) (G : OblIds)
 
 end Register
 
-/-! Setting registers the invariant of the set flag, of rank zero, and opens invariants of ranks
-zero, one and two: it holds at every temporal layer that registers and over every domain with
-these three ranks, as `FlagStable.set_spec`. -/
+/-! Setting registers the invariant of the set flag, of rank zero; setting and waiting open the
+invariants of ranks zero, one and two: they hold over every domain with these three ranks, as
+`FlagStable.set_spec` and `FlagStable.wait_spec`. -/
 
-section RegisterAt
-variable [TemporalInterp Exp State Empty GF] [TemporalRegister Exp State Empty GF]
-  [InDomain GF Rank.zero] [InDomain GF (Rank.succ Rank.zero)]
+section Use
+variable [InDomain GF Rank.zero] [InDomain GF (Rank.succ Rank.zero)]
   [InDomain GF (Rank.succ (Rank.succ Rank.zero))]
 
 /-- `set` allocates the invariant of the set flag after its store. -/
@@ -198,15 +197,6 @@ theorem set_spec (L : Layer) (i : ThreadId) (l : Loc) (G : OblIds)
   iapply HΦ
   iframe
   iexact Hd
-
-end RegisterAt
-
-/-! Waiting registers nothing and opens the invariants of ranks zero, one and two: it holds at
-any temporal layer and over any domain with these three ranks. -/
-
-section Use
-variable [TemporalInterp Exp State Empty GF] [InDomain GF Rank.zero]
-  [InDomain GF (Rank.succ Rank.zero)] [InDomain GF (Rank.succ (Rank.succ Rank.zero))]
 
 /-- Waiting is fair at the layers whose funds are above the flag's witness layer. -/
 theorem wait_spec (L : Layer) (i : ThreadId) (l : Loc) (G : OblIds) (k : OblId)

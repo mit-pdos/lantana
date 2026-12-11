@@ -10,8 +10,6 @@ public import Lantana.Trace.GuaranteeRules
 public import Lantana.Trace.TemporalFormula
 public import Lantana.Trace.TemporalFormulaRun
 public import Lantana.Trace.TemporalFormulaRules
-public import Lantana.Trace.RegistryCut
-public import Lantana.Trace.CutReg
 public import Lantana.Trace.GuaranteeInfer
 public import Lantana.Trace.GuaranteeRec
 public import Lantana.Trace.GuaranteeSaved
