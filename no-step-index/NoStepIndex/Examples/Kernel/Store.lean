@@ -381,30 +381,6 @@ theorem store_acc [Stratified D] [PayFits b Pay] {S E : NSet (IName I)}
           fupd S (dec D) (NSet.diff E (nspace b N)) E emp)) :=
   invP_acc (D := D) (P := store b D P Sw cs Pay) hS hE
 
-omit [Rank I] in
-/-- Two distinct elements of a list, taken out of a big separating conjunction together, with
-the way to put them back. -/
-theorem bigSepL_mem_acc₂ {PROP : Type _} [BI PROP] {A : Type _} [DecidableEq A] {Φ : A → PROP}
-    {l : List A}
-    {x y : A} (hx : x ∈ l) (hy : y ∈ l) (hxy : x ≠ y) :
-    ([∗list] z ∈ l, Φ z) ⊢ Φ x ∗ Φ y ∗ (Φ x -∗ Φ y -∗ [∗list] z ∈ l, Φ z) := by
-  have hp := List.perm_cons_erase hx
-  have hy' : y ∈ l.erase x := (List.mem_erase_of_ne (Ne.symm hxy)).2 hy
-  refine (bigSepL_perm hp).1.trans ?_
-  refine Entails.trans ?_ (sep_mono_right (sep_mono_right
-    (wand_mono_right (wand_mono_right (bigSepL_perm hp).2))))
-  iintro ⟨Hx, Hl⟩
-  icases bigSepL_mem_acc hy' $$ Hl with ⟨Hy, Hback⟩
-  isplitl [Hx]
-  · iexact Hx
-  isplitl [Hy]
-  · iexact Hy
-  iintro Hx Hy
-  iapply bigSepL_cons.2
-  isplitl [Hx]
-  · iexact Hx
-  · iapply Hback $$ Hy
-
 /-- **The logical switch** on the slots of the store, from the context `old` to the context `new`
 (both in `cs`): for `tokB old` and `tokA new`, the slots give `tokA old`, `tokB new` and the record
 of `new`, and take the record of `old` back. The slot of `old` holds `tokA old`, since the caller
@@ -491,10 +467,8 @@ theorem deposit_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : 
         pwp (NSet.union (cut b) (nspace b N)) (dec D) ∅ (storeLinked b D P Sw cs Pay N) E e Φ := by
   unfold depositSpec
   iintro ⟨#HR, %c, %ad, %hc, Hm, HB, Hres, Hstep⟩
-  have hTS : NSet.Subset (nspace b N) (NSet.union (cut b) (nspace b N)) :=
-    fun _ hk => Or.inr hk
   iapply fupd_gwp
-  imod store_acc hTS hE $$ HR with ⟨Hst, Hclose⟩
+  imod store_acc (NSet.subset_union_right _ _) hE $$ HR with ⟨Hst, Hclose⟩
   icases bigSepL_mem_acc hc $$ Hst with ⟨Hs, Hback⟩
   icases Hs with (⟨-, HB'⟩ | HA)
   · iexfalso
@@ -527,10 +501,8 @@ theorem withdraw_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e :
         pwp (NSet.union (cut b) (nspace b N)) (dec D) ∅ (storeLinked b D P Sw cs Pay N) E e Φ := by
   unfold withdrawSpec
   iintro ⟨#HR, %c, %hc, HA, Hstep⟩
-  have hTS : NSet.Subset (nspace b N) (NSet.union (cut b) (nspace b N)) :=
-    fun _ hk => Or.inr hk
   iapply fupd_gwp
-  imod store_acc hTS hE $$ HR with ⟨Hst, Hclose⟩
+  imod store_acc (NSet.subset_union_right _ _) hE $$ HR with ⟨Hst, Hclose⟩
   icases bigSepL_mem_acc hc $$ Hst with ⟨Hs, Hback⟩
   icases Hs with (⟨⟨%ad, Hm, -⟩, HB⟩ | HA')
   · imod Hclose $$ [Hback HA] with -
@@ -605,11 +577,9 @@ theorem swtch_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : ME
   obtain ⟨he, hbE, hi, hold, hnew⟩ := hp
   obtain rfl : e = .run h := he
   obtain rfl : Φ = post0 := post_eq Φ
-  have hTS : NSet.Subset (nspace b N) (NSet.union (cut b) (nspace b N)) :=
-    fun _ hk => Or.inr hk
   iapply step_swtch_fupd_exists pwp_hstep (r := aret) (x := old) (y := new) (m₁ := v)
     (E' := NSet.diff E (nspace b N)) hi
-  imod store_acc hTS hE $$ HR with ⟨Hst, Hclose⟩
+  imod store_acc (NSet.subset_union_right _ _) hE $$ HR with ⟨Hst, Hclose⟩
   icases slots_exchange hold hnew $$ [Hst HB HA] with ⟨HAo, HBn, ⟨%m, Hmn, Hresn⟩, Hback⟩
   · iframe Hst HB HA
   imodintro

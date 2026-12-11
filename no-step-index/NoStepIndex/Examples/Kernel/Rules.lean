@@ -53,9 +53,9 @@ proof of its own; for `li rd n` with `rd ↦ v`, interrupts off and the masks un
     step_instr hstep hi (a' := a + 1) (ie' := none) (rest := [(.reg h rd, v, .write n)])
       (by exec_tac)
 
-The points-to assertions of a list of cells, each with its fraction (`cells`, `cellsK`, `cellsT`),
-unfold on a concrete list to separating conjunctions, so that the rule can be stated with the
-points-to assertions written out, as below. This file states the rules that the kernels use: one
+The points-to assertions of a list of cells, each with its fraction (`cells`, `cellsK`, `cellsT`,
+and the wands of them, `cellsW`), unfold on a concrete list to separating conjunctions (and
+wands), so that the rule can be stated with the points-to assertions written out, as below. This file states the rules that the kernels use: one
 per instruction with interrupts off and the masks unchanged (`step_li`, `step_addi`, ...); for the
 memory instructions, the masked rules with the content `m` of the memory cell chosen after the
 first masked update (`step_load_fupd_exists`, `step_casi_fupd_exists`, `step_store_fupd_exists`,
@@ -187,6 +187,28 @@ theorem cellsK_mono {l : List (Cell × Qp × Nat)} {Q Q' : PROP} (h : Q ⊢ Q') 
   induction l with
   | nil => exact h
   | cons c l ih => exact sep_mono_right ih
+
+/-- The wands of the points-to assertions of a list of cells (each with a fraction), then `Q`:
+`c₁ ↦{q₁} v₁ -∗ … -∗ cₙ ↦{qₙ} vₙ -∗ Q`. -/
+def cellsW : List (Cell × Qp × Nat) → PROP → PROP
+  | [], Q => Q
+  | c :: l, Q => iprop(c.1 ↦ₘ{c.2.1} c.2.2 -∗ cellsW l Q)
+
+omit [BIAffine PROP] in
+/-- The wands of a list of cells, applied to the cells. -/
+theorem cellsW_elim (l : List (Cell × Qp × Nat)) (Q : PROP) :
+    iprop(cellsW l Q ∗ cells l) ⊢ Q := by
+  induction l with
+  | nil => exact sep_emp.1
+  | cons c l ih =>
+    obtain ⟨c, q, v⟩ := c
+    refine (sep_mono_right (cells_cons c q v l).1).trans ?_
+    simp only [cellsW]
+    iintro ⟨HW, Hc, Hl⟩
+    iapply ih
+    isplitl [HW Hc]
+    · iapply HW $$ Hc
+    · iexact Hl
 
 variable {σ : MState}
 

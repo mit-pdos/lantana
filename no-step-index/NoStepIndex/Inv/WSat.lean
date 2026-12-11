@@ -380,3 +380,36 @@ theorem wsat_union {S T : NSet Nm} {d : K → PROP} (hST : NSet.Disjoint S T) :
       · iexact HlT
 
 end NoStepIndex
+
+/-! ## Big separating conjunctions
+
+An accessor for two elements of a big separating conjunction at once, as when two entries of a
+list of resources held by an invariant are used together (the slots of the old and the new
+context in a context switch, `Examples/Kernel/Store.lean`). -/
+
+namespace NoStepIndex
+open Iris BI BigSepL
+
+/-- Two distinct elements of a list, taken out of a big separating conjunction together, with
+the way to put them back. -/
+theorem bigSepL_mem_acc₂ {PROP : Type _} [BI PROP] {A : Type _} [DecidableEq A] {Φ : A → PROP}
+    {l : List A} {x y : A} (hx : x ∈ l) (hy : y ∈ l) (hxy : x ≠ y) :
+    ([∗list] z ∈ l, Φ z) ⊢ Φ x ∗ Φ y ∗ (Φ x -∗ Φ y -∗ [∗list] z ∈ l, Φ z) := by
+  have hp := List.perm_cons_erase hx
+  have hy' : y ∈ l.erase x := (List.mem_erase_of_ne (Ne.symm hxy)).2 hy
+  refine (bigSepL_perm hp).1.trans ?_
+  refine Entails.trans ?_ (sep_mono_right (sep_mono_right
+    (wand_mono_right (wand_mono_right (bigSepL_perm hp).2))))
+  iintro ⟨Hx, Hl⟩
+  icases bigSepL_mem_acc hy' $$ Hl with ⟨Hy, Hback⟩
+  isplitl [Hx]
+  · iexact Hx
+  isplitl [Hy]
+  · iexact Hy
+  iintro Hx Hy
+  iapply bigSepL_cons.2
+  isplitl [Hx]
+  · iexact Hx
+  · iapply Hback $$ Hy
+
+end NoStepIndex

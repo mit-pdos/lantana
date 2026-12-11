@@ -332,27 +332,6 @@ theorem uSlots_post {h : Nat} {ρ : UserRegs} {wr : Option (Reg × Nat)} {rest :
   · rfl
   · cases r <;> rfl
 
-/-- The wands of the points-to assertions of a list of cells (each with a fraction), then `Q`:
-`c₁ ↦{q₁} v₁ -∗ … -∗ cₙ ↦{qₙ} vₙ -∗ Q`. -/
-def cellsW : List (Cell × Qp × Nat) → KProp Nat U → KProp Nat U
-  | [], Q => Q
-  | c :: l, Q => iprop(c.1 ↦ₘ{c.2.1} c.2.2 -∗ cellsW l Q)
-
-/-- The wands of a list of cells, applied to the cells. -/
-theorem cellsW_elim (l : List (Cell × Qp × Nat)) (Q : KProp Nat U) :
-    iprop(cellsW l Q ∗ cells l) ⊢ Q := by
-  induction l with
-  | nil => exact sep_emp.1
-  | cons c l ih =>
-    obtain ⟨c, q, v⟩ := c
-    refine (sep_mono_right (cells_cons c q v l).1).trans ?_
-    simp only [cellsW]
-    iintro ⟨HW, Hc, Hl⟩
-    iapply ih
-    isplitl [HW Hc]
-    · iapply HW $$ Hc
-    · iexact Hl
-
 /-- The core rule with interrupts on (`step_instr_trap`), for an instruction of a process: its
 footprint is the three registers `ρ`, of which it writes `wr`, and the cells `rest`. The
 continuation is the conjunction of the instruction's case (the registers `ρ.upd wr`, the cells of

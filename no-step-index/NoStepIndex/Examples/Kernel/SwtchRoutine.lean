@@ -87,8 +87,6 @@ theorem routine_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : 
   obtain rfl : e = .run h := he
   obtain rfl : Φ = post0 := post_eq Φ
   have hret : P.instr (asw + 1 + 1) = some .ret := hr.ret
-  have hTS : NSet.Subset (nspace b N) (NSet.union (cut b) (nspace b N)) :=
-    fun _ hk => Or.inr hk
   -- `store ra a0 0`: the return address into the caller's own save cell
   iapply step_store pwp_hstep (rs := .ra) (rb := .a0) (off := 0) (v := aret) (x := old) (m := v)
     hr.store
@@ -98,7 +96,7 @@ theorem routine_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : 
   -- `load ra t0 0`, with the store opened: the logical switch
   iapply step_load_fupd_exists pwp_hstep (rd := .ra) (rb := .t0) (off := 0) (v := aret) (x := new)
     (E' := NSet.diff E (nspace b N)) hr.load
-  imod store_acc hTS hE $$ HR with ⟨Hst, Hclose⟩
+  imod store_acc (NSet.subset_union_right _ _) hE $$ HR with ⟨Hst, Hclose⟩
   icases slots_exchange hold hnew $$ [Hst HB HA] with ⟨HAo, HBn, ⟨%m, Hmn, Hresn⟩, Hback⟩
   · iframe Hst HB HA
   imodintro
