@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import NoStepIndex.Tower.Invariants
+public import NoStepIndex.Tower.WeakestPre
 
 /-! # Nested invariants and a weakest precondition inside an invariant
 

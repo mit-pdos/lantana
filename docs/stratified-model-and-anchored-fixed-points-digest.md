@@ -157,7 +157,7 @@ same holds of the result and of every forked thread.
 The logic is instantiated for HeapLang, with tactics for stepping through programs.
 
 *In Lean:* `wpPre`, `wp`, `twp`, `wp_coind`, `wp_pcoind`, `twp_ind`
-(`Program/WeakestPre.lean`); `Tower/Adequacy.lean`; `Tower/Cut.lean`; `Program/HeapLang.lean`.
+(`Program/WeakestPre.lean`); `Tower/Adequacy.lean`; `Tower/WeakestPre.lean`; `Program/HeapLang.lean`.
 
 ### 1.6 What is given up, and what comes back
 

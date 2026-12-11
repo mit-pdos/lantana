@@ -224,6 +224,8 @@ end Spec
 section Guarantee
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
+-- With `RankLe.max_left`, `GuarOf` enumerates the guarantees of every part of `mainRes`.
+attribute [-instance] NoStepIndex.RankLe.max_left in
 theorem guar_mainRes (i : ThreadId) : ⊢@{IProp GF} mainRes i ⊨ₜ gMain i := by
   unfold mainRes gMain
   exact (intoGuar_exists_ghost (hP := mainRes_hasRank i)

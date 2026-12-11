@@ -208,7 +208,7 @@ class GroupGS (GF : WorldSig) extends TemporalGS Exp St Empty GF where
 attribute [reducible, instance] GroupGS.factsG
 
 section
-open NoStepIndex hiding stateInterp
+open NoStepIndex
 variable {GF : WorldSig} [GroupGS GF]
 
 /-- The authoritative list of the facts. -/

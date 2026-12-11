@@ -10,9 +10,10 @@ public import NoStepIndex.Mask.FUpd
 
 `Mask.inv N P`, for a namespace `N` and a body `P` of rank `r` (`HasRank P r`), is the tower's
 `invP` at the local names of `↑N`: a tag at a name of rank `r` in `↑N`, of rank `Rank.succ r`
-(`HasRank.inv`). Lantana's rules without the later (`inv_alloc`, `inv_alloc_open`, `inv_acc`,
-`inv_acc_strong`, `inv_open_fupd`) hold when the rank `r` is in the domain (`InDomain G r`), and
-`iinv` opens the handle (`IntoInv`, `IntoAcc`). -/
+(`HasRank.inv`), and not of rank `r` (`not_fits_inv`; its floor at `r` is `False`, `floor_inv`).
+Lantana's rules without the later (`inv_alloc`, `inv_alloc_open`, `inv_acc`, `inv_acc_strong`,
+`inv_open_fupd`) hold when the rank `r` is in the domain (`InDomain G r`), and `iinv` opens the
+handle (`IntoInv`, `IntoAcc`). -/
 
 @[expose] public noncomputable section
 
@@ -57,6 +58,14 @@ variable {N : Namespace} {P Q R : IProp I B U} {r : I}
 
 instance inv_persistent [HasRank P r] : Persistent (inv N P) := by
   unfold inv; infer_instance
+
+/-- The floor at `r` of the handle of an invariant of rank `r` is `False` (`floor_invP`). -/
+theorem floor_inv [HasRank P r] : floor r (inv N P) ⊢ iprop(False) :=
+  floor_invP
+
+/-- The handle of an invariant of rank `r` does not fit at `r` (`not_fits_invP`). -/
+theorem not_fits_inv [HasRank P r] : ¬Fits r (inv N P) :=
+  not_fits_invP ((localNames_fresh N []).imp fun _ h => h.2)
 
 end Mask
 

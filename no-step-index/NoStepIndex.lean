@@ -38,10 +38,12 @@ public import NoStepIndex.Tower.IProp
 public import NoStepIndex.Tower.Registry
 public import NoStepIndex.Tower.Fits
 public import NoStepIndex.Tower.HasRank
+public import NoStepIndex.Tower.RankLe
 public import NoStepIndex.Tower.Decoder
 public import NoStepIndex.Tower.FitsFix
 public import NoStepIndex.Tower.Descent
 public import NoStepIndex.Tower.Cut
+public import NoStepIndex.Tower.WeakestPre
 public import NoStepIndex.Tower.Invariants
 public import NoStepIndex.Tower.Heap
 public import NoStepIndex.Tower.Adequacy

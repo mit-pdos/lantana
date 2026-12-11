@@ -486,27 +486,8 @@ end BigOps
 /-! ## Inference: `GuarOf` infers from the shape, `IntoGuar` checks against a target
 
 Both classes carry the rank found for their proposition; an instance for a connective takes
-the rank of its conclusion from the goal and its rank side conditions as `RankLe`. -/
-
-/-- `a ≤ b` between ranks, found by instance search. -/
-class RankLe {I : Type _} [Rank I] (a b : I) : Prop where
-  le : a ≤ b
-
-instance RankLe.refl {I : Type _} [Rank I] (a : I) : RankLe a a := ⟨Rank.le_rfl⟩
-
-instance RankLe.zero_le {I : Type _} [Rank I] (a : I) : RankLe Rank.zero a := ⟨Rank.zero_le a⟩
-
-instance RankLe.le_max_left {I : Type _} [Rank I] (a b c : I) [h : RankLe a b] :
-    RankLe a (Rank.max b c) :=
-  ⟨Rank.le_trans h.le (Rank.le_max_left b c)⟩
-
-instance RankLe.le_max_right {I : Type _} [Rank I] (a b c : I) [h : RankLe a c] :
-    RankLe a (Rank.max b c) :=
-  ⟨Rank.le_trans h.le (Rank.le_max_right b c)⟩
-
-instance RankLe.le_succ {I : Type _} [Rank I] (a b : I) [h : RankLe a b] :
-    RankLe a (Rank.succ b) :=
-  ⟨Rank.le_trans h.le (Rank.le_succ b)⟩
+the rank of its conclusion from the goal and its rank side conditions as `RankLe`
+(`NoStepIndex/Tower/RankLe.lean`). -/
 
 /-- The trace property inferred from the shape of `P`. -/
 class GuarOf (P : IProp GF) {s : GF.I} [HasRank P s]
