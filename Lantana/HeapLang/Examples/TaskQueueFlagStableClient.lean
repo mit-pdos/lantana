@@ -20,16 +20,16 @@ exports `isFlagTr x` of the stable flag, so once the flag is `1` it stays `1`
 
 namespace Lantana.HeapLang.Examples.TaskQueueFlagStableClient
 
-open Iris Iris.BI Iris.Std Lantana Lantana.HeapLang Lantana.Language
+open Iris Iris.BI Iris.Std NoStepIndex Lantana Lantana.HeapLang Lantana.Language
 open Lantana.HeapLang.Examples.Flag (v1)
 open Lantana.HeapLang.Examples.FlagStable (flagTk isFlag isFlagTr flagTrSpec)
 open Lantana.HeapLang.Examples.TicketLock (TicketLockG)
 open Lantana.HeapLang.Examples.Queue (QueueG QueueName)
-open Lantana.HeapLang.Examples.TaskQueue (isTaskQueue taskQueueTrSpec putPerm queueTasks)
-open Lantana.HeapLang.Examples.Task (TaskPred taskAt)
+open Lantana.HeapLang.Examples.TaskQueue (isTaskQueue taskQueueTrSpec putMeasure putCall putIface
+  taskQ)
 open Lantana.HeapLang.Examples.TaskQueueClient (decrReentrant main vArg returnN flagN ℓq ℓf ℓq_cond
   one_le_ℓf one_le_ℓf_succ mainPost rQueue tp0 σ0)
-open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
+open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal NoStepIndex.Lattice
 
 /-- The rank of the queue's tasks: that of `isFlag` of the stable flag. -/
 abbrev taskRank (GF : WorldSig) : GF.I := Rank.succ (Rank.succ (Rank.succ Rank.zero))
@@ -45,29 +45,44 @@ token, `k` without children, and the flag. -/
 abbrev decrRes (k : OblId) (x : Loc) (n : Int) : IProp GF :=
   iprop(Obl.fuel k ℓf (n.toNat : Measure) ∗ flagTk x k ∗ oblKids k ∅ ∗ isFlag x k ℓf)
 
-variable [FullDomain GF]
+variable [TicketLockG GF] [QueueG GF] [FullDomain GF]
 
-/-- The reentrant task, from the permission to put tasks of a class `J` that contains the task
-at every argument: with `n ≤ 0` it sets the flag, discharging its obligation `k`; else it puts
-the task at `n - 1` into the queue, moving `k` into the queue at the price of one of its `n`
-units of fuel. -/
-theorem decrReentrant_spec_putPerm (μp : Measure) : ∃ μ : Measure, ∀ (J : TaskPred GF Layer)
-    (ql : Val), (∀ k x n, J 1 (decrRes k x n) decrReentrant (vArg ql x n) {k}) →
-    ∀ (i : ThreadId) (G : OblIds) (p : Parent) (K : OblIds) (k : OblId) (x : Loc) (n : Int)
-      (C : List ECtxItem),
-    ⊢@{IProp GF} putPerm ql ℓq μp J -∗
-      l{{{ threadExpr i C hl(v(&decrReentrant) v(&(vArg ql x n))) ∗ thKids i G ∗
-          thCarriers i G ∗ ([∗set] g ∈ G, Obl.fuel g 1 μ) ∗ Par.kids p K ∗ ⌜{k} ⊆ K⌝ ∗
-          decrRes k x n }}}
-        hl(v(&decrReentrant) v(&(vArg ql x n))) @ i
-      l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ thKids i G ∗ thCarriers i G ∗
-        Par.kids p (K \ {k}) }}} := by
+/-- The reentrant task as client code against the queue `ql` (`taskQ`): with `n ≤ 0` it sets the
+flag, discharging its obligation `k`; else it calls `putTask` with the task at `n - 1`, moving
+`k` into the queue at the price of one of its `n` units of fuel, the task being stored as the
+floor of its judgment. By coinduction. -/
+theorem decrReentrant_taskQ : ∃ μ : Measure, ∀ (ql : Val) (i : ThreadId) (G : OblIds)
+    (p : Parent) (K : OblIds) (k : OblId) (x : Loc) (n : Int) (C : List ECtxItem)
+    (Φ : Val → IProp GF),
+    threadExpr i C hl(v(&decrReentrant) v(&(vArg ql x n))) ∗ thKids i G ∗ thCarriers i G ∗
+        ([∗set] g ∈ G, Obl.fuel g 1 μ) ∗ Par.kids p K ∗ ⌜{k} ⊆ K⌝ ∗ decrRes k x n ∗
+        (threadExpr i C hl(#()) ∗ thKids i G ∗ thCarriers i G ∗ Par.kids p (K \ {k}) -∗
+          Φ hl_val(#())) ⊢
+      taskQ (taskRank GF) ql ℓq (i, ⊤, hl(v(&decrReentrant) v(&(vArg ql x n))), Φ) := by
   obtain ⟨μs, hs⟩ := FlagStable.set_spec (GF := GF)
-  refine ⟨100 + (μs + μp), fun J ql hJ i G p K k x n C => ?_⟩
-  iintro #Hput %Φ !> ⟨HT, HKi, HG, HF, HK, %hK, Fk, Htk, Kk, #Hflag⟩ HΦ
+  refine ⟨100 + (μs + putMeasure (taskRank GF)), fun ql i G p K k x n C Φ => ?_⟩
+  refine lwpI_cofix_indexed (s := .NotStuck) (J := putIface (taskRank GF) ql ℓq) (r := ⊥)
+    (g := ⊥) (A := ThreadId × OblIds × Parent × OblIds × OblId × Loc × Int × List ECtxItem ×
+      (Val → IProp GF))
+    (I := fun (i, G, p, K, k, x, n, C, Φ) =>
+      iprop(threadExpr i C hl(v(&decrReentrant) v(&(vArg ql x n))) ∗ thKids i G ∗
+        thCarriers i G ∗ ([∗set] g ∈ G, Obl.fuel g 1 (100 + (μs + putMeasure (taskRank GF)))) ∗
+        Par.kids p K ∗ ⌜{k} ⊆ K⌝ ∗ decrRes k x n ∗
+        (threadExpr i C hl(#()) ∗ thKids i G ∗ thCarriers i G ∗ Par.kids p (K \ {k}) -∗
+          Φ hl_val(#()))))
+    (i := fun (i, _) => i) (E := fun _ => ⊤)
+    (e := fun (_, _, _, _, _, x, n, _) => hl(v(&decrReentrant) v(&(vArg ql x n))))
+    (Φ := fun (_, _, _, _, _, _, _, _, Φ) => Φ) ?_ (i, G, p, K, k, x, n, C, Φ)
+  rintro g' - hl ⟨i, G, p, K, k, x, n, C, Φ⟩
+  have hG : ∀ c, _ ⊢ lwpI .NotStuck (putIface (taskRank GF) ql ℓq) (g' ⊔ ⊥) (g' ⊔ ⊥) _ :=
+    fun c => (hl c).trans ((Lattice.pi_le_iff_entails.1 Lattice.le_sup_left _).trans
+      lwpI_base_apply)
+  dsimp only
+  iintro ⟨HT, HKi, HG, HF, HK, %hK, ⟨Fk, Htk, Kk, #Hflag⟩, HΦ⟩
+  iapply lwp_lwpI_gen_apply
   have hk : k ∈ K := hK k (LawfulSet.mem_singleton.mpr rfl)
-  icases (Obl.fuel_add_set G _ 100 (μs + μp)).mp $$ HF with ⟨HF, Fm⟩
-  icases (Obl.fuel_add_set G _ μs μp).mp $$ Fm with ⟨Fs, Fp⟩
+  icases (Obl.fuel_add_set G _ 100 (μs + putMeasure (taskRank GF))).mp $$ HF with ⟨HF, Fm⟩
+  icases (Obl.fuel_add_set G _ μs (putMeasure (taskRank GF))).mp $$ Fm with ⟨Fs, Fp⟩
   ihave HF := Obl.fuels_init G 100 _ $$ HF
   unfold decrReentrant
   lwp_step HT HG HF
@@ -104,7 +119,8 @@ theorem decrReentrant_spec_putPerm (μp : Measure) : ∃ μ : Measure, ∀ (J : 
     iframe HT HKi HG
     rw [← OblIds.erase_eq_diff]
     iexact HK
-  · -- Put the task at `n - 1`: the flag's obligation moves into the queue.
+  · -- Put the task at `n - 1`: the flag's obligation moves into the queue, and the task is
+    -- stored as the floor of its judgment, proved from the coinduction hypothesis.
     simp only [hn, decide_false]
     lwp_step HT HG HF
     lwp_expr_simp
@@ -115,58 +131,44 @@ theorem decrReentrant_spec_putPerm (μp : Measure) : ∃ μ : Measure, ∀ (J : 
     lwp_expr_simp
     have hn' : n.toNat = 1 + (n - 1).toNat := by omega
     icases (Obl.fuel_add_nat k ℓf hn').mp $$ Fk with ⟨Fk1, Fk⟩
-    iunfold putPerm at Hput
-    iapply Hput $$ %i %G %p %K %({k} : OblIds) %_ %(vArg ql x (n - 1)) %C
-      [HT HKi HG Fp HK Fk1 Fk Htk Kk]
-    · iframe HT HKi HG Fp HK
+    rw [← decrReentrant.eq_def]
+    iapply lwp_call (putCall (taskRank GF) ql ℓq) (G, p, K, {k}, decrReentrant,
+      vArg ql x (n - 1), C) rfl $$ [HT HKi HG Fp HK Fk1 Fk Htk Kk]
+    · dsimp only
+      iframe HT HKi HG Fp HK
       isplitr
       · ipureintro
         exact hK
       isplitl [Fk1]
       · iapply BigSepS.bigSepS_singleton.mpr
         iexact Fk1
-      unfold Task.isTaskOf
-      iexists 1, decrRes k x (n - 1)
-      unfold decrRes
-      iframe Fk Htk Kk Hflag
-      ipureintro
-      exact ⟨ℓq_cond, hJ k x (n - 1)⟩
-    iintro ⟨HT, HKi, HG, HK⟩
-    iapply HΦ
-    iframe
-
-/-- The contract of the task at every argument, for every class that contains it at every
-argument. -/
-theorem decrReentrant_taskAt (μp : Measure) : ∃ μ : Measure, ∀ (J : TaskPred GF Layer)
-    (ql : Val), (∀ k x n, J 1 (decrRes k x n) decrReentrant (vArg ql x n) {k}) →
-    ∀ (k : OblId) (x : Loc) (n : Int),
-    ⊢@{IProp GF} putPerm ql ℓq μp J -∗
-      taskAt 1 μ (decrRes k x n) decrReentrant (vArg ql x n) {k} := by
-  obtain ⟨μ, ht⟩ := decrReentrant_spec_putPerm (GF := GF) μp
-  refine ⟨μ, fun J ql hJ k x n => ?_⟩
-  iintro #Hput
-  unfold taskAt
-  iintro %i %G %p %K %C %Φ !> Hpre HΦ
-  iapply ht J ql hJ i G p K k x n C $$ Hput %Φ Hpre
-  iintro H
-  iapply HΦ $$ H
-
-/-- The task at every argument is a task of the queue `ql`, by coinduction. -/
-theorem decrReentrant_mem (ql : Val) (k : OblId) (x : Loc) (n : Int) :
-    queueTasks (taskRank GF) ql ℓq 1 (decrRes k x n) decrReentrant (vArg ql x n) {k} := by
-  refine Task.taskClass_coind (TaskQueue.taskContract_putPerm_mono _ ql ℓq)
-    (J := fun ℓt P f a K => ∃ (k : OblId) (x : Loc) (n : Int), ℓt = 1 ∧ P = decrRes k x n ∧
-      f = decrReentrant ∧ a = vArg ql x n ∧ K = {k}) ?_ _ _ _ _ _ ⟨k, x, n, rfl, rfl, rfl, rfl, rfl⟩
-  rintro _ _ _ _ _ ⟨k, x, n, rfl, rfl, rfl, rfl, rfl⟩
-  refine ⟨HasRank.fits_of_le (Rank.le_of_eq rfl), fun μp => ?_⟩
-  obtain ⟨μ, h⟩ := decrReentrant_taskAt (GF := GF) μp
-  exact ⟨μ, h _ ql (fun k x n => .inl ⟨k, x, n, rfl, rfl, rfl, rfl, rfl⟩) k x n⟩
+      unfold Task.isTask
+      iexists 1
+      isplitr
+      · ipureintro
+        exact ℓq_cond
+      iexists 100 + (μs + putMeasure (taskRank GF))
+      imodintro
+      unfold Task.taskAt
+      iintro %i' %G' %p' %K' %C' ⟨HT', HKi', HG', HF', HK', %hK'⟩
+      iapply hG (i', G', p', K', k, x, n - 1, C', _)
+      dsimp only [decrRes]
+      iframe HT' HKi' HG' HF' HK' Fk Htk Kk Hflag
+      isplitr
+      · ipureintro
+        exact hK'
+      iintro H
+      iexact H
+    · iintro %v ⟨%hv, HT, HKi, HG, HK⟩
+      subst hv
+      iapply HΦ
+      iframe
 
 end Task
 
 section Spec
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
-  [TicketLockG GF] [FairChoices Idx] [QueueG GF]
+  [TicketLockG GF] [FairChoices Idx] [QueueG GF] [FullDomain GF]
 
 /-- The persistent part of the task's argument: the flag and the task queue. -/
 def isDecrReentrant (arg : Val) (γ : QueueName) (k : OblId) : IProp GF :=
@@ -176,8 +178,6 @@ def isDecrReentrant (arg : Val) (γ : QueueName) (k : OblId) : IProp GF :=
 instance isDecrReentrant_persistent (arg : Val) (γ : QueueName) (k : OblId) :
     Persistent (isDecrReentrant (GF := GF) arg γ k) := by
   unfold isDecrReentrant; infer_instance
-
-variable [FullDomain GF]
 
 /-- The reentrant task, run directly from the handle of its queue. -/
 theorem decrReentrant_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds)
@@ -190,8 +190,7 @@ theorem decrReentrant_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds)
         hl(v(&decrReentrant) v(&arg)) @ i
       l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ thKids i G ∗ thCarriers i G ∗
         Par.kids p (K \ {k}) }}} := by
-  obtain ⟨μp, hput⟩ := TaskQueue.putPerm_of_isTaskQueue (GF := GF) (taskRank GF)
-  obtain ⟨μ, ht⟩ := decrReentrant_spec_putPerm (GF := GF) μp
+  obtain ⟨μ, ht⟩ := decrReentrant_taskQ (GF := GF)
   refine ⟨μ, fun i G p k K γ arg C => ?_⟩
   iintro %Φ !> ⟨HT, HKi, HG, HF, HK, %hk, Kk, %ql, %x, %n, %harg, Fk, Htk, #DRI⟩ HΦ
   subst harg
@@ -199,11 +198,12 @@ theorem decrReentrant_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds)
   icases DRI with ⟨%ql', %x', %n', %h, #Hflag, #ITQ⟩
   simp only [vArg, Val.pair.injEq, Val.lit.injEq, BaseLit.loc.injEq, BaseLit.int.injEq] at h
   obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-  ihave #Hput := hput ql γ ℓq $$ ITQ
-  iapply ht (queueTasks (taskRank GF) ql ℓq) ql (decrReentrant_mem ql) i G p K k x n C $$ Hput
-    %Φ [HT HKi HG HF HK Fk Htk Kk] HΦ
+  iapply TaskQueue.taskQ_link (taskRank GF) ql γ ℓq
+  isplitr
+  · iexact ITQ
+  iapply ht ql i G p K k x n C Φ
   unfold decrRes
-  iframe HT HKi HG HF HK Fk Htk Kk Hflag
+  iframe HT HKi HG HF HK Fk Htk Kk Hflag HΦ
   ipureintro
   intro z hz
   rw [LawfulSet.mem_singleton] at hz
@@ -249,7 +249,8 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
   -- The task queue, at layer `ℓq`.
   lwp_bind hl(v(&TaskQueue.init) #()) HT
   imod Obl.fuel_layer_mono_set _ (ℓ₁ := 0) μti (Ordinals.Ordinal.zero_le _) $$ Fti with Fti
-  iapply hti i {kl, kc} ℓq _ $$ [HT HK HG Fti]
+  iapply hti (fun ql => taskQ (taskRank GF) ql ℓq) i {kl, kc} ℓq _
+    (fun ql γ => TaskQueue.runs_taskQ (taskRank GF) ql γ ℓq) $$ [HT HK HG Fti]
   · iframe
     ipureintro
     exact Ordinals.Ordinal.le_of_lt ℓq_cond
@@ -486,6 +487,8 @@ theorem guar_exists_isFlag :
     ⊢@{IProp GF} iprop(∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) ⊨ₜ
       (∃ₜ x : Loc, flagTrSpec x) := by
   exact IntoGuar.into_guar
+
+variable [FullDomain GF]
 
 /-- Inferred (`IntoGuar`), with the guarantees of the flag and of the task queue as instances:
 the flag's location and the queue are trace-visible, the names and layers ghost. -/
