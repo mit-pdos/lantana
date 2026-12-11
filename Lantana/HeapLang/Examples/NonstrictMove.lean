@@ -133,7 +133,7 @@ theorem unsound
     (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) : False := by
   refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 gMain ⌜False⌝ₜ gMain_false τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
-  intro _ _ _ _
+  intro _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   haveI : OblMoveNonstrict ExGF := hns

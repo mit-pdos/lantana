@@ -11,8 +11,7 @@ public import NoStepIndex.Mask.Invariants
 At `I := Nat`, any base `B`, no application labels (`U₀`) and the empty interpretation `D₀`:
 allocate `inv N P`, open it with `iinv` under `|={⊤}=>` and close it; an invariant whose body holds
 another invariant, the ranks found by instance search; two invariants in disjoint namespaces
-opened together; the first test over the cut at `2`, lifted to the full domain
-(`fupd_lift_cut`); a closed soundness statement. -/
+opened together; a closed soundness statement. -/
 
 @[expose] public noncomputable section
 
@@ -41,11 +40,11 @@ theorem ndot_subset_diff' (N : Namespace) : (↑(N.@1) : CoPset) ⊆ ⊤ \ ↑(N
   fun _ hp => CoPset.in_diff.2 ⟨CoPset.mem_full, fun h =>
     ndot_ne_disjoint N (show (1 : Nat) ≠ 2 by decide) _ ⟨hp, h⟩⟩
 
-/-! ## Any domain that contains every rank -/
+/-! ## Any interpretation -/
 
-/-- Generic code takes the domain condition for every rank as one instance. -/
-example [G : InvGS Nat B U₀] [∀ r, InDomain G r] (N : Namespace) (P Q : IProp Nat B U₀)
-    [HasRank P 1] : inv N P ∗ (P -∗ P ∗ Q) ⊢ |={⊤}=> Q := by
+/-- Open with `iinv`, use the body, close, at any invariant state. -/
+example [InvGS Nat B U₀] (N : Namespace) (P Q : IProp Nat B U₀) [HasRank P 1] :
+    inv N P ∗ (P -∗ P ∗ Q) ⊢ |={⊤}=> Q := by
   have hN : (↑N : CoPset) ⊆ ⊤ := CoPset.subseteq_top
   iintro ⟨#Hinv, Huse⟩
   iinv Hinv with HP Hclose
@@ -54,11 +53,11 @@ example [G : InvGS Nat B U₀] [∀ r, InDomain G r] (N : Namespace) (P Q : IPro
   imodintro
   iexact HQ
 
-/-! ## The full domain -/
+/-! ## The empty interpretation -/
 
-section full
+section empty
 
-@[reducible] local instance G₀ : InvGS Nat B U₀ := InvGS.full D₀
+local instance G₀ : InvGS Nat B U₀ := ⟨D₀, inferInstance⟩
 
 /-- Allocate, open with `iinv`, use the body, close. -/
 example (N : Namespace) (P Q : IProp Nat B U₀) [HasRank P 1] :
@@ -73,8 +72,7 @@ example (N : Namespace) (P Q : IProp Nat B U₀) [HasRank P 1] :
   iexact HQ
 
 /-- Nested invariants: the body of the outer invariant holds the handle of the inner one. The
-rank of the outer body `inv (N.@1) P ∗ Q` and its domain condition are found by instance
-search. -/
+rank of the outer body `inv (N.@1) P ∗ Q` is found by instance search. -/
 example (N : Namespace) (P Q R : IProp Nat B U₀) [HasRank P 1] [HasRank Q 1] :
     P ∗ Q ∗ (P -∗ P ∗ R) ⊢ |={⊤}=> R := by
   have h₂ : (↑(N.@2) : CoPset) ⊆ ⊤ := CoPset.subseteq_top
@@ -127,39 +125,7 @@ example {b : B} (hb : ✓ b) (N : Namespace) (φ : Prop) (hφ : φ) : φ := by
   ipureintro
   exact h
 
-end full
-
-/-! ## The cut at `2`, lifted to the full domain -/
-
-section cut
-
-local instance G₂ : InvGS Nat B U₀ := (InvGS.full D₀).cut 2
-
-local instance : InDomain (G₂ (B := B)) 1 := InDomain.cut_of_lt _ (by decide)
-
-/-- The first test, over the cut at `2`. -/
-theorem alloc_open_close_cut (N : Namespace) (P Q : IProp Nat B U₀) [HasRank P 1] :
-    P ∗ (P -∗ P ∗ Q) ⊢ |={⊤}=> Q := by
-  have hN : (↑N : CoPset) ⊆ ⊤ := CoPset.subseteq_top
-  iintro ⟨HP, Huse⟩
-  imod inv_alloc N ⊤ P $$ HP with #Hinv
-  iinv Hinv with HP Hclose
-  icases Huse $$ HP with ⟨HP, HQ⟩
-  imod Hclose $$ HP
-  imodintro
-  iexact HQ
-
-/-- The update over the cut at `2` has a rank found by instance search. -/
-example (P : IProp Nat B U₀) [HasRank P 1] : HasRank iprop(|={⊤}=> P) (Nat.max 2 1) :=
-  inferInstance
-
-end cut
-
-/-- The first test over the cut at `2`, lifted to the full domain. -/
-example (N : Namespace) (P Q : IProp Nat B U₀) [HasRank P 1] :
-    letI := InvGS.full (D₀ (B := B)); P ∗ (P -∗ P ∗ Q) ⊢ |={⊤}=> Q :=
-  (alloc_open_close_cut N P Q).trans
-    (fupd_lift_cut (InvGS.full D₀) (b := 2) (cut_subset_univ 2) CoPset.subseteq_top)
+end empty
 
 end Test
 end Mask

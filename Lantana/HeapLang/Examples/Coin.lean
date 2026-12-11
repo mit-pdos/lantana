@@ -284,7 +284,7 @@ theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
   refine lwp_adequacy_temporal (GF := ExFairGF Unit) σ0 tp0 gClient rClient
     FlagClient.gClient_external_subset τ hbeh hfair
     (FairChoices.hold_iff_strongFair.2 fun _ => hcoin) hpos hinit ?_
-  intro _ _ _ _
+  intro _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hl, -, HT⟩
   letI : HeapGS (ExFairGF Unit) := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro

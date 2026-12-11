@@ -22,49 +22,6 @@ open Iris Iris.Std
 
 universe u
 
-namespace NSet
-variable {Nm : Type _}
-
-/-- Intersection. -/
-def inter (S T : NSet Nm) : NSet Nm := fun k => S k ∧ T k
-
-theorem inter_subset_left (S T : NSet Nm) : Subset (inter S T) S :=
-  fun _ h => h.1
-
-theorem inter_subset_right (S T : NSet Nm) : Subset (inter S T) T :=
-  fun _ h => h.2
-
-theorem inter_univ (S : NSet Nm) : inter S univ = S :=
-  ext fun _ => ⟨And.left, fun h => ⟨h, trivial⟩⟩
-
-theorem univ_inter (S : NSet Nm) : inter univ S = S :=
-  ext fun _ => ⟨And.right, fun h => ⟨trivial, h⟩⟩
-
-theorem empty_inter (S : NSet Nm) : inter empty S = empty :=
-  ext fun _ => ⟨And.left, False.elim⟩
-
-theorem union_inter (S T U : NSet Nm) : inter (union S T) U = union (inter S U) (inter T U) :=
-  ext fun _ => ⟨fun ⟨h, hU⟩ => h.imp (⟨·, hU⟩) (⟨·, hU⟩),
-    fun h => h.elim (fun ⟨hS, hU⟩ => ⟨Or.inl hS, hU⟩) (fun ⟨hT, hU⟩ => ⟨Or.inr hT, hU⟩)⟩
-
-theorem diff_inter (S T U : NSet Nm) : inter (diff S T) U = diff (inter S U) (inter T U) :=
-  ext fun _ => ⟨fun ⟨⟨hS, hT⟩, hU⟩ => ⟨⟨hS, hU⟩, fun h => hT h.1⟩,
-    fun ⟨⟨hS, hU⟩, h⟩ => ⟨⟨hS, fun hT => h ⟨hT, hU⟩⟩, hU⟩⟩
-
-theorem inter_mono_left {S S' : NSet Nm} (h : Subset S S') (T : NSet Nm) :
-    Subset (inter S T) (inter S' T) :=
-  fun k hk => ⟨h k hk.1, hk.2⟩
-
-theorem subset_inter {S T U : NSet Nm} (hT : Subset S T) (hU : Subset S U) :
-    Subset S (inter T U) :=
-  fun k hk => ⟨hT k hk, hU k hk⟩
-
-theorem Disjoint.inter_left {S T : NSet Nm} (h : Disjoint S T) (U : NSet Nm) :
-    Disjoint (inter S U) T :=
-  h.mono_left (inter_subset_left S U)
-
-end NSet
-
 namespace Mask
 
 /-- Every positive codes a local name: `Pos.ofNat` is onto. -/
@@ -122,6 +79,12 @@ variable {r : I}
 theorem nspace_subset_names (h : E₁ ⊆ E₂) :
     NSet.Subset (nspace r (localNames E₁)) (names E₂) :=
   fun _ hk => h _ hk.2
+
+/-- The names of `E \ N` are those of `E` without the names of `N` at any rank. -/
+theorem names_diff_subset (r : I) (E N : CoPset) :
+    NSet.Subset (names (E \ N)) (NSet.diff (names E) (nspace r (localNames N))) := by
+  rw [names_diff]
+  exact fun _ hk => ⟨hk.1, fun h => hk.2 h.2⟩
 
 /-- The names of disjoint masks at any ranks are disjoint. -/
 theorem nspace_disjoint (h : E₁ ## E₂) {s : I} :

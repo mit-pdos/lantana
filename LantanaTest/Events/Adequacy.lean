@@ -83,7 +83,7 @@ theorem adequacy (τ : Trace (EventCfg Exp St Nat)) (hbeh : isBehavior τ)
     gEvents_external_subset τ hbeh hfair (Fairness.Assumptions.hold_empty _) hpos hinit ?_
   · intro k
     exact h k (hpos ▸ Nat.zero_le k)
-  · intro _ _ _ _
+  · intro _ _
     imodintro
     iexists instStateInterp, (fun _ _ => iprop(True)), (fun _ _ => iprop(True))
     isplitr

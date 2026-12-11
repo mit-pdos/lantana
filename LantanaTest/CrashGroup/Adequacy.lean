@@ -177,7 +177,7 @@ theorem adequacy (a b : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : isBeha
       (fun _ _ ⟨hl, hT⟩ => let ⟨k, hk⟩ := (hl i hi).resolve_left hT; ⟨k, _, hk, rfl⟩)
       (fun _ ht _ h => by subst ht; exact h)
       (fun τ ⟨hd, _⟩ => TrProp.eventually_intro τ (Or.inr hd)) τ ⟨TrProp.always_elim τ h, hr⟩
-  intro _ _ _ _
+  intro _ _
   imod NoStepIndex.MonoList.own_alloc (G := GroupGF.G) ([] : List Fact) with ⟨%γf, Hf, -⟩
   letI : GroupGS GroupGF := { toTemporalGS := ‹_›, factsName := γf }
   imodintro
