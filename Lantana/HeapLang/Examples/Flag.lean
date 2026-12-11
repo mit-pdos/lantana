@@ -106,30 +106,31 @@ def flagTrSpec (l : Loc) : TrProp (EventCfg Exp State Empty) :=
     □ₜ ((pointsToSpec l v0 Uₜ pointsToSpec l v1) ∨ₜ
       (⌜True⌝ₜ ∧ₜ pointsToSpec l v1))
 
-instance guarOf_flagInv (l : Loc) (k : OblId) :
-    GuarOf (flagInv (GF := GF) l k)
+instance guarOfAt_flagInv (l : Loc) (k : OblId) {s : GF.I} [RankLe (Rank.succ Rank.zero) s] :
+    GuarOfAt s (flagInv (GF := GF) l k)
       ((pointsToSpec l v0 Uₜ pointsToSpec l v1) ∨ₜ
-        (⌜True⌝ₜ ∧ₜ pointsToSpec l v1)) := by
-  unfold flagInv; exact guarOf_or _ _
-
-theorem guar_isFlag (l : Loc) (k : OblId) (ℓ : Layer) :
-    ⊢@{IProp GF} isFlag l k ℓ ⊨ₜ flagTrSpec l := by
-  unfold isFlag flagTrSpec; exact (guarOf_sep _ _).guar_of
-
-theorem guar_flagTk (l : Loc) (k : OblId) :
-    ⊢@{IProp GF} flagTk l k ⊨ₜ (pointsToSpec l v0 Uₜ pointsToSpec l v1) := by
-  unfold flagTk; exact (guarOf_untilI _ _).guar_of
+        (⌜True⌝ₜ ∧ₜ pointsToSpec l v1)) :=
+  .mono_rank (r := Rank.succ Rank.zero) (by unfold flagInv; infer_instance)
 
 /-- The flag's guarantee as an instance, for the inference (and checking) of the guarantees of
 formulas containing `isFlag`. -/
-instance guarOf_isFlag (l : Loc) (k : OblId) (ℓ : Layer) :
-    GuarOf (isFlag (GF := GF) l k ℓ) (flagTrSpec l) :=
-  ⟨guar_isFlag l k ℓ⟩
+instance guarOfAt_isFlag (l : Loc) (k : OblId) (ℓ : Layer) {s : GF.I}
+    [RankLe (Rank.succ (Rank.succ Rank.zero)) s] :
+    GuarOfAt s (isFlag (GF := GF) l k ℓ) (flagTrSpec l) := by
+  unfold isFlag flagTrSpec; infer_instance
 
 /-- The setter's token's guarantee as an instance. -/
-instance guarOf_flagTk (l : Loc) (k : OblId) :
-    GuarOf (flagTk (GF := GF) l k) (pointsToSpec l v0 Uₜ pointsToSpec l v1) :=
-  ⟨guar_flagTk l k⟩
+instance guarOfAt_flagTk (l : Loc) (k : OblId) {s : GF.I} [RankLe (Rank.succ Rank.zero) s] :
+    GuarOfAt s (flagTk (GF := GF) l k) (pointsToSpec l v0 Uₜ pointsToSpec l v1) :=
+  .mono_rank (r := Rank.succ Rank.zero) (by unfold flagTk; infer_instance)
+
+theorem guar_isFlag (l : Loc) (k : OblId) (ℓ : Layer) :
+    ⊢@{IProp GF} isFlag l k ℓ ⊨ₜ flagTrSpec l :=
+  GuarOfAt.guar_of
+
+theorem guar_flagTk (l : Loc) (k : OblId) :
+    ⊢@{IProp GF} flagTk l k ⊨ₜ (pointsToSpec l v0 Uₜ pointsToSpec l v1) :=
+  GuarOfAt.guar_of
 
 /-- `l ↦ v` as a trace property. -/
 abbrev pointsToTr (l : Loc) (v : Val) : TrProp (EventCfg Exp State Empty) :=

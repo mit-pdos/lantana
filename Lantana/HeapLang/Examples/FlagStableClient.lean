@@ -21,8 +21,8 @@ theorem `flagClient_adequacy` exports `isFlagTr xLoc` of the stable flag (`0` un
 or always `1`) and `0` until always `1`; in particular, once the flag is `1`, it stays `1`
 (`flagClient_flag_stays`), which the guarantee of `Flag` does not give.
 
-The guarantee `guar_clientRes` is inferred (`IntoGuar`), the ghost existentials of the names
-included, from the flag's instances `FlagStable.guarOf_isFlag` and `FlagStable.guarOf_flagTk`.
+The guarantee `guar_clientRes` is inferred (`IntoGuarAt`), the ghost existentials of the names
+included, from the flag's instances `FlagStable.guarOfAt_isFlag` and `FlagStable.guarOfAt_flagTk`.
 
 The end-to-end corollaries depend only on the standard axioms (checked in
 `LantanaTest.HeapLang.Examples`).
@@ -274,9 +274,7 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [F
 /-- Inferred: the names are ghost existentials, the flag's predicates are unfolded. -/
 theorem guar_clientRes (μ₁ μ₂ : Measure) : ⊢@{IProp GF} clientRes μ₁ μ₂ ⊨ₜ gClient := by
   unfold clientRes gClient
-  -- The instance, with its rank side conditions, is larger than the default bound of 128.
-  set_option synthInstance.maxSize 512 in
-  exact (intoGuar_exists_ghost (hP := clientRes_hasRank μ₁ μ₂) _ _).into_guar
+  exact IntoGuarAt.into_guar
 
 end Guarantee
 

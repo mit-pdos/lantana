@@ -123,7 +123,7 @@ theorem guar_mainRes {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [H
     [FairChoices Idx] :
     ⊢@{IProp GF} mainRes ⊨ₜ gMain := by
   unfold mainRes gMain
-  exact (intoGuar_exists_ghost (hP := mainRes_hasRank) _ _).into_guar
+  exact IntoGuarAt.into_guar
 
 /-- With the non-strict move, the loop is verified with a commitment that is never kept: in
 every fair behavior from the initial configuration, eventually `False`. -/

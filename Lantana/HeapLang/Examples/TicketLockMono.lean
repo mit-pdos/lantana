@@ -48,8 +48,9 @@ with the mono cell; `acquire_end` and `acquire_mine` (which do not open the lock
 
 ## Guarantees and traces
 
-`guar_isFairLock`, `guar_isFairLockAlive` (with `IntoGuar` instances), `isFairLock_register_alive`;
-`lockInvAliveTrSpec` has `□ₜ nextGeTrSpec next n` next to `next ↦ n`. At the level of traces
+`guar_isFairLock`, `guar_isFairLockAlive` (with `IntoGuarAt` instances),
+`isFairLock_register_alive`; `lockInvAliveTrSpec` has `□ₜ nextGeTrSpec next n` next to
+`next ↦ n`. At the level of traces
 (the notions of `TicketLock`): `lockInvAliveTrSpec_releaseProgress`,
 `lockInvAliveTrSpec_nextMonotone` (at each position the registration for the current `n` gives
 `next ≥ n` or `next` freed from then on, and the alive branch keeps `next` allocated), hence
@@ -1407,10 +1408,10 @@ theorem guar_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.
   · iapply guar_alwaysI_valid (Rank.lt_succ _) (TicketLock.guar_lockTokenInv γ.γo γ.γk curr R)
 
 /-- Clients see the lock's guarantee, not its invariant. -/
-instance intoGuar_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}
-    [HasRank R r] :
-    IntoGuar (Expr := Exp) (State := State) (isFairLock tl γ R) (fairLockTrSpec tl) :=
-  ⟨guar_isFairLock tl γ R⟩
+instance intoGuarAt_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}
+    [HasRank R r] {s : GF.I} [RankLe (Rank.succ (Rank.succ r)) s] :
+    IntoGuarAt (Expr := Exp) (State := State) s (isFairLock tl γ R) (fairLockTrSpec tl) :=
+  .mono_rank (r := Rank.succ (Rank.succ r)) ⟨guar_isFairLock tl γ R⟩
 
 theorem guar_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}
     [HasRank R r] : ⊢@{IProp GF} isFairLockAlive tl γ R ⊨ₜ aliveFairLockTrSpec tl := by
@@ -1426,10 +1427,11 @@ theorem guar_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF) {r 
   · iapply guar_alwaysIAs_valid (Rank.lt_succ _)
       (guar_lockInvAlive γ.γt γ.γo γ.γc γ.γm next curr R)
 
-instance intoGuar_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}
-    [HasRank R r] :
-    IntoGuar (Expr := Exp) (State := State) (isFairLockAlive tl γ R) (aliveFairLockTrSpec tl) :=
-  ⟨guar_isFairLockAlive tl γ R⟩
+instance intoGuarAt_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}
+    [HasRank R r] {s : GF.I} [RankLe (Rank.succ (Rank.succ r)) s] :
+    IntoGuarAt (Expr := Exp) (State := State) s (isFairLockAlive tl γ R)
+      (aliveFairLockTrSpec tl) :=
+  .mono_rank (r := Rank.succ (Rank.succ r)) ⟨guar_isFairLockAlive tl γ R⟩
 
 /-- A persistent alive token (as the queue keeps) rules out deletion, hence the left disjunct
 of `lockInv`: the lock invariant is registered under its alive branch. -/

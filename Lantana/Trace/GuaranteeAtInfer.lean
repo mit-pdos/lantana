@@ -50,6 +50,16 @@ instance (priority := low) guarOfAt_default (s : GF.I) (P : IProp GF) :
     GuarOfAt s P (⌜True⌝ₜ : TrProp (EventCfg Expr State Event)) :=
   ⟨guarAt_true⟩
 
+/-- An instance at the rank `r` holds at every rank above `r`: the instance of a definition at the
+ranks above its own, from the instance at its own rank found by unfolding it. -/
+theorem GuarOfAt.mono_rank {r s : GF.I} {P : IProp GF} {G : TrProp (EventCfg Expr State Event)}
+    [hr : RankLe r s] (h : GuarOfAt r P G) : GuarOfAt s P G :=
+  ⟨h.guar_of.trans (guarAt_mono_rank hr.le)⟩
+
+theorem IntoGuarAt.mono_rank {r s : GF.I} {P : IProp GF} {G : TrProp (EventCfg Expr State Event)}
+    [hr : RankLe r s] (h : IntoGuarAt r P G) : IntoGuarAt s P G :=
+  ⟨h.into_guar.trans (guarAt_mono_rank hr.le)⟩
+
 /-! ## Existentials -/
 
 section Exist

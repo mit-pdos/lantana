@@ -29,10 +29,10 @@ flag and a handoff, so the adequacy theorem `handoffClient_adequacy` exports `is
 stable flag for some `x`: `0` until always `1`, or always `1`; in particular, once that flag is
 `1`, it stays `1` (`handoffClient_flag_stays`).
 
-The guarantee `guar_mainRes` is inferred (`IntoGuar`): the existentials of the commitment are
+The guarantee `guar_mainRes` is inferred (`IntoGuarAt`): the existentials of the commitment are
 trace-visible for the flag's location and the handoff's cell and ghost for the names and layers,
-from the instances of the guarantees of `isFlag` and `isHandoff` (`FlagStable.guarOf_isFlag`,
-`Handoff.guarOf_isHandoff`).
+from the instances of the guarantees of `isFlag` and `isHandoff` (`FlagStable.guarOfAt_isFlag`,
+`Handoff.guarOfAt_isHandoff`).
 
 The end-to-end corollaries depend only on the standard axioms (checked in
 `LantanaTest.HeapLang.Examples`).
@@ -414,10 +414,7 @@ location and the handoff's cell are trace-visible, the names and layers ghost. -
 theorem guar_mainRes (i : ThreadId) (μ : Measure) :
     ⊢@{IProp GF} mainRes i μ ⊨ₜ gMain i := by
   unfold mainRes gMain
-  set_option synthInstance.maxSize 1024 in
-  exact (intoGuar_exists_ghost (hP := mainRes_hasRank i μ) (hr := ⟨Rank.le_of_eq
-    (Rank.max_of_lt (Rank.lt_succ_iff.mpr (Rank.succ_le_iff.mpr
-      (Rank.lt_succ_iff.mpr (Rank.zero_le _)))))⟩) _ _).into_guar
+  exact IntoGuarAt.into_guar
 
 end Guarantee
 

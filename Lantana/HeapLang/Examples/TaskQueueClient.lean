@@ -569,15 +569,15 @@ theorem guar_exists_isTaskQueue :
   iintro %ℓ
   iapply TaskQueue.guar_isTaskQueueOf
 
-/-- Inferred (`IntoGuar`), with the guarantees of the flag and of the task queue as instances:
+/-- Inferred (`IntoGuarAt`), with the guarantees of the flag and of the task queue as instances:
 the flag's location and the queue are trace-visible, the names and layers ghost. -/
 theorem guar_mainRes (i : ThreadId) (μ : Measure) :
     ⊢@{IProp GF} mainRes i μ ⊨ₜ gMain i := by
   unfold mainRes gMain
-  set_option synthInstance.maxSize 1024 in
-  exact (intoGuar_exists_ghost (hP := mainRes_hasRank i μ) (hr := ⟨Rank.le_of_eq
-    (Rank.max_of_lt (Rank.lt_succ_iff.mpr (Rank.succ_le_iff.mpr
-      (Rank.lt_succ_iff.mpr (Rank.zero_le _)))))⟩) _ _).into_guar
+  -- The answer has 163 instance nodes, above the default bound of instance search (128): each
+  -- `finallyI` leaf re-solves the ~16 instance arguments of the program logic (40 nodes).
+  set_option synthInstance.maxSize 256 in
+  exact IntoGuarAt.into_guar
 
 end Guarantee
 

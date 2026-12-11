@@ -34,14 +34,14 @@ reaches `t - 1`.
 * `release_spec` (measure `100`): the store to `curr` discharges `κu` with `curr ↦ u + 1 ∗ R`
   (`finallyI_discharge`); the next ticket, if any, finds the lock free.
 
-Guarantees (`GuarOf`, inferred): `lockInvTrSpec`, `fairLockTrSpec`, `lockTokenTrSpec`; at the level
-of traces, `starvationFree` (whenever `next ↦ n` and `curr ↦ c`, each `t` with `c < t ≤ n` is
+Guarantees (`GuarOfAt`, inferred): `lockInvTrSpec`, `fairLockTrSpec`, `lockTokenTrSpec`; at the
+level of traces, `starvationFree` (whenever `next ↦ n` and `curr ↦ c`, each `t` with `c < t ≤ n` is
 eventually served) and `lockTokenTr`. The resource `R` has any rank `r` (`HasRank R r`); the
 invariant and the lock token have rank `succ r`, `isFairLock` has rank `succ (succ r)`.
 
 The acquiring fuel is at the layer `aleph := succ ω`, as the proof only needs a layer above `ω`.
 Tickets are `Int`s and the maps `IntMap`s. The entries of the big separating conjunctions are
-definitions (`ticketEntry`, `ackEntry`, with `_iff` lemmas and `GuarOf` instances), so that an
+definitions (`ticketEntry`, `ackEntry`, with `_iff` lemmas and `GuarOfAt` instances), so that an
 entry taken out can be put back.
 -/
 
@@ -937,8 +937,9 @@ end Specs
 
 /-! ## Temporal guarantees
 
-The guarantees are inferred (`GuarOf`): `⌜True⌝ₜ` for the ghost state, `R` and the
-obligations; the pending tickets `c + 1 ≤ t ≤ n` carry `◇ (curr ↦ t)`. -/
+The guarantees are inferred at every rank above that of the definition (`GuarOfAt`): `⌜True⌝ₜ`
+for the ghost state, `R` and the obligations; the pending tickets `c + 1 ≤ t ≤ n` carry
+`◇ (curr ↦ t)`. -/
 
 section Guarantee
 
@@ -978,38 +979,38 @@ def lockTokenTrSpec (tl : Val) : TrProp (EventCfg Exp State Empty) :=
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
   [FairChoices Idx]
 
-instance guarOf_ticketEntry (γt γc : GName) (curr : Loc) (R : IProp GF) {r : GF.I}
-    [HasRank R r] (c n t : Int) (κ : OblId) :
-    GuarOf (ticketEntry γt γc curr R c n t κ) (ticketEntryTrSpec curr c n t) := by
-  unfold ticketEntry ticketEntryTrSpec; exact guarOf_sep _ _
+instance guarOfAt_ticketEntry (γt γc : GName) (curr : Loc) (R : IProp GF) {r : GF.I}
+    [HasRank R r] (c n t : Int) (κ : OblId) {s : GF.I} [RankLe (Rank.succ r) s] :
+    GuarOfAt s (ticketEntry γt γc curr R c n t κ) (ticketEntryTrSpec curr c n t) := by
+  unfold ticketEntry ticketEntryTrSpec; infer_instance
 
-instance guarOf_ackEntry (γa : GName) (c n t : Int) :
-    GuarOf (ackEntry (GF := GF) γa c n t) (ackEntryTrSpec c n t) := by
-  unfold ackEntry ackEntryTrSpec; exact guarOf_or _ _
+instance guarOfAt_ackEntry (γa : GName) (c n t : Int) {s : GF.I} :
+    GuarOfAt s (ackEntry (GF := GF) γa c n t) (ackEntryTrSpec c n t) := by
+  unfold ackEntry ackEntryTrSpec; infer_instance
 
-instance guarOf_lockInv (γt γa γc : GName) (next curr : Loc) (R : IProp GF) {r : GF.I}
-    [HasRank R r] : GuarOf (lockInv γt γa γc next curr R) (lockInvTrSpec next curr) := by
-  unfold lockInv lockInvTrSpec
-  -- The instance, with its rank side conditions, is larger than the default bound of 128.
-  set_option synthInstance.maxSize 1024 in
-  exact guarOf_exists _ _ _
+instance guarOfAt_lockInv (γt γa γc : GName) (next curr : Loc) (R : IProp GF) {r : GF.I}
+    [HasRank R r] {s : GF.I} [RankLe (Rank.succ r) s] :
+    GuarOfAt s (lockInv γt γa γc next curr R) (lockInvTrSpec next curr) := by
+  unfold lockInv lockInvTrSpec; infer_instance
 
 /-- Clients see the lock's guarantee, not its invariant. -/
-instance guarOf_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}
-    [HasRank R r] : GuarOf (isFairLock tl γ R) (fairLockTrSpec tl) := by
-  unfold isFairLock fairLockTrSpec; exact guarOf_exists _ _ _
+instance guarOfAt_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}
+    [HasRank R r] {s : GF.I} [RankLe (Rank.succ (Rank.succ r)) s] :
+    GuarOfAt s (isFairLock tl γ R) (fairLockTrSpec tl) := by
+  unfold isFairLock fairLockTrSpec; infer_instance
 
 theorem guar_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}
     [HasRank R r] : ⊢@{IProp GF} isFairLock tl γ R ⊨ₜ fairLockTrSpec tl :=
-  GuarOf.guar_of
+  GuarOfAt.guar_of
 
-instance guarOf_lockToken (tl : Val) (γ : TicketLockName) (κu : OblId) (R : IProp GF)
-    {r : GF.I} [HasRank R r] : GuarOf (lockToken tl γ κu R) (lockTokenTrSpec tl) := by
-  unfold lockToken lockTokenTrSpec; exact guarOf_exists _ _ _
+instance guarOfAt_lockToken (tl : Val) (γ : TicketLockName) (κu : OblId) (R : IProp GF)
+    {r : GF.I} [HasRank R r] {s : GF.I} [RankLe (Rank.succ r) s] :
+    GuarOfAt s (lockToken tl γ κu R) (lockTokenTrSpec tl) := by
+  unfold lockToken lockTokenTrSpec; infer_instance
 
 theorem guar_lockToken (tl : Val) (γ : TicketLockName) (κu : OblId) (R : IProp GF) {r : GF.I}
     [HasRank R r] : ⊢@{IProp GF} lockToken tl γ κu R ⊨ₜ lockTokenTrSpec tl :=
-  GuarOf.guar_of
+  GuarOfAt.guar_of
 
 end Guarantee
 

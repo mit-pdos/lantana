@@ -1132,10 +1132,10 @@ theorem guar_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → Obl
   iapply TicketLock.guar_isFairLockAlive
 
 /-- Clients see the queue's guarantee, not its invariant. -/
-instance intoGuar_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → IProp GF)
-    {s : GF.I} [∀ v B, HasRank (φ v B) s] :
-    IntoGuar (Expr := Exp) (State := State) (isQueue ql γ ℓ φ) (queueTrSpec ql) :=
-  ⟨guar_isQueue ql γ ℓ φ⟩
+instance intoGuarAt_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → IProp GF)
+    {s : GF.I} [∀ v B, HasRank (φ v B) s] {t : GF.I} [RankLe (Rank.succ (Rank.succ s)) t] :
+    IntoGuarAt (Expr := Exp) (State := State) t (isQueue ql γ ℓ φ) (queueTrSpec ql) :=
+  .mono_rank (r := Rank.succ (Rank.succ s)) ⟨guar_isQueue ql γ ℓ φ⟩
 
 theorem guar_isQueueInit (ql : Val) (γ : QueueName) (φ : Val → OblIds → IProp GF) {s : GF.I}
     [∀ v B, HasRank (φ v B) s] :

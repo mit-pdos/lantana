@@ -411,9 +411,7 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [P
 
 theorem guar_mainRes : ⊢@{IProp GF} mainRes ⊨ₜ gMain := by
   unfold mainRes gMain
-  -- The instance, with its rank side conditions, is larger than the default bound of 128.
-  set_option synthInstance.maxSize 512 in
-  exact (intoGuar_exists_ghost (hP := mainRes_hasRank) _ _).into_guar
+  exact IntoGuarAt.into_guar
 
 end Guarantee
 

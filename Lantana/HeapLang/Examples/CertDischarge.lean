@@ -68,11 +68,12 @@ instance cdQ_hasRank (x y : Loc) (kf : OblId) :
 def cdQSpec (x y : Loc) : TrProp (EventCfg Exp State Empty) :=
   pointsToSpec x v1 ∧ₜ □ₜ pointsToSpec y v7 ∧ₜ ◇ₜ pointsToSpec x v2
 
-instance guarOf_cdQ (x y : Loc) (kf : OblId) : GuarOf (cdQ (GF := GF) x y kf) (cdQSpec x y) := by
-  unfold cdQ cdQSpec; exact guarOf_sep _ _
+instance guarOfAt_cdQ (x y : Loc) (kf : OblId) {s : GF.I} [RankLe (Rank.succ Rank.zero) s] :
+    GuarOfAt s (cdQ (GF := GF) x y kf) (cdQSpec x y) := by
+  unfold cdQ cdQSpec; infer_instance
 
 theorem guar_cdQ (x y : Loc) (kf : OblId) : ⊢@{IProp GF} cdQ x y kf ⊨ₜ cdQSpec x y :=
-  GuarOf.guar_of
+  GuarOfAt.guar_of
 
 variable [InvDomain GF] [FullDomain GF]
 
@@ -255,9 +256,7 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [F
 theorem guar_mainRes (x y : Loc) (i : ThreadId) (μ : Measure) :
     ⊢@{IProp GF} mainRes x y i μ ⊨ₜ gMain x y := by
   unfold mainRes gMain
-  -- The instance, with its rank side conditions, is larger than the default bound of 128.
-  set_option synthInstance.maxSize 512 in
-  exact (intoGuar_exists_ghost (hP := mainRes_hasRank x y i μ) _ _).into_guar
+  exact IntoGuarAt.into_guar
 
 end Guarantee
 

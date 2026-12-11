@@ -26,7 +26,7 @@ the fork, one unit for its move, and the forked thread.
 `lwp_adequacy_temporal` in the closed world `ExGF`: HeapLang's ghost state is allocated with
 `heapState_init`, the state interpretation is HeapLang's and forked threads have the
 postcondition `True`. The guarantee `gMain` of the commitments `mainRes` is inferred
-(`IntoGuar`, from the flag's instance `Flag.guarOf_isFlag`): the flag's location is
+(`IntoGuarAt`, from the flag's instance `Flag.guarOfAt_isFlag`): the flag's location is
 trace-visible (the target is a `TrProp.exists` over `Loc`), its obligation, its layer and the names
 of the commitments are ghost.
 `main_safety_adequacy` is the safety statement from `lwp_adequacy_safety`.
@@ -297,13 +297,10 @@ theorem gMain_external_subset (i : ThreadId) : gMain i ⊆ rMain i := by
 
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
-/-- Checked at the rank of `mainRes` (`IntoGuarAt`), with the guarantee of the flag at its own
-rank. -/
+/-- Checked at the rank of `mainRes` (`IntoGuarAt`), with the guarantee of the flag at the rank
+of the content of its finally. -/
 theorem guar_mainRes (i : ThreadId) (μ : Measure) :
     ⊢@{IProp GF} mainRes i μ ⊨ₜ gMain i := by
-  have (x : Loc) (k : OblId) (ℓ : Layer) :
-      IntoGuarAt _ (isFlag (GF := GF) x k ℓ) (flagTrSpec x) :=
-    ⟨Flag.guar_isFlag x k ℓ⟩
   unfold mainRes gMain
   exact IntoGuarAt.into_guar
 
