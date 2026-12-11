@@ -6,8 +6,8 @@ import NoStepIndex.Algebra.RegCam
 
 /-! # The code of the task queue, and the setting of the examples
 
-The programs of the task queue of `Examples/Queue/TaskQueue.lean` and of the spin lock of
-`Examples/Lock/Lock.lean`, which share `acquire` and `release` (HeapLang; the queue is
+The programs of the task queue of `Examples/Library/TaskQueue.lean` and of the spin lock of
+`Examples/Library/Lock.lean`, which share `acquire` and `release` (HeapLang; the queue is
 `q = (lock, cell)`, the cell holds a functional list, LIFO):
 
     acquire  := rec loop l := if xchg(l, #true) then loop l else #()           -- spin lock

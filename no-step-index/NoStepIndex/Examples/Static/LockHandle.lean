@@ -3,7 +3,7 @@ import NoStepIndex.Examples.Static.TaskQueueLockStatic
 /-! # Handles of locks indexed by the protected proposition
 
 A client lemma about a lock is stated per instance, against every interface that contains
-`lockIface l P` (`Examples/Lock/Lock.lean`), for an arbitrary proposition `P`. This file shows that the
+`lockIface l P` (`Examples/Library/Lock.lean`), for an arbitrary proposition `P`. This file shows that the
 same lemma is used however the instance was obtained, through handles in the style of Iris's
 `is_lock γ l P`: persistent, indexed by `P` itself, created at run time.
 

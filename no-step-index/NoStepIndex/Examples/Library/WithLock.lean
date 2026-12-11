@@ -1,4 +1,4 @@
-import NoStepIndex.Examples.Lock.Lock
+import NoStepIndex.Examples.Library.Lock
 
 /-! # A higher-order lock operation, linked under evaluation contexts
 
@@ -9,7 +9,7 @@ operation that runs a callback in the middle of its own code:
 
     withLock := λ l f, acquire l; let r := f #(); release l; r
 
-(`withLockV`, with `acquireV`, `releaseV` of `Examples/Queue/TaskQueueCode.lean`.)
+(`withLockV`, with `acquireV`, `releaseV` of `Examples/Library/TaskQueueCode.lean`.)
 
 **The interface.** The call specification `withLockCalls l P` of a lock value `l` protecting `P`:
 
@@ -27,7 +27,7 @@ lemma against it carries over to a static family over tokens (`CallSpec.gwp_of_i
 client is verified against any interface that contains it (`pwp_withLock`).
 
 **The specification by the handle** (`WithLock.spec`), from the handle `isLock r N l P` of the
-lock (`Examples/Lock/Lock.lean`), over every domain and at every mask that contain the names of the
+lock (`Examples/Library/Lock.lean`), over every domain and at every mask that contain the names of the
 lock invariant, against every interface and at all hypotheses:
 
     isLock r N l P ∗ (P -∗ gwp … Y Y E (f #()) (λ v, P ∗ Ψ v)) ∗ (∀ v, Ψ v -∗ Φ v)
@@ -48,7 +48,7 @@ implementation in the linking context of the lock alone, the obligation per call
 
 **Which one to use.** Code whose domain contains the names of the lock invariant, given the
 handle, uses `WithLock.spec`: code at a level above the rank `r` of the lock, and the
-implementation of a library built on `withLock` (`Examples/Lock/ModifyOnWithLock.lean`), which then
+implementation of a library built on `withLock` (`Examples/Library/ModifyOnWithLock.lean`), which then
 needs no interface for `withLock` and no link of its own; the callback's property `Ψ` is any.
 Code at the level `r` uses the interface (`pwp_withLock`) and is linked with
 `WithLock.implements`: its domain, the cut at `r`, does not contain the names of the lock, and a

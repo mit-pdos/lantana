@@ -401,8 +401,8 @@ way; that does not change.
   points-to and a handle of rank 1 (`decr_specF`); a task whose proof keeps a persistent
   handle in the context (`incr_spec`); a task that allocates an invariant of the queue's own
   rank and opens it (`oneShot_spec`).  Closed safety: `main_safeF`.  The file is 949 lines
-  against 1380 for the two files it replaces (`Examples/Queue/TaskQueue.lean`,
-  `Examples/Queue/TaskQueueClient.lean`), with three more programs.
+  against 1380 for the two files it replaces (`Examples/Library/TaskQueue.lean`,
+  `Examples/Library/TaskQueueClient.lean`), with three more programs.
 - **[P]** `Examples/Floor/StoredCodeFloor.lean`, part B: a one-shot handoff with the shape of the
   port's `Handoff`.  `isTask r b J f a Post := floor r (pwpAt b J ⊥ (cut b) (f a) Post)` is not
   persistent and is run once (`isTask_run`); the slot's invariant has rank `r` by instance
@@ -583,7 +583,7 @@ existing file is changed):
   of the invariant that stores the task) never needs to.
 - **[P]** The same mechanism with a reentrant library: `Examples/Floor/TaskQueueFloor.lean` (a
   queue whose stored tasks put tasks into the same queue, with no class), two queues whose
-  tasks call each other (`Examples/Queue/TaskQueueCompose.lean`), and the algebra of
+  tasks call each other (`Examples/Static/TaskQueueCompose.lean`), and the algebra of
   implementations (`Program/Compose.lean`).  Linking: `pwp_link_frame`, `pwp_link`.
 - **[T]** A reentrant library: the port's task queue and its reentrant client, up to
   `adequacy` and `liveness_safety` with the port's statements
@@ -719,7 +719,7 @@ becomes expressible:
 
 - **[A]** Two queues whose tasks put into each other *link*: the union of the two interfaces,
   with no condition between their ranks beyond those of the stored resources.  **[P]**
-  `Examples/Queue/TaskQueueCompose.lean` (`queue_link_union`); not tried on the port.
+  `Examples/Static/TaskQueueCompose.lean` (`queue_link_union`); not tried on the port.
 
 ### What an interface does not remove: the order of creation
 
@@ -728,7 +728,7 @@ allocated (`init_specX` takes `X ql`), and the body of an invariant never change
 everything a stored task may call through an interface must be nameable when the queue is
 created.  Two queues whose tasks put into each other link, but they cannot both come from
 `init`: the first would be allocated at a family that names the second.  The prototype's
-`Examples/Queue/TaskQueueCompose.lean` says this of its own queues, and it holds for the trial's.
+`Examples/Static/TaskQueueCompose.lean` says this of its own queues, and it holds for the trial's.
 The same cause forbids a stored task to take the lock that protects it through that lock's
 interface: the lock's resource would occur to the left of a wand in its own definition, and
 no definition closes that circle (**[P]** `Examples/Basics/NegativeFixpoint.lean`, `curry`,
@@ -772,8 +772,8 @@ operation is callable given a handle.  The prototype now has this notion once:
 `CallSpec.Callable C S d J T R` is the rule of a call of `C` from a persistent handle `R` at
 the masks that contain the names `T`, and an interface that contains `C` gives it as well
 (`Program/Compose.lean`: `Callable.of_sub`, `Callable.of_closed`).  A library built on another
-states its operations once from it.  **[P]** `Examples/Queue/LockedQueue.lean`,
-`Examples/Queue/TaskQueue.lean`: the queue is the lock library's client; `put` and `take` are proved
+states its operations once from it.  **[P]** `Examples/Library/LockedQueue.lean`,
+`Examples/Library/TaskQueue.lean`: the queue is the lock library's client; `put` and `take` are proved
 once from a callable lock, for any element predicate (`LockedQueue.gwp_put`, `gwp_take`; the
 shape of the port's generic `isQueue ql γ ℓ` over an element predicate), and the storing
 queue, the floor queue and the token queue are that queue at a judgment, a floor and a token
@@ -1244,7 +1244,7 @@ Independent of the proposals.  All **[S]**.
 
 - `docs/task-queue-without-step-indexing.md` §7 and §8 cite `not_fits_isQueue` and
   `not_taskClass_of_entails_isQueue` as proofs of what is lost.  Neither is in the port's
-  tree; the first is in the prototype (`Examples/Queue/TaskQueue.lean`, and
+  tree; the first is in the prototype (`Examples/Library/TaskQueue.lean`, and
   `not_fits_isQueueF` in `Examples/Floor/TaskQueueFloor.lean`), about the prototype's queue.  For
   the port's `isTaskQueue` the boundary is argued, not proved.
 - `docs/port-without-step-indexing.md`, question 15: task ranks "are numerals in clients".
@@ -1288,7 +1288,7 @@ document.
    greatest fixed point would allow a round that never changes anything) is plausible and
    unchecked.
 6. In the prototype, the older examples still store judgments over a cut
-   (`Examples/Queue/TaskQueue.lean` and its family, `Closures.lean`, `Kernel/Store.lean`).  They
+   (`Examples/Library/TaskQueue.lean` and its family, `Closures.lean`, `Kernel/Store.lean`).  They
    are instances of the floor by `pwpAt_floor`; they were not rewritten.  The interpretation
    of the logic of scopes is proved by a direct coinduction, not from the simulation theorem;
    the map that would do it is described in §2.3 and was not written.
@@ -1344,9 +1344,9 @@ has the design and a table from claims to theorems):
 | function specifications and a handoff with floors | `Examples/Floor/StoredCodeFloor.lean` | `isFun`, `isFun_intro`, `isFun_intro_coind`, `isFun_call`, `sumTo_spec`, `mainA_safe`; `isTask`, `isTask_run`, `send_spec`, `recv_spec`, `task_spec`, `mainB_safe` |
 | parameterized coinduction up to a closure | `Fixpoint/GPaco.lean` | from the port, with `gpaco_bot_eq_step` added |
 | simulation | `Fixpoint/Simulation.lean` | `gfp_sim`, `gpaco_sim`, `gpaco_bot_le_rclo_step`, `gpaco_bot_sim` |
-| the judgment | `Program/WeakestPre.lean` | `Iface`, `gwp`, `pwp`, `wpClo`; the rules (`gwp_bind`, `gwp_strong_mono`, `iface_gwp`, …); `gwp_cofix`, `gwp_cofix_indexed`, `gwp_coind`; `gwp_iff_pwp_const`; `Iface.Composable`, `wpClo_wcompatible`, `pwp_eq_gfp`, `pwp_unfold`, `gwp_bind_guarded` |
-| simulation and linking for the judgment | `Program/WeakestPre.lean` | `gwp_sim`, `pwp_bot_sim`, `gwp_mono_world`, `gwp_mono_iface_pers`, `pwp_link_frame`, `Iface.MaskMono`, `linkMap`, `pwp_link`, `CallSpec.pwp_link_call` |
-| call specifications, implementations | `Program/Compose.lean` | `CallSpec`, `Implements` |
+| the judgment | `Program/Iface.lean`, `Program/Closure.lean`, `Program/Judgment.lean` (`Program/WeakestPre.lean` imports them and gives the overview) | `Iface`, `Iface.Composable`; `wpClo`, `wpClo_wcompatible`; `gwp`, `pwp`; the rules (`gwp_bind`, `gwp_strong_mono`, `iface_gwp`, …); `gwp_cofix`, `gwp_cofix_indexed`, `gwp_coind`; `pwp_eq_gfp`, `pwp_unfold`, `gwp_bind_guarded` |
+| simulation and linking for the judgment | `Program/World.lean`, `Program/Link.lean` | `gwp_sim`, `pwp_bot_sim`, `gwp_mono_world`, `gwp_mono_iface_pers`, `gwp_iff_pwp_const`; `pwp_link_frame`, `Iface.MaskMono` (in `Program/Iface.lean`), `linkMap`, `pwp_link`, `CallSpec.pwp_link_call` |
+| call specifications, implementations | `Program/CallSpec.lean`, `Program/Call.lean`, `Program/Implements.lean` (`Program/Compose.lean` imports them and gives the overview) | `CallSpec`; `CallSpec.Callable`; `CallSpec.Implements` |
 | the logic of scopes | `Scoped/Instance.lean`, `Examples/Scoped/LockScoped.lean` | §7 |
 | pure facts under updates, invariants allocated open | `Inv/Plain.lean`, `Inv/Invariants.lean` | from the port |
 

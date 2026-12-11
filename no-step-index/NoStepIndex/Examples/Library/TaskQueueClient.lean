@@ -1,8 +1,8 @@
-import NoStepIndex.Examples.Queue.TaskQueue
+import NoStepIndex.Examples.Library.TaskQueue
 
 /-! # Clients of the task queue: a reentrant task, a self-putting task, helpers
 
-Tasks of the queue of `Examples/Queue/TaskQueue.lean`, each a closure whose argument carries the
+Tasks of the queue of `Examples/Library/TaskQueue.lean`, each a closure whose argument carries the
 queue, and a main program that puts them into one queue and is safe from the empty heap.
 
     decr    := rec decr arg := let q := …; let x := …; let c := …; let n := snd arg;
@@ -45,9 +45,9 @@ handle of the queue is used.
   proof, to every interface that contains the interface of the queue (`decr_spec_sub`,
   `forever_spec_sub`, `helper_spec_sub`, `helper2_spec_sub`, by `pwp_sub_iface`): such a task can
   be stored in a queue that is one component of a bigger program, whose invariant stores tasks
-  against the program's whole interface (`Examples/Queue/TaskQueueCompose.lean`).
+  against the program's whole interface (`Examples/Static/TaskQueueCompose.lean`).
 * **`main`**, for every implementation of the queue. The proof of `main` (`main_of_kit`) uses the
-  queue through a `QueueKit` of `Examples/Queue/TaskQueue.lean`: a persistent handle, the creation of a
+  queue through a `QueueKit` of `Examples/Library/TaskQueue.lean`: a persistent handle, the creation of a
   queue with its worker (`QueueKit.init_spec`, the worker linked by the kit), and the link of a
   client of the queue's interface. It creates the queue at a level `b` above `r`; the rest of the
   program is a client of the queue at the level `r`, linked by the kit: it puts `helper` and
@@ -55,7 +55,7 @@ handle of the queue is used.
   contains the flag's names and against every interface). That
   client part is one lemma against every interface that contains the queue's (`main_after_init`),
   also the end of the static client `TaskQueueStatic.main_static_spec`. The queue
-  of `Examples/Queue/TaskQueue.lean`, on a lock of `Examples/Lock/Lock.lean`, is a kit (`queueKit`:
+  of `Examples/Library/TaskQueue.lean`, on a lock of `Examples/Library/Lock.lean`, is a kit (`queueKit`:
   `init_spec_of_worker` with tasks against the interface of the queue alone, `queue_link`).
   `main_spec`: `main n` returns `1`, the instance of `main_of_kit` at `queueKit`; `main_safe`
   (`pwpAt_adequacy_noLabels`, from the empty heap, at the ranks `Nat`, the flag at rank 0, the
@@ -381,10 +381,10 @@ end Tasks
 
 /-! ## The main program, for every implementation of the queue
 
-The proof of `main` uses the queue through a `QueueKit` of `Examples/Queue/TaskQueue.lean`: a persistent
+The proof of `main` uses the queue through a `QueueKit` of `Examples/Library/TaskQueue.lean`: a persistent
 handle, the creation of a queue with its worker, and the link of a client of the queue's
 interface; `main_of_kit` is the proof of `main` from a kit, and never unfolds the handle. The queue
-of `Examples/Queue/TaskQueue.lean` is a kit (`queueKit`). -/
+of `Examples/Library/TaskQueue.lean` is a kit (`queueKit`). -/
 
 section Main
 
@@ -464,7 +464,7 @@ theorem main_of_kit (K : QueueKit I U r b) (hr : Rank.zero < r)
   iapply main_after_init hr hNx n
 
 /-- The main program returns `1`, at every level `b` above the rank `r` of the queue of
-`Examples/Queue/TaskQueue.lean`: `main_of_kit` with `queueKit`. -/
+`Examples/Library/TaskQueue.lean`: `main_of_kit` with `queueKit`. -/
 theorem main_spec (hr : Rank.zero < r) (hrb : r < b) (hN : NSet.Infinite N)
     (hNx : NSet.Infinite Nx) (n : Int) :
     ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&mainV) #n)

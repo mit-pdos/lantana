@@ -1,4 +1,4 @@
-import NoStepIndex.Examples.Queue.TaskQueueCode
+import NoStepIndex.Examples.Library.TaskQueueCode
 import NoStepIndex.Tower.Stored
 
 /-! # Stored code as floors: function specifications and one-shot tasks
@@ -8,7 +8,7 @@ an arbitrary ambient interface `J`. The specification of the stored code is kept
 floor at a rank `r` (`Tower/Floor.lean`) of a judgment at the level `b`, as the queue of
 `Examples/Floor/TaskQueueFloor.lean` keeps its tasks. No hand-written fitting lemma and no `HasRank`
 instance is needed: every rank below is found by instance search through the abbreviations. The
-setting (`QBase`, `QProp`, `QIface`) is that of `Examples/Queue/TaskQueueCode.lean`.
+setting (`QBase`, `QProp`, `QIface`) is that of `Examples/Library/TaskQueueCode.lean`.
 
 ## A. Function specifications as propositions
 

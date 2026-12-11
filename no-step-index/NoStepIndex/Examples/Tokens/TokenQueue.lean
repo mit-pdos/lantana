@@ -1,9 +1,9 @@
 import NoStepIndex.Examples.Tokens.Closures
-import NoStepIndex.Examples.Queue.LockedQueue
+import NoStepIndex.Examples.Library.LockedQueue
 
 /-! # A queue of code tokens: no judgment in a resource
 
-The task queue of `Examples/Queue/TaskQueue.lean` stores, for each queued task, the task's weakest
+The task queue of `Examples/Library/TaskQueue.lean` stores, for each queued task, the task's weakest
 precondition against an ambient interface `J`, in the body of its lock invariant. The body of an
 invariant never changes, so `J` is fixed when the queue is created: everything a stored task may
 call must exist before the queue, and a lock whose resource holds those judgments cannot be
@@ -12,7 +12,7 @@ definition). Here the programs are the same (`putV`, `takeV`, `runTaskV`, `worke
 no resource holds a judgment. The one place that stores judgments is the closures table of
 `Examples/Tokens/Closures.lean` (`fnCalls r γ Pre Post`, whose master invariant holds the bodies); a task
 in the queue is a *token* of that table with the first-order precondition of the call, and the
-queue is the queue on a lock of `Examples/Queue/LockedQueue.lean` at that element predicate:
+queue is the queue on a lock of `Examples/Library/LockedQueue.lean` at that element predicate:
 
     taskTok γ Pre t    := ∃ f a x, ⌜t = (f, a)⌝ ∗ fnTok γ f x ∗ Pre x a
     tqContent γ Pre c  := LockedQueue.content (taskTok γ Pre) c
@@ -23,7 +23,7 @@ queue is the queue on a lock of `Examples/Queue/LockedQueue.lean` at that elemen
 So the queue is a first-order data structure. Its content has the rank `s` of the preconditions
 whatever code the tokens name (`hasRank_tqContent`; rank zero for preconditions of rank zero), its
 `put` and `take` are those of the queue on a lock, by its handle (`LockedQueue.put_spec`,
-`LockedQueue.take_spec`: the lock of `Examples/Lock/Lock.lean` called by its handle, against every
+`LockedQueue.take_spec`: the lock of `Examples/Library/Lock.lean` called by its handle, against every
 interface), its creation is `LockedQueue.init_spec_of_worker`, and it has no interface, no
 implementation statement and no link. Its handle mentions no interface, so it can be created
 before or after anything its tasks call, and a stored task may hold the handle of the queue that
@@ -268,7 +268,7 @@ end Run
 /-! ## Tokens are tasks of the storing queue -/
 
 /-- **A token is a task.** A token of the table with its precondition gives the weakest
-precondition of the call that the storing queue of `Examples/Queue/TaskQueue.lean` stores
+precondition of the call that the storing queue of `Examples/Library/TaskQueue.lean` stores
 (`TaskQueue.taskWp`), against any interface that contains the table's, for every postcondition
 of the table: the rule of calls (`pwp_fn_call`). So the two kinds of queue can be mixed. -/
 theorem taskWp_of_tok [InvGS I FBase U] {r : I} {γ : Nat} {Pre : Val → Val → FProp I U}

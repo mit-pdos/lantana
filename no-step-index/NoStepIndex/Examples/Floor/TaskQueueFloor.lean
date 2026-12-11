@@ -1,9 +1,9 @@
-import NoStepIndex.Examples.Queue.TaskQueueClient
+import NoStepIndex.Examples.Library.TaskQueueClient
 import NoStepIndex.Tower.Stored
 
 /-! # A task queue that stores floors
 
-The queue of `Examples/Queue/TaskQueue.lean`, with the same code, whose lock invariant stores for every
+The queue of `Examples/Library/TaskQueue.lean`, with the same code, whose lock invariant stores for every
 queued task `(f, a)` the **floor at the queue's rank `r`** of the task's judgment at the ambient
 level `b > r`:
 
@@ -33,9 +33,9 @@ of the ambient level, so a task may open every invariant of the level. The worke
 `cut b`. It is `TaskQueue.queueCallsOf` with the floor at `r` as the storage map, so the rules of
 the clients (`pwp_putF`, `pwp_runTaskF`, `pwp_workerF`), the branch `runTask` of the
 implementation (`queueCallsOf.runTask_linked`) and the body of `decr` (`decrHypF_pwp`, by
-`queueCallsOf.decr_pwp`) are those of `Examples/Queue/TaskQueue.lean` and `TaskQueueClient.lean`.
+`queueCallsOf.decr_pwp`) are those of `Examples/Library/TaskQueue.lean` and `TaskQueueClient.lean`.
 
-**Proofs.** The queue is the queue on a lock of `Examples/Queue/LockedQueue.lean` whose elements are
+**Proofs.** The queue is the queue on a lock of `Examples/Library/LockedQueue.lean` whose elements are
 tasks with their stored judgments:
 
     taskResF r b E₀ J t        := ∃ f a, ⌜t = (f, a)⌝ ∗ storedTask r b E₀ J f a
@@ -44,7 +44,7 @@ tasks with their stored judgments:
 
 So the host-side code (`acquire`, `release`, `put`, `take`, of `TaskQueueCode.lean`) is proved
 once, there: `put_specF` and `take_specF` are `LockedQueue.put_spec` and `LockedQueue.take_spec`
-(the lock of `Examples/Lock/Lock.lean` called by its handle, against every interface and at all
+(the lock of `Examples/Library/Lock.lean` called by its handle, against every interface and at all
 hypotheses), `isQueueF_alloc` is
 `LockedQueue.isQueue_alloc` and `init_spec_of_workerF` is `LockedQueue.init_spec_of_worker`, and
 this file has no proof about the lock or the list of its own.
@@ -164,14 +164,14 @@ abbrev queueContentF (J : QIface I U) (c : Loc) : QProp I U :=
   LockedQueue.content (taskResF r b E₀ J) c
 
 /-- The body of the lock invariant: the body of the invariant of the lock `l` of
-`Examples/Lock/Lock.lean` over the content of the queue. -/
+`Examples/Library/Lock.lean` over the content of the queue. -/
 abbrev queueBodyF (J : QIface I U) (l c : Loc) : QProp I U :=
   lockBody l (queueContentF r b E₀ J c)
 
 /-- The rank of the body is `r`, found by instance search, for every interface. -/
 example (J : QIface I U) (l c : Loc) : HasRank (queueBodyF r b E₀ J l c) r := inferInstance
 
-/-- The handle of the queue `q`: a lock of `Examples/Lock/Lock.lean` of rank `r` in the namespace `N`
+/-- The handle of the queue `q`: a lock of `Examples/Library/Lock.lean` of rank `r` in the namespace `N`
 that protects the content of the queue (`LockedQueue.isQueue` at the element predicate
 `taskResF r b E₀ J`). Persistent, of rank `Rank.succ r`. -/
 abbrev isQueueF (N : Name → Prop) (q : Val) (J : QIface I U) : QProp I U :=
@@ -185,7 +185,7 @@ end Inv
 /-! ## The operations: `put` and `take`
 
 The queue on a lock by its handle (`LockedQueue.put_spec`, `LockedQueue.take_spec`: the lock of
-`Examples/Lock/Lock.lean` called by its handle), at the element predicate `taskResF r b E₀ J`, over any
+`Examples/Library/Lock.lean` called by its handle), at the element predicate `taskResF r b E₀ J`, over any
 domain `S` and at any mask `E` that contain the names of the lock invariant. -/
 
 section Ops

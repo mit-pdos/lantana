@@ -91,23 +91,14 @@ import NoStepIndex.Examples.Blocks.LabelSum
 import NoStepIndex.Examples.Blocks.NodeInvariants
 import NoStepIndex.Examples.Blocks.SameInvariantWP
 import NoStepIndex.Examples.Blocks.WorldUpdate
--- Examples: Static
-import NoStepIndex.Examples.Static.LockStatic
-import NoStepIndex.Examples.Static.TaskQueueStatic
-import NoStepIndex.Examples.Static.TaskQueueLockStatic
-import NoStepIndex.Examples.Static.LockHandle
-import NoStepIndex.Examples.Static.NoUniversalTable
-import NoStepIndex.Examples.Static.TaskQueueStaticClient
--- Examples: Queue
-import NoStepIndex.Examples.Queue.LockedQueue
-import NoStepIndex.Examples.Queue.TaskQueue
-import NoStepIndex.Examples.Queue.TaskQueueClient
-import NoStepIndex.Examples.Queue.TaskQueueCode
-import NoStepIndex.Examples.Queue.TaskQueueCompose
--- Examples: Lock
-import NoStepIndex.Examples.Lock.Lock
-import NoStepIndex.Examples.Lock.WithLock
-import NoStepIndex.Examples.Lock.ModifyOnWithLock
+-- Examples: Library
+import NoStepIndex.Examples.Library.TaskQueueCode
+import NoStepIndex.Examples.Library.Lock
+import NoStepIndex.Examples.Library.LockedQueue
+import NoStepIndex.Examples.Library.WithLock
+import NoStepIndex.Examples.Library.ModifyOnWithLock
+import NoStepIndex.Examples.Library.TaskQueue
+import NoStepIndex.Examples.Library.TaskQueueClient
 -- Examples: Compose
 import NoStepIndex.Examples.Compose.MixedFixpoint
 import NoStepIndex.Examples.Compose.TaskQueueLock
@@ -142,6 +133,14 @@ import NoStepIndex.Examples.Kernel.Preempt
 import NoStepIndex.Examples.Kernel.Smoke
 -- Examples: Scoped
 import NoStepIndex.Examples.Scoped.LockScoped
+-- Examples: Static
+import NoStepIndex.Examples.Static.LockStatic
+import NoStepIndex.Examples.Static.TaskQueueStatic
+import NoStepIndex.Examples.Static.TaskQueueLockStatic
+import NoStepIndex.Examples.Static.LockHandle
+import NoStepIndex.Examples.Static.NoUniversalTable
+import NoStepIndex.Examples.Static.TaskQueueCompose
+import NoStepIndex.Examples.Static.TaskQueueStaticClient
 -- Examples: Tokens
 import NoStepIndex.Examples.Tokens.ClosuresSpec
 import NoStepIndex.Examples.Tokens.Closures

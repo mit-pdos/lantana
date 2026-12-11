@@ -1,4 +1,4 @@
-import NoStepIndex.Examples.Queue.LockedQueue
+import NoStepIndex.Examples.Library.LockedQueue
 
 /-! # A task queue whose tasks put tasks into it, with no later
 
@@ -39,15 +39,15 @@ and it fits at the rank `r` of the queue as soon as `J` preserves fitting at `r`
 by `fits_pwpAt`; the queue's call specification preserves fitting at every rank from `r` on,
 `queueCalls_fitsAt_of_le`), so the lock invariant stores it as it is.
 
-**Programs**: `putV`, `takeV`, `runTaskV`, `workerV`, `initV` of `Examples/Queue/TaskQueueCode.lean`,
+**Programs**: `putV`, `takeV`, `runTaskV`, `workerV`, `initV` of `Examples/Library/TaskQueueCode.lean`,
 on a queue `q = (lock, cell)` whose cell holds a functional list (LIFO) and whose lock is the spin
-lock of `Examples/Lock/Lock.lean` (`acquireV`, `releaseV`).
+lock of `Examples/Library/Lock.lean` (`acquireV`, `releaseV`).
 
 **The queue is a client of the lock library.** At the rank `r` of the queue (generic: any rank
 type `I`, any `r`), in the namespace `N`, at the decoder of the development (`InvGS`), for an
 ambient interface `J` that preserves fitting at `r`, the queue is the queue on a lock of
-`Examples/Queue/LockedQueue.lean` whose elements are tasks with their specifications: the content of
-the queue is the resource of a lock of `Examples/Lock/Lock.lean`, and the handle of the queue is the
+`Examples/Library/LockedQueue.lean` whose elements are tasks with their specifications: the content of
+the queue is the resource of a lock of `Examples/Library/Lock.lean`, and the handle of the queue is the
 lock's handle with the queue's value:
 
     taskRes r J t        := ∃ f a, ⌜t = (f, a)⌝ ∗ taskWp r J f a
@@ -68,7 +68,7 @@ the empty list), by a ghost update, for any ambient interface (`isQueue_alloc`, 
 The ambient interface may depend on `q` and on every component created before `init`
 (`init_spec_of_worker`), not on those created after it: a program whose queue has tasks that call
 a component created after the queue uses the static form of the queue (below; two queues whose
-tasks call each other, `Examples/Queue/TaskQueueCompose.lean`).
+tasks call each other, `Examples/Static/TaskQueueCompose.lean`).
 
 **The operations, proved once, from a callable lock.** `put` and `take` are those of the queue on
 a lock (`LockedQueue.gwp_put`, `LockedQueue.gwp_take`, which call `acquire` and `release` by the
@@ -94,7 +94,7 @@ family `linked`, `linked_intro`). The lock is callable in two ways, and each is 
   may come at any mask and the domain of an implementation is `cut r ∪ T`. Linking one queue
   alone (`queue_link`, `J := queueIface r q`, residual `∅`) is `CallSpec.pwpAt_link`: a client
   at the level `r` is a closed program at every level above `r`; linking two queues whose tasks
-  call each other is `Examples/Queue/TaskQueueCompose.lean`, and a queue with another library
+  call each other is `Examples/Static/TaskQueueCompose.lean`, and a queue with another library
   `Examples/Compose/TaskQueueLock.lean`.
 * **by interface** (`queue_implements_iface`): the lock in the residual interface, with no names
   and no handle (`CallSpec.Callable.of_sub`). The queue is linked first, in its own world, into a
@@ -118,7 +118,7 @@ family `linked`, `linked_intro`). The lock is callable in two ways, and each is 
   coinduction hypothesis, which may hold the task handed to `put`), and the worker as a client
   (`pwp_worker`, by coinduction); each is the rule of `queueCallsOf` at the identity. The
   specification of a task, its fitting and its rank (`taskWp`, `fits_taskWp`, `hasRank_taskWp`)
-  are in `Examples/Queue/TaskQueueCode.lean`; from them instance search ranks the content of a queue and
+  are in `Examples/Library/TaskQueueCode.lean`; from them instance search ranks the content of a queue and
   the body of its lock invariant. Linking with the queue's implementation (`queue_implements`) is
   for clients at the queue's rank `r`.
 * Creation: `isQueue_alloc` (the lock invariant over the empty content, from the raw resources
@@ -143,7 +143,7 @@ family `linked`, `linked_intro`). The lock is callable in two ways, and each is 
   alone, `queue_link`), so `init_spec` creates one queue linked alone.
 * The boundary: `not_fits_isQueue` (the handle of a queue `(#l, #c)` in a nonempty namespace does
   not fit at `r`) and `not_fits_of_entails_isQueue`: no satisfiable resource that gives the
-  handle fits at `r` (both from `Examples/Queue/LockedQueue.lean`, for every element predicate).
+  handle fits at `r` (both from `Examples/Library/LockedQueue.lean`, for every element predicate).
 
 ## What is not shown
 
@@ -435,7 +435,7 @@ abbrev queueContent (J : QIface I U) (c : Loc) : QProp I U :=
   LockedQueue.content (taskRes r J) c
 
 /-- The body of the lock invariant of a queue with the lock `l` and the cell `c`, whose tasks are
-specified against `J`: the body of the invariant of the lock `l` of `Examples/Lock/Lock.lean` over the
+specified against `J`: the body of the invariant of the lock `l` of `Examples/Library/Lock.lean` over the
 content of the queue (the lock is taken, or it is free and the content is in the invariant). -/
 abbrev queueBody (J : QIface I U) (l c : Loc) : QProp I U :=
   lockBody l (queueContent r J c)
@@ -451,7 +451,7 @@ example (J : QIface I U) [J.FitsAt r] (l c : Loc) : HasRank (queueBody r J l c) 
   inferInstance
 
 /-- The queue `q` with tasks against the ambient interface `J`: a pair of a lock `#l` and a cell
-`#c`, where `#l` is a lock of `Examples/Lock/Lock.lean` of rank `r` in the namespace `N` that protects
+`#c`, where `#l` is a lock of `Examples/Library/Lock.lean` of rank `r` in the namespace `N` that protects
 the content of the queue in `c` (`LockedQueue.isQueue` at the element predicate `taskRes r J`).
 Persistent, of rank `Rank.succ r`. -/
 abbrev isQueue (N : Name → Prop) (q : Val) (J : QIface I U) [J.FitsAt r] : QProp I U :=
@@ -788,7 +788,7 @@ end Link
 /-! ## What a program needs from the queue: a kit
 
 The proof of a program that creates a queue and uses it (`main` of
-`Examples/Queue/TaskQueueClient.lean`) uses the queue through three things: a persistent handle, the
+`Examples/Library/TaskQueueClient.lean`) uses the queue through three things: a persistent handle, the
 creation of a queue with its worker, and the link of a client of the queue's interface. A
 `QueueKit` is these three; a proof from a kit never unfolds the handle. The queue is a kit
 (`queueKit`), and so is every other implementation of the same code with these three. -/

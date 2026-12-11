@@ -1,5 +1,5 @@
 import NoStepIndex.Examples.Tokens.TokenQueue
-import NoStepIndex.Examples.Queue.TaskQueueClient
+import NoStepIndex.Examples.Library.TaskQueueClient
 
 /-! # A client of the token queue: one table, one link
 

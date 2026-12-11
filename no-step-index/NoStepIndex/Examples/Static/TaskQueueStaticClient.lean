@@ -1,17 +1,17 @@
 import NoStepIndex.Examples.Static.TaskQueueStatic
-import NoStepIndex.Examples.Queue.TaskQueueClient
+import NoStepIndex.Examples.Library.TaskQueueClient
 
 /-! # Clients of the static queue library: queues created at run time
 
 Programs that create queues and use them, each verified as one client of the static library of
 `Examples/Static/TaskQueueStatic.lean` (one proof against `queueLibIface r γ`, linked once), and safe
-from the empty heap: two new ones, and the original `main` of `Examples/Queue/TaskQueueClient.lean`.
+from the empty heap: two new ones, and the original `main` of `Examples/Library/TaskQueueClient.lean`.
 
     spawn     := rec spawn x := let q := init #(); put q (spawn, x)
     mainSpawn := λ _, let q := init #(); put q (spawn, #())
     ping      := rec ping p := put (snd p) (ping, (snd p, fst p))
     mainPing  := λ _, let q1 := init #(); let q2 := init #(); put q1 (ping, (q1, q2))
-    main      := λ n, let q := init #(); …        (`mainV`, `Examples/Queue/TaskQueueClient.lean`)
+    main      := λ n, let q := init #(); …        (`mainV`, `Examples/Library/TaskQueueClient.lean`)
 
 * **`spawn`** creates a queue each time it runs and puts itself into the new queue, whose worker
   runs it again: the number of queues and of workers is unbounded and not known when the program
@@ -26,7 +26,7 @@ from the empty heap: two new ones, and the original `main` of `Examples/Queue/Ta
   them); nothing about tokens appears in what the queue stores, the task's `pwp`.
   `mainPing_spec` is one client proof: two creations, then the rule of `put` with the token of
   `q1`.
-* **The per-instance client, moved** (`Examples/Queue/TaskQueueClient.lean`): its tasks, proved against
+* **The per-instance client, moved** (`Examples/Library/TaskQueueClient.lean`): its tasks, proved against
   every interface that contains the interface `queueIface r q` of their queue, hold against every
   interface that contains the interface of a family of queues over *any* persistent token and
   frames persistent propositions, from the token of the queue (`decr_spec_family`,
@@ -217,7 +217,7 @@ end Ping
 
 /-! ## The per-instance client, against the library
 
-The tasks of `Examples/Queue/TaskQueueClient.lean` are proved against every interface that contains the
+The tasks of `Examples/Library/TaskQueueClient.lean` are proved against every interface that contains the
 interface `queueIface r q` of their queue (`decr_spec_sub`, `forever_spec_sub`, `helper_spec_sub`,
 `helper2_spec_sub`). They hold, with no new proof, against every interface that contains the
 interface of a family of queues `CallSpec.family tok (queueCalls r)` over any persistent token
@@ -297,7 +297,7 @@ section MainStatic
 variable [InvGS I QBase U] {r : I} {γ : Nat} {Nx : Name → Prop}
 
 /-- **The original `main`, one client of the library.** The program `mainV` of
-`Examples/Queue/TaskQueueClient.lean`, unchanged, returns `1`, as one client proof against the interface
+`Examples/Library/TaskQueueClient.lean`, unchanged, returns `1`, as one client proof against the interface
 of the library at the level `r`. The creation `init #()` is the call of the library (`pwp_init`),
 which returns `q` with its token; the bridge `pwp_of_queue` moves, once, to the interface
 `queueIface r q ∪ queueLibIface r γ`, where the rest is the client part of `main_of_kit`
@@ -353,7 +353,7 @@ theorem mainPing_safe (es' : List Exp) (σ' : State)
   · iexact Hauth
   · iapply mainPing_spec
 
-/-- The original `main` of `Examples/Queue/TaskQueueClient.lean`, as a client of the library, is safe:
+/-- The original `main` of `Examples/Library/TaskQueueClient.lean`, as a client of the library, is safe:
 from the empty heap, no thread of any reachable configuration of `main n` is stuck, and if the
 main thread returns, it returns `1` (the statement of `main_safe`; as `mainSpawn_safe`, with the
 flag at rank `0`, the queue at rank `1`, the master invariant at rank `2`, the program at the

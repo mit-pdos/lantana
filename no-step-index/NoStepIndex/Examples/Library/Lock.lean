@@ -1,4 +1,4 @@
-import NoStepIndex.Examples.Queue.TaskQueueCode
+import NoStepIndex.Examples.Library.TaskQueueCode
 import NoStepIndex.Tower.Compose
 
 /-! # A spin lock as a first-order library
@@ -14,7 +14,7 @@ link of any other library untouched (`CallSpec.Implements.pass`).
     acquire := rec loop l := if xchg(l, #true) then loop l else #()
     release := λ l, l ← #false
 
-(`newLockV`, and `acquireV`, `releaseV` of `Examples/Queue/TaskQueueCode.lean`.)
+(`newLockV`, and `acquireV`, `releaseV` of `Examples/Library/TaskQueueCode.lean`.)
 
 **The interface.** The call specification `lockCalls l P` of a lock value `l`:
 
@@ -38,7 +38,7 @@ The closed specifications `acquire_spec`, `release_spec` hold over every domain 
 that contain the names of the invariant; each call of `lockCalls l P` is then a closed program
 (`Lock.call`), and these are an implementation by the layer (`Lock.implements`, by
 `CallSpec.Implements.of_closed`) and the lock's operations, callable by its handle
-(`Lock.callable`, by `CallSpec.Callable.of_closed`). The task queue of `Examples/Queue/TaskQueue.lean`
+(`Lock.callable`, by `CallSpec.Callable.of_closed`). The task queue of `Examples/Library/TaskQueue.lean`
 is built on this library: its content is the resource of a lock, and its operations are proved
 once from a callable lock.
 

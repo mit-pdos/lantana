@@ -1,4 +1,4 @@
-import NoStepIndex.Examples.Lock.WithLock
+import NoStepIndex.Examples.Library.WithLock
 
 /-! # A library on `withLock` whose wrapper runs its client's code
 
@@ -8,7 +8,7 @@ result.
 
     modify := λ l c f, withLock l (λ _, let n := !c; c ← f n)
 
-So the lower library (`withLock`, `Examples/Lock/WithLock.lean`) runs code of the upper library
+So the lower library (`withLock`, `Examples/Library/WithLock.lean`) runs code of the upper library
 (`modify`) that runs the code of the upper library's client.
 
 `withLock` is in no interface here. The implementation of `modify` calls it by the handle of the

@@ -1,5 +1,5 @@
 import NoStepIndex.Scoped.Instance
-import NoStepIndex.Examples.Lock.Lock
+import NoStepIndex.Examples.Library.Lock
 
 /-! # Locks created at run time, in the logic of scopes
 

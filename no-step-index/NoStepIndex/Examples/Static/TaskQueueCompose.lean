@@ -1,9 +1,9 @@
 import NoStepIndex.Examples.Static.TaskQueueStatic
-import NoStepIndex.Examples.Queue.TaskQueueClient
+import NoStepIndex.Examples.Library.TaskQueueClient
 
 /-! # Two task queues whose tasks call each other
 
-The queue of `Examples/Queue/TaskQueue.lean` is a library: its tasks are specified against an ambient
+The queue of `Examples/Library/TaskQueue.lean` is a library: its tasks are specified against an ambient
 interface `J`, its invariant stores them against `J`, and its implementation is stated once for
 every composable `J` (`queue_implements`). This file composes two queues `q₁`, `q₂` of the same
 rank `r` whose tasks call each other: the callbacks cross the libraries.
@@ -13,7 +13,7 @@ rank `r` whose tasks call each other: the callbacks cross the libraries.
     main2 := λ _, let q₁ := init #(); let q₂ := init #();
                put q₁ (ping, (q₁, q₂)); runTask q₁; runTask q₂; #()
 
-(`pingV`, `pongV`, `main2V`; `helper2` is the task of `Examples/Queue/TaskQueueClient.lean` that runs
+(`pingV`, `pongV`, `main2V`; `helper2` is the task of `Examples/Library/TaskQueueClient.lean` that runs
 two tasks of its queue.) `main2` creates the two queues with their workers, puts `ping` into
 `q₁`, runs a task of `q₁` and then one of `q₂`. When `ping` runs, it puts `pong` into `q₂`; when
 `pong` runs, it runs a task of `q₁` and puts `helper2` into `q₁`.

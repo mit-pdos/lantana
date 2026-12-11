@@ -354,7 +354,7 @@ In the prototype package `no-step-index/` on branch `agent/no-step-index-proto` 
 `a02c529`; worktree `/work/wt/lantana-no-step-index-proto`), with no `sorry` and no axiom
 beyond `propext`, `Classical.choice` and `Quot.sound`:
 
-| Lantana | Prototype (`Examples/Queue/TaskQueue.lean`, `Examples/Queue/TaskQueueClient.lean`) |
+| Lantana | Prototype (`Examples/Library/TaskQueue.lean`, `Examples/Library/TaskQueueClient.lean`) |
 |---|---|
 | `isTask ℓ f a K` | `taskRes q t`: `P` and `⌜TaskClass q f a P⌝` |
 | `isTaskQueue ql γ ℓ` | `isQueue S D r N q`, persistent, of rank `Rank.succ r` |
@@ -708,13 +708,13 @@ next to `lWP` (`docs/simplifying-the-port.md`, §4).
 ### 11.7 After this note
 
 The queue of §11 stores the judgment of a task against an interface. The prototype now has
-the queue's operations proved once for any element (`Examples/Queue/LockedQueue.lean`: `put` and
+the queue's operations proved once for any element (`Examples/Library/LockedQueue.lean`: `put` and
 `take` from a callable lock, over an element predicate), and three queues that are its
 instances, which differ in what a stored task is:
 
 | a stored task is | file | what must exist before the queue | the task may use |
 |---|---|---|---|
-| a judgment against an interface (§11) | `Examples/Queue/TaskQueue.lean` | everything the tasks call | the operations of the interface |
+| a judgment against an interface (§11) | `Examples/Library/TaskQueue.lean` | everything the tasks call | the operations of the interface |
 | a floor of a judgment | `Examples/Floor/TaskQueueFloor.lean` | nothing | what has a rank at most the queue's |
 | a token of a code table, with a first-order precondition | `Examples/Tokens/TokenQueue.lean` | nothing (the table is linked before the program runs) | what the proof of the task's body holds when the task is created |
 

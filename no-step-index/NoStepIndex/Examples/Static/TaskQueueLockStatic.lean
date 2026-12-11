@@ -14,7 +14,7 @@ operations, and both creations are calls of their libraries:
                put q (incr, (l, c)); put q (incr, (l, c)); runTask q; runTask q;
                acquire l; let n := !c; release l; n
 
-(`incr` is the counter of `Examples/Lock/Lock.lean`.) Its interface is the union of the two static
+(`incr` is the counter of `Examples/Library/Lock.lean`.) Its interface is the union of the two static
 interfaces, over two registries (the queues in `γq`, the locks in `γl`):
 
     qlLibIface r γq γl Res  :=  queueLibIface r γq ∪ lockLibIface γl Res
@@ -107,7 +107,7 @@ variable {I : Type} [Rank I] {U : Type → Type}
 /-! ## The table of resources -/
 
 /-- The table of the program: the entry at a location value `#c` is the counter resource
-`counterRes c` of `Examples/Lock/Lock.lean`, every other entry is `True` (`Table.ofLoc` of
+`counterRes c` of `Examples/Library/Lock.lean`, every other entry is `True` (`Table.ofLoc` of
 `Examples/Static/LockStatic.lean`, with its lemmas: the entry `Table.ofLoc_loc`, the fitting
 `Table.fits_ofLoc`, and the rank zero found by instance search, `Table.hasRank_ofLoc`). -/
 abbrev counterTab : Val → QProp I U := LockStatic.Table.ofLoc counterRes

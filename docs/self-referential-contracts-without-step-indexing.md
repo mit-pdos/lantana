@@ -117,7 +117,7 @@ peer that hands control straight back. Then `W = C(W) = C({b})` (`anchored_valid
 logic, the body `∃ k, s ↦ k ∗ ∃ h, ⌜(k, h) ∈ W⌝ ∗ own h` fits at the rank of the footprints and
 is stored natively. It equals the same body with `C(W)` in place of `W` (`slotBody_iff_cwp`).
 The switch is one HeapLang `xchg`: it takes the caller's contract and footprint and returns
-those of the resumed packet (`wp_switch`). Two relay loops exchange through the slot for ever,
+those of the resumed packet (`pwp_switch`). Two relay loops exchange through the slot for ever,
 and from the initial heap no thread is ever stuck (`relayPar_safe`).
 
 **(b) The logic's own weakest precondition as the contract** (`Examples/Contracts/SlotContract.lean`).
@@ -201,7 +201,7 @@ Not established:
   connect the theory to the logic's invariants.
 - Contract (b) is proved for a five-constructor family of closures. For arbitrary closures
   composition is false: a closure that resumes its peer in non-tail position passes the test
-  and still gets stuck against a valid peer (`not_wp_nonTail_relay_zero`). A real switch needs
+  and still gets stuck against a valid peer (`not_pwp_nonTail_relay_zero`). A real switch needs
   a calling convention that delimits the packets, as the xv6 model has.
 - Each new contract needs its own composition, testing and descent proofs. The theory organizes
   them and gives uniqueness. It does not produce them.

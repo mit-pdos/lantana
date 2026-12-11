@@ -1,9 +1,9 @@
-import NoStepIndex.Examples.Queue.TaskQueue
+import NoStepIndex.Examples.Library.TaskQueue
 import NoStepIndex.Tower.InvFam
 
 /-! # The task queue as a static library: creation is a call, instances are tokens
 
-The interface of the queue of `Examples/Queue/TaskQueue.lean` is *per instance*: `queueIface r q`
+The interface of the queue of `Examples/Library/TaskQueue.lean` is *per instance*: `queueIface r q`
 mentions the run-time value `q` of one queue, and the lock invariant of a queue mentions the
 ambient interface. A program that creates a queue is verified in two parts (the creation at the
 host, the rest against the interface of that queue), linked after the creation; the number of
@@ -40,7 +40,7 @@ the library does, `persFrame_queueLib`: creation is first order, `firstOrder_ini
 calls of a queue frame them, `persFrame_queueCalls`). It is `CallSpec.gwp_of_instance`
 (`Program/Call.lean`) for the family of the queues' calls. So a client may prove everything
 after a creation against the per-instance interface of the new queue, with the per-instance rules
-(`pwp_put`, `pwp_runTask`) and the per-instance task lemmas of `Examples/Queue/TaskQueueClient.lean`,
+(`pwp_put`, `pwp_runTask`) and the per-instance task lemmas of `Examples/Library/TaskQueueClient.lean`,
 and use the token once, to move.
 
 **The handle** of the library is one *master invariant* that holds the handles of all registered
@@ -85,7 +85,7 @@ level `b` above `Rank.succ r`. With the allocation of the master invariant (`que
 creates queues and uses them is one proof against one interface, linked once, with one master
 invariant allocated before it starts; the number of queues it creates need not be known
 (`Examples/Static/TaskQueueStaticClient.lean`: a task that creates a queue each time it runs, two queues
-with a task that holds both tokens, and the original `main` of `Examples/Queue/TaskQueueClient.lean`).
+with a task that holds both tokens, and the original `main` of `Examples/Library/TaskQueueClient.lean`).
 
 ## What is shown
 
@@ -108,14 +108,14 @@ with a task that holds both tokens, and the original `main` of `Examples/Queue/T
 * The bridge `pwp_of_queue` is for ambient interfaces that frame persistent propositions; the
   rules of the clients (`pwp_put_tok`, …) are stated for every ambient interface, and the
   implementation for every composable one that preserves fitting. With the bridge, the tasks of the per-instance examples
-  (`Examples/Queue/TaskQueueClient.lean`, proved against every interface that contains
+  (`Examples/Library/TaskQueueClient.lean`, proved against every interface that contains
   `queueIface r q`) *are* moved to the interface of the library, with no new proof. The interface
   of the library contains the calls of `q` only under the token `tok γ q`, which is not a
   containment of interfaces (`Iface.Sub`); the bridge carries the persistent token through the
   judgment (`gwp_mono_iface_pers`, `Program/World.lean`) into every step, every forked
   thread and every task handed to `put` (`Examples/Static/TaskQueueStaticClient.lean`: `decr_spec_tok`,
   `forever_spec_tok`, …, and the original `main` as one client, `main_static_spec`).
-* As in `Examples/Queue/TaskQueue.lean`: safety only, the postcondition of a task is `True`, nothing
+* As in `Examples/Library/TaskQueue.lean`: safety only, the postcondition of a task is `True`, nothing
   about fairness or liveness.
 
 ## Compared with the per-instance interface
@@ -366,7 +366,7 @@ contains the interface of the library and frames persistent propositions is a ju
 calls over the tokens of `γ`, which `J` contains (`sub_family_of_sub_queueLib`). The token enters
 every step, every forked thread and every task handed to `put` (`persFrame_queueCalls`). So the
 per-instance rules (`pwp_put`, `pwp_runTask`) and the client lemmas of
-`Examples/Queue/TaskQueueClient.lean` (`forever_spec_sub`, …) are used after a creation, and the token
+`Examples/Library/TaskQueueClient.lean` (`forever_spec_sub`, …) are used after a creation, and the token
 is used once, here. -/
 theorem pwp_of_queue [J.PersFrame] [Iface.Sub (queueLibIface r γ) J] {q : Val} {e : Exp}
     {Φ : Val → QProp I U} :

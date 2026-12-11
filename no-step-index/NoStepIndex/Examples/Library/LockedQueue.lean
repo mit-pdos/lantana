@@ -1,8 +1,8 @@
-import NoStepIndex.Examples.Lock.Lock
+import NoStepIndex.Examples.Library.Lock
 
 /-! # The queue on a lock, over any element predicate
 
-The programs `put` and `take` of `Examples/Queue/TaskQueueCode.lean` (`putV`, `takeV`, on a queue
+The programs `put` and `take` of `Examples/Library/TaskQueueCode.lean` (`putV`, `takeV`, on a queue
 `q = (lock, cell)` whose cell holds a functional list) never look at an element: the queue is a
 first-order container. So they are proved here once, for an arbitrary element predicate
 `T : Val → QProp I U`, and the queues of the examples are instances, which differ only in what a
@@ -10,12 +10,12 @@ stored element is:
 
 | queue | an element | element predicate |
 |---|---|---|
-| `Examples/Queue/TaskQueue.lean` | a judgment | `TaskQueue.taskRes r J` |
+| `Examples/Library/TaskQueue.lean` | a judgment | `TaskQueue.taskRes r J` |
 | `Examples/Floor/TaskQueueFloor.lean` | a floor of a judgment | `TaskQueueFloor.taskResF r b E₀ J` |
 | `Examples/Tokens/TokenQueue.lean` | a token with its precondition | `TokenQueue.taskTok γ Pre` |
 
 **The content** of a queue whose elements satisfy `T`, while its lock is free, is the resource of
-the lock of `Examples/Lock/Lock.lean`:
+the lock of `Examples/Library/Lock.lean`:
 
     content T c   :=  ∃ ts, c ↦ listVal ts ∗ [∗list] t ∈ ts, T t
 
@@ -203,7 +203,7 @@ section Handle
 variable (r : I) (N : Name → Prop)
 
 /-- The queue `q` of rank `r` in the namespace `N` whose elements satisfy `T` (of rank `r`): a
-pair of a lock `#l` and a cell `#c`, where `#l` is a lock of `Examples/Lock/Lock.lean` of rank `r` in
+pair of a lock `#l` and a cell `#c`, where `#l` is a lock of `Examples/Library/Lock.lean` of rank `r` in
 the namespace `N` that protects the content of the queue in `c`. Persistent, of rank
 `Rank.succ r`. -/
 abbrev isQueue (q : Val) (T : Val → QProp I U) [∀ t, HasRank (T t) r] : QProp I U :=

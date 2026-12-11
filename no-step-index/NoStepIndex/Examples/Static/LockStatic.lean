@@ -1,9 +1,9 @@
-import NoStepIndex.Examples.Lock.Lock
+import NoStepIndex.Examples.Library.Lock
 import NoStepIndex.Tower.InvFam
 
 /-! # The lock as a static library: creation is a call, the resources come from a table
 
-The interface of the lock of `Examples/Lock/Lock.lean` is *per instance*, and an instance of a lock is
+The interface of the lock of `Examples/Library/Lock.lean` is *per instance*, and an instance of a lock is
 not first-order data: `lockCalls l P` mentions the run-time value `l` of the lock and the
 resource `P` that it protects, a proposition. Here the lock is a *static library*, in the form of
 the queue of `Examples/Static/TaskQueueStatic.lean`: one interface, fixed before the program runs, in

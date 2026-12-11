@@ -1,11 +1,11 @@
-import NoStepIndex.Examples.Queue.TaskQueue
-import NoStepIndex.Examples.Lock.Lock
+import NoStepIndex.Examples.Library.TaskQueue
+import NoStepIndex.Examples.Library.Lock
 import NoStepIndex.Examples.Blocks.LabelSum
 
 /-! # A program that uses a task queue and a lock
 
-The two libraries verified as interfaces, the task queue of `Examples/Queue/TaskQueue.lean` (whose
-call specification takes callbacks) and the lock of `Examples/Lock/Lock.lean` (first order), used by
+The two libraries verified as interfaces, the task queue of `Examples/Library/TaskQueue.lean` (whose
+call specification takes callbacks) and the lock of `Examples/Library/Lock.lean` (first order), used by
 one program, verified once, and composed in every way the composition layer offers
 (`Program/Compose.lean`, `Tower/Compose.lean`). A counter cell `c`, a lock `l` that protects
 `counterRes c = ∃ n, c ↦ #n`, and a queue `q`:
@@ -14,7 +14,7 @@ one program, verified once, and composed in every way the composition layer offe
                put q (incr, (l, c)); put q (incr, (l, c)); runTask q; runTask q;
                acquire l; let n := !c; release l; n
 
-(`main3V`; `incr` is the counter of `Examples/Lock/Lock.lean`: acquire `l`, add one to `c`, release
+(`main3V`; `incr` is the counter of `Examples/Library/Lock.lean`: acquire `l`, add one to `c`, release
 `l`; `init` creates the queue and forks its worker.) The client part, once the three components
 exist, is `client3E q l c`; its interface is
 
@@ -28,7 +28,7 @@ exist, is `client3E q l c`; its interface is
   the client rule of its library against the ambient interface (`pwp_put`, `pwp_runTask`,
   `pwp_acquire`, `pwp_release`), the containment found by instance search (`Iface.Sub`).
 * **A client of one library as a task of the other.** `incr` is verified once in
-  `Examples/Lock/Lock.lean`, against every interface that contains the lock's
+  `Examples/Library/Lock.lean`, against every interface that contains the lock's
   (`pwp_incr`). At the union it is the specification of a task of the queue,
   `taskWp r (qlIface r q l c) incr (l, c)` (`incr_taskWp`), with no new proof about `incr`: the
   queue's invariant stores tasks that call the lock through the ambient interface.
@@ -45,7 +45,7 @@ exist, is `client3E q l c`; its interface is
   invariants.
   - Sequentially (`link_seq`, so `main3_spec_seq`): the queue first, with the first-order lock
     passing through as the residual interface (`CallSpec.pwp_link_residual`), then the lock
-    (`CallSpec.pwp_link_implements`). This is `Lock.pass_link` of `Examples/Lock/Lock.lean`, as it is:
+    (`CallSpec.pwp_link_implements`). This is `Lock.pass_link` of `Examples/Library/Lock.lean`, as it is:
     its client interface is the interface of the union of the call specifications, to which
     `queue_implements` is moved by `CallSpec.Implements.congr_client`, and the client's weakest
     precondition by `CallSpec.gwp_iface_union`. The domain `(cut r ∪ nspace r Nq) ∪ nspace r Nl`
@@ -143,7 +143,7 @@ section Client
 variable [InvGS I QBase U] {r : I} {q l : Val} {c : Loc}
 
 /-- The task `incr (l, c)` against every interface that contains the lock's: the
-rule `pwp_incr` of `Examples/Lock/Lock.lean`, with no new proof about `incr`. -/
+rule `pwp_incr` of `Examples/Library/Lock.lean`, with no new proof about `incr`. -/
 theorem incr_taskWp {J : QIface I U} [Iface.Sub (lockIface l (counterRes c)) J] :
     ⊢ taskWp r J incrV hl_val((&l, #c)) := by
   iapply pwp_incr
@@ -206,7 +206,7 @@ variable [InvGS I QBase U] {r b : I} {Nq Nl : Name → Prop} {q l : Val} {c : Lo
 /-- **Sequential linking.** First the queue, whose implementation is for clients against the
 union (`queue_implements`, its client interface rewritten by `CallSpec.Implements.congr_client`),
 with the first-order lock passing through as the residual interface; then the lock: this is
-`Lock.pass_link` of `Examples/Lock/Lock.lean`. The domain `(cut r ∪ nspace r Nq) ∪ nspace r Nl` of the
+`Lock.pass_link` of `Examples/Library/Lock.lean`. The domain `(cut r ∪ nspace r Nq) ∪ nspace r Nl` of the
 result is in the cut at every level `b` above `r` (`pwp_weaken`); the namespaces of the two
 invariants need not be disjoint. -/
 theorem link_seq (h : r < b) {e : Exp} {Φ : Val → QProp I U} :

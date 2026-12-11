@@ -1,6 +1,6 @@
 import NoStepIndex.Examples.Tokens.Closures
-import NoStepIndex.Examples.Queue.LockedQueue
-import NoStepIndex.Examples.Queue.TaskQueueClient
+import NoStepIndex.Examples.Library.LockedQueue
+import NoStepIndex.Examples.Library.TaskQueueClient
 
 /-! # A queue of one-shot tasks: tasks that own what they run
 
@@ -20,7 +20,7 @@ record (here the judgment) or a token (here the ticket), and the two are exchang
 The record is a judgment of the client's own level, so it may own anything a client at that level
 owns, the handles of invariants and locks of lower rank and other judgments included.
 
-Here the queue on a lock of `Examples/Queue/LockedQueue.lean` holds one-shot tasks: an element is a pair
+Here the queue on a lock of `Examples/Library/LockedQueue.lean` holds one-shot tasks: an element is a pair
 `(f, a)` with the token and the ticket of a one-shot entry of `f` and the precondition of the call.
 
     onceTask γ Pre t  := ∃ f a x n, ⌜t = (f, a)⌝ ∗ fnTokOnce γ f x n ∗ fnTkt γ f x n ∗ Pre x a
@@ -66,7 +66,7 @@ own: what they own is in the table, at the level `r`.
   most `r` at the ranks `Nat`). The rank `s` of the queue is that of the preconditions, not of what
   the tasks own; so the queue stays at rank `0` with first-order preconditions while the tasks own
   judgments of the table's level (`ranks`). Conversely, a queue whose elements held the judgments
-  themselves (the storing queue of `Examples/Queue/TaskQueue.lean`) has the rank of the judgments.
+  themselves (the storing queue of `Examples/Library/TaskQueue.lean`) has the rank of the judgments.
 -/
 
 noncomputable section

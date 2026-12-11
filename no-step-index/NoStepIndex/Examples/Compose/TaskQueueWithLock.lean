@@ -1,12 +1,12 @@
 import NoStepIndex.Examples.Compose.TaskQueueLock
-import NoStepIndex.Examples.Lock.WithLock
+import NoStepIndex.Examples.Library.WithLock
 
 /-! # A queue whose tasks run callbacks under a lock
 
 A test that a library that stores callbacks and a library that runs callbacks under its own
 evaluation context compose in the algebra of implementations (`NoStepIndex/Program/Implements.lean`).
-The task queue of `Examples/Queue/TaskQueue.lean` stores weakest preconditions of tasks in its invariant
-and runs them in tail position; `withLock` of `Examples/Lock/WithLock.lean` runs a callback between
+The task queue of `Examples/Library/TaskQueue.lean` stores weakest preconditions of tasks in its invariant
+and runs them in tail position; `withLock` of `Examples/Library/WithLock.lean` runs a callback between
 `acquire` and `release`, under the evaluation context of its own code. A counter cell `c`, a lock
 `l` that protects `counterRes c = ∃ n, c ↦ #n`, a queue `q`, and the callback
 `incrCb c = λ _, c ← !c + #1`:
@@ -26,7 +26,7 @@ where the task `lockedTask (l, f) = withLock l f` runs its callback with the loc
 
 * **A stored task that calls `withLock`.** The task's weakest precondition
   `taskWp r J lockedTask (l, incrCb c)` (`lockedTask_taskWp`) is the client rule of `withLock`
-  (`pwp_withLock`) with the callback of `Examples/Lock/WithLock.lean` (`pwp_incrCb`), against every
+  (`pwp_withLock`) with the callback of `Examples/Library/WithLock.lean` (`pwp_incrCb`), against every
   interface that contains the interface of `withLock`. It is stored in the queue's
   invariant at the union interface, which preserves fitting at the rank `r` of the queue because
   the call specification of `withLock` does (`withLockCalls_fitsAt`, the property of the result
@@ -131,7 +131,7 @@ variable [InvGS I QBase U] {r : I} {q l : Val} {c : Loc}
 
 /-- The task `lockedTask (l, incrCb c)` against every interface that contains the
 interface of `withLock`: the client rule `pwp_withLock` with the callback `pwp_incrCb` of
-`Examples/Lock/WithLock.lean`, with no new proof about the callback. -/
+`Examples/Library/WithLock.lean`, with no new proof about the callback. -/
 theorem lockedTask_taskWp {J : QIface I U}
     [Iface.Sub (withLockIface l (counterRes c)) J] :
     ⊢ taskWp r J lockedTaskV hl_val((&l, &(incrCbV c))) := by
