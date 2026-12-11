@@ -50,8 +50,8 @@ once from a callable lock.
   of `main` (`clientE`) is verified at a small level `r₀` against `lockIface l P`
   (`client_spec`), lifted to the rank `r` of the lock (`pwpAt_mono`) and linked with the lock
   (`CallSpec.pwpAt_link`) into a closed program at every level `b` above `r`
-  (`client_linked`). `lock_client_safe` (`pwpAt_adequacy`, from the empty heap, at the ranks
-  `Nat` with `r₀ = 0`, `r = 1` and the level `2`): no thread of a reachable configuration is
+  (`client_linked`). `lock_client_safe` (`pwpAt_adequacy_noLabels`, from the empty heap, at the
+  ranks `Nat` with `r₀ = 0`, `r = 1` and the level `2`): no thread of a reachable configuration is
   stuck, and a value returned by the main thread is `#()`. The rank `r` of the lock is chosen
   above the rank found for the counter's resource, which is given at `r` by a local instance
   (`main_spec`).
@@ -605,31 +605,17 @@ end SameWorld
 
 /-! ## The closed world -/
 
-/-- No application labels (the closed instance uses native invariants only). -/
-abbrev NoLabels : Type → Type := fun _ => Empty
-
-/-- The decoder of the closed instance: there is no application label to interpret. -/
-def noLabelDec : (r : Nat) → NoLabels (Carrier QBase NoLabels r) → QProp Nat NoLabels :=
-  fun _ u => nomatch u
-
-/-- With no application labels the interpretation is stratified. -/
-instance noLabelDec_stratified : Stratified noLabelDec := ⟨fun _ u => nomatch u⟩
-
 /-- The closed-world statement: from the empty heap, however the main thread and the two forked
 threads interleave, no thread of `main #()` is ever stuck, and if the main thread returns, it
-returns `#()` (`pwpAt_adequacy`, at the ranks `Nat` with no application labels, at the level
-`2`, with the client verified at the level `0` and the lock at rank `1`, in the namespace of all
-the local names). -/
+returns `#()` (`pwpAt_adequacy_noLabels`, at the ranks `Nat` with no application labels, at the
+level `2`, with the client verified at the level `0` and the lock at rank `1`, in the namespace of
+all the local names). -/
 theorem lock_client_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
-    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#())) := by
-  letI : InvGS Nat QBase NoLabels := ⟨noLabelDec⟩
-  have hx : ✓ ((HeapCam.auth (heapOf default), unit) : QBase) :=
-    ⟨HeapCam.auth_valid _, unit_valid⟩
-  refine pwpAt_adequacy (U := NoLabels) (b := 2) (φ := fun v => v = hl_val(#())) hx .rfl ?_
-    es' σ' hsteps
-  iapply main_spec (r₀ := 0) (r := 1) (N := fun _ => True) (Nat.zero_le 1) Nat.one_lt_two
-    exists_not_mem
+    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#())) :=
+  pwpAt_adequacy_noLabels (I := Nat) (b := 2)
+    (main_spec (r₀ := 0) (r := 1) (N := fun _ => True) (Nat.zero_le 1) Nat.one_lt_two
+      exists_not_mem) es' σ' hsteps
 
 /-! ## The pass-through: the lock stays in the residual interface of another link -/
 

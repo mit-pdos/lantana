@@ -66,10 +66,10 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open TaskQueue (QBase QProp QIface acquireV releaseV putV runTaskV initV queueCalls
-  queueIface taskWp isQueue pwp_put pwp_runTask pwp_worker init_spec_of_worker queue_implements)
-open Lock (newLockV lockCalls lockIface isLock counterRes fits_counterRes pwp_acquire
-  pwp_release newLock_spec isLock_alloc lock_implements)
+open TaskQueue (QBase QProp Cfg QIface acquireV releaseV putV runTaskV initV queueIface taskWp
+  isQueue pwp_put pwp_runTask pwp_worker init_spec_of_worker queue_implements)
+open Lock (newLockV lockCalls isLock counterRes fits_counterRes pwp_acquire pwp_release
+  newLock_spec isLock_alloc lock_implements)
 open WithLock (withLockV withLockCalls withLockIface incrCbV pwp_withLock pwp_incrCb
   withLock_implements)
 open TaskQueueLock (result3)
@@ -200,19 +200,21 @@ variable [InvGS I QBase U] {r b : I} {Nq Nl : Name → Prop} {q l : Val} {c : Lo
 
 /-- The implementation of the library of the lock at the level `r`: the lock (`lock_implements`)
 and `withLock` (`withLock_implements`), with the same handle and the same names
-(`CallSpec.Implements.union_shared`), for clients against the interface of the program. -/
-theorem lockLib_implements :
-    (lockLib (U := U) l c).ImplementsAt r (qwIface r q l c) Nl
-      (isLock r Nl l (counterRes c)) ∅ :=
+(`CallSpec.Implements.union_shared`), for clients against every interface (here that of the
+program) and with every residual interface (here the empty one). -/
+theorem lockLib_implements {J J' : QIface I U} :
+    (lockLib (U := U) l c).ImplementsAt r J Nl (isLock r Nl l (counterRes c)) J' :=
   lock_implements.union_shared withLock_implements
 
 /-- **Simultaneous linking.** The queue (`queue_implements`) and the library of the lock
 (`lockLib_implements`) at once, both for clients against the interface of the program:
 `CallSpec.pwpAt_link_union`, with the handles of the queue and the lock and the names of both
-invariants, into a judgment at every level `b` above `r`. -/
-theorem link5 (h : r < b) {e : Exp} {Φ : Val → QProp I U} :
+invariants, into a judgment at every level `b` above `r`, against every composable interface and
+at every hypothesis. -/
+theorem link5 (h : r < b) {J' : QIface I U} [J'.Composable] {X : Cfg I U → QProp I U} {e : Exp}
+    {Φ : Val → QProp I U} :
     iprop(isQueue r Nq q (qwIface r q l c) ∗ isLock r Nl l (counterRes c)) ∗
-      pwpAt r (qwIface r q l c) ⊥ (cut r) e Φ ⊢ pwpAt b ∅ ⊥ (cut b) e Φ :=
+      pwpAt r (qwIface r q l c) ⊥ (cut r) e Φ ⊢ pwpAt b J' X (cut b) e Φ :=
   CallSpec.pwpAt_link_union h queue_implements lockLib_implements
     (union_cut_nspace_subset_cut h)
 
@@ -280,18 +282,14 @@ end Main
 
 /-- The closed-world statement: from the empty heap, no thread of `main5 #()` is ever stuck (the
 main thread, the worker of the queue and the tasks it runs), and if the main thread returns, it
-returns an integer (`pwpAt_adequacy`, at the ranks `Nat`, with no
-application labels, from `main5_spec` at the level `1`, the queue and the lock both at rank `0`,
-the queue in the even local names and the lock in the odd ones). -/
+returns an integer (`pwpAt_adequacy_noLabels`, at the ranks `Nat`, with no application labels,
+from `main5_spec` at the level `1`, the queue and the lock both at rank `0`, the queue in the even
+local names and the lock in the odd ones). -/
 theorem main5_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&main5V) #())], (default : State)) -·->ₜₚ* (es', σ')) :
-    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → result3 v) := by
-  letI : InvGS Nat QBase TaskQueue.NoLabels := ⟨TaskQueue.noLabelDec⟩
-  have hx : ✓ ((HeapCam.auth (heapOf default), unit) : QBase) :=
-    ⟨HeapCam.auth_valid _, unit_valid⟩
-  refine pwpAt_adequacy (U := TaskQueue.NoLabels) (b := 1) (φ := result3) hx .rfl ?_
-    es' σ' hsteps
-  iapply main5_spec (r := 0) Nat.zero_lt_one exists_not_mem_even exists_not_mem_odd
+    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → result3 v) :=
+  pwpAt_adequacy_noLabels (I := Nat) (b := 1) (φ := result3)
+    (main5_spec (r := 0) Nat.zero_lt_one exists_not_mem_even exists_not_mem_odd) es' σ' hsteps
 
 end TaskQueueWithLock
 end NoStepIndex

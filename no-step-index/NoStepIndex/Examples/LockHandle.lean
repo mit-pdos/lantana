@@ -100,8 +100,8 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
-open TaskQueue (QBase QProp Cfg QIface acquireV releaseV putV initV queueCalls_spec taskWp
-  NoLabels noLabelDec)
+open TaskQueue (QBase QProp Cfg QIface acquireV releaseV putV initV noopV queueCalls_spec taskWp
+  noop_taskWp)
 open TaskQueueStatic (queueLib_spec queueLibIface pwp_init pwp_put_tok)
 open Lock (newLockV incrV lockCalls lockIface isLock lock_implements newLock_spec isLock_alloc
   pwp_acquire pwp_release counterRes)
@@ -224,10 +224,12 @@ theorem crit_isLock [HasRank P s] [J.Composable] [J.PersFrame] [J.KeepsNames (ns
 
 /-- **(iii) Per instance, at a link.** The client is verified at the rank `s` of the lock against
 the interface of the one lock (`crit_spec` at `lockIface l P`) and linked with it
-(`CallSpec.pwpAt_link`, `lock_implements`): a closed program at every level `b` above `s`. -/
-theorem crit_linked [HasRank P s] (h : s < b) :
+(`CallSpec.pwpAt_link`, `lock_implements`): a judgment at every level `b` above `s`, against
+every composable interface and at every hypothesis (a closed program at `∅` and `⊥`). -/
+theorem crit_linked [HasRank P s] (h : s < b) {J' : QIface I U} [J'.Composable]
+    {X : Cfg I U → QProp I U} :
     isLock s N l P ∗ (P -∗ pwpAt s (lockIface l P) ⊥ (cut s) hl(v(&f) #()) (fun _ => P)) ⊢
-      pwpAt b ∅ ⊥ (cut b) hl(v(&critV) v((&l, &f))) (fun _ => iprop(True)) := by
+      pwpAt b J' X (cut b) hl(v(&critV) v((&l, &f))) (fun _ => iprop(True)) := by
   iintro ⟨#Hl, Hf⟩
   iapply CallSpec.pwpAt_link h lock_implements (union_cut_nspace_subset_cut h)
   isplitl []
@@ -283,9 +285,6 @@ example {r : I} {γ : Nat} [HasRank P s] (h : s < r) (hN : ∀ l : List Name, �
 end NewCrit
 
 /-! ## Locks at the rank of the queue, created by a task -/
-
-/-- The task that does nothing. -/
-def noopV : Val := hl_val(λ _, #())
 
 /-- On `(l, (c, q))`: take the task stored in the cell `c` under the lock `l`, store `noop` in its
 place, and put the task taken into the queue `q`. -/
@@ -346,12 +345,6 @@ instance hasRank_slotRes {c : Loc} : HasRank (slotRes (U := U) r γq c) r :=
   inferInstanceAs
     (HasRank iprop(∃ f a : Val, c ↦ hl_val((&f, &a)) ∗ taskWp r (queueLibIface r γq) f a) r)
 
-/-- The task `noop` is a task against every interface. -/
-theorem noop_spec {J : QIface I U} {a : Val} : ⊢ taskWp r J noopV a := by
-  hl_rec
-  hl_value
-  itrivial
-
 variable {Res : Val → QProp I U} {J : QIface I U}
 
 /-- The task `swap` on `(l, (c, q))`, from the handle of the lock `l` protecting the slot `c` and
@@ -388,7 +381,7 @@ theorem swap_spec [Iface.Sub (queueLibIface r γq) J]
   · iapply slotRes_intro
     isplitl [Hc]
     · iexact Hc
-    · iapply noop_spec
+    · iapply noop_taskWp
   hl_pures
   iapply pwp_put_tok r (γ := γq) (q := q) (f := f) (a := a)
   isplitl []
@@ -426,7 +419,7 @@ theorem makerHyp_pwp [Iface.Sub (queueLibIface r γq) J]
   · iapply slotRes_intro
     isplitl [Hc]
     · iexact Hc
-    · iapply noop_spec
+    · iapply noop_taskWp
   iintro %l #Hl
   hl_pures
   iapply pwp_seq
@@ -507,32 +500,28 @@ abbrev slotTab [InvGS I QBase U] (r : I) (γq : Nat) : Val → QProp I U :=
 
 /-- `mainSlot` is safe: from the empty heap, however the main thread, the workers of the queue and
 the tasks they run interleave, no thread of any reachable configuration is stuck
-(`pwpAt_adequacy_init` at the ranks `Nat`, with no application labels, at the level `3`: the
-queues and the locks at rank `1`, their master invariants at rank `2`; the registries `0`
+(`pwpAt_adequacy_tokFree_noLabels` at the ranks `Nat`, with no application labels, at the level
+`3`: the queues and the locks at rank `1`, their master invariants at rank `2`; the registries `0`
 (queues) and `1` (locks) taken from the free registries of the initial base; both master
 invariants allocated and both libraries linked at once by `qlLib_closed`, with the lock library
 over the table of the slots at the rank of the queue). -/
 theorem mainSlot_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainSlotV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') := by
-  letI : InvGS Nat QBase NoLabels := ⟨noLabelDec⟩
-  refine (pwpAt_adequacy_init (I := Nat) (B := QBase) (U := NoLabels) (b := 3)
-    (φ := fun _ => True) (heapInit_tokFree_valid (heapOf default) []) ?_ es' σ' hsteps).1
-  refine (ownM_heapInit_tokFree List.nodup_nil (fun _ h => nomatch h)).trans ?_
-  iintro ⟨Hσ, -, Hfree⟩
+  refine (pwpAt_adequacy_tokFree_noLabels (I := Nat) (G := RegCam Val) (b := 3)
+    (φ := fun _ => True) ?_ es' σ' hsteps).1
+  intro _
+  iintro Hfree
   ihave ⟨Hfree, Hq⟩ := TokenG.tokFree_take (γ := 0) List.not_mem_nil $$ Hfree
   ihave ⟨-, Hl⟩ := TokenG.tokFree_take (γ := 1) (γs := [0]) (by decide) $$ Hfree
-  imodintro
-  isplitl [Hσ]
-  · iexact Hσ
-  · iapply qlLib_closed (r := 1) (rl := 1) (Res := slotTab 1 0) (Nq := fun _ => True)
-      (Mq := fun _ => True) (Nl := fun _ => True) (Ml := fun _ => True) (Rank.le_rfl)
-      (Nat.lt_succ_self 2) exists_not_mem exists_not_mem exists_not_mem exists_not_mem
-    isplitl [Hq]
-    · iexact Hq
-    isplitl [Hl]
-    · iexact Hl
-    · iapply mainSlot_spec
+  iapply qlLib_closed (r := 1) (rl := 1) (Res := slotTab 1 0) (Nq := fun _ => True)
+    (Mq := fun _ => True) (Nl := fun _ => True) (Ml := fun _ => True) (Rank.le_rfl)
+    (Nat.lt_succ_self 2) exists_not_mem exists_not_mem exists_not_mem exists_not_mem
+  isplitl [Hq]
+  · iexact Hq
+  isplitl [Hl]
+  · iexact Hl
+  · iapply mainSlot_spec
 
 /-! ## Tables compose -/
 
@@ -654,24 +643,20 @@ theorem mainBoth_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainBothV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧
       (∀ v, es'.head? = some (ofVal v) → TaskQueueLock.result3 v) := by
-  letI : InvGS Nat QBase NoLabels := ⟨noLabelDec⟩
-  refine pwpAt_adequacy_init (I := Nat) (B := QBase) (U := NoLabels) (b := 3)
-    (φ := TaskQueueLock.result3) (heapInit_tokFree_valid (heapOf default) []) ?_ es' σ' hsteps
-  refine (ownM_heapInit_tokFree List.nodup_nil (fun _ h => nomatch h)).trans ?_
-  iintro ⟨Hσ, -, Hfree⟩
+  refine pwpAt_adequacy_tokFree_noLabels (I := Nat) (G := RegCam Val) (b := 3)
+    (φ := TaskQueueLock.result3) ?_ es' σ' hsteps
+  intro _
+  iintro Hfree
   ihave ⟨Hfree, Hq⟩ := TokenG.tokFree_take (γ := 0) List.not_mem_nil $$ Hfree
   ihave ⟨-, Hl⟩ := TokenG.tokFree_take (γ := 1) (γs := [0]) (by decide) $$ Hfree
-  imodintro
-  isplitl [Hσ]
-  · iexact Hσ
-  · iapply qlLib_closed (r := 1) (rl := 1) (Res := bothTab 1 0) (Nq := fun _ => True)
-      (Mq := fun _ => True) (Nl := fun _ => True) (Ml := fun _ => True) (Rank.le_rfl)
-      (Nat.lt_succ_self 2) exists_not_mem exists_not_mem exists_not_mem exists_not_mem
-    isplitl [Hq]
-    · iexact Hq
-    isplitl [Hl]
-    · iexact Hl
-    · iapply mainBoth_spec
+  iapply qlLib_closed (r := 1) (rl := 1) (Res := bothTab 1 0) (Nq := fun _ => True)
+    (Mq := fun _ => True) (Nl := fun _ => True) (Ml := fun _ => True) (Rank.le_rfl)
+    (Nat.lt_succ_self 2) exists_not_mem exists_not_mem exists_not_mem exists_not_mem
+  isplitl [Hq]
+  · iexact Hq
+  isplitl [Hl]
+  · iexact Hl
+  · iapply mainBoth_spec
 
 end LockHandle
 end NoStepIndex

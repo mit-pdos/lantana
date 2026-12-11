@@ -1,6 +1,6 @@
 import NoStepIndex.Tower.Invariants
 import NoStepIndex.Tower.Heap
-import NoStepIndex.Tower.Adequacy
+import NoStepIndex.Tower.HeapAdequacy
 import NoStepIndex.Program.HeapLang
 
 /-! # Node invariants: recursive invariant-protected data at one rank
@@ -28,8 +28,8 @@ cycles.
 * `knot_spec`: tying the knot. Two nodes `a` and `b` are allocated, `b` pointing to `a`; the two
   invariants are allocated (`chain_alloc`), then storing `SOME b` into `a` makes the two
   invariants of rank `r` refer to each other, and `traverse` from `a` runs for ever.
-  `knot_safe` is the closed-world statement (`pwp_adequacy`): from the empty heap, no thread is
-  ever stuck.
+  `knot_safe` is the closed-world statement (`pwp_adequacy_heap`): from the empty heap, no
+  thread is ever stuck.
 * `knotPar_spec` and `knotPar_safe`: the same with two threads (`fork`), each replacing the
   payload of one node and traversing the cycle.
 * `not_forall_succ_rank_le`, `not_succ_le_and_succ_le`: why native storage (`invP`) cannot tie
@@ -542,29 +542,20 @@ section Closed
 /-- The payload predicate of the closed instance: the payload is an integer. -/
 abbrev intPayload (v : Val) : NProp Nat Unit := iprop(⌜∃ n : Int, v = hl_val(#n)⌝)
 
-/-- The base of the initial world: the authority of the empty heap. -/
-abbrev emptyBase : NBase Unit := (HeapCam.auth (heapOf default), unit)
-
 /-- The closed-world statement: from the empty heap, no thread of the knot ever gets stuck
-(`pwp_adequacy`). The domain is the whole domain `NSet.univ`, the namespace all the local names,
-and the nodes have the rank `0` found for `intPayload`. -/
+(`pwp_adequacy_heap`). The domain is the whole domain `NSet.univ`, the namespace all the local
+names, and the nodes have the rank `0` found for `intPayload`. -/
 theorem knot_safe (es' : List Exp) (σ' : State)
     (hsteps : ([knot hl_val(#1) hl_val(#2) hl_val(#3)], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') := by
-  refine (pwp_adequacy (S := NSet.univ) (d := nodeDec (I := Nat) (G := Unit) fun _ => True)
-    (b := emptyBase) (φ := fun _ => True) ⟨HeapCam.auth_valid _, unit_valid⟩ ?_ es' σ'
-    hsteps).1
-  iintro Hσ
-  imodintro
-  isplitl [Hσ]
-  · rw [stateInterp_eq, heapInterp_eq]
-    iexact Hσ
-  · iapply knot_spec (Φ := intPayload) exists_not_mem nspace_subset_univ nspace_subset_univ
-    isplitr
-    · ipureintro; exact ⟨1, rfl⟩
-    isplitr
-    · ipureintro; exact ⟨2, rfl⟩
-    · ipureintro; exact ⟨3, rfl⟩
+  refine (pwp_adequacy_heap (S := NSet.univ) (d := nodeDec (I := Nat) (G := Unit) fun _ => True)
+    (φ := fun _ => True) ?_ es' σ' hsteps).1
+  iapply knot_spec (Φ := intPayload) exists_not_mem nspace_subset_univ nspace_subset_univ
+  isplitr
+  · ipureintro; exact ⟨1, rfl⟩
+  isplitr
+  · ipureintro; exact ⟨2, rfl⟩
+  · ipureintro; exact ⟨3, rfl⟩
 
 /-- The closed-world statement for the two threads: from the empty heap, however the threads
 are interleaved, none of them ever gets stuck. -/
@@ -572,25 +563,18 @@ theorem knotPar_safe (es' : List Exp) (σ' : State)
     (hsteps : ([knotPar hl_val(#1) hl_val(#2) hl_val(#3) hl_val(#4) hl_val(#5)],
       (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') := by
-  refine (pwp_adequacy (S := NSet.univ) (d := nodeDec (I := Nat) (G := Unit) fun _ => True)
-    (b := emptyBase) (φ := fun _ => True) ⟨HeapCam.auth_valid _, unit_valid⟩ ?_ es' σ'
-    hsteps).1
-  iintro Hσ
-  imodintro
-  isplitl [Hσ]
-  · rw [stateInterp_eq, heapInterp_eq]
-    iexact Hσ
-  · iapply knotPar_spec (Φ := intPayload) exists_not_mem nspace_subset_univ
-      nspace_subset_univ
-    isplitr
-    · ipureintro; exact ⟨1, rfl⟩
-    isplitr
-    · ipureintro; exact ⟨2, rfl⟩
-    isplitr
-    · ipureintro; exact ⟨3, rfl⟩
-    isplitr
-    · ipureintro; exact ⟨4, rfl⟩
-    · ipureintro; exact ⟨5, rfl⟩
+  refine (pwp_adequacy_heap (S := NSet.univ) (d := nodeDec (I := Nat) (G := Unit) fun _ => True)
+    (φ := fun _ => True) ?_ es' σ' hsteps).1
+  iapply knotPar_spec (Φ := intPayload) exists_not_mem nspace_subset_univ nspace_subset_univ
+  isplitr
+  · ipureintro; exact ⟨1, rfl⟩
+  isplitr
+  · ipureintro; exact ⟨2, rfl⟩
+  isplitr
+  · ipureintro; exact ⟨3, rfl⟩
+  isplitr
+  · ipureintro; exact ⟨4, rfl⟩
+  · ipureintro; exact ⟨5, rfl⟩
 
 end Closed
 

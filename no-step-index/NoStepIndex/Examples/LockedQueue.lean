@@ -43,7 +43,15 @@ the worker and returns the queue (`init_spec_of_worker`). The worker runs the el
 which the queue does not know about, so its judgment is not proved here: the premise gives it from
 the handle. The elements may depend on the value `q` of the new queue (`T q`), which is known
 after the two allocations: the elements of the task queue are against an interface that mentions
-the queue. -/
+the queue.
+
+**The boundary.** The handle owns the tag of its lock invariant, a name of rank `r`
+(`isQueue_entails_tag`), so it does not fit at the rank `r` of the elements (`not_fits_isQueue`,
+for a queue `(#l, #c)` in a nonempty namespace; `not_fits_of_entails_isQueue` for every
+satisfiable resource that gives it), and its floor at `r` is `False` (`floor_isQueue`): an element
+of a queue cannot hold the handle of a queue of its own rank. The queues of the examples are
+instances (`TaskQueue.not_fits_isQueue`, `TaskQueueFloor.not_fits_isQueueF`,
+`TaskQueueFloor.floor_isQueueF`, `TokenQueue.not_fits_isTQ`). -/
 
 noncomputable section
 
@@ -307,6 +315,58 @@ theorem init_spec_of_worker {T : Val → Val → QProp I U} [∀ q t, HasRank (T
   iexact HΦ
 
 end Init
+
+/-! ## The boundary: the handle does not fit at the rank of the queue -/
+
+section Boundary
+
+variable {r : I} {N : Name → Prop} {T : Val → QProp I U} [∀ t, HasRank (T t) r] {q : Val}
+
+/-- The handle of a queue owns a tag of a name of rank `r`: that of its lock invariant. -/
+theorem isQueue_entails_tag :
+    isQueue r N q T ⊢ ∃ (k : IName I) (c : Label I QBase U), ⌜k.1 = r⌝ ∧ Registry.tag k c := by
+  iintro ⟨%l, %c, -, %l', -, Hinv⟩
+  icases invP_nspace.1 $$ Hinv with ⟨%i, -, #Ht⟩
+  iexists (r, i), _
+  isplit
+  · ipureintro; rfl
+  · iexact Ht
+
+/-- The handle of a queue `(#l, #c)` holds at the point world of the tag of its lock invariant,
+for a name `i ∈ N`. -/
+theorem isQueue_holds_cell {l c : Loc} {i : Name} (hi : N i) :
+    (isQueue r N hl_val((#l, #c)) T).holds
+      (World.cell r i (Cell.tag (.inl (repr r (Lock.lockBody l (content T c)))))) := by
+  refine (?_ : invP N (Lock.lockBody l (content T c)) ⊢ isQueue r N hl_val((#l, #c)) T)
+    _ (invP_holds_cell hi)
+  iintro #H
+  iexists l, c
+  isplitr
+  · ipureintro; rfl
+  iexists l
+  isplitr
+  · ipureintro; rfl
+  · iexact H
+
+/-- A resource that gives the handle of the queue and holds somewhere does not fit at the rank
+`r` of the queue (`not_fits_of_entails_exists_tag`): it is not storable as an element. -/
+theorem not_fits_of_entails_isQueue {P : QProp I U} (hP : P ⊢ isQueue r N q T)
+    {w : World I QBase U} (hw : P.holds w) : ¬Fits r P :=
+  not_fits_of_entails_exists_tag (hP.trans isQueue_entails_tag) hw
+
+/-- **The boundary.** The handle of a queue (`q = (#l, #c)`, a nonempty namespace) does not fit at
+the rank `r` of its elements (it fits at `Rank.succ r`), whatever the elements. -/
+theorem not_fits_isQueue {l c : Loc} (hN : ∃ i, N i) :
+    ¬Fits r (isQueue r N hl_val((#l, #c)) T) :=
+  let ⟨_, hi⟩ := hN
+  not_fits_of_entails_isQueue .rfl (isQueue_holds_cell hi)
+
+/-- Storing the handle as a floor is possible but useless: the floor of the handle at `r` is
+`False` (the truncation below `r` erases the tag of rank `r`; `floor_of_entails_exists_tag`). -/
+theorem floor_isQueue : floor r (isQueue r N q T) ⊢ iprop(False) :=
+  floor_of_entails_exists_tag isQueue_entails_tag
+
+end Boundary
 
 end LockedQueue
 end NoStepIndex

@@ -73,6 +73,7 @@ import NoStepIndex.Tower.Stored
 import NoStepIndex.Tower.Tokens
 import NoStepIndex.Tower.NoUniversalTable
 import NoStepIndex.Tower.InvFam
+import NoStepIndex.Tower.HeapAdequacy
 import NoStepIndex.Examples.WorldUpdate
 import NoStepIndex.Examples.Nested
 import NoStepIndex.Examples.OrdinalHeap
@@ -95,7 +96,6 @@ import NoStepIndex.Examples.TaskQueueCode
 import NoStepIndex.Examples.TaskQueue
 import NoStepIndex.Examples.TaskQueueClient
 import NoStepIndex.Examples.TaskQueueFloor
-import NoStepIndex.Examples.TaskQueueBridge
 import NoStepIndex.Examples.TaskQueueStatic
 import NoStepIndex.Examples.TaskQueueStaticClient
 import NoStepIndex.Examples.TaskQueueCompose

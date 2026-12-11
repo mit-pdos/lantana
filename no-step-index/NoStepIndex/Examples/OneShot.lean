@@ -79,7 +79,7 @@ open Iris.HeapLang (Loc Exp Val State BaseLit Binder)
 open ToVal (ofVal)
 open HeapLangNotation
 open Closures (FBase FProp Cfg FIface fnTokOnce fnTkt fnIface pwp_fn_create_once pwp_fn_call_once
-  TableFits truePre truePost NoLabels fn_adequacy)
+  TableFits truePre truePost fn_adequacy)
 open TaskQueue (putV takeV runTaskV workerV initV waitV flagInv wait_spec)
 
 variable {I : Type} [Rank I] {U : Type → Type}

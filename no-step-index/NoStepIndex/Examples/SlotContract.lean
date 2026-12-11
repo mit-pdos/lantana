@@ -1,7 +1,7 @@
 import NoStepIndex.Program.HeapLang
 import NoStepIndex.Tower.Heap
 import NoStepIndex.Tower.Invariants
-import NoStepIndex.Tower.Adequacy
+import NoStepIndex.Tower.HeapAdequacy
 import NoStepIndex.Fixpoint.Antitone
 
 /-! # The weakest precondition of a continuation, stored in the slot it resumes through
@@ -779,28 +779,15 @@ theorem client_pwp (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
       iapply hq
       iexact Hinv
 
-/-- No application labels (the closed instance uses native invariants only). -/
-abbrev NoLabels : Type → Type := fun _ => Empty
-
-/-- The decoder of the closed instance: there is no application label to interpret. -/
-def noLabelDec : (r : Nat) → NoLabels (Carrier SlotBase NoLabels r) → SProp Nat NoLabels :=
-  fun _ u => nomatch u
-
 /-- The closed-world statement: from the empty heap, however the two threads interleave, no
-thread of the client is ever stuck (`pwp_adequacy`, at the ranks `Nat`, over the whole domain, in
-the namespace of all the local names). -/
+thread of the client is ever stuck (`pwp_adequacy_heap`, at the ranks `Nat` with no
+application labels, over the whole domain, in the namespace of all the local names). -/
 theorem client_safe (es' : List Exp) (σ' : State)
     (hsteps : ([client], (default : State)) -·->ₜₚ* (es', σ')) :
-    ∀ e' ∈ es', NotStuck (e', σ') := by
-  refine (pwp_adequacy (S := NSet.univ) (d := dec noLabelDec)
-    (b := ((HeapCam.auth (heapOf default), unit) : SlotBase)) (φ := fun _ => True)
-    ⟨HeapCam.auth_valid _, unit_valid⟩ ?_ es' σ' hsteps).1
-  iintro Hσ
-  imodintro
-  isplitl [Hσ]
-  · rw [stateInterp_eq, heapInterp_eq]
-    iexact Hσ
-  · iapply client_pwp (N := fun _ => True) exists_not_mem nspace_subset_univ
+    ∀ e' ∈ es', NotStuck (e', σ') :=
+  (pwp_adequacy_heap (S := NSet.univ) (d := dec (noLabelDec (I := Nat) (B := SlotBase)))
+    (φ := fun _ => True) (client_pwp (N := fun _ => True) exists_not_mem nspace_subset_univ)
+    es' σ' hsteps).1
 
 /-! ## Why the family is restricted: a resumption in non-tail position -/
 

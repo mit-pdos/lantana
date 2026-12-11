@@ -1,4 +1,4 @@
-import NoStepIndex.Examples.TaskQueueCompose
+import NoStepIndex.Examples.TaskQueue
 import NoStepIndex.Examples.Lock
 import NoStepIndex.Examples.LabelSum
 
@@ -34,7 +34,7 @@ exist, is `client3E q l c`; its interface is
   queue's invariant stores tasks that call the lock through the ambient interface.
 * **The queue created last, with its worker.** The queue's invariant stores tasks against
   `qlIface r q l c`, which mentions the lock and the counter. So the counter and the lock are
-  created first (`pwp_alloc`, `newLock_spec`, and the lock invariant by a ghost step,
+  created first (`gwp_alloc`, `newLock_spec`, and the lock invariant by a ghost step,
   `isLock_alloc`), and then the queue by `init` (`init_spec_of_worker`), which allocates the queue
   invariant at the union interface at `q` and forks the worker. The worker is client code
   against the union (`pwp_worker`), linked with the two handles as the rest of the program is.
@@ -181,7 +181,7 @@ theorem client3_spec :
   iintro ⟨%n, Hc⟩
   hl_pures
   hl_bind
-  iapply pwp_load $$ Hc
+  iapply gwp_load $$ Hc
   iintro Hc
   hl_pures
   iapply pwp_seq
@@ -230,11 +230,12 @@ theorem link_seq (h : r < b) {e : Exp} {Φ : Val → QProp I U} :
 
 /-- **Simultaneous linking.** The queue and the lock at once, both implementations for clients
 against the union (`queue_implements`, `lock_implements`): `CallSpec.pwpAt_link_union`, into a
-judgment at every level `b` above `r`. The namespaces of the two invariants need not be
-disjoint. -/
-theorem link_union (h : r < b) {e : Exp} {Φ : Val → QProp I U} :
+judgment at every level `b` above `r`, against every composable interface and at every
+hypothesis. The namespaces of the two invariants need not be disjoint. -/
+theorem link_union (h : r < b) {J' : QIface I U} [J'.Composable] {X : Cfg I U → QProp I U} {e : Exp}
+    {Φ : Val → QProp I U} :
     iprop(isQueue r Nq q (qlIface r q l c) ∗ isLock r Nl l (counterRes c)) ∗
-      pwpAt r (qlIface r q l c) ⊥ (cut r) e Φ ⊢ pwpAt b ∅ ⊥ (cut b) e Φ :=
+      pwpAt r (qlIface r q l c) ⊥ (cut r) e Φ ⊢ pwpAt b J' X (cut b) e Φ :=
   CallSpec.pwpAt_link_union h queue_implements lock_implements (union_cut_nspace_subset_cut h)
 
 end Link
@@ -262,7 +263,7 @@ theorem main3_of_link (hrb : r < b) (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧
   have hNlH : NSet.Subset (nspace r Nl) (cut b) := nspace_subset_cut hrb
   hl_rec
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %c Hc
   hl_pures
   hl_bind
@@ -321,19 +322,15 @@ end Main
 
 /-- The closed-world statement: from the empty heap, no thread of `main3 #()` is ever stuck (the
 main thread, the worker of the queue and the tasks it runs), and if the main thread returns, it
-returns an integer (`pwpAt_adequacy`, at the ranks `Nat`, with no
-application labels, from the sequentially linked `main3_spec_seq`, at the level `1`, the queue
-and the lock both at rank `0`, the queue in the even local names and the lock in the odd
-ones). -/
+returns an integer (`pwpAt_adequacy_noLabels`, at the ranks `Nat`, with no application labels,
+from the sequentially linked `main3_spec_seq`, at the level `1`, the queue and the lock both at
+rank `0`, the queue in the even local names and the lock in the odd ones). -/
 theorem main3_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&main3V) #())], (default : State)) -·->ₜₚ* (es', σ')) :
-    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → result3 v) := by
-  letI : InvGS Nat QBase TaskQueue.NoLabels := ⟨TaskQueue.noLabelDec⟩
-  have hx : ✓ ((HeapCam.auth (heapOf default), unit) : QBase) :=
-    ⟨HeapCam.auth_valid _, unit_valid⟩
-  refine pwpAt_adequacy (U := TaskQueue.NoLabels) (b := 1) (φ := result3) hx .rfl ?_
-    es' σ' hsteps
-  iapply main3_spec_seq (r := 0) Nat.zero_lt_one exists_not_mem_even exists_not_mem_odd
+    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → result3 v) :=
+  pwpAt_adequacy_noLabels (I := Nat) (b := 1) (φ := result3)
+    (main3_spec_seq (r := 0) Nat.zero_lt_one exists_not_mem_even exists_not_mem_odd) es' σ'
+    hsteps
 
 /-! ## Larger worlds and other decoders -/
 
@@ -409,7 +406,7 @@ theorem main3_labels (hr : r₀ < r) (hrb : r < b) (hN₀ : ∀ l : List Name, �
 
 /-- The closed-world statement at the decoder assembled from the two label libraries: from the
 empty heap, no thread of `main3 #()` is ever stuck, and if the main thread returns, it returns an
-integer (`pwpAt_adequacy` at the greatest solution `savedLookupGfp` of the sum of the open
+integer (`pwpAt_adequacy_heap` at the greatest solution `savedLookupGfp` of the sum of the open
 blocks, at the ranks `Nat`, from `main3_labels` at the level `2`: a saved proposition and its
 lookup invariant of rank `0`, the queue and the lock of rank `1`, the queue in the even local
 names and the lock in the odd ones). -/
@@ -420,9 +417,8 @@ theorem main3_safe_labels (es' : List Exp) (σ' : State)
   haveI : savedLookupBlock.IsFixedPoint
       (InvGS.interp (I := Nat) (B := QBase) (U := SavedLookupU)) :=
     inferInstanceAs (savedLookupBlock.IsFixedPoint (savedLookupGfp (I := Nat) (B := QBase)))
-  have hx : ✓ ((HeapCam.auth (heapOf default), unit) : QBase) :=
-    ⟨HeapCam.auth_valid _, unit_valid⟩
-  refine pwpAt_adequacy (U := SavedLookupU) (b := 2) (φ := result3) hx .rfl ?_ es' σ' hsteps
+  refine pwpAt_adequacy_heap (I := Nat) (G := RegCam Val) (U := SavedLookupU) (b := 2)
+    (φ := result3) ?_ es' σ' hsteps
   iapply pwp_wand
   isplitl []
   · iapply main3_labels (r₀ := 0) (r := 1) (P := iprop(True)) (N₀ := fun _ => True)

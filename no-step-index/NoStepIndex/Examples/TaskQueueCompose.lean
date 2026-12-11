@@ -1,4 +1,5 @@
 import NoStepIndex.Examples.TaskQueueStatic
+import NoStepIndex.Examples.TaskQueueClient
 
 /-! # Two task queues whose tasks call each other
 
@@ -61,11 +62,11 @@ queue, to the interface `queueIface r q₂ ∪ (queueIface r q₁ ∪ queueLibIf
   found by instance search.
 * **The closed program.** `main2_spec_cut`: from the authority of the empty registry `γ`, a closed
   judgment at every level `b` above `Rank.succ r`, against every interface and at every hypothesis
-  (`queueLib_closed`, then `pwpAt_mono`). `main2_safe` (`pwpAt_adequacy_init`, from the empty
-  heap, at the ranks `Nat` with no application labels: the queues at rank `0`, the master
-  invariant of the library at rank `1`, the level `2`): no thread of any reachable configuration
-  is stuck (the main thread, the two workers and the tasks they run), and a value returned by the
-  main thread is `#()`.
+  (`queueLib_closed`, then `pwpAt_mono`). `main2_safe` (`pwpAt_adequacy_tokAuth_noLabels`, from
+  the empty heap, at the ranks `Nat` with no application labels: the queues at rank `0`, the
+  master invariant of the library at rank `1`, the level `2`): no thread of any reachable
+  configuration is stuck (the main thread, the two workers and the tasks they run), and a value
+  returned by the main thread is `#()`.
 
 Safety only (partial `pwp`). -/
 
@@ -149,16 +150,18 @@ variable [InvGS I QBase U] {r b : I} {N₁ N₂ : Name → Prop} {q₁ q₂ : Va
 
 /-- **Linking two queues simultaneously.** A program at the level `r` against the union of the
 interfaces of two queues, with the handles of both queues whose tasks are against that union, is
-a closed program at every level `b` above `r`: `CallSpec.pwpAt_link_union` with
+a judgment at every level `b` above `r`, against every composable interface and at every
+hypothesis: `CallSpec.pwpAt_link_union` with
 `queue_implements` used twice. A task of either queue may call both. No closed program uses it:
 the handles of two such queues cannot both come from `init`, which allocates the invariant of the
 first queue, whose tasks are against an interface that mentions the second, before the second
 exists (`main2_spec` is against the static library instead). -/
-theorem queue_link_union (h : r < b) {e : Exp} {Φ : Val → QProp I U} :
+theorem queue_link_union (h : r < b) {J' : QIface I U} [J'.Composable]
+    {X : Cfg I U → QProp I U} {e : Exp} {Φ : Val → QProp I U} :
     iprop(isQueue r N₁ q₁ (queueIface r q₁ ∪ queueIface r q₂) ∗
         isQueue r N₂ q₂ (queueIface r q₁ ∪ queueIface r q₂)) ∗
       pwpAt r (queueIface r q₁ ∪ queueIface r q₂) ⊥ (cut r) e Φ ⊢
-      pwpAt b ∅ ⊥ (cut b) e Φ :=
+      pwpAt b J' X (cut b) e Φ :=
   CallSpec.pwpAt_link_union h queue_implements queue_implements (union_cut_nspace_subset_cut h)
 
 end Link
@@ -232,27 +235,22 @@ end Main
 /-- The closed-world statement for two queues: from the empty heap, however the main thread, the
 workers of the two queues and the tasks they run interleave, no thread of any reachable
 configuration of `main2 ()` is stuck, and if the main thread returns, it returns `#()`
-(`pwpAt_adequacy_init` at the ranks `Nat` with no application labels, at the level `2`: the
-queues at rank `0`, the master invariant of the library at rank `1`, the registry `0` taken from
-the free registries of the initial base, the master invariant allocated and the library linked by
-`queueLib_closed`). -/
+(`pwpAt_adequacy_tokAuth_noLabels` at the ranks `Nat` with no application labels, at the level
+`2`: the queues at rank `0`, the master invariant of the library at rank `1`, the registry `0`
+taken from the free registries of the initial base, the master invariant allocated and the
+library linked by `queueLib_closed`). -/
 theorem main2_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&main2V) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#())) := by
-  letI : InvGS Nat QBase NoLabels := ⟨noLabelDec⟩
-  refine pwpAt_adequacy_init (I := Nat) (B := QBase) (U := NoLabels) (b := 2)
-    (φ := fun v => v = hl_val(#())) (heapInit_tokFree_valid (heapOf default) []) ?_ es' σ' hsteps
-  refine (ownM_heapInit_tokFree List.nodup_nil (fun _ h => nomatch h)).trans ?_
-  iintro ⟨Hσ, -, Hfree⟩
-  ihave ⟨-, Hauth⟩ := TokenG.tokFree_take (γ := 0) List.not_mem_nil $$ Hfree
-  imodintro
-  isplitl [Hσ]
-  · iexact Hσ
-  · iapply queueLib_closed (r := 0) (N := fun _ => True) (M := fun _ => True)
-      (Nat.lt_succ_self 1) exists_not_mem exists_not_mem
-    isplitl [Hauth]
-    · iexact Hauth
-    · iapply main2_spec
+  refine pwpAt_adequacy_tokAuth_noLabels (I := Nat) (G := RegCam Val) (b := 2)
+    (φ := fun v => v = hl_val(#())) ?_ es' σ' hsteps
+  intro _
+  iintro Hauth
+  iapply queueLib_closed (r := 0) (N := fun _ => True) (M := fun _ => True)
+    (Nat.lt_succ_self 1) exists_not_mem exists_not_mem
+  isplitl [Hauth]
+  · iexact Hauth
+  · iapply main2_spec
 
 end TaskQueue
 end NoStepIndex

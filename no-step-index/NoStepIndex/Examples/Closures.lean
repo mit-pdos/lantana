@@ -1,6 +1,7 @@
 import NoStepIndex.Program.HeapLang
 import NoStepIndex.Tower.Heap
 import NoStepIndex.Tower.Level
+import NoStepIndex.Tower.HeapAdequacy
 import NoStepIndex.Tower.InvFam
 import NoStepIndex.Tower.Saved
 import NoStepIndex.Tower.Floor
@@ -1641,16 +1642,6 @@ end SavedTable
 
 section Closed
 
-/-- No application labels (the closed instance uses native invariants only). -/
-abbrev NoLabels : Type → Type := fun _ => Empty
-
-/-- The decoder of the closed instance: there is no application label to interpret. -/
-def noLabelDec : (r : Nat) → NoLabels (Carrier FBase NoLabels r) → FProp Nat NoLabels :=
-  fun _ u => nomatch u
-
-/-- With no application labels the interpretation is stratified. -/
-instance noLabelDec_stratified : Stratified noLabelDec := ⟨fun _ u => nomatch u⟩
-
 /-- **Adequacy for the clients of a table, with persistent and one-shot functions registered from
 the start.** At the ranks `Nat`, with any application labels `U` and the stratified decoder of the
 instance `InvGS`: under the tokens of a list `ks` of persistent keys and the tokens and tickets of
@@ -1658,10 +1649,9 @@ a list `os` of distinct one-shot keys, the bodies of these keys (`fnBody_intro`,
 `fnBodyOnce_intro`) and a client at a level `r` against the interface of a table that fits at `r`
 (registry `0`), with a pure postcondition `φ`. Run from the empty heap, no thread of any reachable
 configuration is stuck, and a value returned by the main thread satisfies `φ`. The run starts
-from the base `heapInit (heapOf default) [] (RegCam.free [])`, which owns the heap interpretation
-and the free registries (`ownM_heapInit_tokFree`); the registry `0` is taken (`tokFree_take`), the
-keys are registered and the master invariant allocated at the level `r + 1`
-(`fn_link_alloc_once_of`). -/
+from the authority of the empty heap and the free registries, from which the registry `0` is
+taken (`pwpAt_adequacy_tokAuth`); the keys are registered and the master invariant allocated at
+the level `r + 1` (`fn_link_alloc_once_of`). -/
 theorem fn_adequacy_once_init {U : Type → Type} [InvGS Nat FBase U] {r : Nat}
     (Pre : Val → Val → FProp Nat U) (Post : Val → Val → Val → FProp Nat U) [TableFits r Pre Post]
     (ks os : List Val) (hos : os.Nodup) {e : Exp} {φ : Val → Prop}
@@ -1671,25 +1661,17 @@ theorem fn_adequacy_once_init {U : Type → Type} [InvGS Nat FBase U] {r : Nat}
         pwpAt r (fnIface r 0 Pre Post) ⊥ (cut r) e (fun v => iprop(⌜φ v⌝)))
     (es' : List Exp) (σ' : State) (hsteps : ([e], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) := by
-  have hx : ✓ heapInit (heapOf default) [] (RegCam.free [] : RegCam Val) :=
-    heapInit_tokFree_valid _ _
-  refine pwpAt_adequacy_init (U := U) (b := r + 1) hx ?_ es' σ' hsteps
-  refine (ownM_heapInit_tokFree (I := Nat) (U := U) List.nodup_nil
-    (fun _ h => nomatch h)).trans ?_
-  iintro ⟨HSI, -, Hfree⟩
-  ihave ⟨-, Hauth⟩ := TokenG.tokFree_take (γ := 0) List.not_mem_nil $$ Hfree
-  imodintro
-  isplitl [HSI]
-  · iexact HSI
-  · iapply fn_link_alloc_once_of (γ := 0) (Pre := Pre) (Post := Post) (M := fun _ => True)
-      (Nat.lt_succ_self r) exists_not_mem ks os hos
-    isplitl
-    · iexact Hauth
-    · iintro Htoks Hos
-      iapply h
-      isplitl [Htoks]
-      · iexact Htoks
-      · iexact Hos
+  refine pwpAt_adequacy_tokAuth (G := RegCam Val) (U := U) (b := r + 1) ?_ es' σ' hsteps
+  iintro Hauth
+  iapply fn_link_alloc_once_of (γ := 0) (Pre := Pre) (Post := Post) (M := fun _ => True)
+    (Nat.lt_succ_self r) exists_not_mem ks os hos
+  isplitl
+  · iexact Hauth
+  · iintro Htoks Hos
+    iapply h
+    isplitl [Htoks]
+    · iexact Htoks
+    · iexact Hos
 
 /-- **Adequacy for the clients of a table, with functions registered from the start**:
 `fn_adequacy_once_init` with no one-shot key. Under the tokens of a list `ks` of keys, the bodies
