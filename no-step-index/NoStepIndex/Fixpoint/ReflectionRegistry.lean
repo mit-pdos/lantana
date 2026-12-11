@@ -41,8 +41,8 @@ The rest of the generic part of the Rocq proof of concept `SwitchCore.v`
 | `rigid_wand`, `no_lower_rigid_wand` | `rigidWand`, `rigidWand_ne_preimage` |
 
 Deviations. `CertRegistry.nextName` is defined on lists of pairs `Nat × α` for every `α`, so the
-instance reuses it for its credentials. `sep_transfer` takes the lifted predicates directly instead
-of predicates equal to them.
+instance reuses it for its credentials. `Shell.sep_preimage` (Rocq's `sep_transfer`) takes the
+lifted predicates directly instead of predicates equal to them.
 
 Naming: sets and set-valued maps are lowerCamelCase (`handlerSafe`, `lowerAdm`, `sep`), relations
 and propositions UpperCamelCase (`Certificate`, `DisjointNames`, `ProductJoin`). -/
