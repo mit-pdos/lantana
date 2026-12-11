@@ -237,18 +237,11 @@ end generic
 
 /-! ## The closed world -/
 
-/-- No application labels: the closed instance has native invariants only (and uses none). -/
-abbrev NoLabels : Type → Type := fun _ => PEmpty
-
 /-- The base of the closed instance: the heap of cells, and no further ghost state. -/
 abbrev MBase : Type := HeapCam MCell Nat × Unit
 
 /-- The propositions of the closed instance, at the ranks `Nat`. -/
 abbrev MProp : Type := IProp Nat MBase NoLabels
-
-/-- The decoder of the closed instance: there is no application label to interpret. -/
-def noLabelDec : (r : Nat) → NoLabels (Carrier MBase NoLabels r) → MProp :=
-  fun _ u => nomatch u
 
 /-- The initial state of the counter: every program counter, interrupt flag and `a0` is `0`, and
 no other cell is present. -/
@@ -273,8 +266,8 @@ theorem count_safe (es' : List (MExpr countProg)) (σ' : MState)
   obtain ⟨b, hb, hinit⟩ := exists_heap_init (I := Nat) (G := Unit) (U := NoLabels) countInit
     (ls := [.pc 0, .ie 0, .reg 0 .a0, .pc 1, .ie 1, .reg 1 .a0]) (by decide) (by decide)
     unit_valid
-  refine (pwp_adequacy (S := NSet.univ) (d := dec noLabelDec) (φ := fun _ => True) hb ?_ es' σ'
-    hsteps).1
+  refine (pwp_adequacy (S := NSet.univ) (d := dec (noLabelDec (I := Nat) (B := MBase)))
+    (φ := fun _ => True) hb ?_ es' σ' hsteps).1
   refine hinit.trans ?_
   iintro ⟨HSI, Hls, -⟩
   icases BigSepL.bigSepL_cons.1 $$ Hls with ⟨⟨%v₁, %h₁, H₁⟩, Hls⟩
@@ -306,8 +299,8 @@ theorem trap_safe (es' : List (MExpr trapProg)) (σ' : MState)
     (hsteps : ([.boot], trapInit) -·->ₜₚ* (es', σ')) : ∀ e' ∈ es', NotStuck (e', σ') := by
   obtain ⟨b, hb, hinit⟩ := exists_heap_init (I := Nat) (G := Unit) (U := NoLabels) trapInit
     (ls := [.pc 0, .ie 0, .epc 0, .pc 1, .ie 1, .epc 1]) (by decide) (by decide) unit_valid
-  refine (pwp_adequacy (S := NSet.univ) (d := dec noLabelDec) (φ := fun _ => True) hb ?_ es' σ'
-    hsteps).1
+  refine (pwp_adequacy (S := NSet.univ) (d := dec (noLabelDec (I := Nat) (B := MBase)))
+    (φ := fun _ => True) hb ?_ es' σ' hsteps).1
   refine hinit.trans ?_
   iintro ⟨HSI, Hls, -⟩
   icases BigSepL.bigSepL_cons.1 $$ Hls with ⟨⟨%v₁, %h₁, H₁⟩, Hls⟩

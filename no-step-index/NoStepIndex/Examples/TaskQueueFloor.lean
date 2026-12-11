@@ -617,7 +617,6 @@ theorem main_specF [RankLe (Rank.succ Rank.zero) r] (hrb : r < b)
     iright
     iapply forever_specF
   hl_pures
-  iapply gwp_of_empty
   iapply wait_spec (nspace_subset_cut hzb) $$ Hflag
 
 end Main

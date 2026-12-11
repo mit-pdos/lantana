@@ -290,7 +290,6 @@ theorem mainS_spec (h0 : 0 < s₀) (hr : s₀ < r) (hN : ∀ l : List Name, ∃ 
     · ipureintro; rfl
     · iexact Hp
   hl_pures_to_closure
-  iapply gwp_of_empty
   iapply wait_spec hz $$ Hflag
 
 end Main

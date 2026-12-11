@@ -224,7 +224,6 @@ theorem mainSub_spec (h0 : 0 < s₀) (hr : s₀ < r) (hN : ∀ l : List Name, �
     · iexact Hp
   iintro %d #Hd
   hl_pures
-  iapply gwp_of_empty
   iapply wait_spec hz $$ Hd
 
 end Main

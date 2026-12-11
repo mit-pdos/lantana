@@ -1,5 +1,4 @@
-import NoStepIndex.Tower.Level
-import NoStepIndex.Tower.Heap
+import NoStepIndex.Tower.HeapAdequacy
 import NoStepIndex.Program.HeapLang
 
 /-! # A HeapLang program at ordinal ranks
@@ -21,7 +20,8 @@ and the propositions `OProp U` in `Type 1`.
   around the atomic store and the atomic load, and the store allocates the invariant of rank `1`
   that the new content asks for.
 * **The closed world.** `counterProg_safe`: from the empty heap no thread is stuck, and the
-  result is a natural number (`pwpAt_adequacy`, with no application labels). -/
+  result is a natural number (`pwpAt_adequacy_noLabels`, `NoStepIndex/Tower/HeapAdequacy.lean`,
+  at the ranks `Ordinal.{0}` with no application labels). -/
 
 noncomputable section
 
@@ -139,29 +139,15 @@ end Spec
 
 /-! ## The closed world -/
 
-/-- No application labels, on the universe `Type 1` of the ordinal ranks. -/
-abbrev NoLabels : Type 1 → Type 1 := fun _ => PEmpty.{2}
-
-/-- The decoder of the closed instance: there is no application label to interpret. -/
-def noLabelDec : (r : Ordinal.{0}) → NoLabels (Carrier OBase NoLabels r) → OProp NoLabels :=
-  fun _ u => nomatch u
-
-/-- With no application labels the interpretation is stratified. -/
-instance noLabelDec_stratified : Stratified noLabelDec := ⟨fun _ u => nomatch u⟩
-
 /-- **The closed-world statement**, at the ordinal ranks over the HeapLang heap: from the empty
 heap, no thread of `counterProg` is ever stuck, and if the main thread returns, it returns a
-natural number (`pwpAt_adequacy`, at the level `Rank.succ ω`, with no application labels and the
-namespaces of all the local names). -/
+natural number (`pwpAt_adequacy_noLabels`, at the level `Rank.succ ω`, with no application
+labels and the namespaces of all the local names). -/
 theorem counterProg_safe (es' : List Exp) (σ' : State)
     (hsteps : ([counterProg], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧
-      (∀ v, es'.head? = some (ofVal v) → ∃ n : Nat, v = hl_val(#(n : Int))) := by
-  letI : InvGS Ordinal.{0} OBase NoLabels := ⟨noLabelDec⟩
-  have hx : ✓ ((HeapCam.auth (heapOf default), unit) : OBase) :=
-    ⟨HeapCam.auth_valid _, unit_valid⟩
-  exact pwpAt_adequacy (U := NoLabels) (b := Rank.succ ω)
-    (φ := fun v => ∃ n : Nat, v = hl_val(#(n : Int))) hx .rfl
+      (∀ v, es'.head? = some (ofVal v) → ∃ n : Nat, v = hl_val(#(n : Int))) :=
+  pwpAt_adequacy_noLabels (I := Ordinal.{0}) (G := Unit) (b := Rank.succ ω)
     (counterProg_spec exists_not_mem exists_not_mem) es' σ' hsteps
 
 end OrdinalHeap

@@ -24,10 +24,10 @@ ghost state `G`), at any rank type `I` and any application labels `U`:
 
 **No application labels.** A closed program whose invariants are all native uses no application
 label: `NoLabels` (no label at any carrier), whose decoder `noLabelDec` is stratified by the
-library's instance for no labels (`stratified_pEmpty`, `Tower/Decoder.lean`). In the style of a
-development's adequacy theorem, a client proved for every instance `InvGS` at no labels is safe:
-`pwpAt_adequacy_noLabels`, `pwpAt_adequacy_tokFree_noLabels`, `pwpAt_adequacy_tokAuth_noLabels`
-(the instance `⟨noLabelDec⟩`). -/
+library's instance for no labels (`stratified_pEmpty`, both in `Tower/Decoder.lean`). In the style
+of a development's adequacy theorem, a client proved for every instance `InvGS` at no labels is
+safe: `pwpAt_adequacy_noLabels`, `pwpAt_adequacy_tokFree_noLabels`,
+`pwpAt_adequacy_tokAuth_noLabels` (the instance `⟨noLabelDec⟩`). -/
 
 noncomputable section
 
@@ -37,23 +37,15 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 
-/-! ## No application labels -/
-
-/-- No application labels: closed programs whose invariants are all native. -/
-abbrev NoLabels : Type → Type := fun _ => PEmpty
-
-/-- The decoder with no application labels: there is no label to interpret. It is stratified
-(`stratified_pEmpty`), so `⟨noLabelDec⟩` is an instance `InvGS I B NoLabels`. -/
-def noLabelDec {I : Type} [Rank I] {B : Type} [UCMRA B] :
-    (r : I) → NoLabels (Carrier B NoLabels r) → IProp I B NoLabels :=
-  fun _ u => nomatch u
+universe u v
 
 /-- The decoder with no application labels gives an instance of the decoder of a development. -/
-example {I : Type} [Rank I] {B : Type} [UCMRA B] : InvGS I B NoLabels := ⟨noLabelDec⟩
+example {I : Type u} [Rank I] {B : Type v} [UCMRA B] : InvGS I B NoLabels := ⟨noLabelDec⟩
 
 /-! ## From the empty heap -/
 
-variable {I : Type} [Rank I] {G : Type} [UCMRA G] {U : Type → Type} {e : Exp} {φ : Val → Prop}
+variable {I : Type u} [Rank I] {G : Type} [UCMRA G] {U : Type u → Type u} {e : Exp}
+  {φ : Val → Prop}
 
 /-- **Adequacy from the empty heap, over any domain.** A closed judgment over the domain `S`, at
 the decoder `d`, at the mask `S`, with a pure postcondition `φ`, is adequate for the run of `e`

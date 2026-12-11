@@ -657,7 +657,7 @@ abbrev toySlotModel {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP]
 
 /-- The propositions of the concrete instance: ranks `Nat`, no further ghost state, no
 application labels. -/
-abbrev ToyProp : Type := SProp Nat Unit fun _ => PEmpty
+abbrev ToyProp : Type := SProp Nat Unit NoLabels
 
 /-- The closed world of the concrete instance: from the slot `s` holding `ret`, a relay loop
 started with `spin` and one started with `done` never get stuck. -/

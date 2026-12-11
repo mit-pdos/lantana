@@ -317,7 +317,6 @@ theorem mainT_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l 
     · ipureintro; rfl
     · iexact Hp
   hl_pures_to_closure
-  iapply gwp_of_empty
   iapply wait_spec h0 $$ Hflag
 
 end Main
