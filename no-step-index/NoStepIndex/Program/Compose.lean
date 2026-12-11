@@ -38,23 +38,22 @@ mask (`pwp_weaken_hyp`, the joint monotonicity `pwp_mono_world` for extensions o
 the empty hypothesis, at every hypothesis (`pwp_weaken`). Its forms: with containment found by
 instance search (`pwp_sub`) and with a postcondition weakened by a wand (`pwp_weaken_wand`).
 Between decoders that agree on the labels admitted by the names of the domain the weakest
-precondition is the same, against every interface and at every hypothesis
-(`pwp_congr_dec_hyp`, by a coinduction that changes the decoder alone; `pwp_congr_dec` at the
-empty hypothesis).
+precondition is the same, against every interface and at all hypotheses (`gwp_congr_dec`).
 The interface alone grows in the same world, at every hypothesis (`pwp_sub_iface`).
 
 ## Call specifications
 
 Call specifications (`CallSpec`) have an empty specification and unions (`spec₁ ∨ spec₂`); the
 interface of the empty specification is the empty interface and the interface of a union is the
-union of the interfaces (`CallSpec.iface_empty`, `CallSpec.iface_union`, so `pwp_iface_empty`,
-`pwp_iface_union`). A call specification is *first order* (`CallSpec.FirstOrder`) when it does
+union of the interfaces (`CallSpec.iface_empty`, `CallSpec.iface_union`, so
+`CallSpec.gwp_iface_empty`, `CallSpec.gwp_iface_union`). A call specification is *first order* (`CallSpec.FirstOrder`) when it does
 not read the family of weakest preconditions: it takes no callback. It *frames persistent
 propositions* (`CallSpec.PersFrame`) when a persistent proposition may be framed into that
 family; then so does its interface (`CallSpec.persFrame_iface`, `Iface.PersFrame`). The empty
 specification, unions, first-order specifications and families over tokens frame persistent
 propositions. A call of `C` is an operation of every interface that contains `C.iface`
-(`CallSpec.pwp_call_le`, `CallSpec.pwp_call_sub`).
+(`CallSpec.gwp_call_le`, `NoStepIndex/Program/WeakestPre.lean`; for `pwp`, `CallSpec.pwp_call_le`
+and `CallSpec.pwp_call_sub`).
 
 ## Calling a library by interface or by handle
 
@@ -75,7 +74,7 @@ a *static* one. For a family `C : H → CallSpec` of per-instance call specifica
 first-order instance data `H`, and a token `tok : H → PROP` ("`h` is a registered instance"),
 `CallSpec.family tok C` is the call specification "a call of `C h`, for some `h` whose token is
 given" (`CallSpec.family_spec`, `CallSpec.family_intro`). A client calls the instance `h` given
-its token (`CallSpec.pwp_call_family_le`, `CallSpec.pwp_call_family_sub`), a family of
+its token (`CallSpec.family_intro`, then the rule of a call of the family), a family of
 first-order specifications is first order (`CallSpec.firstOrder_family`), and the shifts of the
 instances give a shift of the family (`CallSpec.Shift.family`). Per-instance
 implementations, with persistent per-instance handles, implement the family, given a lookup that
@@ -94,8 +93,8 @@ it is linked by `pwp_link_family`, the analogue of `CallSpec.Implements.family` 
 **From an instance to its family.** Client lemmas are stated against every interface that
 contains the per-instance interface (`[Iface.Sub (queueIface r q) J]`). They carry over to the
 static interface unchanged: given the persistent token `tok h`, a weakest precondition against
-`J h ∪ J'` is one against `J'` when `J'` contains the family (`pwp_of_instance`; for call
-specifications `CallSpec.pwp_of_instance`, with the containment found by instance search). The
+`J h ∪ J'` is one against `J'` when `J'` contains the family (`gwp_of_instance`; for call
+specifications `CallSpec.gwp_of_instance`, with the containment found by instance search). The
 containment holds only in the presence of the token, which is carried along the coinduction and
 into every callback (`gwp_mono_iface_pers`, `NoStepIndex/Program/WeakestPre.lean`), so the
 instance's interface and `J'` must frame persistent propositions. The bridge iterates, one token
@@ -162,7 +161,7 @@ context (`withLock`) are linked together in this way in `Examples/TaskQueueWithL
 
 * The decoder cannot vary monotonically, since it occurs on both sides of every masked update.
   The rule for it is agreement on the labels that the names of the domain admit (`DecAgree`,
-  `pwp_congr_dec_hyp`); libraries with labels of their own compose by being parametric in the
+  `gwp_congr_dec`); libraries with labels of their own compose by being parametric in the
   ambient signature (`NoStepIndex/Tower/Signature.lean`).
 * An implementation is stated for one client domain `S`. A client over a smaller domain is first
   weakened to `S` (`pwp_weaken`).
@@ -581,17 +580,14 @@ theorem pwp_weaken_hyp {X' : NSet Nm × Expr × (Val → PROP) → PROP} (hw : S
   pwp_mono_world hw.subset hw.fupd_le hJ (fun ⟨E, e, Φ⟩ => hX E E e Φ (NSet.Subset.refl E)) hE
 
 /-- The weakest precondition over `S` depends on the decoder only at the labels admitted by the
-names of `S`, against every interface and at every hypothesis: the decoder occurs only in the
-masked updates over `S`, which decoders that agree there make equivalent. -/
-theorem pwp_congr_dec_hyp (h : DecAgree S d d') : pwp S d J X E e Φ ⊣⊢ pwp S d' J X E e Φ :=
-  ⟨pwp_mono_world (NSet.Subset.refl S) (SubWorld.of_decAgree h).fupd_le (Iface.le_refl J)
-      (fun _ => .rfl) (NSet.Subset.refl E),
-    pwp_mono_world (NSet.Subset.refl S) (SubWorld.of_decAgree h.symm).fupd_le (Iface.le_refl J)
-      (fun _ => .rfl) (NSet.Subset.refl E)⟩
-
-/-- `pwp_congr_dec_hyp` at the empty hypothesis. -/
-theorem pwp_congr_dec (h : DecAgree S d d') : pwp S d J ⊥ E e Φ ⊣⊢ pwp S d' J ⊥ E e Φ :=
-  pwp_congr_dec_hyp h
+names of `S`, against every interface and at all hypotheses: the decoder occurs only in the
+masked updates over `S`, which decoders that agree there make equivalent (`gwp_mono_world`). -/
+theorem gwp_congr_dec {r g : NSet Nm × Expr × (Val → PROP) → PROP} (h : DecAgree S d d') :
+    gwp S d J r g E e Φ ⊣⊢ gwp S d' J r g E e Φ :=
+  ⟨gwp_mono_world (NSet.Subset.refl S) (SubWorld.of_decAgree h).fupd_le (fun _ _ => .rfl)
+      (fun _ => .rfl) (fun _ => .rfl) (NSet.Subset.refl E),
+    gwp_mono_world (NSet.Subset.refl S) (SubWorld.of_decAgree h.symm).fupd_le (fun _ _ => .rfl)
+      (fun _ => .rfl) (fun _ => .rfl) (NSet.Subset.refl E)⟩
 
 end world
 
@@ -605,80 +601,34 @@ variable {S : NSet Nm} {d : K → PROP} {C C₁ C₂ : CallSpec PROP Nm Expr Val
 
 omit [BIAffine PROP] in
 /-- The interface of the empty call specification and the empty interface give the same weakest
-precondition. -/
-theorem pwp_iface_empty :
-    pwp S d (∅ : CallSpec PROP Nm Expr Val).iface X E e Φ ⊣⊢ pwp S d ∅ X E e Φ :=
+precondition, at all hypotheses. -/
+theorem gwp_iface_empty {r g : NSet Nm × Expr × (Val → PROP) → PROP} :
+    gwp S d (∅ : CallSpec PROP Nm Expr Val).iface r g E e Φ ⊣⊢ gwp S d ∅ r g E e Φ :=
   ⟨gwp_mono_iface iface_empty_le, gwp_of_empty⟩
 
 omit [BIAffine PROP] in
 /-- The interface of a union of call specifications and the union of their interfaces give the
-same weakest precondition. -/
-theorem pwp_iface_union :
-    pwp S d (C₁ ∪ C₂).iface X E e Φ ⊣⊢ pwp S d (C₁.iface ∪ C₂.iface) X E e Φ :=
+same weakest precondition, at all hypotheses. -/
+theorem gwp_iface_union {r g : NSet Nm × Expr × (Val → PROP) → PROP} :
+    gwp S d (C₁ ∪ C₂).iface r g E e Φ ⊣⊢ gwp S d (C₁.iface ∪ C₂.iface) r g E e Φ :=
   ⟨gwp_mono_iface iface_union_le, gwp_mono_iface union_iface_le⟩
 
 omit [BIAffine PROP] in
-/-- The rule of a call against an interface that contains the interface of the call
-specification: a call that satisfies the specification with the postcondition `Φ` satisfies
-`pwp`; the weakest preconditions that the specification mentions may be the coinduction
-hypothesis. -/
-theorem pwp_call_le (h : C.iface ≤ J) :
-    C.spec (fun a => iprop(X a ∨ pwp S d J X a.1 a.2.1 a.2.2)) E e Φ ⊢ pwp S d J X E e Φ :=
-  (C.mono_post fun _ => gwp_value.trans or_intro_r).trans <|
-    (iface_intro (W := fun a => iprop(X a ∨ pwp S d J X a.1 a.2.1 a.2.2))).trans <|
-      (h _ _).trans iface_pwp
-
-omit [BIAffine PROP] in
-/-- `pwp_call_le` at the empty hypothesis. -/
-theorem pwp_call_le_bot (h : C.iface ≤ J) :
-    C.spec (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) E e Φ ⊢ pwp S d J ⊥ E e Φ :=
-  (C.mono (fun _ => or_intro_r) _ _ _).trans (pwp_call_le h)
-
-omit [BIAffine PROP] in
-/-- The rule of a call against an ambient interface that contains the interface of the call
+/-- `pwp_call_le` against an ambient interface that contains the interface of the call
 specification, found by instance search. -/
 theorem pwp_call_sub [Iface.Sub C.iface J] :
     C.spec (fun a => iprop(X a ∨ pwp S d J X a.1 a.2.1 a.2.2)) E e Φ ⊢ pwp S d J X E e Φ :=
   pwp_call_le Iface.Sub.le
 
 omit [BIAffine PROP] in
-/-- `pwp_call_sub` at the empty hypothesis. -/
-theorem pwp_call_sub_bot [Iface.Sub C.iface J] :
-    C.spec (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) E e Φ ⊢ pwp S d J ⊥ E e Φ :=
-  pwp_call_le_bot Iface.Sub.le
-
-omit [BIAffine PROP] in
 /-- A call of one of two call specifications against the interface of their union and against
-the union of their interfaces. -/
+the union of their interfaces (`gwp_call_le`, with the containment found by instance search). -/
 example {C₃ : CallSpec PROP Nm Expr Val} :
     (C₂.spec (fun a => pwp S d (C₁ ∪ (C₂ ∪ C₃)).iface ⊥ a.1 a.2.1 a.2.2) E e Φ ⊢
       pwp S d (C₁ ∪ (C₂ ∪ C₃)).iface ⊥ E e Φ) ∧
     (C₂.spec (fun a => pwp S d (C₁.iface ∪ C₂.iface) ⊥ a.1 a.2.1 a.2.2) E e Φ ⊢
       pwp S d (C₁.iface ∪ C₂.iface) ⊥ E e Φ) :=
-  ⟨pwp_call_sub_bot, pwp_call_sub_bot⟩
-
-section family
-
-variable {H : Type _} {tok : H → PROP} {h : H}
-
-omit [BIAffine PROP] in
-/-- The rule of a call of an instance of a family, against an interface that contains the
-interface of the family: a call that satisfies the call specification of the instance `h` with
-the postcondition `Φ`, given the token of `h`, satisfies `pwp`. -/
-theorem pwp_call_family_le {C : H → CallSpec PROP Nm Expr Val} (hJ : (family tok C).iface ≤ J) :
-    tok h ∗ (C h).spec (fun a => iprop(X a ∨ pwp S d J X a.1 a.2.1 a.2.2)) E e Φ ⊢
-      pwp S d J X E e Φ :=
-  family_intro.trans (pwp_call_le hJ)
-
-omit [BIAffine PROP] in
-/-- `pwp_call_family_le` with the containment found by instance search. -/
-theorem pwp_call_family_sub {C : H → CallSpec PROP Nm Expr Val}
-    [Iface.Sub (family tok C).iface J] :
-    tok h ∗ (C h).spec (fun a => iprop(X a ∨ pwp S d J X a.1 a.2.1 a.2.2)) E e Φ ⊢
-      pwp S d J X E e Φ :=
-  pwp_call_family_le Iface.Sub.le
-
-end family
+  ⟨gwp_call_le Iface.Sub.le, gwp_call_le Iface.Sub.le⟩
 
 end CallSpec
 
@@ -723,8 +673,7 @@ def Callable (C : CallSpec PROP Nm Expr Val) (S : NSet Nm) (d : K → PROP)
 `C.iface`, with any names and any handle: the call is an operation of the interface
 (`iface_gwp`). -/
 theorem Callable.of_le (h : C.iface ≤ J) : C.Callable S d J T R :=
-  fun _ _ _ _ _ _ => sep_elim_right.trans <| (C.mono_post fun _ => gwp_value).trans <|
-    iface_intro.trans <| (h _ _).trans iface_gwp
+  fun _ _ _ _ _ _ => sep_elim_right.trans (gwp_call_le h)
 
 /-- `Callable.of_le` with the containment found by instance search. -/
 theorem Callable.of_sub [Iface.Sub C.iface J] : C.Callable S d J T R :=
@@ -760,7 +709,7 @@ end CallSpec
 A client lemma stated against every interface that contains the interface `J h` of one instance
 (the interface of the one queue `q`) applies to a static interface `J'` that contains the family
 `Iface.family tok J`, given the persistent token `tok h`: under the token, the instance's
-interface is contained in the family (`pwp_of_instance`, and `CallSpec.pwp_of_instance` for
+interface is contained in the family (`gwp_of_instance`, and `CallSpec.gwp_of_instance` for
 call specifications, with the containment found by instance search). The token is carried along
 the coinduction by `gwp_mono_iface_pers`, which needs `J h` and `J'` to frame persistent
 propositions (`Iface.PersFrame`). The bridge iterates, one token per instance.
@@ -775,17 +724,17 @@ is applied with it, and the continuations return to the linked family of the sha
 section familyInstance
 
 variable {S : NSet Nm} {d : K → PROP} {J' : Iface PROP Nm Expr Val}
-  {X : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : Expr} {Φ : Val → PROP}
+  {X r g : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : Expr} {Φ : Val → PROP}
   {H : Type _} {tok : H → PROP} {h : H}
 
 /-- **The bridge from an instance to its family.** Given the persistent token of the instance
 `h`, a weakest precondition against the interface `J h` of the instance joined with an interface
-`J'` that contains the interface of the family is one against `J'`, at the same hypothesis: an
+`J'` that contains the interface of the family is one against `J'`, at the same hypotheses: an
 operation of `J h` is one of the family with the token (`Iface.family_intro`), and the token
 enters the continuations of every step and every operation (`gwp_mono_iface_pers`). -/
-theorem pwp_of_instance [Persistent (tok h)] {J : H → Iface PROP Nm Expr Val}
+theorem gwp_of_instance [Persistent (tok h)] {J : H → Iface PROP Nm Expr Val}
     [(J h).PersFrame] [J'.PersFrame] (hJ : Iface.family tok J ≤ J') :
-    tok h ∗ pwp S d (J h ∪ J') X E e Φ ⊢ pwp S d J' X E e Φ := by
+    tok h ∗ gwp S d (J h ∪ J') r g E e Φ ⊢ gwp S d J' r g E e Φ := by
   refine gwp_mono_iface_pers fun W a =>
     sep_or_left.1.trans (or_elim ?_ (Iface.PersFrame.pers_frame _ W a))
   exact (sep_mono_left persistent_sep_dup_mp).trans <| sep_assoc.1.trans <|
@@ -795,12 +744,12 @@ theorem pwp_of_instance [Persistent (tok h)] {J : H → Iface PROP Nm Expr Val}
 /-- **The bridge for a family of call specifications.** Given the persistent token of the instance
 `h`, a weakest precondition against the interface of the call specification `C h` joined with an
 interface `J'` that contains the interface of the family `CallSpec.family tok C` (found by
-instance search) is one against `J'`. So a client lemma proved against every interface that
-contains `(C h).iface` holds, unchanged, against the static interface. -/
-theorem CallSpec.pwp_of_instance [Persistent (tok h)] {C : H → CallSpec PROP Nm Expr Val}
+instance search) is one against `J'`, at the same hypotheses. So a client lemma proved against
+every interface that contains `(C h).iface` holds, unchanged, against the static interface. -/
+theorem CallSpec.gwp_of_instance [Persistent (tok h)] {C : H → CallSpec PROP Nm Expr Val}
     [(C h).PersFrame] [J'.PersFrame] [Iface.Sub (CallSpec.family tok C).iface J'] :
-    tok h ∗ pwp S d ((C h).iface ∪ J') X E e Φ ⊢ pwp S d J' X E e Φ :=
-  NoStepIndex.pwp_of_instance (J := fun h => (C h).iface)
+    tok h ∗ gwp S d ((C h).iface ∪ J') r g E e Φ ⊢ gwp S d J' r g E e Φ :=
+  NoStepIndex.gwp_of_instance (J := fun h => (C h).iface)
     (Iface.le_trans CallSpec.family_iface_le Iface.Sub.le)
 
 /-- The bridge iterates: with the tokens of two instances `h₁` and `h₂`, a weakest precondition
@@ -810,8 +759,8 @@ example [∀ h, Persistent (tok h)] {C : H → CallSpec PROP Nm Expr Val} [∀ h
     [J'.PersFrame] [Iface.Sub (CallSpec.family tok C).iface J'] {h₁ h₂ : H} :
     tok h₁ ∗ tok h₂ ∗ pwp S d ((C h₁).iface ∪ ((C h₂).iface ∪ J')) X E e Φ ⊢
       pwp S d J' X E e Φ :=
-  sep_left_comm.1.trans <| (sep_mono_right CallSpec.pwp_of_instance).trans
-    CallSpec.pwp_of_instance
+  sep_left_comm.1.trans <| (sep_mono_right CallSpec.gwp_of_instance).trans
+    CallSpec.gwp_of_instance
 
 /-- **Linking a family of interfaces.** A weakest precondition against the family of the
 interfaces `J h` over the tokens `tok` (monotone in the mask, as `pwp_link` asks), over `S`, with
@@ -1051,7 +1000,7 @@ theorem pwp_link_residual_iface_union [J'.Composable] [Persistent R] [C₂.First
     (h₁ : C₁.Implements S d (C₁.iface ∪ C₂.iface) T R J') (h₂ : C₂.iface ≤ J') :
     R ∗ pwp S d (C₁.iface ∪ C₂.iface) ⊥ E e Φ ⊢
       pwp (NSet.union S T) d J' ⊥ (NSet.union E T) e Φ :=
-  (sep_mono_right pwp_iface_union.2).trans <| pwp_link_residual
+  (sep_mono_right gwp_iface_union.2).trans <| pwp_link_residual
     (h₁.congr_client union_iface_le iface_union_le) h₂
 
 /-- `pwp_link_union` for a client interface written as the union of the two interfaces. -/
@@ -1060,7 +1009,7 @@ theorem pwp_link_union_iface_union [J'.Composable] [Persistent R₁] [Persistent
     (h₂ : C₂.Implements S d (C₁.iface ∪ C₂.iface) T₂ R₂ J') :
     iprop(R₁ ∗ R₂) ∗ pwp S d (C₁.iface ∪ C₂.iface) ⊥ E e Φ ⊢
       pwp (NSet.union S (NSet.union T₁ T₂)) d J' ⊥ (NSet.union E (NSet.union T₁ T₂)) e Φ :=
-  (sep_mono_right pwp_iface_union.2).trans <| pwp_link_union
+  (sep_mono_right gwp_iface_union.2).trans <| pwp_link_union
     (h₁.congr_client union_iface_le iface_union_le)
     (h₂.congr_client union_iface_le iface_union_le)
 
@@ -1148,7 +1097,7 @@ theorem pwp_link_residual_shift_iface_union [J'.Composable] [Persistent R]
     (hs : C₂.Shift C₂' S d (C₁.iface ∪ C₂.iface) T R J') (h₂ : C₂'.iface ≤ J') :
     R ∗ pwp S d (C₁.iface ∪ C₂.iface) ⊥ E e Φ ⊢
       pwp (NSet.union S T) d J' ⊥ (NSet.union E T) e Φ :=
-  (sep_mono_right pwp_iface_union.2).trans <| pwp_link_residual_shift
+  (sep_mono_right gwp_iface_union.2).trans <| pwp_link_residual_shift
     (h₁.congr_client union_iface_le iface_union_le)
     (hs.congr_client union_iface_le iface_union_le) h₂
 
@@ -1230,7 +1179,7 @@ end CallSpec
 
 /-! ## Handles: an instance of a family, presented by a specification
 
-The bridge `CallSpec.pwp_of_instance` names the instance `h`, and the client's per-instance
+The bridge `CallSpec.gwp_of_instance` names the instance `h`, and the client's per-instance
 interface must be `(C h).iface` itself. A client knows an instance by what it says: the lock `l`
 protecting the proposition `P` (`lockIface l P`), where the instance of the static library is the
 pair of `l` and an entry `x` of a table whose entry `Res x` is `P` only up to equivalence. An
@@ -1238,8 +1187,8 @@ instance `h` is *presented* by a call specification `C'` when `C'.iface ≤ (C h
 *handle* `CallSpec.handle tok C C'` is the token of some instance that `C'` presents. It is
 persistent when the tokens are (`CallSpec.persistent_handle`), it is introduced from a token and
 the containment (`CallSpec.handle_intro`), and it removes the interface of `C'` from a weakest
-precondition against an ambient interface that contains the family (`CallSpec.pwp_of_handle`:
-monotonicity in the interface, then `CallSpec.pwp_of_instance`). A call of `C'` given the handle
+precondition against an ambient interface that contains the family (`CallSpec.gwp_of_handle`:
+monotonicity in the interface, then `CallSpec.gwp_of_instance`). A call of `C'` given the handle
 is a call of the family (`CallSpec.pwp_call_handle`). So client lemmas are stated against every
 interface that contains `C'.iface`, and the instance is never named. -/
 
@@ -1294,14 +1243,15 @@ theorem CallSpec.handle_intro {h : H} (hle : C'.iface ≤ (C h).iface) :
 /-- **The bridge from a handle.** Given the handle of an instance presented by `C'`, a weakest
 precondition against the interface of `C'` joined with an ambient interface `J'` that contains the
 interface of the family (found by instance search) and frames persistent propositions is one
-against `J'`, at the same hypothesis: the interface of `C'` grows into that of the instance
-(`gwp_mono_iface`), and the token removes it (`CallSpec.pwp_of_instance`). -/
-theorem CallSpec.pwp_of_handle [∀ h, Persistent (tok h)] [∀ h, (C h).PersFrame] [J'.PersFrame]
+against `J'`, at the same hypotheses: the interface of `C'` grows into that of the instance
+(`gwp_mono_iface`), and the token removes it (`CallSpec.gwp_of_instance`). -/
+theorem CallSpec.gwp_of_handle {r g : NSet Nm × Expr × (Val → PROP) → PROP}
+    [∀ h, Persistent (tok h)] [∀ h, (C h).PersFrame] [J'.PersFrame]
     [Iface.Sub (CallSpec.family tok C).iface J'] :
-    CallSpec.handle tok C C' ∗ pwp S d (C'.iface ∪ J') X E e Φ ⊢ pwp S d J' X E e Φ := by
+    CallSpec.handle tok C C' ∗ gwp S d (C'.iface ∪ J') r g E e Φ ⊢ gwp S d J' r g E e Φ := by
   rw [CallSpec.handle_eq]
   iintro ⟨⟨%h, #Htok, %hle⟩, Hwp⟩
-  iapply CallSpec.pwp_of_instance (tok := tok) (C := C) (h := h)
+  iapply CallSpec.gwp_of_instance (tok := tok) (C := C) (h := h)
   isplitl []
   · iexact Htok
   · iapply gwp_mono_iface (Iface.union_mono hle (Iface.le_refl J'))

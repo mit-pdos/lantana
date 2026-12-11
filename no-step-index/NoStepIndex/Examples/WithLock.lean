@@ -23,7 +23,7 @@ specification preserves fitting at every rank at which `P` fits (`withLockCalls_
 weakest precondition that calls `withLock` can be stored in an invariant (a task of a queue,
 `Examples/TaskQueueWithLock.lean`). It frames persistent propositions (`persFrame_withLockCalls`,
 `CallSpec.PersFrame`: the callback's weakest precondition receives the proposition), so a client
-lemma against it carries over to a static family over tokens (`CallSpec.pwp_of_instance`). A
+lemma against it carries over to a static family over tokens (`CallSpec.gwp_of_instance`). A
 client is verified against any interface that contains it (`pwp_withLock`).
 
 **The specification by the handle** (`withLock_spec`), from the handle `isLock r N l P` of the

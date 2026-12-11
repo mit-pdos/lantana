@@ -40,7 +40,7 @@ that frames persistent propositions:
 
     tok γ (l, x) ∗ pwp S d (lockIface l (Res x) ∪ J) X E e Φ  ⊢  pwp S d J X E e Φ
 
-(`CallSpec.pwp_of_instance`), after which the per-instance rules (`pwp_acquire`, `pwp_release`)
+(`CallSpec.gwp_of_instance`), after which the per-instance rules (`pwp_acquire`, `pwp_release`)
 and every client lemma stated against every interface that contains `lockIface l P` apply as they
 are.
 
@@ -294,12 +294,12 @@ variable (Res) in
 /-- **The bridge of the library.** Given the token of the lock `l` created at the entry `x`, a
 weakest precondition against the per-instance interface `lockIface l (Res x)` joined with an
 ambient interface `J` that contains the interface of the library and frames persistent
-propositions is one against `J` (`CallSpec.pwp_of_instance`). So the per-instance rules
+propositions is one against `J` (`CallSpec.gwp_of_instance`). So the per-instance rules
 (`pwp_acquire`, `pwp_release`) and every client lemma proved against every interface that
 contains `lockIface l P` apply to the static interface. -/
 theorem pwp_of_lock [Iface.Sub (lockLibIface γ Res) J] [J.PersFrame] {l x : Val} :
     tok γ hl_val((&l, &x)) ∗ pwp S d (lockIface l (Res x) ∪ J) X E e Φ ⊢ pwp S d J X E e Φ :=
-  CallSpec.pwp_of_instance (tok := lockTok γ) (C := fun p => lockCalls p.1 (Res p.2)) (h := (l, x))
+  CallSpec.gwp_of_instance (tok := lockTok γ) (C := fun p => lockCalls p.1 (Res p.2)) (h := (l, x))
 
 end Client
 
@@ -613,11 +613,11 @@ theorem pwp_release_at [Iface.Sub (lockLibIface γ Res) J] :
 /-- **The bridge from a handle indexed by the proposition.** Given the handle `isLockAt γ Res l P`,
 a weakest precondition against the per-instance interface `lockIface l P` joined with an ambient
 interface `J` that contains the interface of the library and frames persistent propositions is
-one against `J` (`isLockAt_handle`, then `CallSpec.pwp_of_handle`). So every client lemma stated
+one against `J` (`isLockAt_handle`, then `CallSpec.gwp_of_handle`). So every client lemma stated
 against every interface that contains `lockIface l P` applies, for any `P` with a handle. -/
 theorem pwp_of_lock_at [Iface.Sub (lockLibIface γ Res) J] [J.PersFrame] :
     isLockAt γ Res l P ∗ pwp S d (lockIface l P ∪ J) X E e Φ ⊢ pwp S d J X E e Φ :=
-  (sep_mono_left isLockAt_handle).trans CallSpec.pwp_of_handle
+  (sep_mono_left isLockAt_handle).trans CallSpec.gwp_of_handle
 
 end Client
 

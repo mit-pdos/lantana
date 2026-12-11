@@ -38,7 +38,8 @@ any larger mask and at any hypothesis: from a cut to a larger cut
 (`pwp_weaken_cut`), from the host domain `cut r ∪ nspace r N` of an invariant of rank `r` to a
 cut above `r` (`pwp_weaken_host`), and in both cases to the decoder of an interpretation that
 agrees on the application labels below the smaller domain (`pwp_weaken_cut_dec`,
-`pwp_weaken_host_dec`, and the equivalences `pwp_congr_dec_cut`, `pwp_congr_dec_host`).
+`pwp_weaken_host_dec`, and the equivalence `pwp_congr_dec_host`; over a cut the equivalence is
+`gwp_congr_dec` with `decAgree_dec`).
 
 ## Host domains of two invariants
 
@@ -242,12 +243,6 @@ theorem pwp_weaken_cut_dec (h : b ≤ b') (hD : ∀ r, r < b → ∀ u, D r u �
     pwp (cut b) (dec D) J ⊥ E e Φ ⊢ pwp (cut b') (dec D') J' X E' e Φ :=
   pwp_weaken (subWorld_cut_dec h hD) hJ hE
 
-/-- Over the cut at `b`, the weakest precondition depends on the interpretation only at the
-application labels of the ranks below `b`. -/
-theorem pwp_congr_dec_cut (hD : ∀ r, r < b → ∀ u, D r u ⊣⊢ D' r u) :
-    pwp (cut b) (dec D) J ⊥ E e Φ ⊣⊢ pwp (cut b) (dec D') J ⊥ E e Φ :=
-  pwp_congr_dec (decAgree_dec hD)
-
 /-- A weakest precondition over the host domain of an invariant of rank `r` is one over any cut
 above `r`, against any larger interface, at any larger mask and at any hypothesis. -/
 theorem pwp_weaken_host (h : r < b) (hJ : J ≤ J') (hE : NSet.Subset E E') :
@@ -266,7 +261,7 @@ interpretation only at the application labels of the ranks up to `r`. -/
 theorem pwp_congr_dec_host (hD : ∀ s, s ≤ r → ∀ u, D s u ⊣⊢ D' s u) :
     pwp (NSet.union (cut r) (nspace r N)) (dec D) J ⊥ E e Φ ⊣⊢
       pwp (NSet.union (cut r) (nspace r N)) (dec D') J ⊥ E e Φ :=
-  pwp_congr_dec (decAgree_dec_of_subset (union_cut_nspace_subset_cut (Rank.lt_succ r))
+  gwp_congr_dec (decAgree_dec_of_subset (union_cut_nspace_subset_cut (Rank.lt_succ r))
     fun s hs => hD s (Rank.lt_succ_iff.mp hs))
 
 end weaken

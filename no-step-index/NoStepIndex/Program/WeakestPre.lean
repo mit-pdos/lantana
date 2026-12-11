@@ -55,7 +55,7 @@ precondition in the tower (`fits_pwp_bot`). Simulation and linking do not need i
 interface is composable, the union of two composable interfaces is composable, and so is the
 interface of a *call specification* (`CallSpec`): a specification of calls in the usual form, a
 predicate on the call and its postcondition, closed under evaluation contexts by
-`CallSpec.iface` (`CallSpec.pwp_call` is the rule of a call).
+`CallSpec.iface` (`CallSpec.gwp_call_le` is the rule of a call).
 
 ## Coinduction
 
@@ -63,10 +63,11 @@ predicate on the call and its postcondition, closed under evaluation contexts by
 `gwp_lift_step`, `gwp_pure_step`) makes the guarded hypothesis `g` usable. `gwp_cofix` adds a
 candidate to the guarded hypothesis while proving the candidate, with a Lean-level hypothesis on
 the candidate, so that it can be used under any modality; `gwp_cofix_indexed` is its form for an
-indexed family, and `gwp_coind` its form in the proof mode. For the parameterized weakest
-precondition: `pwp_pcoind` proves the configurations of a family at the empty hypothesis when
-each of them satisfies `pwp` with the family as its hypothesis, `pwp_acc` adds a loop head to the
-hypothesis inside such a proof, and `pwp_coind` is coinduction on the step. This is the role of
+indexed family, `gwp_coind` its form in the proof mode, `gwp_acc` adds a loop head to the guarded
+hypothesis inside a proof, and `gwp_coind_step` is coinduction on the step. For the
+parameterized weakest precondition: `pwp_pcoind` proves the configurations of a family at the
+empty hypothesis when each of them satisfies `pwp` with the family as its hypothesis, and
+`pwp_acc` and `pwp_coind` are `gwp_acc` and `gwp_coind_step` at `r = ⊥`. This is the role of
 Löb induction for recursive functions. After a step the guarded hypothesis is usable at once, and
 bind is a closure at all hypotheses, so a recursive call is closed by the hypothesis also under an
 evaluation context, once the first step of the body has been taken (`gwp_bind`; in HeapLang,
@@ -92,7 +93,7 @@ corollaries:
   given `P`, every operation of `J` is one of `J'` whose
   continuations receive `P`, then `P` and a weakest precondition against `J` give one against
   `J'`. This is the bridge from a per-instance interface to a static family over tokens, under
-  the token (`pwp_of_instance`, in `NoStepIndex/Program/Compose.lean`);
+  the token (`gwp_of_instance`, in `NoStepIndex/Program/Compose.lean`);
 * linking (`pwp_link_frame`, `pwp_link`, by `pwp_bot_sim`);
 * a hypothesis usable at once is an interface with the constant family of operations
   (`gwp_iff_pwp_const`).
@@ -1201,19 +1202,46 @@ theorem gwp_coind {A : Type _} {I : A → PROP} {E : A → NSet Nm} {e : A → E
   · iexact HP
   · iexact HI
 
+omit [BIAffine PROP] in
+/-- Coinduction on the step, in the strong form: a family `Y` whose configurations take one step
+into the guarded hypothesis `g`, into `Y`, or into `gwp` with the guarded hypothesis usable at
+once is below `gwp` at the hypotheses `r` and `g`. -/
+theorem gwp_coind_step {Y : NSet Nm × Expr × (Val → PROP) → PROP}
+    (h : ∀ a, Y a ⊢
+      wpStep S d J (fun a => iprop(g a ∨ (Y a ∨ gwp S d J g g a.1 a.2.1 a.2.2))) a) :
+    Y (E, e, Φ) ⊢ gwp S d J r g E e Φ :=
+  gwp_cofix (l := Y) fun _ hg hl ⟨_, _, _⟩ => (h _).trans <|
+    (wpStep_mono (fun ⟨_, _, _⟩ => or_elim ((hg _).trans gwp_base)
+      (or_elim ((hl _).trans gwp_base) (gwp_hyp_mono hg hg))) _).trans gwp_step
+
+omit [BIAffine PROP] in
+/-- Accumulation into the guarded hypothesis: a family `Y` each of whose configurations satisfies
+`gwp` with the guarded hypothesis `g` joined with `Y` satisfies `gwp` with the guarded
+hypothesis `g`. A loop inside a proof by `gwp` with guarded hypothesis `g` is proved by taking
+its loop head as `Y`. -/
+theorem gwp_acc {Y : NSet Nm × Expr × (Val → PROP) → PROP}
+    (h : ∀ a, Y a ⊢ gwp S d J r (fun a => iprop(g a ∨ Y a)) a.1 a.2.1 a.2.2) :
+    Y (E, e, Φ) ⊢ gwp S d J r g E e Φ :=
+  gwp_cofix (l := Y) fun _ hg hl a =>
+    (h a).trans (gwp_hyp_mono (fun _ => .rfl) fun a => or_elim (hg a) (hl a))
+
 variable {X Y : NSet Nm × Expr × (Val → PROP) → PROP}
 
 omit [BIAffine PROP] in
-/-- Coinduction on the step, in the strong form: a family `Y` whose configurations take one step
-into `X`, `Y` or `pwp` is below `pwp`. -/
+/-- A weakest precondition with a coinduction hypothesis is one at which that hypothesis is
+usable at once. -/
+theorem gwp_of_pwp : pwp S d J X E e Φ ⊢ gwp S d J X X E e Φ :=
+  gwp_of_guard fun _ => false_elim
+
+omit [BIAffine PROP] in
+/-- Coinduction on the step, in the strong form, for `pwp` (`gwp_coind_step` at `r = ⊥`): a
+family `Y` whose configurations take one step into `X`, `Y` or `pwp` is below `pwp`. -/
 theorem pwp_coind
     (h : ∀ a, Y a ⊢
       wpStep S d J (fun a => iprop(X a ∨ (Y a ∨ pwp S d J X a.1 a.2.1 a.2.2))) a) :
     Y (E, e, Φ) ⊢ pwp S d J X E e Φ :=
-  gwp_cofix (l := Y) fun _ hg hl ⟨_, _, _⟩ => (h _).trans <|
-    (wpStep_mono (fun ⟨_, _, _⟩ => or_elim ((hg _).trans gwp_base)
-      (or_elim ((hl _).trans gwp_base) (gwp_hyp_mono (fun _ => false_elim) hg))) _).trans
-      gwp_step
+  gwp_coind_step fun a =>
+    (h a).trans (wpStep_mono (fun _ => or_mono .rfl (or_mono .rfl gwp_of_pwp)) a)
 
 omit [BIAffine PROP] in
 /-- Coinduction at the empty hypothesis: a family that is closed under one step is below
@@ -1234,14 +1262,13 @@ theorem pwp_mono_hyp (h : ∀ a, X a ⊢ Y a) : pwp S d J X E e Φ ⊢ pwp S d J
   gwp_hyp_mono (fun _ => .rfl) h
 
 omit [BIAffine PROP] in
-/-- Accumulation into the hypothesis: a family `Y` each of whose configurations satisfies `pwp`
-with the hypothesis `X` joined with `Y` satisfies `pwp` with the hypothesis `X`. A loop inside
-a proof by `pwp` with hypothesis `X` is proved by taking its loop head as `Y`. -/
+/-- Accumulation into the hypothesis for `pwp` (`gwp_acc` at `r = ⊥`): a family `Y` each of whose
+configurations satisfies `pwp` with the hypothesis `X` joined with `Y` satisfies `pwp` with the
+hypothesis `X`. -/
 theorem pwp_acc
     (h : ∀ a, Y a ⊢ pwp S d J (fun a => iprop(X a ∨ Y a)) a.1 a.2.1 a.2.2) :
     Y (E, e, Φ) ⊢ pwp S d J X E e Φ :=
-  gwp_cofix (l := Y) fun _ hg hl a =>
-    (h a).trans (gwp_hyp_mono (fun _ => .rfl) fun a => or_elim (hg a) (hl a))
+  gwp_acc h
 
 omit [BIAffine PROP] in
 /-- Parameterized coinduction: if every configuration of `X` satisfies `pwp` with the
@@ -1626,9 +1653,13 @@ theorem pwp_mono_world (hS : NSet.Subset S S')
   gwp_mono_world hS hfupd hJ (fun _ => .rfl) hX hE
 
 /-- A weakest precondition over a domain is one over any larger domain. -/
+theorem gwp_mono_domain (h : NSet.Subset S S') : gwp S d J r g E e Φ ⊢ gwp S' d J r g E e Φ :=
+  gwp_mono_world h (fun _ _ _ => fupd_mono_domain h) (fun _ _ => .rfl) (fun _ => .rfl)
+    (fun _ => .rfl) (NSet.Subset.refl E)
+
+/-- `gwp_mono_domain` for `pwp`. -/
 theorem pwp_mono_domain (h : NSet.Subset S S') : pwp S d J X E e Φ ⊢ pwp S' d J X E e Φ :=
-  pwp_mono_world h (fun _ _ _ => fupd_mono_domain h) (fun _ _ => .rfl) (fun _ => .rfl)
-    (NSet.Subset.refl E)
+  gwp_mono_domain h
 
 /-- Reuse over a larger domain (note 1, §5): a weakest precondition over the domain `S` is one
 over any enlargement `S ∪ T`, at any enlargement `E ∪ F` of the mask. Forked threads go from
@@ -1738,33 +1769,39 @@ theorem iface_intro {W : NSet Nm × Expr × (Val → PROP) → PROP} :
 
 
 omit [BIAffine PROP] in
-/-- The rule of a call: a call that satisfies the call specification, with the weakest
-preconditions that it mentions at the guarded hypothesis usable at once (the call is an
-operation, after which the guarded hypothesis is usable), satisfies `gwp` against the interface
-of the specification. -/
-theorem gwp_call {r g : NSet Nm × Expr × (Val → PROP) → PROP} :
-    C.spec (fun a => gwp S d C.iface g g a.1 a.2.1 a.2.2) E e Φ ⊢ gwp S d C.iface r g E e Φ :=
-  (C.mono_post fun _ => gwp_value).trans <|
-    (iface_intro (W := fun a => gwp S d C.iface g g a.1 a.2.1 a.2.2)).trans iface_gwp
+/-- **The rule of a call**, against an interface `J` that contains the interface of the call
+specification: a call that satisfies the call specification, with the weakest preconditions that
+it mentions at the guarded hypothesis usable at once (the call is an operation, after which the
+guarded hypothesis is usable), satisfies `gwp` against `J`, at all hypotheses. -/
+theorem gwp_call_le {J : Iface PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP}
+    (h : C.iface ≤ J) :
+    C.spec (fun a => gwp S d J g g a.1 a.2.1 a.2.2) E e Φ ⊢ gwp S d J r g E e Φ :=
+  (C.mono_post fun _ => gwp_value).trans <| iface_intro.trans <| (h _ _).trans iface_gwp
 
 omit [BIAffine PROP] in
-/-- The rule of a call: a call that satisfies the call specification with the postcondition `Φ`
-satisfies `pwp` against the interface of the specification; the weakest preconditions that the
-specification mentions may be the coinduction hypothesis. -/
+/-- The rule of a call against the interface of the call specification (`gwp_call_le`). -/
+theorem gwp_call {r g : NSet Nm × Expr × (Val → PROP) → PROP} :
+    C.spec (fun a => gwp S d C.iface g g a.1 a.2.1 a.2.2) E e Φ ⊢ gwp S d C.iface r g E e Φ :=
+  gwp_call_le fun _ _ => .rfl
+
+omit [BIAffine PROP] in
+/-- The rule of a call for `pwp`, against an interface that contains the interface of the call
+specification: the weakest preconditions that the specification mentions may be the coinduction
+hypothesis or `pwp` (`gwp_call_le`). -/
+theorem pwp_call_le {J : Iface PROP Nm Expr Val} {X : NSet Nm × Expr × (Val → PROP) → PROP}
+    (h : C.iface ≤ J) :
+    C.spec (fun a => iprop(X a ∨ pwp S d J X a.1 a.2.1 a.2.2)) E e Φ ⊢ pwp S d J X E e Φ :=
+  (C.mono (fun _ => or_elim gwp_base gwp_of_pwp) _ _ _).trans (gwp_call_le h)
+
+omit [BIAffine PROP] in
+/-- The rule of a call for `pwp` against the interface of the call specification
+(`pwp_call_le`). -/
 theorem pwp_call {X : NSet Nm × Expr × (Val → PROP) → PROP} :
     C.spec (fun a => iprop(X a ∨ pwp S d C.iface X a.1 a.2.1 a.2.2)) E e Φ ⊢
       pwp S d C.iface X E e Φ :=
-  (C.mono_post fun _ => gwp_value.trans or_intro_r).trans <|
-    (iface_intro (W := fun a => iprop(X a ∨ pwp S d C.iface X a.1 a.2.1 a.2.2))).trans iface_pwp
+  pwp_call_le fun _ _ => .rfl
 
 end CallSpec
-
-omit [BIAffine PROP] in
-/-- A weakest precondition with a coinduction hypothesis is one at which that hypothesis is
-usable at once. -/
-theorem gwp_of_pwp {X : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : Expr}
-    {Φ : Val → PROP} : pwp S d J X E e Φ ⊢ gwp S d J X X E e Φ :=
-  gwp_of_guard fun _ => false_elim
 
 /-! ## A change of interface under a persistent proposition
 
@@ -1863,7 +1900,7 @@ theorem wpClo_sep_persistent [Persistent R] {W : NSet Nm × Expr × (Val → PRO
 of `J` is an operation of `J'` whose continuations receive `P` (`h`), then `P` and a weakest
 precondition against `J` give one against `J'`, at the same hypotheses. The containment of a
 per-instance interface in a family over tokens, under the token, is of this form
-(`pwp_of_instance`, `NoStepIndex/Program/Compose.lean`). -/
+(`gwp_of_instance`, `NoStepIndex/Program/Compose.lean`). -/
 theorem gwp_mono_iface_pers {P : PROP} [Persistent P] {J' : Iface PROP Nm Expr Val}
     {r g : NSet Nm × Expr × (Val → PROP) → PROP}
     (h : ∀ W a, P ∗ J W a ⊢ J' (fun a => iprop(P ∗ W a)) a) :

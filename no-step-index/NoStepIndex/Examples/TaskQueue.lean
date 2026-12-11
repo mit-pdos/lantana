@@ -256,7 +256,7 @@ instance queueCalls_fitsAt {r : I} {q : Val} : (queueCalls (U := U) r q).FitsAt 
 /-- The call specification of the queue frames persistent propositions (`CallSpec.PersFrame`):
 the weakest precondition of the task handed to `put` receives the proposition. So a client lemma
 against the interface of the queue `q` carries over to a static interface of a family of queues,
-given the token of `q` (`CallSpec.pwp_of_instance`, `Examples/TaskQueueBridge.lean`). -/
+given the token of `q` (`CallSpec.gwp_of_instance`, `Examples/TaskQueueBridge.lean`). -/
 instance persFrame_queueCalls {r : I} {q : Val} : (queueCalls (U := U) r q).PersFrame := by
   refine ⟨fun P _ W E e Q => ?_⟩
   rw [queueCalls_spec, queueCalls_spec]

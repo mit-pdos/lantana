@@ -12,7 +12,7 @@ same lemma is used however the instance was obtained, through handles in the sty
   (`pwp_newLock_at`, `pwp_acquire_at`, `pwp_release_at`) never mention an entry of the table; at
   creation, `P` must be an entry up to equivalence (`InTable Res P`, found by instance search for
   tables built from `Table.ofLoc`, `Table.sum`, `Table.const`). The bridge `pwp_of_lock_at` is
-  the generic bridge of a handle (`CallSpec.handle`, `CallSpec.pwp_of_handle`,
+  the generic bridge of a handle (`CallSpec.handle`, `CallSpec.gwp_of_handle`,
   `Program/Compose.lean`).
 * **The direct handle** (here): the invariant `isLock s N l P` of a lock of rank `s` below the
   level `b` of the code that uses it, created at run time by any code at `b` for an arbitrary `P`

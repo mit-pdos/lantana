@@ -24,10 +24,10 @@ invariant machinery over the cut at `b` only observes the world below `b`
   (its closure quantifies over intermediate postconditions, which need not fit).
 
 So a masked update or a weakest precondition over a cut can be stored in an invariant at that
-cut or above. It is then reused over any larger domain (`fupd_mono_domain`, `pwp_mono_domain`,
+cut or above. It is then reused over any larger domain (`fupd_mono_domain`, `gwp_mono_domain`,
 `twp_mono_domain`, in `NoStepIndex/Inv/FUpd.lean`, `NoStepIndex/Program/WeakestPre.lean` and
 `NoStepIndex/Program/Core.lean`), in particular over
-a larger cut and over the whole domain `NSet.univ` (`fupd_cut_mono`, `pwp_cut_mono`,
+a larger cut and over the whole domain `NSet.univ` (`fupd_cut_mono`, `gwp_cut_mono`,
 `twp_cut_mono`, `fupd_cut_univ`, ...).
 
 Finally rank inference (`HasRank`, `NoStepIndex/Tower/HasRank.lean`) is extended to masked updates
@@ -67,16 +67,16 @@ theorem fupd_cut_univ : fupd (cut a) d E₁ E₂ P ⊢ fupd NSet.univ d E₁ E�
 
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
   [ProgramG (IProp I B U) State Val] {e : Expr} {Φ : Val → IProp I B U}
+  {J : Iface (IProp I B U) (IName I) Expr Val}
+  {r g : NSet (IName I) × Expr × (Val → IProp I B U) → IProp I B U}
 
-/-- A weakest precondition over a cut is one over any larger cut. -/
-theorem pwp_cut_mono {J : Iface (IProp I B U) (IName I) Expr Val} (h : a ≤ b) :
-    pwp (cut a) d J ⊥ E e Φ ⊢ pwp (cut b) d J ⊥ E e Φ :=
-  pwp_mono_domain (cut_mono h)
+/-- A weakest precondition over a cut is one over any larger cut, at all hypotheses. -/
+theorem gwp_cut_mono (h : a ≤ b) : gwp (cut a) d J r g E e Φ ⊢ gwp (cut b) d J r g E e Φ :=
+  gwp_mono_domain (cut_mono h)
 
-/-- A weakest precondition over a cut is one over the whole domain. -/
-theorem pwp_cut_univ {J : Iface (IProp I B U) (IName I) Expr Val} :
-    pwp (cut a) d J ⊥ E e Φ ⊢ pwp NSet.univ d J ⊥ E e Φ :=
-  pwp_mono_domain (cut_subset_univ a)
+/-- A weakest precondition over a cut is one over the whole domain, at all hypotheses. -/
+theorem gwp_cut_univ : gwp (cut a) d J r g E e Φ ⊢ gwp NSet.univ d J r g E e Φ :=
+  gwp_mono_domain (cut_subset_univ a)
 
 /-- A total weakest precondition over a cut is one over any larger cut. -/
 theorem twp_cut_mono (h : a ≤ b) : twp (cut a) d E e Φ ⊢ twp (cut b) d E e Φ :=
