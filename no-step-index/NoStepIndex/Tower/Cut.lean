@@ -48,8 +48,9 @@ section CutMono
 variable {d : Label I B U → IProp I B U} {a b : I} {E₁ E₂ : NSet (IName I)}
   {P : IProp I B U}
 
-/-- Every cut is contained in the whole domain. -/
-theorem cut_subset_univ (a : I) : NSet.Subset (cut a) NSet.univ := fun _ _ => trivial
+/-- Every cut is contained in the whole domain (`NSet.subset_univ`). -/
+theorem cut_subset_univ (a : I) : NSet.Subset (cut a) NSet.univ :=
+  NSet.subset_univ _
 
 /-- A masked update over a cut is one over any larger cut. -/
 theorem fupd_cut_mono (h : a ≤ b) : fupd (cut a) d E₁ E₂ P ⊢ fupd (cut b) d E₁ E₂ P :=

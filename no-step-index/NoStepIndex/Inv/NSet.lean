@@ -3,8 +3,9 @@ import NoStepIndex.Inv.Registry
 /-! # Small lemmas on sets of names
 
 `NSet Nm` is `Nm → Prop` (`Inv/Registry.lean`). This file collects the extensional facts about
-`NSet.union`, `NSet.diff`, `NSet.single`, `NSet.Disjoint` and `NSet.Subset` that the invariant
-library uses to split and reassemble masks (`Registry.ownE`) and domains (`Registry.pend`). -/
+`NSet.union`, `NSet.diff`, `NSet.single`, `NSet.univ`, `NSet.Disjoint` and `NSet.Subset` that the
+invariant library uses to split and reassemble masks (`Registry.ownE`) and domains
+(`Registry.pend`). -/
 
 namespace NoStepIndex
 namespace NSet
@@ -105,6 +106,10 @@ theorem empty_union (S : NSet Nm) : union empty S = S :=
 /-- The empty set is included in every set. -/
 theorem empty_subset (S : NSet Nm) : Subset empty S :=
   fun _ h => h.elim
+
+/-- Every set is included in the whole domain. -/
+theorem subset_univ (S : NSet Nm) : Subset S univ :=
+  fun _ _ => trivial
 
 /-- The empty set is disjoint from every set. -/
 theorem disjoint_empty_left (S : NSet Nm) : Disjoint empty S :=

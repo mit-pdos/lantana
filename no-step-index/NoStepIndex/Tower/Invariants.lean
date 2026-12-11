@@ -62,14 +62,17 @@ def nspace (r : I) (N : Name → Prop) : NSet (IName I) := fun k => k.1 = r ∧ 
 
 variable {r s : I} {N M : Name → Prop}
 
-/-- Every namespace is in the whole domain. -/
-theorem nspace_subset_univ : NSet.Subset (nspace r N) NSet.univ := fun _ _ => trivial
+/-- Every namespace is in the whole domain (`NSet.subset_univ`). -/
+theorem nspace_subset_univ : NSet.Subset (nspace r N) NSet.univ :=
+  NSet.subset_univ _
 
 /-- Namespaces of different ranks are disjoint. -/
 theorem nspace_disjoint_of_ne (h : r ≠ s) : NSet.Disjoint (nspace r N) (nspace s M) :=
   fun _ hr hs => h (hr.1.symm.trans hs.1)
 
-/-- Every finite list of local names misses some name. -/
+/-- Every finite list of local names misses some name. It is stated as the freshness hypothesis
+`∀ l, ∃ i, i ∉ l ∧ N i` of allocation (`invP_alloc`) at the namespace of all the local names,
+`N := fun _ => True`, so that it is passed as that hypothesis. -/
 theorem exists_not_mem (l : List Name) : ∃ i, i ∉ l ∧ True := by
   refine ⟨l.foldr (· + ·) 0 + 1, fun h => ?_, trivial⟩
   have key : ∀ l : List Name, ∀ i ∈ l, i ≤ l.foldr (· + ·) 0 := by
