@@ -1,0 +1,121 @@
+import NoStepIndex.Tower.WeakestPre
+import NoStepIndex.Program.Claims
+
+/-! # Claims at a level of the tower
+
+A family of claims (`Claims`, `NoStepIndex/Program/Claims.lean`) is *at the level `b`*
+(`Claims.AtLevel`) when, at every knowledge that fits at `b`, world satisfaction over the cut at
+`b` at the decoder of that knowledge fits at `b`, and so do the postconditions; the masks lie
+below `b` and the program parameters fit at `b`. The admissible knowledges are those that fit at
+`b` (`FitsAll b`). Then
+
+* the validity of a claim at an admissible knowledge fits at `b`
+  (`Claims.AtLevel.fits_valid`): it is a step into a weakest precondition over the cut at `b`;
+* so the greatest robust knowledge over the cut at `b` fits at `b`
+  (`Claims.AtLevel.fits_knownAt`): it is admissible, hence consistent, and a claim of it is a
+  closed weakest precondition at the level `b`, over the decoder that this knowledge defines
+  (`Claims.AtLevel.knownAt_pwp`).
+
+A proposition that fits at `b = Rank.succ r` is the body of an application label of rank `r`
+(`Stratified`, `NoStepIndex/Tower/Decoder.lean`), and a weakest precondition over the cut at
+`Rank.succ r` opens the invariants of rank `r`. So an invariant of rank `r` holds claims whose
+weakest preconditions open the invariants of rank `r`, that invariant included: the claims of
+`Claims.knownAt` are stored at the rank that they open. -/
+
+noncomputable section
+
+namespace NoStepIndex
+open Iris Iris.BI ORA Registry
+open Iris.ProgramLogic Iris.ProgramLogic.Language
+
+universe u v
+
+section
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
+variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
+  [ProgramG (IProp I B U) State Val]
+variable {C : Type _} {b : I}
+
+/-- The knowledge `G` fits at `b`: the admissible knowledges of the level `b`. -/
+def FitsAll (b : I) (G : C → IProp I B U) : Prop := ∀ c, Fits b (G c)
+
+/-- The family of claims `A` is at the level `b`: at every knowledge that fits at `b`, world
+satisfaction over the cut at `b` and the postconditions fit at `b`; the masks lie below `b`; the
+program parameters fit at `b`. -/
+structure Claims.AtLevel (A : Claims (IProp I B U) (IName I) (Label I B U) Expr Val C) (b : I) :
+    Prop where
+  /-- World satisfaction over the cut, at the decoder of a knowledge that fits, fits. -/
+  wsat : ∀ G, FitsAll b G → Fits b (wsat (cut b) (A.dec G))
+  /-- The masks of the claims lie below `b`. -/
+  mask : ∀ c, NSet.Subset (A.mask c) (cut b)
+  /-- The postconditions at a knowledge that fits fit. -/
+  post : ∀ G, FitsAll b G → ∀ c v, Fits b (A.post G c v)
+  /-- The state interpretation fits. -/
+  state : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B U) σ)
+  /-- The postcondition of forked threads fits. -/
+  fork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B U) v)
+
+variable {A : Claims (IProp I B U) (IName I) (Label I B U) Expr Val C}
+
+/-- The validity of a claim at a knowledge that fits at `b`, over the cut at `b`, fits at
+`b`. -/
+theorem Claims.AtLevel.fits_valid (hA : A.AtLevel b) {G : C → IProp I B U} (hG : FitsAll b G)
+    (c : C) :
+    Fits b (A.valid (cut b) G c) := by
+  have hw := hA.wsat G hG
+  have hJ : ∀ X : NSet (IName I) × Expr × (Val → IProp I B U) → IProp I B U,
+      (∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (X a)) →
+      ∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) →
+        Fits b ((A.runSpec G).iface X a) :=
+    fits_callSpec_iface (A.runSpec G) fun X _ E e Q _ hQ => by
+      rw [Claims.runSpec_spec]
+      exact Fits.exists fun c => (fits_pure _ _).sep ((hG c).sep
+        (Fits.forall fun v => (hA.post G hG c v).wand (hQ v)))
+  exact fits_fupd_of hw (hA.mask c) (hA.mask c)
+    (fits_wpPre hw (NSet.Subset.refl _) hA.state hA.fork _
+      (fun a ha => fits_pwp_of hw (NSet.Subset.refl _) hA.state hA.fork hJ ha.1 ha.2) _
+      ⟨hA.mask c, hA.post G hG c⟩)
+
+variable (A b) in
+/-- The greatest robust knowledge of the level `b`: the claims that are valid, over the cut at
+`b`, at every knowledge above it that fits at `b`. -/
+def Claims.knownAt : C → IProp I B U := A.known (cut b) (FitsAll b)
+
+/-- The greatest robust knowledge of the level `b` fits at `b`: it is admissible. -/
+theorem Claims.AtLevel.fits_knownAt (hA : A.AtLevel b) : FitsAll b (A.knownAt b) := fun c =>
+  fits_gfp (robust_mono (FitsAll b) (A.valid (cut b)))
+    (fun _ _ c => Fits.forall fun _ => fits_pure_imp fun h => hA.fits_valid h.1 c) c
+
+/-- The greatest robust knowledge of the level `b` is consistent. -/
+theorem Claims.AtLevel.knownAt_consistent (hA : A.AtLevel b) : A.Consistent (cut b) (A.knownAt b) :=
+  Claims.known_consistent hA.fits_knownAt
+
+/-- **Use.** A claim of the greatest robust knowledge of the level `b` is a weakest precondition
+for its expression over the cut at `b`, against any composable interface, in particular the
+empty one, over the decoder at that knowledge. -/
+theorem Claims.AtLevel.knownAt_pwp (hA : A.AtLevel b)
+    {J' : Iface (IProp I B U) (IName I) Expr Val} [J'.Composable] {c : C} :
+    A.knownAt b c ⊢ pwp (cut b) (A.dec (A.knownAt b)) J' ⊥ (A.mask c) (A.expr c)
+      (A.post (A.knownAt b) c) :=
+  Claims.known_pwp hA.fits_knownAt
+
+/-- **Introduction.** A claim that is valid over the cut at `b` at every knowledge that fits at
+`b` and lies above the greatest robust knowledge is in it. -/
+theorem Claims.knownAt_intro {P : IProp I B U} {c : C}
+    (h : ∀ G, FitsAll b G → (∀ c, A.knownAt b c ⊢ G c) → P ⊢ A.valid (cut b) G c) :
+    P ⊢ A.knownAt b c :=
+  Claims.known_intro h
+
+/-- **Coinduction.** A family `X` of claims is in the greatest robust knowledge of the level `b`
+if each of them is valid at every knowledge that fits at `b` and lies above `X` and above the
+greatest robust knowledge. -/
+theorem Claims.knownAt_coind {X : C → IProp I B U}
+    (h : ∀ G, FitsAll b G → (∀ c, X c ⊢ G c) → (∀ c, A.knownAt b c ⊢ G c) →
+      ∀ c, X c ⊢ A.valid (cut b) G c) (c : C) : X c ⊢ A.knownAt b c :=
+  Claims.known_coind h c
+
+end
+
+end NoStepIndex
+
+end

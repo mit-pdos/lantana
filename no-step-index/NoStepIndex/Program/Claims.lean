@@ -89,7 +89,8 @@ def runSpec (G : C → PROP) : CallSpec PROP Nm Expr Val where
     iintro ⟨%c, %h, -⟩
     ipureintro; exact h.2.2
   mask_mono _ E E' e Q hE :=
-    exists_mono fun _ => sep_mono_left (pure_mono fun h => ⟨h.1, fun k hk => hE k (h.2.1 k hk), h.2.2⟩)
+    exists_mono fun _ => sep_mono_left
+      (pure_mono fun h => ⟨h.1, fun k hk => hE k (h.2.1 k hk), h.2.2⟩)
 
 omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
 /-- The call specification "run a claim", unfolded. -/
@@ -139,6 +140,17 @@ theorem gwp_run {J : Iface PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → 
   isplitl [HG]
   · iexact HG
   · iexact HΦ
+
+/-- **Why validity has a guard.** Against the interface "run a claim" at `G`, a claim of `G`
+whose expression is not a value satisfies the weakest precondition of its own expression, by
+running itself: without the step of `Claims.valid`, every knowledge would be consistent, a
+knowledge that holds a claim about a stuck expression included, and no interface could be
+closed. (The paper's consistency asks that related functions *beta-reduce* to related
+expressions for the same reason.) -/
+theorem pwp_of_claim (hv : toVal (A.expr c) = none) :
+    G c ⊢ pwp S (A.dec G) (A.runSpec G).iface ⊥ (A.mask c) (A.expr c) (A.post G c) :=
+  (sep_emp.2.trans (sep_mono_right (forall_intro fun _ => wand_intro emp_sep.1))).trans
+    (gwp_run (fun _ _ => .rfl) (NSet.Subset.refl _) hv)
 
 /-- **A consistent knowledge closes its own interface.** Over a consistent knowledge, a weakest
 precondition against the interface "run a claim" is one against any composable interface, in

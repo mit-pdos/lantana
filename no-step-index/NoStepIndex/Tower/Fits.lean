@@ -315,6 +315,14 @@ theorem fits_pure_and (h : φ → Fits r P) : Fits r iprop(⌜φ⌝ ∧ P) := by
   · exact fits_of_forall_not_holds
       (fun _ hw => hφ (Pred.pure_holds.mp (Pred.and_holds.mp hw).1).1) r
 
+/-- A pure guard: `⌜φ⌝ → P` fits if `P` fits under the hypothesis `φ`. -/
+theorem fits_pure_imp (h : φ → Fits r P) : Fits r iprop(⌜φ⌝ → P) := by
+  by_cases hφ : φ
+  · exact (fits_pure r φ).imp (h hφ)
+  · exact fits_of_holds_iff_valid (fun w =>
+      ⟨fun hw => (Pred.imp_holds.mp hw).1,
+       fun hw => Pred.imp_holds.mpr ⟨hw, fun _ _ hy => (hφ (Pred.pure_holds.mp hy).1).elim⟩⟩) r
+
 end Guards
 
 /-! ## Ownership -/
