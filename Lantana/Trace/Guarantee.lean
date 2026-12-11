@@ -14,13 +14,12 @@ public import NoStepIndex.Tower.Floor
 
 The guarantee `P ⊨ₜ[s] G` (`guarAt`) at the rank `s`: whenever `P` holds, the rest of the
 execution satisfies the trace property `G`, recorded at `s`; `P ⊨ₜ G` (`guar`) is the guarantee
-at the rank found for `P`. The certificates and bundles of the checks (`cert`,
-`bundle`), the one-step properties of a running system (`physStep`, and `sysStep` at a rank),
-the records of a fact after a step (`record`) and their floors (`recordAt`), the canonical
-properties `TrProp.canonAt` and `TrProp.canon` and the classes of state facts (`StateFact`,
-`StateEventsFact`). The
-updates of the one-step property and of the records are at the full domain `InvDomain.full`, so
-the records and guarantees take only the interpretation (`InvGS`).
+at the rank found for `P`. The certificates and bundles of the checks (`cert`, `bundle`), the
+one-step properties of a running system (`physStep`, and `sysStep` at a rank), the records of a
+fact after a step (`record`) and their floors (`recordAt`), the canonical properties
+`TrProp.canonAt` and `TrProp.canon` and the classes of state facts (`StateFact`,
+`StateEventsFact`). The updates of the one-step property and of the records are at the full
+domain `InvDomain.full`, so the records and guarantees take only the interpretation (`InvGS`).
 See `docs/trace-without-step-indexing.md`, §3–§4.
 -/
 
