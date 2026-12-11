@@ -14,9 +14,10 @@ at the configurations of the family `W`. This file gives:
 * families of interfaces over tokens (`Iface.family`);
 * the classes of interfaces that the rules ask for, each closed under `∅`, `∪` and families:
   framing persistent propositions (`Iface.PersFrame`), monotonicity in the mask
-  (`Iface.MaskMono`), no operation at a value (`Iface.NotValue`), and composability
-  (`Iface.Composable`: an operation under any evaluation context and with any frame), with the
-  composition of evaluation contexts (`context_comp`).
+  (`Iface.MaskMono`), no operation at a value (`Iface.NotValue`, for the inversion at a value
+  only), and composability (`Iface.Composable`: an operation under any evaluation context and
+  with any frame, and monotonicity in the mask), with the composition of evaluation contexts
+  (`context_comp`).
 
 The interface of a call specification is in `NoStepIndex/Program/CallSpec.lean`; the weakest
 precondition against an interface in `NoStepIndex/Program/Judgment.lean`. -/
@@ -264,8 +265,9 @@ theorem context_comp {K₁ K₂ : Expr → Expr} (h₁ : Context K₁) (h₂ : C
     exact ⟨e₃, rfl, hstep₃⟩
 
 /-- An interface with *no operation at a value*. It gives the inversion of the weakest
-precondition at a value (`pwp_value_inv`). The empty interface has none, nor has the union of
-two such interfaces (`Iface.notValue_empty`, `Iface.notValue_union`) or the interface of a call
+precondition at a value (`pwp_value_inv`), and nothing else asks for it. The empty interface has
+none, nor has the union of two such interfaces (`Iface.notValue_empty`, `Iface.notValue_union`),
+the interface of a family of such interfaces (`Iface.notValue_family`) or the interface of a call
 specification (`CallSpec.notValue_iface`). -/
 class Iface.NotValue (J : Iface PROP Nm Expr Val) : Prop where
   /-- No operation at a value. -/
@@ -288,12 +290,11 @@ with any frame `F` (the continuations of the operation that are continuations of
 thread, at the mask and with the postcondition of the caller, may instead run under `ctx`, with
 another postcondition, and carry `F`); and it is monotone in the mask (`Iface.MaskMono`). These
 two make the closure of the weakest precondition weakly compatible with its step
-(`wpClo_wcompatible`). It also has no operation at a value (`Iface.NotValue`), which only the
-inversion at a value uses (`pwp_value_inv`): that parent is kept because the context store of
-the kernel (`Examples/Kernel/Store.lean`) gives it in its instance of this class. The empty
-interface is composable, so is the union of two composable interfaces, and so is the interface
-of a call specification (`CallSpec.iface`). -/
-class Iface.Composable (J : Iface PROP Nm Expr Val) : Prop extends J.MaskMono, J.NotValue where
+(`wpClo_wcompatible`), and they are all it asks; the inversion at a value asks in addition for no
+operation at a value (`Iface.NotValue`, `pwp_value_inv`). The empty interface is composable, so
+is the union of two composable interfaces, and so is the interface of a call specification
+(`CallSpec.iface`). -/
+class Iface.Composable (J : Iface PROP Nm Expr Val) : Prop extends J.MaskMono where
   /-- An operation under an evaluation context, with a frame. -/
   ctx_frame : ∀ (ctx : Expr → Expr) [Context ctx] (F : PROP)
     (W : NSet Nm × Expr × (Val → PROP) → PROP) (E : NSet Nm) (e : Expr) (Ψ Φ : Val → PROP),
@@ -304,7 +305,6 @@ omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
 /-- The empty interface is composable. -/
 instance Iface.composable_empty : (∅ : Iface PROP Nm Expr Val).Composable where
   toMaskMono := Iface.maskMono_empty
-  toNotValue := Iface.notValue_empty
   ctx_frame _ _ _ _ _ _ _ _ := wand_elim false_elim
 
 omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
@@ -312,7 +312,6 @@ omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
 instance Iface.composable_union {J₁ J₂ : Iface PROP Nm Expr Val} [h₁ : J₁.Composable]
     [h₂ : J₂.Composable] : (J₁ ∪ J₂).Composable where
   toMaskMono := Iface.maskMono_union
-  toNotValue := Iface.notValue_union
   ctx_frame ctx _ F W E e Ψ Φ := sep_or_right.1.trans
     (or_mono (h₁.ctx_frame ctx F W E e Ψ Φ) (h₂.ctx_frame ctx F W E e Ψ Φ))
 
@@ -375,13 +374,18 @@ instance Iface.maskMono_family {J : H → Iface PROP Nm Expr Val} [hJ : ∀ h, (
   ⟨fun W hW E E' e Φ hE =>
     exists_mono fun h => sep_mono_right ((hJ h).mask_mono W hW E E' e Φ hE)⟩
 
+/-- The interface of a family of interfaces over tokens with no operation at a value has none:
+an operation of the family is one of an instance. -/
+instance Iface.notValue_family {J : H → Iface PROP Nm Expr Val} [hJ : ∀ h, (J h).NotValue] :
+    (Iface.family tok J).NotValue where
+  not_value W E v Φ := exists_elim fun h =>
+    (sep_mono_right ((hJ h).not_value W E v Φ)).trans sep_false.1
+
 /-- The interface of a family of composable interfaces over tokens is composable: the token is
 carried along, and the instance is composable. -/
 instance Iface.composable_family {J : H → Iface PROP Nm Expr Val} [hJ : ∀ h, (J h).Composable] :
     (Iface.family tok J).Composable where
   toMaskMono := Iface.maskMono_family
-  not_value W E v Φ := exists_elim fun h =>
-    (sep_mono_right ((hJ h).not_value W E v Φ)).trans sep_false.1
   ctx_frame ctx _ F W E e Ψ Φ := sep_exists_right.1.trans <| exists_mono fun h =>
     sep_assoc.1.trans (sep_mono_right ((hJ h).ctx_frame ctx F W E e Ψ Φ))
 

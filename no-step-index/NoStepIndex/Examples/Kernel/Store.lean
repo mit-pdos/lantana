@@ -248,14 +248,17 @@ section composable
 variable {b : I} {D : (r : I) → U (Carrier KBase U r) → KProp I U} {P : Program}
   {Sw : Nat → Prop} {cs : List Nat} {Pay : Nat → Nat → KProp I U}
 
-/-- The interface of the store is composable. It has no operation at a value, since the machine
-has no values. An operation under an evaluation context, with a frame, is the operation itself
-with the frame dropped: every evaluation context of the machine is the identity (`context_eq`)
-and all postconditions are equal (`post_eq`). An operation at a mask is one at any larger mask:
-the switch asks for a mask that contains `cut b` and resumes the caller at `cut b`, and the
-deposit and the withdrawal take an ordinary step (`wpPre_mono_world`). -/
-instance composable_storeIface : (storeIface b D P Sw cs Pay).Composable where
+/-- The interface of the store has no operation at a value, since the machine has no values. -/
+instance notValue_storeIface : (storeIface b D P Sw cs Pay).NotValue where
   not_value _ _ v _ := nomatch v
+
+/-- The interface of the store is composable. An operation under an evaluation context, with a
+frame, is the operation itself with the frame dropped: every evaluation context of the machine is
+the identity (`context_eq`) and all postconditions are equal (`post_eq`). An operation at a mask
+is one at any larger mask: the switch asks for a mask that contains `cut b` and resumes the
+caller at `cut b`, and the deposit and the withdrawal take an ordinary step
+(`wpPre_mono_world`). -/
+instance composable_storeIface : (storeIface b D P Sw cs Pay).Composable where
   ctx_frame ctx _ F W E e Ψ Φ := by
     rw [context_eq ctx e]
     obtain rfl : Ψ = post0 := post_eq Ψ
