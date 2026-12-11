@@ -684,7 +684,9 @@ to be evaluated that is not a value (the whole of `e` if every subexpression in 
 position is a value). Found by instance search, following HeapLang's evaluation contexts
 (right to left); the contexts of `resolve`'s first argument are not followed. -/
 class Reshape (e : Exp) (ctx : outParam (Exp → Exp)) (r : outParam Exp) : Prop where
+  /-- `ctx` is an evaluation context. -/
   context : Context ctx
+  /-- Filled with `r`, the context is `e`. -/
   fill_eq : ctx r = e
 
 /-- Extend a decomposition by one evaluation-context item. -/
@@ -1111,8 +1113,8 @@ which a recursive call is closed by the hypothesis (`gwp_base`), also under an e
 macro "hl_rec_release" : tactic =>
   `(tactic| ((hl_strict iapply gwp_rec_reshape (by rfl)); try hl_norm))
 
-/-- Take the next pure step of the expression of a `pwp` or `twp` goal, inside its evaluation
-context, and normalise the result. -/
+/-- Take the next pure step of the expression of a `pwp`, `gwp` or `twp` goal, inside its
+evaluation context (`hl_pure_step`), and normalise the result. -/
 macro "hl_pure" : tactic => `(tactic| (hl_pure_step; try hl_norm))
 
 /-- Take pure steps as long as possible. -/
@@ -1152,9 +1154,9 @@ macro "hl_bind" : tactic => `(tactic| first
   | hl_strict iapply gwp_bind_reshape
   | hl_strict iapply twp_bind_reshape)
 
-/-- Finish a `pwp`, `gwp` or `twp` goal at a value: prove the postcondition. -/
+/-- Finish a `pwp`, `gwp` or `twp` goal at a value: prove the postcondition (`gwp_value`, with
+which a `pwp` goal unifies, or `twp_value`). -/
 macro "hl_value" : tactic => `(tactic| first
-  | hl_strict iapply gwp_value
   | hl_strict iapply gwp_value
   | hl_strict iapply twp_value)
 
