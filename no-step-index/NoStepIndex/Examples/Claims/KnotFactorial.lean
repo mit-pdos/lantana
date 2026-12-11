@@ -72,7 +72,7 @@ task `StoredTask.skipV`). No step-index and no later modality appear anywhere.
 | the decoder equation at rank `r` (the floor disappears) | `cellDec_factKnow` |
 | a claim is a closed weakest precondition with its functional postcondition | `isFact_pwp` |
 | read the cell, at any knowledge, at all hypotheses | `gwp_load_cell` |
-| allocate the invariant from the claims of its content, which use the handle | `cellInv_alloc_fact` |
+| allocate the invariant from claims of its content that use the handle | `cellInv_alloc_fact` |
 | `factV l` computes the factorial (partial correctness, no induction) | `fact_isFact` |
 | the knot `λ n, (!#l) n` has the same claims | `knot_isFact` |
 | no thread gets stuck; the main thread returns `#120` if it returns | `main_pwp`, `main_result` |

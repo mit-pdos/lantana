@@ -13,6 +13,13 @@ This package tests three proposals in Lantana's `docs/`:
   `docs/self-referential-contracts-without-step-indexing.md` discusses how it combines with the
   logic.
 
+A fourth document came out of the package: `consistent-knowledge.md` ("note 4"), on
+self-reference with no law, by a knowledge that is a parameter of the logic and is fixed
+afterwards (the global knowledge of relation transition systems, the derivability of Nola). It
+is the theory under which the ways in which this package refers to stored code are instances
+of one scheme (*Consistent knowledge*, under *Design*), and its order theory is the file
+`Fixpoint/Knowledge.lean`.
+
 For a short explanation of the model and of note 3's theory, read
 `docs/stratified-model-and-anchored-fixed-points-digest.md` first.
 
@@ -38,7 +45,7 @@ rows above it; `python3 scripts/check-layers.py` (from the package directory) ch
 |---|---|---|
 | `Logic/` | `Pred M`, the separation logic of upward-closed predicates on a resource algebra, and its soundness | Iris-Lean (algebras, `BI`, proof mode) |
 | `Algebra/` | the resource algebras: the cell of an invariant name, the fractional heap, the registry of tokens and tickets | Iris-Lean |
-| `Fixpoint/` | fixed points on a complete lattice and in a `BI`; coinduction up to a closure (`GPaco`); simulation between such fixed points; anchored fixed points of antitone maps and descent (note 3); the robust form of a validity of mixed variance | Iris-Lean (`BI` only) |
+| `Fixpoint/` | fixed points on a complete lattice and in a `BI`; coinduction up to a closure (`GPaco`); simulation between such fixed points; anchored fixed points of antitone maps and descent (note 3); consistent knowledge: the robust form of a validity with no law, the knowledges that it generates, strata, the two closings (note 4) | Iris-Lean (`BI` only) |
 | `Inv/` | world satisfaction, the masked update and invariants over an abstract registry and any decoder; the order on worlds | `Logic/` |
 | `Program/` | the judgment `gwp`/`pwp` over any language, registry and decoder: the step, interfaces, specifications of calls, the closure, the rules, coinduction, simulation, calls, linking, the algebra of implementations, claims of a knowledge that is fixed afterwards, adequacy; `twp`; the heap and token interfaces; HeapLang with its tactics | `Fixpoint/`, `Inv/` |
 | `Tower/`, the model | ranks, the world, `Fits` and rank inference, the registry and its soundness, the floor, cuts, invariants, saved propositions, recursive blocks, the models of the heap and of tokens, families of invariants | `Logic/`, `Algebra/`, `Fixpoint/`, `Inv/`, and the two resource interfaces `Program/Heap.lean`, `Program/Tokens.lean` |
@@ -64,11 +71,18 @@ only import the parts of the program logic and give the overview.
    composable interface the judgment is a plain greatest fixed point), `gwp_mono_world`
    (monotone in every parameter at once), `pwp_link` and `CallSpec.pwp_link_call` (linking),
    in `Program/`.
-4. *Adequacy.* `pwp_adequacy` and `twp_total` (`Tower/Adequacy.lean`), `pwpAt_adequacy`
+4. *Self-reference with no law.* `Lattice.Robust.sSup` and `Lattice.known_generated_consistent`
+   (`Fixpoint/Knowledge.lean`): robust knowledge is closed under joins whatever the validity
+   is, and what is known is consistent. `Claims.known_pwp` (`Program/Claims.lean`): a claim that
+   is known is a weakest precondition. `Claims.AtLevel.fits_known` (`Tower/Claims.lean`): it is
+   stored at the rank that it opens.
+5. *Adequacy.* `pwp_adequacy` and `twp_total` (`Tower/Adequacy.lean`), `pwpAt_adequacy`
    (`Tower/Level.lean`): a judgment against the empty interface gives a safe program.
-5. *Closed programs.* `TaskQueue.main_safe` (Lantana's task queue and its reentrant client),
+6. *Closed programs.* `TaskQueue.main_safe` (Lantana's task queue and its reentrant client),
    `Closures.knot_safe`, `OneShot.mainO_safe`, `OrdinalHeap.counterProg_safe`,
-   `Kernel.coop_safe`, `Kernel.preempt_safe`, `Kernel.fork_safe`, `Kernel.LockSched.lock_safe`.
+   `Kernel.coop_safe`, `Kernel.preempt_safe`, `Kernel.fork_safe`, `Kernel.LockSched.lock_safe`,
+   `StoredTask.main_safe`, `StoredTaskTotal.mainT_total`, `KnotFactorial.main_result`,
+   `TwoLevels.main2_safe`.
 
 **An hour's reading.**
 
@@ -81,6 +95,11 @@ only import the parts of the program logic and give the overview.
 6. `Examples/Floor/StoredCodeFloor.lean`: the module docstring, `isFun`, `isFun_intro`, `isTask`,
    `recv_spec` (10).
 7. `Examples/Tokens/TokenQueue.lean`: the module docstring (5).
+
+For self-reference with no law, half an hour more: note 4, Part 1; `Fixpoint/Knowledge.lean`
+(the module docstring, `Robust.sSup`, `Generated`, `known_generated_consistent`);
+`Program/Claims.lean` (`valid`, `Consistent.impl`, `known_pwp`);
+`Examples/Claims/KnotFactorial.lean` (the module docstring, `fact_isFact`, `fact_isFactT`).
 
 **Where each mechanism is shown**, first file first.
 
@@ -97,6 +116,7 @@ only import the parts of the program logic and give the overview.
 | a kernel's context store | `Examples/Kernel/Store.lean` (the module docstring, `swtchSpec`, `slots_exchange`, `swtch_linked`), `Examples/Kernel/Sched.lean` (`yield_spec`), `Examples/Kernel/Boot.lean`, `Examples/Kernel/Coop.lean`, then `Preempt`, `Fork`, `LockSched`, `LockKernel` |
 | recursive blocks (note 2) | `Examples/Blocks/SameInvariantWP.lean` (`wspec_iff`), `Examples/Blocks/WorldUpdate.lean`, `Examples/Blocks/Lookup.lean` (`lookupGfp_not_entails_lookupLfp`), `Examples/Blocks/NodeInvariants.lean` (`knot_spec`) |
 | relational tests (note 3) | `Examples/Contracts/PositiveCone.lean` (`anchored_nonneg`), `Examples/Contracts/Continuation.lean` (`valid_eq_cwp`), `Examples/Contracts/ContinuationInvariant.lean`, `Examples/Contracts/SlotContract.lean` (`anchored_good`), `Examples/Contracts/Switch/Hart.lean` (`code_pair_unique`), `Examples/Contracts/Switch/Instance.lean`, `Examples/Contracts/Switch/FixedHandler.lean` |
+| claims of a knowledge (note 4) | `Examples/Claims/StoredTask.lean` (the module docstring, `knot_isTask`, `storeSelf_isTask`, `main_safe`), `Examples/Claims/KnotFactorial.lean`, `Examples/Claims/TwoLevels.lean`, `Examples/Claims/StoredTaskTotal.lean`, `Examples/Claims/StoredTaskFlat.lean` |
 
 **Conventions.** Names follow Iris-Lean and Mathlib (`docs/naming.md`). A rule of the program
 logic is stated once, for `gwp` at any hypotheses and against any interface; `pwp` is its
@@ -106,7 +126,8 @@ same statement in different files are two routes to it, kept on purpose: `main_s
 `main3_safe_labels` and `main3S_safe`; `decr_spec` and `decr_spec_coind` (induction and
 coinduction); `mainT_safe` and `mainS_safe` (a table written out, and the table of saved
 predicates). Sets, relations and tests of the lattice theory are definitions into `Prop`
-with lower-case names (`passes`, `preimage`, `goodProc`), as Mathlib names sets.
+with lower-case names (`passes`, `preimage`, `goodProc`), as Mathlib names sets; so are the
+orders of claims (`taskLt`).
 
 ## Design
 
@@ -246,6 +267,83 @@ the monotone envelope of note 2 §5, and the calculations of note 2 on lattices 
 logic, `lfp` and `gfp` of a monotone operator on families of propositions are defined by the
 impredicative quantifiers of the `BI` (`Fixpoint/BIFix.lean`); they unfold exactly, with no
 later.
+
+#### Consistent knowledge
+
+*Where:* `Fixpoint/Knowledge.lean` (on a lattice), `Fixpoint/BIKnowledge.lean` (in the logic);
+`docs/consistent-knowledge.md` ("note 4").
+
+A specification that refers to itself is an equation `x = V x` on a lattice of *knowledges*
+(`V y`: what is *valid at* the knowledge `y`). The package solves the equation exactly where it
+can: by Knaster–Tarski when `V` is monotone, by recursion on the rank when `V` mentions only
+lower ranks, by an anchored fixed point when `V` is antitone (the next subsection). Where `V`
+has no law the equation is not solved, and one inclusion is kept. A knowledge `x` is *robust*
+when `x ≤ V y` at every admissible `y` above `x`. Robust knowledges are closed under joins
+whatever `V` is (`Lattice.Robust.sSup`: knowledges that were justified separately are justified
+together), so there is a greatest one, `Lattice.known A V`: it is what is valid at every *global*
+knowledge, an admissible knowledge above it (`Lattice.known_eq_sInf`), and it is *consistent*,
+`known ≤ V known`, when it is admissible (`Lattice.known_consistent`). Soundness uses only this
+inclusion.
+
+The admissible knowledges are those that `V` *generates*, the least class closed under `V` and
+under meets (`Lattice.Generated`). Then every admissible knowledge is global, what is known is
+the least of them and is consistent with no hypothesis (`Lattice.known_generated_eq_sInf`,
+`Lattice.known_generated_consistent`), a global knowledge has every property that `V` and meets
+preserve (`Lattice.Generated.mem`), and no class that is closed under `V` and meets knows more
+(`Lattice.known_le_known_generated`). The global knowledge of relation transition systems (Hur,
+Dreyer, Neis, Vafeiadis, POPL 2012) is this construction with every knowledge admissible; the
+derivability of Nola (Matsushita, Tsukada, PLDI 2025) is it with the generated class (note 4,
+§3).
+
+* *Regimes.* For a monotone `V` what is known is the greatest fixed point
+  (`Lattice.known_generated_eq_gfp`, `Lattice.known_eq_gfp`); for an antitone `V` it is `V ⊤`,
+  what is valid at every knowledge (`Lattice.known_of_antitone`), and the anchored fixed points
+  of the next subsection are the tool; for a `V` of mixed variance it contains the greatest
+  fixed point of the approximation that replaces only the negative occurrences, strictly in
+  general (`Lattice.gfp_le_known_of_mixed`, `Lattice.exists_gfp_ne_known_of_mixed`). In general
+  it is not a fixed point (`Lattice.exists_gfp_env_ne`).
+* *Strata.* For a validity in which a lower component does not mention a higher one, the lower
+  knowledge is closed first and the higher is taken at it; the result is consistent
+  (`Lattice.tri_consistent`; along a well-founded order, `Lattice.knownStrat`,
+  `Lattice.knownStrat_generated_consistent`). With every knowledge admissible it contains what
+  is known for the product, strictly in general (`Lattice.known_tri_snd_le`,
+  `Lattice.exists_known_tri_snd_ne`); with the generated classes the two are not comparable
+  (`Lattice.exists_known_generated_tri_snd_not_le`,
+  `Lattice.exists_known_generated_tri_snd_not_ge`). A rank mentions the lower ranks exactly and
+  itself robustly: the stratification of the tower is not replaced, it confines the quantifier
+  to one rank, and a level is closed without reference to the levels above it.
+* *Closing.* A judgment relative to a knowledge has the moves that the knowledge licenses. For a
+  judgment that is a greatest fixed point, a consistent knowledge that turns every licensed
+  move into a plain step makes the relative judgment the plain one, by coinduction
+  (`Lattice.gfp_le_gfp_of_apply_le`, `Lattice.Consistent.sound`): the step in the definition of
+  validity is the guard. For a judgment that is a least fixed point, validity is taken under
+  the hypothesis that the claims below it in a well-founded order hold, and induction closes
+  (`Lattice.measured`, `Lattice.le_of_le_measured`).
+
+In the logic a knowledge is a family `G : C → PROP` over a type of claims, and `known V` has two
+rules that are converse to each other (`known_iff`): it is valid at every global knowledge
+(`Generated.known_elim`; at itself, `known_elim`), and what is valid at every global knowledge
+is known (`known_intro`; by coinduction on the knowledge, `known_coind`, `known_fix`,
+`known_coind_map`).
+
+Every way in which a resource of this package refers to code, or to itself, is a knowledge with
+a validity, a way to obtain a consistent knowledge, and a closing.
+
+| Device | The knowledge | Validity | Variance | A consistent knowledge by | Closing |
+|---|---|---|---|---|---|
+| the hypotheses `r`, `g` of `gwp` | configurations assumed to be in the judgment | a step of the program | monotone | parameterized coinduction, accumulation (`gwp_cofix`) | the step releases a hypothesis |
+| an interface (`Iface`, `CallSpec`) | operations implemented elsewhere | each operation takes a step into the client's judgment (`CallSpec.Impl`) | monotone | an implementation; unions of implementations | linking (`pwp_link`) |
+| tokens (`tok`, `fnTok`) | a ghost table of code that grows at run time | the invariant of the table holds the judgment of each entry, against the interface of the table | monotone | registration | linking of the table |
+| invariants | the registry, which grows at run time | world satisfaction | (dynamic) | allocation | adequacy, from the empty registry |
+| a recursive block of labels (`SubBlock`) | the interpretation of the labels of one rank | the operator of the block | monotone | the least or the greatest fixed point, exact (`blockGfp_eq_known`) | none: adequacy holds at every decoder |
+| native storage, the floor | none: the rank | | lower ranks only | recursion on the rank, exact | none |
+| contracts (note 3) | a set of contracts, which are also the tests | passing every test | antitone | an anchored fixed point, exact (`Lattice.Anchored`) | none |
+| claims (below) | a family `C → PROP` | a step into the judgment over the decoder at the knowledge, against its licence (`Claims.valid`) | mixed | what is known: the inclusion only (`Claims.known_consistent`) | linking (`Claims.Consistent.impl`), or a measure (`Claims.TConsistent.twp`) |
+
+The interface of a library, the interface of a table of tokens and the licence of a knowledge
+are removed by one linking theorem. What a knowledge of claims adds to an interface is that the
+world, the decoder of the invariants, depends on it too; that is why its consistency cannot be
+had from Knaster–Tarski.
 
 #### Relational tests
 
@@ -499,7 +597,8 @@ persistent statement that it entails `Q` proves `Q` (`curry`), so no proposition
 to the persistent statement that it entails falsity (`no_negative_fixpoint`); a step-indexed
 logic writes the same equation with a later and solves it by contractiveness. Here a resource
 refers to code in one of three ways, each monotone (a fourth, a claim of a knowledge that is
-fixed afterwards, is the next subsection):
+fixed afterwards, is the next subsection; the table of *Consistent knowledge* reads the four,
+and the other devices, as one scheme):
 
 * as a *floor* (`floor r Q`), when the code uses only what has a rank at most that of the
   store: no interface and no table (`Examples/Floor/StoredCodeFloor.lean`, `TaskQueueFloor.lean`);
@@ -539,45 +638,51 @@ resources carries them in its precondition; and the table's parameters are given
 
 #### A claim of a knowledge that is fixed afterwards
 
-*Where:* `Fixpoint/Robust.lean`, `Program/Claims.lean`, `Program/Total/Claims.lean`, `Tower/Claims.lean`, `Examples/Claims/StoredTask.lean`, `Examples/Claims/StoredTaskFlat.lean`, `Examples/Claims/StoredTaskTotal.lean`.
+*Where:* `Program/Claims.lean`, `Program/Total/Claims.lean`, `Tower/Claims.lean`, `Examples/Claims/StoredTask.lean`, `Examples/Claims/StoredTaskFlat.lean`, `Examples/Claims/StoredTaskTotal.lean`, `Examples/Claims/TwoLevels.lean`, `Examples/Claims/KnotFactorial.lean`; the theory in `Fixpoint/Knowledge.lean`, `Fixpoint/BIKnowledge.lean` and note 4.
 
-A fourth way puts a proposition where the judgment would be, and no table: the *global
-knowledge* of relation transition systems (Hur, Dreyer, Neis, Vafeiadis, "The Marriage of
-Bisimulations and Kripke Logical Relations", POPL 2012; Hur, Neis, Dreyer, Vafeiadis, "A Logical
-Step Forward in Parametric Bisimulations", 2014). A family of *claims* is indexed by a type
-`C`: the claim `c` is about an expression, a mask and a postcondition. A *knowledge* is a family
+A fourth way puts a proposition where the judgment would be, and no table: consistent knowledge
+(*Fixed points*, above) at the judgment. A family of *claims* is indexed by a type `C`: the
+claim `c` is about an expression, a mask and a postcondition. A *knowledge* is a family
 `G : C → PROP`, and the decoder is a function of it: the body of an invariant holds `G c` where
 it would hold the weakest precondition of `c`. For a fixed `G` nothing is circular. The claim
-`c` is *valid at* `G` when its expression takes a step of the program into `pwp`, over the
-decoder at `G`, against the interface "run a claim" (from `G c`, the expression of `c` returns
-values that satisfy its postcondition; the "external call" of the paper). Validity is of mixed
-variance in `G`, so the equation `G = valid G` is not solved. Its *robust form*
+`c` is *valid at* `G` (`Claims.valid`) when its expression takes a step of the program into
+`pwp`, over the decoder at `G`, against the *licence* of `G` ("run a claim": from `G c`, the
+expression of `c` returns values that satisfy its postcondition; the "external call" of
+relation transition systems) joined with an ambient interface `J` of operations that are linked
+later. Validity is of mixed variance in `G`, so the equation `G = valid G` is not solved.
+`A.known S J` is what is known for this validity. It has no parameter and no side condition:
 
-    robust adm valid X c   :=   ∀ G, ⌜adm G ∧ X ≤ G⌝ → valid G c
+    A.known S J c   ⊣⊢   ∀ G, ⌜A.Global S J G⌝ → A.valid S J G c
+    A.known S J c   ⊢    pwp S (A.dec (A.known S J)) J ⊥ (A.mask c) (A.expr c) (A.post (A.known S J) c)
 
-is monotone in `X` whatever `valid` is (`robust_mono`): the knowledge that is being defined
-occurs only as a lower bound of the knowledge that the judgment mentions. Its greatest fixed
-point `known` holds the claims that are valid at every admissible knowledge above it. If
-`known` is admissible it is *consistent*, `known ≤ valid known`, and a consistent knowledge
-closes its own interface (`Claims.Consistent.pwp_close`: `CallSpec.pwp_link_call` with no
-handle and no new name; a call of a claim takes the step of its validity and continues as
-client code). So
+(`known_iff`, `Claims.known_pwp`). The second line is the closing. A consistent knowledge
+implements its own licence, with no handle and no new name (`Claims.Consistent.impl`:
+consistency is `CallSpec.Impl`), so the linking theorem of interfaces removes the licence
+(`Claims.Consistent.pwp_close`): a call of a claim takes the step of its validity and continues
+as client code. The step in the definition of validity is needed: without it every claim is
+valid by running itself (`Claims.pwp_of_claim`), as the consistency of relation transition
+systems asks that related functions beta-reduce to related expressions. Outside the proofs of
+claims no licence is seen: a claim that is known is run at any hypotheses, against any
+interface that contains `J` (`Claims.known_gwp_run`).
 
-    known c   ⊢   pwp S (dec known) ∅ ⊥ (mask c) (expr c) (post known c)
+A claim is established by a proof that is parametric in the global knowledge
+(`Claims.known_intro`, `Claims.known_intro_pure_step`; by coinduction on the knowledge,
+`Claims.known_coind`, `Claims.known_fix`). Against `G`, a claim found in an invariant can be run
+(`Claims.gwp_run`) and can be deposited in an invariant, and nothing else is known of it; a
+claim that is known is a claim of `G` (`Claims.Global.le`); and `G` has whatever validity and
+meets preserve.
 
-(`Claims.known_pwp`). In the tower the admissible knowledges are those that fit at a level
-`b`, and `known` fits at `b` (`Claims.AtLevel.fits_knownAt`). At `b = Rank.succ r` it is the
-body of a label of rank `r`, and its weakest preconditions are over the cut at `Rank.succ r`:
-an invariant of rank `r` holds weakest preconditions that open the invariants of rank `r`,
-that invariant included. The step in the definition of validity is needed: without it every
-claim is valid by running itself (`Claims.pwp_of_claim`), as the paper's consistency asks that
-related functions beta-reduce to related expressions.
+The tower contributes one such property, and nothing else (`Tower/Claims.lean`). For a family of
+claims at a level `b` (`Claims.AtLevel`), validity over the cut at `b` maps the knowledges that
+fit at `b` to knowledges that fit at `b` (`Claims.AtLevel.fits_valid`), and they are closed
+under meets, so every global knowledge fits at `b` and so does what is known
+(`Claims.AtLevel.fits_global`, `Claims.AtLevel.fits_known`). At `b = Rank.succ r` what is known
+is the body of a label of rank `r`, and its weakest preconditions are over the cut at
+`Rank.succ r`: an invariant of rank `r` holds weakest preconditions that open the invariants of
+rank `r`, that invariant included.
 
-A claim is established by a proof that is parametric in the knowledge
-(`Claims.knownAt_intro`, `Claims.knownAt_coind`): against `G`, a claim found in an invariant
-can be run and can be deposited in an invariant, and nothing else is known of it. In
-`Examples/Claims/StoredTask.lean` a cell of rank `r` holds a value `t` with `□ isTask r t`,
-where `isTask r` is the knowledge of the level `Rank.succ r` and `isTask r t` gives the closed
+In `Examples/Claims/StoredTask.lean` a cell of rank `r` holds a value `t` with `□ isTask r t`,
+where `isTask r` is what is known at the level `Rank.succ r` and `isTask r t` gives the closed
 `pwp` of `t #()` over the cut at `Rank.succ r` (`isTask_pwp`). The knot `λ _, (!l) #()` is a
 task, from the handle of the cell and whatever the cell holds (`knot_isTask`); the task
 `rec f _ := l ← f` stores itself, by coinduction on the knowledge (`storeSelf_isTask`); a
@@ -587,14 +692,52 @@ the cell has the rank `Rank.succ r` and its floor at `r` is `False` (`floor_cell
 neither native storage nor a floor stores the specification of the knot at the rank of the
 cell.
 
-For total correctness the closing step, a coinduction on the calls of claims, is not available,
-and it must not be: the knot is a consistent claim and it diverges. The claims then carry a
-well-founded order, and a claim runs only the claims below it
-(`Program/Total/Claims.lean`): `tvalid lt S G c` is the `twp` of `c` over the decoder at `G`
-under the hypothesis that the claims of `G` below `c` entail the `twp` of their expressions
-(`Claims.RunsBelow`; no interface is needed), and a claim of the greatest robust knowledge is a
-`twp` by induction on the order (`Claims.tknown_twp`, `Claims.AtLevel.tknownAt_twp`). The
-order constrains which stored code a stored judgment runs, not which invariants it opens. In
+In `Examples/Claims/KnotFactorial.lean` a claim has an argument and says what is returned. A
+claim is a pair `(f, n)`, about the call `f #n`, with the postcondition that the value is the
+factorial of `n`; the cell holds a function with its claims at every argument. The function
+`λ n, if n = #0 then #1 else n * (!#l) (n - #1)` computes the factorial by calling whatever the
+cell holds: Landin's knot. From the handle of the cell it has its claim at every `n`, with no
+induction on `n` (`fact_isFact`): against a global knowledge, after the β-step, the proof reads
+the cell, runs the claim `(f', n - 1)` of what it finds by the licence, and multiplies. The
+recursive call is not a claim that was established before; it is a claim of the knowledge that
+the proof is parametric in, and the step makes the circle sound. The program that stores the
+function in a fresh cell and calls the content of the cell at `#5` returns `#120` if it returns,
+from the empty heap (`main_result`); the invariant of the cell is allocated after the store,
+from a body that uses its own handle (`invU_alloc_self`). The knot `λ n, (!#l) n` has the same
+claims (`knot_isFact`): this is partial correctness. With the claims ordered by their argument,
+the same family and the same proof, with the hypothesis that the claims below run in place of
+the licence, give total correctness (`fact_isFactT`), and the program terminates (`main_total`).
+The order excludes the knot, which runs the claim at its own argument.
+
+Levels are strata (*Strata*, above). A claim that is known at a level is a weakest precondition
+in every larger world, a larger cut at a decoder that agrees below the smaller one, against
+every interface and with no licence (`Claims.known_gwp_weaken`), so it is a claim of every
+family of claims over such a world (`Claims.known_le_known`). In
+`Examples/Claims/TwoLevels.lean` a low cell has the rank `r` and a high cell the rank
+`Rank.succ r`. The knowledge of the low level is `StoredTask.isTask r`, closed in `StoredTask`
+with no reference to a higher level. The decoder of the high level reads the low cells by
+`isTask r`, a constant, and the high cells by the knowledge `G₂` that a proof is parametric in
+(`cellDec2`); `isTask2 r` is what is known for it at the level `Rank.succ (Rank.succ r)`, and
+the pair is the stratified knowledge of the theory (`isTask_tri_consistent`). *Exact across
+levels:* at every `G₂` the low cell holds a task of the low level (`cellDec2_isTask`), which a
+proof of the high level runs as a closed specification (`isTask_gwp2`, `gwp_run_low`); it
+stores into the low cell with the theorems of the low level as they are (`storeKnot_isTask2`
+uses `StoredTask.knot_isTask`), and a task of the low level is a task of the high level
+(`isTask2_of_isTask`). *Robust within a level:* the content of the high cell is a claim of
+`G₂`, and it is run by the licence (`gwp_run_high`). The task that runs the low cell and then
+the high cell, stored in the high cell, is a knot of the high level over a knot of the low
+level (`runBoth_isTask2`), and the closed program is safe from the empty heap (`main2_safe`).
+With one knowledge for both cells, a proof would know of the content of the low cell only that
+it can be run, and the theorems of `StoredTask` would be about another knowledge.
+
+For total correctness the coinductive closing is not available, and it must not be: the knot is
+a consistent claim and it diverges. The claims then carry a well-founded order, and a claim runs
+only the claims below it (`Program/Total/Claims.lean`): `Claims.tvalid` is the measured validity
+(`Lattice.measured`) for `twp`, the `twp` of `c` over the decoder at `G` under the hypothesis
+that the claims of `G` below `c` entail the `twp` of their expressions (`Claims.RunsBelow`; no
+interface is needed), and a claim that is known is a `twp` by induction on the order
+(`Claims.tknown_twp`; it fits at its level, `Claims.AtLevel.fits_tknown`). The order constrains
+which stored code a stored judgment runs, not which invariants it opens. In
 `Examples/Claims/StoredTaskTotal.lean` the cell holds tasks of measure `0`; the task that
 stores itself has measure `0`, is stored in the cell and overwrites the cell
 (`storeSelf_isTaskT`); the task that runs the cell has measure `1` (`runCell_isTaskT`) and is
@@ -602,22 +745,27 @@ not stored in the cell; the program terminates from the empty heap (`mainT_total
 
 What the ranks are for here. Soundness does not need them: the rules of an application label
 hold at any decoder (`invU_alloc` and `invU_acc` do not ask for `Stratified`), `Claims.known_pwp`
-holds at any admissibility that `known` satisfies, and adequacy holds at any decoder. In
-`Examples/Claims/StoredTaskFlat.lean` the decoder holds `□ G t` with no floor, every knowledge is
-admissible, and the knot stored in the cell is safe from the empty heap
-(`StoredTaskFlat.main_safe`); the rank of the cell occurs only in its name. The floor in the
-decoder and the knowledge that fits are what keep the decoder stratified, so that world
-satisfaction still fits (`fits_wsat`), judgments over the same decoder are still stored natively
-or as floors, and a claim is a proposition of a known rank.
+has no hypothesis, and adequacy holds at any decoder. In `Examples/Claims/StoredTaskFlat.lean`
+the decoder holds `□ G t` with no floor, nothing is asked to fit, and the knot stored in the
+cell is safe from the empty heap (`StoredTaskFlat.main_safe`); the rank of the cell occurs only
+in its name. The floor in the decoder and the fact that what is known fits are what keep the
+decoder stratified, so that world satisfaction still fits (`fits_wsat`), judgments over the
+same decoder are still stored natively or as floors, and a claim is a proposition of a known
+rank. In the tower the rank of a stored judgment did two jobs: native storage, and ordering a
+stored judgment below the invariants that it opens. The knowledge does the second for claims
+and leaves the first as it is.
 
 The costs. Only the inclusion `known ≤ valid known` holds: a claim that is valid at `known`
-and not at the knowledges above it is not in `known` (on a lattice, `exists_gfp_env_ne`). A
-claim is an index of a first-order type with one shape of specification, fixed with the
-decoder as the labels are (no table of propositions contains every proposition,
-`exists_not_entry`). A proof against `G` is as a proof against an interface. Compared with a
-token: no ghost table, no registration where a closure is evaluated, a claim may own resources
-(`Claims.known_intro` holds for any `P`), and the total form has no counterpart with tokens,
-since `twp` has no interface.
+and not at the global knowledges above it is not in `known` (on a lattice,
+`exists_gfp_env_ne`). A claim is an index of a first-order type with one shape of
+specification, fixed with the decoder as the labels are (no table of propositions contains
+every proposition, `exists_not_entry`). A proof against `G` is as a proof against an
+interface, and the lemmas that it uses about the invariants that hold claims are stated at an
+arbitrary global knowledge. The licence is for running code: there is no closing for a stored
+view shift, which has no step to guard it. Compared with a token: no ghost table, no
+registration where a closure is evaluated, a claim may own resources (`Claims.known_intro`
+holds for any `P`), and the total form has no counterpart with tokens, since `twp` has no
+interface.
 
 #### Functions with their own specification
 
@@ -775,7 +923,8 @@ All of the following is proved with no `sorry` and no axiom beyond `propext`,
 | **A context switch with an opaque caller: an interface and a context store.** Thread code is verified by `pwp` against the interface of the store (not a specification of calls, but composable: an operation is a machine instruction or a ghost exchange, with the caller's continuation as an opaque wand). On a two-hart machine with `swtch`, interrupts and a trap vector, the *context store* is one invariant of rank `b` that holds, for each context, its parked continuation (a wand into that `pwp`) or a token. The switch operation takes the caller's continuation as an opaque wand, a token for the target and a payload, and assumes nothing about the target's code; a second operation parks the continuation of a new context, a third takes the record of a context that will not be resumed back out. The interface is stated over a predicate `Sw` of *switch points*: the switch operation says that the hart is at an address with `Sw`, and what code is there is the business of an implementation of the switch (`SwtchLinked`, the one part of linking that depends on that code; the deposit and the withdrawal are implemented for every `Sw`). There are two: the `swtch` instruction (`swtch_linked`, at `IsSwtch P`) and a routine of three ordinary instructions (`routine_linked`, the logical exchange at its load); they share the exchange on the slots (`slots_exchange`). A scheduler, `yield` for any caller and the processes are verified separately against the interface, and four kernels are safe from their initial states: a cooperative one, with two processes that migrate between the harts; a preemptive one, where processes run with interrupts on and a timer handler saves the registers, yields and returns (the handler's contract is a lemma, and an interruptible instruction is proved by coinduction); and one where a process creates another at run time by a deposit. The client lemmas take the switch point as a parameter (`yieldCode sw`, `hSw : Sw sw`) and do not mention the instruction; the cooperative kernel is proved once for every program that contains its code and every implemented switch (`CoopCode.safe`), and is closed for the instruction and for the routine, on a program with no `swtch` instruction. The fourth kernel holds a lock across the switch, as xv6 holds `p->lock`: the lock of a process is an invariant of rank zero whose resource is the process's state cell, with the token of its context while it is runnable; `yield` acquires it and switches to the scheduler, which releases it, and the scheduler acquires it and switches to the process, which releases it, on its first run in `forkret`. The lock holds the token, not the parked continuation, and the resource of the held lock travels in the payloads of the switch, so the store is used as it is. `acquire` (a spin loop, closed by coinduction whatever the hypotheses), the release, `yield` and the scheduler are each specified once, with the continuation at the guarded hypothesis usable at once and the conclusion at all hypotheses, which serves a process at its loop head, the scheduler at its loop head and a first run with no hypothesis; the kernel is proved for every implemented switch and closed on both. The scheduler releases the lock of the process it dispatched. A payload depends on the resumed context and the hart, not on who resumes it, so the scheduler's payload cannot name that process; the cell that names the running process of the hart (xv6's `c->proc`) ties the two: the scheduler keeps half of it across the switch, in the frame of its parked continuation, the process holds the other half (enough to read it, as `myproc()` does), and a resumer gives back a half with the lock's resource, whose value the kept half fixes (fractional points-to, `HeapG.pointsTo_split`, `HeapG.pointsTo_combine`; `curHalf`, `lockProcRun`, `sched_spec` of `LockSched.lean`). No kernel uses the third operation. The interface is composable (the switch is at any mask that contains the cut), so thread code verified over the cut holds over any larger domain and mask | `Program/Judgment.lean` (`pwp_acc`), `Program/Link.lean` (`pwp_link`), `Tower/WeakestPre.lean` (`fits_pwp_bot`), `Examples/Kernel/Machine.lean`, `Rules.lean` (`step_instr`, `step_swtch_fupd_exists`, `step_instr_trap`, `step_load_frac`, `pwp_bot_hstep`), `Boot.lean` (`boot_wp`, `safe_of_wp`), `Smoke.lean` (`count_safe`, `trap_safe`), `Store.lean` (`swtchSpec`, `depositSpec`, `fits_storeIface`, `SwtchLinked`, `slots_exchange`, `swtch_linked`, `deposit_linked`, `withdraw_linked`, `store_wp`, `store_wp_swtch`, `composable_storeIface`, `kwp_mono_world`), `SwtchRoutine.lean` (`routineCode`, `RoutineAt`, `routine_linked`, `store_wp_routine`), `Sched.lean` (`yield_spec`, `sched_spec`, `resume_of_kwp`), `Coop.lean` (`procA_spec`, `procB_spec`, `CoopCode.safe`, `coop_safe`), `CoopRoutine.lean` (`coopRoutine_safe`), `LockSched.lean` (`lockInv`, `lockProcPay`, `lockSchedPay`, `acquire_spec`, `release_spec`, `yield_spec`, `try_spec`, `sched_spec`, with `gwp_hstep` of `Rules.lean` and `gwp_hsw` of `Store.lean`), `LockKernel.lean` (`LockCode.safe`, `lock_safe`, `lockRoutine_safe`), `Preempt.lean` (`handler_spec`, `step_instr_user_trap`, `step_user`, `preempt_safe`), `Fork.lean` (`fork_spec`, `child_spec`, `parent_spec`, `fork_safe`) |
 | **The floor as the storage modality.** Evaluation at the truncated world; the laws with the connectives (equivalences for `∧`, `∨`, `∀`, `∃`, `∗`, `□`; one direction for `-∗`, the converse refuted); the floor is "a resource that fits with a closed entailment"; a proof-mode modality whose introduction checks the ranks of the context by instance search. A queue whose invariant stores the floor of the task's judgment at the ambient level: no fitting lemma, no condition on the interface, client and implementation at one level; tasks stored by `imodintro` from contexts with private resources and persistent handles; a task that allocates an invariant of the queue's own rank and opens it; the handle of the queue does not fit and its floor is `False`; safe from the empty heap | `Tower/Floor.lean` (`floor_holds_sect`, `floor_intro`, `floor_elim`, `floor_sep`, `floor_wand`, `floor_wand_converse_fails`, `floor_iff_exists`, `modalityFloor`, `fromAssumption_into_floor`), `Tower/RankLe.lean` (`RankLe`, `FitsBelow`), `Tower/Stored.lean` (`pwpAt_floor`), `Examples/Floor/TaskQueueFloor.lean` (`queueCallsF`, `storedTask`, `isQueueF`, `queue_implementsF`, `queue_linkF`, `decr_specF`, `incr_spec`, `oneShot_spec`, `main_safeF`, `not_fits_isQueueF`, `floor_isQueueF`) |
 | **Stored code as floors: nested triples and one-shot tasks.** The specification of a function value as a proposition, `isFun r b J f Pre Post := floor r (□ ∀ a, Pre a -∗ judgment of f a at the level b)`, for arbitrary `Pre` and `Post`: persistent, of rank `r` by instance search, monotone in the rank, with consequence, introduction from a persistent context of rank at most `r` (also by coinduction, for a recursive function, whose recursive call may be under an evaluation context) and the call at any coinduction hypothesis. A higher-order function, a recursive closure, a function that is not tail recursive, closures that capture a location or the handle of an invariant, a closure in a cell that one thread replaces while another calls it. A one-shot task `floor r (judgment)` with a private resource, passed through a slot from a sender to a receiver; the task's proof is an ordinary lemma at the ambient level. What a floor cannot hold: the floor at `r` of the handle of an invariant of rank `r` is `False`, and the handle does not fit at `r`, so recursion through the storing cell (Landin's knot) goes through an interface, or the closure is specified one rank higher. Both closed programs are safe from the empty heap | `Examples/Floor/StoredCodeFloor.lean` (`isFun`, `isFun_intro`, `isFun_intro_coind`, `isFun_call`, `isFun_weaken`, `isFun_le`, `twice_spec`, `repeat_spec`, `sumTo_spec`, `mkCounter_spec`, `mkCounterInv_spec`, `set_spec`, `call_spec`, `mkCaller_spec`, `storeCaller_spec`, `mainA_safe`, `isTask`, `isTask_run`, `send_spec`, `recv_spec`, `task_spec`, `mainB_safe`), `Tower/Invariants.lean` (`floor_invP`, `not_fits_invP`), `Tower/Cut.lean` (`floor_of_entails_exists_tag`) |
-| **A claim of a knowledge that is fixed afterwards: a weakest precondition in the invariant that it opens.** The decoder, the interface "run a claim" and the validity of a claim as functions of a knowledge `G`; the robust form of validity is monotone in the knowledge that is defined, whatever the variance of validity; its greatest fixed point fits at the level, is consistent, and closes its own interface, so a claim of it is a closed `pwp` over the cut at `Rank.succ r` stored in a label of rank `r`. Without the step in validity every claim is valid. On HeapLang: the knot and a task that stores itself are tasks from the handle of the cell; closed programs, also with a thread that stores tasks for ever, are safe from the empty heap. For total correctness: the claims carry a well-founded order and a claim runs only claims below it; a claim of the greatest robust knowledge is a closed `twp`; a task stored in a cell opens and overwrites that cell and the program terminates from the empty heap | `Fixpoint/Robust.lean` (`robust_mono`, `robustGfp_elim`, `robustGfp_coind`), `Program/Claims.lean` (`Claims.Consistent.pwp_close`, `Claims.known_pwp`, `Claims.pwp_of_claim`), `Program/Total/Claims.lean` (`Claims.TConsistent.twp`, `Claims.tknown_twp`), `Tower/Claims.lean` (`Claims.AtLevel.fits_knownAt`, `Claims.AtLevel.knownAt_pwp`, `Claims.AtLevel.fits_tknownAt`, `Claims.AtLevel.tknownAt_twp`), `Examples/Claims/StoredTask.lean` (`isTask_pwp`, `knot_isTask`, `storeSelf_isTask`, `main_safe`, `mainPar_safe`, `floor_cellInv`), `Examples/Claims/StoredTaskFlat.lean` (`isTask_pwp`, `main_safe`: no hypothesis on ranks), `Examples/Claims/StoredTaskTotal.lean` (`isTaskT_twp`, `storeSelf_isTaskT`, `runCell_isTaskT`, `mainT_total`) |
+| **Consistent knowledge: self-reference with no law.** On a complete lattice, for an arbitrary validity: robust knowledges are closed under joins; what is known is what is valid at every global knowledge; among the knowledges that the validity generates it is the least one and is consistent with no hypothesis, and no class closed under the validity and meets knows more; for a monotone validity it is the greatest fixed point, for an antitone one it is the value at the top, for a mixed one it contains the polarized approximation, strictly in general; a triangular validity is closed stratum by stratum; a consistent knowledge is closed by coinduction through a guard, or by induction along a measure | `Fixpoint/Knowledge.lean` (`Lattice.Robust.sSup`, `Lattice.known_eq_sInf`, `Lattice.Generated`, `Lattice.known_generated_eq_sInf`, `Lattice.known_generated_consistent`, `Lattice.known_le_known_generated`, `Lattice.known_generated_eq_gfp`, `Lattice.known_of_antitone`, `Lattice.gfp_le_known_of_mixed`, `Lattice.exists_gfp_ne_known_of_mixed`, `Lattice.tri_consistent`, `Lattice.known_tri_snd_le`, `Lattice.exists_known_generated_tri_snd_not_le`, `Lattice.knownStrat`, `Lattice.Consistent.sound`, `Lattice.le_of_le_measured`), `Fixpoint/BIKnowledge.lean` (`known_iff`, `known_elim`, `known_coind`, `known_fix`, `known_coind_map`, `known_eq_gfp`, `le_known`), `Tower/Block.lean` (`blockGfp_eq_known`) |
+| **A claim of a knowledge that is fixed afterwards: a weakest precondition in the invariant that it opens.** The decoder, the licence "run a claim" and the validity of a claim as functions of a knowledge `G`, against an ambient interface; what is known is consistent with no side condition; a consistent knowledge is an implementation of its own licence, so linking closes it and a claim that is known is a `pwp` against the ambient interface, run at any hypotheses. Without the step in validity every claim is valid. In the tower every global knowledge of a level fits at the level, so what is known over the cut at `Rank.succ r` is stored in a label of rank `r`. On HeapLang: the knot and a task that stores itself are tasks from the handle of the cell; closed programs, also with a thread that stores tasks for ever, are safe from the empty heap; no rank is needed for soundness. Claims with an argument and a result: Landin's knot computes the factorial. A claim that is known is a weakest precondition in every larger world and a claim of every family over it. Two levels: the knowledge of the lower level is closed first, and the higher level uses its claims as closed specifications and its theorems as they are. For total correctness: the claims carry a well-founded order and a claim runs only claims below it; a claim that is known is a `twp`; a task stored in a cell opens and overwrites that cell and the program terminates from the empty heap; the knot that computes the factorial terminates, by the order of the arguments | `Program/Claims.lean` (`Claims.Consistent.impl`, `Claims.Consistent.pwp_close`, `Claims.known_pwp`, `Claims.known_gwp_run`, `Claims.known_gwp_weaken`, `Claims.known_le_known`, `Claims.known_intro_pure_step`, `Claims.known_fix`, `Claims.pwp_of_claim`), `Program/Total/Claims.lean` (`Claims.TConsistent.twp`, `Claims.tknown_twp`), `Tower/Claims.lean` (`fits_generated`, `Claims.AtLevel.fits_valid`, `Claims.AtLevel.fits_global`, `Claims.AtLevel.fits_known`, `Claims.AtLevel.fits_tknown`), `Examples/Claims/StoredTask.lean` (`isTask_pwp`, `knot_isTask`, `storeSelf_isTask`, `main_safe`, `mainPar_safe`, `floor_cellInv`), `Examples/Claims/StoredTaskFlat.lean` (`isTask_pwp`, `main_safe`: no hypothesis on ranks), `Examples/Claims/StoredTaskTotal.lean` (`isTaskT_twp`, `storeSelf_isTaskT`, `runCell_isTaskT`, `mainT_total`), `Examples/Claims/KnotFactorial.lean` (`fact_isFact`, `knot_isFact`, `main_result`, `fact_isFactT`, `main_total`), `Examples/Claims/TwoLevels.lean` (`isTask_tri_consistent`, `isTask_gwp2`, `isTask2_of_isTask`, `gwp_run_low`, `gwp_run_high`, `runBoth_isTask2`, `storeKnot_isTask2`, `main2_safe`) |
 | **Instances known in a scope: the judgment at the logic of monotone predicates.** The registry, the heap and the program interface lifted to `MonPred` over a preorder; world satisfaction and the masked update pointwise; closed judgments agree with the base logic. Locks created at run time for arbitrary propositions of the library's rank, with ordinary specifications: a function that creates a lock called twice under bind, a lock given to forked threads, unboundedly many locks by coinduction; the interpretation in the base logic and closed safety; knowledge is not objective | `Scoped/Instance.lean` (`registryMonPred`, `liftDec`, `wsat_liftDec`, `monPred_at_fupd_liftDec`, `monPred_at_pwp_closed`, `pwp_embed_closed`), `Examples/Scoped/LockScoped.lean` (`knows`, `not_objective_knows`, `real`, `lockScopedCalls`, `pwp_newLock_scoped`, `pwp_acquire_scoped`, `pwp_release_scoped`, `twoCounters_spec`, `mainFork_spec`, `spawner_spec`, `pwp_scoped_link`, `mainFork_safe`, `mainSpawn_safe`) |
 | Linking through a weakest precondition that is inductive in its steps and coinductive at named points (abstractly, a mixed fixed point), when an interface operation ends at a named point, or when it hands control to a stored inductive segment without interface operations, so that the operation itself stays in the inductive part; such a fixed point over the cut at `b` fits at `b`; Abstract lattice statements: no weakest precondition of this kind, and no adequacy theorem for one, is built | `Examples/Compose/MixedFixpoint.lean` (`mixedFix_link`, `lfp_seg_link`, `mixedFix_link_seg`, `gfp_gfp_diag`, `fits_mixedFix_of`, `fits_mixedFix_wpPre`) |
 
@@ -811,14 +960,27 @@ All of the following is proved with no `sorry` and no axiom beyond `propext`,
   the rank of its users is a proposition of the logic of monotone predicates over scopes, not
   of the tower; it is persistent and not objective, so it is passed to continuations and forked
   threads and is not stored.
+* An eighth form, by a knowledge (note 4): an invariant of rank `r` holds a *claim* that code is
+  safe at the level `Rank.succ r`, the level that opens that invariant, with a postcondition.
+  The claim is a proposition of a knowledge that the proofs are parametric in and that is fixed
+  afterwards. Only the inclusion of what is known in what is valid at it holds, and soundness
+  uses only that. Recursion through the store is proved with no induction (the knot that
+  computes the factorial), and terminates when the claims carry a well-founded order. The
+  claims and the shape of their specifications are fixed per development.
+* The eight forms are instances of one scheme: a knowledge, a validity, a way to a consistent
+  knowledge, and a closing (the table of *Consistent knowledge*). Monotone validity is solved
+  exactly (blocks, interfaces, tokens), validity over lower ranks by recursion on the rank
+  (native storage, floors), antitone validity exactly above a set of tests (contracts), and
+  validity with no law by an inclusion (claims).
 * Where the judgment of stored code sits decides what must exist first. Stored as a judgment
   against an interface, everything the code calls is fixed when the store is created (two
   storing queues whose tasks put into each other link, and do not both come from `init`).
   Stored as a token of a code table, the store is a first-order structure created at any time,
   and the code is a closure created after what the proof of its body holds. Stored as a floor,
-  the code uses what has a rank at most that of the store. No fourth way closes the circle
-  directly: a resource cannot hold a judgment that assumes that resource (`curry`,
-  `no_negative_fixpoint`).
+  the code uses what has a rank at most that of the store. Stored as a claim, the store holds
+  a proposition of a knowledge that is fixed afterwards, and the code is proved against every
+  global knowledge. None of them closes the circle exactly: a resource cannot hold a judgment
+  that assumes that resource (`curry`, `no_negative_fixpoint`); a claim keeps one inclusion.
 * What is not available: an invariant whose body is an arbitrary proposition of its own rank or
   above (`nspace_not_subset_cut`), weakening of an invariant's body (`not_inv_covariant`), and a
   uniform variance rule for a decoder that occurs in a world satisfaction (`not_monotone_vspec`).
@@ -863,6 +1025,13 @@ All of the following is proved with no `sorry` and no axiom beyond `propext`,
   needs the last pure step before it taken by `gwp_pure_reshape`, not by `hl_pures`.
 * The proof mode does not see through definitions: a decoder defined by pattern matching should
   be an `abbrev`, or be unfolded by a rewriting lemma before `icases`.
+* A proof of a claim reads as a proof against an interface. A family of claims should be an
+  `abbrev` (the proof mode must see its projections), and it is given explicitly where a claim
+  is run (`(tasks b).gwp_run_post`); a claim that is a pair is named there (`(c := (f, n))`). A
+  claim of partial correctness is introduced after a pure step given as a `PureExec` term
+  (`Claims.known_intro_pure_step`), where a claim of total correctness is a `twp` goal on which
+  `hl_rec` works. Lemmas about the invariants that hold claims are stated at an arbitrary
+  knowledge, once, and serve every proof of a claim (`gwp_load_cell`).
 
 ## For the port revision
 
@@ -906,12 +1075,18 @@ correspondence between this package's notions and the port's.
 10. The HeapLang instance (`Program/HeapLang/`): heap rules at all hypotheses (`Laws`), the
     reshaping class (`Reshape`) and the `hl_*` tactics (`Tactics`); the closed-world setup
     once (`Tower/HeapAdequacy.lean`).
+11. Only where an invariant must hold the judgment of code that opens it: consistent knowledge
+    (`Fixpoint/Knowledge.lean`, `Fixpoint/BIKnowledge.lean`, which depend on `Fixpoint/Lattice`
+    alone) and claims (`Program/Claims.lean` on top of 7; `Program/Total/Claims.lean`;
+    `Tower/Claims.lean`, which adds only that validity preserves fitting).
 
 **What depends on the judgment being a greatest fixed point.** A liveness judgment mixes least
 and greatest fixed points, so these need a second look in the port: the unfolding
 `pwp_eq_gfp`/`pwp_unfold` and the guarded bind `gwp_bind_guarded`; fitting over a cut
 (`fits_pwp_bot`, from `fits_gfp_of`; the least-fixed-point analogue is `fits_twp_of`);
-linking (`pwp_link`, `pwp_link_frame`, `CallSpec.pwp_link_call`, all from `pwp_bot_sim`); and
+linking (`pwp_link`, `pwp_link_frame`, `CallSpec.pwp_link_call`, all from `pwp_bot_sim`); the
+coinductive closing of claims, which is linking (`Claims.Consistent.pwp_close`; the closing by
+a measure, `Claims.TConsistent.twp`, uses no law of the judgment); and
 the two hypotheses `r`/`g` in `Callable` and `Implements`. The trials on the port
 (`Lantana/ProgramLogic/Interface.lean` on `agent/no-step-index-port-trials`) carry linking
 over to `lWP` as a second judgment `lwpI`.
@@ -946,11 +1121,11 @@ may import).
 |---|---|
 | `Logic/` | `Pred` (upward-closed predicates on a resource algebra: the connectives, the basic update), `Instance` (the `BI` instance and soundness), `Own` (ownership) |
 | `Algebra/` | `Cell` (the cell of one invariant name), `HeapCam` (the fractional heap), `RegCam` (the registry of tokens and tickets of instances) |
-| `Fixpoint/` | `Lattice` (complete lattices of predicates, least and greatest fixed points, the closure form, Galois connections, closure and interior operators, parameterized coinduction), `BIFix` (fixed points in a `BI`), `GPaco` (coinduction up to a closure, with two hypotheses), `Simulation` (simulation between such fixed points); note 3: `Antitone` (anchored fixed points, Theorem 1), `Descent` (stratification and descent along a projection), `Reflection` (reflection of tests, pairs of fixed points); `Robust` (the robust form of a validity and its greatest fixed point, in a `BI`) |
+| `Fixpoint/` | `Lattice` (complete lattices of predicates, least and greatest fixed points, the closure form, Galois connections, closure and interior operators, parameterized coinduction), `BIFix` (fixed points in a `BI`), `GPaco` (coinduction up to a closure, with two hypotheses), `Simulation` (simulation between such fixed points); note 3: `Antitone` (anchored fixed points, Theorem 1), `Descent` (stratification and descent along a projection), `Reflection` (reflection of tests, pairs of fixed points); note 4: `Knowledge` (consistent and robust knowledge on a lattice, the knowledges that a validity generates, the regimes, strata, the two closings), `BIKnowledge` (the same in a `BI`: `known` and its rules) |
 | `Inv/` | `Registry` (the interface of a registry), `NSet` (sets of names, `NSet.Infinite`), `WSat` (world satisfaction), `FUpd` (the masked update), `Invariants` (allocation, also open, and access), `Plain` (pure facts taken out of updates), `WorldOrder` (the order on worlds, locality of the decoder) |
-| `Program/` | the step: `Core`; the parameters: `Iface` (interfaces and their laws), `CallSpec` (specifications of calls); the judgment: `Closure` (one step and the closure), `Judgment` (`gwp`, `pwp`, the rules, coinduction, unfolding), `World` (simulation, monotonicity in all parameters); composition: `Call` (the call rule, `Callable`, families, handles), `Link` (linking), `Implements` (the algebra of implementations), `Claims` (claims of a knowledge that is fixed afterwards: the interface "run a claim", validity, consistency, the greatest robust knowledge); `WeakestPre` and `Compose` (import files with the overview); `Adequacy`; `Total/` (`Judgment`: `twp`; `Adequacy`; `HeapLang`; `Claims`: claims of total correctness over a well-founded order); resources: `Heap` (fractional points-to), `Tokens` (tokens and tickets of instances); `HeapLang/` (`Basic`, `Laws`, `Reshape`, `Tactics`, `Exec`) with the import file `HeapLang` |
+| `Program/` | the step: `Core`; the parameters: `Iface` (interfaces and their laws), `CallSpec` (specifications of calls); the judgment: `Closure` (one step and the closure), `Judgment` (`gwp`, `pwp`, the rules, coinduction, unfolding), `World` (simulation, monotonicity in all parameters); composition: `Call` (the call rule, `Callable`, families, handles), `Link` (linking), `Implements` (the algebra of implementations), `Claims` (claims of a knowledge that is fixed afterwards: the licence "run a claim", validity, consistency as an implementation, what is known); `WeakestPre` and `Compose` (import files with the overview); `Adequacy`; `Total/` (`Judgment`: `twp`; `Adequacy`; `HeapLang`; `Claims`: claims of total correctness over a well-founded order); resources: `Heap` (fractional points-to), `Tokens` (tokens and tickets of instances); `HeapLang/` (`Basic`, `Laws`, `Reshape`, `Tactics`, `Exec`) with the import file `HeapLang` |
 | `Tower/`, the model | `Rank`, `World` (carriers, the world and its projections), `IProp`, `Registry` (the registry model, soundness of the update), `Fits`, `HasRank` (rank inference), `RankLe`, `Floor` (the floor and its proof-mode modality), `FitsFix` (fixed points that fit), `Descent` (the tower as an instance of descent), `Decoder` (decoders, `Stratified`, no labels), `Cut` (cuts, what fits at a cut), `Invariants` (`invP`, `invU`, the class `InvGS`, handles and floors), `WorldOrder`, `Saved` (saved propositions and predicates), `Block` (recursive blocks), `Signature` (label signatures that sum), `Heap`, `Tokens` (the models of the two resource interfaces), `InvFam` (families of invariants) |
-| `Tower/`, the judgment over the model | `WeakestPre` (a judgment over a cut: monotone in the cut, fits at the cut; `Iface.FitsAt`), `Compose` (specifications of calls that fit, weakening in the tower), `Level` (`pwpAt`, implementations at a rank, adequacy at a level), `Stored` (a judgment over a cut is a floor), `Claims` (claims at a level: the greatest robust knowledge fits at the level), `Adequacy`, `HeapAdequacy` (HeapLang programs from the empty heap) |
+| `Tower/`, the judgment over the model | `WeakestPre` (a judgment over a cut: monotone in the cut, fits at the cut; `Iface.FitsAt`), `Compose` (specifications of calls that fit, weakening in the tower), `Level` (`pwpAt`, implementations at a rank, adequacy at a level), `Stored` (a judgment over a cut is a floor), `Claims` (claims at a level: the global knowledges and what is known fit at the level), `Adequacy`, `HeapAdequacy` (HeapLang programs from the empty heap) |
 | `Scoped/` | `Instance` (monotone predicates over scopes as an instance of the registry, the heap and the program interface) |
 
 The examples, by mechanism. `Basics`, `Blocks`, `Claims`, `Contracts`, `Library` and `Kernel`
@@ -961,7 +1136,7 @@ import no other group; `Compose` imports `Blocks` and `Library`; `Static` import
 |---|---|
 | `Examples/Basics/` | `ProofMode` (proof-mode checks for `Pred M`), `Nested` (nested invariants, a judgment in an invariant, also at ordinal ranks), `OrdinalHeap` (a HeapLang program at ordinal ranks), `HeapLangBasic`, `Saved`, `InvNotCovariant`, `NegativeFixpoint` (the obstruction to a task that receives its own queue) |
 | `Examples/Blocks/` (note 2) | `Calculations` (the note's calculations on sets), `SameInvariantWP`, `WorldUpdate`, `Lookup`, `LabelSum`, `NodeInvariants` |
-| `Examples/Claims/` | `StoredTask` (a task stored in the invariant that it opens: the knot, a task that stores itself, two closed programs), `StoredTaskFlat` (the same with no floor and no fitting: no condition on ranks), `StoredTaskTotal` (the same for total correctness: the tasks carry a measure) |
+| `Examples/Claims/` | `StoredTask` (a task stored in the invariant that it opens: the knot, a task that stores itself, two closed programs), `StoredTaskFlat` (the same with no floor and no fitting: no condition on ranks), `StoredTaskTotal` (the same for total correctness: the tasks carry a measure), `KnotFactorial` (claims with an argument and a result: Landin's knot computes the factorial, and terminates), `TwoLevels` (two levels of the tower: the knowledge of the lower level is closed first and used as it is) |
 | `Examples/Contracts/` (note 3) | `RelationalTests` (the order theory of §1.1–§2.5 and its counterexamples), `PositiveCone`, `Continuation`, `ContinuationInvariant`, `SlotContract`, `Switch/` (the xv6 switch: `ReflectionRegistry`, `Hart`, `Instance`, `FixedHandler`) |
 | `Examples/Library/` | the lock and the task queue as libraries with an interface per instance: `TaskQueueCode` (the programs, the setting, `taskWp`), `Lock` (a spin lock), `LockedQueue` (a queue on a lock over any element predicate), `TaskQueue` (Lantana's task queue as an interface), `TaskQueueClient` (the reentrant client, `main_safe`), `WithLock` (a library that runs a callback), `ModifyOnWithLock` |
 | `Examples/Compose/` | `TaskQueueLock`, `TaskQueueWorlds`, `TaskQueueWithLock` (several libraries, levels and decoders in one program), `MixedFixpoint` (linking through a fixed point that is inductive in its steps; lattice statements only) |
@@ -981,6 +1156,9 @@ are 89 and all intended: names of the Rocq proof of concept in the comparison ta
 without a docstring, and five more); it reports the four definitions whose instance `HasRank P
 r` only fixes the rank (`invP`, `savedProp`, `savedPred`, `NodeInvariants.isNode`). The
 repository's naming lint (`scripts/naming/lint.py`, over a dump of this package's
-declarations) reports 68 names, all named by the conventions of "How to read this": the
-lower-case sets and tests of the lattice theory, and the pairs of theorems that are two routes
-to one statement.
+declarations) reports 74 names, all named by the conventions of "How to read this": the
+lower-case sets, relations and tests of the lattice theory and the orders of claims, the pairs
+of theorems that are two routes to one statement, the two statements that what is known is
+generated (`Lattice.generated_known`, `Claims.global_known`, beside the lemmas
+`Generated.known_le` and `Claims.Global.known_valid` about a generated knowledge), and
+`Claims.Consistent.impl`, whose last word is the definition `CallSpec.Impl`.
