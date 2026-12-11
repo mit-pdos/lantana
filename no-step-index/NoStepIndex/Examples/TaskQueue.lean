@@ -691,12 +691,14 @@ section Link
 variable [InvGS I QBase U] {r b : I} {N : Name → Prop} {q : Val}
 
 /-- **Linking one queue.** A program at the level `r` against the interface of the queue, with
-the handle of the queue whose tasks are against that interface, is a closed program at every
-level `b` above `r`: `CallSpec.pwpAt_link` with `queue_implements`, in one step (the queue and its
-lock are one library). -/
-theorem queue_link (h : r < b) {e : Exp} {Φ : Val → QProp I U} :
+the handle of the queue whose tasks are against that interface, is a judgment at every level `b`
+above `r`, against every composable interface and at every hypothesis (a closed program at `∅`
+and `⊥`): `CallSpec.pwpAt_link` with `queue_implements`, in one step (the queue and its lock are
+one library). -/
+theorem queue_link (h : r < b) {J' : QIface I U} [J'.Composable] {X : Cfg I U → QProp I U} {e : Exp}
+    {Φ : Val → QProp I U} :
     isQueue r N q (queueIface r q) ∗ pwpAt r (queueIface r q) ⊥ (cut r) e Φ ⊢
-      pwpAt b ∅ ⊥ (cut b) e Φ :=
+      pwpAt b J' X (cut b) e Φ :=
   CallSpec.pwpAt_link h queue_implements (union_cut_nspace_subset_cut h)
 
 /-- **Linking by interface, in two stages.** A client at the level `r` against the interface of
@@ -717,21 +719,22 @@ theorem queue_link_two (h : r < b) {l c : Loc} {e : Exp} {Φ : Val → QProp I U
   · iexact H
 
 /-- A task of the queue runs at every level above `r` from its specification and the handle of
-the queue. -/
-theorem task_run (h : r < b) {f a : Val} :
+the queue, against every composable interface and at every hypothesis (`queue_link`). -/
+theorem task_run (h : r < b) {J' : QIface I U} [J'.Composable] {X : Cfg I U → QProp I U}
+    {f a : Val} :
     isQueue (U := U) r N q (queueIface r q) ⊢ taskWp r (queueIface r q) f a -∗
-      pwpAt b ∅ ⊥ (cut b) hl(v(&f) v(&a)) (fun _ => iprop(True)) := by
+      pwpAt b J' X (cut b) hl(v(&f) v(&a)) (fun _ => iprop(True)) := by
   iintro #Hq Hwp
   iapply queue_link h
   isplitr
   · iexact Hq
   · iexact Hwp
 
-/-- Running a task of the queue is safe at every level above `r`, from the handle alone: the
-client rule `pwp_runTask`, linked. -/
-theorem runTask_spec (h : r < b) :
+/-- Running a task of the queue is safe at every level above `r`, from the handle alone, against
+every composable interface and at every hypothesis: the client rule `pwp_runTask`, linked. -/
+theorem runTask_spec (h : r < b) {J' : QIface I U} [J'.Composable] {X : Cfg I U → QProp I U} :
     isQueue (U := U) r N q (queueIface r q) ⊢
-      pwpAt b ∅ ⊥ (cut b) hl(v(&runTaskV) v(&q)) (fun _ => iprop(True)) := by
+      pwpAt b J' X (cut b) hl(v(&runTaskV) v(&q)) (fun _ => iprop(True)) := by
   iintro #Hq
   iapply queue_link h
   isplitr
@@ -740,11 +743,12 @@ theorem runTask_spec (h : r < b) :
     iintro %v
     itrivial
 
-/-- The worker runs the tasks of the queue for ever at every level above `r`: it never returns
-(postcondition `False`) and is never stuck. The worker as a client (`pwp_worker`), linked. -/
-theorem worker_spec (h : r < b) :
+/-- The worker runs the tasks of the queue for ever at every level above `r`, against every
+composable interface and at every hypothesis: it never returns (postcondition `False`) and is
+never stuck. The worker as a client (`pwp_worker`), linked. -/
+theorem worker_spec (h : r < b) {J' : QIface I U} [J'.Composable] {X : Cfg I U → QProp I U} :
     isQueue (U := U) r N q (queueIface r q) ⊢
-      pwpAt b ∅ ⊥ (cut b) hl(v(&workerV) v(&q)) (fun _ => iprop(False)) := by
+      pwpAt b J' X (cut b) hl(v(&workerV) v(&q)) (fun _ => iprop(False)) := by
   iintro #Hq
   iapply queue_link h
   isplitr

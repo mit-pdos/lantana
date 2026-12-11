@@ -149,16 +149,18 @@ variable [InvGS I QBase U] {r b : I} {N₁ N₂ : Name → Prop} {q₁ q₂ : Va
 
 /-- **Linking two queues simultaneously.** A program at the level `r` against the union of the
 interfaces of two queues, with the handles of both queues whose tasks are against that union, is
-a closed program at every level `b` above `r`: `CallSpec.pwpAt_link_union` with
+a judgment at every level `b` above `r`, against every composable interface and at every
+hypothesis: `CallSpec.pwpAt_link_union` with
 `queue_implements` used twice. A task of either queue may call both. No closed program uses it:
 the handles of two such queues cannot both come from `init`, which allocates the invariant of the
 first queue, whose tasks are against an interface that mentions the second, before the second
 exists (`main2_spec` is against the static library instead). -/
-theorem queue_link_union (h : r < b) {e : Exp} {Φ : Val → QProp I U} :
+theorem queue_link_union (h : r < b) {J' : QIface I U} [J'.Composable]
+    {X : Cfg I U → QProp I U} {e : Exp} {Φ : Val → QProp I U} :
     iprop(isQueue r N₁ q₁ (queueIface r q₁ ∪ queueIface r q₂) ∗
         isQueue r N₂ q₂ (queueIface r q₁ ∪ queueIface r q₂)) ∗
       pwpAt r (queueIface r q₁ ∪ queueIface r q₂) ⊥ (cut r) e Φ ⊢
-      pwpAt b ∅ ⊥ (cut b) e Φ :=
+      pwpAt b J' X (cut b) e Φ :=
   CallSpec.pwpAt_link_union h queue_implements queue_implements (union_cut_nspace_subset_cut h)
 
 end Link

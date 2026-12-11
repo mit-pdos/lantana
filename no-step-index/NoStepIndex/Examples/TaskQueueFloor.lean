@@ -282,10 +282,12 @@ theorem queue_linkF {J' : QIface I U} [J'.Composable] (hrb : r < b) {E : NSet (I
       pwpAt b J' ⊥ E e Φ :=
   CallSpec.pwpAt_link_same_level hrb queue_implementsF hE
 
-/-- The worker, linked: it runs the tasks of the queue for ever at the level `b`. -/
-theorem worker_specF (hrb : r < b) (hE₀ : NSet.Subset E₀ (cut b)) :
+/-- The worker, linked: it runs the tasks of the queue for ever at the level `b`, against every
+composable interface. -/
+theorem worker_specF (hrb : r < b) (hE₀ : NSet.Subset E₀ (cut b)) {J' : QIface I U}
+    [J'.Composable] :
     isQueueF (U := U) r b E₀ N q (queueIfaceF r E₀ q) ⊢
-      pwpAt b ∅ ⊥ (cut b) hl(v(&workerV) v(&q)) (fun _ => iprop(False)) := by
+      pwpAt b J' ⊥ (cut b) hl(v(&workerV) v(&q)) (fun _ => iprop(False)) := by
   iintro #Hq
   iapply queue_linkF hrb (nspace_subset_cut hrb)
   isplitr

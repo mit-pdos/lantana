@@ -66,7 +66,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open TaskQueue (QBase QProp QIface acquireV releaseV putV runTaskV initV queueIface taskWp
+open TaskQueue (QBase QProp Cfg QIface acquireV releaseV putV runTaskV initV queueIface taskWp
   isQueue pwp_put pwp_runTask pwp_worker init_spec_of_worker queue_implements)
 open Lock (newLockV lockCalls isLock counterRes fits_counterRes pwp_acquire pwp_release
   newLock_spec isLock_alloc lock_implements)
@@ -209,10 +209,12 @@ theorem lockLib_implements {J J' : QIface I U} :
 /-- **Simultaneous linking.** The queue (`queue_implements`) and the library of the lock
 (`lockLib_implements`) at once, both for clients against the interface of the program:
 `CallSpec.pwpAt_link_union`, with the handles of the queue and the lock and the names of both
-invariants, into a judgment at every level `b` above `r`. -/
-theorem link5 (h : r < b) {e : Exp} {Φ : Val → QProp I U} :
+invariants, into a judgment at every level `b` above `r`, against every composable interface and
+at every hypothesis. -/
+theorem link5 (h : r < b) {J' : QIface I U} [J'.Composable] {X : Cfg I U → QProp I U} {e : Exp}
+    {Φ : Val → QProp I U} :
     iprop(isQueue r Nq q (qwIface r q l c) ∗ isLock r Nl l (counterRes c)) ∗
-      pwpAt r (qwIface r q l c) ⊥ (cut r) e Φ ⊢ pwpAt b ∅ ⊥ (cut b) e Φ :=
+      pwpAt r (qwIface r q l c) ⊥ (cut r) e Φ ⊢ pwpAt b J' X (cut b) e Φ :=
   CallSpec.pwpAt_link_union h queue_implements lockLib_implements
     (union_cut_nspace_subset_cut h)
 

@@ -230,11 +230,12 @@ theorem link_seq (h : r < b) {e : Exp} {Φ : Val → QProp I U} :
 
 /-- **Simultaneous linking.** The queue and the lock at once, both implementations for clients
 against the union (`queue_implements`, `lock_implements`): `CallSpec.pwpAt_link_union`, into a
-judgment at every level `b` above `r`. The namespaces of the two invariants need not be
-disjoint. -/
-theorem link_union (h : r < b) {e : Exp} {Φ : Val → QProp I U} :
+judgment at every level `b` above `r`, against every composable interface and at every
+hypothesis. The namespaces of the two invariants need not be disjoint. -/
+theorem link_union (h : r < b) {J' : QIface I U} [J'.Composable] {X : Cfg I U → QProp I U} {e : Exp}
+    {Φ : Val → QProp I U} :
     iprop(isQueue r Nq q (qlIface r q l c) ∗ isLock r Nl l (counterRes c)) ∗
-      pwpAt r (qlIface r q l c) ⊥ (cut r) e Φ ⊢ pwpAt b ∅ ⊥ (cut b) e Φ :=
+      pwpAt r (qlIface r q l c) ⊥ (cut r) e Φ ⊢ pwpAt b J' X (cut b) e Φ :=
   CallSpec.pwpAt_link_union h queue_implements lock_implements (union_cut_nspace_subset_cut h)
 
 end Link

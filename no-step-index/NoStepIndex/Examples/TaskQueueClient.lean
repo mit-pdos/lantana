@@ -51,8 +51,8 @@ handle of the queue is used.
   queue with its worker (`QueueKit.init_spec`, the worker linked by the kit), and the link of a
   client of the queue's interface. It creates the queue at a level `b` above `r`; the rest of the
   program is a client of the queue at the level `r`, linked by the kit: it puts `helper` and
-  `forever`, calls `decr` directly, and waits for the flag (`wait_spec`, a closed proof over every
-  domain that contains the flag's names, used against the interface by `gwp_of_empty`). That
+  `forever`, calls `decr` directly, and waits for the flag (`wait_spec`, over every domain that
+  contains the flag's names and against every interface). That
   client part is one lemma against every interface that contains the queue's (`main_after_init`),
   also the end of the static client `TaskQueueStatic.main_static_spec`. The queue
   of `Examples/TaskQueue.lean`, on a lock of `Examples/Lock.lean`, is a kit (`queueKit`:
@@ -122,7 +122,7 @@ variable {I : Type} [Rank I] {U : Type → Type}
 section Flag
 
 variable {S : NSet (IName I)} {D : (r : I) → U (Carrier QBase U r) → QProp I U}
-  {Nx : Name → Prop} {x : Loc}
+  {J : QIface I U} {Nx : Name → Prop} {x : Loc}
 
 variable (Nx x) in
 /-- The invariant of the flag `x`, at rank zero. -/
@@ -138,9 +138,10 @@ variable (S Nx x) in
 abbrev waitHyp : Cfg I U → QProp I U := fun a =>
   iprop(⌜a = (S, hl(v(&waitV) #x), fun v => iprop(⌜v = hl_val(#1)⌝))⌝ ∗ flagInv Nx x)
 
-/-- One round of `wait`: load the flag; return it if it is `1`, call `wait` again otherwise. -/
+/-- One round of `wait`, against every interface: load the flag; return it if it is `1`, call
+`wait` again otherwise. -/
 theorem waitHyp_pwp (hNxS : NSet.Subset (nspace Rank.zero Nx) S) (a : Cfg I U) :
-    waitHyp S Nx x a ⊢ pwp S (dec D) ∅ (waitHyp S Nx x) a.1 a.2.1 a.2.2 := by
+    waitHyp S Nx x a ⊢ pwp S (dec D) J (waitHyp S Nx x) a.1 a.2.1 a.2.2 := by
   iintro ⟨%ha, #Hx⟩
   subst ha
   hl_rec
@@ -164,12 +165,12 @@ theorem waitHyp_pwp (hNxS : NSet.Subset (nspace Rank.zero Nx) S) (a : Cfg I U) :
     ipureintro
     exact beq_iff_eq.mp h
 
-/-- `wait` returns `1`, from the handle of the flag (parameterized coinduction, at its
-call). -/
+/-- `wait` returns `1`, from the handle of the flag, against every interface (parameterized
+coinduction, at its call). -/
 theorem wait_spec (hNxS : NSet.Subset (nspace Rank.zero Nx) S) :
-    flagInv Nx x ⊢ pwp S (dec D) ∅ ⊥ S hl(v(&waitV) #x) (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
+    flagInv Nx x ⊢ pwp S (dec D) J ⊥ S hl(v(&waitV) #x) (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
   iintro #Hx
-  iapply pwp_pcoind (waitHyp_pwp (D := D) hNxS)
+  iapply pwp_pcoind (waitHyp_pwp (D := D) (J := J) hNxS)
   isplitr
   · ipureintro; rfl
   · iexact Hx
@@ -441,7 +442,6 @@ theorem main_after_init {q : Val} {J : QIface I U} [Iface.Sub (queueIface r q) J
     · iexact Hflag
   iintro %v -
   hl_pures
-  iapply gwp_of_empty
   iapply wait_spec hNxS $$ Hflag
 
 /-- **The main program, proved once for every queue kit**: `main` returns `1`, at the level `b`

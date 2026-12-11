@@ -224,10 +224,12 @@ theorem crit_isLock [HasRank P s] [J.Composable] [J.PersFrame] [J.KeepsNames (ns
 
 /-- **(iii) Per instance, at a link.** The client is verified at the rank `s` of the lock against
 the interface of the one lock (`crit_spec` at `lockIface l P`) and linked with it
-(`CallSpec.pwpAt_link`, `lock_implements`): a closed program at every level `b` above `s`. -/
-theorem crit_linked [HasRank P s] (h : s < b) :
+(`CallSpec.pwpAt_link`, `lock_implements`): a judgment at every level `b` above `s`, against
+every composable interface and at every hypothesis (a closed program at `∅` and `⊥`). -/
+theorem crit_linked [HasRank P s] (h : s < b) {J' : QIface I U} [J'.Composable]
+    {X : Cfg I U → QProp I U} :
     isLock s N l P ∗ (P -∗ pwpAt s (lockIface l P) ⊥ (cut s) hl(v(&f) #()) (fun _ => P)) ⊢
-      pwpAt b ∅ ⊥ (cut b) hl(v(&critV) v((&l, &f))) (fun _ => iprop(True)) := by
+      pwpAt b J' X (cut b) hl(v(&critV) v((&l, &f))) (fun _ => iprop(True)) := by
   iintro ⟨#Hl, Hf⟩
   iapply CallSpec.pwpAt_link h lock_implements (union_cut_nspace_subset_cut h)
   isplitl []
