@@ -248,7 +248,7 @@ These are the changed lines of the step rule `lwp_pure_step` (`Lantana/ProgramLo
   on steps. The satisfiability lemmas `iPropSat.*` and `safetyIrisTrI*` are gone; the proof ends
   with `fupd_soundness_emp`.
 
-New: `GuaranteeAtInfer.lean`, inference at one rank, in place of `trSpecOf` and `trOf`: the
+New: `GuaranteeInfer.lean`, inference at one rank, in place of `trSpecOf` and `trOf`: the
 classes `GuarOfAt s P G` (inference) and `IntoGuarAt s P G` (checking). The instances for the
 connectives pass the rank to the parts; those of the temporal formulas take `RankLe` side
 conditions, which closed worlds decide. Gone: `TrIProp.lean`, `TrSpec.lean`, `TrSpecModel.lean`,
@@ -326,7 +326,7 @@ give rank-zero instances in place of `Timeless`: `fund_hasRank`, `unit_hasRank`,
 follows ToyMach file by file.
 
 **Tests.**
-- New: `Cameras`, `ClosedWorld`, `Coind`, `GuaranteeAtInfer`, `Interface`, `TraceCore`,
+- New: `Cameras`, `ClosedWorld`, `Coind`, `GuaranteeInfer`, `Interface`, `TraceCore`,
   `TraceRules`, `TraceRun`, `HeapLang/FlagInterface`, `HeapLang/Loops`, `HeapLang/TaskQueueUse`.
   `lake test` builds every file under `LantanaTest/`.
 - Gone: `Credits`.
@@ -407,7 +407,7 @@ theorem guarAt_alwaysI_valid {G : TrProp (EventCfg Expr State Event)} (hst : s <
     (hG : ⊢ P ⊨ₜ[s] G) : ⊢ alwaysI (Expr := Expr) (State := State) N P ⊨ₜ[t] □ₜ G
 ```
 
-Inference is at one rank too (`Lantana/Trace/GuaranteeAtInfer.lean`): `GuarOfAt s P G` infers `G`
+Inference is at one rank too (`Lantana/Trace/GuaranteeInfer.lean`): `GuarOfAt s P G` infers `G`
 from the shape of `P`, and `IntoGuarAt s P G` checks a given `G`. The instances for the
 connectives pass `s` to the parts unchanged, and those of the temporal formulas compare the rank
 of their content with `s` (`RankLe`). An example proves the guarantee of its initial resources by
@@ -490,7 +490,9 @@ and linked (`TicketLock2IfaceClient.lean`, `TicketLock2IfaceContended.lean`).
 **Workarounds.**
 - A maximum that search does not simplify: `HasRank.of_eq`, as above.
 - A guarantee inferred for a large proposition can exceed the default size of an answer of
-  instance search; the declaration then sets `synthInstance.maxSize`.
+  instance search (128 nodes; a `finallyI` leaf costs about 40). The proof then infers a named
+  part first, as a local instance (`have : IntoGuarAt s flagAndQueue G := inferInstance` in
+  `TaskQueueClient.guar_mainRes`), and the final search uses it as a leaf.
 - When a hypothesis is specialised, its instance arguments are passed by hand as
   `%_ %inferInstance` (§7).
 
@@ -712,8 +714,8 @@ recommendation.
   these.
 - Ranks have no normal form. Normalising instances were tried and reverted. The lemmas
   `Rank.succ_lt_succ_iff`, `Rank.succ_le_succ_iff` and `Rank.max_succ_succ` remain.
-- If `synthInstance.maxSize` is too small, guarantee inference can fall back to the low-priority
-  `guarOfAt_default` without an error.
+- When an answer exceeds the size bound of instance search, guarantee inference can fall back
+  to the low-priority `guarOfAt_default` without an error.
 - Names kept from the step-indexed development, so that the per-file diff stays readable. Nine
   lemma names say `external`: `gMain_external_subset`, `gClient_external_subset`,
   `gCrash_external_subset`, `gEvents_external_subset`, `FlagStable.flagTrSpec_external_subset`
