@@ -3,8 +3,11 @@ import NoStepIndex.Program.WeakestPre
 /-! # Adequacy: the in-logic half
 
 The weakest preconditions of a thread pool (`wptp`: the main thread first, the forked threads at
-the postcondition `forkPost`, all at the mask `S`, the whole domain) are preserved along the steps
-of the thread pool, entirely inside the logic and for any `PROP`:
+the postcondition `forkPost`, all at the mask `S`, the whole domain), against the empty interface
+at the empty hypothesis, are preserved along the steps of the thread pool, entirely inside the
+logic and for any `PROP`. The weakest precondition of a closed program is a fixed point of the
+step functional of the program (`pwp_empty_fp`, `NoStepIndex/Program/WeakestPre.lean`), and every
+statement here is a law of such a fixed point (`wpPre_fp_*`, `NoStepIndex/Program/Core.lean`):
 
 * preservation: `wptp_step`, `wptp_steps` (`n` steps), `wptp_erasedSteps` (the reflexive
   transitive closure);
@@ -27,9 +30,10 @@ variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type 
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
 variable {S : NSet Nm} {d : K → PROP}
 
-/-- The weakest preconditions of a thread pool, all at the mask `S`. -/
+/-- The weakest preconditions of a thread pool, against the empty interface at the empty
+hypothesis, all at the mask `S`. -/
 abbrev wptp (S : NSet Nm) (d : K → PROP) (es : List Expr) (Φs : List (Val → PROP)) : PROP :=
-  iprop([∗list] e;Φ ∈ es;Φs, cwp S d S e Φ)
+  iprop([∗list] e;Φ ∈ es;Φs, pwp S d ∅ ⊥ S e Φ)
 
 /-! ## Preservation -/
 
@@ -48,7 +52,8 @@ theorem wptp_step {es es' : List Expr} {σ σ' : State} {obs : List Obs}
   icases bigSepL2_cons_inv_left $$ Hwptp2 with ⟨%Φ, %Φs2', %hΦs2, Hwp, Hwptp3⟩
   subst hΦs hΦs2
   icases bigSepL2_length $$ Hwptp1 with %hlen1
-  imod cwp_step_inv hstep $$ [HSI Hwp] with ⟨HSI, Hwp, Hefs⟩
+  imod wpPre_fp_step_inv (W := fun a => pwp S d ∅ ⊥ a.1 a.2.1 a.2.2) pwp_empty_fp hstep $$
+    [HSI Hwp] with ⟨HSI, Hwp, Hefs⟩
   · isplitl [HSI]
     · iexact HSI
     · iexact Hwp
@@ -112,8 +117,8 @@ theorem wptp_erasedSteps {es es' : List Expr} {σ σ' : State} {Φs : List (Val 
 
 /-- A thread's weakest precondition makes it a value or reducible in the current state. The
 mask ends at `∅`. -/
-theorem cwp_not_stuck {E : NSet Nm} {e : Expr} {σ : State} {Φ : Val → PROP} :
-    stateInterp σ ∗ cwp S d E e Φ ⊢ fupd S d E NSet.empty iprop(⌜NotStuck (e, σ)⌝) := by
+theorem pwp_not_stuck {E : NSet Nm} {e : Expr} {σ : State} {Φ : Val → PROP} :
+    stateInterp σ ∗ pwp S d ∅ ⊥ E e Φ ⊢ fupd S d E NSet.empty iprop(⌜NotStuck (e, σ)⌝) := by
   cases h : toVal e with
   | some v =>
     iintro -
@@ -122,7 +127,8 @@ theorem cwp_not_stuck {E : NSet Nm} {e : Expr} {σ : State} {Φ : Val → PROP} 
     exact Or.inl (by rw [h]; rfl)
   | none =>
     iintro ⟨HSI, H⟩
-    icases (cwp_of_toVal_none h).1 $$ H with H
+    icases (wpPre_fp_of_toVal_none (W := fun a => pwp S d ∅ ⊥ a.1 a.2.1 a.2.2) pwp_empty_fp
+      h).1 $$ H with H
     imod H $$ HSI with ⟨%hred, -⟩
     ipureintro
     exact Or.inr hred
@@ -134,7 +140,7 @@ theorem wptp_progress {es : List Expr} {σ : State} {Φs : List (Val → PROP)} 
   obtain ⟨i, hi⟩ := List.getElem?_of_mem he
   iintro ⟨HSI, H⟩
   icases bigSepL2_lookup_left hi $$ H with ⟨%Φ, %-, H⟩
-  iapply cwp_not_stuck
+  iapply pwp_not_stuck
   isplitl [HSI]
   · iexact HSI
   · iexact H
@@ -160,7 +166,8 @@ theorem wptp_result {n : Nat} {es es' : List Expr} {σ σ' : State} {obs : List 
   imod wptp_steps h $$ H with ⟨%nt, HSI, H⟩
   rw [List.cons_append]
   icases bigSepL2_cons.1 $$ H with ⟨Hwp, -⟩
-  imod cwp_value_inv $$ Hwp with HΦ
+  imod (wpPre_fp_value (W := fun a => pwp S d ∅ ⊥ a.1 a.2.1 a.2.2) pwp_empty_fp).1 $$ Hwp
+    with HΦ
   imodintro
   isplitl [HSI]
   · iexact HSI
@@ -190,7 +197,8 @@ theorem wptp_postconditions {es : List Expr} {Φs : List (Val → PROP)} :
         trivial
       | some v =>
         obtain rfl := coe_of_toVal_eq_some h
-        imod cwp_value_inv $$ Hwp with HΦ
+        imod (wpPre_fp_value (W := fun a => pwp S d ∅ ⊥ a.1 a.2.1 a.2.2) pwp_empty_fp).1 $$ Hwp
+    with HΦ
         imodintro
         simp only [Option.elim_some]
         iexact HΦ

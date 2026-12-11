@@ -2,7 +2,7 @@ import NoStepIndex.Inv.FUpd
 import NoStepIndex.Fixpoint.BIFix
 import Iris.ProgramLogic.Language
 
-/-! # The step functional, the closed weakest precondition and total correctness
+/-! # The step functional and total correctness
 
 This file is the layer below the weakest precondition of the development, `gwp` and its
 abbreviation `pwp` (`NoStepIndex/Program/WeakestPre.lean`), which proofs use. It contains:
@@ -12,21 +12,20 @@ abbreviation `pwp` (`NoStepIndex/Program/WeakestPre.lean`), which proofs use. It
   `docs/positive-recursion-and-wp-inside-invariants.md`, §1 and §6): the step functional of
   Iris's weakest precondition with every later modality dropped. `WeakestPre.lean` uses it for
   the steps of the program, with its monotonicity in the world (`wpPre_mono_world`) and its laws
-  for any fixed point and any pre-fixed point (`wpPre_fp_*`);
-* `cwp S d E e Φ`, its *greatest* fixed point: the internal closed weakest precondition for
-  which adequacy is proved (`NoStepIndex/Program/Adequacy.lean`,
-  `NoStepIndex/Tower/Adequacy.lean`). It is `pwp` against the empty interface at the empty
-  hypothesis (`pwp_empty`), and only the rules that adequacy and that identification need are
-  stated for it, among them one-step preservation (`cwp_step_inv`);
+  for any fixed point and any pre-fixed point (`wpPre_fp_*`). The weakest precondition against
+  the empty interface at the empty hypothesis is a fixed point (`pwp_empty_fp`), and adequacy
+  (`NoStepIndex/Program/Adequacy.lean`, `NoStepIndex/Tower/Adequacy.lean`) is proved from the
+  laws of a fixed point, among them one-step preservation (`wpPre_fp_step_inv`);
 * `twp S d E e Φ`, its *least* fixed point: the weakest precondition for total correctness,
   with its rules (including reuse over a larger domain, `twp_lift_domain` and
   `twp_mono_domain`, the "theorem of reuse under extension" that note 1, §5 asks of a program
-  logic), and it gives `cwp` (`twp_cwp`); its adequacy is in
-  `NoStepIndex/Program/TotalAdequacy.lean` and `NoStepIndex/Tower/Adequacy.lean`.
+  logic). It gives the weakest precondition against every interface (`twp_gwp`, in
+  `WeakestPre.lean`); its adequacy is in `NoStepIndex/Program/TotalAdequacy.lean` and
+  `NoStepIndex/Tower/Adequacy.lean`.
 
 Iris's guarded recursion and Löb induction are replaced by the Knaster–Tarski principles of
-`Fixpoint/BIFix.lean`: coinduction for `cwp` and induction for `twp`. Masks are relative to the
-domain: forked threads run at the mask `S`, the whole domain.
+`Fixpoint/BIFix.lean`: induction for `twp` here, coinduction for `pwp` in `WeakestPre.lean`.
+Masks are relative to the domain: forked threads run at the mask `S`, the whole domain.
 
 The languages are Iris-Lean's (`Iris.ProgramLogic.Language`), with its evaluation contexts
 (`Language.Context`), atomicity (`Language.Atomic`) and pure steps. The state interpretation
@@ -53,19 +52,19 @@ variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG P
 /-! ## The step functional -/
 
 /-- The step functional of the weakest precondition over the domain `S` at the decoder `d`, for
-a family `cwp` indexed by a mask, an expression and a postcondition. A value runs the masked
+a family `W` indexed by a mask, an expression and a postcondition. A value runs the masked
 update into its postcondition. A non-value is reducible in every state allowed by the state
 interpretation, and after any step the family holds of the reduct at the same mask and of every
 forked thread at the mask `S` (masks are relative to the domain). -/
-def wpPre (S : NSet Nm) (d : K → PROP) (cwp : NSet Nm × Expr × (Val → PROP) → PROP) :
+def wpPre (S : NSet Nm) (d : K → PROP) (W : NSet Nm × Expr × (Val → PROP) → PROP) :
     NSet Nm × Expr × (Val → PROP) → PROP
   | (E, e, Φ) =>
     match toVal e with
     | some v => fupd S d E E (Φ v)
     | none => iprop(∀ σ, stateInterp σ -∗ fupd S d E NSet.empty
         iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
-          fupd S d NSet.empty E iprop(stateInterp σ₂ ∗ cwp (E, e₂, Φ) ∗
-            [∗list] ef ∈ efs, cwp (S, ef, forkPost))))
+          fupd S d NSet.empty E iprop(stateInterp σ₂ ∗ W (E, e₂, Φ) ∗
+            [∗list] ef ∈ efs, W (S, ef, forkPost))))
 
 variable {S : NSet Nm} {d : K → PROP}
 
@@ -156,7 +155,9 @@ end wpPre
 /-! ## Rules of any fixed point
 
 The rules that only unfold the weakest precondition hold of any fixed point `W` of the step
-functional; they are proved once here, for `cwp` and `twp` alike. -/
+functional; they are proved once here, for `twp` and for the weakest precondition against the
+empty interface at the empty hypothesis (`pwp_empty_fp`, `NoStepIndex/Program/WeakestPre.lean`)
+alike. -/
 
 section fixedPoint
 
@@ -335,63 +336,6 @@ theorem wpPre_fp_pure_steps [Inhabited State] {n : Nat} (hpure : e₁ -ᵖ->^[n]
 
 end preFixedPoint
 
-/-! ## The closed weakest precondition: the greatest fixed point
-
-`cwp` is the plain greatest fixed point of the step functional: the closed weakest precondition
-for which adequacy is proved (`NoStepIndex/Program/Adequacy.lean`). It is `pwp` against the empty
-interface at the empty hypothesis (`pwp_empty`, in `NoStepIndex/Program/WeakestPre.lean`), and
-proofs use `pwp`; only the rules that adequacy and that identification need are stated here. -/
-
-/-- The closed weakest precondition over the domain `S` at the decoder `d`: the greatest fixed
-point of the step functional. -/
-def cwp (S : NSet Nm) (d : K → PROP) (E : NSet Nm) (e : Expr) (Φ : Val → PROP) : PROP :=
-  gfp (wpPre S d) (E, e, Φ)
-
-section cwp
-
-variable {E E₁ E₂ : NSet Nm} {e e₂ : Expr} {v : Val} {Φ : Val → PROP}
-
-omit [BIAffine PROP] in
-/-- `cwp` is a fixed point of the step functional. -/
-theorem cwp_unfold :
-    cwp S d E e Φ ⊣⊢ wpPre S d (fun a => cwp S d a.1 a.2.1 a.2.2) (E, e, Φ) :=
-  gfp_unfold wpPre_mono _
-
-omit [BIAffine PROP] in
-/-- Coinduction: a family that is a post-fixed point of the step functional is below `cwp`. -/
-theorem cwp_coind {X : NSet Nm × Expr × (Val → PROP) → PROP}
-    (h : ∀ a, X a ⊢ wpPre S d X a) : X (E, e, Φ) ⊢ cwp S d E e Φ :=
-  gfp_coind h _
-
-omit [BIAffine PROP] in
-/-- Unfolding `cwp` at a non-value. -/
-theorem cwp_of_toVal_none (h : toVal e = none) :
-    cwp S d E e Φ ⊣⊢ iprop(∀ σ, stateInterp σ -∗ fupd S d E NSet.empty
-      iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
-        fupd S d NSet.empty E iprop(stateInterp σ₂ ∗ cwp S d E e₂ Φ ∗
-          [∗list] ef ∈ efs, cwp S d S ef forkPost))) :=
-  cwp_unfold.trans (.of_eq (wpPre_of_toVal_none h))
-
-omit [BIAffine PROP] in
-/-- At a value, `cwp` gives the postcondition after a masked update. -/
-theorem cwp_value_inv : cwp S d E (ofVal v : Expr) Φ ⊢ fupd S d E E (Φ v) :=
-  cwp_unfold.1.trans (BiEntails.of_eq (wpPre_of_toVal_some (toVal_coe v))).1
-
-/-- For an atomic expression, the masks may change around it. -/
-theorem cwp_atomic [Atomic (State := State) .WeaklyAtomic e] :
-    fupd S d E₁ E₂ (cwp S d E₂ e fun v => fupd S d E₂ E₁ (Φ v)) ⊢ cwp S d E₁ e Φ :=
-  wpPre_fp_atomic (fun _ => gfp_unfold wpPre_mono _)
-
-/-- One-step preservation: a step of the expression preserves the weakest precondition, with
-the forked threads' weakest preconditions at the mask `S`. -/
-theorem cwp_step_inv {σ σ₂ : State} {obs : List Obs} {efs : List Expr}
-    (hstep : (e, σ) -<obs>-> (e₂, σ₂, efs)) :
-    stateInterp σ ∗ cwp S d E e Φ ⊢ fupd S d E E iprop(stateInterp σ₂ ∗ cwp S d E e₂ Φ ∗
-      [∗list] ef ∈ efs, cwp S d S ef forkPost) :=
-  wpPre_fp_step_inv (fun _ => gfp_unfold wpPre_mono _) hstep
-
-end cwp
-
 /-! ## Total correctness: the least fixed point -/
 
 /-- The weakest precondition for total correctness over the domain `S` at the decoder `d`: the
@@ -500,11 +444,6 @@ theorem twp_pure_step [Inhabited State] (hpure : e₁ -ᵖ-> e₂) :
 theorem twp_pure_exec [Inhabited State] {φ : Prop} {n : Nat} [h : PureExec φ n e₁ e₂]
     (hφ : φ) : twp S d E e₂ Φ ⊢ twp S d E e₁ Φ :=
   wpPre_fp_pure_steps (fun _ => (lfp_unfold wpPre_mono _).2) (h.pureExec hφ)
-
-omit [BIAffine PROP] in
-/-- Total correctness implies partial correctness. -/
-theorem twp_cwp : twp S d E e Φ ⊢ cwp S d E e Φ :=
-  lfp_le_gfp wpPre_mono _
 
 end twp
 
