@@ -163,7 +163,7 @@ theorem fork_spec (hP : Contains P parentCode) (hB : Contains P procBCode)
   iintro HA1
   -- `store a0 k0 20`, the ordinary step after the deposit: the child is runnable, and its state
   -- invariant holds the token
-  iapply step_store_fupd_ex (V := V) (W := wpPre (cut 1) (dec D) V) (fun _ => .rfl) (v := 0)
+  iapply step_store_fupd_exists (V := V) (W := wpPre (cut 1) (dec D) V) (fun _ => .rfl) (v := 0)
     (x := 1) (E' := NSet.diff (cut 1) (nspace 0 Nst)) i48
   imod stInv_acc $$ Hst with ⟨⟨%s, Hs, -⟩, Hclose⟩
   imodintro

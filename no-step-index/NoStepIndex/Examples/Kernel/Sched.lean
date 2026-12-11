@@ -438,7 +438,7 @@ theorem release_spec (hP : Contains P releaseCode)
   iframe Hpc Hie Ha0
   iintro ⟨Hpc, Hie, Ha0⟩
   iapply hWV
-  iapply step_store_fupd_ex hstep (v := 0) (x := p) (E' := NSet.diff (cut 1) (nspace 0 Nst)) i20
+  iapply step_store_fupd_exists hstep (v := 0) (x := p) (E' := NSet.diff (cut 1) (nspace 0 Nst)) i20
   imod stInv_acc $$ Hst with ⟨⟨%s, Hs, Hor⟩, Hclose⟩
   icases Hor with (⟨%hs, HAp'⟩ | %hs)
   · iexfalso
@@ -499,7 +499,7 @@ theorem try_spec {p base next : Nat} (hP : Contains P (tryCode p base next sw))
   iintro ⟨Hpc, Hie, Hk0⟩
   iapply hWV
   -- `casi a0 k0 20 0 1`, with the state invariant of `p` opened
-  iapply step_casi_fupd_ex hstep (v := va) (x := p) (E' := NSet.diff (cut 1) (nspace 0 Nst)) i1
+  iapply step_casi_fupd_exists hstep (v := va) (x := p) (E' := NSet.diff (cut 1) (nspace 0 Nst)) i1
   imod stInv_acc $$ Hst with ⟨⟨%s, Hs, Hor⟩, Hclose⟩
   imodintro
   icases Hor with (⟨%hs, HAp⟩ | %hs)

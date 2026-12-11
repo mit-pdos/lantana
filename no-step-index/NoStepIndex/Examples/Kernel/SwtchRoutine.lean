@@ -27,7 +27,7 @@ The exchange cannot happen before the `store`: the record of `old` says that its
 the return address, which is true only after the `store`. It cannot happen after the `load`,
 which reads the target's save cell, held by the target's record in the store. So it is at the
 `store`, after its write, or at the `load`, before its read. Here it is at the `load`, whose rule
-`step_load_fupd_ex` chooses the content of the target's save cell once the store is open.
+`step_load_fupd_exists` chooses the content of the target's save cell once the store is open.
 
 `store_wp_routine` is `store_wp` for the routine. -/
 
@@ -96,7 +96,7 @@ theorem routine_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : 
   iintro ⟨Hpc, Hie, Hra, Ha0, Hold⟩
   iright
   -- `load ra t0 0`, with the store opened: the logical switch
-  iapply step_load_fupd_ex pwp_hstep (rd := .ra) (rb := .t0) (off := 0) (v := aret) (x := new)
+  iapply step_load_fupd_exists pwp_hstep (rd := .ra) (rb := .t0) (off := 0) (v := aret) (x := new)
     (E' := NSet.diff E (nspace b N)) hr.load
   imod store_acc hTS hE $$ HR with ⟨Hst, Hclose⟩
   icases slots_exchange hold hnew $$ [Hst HB HA] with ⟨HAo, HBn, ⟨%m, Hmn, Hresn⟩, Hback⟩

@@ -207,7 +207,7 @@ theorem acquire_spec (hP : Contains P acquireCode) {p h ret : Nat} {Φ : Empty �
     iexact H
   iintro ⟨%ha, Hpc, Hie, ⟨%va, Ha0⟩, Hk0, Hra, #HL, HK⟩
   subst ha
-  iapply step_casi_fupd_ex gwp_hstep (v := va) (x := p) (E' := NSet.diff (cut 1) (nspace 0 Nlk))
+  iapply step_casi_fupd_exists gwp_hstep (v := va) (x := p) (E' := NSet.diff (cut 1) (nspace 0 Nlk))
     i30
   imod lockInv_acc $$ HL with ⟨⟨%m, Hl, Hor⟩, Hclose⟩
   imodintro
@@ -274,7 +274,7 @@ theorem release_spec {a : Nat} (hP : Contains P (releaseCode a)) {p h : Nat}
   iapply step_li gwp_hstep (v := va) i0
   iframe Hpc Hie Ha0
   iintro ⟨Hpc, Hie, Ha0⟩
-  iapply step_store_fupd_ex gwp_hstep (v := 0) (x := p) (E' := NSet.diff (cut 1) (nspace 0 Nlk))
+  iapply step_store_fupd_exists gwp_hstep (v := 0) (x := p) (E' := NSet.diff (cut 1) (nspace 0 Nlk))
     i1
   imod lockInv_acc $$ HL with ⟨⟨%m, Hl, Hor⟩, Hclose⟩
   icases Hor with (⟨%hm, Hres'⟩ | %hm)

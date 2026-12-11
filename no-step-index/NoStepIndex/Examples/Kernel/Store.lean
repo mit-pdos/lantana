@@ -611,7 +611,7 @@ theorem swtch_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : ME
   obtain rfl : Φ = post0 := post_eq Φ
   have hTS : NSet.Subset (nspace b N) (NSet.union (cut b) (nspace b N)) :=
     fun _ hk => Or.inr hk
-  iapply step_swtch_fupd_ex pwp_hstep (r := aret) (x := old) (y := new) (m₁ := v)
+  iapply step_swtch_fupd_exists pwp_hstep (r := aret) (x := old) (y := new) (m₁ := v)
     (E' := NSet.diff E (nspace b N)) hi
   imod store_acc hTS hE $$ HR with ⟨Hst, Hclose⟩
   icases slots_exchange hold hnew $$ [Hst HB HA] with ⟨HAo, HBn, ⟨%m, Hmn, Hresn⟩, Hback⟩
