@@ -14,6 +14,8 @@ ghost state `G`), at any rank type `I` and any application labels `U`:
 * `pwp_adequacy_heap`: a judgment over any domain `S`, at any decoder `d`, at the mask `S`; the
   initial base is the authority of the empty heap, `(HeapCam.auth (heapOf default), unit)`
   (`pwp_adequacy`);
+* `twp_total_heap`: the same for the total weakest precondition: the run of `e` from the empty
+  heap terminates (`twp_total`);
 * `pwpAt_adequacy_heap`: a judgment at a level `b`, at the decoder of the instance `InvGS`
   (`pwpAt_adequacy`);
 * `pwpAt_adequacy_tokFree`: the same from the free registries `tokFree []`, when `G` contains the
@@ -59,6 +61,17 @@ theorem pwp_adequacy_heap {S : NSet (IName I)}
   have hx : ✓ ((HeapCam.auth (heapOf default), unit) : HeapCam Loc (Option Val) × G) :=
     ⟨HeapCam.auth_valid _, unit_valid⟩
   pwp_adequacy hx (sep_emp.2.trans ((sep_mono_right h).trans fupd_intro)) es' σ' hsteps
+
+/-- **Termination from the empty heap, over any domain.** A closed total weakest precondition
+over the domain `S`, at the decoder `d`, at the mask `S`, terminates from the empty heap: the
+thread pool `[e]` is strongly normalizing (`twp_total` from the authority of the empty heap). -/
+theorem twp_total_heap {S : NSet (IName I)}
+    {d : Label I (HeapCam Loc (Option Val) × G) U → IProp I (HeapCam Loc (Option Val) × G) U}
+    {Φ : Val → IProp I (HeapCam Loc (Option Val) × G) U} (h : ⊢ twp S d S e Φ) :
+    Relation.StronglyNormalizing ErasedStep ([e], (default : State)) :=
+  have hx : ✓ ((HeapCam.auth (heapOf default), unit) : HeapCam Loc (Option Val) × G) :=
+    ⟨HeapCam.auth_valid _, unit_valid⟩
+  twp_total hx (sep_emp.2.trans ((sep_mono_right h).trans fupd_intro))
 
 /-- **Adequacy from the empty heap, at a level.** A closed judgment at the level `b` (against the
 empty interface, at the empty hypothesis, at the mask `cut b`), at the decoder of the instance

@@ -13,6 +13,7 @@ import NoStepIndex.Fixpoint.BIFix
 import NoStepIndex.Fixpoint.Descent
 import NoStepIndex.Fixpoint.GPaco
 import NoStepIndex.Fixpoint.Reflection
+import NoStepIndex.Fixpoint.Robust
 import NoStepIndex.Fixpoint.Simulation
 -- World satisfaction, the masked update and invariants over an abstract registry
 import NoStepIndex.Inv.Registry
@@ -35,6 +36,7 @@ import NoStepIndex.Program.Link
 import NoStepIndex.Program.WeakestPre
 import NoStepIndex.Program.Adequacy
 import NoStepIndex.Program.Implements
+import NoStepIndex.Program.Claims
 import NoStepIndex.Program.Compose
 import NoStepIndex.Program.Heap
 import NoStepIndex.Program.HeapLang.Basic
@@ -46,6 +48,7 @@ import NoStepIndex.Program.HeapLang.Tactics
 import NoStepIndex.Program.HeapLang
 import NoStepIndex.Program.Tokens
 import NoStepIndex.Program.Total.Adequacy
+import NoStepIndex.Program.Total.Claims
 -- The tower: the model
 import NoStepIndex.Tower.Rank
 import NoStepIndex.Tower.World
@@ -74,6 +77,7 @@ import NoStepIndex.Tower.Compose
 import NoStepIndex.Tower.Level
 import NoStepIndex.Tower.HeapAdequacy
 import NoStepIndex.Tower.Stored
+import NoStepIndex.Tower.Claims
 -- The logic of scopes
 import NoStepIndex.Scoped.Instance
 -- Examples: Basics
@@ -99,6 +103,8 @@ import NoStepIndex.Examples.Library.WithLock
 import NoStepIndex.Examples.Library.ModifyOnWithLock
 import NoStepIndex.Examples.Library.TaskQueue
 import NoStepIndex.Examples.Library.TaskQueueClient
+-- Examples: Claims
+import NoStepIndex.Examples.Claims.StoredTask
 -- Examples: Compose
 import NoStepIndex.Examples.Compose.MixedFixpoint
 import NoStepIndex.Examples.Compose.TaskQueueLock
