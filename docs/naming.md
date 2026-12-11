@@ -12,17 +12,17 @@ The names of the Rocq development do not constrain Lean names (`docs/rocq.md`, �
 | Kind | Convention | Examples |
 |---|---|---|
 | Types, structures, classes; Prop- and Type-valued definitions | UpperCamelCase | `Model.Obligation`, `TrProp`, `Model.Obligation.Step`, `Cfg.Active`, `Model.ChownRel` |
-| Other definitions and abbreviations | lowerCamelCase | `lwp.pre`, `lwpCut`, `guar`, `historyInterp`, `MonoListP.authOwn` |
+| Other definitions and abbreviations | lowerCamelCase | `lwp.pre`, `lwpI`, `guar`, `historyInterp`, `MonoListP.authOwn` |
 | Constructors, data fields | lowerCamelCase | `Exp.chooseNat`, `LantanaGS.forkPost` |
-| Theorems, Prop fields | snake_case | `lwp_mono`, `Obl.fuel_lt_set`, `IntoGuar.into_guar` |
-| Instances | lowerCamelCase head, then a suffix after underscores | `elimModalFupdLwp_wrongMask`, `lwpCut_hasRank`; anonymous ones get Lean's names |
+| Theorems, Prop fields | snake_case | `lwp_mono`, `Obl.fuel_lt_set`, `IntoGuarAt.into_guar` |
+| Instances | lowerCamelCase head, then a suffix after underscores | `elimModalFupdLwp_wrongMask`, `isTask_hasRank`; anonymous ones get Lean's names |
 | Hypotheses | Lean ones lowercase (`h`, `hΩ`); Iris ones capitalised (`H`, `Hσ`) | |
 
 Theorem names:
 
 - **Definitions keep their spelling.** A lowerCamelCase definition keeps its spelling inside a
   theorem name, and an UpperCamelCase one is written in lowerCamelCase: `lwp.step_mono`,
-  `regStateFull_open`, `Obligations.stayOrStep_trans` (about `StayOrStep`),
+  `historyInterp_wf`, `Obligations.stayOrStep_trans` (about `StayOrStep`),
   `isSome_toVal_of_baseStep`.  A name is not split into snake_case words: `reg_state_full` would
   be wrong for `regStateFull`.  A definition's name is not abbreviated either:
   `strongFair_iff_weakFair_of_convex`, not `sf_iff_wf_of_convex`; `obligations` and `witnesses`,
@@ -44,7 +44,7 @@ Theorem names:
   | `subset` (`⊆`) | `subseteq` |
   | `mul`, `pow` (`*`, `^`) | `mult`, `expn` |
 
-  The vocabulary also holds for the names of instances (`intoGuar_exists_visible`) and of
+  The vocabulary also holds for the names of instances (`intoGuarAt_exists_visible`) and of
   definitions (`TrProp.forall`).  The worked examples of a module are `example_…`
   (`GuaranteeInfer.example_iprop`).
 - **Relations.** A name says `le` for `≤`, and `subset` for `⊆`
@@ -78,14 +78,14 @@ Theorem names:
 
 Instance names follow the instance of Iris-Lean they correspond to:
 
-- an instance of a proof-mode class, or of an inference class such as `IntoGuar`, is
-  `class_subject`: `elimModal_mupd`, `fromModal_mupd`, `intoGuar_forall`, as Iris-Lean's
+- an instance of a proof-mode class, or of an inference class such as `IntoGuarAt`, is
+  `class_subject`: `elimModal_mupd`, `fromModal_mupd`, `intoGuarAt_forall`, as Iris-Lean's
   `elimModal_bupd` and `frame_fupd`;
 - the instances for `lWP` are those of Iris-Lean's `WP` with `Lwp` for `Wp`:
   `elimModalBupdLwp`, `frameLwp`, `elimModalFupdLwp_wrongMask`, as `elimModalBupdWp` and
   `frameWp`;
 - an instance that states a property of a definition is `subject_class`:
-  `Par.below_persistent`, `taskAt_persistent`, `Par.kids_hasRank`, as Iris-Lean's
+  `Par.below_persistent`, `isHandoff_persistent`, `Par.kids_hasRank`, as Iris-Lean's
   `affinely_persistent`.
 
 ## 2. Lantana's choices
@@ -94,17 +94,19 @@ Instance names follow the instance of Iris-Lean they correspond to:
   - The rules of the modalities are flat, as Iris-Lean's `wp_*`, `fupd_*` and `bupd_*`:
     `lwp_mono`, `lwp_bind`, `lwp_frame_left`, `mupd_*`.
   - A coinduction principle is `subject_coind`, as `gfp_coind` of the fixpoints: `lwp_coind`,
-    `lwp_coind_plain`, `lwp_coind_le`, `guar_gfp_coind`, and the tactic `lwp_coind`.
+    `lwp_coind_plain`, `lwp_coind_le`, `guar_gfp_coind`, and the tactic `lwp_coind`.  One at
+    the Lean level is `subject_cofix`, as the library's `gpaco_cofix`: `lwp_cofix`,
+    `lwp_cofix_indexed`, `lwpI_cofix`.
   - Among the lifting lemmas, `_fupd` is the form with fancy updates around the step, as Iris's
     `wp_lift_step_fupd` (`lwp_lift_step_fupd`), and `_mupd` the form with a model update in
-    front of the step (`lwp_lift_step_gen_fupd_mupd`).  A lift over a cut is `lwp_lift_cut`,
-    with the suffixes `_wand`, `_full` and `_layer` (`lwp_lift_cut_layer`) and `_reg` for the
-    judgment that registers (`lwp_lift_cut_reg`).
+    front of the step (`lwp_lift_step_gen_fupd_mupd`).
+  - A rule of the judgment against an interface is the rule of `lWP` with `lwpI` for `lwp`
+    (`lwpI_bind`, `lwpI_frame_left`, `lwpI_cofix_indexed`).
   - The construction of `lWP` lives under `lwp.`, as Iris-Lean's `wp.pre`: `lwp.step`,
     `lwp.pre`, `lwp.liftTerm`.  The uncurried construction is under `lwp.Internal`, as
     Iris-Lean's `twp.Internal`: `Args`, `pre'`, `pre'_mono`.
 - **Assertions and predicates.**
-  - An IProp-valued definition is lowerCamelCase: `guar`, `lwpCut`, `regStateCut`.
+  - An IProp-valued definition is lowerCamelCase: `guar`, `guarAt`, `taskAt`, `regStateFull`.
   - `TrProp C = Trace C → Prop` is an assertion type, like `IProp` (or Mathlib's `Set`), so
     its definitions are lowerCamelCase: `isBehavior`, `schedule`, `stepOfInfOften`,
     `Fairness.Action.strongFair`/`weakFair`, `AttemptGrant.fair`/`isCounter`/`certain`.
@@ -136,14 +138,14 @@ Instance names follow the instance of Iris-Lean they correspond to:
     `FairWitId`, `FairWitIds`, `FairWitMap`, beside `ThreadId` and `ThreadMap`.  A plural is
     not abbreviated (`Fair.witnesses`, `Wit.layers`).
 - **Ranks.**
-  - An instance that gives the rank of a definition is `subject_hasRank` (`lwpCut_hasRank`,
-    `Par.kids_hasRank`, `setTask_hasRank`), and a lemma that a definition fits at a rank is
-    `fits_subject` (`fits_lwpCutReg`, `fits_regEntryInterp`).
-  - A rank is `r`, `s` or `t`; the bound of a cut is `b`, and the rank of the tasks that a
-    library stores is `rt`, a parameter of the library (`Handoff.taskAt rt …`) that a client
-    fixes (`HandoffClient.taskRank`).
-  - The interpretation of the labels comes before the domain, and both before the other
-    classes: `[InvGS GF] [InvDomain GF] [ModelGS Idx GF]`.
+  - An instance that gives the rank of a definition is `subject_hasRank` (`isTask_hasRank`,
+    `Par.kids_hasRank`, `flagInv_hasRank`), and a lemma that a definition fits at a rank is
+    `fits_subject` (the library's `fits_floor`).
+  - A rank is `r`, `s` or `t`, and the rank of the tasks that a library stores is `rt`, a
+    parameter of the library (`Handoff.isTask rt …`) that a client fixes
+    (`HandoffClient.taskRank`).
+  - The interpretation of the labels comes before the other classes:
+    `[InvGS GF] [ModelGS Idx GF]`.
 - **Ghost-state classes:** `…G` for a bundle of `inG`s (`MonoListPG`, `HandoffG`), `…GS` with
   its ghost names (`InvHeapGS`), and `…GpreS` before allocation (`InvHeapGpreS`).
 - **Namespace constants** are `fooN`, from their label (Iris-Lean's `ticketLockN`):
