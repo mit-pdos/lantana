@@ -26,13 +26,12 @@ process `1` runs `procB`. The contexts, payloads and boot are those of `Examples
 
 **The initialisation** (`CoopCode.wp`). The initial state `coopInit` has every cell, all `0`
 except `tp` of hart `h` (`sctxAddr h`) and the save cells of the processes (`procA`, `procB`).
-From its cells, the two state invariants are allocated (rank `0`, both processes runnable, each
-with `tokA` of its context), then the store (rank `1`, in the namespace `storeN`): the
-schedulers' slots hold `tokA`, the processes' their initial records with `tokB`. `boot_spec` gives
-`kwp` for `boot`, and `store_wp`, with an implementation of the switch, a weakest precondition
-against the empty interface at the empty hypothesis over `coopDom = cut 1 ∪ nspace 1 storeN`.
-This holds for every program of the cooperative kernel whose switch points `Sw` have an
-implementation (`SwtchLinked`); `coop_wp` is the instance at `coopProg` with `swtch_linked`.
+The initialisation of `Boot.lean` (`boot_wp`) allocates the two state invariants (rank `0`, both
+processes runnable, each with `tokA` of its context) and the store (rank `1`, in the namespace
+`storeN`), whose processes' slots hold their initial records with `tokB`, and gives a weakest
+precondition against the empty interface at the empty hypothesis over
+`coopDom = cut 1 ∪ nspace 1 storeN`. This holds for every program of the cooperative kernel whose
+switch points `Sw` have an implementation (`SwtchLinked`).
 
 **Safety** (`CoopCode.safe`, and its instance `coop_safe`): in the closed world (no application
 labels, `coopDec`), however the two harts interleave, no thread of any configuration reachable
@@ -355,50 +354,28 @@ def coopInit : MState := fun c => some (coopVal c)
 theorem coopInit_eq {l : Cell} {v : Nat} (h : coopInit l = some v) : v = coopVal l :=
   (Option.some.inj h).symm
 
-/-- The cells the initialisation uses, in its order: for each hart, its scheduler's resources and
-the two tokens of its scheduler's context; for each process, its state cell and `tokA` of its
-context (the state invariant), its save cell and `tokB` (its slot in the store); the private cells
-of the processes. -/
+/-- The cells the initialisation uses, in its order: the schedulers' (`schedCells`); for each
+process, its state cell and `tokA` of its context (the body of its state invariant), its save cell
+and `tokB` (its slot in the store); the private cells of the processes. -/
 abbrev coopCells : List Cell :=
-  [.pc 0, .ie 0, .epc 0, .reg 0 .a0, .reg 0 .t0, .reg 0 .k0, .reg 0 .ra, .reg 0 .tp,
-    .mem (curAddr 0), .mem (sctxAddr 0), .ghost (2 * sctxAddr 0 + 1), .ghost (2 * sctxAddr 0),
-    .pc 1, .ie 1, .epc 1, .reg 1 .a0, .reg 1 .t0, .reg 1 .k0, .reg 1 .ra, .reg 1 .tp,
-    .mem (curAddr 1), .mem (sctxAddr 1), .ghost (2 * sctxAddr 1 + 1), .ghost (2 * sctxAddr 1),
-    .mem (stateAddr 0), .ghost (2 * ctxAddr 0), .mem (stateAddr 1), .ghost (2 * ctxAddr 1),
-    .mem (ctxAddr 0), .ghost (2 * ctxAddr 0 + 1), .mem (ctxAddr 1), .ghost (2 * ctxAddr 1 + 1),
-    .mem (cntAddr 0), .mem (cntAddr 1), .mem (auxAddr 1)]
+  schedCells ++
+    [.mem (stateAddr 0), .ghost (2 * ctxAddr 0), .mem (stateAddr 1), .ghost (2 * ctxAddr 1),
+      .mem (ctxAddr 0), .ghost (2 * ctxAddr 0 + 1), .mem (ctxAddr 1), .ghost (2 * ctxAddr 1 + 1),
+      .mem (cntAddr 0), .mem (cntAddr 1), .mem (auxAddr 1)]
 
 /-- **The initialisation**, for every program of the cooperative kernel (`CoopCode P sw`) whose
-switch at `sw` is a switch point of `Sw` with an implementation (`hlink`). From the initial cells,
-allocate the two state invariants (rank `0`, with both processes runnable) and the store (rank
-`1`: the processes' slots hold their initial records, from `procA_resume` and `procB_resume`; the
-schedulers' slots hold `tokA`); `boot` is then safe against the interface (`boot_spec`), hence a
-weakest precondition against the empty interface at the empty hypothesis over `coopDom`
-(`store_wp`). Nothing here depends on the code at the switch points. -/
+switch at `sw` is a switch point of `Sw` with an implementation (`hlink`): `boot_wp`, with both
+processes runnable, and in the processes' slots their initial records, from `procA_resume` and
+`procB_resume`. Nothing here depends on the code at the switch points. -/
 theorem CoopCode.wp [Stratified D] (hP : CoopCode P sw) (hSw : Sw sw)
     (hlink : SwtchLinked 1 D P Sw coopCs coopPay storeN) {Φ : Empty → KProp Nat U} :
     iprop([∗list] l ∈ coopCells, ∃ v, ⌜coopInit l = some v⌝ ∗ l ↦ₘ v) ⊢
       fupd coopDom (dec D) coopDom coopDom
         (pwp coopDom (dec D) ∅ ⊥ coopDom (.boot : MExpr P) Φ) := by
-  iintro ⟨⟨%v1, %e1, Hpc0⟩, ⟨%v2, %e2, Hie0⟩, ⟨%ve, -, Hepc0⟩, ⟨%v3, -, Ha00⟩, ⟨%v4, -, Ht00⟩,
-    ⟨%v5, -, Hk00⟩, ⟨%v6, -, Hra0⟩, ⟨%v7, %e7, Htp0⟩, ⟨%v8, -, Hcur0⟩, ⟨%v9, -, Hsv0⟩,
-    ⟨%v10, %e10, HB0⟩, ⟨%v11, %e11, HA0⟩,
-    ⟨%w1, %f1, Hpc1⟩, ⟨%w2, %f2, Hie1⟩, ⟨%we, -, Hepc1⟩, ⟨%w3, -, Ha01⟩, ⟨%w4, -, Ht01⟩,
-    ⟨%w5, -, Hk01⟩, ⟨%w6, -, Hra1⟩, ⟨%w7, %f7, Htp1⟩, ⟨%w8, -, Hcur1⟩, ⟨%w9, -, Hsv1⟩,
-    ⟨%w10, %f10, HB1⟩, ⟨%w11, %f11, HA1⟩,
-    ⟨%s0, %g0, Hst0⟩, ⟨%t0, %k0, HAp0⟩, ⟨%s1, %g1, Hst1⟩, ⟨%t1, %k1, HAp1⟩,
+  refine bigSepL_append.1.trans ?_
+  iintro ⟨Hsched, ⟨%s0, %g0, Hst0⟩, ⟨%t0, %k0, HAp0⟩, ⟨%s1, %g1, Hst1⟩, ⟨%t1, %k1, HAp1⟩,
     ⟨%c0, %d0, Hctx0⟩, ⟨%u0, %j0, HBp0⟩, ⟨%c1, %d1, Hctx1⟩, ⟨%u1, %j1, HBp1⟩,
     ⟨%n0, -, Hc0⟩, ⟨%n1, -, Hc1⟩, ⟨%x1, -, Hx1⟩, -⟩
-  obtain rfl : v1 = aSched := coopInit_eq e1
-  obtain rfl : v2 = 0 := coopInit_eq e2
-  obtain rfl : v7 = sctxAddr 0 := coopInit_eq e7
-  obtain rfl : v10 = 0 := coopInit_eq e10
-  obtain rfl : v11 = 0 := coopInit_eq e11
-  obtain rfl : w1 = aSched := coopInit_eq f1
-  obtain rfl : w2 = 0 := coopInit_eq f2
-  obtain rfl : w7 = sctxAddr 1 := coopInit_eq f7
-  obtain rfl : w10 = 0 := coopInit_eq f10
-  obtain rfl : w11 = 0 := coopInit_eq f11
   obtain rfl : s0 = 0 := coopInit_eq g0
   obtain rfl : t0 = 0 := coopInit_eq k0
   obtain rfl : s1 = 0 := coopInit_eq g1
@@ -407,59 +384,28 @@ theorem CoopCode.wp [Stratified D] (hP : CoopCode P sw) (hSw : Sw sw)
   obtain rfl : u0 = 0 := coopInit_eq j0
   obtain rfl : c1 = aProcB := coopInit_eq d1
   obtain rfl : u1 = 0 := coopInit_eq j1
-  have hst : NSet.Subset (nspace (0 : Nat) stateN) coopDom := fun k hk =>
-    Or.inl (nspace_subset_cut Nat.zero_lt_one k hk)
-  have hstore : NSet.Subset (nspace (1 : Nat) storeN) coopDom := fun _ hk => Or.inr hk
-  -- the state invariants: both processes runnable
-  imod stInv_alloc (D := D) (E := coopDom) (fun l => exists_not_mem l) hst 0 $$ [Hst0 HAp0]
-    with #HI0
-  · iexists 0
-    iframe Hst0
-    ileft
-    iframe HAp0
-    ipureintro; rfl
-  imod stInv_alloc (D := D) (E := coopDom) (fun l => exists_not_mem l) hst 1 $$ [Hst1 HAp1]
-    with #HI1
-  · iexists 0
-    iframe Hst1
-    ileft
-    iframe HAp1
-    ipureintro; rfl
-  -- the store: the schedulers' slots hold `tokA`, the processes' their initial records
-  imod store_alloc (D := D) (P := P) (Sw := Sw) (cs := coopCs) (Pay := coopPay) (E := coopDom)
-    (fun l => exists_not_mem l) hstore $$ [HA0 HA1 Hctx0 HBp0 Hctx1 HBp1 Hc0 Hc1 Hx1] with #HS
-  · isplitl [HA0]
-    · iright; iexact HA0
-    isplitl [HA1]
-    · iright; iexact HA1
-    isplitl [Hctx0 HBp0 Hc0]
-    · ileft
-      iframe HBp0
-      iexists aProcA
-      iframe Hctx0
-      iapply procA_resume hP.procA hP.yield hSw kernelCtx_coop Nat.zero_lt_two
-      iexists _; iexact Hc0
-    isplitl [Hctx1 HBp1 Hc1 Hx1]
-    · ileft
-      iframe HBp1
-      iexists aProcB
-      iframe Hctx1
-      iapply procB_resume hP.procB hP.yield hSw kernelCtx_coop Nat.one_lt_two
-      isplitl [Hc1]
-      · iexists _; iexact Hc1
-      · iexists _; iexact Hx1
-    iempintro
-  imodintro
-  iapply store_wp hlink
-  isplitr
-  · iexact HS
-  iapply boot_spec hP.sched hSw kernelCtx_coop (Nst := stateN)
-  iframe Hpc0 Hpc1 HI0 HI1
-  isplitl [Hie0 Hepc0 Ha00 Ht00 Hk00 Hra0 Htp0 Hcur0 Hsv0 HB0]
-  · iapply schedRes_intro
-    iframe Hie0 Hepc0 Ha00 Ht00 Hk00 Hra0 Htp0 Hcur0 Hsv0 HB0
-  · iapply schedRes_intro
-    iframe Hie1 Hepc1 Ha01 Ht01 Hk01 Hra1 Htp1 Hcur1 Hsv1 HB1
+  iapply boot_wp (σ := coopInit) hP.sched hSw kernelCtx_coop hlink (by decide)
+  iframe Hsched
+  isplitl [Hst0 HAp0]
+  · iapply stBody_runnable; iframe Hst0 HAp0
+  isplitl [Hst1 HAp1]
+  · iapply stBody_runnable; iframe Hst1 HAp1
+  iintro - -
+  isplitl [Hctx0 HBp0 Hc0]
+  · ileft
+    iframe HBp0
+    iexists aProcA
+    iframe Hctx0
+    iapply procA_resume hP.procA hP.yield hSw kernelCtx_coop Nat.zero_lt_two
+    iexists _; iexact Hc0
+  · ileft
+    iframe HBp1
+    iexists aProcB
+    iframe Hctx1
+    iapply procB_resume hP.procB hP.yield hSw kernelCtx_coop Nat.one_lt_two
+    isplitl [Hc1]
+    · iexists _; iexact Hc1
+    · iexists _; iexact Hx1
 
 /-- **The initialisation** of the cooperative kernel, with the switch as the `swtch` instruction
 (`swtch_linked`). -/

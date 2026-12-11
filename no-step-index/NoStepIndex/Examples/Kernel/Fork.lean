@@ -318,35 +318,19 @@ def forkInit : MState := fun c => some (forkVal c)
 theorem forkInit_eq {l : Cell} {v : Nat} (h : forkInit l = some v) : v = forkVal l :=
   (Option.some.inj h).symm
 
-/-- **The initialisation.** From the initial cells (those of the cooperative kernel,
-`coopCells`), allocate the two state invariants (rank `0`: process `0` runnable with `tokA` of its
-context, process `1` running) and the store (rank `1`: the schedulers' slots and the child's hold
-`tokA`; the parent's holds its initial record, from `parent_resume`, which keeps the child's
-birth resources); `boot` is then safe against the interface (`boot_spec`), hence a weakest
-precondition against the empty interface at the empty hypothesis over `coopDom` (`store_wp`). -/
+/-- **The initialisation**, from the initial cells (those of the cooperative kernel,
+`coopCells`): `boot_wp`, with process `0` runnable with `tokA` of its context and process `1`
+running; the slot of process `0` holds its initial record, from `parent_resume`, which keeps the
+child's birth resources and the state invariant of process `1`, and the child's holds `tokA` of
+its context. -/
 theorem fork_wp [Stratified D] {Φ : Empty → KProp Nat U} :
     iprop([∗list] l ∈ coopCells, ∃ v, ⌜forkInit l = some v⌝ ∗ l ↦ₘ v) ⊢
       fupd coopDom (dec D) coopDom coopDom
         (pwp coopDom (dec D) ∅ ⊥ coopDom (.boot : MExpr forkProg) Φ) := by
-  iintro ⟨⟨%v1, %e1, Hpc0⟩, ⟨%v2, %e2, Hie0⟩, ⟨%ve, -, Hepc0⟩, ⟨%v3, -, Ha00⟩, ⟨%v4, -, Ht00⟩,
-    ⟨%v5, -, Hk00⟩, ⟨%v6, -, Hra0⟩, ⟨%v7, %e7, Htp0⟩, ⟨%v8, -, Hcur0⟩, ⟨%v9, -, Hsv0⟩,
-    ⟨%v10, %e10, HB0⟩, ⟨%v11, %e11, HA0⟩,
-    ⟨%w1, %f1, Hpc1⟩, ⟨%w2, %f2, Hie1⟩, ⟨%we, -, Hepc1⟩, ⟨%w3, -, Ha01⟩, ⟨%w4, -, Ht01⟩,
-    ⟨%w5, -, Hk01⟩, ⟨%w6, -, Hra1⟩, ⟨%w7, %f7, Htp1⟩, ⟨%w8, -, Hcur1⟩, ⟨%w9, -, Hsv1⟩,
-    ⟨%w10, %f10, HB1⟩, ⟨%w11, %f11, HA1⟩,
-    ⟨%s0, %g0, Hst0⟩, ⟨%t0, %k0, HAp0⟩, ⟨%s1, %g1, Hst1⟩, ⟨%t1, %k1, HAp1⟩,
+  refine bigSepL_append.1.trans ?_
+  iintro ⟨Hsched, ⟨%s0, %g0, Hst0⟩, ⟨%t0, %k0, HAp0⟩, ⟨%s1, %g1, Hst1⟩, ⟨%t1, %k1, HAp1⟩,
     ⟨%c0, %d0, Hctx0⟩, ⟨%u0, %j0, HBp0⟩, ⟨%c1, -, Hctx1⟩, ⟨%u1, %j1, HBp1⟩,
     ⟨%n0, -, Hc0⟩, ⟨%n1, -, Hc1⟩, ⟨%x1, -, Hx1⟩, -⟩
-  obtain rfl : v1 = aSched := forkInit_eq e1
-  obtain rfl : v2 = 0 := forkInit_eq e2
-  obtain rfl : v7 = sctxAddr 0 := forkInit_eq e7
-  obtain rfl : v10 = 0 := forkInit_eq e10
-  obtain rfl : v11 = 0 := forkInit_eq e11
-  obtain rfl : w1 = aSched := forkInit_eq f1
-  obtain rfl : w2 = 0 := forkInit_eq f2
-  obtain rfl : w7 = sctxAddr 1 := forkInit_eq f7
-  obtain rfl : w10 = 0 := forkInit_eq f10
-  obtain rfl : w11 = 0 := forkInit_eq f11
   obtain rfl : s0 = 0 := forkInit_eq g0
   obtain rfl : t0 = 0 := forkInit_eq k0
   obtain rfl : s1 = 1 := forkInit_eq g1
@@ -354,63 +338,32 @@ theorem fork_wp [Stratified D] {Φ : Empty → KProp Nat U} :
   obtain rfl : c0 = aParent := forkInit_eq d0
   obtain rfl : u0 = 0 := forkInit_eq j0
   obtain rfl : u1 = 0 := forkInit_eq j1
-  have hst : NSet.Subset (nspace (0 : Nat) stateN) coopDom := fun k hk =>
-    Or.inl (nspace_subset_cut Nat.zero_lt_one k hk)
-  have hstore : NSet.Subset (nspace (1 : Nat) storeN) coopDom := fun _ hk => Or.inr hk
-  -- the state invariants: process `0` runnable, process `1` running (it does not exist yet)
-  imod stInv_alloc (D := D) (E := coopDom) (fun l => exists_not_mem l) hst 0 $$ [Hst0 HAp0]
-    with #HI0
-  · iexists 0
-    iframe Hst0
-    ileft
-    iframe HAp0
-    ipureintro; rfl
-  imod stInv_alloc (D := D) (E := coopDom) (fun l => exists_not_mem l) hst 1 $$ [Hst1]
-    with #HI1
-  · iexists 1
-    iframe Hst1
-    iright
-    ipureintro; rfl
-  -- the store: the schedulers' slots and the child's hold `tokA`; the parent's its initial
-  -- record, which keeps the child's birth resources
-  imod store_alloc (D := D) (P := forkProg) (Sw := IsSwtch forkProg) (cs := coopCs)
-    (Pay := coopPay) (E := coopDom) (fun l => exists_not_mem l) hstore
-    $$ [HA0 HA1 Hctx0 HBp0 Hc0 Hctx1 HBp1 Hc1 Hx1 HAp1] with #HS
-  · isplitl [HA0]
-    · iright; iexact HA0
-    isplitl [HA1]
-    · iright; iexact HA1
-    isplitl [Hctx0 HBp0 Hc0 Hctx1 HBp1 Hc1 Hx1]
-    · ileft
-      iframe HBp0
-      iexists aParent
-      iframe Hctx0
-      iapply parent_resume forkProg_parent forkProg_procA forkProg_procB forkProg_yield
-        forkProg_swtch kernelCtx_coop
-      isplitl [Hc0]
-      · iexists _; iexact Hc0
-      isplitl [Hctx1 HBp1 Hc1 Hx1]
-      · isplitl [Hctx1]
-        · iexists _; iexact Hctx1
-        iframe HBp1
-        isplitl [Hc1]
-        · iexists _; iexact Hc1
-        · iexists _; iexact Hx1
-      · iexact HI1
-    isplitl [HAp1]
-    · iright; iexact HAp1
-    iempintro
-  imodintro
-  iapply store_wp_swtch (cs := coopCs) (Pay := coopPay)
-  isplitr
-  · iexact HS
-  iapply boot_spec forkProg_sched forkProg_swtch kernelCtx_coop (Nst := stateN)
-  iframe Hpc0 Hpc1 HI0 HI1
-  isplitl [Hie0 Hepc0 Ha00 Ht00 Hk00 Hra0 Htp0 Hcur0 Hsv0 HB0]
-  · iapply schedRes_intro
-    iframe Hie0 Hepc0 Ha00 Ht00 Hk00 Hra0 Htp0 Hcur0 Hsv0 HB0
-  · iapply schedRes_intro
-    iframe Hie1 Hepc1 Ha01 Ht01 Hk01 Hra1 Htp1 Hcur1 Hsv1 HB1
+  iapply boot_wp (σ := forkInit) forkProg_sched forkProg_swtch kernelCtx_coop swtch_linked
+    (by decide)
+  iframe Hsched
+  isplitl [Hst0 HAp0]
+  · iapply stBody_runnable; iframe Hst0 HAp0
+  isplitl [Hst1]
+  · iapply stBody_running; iexact Hst1
+  iintro - #HI1
+  isplitl [Hctx0 HBp0 Hc0 Hctx1 HBp1 Hc1 Hx1]
+  · ileft
+    iframe HBp0
+    iexists aParent
+    iframe Hctx0
+    iapply parent_resume forkProg_parent forkProg_procA forkProg_procB forkProg_yield
+      forkProg_swtch kernelCtx_coop
+    isplitl [Hc0]
+    · iexists _; iexact Hc0
+    isplitl [Hctx1 HBp1 Hc1 Hx1]
+    · isplitl [Hctx1]
+      · iexists _; iexact Hctx1
+      iframe HBp1
+      isplitl [Hc1]
+      · iexists _; iexact Hc1
+      · iexists _; iexact Hx1
+    · iexact HI1
+  · iright; iexact HAp1
 
 /-! ## The closed world -/
 

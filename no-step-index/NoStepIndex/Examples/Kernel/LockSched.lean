@@ -140,42 +140,6 @@ variable {U : Type → Type} {D : (r : Nat) → U (Carrier KBase U r) → KProp 
 
 /-! ## The lock invariants -/
 
-/-- The state invariant's body of a running process. -/
-theorem stBody_running {p : Nat} : Cell.mem (stateAddr p) ↦ₘ 1 ⊢ stBody (U := U) p := by
-  unfold stBody
-  iintro Hs
-  iexists 1
-  iframe Hs
-  iright
-  ipureintro; rfl
-
-/-- The state invariant's body of a runnable process, with the right to resume it. -/
-theorem stBody_runnable {p : Nat} :
-    iprop(Cell.mem (stateAddr p) ↦ₘ 0 ∗ tokA (ctxAddr p)) ⊢ stBody (U := U) p := by
-  unfold stBody
-  iintro ⟨Hs, HA⟩
-  iexists 0
-  iframe Hs
-  ileft
-  iframe HA
-  ipureintro; rfl
-
-/-- The state invariant's body, unfolded. -/
-theorem stBody_elim {p : Nat} :
-    stBody (U := U) p ⊢
-      iprop(∃ s, Cell.mem (stateAddr p) ↦ₘ s ∗ (⌜s = 0⌝ ∗ tokA (ctxAddr p) ∨ ⌜s = 1⌝)) :=
-  .rfl
-
-/-- The state invariant's body is exclusive: it owns the state cell. -/
-theorem stBody_exclusive (p : Nat) : stBody (U := U) p ∗ stBody p ⊢ False := by
-  iintro ⟨H, H'⟩
-  icases stBody_elim $$ H with ⟨%s, Hs, -⟩
-  icases stBody_elim $$ H' with ⟨%s', Hs', -⟩
-  iapply HeapG.pointsTo_exclusive (l := Cell.mem (stateAddr p))
-  isplitl [Hs]
-  · iexact Hs
-  · iexact Hs'
-
 /-- The body of the lock invariant of process `p`: its lock cell, free with the body of `p`'s
 state invariant, or held. -/
 def lockBody (p : Nat) : KProp Nat U :=

@@ -19,6 +19,17 @@ invariants, `boot` is safe against the store's interface, as both harts run the 
 `storeN` (rank `1`), and the domain of a kernel is `coopDom = cut 1 ∪ nspace 1 storeN`, over
 which `store_wp` gives the weakest precondition against the empty interface.
 
+**The initialisation** (`boot_wp`), once for all the kernels on this scheduler. An initial state
+`σ` holds the cells of the schedulers of the two harts (`schedCells`) at their initial contents
+(`schedVal`: `tp` at the scheduler's save cell, every other cell `0`). From these cells, the bodies
+of the two state invariants and the slots of the processes' contexts, given as a wand from the
+state invariants, the state invariants are allocated (rank `0`), then the store (rank `1`, the
+schedulers' slots holding `tokA`), and `boot` is safe against the interface (`boot_spec`), hence
+has a weakest precondition against the empty interface at the empty hypothesis over `coopDom`
+(`store_wp`). A kernel gives only what differs: the bodies and the process slots, built from its
+own cells. `boot_wp_of` is the part after the invariants of rank `0`, for any boot specification
+(the lock kernel's, with its lock invariants, in `LockKernel.lean`).
+
 **The closed world**: no application labels (`CoopLabels`), and the decoder `coopDec`, stratified
 by the library's instance for no labels (`stratified_pEmpty`). `safe_of_wp` is the step from an
 initialisation to safety: if the points-to assertions of the distinct cells of an initial state
@@ -98,6 +109,107 @@ abbrev storeN : Name → Prop := fun _ => True
 
 /-- The domain of the kernels: the names below `1` and those of the store. -/
 abbrev coopDom : NSet (IName Nat) := NSet.union (cut 1) (nspace 1 storeN)
+
+/-- The cells of the schedulers that an initialisation uses, in its order: for each hart, its
+scheduler's resources and the two tokens of its scheduler's context. -/
+abbrev schedCells : List Cell :=
+  [.pc 0, .ie 0, .epc 0, .reg 0 .a0, .reg 0 .t0, .reg 0 .k0, .reg 0 .ra, .reg 0 .tp,
+    .mem (curAddr 0), .mem (sctxAddr 0), .ghost (2 * sctxAddr 0 + 1), .ghost (2 * sctxAddr 0),
+    .pc 1, .ie 1, .epc 1, .reg 1 .a0, .reg 1 .t0, .reg 1 .k0, .reg 1 .ra, .reg 1 .tp,
+    .mem (curAddr 1), .mem (sctxAddr 1), .ghost (2 * sctxAddr 1 + 1), .ghost (2 * sctxAddr 1)]
+
+/-- The initial contents of the cells of the schedulers: `tp` of hart `h` at its scheduler's save
+cell, every other cell `0` (the hart at the scheduler's loop `aSched`, interrupts off, the ghost
+tokens present). -/
+def schedVal : Cell → Nat
+  | .reg h .tp => sctxAddr h
+  | _ => 0
+
+/-- **The initialisation**, for any boot specification `hboot` at the resources `R`, given an
+implementation of the switch (`hlink`): from the cells of the schedulers, at their initial
+contents in `σ` (`hσ`), and, under a masked update, `R` and the slots of the two processes'
+contexts, the store is allocated (rank `1`, the schedulers' slots holding `tokA`, `store_alloc`);
+`boot` is then safe against the interface (`hboot`, from the schedulers' resources,
+`schedRes_intro`), hence a weakest precondition against the empty interface at the empty
+hypothesis over `coopDom` (`store_wp`). -/
+theorem boot_wp_of [Stratified D] [PayFits 1 Pay] (hlink : SwtchLinked 1 D P Sw coopCs Pay storeN)
+    {σ : MState} (hσ : ∀ l ∈ schedCells, σ l = some (schedVal l)) {R : KProp Nat U}
+    {Φ : Empty → KProp Nat U}
+    (hboot : iprop(Cell.pc 0 ↦ₘ aSched ∗ schedRes 0 ∗ Cell.pc 1 ↦ₘ aSched ∗ schedRes 1 ∗ R) ⊢
+      kwp 1 D P Sw coopCs Pay (cut 1) .boot Φ) :
+    iprop(([∗list] l ∈ schedCells, ∃ v, ⌜σ l = some v⌝ ∗ l ↦ₘ v) ∗
+      fupd coopDom (dec D) coopDom coopDom iprop(R ∗ slot 1 D P Sw coopCs Pay (ctxAddr 0) ∗
+        slot 1 D P Sw coopCs Pay (ctxAddr 1))) ⊢
+      fupd coopDom (dec D) coopDom coopDom
+        (pwp coopDom (dec D) ∅ ⊥ coopDom (.boot : MExpr P) Φ) := by
+  have hv : ∀ {l : Cell} {v : Nat}, l ∈ schedCells → σ l = some v → v = schedVal l :=
+    fun hl h => Option.some.inj (h.symm.trans (hσ _ hl))
+  iintro ⟨⟨⟨%v1, %e1, Hpc0⟩, ⟨%v2, %e2, Hie0⟩, ⟨%ve, -, Hepc0⟩, ⟨%v3, -, Ha00⟩,
+    ⟨%v4, -, Ht00⟩, ⟨%v5, -, Hk00⟩, ⟨%v6, -, Hra0⟩, ⟨%v7, %e7, Htp0⟩, ⟨%v8, -, Hcur0⟩,
+    ⟨%v9, -, Hsv0⟩, ⟨%v10, %e10, HB0⟩, ⟨%v11, %e11, HA0⟩,
+    ⟨%w1, %f1, Hpc1⟩, ⟨%w2, %f2, Hie1⟩, ⟨%we, -, Hepc1⟩, ⟨%w3, -, Ha01⟩, ⟨%w4, -, Ht01⟩,
+    ⟨%w5, -, Hk01⟩, ⟨%w6, -, Hra1⟩, ⟨%w7, %f7, Htp1⟩, ⟨%w8, -, Hcur1⟩, ⟨%w9, -, Hsv1⟩,
+    ⟨%w10, %f10, HB1⟩, ⟨%w11, %f11, HA1⟩, -⟩, HR⟩
+  obtain rfl : v1 = aSched := hv (by decide) e1
+  obtain rfl : v2 = 0 := hv (by decide) e2
+  obtain rfl : v7 = sctxAddr 0 := hv (by decide) e7
+  obtain rfl : v10 = 0 := hv (by decide) e10
+  obtain rfl : v11 = 0 := hv (by decide) e11
+  obtain rfl : w1 = aSched := hv (by decide) f1
+  obtain rfl : w2 = 0 := hv (by decide) f2
+  obtain rfl : w7 = sctxAddr 1 := hv (by decide) f7
+  obtain rfl : w10 = 0 := hv (by decide) f10
+  obtain rfl : w11 = 0 := hv (by decide) f11
+  have hstore : NSet.Subset (nspace (1 : Nat) storeN) coopDom :=
+    NSet.subset_union_right _ _
+  imod HR with ⟨HR, Hs0, Hs1⟩
+  -- the store: the schedulers' slots hold `tokA`, the processes' are given
+  imod store_alloc (D := D) (P := P) (Sw := Sw) (cs := coopCs) (Pay := Pay) (E := coopDom)
+    (fun l => exists_not_mem l) hstore $$ [HA0 HA1 Hs0 Hs1] with #HS
+  · isplitl [HA0]
+    · iright; iexact HA0
+    isplitl [HA1]
+    · iright; iexact HA1
+    iframe Hs0 Hs1
+    iempintro
+  imodintro
+  iapply store_wp hlink
+  isplitr
+  · iexact HS
+  iapply hboot
+  iframe Hpc0 Hpc1 HR
+  isplitl [Hie0 Hepc0 Ha00 Ht00 Hk00 Hra0 Htp0 Hcur0 Hsv0 HB0]
+  · iapply schedRes_intro
+    iframe Hie0 Hepc0 Ha00 Ht00 Hk00 Hra0 Htp0 Hcur0 Hsv0 HB0
+  · iapply schedRes_intro
+    iframe Hie1 Hepc1 Ha01 Ht01 Hk01 Hra1 Htp1 Hcur1 Hsv1 HB1
+
+/-- **The initialisation** of a kernel on the scheduler of `Sched.lean`, given an implementation
+of the switch (`hlink`): from the cells of the schedulers, at their initial contents in `σ`
+(`hσ`), the bodies of the two state invariants, and the slots of the two processes' contexts as
+a wand from the state invariants, the state invariants are allocated (rank `0`, `stInv_alloc`),
+then the store (`boot_wp_of`, with `boot_spec`). What differs between the kernels is the bodies
+and the process slots, built from the kernel's own cells: the initial records of the processes,
+which may hold a state invariant (`Fork.lean`), or `tokA` of a context that is not yet in use. -/
+theorem boot_wp [Stratified D] [PayFits 1 Pay] (hP : Contains P (schedCode sw)) (hSw : Sw sw)
+    (hK : KernelCtx coopCs Pay) (hlink : SwtchLinked 1 D P Sw coopCs Pay storeN) {σ : MState}
+    (hσ : ∀ l ∈ schedCells, σ l = some (schedVal l)) {Φ : Empty → KProp Nat U} :
+    iprop(([∗list] l ∈ schedCells, ∃ v, ⌜σ l = some v⌝ ∗ l ↦ₘ v) ∗ stBody 0 ∗ stBody 1 ∗
+      (stInv stateN 0 -∗ stInv stateN 1 -∗
+        slot 1 D P Sw coopCs Pay (ctxAddr 0) ∗ slot 1 D P Sw coopCs Pay (ctxAddr 1))) ⊢
+      fupd coopDom (dec D) coopDom coopDom
+        (pwp coopDom (dec D) ∅ ⊥ coopDom (.boot : MExpr P) Φ) := by
+  have hst : NSet.Subset (nspace (0 : Nat) stateN) coopDom := fun k hk =>
+    NSet.subset_union_left _ _ k (nspace_subset_cut Nat.zero_lt_one k hk)
+  iintro ⟨Hcells, Hb0, Hb1, Hslots⟩
+  iapply boot_wp_of hlink hσ (R := iprop(stInv stateN 0 ∗ stInv stateN 1))
+    (boot_spec hP hSw hK (Nst := stateN))
+  iframe Hcells
+  imod stInv_alloc (D := D) (E := coopDom) (fun l => exists_not_mem l) hst 0 $$ Hb0 with #HI0
+  imod stInv_alloc (D := D) (E := coopDom) (fun l => exists_not_mem l) hst 1 $$ Hb1 with #HI1
+  imodintro
+  iframe HI0 HI1
+  iapply Hslots $$ HI0 HI1
 
 /-! ## The closed world -/
 

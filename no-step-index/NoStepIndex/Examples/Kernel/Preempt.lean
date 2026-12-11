@@ -839,50 +839,29 @@ theorem preemptInit_eq {l : Cell} {v : Nat} (h : preemptInit l = some v) : v = p
   (Option.some.inj h).symm
 
 /-- The cells the initialisation uses, in its order: as in the cooperative kernel (the
-schedulers' resources and tokens, the state cells, the processes' save cells and tokens), then the
-trap frames of the two processes and their private cells. -/
+schedulers' cells, the state cells and the processes' save cells with their tokens), then the trap
+frames of the two processes and their private cells. -/
 abbrev preemptCells : List Cell :=
-  [.pc 0, .ie 0, .epc 0, .reg 0 .a0, .reg 0 .t0, .reg 0 .k0, .reg 0 .ra, .reg 0 .tp,
-    .mem (curAddr 0), .mem (sctxAddr 0), .ghost (2 * sctxAddr 0 + 1), .ghost (2 * sctxAddr 0),
-    .pc 1, .ie 1, .epc 1, .reg 1 .a0, .reg 1 .t0, .reg 1 .k0, .reg 1 .ra, .reg 1 .tp,
-    .mem (curAddr 1), .mem (sctxAddr 1), .ghost (2 * sctxAddr 1 + 1), .ghost (2 * sctxAddr 1),
-    .mem (stateAddr 0), .ghost (2 * ctxAddr 0), .mem (stateAddr 1), .ghost (2 * ctxAddr 1),
-    .mem (ctxAddr 0), .ghost (2 * ctxAddr 0 + 1), .mem (ctxAddr 1), .ghost (2 * ctxAddr 1 + 1),
-    .mem (tfRA 0), .mem (tfA0 0), .mem (tfT0 0), .mem (tfEpc 0),
-    .mem (tfRA 1), .mem (tfA0 1), .mem (tfT0 1), .mem (tfEpc 1),
-    .mem cntA, .mem cntB, .mem auxB]
+  schedCells ++
+    [.mem (stateAddr 0), .ghost (2 * ctxAddr 0), .mem (stateAddr 1), .ghost (2 * ctxAddr 1),
+      .mem (ctxAddr 0), .ghost (2 * ctxAddr 0 + 1), .mem (ctxAddr 1), .ghost (2 * ctxAddr 1 + 1),
+      .mem (tfRA 0), .mem (tfA0 0), .mem (tfT0 0), .mem (tfEpc 0),
+      .mem (tfRA 1), .mem (tfA0 1), .mem (tfT0 1), .mem (tfEpc 1),
+      .mem cntA, .mem cntB, .mem auxB]
 
-/-- **The initialisation.** From the initial cells, allocate the two state invariants (rank `0`,
-both processes runnable) and the store (rank `1`: the processes' slots hold their initial records
-at their first-run entries, from `procA_resume` and `procB_resume`, which keep the trap frames and
-the private cells; the schedulers' slots hold `tokA`); `boot` is then safe against the interface
-(`boot_spec`), hence a weakest precondition against the empty interface at the empty hypothesis
-over `coopDom` (`store_wp`). -/
+/-- **The initialisation**: `boot_wp`, with both processes runnable, and in the processes' slots
+their initial records at their first-run entries, from `procA_resume` and `procB_resume`, which
+keep the trap frames and the private cells. -/
 theorem preempt_wp [Stratified D] {Φ : Empty → KProp Nat U} :
     iprop([∗list] l ∈ preemptCells, ∃ v, ⌜preemptInit l = some v⌝ ∗ l ↦ₘ v) ⊢
       fupd coopDom (dec D) coopDom coopDom
         (pwp coopDom (dec D) ∅ ⊥ coopDom (.boot : MExpr preemptProg) Φ) := by
-  iintro ⟨⟨%v1, %e1, Hpc0⟩, ⟨%v2, %e2, Hie0⟩, ⟨%ve, -, Hepc0⟩, ⟨%v3, -, Ha00⟩, ⟨%v4, -, Ht00⟩,
-    ⟨%v5, -, Hk00⟩, ⟨%v6, -, Hra0⟩, ⟨%v7, %e7, Htp0⟩, ⟨%v8, -, Hcur0⟩, ⟨%v9, -, Hsv0⟩,
-    ⟨%v10, %e10, HB0⟩, ⟨%v11, %e11, HA0⟩,
-    ⟨%w1, %f1, Hpc1⟩, ⟨%w2, %f2, Hie1⟩, ⟨%we, -, Hepc1⟩, ⟨%w3, -, Ha01⟩, ⟨%w4, -, Ht01⟩,
-    ⟨%w5, -, Hk01⟩, ⟨%w6, -, Hra1⟩, ⟨%w7, %f7, Htp1⟩, ⟨%w8, -, Hcur1⟩, ⟨%w9, -, Hsv1⟩,
-    ⟨%w10, %f10, HB1⟩, ⟨%w11, %f11, HA1⟩,
-    ⟨%s0, %g0, Hst0⟩, ⟨%t0, %k0, HAp0⟩, ⟨%s1, %g1, Hst1⟩, ⟨%t1, %k1, HAp1⟩,
+  refine bigSepL_append.1.trans ?_
+  iintro ⟨Hsched, ⟨%s0, %g0, Hst0⟩, ⟨%t0, %k0, HAp0⟩, ⟨%s1, %g1, Hst1⟩, ⟨%t1, %k1, HAp1⟩,
     ⟨%c0, %d0, Hctx0⟩, ⟨%u0, %j0, HBp0⟩, ⟨%c1, %d1, Hctx1⟩, ⟨%u1, %j1, HBp1⟩,
     ⟨%x0, -, Hf00⟩, ⟨%x1, -, Hf01⟩, ⟨%x2, -, Hf02⟩, ⟨%x3, -, Hf03⟩,
     ⟨%y0, -, Hf10⟩, ⟨%y1, -, Hf11⟩, ⟨%y2, -, Hf12⟩, ⟨%y3, -, Hf13⟩,
     ⟨%n0, -, Hc0⟩, ⟨%n1, -, Hc1⟩, ⟨%n2, -, Hx1⟩, -⟩
-  obtain rfl : v1 = aSched := preemptInit_eq e1
-  obtain rfl : v2 = 0 := preemptInit_eq e2
-  obtain rfl : v7 = sctxAddr 0 := preemptInit_eq e7
-  obtain rfl : v10 = 0 := preemptInit_eq e10
-  obtain rfl : v11 = 0 := preemptInit_eq e11
-  obtain rfl : w1 = aSched := preemptInit_eq f1
-  obtain rfl : w2 = 0 := preemptInit_eq f2
-  obtain rfl : w7 = sctxAddr 1 := preemptInit_eq f7
-  obtain rfl : w10 = 0 := preemptInit_eq f10
-  obtain rfl : w11 = 0 := preemptInit_eq f11
   obtain rfl : s0 = 0 := preemptInit_eq g0
   obtain rfl : t0 = 0 := preemptInit_eq k0
   obtain rfl : s1 = 0 := preemptInit_eq g1
@@ -891,61 +870,29 @@ theorem preempt_wp [Stratified D] {Φ : Empty → KProp Nat U} :
   obtain rfl : u0 = 0 := preemptInit_eq j0
   obtain rfl : c1 = aEntryB := preemptInit_eq d1
   obtain rfl : u1 = 0 := preemptInit_eq j1
-  have hst : NSet.Subset (nspace (0 : Nat) stateN) coopDom := fun k hk =>
-    Or.inl (nspace_subset_cut Nat.zero_lt_one k hk)
-  have hstore : NSet.Subset (nspace (1 : Nat) storeN) coopDom := fun _ hk => Or.inr hk
-  -- the state invariants: both processes runnable
-  imod stInv_alloc (D := D) (E := coopDom) (fun l => exists_not_mem l) hst 0 $$ [Hst0 HAp0]
-    with #HI0
-  · iexists 0
-    iframe Hst0
-    ileft
-    iframe HAp0
-    ipureintro; rfl
-  imod stInv_alloc (D := D) (E := coopDom) (fun l => exists_not_mem l) hst 1 $$ [Hst1 HAp1]
-    with #HI1
-  · iexists 0
-    iframe Hst1
-    ileft
-    iframe HAp1
-    ipureintro; rfl
-  -- the store: the schedulers' slots hold `tokA`, the processes' their initial records
-  imod store_alloc (D := D) (P := preemptProg) (Sw := IsSwtch preemptProg) (cs := coopCs)
-    (Pay := coopPay) (E := coopDom) (fun l => exists_not_mem l) hstore
-    $$ [HA0 HA1 Hctx0 HBp0 Hctx1 HBp1 Hf00 Hf01 Hf02 Hf03 Hf10 Hf11 Hf12 Hf13 Hc0 Hc1 Hx1]
-    with #HS
-  · isplitl [HA0]
-    · iright; iexact HA0
-    isplitl [HA1]
-    · iright; iexact HA1
-    isplitl [Hctx0 HBp0 Hf00 Hf01 Hf02 Hf03 Hc0]
-    · ileft
-      iframe HBp0
-      iexists aEntryA
-      iframe Hctx0
-      iapply procA_resume preemptProg_handler preemptProg_procA kernelCtx_coop Nat.zero_lt_two
-      unfold trapFrame
-      iframe Hf00 Hf01 Hf02 Hf03 Hc0
-    isplitl [Hctx1 HBp1 Hf10 Hf11 Hf12 Hf13 Hc1 Hx1]
-    · ileft
-      iframe HBp1
-      iexists aEntryB
-      iframe Hctx1
-      iapply procB_resume preemptProg_handler preemptProg_procB kernelCtx_coop Nat.one_lt_two
-      unfold trapFrame
-      iframe Hf10 Hf11 Hf12 Hf13 Hc1 Hx1
-    iempintro
-  imodintro
-  iapply store_wp_swtch (cs := coopCs) (Pay := coopPay)
-  isplitr
-  · iexact HS
-  iapply boot_spec preemptProg_sched preemptProg_swtch kernelCtx_coop (Nst := stateN)
-  iframe Hpc0 Hpc1 HI0 HI1
-  isplitl [Hie0 Hepc0 Ha00 Ht00 Hk00 Hra0 Htp0 Hcur0 Hsv0 HB0]
-  · iapply schedRes_intro
-    iframe Hie0 Hepc0 Ha00 Ht00 Hk00 Hra0 Htp0 Hcur0 Hsv0 HB0
-  · iapply schedRes_intro
-    iframe Hie1 Hepc1 Ha01 Ht01 Hk01 Hra1 Htp1 Hcur1 Hsv1 HB1
+  iapply boot_wp (σ := preemptInit) preemptProg_sched preemptProg_swtch kernelCtx_coop
+    swtch_linked (by decide)
+  iframe Hsched
+  isplitl [Hst0 HAp0]
+  · iapply stBody_runnable; iframe Hst0 HAp0
+  isplitl [Hst1 HAp1]
+  · iapply stBody_runnable; iframe Hst1 HAp1
+  iintro - -
+  isplitl [Hctx0 HBp0 Hf00 Hf01 Hf02 Hf03 Hc0]
+  · ileft
+    iframe HBp0
+    iexists aEntryA
+    iframe Hctx0
+    iapply procA_resume preemptProg_handler preemptProg_procA kernelCtx_coop Nat.zero_lt_two
+    unfold trapFrame
+    iframe Hf00 Hf01 Hf02 Hf03 Hc0
+  · ileft
+    iframe HBp1
+    iexists aEntryB
+    iframe Hctx1
+    iapply procB_resume preemptProg_handler preemptProg_procB kernelCtx_coop Nat.one_lt_two
+    unfold trapFrame
+    iframe Hf10 Hf11 Hf12 Hf13 Hc1 Hx1
 
 /-! ## The closed world -/
 

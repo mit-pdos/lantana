@@ -29,8 +29,9 @@ the two lock invariants are allocated (rank `0`, both locks free, both processes
 their tokens), then the store (rank `1`): the schedulers' slots hold `tokA`, the processes' their
 initial records at `forkret` with `tokB`. `boot_spec` gives `kwp` for `boot`, and `store_wp`, with
 an implementation of the switch, a weakest precondition against the empty interface at the empty
-hypothesis over `coopDom`. This holds for every program of the kernel whose switch points have an
-implementation (`SwtchLinked`).
+hypothesis over `coopDom`: the steps after the lock invariants are `boot_wp_of` of `Boot.lean`.
+This holds for every program of the kernel whose switch points have an implementation
+(`SwtchLinked`).
 
 **Safety** (`LockCode.safe`): in the closed world (`coopDec`), however the two harts interleave, no
 thread of any configuration reachable from `([.boot], lockInit)` is stuck (`safe_of_wp` of
@@ -264,55 +265,34 @@ def lockInit : MState := fun c => some (lockVal c)
 theorem lockInit_eq {l : Cell} {v : Nat} (h : lockInit l = some v) : v = lockVal l :=
   (Option.some.inj h).symm
 
-/-- The cells the initialisation uses, in its order: for each hart, its scheduler's resources and
-the two tokens of its scheduler's context; for each process, its lock cell, its state cell and
-`tokA` of its context (its lock invariant), its save cell and `tokB` (its slot in the store), its
-counter and its return cell. -/
+/-- The cells the initialisation uses, in its order: the schedulers' (`schedCells`); for each
+process, its lock cell, its state cell and `tokA` of its context (its lock invariant), its save
+cell and `tokB` (its slot in the store), its counter and its return cell. -/
 abbrev lockCells : List Cell :=
-  [.pc 0, .ie 0, .epc 0, .reg 0 .a0, .reg 0 .t0, .reg 0 .k0, .reg 0 .ra, .reg 0 .tp,
-    .mem (curAddr 0), .mem (sctxAddr 0), .ghost (2 * sctxAddr 0 + 1), .ghost (2 * sctxAddr 0),
-    .pc 1, .ie 1, .epc 1, .reg 1 .a0, .reg 1 .t0, .reg 1 .k0, .reg 1 .ra, .reg 1 .tp,
-    .mem (curAddr 1), .mem (sctxAddr 1), .ghost (2 * sctxAddr 1 + 1), .ghost (2 * sctxAddr 1),
-    .mem (lockAddr 0), .mem (stateAddr 0), .ghost (2 * ctxAddr 0),
-    .mem (lockAddr 1), .mem (stateAddr 1), .ghost (2 * ctxAddr 1),
-    .mem (ctxAddr 0), .ghost (2 * ctxAddr 0 + 1), .mem (ctxAddr 1), .ghost (2 * ctxAddr 1 + 1),
-    .mem (cntAddr 0), .mem (retAddr 0), .mem (cntAddr 1), .mem (retAddr 1)]
+  schedCells ++
+    [.mem (lockAddr 0), .mem (stateAddr 0), .ghost (2 * ctxAddr 0),
+      .mem (lockAddr 1), .mem (stateAddr 1), .ghost (2 * ctxAddr 1),
+      .mem (ctxAddr 0), .ghost (2 * ctxAddr 0 + 1), .mem (ctxAddr 1), .ghost (2 * ctxAddr 1 + 1),
+      .mem (cntAddr 0), .mem (retAddr 0), .mem (cntAddr 1), .mem (retAddr 1)]
 
 /-- The namespace of the lock invariants (of rank `0`). -/
 abbrev lockN : Name → Prop := fun _ => True
 
 /-- **The initialisation**, for every program of the kernel (`LockCode P sw`) whose switch at `sw`
-is a switch point of `Sw` with an implementation (`hlink`). From the initial cells, allocate the
-two lock invariants (rank `0`, free, both processes runnable with their tokens) and the store
-(rank `1`: the processes' slots hold their initial records at `forkret`, from `forkret_resume`; the
-schedulers' slots hold `tokA`); `boot` is then safe against the interface (`boot_spec`), hence a
-weakest precondition against the empty interface at the empty hypothesis over `coopDom`
-(`store_wp`). Nothing here depends on the code at the switch points. -/
+is a switch point of `Sw` with an implementation (`hlink`): `boot_wp_of` with this kernel's
+`boot_spec`, at the two lock invariants (rank `0`, free, both processes runnable with their
+tokens), allocated from the kernel's cells, and in the processes' slots their initial records at
+`forkret`, from `forkret_resume`. Nothing here depends on the code at the switch points. -/
 theorem LockCode.wp [Stratified D] (hP : LockCode P sw) (hSw : Sw sw)
     (hlink : SwtchLinked 1 D P Sw coopCs lockPay storeN) {Φ : Empty → KProp Nat U} :
     iprop([∗list] l ∈ lockCells, ∃ v, ⌜lockInit l = some v⌝ ∗ l ↦ₘ v) ⊢
       fupd coopDom (dec D) coopDom coopDom
         (pwp coopDom (dec D) ∅ ⊥ coopDom (.boot : MExpr P) Φ) := by
-  iintro ⟨⟨%v1, %e1, Hpc0⟩, ⟨%v2, %e2, Hie0⟩, ⟨%ve, -, Hepc0⟩, ⟨%v3, -, Ha00⟩, ⟨%v4, -, Ht00⟩,
-    ⟨%v5, -, Hk00⟩, ⟨%v6, -, Hra0⟩, ⟨%v7, %e7, Htp0⟩, ⟨%v8, -, Hcur0⟩, ⟨%v9, -, Hsv0⟩,
-    ⟨%v10, %e10, HB0⟩, ⟨%v11, %e11, HA0⟩,
-    ⟨%w1, %f1, Hpc1⟩, ⟨%w2, %f2, Hie1⟩, ⟨%we, -, Hepc1⟩, ⟨%w3, -, Ha01⟩, ⟨%w4, -, Ht01⟩,
-    ⟨%w5, -, Hk01⟩, ⟨%w6, -, Hra1⟩, ⟨%w7, %f7, Htp1⟩, ⟨%w8, -, Hcur1⟩, ⟨%w9, -, Hsv1⟩,
-    ⟨%w10, %f10, HB1⟩, ⟨%w11, %f11, HA1⟩,
-    ⟨%l0, %m0, Hl0⟩, ⟨%s0, %g0, Hst0⟩, ⟨%t0, %k0, HAp0⟩,
+  refine bigSepL_append.1.trans ?_
+  iintro ⟨Hsched, ⟨%l0, %m0, Hl0⟩, ⟨%s0, %g0, Hst0⟩, ⟨%t0, %k0, HAp0⟩,
     ⟨%l1, %m1, Hl1⟩, ⟨%s1, %g1, Hst1⟩, ⟨%t1, %k1, HAp1⟩,
     ⟨%c0, %d0, Hctx0⟩, ⟨%u0, %j0, HBp0⟩, ⟨%c1, %d1, Hctx1⟩, ⟨%u1, %j1, HBp1⟩,
     ⟨%n0, -, Hc0⟩, ⟨%r0, -, Hr0⟩, ⟨%n1, -, Hc1⟩, ⟨%r1, -, Hr1⟩, -⟩
-  obtain rfl : v1 = aSched := lockInit_eq e1
-  obtain rfl : v2 = 0 := lockInit_eq e2
-  obtain rfl : v7 = sctxAddr 0 := lockInit_eq e7
-  obtain rfl : v10 = 0 := lockInit_eq e10
-  obtain rfl : v11 = 0 := lockInit_eq e11
-  obtain rfl : w1 = aSched := lockInit_eq f1
-  obtain rfl : w2 = 0 := lockInit_eq f2
-  obtain rfl : w7 = sctxAddr 1 := lockInit_eq f7
-  obtain rfl : w10 = 0 := lockInit_eq f10
-  obtain rfl : w11 = 0 := lockInit_eq f11
   obtain rfl : l0 = 0 := lockInit_eq m0
   obtain rfl : s0 = 0 := lockInit_eq g0
   obtain rfl : t0 = 0 := lockInit_eq k0
@@ -324,8 +304,11 @@ theorem LockCode.wp [Stratified D] (hP : LockCode P sw) (hSw : Sw sw)
   obtain rfl : c1 = aForkret := lockInit_eq d1
   obtain rfl : u1 = 0 := lockInit_eq j1
   have hlk : NSet.Subset (nspace (0 : Nat) lockN) coopDom := fun k hk =>
-    Or.inl (nspace_subset_cut Nat.zero_lt_one k hk)
-  have hstore : NSet.Subset (nspace (1 : Nat) storeN) coopDom := fun _ hk => Or.inr hk
+    NSet.subset_union_left _ _ k (nspace_subset_cut Nat.zero_lt_one k hk)
+  iapply boot_wp_of (σ := lockInit) hlink (by decide)
+    (R := iprop(lockInv lockN 0 ∗ lockInv lockN 1))
+    (boot_spec hP.sched hP.acquire hSw lockCtx_lock (Nlk := lockN))
+  iframe Hsched
   -- the lock invariants: free, both processes runnable
   imod lockInv_alloc (D := D) (E := coopDom) (fun l => exists_not_mem l) hlk 0
     $$ [Hl0 Hst0 HAp0] with #HL0
@@ -345,48 +328,30 @@ theorem LockCode.wp [Stratified D] (hP : LockCode P sw) (hSw : Sw sw)
     · ipureintro; rfl
     iapply stBody_runnable
     iframe Hst1 HAp1
-  -- the store: the schedulers' slots hold `tokA`, the processes' their records at `forkret`
-  imod store_alloc (D := D) (P := P) (Sw := Sw) (cs := coopCs) (Pay := lockPay) (E := coopDom)
-    (fun l => exists_not_mem l) hstore $$ [HA0 HA1 Hctx0 HBp0 Hctx1 HBp1 Hc0 Hc1 Hr0 Hr1]
-    with #HS
-  · isplitl [HA0]
-    · iright; iexact HA0
-    isplitl [HA1]
-    · iright; iexact HA1
-    isplitl [Hctx0 HBp0 Hc0 Hr0]
-    · ileft
-      iframe HBp0
-      iexists aForkret
-      iframe Hctx0
-      iapply forkret_resume (Nlk := lockN) hP.forkret hP.body hP.yield hP.acquire hSw lockCtx_lock
-        Nat.zero_lt_two
-      iframe HL0
-      isplitl [Hr0]
-      · iexists _; iexact Hr0
-      · iexists _; iexact Hc0
-    isplitl [Hctx1 HBp1 Hc1 Hr1]
-    · ileft
-      iframe HBp1
-      iexists aForkret
-      iframe Hctx1
-      iapply forkret_resume (Nlk := lockN) hP.forkret hP.body hP.yield hP.acquire hSw lockCtx_lock
-        Nat.one_lt_two
-      iframe HL1
-      isplitl [Hr1]
-      · iexists _; iexact Hr1
-      · iexists _; iexact Hc1
-    iempintro
   imodintro
-  iapply store_wp hlink
-  isplitr
-  · iexact HS
-  iapply boot_spec hP.sched hP.acquire hSw lockCtx_lock (Nlk := lockN)
-  iframe Hpc0 Hpc1 HL0 HL1
-  isplitl [Hie0 Hepc0 Ha00 Ht00 Hk00 Hra0 Htp0 Hcur0 Hsv0 HB0]
-  · iapply schedRes_intro
-    iframe Hie0 Hepc0 Ha00 Ht00 Hk00 Hra0 Htp0 Hcur0 Hsv0 HB0
-  · iapply schedRes_intro
-    iframe Hie1 Hepc1 Ha01 Ht01 Hk01 Hra1 Htp1 Hcur1 Hsv1 HB1
+  iframe HL0 HL1
+  -- the processes' slots: their records at `forkret`
+  isplitl [Hctx0 HBp0 Hc0 Hr0]
+  · ileft
+    iframe HBp0
+    iexists aForkret
+    iframe Hctx0
+    iapply forkret_resume (Nlk := lockN) hP.forkret hP.body hP.yield hP.acquire hSw lockCtx_lock
+      Nat.zero_lt_two
+    iframe HL0
+    isplitl [Hr0]
+    · iexists _; iexact Hr0
+    · iexists _; iexact Hc0
+  · ileft
+    iframe HBp1
+    iexists aForkret
+    iframe Hctx1
+    iapply forkret_resume (Nlk := lockN) hP.forkret hP.body hP.yield hP.acquire hSw lockCtx_lock
+      Nat.one_lt_two
+    iframe HL1
+    isplitl [Hr1]
+    · iexists _; iexact Hr1
+    · iexists _; iexact Hc1
 
 /-! ## The closed world -/
 

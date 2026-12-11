@@ -289,6 +289,42 @@ instance hasRank_stBody (p : Nat) : HasRank (stBody (U := U) p) 0 :=
   ⟨Fits.exists fun _ => (fits_pointsTo 0 _ _).sep
     (((fits_pure 0 _).sep (fits_pointsTo 0 _ _)).or (fits_pure 0 _))⟩
 
+/-- The state invariant's body of a running process. -/
+theorem stBody_running {p : Nat} : Cell.mem (stateAddr p) ↦ₘ 1 ⊢ stBody (U := U) p := by
+  unfold stBody
+  iintro Hs
+  iexists 1
+  iframe Hs
+  iright
+  ipureintro; rfl
+
+/-- The state invariant's body of a runnable process, with the right to resume it. -/
+theorem stBody_runnable {p : Nat} :
+    iprop(Cell.mem (stateAddr p) ↦ₘ 0 ∗ tokA (ctxAddr p)) ⊢ stBody (U := U) p := by
+  unfold stBody
+  iintro ⟨Hs, HA⟩
+  iexists 0
+  iframe Hs
+  ileft
+  iframe HA
+  ipureintro; rfl
+
+/-- The state invariant's body, unfolded. -/
+theorem stBody_elim {p : Nat} :
+    stBody (U := U) p ⊢
+      iprop(∃ s, Cell.mem (stateAddr p) ↦ₘ s ∗ (⌜s = 0⌝ ∗ tokA (ctxAddr p) ∨ ⌜s = 1⌝)) :=
+  .rfl
+
+/-- The state invariant's body is exclusive: it owns the state cell. -/
+theorem stBody_exclusive (p : Nat) : stBody (U := U) p ∗ stBody p ⊢ False := by
+  iintro ⟨H, H'⟩
+  icases stBody_elim $$ H with ⟨%s, Hs, -⟩
+  icases stBody_elim $$ H' with ⟨%s', Hs', -⟩
+  iapply HeapG.pointsTo_exclusive (l := Cell.mem (stateAddr p))
+  isplitl [Hs]
+  · iexact Hs
+  · iexact Hs'
+
 /-- The state invariant of process `p`, at rank `0`, in the namespace `Nst`. -/
 abbrev stInv (Nst : Name → Prop) (p : Nat) : KProp Nat U := invP Nst (stBody (U := U) p)
 
@@ -297,11 +333,10 @@ theorem nspace_zero_subset_cut_one (Nst : Name → Prop) :
     NSet.Subset (nspace (0 : Nat) Nst) (cut 1) :=
   nspace_subset_cut Nat.zero_lt_one
 
-/-- Allocation of a state invariant over a domain that contains its names. -/
+/-- Allocation of a state invariant from its body, over a domain that contains its names. -/
 theorem stInv_alloc {Nst : Name → Prop} (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ Nst i)
     {S E : NSet (IName Nat)} (hS : NSet.Subset (nspace (0 : Nat) Nst) S) (p : Nat) :
-    iprop(∃ s, Cell.mem (stateAddr p) ↦ₘ s ∗ (⌜s = 0⌝ ∗ tokA (ctxAddr p) ∨ ⌜s = 1⌝)) ⊢
-      fupd S (dec D) E E (stInv (U := U) Nst p) :=
+    stBody (U := U) p ⊢ fupd S (dec D) E E (stInv (U := U) Nst p) :=
   invP_alloc (D := D) (P := stBody p) hN hS
 
 /-- The accessor of a state invariant inside thread code, at the mask `cut 1`. -/
