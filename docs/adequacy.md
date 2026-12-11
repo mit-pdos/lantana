@@ -2,7 +2,7 @@
 
 Temporal formulas are `iProp`s whose truth shows on the trace: an invariant that always holds,
 an obligation that holds `P` until `Q`.  This note describes how they are registered, what a
-guarantee `P ⊨ₜ G` is, the atoms that read the state and the events of a run, how the adequacy
+guarantee `P ⊨ₜ[s] G` is, the atoms that read the state and the events of a run, how the adequacy
 proof reads the formulas off a run, the rules that discharge untils, the structure of the
 adequacy proof, and the crash test.  Configurations, the
 step of `lWP` and the lifting lemmas are described in `docs/program-logic.md`; the obligation
@@ -17,6 +17,7 @@ schedules and fairness counters in `docs/temporal.md`.
 | `Trace/GuaranteeRec.lean` | the guarantees of fixpoints of trace properties (§1) |
 | `Trace/GuaranteeSaved.lean` | guarantees stored by name, at a world with saved propositions (§1) |
 | `Trace/TemporalFormulaRun.lean` | the check `reg_check`, the loops, the guarantees of the formulas (§3) |
+| `Trace/GuaranteeAtInfer.lean` | the inference of guarantees at a rank (§3) |
 | `Trace/TemporalFormulaRules.lean` | the rules of the formulas (§4) |
 | `Trace/Adequacy/Temporal.lean`, `Safety.lean` | the adequacy theorems (§5.1, §5.5) |
 | `Trace/Adequacy/Alloc.lean` | the ghost state that adequacy allocates (§5.2) |
@@ -81,11 +82,12 @@ Allocation records the content at the current position, so it reads the history 
 
 ## 2. Guarantees and records
 
-A guarantee `P ⊨ₜ G` (`guar P G`) says that whenever `P` holds, the rest of the execution
-satisfies the trace property `G`; adequacy concludes `G`.  (A trace property,
-`TrProp (EventCfg Expr State Event)`, is a predicate on traces; `docs/temporal.md`.)  The
-guarantee is stated at the rank `s` found for `P` (`HasRank P s`) and has that rank
-(`guar_hasRank`), since formulas that hold guarantees are stored in invariants.  It is
+A guarantee `P ⊨ₜ[s] G` (`guarAt s P G`) says that whenever `P` holds, the rest of the execution
+satisfies the trace property `G`, recorded at the rank `s`; adequacy concludes `G`.  (A trace
+property, `TrProp (EventCfg Expr State Event)`, is a predicate on traces; `docs/temporal.md`.)
+`P ⊨ₜ G` (`guar P G`) is the guarantee at the rank `s` found for `P` (`HasRank P s`), by
+definition (`guar_eq_guarAt`).  The guarantee at `s` has rank `s` when `P` fits below `s`
+(`guarAt_hasRank`), since formulas that hold guarantees are stored in invariants.  It is
 persistent: at a position `n`, `P` with the history and the model gives `recordAt s G n`, the
 record of `G` at `n` cut down to rank `s` (below).  It takes the model at any view, since
 guarantees are used inside model updates, which see the model at any view; between steps the
@@ -140,13 +142,17 @@ A record fits at no rank: it quantifies over all systems and runs fancy updates 
 invariants of every rank.  A guarantee must fit at the rank of its content, so it concludes the
 floor of the record, `recordAt s G n := floor s (record s G n)`, the largest proposition that
 fits at `s` and entails the record (`recordAt_intro` from a context that fits at `s`,
-`recordAt_elim`).  The updates of the one-step property and of the records are at the full
-domain `InvDomain.full` (`docs/program-logic.md`, §2.2), so records and guarantees need only the
-interpretation of the invariants (`InvGS`).
+`recordAt_elim`).  The updates of the one-step property and of the records may open every
+invariant, and records and guarantees take the interpretation of the invariants (`InvGS`,
+`docs/program-logic.md`, §2.2).
 
-`TrProp.canon Q` is the canonical property guaranteed by `Q`, the strongest: the meet of all
-the trace properties that `Q` validly guarantees at the rank found for `Q` (`guar_canon`,
-`TrProp.canon_le`).
+`TrProp.canonAt s Q` is the canonical property guaranteed by `Q` at the rank `s`, the strongest:
+the meet of all the trace properties that `Q` validly guarantees at `s`.  `TrProp.canon Q` is it
+at the rank found for `Q` (`guar_canon`, `TrProp.canon_le`).
+
+The rules of guarantees come at one rank (`guarAt_sep`, `guarAt_or`, `guarAt_mono`, …), with no
+rank side condition, and at the rank found, as their corollaries, where the ranks of the parts
+must be compared (`Trace/GuaranteeRules.lean`).
 
 ### 2.1 The atoms: the state and the events so far
 
@@ -230,22 +236,24 @@ at `n + 1`.
   gives the record of `G₁ Uₜ G₂` at a position at which `k` is assigned.
 
 The guarantees of the formulas, in `TemporalFormulaRun.lean`, start these loops.  They hold at
-any rank found for the formula above the rank of its content, which is what lets the one-step
-property at that rank certify the formula's own entry.
+any rank `t` above the rank of the formula's content, which is what lets the one-step property
+at that rank certify the formula's own entry.
 
-- `guar_alwaysIGuar`, `alwaysIGuar N P G ⊨ₜ □ₜ G` for `s < t`: the entry and the record of the
-  registration give the record at `n` (`always_record`).
-- `guar_untilIGuar`, `untilIGuar N k q P Q G₁ G₂ ⊨ₜ (G₁ Uₜ G₂)` for `Rank.max r r' < t`: the
-  user's share shows that `k` is assigned at `n`, and `until_record` gives the record from the
-  entry, the invariant, the record of the registration and the state of `k` at `n`.
-- `guar_untilIDoneGuar`: a done until guarantees the until of any left reading, by its right
+- `guarAt_alwaysIGuar`, `alwaysIGuar N P G ⊨ₜ[t] □ₜ G` for `s < t`: the entry and the record of
+  the registration give the record at `n` (`always_record`).
+- `guarAt_untilIGuar`, `untilIGuar N k q P Q G₁ G₂ ⊨ₜ[t] (G₁ Uₜ G₂)` for `Rank.max r r' < t`:
+  the user's share shows that `k` is assigned at `n`, and `until_record` gives the record from
+  the entry, the invariant, the record of the registration and the state of `k` at `n`.
+- `guarAt_untilIDoneGuar`: a done until guarantees the until of any left reading, by its right
   formula, without a run.
 
-Their canonical forms follow (`guar_alwaysI`, `guar_untilI`, `guar_untilIDone`, and the forms
-from a valid guarantee of the contents, `guar_alwaysI_valid`, `guar_untilI_valid`, …), and the
-`GuarOf` instances infer the guarantee of a formula from its shape.  A formula has the rank one
-above its content, so `Rank.lt_succ _` discharges the rank premise:
-`guar_alwaysI_valid (Rank.lt_succ _)`.
+Their canonical forms follow (`guarAt_alwaysI`, and the forms from a valid guarantee of the
+contents, `guarAt_alwaysI_valid`, `guarAt_untilI_valid`, …), each also at the rank found for the
+formula (`guar_alwaysIGuar`, `guar_alwaysI_valid`, …).  The instances of `GuarOfAt` and
+`IntoGuarAt` (`Trace/GuaranteeAtInfer.lean`) infer the guarantee of a formula from its shape,
+with the rank comparisons as `RankLe` side conditions (`docs/port-without-step-indexing.md`,
+§4).  A formula has the rank one above its content, so `Rank.lt_succ _` discharges the rank
+premise: `guar_alwaysI_valid (Rank.lt_succ _)`.
 
 ## 4. The rules of the formulas, and discharging untils
 
@@ -316,12 +324,10 @@ the guarantee `Q ⊨ₜ G₂` from the opening.  The left formulas of `finallyI`
 
 A rule on an until names the ranks of its sides, `P` of rank `r` and `Q` of rank `r'`, and the
 rank `m` of its content, found by instance search (`[RankEq (Rank.max r r') m]`).  A rule that
-opens the invariant of a formula asks `InDomain GF m`, since only invariants of a rank in the
-domain can be opened (`docs/program-logic.md`, §2.2).  A rule that writes the record of a right
-formula for the invariant asks the resource that guarantees it to have a rank at most that of
-the stored record (`hs : r' ≤ s`, `hX : t ≤ s` in `untilIGuar_record_discharged_set`,
-`hR : t ≤ m` in `untilIGuarPers_discharge`), since a record is raised to a higher rank and
-never lowered.
+writes the record of a right formula for the invariant asks the resource that guarantees it to
+have a rank at most that of the stored record (`hs : r' ≤ s`, `hX : t ≤ s` in
+`untilIGuar_record_discharged_set`, `hR : t ≤ m` in `untilIGuarPers_discharge`), since a record
+is raised to a higher rank and never lowered.
 
 ### 4.4 The share and the persistent part
 
@@ -359,7 +365,7 @@ that, for every allocation of the temporal ghost state, the user can give, from 
 the initial threads and the counts of all declared fairness assumptions at `0`
 (`Fair.counts fun _ => some 0`), under a model update, a resource `P` of some rank `s`
 (`P : IPropAt GF s`) with `P ⊨ₜ G` and, from `P`, the `lWP`s of the initial threads.  The rank
-is part of the premise because a guarantee is stated at the rank of its content.  Then every
+is part of the premise because a guarantee is stated at a rank.  Then every
 run `τ` whose
 position `0` has the initial configuration (`(τ.seq 0).cfg = (tp, σ)`), which is a behavior on
 which the threads are fairly scheduled (`fairScheduling`) and whose configurations satisfy the
@@ -368,10 +374,9 @@ run is a run with events: `isBehavior` and `fairScheduling` are those of the thr
 runs, in which a thread's step emits exactly the events recorded at the next position.  The
 events that the run records at position `0` are not constrained and are never read.
 
-The ghost state is allocated inside the proof, so the premise quantifies over its instances
-(`[ModelGS Idx GF] [TemporalGS Expr State Event GF]`) and over a domain of the invariants that
-is full (`[InvDomain GF] [FullDomain GF]`; `docs/program-logic.md`, §2.2), since the proof runs
-at `InvDomain.full`.  The user then chooses the state interpretation (after allocating the
+The ghost state is allocated inside the proof, so the premise quantifies over its instances,
+`∀ [ModelGS Idx GF] [TemporalGS Expr State Event GF], …`, and a proof of it starts with
+`intro _ _`.  The user then chooses the state interpretation (after allocating the
 language's ghost state) and proves it at no events, `stateInterp σ [] tp`, the postcondition of
 the forked threads and the postconditions of the initial threads.  The pieces
 of an initial thread `j` are its empty bill `thCarriers j ∅` and, if it is not crashed, its
@@ -397,6 +402,11 @@ two first: the premise is
 `pieces -∗ Fair.counts (fun _ => some 0) ={⊤}=∗ ∃ SI …, stateInterp σ [] tp ∗ |={⊤}=>m …`.
 The four above are their corollaries.  ToyMach's `toy_adequacy` (`docs/toymach.md`) applies
 `lwp_adequacy_temporal_notStuck_si_late`.
+
+Each also has a form that takes the rank of the guarantee with it, named with the suffix `_at`
+(`lwp_adequacy_temporal_at`, `lwp_adequacy_temporal_si_late_at`, …, and ToyMach's
+`toy_adequacy_at`): the user gives `∃ (s : GF.I) (P : IProp GF), (P ⊨ₜ[s] G) ∗ P ∗ …`, with no
+rank instance for `P`.  The forms without the suffix are their corollaries.
 
 The proof of Theorem 1:
 
@@ -424,7 +434,7 @@ entry, which has the events that the run records at position `0`, for any state
 interpretation, which is chosen after the allocation; and the empty registry.  The existential
 is over the ghost *names* (`ModelNames × TemporalNames`), and the instances are rebuilt from the
 names and the cameras of the world (`ModelGS.ofNames`, `TemporalGS.ofNames`) inside the
-derivation, which runs at the full domain of the invariants (`InvDomain.full`).
+derivation.
 
 ### 5.3 One step of the run
 
