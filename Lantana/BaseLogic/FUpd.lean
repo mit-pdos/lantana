@@ -10,12 +10,11 @@ public import NoStepIndex.Inv.Plain
 
 /-! # The fancy update
 
-The invariant state of the tower at the world signature `GF` (`NoStepIndex.InvGS`) is split in
-two classes: `InvGS GF`, the interpretation of the application labels, which propositions may
-depend on, and `InvDomain GF`, the domain of world satisfaction, which only updates and
-judgments take, such as the full domain `InvDomain.full`. The instance `InvDomain.invGS` puts
-them together for the library; its fancy update `|={E₁,E₂}=> P` has `CoPset` masks.
-`FullDomain GF`: every name is in the domain; `InDomain GF r`: the names of rank `r` are. The
+The invariant state of the tower at the world signature `GF` (`NoStepIndex.InvGS`) is
+`InvDomain.invGS`: the interpretation of the application labels `InvGS GF`, which propositions
+may depend on, over every name (`NSet.univ`); its fancy update `|={E₁,E₂}=> P` has `CoPset`
+masks. The classes `InvDomain GF`, `FullDomain GF` and `InDomain GF r` say that the domain has
+every name, and hold for every `GF` (`InvDomain.inst`, `FullDomain.inst`, `InDomain.inst`). The
 laws of `NoStepIndex.Mask` under Iris-Lean's names, the pure facts under updates
 (`fupd_pure_keep`, …) and soundness (`fupd_soundness`, and from nothing `fupd_soundness_emp`). -/
 
@@ -41,51 +40,47 @@ class InvGS (GF : WorldSig.{u}) where
   /-- The interpretation is stratified. -/
   [stratified : Stratified interp]
 
-/-- The domain of the invariants that updates may open. -/
-class InvDomain (GF : WorldSig.{u}) where
-  /-- The names in the domain. -/
-  dom : NSet (IName GF.I)
+/-- The domain of the invariants that updates may open: every name. -/
+class InvDomain (GF : WorldSig.{u}) : Prop
 
 variable {GF : WorldSig.{u}}
 
-/-- The invariant state of the tower at the interpretation and the domain. -/
-@[reducible] instance InvDomain.invGS [G : InvGS GF] [D : InvDomain GF] :
+instance (priority := low) InvDomain.inst : InvDomain GF := ⟨⟩
+
+/-- The invariant state of the tower at the interpretation, over every name; it takes the domain,
+so that an update mentions it. -/
+@[reducible] instance InvDomain.invGS [G : InvGS GF] [InvDomain GF] :
     NoStepIndex.InvGS GF.I (GRes GF.G) GF.U :=
-  ⟨G.interp, G.stratified, D.dom⟩
+  ⟨G.interp, G.stratified, NSet.univ⟩
 
 /-- The full domain. -/
-@[instance_reducible] def InvDomain.full : InvDomain GF := ⟨NSet.univ⟩
+theorem InvDomain.full : InvDomain GF := ⟨⟩
 
 /-- Every name is in the domain, as for a closed program. -/
-class FullDomain (GF : WorldSig.{u}) [D : InvDomain GF] : Prop where
-  /-- Every name is in the domain. -/
-  mem : ∀ k, D.dom k
+class FullDomain (GF : WorldSig.{u}) [InvDomain GF] : Prop
 
 /-- The names of rank `r` are in the domain. -/
-class InDomain (GF : WorldSig.{u}) [D : InvDomain GF] (r : GF.I) : Prop where
-  /-- Every name of rank `r` is in the domain. -/
-  mem : ∀ i, D.dom (r, i)
+class InDomain (GF : WorldSig.{u}) [InvDomain GF] (r : GF.I) : Prop
 
-instance FullDomain.inDomain [InvDomain GF] [FullDomain GF] (r : GF.I) : InDomain GF r :=
-  ⟨fun i => FullDomain.mem (GF := GF) (r, i)⟩
+instance (priority := low) FullDomain.inst [InvDomain GF] : FullDomain GF := ⟨⟩
 
-instance FullDomain.full : @FullDomain GF InvDomain.full :=
-  @FullDomain.mk GF InvDomain.full fun _ => trivial
+instance (priority := low) InDomain.inst [InvDomain GF] (r : GF.I) : InDomain GF r := ⟨⟩
+
+instance FullDomain.inDomain [InvDomain GF] [FullDomain GF] (r : GF.I) : InDomain GF r := ⟨⟩
+
+instance FullDomain.full : @FullDomain GF InvDomain.full := ⟨⟩
 
 /-- The library's form of `InDomain`, at the invariant state of the tower. -/
-instance InDomain.invGS [InvGS GF] [InvDomain GF] {r : GF.I} [h : InDomain GF r] :
+instance InDomain.invGS [InvGS GF] [InvDomain GF] {r : GF.I} [InDomain GF r] :
     NoStepIndex.InDomain (InvDomain.invGS (GF := GF)) r :=
-  ⟨h.mem⟩
+  ⟨fun _ => trivial⟩
 
 /-- A full domain is `InvDomain.full`. -/
-theorem FullDomain.eq_full [D : InvDomain GF] [h : FullDomain GF] : D = InvDomain.full := by
-  obtain ⟨dom⟩ := D
-  exact congrArg InvDomain.mk (funext fun k => propext ⟨fun _ => trivial, fun _ => h.mem k⟩)
+theorem FullDomain.eq_full [D : InvDomain GF] [FullDomain GF] : D = InvDomain.full := rfl
 
 /-- An update at a full domain is the update at `InvDomain.full`. -/
 theorem fupd_eq_full [InvGS GF] [InvDomain GF] [FullDomain GF] {E₁ E₂ : CoPset} (P : IProp GF) :
-    iprop(|={E₁,E₂}=> P) = (letI : InvDomain GF := InvDomain.full; iprop(|={E₁,E₂}=> P)) := by
-  rw [FullDomain.eq_full (GF := GF)]
+    iprop(|={E₁,E₂}=> P) = (letI : InvDomain GF := InvDomain.full; iprop(|={E₁,E₂}=> P)) := rfl
 
 end InvG
 
@@ -100,20 +95,20 @@ export NoStepIndex.Mask (fupd_eq fupd_of_bupd fupd_intro fupd_mono fupd_trans
 
 section FUpd
 
-variable {GF : WorldSig.{u}} [G : InvGS GF] [D : InvDomain GF] {E E₁ E₂ : CoPset}
+variable {GF : WorldSig.{u}} [G : InvGS GF] [InvDomain GF] {E E₁ E₂ : CoPset}
   {P R : IProp GF}
 
 /-- Unfold the fancy update. -/
 theorem fupd_unfold :
-    (|={E₁,E₂}=> P) ⊣⊢ (wsat D.dom (dec G.interp) ∗ Registry.ownE (InvDomain.invGS.mask E₁) -∗
-      |==> (wsat D.dom (dec G.interp) ∗ Registry.ownE (InvDomain.invGS.mask E₂) ∗ P)) := .rfl
+    (|={E₁,E₂}=> P) ⊣⊢ (wsat NSet.univ (dec G.interp) ∗ Registry.ownE (InvDomain.invGS.mask E₁) -∗
+      |==> (wsat NSet.univ (dec G.interp) ∗ Registry.ownE (InvDomain.invGS.mask E₂) ∗ P)) := .rfl
 
 /-! ## Pure facts under fancy updates -/
 
 /-- A pure fact proved by a fancy update from world satisfaction and the tokens of `E`. -/
 theorem fupd_pure_elim {φ : Prop} :
-    (|={E}=> ⌜φ⌝) ∗ wsat D.dom (dec G.interp) ∗ Registry.ownE (InvDomain.invGS.mask E) ⊢@{IProp GF}
-      ⌜φ⌝ :=
+    (|={E}=> ⌜φ⌝) ∗ wsat NSet.univ (dec G.interp) ∗ Registry.ownE (InvDomain.invGS.mask E)
+      ⊢@{IProp GF} ⌜φ⌝ :=
   NoStepIndex.fupd_pure_elim
 
 /-- The hypothetical run: a pure fact proved by a fancy update from `R` holds, and `R` is kept. -/

@@ -41,7 +41,7 @@ instance : Stratified interp₀ := ⟨fun _ u => nomatch u⟩
 noncomputable instance testInvGS : InvGS TestGF := ⟨interp₀⟩
 
 /-- The full domain. -/
-@[reducible] noncomputable instance testInvDomain : InvDomain TestGF := InvDomain.full
+noncomputable instance testInvDomain : InvDomain TestGF := InvDomain.full
 
 /-! The fancy update of `IProp TestGF` is the tower's, and every rank is in the domain. -/
 
