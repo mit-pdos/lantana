@@ -24,13 +24,13 @@ therefore conclude `HasRank (P ∗ Q) t` for a fresh `t`, and compute `t` in a l
 of their variables (`lift r p`, at `r`) need no indirection.
 
 `RankEq` also simplifies: besides reflexivity, its instances drop `Rank.zero` from a maximum,
-merge `Rank.max a a` and `Rank.max a (Rank.succ a)`, and on `Nat` and `ULift Nat` compute a
-maximum by `Nat.max` (the classical `Rank.max` does not reduce). The rank found is still a term
-(on `Nat`, such as `Nat.max (Rank.succ 2) 4`), equal by evaluation to a numeral.
+merge `Rank.max a a` and `Rank.max a (Rank.succ a)`, and on `Nat` compute a maximum by
+`Nat.max` (the classical `Rank.max` does not reduce). The rank found is still a term (on `Nat`,
+such as `Nat.max (Rank.succ 2) 4`), equal by evaluation to a numeral.
 
 The tests at the end find the ranks of composite propositions with no rank written by the user,
-at `I := Nat`, `ULift.{2} Nat` and `Ordinals.Ordinal.{0}`, and use a manual instance at the
-limit rank `ω` under an existential. What they show:
+at `I := Nat` and `Ordinals.Ordinal.{0}`, and use a manual instance at the limit rank `ω`
+under an existential. What they show:
 
 * Nested connectives, modalities, binders over any type (including the raw predicates of a rank
   and the propositions that fit at a rank) and big separating conjunctions are ranked with no
@@ -38,10 +38,10 @@ limit rank `ω` under an existential. What they show:
   (the bound variable may occur in the body, e.g. as an invariant name).
 * A body whose rank depends on the bound variable (`∃ n, own (cell n ...)`) is not ranked: it
   needs a manual instance (here at `ω`), after which it is used freely inside larger formulas.
-* Storing at a rank `u` needs the comparison `r ≤ u` with the rank found: `decide` on `Nat` and
-  `ULift Nat`, the order laws (`Rank.max_le`, `Rank.succ_le_of_lt`, ...) on the ordinals. A
-  user-defined connective (a `def`, not an `abbrev`) needs its own instance, as instance search
-  does not unfold it. -/
+* Storing at a rank `u` needs the comparison `r ≤ u` with the rank found: `decide` on `Nat`,
+  the order laws (`Rank.max_le`, `Rank.succ_le_of_lt`, ...) on the ordinals. A user-defined
+  connective (a `def`, not an `abbrev`) needs its own instance, as instance search does not
+  unfold it. -/
 
 @[expose] public noncomputable section
 
@@ -88,11 +88,6 @@ instance (priority := high) RankEq.max_succ_right (a : I) :
 instance (priority := default + 1) RankEq.max_nat (a b : Nat) :
     RankEq (Rank.max a b) (Nat.max a b) :=
   ⟨Rank.max_eq_nat_max a b⟩
-
-/-- On `ULift Nat`, a maximum is computed by `Nat.max`, which reduces. -/
-instance (priority := default + 1) RankEq.max_ulift_nat (a b : ULift.{u} Nat) :
-    RankEq (Rank.max a b) (⟨Nat.max a.down b.down⟩ : ULift.{u} Nat) :=
-  ⟨Rank.max_eq_ulift_nat_max a b⟩
 
 namespace HasRank
 
@@ -316,119 +311,6 @@ example (b : B) : HasRank (iprop(Pred.ownM (World.base b) ∗ emp) : IProp Nat B
   exact inferInstance
 
 end Nat
-
-/-! ### At `I := ULift.{2} Nat`
-
-The tests at `Nat`, at the rank order of closed worlds whose base is in `Type 2`. -/
-
-section ULiftNat
-
-/-- The rank order of the tests. -/
-abbrev UNat : Type 2 := ULift.{2} Nat
-
-variable {B : Type 2} {U : Type 2 → Type 2} [UCMRA B]
-
-/-- The rank found is `Rank.succ 2` (the `Rank.zero` of the base is simplified away), checked
-as `3` by unfolding. -/
-example (b : B) (i : Name) (x : Cell (LabelAt B U 2)) :
-    HasRank (iprop(Pred.ownM (World.base b) ∗ Pred.ownM (World.cell 2 i x)) : IProp UNat B U) 3 :=
-  inferInstance
-
-/-- Nested connectives, modalities and binders; the bound variable `n` occurs in the body (as a
-name) but not in its rank. -/
-example (b : B) (x : Cell (LabelAt B U 2)) (y : Cell (LabelAt B U 0))
-    (q : Carrier B U 4) :
-    ∃ r, HasRank (iprop(∀ n : Nat, ⌜n < 5⌝ → ∃ c : Bool, ⌜c = true⌝ ∗
-        ((Pred.ownM (World.base b) ∗ □ Pred.ownM (World.cell 2 n x)) -∗
-          |==> (lift 4 q ∧ <pers> Pred.ownM (World.cell 0 n y)) ∨ ▷ False)) :
-      IProp UNat B U) r :=
-  ⟨_, inferInstance⟩
-
-/-- The rank found for it is a `Nat.max` of the numbers under `ULift.up`, checked as `4` by
-evaluation. -/
-example (b : B) (x : Cell (LabelAt B U 2)) (y : Cell (LabelAt B U 0))
-    (q : Carrier B U 4) :
-    HasRank (iprop(∀ n : Nat, ⌜n < 5⌝ → ∃ c : Bool, ⌜c = true⌝ ∗
-        ((Pred.ownM (World.base b) ∗ □ Pred.ownM (World.cell 2 n x)) -∗
-          |==> (lift 4 q ∧ <pers> Pred.ownM (World.cell 0 n y)) ∨ ▷ False)) :
-      IProp UNat B U) 4 :=
-  inferInstance
-
-/-- The derived connectives `∗-∗`, `↔`, `<affine>` and the big separating conjunction. -/
-example (b : B) (l : List Name) (z : Cell (LabelAt B U 1)) :
-    ∃ r, HasRank (iprop((<affine> Pred.ownM (World.base b) ∗-∗ emp) ↔
-        [∗list] k ↦ j ∈ l, ⌜k < 3⌝ ∗ Pred.ownM (World.cell 1 j z)) : IProp UNat B U) r :=
-  ⟨_, inferInstance⟩
-
-/-- Big separating conjunctions over a finite map and a finite set. -/
-example {M : Type → Type} [Std.LawfulFiniteMap M Name] {S : Type} [Std.FiniteSet S Name]
-    (m : M Nat) (X : S) (z : Cell (LabelAt B U 1)) :
-    HasRank (iprop(([∗map] j ↦ n ∈ m, ⌜n < 3⌝ ∗ Pred.ownM (World.cell 1 j z)) ∗
-        [∗set] j ∈ X, Pred.ownM (World.cell 1 j z)) : IProp UNat B U) 2 :=
-  inferInstance
-
-/-- Higher-order quantification: over all raw predicates of rank `2`, and over all propositions
-that fit at rank `3`. -/
-example : ∃ r, HasRank (iprop(∀ q : Carrier B U 2, lift 2 q -∗ |==> lift 2 q) : IProp UNat B U) r :=
-  ⟨_, inferInstance⟩
-
-example :
-    ∃ r, HasRank (iprop(∀ P : {P : IProp UNat B U // Fits 3 P}, □ P.1 → P.1 ∗ P.1)) r :=
-  ⟨_, inferInstance⟩
-
-/-- Storage: a proposition is stored at rank `5` by comparing the rank found with `5`, by
-`decide`. -/
-example (b : B) (i : Name) (x : Cell (LabelAt B U 2)) :
-    lift 5 (repr 5 (iprop(Pred.ownM (World.base b) ∗ Pred.ownM (World.cell 2 i x)))) =
-      (iprop(Pred.ownM (World.base b) ∗ Pred.ownM (World.cell 2 i x)) : IProp UNat B U) :=
-  HasRank.lift_repr_of_le (by decide)
-
-/-- Without the `RankEq` simplifications a maximum stays a classical `Rank.max`, which does not
-compute; `HasRank.of_eq` restates such a rank by hand. -/
-example (P Q : IProp UNat B U) [HasRank P 1] [HasRank Q 2] :
-    HasRank iprop(P ∗ Q) (Rank.max 1 2) :=
-  HasRank.of_eq (Rank.max_eq_ulift_nat_max 1 2).symm
-
-/-- A body whose rank depends on the bound variable has no common rank: instance search fails
-(and on `Nat` there is no rank above all the `n + 1`). -/
-example : True := by
-  fail_if_success have : ∃ r, HasRank (iprop(∃ n : Nat,
-    Pred.ownM (World.cell n 0 (Cell.en : Cell (LabelAt B U n)))) : IProp UNat B U) r :=
-    ⟨_, inferInstance⟩
-  trivial
-
-/-- A connective defined by `def` is opaque to instance search: a library exports its rank once,
-by an instance. -/
-def haveU₀ (γ : Name) : IProp UNat B U := Pred.ownM (World.cell 0 γ Cell.en)
-
-example : True := by
-  fail_if_success have : ∃ r, HasRank (iprop(∀ γ, haveU₀ γ) : IProp UNat B U) r :=
-    ⟨_, inferInstance⟩
-  trivial
-
-scoped instance (γ : Name) : HasRank (haveU₀ γ : IProp UNat B U) 1 :=
-  HasRank.ownM_cell 0 γ Cell.en
-
-example : HasRank (iprop(∀ γ, haveU₀ γ ∗ haveU₀ (γ + 1)) : IProp UNat B U) 1 := inferInstance
-
-/-- A local instance takes precedence over the instances, e.g. after weakening a rank by hand. -/
-example (b : B) : HasRank (iprop(Pred.ownM (World.base b) ∗ emp) : IProp UNat B U) 7 := by
-  have : HasRank (Pred.ownM (World.base b) : IProp UNat B U) 7 :=
-    HasRank.mono (P := Pred.ownM (World.base b)) (by decide)
-  exact inferInstance
-
-/-- Comparisons between closed ranks, and with a computed maximum, are settled by `decide`. -/
-example : (Rank.succ 2 : UNat) < 4 ∧ ¬(5 : UNat) ≤ 4 ∧ Rank.zero ≤ (0 : UNat) := by decide
-
-example (b : B) (x : Cell (LabelAt B U 2)) (y : Cell (LabelAt B U 0))
-    (q : Carrier B U 4) :
-    Fits 6 (iprop(∀ n : Nat, ⌜n < 5⌝ → ∃ c : Bool, ⌜c = true⌝ ∗
-        ((Pred.ownM (World.base b) ∗ □ Pred.ownM (World.cell 2 n x)) -∗
-          |==> (lift 4 q ∧ <pers> Pred.ownM (World.cell 0 n y)) ∨ ▷ False)) :
-      IProp UNat B U) :=
-  HasRank.fits_of_le (by decide)
-
-end ULiftNat
 
 /-! ### At `I := Ordinals.Ordinal.{0}` -/
 

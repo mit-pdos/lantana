@@ -94,11 +94,11 @@ example (Q : IProp TestGF) [HasRank Q 2] :
   iexact HQ
 
 /-- An invariant that stores an invariant: the outer body has the rank `Rank.succ r` of the
-inner invariant, found by instance search, and is compared with a numeral by `decide`. -/
+inner invariant, found by instance search, and is compared with a numeral by `rank_decide`. -/
 example (P : IProp TestGF) [HasRank P 2] : HasRank (inv N (inv N P)) (Rank.succ (Rank.succ 2)) :=
   inferInstance
 
-example : (Rank.succ (Rank.succ 2) : TestGF.I) = 4 := by decide
+example : (Rank.succ (Rank.succ 2) : TestGF.I) = 4 := by rank_decide
 
 /-- Both invariants are allocated, and opened with `iinv` one inside the other. -/
 example (P Q : IProp TestGF) [HasRank P 2] : P ∗ (P -∗ P ∗ Q) ⊢ |={⊤}=> Q := by

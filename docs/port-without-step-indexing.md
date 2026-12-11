@@ -60,11 +60,12 @@ are read under updates while the resources stay: `bupd_pure` (`|==> ⌜φ⌝ ⊢
 soundness `fupd_soundness_emp` (from `⊢ |={⊤}=> ⌜φ⌝`, `φ`).
 
 **Closed worlds.** `WorldSig.closed G` (`Lantana/BaseLogic/ClosedWorld.lean`) has the ranks
-`NatRank := ULift Nat`, no application labels (`U := fun _ => PEmpty`) and the empty
-interpretation `WorldSig.closed.invGS`. The tower has one universe for ranks, base and labels, and
-the fuel camera lives in `Type 2`, so the closed worlds of the examples (`ExGF`, `ToyGF`) are
-`WorldSig.{2}`. Numeral ranks are compared by `rank_decide`, by `WorldSig.closed.RankValue` and,
-in guarantee inference, by `RankLe.closed`.
+`Ordinals.Ordinal`, one universe below the cameras, no application labels
+(`U := fun _ => PEmpty`) and the empty interpretation `WorldSig.closed.invGS`. The tower has one
+universe for ranks, base and labels, and the fuel camera lives in `Type 2`, so the closed worlds
+of the examples (`ExGF`, `ToyGF`) are `WorldSig.{2}`, at the ranks `Ordinal.{1}`. Finite ranks
+are compared by `rank_decide`, by `WorldSig.closed.RankValue` and, in guarantee inference, by
+`RankLe.closed`.
 
 The library is described in `no-step-index/README.md` and, briefly, in
 `docs/stratified-model-and-anchored-fixed-points-digest.md`. The trace layer's design is in

@@ -67,7 +67,7 @@ export NoStepIndex.Rank (lt_wf lt_trans lt_trichotomy le_iff_lt_or_eq succ lt_su
   lt_of_lt_of_le lt_of_le_of_lt le_trans le_antisymm not_lt_of_le not_le_of_lt le_or_lt lt_or_le
   le_total not_lt not_le le_succ lt_succ_iff succ_le_iff max max_of_lt max_of_not_lt max_of_le
   le_max_left le_max_right max_eq_or max_lt max_le max_lt_iff max_le_iff lt_max_iff
-  max_zero_left max_zero_right max_self max_eq_nat_max max_eq_ulift_nat_max)
+  max_zero_left max_zero_right max_self max_eq_nat_max)
 
 end Rank
 

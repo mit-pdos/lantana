@@ -16,8 +16,8 @@ keeps it, with the law `a ≤ b ↔ a < b ∨ a = b`.
 This file derives the order lemmas the tower uses (irreflexivity, transitivity of the mixed
 forms, totality), a classical binary maximum `Rank.max` with its laws (including those that
 simplify a maximum, `Rank.max_zero_left`, `Rank.max_self`, and on `Nat` `Rank.max_eq_nat_max`),
-and gives the instances for `Nat`, for `ULift Nat` (with numerals and decidable comparisons, for
-closed worlds in a higher universe) and for the ordinals `Ordinals.Ordinal` of any universe. -/
+and gives the instances for `Nat`, for `ULift Nat` (`Nat` in any universe) and for the ordinals
+`Ordinals.Ordinal` of any universe. -/
 
 @[expose] public section
 
@@ -198,8 +198,7 @@ end Rank
 
 /-! ### Natural numbers in any universe -/
 
-/-- The order of `Nat`, in the universe `u`: the rank order of closed worlds whose base is in
-`Type u`. -/
+/-- The order of `Nat`, in the universe `u`. -/
 instance : Rank (ULift.{u} Nat) where
   lt a b := a.down < b.down
   le a b := a.down ≤ b.down
@@ -214,25 +213,6 @@ instance : Rank (ULift.{u} Nat) where
   succ_le_of_lt := Nat.succ_le_of_lt
   zero := ⟨0⟩
   zero_le a := Nat.zero_le a.down
-
-instance instOfNatULiftNat (n : Nat) : OfNat (ULift.{u} Nat) n := ⟨⟨n⟩⟩
-
-instance instDecidableLtULiftNat (a b : ULift.{u} Nat) : Decidable (a < b) :=
-  Nat.decLt a.down b.down
-
-instance instDecidableLeULiftNat (a b : ULift.{u} Nat) : Decidable (a ≤ b) :=
-  Nat.decLe a.down b.down
-
-namespace Rank
-
-/-- On `ULift Nat`, the maximum of ranks is the maximum of numbers. -/
-theorem max_eq_ulift_nat_max (a b : ULift.{u} Nat) :
-    Rank.max a b = ⟨Nat.max a.down b.down⟩ := by
-  by_cases h : a < b
-  · rw [max_of_lt h]; exact congrArg ULift.up (Nat.max_eq_right (Nat.le_of_lt h)).symm
-  · rw [max_of_not_lt h]; exact congrArg ULift.up (Nat.max_eq_left (Nat.not_lt.mp h)).symm
-
-end Rank
 
 instance : Rank Ordinals.Ordinal.{v} where
   lt_wf := Ordinals.Ordinal.lt_wf
