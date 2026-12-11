@@ -25,14 +25,25 @@ A complete lattice `L` of *knowledges*, an operator `V : L → L` with no law (`
   `known A V` is admissible it is the least global knowledge (`Global.self`) and it is
   consistent (`known_consistent`). It is admissible when the admissible knowledges are closed
   under meets and `V` preserves them (`known_mem`).
+* The *generated* knowledges (`Generated V`), the least class that is closed under `V` and
+  under meets, are the canonical class of admissible knowledges. Among them every knowledge is
+  global (`Generated.global`), and what is known is the least of them
+  (`known_generated_eq_sInf`), so it is consistent with no hypothesis
+  (`known_generated_consistent`). A generated knowledge has every property that `V` and meets
+  preserve (`Generated.mem`), and among the classes that are closed under `V` and meets the
+  generated one knows the most (`known_le_known_generated`). For a monotone `V` it gives the
+  greatest fixed point (`known_generated_eq_gfp`). The logic uses this class and has no
+  parameter for it (`NoStepIndex/Fixpoint/BIKnowledge.lean`).
 * The three regimes. If `V` is monotone, robust is consistent and `known` is the greatest fixed
   point (`known_eq_gfp`); `known` is a fixed point of `V` as soon as `V` is monotone on the
   global knowledges (`known_eq_apply`). If `V` is antitone, `known` is `V ⊤`, what is valid at
   every knowledge (`known_of_antitone`): for negative self-reference alone the tool is the
   anchored fixed point of `NoStepIndex/Fixpoint/Antitone.lean`. For an operator of mixed
   variance `fun x => W x x`, `known` contains the greatest fixed point of the polarized
-  approximation `fun x => W x ⊤` (`gfp_le_known_of_mixed`). In general `known A V` is not a
-  fixed point (`exists_gfp_env_ne`).
+  approximation `fun x => W x ⊤` (`gfp_le_known_of_mixed`), strictly in general
+  (`exists_gfp_ne_known_of_mixed`): replacing every occurrence of the knowledge by the parameter
+  is better than replacing the negative ones. In general `known A V` is not a fixed point
+  (`exists_gfp_env_ne`).
 * Strata. For a triangular validity `tri V₁ V₂ (y₁, y₂) = (V₁ y₁, V₂ y₁ y₂)` the knowledge of
   the first component is closed first and the second is taken at it:
   `(known A₁ V₁, known A₂ (V₂ (known A₁ V₁)))` is consistent (`tri_consistent`) and contains
@@ -180,6 +191,67 @@ theorem known_mono (hA : ∀ y, A' y → A y) (hV : ∀ y, A' y → V y ≤ V' y
     known A V ≤ known A' V' :=
   (robust_known.mono_adm hA).mono_valid hV |>.le_known
 
+/-! ## The generated knowledges: the canonical admissible class -/
+
+/-- The knowledges *generated* by `V`: the least class that is closed under `V` and under
+arbitrary meets (it contains `⊤`, the empty meet). It is the least class of admissible
+knowledges for which `known_mem` shows that what is known is admissible. -/
+inductive Generated (V : L → L) : L → Prop
+  /-- What is valid at a generated knowledge is generated. -/
+  | apply {y : L} : Generated V y → Generated V (V y)
+  /-- A meet of generated knowledges is generated. -/
+  | sInf {s : L → Prop} : (∀ y, s y → Generated V y) → Generated V (sInf s)
+
+/-- Every generated knowledge contains what is known among the generated knowledges. -/
+theorem Generated.known_le (h : Generated V y) : known (Generated V) V ≤ y := by
+  induction h with
+  | apply hy ih => exact robust_known _ hy ih
+  | sInf _ ih => exact le_sInf ih
+
+/-- Among the generated knowledges every one is global: the global knowledges are the generated
+ones. -/
+theorem Generated.global (h : Generated V y) : Global (Generated V) V y := ⟨h, h.known_le⟩
+
+/-- What is known among the generated knowledges is valid at each of them. -/
+theorem Generated.known_le_apply (h : Generated V y) : known (Generated V) V ≤ V y :=
+  h.global.known_le_apply
+
+/-- What is known among the generated knowledges is generated. -/
+theorem generated_known : Generated V (known (Generated V) V) :=
+  known_mem (fun _ h => .sInf h) fun _ h => .apply h
+
+/-- What is known among the generated knowledges is the least of them: the meet of the class. -/
+theorem known_generated_eq_sInf : known (Generated V) V = sInf (Generated V) :=
+  le_antisymm (le_sInf fun _ h => h.known_le) (sInf_le generated_known)
+
+/-- **What is known among the generated knowledges is consistent**, with no hypothesis. -/
+theorem known_generated_consistent : Consistent V (known (Generated V) V) :=
+  known_consistent generated_known
+
+/-- A class that is closed under meets and under `V` contains the generated knowledges: a
+property that meets and `V` preserve holds of every generated knowledge. -/
+theorem Generated.mem (hS : ∀ s : L → Prop, (∀ x, s x → A x) → A (Lattice.sInf s))
+    (hV : ∀ y, A y → A (V y)) (h : Generated V y) : A y := by
+  induction h with
+  | apply _ ih => exact hV _ ih
+  | sInf _ ih => exact hS _ ih
+
+/-- **The generated knowledges know the most.** Among the classes of admissible knowledges that
+are closed under meets and under `V`, the generated one has the greatest knowledge. -/
+theorem known_le_known_generated (hS : ∀ s : L → Prop, (∀ x, s x → A x) → A (sInf s))
+    (hV : ∀ y, A y → A (V y)) : known A V ≤ known (Generated V) V :=
+  known_mono (fun _ h => h.mem hS hV) fun _ _ => le_refl _
+
+/-- For a monotone validity, what is known among the generated knowledges is the greatest fixed
+point. -/
+theorem known_generated_eq_gfp (hV : Monotone V) : known (Generated V) V = gfp V := by
+  refine le_antisymm (gfp_coind known_generated_consistent) ?_
+  rw [known_generated_eq_sInf]
+  refine le_sInf fun y hy => ?_
+  induction hy with
+  | apply _ ih => exact le_trans (gfp_unfold_le hV) (hV ih)
+  | sInf _ ih => exact le_sInf ih
+
 /-! ## The three regimes -/
 
 /-- For a monotone validity, an admissible knowledge is robust exactly when it is consistent. -/
@@ -221,6 +293,34 @@ theorem gfp_le_known_of_mixed {W : L → L → L} (h₁ : ∀ y, Monotone fun x 
     le_trans (gfp_unfold_le (h₁ ⊤)) (le_trans (h₁ ⊤ hy) (h₂ y (le_top y)))
 
 end Robust
+
+/-! ## Replacing every occurrence is better than replacing the negative ones
+
+On the sets of Booleans let `W x y` hold of `true` when `false ∈ y` implies `false ∈ x`. The
+validity `fun x => W x x` holds of `true` at every knowledge, so `true` is known. The polarized
+approximation `fun x => W x ⊤` holds of `true` only if `false ∈ x`, and `false` is never in it,
+so its greatest fixed point is empty: the positive and the negative occurrence of the knowledge
+must be instantiated together for the claim to be seen as valid. -/
+
+/-- The inclusion `gfp_le_known_of_mixed` can be strict. -/
+theorem exists_gfp_ne_known_of_mixed :
+    ∃ W : (Bool → Prop) → (Bool → Prop) → Bool → Prop,
+      (∀ y, Monotone fun x => W x y) ∧ (∀ x, Antitone (W x)) ∧
+        gfp (fun x => W x ⊤) ≠ known (fun _ => True) fun x => W x x := by
+  refine ⟨fun x y b => b = true ∧ (y false → x false),
+    fun _ _ _ h _ hb => ⟨hb.1, fun hy => h false (hb.2 hy)⟩,
+    fun _ _ _ h _ hb => ⟨hb.1, fun hy => hb.2 (h false hy)⟩, fun e => ?_⟩
+  have hV : (fun x : Bool → Prop => fun b => b = true ∧ (x false → x false)) =
+      fun _ b => b = true :=
+    funext fun _ => funext fun _ => propext ⟨And.left, fun h => ⟨h, id⟩⟩
+  rw [hV, known_const] at e
+  have hmono : Monotone fun x : Bool → Prop =>
+      fun b => b = true ∧ ((⊤ : Bool → Prop) false → x false) :=
+    fun _ _ h _ hb => ⟨hb.1, fun hy => h false (hb.2 hy)⟩
+  have ht : gfp (fun x : Bool → Prop =>
+      fun b => b = true ∧ ((⊤ : Bool → Prop) false → x false)) true := e ▸ rfl
+  have hf := (gfp_unfold_le hmono true ht).2 (set_top_iff.2 trivial)
+  exact Bool.noConfusion (gfp_unfold_le hmono false hf).1
 
 /-! ## Consistent knowledges have no join
 

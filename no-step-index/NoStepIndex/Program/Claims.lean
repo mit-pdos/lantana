@@ -33,10 +33,12 @@ systems (Hur, Dreyer, Neis, Vafeiadis, POPL 2012).
   (`Claims.Consistent.pwp_close`): a claim of a consistent knowledge is a weakest precondition
   against the ambient interface alone (`Claims.Consistent.pwp`), and is run at any hypotheses
   against any interface that contains the ambient one (`Claims.Consistent.gwp_run`).
-* **What is known.** `A.known S J adm` is what is known for this validity among the admissible
-  knowledges (`known`). A claim is established by a proof that is parametric in the global
-  knowledge (`Claims.known_intro`, `Claims.known_coind`). If `A.known S J adm` is admissible it
-  is consistent (`Claims.known_consistent`), so its claims are weakest preconditions
+* **What is known.** `A.known S J` is what is known for this validity (`known`). A claim is
+  established by a proof that is parametric in the *global knowledge* (`A.Global S J G`: a
+  knowledge that the validity generates; `Claims.known_intro`, `Claims.known_coind`). Such a
+  proof knows of `G` that it contains what is known (`Claims.Global.le`) and whatever validity
+  and meets preserve (induction on `Lattice.Generated`). What is known is consistent with no
+  hypothesis (`Claims.known_consistent`), so its claims are weakest preconditions
   (`Claims.known_pwp`, `Claims.known_gwp_run`).
 
 Total correctness is outside this file: closing is a coinduction on the calls of claims, and a
@@ -153,6 +155,14 @@ theorem gwp_run {J' : Iface PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val →
   · iexact HG
   · iexact HΦ
 
+/-- Running a claim at its own postcondition. -/
+theorem gwp_run_post {J' : Iface PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP}
+    {E : NSet Nm} (hJ : (A.runSpec G).iface ≤ J') (hE : NSet.Subset (A.mask c) E)
+    (hv : toVal (A.expr c) = none) :
+    G c ⊢ gwp S (A.dec G) J' r g E (A.expr c) (A.post G c) :=
+  (sep_emp.2.trans (sep_mono_right (forall_intro fun _ => wand_intro emp_sep.1))).trans
+    (gwp_run hJ hE hv)
+
 /-- **Why validity has a guard.** Against the interface of the knowledge `G`, a claim of `G`
 whose expression is not a value satisfies the weakest precondition of its own expression, by
 running itself: without the step of `Claims.valid`, every knowledge would be consistent, a
@@ -161,8 +171,7 @@ closed. (The paper's consistency asks that related functions *beta-reduce* to re
 expressions for the same reason.) -/
 theorem pwp_of_claim (hv : toVal (A.expr c) = none) :
     G c ⊢ pwp S (A.dec G) (A.iface J G) ⊥ (A.mask c) (A.expr c) (A.post G c) :=
-  (sep_emp.2.trans (sep_mono_right (forall_intro fun _ => wand_intro emp_sep.1))).trans
-    (gwp_run Iface.le_union_left (NSet.Subset.refl _) hv)
+  gwp_run_post Iface.le_union_left (NSet.Subset.refl _) hv
 
 /-! ## Closing -/
 
@@ -231,47 +240,100 @@ theorem Consistent.gwp_run [J.Composable] [J.PersFrame] (hG : A.Consistent S J G
     iapply HΦ
     iexact Hv
 
+/-- Running a claim of a consistent knowledge at its own postcondition. -/
+theorem Consistent.gwp_run_post [J.Composable] [J.PersFrame] (hG : A.Consistent S J G)
+    {J' : Iface PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm}
+    (hJ : J ≤ J') (hE : NSet.Subset (A.mask c) E) :
+    G c ⊢ gwp S (A.dec G) J' r g E (A.expr c) (A.post G c) :=
+  (sep_emp.2.trans (sep_mono_right (forall_intro fun _ => wand_intro emp_sep.1))).trans
+    (hG.gwp_run hJ hE)
+
 /-! ## What is known -/
 
-variable {adm : (C → PROP) → Prop}
+variable (A) in
+/-- The *global knowledges* over `S` against `J`: the knowledges that the validity of the claims
+generates (`Lattice.Generated`). A claim is proved against an arbitrary one. -/
+abbrev Global (S : NSet Nm) (J : Iface PROP Nm Expr Val) (G : C → PROP) : Prop :=
+  Generated (A.valid S J) G
 
 variable (A) in
 /-- What is known over `S` against `J`: the greatest knowledge whose claims are valid at every
-admissible knowledge above it. -/
-def known (S : NSet Nm) (J : Iface PROP Nm Expr Val) (adm : (C → PROP) → Prop) : C → PROP :=
-  NoStepIndex.known adm (A.valid S J)
+global knowledge above it. -/
+def known (S : NSet Nm) (J : Iface PROP Nm Expr Val) : C → PROP := NoStepIndex.known (A.valid S J)
+
+/-- A global knowledge contains what is known. -/
+theorem Global.le (hG : A.Global S J G) (c : C) : A.known S J c ⊢ G c :=
+  Lattice.Generated.le hG c
+
+/-- **Elimination.** A claim that is known is valid at every global knowledge. -/
+theorem Global.known_valid (hG : A.Global S J G) (c : C) : A.known S J c ⊢ A.valid S J G c :=
+  Lattice.Generated.known_elim hG c
+
+/-- What is valid at a global knowledge is a global knowledge. -/
+theorem Global.valid (hG : A.Global S J G) : A.Global S J (A.valid S J G) := .apply hG
+
+/-- What is known is a global knowledge: the least one. -/
+theorem global_known : A.Global S J (A.known S J) := generated_known
 
 /-- **Introduction.** A claim that is valid at every global knowledge is known. -/
-theorem known_intro {P : PROP}
-    (h : ∀ G, Global adm (A.valid S J) G → P ⊢ A.valid S J G c) : P ⊢ A.known S J adm c :=
+theorem known_intro {P : PROP} (h : ∀ G, A.Global S J G → P ⊢ A.valid S J G c) :
+    P ⊢ A.known S J c :=
   NoStepIndex.known_intro h
 
 /-- **Coinduction.** A family `X` of claims is known if each of them is valid at every global
 knowledge that contains `X`. -/
 theorem known_coind {X : C → PROP}
-    (h : ∀ G, Global adm (A.valid S J) G → (∀ c, X c ⊢ G c) → ∀ c, X c ⊢ A.valid S J G c)
-    (c : C) : X c ⊢ A.known S J adm c :=
+    (h : ∀ G, A.Global S J G → (∀ c, X c ⊢ G c) → ∀ c, X c ⊢ A.valid S J G c) (c : C) :
+    X c ⊢ A.known S J c :=
   NoStepIndex.known_coind h c
 
-/-- If what is known is admissible, it is consistent. -/
-theorem known_consistent (h : adm (A.known S J adm)) : A.Consistent S J (A.known S J adm) :=
-  fun c => known_elim h c
+/-- Coinduction for one claim: a proposition entails a claim if it entails its validity at every
+global knowledge of which it entails that claim. -/
+theorem known_fix {P : PROP} (h : ∀ G, A.Global S J G → (P ⊢ G c) → P ⊢ A.valid S J G c) :
+    P ⊢ A.known S J c :=
+  NoStepIndex.known_fix h
 
-/-- **Use.** If what is known is admissible, a claim of it is a weakest precondition for its
-expression against the ambient interface, over the decoder at what is known. -/
-theorem known_pwp [J.Composable] [J.PersFrame] (h : adm (A.known S J adm)) :
-    A.known S J adm c ⊢ pwp S (A.dec (A.known S J adm)) J ⊥ (A.mask c) (A.expr c)
-      (A.post (A.known S J adm) c) :=
-  (known_consistent h).pwp c
+variable (A) in
+/-- Introduction after a pure step: a claim whose expression takes a pure step to an expression
+that satisfies, at every global knowledge, the judgment relative to it. -/
+theorem known_intro_pure_step [Inhabited State] {P : PROP} {e' : Expr} (hstep : A.expr c -ᵖ-> e')
+    (h : ∀ G, A.Global S J G →
+      P ⊢ pwp S (A.dec G) (A.iface J G) ⊥ (A.mask c) e' (A.post G c)) : P ⊢ A.known S J c :=
+  known_intro fun G hG => (h G hG).trans (valid_of_pure_step hstep)
 
-/-- **Use, in a proof.** If what is known is admissible, a claim of it is run at all hypotheses,
-against any interface that contains the ambient one. -/
-theorem known_gwp_run [J.Composable] [J.PersFrame] (h : adm (A.known S J adm))
+variable (A) in
+/-- Coinduction for one claim after a pure step: the proof of the judgment of the reduct uses the
+claim itself as a claim of the knowledge it is proved against. -/
+theorem known_fix_pure_step [Inhabited State] {P : PROP} {e' : Expr} (hstep : A.expr c -ᵖ-> e')
+    (h : ∀ G, A.Global S J G → (P ⊢ G c) →
+      P ⊢ pwp S (A.dec G) (A.iface J G) ⊥ (A.mask c) e' (A.post G c)) : P ⊢ A.known S J c :=
+  known_fix fun G hG hP => (h G hG hP).trans (valid_of_pure_step hstep)
+
+/-- **What is known is consistent.** -/
+theorem known_consistent : A.Consistent S J (A.known S J) := fun c => known_elim c
+
+/-- **Use.** A claim that is known is a weakest precondition for its expression against the
+ambient interface, over the decoder at what is known. -/
+theorem known_pwp [J.Composable] [J.PersFrame] :
+    A.known S J c ⊢ pwp S (A.dec (A.known S J)) J ⊥ (A.mask c) (A.expr c)
+      (A.post (A.known S J) c) :=
+  known_consistent.pwp c
+
+/-- **Use, in a proof.** A claim that is known is run at all hypotheses, against any interface
+that contains the ambient one. -/
+theorem known_gwp_run [J.Composable] [J.PersFrame]
     {J' : Iface PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm}
     {Φ : Val → PROP} (hJ : J ≤ J') (hE : NSet.Subset (A.mask c) E) :
-    A.known S J adm c ∗ (∀ v, A.post (A.known S J adm) c v -∗ Φ v) ⊢
-      gwp S (A.dec (A.known S J adm)) J' r g E (A.expr c) Φ :=
-  (known_consistent h).gwp_run hJ hE
+    A.known S J c ∗ (∀ v, A.post (A.known S J) c v -∗ Φ v) ⊢
+      gwp S (A.dec (A.known S J)) J' r g E (A.expr c) Φ :=
+  known_consistent.gwp_run hJ hE
+
+/-- Running a claim that is known at its own postcondition. -/
+theorem known_gwp_run_post [J.Composable] [J.PersFrame]
+    {J' : Iface PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm}
+    (hJ : J ≤ J') (hE : NSet.Subset (A.mask c) E) :
+    A.known S J c ⊢ gwp S (A.dec (A.known S J)) J' r g E (A.expr c) (A.post (A.known S J) c) :=
+  known_consistent.gwp_run_post hJ hE
 
 end Claims
 

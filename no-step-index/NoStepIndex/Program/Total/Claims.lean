@@ -17,9 +17,8 @@ claims below it.
 * A knowledge is *totally consistent* (`A.TConsistent lt S G`) when its claims are totally valid
   at it. If `lt` is well founded, the claims of a totally consistent knowledge are total weakest
   preconditions (`Claims.TConsistent.twp`), by induction on `lt`.
-* `A.tknown lt S adm` is what is known for this validity among the admissible knowledges
-  (`known`). If it is admissible, a claim of it is a total weakest precondition over the decoder
-  at that knowledge (`Claims.tknown_twp`).
+* `A.tknown lt S` is what is known for this validity (`known`). A claim of it is a total
+  weakest precondition over the decoder at that knowledge (`Claims.tknown_twp`).
 
 The validity is the *measured* validity of `NoStepIndex/Fixpoint/Knowledge.lean`
 (`Lattice.measured`) for the total judgment, and the closing is its induction
@@ -99,42 +98,53 @@ theorem TConsistent.twp (hwf : WellFounded lt) (hG : A.TConsistent lt S G) (c : 
     G c ⊢ twp S (A.dec G) (A.mask c) (A.expr c) (A.post G c) :=
   Lattice.le_of_le_measured hwf (T := A.total S) (y := G) hG c
 
-variable {adm : (C → PROP) → Prop}
+variable (A) in
+/-- The *global knowledges* of total correctness over `S`, for the order `lt`: the knowledges
+that the total validity of the claims generates (`Lattice.Generated`). -/
+abbrev TGlobal (lt : C → C → Prop) (S : NSet Nm) (G : C → PROP) : Prop :=
+  Generated (A.tvalid lt S) G
 
 variable (A) in
-/-- What is known of total correctness over `S`: the greatest knowledge whose claims are totally
-valid at every admissible knowledge above it. -/
-def tknown (lt : C → C → Prop) (S : NSet Nm) (adm : (C → PROP) → Prop) : C → PROP :=
-  NoStepIndex.known adm (A.tvalid lt S)
+/-- What is known of total correctness over `S`, for the order `lt`: the greatest knowledge
+whose claims are totally valid at every global knowledge above it. -/
+def tknown (lt : C → C → Prop) (S : NSet Nm) : C → PROP := NoStepIndex.known (A.tvalid lt S)
 
 omit [BIAffine PROP] in
-/-- If what is known of total correctness is admissible, it is totally consistent. -/
-theorem tknown_consistent (h : adm (A.tknown lt S adm)) :
-    A.TConsistent lt S (A.tknown lt S adm) :=
-  fun c => NoStepIndex.known_elim h c
+/-- A global knowledge of total correctness contains what is known. -/
+theorem TGlobal.le (hG : A.TGlobal lt S G) (c : C) : A.tknown lt S c ⊢ G c :=
+  Lattice.Generated.le hG c
 
 omit [BIAffine PROP] in
-/-- **Use.** If the order of the claims is well founded and what is known of total correctness
-is admissible, a claim of it is a total weakest precondition for its expression, over the
-decoder at that knowledge. -/
-theorem tknown_twp (hwf : WellFounded lt) (h : adm (A.tknown lt S adm)) (c : C) :
-    A.tknown lt S adm c ⊢ twp S (A.dec (A.tknown lt S adm)) (A.mask c) (A.expr c)
-      (A.post (A.tknown lt S adm) c) :=
-  (tknown_consistent h).twp hwf c
+/-- What is known of total correctness is a global knowledge: the least one. -/
+theorem tglobal_tknown : A.TGlobal lt S (A.tknown lt S) := generated_known
+
+omit [BIAffine PROP] in
+/-- What is known of total correctness is totally consistent. -/
+theorem tknown_consistent : A.TConsistent lt S (A.tknown lt S) :=
+  fun c => NoStepIndex.known_elim c
+
+omit [BIAffine PROP] in
+/-- **Use.** If the order of the claims is well founded, a claim that is known of total
+correctness is a total weakest precondition for its expression, over the decoder at that
+knowledge. -/
+theorem tknown_twp (hwf : WellFounded lt) (c : C) :
+    A.tknown lt S c ⊢ twp S (A.dec (A.tknown lt S)) (A.mask c) (A.expr c)
+      (A.post (A.tknown lt S) c) :=
+  tknown_consistent.twp hwf c
 
 omit [BIAffine PROP] in
 /-- **Elimination at a global knowledge.** A known claim is a total weakest precondition at
 every global knowledge at which the claims below it are runnable. -/
-theorem tknown_twp_of_global (hG : Global adm (A.tvalid lt S) G) (h : A.RunsBelow lt S G c) :
-    A.tknown lt S adm c ⊢ twp S (A.dec G) (A.mask c) (A.expr c) (A.post G c) :=
-  (hG.known_elim c).trans (tvalid_elim h)
+theorem TGlobal.tknown_twp (hG : A.TGlobal lt S G) (h : A.RunsBelow lt S G c) :
+    A.tknown lt S c ⊢ twp S (A.dec G) (A.mask c) (A.expr c) (A.post G c) :=
+  (Lattice.Generated.known_elim hG c).trans (tvalid_elim h)
 
 omit [BIAffine PROP] in
 /-- **Introduction.** A claim is known if, at every global knowledge at which the claims below
 it are runnable, its expression satisfies the total weakest precondition. -/
 theorem tknown_intro {P : PROP}
-    (h : ∀ G, Global adm (A.tvalid lt S) G → A.RunsBelow lt S G c →
-      P ⊢ twp S (A.dec G) (A.mask c) (A.expr c) (A.post G c)) : P ⊢ A.tknown lt S adm c :=
+    (h : ∀ G, A.TGlobal lt S G → A.RunsBelow lt S G c →
+      P ⊢ twp S (A.dec G) (A.mask c) (A.expr c) (A.post G c)) : P ⊢ A.tknown lt S c :=
   NoStepIndex.known_intro fun G hG => tvalid_intro (h G hG)
 
 omit [BIAffine PROP] in
@@ -143,10 +153,17 @@ the total weakest precondition at every global knowledge that contains `X` and a
 claims below it are runnable. The coinduction is on the knowledge (a claim of `X` may be
 deposited as a claim of `G`), not on the program: a claim of `X` is run only if it is below. -/
 theorem tknown_coind {X : C → PROP}
-    (h : ∀ G, Global adm (A.tvalid lt S) G → (∀ c, X c ⊢ G c) →
+    (h : ∀ G, A.TGlobal lt S G → (∀ c, X c ⊢ G c) →
       ∀ c, A.RunsBelow lt S G c → X c ⊢ twp S (A.dec G) (A.mask c) (A.expr c) (A.post G c))
-    (c : C) : X c ⊢ A.tknown lt S adm c :=
+    (c : C) : X c ⊢ A.tknown lt S c :=
   NoStepIndex.known_coind (fun G hG hX c => tvalid_intro (h G hG hX c)) c
+
+omit [BIAffine PROP] in
+/-- Coinduction on the knowledge for one claim. -/
+theorem tknown_fix {P : PROP}
+    (h : ∀ G, A.TGlobal lt S G → (P ⊢ G c) → A.RunsBelow lt S G c →
+      P ⊢ twp S (A.dec G) (A.mask c) (A.expr c) (A.post G c)) : P ⊢ A.tknown lt S c :=
+  NoStepIndex.known_fix fun G hG hP => tvalid_intro (h G hG hP)
 
 end Claims
 
