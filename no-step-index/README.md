@@ -890,7 +890,10 @@ scripts/check-citations.py` (the names cited in comments, against the environmen
 `scripts/AllNames.lean` dumps; it prints the citations that match no Lean declaration, which
 are 89 and all intended: names of the Rocq proof of concept in the comparison tables of note
 3's files, two names of Lantana, two labels of instruction variants and one expression cited twice).
-The repository's naming lint (`scripts/naming/lint.py`, over a dump of this package's
-declarations) reports only what the conventions of "How to read this" name: the lower-case
-sets and tests of the lattice theory, and the pairs of theorems that are two routes to one
-statement.
+`lake env lean scripts/LintAll.lean` runs Batteries' linters (unused arguments, definitions
+without a docstring, and five more); it reports the four definitions whose instance `HasRank P
+r` only fixes the rank (`invP`, `savedProp`, `savedPred`, `NodeInvariants.isNode`). The
+repository's naming lint (`scripts/naming/lint.py`, over a dump of this package's
+declarations) reports 68 names, all named by the conventions of "How to read this": the
+lower-case sets and tests of the lattice theory, and the pairs of theorems that are two routes
+to one statement.
