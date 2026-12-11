@@ -419,10 +419,10 @@ These are proposals; the plan is the port lane's.
 The class of tasks is a fixed point built for this example. The prototype now has a general
 mechanism that makes it unnecessary: the weakest precondition is taken *against an interface*,
 the specification of the operations that a program uses and does not implement. The judgment
-is `pwp S d J X E e Φ` (`no-step-index/NoStepIndex/Program/WeakestPre.lean`): over the domain
+is `pwp S d J X E e Φ` (`no-step-index/NoStepIndex/Core/Program/WeakestPre.lean`): over the domain
 `S` with the decoder `d`, against the interface `J`, with a coinduction hypothesis `X`, which
-is `⊥` in a plain specification. In the form that clients write (`Tower/Level.lean`) the
-decoder is the development's (the class `InvGS`, `Tower/Invariants.lean`) and the domain is a cut, so the judgment
+is `⊥` in a plain specification. In the form that clients write (`Core/Tower/Level.lean`) the
+decoder is the development's (the class `InvGS`, `Core/Tower/Invariants.lean`) and the domain is a cut, so the judgment
 shows a level and an interface: `pwpAt b J X E e Φ` is `pwp (cut b) (dec InvGS.interp) J X E e Φ`.
 The queue is such an interface, given as a specification of two calls:
 
@@ -466,7 +466,7 @@ An implementation of a specification of calls is one statement per call, with an
 postcondition and no evaluation context: `put` by `put_spec`; `runTask` by running its code,
 where the call `f a` of the task taken out is discharged by handing the stored `taskWp` back
 to the linking theorem. The general theorem (`CallSpec.pwp_link_implements`,
-`Program/Compose.lean`) turns a `pwp` against the interface over `cut r`, with the handle,
+`Core/Program/Compose.lean`) turns a `pwp` against the interface over `cut r`, with the handle,
 into a `pwp` over the host domain against the residual interface, with no disjointness
 condition between the client's domain and the names of the library. In the level form
 (`CallSpec.pwpAt_link`) a client at the level `r` becomes a program at every level above `r`.
@@ -550,11 +550,11 @@ runs:
 
 The code of the queue does not change. `init`, with its fork, is the creation operation.
 `tok γ q` is a persistent ghost token: "`q` is registered in the registry `γ`"
-(`Algebra/RegCam.lean`, `Program/Tokens.lean`). It is base ghost state, of rank zero, so it
+(`Lib/Tokens/RegCam.lean`, `Lib/Tokens/Tokens.lean`). It is base ghost state, of rank zero, so it
 fits at every rank: a task may hold the tokens of the queues it uses, and nothing about tokens
 appears in what a queue stores. The handle of the library is one *master invariant* that holds
 the handles `isQueue r N q J` of all registered queues (`queueFam`, an invariant family,
-`Tower/InvFam.lean`). It is allocated before the program starts.
+`Lib/Tokens/InvFam.lean`). It is allocated before the program starts.
 
 | Iris | here |
 |---|---|
@@ -566,7 +566,7 @@ the handles `isQueue r N q J` of all registered queues (`queueFam`, an invariant
 Two general theorems carry the per-instance development over, so nothing of §11 to §11.2 is
 proved again:
 
-* *Implementations* (`CallSpec.Implements.family`, `Program/Compose.lean`). For any family
+* *Implementations* (`CallSpec.Implements.family`, `Core/Program/Compose.lean`). For any family
   `C : H → CallSpec` of call specifications and any token, implementations of the instances and
   a lookup from a token to the handle of its instance implement "a call of `C h`, for some `h`
   whose token is given". For the queue the instances are implemented by `queue_implements`, the
@@ -649,7 +649,7 @@ rules for creation, `acquire` and `release` mention `P` only (`pwp_newLock_at`,
 `pwp_acquire_at`, `pwp_release_at`), the handle is persistent and fits everywhere, and tables
 are composed by sums, with the membership of an entry found by instance search
 (`Table.ofLoc`, `Table.sum`). The general form, for any family of call specifications, is
-`CallSpec.handle` with `CallSpec.gwp_of_handle` (`Program/Call.lean`).
+`CallSpec.handle` with `CallSpec.gwp_of_handle` (`Core/Program/Call.lean`).
 
 The tests: one critical section, specified once per instance, is used with a table handle,
 with a direct handle and at a link (`crit_spec`, `crit_at`, `crit_isLock`, `crit_linked`). A
@@ -687,7 +687,7 @@ in scope.
 
 That form was examined afterwards. No index on the judgment is needed: the instances known
 in a scope are a parameter of the *propositions*, and the same judgment is taken in the logic
-of propositions that are monotone in the scope (`Scoped/Instance.lean`; the lock with
+of propositions that are monotone in the scope (`Lib/Scoped/Instance.lean`; the lock with
 instances created in a scope, `Examples/Scoped/LockScoped.lean`).
 
 ### 11.6 For the port
@@ -697,9 +697,9 @@ lane's files follow §2 to §7.
 
 Decided on 2026-12-10: the port takes the interface. What the prototype offers it, in the
 order in which the pieces depend on each other: the judgment against an interface with its
-linking theorem (`Program/WeakestPre.lean`); the composition layer (`Program/Compose.lean`); the
+linking theorem (`Core/Program/WeakestPre.lean`); the composition layer (`Core/Program/Compose.lean`); the
 level form, in which the decoder is the development's and the domain is a cut, which matches
-the port's `InvGS` and `InvDomain.cut` (`Tower/Level.lean`); the static form of §11.4; and the
+the port's `InvGS` and `InvDomain.cut` (`Core/Tower/Level.lean`); the static form of §11.4; and the
 handles of §11.5. The
 prototype is for safety only: nothing here says how obligations, fuel and fairness pass through
 an interface. That was tried on a copy of the port, where the interface is a second judgment
@@ -722,7 +722,7 @@ The reason there is a choice at all, and no fourth way that removes the order of
 that a resource cannot hold a judgment that assumes that resource
 (`Examples/Basics/NegativeFixpoint.lean`). Two other things changed for the queue. A library that
 uses another one is proved from the lower library being *callable*, which a handle or an
-interface gives (`CallSpec.Callable`, `Program/Compose.lean`); the queue is the lock library's
+interface gives (`CallSpec.Callable`, `Core/Program/Compose.lean`); the queue is the lock library's
 client in this way, so the lock is proved once. And the judgment is now up to a closure with
 two hypotheses (`gwp`), so the rules of §11 hold at all hypotheses and bind needs no
 condition on the interface.
