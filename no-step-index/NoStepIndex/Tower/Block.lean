@@ -24,7 +24,7 @@ combine by sums, `NoStepIndex/Tower/Signature.lean`):
 The operator may mention the atoms of the registry, the lifts of the raw predicates of rank `r`
 (the lower-level semantic parameters carried by the labels), and the candidate itself,
 positively, for instance under an existential over all the labels of rank `r`: same-level
-impredicative quantification (`NoStepIndex/Examples/Lookup.lean`).
+impredicative quantification (`NoStepIndex/Examples/Blocks/Lookup.lean`).
 
 The block has a least and a greatest interpretation (`blockLfp`, `blockGfp`; note 2, §1, `μF`
 and `νF` on the complete lattice of families of propositions on the already built world). Both

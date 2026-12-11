@@ -109,8 +109,8 @@ the fixed-handler counterexample of §4 shows there cannot be one.
 
 The recipe is mechanized at three distances from the logic.
 
-**(a) A machine-level contract in a logic-level invariant** (`Examples/Continuation.lean`,
-`Examples/ContinuationInvariant.lean`; §2.7 of the note). Two coroutines exchange through one
+**(a) A machine-level contract in a logic-level invariant** (`Examples/Contracts/Continuation.lean`,
+`Examples/Contracts/ContinuationInvariant.lean`; §2.7 of the note). Two coroutines exchange through one
 slot. `W` is the greatest fixed point of a generator that follows a packet's own instructions,
 `C(X)` is safety of the linked run against every compatible peer in `X`, and the test is the
 peer that hands control straight back. Then `W = C(W) = C({b})` (`anchored_valid`). In the
@@ -120,7 +120,7 @@ The switch is one HeapLang `xchg`: it takes the caller's contract and footprint 
 those of the resumed packet (`wp_switch`). Two relay loops exchange through the slot for ever,
 and from the initial heap no thread is ever stuck (`relayPar_safe`).
 
-**(b) The logic's own weakest precondition as the contract** (`Examples/SlotContract.lean`).
+**(b) The logic's own weakest precondition as the contract** (`Examples/Contracts/SlotContract.lean`).
 Packets are HeapLang closures that take the slot as their argument: a returning peer, relays
 that exchange `n` more times, a spinner, and two faulty ones. Two contracts are compared.
 
@@ -224,12 +224,12 @@ Corrections that the mechanization produced (the file headers list the minor one
 | Path under `no-step-index/NoStepIndex/` | Contents |
 |---|---|
 | `Fixpoint/Antitone.lean` | Theorem 1 (`Anchored`), Corollary 2, two roles, `passes`, `preimage` |
-| `Fixpoint/RelationalTests.lean` | §1.2–§2.5 of the note: kernels, composition and testing, nested and parameterized fixed points, Galois connection, squaring |
+| `Examples/Contracts/RelationalTests.lean` | §1.2–§2.5 of the note: kernels, composition and testing, nested and parameterized fixed points, Galois connection, squaring |
 | `Fixpoint/Descent.lean`, `Tower/Descent.lean` | §2.6: stratification, descent; the tower as the instance |
-| `Fixpoint/Reflection.lean`, `Fixpoint/ReflectionRegistry.lean` | test reflection, paired roles, descent of an anchored pair, handler certificates |
-| `Examples/PositiveCone.lean` | §2.3 |
-| `Examples/Continuation.lean`, `Examples/ContinuationInvariant.lean` | §2.7 and instance (a) |
-| `Examples/SlotContract.lean` | instance (b) |
+| `Fixpoint/Reflection.lean`, `Examples/Contracts/Switch/ReflectionRegistry.lean` | test reflection, paired roles, descent of an anchored pair, handler certificates |
+| `Examples/Contracts/PositiveCone.lean` | §2.3 |
+| `Examples/Contracts/Continuation.lean`, `Examples/Contracts/ContinuationInvariant.lean` | §2.7 and instance (a) |
+| `Examples/Contracts/SlotContract.lean` | instance (b) |
 | `Examples/Switch/` | the xv6 switch: `Hart`, `Instance`, `FixedHandler` |
 
 Build: `cd no-step-index && lake build`. Branch `agent/no-step-index-proto`.

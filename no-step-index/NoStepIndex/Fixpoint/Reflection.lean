@@ -6,7 +6,7 @@ The order-theoretic part of the Rocq proof of concept `SwitchCore.v` (`docs/xv6-
 archive `docs/xv6-switch-poc.zip`), stated on the vocabulary of `NoStepIndex/Fixpoint/Antitone.lean`
 and of `docs/fixed-points-of-relational-tests.md` ("note 3"). Its registry of handler
 certificates, its spatial shell and its rigid-wand counterexample are in
-`NoStepIndex/Fixpoint/ReflectionRegistry.lean`; the instance is `NoStepIndex/Examples/Switch/`.
+`NoStepIndex/Examples/Contracts/Switch/ReflectionRegistry.lean`; the instance is `NoStepIndex/Examples/Switch/`.
 
 * *Universally quantified tests* (§1.2, §2.1). `allTests adm obs w` says that `w` passes every
   test admissible for it. It is `passes` when the admissible tests do not depend on `w`

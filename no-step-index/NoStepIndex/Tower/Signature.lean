@@ -47,9 +47,9 @@ the labels and the blocks of several libraries combine by a sum.
   (`SubBlock.Solves.sum_iff`).
 
 What it buys: a library (saved propositions, `NoStepIndex/Tower/Saved.lean`; a recursive block of
-its own, the lookups of `NoStepIndex/Examples/Lookup.lean`) is written once against
+its own, the lookups of `NoStepIndex/Examples/Blocks/Lookup.lean`) is written once against
 `[LabelIn V U] [F.Solves D]`, and any number of libraries are used at one decoder, built by a sum
-(`NoStepIndex/Examples/LabelSum.lean`), with their laws available by instance search. Nothing new
+(`NoStepIndex/Examples/Blocks/LabelSum.lean`), with their laws available by instance search. Nothing new
 is needed of the world or of the registry: the sum is a sum of functors, and its block is a
 block. -/
 

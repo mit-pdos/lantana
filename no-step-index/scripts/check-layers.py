@@ -2,60 +2,78 @@
 # Copyright (c) The Lantana-Lean Contributors
 # Released under Apache 2.0 license as described in the file LICENSE.
 #
-# Check the layering of the package NoStepIndex:
-#   Logic, Algebra, Fixpoint < Inv < Program < Tower < Scoped < Examples.
-# * The model part of Tower/ (MODEL below) imports, directly or transitively, no module of
-#   Program/ other than the resource interfaces Program/Heap and Program/Tokens. (The class
-#   RankEq is in Tower/HasRank.lean; there is no file Tower/RankEq.lean.)
-# * Program/ imports no module of Tower/, Scoped/ or Examples/.
-# * Fixpoint/ imports no module of Inv/, Program/, Tower/, Scoped/ or Examples/, except the note
-#   Fixpoint/Linking.
+# Check the layering of the package NoStepIndex (the table "Layers" of README.md).
+#
+# Every module belongs to a layer, by its directory; the files of Tower/ are divided into the
+# model (MODEL below) and the judgment over the model (the others).  A module may import only
+# modules of the layers listed for its own layer in ALLOWED:
+#
+#   Logic, Algebra, Fixpoint   nothing of the package but themselves
+#   Inv                        Logic
+#   Program                    Fixpoint, Inv (and so Logic)
+#   Tower, the model           Logic, Algebra, Fixpoint, Inv, and the two resource interfaces
+#                              Program/Heap and Program/Tokens (classes of resources that do
+#                              not mention the judgment)
+#   Tower, the judgment        everything but Scoped and Examples
+#   Scoped                     Logic, Inv, Program
+#   Examples                   everything
+#
+# The check is on direct imports; since it holds for every module, it holds transitively.
 # Usage, from the package directory: python3 scripts/check-layers.py
 import pathlib
 import re
 import sys
 
 ROOT = pathlib.Path("NoStepIndex")
-MODEL = ["Rank", "World", "IProp", "Registry", "Fits", "HasRank", "RankLe", "Floor", "FitsFix",
+MODEL = {"Rank", "World", "IProp", "Registry", "Fits", "HasRank", "RankLe", "Floor", "FitsFix",
          "Descent", "Decoder", "Cut", "Invariants", "Saved", "Block", "Signature", "WorldOrder",
-         "Heap", "Tokens", "InvFam", "NoUniversalTable"]
+         "Heap", "Tokens", "InvFam"}
 INTERFACES = {"Program.Heap", "Program.Tokens"}
+ALLOWED = {
+    "Logic": {"Logic"},
+    "Algebra": {"Algebra"},
+    "Fixpoint": {"Fixpoint"},
+    "Inv": {"Inv", "Logic"},
+    "Program": {"Program", "Fixpoint", "Inv", "Logic"},
+    "Tower (model)": {"Tower (model)", "Logic", "Algebra", "Fixpoint", "Inv"},
+    "Tower (judgment)": {"Tower (judgment)", "Tower (model)", "Logic", "Algebra", "Fixpoint",
+                         "Inv", "Program"},
+    "Scoped": {"Scoped", "Logic", "Inv", "Program"},
+}
 
-# The direct imports of each module of the package, as names relative to NoStepIndex.
+
+def layer(mod):
+    parts = mod.split(".")
+    if parts[0] == "Tower":
+        return "Tower (model)" if parts[1] in MODEL else "Tower (judgment)"
+    return parts[0]
+
+
 imports = {}
 for f in sorted(ROOT.rglob("*.lean")):
     mod = ".".join(f.relative_to(ROOT).with_suffix("").parts)
     imports[mod] = re.findall(r"^import NoStepIndex\.(\S+)", f.read_text(), re.M)
 
-
-def closure(mod):
-    seen, todo = set(), list(imports[mod])
-    while todo:
-        m = todo.pop()
-        if m not in seen:
-            seen.add(m)
-            todo.extend(imports.get(m, []))
-    return seen
-
-
-errors = 0
-for name in MODEL:
-    mod = "Tower." + name
-    if mod not in imports:
-        print(f"{mod}: no such file")
+bad = []
+count = {}
+for mod, deps in sorted(imports.items()):
+    lay = layer(mod)
+    count[lay] = count.get(lay, 0) + 1
+    if lay == "Examples":
         continue
-    bad = sorted(m for m in closure(mod) if m.startswith("Program.") and m not in INTERFACES)
-    print(f"{mod}: {'ok' if not bad else 'imports ' + ', '.join(bad)}")
-    errors += bool(bad)
-for mod in sorted(imports):
-    top = mod.split(".")[0]
-    banned = {"Program": ("Tower.", "Scoped.", "Examples."),
-              "Fixpoint": ("Inv.", "Program.", "Tower.", "Scoped.", "Examples.")}.get(top, ())
-    bad = sorted(m for m in imports[mod] if m.startswith(banned))
-    if bad and mod != "Fixpoint.Linking":
-        print(f"{mod}: imports {', '.join(bad)}")
-        errors += 1
-    elif bad:
-        print(f"{mod} (note, allowed): imports {', '.join(bad)}")
-print("layering: ok" if errors == 0 else f"layering: {errors} violation(s)")
-sys.exit(1 if errors else 0)
+    for d in deps:
+        if d not in imports:
+            bad.append(f"{mod}: imports {d}, which is not a module of the package")
+        elif layer(d) not in ALLOWED[lay] and not (lay == "Tower (model)" and d in INTERFACES):
+            bad.append(f"{mod} ({lay}): imports {d} ({layer(d)})")
+for mod in sorted(INTERFACES):
+    for d in imports.get(mod, []):
+        bad.append(f"{mod} (a resource interface): imports {d}; it may import only Iris-Lean")
+
+for lay in ["Logic", "Algebra", "Fixpoint", "Inv", "Program", "Tower (model)",
+            "Tower (judgment)", "Scoped", "Examples"]:
+    print(f"{lay}: {count.get(lay, 0)} modules")
+for b in bad:
+    print("VIOLATION:", b)
+print("layering:", "ok" if not bad else "FAILED")
+sys.exit(1 if bad else 0)

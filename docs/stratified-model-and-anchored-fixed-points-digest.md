@@ -181,10 +181,10 @@ the step index.
    and not the meaning, so the meaning of a label of rank `r` may mention handles of rank `r`.
    This gives recursive and cyclic structures of invariants at a single rank, such as a cycle
    of heap nodes, each protected by its own invariant that holds the handle of the next
-   (`Examples/NodeInvariants.lean`).
+   (`Examples/Blocks/NodeInvariants.lean`).
 3. **Positive recursion.** The decoder may be defined as the least or greatest fixed point of
    a monotone operator. It unfolds exactly, with no later (`Tower/Block.lean`,
-   `Examples/Lookup.lean`).
+   `Examples/Blocks/Lookup.lean`).
 4. **Negative self-reference**: a contract that quantifies over its own class to the left of
    an implication. This needs the theory of Part 2.
 
@@ -260,7 +260,7 @@ How to read it:
 *In Lean:* the structure `Anchored C t d` holds the three hypotheses; `Anchored.eq_apply`,
 `Anchored.eq_apply_anchor`, `Anchored.eq_of_eq_apply` (`Fixpoint/Antitone.lean`). The examples
 of §2.1 are `not_isKernel_triangle` and `isKernel_twoCycle_iff`
-(`Fixpoint/RelationalTests.lean`).
+(`Examples/Contracts/RelationalTests.lean`).
 
 ### 2.3 An example to keep in mind
 
@@ -279,7 +279,7 @@ vectors. The anchor matters, because the sequences whose coordinates are all *no
 satisfy the same equation.
 
 *In Lean:* `anchored_nonneg`, `eq_nonneg`, `anchored_nonpos`, `nonpos_ne_nonneg`
-(`Examples/PositiveCone.lean`, on integer sequences of finite support).
+(`Examples/Contracts/PositiveCone.lean`, on integer sequences of finite support).
 
 ### 2.4 Where the candidate comes from
 
@@ -323,7 +323,7 @@ descend as a whole: if `F` commutes with lifting along `π`, then `νF` is the l
 
 The mechanization also covers the rest of the source note: the relational form of `C` and graph
 kernels, nested fixed points, parameterized coinduction, the Galois connection of a relation,
-and unique solutions under well-founded dependence (`Fixpoint/RelationalTests.lean`,
+and unique solutions under well-founded dependence (`Examples/Contracts/RelationalTests.lean`,
 `Fixpoint/Descent.lean`).
 
 ## Part 3. How the two fit together
@@ -392,7 +392,7 @@ because of the anchor, an opening costs nothing, and the price is the three proo
 
 Two further instances are mechanized.
 
-- **The logic's own `wp` as the contract** (`Examples/SlotContract.lean`). The contract that a
+- **The logic's own `wp` as the contract** (`Examples/Contracts/SlotContract.lean`). The contract that a
   thread really holds is "my closure satisfies its `wp`, given the handle of the slot
   invariant". It is neither monotone nor antitone in the class. The sandwich of §2.5 identifies
   it with the class (`rel_good_eq_good`). The body of the invariant then unfolds to "the stored

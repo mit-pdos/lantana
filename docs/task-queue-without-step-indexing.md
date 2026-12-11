@@ -354,7 +354,7 @@ In the prototype package `no-step-index/` on branch `agent/no-step-index-proto` 
 `a02c529`; worktree `/work/wt/lantana-no-step-index-proto`), with no `sorry` and no axiom
 beyond `propext`, `Classical.choice` and `Quot.sound`:
 
-| Lantana | Prototype (`Examples/TaskQueue.lean`, `Examples/TaskQueueClient.lean`) |
+| Lantana | Prototype (`Examples/Queue/TaskQueue.lean`, `Examples/Queue/TaskQueueClient.lean`) |
 |---|---|
 | `isTask ℓ f a K` | `taskRes q t`: `P` and `⌜TaskClass q f a P⌝` |
 | `isTaskQueue ql γ ℓ` | `isQueue S D r N q`, persistent, of rank `Rank.succ r` |
@@ -541,7 +541,7 @@ Two more do not depend on the form of the interface:
 ### 11.4 The static interface: creation is an operation
 
 An interface need not mention run-time values. In the static form
-(`Examples/TaskQueueStatic.lean`) the queue library has one interface, fixed before the program
+(`Examples/Static/TaskQueueStatic.lean`) the queue library has one interface, fixed before the program
 runs:
 
     init #()       at any mask               returns some q, with tok γ q
@@ -578,7 +578,7 @@ proved again:
   lemmas are moved by one line each (`decr_spec_tok`, `forever_spec_tok`, `helper2_spec_tok`),
   and a client may prove everything after the creation per instance and move once.
 
-The tests (`Examples/TaskQueueStaticClient.lean`), each one proof against one interface, linked
+The tests (`Examples/Static/TaskQueueStaticClient.lean`), each one proof against one interface, linked
 once (`queueLib_closed`), safe from the empty heap:
 
 * The original `main`, unchanged, with the closed statement it had (`main_static_spec`,
@@ -601,7 +601,7 @@ instances are indexed by. Allocated at run time: the instances; the code passed 
 propositions of rank below the level, through a table of saved predicates. Two more libraries
 show the range:
 
-* *Closures* (`Examples/Closures.lean`). One interface with two operations: the evaluation of
+* *Closures* (`Examples/Tokens/Closures.lean`). One interface with two operations: the evaluation of
   a closure expression, which registers the closure at an entry of a *specification table*
   from a persistent proof of its body, and the call of a registered closure through its token.
   The body may assume the token of the function itself, so a recursive call goes through the
@@ -609,9 +609,9 @@ show the range:
   `∃ f, l ↦ f ∗ fnTok γ f #()`, of rank zero (`knot_safe`). With the table of saved predicates
   the specification of a closure is any pair of predicates of rank below the level, allocated
   at run time (`pwpAt_fn_create_saved`).
-* *The lock* (`Examples/LockStatic.lean`), whose protected resource is a proposition: an
+* *The lock* (`Examples/Static/LockStatic.lean`), whose protected resource is a proposition: an
   instance is a lock and an entry of a table of resources. It is composed with the static
-  queue in one program (`Examples/TaskQueueLockStatic.lean`).
+  queue in one program (`Examples/Static/TaskQueueLockStatic.lean`).
 
 The context store of the kernels was already in this form: its interface mentions no run-time
 value, a deposit parks an arbitrary continuation, and its tokens are ghost cells. A *family*
@@ -631,7 +631,7 @@ The interface of one lock, `lockIface l P`, is indexed by the proposition `P` it
 comes from a table. Which of the two a client lemma is written against does not have to be
 chosen: a lemma is stated per instance, against every interface that contains `lockIface l P`,
 and a *handle* removes that interface, whatever way the instance was obtained
-(`Examples/LockHandle.lean`):
+(`Examples/Static/LockHandle.lean`):
 
     handle ∗ pwp S d (lockIface l P ∪ J) X E e Φ  ⊢  pwp S d J X E e Φ
 
@@ -665,7 +665,7 @@ users, for a proposition of that level that is in no table.
 
 * The table cannot be made large enough: for every table there is a proposition of rank zero
   that is equivalent to none of its entries (`exists_not_entry`,
-  `Tower/NoUniversalTable.lean`; Cantor's argument on the tokens).
+  `Examples/Static/NoUniversalTable.lean`; Cantor's argument on the tokens).
 * A handle that carries `P` as data is ghost state that holds `P`, and ghost state of a rank
   holds propositions of lower ranks only. That restriction is what the tower has in place of
   the later. So such a handle sits one rank above `P`, which is the first line of the table.
@@ -688,7 +688,7 @@ in scope.
 That form was examined afterwards. No index on the judgment is needed: the instances known
 in a scope are a parameter of the *propositions*, and the same judgment is taken in the logic
 of propositions that are monotone in the scope (`Scoped/Instance.lean`; the lock with
-instances created in a scope, `Examples/LockScoped.lean`).
+instances created in a scope, `Examples/Scoped/LockScoped.lean`).
 
 ### 11.6 For the port
 
@@ -708,19 +708,19 @@ next to `lWP` (`docs/simplifying-the-port.md`, §4).
 ### 11.7 After this note
 
 The queue of §11 stores the judgment of a task against an interface. The prototype now has
-the queue's operations proved once for any element (`Examples/LockedQueue.lean`: `put` and
+the queue's operations proved once for any element (`Examples/Queue/LockedQueue.lean`: `put` and
 `take` from a callable lock, over an element predicate), and three queues that are its
 instances, which differ in what a stored task is:
 
 | a stored task is | file | what must exist before the queue | the task may use |
 |---|---|---|---|
-| a judgment against an interface (§11) | `Examples/TaskQueue.lean` | everything the tasks call | the operations of the interface |
-| a floor of a judgment | `Examples/TaskQueueFloor.lean` | nothing | what has a rank at most the queue's |
-| a token of a code table, with a first-order precondition | `Examples/TokenQueue.lean` | nothing (the table is linked before the program runs) | what the proof of the task's body holds when the task is created |
+| a judgment against an interface (§11) | `Examples/Queue/TaskQueue.lean` | everything the tasks call | the operations of the interface |
+| a floor of a judgment | `Examples/Floor/TaskQueueFloor.lean` | nothing | what has a rank at most the queue's |
+| a token of a code table, with a first-order precondition | `Examples/Tokens/TokenQueue.lean` | nothing (the table is linked before the program runs) | what the proof of the task's body holds when the task is created |
 
 The reason there is a choice at all, and no fourth way that removes the order of creation, is
 that a resource cannot hold a judgment that assumes that resource
-(`Examples/NegativeFixpoint.lean`). Two other things changed for the queue. A library that
+(`Examples/Basics/NegativeFixpoint.lean`). Two other things changed for the queue. A library that
 uses another one is proved from the lower library being *callable*, which a handle or an
 interface gives (`CallSpec.Callable`, `Program/Compose.lean`); the queue is the lock library's
 client in this way, so the lock is proved once. And the judgment is now up to a closure with

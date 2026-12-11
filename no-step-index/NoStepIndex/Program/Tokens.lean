@@ -30,7 +30,7 @@ exclusive (`tkt_exclusive`) and handed out once, with the token, by the registra
 instance that is not registered yet (`tokAuth_alloc_tkt`; a list of fresh instances at once,
 `TicketG.tokAuth_alloc_tkt_list`). A ticket is a right to use something once: a library keeps,
 in an invariant, either a resource of the instance or its ticket, and exchanges them
-(`Examples/Closures.lean`: the one-shot entries of the code table). -/
+(`Examples/Tokens/Closures.lean`: the one-shot entries of the code table). -/
 
 namespace NoStepIndex
 open Iris BI
