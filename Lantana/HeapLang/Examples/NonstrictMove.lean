@@ -128,7 +128,7 @@ theorem guar_mainRes {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [H
 /-- With the non-strict move, the loop is verified with a commitment that is never kept: in
 every fair behavior from the initial configuration, eventually `False`. -/
 theorem unsound
-    (hns : ∀ [InvDomain ExGF] [ModelGS Empty ExGF] [HeapGS ExGF], OblMoveNonstrict ExGF)
+    (hns : ∀ [ModelGS Empty ExGF] [HeapGS ExGF], OblMoveNonstrict ExGF)
     (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) : False := by
   refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 gMain ⌜False⌝ₜ gMain_false τ hbeh hfair
@@ -211,7 +211,7 @@ theorem loopRun_fairScheduling : fairScheduling loopRun := by
 /-- **The non-strict move is unsound**: assuming it, the fair run of the loop satisfies
 "eventually `False`". -/
 theorem absurd
-    (hns : ∀ [InvDomain ExGF] [ModelGS Empty ExGF] [HeapGS ExGF], OblMoveNonstrict ExGF) : False :=
+    (hns : ∀ [ModelGS Empty ExGF] [HeapGS ExGF], OblMoveNonstrict ExGF) : False :=
   unsound hns loopRun loopRun_isBehavior loopRun_fairScheduling rfl rfl
 
 end Adequacy
