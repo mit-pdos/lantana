@@ -405,6 +405,12 @@ instance Iface.keepsNames_empty : (∅ : Iface PROP Nm Expr Val).KeepsNames T :=
   ⟨fun _ _ _ _ _ => .rfl⟩
 
 omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
+/-- Every interface keeps the empty set of names. -/
+instance Iface.keepsNames_no_names (J : Iface PROP Nm Expr Val) : J.KeepsNames NSet.empty :=
+  ⟨fun _ _ _ _ _ => J.mono (fun a =>
+    (sep_emp.2.trans (sep_mono_right (pure_intro (NSet.empty_subset a.1)))).trans sep_comm.1) _⟩
+
+omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
 /-- The union of two interfaces that keep the names `T` keeps them. -/
 instance Iface.keepsNames_union {J₁ J₂ : Iface PROP Nm Expr Val} [h₁ : J₁.KeepsNames T]
     [h₂ : J₂.KeepsNames T] : (J₁ ∪ J₂).KeepsNames T :=

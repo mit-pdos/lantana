@@ -13,7 +13,8 @@ import NoStepIndex.Fixpoint.BIFix
 import NoStepIndex.Fixpoint.Descent
 import NoStepIndex.Fixpoint.GPaco
 import NoStepIndex.Fixpoint.Reflection
-import NoStepIndex.Fixpoint.Robust
+import NoStepIndex.Fixpoint.Knowledge
+import NoStepIndex.Fixpoint.BIKnowledge
 import NoStepIndex.Fixpoint.Simulation
 -- World satisfaction, the masked update and invariants over an abstract registry
 import NoStepIndex.Inv.Registry

@@ -1,0 +1,398 @@
+import NoStepIndex.Fixpoint.Lattice
+
+/-! # Consistent knowledge
+
+The order-theoretic content of `docs/consistent-knowledge.md`: how a specification that refers
+to itself is given a meaning when the reference is not monotone. Nothing here mentions a logic
+or a program.
+
+A complete lattice `L` of *knowledges*, an operator `V : L → L` with no law (`V y`: what is
+*valid at* the knowledge `y`), and a set `A` of *admissible* knowledges.
+
+* `Consistent V x`, `x ≤ V x`: everything in `x` is valid at `x`. Consistent knowledges have no
+  join in general (`exists_consistent_no_upper_bound`), and `V` need not have a fixed point.
+* `Robust A V x`: `x ≤ V y` at every admissible `y` above `x`. Robust knowledges are closed
+  under arbitrary joins with no law of `V` (`Robust.sSup`, `Robust.sup`: knowledges that were
+  justified separately are justified together), so there is a greatest one, `known A V`
+  (`robust_known`, `Robust.le_known`, `known_eq_sSup`). It is the greatest fixed point of the
+  *robust form* `robust A V x = ⨅ {V y | A y, x ≤ y}`, which is monotone whatever `V` is
+  (`robust_monotone`); with every knowledge admissible the robust form is the monotone envelope
+  `env V` of `NoStepIndex/Fixpoint/Lattice.lean` (`robust_true`).
+* A *global knowledge* (`Global A V y`) is an admissible knowledge above `known A V`. What is
+  known is what is valid at every global knowledge (`known_eq_sInf`): `known A V ≤ V y` for
+  every global `y` (`Global.known_le_apply`), and `z ≤ known A V` when `z ≤ V y` for every
+  global `y` (`le_known`); coinduction lets the candidate assume itself (`known_coind`). If
+  `known A V` is admissible it is the least global knowledge (`Global.self`) and it is
+  consistent (`known_consistent`). It is admissible when the admissible knowledges are closed
+  under meets and `V` preserves them (`known_mem`).
+* The three regimes. If `V` is monotone, robust is consistent and `known` is the greatest fixed
+  point (`known_eq_gfp`); `known` is a fixed point of `V` as soon as `V` is monotone on the
+  global knowledges (`known_eq_apply`). If `V` is antitone, `known` is `V ⊤`, what is valid at
+  every knowledge (`known_of_antitone`): for negative self-reference alone the tool is the
+  anchored fixed point of `NoStepIndex/Fixpoint/Antitone.lean`. For an operator of mixed
+  variance `fun x => W x x`, `known` contains the greatest fixed point of the polarized
+  approximation `fun x => W x ⊤` (`gfp_le_known_of_mixed`). In general `known A V` is not a
+  fixed point (`exists_gfp_env_ne`).
+* Strata. For a triangular validity `tri V₁ V₂ (y₁, y₂) = (V₁ y₁, V₂ y₁ y₂)` the knowledge of
+  the first component is closed first and the second is taken at it:
+  `(known A₁ V₁, known A₂ (V₂ (known A₁ V₁)))` is consistent (`tri_consistent`) and contains
+  the greatest robust knowledge of the product (`known_tri_fst`, `known_tri_snd_le`), strictly
+  in general (`exists_known_tri_snd_ne`): a lower stratum is known exactly, not robustly. Along
+  a well-founded order this is `knownStrat` (`knownStrat_eq`, `knownStrat_consistent`). If no
+  stratum mentions itself the stratified knowledge is the unique solution
+  (`knownStrat_eq_of_const`, `eq_knownStrat_of_const`): recursion on the rank.
+* Closing. A judgment relative to a knowledge has moves that the knowledge licenses; it is a
+  greatest fixed point `gfp (St x)`. If a consistent knowledge turns every licensed move into a
+  plain step (the *licence law*), the relative judgment is the plain one
+  (`gfp_le_gfp_of_apply_le`, `Consistent.sound`): coinduction, and the step is the guard. For a
+  judgment that is a least fixed point there is no such closing; a well-founded order on the
+  claims replaces it (`measured`, `le_of_le_measured`): a claim is valid under the hypothesis
+  that the claims below it are, and induction on the order closes. -/
+
+namespace NoStepIndex
+namespace Lattice
+
+/-! ## Robust knowledge -/
+
+section Robust
+variable {L : Type _} [CompleteLattice L] {A A' : L → Prop} {V V' : L → L} {x y z : L}
+
+/-- The knowledge `x` is *consistent* for the validity `V`: everything in `x` is valid at `x`
+(a post-fixed point; `V` has no law). -/
+def Consistent (V : L → L) (x : L) : Prop := x ≤ V x
+
+/-- The knowledge `x` is *robust* for `V` among the admissible knowledges `A`: it is valid at
+every admissible knowledge above it. -/
+def Robust (A : L → Prop) (V : L → L) (x : L) : Prop := ∀ y, A y → x ≤ y → x ≤ V y
+
+/-- The *robust form* of `V`: at `x`, the meet of the values of `V` at the admissible knowledges
+above `x`. The knowledge `x` occurs only as a lower bound, so the robust form is monotone
+whatever `V` is. -/
+def robust (A : L → Prop) (V : L → L) (x : L) : L := sInf fun z => ∃ y, A y ∧ x ≤ y ∧ V y = z
+
+theorem robust_le_apply (hy : A y) (h : x ≤ y) : robust A V x ≤ V y := sInf_le ⟨y, hy, h, rfl⟩
+
+theorem le_robust (h : ∀ y, A y → x ≤ y → z ≤ V y) : z ≤ robust A V x :=
+  le_sInf fun _ ⟨y, hy, hxy, e⟩ => e ▸ h y hy hxy
+
+/-- The robust form is monotone, with no law of `V`. -/
+theorem robust_monotone (A : L → Prop) (V : L → L) : Monotone (robust A V) :=
+  fun _ _ h => le_robust fun _ hy hxy => robust_le_apply hy (le_trans h hxy)
+
+/-- A knowledge is robust exactly when it is a post-fixed point of the robust form. -/
+theorem robust_iff : Robust A V x ↔ x ≤ robust A V x :=
+  ⟨fun h => le_robust h, fun h _ hy hxy => le_trans h (robust_le_apply hy hxy)⟩
+
+/-- With every knowledge admissible the robust form is the monotone envelope. -/
+theorem robust_true (V : L → L) : robust (fun _ => True) V = env V :=
+  funext fun _ => le_antisymm (le_env fun _ h => robust_le_apply trivial h)
+    (le_robust fun _ _ h => env_le_apply V h)
+
+/-- A robust knowledge that is admissible is consistent. -/
+theorem Robust.consistent (h : Robust A V x) (hx : A x) : Consistent V x := h x hx (le_refl x)
+
+/-- Modularity: a join of robust knowledges is robust, with no law of `V`. -/
+theorem Robust.sSup {s : L → Prop} (h : ∀ x, s x → Robust A V x) : Robust A V (sSup s) :=
+  fun y hy hsy => sSup_le fun x hx => h x hx y hy (le_trans (le_sSup hx) hsy)
+
+/-- Modularity, for two knowledges. -/
+theorem Robust.sup (hx : Robust A V x) (hz : Robust A V z) : Robust A V (x ⊔ z) :=
+  fun y hy h => sup_le (hx y hy (le_trans le_sup_left h)) (hz y hy (le_trans le_sup_right h))
+
+/-- The empty knowledge is robust. -/
+theorem Robust.bot : Robust A V (⊥ : L) := fun _ _ _ => bot_le _
+
+/-- Fewer admissible knowledges: more is robust. -/
+theorem Robust.mono_adm (h : Robust A V x) (hA : ∀ y, A' y → A y) : Robust A' V x :=
+  fun y hy hxy => h y (hA y hy) hxy
+
+/-- A weaker validity: more is robust. -/
+theorem Robust.mono_valid (h : Robust A V x) (hV : ∀ y, A y → V y ≤ V' y) : Robust A V' x :=
+  fun y hy hxy => le_trans (h y hy hxy) (hV y hy)
+
+/-! ## The greatest robust knowledge -/
+
+/-- What is *known*: the greatest robust knowledge, the greatest fixed point of the robust
+form. -/
+def known (A : L → Prop) (V : L → L) : L := gfp (robust A V)
+
+/-- What is known is a fixed point of the robust form. -/
+theorem known_unfold : known A V = robust A V (known A V) := gfp_unfold (robust_monotone A V)
+
+/-- What is known is robust. -/
+theorem robust_known : Robust A V (known A V) := robust_iff.2 (le_of_eq known_unfold)
+
+/-- Every robust knowledge is known. -/
+theorem Robust.le_known (h : Robust A V x) : x ≤ known A V := gfp_coind (robust_iff.1 h)
+
+/-- What is known is the join of the robust knowledges. -/
+theorem known_eq_sSup : known A V = sSup (Robust A V) :=
+  congrArg sSup (funext fun _ => propext robust_iff.symm)
+
+/-- A *global knowledge*: an admissible knowledge above what is known. -/
+structure Global (A : L → Prop) (V : L → L) (y : L) : Prop where
+  /-- A global knowledge is admissible. -/
+  adm : A y
+  /-- A global knowledge contains what is known. -/
+  known_le : known A V ≤ y
+
+/-- Elimination: what is known is valid at every global knowledge. -/
+theorem Global.known_le_apply (h : Global A V y) : known A V ≤ V y :=
+  robust_known y h.adm h.known_le
+
+/-- Introduction: what is valid at every global knowledge is known. -/
+theorem le_known (h : ∀ y, Global A V y → z ≤ V y) : z ≤ known A V :=
+  le_trans (le_robust fun y hy hxy => h y ⟨hy, hxy⟩) (ge_of_eq known_unfold)
+
+/-- Coinduction: a knowledge is known if it is valid at every global knowledge that contains
+it. -/
+theorem known_coind (h : ∀ y, Global A V y → x ≤ y → x ≤ V y) : x ≤ known A V :=
+  gfp_coind_strong (robust_monotone A V) <| le_robust fun y hy hxy =>
+    h y ⟨hy, le_trans le_sup_right hxy⟩ (le_trans le_sup_left hxy)
+
+/-- What is known is what is valid at every global knowledge. -/
+theorem known_eq_sInf : known A V = sInf fun z => ∃ y, Global A V y ∧ V y = z :=
+  le_antisymm (le_sInf fun _ ⟨_, hy, e⟩ => e ▸ hy.known_le_apply)
+    (le_known fun y hy => sInf_le ⟨y, hy, rfl⟩)
+
+/-- If what is known is admissible, it is the least global knowledge. -/
+theorem Global.self (h : A (known A V)) : Global A V (known A V) := ⟨h, le_refl _⟩
+
+/-- If what is known is admissible, it is consistent. -/
+theorem known_consistent (h : A (known A V)) : Consistent V (known A V) :=
+  (Global.self h).known_le_apply
+
+/-- The robust form has every property that is closed under meets and that `V` has at the
+admissible knowledges. -/
+theorem robust_mem {S : L → Prop} (hS : ∀ s : L → Prop, (∀ x, s x → S x) → S (sInf s))
+    (hV : ∀ y, A y → S (V y)) (x : L) : S (robust A V x) :=
+  hS _ fun _ ⟨y, hy, _, e⟩ => e ▸ hV y hy
+
+/-- What is known has every property that is closed under meets and that `V` has at the
+admissible knowledges. With `S := A`: if the admissible knowledges are closed under meets and
+`V` preserves them, what is known is admissible. -/
+theorem known_mem {S : L → Prop} (hS : ∀ s : L → Prop, (∀ x, s x → S x) → S (sInf s))
+    (hV : ∀ y, A y → S (V y)) : S (known A V) := by
+  rw [known_unfold]; exact robust_mem hS hV _
+
+/-- What is known grows when fewer knowledges are admissible and validity is weaker. -/
+theorem known_mono (hA : ∀ y, A' y → A y) (hV : ∀ y, A' y → V y ≤ V' y) :
+    known A V ≤ known A' V' :=
+  (robust_known.mono_adm hA).mono_valid hV |>.le_known
+
+/-! ## The three regimes -/
+
+/-- For a monotone validity, an admissible knowledge is robust exactly when it is consistent. -/
+theorem robust_iff_consistent (hV : Monotone V) (hx : A x) : Robust A V x ↔ Consistent V x :=
+  ⟨fun h => h.consistent hx, fun h _ _ hxy => le_trans h (hV hxy)⟩
+
+/-- Positive self-reference: for a monotone validity what is known is the greatest fixed
+point. -/
+theorem known_eq_gfp (hV : Monotone V) : known (fun _ => True) V = gfp V := by
+  rw [known, robust_true, env_eq_of_monotone hV]
+
+/-- What is known is a fixed point of `V` as soon as `V` is monotone on the global
+knowledges. -/
+theorem known_eq_apply (hA : A (known A V))
+    (hV : ∀ y, Global A V y → V (known A V) ≤ V y) : known A V = V (known A V) :=
+  le_antisymm (known_consistent hA) (le_known hV)
+
+/-- For an antitone validity the robust form is constant. -/
+theorem robust_of_antitone (hV : Antitone V) (x : L) : robust (fun _ => True) V x = V ⊤ :=
+  le_antisymm (robust_le_apply trivial (le_top x)) (le_robust fun y _ _ => hV (le_top y))
+
+/-- Negative self-reference: for an antitone validity what is known is what is valid at every
+knowledge. -/
+theorem known_of_antitone (hV : Antitone V) : known (fun _ => True) V = V ⊤ := by
+  rw [known, show robust (fun _ => True) V = fun _ => V ⊤ from funext (robust_of_antitone hV)]
+  exact gfp_const _
+
+/-- A constant validity is what is known. -/
+theorem known_const (c : L) : known (fun _ => True) (fun _ => c) = c := by
+  rw [known_eq_gfp fun _ _ _ => le_refl c]; exact gfp_const c
+
+/-- Mixed self-reference: for `W` monotone in its first argument and antitone in its second,
+what is known for `fun x => W x x` contains the greatest fixed point of the polarized
+approximation `fun x => W x ⊤`, in which the negative occurrence knows everything. -/
+theorem gfp_le_known_of_mixed {W : L → L → L} (h₁ : ∀ y, Monotone fun x => W x y)
+    (h₂ : ∀ x, Antitone (W x)) :
+    gfp (fun x => W x ⊤) ≤ known (fun _ => True) fun x => W x x :=
+  Robust.le_known fun y _ hy =>
+    le_trans (gfp_unfold_le (h₁ ⊤)) (le_trans (h₁ ⊤ hy) (h₂ y (le_top y)))
+
+end Robust
+
+/-! ## Consistent knowledges have no join
+
+On the sets of Booleans let `b` be valid at `y` when the other Boolean is not in `y`. Each
+singleton is consistent and no knowledge that contains both is: there is no greatest consistent
+knowledge, and consistency of the parts says nothing of the whole. Robustness is the notion
+that is closed under joins. -/
+
+/-- Two consistent knowledges with no consistent upper bound. -/
+theorem exists_consistent_no_upper_bound :
+    ∃ (V : (Bool → Prop) → Bool → Prop) (x y : Bool → Prop),
+      Consistent V x ∧ Consistent V y ∧ ∀ z, x ≤ z → y ≤ z → ¬Consistent V z := by
+  refine ⟨fun y b => ¬y (!b), (· = true), (· = false), ?_, ?_, ?_⟩
+  · intro b hb; subst hb; simp
+  · intro b hb; subst hb; simp
+  · intro z hx hy hz
+    exact hz true (hx true rfl) (hy false rfl)
+
+/-! ## Strata -/
+
+section Triangular
+variable {L M : Type _} [CompleteLattice L] [CompleteLattice M]
+variable {A₁ : L → Prop} {A₂ : M → Prop} {V₁ : L → L} {V₂ : L → M → M}
+
+/-- A triangular validity on a product: the first component does not mention the second. -/
+def tri (V₁ : L → L) (V₂ : L → M → M) (p : L × M) : L × M := (V₁ p.1, V₂ p.1 p.2)
+
+/-- Admissibility on a product, componentwise. -/
+def prodAdm (A₁ : L → Prop) (A₂ : M → Prop) (p : L × M) : Prop := A₁ p.1 ∧ A₂ p.2
+
+/-- The first component of what is known for a triangular validity is what is known for the
+first component alone. -/
+theorem known_tri_fst (h₂ : A₂ ⊤) :
+    (known (prodAdm A₁ A₂) (tri V₁ V₂)).1 = known A₁ V₁ :=
+  le_antisymm
+    (Robust.le_known fun y hy hxy =>
+      (robust_known (A := prodAdm A₁ A₂) (V := tri V₁ V₂) (y, ⊤) ⟨hy, h₂⟩
+        (prod_le_iff.2 ⟨hxy, le_top _⟩)).1)
+    (Robust.le_known (A := prodAdm A₁ A₂) (V := tri V₁ V₂) (x := (known A₁ V₁, ⊥))
+      fun y hy hxy => prod_le_iff.2 ⟨robust_known y.1 hy.1 hxy.1, bot_le _⟩).1
+
+/-- The second component of what is known for a triangular validity is known at the knowledge
+of the first component: the stratified knowledge contains the flat one. -/
+theorem known_tri_snd_le (h₁ : A₁ (known A₁ V₁)) :
+    (known (prodAdm A₁ A₂) (tri V₁ V₂)).2 ≤ known A₂ (V₂ (known A₁ V₁)) :=
+  Robust.le_known fun y hy hxy =>
+    (robust_known (A := prodAdm A₁ A₂) (V := tri V₁ V₂) (known A₁ V₁, y) ⟨h₁, hy⟩
+      (prod_le_iff.2 ⟨(Robust.le_known fun y' hy' hxy' =>
+          (robust_known (A := prodAdm A₁ A₂) (V := tri V₁ V₂) (y', y) ⟨hy', hy⟩
+            (prod_le_iff.2 ⟨hxy', hxy⟩)).1), hxy⟩)).2
+
+/-- The stratified knowledge is consistent for the triangular validity. -/
+theorem tri_consistent (h₁ : A₁ (known A₁ V₁)) (h₂ : A₂ (known A₂ (V₂ (known A₁ V₁)))) :
+    Consistent (tri V₁ V₂) (known A₁ V₁, known A₂ (V₂ (known A₁ V₁))) :=
+  ⟨known_consistent h₁, known_consistent h₂⟩
+
+/-- The stratified knowledge can be strictly above the flat one: on `Prop × Prop` with the first
+component never valid and the second valid when the first is not known, the flat knowledge has
+the second component `False` (some knowledge above knows the first) and the stratified one has
+`True`. -/
+theorem exists_known_tri_snd_ne :
+    ∃ (V₁ : Prop → Prop) (V₂ : Prop → Prop → Prop),
+      (known (prodAdm (fun _ => True) fun _ => True) (tri V₁ V₂)).2 ≠
+        known (fun _ => True) (V₂ (known (fun _ => True) V₁)) := by
+  refine ⟨fun _ => False, fun y₁ _ => ¬y₁, fun h => ?_⟩
+  have h₁ : known (fun _ : Prop => True) (fun _ => False) = False := known_const False
+  have h₂ : known (fun _ : Prop => True) (fun _ : Prop => ¬False) = (¬False) := known_const _
+  rw [h₁, h₂] at h
+  have hk := (robust_known (A := prodAdm (fun _ : Prop => True) fun _ : Prop => True)
+    (V := tri (fun _ : Prop => False) fun y₁ _ => ¬y₁) (True, True) ⟨trivial, trivial⟩
+    (prod_le_iff.2 ⟨fun _ => trivial, fun _ => trivial⟩)).2
+  exact hk (h ▸ not_false) trivial
+
+end Triangular
+
+section Stratified
+variable {I : Type _} {lt : I → I → Prop} {C : I → Type _} [∀ r, CompleteLattice (C r)]
+
+/-- The *stratified knowledge* along a well-founded order: at each rank `r`, what is known for
+the validity of rank `r` taken at the stratified knowledge of the ranks below `r`. A rank
+mentions the ranks below it exactly and itself robustly. -/
+noncomputable def knownStrat (hwf : WellFounded lt)
+    (A : ∀ r, (∀ s, lt s r → C s) → C r → Prop)
+    (V : ∀ r, (∀ s, lt s r → C s) → C r → C r) : ∀ r, C r :=
+  hwf.fix fun r below => known (A r below) (V r below)
+
+variable {hwf : WellFounded lt} {A : ∀ r, (∀ s, lt s r → C s) → C r → Prop}
+  {V : ∀ r, (∀ s, lt s r → C s) → C r → C r}
+
+/-- The stratified knowledge of rank `r` is what is known at the stratified knowledge below
+`r`. -/
+theorem knownStrat_eq (r : I) :
+    knownStrat hwf A V r =
+      known (A r fun s _ => knownStrat hwf A V s) (V r fun s _ => knownStrat hwf A V s) :=
+  hwf.fix_eq _ r
+
+/-- The stratified knowledge is consistent at every rank at which it is admissible. -/
+theorem knownStrat_consistent (r : I)
+    (h : A r (fun s _ => knownStrat hwf A V s) (knownStrat hwf A V r)) :
+    knownStrat hwf A V r ≤ V r (fun s _ => knownStrat hwf A V s) (knownStrat hwf A V r) := by
+  have e := knownStrat_eq (hwf := hwf) (A := A) (V := V) r
+  rw [e] at h ⊢
+  exact known_consistent h
+
+/-- If no rank mentions itself, the stratified knowledge solves the recursion on the rank. -/
+theorem knownStrat_eq_of_const {V₀ : ∀ r, (∀ s, lt s r → C s) → C r} (r : I) :
+    knownStrat hwf (fun _ _ _ => True) (fun r below _ => V₀ r below) r =
+      V₀ r fun s _ => knownStrat hwf (fun _ _ _ => True) (fun r below _ => V₀ r below) s := by
+  rw [knownStrat_eq, known_const]
+
+/-- If no rank mentions itself, the stratified knowledge is the only solution of the recursion
+on the rank. -/
+theorem eq_knownStrat_of_const {V₀ : ∀ r, (∀ s, lt s r → C s) → C r} {K : ∀ r, C r}
+    (h : ∀ r, K r = V₀ r fun s _ => K s) (r : I) :
+    K r = knownStrat hwf (fun _ _ _ => True) (fun r below _ => V₀ r below) r := by
+  induction r using hwf.induction with
+  | _ r ih =>
+    rw [h r, knownStrat_eq_of_const]
+    exact congrArg (V₀ r) (funext fun s => funext fun hs => ih s hs)
+
+end Stratified
+
+/-! ## Closing -/
+
+section Closing
+variable {L P : Type _} [CompleteLattice L] [CompleteLattice P]
+
+/-- Coinductive closing. `F` is a step with extra moves and `F₀` the plain step. If at the
+judgment `gfp F` every step of `F` is a step of `F₀`, the judgment is a judgment of `F₀`. -/
+theorem gfp_le_gfp_of_apply_le {F F₀ : P → P} (hF : Monotone F)
+    (h : F (gfp F) ≤ F₀ (gfp F)) : gfp F ≤ gfp F₀ :=
+  gfp_coind (le_trans (gfp_unfold_le hF) h)
+
+/-- A consistent knowledge is sound. For a knowledge `x` let `St x` be the step of the judgment
+relative to `x` (the plain step and the moves that `x` licenses), `St₀ x` the plain step, and
+`val x w` the knowledge of the claims whose bodies take a plain step into the family `w`; the
+validity is `val y (gfp (St y))`. The *licence law* says that if every claim of `x` takes a plain
+step into the relative judgment, then every step of the relative judgment is a plain step. Then
+the relative judgment of a consistent `x` is a plain judgment, and every claim of `x` takes a
+plain step into the plain judgment. -/
+theorem Consistent.sound {St St₀ : L → P → P} {val : L → P → L} {x : L}
+    (hSt : Monotone (St x)) (hval : Monotone (val x))
+    (hlic : x ≤ val x (gfp (St x)) → St x (gfp (St x)) ≤ St₀ x (gfp (St x)))
+    (hx : Consistent (fun y => val y (gfp (St y))) x) :
+    gfp (St x) ≤ gfp (St₀ x) ∧ x ≤ val x (gfp (St₀ x)) :=
+  have h := gfp_le_gfp_of_apply_le hSt (hlic hx)
+  ⟨h, le_trans hx (hval h)⟩
+
+variable {C M : Type _} [CompleteLattice M]
+
+/-- `x` under the hypothesis `φ`: `x` if `φ` holds, and `⊤` otherwise. -/
+def guard (φ : Prop) (x : M) : M := sInf fun z => φ ∧ z = x
+
+theorem guard_le {φ : Prop} (h : φ) (x : M) : guard φ x ≤ x := sInf_le ⟨h, rfl⟩
+
+theorem le_guard {φ : Prop} {x z : M} (h : φ → z ≤ x) : z ≤ guard φ x :=
+  le_sInf fun _ ⟨hφ, e⟩ => e ▸ h hφ
+
+/-- The *measured* validity for a judgment `T` (the judgment `T y c` of the claim `c` in the
+world of the knowledge `y`) and an order on the claims: the claim `c` is valid at `y` when its
+judgment holds under the hypothesis that the claims of `y` below `c` entail theirs. -/
+def measured (lt : C → C → Prop) (T : (C → M) → C → M) (y : C → M) (c : C) : M :=
+  guard (∀ c', lt c' c → y c' ≤ T y c') (T y c)
+
+/-- Inductive closing: along a well-founded order, a knowledge that is consistent for the
+measured validity entails the judgment. No law of `T` is used. -/
+theorem le_of_le_measured {lt : C → C → Prop} (hwf : WellFounded lt) {T : (C → M) → C → M}
+    {y : C → M} (h : Consistent (measured lt T) y) : y ≤ T y := fun c => by
+  induction c using hwf.induction with
+  | _ c ih => exact le_trans (h c) (guard_le ih _)
+
+end Closing
+
+end Lattice
+end NoStepIndex
