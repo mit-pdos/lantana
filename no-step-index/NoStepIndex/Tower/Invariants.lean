@@ -34,7 +34,9 @@ decoder `dec D` (`NoStepIndex/Tower/Decoder.lean`), in the form a client uses
 * `invU_alloc_dep`: a fresh name `(r, i)` registered with an application label `u i` that
   mentions the name itself, the body being established after the tag is known
   (`docs/positive-recursion-and-wp-inside-invariants.md`, §3; used for self-referential lookups
-  in `NoStepIndex/Examples/Lookup.lean`). -/
+  in `NoStepIndex/Examples/Lookup.lean`).
+* The floor at `r` of the handle of an invariant of rank `r` is `False` (`floor_invP`), and the
+  handle does not fit at `r` (`not_fits_invP`). -/
 
 @[expose] public noncomputable section
 
@@ -338,6 +340,37 @@ theorem invU_alloc_dep (u : Name → U (Carrier B U r)) (hN : ∀ l : List Name,
     isplitr
     · ipureintro; exact hi
     · iexact Ht
+
+/-! ## Handles and floors
+
+The truncation below `r` erases the registry cells of rank `r`, so the floor at `r` of a
+proposition that owns a tag of a name of rank `r` is `False` (`floor_of_entails_exists_tag`,
+`NoStepIndex/Tower/Cut.lean`). The handle of an invariant whose body has the rank `r` is such a
+proposition. -/
+
+/-- The handle of an invariant whose body has the rank `r` owns a tag of a name of rank `r`. -/
+theorem invP_entails_exists_tag [HasRank P r] :
+    invP N P ⊢ ∃ (k : IName I) (c : Label I B U), ⌜k.1 = r⌝ ∧ Registry.tag k c := by
+  iintro Hinv
+  icases invP_nspace.1 $$ Hinv with ⟨%i, -, #Ht⟩
+  iexists (r, i), _
+  isplit
+  · ipureintro; rfl
+  · iexact Ht
+
+/-- **The floor at `r` of the handle of an invariant of rank `r` is `False`.** Storing a handle
+as its floor at the rank of its body is possible and useless. -/
+theorem floor_invP [HasRank P r] : floor r (invP N P) ⊢ iprop(False) :=
+  floor_of_entails_exists_tag invP_entails_exists_tag
+
+/-- **The handle of an invariant of rank `r` does not fit at `r`** (for a nonempty namespace): it
+would be its own floor (`Fits.iff_floor_eq`), which is `False` (`floor_invP`), while it holds at
+the point world of its tag. -/
+theorem not_fits_invP [HasRank P r] (hN : ∃ i, N i) : ¬Fits r (invP N P) := fun hF => by
+  obtain ⟨i, hi⟩ := hN
+  have h := floor_invP (N := N) (P := P)
+  rw [Fits.iff_floor_eq.1 hF] at h
+  exact Pred.false_holds (h _ (invP_holds_cell hi))
 
 end
 

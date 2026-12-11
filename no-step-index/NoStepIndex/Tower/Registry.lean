@@ -39,8 +39,7 @@ The last section is the model half of adequacy: the initial resource `initW b S`
 pure fact proved under a masked update from ownership of a valid base is true
 (`fupd_soundness`, and `fupd_soundness_mask` for an update that ends at any mask). The forms of
 these for any logic `Pred M` with a registry are `fupd_soundness_of_holds` and
-`fupd_soundness_of_holds_mask`; in such a logic a family of masked updates of pure facts is a
-masked update of their conjunction (`fupd_forall_pure`). -/
+`fupd_soundness_of_holds_mask`. -/
 
 @[expose] public noncomputable section
 
@@ -464,33 +463,6 @@ theorem fupd_soundness_of_holds_mask {M : Type _} [UCMRA M] {Nm K : Type _}
   obtain ⟨hv, hf⟩ := bupd_holds.mp (H w hw)
   obtain ⟨_, _, hx⟩ := hf unit (by rw [unit_right_id]; exact hv)
   exact hx.1
-
-/-- In any logic `Pred M` with a registry, a family of masked updates of pure facts, with an
-unchanged mask, is a masked update of the conjunction of the facts: a masked update of a pure fact
-that holds at all proves the fact, as the update is supplied a valid world. -/
-theorem fupd_forall_pure {M : Type _} [UCMRA M] {Nm K : Type _} [Registry (Pred M) Nm K]
-    {S E : NSet Nm} {d : K → Pred M} {α : Sort _} {φ : α → Prop} :
-    (iprop(∀ x, fupd S d E E iprop(⌜φ x⌝)) : Pred M) ⊢ fupd S d E E iprop(⌜∀ x, φ x⌝) := by
-  intro w hw
-  obtain ⟨hwv, hall⟩ := forall_holds.mp hw
-  refine wand_holds.mpr ⟨hwv, fun y hwy hy => ?_⟩
-  have hφ : ∀ x, φ x := fun x => by
-    obtain ⟨hv, hf⟩ := bupd_holds.mp ((wand_holds.mp (hall x)).2 y hwy hy)
-    obtain ⟨z, _, hz⟩ := hf unit (by rw [unit_right_id]; exact hv)
-    have hel : iprop(wsat S d ∗ Registry.ownE E ∗ ⌜φ x⌝) ⊢ (iprop(⌜φ x⌝) : Pred M) :=
-      sep_elim_right.trans sep_elim_right
-    exact (hel z hz).1
-  have H : iprop(wsat S d ∗ Registry.ownE E) ⊢
-      (iprop(|==> (wsat S d ∗ Registry.ownE E ∗ ⌜∀ x, φ x⌝)) : Pred M) := by
-    iintro ⟨Hw, HE⟩
-    imodintro
-    isplitl [Hw]
-    · iexact Hw
-    isplitl [HE]
-    · iexact HE
-    · ipureintro
-      exact hφ
-  exact Pred.mono _ (H y hy) (IncOrd.inc_ord (inc_op_right w y)) hwy
 
 variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
 

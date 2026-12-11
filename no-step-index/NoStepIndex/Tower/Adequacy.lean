@@ -7,6 +7,7 @@ module
 public import NoStepIndex.Tower.Registry
 public import NoStepIndex.Program.Adequacy
 public import NoStepIndex.Program.TotalAdequacy
+public import NoStepIndex.Inv.Plain
 
 /-! # Adequacy of the weakest precondition, in the model
 
@@ -163,8 +164,8 @@ fixed point over thread pools, `twptpPre`, in `NoStepIndex/Program/TotalAdequacy
 invariant under permutation (`twptp_perm`) and closed under concatenation (`twptp_app`), it
 follows from the total weakest precondition of a thread (`twp_twptp`), and it gives strong
 normalization of the thread pool from any state, under a masked update (`twptp_total`). The pure
-fact is extracted for all the successors of a configuration at once by `fupd_forall_pure`, a law
-of the model (`NoStepIndex/Tower/Registry.lean`). -/
+fact is extracted for all the successors of a configuration at once by `fupd_pure_forall`
+(`NoStepIndex/Inv/Plain.lean`). -/
 
 section Termination
 
@@ -184,7 +185,7 @@ theorem twptp_total (t : List Expr) :
   refine Entails.trans ?_ (fupd_mono (pure_mono
     fun (h : ∀ x : {y // ErasedStep (t, σ) y}, Relation.StronglyNormalizing ErasedStep x.1) =>
       Acc.intro _ fun y hy => h ⟨y, hy⟩))
-  refine Entails.trans ?_ fupd_forall_pure
+  refine Entails.trans ?_ fupd_pure_forall
   refine forall_intro fun x => ?_
   obtain ⟨⟨t₂, σ₂⟩, obs, hs⟩ := x
   dsimp only

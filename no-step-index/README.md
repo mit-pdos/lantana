@@ -144,7 +144,7 @@ All of the following is proved with no `sorry` and no axiom beyond `propext`,
 | **Note 1.** One type of propositions; the rank is found by instance search, also under binders and at limit ranks | `Tower/HasRank.lean` (tests at `Nat` and at the ordinals, rank `ω`) |
 | Native storage: opening an invariant yields its body, with no later | `invP_alloc`, `invP_acc` (`Tower/Invariants.lean`) |
 | Exact agreement of stored propositions | `tag_native_agree`, `savedProp_agree`, `savedPred_agree` |
-| Masked updates and weakest preconditions over a cut fit at the cut, and are reused above it | `fits_wsat`, `fits_fupd`, `fits_wp`, `fits_twp`, `wp_cut_mono` (`Tower/Cut.lean`) |
+| Masked updates and weakest preconditions over a cut fit at the cut, and are reused above it | `fits_wsat`, `fits_fupd` (`Tower/Cut.lean`); `fits_wp`, `fits_twp`, `wp_cut_mono` (`Tower/WeakestPre.lean`) |
 | Nested invariants; a weakest precondition stored in an invariant; the predicativity boundary | `Examples/Nested.lean`, `nspace_not_subset_cut` |
 | Soundness and adequacy by evaluation at a valid world | `fupd_soundness`, `wp_adequacy`, `twp_total` |
 | **Note 2, §1.** Least and greatest fixed points; the quantifier collapse | `Fixpoint/BIFix.lean`, `Fixpoint/Lattice.lean` (`forall_bientails_apply_false`, `exists_bientails_apply_true`) |

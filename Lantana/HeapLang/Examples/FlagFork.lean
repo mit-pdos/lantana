@@ -297,6 +297,8 @@ theorem gMain_external_subset (i : ThreadId) : gMain i ⊆ rMain i := by
 
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
+-- With `RankLe.max_left`, `GuarOf` enumerates the guarantees of every part of `mainRes`.
+attribute [-instance] NoStepIndex.RankLe.max_left in
 theorem guar_mainRes (i : ThreadId) (μ : Measure) :
     ⊢@{IProp GF} mainRes i μ ⊨ₜ gMain i := by
   unfold mainRes gMain

@@ -221,7 +221,8 @@ These are the changed lines of the step rule `lwp_pure_step` (`Lantana/ProgramLo
   `recordAt s G n := floor s (record s G n)`. `P ⊨ₜ G` takes the rank of `[HasRank P s]` and
   concludes `recordAt s G n`. `TrProp.canon Q` is taken at the rank found for `Q`.
 - `GuaranteeRules.lean`: rank side conditions (`guar_mono (hst : s ≤ t)`, `guar_sep`, `guar_or`,
-  `guar_mono_rank`), the class `RankLe`, and `guar_packed` over `IPropAt GF s`.
+  `guar_mono_rank`), side conditions `RankLe` (the library's class,
+  `NoStepIndex/Tower/RankLe.lean`), and `guar_packed` over `IPropAt GF s`.
 - `TemporalFormula.lean`: the ranks of the formulas, and the class `TemporalRegister` (a temporal
   layer that registers entries of every rank in the domain). The ranks are:
   - `alwaysI N P`: `Rank.succ s`;
