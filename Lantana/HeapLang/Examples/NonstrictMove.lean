@@ -39,8 +39,8 @@ open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-- The non-strict move: `k` may move below `q` when a witness layer `ℓq` of `q` is at most (not
 strictly below) the layer `ℓ` of the unit of fuel paid. -/
-class OblMoveNonstrict (GF : WorldSig) {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
-    [HeapGS GF] [FairChoices Idx] : Prop where
+class OblMoveNonstrict (GF : WorldSig) {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+    [FairChoices Idx] : Prop where
   move_le (E : CoPset) (p₁ : Parent) (q : OblId) (K₁ K₂ : OblIds) (k : OblId) (ℓ ℓq : Layer) :
     k ∈ K₁ → ℓq ≤ ℓ →
     Wit.layer (GF := GF) q ℓq ⊢ Par.kids p₁ K₁ -∗ oblKids q K₂ -∗ Obl.fuel k ℓ 1 -∗
@@ -54,7 +54,7 @@ def loop : Val := hl_val(rec loop _ := loop #())
 /-! ## The loop runs forever on one unit of fuel -/
 
 section Spec
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx] [OblMoveNonstrict GF]
 
 /-- Each iteration moves the thread's obligation below a fresh one of the same layer, paying

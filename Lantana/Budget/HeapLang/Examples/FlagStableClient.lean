@@ -29,8 +29,8 @@ open Lantana.HeapLang.Examples.FlagClient.Budgeted (writerDepth readerDepth flag
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
-  [FairChoices Idx] [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+  [FairChoices Idx]
 
 /-- The writer sets the flag, discharging its obligation `k`, and returns. -/
 theorem writer_spec (L : Layer) (i : ThreadId) (k kl : OblId) (ℓ : Layer) :
@@ -245,8 +245,8 @@ section Adequacy
 
 /-- The initial resources of the threads, and their `lWP`s (the common part of the adequacy
 proofs). -/
-theorem flagClient_init {Idx : Type} [InvGS ExGF] [InvDomain ExGF] [FullDomain ExGF]
-    [ModelGS Idx ExGF] [TemporalGS Exp State Empty ExGF] [FairChoices Idx] (hs : HeapStateGS ExGF) :
+theorem flagClient_init {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF]
+    [TemporalGS Exp State Empty ExGF] [FairChoices Idx] (hs : HeapStateGS ExGF) :
     letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
     bigSepM (M := HeapF) (fun l v => l ↦ v) σ0.heap ∗
       ([∗list] j ↦ e ∈ tp0, threadExpr j [] e) ⊢

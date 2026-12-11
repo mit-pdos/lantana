@@ -32,7 +32,7 @@ abbrev receiveDepth (d : Depth) : Depth := Depth.above [d]
 /-! ## The invariant -/
 
 section Invariant
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [HandoffG GF] [FairChoices Idx] (rt : GF.I)
 
 /-- A task `f a` that discharges the obligations `K`, children of some parent `p`: it runs with
@@ -129,8 +129,7 @@ theorem guar_exists_isHandoff :
 
 /-- The invariant is registered with the inbox `g`, an obligation of the layer `ℓ` without
 children. -/
-theorem isHandoff_initialize [FullDomain GF] (E : CoPset) (b : Loc) (ℓ : Layer)
-    (d : Depth) (g : OblId) :
+theorem isHandoff_initialize (E : CoPset) (b : Loc) (ℓ : Layer) (d : Depth) (g : OblId) :
     b ↦{.own (1 : Qp).half} some vNone ⊢ oblKids g ∅ -∗ Wit.layer g ℓ -∗
       |={E}=>m ∃ γ : HandoffName, isHandoff rt b γ ℓ d ∗
         (γ.γd ↪VAR{.own (1 : Qp).half} g) := by
@@ -155,8 +154,8 @@ end Invariant
 /-! ## Specifications -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
-  [HandoffG GF] [FairChoices Idx] [FullDomain GF] (rt : GF.I)
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+  [HandoffG GF] [FairChoices Idx] (rt : GF.I)
 
 /-- Sending a task: its obligations `K` move from their parent `p` into a container below the
 receiver's inbox, with their seed at a layer `ℓK` above the container's. -/

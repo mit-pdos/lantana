@@ -25,8 +25,8 @@ open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 abbrev mainDepth : Depth := Depth.above []
 
 section Spec
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
-  [FairChoices Idx] [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+  [FairChoices Idx]
 
 /-- The main proof: `kq` is discharged in the pre-step modality of the second store, `kf` after
 it. -/

@@ -56,8 +56,8 @@ def lockN : Namespace := nroot.@"tl_client_lock"
 /-! ## The specification -/
 
 section Spec
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
-  [TicketLock2G GF] [FairChoices Idx] [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLock2G GF] [FairChoices Idx]
 
 /-- What the main thread commits to: a fair lock exists. -/
 abbrev someFairLock : IProp GF :=

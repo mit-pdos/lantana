@@ -29,8 +29,8 @@ abbrev mainDepth : Depth :=
     TicketLock2.Budgeted.releaseDepth]
 
 section Spec
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
-  [TicketLock2G GF] [FairChoices Idx] [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLock2G GF] [FairChoices Idx]
 
 /-- The main thread, with funds of the layer `L` above the tickets of a lock of the level `1`.
 Besides returning, it commits to creating a fair lock. -/

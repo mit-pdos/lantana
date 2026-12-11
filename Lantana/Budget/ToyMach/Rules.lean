@@ -25,7 +25,7 @@ namespace Lantana.ToyMach.Budgeted
 open Iris Iris.BI Iris.ProofMode Ordinals
 open scoped Lantana.Measure Ordinals.Ordinal
 
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
   [TemporalGS Expr State Event GF] [ToyGS GF]
   [TemporalInterp Expr State Event GF] {rh gh : lwp.Hyp Expr Val GF}
 
@@ -50,7 +50,7 @@ theorem hartLarge_le_instr : hartLarge ≤ instr.measure := fun ℓ => by
   rw [Ordinal.nadd_comm (1 : Fuel)]
   exact Ordinal.le_rfl
 
-omit [InvGS GF] [InvDomain GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+omit [InvGS GF] [TemporalGS Expr State Event GF] [ToyGS GF]
   [TemporalInterp Expr State Event GF] in
 /-- A paid instruction is a hart's large unit of each obligation of the bill. -/
 theorem paid_instr : Budget.paid (GF := GF) B L instr ⊢ |==> Obl.fuels B hartLarge :=

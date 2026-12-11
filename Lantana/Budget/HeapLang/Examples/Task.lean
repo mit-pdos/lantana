@@ -23,7 +23,7 @@ open Iris Iris.BI NoStepIndex Lantana Lantana.HeapLang Lantana.Language
 open scoped Lantana.Measure Ordinals.Ordinal NoStepIndex.Lattice
 
 section Stored
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
 /-- The judgment of a task `f a` of the depth `d` that discharges `K`, in the family `X`: with the
@@ -37,7 +37,7 @@ def taskAt (X : lwp.Hyp Exp Val GF) (Lt : Layer) (d : Depth) (f a : Val) (K : Ob
       X (i, ⊤, hl(v(&f) v(&a)), fun rv => iprop(threadExpr i C hl(v(&rv)) ∗ thKids i G ∗
         thCarriers i G ∗ Par.kids p (K' \ K))))
 
-omit [InvGS GF] [InvDomain GF] [FairChoices Idx] in
+omit [InvGS GF] [FairChoices Idx] in
 theorem taskAt_mono {X Y : lwp.Hyp Exp Val GF} (h : X ≤ Y) (Lt : Layer) (d : Depth)
     (f a : Val) (K : OblIds) : taskAt X Lt d f a K ⊢ taskAt Y Lt d f a K :=
   forall_mono fun _ => forall_mono fun _ => forall_mono fun _ => forall_mono fun _ =>
@@ -53,7 +53,7 @@ instance isTask_hasRank (r : GF.I) (X : lwp.Hyp Exp Val GF) (ℓ : Layer) (d : D
     (K : OblIds) : HasRank (isTask r X ℓ d f a K) r := by
   unfold isTask; infer_instance
 
-omit [InvGS GF] [InvDomain GF] [FairChoices Idx] in
+omit [InvGS GF] [FairChoices Idx] in
 theorem isTask_mono (r : GF.I) {X Y : lwp.Hyp Exp Val GF} (h : X ≤ Y) (ℓ : Layer) (d : Depth)
     (f a : Val) (K : OblIds) : isTask r X ℓ d f a K ⊢ isTask r Y ℓ d f a K :=
   exists_mono fun _ => sep_mono_right <| floor_mono (taskAt_mono h _ d f a K)

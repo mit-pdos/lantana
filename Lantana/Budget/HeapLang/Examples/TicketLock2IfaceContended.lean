@@ -46,10 +46,9 @@ open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 /-! ## The specification -/
 
 section Spec
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
-  [TicketLock2G GF] [FairChoices Idx] [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLock2G GF] [FairChoices Idx]
 
-omit [FullDomain GF] in
 /-- **The worker against the lock's interface, with units**: no funds before `acquire`; the unit
 of its unlock obligation pays the rest. -/
 theorem worker_specX (L : Layer) (h : 1 +ₕ ω ≤ L) (j : ThreadId) (tl : Val)

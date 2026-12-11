@@ -43,7 +43,7 @@ open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-- The no-fuel rule: one pure step that pays no fuel, yet yields a witness credit for each
 obligation of `R` that is not discharged. -/
-class LwpNoLc (GF : WorldSig) {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+class LwpNoLc (GF : WorldSig) {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
     [FairChoices Idx] : Prop where
   lwp_pure_step_no_lc (s : Stuckness) (i : ThreadId) (E E' : CoPset) (e₁ e₂ : Exp) (φ : Prop)
     (Φ : Val → IProp GF) : PureExec φ 1 e₁ e₂ → φ →
@@ -229,9 +229,9 @@ end Invariant
 /-! ## The two loops -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [ParadoxG GF]
-  [FairChoices Idx] [FullDomain GF]
+  [FairChoices Idx]
 
 /-- Thread `1` pays its steps with the fuel of its obligation `ck` of index `n`; in each
 iteration it registers the next obligation and discharges `ck`. -/

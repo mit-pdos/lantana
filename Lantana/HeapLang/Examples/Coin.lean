@@ -44,7 +44,7 @@ def writer : Val :=
 /-! ## The specifications -/
 
 section Specs
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Unit GF] [HeapGS GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Unit GF] [HeapGS GF]
 
 /-- `waitZero` by thread `0`, with the count `e` of the coin and fuel `μ` of each obligation of
 its bill: it returns with the count `e + 1`. -/
@@ -103,8 +103,6 @@ theorem waitZero_spec : ∃ μ : Measure, ∀ (G : OblIds) (ℓ : Layer) (C : Li
         iapply HP $$ Hc HT HG Fs HΦ
     · iexact HP
   iapply HP $$ Hc HT HG HF HΦ
-
-variable [FullDomain GF]
 
 /-- The writer waits for `0` twice, then sets the flag, discharging its obligation `k`, and
 returns. -/

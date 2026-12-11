@@ -157,8 +157,6 @@ theorem guar_monoInv (γm : GName) (next : Loc) (v : Int) :
     · iapply guar_stateFact (next ↦{.own (1 : Qp).half} some (vz w))
   · iapply guar_stateFact (next ↦{.own (1 : Qp).half} (none : Option Val))
 
-variable [InvDomain GF] [FullDomain GF]
-
 /-- The allocation of the cell, with its first registration. -/
 theorem nextGe_alloc (E : CoPset) (γm : GName) (next : Loc) (v : Int) :
     (γm ↪◯MZ v) ⊢@{IProp GF} monoInv γm next -∗ |={E}=>m nextGe γm next v := by
@@ -269,9 +267,9 @@ end Invariant
 The specifications of `TicketLock`, for this lock. -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLockMonoG GF]
-  [FairChoices Idx] [FullDomain GF]
+  [FairChoices Idx]
 
 /-- Opening the mono cell. -/
 theorem nextGe_acc {E : CoPset} (γm : GName) (next : Loc) (v : Int) (hN : ↑monoN ⊆ E) :
@@ -745,9 +743,9 @@ are reused, with the definitions of the loop (`loopV`, `acqPost`, the fuel maps)
 opens the invariant, and `acquire_spec` are those of `TicketLock` with the mono cell. -/
 
 section Acquire
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLockMonoG GF]
-  [FairChoices Idx] [FullDomain GF]
+  [FairChoices Idx]
 open Lantana.HeapLang.Examples.TicketLock (loopV acqPost lockTokenInv layerLb embedMap witMap
   bigSepM_embedMap bigSepM_witMap holderSt holderSt_mono_n nextOwner ticketSt ticketSt_obl
   ticketSt_waiting ownAlive_full_false tickets_update tickets_insert dom_insert_same
@@ -1435,8 +1433,8 @@ instance intoGuarAt_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp 
 
 /-- A persistent alive token (as the queue keeps) rules out deletion, hence the left disjunct
 of `lockInv`: the lock invariant is registered under its alive branch. -/
-theorem isFairLock_register_alive [InvDomain GF] [FullDomain GF] (E : CoPset) (tl : Val)
-    (γ : TicketLockName) (R : IProp GF) {r : GF.I} [HasRank R r] (hE : ↑invN ⊆ E) :
+theorem isFairLock_register_alive (E : CoPset) (tl : Val) (γ : TicketLockName) (R : IProp GF)
+    {r : GF.I} [HasRank R r] (hE : ↑invN ⊆ E) :
     isFairLock tl γ R ⊢ (γ ↪LOCK_AL{.discard}) -∗ |={E}=>m isFairLockAlive tl γ R := by
   iintro #H #AL
   unfold isFairLock
