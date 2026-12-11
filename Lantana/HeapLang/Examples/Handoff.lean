@@ -6,17 +6,18 @@ module
 
 public import NoStepIndex.Ghost.Lib.GhostVar
 public import Lantana.ProgramLogic.Coind
-public import Lantana.Trace.CutReg
 public import Lantana.HeapLang.Examples.Lib
 
 /-! # A handoff cell
 
 `send b f a` puts a task `f a` into the cell `b`, and `receive b`
 waits for a task and runs it. A task comes with the obligations `K` it discharges, and its
-specification `taskAt rt ℓt μ P f a K` is a higher-order one, stored in the invariant: a judgment
-over the invariants below the task rank `rt` that registers formulas below it (`lwpCutReg rt`),
-with a fixed postcondition; `isTask rt ℓ f a K` hides the layer `ℓt < ℓ` of its fuel and its
-resource `P : IPropAt GF rt`.
+specification `taskAt ℓt μ f a K` is a higher-order one, the ordinary judgment `lWP` at the
+ambient domain and temporal layer with a fixed postcondition. It is stored in the invariant as its
+**floor** at the task rank `rt` (`floor rt (taskAt ℓt μ f a K)`, `NoStepIndex.Tower.Floor`),
+which fits at `rt` whatever the judgment opens or registers; the task's private resources are
+inside the floor. `isTask rt ℓ f a K` hides the layer `ℓt < ℓ` of its fuel and its measure. A
+client proves the floor by `imodintro` from a context whose hypotheses have ranks `≤ rt`.
 
 The receiver's thread owns an inbox obligation `g` (layer `0`, no children). The invariant
 `handoffInv` holds the cell's state and the current inbox (a ghost variable, half of it with the
@@ -29,9 +30,9 @@ receiver): empty, or a task waiting in a container `c` below the inbox, or taken
   paid by the inbox's fuel, and the inbox is renewed at every iteration (the old one is
   discharged, a new one is created with fresh fuel, `Obl.new` below the thread), so each inbox
   sees finitely many steps; with a task, the container moves up to the thread (`Obl.move_up`),
-  the inbox is discharged, and the task runs with the container's fuel (`taskAt`, lifted to the
-  full domain by `lwp_lift_cut_reg_wand`), after which the container is discharged. Measure `10` (a
-  task brings its own fuel). The handoff has rank `succ rt`.
+  the inbox is discharged, and the task runs with the container's fuel (the floor eliminated by
+  `imod`, the judgment applied with `lwp_plain` and `lwp_wand`), after which the container is
+  discharged. Measure `10` (a task brings its own fuel). The handoff has rank `succ rt`.
 
 The guarantee `guar_isHandoff`: always, the cell holds `NONE` or a task (`handoffTr`, through
 `handoffInvTrSpec_handoffTr`); the location's value is trace-visible (an existential over `Val`),
@@ -118,31 +119,24 @@ end GhostVar
 /-! ## The invariant -/
 
 section Invariant
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [HandoffG GF]
-  [FairChoices Idx] (rt : GF.I)
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+  [HandoffG GF] [FairChoices Idx] (rt : GF.I)
 
-/-- A task `f a` that discharges `K`, run over the invariants below `rt` with the node and bill `G`
-of its thread, which it gives back. -/
-def taskAt (ℓt : Layer) (μ : Measure) (P : IProp GF) (f a : Val) (K : OblIds) : IProp GF :=
-  iprop(□ ∀ (i : ThreadId) (G : OblIds) (p : Parent) (K' : OblIds) (C : List ECtxItem),
+/-- A task `f a` that discharges `K`, run with the node and bill `G` of its thread, which it gives
+back: the ordinary judgment at the ambient domain and temporal layer. It is not persistent (the
+task's private resources are part of it); it is stored as its floor at the task rank `rt`
+(`isTask`). -/
+def taskAt (ℓt : Layer) (μ : Measure) (f a : Val) (K : OblIds) : IProp GF :=
+  iprop(∀ (i : ThreadId) (G : OblIds) (p : Parent) (K' : OblIds) (C : List ECtxItem),
     threadExpr i C hl(v(&f) v(&a)) ∗ thKids i G ∗ thCarriers i G ∗
-        ([∗set] g ∈ G, Obl.fuel g ℓt μ) ∗ Par.kids p K' ∗ ⌜K ⊆ K'⌝ ∗ P -∗
-      lwpCutReg rt .NotStuck i ⊤ hl(v(&f) v(&a)) fun (rv : Val) => iprop(threadExpr i C hl(&rv) ∗
-        thKids i G ∗ thCarriers i G ∗ Par.kids p (K' \ K)))
+        ([∗set] g ∈ G, Obl.fuel g ℓt μ) ∗ Par.kids p K' ∗ ⌜K ⊆ K'⌝ -∗
+      lWP hl(v(&f) v(&a)) @ i; ⊤ {{ rv, threadExpr i C hl(v(&rv)) ∗ thKids i G ∗
+        thCarriers i G ∗ Par.kids p (K' \ K) }})
 
-instance taskAt_hasRank (ℓt : Layer) (μ : Measure) (P : IPropAt GF rt) (f a : Val)
-    (K : OblIds) : HasRank (taskAt rt ℓt μ P.1 f a K) rt := by
-  unfold taskAt; infer_instance
-
-instance taskAt_persistent (ℓt : Layer) (μ : Measure) (P : IProp GF) (f a : Val) (K : OblIds) :
-    Persistent (taskAt rt ℓt μ P f a K) := by
-  unfold taskAt; infer_instance
-
-/-- A task below the layer `ℓ`: its fuel is at a layer `ℓt < ℓ`, and it needs the resource
-`P`. -/
+/-- A task below the layer `ℓ`: its fuel is at a layer `ℓt < ℓ`, and it is stored as the floor
+at `rt` of its judgment. -/
 def isTask (ℓ : Layer) (f a : Val) (K : OblIds) : IProp GF :=
-  iprop(∃ (ℓt : Layer) (P : IPropAt GF rt), ⌜ℓt < ℓ⌝ ∧
-    (P.1 ∗ ∃ μ : Measure, taskAt rt ℓt μ P.1 f a K))
+  iprop(∃ ℓt : Layer, ⌜ℓt < ℓ⌝ ∧ ∃ μ : Measure, floor rt (taskAt ℓt μ f a K))
 
 instance isTask_hasRank (ℓ : Layer) (f a : Val) (K : OblIds) :
     HasRank (isTask rt ℓ f a K) rt := by
@@ -152,9 +146,9 @@ instance isTask_hasRank (ℓ : Layer) (f a : Val) (K : OblIds) :
 layer `ℓt` of the task's fuel; `c` holds the task's obligations and the fuel of the receiver for
 running it. -/
 def handoffTask (g : OblId) (ℓ : Layer) (f a : Val) (K : OblIds) : IProp GF :=
-  iprop(∃ (c : OblId) (ℓt : Layer) (μ : Measure) (P : IPropAt GF rt),
-    oblKids g {c} ∗ oblKids c K ∗ Obl.assigned c 1 ∗ Obl.fuel c ℓt (μ + 10) ∗ ⌜ℓt < ℓ⌝ ∗ P.1 ∗
-      taskAt rt ℓt μ P.1 f a K)
+  iprop(∃ (c : OblId) (ℓt : Layer) (μ : Measure),
+    oblKids g {c} ∗ oblKids c K ∗ Obl.assigned c 1 ∗ Obl.fuel c ℓt (μ + 10) ∗ ⌜ℓt < ℓ⌝ ∗
+      floor rt (taskAt ℓt μ f a K))
 
 instance handoffTask_hasRank (g : OblId) (ℓ : Layer) (f a : Val) (K : OblIds) :
     HasRank (handoffTask rt g ℓ f a K) rt := by
@@ -230,7 +224,7 @@ theorem guar_exists_isHandoff :
 
 /-- The invariant is registered: a model update. The inbox `g` is an obligation at layer `0`
 without children. -/
-theorem isHandoff_initialize [InvDomain GF] [FullDomain GF] (E : CoPset) (b : Loc) (ℓ : Layer)
+theorem isHandoff_initialize [FullDomain GF] (E : CoPset) (b : Loc) (ℓ : Layer)
     (g : OblId) :
     b ↦{.own (1 : Qp).half} some vNone ⊢ oblKids g ∅ -∗ Wit.layer g 0 -∗
       |={E}=>m ∃ γ : HandoffName, isHandoff rt b γ ℓ ∗
@@ -298,7 +292,7 @@ theorem send_spec : ∃ μ : Measure, ∀ (i : ThreadId) (b : Loc) (f a : Val) (
     iintro ⟨HT, ⟨HG, -⟩, Hb⟩
     -- The container of the task, below the inbox at the layer of the task's fuel.
     unfold isTask
-    icases Htask with ⟨%ℓt, %P, %hlt, HP, %μ, #Task⟩
+    icases Htask with ⟨%ℓt, %hlt, %μ, Task⟩
     imod Obl.new (⊤ \ ↑alwaysN) (.obl g) ∅ ∅ ℓt (μ + 10) $$ [] Kg [] with
       ⟨%c, -, Kg, -, Kc, Ac, Fc, #Wc⟩
     · iapply Par.le_obl (ℓq := 0) g (Ordinals.Ordinal.zero_le ℓt) $$ Wg
@@ -311,7 +305,7 @@ theorem send_spec : ∃ μ : Measure, ∀ (i : ThreadId) (b : Loc) (f a : Val) (
       iframe Hk
       ipureintro
       exact hlt
-    imod Hclose $$ [Hb Gv Kg Kc Ac Fc HP]
+    imod Hclose $$ [Hb Gv Kg Kc Ac Fc Task]
     · unfold vSome
       iexists g
       iright
@@ -319,8 +313,8 @@ theorem send_spec : ∃ μ : Measure, ∀ (i : ThreadId) (b : Loc) (f a : Val) (
       iexists f, a, K
       iframe Hb Gv
       unfold handoffTask
-      iexists c, ℓt, μ, P
-      iframe Ac Fc HP
+      iexists c, ℓt, μ
+      iframe Ac Fc
       isplitl [Kg]
       · iapply Par.kids_congr _ $$ Kg
         intro z
@@ -421,7 +415,7 @@ theorem receive_spec : ∃ μ : Measure, ∀ (i : ThreadId) (b : Loc) (g : OblId
   · -- A task: its container moves up to the thread, the inbox is discharged, and the task runs
     -- with the container's fuel.
     unfold handoffTask
-    icases Htask with ⟨%c, %ℓt, %μ, %P, Kg, Kc, Ac, Fc, %hlt, HP, #Task⟩
+    icases Htask with ⟨%c, %ℓt, %μ, Kg, Kc, Ac, Fc, %hlt, Task⟩
     iapply lwp_load (C := _ ++ C) (G := {g}) (R := ∅) $$ [HT HG HF1 Hb]
     · iframe HT Hb
       iapply stepPre_nil $$ HG HF1
@@ -469,10 +463,11 @@ theorem receive_spec : ∃ μ : Measure, ∀ (i : ThreadId) (b : Loc) (g : OblId
     lwp_step HT HG F10
     lwp_expr_simp
     iapply lwp_mupd
+    imod Task
     iunfold taskAt at Task
-    iapply lwp_lift_cut_reg_wand (FullDomain.cut_subset_dom rt) $$ [HT HK HG Fμ Kc HP]
+    iapply (lwp_plain.trans lwp_wand) $$ [HT HK HG Fμ Kc Task]
     · iapply Task $$ %i %({c} : OblIds) %(Parent.obl c) %K %C
-      iframe HT HK HG Kc HP
+      iframe HT HK HG Kc
       isplitl [Fμ]
       · iapply BigSepS.bigSepS_singleton.mpr
         iexact Fμ
