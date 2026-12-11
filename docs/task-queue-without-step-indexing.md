@@ -493,7 +493,7 @@ interface alone holds against every larger one (`pwp_sub_iface`; `decr_spec_sub`
   is the closed statement.
 * **A queue whose tasks take a lock of another library** (`TaskQueueLock.lean`,
   `Lock.lean`). The lock is a first-order specification of calls, with its own
-  implementation (`lock_implements`). The tasks are specified by the lock library's own
+  implementation (`Lock.implements`). The tasks are specified by the lock library's own
   theorem about its client (`pwp_incr`), with no new proof. The same client proof is linked
   in two ways: the queue first, with the lock passing through as the residual interface, then
   the lock (`link_seq`); or both at once (`link_union`). The closed program is lifted to every

@@ -83,7 +83,7 @@ and above.
 > **`Fits r P`**: the proposition `P` cannot tell apart two valid worlds that agree below `r`.
 
 This is the exact condition. `Fits r P` holds if and only if `P` is the lift of a predicate on
-the world below `r`, and that predicate is then unique (`fits_iff_exists_lift`, `lift_repr`).
+the world below `r`, and that predicate is then unique (`Fits.iff_exists_lift`, `lift_repr`).
 So `P` can be stored at rank `r` precisely when it fits there.
 
 For example, the handle of an invariant of rank `r` is a piece of registry `r`. A world with
@@ -333,7 +333,7 @@ self-referential contract *equals* such a proposition. Equivalent propositions a
 model (§1.2), so the contract can then be used wherever the stored body appears.
 
 The match is exact. Descent (§2.5) along `π = proj r` is the model's storage test: a
-lower-level proposition is one that satisfies `Fits r` (`fits_iff_fibreConst`). So a solution
+lower-level proposition is one that satisfies `Fits r` (`Fits.iff_fibreConst`). So a solution
 selected by Theorem 1 fits at rank `r` as soon as `C(t)` does (`Anchored.fits`).
 
 ### 3.1 The recipe

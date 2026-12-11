@@ -86,7 +86,7 @@ self-referential contract equals something storable. The dictionary is exact
 | Theory | Logic |
 |---|---|
 | projection `π`, lift `j` | `proj r`; `liftPred r` and `lift r` |
-| constant on fibres | `Fits r` (`fits_iff_fibreConst`) |
+| constant on fibres | `Fits r` (`Fits.iff_fibreConst`) |
 | positive definitions descend, `νF = j(νF₀)` | `fits_gfp`, `fits_lfp`, `gfp_eq_liftPred` |
 | the selected solution is lower-level when `C(t)` is | `Anchored.fits`, `Anchored.eq_lift_repr` |
 | `C(d) ≤ d`, from testing | **deposit**: the invariant accepts a caller's opaque contract |
@@ -164,7 +164,7 @@ conversely, each antitonely.
 | The records defined from the code alone form a lower exact pair | `process_record_fold`, `scheduler_record_fold` | the independent description of `d` |
 | With the healthy process and the healthy scheduler as anchors, any upper solution is the lifted lower pair | `anchored_records`, `full_pair_unique_from_tests` | Theorem 1 for two roles, after descent (`Anchored.of_descent`) |
 | Upper wand `⟺` lower record, for every registry frame | `process_deposit_resume`, `scheduler_deposit_resume` | deposit and resumption |
-| One switch: the caller's wand goes in, the parked wand comes out, footprints unchanged | `switch_with_opaque_caller` | the slot protocol |
+| One switch: the caller's wand goes in, the parked wand comes out, footprints unchanged | `Switch.Boundary.exchange_with_opaque_caller` | the slot protocol |
 
 In the fourth row the right side does not mention the registry frame, so the frame may differ
 between deposit and resumption. That the solution ignores the frame is a conclusion of

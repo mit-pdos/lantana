@@ -80,7 +80,7 @@ operation.
 - **[P]** The floor commutes with `∧`, `∨`, `∀`, `∃`, `∗`, `<pers>`, `□` (equivalences:
   `floor_and`, …, `floor_sep`, `floor_intuitionistically`), and with `-∗` in one direction
   (`floor_wand`; the converse is false, `floor_wand_converse_fails`).
-- **[P]** In the proof mode `floor s` is a modality (`modality_floor`): `imodintro` on a goal
+- **[P]** In the proof mode `floor s` is a modality (`modalityFloor`): `imodintro` on a goal
   `floor s Q` leaves the goal `Q` when every hypothesis has a rank `≤ s`, found by instance
   search (`FitsBelow s P`, from `HasRank P r` and `RankLe r s`, `Tower/RankLe.lean`), and
   fails otherwise; the user clears the hypotheses of higher rank first.  A hypothesis
@@ -751,7 +751,7 @@ tokens name, and a stored task may hold the handle of the queue that stores it.
   saved predicates each task declares its own specification where it is created
   (`isFn s γ f Φ Ψ`, a persistent triple over the floors of arbitrary predicates, of rank
   `s + 1` whatever the code), so a program writes no table of preconditions, and a library
-  above the queue is generic in its client's specification (`submit_spec`).
+  above the queue is generic in its client's specification (`Submit.spec`).
 
 A task registered before the program runs holds no handle that the program creates, and the
 queue's handle does not fit in a stored precondition.  So a task written as a value that
@@ -1337,7 +1337,7 @@ has the design and a table from claims to theorems):
 
 | What | File | Statements |
 |---|---|---|
-| the floor | `Tower/Floor.lean` | `floor_holds_sect`, `floor_intro`, `floor_elim`, `floor_iff_exists`, the laws, `modality_floor` and the instances, the tests at the end |
+| the floor | `Tower/Floor.lean` | `floor_holds_sect`, `floor_intro`, `floor_elim`, `floor_iff_exists`, the laws, `modalityFloor` and the instances, the tests at the end |
 | rank comparison | `Tower/RankLe.lean` | `RankLe`, `FitsBelow` |
 | cut judgments as floors; what a floor cannot hold | `Tower/Stored.lean`, `Tower/Invariants.lean` | `pwpAt_floor`; `floor_invP`, `not_fits_invP` |
 | a queue that stores floors | `Examples/TaskQueueFloor.lean` | `queueCallsF`, `storedTask`, `isQueueF`, `queue_implementsF`, `queue_linkF`, `decr_specF`, `incr_spec`, `oneShot_spec`, `pwp_workerF`, `main_safeF`, `not_fits_isQueueF` |
