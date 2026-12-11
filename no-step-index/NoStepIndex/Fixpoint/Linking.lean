@@ -1,4 +1,5 @@
 import NoStepIndex.Fixpoint.BIFix
+import NoStepIndex.Tower.Cut
 
 /-! # Linking through a mixed fixed point
 
@@ -18,7 +19,12 @@ point, and an interface operation by finitely many machine steps that end at a m
 point in the linked family `R ∗ thread` (the proof is coinduction on the machine level with that
 family, then induction on the inner least fixed point of the thread level). The resource `R`
 need not be persistent here: the hypotheses distribute it, which for a step that forks threads
-is where persistence is used. -/
+is where persistence is used.
+
+The last section places the mixed fixed point in the tower: it fits at a rank when its operators
+preserve fitting (`fits_mixedFix_of`), so a weakest precondition of this kind over a cut can be
+stored in an invariant (`fits_mixedFix_wpPre`). This file is a note: no file of the library
+imports it. -/
 
 namespace NoStepIndex
 open Iris BI
@@ -156,3 +162,67 @@ theorem gfp_gfp_diag {G : (A → PROP) → (A → PROP) → A → PROP}
       (fun a => gfp_unfold_1 hdiag a) a
 
 end NoStepIndex
+
+/-! ## Fitting at a rank
+
+In the tower, a mixed fixed point fits at a rank `r` at the good indices when both of its
+operators preserve fitting there (`fits_mixedFix_of`, from the fixed-point lemmas of
+`NoStepIndex/Tower/FitsFix.lean`); so a weakest precondition of this kind over the cut at `b`,
+with the step functional `wpPre` as its step operator, fits at `b` (`fits_mixedFix_wpPre`). -/
+
+noncomputable section
+
+namespace NoStepIndex
+open Iris Iris.BI
+open Iris.ProgramLogic Iris.ProgramLogic.Language
+
+universe u
+
+section
+variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u} {r : I}
+  {A : Type _}
+
+/-- The mixed fixed point (inductive in the step operator `Fs`, coinductive in the operator `Cn`
+of named points) fits at `r` at every good index, if both operators preserve fitting at `r` on
+the good indices. -/
+theorem fits_mixedFix_of {Fs Cn : (A → IProp I B U) → (A → IProp I B U)} (G : A → Prop)
+    (hFm : Mono Fs) (hCm : Mono Cn)
+    (hF : ∀ X, (∀ a, G a → Fits r (X a)) → ∀ a, G a → Fits r (Fs X a))
+    (hC : ∀ X, (∀ a, G a → Fits r (X a)) → ∀ a, G a → Fits r (Cn X a)) {a : A}
+    (ha : G a) : Fits r (mixedFix Fs Cn a) :=
+  fits_gfp_of G (mixedFix_mono hCm)
+    (fun W hW _ ha => fits_lfp_of (F := fun V a => iprop(Fs V a ∨ Cn W a)) G
+      (fun _ _ h a => or_mono (hFm h a) .rfl)
+      (fun V hV a ha => (hF V hV a ha).or (hC W hW a ha)) ha) ha
+
+end
+
+section
+variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
+variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
+  [ProgramG (IProp I B U) State Val]
+variable {D : (r : I) → U (Carrier B U r) → IProp I B U} {b : I} {E : NSet (IName I)}
+  {e : Expr} {Φ : Val → IProp I B U}
+
+/-- A weakest precondition that is inductive in its steps and coinductive at named points (the
+mixed fixed point with the step functional `wpPre` as its step operator; the operator `C` of
+named points may include an interface), over the cut at `b`, with a mask below `b`, a
+postcondition that fits at `b` and program parameters that fit at `b`, fits at `b` if `C`
+preserves fitting at `b`: it can be stored in an invariant of rank `b`. -/
+theorem fits_mixedFix_wpPre [Stratified D]
+    {C : (NSet (IName I) × Expr × (Val → IProp I B U) → IProp I B U) →
+      NSet (IName I) × Expr × (Val → IProp I B U) → IProp I B U}
+    (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B U) σ))
+    (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B U) v)) (hJm : Mono C)
+    (hJ : ∀ X, (∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (X a)) →
+      ∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (C X a))
+    (hE : NSet.Subset E (cut b)) (hΦ : ∀ v, Fits b (Φ v)) :
+    Fits b (mixedFix (wpPre (cut b) (dec D)) C (E, e, Φ)) :=
+  fits_mixedFix_of (fun a => NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) wpPre_mono hJm
+    (fits_wpPre fits_wsat (NSet.Subset.refl _) hσ hfork) hJ (a := (E, e, Φ)) ⟨hE, hΦ⟩
+
+end
+
+end NoStepIndex
+
+end

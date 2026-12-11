@@ -342,23 +342,6 @@ theorem fits_pwp_empty [Stratified D]
     Fits b (pwp (cut b) (dec D) ∅ ⊥ E e Φ) :=
   fits_pwp_bot hσ hfork fits_iface_empty hE hΦ
 
-/-- A weakest precondition that is inductive in its steps and coinductive at named points (the
-mixed fixed point of `Fixpoint/Linking.lean` with the step functional `wpPre` as its step
-operator; the operator `C` of named points may include an interface), over the cut at `b`, with
-a mask below `b`, a postcondition that fits at `b` and program parameters that fit at `b`, fits
-at `b` if `C` preserves fitting at `b`: it can be stored in an invariant of rank `b`. -/
-theorem fits_mixedFix_wpPre [Stratified D]
-    {C : (NSet (IName I) × Expr × (Val → IProp I B U) → IProp I B U) →
-      NSet (IName I) × Expr × (Val → IProp I B U) → IProp I B U}
-    (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B U) σ))
-    (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B U) v)) (hJm : Mono C)
-    (hJ : ∀ X, (∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (X a)) →
-      ∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (C X a))
-    (hE : NSet.Subset E (cut b)) (hΦ : ∀ v, Fits b (Φ v)) :
-    Fits b (mixedFix (wpPre (cut b) (dec D)) C (E, e, Φ)) :=
-  fits_mixedFix_of (fun a => NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) wpPre_mono hJm
-    (fits_wpPre fits_wsat (NSet.Subset.refl _) hσ hfork) hJ (a := (E, e, Φ)) ⟨hE, hΦ⟩
-
 end WeakestPre
 
 /-! ## Rank inference for masked updates and weakest preconditions -/
