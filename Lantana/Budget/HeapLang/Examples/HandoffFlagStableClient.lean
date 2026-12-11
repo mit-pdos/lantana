@@ -341,10 +341,7 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
 location and the handoff's cell are trace-visible, the names, layers and depths ghost. -/
 theorem guar_mainRes (i : ThreadId) : ⊢@{IProp GF} mainRes i ⊨ₜ gMain i := by
   unfold mainRes gMain
-  set_option synthInstance.maxSize 1024 in
-  exact (intoGuar_exists_ghost (hP := mainRes_hasRank i) (hr := ⟨Rank.le_of_eq
-    (Rank.max_of_lt (Rank.lt_succ_iff.mpr (Rank.succ_le_iff.mpr
-      (Rank.lt_succ_iff.mpr (Rank.zero_le _)))))⟩) _ _).into_guar
+  exact IntoGuarAt.into_guar
 
 end Guarantee
 

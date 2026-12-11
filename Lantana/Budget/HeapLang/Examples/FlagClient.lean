@@ -235,9 +235,7 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [F
 
 theorem guar_clientRes : ⊢@{IProp GF} clientRes ⊨ₜ gClient := by
   unfold clientRes gClient
-  -- The instance, with its rank side conditions, is larger than the default bound of 128.
-  set_option synthInstance.maxSize 512 in
-  exact (intoGuar_exists_ghost (hP := clientRes_hasRank) _ _).into_guar
+  exact IntoGuarAt.into_guar
 
 end Guarantee
 

@@ -1370,11 +1370,11 @@ theorem guar_lockInvAlive (γt γo γc γm : GName) (next curr : Loc) (R : IProp
   iapply guar_exists_ghost
   iintro %obls
   iapply guar_sep (Rank.zero_le _) Rank.le_rfl
-  · iapply (GuarOf.guar_of (P := next ↦{.own (1 : Qp).half} some (vz n)))
+  · iapply guar_stateFact
   iapply guar_sep (Rank.succ_le_succ_iff.mpr (Rank.zero_le r)) Rank.le_rfl
   · iapply guar_nextGe
   iapply guar_sep (Rank.zero_le _) Rank.le_rfl
-  · iapply (GuarOf.guar_of (P := curr ↦{.own q14} some (vz c)))
+  · iapply guar_stateFact
   iapply TicketLock.guar_sep_drop Rank.le_rfl
   iapply TicketLock.guar_sep_drop Rank.le_rfl
   iapply guar_sep (Rank.zero_le _) Rank.le_rfl
