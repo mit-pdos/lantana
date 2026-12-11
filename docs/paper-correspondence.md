@@ -47,25 +47,24 @@ without carriers, and temporal formulas are propositions with guarantees `P ⊨�
   model `Model.OPreds` with unfolding lemmas, rather than a class with one instance. Derived rules
   are in `ProgramLogic/OblForestRules.lean`.
 - **Temporal formulas** `alwaysI`, `untilI`, `finallyI` are propositions with ranks; a guarantee
-  `P ⊨ₜ G` (`guar P G`, at the rank of `P`) concludes a trace property `G`, inferred by `GuarOf`
-  and checked by `IntoGuar` instances, and adequacy concludes `G` (`Trace/Guarantee.lean`,
-  `Trace/GuaranteeInfer.lean`).
+  `P ⊨ₜ[s] G` (`guarAt s P G`, at a rank `s`; `P ⊨ₜ G` at the rank of `P`) concludes a trace
+  property `G`, inferred by `GuarOfAt` and checked by `IntoGuarAt` instances, and adequacy
+  concludes `G` (`Trace/Guarantee.lean`, `Trace/GuaranteeInfer.lean`).
 - **Trace properties, no trace specifications:** the entailment of trace properties `G ⊆ H` is
   LTL on traces (`Temporal/TracePropRules.lean`), and it transports guarantees (`guar_weaken`).
 - **No step-indexing:** the propositions are predicates on a tower of resource worlds indexed
   by ranks (`no-step-index/`, `BaseLogic/IProp.lean`), with no later modality and no later
   credits, so `£ α`, LC-SPEND and LÖB have no counterpart. An invariant has the rank of its body
-  and its handle is one rank above, and the fancy update is over a domain of ranks, the full
-  domain or a cut (`InvDomain`). `lWP` is a greatest fixpoint, and loops are proved by
-  coinduction, with coinduction hypotheses usable after a step (`lwp_coind`).
-- **Stored tasks:** the task specification that the handoff stores is a judgment over the
-  invariants below the task rank `rt`, with the registry over the cut as its temporal layer, so
-  that a task may register temporal formulas (`lwpCutReg rt`); the thread that runs it lifts it
-  to its domain (`lwp_lift_cut_reg_wand`). The task queue stores a task's resource and the pure
-  fact that the task is in a class of tasks, the greatest fixed point of a contract that
-  assumes the permission to put tasks of the class (`Task.TaskClass`, `TaskQueue.putPerm`). The
-  reentrant client of §7.3 puts its successor into the queue that stores it, and is in the
-  class by coinduction, where the paper uses LÖB (`docs/port-without-step-indexing.md`, §4).
+  and its handle is one rank above, and the fancy update may open every invariant. `lWP` is a
+  greatest fixpoint, and loops are proved by coinduction, with coinduction hypotheses usable
+  after a step (`lwp_coind`).
+- **Stored tasks:** the task specification that the handoff stores is the floor at the task
+  rank `rt` of an ordinary judgment (`floor rt (taskAt …)`), which fits at `rt` whatever the
+  judgment opens or registers. The task queue stores a task as the floor of its judgment in a
+  family of judgments (`Task.isTask`), and its tasks are client code against the interface of
+  its own `putTask` (`TaskQueue.putCall`, `TaskQueue.taskQ`). The reentrant client of §7.3 puts
+  its successor into the queue that stores it, and is client code by coinduction, where the
+  paper uses LÖB (`docs/port-without-step-indexing.md`, §4).
 
 Lean adds what neither the paper nor the Rocq development has: crashed threads
 (`docs/activity.md`), and fairness assumptions that a language declares, with fairness witnesses
@@ -129,8 +128,8 @@ fixed fair-scheduler bound and fuel type, and ghost names exposed by allocation.
 | `Cfg`, `TPool`, THREAD-STEP/THREAD-DONE, `Trace`, `Behavior` | `Cfg`, `ThreadPool` (a list; thread ids are positions), `ThreadStep` / `ThreadDone`, `Trace (Cfg Expr State)` (traces of any configuration type), `isBehavior` over the thread system `ThreadSystem (Cfg Expr State)`; no observations. Additionally `ThreadStuck`: a stuck thread stutters, so stuck executions are behaviors too. Traces carry no scheduled-thread label: a behavior is a run in which some thread takes a trace step (`TraceStep i`) at every position, and the adequacy proof chooses the schedule | `Temporal/Trace.lean`, `Temporal/ThreadSystem.lean`, `ProgramLogic/Configuration.lean` |
 | temporal properties `Φ, Ψ` and `⟦·⟧_t` | trace properties `TrProp` with `□ₜ`, `Uₜ`, `◇ₜ`: `Always` = `TrProp.always`, `Until` = `TrProp.strongUntil`, `Finally` = `TrProp.eventually`; a guarantee concludes one, with no internal reading | `Temporal/Trace.lean`, `Trace/StateAtom.lean` (rules: `Temporal/TracePropRules.lean`, `Trace/StateAtom.lean`) |
 | `Fair` (fair scheduling) | `fairScheduling`: the strong fairness `Fairness.Sched.strongFair` of every thread's scheduling action (enabled where the thread is active, granted at its trace step); equal to weak fairness where activity is convex, for a thread that stays crashed once crashed (`Cfg.sched_strongFair_iff_weakFair`) | `Temporal/Fairness/Scheduling.lean`, `ProgramLogic/Configuration.lean` |
-| logical assertions `φ` and `⟦·⟧_l` | no syntax: temporal formulas are propositions; guarantee `P ⊨ₜ G` (`guar P G`, at the rank of `P`), inferred by `GuarOf` and checked by `IntoGuar` | `Trace/Guarantee.lean`, `Trace/GuaranteeRules.lean`, `Trace/GuaranteeInfer.lean` |
-| `lift` | `TrProp.canon P`, the canonical trace property guaranteed by `P` (`guar_canon`); the one inferred from the shape of `P` is the output of `GuarOf` | `Trace/Guarantee.lean`, `Trace/GuaranteeRules.lean`, `Trace/GuaranteeInfer.lean` |
+| logical assertions `φ` and `⟦·⟧_l` | no syntax: temporal formulas are propositions; guarantee `P ⊨ₜ[s] G` (`guarAt s P G`) at a rank `s`, and `P ⊨ₜ G` (`guar P G`) at the rank of `P`, inferred by `GuarOfAt` and checked by `IntoGuarAt` | `Trace/Guarantee.lean`, `Trace/GuaranteeRules.lean`, `Trace/GuaranteeInfer.lean` |
+| `lift` | `TrProp.canon P`, the canonical trace property guaranteed by `P` (`guar_canon`), and `TrProp.canonAt s P` at the rank `s`; the one inferred from the shape of `P` is the output of `GuarOfAt` (`TrProp.inferredAt`) | `Trace/Guarantee.lean`, `Trace/GuaranteeRules.lean`, `Trace/GuaranteeInfer.lean` |
 | `Label s e`, `ChooseNat`, atomic property `label_i "s" v` | `HeapLang.Exp.label`, `HeapLang.Exp.chooseNat`; atomic properties are state predicates `HeapLang.PointsToSat` / `HeapLang.ThreadExprSat`, read as `TrProp.state`; `l ↦ some v` and `threadExpr i C e` (`exits v @ i`) determine them through the state interpretation (`StateFact` instances, `HeapLang/TemporalLaws.lean`), so they guarantee them (`guar_stateFact`) | `HeapLang/Syntax.lean`, `HeapLang/Semantics.lean`, `Trace/GuaranteeRules.lean` |
 | `lwp` | `Lwp.lwp`, notation `lWP e @ s; i; E {{ Φ }}`, with coinduction hypotheses `lWP⟨r, g⟩ e @ s; i; E {{ Φ }}`; one step `lwp.step` | `ProgramLogic/Notation.lean`, `ProgramLogic/WeakestPre.lean` |
 | obligation state `Ω`, witness state `W` | `Model.Obligations`, `Model.Witnesses`; the forest is kept by `Model.oforest` | `BaseLogic/Obligation.lean`, `BaseLogic/Witness.lean`, `BaseLogic/Model/OForest.lean` |
@@ -154,12 +153,12 @@ All in `HeapLang/Examples/`; each file's names are in `HeapLang.Examples.<File>`
 | Flag module: `init`/`set`/`wait`; `isFlag`; `FlagObl`; SPEC-INIT/SPEC-SET/SPEC-WAIT | `init`/`set`/`wait`; `isFlag` (guarantee `guar_isFlag`, trace specification `flagTrSpec`); `flagTk`; `init_spec` / `set_spec` / `wait_spec` | `Flag.lean` |
 | `main` (§2) and its trace property | `main`, `main_spec`, end-to-end `main_adequacy` | `FlagFork.lean` |
 | `nest` / `nondet` (§4.3); SPEC-NEST/SPEC-NONDET | `nest` / `nondet`; `Nondet.nest_spec` / `Nondet.nondet_spec` | `Nondet.lean` |
-| Handoff: `send`/`receive`; `HandoffBuf`; `isHandoff`; `TaskSpec`; SPEC-SEND/SPEC-RECEIVE | `send`/`receive`; `handoffInv`; `isHandoff`; `isTask`, hiding `taskAt`, a judgment over the cut at the task rank `rt` ([§2](#2-differences-from-the-paper)); `send_spec` / `receive_spec` | `Handoff.lean` |
+| Handoff: `send`/`receive`; `HandoffBuf`; `isHandoff`; `TaskSpec`; SPEC-SEND/SPEC-RECEIVE | `send`/`receive`; `handoffInv`; `isHandoff`; `isTask`, hiding `taskAt`, stored as its floor at the task rank `rt` ([§2](#2-differences-from-the-paper)); `send_spec` / `receive_spec` | `Handoff.lean` |
 | `handoffMain` (§5.2); SPEC-HANDOFF-MAIN | `main`, `main_spec`, `adequacy` | `HandoffClient.lean` |
 | Ticket lock (§7.1): `TLInv`; `TLObl`; SPEC-ACQUIRE/SPEC-RELEASE | `isFairLock`; `lockToken`; `init_spec` / `acquire_spec` / `release_spec` | `TicketLock.lean` |
 | Queue (§7.2): `QInv`; SPEC-ENQUEUE/SPEC-DEQUEUE | `isQueue` (with `worker` for the primary); `init_spec` / `enqueue_spec` / `dequeue_spec` | `Queue.lean` |
 | Task queue (§7.3): `TQInv`; SPEC-PUT-TASK/SPEC-WORKER | `isTaskQueue`; `init_spec` / `putTask_spec` / `runTask_spec` / `worker_spec` | `TaskQueue.lean` |
-| Reentrant client `decr` / `clientMain` (§7.3); SPEC-DECR/SPEC-DECR-CLIENTMAIN | `decrReentrant` / `main`; `decrReentrant_spec_putPerm` (from the permission to put), `decrReentrant_mem` (in the class), `decrReentrant_spec` / `main_spec`; `adequacy` | `TaskQueueClient.lean` |
+| Reentrant client `decr` / `clientMain` (§7.3); SPEC-DECR/SPEC-DECR-CLIENTMAIN | `decrReentrant` / `main`; `decrReentrant_taskQ` (client code against the queue's `putTask`, by coinduction), `decrReentrant_spec` / `main_spec`; `adequacy` | `TaskQueueClient.lean` |
 
 **End-to-end theorems.** Each client program has three, over all fair behaviors from its initial
 configuration:
