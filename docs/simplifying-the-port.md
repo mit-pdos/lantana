@@ -42,7 +42,7 @@ The port's branch and worktree were not touched.
 | 3 | **One closure and one coinduction lemma** (§5) | `Program/GWeakestPre.lean` of the library (559 lines, not used by Lantana); two of the three proofs of coinduction | **[P]** `Fixpoint/GPaco.lean`, `Program/WeakestPre.lean` | low |
 | 4 | **Ranks in statements** (§6): a guarantee at one explicit rank; floors instead of subtypes and instance binders | the rank hypotheses of the structural guarantee rules and of the inference instances (94 `HasRank` and 43 `RankLe` arguments in `GuaranteeInfer.lean`); `IPropAt` in the adequacy premise; the subtype literals `⟨X, HasRank.fits…⟩` (90); the instance binders inside propositions behind 240 `%inferInstance` | **[T]** `Trace/GuaranteeAt.lean`, `Trace/GuaranteeAtInfer.lean`, `Trace/Adequacy/TemporalAt.lean`; **[P]** `Tower/Floor.lean`, `Tower/RankLe.lean` | the guarantee: new files exist, the old rules are corollaries; floors for subtypes are **[A]**; medium |
 | 5 | **Instances known in a scope** (§7): an index of the logic, not of the judgment | nothing; it adds what the port cannot state today (a handle for an instance whose resource has the rank of its users) | **[P]** `Scoped/Instance.lean`, `Examples/LockScoped.lean` | a direction: it needs a program logic that is generic in its logic, which the port's is not |
-| 6 | **Ranks in their own universe** (§8) | `ULift.{2} Nat` ranks and their arithmetic | none: not tried | low value, mechanical |
+| 6 | **Ranks in their own universe** (§8) | `ULift.{2} Nat` ranks and their arithmetic | **[P]** `Tower/World.lean`, `Examples/OrdinalHeap.lean`; not tried on the port | low value, mechanical |
 
 Proposals 1 and 2 are independent.  Proposal 1 alone removes the cut judgments and the
 domain classes.  Proposal 2 alone removes the class of tasks.  Together they leave one notion
@@ -1188,12 +1188,24 @@ carrier `Rank.lt_wf.fix (C := fun _ => Type u) …` puts no constraint on the un
 and `Below` only needs the universes of `I` and `B` to be at most that of the carriers.
 With `I : Type v`, `B : Type u` and carriers in `Type (max u v)`, ranks could be `Nat`.
 
-This was not tried.  The change is to the `variable` lines of about 34 files of the library
-and to `WorldSig`; the risk is in elaboration with `max` levels.  The gain is `NatRank`, its
-`OfNat`, `Decidable`, `Add` and `Max` instances, `RankEq.max_ulift_nat` and
-`Rank.max_eq_ulift_nat_max`.  The cameras stay lifted (`ElemG.ofEqLift`): a signature is one
-family in one universe.  The port's question 4 recommends keeping one universe; this
-document does not disagree, and lists the item for completeness.
+**[P]** The prototype's tower is stated this way (`Tower/World.lean`: `I : Type u`,
+`B : Type v`, `U : Type (max u v) → Type (max u v)`).  The change was to the `variable` lines
+of 25 files of `Tower/`.  Elaboration with `max` levels needed three things: one explicit
+universe argument at a use site whose statement leaves the universe open
+(`Examples/Saved.lean`, `AuthPtr.mprop_alloc`); binders in one universe on the two instances
+whose only argument is the constructor of labels, because instance search does not solve
+`max ?u ?v =?= w`; and the argument type of a saved predicate in `Type (max u v)`.  No
+statement of `Program/`, `Inv/`, `Logic/` or `Scoped/` changed.  With it, a HeapLang program
+is verified at ordinal ranks (ordinals in `Type 1`, the heap in `Type`) and closed by adequacy
+(`Examples/OrdinalHeap.lean`, `counterProg_safe`), which one universe did not allow.
+
+On the port this was not tried.  The change is to the `variable` lines of about 34 files of
+the library and to `WorldSig`.  The gain is `NatRank`, its `OfNat`, `Decidable`, `Add` and
+`Max` instances, `RankEq.max_ulift_nat` and `Rank.max_eq_ulift_nat_max`.  The cameras stay
+lifted (`ElemG.ofEqLift`): a signature is one family in one universe.  The port's question 4
+recommends keeping one universe.  The prototype shows that the change is mechanical where
+the signature is not involved; the value for the port is still low, and the item is listed
+for completeness.
 
 ## 9. Findings in the port's sources
 
