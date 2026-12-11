@@ -4,7 +4,7 @@ import NoStepIndex.Examples.WithLock
 /-! # A queue whose tasks run callbacks under a lock
 
 A test that a library that stores callbacks and a library that runs callbacks under its own
-evaluation context compose in the algebra of implementations (`NoStepIndex/Program/Compose.lean`).
+evaluation context compose in the algebra of implementations (`NoStepIndex/Program/Implements.lean`).
 The task queue of `Examples/TaskQueue.lean` stores weakest preconditions of tasks in its invariant
 and runs them in tail position; `withLock` of `Examples/WithLock.lean` runs a callback between
 `acquire` and `release`, under the evaluation context of its own code. A counter cell `c`, a lock

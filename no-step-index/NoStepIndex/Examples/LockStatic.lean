@@ -463,7 +463,7 @@ static condition is, at creation, that `P` is (equivalent to) an entry of the ta
 (`InTable Res P`) found by instance search. The bridge `pwp_of_lock_at` removes the per-instance
 interface `lockIface l P`, for any `P` with a handle, so the per-instance rules and client lemmas
 stated against every interface that contains `lockIface l P` apply as they are: the handle is the
-generic handle of the family (`isLockAt_handle`, `CallSpec.handle`, `Program/Compose.lean`), since
+generic handle of the family (`isLockAt_handle`, `CallSpec.handle`, `Program/Call.lean`), since
 the calls of `lockCalls l P` are those of `lockCalls l (Res x)` when `Res x ⊣⊢ P`
 (`lockIface_le_of_equiv`).
 

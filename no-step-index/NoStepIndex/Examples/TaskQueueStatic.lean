@@ -21,7 +21,7 @@ values `RegCam Val`):
     runTask q      given `tok γ q`: the call `runTask` of `queueCalls r q`
 
 The second and third lines are the family over tokens `CallSpec.family (tok γ) (queueCalls r)`
-(`Program/Compose.lean`). No run-time value occurs in the interface: a queue is named by its
+(`Program/CallSpec.lean`). No run-time value occurs in the interface: a queue is named by its
 token, which is ownership of the base, of rank zero (`HasRank.tok`), so it fits at every rank:
 the interface preserves fitting at `r` (`queueLib_fitsAt`, by `CallSpec.FitsAt.family_of_hasRank`
 for the family), a task specified against it is stored in a queue as it is (`fits_taskWp`), and
@@ -38,7 +38,7 @@ against `queueIface r q ∪ J` is one against `J`, for every ambient interface `
 interface of the library and frames persistent propositions (`Iface.PersFrame`; the interface of
 the library does, `persFrame_queueLib`: creation is first order, `firstOrder_initCalls`, and the
 calls of a queue frame them, `persFrame_queueCalls`). It is `CallSpec.gwp_of_instance`
-(`Program/Compose.lean`) for the family of the queues' calls. So a client may prove everything
+(`Program/Call.lean`) for the family of the queues' calls. So a client may prove everything
 after a creation against the per-instance interface of the new queue, with the per-instance rules
 (`pwp_put`, `pwp_runTask`) and the per-instance task lemmas of `Examples/TaskQueueClient.lean`,
 and use the token once, to move.
@@ -112,7 +112,7 @@ with a task that holds both tokens, and the original `main` of `Examples/TaskQue
   `queueIface r q`) *are* moved to the interface of the library, with no new proof. The interface
   of the library contains the calls of `q` only under the token `tok γ q`, which is not a
   containment of interfaces (`Iface.Sub`); the bridge carries the persistent token through the
-  judgment (`gwp_mono_iface_pers`, `Program/WeakestPre.lean`) into every step, every forked
+  judgment (`gwp_mono_iface_pers`, `Program/World.lean`) into every step, every forked
   thread and every task handed to `put` (`Examples/TaskQueueStaticClient.lean`: `decr_spec_tok`,
   `forever_spec_tok`, …, and the original `main` as one client, `main_static_spec`).
 * As in `Examples/TaskQueue.lean`: safety only, the postcondition of a task is `True`, nothing

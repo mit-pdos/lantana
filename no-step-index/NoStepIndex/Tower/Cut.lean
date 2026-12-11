@@ -28,8 +28,8 @@ invariant machinery over the cut at `b` only observes the world below `b`
 
 So a masked update or a weakest precondition over a cut can be stored in an invariant at that
 cut or above. It is then reused over any larger domain (`fupd_mono_domain`, `gwp_mono_domain`,
-`twp_mono_domain`, in `NoStepIndex/Inv/FUpd.lean`, `NoStepIndex/Program/WeakestPre.lean` and
-`NoStepIndex/Program/Core.lean`), in particular over
+`twp_mono_domain`, in `NoStepIndex/Inv/FUpd.lean`, `NoStepIndex/Program/World.lean` and
+`NoStepIndex/Program/Total/Judgment.lean`), in particular over
 a larger cut and over the whole domain `NSet.univ` (`fupd_cut_mono`, `gwp_cut_mono`,
 `twp_cut_mono`, `fupd_cut_univ`, ...).
 

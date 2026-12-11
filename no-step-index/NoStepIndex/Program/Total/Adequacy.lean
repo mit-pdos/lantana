@@ -1,4 +1,4 @@
-import NoStepIndex.Program.WeakestPre
+import NoStepIndex.Program.Total.Judgment
 
 /-! # Total adequacy: the in-logic half
 

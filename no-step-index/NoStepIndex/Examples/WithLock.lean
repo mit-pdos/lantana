@@ -3,8 +3,8 @@ import NoStepIndex.Examples.Lock
 /-! # A higher-order lock operation, linked under evaluation contexts
 
 A test of linking with an implementation that runs client code under an evaluation context of its
-own (`pwp_link`, `CallSpec.pwp_link_call`, in `NoStepIndex/Program/WeakestPre.lean`), and of the
-algebra of implementations of `NoStepIndex/Program/Compose.lean` that rests on it, with a library
+own (`pwp_link`, `CallSpec.pwp_link_call`, in `NoStepIndex/Program/Link.lean`), and of the
+algebra of implementations of `NoStepIndex/Program/Implements.lean` that rests on it, with a library
 operation that runs a callback in the middle of its own code:
 
     withLock := λ l f, acquire l; let r := f #(); release l; r

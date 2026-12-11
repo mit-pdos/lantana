@@ -36,7 +36,7 @@ rank `b` or handed as a callback to a library of rank `b`. The rules that are sp
 empty hypothesis usable at once, so every rule of `gwp` and `pwp` (`gwp_wand`, `pwp_bind`,
 `pwp_seq`, the rules of calls, the tactics of `Program/HeapLang.lean`) applies to it as it is.
 
-The generic `pwp S d J X` of `Program/WeakestPre.lean` is the raw layer underneath. It serves the
+The generic `pwp S d J X` of `Program/Judgment.lean` is the raw layer underneath. It serves the
 domains that are not cuts (the domain `cut r ∪ T` of an implementation; the closed specifications
 of library code, stated over every domain that contains the names of their invariants) and the
 metatheory of decoders: the order on worlds (`Inv/WorldOrder.lean`, `Tower/WorldOrder.lean`) and

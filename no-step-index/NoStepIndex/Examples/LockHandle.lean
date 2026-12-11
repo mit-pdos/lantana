@@ -13,12 +13,12 @@ same lemma is used however the instance was obtained, through handles in the sty
   creation, `P` must be an entry up to equivalence (`InTable Res P`, found by instance search for
   tables built from `Table.ofLoc`, `Table.sum`, `Table.const`). The bridge `pwp_of_lock_at` is
   the generic bridge of a handle (`CallSpec.handle`, `CallSpec.gwp_of_handle`,
-  `Program/Compose.lean`).
+  `Program/Call.lean`).
 * **The direct handle** (here): the invariant `isLock s N l P` of a lock of rank `s` below the
   level `b` of the code that uses it, created at run time by any code at `b` for an arbitrary `P`
   of rank `s`. It removes the per-instance interface in the same shape as the table handle
   (`pwp_of_isLock`), by linking the lock in place with the client's interface `J` as the residual
-  interface (`CallSpec.pwp_link_residual_names`, `Program/Compose.lean`), for every `J` that frames
+  interface (`CallSpec.pwp_link_residual_names`, `Program/Implements.lean`), for every `J` that frames
   persistent propositions and *keeps the names of the lock* (`Iface.KeepsNames`): its callbacks at
   a mask that contains the lock's names are at such masks. First-order interfaces do (an
   instance), and the queue library of rank `r` does for names below `r` (`keepsNames_queueLib`).

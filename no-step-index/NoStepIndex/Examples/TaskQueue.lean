@@ -23,7 +23,7 @@ Both are monotone in the mask, as a call specification is (`CallSpec.mask_mono`)
 runs a stored task, whose weakest precondition is at the mask `cut r`. Here `W` is the family
 of weakest preconditions of the specification: in a client's proof it is the weakest
 precondition against the client's *ambient* interface `J`, any interface that
-contains the queue's interface `queueIface r q` (`Iface.Sub`, `Program/Compose.lean`). A task
+contains the queue's interface `queueIface r q` (`Iface.Sub`, `Program/Iface.lean`). A task
 handed to `put` is specified by
 
     taskWp r J f a  :=  pwpAt r J ⊥ (cut r) (f a) (λ _, True)
