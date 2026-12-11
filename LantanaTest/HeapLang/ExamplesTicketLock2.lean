@@ -7,10 +7,13 @@ module
 public import Lantana
 public import Lantana.HeapLang.Examples.TicketLock2
 public import Lantana.HeapLang.Examples.TicketLock2Client
+public import Lantana.HeapLang.Examples.TicketLock2IfaceClient
+public import Lantana.HeapLang.Examples.TicketLock2IfaceContended
 
 /-! Tests of the starvation-free ticket lock (`TicketLock2`) and its client (`TicketLock2Client`):
 the programs, the world, the ranks of the lock at a protected resource of any rank, the trace
-properties, the end-to-end corollaries and their axioms. -/
+properties, the end-to-end corollaries and their axioms, and those of the two clients against
+the lock's interface (`TicketLock2IfaceClient`, `TicketLock2IfaceContended`). -/
 
 namespace LantanaTest.HeapLang.ExamplesTicketLock2
 
@@ -82,5 +85,19 @@ info: 'Lantana.HeapLang.Examples.TicketLock2Client.ticketLockClient_liveness_saf
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms TicketLock2Client.ticketLockClient_liveness_safety
+
+/--
+info: 'Lantana.HeapLang.Examples.TicketLock2IfaceClient.ticketLockClient_liveness_safety' depends
+ on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms TicketLock2IfaceClient.ticketLockClient_liveness_safety
+
+/--
+info: 'Lantana.HeapLang.Examples.TicketLock2IfaceContended.contendedClient_liveness_safety'
+ depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms TicketLock2IfaceContended.contendedClient_liveness_safety
 
 end LantanaTest.HeapLang.ExamplesTicketLock2
