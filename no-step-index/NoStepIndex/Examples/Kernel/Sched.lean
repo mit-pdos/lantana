@@ -91,17 +91,6 @@ abbrev aYield : Nat := 23
 
 /-! ## The code -/
 
-/-- The program `P` contains the code fragment `code`: the instruction of each pair is at its
-address. -/
-def Contains (P : Program) (code : List (Nat × Instr)) : Prop :=
-  ∀ x ∈ code, P.instr x.1 = some x.2
-
-/-- An instruction of a code fragment contained in `P` is the instruction of `P` at its
-address. -/
-theorem Contains.get {P : Program} {code : List (Nat × Instr)} (hP : Contains P code) {a : Nat}
-    {i : Instr} (h : (a, i) ∈ code) : P.instr a = some i :=
-  hP (a, i) h
-
 /-- The switch as the `swtch` instruction, at `aSwtch`. -/
 def swtchCode : List (Nat × Instr) := [(aSwtch, .swtch)]
 
@@ -144,6 +133,51 @@ abbrev procPay (p h : Nat) : KProp Nat U :=
 `tokB`. -/
 abbrev procRun (p h : Nat) : KProp Nat U :=
   iprop(procPay p h ∗ (∃ v, Cell.mem (ctxAddr p) ↦ₘ v) ∗ tokB (ctxAddr p))
+
+/-- The interrupt flag of a running process: taken out of its resources and put back. -/
+theorem procRun_ie {p h : Nat} :
+    procRun (U := U) p h ⊢ iprop(Cell.ie h ↦ₘ 0 ∗ (Cell.ie h ↦ₘ 0 -∗ procRun p h)) := by
+  iintro ⟨⟨%hh, Hie, Hrest⟩, Hctx, HB⟩
+  iframe Hie
+  iintro Hie
+  isplitl [Hie Hrest]
+  · isplitr
+    · ipureintro; exact hh
+    isplitl [Hie]
+    · iexact Hie
+    · iexact Hrest
+  isplitl [Hctx]
+  · iexact Hctx
+  · iexact HB
+
+/-- The resources of a running process, from its cells. -/
+theorem procRun_intro {p h va vk : Nat} (hh : h < 2) :
+    iprop(Cell.ie h ↦ₘ 0 ∗ (∃ e, Cell.epc h ↦ₘ e) ∗ Cell.reg h .a0 ↦ₘ va ∗
+      Cell.reg h .k0 ↦ₘ vk ∗ Cell.reg h .tp ↦ₘ sctxAddr h ∗ Cell.mem (curAddr h) ↦ₘ p ∗
+      (∃ v, Cell.reg h .t0 ↦ₘ v) ∗ tokA (sctxAddr h) ∗ (∃ v, Cell.mem (ctxAddr p) ↦ₘ v) ∗
+      tokB (ctxAddr p)) ⊢ procRun (U := U) p h := by
+  iintro ⟨Hie, Hepc, Ha0, Hk0, Htp, Hcur, Ht0, HAs, Hctx, HB⟩
+  isplitl [Hie Hepc Ha0 Hk0 Htp Hcur Ht0 HAs]
+  · isplitr
+    · ipureintro; exact hh
+    isplitl [Hie]
+    · iexact Hie
+    isplitl [Hepc]
+    · iexact Hepc
+    isplitl [Ha0]
+    · iexists va; iexact Ha0
+    isplitl [Ht0]
+    · iexact Ht0
+    isplitl [Hk0]
+    · iexists vk; iexact Hk0
+    isplitl [Htp]
+    · iexact Htp
+    isplitl [Hcur]
+    · iexact Hcur
+    · iexact HAs
+  isplitl [Hctx]
+  · iexact Hctx
+  · iexact HB
 
 /-- The payload of the scheduler of hart `h'` resumed on hart `h`: `h = h'`, the hart's
 interrupt flag, `epc`, scratch registers and `tp`, and the process that yielded, named by
@@ -289,6 +323,33 @@ abbrev schedRes (h : Nat) : KProp Nat U :=
     (∃ v, Cell.reg h .t0 ↦ₘ v) ∗ (∃ v, Cell.reg h .k0 ↦ₘ v) ∗ (∃ v, Cell.reg h .ra ↦ₘ v) ∗
     Cell.reg h .tp ↦ₘ sctxAddr h ∗ (∃ p, Cell.mem (curAddr h) ↦ₘ p) ∗
     (∃ v, Cell.mem (sctxAddr h) ↦ₘ v) ∗ tokB (sctxAddr h))
+
+/-- The resources of the scheduler of hart `h`, from its cells. -/
+theorem schedRes_intro {h ve va vt vk vr vc vs : Nat} :
+    iprop(Cell.ie h ↦ₘ 0 ∗ Cell.epc h ↦ₘ ve ∗ Cell.reg h .a0 ↦ₘ va ∗ Cell.reg h .t0 ↦ₘ vt ∗
+      Cell.reg h .k0 ↦ₘ vk ∗ Cell.reg h .ra ↦ₘ vr ∗ Cell.reg h .tp ↦ₘ sctxAddr h ∗
+      Cell.mem (curAddr h) ↦ₘ vc ∗ Cell.mem (sctxAddr h) ↦ₘ vs ∗ tokB (sctxAddr h)) ⊢
+      schedRes (U := U) h := by
+  iintro ⟨Hie, Hepc, Ha0, Ht0, Hk0, Hra, Htp, Hcur, Hsv, HB⟩
+  isplitl [Hie]
+  · iexact Hie
+  isplitl [Hepc]
+  · iexists _; iexact Hepc
+  isplitl [Ha0]
+  · iexists _; iexact Ha0
+  isplitl [Ht0]
+  · iexists _; iexact Ht0
+  isplitl [Hk0]
+  · iexists _; iexact Hk0
+  isplitl [Hra]
+  · iexists _; iexact Hra
+  isplitl [Htp]
+  · iexact Htp
+  isplitl [Hcur]
+  · iexists _; iexact Hcur
+  isplitl [Hsv]
+  · iexists _; iexact Hsv
+  · iexact HB
 
 variable {Nst : Name → Prop}
 

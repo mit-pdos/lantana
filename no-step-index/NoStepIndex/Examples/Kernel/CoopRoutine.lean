@@ -23,11 +23,6 @@ noncomputable section
 namespace NoStepIndex.Kernel
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 
-/-- A program that contains the routine at `asw` has the entry of the routine at `asw`. -/
-theorem RoutineAt.of_contains {P : Program} {asw : Nat} (h : Contains P (routineCode asw)) :
-    RoutineAt P asw :=
-  ⟨h.get (by simp [routineCode]), h.get (by simp [routineCode]), h.get (by simp [routineCode])⟩
-
 /-- The address of the switch routine: after `procB`. -/
 abbrev aRoutine : Nat := 44
 

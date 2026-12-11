@@ -1,4 +1,4 @@
-import NoStepIndex.Examples.Kernel.Coop
+import NoStepIndex.Examples.Kernel.Boot
 
 /-! # A preemptive kernel on two harts
 
@@ -70,8 +70,9 @@ first-run entry with interrupts off through `ei` (`step_ei_start`), then the loo
 never mention the handler or the scheduler; of the program they assume that it contains their
 code and has the handler (`HasHandler`).
 
-**The initialisation and safety** follow `Examples/Kernel/Coop.lean`, with its contexts and
-payloads (`coopCs`, `coopPay`, `kernelCtx_coop`) and `boot_spec`: both processes are parked at
+**The initialisation and safety** follow `Examples/Kernel/Coop.lean`, with the contexts, payloads
+and boot of `Examples/Kernel/Boot.lean` (`coopCs`, `coopPay`, `kernelCtx_coop`, `boot_spec`):
+both processes are parked at
 their first-run entries, and their initial records keep their trap frames and private cells
 (`preempt_wp`). `preempt_safe`: in the closed world, however the harts interleave and whenever the
 traps fire, no thread of a configuration reachable from `([.boot], preemptInit)` is stuck. -/
@@ -817,7 +818,7 @@ theorem preemptProg_procB : Contains preemptProg procBCode := by unfold Contains
 
 /-! ## The initialisation
 
-The contexts and payloads are those of the cooperative kernel (`coopCs`, `coopPay`,
+The contexts and payloads are those of `Examples/Kernel/Boot.lean` (`coopCs`, `coopPay`,
 `kernelCtx_coop`): process `0` runs `procA`, process `1` runs `procB`, both parked at their
 first-run entries. -/
 
@@ -952,7 +953,8 @@ theorem preempt_wp [Stratified D] {Φ : Empty → KProp Nat U} :
 whenever the timer traps are taken, no thread of any reachable configuration is stuck. -/
 theorem preempt_safe (es' : List (MExpr preemptProg)) (σ' : MState)
     (hsteps : ([.boot], preemptInit) -·->ₜₚ* (es', σ')) : ∀ e' ∈ es', NotStuck (e', σ') :=
-  safe_of_wp (ls := preemptCells) (by decide) (fun _ _ => Option.some_ne_none _) preempt_wp es' σ' hsteps
+  safe_of_wp (ls := preemptCells) (by decide) (fun _ _ => Option.some_ne_none _)
+    (preempt_wp (D := coopDec)) es' σ' hsteps
 
 end NoStepIndex.Kernel.Preempt
 

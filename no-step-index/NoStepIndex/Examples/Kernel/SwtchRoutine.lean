@@ -11,7 +11,8 @@ switch is the routine
     asw + 2:  ret               ; pc := ra
 
 (`routineCode asw`), with the same net effect. Its switch points are the entries of the routine
-(`RoutineAt P`): the interface is `storeIface` at `Sw := RoutineAt P`, and every client lemma of
+(`RoutineAt P`; a program that contains `routineCode asw` has one at `asw`,
+`RoutineAt.of_contains`): the interface is `storeIface` at `Sw := RoutineAt P`, and every client lemma of
 the store, which takes the switch points as a parameter (`Sched.lean`, `Coop.lean`, ...), holds
 for it as it is.
 
@@ -52,6 +53,11 @@ structure RoutineAt (P : Program) (asw : Nat) : Prop where
   load : P.instr (asw + 1) = some (.load .ra .t0 0)
   /-- `ret` last. -/
   ret : P.instr (asw + 2) = some .ret
+
+/-- A program that contains the routine at `asw` has the entry of the routine at `asw`. -/
+theorem RoutineAt.of_contains {P : Program} {asw : Nat} (h : Contains P (routineCode asw)) :
+    RoutineAt P asw :=
+  ⟨h.get (by simp [routineCode]), h.get (by simp [routineCode]), h.get (by simp [routineCode])⟩
 
 /-! ## Linking -/
 

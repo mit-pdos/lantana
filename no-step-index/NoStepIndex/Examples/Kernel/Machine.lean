@@ -39,7 +39,8 @@ else `rd := 0` (and `mem[rb + off]` is written with its own value).
 counter first), computed from the values in `σ` of the cells it reads; it is `none` if a cell
 that `i` reads or writes is missing. All reads are from the state before the instruction (for
 `swtch`: the old `ra` is stored, the new `ra` and `pc` are the old `mem[t0]`). A `Program` is an
-instruction memory and the address `tvec` of the trap handler.
+instruction memory and the address `tvec` of the trap handler; it contains a code fragment, a
+list of addresses and instructions, if each instruction is at its address (`Contains`).
 
 **Steps of a hart** (`HartStep P h σ σ'`): either the instruction at `σ (pc h)` is executed
 (`σ' = writeAll σ ws`, with `ws` given by `Instr.exec`), or, when `σ (ie h) = some 1`, a timer
@@ -141,6 +142,17 @@ structure Program where
   instr : Nat → Option Instr
   /-- The address of the trap handler. -/
   tvec : Nat
+
+/-- The program `P` contains the code fragment `code`: the instruction of each pair is at its
+address. -/
+def Contains (P : Program) (code : List (Nat × Instr)) : Prop :=
+  ∀ x ∈ code, P.instr x.1 = some x.2
+
+/-- An instruction of a code fragment contained in `P` is the instruction of `P` at its
+address. -/
+theorem Contains.get {P : Program} {code : List (Nat × Instr)} (hP : Contains P code) {a : Nat}
+    {i : Instr} (h : (a, i) ∈ code) : P.instr a = some i :=
+  hP (a, i) h
 
 /-- Write a list of cells into a state, in order. -/
 def writeAll (σ : MState) (ws : List (Cell × Nat)) : MState :=

@@ -1,5 +1,4 @@
-import NoStepIndex.Examples.Kernel.Sched
-import NoStepIndex.Tower.Adequacy
+import NoStepIndex.Examples.Kernel.Boot
 
 /-! # A cooperative kernel on two harts
 
@@ -20,10 +19,10 @@ points `Sw` such that `yield` calls the switch at one of them.
 
 **The kernel.** A program of the cooperative kernel (`CoopCode P sw`) holds the scheduler and
 `yield`, both calling the switch at `sw`, `procA` and `procB`; process `0` runs `procA` and
-process `1` runs `procB`. The contexts are `coopCs` (the schedulers' of the two harts and the
-processes'), with the payloads `coopPay`. `boot_spec`: both harts run the scheduler.
-`coopProg` is the one with the `swtch` instruction at `aSwtch` (`coopCode`); the one with the
-switch as a routine is in `Examples/Kernel/CoopRoutine.lean`.
+process `1` runs `procB`. The contexts, payloads and boot are those of `Examples/Kernel/Boot.lean`
+(`coopCs`, `coopPay`, `boot_spec`: both harts run the scheduler). `coopProg` is the one with the
+`swtch` instruction at `aSwtch` (`coopCode`); the one with the switch as a routine is in
+`Examples/Kernel/CoopRoutine.lean`.
 
 **The initialisation** (`CoopCode.wp`). The initial state `coopInit` has every cell, all `0`
 except `tp` of hart `h` (`sctxAddr h`) and the save cells of the processes (`procA`, `procB`).
@@ -37,8 +36,7 @@ implementation (`SwtchLinked`); `coop_wp` is the instance at `coopProg` with `sw
 
 **Safety** (`CoopCode.safe`, and its instance `coop_safe`): in the closed world (no application
 labels, `coopDec`), however the two harts interleave, no thread of any configuration reachable
-from `([.boot], coopInit)` is stuck (`pwp_adequacy`, unchanged). The step from the initialisation
-to safety, for any initial state and cells, is `safe_of_wp`. -/
+from `([.boot], coopInit)` is stuck (`safe_of_wp` of `Boot.lean`, from `pwp_adequacy`). -/
 
 noncomputable section
 
@@ -47,9 +45,6 @@ open Iris BI Iris.ProofMode Registry BigSepL ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 
 /-! ## The processes -/
-
-/-- The counter of process `p`, its first private cell. -/
-abbrev cntAddr (p : Nat) : Nat := p + 40
 
 /-- The second private cell of process `p` (used by `procB`). -/
 abbrev auxAddr (p : Nat) : Nat := p + 50
@@ -74,51 +69,6 @@ def procBCode : List (Nat × Instr) :=
 
 variable {U : Type → Type} {D : (r : Nat) → U (Carrier KBase U r) → KProp Nat U}
   {P : Program} {Sw : Nat → Prop} {sw : Nat} {cs : List Nat} {Pay : Nat → Nat → KProp Nat U}
-
-/-- The interrupt flag of a running process: taken out of its resources and put back. -/
-theorem procRun_ie {p h : Nat} :
-    procRun (U := U) p h ⊢ iprop(Cell.ie h ↦ₘ 0 ∗ (Cell.ie h ↦ₘ 0 -∗ procRun p h)) := by
-  iintro ⟨⟨%hh, Hie, Hrest⟩, Hctx, HB⟩
-  iframe Hie
-  iintro Hie
-  isplitl [Hie Hrest]
-  · isplitr
-    · ipureintro; exact hh
-    isplitl [Hie]
-    · iexact Hie
-    · iexact Hrest
-  isplitl [Hctx]
-  · iexact Hctx
-  · iexact HB
-
-/-- The resources of a running process, from its cells. -/
-theorem procRun_intro {p h va vk : Nat} (hh : h < 2) :
-    iprop(Cell.ie h ↦ₘ 0 ∗ (∃ e, Cell.epc h ↦ₘ e) ∗ Cell.reg h .a0 ↦ₘ va ∗
-      Cell.reg h .k0 ↦ₘ vk ∗ Cell.reg h .tp ↦ₘ sctxAddr h ∗ Cell.mem (curAddr h) ↦ₘ p ∗
-      (∃ v, Cell.reg h .t0 ↦ₘ v) ∗ tokA (sctxAddr h) ∗ (∃ v, Cell.mem (ctxAddr p) ↦ₘ v) ∗
-      tokB (ctxAddr p)) ⊢ procRun (U := U) p h := by
-  iintro ⟨Hie, Hepc, Ha0, Hk0, Htp, Hcur, Ht0, HAs, Hctx, HB⟩
-  isplitl [Hie Hepc Ha0 Hk0 Htp Hcur Ht0 HAs]
-  · isplitr
-    · ipureintro; exact hh
-    isplitl [Hie]
-    · iexact Hie
-    isplitl [Hepc]
-    · iexact Hepc
-    isplitl [Ha0]
-    · iexists va; iexact Ha0
-    isplitl [Ht0]
-    · iexact Ht0
-    isplitl [Hk0]
-    · iexists vk; iexact Hk0
-    isplitl [Htp]
-    · iexact Htp
-    isplitl [Hcur]
-    · iexact Hcur
-    · iexact HAs
-  isplitl [Hctx]
-  · iexact Hctx
-  · iexact HB
 
 /-- The loop head of `procA` as process `p`: on some hart `h`, at `procA`, with any return
 address, the resources of `p` running on `h`, and the counter of `p`. -/
@@ -352,23 +302,7 @@ theorem procB_resume (hP : Contains P procBCode) (hy : Contains P (yieldCode sw)
   · iexists _; iexact Hctx
   · iexact HB
 
-/-! ## The boot -/
-
-/-- **The boot.** With the scheduler's resources of both harts and the two state invariants,
-`boot` is safe against the store's interface: both harts run the scheduler (`sched_spec`). -/
-theorem boot_spec (hP : Contains P (schedCode sw)) (hSw : Sw sw) (hK : KernelCtx cs Pay)
-    {Nst : Name → Prop} {Φ : Empty → KProp Nat U} :
-    iprop(Cell.pc 0 ↦ₘ aSched ∗ schedRes 0 ∗ Cell.pc 1 ↦ₘ aSched ∗ schedRes 1 ∗
-      stInv Nst 0 ∗ stInv Nst 1) ⊢ kwp 1 D P Sw cs Pay (cut 1) .boot Φ := by
-  iintro ⟨Hpc0, Hres0, Hpc1, Hres1, #H0, #H1⟩
-  iapply step_boot kwp_hstep
-  isplitl [Hpc0 Hres0]
-  · iapply sched_spec hP hSw hK (Nst := Nst) Nat.zero_lt_two
-    iframe Hpc0 Hres0 H0 H1
-  · iapply sched_spec hP hSw hK (Nst := Nst) Nat.one_lt_two
-    iframe Hpc1 Hres1 H0 H1
-
-/-! ## The program and its contexts -/
+/-! ## The program -/
 
 /-- A program of the cooperative kernel with the switch at `sw`: it contains the scheduler and
 `yield`, both calling the switch at `sw`, `procA` and `procB`. What is at `sw` is not said. -/
@@ -403,41 +337,6 @@ theorem coopProg_code : CoopCode coopProg aSwtch where
 /-- The switch of the program is the `swtch` instruction at `aSwtch`. -/
 theorem coopProg_swtch : IsSwtch coopProg aSwtch := by decide
 
-/-- The contexts of the cooperative kernel: the schedulers' of the two harts and the two
-processes'. -/
-abbrev coopCs : List Nat := [sctxAddr 0, sctxAddr 1, ctxAddr 0, ctxAddr 1]
-
-/-- The payloads of the cooperative kernel: `procPay` at the processes' contexts and `schedPay`
-at the schedulers'. -/
-def coopPay (c h : Nat) : KProp Nat U :=
-  if c = ctxAddr 0 then procPay 0 h else if c = ctxAddr 1 then procPay 1 h
-  else if c = sctxAddr 0 then schedPay 0 h else schedPay 1 h
-
-/-- The payloads of the cooperative kernel fit at `1`. -/
-instance payFits_coopPay : PayFits 1 (coopPay (U := U)) where
-  fits c h := by
-    unfold coopPay
-    repeat' first | exact fits_procPay _ _ _ | exact fits_schedPay _ _ _ | split
-
-/-- The contexts and payloads of the cooperative kernel are those of the scheduler. -/
-theorem kernelCtx_coop : KernelCtx (U := U) coopCs coopPay where
-  pay_proc p h hp := by
-    obtain rfl | rfl : p = 0 ∨ p = 1 := by omega
-    · rfl
-    · rfl
-  pay_sched h' h hh := by
-    obtain rfl | rfl : h' = 0 ∨ h' = 1 := by omega
-    · rfl
-    · rfl
-  mem_proc p hp := by
-    obtain rfl | rfl : p = 0 ∨ p = 1 := by omega
-    · decide
-    · decide
-  mem_sched h hh := by
-    obtain rfl | rfl : h = 0 ∨ h = 1 := by omega
-    · decide
-    · decide
-
 /-! ## The initialisation -/
 
 /-- The initial contents of the cells: `tp` of each hart at its scheduler's save cell, the save
@@ -468,42 +367,6 @@ abbrev coopCells : List Cell :=
     .mem (stateAddr 0), .ghost (2 * ctxAddr 0), .mem (stateAddr 1), .ghost (2 * ctxAddr 1),
     .mem (ctxAddr 0), .ghost (2 * ctxAddr 0 + 1), .mem (ctxAddr 1), .ghost (2 * ctxAddr 1 + 1),
     .mem (cntAddr 0), .mem (cntAddr 1), .mem (auxAddr 1)]
-
-/-- The namespace of the state invariants (of rank `0`). -/
-abbrev stateN : Name → Prop := fun _ => True
-
-/-- The namespace of the store (of rank `1`). -/
-abbrev storeN : Name → Prop := fun _ => True
-
-/-- The domain of the cooperative kernel: the names below `1` and those of the store. -/
-abbrev coopDom : NSet (IName Nat) := NSet.union (cut 1) (nspace 1 storeN)
-
-/-- The resources of the scheduler of hart `h`, from its cells. -/
-theorem schedRes_intro {h ve va vt vk vr vc vs : Nat} :
-    iprop(Cell.ie h ↦ₘ 0 ∗ Cell.epc h ↦ₘ ve ∗ Cell.reg h .a0 ↦ₘ va ∗ Cell.reg h .t0 ↦ₘ vt ∗
-      Cell.reg h .k0 ↦ₘ vk ∗ Cell.reg h .ra ↦ₘ vr ∗ Cell.reg h .tp ↦ₘ sctxAddr h ∗
-      Cell.mem (curAddr h) ↦ₘ vc ∗ Cell.mem (sctxAddr h) ↦ₘ vs ∗ tokB (sctxAddr h)) ⊢
-      schedRes (U := U) h := by
-  iintro ⟨Hie, Hepc, Ha0, Ht0, Hk0, Hra, Htp, Hcur, Hsv, HB⟩
-  isplitl [Hie]
-  · iexact Hie
-  isplitl [Hepc]
-  · iexists _; iexact Hepc
-  isplitl [Ha0]
-  · iexists _; iexact Ha0
-  isplitl [Ht0]
-  · iexists _; iexact Ht0
-  isplitl [Hk0]
-  · iexists _; iexact Hk0
-  isplitl [Hra]
-  · iexists _; iexact Hra
-  isplitl [Htp]
-  · iexact Htp
-  isplitl [Hcur]
-  · iexists _; iexact Hcur
-  isplitl [Hsv]
-  · iexists _; iexact Hsv
-  · iexact HB
 
 /-- **The initialisation**, for every program of the cooperative kernel (`CoopCode P sw`) whose
 switch at `sw` is a switch point of `Sw` with an implementation (`hlink`). From the initial cells,
@@ -607,39 +470,6 @@ theorem coop_wp [Stratified D] {Φ : Empty → KProp Nat U} :
   coopProg_code.wp coopProg_swtch swtch_linked
 
 /-! ## The closed world -/
-
-/-- No application labels: the cooperative kernel has native invariants only. -/
-abbrev CoopLabels : Type → Type := fun _ => PEmpty
-
-/-- The decoder of the closed kernel: there is no application label to interpret. -/
-def coopDec : (r : Nat) → CoopLabels (Carrier KBase CoopLabels r) → KProp Nat CoopLabels :=
-  fun _ u => nomatch u
-
-/-- The decoder of the closed kernel is stratified: there is nothing to check. -/
-instance stratified_coopDec : Stratified coopDec := ⟨fun _ u => nomatch u⟩
-
-/-- **Adequacy in the closed world**, for a kernel booted from the state `σ`: if the points-to
-assertions of the distinct cells `ls`, all present in `σ`, give `boot` a weakest precondition
-against the empty interface at the empty hypothesis over `coopDom`, then however the two harts
-interleave, no thread of any configuration reachable from `([.boot], σ)` is stuck
-(`exists_heap_init`, `pwp_adequacy`). -/
-theorem safe_of_wp {σ : MState} {ls : List Cell} (hnd : ls.Nodup) (hls : ∀ l ∈ ls, σ l ≠ none)
-    (hwp : iprop([∗list] l ∈ ls, ∃ v, ⌜σ l = some v⌝ ∗ l ↦ₘ v) ⊢
-      fupd coopDom (dec coopDec) coopDom coopDom
-        (pwp coopDom (dec coopDec) ∅ ⊥ coopDom (.boot : MExpr P) fun _ => iprop(⌜True⌝)))
-    (es' : List (MExpr P)) (σ' : MState) (hsteps : ([.boot], σ) -·->ₜₚ* (es', σ')) :
-    ∀ e' ∈ es', NotStuck (e', σ') := by
-  obtain ⟨b, hb, hinit⟩ := exists_heap_init (I := Nat) (G := Unit) (U := CoopLabels) σ hnd hls
-    unit_valid
-  refine (pwp_adequacy (S := coopDom) (d := dec coopDec) (U := CoopLabels)
-    (φ := fun _ => True) hb ?_ es' σ' hsteps).1
-  refine hinit.trans ?_
-  iintro ⟨HSI, Hls, -⟩
-  imod hwp $$ Hls with Hwp
-  imodintro
-  isplitl [HSI]
-  · iexact HSI
-  · iexact Hwp
 
 /-- **Safety** of every program of the cooperative kernel (`CoopCode P sw`) whose switch at `sw`
 is a switch point of `Sw` with an implementation (`hlink`): from `coopInit`, however the two harts

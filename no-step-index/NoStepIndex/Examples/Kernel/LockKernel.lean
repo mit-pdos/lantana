@@ -1,5 +1,6 @@
 import NoStepIndex.Examples.Kernel.LockSched
-import NoStepIndex.Examples.Kernel.CoopRoutine
+import NoStepIndex.Examples.Kernel.Boot
+import NoStepIndex.Examples.Kernel.SwtchRoutine
 
 /-! # A kernel with `p->lock` held across the switch, on two harts
 
@@ -19,7 +20,7 @@ holds half of the cell `curAddr h` naming it (`lockProcRun`), the scheduler of i
 
 **The kernel.** A program of the kernel (`LockCode P sw`) holds the scheduler and `yield`, both
 calling the switch at `sw`, `acquire`, `forkret` and the body. The contexts are `coopCs` of
-`Coop.lean`, with the payloads `lockPay` (`lockProcPay` at the processes' contexts, `lockSchedPay`
+`Boot.lean`, with the payloads `lockPay` (`lockProcPay` at the processes' contexts, `lockSchedPay`
 at the schedulers'). `boot_spec`: both harts run the scheduler.
 
 **The initialisation** (`LockCode.wp`). The initial state `lockInit` has every cell `0` except
@@ -33,7 +34,7 @@ implementation (`SwtchLinked`).
 
 **Safety** (`LockCode.safe`): in the closed world (`coopDec`), however the two harts interleave, no
 thread of any configuration reachable from `([.boot], lockInit)` is stuck (`safe_of_wp` of
-`Coop.lean`). Its instances: `lock_safe`, with the `swtch` instruction at `33` (`lockProg`,
+`Boot.lean`). Its instances: `lock_safe`, with the `swtch` instruction at `33` (`lockProg`,
 `swtch_linked`), and `lockRoutine_safe`, with the switch as the routine of
 `Examples/Kernel/SwtchRoutine.lean` at `57` (`lockRoutineProg`, `routine_linked`). Nothing about
 the kernel is proved again for the routine. -/

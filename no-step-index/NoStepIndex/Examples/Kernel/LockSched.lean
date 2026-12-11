@@ -1,4 +1,4 @@
-import NoStepIndex.Examples.Kernel.Coop
+import NoStepIndex.Examples.Kernel.Sched
 
 /-! # xv6's `p->lock`, held across the context switch
 

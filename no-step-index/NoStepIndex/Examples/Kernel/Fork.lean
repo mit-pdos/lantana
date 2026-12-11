@@ -4,7 +4,8 @@ import NoStepIndex.Examples.Kernel.Coop
 
 The third kernel on the context store of `Examples/Kernel/Store.lean` and the scheduler of
 `Examples/Kernel/Sched.lean` (both unchanged), with the contexts and payloads of
-`Examples/Kernel/Coop.lean` (`coopCs`, `coopPay`). In the cooperative kernel every process has a
+`Examples/Kernel/Boot.lean` (`coopCs`, `coopPay`) and the processes of `Examples/Kernel/Coop.lean`.
+In the cooperative kernel every process has a
 record in the store from the start. Here process `1` does not exist at boot: its state cell says
 "running" (so no scheduler takes it), nobody runs it, and its slot in the store holds `tokA` of
 its context. Process `0` owns what is needed to create it, its *birth resources* (`childBirth`):
@@ -417,7 +418,8 @@ theorem fork_wp [Stratified D] {Φ : Empty → KProp Nat U} :
 after the child is created, no thread of any reachable configuration is stuck. -/
 theorem fork_safe (es' : List (MExpr forkProg)) (σ' : MState)
     (hsteps : ([.boot], forkInit) -·->ₜₚ* (es', σ')) : ∀ e' ∈ es', NotStuck (e', σ') :=
-  safe_of_wp (ls := coopCells) (by decide) (fun _ _ => Option.some_ne_none _) fork_wp es' σ' hsteps
+  safe_of_wp (ls := coopCells) (by decide) (fun _ _ => Option.some_ne_none _)
+    (fork_wp (D := coopDec)) es' σ' hsteps
 
 end NoStepIndex.Kernel
 
