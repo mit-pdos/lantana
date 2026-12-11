@@ -14,7 +14,8 @@ plain through the rules and the lifting lemmas (checked by `guard_lwp` and `guar
 which compare the hypotheses of the judgments syntactically); a loop by `lwp_coind`,
 `lwp_step_intro` and `lwp_base`; a plain specification applied inside the loop; an invariant
 opened around an atomic expression inside the loop; a loop whose step is a lifting lemma; loops
-by the tactic `lwp_coind` (one, none and a generalized postcondition, nested loops, its error). -/
+by `lwp_cofix` and `lwp_cofix_indexed`; loops by the tactic `lwp_coind` (one, none and a
+generalized postcondition, nested loops, its error). -/
 
 namespace LantanaTest.Coind
 
@@ -282,6 +283,45 @@ example [Inhabited State] {ς : ThreadId → Expr → IProp GF} [PureExecSI ς i
   iapply lwp_base
   iapply CIH
   iframe
+
+/-! ## Loops at the Lean level -/
+
+/-- A configuration that steps to itself under `P`, by `lwp_cofix` at the family that holds `P`
+at it. -/
+example {P : IProp GF}
+    (hstep : ∀ X : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF,
+      P ∗ (P -∗ X i E e Φ) ⊢ lwp.pre s X i E e Φ) :
+    P ⊢ lWP e @ s; i; E {{ Φ }} := by
+  refine Entails.trans (and_intro (pure_intro rfl) .rfl)
+    (lwp_cofix (l := fun a => iprop(⌜a = (i, E, e, Φ)⌝ ∧ P)) fun g' _ hl a => ?_)
+  iintro ⟨%ha, HP⟩
+  subst ha
+  iapply lwp_step_intro
+  iapply hstep
+  iframe HP
+  iintro HP
+  iapply lwp_base
+  iapply (NoStepIndex.Lattice.pi_le_iff_entails.1 hl (i, E, e, Φ))
+  isplit
+  · ipureintro
+    rfl
+  · iexact HP
+
+/-- The first loop of `## Loops`, by `lwp_cofix_indexed`: the hypothesis of the loop is the
+entailment `hI`. -/
+example {e : A → Expr}
+    (hstep : ∀ (X : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF) x,
+      I x ∗ (I (f x) -∗ X i E (e (f x)) Φ) ⊢ lwp.pre s X i E (e x) Φ) (x : A) :
+    I x ⊢ lWP (e x) @ s; i; E {{ Φ }} := by
+  refine lwp_cofix_indexed (i := fun _ => i) (E := fun _ => E) (Φ := fun _ => Φ)
+    (fun g' _ hI x => ?_) x
+  iintro HI
+  iapply lwp_step_intro
+  iapply hstep
+  iframe HI
+  iintro HI
+  iapply lwp_base
+  iapply hI $$ HI
 
 /-! ## Loops by the tactic `lwp_coind` -/
 
