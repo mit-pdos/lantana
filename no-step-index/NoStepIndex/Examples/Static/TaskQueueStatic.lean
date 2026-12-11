@@ -1,5 +1,5 @@
 import NoStepIndex.Examples.Library.TaskQueue
-import NoStepIndex.Lib.Tokens.InvFam
+import NoStepIndex.Lib.Tokens.Table
 import NoStepIndex.Lib.Tokens.Adequacy
 import NoStepIndex.Lib.Knowledge.LicenceTower
 
@@ -69,8 +69,9 @@ interface `J` that preserves fitting at `r` and contains the interface of the li
 residual interface `J'`, the master invariant implements the calls of the library made by clients
 at the level `r` against `J`, with the names `nspace r N ∪ nspace (Rank.succ r) M`, in every
 larger linking context. It is the union (`Implements.union_shared`, the same names and handle)
-of the family part, `Implements.family` from the per-instance `queue_implements` (raised to the
-common names by `Implements.mono`) with the lookup `invFam_lookup`, and of the creation part,
+of the family part, `Implements.invFam` (`NoStepIndex/Lib/Tokens/Table.lean`) from the
+per-instance `queue_implements` (raised to the common names by `Implements.mono`), and of the
+creation part,
 `initCalls_implements`: the code of `init` runs at the host (two allocations), the queue's
 invariant is allocated for the ambient interface `J` (`isQueue_alloc`) and registered
 (`invFam_register`), the worker is forked, and `q` is returned with its token. The forked worker
@@ -493,20 +494,17 @@ theorem initCalls_implements {J J' : QIface I U} [J.FitsAt r]
 interface `J'`, the master invariant implements the calls of the library made by clients at the
 level `r` against `J`, with the names of the queues' invariants (`nspace r N`) and of the master
 invariant (`nspace (Rank.succ r) M`): the union (`Implements.union_shared`) of creation
-(`initCalls_implements`) and of the family of the queues' calls (`Implements.family`, from the
-per-instance `queue_implements` raised to the common names, with the lookup `invFam_lookup` of a
-queue's handle from the master invariant and the queue's token). -/
+(`initCalls_implements`) and of the family of the queues' calls (`Implements.invFam`, from the
+per-instance `queue_implements` raised to the common names: a table of tokens whose handles
+implement their calls is a consistent knowledge). -/
 theorem queueLib_implements {J J' : QIface I U} [J.FitsAt r]
     [Iface.Sub (queueLibIface r γ) J] (hN : NSet.Infinite N) :
     (queueLib r γ).Implements (cut r) (dec InvGS.interp) J
       (NSet.union (nspace r N) (nspace (Rank.succ r) M)) (queueFam r N M γ J) J' :=
   CallSpec.Implements.union_shared (initCalls_implements hN) <|
-    CallSpec.Implements.family (Rh := fun q => isQueue r N q J)
+    CallSpec.Implements.invFam
       (fun q => (queue_implements (q := q)).mono (fun _ hk => Or.inl hk) .rfl (Iface.le_refl J'))
-      fun _ _ _ hT hE =>
-        invFam_lookup (NSet.Subset.trans (fun k hk => hT k (Or.inr hk))
-            (NSet.subset_union_right _ _))
-          (fun k hk => hE k (hT k (Or.inr hk)))
+      (NSet.subset_union_right _ _)
 
 end Impl
 

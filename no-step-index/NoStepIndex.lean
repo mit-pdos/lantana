@@ -95,6 +95,7 @@ import NoStepIndex.Lib.Tokens.Tokens
 import NoStepIndex.Lib.Tokens.TokensTower
 import NoStepIndex.Lib.Tokens.InvFam
 import NoStepIndex.Lib.Tokens.Adequacy
+import NoStepIndex.Lib.Tokens.Table
 -- Scopes: the judgment over monotone predicates
 import NoStepIndex.Lib.Scoped.Instance
 

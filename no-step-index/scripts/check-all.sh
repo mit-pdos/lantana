@@ -11,8 +11,9 @@
 #   3. the declarations cited in comments, in README.md, in the theory note and in the review
 #      guide exist (scripts/check-citations.py); the findings in comments are the intended ones
 #      (comparison tables cite the names of other libraries on purpose)
-#   4. Batteries' linters (scripts/LintAll.lean): four intended findings, listed there
-#   5. the axioms (scripts/Axioms.lean): none declared; propext, Classical.choice, Quot.sound used
+#   4. the review guide lists every file once, with its number of lines (scripts/check-guide.py)
+#   5. Batteries' linters (scripts/LintAll.lean): four intended findings, listed there
+#   6. the axioms (scripts/Axioms.lean): none declared; propext, Classical.choice, Quot.sound used
 set -u
 cd "$(dirname "$0")/.."
 export LEAN_NUM_THREADS="${LEAN_NUM_THREADS:-8}"
@@ -32,16 +33,19 @@ step "3. citations"
 names=$(mktemp)
 lake env lean --run scripts/AllNames.lean > "$names"
 echo "in the comments of the package (intended findings):"
-python3 scripts/check-citations.py --names "$names" | tail -1
+python3 scripts/check-citations.py --names "$names" 2>&1 >/dev/null | tail -1
 echo "in README.md, the theory note and the review guide:"
 python3 scripts/check-citations.py --names "$names" README.md ../docs/consistent-knowledge.md \
   ../docs/no-step-index-review-guide.md || fail=1
 rm -f "$names"
 
-step "4. lint"
+step "4. review guide"
+python3 scripts/check-guide.py || fail=1
+
+step "5. lint"
 lake env lean scripts/LintAll.lean 2>&1 | tail -12
 
-step "5. axioms"
+step "6. axioms"
 lake env lean scripts/Axioms.lean 2>&1 | grep -v '^$'
 
 printf '\n%s\n' "$([ $fail -eq 0 ] && echo 'all checks passed' || echo 'SOME CHECK FAILED')"

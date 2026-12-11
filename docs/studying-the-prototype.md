@@ -23,7 +23,7 @@ There are four trees, and two of them use the same directory name.
 
 | Tree | Where | What it is |
 |---|---|---|
-| the prototype | `no-step-index/NoStepIndex/` on `agent/no-step-index-theory` (worktree `/work/wt/lantana-no-step-index-theory`) | 151 files, about 53,000 lines in four parts: the core (a logic with no later modality and no step index, a program logic with one judgment and interfaces), the heap and HeapLang, libraries over the core, and examples closed by adequacy. Safety only. A lake package of its own. |
+| the prototype | `no-step-index/NoStepIndex/` on `agent/no-step-index-theory` (worktree `/work/wt/lantana-no-step-index-theory`) | 152 files, about 53,000 lines in four parts: the core (a logic with no later modality and no step index, a program logic with one judgment and interfaces), the heap and HeapLang, libraries over the core, and examples closed by adequacy. Safety only. A lake package of its own. |
 | the port's library | `no-step-index/NoStepIndex/` on `agent/no-step-index-port` | 80 files: a fork of the prototype taken on 2026-12-08 (at `d3fe795`) and extended for the port (`Ghost/`, `Mask/`, `Pilot/`). A library of the port's root package. |
 | the ported Lantana | `Lantana/`, `LantanaTest/` on `agent/no-step-index-port` | Lantana over the port's library: `lWP`, obligations, fuel, guarantees, the examples. |
 | the trials | `agent/no-step-index-port-trials` (no worktree) | the port at `fd52916` plus twenty-one commits: five trials of the proposals, compiled. |
@@ -43,11 +43,11 @@ How far apart the two libraries are, measured at the tips above:
 - 24 files exist only in the port: `Ghost/` (9), `Mask/` (4), `Pilot/` (7),
   `Program/GWeakestPre.lean`, `Program/TotalAdequacy.lean` (in the prototype:
   `Core/Program/Total/Adequacy.lean`), `Fixpoint/GPacoTest.lean`, `Examples/TraverseCoind.lean`.
-- 95 files exist only in the prototype: 19 in `Core/` (12 in `Core/Program/`: the parts of
+- 96 files exist only in the prototype: 19 in `Core/` (12 in `Core/Program/`: the parts of
   the judgment, interfaces, calls, linking, implementations, `twp`; `RankLe` and `WorldOrder`
   in `Core/Tower/`; `WeakestPre`, `Compose` and `Level` in `Core/Level/`;
   `Core/Fixpoint/Simulation.lean`, `Core/Inv/WorldOrder.lean`), 7 in `Lang/` (the parts of
-  HeapLang, `HeapAdequacy`), 17 in `Lib/` (all of `Lib/Tokens/`, `Lib/Stored/`,
+  HeapLang, `HeapAdequacy`), 18 in `Lib/` (all of `Lib/Tokens/`, `Lib/Stored/`,
   `Lib/Knowledge/` and `Lib/Scoped/`, and `Signature.lean` and the two files `Knowledge.lean`
   of `Lib/Labels/` and `Lib/Contracts/`), and 52 examples.
 
@@ -274,7 +274,7 @@ to read whole:
   `Examples/Stored/TaskQueueFloor.lean` (668). The floor version is the closest to proposals 1
   and 2 together: the stored task is the floor of client code against the interface of the
   library that stores it (`storedTask`).
-- the handoff: `Examples/Stored/StoredCodeFloor.lean` (1017), part B (`isTask`, `send_spec`,
+- the handoff: `Examples/Stored/StoredCodeFloor.lean` (1018), part B (`isTask`, `send_spec`,
   `recv_spec`, `mainB_safe`).
 
 Read an example in this order: the specification of calls (`…Calls`), the invariant and the

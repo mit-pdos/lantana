@@ -946,7 +946,7 @@ Proposals:
 1. **One judgment in the library.**  Replace the pilot by the prototype's
    `Core/Program/WeakestPre.lean`, in which the plain judgment *is* the judgment up to the closure
    (`pwp S d J X := gwp S d J ⊥ X`, an abbreviation), so there is one set of rules and no
-   ordering between two.  **[P]** The whole prototype (151 files, the examples included)
+   ordering between two.  **[P]** The whole prototype (152 files, the examples included)
    builds on it.
 2. **State coinduction once, as a Lean-level rule**, and derive the internal forms from it.
    **[P]** `Core/Program/Judgment.lean`:

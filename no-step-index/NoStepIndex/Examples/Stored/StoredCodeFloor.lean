@@ -6,9 +6,10 @@ import NoStepIndex.Lib.Stored.Judgment
 Two patterns of code stored in the heap, verified at **one ambient level `b`** (`pwpAt b`) against
 an arbitrary ambient interface `J`. The specification of the stored code is kept as the
 floor at a rank `r` (`Core/Tower/Floor.lean`) of a judgment at the level `b`, as the queue of
-`Examples/Stored/TaskQueueFloor.lean` keeps its tasks. No hand-written fitting lemma and no `HasRank`
-instance is needed: every rank below is found by instance search through the abbreviations. The
-setting (`QBase`, `QProp`, `QIface`) is that of `Examples/Library/TaskQueueCode.lean`.
+`Examples/Stored/TaskQueueFloor.lean` keeps its tasks. No hand-written fitting lemma and no
+`HasRank` instance is needed: every rank below is found by instance search through the
+abbreviations. The setting (`QBase`, `QProp`, `QIface`) is that of
+`Examples/Library/TaskQueueCode.lean`.
 
 ## A. Function specifications as propositions
 

@@ -3,8 +3,8 @@ import NoStepIndex.Examples.Knowledge.StoredTask
 /-! # Two levels of claims: the stratified knowledge
 
 Claims at two levels of the tower (`Claims`, `NoStepIndex/Lib/Knowledge/ClaimsTower.lean`), on
-HeapLang, over the setting of `NoStepIndex/Examples/Knowledge/StoredTask.lean`, whose definitions and
-theorems are reused unchanged.
+HeapLang, over the setting of `NoStepIndex/Examples/Knowledge/StoredTask.lean`, whose definitions
+and theorems are reused unchanged.
 
 **Setting.** A *low* cell `l₁` is protected by `cellInv N₁ r l₁`, an invariant of rank `r`; a
 *high* cell `l₂` by `cellInv N₂ (Rank.succ r) l₂`, an invariant of rank `Rank.succ r`.
