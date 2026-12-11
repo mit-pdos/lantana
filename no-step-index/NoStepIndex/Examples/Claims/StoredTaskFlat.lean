@@ -6,21 +6,33 @@ import NoStepIndex.Examples.Claims.StoredTask
 
 * the decoder holds the claim itself, `∃ t, l ↦ t ∗ □ G t`, with no floor (`cellDec`): it is not
   stratified in general;
-* every knowledge is admissible (`isTask S := (tasks S).known S fun _ => True`): nothing is asked
-  to fit.
+* every knowledge is admissible (`isTask S := (tasks S).known S ∅ fun _ => True`): nothing is
+  asked to fit.
 
 The invariant rules of an application label hold at any decoder (`invU_alloc`, `invU_acc` have no
-hypothesis `Stratified`), `Claims.known_pwp` holds at any admissibility that the greatest robust
-knowledge satisfies, and adequacy holds at any decoder (`pwp_adequacy_heap`). So the knot is a
-task (`knot_isTask`), a task is a closed weakest precondition over the whole domain `S`
-(`isTask_pwp`), and the program that stores the knot and runs the cell is safe from the empty
-heap (`main_safe`). The rank `r` of the cell occurs only in its name (`nspace r N`), and the
-domain `S` is any set of names that contains it.
+hypothesis `Stratified`), `Claims.known_pwp` holds at any class of admissible knowledges of which
+what is known is a member (here every knowledge is one), and adequacy holds at any decoder
+(`pwp_adequacy_heap`). So the knot is a task (`knot_isTask`: against a knowledge `G`, the claim
+read from the cell is run by the interface, `gwp_run_cell`), a task is a closed weakest
+precondition over the whole domain `S` (`isTask_pwp`), and the program that stores the knot and
+runs the cell (`gwp_run_cell_of` with `isTask_pwp`) is safe from the empty heap (`main_safe`).
+The rank `r` of the cell occurs only in its name (`nspace r N`), and the domain `S` is any set
+of names that contains it.
 
 What this gives up is what `Stratified` and `Fits` are for: world satisfaction at this decoder
 is not known to fit (`fits_wsat` asks for `Stratified`), so no judgment over this decoder is
 stored natively or as a floor, and a task is not a proposition of a known rank. The version with
-the floor and the fitting knowledge (`StoredTask`, `NoStepIndex/Tower/Claims.lean`) keeps both. -/
+the floor and the fitting knowledge (`StoredTask`, `NoStepIndex/Tower/Claims.lean`) keeps both.
+
+## What was awkward
+
+As in `StoredTask`:
+
+* `Claims.valid_of_pure_step` times out without `(A := tasks S)`;
+* `invU_alloc` and `invU_acc` need the label functor and the decoder given (`(U := TU)`,
+  `(D := …)`);
+* `Claims.gwp_run` runs a claim with a continuation, so running a claim at its own postcondition
+  (`gwp_run_cell`) adds the trivial continuation by hand. -/
 
 noncomputable section
 
@@ -49,9 +61,9 @@ abbrev tasks (S : NSet (IName I)) :
   expr t := hl(v(&t) #())
   post _ _ _ := iprop(True)
 
-/-- `t` is a task over `S`: a claim of the greatest robust knowledge, where every knowledge is
-admissible. -/
-def isTask (S : NSet (IName I)) (t : Val) : TProp I := (tasks S).known S (fun _ => True) t
+/-- `t` is a task over `S`: a claim that is known against the empty ambient interface, where every
+knowledge is admissible. -/
+def isTask (S : NSet (IName I)) (t : Val) : TProp I := (tasks S).known S ∅ (fun _ => True) t
 
 variable {N : Name → Prop} {r : I} {l : Loc} {t : Val} {S : NSet (IName I)}
 
@@ -59,13 +71,13 @@ variable {N : Name → Prop} {r : I} {l : Loc} {t : Val} {S : NSet (IName I)}
 decoder of the tasks. No hypothesis on ranks. -/
 theorem isTask_pwp :
     isTask S t ⊢ pwp S (dec (cellDec (isTask S))) ∅ ⊥ S hl(v(&t) #()) (fun _ => iprop(True)) :=
-  Claims.known_pwp (A := tasks S) (adm := fun _ => True) trivial (J' := ∅) (c := t)
+  Claims.known_pwp (A := tasks S) (adm := fun _ => True) trivial (c := t)
 
-/-- Running the content of the cell, at the decoder of any knowledge `G`, against any interface
-that contains "run a claim" at `G`. -/
-theorem gwp_run_cell {G : Val → TProp I} {J : Iface (TProp I) (IName I) Exp Val}
-    (hS : NSet.Subset (nspace r N) S) (hJ : ((tasks S).runSpec G).iface ≤ J)
-    {r' g' : NSet (IName I) × Exp × (Val → TProp I) → TProp I} :
+/-- Running the content of the cell, at the decoder of a knowledge `G` whose claims are run
+against `J` at the hypotheses `r'`, `g'`. -/
+theorem gwp_run_cell_of {G : Val → TProp I} {J : Iface (TProp I) (IName I) Exp Val}
+    {r' g' : NSet (IName I) × Exp × (Val → TProp I) → TProp I} (hS : NSet.Subset (nspace r N) S)
+    (hrun : ∀ t, G t ⊢ gwp S (dec (cellDec G)) J r' g' S hl(v(&t) #()) (fun _ => iprop(True))) :
     cellInv N r l ⊢ gwp S (dec (cellDec G)) J r' g' S hl((!#l) #()) (fun _ => iprop(True)) := by
   iintro #Hinv
   hl_bind
@@ -79,22 +91,29 @@ theorem gwp_run_cell {G : Val → TProp I} {J : Iface (TProp I) (IName I) Exp Va
     · iexact Hl
     · iexact Ht
   imodintro
-  iapply Claims.gwp_run (A := tasks S) (c := t) hJ (NSet.Subset.refl _) rfl
-  isplitl []
-  · iexact Ht
-  · iintro %v -
-    itrivial
+  iapply hrun
+  iexact Ht
+
+/-- Running the content of the cell, at the decoder of any knowledge `G`, against any interface
+that contains "run a claim" at `G` (`Claims.gwp_run`). -/
+theorem gwp_run_cell {G : Val → TProp I} {J : Iface (TProp I) (IName I) Exp Val}
+    (hS : NSet.Subset (nspace r N) S) (hJ : ((tasks S).runSpec G).iface ≤ J)
+    {r' g' : NSet (IName I) × Exp × (Val → TProp I) → TProp I} :
+    cellInv N r l ⊢ gwp S (dec (cellDec G)) J r' g' S hl((!#l) #()) (fun _ => iprop(True)) :=
+  gwp_run_cell_of hS fun t =>
+    (sep_emp.2.trans (sep_mono_right (forall_intro fun _ => wand_intro emp_sep.1))).trans
+      (Claims.gwp_run (A := tasks S) (c := t) hJ (NSet.Subset.refl _) rfl)
 
 /-- The knot is a task, from the handle of the cell. -/
 theorem knot_isTask (hS : NSet.Subset (nspace r N) S) : cellInv N r l ⊢ isTask S (knotV l) :=
-  Claims.known_intro (A := tasks S) (c := knotV l) fun G _ _ =>
-    (gwp_run_cell (G := G) hS (fun _ _ => .rfl)).trans
+  Claims.known_intro (A := tasks S) (c := knotV l) fun G _ =>
+    (gwp_run_cell (G := G) hS Iface.le_union_left).trans
       (Claims.valid_of_pure_step (A := tasks S) (c := knotV l) (e' := hl((!#l) #()))
         (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial))
 
 /-- `skip` is a task. -/
 theorem skip_isTask : ⊢ (isTask S skipV : TProp I) :=
-  Claims.known_intro (A := tasks S) (c := skipV) fun _ _ _ =>
+  Claims.known_intro (A := tasks S) (c := skipV) fun _ _ =>
     (true_intro.trans (gwp_value (v := hl_val(#())) (Φ := fun _ => iprop(True)))).trans
       (Claims.valid_of_pure_step (A := tasks S) (c := skipV) (e' := hl(#()))
         (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial))
@@ -132,11 +151,7 @@ theorem main_pwp (hN : NSet.Infinite N) (hS : NSet.Subset (nspace r N) S) :
       iexact Hinv
   imodintro
   hl_pures
-  have hrun : cellInv N r l ⊢ pwp S (dec (cellDec (isTask S))) ∅ ⊥ S hl((!#l) #())
-      (fun _ => iprop(True)) :=
-    (gwp_run_cell (G := isTask S) (r' := ⊥) (g' := ⊥) hS (fun _ _ => .rfl)).trans
-      (Claims.known_consistent (A := tasks S) (adm := fun _ => True) trivial).pwp_close
-  iapply hrun
+  iapply gwp_run_cell_of (G := isTask S) hS fun _ => isTask_pwp
   iexact Hinv
 
 /-- The closed-world statement: from the empty heap, no thread of the program ever gets
