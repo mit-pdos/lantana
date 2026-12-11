@@ -1,5 +1,5 @@
 import NoStepIndex.Examples.Kernel.Rules
-import NoStepIndex.Tower.FitsTac
+import NoStepIndex.Tower.Heap
 import NoStepIndex.Tower.Invariants
 
 /-! # A context store for the machine's context switch
@@ -301,16 +301,18 @@ class PayFits (b : I) (Pay : Nat → Nat → KProp I U) : Prop where
 that fits at `b`. -/
 abbrev Adm (b : I) (a : KCfg I U P) : Prop := NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)
 
-/-- A payload is an atom of `fits_tac`: it fits by `PayFits`. -/
-local macro_rules | `(tactic| fits_atom) => `(tactic| exact PayFits.fits _ _)
+/-- The payloads have the rank `b`, for rank inference. -/
+theorem PayFits.hasRank [PayFits b Pay] (c h : Nat) : HasRank (Pay c h) b :=
+  ⟨PayFits.fits c h⟩
 
-/-- The continuation of a context fits at `b` if the family does at the mask `cut b`. -/
+/-- The continuation of a context fits at `b` if the family does at the mask `cut b`: by rank
+inference, with the payloads (`PayFits.hasRank`) and the family at `b` as local instances. -/
 theorem fits_resume [PayFits b Pay] {X : KCfg I U P → KProp I U}
     (hX : ∀ a, Adm b a → Fits b (X a)) (c a : Nat) : Fits b (resume b P Pay X c a) := by
-  have hX' : ∀ h, Fits b (X (cut b, .run h, post0)) := fun h =>
-    hX _ ⟨NSet.Subset.refl _, fun _ => fits_true b⟩
-  fits_tac
-  exact hX' _
+  have := PayFits.hasRank (b := b) (Pay := Pay)
+  have : ∀ h, HasRank (X (cut b, .run h, post0)) b := fun h =>
+    ⟨hX _ ⟨NSet.Subset.refl _, fun _ => fits_true b⟩⟩
+  exact HasRank.fits
 
 /-- The interface of the store preserves fitting at `b`: the hypothesis `hJ` of
 `fits_pwp_bot`. -/
@@ -322,10 +324,10 @@ theorem fits_storeIface [Stratified D] [PayFits b Pay] (X : KCfg I U P → KProp
       (fun _ => fits_true b) X hX a ha
   refine Fits.or ?_ (Fits.or ?_ ?_)
   · unfold swtchSpec
-    have hX' : ∀ h', Fits b (X (cut b, .run h', a.2.2)) := fun _ =>
-      hX _ ⟨NSet.Subset.refl _, ha.2⟩
-    fits_tac
-    exact hX' _
+    have := PayFits.hasRank (b := b) (Pay := Pay)
+    have : ∀ h', HasRank (X (cut b, .run h', a.2.2)) b := fun _ =>
+      ⟨hX _ ⟨NSet.Subset.refl _, ha.2⟩⟩
+    exact HasRank.fits
   · unfold depositSpec
     exact Fits.exists fun _ => Fits.exists fun _ => (fits_pure _ _).sep <|
       (fits_pointsTo b _ _).sep <| (fits_pointsTo b _ _).sep <|

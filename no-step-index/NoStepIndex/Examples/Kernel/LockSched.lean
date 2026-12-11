@@ -377,18 +377,13 @@ theorem lockProcRun_intro {p h va vk : Nat} (hh : h < 2) :
   · iexact Hctx
   · iexact HB
 
-/-- The state invariant's body fits at every rank. -/
-theorem fits_stBody (r p : Nat) : Fits r (stBody (U := U) p) :=
-  (hasRank_stBody p).fits.mono (Nat.zero_le r)
-
-/-- The state invariant's body is an atom of `fits_tac`: it fits by `fits_stBody`. -/
-local macro_rules | `(tactic| fits_atom) => `(tactic| exact fits_stBody _ _)
-
-/-- The payload of a process fits at every rank. -/
-theorem fits_lockProcPay (r p h : Nat) : Fits r (lockProcPay (U := U) p h) := by fits_tac
+/-- The payload of a process fits at every rank (by rank inference, with `hasRank_stBody`). -/
+theorem fits_lockProcPay (r p h : Nat) : Fits r (lockProcPay (U := U) p h) :=
+  HasRank.fits_of_le (Rank.zero_le r)
 
 /-- The payload of a scheduler fits at every rank. -/
-theorem fits_lockSchedPay (r h' h : Nat) : Fits r (lockSchedPay (U := U) h' h) := by fits_tac
+theorem fits_lockSchedPay (r h' h : Nat) : Fits r (lockSchedPay (U := U) h' h) :=
+  HasRank.fits_of_le (Rank.zero_le r)
 
 /-- The contexts and payloads of a kernel with this scheduler: those of `Sched.lean`
 (`KernelCtx`), with the payloads `lockProcPay` and `lockSchedPay`. -/

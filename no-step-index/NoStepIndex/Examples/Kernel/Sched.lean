@@ -193,10 +193,12 @@ abbrev schedPay (h' h : Nat) : KProp Nat U :=
     ∃ p, ⌜p < 2⌝ ∗ Cell.mem (curAddr h) ↦ₘ p ∗ tokA (ctxAddr p))
 
 /-- The payload of a process fits at every rank. -/
-theorem fits_procPay (r p h : Nat) : Fits r (procPay (U := U) p h) := by fits_tac
+theorem fits_procPay (r p h : Nat) : Fits r (procPay (U := U) p h) :=
+  HasRank.fits_of_le (Rank.zero_le r)
 
 /-- The payload of a scheduler fits at every rank. -/
-theorem fits_schedPay (r h' h : Nat) : Fits r (schedPay (U := U) h' h) := by fits_tac
+theorem fits_schedPay (r h' h : Nat) : Fits r (schedPay (U := U) h' h) :=
+  HasRank.fits_of_le (Rank.zero_le r)
 
 /-- The contexts and payloads of a kernel with this scheduler: the payload is `procP` at the
 processes' contexts and `schedP` at the schedulers', and these four contexts are in `cs`. The
