@@ -95,8 +95,7 @@ export NoStepIndex.Mask (fupd_eq fupd_of_bupd fupd_intro fupd_mono fupd_trans
 
 section FUpd
 
-variable {GF : WorldSig.{u}} [G : InvGS GF] [InvDomain GF] {E E₁ E₂ : CoPset}
-  {P R : IProp GF}
+variable {GF : WorldSig.{u}} [G : InvGS GF] {E E₁ E₂ : CoPset} {P R : IProp GF}
 
 /-- Unfold the fancy update. -/
 theorem fupd_unfold :
@@ -129,7 +128,7 @@ end FUpd
 
 /-- Soundness from nothing, as for a closed program: a pure fact proved under a fancy update
 from the full mask is true. -/
-theorem fupd_soundness_emp (GF : WorldSig.{u}) [InvGS GF] [InvDomain GF] {φ : Prop}
+theorem fupd_soundness_emp (GF : WorldSig.{u}) [InvGS GF] {φ : Prop}
     (h : ⊢@{IProp GF} |={⊤}=> ⌜φ⌝) : φ :=
   fupd_soundness UCMRA.unit_valid (BI.Affine.affine.trans h)
 

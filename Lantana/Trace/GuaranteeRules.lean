@@ -16,8 +16,8 @@ separating conjunctions, and the canonical property `TrProp.canonAt` with its co
 rules of `P ⊨ₜ G`, at the rank found for `P`, are their corollaries, with the ranks of the parts
 below the rank of the whole as side conditions (`guar_sep`). Guarantees are inferred from the
 shape of `P` (`GuarOf`) and checked against a target (`IntoGuar`), with rank side conditions
-(`RankLe`). The rules are proved at the full domain, where the records are. The rules for the
-temporal formulas `alwaysI` and `untilI` are in `Lantana.Trace.TemporalFormulaRules`.
+(`RankLe`). The rules for the temporal formulas `alwaysI` and `untilI` are in
+`Lantana.Trace.TemporalFormulaRules`.
 See `docs/trace-without-step-indexing.md`, §3–§4.
 -/
 
@@ -34,8 +34,6 @@ variable {Expr State Event Val : Type} {GF : WorldSig}
 variable [Language Expr State Event Val] [Crash Expr State Event Val] {Idx : Type} [InvGS GF]
   [ModelGS Idx GF] [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
-
-attribute [local instance] InvDomain.full
 
 /-! ## Records of valid facts -/
 

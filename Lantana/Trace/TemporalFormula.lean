@@ -86,7 +86,7 @@ instance regEntries_persistent (l : List (Nat × RegEntry GF.I (EventCfg Expr St
 class TemporalRegister (Expr State Event : outParam Type) (GF : WorldSig) {Val Idx : Type}
     [Language Expr State Event Val] [Crash Expr State Event Val] [InvGS GF] [ModelGS Idx GF]
     [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
-    [Fairness.Assumptions Idx Expr State] [InvDomain GF] [TemporalInterp Expr State Event GF] :
+    [Fairness.Assumptions Idx Expr State] [TemporalInterp Expr State Event GF] :
     Prop where
   /-- Registering the entry `e` at the current position `n`, given its interpretation. -/
   register : ∀ (e : RegEntry GF.I (EventCfg Expr State Event))
@@ -98,7 +98,7 @@ class TemporalRegister (Expr State Event : outParam Type) (GF : WorldSig) {Val I
         historyInterp h n σ tp ∗ temporalInterp Expr State Event ∗ ∃ j, regIdx j n e
 
 /-- `TemporalRegister.register` with the layer found by instance search. -/
-theorem temporalInterp_register [InvDomain GF] [TemporalInterp Expr State Event GF]
+theorem temporalInterp_register [TemporalInterp Expr State Event GF]
     [TemporalRegister Expr State Event GF] (e : RegEntry GF.I (EventCfg Expr State Event))
     (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr) :
     temporalInterp Expr State Event ⊢
@@ -108,7 +108,7 @@ theorem temporalInterp_register [InvDomain GF] [TemporalInterp Expr State Event 
       historyInterp h n σ tp ∗ temporalInterp Expr State Event ∗ ∃ j, regIdx j n e :=
   TemporalRegister.register e h n σ tp
 
-instance regTemporalInterp_register [InvDomain GF] : TemporalRegister Expr State Event GF where
+instance regTemporalInterp_register : TemporalRegister Expr State Event GF where
   register e h n σ tp := by
     rw [temporalInterp_reg]
     unfold regStateFull regState
@@ -250,7 +250,7 @@ theorem untilIDone_eq (k : OblId) (Q : IProp GF) {r' : GF.I} [HasRank Q r'] :
 /-! ## Reading the model under a model update -/
 
 section Read
-variable [InvDomain GF] {E : CoPset} {P : IProp GF}
+variable {E : CoPset} {P : IProp GF}
 
 section
 variable [TemporalInterp Expr State Event GF]

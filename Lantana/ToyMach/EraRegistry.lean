@@ -396,8 +396,6 @@ def eraPromise (γr : CrashRegistry.Names) (g : Nat) (j : ThreadId) (k : OblId) 
 
 /-! ## The start of an era's registry -/
 
-variable [InvDomain GF] [FullDomain GF]
-
 /-- A promise with tag `t` made under thread `j`, a member of the live registry with no
 children, with the formulas `True` and `eraOver g`: the obligation, not registered before, joins
 the thread's bill, with a reserve `μ` of its fuel. -/

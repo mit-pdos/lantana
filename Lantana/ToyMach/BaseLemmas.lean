@@ -33,7 +33,7 @@ open Iris.ProgramLogic.PrimStep (primStep)
 
 theorem fill_eq (K : Unit) (e : Expr) : EvContext.fill K e = e := rfl
 
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
   [TemporalGS Expr State Event GF] [ToyGS GF]
   [TemporalInterp Expr State Event GF] {rh gh : lwp.Hyp Expr Val GF}
 
@@ -1086,7 +1086,7 @@ theorem power_not_enabled {tp : ThreadPool Expr} {σ : State} {i : ThreadId}
   fun hen => not_attempts_of_crashed (e₁ := .power) (σ₁ := σ) trivial f
     ((attempts_iff hi).2 ⟨hf, hen⟩)
 
-omit [InvGS GF] [InvDomain GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+omit [InvGS GF] [TemporalGS Expr State Event GF] [ToyGS GF]
   [TemporalInterp Expr State Event GF] in
 /-- The pieces of the threads that a step forks: their nodes and their empty bills. -/
 theorem forks_split (tc n : Nat) :

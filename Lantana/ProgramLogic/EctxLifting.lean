@@ -33,7 +33,7 @@ open Iris.ProgramLogic.EvContext (fill)
 section EctxLifting
 
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
-variable [Λ : EctxLanguage Expr Ectx State Event Val] {Idx : Type} [InvGS GF] [InvDomain GF]
+variable [Λ : EctxLanguage Expr Ectx State Event Val] {Idx : Type} [InvGS GF]
   [ModelGS Idx GF]
   [Fairness.Assumptions Idx Expr State]
 variable [Crash Expr State Event Val] [L : LantanaGS Expr State Event Val GF]

@@ -120,8 +120,6 @@ theorem storeN_subset_diff_regN (g : Nat) :
     ⟨nclose_subseteq storeN g p hp,
       nclose_subseteq eraRegN g p (nclose_subseteq (eraRegN.@g) "reg" p h')⟩
 
-variable [InvDomain GF] [FullDomain GF]
-
 /-! ## A hart's promise in front of an instruction -/
 
 /-- **A hart discharges its promise** `k` with tag `t` in front of an instruction, with a

@@ -13,8 +13,7 @@ given and for canonical readings; the discharge of untils with their invariants 
 forest (`untilIGuar_discharge_opened_forest`); the rules on an until taken apart into its share
 of the assignment and its persistent part (`untilIGuar_split`, `untilIGuarPers_acc`,
 `untilIGuarPers_discharge_drop`, `untilIGuarPers_discharge_forest_threads`). The invariant of a
-formula is opened at the rank of its content, which must be in the domain (`InDomain`). See
-`docs/adequacy.md`, §4.
+formula is opened at the rank of its content. See `docs/adequacy.md`, §4.
 -/
 
 @[expose] public noncomputable section
@@ -28,7 +27,7 @@ open Iris.Std LawfulPartialMap
 open scoped Lantana.TrProp
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [D : InvDomain GF] [ModelGS Idx GF]
+variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF]
   [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
 
@@ -41,20 +40,20 @@ section
 variable [TemporalInterp Expr State Event GF]
 
 omit [TemporalInterp Expr State Event GF] in
-theorem alwaysIGuar_acc {s : GF.I} [HasRank P s] [InDomain GF s]
+theorem alwaysIGuar_acc {s : GF.I} [HasRank P s]
     {G : TrProp (EventCfg Expr State Event)} (hN : ↑N ⊆ E) :
     alwaysIGuar N P G ⊢ |={E, E \ ↑N}=> P ∗ (P ={E \ ↑N, E}=∗ True) :=
   (alwaysIGuar_inv N P G).trans (wand_entails (inv_acc hN))
 
 omit [TemporalInterp Expr State Event GF] in
-theorem alwaysIAs_acc {s r : GF.I} [HasRank P s] [InDomain GF s] {V : IProp GF}
+theorem alwaysIAs_acc {s r : GF.I} [HasRank P s] {V : IProp GF}
     [HasRank V r] (hN : ↑N ⊆ E) :
     alwaysIAs (Expr := Expr) (State := State) N P V ⊢
       |={E, E \ ↑N}=> P ∗ (P ={E \ ↑N, E}=∗ True) := by
   rw [alwaysIAs_eq]; exact alwaysIGuar_acc hN
 
 omit [TemporalInterp Expr State Event GF] in
-theorem alwaysI_acc {s : GF.I} [HasRank P s] [InDomain GF s] (hN : ↑N ⊆ E) :
+theorem alwaysI_acc {s : GF.I} [HasRank P s] (hN : ↑N ⊆ E) :
     alwaysI (Expr := Expr) (State := State) N P ⊢
       |={E, E \ ↑N}=> P ∗ (P ={E \ ↑N, E}=∗ True) := by
   rw [alwaysI_eq]; exact alwaysIGuar_acc hN
@@ -119,7 +118,7 @@ section Register
 variable [TemporalInterp Expr State Event GF] [TemporalRegister Expr State Event GF]
 
 /-- Registering an existing invariant, with the guarantee of its content. -/
-theorem alwaysIGuar_register {s : GF.I} [HasRank P s] [InDomain GF s]
+theorem alwaysIGuar_register {s : GF.I} [HasRank P s]
     {G : TrProp (EventCfg Expr State Event)} (hN : ↑N ⊆ E) :
     inv N P ⊢ (P ⊨ₜ G) -∗ |={E}=>m alwaysIGuar N P G := by
   rw [alwaysIGuar_unfold]
@@ -150,7 +149,7 @@ theorem alwaysIGuar_register {s : GF.I} [HasRank P s] [InDomain GF s]
   iexact C
 
 /-- Registering an existing invariant, read as a consequence `V` of its content. -/
-theorem alwaysI_register {s r : GF.I} [HasRank P s] [InDomain GF s] {V : IProp GF}
+theorem alwaysI_register {s r : GF.I} [HasRank P s] {V : IProp GF}
     [HasRank V r] (hN : ↑N ⊆ E) (hV : r ≤ s) :
     inv N P ⊢ □ (P -∗ V) -∗ |={E}=>m alwaysIAs (Expr := Expr) (State := State) N P V := by
   rw [alwaysIAs_eq]
@@ -159,7 +158,7 @@ theorem alwaysI_register {s r : GF.I} [HasRank P s] [InDomain GF s] {V : IProp G
   iapply guar_mono hV $$ HPV
   iapply guar_canon
 
-theorem alwaysIGuar_alloc {s : GF.I} [HasRank P s] [InDomain GF s]
+theorem alwaysIGuar_alloc {s : GF.I} [HasRank P s]
     {G : TrProp (EventCfg Expr State Event)} :
     (P ⊨ₜ G) ⊢ P -∗ |={E}=>m alwaysIGuar N P G := by
   rw [alwaysIGuar_unfold]
@@ -185,7 +184,7 @@ theorem alwaysIGuar_alloc {s : GF.I} [HasRank P s] [InDomain GF s]
   iframe Hj HE Hinv HG
   iexact C
 
-theorem alwaysI_alloc {s : GF.I} [HasRank P s] [InDomain GF s] :
+theorem alwaysI_alloc {s : GF.I} [HasRank P s] :
     P ⊢ |={E}=>m alwaysI (Expr := Expr) (State := State) N P := by
   rw [alwaysI_eq]
   iintro HP
@@ -199,7 +198,7 @@ end Register
 section
 variable [TemporalInterp Expr State Event GF]
 
-omit [InvGS GF] D in
+omit [InvGS GF] in
 /-- The content of an obligation invariant is the same with the content of an until. -/
 private theorem variant_untilContent {r r' : GF.I} [HasRank P r] {R : IProp GF} :
     Obl.variant k (untilContent P r').1 R ⊣⊢ Obl.variant k P R :=
@@ -207,14 +206,14 @@ private theorem variant_untilContent {r r' : GF.I} [HasRank P r] {R : IProp GF} 
 
 /-! ### Fractions -/
 
-omit D [TemporalInterp Expr State Event GF] in
+omit [TemporalInterp Expr State Event GF] in
 theorem untilIGuar_frac_split {r r' : GF.I} [HasRank P r] [HasRank Q r']
     {G₁ G₂ : TrProp (EventCfg Expr State Event)} {q₁ q₂ : Qp} (h : q = q₁ + q₂) :
     untilIGuar N k q P Q G₁ G₂ ⊢ untilIGuar N k q₁ P Q G₁ G₂ ∗ untilIGuar N k q₂ P Q G₁ G₂ := by
   subst h
   exact ((untilIGuar_fractional N k P Q G₁ G₂).fractional q₁ q₂).mp
 
-omit D [TemporalInterp Expr State Event GF] in
+omit [TemporalInterp Expr State Event GF] in
 theorem untilIGuar_frac_add {r r' r₁ r₁' : GF.I} [HasRank P r] [HasRank Q r']
     {G₁ G₂ G₁' G₂' : TrProp (EventCfg Expr State Event)} {q₁ q₂ : Qp} {P' Q' : IProp GF}
     [HasRank P' r₁] [HasRank Q' r₁'] (h : q = q₁ + q₂) :
@@ -227,7 +226,7 @@ theorem untilIGuar_frac_add {r r' r₁ r₁' : GF.I} [HasRank P r] [HasRank Q r'
   iframe A₁ A₂
   iexact U
 
-omit D [TemporalInterp Expr State Event GF] in
+omit [TemporalInterp Expr State Event GF] in
 theorem untilI_frac_split {r r' : GF.I} [HasRank P r] [HasRank Q r'] {q₁ q₂ : Qp}
     (h : q = q₁ + q₂) :
     untilI (Expr := Expr) (State := State) N k q P Q ⊢
@@ -235,7 +234,7 @@ theorem untilI_frac_split {r r' : GF.I} [HasRank P r] [HasRank Q r'] {q₁ q₂ 
         untilI (Expr := Expr) (State := State) N k q₂ P Q := by
   simp only [untilI_eq]; exact untilIGuar_frac_split h
 
-omit D [TemporalInterp Expr State Event GF] in
+omit [TemporalInterp Expr State Event GF] in
 theorem untilI_frac_add {r r' r₁ r₁' : GF.I} [HasRank P r] [HasRank Q r'] {q₁ q₂ : Qp}
     {P' Q' : IProp GF} [HasRank P' r₁] [HasRank Q' r₁'] (h : q = q₁ + q₂) :
     untilI (Expr := Expr) (State := State) N k q₁ P Q ⊢
@@ -253,7 +252,7 @@ variable [TemporalInterp Expr State Event GF] [TemporalRegister Expr State Event
 /-- An until on the obligation `k`, held in full, registered with the guarantees of its
 formulas. -/
 theorem untilIGuar_init {r r' m : GF.I} [HasRank P r] [HasRank Q r']
-    [e : RankEq (Rank.max r r') m] [InDomain GF m]
+    [e : RankEq (Rank.max r r') m]
     {G₁ G₂ : TrProp (EventCfg Expr State Event)} :
     Obl.assigned k 1 ⊢ (P ⊨ₜ G₁) -∗ (Q ⊨ₜ G₂) -∗ P -∗
       |={E}=>m untilIGuar N k 1 P Q G₁ G₂ := by
@@ -291,7 +290,7 @@ theorem untilIGuar_init {r r' m : GF.I} [HasRank P r] [HasRank Q r']
   iexact C
 
 theorem untilI_init {r r' m : GF.I} [HasRank P r] [HasRank Q r']
-    [RankEq (Rank.max r r') m] [InDomain GF m] :
+    [RankEq (Rank.max r r') m] :
     Obl.assigned k 1 ⊢ P -∗ |={E}=>m untilI (Expr := Expr) (State := State) N k 1 P Q := by
   rw [untilI_eq]
   iintro Oa HP
@@ -374,14 +373,14 @@ theorem untilIDone_init {r' : GF.I} [HasRank Q r'] (p : Parent) (K : OblIds) (hk
   iapply untilIDoneGuar_init p K hk $$ Oa Kp Kk [] HQ
   iapply guar_canon
 
-omit D [TemporalInterp Expr State Event GF] in
+omit [TemporalInterp Expr State Event GF] in
 theorem untilIDoneGuar_elim {r' : GF.I} [HasRank Q r'] {G₂ : TrProp (EventCfg Expr State Event)} :
     untilIDoneGuar k Q G₂ ⊢ Q ∗ Obl.discharged k := by
   rw [untilIDoneGuar_unfold]
   iintro ⟨HQ, D, -⟩
   iframe HQ D
 
-omit D [TemporalInterp Expr State Event GF] in
+omit [TemporalInterp Expr State Event GF] in
 theorem untilIDone_elim {r' : GF.I} [HasRank Q r'] :
     untilIDone (Expr := Expr) (State := State) k Q ⊢ Q ∗ Obl.discharged k := by
   rw [untilIDone_eq]; exact untilIDoneGuar_elim
@@ -392,7 +391,7 @@ omit [TemporalInterp Expr State Event GF] in
 /-- Opening the invariant of an until held in full: its content with the whole assignment of
 `k`; after the closing, the half of the assignment kept rebuilds the until. -/
 theorem untilIGuar_acc_assigned {r r' m : GF.I} [HasRank P r] [HasRank Q r']
-    [e : RankEq (Rank.max r r') m] [InDomain GF m]
+    [e : RankEq (Rank.max r r') m]
     {G₁ G₂ : TrProp (EventCfg Expr State Event)} (hN : ↑N ⊆ E) :
     untilIGuar N k 1 P Q G₁ G₂ ⊢ |={E, E \ ↑N}=> (Obl.assigned k 1 ∗ P) ∗ (Q ⊨ₜ G₂) ∗
       (Obl.variant k P (untilDischarged m k G₂) ={E \ ↑N, E}=∗
@@ -460,7 +459,7 @@ theorem untilIGuar_discharge_opened {r' s : GF.I} [HasRank Q r']
 
 omit [TemporalInterp Expr State Event GF] in
 theorem untilI_acc_assigned {r r' m : GF.I} [HasRank P r] [HasRank Q r']
-    [RankEq (Rank.max r r') m] [InDomain GF m] (hN : ↑N ⊆ E) :
+    [RankEq (Rank.max r r') m] (hN : ↑N ⊆ E) :
     untilI (Expr := Expr) (State := State) N k 1 P Q ⊢ |={E, E \ ↑N}=> (Obl.assigned k 1 ∗ P) ∗
       (Obl.variant k P
           (untilDischarged m k (TrProp.canon (Expr := Expr) (State := State) Q))
@@ -487,7 +486,7 @@ theorem untilI_discharge_opened {r' s : GF.I} [HasRank Q r'] (E : CoPset) (p : P
     (wand_elim (untilIGuar_discharge_opened E p K hk hs))
 
 omit [TemporalInterp Expr State Event GF] in
-theorem finallyI_acc_assigned {r' : GF.I} [HasRank Q r'] [InDomain GF r'] (hN : ↑N ⊆ E) :
+theorem finallyI_acc_assigned {r' : GF.I} [HasRank Q r'] (hN : ↑N ⊆ E) :
     finallyI (Expr := Expr) (State := State) N k 1 Q ⊢ |={E, E \ ↑N}=> Obl.assigned k 1 ∗
       (Obl.variant k iprop(True)
           (untilDischarged r' k (TrProp.canon (Expr := Expr) (State := State) Q))
@@ -509,7 +508,7 @@ theorem finallyI_discharge_opened {r' s : GF.I} [HasRank Q r'] (E : CoPset) (p :
 
 /-- Discharge: `P` is taken out, and once `Q` holds the until becomes a done until. -/
 theorem untilIGuar_discharge_done {r r' m : GF.I} [HasRank P r] [HasRank Q r']
-    [e : RankEq (Rank.max r r') m] [InDomain GF m]
+    [e : RankEq (Rank.max r r') m]
     {G₁ G₂ : TrProp (EventCfg Expr State Event)} (hN : ↑N ⊆ E) :
     untilIGuar N k 1 P Q G₁ G₂ ⊢ |={E, E \ ↑N}=> (P ∗
       ∀ (p : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
@@ -535,7 +534,7 @@ theorem untilIGuar_discharge_done {r r' m : GF.I} [HasRank P r] [HasRank Q r']
   · iexact HG₂
 
 theorem untilI_discharge_done {r r' m : GF.I} [HasRank P r] [HasRank Q r']
-    [RankEq (Rank.max r r') m] [InDomain GF m] (hN : ↑N ⊆ E) :
+    [RankEq (Rank.max r r') m] (hN : ↑N ⊆ E) :
     untilI (Expr := Expr) (State := State) N k 1 P Q ⊢ |={E, E \ ↑N}=> (P ∗
       ∀ (p : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
         ∀ E' : CoPset, |={E'}=>m |={E \ ↑N, E}=>
@@ -544,7 +543,7 @@ theorem untilI_discharge_done {r r' m : GF.I} [HasRank P r] [HasRank Q r']
 
 /-- Discharge: `P` is taken out, and once `Q` holds `k` is discharged and `Q` is given back. -/
 theorem untilIGuar_discharge {r r' m : GF.I} [HasRank P r] [HasRank Q r']
-    [RankEq (Rank.max r r') m] [InDomain GF m]
+    [RankEq (Rank.max r r') m]
     {G₁ G₂ : TrProp (EventCfg Expr State Event)} (hN : ↑N ⊆ E) :
     untilIGuar N k 1 P Q G₁ G₂ ⊢ |={E, E \ ↑N}=> (P ∗
       ∀ (p : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
@@ -565,7 +564,7 @@ theorem untilIGuar_discharge {r r' m : GF.I} [HasRank P r] [HasRank Q r']
 
 /-- Discharge: open the until, then discharge the leaf obligation `k` with `Q`. -/
 theorem untilI_discharge {r r' m : GF.I} [HasRank P r] [HasRank Q r']
-    [RankEq (Rank.max r r') m] [InDomain GF m] (hN : ↑N ⊆ E) :
+    [RankEq (Rank.max r r') m] (hN : ↑N ⊆ E) :
     untilI (Expr := Expr) (State := State) N k 1 P Q ⊢ |={E, E \ ↑N}=> (P ∗
       ∀ (p : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
         ∀ E' : CoPset, |={E'}=>m |={E \ ↑N, E}=>
@@ -585,7 +584,7 @@ omit [TemporalInterp Expr State Event GF] in
 /-- Opening the invariants of a finite set of untils held in full, whose namespaces are pairwise
 disjoint and outside `E'`, with one closing for all. -/
 theorem untilIGuar_acc_assigned_set {r r' m : GF.I} [∀ k, HasRank (P k) r] [∀ k, HasRank (Q k) r']
-    [RankEq (Rank.max r r') m] [InDomain GF m]
+    [RankEq (Rank.max r r') m]
     {G₁ G₂ : OblId → TrProp (EventCfg Expr State Event)} (hE' : E' ⊆ E)
     (hN : ∀ k, k ∈ S → ↑(N k) ⊆ E \ E')
     (hdisj : ∀ k k', k ∈ S → k' ∈ S → k ≠ k' → (↑(N k) : CoPset) ## ↑(N k')) :
@@ -647,7 +646,7 @@ private theorem ndot_masks {N₀ : Namespace} (hN : ↑N₀ ⊆ E) :
 omit [TemporalInterp Expr State Event GF] in
 /-- The opening of a set of untils whose namespaces `N₀.@k` lie below `N₀`. -/
 theorem untilIGuar_acc_assigned_set_ndot {r r' m : GF.I} [∀ k, HasRank (P k) r]
-    [∀ k, HasRank (Q k) r'] [RankEq (Rank.max r r') m] [InDomain GF m]
+    [∀ k, HasRank (Q k) r'] [RankEq (Rank.max r r') m]
     {G₁ G₂ : OblId → TrProp (EventCfg Expr State Event)} {N₀ : Namespace} (hN : ↑N₀ ⊆ E) :
     ([∗set] k ∈ S, untilIGuar (N₀.@k) k 1 (P k) (Q k) (G₁ k) (G₂ k)) ⊢ |={E, E \ ↑N₀}=>
       ([∗set] k ∈ S, (Obl.assigned k 1 ∗ P k) ∗ (Q k ⊨ₜ G₂ k)) ∗
@@ -696,7 +695,7 @@ theorem untilIGuar_record_discharged_set {r' s t : GF.I} [∀ k, HasRank (Q k) r
 
 omit [TemporalInterp Expr State Event GF] in
 theorem untilI_acc_assigned_set {r r' m : GF.I} [∀ k, HasRank (P k) r] [∀ k, HasRank (Q k) r']
-    [RankEq (Rank.max r r') m] [InDomain GF m] (hE' : E' ⊆ E)
+    [RankEq (Rank.max r r') m] (hE' : E' ⊆ E)
     (hN : ∀ k, k ∈ S → ↑(N k) ⊆ E \ E')
     (hdisj : ∀ k k', k ∈ S → k' ∈ S → k ≠ k' → (↑(N k) : CoPset) ## ↑(N k')) :
     ([∗set] k ∈ S, untilI (Expr := Expr) (State := State) (N k) k 1 (P k) (Q k)) ⊢ |={E, E'}=>
@@ -714,7 +713,7 @@ theorem untilI_acc_assigned_set {r r' m : GF.I} [∀ k, HasRank (P k) r] [∀ k,
 
 omit [TemporalInterp Expr State Event GF] in
 theorem untilI_acc_assigned_set_ndot {r r' m : GF.I} [∀ k, HasRank (P k) r]
-    [∀ k, HasRank (Q k) r'] [RankEq (Rank.max r r') m] [InDomain GF m] {N₀ : Namespace}
+    [∀ k, HasRank (Q k) r'] [RankEq (Rank.max r r') m] {N₀ : Namespace}
     (hN : ↑N₀ ⊆ E) :
     ([∗set] k ∈ S, untilI (Expr := Expr) (State := State) (N₀.@k) k 1 (P k) (Q k)) ⊢
       |={E, E \ ↑N₀}=> ([∗set] k ∈ S, Obl.assigned k 1 ∗ P k) ∗
@@ -734,7 +733,7 @@ theorem untilI_record_discharged_set {r' s t : GF.I} [∀ k, HasRank (Q k) r'] (
     (untilIGuar_record_discharged_set E hs hX)
 
 omit [TemporalInterp Expr State Event GF] in
-theorem finallyI_acc_assigned_set {r' : GF.I} [∀ k, HasRank (Q k) r'] [InDomain GF r']
+theorem finallyI_acc_assigned_set {r' : GF.I} [∀ k, HasRank (Q k) r']
     (hE' : E' ⊆ E) (hN : ∀ k, k ∈ S → ↑(N k) ⊆ E \ E')
     (hdisj : ∀ k k', k ∈ S → k' ∈ S → k ≠ k' → (↑(N k) : CoPset) ## ↑(N k')) :
     ([∗set] k ∈ S, finallyI (Expr := Expr) (State := State) (N k) k 1 (Q k)) ⊢ |={E, E'}=>
@@ -753,7 +752,7 @@ theorem finallyI_acc_assigned_set {r' : GF.I} [∀ k, HasRank (Q k) r'] [InDomai
 
 omit [TemporalInterp Expr State Event GF] in
 theorem finallyI_acc_assigned_set_ndot {r' : GF.I} [∀ k, HasRank (Q k) r']
-    [InDomain GF r'] {N₀ : Namespace} (hN : ↑N₀ ⊆ E) :
+    {N₀ : Namespace} (hN : ↑N₀ ⊆ E) :
     ([∗set] k ∈ S, finallyI (Expr := Expr) (State := State) (N₀.@k) k 1 (Q k)) ⊢
       |={E, E \ ↑N₀}=> ([∗set] k ∈ S, Obl.assigned k 1) ∗
       (([∗set] k ∈ S, Obl.variant k iprop(True)
@@ -851,7 +850,7 @@ theorem untilIGuar_discharge_opened_forest_threads {r' s t : GF.I} [∀ k, HasRa
   rw [BigSepL.bigSepL_map, BigSepL.bigSepL_map] at h
   exact h
 
-omit D [TemporalInterp Expr State Event GF] in
+omit [TemporalInterp Expr State Event GF] in
 /-- The guarantees of the canonical readings, for the set `S`. -/
 private theorem bigSepS_guar_canon {r' : GF.I} [∀ k, HasRank (Q k) r'] (Φ : OblId → IProp GF) :
     ([∗set] k ∈ S, Φ k) ⊢
@@ -943,7 +942,7 @@ end Sets
 
 /-! ### Access -/
 
-omit D [TemporalInterp Expr State Event GF] in
+omit [TemporalInterp Expr State Event GF] in
 theorem untilIGuar_discharged_false {r r' : GF.I} [HasRank P r] [HasRank Q r']
     {G₁ G₂ : TrProp (EventCfg Expr State Event)} :
     untilIGuar N k q P Q G₁ G₂ ⊢ Obl.discharged k -∗ False := by
@@ -951,14 +950,14 @@ theorem untilIGuar_discharged_false {r r' : GF.I} [HasRank P r] [HasRank Q r']
   iintro ⟨Oa, -⟩ D
   iapply Obl.assigned_discharged_false k _ $$ Oa D
 
-omit D [TemporalInterp Expr State Event GF] in
+omit [TemporalInterp Expr State Event GF] in
 theorem untilI_discharged_false {r r' : GF.I} [HasRank P r] [HasRank Q r'] :
     untilI (Expr := Expr) (State := State) N k q P Q ⊢ Obl.discharged k -∗ False := by
   rw [untilI_eq]; exact untilIGuar_discharged_false
 
 omit [TemporalInterp Expr State Event GF] in
 theorem untilIGuar_acc {r r' m : GF.I} [HasRank P r] [HasRank Q r']
-    [e : RankEq (Rank.max r r') m] [InDomain GF m]
+    [e : RankEq (Rank.max r r') m]
     {G₁ G₂ : TrProp (EventCfg Expr State Event)} (hN : ↑N ⊆ E) :
     untilIGuar N k q P Q G₁ G₂ ⊢
       |={E, E \ ↑N}=> (P ∗ (P ={E \ ↑N, E}=∗ untilIGuar N k q P Q G₁ G₂)) := by
@@ -985,7 +984,7 @@ theorem untilIGuar_acc {r r' m : GF.I} [HasRank P r] [HasRank Q r']
 
 omit [TemporalInterp Expr State Event GF] in
 theorem untilI_acc {r r' m : GF.I} [HasRank P r] [HasRank Q r']
-    [RankEq (Rank.max r r') m] [InDomain GF m] (hN : ↑N ⊆ E) :
+    [RankEq (Rank.max r r') m] (hN : ↑N ⊆ E) :
     untilI (Expr := Expr) (State := State) N k q P Q ⊢
       |={E, E \ ↑N}=> (P ∗
         (P ={E \ ↑N, E}=∗ untilI (Expr := Expr) (State := State) N k q P Q)) := by
@@ -994,7 +993,7 @@ theorem untilI_acc {r r' m : GF.I} [HasRank P r] [HasRank Q r']
 /-- Discharge with the right formula at hand, in one model update; the left formula, which the
 until held, is given back with the right one. -/
 theorem untilIGuar_discharge_mupd {r r' m : GF.I} [HasRank P r] [HasRank Q r']
-    [RankEq (Rank.max r r') m] [InDomain GF m]
+    [RankEq (Rank.max r r') m]
     {G₁ G₂ : TrProp (EventCfg Expr State Event)} (p : Parent) (K : OblIds) (hN : ↑N ⊆ E)
     (hk : k ∈ K) :
     Par.kids p K ⊢ oblKids k ∅ -∗ untilIGuar N k 1 P Q G₁ G₂ -∗ Q -∗
@@ -1006,7 +1005,7 @@ theorem untilIGuar_discharge_mupd {r r' m : GF.I} [HasRank P r] [HasRank Q r']
   imodintro
   iframe HP HQ Kp D
 
-theorem finallyI_discharge {r' : GF.I} [HasRank Q r'] [InDomain GF r'] (p : Parent)
+theorem finallyI_discharge {r' : GF.I} [HasRank Q r'] (p : Parent)
     (K : OblIds) (hN : ↑N ⊆ E) (hk : k ∈ K) :
     Par.kids p K ⊢ oblKids k ∅ -∗ finallyI (Expr := Expr) (State := State) N k 1 Q -∗ Q -∗
       |={E}=>m Q ∗ Par.kids p (K.erase k) ∗ Obl.discharged k := by
@@ -1021,13 +1020,13 @@ theorem finallyI_discharge {r' : GF.I} [HasRank Q r'] [InDomain GF r'] (p : Pare
 
 See `docs/adequacy.md`, §4.4. -/
 
-omit D [TemporalInterp Expr State Event GF] in
+omit [TemporalInterp Expr State Event GF] in
 theorem untilIGuar_split {r r' : GF.I} [HasRank P r] [HasRank Q r']
     {G₁ G₂ : TrProp (EventCfg Expr State Event)} :
     untilIGuar N k q P Q G₁ G₂ ⊢ Obl.assigned k q.half ∗ untilIGuarPers N k P Q G₁ G₂ := by
   rw [untilIGuar_unfold]
 
-omit D [TemporalInterp Expr State Event GF] in
+omit [TemporalInterp Expr State Event GF] in
 theorem untilIGuar_join {r r' : GF.I} [HasRank P r] [HasRank Q r']
     {G₁ G₂ : TrProp (EventCfg Expr State Event)} :
     Obl.assigned k q.half ⊢ untilIGuarPers N k P Q G₁ G₂ -∗ untilIGuar N k q P Q G₁ G₂ := by
@@ -1038,7 +1037,7 @@ omit [TemporalInterp Expr State Event GF] in
 which is given back: the invariant is pending, with its half of the assignment and the left
 formula. -/
 theorem untilIGuarPers_acc_assigned {r r' m : GF.I} [HasRank P r] [HasRank Q r']
-    [e : RankEq (Rank.max r r') m] [InDomain GF m]
+    [e : RankEq (Rank.max r r') m]
     {G₁ G₂ : TrProp (EventCfg Expr State Event)} (hN : ↑N ⊆ E) :
     untilIGuarPers N k P Q G₁ G₂ ⊢ Obl.assigned k q -∗ |={E, E \ ↑N}=>
       (Obl.assigned k (Qp.half 1) ∗ P) ∗ Obl.assigned k q ∗
@@ -1061,7 +1060,7 @@ omit [TemporalInterp Expr State Event GF] in
 /-- Reading the left formula of an until from its persistent part and a share, which is given
 back at once, with the closing. -/
 theorem untilIGuarPers_acc {r r' m : GF.I} [HasRank P r] [HasRank Q r']
-    [RankEq (Rank.max r r') m] [InDomain GF m]
+    [RankEq (Rank.max r r') m]
     {G₁ G₂ : TrProp (EventCfg Expr State Event)} (hN : ↑N ⊆ E) :
     untilIGuarPers N k P Q G₁ G₂ ⊢ Obl.assigned k q -∗
       |={E, E \ ↑N}=> Obl.assigned k q ∗ (P ∗ (P ={E \ ↑N, E}=∗ True)) := by
@@ -1079,7 +1078,7 @@ theorem untilIGuarPers_acc {r r' m : GF.I} [HasRank P r] [HasRank Q r']
 once, with a resource `R` of a rank below the until's that guarantees the right reading and is
 given back; the left formula is dropped. -/
 theorem untilIGuarPers_discharge_drop {r r' m t : GF.I} [HasRank P r] [HasRank Q r']
-    [RankEq (Rank.max r r') m] [InDomain GF m]
+    [RankEq (Rank.max r r') m]
     {G₁ G₂ : TrProp (EventCfg Expr State Event)} {R : IProp GF} [HasRank R t] (p : Parent)
     (K : OblIds) (hN : ↑N ⊆ E) (hk : k ∈ K) (hR : t ≤ m) :
     untilIGuarPers N k P Q G₁ G₂ ⊢ Obl.assigned k (Qp.half 1) -∗ Par.kids p K -∗
@@ -1102,7 +1101,7 @@ theorem untilIGuarPers_discharge_drop {r r' m t : GF.I} [HasRank P r] [HasRank Q
 step: the left formula is returned, then the obligation is discharged with a resource `R` of a
 rank below the until's that guarantees the right reading, which is given back. -/
 theorem untilIGuarPers_discharge {r r' m t : GF.I} [HasRank P r] [HasRank Q r']
-    [RankEq (Rank.max r r') m] [InDomain GF m]
+    [RankEq (Rank.max r r') m]
     {G₁ G₂ : TrProp (EventCfg Expr State Event)} {R : IProp GF} [HasRank R t] (hN : ↑N ⊆ E)
     (hR : t ≤ m) :
     untilIGuarPers N k P Q G₁ G₂ ⊢ Obl.assigned k (Qp.half 1) -∗ (R ⊨ₜ G₂) -∗
@@ -1128,7 +1127,7 @@ from their persistent parts and the users' halves: the whole assignments, the le
 dropped, and one closing for all. -/
 theorem untilIGuarPers_acc_assigned_set_ndot {S : OblIds} {N₀ : Namespace}
     {P Q : OblId → IProp GF} {r r' m : GF.I} [∀ k, HasRank (P k) r] [∀ k, HasRank (Q k) r']
-    [RankEq (Rank.max r r') m] [InDomain GF m]
+    [RankEq (Rank.max r r') m]
     {G₁ G₂ : OblId → TrProp (EventCfg Expr State Event)} (hN : ↑N₀ ⊆ E) :
     ([∗set] k ∈ S, Obl.assigned k (Qp.half 1) ∗
       untilIGuarPers (N₀.@k) k (P k) (Q k) (G₁ k) (G₂ k)) ⊢ |={E, E \ ↑N₀}=>
@@ -1157,7 +1156,7 @@ update: one resource `X` of a rank below the untils', given back, guarantees eve
 reading; the left formulas are dropped and the threads end without children. -/
 theorem untilIGuarPers_discharge_forest_threads {S : OblIds} {N₀ : Namespace}
     {P Q : OblId → IProp GF} {r r' m t : GF.I} [∀ k, HasRank (P k) r] [∀ k, HasRank (Q k) r']
-    [RankEq (Rank.max r r') m] [InDomain GF m]
+    [RankEq (Rank.max r r') m]
     {G₁ G₂ : OblId → TrProp (EventCfg Expr State Event)}
     (hN : ↑N₀ ⊆ E) (js : List ThreadId) (K : ThreadId → OblIds) (kids : OblId → OblIds)
     (hK : ∀ j, j ∈ js → K j ⊆ S) (hclosed : ∀ k, k ∈ S → kids k ⊆ S)

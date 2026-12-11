@@ -253,7 +253,7 @@ section Laws
 open Ordinals Ordinal
 open Lantana.Fairness.FairnessAssumption (CounterMove)
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TemporalInterp Exp State Empty GF] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : OblIds}
   {r g : lwp.Hyp Exp Val GF}

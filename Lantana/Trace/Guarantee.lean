@@ -18,9 +18,7 @@ at the rank found for `P`. The certificates and bundles of the checks (`cert`, `
 one-step properties of a running system (`physStep`, and `sysStep` at a rank), the records of a
 fact after a step (`record`) and their floors (`recordAt`), the canonical properties
 `TrProp.canonAt` and `TrProp.canon` and the classes of state facts (`StateFact`,
-`StateEventsFact`). The updates of the one-step property and of the records are at the full
-domain `InvDomain.full`, so the records and guarantees take only the interpretation (`InvGS`).
-See `docs/trace-without-step-indexing.md`, §3–§4.
+`StateEventsFact`). See `docs/trace-without-step-indexing.md`, §3–§4.
 -/
 
 @[expose] public noncomputable section
@@ -139,8 +137,6 @@ section Records
 variable {Idx : Type} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF]
   [Language Expr State Event Val] [Crash Expr State Event Val] [StateInterp Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
-
-attribute [local instance] InvDomain.full
 
 /-- The physical step of `Sys`: from the system at `n` on a fair run, the system at `n + 1`, the
 facts about the obligations across the step and the fairness facts at `n + 1`. -/

@@ -10,9 +10,9 @@ public import Lantana.BaseLogic.FUpd
 
 `WorldSig.closed G`, the world signature of the cameras `G` at the ranks `Ordinals.Ordinal` with
 no application labels, with numerals, `+` and `max` at its ranks and the empty interpretation
-`WorldSig.closed.invGS` (no domain: a statement at the full domain says so);
-`WorldSig.closed.RankValue`, the number of a finite closed rank found by instance search, which
-computes a maximum of numerals (`rankEq_max`) and compares finite ranks (`rank_decide`). -/
+`WorldSig.closed.invGS`; `WorldSig.closed.RankValue`, the number of a finite closed rank found by
+instance search, which computes a maximum of numerals (`rankEq_max`) and compares finite ranks
+(`rank_decide`). -/
 
 @[expose] public noncomputable section
 

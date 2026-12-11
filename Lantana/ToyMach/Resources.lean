@@ -1022,7 +1022,7 @@ theorem hartPackage_refill (kw : FairWitId) (α : Fuel) (P : OblMap (Layer × Me
 
 /-- **The refresh**, a base model update in front of a hart's step: the fairness part gets a
 witness of `progress j` at its count, whose package the fuel of the next package fills. -/
-theorem hartFair_refresh [InvGS GF] [InvDomain GF] (n : Nat) (j : ThreadId) (B : OblIds) :
+theorem hartFair_refresh [InvGS GF] (n : Nat) (j : ThreadId) (B : OblIds) :
     hartFair (GF := GF) j B ⊢ |=[n]=>m |==> hartFresh j B := by
   unfold hartFair hartFresh
   iintro ⟨%e, Hc, Hr, (Hw | Hf)⟩

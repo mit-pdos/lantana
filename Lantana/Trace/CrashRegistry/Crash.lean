@@ -78,10 +78,7 @@ theorem crash_acc :
   iapply BigSepL.bigSepL_mem (Φ := fun x : OblId × Tag => iprop(∃ P Q, promisePers S x.1 x.2 P Q))
     (hwf.mem_log k x.1 x.2 hx) $$ HB
 
-variable [InvDomain GF]
-
 omit [CrashRegistryG GF Tag] in
-variable [FullDomain GF] in
 /-- After the crashing step, in one model update: the forest is discharged with the killer's
 fact `X` of rank at most `s`, which is given back; the left sides of the promises are dropped. -/
 theorem crash {X : IProp GF} {r : GF.I} [HasRank X r] (hwf : Wf js R C l) (hE : ↑S.oblN ⊆ E)
@@ -131,7 +128,7 @@ theorem crash {X : IProp GF} {r : GF.I} [HasRank X r] (hwf : Wf js R C l) (hE : 
   unfold promises
   iapply (BigSepM.bigSepM_dom (S := OblIds) (Φ := fun k => Obl.discharged (GF := GF) k)).2 $$ HD
 
-omit [InvGS GF] [InvDomain GF] [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
+omit [InvGS GF] [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [CrashRegistryG GF Tag] in
 /-- The hand-in: the members' emptied nodes cover the threads the step crashes. -/
 theorem crash_nodes {tc : Nat} {φ : ThreadId → Prop} (hwf : Wf js R C l)
@@ -165,8 +162,6 @@ def crashing (E : CoPset) (js : List ThreadId) (tags : OblMap Tag) : IProp GF :=
     ([∗map] k ↦ _x ∈ R, Obl.assigned k (Qp.half 1) ∗ oblKids k (kidsOf C (.obl k))) ∗
     ([∗map] k ↦ x ∈ R, ∃ P Q, promisePers S k x.1 P Q) ∗
     (|={∅, E \ ↑S.regN}=> emp) ∗ (S.dead ={E \ ↑S.regN, E}=∗ True))
-
-variable [FullDomain GF]
 
 /-- Before the crashing step: the registry opened and the mask brought down to empty; either the
 group is dead, with the closing of the mask, or the link at the registered tags is handed out
