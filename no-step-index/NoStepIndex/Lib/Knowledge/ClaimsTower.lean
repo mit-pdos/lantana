@@ -115,7 +115,7 @@ theorem Claims.AtLevel.fits_valid [hJ : J.FitsAt (State := State) (Obs := Obs) b
         Fits b (A.iface J G X a) := fun X hX a ha =>
     (fits_callSpec_iface (A.runSpec G) (fun X _ E e Q _ hQ => by
       rw [Claims.runSpec_spec]
-      exact Fits.exists fun c => (fits_pure _ _).sep ((hG c).sep
+      exact Fits.exists fun c => (hG c).sep ((fits_pure _ _).sep
         (Fits.forall fun v => (hA.post G hG c v).wand (hQ v)))) X hX a ha).or
       (hJ.fits X hX a ha)
   exact fits_fupd_of hw (hA.mask c) (hA.mask c)

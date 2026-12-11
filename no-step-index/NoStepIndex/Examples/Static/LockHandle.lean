@@ -13,7 +13,7 @@ Iris's `is_lock γ l P`: persistent, indexed by `P` itself, created at run time.
   creation, `P` must be an entry up to equivalence (`InTable Res P`, found by instance search for
   tables built from `Table.ofLoc`, `Table.sum`, `Table.const`). The bridge `pwp_of_lock_at` is
   the generic bridge of a handle (`CallSpec.handle`, `CallSpec.gwp_of_handle`,
-  `Core/Program/Call.lean`).
+  `Lib/Knowledge/Licence.lean`).
 * **The direct handle** (here): the invariant `isLock s N l P` of a lock of rank `s` below the
   level `b` of the code that uses it, created at run time by any code at `b` for an arbitrary `P`
   of rank `s`. It removes the per-instance interface in the same shape as the table handle

@@ -1,5 +1,6 @@
 import NoStepIndex.Core.Program.Implements
 import NoStepIndex.Lib.Knowledge.BIKnowledge
+import NoStepIndex.Lib.Knowledge.Licence
 
 /-! # Claims: stored code as a knowledge that is fixed afterwards
 
@@ -21,8 +22,12 @@ systems (Hur, Dreyer, Neis, Vafeiadis, POPL 2012).
 * **The licence of a knowledge.** *Running a claim* is an operation of an interface
   (`A.runSpec G`, the "external call" of the paper): from `G c`, the expression of `c` returns
   values that satisfy its postcondition (`Claims.gwp_run`). The holder knows nothing else of
-  `G c`. The judgment relative to `G` is the judgment against `A.iface J G`, the licence joined
-  with an ambient interface `J` of operations that are linked later.
+  `G c`. The licence is the family over the knowledge of the specifications of single runs
+  (`A.runSpec G = CallSpec.family G (A.runOne G)`, `NoStepIndex/Lib/Knowledge/Licence.lean`):
+  `G c` is the token of the claim `c`, and the construction is the one that a table of ghost
+  tokens uses for the instances of a library. The judgment relative to `G` is the judgment
+  against `A.iface J G`, the licence joined with an ambient interface `J` of operations that are
+  linked later.
 * **Validity.** The claim `c` is *valid at* `G` (`A.valid S J G c`) when its expression takes a
   step of the program into the judgment relative to `G`. The step is the guard: without it every
   claim would be valid by running itself (`Claims.pwp_of_claim`). A pure step gives it
@@ -87,37 +92,51 @@ variable {C : Type _} (A : Claims PROP Nm K Expr Val C)
 
 /-! ## The licence of a knowledge -/
 
-/-- The call specification "run a claim" at the knowledge `G`: the expression of a claim `c`,
-which is not a value, at a mask that contains the mask of `c`, from `G c`, returns values that
-satisfy the postcondition of `c`. -/
-def runSpec (G : C → PROP) : CallSpec PROP Nm Expr Val where
-  spec _ E e Q := iprop(∃ c, ⌜A.expr c = e ∧ NSet.Subset (A.mask c) E ∧ toVal e = none⌝ ∗
-    G c ∗ ∀ v, A.post G c v -∗ Q v)
+/-- The specification of one run of the claim `c` at the knowledge `G`: the expression of `c`,
+which is not a value, at a mask that contains the mask of `c`, returns values that satisfy the
+postcondition of `c`. It does not ask for `G c`: the licence adds it, as the token of the
+claim (`runSpec`). -/
+def runOne (G : C → PROP) (c : C) : CallSpec PROP Nm Expr Val where
+  spec _ E e Q := iprop(⌜A.expr c = e ∧ NSet.Subset (A.mask c) E ∧ toVal e = none⌝ ∗
+    ∀ v, A.post G c v -∗ Q v)
   mono _ _ _ _ _ _ := .rfl
   wand _ E e Q Q' := by
-    iintro ⟨⟨%c, %h, HG, HQ⟩, HQ'⟩
-    iexists c
+    iintro ⟨⟨%h, HQ⟩, HQ'⟩
     isplitr
     · ipureintro; exact h
-    isplitl [HG]
-    · iexact HG
     · iintro %v Hv
       iapply HQ'
       iapply HQ
       iexact Hv
   not_value _ E e Q := by
-    iintro ⟨%c, %h, -⟩
+    iintro ⟨%h, -⟩
     ipureintro; exact h.2.2
   mask_mono _ E E' e Q hE :=
-    exists_mono fun _ => sep_mono_left
-      (pure_mono fun h => ⟨h.1, fun k hk => hE k (h.2.1 k hk), h.2.2⟩)
+    sep_mono_left (pure_mono fun h => ⟨h.1, fun k hk => hE k (h.2.1 k hk), h.2.2⟩)
+
+/-- The call specification "run a claim" at the knowledge `G`, the *licence* of `G`: the family
+over the knowledge `G` of the specifications of single runs (`CallSpec.family`,
+`NoStepIndex/Lib/Knowledge/Licence.lean`). The expression of a claim `c`, which is not a value,
+at a mask that contains the mask of `c`, from `G c`, returns values that satisfy the
+postcondition of `c`. -/
+def runSpec (G : C → PROP) : CallSpec PROP Nm Expr Val :=
+  CallSpec.family G (A.runOne G)
 
 omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
-/-- The call specification "run a claim", unfolded. -/
+/-- The specification of one run of a claim, unfolded. -/
+theorem runOne_spec {G : C → PROP} {c : C} {W : NSet Nm × Expr × (Val → PROP) → PROP}
+    {E : NSet Nm} {e : Expr} {Q : Val → PROP} :
+    (A.runOne G c).spec W E e Q = iprop(⌜A.expr c = e ∧ NSet.Subset (A.mask c) E ∧
+      toVal e = none⌝ ∗ ∀ v, A.post G c v -∗ Q v) :=
+  rfl
+
+omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
+/-- The call specification "run a claim", unfolded: a call of the family, from the token `G c`
+of some claim `c`, is a run of `c`. -/
 theorem runSpec_spec {G : C → PROP} {W : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm}
     {e : Expr} {Q : Val → PROP} :
-    (A.runSpec G).spec W E e Q = iprop(∃ c, ⌜A.expr c = e ∧ NSet.Subset (A.mask c) E ∧
-      toVal e = none⌝ ∗ G c ∗ ∀ v, A.post G c v -∗ Q v) :=
+    (A.runSpec G).spec W E e Q = iprop(∃ c, G c ∗ ⌜A.expr c = e ∧ NSet.Subset (A.mask c) E ∧
+      toVal e = none⌝ ∗ ∀ v, A.post G c v -∗ Q v) :=
   rfl
 
 /-- The interface of the judgment relative to the knowledge `G`: "run a claim" at `G`, joined
@@ -166,10 +185,10 @@ theorem gwp_run {J' : Iface PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val →
   rw [runSpec_spec]
   iintro ⟨HG, HΦ⟩
   iexists c
-  isplitr
-  · ipureintro; exact ⟨rfl, hE, hv⟩
   isplitl [HG]
   · iexact HG
+  isplitr
+  · ipureintro; exact ⟨rfl, hE, hv⟩
   · iexact HΦ
 
 variable (A) in
@@ -226,7 +245,7 @@ theorem Consistent.wpStep_iface (hG : A.Consistent S J G)
   refine wpStep_elim.trans ((fupd_mono ?_).trans fupd_gwp)
   refine or_elim ((wpPre_mono hP _).trans wpPre_gwp) (or_elim ?_ ((J.mono hP _).trans iface_gwp))
   simp only [CallSpec.iface_eq, runSpec_spec]
-  iintro ⟨%ctx, %e', %h, %c, %hc, HG, HK⟩
+  iintro ⟨%ctx, %e', %h, %c, HG, %hc, HK⟩
   obtain ⟨hctx, rfl⟩ := h
   obtain ⟨rfl, hE, hv⟩ := hc
   iapply wpPre_gwp
@@ -316,7 +335,7 @@ of other libraries, for a composable ambient interface. -/
 theorem Consistent.impl (hG : A.Consistent S J G) :
     (A.runSpec G).Impl S (A.dec G) (A.iface J G) NSet.empty iprop(emp) J := fun E e Q _ => by
   rw [runSpec_spec]
-  iintro ⟨-, %c, %h, HG, HQ⟩
+  iintro ⟨-, %c, HG, %h, HQ⟩
   obtain ⟨rfl, hE, -⟩ := h
   iapply gwp_strong_mono hE (Φ := A.post G c)
   isplitl [HG]
