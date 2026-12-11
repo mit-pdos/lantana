@@ -137,7 +137,8 @@ queues need not be known when it is linked. What it costs:
   `Rank.succ r`, one level higher than a queue linked alone (`queue_link`, above `r`);
 * the implementation of creation runs client code (the forked worker calls the library), so it
   asks the ambient interface to contain the interface of the library, and the fork, in the middle
-  of `init`, needed the rule `pwp_fork_hyp_ctx` (`Program/HeapLang.lean`). -/
+  of `init`, needed a fork that keeps the hypothesis of the implementation in its context
+  (`pwp_fork_hyp_reshape`, from `gwp_fork_ctx`, `Program/HeapLang.lean`). -/
 
 noncomputable section
 
@@ -426,7 +427,7 @@ at the host: two allocations, the allocation of the queue's invariant with tasks
 token), the fork of the worker, and the return of `q` with its token. The forked worker is client
 code: it is verified against `J` at the level `r` (`pwp_worker_tok`, from the token), handed to
 the linked family (`linked_intro`), and forked into the coinduction hypothesis
-(`pwp_fork_hyp`). The rest is closed code, against the empty interface (`gwp_of_empty`). -/
+(`pwp_fork_hyp_reshape`). The rest is closed code, against the empty interface (`gwp_of_empty`). -/
 theorem initCalls_implements {J J' : QIface I U} [J.FitsAt r]
     [Iface.Sub (queueLibIface r γ) J] (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
     (initCalls γ).Implements (cut r) (dec InvGS.interp) J

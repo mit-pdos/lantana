@@ -577,54 +577,19 @@ theorem pwp_fork :
     ⊢ pwp S d J X S e (fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗
       pwp S d J X E hl(fork(&e)) Φ := gwp_fork
 
-end gwpLaws
-
-section pwpLaws
-
-variable {X : NSet Nm × Exp × (Val → PROP) → PROP} {l : Loc} {v w v₁ v₂ : Val} {e : Exp}
-
-omit [BIAffine PROP] [HeapG PROP Loc (Option Val)] in
-/-- A forking expression is not the expression it forks. -/
-private theorem fork_ne_self : hl(fork(&e)) ≠ e := fun h => by
-  have := congrArg sizeOf h
-  simp at this
-
-/-- Fork with the forked thread in the coinduction hypothesis: the thread's configuration, at
-the mask `S` with the postcondition `True`, may be in `X` instead of a weakest precondition. An
-implementation that forks client code hands the forked thread to the linked family
-(`linked_intro`) this way. The family of `wpPre_fp_fork` is `pwp` or the forked thread `e` in
-`X`; the latter is not at the expression `fork e`, so the forking thread is in `pwp`. -/
-theorem pwp_fork_hyp :
-    ⊢ (X (S, e, fun _ => iprop(True)) ∨ pwp S d J X S e (fun _ => iprop(True))) -∗
-      Φ hl_val(#()) -∗ pwp S d J X E hl(fork(&e)) Φ := by
-  have hW : ∀ a, wpPre S d (fun a => iprop(pwp S d J X a.1 a.2.1 a.2.2 ∨ (⌜a.2.1 = e⌝ ∗ X a))) a ⊢
-      iprop(pwp S d J X a.1 a.2.1 a.2.2 ∨ (⌜a.2.1 = e⌝ ∗ X a)) := fun ⟨_, _, _⟩ =>
-    (wpPre_mono (fun _ => or_elim or_intro_r (sep_elim_right.trans or_intro_l)) _).trans
-      (wpPre_pwp.trans or_intro_l)
-  iintro H HΦ
-  ihave H := wpPre_fp_fork hW (e := e) (E := E) (Φ := Φ) $$ [H] HΦ
-  · icases H with (H | H)
-    · iright
-      isplitr
-      · ipureintro; rfl
-      · iexact H
-    · ileft
-      iexact H
-  icases H with (H | ⟨%h, -⟩)
-  · iexact H
-  · exact absurd h fork_ne_self
-
-/-- `pwp_fork_hyp` in an evaluation context `ctx`: the forked thread's configuration, at the mask
-`S` with the postcondition `True`, may be in `X`, and the context continues with `#()` in `pwp`.
-A fork that is not in tail position (`fork e; e'`, in the code of an implementation) hands the
-forked thread to the linked family this way; the bind rule would put the fork at the empty
-hypothesis. -/
-theorem pwp_fork_hyp_ctx (ctx : Exp → Exp) [hctx : Context ctx] :
-    ⊢ (X (S, e, fun _ => iprop(True)) ∨ pwp S d J X S e (fun _ => iprop(True))) -∗
-      pwp S d J X E (ctx hl_val(#())) Φ -∗ pwp S d J X E (ctx hl(fork(&e))) Φ := by
+/-- Fork in an evaluation context `ctx`, after which the guarded hypothesis `g` is usable at once:
+the forked thread's weakest precondition is at the mask `S` and at the hypothesis `g` usable at
+once, and so is the context's, continuing with `#()`. An implementation that forks client code (a
+thread it was handed) puts the thread into the linked family (`linked_intro`) this way: the
+forked thread's configuration in `g` is in `gwp S d J g g` (`gwp_base`). Under a context, `gwp_bind`
+keeps the hypotheses of the fork (`pwp_bind` would put it at `⊥`); this rule takes the fork in
+place, so that the context too continues with `g` usable at once. -/
+theorem gwp_fork_ctx (ctx : Exp → Exp) [hctx : Context ctx] :
+    ⊢ gwp S d J g g S e (fun _ => iprop(True)) -∗ gwp S d J g g E (ctx hl_val(#())) Φ -∗
+      gwp S d J r g E (ctx hl(fork(&e))) Φ := by
   have hf : toVal hl(fork(&e)) = none := rfl
   iintro He Hk
-  iapply wpPre_pwp
+  iapply wpPre_gwp
   rw [wpPre_of_toVal_none (hctx.toVal_eq_none_fill hf)]
   iintro %σ HSI
   imod fupd_mask_subseteq (S := S) (d := d) (NSet.empty_subset E) with Hclose
@@ -643,12 +608,11 @@ theorem pwp_fork_hyp_ctx (ctx : Exp → Exp) [hctx : Context ctx] :
   isplitl [HSI]
   · iexact HSI
   isplitl [Hk]
-  · iright
-    iexact Hk
+  · iexact Hk
   · iapply BigSepL.bigSepL_singleton.2
     iexact He
 
-end pwpLaws
+end gwpLaws
 
 /-! ## Primitive laws for `twp` -/
 
@@ -1047,13 +1011,15 @@ theorem gwp_rec_reshape {Y : NSet Nm × Exp × (Val → PROP) → PROP} {fv v : 
   exact gwp_pure_reshape (hp := HeapLang.instPureExecBeta) trivial
 
 /-- A fork at the first redex of `e`, in its context, with the forked thread `ef` in the
-coinduction hypothesis or in `pwp` (`pwp_fork_hyp_ctx`): the context continues with `#()`. -/
+coinduction hypothesis `X` or in `pwp` (`gwp_fork_ctx`, into which `X ∨ pwp X` enters by
+`gwp_base` and `gwp_of_pwp`): the context continues with `#()`. -/
 theorem pwp_fork_hyp_reshape {ef : Exp} [h : Reshape e ctx hl(fork(&ef))] :
     ⊢ (X (S, ef, fun _ => iprop(True)) ∨ pwp S d J X S ef (fun _ => iprop(True))) -∗
       pwp S d J X E (ctx hl_val(#())) Φ -∗ pwp S d J X E e Φ := by
   have := h.context
   rw [← h.fill_eq]
-  exact pwp_fork_hyp_ctx ctx
+  exact (gwp_fork_ctx ctx).trans
+    (wand_mono (or_elim gwp_base gwp_of_pwp) (wand_mono_left gwp_of_pwp))
 
 /-- β-reduction of a named function `fv` (a definition that unfolds to `rec f x := body`, given
 by `hf`, typically `by rfl`) at the first redex of `e`. The recursive occurrences stay folded
