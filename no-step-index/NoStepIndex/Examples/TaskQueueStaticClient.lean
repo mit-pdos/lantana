@@ -1,4 +1,5 @@
 import NoStepIndex.Examples.TaskQueueStatic
+import NoStepIndex.Examples.TaskQueueClient
 
 /-! # Clients of the static queue library: queues created at run time
 

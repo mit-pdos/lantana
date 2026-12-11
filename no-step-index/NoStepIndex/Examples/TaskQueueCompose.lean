@@ -1,4 +1,5 @@
 import NoStepIndex.Examples.TaskQueueStatic
+import NoStepIndex.Examples.TaskQueueClient
 
 /-! # Two task queues whose tasks call each other
 
