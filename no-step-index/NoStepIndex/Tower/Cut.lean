@@ -1,5 +1,6 @@
 import NoStepIndex.Tower.Decoder
 import NoStepIndex.Tower.FitsFix
+import NoStepIndex.Tower.Floor
 import NoStepIndex.Program.WeakestPre
 
 /-! # What fits at a cut
@@ -9,9 +10,10 @@ invariant machinery over the cut at `b` only observes the world below `b`
 (`docs/ordinal-semantic-levels-for-higher-order-separation-logic.md`, §4 and §5):
 
 * the registry's atoms of names below `b` (`fits_tag`, `fits_ownE`, `fits_ownD`, `fits_pend`)
-  and invariants in a namespace below `b` (`fits_inv`); conversely a satisfiable proposition that
-  owns a tag of a name of rank `r` does not fit at `r` (`not_fits_of_entails_tag`, and
-  `not_fits_of_entails_exists_tag` when the name is hidden, as in an invariant handle);
+  and invariants in a namespace below `b` (`fits_inv`); conversely the floor at `r` of a
+  proposition that owns a tag of a name of rank `r` is `False` (`floor_of_entails_exists_tag`),
+  so such a proposition, if satisfiable, does not fit at `r` (`not_fits_of_entails_exists_tag`,
+  and `not_fits_of_entails_tag` when the name is known);
 * world satisfaction over the cut at `b`, at the decoder of a stratified interpretation
   (`fits_wsat`): each registered name has a rank `r < b` and its decoded label fits at
   `Rank.succ r ≤ b`;
@@ -111,33 +113,13 @@ theorem fits_tagAt {s : I} (hs : s < b) (i : Name) (x : LabelAt B U s) :
 theorem fits_tag (hk : k.1 < b) : Fits b (Registry.tag (PROP := IProp I B U) k c) :=
   fits_pure_and fun (e : c.1 = k.1) => fits_tagAt (e ▸ hk) k.2 c.2
 
-/-- A proposition that holds somewhere and owns a tag of the name `k` does not fit at the rank of
-`k`: the tag lives in the registry of rank `k.1`, which the projection below `k.1` forgets. So
-such a proposition is the lift of no raw predicate of rank `k.1` (`fits_iff_exists_lift`). -/
-theorem not_fits_of_entails_tag {P : IProp I B U} (hP : P ⊢ ∃ c, Registry.tag k c)
-    {w : World I B U} (hw : P.holds w) : ¬Fits k.1 P := by
-  intro hF
-  have hv : ✓ w := P.holds_valid hw
-  have hs : ✓ sect k.1 (proj k.1 w) := sect_valid (proj_valid hv)
-  obtain ⟨⟨s, x⟩, ht⟩ := Pred.exists_holds.mp (hP _ (hF _ _ hv hs (proj_sect_proj k.1 w).symm hw))
-  obtain ⟨he, ho⟩ := Pred.and_holds.mp ht
-  obtain ⟨e, -⟩ := Pred.pure_holds.mp he
-  change s = k.1 at e
-  subst e
-  have h := (World.ord_iff.mp (Pred.ownM_holds.mp ho).2).2 k.1 k.2
-  rw [World.cell_apply_self, sect_eq_glue, glue_snd_of_not_lt _ _ (Rank.lt_irrefl k.1)] at h
-  exact Cell.not_tag_ord_unit x h
-
-/-- The same for a tag of a hidden name: a proposition that holds somewhere and owns a tag of
-some name of rank `r` (as an invariant handle in a namespace of rank `r` does) does not fit at
-`r`. -/
-theorem not_fits_of_entails_exists_tag {r : I} {P : IProp I B U}
-    (hP : P ⊢ ∃ (k : IName I) (c : Label I B U), ⌜k.1 = r⌝ ∧ Registry.tag k c)
-    {w : World I B U} (hw : P.holds w) : ¬Fits r P := by
-  intro hF
-  have hv : ✓ w := P.holds_valid hw
-  have hs : ✓ sect r (proj r w) := sect_valid (proj_valid hv)
-  obtain ⟨k, hk⟩ := Pred.exists_holds.mp (hP _ (hF _ _ hv hs (proj_sect_proj r w).symm hw))
+/-- **The floor at `r` of a proposition that owns a tag of a name of rank `r` is `False`**: the
+truncation below `r` erases the cells of rank `r`. -/
+theorem floor_of_entails_exists_tag {r : I} {P : IProp I B U}
+    (hP : P ⊢ ∃ (k : IName I) (c : Label I B U), ⌜k.1 = r⌝ ∧ Registry.tag k c) :
+    floor r P ⊢ iprop(False) := fun w hw => by
+  obtain ⟨-, hP'⟩ := floor_holds_sect.mp hw
+  obtain ⟨k, hk⟩ := Pred.exists_holds.mp (hP _ hP')
   obtain ⟨⟨s, x⟩, hc⟩ := Pred.exists_holds.mp hk
   obtain ⟨hkr, ht⟩ := Pred.and_holds.mp hc
   obtain ⟨hkr, -⟩ := Pred.pure_holds.mp hkr
@@ -148,7 +130,29 @@ theorem not_fits_of_entails_exists_tag {r : I} {P : IProp I B U}
   subst e
   have h := (World.ord_iff.mp (Pred.ownM_holds.mp ho).2).2 k.1 k.2
   rw [World.cell_apply_self, sect_eq_glue, glue_snd_of_not_lt _ _ (Rank.lt_irrefl k.1)] at h
-  exact Cell.not_tag_ord_unit x h
+  exact (Cell.not_tag_ord_unit x h).elim
+
+/-- A proposition that holds somewhere and owns a tag of some name of rank `r` (as an invariant
+handle in a namespace of rank `r` does) does not fit at `r`: it would be its own floor at `r`,
+which is `False` (`floor_of_entails_exists_tag`). -/
+theorem not_fits_of_entails_exists_tag {r : I} {P : IProp I B U}
+    (hP : P ⊢ ∃ (k : IName I) (c : Label I B U), ⌜k.1 = r⌝ ∧ Registry.tag k c)
+    {w : World I B U} (hw : P.holds w) : ¬Fits r P := fun hF => by
+  have h := floor_of_entails_exists_tag hP
+  rw [floor_of_fits hF] at h
+  exact Pred.false_holds (h _ hw)
+
+/-- A proposition that holds somewhere and owns a tag of the name `k` does not fit at the rank of
+`k`: the tag lives in the registry of rank `k.1`, which the projection below `k.1` forgets. So
+such a proposition is the lift of no raw predicate of rank `k.1` (`fits_iff_exists_lift`). -/
+theorem not_fits_of_entails_tag {P : IProp I B U} (hP : P ⊢ ∃ c, Registry.tag k c)
+    {w : World I B U} (hw : P.holds w) : ¬Fits k.1 P := by
+  refine not_fits_of_entails_exists_tag (hP.trans ?_) hw
+  iintro ⟨%c, Ht⟩
+  iexists k, c
+  isplit
+  · ipureintro; rfl
+  · iexact Ht
 
 /-- The enabled tokens of a mask below `b` fit at `b`. -/
 theorem fits_ownE (h : NSet.Subset E (cut b)) : Fits b (Registry.ownE (PROP := IProp I B U) E) :=
@@ -321,23 +325,6 @@ theorem fits_callSpec_iface (C : CallSpec (IProp I B U) (IName I) Expr Val)
   rw [CallSpec.iface_eq]
   exact Fits.exists fun ctx => Fits.exists fun e' => (fits_pure _ _).sep
     (hC X hX E e' _ ha.1 fun v => hX _ ⟨ha.1, ha.2⟩)
-
-/-- A weakest precondition that is inductive in its steps and coinductive at named points (the
-mixed fixed point of `Fixpoint/Linking.lean` with the step functional `wpPre` as its step
-operator; the operator `C` of named points may include an interface), over the cut at `b`, with
-a mask below `b`, a postcondition that fits at `b` and program parameters that fit at `b`, fits
-at `b` if `C` preserves fitting at `b`: it can be stored in an invariant of rank `b`. -/
-theorem fits_mixedFix_wpPre [Stratified D]
-    {C : (NSet (IName I) × Expr × (Val → IProp I B U) → IProp I B U) →
-      NSet (IName I) × Expr × (Val → IProp I B U) → IProp I B U}
-    (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B U) σ))
-    (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B U) v)) (hJm : Mono C)
-    (hJ : ∀ X, (∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (X a)) →
-      ∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (C X a))
-    (hE : NSet.Subset E (cut b)) (hΦ : ∀ v, Fits b (Φ v)) :
-    Fits b (mixedFix (wpPre (cut b) (dec D)) C (E, e, Φ)) :=
-  fits_mixedFix_of (fun a => NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) wpPre_mono hJm
-    (fits_wpPre fits_wsat (NSet.Subset.refl _) hσ hfork) hJ (a := (E, e, Φ)) ⟨hE, hΦ⟩
 
 end WeakestPre
 

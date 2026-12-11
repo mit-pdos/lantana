@@ -141,15 +141,23 @@ theorem dec_invP_label [HasRank P r] : dec D ⟨r, .inl (repr r P)⟩ = P :=
   dec_native HasRank.fits
 
 /-- A namespace with infinitely many names has a fresh name of rank `r` outside any list,
-admitting any label of rank `r`. -/
-theorem nspace_fresh (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
-    (hS : NSet.Subset (nspace r N) S) (x : LabelAt B U r) :
+admitting any label of rank `r` that depends on the local name. -/
+theorem nspace_fresh_dep (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+    (hS : NSet.Subset (nspace r N) S) (x : Name → LabelAt B U r) :
     ∀ l : List (IName I), ∃ k, k ∉ l ∧ S k ∧ nspace r N k ∧
-      admits (PROP := IProp I B U) k ⟨r, x⟩ := by
+      admits (PROP := IProp I B U) k ⟨r, x k.2⟩ := by
   intro l
   obtain ⟨i, hi, hNi⟩ := hN (l.map Prod.snd)
   exact ⟨(r, i), fun hl => hi (List.mem_map.mpr ⟨_, hl, rfl⟩), hS _ ⟨rfl, hNi⟩,
     ⟨rfl, hNi⟩, rfl⟩
+
+/-- A namespace with infinitely many names has a fresh name of rank `r` outside any list,
+admitting any label of rank `r` (`nspace_fresh_dep` at a constant label). -/
+theorem nspace_fresh (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+    (hS : NSet.Subset (nspace r N) S) (x : LabelAt B U r) :
+    ∀ l : List (IName I), ∃ k, k ∉ l ∧ S k ∧ nspace r N k ∧
+      admits (PROP := IProp I B U) k ⟨r, x⟩ :=
+  nspace_fresh_dep hN hS fun _ => x
 
 /-- Allocation: the body `P` gives the invariant `invP N P`, over any domain `S` that contains
 the names of rank `r` in `N`, for a namespace `N` with infinitely many names. -/
@@ -310,17 +318,6 @@ namespace. -/
 theorem invU_nspace (u : U (Carrier B U r)) :
     invU N r u ⊣⊢ iprop(∃ i, ⌜N i⌝ ∗ Registry.tag (r, i) ⟨r, .inr u⟩) :=
   inv_nspace _
-
-/-- A namespace with infinitely many names has a fresh name of rank `r` outside any list,
-admitting any label of rank `r` that depends on the local name. -/
-theorem nspace_fresh_dep (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
-    (hS : NSet.Subset (nspace r N) S) (x : Name → LabelAt B U r) :
-    ∀ l : List (IName I), ∃ k, k ∉ l ∧ S k ∧ nspace r N k ∧
-      admits (PROP := IProp I B U) k ⟨r, x k.2⟩ := by
-  intro l
-  obtain ⟨i, hi, hNi⟩ := hN (l.map Prod.snd)
-  exact ⟨(r, i), fun hl => hi (List.mem_map.mpr ⟨_, hl, rfl⟩), hS _ ⟨rfl, hNi⟩,
-    ⟨rfl, hNi⟩, rfl⟩
 
 /-- Name-dependent allocation of an application label: a fresh name `(r, i)` with `i` in the
 namespace `N` is registered with the application label `u i`, which may mention the local name

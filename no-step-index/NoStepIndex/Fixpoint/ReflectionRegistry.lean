@@ -24,7 +24,7 @@ The rest of the generic part of the Rocq proof of concept `SwitchCore.v`
 
 | Rocq (`SwitchCore.v`) | Lean |
 |---|---|
-| `runs` | `Runs` |
+| `runs` | `Runs` (`Lattice.lean`) |
 | `handler_safe`, `certificate` | `Registry.handlerSafe`, `Registry.Certificate` |
 | `cert_retained` | `Registry.Certificate.mem_of_runs` |
 | `exists_cert` | `Registry.handlerSafe_iff_exists_certificate` |
@@ -49,13 +49,6 @@ and propositions UpperCamelCase (`Certificate`, `DisjointNames`, `ProductJoin`).
 
 namespace NoStepIndex
 namespace Lattice
-
-/-- The states that a transition relation reaches from `start` in finitely many steps. -/
-inductive Runs {S : Type _} (step : S → S → Prop) (start : S) : S → Prop
-  | /-- The start is reached. -/
-    refl : Runs step start start
-  | /-- A step from a reached state reaches its target. -/
-    tail {a b : S} : Runs step start a → step a b → Runs step start b
 
 /-! ## A registry of handler certificates -/
 

@@ -132,12 +132,8 @@ inductive Step : U × U → U × U → Prop
   /-- An exchange: `(u, v) → (v, u')`. -/
   | exch {u u' v : U} : ¬M.term u → M.exch u u' → Step (u, v) (v, u')
 
-/-- Finite executions: the reflexive–transitive closure of `Step`. -/
-inductive Reach : U × U → U × U → Prop
-  /-- The empty execution. -/
-  | refl (s : U × U) : Reach s s
-  /-- An execution followed by one more step. -/
-  | tail {s t w : U × U} : Reach s t → M.Step t w → Reach s w
+/-- Finite executions: the reflexive–transitive closure of `Step` (`Lattice.Runs`). -/
+abbrev Reach (s t : U × U) : Prop := Runs M.Step s t
 
 /-- A bad state: the active packet is non-terminal and can immediately fault or is stuck. -/
 def Bad (s : U × U) : Prop := ¬M.term s.1 ∧ (M.fault s.1 ∨ ¬M.Enabled s.1)
@@ -182,21 +178,12 @@ structure ReturningPeer (b : U) : Prop where
 
 variable {M}
 
-/-- One step is an execution. -/
-theorem Reach.single {s t : U × U} (h : M.Step s t) : M.Reach s t := .tail (.refl s) h
-
-/-- Executions compose. -/
-theorem Reach.trans {s t w : U × U} (h₁ : M.Reach s t) (h₂ : M.Reach t w) : M.Reach s w := by
-  induction h₂ with
-  | refl => exact h₁
-  | tail _ h ih => exact .tail ih h
-
 /-- A state reached from a safe state is safe. -/
 theorem Safe.reach {s t : U × U} (hs : M.Safe s) (h : M.Reach s t) : M.Safe t :=
   fun w hw => hs w (h.trans hw)
 
 /-- A safe state is not bad. -/
-theorem Safe.not_bad {s : U × U} (hs : M.Safe s) : ¬M.Bad s := hs s (.refl s)
+theorem Safe.not_bad {s : U × U} (hs : M.Safe s) : ¬M.Bad s := hs s .refl
 
 /-! ## The two operators -/
 

@@ -1,4 +1,5 @@
 import NoStepIndex.Fixpoint.BIFix
+import NoStepIndex.Tower.Cut
 
 /-! # Linking through a mixed fixed point
 
@@ -18,7 +19,12 @@ point, and an interface operation by finitely many machine steps that end at a m
 point in the linked family `R ∗ thread` (the proof is coinduction on the machine level with that
 family, then induction on the inner least fixed point of the thread level). The resource `R`
 need not be persistent here: the hypotheses distribute it, which for a step that forks threads
-is where persistence is used. -/
+is where persistence is used.
+
+The last section places the mixed fixed point in the tower: it fits at a rank when its operators
+preserve fitting (`fits_mixedFix_of`), so a weakest precondition of this kind over a cut can be
+stored in an invariant (`fits_mixedFix_wpPre`). This file is a note: no file of the library
+imports it. -/
 
 namespace NoStepIndex
 open Iris BI
@@ -34,17 +40,16 @@ def mixedFix (F C : (A → PROP) → A → PROP) : A → PROP :=
 variable {F C : (A → PROP) → A → PROP}
 
 /-- The outer operator of the mixed fixed point is monotone. -/
-theorem mixedFix_mono (hF : Mono F) (hC : Mono C) :
+theorem mixedFix_mono (hC : Mono C) :
     Mono (fun W => lfp fun V (a : A) => iprop(F V a ∨ C W a)) :=
   fun W W' h a => lfp_mono (F := fun V a => iprop(F V a ∨ C W a))
-    (G := fun V a => iprop(F V a ∨ C W' a)) (fun _ _ hV a => or_mono (hF hV a) .rfl)
-    (fun _ a => or_mono .rfl (hC h a)) a
+    (G := fun V a => iprop(F V a ∨ C W' a)) (fun _ a => or_mono .rfl (hC h a)) a
 
 /-- The mixed fixed point unfolds to the least fixed point of its steps, ending at its named
 points. -/
-theorem mixedFix_unfold (hF : Mono F) (hC : Mono C) (a : A) :
+theorem mixedFix_unfold (hC : Mono C) (a : A) :
     mixedFix F C a ⊣⊢ lfp (fun V a => iprop(F V a ∨ C (mixedFix F C) a)) a :=
-  gfp_unfold (mixedFix_mono hF hC) a
+  gfp_unfold (mixedFix_mono hC) a
 
 /-- Coinduction for the mixed fixed point: a family from which finitely many steps reach a
 named point in the family is below the mixed fixed point. -/
@@ -57,7 +62,7 @@ theorem mixedFix_coind {Y : A → PROP} (h : ∀ a, Y a ⊢ lfp (fun V a => ipro
 thread named point by a machine named point (`hC`), and an interface operation by finitely many
 machine steps that end at a machine named point in the linked family `R ∗ thread` (`hJ`). -/
 theorem mixedFix_link {Ft Ct Jt Fh Ch : (A → PROP) → A → PROP} {R : PROP}
-    (hFt : Mono Ft) (hCt : Mono Ct) (hJt : Mono Jt) (hFh : Mono Fh)
+    (hCt : Mono Ct) (hJt : Mono Jt) (hFh : Mono Fh)
     (hF : ∀ V a, R ∗ Ft V a ⊢ Fh (fun a => iprop(R ∗ V a)) a)
     (hC : ∀ W a, R ∗ Ct W a ⊢ Ch (fun a => iprop(R ∗ W a)) a)
     (hJ : ∀ a, R ∗ Jt (mixedFix Ft fun W a => iprop(Ct W a ∨ Jt W a)) a ⊢
@@ -84,7 +89,7 @@ theorem mixedFix_link {Ft Ct Jt Fh Ch : (A → PROP) → A → PROP} {R : PROP}
         (wand_intro_left (hJ a)))
   exact mixedFix_coind (C := Ch)
     (Y := fun a => iprop(R ∗ mixedFix Ft (fun W a => iprop(Ct W a ∨ Jt W a)) a))
-    (fun a => (sep_mono_right (((mixedFix_unfold hFt hCJ a).1).trans (key a))).trans
+    (fun a => (sep_mono_right (((mixedFix_unfold hCJ a).1).trans (key a))).trans
       wand_elim_right) a
 
 /-! ## An interface operation in the inductive part
@@ -119,7 +124,7 @@ interface operation is implemented by one machine step into, with `R`, a thread-
 segment without interface operations (`hJ`), for instance a continuation taken out of an
 invariant where it was parked at that type. No named point is passed at the operation. -/
 theorem mixedFix_link_seg {Ft Ct Jt Fh Ch : (A → PROP) → A → PROP} {R : PROP}
-    (hFt : Mono Ft) (hCt : Mono Ct) (hJt : Mono Jt) (hFh : Mono Fh)
+    (hCt : Mono Ct) (hJt : Mono Jt) (hFh : Mono Fh)
     (hF : ∀ V a, R ∗ Ft V a ⊢ Fh (fun a => iprop(R ∗ V a)) a)
     (hC : ∀ W a, R ∗ Ct W a ⊢ Ch (fun a => iprop(R ∗ W a)) a)
     (hJ : ∀ a, R ∗ Jt (mixedFix Ft fun W a => iprop(Ct W a ∨ Jt W a)) a ⊢
@@ -127,7 +132,7 @@ theorem mixedFix_link_seg {Ft Ct Jt Fh Ch : (A → PROP) → A → PROP} {R : PR
         Ct (mixedFix Ft fun W a => iprop(Ct W a ∨ Jt W a)) a)) a)) a)
     (a : A) :
     R ∗ mixedFix Ft (fun W a => iprop(Ct W a ∨ Jt W a)) a ⊢ mixedFix Fh Ch a :=
-  mixedFix_link hFt hCt hJt hFh hF hC (fun a => (hJ a).trans <|
+  mixedFix_link hCt hJt hFh hF hC (fun a => (hJ a).trans <|
     (hFh (fun a => lfp_seg_link hFh hF hC _ a) a).trans <| or_intro_l.trans <|
       lfp_fold (F := fun V a => iprop(Fh V a ∨
         Ch (fun a => iprop(R ∗ mixedFix Ft (fun W a => iprop(Ct W a ∨ Jt W a)) a)) a))
@@ -148,8 +153,7 @@ theorem gfp_gfp_diag {G : (A → PROP) → (A → PROP) → A → PROP}
     (a : A) : gfp (fun W => gfp fun V => G V W) a ⊣⊢ gfp (fun X => G X X) a := by
   have hin : ∀ W, Mono (fun V => G V W) := fun W _ _ h a => hG h (fun _ => .rfl) a
   have hout : Mono (fun W => gfp fun V => G V W) := fun W W' h a =>
-    gfp_mono (F := fun V => G V W) (G := fun V => G V W') (hin W)
-      (fun X a => hG (fun _ => .rfl) h a) a
+    gfp_mono (F := fun V => G V W) (G := fun V => G V W') (fun X a => hG (fun _ => .rfl) h a) a
   have hdiag : Mono (fun X => G X X) := fun _ _ h a => hG h h a
   refine ⟨gfp_coind (fun a => ?_) a, gfp_coind (fun a => ?_) a⟩
   · exact ((gfp_unfold_1 hout a).trans (gfp_unfold_1 (hin _) a)).trans
@@ -158,3 +162,67 @@ theorem gfp_gfp_diag {G : (A → PROP) → (A → PROP) → A → PROP}
       (fun a => gfp_unfold_1 hdiag a) a
 
 end NoStepIndex
+
+/-! ## Fitting at a rank
+
+In the tower, a mixed fixed point fits at a rank `r` at the good indices when both of its
+operators preserve fitting there (`fits_mixedFix_of`, from the fixed-point lemmas of
+`NoStepIndex/Tower/FitsFix.lean`); so a weakest precondition of this kind over the cut at `b`,
+with the step functional `wpPre` as its step operator, fits at `b` (`fits_mixedFix_wpPre`). -/
+
+noncomputable section
+
+namespace NoStepIndex
+open Iris Iris.BI
+open Iris.ProgramLogic Iris.ProgramLogic.Language
+
+universe u
+
+section
+variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u} {r : I}
+  {A : Type _}
+
+/-- The mixed fixed point (inductive in the step operator `Fs`, coinductive in the operator `Cn`
+of named points) fits at `r` at every good index, if both operators preserve fitting at `r` on
+the good indices. -/
+theorem fits_mixedFix_of {Fs Cn : (A → IProp I B U) → (A → IProp I B U)} (G : A → Prop)
+    (hFm : Mono Fs) (hCm : Mono Cn)
+    (hF : ∀ X, (∀ a, G a → Fits r (X a)) → ∀ a, G a → Fits r (Fs X a))
+    (hC : ∀ X, (∀ a, G a → Fits r (X a)) → ∀ a, G a → Fits r (Cn X a)) {a : A}
+    (ha : G a) : Fits r (mixedFix Fs Cn a) :=
+  fits_gfp_of G (mixedFix_mono hCm)
+    (fun W hW _ ha => fits_lfp_of (F := fun V a => iprop(Fs V a ∨ Cn W a)) G
+      (fun _ _ h a => or_mono (hFm h a) .rfl)
+      (fun V hV a ha => (hF V hV a ha).or (hC W hW a ha)) ha) ha
+
+end
+
+section
+variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
+variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
+  [ProgramG (IProp I B U) State Val]
+variable {D : (r : I) → U (Carrier B U r) → IProp I B U} {b : I} {E : NSet (IName I)}
+  {e : Expr} {Φ : Val → IProp I B U}
+
+/-- A weakest precondition that is inductive in its steps and coinductive at named points (the
+mixed fixed point with the step functional `wpPre` as its step operator; the operator `C` of
+named points may include an interface), over the cut at `b`, with a mask below `b`, a
+postcondition that fits at `b` and program parameters that fit at `b`, fits at `b` if `C`
+preserves fitting at `b`: it can be stored in an invariant of rank `b`. -/
+theorem fits_mixedFix_wpPre [Stratified D]
+    {C : (NSet (IName I) × Expr × (Val → IProp I B U) → IProp I B U) →
+      NSet (IName I) × Expr × (Val → IProp I B U) → IProp I B U}
+    (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B U) σ))
+    (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B U) v)) (hJm : Mono C)
+    (hJ : ∀ X, (∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (X a)) →
+      ∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (C X a))
+    (hE : NSet.Subset E (cut b)) (hΦ : ∀ v, Fits b (Φ v)) :
+    Fits b (mixedFix (wpPre (cut b) (dec D)) C (E, e, Φ)) :=
+  fits_mixedFix_of (fun a => NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) wpPre_mono hJm
+    (fits_wpPre fits_wsat (NSet.Subset.refl _) hσ hfork) hJ (a := (E, e, Φ)) ⟨hE, hΦ⟩
+
+end
+
+end NoStepIndex
+
+end

@@ -57,10 +57,15 @@ end NSet
   reads its decoder only at the labels admitted by the names of `S`. -/
 class Registry (PROP : Type _) [BI PROP] [BIUpdate PROP]
     (Nm : outParam (Type _)) (K : outParam (Type _)) where
+  /-- `tag k c`: the name `k` is registered with the label `c`. -/
   tag : Nm → K → PROP
+  /-- `admits k c`: the name `k` may be registered with the label `c`. -/
   admits : Nm → K → Prop
+  /-- `ownE E`: the enabled tokens of the names in the mask `E`. -/
   ownE : NSet Nm → PROP
+  /-- `ownD k`: the disabled token of the name `k`. -/
   ownD : Nm → PROP
+  /-- `pend S A`: every name of the domain `S` outside `A` is still unregistered. -/
   pend : NSet Nm → NSet Nm → PROP
   tag_persistent (k : Nm) (c : K) : Persistent (tag k c)
   tag_agree {k : Nm} {c c' : K} : tag k c ∗ tag k c' ⊢ ⌜c = c'⌝

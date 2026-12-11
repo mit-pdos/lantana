@@ -81,27 +81,6 @@ theorem inv_mono {N N' : NSet Nm} {c : K} (h : NSet.Subset N N') :
     inv (PROP := PROP) N c ⊢ inv N' c :=
   exists_mono fun k => sep_mono_left (pure_mono (h k))
 
-/-- Allocate an invariant in the namespace `N` from its body `d c`. The freshness hypothesis
-asks for a name of the domain in `N` that admits `c`, outside any finite list. -/
-theorem inv_alloc {E N : NSet Nm} {c : K}
-    (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ N k ∧ admits (PROP := PROP) k c) :
-    d c ⊢ fupd S d E E (inv N c) := by
-  unfold fupd inv
-  iintro Hd ⟨Hw, HE⟩
-  imod ownI_alloc N hfresh $$ [Hw Hd] with ⟨%k, %hk, Hw, #Htag⟩
-  · isplitl [Hw]
-    · iexact Hw
-    · iexact Hd
-  imodintro
-  isplitl [Hw]
-  · iexact Hw
-  isplitl [HE]
-  · iexact HE
-  · iexists k
-    isplitr
-    · ipureintro; exact hk
-    · iexact Htag
-
 /-- Name-dependent allocation in the namespace `N` (in the style of Iris's
 `own_alloc_cofinite_dep`): the label `c k` may depend on the fresh name `k`, and the body
 `d (c k)` is established only once the name and its tag are known. The result is the tag itself,
@@ -124,6 +103,16 @@ theorem inv_alloc_dep {E N : NSet Nm} (c : Nm → K)
     isplitr
     · ipureintro; exact hk
     · iexact Htag
+
+/-- Allocate an invariant in the namespace `N` from its body `d c`. The freshness hypothesis
+asks for a name of the domain in `N` that admits `c`, outside any finite list. (`inv_alloc_dep`
+at a constant label.) -/
+theorem inv_alloc {E N : NSet Nm} {c : K}
+    (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ N k ∧ admits (PROP := PROP) k c) :
+    d c ⊢ fupd S d E E (inv N c) := by
+  refine Entails.trans ?_ (inv_alloc_dep (fun _ => c) hfresh)
+  iintro Hd %_ %_ _
+  iexact Hd
 
 /-- Allocate an invariant in the namespace `N`, enabled in the mask `E`, open: the fresh name is
 registered with the label `c`, and the body `d c` is given only when it is closed. -/

@@ -373,11 +373,11 @@ open LookupExamples (LookupU)
 /-- The decoders assembled by a sum of label libraries in `Examples/LabelSum.lean`, at the base
 camera of the queue, are stratified and solve the sum of the two open blocks. -/
 example {I : Type} [Rank I] : Stratified (savedLookupGfp (I := I) (B := QBase)) ∧
-    savedLookupBlock.Ambient (savedLookupGfp (I := I) (B := QBase)) :=
+    savedLookupBlock.IsFixedPoint (savedLookupGfp (I := I) (B := QBase)) :=
   ⟨inferInstance, inferInstance⟩
 
 variable [InvGS I QBase SavedLookupU]
-  [savedLookupBlock.Ambient (InvGS.interp (I := I) (B := QBase) (U := SavedLookupU))]
+  [savedLookupBlock.IsFixedPoint (InvGS.interp (I := I) (B := QBase) (U := SavedLookupU))]
   {r₀ r b : I} {N₀ N Nq Nl : Name → Prop} {P : QProp I SavedLookupU} [HasRank P r₀]
 
 /-- **One world, the program and two label libraries.** At a decoder of the development that
@@ -417,8 +417,9 @@ theorem main3_safe_labels (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&main3V) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → result3 v) := by
   letI : InvGS Nat QBase SavedLookupU := ⟨savedLookupGfp⟩
-  haveI : savedLookupBlock.Ambient (InvGS.interp (I := Nat) (B := QBase) (U := SavedLookupU)) :=
-    inferInstanceAs (savedLookupBlock.Ambient (savedLookupGfp (I := Nat) (B := QBase)))
+  haveI : savedLookupBlock.IsFixedPoint
+      (InvGS.interp (I := Nat) (B := QBase) (U := SavedLookupU)) :=
+    inferInstanceAs (savedLookupBlock.IsFixedPoint (savedLookupGfp (I := Nat) (B := QBase)))
   have hx : ✓ ((HeapCam.auth (heapOf default), unit) : QBase) :=
     ⟨HeapCam.auth_valid _, unit_valid⟩
   refine pwpAt_adequacy (U := SavedLookupU) (b := 2) (φ := result3) hx .rfl ?_ es' σ' hsteps

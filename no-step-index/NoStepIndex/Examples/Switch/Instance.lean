@@ -795,19 +795,13 @@ theorem lowerRecord_processAbi_empty : lowerRecord processAbi (fun _ => False) =
     fun ⟨r, hp⟩ => ⟨r, hp, fun _ ht => False.elim ht.2⟩⟩
 
 /-- At the record level, the greatest fixed point of the composed lower role operators selects
-the vacuous pair: every packed process record and no scheduler record. -/
+the vacuous pair: every packed process record and no scheduler record (`gfpPair_eq_of_eq_cross`:
+the process role admits only packed records). -/
 theorem gfpPair_lowerRecord :
-    gfpPair (lowerRecord processAbi) (lowerRecord schedulerAbi) = (packable, fun _ => False) := by
-  have hgfp : (gfp fun x => lowerRecord processAbi (lowerRecord schedulerAbi x)) = packable := by
-    refine le_antisymm (le_trans (gfp_unfold_le (monotone_comp_of_antitone
-      (antitone_lowerRecord _) (antitone_lowerRecord _))) fun _ ⟨r, hp, _⟩ => ⟨r, hp⟩)
-      (gfp_coind (le_of_eq ?_))
-    show packable = lowerRecord processAbi (lowerRecord schedulerAbi packable)
-    rw [lowerRecord_schedulerAbi_packable, lowerRecord_processAbi_empty]
-  refine Prod.ext hgfp ?_
-  show lowerRecord schedulerAbi (gfp fun x => lowerRecord processAbi (lowerRecord schedulerAbi x))
-    = _
-  rw [hgfp, lowerRecord_schedulerAbi_packable]
+    gfpPair (lowerRecord processAbi) (lowerRecord schedulerAbi) = (packable, fun _ => False) :=
+  gfpPair_eq_of_eq_cross (antitone_lowerRecord _)
+    (eq_cross_iff.2 ⟨lowerRecord_processAbi_empty.symm, lowerRecord_schedulerAbi_packable.symm⟩)
+    fun _ _ ⟨r, hp, _⟩ => ⟨r, hp⟩
 
 /-- The upper greatest fixed point pair is the lift of the lower one (`gfpPair_preimage`, Rocq's
 `paired_role_transfer`). -/

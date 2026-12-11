@@ -10,9 +10,10 @@ lattices is below a judgment `gpaco F₂ clo₂ r g` (`Fixpoint/GPaco.lean`):
   `gfp F₁` (and `g`). No property of `ρ` is needed; `gfp_sim_param` is the parametric form,
   with one step of `F₁` simulated into `gpaco F₂ clo₂ r (ρ x)` for every `x`.
 * **From another `gpaco`** (`gpaco_sim`): for a left adjoint `ρ` (a Galois connection
-  `ρ x ≤ y ↔ x ≤ ρ' y`) that maps the closure `clo₁` into `clo₂` and one step of `F₁` into
-  `gpaco F₂ clo₂ r₂ (ρ x)`, the image of `gpaco F₁ clo₁ r₁ g₁` is below `gpaco F₂ clo₂ r₂ g₂`
-  as soon as the image of `r₁` is below the target and the image of `g₁` below `g₂`.
+  `ρ x ≤ y ↔ x ≤ ρ' y`, `GaloisConnection ρ ρ'` of `NoStepIndex/Fixpoint/Lattice.lean`) that
+  maps the closure `clo₁` into `clo₂` and one step of `F₁` into `gpaco F₂ clo₂ r₂ (ρ x)`, the
+  image of `gpaco F₁ clo₁ r₁ g₁` is below `gpaco F₂ clo₂ r₂ g₂` as soon as the image of `r₁` is
+  below the target and the image of `g₁` below `g₂`.
 * **From a `gpaco` at the empty hypotheses** (`gpaco_bot_sim`): for a left adjoint `ρ` that maps
   `clo₁` into `clo₂`, the image of `P = gpaco F₁ clo₁ ⊥ ⊥` is below `gpaco F₂ clo₂ r g` if the
   image of one step from `P` itself is below the judgment at every guarded hypothesis `g'` that
@@ -67,18 +68,9 @@ section gpacoSim
 variable {F₁ clo₁ : L₁ → L₁} {F₂ clo₂ : L₂ → L₂} {ρ : L₁ → L₂} {ρ' : L₂ → L₁}
   {r₁ g₁ : L₁} {r₂ g₂ : L₂}
 
-/-- A left adjoint is monotone. -/
-theorem monotone_of_galois (hρ : ∀ x y, ρ x ≤ y ↔ x ≤ ρ' y) : Monotone ρ :=
-  fun x y h => (hρ x (ρ y)).2 (le_trans h ((hρ y (ρ y)).1 (le_refl _)))
-
-/-- A left adjoint preserves binary joins, as an upper bound. -/
-theorem galois_sup_le (hρ : ∀ x y, ρ x ≤ y ↔ x ≤ ρ' y) {x y : L₁} {z : L₂}
-    (hx : ρ x ≤ z) (hy : ρ y ≤ z) : ρ (x ⊔ y) ≤ z :=
-  (hρ _ z).2 (sup_le ((hρ x z).1 hx) ((hρ y z).1 hy))
-
 /-- The image of the closure `rclo clo₁ y` is below every `clo₂`-closed `Z` above the image of
 `y`, if `ρ` maps `clo₁` into `clo₂`. -/
-theorem galois_rclo_le (hρ : ∀ x y, ρ x ≤ y ↔ x ≤ ρ' y) (hclo₂ : Monotone clo₂)
+theorem galois_rclo_le (hρ : GaloisConnection ρ ρ') (hclo₂ : Monotone clo₂)
     (hclo : ∀ x, ρ (clo₁ x) ≤ clo₂ (ρ x)) {y : L₁} {Z : L₂} (hZ : clo₂ Z ≤ Z) (hy : ρ y ≤ Z) :
     ρ (rclo clo₁ y) ≤ Z :=
   (hρ _ Z).2 <| rclo_ind ((hρ y Z).1 hy) <| (hρ _ Z).1 <|
@@ -92,7 +84,7 @@ left adjoint maps the closure `clo₁` into `clo₂` (`hclo`) and one step of `F
 parameterized fixed point inside `gpaco F₁ clo₁ r₁ g₁`; the latter by `gpaco_cofix` with that
 image as the candidate, and `gpaco_gpaco`. -/
 theorem gpaco_sim (hF₁ : Monotone F₁) (hF₂ : Monotone F₂) (hclo₂ : Monotone clo₂)
-    (hρ : ∀ x y, ρ x ≤ y ↔ x ≤ ρ' y)
+    (hρ : GaloisConnection ρ ρ')
     (hclo : ∀ x, ρ (clo₁ x) ≤ clo₂ (ρ x))
     (hstep : ∀ x, ρ (F₁ x) ≤ gpaco F₂ clo₂ r₂ (ρ x))
     (hr : ρ r₁ ≤ gpaco F₂ clo₂ r₂ g₂) (hg : ρ g₁ ≤ g₂) :
@@ -135,7 +127,7 @@ below `gpaco F₂ clo₂ r₂ g'` for every `g' ≥ g₂` that contains the imag
 of `clo₁` with `F₁` is asked. (`gpaco_cofix` with the image of `P` as the candidate, `P` below
 the closure of its step, and the target closed under `clo₂`.) -/
 theorem gpaco_bot_sim (hF₁ : Monotone F₁) (hF₂ : Monotone F₂) (hclo₂ : Monotone clo₂)
-    (hρ : ∀ x y, ρ x ≤ y ↔ x ≤ ρ' y)
+    (hρ : GaloisConnection ρ ρ')
     (hclo : ∀ x, ρ (clo₁ x) ≤ clo₂ (ρ x))
     (h : ∀ g', g₂ ≤ g' → ρ (gpaco F₁ clo₁ ⊥ ⊥) ≤ g' →
       ρ (F₁ (gpaco F₁ clo₁ ⊥ ⊥)) ≤ gpaco F₂ clo₂ r₂ g') :

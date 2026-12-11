@@ -20,8 +20,12 @@ certificates, its spatial shell and its rigid-wand counterexample are in
 * *Paired roles* (§2.5). For antitone `A : M → L` and `B : L → M`, `gfpPair A B` is the exact pair
   selected by the greatest fixed point of the round trip `A ∘ B` (`gfpPair_eq_cross`); it is the
   greatest exact pair in the first role and the least in the second (`le_gfpPair_of_eq_cross`),
-  so it is extremal, not anchored. Its descent along two projections is `gfpPair_preimage`, from
-  the seed's `gfp_preimage`.
+  so it is extremal, not anchored, and may be vacuous: an exact pair whose first role is above
+  every value of `A` is `gfpPair A B` (`gfpPair_eq_of_eq_cross`). Dually `lfpPair A B`, from the
+  least fixed point, is the least exact pair in the first role and the greatest in the second
+  (`lfpPair_eq_cross`, `lfpPair_le_of_eq_cross`), and every exact pair lies between the two
+  (`eq_cross_between`). The descent of `gfpPair` along two projections is `gfpPair_preimage`,
+  from the seed's `gfp_preimage`.
 * *Descent of an anchored pair* (§2.6 with Theorem 1 for two roles). `Anchored.of_descent`: upper
   role operators that commute with the lifts of lower ones, a lower exact pair, and two upper
   anchors in the lifted pair that are sufficient make the lifted pair anchored. With
@@ -41,7 +45,7 @@ certificates, its spatial shell and its rigid-wand counterexample are in
 | `process_unfold`, `scheduler_unfold` | `gfpPair_eq_cross` (with `eq_cross_iff`) |
 | `anti_congr` | `congrArg` (sets are compared by equality) |
 | `paired_role_transfer` | `gfpPair_preimage` |
-| — | `allTests_and_eq_passes`, `le_gfpPair_of_eq_cross` |
+| — | `allTests_and_eq_passes`, `le_gfpPair_of_eq_cross`, `gfpPair_eq_of_eq_cross` |
 | — | `eq_cross_preimage`, `Anchored.of_descent` |
 
 Naming: sets `α → Prop` and set-valued maps (`allTests`, `gfpPair`) are lowerCamelCase, as the
@@ -115,13 +119,14 @@ theorem gfp_apply_iff {α : Type _} {F : (α → Prop) → α → Prop} {a : α}
 /-! ## Paired roles (§2.5) -/
 
 section Pair
-variable {L M : Type _} [CompleteLattice L] [PartialOrder M] {A : M → L} {B : L → M}
+variable {L M : Type _} [CompleteLattice L] [LE M] [Std.IsPartialOrder M] {A : M → L} {B : L → M}
 
 /-- The exact pair of two roles selected by the greatest fixed point of the round trip (§2.5):
 the first role is `gfp (A ∘ B)`, the second its image under `B`. -/
 def gfpPair (A : M → L) (B : L → M) : L × M :=
   (gfp fun x => A (B x), B (gfp fun x => A (B x)))
 
+omit [Std.IsPartialOrder M] in
 /-- For antitone roles, `gfpPair` is an exact pair: a fixed point of the joint operator. -/
 theorem gfpPair_eq_cross (hA : Antitone A) (hB : Antitone B) :
     gfpPair A B = cross A B (gfpPair A B) :=
@@ -135,6 +140,44 @@ theorem le_gfpPair_of_eq_cross (hB : Antitone B) {p : L × M} (hp : p = cross A 
   have h1 : p.1 ≤ gfp fun x => A (B x) :=
     le_gfp_of_eq (show A (B p.1) = p.1 by rw [← h.2, ← h.1])
   ⟨h1, le_trans (hB h1) (ge_of_eq h.2)⟩
+
+/-- A vacuous exact pair is `gfpPair`: an exact pair whose first role is above every value of the
+first role operator (for instance, everything that role admits) is the pair selected by the
+greatest fixed point. -/
+theorem gfpPair_eq_of_eq_cross (hB : Antitone B) {p : L × M} (hp : p = cross A B p)
+    (h : ∀ y, A y ≤ p.1) : gfpPair A B = p := by
+  have h1 : (gfpPair A B).1 = p.1 :=
+    le_antisymm (sSup_le fun _ hx => le_trans hx (h _)) (le_gfpPair_of_eq_cross hB hp).1
+  refine Prod.ext h1 ?_
+  show B (gfpPair A B).1 = p.2
+  rw [h1, (eq_cross_iff.1 hp).2]
+
+/-- The exact pair of two roles selected by the least fixed point of the round trip, the
+counterpart of `gfpPair`. -/
+def lfpPair (A : M → L) (B : L → M) : L × M :=
+  (lfp fun x => A (B x), B (lfp fun x => A (B x)))
+
+omit [Std.IsPartialOrder M] in
+/-- For antitone roles, `lfpPair` is an exact pair. -/
+theorem lfpPair_eq_cross (hA : Antitone A) (hB : Antitone B) :
+    lfpPair A B = cross A B (lfpPair A B) :=
+  eq_cross_of_eq (lfp_unfold (monotone_comp_of_antitone hA hB))
+
+/-- `lfpPair` is the least exact pair in the first role and the greatest in the second. -/
+theorem lfpPair_le_of_eq_cross (hB : Antitone B) {p : L × M} (hp : p = cross A B p) :
+    (lfpPair A B).1 ≤ p.1 ∧ p.2 ≤ (lfpPair A B).2 :=
+  have h := eq_cross_iff.1 hp
+  have h1 : (lfp fun x => A (B x)) ≤ p.1 :=
+    lfp_le_of_eq (show A (B p.1) = p.1 by rw [← h.2, ← h.1])
+  ⟨h1, le_trans (le_of_eq h.2) (hB h1)⟩
+
+/-- Every exact pair lies between `lfpPair` and `gfpPair` in the first role, and between
+`gfpPair` and `lfpPair` in the second (§2.5 of note 3). -/
+theorem eq_cross_between (hB : Antitone B) {p : L × M} (hp : p = cross A B p) :
+    ((lfpPair A B).1 ≤ p.1 ∧ p.1 ≤ (gfpPair A B).1) ∧
+      ((gfpPair A B).2 ≤ p.2 ∧ p.2 ≤ (lfpPair A B).2) :=
+  ⟨⟨(lfpPair_le_of_eq_cross hB hp).1, (le_gfpPair_of_eq_cross hB hp).1⟩,
+    ⟨(le_gfpPair_of_eq_cross hB hp).2, (lfpPair_le_of_eq_cross hB hp).2⟩⟩
 
 end Pair
 

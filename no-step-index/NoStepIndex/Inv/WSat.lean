@@ -43,6 +43,24 @@ theorem wsat_eq (S : NSet Nm) (d : K → PROP) :
       [∗list] k ∈ l, wsatEntry d k) := rfl
 
 omit [BIAffine PROP] in
+/-- With no name registered yet, world satisfaction over a domain `S` is the pending cells of all
+of `S`. -/
+theorem wsat_of_pend {S : NSet Nm} {d : K → PROP} :
+    pend (PROP := PROP) S NSet.empty ⊢ wsat S d := by
+  rw [wsat_eq]
+  iintro Hp
+  iexists []
+  isplitr
+  · ipureintro
+    exact ⟨List.nodup_nil, fun _ h => nomatch h⟩
+  isplitl [Hp]
+  · iapply pend_congr ?_ $$ Hp
+    intro k _
+    simp [NSet.empty]
+  · iapply bigSepL_nil.2
+    iempintro
+
+omit [BIAffine PROP] in
 /-- Two enabled tokens of the same name are contradictory. -/
 theorem ownE_single_twice (k : Nm) :
     ownE (PROP := PROP) (NSet.single k) ∗ ownE (NSet.single k) ⊢ False :=
@@ -112,42 +130,6 @@ theorem ownI_close {S : NSet Nm} {d : K → PROP} {k : Nm} {c : K} (hk : S k) :
       ileft; isplitl [Hd] <;> iassumption
     · iassumption
 
-/-- Allocation: register a fresh name `k` of the domain, satisfying `φ`, with the label `c`,
-storing the body `d c`. Freshness is relative to any finite list of names. -/
-theorem ownI_alloc {S : NSet Nm} {d : K → PROP} {c : K} (φ : Nm → Prop)
-    (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ φ k ∧ admits (PROP := PROP) k c) :
-    wsat S d ∗ d c ⊢ |==> ∃ k, ⌜φ k⌝ ∗ wsat S d ∗ tag k c := by
-  rw [wsat_eq]
-  iintro ⟨⟨%l, %hl, Hpend, Hl⟩, Hd⟩
-  obtain ⟨k, hkl, hkS, hφ, hadm⟩ := hfresh l
-  imod pend_alloc (A := (· ∈ l)) hkS hkl hadm $$ Hpend with ⟨Hpend, #Htag, HD⟩
-  imodintro
-  iexists k
-  isplitr
-  · ipureintro; exact hφ
-  isplitl
-  · iexists k :: l
-    isplitr
-    · ipureintro
-      refine ⟨List.nodup_cons.mpr ⟨hkl, hl.1⟩, ?_⟩
-      intro k' hk'
-      rcases List.mem_cons.mp hk' with rfl | hk'
-      · exact hkS
-      · exact hl.2 k' hk'
-    isplitl [Hpend]
-    · iapply pend_congr ?_ $$ Hpend
-      intro k' _
-      simp only [NSet.union, NSet.single, List.mem_cons]
-      exact Or.comm
-    iapply bigSepL_cons.2
-    isplitl [Hd HD]
-    · iexists c
-      isplitr
-      · iassumption
-      ileft; isplitl [Hd] <;> iassumption
-    · iexact Hl
-  · iassumption
-
 /-- Name-dependent allocation (in the style of Iris's `own_alloc_cofinite_dep`): register a fresh
 name `k` of the domain, satisfying `φ`, with a label `c k` that may depend on the name. The body
 `d (c k)` is established *after* the name and its tag are known, from the wand, which may use
@@ -188,6 +170,19 @@ theorem ownI_alloc_dep {S : NSet Nm} {d : K → PROP} (c : Nm → K) (φ : Nm �
     · iexact Hl
   · iassumption
 
+/-- Allocation: register a fresh name `k` of the domain, satisfying `φ`, with the label `c`,
+storing the body `d c`. Freshness is relative to any finite list of names. (`ownI_alloc_dep` at
+a constant label.) -/
+theorem ownI_alloc {S : NSet Nm} {d : K → PROP} {c : K} (φ : Nm → Prop)
+    (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ φ k ∧ admits (PROP := PROP) k c) :
+    wsat S d ∗ d c ⊢ |==> ∃ k, ⌜φ k⌝ ∗ wsat S d ∗ tag k c := by
+  iintro ⟨Hw, Hd⟩
+  iapply ownI_alloc_dep (fun _ => c) φ hfresh
+  isplitl [Hw]
+  · iexact Hw
+  · iintro %_ %_ _
+    iexact Hd
+
 /-- Allocation of an open invariant: register a fresh name `k` of the domain, satisfying `φ`,
 with the label `c`, whose body is supplied later (by closing it with `ownI_close`). -/
 theorem ownI_alloc_open {S : NSet Nm} {d : K → PROP} {c : K} (φ : Nm → Prop)
@@ -224,20 +219,6 @@ theorem ownI_alloc_open {S : NSet Nm} {d : K → PROP} {c : K} (φ : Nm → Prop
       iright; iassumption
     · iexact Hl
   · isplitr <;> iassumption
-
-omit [BIAffine PROP] in
-/-- World satisfaction is monotone in the decoder. -/
-theorem wsat_mono {S : NSet Nm} {d d' : K → PROP} (h : ∀ c, d c ⊢ d' c) :
-    wsat S d ⊢ wsat S d' := by
-  rw [wsat_eq, wsat_eq]
-  refine exists_mono fun l => sep_mono_right <| sep_mono_right <| bigSepL_mono_of_forall ?_
-  exact exists_mono fun c => sep_mono_right <| or_mono (sep_mono_left (h c)) .rfl
-
-omit [BIAffine PROP] in
-/-- World satisfaction depends on the decoder only up to equivalence. -/
-theorem wsat_congr {S : NSet Nm} {d d' : K → PROP} (h : ∀ c, d c ⊣⊢ d' c) :
-    wsat S d ⊣⊢ wsat S d' :=
-  ⟨wsat_mono fun c => (h c).1, wsat_mono fun c => (h c).2⟩
 
 /-! ## Locality of the decoder
 
@@ -291,6 +272,14 @@ theorem wsat_mono_on (h : ∀ k c, S k → Registry.admits (PROP := PROP) k c �
 of `S`, up to equivalence. -/
 theorem wsat_congr_on (h : DecAgree S d d') : wsat S d ⊣⊢ wsat S d' :=
   ⟨wsat_mono_on fun k c hk ha => (h k c hk ha).1, wsat_mono_on fun k c hk ha => (h k c hk ha).2⟩
+
+/-- World satisfaction is monotone in the decoder. -/
+theorem wsat_mono (h : ∀ c, d c ⊢ d' c) : wsat S d ⊢ wsat S d' :=
+  wsat_mono_on fun _ c _ _ => h c
+
+/-- World satisfaction depends on the decoder only up to equivalence. -/
+theorem wsat_congr (h : ∀ c, d c ⊣⊢ d' c) : wsat S d ⊣⊢ wsat S d' :=
+  wsat_congr_on (DecAgree.of_forall h)
 
 end DecAgree
 

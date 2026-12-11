@@ -1,3 +1,4 @@
+import NoStepIndex.Fixpoint.Lattice
 import NoStepIndex.Tower.RankLe
 
 /-! # The floor of a proposition at a rank
@@ -11,12 +12,14 @@ quantifies over all propositions, is stored at rank `s` as its floor.
 (`floor_holds_sect`): `floor s P` holds at a valid `w` exactly when `P` holds at
 `sect s (proj s w)`, the world with the base and the registries of rank below `s` of `w` and unit
 registries from `s` on. The truncation is a morphism below the identity, so the floor is an
-*interior operator* (a comonad that is idempotent: `floor_elim`, `floor_idem`, `floor_mono`).
+*interior operator* (a comonad that is idempotent: `floor_elim`, `floor_idem`, `floor_mono`;
+`isInteriorOperator_floor`).
 
 **Laws.** The floor commutes, as an equivalence, with `∧`, `∨`, `∀`, `∃`, `∗`, `<pers>`,
 `<affine>` and `□` (`floor_and`, `floor_or`, `floor_forall`, `floor_exists`, `floor_sep`,
-`floor_persistently`, `floor_affinely`, `floor_intuitionistically`), and is the identity on what
-fits (`floor_of_fits`; `floor_emp`, `floor_pure`, `floor_true`, `floor_idem`). With `→` and `-∗` it
+`floor_persistently`, `floor_affinely`, `floor_intuitionistically`), and is the identity on
+exactly what fits (`floor_of_fits`, `fits_iff_floor_eq`; `floor_emp`, `floor_pure`, `floor_true`,
+`floor_idem`). With `→` and `-∗` it
 commutes in one direction only: `floor s (P -∗ Q) ⊢ floor s P -∗ floor s Q` (`floor_wand`,
 `floor_imp`). The converse fails, and not only because the right-hand side need not fit: a wand
 tests all extensions of the world, the floor of a wand only those of the truncated world, and an
@@ -100,6 +103,11 @@ theorem floor_intro (hΓ : Fits s Γ) (h : Γ ⊢ P) : Γ ⊢ floor s P := fun w
 
 theorem floor_of_fits (hP : Fits s P) : floor s P = P := lift_repr hP
 
+/-- A proposition fits at `s` exactly when it is its own floor at `s`: the propositions that fit
+at `s` are the fixed points of the floor. -/
+theorem fits_iff_floor_eq : Fits s P ↔ floor s P = P :=
+  ⟨floor_of_fits, fun h => h ▸ fits_floor⟩
+
 theorem floor_mono (h : P ⊢ Q) : floor s P ⊢ floor s Q :=
   floor_intro fits_floor (floor_elim.trans h)
 
@@ -121,6 +129,13 @@ instance floor_persistent [Persistent P] : Persistent (floor s P) where
 
 /-- Idempotence (an equality: the floor fits). -/
 theorem floor_idem : floor s (floor s P) = floor s P := floor_of_fits fits_floor
+
+/-- The floor at `s` is an interior operator for entailment: monotone (`floor_mono`),
+deflationary (`floor_elim`) and idempotent (`floor_idem`). Its fixed points are the propositions
+that fit at `s` (`fits_iff_floor_eq`). -/
+theorem isInteriorOperator_floor (s : I) :
+    Lattice.IsInteriorOperator (floor s : IProp I B U → IProp I B U) :=
+  ⟨fun _ _ h => floor_mono h, fun _ => floor_elim, fun _ => floor_idem⟩
 
 /-- What fits is its own floor: `emp`. -/
 theorem floor_emp : floor s (iprop(emp) : IProp I B U) = iprop(emp) := floor_of_fits (fits_emp s)

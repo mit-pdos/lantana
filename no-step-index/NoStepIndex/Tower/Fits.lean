@@ -259,12 +259,20 @@ theorem Fits.bupd (hP : Fits r P) : Fits r iprop(|==> P) := by
   have := proj_valid (r := r) hxf
   rwa [proj_op, proj_sect] at this
 
-/-- The big separating conjunction over a list. -/
-theorem Fits.bigSepL {A : Type _} {Φ : Nat → A → IProp I B U} {l : List A}
-    (h : ∀ k x, Fits r (Φ k x)) : Fits r ([∗list] k ↦ x ∈ l, Φ k x) := by
+/-- The big separating conjunction over a list, when each conjunct for a member of the list
+fits. -/
+theorem Fits.bigSepL_mem {A : Type _} {Φ : Nat → A → IProp I B U} {l : List A}
+    (h : ∀ k x, x ∈ l → Fits r (Φ k x)) : Fits r ([∗list] k ↦ x ∈ l, Φ k x) := by
   induction l generalizing Φ with
   | nil => exact fits_emp r
-  | cons x xs ih => exact (h 0 x).sep (ih fun k y => h (k + 1) y)
+  | cons x xs ih =>
+    exact (h 0 x List.mem_cons_self).sep
+      (ih fun k y hy => h (k + 1) y (List.mem_cons_of_mem x hy))
+
+/-- The big separating conjunction over a list. -/
+theorem Fits.bigSepL {A : Type _} {Φ : Nat → A → IProp I B U} {l : List A}
+    (h : ∀ k x, Fits r (Φ k x)) : Fits r ([∗list] k ↦ x ∈ l, Φ k x) :=
+  Fits.bigSepL_mem fun k x _ => h k x
 
 /-- The big separating conjunction over a finite map. -/
 theorem Fits.bigSepM {K V : Type _} {M : Type _ → Type _} [Std.LawfulFiniteMap M K]
@@ -306,16 +314,6 @@ theorem fits_pure_and (h : φ → Fits r P) : Fits r iprop(⌜φ⌝ ∧ P) := by
   · exact (fits_pure r φ).and (h hφ)
   · exact fits_of_forall_not_holds
       (fun _ hw => hφ (Pred.pure_holds.mp (Pred.and_holds.mp hw).1).1) r
-
-/-- The big separating conjunction over a list, when each conjunct for a member of the list
-fits. -/
-theorem Fits.bigSepL_mem {A : Type _} {Φ : Nat → A → IProp I B U} {l : List A}
-    (h : ∀ k x, x ∈ l → Fits r (Φ k x)) : Fits r ([∗list] k ↦ x ∈ l, Φ k x) := by
-  induction l generalizing Φ with
-  | nil => exact fits_emp r
-  | cons x xs ih =>
-    exact (h 0 x List.mem_cons_self).sep
-      (ih fun k y hy => h (k + 1) y (List.mem_cons_of_mem x hy))
 
 end Guards
 

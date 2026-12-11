@@ -10,8 +10,8 @@ development of that note builds on.
   `d = C d = C t` (`Anchored.eq_apply`, `Anchored.eq_apply_anchor`); `d` is the greatest `x` with
   `t ≤ x ≤ C x` (`Anchored.le_of_le_apply`) and the only fixed point of `C` above `t`
   (`Anchored.eq_of_eq_apply`); whatever lies between `d` and `C d` is `d`
-  (`Anchored.eq_of_le_of_le_apply`). The two ways to use it are `anchored_apply` (start with the tests
-  `t`, put `d = C t`) and the structure itself (start with an independently described `d`).
+  (`Anchored.eq_of_le_of_le_apply`). The two ways to use it are `anchored_apply` (start with the
+  tests `t`, put `d = C t`) and the structure itself (start with an independently described `d`).
 * Corollary 2 (§2.2). A greatest fixed point as the candidate: `anchored_gfp`.
 * Two roles (§2.5). Antitone `A : M → L` and `B : L → M` are one antitone map `cross A B` on the
   product, whose fixed points are the exact pairs `x = A y`, `y = B x` (`eq_cross_iff`). Theorem 1
@@ -21,9 +21,11 @@ development of that note builds on.
 * The relational operator (§1.2). `passes R X` is the set of the objects that pass every test in
   `X`; it is antitone (`antitone_passes`).
 * Descent of a positive definition along a projection (§2.6). With `preimage π` the inverse
-  image, `F (preimage π X) = preimage π (F₀ X)` for every `X` gives
+  image, which preserves arbitrary intersections and unions (`preservesSInf_preimage`,
+  `preservesSSup_preimage`), `F (preimage π X) = preimage π (F₀ X)` for every `X` gives
   `gfp F = preimage π (gfp F₀)` and `lfp F = preimage π (lfp F₀)` (`gfp_preimage`,
-  `lfp_preimage`). -/
+  `lfp_preimage`: the map form of Knaster–Tarski, `gfp_eq_map` and `lfp_eq_map` of
+  `NoStepIndex/Fixpoint/Lattice.lean`). -/
 
 namespace NoStepIndex
 namespace Lattice
@@ -31,7 +33,7 @@ namespace Lattice
 /-! ## Theorem 1 (§1.1) -/
 
 section Poset
-variable {L : Type _} [PartialOrder L] {C : L → L} {t d x : L}
+variable {L : Type _} [LE L] [Std.IsPartialOrder L] {C : L → L} {t d x : L}
 
 /-- The hypotheses of Theorem 1 for the equation `d = C d` with the chosen lower bound `t`. -/
 structure Anchored (C : L → L) (t d : L) : Prop where
@@ -112,29 +114,6 @@ end Coinductive
 section Prod
 variable {L M : Type _}
 
-/-- The product of two partial orders, ordered componentwise. -/
-instance instPartialOrderProd [PartialOrder L] [PartialOrder M] : PartialOrder (L × M) where
-  le p q := p.1 ≤ q.1 ∧ p.2 ≤ q.2
-  le_refl p := ⟨le_refl p.1, le_refl p.2⟩
-  le_trans h₁ h₂ := ⟨le_trans h₁.1 h₂.1, le_trans h₁.2 h₂.2⟩
-  le_antisymm h₁ h₂ := Prod.ext (le_antisymm h₁.1 h₂.1) (le_antisymm h₁.2 h₂.2)
-
-theorem prod_le_iff [PartialOrder L] [PartialOrder M] {p q : L × M} :
-    p ≤ q ↔ p.1 ≤ q.1 ∧ p.2 ≤ q.2 := .rfl
-
-/-- The product of two complete lattices. -/
-instance instCompleteLatticeProd [CompleteLattice L] [CompleteLattice M] :
-    CompleteLattice (L × M) where
-  toPartialOrder := instPartialOrderProd
-  sInf s := (sInf fun x => ∃ p, s p ∧ p.1 = x, sInf fun y => ∃ p, s p ∧ p.2 = y)
-  sInf_le hs := ⟨sInf_le ⟨_, hs, rfl⟩, sInf_le ⟨_, hs, rfl⟩⟩
-  le_sInf h := ⟨le_sInf fun _ ⟨p, hp, e⟩ => e ▸ (h p hp).1,
-    le_sInf fun _ ⟨p, hp, e⟩ => e ▸ (h p hp).2⟩
-  sSup s := (sSup fun x => ∃ p, s p ∧ p.1 = x, sSup fun y => ∃ p, s p ∧ p.2 = y)
-  le_sSup hs := ⟨le_sSup ⟨_, hs, rfl⟩, le_sSup ⟨_, hs, rfl⟩⟩
-  sSup_le h := ⟨sSup_le fun _ ⟨p, hp, e⟩ => e ▸ (h p hp).1,
-    sSup_le fun _ ⟨p, hp, e⟩ => e ▸ (h p hp).2⟩
-
 /-- The joint operator of two roles: each component is computed from the opposite one. -/
 def cross (A : M → L) (B : L → M) (p : L × M) : L × M := (A p.2, B p.1)
 
@@ -148,7 +127,7 @@ theorem eq_cross_iff {p : L × M} : p = cross A B p ↔ p.1 = A p.2 ∧ p.2 = B 
 theorem eq_cross_of_eq {x : L} (hx : x = A (B x)) : (x, B x) = cross A B (x, B x) :=
   eq_cross_iff.2 ⟨hx, rfl⟩
 
-variable [PartialOrder L] [PartialOrder M]
+variable [LE L] [LE M]
 
 theorem antitone_cross (hA : Antitone A) (hB : Antitone B) : Antitone (cross A B) :=
   fun _ _ h => ⟨hA h.2, hB h.1⟩
@@ -163,6 +142,8 @@ theorem anchored_cross_iff {t d : L} {s e : M} :
     Anchored (cross A B) (t, s) (d, e) ↔
       (t ≤ d ∧ s ≤ e) ∧ (d ≤ A e ∧ e ≤ B d) ∧ (A s ≤ d ∧ B t ≤ e) :=
   ⟨fun h => ⟨h.admissible, h.compatible, h.sufficient⟩, fun h => ⟨h.1, h.2.1, h.2.2⟩⟩
+
+variable [Std.IsPartialOrder L] [Std.IsPartialOrder M]
 
 /-- Theorem 1 for two roles: an anchored pair is exact. -/
 theorem Anchored.pair_eq (hA : Antitone A) (hB : Antitone B) {t d : L} {s e : M}
@@ -214,30 +195,34 @@ theorem monotone_preimage (π : U → U₀) : Monotone (preimage π) := fun _ _ 
 
 variable {F : (U → Prop) → (U → Prop)} {F₀ : (U₀ → Prop) → (U₀ → Prop)}
 
-/-- A greatest fixed point descends along a projection that its generator commutes with. -/
-theorem gfp_preimage (hF : Monotone F) (hF₀ : Monotone F₀)
-    (h : ∀ X, F (preimage π X) = preimage π (F₀ X)) : gfp F = preimage π (gfp F₀) := by
-  refine le_antisymm ?_ (gfp_coind ?_)
-  · have hle : gfp F ≤ preimage π fun b => ∃ u, π u = b ∧ gfp F u := fun u hu => ⟨u, rfl, hu⟩
-    refine le_trans hle (monotone_preimage π (gfp_coind ?_))
-    rintro _ ⟨u, rfl, hu⟩
-    have h' := hF hle u (gfp_unfold_le hF u hu)
-    rwa [h] at h'
-  · rw [h, ← gfp_unfold hF₀]
-    exact le_refl _
+/-- The inverse image preserves arbitrary intersections (including the empty one). -/
+theorem preservesSInf_preimage (π : U → U₀) : PreservesSInf (preimage π) := fun s => by
+  refine le_antisymm (le_sInf fun _ ⟨_, hx, e⟩ => e ▸ monotone_preimage π (sInf_le hx)) ?_
+  intro u h
+  show ∀ p, (∃ f, s f ∧ f (π u) = p) → p
+  rintro _ ⟨f, hf, rfl⟩
+  exact (sInf_le (s := fun y => ∃ x, s x ∧ preimage π x = y) ⟨f, hf, rfl⟩ :
+    sInf (fun y => ∃ x, s x ∧ preimage π x = y) ≤ preimage π f) u h
 
-/-- A least fixed point descends along a projection that its generator commutes with. -/
+/-- The inverse image preserves arbitrary unions (including the empty one). -/
+theorem preservesSSup_preimage (π : U → U₀) : PreservesSSup (preimage π) := fun s =>
+  le_antisymm
+    (fun u h => sSup_le (s := fun p => ∃ f, s f ∧ f (π u) = p)
+      (fun _ ⟨f, hf, e⟩ => e ▸
+        (le_sSup (s := fun y => ∃ x, s x ∧ preimage π x = y) ⟨f, hf, rfl⟩ : _ ≤ _) u) h)
+    (sSup_le fun _ ⟨_, hx, e⟩ => e ▸ monotone_preimage π (le_sSup hx))
+
+/-- A greatest fixed point descends along a projection that its generator commutes with (the
+map form `gfp_eq_map` along the inverse image). -/
+theorem gfp_preimage (hF : Monotone F) (hF₀ : Monotone F₀)
+    (h : ∀ X, F (preimage π X) = preimage π (F₀ X)) : gfp F = preimage π (gfp F₀) :=
+  gfp_eq_map (preservesSInf_preimage π) hF hF₀ h
+
+/-- A least fixed point descends along a projection that its generator commutes with (the map
+form `lfp_eq_map` along the inverse image). -/
 theorem lfp_preimage (hF : Monotone F) (hF₀ : Monotone F₀)
-    (h : ∀ X, F (preimage π X) = preimage π (F₀ X)) : lfp F = preimage π (lfp F₀) := by
-  refine le_antisymm (lfp_ind ?_) ?_
-  · rw [h, ← lfp_unfold hF₀]
-    exact le_refl _
-  · have hle : (preimage π fun b => ∀ u, π u = b → lfp F u) ≤ lfp F := fun u hu => hu u rfl
-    refine le_trans (monotone_preimage π (lfp_ind ?_)) hle
-    rintro _ hb u rfl
-    have h' : preimage π (F₀ fun b => ∀ u, π u = b → lfp F u) u := hb
-    rw [← h] at h'
-    exact lfp_fold hF u (hF hle u h')
+    (h : ∀ X, F (preimage π X) = preimage π (F₀ X)) : lfp F = preimage π (lfp F₀) :=
+  lfp_eq_map (preservesSSup_preimage π) hF hF₀ h
 
 end Preimage
 

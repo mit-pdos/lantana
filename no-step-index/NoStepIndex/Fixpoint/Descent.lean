@@ -34,16 +34,12 @@ simplifies the equation `D = C_R D` of the relational operator `C_R = passes R`
   (`descRel_iff_forall`; it fails off the range, `descRel_of_not_mem_range`) and for the
   uniqueness of the lower relation (`eq_descRel`; without it, `apply_eq_descRel_apply` on the
   range). For surjective `π` Theorem 1 itself descends (`anchored_preimage_iff`).
-* **Positive transfer, lattice form.** (a) Closure form: the greatest fixed point of a monotone
-  operator lies in every set closed under arbitrary meets that the operator preserves
-  (`gfp_mem_of_sInf_closed`); dually the least one, for joins (`lfp_mem_of_sSup_closed`). This is
-  the principle behind `fits_gfp`/`fits_lfp`; on sets, `FibreConst.gfp`, `FibreConst.lfp`.
-  (b) Map form: a map `j` that preserves arbitrary meets and commutes with the generators
-  transfers the greatest fixed point (`gfp_eq_map`); for joins, the least one (`lfp_eq_map`).
-  The inverse image preserves both (`preservesSInf_preimage`, `preservesSSup_preimage`), so the
-  seed's `gfp_preimage` and `lfp_preimage` are instances. An operator that preserves unions of
-  fibres has an exact lower generator `descendOp π F = π[F (π⁻¹ X)]` (`gfp_eq_preimage_descendOp`,
-  `lfp_eq_preimage_descendOp`).
+* **Positive transfer.** The two lattice forms of Knaster–Tarski are in
+  `NoStepIndex/Fixpoint/Lattice.lean`: the closure form (`gfp_mem_of_sInf_closed`,
+  `lfp_mem_of_sSup_closed`; on sets, `FibreConst.gfp`, `FibreConst.lfp`) and the map form
+  (`gfp_eq_map`, `lfp_eq_map`, of which `gfp_preimage` and `lfp_preimage` are instances). An
+  operator that preserves unions of fibres has an exact lower generator
+  `descendOp π F = π[F (π⁻¹ X)]` (`gfp_eq_preimage_descendOp`, `lfp_eq_preimage_descendOp`).
 
 No classical logic is used: the theorems depend at most on `propext` and `Quot.sound` (equality
 of sets), and the abstract lattice theorems on no axiom at all.
@@ -295,7 +291,7 @@ end Criterion
 /-! ## Theorem 1 along an order embedding -/
 
 section Embedding
-variable {L₀ L : Type _} [PartialOrder L₀] [PartialOrder L]
+variable {L₀ L : Type _} [LE L₀] [LE L]
 
 /-- Theorem 1 transfers along an order embedding that commutes with the operators: the lifted
 pair is anchored iff the lower pair is. -/
@@ -396,125 +392,12 @@ theorem not_fibreConst_probe_fibreTest : ¬FibreConst probeProj (fibreTest Probe
 
 end Probe
 
-/-! ## Positive transfer, lattice form -/
-
-section Transfer
-variable {L L₀ : Type _} [CompleteLattice L] [CompleteLattice L₀] {F : L → L} {F₀ : L₀ → L₀}
-
-/-- (a) The closure form: the greatest fixed point of a monotone operator lies in every set
-closed under arbitrary meets that the operator preserves. The meet of the members of the set
-above `gfp F` is in the set and is a post-fixed point, hence is `gfp F`. -/
-theorem gfp_mem_of_sInf_closed {S : L → Prop} (hF : Monotone F)
-    (hS : ∀ s : L → Prop, (∀ x, s x → S x) → S (sInf s)) (hFS : ∀ x, S x → S (F x)) :
-    S (gfp F) := by
-  have hc : S (sInf fun y => S y ∧ gfp F ≤ y) := hS _ fun _ h => h.1
-  have hle : gfp F ≤ sInf fun y => S y ∧ gfp F ≤ y := le_sInf fun _ h => h.2
-  have hpost : (sInf fun y => S y ∧ gfp F ≤ y) ≤ F (sInf fun y => S y ∧ gfp F ≤ y) :=
-    sInf_le ⟨hFS _ hc, le_trans (gfp_unfold_le hF) (hF hle)⟩
-  exact le_antisymm (gfp_coind hpost) hle ▸ hc
-
-/-- (a) The closure form, dually: the least fixed point of a monotone operator lies in every set
-closed under arbitrary joins that the operator preserves. -/
-theorem lfp_mem_of_sSup_closed {S : L → Prop} (hF : Monotone F)
-    (hS : ∀ s : L → Prop, (∀ x, s x → S x) → S (sSup s)) (hFS : ∀ x, S x → S (F x)) :
-    S (lfp F) := by
-  have hc : S (sSup fun y => S y ∧ y ≤ lfp F) := hS _ fun _ h => h.1
-  have hle : (sSup fun y => S y ∧ y ≤ lfp F) ≤ lfp F := sSup_le fun _ h => h.2
-  have hpre : F (sSup fun y => S y ∧ y ≤ lfp F) ≤ sSup fun y => S y ∧ y ≤ lfp F :=
-    le_sSup ⟨hFS _ hc, le_trans (hF hle) (lfp_fold hF)⟩
-  exact le_antisymm hle (lfp_ind hpre) ▸ hc
-
-/-- `j` preserves arbitrary meets. -/
-def PreservesSInf (j : L₀ → L) : Prop :=
-  ∀ s : L₀ → Prop, j (sInf s) = sInf fun y => ∃ x, s x ∧ j x = y
-
-/-- `j` preserves arbitrary joins. -/
-def PreservesSSup (j : L₀ → L) : Prop :=
-  ∀ s : L₀ → Prop, j (sSup s) = sSup fun y => ∃ x, s x ∧ j x = y
-
-/-- A map that preserves meets is monotone. -/
-theorem PreservesSInf.monotone {j : L₀ → L} (hj : PreservesSInf j) : Monotone j := by
-  intro x y h
-  have e : x ⊓ y = x := le_antisymm inf_le_left (le_inf (le_refl x) h)
-  calc j x = j (x ⊓ y) := by rw [e]
-    _ = _ := hj _
-    _ ≤ j y := sInf_le ⟨y, .inr rfl, rfl⟩
-
-/-- A map that preserves joins is monotone. -/
-theorem PreservesSSup.monotone {j : L₀ → L} (hj : PreservesSSup j) : Monotone j := by
-  intro x y h
-  have e : x ⊔ y = y := le_antisymm (sup_le h (le_refl y)) le_sup_right
-  calc j x ≤ _ := le_sSup ⟨x, .inl rfl, rfl⟩
-    _ = j (x ⊔ y) := (hj _).symm
-    _ = j y := by rw [e]
-
-/-- (b) The map form: if `j` preserves arbitrary meets and `F (j x) = j (F₀ x)` for all `x`, then
-`gfp F = j (gfp F₀)`. The meet of the `y` with `gfp F ≤ j y` is a post-fixed point of `F₀`. -/
-theorem gfp_eq_map {j : L₀ → L} (hj : PreservesSInf j) (hF : Monotone F) (hF₀ : Monotone F₀)
-    (h : ∀ x, F (j x) = j (F₀ x)) : gfp F = j (gfp F₀) := by
-  refine le_antisymm ?_ (gfp_coind ?_)
-  · have hl : gfp F ≤ j (sInf fun y => gfp F ≤ j y) := by
-      rw [hj]; exact le_sInf fun _ ⟨_, hy, e⟩ => e ▸ hy
-    have hpost : (sInf fun y => gfp F ≤ j y) ≤ F₀ (sInf fun y => gfp F ≤ j y) := by
-      refine sInf_le ?_
-      show gfp F ≤ j (F₀ _)
-      rw [← h]
-      exact le_trans (gfp_unfold_le hF) (hF hl)
-    exact le_trans hl (hj.monotone (gfp_coind hpost))
-  · rw [h, ← gfp_unfold hF₀]
-    exact le_refl _
-
-/-- (b) The map form, dually: if `j` preserves arbitrary joins and `F (j x) = j (F₀ x)` for all
-`x`, then `lfp F = j (lfp F₀)`. -/
-theorem lfp_eq_map {j : L₀ → L} (hj : PreservesSSup j) (hF : Monotone F) (hF₀ : Monotone F₀)
-    (h : ∀ x, F (j x) = j (F₀ x)) : lfp F = j (lfp F₀) := by
-  refine le_antisymm (lfp_ind ?_) ?_
-  · rw [h, ← lfp_unfold hF₀]
-    exact le_refl _
-  · have hl : j (sSup fun y => j y ≤ lfp F) ≤ lfp F := by
-      rw [hj]; exact sSup_le fun _ ⟨_, hy, e⟩ => e ▸ hy
-    have hpre : F₀ (sSup fun y => j y ≤ lfp F) ≤ sSup fun y => j y ≤ lfp F := by
-      refine le_sSup ?_
-      show j (F₀ _) ≤ lfp F
-      rw [← h]
-      exact le_trans (hF hl) (lfp_fold hF)
-    exact le_trans (hj.monotone (lfp_ind hpre)) hl
-
-end Transfer
-
 /-! ## The inverse image -/
 
 section Preimage
 variable {U U₀ : Type _} {π : U → U₀}
 
-/-- The inverse image preserves arbitrary intersections (including the empty one). -/
-theorem preservesSInf_preimage (π : U → U₀) : PreservesSInf (preimage π) := fun s => by
-  refine le_antisymm (le_sInf fun _ ⟨_, hx, e⟩ => e ▸ monotone_preimage π (sInf_le hx)) ?_
-  intro u h
-  show ∀ p, (∃ f, s f ∧ f (π u) = p) → p
-  rintro _ ⟨f, hf, rfl⟩
-  exact (sInf_le (s := fun y => ∃ x, s x ∧ preimage π x = y) ⟨f, hf, rfl⟩ :
-    sInf (fun y => ∃ x, s x ∧ preimage π x = y) ≤ preimage π f) u h
-
-/-- The inverse image preserves arbitrary unions (including the empty one). -/
-theorem preservesSSup_preimage (π : U → U₀) : PreservesSSup (preimage π) := fun s =>
-  le_antisymm
-    (fun u h => sSup_le (s := fun p => ∃ f, s f ∧ f (π u) = p)
-      (fun _ ⟨f, hf, e⟩ => e ▸
-        (le_sSup (s := fun y => ∃ x, s x ∧ preimage π x = y) ⟨f, hf, rfl⟩ : _ ≤ _) u) h)
-    (sSup_le fun _ ⟨_, hx, e⟩ => e ▸ monotone_preimage π (le_sSup hx))
-
 variable {F : (U → Prop) → (U → Prop)} {F₀ : (U₀ → Prop) → (U₀ → Prop)}
-
-/-- The seed's `gfp_preimage`, as an instance of the map form. -/
-example (hF : Monotone F) (hF₀ : Monotone F₀) (h : ∀ X, F (preimage π X) = preimage π (F₀ X)) :
-    gfp F = preimage π (gfp F₀) :=
-  gfp_eq_map (preservesSInf_preimage π) hF hF₀ h
-
-/-- The seed's `lfp_preimage`, as an instance of the map form. -/
-example (hF : Monotone F) (hF₀ : Monotone F₀) (h : ∀ X, F (preimage π X) = preimage π (F₀ X)) :
-    lfp F = preimage π (lfp F₀) :=
-  lfp_eq_map (preservesSSup_preimage π) hF hF₀ h
 
 /-- Unions of fibres are closed under arbitrary intersections. -/
 theorem fibreConst_sInf {s : (U → Prop) → Prop} (h : ∀ D, s D → FibreConst π D) :

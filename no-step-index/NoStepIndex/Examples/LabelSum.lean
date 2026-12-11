@@ -11,21 +11,19 @@ its labels and solve its open block, at one decoder:
   trivial open block `savedPropBlock`; from `[LabelIn SavedPropU U]` and
   `[savedPropBlock.Solves D]` instance search derives `SavedLabel U` and `SavedDec D`, so
   `savedProp_alloc` and `savedProp_agree` apply.
-* **Lookups** (`NoStepIndex/Examples/Lookup.lean`), restated as an open block: the signature
-  `LookupU` with the operator
-  `lookup i ↦ ∃ x : LabelAt B U r, tag (r, i) ⟨r, x⟩ ∗ decAt r X x` (and `both p i` the parameter
-  `p` next to it), which ranges over *all* the labels of rank `r` of the ambient signature, those
-  of the other libraries included: a genuinely recursive open block (`lookupBlock`). Its laws
-  (`lookup_eq`, `lookup_intro`, `lookup_elim`, `lookup_base`, `lookup_step`, `invU_lookup_acc`) are
-  proved once for any `[LabelIn LookupU U] [lookupBlock.Solves D]`. At the ambient signature
-  `LookupU` alone, its block is the lookup block of `NoStepIndex/Examples/Lookup.lean`
-  (`lookupBlock_toBlock`, by `rfl`).
+* **Lookups** (`NoStepIndex/Examples/Lookup.lean`), an open block: the signature `LookupU` with
+  the operator `lookup i ↦ ∃ x : LabelAt B U r, tag (r, i) ⟨r, x⟩ ∗ decAt r X x` (and `both p i`
+  the parameter `p` next to it), which ranges over *all* the labels of rank `r` of the ambient
+  signature, those of the other libraries included: a genuinely recursive open block
+  (`LookupExamples.lookupBlock`). Its laws (`lookup_eq`, `lookup_intro`, `lookup_elim`,
+  `lookup_base`, `lookup_step`, `invU_lookup_acc`) are proved once for any
+  `[LabelIn LookupU U] [lookupBlock.Solves D]`.
 
 The program's ambient signature is the sum `SavedLookupU = LabelSum SavedPropU LookupU`, its
 ambient block the sum `savedLookupBlock = savedPropBlock.sum lookupBlock`, and its decoder the
 least or greatest solution (`savedLookupLfp`, `savedLookupGfp`), both stratified. Instance search
 finds both libraries' hypotheses at either, and at any solution `D` with
-`[savedLookupBlock.Ambient D]`. The two libraries meet in one statement:
+`[savedLookupBlock.IsFixedPoint D]`. The two libraries meet in one statement:
 
 * `savedProp_lookup`: the lookup of the name of a saved proposition holds, for free (the lookup
   library unfolds through the tag of the saved proposition, whose label the saved library decodes
@@ -47,194 +45,9 @@ noncomputable section
 namespace NoStepIndex
 namespace LabelSumExamples
 open Iris Iris.BI Iris.ProofMode ORA Registry
-open LookupExamples (LookupU)
+open LookupExamples
 
 universe u
-
-/-! ## The lookup block, open in the ambient signature -/
-
-section Lookup
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
-
-/-- The lookup of the name `(r, i)` relative to a candidate interpretation `X` of the ambient
-labels of rank `r`: the name is registered with some label `x` of rank `r`, and `x` holds,
-decoded with `X`. The existential ranges over all the labels of rank `r` of the ambient
-signature, those of the other libraries included. -/
-def lookupBody (r : I) (X : U (Carrier B U r) → IProp I B U) (i : Name) : IProp I B U :=
-  iprop(∃ x : LabelAt B U r, Registry.tag (r, i) ⟨r, x⟩ ∗ decAt r X x)
-
-/-- The operator of the open lookup block at rank `r`. -/
-def lookupOp (r : I) (X : U (Carrier B U r) → IProp I B U) :
-    LookupU (Carrier B U r) → IProp I B U
-  | .lookup i => lookupBody r X i
-  | .both p i => iprop(lift r p ∗ lookupBody r X i)
-
-variable {r : I}
-
-/-- The lookup is monotone in the candidate: the tag does not depend on it. -/
-theorem lookupBody_mono {X Y : U (Carrier B U r) → IProp I B U} (h : ∀ u, X u ⊢ Y u)
-    (i : Name) : lookupBody r X i ⊢ lookupBody r Y i :=
-  exists_mono fun x => sep_mono_right (decAt_mono h x)
-
-/-- The monotonicity certificate of the open lookup block. -/
-theorem lookupOp_mono (r : I) ⦃X Y : U (Carrier B U r) → IProp I B U⦄ (h : ∀ u, X u ⊢ Y u)
-    (v : LookupU (Carrier B U r)) : lookupOp r X v ⊢ lookupOp r Y v := by
-  cases v with
-  | lookup i => exact lookupBody_mono h i
-  | both p i => exact sep_mono_right (lookupBody_mono h i)
-
-/-- The lookup fits at `Rank.succ r` if the candidate does. -/
-theorem fits_lookupBody {X : U (Carrier B U r) → IProp I B U}
-    (h : ∀ u, Fits (Rank.succ r) (X u)) (i : Name) : Fits (Rank.succ r) (lookupBody r X i) :=
-  Fits.exists fun x => (fits_tag (Rank.lt_succ r)).sep (fits_decAt h x)
-
-/-- The level certificate of the open lookup block. -/
-theorem fits_lookupOp (r : I) (X : U (Carrier B U r) → IProp I B U)
-    (h : ∀ u, Fits (Rank.succ r) (X u)) (v : LookupU (Carrier B U r)) :
-    Fits (Rank.succ r) (lookupOp r X v) := by
-  cases v with
-  | lookup i => exact fits_lookupBody h i
-  | both p i => exact ((fits_lift r p).mono (Rank.le_succ r)).sep (fits_lookupBody h i)
-
-/-- The lookup block, open in the ambient signature `U`. -/
-def lookupBlock : SubBlock I B U LookupU := ⟨lookupOp, lookupOp_mono, fits_lookupOp⟩
-
-/-- At the ambient signature `LookupU` alone, the block of the open lookup block is the lookup
-block of `NoStepIndex/Examples/Lookup.lean`. -/
-theorem lookupBlock_toBlock :
-    (lookupBlock (I := I) (B := B) (U := LookupU)).toBlock = LookupExamples.lookupBlock := by
-  unfold SubBlock.toBlock lookupBlock LookupExamples.lookupBlock
-  congr 1
-  funext r X v
-  cases v <;> rfl
-
-/-! ### The laws of any solution -/
-
-section Solution
-
-variable [LabelIn LookupU U] {D : (r : I) → U (Carrier B U r) → IProp I B U}
-  [(lookupBlock (I := I) (B := B) (U := U)).Solves D] {i : Name}
-
-/-- A lookup label unfolds to the lookup. -/
-theorem unfold_lookup (r : I) (i : Name) :
-    D r (LabelIn.inj (LookupU.lookup i)) ⊣⊢ lookupBody r (D r) i :=
-  SubBlock.Solves.unfold (F := lookupBlock) r (.lookup i)
-
-/-- A label `both p i` is the parameter next to the lookup. -/
-theorem unfold_both (r : I) (p : Carrier B U r) (i : Name) :
-    D r (LabelIn.inj (LookupU.both p i)) ⊣⊢
-      iprop(lift r p ∗ D r (LabelIn.inj (LookupU.lookup i))) :=
-  (SubBlock.Solves.unfold (F := lookupBlock) r (.both p i)).trans
-    (sep_congr_right (unfold_lookup r i).symm)
-
-/-- The equation of the lookup in terms of the decoder: the lookup of `(r, i)` is "some label
-`c` is registered at `(r, i)`, and `c` holds", for every label of the ambient signature. -/
-theorem lookup_eq (r : I) (i : Name) :
-    D r (LabelIn.inj (LookupU.lookup i)) ⊣⊢
-      iprop(∃ c : Label I B U, Registry.tag (r, i) c ∗ dec D c) := by
-  refine (unfold_lookup r i).trans ⟨?_, ?_⟩
-  · unfold lookupBody
-    iintro ⟨%x, #Ht, Hx⟩
-    iexists ⟨r, x⟩
-    isplitr [Hx]
-    · iexact Ht
-    · rw [dec_eq_decAt]
-      iexact Hx
-  · unfold lookupBody
-    iintro ⟨%c, #Ht, Hc⟩
-    obtain ⟨s, x⟩ := c
-    ihave %e := tag_rank $$ Ht
-    obtain rfl : s = r := e
-    iexists x
-    isplitr [Hc]
-    · iexact Ht
-    · rw [← dec_eq_decAt]
-      iexact Hc
-
-/-- Opening a lookup through a known tag: with `(r, i)` registered with `x`, the lookup of
-`(r, i)` gives the decoding of `x`. -/
-theorem lookup_elim (x : LabelAt B U r) :
-    Registry.tag (r, i) ⟨r, x⟩ ∗ D r (LabelIn.inj (LookupU.lookup i)) ⊢ dec D ⟨r, x⟩ := by
-  refine (sep_mono_right (unfold_lookup r i).1).trans ?_
-  unfold lookupBody
-  iintro ⟨#Ht, %y, #Ht', Hy⟩
-  ihave %e := tag_agree_mk $$ []
-  · isplitl []
-    · iexact Ht
-    · iexact Ht'
-  subst e
-  rw [dec_eq_decAt]
-  iexact Hy
-
-/-- Closing a lookup through a known tag: with `(r, i)` registered with `x`, the decoding of `x`
-gives the lookup of `(r, i)`. -/
-theorem lookup_intro (x : LabelAt B U r) :
-    Registry.tag (r, i) ⟨r, x⟩ ∗ dec D ⟨r, x⟩ ⊢ D r (LabelIn.inj (LookupU.lookup i)) := by
-  refine Entails.trans ?_ (unfold_lookup r i).2
-  unfold lookupBody
-  iintro ⟨#Ht, Hd⟩
-  iexists x
-  isplitr [Hd]
-  · iexact Ht
-  · rw [← dec_eq_decAt]
-    iexact Hd
-
-/-- The base of a lookup: `(r, i)` registered with the native label of a proposition `P` of rank
-`r`, and `P`. -/
-theorem lookup_base {P : IProp I B U} (hP : Fits r P) :
-    Registry.tag (r, i) ⟨r, .inl (repr r P)⟩ ∗ P ⊢ D r (LabelIn.inj (LookupU.lookup i)) := by
-  have h := lookup_intro (D := D) (i := i) (.inl (repr r P))
-  rwa [dec_native hP] at h
-
-/-- A step of a lookup: `(r, i)` registered with an application label `u` of rank `r` (of any
-library of the ambient signature), and the interpretation of `u`. -/
-theorem lookup_step (u : U (Carrier B U r)) :
-    Registry.tag (r, i) ⟨r, .inr u⟩ ∗ D r u ⊢ D r (LabelIn.inj (LookupU.lookup i)) :=
-  lookup_intro (.inr u)
-
-/-- The converse of the base: through the native tag of `P`, the lookup gives back `P`. -/
-theorem lookup_open_native {P : IProp I B U} (hP : Fits r P) :
-    Registry.tag (r, i) ⟨r, .inl (repr r P)⟩ ∗ D r (LabelIn.inj (LookupU.lookup i)) ⊢ P := by
-  have h := lookup_elim (D := D) (i := i) (.inl (repr r P))
-  rwa [dec_native hP] at h
-
-/-- The converse of a step: through a tag with an application label `u`, the lookup gives back
-the interpretation of `u`. -/
-theorem lookup_open_step (u : U (Carrier B U r)) :
-    Registry.tag (r, i) ⟨r, .inr u⟩ ∗ D r (LabelIn.inj (LookupU.lookup i)) ⊢ D r u :=
-  lookup_elim (.inr u)
-
-variable {S E : NSet (IName I)} {N : Name → Prop} {P : IProp I B U}
-
-/-- The accessor of the lookup invariant of a name `(r, i₀)` registered with the native label of
-`P`: opening it yields `P`, and closing it takes `P`. -/
-theorem invU_lookup_acc [HasRank P r] {i₀ : Name} (hS : NSet.Subset (nspace r N) S)
-    (hE : NSet.Subset (nspace r N) E) :
-    Registry.tag (r, i₀) ⟨r, .inl (repr r P)⟩ ∗ invU N r (LabelIn.inj (LookupU.lookup i₀)) ⊢
-      fupd S (dec D) E (NSet.diff E (nspace r N))
-        iprop(P ∗ (P -∗ fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) := by
-  iintro ⟨#Ht, #Hinv⟩
-  imod invU_acc (D := D) (LabelIn.inj (LookupU.lookup i₀)) hS hE $$ Hinv with ⟨HD, Hclose⟩
-  icases (lookup_eq r i₀).1 $$ HD with ⟨%c, #Ht', Hc⟩
-  ihave %e := tag_agree $$ []
-  · isplitl []
-    · iexact Ht
-    · iexact Ht'
-  subst e
-  rw [dec_invP_label]
-  imodintro
-  isplitl [Hc]
-  · iexact Hc
-  · iintro HP
-    iapply Hclose
-    iapply lookup_base (D := D) (HasRank.fits (P := P))
-    isplitl []
-    · iexact Ht
-    · iexact HP
-
-end Solution
-
-end Lookup
 
 /-! ## Saved propositions and lookups at one decoder -/
 
@@ -251,12 +64,12 @@ abbrev savedLookupBlock : SubBlock I B SavedLookupU SavedLookupU :=
 /-- The least decoder of the program. -/
 abbrev savedLookupLfp : (r : I) → SavedLookupU (Carrier B SavedLookupU r) →
     IProp I B SavedLookupU :=
-  blockLfp savedLookupBlock.toBlock
+  blockLfp savedLookupBlock
 
 /-- The greatest decoder of the program. -/
 abbrev savedLookupGfp : (r : I) → SavedLookupU (Carrier B SavedLookupU r) →
     IProp I B SavedLookupU :=
-  blockGfp savedLookupBlock.toBlock
+  blockGfp savedLookupBlock
 
 /-- Both decoders are stratified, and at both instance search finds the hypotheses of both
 libraries: the saved labels decode trivially, and the lookup block is solved. -/
@@ -267,7 +80,7 @@ example : (Stratified (savedLookupLfp (I := I) (B := B)) ∧ SavedDec (savedLook
   ⟨⟨inferInstance, inferInstance, inferInstance⟩, ⟨inferInstance, inferInstance, inferInstance⟩⟩
 
 variable {D : (r : I) → SavedLookupU (Carrier B SavedLookupU r) → IProp I B SavedLookupU}
-  [savedLookupBlock.Ambient D] {S E : NSet (IName I)} {N N₀ : Name → Prop} {r : I}
+  [savedLookupBlock.IsFixedPoint D] {S E : NSet (IName I)} {N N₀ : Name → Prop} {r : I}
   {P Q : IProp I B SavedLookupU}
 
 /-- Saved propositions agree at the program's labels. -/
@@ -361,15 +174,15 @@ abbrev threeBlock (A : Type u) : SubBlock I B (ThreeU A) (ThreeU A) :=
 /-- Instance search finds the hypotheses of all three libraries, at the least and at the greatest
 decoder, and at any solution of the ambient block. -/
 example (D : (r : I) → ThreeU A (Carrier B (ThreeU A) r) → IProp I B (ThreeU A))
-    [(threeBlock A).Ambient D] :
-    (SavedDec (blockGfp (threeBlock (I := I) (B := B) A).toBlock) ∧
-      SavedPredDec A (blockGfp (threeBlock (I := I) (B := B) A).toBlock) ∧
-      (lookupBlock (I := I) (B := B)).Solves (blockGfp (threeBlock A).toBlock) ∧
-      Stratified (blockGfp (threeBlock (I := I) (B := B) A).toBlock)) ∧
-    (SavedDec (blockLfp (threeBlock (I := I) (B := B) A).toBlock) ∧
-      SavedPredDec A (blockLfp (threeBlock (I := I) (B := B) A).toBlock) ∧
-      (lookupBlock (I := I) (B := B)).Solves (blockLfp (threeBlock A).toBlock) ∧
-      Stratified (blockLfp (threeBlock (I := I) (B := B) A).toBlock)) ∧
+    [(threeBlock A).IsFixedPoint D] :
+    (SavedDec (blockGfp (threeBlock (I := I) (B := B) A)) ∧
+      SavedPredDec A (blockGfp (threeBlock (I := I) (B := B) A)) ∧
+      (lookupBlock (I := I) (B := B)).Solves (blockGfp (threeBlock A)) ∧
+      Stratified (blockGfp (threeBlock (I := I) (B := B) A))) ∧
+    (SavedDec (blockLfp (threeBlock (I := I) (B := B) A)) ∧
+      SavedPredDec A (blockLfp (threeBlock (I := I) (B := B) A)) ∧
+      (lookupBlock (I := I) (B := B)).Solves (blockLfp (threeBlock A)) ∧
+      Stratified (blockLfp (threeBlock (I := I) (B := B) A))) ∧
     (SavedDec D ∧ SavedPredDec A D ∧ (lookupBlock (I := I) (B := B)).Solves D) :=
   ⟨⟨inferInstance, inferInstance, inferInstance, inferInstance⟩,
     ⟨inferInstance, inferInstance, inferInstance, inferInstance⟩,
@@ -378,7 +191,7 @@ example (D : (r : I) → ThreeU A (Carrier B (ThreeU A) r) → IProp I B (ThreeU
 /-- In the sum of three, the libraries' laws apply at one decoder: allocate a saved predicate
 and a saved proposition, and close a lookup through the tag of the saved predicate. -/
 example (D : (r : I) → ThreeU A (Carrier B (ThreeU A) r) → IProp I B (ThreeU A))
-    [(threeBlock A).Ambient D] {S E : NSet (IName I)} {N : Name → Prop} {r : I}
+    [(threeBlock A).IsFixedPoint D] {S E : NSet (IName I)} {N : Name → Prop} {r : I}
     (Φ : A → IProp I B (ThreeU A)) [∀ a, HasRank (Φ a) r] (P : IProp I B (ThreeU A))
     [HasRank P r] (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
     (hS : NSet.Subset (nspace r N) S) :
