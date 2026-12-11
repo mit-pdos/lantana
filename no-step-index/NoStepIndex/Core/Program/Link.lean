@@ -254,7 +254,8 @@ theorem linkMap_wpClo [Persistent R] (x : NSet Nm × Expr × (Val → PROP) → 
     fupd_mono_domain (NSet.subset_union_left S T)
   show iprop(⌜NSet.Subset T E⌝ ∗ R ∗ ∃ E₁, ⌜NSet.Subset E₁ E⌝ ∗
       (bindClo x (E₁, e, Φ) ∨ weakenClo S d x (E₁, e, Φ) ∨ fupdClo S d x (E₁, e, Φ))) ⊢
-    iprop(bindClo (linkMap T R x) (E, e, Φ) ∨ weakenClo (NSet.union S T) d (linkMap T R x) (E, e, Φ) ∨
+    iprop(bindClo (linkMap T R x) (E, e, Φ) ∨
+      weakenClo (NSet.union S T) d (linkMap T R x) (E, e, Φ) ∨
       fupdClo (NSet.union S T) d (linkMap T R x) (E, e, Φ))
   iintro ⟨%hT, #HR, %E₁, %hE, (H | H | H)⟩
   · ileft
