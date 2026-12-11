@@ -148,16 +148,19 @@ same holds of the result and of every forked thread.
 - **Adequacy is evaluation.** A proposition is a predicate on a world, so a closed proof is a
   fact about every valid world. Apply it to the initial world and follow the execution step by
   step. No steps are counted. The results are the usual ones: no reachable thread is stuck and
-  the result satisfies the postcondition (`wp_adequacy`), and with `twp` every execution is
+  the result satisfies the postcondition (`pwp_adequacy`), and with `twp` every execution is
   finite (`twp_total`).
 - **A `wp` can be stored.** A `wp` that uses only the invariants of rank below `b`, with a
   postcondition that fits at `b`, fits at `b`. It can be put in an invariant of rank `b` or
-  higher, and it stays valid when more invariants are added above (`fits_wp`, `wp_cut_mono`).
+  higher, and it stays valid when more invariants are added above (`fits_pwp_bot`, `gwp_cut_mono`).
 
 The logic is instantiated for HeapLang, with tactics for stepping through programs.
 
-*In Lean:* `wpPre`, `wp`, `twp`, `wp_coind`, `wp_pcoind`, `twp_ind`
-(`Program/WeakestPre.lean`); `Tower/Adequacy.lean`; `Tower/Cut.lean`; `Program/HeapLang.lean`.
+*In Lean:* the weakest precondition written `wp` in this digest is `pwp`, the judgment `gwp` at
+the empty hypothesis (the README says what its interface and its hypotheses are for).
+`wpPre` (`Program/Core.lean`); `gwp`, `pwp`, `pwp_coind`, `pwp_pcoind`
+(`Program/Judgment.lean`); `twp`, `twp_ind` (`Program/Total/Judgment.lean`);
+`Tower/Adequacy.lean`; `Tower/Cut.lean`; `Program/HeapLang.lean`.
 
 ### 1.6 What is given up, and what comes back
 
@@ -380,7 +383,7 @@ In the logic, the body of the slot invariant is
 
 It mentions only heap-level data, so it fits and is stored as an ordinary invariant. The switch
 is one HeapLang `xchg` under that invariant, with deposit and resumption as in §3.1
-(`wp_switch`). Two loops that exchange through the slot for ever are safe from the initial heap
+(`pwp_switch`). Two loops that exchange through the slot for ever are safe from the initial heap
 (`relayPar_safe`).
 
 For comparison, Iris stores `∃ k, s ↦ k ∗ ▷ WP k`. The later makes this equation uniquely
@@ -405,7 +408,7 @@ Two further instances are mechanized.
 - Each contract needs its own three proofs. No theorem says that every contract can be stored,
   and the next two items show that there cannot be one.
 - Composition can fail. A closure that resumes its peer in non-tail position passes the anchor
-  test and still gets stuck against a valid peer (`not_wp_nonTail_relay_zero`). A calling
+  test and still gets stuck against a valid peer (`not_pwp_nonTail_relay_zero`). A calling
   convention must delimit the packets.
 - Descent can fail. If the forgotten part of the world contains a fixed interrupt handler,
   instead of a credential that a test may supply, the contract has no lower-level description
