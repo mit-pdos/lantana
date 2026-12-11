@@ -16,8 +16,10 @@ public import LantanaTest.HeapLang.ExamplesQueue
 public import LantanaTest.HeapLang.ExamplesTicketLock
 public import LantanaTest.HeapLang.ExamplesTicketLock2
 public import LantanaTest.HeapLang.ExamplesTicketLockMono
+public import LantanaTest.HeapLang.FlagInterface
 
 /-! The tests of HeapLang: the language (`Language`), its program logic (`Laws`, `Coind`), its
 declared fairness assumptions (`FairnessDecl`) and its examples (`Examples`, `ExamplesAdequacy`,
 `ExamplesCoin`, `ExamplesQueue`, `ExamplesTicketLock`, `ExamplesTicketLock2`,
-`ExamplesTicketLockMono`). -/
+`ExamplesTicketLockMono`), and a client against the interface of `Flag.set`
+(`FlagInterface`). -/

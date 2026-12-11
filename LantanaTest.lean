@@ -24,6 +24,7 @@ public import LantanaTest.Guarantee
 public import LantanaTest.GuaranteeInfer
 public import LantanaTest.GuaranteeSaved
 public import LantanaTest.HeapLang
+public import LantanaTest.Interface
 public import LantanaTest.IrisIdioms
 public import LantanaTest.LeadsTo
 public import LantanaTest.LiftingShapes
