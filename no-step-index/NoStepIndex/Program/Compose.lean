@@ -151,8 +151,7 @@ the linked program is in the client's own world (`CallSpec.pwp_link_implements_s
 the algebra linking gives partial linking, in which a first-order part of the interface remains
 (`CallSpec.pwp_link_residual`) or a general part that keeps the names of the library remains
 (`CallSpec.pwp_link_residual_names_le`), and the simultaneous linking of two implementations
-whose callbacks may use both (`CallSpec.pwp_link_union`, and `CallSpec.pwp_link_union_iface_union`
-for a client interface written as the union of the two interfaces). A library
+whose callbacks may use both (`CallSpec.pwp_link_union`). A library
 that stores callbacks (the task queue) and one that runs callbacks under its own evaluation
 context (`withLock`) are linked together in this way in `Examples/TaskQueueWithLock.lean`.
 

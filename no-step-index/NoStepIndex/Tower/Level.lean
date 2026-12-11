@@ -174,7 +174,7 @@ theorem CallSpec.pwpAt_link_union_names [J'.Composable] [Persistent R₁] [Persi
     (h₂ : C₂.Implements (cut r) (dec InvGS.interp) (C₁.iface ∪ C₂.iface) T₂ R₂ J')
     (hE : NSet.Subset (NSet.union E (NSet.union T₁ T₂)) E') :
     iprop(R₁ ∗ R₂) ∗ pwpAt r (C₁.iface ∪ C₂.iface) ⊥ E e Φ ⊢ pwpAt b J' X E' e Φ :=
-  (pwp_link_union_iface_union h₁ h₂).trans <| pwp_weaken
+  (pwp_link_union h₁ h₂).trans <| pwp_weaken
     (.of_subset fun k hk => hk.elim (cut_mono h k) (hT k)) (Iface.le_refl J') hE
 
 /-- **Linking two libraries of the same rank at once.** A client at the level `r` against the

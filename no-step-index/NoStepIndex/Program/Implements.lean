@@ -20,7 +20,7 @@ Linking an implementation (`CallSpec.pwp_link_implements`, `_of_subset`, `_same_
 linking with a first-order residual (`CallSpec.pwp_link_residual`) or with a general residual
 interface that keeps the names of the library (`Iface.KeepsNames`,
 `CallSpec.pwp_link_residual_names_le`), and simultaneous linking of two implementations
-(`CallSpec.pwp_link_union`, `CallSpec.pwp_link_union_iface_union`). -/
+(`CallSpec.pwp_link_union`). -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -212,25 +212,18 @@ theorem pwp_link_residual [J'.Composable] [Persistent R] [C₂.FirstOrder]
   pwp_link_implements ((h₁.union (Implements.pass h₂)).mono
     (fun _ hk => hk.elim id False.elim) sep_emp.2 (Iface.le_refl J'))
 
-/-- Simultaneous linking: a weakest precondition against the interface of `C₁ ∪ C₂`, where
-`R₁` implements `C₁` and `R₂` implements `C₂`, both for clients against `C₁ ∪ C₂` (so a callback
-may call both), is one against the residual interface `J'` over `S ∪ (T₁ ∪ T₂)`. -/
+/-- Simultaneous linking: a weakest precondition against the union of the interfaces of `C₁` and
+`C₂`, where `R₁` implements `C₁` and `R₂` implements `C₂`, both for clients against that union
+(so a callback may call both), is one against the residual interface `J'` over `S ∪ (T₁ ∪ T₂)`:
+the union of the implementations (`Implements.union`) is linked (`pwp_link_implements`). -/
 theorem pwp_link_union [J'.Composable] [Persistent R₁] [Persistent R₂]
-    (h₁ : C₁.Implements S d (C₁ ∪ C₂).iface T₁ R₁ J')
-    (h₂ : C₂.Implements S d (C₁ ∪ C₂).iface T₂ R₂ J') :
-    iprop(R₁ ∗ R₂) ∗ pwp S d (C₁ ∪ C₂).iface ⊥ E e Φ ⊢
-      pwp (NSet.union S (NSet.union T₁ T₂)) d J' ⊥ (NSet.union E (NSet.union T₁ T₂)) e Φ :=
-  pwp_link_implements (h₁.union h₂)
-
-/-- `pwp_link_union` for a client interface written as the union of the two interfaces. -/
-theorem pwp_link_union_iface_union [J'.Composable] [Persistent R₁] [Persistent R₂]
     (h₁ : C₁.Implements S d (C₁.iface ∪ C₂.iface) T₁ R₁ J')
     (h₂ : C₂.Implements S d (C₁.iface ∪ C₂.iface) T₂ R₂ J') :
     iprop(R₁ ∗ R₂) ∗ pwp S d (C₁.iface ∪ C₂.iface) ⊥ E e Φ ⊢
       pwp (NSet.union S (NSet.union T₁ T₂)) d J' ⊥ (NSet.union E (NSet.union T₁ T₂)) e Φ :=
-  (sep_mono_right gwp_iface_union.2).trans <| pwp_link_union
-    (h₁.congr_client union_iface_le iface_union_le)
-    (h₂.congr_client union_iface_le iface_union_le)
+  (sep_mono_right gwp_iface_union.2).trans <| pwp_link_implements
+    ((h₁.congr_client union_iface_le iface_union_le).union
+      (h₂.congr_client union_iface_le iface_union_le))
 
 /-! ### Shifted call specifications -/
 
