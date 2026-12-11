@@ -185,7 +185,7 @@ theorem modify_implements {J J' : QIface I U} :
     iapply gwp_of_pwp
     hl_pures
     hl_bind
-    iapply pwp_load $$ Hc
+    iapply gwp_load $$ Hc
     iintro Hc
     hl_pure_step
     iapply gwp_pure_reshape trivial
@@ -199,7 +199,7 @@ theorem modify_implements {J J' : QIface I U} :
     · iintro %v %hv
       obtain ⟨m, rfl⟩ := hv
       iapply gwp_of_pwp
-      iapply pwp_store $$ Hc
+      iapply gwp_store $$ Hc
       iintro Hc
       isplitl [Hc]
       · iexists m
@@ -239,7 +239,7 @@ the interface of `modify`, over every domain, at every mask and every coinductio
 theorem client_spec [Iface.Sub (modIface l c) J] :
     ⊢ pwp S d J X E (clientE l c) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   iapply pwp_seq
-  iapply pwp_fork
+  iapply gwp_fork
   · hl_pures
     iapply pwp_modify (NSet.Subset.refl _)
     isplitl []
@@ -287,7 +287,7 @@ theorem main_spec (hrb : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
       (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   hl_rec
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %c Hc
   hl_pures
   hl_bind

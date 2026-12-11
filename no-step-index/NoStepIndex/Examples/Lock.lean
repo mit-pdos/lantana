@@ -275,7 +275,7 @@ theorem newLock_spec {d : Label I QBase U → QProp I U} {J : Iface (QProp I U) 
       pwp S d J X E hl(v(&newLockV) #()) Φ := by
   iintro HΦ
   hl_rec
-  iapply pwp_alloc
+  iapply gwp_alloc
   iexact HΦ
 
 /-- Creating a lock, the ghost step: the free cell `c` and the resource `P` give the lock `#c`
@@ -312,7 +312,7 @@ theorem acquireHyp_pwp (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (ns
   hl_rec
   hl_bind
   imod lockInv_acc hNS hNE $$ Hinv with ⟨(Hc | ⟨Hc, HP⟩), Hclose⟩
-  · iapply pwp_xchg $$ Hc
+  · iapply gwp_xchg $$ Hc
     iintro Hc
     imod Hclose $$ [Hc]
     · ileft; iexact Hc
@@ -321,7 +321,7 @@ theorem acquireHyp_pwp (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (ns
     isplitr
     · ipureintro; rfl
     · iexact Hinv
-  · iapply pwp_xchg $$ Hc
+  · iapply gwp_xchg $$ Hc
     iintro Hc
     imod Hclose $$ [Hc]
     · ileft; iexact Hc
@@ -352,7 +352,7 @@ theorem release_spec (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspa
   subst hl
   hl_rec
   imod lockInv_acc hNS hNE $$ Hinv with ⟨(Hc | ⟨Hc, -⟩), Hclose⟩
-  · iapply pwp_store $$ Hc
+  · iapply gwp_store $$ Hc
     iintro Hc
     imod Hclose $$ [Hc HP]
     · iright
@@ -361,7 +361,7 @@ theorem release_spec (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspa
       · iexact HP
     imodintro
     ipureintro; rfl
-  · iapply pwp_store $$ Hc
+  · iapply gwp_store $$ Hc
     iintro Hc
     imod Hclose $$ [Hc HP]
     · iright
@@ -460,10 +460,10 @@ theorem pwp_incr [Iface.Sub (lockIface l (counterRes c)) J] :
   hl_pures
   iapply pwp_seq
   hl_bind
-  iapply pwp_load $$ Hc
+  iapply gwp_load $$ Hc
   iintro Hc
   hl_pures
-  iapply pwp_store $$ Hc
+  iapply gwp_store $$ Hc
   iintro Hc
   hl_pures
   iapply pwp_release (P := counterRes c)
@@ -477,12 +477,12 @@ the lock's, over every domain, at every mask and every coinduction hypothesis. -
 theorem client_spec [Iface.Sub (lockIface l (counterRes c)) J] :
     ⊢ pwp S d J X E (clientE l c) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   iapply pwp_seq
-  iapply pwp_fork
+  iapply gwp_fork
   · hl_pures
     iapply pwp_incr
     itrivial
   iapply pwp_seq
-  iapply pwp_fork
+  iapply gwp_fork
   · hl_pures
     iapply pwp_incr
     itrivial
@@ -524,7 +524,7 @@ theorem main_spec (hr : r₀ ≤ r) (hrb : r < b) (hN : ∀ l : List Name, ∃ i
   have hNS : NSet.Subset (nspace r N) (cut b) := nspace_subset_cut hrb
   hl_rec
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %c Hc
   hl_pures
   hl_bind
@@ -584,7 +584,7 @@ theorem main_spec_same_world (hr : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ 
       (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   hl_rec
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %c Hc
   hl_pures
   hl_bind

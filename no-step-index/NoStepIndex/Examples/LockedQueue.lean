@@ -86,28 +86,28 @@ variable {S E M : NSet (IName I)} {d : Label I QBase U → QProp I U} {J : QIfac
 /-- **`put`** on a callable lock, over every domain, at every decoder, against every interface,
 at every mask that contains the lock's names `M` and at all hypotheses: from the lock's handle
 `R`, acquire (`Lock.gwp_acquire`), push the element `t` with `T t` onto the list in the cell,
-release (`Lock.gwp_release`). The proof is at the hypothesis `Y` usable after a step, so at every
-hypothesis usable at once (`gwp_hyp_mono`). -/
+release (`Lock.gwp_release`). Every rule of the proof holds at all hypotheses: the heap rules
+(`gwp_load`, `gwp_store`), sequencing (`gwp_seq`), and the β-step of the call, after which the
+guarded hypothesis `Y` is usable at once (`hl_rec`, `gwp_rec_reshape`). -/
 theorem gwp_put (hL : (lockCalls hl_val(#l) (content T c)).Callable S d J M R)
     (hE : NSet.Subset M E) {t : Val} :
     iprop(R ∗ T t ∗ Φ hl_val(#())) ⊢
       gwp S d J X Y E hl(v(&putV) v(&hl_val((#l, #c))) v(&t)) Φ := by
-  refine Entails.trans ?_ (gwp_hyp_mono (fun _ => false_elim) fun _ => .rfl)
   iintro ⟨#HR, Ht, HΦ⟩
   hl_rec
   hl_pures
-  iapply pwp_seq
+  iapply gwp_seq
   iapply gwp_acquire hL hE
   isplitl []
   · iexact HR
   iintro ⟨%ts, Hc, Hts⟩
   hl_pures
   hl_bind
-  iapply pwp_load $$ Hc
+  iapply gwp_load $$ Hc
   iintro Hc
   hl_pures
   hl_bind
-  iapply pwp_store $$ Hc
+  iapply gwp_store $$ Hc
   iintro Hc
   hl_pures
   iapply gwp_release hL hE
@@ -131,23 +131,22 @@ theorem gwp_take (hL : (lockCalls hl_val(#l) (content T c)).Callable S d J M R)
     (hE : NSet.Subset M E) :
     iprop(R ∗ ∀ v, takePost T v -∗ Φ v) ⊢
       gwp S d J X Y E hl(v(&takeV) v(&hl_val((#l, #c)))) Φ := by
-  refine Entails.trans ?_ (gwp_hyp_mono (fun _ => false_elim) fun _ => .rfl)
   iintro ⟨#HR, HΦ⟩
   hl_rec
   hl_pures
-  iapply pwp_seq
+  iapply gwp_seq
   iapply gwp_acquire hL hE
   isplitl []
   · iexact HR
   iintro ⟨%ts, Hc, Hts⟩
   hl_pures
   hl_bind
-  iapply pwp_load $$ Hc
+  iapply gwp_load $$ Hc
   iintro Hc
   rcases ts with _ | ⟨t, ts⟩
   · rw [listVal_nil]
     hl_pures
-    iapply pwp_seq
+    iapply gwp_seq
     iapply gwp_release hL hE
     isplitl []
     · iexact HR
@@ -166,10 +165,10 @@ theorem gwp_take (hL : (lockCalls hl_val(#l) (content T c)).Callable S d J M R)
     icases Hts with ⟨Ht, Hts⟩
     hl_pures
     hl_bind
-    iapply pwp_store $$ Hc
+    iapply gwp_store $$ Hc
     iintro Hc
     hl_pures
-    iapply pwp_seq
+    iapply gwp_seq
     iapply gwp_release hL hE
     isplitl []
     · iexact HR
@@ -289,10 +288,10 @@ theorem init_spec_of_worker {T : Val → Val → QProp I U} [∀ q t, HasRank (T
   hl_rec
   hl_pures
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %c Hc
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %l Hl
   hl_pures
   imod isQueue_alloc (D := D) (E := E) (T := T hl_val((#l, #c))) (l := l) (c := c) hN hNS

@@ -11,8 +11,8 @@ coinduction hypothesis.
 
 1. `seq_pwp`, `seq_twp`: a sequential program (allocate, store, load) under `pwp` and `twp`;
 2. `loop_pwp`: a program that loops forever satisfies every postcondition under the partial
-   `pwp`, by coinduction (`pwp_coind_bot`); `loop_twp_false`: under the total `twp` it has no
-   weakest precondition at all (from any state interpretation, `twp` gives `False`), by
+   `pwp`, by coinduction (`gwp_of_pure_step_self`); `loop_twp_false`: under the total `twp` it
+   has no weakest precondition at all (from any state interpretation, `twp` gives `False`), by
    induction (`twp_ind`);
 3. `countdown_twp`: a loop that counts a cell down to zero, under `twp`, by induction on the
    initial value;
@@ -40,14 +40,14 @@ def seqProg : Exp := hl(let x := ref(#0); x ← #42; !x)
 theorem seq_pwp : ⊢ pwp S d ∅ ⊥ E seqProg (fun v => iprop(⌜v = hl_val(#42)⌝)) := by
   unfold seqProg
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %l Hl
   hl_pures
   hl_bind
-  iapply pwp_store $$ Hl
+  iapply gwp_store $$ Hl
   iintro Hl
   hl_pures
-  iapply pwp_load $$ Hl
+  iapply gwp_load $$ Hl
   iintro Hl
   ipureintro
   rfl
@@ -82,17 +82,10 @@ theorem loopProg_step : loopProg -ᵖ-> loopProg :=
     (e := .app (.var "f") (.var "x")) (v := hl_val(#()))) trivial
 
 /-- Under the partial `pwp`, the diverging program satisfies every postcondition. By
-coinduction, with the candidate "the expression is `loopProg`": its one step returns to it. -/
-theorem loop_pwp {Φ : Val → PROP} : ⊢ pwp S d ∅ ⊥ E loopProg Φ := by
-  refine Entails.trans (pure_intro (P := iprop(emp)) (rfl : loopProg = loopProg))
-    (pwp_coind_bot (X := fun a => iprop(⌜a.2.1 = loopProg⌝)) ?_)
-  rintro ⟨E, e, Φ⟩
-  iintro %he
-  subst he
-  iapply wpPre_wpStep
-  iapply wpPre_pure_step loopProg_step
-  ipureintro
-  rfl
+coinduction, with the candidate "the configuration is that of `loopProg`": its one step returns
+to it (`gwp_of_pure_step_self`). -/
+theorem loop_pwp {Φ : Val → PROP} : ⊢ pwp S d ∅ ⊥ E loopProg Φ :=
+  gwp_of_pure_step_self loopProg_step
 
 /-- Under the total `twp`, the diverging program has no weakest precondition: from any state
 interpretation it yields `False` (inside a masked update; with world satisfaction, which
@@ -171,7 +164,7 @@ theorem par_pwp {N : NSet Nm} {c : Loc → K} (hNS : NSet.Subset N S) (hNE : NSe
     ⊢ pwp S d ∅ ⊥ E parProg (fun v => iprop(⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝)) := by
   unfold parProg
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %l Hl
   hl_pures
   imod inv_alloc (hfresh l) $$ [Hl] with #Hinv
@@ -181,11 +174,11 @@ theorem par_pwp {N : NSet Nm} {c : Loc → K} (hNS : NSet.Subset N S) (hNE : NSe
     · iexact Hl
     · ipureintro; exact Or.inl rfl
   hl_bind
-  iapply pwp_fork
+  iapply gwp_fork
   · -- The forked thread, at the mask `S`: open, store `1`, close.
     imod inv_acc (d := d) hNS hNS $$ Hinv with ⟨Hd, Hclose⟩
     icases (hc l).1 $$ Hd with ⟨%n, Hl, %_⟩
-    iapply pwp_store $$ Hl
+    iapply gwp_store $$ Hl
     iintro Hl
     imod Hclose $$ [Hl]
     · iapply (hc l).2
@@ -199,7 +192,7 @@ theorem par_pwp {N : NSet Nm} {c : Loc → K} (hNS : NSet.Subset N S) (hNE : NSe
     hl_pures
     imod inv_acc (d := d) hNS hNE $$ Hinv with ⟨Hd, Hclose⟩
     icases (hc l).1 $$ Hd with ⟨%n, Hl, %hn⟩
-    iapply pwp_load $$ Hl
+    iapply gwp_load $$ Hl
     iintro Hl
     imod Hclose $$ [Hl]
     · iapply (hc l).2

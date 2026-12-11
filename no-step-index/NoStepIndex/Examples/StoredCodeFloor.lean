@@ -469,7 +469,7 @@ theorem mkCounter_spec {X : Cfg I U → QProp I U} {E : NSet (IName I)} :
         isFun r b J g (fun _ => counterState c) (fun _ _ => counterState c))) := by
   hl_rec
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %c Hc
   hl_pures
   hl_value
@@ -480,10 +480,10 @@ theorem mkCounter_spec {X : Cfg I U → QProp I U} {E : NSet (IName I)} :
   iintro !> %a ⟨%n, Hc⟩
   hl_pures
   hl_bind
-  iapply pwp_load $$ Hc
+  iapply gwp_load $$ Hc
   iintro Hc
   hl_pures
-  iapply pwp_store $$ Hc
+  iapply gwp_store $$ Hc
   iintro Hc
   iexists n + 1
   iexact Hc
@@ -498,7 +498,7 @@ theorem mkCounterInv_spec [RankLe (Rank.succ Rank.zero) r] (hzb : Rank.zero < b)
       (fun g => isFun r b J g (fun _ => iprop(True)) (fun _ _ => iprop(True))) := by
   hl_rec
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %c Hc
   imod invP_alloc_level (E := E) (P := counterState c) (N := N) hzb hN $$ [Hc] with #Hinv
   · iexists 0
@@ -510,7 +510,7 @@ theorem mkCounterInv_spec [RankLe (Rank.succ Rank.zero) r] (hzb : Rank.zero < b)
   hl_pures
   hl_bind
   imod invP_acc_level hzb (nspace_subset_cut hzb) $$ Hinv with ⟨⟨%n, Hc⟩, Hclose⟩
-  iapply pwp_load $$ Hc
+  iapply gwp_load $$ Hc
   iintro Hc
   imod Hclose $$ [Hc]
   · iexists n
@@ -518,7 +518,7 @@ theorem mkCounterInv_spec [RankLe (Rank.succ Rank.zero) r] (hzb : Rank.zero < b)
   imodintro
   hl_pures
   imod invP_acc_level hzb (nspace_subset_cut hzb) $$ Hinv with ⟨⟨%m, Hc⟩, Hclose⟩
-  iapply pwp_store $$ Hc
+  iapply gwp_store $$ Hc
   iintro Hc
   imod Hclose $$ [Hc]
   · iexists n + 1
@@ -567,7 +567,7 @@ theorem set_spec (hrb : r < b) {X : Cfg I U → QProp I U} {E : NSet (IName I)}
   hl_rec
   hl_pures
   imod invP_acc_level hrb hE $$ Hinv with ⟨⟨%f, Hl, -⟩, Hclose⟩
-  iapply pwp_store $$ Hl
+  iapply gwp_store $$ Hl
   iintro Hl
   imod Hclose $$ [Hl]
   · iexists g
@@ -587,7 +587,7 @@ theorem call_spec (hrb : r < b) {X : Cfg I U → QProp I U} {a : Val} :
   hl_pures
   hl_bind
   imod invP_acc_level hrb (nspace_subset_cut hrb) $$ Hinv with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
-  iapply pwp_load $$ Hl
+  iapply gwp_load $$ Hl
   iintro Hl
   imod Hclose $$ [Hl]
   · iexists f
@@ -641,7 +641,7 @@ theorem mainA_spec [RankLe (Rank.succ Rank.zero) r] (hrb : r < b)
   iintro %g1 #Hg1
   hl_pures
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %l Hl
   hl_pures
   imod invP_alloc_level (E := cut b) (P := cellBody r b J truePre truePost l) (N := N) hrb hN
@@ -651,7 +651,7 @@ theorem mainA_spec [RankLe (Rank.succ Rank.zero) r] (hrb : r < b)
     · iexact Hl
     · iexact Hg1
   hl_bind
-  iapply pwp_fork
+  iapply gwp_fork
   · iapply call_spec (Pre := truePre) (Post := truePost) (a := hl_val(#())) hrb
     isplitr
     · iexact Hcell
@@ -762,7 +762,7 @@ theorem storeCaller_spec (hrb : Rank.succ r < b)
     iexact Hcell
   iintro %g #Hg
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %l' Hl'
   imod invP_alloc_level (E := E) (P := cellBody (Rank.succ r) b J Pre Post l') (N := N') hrb hN'
     $$ [Hl'] with #Hcell'
@@ -833,7 +833,7 @@ theorem send_spec (hrb : r < b) {X : Cfg I U → QProp I U} {E : NSet (IName I)}
   hl_rec
   hl_pures
   imod invP_acc_level hrb hE $$ Hslot with ⟨(Hs | ⟨%f', %a', Hs, -⟩), Hclose⟩ <;>
-  · iapply pwp_store $$ Hs
+  · iapply gwp_store $$ Hs
     iintro Hs
     imod Hclose $$ [Hs Ht]
     · iright
@@ -860,7 +860,7 @@ theorem recvHyp_pwp (hrb : r < b) (c : Cfg I U) :
   hl_bind
   imod invP_acc_level hrb (nspace_subset_cut hrb) $$ Hslot
     with ⟨(Hs | ⟨%f, %a, Hs, Ht⟩), Hclose⟩
-  · iapply pwp_xchg $$ Hs
+  · iapply gwp_xchg $$ Hs
     iintro Hs
     imod Hclose $$ [Hs]
     · ileft
@@ -872,7 +872,7 @@ theorem recvHyp_pwp (hrb : r < b) (c : Cfg I U) :
     isplitr
     · ipureintro; rfl
     · iexact Hslot
-  · iapply pwp_xchg $$ Hs
+  · iapply gwp_xchg $$ Hs
     iintro Hs
     imod Hclose $$ [Hs]
     · ileft
@@ -929,12 +929,12 @@ theorem task_spec (hzb : Rank.zero < b) {Ny : Name → Prop} {x y : Loc} :
   hl_rec
   hl_pures
   hl_bind
-  iapply pwp_store $$ Hx
+  iapply gwp_store $$ Hx
   iintro Hx
   hl_pures
   hl_bind
   imod invP_acc_level hzb (nspace_subset_cut hzb) $$ Hy with ⟨⟨%n, Hn⟩, Hclose⟩
-  iapply pwp_load $$ Hn
+  iapply gwp_load $$ Hn
   iintro Hn
   imod Hclose $$ [Hn]
   · iexists n
@@ -942,7 +942,7 @@ theorem task_spec (hzb : Rank.zero < b) {Ny : Name → Prop} {x y : Loc} :
   imodintro
   hl_pures
   imod invP_acc_level hzb (nspace_subset_cut hzb) $$ Hy with ⟨⟨%m, Hm⟩, Hclose⟩
-  iapply pwp_store $$ Hm
+  iapply gwp_store $$ Hm
   iintro Hm
   imod Hclose $$ [Hm]
   · iexists n + 1
@@ -961,18 +961,18 @@ theorem mainB_spec [RankLe (Rank.succ Rank.zero) r] (hrb : r < b)
   have hzb : Rank.zero < b := Rank.lt_of_le_of_lt (Rank.zero_le r) hrb
   hl_rec
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %x Hx
   hl_pures
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %y Hy
   hl_pures
   imod invP_alloc_level (E := cut b) (P := counterState y) (N := Ny) hzb hNy $$ [Hy] with #Hy
   · iexists 0
     iexact Hy
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %s Hs
   hl_pures
   imod invP_alloc_level (E := cut b) (P := slotBody r b J (taskPost x) s) (N := Ns) hrb hNs
@@ -980,7 +980,7 @@ theorem mainB_spec [RankLe (Rank.succ Rank.zero) r] (hrb : r < b)
   · ileft
     iexact Hs
   hl_bind
-  iapply pwp_fork
+  iapply gwp_fork
   · iapply pwp_wand
     isplitl []
     · iapply recv_spec hrb

@@ -37,10 +37,12 @@ noncomputable def Heap.set {Loc Val : Type _} (σ : Heap Loc Val) (l : Loc) (o :
     Heap Loc Val :=
   open Classical in fun l' => if l' = l then o else σ l'
 
+/-- The replaced content is read back. -/
 theorem Heap.set_self {Loc Val : Type _} (σ : Heap Loc Val) (l : Loc) (o : Option Val) :
     σ.set l o l = o := by
   simp [Heap.set]
 
+/-- The other locations are unchanged. -/
 theorem Heap.set_of_ne {Loc Val : Type _} (σ : Heap Loc Val) {l l' : Loc} (o : Option Val)
     (h : l' ≠ l) : σ.set l o l' = σ l' := by
   simp [Heap.set, h]

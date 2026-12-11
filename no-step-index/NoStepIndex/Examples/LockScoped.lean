@@ -330,7 +330,7 @@ theorem mkCounter_spec [Iface.Sub (lockScopedIface s) J] :
       ⌜v = hl_val((&l, #c))⌝ ∗ knows l (counterRes c))) := by
   hl_rec
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %c Hc
   hl_pures
   hl_bind
@@ -363,10 +363,10 @@ theorem pwp_incr_scoped [Iface.Sub (lockScopedIface s) J] {l : Val} {c : Loc} :
   hl_pures
   iapply pwp_seq
   hl_bind
-  iapply pwp_load $$ Hc
+  iapply gwp_load $$ Hc
   iintro Hc
   hl_pures
-  iapply pwp_store $$ Hc
+  iapply gwp_store $$ Hc
   iintro Hc
   hl_pures
   iapply pwp_release_scoped (s := s) (P := counterRes c)
@@ -452,7 +452,7 @@ theorem mainFork_spec [Iface.Sub (lockScopedIface s) J] :
     ⊢ pwp S d J X E hl(v(&mainForkV) #()) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   hl_rec
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %c Hc
   hl_pures
   hl_bind
@@ -463,7 +463,7 @@ theorem mainFork_spec [Iface.Sub (lockScopedIface s) J] :
   iintro %l #Hk
   hl_pures
   iapply pwp_seq
-  iapply pwp_fork
+  iapply gwp_fork
   · hl_pures
     iapply pwp_incr_scoped (s := s)
     isplitr
@@ -471,7 +471,7 @@ theorem mainFork_spec [Iface.Sub (lockScopedIface s) J] :
     · itrivial
   hl_pures
   iapply pwp_seq
-  iapply pwp_fork
+  iapply gwp_fork
   · hl_pures
     iapply pwp_incr_scoped (s := s)
     isplitr
@@ -496,7 +496,7 @@ theorem spawnerHyp_pwp [Iface.Sub (lockScopedIface s) J] (a : SCfg I U) :
   subst ha
   hl_rec
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %c Hc
   hl_pures
   hl_bind
@@ -507,7 +507,7 @@ theorem spawnerHyp_pwp [Iface.Sub (lockScopedIface s) J] (a : SCfg I U) :
   iintro %l #Hk
   hl_pures
   iapply pwp_seq
-  iapply pwp_fork
+  iapply gwp_fork
   · hl_pures
     iapply pwp_incr_scoped (s := s)
     isplitr
@@ -613,7 +613,7 @@ theorem mkSlot_spec [Iface.Sub (lockScopedIface s) J] {f a : Val} :
   iintro Hwp
   hl_rec
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %c Hc
   hl_pures
   hl_bind
@@ -650,11 +650,11 @@ theorem runSlot_spec [Iface.Sub (lockScopedIface s) J] {l : Val} {c : Loc} :
   ihave Hc := embed_pointsTo.1 $$ Hc
   hl_pures
   hl_bind
-  iapply pwp_load $$ Hc
+  iapply gwp_load $$ Hc
   iintro Hc
   hl_pures
   iapply pwp_seq
-  iapply pwp_store $$ Hc
+  iapply gwp_store $$ Hc
   iintro Hc
   hl_pures
   iapply pwp_seq
@@ -693,7 +693,7 @@ theorem mainSlot_spec [Iface.Sub (lockScopedIface s) J] {f a : Val} :
   subst hv
   hl_pures
   iapply pwp_seq
-  iapply pwp_fork
+  iapply gwp_fork
   · hl_pures
     iapply runSlot_spec (s := s)
     iexact Hk

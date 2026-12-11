@@ -489,6 +489,23 @@ theorem gwp_acc {Y : NSet Nm × Expr × (Val → PROP) → PROP}
   gwp_cofix (l := Y) fun _ hg hl a =>
     (h a).trans (gwp_hyp_mono (fun _ => .rfl) fun a => or_elim (hg a) (hl a))
 
+/-- A configuration whose expression takes a pure step to itself (a program that runs for ever)
+satisfies `gwp` at all hypotheses, against every interface, at every mask and with every
+postcondition: by accumulation (`gwp_acc`) of the configuration, which its pure step reaches in
+the guarded hypothesis (`gwp_pure_step`, `gwp_base`). -/
+theorem gwp_of_pure_step_self [Inhabited State] (hpure : e -ᵖ-> e) : ⊢ gwp S d J r g E e Φ := by
+  have h : ∀ a, iprop(⌜a = (E, e, Φ)⌝) ⊢
+      gwp S d J r (fun a => iprop(g a ∨ ⌜a = (E, e, Φ)⌝)) a.1 a.2.1 a.2.2 := by
+    intro a
+    iintro %ha
+    subst ha
+    iapply gwp_pure_step hpure
+    iapply gwp_base
+    iright
+    ipureintro
+    rfl
+  exact (pure_intro rfl).trans (gwp_acc (Y := fun a => iprop(⌜a = (E, e, Φ)⌝)) h)
+
 variable {X Y : NSet Nm × Expr × (Val → PROP) → PROP}
 
 omit [BIAffine PROP] in
@@ -576,10 +593,13 @@ end closed
 
 `pwp S d J X` is `gwp S d J ⊥ X`, so every rule of `gwp` applies to it at `r = ⊥`. The rules
 here are the forms that differ from those: a step of the program or an operation of the interface
-into `X` or `pwp` (`wpPre_pwp`, `iface_pwp`, `iface_pwp_coind`); pure steps into `pwp` at the
-same hypothesis (`pwp_pure_step`, and `pwp_pure_steps` for any number of steps, none included);
-and bind, consequence and the wand rule from an inner weakest precondition at the empty
-hypothesis to one at any hypothesis (`pwp_bind`, `pwp_mono`, `pwp_fupd`, `pwp_wand`). -/
+into `X` or `pwp` (`wpPre_pwp`, `iface_pwp`, `iface_pwp_coind`); a pure step into `pwp` at the
+same hypothesis or into `X` (`pwp_pure_step`, `pwp_pure_step_coind`: `gwp_pure_step` from
+`gwp_of_pwp` or `gwp_base`); and bind, consequence and the wand rule from an inner weakest
+precondition at the empty hypothesis to one at any hypothesis (`pwp_bind`, `pwp_mono`,
+`pwp_fupd`, `pwp_wand`), for an inner expression proved by a specification at `⊥` (a plain
+specification). Inside the expression the coinduction hypothesis is lost; to keep it, use the
+`gwp` rule (`gwp_bind`, `gwp_mono`, `gwp_fupd`, `gwp_wand`). -/
 
 section pwp
 
@@ -607,19 +627,23 @@ in `pwp`. -/
 theorem iface_pwp_coind : J X (E, e, Φ) ⊢ pwp S d J X E e Φ :=
   (J.mono (fun ⟨_, _, _⟩ => gwp_base) _).trans iface_gwp
 
-/-- A pure step. -/
+/-- A pure step into `pwp` at the same hypothesis: `gwp_pure_step`, whose reduct may use `X` at
+once, from the reduct in `pwp` (`gwp_of_pwp`). -/
 theorem pwp_pure_step [Inhabited State] (hpure : e₁ -ᵖ-> e₂) :
     pwp S d J X E e₂ Φ ⊢ pwp S d J X E e₁ Φ :=
-  wpPre_fp_pure_step (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_gwp_fold hpure
+  gwp_of_pwp.trans (gwp_pure_step hpure)
 
-/-- A sequence of pure steps. -/
-theorem pwp_pure_steps [Inhabited State] {n : Nat} (hpure : e₁ -ᵖ->^[n] e₂) :
-    pwp S d J X E e₂ Φ ⊢ pwp S d J X E e₁ Φ :=
-  wpPre_fp_pure_steps (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_gwp_fold hpure
+/-- A pure step into the coinduction hypothesis: `gwp_pure_step`, whose reduct may use `X` at
+once (`gwp_base`). -/
+theorem pwp_pure_step_coind [Inhabited State] (hpure : e₁ -ᵖ-> e₂) :
+    X (E, e₂, Φ) ⊢ pwp S d J X E e₁ Φ :=
+  gwp_base.trans (gwp_pure_step hpure)
 
 /-- Bind: the weakest precondition of an expression in an evaluation context, from that of the
-expression at the empty hypothesis with the context's weakest precondition as its
-postcondition. -/
+expression at the empty hypothesis with the context's weakest precondition as its postcondition
+(`gwp_bind` after `pwp_of_bot`): for an expression proved by a specification at `⊥`. To keep the
+hypotheses inside the expression (a recursive call closed by the coinduction hypothesis),
+`gwp_bind`. -/
 theorem pwp_bind (ctx : Expr → Expr) [Context ctx] :
     pwp S d J ⊥ E e (fun v => pwp S d J X E (ctx (ofVal v)) Φ) ⊢ pwp S d J X E (ctx e) Φ :=
   pwp_of_bot.trans (gwp_bind ctx)

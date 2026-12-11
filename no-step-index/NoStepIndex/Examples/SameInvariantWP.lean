@@ -318,7 +318,7 @@ theorem client_pwp (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hNS : NSet.
   -- open the invariant around the load, and unfold its body by the decoder equation
   imod cellInv_acc (J := Even) hNS hNS $$ Hinv with ⟨Hd, Hclose⟩
   icases hD.1 $$ Hd with ⟨%x, Hl, %hx⟩
-  iapply pwp_load $$ Hl
+  iapply gwp_load $$ Hl
   iintro Hl
   -- close it with the same content; the pure fact `hx` stays with us
   imod Hclose $$ [Hl]

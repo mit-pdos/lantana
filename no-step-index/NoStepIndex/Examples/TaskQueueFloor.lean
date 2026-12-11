@@ -469,7 +469,7 @@ theorem decrHypF_pwp [RankLe (Rank.succ Rank.zero) r] (hrb : r < b) (a : Cfg I U
     hl_pures
     iapply pwp_of_bot
     imod invP_acc_level hzb (nspace_subset_cut hzb) $$ Hx with ⟨⟨%v, Hv⟩, Hclose⟩
-    iapply pwp_store $$ Hv
+    iapply gwp_store $$ Hv
     iintro Hv
     imod Hclose $$ [Hv]
     · iexists _
@@ -479,11 +479,11 @@ theorem decrHypF_pwp [RankLe (Rank.succ Rank.zero) r] (hrb : r < b) (a : Cfg I U
   · isimp only [decide_eq_false hn]
     hl_pures
     hl_bind
-    iapply pwp_load $$ Hc
+    iapply gwp_load $$ Hc
     iintro Hc
     hl_pures
     hl_bind
-    iapply pwp_store $$ Hc
+    iapply gwp_store $$ Hc
     iintro Hc
     hl_pures
     iapply pwp_putF (r := r) (E₀ := cut b) (f := decrV) (a := decrArg q x c (n - 1))
@@ -556,7 +556,7 @@ theorem incr_spec {J : QIface I U} (hzb : Rank.zero < b) :
   hl_rec
   hl_bind
   imod invP_acc_level hzb (nspace_subset_cut hzb) $$ Hy with ⟨⟨%n, Hn⟩, Hclose⟩
-  iapply pwp_load $$ Hn
+  iapply gwp_load $$ Hn
   iintro Hn
   imod Hclose $$ [Hn]
   · iexists n
@@ -564,7 +564,7 @@ theorem incr_spec {J : QIface I U} (hzb : Rank.zero < b) :
   imodintro
   hl_pures
   imod invP_acc_level hzb (nspace_subset_cut hzb) $$ Hy with ⟨⟨%n', Hn'⟩, Hclose⟩
-  iapply pwp_store $$ Hn'
+  iapply gwp_store $$ Hn'
   iintro Hn'
   imod Hclose $$ [Hn']
   · iexists n + 1
@@ -596,7 +596,7 @@ theorem oneShot_spec (hrb : r < b) {N₃ : Name → Prop} (hN₃ : ∀ l : List 
       (fun _ => iprop(True)) := by
   hl_rec
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %y Hy
   hl_pures
   imod invP_alloc_level (E := cut b) (P := shotBody r b q y) (N := N₃) hrb hN₃ $$ [Hy]
@@ -608,7 +608,7 @@ theorem oneShot_spec (hrb : r < b) {N₃ : Name → Prop} (hN₃ : ∀ l : List 
       iapply helper_specF
   hl_bind
   imod invP_acc_level hrb (nspace_subset_cut hrb) $$ Hinv with ⟨(⟨Hy, Hstored⟩ | Hy), Hclose⟩
-  · iapply pwp_xchg $$ Hy
+  · iapply gwp_xchg $$ Hy
     iintro Hy
     imod Hclose $$ [Hy]
     · iright
@@ -616,7 +616,7 @@ theorem oneShot_spec (hrb : r < b) {N₃ : Name → Prop} (hN₃ : ∀ l : List 
     imodintro
     hl_pures
     iexact Hstored
-  · iapply pwp_xchg $$ Hy
+  · iapply gwp_xchg $$ Hy
     iintro Hy
     imod Hclose $$ [Hy]
     · iright
@@ -657,15 +657,15 @@ theorem main_specF [RankLe (Rank.succ Rank.zero) r] (hrb : r < b)
   · iexact Hq
   hl_pures
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %x Hx
   hl_pures
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %y Hy
   hl_pures
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %c Hc
   hl_pures
   imod invP_alloc_level (E := cut b) (P := iprop(∃ v : Val, x ↦ v)) hzb hNx $$ [Hx]

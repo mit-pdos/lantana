@@ -125,7 +125,7 @@ with other threads exchanging through the same slot. The namespace `N` has infin
   and the step from a call `c #s` is its β-step, so the hypotheses are stated at the β-reduct
   (`Pkt.enter`), with `Pkt.code_step` as the step; `hl_rec` does not apply to the call of a
   packet that is a variable.
-* *Reducibility.* `Pkt.code` must be an `abbrev`: `pwp_xchg` returns the points-to of `retCode`,
+* *Reducibility.* `Pkt.code` must be an `abbrev`: `gwp_xchg` returns the points-to of `retCode`,
   and `iexact` does not identify it with that of `Pkt.ret.code`. `Pkt.enter` (a `def` by pattern
   matching) is unfolded by `dsimp only [Pkt.enter]` after the case split (which also reduces the
   projections `(S, e, Φ).1` of the hypothesis); `iapply` does not see through it.
@@ -308,7 +308,7 @@ theorem composeHyp_xchg {w v : Pkt} (hw : Good w) (hv : Good v) :
       (fun _ => iprop(True)) := by
   iintro Hs
   hl_bind
-  iapply pwp_xchg $$ Hs
+  iapply gwp_xchg $$ Hs
   iintro Hs
   iapply pwp_pure_step_coind (Pkt.code_step v s)
   iexists v, w
@@ -435,19 +435,11 @@ theorem eq_good_of_eq_ctx {X : Pkt → Prop} (hret : X .ret) (hX : X = Ctx S D s
 
 /-! ## The spinner is admissible as a test, but not sufficient -/
 
-/-- The spinner runs for ever, from any resources, at any mask (coinduction). -/
+/-- The spinner runs for ever, from any resources, at any mask: it takes a pure step to itself
+(`gwp_of_pure_step_self`). -/
 theorem pwp_spin {E : NSet (IName I)} {Φ : Val → SProp I U} :
-    ⊢ pwp S (dec D) ∅ ⊥ E hl(v(&spinCode) #s) Φ := by
-  refine Entails.trans (pure_intro (P := iprop(emp))
-    (rfl : hl(v(&spinCode) #s) = hl(v(&spinCode) #s)))
-    (pwp_coind_bot (X := fun a => iprop(⌜a.2.1 = hl(v(&spinCode) #s)⌝)) ?_)
-  rintro ⟨E, e, Φ⟩
-  iintro %he
-  subst he
-  iapply wpPre_wpStep
-  iapply wpPre_pure_step (Pkt.code_step .spin s)
-  ipureintro
-  rfl
+    ⊢ pwp S (dec D) ∅ ⊥ E hl(v(&spinCode) #s) Φ :=
+  gwp_of_pure_step_self (Pkt.code_step .spin s)
 
 /-- The spinner is a member: admissible as a test. -/
 theorem spin_le_good : (· = Pkt.spin) ≤ Good := fun _ h => h ▸ trivial
@@ -460,7 +452,7 @@ theorem runs_parkBad_spin : Runs S D s .parkBad .spin := by
   iapply pwp_pure_step (Pkt.code_step .parkBad s)
   dsimp only [Pkt.enter]
   hl_bind
-  iapply pwp_xchg $$ Hs
+  iapply gwp_xchg $$ Hs
   iintro -
   iapply pwp_spin
 
@@ -487,7 +479,7 @@ theorem relHyp_xchg (hNS : NSet.Subset (nspace Rank.zero N) S) {w : Pkt} (hw : G
   iintro #Hinv
   hl_bind
   imod slotInv_acc (D := D) hNS hNS $$ Hinv with ⟨⟨%q, Hs, %hq⟩, Hclose⟩
-  iapply pwp_xchg $$ Hs
+  iapply gwp_xchg $$ Hs
   iintro Hs
   imod Hclose $$ [Hs]
   · iexists w
@@ -610,7 +602,7 @@ theorem rel_relay_succ (hNS : NSet.Subset (nspace Rank.zero N) S) {J : Pkt → P
   dsimp only [Pkt.enter]
   hl_bind
   imod slotInv_acc (D := D) hNS hNS $$ Hinv with ⟨⟨%q, Hs, %hq⟩, Hclose⟩
-  iapply pwp_xchg $$ Hs
+  iapply gwp_xchg $$ Hs
   iintro Hs
   imod Hclose $$ [Hs]
   · iexists .relay n
@@ -725,7 +717,7 @@ theorem pwp_switch (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
   have hRel := rel_good_eq_good (S := S) (D := D) (N := N) (s := s) hN hNS
   iintro #Hinv %hp HΦ
   imod slotInv_acc (D := D) hNS hNE $$ Hinv with ⟨⟨%q, Hs, %hq⟩, Hclose⟩
-  iapply pwp_xchg $$ Hs
+  iapply gwp_xchg $$ Hs
   iintro Hs
   imod Hclose $$ [Hs]
   · iexists p
@@ -764,7 +756,7 @@ theorem client_pwp (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
   unfold client
   hl_pures
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %l Hl
   hl_pures
   imod slotInv_alloc (D := D) (s := l) (J := Good) hN hNS $$ [Hl] with #Hinv
@@ -773,7 +765,7 @@ theorem client_pwp (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
     · iexact Hl
     · ipureintro; trivial
   hl_bind
-  iapply pwp_fork
+  iapply gwp_fork
   · have h3 := rel_of_good (S := S) (D := D) (N := N) (s := l) hNS (p := .relay 3) trivial
     unfold Rel at h3
     iapply h3
@@ -847,7 +839,7 @@ theorem pwp_ret_ret {E : NSet (IName I)} {Φ : Val → SProp I U} :
     subst ha
     dsimp only [Pkt.enter]
     hl_bind
-    iapply pwp_xchg $$ Hs
+    iapply gwp_xchg $$ Hs
     iintro Hs
     iapply pwp_pure_step_coind (Pkt.code_step .ret s)
     isplitr
@@ -867,7 +859,7 @@ theorem pwp_nonTail_ret :
   iintro Hs
   hl_rec
   hl_bind
-  iapply pwp_xchg $$ Hs
+  iapply gwp_xchg $$ Hs
   iintro Hs
   hl_bind
   iapply pwp_ret_ret

@@ -115,7 +115,7 @@ theorem ping_create (hr : Rank.zero < r) {q1 q2 : Val} {x : Loc} :
     · isimp only [decide_eq_true hk]
       hl_pures
       imod invP_acc_level hr h0 $$ Hx with ⟨⟨%v, Hv⟩, Hclose⟩
-      iapply pwp_store $$ Hv
+      iapply gwp_store $$ Hv
       iintro Hv
       imod Hclose $$ [Hv]
       · iexists _
@@ -174,7 +174,7 @@ theorem mainTwo_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ 
   iintro %q2 #Hq2
   hl_pures_to_closure
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %x Hx
   imod invP_alloc_level (E := cut r) (P := iprop(∃ v : Val, x ↦ v)) hr hN $$ [Hx] with #Hflag
   · iexists _
