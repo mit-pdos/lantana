@@ -142,7 +142,7 @@ theorem waitHyp_pwp (hNxS : NSet.Subset (nspace Rank.zero Nx) S) (a : Cfg I U) :
   hl_rec
   hl_bind
   imod invP_acc (D := D) hNxS hNxS $$ Hx with ⟨⟨%v, Hv⟩, Hclose⟩
-  iapply pwp_load $$ Hv
+  iapply gwp_load $$ Hv
   iintro Hv
   imod Hclose $$ [Hv]
   · iexists v
@@ -201,7 +201,7 @@ theorem decr_pwp {X : Cfg I U → QProp I U} (hr : Rank.zero < r) {n : Int}
     hl_pures
     iapply pwp_of_bot
     imod invP_acc_level hr (nspace_subset_cut hr) $$ Hx with ⟨⟨%v, Hv⟩, Hclose⟩
-    iapply pwp_store $$ Hv
+    iapply gwp_store $$ Hv
     iintro Hv
     imod Hclose $$ [Hv]
     · iexists _
@@ -211,11 +211,11 @@ theorem decr_pwp {X : Cfg I U → QProp I U} (hr : Rank.zero < r) {n : Int}
   · isimp only [decide_eq_false hn]
     hl_pures
     hl_bind
-    iapply pwp_load $$ Hc
+    iapply gwp_load $$ Hc
     iintro Hc
     hl_pures
     hl_bind
-    iapply pwp_store $$ Hc
+    iapply gwp_store $$ Hc
     iintro Hc
     hl_pures
     iapply pwp_put (r := r) (f := decrV) (a := decrArg q x c (n - 1))
@@ -388,11 +388,11 @@ theorem main_of_kit (K : QueueKit I U r b) (hr : Rank.zero < r)
   · iexact Hq
   hl_pures
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %x Hx
   hl_pures
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %c Hc
   hl_pures
   imod invP_alloc_level (E := cut r) (P := iprop(∃ v : Val, x ↦ v)) hr hNx $$ [Hx]

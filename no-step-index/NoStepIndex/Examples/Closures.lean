@@ -1300,7 +1300,7 @@ theorem knot_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l �
     itrivial
   iintro #Htok1
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %l Hl
   imod invP_alloc_level (E := cut r) (P := knotBody γ l) hr hN $$ [Hl] with #Hinv
   · iexists _
@@ -1316,7 +1316,7 @@ theorem knot_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l �
     hl_norm
     hl_bind
     imod invP_acc_level hr (nspace_subset_cut hr) $$ Hinv with ⟨⟨%f, Hl, #Htok⟩, Hclose⟩
-    iapply pwp_load $$ Hl
+    iapply gwp_load $$ Hl
     iintro Hl
     imod Hclose $$ [Hl]
     · iexists f
@@ -1334,7 +1334,7 @@ theorem knot_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l �
   iintro #Htok2
   hl_bind
   imod invP_acc_level hr (nspace_subset_cut hr) $$ Hinv with ⟨⟨%f, Hl, -⟩, Hclose⟩
-  iapply pwp_store $$ Hl
+  iapply gwp_store $$ Hl
   iintro Hl
   imod Hclose $$ [Hl]
   · iexists _
@@ -1345,7 +1345,7 @@ theorem knot_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l �
   hl_pures
   hl_bind
   imod invP_acc_level hr (nspace_subset_cut hr) $$ Hinv with ⟨⟨%g, Hl, #Htok⟩, Hclose⟩
-  iapply pwp_load $$ Hl
+  iapply gwp_load $$ Hl
   iintro Hl
   imod Hclose $$ [Hl]
   · iexists g
@@ -1406,7 +1406,7 @@ theorem mkCounter_spec {S : NSet (IName I)} {d : Label I FBase U → FProp I U} 
       (fun f => iprop(∃ c : Loc, fnTok γ f hl_val(#c) ∗ c ↦ hl_val(#0))) := by
   hl_rec
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %c Hc
   hl_pure
   hl_pure
@@ -1417,10 +1417,10 @@ theorem mkCounter_spec {S : NSet (IName I)} {d : Label I FBase U → FProp I U} 
     cases hc
     hl_norm
     hl_bind
-    iapply pwp_load $$ Hc'
+    iapply gwp_load $$ Hc'
     iintro Hc'
     hl_pures
-    iapply pwp_store $$ Hc'
+    iapply gwp_store $$ Hc'
     iintro Hc'
     iexists c
     isplitr

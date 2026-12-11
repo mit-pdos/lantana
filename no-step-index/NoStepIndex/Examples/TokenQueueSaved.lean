@@ -28,7 +28,7 @@ declared where the function is created; the queue, the table and the other tasks
   table at the level `2`; the program at the level `3`.
 
 Since the tasks' specifications are stored as floors, the bodies use the precondition as the
-predicate it is (`icases` destructs it under the floor, `pwp_load` takes the points-to under it)
+predicate it is (`icases` destructs it under the floor, `gwp_load` takes the points-to under it)
 and the client gives the floor of a precondition that fits as it would give the precondition
 (`iexists`, `iexact`, `itrivial`): no rank is written and nothing is rewritten. The main program
 is stepped with `hl_pures_to_closure`, which stops before the creations of `decr` and
@@ -121,7 +121,7 @@ theorem decr_create (h0 : 0 < s₀) (hr : s₀ < r) (hN : ∀ l : List Name, ∃
     · isimp only [decide_eq_true hk]
       hl_pures
       imod invP_acc_level hr0 hz $$ Hx with ⟨⟨%v, Hv⟩, Hclose⟩
-      iapply pwp_store $$ Hv
+      iapply gwp_store $$ Hv
       iintro Hv
       imod Hclose $$ [Hv]
       · iexists _
@@ -131,11 +131,11 @@ theorem decr_create (h0 : 0 < s₀) (hr : s₀ < r) (hN : ∀ l : List Name, ∃
     · isimp only [decide_eq_false hk]
       hl_pures
       hl_bind
-      iapply pwp_load $$ Hp
+      iapply gwp_load $$ Hp
       iintro Hp
       hl_pures
       hl_bind
-      iapply pwp_store $$ Hp
+      iapply gwp_store $$ Hp
       iintro Hp
       hl_pures
       hl_bind
@@ -147,11 +147,11 @@ theorem decr_create (h0 : 0 < s₀) (hr : s₀ < r) (hN : ∀ l : List Name, ∃
       subst hv
       hl_pures
       hl_bind
-      iapply pwp_load $$ Hc
+      iapply gwp_load $$ Hc
       iintro Hc
       hl_pures
       hl_bind
-      iapply pwp_store $$ Hc
+      iapply gwp_store $$ Hc
       iintro Hc
       hl_pures
       hl_bind
@@ -229,7 +229,7 @@ theorem mainS_spec (h0 : 0 < s₀) (hr : s₀ < r) (hN : ∀ l : List Name, ∃ 
   iintro %q #Hq
   hl_pures_to_closure
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %x Hx
   imod invP_alloc_level (E := cut r) (P := iprop(∃ v : Val, x ↦ v)) hr0 hN $$ [Hx] with #Hflag
   · iexists _
@@ -240,7 +240,7 @@ theorem mainS_spec (h0 : 0 < s₀) (hr : s₀ < r) (hN : ∀ l : List Name, ∃ 
   iintro %lc Hlc
   hl_pures_to_closure
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %c Hc
   imod isLock_alloc (D := InvGS.interp) (r := 0) (N := N) (P := counterRes c) (c := lc) hN
     hz $$ [Hlc Hc] with #Hlk
@@ -250,7 +250,7 @@ theorem mainS_spec (h0 : 0 < s₀) (hr : s₀ < r) (hN : ∀ l : List Name, ∃ 
       iexact Hc
   hl_pures_to_closure
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %p Hp
   hl_pures_to_closure
   hl_bind

@@ -185,7 +185,7 @@ theorem main3S_spec :
       (fun v => iprop(⌜result3 v⌝)) := by
   hl_rec
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %c Hc
   hl_pures
   hl_bind
@@ -238,7 +238,7 @@ theorem main3S_spec :
   iintro ⟨%n, Hc⟩
   hl_pures
   hl_bind
-  iapply pwp_load $$ Hc
+  iapply gwp_load $$ Hc
   iintro Hc
   hl_pures
   iapply pwp_seq

@@ -358,10 +358,10 @@ theorem pwp_incrCb :
   iintro ⟨%n, Hc⟩
   hl_rec
   hl_bind
-  iapply pwp_load $$ Hc
+  iapply gwp_load $$ Hc
   iintro Hc
   hl_pures
-  iapply pwp_store $$ Hc
+  iapply gwp_store $$ Hc
   iintro Hc
   isplitl [Hc]
   · iexists n + 1
@@ -374,7 +374,7 @@ every coinduction hypothesis. -/
 theorem client_spec [Iface.Sub (withLockIface l (counterRes c)) J] :
     ⊢ pwp S d J X E (clientE l c) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   iapply pwp_seq
-  iapply pwp_fork
+  iapply gwp_fork
   · hl_pures
     iapply pwp_withLock (P := counterRes c) (NSet.Subset.refl _)
       (Ψ := fun v => v = hl_val(#()))
@@ -429,7 +429,7 @@ theorem main_spec (hrb : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
   have hNS : NSet.Subset (nspace r N) (cut b) := nspace_subset_cut hrb
   hl_rec
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %c Hc
   hl_pures
   hl_bind

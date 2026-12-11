@@ -143,7 +143,7 @@ theorem tick_spec (h₀ : Rank.zero < r₀) :
   iapply pwp_incr
   hl_pures
   imod invP_acc (nspace_subset_cut h₀) (nspace_subset_cut h₀) $$ Hs with ⟨⟨%v, Hv⟩, Hclose⟩
-  iapply pwp_store $$ Hv
+  iapply gwp_store $$ Hv
   iintro Hv
   imod Hclose $$ [Hv]
   · iexists _
@@ -229,11 +229,11 @@ theorem main4_spec (h₀ : Rank.zero < r₀) (hr : r₀ ≤ r) (hrb : r < b)
   have hNlH : NSet.Subset (nspace r Nl) (cut b) := nspace_subset_cut hrb
   hl_rec
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %c Hc
   hl_pures
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %s Hs
   hl_pures
   hl_bind

@@ -156,7 +156,7 @@ theorem decr_create (hr : Rank.zero < r) {q : Val} {x lk c : Loc} :
     · isimp only [decide_eq_true hk]
       hl_pures
       imod invP_acc_level hr h0 $$ Hx with ⟨⟨%v, Hv⟩, Hclose⟩
-      iapply pwp_store $$ Hv
+      iapply gwp_store $$ Hv
       iintro Hv
       imod Hclose $$ [Hv]
       · iexists _
@@ -166,11 +166,11 @@ theorem decr_create (hr : Rank.zero < r) {q : Val} {x lk c : Loc} :
     · isimp only [decide_eq_false hk]
       hl_pures
       hl_bind
-      iapply pwp_load $$ Hp
+      iapply gwp_load $$ Hp
       iintro Hp
       hl_pures
       hl_bind
-      iapply pwp_store $$ Hp
+      iapply gwp_store $$ Hp
       iintro Hp
       hl_pures
       iapply pwp_seq
@@ -180,11 +180,11 @@ theorem decr_create (hr : Rank.zero < r) {q : Val} {x lk c : Loc} :
       iintro ⟨%j, Hc⟩
       hl_pures
       hl_bind
-      iapply pwp_load $$ Hc
+      iapply gwp_load $$ Hc
       iintro Hc
       hl_pures
       hl_bind
-      iapply pwp_store $$ Hc
+      iapply gwp_store $$ Hc
       iintro Hc
       hl_pures
       iapply pwp_seq
@@ -254,7 +254,7 @@ theorem mainT_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l 
   iintro %q #Hq
   hl_pures_to_closure
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %x Hx
   imod invP_alloc_level (E := cut r) (P := iprop(∃ v : Val, x ↦ v)) hr hN $$ [Hx] with #Hflag
   · iexists _
@@ -265,7 +265,7 @@ theorem mainT_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l 
   iintro %lc Hlc
   hl_pures_to_closure
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %c Hc
   imod isLock_alloc (D := InvGS.interp) (r := Rank.zero) (N := N) (P := counterRes c) (c := lc) hN
     h0 $$ [Hlc Hc] with #Hlk
@@ -275,7 +275,7 @@ theorem mainT_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l 
       iexact Hc
   hl_pures_to_closure
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %p Hp
   hl_pures_to_closure
   hl_bind

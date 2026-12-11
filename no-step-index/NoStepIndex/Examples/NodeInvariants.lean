@@ -199,7 +199,7 @@ theorem pwp_node_load {Q Ψ : Val → NProp I G} (hS : NSet.Subset (nspace r N) 
       pwp S (nodeDec N) ∅ ⊥ E hl(!#l) Ψ := by
   iintro #H Hview HΨ
   imod isNode_acc hS hE $$ H with ⟨⟨%v, %nxt, Hl, HΦ, #Hn⟩, Hclose⟩
-  iapply pwp_load $$ Hl
+  iapply gwp_load $$ Hl
   iintro Hl
   icases Hview $$ HΦ with ⟨HΦ, HQ⟩
   imod Hclose $$ [Hl HΦ]
@@ -255,7 +255,7 @@ theorem pwp_node_store {w nxt : Val} {Ψ : Val → NProp I G} (hS : NSet.Subset 
       pwp S (nodeDec N) ∅ ⊥ E hl(#l ← v((&w, &nxt))) Ψ := by
   iintro #H HΦw #Hn HΨ
   imod isNode_acc hS hE $$ H with ⟨⟨%v, %nxt', Hl, HΦ, -⟩, Hclose⟩
-  iapply pwp_store $$ Hl
+  iapply gwp_store $$ Hl
   iintro Hl
   imod Hclose $$ [Hl HΦw]
   · iexists w, nxt
@@ -402,11 +402,11 @@ theorem knot_spec {w₁ w₂ w₃ : Val} (hN : ∀ l : List Name, ∃ i, i ∉ l
   unfold knot
   hl_pures
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %a Ha
   hl_pures
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %b Hb
   imod chain_alloc hN hS $$ [Ha H₁ Hb H₂] with ⟨#Ha, #Hb⟩
   · isplitl [Ha]
@@ -456,11 +456,11 @@ theorem knotPar_spec {w₁ w₂ w₃ w₄ w₅ : Val} (hN : ∀ l : List Name, �
   unfold knotPar
   hl_pures
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %a Ha
   hl_pures
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %b Hb
   imod chain_alloc hN hS $$ [Ha H₁ Hb H₂] with ⟨#Ha, #Hb⟩
   · isplitl [Ha]
@@ -481,7 +481,7 @@ theorem knotPar_spec {w₁ w₂ w₃ w₄ w₅ : Val} (hN : ∀ l : List Name, �
   iintro %v -
   hl_pures
   hl_bind
-  iapply pwp_fork $$ [H₄]
+  iapply gwp_fork $$ [H₄]
   · -- the forked thread, at the mask `S`
     iapply pwp_seq
     iapply pwp_setPayload hS hS $$ Ha H₄

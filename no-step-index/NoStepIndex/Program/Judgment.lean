@@ -607,10 +607,11 @@ in `pwp`. -/
 theorem iface_pwp_coind : J X (E, e, Φ) ⊢ pwp S d J X E e Φ :=
   (J.mono (fun ⟨_, _, _⟩ => gwp_base) _).trans iface_gwp
 
-/-- A pure step. -/
+/-- A pure step into `pwp` at the same hypothesis: `gwp_pure_step`, whose reduct may use `X` at
+once, from the reduct in `pwp` (`gwp_of_pwp`). -/
 theorem pwp_pure_step [Inhabited State] (hpure : e₁ -ᵖ-> e₂) :
     pwp S d J X E e₂ Φ ⊢ pwp S d J X E e₁ Φ :=
-  wpPre_fp_pure_step (W := fun a => pwp S d J X a.1 a.2.1 a.2.2) wpPre_gwp_fold hpure
+  gwp_of_pwp.trans (gwp_pure_step hpure)
 
 /-- A sequence of pure steps. -/
 theorem pwp_pure_steps [Inhabited State] {n : Nat} (hpure : e₁ -ᵖ->^[n] e₂) :

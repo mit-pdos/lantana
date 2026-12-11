@@ -448,10 +448,10 @@ theorem initCalls_implements {J J' : QIface I U} [J.FitsAt r]
   hl_rec
   hl_pures
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %c Hc
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %l Hl
   hl_pures
   imod isQueue_alloc (q := hl_val((#l, #c))) (J := J) hN hNS $$ [Hl Hc] with #Hq

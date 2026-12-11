@@ -103,11 +103,11 @@ theorem gwp_put (hL : (lockCalls hl_val(#l) (content T c)).Callable S d J M R)
   iintro ⟨%ts, Hc, Hts⟩
   hl_pures
   hl_bind
-  iapply pwp_load $$ Hc
+  iapply gwp_load $$ Hc
   iintro Hc
   hl_pures
   hl_bind
-  iapply pwp_store $$ Hc
+  iapply gwp_store $$ Hc
   iintro Hc
   hl_pures
   iapply gwp_release hL hE
@@ -142,7 +142,7 @@ theorem gwp_take (hL : (lockCalls hl_val(#l) (content T c)).Callable S d J M R)
   iintro ⟨%ts, Hc, Hts⟩
   hl_pures
   hl_bind
-  iapply pwp_load $$ Hc
+  iapply gwp_load $$ Hc
   iintro Hc
   rcases ts with _ | ⟨t, ts⟩
   · rw [listVal_nil]
@@ -166,7 +166,7 @@ theorem gwp_take (hL : (lockCalls hl_val(#l) (content T c)).Callable S d J M R)
     icases Hts with ⟨Ht, Hts⟩
     hl_pures
     hl_bind
-    iapply pwp_store $$ Hc
+    iapply gwp_store $$ Hc
     iintro Hc
     hl_pures
     iapply pwp_seq
@@ -289,10 +289,10 @@ theorem init_spec_of_worker {T : Val → Val → QProp I U} [∀ q t, HasRank (T
   hl_rec
   hl_pures
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %c Hc
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %l Hl
   hl_pures
   imod isQueue_alloc (D := D) (E := E) (T := T hl_val((#l, #c))) (l := l) (c := c) hN hNS

@@ -40,14 +40,14 @@ def seqProg : Exp := hl(let x := ref(#0); x ← #42; !x)
 theorem seq_pwp : ⊢ pwp S d ∅ ⊥ E seqProg (fun v => iprop(⌜v = hl_val(#42)⌝)) := by
   unfold seqProg
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %l Hl
   hl_pures
   hl_bind
-  iapply pwp_store $$ Hl
+  iapply gwp_store $$ Hl
   iintro Hl
   hl_pures
-  iapply pwp_load $$ Hl
+  iapply gwp_load $$ Hl
   iintro Hl
   ipureintro
   rfl
@@ -171,7 +171,7 @@ theorem par_pwp {N : NSet Nm} {c : Loc → K} (hNS : NSet.Subset N S) (hNE : NSe
     ⊢ pwp S d ∅ ⊥ E parProg (fun v => iprop(⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝)) := by
   unfold parProg
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %l Hl
   hl_pures
   imod inv_alloc (hfresh l) $$ [Hl] with #Hinv
@@ -181,11 +181,11 @@ theorem par_pwp {N : NSet Nm} {c : Loc → K} (hNS : NSet.Subset N S) (hNE : NSe
     · iexact Hl
     · ipureintro; exact Or.inl rfl
   hl_bind
-  iapply pwp_fork
+  iapply gwp_fork
   · -- The forked thread, at the mask `S`: open, store `1`, close.
     imod inv_acc (d := d) hNS hNS $$ Hinv with ⟨Hd, Hclose⟩
     icases (hc l).1 $$ Hd with ⟨%n, Hl, %_⟩
-    iapply pwp_store $$ Hl
+    iapply gwp_store $$ Hl
     iintro Hl
     imod Hclose $$ [Hl]
     · iapply (hc l).2
@@ -199,7 +199,7 @@ theorem par_pwp {N : NSet Nm} {c : Loc → K} (hNS : NSet.Subset N S) (hNE : NSe
     hl_pures
     imod inv_acc (d := d) hNS hNE $$ Hinv with ⟨Hd, Hclose⟩
     icases (hc l).1 $$ Hd with ⟨%n, Hl, %hn⟩
-    iapply pwp_load $$ Hl
+    iapply gwp_load $$ Hl
     iintro Hl
     imod Hclose $$ [Hl]
     · iapply (hc l).2

@@ -373,11 +373,11 @@ theorem swap_spec [Iface.Sub (queueLibIface r γq) J]
   icases slotRes_elim $$ HS with ⟨%f, %a, Hc, Hwp⟩
   hl_pures
   hl_bind
-  iapply pwp_load $$ Hc
+  iapply gwp_load $$ Hc
   iintro Hc
   hl_pures
   iapply pwp_seq
-  iapply pwp_store $$ Hc
+  iapply gwp_store $$ Hc
   iintro Hc
   hl_pures
   iapply pwp_seq
@@ -417,7 +417,7 @@ theorem makerHyp_pwp [Iface.Sub (queueLibIface r γq) J]
   hl_rec
   hl_pures
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %c Hc
   hl_pures
   hl_bind
@@ -599,7 +599,7 @@ theorem mainBoth_spec [∀ c, InTable Res (counterRes c)] [∀ c, InTable Res (s
     iexact Hq
   hl_pures
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %c Hc
   hl_pures
   hl_bind
@@ -630,7 +630,7 @@ theorem mainBoth_spec [∀ c, InTable Res (counterRes c)] [∀ c, InTable Res (s
   iintro ⟨%n, Hc⟩
   hl_pures
   hl_bind
-  iapply pwp_load $$ Hc
+  iapply gwp_load $$ Hc
   iintro Hc
   hl_pures
   iapply pwp_seq

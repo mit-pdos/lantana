@@ -341,14 +341,14 @@ theorem k_spec (hr : Rank.zero < r) {x c : Loc} :
   iintro ⟨#Hx, Hc⟩
   hl_rec
   hl_bind
-  iapply pwp_store $$ Hc
+  iapply gwp_store $$ Hc
   iintro Hc
   hl_pures
   hl_bind
-  iapply pwp_load $$ Hc
+  iapply gwp_load $$ Hc
   iintro Hc
   imod invP_acc_level hr h0 $$ Hx with ⟨⟨%v, Hv⟩, Hclose⟩
-  iapply pwp_store $$ Hv
+  iapply gwp_store $$ Hv
   iintro Hv
   imod Hclose $$ [Hv]
   · iexists _
@@ -372,14 +372,14 @@ theorem mainO_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l 
   iintro %q #Hq
   hl_pures_to_closure
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %x Hx
   imod invP_alloc_level (E := cut r) (P := iprop(∃ v : Val, x ↦ v)) hr hN $$ [Hx] with #Hflag
   · iexists _
     iexact Hx
   hl_pures_to_closure
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %c Hc
   hl_pures_to_closure
   hl_pure

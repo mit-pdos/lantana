@@ -100,7 +100,7 @@ theorem wrap_create (hs : s < r) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i
     iintro %v -
     hl_pures
     imod invP_acc_level hr0 hz $$ Hd with ⟨⟨%u, Hu⟩, Hclose⟩
-    iapply pwp_store $$ Hu
+    iapply gwp_store $$ Hu
     iintro Hu
     imod Hclose $$ [Hu]
     · iexists _
@@ -126,7 +126,7 @@ theorem submit_spec (hs : s < s₀) (hr : s₀ < r) (hN : ∀ l : List Name, ∃
   hl_rec
   hl_pures_to_closure
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %d Hd
   imod invP_alloc_level (E := E) (P := iprop(∃ v : Val, d ↦ v)) hr0 hN $$ [Hd] with #Hflag
   · iexists _
@@ -178,10 +178,10 @@ theorem g_create {J : FIface Nat U} [Iface.Sub (fnIface r γ (savedPre r) (saved
     subst hc
     hl_norm
     hl_bind
-    iapply pwp_load $$ Hl
+    iapply gwp_load $$ Hl
     iintro Hl
     hl_pures
-    iapply pwp_store $$ Hl
+    iapply gwp_store $$ Hl
     iintro Hl
     itrivial
   · iexact HΦ
@@ -204,7 +204,7 @@ theorem mainSub_spec (h0 : 0 < s₀) (hr : s₀ < r) (hN : ∀ l : List Name, �
   iintro %q #Hq
   hl_pures_to_closure
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %p Hp
   hl_pures_to_closure
   hl_bind

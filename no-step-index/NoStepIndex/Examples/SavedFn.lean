@@ -21,7 +21,7 @@ given only `Φ a` could not pass it on to a function whose precondition is the f
 (the wrapper of `Examples/Submit.lean`, generic in `Φ`).
 
 **The floor costs nothing in a client.** A hypothesis `floor s P` is used as `P`: destructed by
-`icases`, given to a rule that takes `P` (`pwp_load $$ H`), closed by `iexact`. A hypothesis that
+`icases`, given to a rule that takes `P` (`gwp_load $$ H`), closed by `iexact`. A hypothesis that
 fits at `s` proves its own floor by `iexact` (`fromAssumption_into_floor`), whatever else is in
 the context, and a goal `floor s P` is built as `P` is (`iexists`, `isplit`, `ileft`, `iright`,
 `ipureintro`, `itrivial` work under the floor: `fromExists_floor` and the instances next to it in
@@ -203,7 +203,7 @@ example {S : NSet (IName Nat)} {d : Label Nat FBase U → FProp Nat U} {J : FIfa
   isplitl [Hl]
   · iexact Hl
   iintro %v Hl
-  iapply pwp_load $$ Hl
+  iapply gwp_load $$ Hl
   iintro -
   ipureintro; rfl
 

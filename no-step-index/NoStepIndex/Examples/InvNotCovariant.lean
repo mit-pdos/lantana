@@ -157,7 +157,7 @@ theorem prog_pwp (acc : invP N (holdsZero l) ⊢ fupd S (dec D) S (NSet.diff S M
   hl_bind
   imod acc $$ HP with ⟨HQ, Hclose⟩
   icases HQ with (Hl | Hl) <;>
-  · iapply pwp_store $$ Hl
+  · iapply gwp_store $$ Hl
     iintro Hl
     imod Hclose $$ [Hl]
     · iright
@@ -165,7 +165,7 @@ theorem prog_pwp (acc : invP N (holdsZero l) ⊢ fupd S (dec D) S (NSet.diff S M
     imodintro
     hl_pures
     imod invP_acc (D := D) hNS hNS $$ HP with ⟨Hl, Hclose⟩
-    iapply pwp_load $$ Hl
+    iapply gwp_load $$ Hl
     iintro Hl
     imod Hclose $$ Hl
     imodintro

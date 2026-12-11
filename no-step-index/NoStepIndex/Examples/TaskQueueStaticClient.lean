@@ -274,11 +274,11 @@ theorem main_static_spec (hr : Rank.zero < r) (hNx : ∀ l : List Name, ∃ i, i
   · iexact Htok
   hl_pures
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %x Hx
   hl_pures
   hl_bind
-  iapply pwp_alloc
+  iapply gwp_alloc
   iintro %c Hc
   hl_pures
   imod invP_alloc_level (E := cut r) (P := iprop(∃ v : Val, x ↦ v)) hr hNx $$ [Hx]
