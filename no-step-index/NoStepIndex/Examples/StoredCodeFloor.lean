@@ -1,4 +1,4 @@
-import NoStepIndex.Examples.TaskQueueClient
+import NoStepIndex.Examples.TaskQueueCode
 import NoStepIndex.Tower.Stored
 
 /-! # Stored code as floors: function specifications and one-shot tasks
@@ -131,7 +131,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open TaskQueue (QBase QProp Cfg QIface NoLabels noLabelDec)
+open TaskQueue (QBase QProp Cfg QIface)
 
 variable {I : Type} [Rank I] {U : Type → Type}
 
@@ -680,19 +680,15 @@ theorem mainA_spec [RankLe (Rank.succ Rank.zero) r] (hrb : r < b)
 end MainA
 
 /-- **Closed safety of part A.** From the empty heap, however the main thread and the forked
-caller interleave, no thread of `mainA ()` is ever stuck (`pwpAt_adequacy`, at the ranks `Nat`
-with no application labels: the counters' invariants at rank `0`, the cell at rank `1`, the level
-`2`). -/
+caller interleave, no thread of `mainA ()` is ever stuck (`pwpAt_adequacy_noLabels`, at the
+ranks `Nat` with no application labels: the counters' invariants at rank `0`, the cell at rank
+`1`, the level `2`). -/
 theorem mainA_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainAV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
-    ∀ e' ∈ es', NotStuck (e', σ') := by
-  letI : InvGS Nat QBase NoLabels := ⟨noLabelDec⟩
-  have hx : ✓ ((HeapCam.auth (heapOf default), unit) : QBase) :=
-    ⟨HeapCam.auth_valid _, unit_valid⟩
-  refine (pwpAt_adequacy (U := NoLabels) (b := 2) (φ := fun _ => True) hx .rfl ?_
-    es' σ' hsteps).1
-  iapply mainA_spec (r := 1) (J := ∅) (N := fun _ => True) (Nc := fun _ => True)
-    Nat.one_lt_two exists_not_mem exists_not_mem
+    ∀ e' ∈ es', NotStuck (e', σ') :=
+  (pwpAt_adequacy_noLabels (I := Nat) (b := 2) (φ := fun _ => True)
+    (mainA_spec (r := 1) (J := ∅) (N := fun _ => True) (Nc := fun _ => True) Nat.one_lt_two
+      exists_not_mem exists_not_mem) es' σ' hsteps).1
 
 /-! ### The boundary -/
 
@@ -1004,18 +1000,15 @@ end Client
 
 /-- **Closed safety of part B.** From the empty heap, however the main thread and the receiver
 interleave, no thread of `mainB ()` is ever stuck, and if the main thread returns, it returns `()`
-(`pwpAt_adequacy`, at the ranks `Nat` with no application labels: `y`'s invariant at rank `0`, the
+(`pwpAt_adequacy_noLabels`, at the ranks `Nat` with no application labels: `y`'s invariant at
+rank `0`, the
 slot at rank `1`, the level `2`). -/
 theorem mainB_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainBV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
-    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#())) := by
-  letI : InvGS Nat QBase NoLabels := ⟨noLabelDec⟩
-  have hx : ✓ ((HeapCam.auth (heapOf default), unit) : QBase) :=
-    ⟨HeapCam.auth_valid _, unit_valid⟩
-  refine pwpAt_adequacy (U := NoLabels) (b := 2) (φ := fun v => v = hl_val(#())) hx .rfl ?_
-    es' σ' hsteps
-  iapply mainB_spec (r := 1) (J := ∅) (Ny := fun _ => True) (Ns := fun _ => True)
-    Nat.one_lt_two exists_not_mem exists_not_mem
+    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#())) :=
+  pwpAt_adequacy_noLabels (I := Nat) (b := 2)
+    (mainB_spec (r := 1) (J := ∅) (Ny := fun _ => True) (Ns := fun _ => True) Nat.one_lt_two
+      exists_not_mem exists_not_mem) es' σ' hsteps
 
 end StoredCodeFloor
 end NoStepIndex

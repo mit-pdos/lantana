@@ -61,11 +61,11 @@ queue, to the interface `queueIface r q₂ ∪ (queueIface r q₁ ∪ queueLibIf
   found by instance search.
 * **The closed program.** `main2_spec_cut`: from the authority of the empty registry `γ`, a closed
   judgment at every level `b` above `Rank.succ r`, against every interface and at every hypothesis
-  (`queueLib_closed`, then `pwpAt_mono`). `main2_safe` (`pwpAt_adequacy_init`, from the empty
-  heap, at the ranks `Nat` with no application labels: the queues at rank `0`, the master
-  invariant of the library at rank `1`, the level `2`): no thread of any reachable configuration
-  is stuck (the main thread, the two workers and the tasks they run), and a value returned by the
-  main thread is `#()`.
+  (`queueLib_closed`, then `pwpAt_mono`). `main2_safe` (`pwpAt_adequacy_tokAuth_noLabels`, from
+  the empty heap, at the ranks `Nat` with no application labels: the queues at rank `0`, the
+  master invariant of the library at rank `1`, the level `2`): no thread of any reachable
+  configuration is stuck (the main thread, the two workers and the tasks they run), and a value
+  returned by the main thread is `#()`.
 
 Safety only (partial `pwp`). -/
 
@@ -232,27 +232,22 @@ end Main
 /-- The closed-world statement for two queues: from the empty heap, however the main thread, the
 workers of the two queues and the tasks they run interleave, no thread of any reachable
 configuration of `main2 ()` is stuck, and if the main thread returns, it returns `#()`
-(`pwpAt_adequacy_init` at the ranks `Nat` with no application labels, at the level `2`: the
-queues at rank `0`, the master invariant of the library at rank `1`, the registry `0` taken from
-the free registries of the initial base, the master invariant allocated and the library linked by
-`queueLib_closed`). -/
+(`pwpAt_adequacy_tokAuth_noLabels` at the ranks `Nat` with no application labels, at the level
+`2`: the queues at rank `0`, the master invariant of the library at rank `1`, the registry `0`
+taken from the free registries of the initial base, the master invariant allocated and the
+library linked by `queueLib_closed`). -/
 theorem main2_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&main2V) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#())) := by
-  letI : InvGS Nat QBase NoLabels := ⟨noLabelDec⟩
-  refine pwpAt_adequacy_init (I := Nat) (B := QBase) (U := NoLabels) (b := 2)
-    (φ := fun v => v = hl_val(#())) (heapInit_tokFree_valid (heapOf default) []) ?_ es' σ' hsteps
-  refine (ownM_heapInit_tokFree List.nodup_nil (fun _ h => nomatch h)).trans ?_
-  iintro ⟨Hσ, -, Hfree⟩
-  ihave ⟨-, Hauth⟩ := TokenG.tokFree_take (γ := 0) List.not_mem_nil $$ Hfree
-  imodintro
-  isplitl [Hσ]
-  · iexact Hσ
-  · iapply queueLib_closed (r := 0) (N := fun _ => True) (M := fun _ => True)
-      (Nat.lt_succ_self 1) exists_not_mem exists_not_mem
-    isplitl [Hauth]
-    · iexact Hauth
-    · iapply main2_spec
+  refine pwpAt_adequacy_tokAuth_noLabels (I := Nat) (G := RegCam Val) (b := 2)
+    (φ := fun v => v = hl_val(#())) ?_ es' σ' hsteps
+  intro _
+  iintro Hauth
+  iapply queueLib_closed (r := 0) (N := fun _ => True) (M := fun _ => True)
+    (Nat.lt_succ_self 1) exists_not_mem exists_not_mem
+  isplitl [Hauth]
+  · iexact Hauth
+  · iapply main2_spec
 
 end TaskQueue
 end NoStepIndex

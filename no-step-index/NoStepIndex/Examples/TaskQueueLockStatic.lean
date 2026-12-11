@@ -45,16 +45,16 @@ of the higher master invariant (`CallSpec.pwpAt_link_union_names`, `Tower/Level.
 library may be of a rank `rl ≤ r` (here the rank zero of its table). With the allocation of the
 two master invariants: `qlLib_closed`, from the authorities of the two empty registries.
 
-**The closed world** (`main3S_safe`, `pwpAt_adequacy_init` at the ranks `Nat`, no application
-labels, the level `3`): from the empty heap, no thread of any reachable configuration of
+**The closed world** (`main3S_safe`, `pwpAt_adequacy_tokFree_noLabels` at the ranks `Nat`, no
+application labels, the level `3`): from the empty heap, no thread of any reachable configuration of
 `main3 #()` is stuck (the main thread, the worker of the queue and the tasks it runs), and if the
 main thread returns, it returns an integer. The free registries of the initial base give the
 authorities of the registries `0` (queues) and `1` (locks), by two `tokFree_take`.
 
 ## What is shown
 
-* The table `counterTab` (`counterTab_loc`, `fits_counterTab`, rank zero,
-  `lockLib_counterTab_fitsAt`); the interface `qlLibIface` (composable, framing, fitting).
+* The table `counterTab` (`Table.ofLoc counterRes`, rank zero, `lockLib_counterTab_fitsAt`); the
+  interface `qlLibIface` (composable, framing, fitting).
 * The client: `pwp_of_counterLock` (the bridge of the lock library at an entry of the table),
   `incr_taskWp_tok`, `main3S_spec`, `client3_static`.
 * Linking: `qlLib_link`, `qlLib_closed`; the closed theorem `main3S_safe`.
@@ -72,7 +72,7 @@ authorities of the registries `0` (queues) and `1` (locks), by two `tokFree_take
   syntactically, so instance search does not see `lockIface l (counterRes c)` in
   `lockIface l (counterTab #c) ∪ J`: the bridge is restated at the entries of the table
   (`pwp_of_counterLock`, by unfolding), and the resources taken and given by `newLock`, `acquire`
-  and `release` are rewritten by `counterTab_loc` in the proof.
+  and `release` are rewritten by `Table.ofLoc_loc` in the proof.
 * The rank found for a proposition is an output of instance search (`HasRank`), so the table has
   its own rank (zero), not the rank `r` of the queues: the lock library is of the rank `rl` of its
   table, `rl ≤ r`, and its fitting at `r` is a separate hypothesis of the linking theorems
@@ -94,7 +94,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open TaskQueue (QBase QProp Cfg QIface queueIface taskWp NoLabels noLabelDec)
+open TaskQueue (QBase QProp Cfg QIface queueIface taskWp)
 open TaskQueueStatic (initCalls queueLib queueLibIface queueFam pwp_init pwp_put_tok
   pwp_runTask_tok queueLib_implements queueFam_alloc pwp_of_queue)
 open Lock (incrV lockIface counterRes fits_counterRes)
@@ -107,30 +107,19 @@ variable {I : Type} [Rank I] {U : Type → Type}
 /-! ## The table of resources -/
 
 /-- The table of the program: the entry at a location value `#c` is the counter resource
-`counterRes c` of `Examples/Lock.lean`; every other entry is `True`. -/
-def counterTab : Val → QProp I U
-  | .lit (.loc c) => counterRes c
-  | _ => iprop(True)
+`counterRes c` of `Examples/Lock.lean`, every other entry is `True` (`Table.ofLoc` of
+`Examples/LockStatic.lean`, with its lemmas: the entry `Table.ofLoc_loc`, the fitting
+`Table.fits_ofLoc`, and the rank zero found by instance search, `Table.hasRank_ofLoc`). -/
+abbrev counterTab : Val → QProp I U := LockStatic.Table.ofLoc counterRes
 
-/-- The entry of the table at a location value, by definition. -/
-theorem counterTab_loc (c : Loc) : counterTab (I := I) (U := U) hl_val(#c) = counterRes c :=
-  rfl
+/-- The table has rank zero, by instance search (`Table.hasRank_ofLoc`). -/
+example (x : Val) : HasRank (counterTab (I := I) (U := U) x) Rank.zero := inferInstance
 
-/-- Every entry of the table fits at every rank. -/
-theorem fits_counterTab (b : I) (x : Val) : Fits b (counterTab (U := U) x) := by
-  unfold counterTab
-  split
-  · exact fits_counterRes b _
-  · exact fits_true b
-
-/-- The table has rank zero. -/
-instance hasRank_counterTab (x : Val) : HasRank (counterTab (I := I) (U := U) x) Rank.zero :=
-  ⟨fits_counterTab _ x⟩
-
-/-- The lock library over the table preserves fitting at every rank. -/
+/-- The lock library over the table preserves fitting at every rank: every entry fits at every
+rank (`Table.fits_ofLoc`, `fits_counterRes`). -/
 instance lockLib_counterTab_fitsAt {γ : Nat} {b : I} :
     (lockLib γ (counterTab (I := I) (U := U))).FitsAt b :=
-  lockLib_fitsAt_of_fits (fits_counterTab b)
+  lockLib_fitsAt_of_fits (LockStatic.Table.fits_ofLoc (fits_counterRes b))
 
 /-! ## The interface of the program -/
 
@@ -191,7 +180,7 @@ theorem main3S_spec :
   hl_bind
   iapply pwp_newLock counterTab (γ := γl) hl_val(#c)
   isplitl [Hc]
-  · rw [counterTab_loc]
+  · rw [counterTab, LockStatic.Table.ofLoc_loc]
     iexists 0
     iexact Hc
   iintro %l #Htokl
@@ -234,7 +223,7 @@ theorem main3S_spec :
   iapply pwp_acquire_tok counterTab (γ := γl) (l := l) (x := hl_val(#c))
   isplitl []
   · iexact Htokl
-  rw [counterTab_loc]
+  rw [counterTab, LockStatic.Table.ofLoc_loc]
   iintro ⟨%n, Hc⟩
   hl_pures
   hl_bind
@@ -246,7 +235,7 @@ theorem main3S_spec :
   isplitl []
   · iexact Htokl
   isplitl [Hc]
-  · rw [counterTab_loc]
+  · rw [counterTab, LockStatic.Table.ofLoc_loc]
     iexists n
     iexact Hc
   hl_pures
@@ -339,7 +328,7 @@ end Link
 /-- `main3` is safe, as a client of the two static libraries: from the empty heap, however the
 main thread, the worker of the queue and the tasks it runs interleave, no thread of any reachable
 configuration is stuck, and if the main thread returns, it returns an integer (the statement of
-`TaskQueueLock.main3_safe`; `pwpAt_adequacy_init` at the ranks `Nat`, with no
+`TaskQueueLock.main3_safe`; `pwpAt_adequacy_tokFree_noLabels` at the ranks `Nat`, with no
 application labels, at the level `3`: the locks at rank `0` and their master invariant at rank
 `1`, the queues at rank `1` and their master invariant at rank `2`; the registries `0` (queues)
 and `1` (locks) taken from the free registries of the initial base; both master invariants
@@ -347,24 +336,20 @@ allocated and both libraries linked at once by `qlLib_closed`). -/
 theorem main3S_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&main3V) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → result3 v) := by
-  letI : InvGS Nat QBase NoLabels := ⟨noLabelDec⟩
-  refine pwpAt_adequacy_init (I := Nat) (B := QBase) (U := NoLabels) (b := 3)
-    (φ := result3) (heapInit_tokFree_valid (heapOf default) []) ?_ es' σ' hsteps
-  refine (ownM_heapInit_tokFree List.nodup_nil (fun _ h => nomatch h)).trans ?_
-  iintro ⟨Hσ, -, Hfree⟩
+  refine pwpAt_adequacy_tokFree_noLabels (I := Nat) (G := RegCam Val) (b := 3) (φ := result3) ?_
+    es' σ' hsteps
+  intro _
+  iintro Hfree
   ihave ⟨Hfree, Hq⟩ := TokenG.tokFree_take (γ := 0) List.not_mem_nil $$ Hfree
   ihave ⟨-, Hl⟩ := TokenG.tokFree_take (γ := 1) (γs := [0]) (by decide) $$ Hfree
-  imodintro
-  isplitl [Hσ]
-  · iexact Hσ
-  · iapply qlLib_closed (r := 1) (Res := counterTab) (Nq := fun _ => True) (Mq := fun _ => True)
-      (Nl := fun _ => True) (Ml := fun _ => True) (Rank.zero_le 1) (Nat.lt_succ_self 2)
-      exists_not_mem exists_not_mem exists_not_mem exists_not_mem
-    isplitl [Hq]
-    · iexact Hq
-    isplitl [Hl]
-    · iexact Hl
-    · iapply main3S_spec
+  iapply qlLib_closed (r := 1) (Res := counterTab) (Nq := fun _ => True) (Mq := fun _ => True)
+    (Nl := fun _ => True) (Ml := fun _ => True) (Rank.zero_le 1) (Nat.lt_succ_self 2)
+    exists_not_mem exists_not_mem exists_not_mem exists_not_mem
+  isplitl [Hq]
+  · iexact Hq
+  isplitl [Hl]
+  · iexact Hl
+  · iapply main3S_spec
 
 end TaskQueueLockStatic
 end NoStepIndex

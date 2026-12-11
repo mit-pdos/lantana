@@ -1,6 +1,7 @@
 import NoStepIndex.Program.HeapLang
 import NoStepIndex.Tower.Heap
 import NoStepIndex.Tower.Level
+import NoStepIndex.Tower.HeapAdequacy
 import NoStepIndex.Algebra.RegCam
 
 /-! # The code of the task queue, and the setting of the examples
@@ -19,9 +20,10 @@ The programs of the task queue of `Examples/TaskQueue.lean` and of the spin lock
     runTask  := λ q, match take q with injl _ => #() | injr t => (fst t) (snd t)
     worker   := rec loop q := runTask q; loop q
     init     := λ _, let q := (ref #false, ref (injl #())); fork (worker q); q
+    noop     := λ _, #()                                                     -- a task
 
-(`acquireV`, `releaseV`, `putV`, `takeV`, `runTaskV`, `workerV`, `initV`; the list value of a
-list of tasks is `listVal`.)
+(`acquireV`, `releaseV`, `putV`, `takeV`, `runTaskV`, `workerV`, `initV`, `noopV`; the list value
+of a list of tasks is `listVal`.)
 
 **The setting** of the examples of the queue and of the lock: the base algebra `QBase` (the heap,
 and a registry of instances whose data are values), the propositions `QProp I U` of the tower at
@@ -32,7 +34,8 @@ precondition, and the interfaces `QIface`.
 queue that stores it: the judgment of `f a` at the level `r`, at the mask `cut r`, against `J`
 (`taskWp r J f a`). It fits at `r` as soon as `J` preserves fitting at `r` (`fits_taskWp`, by
 `fits_pwpAt`), so an invariant of rank `r` stores it as it is; instance search ranks it
-(`hasRank_taskWp`), and so the content of a queue and the body of its lock invariant. -/
+(`hasRank_taskWp`), and so the content of a queue and the body of its lock invariant. The task
+`noop` meets it against every interface (`noop_taskWp`). -/
 
 noncomputable section
 
@@ -75,6 +78,9 @@ def workerV : Val := hl_val(rec loop q := v(&runTaskV) q; loop q)
 /-- Create a queue (an unlocked lock and an empty list) and fork a worker on it. -/
 def initV : Val :=
   hl_val(λ _, let q := (ref(#false), ref(injl(#()))); fork(v(&workerV) q); q)
+
+/-- The task that does nothing. -/
+def noopV : Val := hl_val(λ _, #())
 
 /-- The value of a list of tasks: `injl #()` for the empty list, `injr (t, ts)` for `t :: ts`. -/
 def listVal : List Val → Val
@@ -133,6 +139,12 @@ preserves fitting at `r` (`fits_taskWp`). So instance search ranks what is built
 resource of a queued task, the content of a queue (at `r`) and the body of its lock invariant. -/
 instance hasRank_taskWp [J.FitsAt r] (f a : Val) : HasRank (taskWp r J f a) r :=
   ⟨fits_taskWp f a⟩
+
+/-- The task `noop` meets the specification of a task against every interface. -/
+theorem noop_taskWp {a : Val} : ⊢ taskWp r J noopV a := by
+  hl_rec
+  hl_value
+  itrivial
 
 end Task
 

@@ -40,7 +40,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
-open TaskQueue (QBase QProp Cfg QIface acquireV releaseV taskWp)
+open TaskQueue (QBase QProp Cfg QIface acquireV releaseV noopV taskWp noop_taskWp)
 open Lock (newLockV incrV isLock newLock_spec isLock_alloc acquire_spec release_spec counterRes
   fits_counterRes)
 
@@ -540,9 +540,6 @@ end Fork
 
 /-! ## Client 2: a resource of the rank of the code that uses the lock -/
 
-/-- The task that does nothing. -/
-def noopV : Val := hl_val(λ _, #())
-
 /-- Store the task `t` in a fresh cell `c` and create a lock for the cell; returns `(l, c)`. -/
 def mkSlotV : Val := hl_val(λ t, let c := ref(t); let l := v(&newLockV) #(); (l, c))
 
@@ -593,12 +590,6 @@ theorem slotRes_intro {c : Loc} {f a : Val} :
   isplitl [Hc]
   · iexact Hc
   · iexact Hwp
-
-/-- `noop` is a task at every level. -/
-theorem noop_taskWp {a : Val} : ⊢ taskWp s (∅ : QIface I U) noopV a := by
-  hl_rec
-  hl_value
-  itrivial
 
 variable {S : NSet (IName I)} {d : Label I QBase U → SProp I U} {J : SIface I U}
   {X : SCfg I U → SProp I U} {E : NSet (IName I)} {Φ : Val → SProp I U}
@@ -1020,33 +1011,25 @@ end Link
 
 /-! ## The closed world -/
 
-open Lock (NoLabels noLabelDec) in
 /-- **Client 3 is safe.** From the empty heap, however the main thread and the two forked threads
 interleave, no thread of `mainFork #()` is ever stuck, and if the main thread returns, it returns
-`#()` (`pwpAt_adequacy` at the ranks `Nat` with no application labels, at the level `1`, with the
-locks at rank `0`, in the namespace of all the local names). -/
+`#()` (`pwpAt_adequacy_noLabels` at the ranks `Nat` with no application labels, at the level `1`,
+with the locks at rank `0`, in the namespace of all the local names). -/
 theorem mainFork_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainForkV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
-    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#())) := by
-  letI : InvGS Nat QBase NoLabels := ⟨noLabelDec⟩
-  have hx : ✓ ((HeapCam.auth (heapOf default), unit) : QBase) :=
-    ⟨HeapCam.auth_valid _, unit_valid⟩
-  refine pwpAt_adequacy (U := NoLabels) (b := 1) (φ := fun v => v = hl_val(#())) hx .rfl ?_
-    es' σ' hsteps
-  exact mainFork_closed (s := 0) (N := fun _ => True) exists_not_mem Nat.zero_lt_one
+    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#())) :=
+  pwpAt_adequacy_noLabels (I := Nat) (b := 1)
+    (mainFork_closed (s := 0) (N := fun _ => True) exists_not_mem Nat.zero_lt_one) es' σ' hsteps
 
-open Lock (NoLabels noLabelDec) in
 /-- **Client 4 is safe.** From the empty heap, no thread of `mainSpawn #()` (which creates a lock
-at every round and forks a user of it) is ever stuck. -/
+at every round and forks a user of it) is ever stuck (`pwpAt_adequacy_noLabels`, as
+`mainFork_safe`). -/
 theorem mainSpawn_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainSpawnV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
-    ∀ e' ∈ es', NotStuck (e', σ') := by
-  letI : InvGS Nat QBase NoLabels := ⟨noLabelDec⟩
-  have hx : ✓ ((HeapCam.auth (heapOf default), unit) : QBase) :=
-    ⟨HeapCam.auth_valid _, unit_valid⟩
-  refine (pwpAt_adequacy (U := NoLabels) (b := 1) (φ := fun _ => True) hx .rfl ?_
-    es' σ' hsteps).1
-  exact mainSpawn_closed (s := 0) (N := fun _ => True) exists_not_mem Nat.zero_lt_one
+    ∀ e' ∈ es', NotStuck (e', σ') :=
+  (pwpAt_adequacy_noLabels (I := Nat) (b := 1) (φ := fun _ => True)
+    (mainSpawn_closed (s := 0) (N := fun _ => True) exists_not_mem Nat.zero_lt_one) es' σ'
+    hsteps).1
 
 end LockScoped
 end NoStepIndex

@@ -43,7 +43,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit Binder)
 open ToVal (ofVal)
 open HeapLangNotation
-open Closures (FBase FProp Cfg FIface fnTok fnIface pwp_fn_create TableFits NoLabels fn_adequacy)
+open Closures (FBase FProp Cfg FIface fnTok fnIface pwp_fn_create TableFits fn_adequacy)
 open TaskQueue (putV initV waitV flagInv wait_spec)
 open TokenQueue (isTQ put_spec init_spec)
 

@@ -67,7 +67,7 @@ call.
 `main_specF`: `main n` creates the queue with its worker (`init`), puts `decr`, `incr`, `oneShot`
 and `forever`, and waits for the flag; it returns `1`. `main_safeF`: closed safety from the empty
 heap, at the ranks `Nat` (the flag and the counter at rank `0`, the queue and `oneShot`'s invariant
-at rank `1`, the level `2`), by `pwpAt_adequacy`. -/
+at rank `1`, the level `2`), by `pwpAt_adequacy_noLabels`. -/
 
 noncomputable section
 
@@ -725,20 +725,16 @@ end Main
 
 /-- **Closed safety.** From the empty heap, however the main thread, the worker and the tasks it
 runs interleave (`decr`'s successors, `forever`'s, the helper run by `oneShot`), no thread of
-`main n` is ever stuck, and if the main thread returns, it returns `1` (`pwpAt_adequacy`, at the
-ranks `Nat` with no application labels, at the level `2`, with the queue and `oneShot`'s
-invariants at rank `1` and the flag and the counter at rank `0`). -/
+`main n` is ever stuck, and if the main thread returns, it returns `1`
+(`pwpAt_adequacy_noLabels`, at the ranks `Nat` with no application labels, at the level `2`, with
+the queue and `oneShot`'s invariants at rank `1` and the flag and the counter at rank `0`). -/
 theorem main_safeF (n : Int) (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainFV) #n)], (default : State)) -·->ₜₚ* (es', σ')) :
-    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#1)) := by
-  letI : InvGS Nat QBase NoLabels := ⟨noLabelDec⟩
-  have hx : ✓ ((HeapCam.auth (heapOf default), unit) : QBase) :=
-    ⟨HeapCam.auth_valid _, unit_valid⟩
-  refine pwpAt_adequacy (U := NoLabels) (b := 2) (φ := fun v => v = hl_val(#1)) hx .rfl ?_
-    es' σ' hsteps
-  iapply main_specF (r := 1) (N := fun _ => True) (Nx := fun _ => True) (Ny := fun _ => True)
-    (N₃ := fun _ => True) Nat.one_lt_two exists_not_mem exists_not_mem exists_not_mem
-    exists_not_mem n
+    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#1)) :=
+  pwpAt_adequacy_noLabels (I := Nat) (b := 2)
+    (main_specF (r := 1) (N := fun _ => True) (Nx := fun _ => True) (Ny := fun _ => True)
+      (N₃ := fun _ => True) Nat.one_lt_two exists_not_mem exists_not_mem exists_not_mem
+      exists_not_mem n) es' σ' hsteps
 
 /-! ## The boundary: the handle of the queue is not storable at its rank -/
 

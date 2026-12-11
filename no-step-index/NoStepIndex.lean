@@ -73,6 +73,7 @@ import NoStepIndex.Tower.Stored
 import NoStepIndex.Tower.Tokens
 import NoStepIndex.Tower.NoUniversalTable
 import NoStepIndex.Tower.InvFam
+import NoStepIndex.Tower.HeapAdequacy
 import NoStepIndex.Examples.WorldUpdate
 import NoStepIndex.Examples.Nested
 import NoStepIndex.Examples.HeapLangBasic

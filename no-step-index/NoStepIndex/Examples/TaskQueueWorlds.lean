@@ -308,7 +308,7 @@ theorem truncDec_savedLookupGfp_ne :
 
 /-- The closed-world statement: from the empty heap, no thread of `main4 #()` is ever stuck (the
 main thread, the worker of the queue and the tasks it runs), and if the main thread returns, it
-returns `#()` (`pwpAt_adequacy`, at the ranks `Nat`, at the
+returns `#()` (`pwpAt_adequacy_heap`, at the ranks `Nat`, at the
 greatest solution `savedLookupGfp` of the sum of the open blocks of `Examples/LabelSum.lean` as
 the decoder of the development, from `main4_spec` at the level `3`: the invariant of the cell at
 rank `0` in all the local names, the task verified over the cut at `1` at the truncation of
@@ -318,10 +318,8 @@ theorem main4_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&main4V) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#())) := by
   letI : InvGS Nat QBase SavedLookupU := ⟨savedLookupGfp⟩
-  have hx : ✓ ((HeapCam.auth (heapOf default), unit) : QBase) :=
-    ⟨HeapCam.auth_valid _, unit_valid⟩
-  refine pwpAt_adequacy (U := SavedLookupU) (b := 3) (φ := fun v => v = hl_val(#())) hx .rfl ?_
-    es' σ' hsteps
+  refine pwpAt_adequacy_heap (I := Nat) (G := RegCam Val) (U := SavedLookupU) (b := 3)
+    (φ := fun v => v = hl_val(#())) ?_ es' σ' hsteps
   iapply main4_spec (r₀ := 1) (r := 2) (N₀ := fun _ => True)
     (D₀ := truncDec (savedLookupGfp (I := Nat) (B := QBase)) 1) Nat.zero_lt_one
     (by decide) (by decide) truncDec_agree exists_not_mem exists_not_mem_even exists_not_mem_odd

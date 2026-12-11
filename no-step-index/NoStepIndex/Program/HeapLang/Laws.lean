@@ -17,10 +17,7 @@ A fork in an evaluation context, after which the guarded hypothesis is usable at
 (`gwp_fork_ctx`): the forked thread's configuration may be in the hypothesis instead of a
 weakest precondition. An implementation that forks client code (a thread it was handed) puts the
 thread into the linked family (`linked_intro`) this way; `gwp_fork` alone would need the thread
-as a weakest precondition with the linked family as its hypothesis.
-
-`pwp_alloc`, `pwp_load`, `pwp_xchg` and `pwp_fork` are former names of laws, kept for the files
-that still use them. -/
+as a weakest precondition with the linked family as its hypothesis. -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -427,30 +424,6 @@ theorem gwp_fork :
     ⊢ gwp S d J r g S e (fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗
       gwp S d J r g E hl(fork(&e)) Φ :=
   wpPre_fp_fork (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold
-
-/-- `gwp_alloc` at the hypothesis `⊥` usable at once, under its former name: kept for
-`Examples/TaskQueueLock.lean`, to be removed when it uses `gwp_alloc`. -/
-theorem pwp_alloc :
-    ⊢ (∀ l : Loc, HeapG.pointsTo l (some v) -∗ Φ hl_val(#l)) -∗
-      pwp S d J X E hl(ref(v(&v))) Φ := gwp_alloc
-
-/-- `gwp_load` at the hypothesis `⊥` usable at once, under its former name: kept for
-`Examples/TaskQueueLock.lean`, to be removed when it uses `gwp_load`. -/
-theorem pwp_load {q : Qp} :
-    ⊢ HeapG.pointsToFrac l q (some v) -∗ (HeapG.pointsToFrac l q (some v) -∗ Φ v) -∗
-      pwp S d J X E hl(!#l) Φ := gwp_load
-
-/-- `gwp_xchg` at the hypothesis `⊥` usable at once, under its former name: kept for
-`Examples/ContinuationInvariant.lean`, to be removed when it uses `gwp_xchg`. -/
-theorem pwp_xchg :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some w) -∗ Φ v) -∗
-      pwp S d J X E hl(xchg(#l, v(&w))) Φ := gwp_xchg
-
-/-- `gwp_fork` at the hypothesis `⊥` usable at once, under its former name: kept for
-`Examples/ContinuationInvariant.lean`, to be removed when it uses `gwp_fork`. -/
-theorem pwp_fork :
-    ⊢ pwp S d J X S e (fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗
-      pwp S d J X E hl(fork(&e)) Φ := gwp_fork
 
 /-- Fork in an evaluation context `ctx`, after which the guarded hypothesis `g` is usable at once:
 the forked thread's weakest precondition is at the mask `S` and at the hypothesis `g` usable at

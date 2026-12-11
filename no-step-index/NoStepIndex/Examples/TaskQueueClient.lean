@@ -53,11 +53,11 @@ handle of the queue is used.
   domain that contains the flag's names, used against the interface by `gwp_of_empty`). The queue
   of `Examples/TaskQueue.lean`, on a lock of `Examples/Lock.lean`, is a kit (`queueKit`:
   `init_spec_of_worker` with tasks against the interface of the queue alone, `queue_link`).
-  `main_spec`: `main n` returns `1`, the
-  instance of `main_of_kit` at `queueKit`; `main_safe` (`pwpAt_adequacy`, from the empty heap, at
-  the ranks `Nat`, the flag at rank 0, the queue at rank 1, the program at the level 2): no thread
-  of any reachable configuration is stuck (the main thread, the worker, and the tasks it runs,
-  `decr`'s successors included), and a value returned by the main thread is `1`.
+  `main_spec`: `main n` returns `1`, the instance of `main_of_kit` at `queueKit`; `main_safe`
+  (`pwpAt_adequacy_noLabels`, from the empty heap, at the ranks `Nat`, the flag at rank 0, the
+  queue at rank 1, the program at the level 2): no thread of any reachable configuration is stuck
+  (the main thread, the worker, and the tasks it runs, `decr`'s successors included), and a value
+  returned by the main thread is `1`.
 
 Safety only (partial `pwp`): `wait` may spin for ever, and nothing says that the worker ever runs
 `decr`'s successors. -/
@@ -436,30 +436,17 @@ end Main
 
 /-! ## The closed world -/
 
-/-- No application labels (the closed instance uses native invariants only). -/
-abbrev NoLabels : Type → Type := fun _ => Empty
-
-/-- The decoder of the closed instance: there is no application label to interpret. -/
-def noLabelDec : (r : Nat) → NoLabels (Carrier QBase NoLabels r) → QProp Nat NoLabels :=
-  fun _ u => nomatch u
-
-/-- With no application labels the interpretation is stratified. -/
-instance noLabelDec_stratified : Stratified noLabelDec := ⟨fun _ u => nomatch u⟩
-
 /-- The closed-world statement: from the empty heap, however the main thread, the worker and the
 tasks interleave, no thread of `main n` is ever stuck, and if the main thread returns, it returns
-`1` (`pwpAt_adequacy`, at the ranks `Nat` with no application labels, at the level `2`, with the
-queue at rank `1` and the flag at rank `0`, both in the namespace of all the local names). -/
+`1` (`pwpAt_adequacy_noLabels`, at the ranks `Nat` with no application labels, at the level `2`,
+with the queue at rank `1` and the flag at rank `0`, both in the namespace of all the local
+names). -/
 theorem main_safe (n : Int) (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainV) #n)], (default : State)) -·->ₜₚ* (es', σ')) :
-    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#1)) := by
-  letI : InvGS Nat QBase NoLabels := ⟨noLabelDec⟩
-  have hx : ✓ ((HeapCam.auth (heapOf default), unit) : QBase) :=
-    ⟨HeapCam.auth_valid _, unit_valid⟩
-  refine pwpAt_adequacy (U := NoLabels) (b := 2) (φ := fun v => v = hl_val(#1)) hx .rfl ?_
-    es' σ' hsteps
-  iapply main_spec (r := 1) (N := fun _ => True) (Nx := fun _ => True) Nat.zero_lt_one
-    Nat.one_lt_two exists_not_mem exists_not_mem n
+    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#1)) :=
+  pwpAt_adequacy_noLabels (I := Nat) (b := 2)
+    (main_spec (r := 1) (N := fun _ => True) (Nx := fun _ => True) Nat.zero_lt_one
+      Nat.one_lt_two exists_not_mem exists_not_mem n) es' σ' hsteps
 
 end TaskQueue
 end NoStepIndex

@@ -36,11 +36,11 @@ from the empty heap: two new ones, and the original `main` of `Examples/TaskQueu
   `main_spec`, script for script, with the task lemmas in their `_sub` forms. No task is proved
   again, and the token is used once.
 * **The closed world**: `mainSpawn_safe`, `mainPing_safe` and `main_static_safe`
-  (`pwpAt_adequacy_init`, from the empty heap, at the ranks `Nat` with no application labels; the
-  queues at rank `1`, the master invariant at rank `2`, the program at the level `3`; the flag of
-  `main` at rank `0`). The initial base is `heapInit (heapOf default) [] (RegCam.free [])`; its
-  free registries give the authority of the registry `0` (`tokFree_take`), from which
-  `queueLib_closed` allocates the master invariant and links the library. No thread of any
+  (`pwpAt_adequacy_tokAuth_noLabels`, from the empty heap, at the ranks `Nat` with no application
+  labels; the queues at rank `1`, the master invariant at rank `2`, the program at the level `3`;
+  the flag of `main` at rank `0`). The free registries of the initial base give the authority of
+  the registry `0`, from which `queueLib_closed` allocates the master invariant and links the
+  library. No thread of any
   reachable configuration is stuck: the main thread, the workers of all the queues created, and
   the tasks they run; and `main_static_safe` has the statement of `main_safe`: if the main thread
   of `main n` returns, it returns `1`.
@@ -316,47 +316,37 @@ end MainStatic
 
 /-- `mainSpawn` is safe: from the empty heap, however the main thread, the workers of the queues
 it creates and the tasks they run interleave, no thread of any reachable configuration is stuck
-(`pwpAt_adequacy_init` at the ranks `Nat`, with no application labels, at the level `3`: the
-queues at rank `1`, the master invariant at rank `2`, the registry `0` taken from the free
-registries of the initial base, the master invariant allocated and the library linked by
+(`pwpAt_adequacy_tokAuth_noLabels` at the ranks `Nat`, with no application labels, at the level
+`3`: the queues at rank `1`, the master invariant at rank `2`, the registry `0` taken from the
+free registries of the initial base, the master invariant allocated and the library linked by
 `queueLib_closed`). -/
 theorem mainSpawn_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainSpawnV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') := by
-  letI : InvGS Nat QBase NoLabels := ⟨noLabelDec⟩
-  refine (pwpAt_adequacy_init (I := Nat) (B := QBase) (U := NoLabels) (b := 3)
-    (φ := fun _ => True) (heapInit_tokFree_valid (heapOf default) []) ?_ es' σ' hsteps).1
-  refine (ownM_heapInit_tokFree List.nodup_nil (fun _ h => nomatch h)).trans ?_
-  iintro ⟨Hσ, -, Hfree⟩
-  ihave ⟨-, Hauth⟩ := TokenG.tokFree_take (γ := 0) List.not_mem_nil $$ Hfree
-  imodintro
-  isplitl [Hσ]
-  · iexact Hσ
-  · iapply queueLib_closed (r := 1) (N := fun _ => True) (M := fun _ => True)
-      (Nat.lt_succ_self 2) exists_not_mem exists_not_mem
-    isplitl [Hauth]
-    · iexact Hauth
-    · iapply mainSpawn_spec
+  refine (pwpAt_adequacy_tokAuth_noLabels (I := Nat) (G := RegCam Val) (b := 3)
+    (φ := fun _ => True) ?_ es' σ' hsteps).1
+  intro _
+  iintro Hauth
+  iapply queueLib_closed (r := 1) (N := fun _ => True) (M := fun _ => True)
+    (Nat.lt_succ_self 2) exists_not_mem exists_not_mem
+  isplitl [Hauth]
+  · iexact Hauth
+  · iapply mainSpawn_spec
 
 /-- `mainPing` is safe: from the empty heap, no thread of any reachable configuration is stuck
 (as `mainSpawn_safe`). -/
 theorem mainPing_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainPingV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') := by
-  letI : InvGS Nat QBase NoLabels := ⟨noLabelDec⟩
-  refine (pwpAt_adequacy_init (I := Nat) (B := QBase) (U := NoLabels) (b := 3)
-    (φ := fun _ => True) (heapInit_tokFree_valid (heapOf default) []) ?_ es' σ' hsteps).1
-  refine (ownM_heapInit_tokFree List.nodup_nil (fun _ h => nomatch h)).trans ?_
-  iintro ⟨Hσ, -, Hfree⟩
-  ihave ⟨-, Hauth⟩ := TokenG.tokFree_take (γ := 0) List.not_mem_nil $$ Hfree
-  imodintro
-  isplitl [Hσ]
-  · iexact Hσ
-  · iapply queueLib_closed (r := 1) (N := fun _ => True) (M := fun _ => True)
-      (Nat.lt_succ_self 2) exists_not_mem exists_not_mem
-    isplitl [Hauth]
-    · iexact Hauth
-    · iapply mainPing_spec
+  refine (pwpAt_adequacy_tokAuth_noLabels (I := Nat) (G := RegCam Val) (b := 3)
+    (φ := fun _ => True) ?_ es' σ' hsteps).1
+  intro _
+  iintro Hauth
+  iapply queueLib_closed (r := 1) (N := fun _ => True) (M := fun _ => True)
+    (Nat.lt_succ_self 2) exists_not_mem exists_not_mem
+  isplitl [Hauth]
+  · iexact Hauth
+  · iapply mainPing_spec
 
 /-- The original `main` of `Examples/TaskQueueClient.lean`, as a client of the library, is safe:
 from the empty heap, no thread of any reachable configuration of `main n` is stuck, and if the
@@ -366,20 +356,15 @@ level `3`). -/
 theorem main_static_safe (n : Int) (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainV) #n)], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#1)) := by
-  letI : InvGS Nat QBase NoLabels := ⟨noLabelDec⟩
-  refine pwpAt_adequacy_init (I := Nat) (B := QBase) (U := NoLabels) (b := 3)
-    (φ := fun v => v = hl_val(#1)) (heapInit_tokFree_valid (heapOf default) []) ?_ es' σ' hsteps
-  refine (ownM_heapInit_tokFree List.nodup_nil (fun _ h => nomatch h)).trans ?_
-  iintro ⟨Hσ, -, Hfree⟩
-  ihave ⟨-, Hauth⟩ := TokenG.tokFree_take (γ := 0) List.not_mem_nil $$ Hfree
-  imodintro
-  isplitl [Hσ]
-  · iexact Hσ
-  · iapply queueLib_closed (r := 1) (N := fun _ => True) (M := fun _ => True)
-      (Nat.lt_succ_self 2) exists_not_mem exists_not_mem
-    isplitl [Hauth]
-    · iexact Hauth
-    · iapply main_static_spec (Nx := fun _ => True) Nat.zero_lt_one exists_not_mem n
+  refine pwpAt_adequacy_tokAuth_noLabels (I := Nat) (G := RegCam Val) (b := 3)
+    (φ := fun v => v = hl_val(#1)) ?_ es' σ' hsteps
+  intro _
+  iintro Hauth
+  iapply queueLib_closed (r := 1) (N := fun _ => True) (M := fun _ => True)
+    (Nat.lt_succ_self 2) exists_not_mem exists_not_mem
+  isplitl [Hauth]
+  · iexact Hauth
+  · iapply main_static_spec (Nx := fun _ => True) Nat.zero_lt_one exists_not_mem n
 
 end TaskQueueStatic
 end NoStepIndex

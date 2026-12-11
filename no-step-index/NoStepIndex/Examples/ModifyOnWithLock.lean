@@ -311,17 +311,14 @@ end Link
 /-! ## The closed world -/
 
 /-- The closed-world statement: from the empty heap, however the threads interleave, no thread of
-`main #()` is ever stuck, and if the main thread returns, it returns `#()` (`pwpAt_adequacy`, at
-the ranks `Nat` with no application labels, at the level `2`, with the lock at rank `1`). -/
+`main #()` is ever stuck, and if the main thread returns, it returns `#()`
+(`pwpAt_adequacy_noLabels`, at the ranks `Nat` with no application labels, at the level `2`, with
+the lock at rank `1`). -/
 theorem modify_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
-    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#())) := by
-  letI : InvGS Nat QBase Lock.NoLabels := ⟨Lock.noLabelDec⟩
-  have hx : ✓ ((HeapCam.auth (heapOf default), unit) : QBase) :=
-    ⟨HeapCam.auth_valid _, unit_valid⟩
-  refine pwpAt_adequacy (U := Lock.NoLabels) (b := 2) (φ := fun v => v = hl_val(#())) hx .rfl ?_
-    es' σ' hsteps
-  iapply main_spec (r := 1) (N := fun _ => True) Nat.one_lt_two exists_not_mem
+    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#())) :=
+  pwpAt_adequacy_noLabels (I := Nat) (b := 2)
+    (main_spec (r := 1) (N := fun _ => True) Nat.one_lt_two exists_not_mem) es' σ' hsteps
 
 end ModifyOnWithLock
 end NoStepIndex

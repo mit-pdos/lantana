@@ -293,7 +293,7 @@ theorem pwp_switch (hb : P.machine.ReturningPeer (kb, fb)) (hS : NSet.Subset (ns
   · isplitl [Hown']
     · iexact Hown'
     · iexact Hown
-  iapply pwp_xchg $$ Hs
+  iapply gwp_xchg $$ Hs
   iintro Hs
   imod Hclose $$ [Hs Hown]
   · iexists k
@@ -412,7 +412,7 @@ theorem relayPar_spec (hb : P.machine.ReturningPeer (kb, fb)) (hS : NSet.Subset 
   iintro ⟨#Hinv, H₁, %hk₁, H₂, %hk₂⟩
   unfold relayPar
   hl_bind
-  iapply pwp_fork $$ [H₁]
+  iapply gwp_fork $$ [H₁]
   · iapply relay_spec hb hS hS
     isplitr
     · iexact Hinv

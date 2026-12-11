@@ -66,10 +66,10 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open TaskQueue (QBase QProp QIface acquireV releaseV putV runTaskV initV queueCalls
-  queueIface taskWp isQueue pwp_put pwp_runTask pwp_worker init_spec_of_worker queue_implements)
-open Lock (newLockV lockCalls lockIface isLock counterRes fits_counterRes pwp_acquire
-  pwp_release newLock_spec isLock_alloc lock_implements)
+open TaskQueue (QBase QProp QIface acquireV releaseV putV runTaskV initV queueIface taskWp
+  isQueue pwp_put pwp_runTask pwp_worker init_spec_of_worker queue_implements)
+open Lock (newLockV lockCalls isLock counterRes fits_counterRes pwp_acquire pwp_release
+  newLock_spec isLock_alloc lock_implements)
 open WithLock (withLockV withLockCalls withLockIface incrCbV pwp_withLock pwp_incrCb
   withLock_implements)
 open TaskQueueLock (result3)
@@ -280,18 +280,14 @@ end Main
 
 /-- The closed-world statement: from the empty heap, no thread of `main5 #()` is ever stuck (the
 main thread, the worker of the queue and the tasks it runs), and if the main thread returns, it
-returns an integer (`pwpAt_adequacy`, at the ranks `Nat`, with no
-application labels, from `main5_spec` at the level `1`, the queue and the lock both at rank `0`,
-the queue in the even local names and the lock in the odd ones). -/
+returns an integer (`pwpAt_adequacy_noLabels`, at the ranks `Nat`, with no application labels,
+from `main5_spec` at the level `1`, the queue and the lock both at rank `0`, the queue in the even
+local names and the lock in the odd ones). -/
 theorem main5_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&main5V) #())], (default : State)) -·->ₜₚ* (es', σ')) :
-    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → result3 v) := by
-  letI : InvGS Nat QBase TaskQueue.NoLabels := ⟨TaskQueue.noLabelDec⟩
-  have hx : ✓ ((HeapCam.auth (heapOf default), unit) : QBase) :=
-    ⟨HeapCam.auth_valid _, unit_valid⟩
-  refine pwpAt_adequacy (U := TaskQueue.NoLabels) (b := 1) (φ := result3) hx .rfl ?_
-    es' σ' hsteps
-  iapply main5_spec (r := 0) Nat.zero_lt_one exists_not_mem_even exists_not_mem_odd
+    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → result3 v) :=
+  pwpAt_adequacy_noLabels (I := Nat) (b := 1) (φ := result3)
+    (main5_spec (r := 0) Nat.zero_lt_one exists_not_mem_even exists_not_mem_odd) es' σ' hsteps
 
 end TaskQueueWithLock
 end NoStepIndex
