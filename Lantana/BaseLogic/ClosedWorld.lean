@@ -138,6 +138,19 @@ instance (priority := default + 1) rankEq_max (a b : (closed G).I) [RankValue a 
 
 end WorldSig.closed
 
+section RankLe
+open WorldSig.closed
+
+/-- `a ≤ b` between finite closed ranks, as a side condition found by instance search (after the
+structural instances of `RankLe` fail): `n - m` reduces to `0` for the numbers `n`, `m` of `a`,
+`b`. -/
+instance (priority := low) RankLe.closed {G : GSig.{u + 1}} {n m : Nat}
+    (a b : (WorldSig.closed G).I) [RankValue a n] [RankValue b m] [h : RankEq (n - m) 0] :
+    RankLe a b :=
+  ⟨RankValue.le_iff.mpr (Nat.sub_eq_zero_iff_le.mp h.eq)⟩
+
+end RankLe
+
 /-- Decide a comparison of finite closed ranks: `≤`, `<` and `=` become comparisons of their
 numbers (`WorldSig.closed.RankValue`), then `decide`. -/
 macro "rank_decide" : tactic =>

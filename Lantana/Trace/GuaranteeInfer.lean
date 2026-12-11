@@ -6,16 +6,15 @@ module
 
 public import Lantana.Trace.TemporalFormulaRules
 public import Lantana.Trace.TemporalFormulaRun
-public import Lantana.BaseLogic.ClosedWorld
 
 /-! # Inferring guarantees
 
 `GuarOfAt s P G` (inference, `G` an output) and `IntoGuarAt s P G` (checking against a target)
 prove `P ⊨ₜ[s] G` from the shape of `P`. The instances for the connectives pass the rank `s` to
 the parts unchanged and have no rank argument; only the temporal formulas compare a rank, that of
-their content with `s` (`RankLe`), which closed worlds decide by evaluation (`RankLe.closed`).
-Existentials are ghost or trace-visible (`SimplExistsAt`); `TrProp.inferredAt s P` is the property
-inferred for `P` at `s`. Examples close the file. -/
+their content with `s` (`RankLe`), which closed worlds decide by evaluation (`RankLe.closed`,
+`Lantana.BaseLogic.ClosedWorld`). Existentials are ghost or trace-visible (`SimplExistsAt`);
+`TrProp.inferredAt s P` is the property inferred for `P` at `s`. Examples close the file. -/
 
 @[expose] public noncomputable section
 
@@ -345,24 +344,6 @@ instance intoGuarAt_bigSepS {S A : Type _} [LawfulFiniteSet S A] (X : S) (Φ : A
   ⟨(forall_intro fun x => (h x).into_guar).trans (guarAt_bigSepS X Φ G)⟩
 
 end Check
-
-/-! ## Rank side conditions at closed worlds
-
-At `WorldSig.closed G` the finite ranks are numbers, computed by `WorldSig.closed.RankValue`; a
-side condition `RankLe a b` between finite closed ranks is decided on them, after the structural
-instances of `RankLe` fail. -/
-
-section Closed
-open WorldSig.closed
-
-/-- `a ≤ b` between finite closed ranks: `n - m` reduces to `0` for the numbers `n`, `m` of `a`,
-`b`. -/
-instance (priority := low) RankLe.closed {G : GSig.{u + 1}} {n m : Nat}
-    (a b : (WorldSig.closed G).I) [RankValue a n] [RankValue b m] [h : RankEq (n - m) 0] :
-    RankLe a b :=
-  ⟨RankValue.le_iff.mpr (Nat.sub_eq_zero_iff_le.mp h.eq)⟩
-
-end Closed
 
 /-! ## Reading the inferred property -/
 
