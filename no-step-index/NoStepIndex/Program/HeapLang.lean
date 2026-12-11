@@ -16,21 +16,20 @@ for a freed cell); `heapOf` reads it as a function.
   `erasedSteps_of_baseStep` turns a base step into an execution of the thread pool
   (`erasedStep_of_baseStep_reshape`: a base step of the first redex, in its evaluation context,
   is one step of the thread pool).
-* Primitive laws, proved once for any fixed point of the step functional (`wpPre_fp_*`) and
-  stated for `pwp` (at any interface and any coinduction hypothesis) and `twp`, in the form
-  `⊢ P -∗ (Q -∗ Φ r) -∗ pwp S d J X E e Φ` (precondition, continuation): `pwp_alloc`,
-  `pwp_load`, `pwp_store`, `pwp_free`, `pwp_xchg`, `pwp_faa`, `pwp_cmpXchg_fail`,
-  `pwp_cmpXchg_suc`, `pwp_fork`, and the `twp_*` counterparts. No law has a later: the points-to
-  assertion is used as it is. The laws that only read the cell (`pwp_load`, `pwp_cmpXchg_fail`
-  and their `twp_*` counterparts) take any fraction of it (`HeapG.pointsToFrac l q`); the others
-  take the whole points-to assertion.
-* A fork whose thread is in the coinduction hypothesis (`pwp_fork_hyp`): the forked thread's
-  configuration may be in `X` instead of a weakest precondition. An implementation that forks
-  client code (a thread it was handed) puts the thread into the linked family (`linked_intro`)
-  this way; `pwp_fork` alone would need the thread as a weakest precondition with the linked
-  family as its hypothesis. In an evaluation context (`fork e; e'`), where the bind rule would
-  put the fork at the empty hypothesis: `pwp_fork_hyp_ctx`, and `pwp_fork_hyp_reshape` with the
-  context found by instance search.
+* Primitive laws, proved once for any pre-fixed point of the step functional (`wpPre_fp_*`) and
+  stated for `gwp` (at any interface and all hypotheses, which they keep; a `pwp` goal unifies
+  with them) and `twp`, in the form `⊢ P -∗ (Q -∗ Φ r) -∗ gwp S d J r g E e Φ` (precondition,
+  continuation): `gwp_alloc`, `gwp_load`, `gwp_store`, `gwp_free`, `gwp_xchg`, `gwp_faa`,
+  `gwp_cmpXchg_fail`, `gwp_cmpXchg_suc`, `gwp_fork`, and the `twp_*` counterparts. No law has a
+  later: the points-to assertion is used as it is. The laws that only read the cell (`gwp_load`,
+  `gwp_cmpXchg_fail` and their `twp_*` counterparts) take any fraction of it
+  (`HeapG.pointsToFrac l q`); the others take the whole points-to assertion.
+* A fork in an evaluation context after which the guarded hypothesis is usable at once
+  (`gwp_fork_ctx`): the forked thread's configuration may be in the hypothesis instead of a
+  weakest precondition. An implementation that forks client code (a thread it was handed) puts
+  the thread into the linked family (`linked_intro`) this way; `gwp_fork` alone would need the
+  thread as a weakest precondition with the linked family as its hypothesis. For `pwp`, with the
+  context found by instance search: `pwp_fork_hyp_reshape`.
 * Evaluation contexts by instance search: `Reshape e ctx r` splits `e` as `ctx r`, where `r` is
   the first subexpression to be evaluated that is not a value (HeapLang evaluates right to
   left). With it, `pwp_bind_reshape` focuses on `r` (the focused weakest precondition is at the
@@ -49,8 +48,9 @@ for a freed cell); `heapOf` reads it as a function.
 * For parameterized coinduction (`pwp_pcoind`): `pwp_pure_step_coind`, `pwp_rec_reshape_coind`
   and `pwp_pure_reshape_coind`, which reach the coinduction hypothesis after the β-step of a
   recursive call or after any one-step pure step.
-* `pwp_seq` (and `twp_seq`): sequencing `e₁; e₂`, by binding the whole first expression (the
-  sequence is a call of a closure, and `hl_bind` would focus inside `e₁`).
+* `gwp_seq`, `pwp_seq` (and `twp_seq`): sequencing `e₁; e₂`, by binding the whole first
+  expression (the sequence is a call of a closure, and `hl_bind` would focus inside `e₁`), at the
+  hypotheses of the goal or with the first expression at `⊥`.
 * Tactics (proof mode, for `pwp`, `gwp` and `twp` goals alike): `hl_pure` takes the next pure
   step and normalises the expression (substitution, arithmetic) with `hl_norm` (lemmas in
   `HeapLangSimp`); `hl_pures` repeats it; `hl_rec` β-reduces a call of a named function;
@@ -64,7 +64,7 @@ for a freed cell); `heapOf` reads it as a function.
 
 How to step through a program: `hl_pures` until the next redex is not pure (`hl_rec` first at a
 call of a named function); then `hl_bind`, and apply the law of the redex
-(`iapply pwp_load $$ Hl`, …), introducing what its continuation gives; at an atomic redex,
+(`iapply gwp_load $$ Hl`, …), introducing what its continuation gives; at an atomic redex,
 invariants are opened with `imod inv_acc …` before the law and closed in its continuation
 (`Inv/Invariants.lean`); at a value, `hl_value`. Notation: `l ↦ v` for
 `HeapG.pointsTo l (some v)`, `l ↦{q} v` for `HeapG.pointsToFrac l q (some v)` and `l ↦# n` for
@@ -848,6 +848,16 @@ section reshape
 
 variable {e r r' : Exp} {ctx : Exp → Exp} {φ : Prop} {n : Nat}
 
+/-- A pure step of the first redex of `e`, given by a `PureExec` instance, in its context, for any
+pre-fixed point of the step functional (`wpPre_fp_pure_steps`): for `twp` (`twp_pure_reshape`),
+and for `gwp S d J r g` at the same hypotheses (`gwp_seq`). -/
+theorem wpPre_fp_pure_reshape {W : NSet Nm × Exp × (Val → PROP) → PROP}
+    (hW : ∀ a, wpPre S d W a ⊢ W a) [h : Reshape e ctx r] [hp : PureExec φ n r r'] (hφ : φ) :
+    W (E, ctx r', Φ) ⊢ W (E, e, Φ) := by
+  have := h.context
+  rw [← h.fill_eq]
+  exact wpPre_fp_pure_steps hW ((Language.pureExec_fill ctx hp).pureExec hφ)
+
 /-- Bind at the first redex of `e`, for `twp`. -/
 theorem twp_bind_reshape [h : Reshape e ctx r] :
     twp S d E r (fun v => twp S d E (ctx (ofVal v)) Φ) ⊢ twp S d E e Φ := by
@@ -857,10 +867,8 @@ theorem twp_bind_reshape [h : Reshape e ctx r] :
 
 /-- A pure step of the first redex of `e`, in its context, for `twp`. -/
 theorem twp_pure_reshape [h : Reshape e ctx r] [hp : PureExec φ n r r'] (hφ : φ) :
-    twp S d E (ctx r') Φ ⊢ twp S d E e Φ := by
-  have := h.context
-  rw [← h.fill_eq]
-  exact twp_pure_exec (h := Language.pureExec_fill ctx hp) hφ
+    twp S d E (ctx r') Φ ⊢ twp S d E e Φ :=
+  wpPre_fp_pure_reshape (fun _ => (lfp_unfold wpPre_mono _).2) hφ
 
 /-- β-reduction of a named function at the first redex of `e`, for `twp`. -/
 theorem twp_rec_reshape {fv v : Val} {f x : Binder} {body : Exp}
@@ -936,79 +944,98 @@ theorem wpPre_pure_reshape [h : Reshape e ctx r] [hp : PureExec φ 1 r r'] (hφ 
 
 end stepFunctional
 
-/-! ## Evaluation contexts and pure steps of `pwp`
+/-! ## Evaluation contexts and pure steps of `gwp` and `pwp`
 
-The pure steps of the weakest precondition `pwp` (`Program/WeakestPre.lean`) at the first redex:
-a pure step continues in `pwp` (`pwp_pure_step`, `pwp_pure_reshape`, `pwp_rec_reshape`), or ends
-in the coinduction hypothesis `X` (`pwp_pure_step_coind`, `pwp_pure_reshape_coind`,
-`pwp_rec_reshape_coind`): a recursive call, reached after a step, is closed by the hypothesis,
-as Löb's hypothesis closes it in Iris. `pwp_bind_reshape` focuses on the first redex, with a
-weakest precondition at the empty hypothesis inside. For `gwp` at any hypotheses:
-`gwp_pure_reshape` and `gwp_rec_reshape` make the guarded hypothesis usable at once after the
-step, and `gwp_bind_reshape` keeps the hypotheses inside the context, so a recursive call under an
-evaluation context is closed by the hypothesis (`gwp_base`). -/
+At the first redex, at any hypotheses: `gwp_bind_reshape` focuses on it with the hypotheses kept
+(`gwp_bind`), so a recursive call under an evaluation context is closed by the coinduction
+hypothesis (`gwp_base`); `gwp_pure_reshape` takes a pure step and `gwp_rec_reshape` β-reduces a
+call of a named function, after which the guarded hypothesis is usable at once. The forms for
+`pwp` are these at `r = ⊥`: a pure step continues in `pwp` (`pwp_pure_reshape`,
+`pwp_rec_reshape`: from the reduct in `pwp`, by `gwp_of_pwp`) or ends in the coinduction
+hypothesis `X` (`pwp_pure_reshape_coind`, `pwp_rec_reshape_coind`: from `X`, by `gwp_base`), as
+Löb's hypothesis closes a recursive call in Iris; `pwp_bind_reshape` focuses on the first redex
+with a weakest precondition at the empty hypothesis inside, for a redex proved by a specification
+at `⊥`. A fork at the first redex with the forked thread in `X`: `pwp_fork_hyp_reshape`. -/
 
-section pwp
+section reshapeGwp
 
-variable {X : NSet Nm × Exp × (Val → PROP) → PROP} {e e₁ e₂ r r' : Exp} {ctx : Exp → Exp}
+variable {X Y : NSet Nm × Exp × (Val → PROP) → PROP} {e r r' : Exp} {ctx : Exp → Exp}
   {φ : Prop} {n : Nat}
-
-/-- A pure step into the coinduction hypothesis. -/
-theorem pwp_pure_step_coind (hpure : e₁ -ᵖ-> e₂) : X (E, e₂, Φ) ⊢ pwp S d J X E e₁ Φ :=
-  or_intro_l.trans ((wpPre_pure_step hpure).trans wpPre_pwp)
-
-/-- Bind at the first redex of `e`, found by instance search: the redex at the empty
-hypothesis, with the weakest precondition of its context as postcondition. -/
-theorem pwp_bind_reshape [h : Reshape e ctx r] :
-    pwp S d J ⊥ E r (fun v => pwp S d J X E (ctx (ofVal v)) Φ) ⊢ pwp S d J X E e Φ := by
-  have := h.context
-  rw [← h.fill_eq]
-  exact pwp_bind ctx
-
-/-- A pure step of the first redex of `e`, given by a `PureExec` instance, in its context. -/
-theorem pwp_pure_reshape [h : Reshape e ctx r] [hp : PureExec φ n r r'] (hφ : φ) :
-    pwp S d J X E (ctx r') Φ ⊢ pwp S d J X E e Φ := by
-  have := h.context
-  rw [← h.fill_eq]
-  exact pwp_pure_steps ((Language.pureExec_fill ctx hp).pureExec hφ)
-
-/-- A one-step pure step of the first redex of `e`, in its context, into the coinduction
-hypothesis (e.g. the step of an `if` back to the call of a loop). -/
-theorem pwp_pure_reshape_coind [h : Reshape e ctx r] [hp : PureExec φ 1 r r'] (hφ : φ) :
-    X (E, ctx r', Φ) ⊢ pwp S d J X E e Φ := by
-  have := h.context
-  rw [← h.fill_eq]
-  exact pwp_pure_step_coind (purePrimStep_fill ctx (PureExec.one_step hφ))
-
-/-- A nonempty sequence of pure steps of the first redex of `e`, given by a `PureExec` instance,
-in its context; after it the guarded hypothesis `Y` of `gwp` is usable at once (e.g. to return
-to the linked family by `linked_intro_ctx`). -/
-theorem gwp_pure_reshape {Y : NSet Nm × Exp × (Val → PROP) → PROP} [h : Reshape e ctx r]
-    [hp : PureExec φ (n + 1) r r'] (hφ : φ) :
-    gwp S d J Y Y E (ctx r') Φ ⊢ gwp S d J X Y E e Φ := by
-  have := h.context
-  rw [← h.fill_eq]
-  exact gwp_pure_steps ((Language.pureExec_fill ctx hp).pureExec hφ)
 
 /-- Bind at the first redex of `e`, found by instance search, at any hypotheses: the redex at the
 same hypotheses, with the weakest precondition of its context as postcondition (`gwp_bind`). So
 a coinduction hypothesis usable at once stays usable inside an evaluation context (a recursive
 call under a context, after the β-step of the call being proved). -/
-theorem gwp_bind_reshape {Y : NSet Nm × Exp × (Val → PROP) → PROP} [h : Reshape e ctx r] :
+theorem gwp_bind_reshape [h : Reshape e ctx r] :
     gwp S d J X Y E r (fun v => gwp S d J X Y E (ctx (ofVal v)) Φ) ⊢ gwp S d J X Y E e Φ := by
   have := h.context
   rw [← h.fill_eq]
   exact gwp_bind ctx
 
-/-- β-reduction of a named function `fv` at the first redex of `e`, at any hypotheses; after it
-the guarded hypothesis `Y` is usable at once (`gwp_pure_reshape`). This is the first step of the
-proof of a recursive function by coinduction: after it, a recursive call is closed by the
-hypothesis (`gwp_base`) also under an evaluation context (`gwp_bind_reshape`). -/
-theorem gwp_rec_reshape {Y : NSet Nm × Exp × (Val → PROP) → PROP} {fv v : Val} {f x : Binder}
-    {body : Exp} [h : Reshape e ctx (Exp.app (ofVal fv) (ofVal v))] (hf : fv = .rec_ f x body) :
+/-- A nonempty sequence of pure steps of the first redex of `e`, given by a `PureExec` instance,
+in its context; after it the guarded hypothesis `Y` of `gwp` is usable at once (e.g. to return
+to the linked family by `linked_intro_ctx`). -/
+theorem gwp_pure_reshape [h : Reshape e ctx r] [hp : PureExec φ (n + 1) r r'] (hφ : φ) :
+    gwp S d J Y Y E (ctx r') Φ ⊢ gwp S d J X Y E e Φ := by
+  have := h.context
+  rw [← h.fill_eq]
+  exact gwp_pure_steps ((Language.pureExec_fill ctx hp).pureExec hφ)
+
+/-- β-reduction of a named function `fv` (a definition that unfolds to `rec f x := body`, given
+by `hf`, typically `by rfl`) at the first redex of `e`, at any hypotheses; the recursive
+occurrences stay folded as `fv`, and after it the guarded hypothesis `Y` is usable at once
+(`gwp_pure_reshape`). This is the first step of the proof of a recursive function by
+coinduction: after it, a recursive call is closed by the hypothesis (`gwp_base`) also under an
+evaluation context (`gwp_bind_reshape`). -/
+theorem gwp_rec_reshape {fv v : Val} {f x : Binder} {body : Exp}
+    [h : Reshape e ctx (Exp.app (ofVal fv) (ofVal v))] (hf : fv = .rec_ f x body) :
     gwp S d J Y Y E (ctx ((body.subst f fv).subst x v)) Φ ⊢ gwp S d J X Y E e Φ := by
   subst hf
   exact gwp_pure_reshape (hp := HeapLang.instPureExecBeta) trivial
+
+end reshapeGwp
+
+section reshapePwp
+
+variable {X : NSet Nm × Exp × (Val → PROP) → PROP} {e r r' : Exp} {ctx : Exp → Exp}
+  {φ : Prop} {n : Nat}
+
+/-- Bind at the first redex of `e`, found by instance search, with the redex at the empty
+hypothesis and the weakest precondition of its context as postcondition (`gwp_bind_reshape`
+after `pwp_of_bot`): for a redex proved by a specification at `⊥`. To keep the hypotheses at the
+redex, `gwp_bind_reshape`. -/
+theorem pwp_bind_reshape [h : Reshape e ctx r] :
+    pwp S d J ⊥ E r (fun v => pwp S d J X E (ctx (ofVal v)) Φ) ⊢ pwp S d J X E e Φ :=
+  pwp_of_bot.trans gwp_bind_reshape
+
+/-- A nonempty sequence of pure steps of the first redex of `e`, given by a `PureExec` instance,
+in its context, into `pwp` at the same hypothesis (`gwp_pure_reshape` from `gwp_of_pwp`). -/
+theorem pwp_pure_reshape [h : Reshape e ctx r] [hp : PureExec φ (n + 1) r r'] (hφ : φ) :
+    pwp S d J X E (ctx r') Φ ⊢ pwp S d J X E e Φ :=
+  gwp_of_pwp.trans (gwp_pure_reshape hφ)
+
+/-- A nonempty sequence of pure steps of the first redex of `e`, in its context, into the
+coinduction hypothesis (`gwp_pure_reshape` from `gwp_base`; e.g. the step of an `if` back to the
+call of a loop). -/
+theorem pwp_pure_reshape_coind [h : Reshape e ctx r] [hp : PureExec φ (n + 1) r r'] (hφ : φ) :
+    X (E, ctx r', Φ) ⊢ pwp S d J X E e Φ :=
+  gwp_base.trans (gwp_pure_reshape hφ)
+
+/-- β-reduction of a named function `fv` at the first redex of `e`, into `pwp` at the same
+hypothesis (`gwp_rec_reshape` from `gwp_of_pwp`); the recursive occurrences stay folded as
+`fv`. -/
+theorem pwp_rec_reshape {fv v : Val} {f x : Binder} {body : Exp}
+    [h : Reshape e ctx (Exp.app (ofVal fv) (ofVal v))] (hf : fv = .rec_ f x body) :
+    pwp S d J X E (ctx ((body.subst f fv).subst x v)) Φ ⊢ pwp S d J X E e Φ :=
+  gwp_of_pwp.trans (gwp_rec_reshape hf)
+
+/-- β-reduction of a named function at the first redex of `e`, into the coinduction hypothesis
+(`gwp_rec_reshape` from `gwp_base`): a recursive call is closed by `X` at the body of the
+function. -/
+theorem pwp_rec_reshape_coind {fv v : Val} {f x : Binder} {body : Exp}
+    [h : Reshape e ctx (Exp.app (ofVal fv) (ofVal v))] (hf : fv = .rec_ f x body) :
+    X (E, ctx ((body.subst f fv).subst x v), Φ) ⊢ pwp S d J X E e Φ :=
+  gwp_base.trans (gwp_rec_reshape hf)
 
 /-- A fork at the first redex of `e`, in its context, with the forked thread `ef` in the
 coinduction hypothesis `X` or in `pwp` (`gwp_fork_ctx`, into which `X ∨ pwp X` enters by
@@ -1021,27 +1048,7 @@ theorem pwp_fork_hyp_reshape {ef : Exp} [h : Reshape e ctx hl(fork(&ef))] :
   exact (gwp_fork_ctx ctx).trans
     (wand_mono (or_elim gwp_base gwp_of_pwp) (wand_mono_left gwp_of_pwp))
 
-/-- β-reduction of a named function `fv` (a definition that unfolds to `rec f x := body`, given
-by `hf`, typically `by rfl`) at the first redex of `e`. The recursive occurrences stay folded
-as `fv`. -/
-theorem pwp_rec_reshape {fv v : Val} {f x : Binder} {body : Exp}
-    [h : Reshape e ctx (Exp.app (ofVal fv) (ofVal v))] (hf : fv = .rec_ f x body) :
-    pwp S d J X E (ctx ((body.subst f fv).subst x v)) Φ ⊢ pwp S d J X E e Φ := by
-  subst hf
-  exact pwp_pure_reshape (hp := HeapLang.instPureExecBeta) trivial
-
-/-- β-reduction of a named function at the first redex of `e`, into the coinduction hypothesis:
-a recursive call is closed by `X` at the body of the function. -/
-theorem pwp_rec_reshape_coind {fv v : Val} {f x : Binder} {body : Exp}
-    [h : Reshape e ctx (Exp.app (ofVal fv) (ofVal v))] (hf : fv = .rec_ f x body) :
-    X (E, ctx ((body.subst f fv).subst x v), Φ) ⊢ pwp S d J X E e Φ := by
-  subst hf
-  have := h.context
-  rw [← h.fill_eq]
-  exact pwp_pure_step_coind (purePrimStep_fill ctx
-    (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial))
-
-end pwp
+end reshapePwp
 
 /-! ## Normalising expressions
 
@@ -1226,16 +1233,28 @@ section seq
 
 variable {e₁ e₂ : Exp}
 
-/-- Sequencing: `e₁; e₂` runs `e₁` to a value, which is dropped, then `e₂`. The first
-expression is at the empty hypothesis. -/
-theorem pwp_seq {X : NSet Nm × Exp × (Val → PROP) → PROP} :
-    pwp S d J ⊥ E e₁ (fun _ => pwp S d J X E e₂ Φ) ⊢ pwp S d J X E hl(&e₁; &e₂) Φ := by
+/-- Sequencing at all hypotheses: `e₁; e₂` runs `e₁` to a value, which is dropped, then `e₂`,
+both at the hypotheses of the goal (`gwp_bind`, then the two pure steps of the sequence at the
+same hypotheses, `wpPre_fp_pure_reshape`). For a `gwp` goal, or for a first expression that uses
+the coinduction hypothesis; for a first expression proved by a specification at `⊥`, `pwp_seq`. -/
+theorem gwp_seq {r g : NSet Nm × Exp × (Val → PROP) → PROP} :
+    gwp S d J r g E e₁ (fun _ => gwp S d J r g E e₂ Φ) ⊢ gwp S d J r g E hl(&e₁; &e₂) Φ := by
   haveI := ((Reshape.base (e := e₁)).item (Ki := .appR hl(λ _, &e₂))).context
-  refine Entails.trans (pwp_mono fun v => ?_) (pwp_bind (fun x => ECtxItem.fill (.appR _) x))
-  iintro H
+  refine Entails.trans (gwp_mono fun v => ?_) (gwp_bind (fun x => ECtxItem.fill (.appR _) x))
   simp only [ECtxItem.fill]
-  hl_pures
-  iexact H
+  refine Entails.trans ?_
+    (wpPre_fp_pure_reshape (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold trivial)
+  refine Entails.trans ?_
+    (wpPre_fp_pure_reshape (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold trivial)
+  exact .rfl
+
+/-- Sequencing with the first expression at the empty hypothesis (`gwp_seq` after `pwp_of_bot`):
+for a first expression proved by a specification at `⊥` (a plain specification, such as that of
+a call), the common case in a `pwp` goal. To keep the hypotheses in the first expression,
+`gwp_seq`. -/
+theorem pwp_seq {X : NSet Nm × Exp × (Val → PROP) → PROP} :
+    pwp S d J ⊥ E e₁ (fun _ => pwp S d J X E e₂ Φ) ⊢ pwp S d J X E hl(&e₁; &e₂) Φ :=
+  pwp_of_bot.trans gwp_seq
 
 /-- Sequencing, for `twp`. -/
 theorem twp_seq : twp S d E e₁ (fun _ => twp S d E e₂ Φ) ⊢ twp S d E hl(&e₁; &e₂) Φ := by
