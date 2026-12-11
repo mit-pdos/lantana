@@ -17,9 +17,10 @@ abbreviation `pwp` (`NoStepIndex/Program/WeakestPre.lean`), which proofs use. It
   (`NoStepIndex/Program/Adequacy.lean`, `NoStepIndex/Tower/Adequacy.lean`) is proved from the
   laws of a fixed point, among them one-step preservation (`wpPre_fp_step_inv`);
 * `twp S d E e Φ`, its *least* fixed point: the weakest precondition for total correctness,
-  with its rules (including reuse over a larger domain, `twp_lift_domain` and
-  `twp_mono_domain`, the "theorem of reuse under extension" that note 1, §5 asks of a program
-  logic). It gives the weakest precondition against every interface (`twp_gwp`, in
+  with its rules (including reuse over any larger domain and mask, `twp_mono_domain` and
+  `twp_lift_domain`, the "theorem of reuse under extension" that note 1, §5 asks of a program
+  logic; no disjointness is needed, since a masked update over a domain is one over any larger
+  domain, `fupd_mono_domain`). It gives the weakest precondition against every interface (`twp_gwp`, in
   `WeakestPre.lean`); its adequacy is in `NoStepIndex/Program/TotalAdequacy.lean` and
   `NoStepIndex/Tower/Adequacy.lean`.
 
@@ -631,77 +632,21 @@ theorem twp_bind (ctx : Expr → Expr) [Context ctx] :
   iintro %v H'
   iexact H'
 
-/-- Reuse over a larger domain for `twp`. -/
-theorem twp_lift_domain {T F : NSet Nm} (hST : NSet.Disjoint S T) (hEF : NSet.Disjoint E F) :
-    twp S d E e Φ ⊢ twp (NSet.union S T) d (NSet.union E F) e Φ := by
-  have key : twp S d E e Φ ⊢ iprop(∀ F, ⌜NSet.Disjoint E F⌝ -∗
-      twp (NSet.union S T) d (NSet.union E F) e Φ) := by
-    refine twp_ind (X := fun (a : NSet Nm × Expr × (Val → PROP)) =>
-      iprop(∀ (F : NSet Nm), ⌜NSet.Disjoint a.1 F⌝ -∗
-        twp (NSet.union S T) d (NSet.union a.1 F) a.2.1 a.2.2)) ?_
-    have hforks : ∀ efs : List Expr, ([∗list] ef ∈ efs, iprop(∀ F, ⌜NSet.Disjoint S F⌝ -∗
-        twp (NSet.union S T) d (NSet.union S F) ef forkPost)) ⊢
-        [∗list] ef ∈ efs, twp (NSet.union S T) d (NSet.union S T) ef forkPost :=
-      fun _ => bigSepL_mono fun _ => by
-        iintro H
-        iapply H
-        ipureintro; exact hST
-    rintro ⟨E, e, Φ⟩
-    cases h : toVal e with
-    | some v =>
-      rw [wpPre_of_toVal_some h]
-      iintro H %F %hEF
-      iapply (twp_of_toVal_some h).2
-      iapply fupd_lift (T := T) hST hEF
-      iexact H
-    | none =>
-      rw [wpPre_of_toVal_none h]
-      iintro H %F %hEF
-      iapply (twp_of_toVal_none h).2
-      iintro %σ HSI
-      ihave H := H $$ HSI
-      imod fupd_lift_eq (T := T) hST hEF rfl (NSet.empty_union F) $$ H with ⟨%hred, H⟩
-      imod fupd_mask_subseteq (S := NSet.union S T) (d := d) (NSet.empty_subset F) with Hclose
-      imodintro
-      isplitr
-      · ipureintro; exact hred
-      iintro %obs %e₂ %σ₂ %efs %hstep
-      imod Hclose
-      ihave H := H $$ %obs %e₂ %σ₂ %efs %hstep
-      imod fupd_lift_eq (T := T) hST (NSet.disjoint_empty_left F) (NSet.empty_union F) rfl $$ H
-        with ⟨HSI, H, Hefs⟩
-      imodintro
-      isplitl [HSI]
-      · iexact HSI
-      isplitl [H]
-      · iapply H
-        ipureintro; exact hEF
-      · iapply hforks
-        iexact Hefs
-  iintro H
-  ihave H := key $$ H
-  iapply H
-  ipureintro; exact hEF
-
-/-- Reuse over a larger domain for `twp`, with `F ⊆ T` and `E ⊆ S`. -/
-theorem twp_lift_domain_of_subset {T F : NSet Nm} (hST : NSet.Disjoint S T)
-    (hES : NSet.Subset E S) (hFT : NSet.Subset F T) :
-    twp S d E e Φ ⊢ twp (NSet.union S T) d (NSet.union E F) e Φ :=
-  twp_lift_domain hST ((hST.mono_left hES).mono_right hFT)
-
-/-- Reuse over a larger domain for `twp`, with the mask unchanged. -/
-theorem twp_lift_domain_mask {T : NSet Nm} (hST : NSet.Disjoint S T) :
-    twp S d E e Φ ⊢ twp (NSet.union S T) d E e Φ := by
-  have h := twp_lift_domain (d := d) (E := E) (e := e) (Φ := Φ) hST (NSet.disjoint_empty E)
-  rwa [NSet.union_empty] at h
-
 variable {S' : NSet Nm} in
-/-- A total weakest precondition over a domain is one over any larger domain. -/
+/-- A total weakest precondition over a domain is one over any larger domain: a step over `S` is
+one over `S'` (`wpPre_mono_world`, with `fupd_mono_domain`), and the forked threads, which run
+at the whole domain, move from the mask `S` to the mask `S'` (`twp_mask_mono`). -/
 theorem twp_mono_domain {E : NSet Nm} {e : Expr} {Φ : Val → PROP} (h : NSet.Subset S S') :
-    twp S d E e Φ ⊢ twp S' d E e Φ := by
-  have := twp_lift_domain_mask (d := d) (E := E) (e := e) (Φ := Φ) (T := NSet.diff S' S)
-    (S := S) NSet.disjoint_diff_right
-  rwa [NSet.union_diff_of_subset h] at this
+    twp S d E e Φ ⊢ twp S' d E e Φ :=
+  twp_ind (X := fun a => twp S' d a.1 a.2.1 a.2.2) (fun ⟨_, _, _⟩ =>
+    (wpPre_mono_world (fun _ _ _ => fupd_mono_domain h) (NSet.Subset.refl _) (fun _ _ => .rfl)
+      (fun _ _ => twp_mask_mono h)).trans twp_unfold.2)
+
+/-- **Reuse over a larger domain** for `twp`, at a larger mask: `twp_mono_domain` and
+`twp_mask_mono`. No disjointness is needed. -/
+theorem twp_lift_domain {T F : NSet Nm} :
+    twp S d E e Φ ⊢ twp (NSet.union S T) d (NSet.union E F) e Φ :=
+  (twp_mono_domain (NSet.subset_union_left S T)).trans (twp_mask_mono (NSet.subset_union_left E F))
 
 end twpInd
 

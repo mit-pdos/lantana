@@ -26,9 +26,10 @@ same `pwp`, at another logic.
   (`inv_liftDec`). A masked update at an index is the base masked update of the proposition at
   that index (`monPred_at_fupd_liftDec`). The step functional at an index, for embedded
   postconditions, is the base step functional at the family of the continuations taken at that
-  index (`monPred_at_wpPre_liftDec_elim`), and conversely at every larger index
-  (`monPred_at_wpPre_liftDec_intro`); `monPred_at_wpPre_liftDec_elim_frame` carries a persistent
-  base resource along (the step case of an interpretation of a lifted judgment at an index).
+  index, with a persistent base resource carried along (`monPred_at_wpPre_liftDec_elim_frame`,
+  the step case of an interpretation of a lifted judgment at an index; with no resource,
+  `monPred_at_wpPre_liftDec_elim`), and conversely at every larger index
+  (`monPred_at_wpPre_liftDec_intro`).
 * **Sanity: closed judgments agree.** A closed base judgment embeds into a closed lifted one
   (`pwp_embed_closed`), and a closed lifted judgment with an embedded postcondition is, at every
   index, a closed base one (`monPred_at_pwp_closed`). Both are direct coinductions (`pwp_coind`).
@@ -246,48 +247,9 @@ variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG P
 variable {S : NSet Nm} {d : K → PROP}
 
 /-- The step functional at the lifted decoder, at the index `i`, for an embedded postcondition,
-gives the base step functional at any family `W₀` that contains the continuations of the lifted
-one taken at `i` (with embedded postconditions; forked threads have the embedded `forkPost`). -/
-theorem monPred_at_wpPre_liftDec_elim
-    {W : NSet Nm × Expr × (Val → MonPred I PROP) → MonPred I PROP}
-    {W₀ : NSet Nm × Expr × (Val → PROP) → PROP} {i : I.car} {E : NSet Nm} {e : Expr}
-    {Φ : Val → PROP}
-    (hW : ∀ E' e' (Φ' : Val → PROP),
-      (W (E', e', fun v => iprop(⎡Φ' v⎤))).monPred_at i ⊢ W₀ (E', e', Φ')) :
-    (wpPre S (liftDec d) W (E, e, fun v => iprop(⎡Φ v⎤))).monPred_at i ⊢
-      wpPre S d W₀ (E, e, Φ) := by
-  cases h : toVal e with
-  | some v =>
-    rw [wpPre_of_toVal_some h, wpPre_of_toVal_some h]
-    exact (monPred_at_fupd_liftDec i).1
-  | none =>
-    rw [wpPre_of_toVal_none h, wpPre_of_toVal_none h, LiftsProgramG.forkPost_eq (I := I)]
-    simp only [LiftsProgramG.stateInterp_eq (I := I) (PROP := PROP)]
-    iintro H %σ HSI
-    ispecialize H $$ %σ
-    ihave H := MonPred.monPred_wand_force i _ _ $$ H
-    ispecialize H $$ HSI
-    ihave H := (monPred_at_fupd_liftDec i).1 $$ H
-    imod H with ⟨%hred, H⟩
-    imodintro
-    isplitr
-    · ipureintro; exact hred
-    iintro %obs %e₂ %σ₂ %efs %hstep
-    ispecialize H $$ %obs %e₂ %σ₂ %efs %hstep
-    ihave H := (monPred_at_fupd_liftDec i).1 $$ H
-    imod H with ⟨HSI, H, Hefs⟩
-    imodintro
-    isplitl [HSI]
-    · iexact HSI
-    isplitl [H]
-    · iapply hW
-      iexact H
-    · ihave Hefs := (MonPred.monPred_at_big_sepL i _ efs).1 $$ Hefs
-      iapply bigSepL_mono fun _ => hW _ _ _
-      iexact Hefs
-
-/-- `monPred_at_wpPre_liftDec_elim` with a persistent frame `R` of the base logic, which every
-continuation receives, and with the family carried over only at the two masks at which the
+with a persistent frame `R` of the base logic, gives the base step functional at any family `W₀`
+that contains the continuations of the lifted one taken at `i` with the frame (with embedded
+postconditions; forked threads have the embedded `forkPost`), at the two masks at which the
 continuations of a step are: the mask `E` of the reduct and the domain `S` of the forked threads.
 This is the step case of a proof by coinduction that interprets a lifted judgment at an index
 with resources (`R`) that hold at that index. -/
@@ -337,6 +299,20 @@ theorem monPred_at_wpPre_liftDec_elim_frame {R : PROP} [Persistent R]
       isplitr
       · iexact HR
       · iexact Hx
+
+/-- `monPred_at_wpPre_liftDec_elim_frame` with no frame: the step functional at the lifted
+decoder, at the index `i`, for an embedded postcondition, gives the base step functional at any
+family `W₀` that contains the continuations of the lifted one taken at `i`. -/
+theorem monPred_at_wpPre_liftDec_elim
+    {W : NSet Nm × Expr × (Val → MonPred I PROP) → MonPred I PROP}
+    {W₀ : NSet Nm × Expr × (Val → PROP) → PROP} {i : I.car} {E : NSet Nm} {e : Expr}
+    {Φ : Val → PROP}
+    (hW : ∀ E' e' (Φ' : Val → PROP),
+      (W (E', e', fun v => iprop(⎡Φ' v⎤))).monPred_at i ⊢ W₀ (E', e', Φ')) :
+    (wpPre S (liftDec d) W (E, e, fun v => iprop(⎡Φ v⎤))).monPred_at i ⊢
+      wpPre S d W₀ (E, e, Φ) :=
+  emp_sep.2.trans <| monPred_at_wpPre_liftDec_elim_frame (R := (emp : PROP))
+    (fun _ _ => emp_sep.1.trans (hW _ _ _)) (fun _ _ => emp_sep.1.trans (hW _ _ _))
 
 /-- The base step functional at a family `W₀` whose configurations give those of the lifted
 family at every index above `i` (with embedded postconditions) gives the step functional at the

@@ -67,8 +67,7 @@ open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
 open TaskQueue (QBase QProp QIface acquireV releaseV putV runTaskV initV queueCalls
-  queueIface taskWp isQueue pwp_put pwp_runTask pwp_worker init_spec_of_worker queue_implements
-  exists_not_mem_even exists_not_mem_odd)
+  queueIface taskWp isQueue pwp_put pwp_runTask pwp_worker init_spec_of_worker queue_implements)
 open Lock (newLockV lockCalls lockIface isLock counterRes fits_counterRes pwp_acquire
   pwp_release newLock_spec isLock_alloc lock_implements)
 open WithLock (withLockV withLockCalls withLockIface incrCbV pwp_withLock pwp_incrCb

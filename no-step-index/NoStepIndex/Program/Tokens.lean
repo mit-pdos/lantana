@@ -39,13 +39,20 @@ open Iris BI
 * `tokAuth γ hs`: the authority of the registry `γ`, whose registered instances are `hs`.
 * `tok γ h`: the instance `h` is registered in the registry `γ` (persistent). -/
 class TokenG (PROP : Type _) [BI PROP] [BIUpdate PROP] (H : outParam (Type _)) where
+  /-- `tokAuth γ hs`: the authority of the registry `γ`, whose registered instances are `hs`. -/
   tokAuth : Nat → List H → PROP
+  /-- `tok γ h`: the instance `h` is registered in the registry `γ`. -/
   tok : Nat → H → PROP
+  /-- `tokFree γs`: the registries outside `γs` are not taken yet. -/
   tokFree : List Nat → PROP
+  /-- A token is persistent. -/
   tok_persistent (γ : Nat) (h : H) : Persistent (tok γ h)
+  /-- A token is registered at the authority. -/
   tokAuth_tok {γ : Nat} {hs : List H} {h : H} : tokAuth γ hs ∗ tok γ h ⊢ ⌜h ∈ hs⌝
+  /-- The authority registers any instance, registered already or not, and gives its token. -/
   tokAuth_alloc {γ : Nat} {hs : List H} (h : H) :
     tokAuth γ hs ⊢ |==> (tokAuth γ (h :: hs) ∗ tok γ h)
+  /-- A registry that is not taken is taken from the free ones, with an empty authority. -/
   tokFree_take {γ : Nat} {γs : List Nat} :
     γ ∉ γs → tokFree γs ⊢ tokFree (γ :: γs) ∗ tokAuth γ []
 
@@ -93,8 +100,11 @@ such an instance hands out its token and its ticket. Registering an instance aga
 (`TokenG.tokAuth_alloc`) gives no ticket, so each instance has at most one ticket. -/
 class TicketG (PROP : Type _) [BI PROP] [BIUpdate PROP] (H : outParam (Type _))
     [TokenG PROP H] where
+  /-- `tkt γ h`: the ticket of the instance `h` of the registry `γ`. -/
   tkt : Nat → H → PROP
+  /-- A ticket is exclusive. -/
   tkt_exclusive {γ : Nat} {h : H} : tkt γ h ∗ tkt γ h ⊢ False
+  /-- Registering an instance that is not registered yet hands out its token and its ticket. -/
   tokAuth_alloc_tkt {γ : Nat} {hs : List H} {h : H} :
     h ∉ hs → tokAuth γ hs ⊢ |==> (tokAuth γ (h :: hs) ∗ tok γ h ∗ tkt γ h)
 

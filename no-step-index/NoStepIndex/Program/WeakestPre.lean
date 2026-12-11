@@ -324,18 +324,37 @@ theorem context_comp {K₁ K₂ : Expr → Expr} (h₁ : Context K₁) (h₂ : C
     obtain ⟨e₃, rfl, hstep₃⟩ := h₂.primStep_fill_inv h hstep₂
     exact ⟨e₃, rfl, hstep₃⟩
 
-/-- A *composable* interface: it has no operation at a value; an operation may be used under
-any evaluation context `ctx` and with any frame `F` (the continuations of the operation that are
-continuations of the calling thread, at the mask and with the postcondition of the caller, may
-instead run under `ctx`, with another postcondition, and carry `F`); and it is monotone in the
-mask (`Iface.MaskMono`). The last two make the closure of the weakest precondition weakly
-compatible with its step (`wpClo_wcompatible`); the first gives the inversion at a value
-(`pwp_value_inv`). The empty interface is composable, so is the union of two composable
-interfaces, and so is the interface of a call specification (`CallSpec.iface`). -/
-class Iface.Composable (J : Iface PROP Nm Expr Val) : Prop extends J.MaskMono where
+/-- An interface with *no operation at a value*. It gives the inversion of the weakest
+precondition at a value (`pwp_value_inv`). The empty interface has none, nor has the union of
+two such interfaces (`Iface.notValue_empty`, `Iface.notValue_union`) or the interface of a call
+specification (`CallSpec.notValue_iface`). -/
+class Iface.NotValue (J : Iface PROP Nm Expr Val) : Prop where
   /-- No operation at a value. -/
   not_value : ∀ (W : NSet Nm × Expr × (Val → PROP) → PROP) (E : NSet Nm) (v : Val)
     (Φ : Val → PROP), J W (E, ofVal v, Φ) ⊢ False
+
+omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
+/-- The empty interface has no operation at a value. -/
+instance Iface.notValue_empty : (∅ : Iface PROP Nm Expr Val).NotValue where
+  not_value _ _ _ _ := .rfl
+
+omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
+/-- The union of two interfaces with no operation at a value has none. -/
+instance Iface.notValue_union {J₁ J₂ : Iface PROP Nm Expr Val} [h₁ : J₁.NotValue]
+    [h₂ : J₂.NotValue] : (J₁ ∪ J₂).NotValue where
+  not_value W E v Φ := or_elim (h₁.not_value W E v Φ) (h₂.not_value W E v Φ)
+
+/-- A *composable* interface: an operation may be used under any evaluation context `ctx` and
+with any frame `F` (the continuations of the operation that are continuations of the calling
+thread, at the mask and with the postcondition of the caller, may instead run under `ctx`, with
+another postcondition, and carry `F`); and it is monotone in the mask (`Iface.MaskMono`). These
+two make the closure of the weakest precondition weakly compatible with its step
+(`wpClo_wcompatible`). It also has no operation at a value (`Iface.NotValue`), which only the
+inversion at a value uses (`pwp_value_inv`): that parent is kept because the context store of
+the kernel (`Examples/Kernel/Store.lean`) gives it in its instance of this class. The empty
+interface is composable, so is the union of two composable interfaces, and so is the interface
+of a call specification (`CallSpec.iface`). -/
+class Iface.Composable (J : Iface PROP Nm Expr Val) : Prop extends J.MaskMono, J.NotValue where
   /-- An operation under an evaluation context, with a frame. -/
   ctx_frame : ∀ (ctx : Expr → Expr) [Context ctx] (F : PROP)
     (W : NSet Nm × Expr × (Val → PROP) → PROP) (E : NSet Nm) (e : Expr) (Ψ Φ : Val → PROP),
@@ -346,7 +365,7 @@ omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
 /-- The empty interface is composable. -/
 instance Iface.composable_empty : (∅ : Iface PROP Nm Expr Val).Composable where
   toMaskMono := Iface.maskMono_empty
-  not_value _ _ _ _ := .rfl
+  toNotValue := Iface.notValue_empty
   ctx_frame _ _ _ _ _ _ _ _ := wand_elim false_elim
 
 omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
@@ -354,9 +373,15 @@ omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
 instance Iface.composable_union {J₁ J₂ : Iface PROP Nm Expr Val} [h₁ : J₁.Composable]
     [h₂ : J₂.Composable] : (J₁ ∪ J₂).Composable where
   toMaskMono := Iface.maskMono_union
-  not_value W E v Φ := or_elim (h₁.not_value W E v Φ) (h₂.not_value W E v Φ)
+  toNotValue := Iface.notValue_union
   ctx_frame ctx _ F W E e Ψ Φ := sep_or_right.1.trans
     (or_mono (h₁.ctx_frame ctx F W E e Ψ Φ) (h₂.ctx_frame ctx F W E e Ψ Φ))
+
+omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
+/-- An interface with no operation at a value has none. -/
+theorem iface_not_value [J.NotValue] {W : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm}
+    {v : Val} {Φ : Val → PROP} : J W (E, ofVal v, Φ) ⊢ False :=
+  Iface.NotValue.not_value W E v Φ
 
 section maskMono
 
@@ -376,11 +401,6 @@ section composable
 
 variable [J.Composable] {E : NSet Nm} {e : Expr} {v : Val} {Φ Ψ : Val → PROP}
 
-omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
-/-- A composable interface has no operation at a value. -/
-theorem iface_not_value {W : NSet Nm × Expr × (Val → PROP) → PROP} :
-    J W (E, ofVal v, Φ) ⊢ False :=
-  Iface.Composable.not_value W E v Φ
 
 omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
 /-- An operation of a composable interface under an evaluation context, with a frame. -/
@@ -1424,9 +1444,9 @@ theorem pwp_unfold_bot :
     pwp S d J ⊥ E e Φ ⊣⊢ wpStep S d J (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) (E, e, Φ) :=
   pwp_unfold
 
-/-- A value satisfies `pwp` against a composable interface only if its postcondition holds after
-a masked update. -/
-theorem pwp_value_inv : pwp S d J X E (ofVal v : Expr) Φ ⊢ fupd S d E E (Φ v) := by
+/-- A value satisfies `pwp` against a composable interface with no operation at a value only if
+its postcondition holds after a masked update. -/
+theorem pwp_value_inv [J.NotValue] : pwp S d J X E (ofVal v : Expr) Φ ⊢ fupd S d E E (Φ v) := by
   refine (pwp_unfold.1.trans wpStep_elim).trans ((fupd_mono (or_elim ?_ ?_)).trans fupd_trans)
   · exact (BiEntails.of_eq (wpPre_of_toVal_some (toVal_coe v))).1
   · exact iface_not_value.trans false_elim
@@ -1719,8 +1739,9 @@ theorem iface_eq (C : CallSpec PROP Nm Expr Val) {W : NSet Nm × Expr × (Val �
   rfl
 
 omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
-/-- The interface of a call specification is composable. -/
-instance composable_iface (C : CallSpec PROP Nm Expr Val) : C.iface.Composable where
+/-- The interface of a call specification has no operation at a value: a call is not a
+value. -/
+instance notValue_iface (C : CallSpec PROP Nm Expr Val) : C.iface.NotValue where
   not_value W E v Φ := by
     rw [iface_eq]
     iintro ⟨%ctx, %e, %h, H⟩
@@ -1729,6 +1750,11 @@ instance composable_iface (C : CallSpec PROP Nm Expr Val) : C.iface.Composable w
     have := hctx.toVal_eq_none_fill hnv
     rw [← he, toVal_coe] at this
     exact nomatch this
+
+omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
+/-- The interface of a call specification is composable. -/
+instance composable_iface (C : CallSpec PROP Nm Expr Val) : C.iface.Composable where
+  toNotValue := notValue_iface C
   ctx_frame ctx hctx F W E e Ψ Φ := by
     rw [iface_eq, iface_eq]
     iintro ⟨⟨%ctx₁, %e₁, %h, H⟩, HF⟩

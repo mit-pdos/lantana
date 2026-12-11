@@ -11,16 +11,15 @@ interface.
 ## Interfaces that preserve fitting
 
 A weakest precondition at the empty hypothesis over the cut at `b` fits at `b`, so it can be
-stored in an invariant of rank `b`, when its interface is composable and preserves fitting at `b`
-(`fits_pwp_bot`, in `NoStepIndex/Tower/Cut.lean`). `Iface.FitsAt J b` is that property, as a
-class that extends `Iface.Composable`. It holds of the empty interface and of unions, and of the
-interface of every call specification whose specification preserves fitting (`CallSpec.FitsAt`,
-itself closed under `∅` and `∪`); other interfaces can be composable and preserve fitting (the
-context store of the kernel, `Examples/Kernel/Store.lean`: `composable_storeIface`,
-`fits_storeIface`). Instance
-search then finds that an interface built from call specifications by `∅` and `∪` preserves
-fitting, and the weakest precondition against it fits (`fits_pwp_iface`) and has a rank found by
-rank inference (`HasRank.pwp_iface`).
+stored in an invariant of rank `b`, when its interface preserves fitting at `b`
+(`Iface.FitsAt J b`, `fits_pwp_iface`, `HasRank.pwp_iface`, in `NoStepIndex/Tower/Cut.lean`,
+which also gives the empty interface and unions). Here: the interface of every call specification
+whose specification preserves fitting (`CallSpec.FitsAt`, itself closed under `∅` and `∪`)
+preserves fitting (`Iface.FitsAt.callSpec_iface`); other interfaces can be composable and
+preserve fitting (the context store of the kernel, `Examples/Kernel/Store.lean`:
+`composable_storeIface`, `fits_storeIface`). Instance search then finds that an interface built
+from call specifications by `∅` and `∪` preserves fitting, and the weakest precondition against
+it has a rank found by rank inference.
 
 The call specification of a family over tokens (`CallSpec.family tok C`,
 `NoStepIndex/Program/Compose.lean`) preserves fitting at `b` when every token fits at `b` and
@@ -66,31 +65,7 @@ variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
 section fitsAt
 
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-
-/-- The interface `J` is composable and preserves fitting at `b`: for a family of continuations
-that fits at `b` on the configurations with a mask below `b` and a postcondition that fits at `b`,
-the operations of `J` at such a configuration fit at `b`. This is the hypothesis on the interface
-of `fits_pwp_bot` (composability makes the weakest precondition at the empty hypothesis the
-greatest fixed point of its step). -/
-class Iface.FitsAt (J : Iface (IProp I B U) (IName I) Expr Val) (b : I) : Prop
-    extends Iface.Composable (State := State) (Obs := Obs) J where
-  /-- The interface preserves fitting at `b`. -/
-  fits : ∀ X : NSet (IName I) × Expr × (Val → IProp I B U) → IProp I B U,
-    (∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (X a)) →
-      ∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (J X a)
-
-variable {J₁ J₂ : Iface (IProp I B U) (IName I) Expr Val} {b : I}
-
-/-- The empty interface preserves fitting at every rank. -/
-instance Iface.FitsAt.empty (b : I) :
-    (∅ : Iface (IProp I B U) (IName I) Expr Val).FitsAt (State := State) (Obs := Obs) b where
-  fits _ _ _ _ := fits_false b
-
-/-- The union of two interfaces that preserve fitting at `b` preserves fitting at `b`. -/
-instance Iface.FitsAt.union [h₁ : J₁.FitsAt (State := State) (Obs := Obs) b]
-    [h₂ : J₂.FitsAt (State := State) (Obs := Obs) b] :
-    (J₁ ∪ J₂).FitsAt (State := State) (Obs := Obs) b where
-  fits X hX a ha := (h₁.fits X hX a ha).or (h₂.fits X hX a ha)
+variable {b : I}
 
 /-- The call specification `C` preserves fitting at `b`: for a family that fits at `b`, a mask
 below `b` and a postcondition that fits at `b`, the specification fits at `b`. This is the
@@ -160,43 +135,6 @@ variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
 variable {D : (r : I) → U (Carrier B U r) → IProp I B U}
   {J : Iface (IProp I B U) (IName I) Expr Val} {a b r s t t' : I} {E : NSet (IName I)}
   {e : Expr} {Φ : Val → IProp I B U}
-
-/-- A weakest precondition at the empty hypothesis over the cut at `b`, against a composable
-interface that preserves fitting at `b`, with a mask below `b`, a postcondition that fits at `b`
-and program parameters that fit at `b`, fits at `b`. -/
-theorem fits_pwp_iface [Stratified D] [J.FitsAt b]
-    (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B U) σ))
-    (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B U) v))
-    (hE : NSet.Subset E (cut b)) (hΦ : ∀ v, Fits b (Φ v)) :
-    Fits b (pwp (cut b) (dec D) J ⊥ E e Φ) :=
-  fits_pwp_bot hσ hfork (Iface.FitsAt.fits State Obs) hE hΦ
-
-/-- The rank of a weakest precondition at the empty hypothesis over the cut at `a`, against an
-interface that preserves fitting at the rank found, as a fitting statement: the maximum of `a`,
-the rank of the program parameters and the rank of the postcondition. -/
-theorem HasRank.fits_pwp_iface_max [Stratified D] [ProgramRank I B U State Val s]
-    [∀ v, HasRank (Φ v) r] [MaskBelow E a] [J.FitsAt (Rank.max a (Rank.max s r))] :
-    Fits (Rank.max a (Rank.max s r)) (NoStepIndex.pwp (cut a) (dec D) J ⊥ E e Φ) := by
-  have ha := Rank.le_max_left a (Rank.max s r)
-  have hs := Rank.le_trans (Rank.le_max_left s r) (Rank.le_max_right a (Rank.max s r))
-  have hr := Rank.le_trans (Rank.le_max_right s r) (Rank.le_max_right a (Rank.max s r))
-  exact fits_pwp_of (fits_wsat_of (cut_mono ha)) (cut_mono ha)
-    (fun σ => (ProgramRank.fits_stateInterp σ).mono hs)
-    (fun v => (ProgramRank.fits_forkPost v).mono hs) (Iface.FitsAt.fits State Obs)
-    (MaskBelow.mono ha) (fun v => fits_of_le hr)
-
-/-- A weakest precondition at the empty hypothesis over the cut at `a` with a mask below `a`,
-against an interface that preserves fitting at the rank found, has the rank of the maximum of
-`a`, the rank of the program parameters and the rank of the postcondition. It is below
-`HasRank.pwp`, which serves the empty interface. -/
-instance (priority := low) HasRank.pwp_iface [Stratified D] [ProgramRank I B U State Val s]
-    [∀ v, HasRank (Φ v) r] [MaskBelow E a] [e₁ : RankEq (Rank.max s r) t']
-    [e₂ : RankEq (Rank.max a t') t] [J.FitsAt t] :
-    HasRank (NoStepIndex.pwp (cut a) (dec D) J ⊥ E e Φ) t := by
-  obtain ⟨h₁⟩ := e₁
-  obtain ⟨h₂⟩ := e₂
-  subst h₁ h₂
-  exact ⟨fits_pwp_iface_max⟩
 
 /-- Rank inference for a weakest precondition against the interface of a union of call
 specifications that preserve fitting at every rank. -/
