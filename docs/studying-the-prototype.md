@@ -11,9 +11,9 @@ It does not repeat the two documents it sits beside, both on the prototype branc
 `docs/simplifying-the-port.md` is the proposal for the port: what to change and the evidence
 for each change. Read this note first; it says when to open each of them.
 
-State described: the prototype at `7eec363` (2026-12-11), the port at `fd52916`, the trial
-branch at `126dce0`. If a tip has moved, the commands below still work and the counts may
-differ.
+State described: the prototype at `d87dcfd` (2026-12-11, after its division into `Core/`,
+`Lang/` and `Lib/`), the port at `fd52916`, the trial branch at `126dce0`. If a tip has
+moved, the commands below still work and the counts may differ.
 
 ## 1. What you are looking at
 
@@ -21,31 +21,32 @@ There are four trees, and two of them use the same directory name.
 
 | Tree | Where | What it is |
 |---|---|---|
-| the prototype | `no-step-index/NoStepIndex/` on `agent/no-step-index-proto` (worktree `/work/wt/lantana-no-step-index-proto`) | 136 files, about 49,000 lines: a logic with no later modality and no step index, a program logic with one judgment and interfaces, and examples closed by adequacy. Safety only. A lake package of its own. |
+| the prototype | `no-step-index/NoStepIndex/` on `agent/no-step-index-proto` (worktree `/work/wt/lantana-no-step-index-proto`) | 148 files, about 53,000 lines in four parts: the core (a logic with no later modality and no step index, a program logic with one judgment and interfaces), the heap and HeapLang, libraries over the core, and examples closed by adequacy. Safety only. A lake package of its own. |
 | the port's library | `no-step-index/NoStepIndex/` on `agent/no-step-index-port` | 80 files: a fork of the prototype taken on 2026-12-08 (at `d3fe795`) and extended for the port (`Ghost/`, `Mask/`, `Pilot/`). A library of the port's root package. |
 | the ported Lantana | `Lantana/`, `LantanaTest/` on `agent/no-step-index-port` | Lantana over the port's library: `lWP`, obligations, fuel, guarantees, the examples. |
 | the trials | `agent/no-step-index-port-trials` (no worktree) | the port at `fd52916` plus twenty-one commits: five trials of the proposals, compiled. |
 
-So a path such as `Tower/Floor.lean` names two files: 488 lines in the prototype, 74 in the
-port's library. **In this note a path without a branch is the prototype's**, relative to
-`no-step-index/NoStepIndex/`.
+So a file and its counterpart are at different paths: the floor is `Core/Tower/Floor.lean` in
+the prototype (487 lines) and `Tower/Floor.lean` in the port's library (74). **In this note a
+path without a branch is the prototype's**, relative to `no-step-index/NoStepIndex/`.
 
 How far apart the two libraries are, measured at the tips above:
 
-- 56 files of the port's library have a counterpart in the prototype (some at a new path,
+- 56 files of the port's library have a counterpart in the prototype (each at a new path,
   see the README's Layout). None is textually identical; most share 80% to 98% of their
-  lines. The ones that diverged most are `Program/WeakestPre.lean` and
-  `Program/HeapLang.lean` (in the prototype these only import the parts),
-  `Tower/Floor.lean`, `Tower/FitsFix.lean`, `Tower/Cut.lean`, `Program/Heap.lean`,
-  `Fixpoint/BIFix.lean`, `Algebra/HeapCam.lean` and `Fixpoint/Lattice.lean`.
+  lines. The ones that diverged most are `Core/Program/WeakestPre.lean` and
+  `Lang/HeapLang.lean` (in the prototype these only import the parts),
+  `Core/Tower/Floor.lean`, `Core/Tower/FitsFix.lean`, `Core/Tower/Cut.lean`, `Lang/Heap.lean`,
+  `Core/Fixpoint/BIFix.lean`, `Lang/HeapCam.lean` and `Core/Fixpoint/Lattice.lean`.
 - 24 files exist only in the port: `Ghost/` (9), `Mask/` (4), `Pilot/` (7),
   `Program/GWeakestPre.lean`, `Program/TotalAdequacy.lean` (in the prototype:
-  `Program/Total/Adequacy.lean`), `Fixpoint/GPacoTest.lean`, `Examples/TraverseCoind.lean`.
-- 80 files exist only in the prototype: 19 in `Program/` (the parts of the judgment,
-  interfaces, calls, linking, implementations, tokens, the parts of HeapLang), 10 in `Tower/`
-  (`RankLe`, `Stored`, `WeakestPre`, `Compose`, `Level`, `HeapAdequacy`, `Signature`,
-  `WorldOrder`, `Tokens`, `InvFam`), `Fixpoint/Simulation.lean`, `Algebra/RegCam.lean`,
-  `Inv/WorldOrder.lean`, `Scoped/Instance.lean`, and 47 examples.
+  `Core/Program/Total/Adequacy.lean`), `Fixpoint/GPacoTest.lean`, `Examples/TraverseCoind.lean`.
+- 92 files exist only in the prototype: 19 in `Core/` (12 in `Core/Program/`: the parts of
+  the judgment, interfaces, calls, linking, implementations, `twp`; 5 in `Core/Tower/`:
+  `RankLe`, `WeakestPre`, `Compose`, `Level`, `WorldOrder`; `Core/Fixpoint/Simulation.lean`,
+  `Core/Inv/WorldOrder.lean`), 7 in `Lang/` (the parts of HeapLang, `HeapAdequacy`), 14 in
+  `Lib/` (all of `Lib/Tokens/`, `Lib/Stored/`, `Lib/Knowledge/` and `Lib/Scoped/`, and
+  `Lib/Labels/Signature.lean`), and 52 examples.
 
 On the port, Lantana imports from the library the model (through `Tower/Saved`, `Tower/Floor`,
 `Tower/Cut`), `Mask/`, `Ghost/`, `Inv/Plain`, `Fixpoint/GPaco` and `Fixpoint/BIFix`. It does
@@ -54,11 +55,13 @@ not import the library's `Program/`: its judgment `lWP` is defined in
 
 That gives the frame for the whole study:
 
-- The prototype's model (`Logic/`, `Algebra/`, `Fixpoint/`, `Inv/`, the model part of
-  `Tower/`) has counterpart files in the port's library. What is new there can be **taken as
+- The prototype's model (`Core/Logic/`, `Core/Algebra/`, `Core/Fixpoint/`, `Core/Inv/`, the
+  model part of `Core/Tower/`, the heap in `Lang/`, the libraries of labels and of contracts)
+  has counterpart files in the port's library. What is new there can be **taken as
   files**, after a diff.
-- The prototype's program logic (`Program/`, the judgment part of `Tower/`) and its examples
-  have no counterpart that Lantana uses. They are **models to restate** on `lWP`.
+- The prototype's program logic (`Core/Program/`, the judgment part of `Core/Tower/`,
+  HeapLang), the libraries over it and its examples have no counterpart that Lantana uses.
+  They are **models to restate** on `lWP`.
 
 What the prototype is not. It has no obligations, fuel, measures, layers, trace guarantees or
 fairness: it proves safety, and termination for `twp`. Its masks are predicates on names
@@ -72,7 +75,7 @@ about liveness is the fifth trial, on the trial branch.
 
 ```
 git show agent/no-step-index-proto:no-step-index/README.md
-git show agent/no-step-index-proto:no-step-index/NoStepIndex/Program/Judgment.lean
+git show agent/no-step-index-proto:no-step-index/NoStepIndex/Core/Program/Judgment.lean
 git grep -n "theorem pwp_link" agent/no-step-index-proto -- no-step-index/NoStepIndex
 git ls-tree -r --name-only agent/no-step-index-proto -- no-step-index/NoStepIndex/Examples
 ```
@@ -93,27 +96,35 @@ cd /work/wt/lantana-proto-study/no-step-index && lake build
 
 The first line makes `/work/wt/lantana-proto-study` on a new branch `agent/proto-study` at the
 prototype's tip, with the dependencies (the package reads them from `../.lake/packages`). The
-second copies the prototype's build (168 MB), which lake reuses: the third line then prints
-`Build completed successfully (391 jobs)` without compiling anything. Without the copy the
+second copies the prototype's build, which lake reuses: the third line then prints
+`Build completed successfully` without compiling anything. Without the copy the
 whole package is compiled. Experiments stay on that branch; nothing from it is merged into
 the port or into the prototype.
 
-**The checks**, from the package directory, with what each printed at `7eec363`:
+**The checks**, from the package directory, with what each printed at `d87dcfd`:
 
 | Command | Output |
 |---|---|
 | `lake build` | no warning, no `sorry` |
-| `python3 scripts/check-layers.py` | `layering: ok` |
+| `python3 scripts/check-layers.py` | the imports of the four parts and of the layers of `Core/`: one line per part or layer with its number of modules, then `layering: ok` |
 | `python3 scripts/check-citations.py` | 89 lines, all intended (names of the Rocq proof of concept and of Lantana in comparison tables) |
 | `lake env lean scripts/LintAll.lean` | 4 findings, all intended (an instance `HasRank P r` that only fixes a rank) |
 
 To see what a theorem rests on, put `import NoStepIndex` and
 `#print axioms NoStepIndex.TaskQueue.main_safe` in a file and run `lake env lean` on it. The
-answer is `[propext, Classical.choice, Quot.sound]` for each of the 83 theorems of the
+answer is `[propext, Classical.choice, Quot.sound]` for each of the 87 theorems of the
 package whose name contains `safe`, `adequacy` or `soundness`, and the package declares no
 axiom.
 
 ## 3. How to read a file
+
+The package has four parts: the core theory (`Core/`), the heap and HeapLang (`Lang/`), the
+libraries (`Lib/`) and the examples (`Examples/`). The core is two techniques, the stratified
+model and the judgment relative to hypotheses and an interface, with one closing theorem; the
+rest are libraries over it (README, "The core and the derived libraries"). `Lib/Knowledge/`
+(consistent knowledge, claims) is new since this note was first written; its theory is
+`docs/consistent-knowledge.md`. A review guide with one line per file is
+`docs/no-step-index-review-guide.md`.
 
 The package is too large to read through, and nothing requires it. Every file starts with a
 module docstring that says what the file holds and what it builds on. For each file:
@@ -136,7 +147,7 @@ Conventions that shorten the reading:
   argument holds against every interface.
 - Rank side conditions are found by instance search: `[HasRank P r]`, `[J.FitsAt r]`.
   `Fits r P` is the proposition; `HasRank P r` is the class that finds `r`.
-- `Program/WeakestPre.lean`, `Program/Compose.lean` and `Program/HeapLang.lean` declare
+- `Core/Program/WeakestPre.lean`, `Core/Program/Compose.lean` and `Lang/HeapLang.lean` declare
   nothing: they import the parts and give the overview. A citation of one of them means "see
   the parts".
 - Names follow `docs/naming.md`, not the Rocq development. A theorem about a closed program
@@ -160,12 +171,12 @@ Then read the negative results, statements and docstrings only. They say what no
 
 | Statement | File | What it rules out |
 |---|---|---|
-| `floor_invP`, `not_fits_invP` | `Tower/Invariants.lean` | storing the handle of an invariant of rank `r` at rank `r`: it does not fit there, and its floor at `r` is false |
+| `floor_invP`, `not_fits_invP` | `Core/Tower/Invariants.lean` | storing the handle of an invariant of rank `r` at rank `r`: it does not fit there, and its floor at `r` is false |
 | `not_fits_isQueue` | `Examples/Library/LockedQueue.lean` | an element of a queue that owns the queue's handle: the handle does not fit at the rank of the elements (it fits one rank above) |
 | `curry`, `no_negative_fixpoint` | `Examples/Basics/NegativeFixpoint.lean` | a proposition equivalent to `□ (P -∗ Q)` of itself, which is what a task that receives its own queue would need |
 | `exists_not_entry` | `Examples/Static/NoUniversalTable.lean` | a table of propositions of a level that contains all of them |
 | `not_invCovariant` | `Examples/Basics/InvNotCovariant.lean` | turning an invariant of `P` into an invariant of a weaker `Q` |
-| the module docstring of `Program/Link.lean` | | linking against an interface that is not monotone in the mask (an argument in prose, not a Lean theorem) |
+| the module docstring of `Core/Program/Link.lean` | | linking against an interface that is not monotone in the mask (an argument in prose, not a Lean theorem) |
 
 *Check yourself:* for each of the six proposals, name the fact of §2 it rests on and the files
 of Lantana it removes.
@@ -175,17 +186,17 @@ of Lantana it removes.
 *Aim:* understand what can be stored where, and why the floor replaces the judgments over a
 cut.
 
-*Read:* `Tower/Rank.lean` (201 lines), `Tower/World.lean` (625; the docstring and `World`,
-`proj`, `glue`, `sect`), `Tower/Fits.lean` (400), `Tower/HasRank.lean` (397),
-`Tower/RankLe.lean` (165), `Tower/Floor.lean` (487), `Tower/Stored.lean` (63),
-`Tower/Invariants.lean` (400).
+*Read:* `Core/Tower/Rank.lean` (204 lines), `Core/Tower/World.lean` (625; the docstring and
+`World`, `proj`, `glue`, `sect`), `Core/Tower/Fits.lean` (408), `Core/Tower/HasRank.lean` (396),
+`Core/Tower/RankLe.lean` (165), `Core/Tower/Floor.lean` (487), `Lib/Stored/Judgment.lean` (167),
+`Core/Tower/Invariants.lean` (427).
 
 *Statements:* `Fits`, `HasRank`, `RankLe`, `FitsBelow`; `floor`, `floor_intro`, `floor_elim`,
 `floor_iff_exists`, `modalityFloor`; `invP_alloc`, `invP_acc`; `pwpAt_floor`.
 
 *Check yourself:* say why `floor r P` asks nothing of `P` while `invP N P` asks for
 `HasRank P r`. In the study worktree, step through the proof-mode tests at the end of
-`Tower/Floor.lean` (section `FloorTest`) and say why `imodintro` is not available in the last
+`Core/Tower/Floor.lean` (section `FloorTest`) and say why `imodintro` is not available in the last
 one.
 
 *Compare with:* the port library's `Tower/Floor.lean`; `IPropAt`
@@ -193,7 +204,7 @@ one.
 (`Lantana/BaseLogic/FUpd.lean`); `lwpCut` (`Lantana/ProgramLogic/Cut.lean`). On the trial
 branch: `no-step-index/NoStepIndex/Tower/FloorModality.lean`, `Tower/RankLe.lean` (the class
 is named `RankLeq` there) and the changed `Lantana/HeapLang/Examples/Handoff.lean`. For
-universes: the `variable` line of `Tower/World.lean`, `Examples/Basics/OrdinalHeap.lean`, and
+universes: the `variable` line of `Core/Tower/World.lean`, `Examples/Basics/OrdinalHeap.lean`, and
 §8 of the proposal.
 
 ### Pass 3: the judgment (proposal 3)
@@ -201,9 +212,9 @@ universes: the `variable` line of `Tower/World.lean`, `Examples/Basics/OrdinalHe
 *Aim:* see why one closure gives every structural rule at all hypotheses, and where
 coinduction is stated.
 
-*Read, in this order:* `Program/Core.lean` (375), `Program/Iface.lean` (388),
-`Program/CallSpec.lean` (358), `Program/Closure.lean` (445), `Program/Judgment.lean` (824);
-`Fixpoint/GPaco.lean` (242).
+*Read, in this order:* `Core/Program/Core.lean` (419), `Core/Program/Iface.lean` (388),
+`Core/Program/CallSpec.lean` (358), `Core/Program/Closure.lean` (430),
+`Core/Program/Judgment.lean` (813); `Core/Fixpoint/GPaco.lean` (242).
 
 *Statements:* `wpPre`, `wpStep`, `wpClo`, `gwp`, `pwp`; `gwp_bind`, `gwp_strong_mono`,
 `iface_gwp`; `gwp_cofix`, `gwp_cofix_indexed`, `gwp_coind`; `wpClo_wcompatible`, `pwp_eq_gfp`,
@@ -216,20 +227,21 @@ makes bind, frame and consequence hold at any `r` and `g`. Say exactly which sta
 *Compare with:* `Lantana/ProgramLogic/WeakestPre.lean` (`lwp.pre`, `lwp.step`, `lwp_coind`;
 the port's `lWP⟨r, g⟩` already carries the two hypotheses), `Lantana/ProgramLogic/Coind.lean`,
 the port library's `Program/GWeakestPre.lean` (which Lantana does not use), and §5 of the
-proposal. `Fixpoint/GPaco.lean` came from the port; the prototype added `gpaco_bot_eq_step`.
+proposal. `Core/Fixpoint/GPaco.lean` came from the port; the prototype added `gpaco_bot_eq_step`.
 
 ### Pass 4: interfaces, calls and linking (proposal 2)
 
 *Aim:* be able to state the linking theorem and what a library owes per operation.
 
-*Read:* `Fixpoint/Simulation.lean` (142), `Program/World.lean` (393), `Program/Call.lean`
-(351), `Program/Link.lean` (451), `Program/Implements.lean` (476).
+*Read:* `Core/Fixpoint/Simulation.lean` (171), `Core/Program/World.lean` (393),
+`Core/Program/Call.lean` (351), `Core/Program/Link.lean` (452), `Core/Program/Implements.lean`
+(482).
 
 *Statements:* `gpaco_sim`, `gpaco_bot_sim`; `gwp_sim`, `pwp_bot_sim`, `gwp_mono_world`;
 `CallSpec.Callable`; `linked`, `linkMap`, `pwp_link_frame`, `pwp_link`,
 `CallSpec.pwp_link_call`; `CallSpec.Implements`.
 
-Then follow one small library from end to end, `Examples/Library/Lock.lean` (653): `lockCalls`
+Then follow one small library from end to end, `Examples/Library/Lock.lean` (654): `lockCalls`
 (the specification of its calls), `Lock.call` (the obligation of one call), `Lock.implements`,
 `Lock.callable`, `Lock.client_safe`.
 
@@ -245,15 +257,15 @@ the frame rules of `lwpI` or an indexed coinduction lemma (§10 of the proposal,
 
 *Aim:* see the form a client writes, and one complete model for each example of Lantana.
 
-*Read:* `Tower/WeakestPre.lean` (310: `fits_pwp_bot`, `Iface.FitsAt`), `Tower/Level.lean`
-(215: `pwpAt`, `pwpAt_adequacy`), `Tower/HeapAdequacy.lean` (149).
+*Read:* `Core/Tower/WeakestPre.lean` (310: `fits_pwp_bot`, `Iface.FitsAt`),
+`Core/Tower/Level.lean` (215: `pwpAt`, `pwpAt_adequacy`), `Lang/HeapAdequacy.lean` (98).
 
 Then the examples, by the README's table "The model for each of Lantana's examples". The two
 to read whole:
 
 - the task queue: `Examples/Library/TaskQueueCode.lean` (154), `LockedQueue.lean` (374),
-  `TaskQueue.lean` (881), `TaskQueueClient.lean` (493); then its version with floors,
-  `Examples/Floor/TaskQueueFloor.lean` (667). The floor version is the closest to proposals 1
+  `TaskQueue.lean` (884), `TaskQueueClient.lean` (493); then its version with floors,
+  `Examples/Floor/TaskQueueFloor.lean` (668). The floor version is the closest to proposals 1
   and 2 together: the stored task is the floor of client code against the interface of the
   library that stores it (`storedTask`).
 - the handoff: `Examples/Floor/StoredCodeFloor.lean` (1017), part B (`isTask`, `send_spec`,
@@ -295,39 +307,40 @@ For example `pwp_link` with `lwpI_link`, `gwp_cofix` with `lwpI_cofix`, `storedT
 
 | Prototype | Port at `fd52916` | Note |
 |---|---|---|
-| `gwp S d J r g E e Φ`, `pwp` (`Program/Judgment.lean`) | `lWP⟨r, g⟩ e @ s; i; E {{ Φ }}`, which is `Lwp.lwp r g s i E e Φ` (`Lantana/ProgramLogic/WeakestPre.lean`, `Notation.lean`) | the port's judgment has the two hypotheses and no interface; it adds stuckness, the thread identifier and Lantana's liveness machinery |
-| the interface `J` (`Program/Iface.lean`) | none; on the trial branch `LIface` and `lwpI` | proposal 2 |
+| `gwp S d J r g E e Φ`, `pwp` (`Core/Program/Judgment.lean`) | `lWP⟨r, g⟩ e @ s; i; E {{ Φ }}`, which is `Lwp.lwp r g s i E e Φ` (`Lantana/ProgramLogic/WeakestPre.lean`, `Notation.lean`) | the port's judgment has the two hypotheses and no interface; it adds stuckness, the thread identifier and Lantana's liveness machinery |
+| the interface `J` (`Core/Program/Iface.lean`) | none; on the trial branch `LIface` and `lwpI` | proposal 2 |
 | `pwp_link`, `CallSpec.Implements` | none; on the trial branch `lwpI_link`, `lwpI_link_closed` | proposal 2 |
-| the domain `S`, `cut b`, `pwpAt b J X` (`Tower/Cut.lean`, `Tower/Level.lean`) | `InvDomain`, `FullDomain`, `InDomain` (`Lantana/BaseLogic/FUpd.lean`); `lwpCut` (`Lantana/ProgramLogic/Cut.lean`), `lwpCutReg` (`Lantana/Trace/CutReg.lean`) | proposal 1 removes these on the port and stores floors |
-| `floor r P`, `modalityFloor` (`Tower/Floor.lean`) | the port library's `Tower/Floor.lean`; on the trial branch `Tower/FloorModality.lean` | proposal 1 |
+| the domain `S`, `cut b`, `pwpAt b J X` (`Core/Tower/IProp.lean`, `Core/Tower/Cut.lean`, `Core/Tower/Level.lean`) | `InvDomain`, `FullDomain`, `InDomain` (`Lantana/BaseLogic/FUpd.lean`); `lwpCut` (`Lantana/ProgramLogic/Cut.lean`), `lwpCutReg` (`Lantana/Trace/CutReg.lean`) | proposal 1 removes these on the port and stores floors |
+| `floor r P`, `modalityFloor` (`Core/Tower/Floor.lean`) | the port library's `Tower/Floor.lean`; on the trial branch `Tower/FloorModality.lean` | proposal 1 |
 | `Fits r P`, `HasRank P r` | the same in the port's library; the subtype `IPropAt GF r` (`Lantana/BaseLogic/IProp.lean`) | proposal 4 |
-| `RankLe`, `FitsBelow` (`Tower/RankLe.lean`) | `RankLe` in `Lantana/Trace/GuaranteeRules.lean`; `RankLeq` on the trial branch | to be merged (§6.3 of the proposal) |
-| the decoder fixed by the class `InvGS` (`Tower/Invariants.lean`) | `InvGS GF` (`Lantana/BaseLogic/FUpd.lean`) over a `WorldSig` | |
-| ranks `I` with `[Rank I]` and the base in their own universes (`Tower/World.lean`) | `WorldSig` (`Lantana/BaseLogic/IProp.lean`) with `ULift.{2} Nat` ranks | proposal 6 |
+| `RankLe`, `FitsBelow` (`Core/Tower/RankLe.lean`) | `RankLe` in `Lantana/Trace/GuaranteeRules.lean`; `RankLeq` on the trial branch | to be merged (§6.3 of the proposal) |
+| the decoder fixed by the class `InvGS` (`Core/Tower/Invariants.lean`) | `InvGS GF` (`Lantana/BaseLogic/FUpd.lean`) over a `WorldSig` | |
+| ranks `I` with `[Rank I]` and the base in their own universes (`Core/Tower/World.lean`) | `WorldSig` (`Lantana/BaseLogic/IProp.lean`) with `ULift.{2} Nat` ranks | proposal 6 |
 | masks `NSet`, `nspace r N` | `CoPset` (`Mask/` of the port's library) | restate; not interchangeable |
 | a stored task: `taskWp` (`Examples/Library/TaskQueueCode.lean`), `storedTask` (`Examples/Floor/TaskQueueFloor.lean`) | `TaskClass`, `isTaskOf`, `taskAt`, `TaskContract` (`Lantana/HeapLang/Examples/Task.lean`), `putPerm` (`TaskQueue.lean`) | proposal 2 removes the class of tasks |
-| coinduction: `gwp_cofix`, `pwp_coind`, `pwp_pcoind` (`Program/Judgment.lean`) | `lwp_coind` (`Lantana/ProgramLogic/WeakestPre.lean`), `Coind.lean` | proposal 3 |
-| adequacy: `pwp_adequacy` (`Tower/Adequacy.lean`), `pwpAt_adequacy` (`Tower/Level.lean`) | `Lantana/Trace/Adequacy/` | the prototype's is for safety only |
+| coinduction: `gwp_cofix`, `pwp_coind`, `pwp_pcoind` (`Core/Program/Judgment.lean`) | `lwp_coind` (`Lantana/ProgramLogic/WeakestPre.lean`), `Coind.lean` | proposal 3 |
+| adequacy: `pwp_adequacy` (`Core/Tower/Adequacy.lean`), `pwpAt_adequacy` (`Core/Tower/Level.lean`) | `Lantana/Trace/Adequacy/` | the prototype's is for safety only |
 
 ## 6. What transfers, and how
 
-**Files for the port's library.** `Fixpoint/Simulation.lean` (new; the trial took it as a
-module), `Tower/RankLe.lean`, the laws and proof-mode instances of the floor
-(`Tower/Floor.lean`; the trial put them next to the port's file as `FloorModality.lean`, to
+**Files for the port's library.** `Core/Fixpoint/Simulation.lean` (new; the trial took it as a
+module), `Core/Tower/RankLe.lean`, the laws and proof-mode instances of the floor
+(`Core/Tower/Floor.lean`; the trial put them next to the port's file as `FloorModality.lean`, to
 be folded in), and the universe generalization of the tower (a change of `variable` lines).
 Compare before taking anything:
 
 ```
 git diff agent/no-step-index-port:no-step-index/NoStepIndex/Tower/Floor.lean \
-         agent/no-step-index-proto:no-step-index/NoStepIndex/Tower/Floor.lean
+         agent/no-step-index-proto:no-step-index/NoStepIndex/Core/Tower/Floor.lean
 ```
 
 Do not overwrite a file of the port's library with the prototype's. The port's copies carry
 changes that `Mask/`, `Ghost/` and Lantana depend on, and the prototype's names were revised
 on 2026-12-11.
 
-**Statements to restate on `lWP`.** The README's list "What to copy, in dependency order" (ten
-items, from the step functional to the HeapLang instance). The trial branch has restated part
+**Statements to restate on `lWP`.** The README's list "What to copy, in dependency order"
+(eleven items, from the step functional to the HeapLang instance, then consistent knowledge
+and claims). The trial branch has restated part
 of it once, in `Lantana/ProgramLogic/Interface.lean`: interfaces as a lattice (`LIface`), the
 judgment against an interface with its structural rules and coinduction (`lwpI`,
 `lwpI_cofix`), and linking (`lwpI_link`, `lwpI_link_closed`). It has no specifications of
@@ -338,9 +351,10 @@ calls, no counterpart of `Callable`, and no algebra of implementations.
 - Whatever depends on the judgment being a greatest fixed point, since a liveness judgment
   mixes least and greatest fixed points: the README's paragraph "What depends on the judgment
   being a greatest fixed point" lists them (unfolding, the guarded bind, fitting over a cut,
-  linking, the two hypotheses in `Callable` and `Implements`).
+  linking, the coinductive closing of claims, the two hypotheses in `Callable` and
+  `Implements`).
 - Masks and the language (§1).
-- The logic of scopes (`Scoped/`): it needs a program logic that is generic in its logic,
+- The logic of scopes (`Lib/Scoped/`): it needs a program logic that is generic in its logic,
   which the port's is not. Proposal 5 is a direction, not a change.
 - The kernels (`Examples/Kernel/`): two harts and two processes, fixed.
 

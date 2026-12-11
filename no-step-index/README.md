@@ -1115,14 +1115,7 @@ guarantees. `docs/simplifying-the-port.md` is the proposal for the port and repo
 trials on a copy of it, liveness through an interface among them. This section says what to
 take as the model for each part. `docs/studying-the-prototype.md` is the handoff for the
 agent of that revision: the setup, an order of study with what to check at each step, and the
-correspondence between this package's notions and the port's. Both documents were written on
-the branch `agent/no-step-index-proto` and cite the files by the paths they have there, before
-the division into `Core/`, `Lang/` and `Lib/`. A file kept its name and is found in "Layout",
-with these exceptions: `Tower/Heap` is `Lang/HeapTower`, `Tower/HeapAdequacy` is
-`Lang/HeapAdequacy`, `Program/Total/HeapLang` is `Lang/HeapLang/Total`, `Tower/Tokens` is
-`Lib/Tokens/TokensTower`, `Tower/Stored` is `Lib/Stored/Judgment`, `Tower/Descent` is
-`Lib/Contracts/DescentTower`, and `Program/Total/Claims` and `Tower/Claims` are
-`Lib/Knowledge/ClaimsTotal` and `Lib/Knowledge/ClaimsTower`.
+correspondence between this package's notions and the port's.
 
 **What to copy, in dependency order.**
 
