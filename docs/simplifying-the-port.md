@@ -130,12 +130,13 @@ Three facts about this construction matter for the port.
   pwp S d (J ∪ Iface.const r) g E e Φ`: a hypothesis usable now is the interface that is
   constant, and an interface is a hypothesis that may mention the continuation.
 - **What a law on the interface buys.**  The closure is weakly compatible with the generator
-  when the interface is *composable* (`Iface.Composable`: no operation at a value, operations
+  when the interface is *composable* (`Iface.Composable`: operations
   usable under an evaluation context with a frame, mask-monotone families preserved;
   `wpClo_wcompatible`).  Then, and as far as is known only then, the judgment at the empty
   hypotheses is the plain greatest fixed point of the generator (`pwp_eq_gfp`), so it unfolds
-  (`pwp_unfold`, `pwp_value_inv`), fits over a cut (`fits_pwp_bot`, `Tower/Cut.lean`), and has
-  the bind whose continuation is in the guarded hypothesis (`gwp_bind_guarded`).  The empty
+  (`pwp_unfold`), fits over a cut (`fits_pwp_bot`, `Tower/WeakestPre.lean`), and has
+  the bind whose continuation is in the guarded hypothesis (`gwp_bind_guarded`); the inversion
+  at a value (`pwp_value_inv`) asks in addition for no operation at a value (`Iface.NotValue`).  The empty
   interface, unions, and the interface of every specification of calls are composable.  The
   port has the same fact for its plain step (**[S]** `lwp.clo_wcompatible`, from which
   `lwp_unfold`); the trial of §4 keeps the unfolding rules at the empty interface and asks
@@ -415,7 +416,8 @@ way; that does not change.
   arbitrary `Pre` and `Post`, with introduction (`isFun_intro`, and `isFun_intro_coind` for a
   recursive function, tail recursive or not: `repeat_spec`, `sumTo_spec`), call, consequence,
   and closures stored in cells (`mainA_safe`).
-- **[P]** `Tower/Stored.lean`: `floor_of_entails_exists_tag`, `floor_invP`, `not_fits_invP`:
+- **[P]** `Tower/Cut.lean` (`floor_of_entails_exists_tag`), `Tower/Invariants.lean`
+  (`floor_invP`, `not_fits_invP`):
   the floor at `r` of the handle of an invariant of rank `r` is `False`.
 - **[P]** `Tower/Stored.lean`, `pwpAt_floor`: everything proved as a judgment over a cut is a
   floor, so nothing proved with the cut judgments is lost.
@@ -1202,7 +1204,7 @@ Independent of the proposals.  All **[S]**.
 - `gfp_bientails_lattice_gfp` (`Program/GWeakestPre.lean`) and `lattice_gfp_eq_gfp`
   (`Tower/Descent.lean`).
 - `fupd_pure_forall` (`Inv/Plain.lean`) and `fupd_forall_pure` (`Tower/Registry.lean`).  In
-  the prototype the second is now the first at `Pred M`.
+  the prototype only the first remains.
 - `pi_le_iff_entails` and `pi_le_iff` (`Fixpoint/Lattice.lean`).
 - Two `InDomain` classes (library and Lantana) with a bridge used once; two notions of "full
   domain" (`InvDomain.full`, `FullDomain`).  Proposal 1 removes all of them.
@@ -1325,7 +1327,7 @@ has the design and a table from claims to theorems):
 |---|---|---|
 | the floor | `Tower/Floor.lean` | `floor_holds_sect`, `floor_intro`, `floor_elim`, `floor_iff_exists`, the laws, `modality_floor` and the instances, the tests at the end |
 | rank comparison | `Tower/RankLe.lean` | `RankLe`, `FitsBelow` |
-| cut judgments as floors; what a floor cannot hold | `Tower/Stored.lean` | `pwpAt_floor`, `floor_invP`, `not_fits_invP` |
+| cut judgments as floors; what a floor cannot hold | `Tower/Stored.lean`, `Tower/Invariants.lean` | `pwpAt_floor`; `floor_invP`, `not_fits_invP` |
 | a queue that stores floors | `Examples/TaskQueueFloor.lean` | `queueCallsF`, `storedTask`, `isQueueF`, `queue_implementsF`, `queue_linkF`, `decr_specF`, `incr_spec`, `oneShot_spec`, `pwp_workerF`, `main_safeF`, `not_fits_isQueueF` |
 | function specifications and a handoff with floors | `Examples/StoredCodeFloor.lean` | `isFun`, `isFun_intro`, `isFun_intro_coind`, `isFun_call`, `sumTo_spec`, `mainA_safe`; `isTask`, `isTask_run`, `send_spec`, `recv_spec`, `task_spec`, `mainB_safe` |
 | parameterized coinduction up to a closure | `Fixpoint/GPaco.lean` | from the port, with `gpaco_bot_eq_step` added |

@@ -160,7 +160,7 @@ The logic is instantiated for HeapLang, with tactics for stepping through progra
 the empty hypothesis (the README says what its interface and its hypotheses are for).
 `wpPre` (`Program/Core.lean`); `gwp`, `pwp`, `pwp_coind`, `pwp_pcoind`
 (`Program/Judgment.lean`); `twp`, `twp_ind` (`Program/Total/Judgment.lean`);
-`Tower/Adequacy.lean`; `Tower/Cut.lean`; `Program/HeapLang.lean`.
+`Tower/Adequacy.lean`; `Tower/Cut.lean`, `Tower/WeakestPre.lean`; `Program/HeapLang.lean`.
 
 ### 1.6 What is given up, and what comes back
 

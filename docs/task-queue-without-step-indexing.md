@@ -422,7 +422,7 @@ the specification of the operations that a program uses and does not implement. 
 is `pwp S d J X E e Φ` (`no-step-index/NoStepIndex/Program/WeakestPre.lean`): over the domain
 `S` with the decoder `d`, against the interface `J`, with a coinduction hypothesis `X`, which
 is `⊥` in a plain specification. In the form that clients write (`Tower/Level.lean`) the
-decoder is the development's (the class `InvGS`) and the domain is a cut, so the judgment
+decoder is the development's (the class `InvGS`, `Tower/Invariants.lean`) and the domain is a cut, so the judgment
 shows a level and an interface: `pwpAt b J X E e Φ` is `pwp (cut b) (dec InvGS.interp) J X E e Φ`.
 The queue is such an interface, given as a specification of two calls:
 
