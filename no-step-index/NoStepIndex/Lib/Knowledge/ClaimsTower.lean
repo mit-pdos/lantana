@@ -1,4 +1,4 @@
-import NoStepIndex.Core.Tower.WeakestPre
+import NoStepIndex.Core.Level.WeakestPre
 import NoStepIndex.Lib.Knowledge.Claims
 import NoStepIndex.Lib.Knowledge.ClaimsTotal
 

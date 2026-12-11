@@ -18,7 +18,7 @@ domains built from cuts (`cut b`, the names of rank below `b`) and namespaces of
   interpretation that agrees below the smaller one (`subWorld_cut_dec`).
 
 The order on worlds and the locality of the decoder are the metatheory behind the level layer
-(`NoStepIndex/Core/Tower/Level.lean`); a program proof uses levels and interfaces. -/
+(`NoStepIndex/Core/Level/Level.lean`); a program proof uses levels and interfaces. -/
 
 noncomputable section
 

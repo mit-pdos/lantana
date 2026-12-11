@@ -253,10 +253,10 @@ to read whole:
 
 - the task queue: `Examples/Library/TaskQueueCode.lean` (154), `LockedQueue.lean` (374),
   `TaskQueue.lean` (881), `TaskQueueClient.lean` (493); then its version with floors,
-  `Examples/Floor/TaskQueueFloor.lean` (667). The floor version is the closest to proposals 1
+  `Examples/Stored/TaskQueueFloor.lean` (667). The floor version is the closest to proposals 1
   and 2 together: the stored task is the floor of client code against the interface of the
   library that stores it (`storedTask`).
-- the handoff: `Examples/Floor/StoredCodeFloor.lean` (1017), part B (`isTask`, `send_spec`,
+- the handoff: `Examples/Stored/StoredCodeFloor.lean` (1017), part B (`isTask`, `send_spec`,
   `recv_spec`, `mainB_safe`).
 
 Read an example in this order: the specification of calls (`…Calls`), the invariant and the
@@ -305,7 +305,7 @@ For example `pwp_link` with `lwpI_link`, `gwp_cofix` with `lwpI_cofix`, `storedT
 | the decoder fixed by the class `InvGS` (`Tower/Invariants.lean`) | `InvGS GF` (`Lantana/BaseLogic/FUpd.lean`) over a `WorldSig` | |
 | ranks `I` with `[Rank I]` and the base in their own universes (`Tower/World.lean`) | `WorldSig` (`Lantana/BaseLogic/IProp.lean`) with `ULift.{2} Nat` ranks | proposal 6 |
 | masks `NSet`, `nspace r N` | `CoPset` (`Mask/` of the port's library) | restate; not interchangeable |
-| a stored task: `taskWp` (`Examples/Library/TaskQueueCode.lean`), `storedTask` (`Examples/Floor/TaskQueueFloor.lean`) | `TaskClass`, `isTaskOf`, `taskAt`, `TaskContract` (`Lantana/HeapLang/Examples/Task.lean`), `putPerm` (`TaskQueue.lean`) | proposal 2 removes the class of tasks |
+| a stored task: `taskWp` (`Examples/Library/TaskQueueCode.lean`), `storedTask` (`Examples/Stored/TaskQueueFloor.lean`) | `TaskClass`, `isTaskOf`, `taskAt`, `TaskContract` (`Lantana/HeapLang/Examples/Task.lean`), `putPerm` (`TaskQueue.lean`) | proposal 2 removes the class of tasks |
 | coinduction: `gwp_cofix`, `pwp_coind`, `pwp_pcoind` (`Program/Judgment.lean`) | `lwp_coind` (`Lantana/ProgramLogic/WeakestPre.lean`), `Coind.lean` | proposal 3 |
 | adequacy: `pwp_adequacy` (`Tower/Adequacy.lean`), `pwpAt_adequacy` (`Tower/Level.lean`) | `Lantana/Trace/Adequacy/` | the prototype's is for safety only |
 

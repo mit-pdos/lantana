@@ -1,5 +1,5 @@
 import NoStepIndex.Lang.HeapLang.Basic
-import NoStepIndex.Core.Tower.Level
+import NoStepIndex.Core.Level.Level
 import NoStepIndex.Lang.HeapTower
 
 /-! # Adequacy of HeapLang programs from the empty heap

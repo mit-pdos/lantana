@@ -1,11 +1,11 @@
-import NoStepIndex.Core.Tower.Compose
+import NoStepIndex.Core.Level.Compose
 import NoStepIndex.Lib.Knowledge.Licence
 
 /-! # The licence of a knowledge in the tower
 
 The licence of a knowledge `tok : H → PROP` over a family of call specifications
 (`CallSpec.family tok C`, `NoStepIndex/Lib/Knowledge/Licence.lean`) preserves fitting at `b`
-(`CallSpec.FitsAt`, `NoStepIndex/Core/Tower/Compose.lean`) when every token fits at `b` and the
+(`CallSpec.FitsAt`, `NoStepIndex/Core/Level/Compose.lean`) when every token fits at `b` and the
 specification of every instance preserves fitting at `b` (`CallSpec.FitsAt.family`). For tokens
 of rank zero (ownership of the base, pure facts) this is an instance
 (`CallSpec.FitsAt.family_of_hasRank`), so the interface of a family is found to preserve fitting

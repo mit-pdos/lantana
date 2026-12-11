@@ -1,11 +1,11 @@
 import NoStepIndex.Examples.Library.TaskQueueCode
-import NoStepIndex.Core.Tower.Compose
+import NoStepIndex.Core.Level.Compose
 
 /-! # A spin lock as a first-order library
 
 A test of the composition layer (`NoStepIndex/Core/Program/Compose.lean`,
-`NoStepIndex/Core/Tower/Compose.lean`, and its form with levels,
-`NoStepIndex/Core/Tower/Level.lean`) with a library whose call specification is *first order*: it
+`NoStepIndex/Core/Level/Compose.lean`, and its form with levels,
+`NoStepIndex/Core/Level/Level.lean`) with a library whose call specification is *first order*: it
 takes no callback, so it passes through the link of any other library untouched
 (`CallSpec.Implements.pass`).
 

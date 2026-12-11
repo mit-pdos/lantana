@@ -20,7 +20,7 @@ Iris's weakest precondition with every later modality dropped. With it:
   by induction; the step of a one-step `PureExec` instance (`PureExec.one_step`);
 * the laws of any fixed point (`wpPre_fp_*`): the weakest precondition against the empty
   interface at the empty hypothesis is one (`pwp_empty_fp`), and adequacy
-  (`NoStepIndex/Core/Program/Adequacy.lean`, `NoStepIndex/Core/Tower/Adequacy.lean`) is proved from
+  (`NoStepIndex/Core/Program/Adequacy.lean`, `NoStepIndex/Core/Level/Adequacy.lean`) is proved from
   them, among them one-step preservation (`wpPre_fp_step_inv`);
 * the laws of any pre-fixed point (`wpPre_fp_fold_*`, `wpPre_fp_lift_atomic_step`,
   `wpPre_fp_pure_step`), which hold of `twp` and of `gwp`.

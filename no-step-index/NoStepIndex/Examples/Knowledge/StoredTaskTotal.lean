@@ -1,8 +1,8 @@
-import NoStepIndex.Examples.Claims.StoredTask
+import NoStepIndex.Examples.Knowledge.StoredTask
 
 /-! # A terminating task stored in the invariant it opens
 
-The total-correctness counterpart of `NoStepIndex/Examples/Claims/StoredTask.lean`: claims of
+The total-correctness counterpart of `NoStepIndex/Examples/Knowledge/StoredTask.lean`: claims of
 total correctness (`NoStepIndex/Lib/Knowledge/ClaimsTotal.lean`; at a level of the tower, the
 section "Total correctness" of `NoStepIndex/Lib/Knowledge/ClaimsTower.lean`), on HeapLang, with the
 total weakest precondition `twp`.

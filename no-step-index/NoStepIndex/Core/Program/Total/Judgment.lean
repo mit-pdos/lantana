@@ -14,7 +14,7 @@ the growth of the mask (`twp_mask_mono`) and reuse over any larger domain (`twp_
 logic: no disjointness is needed, since a masked update over a domain is one over any larger
 domain, `fupd_mono_domain`). A total weakest precondition is one against every interface at all
 hypotheses (`twp_gwp`, `NoStepIndex/Core/Program/Judgment.lean`); its adequacy is in
-`NoStepIndex/Core/Program/Total/Adequacy.lean` and `NoStepIndex/Core/Tower/Adequacy.lean`. -/
+`NoStepIndex/Core/Program/Total/Adequacy.lean` and `NoStepIndex/Core/Level/Adequacy.lean`. -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL

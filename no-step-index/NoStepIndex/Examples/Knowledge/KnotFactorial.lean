@@ -1,4 +1,4 @@
-import NoStepIndex.Examples.Claims.StoredTask
+import NoStepIndex.Examples.Knowledge.StoredTask
 
 /-! # Landin's knot computing the factorial
 
@@ -8,7 +8,7 @@ Claims with an argument and a functional postcondition (`Claims`,
 `NoStepIndex/Lib/Knowledge/ClaimsTower.lean`), on HeapLang: the classic test of reasoning about
 recursion through the store.
 
-**Setting.** As in `NoStepIndex/Examples/Claims/StoredTask.lean` (whose labels `CellLabel`, base
+**Setting.** As in `NoStepIndex/Examples/Knowledge/StoredTask.lean` (whose labels `CellLabel`, base
 `TBase`, label functor `TU`, propositions `TProp` and handle `cellInv` are reused), a shared cell
 `l` is protected by the invariant `cellInv N r l` of the application label `cell l` at a rank
 `r`. The cell holds a function. The function `factV l`,
@@ -92,7 +92,7 @@ task `StoredTask.skipV`). No step-index and no later modality appear anywhere.
   `hl_norm` does not decide for a variable, and the argument of the recursive call is
   `#(↑(k + 1) - 1)`, where the claim is about `#↑k`. The proofs split on `n` and rewrite both
   with `isimp only [show … by omega]` (as the client of
-  `NoStepIndex/Examples/Blocks/SameInvariantWP.lean` does); the final arithmetic is
+  `NoStepIndex/Examples/Labels/SameInvariantWP.lean` does); the final arithmetic is
   `factorial_succ` and `Int.natCast_mul`.
 * *No factorial in the dependencies.* The package depends on Iris-Lean only (Mathlib's factorial
   is not available) and Lean's core has none, so `factorial` is defined here.

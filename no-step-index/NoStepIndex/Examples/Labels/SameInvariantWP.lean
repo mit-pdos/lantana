@@ -1,14 +1,14 @@
 import NoStepIndex.Lang.HeapLang
 import NoStepIndex.Lang.HeapTower
 import NoStepIndex.Core.Tower.Invariants
-import NoStepIndex.Core.Tower.Adequacy
-import NoStepIndex.Examples.Blocks.Calculations
+import NoStepIndex.Core.Level.Adequacy
+import NoStepIndex.Examples.Labels.Calculations
 
 /-! # An exact same-invariant weakest precondition, on the real logic
 
 The calculation of `docs/positive-recursion-and-wp-inside-invariants.md` ("note 2"), §2, with
 the real total weakest precondition of HeapLang in the tower, where
-`NoStepIndex/Examples/Blocks/Calculations.lean` has an abstract contract.
+`NoStepIndex/Examples/Labels/Calculations.lean` has an abstract contract.
 
 **Setting.** A shared cell `l` holding a natural number is protected by the invariant
 `cellInv N r l = invU N r (.cell l)`: the application label `cell l` at a rank `r` (any rank:
@@ -238,7 +238,7 @@ theorem wspec_iff (hN : NSet.Infinite N) (hNS : NSet.Subset (nspace r N) S)
     {k : Nat} (h0 : J 0) : Wspec S N r l J k ↔ J k :=
   (wspec_iff_imp hN hNS).trans ⟨fun h => h ⟨0, h0⟩, fun h _ => h⟩
 
-/-- The real contract is the abstract one of `NoStepIndex/Examples/Blocks/Calculations.lean`. -/
+/-- The real contract is the abstract one of `NoStepIndex/Examples/Labels/Calculations.lean`. -/
 theorem wspec_iff_overwriteSpec (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) {k : Nat} :
     Wspec S N r l J k ↔ OverwriteSpec J k :=
@@ -252,7 +252,7 @@ contract. -/
 def CellF (l : Loc) (J : Nat → Prop) (x : Nat) : Prop :=
   x = 0 ∨ ∃ k, x = k + 2 ∧ Wspec S N r l J k
 
-/-- The operator is the abstract `CellBody` of `NoStepIndex/Examples/Blocks/Calculations.lean`. -/
+/-- The operator is the abstract `CellBody` of `NoStepIndex/Examples/Labels/Calculations.lean`. -/
 theorem cellF_eq_cellBody (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) : CellF S N r l J = CellBody J :=
   funext fun _ => propext <| or_congr_right <| exists_congr fun _ =>

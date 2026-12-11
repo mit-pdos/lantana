@@ -34,7 +34,7 @@ handle of the queue is used.
   Lantana's `decrReentrant_spec`) or by the coinduction hypothesis (`decr_spec_coind`,
   `pwp_pcoind`). The body is proved once for every storage map of the queue
   (`queueCallsOf.decr_pwp`), and is also that of the queue of floors of
-  `Examples/Floor/TaskQueueFloor.lean`.
+  `Examples/Stored/TaskQueueFloor.lean`.
 * **`forever`** puts itself back unconditionally. It has no well-founded justification; it is
   verified by the coinduction of `pwp` (`forever_spec`): the task handed to `put` is the
   coinduction hypothesis.
@@ -193,7 +193,7 @@ storage map `st` whose stored tasks run at the mask `cut b` (`queueCallsOf`), un
 coinduction hypothesis `X`: set the flag (opening its invariant), or bump the counter and put the
 successor task `decr` at `n - 1` by the rule of `put`, given `st` of that task's weakest
 precondition (`hX`: in `X` or in `pwp`). The queue of this file is the identity at `cut r`
-(`decr_pwp`); the queue of `Examples/Floor/TaskQueueFloor.lean` stores floors (`decrHypF_pwp`). -/
+(`decr_pwp`); the queue of `Examples/Stored/TaskQueueFloor.lean` stores floors (`decrHypF_pwp`). -/
 theorem queueCallsOf.decr_pwp {st : QProp I U → QProp I U}
     {hst : ∀ {P Q : QProp I U}, (P ⊢ Q) → st P ⊢ st Q} {b : I} {X : Cfg I U → QProp I U}
     (hb : Rank.zero < b) {n : Int}

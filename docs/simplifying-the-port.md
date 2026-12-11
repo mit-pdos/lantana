@@ -39,8 +39,8 @@ The port's branch and worktree were not touched.
 
 | # | Proposal | What leaves the port | Evidence | Cost, risk |
 |---|---|---|---|---|
-| 1 | **Store code as a floor**, at the one ambient domain (§3) | the cut judgments `lwpCut`, `lwpCutReg` and their lifts (5 files, 1054 lines, and 886 lines of tests); the classes `InvDomain`, `FullDomain`, `InDomain` (283, 161 and 103 occurrences; 123 `omit` lines; 158 `letI`/`haveI` lines); the `InDomain` forms of the specifications of `Flag` and `FlagStable`; question 25 | **[P]** `Tower/Floor.lean`, `Examples/Floor/TaskQueueFloor.lean`, `Examples/Floor/StoredCodeFloor.lean`; **[T]** `Handoff` and its two clients (plain tree) | the first step is done on the trial branch; the budget copy and the deletions remain; low risk |
-| 2 | **An interface for `lWP`**, as a second judgment `lwpI` with a linking theorem (§4) | the class of tasks (`Task.lean`, 165 lines), `putPerm` and its lemmas, the contract and membership proofs of reentrant tasks, the fitting lemmas of stored tasks; two queues whose tasks put into each other link (creating both at run time takes code tokens, §4) | **[P]** `Program/WeakestPre.lean`, `Fixpoint/Simulation.lean`, `Examples/Floor/TaskQueueFloor.lean`; **[T]** `ProgramLogic/Interface.lean`, a client of `Flag.set`, the handoff with `send` and `receive` as operations, the task queue with its reentrant client up to `adequacy` and `liveness_safety`; the ticket lock (also contended, and with its guarantee exported) and the handoff client through interfaces, with measures and with budgets, up to the port's closed theorems | new files only (578 lines for the judgment); the redone queue is as long as the port's and its client longer (559 lines against 492); a reentrant task's specification names the measure of `putTask`; in the budget tree the lock and the handoff are done, a library whose stored tasks are client code is not; medium risk |
+| 1 | **Store code as a floor**, at the one ambient domain (§3) | the cut judgments `lwpCut`, `lwpCutReg` and their lifts (5 files, 1054 lines, and 886 lines of tests); the classes `InvDomain`, `FullDomain`, `InDomain` (283, 161 and 103 occurrences; 123 `omit` lines; 158 `letI`/`haveI` lines); the `InDomain` forms of the specifications of `Flag` and `FlagStable`; question 25 | **[P]** `Tower/Floor.lean`, `Examples/Stored/TaskQueueFloor.lean`, `Examples/Stored/StoredCodeFloor.lean`; **[T]** `Handoff` and its two clients (plain tree) | the first step is done on the trial branch; the budget copy and the deletions remain; low risk |
+| 2 | **An interface for `lWP`**, as a second judgment `lwpI` with a linking theorem (§4) | the class of tasks (`Task.lean`, 165 lines), `putPerm` and its lemmas, the contract and membership proofs of reentrant tasks, the fitting lemmas of stored tasks; two queues whose tasks put into each other link (creating both at run time takes code tokens, §4) | **[P]** `Program/WeakestPre.lean`, `Fixpoint/Simulation.lean`, `Examples/Stored/TaskQueueFloor.lean`; **[T]** `ProgramLogic/Interface.lean`, a client of `Flag.set`, the handoff with `send` and `receive` as operations, the task queue with its reentrant client up to `adequacy` and `liveness_safety`; the ticket lock (also contended, and with its guarantee exported) and the handoff client through interfaces, with measures and with budgets, up to the port's closed theorems | new files only (578 lines for the judgment); the redone queue is as long as the port's and its client longer (559 lines against 492); a reentrant task's specification names the measure of `putTask`; in the budget tree the lock and the handoff are done, a library whose stored tasks are client code is not; medium risk |
 | 3 | **One closure and one coinduction lemma** (§5) | `Program/GWeakestPre.lean` of the library (559 lines, not used by Lantana); two of the three proofs of coinduction | **[P]** `Fixpoint/GPaco.lean`, `Program/WeakestPre.lean` | low |
 | 4 | **Ranks in statements** (§6): a guarantee at one explicit rank; floors instead of subtypes and instance binders | the rank hypotheses of the structural guarantee rules and of the inference instances (94 `HasRank` and 43 `RankLe` arguments in `GuaranteeInfer.lean`); `IPropAt` in the adequacy premise; the subtype literals `⟨X, HasRank.fits…⟩` (90); the instance binders inside propositions behind 240 `%inferInstance` | **[T]** `Trace/GuaranteeAt.lean`, `Trace/GuaranteeAtInfer.lean`, `Trace/Adequacy/TemporalAt.lean`; **[P]** `Tower/Floor.lean`, `Tower/RankLe.lean` | the guarantee: new files exist, the old rules are corollaries; floors for subtypes are **[A]**; medium |
 | 5 | **Instances known in a scope** (§7): an index of the logic, not of the judgment | nothing; it adds what the port cannot state today (a handle for an instance whose resource has the rank of its users) | **[P]** `Scoped/Instance.lean`, `Examples/Scoped/LockScoped.lean` | a direction: it needs a program logic that is generic in its logic, which the port's is not |
@@ -93,7 +93,7 @@ one stores `floor r Q`; using it costs nothing, and the price is paid at the int
 the proof of the stored proposition may assume only what fits at `r`.  In particular it may
 not assume the handle of the invariant that stores it, whose rank is `Rank.succ r`
 (**[P]** `not_fits_isQueueF`, `floor_isQueueF : floor r (handle) ⊢ False`,
-`Examples/Floor/TaskQueueFloor.lean`).  That is the whole restriction that keeps storage
+`Examples/Stored/TaskQueueFloor.lean`).  That is the whole restriction that keeps storage
 well-founded.  Stored code that calls the library that stores it does so through an
 interface (§2.2, §4), which needs no handle.
 
@@ -395,7 +395,7 @@ way; that does not change.
   - While the domain classes exist, `taskAt` mentions the ambient `[InvDomain GF]`, so
     `isTask`, `handoffInv`, `isHandoff` and the guarantees about them take that instance.  No
     `omit` and no `%inferInstance` was needed.
-- **[P]** `Examples/Floor/TaskQueueFloor.lean`: the prototype's task queue with the stored task
+- **[P]** `Examples/Stored/TaskQueueFloor.lean`: the prototype's task queue with the stored task
   `storedTask r b E₀ J f a := floor r (pwpAt b J ⊥ E₀ (f a) True)`.  Client and
   implementation share one domain (`queue_linkF`, linking at one level).  No fitting lemma
   and no condition on the interface is needed: the rank of the invariant's body is found by
@@ -405,7 +405,7 @@ way; that does not change.
   rank and opens it (`oneShot_spec`).  Closed safety: `main_safeF`.  The file is 949 lines
   against 1380 for the two files it replaces (`Examples/Library/TaskQueue.lean`,
   `Examples/Library/TaskQueueClient.lean`), with three more programs.
-- **[P]** `Examples/Floor/StoredCodeFloor.lean`, part B: a one-shot handoff with the shape of the
+- **[P]** `Examples/Stored/StoredCodeFloor.lean`, part B: a one-shot handoff with the shape of the
   port's `Handoff`.  `isTask r b J f a Post := floor r (pwpAt b J ⊥ (cut b) (f a) Post)` is not
   persistent and is run once (`isTask_run`); the slot's invariant has rank `r` by instance
   search; `send_spec` takes the task, `recv_spec` returns with its postcondition.  The
@@ -583,7 +583,7 @@ existing file is changed):
   library through an operation; the library is generic in what "client code" is; linking
   instantiates it.*  A task that must not assume the handle (it does not fit below the rank
   of the invariant that stores the task) never needs to.
-- **[P]** The same mechanism with a reentrant library: `Examples/Floor/TaskQueueFloor.lean` (a
+- **[P]** The same mechanism with a reentrant library: `Examples/Stored/TaskQueueFloor.lean` (a
   queue whose stored tasks put tasks into the same queue, with no class), two queues whose
   tasks call each other (`Examples/Static/TaskQueueCompose.lean`), and the algebra of
   implementations (`Program/Compose.lean`).  Linking: `pwp_link_frame`, `pwp_link`.
@@ -968,7 +968,7 @@ Proposals:
    The Lean-level form is the better primitive for a second reason: it survives the
    introduction of a floor (§3).  An Iris hypothesis about an abstract family `g'` has no
    rank, so `imodintro` on a floor would refuse it; a Lean hypothesis is not in the context.
-   **[P]** `Examples/Floor/TaskQueueFloor.lean`, `pwp_workerF`: the worker loop is proved by
+   **[P]** `Examples/Stored/TaskQueueFloor.lean`, `pwp_workerF`: the worker loop is proved by
    `gwp_cofix_indexed` in 20 lines, where the earlier version needed a named hypothesis
    family and a separate lemma about it.  **[T]** The task queue of §4 met this on the port:
    under the port's internal `lwp_coind` the reentrant task cannot be stored (`imodintro`
@@ -976,7 +976,7 @@ Proposals:
 3. **Recursion under an evaluation context needs nothing more.**  Bind is in the closure, so
    it holds at any hypotheses, and after a step the guarded hypothesis is usable under any
    context (`gwp_bind` at `gwp g g`, then `gwp_base`).  **[P]**
-   `Examples/Floor/StoredCodeFloor.lean`, `sumTo_spec`: the specification of
+   `Examples/Stored/StoredCodeFloor.lean`, `sumTo_spec`: the specification of
    `rec f n := if n ≤ 0 then 0 else n + f (n - 1)`, stored as a floor, in 30 lines; the
    recursive call under `n + □` is closed by the hypothesis.  The port has this already
    (`lwp_bind` at `lWP⟨r, g⟩`); it is recorded here because the prototype's earlier judgment
@@ -1135,7 +1135,7 @@ the explicit-rank classes; drop `IPropAt` from the adequacy premise.
 - **[A]** 265 instances are `unfold X; infer_instance`.  Where a definition is a plain
   combination of ranked parts, making it an `abbrev` (or reducible) lets instance search see
   through it, as it does for the body of the queue's invariant in
-  `Examples/Floor/TaskQueueFloor.lean`.  Where it must stay opaque for the proof mode, a one-line
+  `Examples/Stored/TaskQueueFloor.lean`.  Where it must stay opaque for the proof mode, a one-line
   macro that generates the instance would remove the repetition.
 
 ## 7. Proposal 5: instances known in a scope
@@ -1194,7 +1194,7 @@ With `I : Type v`, `B : Type u` and carriers in `Type (max u v)`, ranks could be
 `B : Type v`, `U : Type (max u v) → Type (max u v)`).  The change was to the `variable` lines
 of 25 files of `Tower/`.  Elaboration with `max` levels needed three things: one explicit
 universe argument at a use site whose statement leaves the universe open
-(`Examples/Basics/Saved.lean`, `AuthPtr.mprop_alloc`); binders in one universe on the two instances
+(`Examples/Labels/Saved.lean`, `AuthPtr.mprop_alloc`); binders in one universe on the two instances
 whose only argument is the constructor of labels, because instance search does not solve
 `max ?u ?v =?= w`; and the argument type of a saved predicate in `Type (max u v)`.  No
 statement of `Program/`, `Inv/`, `Logic/` or `Scoped/` changed.  With it, a HeapLang program
@@ -1247,7 +1247,7 @@ Independent of the proposals.  All **[S]**.
 - `docs/task-queue-without-step-indexing.md` §7 and §8 cite `not_fits_isQueue` and
   `not_taskClass_of_entails_isQueue` as proofs of what is lost.  Neither is in the port's
   tree; the first is in the prototype (`Examples/Library/TaskQueue.lean`, and
-  `not_fits_isQueueF` in `Examples/Floor/TaskQueueFloor.lean`), about the prototype's queue.  For
+  `not_fits_isQueueF` in `Examples/Stored/TaskQueueFloor.lean`), about the prototype's queue.  For
   the port's `isTaskQueue` the boundary is argued, not proved.
 - `docs/port-without-step-indexing.md`, question 15: task ranks "are numerals in clients".
   They are `Rank.succ` chains (`taskRank`); numerals appear in `LantanaTest/ClosedWorld.lean`
@@ -1342,8 +1342,8 @@ has the design and a table from claims to theorems):
 | the floor | `Tower/Floor.lean` | `floor_holds_sect`, `floor_intro`, `floor_elim`, `floor_iff_exists`, the laws, `modalityFloor` and the instances, the tests at the end |
 | rank comparison | `Tower/RankLe.lean` | `RankLe`, `FitsBelow` |
 | cut judgments as floors; what a floor cannot hold | `Tower/Stored.lean`, `Tower/Invariants.lean` | `pwpAt_floor`; `floor_invP`, `not_fits_invP` |
-| a queue that stores floors | `Examples/Floor/TaskQueueFloor.lean` | `queueCallsF`, `storedTask`, `isQueueF`, `queue_implementsF`, `queue_linkF`, `decr_specF`, `incr_spec`, `oneShot_spec`, `pwp_workerF`, `main_safeF`, `not_fits_isQueueF` |
-| function specifications and a handoff with floors | `Examples/Floor/StoredCodeFloor.lean` | `isFun`, `isFun_intro`, `isFun_intro_coind`, `isFun_call`, `sumTo_spec`, `mainA_safe`; `isTask`, `isTask_run`, `send_spec`, `recv_spec`, `task_spec`, `mainB_safe` |
+| a queue that stores floors | `Examples/Stored/TaskQueueFloor.lean` | `queueCallsF`, `storedTask`, `isQueueF`, `queue_implementsF`, `queue_linkF`, `decr_specF`, `incr_spec`, `oneShot_spec`, `pwp_workerF`, `main_safeF`, `not_fits_isQueueF` |
+| function specifications and a handoff with floors | `Examples/Stored/StoredCodeFloor.lean` | `isFun`, `isFun_intro`, `isFun_intro_coind`, `isFun_call`, `sumTo_spec`, `mainA_safe`; `isTask`, `isTask_run`, `send_spec`, `recv_spec`, `task_spec`, `mainB_safe` |
 | parameterized coinduction up to a closure | `Fixpoint/GPaco.lean` | from the port, with `gpaco_bot_eq_step` added |
 | simulation | `Fixpoint/Simulation.lean` | `gfp_sim`, `gpaco_sim`, `gpaco_bot_le_rclo_step`, `gpaco_bot_sim` |
 | the judgment | `Program/Iface.lean`, `Program/Closure.lean`, `Program/Judgment.lean` (`Program/WeakestPre.lean` imports them and gives the overview) | `Iface`, `Iface.Composable`; `wpClo`, `wpClo_wcompatible`; `gwp`, `pwp`; the rules (`gwp_bind`, `gwp_strong_mono`, `iface_gwp`, …); `gwp_cofix`, `gwp_cofix_indexed`, `gwp_coind`; `pwp_eq_gfp`, `pwp_unfold`, `gwp_bind_guarded` |

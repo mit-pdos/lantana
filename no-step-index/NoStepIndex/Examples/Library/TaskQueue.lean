@@ -13,7 +13,7 @@ not fit at `r` either.
 
 **The design: the queue is an interface.** The tasks, and every other client, are verified
 *below* the queue, at the level `r` (over the cut at `r`), by the weakest precondition against an
-interface (`Core/Program/WeakestPre.lean`, in the form of levels of `Core/Tower/Level.lean`). The
+interface (`Core/Program/WeakestPre.lean`, in the form of levels of `Core/Level/Level.lean`). The
 queue's operations are given as a call specification (`queueCalls r q`, a `CallSpec`), with two
 calls:
 
@@ -26,7 +26,7 @@ identity and the mask `cut r` of the call specification `queueCallsOf st E₀ q`
 that stores `st` of a task's weakest precondition at the mask `E₀`, whose rules for clients
 (`queueCallsOf.pwp_put`, `queueCallsOf.pwp_runTask`, `queueCallsOf.pwp_worker`) and the branch
 `runTask` of whose implementation (`queueCallsOf.runTask_linked`) are proved once; the queue of
-`Examples/Floor/TaskQueueFloor.lean` is the instance at the floor. Here `W` is the family
+`Examples/Stored/TaskQueueFloor.lean` is the instance at the floor. Here `W` is the family
 of weakest preconditions of the specification: in a client's proof it is the weakest
 precondition against the client's *ambient* interface `J`, any interface that
 contains the queue's interface `queueIface r q` (`Iface.Sub`, `Core/Program/Iface.lean`). A task
@@ -201,7 +201,7 @@ the image under the monotone *storage map* `st` of the task's weakest preconditi
 `E₀`: `put q (f, a)`, at any mask, takes `st (W (E₀, f a, λ _, True))` (in the family `W`) and
 returns `#()`; `runTask q`, at a mask that contains `E₀`, returns any value. The queue of this file
 stores the weakest precondition itself, over the cut at its rank (`queueCalls r q`: the identity
-at `cut r`); the queue of `Examples/Floor/TaskQueueFloor.lean` stores its floor (`queueCallsF r E₀
+at `cut r`); the queue of `Examples/Stored/TaskQueueFloor.lean` stores its floor (`queueCallsF r E₀
 q`: `floor r` at `E₀`). The rules of the clients (`queueCallsOf.pwp_put`, …) and the branch
 `runTask` of an implementation (`queueCallsOf.runTask_linked`) are proved once, here. -/
 def queueCallsOf (st : QProp I U → QProp I U) (hst : ∀ {P Q : QProp I U}, (P ⊢ Q) → st P ⊢ st Q)

@@ -3,7 +3,7 @@ import NoStepIndex.Lang.HeapLang.Reshape
 /-! # HeapLang: concrete executions
 
 Helpers about concrete executions of HeapLang programs, for the examples that feed one to
-adequacy (`Examples/Contracts/SlotContract.lean`, `Examples/Blocks/SameInvariantWP.lean`,
+adequacy (`Examples/Contracts/SlotContract.lean`, `Examples/Labels/SameInvariantWP.lean`,
 `Examples/Basics/InvNotCovariant.lean`, `Examples/Contracts/ContinuationInvariant.lean`); they are
 not program logic. `cellState l v` is the state whose heap has the one cell `l`, holding `v`
 (`heapOf_cellState_self`, from `heapOf_initHeap_one_self`); `erasedSteps_of_baseStep` turns a

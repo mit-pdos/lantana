@@ -28,7 +28,7 @@ The block is stated once, open in any ambient signature `U` that contains the lo
 then ranges over all the labels of rank `r` of `U`, those of other libraries included, and the
 laws of the lookup hold for any `[LabelIn LookupU U]` and any interpretation `D` with
 `[lookupBlock.Solves D]`. At `U := LookupU` it is a block, and every fixed point solves it;
-`NoStepIndex/Examples/Blocks/LabelSum.lean` uses it in a sum of signatures.
+`NoStepIndex/Examples/Labels/LabelSum.lean` uses it in a sum of signatures.
 
 What is shown:
 

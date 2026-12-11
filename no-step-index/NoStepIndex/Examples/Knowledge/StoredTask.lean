@@ -19,7 +19,7 @@ open the invariants of rank `r`, this invariant included.
 
 "The body is the weakest precondition at the decoder that this body defines" is an equation of
 mixed variance (`pwp` is neither monotone nor antitone in the decoder,
-`NoStepIndex/Examples/Blocks/SameInvariantWP.lean`), and it is not solved. Instead:
+`NoStepIndex/Examples/Labels/SameInvariantWP.lean`), and it is not solved. Instead:
 
 * the decoder is a function of a *knowledge* `G : Val → TProp I` (`cellDec G`): the cell holds a
   value `t` and the persistent `□ floor (Rank.succ r) (G t)`. The floor makes `cellDec G`
@@ -67,7 +67,7 @@ interface is closed by hand. No step-index and no later modality appear anywhere
   `G t`, which is run by the interface (`Claims.gwp_run_post`). The handle `cellInv N r l` has the
   rank `Rank.succ r`, and its floor at `r` is `False` (`floor_cellInv`): neither native storage
   nor a floor stores the knot's specification at the rank of the cell
-  (`NoStepIndex/Examples/Floor/StoredCodeFloor.lean`, "The boundary"). Here what is stored at
+  (`NoStepIndex/Examples/Stored/StoredCodeFloor.lean`, "The boundary"). Here what is stored at
   rank `r` is the claim `isTask r (knotV l)`, which fits at `Rank.succ r`, and its proof uses
   the handle.
 * `storeSelf_isTask`: the task `storeSelfV l` stores itself into the cell. To close the invariant

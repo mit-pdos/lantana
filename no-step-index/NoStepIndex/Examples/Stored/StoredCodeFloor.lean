@@ -6,7 +6,7 @@ import NoStepIndex.Lib.Stored.Judgment
 Two patterns of code stored in the heap, verified at **one ambient level `b`** (`pwpAt b`) against
 an arbitrary ambient interface `J`. The specification of the stored code is kept as the
 floor at a rank `r` (`Core/Tower/Floor.lean`) of a judgment at the level `b`, as the queue of
-`Examples/Floor/TaskQueueFloor.lean` keeps its tasks. No hand-written fitting lemma and no `HasRank`
+`Examples/Stored/TaskQueueFloor.lean` keeps its tasks. No hand-written fitting lemma and no `HasRank`
 instance is needed: every rank below is found by instance search through the abbreviations. The
 setting (`QBase`, `QProp`, `QIface`) is that of `Examples/Library/TaskQueueCode.lean`.
 
@@ -75,7 +75,7 @@ So the specification of a closure whose body opens the cell, Landin's knot
 `l ← (λ a, (!l) a)`, cannot be introduced at the rank `r` of the cell: `imodintro` fails with the
 handle in the context, and a handle stored as its floor at `r` is `False`. That recursion goes
 through an interface instead (`Examples/Tokens/ClosuresClient.lean`: the knot with a first-order
-invariant of rank zero over the tokens of a static table; `Examples/Floor/TaskQueueFloor.lean`:
+invariant of rank zero over the tokens of a static table; `Examples/Stored/TaskQueueFloor.lean`:
 reentrant tasks through `put`). A closure that captures the handle is specified at a higher rank:
 `mkCaller := λ l, λ a, call l a` returns a closure with `isFun (Rank.succ r) …`
 (`mkCaller_spec`), which a cell of rank `Rank.succ r` holds (`storeCaller_spec`), but not the cell

@@ -31,7 +31,7 @@ decoder `dec D` (`NoStepIndex/Core/Tower/Decoder.lean`), in the form a client us
 * `invU_alloc_dep`: a fresh name `(r, i)` registered with an application label `u i` that
   mentions the name itself, the body being established after the tag is known
   (`docs/positive-recursion-and-wp-inside-invariants.md`, §3; used for self-referential lookups
-  in `NoStepIndex/Examples/Blocks/Lookup.lean`).
+  in `NoStepIndex/Examples/Labels/Lookup.lean`).
 * Handles and floors: the handle of an invariant whose body has the rank `r` owns a tag of a name
   of rank `r` (`invP_entails_exists_tag`), so its floor at `r` is `False` (`floor_invP`) and it
   does not fit at `r` (`not_fits_invP`). This is the restriction that keeps storage well

@@ -4,7 +4,7 @@ import NoStepIndex.Examples.Compose.TaskQueueLock
 
 The one monotonicity theorem of the layer (`pwp_weaken`; in the tower `pwp_weaken_cut_dec`)
 applied to an *open* specification, against a non-empty interface, whose domain really grows.
-The test is of the raw layer under the levels of `Core/Tower/Level.lean`: the small world has a
+The test is of the raw layer under the levels of `Core/Level/Level.lean`: the small world has a
 decoder of its own, which is not the decoder of the development, and the larger world is a level of
 the development (`InvGS`).
 
@@ -56,7 +56,7 @@ the queue's invariant, whose tasks are against the union at the new queue, is al
 queue and the lock at `r = 2` and the main program at the level `3`, so the weakening of item 2
 goes from `cut 1` to `cut 2`. The program runs at the greatest decoder `savedLookupGfp`, the
 decoder of the development, assembled from two label libraries in
-`Examples/Blocks/LabelSum.lean`, and `tick` is verified at its truncation below `1` (`truncDec`: the
+`Examples/Labels/LabelSum.lean`, and `tick` is verified at its truncation below `1` (`truncDec`: the
 same interpretation at rank `0`, `False` from rank `1` on; the two differ at rank `1`,
 `truncDec_savedLookupGfp_ne`). From the empty heap, no thread of a reachable configuration is
 stuck (the main thread, the worker and the tasks it runs) and a value returned by the main thread
@@ -309,7 +309,7 @@ theorem truncDec_savedLookupGfp_ne :
 /-- The closed-world statement: from the empty heap, no thread of `main4 #()` is ever stuck (the
 main thread, the worker of the queue and the tasks it runs), and if the main thread returns, it
 returns `#()` (`pwpAt_adequacy_heap`, at the ranks `Nat`, at the
-greatest solution `savedLookupGfp` of the sum of the open blocks of `Examples/Blocks/LabelSum.lean`
+greatest solution `savedLookupGfp` of the sum of the open blocks of `Examples/Labels/LabelSum.lean`
 as the decoder of the development, from `main4_spec` at the level `3`: the invariant of the cell at
 rank `0` in all the local names, the task verified over the cut at `1` at the truncation of
 `savedLookupGfp` below `1`, the queue and the lock at rank `2`, the queue in the even local names

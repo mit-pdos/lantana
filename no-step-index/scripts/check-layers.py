@@ -9,13 +9,14 @@
 #   Core/      the core theory.  It imports nothing of Lang/, Lib/ and Examples/.  Inside it:
 #     Core/Logic, Core/Algebra, Core/Fixpoint   nothing of the package but themselves
 #     Core/Inv                                  Core/Logic
-#     Core/Program                              Core/Fixpoint, Core/Inv (and so Core/Logic)
-#     Core/Tower, the model                     Core/Logic, Core/Algebra, Core/Fixpoint, Core/Inv
-#                                               (the files MODEL below; nothing of the judgment)
-#     Core/Tower, the judgment                  all of Core/
+#     Core/Program   (the judgment)             Core/Fixpoint, Core/Inv (and so Core/Logic)
+#     Core/Tower     (the stratified model)     Core/Logic, Core/Algebra, Core/Fixpoint, Core/Inv
+#                                               (nothing of the judgment)
+#     Core/Level     (the judgment in the model)   all of Core/
 #   Lang/      the heap and the object language: Core/ and Lang/
-#   Lib/X/     a library: Core/ and Lib/X/ itself; Lang/ only for the libraries of USES_LANG;
-#              another library only where LIB_DEPS lists it
+#   Lib/Knowledge/   consistent knowledge: Core/ and itself
+#   Lib/X/     another library: Core/, Lib/Knowledge/ and Lib/X/ itself; Lang/ only for the
+#              libraries of USES_LANG
 #   Examples/  everything
 #
 # The check is on direct imports; since it holds for every module, it holds transitively.
@@ -25,40 +26,30 @@ import re
 import sys
 
 ROOT = pathlib.Path("NoStepIndex")
-MODEL = {"Rank", "World", "IProp", "Registry", "Fits", "HasRank", "RankLe", "Floor", "FitsFix",
-         "Decoder", "Cut", "Invariants", "WorldOrder"}
-CORE = ["Core/Logic", "Core/Algebra", "Core/Fixpoint", "Core/Inv", "Core/Program",
-        "Core/Tower (model)", "Core/Tower (judgment)"]
+CORE = ["Core/Logic", "Core/Algebra", "Core/Fixpoint", "Core/Inv", "Core/Program", "Core/Tower",
+        "Core/Level"]
 ALLOWED = {
     "Core/Logic": {"Core/Logic"},
     "Core/Algebra": {"Core/Algebra"},
     "Core/Fixpoint": {"Core/Fixpoint"},
     "Core/Inv": {"Core/Inv", "Core/Logic"},
     "Core/Program": {"Core/Program", "Core/Fixpoint", "Core/Inv", "Core/Logic"},
-    "Core/Tower (model)": {"Core/Tower (model)", "Core/Logic", "Core/Algebra", "Core/Fixpoint",
-                           "Core/Inv"},
-    "Core/Tower (judgment)": set(CORE),
+    "Core/Tower": {"Core/Tower", "Core/Logic", "Core/Algebra", "Core/Fixpoint", "Core/Inv"},
+    "Core/Level": set(CORE),
     "Lang": set(CORE) | {"Lang"},
 }
-# The libraries; the instances of consistent knowledge (Lib/Knowledge/Instances.lean) are the
-# only place where two libraries meet.
-LIBS = ["Labels", "Tokens", "Stored", "Contracts", "Knowledge", "Scoped"]
+# The libraries.  Lib/Knowledge is the one that the others may import.
+LIBS = ["Knowledge", "Stored", "Labels", "Contracts", "Tokens", "Scoped"]
 USES_LANG = {"Tokens", "Scoped"}
-LIB_DEPS = {"Knowledge": {"Labels", "Contracts"}, "Stored": {"Knowledge"}}
 for lib in LIBS:
-    ALLOWED[f"Lib/{lib}"] = (set(CORE) | {f"Lib/{lib}"}
-                             | ({"Lang"} if lib in USES_LANG else set())
-                             | {f"Lib/{d}" for d in LIB_DEPS.get(lib, ())})
+    ALLOWED[f"Lib/{lib}"] = (set(CORE) | {f"Lib/{lib}", "Lib/Knowledge"}
+                             | ({"Lang"} if lib in USES_LANG else set()))
 
 
 def layer(mod):
     parts = mod.split(".")
-    if parts[0] == "Core":
-        if parts[1] == "Tower":
-            return "Core/Tower (model)" if parts[2] in MODEL else "Core/Tower (judgment)"
-        return f"Core/{parts[1]}"
-    if parts[0] == "Lib":
-        return f"Lib/{parts[1]}"
+    if parts[0] in ("Core", "Lib"):
+        return f"{parts[0]}/{parts[1]}"
     return parts[0]
 
 

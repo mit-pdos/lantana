@@ -1,5 +1,5 @@
 import NoStepIndex.Lib.Labels.Saved
-import NoStepIndex.Examples.Blocks.Lookup
+import NoStepIndex.Examples.Labels.Lookup
 
 /-! # Two libraries at one decoder
 
@@ -11,7 +11,7 @@ its labels and solve its open block, at one decoder:
   trivial open block `savedPropBlock`; from `[LabelIn SavedPropU U]` and
   `[savedPropBlock.Solves D]` instance search derives `SavedDec D`, so
   `savedProp_alloc` and `savedProp_agree` apply.
-* **Lookups** (`NoStepIndex/Examples/Blocks/Lookup.lean`), an open block: the signature `LookupU`
+* **Lookups** (`NoStepIndex/Examples/Labels/Lookup.lean`), an open block: the signature `LookupU`
   with the operator `lookup i ↦ ∃ x : LabelAt B U r, tag (r, i) ⟨r, x⟩ ∗ decAt r X x` (and `both p
   i` the parameter `p` next to it), which ranges over *all* the labels of rank `r` of the ambient
   signature, those of the other libraries included: a genuinely recursive open block

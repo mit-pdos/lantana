@@ -1,8 +1,8 @@
-import NoStepIndex.Examples.Claims.StoredTask
+import NoStepIndex.Examples.Knowledge.StoredTask
 
 /-! # The stored task with no condition on ranks
 
-`NoStepIndex/Examples/Claims/StoredTask.lean` again, with the uses of ranks removed. The
+`NoStepIndex/Examples/Knowledge/StoredTask.lean` again, with the uses of ranks removed. The
 knowledge is the same canonical one: `isTask S := (tasks S).known S ∅` is what is known among
 the knowledges that the validity generates (`Claims.known`), as there. What differs is only that
 nothing is asked to fit:

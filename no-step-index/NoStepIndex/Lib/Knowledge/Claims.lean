@@ -8,7 +8,7 @@ A weakest precondition that is to be stored in an invariant and that opens that 
 mentions the decoder of world satisfaction on both sides of every masked update, so "the body of
 the invariant is the weakest precondition at the decoder that this body defines" is an equation
 of mixed variance (`pwp` is neither monotone nor antitone in the decoder,
-`NoStepIndex/Examples/Blocks/SameInvariantWP.lean`). This file is the instance, on the judgment
+`NoStepIndex/Examples/Labels/SameInvariantWP.lean`). This file is the instance, on the judgment
 of `NoStepIndex/Core/Program/Judgment.lean`, of the theory of consistent knowledge
 (`docs/consistent-knowledge.md`; `NoStepIndex/Lib/Knowledge/Knowledge.lean`,
 `NoStepIndex/Lib/Knowledge/BIKnowledge.lean`), after the global knowledge of relation transition
@@ -55,7 +55,7 @@ systems (Hur, Dreyer, Neis, Vafeiadis, POPL 2012).
 * **Larger worlds.** A claim that is known runs in every larger world, with no licence
   (`Claims.known_gwp_weaken`), and is known for another family of claims over a larger world
   whose postcondition is weaker (`Claims.known_le_known`). A level of the tower uses the claims
-  of a lower level in these two ways (`NoStepIndex/Examples/Claims/TwoLevels.lean`).
+  of a lower level in these two ways (`NoStepIndex/Examples/Knowledge/TwoLevels.lean`).
 
 Total correctness is outside this file: closing is a coinduction on the calls of claims, and a
 claim that runs itself through an invariant (Landin's knot) is consistent. The claims of total

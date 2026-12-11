@@ -147,7 +147,7 @@ with other threads exchanging through the same slot. The namespace `N` has infin
 
 Native storage at rank zero, the accessor around an atomic exchange, a weakest precondition kept as
 a pure fact and run after closing the invariant, `fork`, and adequacy from the empty heap needed
-nothing beyond what `Examples/Blocks/SameInvariantWP.lean` and `Examples/Blocks/NodeInvariants.lean`
+nothing beyond what `Examples/Labels/SameInvariantWP.lean` and `Examples/Labels/NodeInvariants.lean`
 do. -/
 
 noncomputable section

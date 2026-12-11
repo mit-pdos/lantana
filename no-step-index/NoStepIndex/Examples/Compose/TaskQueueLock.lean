@@ -1,13 +1,13 @@
 import NoStepIndex.Examples.Library.TaskQueue
 import NoStepIndex.Examples.Library.Lock
-import NoStepIndex.Examples.Blocks.LabelSum
+import NoStepIndex.Examples.Labels.LabelSum
 
 /-! # A program that uses a task queue and a lock
 
 The two libraries verified as interfaces, the task queue of `Examples/Library/TaskQueue.lean` (whose
 call specification takes callbacks) and the lock of `Examples/Library/Lock.lean` (first order), used
 by one program, verified once, and composed in every way the composition layer offers
-(`Core/Program/Compose.lean`, `Core/Tower/Compose.lean`). A counter cell `c`, a lock `l` that
+(`Core/Program/Compose.lean`, `Core/Level/Compose.lean`). A counter cell `c`, a lock `l` that
 protects `counterRes c = ∃ n, c ↦ #n`, and a queue `q`:
 
     main3 := λ _, let c := ref #0; let l := newLock #(); let q := init #();
@@ -61,7 +61,7 @@ components exist, is `client3E q l c`; its interface is
   (`main3_spec_dec`, by `pwp_weaken_cut_dec`; a statement of the raw layer, since its decoder is
   not the development's).
 * **Decoders.** Everything above is generic in the decoder of the development (`InvGS`). At the
-  decoders assembled from two label libraries by a sum in `Examples/Blocks/LabelSum.lean` (saved
+  decoders assembled from two label libraries by a sum in `Examples/Labels/LabelSum.lean` (saved
   propositions and lookups, `savedLookupBlock`, generic in the base camera, here `QBase`), in
   one world, one update allocates a saved proposition and the lookup invariant of its name, an
   invariant of the second library whose label names the first (`savedProp_lookup_alloc`); then
@@ -367,7 +367,7 @@ section Labels
 open LabelSumExamples (SavedLookupU savedLookupBlock savedLookupGfp savedProp_lookup_alloc)
 open LookupExamples (LookupU)
 
-/-- The decoders assembled by a sum of label libraries in `Examples/Blocks/LabelSum.lean`, at the
+/-- The decoders assembled by a sum of label libraries in `Examples/Labels/LabelSum.lean`, at the
 base camera of the queue, are stratified and solve the sum of the two open blocks. -/
 example {I : Type} [Rank I] : Stratified (savedLookupGfp (I := I) (B := QBase)) ∧
     savedLookupBlock.IsFixedPoint (savedLookupGfp (I := I) (B := QBase)) :=

@@ -29,10 +29,10 @@ of labels is agreement of the saved propositions, exactly (Leibniz equality, no 
   means `emp`). An interpretation that solves them decodes saved labels trivially
   (`SavedPropU.savedDec_of_solves`, `SavedPredU.savedPredDec_of_solves`), so the library applies
   at any decoder assembled from a sum of signatures that contains these
-  (`NoStepIndex/Examples/Blocks/LabelSum.lean`).
+  (`NoStepIndex/Examples/Labels/LabelSum.lean`).
 * `SavedU A`: the sum of the two signatures and nothing else, `LabelSum SavedPropU (SavedPredU A)`,
   with its interpretation `SavedU.interp` (every label decodes to `emp`), which is stratified and
-  decodes saved labels trivially; the examples (`NoStepIndex/Examples/Basics/Saved.lean`) use it.
+  decodes saved labels trivially; the examples (`NoStepIndex/Examples/Labels/Saved.lean`) use it.
 
 Nothing here needs a new resource algebra or a later: the cells of the registry
 (`NoStepIndex/Core/Algebra/Cell.lean`) already carry arbitrary labels, and the tower makes the

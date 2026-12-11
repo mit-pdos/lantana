@@ -1,5 +1,5 @@
-import NoStepIndex.Core.Tower.Compose
-import NoStepIndex.Core.Tower.Adequacy
+import NoStepIndex.Core.Level.Compose
+import NoStepIndex.Core.Level.Adequacy
 
 /-! # Levels: the judgments of a program proof
 
@@ -9,7 +9,7 @@ A specification of the development has two coordinates: a *level* `b : I` and an
 by the instance `InvGS I B U` (`NoStepIndex/Core/Tower/Invariants.lean`): a stratified
 interpretation of the application labels. Like Iris's `Σ`, it is chosen at adequacy, and no rule of
 a program proof changes it. This file builds on the composition rules in the tower
-(`NoStepIndex/Core/Tower/Compose.lean`) and on adequacy (`NoStepIndex/Core/Tower/Adequacy.lean`).
+(`NoStepIndex/Core/Level/Compose.lean`) and on adequacy (`NoStepIndex/Core/Level/Adequacy.lean`).
 
 A level is where a specification can be kept: a judgment at the level `b`, against an interface
 that preserves fitting at `b`, fits at `b` (`fits_pwpAt`), so it can be stored in an invariant of
@@ -44,7 +44,7 @@ domains that are not cuts (the domain `cut r ∪ T` of an implementation; the cl
 of library code, stated over every domain that contains the names of their invariants) and the
 metatheory of decoders: the order on worlds (`Core/Inv/WorldOrder.lean`,
 `Core/Tower/WorldOrder.lean`) and the moves of a specification between two interpretations
-(`pwp_weaken_cut_dec`, `Core/Tower/Compose.lean`). -/
+(`pwp_weaken_cut_dec`, `Core/Level/Compose.lean`). -/
 
 noncomputable section
 

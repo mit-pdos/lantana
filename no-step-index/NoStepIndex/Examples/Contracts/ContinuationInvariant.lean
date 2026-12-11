@@ -2,7 +2,7 @@ import NoStepIndex.Examples.Contracts.Continuation
 import NoStepIndex.Lang.HeapLang
 import NoStepIndex.Lang.HeapTower
 import NoStepIndex.Core.Tower.Invariants
-import NoStepIndex.Core.Tower.Adequacy
+import NoStepIndex.Core.Level.Adequacy
 
 /-! # The continuation contract in the invariant it can open
 
@@ -122,7 +122,7 @@ packets `K × Foot` whose compatibility is `disj` (`compat_iff`). What is used, 
 
 Opening the invariant around the exchange, closing it with the deposited packet, and keeping the
 resumed packet's contract as a pure fact after closing needed nothing beyond
-`Examples/Basics/HeapLangBasic.lean` and `Examples/Blocks/SameInvariantWP.lean`. -/
+`Examples/Basics/HeapLangBasic.lean` and `Examples/Labels/SameInvariantWP.lean`. -/
 
 noncomputable section
 

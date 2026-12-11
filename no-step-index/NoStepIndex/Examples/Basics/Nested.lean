@@ -1,12 +1,12 @@
 import NoStepIndex.Core.Tower.Invariants
-import NoStepIndex.Core.Tower.WeakestPre
+import NoStepIndex.Core.Level.WeakestPre
 
 /-! # Nested invariants and a weakest precondition inside an invariant
 
 The examples of `docs/ordinal-semantic-levels-for-higher-order-separation-logic.md` ("note 1"),
 §4 and §5, written in the proof mode with the user-facing layer of the tower
 (`NoStepIndex/Core/Tower/Invariants.lean`, `NoStepIndex/Core/Tower/Cut.lean`,
-`NoStepIndex/Core/Tower/WeakestPre.lean`).
+`NoStepIndex/Core/Level/WeakestPre.lean`).
 
 * **Nested invariants** (§4). Allocate `invP N P`, then `invP M (invP N P ∗ Q)`; open the outer
   invariant, take the inner handle out, open the inner one, use `P`, close both. The rank of

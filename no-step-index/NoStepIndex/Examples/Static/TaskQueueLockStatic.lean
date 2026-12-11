@@ -41,7 +41,7 @@ every ambient interface (`queueLib_implements`, `lockLib_implements`); at the un
 different names (`nspace r Nq ∪ nspace (Rank.succ r) Mq` and `nspace rl Nl ∪ nspace (Rank.succ rl)
 Ml`) and different handles (the two master invariants `queueFam`, `lockFam`), and they are
 combined by `Implements.union` and linked at once at every level `b` above `Rank.succ r`, the rank
-of the higher master invariant (`CallSpec.pwpAt_link_union_names`, `Core/Tower/Level.lean`). The
+of the higher master invariant (`CallSpec.pwpAt_link_union_names`, `Core/Level/Level.lean`). The
 lock library may be of a rank `rl ≤ r` (here the rank zero of its table). With the allocation of the
 two master invariants: `qlLib_closed`, from the authorities of the two empty registries.
 

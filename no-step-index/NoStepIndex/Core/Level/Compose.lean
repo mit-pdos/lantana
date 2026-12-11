@@ -1,5 +1,5 @@
 import NoStepIndex.Core.Tower.WorldOrder
-import NoStepIndex.Core.Tower.WeakestPre
+import NoStepIndex.Core.Level.WeakestPre
 import NoStepIndex.Core.Program.Compose
 
 /-! # Composition in the tower
@@ -14,7 +14,7 @@ interface.
 A weakest precondition at the empty hypothesis over the cut at `b` fits at `b`, so it can be
 stored in an invariant of rank `b`, when its interface preserves fitting at `b`
 (`Iface.FitsAt J b`, `fits_pwp_iface`, `HasRank.pwp_iface`, in
-`NoStepIndex/Core/Tower/WeakestPre.lean`, which also gives the empty interface and unions). Here:
+`NoStepIndex/Core/Level/WeakestPre.lean`, which also gives the empty interface and unions). Here:
 the interface of every call specification whose specification preserves fitting (`CallSpec.FitsAt`,
 itself closed under `∅` and `∪`) preserves fitting (`Iface.FitsAt.callSpec_iface`); other
 interfaces can be composable and preserve fitting (the context store of the kernel,
@@ -37,7 +37,7 @@ The names of two namespaces of rank `r` are those of one namespace of rank `r`
 
 ## The form clients use
 
-The level layer (`NoStepIndex/Core/Tower/Level.lean`) states these rules with the decoder of the
+The level layer (`NoStepIndex/Core/Level/Level.lean`) states these rules with the decoder of the
 development fixed (`InvGS`) and the domain a cut: the judgment `pwpAt b J X E e Φ` at a level `b`,
 its monotonicity (`pwpAt_mono`), fitting (`fits_pwpAt`), linking into a level above the
 library's rank (`CallSpec.pwpAt_link`, `CallSpec.pwpAt_link_union`) or at the same level

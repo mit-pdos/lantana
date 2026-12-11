@@ -30,7 +30,7 @@ updates over a cut `cut a`: the rank found is the maximum of `a` and the rank of
 provided the masks are below `a` (`MaskBelow`, found by instance search for the masks built from
 `cut a` by difference and union; `HasRank.fupd`).
 
-The same for weakest preconditions over a cut is in `NoStepIndex/Core/Tower/WeakestPre.lean`. -/
+The same for weakest preconditions over a cut is in `NoStepIndex/Core/Level/WeakestPre.lean`. -/
 
 noncomputable section
 

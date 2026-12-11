@@ -11,7 +11,7 @@ stored element is:
 | queue | an element | element predicate |
 |---|---|---|
 | `Examples/Library/TaskQueue.lean` | a judgment | `TaskQueue.taskRes r J` |
-| `Examples/Floor/TaskQueueFloor.lean` | a floor of a judgment | `TaskQueueFloor.taskResF r b E₀ J` |
+| `Examples/Stored/TaskQueueFloor.lean` | a floor of a judgment | `TaskQueueFloor.taskResF r b E₀ J` |
 | `Examples/Tokens/TokenQueue.lean` | a token with its precondition | `TokenQueue.taskTok γ Pre` |
 
 **The content** of a queue whose elements satisfy `T`, while its lock is free, is the resource of

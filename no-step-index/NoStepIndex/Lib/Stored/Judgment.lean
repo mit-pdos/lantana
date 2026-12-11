@@ -1,4 +1,4 @@
-import NoStepIndex.Core.Tower.Level
+import NoStepIndex.Core.Level.Level
 import NoStepIndex.Lib.Knowledge.BIKnowledge
 
 /-! # Stored judgments

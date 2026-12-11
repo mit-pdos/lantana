@@ -47,9 +47,9 @@ parametric in the ambient `U` and `D`, in the style of "data types à la carte" 
   (`SubBlock.Solves.sum_iff`).
 
 What it buys: a library (saved propositions, `NoStepIndex/Lib/Labels/Saved.lean`; a recursive block
-of its own, the lookups of `NoStepIndex/Examples/Blocks/Lookup.lean`) is written once against
+of its own, the lookups of `NoStepIndex/Examples/Labels/Lookup.lean`) is written once against
 `[LabelIn V U] [F.Solves D]`, and any number of libraries are used at one decoder, built by a sum
-(`NoStepIndex/Examples/Blocks/LabelSum.lean`), with their laws available by instance search. Nothing
+(`NoStepIndex/Examples/Labels/LabelSum.lean`), with their laws available by instance search. Nothing
 new is needed of the world or of the registry: the sum is a sum of functors, and its block is a
 block. -/
 

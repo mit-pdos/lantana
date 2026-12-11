@@ -1,6 +1,6 @@
 import NoStepIndex.Examples.Kernel.Rules
 import NoStepIndex.Lang.HeapTower
-import NoStepIndex.Core.Tower.Adequacy
+import NoStepIndex.Core.Level.Adequacy
 import NoStepIndex.Core.Tower.Decoder
 
 /-! # Smoke tests of the machine

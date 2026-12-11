@@ -1,7 +1,7 @@
 import NoStepIndex.Lang.HeapLang
 import NoStepIndex.Lang.HeapTower
 import NoStepIndex.Core.Tower.Invariants
-import NoStepIndex.Core.Tower.Adequacy
+import NoStepIndex.Core.Level.Adequacy
 
 /-! # Invariants are not covariant in their body ("read and restore"), on the real logic
 
@@ -67,7 +67,7 @@ namespaces are parameters.
 * *A rewrite of an equation of propositions into an entailment* (`h ▸ .rfl` for `Q ⊢ P` from
   `P = Q`) needs the implicit arguments of the target lemma (`(I := I) (U := U) (l := l)`).
 * *Adequacy statements do not infer the logic's parameters* (as in
-  `Examples/Blocks/SameInvariantWP.lean`): `pwp_adequacy (S := S) (d := dec D) (φ := …)`.
+  `Examples/Labels/SameInvariantWP.lean`): `pwp_adequacy (S := S) (d := dec D) (φ := …)`.
 
 Nothing else needed an annotation. The ranks of both bodies are `Rank.zero` by instance search
 (the `RankEq` simplification of `Rank.max Rank.zero Rank.zero`), so the side conditions are

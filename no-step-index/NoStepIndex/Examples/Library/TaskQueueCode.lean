@@ -1,6 +1,6 @@
 import NoStepIndex.Lang.HeapLang
 import NoStepIndex.Lang.HeapTower
-import NoStepIndex.Core.Tower.Level
+import NoStepIndex.Core.Level.Level
 import NoStepIndex.Lang.HeapAdequacy
 import NoStepIndex.Lib.Tokens.RegCam
 

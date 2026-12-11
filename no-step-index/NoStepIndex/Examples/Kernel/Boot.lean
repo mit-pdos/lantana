@@ -1,5 +1,5 @@
 import NoStepIndex.Examples.Kernel.Sched
-import NoStepIndex.Core.Tower.Adequacy
+import NoStepIndex.Core.Level.Adequacy
 
 /-! # The assembly of the kernels: contexts, boot, closed world
 

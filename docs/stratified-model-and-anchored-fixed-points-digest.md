@@ -160,7 +160,7 @@ The logic is instantiated for HeapLang, with tactics for stepping through progra
 the empty hypothesis (the README says what its interface and its hypotheses are for).
 `wpPre` (`Core/Program/Core.lean`); `gwp`, `pwp`, `pwp_coind`, `pwp_pcoind`
 (`Core/Program/Judgment.lean`); `twp`, `twp_ind` (`Core/Program/Total/Judgment.lean`);
-`Core/Tower/Adequacy.lean`; `Core/Tower/Cut.lean`, `Core/Tower/WeakestPre.lean`; `Lang/HeapLang.lean`.
+`Core/Level/Adequacy.lean`; `Core/Tower/Cut.lean`, `Core/Level/WeakestPre.lean`; `Lang/HeapLang.lean`.
 
 ### 1.6 What is given up, and what comes back
 
@@ -181,10 +181,10 @@ the step index.
    and not the meaning, so the meaning of a label of rank `r` may mention handles of rank `r`.
    This gives recursive and cyclic structures of invariants at a single rank, such as a cycle
    of heap nodes, each protected by its own invariant that holds the handle of the next
-   (`Examples/Blocks/NodeInvariants.lean`).
+   (`Examples/Labels/NodeInvariants.lean`).
 3. **Positive recursion.** The decoder may be defined as the least or greatest fixed point of
    a monotone operator. It unfolds exactly, with no later (`Lib/Labels/Block.lean`,
-   `Examples/Blocks/Lookup.lean`).
+   `Examples/Labels/Lookup.lean`).
 4. **Negative self-reference**: a contract that quantifies over its own class to the left of
    an implication. This needs the theory of Part 2.
 

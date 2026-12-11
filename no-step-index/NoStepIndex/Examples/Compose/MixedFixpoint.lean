@@ -1,5 +1,5 @@
 import NoStepIndex.Core.Fixpoint.BIFix
-import NoStepIndex.Core.Tower.WeakestPre
+import NoStepIndex.Core.Level.WeakestPre
 
 /-! # Linking through a mixed fixed point
 
