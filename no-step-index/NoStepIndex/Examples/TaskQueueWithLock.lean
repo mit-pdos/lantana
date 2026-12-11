@@ -200,10 +200,10 @@ variable [InvGS I QBase U] {r b : I} {Nq Nl : Name → Prop} {q l : Val} {c : Lo
 
 /-- The implementation of the library of the lock at the level `r`: the lock (`lock_implements`)
 and `withLock` (`withLock_implements`), with the same handle and the same names
-(`CallSpec.Implements.union_shared`), for clients against the interface of the program. -/
-theorem lockLib_implements :
-    (lockLib (U := U) l c).ImplementsAt r (qwIface r q l c) Nl
-      (isLock r Nl l (counterRes c)) ∅ :=
+(`CallSpec.Implements.union_shared`), for clients against every interface (here that of the
+program) and with every residual interface (here the empty one). -/
+theorem lockLib_implements {J J' : QIface I U} :
+    (lockLib (U := U) l c).ImplementsAt r J Nl (isLock r Nl l (counterRes c)) J' :=
   lock_implements.union_shared withLock_implements
 
 /-- **Simultaneous linking.** The queue (`queue_implements`) and the library of the lock

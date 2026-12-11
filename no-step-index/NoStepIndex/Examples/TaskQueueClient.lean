@@ -32,7 +32,9 @@ handle of the queue is used.
   `decr` at `n - 1` by the rule of `put`, which asks for the weakest precondition of that task:
   by the induction hypothesis (`decr_spec`, induction on `n`; the role of the Löb induction of
   Lantana's `decrReentrant_spec`) or by the coinduction hypothesis (`decr_spec_coind`,
-  `pwp_pcoind`).
+  `pwp_pcoind`). The body is proved once for every storage map of the queue
+  (`queueCallsOf.decr_pwp`), and is also that of the queue of floors of
+  `Examples/TaskQueueFloor.lean`.
 * **`forever`** puts itself back unconditionally. It has no well-founded justification; it is
   verified by the coinduction of `pwp` (`forever_spec`): the task handed to `put` is the
   coinduction hypothesis.
@@ -50,7 +52,9 @@ handle of the queue is used.
   client of the queue's interface. It creates the queue at a level `b` above `r`; the rest of the
   program is a client of the queue at the level `r`, linked by the kit: it puts `helper` and
   `forever`, calls `decr` directly, and waits for the flag (`wait_spec`, a closed proof over every
-  domain that contains the flag's names, used against the interface by `gwp_of_empty`). The queue
+  domain that contains the flag's names, used against the interface by `gwp_of_empty`). That
+  client part is one lemma against every interface that contains the queue's (`main_after_init`),
+  also the end of the static client `TaskQueueStatic.main_static_spec`. The queue
   of `Examples/TaskQueue.lean`, on a lock of `Examples/Lock.lean`, is a kit (`queueKit`:
   `init_spec_of_worker` with tasks against the interface of the queue alone, `queue_link`).
   `main_spec`: `main n` returns `1`, the instance of `main_of_kit` at `queueKit`; `main_safe`
@@ -183,15 +187,20 @@ variable (Nx x c) in
 zero). -/
 abbrev decrRes : QProp I U := iprop((∃ m : Int, c ↦ hl_val(#m)) ∗ flagInv Nx x)
 
-/-- The body of `decr` with the argument `n`, under a coinduction hypothesis `X`: set the flag
-(opening its invariant), or bump the counter and put the successor task `decr` at `n - 1` by
-the rule of `put`, given that task's weakest precondition (`hX`: in `X` or in `pwp`). -/
-theorem decr_pwp {X : Cfg I U → QProp I U} (hr : Rank.zero < r) {n : Int}
+/-- The body of `decr` with the argument `n` at a level `b`, for a task queue `q` with any
+storage map `st` whose stored tasks run at the mask `cut b` (`queueCallsOf`), under a
+coinduction hypothesis `X`: set the flag (opening its invariant), or bump the counter and put the
+successor task `decr` at `n - 1` by the rule of `put`, given `st` of that task's weakest
+precondition (`hX`: in `X` or in `pwp`). The queue of this file is the identity at `cut r`
+(`decr_pwp`); the queue of `Examples/TaskQueueFloor.lean` stores floors (`decrHypF_pwp`). -/
+theorem queueCallsOf.decr_pwp {st : QProp I U → QProp I U}
+    {hst : ∀ {P Q : QProp I U}, (P ⊢ Q) → st P ⊢ st Q} {b : I} {X : Cfg I U → QProp I U}
+    (hb : Rank.zero < b) {n : Int}
     (hX : ¬n ≤ 0 → decrRes Nx x c ⊢
-      iprop(X (cut r, hl(v(&decrV) v(&(decrArg q x c (n - 1)))), fun _ => iprop(True)) ∨
-        pwpAt r (queueIface r q) X (cut r)
+      st iprop(X (cut b, hl(v(&decrV) v(&(decrArg q x c (n - 1)))), fun _ => iprop(True)) ∨
+        pwpAt b (queueCallsOf st hst (cut b) q).iface X (cut b)
           hl(v(&decrV) v(&(decrArg q x c (n - 1)))) (fun _ => iprop(True)))) :
-    decrRes Nx x c ⊢ pwpAt r (queueIface r q) X (cut r)
+    decrRes Nx x c ⊢ pwpAt b (queueCallsOf st hst (cut b) q).iface X (cut b)
       hl(v(&decrV) v(&(decrArg q x c n))) (fun _ => iprop(True)) := by
   iintro ⟨⟨%m, Hc⟩, #Hx⟩
   hl_rec
@@ -200,7 +209,7 @@ theorem decr_pwp {X : Cfg I U → QProp I U} (hr : Rank.zero < r) {n : Int}
   · isimp only [decide_eq_true hn]
     hl_pures
     iapply pwp_of_bot
-    imod invP_acc_level hr (nspace_subset_cut hr) $$ Hx with ⟨⟨%v, Hv⟩, Hclose⟩
+    imod invP_acc_level hb (nspace_subset_cut hb) $$ Hx with ⟨⟨%v, Hv⟩, Hclose⟩
     iapply gwp_store $$ Hv
     iintro Hv
     imod Hclose $$ [Hv]
@@ -218,7 +227,8 @@ theorem decr_pwp {X : Cfg I U → QProp I U} (hr : Rank.zero < r) {n : Int}
     iapply gwp_store $$ Hc
     iintro Hc
     hl_pures
-    iapply pwp_put (r := r) (f := decrV) (a := decrArg q x c (n - 1))
+    iapply queueCallsOf.pwp_put (st := st) (hst := hst) (E₀ := cut b) (f := decrV)
+      (a := decrArg q x c (n - 1))
     isplitl [Hc]
     · iapply hX hn
       isplitl [Hc]
@@ -226,6 +236,19 @@ theorem decr_pwp {X : Cfg I U → QProp I U} (hr : Rank.zero < r) {n : Int}
         iexact Hc
       · iexact Hx
     · itrivial
+
+/-- The body of `decr` with the argument `n`, under a coinduction hypothesis `X`: set the flag
+(opening its invariant), or bump the counter and put the successor task `decr` at `n - 1` by
+the rule of `put`, given that task's weakest precondition (`hX`: in `X` or in `pwp`;
+`queueCallsOf.decr_pwp` at the identity). -/
+theorem decr_pwp {X : Cfg I U → QProp I U} (hr : Rank.zero < r) {n : Int}
+    (hX : ¬n ≤ 0 → decrRes Nx x c ⊢
+      iprop(X (cut r, hl(v(&decrV) v(&(decrArg q x c (n - 1)))), fun _ => iprop(True)) ∨
+        pwpAt r (queueIface r q) X (cut r)
+          hl(v(&decrV) v(&(decrArg q x c (n - 1)))) (fun _ => iprop(True)))) :
+    decrRes Nx x c ⊢ pwpAt r (queueIface r q) X (cut r)
+      hl(v(&decrV) v(&(decrArg q x c n))) (fun _ => iprop(True)) :=
+  queueCallsOf.decr_pwp (st := id) (hst := id) hr hX
 
 /-- `decr` with every argument `n` satisfies the specification of a task, by induction on `n`
 (through `n.toNat`): `decr` at `n` puts `decr` at `n - 1`, whose weakest precondition is the
@@ -366,26 +389,23 @@ section Main
 
 variable [InvGS I QBase U] {r b : I} {N Nx : Name → Prop}
 
-/-- **The main program, proved once for every queue kit**: `main` returns `1`, at the level `b`
-of the kit. The queue is created with its worker (`QueueKit.init_spec`). The rest of the program
-is a client of the queue, verified against its interface at the level `r` and linked by the kit:
-the helper and the self-putting task go into the queue by the rule of `put`, `decr` is called
-directly, and `wait` returns the flag once it is `1`. The queue has a rank `r` above zero (`hr`),
-the flag rank zero. -/
-theorem main_of_kit (K : QueueKit I U r b) (hr : Rank.zero < r)
-    (hNx : ∀ l : List Name, ∃ i, i ∉ l ∧ Nx i) (n : Int) :
-    ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&mainV) #n)
+/-- **The client part of `main`**, after the creation of the queue `q`: the rest of the program
+returns `1`, at the level `r`, against every interface that contains the interface of the queue.
+The flag and the counter are allocated, the helper and the self-putting task go into the queue
+by the rule of `put`, `decr` is called directly, and `wait` returns the flag once it is `1` (the
+tasks in their `_sub` forms). The queue has a rank `r` above zero (`hr`), the flag rank zero. Both
+`main_of_kit` (linked by a kit) and `TaskQueueStatic.main_static_spec` (against the static
+library) end with it. -/
+theorem main_after_init {q : Val} {J : QIface I U} [Iface.Sub (queueIface r q) J]
+    (hr : Rank.zero < r) (hNx : ∀ l : List Name, ∃ i, i ∉ l ∧ Nx i) (n : Int) :
+    ⊢ pwpAt r J ⊥ (cut r)
+      hl(let q := v(&q);
+        let x := ref(#0);
+        let c := ref(#0);
+        v(&putV) q (v(&helperV), q); v(&putV) q (v(&foreverV), q); v(&decrV) (((q, x), c), #n);
+        v(&waitV) x)
       (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
   have hNxS : NSet.Subset (nspace Rank.zero Nx) (cut r) := nspace_subset_cut hr
-  hl_rec
-  hl_bind
-  iapply pwp_wand
-  isplitl []
-  · iapply K.init_spec
-  iintro %q #Hq
-  iapply K.link
-  isplitr
-  · iexact Hq
   hl_pures
   hl_bind
   iapply gwp_alloc
@@ -403,18 +423,18 @@ theorem main_of_kit (K : QueueKit I U r b) (hr : Rank.zero < r)
   iapply pwp_put (r := r)
   isplitl []
   · iright
-    iapply helper_spec
+    iapply helper_spec_sub
   hl_pures
   iapply pwp_seq
   iapply pwp_put (r := r)
   isplitl []
   · iright
-    iapply forever_spec
+    iapply forever_spec_sub
   hl_pures
   iapply pwp_seq
   iapply pwp_wand
   isplitl [Hc]
-  · iapply decr_spec hr n
+  · iapply decr_spec_sub hr n
     isplitl [Hc]
     · iexists 0
       iexact Hc
@@ -423,6 +443,25 @@ theorem main_of_kit (K : QueueKit I U r b) (hr : Rank.zero < r)
   hl_pures
   iapply gwp_of_empty
   iapply wait_spec hNxS $$ Hflag
+
+/-- **The main program, proved once for every queue kit**: `main` returns `1`, at the level `b`
+of the kit. The queue is created with its worker (`QueueKit.init_spec`). The rest of the program
+is a client of the queue, verified against its interface at the level `r` (`main_after_init`)
+and linked by the kit. -/
+theorem main_of_kit (K : QueueKit I U r b) (hr : Rank.zero < r)
+    (hNx : ∀ l : List Name, ∃ i, i ∉ l ∧ Nx i) (n : Int) :
+    ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&mainV) #n)
+      (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
+  hl_rec
+  hl_bind
+  iapply pwp_wand
+  isplitl []
+  · iapply K.init_spec
+  iintro %q #Hq
+  iapply K.link
+  isplitr
+  · iexact Hq
+  iapply main_after_init hr hNx n
 
 /-- The main program returns `1`, at every level `b` above the rank `r` of the queue of
 `Examples/TaskQueue.lean`: `main_of_kit` with `queueKit`. -/

@@ -95,7 +95,6 @@ import NoStepIndex.Examples.TaskQueueCode
 import NoStepIndex.Examples.TaskQueue
 import NoStepIndex.Examples.TaskQueueClient
 import NoStepIndex.Examples.TaskQueueFloor
-import NoStepIndex.Examples.TaskQueueBridge
 import NoStepIndex.Examples.TaskQueueStatic
 import NoStepIndex.Examples.TaskQueueStaticClient
 import NoStepIndex.Examples.TaskQueueCompose

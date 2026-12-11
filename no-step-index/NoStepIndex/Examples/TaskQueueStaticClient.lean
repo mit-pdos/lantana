@@ -27,14 +27,18 @@ from the empty heap: two new ones, and the original `main` of `Examples/TaskQueu
   `q1`.
 * **The per-instance client, moved** (`Examples/TaskQueueClient.lean`): its tasks, proved against
   every interface that contains the interface `queueIface r q` of their queue, hold against every
-  interface that contains the interface of the library and frames persistent propositions, from
-  the token of the queue (`decr_spec_tok`, `forever_spec_tok`, `helper_spec_tok`,
-  `helper2_spec_tok`: the `_sub` lemma at `queueIface r q ∪ J`, then the bridge `pwp_of_queue`).
+  interface that contains the interface of a family of queues over *any* persistent token and
+  frames persistent propositions, from the token of the queue (`decr_spec_family`,
+  `forever_spec_family`, `helper_spec_family`, `helper2_spec_family`: the `_sub` lemma at
+  `queueIface r q ∪ J`, then the bridge `CallSpec.gwp_of_instance`). The token is a variable: no
+  ghost registry is used, and the interface need not be composable. At the tokens of the registry
+  of the library, these are the forms against the library (`decr_spec_tok`, `forever_spec_tok`,
+  `helper_spec_tok`, `helper2_spec_tok`).
   Its program `mainV`, unchanged, is one client of the library (`main_static_spec`): the call
   `init #()` is the creation call (`pwp_init`), which gives the token of `q`; the bridge moves,
   once, to the interface `queueIface r q ∪ queueLibIface r γ`, and the rest is the client part of
-  `main_spec`, script for script, with the task lemmas in their `_sub` forms. No task is proved
-  again, and the token is used once.
+  `main_of_kit`, the same lemma (`main_after_init`, against every interface that contains the
+  queue's). No task is proved again, and the token is used once.
 * **The closed world**: `mainSpawn_safe`, `mainPing_safe` and `main_static_safe`
   (`pwpAt_adequacy_tokAuth_noLabels`, from the empty heap, at the ranks `Nat` with no application
   labels; the queues at rank `1`, the master invariant at rank `2`, the program at the level `3`;
@@ -214,38 +218,76 @@ end Ping
 
 The tasks of `Examples/TaskQueueClient.lean` are proved against every interface that contains the
 interface `queueIface r q` of their queue (`decr_spec_sub`, `forever_spec_sub`, `helper_spec_sub`,
-`helper2_spec_sub`). Through the bridge `pwp_of_queue` they hold, with no new proof, against every
-interface that contains the interface of the library and frames persistent propositions, given
-the token of the queue. -/
+`helper2_spec_sub`). They hold, with no new proof, against every interface that contains the
+interface of a family of queues `CallSpec.family tok (queueCalls r)` over any persistent token
+`tok` and frames persistent propositions, given the token of the queue (`decr_spec_family`, …:
+the `_sub` lemma at `queueIface r q ∪ J`, then the bridge `CallSpec.gwp_of_instance`). No
+registry is needed, and `J` need not be composable. The interface of the library contains the
+family over the tokens of its registry (`sub_family_of_sub_queueLib`), whence the forms of the
+library (`decr_spec_tok`, …). -/
+
+section Family
+
+variable [InvGS I QBase U] {r : I} {tok : Val → QProp I U} [∀ q, Persistent (tok q)]
+  {J : QIface I U} [J.PersFrame] [Iface.Sub (CallSpec.family tok (queueCalls r)).iface J] {q : Val}
+
+/-- `decr` against a static interface of a family of queues over a persistent token, from the
+token of its queue: `decr_spec_sub` at the interface `queueIface r q ∪ J`, then
+`CallSpec.gwp_of_instance`. -/
+theorem decr_spec_family {Nx : Name → Prop} {x c : Loc} (hr : Rank.zero < r) (n : Int) :
+    tok q ∗ decrRes Nx x c ⊢ taskWp r J decrV (decrArg q x c n) :=
+  (sep_mono_right (decr_spec_sub (J := queueIface r q ∪ J) hr n)).trans
+    CallSpec.gwp_of_instance
+
+/-- The self-putting task against a static interface of a family of queues over a persistent
+token, from the token of its queue: `forever_spec_sub`, then `CallSpec.gwp_of_instance`. -/
+theorem forever_spec_family : tok q ⊢ taskWp r J foreverV q :=
+  (sep_emp.2.trans (sep_mono_right (forever_spec_sub (J := queueIface r q ∪ J)))).trans
+    CallSpec.gwp_of_instance
+
+/-- The helper against a static interface of a family of queues over a persistent token, from the
+token of its queue: `helper_spec_sub`, then `CallSpec.gwp_of_instance`. -/
+theorem helper_spec_family : tok q ⊢ taskWp r J helperV q :=
+  (sep_emp.2.trans (sep_mono_right (helper_spec_sub (J := queueIface r q ∪ J)))).trans
+    CallSpec.gwp_of_instance
+
+/-- The task that runs two other tasks, one of them under an evaluation context, against a static
+interface of a family of queues over a persistent token, from the token of its queue:
+`helper2_spec_sub`, then `CallSpec.gwp_of_instance`. -/
+theorem helper2_spec_family : tok q ⊢ taskWp r J helper2V q :=
+  (sep_emp.2.trans (sep_mono_right (helper2_spec_sub (J := queueIface r q ∪ J)))).trans
+    CallSpec.gwp_of_instance
+
+end Family
 
 section PerInstance
 
 variable [InvGS I QBase U] {r : I} {γ : Nat} {J : QIface I U} [J.PersFrame]
   [Iface.Sub (queueLibIface r γ) J] {q : Val}
 
-/-- `decr` against the library, from the token of its queue: `decr_spec_sub` at the interface
-`queueIface r q ∪ J`, then the bridge. -/
+/-- `decr` against the library, from the token of its queue (`decr_spec_family` at the tokens of
+the registry `γ`). -/
 theorem decr_spec_tok {Nx : Name → Prop} {x c : Loc} (hr : Rank.zero < r) (n : Int) :
     tok γ q ∗ decrRes Nx x c ⊢ taskWp r J decrV (decrArg q x c n) :=
-  (sep_mono_right (decr_spec_sub (J := queueIface r q ∪ J) hr n)).trans (pwp_of_queue r)
+  haveI := sub_family_of_sub_queueLib (r := r) (γ := γ) (J := J)
+  decr_spec_family hr n
 
-/-- The self-putting task against the library, from the token of its queue: `forever_spec_sub`,
-then the bridge. -/
+/-- The self-putting task against the library, from the token of its queue
+(`forever_spec_family`). -/
 theorem forever_spec_tok : tok γ q ⊢ taskWp r J foreverV q :=
-  (sep_emp.2.trans (sep_mono_right (forever_spec_sub (J := queueIface r q ∪ J)))).trans
-    (pwp_of_queue r)
+  haveI := sub_family_of_sub_queueLib (r := r) (γ := γ) (J := J)
+  forever_spec_family
 
-/-- The helper against the library, from the token of its queue: `helper_spec_sub`, then the
-bridge. -/
+/-- The helper against the library, from the token of its queue (`helper_spec_family`). -/
 theorem helper_spec_tok : tok γ q ⊢ taskWp r J helperV q :=
-  (sep_emp.2.trans (sep_mono_right (helper_spec_sub (J := queueIface r q ∪ J)))).trans
-    (pwp_of_queue r)
+  haveI := sub_family_of_sub_queueLib (r := r) (γ := γ) (J := J)
+  helper_spec_family
 
-/-- The second helper against the library, from the token of its queue: `helper2_spec_sub`, then
-the bridge. -/
+/-- The second helper against the library, from the token of its queue
+(`helper2_spec_family`). -/
 theorem helper2_spec_tok : tok γ q ⊢ taskWp r J helper2V q :=
-  (sep_emp.2.trans (sep_mono_right (helper2_spec_sub (J := queueIface r q ∪ J)))).trans
-    (pwp_of_queue r)
+  haveI := sub_family_of_sub_queueLib (r := r) (γ := γ) (J := J)
+  helper2_spec_family
 
 end PerInstance
 
@@ -257,14 +299,12 @@ variable [InvGS I QBase U] {r : I} {γ : Nat} {Nx : Name → Prop}
 `Examples/TaskQueueClient.lean`, unchanged, returns `1`, as one client proof against the interface
 of the library at the level `r`. The creation `init #()` is the call of the library (`pwp_init`),
 which returns `q` with its token; the bridge `pwp_of_queue` moves, once, to the interface
-`queueIface r q ∪ queueLibIface r γ`, where the rest is the client part of `main_spec`: the
-helper and the self-putting task go into the queue by the per-instance rule `pwp_put`, `decr` is
-called directly, and `wait` returns the flag (the task lemmas in their `_sub` forms). -/
+`queueIface r q ∪ queueLibIface r γ`, where the rest is the client part of `main_of_kit`
+(`main_after_init`, against every interface that contains the queue's). -/
 theorem main_static_spec (hr : Rank.zero < r) (hNx : ∀ l : List Name, ∃ i, i ∉ l ∧ Nx i)
     (n : Int) :
     ⊢ pwpAt r (queueLibIface (U := U) r γ) ⊥ (cut r) hl(v(&mainV) #n)
       (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
-  have hNxS : NSet.Subset (nspace Rank.zero Nx) (cut r) := nspace_subset_cut hr
   hl_rec
   hl_bind
   iapply pwp_init r (γ := γ)
@@ -272,43 +312,7 @@ theorem main_static_spec (hr : Rank.zero < r) (hNx : ∀ l : List Name, ∃ i, i
   iapply pwp_of_queue r (γ := γ) (q := q)
   isplitr
   · iexact Htok
-  hl_pures
-  hl_bind
-  iapply gwp_alloc
-  iintro %x Hx
-  hl_pures
-  hl_bind
-  iapply gwp_alloc
-  iintro %c Hc
-  hl_pures
-  imod invP_alloc_level (E := cut r) (P := iprop(∃ v : Val, x ↦ v)) hr hNx $$ [Hx]
-    with #Hflag
-  · iexists _
-    iexact Hx
-  iapply pwp_seq
-  iapply pwp_put (r := r)
-  isplitl []
-  · iright
-    iapply helper_spec_sub
-  hl_pures
-  iapply pwp_seq
-  iapply pwp_put (r := r)
-  isplitl []
-  · iright
-    iapply forever_spec_sub
-  hl_pures
-  iapply pwp_seq
-  iapply pwp_wand
-  isplitl [Hc]
-  · iapply decr_spec_sub hr n
-    isplitl [Hc]
-    · iexists 0
-      iexact Hc
-    · iexact Hflag
-  iintro %v -
-  hl_pures
-  iapply gwp_of_empty
-  iapply wait_spec hNxS $$ Hflag
+  iapply main_after_init hr hNx n
 
 end MainStatic
 

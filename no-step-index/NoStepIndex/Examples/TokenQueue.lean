@@ -47,6 +47,8 @@ at any decoder `dec D`:
   (`LockedQueue.init_spec_of_worker`).
 * `taskWp_of_tok`: a token with its precondition is a task of the storing queue
   (`TaskQueue.taskWp r J f a`), by the rule of calls, for every postcondition of the table.
+* `not_fits_isTQ`: the handle does not fit at the rank `s` of the preconditions
+  (`LockedQueue.not_fits_isQueue`).
 
 The interface occurs in a specification only where a token is called (`runTask_spec`,
 `worker_spec`, `init_spec`, which forks the worker): there it contains the table's. -/
@@ -103,6 +105,14 @@ example {γ : Nat} {Pre : Val → Val → FProp I U} [∀ x a, HasRank (Pre x a)
     HasRank (tqContent γ Pre c) Rank.zero ∧
       HasRank (isTQ Rank.zero N γ Pre q) (Rank.succ Rank.zero) :=
   ⟨inferInstance, inferInstance⟩
+
+/-- **The boundary.** The handle of a queue of tokens (`q = (#l, #c)`, a nonempty namespace) does
+not fit at the rank `s` of its preconditions (`LockedQueue.not_fits_isQueue`): a precondition of
+a token stored in a queue of rank `s` cannot hold the handle of a queue of rank `s`. -/
+theorem not_fits_isTQ {s : I} {N : Name → Prop} {γ : Nat} {Pre : Val → Val → FProp I U}
+    [∀ x a, HasRank (Pre x a) s] {l c : Loc} (hN : ∃ i, N i) :
+    ¬Fits s (isTQ s N γ Pre hl_val((#l, #c))) :=
+  LockedQueue.not_fits_isQueue hN
 
 /-! ## `put` and `take`
 
