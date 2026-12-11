@@ -24,12 +24,22 @@ Build: `cd no-step-index && lake build` (the dependencies are read from `../.lak
 
 ## Design
 
-**The logic** (`Logic/`). `Pred M` is the type of upward-closed predicates on the valid elements
+### The model
+
+#### The logic
+
+*Where:* `Logic/`.
+
+`Pred M` is the type of upward-closed predicates on the valid elements
 of a discrete unital resource algebra `M`. It is a `BI` with a basic update and ownership, so
 the Iris proof mode applies. The later modality of the `BI` interface is interpreted as `True`
 and is used nowhere.
 
-**The tower** (`Tower/`). Fix a well-founded linear order of ranks `I`, a base algebra `B`
+#### The tower
+
+*Where:* `Tower/`.
+
+Fix a well-founded linear order of ranks `I`, a base algebra `B`
 (first-order ghost state and the physical state), and a type constructor `U : Type → Type` of
 application labels. By well-founded recursion on the rank `r`,
 
@@ -46,7 +56,11 @@ the world below `r` (it is constant on the fibres of the projection `World → H
 property of `P`, proved by instance search (`HasRank P r`), and is what permits storing `P` at
 rank `r`. The connectives preserve it.
 
-**Labels and decoders** (`Inv/`). A registered name carries a *label*, which is raw data: at rank
+#### Labels and decoders
+
+*Where:* `Inv/`.
+
+A registered name carries a *label*, which is raw data: at rank
 `r` either a predicate on the world below `r` (native storage, note 1) or an application label
 in `U (Carrier r)` (note 2, §3), which may itself carry predicates on the world below `r` (lower
 semantic parameters, e.g. `U X = Val → X`). The recursion is on the rank alone, so `U` needs no
@@ -58,12 +72,18 @@ arbitrary decoder; the registry's atoms and laws never mention the decoder, so a
 defined afterwards as the least or greatest fixed point of a monotone operator that mentions the
 atoms, or even the program logic at the candidate decoder.
 
-**Cuts.** World satisfaction ranges over a *domain* of names, and domains compose. The domain of
+#### Cuts
+
+World satisfaction ranges over a *domain* of names, and domains compose. The domain of
 the names of rank below `b` is the cut at `b`. A masked update or a weakest precondition over
 the cut at `b` fits at rank `b`, so it can be stored in an invariant of rank `b` or more, and it
 is reused over any larger domain.
 
-**The floor** (`Tower/Floor.lean`, `Tower/RankLe.lean`, `Tower/Stored.lean`). `floor s P` is the
+#### The floor
+
+*Where:* `Tower/Floor.lean`, `Tower/RankLe.lean`, `Tower/Stored.lean`.
+
+`floor s P` is the
 greatest proposition below `P` that fits at the rank `s`. In the model it is `P` evaluated at the
 world truncated below `s` (`floor_holds_sect`). It is an interior operator (`floor_elim`,
 `floor_mono`, `floor_idem`), the identity on what fits (`floor_of_fits`), and it commutes with
@@ -82,7 +102,11 @@ with a closed entailment. A judgment over the cut at `s` entails the floor at `s
 over every larger domain (`pwpAt_floor`); the converse fails, since code under a floor may
 allocate and open invariants of rank `s` and above while it runs.
 
-**Saved propositions** (`Tower/Saved.lean`). Since an application label of rank `r` may carry
+#### Saved propositions
+
+*Where:* `Tower/Saved.lean`.
+
+Since an application label of rank `r` may carry
 predicates of rank `r`, a saved proposition is a registered name whose label carries the
 representative of a proposition and whose decoded body is trivial (`savedProp k P`, persistent,
 of rank one above its content). Allocation needs no body and no mask condition, and agreement is
@@ -90,7 +114,11 @@ exact, `savedProp k P ∗ savedProp k Q ⊢ ⌜P = Q⌝`, with no later; the sam
 predicates. Mutable higher-order ghost state is derived by indirection, a first-order pointer to
 the name of a saved proposition (`Examples/Saved.lean`).
 
-**Recursive blocks** (`Tower/Block.lean`, note 2, §3). The application labels of one rank may be
+#### Recursive blocks
+
+*Where:* `Tower/Block.lean`, note 2, §3.
+
+The application labels of one rank may be
 interpreted together by a monotone operator that preserves fitting at the successor rank (a
 `Block`: the monotonicity lemma at the module boundary next to the level certificate). Its least
 and greatest interpretations are stratified decoders and unfold exactly. The operator may read the
@@ -103,7 +131,11 @@ through invariants. A name-dependent allocation (`inv_alloc_dep`, `invU_alloc_de
 the body after the fresh name and its tag are known: a self-referential lookup is allocated from
 nothing at the greatest interpretation, and is refuted at the least.
 
-**Recursive invariant-protected data** (`Examples/NodeInvariants.lean`). An application label
+#### Recursive invariant-protected data
+
+*Where:* `Examples/NodeInvariants.lean`.
+
+An application label
 `node l φ` names a HeapLang node `l ↦ (payload, next)` whose interpretation holds the invariant
 handle of its successor, a label of the same rank. Nodes for any payload predicate of rank `r`
 are allocated, read, updated and traversed (by parameterized coinduction, `pwp_pcoind`, with no
@@ -111,13 +143,23 @@ measure and no Löb induction), and two of them are tied into a cycle of invaria
 from the empty heap the program, with one thread or two, never gets stuck (`pwp_adequacy`).
 Native storage cannot do this: along a cycle the ranks of the bodies would descend for ever.
 
-**Fixed points** (`Fixpoint/`). Knaster–Tarski on a complete lattice, parameterized coinduction,
+### Fixed points
+
+#### On a lattice and in the logic
+
+*Where:* `Fixpoint/`.
+
+Knaster–Tarski on a complete lattice, parameterized coinduction,
 the monotone envelope of note 2 §5, and the calculations of note 2 on lattices of sets. In the
 logic, `lfp` and `gfp` of a monotone operator on families of propositions are defined by the
 impredicative quantifiers of the `BI` (`Fixpoint/BIFix.lean`); they unfold exactly, with no
 later.
 
-**Relational tests** (`Fixpoint/Antitone.lean` and the files around it; note 3). For an antitone
+#### Relational tests
+
+*Where:* `Fixpoint/Antitone.lean` and the files around it; note 3.
+
+For an antitone
 `C` on a partial order, `Anchored C t d` collects the hypotheses of the note's Theorem 1: the
 tests are members (`t ≤ d`), members pass members (`d ≤ C d`), and whoever passes the tests is a
 member (`C t ≤ d`). Then `d = C d = C t`, and `d` is the only fixed point of `C` above `t`. The
@@ -129,7 +171,13 @@ image fits at `r` is stored at rank `r` (`Tower/Descent.lean`). In the logic the
 of `d = C d` are *deposit* (the invariant accepts a caller's opaque contract) and *resumption*
 (the contract is recovered from the stored body), and the body is returned with no later.
 
-**The program logic** (`Program/`). Over any language of Iris-Lean (`Language`), any registry and
+### The program logic
+
+#### The judgment
+
+*Where:* `Program/`.
+
+Over any language of Iris-Lean (`Language`), any registry and
 any decoder. The step functional `wpPre S d` is that of Iris with the laters removed. There is one
 partial weakest precondition. Besides the mask, the expression and the postcondition it has a
 *world* (a domain `S` of invariant names and a decoder `d` from labels to propositions), an
@@ -193,7 +241,11 @@ mask `S`. Against the empty interface with no hypothesis the judgment is a fixed
 step functional itself (`pwp_empty_fp`), which is what adequacy unfolds: there is no second,
 closed judgment.
 
-**Composition** (`Program/Compose.lean`, `Inv/WorldOrder.lean`, `Tower/Signature.lean`). Each
+#### Composition
+
+*Where:* `Program/Compose.lean`, `Inv/WorldOrder.lean`, `Tower/Signature.lean`.
+
+Each
 parameter of `pwp` has an order, and `pwp` is monotone in all of them at once.
 
 * *Interfaces* form a lattice (`∅`, `∪`, `≤`; containment in a union is found by instance search,
@@ -249,7 +301,11 @@ parameter of `pwp` has an order, and `pwp` is monotone in all of them at once.
   closed program is lifted after linking. Libraries that store callbacks at the same rank are
   linked at once, not one after the other. The total `twp` has no interface.
 
-**The parameters of `pwp`, and the layer that fixes two of them** (`Tower/Level.lean`). Of the
+#### The parameters of `pwp`, and the layer that fixes two of them
+
+*Where:* `Tower/Level.lean`.
+
+Of the
 world `(S, d)` and the interface `J`, a proof author chooses one.
 
 * The *decoder* is never chosen in a proof. It is a constant of the development, assembled from
@@ -272,7 +328,13 @@ underneath: the order on worlds and the locality of the decoder are the metatheo
 justifies the layer, and one test (`Examples/TaskQueueWorlds.lean`) still uses them directly, to
 move a specification between two decoders.
 
-**Static interfaces** (`Program/Compose.lean`, `Program/Tokens.lean`, `Tower/InvFam.lean`). An
+### Libraries and stored code
+
+#### Static interfaces
+
+*Where:* `Program/Compose.lean`, `Program/Tokens.lean`, `Tower/InvFam.lean`.
+
+An
 interface that mentions a run-time value (the interface of the one queue `q`) fixes the instances
 of a library when the program is linked. An interface need not: instances are created *through*
 a fixed interface, as invariants are allocated through world satisfaction in Iris.
@@ -322,8 +384,11 @@ resource, `mainO_safe`); a used entry is not armed again (a new closure is a new
 *lock*, whose protected resource is an entry of a
 table (`Examples/LockStatic.lean`), composed with the queue.
 
-**How a resource refers to code** (`Examples/NegativeFixpoint.lean`, `Examples/LockedQueue.lean`,
-`Examples/TokenQueue.lean`, `Examples/TokenQueueClient.lean`, `Examples/TokenQueueTwo.lean`). A resource that holds a
+#### How a resource refers to code
+
+*Where:* `Examples/NegativeFixpoint.lean`, `Examples/LockedQueue.lean`, `Examples/TokenQueue.lean`, `Examples/TokenQueueClient.lean`, `Examples/TokenQueueTwo.lean`.
+
+A resource that holds a
 judgment against an interface (the content of the storing queue holds `taskWp r J f a`) fixes
 that interface when its invariant is allocated, since the body of an invariant never changes.
 Two constraints follow, both on order. Everything a stored task calls through an interface must
@@ -372,8 +437,11 @@ costs: code is registered where a closure expression is evaluated, which a proof
 exactly (`hl_pures_to_closure`); the table stores bodies persistently, so a task that owns
 resources carries them in its precondition; and the table's parameters are given at each use.
 
-**Functions with their own specification** (`Examples/SavedFn.lean`,
-`Examples/TokenQueueSaved.lean`, `Examples/Submit.lean`). With the table of saved predicates a
+#### Functions with their own specification
+
+*Where:* `Examples/SavedFn.lean`, `Examples/TokenQueueSaved.lean`, `Examples/Submit.lean`.
+
+With the table of saved predicates a
 program writes no table of preconditions. An entry names two saved predicates, each the floor
 at a rank `s` below the level of an arbitrary predicate, chosen when the closure is created:
 
@@ -400,8 +468,11 @@ holds no handle created by the program; a task that needs the handle of the queu
 it is a closure created after the queue (the handle is used in the proof of its body), or it
 calls the queue through an interface.
 
-**Handles indexed by propositions** (`Program/Compose.lean`, `Examples/LockStatic.lean`,
-`Examples/LockHandle.lean`). A client lemma about an instance is stated once, per instance:
+#### Handles indexed by propositions
+
+*Where:* `Program/Compose.lean`, `Examples/LockStatic.lean`, `Examples/LockHandle.lean`.
+
+A client lemma about an instance is stated once, per instance:
 against every interface that contains the interface of that instance (`lockIface l P`), for an
 arbitrary proposition `P`. How the instance was obtained decides only how that interface is
 removed, and there are three ways, with the same shape `handle ∗ pwp (lockIface l P ∪ J) ⊢ pwp J`:
@@ -430,7 +501,11 @@ carries `P` sits one rank above `P`. In none of the three forms can the resource
 contain code that uses that instance: with a table or at a link the definition would be circular,
 and code inside a resource of rank `s` is at a level that does not open a lock of rank `s`.
 
-**Instances known in a scope** (`Scoped/Instance.lean`, `Examples/LockScoped.lean`). The missing
+#### Instances known in a scope
+
+*Where:* `Scoped/Instance.lean`, `Examples/LockScoped.lean`.
+
+The missing
 handle exists one logic up, with nothing added to the judgment. The judgment is generic in its
 logic, so it is instantiated at the *monotone predicates over scopes* (`MonPred` of Iris-Lean,
 over a preorder `I` of scopes): the registry, the heap and the program interface lift by
