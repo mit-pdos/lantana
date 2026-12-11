@@ -6,8 +6,10 @@ import NoStepIndex.Tower.Adequacy
 A specification of the development has two coordinates: a *level* `b : I` and an *interface*
 `J`. The judgment `pwpAt b J X E e Φ` is the weakest precondition over the names of rank below
 `b` (the cut `cut b`), against `J`, at the decoder of the development. That decoder is fixed once,
-by the instance `InvGS I B U`: a stratified interpretation of the application labels. Like Iris's
-`Σ`, it is chosen at adequacy, and no rule of a program proof changes it.
+by the instance `InvGS I B U` (`NoStepIndex/Tower/Invariants.lean`): a stratified interpretation
+of the application labels. Like Iris's `Σ`, it is chosen at adequacy, and no rule of a program
+proof changes it. This file builds on the composition rules in the tower
+(`NoStepIndex/Tower/Compose.lean`) and on adequacy (`NoStepIndex/Tower/Adequacy.lean`).
 
 A level is where a specification can be kept: a judgment at the level `b`, against an interface
 that preserves fitting at `b`, fits at `b` (`fits_pwpAt`), so it can be stored in an invariant of
@@ -17,7 +19,8 @@ rank `b` or handed as a callback to a library of rank `b`. The rules that are sp
   by instance search): a judgment at a level is one at every higher level, against every larger
   interface, at every larger mask and at every hypothesis;
 * invariants of a rank below the level are allocated and opened at the level, with no condition
-  on the domain (`invP_alloc_level`, `invP_acc_level`);
+  on the domain (`invP_alloc_level`, `invP_acc_level`, in `NoStepIndex/Tower/Invariants.lean`,
+  since they mention no program);
 * linking: the handles of a library whose invariants have rank `r` implement its calls for
   clients at the level `r` (`CallSpec.ImplementsAt`); a client at the level `r` linked with them
   is a judgment at every level above `r` (`CallSpec.pwpAt_link`; two libraries of rank `r` at
@@ -51,17 +54,6 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
 
 universe u
-
-/-- The interpretation of the application labels of the development: the one decoder that every
-judgment of the development uses. -/
-class InvGS (I : Type u) [Rank I] (B : Type u) [UCMRA B] (U : Type u → Type u) where
-  /-- The interpretation of the application labels. -/
-  interp : (r : I) → U (Carrier B U r) → IProp I B U
-  /-- The interpretation is stratified: an application label of rank `r` fits at
-  `Rank.succ r`. -/
-  [stratified : Stratified interp]
-
-attribute [instance] InvGS.stratified
 
 section
 variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u} [InvGS I B U]
@@ -111,27 +103,10 @@ theorem fits_pwpAt [J.FitsAt b]
     Fits b (pwpAt b J ⊥ E e Φ) :=
   fits_pwp_iface hσ hfork hE hΦ
 
-/-! ## Invariants below the level -/
-
-variable {N N₁ N₂ : Name → Prop} {P : IProp I B U}
-
-/-- Allocation at a level: the body `P`, of a rank `r` below the level `b`, gives the invariant
-`invP N P` at `b`, for a namespace with infinitely many names. -/
-theorem invP_alloc_level [HasRank P r] (h : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
-    P ⊢ fupd (cut b) (dec InvGS.interp) E E (invP N P) :=
-  invP_alloc hN (nspace_subset_cut h)
-
-/-- The accessor at a level: opening `invP N P`, of a rank `r` below the level `b`, at a mask `E`
-that contains its names yields the body `P` and a way to close it with `P`. -/
-theorem invP_acc_level [HasRank P r] (h : r < b) (hE : NSet.Subset (nspace r N) E) :
-    invP N P ⊢ fupd (cut b) (dec InvGS.interp) E (NSet.diff E (nspace r N))
-      iprop(P ∗ (P -∗ fupd (cut b) (dec InvGS.interp) (NSet.diff E (nspace r N)) E emp)) :=
-  invP_acc (nspace_subset_cut h) hE
-
 /-! ## Linking at levels -/
 
-variable {C C₁ C₂ : CallSpec (IProp I B U) (IName I) Expr Val} {R R₁ R₂ : IProp I B U}
-  {T : NSet (IName I)}
+variable {N N₁ N₂ : Name → Prop} {C C₁ C₂ : CallSpec (IProp I B U) (IName I) Expr Val}
+  {R R₁ R₂ : IProp I B U} {T : NSet (IName I)}
 
 /-- **Linking at levels, for any names.** A client at the level `r` against the interface of
 `C`, with persistent handles `R` that implement `C` for clients at the level `r` with names `T`

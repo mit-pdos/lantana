@@ -6,7 +6,9 @@ import Iris.ProofMode
 Persistent tokens for first-order instance data, as an interface over an arbitrary separation
 logic with a basic update. Like the heap (`Program/Heap.lean`), it is first-order ghost state:
 the tower provides the model (`Tower/Tokens.lean`), in the base algebra of its world, over the
-registry algebra `RegCam H` (`Algebra/RegCam.lean`).
+registry algebra `RegCam H` (`Algebra/RegCam.lean`). This file imports only Iris-Lean's logic and
+proof mode, nothing of the judgment: it is a class of resources, which the model side of the
+tower (`Tower/Tokens.lean`, `Tower/InvFam.lean`) uses without the program logic.
 
 A registry is named by a static name `γ : Nat`, which each library picks for itself; its
 instances are the data `h : H`.

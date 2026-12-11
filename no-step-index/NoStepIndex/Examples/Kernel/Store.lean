@@ -1,6 +1,7 @@
 import NoStepIndex.Examples.Kernel.Rules
 import NoStepIndex.Tower.Heap
 import NoStepIndex.Tower.Invariants
+import NoStepIndex.Tower.WeakestPre
 
 /-! # A context store for the machine's context switch
 

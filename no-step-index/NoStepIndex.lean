@@ -54,6 +54,7 @@ import NoStepIndex.Tower.Decoder
 import NoStepIndex.Tower.FitsFix
 import NoStepIndex.Tower.Descent
 import NoStepIndex.Tower.Cut
+import NoStepIndex.Tower.WeakestPre
 import NoStepIndex.Tower.Invariants
 import NoStepIndex.Tower.WorldOrder
 import NoStepIndex.Tower.Heap
