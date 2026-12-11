@@ -68,7 +68,7 @@ instance stateEventsFact_true :
 /-- The same guarantee, inferred. -/
 example : ⊢@{IProp GF} alwaysI eventsN iprop(True) ⊨ₜ
     □ₜ TrProp.stateEvents fun n es _ => es = eventsUpTo n :=
-  IntoGuar.into_guar
+  IntoGuarAt.into_guar
 
 end Guarantee
 

@@ -15,9 +15,8 @@ antecedent), the atoms of the state and the events (`StateEventsFact`, `StateFac
 separating conjunctions, and the canonical property `TrProp.canonAt` with its completeness. The
 rules of `P ⊨ₜ G`, at the rank found for `P`, are their corollaries, with the ranks of the parts
 below the rank of the whole as side conditions (`guar_sep`). Guarantees are inferred from the
-shape of `P` (`GuarOf`) and checked against a target (`IntoGuar`), with rank side conditions
-(`RankLe`). The rules for the temporal formulas `alwaysI` and `untilI` are in
-`Lantana.Trace.TemporalFormulaRules`.
+shape of `P` in `Lantana.Trace.GuaranteeInfer`. The rules for the temporal formulas `alwaysI` and
+`untilI` are in `Lantana.Trace.TemporalFormulaRules`.
 See `docs/trace-without-step-indexing.md`, §3–§4.
 -/
 
@@ -629,29 +628,5 @@ theorem guar_bigSepS {S A : Type _} [LawfulFiniteSet S A] {r : GF.I} (X : S) (Φ
   guarAt_bigSepS X Φ G
 
 end FoundBigOps
-
-/-! ## Inference: `GuarOf` infers from the shape, `IntoGuar` checks against a target
-
-Both classes carry the rank found for their proposition; an instance for a connective takes
-the rank of its conclusion from the goal and its rank side conditions as `RankLe`
-(`NoStepIndex/Tower/RankLe.lean`). -/
-
-/-- The trace property inferred from the shape of `P`. -/
-class GuarOf (P : IProp GF) {s : GF.I} [HasRank P s]
-    (G : outParam (TrProp (EventCfg Expr State Event))) : Prop where
-  guar_of : ⊢ P ⊨ₜ G
-
-/-- `P` guarantees the given `G`. -/
-class IntoGuar (P : IProp GF) {s : GF.I} [HasRank P s] (G : TrProp (EventCfg Expr State Event)) :
-    Prop where
-  into_guar : ⊢ P ⊨ₜ G
-
-instance (priority := low) intoGuar_of_guarOf (P : IProp GF) {s : GF.I} [HasRank P s]
-    (G : TrProp (EventCfg Expr State Event)) [GuarOf P G] : IntoGuar P G :=
-  ⟨GuarOf.guar_of⟩
-
-instance (priority := low) guarOf_default (P : IProp GF) {s : GF.I} [HasRank P s] :
-    GuarOf P (⌜True⌝ₜ : TrProp (EventCfg Expr State Event)) :=
-  ⟨guar_true⟩
 
 end Lantana

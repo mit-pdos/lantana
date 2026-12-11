@@ -5,7 +5,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Trace.GuaranteeInfer
-public import Lantana.Trace.GuaranteeAtInfer
 public import NoStepIndex.Tower.Saved
 public import NoStepIndex.Ghost.Lib.GhostMap
 
@@ -98,16 +97,6 @@ theorem guar_savedGuar_sep (k : IName GF.I) (P : IProp GF) {s : GF.I} [HasRank P
     iframe HP HG
   · iapply guar_packed_sep
 
-/-- Inferred before the guarantee of a separating conjunction. -/
-instance (priority := high) guarOf_packed (P : IProp GF) {s : GF.I} [HasRank P s]
-    (G : TrProp (EventCfg Expr State Event)) : GuarOf iprop((P ⊨ₜ G) ∗ P) G :=
-  ⟨guar_packed_sep P G⟩
-
-instance (priority := high) guarOf_savedGuar (k : IName GF.I) (P : IProp GF) {s : GF.I}
-    [HasRank P s] (G : TrProp (EventCfg Expr State Event)) :
-    GuarOf iprop(savedGuar k P G ∗ P) G :=
-  ⟨guar_savedGuar_sep k P G⟩
-
 omit [StateInterpRank Expr State Event GF] [SavedLabel GF.U] in
 /-- A formula beside its own guarantee at a rank below `s`: inferred and checked at `s` before the
 guarantee of a separating conjunction. -/
@@ -173,7 +162,7 @@ theorem guar_requestMap (N : Namespace) (s : GF.I) (γm : GName)
         ⌜True⌝ₜ ∧ₜ ∀ₜ r, ∀ₜ k, (⌜get? m r = some k⌝ₜ →ₜ G r)) := by
   refine guar_alwaysI_valid (Rank.lt_succ _) ?_
   unfold requestMapInv
-  exact (intoGuar_exists_visible _ _).into_guar
+  exact IntoGuarAt.into_guar
 
 /-- Allocation, with no request registered yet: a registered invariant. -/
 theorem requestMap_alloc (E : CoPset) (N : Namespace) (s : GF.I)

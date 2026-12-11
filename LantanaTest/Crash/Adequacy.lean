@@ -48,7 +48,7 @@ variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [CrashGS GF]
 theorem guar_finallyI (k : OblId) :
     ⊢@{IProp GF} finallyI (oblN.@k) k 1 doneOrCrashed ⊨ₜ gCrash := by
   unfold gCrash
-  exact IntoGuar.into_guar
+  exact IntoGuarAt.into_guar
 
 omit [InvGS GF] [CrashGS GF] in
 /-- An obligation whose children predicate is at hand is not one of a set whose children
