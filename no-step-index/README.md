@@ -33,21 +33,30 @@ the Iris proof mode applies. The later modality of the `BI` interface is interpr
 and is used nowhere.
 
 **The tower** (`Tower/`). Fix a well-founded linear order of ranks `I`, a base algebra `B`
-(first-order ghost state and the physical state), and a type constructor `U : Type → Type` of
-application labels. By well-founded recursion on the rank `r`,
+(first-order ghost state and the physical state), and a type constructor `U : Type u → Type u`
+of application labels, all in one universe. By well-founded recursion on the rank `r`,
 
-    H r       = B × ((s : I) → s < r → Name → Cell (LabelAt s))     the world below r
-    Carrier r = H r → Prop                                          predicates on it
+    Hlt r     = B × ((s : {s // s < r}) → Name → Cell (LabelAt s))  the world below r
+    Carrier r = Hlt r → Prop                                        predicates on it
     LabelAt r = Carrier r ⊕ U (Carrier r)                           the labels of rank r
     World     = B × ((r : I) → Name → Cell (LabelAt r))
-    iProp     = Pred World
+    IProp     = Pred World
 
 `Cell K` is the registry cell of one invariant name: a one-shot label in `K` (pending, then
-agreed for ever), a disabled token and an enabled token. `iProp` is the one type of
+agreed for ever), a disabled token and an enabled token. `IProp` is the one type of
 propositions that a user sees, and it carries no rank. `Fits r P` says that `P` only observes
-the world below `r` (it is constant on the fibres of the projection `World → H r`); it is a
+the world below `r` (it is constant on the fibres of the projection `World → Hlt r`); it is a
 property of `P`, proved by instance search (`HasRank P r`), and is what permits storing `P` at
-rank `r`. The connectives preserve it.
+rank `r`. The connectives preserve it. `RankLe a b` compares two ranks by instance search, and
+`FitsBelow s P` (from `HasRank P r` and `RankLe r s`) says that `P` can be stored at `s`
+(`Tower/RankLe.lean`).
+
+**The floor** (`Tower/Floor.lean`). `floor s P` is the greatest proposition below `P` that fits
+at `s`: `floor_elim` gives `floor s P ⊢ P`, and `floor_intro` proves `Γ ⊢ floor s P` from
+`Γ ⊢ P` when `Γ` fits at `s`. A proposition that fits at no rank, such as one that quantifies
+over all propositions, is stored as its floor. In the proof mode the floor is a modality:
+`imodintro` introduces it when every hypothesis satisfies `FitsBelow s`, and `imod` eliminates
+it.
 
 **Labels and decoders** (`Inv/`). A registered name carries a *label*, which is raw data: at rank
 `r` either a predicate on the world below `r` (native storage, note 1) or an application label
@@ -134,6 +143,18 @@ The heap is an interface (`HeapG`, `Program/Heap.lean`) with a model in the base
 at Iris-Lean's HeapLang, with the laws of the heap operations and of `fork` for `wp` and `twp`
 and tactics to step through a program (`hl_pures`, `hl_rec`, `hl_bind`, `hl_value`).
 
+**What Lantana uses** (`Ghost/`, `Mask/`). Lantana builds its logic on the tower with the
+interface of Iris-Lean. `Ghost/` gives ownership of discrete cameras (`iOwn`, `ElemG`) under
+Iris-Lean's lemma names, with the ghost libraries of `Ghost/Lib/`. `Mask/` gives `CoPset` masks
+over the names of the tower (`Mask.names`), the fancy update `|={E₁,E₂}=> P` of an
+interpretation of the application labels (`InvGS`), with world satisfaction over every name, and
+invariants in namespaces (`inv_acc`, `not_fits_inv`). Lantana imports these with `Logic/`,
+`Inv/`, `Algebra/Cell.lean`, the tower up to the floor (`Tower/`: `Rank`, `World`, `IProp`,
+`Registry`, `Fits`, `FitsFix`, `HasRank`, `RankLe`, `Floor`, `Decoder`, `Cut`, `Invariants`,
+`Saved`) and the fixed points `BIFix`, `Lattice`, `GPaco` (the coinduction of its weakest
+precondition) and `Simulation`. It does not import `Program/`, `Examples/`, the other files of
+`Tower/` and `Fixpoint/`, `Algebra/HeapCam.lean` or the tests.
+
 ## What is confirmed
 
 All of the following is proved with no `sorry` and no axiom beyond `propext`,
@@ -203,8 +224,9 @@ All of the following is proved with no `sorry` and no axiom beyond `propext`,
   depends on a bound variable, for the side conditions on masks (decided at `Nat`, proved by hand
   from the order laws at the ordinals), and for a `def` that hides a connective.
 * The logic's parameters (the domain, the decoder, sometimes the label constructor) are not
-  inferred at the adequacy theorems and at some accessor lemmas and must be written out. There
-  is no notation for masked updates and weakest preconditions yet.
+  inferred at the adequacy theorems and at some accessor lemmas and must be written out. The
+  masked updates of `Inv/` and the weakest preconditions of `Program/` have no notation; the
+  fancy update of `Mask/` has Iris-Lean's.
 * The proof mode does not see through definitions: a decoder defined by pattern matching should
   be an `abbrev`, or be unfolded by a rewriting lemma before `icases`.
 
@@ -216,6 +238,8 @@ All of the following is proved with no `sorry` and no axiom beyond `propext`,
 | `Algebra/` | the registry cell; the heap algebra |
 | `Fixpoint/` | fixed points in the logic (`BIFix`); lattice fixed points, the envelope, parameterized coinduction (`Lattice`); generalized parameterized coinduction (`GPaco`, `GPacoTest`) and simulation into it (`Simulation`); the calculations of note 2 (`Calculations`); note 3: Theorem 1 and its interface (`Antitone`), the order theory of §1.1–§2.5 (`RelationalTests`), stratification and descent (`Descent`), test reflection and the generic part of the xv6 switch (`Reflection`, `ReflectionRegistry`) |
 | `Inv/` | registry interface, world satisfaction, masked updates, invariants |
+| `Ghost/` | ghost resources of discrete cameras (`Res`), ownership (`Own`), the ghost libraries (`Lib/`: `GenHeap`, `GhostMap`, `GhostVar`, `MonoList`, `MonoNat`, `MonoZ`) |
+| `Mask/` | `CoPset` masks over the names of the tower (`CoPset`), the fancy update (`FUpd`), invariants in namespaces (`Invariants`) |
 | `Program/` | weakest preconditions (`wp`, `twp`), the generic half of adequacy (`Adequacy`; for termination, the total weakest precondition of a thread pool, `TotalAdequacy`), the heap interface, HeapLang |
-| `Tower/` | ranks, carriers, the world and its projections (`Rank`, `World`, `IProp`); the registry model and soundness (`Registry`); `Fits` and rank inference (`Fits`, `HasRank`, `FitsFix`); the tower as an instance of descent (`Descent`); decoders, cuts, invariants (`Decoder`, `Cut`, `Invariants`); saved propositions (`Saved`); recursive blocks (`Block`); the heap model and adequacy (`Heap`, `Adequacy`) |
+| `Tower/` | ranks, carriers, the world and its projections (`Rank`, `World`, `IProp`); the registry model and soundness (`Registry`); `Fits` and rank inference (`Fits`, `HasRank`, `FitsFix`); the comparison of ranks (`RankLe`); the floor (`Floor`); the tower as an instance of descent (`Descent`); decoders, cuts, invariants (`Decoder`, `Cut`, `Invariants`); saved propositions (`Saved`); weakest preconditions over a cut (`WeakestPre`); recursive blocks (`Block`); the heap model and adequacy (`Heap`, `Adequacy`) |
 | `Examples/` | `Nested`, `HeapLangBasic`, `Saved`, `SameInvariantWP`, `Lookup`, `NodeInvariants`, `InvNotCovariant`, `WorldUpdate`; note 3: `PositiveCone`, `Continuation`, `ContinuationInvariant`, `SlotContract`, `Switch/` (`Hart`, `Instance`, `FixedHandler`) |
