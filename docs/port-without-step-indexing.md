@@ -753,7 +753,7 @@ Every file under `Lantana/` is imported by the root, and `lake test` builds ever
 | Paths | Files | Lines |
 |---|---|---|
 | `Lantana`, `LantanaTest` and their root files | 226 | +19639/−16714 |
-| `no-step-index` | 76 | +5564/−434 |
+| `no-step-index` | 76 | +5599/−445 |
 | `scripts` | 3 | +31/−13 |
 
 The commands for the first table, at the port (at `e26bde2`, the same through `git ls-tree` and
