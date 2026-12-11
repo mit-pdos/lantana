@@ -21,9 +21,9 @@ open and allocate invariants of rank `r` or more.
 
 **What a floor cannot hold.** The truncation below `r` erases the registry cells of rank `r`, so
 the floor at `r` of a proposition that owns a tag of a name of rank `r` is `False`
-(`floor_of_entails_exists_tag`). The handle of an invariant whose body has the rank `r` is such a
-proposition: its floor at `r` is `False` (`floor_invP`) and it does not fit at `r`
-(`not_fits_invP`). This is the restriction that keeps storage well founded: the proof of a
+(`floor_of_entails_exists_tag`, `NoStepIndex/Tower/Cut.lean`). The handle of an invariant whose
+body has the rank `r` is such a proposition: its floor at `r` is `False` (`floor_invP`) and it
+does not fit at `r` (`not_fits_invP`). This is the restriction that keeps storage well founded: the proof of a
 proposition stored at `r` cannot assume the handle of the invariant that stores it. -/
 
 noncomputable section
@@ -38,25 +38,6 @@ section Handles
 
 variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
 variable {r : I} {P : IProp I B U} {N : Name → Prop}
-
-/-- **The floor at `r` of a proposition that owns a tag of a name of rank `r` is `False`**: the
-truncation below `r` erases the cells of rank `r`. -/
-theorem floor_of_entails_exists_tag
-    (hP : P ⊢ ∃ (k : IName I) (c : Label I B U), ⌜k.1 = r⌝ ∧ Registry.tag k c) :
-    floor r P ⊢ iprop(False) := fun w hw => by
-  obtain ⟨-, hP'⟩ := floor_holds_sect.mp hw
-  obtain ⟨k, hk⟩ := Pred.exists_holds.mp (hP _ hP')
-  obtain ⟨⟨s, x⟩, hc⟩ := Pred.exists_holds.mp hk
-  obtain ⟨hkr, ht⟩ := Pred.and_holds.mp hc
-  obtain ⟨hkr, -⟩ := Pred.pure_holds.mp hkr
-  subst hkr
-  obtain ⟨he, ho⟩ := Pred.and_holds.mp ht
-  obtain ⟨e, -⟩ := Pred.pure_holds.mp he
-  change s = k.1 at e
-  subst e
-  have h := (World.ord_iff.mp (Pred.ownM_holds.mp ho).2).2 k.1 k.2
-  rw [World.cell_apply_self, sect_eq_glue, glue_snd_of_not_lt _ _ (Rank.lt_irrefl k.1)] at h
-  exact (Cell.not_tag_ord_unit x h).elim
 
 /-- The handle of an invariant whose body has the rank `r` owns a tag of a name of rank `r`. -/
 theorem invP_entails_exists_tag [HasRank P r] :

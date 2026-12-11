@@ -78,7 +78,7 @@ What is shown:
   definition (`cycleCandidate`, `acyclicCandidate`) keeps the goals readable and is unfolded by
   `simp only` after the label is known.
 * *Arguments the proof mode cannot infer.* A lemma about any solution `D` (with an instance
-  argument `[Block.IsFixedPoint lookupBlock D]`), or one taking `HasRank.fits`, used in `iapply`,
+  argument `[lookupBlock.IsFixedPoint D]`), or one taking `HasRank.fits`, used in `iapply`,
   `imod` or `ihave`, needs `(D := D)` or `(P := P)`: the term is elaborated before it is matched
   against the goal, and an unresolved instance is reported as
   `istart: lookupBlock.IsFixedPoint ?m is not an emp valid`, which does not point at the missing
@@ -177,16 +177,16 @@ example : Stratified (lookupLfp (I := I) (B := B)) ∧ Stratified (lookupGfp (I 
 section Solution
 
 variable {D : (r : I) → LookupU (Carrier B LookupU r) → IProp I B LookupU}
-  [Block.IsFixedPoint lookupBlock D] {i : Name}
+  [lookupBlock.IsFixedPoint D] {i : Name}
 
 /-- A lookup label unfolds to the lookup. -/
 theorem unfold_lookup (r : I) (i : Name) : D r (.lookup i) ⊣⊢ lookupBody r (D r) i :=
-  Block.IsFixedPoint.unfold (F := lookupBlock) r (.lookup i)
+  SubBlock.IsFixedPoint.unfold (H := lookupBlock) r (.lookup i)
 
 /-- A label `both p i` is the parameter next to the lookup. -/
 theorem unfold_both (r : I) (p : Carrier B LookupU r) (i : Name) :
     D r (.both p i) ⊣⊢ iprop(lift r p ∗ D r (.lookup i)) :=
-  (Block.IsFixedPoint.unfold (F := lookupBlock) r (.both p i)).trans
+  (SubBlock.IsFixedPoint.unfold (H := lookupBlock) r (.both p i)).trans
     (sep_congr_right (unfold_lookup r i).symm)
 
 /-- The equation of note 2, §3, in terms of the decoder: the lookup of `(r, i)` is "some label
@@ -321,7 +321,7 @@ theorem chain_both (n : Nat) (q : Carrier B LookupU r) (i : Name) :
 
 /-- Every chain is below every solution. -/
 theorem chain_le {D : (r : I) → LookupU (Carrier B LookupU r) → IProp I B LookupU}
-    [Block.IsFixedPoint lookupBlock D] (n : Nat) (u : LookupU (Carrier B LookupU r)) :
+    [lookupBlock.IsFixedPoint D] (n : Nat) (u : LookupU (Carrier B LookupU r)) :
     chain r n u ⊢ D r u := by
   induction n generalizing u with
   | zero =>
@@ -544,7 +544,7 @@ theorem lookupGfp_not_entails_lookupLfp (r : I) (i : Name) :
 /-- The lookup of `(r, i)` holds somewhere, at every solution: at the world owning the tag of
 `(r, i)` with a native label whose predicate holds everywhere. -/
 theorem lookup_holds_somewhere {D : (r : I) → LookupU (Carrier B LookupU r) → IProp I B LookupU}
-    [Block.IsFixedPoint lookupBlock D] (r : I) (i : Name) :
+    [lookupBlock.IsFixedPoint D] (r : I) (i : Name) :
     ∃ w, (D r (.lookup i)).holds w := by
   let top : Carrier B LookupU r := ofPred fun _ => True
   have hw : ✓ (World.cell r i (Cell.tag (.inl top)) : World I B LookupU) :=
@@ -556,7 +556,7 @@ theorem lookup_holds_somewhere {D : (r : I) → LookupU (Carrier B LookupU r) �
 
 /-- The lookup of `(r, i)` does not fit at `r`, at any solution: it owns a tag of rank `r`. -/
 theorem not_fits_lookup {D : (r : I) → LookupU (Carrier B LookupU r) → IProp I B LookupU}
-    [Block.IsFixedPoint lookupBlock D] (r : I) (i : Name) : ¬Fits r (D r (.lookup i)) := by
+    [lookupBlock.IsFixedPoint D] (r : I) (i : Name) : ¬Fits r (D r (.lookup i)) := by
   obtain ⟨w, hw⟩ := lookup_holds_somewhere (D := D) r i
   have h : D r (.lookup i) ⊢ ∃ c, Registry.tag (r, i) c :=
     (lookup_eq r i).1.trans (exists_mono fun _ => sep_elim_left)
@@ -569,7 +569,7 @@ decoder: native storage of a proposition that reads the tags of rank `r` needs a
 above `r`. Yet it is the decoding of the application label `lookup i` of rank `r`, which is
 stored at a name of rank `r` (`invU N r (lookup i)`). -/
 theorem lookup_strict_gain {D : (r : I) → LookupU (Carrier B LookupU r) → IProp I B LookupU}
-    [Block.IsFixedPoint lookupBlock D] [Stratified D] (r : I) (i : Name) :
+    [lookupBlock.IsFixedPoint D] [Stratified D] (r : I) (i : Name) :
     Fits (Rank.succ r) (D r (.lookup i)) ∧
       (∀ s, s ≤ r → ¬Fits s (D r (.lookup i))) ∧
       (∀ (D' : (r : I) → LookupU (Carrier B LookupU r) → IProp I B LookupU) (s : I), s ≤ r →
@@ -588,7 +588,7 @@ end
 section Invariants
 variable {I : Type u} [Rank I] {B : Type u} [UCMRA B]
   {D : (r : I) → LookupU (Carrier B LookupU r) → IProp I B LookupU}
-  [Block.IsFixedPoint lookupBlock D] {S E : NSet (IName I)} {N N₀ N₁ : Name → Prop} {r : I}
+  [lookupBlock.IsFixedPoint D] {S E : NSet (IName I)} {N N₀ N₁ : Name → Prop} {r : I}
   {P R : IProp I B LookupU}
 
 /-- The accessor of the lookup invariant of a name `(r, i₀)` registered with the native label of

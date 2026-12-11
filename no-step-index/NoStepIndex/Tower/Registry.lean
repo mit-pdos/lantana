@@ -30,12 +30,11 @@ The resources of a domain inside the cut at `b` live below `b` (`enW_livesBelow`
 
 The last section is the model half of adequacy: the initial resource `initW b S` (a valid base
 `b`, every name of the domain `S` unregistered, the full mask `S` enabled) is valid
-(`initW_valid`) and satisfies world satisfaction with no name registered (`wsat_of_pend`), so a
-pure fact proved under a masked update from ownership of a valid base is true
-(`fupd_soundness`, and `fupd_soundness_mask` for an update that ends at any mask). The forms of
-these for any logic `Pred M` with a registry are `fupd_soundness_of_holds` and
-`fupd_soundness_of_holds_mask`; in such a logic a family of masked updates of pure facts is a
-masked update of their conjunction (`fupd_forall_pure`). -/
+(`initW_valid`) and satisfies world satisfaction with no name registered (`initW_holds_wsat`, by
+`wsat_of_pend`, `NoStepIndex/Inv/WSat.lean`), so a pure fact proved under a masked update from
+ownership of a valid base is true (`fupd_soundness_mask`, and `fupd_soundness` for an update
+that ends at the full mask), from its form for any logic `Pred M` with a registry
+(`fupd_soundness_of_holds`, `NoStepIndex/Inv/Plain.lean`). -/
 
 noncomputable section
 
@@ -393,84 +392,6 @@ end LivesBelow
 
 section Adequacy
 
-/-- With no name registered yet, world satisfaction over a domain `S` is the pending cells of all
-of `S`. This holds for any registry. -/
-theorem wsat_of_pend {PROP : Type _} [BI PROP] [BIUpdate PROP] {Nm K : Type _}
-    [Registry PROP Nm K] {S : NSet Nm} {d : K → PROP} :
-    Registry.pend S NSet.empty ⊢ wsat S d := by
-  rw [wsat_eq]
-  iintro Hp
-  iexists []
-  isplitr
-  · ipureintro
-    exact ⟨List.nodup_nil, fun _ h => nomatch h⟩
-  isplitl [Hp]
-  · iapply Registry.pend_congr ?_ $$ Hp
-    intro k _
-    simp [NSet.empty]
-  · iapply BigSepL.bigSepL_nil.2
-    iempintro
-
-/-- Adequacy of masked updates in any logic `Pred M` with a registry: a pure fact proved under a
-masked update over the domain `S`, with the full mask `S`, from a premise `P` that holds together
-with the pending cells and the enabled tokens of all of `S`, is true. -/
-theorem fupd_soundness_of_holds {M : Type _} [UCMRA M] {Nm K : Type _}
-    [Registry (Pred M) Nm K] {S : NSet Nm} {d : K → Pred M} {P : Pred M} {φ : Prop}
-    (hP : ∃ w, (iprop(P ∗ Registry.pend S NSet.empty ∗ Registry.ownE S) : Pred M).holds w)
-    (h : P ⊢ fupd S d S S iprop(⌜φ⌝)) : φ := by
-  obtain ⟨w, hw⟩ := hP
-  have H : iprop(P ∗ Registry.pend S NSet.empty ∗ Registry.ownE S) ⊢ (|==> ⌜φ⌝ : Pred M) := by
-    have h' := h
-    unfold fupd at h'
-    iintro ⟨HP, Hp, HE⟩
-    ihave Hw := wsat_of_pend (d := d) $$ Hp
-    ihave Hu := h' $$ HP
-    imod Hu $$ [Hw HE] with ⟨_, _, %hφ⟩
-    · isplitl [Hw]
-      · iexact Hw
-      · iexact HE
-    imodintro
-    ipureintro
-    exact hφ
-  obtain ⟨hv, hf⟩ := bupd_holds.mp (H w hw)
-  obtain ⟨_, _, hx⟩ := hf unit (by rw [unit_right_id]; exact hv)
-  exact hx.1
-
-/-- Adequacy of masked updates in any logic `Pred M` with a registry, for an update that ends at
-any mask `E`: a pure fact proved under a masked update over the domain `S`, from the full mask
-`S`, from a premise `P` that holds together with the pending cells and the enabled tokens of all
-of `S`, is true. -/
-theorem fupd_soundness_of_holds_mask {M : Type _} [UCMRA M] {Nm K : Type _}
-    [Registry (Pred M) Nm K] {S E : NSet Nm} {d : K → Pred M} {P : Pred M} {φ : Prop}
-    (hP : ∃ w, (iprop(P ∗ Registry.pend S NSet.empty ∗ Registry.ownE S) : Pred M).holds w)
-    (h : P ⊢ fupd S d S E iprop(⌜φ⌝)) : φ := by
-  obtain ⟨w, hw⟩ := hP
-  have H : iprop(P ∗ Registry.pend S NSet.empty ∗ Registry.ownE S) ⊢ (|==> ⌜φ⌝ : Pred M) := by
-    have h' := h
-    unfold fupd at h'
-    iintro ⟨HP, Hp, HE⟩
-    ihave Hw := wsat_of_pend (d := d) $$ Hp
-    ihave Hu := h' $$ HP
-    imod Hu $$ [Hw HE] with ⟨_, _, %hφ⟩
-    · isplitl [Hw]
-      · iexact Hw
-      · iexact HE
-    imodintro
-    ipureintro
-    exact hφ
-  obtain ⟨hv, hf⟩ := bupd_holds.mp (H w hw)
-  obtain ⟨_, _, hx⟩ := hf unit (by rw [unit_right_id]; exact hv)
-  exact hx.1
-
-/-- In any logic `Pred M` with a registry, a family of masked updates of pure facts, with an
-unchanged mask, is a masked update of the conjunction of the facts: `fupd_pure_forall`
-(`NoStepIndex/Inv/Plain.lean`) at the logic `Pred M`, in which a basic update of a pure fact
-proves the fact (`Pred.bupdPure`). -/
-theorem fupd_forall_pure {M : Type _} [UCMRA M] {Nm K : Type _} [Registry (Pred M) Nm K]
-    {S E : NSet Nm} {d : K → Pred M} {α : Sort _} {φ : α → Prop} :
-    (iprop(∀ x, fupd S d E E iprop(⌜φ x⌝)) : Pred M) ⊢ fupd S d E E iprop(⌜∀ x, φ x⌝) :=
-  fupd_pure_forall
-
 variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
 
 /-- The initial resource of a run over the domain `S`: the base `b`, every name of `S`
@@ -506,18 +427,36 @@ theorem initW_holds_wsat {b : B} {S : NSet (IName I)} {d : Label I B U → IProp
     (iprop(ownM (World.base b) ∗ wsat S d ∗ Registry.ownE S) : IProp I B U).holds (initW b S) :=
   entails_iff.mp (sep_mono_right (sep_mono_left wsat_of_pend)) _ (initW_holds hb)
 
-/-- Adequacy of masked updates: a pure fact proved under a masked update over the domain `S`, with
-the full mask `S`, from ownership of a valid base resource, is true. -/
-theorem fupd_soundness {S : NSet (IName I)} {d : Label I B U → IProp I B U} {b : B} (hb : ✓ b)
-    {φ : Prop} (h : ownM (World.base b) ⊢ fupd S d S S iprop(⌜φ⌝)) : φ :=
-  fupd_soundness_of_holds ⟨_, initW_holds hb⟩ h
-
 /-- Adequacy of masked updates ending at any mask: a pure fact proved under a masked update over
 the domain `S`, from the full mask `S` to any mask `E`, from ownership of a valid base resource,
 is true. -/
 theorem fupd_soundness_mask {S E : NSet (IName I)} {d : Label I B U → IProp I B U} {b : B}
     (hb : ✓ b) {φ : Prop} (h : ownM (World.base b) ⊢ fupd S d S E iprop(⌜φ⌝)) : φ :=
-  fupd_soundness_of_holds_mask ⟨_, initW_holds hb⟩ h
+  fupd_soundness_of_holds ⟨_, initW_holds hb⟩ h
+
+/-- Adequacy of masked updates: a pure fact proved under a masked update over the domain `S`, with
+the full mask `S`, from ownership of a valid base resource, is true (`fupd_soundness_mask` at the
+final mask `S`, which a caller may leave to be determined by this statement). -/
+theorem fupd_soundness {S : NSet (IName I)} {d : Label I B U → IProp I B U} {b : B} (hb : ✓ b)
+    {φ : Prop} (h : ownM (World.base b) ⊢ fupd S d S S iprop(⌜φ⌝)) : φ :=
+  fupd_soundness_mask hb h
+
+/-! ### Former names, kept for their callers -/
+
+/-- `fupd_soundness_of_holds` (`NoStepIndex/Inv/Plain.lean`), under its former name for an update
+that ends at any mask. -/
+theorem fupd_soundness_of_holds_mask {M : Type _} [UCMRA M] {Nm K : Type _}
+    [Registry (Pred M) Nm K] {S E : NSet Nm} {d : K → Pred M} {P : Pred M} {φ : Prop}
+    (hP : ∃ w, (iprop(P ∗ Registry.pend S NSet.empty ∗ Registry.ownE S) : Pred M).holds w)
+    (h : P ⊢ fupd S d S E iprop(⌜φ⌝)) : φ :=
+  fupd_soundness_of_holds hP h
+
+/-- `fupd_pure_forall` (`NoStepIndex/Inv/Plain.lean`) at a logic `Pred M`, under its former
+name. -/
+theorem fupd_forall_pure {M : Type _} [UCMRA M] {Nm K : Type _} [Registry (Pred M) Nm K]
+    {S E : NSet Nm} {d : K → Pred M} {α : Sort _} {φ : α → Prop} :
+    (iprop(∀ x, fupd S d E E iprop(⌜φ x⌝)) : Pred M) ⊢ fupd S d E E iprop(⌜∀ x, φ x⌝) :=
+  fupd_pure_forall
 
 end Adequacy
 

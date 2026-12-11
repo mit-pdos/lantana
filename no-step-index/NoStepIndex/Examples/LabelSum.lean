@@ -18,14 +18,14 @@ its labels and solve its open block, at one decoder:
   of the other libraries included: a genuinely recursive open block (`lookupBlock`). Its laws
   (`lookup_eq`, `lookup_intro`, `lookup_elim`, `lookup_base`, `lookup_step`, `invU_lookup_acc`) are
   proved once for any `[LabelIn LookupU U] [lookupBlock.Solves D]`. At the ambient signature
-  `LookupU` alone, its block is the lookup block of `NoStepIndex/Examples/Lookup.lean`
-  (`lookupBlock_toBlock`, by `rfl`).
+  `LookupU` alone, it is the lookup block of `NoStepIndex/Examples/Lookup.lean`
+  (`lookupBlock_toBlock`).
 
 The program's ambient signature is the sum `SavedLookupU = LabelSum SavedPropU LookupU`, its
 ambient block the sum `savedLookupBlock = savedPropBlock.sum lookupBlock`, and its decoder the
 least or greatest solution (`savedLookupLfp`, `savedLookupGfp`), both stratified. Instance search
 finds both libraries' hypotheses at either, and at any solution `D` with
-`[savedLookupBlock.Ambient D]`. The two libraries meet in one statement:
+`[savedLookupBlock.IsFixedPoint D]`. The two libraries meet in one statement:
 
 * `savedProp_lookup`: the lookup of the name of a saved proposition holds, for free (the lookup
   library unfolds through the tag of the saved proposition, whose label the saved library decodes
@@ -99,11 +99,11 @@ theorem fits_lookupOp (r : I) (X : U (Carrier B U r) → IProp I B U)
 /-- The lookup block, open in the ambient signature `U`. -/
 def lookupBlock : SubBlock I B U LookupU := ⟨lookupOp, lookupOp_mono, fits_lookupOp⟩
 
-/-- At the ambient signature `LookupU` alone, the block of the open lookup block is the lookup
-block of `NoStepIndex/Examples/Lookup.lean`. -/
+/-- At the ambient signature `LookupU` alone, the open lookup block is the lookup block of
+`NoStepIndex/Examples/Lookup.lean`. -/
 theorem lookupBlock_toBlock :
-    (lookupBlock (I := I) (B := B) (U := LookupU)).toBlock = LookupExamples.lookupBlock := by
-  unfold SubBlock.toBlock lookupBlock LookupExamples.lookupBlock
+    (lookupBlock (I := I) (B := B) (U := LookupU)) = LookupExamples.lookupBlock := by
+  unfold lookupBlock LookupExamples.lookupBlock
   congr 1
   funext r X v
   cases v <;> rfl
@@ -251,12 +251,12 @@ abbrev savedLookupBlock : SubBlock I B SavedLookupU SavedLookupU :=
 /-- The least decoder of the program. -/
 abbrev savedLookupLfp : (r : I) → SavedLookupU (Carrier B SavedLookupU r) →
     IProp I B SavedLookupU :=
-  blockLfp savedLookupBlock.toBlock
+  blockLfp savedLookupBlock
 
 /-- The greatest decoder of the program. -/
 abbrev savedLookupGfp : (r : I) → SavedLookupU (Carrier B SavedLookupU r) →
     IProp I B SavedLookupU :=
-  blockGfp savedLookupBlock.toBlock
+  blockGfp savedLookupBlock
 
 /-- Both decoders are stratified, and at both instance search finds the hypotheses of both
 libraries: the saved labels decode trivially, and the lookup block is solved. -/
@@ -267,7 +267,7 @@ example : (Stratified (savedLookupLfp (I := I) (B := B)) ∧ SavedDec (savedLook
   ⟨⟨inferInstance, inferInstance, inferInstance⟩, ⟨inferInstance, inferInstance, inferInstance⟩⟩
 
 variable {D : (r : I) → SavedLookupU (Carrier B SavedLookupU r) → IProp I B SavedLookupU}
-  [savedLookupBlock.Ambient D] {S E : NSet (IName I)} {N N₀ : Name → Prop} {r : I}
+  [savedLookupBlock.IsFixedPoint D] {S E : NSet (IName I)} {N N₀ : Name → Prop} {r : I}
   {P Q : IProp I B SavedLookupU}
 
 /-- Saved propositions agree at the program's labels. -/
@@ -361,15 +361,15 @@ abbrev threeBlock (A : Type u) : SubBlock I B (ThreeU A) (ThreeU A) :=
 /-- Instance search finds the hypotheses of all three libraries, at the least and at the greatest
 decoder, and at any solution of the ambient block. -/
 example (D : (r : I) → ThreeU A (Carrier B (ThreeU A) r) → IProp I B (ThreeU A))
-    [(threeBlock A).Ambient D] :
-    (SavedDec (blockGfp (threeBlock (I := I) (B := B) A).toBlock) ∧
-      SavedPredDec A (blockGfp (threeBlock (I := I) (B := B) A).toBlock) ∧
-      (lookupBlock (I := I) (B := B)).Solves (blockGfp (threeBlock A).toBlock) ∧
-      Stratified (blockGfp (threeBlock (I := I) (B := B) A).toBlock)) ∧
-    (SavedDec (blockLfp (threeBlock (I := I) (B := B) A).toBlock) ∧
-      SavedPredDec A (blockLfp (threeBlock (I := I) (B := B) A).toBlock) ∧
-      (lookupBlock (I := I) (B := B)).Solves (blockLfp (threeBlock A).toBlock) ∧
-      Stratified (blockLfp (threeBlock (I := I) (B := B) A).toBlock)) ∧
+    [(threeBlock A).IsFixedPoint D] :
+    (SavedDec (blockGfp (threeBlock (I := I) (B := B) A)) ∧
+      SavedPredDec A (blockGfp (threeBlock (I := I) (B := B) A)) ∧
+      (lookupBlock (I := I) (B := B)).Solves (blockGfp (threeBlock A)) ∧
+      Stratified (blockGfp (threeBlock (I := I) (B := B) A))) ∧
+    (SavedDec (blockLfp (threeBlock (I := I) (B := B) A)) ∧
+      SavedPredDec A (blockLfp (threeBlock (I := I) (B := B) A)) ∧
+      (lookupBlock (I := I) (B := B)).Solves (blockLfp (threeBlock A)) ∧
+      Stratified (blockLfp (threeBlock (I := I) (B := B) A))) ∧
     (SavedDec D ∧ SavedPredDec A D ∧ (lookupBlock (I := I) (B := B)).Solves D) :=
   ⟨⟨inferInstance, inferInstance, inferInstance, inferInstance⟩,
     ⟨inferInstance, inferInstance, inferInstance, inferInstance⟩,
@@ -378,7 +378,7 @@ example (D : (r : I) → ThreeU A (Carrier B (ThreeU A) r) → IProp I B (ThreeU
 /-- In the sum of three, the libraries' laws apply at one decoder: allocate a saved predicate
 and a saved proposition, and close a lookup through the tag of the saved predicate. -/
 example (D : (r : I) → ThreeU A (Carrier B (ThreeU A) r) → IProp I B (ThreeU A))
-    [(threeBlock A).Ambient D] {S E : NSet (IName I)} {N : Name → Prop} {r : I}
+    [(threeBlock A).IsFixedPoint D] {S E : NSet (IName I)} {N : Name → Prop} {r : I}
     (Φ : A → IProp I B (ThreeU A)) [∀ a, HasRank (Φ a) r] (P : IProp I B (ThreeU A))
     [HasRank P r] (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
     (hS : NSet.Subset (nspace r N) S) :

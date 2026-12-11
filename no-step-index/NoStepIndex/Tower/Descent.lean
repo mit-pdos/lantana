@@ -1,6 +1,6 @@
-import NoStepIndex.Tower.FitsFix
+import NoStepIndex.Tower.Fits
 import NoStepIndex.Fixpoint.Descent
-import NoStepIndex.Fixpoint.LatticeBIFix
+import NoStepIndex.Fixpoint.BIFix
 
 /-! # Descent in the tower
 
@@ -28,14 +28,12 @@ preimage `liftPred r` is an order embedding (`liftPred_le_liftPred_iff`) that pr
 arbitrary meets and joins (`preservesSInf_liftPred`, `preservesSSup_liftPred`).
 
 * **`Fits r` is a complete sublattice** of the propositions: closed under the meets and joins of
-  the lattice instance `Lattice.instBI` (`fits_sInf`, `fits_sSup`), also for families
-  (`fits_sInf_apply`, `fits_sSup_apply`). Through the closure form (`gfp_mem_of_sInf_closed`),
-  the lattice fixed points of a monotone operator that preserves `Fits r` fit at `r`
-  (`fits_lattice_gfp`, `fits_lattice_lfp`, and on families `fits_lattice_gfp_apply`,
-  `fits_lattice_lfp_apply`). The lattice fixed points on families are those of
-  `NoStepIndex/Fixpoint/BIFix.lean` (`lattice_gfp_eq_gfp`, `lattice_lfp_eq_lfp`, proved in
-  `NoStepIndex/Fixpoint/LatticeBIFix.lean`), so `fits_gfp`
-  and `fits_lfp` (`NoStepIndex/Tower/FitsFix.lean`) are recovered.
+  the lattice instance `Lattice.instBI` (`fits_sInf`, `fits_sSup`), also for families that fit
+  at a set `G` of good indices (`fits_sInf_apply`, `fits_sSup_apply`). Through the closure form
+  (`gfp_mem_of_sInf_closed`), the lattice fixed points of a monotone operator that preserves
+  `Fits r` fit at `r` (`fits_lattice_gfp`, `fits_lattice_lfp`); on families, with the fixed
+  points of `NoStepIndex/Fixpoint/BIFix.lean` (which are the lattice ones, `gfp_eq_lattice_gfp`),
+  these are `fits_gfp_of` and `fits_lfp_of` (`NoStepIndex/Tower/FitsFix.lean`).
 * **The selected-solution principle in the logic.** If Theorem 1 holds in the lattice of
   propositions and the image `C t` of the tests fits at `r`, the selected solution fits at `r`
   (`Lattice.Anchored.fits`) and is the lift of a lower-level denotation computed from the tests
@@ -76,15 +74,19 @@ theorem fits_sSup {s : IProp I B U → Prop} (h : ∀ P, s P → Fits r P) :
     Fits r (Lattice.sSup s) :=
   Fits.sExists h
 
-/-- Families that fit at every index are closed under the meets of the lattice of families. -/
-theorem fits_sInf_apply {A : Type _} {s : (A → IProp I B U) → Prop}
-    (h : ∀ X, s X → ∀ a, Fits r (X a)) (a : A) : Fits r (Lattice.sInf s a) :=
-  Fits.sForall fun _ ⟨X, hX, e⟩ => e ▸ h X hX a
+/-- Families that fit at every good index are closed under the meets of the lattice of
+families. -/
+theorem fits_sInf_apply {A : Type _} {G : A → Prop} {s : (A → IProp I B U) → Prop}
+    (h : ∀ X, s X → ∀ a, G a → Fits r (X a)) (a : A) (ha : G a) :
+    Fits r (Lattice.sInf s a) :=
+  Fits.sForall fun _ ⟨X, hX, e⟩ => e ▸ h X hX a ha
 
-/-- Families that fit at every index are closed under the joins of the lattice of families. -/
-theorem fits_sSup_apply {A : Type _} {s : (A → IProp I B U) → Prop}
-    (h : ∀ X, s X → ∀ a, Fits r (X a)) (a : A) : Fits r (Lattice.sSup s a) :=
-  Fits.sExists fun _ ⟨X, hX, e⟩ => e ▸ h X hX a
+/-- Families that fit at every good index are closed under the joins of the lattice of
+families. -/
+theorem fits_sSup_apply {A : Type _} {G : A → Prop} {s : (A → IProp I B U) → Prop}
+    (h : ∀ X, s X → ∀ a, G a → Fits r (X a)) (a : A) (ha : G a) :
+    Fits r (Lattice.sSup s a) :=
+  Fits.sExists fun _ ⟨X, hX, e⟩ => e ▸ h X hX a ha
 
 /-- The lattice greatest fixed point of a monotone operator that preserves `Fits r` fits at `r`
 (the closure form). -/
@@ -97,32 +99,6 @@ theorem fits_lattice_gfp {F : IProp I B U → IProp I B U} (hF : Lattice.Monoton
 theorem fits_lattice_lfp {F : IProp I B U → IProp I B U} (hF : Lattice.Monotone F)
     (hFS : ∀ P, Fits r P → Fits r (F P)) : Fits r (Lattice.lfp F) :=
   Lattice.lfp_mem_of_sSup_closed hF (fun _ => fits_sSup) hFS
-
-/-- The lattice greatest fixed point of a monotone operator on families that preserves fitting at
-`r` fits at `r` at every index. -/
-theorem fits_lattice_gfp_apply {A : Type _} {F : (A → IProp I B U) → (A → IProp I B U)}
-    (hF : Lattice.Monotone F) (hFS : ∀ X, (∀ a, Fits r (X a)) → ∀ a, Fits r (F X a)) (a : A) :
-    Fits r (Lattice.gfp F a) :=
-  Lattice.gfp_mem_of_sInf_closed (S := fun X => ∀ a, Fits r (X a)) hF
-    (fun _ => fits_sInf_apply) hFS a
-
-/-- The lattice least fixed point of a monotone operator on families that preserves fitting at
-`r` fits at `r` at every index. -/
-theorem fits_lattice_lfp_apply {A : Type _} {F : (A → IProp I B U) → (A → IProp I B U)}
-    (hF : Lattice.Monotone F) (hFS : ∀ X, (∀ a, Fits r (X a)) → ∀ a, Fits r (F X a)) (a : A) :
-    Fits r (Lattice.lfp F a) :=
-  Lattice.lfp_mem_of_sSup_closed (S := fun X => ∀ a, Fits r (X a)) hF
-    (fun _ => fits_sSup_apply) hFS a
-
-/-- `fits_gfp` (`NoStepIndex/Tower/FitsFix.lean`) through the closure form. -/
-example {A : Type _} {F : (A → IProp I B U) → (A → IProp I B U)} (hmono : Mono F)
-    (hF : ∀ X, (∀ a, Fits r (X a)) → ∀ a, Fits r (F X a)) (a : A) : Fits r (gfp F a) :=
-  lattice_gfp_eq_gfp hmono ▸ fits_lattice_gfp_apply hmono hF a
-
-/-- `fits_lfp` (`NoStepIndex/Tower/FitsFix.lean`) through the closure form. -/
-example {A : Type _} {F : (A → IProp I B U) → (A → IProp I B U)} (hmono : Mono F)
-    (hF : ∀ X, (∀ a, Fits r (X a)) → ∀ a, Fits r (F X a)) (a : A) : Fits r (lfp F a) :=
-  lattice_lfp_eq_lfp hmono ▸ fits_lattice_lfp_apply hmono hF a
 
 /-! ## The selected-solution principle in the logic -/
 

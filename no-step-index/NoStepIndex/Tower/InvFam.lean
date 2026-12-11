@@ -86,19 +86,6 @@ instance HasRank.invFam {t : I} [RankEq (Rank.succ r) t] :
     HasRank (NoStepIndex.invFam N γ P) t :=
   HasRank.invP
 
-/-- Allocation: the authority of an empty registry `γ` gives the family handle, over any domain
-`S` that contains the names of rank `r` in `N`, for a namespace `N` with infinitely many names. -/
-theorem invFam_alloc (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
-    (hS : NSet.Subset (nspace r N) S) :
-    tokAuth γ [] ⊢ fupd S (dec D) E E (invFam N γ P) := by
-  refine Entails.trans ?_ (invP_alloc hN hS)
-  iintro Hauth
-  iexists []
-  isplitl [Hauth]
-  · iexact Hauth
-  · iapply BigSepL.bigSepL_nil.2
-    iempintro
-
 /-- Allocation with initial instances: the authority of a registry whose instances are `hs`,
 with their bodies, gives the handle of the family. With `TokenG.tokAuth_alloc_list` the bodies
 of the initial instances are proved under the tokens of all of them. -/
@@ -111,6 +98,14 @@ theorem invFam_alloc_of (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
   isplitl [Hauth]
   · iexact Hauth
   · iexact Hbig
+
+/-- Allocation: the authority of an empty registry `γ` gives the family handle, over any domain
+`S` that contains the names of rank `r` in `N`, for a namespace `N` with infinitely many names
+(`invFam_alloc_of` with no instance). -/
+theorem invFam_alloc (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+    (hS : NSet.Subset (nspace r N) S) :
+    tokAuth γ [] ⊢ fupd S (dec D) E E (invFam N γ P) :=
+  (sep_emp.2.trans (sep_mono_right BigSepL.bigSepL_nil.2)).trans (invFam_alloc_of hN hS [])
 
 /-- Registration: the body of the instance `h` gives its token, at a mask `E` that contains the
 names of the family. -/

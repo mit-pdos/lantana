@@ -11,11 +11,13 @@ the carrier nor its validity test calls the decoder"). A module then supplies, f
 
     F r : (U (Carrier B U r) → IProp I B U) → (U (Carrier B U r) → IProp I B U),
 
-with two certificates, packaged as a `Block`:
+with two certificates, packaged as a `Block` (an open block `SubBlock I B U V`, which defines the
+labels of a signature `V` from the labels of the ambient signature `U`, at `V := U`; open blocks
+combine by sums, `NoStepIndex/Tower/Signature.lean`):
 
-* `Block.mono`: `F r` is monotone for pointwise entailment (note 2, §3, item 2). This is the
+* `SubBlock.mono`: `F r` is monotone for pointwise entailment (note 2, §3, item 2). This is the
   *monotonicity lemma at the recursive module boundary* of note 2, §3, last paragraph;
-* `Block.fits`: `F r` preserves fitting at `Rank.succ r`, the *level certificate*: the operator
+* `SubBlock.fits`: `F r` preserves fitting at `Rank.succ r`, the *level certificate*: the operator
   may observe the registries of rank up to `r` (in particular the tags of rank `r`, whose labels
   are the labels being interpreted), but none above.
 
@@ -33,9 +35,10 @@ admits induction (`blockLfp_ind`, `blockLfp_ind_strong`), the greatest coinducti
 (`blockGfp_coind`, `blockGfp_coind_strong`), and the least is below the greatest
 (`blockLfp_le_blockGfp`).
 
-`Block.IsFixedPoint F D` says that the interpretation `D` unfolds by `F` at every rank. Both
-solutions are instances, so a client proves the laws of its labels once, for any solution; every
-solution lies between the two (`blockLfp_le_of_isFixedPoint`, `le_blockGfp_of_isFixedPoint`). -/
+`F.IsFixedPoint D` (`SubBlock.IsFixedPoint`) says that the interpretation `D` unfolds by `F` at
+every rank; the block is an output of instance search, read off `D`. Both solutions are
+instances, so a client proves the laws of its labels once, for any solution; every solution lies
+between the two (`blockLfp_le_of_isFixedPoint`, `le_blockGfp_of_isFixedPoint`). -/
 
 noncomputable section
 
@@ -48,17 +51,27 @@ section
 variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
 
 variable (I B U) in
-/-- A positive recursive block of application labels: for each rank `r`, an operator on the
-candidate interpretations of the application labels of rank `r`, monotone and preserving fitting
-at `Rank.succ r`. -/
-structure Block where
+/-- A block for the labels of the signature `V`, open in the ambient signature `U`: for each rank
+`r`, an operator that defines the meaning of the labels of `V` of rank `r` from a candidate
+interpretation of all the labels of `U` of rank `r`, monotone and preserving fitting at
+`Rank.succ r`. (Open blocks of several libraries combine by a sum,
+`NoStepIndex/Tower/Signature.lean`; a block is an open block for all the labels, `Block`.) -/
+structure SubBlock (V : Type u → Type u) where
   /-- The operator of rank `r`. -/
-  op : (r : I) → (U (Carrier B U r) → IProp I B U) → U (Carrier B U r) → IProp I B U
-  /-- The monotonicity certificate: each operator is monotone for pointwise entailment. -/
-  mono : ∀ r, Mono (op r)
+  op : (r : I) → (U (Carrier B U r) → IProp I B U) → V (Carrier B U r) → IProp I B U
+  /-- The monotonicity certificate: each operator is monotone in the candidate, pointwise. -/
+  mono : ∀ r ⦃X Y : U (Carrier B U r) → IProp I B U⦄, (∀ u, X u ⊢ Y u) →
+    ∀ v, op r X v ⊢ op r Y v
   /-- The level certificate: each operator preserves fitting at the successor of its rank. -/
   fits : ∀ r (X : U (Carrier B U r) → IProp I B U), (∀ u, Fits (Rank.succ r) (X u)) →
-    ∀ u, Fits (Rank.succ r) (op r X u)
+    ∀ v, Fits (Rank.succ r) (op r X v)
+
+variable (I B U) in
+/-- A positive recursive block of application labels: an open block for all the labels of the
+ambient signature. For each rank `r`, its operator `op r` is an operator on the candidate
+interpretations of the application labels of rank `r`, monotone (`Mono (op r)`, `mono`) and
+preserving fitting at `Rank.succ r` (`fits`). -/
+abbrev Block := SubBlock I B U U
 
 /-- The least interpretation of a block: at each rank, the least fixed point of its operator. -/
 def blockLfp (F : Block I B U) (r : I) (u : U (Carrier B U r)) : IProp I B U :=
@@ -69,11 +82,14 @@ operator. -/
 def blockGfp (F : Block I B U) (r : I) (u : U (Carrier B U r)) : IProp I B U :=
   gfp (F.op r) u
 
-/-- The interpretation `D` solves the block `F`: at every rank it unfolds by the operator. -/
-class Block.IsFixedPoint (F : Block I B U) (D : (r : I) → U (Carrier B U r) → IProp I B U) :
-    Prop where
+/-- The interpretation `D` solves the block `H`: at every rank it unfolds by the operator. The
+block is an output of instance search, read off `D` (`blockLfp H`, `blockGfp H`, or a hypothesis
+`[H.IsFixedPoint D]`): this is how the libraries of a sum of open blocks find their laws at `D`
+(`SubBlock.solves_of_isFixedPoint`, `NoStepIndex/Tower/Signature.lean`). -/
+class SubBlock.IsFixedPoint (H : outParam (SubBlock I B U U))
+    (D : (r : I) → U (Carrier B U r) → IProp I B U) : Prop where
   /-- The unfolding at a label. -/
-  unfold : ∀ r u, D r u ⊣⊢ F.op r (D r) u
+  unfold : ∀ r u, D r u ⊣⊢ H.op r (D r) u
 
 variable (F : Block I B U) {r : I}
 
@@ -107,7 +123,7 @@ instance isFixedPoint_blockLfp : F.IsFixedPoint (blockLfp F) := ⟨blockLfp_unfo
 instance isFixedPoint_blockGfp : F.IsFixedPoint (blockGfp F) := ⟨blockGfp_unfold F⟩
 
 /-- The decoder of a solution reads an application label by unfolding the operator. -/
-theorem Block.IsFixedPoint.dec_unfold {D : (r : I) → U (Carrier B U r) → IProp I B U}
+theorem SubBlock.IsFixedPoint.dec_unfold {D : (r : I) → U (Carrier B U r) → IProp I B U}
     [F.IsFixedPoint D] (u : U (Carrier B U r)) :
     dec D ⟨r, .inr u⟩ ⊣⊢ F.op r (D r) u :=
   IsFixedPoint.unfold r u
@@ -146,12 +162,12 @@ theorem blockLfp_le_blockGfp (r : I) (u : U (Carrier B U r)) :
 /-- Every solution is above the least interpretation. -/
 theorem blockLfp_le_of_isFixedPoint {D : (r : I) → U (Carrier B U r) → IProp I B U}
     [F.IsFixedPoint D] (r : I) (u : U (Carrier B U r)) : blockLfp F r u ⊢ D r u :=
-  blockLfp_ind F (fun u => (Block.IsFixedPoint.unfold r u).2) u
+  blockLfp_ind F (fun u => (SubBlock.IsFixedPoint.unfold r u).2) u
 
 /-- Every solution is below the greatest interpretation. -/
 theorem le_blockGfp_of_isFixedPoint {D : (r : I) → U (Carrier B U r) → IProp I B U}
     [F.IsFixedPoint D] (r : I) (u : U (Carrier B U r)) : D r u ⊢ blockGfp F r u :=
-  blockGfp_coind F (fun u => (Block.IsFixedPoint.unfold r u).1) u
+  blockGfp_coind F (fun u => (SubBlock.IsFixedPoint.unfold r u).1) u
 
 /-- The decoder of the least interpretation is below the decoder of the greatest one, label by
 label; so is world satisfaction (`wsat_mono`). -/

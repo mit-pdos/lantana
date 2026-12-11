@@ -21,13 +21,12 @@ on a minimal class of complete lattices (there is no Mathlib here).
 * Parameterized coinduction (§6, after *The Power of Parameterization in Coinductive Proof*):
   `pgfp F r = gfp (fun y => F (r ⊔ y))` and the accumulation theorem `le_pgfp_iff`.
 * On sets and on families of propositions the lattice operations are pointwise
-  (`set_sup_iff`, …; `pi_bot_apply`, `pi_sup_apply` give `False` and `∨`). The lattice fixed
-  points of an operator on families are those of `BIFix.lean` (`lattice_gfp_eq_gfp`,
-  `lattice_lfp_eq_lfp`, in `NoStepIndex/Fixpoint/LatticeBIFix.lean`, which imports both).
+  (`set_sup_iff`, …; `pi_bot_apply`, `pi_sup_apply`, `pi_sup_eq`, `pi_inf_eq` give `False`,
+  `∨` and `∧`).
 
 `NoStepIndex/Fixpoint/BIFix.lean` states the fixed points of operators on families `A → PROP`
-directly in the logic; here the same constructions are carried out on an arbitrary complete
-lattice. -/
+directly in the logic, as quantifiers; they are the lattice fixed points of this file
+(`gfp_eq_lattice_gfp`, `lfp_eq_lattice_lfp`), and their laws are derived from the ones here. -/
 
 namespace NoStepIndex
 namespace Lattice
@@ -487,6 +486,16 @@ theorem pi_bot_eq : (⊥ : A → PROP) = fun _ => iprop(False) :=
 theorem pi_sup_apply (f g : A → PROP) (a : A) : (f ⊔ g) a ⊣⊢ iprop(f a ∨ g a) :=
   ⟨sExists_elim fun _ ⟨_, e, he⟩ => he ▸ e.elim (· ▸ or_intro_l) (· ▸ or_intro_r),
     or_elim (sExists_intro ⟨f, .inl rfl, rfl⟩) (sExists_intro ⟨g, .inr rfl, rfl⟩)⟩
+
+/-- The join of two families of propositions is their pointwise disjunction. -/
+theorem pi_sup_eq (f g : A → PROP) : f ⊔ g = fun a => iprop(f a ∨ g a) :=
+  funext fun a => (pi_sup_apply f g a).to_eq
+
+/-- The meet of two families of propositions is their pointwise conjunction. -/
+theorem pi_inf_eq (f g : A → PROP) : f ⊓ g = fun a => iprop(f a ∧ g a) :=
+  le_antisymm (fun a => and_intro (inf_le_left (x := f) (y := g) a)
+      (inf_le_right (x := f) (y := g) a))
+    (le_inf (fun _ => and_elim_l) fun _ => and_elim_r)
 
 end Families
 
