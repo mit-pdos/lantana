@@ -11,7 +11,10 @@ public import NoStepIndex.Fixpoint.Lattice
 `gpaco F clo r g`, after `gpacoN.v` of the Coq library `paco`: a proof of membership in `gfp F`
 with a hypothesis `r` usable now and `g` usable after a step of `F`, up to the closure
 `rclo clo`. Rules: `gpaco_base`, `gpaco_step`, `clo_gpaco_le`, `gpaco_cofix`, `gfp_le_gpaco`;
-under `WCompatible F clo`, `gpaco_bot : gpaco F clo ⊥ ⊥ = gfp F`. -/
+under `WCompatible F clo`, `gpaco_bot : gpaco F clo ⊥ ⊥ = gfp F`, and with no hypothesis usable at
+once `gpaco` is one step (`gpaco_bot_eq_step : gpaco F clo ⊥ g = F (gupaco F clo g)`). On
+families of propositions, `gpaco_cofix_indexed` is `gpaco_cofix` for the arguments `a x` under
+`I x`, with entailments as hypotheses. -/
 
 @[expose] public section
 
@@ -224,6 +227,18 @@ theorem gpaco_bot_unfold (hF : Monotone F) (hc : WCompatible F clo) :
   rw [gpaco_bot hF hc]
   exact gfp_unfold hF
 
+/-- Under weak compatibility, `gpaco` with no hypothesis usable at once is one step of `F` into
+`gupaco` of the guarded hypothesis. -/
+theorem gpaco_bot_eq_step (hF : Monotone F) (hc : WCompatible F clo) {g : L} :
+    gpaco F clo ⊥ g = F (gupaco F clo g) := by
+  refine le_antisymm ?_ (gpaco_step hF)
+  have hP : pgfp (fun x => F (rclo clo x)) (g ⊔ ⊥) ≤ F (gupaco F clo g) := by
+    refine le_trans (le_of_eq (pgfp_unfold (monotone_apply_rclo hF) _)) (hF ?_)
+    refine rclo_ind (sup_le (sup_le gpaco_base (bot_le _)) ?_) (clo_gpaco_le hc.mono)
+    exact le_trans pgfp_le_gpaco (gpaco_monotone hF (bot_le g) (le_refl g))
+  refine le_trans (rclo_monotone (sup_le hP (bot_le _))) ?_
+  exact le_trans (rclo_compatible hF hc) (hF (gpaco_gupaco hF hc.mono))
+
 /-- A union of closures, each weakly compatible up to the union, is weakly compatible. -/
 theorem wcompatible_sup (h₁ : Monotone clo₁) (h₂ : Monotone clo₂)
     (hc₁ : ∀ r, clo₁ (F r) ≤ F (gupaco F (fun x => clo₁ x ⊔ clo₂ x) r))
@@ -232,6 +247,28 @@ theorem wcompatible_sup (h₁ : Monotone clo₁) (h₂ : Monotone clo₂)
   ⟨fun _ _ h => sup_le_sup (h₁ h) (h₂ h), fun r => sup_le (hc₁ r) (hc₂ r)⟩
 
 end Compatible
+
+/-! ## Coinduction on families of propositions -/
+
+section Families
+open Iris BI
+variable {PROP Arg A : Type _} [BI PROP]
+
+/-- `gpaco_cofix` for the candidate family that is `I x` at `a x`. -/
+theorem gpaco_cofix_indexed {F clo : (Arg → PROP) → Arg → PROP} (hF : Monotone F)
+    (hclo : Monotone clo) {r g : Arg → PROP} {I : A → PROP} {a : A → Arg}
+    (h : ∀ g', g ≤ g' → (∀ x, I x ⊢ g' (a x)) → ∀ x, I x ⊢ gpaco F clo r g' (a x)) (x : A) :
+    I x ⊢ gpaco F clo r g (a x) := by
+  have hl : ∀ y, I y ⊢ iprop(∃ z, ⌜a y = a z⌝ ∧ I z) := fun y =>
+    (and_intro (pure_intro rfl) .rfl).trans
+      (exists_intro (Ψ := fun z => iprop(⌜a y = a z⌝ ∧ I z)) y)
+  refine (hl x).trans (pi_le_iff_entails.1 (gpaco_cofix (l := fun b => iprop(∃ z, ⌜b = a z⌝ ∧ I z))
+    hF hclo fun g' hg hl' => pi_le_iff_entails.2 fun b => ?_) (a x))
+  refine exists_elim fun y => pure_elim_left fun hb => ?_
+  subst hb
+  exact h g' hg (fun z => (hl z).trans (hl' _)) y
+
+end Families
 
 end Lattice
 end NoStepIndex

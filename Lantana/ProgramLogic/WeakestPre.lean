@@ -21,9 +21,11 @@ public import Lantana.ProgramLogic.Notation
 `lWP⟨r, g⟩ e @ s; i; E {{ Φ }}` is generalized parameterized coinduction (`gpaco`,
 `NoStepIndex/Fixpoint/GPaco.lean`) over `lwp.pre`, whose step is `lwp.step`, up to the closure
 `lwp.clo` (bind, weakening, model updates, custody of the state interpretation): `r` is usable at
-once (`lwp_base`), `g` after a step (`lwp_step_intro`), and loops are proved by `lwp_coind`. The plain
-`lWP e @ s; i; E {{ Φ }}` is the greatest fixed point of `lwp.pre` (`lwp_unfold`). Then the
-structural and derived rules and the proof-mode instances; see `docs/program-logic.md`, §2.
+once (`lwp_base`), `g` after a step (`lwp_step_intro`). Loops are proved by coinduction,
+`lwp_cofix` and `lwp_cofix_indexed`, whose hypotheses on the new `g'` are entailments; `lwp_coind`
+and its variants are their forms in the proof mode. The plain `lWP e @ s; i; E {{ Φ }}` is the
+greatest fixed point of `lwp.pre` (`lwp_unfold`). Then the structural and derived rules and the
+proof-mode instances; see `docs/program-logic.md`, §2.
 -/
 
 @[expose] public noncomputable section
@@ -561,6 +563,55 @@ theorem lwp_hyp_mono (hr : ∀ a, r a ⊢ r' a) (hg : ∀ a, g a ⊢ g' a) :
   Lattice.pi_le_iff_entails.1 (Lattice.gpaco_monotone (lwp.Internal.pre'_mono s) hr hg)
     (i, E, e, Φ)
 
+/-- Coinduction (`Lattice.gpaco_cofix`): the family `l` satisfies `lWP⟨r, g⟩` if it satisfies
+`lWP⟨r, g'⟩` at every `g'` above `g` and `l`. -/
+theorem lwp_cofix {l : lwp.Hyp Expr Val GF}
+    (h : ∀ g' : lwp.Hyp Expr Val GF, g ≤ g' → l ≤ g' →
+      ∀ a, l a ⊢ lWP⟨r, g'⟩ a.2.2.1 @ s; a.1; a.2.1 {{ a.2.2.2 }}) :
+    l (i, E, e, Φ) ⊢ lWP⟨r, g⟩ e @ s; i; E {{ Φ }} :=
+  Lattice.pi_le_iff_entails.1 (Lattice.gpaco_cofix (lwp.Internal.pre'_mono s) lwp.clo_monotone
+    fun g' hg hl => Lattice.pi_le_iff_entails.2 (h g' hg hl)) (i, E, e, Φ)
+
+/-- Coinduction for the configurations `(i x, E x, e x, Φ x)` under `I x`
+(`Lattice.gpaco_cofix_indexed`). -/
+theorem lwp_cofix_indexed {A : Type _} {I : A → IProp GF} {i : A → ThreadId} {E : A → CoPset}
+    {e : A → Expr} {Φ : A → Val → IProp GF}
+    (h : ∀ g' : lwp.Hyp Expr Val GF, g ≤ g' → (∀ x, I x ⊢ g' (i x, E x, e x, Φ x)) →
+      ∀ x, I x ⊢ lWP⟨r, g'⟩ (e x) @ s; (i x); (E x) {{ Φ x }})
+    (x : A) : I x ⊢ lWP⟨r, g⟩ (e x) @ s; (i x); (E x) {{ Φ x }} :=
+  Lattice.gpaco_cofix_indexed (lwp.Internal.pre'_mono s) lwp.clo_monotone
+    (a := fun x => (i x, E x, e x, Φ x)) h x
+
+/-- Coinduction in the proof mode over a family with its threads and masks, with `g ≤ g'` as a
+fact (`lwp_cofix_indexed` at `□ P ∗ I x`). -/
+theorem lwp_coind_gen_le {A : Type _} {I : A → IProp GF} {s : Stuckness} {i : A → ThreadId}
+    {E : A → CoPset} {e : A → Expr} {Φ : A → Val → IProp GF} {r g : lwp.Hyp Expr Val GF} :
+    □ (∀ g' : lwp.Hyp Expr Val GF, ⌜g ≤ g'⌝ -∗
+        □ (∀ x, I x -∗ g' (i x, E x, e x, Φ x)) -∗
+        ∀ x, I x -∗ lWP⟨r, g'⟩ (e x) @ s; (i x); (E x) {{ Φ x }}) ⊢
+      ∀ x, I x -∗ lWP⟨r, g⟩ (e x) @ s; (i x); (E x) {{ Φ x }} := by
+  suffices h : ∀ P : IProp GF, (P ⊢ ∀ g' : lwp.Hyp Expr Val GF, ⌜g ≤ g'⌝ -∗
+      □ (∀ x, I x -∗ g' (i x, E x, e x, Φ x)) -∗
+        ∀ x, I x -∗ lWP⟨r, g'⟩ (e x) @ s; (i x); (E x) {{ Φ x }}) →
+      □ P ⊢ ∀ x, I x -∗ lWP⟨r, g⟩ (e x) @ s; (i x); (E x) {{ Φ x }} from h _ .rfl
+  intro P hP
+  have key := lwp_cofix_indexed (s := s) (r := r) (g := g) (I := fun x => iprop(□ P ∗ I x))
+    (i := i) (E := E) (e := e) (Φ := Φ) fun g' hg hl x => by
+      iintro ⟨#HP, HI⟩
+      iapply hP $$ HP %g' [] [] %x HI
+      · ipureintro
+        exact hg
+      · iintro !> %z HI
+        iapply hl z
+        isplitl []
+        · iexact HP
+        · iexact HI
+  iintro #HP %x HI
+  iapply key x
+  isplitl []
+  · iexact HP
+  · iexact HI
+
 /-- Coinduction over a family with its threads and masks: the configurations of `I x` satisfy
 `lWP⟨r, g⟩` if they satisfy `lWP⟨r, g'⟩` at every `g' ≥ g` that holds of them. -/
 theorem lwp_coind_gen {A : Type _} {I : A → IProp GF} {i : A → ThreadId} {E : A → CoPset}
@@ -569,42 +620,12 @@ theorem lwp_coind_gen {A : Type _} {I : A → IProp GF} {i : A → ThreadId} {E 
         □ (∀ x, I x -∗ g' (i x, E x, e x, Φ x)) -∗
         ∀ x, I x -∗ lWP⟨r, g'⟩ (e x) @ s; (i x); (E x) {{ Φ x }}) ⊢
       ∀ x, I x -∗ lWP⟨r, g⟩ (e x) @ s; (i x); (E x) {{ Φ x }} := by
-  suffices h : ∀ P : IProp GF, (P ⊢ ∀ g' : lwp.Hyp Expr Val GF, □ (∀ a, g a -∗ g' a) -∗
-      □ (∀ x, I x -∗ g' (i x, E x, e x, Φ x)) -∗
-        ∀ x, I x -∗ lWP⟨r, g'⟩ (e x) @ s; (i x); (E x) {{ Φ x }}) →
-      □ P ⊢ ∀ x, I x -∗ lWP⟨r, g⟩ (e x) @ s; (i x); (E x) {{ Φ x }} from h _ .rfl
-  intro P hP
-  have key := Lattice.gpaco_cofix (F := lwp.Internal.pre' s) (clo := lwp.clo) (r := r) (g := g)
-    (l := fun a => iprop(∃ y, ⌜a = (i y, E y, e y, Φ y)⌝ ∗ □ P ∗ I y))
-    (lwp.Internal.pre'_mono s) lwp.clo_monotone
-    fun g' hg hl => Lattice.pi_le_iff_entails.2 fun a => by
-      change _ ⊢ lWP⟨r, g'⟩ a.2.2.1 @ s; a.1; a.2.1 {{ a.2.2.2 }}
-      iintro ⟨%y, %ha, #HP, HI⟩
-      subst ha
-      iapply hP $$ HP %g' [] [] %y HI
-      · iintro !> %a Ha
-        iapply (Lattice.pi_le_iff_entails.1 hg a)
-        iexact Ha
-      · iintro !> %z HI
-        iapply (Lattice.pi_le_iff_entails.1 hl (i z, E z, e z, Φ z))
-        iexists z
-        isplitr
-        · ipureintro
-          rfl
-        isplitl []
-        · iexact HP
-        · iexact HI
-  have key' : ∀ x, _ ⊢ lWP⟨r, g⟩ (e x) @ s; (i x); (E x) {{ Φ x }} := fun x =>
-    Lattice.pi_le_iff_entails.1 key (i x, E x, e x, Φ x)
-  iintro #HP %x HI
-  iapply key'
-  iexists x
-  isplitr
-  · ipureintro
-    rfl
-  isplitl []
-  · iexact HP
-  · iexact HI
+  iintro #H
+  iapply lwp_coind_gen_le
+  iintro !> %g' %hg #IH
+  iapply H $$ %g' [] IH
+  iintro !> %a Ha
+  iapply (Lattice.pi_le_iff_entails.1 hg a) $$ Ha
 
 /-- Coinduction: the configurations `(i, E, e x, Φ x)` for `I x` satisfy `lWP⟨r, g⟩` if they
 satisfy `lWP⟨r, g'⟩` at every `g' ≥ g` that holds of them. -/
@@ -624,41 +645,9 @@ theorem lwp_coind_le {A : Type _} {I : A → IProp GF} {e : A → Expr} {Φ : A 
         □ (∀ x, I x -∗ g' (i, E, e x, Φ x)) -∗
         ∀ x, I x -∗ lWP⟨r, g'⟩ (e x) @ s; i; E {{ Φ x }}) ⊢
       ∀ x, I x -∗ lWP⟨r, g⟩ (e x) @ s; i; E {{ Φ x }} := by
-  suffices h : ∀ P : IProp GF, (P ⊢ ∀ g' : lwp.Hyp Expr Val GF, ⌜g ≤ g'⌝ -∗
-      □ (∀ x, I x -∗ g' (i, E, e x, Φ x)) -∗
-        ∀ x, I x -∗ lWP⟨r, g'⟩ (e x) @ s; i; E {{ Φ x }}) →
-      □ P ⊢ ∀ x, I x -∗ lWP⟨r, g⟩ (e x) @ s; i; E {{ Φ x }} from h _ .rfl
-  intro P hP
-  have key := Lattice.gpaco_cofix (F := lwp.Internal.pre' s) (clo := lwp.clo) (r := r) (g := g)
-    (l := fun a => iprop(∃ y, ⌜a = (i, E, e y, Φ y)⌝ ∗ □ P ∗ I y))
-    (lwp.Internal.pre'_mono s) lwp.clo_monotone
-    fun g' hg hl => Lattice.pi_le_iff_entails.2 fun a => by
-      change _ ⊢ lWP⟨r, g'⟩ a.2.2.1 @ s; a.1; a.2.1 {{ a.2.2.2 }}
-      iintro ⟨%y, %ha, #HP, HI⟩
-      subst ha
-      iapply hP $$ HP %g' [] [] %y HI
-      · ipureintro
-        exact hg
-      · iintro !> %z HI
-        iapply (Lattice.pi_le_iff_entails.1 hl (i, E, e z, Φ z))
-        iexists z
-        isplitr
-        · ipureintro
-          rfl
-        isplitl []
-        · iexact HP
-        · iexact HI
-  have key' : ∀ x, _ ⊢ lWP⟨r, g⟩ (e x) @ s; i; E {{ Φ x }} := fun x =>
-    Lattice.pi_le_iff_entails.1 key (i, E, e x, Φ x)
-  iintro #HP %x HI
-  iapply key'
-  iexists x
-  isplitr
-  · ipureintro
-    rfl
-  isplitl []
-  · iexact HP
-  · iexact HI
+  have h := lwp_coind_gen_le (s := s) (r := r) (g := g) (I := I) (i := fun _ => i)
+    (E := fun _ => E) (e := e) (Φ := Φ)
+  exact h
 
 /-- Coinduction for the plain `lWP`: a family that steps into itself or into `lWP` is below
 `lWP`. -/
@@ -666,22 +655,17 @@ theorem lwp_coind_plain (Ψ : ThreadId → CoPset → Expr → (Val → IProp GF
     (h : ∀ i E e Φ, Ψ i E e Φ ⊢
       lwp.pre s (fun i E e Φ => iprop(Ψ i E e Φ ∨ lWP e @ s ; i ; E {{ Φ }})) i E e Φ) :
     Ψ i E e Φ ⊢ lWP e @ s; i; E {{ Φ }} := by
-  let F := lwp.Internal.pre' (Expr := Expr) (Val := Val) (GF := GF) s
-  let X : lwp.Hyp Expr Val GF := fun a => Ψ a.1 a.2.1 a.2.2.1 a.2.2.2
-  let Y : lwp.Hyp Expr Val GF := fun a =>
-    iprop(Ψ a.1 a.2.1 a.2.2.1 a.2.2.2 ∨ lWP a.2.2.1 @ s; a.1; a.2.1 {{ a.2.2.2 }})
-  have hF : Lattice.Monotone F := lwp.Internal.pre'_mono s
-  have hgfp : Lattice.gpaco F lwp.clo ⊥ ⊥ ≤ Lattice.gfp F :=
-    Lattice.gpaco_init hF (lwp.clo_wcompatible s)
-  have hY : Y ≤ X ⊔ Lattice.gfp F := fun a =>
-    or_elim (Lattice.pi_le_iff_entails.1 (Lattice.le_sup_left (x := X)) a)
-      ((Lattice.pi_le_iff_entails.1 hgfp a).trans
-        (Lattice.pi_le_iff_entails.1 (Lattice.le_sup_right (y := Lattice.gfp F)) a))
-  have hX : X ≤ F (X ⊔ Lattice.gfp F) := fun ⟨i, E, e, Φ⟩ =>
-    (h i E e Φ).trans (Lattice.pi_le_iff_entails.1 (hF hY) (i, E, e, Φ))
-  exact (Lattice.pi_le_iff_entails.1 (Lattice.gfp_coind_strong hF hX) (i, E, e, Φ)).trans
-    (Lattice.pi_le_iff_entails.1 (Lattice.gfp_le_gpaco (clo := lwp.clo) (r := ⊥) (g := ⊥) hF)
-      (i, E, e, Φ))
+  refine lwp_cofix (r := ⊥) (g := ⊥) (l := fun a => Ψ a.1 a.2.1 a.2.2.1 a.2.2.2) ?_
+  rintro g' - hl ⟨i, E, e, Φ⟩
+  refine (h i E e Φ).trans (Entails.trans ?_ lwp_step_intro)
+  iintro H
+  iapply lwp.pre_mono $$ [] H
+  iintro !> %i %E %e %Φ H
+  icases H with (H | H)
+  · iapply lwp_base
+    iapply (Lattice.pi_le_iff_entails.1 hl (i, E, e, Φ)) $$ H
+  · iapply lwp_plain
+    iexact H
 
 end Coind
 
