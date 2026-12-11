@@ -297,11 +297,11 @@ omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K]
 variable {A : Type _} {l : List A} {X Y : A → PROP}
 
 /-- Introducing a disjunction under a big separating conjunction. -/
-theorem bigSepL_or_intro_r : ([∗list] x ∈ l, Y x) ⊢ [∗list] x ∈ l, iprop(X x ∨ Y x) :=
+theorem bigSepL_or_intro_right : ([∗list] x ∈ l, Y x) ⊢ [∗list] x ∈ l, iprop(X x ∨ Y x) :=
   BigSepL.bigSepL_mono fun _ => or_intro_r
 
 /-- Eliminating a conjunction under a big separating conjunction. -/
-theorem bigSepL_and_elim_r : ([∗list] x ∈ l, iprop(X x ∧ Y x)) ⊢ [∗list] x ∈ l, Y x :=
+theorem bigSepL_and_elim_right : ([∗list] x ∈ l, iprop(X x ∧ Y x)) ⊢ [∗list] x ∈ l, Y x :=
   BigSepL.bigSepL_mono fun _ => and_elim_r
 
 end bigSepL

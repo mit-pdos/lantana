@@ -127,10 +127,10 @@ have it:
 * *by interface*: the operations of `C` are operations of `J` (`Callable.of_le`,
   `Callable.of_sub`), with any names and any handle;
 * *by handle*: every call is a closed program from `R` at the masks that contain `T`
-  (`Callable.of_closed`, `Lock.lock_callable` of `Examples/Lock.lean`), or the library has its
+  (`Callable.of_closed`, `Lock.callable` of `Examples/Lock.lean`), or the library has its
   own rule of a call from `R`: a higher-order operation runs its callback at the guarded
-  hypothesis (`WithLock.withLock_callable` of `Examples/WithLock.lean`, from
-  `WithLock.withLock_spec`).
+  hypothesis (`WithLock.callable` of `Examples/WithLock.lean`, from
+  `WithLock.spec`).
 
 A library whose operation proofs take `Callable` for the operations of another library is proved
 once for both: against an interface that contains the lower library's, and linked with it later,

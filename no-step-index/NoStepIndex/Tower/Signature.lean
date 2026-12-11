@@ -39,12 +39,12 @@ the labels and the blocks of several libraries combine by a sum.
 * **Assembling a decoder.** A program picks the sum of the signatures of the libraries it uses,
   the sum `H` of their open blocks, and a solution `D` of `H` (`blockLfp H` or `blockGfp H`, or
   any `D` with `[H.IsFixedPoint D]`). Instance search then finds `F.Solves D` for every library
-  `F` of the sum (`SubBlock.solves_of_isFixedPoint`): from `H.IsFixedPoint D` it reads the ambient
+  `F` of the sum (`SubBlock.Solves.of_isFixedPoint`): from `H.IsFixedPoint D` it reads the ambient
   block `H` (an output of the search), and it walks down the sum `H` along the path of the
   containment found for `LabelIn V U` (`SubBlock.Restricts`, instances `restricts_refl`,
   `restricts_left`, `restricts_right`). The decomposition is also stated directly: a solution of
   a sum solves both summands, along the composite injections, and conversely
-  (`SubBlock.solves_sum_iff`).
+  (`SubBlock.Solves.sum_iff`).
 
 What it buys: a library (saved propositions, `NoStepIndex/Tower/Saved.lean`; a recursive block of
 its own, the lookups of `NoStepIndex/Examples/Lookup.lean`) is written once against
@@ -190,7 +190,7 @@ variable {D : (r : I) → U (Carrier B U r) → IProp I B U}
 block `H` (an output of instance search, `SubBlock.IsFixedPoint`) unfolds, at the injection of a
 label of `V`, by `H`, which restricts to `F` along the path of the containment. Instance search
 finds `F.Solves D` this way for every summand `F` of the ambient sum. -/
-instance solves_of_isFixedPoint [LabelIn V U] {F : SubBlock I B U V} {H : SubBlock I B U U}
+instance Solves.of_isFixedPoint [LabelIn V U] {F : SubBlock I B U V} {H : SubBlock I B U U}
     [hD : H.IsFixedPoint D] [hH : H.Restricts F] : F.Solves D :=
   ⟨fun r v => (hD.unfold r _).trans (hH.op_inj r (D r) v)⟩
 
@@ -218,7 +218,7 @@ theorem Solves.of_restricts [h₁ : LabelIn V W] [h₂ : LabelIn W U] {G : SubBl
   ⟨fun r v => (hD.unfold r (LabelIn.inj v)).trans (hG.op_inj r (D r) v)⟩
 
 /-- A solution of a sum solves both summands, along the composite injections, and conversely. -/
-theorem solves_sum_iff [ι : LabelIn (LabelSum V W) U] {F : SubBlock I B U V}
+theorem Solves.sum_iff [ι : LabelIn (LabelSum V W) U] {F : SubBlock I B U V}
     {G : SubBlock I B U W} :
     (F.sum G).Solves D ↔
       @Solves I _ B _ U V ((LabelIn.inl V W).trans ι) F D ∧
@@ -232,17 +232,17 @@ theorem solves_sum_iff [ι : LabelIn (LabelSum V W) U] {F : SubBlock I B U V}
 theorem Solves.sum_left [LabelIn (LabelSum V W) U] {F : SubBlock I B U V}
     {G : SubBlock I B U W} [h : (F.sum G).Solves D] :
     @Solves I _ B _ U V ((LabelIn.inl V W).trans ‹_›) F D :=
-  (solves_sum_iff.1 h).1
+  (Solves.sum_iff.1 h).1
 
 /-- A solution of a sum solves the right summand. -/
 theorem Solves.sum_right [LabelIn (LabelSum V W) U] {F : SubBlock I B U V}
     {G : SubBlock I B U W} [h : (F.sum G).Solves D] :
     @Solves I _ B _ U W ((LabelIn.inr V W).trans ‹_›) G D :=
-  (solves_sum_iff.1 h).2
+  (Solves.sum_iff.1 h).2
 
 /-- A fixed point of the sum of two open blocks, for the sum of their signatures, solves both of
 them (along the injections found by instance search). -/
-theorem solves_of_isFixedPoint_sum {F : SubBlock I B (LabelSum V W) V}
+theorem Solves.of_isFixedPoint_sum {F : SubBlock I B (LabelSum V W) V}
     {G : SubBlock I B (LabelSum V W) W} {D : (r : I) → LabelSum V W (Carrier B (LabelSum V W) r) →
       IProp I B (LabelSum V W)} [(F.sum G).IsFixedPoint D] :
     F.Solves D ∧ G.Solves D :=

@@ -197,7 +197,7 @@ theorem twp_strong_mono (hE : NSet.Subset E₁ E₂) :
       iintro H %E₂ %Ψ %hE HΦ
       iapply (twp_of_toVal_none h).2
       iintro %σ HSI
-      imod fupd_mask_subseteq (S := S) (d := d) hE with Hclose
+      imod fupd_mask_subset (S := S) (d := d) hE with Hclose
       imod H $$ HSI with ⟨%hred, H⟩
       imodintro
       isplitr
@@ -210,7 +210,7 @@ theorem twp_strong_mono (hE : NSet.Subset E₁ E₂) :
       · iexact HSI
       isplitl [H HΦ]
       · iapply H $$ %E₂ %Ψ %hE HΦ
-      · iapply bigSepL_and_elim_r
+      · iapply bigSepL_and_elim_right
         iexact Hefs
   iintro ⟨H, HΦ⟩
   ihave H := key $$ H
@@ -314,7 +314,7 @@ theorem twp_bind (ctx : Expr → Expr) [Context ctx] :
       · iexact HSI
       isplitl [H HK]
       · iapply H $$ %Φ HK
-      · iapply bigSepL_and_elim_r
+      · iapply bigSepL_and_elim_right
         iexact Hefs
   iintro H
   ihave H := key $$ H

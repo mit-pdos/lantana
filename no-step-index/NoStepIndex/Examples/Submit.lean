@@ -20,7 +20,7 @@ which the wrapper drops (returning it needs a one-shot channel).
 
 * `wrap_create`: the wrapper of `f` with the flag `d`, from `isFn s γ f Φ Ψ` and the flag's
   invariant, is a function with the precondition `Φ` (`isFn s γ w Φ (fun _ => True)`).
-* `submit_spec`: for every `Φ`, `Ψ` and every rank `s` below the queue's bound `s₀`, from the
+* `Submit.spec`: for every `Φ`, `Ψ` and every rank `s` below the queue's bound `s₀`, from the
   queue's handle, `isFn s γ f Φ Ψ` and the floor of `Φ a`, `submit q f a` returns a flag `d` with
   its invariant.
 * `mainSub`: a closed program that creates the queue, a client function `g` with its own
@@ -114,7 +114,7 @@ below the queue's bound `s₀`, from the queue's handle, `isFn s γ f Φ Ψ` and
 at a mask that contains the names of the queue's lock, `submit q f a` returns a flag `d` with its
 invariant. The wrapper is created where `f` and `d` are known (`wrap_create`) and put with the
 floor of `Φ a` (`put_fn`). -/
-theorem submit_spec (hs : s < s₀) (hr : s₀ < r) (hN : NSet.Infinite N)
+theorem spec (hs : s < s₀) (hr : s₀ < r) (hN : NSet.Infinite N)
     (hNE : NSet.Subset (nspace s₀ N) E) {q f a : Val} :
     iprop(isTQ s₀ N γ (savedPre s₀) q ∗ isFn s γ f Φ Ψ ∗ floor s (Φ a) ∗
         (∀ d : Loc, flagInv N d -∗ Φ' hl_val(#d))) ⊢
@@ -188,7 +188,7 @@ theorem g_create {J : FIface Nat U} [Iface.Sub (fnIface r γ (savedPre r) (saved
 
 /-- **The closed program, open proof**: at the level `r` of the table, against the table's
 interface alone, with the queue at a bound `s₀` between the client's rank `0` and `r`. `g`
-declares its own specification (`g_create`); `submit` wraps it (`submit_spec`), and the main
+declares its own specification (`g_create`); `submit` wraps it (`Submit.spec`), and the main
 program gives the floor of `g`'s precondition from its cell. -/
 theorem mainSub_spec (h0 : 0 < s₀) (hr : s₀ < r) (hN : NSet.Infinite N)
     (n : Int) :
@@ -212,7 +212,7 @@ theorem mainSub_spec (h0 : 0 < s₀) (hr : s₀ < r) (hN : NSet.Infinite N)
   iintro %g #Hg
   hl_pures_to_closure
   iapply pwp_bind_reshape (h := Reshape.appR (h := Reshape.base))
-  iapply submit_spec (γ := γ) (Φ := gPre) (Ψ := fun _ => iprop(True)) h0 hr hN hq
+  iapply spec (γ := γ) (Φ := gPre) (Ψ := fun _ => iprop(True)) h0 hr hN hq
   isplitr
   · iexact Hq
   isplitr

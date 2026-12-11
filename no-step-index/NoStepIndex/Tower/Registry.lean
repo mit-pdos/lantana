@@ -400,7 +400,7 @@ def initW (b : B) (S : NSet (IName I)) : World I B U :=
   World.base b • (pendW S NSet.empty • enW S)
 
 /-- An unregistered name with its enabled token is valid. -/
-private theorem cell_fresh_op_en_valid {K : Type _} : ✓ (Cell.fresh • Cell.en : Cell K) :=
+private theorem Cell.fresh_op_en_valid {K : Type _} : ✓ (Cell.fresh • Cell.en : Cell K) :=
   ⟨trivial, trivial, trivial⟩
 
 /-- The initial resource is valid if its base is. -/
@@ -411,7 +411,7 @@ theorem initW_valid {b : B} {S : NSet (IName I)} (hb : ✓ b) : ✓ (initW b S :
   · show ✓ (unit • ((pendW S NSet.empty : World I B U).2 r i • (enW S : World I B U).2 r i))
     rw [unit_left_id, pendW_apply, enW_apply]
     by_cases hS : S (r, i)
-    · rw [ite_eq_left ⟨hS, id⟩, ite_eq_left hS]; exact cell_fresh_op_en_valid
+    · rw [ite_eq_left ⟨hS, id⟩, ite_eq_left hS]; exact Cell.fresh_op_en_valid
     · rw [ite_eq_right (fun h => hS h.1), ite_eq_right hS, unit_left_id]; exact unit_valid
 
 /-- The initial resource satisfies ownership of its base, the pending cells and the enabled tokens

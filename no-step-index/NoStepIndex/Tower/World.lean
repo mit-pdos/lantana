@@ -92,7 +92,7 @@ def Carrier : I → Type (max u v) :=
 abbrev Hlt (r : I) : Type (max u v) := Below B U r fun s _ => Carrier B U s
 
 /-- The unfolding of a carrier. -/
-theorem Carrier_eq (r : I) : Carrier B U r = (Hlt B U r → Prop) :=
+theorem carrier_eq (r : I) : Carrier B U r = (Hlt B U r → Prop) :=
   Rank.lt_wf.fix_eq _ r
 
 /-- The labels of rank `r`: a native label (a raw predicate on the world below `r`) or an
@@ -102,10 +102,10 @@ abbrev LabelAt (r : I) : Type (max u v) := Carrier B U r ⊕ U (Carrier B U r)
 variable {B U}
 
 /-- A carrier element as the predicate it stands for. -/
-def toPred {r : I} (q : Carrier B U r) : Hlt B U r → Prop := cast (Carrier_eq B U r) q
+def toPred {r : I} (q : Carrier B U r) : Hlt B U r → Prop := cast (carrier_eq B U r) q
 
 /-- A predicate on the world below `r` as an element of the carrier of rank `r`. -/
-def ofPred {r : I} (p : Hlt B U r → Prop) : Carrier B U r := cast (Carrier_eq B U r).symm p
+def ofPred {r : I} (p : Hlt B U r → Prop) : Carrier B U r := cast (carrier_eq B U r).symm p
 
 @[simp] theorem toPred_ofPred {r : I} (p : Hlt B U r → Prop) : toPred (ofPred p) = p := by
   simp [toPred, ofPred]

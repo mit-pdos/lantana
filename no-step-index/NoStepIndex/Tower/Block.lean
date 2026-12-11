@@ -85,7 +85,7 @@ def blockGfp (F : Block I B U) (r : I) (u : U (Carrier B U r)) : IProp I B U :=
 /-- The interpretation `D` solves the block `H`: at every rank it unfolds by the operator. The
 block is an output of instance search, read off `D` (`blockLfp H`, `blockGfp H`, or a hypothesis
 `[H.IsFixedPoint D]`): this is how the libraries of a sum of open blocks find their laws at `D`
-(`SubBlock.solves_of_isFixedPoint`, `NoStepIndex/Tower/Signature.lean`). -/
+(`SubBlock.Solves.of_isFixedPoint`, `NoStepIndex/Tower/Signature.lean`). -/
 class SubBlock.IsFixedPoint (H : outParam (SubBlock I B U U))
     (D : (r : I) → U (Carrier B U r) → IProp I B U) : Prop where
   /-- The unfolding at a label. -/

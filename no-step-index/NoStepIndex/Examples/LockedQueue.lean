@@ -33,7 +33,7 @@ proof uses no hypothesis.
 
     isQueue r N q T  :=  ∃ l c, ⌜q = (#l, #c)⌝ ∗ isLock r N #l (content T c)
 
-With the lock callable by its handle (`Lock.lock_callable`), the operations hold from the handle
+With the lock callable by its handle (`Lock.callable`), the operations hold from the handle
 of the queue (`put_spec`, `take_spec`), at every decoder `dec D` and over every domain and at
 every mask that contain the names of the lock. The handle is allocated by a ghost step from the
 free lock and the empty list (`isQueue_alloc`, by `Lock.isLock_alloc`), with no element.
@@ -63,7 +63,7 @@ open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
 open TaskQueue (QBase QProp Cfg QIface putV takeV workerV initV listVal listVal_nil listVal_cons)
-open Lock (lockCalls isLock gwp_acquire gwp_release lock_callable)
+open Lock (lockCalls isLock gwp_acquire gwp_release)
 
 variable {I : Type} [Rank I] {U : Type → Type}
 
@@ -241,14 +241,14 @@ theorem isQueue_alloc (hN : NSet.Infinite N)
 
 /-- **`put`** by the handle of the queue, against every interface and at all hypotheses, over
 every domain and at every mask that contain the names of the lock: `gwp_put` with the lock
-callable by its handle (`Lock.lock_callable`). -/
+callable by its handle (`Lock.callable`). -/
 theorem put_spec (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r N) E)
     {t : Val} :
     iprop(isQueue r N q T ∗ T t ∗ Φ hl_val(#())) ⊢
       gwp S (dec D) J X Y E hl(v(&putV) v(&q) v(&t)) Φ := by
   iintro ⟨⟨%l, %c, %hq, #Hl⟩, Ht, HΦ⟩
   subst hq
-  iapply gwp_put (lock_callable hNS) hNE
+  iapply gwp_put (Lock.callable hNS) hNE
   isplitl []
   · iexact Hl
   isplitl [Ht]
@@ -263,7 +263,7 @@ theorem take_spec (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace 
       gwp S (dec D) J X Y E hl(v(&takeV) v(&q)) Φ := by
   iintro ⟨⟨%l, %c, %hq, #Hl⟩, HΦ⟩
   subst hq
-  iapply gwp_take (lock_callable hNS) hNE
+  iapply gwp_take (Lock.callable hNS) hNE
   isplitl []
   · iexact Hl
   · iexact HΦ

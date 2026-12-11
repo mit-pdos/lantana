@@ -138,7 +138,7 @@ theorem monotone_comp_of_antitone (hA : Antitone A) (hB : Antitone B) :
   fun _ _ h => hA (hB h)
 
 /-- Theorem 1 for two roles, unfolded. -/
-theorem anchored_cross_iff {t d : L} {s e : M} :
+theorem Anchored.cross_iff {t d : L} {s e : M} :
     Anchored (cross A B) (t, s) (d, e) ↔
       (t ≤ d ∧ s ≤ e) ∧ (d ≤ A e ∧ e ≤ B d) ∧ (A s ≤ d ∧ B t ≤ e) :=
   ⟨fun h => ⟨h.admissible, h.compatible, h.sufficient⟩, fun h => ⟨h.1, h.2.1, h.2.2⟩⟩

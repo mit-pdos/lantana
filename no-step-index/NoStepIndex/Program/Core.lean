@@ -132,7 +132,7 @@ theorem wpPre_mono_world {S' : NSet Nm} {d' : K → PROP}
     iintro H %σ HSI
     ihave H := H $$ HSI
     ihave H := hfupd _ _ _ $$ H
-    imod fupd_mask_subseteq (S := S') (d := d') hE with Hclose
+    imod fupd_mask_subset (S := S') (d := d') hE with Hclose
     imod H with ⟨%hred, H⟩
     imodintro
     isplitr
@@ -163,7 +163,7 @@ theorem wpPre_lift_pure_det_step [Inhabited State] {e₁ e₂ : Expr} {Φ : Val 
   rw [wpPre_of_toVal_none (toVal_none_of_reducible (hsafe default))]
   iintro H %σ HSI
   imod H
-  imod fupd_mask_subseteq (S := S) (d := d) (NSet.empty_subset E) with Hclose
+  imod fupd_mask_subset (S := S) (d := d) (NSet.empty_subset E) with Hclose
   imodintro
   isplitr
   · ipureintro; exact hsafe σ
@@ -342,7 +342,7 @@ theorem wpPre_fp_lift_atomic_step (h : toVal e = none) :
   refine Entails.trans ?_ (wpPre_fp_fold_none hW h)
   iintro H %σ HSI
   imod H $$ HSI with ⟨%hred, H⟩
-  imod fupd_mask_subseteq (S := S) (d := d) (NSet.empty_subset E) with Hclose
+  imod fupd_mask_subset (S := S) (d := d) (NSet.empty_subset E) with Hclose
   imodintro
   isplitr
   · ipureintro; exact hred

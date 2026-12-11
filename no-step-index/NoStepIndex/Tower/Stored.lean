@@ -23,7 +23,7 @@ the floor at `r` of a proposition that owns a tag of a name of rank `r` is `Fals
 (`floor_of_entails_exists_tag`, `NoStepIndex/Tower/Cut.lean`). The handle of an invariant whose
 body has the rank `r` is such a proposition: its floor at `r` is `False` (`floor_invP`), so it
 does not fit at `r` (`not_fits_invP`), since what fits at `r` is its own floor
-(`fits_iff_floor_eq`); both are in `NoStepIndex/Tower/Invariants.lean`, since they mention no
+(`Fits.iff_floor_eq`); both are in `NoStepIndex/Tower/Invariants.lean`, since they mention no
 program. This is the restriction that keeps storage well founded: the proof of a proposition
 stored at `r` cannot assume the handle of the invariant that stores it.
 

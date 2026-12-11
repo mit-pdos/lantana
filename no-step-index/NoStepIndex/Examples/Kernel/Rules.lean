@@ -390,7 +390,7 @@ theorem step_run (hstep : ∀ a, wpPre S d V a ⊢ W a) {h : Nat} {E E' : NSet N
     · iexact HSI
     · iexact HQ
   icases H with ⟨%hred, H⟩
-  imod fupd_mask_subseteq (S := S) (d := d) (NSet.empty_subset E') with Hclose
+  imod fupd_mask_subset (S := S) (d := d) (NSet.empty_subset E') with Hclose
   imodintro
   isplitr
   · ipureintro
@@ -640,7 +640,7 @@ theorem step_boot (hstep : ∀ a, wpPre S d V a ⊢ W a) {E : NSet Nm} {Φ : Emp
   refine Entails.trans ?_ (hstep _)
   rw [wpPre_of_toVal_none (toVal_mExpr _)]
   iintro ⟨H0, H1⟩ %σ HSI
-  imod fupd_mask_subseteq (S := S) (d := d) (NSet.empty_subset E) with Hclose
+  imod fupd_mask_subset (S := S) (d := d) (NSet.empty_subset E) with Hclose
   imodintro
   isplitr
   · ipureintro

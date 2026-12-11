@@ -349,12 +349,12 @@ theorem floor_invP [HasRank P r] : floor r (invP N P) ⊢ iprop(False) :=
   floor_of_entails_exists_tag invP_entails_exists_tag
 
 /-- **The handle of an invariant of rank `r` does not fit at `r`** (for a nonempty namespace): it
-would be its own floor (`fits_iff_floor_eq`), which is `False` (`floor_invP`), while it holds at
+would be its own floor (`Fits.iff_floor_eq`), which is `False` (`floor_invP`), while it holds at
 the point world of its tag. -/
 theorem not_fits_invP [HasRank P r] (hN : ∃ i, N i) : ¬Fits r (invP N P) := fun hF => by
   obtain ⟨i, hi⟩ := hN
   have h := floor_invP (N := N) (P := P)
-  rw [fits_iff_floor_eq.1 hF] at h
+  rw [Fits.iff_floor_eq.1 hF] at h
   exact Pred.false_holds (h _ (invP_holds_cell hi))
 
 end

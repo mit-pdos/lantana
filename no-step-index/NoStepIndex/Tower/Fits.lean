@@ -6,7 +6,7 @@ import NoStepIndex.Tower.IProp
 constant on the fibres of the projection `proj r`. It is the exact condition for storing `P` in a
 registry of rank `r` (note 1, §2): the representative `repr r P`, a raw predicate on the world
 below `r`, is computed from `P` alone, and lifting it back (`lift`) gives `P` again
-(`lift_repr`). The storage test `fits_iff_exists_lift` says that the propositions fitting at `r`
+(`lift_repr`). The storage test `Fits.iff_exists_lift` says that the propositions fitting at `r`
 are exactly the lifts of raw predicates of rank `r`.
 
 `Fits r` is closed under every connective of the logic (`Fits.sep`, `Fits.wand`, `Fits.bupd`,
@@ -65,7 +65,7 @@ theorem Fits.holds_iff (hP : Fits r P) (hw : ✓ w) (hw' : ✓ w') (e : proj r w
 
 /-- The second form of the test (note 1, §2): `P` is its restriction to the world below `r`,
 pulled back. -/
-theorem fits_iff_holds_sect_proj :
+theorem Fits.iff_holds_sect_proj :
     Fits r P ↔ ∀ w, ✓ w → (P.holds w ↔ P.holds (sect r (proj r w))) := by
   refine ⟨fun hP w hw => hP.holds_iff hw (sect_valid (proj_valid hw)) (proj_sect_proj r w).symm,
     fun h w w' hw hw' e hPw => ?_⟩
@@ -99,7 +99,7 @@ theorem repr_inj (hP : Fits r P) (hQ : Fits r Q) (e : repr r P = repr r Q) : P =
 
 /-- The exact storage test: the propositions that fit at `r` are the lifts of the raw predicates
 of rank `r`. -/
-theorem fits_iff_exists_lift : Fits r P ↔ ∃ p, P = lift r p :=
+theorem Fits.iff_exists_lift : Fits r P ↔ ∃ p, P = lift r p :=
   ⟨fun hP => ⟨repr r P, (lift_repr hP).symm⟩, fun ⟨p, e⟩ => e ▸ fits_lift r p⟩
 
 /-- Bounds only go up. -/

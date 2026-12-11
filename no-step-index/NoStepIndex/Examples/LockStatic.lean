@@ -58,7 +58,7 @@ implements the calls of the library with the names `nspace r N ∪ nspace (Rank.
 larger linking context. It is the union (`Implements.union_shared`) of
 
 * the family part (`lockFamily_implements`): `Implements.family` from the per-instance
-  `lock_implements` (raised to the common names by `Implements.mono`), with the lookup that opens
+  `Lock.implements` (raised to the common names by `Implements.mono`), with the lookup that opens
   the master invariant with the token of `(l, x)` (`invFam_lookup`) and finds the handle of the
   lock by the injectivity of pairing;
 * creation (`newLockCalls_implements`), proved directly: run `newLock` (`newLock_spec`), allocate
@@ -371,14 +371,14 @@ theorem newLockCalls_implements {J J' : QIface I U} (hN : NSet.Infinite N) :
   iexact Htok
 
 /-- **The implementation of the locks' calls.** The family of the calls of the registered locks
-is implemented by the master invariant (`Implements.family`): the per-instance `lock_implements`,
+is implemented by the master invariant (`Implements.family`): the per-instance `Lock.implements`,
 raised to the common names, with the lookup of the lock's handle from the master invariant and
 the token of `(l, x)` (`invFam_lookup`, then the injectivity of pairing). -/
 theorem lockFamily_implements {J J' : QIface I U} :
     (lockFamily γ Res).Implements S (dec D) J
       (NSet.union (nspace r N) (nspace (Rank.succ r) M)) (lockFam r N M γ Res) J' := by
   refine CallSpec.Implements.family (Rh := fun p => isLock r N p.1 (Res p.2))
-    (fun p => (lock_implements (l := p.1) (P := Res p.2)).mono (fun _ hk => Or.inl hk) .rfl
+    (fun p => (Lock.implements (l := p.1) (P := Res p.2)).mono (fun _ hk => Or.inl hk) .rfl
       (Iface.le_refl J')) ?_
   rintro ⟨l, x⟩ T E hT hE
   iintro H

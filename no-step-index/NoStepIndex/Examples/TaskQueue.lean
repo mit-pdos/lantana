@@ -83,7 +83,7 @@ the call (`gwp_mask_mono`) and handed back to the linking theorem in tail positi
 family `linked`, `linked_intro`). The lock is callable in two ways, and each is one line:
 
 * **by handle**: from the handle of the lock, with the names of its invariant
-  (`Lock.lock_callable`), against every residual interface. Then the queue on its lock is one
+  (`Lock.callable`), against every residual interface. Then the queue on its lock is one
   library, whose handle is `isQueue` (`CallSpec.Implements.exists_handle`,
   `CallSpec.Implements.pure_handle`). **The implementation, stated once**, `queue_implements`:
   for every composable `J` that preserves fitting at `r` and every residual interface `J'`, the
@@ -188,7 +188,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open Lock (lockCalls lockIface lockBody isLock lock_callable)
+open Lock (lockCalls lockIface lockBody isLock)
 
 variable {I : Type} [Rank I] {U : Type → Type}
 
@@ -539,7 +539,7 @@ end Ops
 
 Over any domain `S` and at any mask `E` that contain the names of the lock invariant, at every
 decoder `dec D`, against every interface and at all hypotheses: the lock is callable by its handle
-(`Lock.lock_callable`); these are `LockedQueue.put_spec` and `LockedQueue.take_spec` at the
+(`Lock.callable`); these are `LockedQueue.put_spec` and `LockedQueue.take_spec` at the
 element predicate `taskRes r J`. -/
 
 section Host
@@ -664,7 +664,7 @@ tasks against `J` implements the calls of the queue made by clients at the level
 `J`, with the names of the lock invariant, in every larger linking context: each call satisfies
 its specification over `cut r ∪ T` at the mask `E` of the call, which contains `T`, for all names
 `T ⊇ nspace r N` and all persistent handles `R` that give the handle of the queue. It is
-`queue_implements_of_callable` with the lock callable **by its handle** (`Lock.lock_callable`),
+`queue_implements_of_callable` with the lock callable **by its handle** (`Lock.callable`),
 at the components `l`, `c` of the queue (`CallSpec.Implements.exists_handle`,
 `CallSpec.Implements.pure_handle`): the queue on its lock is one library. -/
 theorem queue_implements {J J' : QIface I U} [J.FitsAt r] :
@@ -672,7 +672,7 @@ theorem queue_implements {J J' : QIface I U} [J.FitsAt r] :
   CallSpec.Implements.exists_handle fun _ => CallSpec.Implements.exists_handle fun _ =>
     CallSpec.Implements.pure_handle fun hq => hq ▸
       queue_implements_of_callable fun _ hT =>
-        lock_callable (hT.trans (NSet.subset_union_right _ _))
+        Lock.callable (hT.trans (NSet.subset_union_right _ _))
 
 /-- **The implementation by interface**: `queue_implements_of_callable` with the lock in the
 residual interface (`CallSpec.Callable.of_sub`), at all names and handles, in particular none
@@ -704,13 +704,13 @@ theorem queue_link (h : r < b) {J' : QIface I U} [J'.Composable] {X : Cfg I U �
 /-- **Linking by interface, in two stages.** A client at the level `r` against the interface of
 the queue `(#l, #c)` is first linked with the queue in its own world, which needs no names and no
 handle (`queue_implements_iface`, `CallSpec.pwp_link_implements_same_world`), into a client of
-the lock's interface, and then with the lock (`Lock.lock_implements`). -/
+the lock's interface, and then with the lock (`Lock.implements`). -/
 theorem queue_link_two (h : r < b) {l c : Loc} {e : Exp} {Φ : Val → QProp I U} :
     isLock r N hl_val(#l) (queueContent (U := U) r (queueIface r hl_val((#l, #c))) c) ∗
         pwpAt r (queueIface r hl_val((#l, #c))) ⊥ (cut r) e Φ ⊢
       pwpAt b ∅ ⊥ (cut b) e Φ := by
   refine (sep_mono_right ?_).trans
-    (CallSpec.pwpAt_link h Lock.lock_implements (union_cut_nspace_subset_cut h))
+    (CallSpec.pwpAt_link h Lock.implements (union_cut_nspace_subset_cut h))
   iintro H
   iapply CallSpec.pwp_link_implements_same_world (R := iprop(True)) (T := NSet.empty)
     (queue_implements_iface (r := r) (l := l) (c := c)) (fun _ h => h.elim) (fun _ h => h.elim)

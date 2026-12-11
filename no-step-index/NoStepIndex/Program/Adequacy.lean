@@ -122,7 +122,7 @@ theorem pwp_not_stuck {E : NSet Nm} {e : Expr} {σ : State} {Φ : Val → PROP} 
   cases h : toVal e with
   | some v =>
     iintro -
-    imod fupd_mask_subseteq (S := S) (d := d) (NSet.empty_subset E) with -
+    imod fupd_mask_subset (S := S) (d := d) (NSet.empty_subset E) with -
     ipureintro
     exact Or.inl (by rw [h]; rfl)
   | none =>

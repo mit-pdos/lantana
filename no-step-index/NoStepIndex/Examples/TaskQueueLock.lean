@@ -40,12 +40,12 @@ exist, is `client3E q l c`; its interface is
   against the union (`pwp_worker`), linked with the two handles as the rest of the program is.
   `main3_of_link` does this once, for any way of linking clients with the two handles.
 * **Linking in both orders**, from the same client proofs (the worker and the client part) and
-  the two implementations (`queue_implements`, `lock_implements`), with no new proof about either
+  the two implementations (`queue_implements`, `Lock.implements`), with no new proof about either
   library's code. Both give a closed judgment at every level `b` above the rank `r` of the two
   invariants.
   - Sequentially (`link_seq`, so `main3_spec_seq`): the queue first, with the first-order lock
     passing through as the residual interface (`CallSpec.pwp_link_residual`), then the lock
-    (`CallSpec.pwp_link_implements`). This is `lock_pass_link` of `Examples/Lock.lean`, as it is:
+    (`CallSpec.pwp_link_implements`). This is `Lock.pass_link` of `Examples/Lock.lean`, as it is:
     its client interface is the interface of the union of the call specifications, to which
     `queue_implements` is moved by `CallSpec.Implements.congr_client`, and the client's weakest
     precondition by `CallSpec.gwp_iface_union`. The domain `(cut r ∪ nspace r Nq) ∪ nspace r Nl`
@@ -94,7 +94,7 @@ open HeapLangNotation
 open TaskQueue (QBase QProp Cfg QIface acquireV releaseV putV runTaskV initV queueCalls
   queueIface taskWp isQueue pwp_put pwp_runTask pwp_worker init_spec_of_worker queue_implements)
 open Lock (newLockV incrV lockIface isLock counterRes fits_counterRes pwp_incr pwp_acquire
-  pwp_release newLock_spec isLock_alloc lock_implements lock_pass_link)
+  pwp_release newLock_spec isLock_alloc)
 
 /-! ## The program -/
 
@@ -206,7 +206,7 @@ variable [InvGS I QBase U] {r b : I} {Nq Nl : Name → Prop} {q l : Val} {c : Lo
 /-- **Sequential linking.** First the queue, whose implementation is for clients against the
 union (`queue_implements`, its client interface rewritten by `CallSpec.Implements.congr_client`),
 with the first-order lock passing through as the residual interface; then the lock: this is
-`lock_pass_link` of `Examples/Lock.lean`. The domain `(cut r ∪ nspace r Nq) ∪ nspace r Nl` of the
+`Lock.pass_link` of `Examples/Lock.lean`. The domain `(cut r ∪ nspace r Nq) ∪ nspace r Nl` of the
 result is in the cut at every level `b` above `r` (`pwp_weaken`); the namespaces of the two
 invariants need not be disjoint. -/
 theorem link_seq (h : r < b) {e : Exp} {Φ : Val → QProp I U} :
@@ -214,7 +214,7 @@ theorem link_seq (h : r < b) {e : Exp} {Φ : Val → QProp I U} :
       pwpAt r (qlIface r q l c) ⊥ (cut r) e Φ ⊢ pwpAt b ∅ ⊥ (cut b) e Φ := by
   have hS : NSet.Subset (NSet.union (NSet.union (cut r) (nspace r Nq)) (nspace r Nl)) (cut b) :=
     fun k hk => hk.elim (union_cut_nspace_subset_cut h k) (nspace_subset_cut h k)
-  have hl := lock_pass_link (C₁ := queueCalls r q) (R := isQueue r Nq q (qlIface r q l c))
+  have hl := Lock.pass_link (C₁ := queueCalls r q) (R := isQueue r Nq q (qlIface r q l c))
     (e := e) (Φ := Φ) (N := Nl) (E := cut r)
     (CallSpec.Implements.congr_client CallSpec.union_iface_le CallSpec.iface_union_le
       queue_implements)
@@ -229,14 +229,14 @@ theorem link_seq (h : r < b) {e : Exp} {Φ : Val → QProp I U} :
   iexact Hwp
 
 /-- **Simultaneous linking.** The queue and the lock at once, both implementations for clients
-against the union (`queue_implements`, `lock_implements`): `CallSpec.pwpAt_link_union`, into a
+against the union (`queue_implements`, `Lock.implements`): `CallSpec.pwpAt_link_union`, into a
 judgment at every level `b` above `r`, against every composable interface and at every
 hypothesis. The namespaces of the two invariants need not be disjoint. -/
 theorem link_union (h : r < b) {J' : QIface I U} [J'.Composable] {X : Cfg I U → QProp I U} {e : Exp}
     {Φ : Val → QProp I U} :
     iprop(isQueue r Nq q (qlIface r q l c) ∗ isLock r Nl l (counterRes c)) ∗
       pwpAt r (qlIface r q l c) ⊥ (cut r) e Φ ⊢ pwpAt b J' X (cut b) e Φ :=
-  CallSpec.pwpAt_link_union h queue_implements lock_implements (union_cut_nspace_subset_cut h)
+  CallSpec.pwpAt_link_union h queue_implements Lock.implements (union_cut_nspace_subset_cut h)
 
 end Link
 

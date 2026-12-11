@@ -126,7 +126,7 @@ instance isNode_persistent {l : Loc} : Persistent (isNode N l Φ) := by
 instance isNext_persistent {nxt : Val} : Persistent (isNext N nxt Φ) := inferInstance
 
 /-- The handle of a node with payloads of rank `r` has rank `Rank.succ r`. -/
-instance HasRank.isNode {l : Loc} {t : I} [RankEq (Rank.succ r) t] :
+instance hasRank_isNode {l : Loc} {t : I} [RankEq (Rank.succ r) t] :
     HasRank (NodeInvariants.isNode N l Φ) t := by
   unfold NodeInvariants.isNode; exact inferInstance
 

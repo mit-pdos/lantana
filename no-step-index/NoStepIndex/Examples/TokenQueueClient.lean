@@ -66,8 +66,7 @@ open ToVal (ofVal)
 open HeapLangNotation
 open Closures (FBase FProp Cfg FIface fnTok fnIface pwp_fn_create TableFits fn_adequacy)
 open TaskQueue (acquireV releaseV putV runTaskV initV waitV flagInv wait_spec)
-open Lock (isLock newLockV newLock_spec isLock_alloc counterRes gwp_acquire gwp_release
-  lock_callable)
+open Lock (isLock newLockV newLock_spec isLock_alloc counterRes gwp_acquire gwp_release)
 open TokenQueue (tqContent isTQ put_spec runTask_spec init_spec)
 
 /-! ## Programs -/
@@ -174,7 +173,7 @@ theorem decr_create (hr : Rank.zero < r) {q : Val} {x lk c : Loc} :
       iintro Hp
       hl_pures
       iapply pwp_seq
-      iapply gwp_acquire (lock_callable h0) h0
+      iapply gwp_acquire (Lock.callable h0) h0
       isplitl []
       · iexact Hlk
       iintro ⟨%j, Hc⟩
@@ -188,7 +187,7 @@ theorem decr_create (hr : Rank.zero < r) {q : Val} {x lk c : Loc} :
       iintro Hc
       hl_pures
       iapply pwp_seq
-      iapply gwp_release (lock_callable h0) h0
+      iapply gwp_release (Lock.callable h0) h0
       isplitl []
       · iexact Hlk
       isplitl [Hc]

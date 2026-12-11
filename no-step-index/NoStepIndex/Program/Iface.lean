@@ -315,12 +315,6 @@ instance Iface.composable_union {J₁ J₂ : Iface PROP Nm Expr Val} [h₁ : J�
   ctx_frame ctx _ F W E e Ψ Φ := sep_or_right.1.trans
     (or_mono (h₁.ctx_frame ctx F W E e Ψ Φ) (h₂.ctx_frame ctx F W E e Ψ Φ))
 
-omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
-/-- An interface with no operation at a value has none. -/
-theorem iface_not_value [J.NotValue] {W : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm}
-    {v : Val} {Φ : Val → PROP} : J W (E, ofVal v, Φ) ⊢ False :=
-  Iface.NotValue.not_value W E v Φ
-
 section maskMono
 
 variable [J.MaskMono] {E E' : NSet Nm} {e : Expr} {Φ : Val → PROP}

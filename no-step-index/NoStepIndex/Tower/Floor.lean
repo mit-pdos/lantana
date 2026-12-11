@@ -18,7 +18,7 @@ registries from `s` on. The truncation is a morphism below the identity, so the 
 **Laws.** The floor commutes, as an equivalence, with `∧`, `∨`, `∀`, `∃`, `∗`, `<pers>`,
 `<affine>` and `□` (`floor_and`, `floor_or`, `floor_forall`, `floor_exists`, `floor_sep`,
 `floor_persistently`, `floor_affinely`, `floor_intuitionistically`), and is the identity on
-exactly what fits (`floor_of_fits`, `fits_iff_floor_eq`; `floor_emp`, `floor_pure`, `floor_true`,
+exactly what fits (`floor_of_fits`, `Fits.iff_floor_eq`; `floor_emp`, `floor_pure`, `floor_true`,
 `floor_idem`). With `→` and `-∗` it
 commutes in one direction only: `floor s (P -∗ Q) ⊢ floor s P -∗ floor s Q` (`floor_wand`,
 `floor_imp`). The converse fails, and not only because the right-hand side need not fit: a wand
@@ -30,7 +30,7 @@ argument cannot see (`floor_wand_converse_fails`: for the enabled token of a cel
 **The class of stored propositions** (`floor_iff_exists`): `floor s Q` is
 `∃ P, ⌜Fits s P ∧ (P ⊢ Q)⌝ ∗ P`, a resource that fits at `s` with a closed entailment to `Q`.
 
-**Proof mode.** `floor s` is a modality (`modality_floor`) whose action on both contexts is
+**Proof mode.** `floor s` is a modality (`modalityFloor`) whose action on both contexts is
 `.forall (FitsBelow s)`: `imodintro` on a goal `floor s Q` leaves the goal `Q` when every
 hypothesis, spatial or intuitionistic, has a rank `≤ s` found by instance search (`HasRank` and
 `RankLe`, `Tower/RankLe.lean`), and fails otherwise; the user clears the others first. A
@@ -105,7 +105,7 @@ theorem floor_of_fits (hP : Fits s P) : floor s P = P := lift_repr hP
 
 /-- A proposition fits at `s` exactly when it is its own floor at `s`: the propositions that fit
 at `s` are the fixed points of the floor. -/
-theorem fits_iff_floor_eq : Fits s P ↔ floor s P = P :=
+theorem Fits.iff_floor_eq : Fits s P ↔ floor s P = P :=
   ⟨floor_of_fits, fun h => h ▸ fits_floor⟩
 
 theorem floor_mono (h : P ⊢ Q) : floor s P ⊢ floor s Q :=
@@ -132,7 +132,7 @@ theorem floor_idem : floor s (floor s P) = floor s P := floor_of_fits fits_floor
 
 /-- The floor at `s` is an interior operator for entailment: monotone (`floor_mono`),
 deflationary (`floor_elim`) and idempotent (`floor_idem`). Its fixed points are the propositions
-that fit at `s` (`fits_iff_floor_eq`). -/
+that fit at `s` (`Fits.iff_floor_eq`). -/
 theorem isInteriorOperator_floor (s : I) :
     Lattice.IsInteriorOperator (floor s : IProp I B U → IProp I B U) :=
   ⟨fun _ _ h => floor_mono h, fun _ => floor_elim, fun _ => floor_idem⟩
@@ -282,7 +282,7 @@ theorem Fits.intuitionisticallyIf {p : Bool} (h : Fits s P) : Fits s iprop(□?p
 /-- **The floor modality** of the proof mode: introduced on a context whose hypotheses all fit
 below `s`, found by instance search (`FitsBelow`), on both the spatial and the intuitionistic
 context. -/
-def modality_floor (s : I) : Modality (IProp I B U) (IProp I B U) where
+def modalityFloor (s : I) : Modality (IProp I B U) (IProp I B U) where
   M := floor s
   action _ := .forall (FitsBelow s)
   spec _ := fun _ hP => floor_intro hP.fits.intuitionisticallyIf .rfl
@@ -292,7 +292,7 @@ def modality_floor (s : I) : Modality (IProp I B U) (IProp I B U) where
 
 /-- `imodintro` on the goal `floor s Q`. -/
 instance fromModal_floor (io : InOut) (s : I) (P : IProp I B U) :
-    FromModal io (modality_floor s) True (floor s P) (floor s P) P where
+    FromModal io (modalityFloor s) True (floor s P) (floor s P) P where
   from_modal _ := .rfl
 
 /-- `imod H` strips the floor of a hypothesis, keeping it intuitionistic if it was. -/
