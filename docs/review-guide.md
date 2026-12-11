@@ -359,15 +359,14 @@ The generic part of the layer moved to `Lantana/Temporal`. What stays is adapted
 events, crashed threads and declared fairness assumptions. The crash registry is new: four files of
 about 1,850 lines. Guarantees conclude trace properties, so the layer has no trace specification:
 the five rows of the files on step-indexed trace predicates, trace specifications and until chains
-say "not in the development". The layer also has `GuaranteeAtInfer.lean`, the inference of
-guarantees at a rank (`GuarOfAt`, `IntoGuarAt`; `docs/port-without-step-indexing.md`, §4).
+say "not in the development".
 
 Judgment: read the statements of `Adequacy/Temporal.lean` and `Adequacy/Safety.lean`, the new rules
 of `TemporalFormulaRules.lean`, and `CrashRegistry/` in full. Skim the files whose remark reports
 renames.
 
 Tests: `LantanaTest/TrProp.lean`, `ModelAlloc.lean`, `Guarantee.lean`, `GuaranteeInfer.lean`,
-`GuaranteeAtInfer.lean`, `GuaranteeSaved.lean`, `TemporalFormula.lean`, `TraceCore.lean`, `TraceRules.lean`,
+`GuaranteeSaved.lean`, `TemporalFormula.lean`, `TraceCore.lean`, `TraceRules.lean`,
 `TraceRun.lean`, `StatementForms.lean`, and the end-to-end tests `Events/`, `Crash/`, `CrashRegistry/` and
 `CrashGroup/`.
 
@@ -392,7 +391,7 @@ Tests: `LantanaTest/TrProp.lean`, `ModelAlloc.lean`, `Guarantee.lean`, `Guarante
 | `TemporalFormulaRules.lean` | +797 −237 |  | +10 −18 | Thirty-five new rules, most in three forms (`untilIGuar`, `untilI`, `finallyI`). Access to an assigned until and the record of a discharged one. Discharge with the invariant open, for one until, a set and a forest (`untilIGuar_discharge_opened_forest`). An until taken apart into its share and its persistent part (`untilIGuar_split`, `untilIGuarPers_*`); the crash registry stands on this group. |
 | `Adequacy/Safety.lean` | +333 −103 |  | +18 −23 | Safety with crashed threads: no thread is ever stuck, and a terminated initial thread satisfies its postcondition (`Cfg.IfTermVal`). New: `lwp_adequacy_temporal_safety`, `lwp_adequacy_temporal_notStuck`, and a form `_si_late` of each theorem. |
 | `CrashRegistry/Basic.lean` | new +1143 |  | +12 −46 | The registry: one always formula for each group of threads that one step can crash together. `Spec` and `Readings`, allocation, registration, opening, and the guarantee. The largest new file of the layer; read with `docs/crash-registry.md`. |
-| `GuaranteeInfer.lean` | +172 −208 |  | +3 −3 | Guarantees are inferred at a rank in the development (`GuarOfAt`, `IntoGuarAt`; `docs/port-without-step-indexing.md`, §4). In the ranges: renames of the inference instances and of the examples (`ex_*` to `example_*`), and an instance for the facts of the state and the events. |
+| `GuaranteeInfer.lean` | +172 −208 |  | +3 −3 | The inference of guarantees at a rank: `GuarOfAt s P G` infers `G` from the shape of `P` and `IntoGuarAt s P G` checks a given `G`, with `RankLe` side conditions at the temporal formulas (`RankLe.closed` at closed worlds; `docs/port-without-step-indexing.md`, §4), and the examples. In the ranges: renames of the inference instances and of the examples (`ex_*` to `example_*`), and an instance for the facts of the state and the events. |
 | `TrSpecModel.lean` | +38 −38 |  | +6 −6 | Not in the development. In the ranges: one rename, and `ModelGS Idx` followed. |
 | `CrashRegistry/Crash.lean` | new +270 |  | +12 −30 | The crash of a group. The killer holds `members γ js`. `crash_acc` takes the nodes and the promises' shares out of the opened registry, and `crash` discharges the whole forest in one model update. `crash_open`, `crash_close` and `crash_close_si` are the shapes around a step. |
 | `CrashRegistry/Operations.lean` | new +431 |  | +7 −13 | The members' operations on an opened registry: `promise_create`, `promise_create_true`, `promise_discharge`, `promise_discharge_drop`, `promise_discharge_mupd`, `promise_acc`, `promise_move`, `member_add`, `member_end`. |
@@ -665,9 +664,8 @@ The tests also have files that the ranges did not change: the closed world of th
 (`Cameras.lean`) and closed worlds (`ClosedWorld.lean`), loops by coinduction (`Coind.lean`,
 `HeapLang/Loops.lean`), the judgment against an interface (`Interface.lean`,
 `HeapLang/FlagInterface.lean`), the trace layer (`TraceCore.lean`, `TraceRules.lean`,
-`TraceRun.lean`), guarantee inference at a rank (`GuaranteeAtInfer.lean`), saved guarantees at a
-world with saved labels (`GuaranteeSaved.lean`), and a use of the task queue by a client that is
-not reentrant (`HeapLang/TaskQueueUse.lean`).
+`TraceRun.lean`), saved guarantees at a world with saved labels (`GuaranteeSaved.lean`), and a
+use of the task queue by a client that is not reentrant (`HeapLang/TaskQueueUse.lean`).
 
 `agent/machine` removes the tests of the `RocqLantana` aliases from the eight test files that had
 them, and the Rocq file names from their headers.
@@ -723,7 +721,7 @@ Judgment: the tests worth reading as specifications are the end-to-end ones: `Ev
 | `TrSpec.lean` | new +71 |  |  | Now `TrProp.lean`. Trace properties: existentials elaborate over small types and over larger universes. |
 | `TrSpecModel.lean` | +80 −56 |  | +1 −1 | Now `ModelAlloc.lean`. The model at the closed world of `LantanaTest/Cameras.lean` over HeapLang: its allocation at ghost names, over the interpretation of the world. |
 | `Guarantee.lean` | +11 −9 |  |  | Temporal guarantees: small uses of the rules and of the canonical trace property. |
-| `GuaranteeInfer.lean` | +7 −5 |  |  | Guarantee inference. Follows the event, crash and fairness parameters of `TrSpec` and the rename of `TrSpec.ex` to `TrSpec.exists`. |
+| `GuaranteeInfer.lean` | +7 −5 |  |  | Guarantee inference at a rank. In the ranges: follows the event, crash and fairness parameters of `TrSpec` and the rename of `TrSpec.ex` to `TrSpec.exists`. |
 | `TemporalFormula.lean` | +59 −8 |  |  | The temporal formulas: `iinv` on an `alwaysI`, fractions of an until, inferred guarantees, and axiom checks. `agent/machine` adds the opening of a set of untils and of a set of finallys at the namespaces `N₀.@k`, by `untilI_acc_assigned_set_ndot` and `finallyI_acc_assigned_set_ndot`. |
 | `Events/Lang.lean` | new +203 |  | +1 −0 | A language whose steps emit events: one thread, the counter, over a state `n`. A step emits the event `n`, except every third step. No value, no crash, no declared assumption. |
 | `Events/Run.lean` | new +103 |  | +1 −0 | Runs of the counter in the thread system of runs: `run es₀` is a behavior and is fairly scheduled, and a run that records a wrong event is not a behavior. |

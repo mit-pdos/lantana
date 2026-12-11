@@ -17,7 +17,7 @@ schedules and fairness counters in `docs/temporal.md`.
 | `Trace/GuaranteeRec.lean` | the guarantees of fixpoints of trace properties (§1) |
 | `Trace/GuaranteeSaved.lean` | guarantees stored by name, at a world with saved propositions (§1) |
 | `Trace/TemporalFormulaRun.lean` | the check `reg_check`, the loops, the guarantees of the formulas (§3) |
-| `Trace/GuaranteeAtInfer.lean` | the inference of guarantees at a rank (§3) |
+| `Trace/GuaranteeInfer.lean` | the inference of guarantees at a rank (§3) |
 | `Trace/TemporalFormulaRules.lean` | the rules of the formulas (§4) |
 | `Trace/Adequacy/Temporal.lean`, `Safety.lean` | the adequacy theorems (§5.1, §5.5) |
 | `Trace/Adequacy/Alloc.lean` | the ghost state that adequacy allocates (§5.2) |
@@ -250,7 +250,7 @@ at that rank certify the formula's own entry.
 Their canonical forms follow (`guarAt_alwaysI`, and the forms from a valid guarantee of the
 contents, `guarAt_alwaysI_valid`, `guarAt_untilI_valid`, …), each also at the rank found for the
 formula (`guar_alwaysIGuar`, `guar_alwaysI_valid`, …).  The instances of `GuarOfAt` and
-`IntoGuarAt` (`Trace/GuaranteeAtInfer.lean`) infer the guarantee of a formula from its shape,
+`IntoGuarAt` (`Trace/GuaranteeInfer.lean`) infer the guarantee of a formula from its shape,
 with the rank comparisons as `RankLe` side conditions (`docs/port-without-step-indexing.md`,
 §4).  A formula has the rank one above its content, so `Rank.lt_succ _` discharges the rank
 premise: `guar_alwaysI_valid (Rank.lt_succ _)`.
