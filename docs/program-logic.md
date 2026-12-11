@@ -3,10 +3,10 @@
 The program logic of Lantana is a weakest precondition `lWP` for one thread of a language with a
 thread pool, in which every step pays for the obligations of the thread.  This note describes
 the configurations, their steps and the runs with their events, one step of `lWP`, its
-coinduction hypotheses and its evaluation contexts, the ranks of propositions and the domain of
-the invariants that an update may open, the judgment over a cut of that domain for
-specifications stored in invariants, the lifting lemmas, HeapLang's laws, and the tactics that
-take HeapLang's steps.  What a step does to the
+coinduction hypotheses and its evaluation contexts, the ranks of propositions and the invariant
+state, the floor for specifications stored in invariants, the judgment against an interface, the
+lifting lemmas, HeapLang's laws, and the tactics that take HeapLang's steps.  What a step does to
+the
 obligation model (the rounds, the nodes of crashed threads) is described in `docs/model.md`,
 §4–§5.
 
@@ -17,9 +17,8 @@ obligation model (the rounds, the nodes of crashed threads) is described in `doc
 | `ProgramLogic/HistoryInterp.lean` | the ghost history, the state interpretation (§2) |
 | `ProgramLogic/WeakestPre.lean` | `lWP`, its step `lwp.step`, coinduction, its rules (§2) |
 | `ProgramLogic/Coind.lean` | the tactic `lwp_coind` (§2) |
-| `BaseLogic/IProp.lean`, `BaseLogic/FUpd.lean`, `BaseLogic/Invariants.lean` | propositions and their ranks, the interpretation and the domain of the invariants, invariants (§2.2) |
-| `ProgramLogic/Cut.lean`, `CutLift.lean` | the judgment over a cut, its rank, its lifting (§2.3) |
-| `Trace/CutReg.lean`, `Trace/RegistryCut.lean` | the judgment over a cut that registers, the registry over a cut (§2.3) |
+| `BaseLogic/IProp.lean`, `BaseLogic/FUpd.lean`, `BaseLogic/Invariants.lean` | propositions, their ranks and the floor, the invariant state, invariants (§2.2, §2.3) |
+| `ProgramLogic/Interface.lean`, `ProgramLogic/Call.lean` | the judgment against an interface, specifications of operations, linking (§2.4) |
 | `ProgramLogic/Lifting.lean`, `EctxLifting.lean`, `OwnedActions.lean` | the lifting lemmas (§3) |
 | `HeapLang/Instances.lean` | HeapLang as a language, its class instances (§4) |
 | `HeapLang/PrimitiveLaws.lean` | HeapLang's ghost state, the token, the primitive laws (§4) |
@@ -165,7 +164,17 @@ loop cannot prove itself without running.  `lwp_coind_le` states `g ≤ g'` as a
 which `lwp_hyp_mono` restates the judgments of the context at `g'` in a nested loop;
 `lwp_coind_gen` and `lwp_coind_gen_le` let the thread and the mask vary along the family.
 `lwp_coind_plain` is the coinduction of the greatest fixed point for the plain `lWP`: a family
-that steps into itself or into `lWP` is below `lWP`.
+that steps into itself or into `lWP` is below `lWP`.  These rules are proved from two at the Lean
+level, whose hypothesis on `g'` is an entailment: `lwp_cofix`, for a family `l` of arguments, and
+`lwp_cofix_indexed`, for the configurations `(i x, E x, e x, Φ x)` under `I x`:
+
+```lean
+theorem lwp_cofix_indexed {A : Type _} {I : A → IProp GF} {i : A → ThreadId} {E : A → CoPset}
+    {e : A → Expr} {Φ : A → Val → IProp GF}
+    (h : ∀ g' : lwp.Hyp Expr Val GF, g ≤ g' → (∀ x, I x ⊢ g' (i x, E x, e x, Φ x)) →
+      ∀ x, I x ⊢ lWP⟨r, g'⟩ (e x) @ s; (i x); (E x) {{ Φ x }})
+    (x : A) : I x ⊢ lWP⟨r, g⟩ (e x) @ s; (i x); (E x) {{ Φ x }}
+```
 
 The tactic `lwp_coind as IH generalizing %x` (`ProgramLogic/Coind.lean`) applies
 `lwp_coind_le` to a goal `lWP⟨r, g₀⟩ e …`: the spatial context and the generalized variables
@@ -248,7 +257,7 @@ cycle of a machine, would then need an argument about the whole language (for `c
 another expression reads the heap), and a language need not have one.  With declared contexts,
 a law is about its own step, and a language chooses the contexts it binds at.
 
-### 2.2 Ranks and the domain of the invariants
+### 2.2 Ranks and the invariant state
 
 The propositions `IProp GF` are those of the model of `no-step-index/` at a world signature
 `GF : WorldSig` (`BaseLogic/IProp.lean`): a rank order `GF.I`, the cameras of the ghost state
@@ -263,152 +272,125 @@ instance of their own (search does not unfold a `def`).  `IPropAt GF r` is the t
 propositions that fit at `r`, `{P : IProp GF // Fits r P}`: a ranked statement quantifies over
 these, not over `IProp GF`.
 
-An invariant `inv N P` holds a proposition of some rank `r` (`[HasRank P r]`), and its handle is
-one rank above, at `Rank.succ r` (`HasRank.inv`), so that no invariant can hold itself.  Opening
-it gives its body (`inv_acc`), and allocating and opening it need the rank `r` in the domain
-(`BaseLogic/Invariants.lean` exports the library's rules, stated at an invariant state `G`, here
-`InvDomain.invGS`, whose `InDomain G r` comes from `InDomain GF r` below):
+The floor `floor s P` (`no-step-index/NoStepIndex/Tower/Floor.lean`, exported into `Lantana` by
+`BaseLogic/IProp.lean`) is the greatest proposition below `P` that fits at `s`.  It has rank `s`
+(`HasRank.floor`), `floor_elim : floor s P ⊢ P`, and a context that fits at `s` and entails `P`
+entails its floor:
 
 ```lean
-theorem inv_acc {E : CoPset} {N : Namespace} {P : IProp I B U} [HasRank P r] [InDomain G r]
-    (hsub : ↑N ⊆ E) : ⊢ inv N P ={E, E \ ↑N}=∗ P ∗ (P ={E \ ↑N, E}=∗ True)
+theorem floor_intro (hΓ : Fits s Γ) (h : Γ ⊢ P) : Γ ⊢ floor s P
 ```
 
-The invariant state of a world is two classes (`BaseLogic/FUpd.lean`).  `InvGS GF` is the
-interpretation of the application labels, which propositions may depend on.  `InvDomain GF` is
-*the invariant domain*: the names of the invariants that world satisfaction holds, and so that a
-fancy update may open; only updates and judgments take it.  `InvDomain.full` holds every name,
-`InvDomain.cut b` the names of the ranks below `b`.  `FullDomain GF` says that every name is in
-the domain, as for a closed program, and `InDomain GF r` that the names of rank `r` are; the
-first gives the second (`FullDomain.inDomain`), and a rank below `b` is in the cut at `b`
-(`InDomain.cut_of_lt`).  An update over a cut lifts to every domain that contains the cut
-(`fupd_lift_cut`, and `fupd_lift_cut_bracket` for an update that opens to the empty mask, runs
-a middle part and closes again).
+In the proof mode `floor s` is a modality (`modalityFloor`): `imodintro` on a goal `floor s P`
+leaves `P` when every hypothesis fits below `s` (`FitsBelow s P`, from `HasRank P r` and
+`RankLe r s`, `no-step-index/NoStepIndex/Tower/RankLe.lean`), and `imod H` turns a hypothesis
+`floor s P` into `P`.  `RankLe a b` compares two ranks by instance search.
 
-So a statement takes `[InvGS GF]` where its propositions contain records or temporal formulas
-(`docs/adequacy.md`), and nothing for forest predicates, points-to and `inv`; `[InvDomain GF]`
-in addition where it states an update, `lWP` or a triple; and `[FullDomain GF]`, or
-`[InDomain GF r]` for the ranks it needs, where it opens or allocates an invariant.  A
-proposition is the same inside a cut and outside it (`LantanaTest/CutPredicates.lean`).
-Adequacy's premise binds a domain with `[FullDomain GF]` (`docs/adequacy.md`, §5.1).
+An invariant `inv N P` holds a proposition of some rank `r` (`[HasRank P r]`), and its handle is
+one rank above, at `Rank.succ r` (`HasRank.inv`), so that no invariant can hold itself: the
+handle does not fit at `r` (`not_fits_inv`), and its floor at `r` is `False` (`floor_inv`).
+Opening it gives its body: for `↑N ⊆ E`, `inv_acc` proves
+`⊢ inv N P ={E, E \ ↑N}=∗ P ∗ (P ={E \ ↑N, E}=∗ True)` (`BaseLogic/Invariants.lean` exports the
+library's rules, `no-step-index/NoStepIndex/Mask/Invariants.lean`).
+
+The invariant state of a world is the class `InvGS GF` (`BaseLogic/FUpd.lean`), the
+interpretation of the application labels, which propositions may depend on.  The instance of
+`BaseLogic/FUpd.lean` gives the library's `NoStepIndex.InvGS` from it, with world satisfaction
+over every name, so an update may open every invariant whose name is in its mask.  A statement
+takes `[InvGS GF]` where it states an update, `lWP` or a triple, or where its propositions
+contain records or temporal formulas (`docs/adequacy.md`), and nothing for forest predicates,
+points-to and `inv`.
 
 The program logic's own propositions have small ranks: the state interpretation has rank zero,
 since it holds no invariant (`StateInterpRank`), hence so has the history interpretation
-(`historyInterp_hasRank`), and so has the postcondition of forked threads (`ForkPostRank`).  The
-judgment over a cut asks for both classes (§2.3); the temporal formulas and the guarantees ask
-for the first (`docs/adequacy.md`).
+(`historyInterp_hasRank`), so that a guarantee has a rank (`docs/adequacy.md`).
 
-### 2.3 Specifications stored in invariants: the judgment over a cut
+### 2.3 Specifications stored in invariants: the floor
 
 A specification stored in an invariant, such as a task that one thread leaves for another, must
-have a rank.  The plain `lWP` has none: its updates run over world satisfaction at the whole
-domain, where they may open any invariant, and its temporal layer holds the registry, which
-holds formulas of every rank.  The judgment over a cut has one (`ProgramLogic/Cut.lean`):
+fit at the rank of the invariant's body.  The judgment `lWP` fits at no rank: its updates may
+open any invariant, and its temporal layer holds the registry, which holds formulas of every
+rank.  It is stored as its floor.  The task of the handoff cell
+(`HeapLang/Examples/Handoff.lean`) is the judgment `lWP` of `f a` with a fixed postcondition,
+`taskAt ℓt μ f a K`, and the cell stores its floor at the task rank `rt`:
 
 ```lean
-def lwpCut [InvGS GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF] (b : GF.I)
-    (s : Stuckness) (i : ThreadId) (E : CoPset) (e : Expr) (Φ : Val → IProp GF) : IProp GF :=
-  letI : InvDomain GF := InvDomain.cut b
-  letI := TemporalInterp.empty (Expr := Expr) (State := State) (Event := Event) (GF := GF)
-  lWP e @ s; i; E {{ Φ }}
+def isTask (ℓ : Layer) (f a : Val) (K : OblIds) : IProp GF :=
+  iprop(∃ ℓt : Layer, ⌜ℓt < ℓ⌝ ∧ ∃ μ : Measure, floor rt (taskAt ℓt μ f a K))
 ```
 
-It is the plain `lWP` over the domain cut at `b`, which opens only invariants of ranks below
-`b`, with the temporal layer that holds nothing (`TemporalInterp.empty`), so that it registers no
-temporal formula.  It takes no domain: it is the same proposition whatever the domain around
-it.  Where the state interpretation and the postcondition of forked threads have rank zero, it
-fits at every rank `t ≥ b` at which its postcondition fits (`fits_lwpCut`), and instance search
-finds its rank, the maximum of `b` and the rank of the postcondition (`lwpCut_hasRank`).  A
-specification `□ (P -∗ lwpCut b s i E e Φ)` thus has the largest of `b` and the ranks of `P`
-and `Φ`, and an invariant holding it is one rank above (`LantanaTest/LwpCut.lean`,
-`spec_hasRank`).
+The floor fits at `rt` whatever the judgment opens or registers, so the task runs at the
+invariant state and the temporal layer of the thread that runs it, and the task's private
+resources are inside the floor.  The sender proves it by `imodintro`, which leaves the judgment
+as the goal when every hypothesis has a rank at most `rt` (`HandoffClient.isTask_set`); the
+receiver eliminates it with `imod` and runs the judgment with `lwp_plain` and `lwp_wand`.  A
+specification needs no special form to be stored: the task of `HandoffClient` is proved from
+`Flag.set_spec`, and that of `HandoffFlagStableClient` from `FlagStable.set_spec`, which
+registers a temporal formula.  A task cannot hold the handle of the invariant that stores it:
+the handle has rank `Rank.succ rt` and does not fit at `rt` (`not_fits_inv`).
 
-`lwpCut_eq` and `lwpCut_unfold` unfold it, and `lwpCut_wand` and `lwpCut_mono` weaken its
-postcondition.  The tactic `lwp_cut` enters the cut in a proof: it unfolds every judgment over
-the same cut to `lWP` and makes `InvDomain.cut b` and `TemporalInterp.empty` the local
-instances, so that the rules and tactics of `lWP` apply.  A specification stated at any domain
-and any temporal layer, with `InDomain GF r` for the ranks it opens, is used inside the cut at
-`b` for those `r < b` (`InDomain.cut_of_lt`).  `Flag.set_spec` is stated so, with ranks zero and
-one, and `LantanaTest/LwpCut.lean` turns it into a task over a cut, stores the task in an
-invariant, takes it out and runs it (`setTask`, `set_task`, `set_task_run`, `init_set_task`).
+So a task that puts its successor into the queue it is taken from cannot hold the queue's
+handle.  The task queue stores a task as the floor at `r` of its judgment in a family `X`
+(`Task.isTask r X ℓ f a K`, `HeapLang/Examples/Task.lean`), and its tasks are client code
+against the interface of its own `putTask` (§2.4).
 
-A judgment over the cut runs over every domain that contains the cut, at every temporal layer
-(`ProgramLogic/CutLift.lean`):
+### 2.4 A library as an interface
+
+An interface `J : lwp.Iface Expr Val GF` (`ProgramLogic/Interface.lean`) is a monotone operator
+on the families of judgments `lwp.Hyp Expr Val GF`: `J.op X (i, E, e, Φ)` says that thread `i`
+at the mask `E` runs `e`, an operation of `J`, whose precondition holds and whose continuation
+is in `X`.  The judgment against `J` steps by a step of the program or by an operation of `J`,
+up to the closure of `lWP`:
 
 ```lean
-theorem lwp_lift_cut (hb : NSet.Subset (NoStepIndex.cut b) D.dom) {s : Stuckness}
+def lwpI (s : Stuckness) (J : lwp.Iface Expr Val GF) (r g : lwp.Hyp Expr Val GF) :
+    lwp.Hyp Expr Val GF :=
+  Lattice.gpaco (preI s J) lwp.clo r g
+```
+
+`lwpI s ∅ r g` is `lWP⟨r, g⟩` (`lwpI_empty`), and `lwp.client s J := lwpI s J ⊥ ⊥` is client
+code against `J`.  A client is proved with the rules and tactics of `lWP` at `lWP⟨X, X⟩` with
+`X = lwpI s J r g` (`lwp_lwpI_self_apply`), and its loops by `lwpI_cofix` and
+`lwpI_cofix_indexed`.  Interfaces form a lattice (`∅`, `∪`, `≤`), and `lwp.Iface.Sub J J'` finds
+by instance search that `J` is part of `J'`.  The unfolding, the inversions at a value,
+`lwp_coind_plain` and adequacy hold only at `∅`.
+
+An operation is given by its specification `C : lwp.CallSpec Expr Val GF`
+(`ProgramLogic/Call.lean`): the arguments `C.Arg`, the call `C.call a`, the masks `C.mask a E`, a
+precondition `C.pre X a i` in which the family `X` stands for client code, and a postcondition
+`C.post a i v`.  `C.iface` is the interface with the one operation, and a call at any interface
+that contains it is a rule of the judgment where clients are proved:
+
+```lean
+theorem lwp_call (C : lwp.CallSpec Expr Val GF) [C.iface.Sub J] (a : C.Arg) (hE : C.mask a E) :
+    C.pre (lwpI s J g g) a i ⊢ (∀ v, C.post a i v -∗ Φ v) -∗
+      lWP⟨lwpI s J r g, lwpI s J r g⟩ (C.call a) @ s; i; E {{ Φ }}
+```
+
+Linking turns client code against `J` with a persistent `R` into client code against `J'` when
+every operation of `J` with `R` is implemented against `J'` (`lwpI_link`, and `lwpI_link_union`
+for a union).  At `J' = ∅` client code becomes the plain `lWP`:
+
+```lean
+theorem lwpI_link_closed {J : lwp.Iface Expr Val GF} [Persistent R]
+    (hlink : ∀ a, R ∗ J.op (lwp.client s J) a ⊢
+      lwpI s ∅ ⊥ (lwp.sepHyp R (lwp.client s J)) a)
     {i : ThreadId} {E : CoPset} {e : Expr} {Φ : Val → IProp GF} :
-    lwpCut b s i E e Φ ⊢ lWP e @ s; i; E {{ Φ }}
+    R ∗ lwp.client s J (i, E, e, Φ) ⊢ lWP e @ s; i; E {{ Φ }}
 ```
 
-Each step is lifted as one bracket of masks (`fupd_lift_cut_bracket`, `lwp_step_lift_cut_layer`),
-and so is the model update of a value (`mupd_lift_cut_layer`); the model updates over a cut have
-ranks and lift as the fancy update does (`BaseLogic/Model/Cut.lean`).  The general lift,
-`lwp_lift_cut_layer`, takes a judgment over the cut at a temporal layer `Tc` to the domain's
-layer when that layer opens by a basic update to `Tc` and a frame and closes back from them;
-`lwp_lift_cut` is its instance with the empty layer and the whole layer as the frame.
-`lwp_lift_cut_full` is the lift under `[FullDomain GF]`, `lwp_lift_cut_wand` runs the judgment
-with the postcondition of its receiver at any coinduction hypotheses, and `lwpCut_lift_cut`
-moves it to a larger cut.  `LantanaTest/LwpCutLift.lean` takes a judgment stored beside an
-exclusive token out once, and runs a persistent one twice.
+`C.Implements s R X` says that under `R` the plain judgment proves the triple of `C` at the
+family `X`, and `lwp.CallSpec.Implements.link` discharges the obligation of `lwpI_link` for
+`C.iface` with it.
 
-**A stored task that registers.**  A task that registers temporal formulas is a judgment over
-a cut with the registry over the cut as its temporal layer (`Trace/CutReg.lean`):
-
-```lean
-def lwpCutReg [InvGS GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF] (b : GF.I)
-    (s : Stuckness) (i : ThreadId) (E : CoPset) (e : Expr) (Φ : Val → IProp GF) : IProp GF :=
-  letI : InvDomain GF := InvDomain.cut b
-  letI := regTemporalInterpCut (Expr := Expr) (State := State) (Event := Event) (GF := GF) b
-  lWP e @ s; i; E {{ Φ }}
-```
-
-The registry over the cut, `regStateCut b` (`Trace/RegistryCut.lean`), holds the registry's
-list with the interpretations of its entries of rank below `b`, and half of a base: a position
-of the list after which every entry has a rank below `b`.  So it has rank `b`
-(`regStateCut_hasRank`), and it registers the entries below `b`.  Before a step of a lifted
-judgment the full layer moves the base to the end of the list and hands out the registry over
-the cut (`regStateFull_open`), keeping the other half of the base and the interpretations of the
-existing entries as the frame (`regCutFrame`); after the step the two halves of the base agree,
-every new entry is below `b`, and the full layer is restored (`regStateFull_close`).  Instance
-search finds the rank of `lwpCutReg`, the maximum of `b` and the rank of the postcondition
-(`lwpCutReg_hasRank`), as for `lwpCut`.
-
-The class `TemporalRegister` (`Trace/TemporalFormula.lean`) says that a temporal layer registers
-the entries of every rank in the domain: the full layer does at every domain
-(`regTemporalInterp_register`), the registry over a cut at its cut
-(`regTemporalInterpCut_register`).  A specification stated at any temporal layer with
-`[TemporalRegister …]` and `InDomain GF r` for its ranks is so used inside the cut; the tactic
-`lwp_cut_reg` enters `lwpCutReg` with these instances.  `FlagStable.set_spec` is stated so, and
-`LantanaTest/LwpCutReg.lean` stores it as a task (`setTask`, `set_task`), runs it at the full
-domain (`set_task_run`) and uses the guarantee of the invariant it registered there
-(`guar_set_flag`).
-
-```lean
-theorem lwp_lift_cut_reg (hb : NSet.Subset (NoStepIndex.cut b) D.dom) {Φ : Val → IProp GF} :
-    lwpCutReg b s i E e Φ ⊢ lWP e @ s; i; E {{ Φ }}
-
-theorem lwpCut_lwpCutReg {c : GF.I} (hcb : c ≤ b) {Φ : Val → IProp GF} :
-    lwpCut c s i E e Φ ⊢ lwpCutReg b s i E e Φ
-```
-
-`lwp_lift_cut_reg` is the instance of `lwp_lift_cut_layer` that opens the full layer as above,
-so it runs the task at the full temporal layer; `lwp_lift_cut_reg_wand` and
-`lwp_lift_cut_reg_full` are its forms as for `lwpCut`.  This is the limit of the registering
-judgment: its own layer is the registry over a cut, not the full layer, so it cannot lift a
-judgment that registers, only one that registers nothing (`lwpCut_lwpCutReg`, from
-`lwp_lift_cut` at the registry over the cut).
-
-**Storing a fact in place of a judgment.**  A judgment over a cut cannot open the invariant
-that stores it, so a task that puts its successor into the queue it is taken from cannot be
-stored this way.  The task queue stores no judgment (`HeapLang/Examples/Task.lean`,
-`TaskQueue.lean`): it stores the task's resource and the pure fact that the task is in a class
-of tasks, which fits at every rank.  The class is the greatest fixed point of a contract: the
-resource fits at the queue's rank `r`, and the task's triple, a plain `lWP` triple at the
-ambient domain and temporal layer, is valid from the permission to put tasks of the class.  The
-handoff's tasks are judgments over a cut (`Handoff.taskAt rt`, an `lwpCutReg rt`); the task
-queue's are of the class `queueTasks r ql ℓ`, closed tasks by `Task.taskClass_of_closed` and a
-reentrant family by `Task.taskClass_coind` (`TaskQueueClient.decrReentrant_mem`).
+The task queue (`HeapLang/Examples/TaskQueue.lean`) has specifications for every family `X` of
+tasks (`isTaskQueueOf r X ql γ ℓ`).  `putCall r ql ℓ` is `putTask` as an operation, whose
+precondition does not hold the queue's handle; the queue's tasks are client code against it,
+`taskQ r ql ℓ`, and `taskQ_link` runs them with the handle `isTaskQueue r ql γ ℓ` as the `R` of
+the link.  A task that puts its successor calls `putTask` by `lwp_call`, and the reentrant task
+of `TaskQueueClient` is client code at every argument by `lwpI_cofix_indexed`
+(`decrReentrant_taskQ`).  The ticket lock is an interface too (`TicketLock2Iface.lean`), with a
+client and a contended client proved against it and linked.
 
 ## 3. The lifting lemmas
 
