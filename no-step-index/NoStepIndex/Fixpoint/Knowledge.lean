@@ -558,8 +558,8 @@ law* says that if every claim of `x` takes a plain step into the relative judgme
 step of the relative judgment from itself is a plain judgment under every guarded hypothesis
 that contains the relative judgment. Then the relative judgment of a consistent `x` is a plain
 judgment, and every claim of `x` takes a plain step into the plain judgment. (In the program
-logic the licence law of a knowledge of claims is `Claims.Consistent.impl`, and the conclusion
-is `Claims.Consistent.pwp_close`, by linking.) -/
+logic the licence law of a knowledge of claims is `Claims.Consistent.wpStep_iface`, and the
+conclusion is `Claims.Consistent.pwp_close`, an instance of this theorem.) -/
 theorem Consistent.sound {St St₀ clo : L → P → P} {val : L → P → L} {x : L}
     (hSt : Monotone (St x)) (hSt₀ : Monotone (St₀ x)) (hclo : Monotone (clo x))
     (hval : Monotone (val x))
