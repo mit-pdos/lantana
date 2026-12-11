@@ -84,6 +84,9 @@ theorem not_le : ¬a ≤ b ↔ b < a := ⟨fun h => (le_or_lt a b).resolve_left 
 
 theorem le_succ (a : I) : a ≤ succ a := le_of_lt (lt_succ a)
 
+/-- A rank is below the successor of its successor. -/
+theorem lt_succ_succ (a : I) : a < succ (succ a) := lt_trans (lt_succ a) (lt_succ (succ a))
+
 theorem lt_succ_iff : a < succ b ↔ a ≤ b :=
   ⟨fun h => not_lt.mp fun h' => lt_irrefl a (lt_of_lt_of_le h (succ_le_of_lt h')),
    fun h => lt_of_le_of_lt h (lt_succ b)⟩
