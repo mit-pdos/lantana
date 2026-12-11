@@ -55,6 +55,9 @@ open ToVal (ofVal)
 `mask c`; its postcondition `post G c` and the decoder `dec G` of world satisfaction depend on
 the knowledge `G`, the family of what the holders of the claims hold. -/
 structure Claims (PROP : Type _) (Nm K Expr Val C : Type _) where
+  -- A family of claims of a development is best defined as an `abbrev`: the rules below state
+  -- their goals with the projections (`A.dec G`, `A.expr c`), which the proof mode and the
+  -- tactics of the language see through only when the family unfolds.
   /-- The decoder at a knowledge. -/
   dec : (C → PROP) → K → PROP
   /-- The mask of a claim. -/
@@ -139,8 +142,11 @@ theorem valid_of_pure_step [Inhabited State] {e' : Expr} (h : A.expr c -ᵖ-> e'
   (wpPre_pure_step (W := fun a => pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2)
     h).trans fupd_intro
 
+variable (A) in
 /-- **Running a claim**, against an interface that contains "run a claim" at `G`, at all
-hypotheses: from `G c`, the expression of `c` returns values that satisfy its postcondition. -/
+hypotheses: from `G c`, the expression of `c` returns values that satisfy its postcondition.
+(The family is explicit: `A.gwp_run hJ hE hv`. Elaboration would otherwise look for it by
+unifying the expression of the goal with `?A.expr ?c`.) -/
 theorem gwp_run {J' : Iface PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP}
     {E : NSet Nm} {Φ : Val → PROP} (hJ : (A.runSpec G).iface ≤ J')
     (hE : NSet.Subset (A.mask c) E) (hv : toVal (A.expr c) = none) :
@@ -155,13 +161,14 @@ theorem gwp_run {J' : Iface PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val →
   · iexact HG
   · iexact HΦ
 
+variable (A) in
 /-- Running a claim at its own postcondition. -/
 theorem gwp_run_post {J' : Iface PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP}
     {E : NSet Nm} (hJ : (A.runSpec G).iface ≤ J') (hE : NSet.Subset (A.mask c) E)
     (hv : toVal (A.expr c) = none) :
     G c ⊢ gwp S (A.dec G) J' r g E (A.expr c) (A.post G c) :=
   (sep_emp.2.trans (sep_mono_right (forall_intro fun _ => wand_intro emp_sep.1))).trans
-    (gwp_run hJ hE hv)
+    (A.gwp_run hJ hE hv)
 
 /-- **Why validity has a guard.** Against the interface of the knowledge `G`, a claim of `G`
 whose expression is not a value satisfies the weakest precondition of its own expression, by
@@ -171,7 +178,7 @@ closed. (The paper's consistency asks that related functions *beta-reduce* to re
 expressions for the same reason.) -/
 theorem pwp_of_claim (hv : toVal (A.expr c) = none) :
     G c ⊢ pwp S (A.dec G) (A.iface J G) ⊥ (A.mask c) (A.expr c) (A.post G c) :=
-  gwp_run_post Iface.le_union_left (NSet.Subset.refl _) hv
+  A.gwp_run_post Iface.le_union_left (NSet.Subset.refl _) hv
 
 /-! ## Closing -/
 

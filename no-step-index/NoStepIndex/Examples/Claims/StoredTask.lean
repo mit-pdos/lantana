@@ -87,10 +87,10 @@ interface is closed by hand. No step-index and no later modality appear anywhere
   with the projections of the family (`(tasks b).dec G`, `(tasks b).iface ∅ G`). With
   `def tasks`, `imod cellInv_acc` in `storeSelf_isTask` does not see the update at
   `dec (cellDec G)` as one of the goal ("is not a modality").
-* *Running a claim by the licence needs the family.* `Claims.gwp_run_post hJ …` times out
-  without `(A := tasks …)`: the expression `hl(v(&t) #())` is matched against `?A.expr ?c` before
-  the family is known from `hJ`. The introduction rules take the family as their first explicit
-  argument and need nothing.
+* *The rules take the family explicitly.* `Claims.gwp_run_post` and the introduction rules have
+  the family of claims as their first explicit argument (`(tasks b).gwp_run_post hJ …`):
+  elaboration would otherwise look for it by matching the expression `hl(v(&t) #())` against
+  `?A.expr ?c`, and times out.
 * *Closure values are the definitions only up to unfolding.* After `hl_pures` the program's
   closure is the literal value `hl_val(λ _, (!#l) #())`, and `iexact`/`iapply` do not unfold
   `knotV`; `rw [← knotV_def]` folds it.
@@ -263,7 +263,7 @@ theorem gwp_run_cell {G : Val → TProp I} {J : Iface (TProp I) (IName I) Exp Va
     cellInv N r l ⊢ gwp (cut (Rank.succ r)) (dec (cellDec G)) J r' g' (cut (Rank.succ r))
       hl((!#l) #()) (fun _ => iprop(True)) :=
   gwp_run_cell_of fun _ =>
-    Claims.gwp_run_post (A := tasks (Rank.succ r)) hJ (NSet.Subset.refl _) rfl
+    (tasks (Rank.succ r)).gwp_run_post hJ (NSet.Subset.refl _) rfl
 
 /-- Running the content of the cell, at the decoder of the development, against the empty
 interface: the content is a task (`isTask_pwp`). -/

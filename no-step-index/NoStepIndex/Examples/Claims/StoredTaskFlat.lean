@@ -28,11 +28,8 @@ the floor and the claims at a level (`StoredTask`, `NoStepIndex/Tower/Claims.lea
 
 ## What was awkward
 
-As in `StoredTask`:
-
-* `Claims.gwp_run_post` times out without `(A := tasks S)` (in `gwp_run_cell`);
-* `invU_alloc` and `invU_acc` need the label functor and the decoder given (`(U := TU)`,
-  `(D := …)`). -/
+As in `StoredTask`: `invU_alloc` and `invU_acc` need the label functor and the decoder given
+(`(U := TU)`, `(D := …)`). -/
 
 noncomputable section
 
@@ -100,7 +97,7 @@ theorem gwp_run_cell {G : Val → TProp I} {J : Iface (TProp I) (IName I) Exp Va
     (hS : NSet.Subset (nspace r N) S) (hJ : ((tasks S).runSpec G).iface ≤ J)
     {r' g' : NSet (IName I) × Exp × (Val → TProp I) → TProp I} :
     cellInv N r l ⊢ gwp S (dec (cellDec G)) J r' g' S hl((!#l) #()) (fun _ => iprop(True)) :=
-  gwp_run_cell_of hS fun _ => Claims.gwp_run_post (A := tasks S) hJ (NSet.Subset.refl _) rfl
+  gwp_run_cell_of hS fun _ => (tasks S).gwp_run_post hJ (NSet.Subset.refl _) rfl
 
 /-- The knot is a task, from the handle of the cell. -/
 theorem knot_isTask (hS : NSet.Subset (nspace r N) S) : cellInv N r l ⊢ isTask S (knotV l) :=
