@@ -294,9 +294,9 @@ Opening it gives its body: for `↑N ⊆ E`, `inv_acc` proves
 library's rules, `no-step-index/NoStepIndex/Mask/Invariants.lean`).
 
 The invariant state of a world is the class `InvGS GF` (`BaseLogic/FUpd.lean`), the
-interpretation of the application labels, which propositions may depend on.  The instance of
-`BaseLogic/FUpd.lean` gives the library's `NoStepIndex.InvGS` from it, with world satisfaction
-over every name, so an update may open every invariant whose name is in its mask.  A statement
+interpretation of the application labels, which propositions may depend on.  The instance
+`InvGS.toTower` gives the library's `NoStepIndex.InvGS` from it, with world satisfaction over
+every name, so an update may open every invariant whose name is in its mask.  A statement
 takes `[InvGS GF]` where it states an update, `lWP` or a triple, or where its propositions
 contain records or temporal formulas (`docs/adequacy.md`), and nothing for forest predicates,
 points-to and `inv`.

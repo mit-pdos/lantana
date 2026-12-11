@@ -43,10 +43,10 @@ under an update (`not_inv_covariant`, `NoStepIndex/Examples/InvNotCovariant.lean
 propositions agree exactly: `savedProp k P ∗ savedProp k Q ⊢ ⌜P = Q⌝` (`savedProp_agree`).
 
 **The invariant state.** `InvGS GF` (`Lantana/BaseLogic/FUpd.lean`) is the interpretation of the
-application labels. The instance of `Lantana/BaseLogic/FUpd.lean` gives the library's
-`NoStepIndex.InvGS` from it. World satisfaction ranges over every name. Masks stay `CoPset` and
-namespaces stay `Namespace`. A mask stands for the names whose local part it contains, at every
-rank (`Mask.names`).
+application labels. The instance `InvGS.toTower` gives the library's `NoStepIndex.InvGS` from
+it. World satisfaction ranges over every name. Masks stay `CoPset` and namespaces stay
+`Namespace`. A mask stands for the names whose local part it contains, at every rank
+(`Mask.names`).
 
 **Updates.** `BIFUpdate` has no instance: with `◇ P` equal to `True`, its law `except0` would give
 `True ⊢ |={E₁,E₂}=> P`. Only `FUpd` is instantiated, for the notation. The laws are those of
@@ -61,7 +61,7 @@ soundness `fupd_soundness_emp` (from `⊢ |={⊤}=> ⌜φ⌝`, `φ`).
 universe for ranks, base and labels, and the fuel camera lives in `Type 2`, so the closed worlds
 of the examples (`ExGF`, `ToyGF`) are `WorldSig.{2}`, at the ranks `Ordinal.{1}`. Finite ranks
 are compared by `rank_decide`, by `WorldSig.closed.RankValue` and, in guarantee inference, by
-`RankLe.closed`.
+`RankLe.closed` (all in `Lantana/BaseLogic/ClosedWorld.lean`).
 
 The library is described in `no-step-index/README.md` and, briefly, in
 `docs/stratified-model-and-anchored-fixed-points-digest.md`. The trace layer's design is in
@@ -738,9 +738,9 @@ Measured at the head of the port against `e26bde2`, from the repository root.
 
 | | `e26bde2` | port |
 |---|---|---|
-| Lean files, lines in `Lantana/`, `LantanaTest/` | 276, 87637 | 292, 90554 |
-| Lean files, lines in `no-step-index/NoStepIndex/` | 54, 19552 | 74, 24648 |
-| `omit` lines in `Lantana/`, `LantanaTest/` | 112 | 205 |
+| Lean files, lines in `Lantana/`, `LantanaTest/` | 276, 87637 | 290, 90032 |
+| Lean files, lines in `no-step-index/NoStepIndex/` | 54, 19552 | 74, 24413 |
+| `omit` lines in `Lantana/`, `LantanaTest/` | 112 | 207 |
 | `%inferInstance` | 0 | 208 |
 | `iloeb` | 44 | 0 |
 | `lwp_coind as` | 0 | 24 |
@@ -754,8 +754,8 @@ Every file under `Lantana/` is imported by the root, and `lake test` builds ever
 
 | Paths | Files | Lines |
 |---|---|---|
-| `Lantana`, `LantanaTest` and their root files | 226 | +19639/−16714 |
-| `no-step-index` | 76 | +5599/−445 |
+| `Lantana`, `LantanaTest` and their root files | 224 | +19145/−16743 |
+| `no-step-index` | 76 | +5364/−445 |
 | `scripts` | 3 | +31/−13 |
 
 The commands for the first table, at the port (at `e26bde2`, the same through `git ls-tree` and
