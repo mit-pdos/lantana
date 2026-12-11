@@ -105,6 +105,7 @@ import NoStepIndex.Examples.Library.TaskQueue
 import NoStepIndex.Examples.Library.TaskQueueClient
 -- Examples: Claims
 import NoStepIndex.Examples.Claims.StoredTask
+import NoStepIndex.Examples.Claims.StoredTaskFlat
 import NoStepIndex.Examples.Claims.StoredTaskTotal
 -- Examples: Compose
 import NoStepIndex.Examples.Compose.MixedFixpoint
