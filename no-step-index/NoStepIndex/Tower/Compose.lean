@@ -57,10 +57,10 @@ namespace NoStepIndex
 open Iris Iris.BI Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 
-universe u
+universe u v
 
 section
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
 
 /-! ## Interfaces that preserve fitting -/
 

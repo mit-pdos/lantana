@@ -25,7 +25,7 @@ noncomputable section
 namespace NoStepIndex
 open Iris Iris.BI Registry
 
-universe u
+universe u v
 
 /-! ## Domains -/
 
@@ -45,7 +45,7 @@ end domains
 
 section decoder
 
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
   {D D' : (r : I) → U (Carrier B U r) → IProp I B U} {S : NSet (IName I)} {r b : I}
 
 /-- Over a domain below `b`, the decoders of two interpretations that agree on the application
@@ -74,7 +74,7 @@ end decoder
 
 section subWorld
 
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
   {D D' : (r : I) → U (Carrier B U r) → IProp I B U} {d : Label I B U → IProp I B U}
   {r b b' : I} {N : Name → Prop}
 

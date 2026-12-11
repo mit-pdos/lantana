@@ -49,7 +49,7 @@ noncomputable section
 namespace NoStepIndex
 open Iris Iris.BI ORA Registry
 
-universe u
+universe u v
 
 /-! ## Namespaces of a rank -/
 
@@ -130,7 +130,7 @@ theorem nspace_subset_cut_diff (h : r < b) (hrs : r ≠ s) :
 end nspace
 
 section
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
 
 /-! ## Invariants with a native body -/
 
@@ -397,7 +397,7 @@ end
 
 /-- The interpretation of the application labels of the development: the one decoder that every
 judgment of the development uses. -/
-class InvGS (I : Type u) [Rank I] (B : Type u) [UCMRA B] (U : Type u → Type u) where
+class InvGS (I : Type u) [Rank I] (B : Type v) [UCMRA B] (U : Type (max u v) → Type (max u v)) where
   /-- The interpretation of the application labels. -/
   interp : (r : I) → U (Carrier B U r) → IProp I B U
   /-- The interpretation is stratified: an application label of rank `r` fits at
@@ -408,7 +408,8 @@ attribute [instance] InvGS.stratified
 
 section level
 
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u} [InvGS I B U]
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
+  [InvGS I B U]
   {N : Name → Prop} {P : IProp I B U} {E : NSet (IName I)} {r b : I}
 
 /-- Allocation at a level: the body `P`, of a rank `r` below the level `b`, gives the invariant

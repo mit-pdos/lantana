@@ -45,10 +45,10 @@ noncomputable section
 namespace NoStepIndex
 open Iris Iris.BI
 
-universe u
+universe u v
 
 section
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
 
 variable (I B U) in
 /-- A block for the labels of the signature `V`, open in the ambient signature `U`: for each rank
@@ -56,7 +56,7 @@ variable (I B U) in
 interpretation of all the labels of `U` of rank `r`, monotone and preserving fitting at
 `Rank.succ r`. (Open blocks of several libraries combine by a sum,
 `NoStepIndex/Tower/Signature.lean`; a block is an open block for all the labels, `Block`.) -/
-structure SubBlock (V : Type u → Type u) where
+structure SubBlock (V : Type (max u v) → Type (max u v)) where
   /-- The operator of rank `r`. -/
   op : (r : I) → (U (Carrier B U r) → IProp I B U) → V (Carrier B U r) → IProp I B U
   /-- The monotonicity certificate: each operator is monotone in the candidate, pointwise. -/

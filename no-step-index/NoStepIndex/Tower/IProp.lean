@@ -11,13 +11,13 @@ invariant names, labels, cuts, and what it means for a resource to live below a 
 namespace NoStepIndex
 open Iris
 
-universe u
+universe u v
 
 section
-variable (I : Type u) [Rank I] (B : Type u) [UCMRA B] (U : Type u → Type u)
+variable (I : Type u) [Rank I] (B : Type v) [UCMRA B] (U : Type (max u v) → Type (max u v))
 
 /-- The propositions of the tower: predicates on the whole world. -/
-abbrev IProp : Type u := Pred (World I B U)
+abbrev IProp : Type (max u v) := Pred (World I B U)
 
 /-- An invariant name: a rank and a name local to that rank. -/
 abbrev IName : Type u := I × Name
@@ -25,7 +25,7 @@ abbrev IName : Type u := I × Name
 /-- A label: a rank `r` and, at that rank, either a raw predicate on the world below `r`
 (native storage) or an application label in `U (Carrier B U r)` (interpreted by a decoder), which
 may carry raw predicates on the world below `r`. -/
-abbrev Label : Type u := (r : I) × LabelAt B U r
+abbrev Label : Type (max u v) := (r : I) × LabelAt B U r
 
 end
 
@@ -42,7 +42,7 @@ theorem cut_mono {a b : I} (h : a ≤ b) : NSet.Subset (cut a) (cut b) :=
 end
 
 section
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
 
 /-- The resource `a` lives below rank `r`: it is the unit at every registry of rank not below
 `r`. Ownership of such a resource only observes the world below `r`. -/

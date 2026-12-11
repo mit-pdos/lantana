@@ -42,13 +42,13 @@ namespace NoStepIndex
 open Iris Iris.BI ORA Pred
 open ORA (core pcore unit)
 
-universe u
+universe u v
 
 /-! ## Updates of one cell, and of the base -/
 
 section Cell
 
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
 
 namespace World
 
@@ -104,7 +104,7 @@ end Cell
 
 section Resources
 
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
 
 /-- Name `i` of rank `r` is registered with the label `c` (a label of rank `r`). -/
 def tagAt (r : I) (i : Name) (c : LabelAt B U r) : IProp I B U :=
@@ -220,7 +220,7 @@ end Resources
 
 section Instance
 
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
 
 /-- A label is persistent. -/
 instance tagAt_persistent (r : I) (i : Name) (c : LabelAt B U r) :
@@ -363,7 +363,7 @@ end Instance
 
 section LivesBelow
 
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
 
 /-- A world of unit base whose registries are units from rank `b` on lives below `b`. -/
 private theorem ofRegs_livesBelow_of_unit {b : I} {f : (r : I) → Name → Cell (LabelAt B U r)}
@@ -392,7 +392,7 @@ end LivesBelow
 
 section Adequacy
 
-variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {U : Type u → Type u}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
 
 /-- The initial resource of a run over the domain `S`: the base `b`, every name of `S`
 unregistered, and the enabled tokens of all of `S`. -/
@@ -400,7 +400,7 @@ def initW (b : B) (S : NSet (IName I)) : World I B U :=
   World.base b • (pendW S NSet.empty • enW S)
 
 /-- An unregistered name with its enabled token is valid. -/
-private theorem cell_fresh_op_en_valid {K : Type u} : ✓ (Cell.fresh • Cell.en : Cell K) :=
+private theorem cell_fresh_op_en_valid {K : Type _} : ✓ (Cell.fresh • Cell.en : Cell K) :=
   ⟨trivial, trivial, trivial⟩
 
 /-- The initial resource is valid if its base is. -/
