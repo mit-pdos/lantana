@@ -159,7 +159,7 @@ end Predicates
 
 section Updates
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF]
 
 /-- The base model update `|=[n]=>m P` at position `n`: rounds that may change the obligations
 and the witnesses and add fairness witnesses. -/
@@ -198,7 +198,7 @@ scoped macro_rules
   | `(|=[$n]=>m $P) => `(mupdBase $n iprop($P))
 
 section
-variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF]
+variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [InvGS GF]
   [ModelGS Idx GF]
 
 /-- The fancy model update `|={E₁,∅}=> |=[n]=>m |={∅,E₂}=> P` at position `n`. -/
@@ -418,7 +418,7 @@ instance Fair.outcomes_hasRank (mv : Idx → CounterMove) (Rf : FairWitIds) :
 Their structural rules, used by the program logic to prove the rules of `lWP`. -/
 
 section Base
-variable [InvGS GF] [InvDomain GF]
+variable [InvGS GF]
 
 theorem mupdBase_intro (n : Nat) (P : IProp GF) : P ⊢ |=[n]=>m P := by
   rw [mupdBase_unfold]; exact Model.mupd_intro n P
@@ -459,7 +459,7 @@ end Base
 /-! ## The model update: the three core rules (the rest is derived) -/
 
 section ModelUpdate
-variable [InvGS GF] [InvDomain GF] [TemporalGS Expr State Event GF]
+variable [InvGS GF] [TemporalGS Expr State Event GF]
   [StateInterp Expr State Event GF]
   [TemporalInterp Expr State Event GF]
 
@@ -571,18 +571,16 @@ theorem Wit.cred_split (k : OblId) (a₀ a₁ : Fuel) :
 /-! ## Invariants over obligations -/
 
 section FUpd
-variable [InvGS GF] [D : InvDomain GF]
+variable [InvGS GF]
 
 theorem Obl.inv_alloc_assigned (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF)
-    {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r]
-    [InDomain GF r] :
+    {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r] :
     ⊢@{IProp GF} Obl.assigned k (Qp.half 1) -∗ P ={E}=∗ Obl.inv N k P R := by
   rw [Obl.assigned_unfold, Obl.inv_unfold]
   exact Model.OPreds.oblInv_alloc_assigned E N k P R
 
 theorem Obl.inv_alloc_discharged (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF)
-    {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r]
-    [InDomain GF r] :
+    {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r] :
     ⊢@{IProp GF} Obl.discharged k -∗ R ={E}=∗ Obl.inv N k P R := by
   rw [Obl.discharged_unfold, Obl.inv_unfold]
   exact Model.OPreds.oblInv_alloc_discharged E N k P R
@@ -594,7 +592,7 @@ def Obl.variant (k : OblId) (P R : IProp GF) : IProp GF :=
 
 theorem Obl.inv_acc (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF)
     {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r]
-    [InDomain GF r] (hN : ↑N ⊆ E) :
+    (hN : ↑N ⊆ E) :
     Obl.inv N k P R ⊢ |={E, E \ ↑N}=> Obl.variant k P R ∗
       (Obl.variant k P R ={E \ ↑N, E}=∗ True) := by
   unfold Obl.variant
@@ -741,7 +739,7 @@ position `n` (`…_mupdBase`), which runs where only the state interpretation is
 (`lwp_stateInterp_mupd`), and as a model update derived from it. -/
 
 section ForestOperations
-variable [InvGS GF] [InvDomain GF] [TemporalGS Expr State Event GF]
+variable [InvGS GF] [TemporalGS Expr State Event GF]
   [StateInterp Expr State Event GF]
   [TemporalInterp Expr State Event GF]
 
@@ -947,7 +945,7 @@ end ForestOperations
 /-! ## Physical steps -/
 
 section Physical
-variable [InvGS GF] [InvDomain GF]
+variable [InvGS GF]
 
 /-- A step of thread `i` at the moves `mv` burns one unit of fuel of each obligation of the bill
 of `i`, gives one credit for each live witness in `R`, counts the grants among the counts `c`
@@ -1056,7 +1054,7 @@ theorem Fair.counts_of_ofair (c : FunMap Idx Nat) :
     Model.OFair.counts c ⊢@{IProp GF} Fair.counts c := by
   rw [Fair.counts_unfold]
 
-variable [InvGS GF] [InvDomain GF]
+variable [InvGS GF]
 
 /-- `Model.mupd_run` through the interface. -/
 theorem mupdBase_modelInterp_run (n : Nat) (γ : ThreadId → Fuel → Fuel)
@@ -1080,7 +1078,7 @@ theorem mupdBase_read (n : Nat) (P : IProp GF) :
   rw [mupdBase_unfold]
   exact Model.mupd_read n P
 
-omit [InvGS GF] [InvDomain GF] in
+omit [InvGS GF] in
 open Iris.Std LawfulPartialMap in
 /-- A live obligation is assigned in the model. -/
 theorem Obl.assigned_modelInterp_lookup (k : OblId) (q : Qp) (h : List Model.MEvent) (i : Nat)
@@ -1094,7 +1092,7 @@ theorem Obl.assigned_modelInterp_lookup (k : OblId) (q : Qp) (h : List Model.MEv
   iapply Model.osat_lookup_assigned Ω k _
   iframe Hs Ha
 
-omit [InvGS GF] [InvDomain GF] in
+omit [InvGS GF] in
 open Iris.Std LawfulPartialMap in
 /-- A discharged obligation is discharged in the model. -/
 theorem Obl.discharged_modelInterp_lookup (k : OblId) (h : List Model.MEvent) (i : Nat)

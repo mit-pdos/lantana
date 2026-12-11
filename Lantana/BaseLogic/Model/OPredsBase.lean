@@ -418,9 +418,9 @@ theorem witFuels_decr [OWitGS GF] (k : OblId) (ℓ : Layer) (α : Fuel)
 
 /-! ### Invariants over obligations -/
 
-theorem oblInv_alloc_assigned [InvGS GF] [InvDomain GF] (E : CoPset) (N : Namespace)
+theorem oblInv_alloc_assigned [InvGS GF] (E : CoPset) (N : Namespace)
     (k : OblId) (P R : IProp GF) {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂]
-    [RankEq (Rank.max r₁ r₂) r] [InDomain GF r] :
+    [RankEq (Rank.max r₁ r₂) r] :
     ⊢@{IProp GF} oblAssigned k (Qp.half 1) -∗ P ={E}=∗ oblInv N k P R := by
   unfold oblAssigned oblInv
   iintro ⟨#He, Ha⟩ HP
@@ -429,9 +429,9 @@ theorem oblInv_alloc_assigned [InvGS GF] [InvDomain GF] (E : CoPset) (N : Namesp
   iframe H
   iexact He
 
-theorem oblInv_alloc_discharged [InvGS GF] [InvDomain GF] (E : CoPset) (N : Namespace)
+theorem oblInv_alloc_discharged [InvGS GF] (E : CoPset) (N : Namespace)
     (k : OblId) (P R : IProp GF) {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂]
-    [RankEq (Rank.max r₁ r₂) r] [InDomain GF r] :
+    [RankEq (Rank.max r₁ r₂) r] :
     ⊢@{IProp GF} oblDischarged k -∗ R ={E}=∗ oblInv N k P R := by
   unfold oblDischarged oblInv
   iintro ⟨#He, #Hd⟩ HR
@@ -464,9 +464,9 @@ theorem oblVariant_eq' (k : OblId) (P R : IProp GF) :
     iright
     iframe
 
-theorem oblInv_acc [InvGS GF] [InvDomain GF] (E : CoPset) (N : Namespace) (k : OblId)
+theorem oblInv_acc [InvGS GF] (E : CoPset) (N : Namespace) (k : OblId)
     (P R : IProp GF)
-    {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r] [InDomain GF r]
+    {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r]
     (hN : ↑N ⊆ E) :
     oblInv N k P R ⊢@{IProp GF} |={E, E \ ↑N}=> oblVariant k P R ∗
       (oblVariant k P R ={E \ ↑N, E}=∗ True) := by

@@ -866,7 +866,7 @@ theorem nodes_split {js : List ThreadId} {R : OblMap (Tag × Parent)} {C : Paren
 /-! ## Opening and closing -/
 
 section Opening
-variable [StateInterpRank Expr State Event GF] [InvDomain GF] [FullDomain GF]
+variable [StateInterpRank Expr State Event GF]
   {S : Spec Expr State Event Tag s} {γ : Names} {E : CoPset}
 
 /-- The registry opened: the live registry with the link at its tags, or the dead state; the
@@ -1015,7 +1015,7 @@ theorem alloc (js : List ThreadId) :
     unfold kids
     iapply (bigSepM_initKids hjs (fun p K => ghost_map_elem γc (DFrac.own 1) p K)).1 $$ Hks
 
-variable [StateInterpRank Expr State Event GF] [InvDomain GF] [FullDomain GF]
+variable [StateInterpRank Expr State Event GF]
 
 /-- Registering a live registry with the link at its tags. -/
 theorem register {tags : OblMap Tag} :

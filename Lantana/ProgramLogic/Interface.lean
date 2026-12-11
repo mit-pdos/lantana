@@ -121,7 +121,6 @@ section Lwp
 
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
 variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [InvGS GF]
-  [InvDomain GF]
   [ModelGS Idx GF] [Fairness.Assumptions Idx Expr State]
 variable [Crash Expr State Event Val] [L : LantanaGS Expr State Event Val GF]
   [TemporalInterp Expr State Event GF]
@@ -492,7 +491,7 @@ section Link
 
 variable {s : Stuckness} {R : IProp GF}
 
-omit [InvGS GF] [InvDomain GF] in
+omit [InvGS GF] in
 private theorem sep_bigSepL_persistent [Persistent R] {l : List Expr}
     {Ψ : Nat → Expr → IProp GF} :
     R ∗ ([∗list] j ↦ x ∈ l, Ψ j x) ⊢ [∗list] j ↦ x ∈ l, iprop(R ∗ Ψ j x) := by
@@ -532,13 +531,13 @@ abbrev lwp.sepHyp (R : IProp GF) (X : lwp.Hyp Expr Val GF) : lwp.Hyp Expr Val GF
 private abbrev lwp.wandHyp (R : IProp GF) (Y : lwp.Hyp Expr Val GF) : lwp.Hyp Expr Val GF :=
   fun a => iprop(R -∗ Y a)
 
-omit [InvGS GF] [InvDomain GF] in
+omit [InvGS GF] in
 private theorem lwp.sepHyp_le_iff (X Y : lwp.Hyp Expr Val GF) :
     lwp.sepHyp R X ≤ Y ↔ X ≤ lwp.wandHyp R Y := by
   rw [Lattice.pi_le_iff_entails, Lattice.pi_le_iff_entails]
   exact ⟨fun h a => wand_intro (sep_comm.1.trans (h a)), fun h a => wand_elim_swap (h a)⟩
 
-omit [Fairness.Assumptions Idx Expr State] [InvGS GF] [InvDomain GF]
+omit [Fairness.Assumptions Idx Expr State] [InvGS GF]
   [Crash Expr State Event Val] L in
 /-- `R ∗ ·` commutes with bind (`R` persistent: it goes to the expression and to the
 continuation). -/

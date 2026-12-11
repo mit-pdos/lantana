@@ -22,7 +22,7 @@ Heap locations whose values satisfy an invariant, over Lantana's invariants. Thi
 Iris-Lean's `Iris.BI.Lib.InvHeap` re-instantiated over `Lantana.InvGS` and `Lantana.inv`: the same
 declarations and statements without the later, in namespace `Lantana`, with the class names of
 `docs/naming.md` §2 (`InvHeapGpreS`, `InvHeapGS`). The body of the invariant has the least rank
-(`instHasRankInvHeapInvP`), so the accessors take `InDomain GF Rank.zero`.
+(`instHasRankInvHeapInvP`).
 -/
 
 @[expose] public noncomputable section
@@ -103,7 +103,7 @@ open InvHeapGS
 section definitions
 
 variable {GF : WorldSig.{u}} {L V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H L]
-variable [InvGS GF] [InvDomain GF] [genHeapGS L V GF.G H] [InvHeapGS L V GF H]
+variable [InvGS GF] [genHeapGS L V GF.G H] [InvHeapGS L V GF H]
 
 @[reducible]
 def invHeapInvP : IProp GF := iprop%
@@ -111,7 +111,7 @@ def invHeapInvP : IProp GF := iprop%
     iOwn (E := InvHeapGpreS.invHeap) invHeapName (● toInvHeap h) ∗
     [∗map] l ↦ p ∈ h, ⌜p.2 p.1⌝ ∗ l ↦ p.1
 
-omit [InvGS GF] [InvDomain GF] in
+omit [InvGS GF] in
 instance instHasRankInvHeapInvP : HasRank (invHeapInvP (GF := GF) (L := L) (V := V)) Rank.zero := by
   unfold invHeapInvP; infer_instance
 
@@ -133,9 +133,9 @@ scoped notation:50 l:50 " ↦_" I:max "□" => invPointsTo l I
 section lemmas
 
 variable {GF : WorldSig.{u}} {L V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H L]
-variable [InvGS GF] [InvDomain GF] [InvHeapGS L V GF H]
+variable [InvGS GF] [InvHeapGS L V GF H]
 
-omit [InvGS GF] [InvDomain GF] in
+omit [InvGS GF] in
 theorem invPointsTo_get?_some (l : L) (h : H (V × (V → Prop))) (I : V → Prop) :
     l ↦_I □ -∗ iOwn (E := InvHeapGpreS.invHeap) invHeapName (● toInvHeap h) -∗
       ⌜∃ v I', get? h l = some (v, I') ∧ I = I'⌝ := by
@@ -146,7 +146,7 @@ theorem invPointsTo_get?_some (l : L) (h : H (V × (V → Prop))) (I : V → Pro
   obtain ⟨v, hh, -⟩ := singleton_inc_toInvHeap (auth_both_valid_discrete.mp hvalid).1
   exact ⟨v, I, hh, rfl⟩
 
-omit [InvGS GF] [InvDomain GF] in
+omit [InvGS GF] in
 theorem invPointsToOwn_get?_some (l : L) (v : V) (h : H (V × (V → Prop))) (I : V → Prop) :
     l ↦_I v -∗ iOwn (E := InvHeapGpreS.invHeap) invHeapName (● toInvHeap h) -∗
       ⌜∃ I', get? h l = some (v, I') ∧ I = I'⌝ := by
@@ -181,7 +181,7 @@ instance instHasRankInvHeapInv [genHeapGS L V GF.G H] :
   unfold invHeapInv
   infer_instance
 
-omit [InvGS GF] [InvDomain GF] in
+omit [InvGS GF] in
 theorem invPointsToOwn_inv (l : L) (v : V) (I : V → Prop) :
     l ↦_I v -∗ l ↦_I □ := by
   iintro Hl
@@ -190,7 +190,7 @@ theorem invPointsToOwn_inv (l : L) (v : V) (I : V → Prop) :
   refine (frag_inc_of_inc (singleton_inc_singleton_mono ?_))
   exact ⟨(some (.excl ⟨v⟩), toAgree ⟨I⟩), Prod.ext rfl Agree.idemp.symm⟩
 
-variable [genHeapGS L V GF.G H] [InDomain GF Rank.zero]
+variable [genHeapGS L V GF.G H]
 
 theorem invPointsTo_acc {E : CoPset} {l : L} {I : V → Prop} (hN : ↑invHeapN ⊆ E) :
     invHeapInv -∗ l ↦_I □ ={E, E \ ↑invHeapN}=∗
@@ -279,7 +279,7 @@ theorem invPointsToOwn_acc {E : CoPset} {l : L} {v : V} {I : V → Prop}
 end lemmas
 
 theorem invHeap_init (L V : Type _) {GF : WorldSig.{u}} {H : Type _ → Type _}
-    [LawfulFiniteMap H L] [DecidableEq L] [InvGS GF] [InvDomain GF] [InDomain GF Rank.zero]
+    [LawfulFiniteMap H L] [DecidableEq L] [InvGS GF]
     [genHeapGS L V GF.G H] [InvHeapGpreS L V GF H] (E : CoPset) :
     ⊢ |==> ∃ _ : InvHeapGS L V GF H, |={E}=> invHeapInv := by
   imod (iOwn_alloc (E := InvHeapGpreS.invHeap)

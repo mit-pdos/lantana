@@ -26,13 +26,12 @@ open scoped Lantana.Measure Lantana.TrProp
 open Iris.ProgramLogic (toVal Language PrimStep EvContext)
 open Iris.ProgramLogic.PrimStep (primStep)
 
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
   [TemporalGS Expr State Event GF] [ToyGS GF]
   {rh gh : lwp.Hyp Expr Val GF}
 
 /-! ## Namespaces -/
 
-omit [InvDomain GF] in
 /-- The global invariant on the events is apart from the invariant on what was sent and from the
 era's registry. -/
 theorem eventsN_subset_diff_sendN_regN (g : Nat) :
@@ -58,7 +57,7 @@ attempt of the loop head and then the pop, and the fuel of the witness's package
 for each credit. -/
 def deviceReserve : Measure := ℵ + ℵ * ▽
 
-omit [InvGS GF] [InvDomain GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+omit [InvGS GF] [TemporalGS Expr State Event GF] [ToyGS GF]
   [TemporalInterp Expr State Event GF] in
 /-- The reserve of the device's promise is a large unit and the fuel of a package. -/
 theorem fuel_deviceReserve (k : OblId) (ℓ : Layer) :
@@ -94,8 +93,6 @@ theorem dev_top_wit {kw : FairWitId} {e : Nat} {k : OblId} (α : Fuel) :
       iapply IH α₀ hlt c he $$ Hd Hw Hfu Hf
 
 end Round
-
-variable [FullDomain GF]
 
 /-- **The device's loop** at thread `i` of era `g`, with its promise `k`, `devPops m`, in its
 bill: each round reaches the pop arm on a fairness witness of `arm i`, and there the device

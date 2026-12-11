@@ -115,7 +115,7 @@ end ModelInterp
 
 section MUpd
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF]
 
 /-- The body of the model update: `P` now, or one round and then the update again; a round may
 add the fairness witnesses `new`, at fresh ids. -/
@@ -250,7 +250,7 @@ theorem mupd_read (n : Nat) (P : IProp GF) :
   iframe HM
   iapply mupd_intro n P $$ HP
 
-omit [InvGS GF] [InvDomain GF] in
+omit [InvGS GF] in
 /-- A snapshot of the current obligation `k`. -/
 theorem modelInterp_eventObl {h : List MEvent} {i : Nat} {Ω : Obligations} {W : Witnesses}
     {FW : FairWitMap (Idx × FairWitness)} {n tc : Nat} {crashed : ThreadId → Prop} {k : OblId}
@@ -260,7 +260,7 @@ theorem modelInterp_eventObl {h : List MEvent} {i : Nat} {Ω : Obligations} {W :
   iintro ⟨HH, -, -, -, -, -⟩
   iapply modelHistoryInterp_eventObl_now h i n Ω hk $$ HH
 
-omit [InvGS GF] [InvDomain GF] in
+omit [InvGS GF] in
 /-- What a snapshot says about the current model (`eventObl_modelHistoryInterp_lookup`). -/
 theorem modelInterp_eventObl_lookup (h : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) (j : Nat)
@@ -418,7 +418,7 @@ theorem modelInterp_alloc_names {GF : WorldSig} {Idx : Type} [ModelGpreS Idx GF]
 
 section Physical
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF]
 
 /-- The progress round of the scheduled thread `i`, at the moves `mv` of the assumptions: every
 obligation of `i` and every assigned witness progress strictly, and every fairness witness

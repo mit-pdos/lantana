@@ -23,11 +23,10 @@ token `own γ 1` cancels the invariant and gives `P` back (`cancel`).
 This file is Iris-Lean's `Iris.Instances.Lib.CInvariants` re-instantiated over `Lantana.InvGS` and
 Lantana's `inv`: the same declarations and statements without the later, in namespace
 `Lantana.CancelableInvariant`, with the original's names except `own_one_left` (Iris-Lean's
-`own_one_l`). The body has a rank (`HasRank P r`) in the domain (`InDomain GF r`); an allocation
-that chooses the body after the token takes the body's rank as a premise in the logic
-(`∀ Q r (_ : HasRank Q r), …`). `inv` records its body exactly, so there is no `cinv_iff`.
-The camera class `CInvG` is repeated, since Lantana does not import Iris-Lean's invariants; `own`
-and `cinv` do not take `[InvGS GF] [InvDomain GF]`.
+`own_one_l`). The body has a rank (`HasRank P r`); an allocation that chooses the body after the
+token takes the body's rank as a premise in the logic (`∀ Q r (_ : HasRank Q r), …`). `inv`
+records its body exactly, so there is no `cinv_iff`. The camera class `CInvG` is repeated, since
+Lantana does not import Iris-Lean's invariants; `own` and `cinv` do not take `[InvGS GF]`.
 -/
 
 @[expose] public noncomputable section
@@ -109,7 +108,7 @@ instance instPersistentCinv (N : Namespace) (γ : GName) (P : IProp GF) {r : GF.
 
 end CInv
 
-variable {GF : WorldSig.{u}} [InvGS GF] [InvDomain GF] [W : CInvG GF] {r : GF.I}
+variable {GF : WorldSig.{u}} [InvGS GF] [W : CInvG GF] {r : GF.I}
 
 theorem alloc_strong (P : GName → Prop) (HP : PredInfinite P) (E : CoPset) (N : Namespace) :
     ⊢@{IProp GF} |={E}=> ∃ γ, ⌜P γ⌝ ∗ own γ (1 : Qp) ∗
@@ -154,7 +153,7 @@ theorem alloc_cofinite (l : List GName) (E : CoPset) (N : Namespace) :
         Q ={E}=∗ cinv N γ Q :=
   alloc_strong (· ∉ l) (PredInfinite.not_mem l) E N
 
-theorem alloc (E : CoPset) (N : Namespace) (P : IProp GF) [HasRank P r] [InDomain GF r] :
+theorem alloc (E : CoPset) (N : Namespace) (P : IProp GF) [HasRank P r] :
     ⊢ P ={E}=∗ ∃ γ, cinv N γ P ∗ own γ (1 : Qp) := by
   iintro HP
   imod alloc_cofinite [] E N with ⟨%γ, %Hγ, Hown, Halloc⟩
@@ -163,7 +162,7 @@ theorem alloc (E : CoPset) (N : Namespace) (P : IProp GF) [HasRank P r] [InDomai
   iexists γ
   iframe
 
-theorem alloc_open (E : CoPset) (N : Namespace) (P : IProp GF) [HasRank P r] [InDomain GF r]
+theorem alloc_open (E : CoPset) (N : Namespace) (P : IProp GF) [HasRank P r]
     (Hsub : ↑N ⊆ E) :
     ⊢@{IProp GF} |={E, E \ ↑N}=> ∃ γ, cinv N γ P ∗ own γ (1 : Qp) ∗
       (P ={E \ ↑N, E}=∗ True) := by
@@ -175,7 +174,7 @@ theorem alloc_open (E : CoPset) (N : Namespace) (P : IProp GF) [HasRank P r] [In
   iframe
 
 theorem acc_strong (E : CoPset) (N : Namespace) (γ : GName) (p : Qp) (P : IProp GF)
-    [HasRank P r] [InDomain GF r] (Hsub : ↑N ⊆ E) :
+    [HasRank P r] (Hsub : ↑N ⊆ E) :
     ⊢ cinv N γ P -∗ own γ p ={E, E \ ↑N}=∗
       P ∗ own γ p ∗ ∀ (E' : CoPset), P ∨ own γ (1 : Qp) ={E', ↑N ∪ E'}=∗ True := by
   unfold cinv
@@ -187,7 +186,7 @@ theorem acc_strong (E : CoPset) (N : Namespace) (γ : GName) (p : Qp) (P : IProp
     iapply own_one_left $$ Hown' Hown
 
 theorem acc {E : CoPset} {N : Namespace} {γ : GName} {p : Qp} {P : IProp GF} [HasRank P r]
-    [InDomain GF r] (Hsub : ↑N ⊆ E) :
+    (Hsub : ↑N ⊆ E) :
     ⊢ cinv N γ P -∗ own γ p ={E, E \ ↑N}=∗ P ∗ own γ p ∗ (P ={E \ ↑N, E}=∗ True) := by
   iintro #Hinv Hγ
   imod acc_strong _ _ _ _ _ Hsub $$ Hinv Hγ with ⟨HP, Hγ, Hcl⟩
@@ -201,7 +200,7 @@ theorem acc {E : CoPset} {N : Namespace} {γ : GName} {p : Qp} {P : IProp GF} [H
   itrivial
 
 theorem inv_open_fupd {E : CoPset} {N : Namespace} {γ : GName} {q : Qp} {P Q R : IProp GF}
-    [HasRank P r] [InDomain GF r] (Hsub : ↑N ⊆ E) :
+    [HasRank P r] (Hsub : ↑N ⊆ E) :
     ⊢ cinv N γ P -∗ (P ∗ Q ∗ own γ q ={E \ N}=∗ P ∗ R) -∗
       (Q ∗ own γ q) ={E}=∗ R := by
   iintro #Hinv H ⟨HQ, Hown⟩
@@ -211,7 +210,7 @@ theorem inv_open_fupd {E : CoPset} {N : Namespace} {γ : GName} {q : Qp} {P Q R 
   itrivial
 
 theorem cancel (E : CoPset) {N : Namespace} {γ : GName} {P : IProp GF} [HasRank P r]
-    [InDomain GF r] (Hsub : ↑N ⊆ E) :
+    (Hsub : ↑N ⊆ E) :
     ⊢ cinv N γ P -∗ own γ (1 : Qp) ={E}=∗ P := by
   iintro #Hinv Hγ
   imod acc_strong _ _ _ _ _ Hsub $$ Hinv Hγ with ⟨HP, Hγ, Hcl⟩

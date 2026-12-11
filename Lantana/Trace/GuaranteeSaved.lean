@@ -55,9 +55,9 @@ instance savedGuar_hasRank (k : IName GF.I) (P : IProp GF) {s t : GF.I} [HasRank
   unfold savedGuar; infer_instance
 
 omit [StateInterpRank Expr State Event GF] in
-/-- Allocation at a fresh name of the rank of `P`, which the domain contains. -/
-theorem savedGuar_alloc [SavedDec (InvGS.interp (GF := GF))] [InvDomain GF] (E : CoPset)
-    (P : IProp GF) {s : GF.I} [HasRank P s] [InDomain GF s]
+/-- Allocation at a fresh name of the rank of `P`. -/
+theorem savedGuar_alloc [SavedDec (InvGS.interp (GF := GF))] (E : CoPset)
+    (P : IProp GF) {s : GF.I} [HasRank P s]
     (G : TrProp (EventCfg Expr State Event)) :
     (P ⊨ₜ G) ⊢ |={E}=> ∃ k, savedGuar k P G := by
   have h : ⊢ |={E}=> ∃ k, ⌜nspace s (fun _ => True) k⌝ ∗ savedProp k P :=
@@ -176,8 +176,8 @@ theorem guar_requestMap (N : Namespace) (s : GF.I) (γm : GName)
   exact (intoGuar_exists_visible _ _).into_guar
 
 /-- Allocation, with no request registered yet: a registered invariant. -/
-theorem requestMap_alloc [InvDomain GF] (E : CoPset) (N : Namespace) (s : GF.I)
-    [InDomain GF (Rank.succ s)] (G : Nat → TrProp (EventCfg Expr State Event)) :
+theorem requestMap_alloc (E : CoPset) (N : Namespace) (s : GF.I)
+    (G : Nat → TrProp (EventCfg Expr State Event)) :
     ⊢ |={E}=>m ∃ γm : GName, alwaysI (Expr := Expr) (State := State) N (requestMapInv s γm G) := by
   imod ghost_map_alloc_empty (G := GF.G) (K := Nat) (V := IName GF.I)
     (H := RequestMap) with ⟨%γm, Ha⟩

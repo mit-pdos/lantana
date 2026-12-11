@@ -359,7 +359,7 @@ theorem exampleInferred_eq :
 /-- A done until, allocated with its right formula at hand, exports the until of any left
 formula in the form the adequacy takes: a formula of the rank of `Q`, its guarantee, and `Q`
 back. The bill of `p` becomes its children. -/
-theorem example_until_done_export [InvDomain GF] (p : Parent) (K B : OblIds) (ℓ : Layer)
+theorem example_until_done_export (p : Parent) (K B : OblIds) (ℓ : Layer)
     (μ : Measure) (Q : IProp GF) {r' : GF.I} [HasRank Q r'] (φ : State → ThreadPool Expr → Prop)
     [StateFact Q φ] (G₁ : TrProp (EventCfg Expr State Event)) :
     Par.le (GF := GF) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗ Q -∗
@@ -394,7 +394,7 @@ theorem example_until_done_export [InvDomain GF] (p : Parent) (K B : OblIds) (�
     iexact HQ
 
 /-- A strong until, once discharged, is a done until with the same guarantee. -/
-theorem example_until_discharged [InvDomain GF] [FullDomain GF] (p : Parent) (K : OblIds)
+theorem example_until_discharged (p : Parent) (K : OblIds)
     (Q : IProp GF) {r r' : GF.I} [HasRank Q r'] (φ : State → ThreadPool Expr → Prop)
     [StateFact Q φ] (P : IProp GF) [HasRank P r] (hN : ↑N ⊆ E) (hk : k ∈ K) :
     untilI (Expr := Expr) (State := State) N k 1 P Q ⊢ Par.kids p K -∗ oblKids k ∅ -∗ Q -∗

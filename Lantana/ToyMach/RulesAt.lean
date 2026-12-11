@@ -29,7 +29,7 @@ open scoped Lantana.Measure
 open Iris.ProgramLogic (PrimStep)
 open Iris.ProgramLogic.PrimStep (primStep)
 
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
   [TemporalGS Expr State Event GF] [ToyGS GF]
   [TemporalInterp Expr State Event GF] {rh gh : lwp.Hyp Expr Val GF}
 
@@ -789,7 +789,7 @@ of each obligation of `B`, at the layer `ℓ`. -/
 def lapPackage (B : OblIds) (ℓ : Layer) (n : Nat) : OblMap (Layer × Measure) :=
   FiniteMap.ofSet (ℓ, lapMeasure n) B
 
-omit [InvGS GF] [InvDomain GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+omit [InvGS GF] [TemporalGS Expr State Event GF] [ToyGS GF]
   [TemporalInterp Expr State Event GF]
 
 theorem lapFuels_succ (B : OblIds) (n : Nat) :

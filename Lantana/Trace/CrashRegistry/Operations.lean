@@ -112,9 +112,6 @@ theorem own_discharged_false :
 
 /-! ## The promises -/
 
-section Promises
-variable [InvDomain GF] [FullDomain GF]
-
 /-- `promise_create` for formulas of rank `s`. -/
 private theorem promise_create_val (t : Tag) (P Q : IPropAt GF s) :
     live S γ tags ⊢ kids γ p K -∗ Par.kids p K ∗
@@ -223,7 +220,6 @@ theorem promise_create_true (t : Tag) (Q : IProp GF) {r' : GF.I} [HasRank Q r'] 
   · iapply hleft
   · itrivial
 
-omit [InvDomain GF] [FullDomain GF] in
 /-- A leaf promise taken out by its records: the registry's half of its assignment and the
 model's children predicates of the promise and of its parent out, and the registry without the
 promise back once its parent's predicate has lost it. -/
@@ -342,8 +338,6 @@ theorem promise_acc (hN : ↑(S.oblN.@k) ⊆ E) :
   iframe %hwf Hm HR HC HN
   iapply HA
   iframe Oa W
-
-end Promises
 
 /-- The move of promise `k` from the node `p₁` to the node `p₂` by their children's records:
 the model's children predicates of both out, for `Obl.move`, and back changed. -/

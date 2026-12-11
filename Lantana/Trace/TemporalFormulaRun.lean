@@ -13,8 +13,7 @@ induction on ranks through the check `reg_check`); a registered `alwaysI` or `un
 a run by an induction on positions (`always_run`) or on the measure of its obligation
 (`until_run`), whence the guarantees of the formulas at every rank above the rank of their
 content (`guarAt_alwaysIGuar`, `guarAt_untilIGuar`), and at the rank found (`guar_alwaysIGuar`).
-The run is at the full domain `InvDomain.full`, where the records are. See
-`docs/trace-without-step-indexing.md`, §4–§6.
+See `docs/trace-without-step-indexing.md`, §4–§6.
 -/
 
 @[expose] public noncomputable section
@@ -31,8 +30,6 @@ variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Even
 variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF]
   [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
-
-attribute [local instance] InvDomain.full
 
 omit [InvGS GF] in
 /-- An obligation discharged at an event is discharged after any event at which it is

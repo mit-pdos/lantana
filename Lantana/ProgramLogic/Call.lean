@@ -71,7 +71,7 @@ section Lwp
 
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
 variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [InvGS GF]
-  [InvDomain GF] [ModelGS Idx GF] [Fairness.Assumptions Idx Expr State]
+  [ModelGS Idx GF] [Fairness.Assumptions Idx Expr State]
 variable [Crash Expr State Event Val] [L : LantanaGS Expr State Event Val GF]
   [TemporalInterp Expr State Event GF]
 variable {s : Stuckness} {J J' : lwp.Iface Expr Val GF} {r g : lwp.Hyp Expr Val GF}
