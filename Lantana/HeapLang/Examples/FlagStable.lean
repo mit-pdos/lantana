@@ -146,8 +146,7 @@ end Invariant
 /-! ## Specifications
 
 The statements of `Flag`'s, for the stable flag. Initialization allocates the invariant of the
-flag and is stated at the registry over the full domain; setting allocates the invariant of the
-set flag and is stated at every temporal layer that registers. -/
+flag and is stated over the full domain; setting allocates the invariant of the set flag. -/
 
 section Specs
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
@@ -272,14 +271,11 @@ theorem set_thread_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : Ob
 
 end Register
 
-/-! Setting registers the invariant of the set flag, of rank zero, and opens invariants of ranks
-zero, one and two: it holds at every temporal layer that registers (`TemporalRegister`) and over
-every domain with these three ranks, so also over a cut above them, with the registry over the
-cut (`lwpCutReg`). -/
+/-! Setting registers the invariant of the set flag, of rank zero; setting and waiting open the
+invariants of ranks zero, one and two: they hold over every domain with these three ranks. -/
 
-section RegisterAt
-variable [TemporalInterp Exp State Empty GF] [TemporalRegister Exp State Empty GF]
-  [InDomain GF Rank.zero] [InDomain GF (Rank.succ Rank.zero)]
+section Use
+variable [InDomain GF Rank.zero] [InDomain GF (Rank.succ Rank.zero)]
   [InDomain GF (Rank.succ (Rank.succ Rank.zero))]
 
 /-- `set` allocates the invariant of the set flag after its store. -/
@@ -331,16 +327,6 @@ theorem set_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds)
   iapply HΦ
   iframe
   iexact Hd
-
-end RegisterAt
-
-/-! Waiting registers nothing and opens the invariants of ranks zero, one and two: it holds at
-any temporal layer and over any domain with these three ranks. -/
-
-section Use
-variable [TemporalInterp Exp State Empty GF] [InDomain GF Rank.zero]
-  [InDomain GF (Rank.succ Rank.zero)]
-  [InDomain GF (Rank.succ (Rank.succ Rank.zero))]
 
 /-- Waiting is fair: the caller's fuel is at the layer above the flag's witness layer. -/
 theorem wait_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds) (k : OblId)

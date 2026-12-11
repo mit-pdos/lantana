@@ -112,8 +112,8 @@ end
 
 /-! ### Registration and allocation
 
-At a temporal layer that registers the entries of the ranks in the domain (`TemporalRegister`):
-the full layer, and the layer of a cut. -/
+At a temporal layer that registers the entries of the ranks in the domain (`TemporalRegister`),
+such as the registry state (`regTemporalInterp_register`). -/
 
 section Register
 variable [TemporalInterp Expr State Event GF] [TemporalRegister Expr State Event GF]

@@ -271,11 +271,10 @@ theorem init_thread_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (�
 end Init
 
 /-! Setting and waiting register nothing and open the invariants of ranks zero and one: they hold
-at any temporal layer and over any domain with these two ranks. -/
+over any domain with these two ranks. -/
 
 section Use
-variable [TemporalInterp Exp State Empty GF] [InDomain GF Rank.zero]
-  [InDomain GF (Rank.succ Rank.zero)]
+variable [InDomain GF Rank.zero] [InDomain GF (Rank.succ Rank.zero)]
 
 theorem set_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds)
     (p : Parent) (K : OblIds) (k : OblId) (ℓ : Layer) (C : List ECtxItem),

@@ -16,7 +16,6 @@ public import Lantana.BaseLogic.Model.OInv
 public import Lantana.BaseLogic.Model.OPredsBase
 public import Lantana.BaseLogic.Model.OForest
 public import Lantana.BaseLogic.Model.MUpd
-public import Lantana.BaseLogic.Model.Cut
 public import Lantana.BaseLogic.Model.OPreds
 public import Lantana.BaseLogic.Model.OFair
 

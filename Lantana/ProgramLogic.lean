@@ -16,8 +16,6 @@ public import Lantana.ProgramLogic.Notation
 public import Lantana.ProgramLogic.WeakestPre
 public import Lantana.ProgramLogic.Coind
 public import Lantana.ProgramLogic.Interface
-public import Lantana.ProgramLogic.Cut
-public import Lantana.ProgramLogic.CutLift
 public import Lantana.ProgramLogic.Lifting
 public import Lantana.ProgramLogic.EctxLifting
 public import Lantana.ProgramLogic.OwnedActions

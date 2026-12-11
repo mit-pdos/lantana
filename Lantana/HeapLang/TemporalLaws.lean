@@ -5,7 +5,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.HeapLang.PrimitiveLaws
-public import Lantana.ProgramLogic.Cut
 public import Lantana.Trace.Guarantee
 
 /-! # The temporal laws of HeapLang
@@ -13,8 +12,7 @@ public import Lantana.Trace.Guarantee
 The heap assertions are state facts (`StateFact`), so that they are the atoms of trace
 properties: `l ↦{dq} v` says `PointsToSat l dq v`, `threadExpr i C e` says
 `ThreadExprSat i C e`, and a freed location `l ↦{dq} none` says `FreedSat l`; the state
-interpretation and the postcondition of forked threads have rank zero (`StateInterpRank`,
-`ForkPostRank`). See `docs/adequacy.md`, §2.1.
+interpretation has rank zero (`StateInterpRank`). See `docs/adequacy.md`, §2.1.
 -/
 
 @[expose] public noncomputable section
@@ -26,9 +24,6 @@ open Iris Iris.BI Iris.ProofMode Lantana
 instance instStateInterpRank {GF : WorldSig} [HeapStateGS GF] :
     StateInterpRank Exp State Empty GF :=
   ⟨fun σ _ tp => stateInterp_hasRank σ tp⟩
-
-instance instForkPostRank {GF : WorldSig} [HeapGS GF] : ForkPostRank Exp State Empty Val GF :=
-  ⟨fun _ _ => ⟨NoStepIndex.fits_true _⟩⟩
 
 variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
 

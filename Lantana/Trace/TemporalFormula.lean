@@ -10,12 +10,11 @@ public import Lantana.Trace.GuaranteeRules
 
 The registry state and its whole base as the interpretation of the temporal layer
 (`regStateFull`, `regTemporalInterp`), whose entries hold the trace properties and the rank of
-their contents (`regEntryInterp`); the layers that register the entries of the ranks of their
-domain (`TemporalRegister`: the full layer, and the registry over a cut); the
-temporal formulas as `IProp`s, with explicit trace properties (`alwaysIGuar`, `untilIGuar`,
-`untilIDoneGuar`) and with the canonical ones, and their ranks, all of which take only the
-interpretation (`InvGS`); `mupd_read`, a model update that reads the model. See
-`docs/trace-without-step-indexing.md`, §4 and §6.
+their contents (`regEntryInterp`); registering the entries of the ranks of the domain
+(`TemporalRegister`, at the registry state); the temporal formulas as `IProp`s, with explicit
+trace properties (`alwaysIGuar`, `untilIGuar`, `untilIDoneGuar`) and with the canonical ones,
+and their ranks, all of which take only the interpretation (`InvGS`); `mupd_read`, a model update
+that reads the model. See `docs/trace-without-step-indexing.md`, §4 and §6.
 -/
 
 @[expose] public noncomputable section
@@ -82,9 +81,8 @@ instance regEntries_persistent (l : List (Nat × RegEntry GF.I (EventCfg Expr St
       (regEntryInterp (Expr := Expr) (State := State) (Event := Event) (GF := GF)) l) := by
   unfold regEntries; infer_instance
 
-/-- The temporal layer registers the entries of every rank in the domain. Instances: the full
-layer at every domain (`regTemporalInterp_register`) and the layer of a cut at the cut
-(`regTemporalInterpCut_register`). -/
+/-- The temporal layer registers the entries of every rank in the domain; the registry state
+does at every domain (`regTemporalInterp_register`). -/
 class TemporalRegister (Expr State Event : outParam Type) (GF : WorldSig) {Val Idx : Type}
     [Language Expr State Event Val] [Crash Expr State Event Val] [InvGS GF] [ModelGS Idx GF]
     [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]

@@ -9,8 +9,7 @@ public import Lantana
 /-! Tests for Lantana's fancy update and invariants: a closed world `TestGF` (ranks `Nat`, the
 tokens of cancelable invariants, no application labels) at the empty interpretation `testInvGS`
 and the full domain `testInvDomain`; then any world with `FullDomain`: `iinv` under `|={⊤}=>`,
-an invariant inside an invariant, and the first test over a cut, lifted; last, the names of the
-laws inside `namespace Lantana`. -/
+and an invariant inside an invariant; last, the names of the laws inside `namespace Lantana`. -/
 
 namespace LantanaTest.FUpd
 
@@ -153,26 +152,6 @@ example (P Q R : IProp GF) {r s : GF.I} [HasRank P r] [HasRank Q s] :
     · iexact HQ
   imodintro
   iexact HR
-
-/-- The first test over the cut at a rank `b` above the body's, lifted to the whole domain. -/
-example (P Q : IProp GF) {r b : GF.I} [HasRank P r] (hrb : r < b) :
-    P ∗ (P -∗ P ∗ Q) ⊢ |={⊤}=> Q := by
-  refine Entails.trans ?_
-    (fupd_lift_cut (b := b) (fun k _ => FullDomain.mem k) CoPset.subseteq_top)
-  letI : InvDomain GF := InvDomain.cut b
-  haveI := InDomain.cut_of_lt hrb
-  iintro ⟨HP, Huse⟩
-  imod inv_alloc N ⊤ P $$ HP with #Hinv
-  iinv Hinv with HP Hclose
-  icases Huse $$ HP with ⟨HP, HQ⟩
-  imod Hclose $$ HP
-  imodintro
-  iexact HQ
-
-/-- The update over the cut has a rank, found by instance search, so it can be stored. -/
-example (P : IProp GF) {r b : GF.I} [HasRank P r] :
-    HasRank (letI := InvDomain.cut b; iprop(|={⊤}=> P)) (Rank.max b r) :=
-  inferInstance
 
 end Generic
 

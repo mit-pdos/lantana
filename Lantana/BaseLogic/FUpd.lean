@@ -13,13 +13,11 @@ public import NoStepIndex.Inv.Plain
 The invariant state of the tower at the world signature `GF` (`NoStepIndex.InvGS`) is split in
 two classes: `InvGS GF`, the interpretation of the application labels, which propositions may
 depend on, and `InvDomain GF`, the domain of world satisfaction, which only updates and
-judgments take: the full domain `InvDomain.full` or a cut `InvDomain.cut b`. The instance
-`InvDomain.invGS` puts them together for the library; its fancy update `|={E₁,E₂}=> P` has
-`CoPset` masks. `FullDomain GF`: every name is in the domain; `InDomain GF r`: the names of rank
-`r` are. A cut is lifted to a domain that contains it (`fupd_lift_cut`,
-`fupd_lift_cut_bracket`). The laws of `NoStepIndex.Mask` under Iris-Lean's names, the pure
-facts under updates (`fupd_pure_keep`, …) and soundness (`fupd_soundness`, and from nothing
-`fupd_soundness_emp`). -/
+judgments take, such as the full domain `InvDomain.full`. The instance `InvDomain.invGS` puts
+them together for the library; its fancy update `|={E₁,E₂}=> P` has `CoPset` masks.
+`FullDomain GF`: every name is in the domain; `InDomain GF r`: the names of rank `r` are. The
+laws of `NoStepIndex.Mask` under Iris-Lean's names, the pure facts under updates
+(`fupd_pure_keep`, …) and soundness (`fupd_soundness`, and from nothing `fupd_soundness_emp`). -/
 
 @[expose] public noncomputable section
 
@@ -58,9 +56,6 @@ variable {GF : WorldSig.{u}}
 /-- The full domain. -/
 @[instance_reducible] def InvDomain.full : InvDomain GF := ⟨NSet.univ⟩
 
-/-- The domain cut at `b`: the names of the ranks below `b`. -/
-@[instance_reducible] def InvDomain.cut (b : GF.I) : InvDomain GF := ⟨NoStepIndex.cut b⟩
-
 /-- Every name is in the domain, as for a closed program. -/
 class FullDomain (GF : WorldSig.{u}) [D : InvDomain GF] : Prop where
   /-- Every name is in the domain. -/
@@ -77,19 +72,10 @@ instance FullDomain.inDomain [InvDomain GF] [FullDomain GF] (r : GF.I) : InDomai
 instance FullDomain.full : @FullDomain GF InvDomain.full :=
   @FullDomain.mk GF InvDomain.full fun _ => trivial
 
-/-- A rank below `b` is in the cut at `b`. -/
-theorem InDomain.cut_of_lt {b r : GF.I} (h : r < b) : @InDomain GF (InvDomain.cut b) r :=
-  @InDomain.mk GF (InvDomain.cut b) r fun _ => h
-
 /-- The library's form of `InDomain`, at the invariant state of the tower. -/
 instance InDomain.invGS [InvGS GF] [InvDomain GF] {r : GF.I} [h : InDomain GF r] :
     NoStepIndex.InDomain (InvDomain.invGS (GF := GF)) r :=
   ⟨h.mem⟩
-
-/-- The cut at `b` is in a full domain. -/
-theorem FullDomain.cut_subset_dom [D : InvDomain GF] [FullDomain GF] (b : GF.I) :
-    NSet.Subset (NoStepIndex.cut b) D.dom :=
-  fun k _ => FullDomain.mem k
 
 /-- A full domain is `InvDomain.full`. -/
 theorem FullDomain.eq_full [D : InvDomain GF] [h : FullDomain GF] : D = InvDomain.full := by
@@ -100,38 +86,6 @@ theorem FullDomain.eq_full [D : InvDomain GF] [h : FullDomain GF] : D = InvDomai
 theorem fupd_eq_full [InvGS GF] [InvDomain GF] [FullDomain GF] {E₁ E₂ : CoPset} (P : IProp GF) :
     iprop(|={E₁,E₂}=> P) = (letI : InvDomain GF := InvDomain.full; iprop(|={E₁,E₂}=> P)) := by
   rw [FullDomain.eq_full (GF := GF)]
-
-section Cut
-
-variable [InvGS GF] {E₁ E₂ : CoPset} {P : IProp GF}
-
-/-- A fancy update over the cut at `b` has the rank of the maximum of `b` and the rank of its
-postcondition. -/
-instance HasRank.fupd_cut {b r t : GF.I} [HasRank P r] [RankEq (Rank.max b r) t] :
-    HasRank (letI := InvDomain.cut b; iprop(|={E₁,E₂}=> P)) t :=
-  NoStepIndex.HasRank.fupd_cut (G := InvDomain.invGS (D := InvDomain.full))
-
-variable [D : InvDomain GF] {b : GF.I} (hb : NSet.Subset (NoStepIndex.cut b) D.dom)
-include hb
-
-/-- Lifting a cut: a fancy update over the cut at `b` of a domain that contains it is a fancy
-update over the domain, with the same masks if the final mask is in the first. -/
-theorem fupd_lift_cut (h : E₂ ⊆ E₁) :
-    (letI := InvDomain.cut b; iprop(|={E₁,E₂}=> P)) ⊢ |={E₁,E₂}=> P :=
-  NoStepIndex.fupd_lift_cut InvDomain.invGS hb h
-
-/-- Lifting a cut through a bracket: an update over the cut at `b` that opens `E₁` to `∅`, runs
-a middle `Mc` and closes back to `E₂ ⊆ E₁` in every branch is such an update over a domain that
-contains the cut, with the middle lifted to `Mf`, which frames and is monotone. -/
-theorem fupd_lift_cut_bracket {A : Type _} (hE : E₂ ⊆ E₁) (Mc Mf : (A → IProp GF) → IProp GF)
-    (hlift : ∀ Q, Mc Q ⊢ Mf Q) (hwand : ∀ Q Q', (∀ a, Q a -∗ Q' a) ⊢ Mf Q -∗ Mf Q')
-    {Φ : A → IProp GF} :
-    (letI := InvDomain.cut b; iprop(|={E₁,∅}=> Mc fun a =>
-      letI := InvDomain.cut b; iprop(|={∅,E₂}=> Φ a))) ⊢
-      iprop(|={E₁,∅}=> Mf fun a => iprop(|={∅,E₂}=> Φ a)) :=
-  NoStepIndex.fupd_lift_cut_bracket InvDomain.invGS hb hE Mc Mf hlift hwand
-
-end Cut
 
 end InvG
 

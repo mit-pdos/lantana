@@ -19,8 +19,7 @@ The registry state `regStateWith Hd` holds the list and, for each entry, a histo
 its position and its interpretation `Hd` (given by the temporal layer). The program logic
 threads this state, so registering an entry (`reg_register`) is a plain ghost update.
 See `docs/adequacy.md`, §1. The base `regBase q m` owns in fractions a prefix of length `m` of
-the list (a second name of the same camera): a judgment over a cut keeps half of it while the
-entries it registers come after it.
+the list (a second name of the same camera).
 -/
 
 @[expose] public noncomputable section
@@ -188,14 +187,6 @@ theorem regAuth_idx_lookup (l : List (Nat × RegEntry GF.I (EventCfg Expr State 
   ipureintro
   exact prefix_getElem? hpre hl'
 
-theorem regAuth_lb_prefix (l l' : List (Nat × RegEntry GF.I (EventCfg Expr State Event))) :
-    regAuth (GF := GF) l ⊢ regLb l' -∗ ⌜l' <+: l⌝ := by
-  unfold regAuth regLb
-  iintro ⟨-, Ha⟩ ⟨-, Hl⟩
-  icases auth_lb_own_valid _ _ _ _ $$ Ha Hl with %⟨-, hpre⟩
-  ipureintro
-  exact hpre
-
 theorem regIdx_agree (j p p' : Nat) (e e' : RegEntry GF.I (EventCfg Expr State Event)) :
     regIdx (GF := GF) j p e ⊢ regIdx j p' e' -∗ ⌜p = p' ∧ e = e'⌝ := by
   unfold regIdx
@@ -258,8 +249,7 @@ theorem regAuth_append (l : List (Nat × RegEntry GF.I (EventCfg Expr State Even
 
 /-! ### The base
 
-A prefix of the list, owned in fractions at a ghost name of its own. A judgment over a cut holds
-a fraction of it, which fixes the position from which it registers only entries below the cut. -/
+A prefix of the list, owned in fractions at a ghost name of its own. -/
 
 /-- The fraction `q` of the base of the registry at the position `m`: a prefix of length `m` of
 the list. -/
@@ -271,15 +261,6 @@ instance regBase_hasRank (q : Qp) (m : Nat) :
     HasRank (regBase (GF := GF) (Expr := Expr) (State := State) (Event := Event) q m)
       Rank.zero := by
   unfold regBase; infer_instance
-
-theorem regBase_agree (q₁ q₂ : Qp) (m₁ m₂ : Nat) :
-    regBase (GF := GF) (Expr := Expr) (State := State) (Event := Event) q₁ m₁ ⊢
-      regBase (Expr := Expr) (State := State) (Event := Event) q₂ m₂ -∗ ⌜m₁ = m₂⌝ := by
-  unfold regBase
-  iintro ⟨%lb₁, %h₁, -, H₁⟩ ⟨%lb₂, %h₂, -, H₂⟩
-  icases auth_own_agree _ _ _ _ _ $$ H₁ H₂ with %⟨-, rfl⟩
-  ipureintro
-  omega
 
 instance regBase_fractional (m : Nat) :
     Fractional (fun q => regBase (GF := GF) (Expr := Expr) (State := State) (Event := Event) q m)
@@ -301,29 +282,6 @@ instance regBase_fractional (m : Nat) :
       isplitl [H₁]
       · iexact H₁
       · iexact H₂
-
-theorem regBase_halves (m : Nat) :
-    regBase (GF := GF) (Expr := Expr) (State := State) (Event := Event) 1 m ⊣⊢
-      regBase (Expr := Expr) (State := State) (Event := Event) (1 : Qp).half m ∗
-        regBase (Expr := Expr) (State := State) (Event := Event) (1 : Qp).half m := by
-  have h := (regBase_fractional (GF := GF) (Expr := Expr) (State := State) (Event := Event)
-    m).fractional (1 : Qp).half (1 : Qp).half
-  rwa [Qp.half_add_half] at h
-
-/-- The whole base moves to the end of the list. -/
-theorem regBase_update (l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))) (m : Nat) :
-    regAuth (GF := GF) l ⊢ regBase 1 m ==∗ regAuth l ∗ regBase 1 l.length := by
-  unfold regBase
-  iintro Ha ⟨%lb, -, #Hlb, H⟩
-  ihave %hpre := regAuth_lb_prefix l lb $$ Ha Hlb
-  imod auth_own_update _ l hpre $$ H with ⟨H, -⟩
-  ihave #Hl := regAuth_lb l $$ Ha
-  imodintro
-  iframe Ha
-  iexists l
-  iframe Hl H
-  ipureintro
-  rfl
 
 end
 
