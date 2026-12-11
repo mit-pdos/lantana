@@ -20,6 +20,7 @@ public import NoStepIndex.Fixpoint.Descent
 public import NoStepIndex.Fixpoint.Reflection
 public import NoStepIndex.Fixpoint.ReflectionRegistry
 public import NoStepIndex.Fixpoint.RelationalTests
+public import NoStepIndex.Fixpoint.Simulation
 public import NoStepIndex.Inv.Registry
 public import NoStepIndex.Inv.NSet
 public import NoStepIndex.Inv.WSat
@@ -31,8 +32,6 @@ public import NoStepIndex.Program.Adequacy
 public import NoStepIndex.Program.TotalAdequacy
 public import NoStepIndex.Program.Heap
 public import NoStepIndex.Program.HeapLang
-public import NoStepIndex.Program.GWeakestPre
-public import NoStepIndex.Examples.TraverseCoind
 public import NoStepIndex.Tower.Rank
 public import NoStepIndex.Tower.World
 public import NoStepIndex.Tower.IProp
@@ -77,10 +76,3 @@ public import NoStepIndex.Examples.Switch.FixedHandler
 public import NoStepIndex.Examples.Continuation
 public import NoStepIndex.Examples.ContinuationInvariant
 public import NoStepIndex.Examples.SlotContract
-public import NoStepIndex.Pilot.Trace
-public import NoStepIndex.Pilot.Record
-public import NoStepIndex.Pilot.Always
-public import NoStepIndex.Pilot.Until
-public import NoStepIndex.Pilot.OneStep
-public import NoStepIndex.Pilot.Adequacy
-public import NoStepIndex.Pilot.Instance
