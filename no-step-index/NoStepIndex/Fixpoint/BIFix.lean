@@ -85,10 +85,10 @@ theorem lfp_ind_strong (hF : Mono F) {X : A → PROP}
     (Lattice.lfp_ind_strong (x := X) hF (by rw [Lattice.pi_inf_eq]; exact h)) a
 
 /-- The least fixed point is monotone in the operator. -/
-theorem lfp_mono {G : (A → PROP) → (A → PROP)} (hG : Mono G)
-    (h : ∀ X a, F X a ⊢ G X a) (a : A) : lfp F a ⊢ lfp G a := by
+theorem lfp_mono {G : (A → PROP) → (A → PROP)} (h : ∀ X a, F X a ⊢ G X a) (a : A) :
+    lfp F a ⊢ lfp G a := by
   rw [lfp_eq_lattice_lfp, lfp_eq_lattice_lfp]
-  exact Lattice.pi_le_iff_entails.1 (Lattice.lfp_mono hG fun X => h X) a
+  exact Lattice.pi_le_iff_entails.1 (Lattice.lfp_mono fun X => h X) a
 
 end lfp
 
@@ -115,10 +115,10 @@ theorem gfp_coind_strong (hF : Mono F) {X : A → PROP}
     (Lattice.gfp_coind_strong (x := X) hF (by rw [Lattice.pi_sup_eq]; exact h)) a
 
 /-- The greatest fixed point is monotone in the operator. -/
-theorem gfp_mono {G : (A → PROP) → (A → PROP)} (hF : Mono F)
-    (h : ∀ X a, F X a ⊢ G X a) (a : A) : gfp F a ⊢ gfp G a := by
+theorem gfp_mono {G : (A → PROP) → (A → PROP)} (h : ∀ X a, F X a ⊢ G X a) (a : A) :
+    gfp F a ⊢ gfp G a := by
   rw [gfp_eq_lattice_gfp, gfp_eq_lattice_gfp]
-  exact Lattice.pi_le_iff_entails.1 (Lattice.gfp_mono hF fun X => h X) a
+  exact Lattice.pi_le_iff_entails.1 (Lattice.gfp_mono fun X => h X) a
 
 /-- The least fixed point is below the greatest. -/
 theorem lfp_le_gfp (hF : Mono F) (a : A) : lfp F a ⊢ gfp F a := by

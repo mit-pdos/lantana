@@ -255,13 +255,15 @@ theorem gfp_coind_strong (hF : Monotone F) {x : L} (h : x ≤ F (x ⊔ gfp F)) :
   le_trans le_sup_left (gfp_coind (x := x ⊔ gfp F)
     (sup_le h (le_trans (gfp_unfold_le hF) (hF le_sup_right))))
 
-/-- The least fixed point is monotone in the operator. -/
-theorem lfp_mono (hG : Monotone G) (h : ∀ x, F x ≤ G x) : lfp F ≤ lfp G :=
-  lfp_ind (le_trans (h _) (lfp_fold hG))
+/-- The least fixed point is monotone in the operator (no monotonicity is needed: every
+pre-fixed point of `G` is one of `F`). -/
+theorem lfp_mono (h : ∀ x, F x ≤ G x) : lfp F ≤ lfp G :=
+  le_sInf fun _ hy => lfp_ind (le_trans (h _) hy)
 
-/-- The greatest fixed point is monotone in the operator. -/
-theorem gfp_mono (hF : Monotone F) (h : ∀ x, F x ≤ G x) : gfp F ≤ gfp G :=
-  gfp_coind (le_trans (gfp_unfold_le hF) (h _))
+/-- The greatest fixed point is monotone in the operator (no monotonicity is needed: every
+post-fixed point of `F` is one of `G`). -/
+theorem gfp_mono (h : ∀ x, F x ≤ G x) : gfp F ≤ gfp G :=
+  sSup_le fun _ hx => gfp_coind (le_trans hx (h _))
 
 /-- The least fixed point is below the greatest. -/
 theorem lfp_le_gfp (hF : Monotone F) : lfp F ≤ gfp F :=
@@ -408,7 +410,7 @@ theorem pgfp_unfold (hF : Monotone F) (r : L) : pgfp F r = F (r ⊔ pgfp F r) :=
 
 /-- The parameterized fixed point is monotone in the parameter. -/
 theorem pgfp_monotone (hF : Monotone F) : Monotone (pgfp F) :=
-  fun _ _ h => gfp_mono (monotone_apply_sup hF _) fun _ => hF (sup_le_sup_right h)
+  fun _ _ h => gfp_mono fun _ => hF (sup_le_sup_right h)
 
 /-- The parameterized fixed point is monotone in the generator. -/
 theorem pgfp_mono {G : L → L} {r : L} (h : ∀ x, F x ≤ G x) : pgfp F r ≤ pgfp G r :=

@@ -31,8 +31,10 @@ variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] [BUpdPure PRO
   {Nm K : Type _} [Registry PROP Nm K] {S : NSet Nm} {d : K → PROP} {E : NSet Nm}
 
 omit [BIAffine PROP] in
+/-- A basic update of a pure fact proves the fact. -/
 theorem bupd_pure (φ : Prop) : (iprop(|==> ⌜φ⌝) : PROP) ⊢ ⌜φ⌝ := BUpdPure.bupd_pure φ
 
+omit [BIAffine PROP] in
 /-- A pure fact proved by a masked update from world satisfaction and the tokens of `E`. -/
 theorem fupd_pure_elim {φ : Prop} :
     fupd S d E E iprop(⌜φ⌝) ∗ wsat S d ∗ ownE E ⊢ (iprop(⌜φ⌝) : PROP) :=

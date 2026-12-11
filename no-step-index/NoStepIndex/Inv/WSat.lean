@@ -220,20 +220,6 @@ theorem ownI_alloc_open {S : NSet Nm} {d : K → PROP} {c : K} (φ : Nm → Prop
     · iexact Hl
   · isplitr <;> iassumption
 
-omit [BIAffine PROP] in
-/-- World satisfaction is monotone in the decoder. -/
-theorem wsat_mono {S : NSet Nm} {d d' : K → PROP} (h : ∀ c, d c ⊢ d' c) :
-    wsat S d ⊢ wsat S d' := by
-  rw [wsat_eq, wsat_eq]
-  refine exists_mono fun l => sep_mono_right <| sep_mono_right <| bigSepL_mono_of_forall ?_
-  exact exists_mono fun c => sep_mono_right <| or_mono (sep_mono_left (h c)) .rfl
-
-omit [BIAffine PROP] in
-/-- World satisfaction depends on the decoder only up to equivalence. -/
-theorem wsat_congr {S : NSet Nm} {d d' : K → PROP} (h : ∀ c, d c ⊣⊢ d' c) :
-    wsat S d ⊣⊢ wsat S d' :=
-  ⟨wsat_mono fun c => (h c).1, wsat_mono fun c => (h c).2⟩
-
 /-! ## Locality of the decoder
 
 A registered name carries only a label it admits (`Registry.tag_admits`), so world satisfaction
@@ -286,6 +272,14 @@ theorem wsat_mono_on (h : ∀ k c, S k → Registry.admits (PROP := PROP) k c �
 of `S`, up to equivalence. -/
 theorem wsat_congr_on (h : DecAgree S d d') : wsat S d ⊣⊢ wsat S d' :=
   ⟨wsat_mono_on fun k c hk ha => (h k c hk ha).1, wsat_mono_on fun k c hk ha => (h k c hk ha).2⟩
+
+/-- World satisfaction is monotone in the decoder. -/
+theorem wsat_mono (h : ∀ c, d c ⊢ d' c) : wsat S d ⊢ wsat S d' :=
+  wsat_mono_on fun _ c _ _ => h c
+
+/-- World satisfaction depends on the decoder only up to equivalence. -/
+theorem wsat_congr (h : ∀ c, d c ⊣⊢ d' c) : wsat S d ⊣⊢ wsat S d' :=
+  wsat_congr_on (DecAgree.of_forall h)
 
 end DecAgree
 

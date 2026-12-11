@@ -418,7 +418,8 @@ theorem main3_safe_labels (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&main3V) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → result3 v) := by
   letI : InvGS Nat QBase SavedLookupU := ⟨savedLookupGfp⟩
-  haveI : savedLookupBlock.IsFixedPoint (InvGS.interp (I := Nat) (B := QBase) (U := SavedLookupU)) :=
+  haveI : savedLookupBlock.IsFixedPoint
+      (InvGS.interp (I := Nat) (B := QBase) (U := SavedLookupU)) :=
     inferInstanceAs (savedLookupBlock.IsFixedPoint (savedLookupGfp (I := Nat) (B := QBase)))
   have hx : ✓ ((HeapCam.auth (heapOf default), unit) : QBase) :=
     ⟨HeapCam.auth_valid _, unit_valid⟩

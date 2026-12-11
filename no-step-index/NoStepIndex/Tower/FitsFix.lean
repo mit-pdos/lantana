@@ -70,7 +70,7 @@ theorem fits_mixedFix_of {Fs Cn : (A → IProp I B U) → (A → IProp I B U)} (
     (hF : ∀ X, (∀ a, G a → Fits r (X a)) → ∀ a, G a → Fits r (Fs X a))
     (hC : ∀ X, (∀ a, G a → Fits r (X a)) → ∀ a, G a → Fits r (Cn X a)) {a : A}
     (ha : G a) : Fits r (mixedFix Fs Cn a) :=
-  fits_gfp_of G (mixedFix_mono hFm hCm)
+  fits_gfp_of G (mixedFix_mono hCm)
     (fun W hW _ ha => fits_lfp_of (F := fun V a => iprop(Fs V a ∨ Cn W a)) G
       (fun _ _ h a => or_mono (hFm h a) .rfl)
       (fun V hV a ha => (hF V hV a ha).or (hC W hW a ha)) ha) ha

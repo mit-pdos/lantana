@@ -22,8 +22,9 @@ open and allocate invariants of rank `r` or more.
 **What a floor cannot hold.** The truncation below `r` erases the registry cells of rank `r`, so
 the floor at `r` of a proposition that owns a tag of a name of rank `r` is `False`
 (`floor_of_entails_exists_tag`, `NoStepIndex/Tower/Cut.lean`). The handle of an invariant whose
-body has the rank `r` is such a proposition: its floor at `r` is `False` (`floor_invP`) and it
-does not fit at `r` (`not_fits_invP`). This is the restriction that keeps storage well founded: the proof of a
+body has the rank `r` is such a proposition: its floor at `r` is `False` (`floor_invP`), so it
+does not fit at `r` (`not_fits_invP`), since what fits at `r` is its own floor
+(`fits_iff_floor_eq`). This is the restriction that keeps storage well founded: the proof of a
 proposition stored at `r` cannot assume the handle of the invariant that stores it. -/
 
 noncomputable section
@@ -55,11 +56,12 @@ theorem floor_invP [HasRank P r] : floor r (invP N P) ⊢ iprop(False) :=
   floor_of_entails_exists_tag invP_entails_exists_tag
 
 /-- **The handle of an invariant of rank `r` does not fit at `r`** (for a nonempty namespace): it
-would be its own floor, which is `False`, while it holds at the point world of its tag. -/
+would be its own floor (`fits_iff_floor_eq`), which is `False` (`floor_invP`), while it holds at
+the point world of its tag. -/
 theorem not_fits_invP [HasRank P r] (hN : ∃ i, N i) : ¬Fits r (invP N P) := fun hF => by
   obtain ⟨i, hi⟩ := hN
   have h := floor_invP (N := N) (P := P)
-  rw [floor_of_fits hF] at h
+  rw [fits_iff_floor_eq.1 hF] at h
   exact Pred.false_holds (h _ (invP_holds_cell hi))
 
 end Handles

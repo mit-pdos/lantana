@@ -34,17 +34,16 @@ def mixedFix (F C : (A → PROP) → A → PROP) : A → PROP :=
 variable {F C : (A → PROP) → A → PROP}
 
 /-- The outer operator of the mixed fixed point is monotone. -/
-theorem mixedFix_mono (hF : Mono F) (hC : Mono C) :
+theorem mixedFix_mono (hC : Mono C) :
     Mono (fun W => lfp fun V (a : A) => iprop(F V a ∨ C W a)) :=
   fun W W' h a => lfp_mono (F := fun V a => iprop(F V a ∨ C W a))
-    (G := fun V a => iprop(F V a ∨ C W' a)) (fun _ _ hV a => or_mono (hF hV a) .rfl)
-    (fun _ a => or_mono .rfl (hC h a)) a
+    (G := fun V a => iprop(F V a ∨ C W' a)) (fun _ a => or_mono .rfl (hC h a)) a
 
 /-- The mixed fixed point unfolds to the least fixed point of its steps, ending at its named
 points. -/
-theorem mixedFix_unfold (hF : Mono F) (hC : Mono C) (a : A) :
+theorem mixedFix_unfold (hC : Mono C) (a : A) :
     mixedFix F C a ⊣⊢ lfp (fun V a => iprop(F V a ∨ C (mixedFix F C) a)) a :=
-  gfp_unfold (mixedFix_mono hF hC) a
+  gfp_unfold (mixedFix_mono hC) a
 
 /-- Coinduction for the mixed fixed point: a family from which finitely many steps reach a
 named point in the family is below the mixed fixed point. -/
@@ -57,7 +56,7 @@ theorem mixedFix_coind {Y : A → PROP} (h : ∀ a, Y a ⊢ lfp (fun V a => ipro
 thread named point by a machine named point (`hC`), and an interface operation by finitely many
 machine steps that end at a machine named point in the linked family `R ∗ thread` (`hJ`). -/
 theorem mixedFix_link {Ft Ct Jt Fh Ch : (A → PROP) → A → PROP} {R : PROP}
-    (hFt : Mono Ft) (hCt : Mono Ct) (hJt : Mono Jt) (hFh : Mono Fh)
+    (hCt : Mono Ct) (hJt : Mono Jt) (hFh : Mono Fh)
     (hF : ∀ V a, R ∗ Ft V a ⊢ Fh (fun a => iprop(R ∗ V a)) a)
     (hC : ∀ W a, R ∗ Ct W a ⊢ Ch (fun a => iprop(R ∗ W a)) a)
     (hJ : ∀ a, R ∗ Jt (mixedFix Ft fun W a => iprop(Ct W a ∨ Jt W a)) a ⊢
@@ -84,7 +83,7 @@ theorem mixedFix_link {Ft Ct Jt Fh Ch : (A → PROP) → A → PROP} {R : PROP}
         (wand_intro_left (hJ a)))
   exact mixedFix_coind (C := Ch)
     (Y := fun a => iprop(R ∗ mixedFix Ft (fun W a => iprop(Ct W a ∨ Jt W a)) a))
-    (fun a => (sep_mono_right (((mixedFix_unfold hFt hCJ a).1).trans (key a))).trans
+    (fun a => (sep_mono_right (((mixedFix_unfold hCJ a).1).trans (key a))).trans
       wand_elim_right) a
 
 /-! ## An interface operation in the inductive part
@@ -119,7 +118,7 @@ interface operation is implemented by one machine step into, with `R`, a thread-
 segment without interface operations (`hJ`), for instance a continuation taken out of an
 invariant where it was parked at that type. No named point is passed at the operation. -/
 theorem mixedFix_link_seg {Ft Ct Jt Fh Ch : (A → PROP) → A → PROP} {R : PROP}
-    (hFt : Mono Ft) (hCt : Mono Ct) (hJt : Mono Jt) (hFh : Mono Fh)
+    (hCt : Mono Ct) (hJt : Mono Jt) (hFh : Mono Fh)
     (hF : ∀ V a, R ∗ Ft V a ⊢ Fh (fun a => iprop(R ∗ V a)) a)
     (hC : ∀ W a, R ∗ Ct W a ⊢ Ch (fun a => iprop(R ∗ W a)) a)
     (hJ : ∀ a, R ∗ Jt (mixedFix Ft fun W a => iprop(Ct W a ∨ Jt W a)) a ⊢
@@ -127,7 +126,7 @@ theorem mixedFix_link_seg {Ft Ct Jt Fh Ch : (A → PROP) → A → PROP} {R : PR
         Ct (mixedFix Ft fun W a => iprop(Ct W a ∨ Jt W a)) a)) a)) a)
     (a : A) :
     R ∗ mixedFix Ft (fun W a => iprop(Ct W a ∨ Jt W a)) a ⊢ mixedFix Fh Ch a :=
-  mixedFix_link hFt hCt hJt hFh hF hC (fun a => (hJ a).trans <|
+  mixedFix_link hCt hJt hFh hF hC (fun a => (hJ a).trans <|
     (hFh (fun a => lfp_seg_link hFh hF hC _ a) a).trans <| or_intro_l.trans <|
       lfp_fold (F := fun V a => iprop(Fh V a ∨
         Ch (fun a => iprop(R ∗ mixedFix Ft (fun W a => iprop(Ct W a ∨ Jt W a)) a)) a))
@@ -148,8 +147,7 @@ theorem gfp_gfp_diag {G : (A → PROP) → (A → PROP) → A → PROP}
     (a : A) : gfp (fun W => gfp fun V => G V W) a ⊣⊢ gfp (fun X => G X X) a := by
   have hin : ∀ W, Mono (fun V => G V W) := fun W _ _ h a => hG h (fun _ => .rfl) a
   have hout : Mono (fun W => gfp fun V => G V W) := fun W W' h a =>
-    gfp_mono (F := fun V => G V W) (G := fun V => G V W') (hin W)
-      (fun X a => hG (fun _ => .rfl) h a) a
+    gfp_mono (F := fun V => G V W) (G := fun V => G V W') (fun X a => hG (fun _ => .rfl) h a) a
   have hdiag : Mono (fun X => G X X) := fun _ _ h a => hG h h a
   refine ⟨gfp_coind (fun a => ?_) a, gfp_coind (fun a => ?_) a⟩
   · exact ((gfp_unfold_1 hout a).trans (gfp_unfold_1 (hin _) a)).trans

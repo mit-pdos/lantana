@@ -15,8 +15,9 @@ registries from `s` on. The truncation is a morphism below the identity, so the 
 
 **Laws.** The floor commutes, as an equivalence, with `∧`, `∨`, `∀`, `∃`, `∗`, `<pers>`,
 `<affine>` and `□` (`floor_and`, `floor_or`, `floor_forall`, `floor_exists`, `floor_sep`,
-`floor_persistently`, `floor_affinely`, `floor_intuitionistically`), and is the identity on what
-fits (`floor_of_fits`; `floor_emp`, `floor_pure`, `floor_true`, `floor_idem`). With `→` and `-∗` it
+`floor_persistently`, `floor_affinely`, `floor_intuitionistically`), and is the identity on
+exactly what fits (`floor_of_fits`, `fits_iff_floor_eq`; `floor_emp`, `floor_pure`, `floor_true`,
+`floor_idem`). With `→` and `-∗` it
 commutes in one direction only: `floor s (P -∗ Q) ⊢ floor s P -∗ floor s Q` (`floor_wand`,
 `floor_imp`). The converse fails, and not only because the right-hand side need not fit: a wand
 tests all extensions of the world, the floor of a wand only those of the truncated world, and an
@@ -99,6 +100,11 @@ theorem floor_intro (hΓ : Fits s Γ) (h : Γ ⊢ P) : Γ ⊢ floor s P := fun w
   exact hΓ _ _ hv hs (proj_sect_proj s w).symm hw
 
 theorem floor_of_fits (hP : Fits s P) : floor s P = P := lift_repr hP
+
+/-- A proposition fits at `s` exactly when it is its own floor at `s`: the propositions that fit
+at `s` are the fixed points of the floor. -/
+theorem fits_iff_floor_eq : Fits s P ↔ floor s P = P :=
+  ⟨floor_of_fits, fun h => h ▸ fits_floor⟩
 
 theorem floor_mono (h : P ⊢ Q) : floor s P ⊢ floor s Q :=
   floor_intro fits_floor (floor_elim.trans h)

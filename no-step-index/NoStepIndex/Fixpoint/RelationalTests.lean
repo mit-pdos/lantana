@@ -643,19 +643,19 @@ variable {L : Type _} [CompleteLattice L] {H : L → L → L}
 
 /-- §2.2: for `H` monotone in both arguments, `z ↦ μy. H(z, y)` is monotone, by comparison of
 least fixed points. -/
-theorem monotone_lfp_apply (h₁ : ∀ y, Monotone fun z => H z y) (h₂ : ∀ z, Monotone (H z)) :
+theorem monotone_lfp_apply (h₁ : ∀ y, Monotone fun z => H z y) :
     Monotone fun z => lfp (H z) :=
-  fun _ _ h => lfp_mono (h₂ _) fun y => h₁ y h
+  fun _ _ h => lfp_mono fun y => h₁ y h
 
 /-- The nested fixed point `n = νz. μy. H(z, y)` unfolds: `n = μy. H(n, y)`. -/
-theorem gfp_lfp_eq (h₁ : ∀ y, Monotone fun z => H z y) (h₂ : ∀ z, Monotone (H z)) :
+theorem gfp_lfp_eq (h₁ : ∀ y, Monotone fun z => H z y) :
     gfp (fun z => lfp (H z)) = lfp (H (gfp fun z => lfp (H z))) :=
-  gfp_unfold (monotone_lfp_apply h₁ h₂)
+  gfp_unfold (monotone_lfp_apply h₁)
 
 /-- The nested fixed point `n = νz. μy. H(z, y)` satisfies `n = H(n, n)`. -/
 theorem gfp_lfp_eq_apply (h₁ : ∀ y, Monotone fun z => H z y) (h₂ : ∀ z, Monotone (H z)) :
     gfp (fun z => lfp (H z)) = H (gfp fun z => lfp (H z)) (gfp fun z => lfp (H z)) := by
-  have e := gfp_lfp_eq h₁ h₂
+  have e := gfp_lfp_eq h₁
   calc _ = lfp (H (gfp fun z => lfp (H z))) := e
     _ = H (gfp fun z => lfp (H z)) (lfp (H (gfp fun z => lfp (H z)))) := lfp_unfold (h₂ _)
     _ = _ := by rw [← e]
