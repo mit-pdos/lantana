@@ -166,6 +166,35 @@ theorem wpPre_mono_world {S' : NSet Nm} {d' : K → PROP}
     wpPre S d W (E, e, Φ) ⊢ wpPre S' d' W' (E', e, Φ) :=
   wpPre_mono_world_post hfupd hE (fun _ => .rfl) (fun e => hW e Φ) hfork
 
+/-- **A step of the program under an evaluation context.** A step of an expression `e` that is
+not a value, together with a frame `F`, is a step of `ctx e` at the same mask: the family may
+change as long as every reduct of `e` with the frame is carried to the reduct in the context
+(`hW`) and the forked threads are carried over (`hfork`). This is bind of a step of the program
+(`bindClo_wpStep`, `gwp_bind_guarded`, where `F` is the continuation). -/
+theorem wpPre_bind (ctx : Expr → Expr) [Context ctx] {W' : NSet Nm × Expr × (Val → PROP) → PROP}
+    {Ψ : Val → PROP} {F : PROP} (he : toVal e = none)
+    (hW : ∀ e₂, W (E, e₂, Ψ) ∗ F ⊢ W' (E, ctx e₂, Φ)) (hfork : ∀ e Φ, W (S, e, Φ) ⊢ W' (S, e, Φ)) :
+    wpPre S d W (E, e, Ψ) ∗ F ⊢ wpPre S d W' (E, ctx e, Φ) := by
+  rw [wpPre_of_toVal_none (Context.toVal_eq_none_fill he), wpPre_of_toVal_none he]
+  iintro ⟨H, HF⟩ %σ HSI
+  imod H $$ HSI with ⟨%hred, H⟩
+  imodintro
+  isplitr
+  · ipureintro; exact Context.reducible_fill ctx hred
+  iintro %obs %e₂' %σ₂ %efs %hstep
+  obtain ⟨e₂, rfl, hstep'⟩ := Context.primStep_fill_inv he hstep
+  imod H $$ %obs %e₂ %σ₂ %efs %hstep' with ⟨HSI, H, Hefs⟩
+  imodintro
+  isplitl [HSI]
+  · iexact HSI
+  isplitl [H HF]
+  · iapply hW
+    isplitl [H]
+    · iexact H
+    · iexact HF
+  · iapply bigSepL_mono fun _ => hfork _ _
+    iexact Hefs
+
 /-- A pure, deterministic step that forks no thread, into any family: the reduct, after a masked
 update, at the same mask. The rule of a pure step of a fixed point or a pre-fixed point
 (`wpPre_fp_pure_step`), of `twp` (`twp_lift_pure_det_step`) and of `gwp`

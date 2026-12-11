@@ -743,24 +743,13 @@ theorem gwp_bind_guarded {r : NSet Nm × Expr × (Val → PROP) → PROP} (ctx :
   imodintro
   icases H with (H | HJ)
   · ileft
-    rw [wpPre_of_toVal_none (Context.toVal_eq_none_fill he), wpPre_of_toVal_none he]
-    iintro %σ HSI
-    imod H $$ HSI with ⟨%hred, H⟩
-    imodintro
-    isplitr
-    · ipureintro; exact Context.reducible_fill ctx hred
-    iintro %obs %e₂' %σ₂ %efs %hstep
-    obtain ⟨e₂, rfl, hstep'⟩ := Context.primStep_fill_inv he hstep
-    imod H $$ %obs %e₂ %σ₂ %efs %hstep' with ⟨HSI, H, Hefs⟩
-    imodintro
-    isplitl [HSI]
-    · iexact HSI
-    isplitl [H HK]
-    · iapply gwp_bind_wand ctx
-      isplitl [H]
-      · iexact H
-      · iexact HK
-    · iexact Hefs
+    iapply wpPre_bind ctx he (W := fun a => gwp S d J g g a.1 a.2.1 a.2.2)
+      (W' := fun a => gwp S d J g g a.1 a.2.1 a.2.2) (Ψ := Ψ)
+      (F := iprop(∀ v, Ψ v -∗ gwp S d J g g E (ctx (ofVal v)) Φ)) (fun _ => gwp_bind_wand ctx)
+      fun _ _ => .rfl
+    isplitl [H]
+    · iexact H
+    · iexact HK
   · iright
     have hV : ∀ a : NSet Nm × Expr × (Val → PROP),
         iprop((∃ e', ⌜a = (E, ctx e', Φ)⌝ ∗ gwp S d J g g E e' Ψ ∗

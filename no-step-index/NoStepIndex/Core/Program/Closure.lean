@@ -254,6 +254,20 @@ theorem bindClo_wpStep (a : NSet Nm × Expr × (Val → PROP)) :
   iintro ⟨%ctx, %e, %Ψ, %h, H, HK⟩
   obtain ⟨hctx, rfl⟩ := h
   haveI := hctx
+  -- A configuration of `W` under the context, with the continuation, is in bind.
+  have hB : ∀ e₁, iprop(W (E, e₁, Ψ) ∗ ∀ v, Ψ v -∗ wpStep S d J W (E, ctx (ofVal v), Φ)) ⊢
+      Lattice.gupaco (wpStep S d J) (wpClo S d) W (E, ctx e₁, Φ) := fun e₁ => by
+    iintro ⟨H, HK⟩
+    iapply wpClo_gupaco_apply
+    iapply bindClo_wpClo
+    iapply bindClo_intro ctx (Ψ := Ψ)
+    isplitl [H]
+    · iapply le_gupaco_apply
+      iexact H
+    · iintro %v HΨ
+      iapply wpStep_le_gupaco_apply
+      iapply HK
+      iexact HΨ
   icases wpStep_elim $$ H with H
   imod H
   icases H with (H | HJ)
@@ -272,31 +286,10 @@ theorem bindClo_wpStep (a : NSet Nm × Expr × (Val → PROP)) :
     | none =>
       imodintro
       ileft
-      rw [wpPre_of_toVal_none (Context.toVal_eq_none_fill h), wpPre_of_toVal_none h]
-      iintro %σ HSI
-      imod H $$ HSI with ⟨%hred, H⟩
-      imodintro
-      isplitr
-      · ipureintro; exact Context.reducible_fill ctx hred
-      iintro %obs %e₂' %σ₂ %efs %hstep
-      obtain ⟨e₂, rfl, hstep'⟩ := Context.primStep_fill_inv h hstep
-      imod H $$ %obs %e₂ %σ₂ %efs %hstep' with ⟨HSI, H, Hefs⟩
-      imodintro
-      isplitl [HSI]
-      · iexact HSI
-      isplitl [H HK]
-      · iapply wpClo_gupaco_apply
-        iapply bindClo_wpClo
-        iapply bindClo_intro ctx (Ψ := Ψ)
-        isplitl [H]
-        · iapply le_gupaco_apply
-          iexact H
-        · iintro %v HΨ
-          iapply wpStep_le_gupaco_apply
-          iapply HK
-          iexact HΨ
-      · iapply bigSepL_mono fun _ => le_gupaco_apply _
-        iexact Hefs
+      iapply wpPre_bind ctx h hB fun _ _ => le_gupaco_apply _
+      isplitl [H]
+      · iexact H
+      · iexact HK
   · imodintro
     iright
     have hV : ∀ a : NSet Nm × Expr × (Val → PROP),
@@ -305,18 +298,10 @@ theorem bindClo_wpStep (a : NSet Nm × Expr × (Val → PROP)) :
         Lattice.gupaco (wpStep S d J) (wpClo S d) W a := by
       intro a
       refine or_elim ?_ (le_gupaco_apply a)
-      iintro ⟨%e₁, %ha, H, HK⟩
+      iintro ⟨%e₁, %ha, H⟩
       subst ha
-      iapply wpClo_gupaco_apply
-      iapply bindClo_wpClo
-      iapply bindClo_intro ctx (Ψ := Ψ)
-      isplitl [H]
-      · iapply le_gupaco_apply
-        iexact H
-      · iintro %v HΨ
-        iapply wpStep_le_gupaco_apply
-        iapply HK
-        iexact HΨ
+      iapply hB
+      iexact H
     iapply J.mono hV
     iapply iface_ctx_frame (J := J) ctx (W := W) (Ψ := Ψ)
       (F := iprop(∀ v, Ψ v -∗ wpStep S d J W (E, ctx (ofVal v), Φ)))
