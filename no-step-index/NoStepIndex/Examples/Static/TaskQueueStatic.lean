@@ -1,6 +1,7 @@
 import NoStepIndex.Examples.Library.TaskQueue
 import NoStepIndex.Lib.Tokens.InvFam
 import NoStepIndex.Lib.Tokens.Adequacy
+import NoStepIndex.Lib.Knowledge.LicenceTower
 
 /-! # The task queue as a static library: creation is a call, instances are tokens
 

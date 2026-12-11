@@ -15,9 +15,7 @@ corollaries here:
   to every larger world, interface, mask and hypothesis (`pwp_weaken`, `pwp_weaken_hyp`,
   `pwp_weaken_wand`, `pwp_sub`, `pwp_sub_iface`); between decoders that agree on the labels
   admitted by the names of the domain the weakest precondition is the same (`gwp_congr_dec`);
-* a change of interface under a persistent proposition (`gwp_mono_iface_pers`), the bridge from
-  a per-instance interface to a static family over tokens (`gwp_of_instance`,
-  `NoStepIndex/Core/Program/Call.lean`);
+* a change of interface under a persistent proposition (`gwp_mono_iface_pers`);
 * a hypothesis usable at once is an interface with the constant family of operations
   (`gwp_iff_pwp_const`).
 
@@ -176,12 +174,12 @@ end world
 /-! ## A change of interface under a persistent proposition
 
 `gwp_mono_iface` changes the interface along a pure containment. A containment may hold only in
-the presence of a persistent resource `P` (the token of an instance of a family, which a static
-interface asks for at each call): then `P` is carried along, into the reduct and the forked
-threads of every step of the program (`wpPre_sep_persistent`), into the continuations of every
-operation, which needs the interface to frame `P` (`Iface.PersFrame`), and through the closure
-(`gwp_sim` with the map `P ∗ ·`, whose right adjoint is `P -∗ ·`). No condition on the
-interfaces. -/
+the presence of a persistent resource `P` (the token of an instance of a family over tokens,
+which a static interface asks for at each call, `NoStepIndex/Lib/Knowledge/Licence.lean`): then
+`P` is carried along, into the reduct and the forked threads of every step of the program
+(`wpPre_sep_persistent`), into the continuations of every operation, which needs the interface to
+frame `P` (`Iface.PersFrame`), and through the closure (`gwp_sim` with the map `P ∗ ·`, whose
+right adjoint is `P -∗ ·`). No condition on the interfaces. -/
 
 section persFrame
 
@@ -268,9 +266,7 @@ theorem wpClo_sep_persistent [Persistent R] {W : NSet Nm × Expr × (Val → PRO
 
 /-- Monotonicity in the interface under a persistent proposition: if, given `P`, every operation
 of `J` is an operation of `J'` whose continuations receive `P` (`h`), then `P` and a weakest
-precondition against `J` give one against `J'`, at the same hypotheses. The containment of a
-per-instance interface in a family over tokens, under the token, is of this form
-(`gwp_of_instance`, `NoStepIndex/Core/Program/Call.lean`). -/
+precondition against `J` give one against `J'`, at the same hypotheses. -/
 theorem gwp_mono_iface_pers {P : PROP} [Persistent P] {J' : Iface PROP Nm Expr Val}
     {r g : NSet Nm × Expr × (Val → PROP) → PROP}
     (h : ∀ W a, P ∗ J W a ⊢ J' (fun a => iprop(P ∗ W a)) a) :

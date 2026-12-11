@@ -52,10 +52,10 @@ union of the interfaces (`CallSpec.iface_empty`, `CallSpec.iface_union`, so
 (`CallSpec.FirstOrder`) when it does not read the family of weakest preconditions: it takes no
 callback. It *frames persistent propositions* (`CallSpec.PersFrame`) when a persistent proposition
 may be framed into that family; then so does its interface (`CallSpec.persFrame_iface`,
-`Iface.PersFrame`). The empty specification, unions, first-order specifications and families over
-tokens frame persistent propositions. A call of `C` is an operation of every interface that contains
-`C.iface` (`CallSpec.gwp_call_le`, `NoStepIndex/Core/Program/Call.lean`; for `pwp`,
-`CallSpec.pwp_call_le` and `CallSpec.pwp_call_sub`).
+`Iface.PersFrame`). The empty specification, unions and first-order specifications frame
+persistent propositions. A call of `C` is an operation of every interface that contains `C.iface`
+(`CallSpec.gwp_call_le`, `NoStepIndex/Core/Program/Call.lean`; for `pwp`, `CallSpec.pwp_call_le`
+and `CallSpec.pwp_call_sub`).
 
 ## Calling a library by interface or by handle
 
@@ -68,38 +68,6 @@ monotone in the names and the handle and closed under unions (`CallSpec.Callable
 `CallSpec.Callable.union`). The operations of a library built on another are proved once from
 `Callable`: through the lower library's interface, which is linked later, or from its handle,
 and then the two are one library, linked in one step.
-
-## Families over tokens
-
-An interface that mentions a run-time handle (the interface of the one queue `q`) is replaced by
-a *static* one. For a family `C : H → CallSpec` of per-instance call specifications over
-first-order instance data `H`, and a token `tok : H → PROP` ("`h` is a registered instance"),
-`CallSpec.family tok C` is the call specification "a call of `C h`, for some `h` whose token is
-given" (`CallSpec.family_spec`, `CallSpec.family_intro`). A client calls the instance `h` given
-its token (`CallSpec.family_intro`, then the rule of a call of the family), a family of
-first-order specifications is first order (`CallSpec.firstOrder_family`), and the shifts of the
-instances give a shift of the family (`CallSpec.Shift.family`). Per-instance
-implementations, with persistent per-instance handles, implement the family, given a lookup that
-turns the family's handles and a token into the instance's handle under a masked update
-(`CallSpec.Implements.family`). Nothing depends on how tokens are built: `tok` and the lookup are
-hypotheses; two checks without ghost state close the file.
-
-The same for interfaces that are not call specifications: `Iface.family tok J` is the interface
-"an operation of `J h`, for some `h` whose token is given"; for call specifications it agrees with
-the interface of the family (`CallSpec.iface_family`). It is monotone in the mask, composable or
-frames persistent propositions when every instance is or does (`Iface.maskMono_family`,
-`Iface.composable_family`, `Iface.persFrame_family`); such an interface is linked by `pwp_link`
-itself, with an obligation per operation.
-
-**From an instance to its family.** Client lemmas are stated against every interface that
-contains the per-instance interface (`[Iface.Sub (queueIface r q) J]`). They carry over to the
-static interface unchanged: given the persistent token `tok h`, a weakest precondition against
-`J h ∪ J'` is one against `J'` when `J'` contains the family (`gwp_of_instance`; for call
-specifications `CallSpec.gwp_of_instance`, with the containment found by instance search). The
-containment holds only in the presence of the token, which is carried along the coinduction and
-into every callback (`gwp_mono_iface_pers`, `NoStepIndex/Core/Program/World.lean`), so the
-instance's interface and `J'` must frame persistent propositions. The bridge iterates, one token
-per instance.
 
 ## The algebra of implementations
 
@@ -124,8 +92,7 @@ condition relates the client's domain `S` and the names `T`. Implementations com
   same mask, with the callbacks in the linked family; `R` implements `C` by issuing the calls of
   `C'` again, against a residual interface that contains `C'.iface` (`Impl.of_shift`). A
   first-order specification shifts to itself (`Shift.of_firstOrder`), the shifts of two
-  specifications give a shift of their union (`Shift.union`), the shifts of the instances of a
-  family over tokens give a shift of the family (`Shift.family`), and in one linking context the
+  specifications give a shift of their union (`Shift.union`), and in one linking context the
   implementations of a union are the unions of implementations (`Impl.union`);
 * the empty specification has every implementation (`Implements.empty`), implementations are
   monotone in the names, the handles and the residual interface (`Implements.mono`), and they
@@ -135,10 +102,6 @@ condition relates the client's domain `S` and the names `T`. Implementations com
 * closed programs that implement the calls over `S ∪ T₀` at every mask that contains `T₀` are an
   implementation in every larger linking context, against every residual interface
   (`Implements.of_closed`);
-* per-instance implementations with the same names implement a family over tokens, with handles
-  `R₀` from which the handle of each registered instance is looked up (`Implements.family`): a
-  call of the instance `h` looks its handle up, runs the instance's implementation with the
-  handles `R ∗ Rh h`, and returns to the linked family of `R` (`linked_mono_handle`);
 * a handle that is an existential implements what each of its witnesses implements, and a
   handle with a pure fact what the rest implements under that fact (`Implements.exists_handle`,
   `Implements.pure_handle`): an implementation is proved for the components of a value
@@ -168,17 +131,19 @@ context (`withLock`) are linked together in this way in `Examples/Compose/TaskQu
   (`CallSpec.pwp_link_union`). One after the other is possible when the callbacks shift
   (`CallSpec.Shift`, `CallSpec.Impl.of_shift`) or keep the names of the library
   (`CallSpec.pwp_link_residual_names_le`).
+* A library with many instances is given a static interface, one that mentions no run-time
+  handle, by a family over tokens, the licence of a knowledge, which is derived from these rules
+  (`NoStepIndex/Lib/Knowledge/Licence.lean`).
 * The total weakest precondition `twp` has no interface.
 
 ## Files
 
-* `NoStepIndex/Core/Program/Iface.lean`: the lattice of interfaces, `Iface.Sub`, families of
-  interfaces over tokens;
+* `NoStepIndex/Core/Program/Iface.lean`: the lattice of interfaces, `Iface.Sub`;
 * `NoStepIndex/Core/Program/CallSpec.lean`: the algebra of call specifications (`∅`, `∪`,
-  `CallSpec.FirstOrder`, `CallSpec.PersFrame`, families over tokens);
+  `CallSpec.FirstOrder`, `CallSpec.PersFrame`);
 * `NoStepIndex/Core/Program/World.lean`: the monotonicity theorem along extensions of worlds and
   `gwp_congr_dec`;
-* `NoStepIndex/Core/Program/Call.lean`: calls against an ambient interface, `CallSpec.Callable`,
-  instances of families over tokens, handles;
+* `NoStepIndex/Core/Program/Call.lean`: calls against an ambient interface,
+  `CallSpec.Callable`;
 * `NoStepIndex/Core/Program/Implements.lean`: the algebra of implementations, partial and
   simultaneous linking, residual interfaces that keep the names of a library. -/

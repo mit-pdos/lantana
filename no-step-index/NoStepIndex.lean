@@ -84,9 +84,12 @@ import NoStepIndex.Lib.Contracts.Antitone
 import NoStepIndex.Lib.Contracts.Reflection
 import NoStepIndex.Lib.Contracts.Descent
 import NoStepIndex.Lib.Contracts.DescentTower
--- Knowledge: consistent knowledge, claims, the other libraries as its instances
+-- Knowledge: consistent knowledge, the licence of a knowledge, claims, the other libraries as its
+-- instances
 import NoStepIndex.Lib.Knowledge.Knowledge
 import NoStepIndex.Lib.Knowledge.BIKnowledge
+import NoStepIndex.Lib.Knowledge.Licence
+import NoStepIndex.Lib.Knowledge.LicenceTower
 import NoStepIndex.Lib.Knowledge.Claims
 import NoStepIndex.Lib.Knowledge.ClaimsTotal
 import NoStepIndex.Lib.Knowledge.ClaimsTower

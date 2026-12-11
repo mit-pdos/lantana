@@ -11,8 +11,7 @@ at the configurations of the family `W`. This file gives:
 * the lattice of interfaces (`J ≤ J'`, `Iface.le_refl`, `Iface.le_trans`, `Iface.empty_le`,
   `Iface.le_union_left`, `Iface.le_union_right`, `Iface.union_le`, `Iface.union_mono`), and
   containment in a tree of unions found by instance search (`Iface.Sub`);
-* families of interfaces over tokens (`Iface.family`);
-* the classes of interfaces that the rules ask for, each closed under `∅`, `∪` and families:
+* the classes of interfaces that the rules ask for, each closed under `∅` and `∪`:
   framing persistent propositions (`Iface.PersFrame`), monotonicity in the mask
   (`Iface.MaskMono`), no operation at a value (`Iface.NotValue`, for the inversion at a value
   only), and composability (`Iface.Composable`: an operation under any evaluation context and
@@ -203,45 +202,6 @@ example : Sub J₂ (J₁ ∪ (J₂ ∪ J₃)) ∧ Sub (J₃ ∪ J₁) ((J₁ ∪
 
 end Sub
 
-/-! ### Families of interfaces over tokens -/
-
-section family
-
-variable {H : Type _} {tok : H → PROP} {W : NSet Nm × Expr × (Val → PROP) → PROP}
-  {a : NSet Nm × Expr × (Val → PROP)}
-
-/-- The interface of a family of interfaces over tokens: an operation of `J h` for some instance
-`h` whose token `tok h` is given. For a family of call specifications it is the interface of the
-family of the specifications (`CallSpec.iface_family_le`, `CallSpec.family_iface_le`). -/
-def family (tok : H → PROP) (J : H → Iface PROP Nm Expr Val) : Iface PROP Nm Expr Val where
-  op W a := iprop(∃ h, tok h ∗ (J h) W a)
-  mono _ _ hW a := exists_mono fun h => sep_mono_right ((J h).mono hW a)
-
-/-- An operation of the family is an operation of some instance whose token is given. -/
-theorem family_apply {J : H → Iface PROP Nm Expr Val} :
-    family tok J W a = iprop(∃ h, tok h ∗ (J h) W a) :=
-  rfl
-
-/-- An operation of the instance `h`, with its token, is an operation of the family. -/
-theorem family_intro {J : H → Iface PROP Nm Expr Val} {h : H} :
-    tok h ∗ (J h) W a ⊢ family tok J W a :=
-  exists_intro (Ψ := fun h => iprop(tok h ∗ (J h) W a)) h
-
-/-- The interface of a family is contained in an interface that contains every instance under its
-token. -/
-theorem family_le {J : H → Iface PROP Nm Expr Val} (h : ∀ h W a, tok h ∗ (J h) W a ⊢ J' W a) :
-    family tok J ≤ J' :=
-  fun W a => exists_elim fun h' => h h' W a
-
-/-- The interface of a family of interfaces that frame persistent propositions frames them: the
-proposition passes the token and enters the instance. -/
-instance persFrame_family {J : H → Iface PROP Nm Expr Val} [hJ : ∀ h, (J h).PersFrame] :
-    (family tok J).PersFrame :=
-  ⟨fun P _ W a => sep_exists_left.1.trans <| exists_mono fun h =>
-    sep_left_comm.1.trans (sep_mono_right ((hJ h).pers_frame P W a))⟩
-
-end family
-
 end Iface
 
 section
@@ -266,9 +226,8 @@ theorem context_comp {K₁ K₂ : Expr → Expr} (h₁ : Context K₁) (h₂ : C
 
 /-- An interface with *no operation at a value*. It gives the inversion of the weakest
 precondition at a value (`pwp_value_inv`), and nothing else asks for it. The empty interface has
-none, nor has the union of two such interfaces (`Iface.notValue_empty`, `Iface.notValue_union`),
-the interface of a family of such interfaces (`Iface.notValue_family`) or the interface of a call
-specification (`CallSpec.notValue_iface`). -/
+none, nor has the union of two such interfaces (`Iface.notValue_empty`, `Iface.notValue_union`)
+or the interface of a call specification (`CallSpec.notValue_iface`). -/
 class Iface.NotValue (J : Iface PROP Nm Expr Val) : Prop where
   /-- No operation at a value. -/
   not_value : ∀ (W : NSet Nm × Expr × (Val → PROP) → PROP) (E : NSet Nm) (v : Val)
@@ -353,36 +312,5 @@ theorem iface_post_frame {F : PROP} {W : NSet Nm × Expr × (Val → PROP) → P
 end composable
 
 end
-
-/-! ## Families of composable interfaces -/
-
-section ifaceFamily
-
-variable {PROP : Type _} [BI PROP] {Nm Expr State Obs Val : Type _}
-  [Language Expr State Obs Val] {H : Type _} {tok : H → PROP}
-
-/-- The interface of a family of interfaces over tokens that are monotone in the mask is
-monotone in the mask. -/
-instance Iface.maskMono_family {J : H → Iface PROP Nm Expr Val} [hJ : ∀ h, (J h).MaskMono] :
-    (Iface.family tok J).MaskMono :=
-  ⟨fun W hW E E' e Φ hE =>
-    exists_mono fun h => sep_mono_right ((hJ h).mask_mono W hW E E' e Φ hE)⟩
-
-/-- The interface of a family of interfaces over tokens with no operation at a value has none:
-an operation of the family is one of an instance. -/
-instance Iface.notValue_family {J : H → Iface PROP Nm Expr Val} [hJ : ∀ h, (J h).NotValue] :
-    (Iface.family tok J).NotValue where
-  not_value W E v Φ := exists_elim fun h =>
-    (sep_mono_right ((hJ h).not_value W E v Φ)).trans sep_false.1
-
-/-- The interface of a family of composable interfaces over tokens is composable: the token is
-carried along, and the instance is composable. -/
-instance Iface.composable_family {J : H → Iface PROP Nm Expr Val} [hJ : ∀ h, (J h).Composable] :
-    (Iface.family tok J).Composable where
-  toMaskMono := Iface.maskMono_family
-  ctx_frame ctx _ F W E e Ψ Φ := sep_exists_right.1.trans <| exists_mono fun h =>
-    sep_assoc.1.trans (sep_mono_right ((hJ h).ctx_frame ctx F W E e Ψ Φ))
-
-end ifaceFamily
 
 end NoStepIndex

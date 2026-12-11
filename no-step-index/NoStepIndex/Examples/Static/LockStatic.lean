@@ -1,5 +1,6 @@
 import NoStepIndex.Examples.Library.Lock
 import NoStepIndex.Lib.Tokens.InvFam
+import NoStepIndex.Lib.Knowledge.LicenceTower
 
 /-! # The lock as a static library: creation is a call, the resources come from a table
 

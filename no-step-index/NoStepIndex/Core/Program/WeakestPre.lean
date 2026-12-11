@@ -99,8 +99,7 @@ corollaries:
 * a change of interface under a persistent proposition `P` (`gwp_mono_iface_pers`): when,
   given `P`, every operation of `J` is one of `J'` whose
   continuations receive `P`, then `P` and a weakest precondition against `J` give one against
-  `J'`. This is the bridge from a per-instance interface to a static family over tokens, under
-  the token (`gwp_of_instance`, in `NoStepIndex/Core/Program/Call.lean`);
+  `J'`;
 * linking (`pwp_link_frame`, `pwp_link`, by `pwp_bot_sim`);
 * a hypothesis usable at once is an interface with the constant family of operations
   (`gwp_iff_pwp_const`).
@@ -154,8 +153,8 @@ against every interface at all hypotheses (`twp_gwp`).
 
 * `NoStepIndex/Core/Program/Core.lean`: the step functional `wpPre` and the laws of its fixed
   points;
-* `NoStepIndex/Core/Program/Iface.lean`: interfaces, their lattice, families over tokens, and the
-  classes `Iface.PersFrame`, `Iface.MaskMono`, `Iface.NotValue` and `Iface.Composable`;
+* `NoStepIndex/Core/Program/Iface.lean`: interfaces, their lattice, and the classes
+  `Iface.PersFrame`, `Iface.MaskMono`, `Iface.NotValue` and `Iface.Composable`;
 * `NoStepIndex/Core/Program/CallSpec.lean`: call specifications, their interfaces and their algebra;
 * `NoStepIndex/Core/Program/Closure.lean`: one step `wpStep` and the closure `wpClo`, weakly
   compatible with the step against a composable interface;
@@ -163,8 +162,7 @@ against every interface at all hypotheses (`twp_gwp`).
   coinduction, the greatest fixed point against a composable interface, and the closed judgment;
 * `NoStepIndex/Core/Program/World.lean`: simulation, joint monotonicity, the extensions of worlds, a
   change of interface under a persistent proposition, constant interfaces;
-* `NoStepIndex/Core/Program/Call.lean`: the rule of a call, `CallSpec.Callable`, instances of
-  families over tokens, handles;
+* `NoStepIndex/Core/Program/Call.lean`: the rule of a call, `CallSpec.Callable`;
 * `NoStepIndex/Core/Program/Link.lean`: linking;
 * `NoStepIndex/Core/Program/Total/Judgment.lean`: the total weakest precondition `twp`.
 
