@@ -61,13 +61,15 @@ A complete lattice `L` of *knowledges*, an operator `V : L → L` with no law (`
   (`knownStrat_eq_of_const`, `eq_knownStrat_of_const`): recursion on the rank.
 * Closing. A judgment relative to a knowledge has moves that the knowledge licenses. It is a
   greatest fixed point, in general up to a closure (`gpaco`,
-  `NoStepIndex/Core/Fixpoint/GPaco.lean`). If one step of the relative judgment from itself is a
-  plain judgment that may assume the relative judgment as a guarded hypothesis (the *licence law*),
-  the relative judgment is a plain one (`gpaco_bot_le_gpaco_bot_of_apply_le`, which is simulation at
-  the identity, `gpaco_bot_sim`; `Consistent.sound`): coinduction, and the step is the guard. The
-  linking theorem of the program logic is this theorem under a change of world (`pwp_bot_sim`,
-  `pwp_link`), and an implementation of an interface is its licence law. The plain case, where
-  a licensed move is one plain step, is `gfp_le_gfp_of_apply_le`. For a judgment that is a
+  `NoStepIndex/Core/Fixpoint/GPaco.lean`). The closing theorem of the core
+  (`gpaco_bot_le_gpaco_bot_of_apply_le`, `NoStepIndex/Core/Fixpoint/Simulation.lean`: simulation
+  at the identity, `gpaco_bot_sim`) says that if one step of the relative judgment from itself
+  is a plain judgment that may assume the relative judgment as a guarded hypothesis (the
+  *licence law*), the relative judgment is a plain one: coinduction, and the step is the guard.
+  The linking theorem of the program logic is the same theorem under a change of world
+  (`pwp_bot_sim`, `pwp_link`), and an implementation of an interface is its licence law.
+  `Consistent.sound` is its form for a knowledge with a validity. The plain case, where a
+  licensed move is one plain step, is `gfp_le_gfp_of_apply_le`. For a judgment that is a
   least fixed point there is no such closing; a well-founded order on the claims replaces it
   (`measured`, `le_of_le_measured`): a claim is valid under the hypothesis that the claims
   below it are, and induction on the order closes. -/

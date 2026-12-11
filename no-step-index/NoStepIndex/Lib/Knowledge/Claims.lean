@@ -30,8 +30,8 @@ systems (Hur, Dreyer, Neis, Vafeiadis, POPL 2012).
 * **Closing.** A knowledge is *consistent* (`A.Consistent S J G`) when its claims are valid at
   it. Over a consistent knowledge, one step of the relative judgment is a plain judgment that
   may use the relative judgment after a step (the *licence law*,
-  `Claims.Consistent.wpStep_iface`): a run of a claim takes the step of its validity. The core
-  closing theorem (`Lattice.Consistent.sound`) then removes the licence
+  `Claims.Consistent.wpStep_iface`): a run of a claim takes the step of its validity. The
+  closing theorem of consistent knowledge (`Lattice.Consistent.sound`) then removes the licence
   (`Claims.Consistent.pwp_close`), against any ambient interface: a claim of a consistent
   knowledge is a weakest precondition against the ambient interface alone
   (`Claims.Consistent.pwp`), and is run at any hypotheses against any interface that contains
@@ -193,8 +193,10 @@ theorem pwp_of_claim (hv : toVal (A.expr c) = none) :
 
 /-! ## Closing
 
-The closing of a consistent knowledge is the closing theorem of the core order theory
-(`Lattice.Consistent.sound`, `NoStepIndex/Fixpoint/Knowledge.lean`) at the step of the judgment
+The closing of a consistent knowledge is the closing theorem of the core
+(`Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`, `NoStepIndex/Core/Fixpoint/Simulation.lean`), in
+the form it has for a knowledge with a validity (`Lattice.Consistent.sound`,
+`NoStepIndex/Lib/Knowledge/Knowledge.lean`), at the step of the judgment
 relative to a knowledge (`wpStep` against `A.iface J G`), the plain step (`wpStep` against `J`)
 and the closure of the judgment (`wpClo`). Its hypothesis is the *licence law*
 (`Consistent.wpStep_iface`): a run of a claim takes the step of the validity of the claim, so one
