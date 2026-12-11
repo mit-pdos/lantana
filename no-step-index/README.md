@@ -20,6 +20,14 @@ is the theory under which the ways in which this package refers to stored code a
 of one scheme (*Consistent knowledge*, under *Design*), and its order theory is the file
 `Lib/Knowledge/Knowledge.lean`.
 
+Two techniques are fundamental, and the package is divided by them. The **core theory**
+(`Core/`) is the stratified model of note 1 and one judgment taken relative to assumptions
+(coinduction hypotheses and an interface, discharged by one closing theorem). Everything
+else is a **library** over the core (`Lib/`): recursive blocks and saved propositions (note
+2), tokens, stored judgments, contracts (note 3), consistent knowledge and claims (note 4),
+and scopes. *The core and the derived libraries*, under *Design*, says why these two and how
+each library is built from them.
+
 For a short explanation of the model and of note 3's theory, read
 `docs/stratified-model-and-anchored-fixed-points-digest.md` first.
 
@@ -695,7 +703,7 @@ resources carries them in its precondition; and the table's parameters are given
 *Where:* `Lib/Knowledge/Claims.lean`, `Lib/Knowledge/ClaimsTotal.lean`, `Lib/Knowledge/ClaimsTower.lean`, `Examples/Claims/StoredTask.lean`, `Examples/Claims/StoredTaskFlat.lean`, `Examples/Claims/StoredTaskTotal.lean`, `Examples/Claims/TwoLevels.lean`, `Examples/Claims/KnotFactorial.lean`; the theory in `Lib/Knowledge/Knowledge.lean`, `Lib/Knowledge/BIKnowledge.lean` and note 4.
 
 A fourth way puts a proposition where the judgment would be, and no table: consistent knowledge
-(*Fixed points*, above) at the judgment. A family of *claims* is indexed by a type `C`: the
+(*Consistent knowledge*, above) at the judgment. A family of *claims* is indexed by a type `C`: the
 claim `c` is about an expression, a mask and a postcondition. A *knowledge* is a family
 `G : C → PROP`, and the decoder is a function of it: the body of an invariant holds `G c` where
 it would hold the weakest precondition of `c`. For a fixed `G` nothing is circular. The claim
@@ -1107,7 +1115,14 @@ guarantees. `docs/simplifying-the-port.md` is the proposal for the port and repo
 trials on a copy of it, liveness through an interface among them. This section says what to
 take as the model for each part. `docs/studying-the-prototype.md` is the handoff for the
 agent of that revision: the setup, an order of study with what to check at each step, and the
-correspondence between this package's notions and the port's.
+correspondence between this package's notions and the port's. Both documents were written on
+the branch `agent/no-step-index-proto` and cite the files by the paths they have there, before
+the division into `Core/`, `Lang/` and `Lib/`. A file kept its name and is found in "Layout",
+with these exceptions: `Tower/Heap` is `Lang/HeapTower`, `Tower/HeapAdequacy` is
+`Lang/HeapAdequacy`, `Program/Total/HeapLang` is `Lang/HeapLang/Total`, `Tower/Tokens` is
+`Lib/Tokens/TokensTower`, `Tower/Stored` is `Lib/Stored/Judgment`, `Tower/Descent` is
+`Lib/Contracts/DescentTower`, and `Program/Total/Claims` and `Tower/Claims` are
+`Lib/Knowledge/ClaimsTotal` and `Lib/Knowledge/ClaimsTower`.
 
 **What to copy, in dependency order.**
 

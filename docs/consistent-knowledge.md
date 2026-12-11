@@ -134,11 +134,13 @@ A rank mentions the ranks below it in any way and exactly, and itself in any way
 
 A knowledge is used through a judgment. Let $P$ be a second complete lattice, of *families of configurations*, and let a plain judgment be a greatest fixed point $\nu F_0$ of a monotone step $F_0 : P \to P$. A judgment *relative to* a knowledge $x$ has, besides the plain steps, the moves that $x$ **licenses**: for the knowledge of §2 the move "run the code of a claim that you hold". It is the greatest fixed point of a larger monotone step $F_x \ge F_{0}$ (in general both depend on $x$, since the knowledge also fixes what the stored propositions mean). Validity is defined through the relative judgment: $V(x) = \mathrm{val}_x(\nu F_x)$, where $\mathrm{val}_x(w)$ is the knowledge of the claims whose code takes a *plain step* into the family $w$.
 
-**Theorem 6 (coinductive closing).** Suppose the *licence law* holds at $x$: if every claim of $x$ takes a plain step into $\nu F_x$, then every step of $F_x$ from $\nu F_x$ is a plain step, $F_x(\nu F_x) \le F_{0}(\nu F_x)$. Then for a consistent $x$ the relative judgment is the plain one, $\nu F_x = \nu F_{0}$, and every claim of $x$ takes a plain step into the plain judgment.
+**Theorem 6 (coinductive closing).** Write $\nu F[g]$ for the judgment of a step $F$ that may assume the family $g$ after a step (parameterized coinduction; $\nu F[\bot] = \nu F$). Suppose the *licence law* holds at $x$: if every claim of $x$ takes a plain step into $\nu F_x$, then one step of the relative judgment from itself is a plain judgment that may assume the relative one, $F_x(\nu F_x) \le \nu F_0[g]$ for every $g \ge \nu F_x$. Then for a consistent $x$ the relative judgment is the plain one, $\nu F_x = \nu F_{0}$, and every claim of $x$ takes a plain step into the plain judgment.
 
-*Proof.* $\nu F_x = F_x(\nu F_x) \le F_0(\nu F_x)$ by consistency and the licence law, so $\nu F_x \le \nu F_0$ by coinduction. $\qquad\blacksquare$
+*Proof.* By consistency the premise of the licence law holds, so $\nu F_x = F_x(\nu F_x) \le \nu F_0[g]$ for every $g \ge \nu F_x$. A family that is below $\nu F_0[g]$ for every $g$ that contains it is below $\nu F_0$ (accumulation of hypotheses). $\qquad\blacksquare$
 
-The theorem is one line; its content is in the two hypotheses. The licence law is a property of the program logic (a licensed move under an evaluation context is replaced by the plain step of the claim, followed by the context; §2.2). The plain step in $\mathrm{val}$ is the **guard**. Without it validity would be $x \mapsto$ "the claims whose code is in $\nu F_x$", and every knowledge would be consistent, since a claim that one holds is run by its own licence. The guard is what makes the circular justification "a stored claim is fine because running it leads to code that is fine relative to the stored claims" sound, and it is sound because the judgment is a *greatest* fixed point.
+Theorem 6 is the case $\rho = \mathrm{id}$ of a simulation theorem: for a left adjoint $\rho$ from the lattice of one judgment to that of another, if $\rho(F_1(\nu F_1)) \le \nu F_2[g]$ for every $g \ge \rho(\nu F_1)$, then $\rho(\nu F_1) \le \nu F_2$. It holds also when the two judgments are taken up to a closure (bind, weakening, updates), as the judgments of a program logic are, and the closure of the source need not be compatible with its step. With $\rho$ a change of world (frame the handles of a library, enlarge the domain of the names) it is **linking**: the hypothesis says that every operation of an interface, called from the client's judgment, is implemented by a judgment over the larger world that may continue as the client. So the interface of a library and the licence of a knowledge are discharged by one theorem. Its simplest case is the one in which a licensed move is exactly one plain step, $F_x(\nu F_x) \le F_0(\nu F_x)$.
+
+The content of Theorem 6 is in its two hypotheses. The licence law is a property of the program logic (a licensed move under an evaluation context is replaced by the plain step of the claim, followed by the context; §2.2). The plain step in $\mathrm{val}$ is the **guard**. Without it validity would be $x \mapsto$ "the claims whose code is in $\nu F_x$", and every knowledge would be consistent, since a claim that one holds is run by its own licence. The guard is what makes the circular justification "a stored claim is fine because running it leads to code that is fine relative to the stored claims" sound, and it is sound because the judgment is a *greatest* fixed point.
 
 For a judgment that is a least fixed point (total correctness) there is no such closing, and there must not be: a program that stores in a cell a function that calls the content of the cell, and then calls it, has a consistent knowledge and does not terminate (Landin's knot). The licence is then replaced by a hypothesis and the guard by a **measure**. Let $\prec$ be a well-founded order on the claims and $T_y(c)$ the plain judgment of the claim $c$ in the world of $y$. The *measured validity* is
 
@@ -193,7 +195,7 @@ $$
 
 A claim is *established* by a proof against an arbitrary global knowledge. In that proof a claim found in an invariant can be run (the licence) and can be deposited in an invariant again, and nothing else is known of it; a claim established earlier is available because $K \le G$; a family of claims is established together by coinduction on the knowledge, each proof using the others as claims of $G$ (a function that stores itself in the cell that holds it); and whatever validity and meets preserve is known of $G$ by induction.
 
-*Closing.* Consistency is an implementation: a consistent knowledge implements its own licence, with no handle and no new name, in the sense of the algebra of implementations of the prototype. The licence law of Theorem 6 is the bind rule with a guarded continuation, and the closing is linking. $K$ is consistent (Theorem 3), so
+*Closing.* The licence law of Theorem 6 holds. A run of a claim under an evaluation context takes the plain step of the claim, which consistency provides; the reduct and the context then continue in the relative judgment, which the guarded hypothesis contains (the bind rule with a guarded continuation). So the closing is Theorem 6, and it asks nothing of the ambient interface. Consistency is also an implementation of the licence in the sense of linking, with no handle and no new name, so linking discharges the licence together with the interfaces of libraries. $K$ is consistent (Theorem 3), so
 
 $$
 K(c) \;\vdash\; \mathsf{pwp}_{S,d_K}\,J\ (E_c, e_c, \Phi_{K,c}) ,
@@ -223,15 +225,15 @@ Every device by which a resource of the prototype refers to code or to itself is
 | device | the knowledge | validity | variance | how a consistent knowledge is obtained | closing |
 |---|---|---|---|---|---|
 | coinduction hypotheses of the judgment (`gwp … r g`) | configurations assumed to be in the judgment | one step of the program | monotone | parameterized greatest fixed point; accumulation | the step: a hypothesis is released by a step |
-| interface (`Iface`, `CallSpec`) | operations implemented elsewhere | each operation takes a step into the client's judgment (`CallSpec.Impl`) | monotone | any implementation; unions of implementations | linking (`pwp_link`) |
+| interface (`Iface`, `CallSpec`) | operations implemented elsewhere | each operation takes a step into the client's judgment (`CallSpec.Impl`) | monotone | any implementation; unions of implementations | Theorem 6 under a change of world: linking (`pwp_link`) |
 | tokens (`tok`, `fnTok`) | a ghost table of code, growing at run time | the table's invariant holds the judgment of each entry, against the table's interface | monotone | registration | linking of the table |
 | invariants | the registry of names and labels, growing at run time | world satisfaction | (dynamic) | allocation | adequacy, from the empty registry |
 | recursive blocks of labels (`SubBlock`) | the interpretation of the labels of one rank | the block's operator | monotone | least or greatest fixed point, exact | none needed: adequacy holds at every decoder |
 | native storage, floor | none: the rank | | only lower ranks | recursion on the rank, exact | none |
 | contracts (note 3) | a set of contracts, which are also the tests | passing every test | antitone | anchored fixed point, exact | none |
-| **claims** | a family $C \to \mathit{Prop}$ | a step into the judgment over the decoder at the knowledge, against its licence | mixed | what is known (§1.3), the inclusion only | linking (the guard), or a measure |
+| **claims** | a family $C \to \mathit{Prop}$ | a step into the judgment over the decoder at the knowledge, against its licence | mixed | what is known (§1.3), the inclusion only | Theorem 6 at the identity (the guard), or a measure |
 
-The first four rows are the positive regime of Proposition 4 and its dynamic form (§1.7); the fifth is the positive regime inside the logic; the sixth and seventh are the two exact constructions that the robust one does not subsume; the last is the general case. They share the closing: the interface of a library, the interface of a table of tokens and the licence of a knowledge are removed by the same linking theorem, and each of them is a statement of the form "every extra move is implemented by a step into the client's judgment". What the knowledge of claims adds to an interface is that the *world* depends on it too, which is why its consistency cannot be had from Knaster–Tarski.
+The first four rows are the positive regime of Proposition 4 and its dynamic form (§1.7); the fifth is the positive regime inside the logic; the sixth and seventh are the two exact constructions that the robust one does not subsume; the last is the general case. They share the closing: the interface of a library, the interface of a table of tokens and the licence of a knowledge are removed by the same theorem (Theorem 6 in its general form, §1.6), and each of them is a statement of the form "every extra move is implemented by a step into the client's judgment". What the knowledge of claims adds to an interface is that the *world* depends on it too, which is why its consistency cannot be had from Knaster–Tarski.
 
 ### 2.5 What is given up
 
@@ -240,6 +242,18 @@ The first four rows are the positive regime of Proposition 4 and its dynamic for
 * A proof of a claim is parametric in the knowledge, so every lemma it uses about the invariants that hold claims is stated at an arbitrary global knowledge. Lemmas about code that does not touch such invariants are not affected.
 * The licence is for running code. A claim about a view shift has an elimination at $K$, but there is no closing for updates (they have no step to guard them), so a parametric proof cannot *apply* a stored view shift; the known paradoxes of invariants that are opened without a later are of this kind.
 * For total correctness the stored code that a claim runs must decrease a measure. What it opens and stores is not constrained.
+
+### 2.6 What is fundamental and what is derived
+
+Two techniques carry the development, and neither replaces the other.
+
+*Stratification.* What is stored has a lower rank, so its meaning is defined by recursion on the rank (Theorem 5 when no stratum mentions itself). No equation is solved. A judgment relative to assumptions does not replace it: it does not say where a stored proposition lives.
+
+*The judgment relative to assumptions.* The judgment is a fixed point taken relative to hypotheses and to an interface, and Theorem 6 in its general form discharges both. Stratification does not replace it: it gives no meaning to a definition that mentions itself at its own rank (§2.1).
+
+Everything else is a construction on these two. A recursive block is Knaster–Tarski on the labels of one rank. A table of tokens is first-order ghost state, an invariant and a family of interfaces. A stored judgment is the floor of a judgment. An anchored fixed point is a theorem about lattices. So is Part 1: what is known is the greatest fixed point of the robust form, which is monotone, so consistent knowledge is derived from Knaster–Tarski, and its closing is Theorem 6 at the identity. Part 1 adds no primitive; it adds the observation that the robust form of an arbitrary validity is monotone, and what follows from it.
+
+The prototype is divided in this way. Its core holds the two techniques and imports nothing else. Blocks, tokens, stored judgments, contracts, consistent knowledge with claims, and scopes are libraries, and each imports the core alone; the statements that relate two libraries (a block is the monotone case of consistent knowledge, an anchored fixed point is a consistent knowledge) are in one file.
 
 ## 3. Related work
 
@@ -253,7 +267,7 @@ The first four rows are the positive regime of Proposition 4 and its dynamic for
 
 ## 4. Lean
 
-All statements of Parts 1 and 2 are proved in `no-step-index/` with no `sorry` and no axiom beyond `propext`, `Classical.choice` and `Quot.sound`. One remark on what is derived from what. The definitions of Part 2 are instances of those of Part 1 (`known` is `Lattice.known` among `Lattice.Generated`; the total validity is `Lattice.measured`), and so are the theorems about what is known, the inductive closing (`Claims.TConsistent.twp` is `Lattice.le_of_le_measured`) and fitting (`fits_generated` is `Lattice.Generated.mem`). The coinductive closing of §2.2 is not derived from `Lattice.Consistent.sound`: it is the linking theorem of the program logic (`CallSpec.pwp_link_residual_names`), which exists for interfaces and whose proof is a parameterized coinduction up to linking; `Claims.Consistent.impl` states that a consistent knowledge is an implementation in its sense. Theorem 6 is the order-theoretic content of that proof.
+All statements of Parts 1 and 2 are proved in `no-step-index/` with no `sorry` and no axiom beyond `propext`, `Classical.choice` and `Quot.sound`. One remark on what is derived from what. The definitions of Part 2 are instances of those of Part 1 (`known` is `Lattice.known` among `Lattice.Generated`; the total validity is `Lattice.measured`), and so are the theorems about what is known, the inductive closing (`Claims.TConsistent.twp` is `Lattice.le_of_le_measured`) and fitting (`fits_generated` is `Lattice.Generated.mem`). The coinductive closing of §2.2 is Theorem 6: `Claims.Consistent.pwp_close` is `Lattice.Consistent.sound` with the licence law `Claims.Consistent.wpStep_iface`. Theorem 6 is the simulation theorem of the core at the identity (`Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`, from `Lattice.gpaco_bot_sim`), and linking is the same theorem under a change of world (`pwp_bot_sim`, `pwp_link`). The package is divided as in §2.6: `Core/` holds the stratified model and the judgment relative to hypotheses and an interface, and `Lib/` holds the libraries. This note is the library `Lib/Knowledge/`; the statements that relate it to the other libraries are in `Lib/Knowledge/Instances.lean`.
 
 | this note | Lean | file |
 |---|---|---|
@@ -275,13 +289,13 @@ All statements of Parts 1 and 2 are proved in `no-step-index/` with no `sorry` a
 | Theorem 5 | `Lattice.tri_consistent`, `Lattice.known_tri_fst`, `Lattice.known_tri_snd_le`, `Lattice.exists_known_tri_snd_ne` | `Lib/Knowledge/Knowledge.lean` |
 | the generated classes: flat and stratified are not comparable | `Lattice.exists_known_generated_tri_snd_not_le`, `Lattice.exists_known_generated_tri_snd_not_ge` | |
 | the stratified knowledge and its table | `Lattice.knownStrat`, `Lattice.knownStrat_eq`, `Lattice.knownStrat_consistent`, `Lattice.knownStrat_generated_consistent`, `Lattice.knownStrat_eq_of_const`, `Lattice.eq_knownStrat_of_const` | |
-| Theorem 6 | `Lattice.gfp_le_gfp_of_apply_le`, `Lattice.Consistent.sound` | |
+| Theorem 6 | `Lattice.Consistent.sound`; the simulation theorem, its case at the identity and the plain case are in `Core/Fixpoint/Simulation.lean`: `Lattice.gpaco_bot_sim`, `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`, `Lattice.gfp_le_gfp_of_apply_le` | |
 | measured validity, Theorem 7 | `Lattice.measured`, `Lattice.le_of_le_measured` | |
 | §2.1 | `no_negative_fixpoint` | `Examples/Basics/NegativeFixpoint.lean` |
 | §2.2, in the logic | `known`, `Generated.known_elim`, `known_elim`, `known_intro`, `known_coind`, `known_fix`, `known_coind_map`, `known_iff`, `generated_mem`, `le_known` | `Lib/Knowledge/BIKnowledge.lean` |
 | claims, licence, validity | `Claims`, `Claims.runSpec`, `Claims.iface`, `Claims.valid`, `Claims.gwp_run` | `Lib/Knowledge/Claims.lean` |
 | why the guard | `Claims.pwp_of_claim` | |
-| consistency is an implementation; closing | `Claims.Consistent.impl`, `Claims.Consistent.pwp_close`, `Claims.Consistent.pwp`, `Claims.Consistent.gwp_run` | |
+| the licence law; closing; consistency is an implementation | `Claims.Consistent.wpStep_iface`, `Claims.Consistent.pwp_close`, `Claims.Consistent.pwp`, `Claims.Consistent.gwp_run`, `Claims.Consistent.impl` | |
 | what is known of claims | `Claims.Global`, `Claims.known`, `Claims.known_intro`, `Claims.known_coind`, `Claims.known_consistent` | |
 | a known claim is a weakest precondition | `Claims.known_pwp`, `Claims.known_gwp_run` | |
 | a known claim in a larger world, and in another family of claims | `Claims.known_gwp_weaken`, `Claims.known_le_known` | |
@@ -293,4 +307,5 @@ All statements of Parts 1 and 2 are proved in `no-step-index/` with no `sorry` a
 | both closings on one program: the knot that computes the factorial | `KnotFactorial.fact_isFact`, `KnotFactorial.knot_isFact`, `KnotFactorial.main_result`, `KnotFactorial.fact_isFactT`, `KnotFactorial.main_total` | `Examples/Claims/KnotFactorial.lean` |
 | two levels: exact across levels, robust within a level | `TwoLevels.isTask_tri_consistent`, `TwoLevels.isTask_gwp2`, `TwoLevels.isTask2_of_isTask`, `TwoLevels.gwp_run_low`, `TwoLevels.gwp_run_high`, `TwoLevels.runBoth_isTask2`, `TwoLevels.main2_safe` | `Examples/Claims/TwoLevels.lean` |
 | linking, the common closing | `pwp_link`, `CallSpec.pwp_link_residual_names` | `Core/Program/Link.lean`, `Core/Program/Implements.lean` |
-| a block is the positive case | `blockGfp_eq_known` | `Lib/Labels/Block.lean` |
+| a block is the positive case | `blockGfp_eq_known` | `Lib/Knowledge/Instances.lean` |
+| an anchored fixed point is a consistent knowledge and contains what is known | `Lattice.Anchored.consistent`, `Lattice.Anchored.known_le` | |
