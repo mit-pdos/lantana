@@ -13,6 +13,7 @@ public import Lantana.Budget.HeapLang.Examples.FlagStableClient
 public import Lantana.Budget.HeapLang.Examples.HandoffClient
 public import Lantana.Budget.HeapLang.Examples.HandoffFlagStableClient
 public import Lantana.Budget.HeapLang.Examples.TicketLock2Client
+public import Lantana.Budget.HeapLang.Examples.TicketLock2IfaceContended
 public import Lantana.Budget.HeapLang.Examples.Nondet
 public import Lantana.Budget.HeapLang.Examples.ExtendedInt
 public import Lantana.Budget.HeapLang.Examples.TicketLock
@@ -358,6 +359,20 @@ info: 'Lantana.HeapLang.Examples.TicketLock2Client.Budgeted.ticketLockClient_liv
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms TicketLock2Client.Budgeted.ticketLockClient_liveness_safety
+
+/--
+info: 'Lantana.HeapLang.Examples.TicketLock2IfaceClient.Budgeted.ticketLockClient_liveness_safety'
+ depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms TicketLock2IfaceClient.Budgeted.ticketLockClient_liveness_safety
+
+/--
+info: 'Lantana.HeapLang.Examples.TicketLock2IfaceContended.Budgeted.contendedClient_liveness_safety'
+ depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms TicketLock2IfaceContended.Budgeted.contendedClient_liveness_safety
 
 /--
 info: 'Lantana.HeapLang.Examples.Nondet.Budgeted.nondet_spec' depends on axioms:

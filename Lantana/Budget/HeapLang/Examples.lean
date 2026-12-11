@@ -20,6 +20,9 @@ public import Lantana.Budget.HeapLang.Examples.TicketLock
 public import Lantana.Budget.HeapLang.Examples.TicketLockMono
 public import Lantana.Budget.HeapLang.Examples.TicketLock2
 public import Lantana.Budget.HeapLang.Examples.TicketLock2Client
+public import Lantana.Budget.HeapLang.Examples.TicketLock2Iface
+public import Lantana.Budget.HeapLang.Examples.TicketLock2IfaceClient
+public import Lantana.Budget.HeapLang.Examples.TicketLock2IfaceContended
 public import Lantana.Budget.HeapLang.Examples.Queue
 public import Lantana.Budget.HeapLang.Examples.Task
 public import Lantana.Budget.HeapLang.Examples.TaskQueue
