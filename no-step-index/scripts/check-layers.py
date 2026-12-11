@@ -44,7 +44,7 @@ ALLOWED = {
 # only place where two libraries meet.
 LIBS = ["Labels", "Tokens", "Stored", "Contracts", "Knowledge", "Scoped"]
 USES_LANG = {"Tokens", "Scoped"}
-LIB_DEPS = {"Knowledge": {"Labels", "Contracts"}}
+LIB_DEPS = {"Knowledge": {"Labels", "Contracts"}, "Stored": {"Knowledge"}}
 for lib in LIBS:
     ALLOWED[f"Lib/{lib}"] = (set(CORE) | {f"Lib/{lib}"}
                              | ({"Lang"} if lib in USES_LANG else set())
