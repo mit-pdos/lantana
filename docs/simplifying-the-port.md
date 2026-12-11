@@ -4,7 +4,7 @@ This document proposes simplifications of the port of Lantana to the model witho
 step-indexing (branch `agent/no-step-index-port`, head `fd52916`, described there in
 `docs/port-without-step-indexing.md`).  It is written for whoever maintains the port.  The
 proposals come from a redesign of the prototype (`no-step-index/` on
-`agent/no-step-index-proto`), from a reading of the port's sources, and from four trials on
+`agent/no-step-index-proto`), from a reading of the port's sources, and from five trials on
 a copy of the port.
 
 How to read it.  §1 is the list of proposals with what each removes.  §2 states the four
@@ -22,12 +22,13 @@ Every claim carries one of four marks.
 - **[S]** read from the port's sources at `fd52916`; the file is named.  Counts are of text
   occurrences in `Lantana/` and `LantanaTest/`.
 - **[T]** compiled on a copy of the port: the branch `agent/no-step-index-port-trials`
-  (`19a56f3`, fourteen commits on top of `fd52916`).  The branch holds four trials: the
+  (`126dce0`, twenty-one commits on top of `fd52916`).  The branch holds five trials: the
   floor (§3; its first two commits, which change `Handoff.lean` and its two clients), the
-  guarantee at an explicit rank (§6.2; new files only), the interface (§4; new files only)
-  and the task queue against an interface (§4; new files only).  The modules of the four
-  trials build together with no warning and no `sorry`, and were rebuilt by the author of
-  this document.  They are trials, not finished changes: each section says where it stops.
+  guarantee at an explicit rank (§6.2; new files only), the interface (§4; new files only),
+  the task queue against an interface (§4; new files only) and liveness through an interface,
+  in the measure tree and in the budget tree (§4; new files only).  The modules of the
+  trials build with no warning and no `sorry`, and were rebuilt by the author of this
+  document.  They are trials, not finished changes: each section says where it stops.
 - **[A]** argued here and not checked in Lean.
 
 The port's branch and worktree were not touched.
@@ -37,7 +38,7 @@ The port's branch and worktree were not touched.
 | # | Proposal | What leaves the port | Evidence | Cost, risk |
 |---|---|---|---|---|
 | 1 | **Store code as a floor**, at the one ambient domain (§3) | the cut judgments `lwpCut`, `lwpCutReg` and their lifts (5 files, 1054 lines, and 886 lines of tests); the classes `InvDomain`, `FullDomain`, `InDomain` (283, 161 and 103 occurrences; 123 `omit` lines; 158 `letI`/`haveI` lines); the `InDomain` forms of the specifications of `Flag` and `FlagStable`; question 25 | **[P]** `Tower/Floor.lean`, `Examples/TaskQueueFloor.lean`, `Examples/StoredCodeFloor.lean`; **[T]** `Handoff` and its two clients (plain tree) | the first step is done on the trial branch; the budget copy and the deletions remain; low risk |
-| 2 | **An interface for `lWP`**, as a second judgment `lwpI` with a linking theorem (§4) | the class of tasks (`Task.lean`, 165 lines), `putPerm` and its lemmas, the contract and membership proofs of reentrant tasks, the fitting lemmas of stored tasks; two queues whose tasks put into each other link (creating both at run time takes code tokens, §4) | **[P]** `Program/WeakestPre.lean`, `Fixpoint/Simulation.lean`, `Examples/TaskQueueFloor.lean`; **[T]** `ProgramLogic/Interface.lean`, a client of `Flag.set`, the handoff with `send` and `receive` as operations, the task queue with its reentrant client up to `adequacy` and `liveness_safety` | new files only (578 lines for the judgment); the redone queue is as long as the port's and its client longer (559 lines against 492); a reentrant task's specification names the measure of `putTask`; the budget tree is not done; medium risk |
+| 2 | **An interface for `lWP`**, as a second judgment `lwpI` with a linking theorem (§4) | the class of tasks (`Task.lean`, 165 lines), `putPerm` and its lemmas, the contract and membership proofs of reentrant tasks, the fitting lemmas of stored tasks; two queues whose tasks put into each other link (creating both at run time takes code tokens, §4) | **[P]** `Program/WeakestPre.lean`, `Fixpoint/Simulation.lean`, `Examples/TaskQueueFloor.lean`; **[T]** `ProgramLogic/Interface.lean`, a client of `Flag.set`, the handoff with `send` and `receive` as operations, the task queue with its reentrant client up to `adequacy` and `liveness_safety`; the ticket lock (also contended, and with its guarantee exported) and the handoff client through interfaces, with measures and with budgets, up to the port's closed theorems | new files only (578 lines for the judgment); the redone queue is as long as the port's and its client longer (559 lines against 492); a reentrant task's specification names the measure of `putTask`; in the budget tree the lock and the handoff are done, a library whose stored tasks are client code is not; medium risk |
 | 3 | **One closure and one coinduction lemma** (§5) | `Program/GWeakestPre.lean` of the library (559 lines, not used by Lantana); two of the three proofs of coinduction | **[P]** `Fixpoint/GPaco.lean`, `Program/WeakestPre.lean` | low |
 | 4 | **Ranks in statements** (§6): a guarantee at one explicit rank; floors instead of subtypes and instance binders | the rank hypotheses of the structural guarantee rules and of the inference instances (94 `HasRank` and 43 `RankLe` arguments in `GuaranteeInfer.lean`); `IPropAt` in the adequacy premise; the subtype literals `⟨X, HasRank.fits…⟩` (90); the instance binders inside propositions behind 240 `%inferInstance` | **[T]** `Trace/GuaranteeAt.lean`, `Trace/GuaranteeAtInfer.lean`, `Trace/Adequacy/TemporalAt.lean`; **[P]** `Tower/Floor.lean`, `Tower/RankLe.lean` | the guarantee: new files exist, the old rules are corollaries; floors for subtypes are **[A]**; medium |
 | 5 | **Instances known in a scope** (§7): an index of the logic, not of the judgment | nothing; it adds what the port cannot state today (a handle for an instance whose resource has the rank of its users) | **[P]** `Scoped/Instance.lean`, `Examples/LockScoped.lean` | a direction: it needs a program logic that is generic in its logic, which the port's is not |
@@ -586,6 +587,9 @@ existing file is changed):
   `adequacy` and `liveness_safety` with the port's statements
   (`HeapLang/Examples/TaskQueueIface.lean`, `TaskQueueIfaceClient.lean`).  It has its own
   subsection below.
+- **[T]** Liveness through an interface: the ticket lock, a contended client of it, and the
+  handoff client, each against an interface and closed to the port's theorems, with measures
+  and with budgets.  It has its own subsection below.
 - **[T]** All modules of the trial branch build together, with no warning and no `sorry`;
   `lwpI_link`, `client_spec`, `taskJ_link`, `receive_specI`, `link_recv`, `taskH_link`,
   `putTask_specX`, `worker_specX`, `taskQ_link`, `decrReentrant_specI`, `main_spec`,
@@ -781,6 +785,106 @@ Floors and tokens do not exclude each other.  Code that uses only what has a ran
 that of its store is stored as a floor, with no table (§3); a token is for code that
 re-enters a structure of its own rank or above.
 
+### Liveness through an interface
+
+**[T]** Three clients whose liveness theorem depends on what happens behind an interface,
+each in the measure tree and in the budget tree, closed to the port's theorems.  Eleven new
+files on the trial branch (4,616 lines), no existing file changed; every closed theorem
+depends on `propext`, `Classical.choice` and `Quot.sound`.
+
+1. *A lock.*  `HeapLang/Examples/TicketLock2Iface.lean`: `init`, `acquire` and `release` of
+   the port's ticket lock are three operations whose preconditions and postconditions are
+   those of the port's specifications (`initOp`, `acquireOp`, `releaseOp`,
+   `lockIface μi μa μr`, `lockX μi μa μr := lwpI .NotStuck (lockIface μi μa μr) ⊥ ⊥`).
+   `LockSpec μi μa μr` is the conjunction of the three triples; `link_lock` implements the
+   interface from it, and `lockX_link : LockSpec μi μa μr → lockX μi μa μr (i, E, e, Φ) ⊢
+   lWP e @ …`.  The port's client is proved against the interface alone (`main_specX`,
+   `TicketLock2IfaceClient.lean`) and linked; `main_spec`, `main_pre`,
+   `ticketLockClient_adequacy`, `ticketLockClient_safety_adequacy` and
+   `ticketLockClient_liveness_safety` are the port's statements character for character
+   (compared by a script and by `rfl`).
+2. *A thread that waits, inside an operation, on another thread.*
+   `TicketLock2IfaceContended.lean`: `main` forks a worker that acquires and releases the
+   lock, and acquires and releases it itself (`worker_specX`, `main_specX`;
+   `contendedClient_adequacy`, `contendedClient_safety_adequacy`,
+   `contendedClient_liveness_safety`, stated as the port states its clients': `main` returns
+   `42` under fair scheduling, and the lock is starvation free).  The interface of (1) is
+   used unchanged.
+3. *A blocking receiver and a stored task.*  `HandoffIfaceClient.lean`: the port's handoff
+   client through the interface of `send` and `receive` of this section (the forked receiver
+   blocks in the operation `receive`; the task `set x` is client code).  `adequacy`,
+   `safety_adequacy` and `liveness_safety` are the port's statements (by `rfl`); `main_spec`
+   differs from the port's in the handoff of one commitment, which is the handle over client
+   tasks.
+
+The budget versions are `Budget/HeapLang/Examples/TicketLock2Iface.lean`,
+`TicketLock2IfaceClient.lean`, `TicketLock2IfaceContended.lean`, `HandoffIface.lean` and
+`HandoffIfaceClient.lean`; their closed theorems are the port's budgeted statements (by
+`rfl`).
+
+What they show.
+
+- *What crosses the interface is what the port's triple states, whether or not the caller
+  waits.*  A caller of `acquire` passes its bill of obligations `G`, fuel for the bill at the
+  layer `ℓ +ₕ aleph` above the lock's level, a fraction of the level and the handle; it gets
+  them back with the unlock obligation `κu` and its fuel.  The obligation that a waiter waits
+  on is the holder's `κu`: the lock's invariant registers it, and it appears in no client.
+  The wait is `TicketLock2.acquire_spin`, inside the implementation, reached only at linking
+  (`link_acquire`); in the client the contended call is the same application of
+  `acquire_specX` as the uncontended one.  The worker calls `acquire` with the empty bill
+  and no fuel.  In the handoff client the receiver's spin uses no fact about the sender (each
+  pass discharges its inbox and opens a new one); what `main` waits for crosses `send`: the
+  obligation of the task goes in with its fuel, and the postcondition says only that it has
+  left the sender.
+- *Measures are parameters of an interface; depths are constants.*  The port's
+  specifications hide their measures behind `∃`, so a client against the interface is proved
+  for all measures (`main_specX μi μa μr`, with its own fuel at `100 + μi + μa + μr`), and
+  linking opens the `∃` (`lockSpec_exists`).  With budgets an operation asks a unit at a
+  depth; depths are public constants (`lockSpec : LockSpec initDepth acquireDepth
+  releaseDepth`, with no `∃`), an implementation at or below the depths of the interface
+  links (`LockSpec.mono`, `lockX_link_le`; `HandoffSpec.mono`, `handoffX_link_le`), and the
+  layer condition `ℓ + ω ≤ L` stays in the precondition.  The budget tactics (`gas_step`,
+  `gas_unit`) work unchanged on a goal `lWP⟨X, X⟩`: budgets need no interface form of their
+  own.
+- *An interface does not carry a guarantee, and a bundle next to it does.*  The progress
+  argument of each client uses the interface only.  One conjunct of each closed theorem is a
+  trace property of the library (starvation freedom of the lock; "the cell holds `NONE` or a
+  task" for the handoff), and it comes from the guarantee of the handle
+  (`guarOf_isFairLock`, `guarOf_isHandoff`), which the interface does not mention.
+  `TicketLock2IfaceExport.lean` states what a client may see of a lock, `LockPreds` (its type
+  of names, `handle`, `token`, `level`, the offset `above` that stands for `aleph`, and four
+  laws: the rank of the handle, its persistence, the persistence of a discarded level, and
+  `level_persist`), the specifications over it, and
+
+      def LockExport : Prop :=
+        (∃ μi μa μr : Measure, LockSpec L μi μa μr) ∧
+          ∀ (tl : Val) (γ : L.Name) (R : IProp GF) (r : GF.I) [HasRank R r],
+            ⊢ L.handle tl γ R ⊨ₜ fairLockTrSpec tl
+
+  The ticket lock provides it (`ticketLock_export`).  The contended client is proved from
+  `SomeLockExport` alone (`TicketLock2IfaceContendedExport.lean`:
+  `contendedClient_adequacy_of` and its two companions): it names the three functions of the
+  lock, `fairLockTrSpec` and `fairLock_starvationFree`, and nothing of the handle, the token,
+  the level or the specifications; at the ticket lock its theorems are those of (2) by
+  `rfl`.  Besides specifications and guarantee the bundle needs the rank of the handle (for
+  the commitment that a lock exists, and for adequacy) and persistence with the discard rule
+  (for two threads to share the lock).  It is stated under the instances that adequacy
+  chooses, with the lock existential inside, because the lock's predicates depend on
+  `HeapGS`, which adequacy builds.
+- *Cost.*  The clients' proofs are the port's with the triples of the interface in place of
+  the port's: 103 lines and 15 of linking against 104 for the lock (94 and 13 against 92
+  with budgets), about 125 and 45 for the contended client and its worker, about 190 and 47
+  against 204 for the handoff (210 and 17 against 200 with budgets).  The library pays once:
+  about 300 lines for the interface of the lock, 431 for the bundle, 310 for the budget
+  interface of the handoff.
+- *What the budget tree lacks.*  The budget handoff stores a task as a persistent judgment
+  below a rank (`lwpCutReg rt`), and there is no judgment against an interface below a rank.
+  So in the budget trial the tasks stay the port's, and the handle sits in the preconditions
+  of the operations (linking with `R = emp`).  A budget library whose stored tasks are client
+  code against its own interface, which is what this section does for the measure tree,
+  needs a stored judgment against an interface (in the measure trial, the floor of
+  `taskAtX X`) and was not built.
+
 ### Should `lWP` itself take the parameter?
 
 The trial recommends the second judgment, and so does this document.  With `lwpI` next to
@@ -798,8 +902,8 @@ same `lWP⟨r, g⟩`), so the construction is not repeated there.
 - The replacement in place.  The trial's queue stands next to the port's and imports it for
   the programs; `Task.lean` is still in the tree.  `TaskQueueFlagStableClient.lean`, the
   budget copies, and two queues whose tasks put into each other were not done.
-- The frame rules of `lwpI` (same proofs as the port's; not written), an indexed form of
-  `lwpI_cofix`, and the budget tactics at `lWP⟨X, X⟩`.
+- The frame rules of `lwpI` (same proofs as the port's; not written) and an indexed form of
+  `lwpI_cofix`.
 - The trial's operations are stated at the mask `⊤`, and their measures are fixed or
   parameters (20 for `send`, 10 for `receive`, a parameter for `set` and for `putTask`).  The form of linking in which the
   implementation is asked only at masks that contain the library's namespace (`pwp_link` of
@@ -808,13 +912,12 @@ same `lWP⟨r, g⟩`), so the construction is not repeated there.
 - An implementation must take a step before it uses the client's continuation (the guarded
   hypothesis); a library function that returns without a step cannot be an operation.  None
   was met.
-- Liveness across an interface, beyond what the trials show.  Fuel crosses in the
-  precondition of the operation, at a measure that is a parameter of the interface, so the
-  interface shows the cost of the implementation; the budget tree, which hides measures, was
-  not tried.  A blocking operation was linked (`receive` of the handoff, `link_recv`: its
-  precondition carries the obligation and the fuel its loop spends), but the one closed
-  liveness theorem (`liveness_safety` of the queue's client) goes through `putTask`, which
-  does not block its caller on another thread's progress.
+- Liveness across an interface, beyond the subsection above: a budget library whose stored
+  tasks are client code (the budget task queue), which needs a stored form of `lwpI`; a
+  guarantee stated in the interface itself and not in a bundle next to it; more than one
+  lock, or a lock taken while another is held (the layers of two libraries in one client);
+  and an operation whose progress needs an obligation of the *caller* that the caller
+  discharges only after the call returns.
 
 ## 5. Proposal 3: one closure, one coinduction lemma
 
@@ -1157,12 +1260,13 @@ document.
    clients is done; the budget copy, the deletion of the cut judgments and the removal of the
    domain classes are not.  Proposal 2: the judgment, linking, a first-order client, the
    handoff and the task queue with a reentrant task are done, as new files next to the
-   port's; the replacement of `Task.lean` in place, the frame rules of `lwpI`, an indexed
-   coinduction lemma and the budget tactics at `lWP⟨X, X⟩` are not.  Proposal 4: the
+   port's, and so are the lock and the handoff client through interfaces with measures and
+   with budgets; the replacement of `Task.lean` in place, the frame rules of `lwpI`, an
+   indexed coinduction lemma and the budget task queue against an interface are not.  Proposal 4: the
    guarantee rules, the inference classes without the until, finally and `untilIDone` leaves,
    the handoff's guarantees and adequacy are done as new files; nothing of the port was
    switched over to them.
-2. No trial touched the budget tree, `ToyMach`, or the trace layer beyond the files named.
+2. No trial touched `ToyMach`, or the budget tree and the trace layer beyond the files named.
 3. Floors in place of `IPropAt` where a proposition is stored in the registry (§6.1), and the
    merging of the two rank comparison classes (§6.3).
 4. Universes (§8).
@@ -1183,9 +1287,9 @@ document.
 
 ## 11. A suggested order
 
-The four trials are stacked on one branch, `agent/no-step-index-port-trials`, and are
-independent of each other in content, except that the fourth uses the files of the third:
-the second, third and fourth add files and change none.
+The five trials are stacked on one branch, `agent/no-step-index-port-trials`, and are
+independent of each other in content, except that the fourth and the fifth use the files of
+the third: all but the first add files and change none.
 
 1. **The floor** (§3).  Take the first two commits of the trial branch (`6f93e86`,
    `9740d38`): they add `Tower/RankLe.lean` and `Tower/FloorModality.lean` to the library as
@@ -1199,7 +1303,9 @@ the second, third and fourth add files and change none.
    the trial branch; add the frame rules and an indexed coinduction lemma.  Put the trial's
    queue and client in place of `TaskQueue.lean` and `TaskQueueClient.lean` (moving the
    programs), and redo `TaskQueueFlagStableClient.lean` the same way.  Then `Task.lean`
-   goes.  The budget tree after.
+   goes.  The budget tree after: the lock and the handoff of the fifth trial show the form
+   (operations at depths, `LockSpec.mono`); a library that is to be opaque to its clients
+   exports a bundle like `LockExport` with its interface.
 4. **The guarantee at an explicit rank** (§6.2).  Take `Trace/GuaranteeAt.lean`,
    `GuaranteeAtInfer.lean` and `Adequacy/TemporalAt.lean`; add the until, finally and
    `untilIDone` leaves; make `P ⊨ₜ G` notation for the guarantee at the rank found; move the
@@ -1230,7 +1336,7 @@ has the design and a table from claims to theorems):
 | the logic of scopes | `Scoped/Instance.lean`, `Examples/LockScoped.lean` | §7 |
 | pure facts under updates, invariants allocated open | `Inv/Plain.lean`, `Inv/Invariants.lean` | from the port |
 
-On the trial branch (`agent/no-step-index-port-trials`, `19a56f3`; paths from the root of the
+On the trial branch (`agent/no-step-index-port-trials`, `126dce0`; paths from the root of the
 port):
 
 | What | File | Statements |
@@ -1246,3 +1352,8 @@ port):
 | a first-order operation | `Lantana/HeapLang/Examples/InterfaceTrial.lean` | `setIface`, `client_iface`, `link_set`, `client_spec` |
 | a higher-order operation; `receive` as an operation | `Lantana/HeapLang/Examples/HandoffIface.lean`, `HandoffIfaceRecv.lean` | `taskAtX`, `isTaskX`, `handoffInvX`, `send_specX`, `sendIface`, `taskJ`, `link_sendX`, `taskJ_link`, `receive_specI`; `recvIface`, `hoIface`, `link_recv`, `taskH_link` |
 | a reentrant library: the task queue and its client | `Lantana/HeapLang/Examples/TaskQueueIface.lean`, `TaskQueueIfaceClient.lean` | `taskAtX`, `isTaskX`, `isTaskQueueX`, `PutSpec`, `Runs`, `putTask_specX`, `runTask_specX`, `worker_specX`, `init_specX`, `putIface`, `taskQ`, `link_put`, `taskQ_link`, `runs_taskQ`; `decrCfgs`, `decrReentrant_specI`, `decrReentrant_spec`, `main_spec`, `adequacy`, `liveness_safety` |
+| a lock as an interface, and the port's client of it | `Lantana/HeapLang/Examples/TicketLock2Iface.lean`, `TicketLock2IfaceClient.lean` | `initOp`, `acquireOp`, `releaseOp`, `lockIface`, `lockX`, `init_specX`, `acquire_specX`, `release_specX`, `LockSpec`, `lockSpec_exists`, `link_lock`, `lockX_link`; `main_specX`, `main_spec`, `ticketLockClient_liveness_safety` |
+| a contended client: a thread waits inside `acquire` | `Lantana/HeapLang/Examples/TicketLock2IfaceContended.lean` | `worker_specX`, `main_specX`, `contendedClient_adequacy`, `contendedClient_safety_adequacy`, `contendedClient_liveness_safety` |
+| the guarantee exported with the interface; the client with the lock opaque | `Lantana/HeapLang/Examples/TicketLock2IfaceExport.lean`, `TicketLock2IfaceContendedExport.lean` | `LockPreds`, `LockSpec`, `LockExport`, `ticketLock_export`; `SomeLockExport`, `contendedClient_adequacy_of` |
+| the handoff client through the interface of `send` and `receive` | `Lantana/HeapLang/Examples/HandoffIfaceClient.lean` | `isHandoffX_initialize`, `guar_isHandoffX`, `send_specH`, `receive_specH`, `main_specX`, `main_spec`, `liveness_safety` |
+| the same with budgets | `Lantana/Budget/HeapLang/Examples/TicketLock2Iface.lean`, `TicketLock2IfaceClient.lean`, `TicketLock2IfaceContended.lean`, `HandoffIface.lean`, `HandoffIfaceClient.lean` | `lockSpec`, `LockSpec.mono`, `lockX_link_le`; `sendOp`, `recvOp`, `handoffX`, `HandoffSpec`, `handoffSpec`, `HandoffSpec.mono`, `handoffX_link_le`; `main_specX`, `liveness_safety` |
