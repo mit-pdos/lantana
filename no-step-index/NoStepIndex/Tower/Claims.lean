@@ -1,5 +1,6 @@
 import NoStepIndex.Tower.WeakestPre
 import NoStepIndex.Program.Claims
+import NoStepIndex.Program.Total.Claims
 
 /-! # Claims at a level of the tower
 
@@ -20,7 +21,12 @@ A proposition that fits at `b = Rank.succ r` is the body of an application label
 (`Stratified`, `NoStepIndex/Tower/Decoder.lean`), and a weakest precondition over the cut at
 `Rank.succ r` opens the invariants of rank `r`. So an invariant of rank `r` holds claims whose
 weakest preconditions open the invariants of rank `r`, that invariant included: the claims of
-`Claims.knownAt` are stored at the rank that they open. -/
+`Claims.knownAt` are stored at the rank that they open.
+
+The same holds of the claims of total correctness (`NoStepIndex/Program/Total/Claims.lean`):
+`Claims.tknownAt` fits at `b` (`Claims.AtLevel.fits_tknownAt`), and over a well-founded order of
+the claims a claim of it is a total weakest precondition at the level `b`
+(`Claims.AtLevel.tknownAt_twp`). -/
 
 noncomputable section
 
@@ -113,6 +119,55 @@ theorem Claims.knownAt_coind {X : C → IProp I B U}
     (h : ∀ G, FitsAll b G → (∀ c, X c ⊢ G c) → (∀ c, A.knownAt b c ⊢ G c) →
       ∀ c, X c ⊢ A.valid (cut b) G c) (c : C) : X c ⊢ A.knownAt b c :=
   Claims.known_coind h c
+
+/-! ## Total correctness -/
+
+variable {lt : C → C → Prop}
+
+/-- The total validity of a claim at a knowledge that fits at `b`, over the cut at `b`, fits at
+`b`. -/
+theorem Claims.AtLevel.fits_tvalid (hA : A.AtLevel b) {G : C → IProp I B U} (hG : FitsAll b G)
+    (c : C) : Fits b (A.tvalid lt (cut b) G c) :=
+  fits_pure_imp fun _ => fits_twp_of (hA.wsat G hG) (NSet.Subset.refl _) hA.state hA.fork
+    (hA.mask c) (hA.post G hG c)
+
+variable (A b) in
+/-- The greatest robust knowledge of total correctness of the level `b`, for the order `lt` of
+the claims. -/
+def Claims.tknownAt (lt : C → C → Prop) : C → IProp I B U := A.tknown lt (cut b) (FitsAll b)
+
+/-- The greatest robust knowledge of total correctness of the level `b` fits at `b`. -/
+theorem Claims.AtLevel.fits_tknownAt (hA : A.AtLevel b) : FitsAll b (A.tknownAt b lt) := fun c =>
+  fits_gfp (robust_mono (FitsAll b) (A.tvalid lt (cut b)))
+    (fun _ _ c => Fits.forall fun _ => fits_pure_imp fun h => hA.fits_tvalid h.1 c) c
+
+/-- **Use.** Over a well-founded order of the claims, a claim of the greatest robust knowledge of
+total correctness of the level `b` is a total weakest precondition for its expression over the
+cut at `b`, over the decoder at that knowledge. -/
+theorem Claims.AtLevel.tknownAt_twp (hA : A.AtLevel b) (hwf : WellFounded lt) (c : C) :
+    A.tknownAt b lt c ⊢ twp (cut b) (A.dec (A.tknownAt b lt)) (A.mask c) (A.expr c)
+      (A.post (A.tknownAt b lt) c) :=
+  Claims.tknown_twp hwf hA.fits_tknownAt c
+
+/-- **Introduction.** A claim is in the greatest robust knowledge of total correctness of the
+level `b` if, at every knowledge that fits at `b`, lies above that knowledge and runs the claims
+below it, its expression satisfies the total weakest precondition over the cut at `b`. -/
+theorem Claims.tknownAt_intro {P : IProp I B U} {c : C}
+    (h : ∀ G, FitsAll b G → (∀ c, A.tknownAt b lt c ⊢ G c) → A.RunsBelow lt (cut b) G c →
+      P ⊢ twp (cut b) (A.dec G) (A.mask c) (A.expr c) (A.post G c)) :
+    P ⊢ A.tknownAt b lt c :=
+  Claims.tknown_intro h
+
+/-- **Coinduction on the knowledge.** A family `X` of claims is in the greatest robust knowledge
+of total correctness of the level `b` if each of them satisfies the total weakest precondition
+at every knowledge that fits at `b`, lies above `X` and above that knowledge, and runs the
+claims below it. -/
+theorem Claims.tknownAt_coind {X : C → IProp I B U}
+    (h : ∀ G, FitsAll b G → (∀ c, X c ⊢ G c) → (∀ c, A.tknownAt b lt c ⊢ G c) →
+      ∀ c, A.RunsBelow lt (cut b) G c →
+        X c ⊢ twp (cut b) (A.dec G) (A.mask c) (A.expr c) (A.post G c)) (c : C) :
+    X c ⊢ A.tknownAt b lt c :=
+  Claims.tknown_coind h c
 
 end
 
