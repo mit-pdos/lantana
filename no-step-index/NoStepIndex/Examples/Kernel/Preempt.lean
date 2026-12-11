@@ -754,36 +754,22 @@ theorem procB_spec (hH : HasHandler P Sw sw) (hP : Contains P procBCode) (hK : K
   iframe Hrun Hc Hx
 
 /-- The initial continuation of process `p` running `procA`: resumed at its first-run entry on
-any hart with its payload, from its trap frame and its counter. -/
+any hart with its payload, from its trap frame and its counter (`procA_spec`, by
+`resume_of_kwp`). -/
 theorem procA_resume (hH : HasHandler P Sw sw) (hP : Contains P procACode) (hK : KernelCtx cs Pay)
     {p : Nat} (hp : p < 2) :
     iprop(trapFrame p ∗ ∃ n, Cell.mem cntA ↦ₘ n) ⊢
-      resume 1 P Pay (fun a => kwp 1 D P Sw cs Pay a.1 a.2.1 a.2.2) (ctxAddr p) aEntryA := by
-  iintro ⟨Htf, Hc⟩ %h Hpc Hra Hctx HB Hpay
-  rw [hK.pay_proc p h hp]
-  iapply procA_spec hH hP hK hp (r := aEntryA)
-  iframe Hpc Hra Htf Hc
-  isplitl [Hpay]
-  · iexact Hpay
-  isplitl [Hctx]
-  · iexists _; iexact Hctx
-  · iexact HB
+      resume 1 P Pay (fun a => kwp 1 D P Sw cs Pay a.1 a.2.1 a.2.2) (ctxAddr p) aEntryA :=
+  resume_of_kwp hK hp fun _ => procA_spec hH hP hK hp
 
 /-- The initial continuation of process `p` running `procB`: resumed at its first-run entry on
-any hart with its payload, from its trap frame and its two private cells. -/
+any hart with its payload, from its trap frame and its two private cells (`procB_spec`, by
+`resume_of_kwp`). -/
 theorem procB_resume (hH : HasHandler P Sw sw) (hP : Contains P procBCode) (hK : KernelCtx cs Pay)
     {p : Nat} (hp : p < 2) :
     iprop(trapFrame p ∗ (∃ n, Cell.mem cntB ↦ₘ n) ∗ (∃ m, Cell.mem auxB ↦ₘ m)) ⊢
-      resume 1 P Pay (fun a => kwp 1 D P Sw cs Pay a.1 a.2.1 a.2.2) (ctxAddr p) aEntryB := by
-  iintro ⟨Htf, Hc, Hx⟩ %h Hpc Hra Hctx HB Hpay
-  rw [hK.pay_proc p h hp]
-  iapply procB_spec hH hP hK hp (r := aEntryB)
-  iframe Hpc Hra Htf Hc Hx
-  isplitl [Hpay]
-  · iexact Hpay
-  isplitl [Hctx]
-  · iexists _; iexact Hctx
-  · iexact HB
+      resume 1 P Pay (fun a => kwp 1 D P Sw cs Pay a.1 a.2.1 a.2.2) (ctxAddr p) aEntryB :=
+  resume_of_kwp hK hp fun _ => procB_spec hH hP hK hp
 
 /-! ## The program -/
 

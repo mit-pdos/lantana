@@ -97,21 +97,14 @@ theorem child_spec (hB : Contains P procBCode) (hy : Contains P (yieldCode sw)) 
   iapply procB_spec hB hy hSw hK Nat.one_lt_two
   iframe Hpc Hra Hrun Hc Hx
 
-/-- The continuation of the child's context resumed at its entry, built from `child_spec`: on any
-hart, with its payload, from its private cells. It is the record the parent deposits. -/
+/-- The continuation of the child's context resumed at its entry, built from `child_spec`
+(`resume_of_kwp`): on any hart, with its payload, from its private cells. It is the record the
+parent deposits. -/
 theorem child_resume (hB : Contains P procBCode) (hy : Contains P (yieldCode sw)) (hSw : Sw sw)
     (hK : KernelCtx cs Pay) :
     childCells (U := U) ⊢
-      resume 1 P Pay (fun a => kwp 1 D P Sw cs Pay a.1 a.2.1 a.2.2) (ctxAddr 1) aChild := by
-  iintro Hcells %h Hpc Hra Hctx HB Hpay
-  rw [hK.pay_proc 1 h Nat.one_lt_two]
-  iapply child_spec hB hy hSw hK (r := aChild)
-  iframe Hpc Hra Hcells
-  isplitl [Hpay]
-  · iexact Hpay
-  isplitl [Hctx]
-  · iexists _; iexact Hctx
-  · iexact HB
+      resume 1 P Pay (fun a => kwp 1 D P Sw cs Pay a.1 a.2.1 a.2.2) (ctxAddr 1) aChild :=
+  resume_of_kwp hK Nat.one_lt_two fun _ => child_spec hB hy hSw hK
 
 /-! ## The fork -/
 
@@ -253,21 +246,14 @@ theorem parent_spec (hP : Contains P parentCode) (hA : Contains P procACode)
   iexact Hra
 
 /-- The initial continuation of process `0`: resumed at the prologue on any hart with its
-payload, from its counter, the child's birth resources and the state invariant of process `1`. -/
+payload, from its counter, the child's birth resources and the state invariant of process `1`
+(`parent_spec`, by `resume_of_kwp`). -/
 theorem parent_resume (hP : Contains P parentCode) (hA : Contains P procACode)
     (hB : Contains P procBCode) (hy : Contains P (yieldCode sw)) (hSw : Sw sw)
     (hK : KernelCtx cs Pay) :
     iprop((∃ v, Cell.mem (cntAddr 0) ↦ₘ v) ∗ childBirth ∗ stInv Nst 1) ⊢
-      resume 1 P Pay (fun a => kwp 1 D P Sw cs Pay a.1 a.2.1 a.2.2) (ctxAddr 0) aParent := by
-  iintro ⟨Hc, Hbirth, #Hst⟩ %h Hpc Hra Hctx HB Hpay
-  rw [hK.pay_proc 0 h Nat.zero_lt_two]
-  iapply parent_spec hP hA hB hy hSw hK (r := aParent)
-  iframe Hpc Hra Hc Hbirth Hst
-  isplitl [Hpay]
-  · iexact Hpay
-  isplitl [Hctx]
-  · iexists _; iexact Hctx
-  · iexact HB
+      resume 1 P Pay (fun a => kwp 1 D P Sw cs Pay a.1 a.2.1 a.2.2) (ctxAddr 0) aParent :=
+  resume_of_kwp hK Nat.zero_lt_two fun _ => parent_spec hP hA hB hy hSw hK
 
 /-! ## The program -/
 

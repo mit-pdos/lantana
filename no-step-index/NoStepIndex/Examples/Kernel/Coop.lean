@@ -270,36 +270,20 @@ theorem procB_spec (hP : Contains P procBCode) (hy : Contains P (yieldCode sw)) 
   iexact Hra
 
 /-- The initial continuation of process `p` running `procA`: resumed at `procA` on any hart with
-its payload, from its counter. -/
+its payload, from its counter (`procA_spec`, by `resume_of_kwp`). -/
 theorem procA_resume (hP : Contains P procACode) (hy : Contains P (yieldCode sw)) (hSw : Sw sw)
     (hK : KernelCtx cs Pay) {p : Nat} (hp : p < 2) :
     iprop(∃ v, Cell.mem (cntAddr p) ↦ₘ v) ⊢
-      resume 1 P Pay (fun a => kwp 1 D P Sw cs Pay a.1 a.2.1 a.2.2) (ctxAddr p) aProcA := by
-  iintro Hc %h Hpc Hra Hctx HB Hpay
-  rw [hK.pay_proc p h hp]
-  iapply procA_spec hP hy hSw hK hp (r := aProcA)
-  iframe Hpc Hra Hc
-  isplitl [Hpay]
-  · iexact Hpay
-  isplitl [Hctx]
-  · iexists _; iexact Hctx
-  · iexact HB
+      resume 1 P Pay (fun a => kwp 1 D P Sw cs Pay a.1 a.2.1 a.2.2) (ctxAddr p) aProcA :=
+  resume_of_kwp hK hp fun _ => procA_spec hP hy hSw hK hp
 
 /-- The initial continuation of process `p` running `procB`: resumed at `procB` on any hart with
-its payload, from its two private cells. -/
+its payload, from its two private cells (`procB_spec`, by `resume_of_kwp`). -/
 theorem procB_resume (hP : Contains P procBCode) (hy : Contains P (yieldCode sw)) (hSw : Sw sw)
     (hK : KernelCtx cs Pay) {p : Nat} (hp : p < 2) :
     iprop((∃ v, Cell.mem (cntAddr p) ↦ₘ v) ∗ (∃ v, Cell.mem (auxAddr p) ↦ₘ v)) ⊢
-      resume 1 P Pay (fun a => kwp 1 D P Sw cs Pay a.1 a.2.1 a.2.2) (ctxAddr p) aProcB := by
-  iintro ⟨Hc, Hx⟩ %h Hpc Hra Hctx HB Hpay
-  rw [hK.pay_proc p h hp]
-  iapply procB_spec hP hy hSw hK hp (r := aProcB)
-  iframe Hpc Hra Hc Hx
-  isplitl [Hpay]
-  · iexact Hpay
-  isplitl [Hctx]
-  · iexists _; iexact Hctx
-  · iexact HB
+      resume 1 P Pay (fun a => kwp 1 D P Sw cs Pay a.1 a.2.1 a.2.2) (ctxAddr p) aProcB :=
+  resume_of_kwp hK hp fun _ => procB_spec hP hy hSw hK hp
 
 /-! ## The program -/
 

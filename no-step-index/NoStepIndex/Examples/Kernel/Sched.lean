@@ -28,10 +28,11 @@ which the store's interface offers the switch (`step_swtch_iface`). In the kerne
 
 **The protocol.**
 
-* The state invariant of `p` (`stInv`, rank `0`): `∃ s, [stateAddr p] ↦ s ∗ (⌜s = 0⌝ ∗ tokA
-  (ctxAddr p) ∨ ⌜s = 1⌝)`. The `casi` that takes `p` takes the right `tokA (ctxAddr p)` to resume
-  it; the `store` of the release gives it back (the scheduler holds that token, so the state was
-  `1`).
+* The state invariant of `p` (`stInv`, rank `0`), with the body `stBody p`: `∃ s, [stateAddr p]
+  ↦ s ∗ (⌜s = 0⌝ ∗ tokA (ctxAddr p) ∨ ⌜s = 1⌝)` (introduced by `stBody_running` and
+  `stBody_runnable`, allocated by `stInv_alloc`). The `casi` that takes `p` takes the right
+  `tokA (ctxAddr p)` to resume it; the `store` of the release gives it back (the scheduler holds
+  that token, so the state was `1`).
 * `procPay p h`, the payload of a process resumed on hart `h`: `⌜h < 2⌝`, the hart's `ie` and
   `epc`, the scratch registers `a0 t0 k0`, `tp ↦ sctxAddr h`, `[curAddr h] ↦ p`, and
   `tokA (sctxAddr h)`, the right to switch back to the hart's scheduler.
@@ -49,6 +50,8 @@ rules (`hstep`, `hsw`) where there is no loop, and by `pwp_pcoind` where there i
   `r` in `ra` and `procRun p h` (the process's payload, its save cell and `tokB (ctxAddr p)`),
   and a continuation that resumes at `r` with `procRun p h'` on any hart `h'`. The caller's other
   resources stay in its continuation.
+* `resume_of_kwp`: the record a process starts from, its continuation resumed at an address `a`,
+  from a specification of the code at `a` with `procRun p h` on every hart `h`.
 * `release_spec` and `try_spec`, the segments of the scheduler, at a pair `(V, W)`.
 * `sched_spec`: from the scheduler's loop on hart `h`, with `schedRes h` (the hart's `ie`, `epc`,
   registers, `tp`, `curAddr h`, the scheduler's save cell and `tokB (sctxAddr h)`) and the two
@@ -209,6 +212,24 @@ structure KernelCtx (cs : List Nat) (Pay : Nat → Nat → KProp Nat U)
   mem_proc : ∀ p, p < 2 → ctxAddr p ∈ cs
   /-- The schedulers' contexts are contexts. -/
   mem_sched : ∀ h, h < 2 → sctxAddr h ∈ cs
+
+/-- **Resuming from a specification**: the continuation of the context of process `p` resumed at
+`a`, the record that a process starts from, is given by `R` if on every hart `h` the code at `a`
+with `a` in `ra`, the resources of `p` running on `h` (from its payload, its save cell and
+`tokB`) and `R` is safe against the store's interface. -/
+theorem resume_of_kwp (hK : KernelCtx cs Pay) {p a : Nat} (hp : p < 2) {R : KProp Nat U}
+    (hspec : ∀ h, iprop(Cell.pc h ↦ₘ a ∗ Cell.reg h .ra ↦ₘ a ∗ procRun p h ∗ R) ⊢
+      kwp 1 D P Sw cs Pay (cut 1) (.run h) post0) :
+    R ⊢ resume 1 P Pay (fun c => kwp 1 D P Sw cs Pay c.1 c.2.1 c.2.2) (ctxAddr p) a := by
+  iintro HR %h Hpc Hra Hctx HB Hpay
+  rw [hK.pay_proc p h hp]
+  iapply hspec h
+  iframe Hpc Hra HR
+  isplitl [Hpay]
+  · iexact Hpay
+  isplitl [Hctx]
+  · iexists _; iexact Hctx
+  · iexact HB
 
 /-! ## `yield` -/
 
