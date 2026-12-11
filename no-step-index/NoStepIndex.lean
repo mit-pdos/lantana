@@ -77,6 +77,7 @@ import NoStepIndex.Tower.WeakestPre
 import NoStepIndex.Tower.Compose
 import NoStepIndex.Tower.Level
 import NoStepIndex.Tower.HeapAdequacy
+import NoStepIndex.Tower.TokensAdequacy
 import NoStepIndex.Tower.Stored
 import NoStepIndex.Tower.Claims
 -- The logic of scopes

@@ -1,5 +1,5 @@
 import NoStepIndex.Examples.Tokens.ClosuresSpec
-import NoStepIndex.Tower.HeapAdequacy
+import NoStepIndex.Tower.TokensAdequacy
 import NoStepIndex.Tower.InvFam
 
 /-! # Closures: function specifications allocated at run time, with no later

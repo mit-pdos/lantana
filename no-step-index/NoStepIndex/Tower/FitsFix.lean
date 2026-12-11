@@ -1,4 +1,5 @@
-import NoStepIndex.Tower.Descent
+import NoStepIndex.Tower.Fits
+import NoStepIndex.Fixpoint.BIFix
 
 /-! # Fixed points stay at their rank
 
@@ -9,7 +10,7 @@ still fit at a rank `r` whenever the operator preserves fitting at `r` (`fits_lf
 
 They are the lattice fixed points of the families (`gfp_eq_lattice_gfp`), and the families that
 fit at `r` are closed under the meets and joins of that lattice (`fits_sInf_apply`,
-`fits_sSup_apply`, `NoStepIndex/Tower/Descent.lean`), so this is the closure form of
+`fits_sSup_apply`, below), so this is the closure form of
 Knaster–Tarski (`Lattice.gfp_mem_of_sInf_closed`, `Lattice.lfp_mem_of_sSup_closed`).
 
 The operators of the program logic preserve fitting only on some indices (a weakest
@@ -28,6 +29,44 @@ section
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
 
 variable {r : I}
+
+/-! ## A complete sublattice -/
+
+/-- `Fits r` is closed under the meets of the lattice of propositions. -/
+theorem fits_sInf {s : IProp I B U → Prop} (h : ∀ P, s P → Fits r P) :
+    Fits r (Lattice.sInf s) :=
+  Fits.sForall h
+
+/-- `Fits r` is closed under the joins of the lattice of propositions. -/
+theorem fits_sSup {s : IProp I B U → Prop} (h : ∀ P, s P → Fits r P) :
+    Fits r (Lattice.sSup s) :=
+  Fits.sExists h
+
+/-- Families that fit at every good index are closed under the meets of the lattice of
+families. -/
+theorem fits_sInf_apply {A : Type _} {G : A → Prop} {s : (A → IProp I B U) → Prop}
+    (h : ∀ X, s X → ∀ a, G a → Fits r (X a)) (a : A) (ha : G a) :
+    Fits r (Lattice.sInf s a) :=
+  Fits.sForall fun _ ⟨X, hX, e⟩ => e ▸ h X hX a ha
+
+/-- Families that fit at every good index are closed under the joins of the lattice of
+families. -/
+theorem fits_sSup_apply {A : Type _} {G : A → Prop} {s : (A → IProp I B U) → Prop}
+    (h : ∀ X, s X → ∀ a, G a → Fits r (X a)) (a : A) (ha : G a) :
+    Fits r (Lattice.sSup s a) :=
+  Fits.sExists fun _ ⟨X, hX, e⟩ => e ▸ h X hX a ha
+
+/-- The lattice greatest fixed point of a monotone operator that preserves `Fits r` fits at `r`
+(the closure form). -/
+theorem fits_lattice_gfp {F : IProp I B U → IProp I B U} (hF : Lattice.Monotone F)
+    (hFS : ∀ P, Fits r P → Fits r (F P)) : Fits r (Lattice.gfp F) :=
+  Lattice.gfp_mem_of_sInf_closed hF (fun _ => fits_sInf) hFS
+
+/-- The lattice least fixed point of a monotone operator that preserves `Fits r` fits at `r`
+(the closure form). -/
+theorem fits_lattice_lfp {F : IProp I B U → IProp I B U} (hF : Lattice.Monotone F)
+    (hFS : ∀ P, Fits r P → Fits r (F P)) : Fits r (Lattice.lfp F) :=
+  Lattice.lfp_mem_of_sSup_closed hF (fun _ => fits_sSup) hFS
 
 /-! ## Fixed points -/
 

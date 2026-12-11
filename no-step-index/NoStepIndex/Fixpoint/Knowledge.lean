@@ -529,27 +529,6 @@ end Stratified
 section Closing
 variable {L P : Type _} [CompleteLattice L] [CompleteLattice P]
 
-/-- **Coinductive closing.** `F` is the step of a judgment with extra moves and `F₀` the plain
-step, and both judgments are taken up to a closure `clo` (`gpaco`,
-`NoStepIndex/Fixpoint/GPaco.lean`). If one step of `F` from the judgment of `F` is a judgment of
-`F₀` under every guarded hypothesis that contains the judgment of `F`, then the judgment of `F`
-is a judgment of `F₀`. It is simulation at the identity (`gpaco_bot_sim`). Under a change of
-world, a left adjoint in place of the identity, it is the linking theorem of the program logic
-(`pwp_bot_sim`, `pwp_link`), where the hypothesis is what an implementation of an interface
-proves. -/
-theorem gpaco_bot_le_gpaco_bot_of_apply_le {F F₀ clo : P → P} (hF : Monotone F)
-    (hF₀ : Monotone F₀) (hclo : Monotone clo)
-    (h : ∀ g, gpaco F clo ⊥ ⊥ ≤ g → F (gpaco F clo ⊥ ⊥) ≤ gpaco F₀ clo ⊥ g) :
-    gpaco F clo ⊥ ⊥ ≤ gpaco F₀ clo ⊥ ⊥ :=
-  gpaco_bot_sim (ρ := id) (ρ' := id) hF hF₀ hclo (fun _ _ => Iff.rfl) (fun _ => le_refl _)
-    fun g _ hg => h g hg
-
-/-- The plain case of the coinductive closing: no closure, and at the judgment `gfp F` every
-step of `F` is one step of `F₀`. -/
-theorem gfp_le_gfp_of_apply_le {F F₀ : P → P} (hF : Monotone F)
-    (h : F (gfp F) ≤ F₀ (gfp F)) : gfp F ≤ gfp F₀ :=
-  gfp_coind (le_trans (gfp_unfold_le hF) h)
-
 /-- **A consistent knowledge is sound.** For a knowledge `x` let `St x` be the step of the
 judgment relative to `x` (the plain step and the moves that `x` licenses), `St₀ x` the plain
 step, `clo x` their closure, and `val x w` the knowledge of the claims whose bodies take a plain
