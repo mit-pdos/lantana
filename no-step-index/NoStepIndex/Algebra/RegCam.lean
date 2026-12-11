@@ -1,4 +1,6 @@
 import Iris.Algebra.CMRA
+import Iris.Algebra.Csum
+import Iris.Algebra.Excl
 import Iris.Algebra.Updates
 
 /-! # The registry of instance data
@@ -6,13 +8,14 @@ import Iris.Algebra.Updates
 `RegCam H` is the resource algebra of a registry of first-order instance data `h : H`, for an
 arbitrary type `H` (equality is Leibniz equality, decided classically; `H` carries no
 structure). It is the discrete-function algebra `Nat × H → RCell` of a one-shot cell `RCell`,
-built by hand with `CMRA.ofDiscreteTotal`:
+the library's `Option (Csum (Excl Unit) Unit)`:
 
-* `RCell.empty`, the unit;
-* `RCell.pending`, exclusive: the key is not registered yet (or, in the row of the tickets, the
-  ticket is not used);
-* `RCell.shot`, persistent (`shot • shot = shot`, it is its own core): the key is registered;
-* `RCell.invalid`, every other composition of non-units (`pending • pending`, `pending • shot`).
+* `RCell.empty`, the unit (`none`);
+* `RCell.pending`, exclusive (`Excl` on the left of the sum): the key is not registered yet (or,
+  in the row of the tickets, the ticket is not used);
+* `RCell.shot`, persistent (`Unit` on the right of the sum: `shot • shot = shot`, it is its own
+  core): the key is registered;
+* every other composition of non-units (`pending • pending`, `pending • shot`) is invalid.
 
 A registry is named by a static name `γ : Nat`, which each library picks for itself, and uses
 two rows of keys: its instances `h` at the keys `(2 γ, h)`, and their *tickets* at the keys
@@ -50,79 +53,35 @@ universe u
 
 /-! ## The one-shot cell -/
 
-/-- The resource of one key of a registry: a one-shot cell. -/
-inductive RCell where
-  /-- The unit: no resource. -/
-  | empty
-  /-- The key is not registered yet (exclusive). -/
-  | pending
-  /-- The key is registered (persistent). -/
-  | shot
-  /-- The invalid element, absorbing every other composition. -/
-  | invalid
+/-- The resource of one key of a registry: a one-shot cell, the library's
+`Option (Csum (Excl Unit) Unit)`. It is a definition with its own instances, so that instance
+search finds the algebra of a registry in one step (instance terms stay small). -/
+def RCell : Type := Option (Csum (Excl Unit) Unit)
+
+instance : COFE RCell := inferInstanceAs (COFE (Option (Csum (Excl Unit) Unit)))
+instance : OFE.Discrete RCell := inferInstanceAs (OFE.Discrete (Option (Csum (Excl Unit) Unit)))
+
+/-- `RCell` is a discrete unital resource algebra, with unit `empty`. -/
+instance RCell.instUCMRA : UCMRA RCell := inferInstanceAs (UCMRA (Option (Csum (Excl Unit) Unit)))
 
 namespace RCell
 
-/-- Composition: `empty` is the unit, `shot` is idempotent, and every other composition of
-non-units is invalid. -/
-def op : RCell → RCell → RCell
-  | empty, x => x
-  | x, empty => x
-  | shot, shot => shot
-  | _, _ => invalid
+/-- The unit: no resource. -/
+def empty : RCell := none
 
-/-- The core: `shot` and `invalid` are their own cores, the other elements have the unit. -/
-def core : RCell → RCell
-  | shot => shot
-  | invalid => invalid
-  | _ => empty
+/-- The key is not registered yet (exclusive). -/
+def pending : RCell := some (.inl (.excl ()))
 
-/-- Validity: everything but `invalid`. -/
-def Valid : RCell → Prop
-  | invalid => False
-  | _ => True
-
-end RCell
-
-instance : COFE RCell := COFE.ofDiscrete _
-instance : OFE.Discrete RCell := ⟨fun h => h⟩
-
-/-- `RCell` is a discrete resource algebra. -/
-instance RCell.instCMRA : CMRA RCell :=
-  CMRA.ofDiscreteTotal RCell.core RCell.op RCell.Valid
-    (by intro x y z; cases x <;> cases y <;> cases z <;> rfl)
-    (by intro x y; cases x <;> cases y <;> rfl)
-    (by intro x; cases x <;> rfl)
-    (by intro x; cases x <;> rfl)
-    (by intro x y h; cases x <;> cases y <;> first | trivial | exact h)
-    (by
-      intro x y
-      cases x <;> cases y <;> first
-        | exact ⟨.empty, rfl⟩
-        | exact ⟨.invalid, rfl⟩
-        | exact ⟨.shot, rfl⟩)
-
-/-- `RCell` is a unital resource algebra, with unit `empty`. -/
-instance RCell.instUCMRA : UCMRA RCell := UORA.ofUCMRAData {
-  unit := .empty
-  unit_valid := trivial
-  unit_left_id := rfl
-  pcore_unit := rfl }
-
-namespace RCell
+/-- The key is registered (persistent). -/
+def shot : RCell := some (.inr ())
 
 variable {x z : RCell} {n : SI}
-
-theorem op_eq (x y : RCell) : x • y = RCell.op x y := rfl
-
-theorem valid_iff : ✓ x ↔ RCell.Valid x := .rfl
 
 /-- The algebra is discrete: step-indexed validity is validity. -/
 theorem validN_iff : ✓{n} x ↔ ✓ x := .rfl
 
-theorem unit_eq : (ORA.unit : RCell) = empty := rfl
-
-@[simp] theorem op_empty (x : RCell) : x • empty = x := by cases x <;> rfl
+@[simp] theorem op_empty (x : RCell) : x • empty = x := by
+  rcases x with _ | ((_ | _) | _ | _) <;> rfl
 
 @[simp] theorem empty_op (x : RCell) : empty • x = x := rfl
 
@@ -138,14 +97,15 @@ theorem not_valid_pending_op_pending : ¬✓ (pending • pending) := id
 /-- A frame compatible with a pending or registered key is compatible with a registered one. -/
 theorem valid_shot_op_of_valid_op (hx : x = pending ∨ x = shot) (h : ✓ (x • z)) :
     ✓ (shot • z) := by
-  rcases hx with rfl | rfl <;> cases z <;> first | trivial | exact h.elim
+  rcases hx with rfl | rfl <;> rcases z with _ | ((_ | _) | _ | _) <;>
+    first | trivial | exact h.elim
 
 /-- A frame compatible with a pending key is the unit, so it is compatible with every valid
 cell: a pending key may become anything. -/
 theorem valid_op_of_valid_pending_op {c : RCell} (hc : ✓ c) (h : ✓ (pending • z)) :
     ✓ (c • z) := by
-  cases z
-  · rw [op_empty]; exact hc
+  rcases z with _ | ((_ | _) | _ | _)
+  · exact (op_empty c).symm ▸ hc
   all_goals exact h.elim
 
 end RCell
