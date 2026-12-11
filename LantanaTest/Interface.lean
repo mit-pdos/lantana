@@ -1,0 +1,98 @@
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import Lantana.ProgramLogic.Interface
+
+/-! Tests for `lWP` against an interface (`Lantana.ProgramLogic.Interface`), over an arbitrary
+language: `lwp.Iface.Sub` found in a tree of unions, the operation of a literal interface by
+`simp`, a call of an operation of a part of the interface (`lwpI_op_of_sub`), linking a union of
+interfaces (`lwpI_link_union`, `lwpI_link_closed`), and the axioms of the linking and
+coinduction lemmas. The client of `Flag.set` against an interface is
+`LantanaTest.HeapLang.FlagInterface`. -/
+
+namespace LantanaTest.Interface
+
+open Iris Iris.BI Iris.ProofMode Lantana NoStepIndex
+open Iris.ProgramLogic (Language EvContext)
+open scoped NoStepIndex.Lattice
+
+section Lattice
+
+variable {Expr Val : Type} {GF : WorldSig} {J₁ J₂ J₃ : lwp.Iface Expr Val GF}
+
+/-- Instance search in a tree of unions: a leaf, a union of leaves in another order, and the
+empty interface. -/
+example : J₂.Sub (J₁ ∪ (J₂ ∪ J₃)) ∧ (J₃ ∪ J₁).Sub ((J₁ ∪ J₂) ∪ J₃) ∧
+    (∅ : lwp.Iface Expr Val GF).Sub J₁ :=
+  ⟨inferInstance, inferInstance, inferInstance⟩
+
+/-- The operation of an interface given by a literal. -/
+example (op : lwp.Hyp Expr Val GF → lwp.Hyp Expr Val GF) (h : Lattice.Monotone op)
+    (X : lwp.Hyp Expr Val GF) : (⟨op, h⟩ : lwp.Iface Expr Val GF).op X = op X := by
+  simp
+
+end Lattice
+
+section Lwp
+
+variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
+variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] [Crash Expr State Event Val]
+variable {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
+  [TemporalInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
+variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr} {Φ : Val → IProp GF}
+  {J₁ J₂ J₃ : lwp.Iface Expr Val GF}
+
+/-- A client calls an operation of the middle part of a union of three interfaces. -/
+example :
+    J₂.op (lwpI s (J₁ ∪ J₂ ∪ J₃) ⊥ ⊥) (i, E, e, Φ) ⊢
+      lWP⟨lwp.client s (J₁ ∪ J₂ ∪ J₃), lwp.client s (J₁ ∪ J₂ ∪ J₃)⟩ e @ s; i; E {{ Φ }} := by
+  iintro H
+  iapply lwp_base
+  iapply lwpI_op_of_sub J₂ $$ H
+
+/-- Linking a union of two interfaces, each operation implemented by plain code. -/
+example {R : IProp GF} [Persistent R]
+    (h₁ : ∀ a, R ∗ J₁.op (lwp.client s (J₁ ∪ J₂)) a ⊢
+      lwpI s ∅ ⊥ (lwp.sepHyp R (lwp.client s (J₁ ∪ J₂))) a)
+    (h₂ : ∀ a, R ∗ J₂.op (lwp.client s (J₁ ∪ J₂)) a ⊢
+      lwpI s ∅ ⊥ (lwp.sepHyp R (lwp.client s (J₁ ∪ J₂))) a) :
+    R ∗ lWP⟨lwp.client s (J₁ ∪ J₂), lwp.client s (J₁ ∪ J₂)⟩ e @ s; i; E {{ Φ }} ⊢
+      lWP e @ s; i; E {{ Φ }} := by
+  iintro ⟨#HR, H⟩
+  iapply lwpI_link_closed (lwpI_link_union h₁ h₂)
+  isplitl []
+  · iexact HR
+  iapply lwp_lwpI_self_apply $$ H
+
+end Lwp
+
+/-! The linking and coinduction lemmas depend only on the standard axioms. -/
+
+/--
+info: 'Lantana.lwpI_link' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms lwpI_link
+
+/--
+info: 'Lantana.lwpI_link_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms lwpI_link_closed
+
+/--
+info: 'Lantana.lwpI_of_lwp_guarded' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms lwpI_of_lwp_guarded
+
+/--
+info: 'Lantana.lwpI_cofix_indexed' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms lwpI_cofix_indexed
+
+end LantanaTest.Interface
