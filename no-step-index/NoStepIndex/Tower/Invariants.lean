@@ -15,7 +15,8 @@ decoder `dec D` (`NoStepIndex/Tower/Decoder.lean`), in the form a client uses
   itself; there is no later. Both hold over any domain that contains the invariant's names (a cut
   above `r`, or the whole domain `NSet.univ`) and at any interpretation `D` of the application
   labels. Allocation needs a namespace with a fresh name outside any list; the namespace of all
-  the local names has one (`exists_not_mem`).
+  the local names has one (`exists_not_mem`), and so have those of the even and of the odd local
+  names (`exists_not_mem_even`, `exists_not_mem_odd`).
 * `tag_native_agree`: two native tags of one name agree exactly on their propositions (a saved
   proposition with exact agreement, no later); so do two handles in a namespace of one name
   (`invP_agree_single`).
@@ -68,6 +69,24 @@ theorem exists_not_mem (l : List Name) : ∃ i, i ∉ l ∧ True := by
       · exact Nat.le_add_right _ _
       · exact Nat.le_trans (ih i hi) (Nat.le_add_left _ _)
   exact Nat.not_succ_le_self _ (key l _ h)
+
+/-- Every finite list of local names misses an even name (`exists_not_mem` for the halves). -/
+theorem exists_not_mem_even (l : List Name) : ∃ i, i ∉ l ∧ i % 2 = 0 := by
+  obtain ⟨i, hi, -⟩ := exists_not_mem (l.map (· / 2))
+  refine ⟨2 * i, fun h => hi (List.mem_map.2 ⟨2 * i, h, ?_⟩), ?_⟩
+  · show (2 * i : Nat) / 2 = i
+    omega
+  · show (2 * i : Nat) % 2 = 0
+    omega
+
+/-- Every finite list of local names misses an odd name (`exists_not_mem` for the halves). -/
+theorem exists_not_mem_odd (l : List Name) : ∃ i, i ∉ l ∧ i % 2 = 1 := by
+  obtain ⟨i, hi, -⟩ := exists_not_mem (l.map (· / 2))
+  refine ⟨2 * i + 1, fun h => hi (List.mem_map.2 ⟨2 * i + 1, h, ?_⟩), ?_⟩
+  · show (2 * i + 1 : Nat) / 2 = i
+    omega
+  · show (2 * i + 1 : Nat) % 2 = 1
+    omega
 
 variable [Rank I] {a b : I}
 

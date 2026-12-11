@@ -229,24 +229,6 @@ end Main
 
 /-! ## The closed world -/
 
-/-- Every finite list of local names misses an even name. -/
-theorem exists_not_mem_even (l : List Name) : ∃ i, i ∉ l ∧ i % 2 = 0 := by
-  obtain ⟨i, hi, -⟩ := exists_not_mem (l.map (· / 2))
-  refine ⟨2 * i, fun h => hi (List.mem_map.2 ⟨2 * i, h, ?_⟩), ?_⟩
-  · show (2 * i : Nat) / 2 = i
-    omega
-  · show (2 * i : Nat) % 2 = 0
-    omega
-
-/-- Every finite list of local names misses an odd name. -/
-theorem exists_not_mem_odd (l : List Name) : ∃ i, i ∉ l ∧ i % 2 = 1 := by
-  obtain ⟨i, hi, -⟩ := exists_not_mem (l.map (· / 2))
-  refine ⟨2 * i + 1, fun h => hi (List.mem_map.2 ⟨2 * i + 1, h, ?_⟩), ?_⟩
-  · show (2 * i + 1 : Nat) / 2 = i
-    omega
-  · show (2 * i + 1 : Nat) % 2 = 1
-    omega
-
 /-- The closed-world statement for two queues: from the empty heap, however the main thread, the
 workers of the two queues and the tasks they run interleave, no thread of any reachable
 configuration of `main2 ()` is stuck, and if the main thread returns, it returns `#()`

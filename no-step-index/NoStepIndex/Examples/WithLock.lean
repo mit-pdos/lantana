@@ -3,8 +3,8 @@ import NoStepIndex.Examples.Lock
 /-! # A higher-order lock operation, linked under evaluation contexts
 
 A test of linking with an implementation that runs client code under an evaluation context of its
-own (`pwp_link`, `CallSpec.pwp_link_call`, in `NoStepIndex/Program/WeakestPre.lean`), and of the
-algebra of implementations of `NoStepIndex/Program/Compose.lean` that rests on it, with a library
+own (`pwp_link`, `CallSpec.pwp_link_call`, in `NoStepIndex/Program/Link.lean`), and of the
+algebra of implementations of `NoStepIndex/Program/Implements.lean` that rests on it, with a library
 operation that runs a callback in the middle of its own code:
 
     withLock := λ l f, acquire l; let r := f #(); release l; r
@@ -23,7 +23,7 @@ specification preserves fitting at every rank at which `P` fits (`withLockCalls_
 weakest precondition that calls `withLock` can be stored in an invariant (a task of a queue,
 `Examples/TaskQueueWithLock.lean`). It frames persistent propositions (`persFrame_withLockCalls`,
 `CallSpec.PersFrame`: the callback's weakest precondition receives the proposition), so a client
-lemma against it carries over to a static family over tokens (`CallSpec.pwp_of_instance`). A
+lemma against it carries over to a static family over tokens (`CallSpec.gwp_of_instance`). A
 client is verified against any interface that contains it (`pwp_withLock`).
 
 **The specification by the handle** (`withLock_spec`), from the handle `isLock r N l P` of the

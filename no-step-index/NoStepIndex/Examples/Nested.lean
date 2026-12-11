@@ -239,7 +239,7 @@ example (e : Expr) (Φ : Val → IProp Nat B U) [∀ v, HasRank (Φ v) 1] (N : N
       iexact Htok
     imodintro
     iapply gwp_mask_mono (cut_mono (by decide : (3 : Nat) ≤ 6))
-    iapply pwp_cut_mono (by decide : (3 : Nat) ≤ 6)
+    iapply gwp_cut_mono (by decide : (3 : Nat) ≤ 6)
     iexact Hwp
   · iexfalso
     iapply tok_exclusive ht
@@ -261,7 +261,7 @@ example (e : Expr) (Φ : Val → IProp Nat B U) [∀ v, HasRank (Φ v) 1] (N : N
       iexact Htok
     imodintro
     iapply gwp_mask_mono (cut_subset_univ 3)
-    iapply pwp_cut_univ
+    iapply gwp_cut_univ
     iexact Hwp
   · iexfalso
     iapply tok_exclusive ht
@@ -285,7 +285,7 @@ example (N : Name → Prop) (hN : ∃ i, N i) :
   nspace_not_subset_cut hN (by decide)
 
 /-- In general the rank found for a weakest precondition over the cut at `b` is a maximum with
-`b` as its first argument (`HasRank.pwp`), hence at least `b`, and the names of an invariant
+`b` as its first argument (`HasRank.pwp_iface`), hence at least `b`, and the names of an invariant
 storing it are never below `b`. -/
 example {I : Type} [Rank I] {b r : I} {N : Name → Prop} (hN : ∃ i, N i) :
     ¬NSet.Subset (nspace (Rank.max b r) N) (cut b) :=

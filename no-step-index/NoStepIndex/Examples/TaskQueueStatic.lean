@@ -21,7 +21,7 @@ values `RegCam Val`):
     runTask q      given `tok γ q`: the call `runTask` of `queueCalls r q`
 
 The second and third lines are the family over tokens `CallSpec.family (tok γ) (queueCalls r)`
-(`Program/Compose.lean`). No run-time value occurs in the interface: a queue is named by its
+(`Program/CallSpec.lean`). No run-time value occurs in the interface: a queue is named by its
 token, which is ownership of the base, of rank zero (`HasRank.tok`), so it fits at every rank:
 the interface preserves fitting at `r` (`queueLib_fitsAt`, by `CallSpec.FitsAt.family_of_hasRank`
 for the family), a task specified against it is stored in a queue as it is (`fits_taskWp`), and
@@ -37,8 +37,8 @@ client, from the token, by coinduction).
 against `queueIface r q ∪ J` is one against `J`, for every ambient interface `J` that contains the
 interface of the library and frames persistent propositions (`Iface.PersFrame`; the interface of
 the library does, `persFrame_queueLib`: creation is first order, `firstOrder_initCalls`, and the
-calls of a queue frame them, `persFrame_queueCalls`). It is `CallSpec.pwp_of_instance`
-(`Program/Compose.lean`) for the family of the queues' calls. So a client may prove everything
+calls of a queue frame them, `persFrame_queueCalls`). It is `CallSpec.gwp_of_instance`
+(`Program/Call.lean`) for the family of the queues' calls. So a client may prove everything
 after a creation against the per-instance interface of the new queue, with the per-instance rules
 (`pwp_put`, `pwp_runTask`) and the per-instance task lemmas of `Examples/TaskQueueClient.lean`,
 and use the token once, to move.
@@ -112,7 +112,7 @@ with a task that holds both tokens, and the original `main` of `Examples/TaskQue
   `queueIface r q`) *are* moved to the interface of the library, with no new proof. The interface
   of the library contains the calls of `q` only under the token `tok γ q`, which is not a
   containment of interfaces (`Iface.Sub`); the bridge carries the persistent token through the
-  judgment (`gwp_mono_iface_pers`, `Program/WeakestPre.lean`) into every step, every forked
+  judgment (`gwp_mono_iface_pers`, `Program/World.lean`) into every step, every forked
   thread and every task handed to `put` (`Examples/TaskQueueStaticClient.lean`: `decr_spec_tok`,
   `forever_spec_tok`, …, and the original `main` as one client, `main_static_spec`).
 * As in `Examples/TaskQueue.lean`: safety only, the postcondition of a task is `True`, nothing
@@ -361,7 +361,7 @@ variable (r) in
 /-- **The bridge, for the library.** Given the token `tok γ q` of a registered queue, a judgment
 against the interface `queueIface r q` of that queue joined with an ambient interface `J` that
 contains the interface of the library and frames persistent propositions is a judgment against
-`J`, at the same coinduction hypothesis: `CallSpec.pwp_of_instance` for the family of the queues'
+`J`, at the same coinduction hypothesis: `CallSpec.gwp_of_instance` for the family of the queues'
 calls over the tokens of `γ`, which `J` contains (`sub_family_of_sub_queueLib`). The token enters
 every step, every forked thread and every task handed to `put` (`persFrame_queueCalls`). So the
 per-instance rules (`pwp_put`, `pwp_runTask`) and the client lemmas of
@@ -371,7 +371,7 @@ theorem pwp_of_queue [J.PersFrame] [Iface.Sub (queueLibIface r γ) J] {q : Val} 
     {Φ : Val → QProp I U} :
     tok γ q ∗ pwp S d (queueIface r q ∪ J) X E e Φ ⊢ pwp S d J X E e Φ :=
   haveI := sub_family_of_sub_queueLib (r := r) (γ := γ) (J := J)
-  CallSpec.pwp_of_instance
+  CallSpec.gwp_of_instance
 
 /-- The rule of `put` with the token follows from the per-instance rule `pwp_put` through the
 bridge, for an ambient interface that frames persistent propositions (`pwp_put_tok` asks for no

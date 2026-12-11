@@ -9,7 +9,7 @@ interface: any interface `J'` that contains the interface of the family of queue
 `CallSpec.family tok (queueCalls r)` over a persistent token `tok : Val → QProp I U` and frames
 persistent propositions (`Iface.PersFrame`), given the token `tok q` of the queue. The client lemma
 is taken at the interface `queueIface r q ∪ J'`, which contains the queue's interface, and the
-bridge `CallSpec.pwp_of_instance` turns it into the judgment against `J'`: under the token, the
+bridge `CallSpec.gwp_of_instance` turns it into the judgment against `J'`: under the token, the
 queue's interface is contained in the family, and the token enters every step, every forked
 thread and every task handed to `put` (`persFrame_queueCalls`). The token is a variable: no ghost
 registry is used, and `J'` need not be composable. -/
@@ -27,17 +27,17 @@ variable {I : Type} [Rank I] {U : Type → Type} [InvGS I QBase U] {r : I} {q : 
 
 /-- The self-putting task against a static interface of a family of queues, given the token of
 its queue: `forever_spec_sub` at the interface `queueIface r q ∪ J'`, then
-`CallSpec.pwp_of_instance`. -/
+`CallSpec.gwp_of_instance`. -/
 theorem forever_spec_family : tok q ⊢ taskWp r J' foreverV q :=
   (sep_emp.2.trans (sep_mono_right (forever_spec_sub (J := queueIface r q ∪ J')))).trans
-    CallSpec.pwp_of_instance
+    CallSpec.gwp_of_instance
 
 /-- The task that runs two other tasks, one of them under an evaluation context, against a
 static interface of a family of queues, given the token of its queue: `helper2_spec_sub` at the
-interface `queueIface r q ∪ J'`, then `CallSpec.pwp_of_instance`. -/
+interface `queueIface r q ∪ J'`, then `CallSpec.gwp_of_instance`. -/
 theorem helper2_spec_family : tok q ⊢ taskWp r J' helper2V q :=
   (sep_emp.2.trans (sep_mono_right (helper2_spec_sub (J := queueIface r q ∪ J')))).trans
-    CallSpec.pwp_of_instance
+    CallSpec.gwp_of_instance
 
 end TaskQueue
 end NoStepIndex

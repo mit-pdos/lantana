@@ -99,22 +99,6 @@ it was allocated at an even name of rank `2`. -/
 
 section Closed
 
-/-- Every finite list of local names misses an even name. -/
-theorem exists_even_not_mem (l : List Name) : ∃ i, i ∉ l ∧ i % 2 = 0 := by
-  have hb : ∃ m : Nat, ∀ i ∈ l, i < m := by
-    induction l with
-    | nil => exact ⟨0, fun _ h => nomatch h⟩
-    | cons j l ih =>
-      obtain ⟨m, hm⟩ := ih
-      refine ⟨max (j + 1) m, fun i hi => ?_⟩
-      rcases List.mem_cons.mp hi with rfl | hi
-      · exact Nat.lt_of_lt_of_le (Nat.lt_succ_self _) (Nat.le_max_left _ _)
-      · exact Nat.lt_of_lt_of_le (hm i hi) (Nat.le_max_right _ _)
-  obtain ⟨m, hm⟩ := hb
-  refine ⟨2 * m, fun h => ?_, Nat.mul_mod_right 2 m⟩
-  have : 2 * m < m := hm _ h
-  omega
-
 /-- A raw predicate of rank `2` that holds everywhere, lifted. -/
 abbrev top₂ : IProp Nat Unit (SavedU Unit) := lift 2 (ofPred fun _ => True)
 
@@ -124,7 +108,7 @@ example : ∃ k : IName Nat, k.1 = 2 ∧ k.2 % 2 = 0 := by
   refine fupd_soundness (S := cut 3) (d := dec (SavedU.interp (A := Unit))) (b := ()) trivial ?_
   iintro _
   imod savedProp_alloc (D := SavedU.interp) (P := top₂) (N := fun i => i % 2 = 0)
-    exists_even_not_mem (nspace_subset_cut (by decide)) with ⟨%k, %hk, _⟩
+    exists_not_mem_even (nspace_subset_cut (by decide)) with ⟨%k, %hk, _⟩
   imodintro
   ipureintro
   exact ⟨k, hk⟩

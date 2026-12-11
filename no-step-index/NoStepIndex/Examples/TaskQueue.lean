@@ -23,7 +23,7 @@ Both are monotone in the mask, as a call specification is (`CallSpec.mask_mono`)
 runs a stored task, whose weakest precondition is at the mask `cut r`. Here `W` is the family
 of weakest preconditions of the specification: in a client's proof it is the weakest
 precondition against the client's *ambient* interface `J`, any interface that
-contains the queue's interface `queueIface r q` (`Iface.Sub`, `Program/Compose.lean`). A task
+contains the queue's interface `queueIface r q` (`Iface.Sub`, `Program/Iface.lean`). A task
 handed to `put` is specified by
 
     taskWp r J f a  :=  pwpAt r J ⊥ (cut r) (f a) (λ _, True)
@@ -256,7 +256,7 @@ instance queueCalls_fitsAt {r : I} {q : Val} : (queueCalls (U := U) r q).FitsAt 
 /-- The call specification of the queue frames persistent propositions (`CallSpec.PersFrame`):
 the weakest precondition of the task handed to `put` receives the proposition. So a client lemma
 against the interface of the queue `q` carries over to a static interface of a family of queues,
-given the token of `q` (`CallSpec.pwp_of_instance`, `Examples/TaskQueueBridge.lean`). -/
+given the token of `q` (`CallSpec.gwp_of_instance`, `Examples/TaskQueueBridge.lean`). -/
 instance persFrame_queueCalls {r : I} {q : Val} : (queueCalls (U := U) r q).PersFrame := by
   refine ⟨fun P _ W E e Q => ?_⟩
   rw [queueCalls_spec, queueCalls_spec]

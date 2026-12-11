@@ -4,7 +4,7 @@ import NoStepIndex.Examples.WithLock
 /-! # A queue whose tasks run callbacks under a lock
 
 A test that a library that stores callbacks and a library that runs callbacks under its own
-evaluation context compose in the algebra of implementations (`NoStepIndex/Program/Compose.lean`).
+evaluation context compose in the algebra of implementations (`NoStepIndex/Program/Implements.lean`).
 The task queue of `Examples/TaskQueue.lean` stores weakest preconditions of tasks in its invariant
 and runs them in tail position; `withLock` of `Examples/WithLock.lean` runs a callback between
 `acquire` and `release`, under the evaluation context of its own code. A counter cell `c`, a lock
@@ -67,8 +67,7 @@ open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
 open TaskQueue (QBase QProp QIface acquireV releaseV putV runTaskV initV queueCalls
-  queueIface taskWp isQueue pwp_put pwp_runTask pwp_worker init_spec_of_worker queue_implements
-  exists_not_mem_even exists_not_mem_odd)
+  queueIface taskWp isQueue pwp_put pwp_runTask pwp_worker init_spec_of_worker queue_implements)
 open Lock (newLockV lockCalls lockIface isLock counterRes fits_counterRes pwp_acquire
   pwp_release newLock_spec isLock_alloc lock_implements)
 open WithLock (withLockV withLockCalls withLockIface incrCbV pwp_withLock pwp_incrCb

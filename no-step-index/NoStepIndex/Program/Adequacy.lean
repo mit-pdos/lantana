@@ -6,7 +6,7 @@ The weakest preconditions of a thread pool (`wptp`: the main thread first, the f
 the postcondition `forkPost`, all at the mask `S`, the whole domain), against the empty interface
 at the empty hypothesis, are preserved along the steps of the thread pool, entirely inside the
 logic and for any `PROP`. The weakest precondition of a closed program is a fixed point of the
-step functional of the program (`pwp_empty_fp`, `NoStepIndex/Program/WeakestPre.lean`), and every
+step functional of the program (`pwp_empty_fp`, `NoStepIndex/Program/Judgment.lean`), and every
 statement here is a law of such a fixed point (`wpPre_fp_*`, `NoStepIndex/Program/Core.lean`):
 
 * preservation: `wptp_step`, `wptp_steps` (`n` steps), `wptp_erasedSteps` (the reflexive

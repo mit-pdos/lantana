@@ -48,7 +48,7 @@ exist, is `client3E q l c`; its interface is
     (`CallSpec.pwp_link_implements`). This is `lock_pass_link` of `Examples/Lock.lean`, as it is:
     its client interface is the interface of the union of the call specifications, to which
     `queue_implements` is moved by `CallSpec.Implements.congr_client`, and the client's weakest
-    precondition by `CallSpec.pwp_iface_union`. The domain `(cut r ∪ nspace r Nq) ∪ nspace r Nl`
+    precondition by `CallSpec.gwp_iface_union`. The domain `(cut r ∪ nspace r Nq) ∪ nspace r Nl`
     of the result is in the cut at `b`, so the result is a judgment at the level `b`
     (`pwp_weaken`). Partial linking has no form with levels; the raw rules serve it.
   - Simultaneously (`link_union`, so `main3_spec`): `CallSpec.pwpAt_link_union`.
@@ -92,8 +92,7 @@ open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
 open TaskQueue (QBase QProp Cfg QIface acquireV releaseV putV runTaskV initV queueCalls
-  queueIface taskWp isQueue pwp_put pwp_runTask pwp_worker init_spec_of_worker queue_implements
-  exists_not_mem_even exists_not_mem_odd)
+  queueIface taskWp isQueue pwp_put pwp_runTask pwp_worker init_spec_of_worker queue_implements)
 open Lock (newLockV incrV lockIface isLock counterRes fits_counterRes pwp_incr pwp_acquire
   pwp_release newLock_spec isLock_alloc lock_implements lock_pass_link)
 
@@ -226,7 +225,7 @@ theorem link_seq (h : r < b) {e : Exp} {Φ : Val → QProp I U} :
   · iexact HL
   isplitl []
   · iexact HQ
-  iapply CallSpec.pwp_iface_union.2
+  iapply CallSpec.gwp_iface_union.2
   iexact Hwp
 
 /-- **Simultaneous linking.** The queue and the lock at once, both implementations for clients
