@@ -40,7 +40,9 @@ relation transition systems (Hur, Dreyer, Neis, Vafeiadis, POPL 2012) for it, on
   knowledge (`Claims.known_intro`, `Claims.known_coind`).
 
 Total correctness is outside this file: closing the interface is a coinduction on the calls of
-claims, and a claim that runs itself through an invariant (Landin's knot) is consistent. -/
+claims, and a claim that runs itself through an invariant (Landin's knot) is consistent. The
+claims of total correctness carry a well-founded order instead of the guard
+(`NoStepIndex/Program/Total/Claims.lean`). -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
