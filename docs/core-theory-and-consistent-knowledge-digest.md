@@ -67,6 +67,42 @@ core is the two answers. Neither is derived from the other.
 
 A script checks these imports (`scripts/check-layers.py`).
 
+**The second technique is not a theory of impredicativity.** It is a definition of the weakest
+precondition and one theorem about fixed points of that kind. It says nothing about propositions
+other than judgments about running code. "Core" on that branch means what every library is
+built from, not what gives impredicativity.
+
+It is in the core because the later of Iris does two jobs, and the redesign has one technique
+for each.
+
+- *Storage.* The later makes it sound to store a proposition in the state. Stratification
+  replaces it, and it is predicative: what is stored at a rank speaks of the world below it.
+- *Löb induction.* The later is also the proof principle for code that refers to itself. The
+  judgment relative to assumptions replaces it.
+
+The two meet at one point. A specification of *code* that reaches back to its own rank (a
+stored task that calls an operation whose implementation opens the invariant that stores it)
+is not given a meaning by making storage impredicative. It is stated relative to an assumption,
+an operation of an interface or a knowledge, in place of what it would refer to. For a fixed
+assumption nothing is circular, and the assumption is discharged afterwards by coinduction on
+the steps of the program (§5). The step of the program has the part of the later.
+
+So the prototype avoids impredicativity for code; it does not recover it in general. A
+self-reference with no step of a program, such as a stored view shift, has no closing (§9).
+What the package has of impredicativity proper is elsewhere:
+
+- quantification over all propositions inside a proposition, since the logic is a complete
+  lattice (`Core/Fixpoint/BIFix.lean` defines least and greatest fixed points with it);
+- at one rank, labels interpreted together by a monotone operator that may quantify over all
+  the labels of that rank, its own included (`Lib/Labels/Block.lean`).
+
+The general statement about self-reference is consistent knowledge (§6): order theory for any
+validity on any lattice. The branch keeps it as a library because it is derived from
+Knaster–Tarski, and it is used only through the closing theorem. One could present the two the
+other way round: hypotheses and interfaces are the monotone case of a knowledge (the first
+rows of the second table of §8), and the judgment of §4 is then an instance of the general
+scheme.
+
 ## 3. Core technique 1: stratification
 
 Fix a well-founded linear order of ranks `I`, a base algebra `B` and a constructor `U` of
