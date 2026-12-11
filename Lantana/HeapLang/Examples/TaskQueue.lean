@@ -595,10 +595,11 @@ theorem guar_isTaskQueueOf (X : lwp.Hyp Exp Val GF) (ql : Val) (γ : QueueName) 
     ⊢@{IProp GF} isTaskQueueOf r X ql γ ℓ ⊨ₜ taskQueueTrSpec ql :=
   Queue.guar_isQueue ql γ ℓ _
 
-instance intoGuar_isTaskQueueOf (X : lwp.Hyp Exp Val GF) (ql : Val) (γ : QueueName)
-    (ℓ : Layer) :
-    IntoGuar (Expr := Exp) (State := State) (isTaskQueueOf r X ql γ ℓ) (taskQueueTrSpec ql) :=
-  ⟨guar_isTaskQueueOf r X ql γ ℓ⟩
+instance intoGuarAt_isTaskQueueOf (X : lwp.Hyp Exp Val GF) (ql : Val) (γ : QueueName)
+    (ℓ : Layer) {s : GF.I} [RankLe (Rank.succ (Rank.succ r)) s] :
+    IntoGuarAt (Expr := Exp) (State := State) s (isTaskQueueOf r X ql γ ℓ)
+      (taskQueueTrSpec ql) :=
+  .mono_rank (r := Rank.succ (Rank.succ r)) ⟨guar_isTaskQueueOf r X ql γ ℓ⟩
 
 end Guarantee
 

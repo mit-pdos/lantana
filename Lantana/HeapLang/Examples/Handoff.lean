@@ -189,26 +189,24 @@ def handoffInvTrSpec (b : Loc) : TrProp (EventCfg Exp State Empty) :=
     (∃ₜ (f : Val) (a : Val), TrProp.state (PointsToSat b (.own 1) (vSome f a)) ∧ₜ
       ⌜True⌝ₜ)
 
-theorem guar_handoffInv (b : Loc) (γd : GName) (ℓ : Layer) :
-    ⊢@{IProp GF} handoffInv rt b γd ℓ ⊨ₜ handoffInvTrSpec b := by
-  unfold handoffInv handoffInvTrSpec
-  set_option synthInstance.maxSize 1024 in exact (intoGuar_exists_ghost _ _).into_guar
-
-/-- The invariant's guarantee as an instance. -/
-instance guarOf_handoffInv (b : Loc) (γd : GName) (ℓ : Layer) :
-    GuarOf (handoffInv rt b γd ℓ) (handoffInvTrSpec b) :=
-  ⟨guar_handoffInv rt b γd ℓ⟩
-
-theorem guar_isHandoff (b : Loc) (γ : HandoffName) (ℓ : Layer) :
-    ⊢@{IProp GF} isHandoff rt b γ ℓ ⊨ₜ □ₜ handoffInvTrSpec b := by
-  unfold isHandoff
-  exact (intoGuar_alwaysI _).into_guar
+/-- The invariant's guarantee as an instance, at every rank: it has no temporal formula. -/
+instance guarOfAt_handoffInv (b : Loc) (γd : GName) (ℓ : Layer) {s : GF.I} :
+    GuarOfAt s (handoffInv rt b γd ℓ) (handoffInvTrSpec b) := by
+  unfold handoffInv handoffInvTrSpec; exact ⟨IntoGuarAt.into_guar⟩
 
 /-- The handoff's guarantee as an instance, for the inference (and checking) of the guarantees
 of formulas containing `isHandoff`. -/
-instance guarOf_isHandoff (b : Loc) (γ : HandoffName) (ℓ : Layer) :
-    GuarOf (isHandoff rt b γ ℓ) (□ₜ handoffInvTrSpec b) :=
-  ⟨guar_isHandoff rt b γ ℓ⟩
+instance guarOfAt_isHandoff (b : Loc) (γ : HandoffName) (ℓ : Layer) {s : GF.I}
+    [RankLe (Rank.succ rt) s] : GuarOfAt s (isHandoff rt b γ ℓ) (□ₜ handoffInvTrSpec b) := by
+  unfold isHandoff; infer_instance
+
+theorem guar_handoffInv (b : Loc) (γd : GName) (ℓ : Layer) :
+    ⊢@{IProp GF} handoffInv rt b γd ℓ ⊨ₜ handoffInvTrSpec b :=
+  GuarOfAt.guar_of
+
+theorem guar_isHandoff (b : Loc) (γ : HandoffName) (ℓ : Layer) :
+    ⊢@{IProp GF} isHandoff rt b γ ℓ ⊨ₜ □ₜ handoffInvTrSpec b :=
+  GuarOfAt.guar_of
 
 /-- A handoff exists: its cell is trace-visible, its ghost name and layer are not. -/
 theorem guar_exists_isHandoff :

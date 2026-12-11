@@ -204,3 +204,43 @@ example (C : OblId → OblId → IProp W) (fin : IProp W) [HasRank fin 1]
 end Closed
 
 end LantanaTest.GuaranteeAtInfer
+
+/-! ## Raising the rank of an instance (`GuarOfAt.mono_rank`, `IntoGuarAt.mono_rank`) -/
+
+namespace LantanaTest.GuaranteeAtInfer
+
+open Iris Iris.BI Lantana
+open NoStepIndex (HasRank Rank)
+open Iris.ProgramLogic (Language)
+open scoped Lantana.TrProp
+
+section MonoRank
+open Cameras
+
+variable {Idx Expr State Event Val : Type} [Language Expr State Event Val]
+  [Crash Expr State Event Val] [ModelGS Idx (modelSig Idx Expr State Event)]
+  [TemporalGS Expr State Event (modelSig Idx Expr State Event)]
+  [StateInterp Expr State Event (modelSig Idx Expr State Event)]
+  [StateInterpRank Expr State Event (modelSig Idx Expr State Event)]
+  [Fairness.Assumptions Idx Expr State]
+
+local notation "W" => modelSig Idx Expr State Event
+
+variable {N : Namespace} {A B : IProp (modelSig Idx Expr State Event)}
+  {φ : State → ThreadPool Expr → Prop} {G : TrProp (EventCfg Expr State Event)}
+
+/-- The instance of a definition at its own rank, found by inference, holds at a rank above. -/
+example [HasRank A 0] [StateFact A φ] :
+    GuarOfAt (Expr := Expr) (State := State) 3 (alwaysI (Expr := Expr) (State := State) N A)
+      (□ₜ TrProp.state φ) :=
+  GuarOfAt.mono_rank (r := 1) inferInstance
+
+/-- A guarantee given at the rank `1`, raised to the rank `3` of the whole. -/
+example [StateFact A φ] (h : IntoGuarAt 1 B G) :
+    ⊢@{IProp W} iprop(A ∗ B) ⊨ₜ[3] (TrProp.state φ ∧ₜ G) :=
+  have := h.mono_rank (s := 3)
+  IntoGuarAt.into_guar
+
+end MonoRank
+
+end LantanaTest.GuaranteeAtInfer

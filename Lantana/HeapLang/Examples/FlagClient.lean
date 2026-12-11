@@ -21,8 +21,8 @@ commitment with its final value (`threadExpr_terminate_finally`). The measures a
 `FlagClient.adequacy` is the end-to-end statement, from `lwp_adequacy_temporal` in the closed
 world `ExGF` (the points-to of the flag comes from the initial heap through `heapState_init`);
 `FlagClient.safety_adequacy` the safety statement, from `lwp_adequacy_safety`, once per thread.
-The guarantee `gClient` of the resources `clientRes` is inferred (`IntoGuar`), from the
-flag's instances `Flag.guarOf_isFlag` and `Flag.guarOf_flagTk`; the names are ghost.
+The guarantee `gClient` of the resources `clientRes` is inferred at their rank (`IntoGuarAt`),
+from the flag's instances `Flag.guarOfAt_isFlag` and `Flag.guarOfAt_flagTk`; the names are ghost.
 
 The end-to-end corollaries depend only on the standard axioms (checked in
 `LantanaTest.HeapLang.Examples`).
@@ -299,9 +299,7 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [F
 
 theorem guar_clientRes (μ₁ μ₂ : Measure) : ⊢@{IProp GF} clientRes μ₁ μ₂ ⊨ₜ gClient := by
   unfold clientRes gClient
-  -- The instance, with its rank side conditions, is larger than the default bound of 128.
-  set_option synthInstance.maxSize 512 in
-  exact (intoGuar_exists_ghost (hP := clientRes_hasRank μ₁ μ₂) _ _).into_guar
+  exact IntoGuarAt.into_guar
 
 end Guarantee
 
