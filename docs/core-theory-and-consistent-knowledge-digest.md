@@ -44,7 +44,7 @@ question about programs.
 | Part | Question | Answer |
 |---|---|---|
 | I, the model | Where does a stored proposition live? | Stratification: a tower of worlds, `Fits`, the floor (§3) |
-| I, the model | What does a proposition mean that refers to itself at its own rank? | The state stores names. Their meaning is an equation on a decoder, solved according to its variance: Knaster–Tarski, an anchored fixed point, or consistent knowledge (§4 to §7) |
+| I, the model | What does a proposition mean that refers to itself at its own rank? | The state stores names. Their meaning is an equation on a decoder. Consistent knowledge gives it a meaning whatever its variance, and the meaning is exact where the variance allows (§4 to §7) |
 | II, the program logic | What is a specification of a program that calls code verified elsewhere? | One judgment relative to hypotheses and an interface, and one closing theorem (§8, §9) |
 | II, the program logic | How is code specified that is stored where it can reach itself? | The knowledge of Part I, at a validity that is the judgment against a licence. A step of the program guards the closing (§11) |
 
@@ -59,7 +59,8 @@ fundamental.
   about propositions other than judgments about running code.
 - What gives a self-referential definition a meaning is order theory with no program in it. It
   says that a meaning exists for any validity, that it is consistent, and that it can be stored
-  at the rank it speaks of (§6, §7).
+  at the rank it speaks of (§5, §7). This is consistent knowledge, and it is the one theory of
+  self-reference: the exact solutions are its regimes (§6).
 - The judgment is the monotone case of that theory with a proof calculus (§8). What the program
   logic adds to the model is one thing, a guard: a step of the program, which lets a proof use a
   stored claim of its own knowledge (§9, §11).
@@ -72,13 +73,15 @@ the model when neither it nor anything it imports mentions a language.
 | §2 propositions, invariants | `Core/Logic/`, `Core/Algebra/`, `Core/Inv/` | yes |
 | §3 stratified storage | `Core/Tower/` | yes |
 | §4 to §7 self-reference | `Core/Fixpoint/Lattice.lean`, `Core/Fixpoint/BIFix.lean`, `Lib/Labels/`, `Lib/Contracts/`, `Lib/Knowledge/Knowledge.lean`, `Lib/Knowledge/BIKnowledge.lean`, the first section of `Lib/Knowledge/ClaimsTower.lean` | yes, but for the last, which is in a file of the program logic |
-| §7 names at run time, the heap | four files of `Lib/Tokens/`, three of `Lang/` | yes |
+| §7 names at run time | `Lib/Tokens/RegCam.lean`, `Lib/Tokens/Tokens.lean`, `Lib/Tokens/InvFam.lean` | yes |
 | §8, §9 the judgment | `Core/Fixpoint/GPaco.lean`, `Core/Fixpoint/Simulation.lean`, `Core/Program/` | the two files of order theory only |
 | §10 the judgment in the model | `Core/Level/`, `Lib/Stored/` | no |
-| §11, §12 claims, tables, scopes, the language | the rest of `Lib/Knowledge/`, `Lib/Tokens/`, `Lib/Scoped/`, `Lang/HeapLang/` | no |
+| §11, §12 claims, tables, scopes | the rest of `Lib/Knowledge/`, `Lib/Tokens/Table.lean`, `Lib/Scoped/` | no |
+| the object language, not part of the theory | `Lang/`, with the heap; the two files of `Lib/Tokens/` that are about the heap | some of it |
 
-By this table, outside the examples, the model is 44 files and about 11,500 lines, and the
-program logic is 37 files and about 9,700 lines.
+By this table, outside the examples, the model is 40 files and about 10,400 lines, the program
+logic is 28 files and about 8,200 lines, and the object language is 13 files and about 2,700
+lines.
 
 # Part I. The model
 
@@ -161,24 +164,10 @@ step-indexed logic writes the equation with a later and solves it by contractive
 later there is no solution in general: no proposition is equivalent to the persistent statement
 that it implies falsity (`no_negative_fixpoint`).
 
-## 5. The exact solutions
+The table is not four theories. §5 gives the one that asks nothing of `V`, and §6 shows that
+the first three rows are what it gives when `V` has a variance.
 
-- **Quantification over propositions.** The logic is a complete lattice, so a proposition may
-  quantify over all propositions. Least and greatest fixed points of a monotone operator on
-  families of propositions are defined with it, with their laws as entailments
-  (`Core/Fixpoint/BIFix.lean`).
-- **Monotone: a block of labels** (`Lib/Labels/Block.lean`). A module gives, for each rank, a
-  monotone operator on the interpretations of the labels of that rank that preserves fitting at
-  the successor (`SubBlock.mono`, `SubBlock.fits`). The least and the greatest solutions
-  (`blockLfp`, `blockGfp`) unfold in both directions and are stratified, because the
-  propositions that fit are a complete sublattice (`fits_gfp`, `fits_lfp`). The operator may
-  quantify over all the labels of its rank, its own included
-  (`Examples/Labels/Lookup.lean`).
-- **Antitone: an anchored fixed point** (`Lib/Contracts/Antitone.lean`). For contracts that are
-  also the tests of contracts, a fixed point `d = C d` above a chosen set of tests `t`
-  (`Lattice.Anchored`: `t ≤ d`, `d ≤ C d`, `C t ≤ d`).
-
-## 6. Consistent knowledge: the general case
+## 5. Consistent knowledge: the theory of self-reference
 
 This is order theory (`Lib/Knowledge/Knowledge.lean`). Take a complete lattice of *knowledges*
 and any map `V`, with no law. Read `x ≤ y` as "`y` knows at least what `x` knows" and `V y` as
@@ -218,18 +207,9 @@ So a claim is known exactly when it is valid at every global knowledge.
 - a property that `V` and meets preserve holds of every global knowledge
   (`Lattice.Generated.mem`).
 
-**What `K` is, by regime.** `K` is not a solution of `X = V(X)` in general
-(`Lattice.exists_gfp_env_ne`).
-
-- Monotone `V`: `K` is the greatest fixed point, so nothing is lost
-  (`Lattice.known_generated_eq_gfp`). A block is what is known for its operator
-  (`blockGfp_eq_known`).
-- Antitone `V`: `K` is `V ⊤`, what is valid at every knowledge, which is of no use
-  (`Lattice.known_of_antitone`). The anchored fixed point is the tool there. It is a consistent
-  knowledge and contains what is known (`Lattice.Anchored.consistent`,
-  `Lattice.Anchored.known_le`).
-- Mixed `V`: `K` contains the greatest fixed point of the approximation that replaces only the
-  negative occurrences, strictly in general.
+**What `K` is.** `K` is not a solution of `X = V(X)` in general
+(`Lattice.exists_gfp_env_ne`). It is one where `V` is monotone, and §6 says what it is in
+each regime.
 
 **Strata.** If the validity of a lower component does not mention a higher one, the lower
 knowledge is closed first and the higher is taken at it (`Lattice.knownStrat`). A rank mentions
@@ -240,6 +220,60 @@ replaced: it confines the quantifier over global knowledges to one rank.
 transition systems (Hur, Dreyer, Neis, Vafeiadis, POPL 2012). With the generated class it is
 the derivability of Nola (Matsushita, Tsukada, PLDI 2025). The note shows that they are one
 construction.
+
+## 6. The exact solutions are its regimes
+
+Every solution of `X = V(X)` is a consistent knowledge, and consistency is all that soundness
+asks. What is known is the one consistent knowledge that needs no choice. Where `V` has a
+variance there are others, and they are exact. They are kept beside `known` because each gives
+something that it does not.
+
+- **Monotone, the greatest solution.** This is `known` itself
+  (`Lattice.known_generated_eq_gfp`), so nothing is added. In the tower it is a *block of
+  labels* (`Lib/Labels/Block.lean`): a module gives, for each rank, a monotone operator on the
+  interpretations of the labels of that rank that preserves fitting at the successor
+  (`SubBlock.mono`, `SubBlock.fits`). The greatest solution `blockGfp` is what is known for the
+  operator (`blockGfp_eq_known`). The operator may quantify over all the labels of its rank,
+  its own included (`Examples/Labels/Lookup.lean`).
+- **Monotone, the least solution.** `blockLfp` is a smaller consistent knowledge, and `known`
+  cannot give it, since `known` is a greatest construction. It is wanted for induction and for
+  termination: the total judgment is a least fixed point (§12).
+- **Antitone.** Here `known` is `V ⊤`, what is valid at every knowledge, which is of no use
+  (`Lattice.known_of_antitone`). An *anchored fixed point* is larger: for contracts that are
+  also the tests of contracts, a fixed point `d = C d` above a chosen set of tests `t`
+  (`Lattice.Anchored`: `t ≤ d`, `d ≤ C d`, `C t ≤ d`; `Lib/Contracts/Antitone.lean`). It is
+  consistent and contains what is known (`Lattice.Anchored.consistent`,
+  `Lattice.Anchored.known_le`). It needs a choice, the tests, and two choices need not agree:
+  the two knowledges of the counterexample of §5 are fixed points of an antitone map. So this
+  regime is exact and not modular.
+- **Lower ranks only.** If no stratum mentions itself, the stratified knowledge is the unique
+  solution (`Lattice.knownStrat_eq_of_const`). This is recursion on the rank, which is native
+  storage (§3).
+
+All of them fit: the propositions that fit are a complete sublattice (`fits_gfp`, `fits_lfp`,
+`Core/Tower/FitsFix.lean`). Least and greatest fixed points are defined inside the logic, with
+their laws as entailments, because the logic is a complete lattice and a proposition may
+quantify over all propositions (`Core/Fixpoint/BIFix.lean`).
+
+**One construction.** The regimes are one construction with one parameter. This paragraph is
+not in the package; its statements were checked in Lean against the package's definitions for
+this digest (the source is the appendix of
+`docs/prototype-redesign-model-and-program-logic.md`). Close the world at a knowledge `u`:
+knowledge is read below `u`, and only what is below `u` is valid.
+
+    V_u y = V (y ⊓ u) ⊓ u            K_u = what is known for V_u
+
+- For any `V` and any `u`, `K_u` is below `u` and it is consistent for `V` itself.
+- Every consistent knowledge `x` is `K_x`. So the consistent knowledges are exactly the `K_u`.
+- At `u = ⊤` the world is open and `K_u` is `K`.
+- Monotone `V`: `K_u` is the greatest consistent knowledge below `u`. At `⊤` it is the greatest
+  fixed point, and at the least fixed point it is the least fixed point.
+- Antitone `V`: `K_u` is `V u ⊓ u`. At an anchored fixed point `d` it is `d`.
+
+So what is known is knowledge in an open world, where anything may still become known, and an
+exact solution is knowledge in a world closed at a chosen cut. The construction is one. What
+the exact techniques add is the choice of the cut, the proof that the result is a fixed point,
+and the proof principle of the regime (induction for the least fixed point).
 
 ## 7. What the model gives, and where it stops
 
@@ -273,6 +307,21 @@ claim of the knowledge being proved.
 
 A stored view shift has neither a step nor, in general, a measure. A parametric proof cannot
 apply it. The paradoxes of invariants that are opened without a later are of this kind.
+
+**World satisfaction as an example.** None of this needs a program, and the regime depends on
+what is stored.
+
+- *World satisfaction itself.* `wsat S d` uses the decoder only positively (`wsat_mono`). So an
+  invariant of rank `r` whose body is world satisfaction over names of rank `r` is a monotone
+  equation on the decoder, and it fits at the successor of `r` (`fits_wsat_of`). So it is in
+  the regime with an exact solution (§6). World satisfaction splits over disjoint domains
+  (`wsat_union`), so the stored part is for a domain disjoint from the one the invariant lives
+  in. The package has these lemmas and no example; the construction was not carried out for
+  this digest.
+- *An update relative to the world.* It takes world satisfaction and gives it back, so it is
+  neither monotone nor antitone in the decoder (`Examples/Labels/WorldUpdate.lean`). This is
+  the mixed regime: what is known exists, is consistent, and is stored at its rank, with the
+  limit above on its use.
 
 **Names at run time.** What is known is one proposition, fixed before the program runs. A
 knowledge can also grow at run time, and then ghost state names its members.
@@ -321,6 +370,18 @@ is the judgment with no hypothesis.
 (`stored`, and `stored_eq_pwp` for a composable interface; `Lib/Stored/Judgment.lean`.) So the
 judgment is not a second foundation beside the model. It is the monotone regime of §6, and the
 hypotheses `r` and `g` are the proof calculus of that regime.
+
+**Consistent knowledge is not tied to `gpaco`.** What it asks of a judgment, to store the
+judgment at its own rank and to use it from inside, is less.
+
+- For the meaning and the storage: nothing but that validity preserves fitting.
+- For use from inside by a guard: that the judgment is a greatest fixed point of a step. The
+  closing has a plain form on greatest fixed points (`Lattice.gfp_le_gfp_of_apply_le`), which
+  asks that a licensed step be exactly one plain step. The form with `gpaco`
+  (`Lattice.Consistent.sound`) lets it be any proof of the calculus: several steps, with
+  hypotheses, under an evaluation context. A call needs that, so the package uses this form.
+- For use from inside by a measure: nothing. The total judgment `twp` is a least fixed point,
+  not defined with `gpaco`, and claims work for it (§12).
 
 ## 9. Interfaces and the closing theorem
 
@@ -380,7 +441,7 @@ hold the weakest precondition of `c`. Validity is the judgment against the licen
     known S J c  ⊢   pwp S (dec (known S J)) J ⊥ (mask c) (expr c) (post (known S J) c)
 
 (`Claims.valid`, `Claims.known_pwp`.) The validity is of mixed variance, because the world
-`dec G` depends on the knowledge. So `known` is the knowledge of §6 and §7, and what the
+`dec G` depends on the knowledge. So `known` is the knowledge of §5 and §7, and what the
 program logic supplies is the validity and the closing.
 
 - **The licence `run G`** (`Claims.runSpec`): from `G c`, the expression of `c` returns values
@@ -457,9 +518,11 @@ needs no rank at all (`StoredTaskFlat.main_safe`).
 | what is known, in the logic | `known`, `known_elim`, `known_intro`, `known_coind`, `known_iff` | `Lib/Knowledge/BIKnowledge.lean` |
 | what is known fits | `fits_generated`, `fits_known` | `Lib/Knowledge/ClaimsTower.lean` |
 | a block and an anchored fixed point as knowledge | `blockGfp_eq_known`; `Lattice.Anchored.consistent` | `Lib/Labels/Knowledge.lean`; `Lib/Contracts/Knowledge.lean` |
+| recursion on the rank as knowledge | `Lattice.knownStrat_eq_of_const` | `Lib/Knowledge/Knowledge.lean` |
+| world satisfaction is positive in the decoder, and splits | `wsat_mono`, `wsat_union` | `Core/Inv/WSat.lean` |
 | no fixed point of mixed variance; no universal table | `no_negative_fixpoint`; `exists_not_entry` | `Examples/Basics/NegativeFixpoint.lean`; `Examples/Static/NoUniversalTable.lean` |
 | **Part II** | | |
-| parameterized coinduction; the closing theorem | `Lattice.gpaco`, `Lattice.gpaco_cofix`; `Lattice.gpaco_bot_sim` | `Core/Fixpoint/GPaco.lean`; `Core/Fixpoint/Simulation.lean` |
+| parameterized coinduction; the closing theorem, and its plain form | `Lattice.gpaco`, `Lattice.gpaco_cofix`; `Lattice.gpaco_bot_sim`, `Lattice.gfp_le_gfp_of_apply_le` | `Core/Fixpoint/GPaco.lean`; `Core/Fixpoint/Simulation.lean` |
 | the step and the closure | `wpStep`, `wpClo` | `Core/Program/Closure.lean` |
 | the judgment, coinduction | `gwp`, `pwp`, `gwp_cofix` | `Core/Program/Judgment.lean` |
 | the judgment is a knowledge; it fits | `stored`, `stored_eq_pwp`; `fits_storedAt` | `Lib/Stored/Judgment.lean` |

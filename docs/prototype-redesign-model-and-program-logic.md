@@ -5,24 +5,36 @@ This is a proposal for the prototype of the logic without step-indexing, the pac
 `docs/core-theory-and-consistent-knowledge-digest.md`: the theory has two parts, a model and a
 program logic, and the theory of self-reference belongs to the model.
 
-**Status.** A proposal. That branch belongs to another lane and nothing on it was changed. The
-proposal describes the package at commit `f1673f4`, and paths are relative to
-`no-step-index/NoStepIndex/`. §9 says what was checked and how.
+**Status.** A proposal, with the owner's decisions of 2026-12-11 recorded below. That branch
+belongs to another lane and nothing on it was changed. The proposal describes the package at
+commit `f1673f4`, and paths are relative to `no-step-index/NoStepIndex/`. §10 says what was
+checked and how.
+
+**Decided by the owner.**
+
+1. `GPaco.lean` and `Simulation.lean` go to the base of the program logic (§4).
+2. HeapLang gets a directory of its own, `HeapLang/`, outside the two parts. It holds the
+   object language together with its heap. (This is how the decision was read; §5 follows from
+   it.)
+3. The directories are moved. The lighter variant that only checks the division is not taken.
+4. Another agent carries the work out.
 
 ## 1. Summary
 
-1. The theory is told in two parts. Part I, the model, is the logic, stratified storage and the
-   theory of self-reference at one rank (exact solutions and consistent knowledge). Part II,
-   the program logic, is the judgment, interfaces with the closing theorem, and the use of
-   Part I for stored code.
-2. The package gets two top-level parts, `Model/` and `ProgramLogic/`, and the examples are
-   divided the same way.
-3. One rule separates them: nothing in the model imports the program logic or a language.
-4. The package is close to this already. Of 152 files, 146 move as they are. Three files are
-   divided in two, and three single declarations move: one theorem up and two lemmas down
-   (§5.2).
+1. The theory is told in two parts. Part I, the model, is the logic, stratified storage and
+   the theory of self-reference at one rank, which is consistent knowledge with its exact
+   regimes. Part II, the program logic, is the judgment, interfaces with the closing theorem,
+   and the use of Part I for stored code.
+2. The package gets three top-level directories: `Model/`, `ProgramLogic/` and `HeapLang/`. The
+   first two are the theory. The third is the object language of the examples, an instance of
+   both. The examples are divided as the theory is.
+3. The rule: the model imports nothing of the program logic or of a language, and the theory
+   imports nothing of `HeapLang/`.
+4. The package is close to this already. Of 152 files, 145 move as they are. Four files are
+   divided, and three single declarations move: one theorem up and two lemmas down (§5.2).
 5. No definition and no statement changes. Two examples are added, as tests of the model with
-   no program (§6).
+   no program (§6). One addition to the theory is proposed and not decided: a single
+   construction that covers the exact solutions (§7).
 
 ## 2. Why
 
@@ -38,8 +50,7 @@ its §1. Seen this way, the present layout has three defects.
   impredicativity comes from is sent to a definition of the weakest precondition.
 - **The division exists only inside `Core/`.** `Core/Tower/` does not import `Core/Program/`,
   and `Core/Level/` joins them. Above the core the two are mixed: `Lib/Knowledge/` has two
-  files without a program and five with one, `Lib/Tokens/` four and two, `Lang/` three and
-  eight, and four directories of examples hold both kinds.
+  files without a program and five with one, and four directories of examples hold both kinds.
 - **The model's theory is not tested alone.** The examples that use `known` are the five files
   of `Examples/Knowledge/`, and all are programs. No example without a program imports the
   knowledge library. So the package does not show what consistent knowledge gives without the
@@ -52,8 +63,8 @@ its §1. Seen this way, the present layout has three defects.
 | I | Propositions, invariants over a registry and a decoder | `inv_alloc`, `inv_acc` |
 | I | Stratified storage | `Fits`, `floor_intro`, `floor_elim`, `invP_alloc`, `invP_acc`; the limit `not_fits_invP` |
 | I | Self-reference at one rank: names and a decoder | `dec`, `Stratified` |
-| I | Exact solutions | `gfp_unfold`, `gfp_coind`; `blockGfp`, `blockLfp`; `Lattice.Anchored` |
-| I | Consistent knowledge | `Lattice.Robust.sSup`, `Lattice.known`, `Lattice.known_generated_consistent`, `Lattice.Generated.mem`; `known_elim`, `known_intro`, `known_coind` |
+| I | Consistent knowledge, the theory of self-reference | `Lattice.Robust.sSup`, `Lattice.known`, `Lattice.known_generated_consistent`, `Lattice.Generated.mem`; `known_elim`, `known_intro`, `known_coind` |
+| I | Its exact regimes | `Lattice.known_generated_eq_gfp`, `blockGfp_eq_known`; `blockLfp`; `Lattice.Anchored.consistent`; `Lattice.knownStrat_eq_of_const` |
 | I | What is known can be stored at its own rank | `fits_generated`, `fits_known` |
 | I | Use from inside by a measure | `Lattice.le_of_le_measured` |
 | I | Names at run time | `savedProp_agree`; `invFam_acc`, `invFam_register` |
@@ -61,7 +72,7 @@ its §1. Seen this way, the present layout has three defects.
 | II | Interfaces, the closing theorem, linking | `Lattice.gpaco_bot_sim`, `pwp_link`; `CallSpec.Implements.family` |
 | II | The judgment in the model | `pwpAt`, `fits_storedAt`, `pwpAt_adequacy` |
 | II | Claims | `Claims.valid`, `Claims.Consistent.pwp_close`, `Claims.known_pwp`, `Claims.AtLevel.fits_known` |
-| II | Termination, tables, scopes, the language | `Claims.tknown_twp`, `CallSpec.Implements.invFam` |
+| II | Termination, tables, scopes | `Claims.tknown_twp`, `CallSpec.Implements.invFam` |
 
 Part II takes three things from Part I: the world `(S, d)`, the theorem that what is known
 exists and fits, and the measure. It adds one thing that Part I cannot have, a guard. A proof
@@ -69,22 +80,27 @@ of a claim is parametric in the knowledge and cannot use a claim that it finds s
 of a program lets it: the claim licenses a call, and the closing theorem removes the licence
 afterwards.
 
+Consistent knowledge does not depend on how the judgment is defined. The total judgment `twp`
+is a least fixed point with no `gpaco`, and claims work for it by the measure.
+
 ## 4. The rule
 
-- **R1.** No module of `Model/` imports a module of `ProgramLogic/`, of Iris-Lean's program
-  logic (`Iris.ProgramLogic`), or of an object language (`Iris.HeapLang`).
-- **R2.** Every module of `ProgramLogic/` reaches `Iris.ProgramLogic.Language` through its
-  imports, except the modules of `ProgramLogic/Coinduction/`. So nothing that could be in the
-  model is left in the program logic.
-- **R3.** The examples follow R1 and R2, with `Examples/Model/` and `Examples/ProgramLogic/`.
+- **R1.** No module of `Model/` imports a module of `ProgramLogic/` or `HeapLang/`, of
+  Iris-Lean's program logic (`Iris.ProgramLogic`), or of an object language (`Iris.HeapLang`).
+- **R2.** No module of `ProgramLogic/` imports a module of `HeapLang/` or of `Iris.HeapLang`.
+  Every module of `ProgramLogic/` reaches `Iris.ProgramLogic.Language` through its imports,
+  except the modules of `ProgramLogic/Coinduction/`. So nothing that could be in the model is
+  left in the program logic.
+- **R3.** `HeapLang/` may import both parts. The division into two parts is not applied inside
+  it: it is an instance, and it holds ghost state and a language together.
+- **R4.** A file of `Examples/Model/` does not reach a language through its imports, and a file
+  of `Examples/ProgramLogic/` does. Both may import `HeapLang/`.
 
-R1 is the division. R2 keeps it sharp, and it has one listed exception.
-
-**The exception.** `Core/Fixpoint/GPaco.lean` and `Core/Fixpoint/Simulation.lean` are order
-theory and import no language. They are placed in the program logic, because their subject is
-a judgment with steps, hypotheses and a guard, and the model does not use them once
+**The exception of R2.** `Core/Fixpoint/GPaco.lean` and `Core/Fixpoint/Simulation.lean` are
+order theory and import no language. They are placed in the program logic, because their
+subject is a judgment with steps, hypotheses and a guard, and the model does not use them once
 `Lattice.Consistent.sound` has moved (§5.2). After the move the model contains no notion of a
-step. The alternative is in §10.
+step.
 
 ## 5. The division of the code
 
@@ -103,18 +119,18 @@ whole directory.
 | `Lib/Knowledge/` | `BIKnowledge`, `Knowledge` | `Model/Knowledge/` | 2 | 697 |
 | `Lib/Labels/` | all 4 files | `Model/Labels/` | 4 | 752 |
 | `Lib/Contracts/` | all 5 files | `Model/Contracts/` | 5 | 1209 |
-| `Lib/Tokens/` | `InvFam`, `RegCam`, `Tokens`, `TokensTower` | `Model/Tokens/` | 4 | 1059 |
-| `Lang/` | `Heap`, `HeapCam`, `HeapTower` | `Model/Heap/` | 3 | 890 |
+| `Lib/Tokens/` | `InvFam`, `RegCam`, `Tokens` | `Model/Tokens/` | 3 | 802 |
 | `Core/Fixpoint/` | `GPaco`, `Simulation` | `ProgramLogic/Coinduction/` | 2 | 413 |
 | `Core/Program/` | all 12 files | `ProgramLogic/Judgment/` | 12 | 4235 |
 | `Core/Program/Total/` | `Adequacy`, `Judgment` | `ProgramLogic/Judgment/Total/` | 2 | 598 |
 | `Core/Level/` | all 4 files | `ProgramLogic/Level/` | 4 | 904 |
 | `Lib/Stored/` | `Judgment` | `ProgramLogic/Level/`, as `Stored` | 1 | 167 |
 | `Lib/Knowledge/` | `Claims`, `ClaimsTotal`, `ClaimsTower`, `Licence`, `LicenceTower` | `ProgramLogic/Knowledge/` | 5 | 1358 |
-| `Lib/Tokens/` | `Adequacy`, `Table` | `ProgramLogic/Tokens/` | 2 | 157 |
+| `Lib/Tokens/` | `Table` | `ProgramLogic/Tokens/` | 1 | 62 |
 | `Lib/Scoped/` | `Instance` | `ProgramLogic/Scoped/` | 1 | 423 |
-| `Lang/` | `HeapAdequacy`, `HeapLang` | `ProgramLogic/Lang/` | 2 | 147 |
-| `Lang/HeapLang/` | all 6 files | `ProgramLogic/Lang/HeapLang/` | 6 | 1282 |
+| `Lang/` | all 5 files | `HeapLang/`; `HeapAdequacy` as `Adequacy` | 5 | 1037 |
+| `Lang/HeapLang/` | all 6 files | `HeapLang/` | 6 | 1282 |
+| `Lib/Tokens/` | `TokensTower`, `Adequacy` | `HeapLang/`; `Adequacy` as `TokensAdequacy` | 2 | 352 |
 | `Examples/Basics/` | `NegativeFixpoint`, `ProofMode` | `Examples/Model/Basics/` | 2 | 151 |
 | `Examples/Labels/` | `Calculations`, `LabelSum`, `Lookup`, `Saved`, `WorldUpdate` | `Examples/Model/Labels/` | 5 | 1978 |
 | `Examples/Contracts/` | `Continuation`, `PositiveCone`, `RelationalTests` | `Examples/Model/Contracts/` | 3 | 1817 |
@@ -134,33 +150,44 @@ whole directory.
 
 Before the divisions of §5.2, the totals are:
 
-| | Library | Examples |
+| | Files | Lines |
 |---|---|---|
-| Model | 44 files, 11,515 lines | 15 files, 5,661 lines |
-| Program logic | 37 files, 9,684 lines | 56 files, 26,212 lines |
+| `Model/` | 40 | 10,368 |
+| `ProgramLogic/` | 28 | 8,160 |
+| `HeapLang/` | 13 | 2,671 |
+| `Examples/Model/` | 15 | 5,661 |
+| `Examples/ProgramLogic/` | 56 | 26,212 |
+
+Why two files of `Lib/Tokens/` go to `HeapLang/`: `TokensTower.lean` models the token interface
+in the base algebra of the heap, `HeapCam Loc Val × G`, and `Adequacy.lean` is adequacy of
+HeapLang programs. The interface, the registry algebra and the family of invariants are
+stated over any base and stay in the model.
+
+Four files of `HeapLang/` import no language: `Heap`, `HeapCam`, `HeapTower` and `TokensTower`
+are ghost state. By imports alone they would be in the model. They are kept with the language
+that they exist for, and R3 is what allows it. Under the other reading of the decision, with
+only the language in the new directory, these four go to `Model/Heap/` and `Model/Tokens/`, and
+`InvFam.lean` is not divided.
 
 ### 5.2 The files that are divided
 
-These are the places where a file of the program logic holds declarations that mention no
-program.
-
-| File | To the model | Stays, or goes to the program logic |
+| File | To the model | Stays, or goes elsewhere |
 |---|---|---|
-| `Lib/Knowledge/ClaimsTower.lean` | `FitsAll`, `FitsAll.sInf`, `fits_generated`, `fits_known`, `fits_guard`, as `Model/Knowledge/Tower.lean`. It imports `Core/Tower/FitsFix.lean` and `Lib/Knowledge/BIKnowledge.lean` | `Claims.AtLevel` and its theorems |
-| `Lib/Scoped/Instance.lean` | the sections on the registry, the heap, and the decoder with world satisfaction and updates (`registryMonPred`, `heapGMonPred`, `liftDec`, `wsat_liftDec`, `inv_liftDec` and their lemmas: 15 declarations), as `Model/Scoped/Instance.lean`. It imports `Core/Inv/Invariants.lean` and `Lang/Heap.lean` | the program parameters, the step at an index, and the closed judgments (`programGMonPred`, `LiftsProgramG`, `monPred_at_pwp_closed`, `pwp_embed_closed`) |
-| `Lib/Knowledge/Knowledge.lean` | everything but one theorem. The file then imports `Core/Fixpoint/Lattice.lean` in place of `Core/Fixpoint/Simulation.lean` | `Lattice.Consistent.sound`, the only user of `gpaco` in the file, as `ProgramLogic/Coinduction/Closing.lean` |
-| `Examples/Compose/MixedFixpoint.lean` | the lattice statements and `fits_mixedFix_of`, as `Examples/Model/Order/MixedFixpoint.lean` | `fits_mixedFix_wpPre` |
-| `Core/Level/Compose.lean` | `nspace_union`, a fact about sets of names, to `Core/Tower/Invariants.lean`, where `nspace` is defined | the rest |
-| `Core/Program/World.lean` | `sep_bigSepL_of_persistent`, a lemma of the logic, to a file of `Core/Inv/` | the rest |
+| `Lib/Knowledge/ClaimsTower.lean` | `FitsAll`, `FitsAll.sInf`, `fits_generated`, `fits_known`, `fits_guard`, as `Model/Knowledge/Tower.lean`. It imports `Core/Tower/FitsFix.lean` and `Lib/Knowledge/BIKnowledge.lean` | `Claims.AtLevel` and its theorems stay |
+| `Lib/Scoped/Instance.lean` | the sections on the registry and on the decoder with world satisfaction and updates (`registryMonPred`, `liftDec`, `wsat_liftDec`, `inv_liftDec` and their lemmas), as `Model/Scoped/Instance.lean`. It imports `Core/Inv/Invariants.lean` | the program parameters, the step at an index and the closed judgments stay (`programGMonPred`, `LiftsProgramG`, `monPred_at_pwp_closed`, `pwp_embed_closed`). The sections on the heap and on HeapLang (`heapGMonPred` and its lemmas, `liftsProgramG_heapLang`) go to `HeapLang/Scoped.lean` |
+| `Lib/Tokens/InvFam.lean` | everything up to the last section stays. The file then imports `Lib/Tokens/Tokens.lean` in place of `Lib/Tokens/TokensTower.lean` | the last section, a test on the base of the heap (`InvFamTest`), goes to `Examples/Model/Tokens/InvFamTest.lean` |
+| `Lib/Knowledge/Knowledge.lean` | everything but one theorem. The file then imports `Core/Fixpoint/Lattice.lean` in place of `Core/Fixpoint/Simulation.lean` | `Lattice.Consistent.sound`, the only user of `gpaco` in the file, goes to `ProgramLogic/Coinduction/Closing.lean` |
+| `Examples/Compose/MixedFixpoint.lean` | the lattice statements and `fits_mixedFix_of`, as `Examples/Model/Order/MixedFixpoint.lean` | `fits_mixedFix_wpPre` stays |
+| `Core/Level/Compose.lean` | `nspace_union`, a fact about sets of names, to `Core/Tower/Invariants.lean`, where `nspace` is defined | the rest stays |
+| `Core/Program/World.lean` | `sep_bigSepL_of_persistent`, a lemma of the logic, to a file of `Core/Inv/` | the rest stays |
 
 `Lattice.measured` and `Lattice.le_of_le_measured` stay in the model. They are the closing by a
 measure, which uses no law of the judgment and no `gpaco`.
 
-### 5.3 The layers inside each part
+### 5.3 The layers
 
-The present layer order is kept inside each part. A directory imports only directories above
-it in this table. The second column is what each imports directly today, once the files of
-§5.2 are divided.
+The present layer order is kept. A directory imports only directories above it in this table.
+The second column is what each imports directly, once the files of §5.2 are divided.
 
 | Directory | Imports |
 |---|---|
@@ -170,16 +197,15 @@ it in this table. The second column is what each imports directly today, once th
 | `Model/Knowledge/` | `Model/Order/`; `Model/Tower/` in `Tower.lean` only |
 | `Model/Labels/` | `Model/Tower/`, `Model/Knowledge/` |
 | `Model/Contracts/` | `Model/Order/`, `Model/Tower/`, `Model/Knowledge/` |
-| `Model/Heap/` | `Model/Tower/` |
-| `Model/Tokens/` | `Model/Tower/`, `Model/Heap/` |
-| `Model/Scoped/` | `Model/Inv/`, `Model/Heap/` |
+| `Model/Tokens/` | `Model/Tower/` |
+| `Model/Scoped/` | `Model/Inv/` |
 | `ProgramLogic/Coinduction/` | `Model/Order/`; `Model/Knowledge/` in `Closing.lean` only |
 | `ProgramLogic/Judgment/` | `ProgramLogic/Coinduction/`, `Model/Order/`, `Model/Inv/` |
 | `ProgramLogic/Level/` | `ProgramLogic/Judgment/`, `Model/Tower/`, `Model/Knowledge/` |
-| `ProgramLogic/Lang/` | `ProgramLogic/Judgment/`, `ProgramLogic/Level/`, `Model/Heap/` |
 | `ProgramLogic/Knowledge/` | `ProgramLogic/Judgment/`, `ProgramLogic/Level/`, `Model/Knowledge/` |
-| `ProgramLogic/Tokens/` | `ProgramLogic/Knowledge/`, `ProgramLogic/Lang/`, `Model/Tokens/` |
-| `ProgramLogic/Scoped/` | `ProgramLogic/Lang/`, `Model/Scoped/`, `Model/Inv/` |
+| `ProgramLogic/Tokens/` | `ProgramLogic/Knowledge/`, `Model/Tokens/` |
+| `ProgramLogic/Scoped/` | `ProgramLogic/Judgment/`, `Model/Scoped/`, `Model/Inv/` |
+| `HeapLang/` | `Model/Tower/`, `Model/Tokens/`, `ProgramLogic/Judgment/`, `ProgramLogic/Level/`, `ProgramLogic/Scoped/` |
 
 Two properties of the present layout are kept. The judgment does not know the tower:
 `ProgramLogic/Judgment/` imports nothing of `Model/Tower/`. And the former libraries do not
@@ -209,20 +235,77 @@ proofs is enough.
 
 If the first cannot be written, the view of the digest is wrong at that point and the documents
 should say so. `Examples/Labels/WorldUpdate.lean` and `Examples/Basics/NegativeFixpoint.lean`
-are already the negative side of the same tests.
+are already the negative side of the same tests. A third candidate, in the monotone regime, is
+world satisfaction stored in an invariant of its own rank (§7 of the digest); the package has
+its lemmas (`wsat_mono`, `wsat_union`) and no example.
 
 **The documents.** In `no-step-index/README.md` the section "The core and the derived
 libraries" becomes the two parts and the table of §3. In `docs/consistent-knowledge.md`, §2.6
-("What is fundamental and what is derived") is rewritten: stratification and the theory of
-self-reference are the model, and the judgment relative to assumptions is the program logic,
-which is the monotone regime with a guard. In `docs/no-step-index-review-guide.md`, sections 3
-to 6 are regrouped as model, program logic and examples. The table of devices in §2.4 of the
-note already supports the reading and does not change.
+("What is fundamental and what is derived") is rewritten: stratification and consistent
+knowledge are the model, and the judgment relative to assumptions is the program logic, which
+is the monotone regime with a guard. In `docs/no-step-index-review-guide.md`, sections 3 to 6
+are regrouped as model, program logic, HeapLang and examples. The table of devices in §2.4 of
+the note already supports the reading and does not change.
 
-**The check.** `scripts/check-layers.py` checks R1 to R3 and the table of §5.3. R2 needs the
-transitive imports, which the present script does not compute; it is a few lines.
+**The check.** `scripts/check-layers.py` checks R1 to R4 and the table of §5.3. R2 and R4 need
+the transitive imports, which the present script does not compute; it is a few lines.
 
-## 7. What does not change
+## 7. One theory of self-reference (proposed, not decided)
+
+The owner asked whether the exact solutions can be unified with consistent knowledge. The
+relation is this.
+
+- **Every exact solution is a consistent knowledge**, and consistency is all that soundness
+  asks. So there is one notion already. What differs is how a consistent knowledge is obtained.
+- **`known` is the one that needs no choice.** It exists for any validity and it is modular:
+  knowledges justified separately are justified together.
+- **The exact solutions exist where the validity has a variance, and each gives something that
+  `known` does not.** The greatest solution of a monotone validity is `known` itself
+  (`Lattice.known_generated_eq_gfp`, `blockGfp_eq_known`). The least solution is smaller and
+  gives induction and termination. The anchored fixed point of an antitone validity is larger,
+  where `known` is only `V ⊤`; it needs a chosen set of tests, and two choices need not have a
+  common consistent upper bound. Recursion on the rank is the stratified knowledge when no
+  stratum mentions itself (`Lattice.knownStrat_eq_of_const`).
+
+**They are one construction with one parameter.** Close the world at a knowledge `u`:
+
+    cutAt u V y = V (y ⊓ u) ⊓ u            knownAt u V = known (Generated (cutAt u V)) (cutAt u V)
+
+| Statement | Name in the appendix |
+|---|---|
+| for any `V` and `u`, `knownAt u V ≤ u` and it is consistent for `V` | `knownAt_le`, `knownAt_consistent` |
+| every consistent `x` is `knownAt x V`; so the consistent knowledges are the values of `knownAt` | `knownAt_self`, `consistent_iff_exists_knownAt` |
+| the open world: `knownAt ⊤ V` is what is known | `knownAt_top` |
+| monotone `V`: at `⊤` the greatest fixed point, at the least fixed point the least fixed point, in general the greatest consistent knowledge below `u` | `knownAt_top_of_monotone`, `knownAt_lfp`, `le_knownAt_of_monotone` |
+| antitone `V`: `knownAt u V = V u ⊓ u`; at an anchored fixed point `d` it is `d`; from the tests alone it is `C t` when `C t ≤ C (C t)` | `knownAt_of_antitone`, `Anchored.knownAt_eq`, `knownAt_tests` |
+
+These were compiled against `Core/Fixpoint/Lattice.lean`, `Lib/Knowledge/Knowledge.lean` and
+`Lib/Contracts/Antitone.lean` of `f1673f4`, in a scratch directory. The source is the appendix.
+They are statements on lattices; the forms in the logic and in the tower (that `knownAt` fits
+when the cut and the validity do) are not written.
+
+The second row is close to a tautology: a consistent knowledge is the top of the world closed
+at itself. The content is the first row, that any cut gives a consistent knowledge, and the
+reading: what is known is knowledge in an open world, and an exact solution is knowledge in a
+world closed at a chosen cut.
+
+**What is proposed.**
+
+1. Consistent knowledge is the one theory of self-reference in the documents. The exact
+   solutions are presented as its regimes, after it. The digest is already written so.
+2. The appendix becomes a file of the model, `Model/Knowledge/Cut.lean`, with its forms in the
+   logic.
+3. `Model/Labels/` and `Model/Contracts/` stay as they are. They hold more than a construction:
+   label signatures, saved propositions, descent, reflection. Their files `Knowledge.lean`
+   state them as regimes of `known`, and gain the statements at a cut.
+
+**What the unification does not remove.** The choice of the cut and the proof that the result
+is a fixed point are the content of the exact techniques, and they stay. So do the proof
+principles of a regime, induction for a least fixed point in particular. Recursion on the rank
+is related to knowledge by a theorem and cannot be defined by it, because the tower is what
+builds the lattice of propositions.
+
+## 8. What does not change
 
 - No definition and no statement. In particular `gwp`, `Iface`, `Lattice.known`, `Claims` and
   the closing theorem are as they are.
@@ -231,58 +314,144 @@ transitive imports, which the present script does not compute; it is a few lines
   tower, and the rule that a library imports only what is below it.
 - The scripts other than the layering check, apart from the paths that they list.
 
-## 8. Order of work
+## 9. Order of work
 
 Each step leaves the package building.
 
-1. Divide the six files of §5.2 in place, in the present directories. After this step the
+1. Divide the seven files of §5.2 in place, in the present directories. After this step the
    division by imports is the table of §5.1.
 2. Move the directories and rewrite the imports. This is mechanical: one map from old module
-   names to new ones, applied to the sources, the root module and the scripts.
+   names to new ones, applied to the sources, the root module and the scripts. It touches 439
+   import lines and 268 paths cited in docstrings.
 3. Replace the rules of `scripts/check-layers.py`.
-4. Rewrite the three documents and the paths that the other documents cite
-   (`scripts/check-citations.py` and `scripts/check-guide.py` find them).
+4. Rewrite the three documents and the paths that the other documents cite, about 900 in 19
+   documents (`scripts/check-citations.py` and `scripts/check-guide.py` find them).
 5. Write the two examples of §6.
+6. If §7 is accepted, add `Model/Knowledge/Cut.lean`.
 
-Step 2 renames every module, so every `import` line changes and so does every path cited in a
-document. The branch has done renames of this kind before: the split into `Core/`, `Lang/` and
-`Lib/`, and the move of the judgment in the tower to `Core/Level/`. A lighter variant keeps the
-directories, does only steps 1, 3 and 4, and gives the check the table of §5.1 as a list. It
-enforces the same division and does not show it in the paths. The full move is recommended.
+## 10. What was checked, and what was not
 
-## 9. What was checked, and what was not
-
-- **Checked by a script on the import graph of `f1673f4`.** Every file is assigned once. No file
-  assigned to the model imports a file assigned to the program logic, `Iris.ProgramLogic` or
-  `Iris.HeapLang`. Every file assigned to the program logic reaches
-  `Iris.ProgramLogic.Language`, except `GPaco.lean` and `Simulation.lean`. The model halves of
-  the divided files were checked with the imports listed in §5.2. The order of §5.3 holds on
-  the same graph.
-- **Checked by a search of the sources.** The 35 library files of the program logic were scanned
+- **Checked by a script on the import graph of `f1673f4`**, with the imports of the divided
+  files replaced by the imports listed in §5.2. Every file is assigned once. No file assigned to
+  the model imports a file assigned to the program logic or to `HeapLang/`, nor
+  `Iris.ProgramLogic` or `Iris.HeapLang`. No file assigned to the program logic imports a file
+  assigned to `HeapLang/`, and each reaches `Iris.ProgramLogic.Language`, except `GPaco.lean`
+  and `Simulation.lean`. The examples satisfy R4. The order of §5.3 holds.
+- **Checked by a search of the sources.** The library files of the program logic were scanned
   for declarations that mention no program vocabulary, and the candidates were read. That is
   how §5.2 was found. No declaration of `Knowledge.lean` other than `Lattice.Consistent.sound`
   uses a name declared in `GPaco.lean` or `Simulation.lean`. The search is textual, so a
   declaration that depends on a program only through a section variable could be missed in
   either direction; compiling the divided files settles it.
-- **Not done.** Nothing was built, and no file of that branch was edited. The divided files and
-  the two examples are not written.
+- **Checked in Lean.** The statements of §7, against five files of the package compiled alone.
+- **Not done.** The package was not built, and no file of that branch was edited. The divided
+  files, the two examples and the forms of §7 in the logic are not written.
 
-## 10. Open questions for the owner
+## 11. Still open
 
-1. **Where `GPaco.lean` and `Simulation.lean` go.** Proposed: the base of the program logic
-   (§4). The alternative puts them in `Model/Order/`. Then the model is exactly the files that
-   import no language, R2 has no exception and `Knowledge.lean` is not divided, but the model
-   contains the closing theorem, whose subject is a judgment.
-2. **The heap.** `Lang/Heap.lean`, `Lang/HeapCam.lean` and `Lang/HeapTower.lean` are ghost
-   state and import no language, so the rule puts them in the model. They exist for HeapLang.
-   Keeping them with the language would need a second exception to R2.
-3. **Names.** `Model/` and `ProgramLogic/` follow the port (`Lantana/BaseLogic/`,
+1. **§7.** Whether `knownAt` enters the package, or the unification stays a matter of
+   presentation.
+2. **Names.** `Model/` and `ProgramLogic/` follow the port (`Lantana/BaseLogic/`,
    `Lantana/ProgramLogic/`). `ProgramLogic/Judgment/Judgment.lean` repeats a word, and
    `ProgramLogic/Knowledge/` could be `ProgramLogic/Claims/`.
-4. **The examples of contracts.** `Examples/Contracts/Switch/` and three more files define
+3. **The examples of contracts.** `Examples/Contracts/Switch/` and three more files define
    their machines themselves and import no language, so they are examples of the model. That
-   is the rule applied, and it is also evidence for the view: the antitone regime is worked out
-   with no judgment.
-5. **The port.** Nothing changes for it now. If consistent knowledge is ported later, the same
+   is the rule applied. It also shows that the antitone regime is worked out with no judgment.
+4. **The port.** Nothing changes for it now. If consistent knowledge is ported later, the same
    division applies: knowledge to `Lantana/BaseLogic/`, the licence and claims to
    `Lantana/ProgramLogic/`.
+
+## Appendix: the Lean source of §7
+
+It imports two files of the package and compiles with them.
+
+    import NoStepIndex.Lib.Knowledge.Knowledge
+    import NoStepIndex.Lib.Contracts.Antitone
+
+    namespace NoStepIndex
+    namespace Lattice
+
+    variable {L : Type _} [CompleteLattice L]
+
+    /-- The validity `V` in the world closed at `u`: knowledge is read below `u`, and only
+    what is below `u` is valid. -/
+    def cutAt (u : L) (V : L → L) (y : L) : L := V (y ⊓ u) ⊓ u
+
+    /-- What is known in the world closed at `u`. -/
+    def knownAt (u : L) (V : L → L) : L := known (Generated (cutAt u V)) (cutAt u V)
+
+    variable {V : L → L} {u x : L}
+
+    theorem inf_eq_left' {a b : L} (h : a ≤ b) : a ⊓ b = a :=
+      le_antisymm inf_le_left (le_inf (le_refl a) h)
+
+    theorem inf_eq_right' {a b : L} (h : b ≤ a) : a ⊓ b = b :=
+      le_antisymm inf_le_right (le_inf h (le_refl b))
+
+    theorem knownAt_le : knownAt u V ≤ u := by
+      have h : knownAt u V ≤ V (knownAt u V ⊓ u) ⊓ u := known_generated_consistent
+      exact le_trans h inf_le_right
+
+    theorem knownAt_consistent : Consistent V (knownAt u V) := by
+      have h : knownAt u V ≤ V (knownAt u V ⊓ u) ⊓ u := known_generated_consistent
+      have h' : knownAt u V ≤ V (knownAt u V ⊓ u) := le_trans h inf_le_left
+      rw [inf_eq_left' knownAt_le] at h'
+      exact h'
+
+    theorem knownAt_self (h : Consistent V x) : knownAt x V = x := by
+      apply le_antisymm knownAt_le
+      refine Robust.le_known ?_
+      intro y _ hxy
+      show x ≤ V (y ⊓ x) ⊓ x
+      rw [inf_eq_right' hxy]
+      exact le_inf h (le_refl x)
+
+    theorem consistent_iff_exists_knownAt : Consistent V x ↔ ∃ u, knownAt u V = x :=
+      ⟨fun h => ⟨x, knownAt_self h⟩, fun ⟨_, e⟩ => e ▸ knownAt_consistent⟩
+
+    theorem cutAt_top : cutAt (⊤ : L) V = V := by
+      funext y
+      show V (y ⊓ ⊤) ⊓ ⊤ = V y
+      rw [inf_eq_left' (le_top y), inf_eq_left' (le_top (V y))]
+
+    theorem knownAt_top : knownAt (⊤ : L) V = known (Generated V) V := by
+      unfold knownAt; rw [cutAt_top]
+
+    theorem knownAt_top_of_monotone (hV : Monotone V) : knownAt (⊤ : L) V = gfp V := by
+      rw [knownAt_top, known_generated_eq_gfp hV]
+
+    theorem knownAt_lfp (hV : Monotone V) : knownAt (lfp V) V = lfp V :=
+      knownAt_self (le_of_eq (lfp_unfold hV))
+
+    theorem le_knownAt_of_monotone (hV : Monotone V) (hx : Consistent V x) (hxu : x ≤ u) :
+        x ≤ knownAt u V := by
+      refine Robust.le_known ?_
+      intro y _ hxy
+      show x ≤ V (y ⊓ u) ⊓ u
+      exact le_inf (le_trans hx (hV (le_inf hxy hxu))) hxu
+
+    theorem known_generated_of_antitone (hV : Antitone V) : known (Generated V) V = V ⊤ :=
+      le_antisymm (Generated.known_le_apply generated_top)
+        (Robust.le_known fun y _ _ => hV (le_top y))
+
+    theorem cutAt_antitone (hV : Antitone V) : Antitone (cutAt u V) := fun _ _ h =>
+      le_inf (le_trans inf_le_left (hV (le_inf (le_trans inf_le_left h) inf_le_right)))
+        inf_le_right
+
+    theorem knownAt_of_antitone (hV : Antitone V) : knownAt u V = V u ⊓ u := by
+      unfold knownAt
+      rw [known_generated_of_antitone (cutAt_antitone hV)]
+      show V (⊤ ⊓ u) ⊓ u = V u ⊓ u
+      rw [inf_eq_right' (le_top u)]
+
+    theorem Anchored.knownAt_eq {C : L → L} {t d : L} (h : Anchored C t d) :
+        knownAt d C = d :=
+      knownAt_self h.compatible
+
+    theorem knownAt_tests {C : L → L} {t : L} (hC : Antitone C) (hc : C t ≤ C (C t)) :
+        knownAt (C t) C = C t := by
+      rw [knownAt_of_antitone hC]
+      exact inf_eq_right' hc
+
+    end Lattice
+    end NoStepIndex
