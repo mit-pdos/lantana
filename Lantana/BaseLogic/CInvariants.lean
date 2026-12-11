@@ -24,9 +24,9 @@ This file is Iris-Lean's `Iris.Instances.Lib.CInvariants` re-instantiated over `
 Lantana's `inv`: the same declarations and statements without the later, in namespace
 `Lantana.CancelableInvariant`, with the original's names except `own_one_left` (Iris-Lean's
 `own_one_l`). The body has a rank (`HasRank P r`); an allocation that chooses the body after the
-token takes the body's rank as a premise in the logic (`∀ Q r (_ : HasRank Q r), …`). `inv` records its body exactly, so there is no `cinv_iff`.
-The camera class `CInvG` is repeated, since Lantana does not import Iris-Lean's invariants; `own`
-and `cinv` do not take `[InvGS GF]`.
+token takes the body's rank as a premise in the logic (`∀ Q r (_ : HasRank Q r), …`). `inv`
+records its body exactly, so there is no `cinv_iff`. The camera class `CInvG` is repeated, since
+Lantana does not import Iris-Lean's invariants; `own` and `cinv` do not take `[InvGS GF]`.
 -/
 
 @[expose] public noncomputable section
