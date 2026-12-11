@@ -32,8 +32,7 @@ def client : Val := hl_val(λ x, let v := v(&Flag.set) x; v)
 section Specs
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
-variable [TemporalInterp Exp State Empty GF] [InDomain GF Rank.zero]
-  [InDomain GF (Rank.succ Rank.zero)]
+variable [InDomain GF Rank.zero] [InDomain GF (Rank.succ Rank.zero)]
 
 /-- The precondition of `Flag.set_spec`. -/
 def setPre (μ : Measure) (i : ThreadId) (l : Loc) (G : OblIds) (p : Parent)
@@ -55,8 +54,7 @@ def setOp (μ : Measure) (X : lwp.Hyp Exp Val GF) : lwp.Hyp Exp Val GF
       ⌜e = hl(v(&Flag.set) #l) ∧ E = ⊤⌝ ∗ setPre μ i l G p K k ℓ C ∗
         (setPost i G p K k C -∗ X (i, E, ((hl_val(#()) : Val) : Exp), Φ)))
 
-omit [InvDomain GF] [TemporalInterp Exp State Empty GF] [InDomain GF Rank.zero]
-  [InDomain GF (Rank.succ Rank.zero)] in
+omit [InvDomain GF] [InDomain GF Rank.zero] [InDomain GF (Rank.succ Rank.zero)] in
 theorem setOp_mono (μ : Measure) : Lattice.Monotone (setOp (GF := GF) μ) :=
   fun _ _ h => Lattice.pi_le_iff_entails.2 fun ⟨_, _, _, _⟩ =>
     exists_mono fun _ => exists_mono fun _ => exists_mono fun _ => exists_mono fun _ =>
