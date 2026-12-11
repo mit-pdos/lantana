@@ -55,6 +55,8 @@ namespace NoStepIndex
 namespace NestedExamples
 open Iris Iris.BI Iris.ProofMode ORA
 
+universe v
+
 /-! ## Nested invariants at `I := Nat` -/
 
 section Nat
@@ -133,7 +135,7 @@ end Nat
 
 section Ordinal
 open Ordinals Ordinals.Ordinal
-variable {B : Type 1} {U : Type 1 → Type 1} [UCMRA B]
+variable {B : Type v} {U : Type (max 1 v) → Type (max 1 v)} [UCMRA B]
   {D : (r : Ordinal.{0}) → U (Carrier B U r) → IProp Ordinal.{0} B U}
 
 /-- The flag of rank `n`: the enabled token of the name `0` at rank `n`. The flags have finite,
