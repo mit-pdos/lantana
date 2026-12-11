@@ -123,6 +123,12 @@ theorem nspace_subset_names (h : E₁ ⊆ E₂) :
     NSet.Subset (nspace r (localNames E₁)) (names E₂) :=
   fun _ hk => h _ hk.2
 
+/-- The names of `E \ N` are those of `E` without the names of `N` at any rank. -/
+theorem names_diff_subset (r : I) (E N : CoPset) :
+    NSet.Subset (names (E \ N)) (NSet.diff (names E) (nspace r (localNames N))) := by
+  rw [names_diff]
+  exact fun _ hk => ⟨hk.1, fun h => hk.2 h.2⟩
+
 /-- The names of disjoint masks at any ranks are disjoint. -/
 theorem nspace_disjoint (h : E₁ ## E₂) {s : I} :
     NSet.Disjoint (nspace r (localNames E₁)) (nspace s (localNames E₂)) :=

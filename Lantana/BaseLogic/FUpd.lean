@@ -43,7 +43,7 @@ variable {GF : WorldSig.{u}}
 
 /-- The invariant state of the tower at the interpretation, over every name. -/
 @[reducible] instance InvGS.toTower [G : InvGS GF] : NoStepIndex.InvGS GF.I (GRes GF.G) GF.U :=
-  haveI := G.stratified; NoStepIndex.InvGS.full G.interp
+  ⟨G.interp, G.stratified⟩
 
 end InvG
 
@@ -62,14 +62,14 @@ variable {GF : WorldSig.{u}} [G : InvGS GF] {E E₁ E₂ : CoPset} {P R : IProp 
 
 /-- Unfold the fancy update. -/
 theorem fupd_unfold :
-    (|={E₁,E₂}=> P) ⊣⊢ (wsat NSet.univ (dec G.interp) ∗ Registry.ownE (InvGS.toTower.mask E₁) -∗
-      |==> (wsat NSet.univ (dec G.interp) ∗ Registry.ownE (InvGS.toTower.mask E₂) ∗ P)) := .rfl
+    (|={E₁,E₂}=> P) ⊣⊢ (wsat NSet.univ (dec G.interp) ∗ Registry.ownE (Mask.names E₁) -∗
+      |==> (wsat NSet.univ (dec G.interp) ∗ Registry.ownE (Mask.names E₂) ∗ P)) := .rfl
 
 /-! ## Pure facts under fancy updates -/
 
 /-- A pure fact proved by a fancy update from world satisfaction and the tokens of `E`. -/
 theorem fupd_pure_elim {φ : Prop} :
-    (|={E}=> ⌜φ⌝) ∗ wsat NSet.univ (dec G.interp) ∗ Registry.ownE (InvGS.toTower.mask E)
+    (|={E}=> ⌜φ⌝) ∗ wsat NSet.univ (dec G.interp) ∗ Registry.ownE (Mask.names E)
       ⊢@{IProp GF} ⌜φ⌝ :=
   NoStepIndex.fupd_pure_elim
 

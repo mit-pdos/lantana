@@ -12,8 +12,7 @@ public import NoStepIndex.Mask.FUpd
 `invP` at the local names of `↑N`: a tag at a name of rank `r` in `↑N`, of rank `Rank.succ r`
 (`HasRank.inv`), and not of rank `r` (`not_fits_inv`; its floor at `r` is `False`, `floor_inv`).
 Lantana's rules without the later (`inv_alloc`, `inv_alloc_open`, `inv_acc`, `inv_acc_strong`,
-`inv_open_fupd`) hold when the rank `r` is in the domain (`InDomain G r`), and `iinv` opens the
-handle (`IntoInv`, `IntoAcc`). -/
+`inv_open_fupd`), and `iinv` opens the handle (`IntoInv`, `IntoAcc`). -/
 
 @[expose] public noncomputable section
 
@@ -40,12 +39,6 @@ theorem fupd_acc_mask_subseteq {S E₁ E₂ E₂' : NSet (IName I)} {d : Label I
   imod Hrestore
   iapply Hclose
   iexact HY
-
-/-- The names of `E \ N` are those of `E` without the names of `N` at any rank. -/
-theorem InvGS.mask_diff_subset (G : InvGS I B U) (r : I) (E N : CoPset) :
-    NSet.Subset (G.mask (E \ N)) (NSet.diff (G.mask E) (nspace r (Mask.localNames N))) := by
-  rw [G.mask_diff]
-  exact fun _ hk => ⟨hk.1, fun h => hk.2 ⟨h.2, hk.1.2⟩⟩
 
 namespace Mask
 
@@ -79,31 +72,31 @@ namespace Mask
 variable [G : InvGS I B U] {N : Namespace} {P Q R : IProp I B U} {r : I}
 
 /-- Allocation from the body. -/
-theorem inv_alloc (N : Namespace) (E : CoPset) (P : IProp I B U) [HasRank P r]
-    [InDomain G r] : ⊢ P ={E}=∗ inv N P :=
-  entails_wand <| invP_alloc (D := G.interp) (S := G.dom) (E := G.mask E)
-    (localNames_fresh N) (G.nspace_subset_dom _)
+theorem inv_alloc (N : Namespace) (E : CoPset) (P : IProp I B U) [HasRank P r] :
+    ⊢ P ={E}=∗ inv N P :=
+  entails_wand <| invP_alloc (D := G.interp) (S := NSet.univ) (E := names E)
+    (localNames_fresh N) nspace_subset_univ
 
 /-- Allocation of an open invariant, the body given when it is closed. -/
 theorem inv_alloc_open (N : Namespace) (E : CoPset) (P : IProp I B U) [HasRank P r]
-    [InDomain G r] (hsub : ↑N ⊆ E) :
+    (hsub : ↑N ⊆ E) :
     ⊢ |={E, E \ ↑N}=> inv N P ∗ (P ={E \ ↑N, E}=∗ True) :=
-  (invP_alloc_open (D := G.interp) (S := G.dom) (E := G.mask E) (P := P)
-    (localNames_fresh N) (G.nspace_subset_dom _) (G.nspace_subset_mask hsub)).trans <|
-    (fupd_acc_mask_subseteq (G.mask_diff_subset r E ↑N)).trans <|
+  (invP_alloc_open (D := G.interp) (S := NSet.univ) (E := names E) (P := P)
+    (localNames_fresh N) nspace_subset_univ (nspace_subset_names hsub)).trans <|
+    (fupd_acc_mask_subseteq (names_diff_subset r E ↑N)).trans <|
       NoStepIndex.fupd_mono (sep_mono_right (wand_mono_right (NoStepIndex.fupd_mono true_intro)))
 
 /-- Opening an invariant gives its body itself, and the means to close it. -/
-theorem inv_acc {E : CoPset} {N : Namespace} {P : IProp I B U} [HasRank P r] [InDomain G r]
+theorem inv_acc {E : CoPset} {N : Namespace} {P : IProp I B U} [HasRank P r]
     (hsub : ↑N ⊆ E) : ⊢ inv N P ={E, E \ ↑N}=∗ P ∗ (P ={E \ ↑N, E}=∗ True) :=
-  entails_wand <| (invP_acc (D := G.interp) (S := G.dom) (E := G.mask E)
-    (G.nspace_subset_dom _) (G.nspace_subset_mask hsub)).trans <|
-    (fupd_acc_mask_subseteq (G.mask_diff_subset r E ↑N)).trans <|
+  entails_wand <| (invP_acc (D := G.interp) (S := NSet.univ) (E := names E)
+    nspace_subset_univ (nspace_subset_names hsub)).trans <|
+    (fupd_acc_mask_subseteq (names_diff_subset r E ↑N)).trans <|
       NoStepIndex.fupd_mono (sep_mono_right (wand_mono_right (NoStepIndex.fupd_mono true_intro)))
 
 /-- Opening an invariant, closing it at any mask `E'` to the mask `↑N ∪ E'`. -/
 theorem inv_acc_strong {E : CoPset} {N : Namespace} {P : IProp I B U} [HasRank P r]
-    [InDomain G r] (hsub : ↑N ⊆ E) :
+    (hsub : ↑N ⊆ E) :
     ⊢ inv N P ={E, E \ ↑N}=∗ P ∗ ∀ E', P ={E', ↑N ∪ E'}=∗ True := by
   iintro Hinv
   icases inv_acc LawfulSet.subset_refl $$ Hinv with H
@@ -124,7 +117,7 @@ theorem inv_acc_strong {E : CoPset} {N : Namespace} {P : IProp I B U} [HasRank P
 
 /-- Open an invariant around an update at the mask without its names. -/
 theorem inv_open_fupd {E : CoPset} {N : Namespace} {P Q R : IProp I B U} [HasRank P r]
-    [InDomain G r] (hsub : ↑N ⊆ E) :
+    (hsub : ↑N ⊆ E) :
     ⊢ inv N P -∗ (P ∗ Q ={E \ ↑N}=∗ P ∗ R) -∗ Q ={E}=∗ R := by
   iintro #Hinv H HQ
   imod inv_acc hsub $$ Hinv with ⟨HP, Hclose⟩
@@ -138,13 +131,11 @@ theorem inv_open_fupd {E : CoPset} {N : Namespace} {P Q R : IProp I B U} [HasRan
 instance intoInv_inv (N : Namespace) (P : IProp I B U) [HasRank P r] : IntoInv (inv N P) N := {}
 
 set_option synthInstance.checkSynthOrder false in
-/-- `iinv` on `inv N P` at the mask `E`: the side condition asks for the names in `E` and the
-rank of `P` in the domain. -/
+/-- `iinv` on `inv N P` at the mask `E`: the side condition asks for the names in `E`. -/
 instance intoAcc_inv (N : Namespace) (P : IProp I B U) [HasRank P r] (E : CoPset) :
-    IntoAcc (X := Unit) (inv N P) (↑N ⊆ E ∧ InDomain G r) iprop(True) (FUpd.fupd E (E \ ↑N))
+    IntoAcc (X := Unit) (inv N P) (↑N ⊆ E) iprop(True) (FUpd.fupd E (E \ ↑N))
       (FUpd.fupd (E \ ↑N) E) (fun _ => P) (fun _ => P) (fun _ => none) where
-  into_acc := fun ⟨hsub, hD⟩ => by
-    haveI := hD
+  into_acc := fun hsub => by
     dsimp only [accessor, Option.getD]
     iintro #Hinv -
     imod inv_acc hsub $$ Hinv with ⟨HP, Hclose⟩
