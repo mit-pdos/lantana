@@ -124,9 +124,9 @@ theorem registry_acc (hN : ↑S.regN ⊆ E) :
       (((∃ tags, live S γ tags ∗ S.link tags) ∨ S.dead) ={E \ ↑S.regN, E}=∗ True)
 ```
 
-It is stated at a full domain of the invariants (`[InvDomain GF] [FullDomain GF]`;
-`docs/program-logic.md`, §2.2), which contains the rank of the content, whatever `s` is.  A
-member that needs the persistent part of its own promise holds it itself.
+It opens the registry's invariant whatever the rank `s` of the content, since an update may
+open every invariant (`docs/program-logic.md`, §2.2).  A member that needs the persistent part
+of its own promise holds it itself.
 
 A member that finds `S.dead` has learnt that its group has crashed.  What follows is the
 machine's business: in ToyMach its thread is dead for ever, and its proof ends by the rule for
@@ -144,10 +144,9 @@ theorem register {tags : OblMap Tag} :
 
 `alloc` takes the nodes of the first members and hands out a live registry without promises,
 the outer half of the record of the members, and each member's children's record.
-`register` stores it as an "always" formula, at a full domain of the invariants, like
-`registry_acc`.  The thread that starts the group makes the group's first promises between
-the two.  This order matters when the link says that a promise is pending: the link must hold
-at `register`, and nothing is registered right after `alloc`.
+`register` stores it as an "always" formula.  The thread that starts the group makes the
+group's first promises between the two.  This order matters when the link says that a promise
+is pending: the link must hold at `register`, and nothing is registered right after `alloc`.
 
 A group that starts at a step gets its registry in the model update after the step
 (`lwp_lift_step_gen_si_late`, `docs/program-logic.md`, §3).
