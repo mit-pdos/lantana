@@ -22,7 +22,7 @@ open scoped Lantana.Measure
 
 section Rules
 
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
   [TemporalGS Expr State Event GF] [ToyGS GF]
   [TemporalInterp Expr State Event GF]
 
@@ -31,7 +31,7 @@ variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat
 
 /-- Two boundaries of a block from one unit, by `gas_jump`: the gas falls from `ℵ` to the rank of
 `spin` and then to the rank of `spinLoad`. -/
-example [FullDomain GF] :
+example :
     resvAlways g γs ⊢@{IProp GF} Budget.unit B L (Depth.above []) -∗
       (Budget.gas B L (Depth.inner []) (rank .spinLoad) -∗
         wpHartAt γs g .secondary i c B (code .spinLoad)) -∗
@@ -51,8 +51,7 @@ example [FullDomain GF] :
 error: rank_lt: the rank of the label is not below the rank of the gas:
 a wait or a unit has to pay for this boundary
 GF : WorldSig
-inst✝⁵ : InvGS GF
-inst✝⁴ : InvDomain GF
+inst✝⁴ : InvGS GF
 inst✝³ : ModelGS Idx GF
 inst✝² : TemporalGS Expr State Event GF
 inst✝¹ : ToyGS GF
@@ -133,7 +132,7 @@ example {kw : FairWitId} {e : Nat} {k : OblId} {ℓ : Layer} (α : Fuel) (he : c
 /-- The secondary that owes `k`, at its program, with the stores frozen at `[0, 1]`: a unit of `k`
 pays the boundary of its entry and the wait, on a witness of `visible i 1` allocated at its
 count.  The caller owes the hart at the exit of the loop. -/
-example (N : Namespace) [FullDomain GF] {k : OblId} {ℓ : Layer} :
+example (N : Namespace) {k : OblId} {ℓ : Layer} :
     inv N (storesHalf γs [0, 1]) ⊢@{IProp GF} resvAlways g γs -∗
       Budget.unit {k} ℓ (Depth.above [spinDepth]) -∗
       (∀ c', wpHartAt γs g .secondary i c' {k} (.jump .spinExit)) -∗
@@ -162,7 +161,7 @@ theorem budgetEventsN_subset : (↑budgetEventsN : CoPset) ⊆ ⊤ := fun _ _ =>
 
 section Device
 
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
   [TemporalGS Expr State Event GF] [ToyGS GF]
 
 variable {g : Nat}
@@ -171,7 +170,7 @@ variable {g : Nat}
 the events in an invariant and the global formula assumed, and the harts' and the power thread's
 weakest preconditions assumed: the invariant on what was sent is allocated after the step, and
 the device runs at its thread id from the counts zero with its promise in its bill. -/
-example [FullDomain GF] (i : ThreadId) (d₁ d₂ : Depth) :
+example (i : ThreadId) (d₁ d₂ : Depth) :
     inv budgetEventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF} toyAlways -∗ powerVar g false -∗
       (∀ γs γr k₁, Budgeted.eraPromise γr g (3 * g + 1) k₁ .flagStored d₁ -∗
         wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k₁} primaryProg) -∗
@@ -223,7 +222,7 @@ end Device
 
 section Harts
 
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
   [TemporalGS Expr State Event GF] [ToyGS GF]
 
 variable {g : Nat}
@@ -234,7 +233,7 @@ formula on the reservation allocated by an assumed model update, and the device'
 thread's weakest preconditions assumed: the invariant on the flag is allocated after the step,
 and the two harts run at their thread ids from the counts zero with their promises in their
 bills. -/
-example [FullDomain GF] (i : ThreadId) (d₃ : Depth) :
+example (i : ThreadId) (d₃ : Depth) :
     inv budgetEventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF} powerVar g false -∗
       (∀ γs, resvVar γs none -∗ queueVar γs [] -∗ outShare γs (1 : Qp).half.half [] -∗
         |={∅}=>m ∃ γ, sendInv g γs γ ∗ sentVar γ [] ∗ resvAlways g γs) -∗
@@ -275,7 +274,7 @@ example [FullDomain GF] (i : ThreadId) (d₃ : Depth) :
 /-- A thread that holds its promise with a unit opens the era's registry, reads the promise's
 layer from the registry, and closes the registry; or finds the era over.  The unit stays in the
 promise. -/
-example [FullDomain GF] (γr : CrashRegistry.Names) (j : ThreadId) (k : OblId) (t : Promise)
+example (γr : CrashRegistry.Names) (j : ThreadId) (k : OblId) (t : Promise)
     (d : Depth) (E : CoPset) (hN : ↑(eraRegN.@g) ⊆ E) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} Budgeted.eraPromise γr g j k t d -∗
       |={E}=> Budgeted.eraPromise γr g j k t d ∗
@@ -310,13 +309,13 @@ end Harts
 
 section Power
 
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
   [TemporalGS Expr State Event GF] [ToyGS GF]
 
 /-- The power thread's loop on the eras' registries, by coinduction: the power-on with units of
 any depths in the three promises, then the cut; the forked threads' weakest preconditions are
 assumed, from the era's certificate, the registry and the threads' promises. -/
-example [FullDomain GF] (i : ThreadId) (d₁ d₂ d₃ : Depth) :
+example (i : ThreadId) (d₁ d₂ d₃ : Depth) :
     inv eventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF}
       □ (∀ g γs γr k₁, isEra g γs -∗ Budgeted.eraPromise γr g (3 * g + 1) k₁ .flagStored d₁ -∗
         wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k₁} primaryProg) -∗

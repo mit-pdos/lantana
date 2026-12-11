@@ -23,8 +23,8 @@ open scoped Lantana.Measure Ordinals.Ordinal NoStepIndex.Lattice
 /-- The rank of the queue's tasks: that of `isFlag`. -/
 abbrev taskRank (GF : WorldSig) : GF.I := Rank.succ (Rank.succ Rank.zero)
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
-  [TicketLock.TicketLockG GF] [FairChoices Idx] [Queue.QueueG GF] [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLock.TicketLockG GF] [FairChoices Idx] [Queue.QueueG GF]
 
 omit [TicketLock.TicketLockG GF] [Queue.QueueG GF] in
 /-- The task `set x` at layer `0`, in a family that contains the plain judgment: with the flag's

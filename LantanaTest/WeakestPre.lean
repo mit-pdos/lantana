@@ -20,7 +20,7 @@ section
 
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
 variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] [Crash Expr State Event Val]
-variable {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
+variable {Idx : Type} [InvGS GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
   [TemporalInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 variable {s : Stuckness} {i : ThreadId} {E E₂ : CoPset} {e : Expr} {Φ : Val → IProp GF}
   {P Q : IProp GF}
@@ -60,7 +60,7 @@ example [Language.Atomic ↑s e] :
 
 /-! Opening an invariant around an atomic expression. -/
 
-example [FullDomain GF] (N : Namespace) [Language.Atomic ↑s e] (hN : ↑N ⊆ E) {t : GF.I}
+example (N : Namespace) [Language.Atomic ↑s e] (hN : ↑N ⊆ E) {t : GF.I}
     [HasRank P t] :
     inv N P ∗ (P -∗ lWP e @ s; i; (E \ ↑N) {{ v, |={E \ ↑N}=> P ∗ Φ v }}) ⊢
       lWP e @ s; i; E {{ Φ }} := by

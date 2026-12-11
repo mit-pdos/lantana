@@ -29,9 +29,8 @@ open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal NoStepIndex.Lattice
 def client : Val := hl_val(λ x, let v := v(&Flag.set) x; v)
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
-variable [InDomain GF Rank.zero] [InDomain GF (Rank.succ Rank.zero)]
 
 /-- The operation `set #l` at `⊤`, with the pre- and postcondition of `Flag.set_spec` at the
 measure `μ`. -/
@@ -48,7 +47,6 @@ abbrev setSpec (μ : Measure) : lwp.CallSpec Exp Val GF where
 /-- Client code against the interface of `set` at the measure `μ`. -/
 abbrev setX (μ : Measure) : lwp.Hyp Exp Val GF := lwp.client .NotStuck (setSpec μ).iface
 
-omit [InDomain GF Rank.zero] [InDomain GF (Rank.succ Rank.zero)] in
 /-- The client against the interface of `set`, for every measure `μ` of `set`. -/
 theorem client_iface (μ : Measure) (i : ThreadId) (l : Loc) (G : OblIds) (p : Parent)
     (K : OblIds) (k : OblId) (ℓ : Layer) (C : List ECtxItem) (Φ : Val → IProp GF) :

@@ -21,8 +21,6 @@ open Ordinals Ordinal Lantana Lantana.Model
 /-- The closed world. -/
 noncomputable abbrev TestGF : WorldSig := Cameras.modelSig Empty Empty Empty Empty
 
-noncomputable local instance : InvDomain TestGF := InvDomain.full
-
 /-! Allocation of the model, at ghost names. -/
 
 example (crashed : ThreadId → Prop) : ⊢@{IProp TestGF} |==> ∃ γ : ModelNames,

@@ -26,7 +26,7 @@ open scoped Lantana.TrProp
 section Crash
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-  [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [InvDomain GF]
+  [Crash Expr State Event Val] {Idx : Type} [InvGS GF]
   [ModelGS Idx GF] [TemporalGS Expr State Event GF]
   [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 
@@ -47,7 +47,7 @@ noncomputable def factSpec (N : Namespace) (s : GF.I) (X D : IProp GF) {r : GF.I
   deadSpec := ⌜True⌝ₜ
   guar_dead := guar_true
 
-variable [CrashRegistryG GF Bool] [FullDomain GF]
+variable [CrashRegistryG GF Bool]
 
 /-- The crash in its three parts: what it takes from the live registry, the forest discharged
 with `X`, of rank at most `s`, and the emptied nodes handed in. -/
@@ -112,8 +112,8 @@ section Step
 
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
 variable [Language Expr State Event Val] [EvContext Expr Ectx] [Crash Expr State Event Val]
-variable {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
-  [StateInterpRank Expr State Event GF] [FullDomain GF] [Fairness.Assumptions Idx Expr State]
+variable {Idx : Type} [InvGS GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
+  [StateInterpRank Expr State Event GF] [Fairness.Assumptions Idx Expr State]
   [CrashRegistryG GF Bool]
 
 /-- A crashing step: before it, the registry is opened and the mask comes down to empty, the dead

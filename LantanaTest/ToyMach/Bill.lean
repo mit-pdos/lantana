@@ -26,7 +26,7 @@ open scoped Lantana.Measure
 
 section Bill
 
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
   [TemporalGS Expr State Event GF] [ToyGS GF]
   [TemporalInterp Expr State Event GF]
 
@@ -73,7 +73,7 @@ example {c : Idx → Nat} {k : OblId} {b : Nat} {q : List Nat} {r : Option HartI
 reserve pays the boundary of its entry and the boundary in front of its first load; the witness
 of `visible i 1` is allocated at its count, and its package collects the three boundaries of a
 lap per credit.  The caller owes the hart at the exit of the loop. -/
-example (N : Namespace) [FullDomain GF] {c : Idx → Nat} {k : OblId} {ℓ : Layer} :
+example (N : Namespace) {c : Idx → Nat} {k : OblId} {ℓ : Layer} :
     inv N (storesHalf γs [0, 1]) ⊢@{IProp GF} resvAlways g γs -∗ lapFuels {k} 2 -∗
       Obl.fuel k ℓ (lapMeasure 3 * ▽) -∗
       (∀ c', wpHartAt γs g .secondary i c' {k} (.jump .spinExit)) -∗
@@ -174,7 +174,7 @@ example {k : OblId} {α : Fuel} {B : OblIds} {n : Nat} :
   iexact Hlap
 
 /-- The exit of the secondary's loop at the empty bill costs nothing. -/
-example [FullDomain GF] {c : Idx → Nat} :
+example {c : Idx → Nat} :
     resvAlways g γs ⊢@{IProp GF} wpHartAt γs g .secondary i c ∅ (.jump .spinExit) := by
   iintro #Hres
   iapply spin_exit $$ Hres []
@@ -230,7 +230,7 @@ example {c : Idx → Nat} {K B : OblIds} {ℓ : Layer} {μ : Measure} {b : Nat} 
 /-- An obligation made under a hart whose children are in an invariant: the invariant stays open
 from the moment it supplies the children, around the model update at the smaller mask, until it
 is closed with the children that include the new obligation. -/
-example (N : Namespace) [FullDomain GF] {c : Idx → Nat} {B : OblIds} {ℓ : Layer} {μ : Measure}
+example (N : Namespace) {c : Idx → Nat} {B : OblIds} {ℓ : Layer} {μ : Measure}
     {m : Prog} :
     inv N (∃ K, thKids i K) ⊢@{IProp GF}
       (∀ k, Wit.layer k ℓ -∗ Obl.fuel k ℓ μ -∗ wpHartAt γs g h i c (B.insert k) m) -∗

@@ -28,7 +28,7 @@ example (i : ThreadId) :
 
 section Rules
 
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
   [TemporalGS Expr State Event GF] [ToyGS GF]
   [TemporalInterp Expr State Event GF]
 
@@ -103,7 +103,7 @@ example {kw : FairWitId} {e : Nat} (α : Fuel) :
 /-- The secondary's program from the fork, at the counts zero, with the stores of its era frozen
 at `[0, 1]` and the reservation in the era's formula: it jumps into its loop and waits for the
 flag on a witness allocated at its count. -/
-example (N : Namespace) [FullDomain GF] :
+example (N : Namespace) :
     inv N (storesHalf γs [0, 1]) ⊢@{IProp GF} resvAlways g γs -∗
       wpHartAt γs g .secondary i (fun _ => 0) ∅ secondaryProg := by
   iintro #Hst #Hres

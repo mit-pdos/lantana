@@ -25,9 +25,9 @@ open Lantana Lantana.Model Lantana.CrashRegistry
 open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
 
 section Killer
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Empty GF] [GroupGS GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [GroupGS GF]
 
-omit [InvGS GF] [InvDomain GF] [GroupGS GF] in
+omit [InvGS GF] [GroupGS GF] in
 /-- A thread that pays nothing: its bill is empty. -/
 theorem bill_empty (i : ThreadId) (tp : ThreadPool Exp) (σ : St) :
     ⊢@{IProp GF} Obl.fuels ∅ 1 ∗ ⌜(∅ : OblIds) = ∅⌝ ∨
@@ -46,7 +46,7 @@ theorem ret_done (E : CoPset) (i : ThreadId) :
   iapply (lwp_value_mupd_of_toVal rfl).mpr
   iapply Th.terminate E i $$ Ha Hk
 
-omit [InvGS GF] [InvDomain GF] [ModelGS Empty GF] in
+omit [InvGS GF] [ModelGS Empty GF] in
 /-- The state interpretation says that the pool has its shape. -/
 theorem groupInterp_shape (σ : St) (tp : ThreadPool Exp) :
     groupInterp (GF := GF) σ tp ⊢ ⌜Shape tp⌝ := by
@@ -72,7 +72,7 @@ theorem kill_crashes {tp : ThreadPool Exp} {σ : St} {js : List ThreadId} (hS : 
   · exact h₁.resolve_right fun h => by rw [hn] at h; cases h
   · exact h₂.resolve_right fun h => by rw [hn] at h; cases h
 
-variable [CrashRegistryG GF Tag] [FullDomain GF]
+variable [CrashRegistryG GF Tag]
 
 /-- The killer kills or gives up. -/
 theorem killer_spec (γ : Names) :

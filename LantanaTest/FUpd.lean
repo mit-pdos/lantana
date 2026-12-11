@@ -7,9 +7,9 @@ module
 public import Lantana
 
 /-! Tests for Lantana's fancy update and invariants: a closed world `TestGF` (ranks `Nat`, the
-tokens of cancelable invariants, no application labels) at the empty interpretation `testInvGS`
-and the full domain `testInvDomain`; then any world with `FullDomain`: `iinv` under `|={⊤}=>`,
-and an invariant inside an invariant; last, the names of the laws inside `namespace Lantana`. -/
+tokens of cancelable invariants, no application labels) at the empty interpretation `testInvGS`;
+then any world: `iinv` under `|={⊤}=>`, and an invariant inside an invariant; last, the names of
+the laws inside `namespace Lantana`. -/
 
 namespace LantanaTest.FUpd
 
@@ -40,17 +40,10 @@ instance : Stratified interp₀ := ⟨fun _ u => nomatch u⟩
 /-- The empty interpretation. -/
 noncomputable instance testInvGS : InvGS TestGF := ⟨interp₀⟩
 
-/-- The full domain. -/
-noncomputable instance testInvDomain : InvDomain TestGF := InvDomain.full
-
-/-! The fancy update of `IProp TestGF` is the tower's, and every rank is in the domain. -/
+/-! The fancy update of `IProp TestGF` is the tower's. -/
 
 example (P : IProp TestGF) :
     iprop(|={⊤}=> P) = (InvDomain.invGS (GF := TestGF)).fupd ⊤ ⊤ P := rfl
-
-example : FullDomain TestGF := inferInstance
-
-example (r : TestGF.I) : InDomain TestGF r := inferInstance
 
 section Invariants
 
@@ -116,11 +109,11 @@ example (φ : Prop) (hφ : φ) : φ := by
 
 end Invariants
 
-/-! ## Any world with every rank in the domain -/
+/-! ## Any world -/
 
 section Generic
 
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [FullDomain GF] {N : Namespace}
+variable {GF : WorldSig} [InvGS GF] {N : Namespace}
 
 /-- `iinv` on an invariant under `|={⊤}=>`. -/
 example (P Q : IProp GF) {r : GF.I} [HasRank P r] : inv N P ∗ (P -∗ P ∗ Q) ⊢ |={⊤}=> Q := by
@@ -164,7 +157,7 @@ namespace Lantana
 
 open Iris Iris.BI Iris.ProofMode NoStepIndex
 
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] {E E₁ E₂ : CoPset} {P Q : IProp GF}
+variable {GF : WorldSig} [InvGS GF] {E E₁ E₂ : CoPset} {P Q : IProp GF}
 
 example (h : P ⊢ Q) : (|={E₁,E₂}=> P) ⊢ |={E₁,E₂}=> Q := fupd_mono h
 

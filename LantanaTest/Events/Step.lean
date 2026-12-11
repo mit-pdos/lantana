@@ -29,7 +29,7 @@ theorem fill_eq (K : Unit) (e : Exp) : EvContext.fill K e = e := rfl
 /-! ## The step rule -/
 
 section Lifting
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Empty GF] [TemporalGS Exp St Nat GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [TemporalGS Exp St Nat GF]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {Φ : Empty → IProp GF}
   {r g : lwp.Hyp Exp Empty GF}
 

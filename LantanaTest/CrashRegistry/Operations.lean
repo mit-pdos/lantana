@@ -41,8 +41,7 @@ theorem guar_smallSpec_goal (N : Namespace) (s : GF.I) (b : Bool) (Q : IProp GF)
     [HasRank Q r] : ⊢ Q ⊨ₜ (smallS N s).goal b :=
   guar_true
 
-variable [CrashRegistryG GF Bool] [StateInterpRank Expr State Event GF] [InvDomain GF]
-  [FullDomain GF]
+variable [CrashRegistryG GF Bool] [StateInterpRank Expr State Event GF]
 
 /-- A promise made below a member thread with `Obl.new` between the two halves of the creation,
 the thread's bill gaining it, and a second promise nested below the first by the first's

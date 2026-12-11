@@ -144,9 +144,9 @@ end
 /-! ## The killer -/
 
 section Killer
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Empty GF] [CrashGS GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [CrashGS GF]
 
-omit [InvGS GF] [InvDomain GF] [CrashGS GF] in
+omit [InvGS GF] [CrashGS GF] in
 /-- Half of the assignment of `j` closes its invariant as it was. -/
 theorem variant_half (j : OblId) (R : IProp GF) :
     Obl.assigned j (Qp.half 1) ⊢ Obl.variant j iprop(True) R := by
@@ -155,7 +155,7 @@ theorem variant_half (j : OblId) (R : IProp GF) :
   ileft
   iframe Oa
 
-omit [InvGS GF] [InvDomain GF] [CrashGS GF] in
+omit [InvGS GF] [CrashGS GF] in
 /-- A thread that pays nothing: its bill is empty. -/
 theorem bill_empty (i : ThreadId) (tp : ThreadPool Exp) (σ : St) :
     ⊢@{IProp GF} Obl.fuels ∅ 1 ∗ ⌜(∅ : OblIds) = ∅⌝ ∨
@@ -173,8 +173,6 @@ theorem ret_done (E : CoPset) (i : ThreadId) :
   imodintro
   iapply (lwp_value_mupd_of_toVal rfl).mpr
   iapply Th.terminate E i $$ Ha Hk
-
-variable [FullDomain GF]
 
 /-- The killer kills or gives up, from any state of the protocol. -/
 theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : HangsBelow {k} S kids) :

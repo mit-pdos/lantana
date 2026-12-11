@@ -95,11 +95,9 @@ instance : ModelGpreS Idx W := {}
 
 instance : RegGpreS Expr State Event W := {}
 
-/-! ## The interpretation is the closed world's; the full domain is full -/
+/-! ## The interpretation is the closed world's -/
 
 example : InvGS W := inferInstance
-
-example : @FullDomain W InvDomain.full := inferInstance
 
 /-- The obligations, the witnesses, the forest and the model history are allocated from nothing
 at the closed world. -/

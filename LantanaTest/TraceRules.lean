@@ -20,7 +20,7 @@ open Iris.ProgramLogic (Language)
 open Lantana.Model
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-  [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [InvDomain GF]
+  [Crash Expr State Event Val] {Idx : Type} [InvGS GF]
   [ModelGS Idx GF] [TemporalGS Expr State Event GF]
   [StateInterp Expr State Event GF] [StateInterpRank Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
@@ -41,8 +41,6 @@ example (k : OblId) :
     HasRank (alwaysI (Expr := Expr) (State := State) N
       (flagBody (Expr := Expr) (State := State) N' A B k)) (Rank.succ (Rank.succ Rank.zero)) :=
   inferInstance
-
-variable [InDomain GF Rank.zero] [InDomain GF (Rank.succ Rank.zero)]
 
 /-- The life of the flag: `k` and the until are allocated, the always holds one half; then the
 always is opened, the halves are joined, `k` is discharged with `B` and the always is closed

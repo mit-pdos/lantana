@@ -28,7 +28,7 @@ theorem devEventsN_subset : (↑devEventsN : CoPset) ⊆ ⊤ := fun _ _ => CoPse
 
 section Device
 
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
   [TemporalGS Expr State Event GF] [ToyGS GF]
 
 variable {g : Nat}
@@ -73,7 +73,7 @@ invariant and the global formula assumed, and the harts' and the power thread's 
 preconditions assumed: after the step, the invariant on what was sent is allocated from the queue
 at the reset machine and the quarter of the bytes emitted that the power-on hands out, and the
 device runs at its thread id from the counts zero with its promise in its bill. -/
-example [FullDomain GF] (i : ThreadId) (μ₁ μ₂ : Measure) :
+example (i : ThreadId) (μ₁ μ₂ : Measure) :
     inv devEventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF} toyAlways -∗ powerVar g false -∗
       (∀ γs γr k₁, eraPromise γr g (3 * g + 1) k₁ .flagStored μ₁ -∗
         wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k₁} primaryProg) -∗

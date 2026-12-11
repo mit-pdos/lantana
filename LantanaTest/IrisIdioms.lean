@@ -20,8 +20,6 @@ open Lantana
 /-- The closed world. -/
 noncomputable abbrev TestGF : WorldSig := Cameras.modelSig Empty Empty Empty Empty
 
-noncomputable local instance : InvDomain TestGF := InvDomain.full
-
 section Invariants
 
 variable {N : Namespace}

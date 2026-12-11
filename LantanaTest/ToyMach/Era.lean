@@ -28,7 +28,7 @@ def eraEventsN : Namespace := nroot.@"toyEraTest"
 
 section Era
 
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
   [TemporalGS Expr State Event GF] [ToyGS GF]
 
 variable {g : Nat}
@@ -86,7 +86,7 @@ theorem eraEventsN_subset : (↑eraEventsN : CoPset) ⊆ ⊤ := fun _ _ => CoPse
 /-- The power-on on the registry with the events in an invariant: after the step, the caller
 hands the forked threads their weakest preconditions at their thread ids and with their bills,
 from assumed ones that take the era's certificate, the registry and the threads' promises. -/
-example [FullDomain GF] (i : ThreadId) (μ₁ μ₂ μ₃ : Measure) :
+example (i : ThreadId) (μ₁ μ₂ μ₃ : Measure) :
     inv eraEventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF} powerVar g false -∗
       (∀ γs γr k₁, isEra g γs -∗ eraPromise γr g (3 * g + 1) k₁ .flagStored μ₁ -∗
         wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k₁} primaryProg) -∗
@@ -129,7 +129,7 @@ example [FullDomain GF] (i : ThreadId) (μ₁ μ₂ μ₃ : Measure) :
 /-- A hart that holds its promise opens the era's registry, reads its
 promise's tag from its record and the promise's layer from the registry, and closes the
 registry; or finds the era over. -/
-example [FullDomain GF] (γr : CrashRegistry.Names) (j : ThreadId) (k : OblId) (t : Promise)
+example (γr : CrashRegistry.Names) (j : ThreadId) (k : OblId) (t : Promise)
     (μ : Measure) (E : CoPset) (hN : ↑(eraRegN.@g) ⊆ E) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} eraPromise γr g j k t μ -∗
       |={E}=> eraPromise γr g j k t μ ∗
@@ -164,7 +164,7 @@ example [FullDomain GF] (γr : CrashRegistry.Names) (j : ThreadId) (k : OblId) (
 cut, with the events in the global invariant on them, whose namespace is apart from the
 registries'; the forked threads' weakest preconditions are assumed, from the era's certificate,
 the registry and the threads' promises. -/
-example [FullDomain GF] (i : ThreadId) (μ₁ μ₂ μ₃ : Measure) :
+example (i : ThreadId) (μ₁ μ₂ μ₃ : Measure) :
     inv eventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF}
       □ (∀ g γs γr k₁, isEra g γs -∗ eraPromise γr g (3 * g + 1) k₁ .flagStored μ₁ -∗
         wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k₁} primaryProg) -∗
