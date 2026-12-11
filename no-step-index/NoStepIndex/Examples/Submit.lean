@@ -66,7 +66,7 @@ def mainSubV : Val := hl_val(λ n,
   let d := v(&submitV) q g p;
   v(&waitV) d)
 
-variable {U : Type → Type} [SavedPredLabel U Val]
+variable {U : Type → Type} [LabelIn (SavedPredU Val) U]
 
 /-! ## The wrapper and `submit` -/
 

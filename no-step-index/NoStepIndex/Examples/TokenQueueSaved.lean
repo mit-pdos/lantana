@@ -50,7 +50,7 @@ open TokenQueue (tqContent isTQ put_spec runTask_spec init_spec)
 open TokenQueueClient (decrE mainTV)
 open SavedFn (isFn isFn_create savedPre_intro savedPre_mono fn_adequacy_saved)
 
-variable {U : Type → Type} [SavedPredLabel U Val]
+variable {U : Type → Type} [LabelIn (SavedPredU Val) U]
 
 /-! ## `put` of a function with its own specification -/
 

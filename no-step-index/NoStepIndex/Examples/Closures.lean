@@ -1492,8 +1492,8 @@ end Counters
 
 /-! ## A table of saved predicates: specifications chosen at run time
 
-At the ranks `Nat`, with application labels that save predicates over values (`SavedPredLabel U
-Val`, `NoStepIndex/Tower/Saved.lean`). An entry is a pair of names `(k₁, k₂)`, encoded as a value
+At the ranks `Nat`, with application labels that save predicates over values (`[LabelIn
+(SavedPredU Val) U]`, `NoStepIndex/Tower/Saved.lean`). An entry is a pair of names `(k₁, k₂)`, encoded as a value
 (`encodeName`, injective); the name `k₁` saves the precondition, `k₂` the postcondition (over the
 pairs `(a, v)`), each the floor (`Tower/Floor.lean`) at a rank `s` below the level `r` of the
 table of an arbitrary predicate. So the entries of this one static table are arbitrary
@@ -1501,7 +1501,7 @@ specifications, stored at a rank below `r`, allocated at run time. -/
 
 section SavedTable
 
-variable {U : Type → Type} [SavedPredLabel U Val]
+variable {U : Type → Type} [LabelIn (SavedPredU Val) U]
 
 /-- An injective encoding of the names of invariants at the ranks `Nat` as values. -/
 def encodeName (k : IName Nat) : Val := hl_val((&(Val.lit (.int k.1)), &(Val.lit (.int k.2))))

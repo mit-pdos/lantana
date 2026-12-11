@@ -9,7 +9,7 @@ its labels and solve its open block, at one decoder:
 
 * **Saved propositions** (`NoStepIndex/Tower/Saved.lean`): the signature `SavedPropU` with its
   trivial open block `savedPropBlock`; from `[LabelIn SavedPropU U]` and
-  `[savedPropBlock.Solves D]` instance search derives `SavedLabel U` and `SavedDec D`, so
+  `[savedPropBlock.Solves D]` instance search derives `SavedDec D`, so
   `savedProp_alloc` and `savedProp_agree` apply.
 * **Lookups** (`NoStepIndex/Examples/Lookup.lean`), an open block: the signature `LookupU` with
   the operator `lookup i ↦ ∃ x : LabelAt B U r, tag (r, i) ⟨r, x⟩ ∗ decAt r X x` (and `both p i`
@@ -123,7 +123,7 @@ it again. -/
 theorem savedProp_lookup_acc [HasRank P r] {i : Name} (hS : NSet.Subset (nspace r N) S)
     (hE : NSet.Subset (nspace r N) E) :
     savedProp (r, i) P ∗ invU N r (LabelIn.inj (LookupU.lookup i)) ⊢
-      fupd S (dec D) E E iprop(D r (SavedLabel.saved (repr r P))) := by
+      fupd S (dec D) E E iprop(D r (LabelIn.inj (SavedPropU.saved (repr r P)))) := by
   iintro ⟨#Hs, #Hinv⟩
   imod invU_acc (D := D) (LabelIn.inj (LookupU.lookup i)) hS hE $$ Hinv with ⟨HD, Hclose⟩
   icases (lookup_eq (D := D) r i).1 $$ HD with ⟨%c, #Ht, Hc⟩
@@ -203,8 +203,8 @@ example (D : (r : I) → ThreeU A (Carrier B (ThreeU A) r) → IProp I B (ThreeU
   obtain ⟨hs, -⟩ := hk
   change s = r at hs
   subst s
-  ihave HD := lookup_step (D := D) (i := i) (SavedPredLabel.savedPred fun a => repr r (Φ a))
-    $$ [HΦ]
+  ihave HD := lookup_step (D := D) (i := i)
+    (LabelIn.inj (SavedPredU.savedPred fun a => repr r (Φ a))) $$ [HΦ]
   · isplitl []
     · unfold savedPred
       iexact HΦ

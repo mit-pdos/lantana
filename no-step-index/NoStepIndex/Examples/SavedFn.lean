@@ -55,7 +55,7 @@ open HeapLangNotation
 open Closures (FBase FProp Cfg FIface fnTok fnIface savedEntry savedPre savedPost tableFits_saved
   pwp_fn_call_saved pwpAt_fn_create_saved fn_adequacy_of_invGS)
 
-variable {U : Type → Type} [SavedPredLabel U Val]
+variable {U : Type → Type} [LabelIn (SavedPredU Val) U]
 
 /-! ## Functions with their own specification -/
 
