@@ -24,7 +24,9 @@ decoder `dec D` (`NoStepIndex/Tower/Decoder.lean`), in the form a client uses
   of another body (`invP_holds_cell`, `eq_of_invP_holds_cell`): handles of different bodies do
   not entail each other, even when one body entails the other (`not_invP_entails`).
 * `invU N r u`: the invariant of the application label `u : U (Carrier B U r)` of rank `r` (which
-  may carry raw predicates of rank `r`), whose body is `D r u` (`invU_alloc`, `invU_acc`).
+  may carry raw predicates of rank `r`), whose body is `D r u` (`invU_alloc`, `invU_acc`;
+  `invU_alloc_open`: allocation with the body given at the closing; `invU_alloc_self`:
+  allocation from a body that may use the handle of the invariant itself).
 * `inv_nspace`: an invariant in a namespace of rank `r` is a tag at some name `(r, i)`.
 * `invU_alloc_dep`: a fresh name `(r, i)` registered with an application label `u i` that
   mentions the name itself, the body being established after the tag is known
@@ -261,6 +263,15 @@ theorem invU_alloc (u : U (Carrier B U r)) (hN : NSet.Infinite N)
   inv_alloc (S := S) (d := dec D) (E := E) (N := nspace r N) (c := ⟨r, .inr u⟩)
     (nspace_fresh hN hS _)
 
+/-- Allocation of an open invariant of an application label: `invU N r u` with its names removed
+from the mask `E`, and the interpretation `D r u` given when it is closed. -/
+theorem invU_alloc_open (u : U (Carrier B U r)) (hN : NSet.Infinite N)
+    (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
+    ⊢ fupd S (dec D) E (NSet.diff E (nspace r N))
+      iprop(invU N r u ∗ (D r u -∗ fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) :=
+  inv_alloc_open (S := S) (d := dec D) (E := E) (N := nspace r N) (c := ⟨r, .inr u⟩)
+    (nspace_fresh hN hS _) hE
+
 /-- The accessor: opening yields the interpretation `D r u` of the label. -/
 theorem invU_acc (u : U (Carrier B U r)) (hS : NSet.Subset (nspace r N) S)
     (hE : NSet.Subset (nspace r N) E) :
@@ -325,6 +336,22 @@ theorem invU_alloc_dep (u : Name → U (Carrier B U r)) (hN : NSet.Infinite N)
     isplitr
     · ipureintro; exact hi
     · iexact Ht
+
+/-- **Allocation from the handle.** The invariant of an application label from an interpretation
+that may use the handle of that invariant: the name is registered first, and the body is
+established with its tag at hand (`invU_alloc_dep` at a constant label). No mask is asked for. -/
+theorem invU_alloc_self (u : U (Carrier B U r)) (hN : NSet.Infinite N)
+    (hS : NSet.Subset (nspace r N) S) :
+    (invU N r u -∗ D r u) ⊢ fupd S (dec D) E E (invU N r u) := by
+  refine Entails.trans ?_ ((invU_alloc_dep (D := D) (E := E) (fun _ => u) hN hS).trans
+    (fupd_mono (invU_nspace u).2))
+  iintro Hd %i %hi #Ht
+  iapply Hd
+  iapply (invU_nspace u).2
+  iexists i
+  isplitr
+  · ipureintro; exact hi
+  · iexact Ht
 
 /-! ## Handles and floors
 

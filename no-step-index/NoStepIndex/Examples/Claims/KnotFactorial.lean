@@ -60,8 +60,8 @@ order is what excludes the knot, whose call runs the claim `(f', n)`, which is n
 `(knotV l, n)`. `main_total`: the program terminates from the empty heap.
 
 **The cell is set up after the store.** The claims of `factV l` need the handle of the cell. The
-program stores `factV l` while it still owns the cell; the invariant is then allocated open and
-closed with the claims proved from its own handle (`cellInv_alloc_self`, from `inv_alloc_open`).
+program stores `factV l` while it still owns the cell; the invariant is then allocated from a
+body that uses its own handle (`invU_alloc_self`): the claims of the content are proved from it.
 No initial function with the claims is needed (`StoredTask.main` allocates its cell holding the
 task `StoredTask.skipV`). No step-index and no later modality appear anywhere.
 
@@ -72,7 +72,7 @@ task `StoredTask.skipV`). No step-index and no later modality appear anywhere.
 | the decoder equation at rank `r` (the floor disappears) | `cellDec_factKnow` |
 | a claim is a closed weakest precondition with its functional postcondition | `isFact_pwp` |
 | read the cell, at any knowledge, at all hypotheses | `gwp_load_cell` |
-| allocate the invariant of the cell from a body that uses its handle | `cellInv_alloc_self` |
+| allocate the invariant from the claims of its content, which use the handle | `cellInv_alloc_fact` |
 | `factV l` computes the factorial (partial correctness, no induction) | `fact_isFact` |
 | the knot `λ n, (!#l) n` has the same claims | `knot_isFact` |
 | no thread gets stuck; the main thread returns `#120` if it returns | `main_pwp`, `main_result` |
@@ -108,9 +108,6 @@ task `StoredTask.skipV`). No step-index and no later modality appear anywhere.
   (`PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial`), after which `hl_norm`
   computes the substitution; the total validity is a `twp` goal, where `hl_rec` takes the
   β-step.
-* *No open allocation of an application label in the tower.* `NoStepIndex/Tower/Invariants.lean`
-  has `invP_alloc_open` for native propositions; `cellInv_alloc_open` is `inv_alloc_open` at the
-  label `⟨r, .inr (CellLabel.cell l)⟩` with `nspace_fresh`.
 * One family of claims serves both judgments: the order is a parameter of `Claims.tknown`, and
   nothing in `factClaims` depends on it. -/
 
@@ -154,30 +151,6 @@ instance cellDec_stratified (G : Val × Nat → TProp I) : Stratified (cellDec G
         (fits_pointsTo _ _ _).sep (Fits.forall fun _ => fits_floor).intuitionistically
 
 variable {N : Name → Prop} {r : I} {l : Loc} {f : Val} {n : Nat}
-
-/-- Allocation of the invariant of the cell `l` open, at the decoder of a knowledge: the names of
-the invariant leave the mask, and its body is given when it is closed (`inv_alloc_open`). -/
-theorem cellInv_alloc_open {G : Val × Nat → TProp I} {S E : NSet (IName I)}
-    (hN : NSet.Infinite N) (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
-    ⊢ fupd S (dec (cellDec G)) E (NSet.diff E (nspace r N))
-      iprop(cellInv N r l ∗
-        (cellDec G r (.cell l) -∗ fupd S (dec (cellDec G)) (NSet.diff E (nspace r N)) E emp)) :=
-  inv_alloc_open (S := S) (d := dec (cellDec G)) (E := E) (N := nspace r N)
-    (c := ⟨r, .inr (CellLabel.cell l)⟩) (nspace_fresh hN hS _) hE
-
-/-- **Allocation from the handle.** The invariant of the cell `l`, at the decoder of a knowledge,
-from a body that may use the handle of that invariant: allocate it open, and close it with the
-body (`cellInv_alloc_open`). -/
-theorem cellInv_alloc_self {G : Val × Nat → TProp I} {S E : NSet (IName I)}
-    (hN : NSet.Infinite N) (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
-    (cellInv N r l -∗ cellDec G r (.cell l)) ⊢ fupd S (dec (cellDec G)) E E (cellInv N r l) := by
-  iintro Hd
-  imod cellInv_alloc_open (G := G) (l := l) hN hS hE with ⟨#Hinv, Hclose⟩
-  imod Hclose $$ [Hd]
-  · iapply Hd
-    iexact Hinv
-  imodintro
-  iexact Hinv
 
 /-- The accessor of the invariant of the cell `l`, at the decoder of a knowledge. -/
 theorem cellInv_acc {G : Val × Nat → TProp I} {S E : NSet (IName I)}
@@ -343,13 +316,13 @@ def main : Exp :=
   hl(let r := ref(#0); r ← (λ n, if n = #0 then #1 else n * (!r) (n - #1)); (!r) #5)
 
 /-- Allocation of the invariant of the cell `l` holding `f`, at the decoder of the development,
-from the claims of `f`, which may use the handle (`cellInv_alloc_self`). -/
+from the claims of `f`, which may use the handle (`invU_alloc_self`). -/
 theorem cellInv_alloc_fact (hN : NSet.Infinite N) :
     iprop(l ↦ f ∗ (cellInv N r l -∗ □ ∀ n, isFact r f n)) ⊢
       fupd (cut (Rank.succ r)) (factDec r) (cut (Rank.succ r)) (cut (Rank.succ r))
         (cellInv N r l) := by
   iintro ⟨Hl, Hf⟩
-  iapply cellInv_alloc_self hN (nspace_subset_cut (Rank.lt_succ r))
+  iapply invU_alloc_self (U := TU) (D := cellDec (factKnow r)) (CellLabel.cell l) hN
     (nspace_subset_cut (Rank.lt_succ r))
   iintro #Hinv
   iapply cellDec_factKnow.2
@@ -507,13 +480,13 @@ theorem fact_isFactT : cellInv N r l ⊢ isFactT r (factV l) n := by
     rw [factorial_succ, Int.natCast_mul]
 
 /-- Allocation of the invariant of the cell `l` holding `f`, at the decoder of the development of
-total correctness, from the claims of `f`, which may use the handle (`cellInv_alloc_self`). -/
+total correctness, from the claims of `f`, which may use the handle (`invU_alloc_self`). -/
 theorem cellInv_alloc_factT (hN : NSet.Infinite N) :
     iprop(l ↦ f ∗ (cellInv N r l -∗ □ ∀ n, isFactT r f n)) ⊢
       fupd (cut (Rank.succ r)) (factDecT r) (cut (Rank.succ r)) (cut (Rank.succ r))
         (cellInv N r l) := by
   iintro ⟨Hl, Hf⟩
-  iapply cellInv_alloc_self hN (nspace_subset_cut (Rank.lt_succ r))
+  iapply invU_alloc_self (U := TU) (D := cellDec (factKnowT r)) (CellLabel.cell l) hN
     (nspace_subset_cut (Rank.lt_succ r))
   iintro #Hinv
   iapply cellDec_factKnowT.2

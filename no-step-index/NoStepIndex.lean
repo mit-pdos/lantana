@@ -108,6 +108,8 @@ import NoStepIndex.Examples.Library.TaskQueueClient
 import NoStepIndex.Examples.Claims.StoredTask
 import NoStepIndex.Examples.Claims.StoredTaskFlat
 import NoStepIndex.Examples.Claims.StoredTaskTotal
+import NoStepIndex.Examples.Claims.KnotFactorial
+import NoStepIndex.Examples.Claims.TwoLevels
 -- Examples: Compose
 import NoStepIndex.Examples.Compose.MixedFixpoint
 import NoStepIndex.Examples.Compose.TaskQueueLock
