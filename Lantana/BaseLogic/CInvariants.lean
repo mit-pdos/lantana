@@ -24,10 +24,10 @@ This file is Iris-Lean's `Iris.Instances.Lib.CInvariants` re-instantiated over `
 Lantana's `inv`: the same declarations and statements without the later, in namespace
 `Lantana.CancelableInvariant`, with the original's names except `own_one_left` (Iris-Lean's
 `own_one_l`). The body has a rank (`HasRank P r`) in the domain (`InDomain GF r`); an allocation
-that chooses the body after the token takes the body's rank and its domain condition as
-premises in the logic (`∀ Q r (_ : HasRank Q r) (_ : InDomain GF r), …`). `inv` records its
-body exactly, so there is no `cinv_iff`. The camera class `CInvG` is repeated, since Lantana
-does not import Iris-Lean's invariants; `own` and `cinv` do not take `[InvGS GF] [InvDomain GF]`.
+that chooses the body after the token takes the body's rank as a premise in the logic
+(`∀ Q r (_ : HasRank Q r), …`). `inv` records its body exactly, so there is no `cinv_iff`.
+The camera class `CInvG` is repeated, since Lantana does not import Iris-Lean's invariants; `own`
+and `cinv` do not take `[InvGS GF] [InvDomain GF]`.
 -/
 
 @[expose] public noncomputable section
@@ -113,7 +113,7 @@ variable {GF : WorldSig.{u}} [InvGS GF] [InvDomain GF] [W : CInvG GF] {r : GF.I}
 
 theorem alloc_strong (P : GName → Prop) (HP : PredInfinite P) (E : CoPset) (N : Namespace) :
     ⊢@{IProp GF} |={E}=> ∃ γ, ⌜P γ⌝ ∗ own γ (1 : Qp) ∗
-      ∀ (Q : IProp GF) (r : GF.I) (_ : HasRank Q r) (_ : InDomain GF r),
+      ∀ (Q : IProp GF) (r : GF.I) (_ : HasRank Q r),
         Q ={E}=∗ cinv N γ Q := by
   imod iOwn_alloc_strong (E := W.inv) (1 : Qp) P HP.exists_ge Qp.valid_one with ⟨%γ, %HPγ, Hown⟩
   imodintro
@@ -121,7 +121,7 @@ theorem alloc_strong (P : GName → Prop) (HP : PredInfinite P) (E : CoPset) (N 
   iframe %HPγ
   isplitl [Hown]
   · unfold own; iexact Hown
-  iintro %Q %r %_ %_ HQ
+  iintro %Q %r %_ HQ
   unfold cinv
   iapply inv_alloc
   ileft
@@ -130,7 +130,7 @@ theorem alloc_strong (P : GName → Prop) (HP : PredInfinite P) (E : CoPset) (N 
 theorem alloc_strong_open (P : GName → Prop) (HP : PredInfinite P) (E : CoPset) (N : Namespace)
     (Hsub : ↑N ⊆ E) :
     ⊢@{IProp GF} |={E}=> ∃ γ, ⌜P γ⌝ ∗ own γ (1 : Qp) ∗
-      ∀ (Q : IProp GF) (r : GF.I) (_ : HasRank Q r) (_ : InDomain GF r),
+      ∀ (Q : IProp GF) (r : GF.I) (_ : HasRank Q r),
         |={E, E \ ↑N}=> cinv N γ Q ∗ (Q ={E \ ↑N, E}=∗ True) := by
   imod iOwn_alloc_strong (E := W.inv) (1 : Qp) P HP.exists_ge Qp.valid_one with ⟨%γ, %HPγ, Hown⟩
   imodintro
@@ -138,7 +138,7 @@ theorem alloc_strong_open (P : GName → Prop) (HP : PredInfinite P) (E : CoPset
   iframe %HPγ
   isplitl [Hown]
   · unfold own; iexact Hown
-  iintro %Q %r %_ %_
+  iintro %Q %r %_
   imod inv_alloc_open N E iprop(Q ∨ own γ (1 : Qp)) Hsub with ⟨HI, Hclose⟩
   imodintro
   unfold cinv
@@ -150,7 +150,7 @@ theorem alloc_strong_open (P : GName → Prop) (HP : PredInfinite P) (E : CoPset
 
 theorem alloc_cofinite (l : List GName) (E : CoPset) (N : Namespace) :
     ⊢@{IProp GF} |={E}=> ∃ γ, ⌜γ ∉ l⌝ ∗ own γ (1 : Qp) ∗
-      ∀ (Q : IProp GF) (r : GF.I) (_ : HasRank Q r) (_ : InDomain GF r),
+      ∀ (Q : IProp GF) (r : GF.I) (_ : HasRank Q r),
         Q ={E}=∗ cinv N γ Q :=
   alloc_strong (· ∉ l) (PredInfinite.not_mem l) E N
 
@@ -158,7 +158,7 @@ theorem alloc (E : CoPset) (N : Namespace) (P : IProp GF) [HasRank P r] [InDomai
     ⊢ P ={E}=∗ ∃ γ, cinv N γ P ∗ own γ (1 : Qp) := by
   iintro HP
   imod alloc_cofinite [] E N with ⟨%γ, %Hγ, Hown, Halloc⟩
-  imod Halloc $$ %P %r %inferInstance %inferInstance HP with HI
+  imod Halloc $$ %P %r %inferInstance HP with HI
   imodintro
   iexists γ
   iframe
@@ -169,7 +169,7 @@ theorem alloc_open (E : CoPset) (N : Namespace) (P : IProp GF) [HasRank P r] [In
       (P ={E \ ↑N, E}=∗ True) := by
   imod alloc_strong_open (fun _ => True) PredInfinite.true E N Hsub
     with ⟨%γ, _, Hown, Hmake⟩
-  imod Hmake $$ %P %r %inferInstance %inferInstance with ⟨HI, Hclose⟩
+  imod Hmake $$ %P %r %inferInstance with ⟨HI, Hclose⟩
   imodintro
   iexists γ
   iframe

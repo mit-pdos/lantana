@@ -123,7 +123,7 @@ theorem isFlag_init [InvDomain GF] [FullDomain GF] (E : CoPset) (l : Loc) (p : P
   iintro #Hle Ptr Kp HB
   imod untilI_alloc (E := E) p K B ℓ μ $$ Hle Kp HB with ⟨%k, %hk, Kp, HB, Kk, Fk, #Wk, H⟩
   imod H $$ %E %pointsToN %iprop(l ↦ some v0) %(alwaysI valueN iprop(l ↦ some v1)) %_ %_ %_
-    %inferInstance %inferInstance %inferInstance %inferInstance Ptr with H
+    %inferInstance %inferInstance %inferInstance Ptr with H
   icases untilI_frac_split (q₁ := (1 : Qp).half) (q₂ := (1 : Qp).half)
     (Qp.half_add_half 1).symm $$ H with ⟨H1, H2⟩
   imod alwaysI_alloc (E := E) (N := alwaysN) (P := flagInv l k) $$ [H1] with #HA

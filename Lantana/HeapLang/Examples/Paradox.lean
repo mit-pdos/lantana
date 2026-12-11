@@ -257,7 +257,7 @@ theorem px_loop2_spec : ∀ (j n : Nat) (rm cj : GName) (ck : OblId) (C : List E
     ⟨%ck1, %hck1, HK, HG, Kck1, Of1, #Wl1, A⟩
   · iapply Par.le_thread
   imod A $$ %⊤ %untilN %iprop(True) %(nextQ rm cj (n + 1)) %_ %_ %_ %inferInstance
-    %inferInstance %inferInstance %inferInstance [] with Unew
+    %inferInstance %inferInstance [] with Unew
   · ipureintro
     trivial
   icases untilI_frac_split (q₁ := (1 : Qp).half) (q₂ := (1 : Qp).half) (Qp.half_add_half 1).symm
@@ -338,7 +338,7 @@ theorem px_init (E : CoPset) (j : ThreadId) :
     ⟨%ck, -, HG, HB, Kck, Gf, #Wl, A⟩
   · iapply Par.le_thread
   imod A $$ %E %untilN %iprop(True) %(nextQ rm cj 0) %_ %_ %_ %inferInstance %inferInstance
-    %inferInstance %inferInstance [] with HF
+    %inferInstance [] with HF
   · ipureintro
     trivial
   imod ghost_map_insert_persist 0 ck (Iris.Std.LawfulPartialMap.get?_empty _) $$ GM

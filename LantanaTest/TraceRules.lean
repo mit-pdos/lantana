@@ -56,7 +56,7 @@ example (E : CoPset) (p : Parent) (K C : OblIds) (ℓ : Layer) (μ : Measure) (h
   iintro #Hle Kp HC HA HB
   imod untilI_alloc (Expr := Expr) (State := State) p K C ℓ μ $$ Hle Kp HC
     with ⟨%k, %hk, Kp, HC, Kk, -, -, H⟩
-  imod H $$ %E %N' %A %B %_ %_ %_ %inferInstance %inferInstance %inferInstance %inferInstance HA
+  imod H $$ %E %N' %A %B %_ %_ %_ %inferInstance %inferInstance %inferInstance HA
     with U
   icases untilI_frac_split (q₁ := (1 : Qp).half) (q₂ := (1 : Qp).half)
     (Qp.half_add_half 1).symm $$ U with ⟨U₁, U₂⟩

@@ -78,6 +78,7 @@ theorem obligations_insert {k : OblId} {c T : OblIds} {kids : OblId → OblIds} 
   sep_assoc.2.trans (BigSepS.bigSepS_fn_insert (Ψ := fun j K =>
     iprop(finallyI (oblN.@j) j 1 doneOrCrashed ∗ oblKids j K)) hk).2
 
+omit [FullDomain GF] in
 /-- A chain of `m` obligations below `q`, each a finally of `doneOrCrashed` in the namespace of
 its obligation: the new children `c` of `q`, and the chain `T` hanging below `c`. -/
 theorem chain_alloc (m : Nat) (q : OblId) :
@@ -102,7 +103,7 @@ theorem chain_alloc (m : Nat) (q : OblId) :
     · iapply Par.le_obl q (Std.IsPreorder.le_refl _) $$ W
     · iempintro
     imod Ak $$ %⊤ %(oblN.@k) %iprop(True) %doneOrCrashed %_ %_ %_ %inferInstance %inferInstance
-      %inferInstance %inferInstance [] with Uk
+      %inferInstance [] with Uk
     · ipureintro
       trivial
     imod ih k $$ Wk Hkk with ⟨%c, %T, %kids, %hT, Hkk, HT⟩
@@ -120,6 +121,7 @@ theorem chain_alloc (m : Nat) (q : OblId) :
     unfold finallyI
     iexact Uk
 
+omit [FullDomain GF] in
 /-- The worker's obligations, from its initial pieces: `k` under thread `0` with the fuel of
 `N + 1` steps, and a chain of `m` obligations below it, all finallies of `doneOrCrashed`. -/
 theorem worker_obligations_alloc (N m : Nat) :
@@ -133,7 +135,7 @@ theorem worker_obligations_alloc (N m : Nat) :
     ⟨%k, -, Hk0, HB0, Hkk, Fk, #Wk, Ak⟩
   · iapply Par.le_thread
   imod Ak $$ %⊤ %(oblN.@k) %iprop(True) %doneOrCrashed %_ %_ %_ %inferInstance %inferInstance
-    %inferInstance %inferInstance [] with Uk
+    %inferInstance [] with Uk
   · ipureintro
     trivial
   imod chain_alloc m k $$ Wk Hkk with ⟨%c, %T, %kids, %hT, Hkk, HT⟩

@@ -233,14 +233,14 @@ theorem main_pre (i : ThreadId) :
     ⟨%kr, -, HG, HB, Hkr, Fkr, -, Akr⟩
   · iapply Par.le_thread
   imod Akr $$ %⊤ %returnN %iprop(True) %(exits v42 @ i) %_ %_ %_ %inferInstance %inferInstance
-    %inferInstance %inferInstance [] with Ur
+    %inferInstance [] with Ur
   · ipureintro
     trivial
   imod untilI_alloc (E := ⊤) (.thread i) _ _ mainLayer 1 $$ [] HG HB with
     ⟨%kc, %hkc, HG, HB, Hkc, Fkc, -, Akc⟩
   · iapply Par.le_thread
   imod Akc $$ %⊤ %lockN %iprop(True) %(someFairLock (GF := GF)) %_ %_ %_ %inferInstance
-    %inferInstance %inferInstance %inferInstance [] with Uc
+    %inferInstance %inferInstance [] with Uc
   · ipureintro
     trivial
   have hne : kr ≠ kc := by
