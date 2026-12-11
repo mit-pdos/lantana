@@ -30,9 +30,9 @@ ownership of a valid base. Composing the two, for any language, any state interp
 A program verified against an interface is first linked (`pwp_link`, `CallSpec.pwp_link_call`).
 
 Progress ends at the empty mask (`wptp_progress_steps`), so the extraction of a pure fact needs
-`fupd_soundness` for an update that ends at an arbitrary mask: `fupd_soundness_mask` (and its
-form for any logic `Pred M` with a registry, `fupd_soundness_of_holds_mask`), both in
-`NoStepIndex/Tower/Registry.lean`.
+`fupd_soundness` for an update that ends at an arbitrary mask: `fupd_soundness_mask`
+(`NoStepIndex/Tower/Registry.lean`), from its form for any logic `Pred M` with a registry,
+`fupd_soundness_of_holds` (`NoStepIndex/Inv/Plain.lean`).
 
 Termination goes through the total weakest precondition of a thread pool, `twptp`, which is
 generic over the logic and is defined, with its laws, in
@@ -159,8 +159,8 @@ fixed point over thread pools, `twptpPre`, in `NoStepIndex/Program/Total/Adequac
 invariant under permutation (`twptp_perm`) and closed under concatenation (`twptp_app`), it
 follows from the total weakest precondition of a thread (`twp_twptp`), and it gives strong
 normalization of the thread pool from any state, under a masked update (`twptp_total`). The pure
-fact is extracted for all the successors of a configuration at once by `fupd_forall_pure`, a law
-of the model (`NoStepIndex/Tower/Registry.lean`). -/
+fact is extracted for all the successors of a configuration at once by `fupd_pure_forall`, a law
+of masked updates in any logic with a registry (`NoStepIndex/Inv/Plain.lean`). -/
 
 section Termination
 
@@ -180,7 +180,7 @@ theorem twptp_total (t : List Expr) :
   refine Entails.trans ?_ (fupd_mono (pure_mono
     fun (h : ∀ x : {y // ErasedStep (t, σ) y}, Relation.StronglyNormalizing ErasedStep x.1) =>
       Acc.intro _ fun y hy => h ⟨y, hy⟩))
-  refine Entails.trans ?_ fupd_forall_pure
+  refine Entails.trans ?_ fupd_pure_forall
   refine forall_intro fun x => ?_
   obtain ⟨⟨t₂, σ₂⟩, obs, hs⟩ := x
   dsimp only

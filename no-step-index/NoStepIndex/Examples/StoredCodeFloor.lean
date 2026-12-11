@@ -67,7 +67,7 @@ there is no rank condition on them, since the floor fits at `r` by construction.
   `1`, the level `2`).
 
 **The boundary.** The handle of an invariant whose body has rank `r` has the rank
-`Rank.succ r`. It does not fit at `r` (`not_fits_invP`, `Tower/Stored.lean`), and its floor at
+`Rank.succ r`. It does not fit at `r` (`not_fits_invP`, `Tower/Invariants.lean`), and its floor at
 `r` is `False` (`floor_invP`: the truncation below `r` erases the tag of rank `r`); for the cell,
 `not_fits_isCell` and `floor_isCell`, and instance search finds no `FitsBelow r` for its handle.
 So the specification of a closure whose body opens the cell, Landin's knot

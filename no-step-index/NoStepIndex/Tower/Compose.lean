@@ -1,4 +1,5 @@
 import NoStepIndex.Tower.WorldOrder
+import NoStepIndex.Tower.WeakestPre
 import NoStepIndex.Program.Compose
 
 /-! # Composition in the tower
@@ -12,11 +13,12 @@ interface.
 
 A weakest precondition at the empty hypothesis over the cut at `b` fits at `b`, so it can be
 stored in an invariant of rank `b`, when its interface preserves fitting at `b`
-(`Iface.FitsAt J b`, `fits_pwp_iface`, `HasRank.pwp_iface`, in `NoStepIndex/Tower/Cut.lean`,
-which also gives the empty interface and unions). Here: the interface of every call specification
-whose specification preserves fitting (`CallSpec.FitsAt`, itself closed under `∅` and `∪`)
-preserves fitting (`Iface.FitsAt.callSpec_iface`); other interfaces can be composable and
-preserve fitting (the context store of the kernel, `Examples/Kernel/Store.lean`:
+(`Iface.FitsAt J b`, `fits_pwp_iface`, `HasRank.pwp_iface`, in
+`NoStepIndex/Tower/WeakestPre.lean`, which also gives the empty interface and unions). Here: the
+interface of every call specification whose specification preserves fitting (`CallSpec.FitsAt`,
+itself closed under `∅` and `∪`) preserves fitting (`Iface.FitsAt.callSpec_iface`); other
+interfaces can be composable and preserve fitting (the context store of the kernel,
+`Examples/Kernel/Store.lean`:
 `composable_storeIface`, `fits_storeIface`). Instance search then finds that an interface built
 from call specifications by `∅` and `∪` preserves fitting, and the weakest precondition against
 it has a rank found by rank inference.

@@ -1,4 +1,4 @@
-import NoStepIndex.Tower.Level
+import NoStepIndex.Tower.Invariants
 import NoStepIndex.Tower.Tokens
 
 /-! # Invariant families
@@ -35,7 +35,7 @@ of the application labels (decoder `dec D`), in the style of `invP_alloc` and `i
 
 The level forms (`invFam_alloc_level`, `invFam_register_level`, `invFam_register_fresh_level`,
 `invFam_acc_level`, `invFam_lookup_level`) are these over the cut at a level `b` above `r`, at the
-decoder of the development (`InvGS`, `NoStepIndex/Tower/Level.lean`), in the style of
+decoder of the development (`InvGS`, `NoStepIndex/Tower/Invariants.lean`), in the style of
 `invP_alloc_level` and `invP_acc_level`.
 
 Everything is stated over any base `B` with a token interface whose authority has rank zero (the

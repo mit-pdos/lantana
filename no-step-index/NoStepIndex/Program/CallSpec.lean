@@ -94,7 +94,6 @@ instance notValue_iface (C : CallSpec PROP Nm Expr Val) : C.iface.NotValue where
 omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
 /-- The interface of a call specification is composable. -/
 instance composable_iface (C : CallSpec PROP Nm Expr Val) : C.iface.Composable where
-  toNotValue := notValue_iface C
   ctx_frame ctx hctx F W E e Ψ Φ := by
     rw [iface_eq, iface_eq]
     iintro ⟨⟨%ctx₁, %e₁, %h, H⟩, HF⟩

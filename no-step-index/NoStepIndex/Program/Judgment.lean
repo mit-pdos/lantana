@@ -690,7 +690,7 @@ theorem pwp_eq_lattice_gfp :
 /-- At the empty hypotheses, against a composable interface, the weakest precondition is the
 greatest fixed point of the step. -/
 theorem pwp_eq_gfp : (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) = gfp (wpStep S d J) :=
-  pwp_eq_lattice_gfp.trans (lattice_gfp_eq_gfp wpStep_mono)
+  pwp_eq_lattice_gfp.trans (gfp_eq_lattice_gfp _).symm
 
 /-- With no hypothesis usable at once, against a composable interface, the weakest
 precondition is one step into `gwp` at the guarded hypothesis. -/

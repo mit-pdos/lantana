@@ -39,9 +39,9 @@ precondition itself, a specification may hand a weakest precondition over to the
 task for a queue, the continuation of a parked thread for a scheduler) and that weakest
 precondition may use the same operation again. This is what cannot be said with a closed weakest
 precondition: over a cut of the tower, `pwp S d J ⊥` fits at the rank of the cut for every
-composable interface that preserves fitting (`fits_pwp_bot`, in `NoStepIndex/Tower/Cut.lean`),
-so it can be stored in an invariant at that rank, although the code calls operations whose
-implementation opens that invariant.
+composable interface that preserves fitting (`fits_pwp_bot`, in
+`NoStepIndex/Tower/WeakestPre.lean`), so it can be stored in an invariant at that rank, although
+the code calls operations whose implementation opens that invariant.
 
 ## The closure and composable interfaces
 

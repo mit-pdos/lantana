@@ -1,5 +1,5 @@
 import NoStepIndex.Program.Iface
-import NoStepIndex.Fixpoint.LatticeBIFix
+import NoStepIndex.Fixpoint.BIFix
 import NoStepIndex.Fixpoint.GPaco
 
 /-! # One step and the closure
