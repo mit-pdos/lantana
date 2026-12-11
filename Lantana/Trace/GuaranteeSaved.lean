@@ -83,13 +83,8 @@ omit [SavedLabel GF.U] in
 /-- A formula packed with its guarantee guarantees that property. -/
 theorem guar_packed_sep (P : IProp GF) {s : GF.I} [HasRank P s]
     (G : TrProp (EventCfg Expr State Event)) :
-    ⊢ iprop((P ⊨ₜ G) ∗ P) ⊨ₜ G := by
-  iapply guar_mono (P := iprop(∃ P' : IPropAt GF s, P'.1 ∗ (P'.1 ⊨ₜ G))) Rank.le_rfl $$ []
-  · imodintro
-    iintro ⟨#HG, HP⟩
-    iexists ⟨P, HasRank.fits⟩
-    iframe HP HG
-  · iapply guar_packed
+    ⊢ iprop((P ⊨ₜ G) ∗ P) ⊨ₜ G :=
+  guarAt_packed_sep s P G
 
 theorem guar_savedGuar_sep (k : IName GF.I) (P : IProp GF) {s : GF.I} [HasRank P s]
     (G : TrProp (EventCfg Expr State Event)) :

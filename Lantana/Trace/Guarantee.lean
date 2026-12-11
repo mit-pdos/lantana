@@ -10,15 +10,16 @@ public import Lantana.ProgramLogic.Fairness
 public import Lantana.ProgramLogic.OblForestRules
 public import NoStepIndex.Tower.Floor
 
-/-! # Temporal guarantees `P ⊨ₜ G`: records, bundles and the one-step property
+/-! # Temporal guarantees `P ⊨ₜ[s] G`: records, bundles and the one-step property
 
-The guarantee `P ⊨ₜ G` (`guar`, at the rank found for `P`): whenever `P` holds, the rest of the
-execution satisfies the trace property `G`. The certificates and bundles of the checks (`cert`,
-`bundle`), the one-step properties of a running system (`physStep`, and `sysStep` at a rank),
-the records of a fact after a step (`record`) and their floors (`recordAt`), the canonical
-property `TrProp.canon` and the classes of state facts (`StateFact`, `StateEventsFact`). The
-updates of the one-step property and of the records are at the full domain `InvDomain.full`, so
-the records and guarantees take only the interpretation (`InvGS`).
+The guarantee `P ⊨ₜ[s] G` (`guarAt`) at the rank `s`: whenever `P` holds, the rest of the
+execution satisfies the trace property `G`, recorded at `s`; `P ⊨ₜ G` (`guar`) is the guarantee
+at the rank found for `P`. The certificates and bundles of the checks (`cert`, `bundle`), the
+one-step properties of a running system (`physStep`, and `sysStep` at a rank), the records of a
+fact after a step (`record`) and their floors (`recordAt`), the canonical properties
+`TrProp.canonAt` and `TrProp.canon` and the classes of state facts (`StateFact`,
+`StateEventsFact`). The updates of the one-step property and of the records are at the full
+domain `InvDomain.full`, so the records and guarantees take only the interpretation (`InvGS`).
 See `docs/trace-without-step-indexing.md`, §3–§4.
 -/
 
@@ -388,22 +389,72 @@ theorem recordAt_mono_rank {s t : GF.I} {G : TrProp (EventCfg Expr State Event)}
     (hst : s ≤ t) : recordAt s G n ⊢ recordAt t G n :=
   recordAt_intro (fits_floor.mono hst) (floor_elim.trans (record_mono_rank hst))
 
-/-! ## Guarantees -/
+/-! ## Guarantees at a rank -/
 
-/-- `P ⊨ₜ G`: whenever `P` holds, the rest of the execution satisfies `G`; `P` comes with the
-history and the model at any view, and gives the record of `G` at the rank `s` found for `P`. -/
-def guar (P : IProp GF) {s : GF.I} [HasRank P s] (G : TrProp (EventCfg Expr State Event)) :
-    IProp GF :=
+/-- `P ⊨ₜ[s] G`: whenever `P` holds, the rest of the execution satisfies `G`; `P` comes with the
+history and the model at any view, and gives the record of `G` at the rank `s`. -/
+def guarAt (s : GF.I) (P : IProp GF) (G : TrProp (EventCfg Expr State Event)) : IProp GF :=
   iprop(□ ∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
       (m : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
       (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
     historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗ recordAt s G n)
 
+@[inherit_doc guarAt]
+scoped notation:25 P:26 " ⊨ₜ[" s "] " G:26 => guarAt s P G
+
+instance guarAt_persistent (s : GF.I) (P : IProp GF) (G : TrProp (EventCfg Expr State Event)) :
+    Persistent (P ⊨ₜ[s] G) := by
+  unfold guarAt; infer_instance
+
+theorem guarAt_intro (s : GF.I) (P : IProp GF) (G : TrProp (EventCfg Expr State Event)) :
+    iprop(□ ∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
+      (m : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
+      (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
+    historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗ recordAt s G n) ⊢
+      P ⊨ₜ[s] G :=
+  .rfl
+
+theorem guarAt_elim (s : GF.I) (P : IProp GF) (G : TrProp (EventCfg Expr State Event))
+    (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
+    (m : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
+    (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop) :
+    (P ⊨ₜ[s] G) ⊢ historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗
+      recordAt s G n :=
+  intuitionistically_elim.trans <| (forall_elim h).trans <| (forall_elim n).trans <|
+    (forall_elim σ).trans <| (forall_elim tp).trans <| (forall_elim m).trans <|
+    (forall_elim i).trans <| (forall_elim Ω).trans <| (forall_elim W).trans <|
+    (forall_elim FW).trans <| (forall_elim tc).trans <| forall_elim crashed
+
+/-- The guarantee applied with the resources kept: its conclusion is persistent. -/
+theorem guarAt_elim_keep (s : GF.I) (P : IProp GF) (G : TrProp (EventCfg Expr State Event))
+    (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
+    (m : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
+    (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop) :
+    (P ⊨ₜ[s] G) ⊢ historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗
+      recordAt s G n ∗ historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P := by
+  iintro #HG ⟨HI, HM, HP⟩
+  ihave #R := guarAt_elim s P G h n σ tp m i Ω W FW tc crashed $$ HG [HI HM HP]
+  · iframe HI HM HP
+  iframe R HI HM HP
+
+/-- `P` enters the rank of its guarantee: the guarantee at `s` fits at `s` when `P` does. -/
+instance guarAt_hasRank [StateInterpRank Expr State Event GF] (s : GF.I) (P : IProp GF)
+    [hP : FitsBelow s P] (G : TrProp (EventCfg Expr State Event)) : HasRank (P ⊨ₜ[s] G) s := by
+  haveI : HasRank P s := ⟨hP.fits⟩
+  unfold guarAt; infer_instance
+
+/-! ## Guarantees at the rank found -/
+
+/-- `P ⊨ₜ G`: the guarantee at the rank `s` found for `P`. -/
+@[reducible] def guar (P : IProp GF) {s : GF.I} [HasRank P s]
+    (G : TrProp (EventCfg Expr State Event)) : IProp GF :=
+  guarAt s P G
+
 @[inherit_doc] scoped infix:25 " ⊨ₜ " => guar
 
-instance guar_persistent (P : IProp GF) {s : GF.I} [HasRank P s]
-    (G : TrProp (EventCfg Expr State Event)) : Persistent (P ⊨ₜ G) := by
-  unfold guar; infer_instance
+theorem guar_eq_guarAt (P : IProp GF) {s : GF.I} [HasRank P s]
+    (G : TrProp (EventCfg Expr State Event)) : (P ⊨ₜ G) = (P ⊨ₜ[s] G) :=
+  rfl
 
 theorem guar_intro (P : IProp GF) {s : GF.I} [HasRank P s]
     (G : TrProp (EventCfg Expr State Event)) :
@@ -412,7 +463,7 @@ theorem guar_intro (P : IProp GF) {s : GF.I} [HasRank P s]
       (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
     historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗ recordAt s G n) ⊢
       P ⊨ₜ G :=
-  .rfl
+  guarAt_intro s P G
 
 theorem guar_elim (P : IProp GF) {s : GF.I} [HasRank P s] (G : TrProp (EventCfg Expr State Event))
     (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
@@ -420,29 +471,16 @@ theorem guar_elim (P : IProp GF) {s : GF.I} [HasRank P s] (G : TrProp (EventCfg 
     (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop) :
     (P ⊨ₜ G) ⊢ historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗
       recordAt s G n :=
-  intuitionistically_elim.trans <| (forall_elim h).trans <| (forall_elim n).trans <|
-    (forall_elim σ).trans <| (forall_elim tp).trans <| (forall_elim m).trans <|
-    (forall_elim i).trans <| (forall_elim Ω).trans <| (forall_elim W).trans <|
-    (forall_elim FW).trans <| (forall_elim tc).trans <| forall_elim crashed
+  guarAt_elim s P G h n σ tp m i Ω W FW tc crashed
 
-/-- The guarantee applied with the resources kept: its conclusion is persistent. -/
 theorem guar_elim_keep (P : IProp GF) {s : GF.I} [HasRank P s]
     (G : TrProp (EventCfg Expr State Event)) (h : List (HistEntry Expr State Event)) (n : Nat)
     (σ : State) (tp : ThreadPool Expr) (m : List MEvent) (i : Nat) (Ω : Obligations)
     (W : Witnesses) (FW : FairWitMap (Idx × FairWitness)) (tc : Nat)
     (crashed : ThreadId → Prop) :
     (P ⊨ₜ G) ⊢ historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗
-      recordAt s G n ∗ historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P := by
-  iintro #HG ⟨HI, HM, HP⟩
-  ihave #R := guar_elim P G h n σ tp m i Ω W FW tc crashed $$ HG [HI HM HP]
-  · iframe HI HM HP
-  iframe R HI HM HP
-
-/-! ### Ranks -/
-
-instance guar_hasRank [StateInterpRank Expr State Event GF] (P : IProp GF) {s : GF.I}
-    [HasRank P s] (G : TrProp (EventCfg Expr State Event)) : HasRank (P ⊨ₜ G) s := by
-  unfold guar; infer_instance
+      recordAt s G n ∗ historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P :=
+  guarAt_elim_keep s P G h n σ tp m i Ω W FW tc crashed
 
 end Records
 
@@ -453,10 +491,18 @@ variable {Idx : Type} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event G
   [Language Expr State Event Val] [Crash Expr State Event Val] [StateInterp Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
 
-/-- The canonical trace property guaranteed by `Q`: the meet of all trace properties validly
-guaranteed by `Q`, at the rank found for `Q`. -/
+/-- The canonical trace property guaranteed by `Q` at `s`: the meet of all trace properties
+validly guaranteed by `Q` at `s`. -/
+def TrProp.canonAt (s : GF.I) (Q : IProp GF) : TrProp (EventCfg Expr State Event) :=
+  fun τ => ∀ G : {G : TrProp (EventCfg Expr State Event) // ⊢ Q ⊨ₜ[s] G}, G.1 τ
+
+/-- The canonical trace property guaranteed by `Q`, at the rank found for `Q`. -/
 def TrProp.canon (Q : IProp GF) {s : GF.I} [HasRank Q s] : TrProp (EventCfg Expr State Event) :=
-  fun τ => ∀ G : {G : TrProp (EventCfg Expr State Event) // ⊢ Q ⊨ₜ G}, G.1 τ
+  TrProp.canonAt s Q
+
+theorem TrProp.canon_eq_canonAt (Q : IProp GF) {s : GF.I} [HasRank Q s] :
+    TrProp.canon (Expr := Expr) (State := State) Q = TrProp.canonAt s Q :=
+  rfl
 
 end Canon
 

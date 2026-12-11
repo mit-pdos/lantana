@@ -42,13 +42,8 @@ variable {r t : GF.I}
 /-- A ghost existential over any sort (`guar_exists_ghost` is over types). -/
 theorem guar_exists_ghost_sort {X : Sort u} (P : X → IProp GF) [∀ x, HasRank (P x) r]
     (G : TrProp (EventCfg Expr State Event)) :
-    (∀ x, P x ⊨ₜ G) ⊢ iprop(∃ x, P x) ⊨ₜ G := by
-  iintro #HG
-  iapply guar_intro
-  imodintro
-  iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, MI, %x, HP⟩
-  iapply guar_elim (P x) G h n σ tp m i Ω W FW tc crashed $$ HG
-  iframe
+    (∀ x, P x ⊨ₜ G) ⊢ iprop(∃ x, P x) ⊨ₜ G :=
+  guarAt_exists_ghost P
 
 /-- How an existential over a family of guarantees is guaranteed, when inferring. -/
 class SimplExists {X : Sort u} (G : X → TrProp (EventCfg Expr State Event))
