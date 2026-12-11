@@ -359,7 +359,7 @@ theorem nspace_zero_subset_cut_one (Nst : Name → Prop) :
   nspace_subset_cut Nat.zero_lt_one
 
 /-- Allocation of a state invariant from its body, over a domain that contains its names. -/
-theorem stInv_alloc {Nst : Name → Prop} (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ Nst i)
+theorem stInv_alloc {Nst : Name → Prop} (hN : NSet.Infinite Nst)
     {S E : NSet (IName Nat)} (hS : NSet.Subset (nspace (0 : Nat) Nst) S) (p : Nat) :
     stBody (U := U) p ⊢ fupd S (dec D) E E (stInv (U := U) Nst p) :=
   invP_alloc (D := D) (P := stBody p) hN hS

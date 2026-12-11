@@ -249,7 +249,7 @@ include Post in
 (`worker_spec`), and return the queue with its handle (`LockedQueue.init_spec_of_worker` at
 `onceTask γ QPre`). -/
 theorem init_spec (hPre : ∀ x a, QPre x a ⊢ Pre x a)
-    (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hNS : NSet.Subset (nspace s N) S)
+    (hN : NSet.Infinite N) (hNS : NSet.Subset (nspace s N) S)
     (hrS : NSet.Subset (cut r) S) :
     iprop(∀ q, isOQ s N γ QPre q -∗ Φ q) ⊢ gwp S (dec D) J X Y E hl(v(&initV) #()) Φ := by
   refine Entails.trans ?_ (gwp_hyp_mono (fun _ => false_elim) fun _ => false_elim)
@@ -361,7 +361,7 @@ theorem k_spec (hr : Rank.zero < r) {x c : Loc} :
 registered); the one-shot task `λ _, k #()` is created and put into the queue (`submit_spec`) with
 the resource `R`, the judgment of `k #()` (`k_spec`), which owns `c`; `wait` returns the flag once
 it is `1`. -/
-theorem mainO_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+theorem mainO_spec (hr : Rank.zero < r) (hN : NSet.Infinite N) :
     ⊢ pwpAt r (fnIface (U := U) r γ truePre truePost) ⊥ (cut r) hl(v(&mainOV) #())
       (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
   have h0 : NSet.Subset (nspace Rank.zero N) (cut r) := nspace_subset_cut hr
@@ -430,7 +430,7 @@ theorem mainO_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainOV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#1)) :=
   fn_adequacy (r := 1) truePre truePost (φ := fun v => v = hl_val(#1))
-    (mainO_spec (N := fun _ => True) Nat.zero_lt_one exists_not_mem) es' σ' hsteps
+    (mainO_spec (N := fun _ => True) Nat.zero_lt_one NSet.infinite_univ) es' σ' hsteps
 
 end OneShot
 end NoStepIndex

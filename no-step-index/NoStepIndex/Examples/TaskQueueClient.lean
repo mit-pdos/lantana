@@ -398,7 +398,7 @@ tasks in their `_sub` forms). The queue has a rank `r` above zero (`hr`), the fl
 `main_of_kit` (linked by a kit) and `TaskQueueStatic.main_static_spec` (against the static
 library) end with it. -/
 theorem main_after_init {q : Val} {J : QIface I U} [Iface.Sub (queueIface r q) J]
-    (hr : Rank.zero < r) (hNx : ∀ l : List Name, ∃ i, i ∉ l ∧ Nx i) (n : Int) :
+    (hr : Rank.zero < r) (hNx : NSet.Infinite Nx) (n : Int) :
     ⊢ pwpAt r J ⊥ (cut r)
       hl(let q := v(&q);
         let x := ref(#0);
@@ -449,7 +449,7 @@ of the kit. The queue is created with its worker (`QueueKit.init_spec`). The res
 is a client of the queue, verified against its interface at the level `r` (`main_after_init`)
 and linked by the kit. -/
 theorem main_of_kit (K : QueueKit I U r b) (hr : Rank.zero < r)
-    (hNx : ∀ l : List Name, ∃ i, i ∉ l ∧ Nx i) (n : Int) :
+    (hNx : NSet.Infinite Nx) (n : Int) :
     ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&mainV) #n)
       (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
   hl_rec
@@ -465,8 +465,8 @@ theorem main_of_kit (K : QueueKit I U r b) (hr : Rank.zero < r)
 
 /-- The main program returns `1`, at every level `b` above the rank `r` of the queue of
 `Examples/TaskQueue.lean`: `main_of_kit` with `queueKit`. -/
-theorem main_spec (hr : Rank.zero < r) (hrb : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
-    (hNx : ∀ l : List Name, ∃ i, i ∉ l ∧ Nx i) (n : Int) :
+theorem main_spec (hr : Rank.zero < r) (hrb : r < b) (hN : NSet.Infinite N)
+    (hNx : NSet.Infinite Nx) (n : Int) :
     ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&mainV) #n)
       (fun v => iprop(⌜v = hl_val(#1)⌝)) :=
   main_of_kit (queueKit hrb hN) hr hNx n
@@ -485,7 +485,7 @@ theorem main_safe (n : Int) (es' : List Exp) (σ' : State)
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#1)) :=
   pwpAt_adequacy_noLabels (I := Nat) (b := 2)
     (main_spec (r := 1) (N := fun _ => True) (Nx := fun _ => True) Nat.zero_lt_one
-      Nat.one_lt_two exists_not_mem exists_not_mem n) es' σ' hsteps
+      Nat.one_lt_two NSet.infinite_univ NSet.infinite_univ n) es' σ' hsteps
 
 end TaskQueue
 end NoStepIndex

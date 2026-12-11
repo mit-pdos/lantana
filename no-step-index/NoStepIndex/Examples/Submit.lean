@@ -80,7 +80,7 @@ variable [InvGS Nat FBase U] [SavedPredDec Val (InvGS.interp (I := Nat) (B := FB
 /-- **Creating the wrapper** of `f` with the flag `d`: a function with the client's
 precondition `Φ` and the postcondition `True`. Its body passes the floor of `Φ b` to `f`
 (`isFn_call`), drops the client's postcondition, and sets the flag. -/
-theorem wrap_create (hs : s < r) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) {fv : Val} {d : Loc} :
+theorem wrap_create (hs : s < r) (hN : NSet.Infinite N) {fv : Val} {d : Loc} :
     iprop(isFn s γ fv Φ Ψ ∗ flagInv N d ∗
         (∀ w, isFn s γ w Φ (fun _ => iprop(True)) -∗ Φ' w)) ⊢
       pwpAt r J X E (wrapE fv hl_val(#d)) Φ' := by
@@ -114,7 +114,7 @@ below the queue's bound `s₀`, from the queue's handle, `isFn s γ f Φ Ψ` and
 at a mask that contains the names of the queue's lock, `submit q f a` returns a flag `d` with its
 invariant. The wrapper is created where `f` and `d` are known (`wrap_create`) and put with the
 floor of `Φ a` (`put_fn`). -/
-theorem submit_spec (hs : s < s₀) (hr : s₀ < r) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem submit_spec (hs : s < s₀) (hr : s₀ < r) (hN : NSet.Infinite N)
     (hNE : NSet.Subset (nspace s₀ N) E) {q f a : Val} :
     iprop(isTQ s₀ N γ (savedPre s₀) q ∗ isFn s γ f Φ Ψ ∗ floor s (Φ a) ∗
         (∀ d : Loc, flagInv N d -∗ Φ' hl_val(#d))) ⊢
@@ -168,7 +168,7 @@ abbrev gPre : Val → FProp Nat U := fun c =>
 /-- **Creating `g`** with its own specification (`gPre`, `True`, at the rank `0`). -/
 theorem g_create {J : FIface Nat U} [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J]
     {X : Cfg Nat U → FProp Nat U} {E : NSet (IName Nat)} {Φ : Val → FProp Nat U} (hr0 : 0 < r)
-    (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+    (hN : NSet.Infinite N) :
     iprop(∀ f, isFn 0 γ f gPre (fun _ => iprop(True)) -∗ Φ f) ⊢
       pwpAt r J X E hl(λ c, c ← !c + #1) Φ := by
   iintro HΦ
@@ -190,7 +190,7 @@ theorem g_create {J : FIface Nat U} [Iface.Sub (fnIface r γ (savedPre r) (saved
 interface alone, with the queue at a bound `s₀` between the client's rank `0` and `r`. `g`
 declares its own specification (`g_create`); `submit` wraps it (`submit_spec`), and the main
 program gives the floor of `g`'s precondition from its cell. -/
-theorem mainSub_spec (h0 : 0 < s₀) (hr : s₀ < r) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem mainSub_spec (h0 : 0 < s₀) (hr : s₀ < r) (hN : NSet.Infinite N)
     (n : Int) :
     ⊢ pwpAt r (fnIface (U := U) r γ (savedPre r) (savedPost r)) ⊥ (cut r) hl(v(&mainSubV) #n)
       (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
@@ -236,8 +236,8 @@ theorem mainSub_safe (n : Int) (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainSubV) #n)], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#1)) :=
   fn_adequacy_saved (r := 2) (φ := fun v => v = hl_val(#1))
-    (mainSub_spec (s₀ := 1) (N := fun _ => True) Nat.zero_lt_one Nat.one_lt_two exists_not_mem n)
-    es' σ' hsteps
+    (mainSub_spec (s₀ := 1) (N := fun _ => True) Nat.zero_lt_one Nat.one_lt_two
+      NSet.infinite_univ n) es' σ' hsteps
 
 end Submit
 end NoStepIndex

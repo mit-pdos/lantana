@@ -141,7 +141,7 @@ variable {S E : NSet (IName I)} {l : Loc}
 
 /-- Allocation of a node from its body, for a namespace `N` with infinitely many names, over a
 domain `S` containing the names of rank `r` in `N`, at any mask. -/
-theorem isNode_alloc (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem isNode_alloc (hN : NSet.Infinite N)
     (hS : NSet.Subset (nspace r N) S) :
     nodeBody N l Φ ⊢ fupd S (dec (NodeLabel.interp N)) E E (isNode N l Φ) := by
   rw [← interp_node]
@@ -361,7 +361,7 @@ variable {N : Name → Prop} {r : I} {Φ : Val → NProp I G} [hΦ : ∀ v, HasR
 
 /-- The invariants of the two nodes: first that of `a`, whose successor is `NONE`, then that of
 `b`, whose successor is `a` and which holds the handle of `a`. -/
-theorem chain_alloc {a b : Loc} {w₁ w₂ : Val} (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem chain_alloc {a b : Loc} {w₁ w₂ : Val} (hN : NSet.Infinite N)
     (hS : NSet.Subset (nspace r N) S) :
     a ↦ hl_val((&w₁, &noneV)) ∗ Φ w₁ ∗ b ↦ hl_val((&w₂, &(someV a))) ∗ Φ w₂ ⊢
       fupd S (nodeDec N) E E iprop(isNode N a Φ ∗ isNode N b Φ) := by
@@ -395,7 +395,7 @@ theorem chain_alloc {a b : Loc} {w₁ w₂ : Val} (hN : ∀ l : List Name, ∃ i
 allocations, the invariant of `a` is allocated (its successor is `NONE`), then that of `b` (its
 successor is `a`, whose handle it holds); the store into `a`, of `SOME b` with the handle of
 `b`, then makes the two invariants, of the same rank `r`, refer to each other. -/
-theorem knot_spec {w₁ w₂ w₃ : Val} (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem knot_spec {w₁ w₂ w₃ : Val} (hN : NSet.Infinite N)
     (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
     Φ w₁ ∗ Φ w₂ ∗ Φ w₃ ⊢ pwp S (nodeDec N) ∅ ⊥ E (knot w₁ w₂ w₃) (fun _ => iprop(True)) := by
   iintro ⟨H₁, H₂, H₃⟩
@@ -448,7 +448,7 @@ variable {N : Name → Prop} {r : I} {Φ : Val → NProp I G} [hΦ : ∀ v, HasR
 /-- The two threads are safe: each opens the invariants of the nodes around its atomic
 accesses, so the payload updates and the traversals interleave freely. The forked thread runs
 at the mask `S`, which contains the names of the nodes. -/
-theorem knotPar_spec {w₁ w₂ w₃ w₄ w₅ : Val} (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem knotPar_spec {w₁ w₂ w₃ w₄ w₅ : Val} (hN : NSet.Infinite N)
     (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
     Φ w₁ ∗ Φ w₂ ∗ Φ w₃ ∗ Φ w₄ ∗ Φ w₅ ⊢
       pwp S (nodeDec N) ∅ ⊥ E (knotPar w₁ w₂ w₃ w₄ w₅) (fun _ => iprop(True)) := by
@@ -550,7 +550,8 @@ theorem knot_safe (es' : List Exp) (σ' : State)
     ∀ e' ∈ es', NotStuck (e', σ') := by
   refine (pwp_adequacy_heap (S := NSet.univ) (d := nodeDec (I := Nat) (G := Unit) fun _ => True)
     (φ := fun _ => True) ?_ es' σ' hsteps).1
-  iapply knot_spec (Φ := intPayload) exists_not_mem nspace_subset_univ nspace_subset_univ
+  iapply knot_spec (Φ := intPayload) (N := fun _ => True) NSet.infinite_univ nspace_subset_univ
+    nspace_subset_univ
   isplitr
   · ipureintro; exact ⟨1, rfl⟩
   isplitr
@@ -565,7 +566,8 @@ theorem knotPar_safe (es' : List Exp) (σ' : State)
     ∀ e' ∈ es', NotStuck (e', σ') := by
   refine (pwp_adequacy_heap (S := NSet.univ) (d := nodeDec (I := Nat) (G := Unit) fun _ => True)
     (φ := fun _ => True) ?_ es' σ' hsteps).1
-  iapply knotPar_spec (Φ := intPayload) exists_not_mem nspace_subset_univ nspace_subset_univ
+  iapply knotPar_spec (Φ := intPayload) (N := fun _ => True) NSet.infinite_univ nspace_subset_univ
+    nspace_subset_univ
   isplitr
   · ipureintro; exact ⟨1, rfl⟩
   isplitr

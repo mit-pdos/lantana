@@ -371,7 +371,7 @@ variable {b : I} {D : (r : I) → U (Carrier KBase U r) → KProp I U} {P : Prog
   {Sw : Nat → Prop} {cs : List Nat} {Pay : Nat → Nat → KProp I U} {N : Name → Prop}
 
 /-- Allocation of the store, from its slots, over a domain that contains its names. -/
-theorem store_alloc [Stratified D] [PayFits b Pay] (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem store_alloc [Stratified D] [PayFits b Pay] (hN : NSet.Infinite N)
     {S E : NSet (IName I)} (hS : NSet.Subset (nspace b N) S) :
     iprop([∗list] c ∈ cs, slot b D P Sw cs Pay c) ⊢
       fupd S (dec D) E E (invP N (store b D P Sw cs Pay)) :=

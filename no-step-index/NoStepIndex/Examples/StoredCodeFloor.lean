@@ -493,7 +493,7 @@ theorem mkCounter_spec {X : Cfg I U → QProp I U} {E : NSet (IName I)} :
 closure captures the invariant's handle (rank `1 ≤ r`, in the context across `imodintro`) and needs
 no precondition; its body opens the invariant twice. -/
 theorem mkCounterInv_spec [RankLe (Rank.succ Rank.zero) r] (hzb : Rank.zero < b)
-    {N : Name → Prop} (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+    {N : Name → Prop} (hN : NSet.Infinite N)
     {X : Cfg I U → QProp I U} {E : NSet (IName I)} :
     ⊢ pwpAt b J X E hl(v(&mkCounterV) #())
       (fun g => isFun r b J g (fun _ => iprop(True)) (fun _ _ => iprop(True))) := by
@@ -630,8 +630,8 @@ variable [InvGS I QBase U] {r b : I} {J : QIface I U}
 and the main thread race on the cell: whichever closure the call reads, its specification is in
 the cell's invariant. -/
 theorem mainA_spec [RankLe (Rank.succ Rank.zero) r] (hrb : r < b)
-    {N Nc : Name → Prop} (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
-    (hNc : ∀ l : List Name, ∃ i, i ∉ l ∧ Nc i) :
+    {N Nc : Name → Prop} (hN : NSet.Infinite N)
+    (hNc : NSet.Infinite Nc) :
     ⊢ pwpAt b J ⊥ (cut b) hl(v(&mainAV) #()) (fun _ => iprop(True)) := by
   have hzb : Rank.zero < b := Rank.lt_of_le_of_lt (Rank.zero_le r) hrb
   hl_rec
@@ -689,7 +689,7 @@ theorem mainA_safe (es' : List Exp) (σ' : State)
     ∀ e' ∈ es', NotStuck (e', σ') :=
   (pwpAt_adequacy_noLabels (I := Nat) (b := 2) (φ := fun _ => True)
     (mainA_spec (r := 1) (J := ∅) (N := fun _ => True) (Nc := fun _ => True) Nat.one_lt_two
-      exists_not_mem exists_not_mem) es' σ' hsteps).1
+      NSet.infinite_univ NSet.infinite_univ) es' σ' hsteps).1
 
 /-! ### The boundary -/
 
@@ -745,7 +745,7 @@ theorem mkCaller_spec (hrb : r < b) {X : Cfg I U → QProp I U}
 /-- The caller is stored in a cell of the rank `Rank.succ r` (below the level `b`), whose
 content calls the content of the cell of rank `r`. -/
 theorem storeCaller_spec (hrb : Rank.succ r < b)
-    (hN' : ∀ l : List Name, ∃ i, i ∉ l ∧ N' i) {X : Cfg I U → QProp I U} {E : NSet (IName I)} :
+    (hN' : NSet.Infinite N') {X : Cfg I U → QProp I U} {E : NSet (IName I)} :
     isCell r b J Pre Post N l ⊢ pwpAt b J X E hl(v(&storeCallerV) #l)
       (fun v => iprop(∃ l' : Loc, ⌜v = hl_val(#l')⌝ ∗
         isCell (Rank.succ r) b J Pre Post N' l')) := by
@@ -952,8 +952,8 @@ theorem task_spec (hzb : Rank.zero < b) {Ny : Name → Prop} {x y : Loc} :
 after clearing the slot's handle (with it in the context the introduction fails), and its proof
 is `task_spec` as it is. -/
 theorem mainB_spec [RankLe (Rank.succ Rank.zero) r] (hrb : r < b)
-    {Ny Ns : Name → Prop} (hNy : ∀ l : List Name, ∃ i, i ∉ l ∧ Ny i)
-    (hNs : ∀ l : List Name, ∃ i, i ∉ l ∧ Ns i) :
+    {Ny Ns : Name → Prop} (hNy : NSet.Infinite Ny)
+    (hNs : NSet.Infinite Ns) :
     ⊢ pwpAt b J ⊥ (cut b) hl(v(&mainBV) #()) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   have hzb : Rank.zero < b := Rank.lt_of_le_of_lt (Rank.zero_le r) hrb
   hl_rec
@@ -1009,7 +1009,7 @@ theorem mainB_safe (es' : List Exp) (σ' : State)
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#())) :=
   pwpAt_adequacy_noLabels (I := Nat) (b := 2)
     (mainB_spec (r := 1) (J := ∅) (Ny := fun _ => True) (Ns := fun _ => True) Nat.one_lt_two
-      exists_not_mem exists_not_mem) es' σ' hsteps
+      NSet.infinite_univ NSet.infinite_univ) es' σ' hsteps
 
 end StoredCodeFloor
 end NoStepIndex

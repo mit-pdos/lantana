@@ -232,8 +232,8 @@ lock invariant is allocated; then `init` creates the queue (`init_spec_of_worker
 invariant whose tasks are against the interface of the program at the new queue, and forks the
 worker, a client (`pwp_worker`); the worker and the rest of the program (`client5_spec`) are each
 linked with the three implementations at once (`link5`). -/
-theorem main5_spec (hrb : r < b) (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧ Nq i)
-    (hNl : ∀ l : List Name, ∃ i, i ∉ l ∧ Nl i) :
+theorem main5_spec (hrb : r < b) (hNq : NSet.Infinite Nq)
+    (hNl : NSet.Infinite Nl) :
     ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&main5V) #()) (fun v => iprop(⌜result3 v⌝)) := by
   have hNlH : NSet.Subset (nspace r Nl) (cut b) := nspace_subset_cut hrb
   hl_rec
@@ -289,7 +289,7 @@ theorem main5_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&main5V) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → result3 v) :=
   pwpAt_adequacy_noLabels (I := Nat) (b := 1) (φ := result3)
-    (main5_spec (r := 0) Nat.zero_lt_one exists_not_mem_even exists_not_mem_odd) es' σ' hsteps
+    (main5_spec (r := 0) Nat.zero_lt_one NSet.infinite_even NSet.infinite_odd) es' σ' hsteps
 
 end TaskQueueWithLock
 end NoStepIndex

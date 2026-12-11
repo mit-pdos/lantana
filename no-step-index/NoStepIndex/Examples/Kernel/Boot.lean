@@ -166,7 +166,7 @@ theorem boot_wp_of [Stratified D] [PayFits 1 Pay] (hlink : SwtchLinked 1 D P Sw 
   imod HR with ⟨HR, Hs0, Hs1⟩
   -- the store: the schedulers' slots hold `tokA`, the processes' are given
   imod store_alloc (D := D) (P := P) (Sw := Sw) (cs := coopCs) (Pay := Pay) (E := coopDom)
-    (fun l => exists_not_mem l) hstore $$ [HA0 HA1 Hs0 Hs1] with #HS
+    (N := storeN) NSet.infinite_univ hstore $$ [HA0 HA1 Hs0 Hs1] with #HS
   · isplitl [HA0]
     · iright; iexact HA0
     isplitl [HA1]
@@ -206,8 +206,10 @@ theorem boot_wp [Stratified D] [PayFits 1 Pay] (hP : Contains P (schedCode sw)) 
   iapply boot_wp_of hlink hσ (R := iprop(stInv stateN 0 ∗ stInv stateN 1))
     (boot_spec hP hSw hK (Nst := stateN))
   iframe Hcells
-  imod stInv_alloc (D := D) (E := coopDom) (fun l => exists_not_mem l) hst 0 $$ Hb0 with #HI0
-  imod stInv_alloc (D := D) (E := coopDom) (fun l => exists_not_mem l) hst 1 $$ Hb1 with #HI1
+  imod stInv_alloc (D := D) (E := coopDom) (Nst := stateN) NSet.infinite_univ hst 0 $$ Hb0
+    with #HI0
+  imod stInv_alloc (D := D) (E := coopDom) (Nst := stateN) NSet.infinite_univ hst 1 $$ Hb1
+    with #HI1
   imodintro
   iframe HI0 HI1
   iapply Hslots $$ HI0 HI1

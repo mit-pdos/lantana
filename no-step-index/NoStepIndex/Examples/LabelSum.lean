@@ -99,8 +99,8 @@ theorem savedProp_lookup [HasRank P r] {i : Name} :
 /-- One update allocates a saved proposition for `P` at a fresh name `(r, i)` of `N₀`, and the
 lookup invariant of `(r, i)` in `N`: the label of the second library names the first, in one
 world. -/
-theorem savedProp_lookup_alloc [HasRank P r] (hN₀ : ∀ l : List Name, ∃ i, i ∉ l ∧ N₀ i)
-    (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hS₀ : NSet.Subset (nspace r N₀) S)
+theorem savedProp_lookup_alloc [HasRank P r] (hN₀ : NSet.Infinite N₀)
+    (hN : NSet.Infinite N) (hS₀ : NSet.Subset (nspace r N₀) S)
     (hS : NSet.Subset (nspace r N) S) :
     ⊢ fupd S (dec D) E E
       iprop(∃ i, savedProp (r, i) P ∗ invU N r (LabelIn.inj (LookupU.lookup i))) := by
@@ -149,7 +149,7 @@ instance hasRank_savedLookupGfp_lookup {i : Name} {t : I} [e : RankEq (Rank.succ
 `Rank.succ r` (and at no rank `≤ r`, since it reads the tags of rank `r`), so a saved proposition
 of rank `Rank.succ r` holds it. -/
 theorem savedProp_lookup_gfp {i : Name}
-    (hN₀ : ∀ l : List Name, ∃ i, i ∉ l ∧ N₀ i) (hS₀ : NSet.Subset (nspace (Rank.succ r) N₀) S) :
+    (hN₀ : NSet.Infinite N₀) (hS₀ : NSet.Subset (nspace (Rank.succ r) N₀) S) :
     ⊢ fupd S (dec (savedLookupGfp (B := B))) E E
       iprop(∃ k, ⌜nspace (Rank.succ r) N₀ k⌝ ∗
         savedProp k (savedLookupGfp (B := B) r (LabelIn.inj (LookupU.lookup i)))) :=
@@ -193,7 +193,7 @@ and a saved proposition, and close a lookup through the tag of the saved predica
 example (D : (r : I) → ThreeU A (Carrier B (ThreeU A) r) → IProp I B (ThreeU A))
     [(threeBlock A).IsFixedPoint D] {S E : NSet (IName I)} {N : Name → Prop} {r : I}
     (Φ : A → IProp I B (ThreeU A)) [∀ a, HasRank (Φ a) r] (P : IProp I B (ThreeU A))
-    [HasRank P r] (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+    [HasRank P r] (hN : NSet.Infinite N)
     (hS : NSet.Subset (nspace r N) S) :
     ⊢ fupd S (dec D) E E iprop(∃ k k', savedPred k Φ ∗ savedProp k' P ∗
       ∃ i, ⌜k = (r, i)⌝ ∗ D r (LabelIn.inj (LookupU.lookup i))) := by

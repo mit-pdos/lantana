@@ -476,7 +476,7 @@ variable {S : NSet (IName I)} [InvGS I QBase U] {r : I} {N : Name → Prop} {J :
 /-- The ghost allocation of a queue: the raw resources of `q` give the handle of the queue with
 tasks against any ambient interface `J` that preserves fitting at `r`, over any domain that
 contains the names of the lock invariant (`LockedQueue.isQueue_alloc`). -/
-theorem isQueue_alloc (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem isQueue_alloc (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) {E : NSet (IName I)} {q : Val} :
     queueRaw q ⊢ fupd S (dec InvGS.interp) E E (isQueue r N q J) := by
   iintro ⟨%l, %c, %hq, H⟩
@@ -769,7 +769,7 @@ worker is client code (`pwp_worker`), linked with the implementations into a clo
 (`J₀ = ∅`, `X = ⊥`); at other `J₀` and `X`, a closed judgment is moved by `pwpAt_mono`. -/
 theorem init_spec_of_worker {J : Val → QIface I U} [∀ q, (J q).FitsAt r] {J₀ : QIface I U}
     {X : Cfg I U → QProp I U} {E : NSet (IName I)} {Φ : Val → QProp I U}
-    (h : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+    (h : r < b) (hN : NSet.Infinite N) :
     iprop(∀ q, isQueue (U := U) r N q (J q) -∗
         pwpAt b J₀ X (cut b) hl(v(&workerV) v(&q)) (fun _ => iprop(True)) ∗ Φ q) ⊢
       pwpAt b J₀ X E hl(v(&initV) #()) Φ := by
@@ -838,7 +838,7 @@ theorem QueueKit.init_spec (K : QueueKit I U r b) :
 /-- The kit of the queue, of rank `r`, in the namespace `N`, for closed programs at a level `b`
 above `r`: its handle, `init_spec_of_worker` with tasks against the interface of the queue alone,
 and `queue_link`. -/
-def queueKit (h : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) : QueueKit I U r b where
+def queueKit (h : r < b) (hN : NSet.Infinite N) : QueueKit I U r b where
   handle q := isQueue r N q (queueIface r q)
   persistent _ := inferInstance
   init _ := init_spec_of_worker (J := queueIface r) h hN
@@ -847,7 +847,7 @@ def queueKit (h : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) : Queu
 /-- Creating a queue with its worker, for one queue linked alone, at every level above `r`:
 `QueueKit.init_spec` at the kit of the queue (`init_spec_of_worker` with tasks against the
 interface of the queue, the worker linked alone). -/
-theorem init_spec (h : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+theorem init_spec (h : r < b) (hN : NSet.Infinite N) :
     ⊢ pwpAt b ∅ ⊥ (cut b) hl(v(&initV) #())
       (fun q => isQueue (U := U) r N q (queueIface r q)) :=
   (queueKit h hN).init_spec

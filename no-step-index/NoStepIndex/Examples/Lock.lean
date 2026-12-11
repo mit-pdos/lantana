@@ -252,7 +252,7 @@ variable {S E : NSet (IName I)} {D : (r : I) → U (Carrier QBase U r) → QProp
   {N : Name → Prop} {c : Loc} [HasRank P r]
 
 /-- Allocation of the lock invariant over the cell `c`, from its body. -/
-theorem lockInv_alloc (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem lockInv_alloc (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) :
     iprop(c ↦ hl_val(#true) ∨ (c ↦ hl_val(#false) ∗ P)) ⊢
       fupd S (dec D) E E (invP N (lockBody c P)) :=
@@ -280,7 +280,7 @@ theorem newLock_spec {d : Label I QBase U → QProp I U} {J : Iface (QProp I U) 
 
 /-- Creating a lock, the ghost step: the free cell `c` and the resource `P` give the lock `#c`
 of rank `r` in the namespace `N`. It may come after all the components of a program exist. -/
-theorem isLock_alloc (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem isLock_alloc (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) :
     iprop(c ↦ hl_val(#false) ∗ P) ⊢ fupd S (dec D) E E (isLock r N hl_val(#c) P) := by
   iintro ⟨Hc, HP⟩
@@ -518,7 +518,7 @@ theorem client_linked [HasRank (counterRes (U := U) c) r] (hr : r₀ ≤ r) (hrb
 namespace `N`: allocate the counter and the lock cell, allocate the lock invariant (its body
 mentions the counter, allocated before it), and run the client part, verified at the level
 `r₀ ≤ r` and linked with the lock (`client_linked`). -/
-theorem main_spec (hr : r₀ ≤ r) (hrb : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+theorem main_spec (hr : r₀ ≤ r) (hrb : r < b) (hN : NSet.Infinite N) :
     ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&mainV) #())
       (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   have hNS : NSet.Subset (nspace r N) (cut b) := nspace_subset_cut hrb
@@ -579,7 +579,7 @@ theorem client_same_world [HasRank (counterRes (U := U) c) r] (hr : r < b) :
 /-- The main program returns `#()`, at the level `b`: the lock invariant, of rank `r < b`, is
 allocated at `b`, and the client part is linked with the lock at that level
 (`client_same_world`). -/
-theorem main_spec_same_world (hr : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+theorem main_spec_same_world (hr : r < b) (hN : NSet.Infinite N) :
     ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&mainV) #())
       (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   hl_rec
@@ -615,7 +615,7 @@ theorem lock_client_safe (es' : List Exp) (σ' : State)
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#())) :=
   pwpAt_adequacy_noLabels (I := Nat) (b := 2)
     (main_spec (r₀ := 0) (r := 1) (N := fun _ => True) (Nat.zero_le 1) Nat.one_lt_two
-      exists_not_mem) es' σ' hsteps
+      NSet.infinite_univ) es' σ' hsteps
 
 /-! ## The pass-through: the lock stays in the residual interface of another link -/
 

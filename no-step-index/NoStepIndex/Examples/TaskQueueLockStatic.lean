@@ -280,7 +280,7 @@ higher master invariant. The two implementations are each stated for every ambie
 (`queueLib_implements`, `lockLib_implements`), here at the union; they have different names and
 different handles, and are combined by `Implements.union` in `CallSpec.pwpAt_link_union_names`. -/
 theorem qlLib_link (hl : rl ≤ r) (hb : Rank.succ r < b)
-    (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧ Nq i) (hNl : ∀ l : List Name, ∃ i, i ∉ l ∧ Nl i)
+    (hNq : NSet.Infinite Nq) (hNl : NSet.Infinite Nl)
     {e : Exp} {Φ : Val → QProp I U} :
     iprop(queueFam r Nq Mq γq (qlLibIface r γq γl Res) ∗ lockFam rl Nl Ml γl Res) ∗
       pwpAt r (qlLibIface r γq γl Res) ⊥ (cut r) e Φ ⊢ pwpAt b ∅ ⊥ (cut b) e Φ :=
@@ -302,8 +302,8 @@ the two libraries is a closed program at every level `b` above `Rank.succ r`: al
 master invariants (`queueFam_alloc`, with tasks against the union; `lockFam_alloc`) and link
 (`qlLib_link`). -/
 theorem qlLib_closed (hl : rl ≤ r) (hb : Rank.succ r < b)
-    (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧ Nq i) (hMq : ∀ l : List Name, ∃ i, i ∉ l ∧ Mq i)
-    (hNl : ∀ l : List Name, ∃ i, i ∉ l ∧ Nl i) (hMl : ∀ l : List Name, ∃ i, i ∉ l ∧ Ml i)
+    (hNq : NSet.Infinite Nq) (hMq : NSet.Infinite Mq)
+    (hNl : NSet.Infinite Nl) (hMl : NSet.Infinite Ml)
     {e : Exp} {Φ : Val → QProp I U} :
     tokAuth γq [] ∗ tokAuth γl [] ∗ pwpAt r (qlLibIface r γq γl Res) ⊥ (cut r) e Φ ⊢
       pwpAt b ∅ ⊥ (cut b) e Φ := by
@@ -344,7 +344,7 @@ theorem main3S_safe (es' : List Exp) (σ' : State)
   ihave ⟨-, Hl⟩ := TokenG.tokFree_take (γ := 1) (γs := [0]) (by decide) $$ Hfree
   iapply qlLib_closed (r := 1) (Res := counterTab) (Nq := fun _ => True) (Mq := fun _ => True)
     (Nl := fun _ => True) (Ml := fun _ => True) (Rank.zero_le 1) (Nat.lt_succ_self 2)
-    exists_not_mem exists_not_mem exists_not_mem exists_not_mem
+    NSet.infinite_univ NSet.infinite_univ NSet.infinite_univ NSet.infinite_univ
   isplitl [Hq]
   · iexact Hq
   isplitl [Hl]

@@ -270,7 +270,7 @@ theorem hasRank_slotInv (N : Name → Prop) (s : Loc) : HasRank (slotInv P N s) 
 variable {P} {N : Name → Prop} {S E : NSet (IName I)} {kb : K} {fb : Foot}
 
 /-- Allocation of the slot invariant from its body. -/
-theorem slotInv_alloc (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem slotInv_alloc (hN : NSet.Infinite N)
     (hS : NSet.Subset (nspace a N) S) {s : Loc} :
     P.slotBody s ⊢ fupd S (dec D) E E (slotInv P N s) :=
   invP_alloc (D := D) hN hS
@@ -446,7 +446,7 @@ theorem slotInv_init (hb : P.machine.ReturningPeer (kb, fb)) (hfb : ⊢ P.own fb
     s ↦ P.enc kb ⊢ fupd NSet.univ (dec D) NSet.univ NSet.univ
       (slotInv P (fun _ => True) s) := by
   iintro Hs
-  iapply slotInv_alloc (D := D) exists_not_mem nspace_subset_univ
+  iapply slotInv_alloc (D := D) (N := fun _ => True) NSet.infinite_univ nspace_subset_univ
   iexists kb
   isplitl [Hs]
   · iexact Hs

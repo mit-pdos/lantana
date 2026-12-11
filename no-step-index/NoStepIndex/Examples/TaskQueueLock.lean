@@ -253,8 +253,8 @@ lock invariant is allocated (`isLock_alloc`); then `init` creates the queue
 (`init_spec_of_worker`), with its invariant whose tasks are against the union of the two
 interfaces at the new queue, and forks the worker, a client (`pwp_worker`), linked; the rest is
 the client (`client3_spec`), linked. -/
-theorem main3_of_link (hrb : r < b) (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧ Nq i)
-    (hNl : ∀ l : List Name, ∃ i, i ∉ l ∧ Nl i)
+theorem main3_of_link (hrb : r < b) (hNq : NSet.Infinite Nq)
+    (hNl : NSet.Infinite Nl)
     (link : ∀ (q l : Val) (c : Loc) [HasRank (counterRes (U := U) c) r] (e : Exp)
       (Φ : Val → QProp I U),
       iprop(isQueue r Nq q (qlIface r q l c) ∗ isLock r Nl l (counterRes (U := U) c)) ∗
@@ -304,15 +304,15 @@ theorem main3_of_link (hrb : r < b) (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧
 /-- **The main program, linked simultaneously.** A closed judgment at every level `b` above the
 rank `r` of the queue and the lock: `main3_of_link` with `link_union` (for the worker and for the
 rest of the program). -/
-theorem main3_spec (hrb : r < b) (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧ Nq i)
-    (hNl : ∀ l : List Name, ∃ i, i ∉ l ∧ Nl i) :
+theorem main3_spec (hrb : r < b) (hNq : NSet.Infinite Nq)
+    (hNl : NSet.Infinite Nl) :
     ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&main3V) #()) (fun v => iprop(⌜result3 v⌝)) :=
   main3_of_link hrb hNq hNl fun _ _ _ _ _ _ => link_union hrb
 
 /-- **The main program, linked sequentially.** The same closed judgment, from the same client
 proofs: `main3_of_link` with `link_seq`. -/
-theorem main3_spec_seq (hrb : r < b) (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧ Nq i)
-    (hNl : ∀ l : List Name, ∃ i, i ∉ l ∧ Nl i) :
+theorem main3_spec_seq (hrb : r < b) (hNq : NSet.Infinite Nq)
+    (hNl : NSet.Infinite Nl) :
     ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&main3V) #()) (fun v => iprop(⌜result3 v⌝)) :=
   main3_of_link hrb hNq hNl fun _ _ _ _ _ _ => link_seq hrb
 
@@ -329,7 +329,7 @@ theorem main3_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&main3V) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → result3 v) :=
   pwpAt_adequacy_noLabels (I := Nat) (b := 1) (φ := result3)
-    (main3_spec_seq (r := 0) Nat.zero_lt_one exists_not_mem_even exists_not_mem_odd) es' σ'
+    (main3_spec_seq (r := 0) Nat.zero_lt_one NSet.infinite_even NSet.infinite_odd) es' σ'
     hsteps
 
 /-! ## Larger worlds and other decoders -/
@@ -340,8 +340,8 @@ variable [InvGS I QBase U] {r b : I} {Nq Nl : Name → Prop}
 
 /-- The main program at every level above the rank of its two components, against every
 interface and at every hypothesis: `main3_spec`, moved by the rule for levels (`pwpAt_mono`). -/
-theorem main3_spec_cut (hrb : r < b) (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧ Nq i)
-    (hNl : ∀ l : List Name, ∃ i, i ∉ l ∧ Nl i) {J : QIface I U} {X : Cfg I U → QProp I U} :
+theorem main3_spec_cut (hrb : r < b) (hNq : NSet.Infinite Nq)
+    (hNl : NSet.Infinite Nl) {J : QIface I U} {X : Cfg I U → QProp I U} :
     ⊢ pwpAt b J X (cut b) hl(v(&main3V) #()) (fun v => iprop(⌜result3 v⌝)) :=
   (main3_spec hrb hNq hNl).trans (pwpAt_mono Rank.le_rfl (Iface.empty_le J) (NSet.Subset.refl _))
 
@@ -352,7 +352,7 @@ the cut at `b`, against every interface and at every hypothesis (`pwp_weaken_cut
 statement is in the raw layer, since its decoder is not the development's. -/
 theorem main3_spec_dec {D' : (r : I) → U (Carrier QBase U r) → QProp I U} (hrb : r < b)
     (hD : ∀ s, s < b → ∀ u, InvGS.interp s u ⊣⊢ D' s u)
-    (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧ Nq i) (hNl : ∀ l : List Name, ∃ i, i ∉ l ∧ Nl i)
+    (hNq : NSet.Infinite Nq) (hNl : NSet.Infinite Nl)
     {J : QIface I U} {X : Cfg I U → QProp I U} :
     ⊢ pwp (cut b) (dec D') J X (cut b) hl(v(&main3V) #()) (fun v => iprop(⌜result3 v⌝)) :=
   (main3_spec hrb hNq hNl).trans
@@ -383,9 +383,9 @@ base camera of the queue), one update allocates a saved proposition for `P` at a
 `(r₀, i)` and the lookup invariant of `(r₀, i)`, whose label names the saved proposition
 (`savedProp_lookup_alloc`); then the program runs (`main3_spec`) at the same level `b`, with its
 own native invariants of rank `r > r₀`; at the end both label resources are still there. -/
-theorem main3_labels (hr : r₀ < r) (hrb : r < b) (hN₀ : ∀ l : List Name, ∃ i, i ∉ l ∧ N₀ i)
-    (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧ Nq i)
-    (hNl : ∀ l : List Name, ∃ i, i ∉ l ∧ Nl i) :
+theorem main3_labels (hr : r₀ < r) (hrb : r < b) (hN₀ : NSet.Infinite N₀)
+    (hN : NSet.Infinite N) (hNq : NSet.Infinite Nq)
+    (hNl : NSet.Infinite Nl) :
     ⊢ pwpAt b (∅ : QIface I SavedLookupU) ⊥ (cut b) hl(v(&main3V) #())
       (fun v => iprop(⌜result3 v⌝ ∗ ∃ i, savedProp (r₀, i) P ∗
         invU N r₀ (LabelIn.inj (LookupU.lookup i)))) := by
@@ -422,8 +422,8 @@ theorem main3_safe_labels (es' : List Exp) (σ' : State)
   iapply pwp_wand
   isplitl []
   · iapply main3_labels (r₀ := 0) (r := 1) (P := iprop(True)) (N₀ := fun _ => True)
-      (N := fun _ => True) Nat.zero_lt_one Nat.one_lt_two exists_not_mem exists_not_mem
-      exists_not_mem_even exists_not_mem_odd
+      (N := fun _ => True) Nat.zero_lt_one Nat.one_lt_two NSet.infinite_univ NSet.infinite_univ
+      NSet.infinite_even NSet.infinite_odd
   iintro %v ⟨%hv, -⟩
   ipureintro
   exact hv

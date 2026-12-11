@@ -670,8 +670,8 @@ theorem invU_lookup₂_acc [HasRank P r] {i₀ i₁ : Name} (hS : NSet.Subset (n
 
 /-- Store `P` under a fresh name `(r, i₀)` of `N₀` (the native label of an invariant), allocate
 the lookup invariant of `(r, i₀)` from a second copy of `P`, open it, use `P`, close it. -/
-example [HasRank P r] (hN₀ : ∀ l : List Name, ∃ i, i ∉ l ∧ N₀ i)
-    (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hS₀ : NSet.Subset (nspace r N₀) S)
+example [HasRank P r] (hN₀ : NSet.Infinite N₀)
+    (hN : NSet.Infinite N) (hS₀ : NSet.Subset (nspace r N₀) S)
     (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
     P ∗ P ∗ (P -∗ P ∗ R) ⊢ fupd S (dec D) E E R := by
   iintro ⟨HP₀, HP, Huse⟩
@@ -694,8 +694,8 @@ example [HasRank P r] (hN₀ : ∀ l : List Name, ∃ i, i ∉ l ∧ N₀ i)
 /-- The same through a chain of two lookups: `(r, i₀)` stores `P`, `(r, i₁)` is the lookup of
 `(r, i₀)` (allocated from a second copy of `P`), and the lookup invariant of `(r, i₁)` is
 allocated from a third copy. -/
-example [HasRank P r] (hN₀ : ∀ l : List Name, ∃ i, i ∉ l ∧ N₀ i)
-    (hN₁ : ∀ l : List Name, ∃ i, i ∉ l ∧ N₁ i) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+example [HasRank P r] (hN₀ : NSet.Infinite N₀)
+    (hN₁ : NSet.Infinite N₁) (hN : NSet.Infinite N)
     (hS₀ : NSet.Subset (nspace r N₀) S) (hS₁ : NSet.Subset (nspace r N₁) S)
     (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
     P ∗ P ∗ P ∗ (P -∗ P ∗ R) ⊢ fupd S (dec D) E E R := by
@@ -739,7 +739,7 @@ variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {S E : NSet (IName I)} {N 
 `(r, i)` of `N` registered with the lookup of `(r, i)` itself. The name-dependent allocation
 establishes the body `lookupGfp r (lookup i)` after the tag is known, from the tag alone
 (`lookupGfp_self_cycle`). -/
-theorem selfLookup_alloc_gfp (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem selfLookup_alloc_gfp (hN : NSet.Infinite N)
     (hS : NSet.Subset (nspace r N) S) :
     ⊢ fupd S (dec (lookupGfp (B := B))) E E
       iprop(∃ i, ⌜N i⌝ ∗ Registry.tag (r, i) ⟨r, .inr (.lookup i)⟩) := by
@@ -751,7 +751,7 @@ theorem selfLookup_alloc_gfp (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
 /-- So at the least interpretation the premise of the self-referential allocation is derivable
 from no valid ghost state: allocating with it, then opening the new name, gives a masked update to
 `False`, which is refuted by adequacy (`fupd_soundness`). -/
-theorem not_selfLookup_alloc_lfp {b : B} (hb : ✓ b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+theorem not_selfLookup_alloc_lfp {b : B} (hb : ✓ b) (hN : NSet.Infinite N) :
     ¬(Pred.ownM (World.base b : World I B LookupU) ⊢
       ∀ i, ⌜N i⌝ -∗ Registry.tag (r, i) ⟨r, .inr (.lookup i)⟩ -∗
         lookupLfp r (.lookup i)) := by

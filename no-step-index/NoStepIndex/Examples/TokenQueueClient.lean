@@ -243,7 +243,7 @@ table's interface alone. The queue and its worker are created first (`init_spec`
 then the lock `lk` and its cell; the closures are created after all of them and capture their
 handles (`decr_create`, `helper_create`); both are put into the queue (`put_spec`), and `wait`
 returns the flag once it is `1`. -/
-theorem mainT_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (n : Int) :
+theorem mainT_spec (hr : Rank.zero < r) (hN : NSet.Infinite N) (n : Int) :
     ⊢ pwpAt r (fnIface (U := U) r γ tPre tPost) ⊥ (cut r) hl(v(&mainTV) #n)
       (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
   have h0 : NSet.Subset (nspace Rank.zero N) (cut r) := nspace_subset_cut hr
@@ -345,7 +345,7 @@ theorem mainT_safe (n : Int) (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainTV) #n)], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#1)) :=
   fn_adequacy (r := 1) tPre tPost (φ := fun v => v = hl_val(#1))
-    (mainT_spec (N := fun _ => True) Nat.zero_lt_one exists_not_mem n) es' σ' hsteps
+    (mainT_spec (N := fun _ => True) Nat.zero_lt_one NSet.infinite_univ n) es' σ' hsteps
 
 end TokenQueueClient
 end NoStepIndex

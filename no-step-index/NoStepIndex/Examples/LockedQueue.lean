@@ -220,7 +220,7 @@ variable {r N} {S E : NSet (IName I)} {D : (r : I) → U (Carrier QBase U r) →
 /-- **The allocation** of a queue, a ghost step: the free lock cell `l` and the cell `c` with the
 empty list give the handle of the queue `(#l, #c)`, whatever its elements, over every domain that
 contains the names of the lock (`Lock.isLock_alloc` over the empty content). -/
-theorem isQueue_alloc (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem isQueue_alloc (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) {l c : Loc} :
     iprop(l ↦ hl_val(#false) ∗ c ↦ listVal []) ⊢
       fupd S (dec D) E E (isQueue r N hl_val((#l, #c)) T) := by
@@ -287,7 +287,7 @@ queue and gives the judgment of the forked worker (at the mask `S` and the hypot
 `X`) and the postcondition. The fork is not in tail position (`fork (worker q); q`):
 `pwp_fork_hyp_reshape` keeps the forked thread at `X`. -/
 theorem init_spec_of_worker {T : Val → Val → QProp I U} [∀ q t, HasRank (T q t) r]
-    (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hNS : NSet.Subset (nspace r N) S) :
+    (hN : NSet.Infinite N) (hNS : NSet.Subset (nspace r N) S) :
     iprop(∀ q, isQueue r N q (T q) -∗
         (X (S, hl(v(&workerV) v(&q)), fun _ => iprop(True)) ∨
           pwp S (dec D) J X S hl(v(&workerV) v(&q)) (fun _ => iprop(True))) ∗ Φ q) ⊢

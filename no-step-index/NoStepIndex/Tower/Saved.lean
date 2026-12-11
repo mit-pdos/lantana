@@ -103,7 +103,7 @@ theorem savedProp_rank [HasRank P r] : savedProp k P (r := r) ⊢ ⌜r = k.1⌝ 
 
 /-- Allocation: a fresh saved proposition for `P` in the namespace `N` of rank `r` (the rank
 found for `P`), over any domain `S` that contains it, at any mask. -/
-theorem savedProp_alloc [SavedDec D] [HasRank P r] (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem savedProp_alloc [SavedDec D] [HasRank P r] (hN : NSet.Infinite N)
     (hS : NSet.Subset (nspace r N) S) :
     ⊢ fupd S (dec D) E E iprop(∃ k, ⌜nspace r N k⌝ ∗ savedProp k P (r := r)) :=
   (SavedDec.dec_saved r (repr r P)).trans <|
@@ -153,7 +153,7 @@ theorem savedPred_rank [∀ a, HasRank (Φ a) r] : savedPred k Φ (r := r) ⊢ �
 /-- Allocation: a fresh saved predicate for `Φ` in the namespace `N` of rank `r` (the rank found
 for the `Φ a`), over any domain `S` that contains it, at any mask. -/
 theorem savedPred_alloc [SavedPredDec A D] [∀ a, HasRank (Φ a) r]
-    (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hS : NSet.Subset (nspace r N) S) :
+    (hN : NSet.Infinite N) (hS : NSet.Subset (nspace r N) S) :
     ⊢ fupd S (dec D) E E iprop(∃ k, ⌜nspace r N k⌝ ∗ savedPred k Φ (r := r)) :=
   (SavedPredDec.dec_savedPred r fun a => repr r (Φ a)).trans <|
     inv_alloc (S := S) (d := dec D) (E := E) (N := nspace r N)

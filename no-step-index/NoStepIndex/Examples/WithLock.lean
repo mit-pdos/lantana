@@ -423,7 +423,7 @@ theorem client_linked [HasRank (counterRes (U := U) c) r] (hrb : r < b) :
 /-- The main program returns `#()`, at every level `b` above the rank `r` of a lock in the
 namespace `N`: allocate the counter and the lock cell, allocate the lock invariant, and run the
 client part, linked with the implementation of `withLock` (`client_linked`). -/
-theorem main_spec (hrb : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+theorem main_spec (hrb : r < b) (hN : NSet.Infinite N) :
     ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&mainV) #())
       (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   have hNS : NSet.Subset (nspace r N) (cut b) := nspace_subset_cut hrb
@@ -458,7 +458,7 @@ theorem withLock_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#())) :=
   pwpAt_adequacy_noLabels (I := Nat) (b := 2)
-    (main_spec (r := 1) (N := fun _ => True) Nat.one_lt_two exists_not_mem) es' σ' hsteps
+    (main_spec (r := 1) (N := fun _ => True) Nat.one_lt_two NSet.infinite_univ) es' σ' hsteps
 
 end WithLock
 end NoStepIndex

@@ -253,7 +253,7 @@ variable [InvGS I QBase U] {s b : I} {N : Name → Prop} {J : QIface I U} {f : V
 (`newLock_spec`, then the invariant by `isLock_alloc`, at `b`) and uses it through its direct
 handle (`crit_isLock`), against every interface `J` that keeps the names of the lock. -/
 theorem newCrit_spec [HasRank P s] [J.Composable] [J.PersFrame] [J.KeepsNames (nspace s N)]
-    (h : s < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+    (h : s < b) (hN : NSet.Infinite N) :
     P ∗ (P -∗ pwpAt b J ⊥ (cut b) hl(v(&f) #()) (fun _ => P)) ⊢
       pwpAt b J ⊥ (cut b) hl(v(&newCritV) v(&f)) (fun _ => iprop(True)) := by
   iintro ⟨HP, Hf⟩
@@ -276,7 +276,7 @@ theorem newCrit_spec [HasRank P s] [J.Composable] [J.PersFrame] [J.KeepsNames (n
 below `r` and runs a critical section of it: `newCrit_spec` at the interface of the queue
 library, which keeps the names of the lock (`keepsNames_queueLib`). The lock is created by the
 task, at run time, with no interface for it. -/
-example {r : I} {γ : Nat} [HasRank P s] (h : s < r) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+example {r : I} {γ : Nat} [HasRank P s] (h : s < r) (hN : NSet.Infinite N) :
     P ∗ (P -∗ pwpAt r (queueLibIface r γ) ⊥ (cut r) hl(v(&f) #()) (fun _ => P)) ⊢
       taskWp r (queueLibIface r γ) newCritV f :=
   haveI := keepsNames_queueLib (U := U) (γ := γ) (nspace_subset_cut (N := N) h)
@@ -516,7 +516,7 @@ theorem mainSlot_safe (es' : List Exp) (σ' : State)
   ihave ⟨-, Hl⟩ := TokenG.tokFree_take (γ := 1) (γs := [0]) (by decide) $$ Hfree
   iapply qlLib_closed (r := 1) (rl := 1) (Res := slotTab 1 0) (Nq := fun _ => True)
     (Mq := fun _ => True) (Nl := fun _ => True) (Ml := fun _ => True) (Rank.le_rfl)
-    (Nat.lt_succ_self 2) exists_not_mem exists_not_mem exists_not_mem exists_not_mem
+    (Nat.lt_succ_self 2) NSet.infinite_univ NSet.infinite_univ NSet.infinite_univ NSet.infinite_univ
   isplitl [Hq]
   · iexact Hq
   isplitl [Hl]
@@ -651,7 +651,7 @@ theorem mainBoth_safe (es' : List Exp) (σ' : State)
   ihave ⟨-, Hl⟩ := TokenG.tokFree_take (γ := 1) (γs := [0]) (by decide) $$ Hfree
   iapply qlLib_closed (r := 1) (rl := 1) (Res := bothTab 1 0) (Nq := fun _ => True)
     (Mq := fun _ => True) (Nl := fun _ => True) (Ml := fun _ => True) (Rank.le_rfl)
-    (Nat.lt_succ_self 2) exists_not_mem exists_not_mem exists_not_mem exists_not_mem
+    (Nat.lt_succ_self 2) NSet.infinite_univ NSet.infinite_univ NSet.infinite_univ NSet.infinite_univ
   isplitl [Hq]
   · iexact Hq
   isplitl [Hl]

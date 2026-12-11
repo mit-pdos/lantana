@@ -276,7 +276,7 @@ variable {S : NSet (IName I)} {D : (r : I) → U (Carrier SlotBase U r) → SPro
   {N : Name → Prop} {s : Loc}
 
 /-- Allocation of the slot invariant from its body. -/
-theorem slotInv_alloc (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem slotInv_alloc (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace Rank.zero N) S) {E : NSet (IName I)} {J : Pkt → Prop} :
     slotBody (I := I) (U := U) s J ⊢ fupd S (dec D) E E (slotInv N s J) :=
   invP_alloc (D := D) hN hNS
@@ -539,7 +539,7 @@ theorem good_le_rel_good (hNS : NSet.Subset (nspace Rank.zero N) S) :
 
 /-- The contract under the invariant is below the contextual one, for every candidate: allocate
 the invariant from the owned slot and a parked member of `J`. -/
-theorem rel_le_ctx (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem rel_le_ctx (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace Rank.zero N) S) (J : Pkt → Prop) :
     Rel S D N s J ≤ Ctx S D s J := by
   intro p hp v hv
@@ -556,18 +556,18 @@ theorem rel_le_ctx (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
 
 /-- The sandwich: membership in the stored class is exactly the weakest precondition under the
 invariant itself. -/
-theorem rel_good_eq_good (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem rel_good_eq_good (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace Rank.zero N) S) : Rel S D N s Good = Good :=
   anchored_good.eq_of_le_of_le_apply antitone_ctx (good_le_rel_good hNS) (rel_le_ctx hN hNS Good)
 
 /-- The two contracts agree on the class. -/
-theorem rel_good_eq_ctx_good (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem rel_good_eq_ctx_good (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace Rank.zero N) S) : Rel S D N s Good = Ctx S D s Good :=
   (rel_good_eq_good hN hNS).trans good_eq_ctx_good
 
 /-- The exact unfolding of the body: the invariant states, of the stored continuation, its
 weakest precondition under that very invariant, with no later. -/
-theorem slotBody_good_unfold (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem slotBody_good_unfold (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace Rank.zero N) S) :
     slotBody s Good ⊣⊢ (iprop(∃ q : Pkt, s ↦ q.code ∗ ⌜⊢ slotInv N s Good -∗
       pwp S (dec D) ∅ ⊥ S hl(v(&q.code) #s) (fun _ => iprop(True))⌝) : SProp I U) := by
@@ -617,7 +617,7 @@ theorem rel_relay_succ (hNS : NSet.Subset (nspace Rank.zero N) S) {J : Pkt → P
 
 /-- Uniqueness, for this family: a fixed point of `Rel` that contains `ret` is `Good`. One
 inclusion is `J = Rel J ≤ Ctx J ≤ Ctx Tests = Good`; the other is by induction on the relays. -/
-theorem eq_good_of_eq_rel (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem eq_good_of_eq_rel (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace Rank.zero N) S) {J : Pkt → Prop} (hJ : J = Rel S D N s J)
     (hret : J .ret) : J = Good := by
   refine Lattice.le_antisymm ?_ ?_
@@ -640,7 +640,7 @@ theorem eq_good_of_eq_rel (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
 invariant for `J`, then in every state reached from the slot holding a member of `J`, the slot
 holds the code of a member of `J`. (Allocate the invariant, run, reopen it at the final state and
 compare its content with the heap.) -/
-theorem slotInv_adequacy (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem slotInv_adequacy (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace Rank.zero N) S) {J : Pkt → Prop} {e : Exp}
     {Φ : Val → SProp I U} {x : Pkt} {w : Val} {es' : List Exp} {σ' : State}
     (he : ⊢ slotInv N s J -∗ pwp S (dec D) ∅ ⊥ S e Φ) (hx : J x)
@@ -681,7 +681,7 @@ theorem retCode_ne_relayCode_zero : retCode ≠ relayCode 0 := by
   cases h
 
 /-- Under the invariant for `{ret}`, `relay 1` does not run: it deposits `relay 0`. -/
-theorem not_rel_tests_relay_one (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem not_rel_tests_relay_one (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace Rank.zero N) S) : ¬Rel S D N s Tests (.relay 1) := fun h => by
   obtain ⟨q, hq, hcode⟩ := slotInv_adequacy (x := .ret) hN hNS h rfl
     (erasedSteps_xchg (erasedSteps_call (p := .relay 1) .refl) (heapOf_cellState_self s retCode))
@@ -691,7 +691,7 @@ theorem not_rel_tests_relay_one (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
 
 /-- `Rel` is not monotone: a larger candidate admits more peers. `ret` runs under the invariant
 for `Good`, not under the invariant admitting every packet (`bad` may be parked). -/
-theorem not_monotone_rel (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem not_monotone_rel (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace Rank.zero N) S) : ¬Monotone (Rel S D N s) := fun hmono =>
   not_runs_ret_bad (rel_le_ctx hN hNS (fun _ => True) .ret
     (hmono (x := Good) (y := fun _ => True) (fun _ _ => trivial) .ret (rel_of_good hNS trivial))
@@ -699,7 +699,7 @@ theorem not_monotone_rel (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
 
 /-- `Rel` is not antitone: a larger candidate makes deposits easier. `relay 1` runs under the
 invariant for `Good`, not under the invariant for `{ret}`. -/
-theorem not_antitone_rel (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem not_antitone_rel (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace Rank.zero N) S) : ¬Antitone (Rel S D N s) := fun hanti =>
   not_rel_tests_relay_one hN hNS (hanti tests_le_good (.relay 1) (rel_of_good hNS trivial))
 
@@ -708,7 +708,7 @@ theorem not_antitone_rel (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
 /-- The switch, from the handle of the slot invariant and the caller's opaque contract alone:
 exchanging the code of `p` returns the code of some `q` with the same contract. Deposit uses
 `Rel Good ≤ Good`, resumption `Good ≤ Rel Good`. -/
-theorem pwp_switch (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem pwp_switch (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace Rank.zero N) S) {E : NSet (IName I)}
     (hNE : NSet.Subset (nspace Rank.zero N) E) {p : Pkt} {Φ : Val → SProp I U} :
     ⊢ slotInv N s Good -∗ ⌜Rel S D N s Good p⌝ -∗
@@ -730,7 +730,7 @@ theorem pwp_switch (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
   exact (congrFun hRel q).mpr hq
 
 /-- The switch, with the contextual contract as the caller's opaque contract. -/
-theorem pwp_switch_ctx (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem pwp_switch_ctx (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace Rank.zero N) S) {E : NSet (IName I)}
     (hNE : NSet.Subset (nspace Rank.zero N) E) {p : Pkt} {Φ : Val → SProp I U} :
     ⊢ slotInv N s Good -∗ ⌜Ctx S D s Good p⌝ -∗
@@ -750,7 +750,7 @@ def client : Exp :=
 /-- The client is safe, from the handle and the contracts of the members alone: the forked thread
 runs `relay 3` by its contract, the main thread switches (`pwp_switch`) and runs what it resumes by
 the contract returned. -/
-theorem client_pwp (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem client_pwp (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace Rank.zero N) S) :
     ⊢ pwp S (dec D) ∅ ⊥ S client (fun _ => iprop(True)) := by
   unfold client
@@ -786,7 +786,7 @@ theorem client_safe (es' : List Exp) (σ' : State)
     (hsteps : ([client], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') :=
   (pwp_adequacy_heap (S := NSet.univ) (d := dec (noLabelDec (I := Nat) (B := SlotBase)))
-    (φ := fun _ => True) (client_pwp (N := fun _ => True) exists_not_mem nspace_subset_univ)
+    (φ := fun _ => True) (client_pwp (N := fun _ => True) NSet.infinite_univ nspace_subset_univ)
     es' σ' hsteps).1
 
 /-! ## Why the family is restricted: a resumption in non-tail position -/

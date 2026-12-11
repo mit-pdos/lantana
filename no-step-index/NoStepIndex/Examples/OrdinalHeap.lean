@@ -86,7 +86,7 @@ private theorem ofNat_lt_succ_omega (n : Nat) : (ofNat n : Ordinal.{0}) < Rank.s
   Rank.lt_trans (ofNat_lt_omega n) omega_lt_succ
 
 /-- Allocation of the mark of `n` over the cut at `Rank.succ ω`, at any mask. -/
-theorem mark_alloc {M : Name → Prop} (hM : ∀ l : List Name, ∃ i, i ∉ l ∧ M i) (n : Nat)
+theorem mark_alloc {M : Name → Prop} (hM : NSet.Infinite M) (n : Nat)
     {E : NSet (IName Ordinal.{0})} :
     ⊢ fupd (cut (Rank.succ ω)) (dec InvGS.interp) E E (mark (U := U) M n) := by
   haveI := hasRank_emp_ofNat (U := U) n
@@ -95,8 +95,8 @@ theorem mark_alloc {M : Name → Prop} (hM : ∀ l : List Name, ∃ i, i ∉ l �
 /-- **The counter, at the level `Rank.succ ω`.** The invariant of the counter has rank `ω`; it is
 opened around the atomic store and the atomic load, and the store allocates the mark of `1`, an
 invariant of rank `1`. The result is a natural number. -/
-theorem counterProg_spec {N M : Name → Prop} (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
-    (hM : ∀ l : List Name, ∃ i, i ∉ l ∧ M i) :
+theorem counterProg_spec {N M : Name → Prop} (hN : NSet.Infinite N)
+    (hM : NSet.Infinite M) :
     ⊢ (pwpAt (Rank.succ ω) ∅ ⊥ (cut (Rank.succ ω)) counterProg
         (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) : OProp U) := by
   have hNb : NSet.Subset (nspace ω N) (cut (Rank.succ ω)) := nspace_subset_cut omega_lt_succ
@@ -148,7 +148,7 @@ theorem counterProg_safe (es' : List Exp) (σ' : State)
     (∀ e' ∈ es', NotStuck (e', σ')) ∧
       (∀ v, es'.head? = some (ofVal v) → ∃ n : Nat, v = hl_val(#(n : Int))) :=
   pwpAt_adequacy_noLabels (I := Ordinal.{0}) (G := Unit) (b := Rank.succ ω)
-    (counterProg_spec exists_not_mem exists_not_mem) es' σ' hsteps
+    (counterProg_spec NSet.infinite_univ NSet.infinite_univ) es' σ' hsteps
 
 end OrdinalHeap
 end NoStepIndex

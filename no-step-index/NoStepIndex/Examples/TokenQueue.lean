@@ -248,7 +248,7 @@ the empty list of tokens, fork the worker, and return the queue with its handle
 mask `S`, which contains `cut r` and the names of the lock). The handle mentions no interface, so
 `init` may come before or after anything the tasks call. -/
 theorem init_spec (hPre : ∀ x a, QPre x a ⊢ Pre x a)
-    (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hNS : NSet.Subset (nspace s N) S)
+    (hN : NSet.Infinite N) (hNS : NSet.Subset (nspace s N) S)
     (hrS : NSet.Subset (cut r) S) :
     iprop(∀ q, isTQ s N γ QPre q -∗ Φ q) ⊢ gwp S (dec D) J X Y E hl(v(&initV) #()) Φ := by
   refine Entails.trans ?_ (gwp_hyp_mono (fun _ => false_elim) fun _ => false_elim)

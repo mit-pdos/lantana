@@ -337,7 +337,7 @@ invariant over the new cell with the resource `Res x` handed over by the caller
 (`isLock_alloc`), register `(l, x)` in the master invariant (`invFam_register`, which gives the
 token) and return the lock with its token. It runs no client code: it is closed
 (`Implements.of_closed`). -/
-theorem newLockCalls_implements {J J' : QIface I U} (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+theorem newLockCalls_implements {J J' : QIface I U} (hN : NSet.Infinite N) :
     (newLockCalls γ Res).Implements S (dec D) J
       (NSet.union (nspace r N) (nspace (Rank.succ r) M)) (lockFam r N M γ Res) J' := by
   refine CallSpec.Implements.of_closed fun E e Q hE => ?_
@@ -394,7 +394,7 @@ interface `J` and every residual interface `J'`, the master invariant implements
 library, with the names of the locks' invariants (`nspace r N`) and of the master invariant
 (`nspace (Rank.succ r) M`): the union (`Implements.union_shared`) of creation
 (`newLockCalls_implements`) and of the family of the locks' calls (`lockFamily_implements`). -/
-theorem lockLib_implements {J J' : QIface I U} (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+theorem lockLib_implements {J J' : QIface I U} (hN : NSet.Infinite N) :
     (lockLib γ Res).Implements S (dec D) J
       (NSet.union (nspace r N) (nspace (Rank.succ r) M)) (lockFam r N M γ Res) J' :=
   CallSpec.Implements.union_shared (newLockCalls_implements hN) lockFamily_implements
@@ -409,7 +409,7 @@ variable [InvGS I QBase U] {a r b : I} {N M : Name → Prop} [∀ x, HasRank (Re
 
 /-- Allocation of the master invariant, at a level `b` above its rank `Rank.succ r`: from the
 authority of the empty registry `γ`. -/
-theorem lockFam_alloc (hb : Rank.succ r < b) (hM : ∀ l : List Name, ∃ i, i ∉ l ∧ M i)
+theorem lockFam_alloc (hb : Rank.succ r < b) (hM : NSet.Infinite M)
     {E : NSet (IName I)} :
     tokAuth γ [] ⊢ fupd (cut b) (dec InvGS.interp) E E (lockFam r N M γ Res) :=
   invFam_alloc_level hb hM
@@ -418,7 +418,7 @@ theorem lockFam_alloc (hb : Rank.succ r < b) (hM : ∀ l : List Name, ∃ i, i �
 with the master invariant, is a closed program at every level `b ≥ a` above the rank
 `Rank.succ r` of the master invariant (`CallSpec.pwpAt_link_names`). -/
 theorem lockLib_link (ha : a ≤ b) (hb : Rank.succ r < b)
-    (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) {e : Exp} {Φ : Val → QProp I U} :
+    (hN : NSet.Infinite N) {e : Exp} {Φ : Val → QProp I U} :
     lockFam r N M γ Res ∗ pwpAt a (lockLibIface γ Res) ⊥ (cut a) e Φ ⊢
       pwpAt b ∅ ⊥ (cut b) e Φ :=
   have hrb : r < b := Rank.lt_trans (Rank.lt_succ r) hb
@@ -432,7 +432,7 @@ theorem lockLib_link (ha : a ≤ b) (hb : Rank.succ r < b)
 level `b ≥ a` above `Rank.succ r`: allocate the master invariant (`lockFam_alloc`) and link
 (`lockLib_link`). -/
 theorem lockLib_closed (ha : a ≤ b) (hb : Rank.succ r < b)
-    (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hM : ∀ l : List Name, ∃ i, i ∉ l ∧ M i)
+    (hN : NSet.Infinite N) (hM : NSet.Infinite M)
     {e : Exp} {Φ : Val → QProp I U} :
     tokAuth γ [] ∗ pwpAt a (lockLibIface γ Res) ⊥ (cut a) e Φ ⊢ pwpAt b ∅ ⊥ (cut b) e Φ := by
   iintro ⟨Hauth, Hwp⟩

@@ -109,7 +109,7 @@ theorem isFn_create [InvGS Nat FBase U]
     [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J]
     {X : Cfg Nat U → FProp Nat U} {E : NSet (IName Nat)} {N : Name → Prop}
     {f y : Binder} {body : Exp} {Φ' : Val → FProp Nat U}
-    (hs : s < r) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+    (hs : s < r) (hN : NSet.Infinite N) :
     iprop((□ ∀ a, isFn s γ (Val.rec_ f y body) Φ Ψ -∗ floor s (Φ a) -∗
           pwpAt r J ⊥ (cut r) ((body.subst f (Val.rec_ f y body)).subst y a)
             (fun v => floor s (Ψ hl_val((&a, &v))))) ∗

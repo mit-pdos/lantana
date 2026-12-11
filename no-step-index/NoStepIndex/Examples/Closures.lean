@@ -236,7 +236,7 @@ def onceIndex : Val → Nat
 one-shot key of `fv` at `x`: a ticket name `#n` with `n` outside the ticket names of the list. -/
 theorem exists_onceKey_not_mem (fv x : Val) (hs : List Val) :
     ∃ k, k ∉ hs ∧ ∃ t, k = onceKey fv x t := by
-  obtain ⟨n, hn, -⟩ := exists_not_mem (hs.map onceIndex)
+  obtain ⟨n, hn, -⟩ := NSet.infinite_univ (hs.map onceIndex)
   refine ⟨onceKey fv x (Val.lit (.int (n : Int))), fun hm => hn ?_, _, rfl⟩
   exact List.mem_map.2 ⟨_, hm, by simp [onceIndex]⟩
 
@@ -1077,7 +1077,7 @@ client at the level `r` against the interface of the table give a closed program
 `b` above `r`: the master invariant is allocated first (`invFam_alloc_level`), for a namespace `M`
 with infinitely many names. -/
 theorem fn_link_alloc [TableFits r Pre Post] (h : r < b)
-    (hM : ∀ l : List Name, ∃ i, i ∉ l ∧ M i) :
+    (hM : NSet.Infinite M) :
     iprop(tokAuth γ ([] : List Val) ∗ pwpAt r (fnIface r γ Pre Post) ⊥ (cut r) e Φ) ⊢
       pwpAt b ∅ ⊥ (cut b) e Φ := by
   iintro ⟨Hauth, Hwp⟩
@@ -1099,7 +1099,7 @@ all, and its program at the level `r` against the interface of the table, which 
 tickets. The master invariant is allocated with these bodies (`invFam_alloc_of_level`), and the
 result is a closed program at every level `b` above `r`. -/
 theorem fn_link_alloc_once_of [TableFits r Pre Post] (h : r < b)
-    (hM : ∀ l : List Name, ∃ i, i ∉ l ∧ M i) (ks os : List Val) (hos : os.Nodup) :
+    (hM : NSet.Infinite M) (ks os : List Val) (hos : os.Nodup) :
     iprop(tokAuth γ ([] : List Val) ∗
         (([∗list] k ∈ ks, tok γ k) -∗ ([∗list] o ∈ os, tok γ o ∗ tkt γ o) -∗
           ([∗list] k ∈ ks, fnBody r γ Pre Post (fnIface r γ Pre Post) k) ∗
@@ -1139,7 +1139,7 @@ against the interface of the table. The master invariant is allocated with these
 (`invFam_alloc_of_level`), and the result is a closed program at every level `b` above `r`:
 `fn_link_alloc_once_of` with no one-shot key. -/
 theorem fn_link_alloc_of [TableFits r Pre Post] (h : r < b)
-    (hM : ∀ l : List Name, ∃ i, i ∉ l ∧ M i) (ks : List Val) :
+    (hM : NSet.Infinite M) (ks : List Val) :
     iprop(tokAuth γ ([] : List Val) ∗
         (([∗list] k ∈ ks, tok γ k) -∗
           ([∗list] k ∈ ks, fnBody r γ Pre Post (fnIface r γ Pre Post) k) ∗
@@ -1288,7 +1288,7 @@ finds, by the rule of calls, with the token read from the invariant `knotBody` o
 (allocated after the first creation and opened at the level `r`); the store puts that function,
 with its token, into `l`, and the program then loads it and calls it. No later, no Löb
 induction, and no invariant above rank zero. -/
-theorem knot_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+theorem knot_spec (hr : Rank.zero < r) (hN : NSet.Infinite N) :
     ⊢ pwpAt r (fnIface (U := U) r γ truePre truePost) ⊥ (cut r) hl(v(&knotV) #())
       (fun _ => iprop(True)) := by
   hl_rec
@@ -1492,12 +1492,12 @@ end Counters
 
 /-! ## A table of saved predicates: specifications chosen at run time
 
-At the ranks `Nat`, with application labels that save predicates over values (`[LabelIn
-(SavedPredU Val) U]`, `NoStepIndex/Tower/Saved.lean`). An entry is a pair of names `(k₁, k₂)`, encoded as a value
-(`encodeName`, injective); the name `k₁` saves the precondition, `k₂` the postcondition (over the
-pairs `(a, v)`), each the floor (`Tower/Floor.lean`) at a rank `s` below the level `r` of the
-table of an arbitrary predicate. So the entries of this one static table are arbitrary
-specifications, stored at a rank below `r`, allocated at run time. -/
+At the ranks `Nat`, with application labels that save predicates over values
+(`[LabelIn (SavedPredU Val) U]`, `NoStepIndex/Tower/Saved.lean`). An entry is a pair of names
+`(k₁, k₂)`, encoded as a value (`encodeName`, injective); the name `k₁` saves the precondition,
+`k₂` the postcondition (over the pairs `(a, v)`), each the floor (`Tower/Floor.lean`) at a rank
+`s` below the level `r` of the table of an arbitrary predicate. So the entries of this one static
+table are arbitrary specifications, stored at a rank below `r`, allocated at run time. -/
 
 section SavedTable
 
@@ -1595,7 +1595,7 @@ theorem pwpAt_fn_create_saved [InvGS Nat FBase U]
     [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J]
     {X : Cfg Nat U → FProp Nat U} {E : NSet (IName Nat)} {N : Name → Prop}
     {f y : Binder} {body : Exp} {Φ' : Val → FProp Nat U}
-    (hs : s < r) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+    (hs : s < r) (hN : NSet.Infinite N) :
     iprop(∀ k₁ k₂, savedPred k₁ (fun b => floor s (Φ b)) -∗
         savedPred k₂ (fun b => floor s (Ψ b)) -∗
         (□ (∀ a, fnTok γ (Val.rec_ f y body) (savedEntry k₁ k₂) -∗ floor s (Φ a) -∗
@@ -1664,7 +1664,7 @@ theorem fn_adequacy_once_init {U : Type → Type} [InvGS Nat FBase U] {r : Nat}
   refine pwpAt_adequacy_tokAuth (G := RegCam Val) (U := U) (b := r + 1) ?_ es' σ' hsteps
   iintro Hauth
   iapply fn_link_alloc_once_of (γ := 0) (Pre := Pre) (Post := Post) (M := fun _ => True)
-    (Nat.lt_succ_self r) exists_not_mem ks os hos
+    (Nat.lt_succ_self r) NSet.infinite_univ ks os hos
   isplitl
   · iexact Hauth
   · iintro Htoks Hos
@@ -1729,7 +1729,7 @@ theorem knot_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&knotV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') :=
   (fn_adequacy (r := 1) truePre truePost (φ := fun _ => True)
-    (knot_spec (N := fun _ => True) Nat.zero_lt_one exists_not_mem) es' σ' hsteps).1
+    (knot_spec (N := fun _ => True) Nat.zero_lt_one NSet.infinite_univ) es' σ' hsteps).1
 
 /-- **The counters are safe**: from the empty heap, no thread of any reachable configuration of
 the main program of the counters is stuck (`fn_adequacy`, with the table at the level `0`: the

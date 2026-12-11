@@ -858,7 +858,7 @@ step of the base judgment into `scopedCfg` (at the same scope: `real σ` is pers
 the reduct and to every forked thread); a call of the scoped lock runs the code of the lock
 (`callCfg`): `newLock` allocates the lock invariant from the resource, and returns at the scope
 extended by the new lock; `acquire` and `release` use the lock that the scope knows. -/
-theorem scopedCfg_step (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hsb : s < b) (a : Cfg I U) :
+theorem scopedCfg_step (hN : NSet.Infinite N) (hsb : s < b) (a : Cfg I U) :
     scopedCfg s b N a ⊢
       wpStep (cut b) (dec InvGS.interp) (∅ : QIface I U) (linkCont s b N) a := by
   obtain ⟨E, e, Φ⟩ := a
@@ -973,7 +973,7 @@ theorem scopedCfg_step (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hsb : s
 contains the names of the locks, gives the base judgment of the client as a closed program at the
 level `b`. By coinduction in the base logic (`pwp_coind_bot_strong`), over `scopedCfg` and
 `callCfg`; no linking theorem is used. -/
-theorem pwp_scoped_link (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hsb : s < b)
+theorem pwp_scoped_link (hN : NSet.Infinite N) (hsb : s < b)
     {σ : (scopeIndex I U).car} {E : NSet (IName I)} (hE : NSet.Subset (nspace s N) E) {e : Exp}
     {Φ : Val → QProp I U} :
     real s N σ ∗ (pwp (cut b) (liftDec (dec InvGS.interp)) (lockScopedIface s) ⊥ E e
@@ -986,7 +986,7 @@ theorem pwp_scoped_link (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hsb : 
 /-- **Client 3, closed.** The main program of client 3, as a closed program at the level `b`: its
 lifted judgment at the empty scope (`mainFork_spec`, against the static interface of the scoped
 lock), linked (`pwp_scoped_link`), for locks of rank `s < b`. -/
-theorem mainFork_closed (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hsb : s < b) :
+theorem mainFork_closed (hN : NSet.Infinite N) (hsb : s < b) :
     ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&mainForkV) #())
       (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   have h : ⊢ (pwp (cut b) (liftDec (dec InvGS.interp)) (lockScopedIface s) ⊥ (cut b)
@@ -998,7 +998,7 @@ theorem mainFork_closed (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hsb : 
 
 /-- **Client 4, closed.** The spawner, which creates unboundedly many locks, as a closed program at
 the level `b`. -/
-theorem mainSpawn_closed (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hsb : s < b)
+theorem mainSpawn_closed (hN : NSet.Infinite N) (hsb : s < b)
     {Φ : Val → QProp I U} :
     ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&mainSpawnV) #()) Φ := by
   have h : ⊢ (pwp (cut b) (liftDec (dec InvGS.interp)) (lockScopedIface s) ⊥ (cut b)
@@ -1019,7 +1019,7 @@ theorem mainFork_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainForkV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#())) :=
   pwpAt_adequacy_noLabels (I := Nat) (b := 1)
-    (mainFork_closed (s := 0) (N := fun _ => True) exists_not_mem Nat.zero_lt_one) es' σ' hsteps
+    (mainFork_closed (s := 0) (N := fun _ => True) NSet.infinite_univ Nat.zero_lt_one) es' σ' hsteps
 
 /-- **Client 4 is safe.** From the empty heap, no thread of `mainSpawn #()` (which creates a lock
 at every round and forks a user of it) is ever stuck (`pwpAt_adequacy_noLabels`, as
@@ -1028,7 +1028,7 @@ theorem mainSpawn_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainSpawnV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') :=
   (pwpAt_adequacy_noLabels (I := Nat) (b := 1) (φ := fun _ => True)
-    (mainSpawn_closed (s := 0) (N := fun _ => True) exists_not_mem Nat.zero_lt_one) es' σ'
+    (mainSpawn_closed (s := 0) (N := fun _ => True) NSet.infinite_univ Nat.zero_lt_one) es' σ'
     hsteps).1
 
 end LockScoped
